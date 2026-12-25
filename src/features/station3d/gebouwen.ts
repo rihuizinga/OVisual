@@ -56,6 +56,7 @@ export interface Gebouwen {
   ververs: () => void;
   /** De hal ligt over het spoor: weg bij de trein, dicht vanaf het perron, doorzichtig van boven. */
   toonHal: (vanaf: 'trein' | 'perron' | 'station') => void;
+  zetStijl: (alsKaart: boolean, lampen: number) => void;
   opruimen: () => void;
 }
 
@@ -73,7 +74,8 @@ export function laadGebouwen(
   tegels.registerPlugin(new GLTFExtensionsPlugin({ meshoptDecoder: MeshoptDecoder }));
   tegels.setCamera(camera);
   tegels.errorTarget = 24;
-  const gevels = [maakGevel(luchtfoto, false), maakGevel(luchtfoto, true)];
+  const stand = { kaart: { value: 0 }, lampen: { value: 0 } };
+  const gevels = [maakGevel(luchtfoto, false, stand), maakGevel(luchtfoto, true, stand)];
 
   const wereldNaarStation = new THREE.Matrix4();
   tegels.ellipsoid.getEastNorthUpFrame((lat * Math.PI) / 180, (lng * Math.PI) / 180, 0, wereldNaarStation);
@@ -114,6 +116,10 @@ export function laadGebouwen(
       hal.transparent = hal.opacity < 1;
       hal.depthWrite = !hal.transparent;
       hal.needsUpdate = true;
+    },
+    zetStijl(alsKaart, lampen) {
+      stand.kaart.value = alsKaart ? 1 : 0;
+      stand.lampen.value = lampen;
     },
     opruimen() {
       tegels.dispose();

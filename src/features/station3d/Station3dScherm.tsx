@@ -4,6 +4,7 @@ import { Schermkop } from '@/components/Schermkop';
 import { useOphalen } from '@/lib/useOphalen';
 import { ovService } from '@/services/ov/ovService';
 import { useLooproute, type Overstap } from '@/services/ov/useLooproute';
+import { useWeer } from '@/services/ov/useWeer';
 import type { Coordinaat } from '@/services/ov/types';
 import { Station3dCanvas } from './Station3dCanvas';
 import styles from './Station3dScherm.module.css';
@@ -36,6 +37,7 @@ export function Station3dScherm({ station, trein, overstap, onTerug }: Props) {
   const { data, fout, bezig, vernieuw } = useOphalen(haal);
   const { route, bezig: routeBezig } = useLooproute(overstap);
   const looproute = useMemo(() => (route && overstap ? { route, naar: overstap.naar } : null), [route, overstap]);
+  const weer = useWeer(station.id);
   const types = [...new Set(data?.samenstelling?.delen.map(({ type }) => type))].join(' en ');
 
   return (
@@ -48,6 +50,7 @@ export function Station3dScherm({ station, trein, overstap, onTerug }: Props) {
         <>
           <Station3dCanvas
             naam={station.naam}
+            weer={weer}
             plattegrond={data.plattegrond}
             trein={data.samenstelling}
             spoor={trein?.spoor ?? null}
@@ -58,7 +61,8 @@ export function Station3dScherm({ station, trein, overstap, onTerug }: Props) {
           <p className={styles.uitleg}>
             {route && `Looproute van spoor ${overstap?.van} naar spoor ${overstap?.naar}, ongeveer ${route.meters} meter. `}
             {types && `${types}${trein?.spoor ? ` op spoor ${trein.spoor}` : ''}. De stopplek is bij benadering. `}
-            Sleep om te draaien, knijp om te zoomen. Bronnen: Kadaster, Beeldmateriaal.nl, NS en © OpenStreetMap-bijdragers.
+            {weer ? `Nu ${weer.temperatuur}°, ${weer.omschrijving}. ` : 'Het weer is nu niet bekend. '}
+            Sleep om te draaien, knijp om te zoomen. Bronnen: Kadaster, Beeldmateriaal.nl, NS, Open-Meteo en © OpenStreetMap-bijdragers.
           </p>
         </>
       )}

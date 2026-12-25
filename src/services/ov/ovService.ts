@@ -1,5 +1,5 @@
 import { haalJson } from './api/haalJson';
-import type { Halte, Looproute, Plattegrond, Reis, Treinpositie, Treinstatus, TreinOpPerron, Zoekvraag } from './types';
+import type { Halte, Looproute, Plattegrond, Reis, Treinpositie, Treinstatus, TreinOpPerron, Weer, Zoekvraag } from './types';
 
 /** Enige toegang tot OV-data. Schermen weten niet welke bron erachter zit. */
 export const ovService = {
@@ -35,6 +35,8 @@ export const ovService = {
 
   looproute: (station: string, van: string, naar: string, zonderTrappen: boolean, signal?: AbortSignal) =>
     haalJson<Looproute | null>('looproute', { station, van, naar, zonderTrappen }, signal),
+
+  weer: (station: string, signal?: AbortSignal) => haalJson<Weer | null>('weer', { station }, signal),
 
   plattegrond: (station: string, signal?: AbortSignal) =>
     haalJson<Plattegrond | null>('plattegrond', { station }, signal),

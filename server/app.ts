@@ -8,6 +8,7 @@ import { haalTreinposities } from './ns/treinposities.ts';
 import { haalTreinstatus } from './ns/treinstatus.ts';
 import { haalLooproute } from './pdok/looproute.ts';
 import { haalPlattegrond } from './pdok/plattegrond.ts';
+import { haalWeer } from './weer/weer.ts';
 
 export const app = new Hono();
 
@@ -77,6 +78,12 @@ app.get('/api/plattegrond', async (c) => {
   const station = c.req.query('station') ?? '';
   if (!STATION.test(station)) return ongeldig(c);
   return c.json(await haalPlattegrond(station.toUpperCase()));
+});
+
+app.get('/api/weer', async (c) => {
+  const station = c.req.query('station') ?? '';
+  if (!STATION.test(station)) return ongeldig(c);
+  return c.json(await haalWeer(station.toUpperCase()));
 });
 
 app.get('/api/looproute', async (c) => {

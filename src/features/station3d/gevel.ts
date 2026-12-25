@@ -13,15 +13,28 @@ const GEVEL = `
     if (n < 0.78) return vec3(0.55, 0.42, 0.28);
     if (n < 0.9) return vec3(0.40, 0.38, 0.37);
     return vec3(0.68, 0.64, 0.57);
+  }
+  vec3 kaartkleur(float n) {
+    if (n < 0.3) return vec3(0.42, 0.13, 0.08);
+    if (n < 0.5) return vec3(0.68, 0.33, 0.15);
+    if (n < 0.78) return vec3(0.40, 0.40, 0.56);
+    return vec3(0.72, 0.69, 0.84);
   }`;
 
-/** Avondgevel: witte kozijnen, deels verlichte ramen, en daken uit de luchtfoto. */
-export function maakGevel(luchtfoto: THREE.Texture, glas: boolean): THREE.MeshStandardMaterial {
+export interface Gevelstand {
+  /** 1 in de lichte kaartstijl, 0 in het echt. */
+  kaart: { value: number };
+  /** Hoeveel ramen er verlicht zijn. */
+  lampen: { value: number };
+}
+
+/** Gevel met kozijnen, bij donker deels verlichte ramen, en daken uit de luchtfoto. */
+export function maakGevel(luchtfoto: THREE.Texture, glas: boolean, stand: Gevelstand): THREE.MeshStandardMaterial {
   const materiaal = new THREE.MeshStandardMaterial({
     color: '#ffffff', roughness: 0.75, side: THREE.DoubleSide, transparent: glas, opacity: glas ? 0.22 : 1, depthWrite: !glas,
   });
   materiaal.onBeforeCompile = (shader) => {
-    shader.uniforms.luchtfoto = { value: luchtfoto };
+    Object.assign(shader.uniforms, stand, { luchtfoto: { value: luchtfoto } });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
         attribute float _feature_id_0;
@@ -38,6 +51,7 @@ export function maakGevel(luchtfoto: THREE.Texture, glas: boolean): THREE.MeshSt
         varying vec3 vNormaal;
         varying float vGebouw;
         uniform sampler2D luchtfoto;
+        uniform float kaart, lampen;
         float inVak(vec2 cel, vec2 van, vec2 tot) {
           return step(van.x, cel.x) * step(cel.x, tot.x) * step(van.y, cel.y) * step(cel.y, tot.y);
         }
@@ -49,6 +63,7 @@ export function maakGevel(luchtfoto: THREE.Texture, glas: boolean): THREE.MeshSt
           vec2 foto = vec2(vWereld.x, -vWereld.z) / ${(STRAAL_M * 2).toFixed(1)} + 0.5;
           bool binnenFoto = foto.x > 0.0 && foto.x < 1.0 && foto.y > 0.0 && foto.y < 1.0;
           diffuseColor.rgb = binnenFoto ? texture2D(luchtfoto, foto).rgb : vec3(0.2, 0.17, 0.17);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.84, 0.95), kaart);
         } else {
           float gebouw = floor(vGebouw + 0.5);
           vec2 langs = normalize(vec2(-vNormaal.z, vNormaal.x));
@@ -59,13 +74,19 @@ export function maakGevel(luchtfoto: THREE.Texture, glas: boolean): THREE.MeshSt
           float ruit = inVak(cel, vec2(0.26, 0.25), vec2(0.74, 0.81));
           ruit *= 1.0 - inVak(cel, vec2(0.48, 0.0), vec2(0.52, 1.0));
           ruit *= 1.0 - inVak(cel, vec2(0.0, 0.52), vec2(1.0, 0.555));
-          float aan = step(0.62, rand(floor(raster) + gebouw * 0.37));
-          vec3 muur = gevelkleur(rand(vec2(gebouw, 3.7)));
+          float aan = step(1.0 - 0.38 * lampen, rand(floor(raster) + gebouw * 0.37)) * (1.0 - kaart);
+          float soort = rand(vec2(gebouw, 3.7));
+          vec3 muur = mix(gevelkleur(soort), kaartkleur(soort), kaart);
           muur *= 0.94 + 0.12 * rand(floor(vec2(raster.x * 8.0, raster.y * 40.0)));
-          vec3 detail = mix(mix(muur, vec3(0.78, 0.76, 0.7), kozijn), vec3(0.06, 0.09, 0.14), ruit);
-          diffuseColor.rgb = mix(mix(muur, vec3(0.2, 0.18, 0.19), 0.3), detail, max(ver, 0.25));
+          vec3 detail = mix(mix(muur, vec3(0.78, 0.76, 0.7), kozijn), mix(vec3(0.16, 0.22, 0.3), vec3(0.06, 0.09, 0.14), lampen), ruit);
+          detail = mix(detail, muur * (1.0 - 0.3 * ruit), kaart);
+          diffuseColor.rgb = mix(mix(muur, vec3(0.2, 0.18, 0.19), 0.3 * (1.0 - kaart)), detail, max(ver, 0.25));
           gloed = vec3(1.0, 0.6, 0.24) * ruit * aan * (0.7 + 0.6 * rand(floor(raster) + 9.0));
         }`)
+      // Een lamp vlak naast een muur mag geen verblindende vlek geven.
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        reflectedLight.directDiffuse = min(reflectedLight.directDiffuse, diffuseColor.rgb);
+        reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(0.05));`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n        totalEmissiveRadiance += gloed;');
   };
   materiaal.customProgramCacheKey = () => `gevel-${glas}`;

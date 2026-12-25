@@ -79,15 +79,15 @@ export function bouwLooproute({ stappen }: Looproute, naar: Projectie, spoor: st
   const punten = stappen.flatMap((stap) => stap.punten.map(plek)).filter((punt, i, alle) => i === 0 || punt.distanceTo(alle[i - 1]!) > 0.05);
   const lijn = new THREE.CurvePath<THREE.Vector3>();
   punten.slice(1).forEach((punt, i) => lijn.add(new THREE.LineCurve3(punten[i]!, punt)));
-  const buis = new THREE.TubeGeometry(lijn, Math.max(20, punten.length * 8), 0.16, 6);
+  const buis = new THREE.TubeGeometry(lijn, Math.max(20, punten.length * 8), 0.32, 6);
   // Ook door muren en vloeren heen zichtbaar, maar daar zachter.
   const vol = new THREE.MeshBasicMaterial({ color: '#ff2d87', toneMapped: false });
-  const zacht = new THREE.MeshBasicMaterial({ color: '#ff2d87', transparent: true, opacity: 0.45, depthTest: false, toneMapped: false });
+  const zacht = new THREE.MeshBasicMaterial({ color: '#ff2d87', transparent: true, opacity: 0.8, depthTest: false, toneMapped: false });
   const schim = new THREE.Mesh(buis, zacht);
   schim.renderOrder = 8;
   groep.add(new THREE.Mesh(buis, vol), schim);
 
-  const pijl = new THREE.ConeGeometry(0.55, 1.3, 4);
+  const pijl = new THREE.ConeGeometry(0.95, 2.2, 4);
   pijl.rotateX(Math.PI / 2);
   const lengte = lijn.getLength();
   for (let langs = 5; langs < lengte - 2; langs += 9) {

@@ -138,6 +138,20 @@ export interface Loopstap {
   punten: (Coordinaat & { niveau: number })[];
 }
 
+export interface Weer {
+  omschrijving: string;
+  neerslag: 'geen' | 'regen' | 'sneeuw';
+  /** Hoe hard het regent of sneeuwt, van 0 tot 1. */
+  sterkte: number;
+  /** In graden Celsius. */
+  temperatuur: number;
+  /** Deel van de lucht dat bewolkt is, van 0 tot 1. */
+  bewolking: number;
+  mist: boolean;
+  /** In meter per seconde. */
+  wind: number;
+}
+
 export interface Looproute {
   meters: number;
   stappen: Loopstap[];

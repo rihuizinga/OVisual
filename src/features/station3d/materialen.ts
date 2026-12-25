@@ -53,17 +53,30 @@ export function maakMaterialen() {
     neus: standaard({ color: '#ffc917', roughness: 0.6 }),
     schacht: standaard({ color: '#4a4d52', roughness: 0.9, side: THREE.BackSide }),
     onzichtbaar: standaard({ visible: false }),
-    lamp: standaard({ color: '#fff1d0', emissive: '#ffd79a', emissiveIntensity: 3 }),
+    lamp: standaard({ color: '#fff1d0', emissive: '#ffd79a', emissiveIntensity: 3, userData: { gloed: 3 } }),
     hek: standaard({ color: '#bcd3dd', roughness: 0.1, transparent: true, opacity: 0.35, side: THREE.DoubleSide }),
   };
 }
 
 export type Materialen = ReturnType<typeof maakMaterialen>;
 
+/** Effen, lichte perrons en sporen voor de kaart; anders de echte tegels en het grind. */
+export function zetKaartkleuren({ perron, grind, biels }: Materialen, alsKaart: boolean) {
+  const delen = [[perron[0]!, '#fbfaff'], [perron[1]!, '#b3aece'], [grind, '#c9c4dc'], [biels, '#a59fbd']] as const;
+  for (const [materiaal, kaartkleur] of delen) {
+    materiaal.userData.echt ??= { map: materiaal.map, kleur: materiaal.color.clone() };
+    const { map, kleur } = materiaal.userData.echt as { map: THREE.Texture | null; kleur: THREE.Color };
+    materiaal.map = alsKaart ? null : map;
+    materiaal.color.set(alsKaart ? kaartkleur : kleur);
+    materiaal.needsUpdate = true;
+  }
+}
+
 const BORDEN = {
   gewoon: { vlak: '#003082', tekst: '#ffffff', hoogte: 1.3 },
   eigen: { vlak: '#ffc917', tekst: '#003082', hoogte: 2.6 },
-  route: { vlak: '#ffc917', tekst: '#003082', hoogte: 1.7 },
+  /** Even groot op het scherm, hoe ver je ook kijkt. */
+  route: { vlak: '#ffc917', tekst: '#003082', hoogte: 0.055 },
 };
 
 /** Bord dat altijd naar de kijker wijst; belangrijke borden schijnen overal doorheen. */
@@ -72,8 +85,8 @@ export function maakBord(tekst: string, soort: keyof typeof BORDEN): THREE.Sprit
   const canvas = document.createElement('canvas');
   const stift = canvas.getContext('2d')!;
   const letter = '700 84px system-ui, sans-serif';
-  stift.font = letter;
   canvas.height = 128;
+  stift.font = letter;
   canvas.width = Math.max(128, Math.ceil(stift.measureText(tekst).width) + 48);
   stift.fillStyle = vlak;
   stift.beginPath();
@@ -87,8 +100,8 @@ export function maakBord(tekst: string, soort: keyof typeof BORDEN): THREE.Sprit
   const textuur = new THREE.CanvasTexture(canvas);
   textuur.colorSpace = THREE.SRGBColorSpace;
   const bovenop = soort !== 'gewoon';
-  const bord = new THREE.Sprite(new THREE.SpriteMaterial({ map: textuur, depthTest: !bovenop, toneMapped: false, fog: false }));
+  const bord = new THREE.Sprite(new THREE.SpriteMaterial({ map: textuur, depthTest: !bovenop, toneMapped: false, fog: false, sizeAttenuation: soort !== 'route' }));
   bord.scale.set((hoogte * canvas.width) / canvas.height, hoogte, 1);
-  bord.renderOrder = bovenop ? 12 : 0;
+  bord.renderOrder = soort === 'route' ? 14 : bovenop ? 12 : 0;
   return bord;
 }

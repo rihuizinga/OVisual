@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
+import { useNu } from '@/lib/useNu';
+import type { Weer } from '@/services/ov/types';
 import { maakStation3d, type Kijkpunt, type Opdracht } from './maakStation3d';
 import styles from './Station3dScherm.module.css';
 
 interface Props extends Opdracht {
   naam: string;
+  weer: Weer | null;
 }
 
 const KIJKPUNTEN: { punt: Kijkpunt; label: string }[] = [
@@ -13,7 +16,7 @@ const KIJKPUNTEN: { punt: Kijkpunt; label: string }[] = [
   { punt: 'station', label: 'Station' },
 ];
 
-export function Station3dCanvas({ naam, plattegrond, trein, spoor, richting, looproute }: Props) {
+export function Station3dCanvas({ naam, weer, plattegrond, trein, spoor, richting, looproute }: Props) {
   const houder = useRef<HTMLDivElement>(null);
   const beeld = useRef<ReturnType<typeof maakStation3d> | null>(null);
   const [kijkpunt, setKijkpunt] = useState<Kijkpunt>(looproute ? 'route' : trein ? 'trein' : 'station');
@@ -37,6 +40,12 @@ export function Station3dCanvas({ naam, plattegrond, trein, spoor, richting, loo
       canvas.remove();
     };
   }, [plattegrond, trein, spoor, richting, looproute]);
+
+  const nu = useNu(60_000);
+  useEffect(() => {
+    beeld.current?.zetMoment(nu, weer);
+    // Ook opnieuw na het herbouwen van het beeld.
+  }, [nu, weer, plattegrond, trein, spoor, richting, looproute]);
 
   function kies(punt: Kijkpunt) {
     setKijkpunt(punt);

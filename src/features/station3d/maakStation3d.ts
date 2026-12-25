@@ -1,15 +1,19 @@
 import * as THREE from 'three';
-import type { Coordinaat, Looproute, Plattegrond, TreinOpPerron } from '@/services/ov/types';
+import type { Coordinaat, Looproute, Plattegrond, TreinOpPerron, Weer } from '@/services/ov/types';
 import { zelfdeSpoor } from '@/lib/spoor';
-import { bouwStation, maakVorm } from './bouwStation';
+import { zonnestand } from '@/lib/zon';
+import { bouwStation } from './bouwStation';
 import { bouwLooproute } from './bouwTrappen';
 import { laadTrein, plaatsTrein } from './bouwTrein';
+import { maakGrond } from './grond';
 import { laadGebouwen } from './gebouwen';
-import { maakMaterialen } from './materialen';
+import { maakLampen } from './lampen';
+import { maakMaterialen, zetKaartkleuren } from './materialen';
 import { maakPadzoeker, maakSpoorpad, middenVanTrein, type Punt } from './spoorpad';
+import { bepaalSfeer } from './sfeer';
 import { maakToneel } from './toneel';
 import { maakBochtlegger } from './treinGeometrie';
-import { ligtIn, maakProjectie, PERRON_Y, SPOOR_Y, STRAAL_M } from './wereld';
+import { ligtIn, maakProjectie, PERRON_Y, SPOOR_Y } from './wereld';
 
 export type Kijkpunt = 'route' | 'trein' | 'perron' | 'station';
 
@@ -22,49 +26,22 @@ export interface Opdracht {
   looproute: { route: Looproute; naar: string } | null;
 }
 
-function luchtfotoAdres({ lat, lng }: Coordinaat): string {
-  const breedte = STRAAL_M / 111_320;
-  const lengte = breedte / Math.cos((lat * Math.PI) / 180);
-  const vraag = new URLSearchParams({
-    service: 'WMS', version: '1.3.0', request: 'GetMap', layers: 'Actueel_orthoHR', styles: '', crs: 'EPSG:4326',
-    bbox: [lat - breedte, lng - lengte, lat + breedte, lng + lengte].join(','), width: '2048', height: '2048', format: 'image/jpeg',
-  });
-  return `https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?${vraag}`;
-}
-
-const vierkant = (r: number): Punt[] => [[-r, -r], [r, -r], [r, r], [-r, r]];
-
-/** Luchtfoto als grond, met openingen waar trappen naar beneden gaan. */
-function maakGrond(foto: THREE.Texture, gaten: Punt[][]): THREE.Mesh {
-  const vorm = new THREE.ShapeGeometry(maakVorm(vierkant(STRAAL_M), gaten));
-  const [plek, uv] = [vorm.getAttribute('position'), vorm.getAttribute('uv')];
-  for (let i = 0; i < plek.count; i++) uv.setXY(i, plek.getX(i) / (STRAAL_M * 2) + 0.5, plek.getY(i) / (STRAAL_M * 2) + 0.5);
-  const grond = new THREE.Mesh(vorm, new THREE.MeshStandardMaterial({ map: foto, roughness: 0.85 }));
-  grond.rotation.x = -Math.PI / 2;
-  grond.receiveShadow = true;
-  return grond;
-}
-
 /** Bouwt het station op en geeft de knoppen terug waarmee het scherm het bedient. */
 export function maakStation3d(canvas: HTMLCanvasElement, { plattegrond, trein, spoor, richting, looproute }: Opdracht, bijTrein: (gelukt: boolean) => void) {
   let ververs = () => {};
   const toneel = maakToneel(canvas, () => ververs());
   const { scene, camera, renderer, vraagBeeld } = toneel;
   const naar = maakProjectie(plattegrond.station);
-  const foto = new THREE.TextureLoader().setCrossOrigin('anonymous').load(luchtfotoAdres(plattegrond.station), vraagBeeld);
-  foto.colorSpace = THREE.SRGBColorSpace;
-  foto.anisotropy = 8;
-
-  const station = bouwStation(plattegrond, naar, spoor ? [spoor] : [], maakMaterialen());
-  const buiten = new THREE.Mesh(new THREE.ShapeGeometry(maakVorm(vierkant(3000), [vierkant(STRAAL_M - 1)])), new THREE.MeshStandardMaterial({ color: '#4d4a48', roughness: 1 }));
-  buiten.rotation.x = -Math.PI / 2;
-  buiten.position.y = -0.3;
-  scene.add(maakGrond(foto, station.gaten), buiten, station.groep);
+  const materialen = maakMaterialen();
+  const station = bouwStation(plattegrond, naar, spoor ? [spoor] : [], materialen);
+  const grond = maakGrond(plattegrond.station, station.gaten, vraagBeeld);
+  scene.add(grond.groep, station.groep);
+  const lampen = maakLampen(scene);
   const wandeling = looproute && bouwLooproute(looproute.route, naar, looproute.naar);
   if (wandeling) scene.add(wandeling.groep);
 
   const proefpunten = [...station.perrons, ...station.treinsporen].flat();
-  const gebouwen = laadGebouwen(plattegrond.station, foto, proefpunten, station.perrons, camera, renderer, vraagBeeld);
+  const gebouwen = laadGebouwen(plattegrond.station, grond.foto, proefpunten, station.perrons, camera, renderer, vraagBeeld);
   scene.add(gebouwen.tegels.group);
   ververs = gebouwen.ververs;
   // Tegels komen druppelsgewijs binnen; blijf kijken tot alles er is.
@@ -77,6 +54,18 @@ export function maakStation3d(canvas: HTMLCanvasElement, { plattegrond, trein, s
   let blik = { midden: new THREE.Vector3(stopplek[0], 0, stopplek[1]), langs: new THREE.Vector3(1, 0, 0), opzij: new THREE.Vector3(0, 0, 1), half: 40 };
   let kijkpunt: Kijkpunt = wandeling ? 'route' : trein ? 'trein' : 'station';
   let gestopt = false;
+  let sfeer = bepaalSfeer(zonnestand(Date.now(), plattegrond.station), null);
+  toneel.zetHemel(sfeer);
+
+  /** Overzicht en looproute zijn een kaart; bij de trein zie je het echte licht en weer. */
+  function pasStijlToe() {
+    const alsKaart = kijkpunt === 'station' || kijkpunt === 'route';
+    toneel.zetLicht(sfeer, alsKaart);
+    grond.alsKaart(alsKaart);
+    zetKaartkleuren(materialen, alsKaart);
+    gebouwen.zetStijl(alsKaart, sfeer.lampen);
+    lampen.zetSterkte(alsKaart ? 0 : sfeer.lampen);
+  }
 
   /** Richt de hulplijnen voor de camera op de trein: naar voren en naar de perronkant. */
   function bepaalBlik(plekOp: ReturnType<typeof maakPadzoeker>, midden: number, half: number) {
@@ -90,18 +79,22 @@ export function maakStation3d(canvas: HTMLCanvasElement, { plattegrond, trein, s
 
   function kijkNaar(punt: Kijkpunt) {
     kijkpunt = punt;
+    pasStijlToe();
+    toneel.zetOnderKap(punt === 'perron');
     gebouwen.toonHal(punt === 'route' ? 'trein' : punt);
     for (const kap of station.kappen) kap.visible = punt === 'perron' || punt === 'station';
     const { midden, langs, opzij, half } = blik;
     const plek = (vooruit: number, zij: number, hoog: number) =>
       midden.clone().addScaledVector(langs, vooruit).addScaledVector(opzij, zij).setY(hoog);
     toneel.belicht(plek(half * 0.4, 0, 0));
+    lampen.plaats((langs) => plek(langs, 4, 5), half);
     if (punt === 'route' && wandeling) {
-      const doos = new THREE.Box3().setFromPoints(wandeling.punten);
-      const hart = doos.getCenter(new THREE.Vector3());
-      const maat = Math.max(35, doos.getSize(new THREE.Vector3()).length());
+      const hart = new THREE.Box3().setFromPoints(wandeling.punten).getCenter(new THREE.Vector3());
+      const heen = wandeling.punten.at(-1)!.clone().sub(wandeling.punten[0]!).setY(0);
+      const maat = Math.max(40, heen.length() * 1.3);
       toneel.belicht(hart);
-      toneel.kijk(hart.clone().add(new THREE.Vector3(maat * 0.35, maat * 0.75, maat * 0.75)), hart);
+      // Kijk mee in de looprichting: je begint onderaan en komt bovenaan uit.
+      toneel.kijk(hart.clone().addScaledVector(heen.normalize(), -maat * 0.7).setY(hart.y + maat * 0.95), hart);
     } else if (punt === 'trein') toneel.kijk(plek(half + 16, 11, 6), plek(half - 9, 0, 2.2));
     else if (punt === 'perron') toneel.kijk(plek(half * 0.35, 4.6, PERRON_Y + 1.7), plek(half * 0.75, 1.8, 2.6));
     else toneel.kijk(new THREE.Vector3(-150, 230, 330), new THREE.Vector3(0, 0, 0));
@@ -133,11 +126,17 @@ export function maakStation3d(canvas: HTMLCanvasElement, { plattegrond, trein, s
 
   return {
     kijkNaar,
+    /** Zet zon en weer op dit moment. */
+    zetMoment(moment: number, weer: Weer | null) {
+      sfeer = bepaalSfeer(zonnestand(moment, plattegrond.station), weer);
+      toneel.zetHemel(sfeer);
+      pasStijlToe();
+    },
     opruimen() {
       gestopt = true;
       ververs = () => {};
       gebouwen.opruimen();
-      foto.dispose();
+      grond.opruimen();
       toneel.opruimen();
     },
   };

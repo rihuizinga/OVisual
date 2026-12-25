@@ -58,6 +58,18 @@ en grond uit de luchtfoto (WMS, max. 2048 pixels per verzoek). Treinen ontstaan 
 de zijaanzichten van NS (`vt.ns-mlab.nl`), die de server doorgeeft; ze staan bewust
 niet in de repo.
 
+Twee stijlen in 3D: Trein en Perron tonen het echte licht en weer van dit moment
+(`src/lib/zon.ts`, `sfeer.ts`), Station en Route zijn een lichte kaart (`grond.ts`,
+lagen uit PDOK `brt/top10nl`).
+
+Weer: Open-Meteo via `/api/weer`, tien minuten bewaard. Gratis versie heeft een
+daglimiet per internetadres en is niet voor commercieel gebruik. Bij uitval toont
+de app dat het weer onbekend is. Bronvermelding verplicht (CC BY 4.0).
+
+Looproutes (`server/osm`): voetpaden en trappen uit Overture in `looppaden.json.gz`.
+`verdiepingen.ts` leidt de verdieping af, `looproute.ts` zoekt de weg. Is een route of
+traprichting niet zeker, toon dan niets: nooit een verkeerde richting.
+
 NS (`https://gateway.apiportal.ns.nl/`, header `Ocp-Apim-Subscription-Key`):
 - `virtual-train-api/api/vehicle`: positie, snelheid, richting, nauwkeurigheid.
 - `reisinformatie-api/api/v3/trips`: station naar station, met via, sporen,
@@ -81,12 +93,13 @@ NS (`https://gateway.apiportal.ns.nl/`, header `Ocp-Apim-Subscription-Key`):
 
 ## Stand van zaken
 Klaar: zoeken, reisadvies (treinen), reisdetails met live status, instaphulp,
-live volgen op de kaart, plattegrond, station en trein in 3D, eigen plek met kijkrichting.
+live volgen op de kaart, plattegrond, station en trein in 3D, looproute bij een overstap, eigen plek met kijkrichting.
 
 Nog te doen:
 - Reizen met bus, tram en metro (andere planner nodig, bijvoorbeeld Transitous).
-- Liften op de plattegrond en een looproute door het station. De overheidskaart
-  kent die niet; NS geeft roltrap en lift alleen per trein.
+- Looproutes op stations waar de paden niet compleet zijn, zoals Rotterdam, Leiden
+  en Breda. Controleer ook de routes in Amersfoort en Zwolle ter plaatse.
+- Liften op de plattegrond.
 - Drukte per rijtuig: overdag testen of NS die levert.
 - Online zetten: de server moet dan ook `dist/` serveren, met `NS_API_KEY`.
 - Vertrektijden en favorieten.

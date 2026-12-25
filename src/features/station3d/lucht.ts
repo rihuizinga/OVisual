@@ -1,8 +1,19 @@
 import * as THREE from 'three';
+import type { Sfeer } from './sfeer';
 
-/** Avondlucht: diepblauw boven, warm aan de horizon, met sterren en dunne wolken. */
-export function maakLucht(): THREE.Mesh {
+/** Hemel die meekleurt met de zonnestand en de bewolking. */
+export function maakLucht() {
+  const uniforms = {
+    zon: { value: new THREE.Vector3(0, 1, 0) },
+    boven: { value: new THREE.Color() },
+    horizon: { value: new THREE.Color() },
+    licht: { value: new THREE.Color() },
+    sterren: { value: 0 },
+    bewolking: { value: 0 },
+    zonZichtbaar: { value: 0 },
+  };
   const materiaal = new THREE.ShaderMaterial({
+    uniforms,
     side: THREE.BackSide,
     depthWrite: false,
     fog: false,
@@ -17,6 +28,8 @@ export function maakLucht(): THREE.Mesh {
       }`,
     fragmentShader: `
       varying vec3 vRichting;
+      uniform vec3 zon, boven, horizon, licht;
+      uniform float sterren, bewolking, zonZichtbaar;
       #include <common>
       #include <logdepthbuf_pars_fragment>
       float ruis(vec2 p) {
@@ -28,18 +41,32 @@ export function maakLucht(): THREE.Mesh {
         #include <logdepthbuf_fragment>
         vec3 r = normalize(vRichting);
         float h = max(r.y, 0.0);
-        vec3 kleur = mix(vec3(0.95, 0.52, 0.34), vec3(0.45, 0.30, 0.48), smoothstep(0.0, 0.16, h));
-        kleur = mix(kleur, vec3(0.09, 0.15, 0.34), smoothstep(0.1, 0.55, h));
-        vec2 vlak = r.xz / (h + 0.18);
-        float wolk = ruis(vlak * 1.6) * 0.6 + ruis(vlak * vec2(3.0, 5.0)) * 0.4;
-        kleur = mix(kleur, vec3(0.72, 0.42, 0.45), smoothstep(0.52, 0.8, wolk) * smoothstep(0.02, 0.15, h) * 0.55);
+        vec3 kleur = mix(horizon, boven, smoothstep(0.0, 0.45, h));
         vec2 cel = floor(r.xz / (r.y + 0.4) * 120.0);
-        kleur += step(0.9975, rand(cel)) * smoothstep(0.25, 0.6, h) * 0.8;
+        kleur += step(0.9975, rand(cel)) * smoothstep(0.15, 0.5, h) * 0.8 * sterren;
+        float bijZon = max(dot(r, zon), 0.0);
+        kleur += licht * zonZichtbaar * (pow(bijZon, 24.0) * 0.25 + smoothstep(0.9995, 0.9998, bijZon) * 6.0);
+        vec2 vlak = r.xz / (h + 0.18);
+        float wolk = ruis(vlak * 1.6) * 0.55 + ruis(vlak * vec2(3.0, 5.0)) * 0.3 + ruis(vlak * 11.0) * 0.15;
+        float dek = smoothstep(0.95 - bewolking, 1.25 - bewolking, wolk) * smoothstep(0.0, 0.12, h);
+        kleur = mix(kleur, mix(horizon, boven, 0.35) * (0.8 + 0.45 * wolk), dek * 0.85);
+        // Onder de horizon ligt de donkere grond, zodat onderkanten van daken niet oplichten.
+        kleur *= mix(0.3, 1.0, smoothstep(-0.12, 0.0, r.y));
         gl_FragColor = vec4(kleur, 1.0);
-        #include <colorspace_fragment>
       }`,
   });
-  const lucht = new THREE.Mesh(new THREE.SphereGeometry(3500, 32, 24), materiaal);
-  lucht.renderOrder = -10;
-  return lucht;
+  const bol = new THREE.Mesh(new THREE.SphereGeometry(3500, 32, 24), materiaal);
+  bol.renderOrder = -10;
+  return {
+    bol,
+    zetSfeer({ zon, boven, horizon, licht, sterren, bewolking, lampen }: Sfeer) {
+      uniforms.zon.value.copy(zon);
+      uniforms.boven.value.copy(boven);
+      uniforms.horizon.value.copy(horizon);
+      uniforms.licht.value.copy(licht);
+      uniforms.sterren.value = sterren;
+      uniforms.bewolking.value = bewolking;
+      uniforms.zonZichtbaar.value = lampen < 1 ? Math.max(0, 1 - bewolking * 1.1) : 0;
+    },
+  };
 }

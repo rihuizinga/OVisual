@@ -1,0 +1,26 @@
+.lijst {
+  display: grid;
+  gap: var(--ruimte-m);
+}
+
+.samenvatting {
+  margin: 0;
+  color: var(--kleur-tekst-zacht);
+  font-size: 0.875rem;
+}
+
+.stations {
+  display: grid;
+  justify-items: start;
+}
+
+.stations button {
+  min-height: 2.75rem;
+  padding: 0 var(--ruimte-m);
+  border: 0;
+  background: none;
+  color: var(--kleur-accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: left;
+}

@@ -1,0 +1,36 @@
+.overstap {
+  display: flex;
+  gap: var(--ruimte-m);
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--ruimte-m);
+}
+
+.overstap p {
+  margin: 0;
+}
+
+.overstap span {
+  display: block;
+  color: var(--kleur-tekst-zacht);
+  font-size: 0.875rem;
+}
+
+.overstap button {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--kleur-accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.krap strong,
+.gemist strong {
+  color: var(--kleur-fout);
+}
+
+.ruim {
+  color: inherit;
+}

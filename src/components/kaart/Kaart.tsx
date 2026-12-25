@@ -1,0 +1,39 @@
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { Coordinaat } from '@/services/ov/types';
+import styles from './Kaart.module.css';
+import { KaartContext } from './kaartContext';
+
+interface Props {
+  /** Beginpunt; daarna bepaalt de reiziger wat er in beeld is. */
+  midden: Coordinaat;
+  zoom: number;
+  label: string;
+  children?: ReactNode;
+}
+
+const TEGELS = 'https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/grijs/EPSG:3857/{z}/{x}/{y}.png';
+
+export function Kaart({ midden, zoom, label, children }: Props) {
+  const houder = useRef<HTMLDivElement>(null);
+  const begin = useRef({ midden, zoom });
+  const [kaart, setKaart] = useState<L.Map | null>(null);
+
+  useEffect(() => {
+    const nieuw = L.map(houder.current!, { preferCanvas: true, minZoom: 7, maxZoom: 19 });
+    nieuw.setView(begin.current.midden, begin.current.zoom);
+    L.tileLayer(TEGELS, { maxZoom: 19, attribution: 'Kaart © Kadaster' }).addTo(nieuw);
+    setKaart(nieuw);
+    return () => {
+      nieuw.remove();
+    };
+  }, []);
+
+  return (
+    <div className={styles.kader}>
+      <div ref={houder} className={styles.kaart} role="region" aria-label={label} />
+      {kaart && <KaartContext value={kaart}>{children}</KaartContext>}
+    </div>
+  );
+}

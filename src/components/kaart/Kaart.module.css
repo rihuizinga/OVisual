@@ -1,0 +1,12 @@
+.kader {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--hoek);
+}
+
+.kaart {
+  height: min(65dvh, 36rem);
+  min-height: 20rem;
+  font: inherit;
+}

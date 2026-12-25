@@ -1,0 +1,53 @@
+import { DrukteIndicator } from '@/components/DrukteIndicator';
+import { Tijd } from '@/components/Tijd';
+import type { Etappe } from '@/services/ov/types';
+import { isLive } from './detailLogica';
+import styles from './EtappeKaart.module.css';
+import { StopRegel } from './StopRegel';
+import { TreinstatusRegel } from './TreinstatusRegel';
+
+interface Props {
+  etappe: Etappe;
+  nu: number;
+  onInstaphulp: () => void;
+  onVolg: () => void;
+}
+
+export function EtappeKaart({ etappe, nu, onInstaphulp, onVolg }: Props) {
+  const { vertrek, aankomst, tussenstops, ritnummer } = etappe;
+  const isTrein = etappe.soort === 'trein' && ritnummer !== null;
+  const live = isTrein && isLive(vertrek.verwacht, nu);
+
+  return (
+    <article className={styles.kaart}>
+      <StopRegel stop={vertrek} />
+      <div className={styles.rit}>
+        <p>
+          {etappe.naam} {ritnummer}
+          {etappe.richting && <span className={styles.zacht}> richting {etappe.richting}</span>}
+        </p>
+        {etappe.vervalt && <strong className={styles.gewijzigd}>Deze rit vervalt</strong>}
+        {live && <TreinstatusRegel rit={ritnummer} station={vertrek.halteId} vertrek={vertrek.verwacht} />}
+        {isTrein && <DrukteIndicator drukte={etappe.drukte} />}
+        {tussenstops.length > 0 && (
+          <details>
+            <summary>{tussenstops.length} tussenstop{tussenstops.length > 1 && 's'}</summary>
+            <ul>
+              {tussenstops.map((stop) => (
+                <li key={stop.halteId}><Tijd moment={stop} /> {stop.halte}</li>
+              ))}
+            </ul>
+          </details>
+        )}
+        {isTrein && (
+          <div className={styles.acties}>
+            <button type="button" onClick={onInstaphulp}>Trein en perron</button>
+            {live && <button type="button" onClick={onVolg}>Volg op kaart</button>}
+          </div>
+        )}
+      </div>
+      <StopRegel stop={aankomst} />
+      {etappe.uitstapzijde && <p className={styles.uitstap}>Uitstappen aan de {etappe.uitstapzijde === 'links' ? 'linkerkant' : 'rechterkant'}</p>}
+    </article>
+  );
+}

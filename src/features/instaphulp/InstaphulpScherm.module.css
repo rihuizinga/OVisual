@@ -1,0 +1,44 @@
+.scherm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ruimte-m);
+}
+
+.scherm > header {
+  margin: 0;
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--ruimte-s);
+}
+
+.tabs button {
+  display: grid;
+  padding: 0.5rem 0.75rem;
+  border: 0.125rem solid transparent;
+  border-radius: 0.75rem;
+  background: var(--kleur-vlak);
+  text-align: left;
+}
+
+.tabs button[aria-pressed='true'] {
+  border-color: var(--kleur-accent);
+  font-weight: 600;
+}
+
+.tabs small,
+.uitleg {
+  color: var(--kleur-tekst-zacht);
+  font-weight: 400;
+}
+
+.feiten,
+.uitleg {
+  margin: 0;
+}
+
+.uitleg {
+  font-size: 0.875rem;
+}

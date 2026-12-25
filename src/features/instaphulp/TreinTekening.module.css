@@ -1,0 +1,95 @@
+.rol {
+  overflow-x: auto;
+  padding: var(--ruimte-m);
+  border-radius: var(--hoek);
+  background: var(--kleur-vlak);
+}
+
+.tekening {
+  min-width: 100%;
+}
+
+.rijrichting {
+  margin: 0 0 0.5rem;
+  color: var(--kleur-tekst-zacht);
+  font-size: 0.875rem;
+}
+
+.perron {
+  position: relative;
+  height: 5.25rem;
+  border-bottom: 0.25rem solid var(--kleur-merk);
+  background: var(--kleur-achtergrond);
+}
+
+.vak {
+  position: absolute;
+  top: 0;
+  padding: 0.125rem 0.375rem;
+  border-left: 1px solid var(--kleur-rand);
+  font-weight: 600;
+}
+
+.voorziening {
+  position: absolute;
+  bottom: 0.5rem;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.5rem;
+  background: var(--kleur-accent);
+  color: var(--kleur-vlak);
+  translate: -50%;
+}
+
+.trein,
+.delen {
+  position: relative;
+  height: 3.5rem;
+  margin-top: 0.375rem;
+}
+
+.rijtuig {
+  position: absolute;
+  height: 100%;
+  border: 0.125rem solid var(--kleur-vlak);
+  border-radius: 0.375rem;
+  background: var(--kleur-merk);
+  color: var(--kleur-op-merk);
+  font-weight: 700;
+}
+
+.rijtuig[data-begin] {
+  border-top-left-radius: 1.5rem;
+}
+
+.rijtuig[data-eind] {
+  border-top-right-radius: 1.5rem;
+}
+
+.rijtuig[aria-pressed='true'] {
+  background: #003082;
+  color: #ffffff;
+  outline: 0.125rem solid var(--kleur-accent);
+}
+
+.delen {
+  height: 1.75rem;
+  color: var(--kleur-tekst-zacht);
+  font-size: 0.8125rem;
+}
+
+.delen span {
+  position: absolute;
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.delen svg {
+  width: 1.25rem;
+}

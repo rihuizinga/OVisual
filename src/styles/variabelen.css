@@ -9,6 +9,7 @@
   --kleur-accent-zacht: light-dark(#dfe7f7, #24386b);
   --kleur-merk: #ffc917;
   --kleur-op-merk: #003082;
+  --kleur-goed: light-dark(#0a7d4b, #6fdca6);
   --kleur-fout: light-dark(#b3261e, #ffb4ab);
 
   --ruimte-s: 0.5rem;

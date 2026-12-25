@@ -3,7 +3,7 @@ import type { Etappe, Reis, Stopmoment } from '@/services/ov/types';
 /** Bouwstenen voor tests; niet gebruiken in schermen. */
 export function maakStop(halte: string, tijd: string, extra: Partial<Stopmoment> = {}): Stopmoment {
   const iso = `2026-12-26T${tijd}:00.000Z`;
-  return { halteId: halte.slice(0, 3).toUpperCase(), halte, gepland: iso, verwacht: iso, spoor: '5', spoorGewijzigd: false, ...extra };
+  return { halteId: halte.slice(0, 3).toUpperCase(), halte, gepland: iso, verwacht: iso, spoor: '5', spoorGewijzigd: false, plek: null, ...extra };
 }
 
 export function maakEtappe(vertrek: Stopmoment, aankomst: Stopmoment, extra: Partial<Etappe> = {}): Etappe {

@@ -3,6 +3,8 @@ import { haalNs, NsFout } from './nsClient.ts';
 
 interface NsPunt {
   name: string;
+  lat?: number;
+  lng?: number;
   stationCode?: string;
   uicCode?: string;
   plannedDateTime?: string;
@@ -14,6 +16,8 @@ interface NsPunt {
 
 interface NsStop {
   name: string;
+  lat?: number;
+  lng?: number;
   uicCode?: string;
   passing?: boolean;
   plannedDepartureDateTime?: string;
@@ -73,7 +77,7 @@ const NIET_HAALBAAR = ['CANCELLED', 'CHANGE_NOT_POSSIBLE'];
 const drukte = (waarde?: string): Drukte => DRUKTE[waarde ?? ''] ?? 'onbekend';
 
 function stopmoment(
-  punt: { name: string; stationCode?: string; uicCode?: string },
+  punt: { name: string; stationCode?: string; uicCode?: string; lat?: number; lng?: number },
   gepland?: string,
   verwacht = gepland,
   geplandSpoor?: string,
@@ -86,6 +90,7 @@ function stopmoment(
     verwacht: verwacht ? new Date(verwacht).toISOString() : '',
     spoor: spoor ?? null,
     spoorGewijzigd: Boolean(spoor && geplandSpoor && spoor !== geplandSpoor),
+    plek: punt.lat !== undefined && punt.lng !== undefined ? { lat: punt.lat, lng: punt.lng } : null,
   };
 }
 

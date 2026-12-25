@@ -8,6 +8,7 @@ Vite + React + TypeScript, met een kleine Hono-server.
 - `npm run dev`: app (poort 5173) en server (poort 3001)
 - `npm run check`: types, lint en tests; draait ook bij elke commit
 - `npm run build`: productieversie in `dist/`
+- In een cloudsessie van Claude: start de server met `NODE_USE_ENV_PROXY=1 NS_API_KEY=proxy-injected`
 
 ## Waar komt wat
 - `src/app/`: schermindeling en routes; verbindt de features
@@ -16,7 +17,8 @@ Vite + React + TypeScript, met een kleine Hono-server.
 - `src/components/`: gedeelde onderdelen
 - `src/lib/`: algemene hulpfuncties
 - `src/styles/`: kleuren, ruimtes en basisstijl
-- `server/`: haalt externe data op (`ovapi/`, `ns/`) en houdt sleutels geheim
+- `server/`: haalt externe data op (`ovapi/`, `ns/`, `pdok/`), bewaart die kort en houdt sleutels geheim.
+  Mag types en pure functies uit `src/services/ov/types.ts` en `src/lib/` gebruiken
 
 ## Structuurregels
 - `index.html` en `main.tsx` bevatten geen logica, styling of data.
@@ -42,8 +44,10 @@ Vite + React + TypeScript, met een kleine Hono-server.
 - Geen drukte in deze feed.
 - OVapi geeft snel fout 429. Haal data alleen via `server/` op, met cache en
   wachttijd na een 429; nooit vanaf elk apparaat.
-- Nog open: ligging van sporen en haltes op de kaart (`overpass-api.de` verbreekt
-  de verbinding), dienstregeling (429), reisplanner voor bus, tram en metro.
+- Dienstregeling (`gtfs-nl.zip`) gaf steeds 429; `overpass-api.de` verbreekt de verbinding.
+
+PDOK (geen sleutel): BGT voor sporen, perrons (`kunstwerkdeel_vlak`, type
+`perron`) en trappen, BRT voor de kaartachtergrond. Bronvermelding verplicht.
 
 NS (`https://gateway.apiportal.ns.nl/`, header `Ocp-Apim-Subscription-Key`):
 - `virtual-train-api/api/vehicle`: positie, snelheid, richting, nauwkeurigheid.
@@ -58,6 +62,7 @@ NS (`https://gateway.apiportal.ns.nl/`, header `Ocp-Apim-Subscription-Key`):
   van de trein, in pixels (`lengteInPixels` = `lengteInMeters`).
   Gezien in Utrecht en Eindhoven; niet in de steekproef van Amsterdam,
   Rotterdam, Den Haag en Leiden (`debug` meldt dat dan).
+- Ritten na middernacht horen bij de vorige dienstdag (`dienstdagMoment`).
 - Toilet is bekend per materieeldeel, niet per rijtuig. Drukte per rijtuig was
   leeg tijdens de meting; overdag opnieuw testen.
 
@@ -65,15 +70,17 @@ NS (`https://gateway.apiportal.ns.nl/`, header `Ocp-Apim-Subscription-Key`):
 - Bouw één feature per keer en laat `npm run check` slagen voor je verdergaat.
 - Servercode draait direct in Node: importeer lokale bestanden met `.ts`-extensie.
 
-## Volgorde
-1. [x] Projectopzet
-2. [x] Zoeken (met voorbeelddata)
-3. [ ] Datatest: posities, drukte, treinsamenstelling, perrons, liftstoringen
-4. [ ] Reisadvies en reisdetails
-5. [ ] Echte reisplanner koppelen
-6. [ ] Instaphulp, eerst voor één overstap
-7. [ ] Livekaart
-8. [ ] Vertrektijden en favorieten
+## Stand van zaken
+Klaar: zoeken, reisadvies (treinen), reisdetails met live status, instaphulp,
+livekaart, plattegrond, eigen plek met kijkrichting.
+
+Nog te doen:
+- Reizen met bus, tram en metro (andere planner nodig, bijvoorbeeld Transitous).
+- Spoornummers en liften op de plattegrond, en een looproute door het station.
+  De overheidskaart kent die niet; NS geeft roltrap en lift alleen per trein.
+- Drukte per rijtuig: overdag testen of NS die levert.
+- Online zetten: de server moet dan ook `dist/` serveren, met `NS_API_KEY`.
+- Vertrektijden en favorieten.
 
 ## Wensen per feature
 Beloof in de app niets wat de databron niet levert; toon schattingen als "ongeveer".

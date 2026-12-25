@@ -42,6 +42,8 @@ export interface Stopmoment {
   verwacht: string;
   spoor: string | null;
   spoorGewijzigd: boolean;
+  /** Plaats van de halte, als de bron die meldt. */
+  plek: Coordinaat | null;
 }
 
 export interface Etappe {
@@ -68,4 +70,73 @@ export interface Reis {
   duurMinuten: number;
   drukte: Drukte;
   etappes: Etappe[];
+}
+
+export interface Coordinaat {
+  lat: number;
+  lng: number;
+}
+
+export interface VoertuigPositie extends Coordinaat {
+  id: string;
+  /** De feed voor stad en streek zegt niet altijd of het een bus of tram is. */
+  soort: Vervoersoort | 'bus of tram';
+  /** Treinnummer of lijnnummer. */
+  nummer: string;
+  vervoerder: string | null;
+  /** km/u */
+  snelheid: number | null;
+  /** Graden vanaf het noorden, met de klok mee. */
+  koers: number | null;
+  bijHalte: boolean | null;
+  /** Tijdstip van de meting, of van ophalen als de bron dat niet meldt. */
+  bijgewerkt: string;
+}
+
+export type Treinstand = 'op-station' | 'dichtbij' | 'onderweg' | 'vertrokken' | 'onbekend';
+
+export interface Treinstatus {
+  stand: Treinstand;
+  afstandKm: number | null;
+  bijgewerkt: string;
+}
+
+/** Posities op de trein en het perron: 0 is de linkerkant van de trein, 1 de rechterkant. */
+export interface Treindeel {
+  nummer: string;
+  type: string;
+  rijtuigen: number;
+  begin: number;
+  eind: number;
+  toilet: boolean;
+  toegankelijk: boolean;
+  fietsen: boolean;
+}
+
+export interface Perronvoorziening {
+  soort: 'trap' | 'roltrap' | 'lift';
+  positie: number;
+}
+
+export interface Perronvak {
+  letter: string;
+  begin: number;
+  eind: number;
+}
+
+export interface TreinOpPerron {
+  spoor: string | null;
+  lengteMeters: number;
+  delen: Treindeel[];
+  /** Kant waar de voorkant van de trein zit; null als NS dat niet meldt. */
+  voorkant: 'links' | 'rechts' | null;
+  /** Null als NS voor dit station geen perrongegevens heeft. */
+  perron: { voorzieningen: Perronvoorziening[]; vakken: Perronvak[] } | null;
+}
+
+export interface Plattegrond {
+  station: Coordinaat;
+  sporen: { soort: 'trein' | 'tram' | 'metro'; hoogte: number; lijn: [number, number][] }[];
+  perrons: { soort: 'trein' | 'tram' | 'metro'; hoogte: number; vlak: [number, number][] }[];
+  trappen: { hoogte: number; vlak: [number, number][] }[];
 }

@@ -1,0 +1,32 @@
+.status {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.status small {
+  color: var(--kleur-tekst-zacht);
+}
+
+.aanwezig {
+  font-weight: 600;
+}
+
+.stip {
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: var(--kleur-rand);
+}
+
+.stip[data-stand='op-station'] {
+  background: var(--kleur-goed);
+}
+
+.stip[data-stand='dichtbij'],
+.stip[data-stand='onderweg'] {
+  background: var(--kleur-merk);
+}

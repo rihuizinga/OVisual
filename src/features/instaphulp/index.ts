@@ -1,0 +1,1 @@
+export { InstaphulpScherm } from './InstaphulpScherm';

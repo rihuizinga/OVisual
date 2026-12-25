@@ -42,8 +42,24 @@ Vite + React + TypeScript, met een kleine Hono-server.
 - Geen drukte in deze feed.
 - OVapi geeft snel fout 429. Haal data alleen via `server/` op, met cache en
   wachttijd na een 429; nooit vanaf elk apparaat.
-- Nog open: treinposities en samenstelling (NS-sleutel nodig), perrons en
-  trappen (`overpass-api.de` verbreekt de verbinding), dienstregeling (429).
+- Nog open: ligging van sporen en haltes op de kaart (`overpass-api.de` verbreekt
+  de verbinding), dienstregeling (429), reisplanner voor bus, tram en metro.
+
+NS (`https://gateway.apiportal.ns.nl/`, header `Ocp-Apim-Subscription-Key`):
+- `virtual-train-api/api/vehicle`: positie, snelheid, richting, nauwkeurigheid.
+- `reisinformatie-api/api/v3/trips`: station naar station, met via, sporen,
+  uitstapzijde en verwachte drukte (`LOW`, `UNKNOWN`, ...). Deur-tot-deur mag
+  niet met deze sleutel (`API_KEY_NOT_ALLOWED`).
+- `reisinformatie-api/api/v2/departures`: `departureStatus` is `ON_STATION` als de
+  trein er staat. `UNKNOWN` betekent niet dat hij er niet staat.
+- `virtual-train-api/api/v1/trein/{rit}/{station}?features=zitplaats,drukte,platformitems`:
+  lengte, materieeldelen, faciliteiten (o.a. `TOILET`) en `rijrichting`.
+  `perronVoorzieningen` geeft perronletters, roltrappen en liften ten opzichte
+  van de trein, in pixels (`lengteInPixels` = `lengteInMeters`).
+  Gezien in Utrecht en Eindhoven; niet in de steekproef van Amsterdam,
+  Rotterdam, Den Haag en Leiden (`debug` meldt dat dan).
+- Toilet is bekend per materieeldeel, niet per rijtuig. Drukte per rijtuig was
+  leeg tijdens de meting; overdag opnieuw testen.
 
 ## Werkwijze
 - Bouw één feature per keer en laat `npm run check` slagen voor je verdergaat.

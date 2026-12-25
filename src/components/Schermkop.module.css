@@ -1,0 +1,33 @@
+.kop {
+  display: flex;
+  gap: var(--ruimte-s);
+  align-items: flex-start;
+  margin-bottom: var(--ruimte-m);
+}
+
+.kop h2 {
+  margin: 0;
+  padding-top: 0.5rem;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.kop button {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-left: -0.75rem;
+  padding: 0.625rem;
+  border: 0;
+  background: none;
+  color: var(--kleur-accent);
+}
+
+.kop svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

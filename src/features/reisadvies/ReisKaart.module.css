@@ -1,0 +1,53 @@
+.kaart {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+  padding: var(--ruimte-m);
+  border: 0;
+  border-radius: var(--hoek);
+  background: var(--kleur-vlak);
+  text-align: left;
+}
+
+.tijden {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.duur {
+  margin-left: auto;
+  color: var(--kleur-tekst-zacht);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.vervalt .tijden {
+  text-decoration: line-through;
+}
+
+.melding,
+.gewijzigd {
+  color: var(--kleur-fout);
+}
+
+.ritten {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 0.5rem;
+  align-items: center;
+}
+
+.rit {
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.375rem;
+  background: var(--kleur-accent-zacht);
+  font-size: 0.875rem;
+}
+
+.overstap {
+  color: var(--kleur-tekst-zacht);
+  font-size: 0.875rem;
+}

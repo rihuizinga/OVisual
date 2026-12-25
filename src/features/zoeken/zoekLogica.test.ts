@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import type { Halte } from '@/services/ov/types';
 import { controleer, LEEG_VELD, STANDAARD_OPTIES, vatOptiesSamen, wisselHaltes, wisselVervoer, type Formulier } from './zoekLogica';
 
-const halte = (id: string): Halte => ({ id, naam: id, plaats: id, soorten: ['trein'] });
+const halte = (id: string): Halte => ({ id, naam: id, toelichting: null, soorten: ['trein'] });
 const veld = (id: string) => ({ tekst: id, halte: halte(id) });
 
 const compleet: Formulier = {

@@ -1,6 +1,20 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
+import type { Halte } from '@/services/ov/types';
 import { ZoekScherm } from './ZoekScherm';
+
+vi.mock('@/services/ov/ovService', () => {
+  const halte = (id: string, naam: string): Halte => ({ id, naam, toelichting: null, soorten: ['trein'] });
+  const haltes = [
+    halte('dt', 'Delft'), halte('bd', 'Breda'), halte('rtb', 'Rotterdam Blaak'),
+    halte('ut', 'Utrecht Centraal'), halte('uto', 'Utrecht Overvecht'),
+  ];
+  return {
+    ovService: {
+      zoekHaltes: async (tekst: string) => haltes.filter(({ naam }) => naam.toLowerCase().includes(tekst)),
+    },
+  };
+});
 
 afterEach(cleanup);
 

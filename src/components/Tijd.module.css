@@ -1,0 +1,10 @@
+.tijd {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.vertraging {
+  margin-left: 0.2em;
+  color: var(--kleur-fout);
+  font-size: 0.8em;
+}

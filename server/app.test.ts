@@ -1,9 +1,36 @@
 // @vitest-environment node
-import { expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { app } from './app.ts';
 
+afterEach(() => vi.unstubAllGlobals());
+
+const REIS = '/api/reizen?van=UT&naar=RTD&datum=2026-07-01&tijd=09:30';
+
 test('status meldt dat de server werkt', async () => {
-  const antwoord = await app.request('/api/status');
-  expect(antwoord.status).toBe(200);
-  expect(await antwoord.json()).toEqual({ status: 'ok' });
+  expect(await (await app.request('/api/status')).json()).toEqual({ status: 'ok' });
+});
+
+test('geeft de zoekvraag door aan NS, met zomertijd en opties', async () => {
+  const haal = vi.fn<(url: URL) => Promise<Response>>(async () => Response.json({ trips: [] }));
+  vi.stubGlobal('fetch', haal);
+  const antwoord = await app.request(`${REIS}&via=LEDN&moment=aankomst&extraOverstaptijd=true`);
+  expect(await antwoord.json()).toEqual([]);
+  const parameters = Object.fromEntries(haal.mock.calls[0]![0].searchParams);
+  expect(parameters).toEqual({
+    fromStation: 'UT', toStation: 'RTD', viaStation: 'LEDN', dateTime: '2026-07-01T09:30:00+02:00',
+    searchForArrival: 'true', searchForAccessibleTrip: 'false', addChangeTime: '10',
+  });
+});
+
+test.each(['van=UT', `${REIS.split('?')[1]}&via=../x`, REIS.split('?')[1]!.replace('09:30', '25:00')])(
+  'weigert een ongeldige aanvraag: %s',
+  async (vraag) => expect((await app.request(`/api/reizen?${vraag}`)).status).toBe(400),
+);
+
+test('lekt geen details als NS een fout geeft', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.stubGlobal('fetch', async () => new Response('geheim', { status: 500 }));
+  const antwoord = await app.request(REIS);
+  expect(antwoord.status).toBe(502);
+  expect(await antwoord.text()).not.toContain('geheim');
 });

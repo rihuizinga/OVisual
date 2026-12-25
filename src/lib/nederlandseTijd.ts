@@ -16,3 +16,17 @@ export function nederlandseTijd(tijdstip: Date): { datum: string; tijd: string }
     tijd: `${deel.hour}:${deel.minute}`,
   };
 }
+
+/** "09:05" voor een ISO-tijdstip; leeg als het tijdstip ontbreekt. */
+export function klok(iso: string): string {
+  return iso ? nederlandseTijd(new Date(iso)).tijd : '';
+}
+
+export function minutenTussen(begin: string, eind: string): number {
+  return Math.round((Date.parse(eind) - Date.parse(begin)) / 60_000);
+}
+
+/** "0:37" voor 37 minuten. */
+export function duur(minuten: number): string {
+  return `${Math.floor(minuten / 60)}:${String(minuten % 60).padStart(2, '0')}`;
+}

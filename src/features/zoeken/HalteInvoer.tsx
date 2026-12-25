@@ -85,7 +85,7 @@ export function HalteInvoer({ label, veld, fout, onWijzig, onVerwijder }: Props)
             onClick={() => kies(halte)}
           >
             <span>{halte.naam}</span>
-            <small>{halte.plaats} · {halte.soorten.join(', ')}</small>
+            <small>{[halte.toelichting, ...halte.soorten].filter(Boolean).join(' · ')}</small>
           </li>
         ))}
       </ul>

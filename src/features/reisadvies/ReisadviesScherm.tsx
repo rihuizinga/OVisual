@@ -1,0 +1,52 @@
+import { useCallback } from 'react';
+import { Melding } from '@/components/Melding';
+import { Schermkop } from '@/components/Schermkop';
+import { useOphalen } from '@/lib/useOphalen';
+import { ovService } from '@/services/ov/ovService';
+import type { Reis, Zoekvraag } from '@/services/ov/types';
+import styles from './ReisadviesScherm.module.css';
+import { ReisKaart } from './ReisKaart';
+import { beperkingen } from './reisLogica';
+
+interface Props {
+  zoekvraag: Zoekvraag;
+  onTerug: () => void;
+  onKies: (reis: Reis) => void;
+}
+
+const VERVERS_MS = 60_000;
+
+export function ReisadviesScherm({ zoekvraag, onTerug, onKies }: Props) {
+  const { van, via, naar, moment, tijd, opties } = zoekvraag;
+  const metTrein = opties.vervoer.includes('trein');
+  const haal = useCallback(
+    async (signal: AbortSignal) => (metTrein ? ovService.planReis(zoekvraag, signal) : []),
+    [zoekvraag, metTrein],
+  );
+  const { data: reizen, fout, bezig, vernieuw } = useOphalen(haal, VERVERS_MS);
+
+  return (
+    <section>
+      <Schermkop titel={`${van.naam} naar ${naar.naam}`} onTerug={onTerug}>
+        <p className={styles.vraag}>
+          {via && `Via ${via.naam}, `}
+          {moment} {tijd}
+        </p>
+      </Schermkop>
+      <div className={styles.lijst}>
+        {!metTrein && (
+          <Melding>Reizen zonder trein kan de app nog niet plannen. Zet Trein aan bij Reisopties.</Melding>
+        )}
+        {metTrein && beperkingen(opties).map((tekst) => <Melding key={tekst}>{tekst}</Melding>)}
+        {fout && (
+          <Melding soort="fout" actie={{ label: 'Opnieuw', onKlik: vernieuw }}>
+            {reizen ? 'Verversen lukt nu niet. Tijden kunnen verouderd zijn.' : 'Reisadvies ophalen lukt nu niet.'}
+          </Melding>
+        )}
+        {!reizen && bezig && <p role="status">Reizen zoeken…</p>}
+        {metTrein && reizen?.length === 0 && <Melding>Geen reizen gevonden. Probeer een ander tijdstip.</Melding>}
+        {reizen?.map((reis) => <ReisKaart key={reis.id} reis={reis} onKies={onKies} />)}
+      </div>
+    </section>
+  );
+}

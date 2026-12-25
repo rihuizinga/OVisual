@@ -1,0 +1,21 @@
+.drukte {
+  display: inline-flex;
+  gap: 0.375rem;
+  align-items: center;
+  color: var(--kleur-tekst-zacht);
+  font-size: 0.875rem;
+}
+
+.drukte svg {
+  width: 2.25rem;
+  height: 1rem;
+}
+
+.vol {
+  fill: var(--kleur-accent);
+}
+
+.leeg {
+  fill: var(--kleur-rand);
+  opacity: 0.6;
+}

@@ -1,0 +1,9 @@
+:root {
+  color-scheme: light dark;
+  --kleur-achtergrond: light-dark(#f6f7f9, #12161c);
+  --kleur-tekst: light-dark(#18202b, #eef1f5);
+
+  --ruimte-s: 0.5rem;
+  --ruimte-m: 1rem;
+  --ruimte-l: 2rem;
+}

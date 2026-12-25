@@ -1,0 +1,5 @@
+.scherm {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: var(--ruimte-l) var(--ruimte-m);
+}

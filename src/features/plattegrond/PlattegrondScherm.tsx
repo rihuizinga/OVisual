@@ -11,10 +11,11 @@ import { NAAM, PERRON_KLEUR, SPOOR_KLEUR, SPOOR_NAAM, TRAP_KLEUR } from './platt
 
 interface Props {
   station: { id: string; naam: string };
+  sporen: string[];
   onTerug: () => void;
 }
 
-export function PlattegrondScherm({ station, onTerug }: Props) {
+export function PlattegrondScherm({ station, sporen: eigen, onTerug }: Props) {
   const haal = useCallback((signal: AbortSignal) => ovService.plattegrond(station.id, signal), [station.id]);
   const { data, fout, bezig, vernieuw } = useOphalen(haal);
   const perrons = [...new Set(data?.perrons.map(({ soort }) => soort))];
@@ -29,7 +30,7 @@ export function PlattegrondScherm({ station, onTerug }: Props) {
       {data && (
         <>
           <Kaart midden={data.station} zoom={17} label={`Plattegrond van ${station.naam}`}>
-            <PlattegrondLaag plattegrond={data} />
+            <PlattegrondLaag plattegrond={data} sporen={eigen} />
             <EigenPlekLaag />
           </Kaart>
           <ul className={styles.legenda}>
@@ -42,7 +43,8 @@ export function PlattegrondScherm({ station, onTerug }: Props) {
             <li><Vlakje kleur={TRAP_KLEUR} />Trap</li>
           </ul>
           <p className={styles.uitleg}>
-            Bron: overheidskaart. Spoornummers, liften en trappen binnen gebouwen kunnen ontbreken. Volg op het station de borden.
+            {eigen.length > 0 && 'Jouw spoor is geel gemarkeerd. '}
+            Bronnen: overheidskaart, spoornummers © OpenStreetMap-bijdragers. Zoom in voor meer nummers. Liften en sommige trappen ontbreken.
           </p>
         </>
       )}

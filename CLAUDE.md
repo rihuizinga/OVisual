@@ -49,6 +49,10 @@ Vite + React + TypeScript, met een kleine Hono-server.
 PDOK (geen sleutel): BGT voor sporen, perrons (`kunstwerkdeel_vlak`, type
 `perron`) en trappen, BRT voor de kaartachtergrond. Bronvermelding verplicht.
 
+OpenStreetMap: spoornummers in `server/osm/spoornummers.json`, uit Overture Maps
+(`theme=base/type=infrastructure`, klasse `stop_position`, tag `local_ref` of `ref`).
+Om te verversen: filter een nieuwe uitgave op Nederland. Bronvermelding verplicht (ODbL).
+
 NS (`https://gateway.apiportal.ns.nl/`, header `Ocp-Apim-Subscription-Key`):
 - `virtual-train-api/api/vehicle`: positie, snelheid, richting, nauwkeurigheid.
 - `reisinformatie-api/api/v3/trips`: station naar station, met via, sporen,
@@ -76,8 +80,9 @@ livekaart, plattegrond, eigen plek met kijkrichting.
 
 Nog te doen:
 - Reizen met bus, tram en metro (andere planner nodig, bijvoorbeeld Transitous).
-- Spoornummers en liften op de plattegrond, en een looproute door het station.
-  De overheidskaart kent die niet; NS geeft roltrap en lift alleen per trein.
+- Liften op de plattegrond en een looproute door het station. De overheidskaart
+  kent die niet; NS geeft roltrap en lift alleen per trein.
+- Treinen en stations in 3D (Kadaster 3D Basisvoorziening, three.js).
 - Drukte per rijtuig: overdag testen of NS die levert.
 - Online zetten: de server moet dan ook `dist/` serveren, met `NS_API_KEY`.
 - Vertrektijden en favorieten.

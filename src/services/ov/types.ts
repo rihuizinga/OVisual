@@ -139,4 +139,6 @@ export interface Plattegrond {
   sporen: { soort: 'trein' | 'tram' | 'metro'; hoogte: number; lijn: [number, number][] }[];
   perrons: { soort: 'trein' | 'tram' | 'metro'; hoogte: number; vlak: [number, number][] }[];
   trappen: { hoogte: number; vlak: [number, number][] }[];
+  /** Stopplek van elk spoor, met het nummer op de borden. */
+  nummers: { soort: 'trein' | 'tram' | 'metro'; nummer: string; plek: Coordinaat }[];
 }

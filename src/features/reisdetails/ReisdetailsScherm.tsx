@@ -16,7 +16,7 @@ interface Props {
   onTerug: () => void;
   onInstaphulp: (etappe: Etappe) => void;
   onVolg: (etappe: Etappe) => void;
-  onPlattegrond: (stop: Stopmoment) => void;
+  onPlattegrond: (stop: Stopmoment, sporen: string[]) => void;
 }
 
 const VERVERS_MS = 60_000;
@@ -28,6 +28,10 @@ export function ReisdetailsScherm({ reis: gekozen, zoekvraag, onTerug, onInstaph
   const reis = data?.find(({ id }) => id === gekozen.id) ?? gekozen;
   const { etappes } = reis;
   const [begin, eind] = [etappes[0]!.vertrek, etappes.at(-1)!.aankomst];
+
+  function toonPlattegrond(stop: Stopmoment, vorige?: Stopmoment) {
+    onPlattegrond(stop, [vorige?.spoor, stop.spoor].filter((spoor) => typeof spoor === 'string'));
+  }
 
   return (
     <section>
@@ -42,14 +46,14 @@ export function ReisdetailsScherm({ reis: gekozen, zoekvraag, onTerug, onInstaph
         {etappes.map((etappe, i) => (
           <Fragment key={`${etappe.ritnummer}-${etappe.vertrek.halteId}`}>
             {i > 0 && (
-              <OverstapKaart aankomst={etappes[i - 1]!} vertrek={etappe} onPlattegrond={() => onPlattegrond(etappe.vertrek)} />
+              <OverstapKaart aankomst={etappes[i - 1]!} vertrek={etappe} onPlattegrond={() => toonPlattegrond(etappe.vertrek, etappes[i - 1]!.aankomst)} />
             )}
             <EtappeKaart etappe={etappe} nu={nu} onInstaphulp={() => onInstaphulp(etappe)} onVolg={() => onVolg(etappe)} />
           </Fragment>
         ))}
         <div className={styles.stations}>
           {[begin, eind].map((stop) => (
-            <button key={stop.halteId} type="button" onClick={() => onPlattegrond(stop)}>
+            <button key={stop.halteId} type="button" onClick={() => toonPlattegrond(stop)}>
               Plattegrond {stop.halte}
             </button>
           ))}

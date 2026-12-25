@@ -1,6 +1,7 @@
 import type { Coordinaat, Plattegrond } from '../../src/services/ov/types.ts';
 import { metCache } from '../cache.ts';
 import { haalStations } from '../ns/stations.ts';
+import { nummersBij } from '../osm/spoornummers.ts';
 
 /** Basisregistratie Grootschalige Topografie: openbare kaart van de overheid. */
 const BGT = 'https://api.pdok.nl/lv/bgt/ogc/v1/collections';
@@ -94,7 +95,7 @@ interface Bronnen {
   installatie: BgtObject[];
 }
 
-export function maakPlattegrond(station: Coordinaat, { spoor, kunstwerk, weg, installatie }: Bronnen): Plattegrond {
+export function maakPlattegrond(station: Coordinaat, { spoor, kunstwerk, weg, installatie }: Bronnen): Omit<Plattegrond, 'nummers'> {
   const sporen = spoor.flatMap((object) => {
     const soort = soortSpoor(object.properties);
     if (!soort || object.geometry.type !== 'LineString') return [];
@@ -130,5 +131,5 @@ export const haalPlattegrond = metCache(async (code): Promise<Plattegrond | null
     haalObjecten('wegdeel', plek),
     haalObjecten('gebouwinstallatie', plek),
   ]);
-  return maakPlattegrond(plek, { spoor, kunstwerk, weg, installatie });
+  return { ...maakPlattegrond(plek, { spoor, kunstwerk, weg, installatie }), nummers: nummersBij(plek, STRAAL) };
 }, 24 * 60 * 60 * 1000, 100);

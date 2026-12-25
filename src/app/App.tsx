@@ -16,7 +16,7 @@ type Scherm =
   | { soort: 'details'; zoekvraag: Zoekvraag; reis: Reis }
   | { soort: 'instaphulp'; etappe: Etappe; zonderTrappen: boolean }
   | { soort: 'livekaart'; trein?: string; midden?: Coordinaat | null }
-  | { soort: 'plattegrond'; station: { id: string; naam: string } };
+  | { soort: 'plattegrond'; station: { id: string; naam: string }; sporen: string[] };
 
 export function App() {
   const { stapel, open, terug } = useSchermen<Scherm>();
@@ -54,7 +54,9 @@ export function App() {
             onTerug={terug}
             onInstaphulp={(etappe) => open({ soort: 'instaphulp', etappe, zonderTrappen })}
             onVolg={({ ritnummer, vertrek }) => open({ soort: 'livekaart', trein: ritnummer ?? undefined, midden: vertrek.plek })}
-            onPlattegrond={({ halteId, halte }) => open({ soort: 'plattegrond', station: { id: halteId, naam: halte } })}
+            onPlattegrond={({ halteId, halte }, sporen) =>
+              open({ soort: 'plattegrond', station: { id: halteId, naam: halte }, sporen })
+            }
           />
         );
       }
@@ -63,7 +65,7 @@ export function App() {
       case 'livekaart':
         return <LivekaartScherm trein={scherm.trein} midden={scherm.midden} onTerug={terug} />;
       case 'plattegrond':
-        return <PlattegrondScherm station={scherm.station} onTerug={terug} />;
+        return <PlattegrondScherm station={scherm.station} sporen={scherm.sporen} onTerug={terug} />;
     }
   }
 }

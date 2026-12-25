@@ -1,12 +1,5 @@
 import { haalJson } from './api/haalJson';
-import type { Halte, Plattegrond, Reis, Treinstatus, TreinOpPerron, VoertuigPositie, Zoekvraag } from './types';
-
-export interface Gebied {
-  zuid: number;
-  west: number;
-  noord: number;
-  oost: number;
-}
+import type { Halte, Looproute, Plattegrond, Reis, Treinpositie, Treinstatus, TreinOpPerron, Zoekvraag } from './types';
 
 /** Enige toegang tot OV-data. Schermen weten niet welke bron erachter zit. */
 export const ovService = {
@@ -34,8 +27,14 @@ export const ovService = {
   treinOpPerron: (rit: string, station: string, moment: string, signal?: AbortSignal) =>
     haalJson<TreinOpPerron | null>('trein', { rit, station, moment }, signal),
 
-  voertuigen: (gebied: Gebied, signal?: AbortSignal) =>
-    haalJson<VoertuigPositie[]>('voertuigen', { ...gebied }, signal),
+  /** Adres van het zijaanzicht van een trein. */
+  treinbeeld: (naam: string) => `/api/treinbeeld/${encodeURIComponent(naam)}`,
+
+  treinposities: (ritten: string[], signal?: AbortSignal) =>
+    haalJson<Treinpositie[]>('treinposities', { ritten: ritten.join(',') }, signal),
+
+  looproute: (station: string, van: string, naar: string, zonderTrappen: boolean, signal?: AbortSignal) =>
+    haalJson<Looproute | null>('looproute', { station, van, naar, zonderTrappen }, signal),
 
   plattegrond: (station: string, signal?: AbortSignal) =>
     haalJson<Plattegrond | null>('plattegrond', { station }, signal),

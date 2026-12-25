@@ -2,15 +2,18 @@ import { Hono, type Context } from 'hono';
 import { metTijdzone } from './nederlandseTijd.ts';
 import { planReizen } from './ns/reizen.ts';
 import { haalStations, zoekStations } from './ns/stations.ts';
+import { haalTreinbeeld } from './ns/treinbeeld.ts';
 import { haalTreinOpPerron } from './ns/treinOpPerron.ts';
 import { haalTreinposities } from './ns/treinposities.ts';
 import { haalTreinstatus } from './ns/treinstatus.ts';
-import { haalVoertuigen } from './ovapi/voertuigen.ts';
+import { haalLooproute } from './pdok/looproute.ts';
 import { haalPlattegrond } from './pdok/plattegrond.ts';
 
 export const app = new Hono();
 
 const STATION = /^[A-Za-z]{1,8}$/;
+const BEELD = /^[a-z0-9_]{1,40}$/;
+const SPOOR = /^[A-Za-z0-9-]{1,5}$/;
 const RIT = /^\d{1,7}$/;
 const DATUM = /^\d{4}-\d{2}-\d{2}$/;
 const TIJD = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -62,20 +65,29 @@ app.get('/api/trein', async (c) => {
   return c.json(await haalTreinOpPerron(rit, station, new Date(moment).toISOString()));
 });
 
+app.get('/api/treinbeeld/:naam', async (c) => {
+  const naam = c.req.param('naam');
+  if (!BEELD.test(naam)) return ongeldig(c);
+  const beeld = await haalTreinbeeld(naam);
+  if (!beeld) return c.json({ fout: 'Onbekend treinbeeld' }, 404);
+  return c.body(beeld, 200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=604800' });
+});
+
 app.get('/api/plattegrond', async (c) => {
   const station = c.req.query('station') ?? '';
   if (!STATION.test(station)) return ongeldig(c);
   return c.json(await haalPlattegrond(station.toUpperCase()));
 });
 
-app.get('/api/voertuigen', async (c) => {
-  const { zuid, west, noord, oost } = c.req.query();
-  const [z, w, n, o] = [zuid, west, noord, oost].map((grens) => Number.parseFloat(grens ?? '')) as [number, number, number, number];
-  if ([z, w, n, o].some(Number.isNaN)) return ongeldig(c);
+app.get('/api/looproute', async (c) => {
+  const { station = '', van = '', naar = '', zonderTrappen } = c.req.query();
+  if (!STATION.test(station) || !SPOOR.test(van) || !SPOOR.test(naar)) return ongeldig(c);
+  return c.json(await haalLooproute(station.toUpperCase(), van, naar, zonderTrappen === 'true'));
+});
 
-  // Eén haperende bron mag de andere niet van de kaart halen.
-  const bronnen = await Promise.allSettled([haalTreinposities(), haalVoertuigen()]);
-  if (bronnen.every(({ status }) => status === 'rejected')) throw new Error('Geen enkele positiebron is bereikbaar');
-  const voertuigen = bronnen.flatMap((bron) => (bron.status === 'fulfilled' ? bron.value : []));
-  return c.json(voertuigen.filter(({ lat, lng }) => lat >= z && lat <= n && lng >= w && lng <= o));
+/** Alleen de treinen uit de reis; de rest gaat de reiziger niet aan. */
+app.get('/api/treinposities', async (c) => {
+  const ritten = (c.req.query('ritten') ?? '').split(',');
+  if (ritten.length > 12 || !ritten.every((rit) => RIT.test(rit))) return ongeldig(c);
+  return c.json((await haalTreinposities()).filter(({ ritnummer }) => ritten.includes(ritnummer)));
 });

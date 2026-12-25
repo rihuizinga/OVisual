@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import type { TreinOpPerron } from '@/services/ov/types';
 import { geldigRijtuig, looproutes, rijtuigen, toiletAdvies, zone } from './perronLogica';
 
-const deel = { nummer: '1', type: 'SLT', rijtuigen: 2, toegankelijk: true, fietsen: true };
+const deel = { nummer: '1', type: 'SLT', beeld: null, rijtuigen: 2, toegankelijk: true, fietsen: true };
 const trein: TreinOpPerron = {
   spoor: '4', lengteMeters: 100, voorkant: 'links',
   delen: [{ ...deel, begin: 0, eind: 0.5, toilet: true }, { ...deel, begin: 0.5, eind: 1, toilet: false }],

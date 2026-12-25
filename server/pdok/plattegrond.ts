@@ -1,11 +1,14 @@
 import type { Coordinaat, Plattegrond } from '../../src/services/ov/types.ts';
 import { metCache } from '../cache.ts';
 import { haalStations } from '../ns/stations.ts';
-import { nummersBij } from '../osm/spoornummers.ts';
+import { maakLijnstukken, rijenBij } from '../osm/looppaden.ts';
+import { zoekOpgangen } from '../osm/opgangen.ts';
+import { nummersBij, perronniveau } from '../osm/spoornummers.ts';
+import { bepaalVerdiepingen, type Padnet } from '../osm/verdiepingen.ts';
 
 /** Basisregistratie Grootschalige Topografie: openbare kaart van de overheid. */
 const BGT = 'https://api.pdok.nl/lv/bgt/ogc/v1/collections';
-const STRAAL = { lat: 0.0032, lng: 0.005 };
+export const STRAAL = { lat: 0.0032, lng: 0.005 };
 
 type Soort = Plattegrond['sporen'][number]['soort'];
 type Punt = [number, number];
@@ -93,9 +96,10 @@ interface Bronnen {
   kunstwerk: BgtObject[];
   weg: BgtObject[];
   installatie: BgtObject[];
+  bouwwerk: BgtObject[];
 }
 
-export function maakPlattegrond(station: Coordinaat, { spoor, kunstwerk, weg, installatie }: Bronnen): Omit<Plattegrond, 'nummers'> {
+export function maakPlattegrond(station: Coordinaat, { spoor, kunstwerk, weg, installatie, bouwwerk }: Bronnen): Omit<Plattegrond, 'nummers' | 'opgangen'> {
   const sporen = spoor.flatMap((object) => {
     const soort = soortSpoor(object.properties);
     if (!soort || object.geometry.type !== 'LineString') return [];
@@ -118,18 +122,36 @@ export function maakPlattegrond(station: Coordinaat, { spoor, kunstwerk, weg, in
     ]
       .flatMap(metHoogte)
       .filter(({ vlak }) => vlak.length > 0 && ligtBij(vlak, randen)),
+    kappen: bouwwerk
+      .filter(({ properties }) => properties.type === 'overkapping')
+      .flatMap(metHoogte)
+      .filter(({ vlak }) => vlak.length > 0 && ligtBij(vlak, randen))
+      .map(({ vlak }) => ({ vlak })),
   };
+}
+
+export function treinsporen({ sporen }: Pick<Plattegrond, 'sporen'>): Coordinaat[][] {
+  return sporen.filter(({ soort }) => soort === 'trein').map(({ lijn }) => lijn.map(([lat, lng]) => ({ lat, lng })));
+}
+
+export function maakPadnet(kaart: Pick<Plattegrond, 'station' | 'sporen' | 'perrons' | 'nummers'>): Padnet {
+  const perrons = kaart.perrons.filter(({ soort }) => soort === 'trein').map(({ vlak }) => vlak);
+  return bepaalVerdiepingen(maakLijnstukken(rijenBij(kaart.station, STRAAL)), treinsporen(kaart), perrons, perronniveau(kaart.nummers));
 }
 
 export const haalPlattegrond = metCache(async (code): Promise<Plattegrond | null> => {
   const station = (await haalStations()).find((kandidaat) => kandidaat.code === code);
   if (!station || station.land !== 'NL') return null;
   const plek = { lat: station.lat, lng: station.lng };
-  const [spoor, kunstwerk, weg, installatie] = await Promise.all([
+  const [spoor, kunstwerk, weg, installatie, bouwwerk] = await Promise.all([
     haalObjecten('spoor', plek),
     haalObjecten('kunstwerkdeel_vlak', plek),
     haalObjecten('wegdeel', plek),
     haalObjecten('gebouwinstallatie', plek),
+    haalObjecten('overigbouwwerk', plek),
   ]);
-  return { ...maakPlattegrond(plek, { spoor, kunstwerk, weg, installatie }), nummers: nummersBij(plek, STRAAL) };
+  const kaart = maakPlattegrond(plek, { spoor, kunstwerk, weg, installatie, bouwwerk });
+  const perrons = kaart.perrons.filter(({ soort }) => soort === 'trein').map(({ vlak }) => vlak);
+  const nummers = nummersBij(plek, STRAAL);
+  return { ...kaart, nummers, opgangen: zoekOpgangen(maakPadnet({ ...kaart, nummers }), perrons, perronniveau(nummers)) };
 }, 24 * 60 * 60 * 1000, 100);

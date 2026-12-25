@@ -77,19 +77,11 @@ export interface Coordinaat {
   lng: number;
 }
 
-export interface VoertuigPositie extends Coordinaat {
-  id: string;
-  /** De feed voor stad en streek zegt niet altijd of het een bus of tram is. */
-  soort: Vervoersoort | 'bus of tram';
-  /** Treinnummer of lijnnummer. */
-  nummer: string;
-  vervoerder: string | null;
+export interface Treinpositie extends Coordinaat {
+  ritnummer: string;
   /** km/u */
   snelheid: number | null;
-  /** Graden vanaf het noorden, met de klok mee. */
-  koers: number | null;
-  bijHalte: boolean | null;
-  /** Tijdstip van de meting, of van ophalen als de bron dat niet meldt. */
+  /** Moment van ophalen; NS meldt geen meettijd per trein. */
   bijgewerkt: string;
 }
 
@@ -105,6 +97,8 @@ export interface Treinstatus {
 export interface Treindeel {
   nummer: string;
   type: string;
+  /** Naam van het zijaanzicht bij NS, op schaal. */
+  beeld: string | null;
   rijtuigen: number;
   begin: number;
   eind: number;
@@ -134,11 +128,36 @@ export interface TreinOpPerron {
   perron: { voorzieningen: Perronvoorziening[]; vakken: Perronvak[] } | null;
 }
 
+export interface Loopstap {
+  /** 'lift' kan ook een hellingbaan zijn: een andere verdieping zonder trap. */
+  soort: 'lopen' | 'trap' | 'lift';
+  /** Null bij lopen, of als de richting niet zeker is. */
+  richting: 'omhoog' | 'omlaag' | null;
+  meters: number;
+  /** Verdieping volgens OpenStreetMap; 0 is meestal de straat. */
+  punten: (Coordinaat & { niveau: number })[];
+}
+
+export interface Looproute {
+  meters: number;
+  stappen: Loopstap[];
+}
+
+export interface Opgang {
+  laag: Coordinaat;
+  hoog: Coordinaat;
+  /** Richting gezien vanaf het perron. */
+  richting: 'omhoog' | 'omlaag';
+}
+
 export interface Plattegrond {
   station: Coordinaat;
   sporen: { soort: 'trein' | 'tram' | 'metro'; hoogte: number; lijn: [number, number][] }[];
   perrons: { soort: 'trein' | 'tram' | 'metro'; hoogte: number; vlak: [number, number][] }[];
   trappen: { hoogte: number; vlak: [number, number][] }[];
+  /** Perrontrappen waarvan de richting zeker is. */
+  opgangen: Opgang[];
+  kappen: { vlak: [number, number][] }[];
   /** Stopplek van elk spoor, met het nummer op de borden. */
   nummers: { soort: 'trein' | 'tram' | 'metro'; nummer: string; plek: Coordinaat }[];
 }

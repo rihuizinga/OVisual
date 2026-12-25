@@ -1,5 +1,5 @@
 import { afstandKm } from '../../src/lib/afstand.ts';
-import type { Coordinaat, Treinstatus, VoertuigPositie } from '../../src/services/ov/types.ts';
+import type { Coordinaat, Treinstatus, Treinpositie } from '../../src/services/ov/types.ts';
 import { metCache } from '../cache.ts';
 import { haalNs } from './nsClient.ts';
 import { haalStations } from './stations.ts';
@@ -27,7 +27,7 @@ interface Gegevens {
   /** Status op het vertrekbord van NS, zoals ON_STATION of INCOMING. */
   melding: string | undefined;
   station: Coordinaat | undefined;
-  trein: VoertuigPositie | undefined;
+  trein: Treinpositie | undefined;
   vertrek: number;
   nu: number;
 }
@@ -56,7 +56,7 @@ export async function haalTreinstatus(rit: string, code: string, vertrek: string
   return bepaalStatus({
     melding: vertrektijden.find((v) => v.product.number === rit)?.departureStatus,
     station: stations.find((station) => station.code === code),
-    trein: treinen.find((trein) => trein.nummer === rit),
+    trein: treinen.find((trein) => trein.ritnummer === rit),
     vertrek: Date.parse(vertrek),
     nu: Date.now(),
   });

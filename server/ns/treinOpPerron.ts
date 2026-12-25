@@ -11,6 +11,7 @@ export interface NsTrein {
     materieelnummer?: number;
     type?: string;
     breedte?: number;
+    afbeelding?: string;
     faciliteiten?: string[];
     bakken?: unknown[];
   }[];
@@ -31,6 +32,7 @@ export function vertaalTrein(trein: NsTrein): TreinOpPerron | null {
     const resultaat = {
       nummer: String(deel.materieelnummer ?? ''),
       type: deel.type ?? '',
+      beeld: /\/images\/([a-z0-9_]+)\.png$/.exec(deel.afbeelding ?? '')?.[1] ?? null,
       rijtuigen: deel.bakken?.length || 1,
       begin,
       eind,

@@ -11,9 +11,10 @@ interface Props {
   nu: number;
   onInstaphulp: () => void;
   onVolg: () => void;
+  on3d: () => void;
 }
 
-export function EtappeKaart({ etappe, nu, onInstaphulp, onVolg }: Props) {
+export function EtappeKaart({ etappe, nu, onInstaphulp, onVolg, on3d }: Props) {
   const { vertrek, aankomst, tussenstops, ritnummer } = etappe;
   const isTrein = etappe.soort === 'trein' && ritnummer !== null;
   const live = isTrein && isLive(vertrek.verwacht, nu);
@@ -42,6 +43,7 @@ export function EtappeKaart({ etappe, nu, onInstaphulp, onVolg }: Props) {
         {isTrein && (
           <div className={styles.acties}>
             <button type="button" onClick={onInstaphulp}>Trein en perron</button>
+            <button type="button" onClick={on3d}>Bekijk in 3D</button>
             {live && <button type="button" onClick={onVolg}>Volg op kaart</button>}
           </div>
         )}

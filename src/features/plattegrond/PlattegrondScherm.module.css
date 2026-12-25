@@ -23,3 +23,14 @@
   color: var(--kleur-tekst-zacht);
   font-size: 0.875rem;
 }
+
+.knop3d {
+  width: 100%;
+  min-height: 3rem;
+  margin-top: 0.75rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: var(--kleur-accent-zacht);
+  color: var(--kleur-accent);
+  font-weight: 600;
+}

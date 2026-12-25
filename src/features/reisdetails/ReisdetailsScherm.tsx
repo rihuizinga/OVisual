@@ -15,23 +15,21 @@ interface Props {
   zoekvraag: Zoekvraag;
   onTerug: () => void;
   onInstaphulp: (etappe: Etappe) => void;
-  onVolg: (etappe: Etappe) => void;
-  onPlattegrond: (stop: Stopmoment, sporen: string[]) => void;
+  onVolg: (etappe: Etappe, etappes: Etappe[]) => void;
+  /** Met de vorige etappe erbij toont 3D de looproute van de overstap. */
+  on3d: (etappe: Etappe, vorige?: Etappe) => void;
+  onPlattegrond: (stop: Stopmoment, vorige?: Stopmoment) => void;
 }
 
 const VERVERS_MS = 60_000;
 
-export function ReisdetailsScherm({ reis: gekozen, zoekvraag, onTerug, onInstaphulp, onVolg, onPlattegrond }: Props) {
+export function ReisdetailsScherm({ reis: gekozen, zoekvraag, onTerug, onInstaphulp, onVolg, on3d, onPlattegrond }: Props) {
   const nu = useNu(30_000);
   const haal = useCallback((signal: AbortSignal) => ovService.planReis(zoekvraag, signal), [zoekvraag]);
   const { data, fout } = useOphalen(haal, VERVERS_MS);
   const reis = data?.find(({ id }) => id === gekozen.id) ?? gekozen;
   const { etappes } = reis;
   const [begin, eind] = [etappes[0]!.vertrek, etappes.at(-1)!.aankomst];
-
-  function toonPlattegrond(stop: Stopmoment, vorige?: Stopmoment) {
-    onPlattegrond(stop, [vorige?.spoor, stop.spoor].filter((spoor) => typeof spoor === 'string'));
-  }
 
   return (
     <section>
@@ -46,14 +44,26 @@ export function ReisdetailsScherm({ reis: gekozen, zoekvraag, onTerug, onInstaph
         {etappes.map((etappe, i) => (
           <Fragment key={`${etappe.ritnummer}-${etappe.vertrek.halteId}`}>
             {i > 0 && (
-              <OverstapKaart aankomst={etappes[i - 1]!} vertrek={etappe} onPlattegrond={() => toonPlattegrond(etappe.vertrek, etappes[i - 1]!.aankomst)} />
+              <OverstapKaart
+                aankomst={etappes[i - 1]!}
+                vertrek={etappe}
+                zonderTrappen={zoekvraag.opties.zonderTrappen}
+                onPlattegrond={() => onPlattegrond(etappe.vertrek, etappes[i - 1]!.aankomst)}
+                on3d={() => on3d(etappe, etappes[i - 1])}
+              />
             )}
-            <EtappeKaart etappe={etappe} nu={nu} onInstaphulp={() => onInstaphulp(etappe)} onVolg={() => onVolg(etappe)} />
+            <EtappeKaart
+              etappe={etappe}
+              nu={nu}
+              onInstaphulp={() => onInstaphulp(etappe)}
+              onVolg={() => onVolg(etappe, etappes)}
+              on3d={() => on3d(etappe)}
+            />
           </Fragment>
         ))}
         <div className={styles.stations}>
           {[begin, eind].map((stop) => (
-            <button key={stop.halteId} type="button" onClick={() => toonPlattegrond(stop)}>
+            <button key={stop.halteId} type="button" onClick={() => onPlattegrond(stop)}>
               Plattegrond {stop.halte}
             </button>
           ))}

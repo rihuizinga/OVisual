@@ -23,6 +23,7 @@ test('herkent sporen, perrons per vervoersoort en trappen', () => {
     kunstwerk: [vlak({ type: 'perron' }, 5.0001), alsMulti(vlak({ type: 'perron' }, 5.0019)), vlak({ type: 'steiger' }, 5)],
     weg: [vlak({ functie: 'voetpad op trap' }, 5), vlak({ functie: 'voetpad op trap' }, 5.02), vlak({ functie: 'voetpad' }, 5)],
     installatie: [vlak({ plus_type: 'toegangstrap' }, 5), vlak({ plus_type: 'luifel' }, 5)],
+    bouwwerk: [],
   });
   expect(kaart.sporen.map(({ soort }) => soort)).toEqual(['trein', 'tram', 'metro']);
   expect(kaart.perrons.map(({ soort }) => soort)).toEqual(['trein', 'tram']);

@@ -1,13 +1,13 @@
 // @vitest-environment node
 import { expect, test } from 'vitest';
-import type { VoertuigPositie } from '../../src/services/ov/types.ts';
+import type { Treinpositie } from '../../src/services/ov/types.ts';
 import { bepaalStatus } from './treinstatus.ts';
 
 const nu = Date.parse('2026-12-26T09:00:00Z');
 const minuten = (aantal: number) => nu + aantal * 60_000;
 const station = { lat: 52.089, lng: 5.11 };
-const trein = (lat: number, snelheid: number): VoertuigPositie => ({
-  id: 't', soort: 'trein', nummer: '1', vervoerder: null, lat, lng: 5.11, snelheid, koers: 0, bijHalte: null, bijgewerkt: 'toen',
+const trein = (lat: number, snelheid: number): Treinpositie => ({
+  ritnummer: '1', lat, lng: 5.11, snelheid, bijgewerkt: 'toen',
 });
 const stand = (extra: object) =>
   bepaalStatus({ melding: undefined, station, trein: undefined, vertrek: minuten(10), nu, ...extra }).stand;

@@ -1,6 +1,6 @@
 # OVisual
 
-Nederlandstalige app om OV-reizen te plannen, met een livekaart van voertuigen
+Nederlandstalige app om OV-reizen te plannen, met live posities van de treinen in de reis
 en verwachte drukte. Ontworpen voor mobiel, zonder accounts.
 Vite + React + TypeScript, met een kleine Hono-server.
 
@@ -17,7 +17,7 @@ Vite + React + TypeScript, met een kleine Hono-server.
 - `src/components/`: gedeelde onderdelen
 - `src/lib/`: algemene hulpfuncties
 - `src/styles/`: kleuren, ruimtes en basisstijl
-- `server/`: haalt externe data op (`ovapi/`, `ns/`, `pdok/`), bewaart die kort en houdt sleutels geheim.
+- `server/`: haalt externe data op (`ns/`, `pdok/`, `osm/`), bewaart die kort en houdt sleutels geheim.
   Mag types en pure functies uit `src/services/ov/types.ts` en `src/lib/` gebruiken
 
 ## Structuurregels
@@ -53,6 +53,11 @@ OpenStreetMap: spoornummers in `server/osm/spoornummers.json`, uit Overture Maps
 (`theme=base/type=infrastructure`, klasse `stop_position`, tag `local_ref` of `ref`).
 Om te verversen: filter een nieuwe uitgave op Nederland. Bronvermelding verplicht (ODbL).
 
+3D (`src/features/station3d`): gebouwen uit de Kadaster 3D Basisvoorziening, daken
+en grond uit de luchtfoto (WMS, max. 2048 pixels per verzoek). Treinen ontstaan uit
+de zijaanzichten van NS (`vt.ns-mlab.nl`), die de server doorgeeft; ze staan bewust
+niet in de repo.
+
 NS (`https://gateway.apiportal.ns.nl/`, header `Ocp-Apim-Subscription-Key`):
 - `virtual-train-api/api/vehicle`: positie, snelheid, richting, nauwkeurigheid.
 - `reisinformatie-api/api/v3/trips`: station naar station, met via, sporen,
@@ -76,13 +81,12 @@ NS (`https://gateway.apiportal.ns.nl/`, header `Ocp-Apim-Subscription-Key`):
 
 ## Stand van zaken
 Klaar: zoeken, reisadvies (treinen), reisdetails met live status, instaphulp,
-livekaart, plattegrond, eigen plek met kijkrichting.
+live volgen op de kaart, plattegrond, station en trein in 3D, eigen plek met kijkrichting.
 
 Nog te doen:
 - Reizen met bus, tram en metro (andere planner nodig, bijvoorbeeld Transitous).
 - Liften op de plattegrond en een looproute door het station. De overheidskaart
   kent die niet; NS geeft roltrap en lift alleen per trein.
-- Treinen en stations in 3D (Kadaster 3D Basisvoorziening, three.js).
 - Drukte per rijtuig: overdag testen of NS die levert.
 - Online zetten: de server moet dan ook `dist/` serveren, met `NS_API_KEY`.
 - Vertrektijden en favorieten.
@@ -94,7 +98,8 @@ Beloof in de app niets wat de databron niet levert; toon schattingen als "ongeve
 trappen" en "extra overstaptijd" uit `Zoekvraag`. Kan de bron een optie niet
 toepassen, meld dat dan bij het advies.
 
-**Livekaart**: positie van trein, bus en metro, met verwachte drukte.
+**Livekaart**: alleen de treinen uit de eigen reis (besluit gebruiker: andere
+voertuigen zijn niet relevant). Geldt voor alle schermen, ook 3D.
 
 **Aansluitingen** (in reisdetails, zelfde positiedata als de livekaart)
 - Waar is het aansluitende voertuig: onderweg, bijna op het station, op het

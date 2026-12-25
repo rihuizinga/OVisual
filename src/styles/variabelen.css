@@ -1,13 +1,14 @@
 :root {
   color-scheme: light dark;
-  --kleur-achtergrond: light-dark(#e9eff0, #0e1819);
-  --kleur-vlak: light-dark(#ffffff, #1a282a);
-  --kleur-tekst: light-dark(#142325, #ecf3f3);
-  --kleur-tekst-zacht: light-dark(#53676a, #a0b4b6);
-  --kleur-rand: light-dark(#b9c8ca, #3d5154);
-  --kleur-accent: light-dark(#00666e, #5fd0d6);
-  --kleur-accent-zacht: light-dark(#d8eeef, #21444a);
-  --kleur-op-accent: light-dark(#ffffff, #082225);
+  --kleur-achtergrond: light-dark(#eef1f7, #070f22);
+  --kleur-vlak: light-dark(#ffffff, #12203f);
+  --kleur-tekst: light-dark(#07194a, #f1f4fb);
+  --kleur-tekst-zacht: light-dark(#50608a, #a9b6d6);
+  --kleur-rand: light-dark(#b5bfd6, #3b4c78);
+  --kleur-accent: light-dark(#003082, #ffc917);
+  --kleur-accent-zacht: light-dark(#dfe7f7, #24386b);
+  --kleur-merk: #ffc917;
+  --kleur-op-merk: #003082;
   --kleur-fout: light-dark(#b3261e, #ffb4ab);
 
   --ruimte-s: 0.5rem;

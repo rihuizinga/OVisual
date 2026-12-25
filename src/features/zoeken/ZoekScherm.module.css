@@ -62,8 +62,8 @@
   min-height: 3.25rem;
   border: 0;
   border-radius: var(--hoek);
-  background: var(--kleur-accent);
-  color: var(--kleur-op-accent);
+  background: var(--kleur-merk);
+  color: var(--kleur-op-merk);
   font-size: 1.125rem;
   font-weight: 600;
 }

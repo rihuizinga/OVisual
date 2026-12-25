@@ -20,6 +20,11 @@ Vite + React + TypeScript, met een kleine Hono-server.
 - `server/`: haalt externe data op (`ns/`, `pdok/`, `osm/`), bewaart die kort en houdt sleutels geheim.
   Mag types en pure functies uit `src/services/ov/types.ts` en `src/lib/` gebruiken
 
+## Kamerfoto
+`node scripts/kamer/index.ts kamer.svg` tekent hoe opgeruimd de code is: elke map is
+een laatje, te lange functies en regels liggen op de vloer. De gebruiker wil deze foto
+als afbeelding bij elke afgeronde stap.
+
 ## Structuurregels
 - `index.html` en `main.tsx` bevatten geen logica, styling of data.
 - Eén bestand, één verantwoordelijkheid, max. 300 regels. Splits een bestand dat

@@ -1,5 +1,11 @@
 .scherm {
-  max-width: 40rem;
+  max-width: 32rem;
   margin: 0 auto;
   padding: var(--ruimte-l) var(--ruimte-m);
+}
+
+.scherm h1 {
+  margin: 0 0 var(--ruimte-m);
+  font-size: 2rem;
+  letter-spacing: -0.02em;
 }

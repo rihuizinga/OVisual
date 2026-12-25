@@ -1,0 +1,68 @@
+.tijdstip {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  margin: 0;
+  padding: var(--ruimte-m);
+  border: 0;
+  border-radius: var(--hoek);
+  background: var(--kleur-vlak);
+}
+
+.tijdstip legend {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+.momenten {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 0.25rem;
+  border-radius: 0.75rem;
+  background: var(--kleur-achtergrond);
+}
+
+.momenten label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+.momenten label:has(:checked) {
+  background: var(--kleur-accent-zacht);
+  color: var(--kleur-accent);
+  font-weight: 600;
+}
+
+.momenten label:has(:focus-visible) {
+  outline: 0.1875rem solid var(--kleur-accent);
+}
+
+.momenten input {
+  position: absolute;
+  opacity: 0;
+}
+
+.velden {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) auto;
+  gap: var(--ruimte-s);
+}
+
+.velden > * {
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0 0.625rem;
+  border: 1px solid var(--kleur-rand);
+  border-radius: 0.5rem;
+  background: none;
+}
+
+.fout {
+  margin: 0;
+  color: var(--kleur-fout);
+  font-size: 0.875rem;
+}

@@ -1,4 +1,4 @@
-# OV-planner
+# OVisual
 
 Nederlandstalige app om OV-reizen te plannen, met een livekaart van voertuigen
 en verwachte drukte. Ontworpen voor mobiel, zonder accounts.
@@ -40,11 +40,34 @@ Vite + React + TypeScript, met een kleine Hono-server.
 
 ## Volgorde
 1. [x] Projectopzet
-2. [ ] Datatest: welke posities en drukte zijn echt beschikbaar?
-3. [ ] Zoeken
-4. [ ] Reisadvies
-5. [ ] Reisdetails
-6. [ ] Echte reisplanner koppelen
+2. [x] Zoeken (met voorbeelddata)
+3. [ ] Datatest: posities, drukte, treinsamenstelling, perrons, liftstoringen
+4. [ ] Reisadvies en reisdetails
+5. [ ] Echte reisplanner koppelen
+6. [ ] Instaphulp, eerst voor één overstap
 7. [ ] Livekaart
-8. [ ] Vertrektijden
-9. [ ] Favorieten
+8. [ ] Vertrektijden en favorieten
+
+## Wensen per feature
+Beloof in de app niets wat de databron niet levert; toon schattingen als "ongeveer".
+
+**Livekaart**: positie van trein, bus en metro, met verwachte drukte.
+
+**Aansluitingen** (in reisdetails, zelfde positiedata als de livekaart)
+- Waar is het aansluitende voertuig: onderweg, bijna op het station, op het
+  station of vertrokken. Met spoor en tijd van de laatste update.
+- Hoeveel overstaptijd er nu over is, en of de aansluiting krap wordt.
+- "Op het station" alleen tonen als de bron dat meldt of de positie recent is.
+
+**Instaphulp**
+- Ligging van sporen en perrons, en waar de trein ongeveer stopt.
+- Ligging van tram-, bus- en metrohaltes bij het station, met per perron de lijn
+  en richting, en de looproute ernaartoe.
+- Reiziger tikt het eigen rijtuig aan; de app geeft de kortste looproute.
+- Trappen, roltrappen en liften, met "omhoog" of "omlaag" als de verdieping bekend is.
+- Voorkeur "zonder trappen".
+- Toiletten in de trein, per rijtuig.
+
+**Kaart (gedeeld)**: kijkrichting als kegel in `src/lib/kompas/` en
+`src/components/kaart/`. Breder bij onzekerheid, weg zonder betrouwbare meting.
+Locatie en richting blijven op het apparaat.

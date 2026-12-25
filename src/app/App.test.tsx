@@ -4,5 +4,5 @@ import { App } from './App';
 
 test('toont de naam van de app', () => {
   render(<App />);
-  expect(screen.getByRole('heading', { name: 'OV-planner' })).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'OVisual' })).toBeTruthy();
 });

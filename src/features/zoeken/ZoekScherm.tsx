@@ -1,9 +1,10 @@
+import { useId, useState } from 'react';
 import type { Zoekvraag } from '@/services/ov/types';
 import { HalteInvoer } from './HalteInvoer';
 import { ReisoptiesInvoer } from './ReisoptiesInvoer';
 import { TijdstipInvoer } from './TijdstipInvoer';
 import { useZoekformulier } from './useZoekformulier';
-import { LEEG_VELD } from './zoekLogica';
+import { LEEG_VELD, vatOptiesSamen } from './zoekLogica';
 import styles from './ZoekScherm.module.css';
 
 interface Props {
@@ -12,6 +13,10 @@ interface Props {
 
 export function ZoekScherm({ onZoek }: Props) {
   const { formulier, fouten, wijzig, wissel, zetOpNu, zoek } = useZoekformulier(onZoek);
+  const optiesId = useId();
+  const [optiesGeopend, setOptiesGeopend] = useState(false);
+  const optiesOpen = optiesGeopend || Boolean(fouten.vervoer);
+  const samenvatting = optiesOpen ? '' : vatOptiesSamen(formulier.opties);
 
   return (
     <form
@@ -41,13 +46,23 @@ export function ZoekScherm({ onZoek }: Props) {
           </svg>
         </button>
       </div>
-      {!formulier.via && (
-        <button type="button" className={styles.via} onClick={() => wijzig({ via: LEEG_VELD })}>
-          + Via toevoegen
-        </button>
-      )}
       <TijdstipInvoer formulier={formulier} fout={fouten.tijdstip} onWijzig={wijzig} onNu={zetOpNu} />
-      <ReisoptiesInvoer opties={formulier.opties} fout={fouten.vervoer} onWijzig={(opties) => wijzig({ opties })} />
+      <div className={styles.extra}>
+        {!formulier.via && (
+          <button type="button" onClick={() => wijzig({ via: LEEG_VELD })}>+ Via</button>
+        )}
+        <button
+          type="button"
+          aria-expanded={optiesOpen}
+          aria-controls={optiesId}
+          onClick={() => setOptiesGeopend(!optiesOpen)}
+        >
+          Reisopties{samenvatting && `: ${samenvatting}`}
+        </button>
+      </div>
+      <div id={optiesId} hidden={!optiesOpen}>
+        <ReisoptiesInvoer opties={formulier.opties} fout={fouten.vervoer} onWijzig={(opties) => wijzig({ opties })} />
+      </div>
       <button type="submit" className={styles.zoek}>Zoek reis</button>
     </form>
   );

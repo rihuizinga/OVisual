@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Halte } from '@/services/ov/types';
-import { controleer, LEEG_VELD, STANDAARD_OPTIES, wisselHaltes, wisselVervoer, type Formulier } from './zoekLogica';
+import { controleer, LEEG_VELD, STANDAARD_OPTIES, vatOptiesSamen, wisselHaltes, wisselVervoer, type Formulier } from './zoekLogica';
 
 const halte = (id: string): Halte => ({ id, naam: id, plaats: id, soorten: ['trein'] });
 const veld = (id: string) => ({ tekst: id, halte: halte(id) });
@@ -65,4 +65,12 @@ test('vraagt om minstens één vervoermiddel', () => {
   expect(controleer({ ...compleet, opties: { ...STANDAARD_OPTIES, vervoer: [] } })).toEqual({
     fouten: { vervoer: 'Kies minstens één vervoermiddel.' },
   });
+});
+
+test('vat alleen afwijkende opties samen', () => {
+  expect(vatOptiesSamen(STANDAARD_OPTIES)).toBe('');
+  expect(vatOptiesSamen({ ...STANDAARD_OPTIES, vervoer: ['trein'], extraOverstaptijd: true })).toBe(
+    'alleen trein, extra overstaptijd',
+  );
+  expect(vatOptiesSamen({ ...STANDAARD_OPTIES, vervoer: ['trein', 'metro'] })).toBe('zonder tram en bus');
 });

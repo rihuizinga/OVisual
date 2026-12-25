@@ -32,6 +32,17 @@ export function wisselVervoer(opties: Reisopties, soort: Vervoersoort): Reisopti
   return { ...opties, vervoer };
 }
 
+/** Beschrijft alleen wat afwijkt van de standaard, zodat ingeklapte keuzes zichtbaar blijven. */
+export function vatOptiesSamen({ vervoer, zonderTrappen, extraOverstaptijd }: Reisopties): string {
+  const uit = VERVOERSOORTEN.filter((soort) => !vervoer.includes(soort));
+  let vervoerTekst = uit.length > 0 && `zonder ${uit.join(' en ')}`;
+  if (vervoer.length === 1) vervoerTekst = `alleen ${vervoer[0]}`;
+  if (vervoer.length === 0) vervoerTekst = 'geen vervoermiddel gekozen';
+  return [vervoerTekst, zonderTrappen && 'zonder trappen', extraOverstaptijd && 'extra overstaptijd']
+    .filter(Boolean)
+    .join(', ');
+}
+
 export function wisselHaltes(formulier: Formulier): Formulier {
   return { ...formulier, van: formulier.naar, naar: formulier.van };
 }

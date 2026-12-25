@@ -62,10 +62,13 @@ test('geeft tussenstop en reisopties door', async () => {
   render(<ZoekScherm onZoek={onZoek} />);
   await kies('Van', 'delft', 'Delft');
   await kies('Naar', 'breda', 'Breda');
-  fireEvent.click(screen.getByRole('button', { name: '+ Via toevoegen' }));
+  fireEvent.click(screen.getByRole('button', { name: '+ Via' }));
   await kies('Via', 'blaak', 'Rotterdam Blaak');
+  fireEvent.click(screen.getByRole('button', { name: 'Reisopties' }));
   fireEvent.click(screen.getByRole('checkbox', { name: 'Bus' }));
   fireEvent.click(screen.getByRole('checkbox', { name: 'Zonder trappen' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Reisopties' }));
+  expect(screen.getByRole('button', { name: 'Reisopties: zonder bus, zonder trappen' })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Zoek reis' }));
 
   expect(onZoek).toHaveBeenCalledExactlyOnceWith(
@@ -78,7 +81,14 @@ test('geeft tussenstop en reisopties door', async () => {
 
 test('haalt de tussenstop weer weg', () => {
   render(<ZoekScherm onZoek={vi.fn()} />);
-  fireEvent.click(screen.getByRole('button', { name: '+ Via toevoegen' }));
+  fireEvent.click(screen.getByRole('button', { name: '+ Via' }));
   fireEvent.click(screen.getByRole('button', { name: 'Via verwijderen' }));
   expect(screen.queryByRole('combobox', { name: 'Via' })).toBeNull();
+});
+
+test('verbergt de reisopties tot je ze opent', () => {
+  render(<ZoekScherm onZoek={vi.fn()} />);
+  expect(screen.queryByRole('checkbox', { name: 'Bus' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Reisopties' }));
+  expect(screen.getByRole('checkbox', { name: 'Bus' })).toBeTruthy();
 });

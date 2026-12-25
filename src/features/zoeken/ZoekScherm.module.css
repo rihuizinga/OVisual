@@ -58,14 +58,48 @@
   stroke-linejoin: round;
 }
 
-.via {
-  justify-self: start;
-  min-height: 2.75rem;
+/* Bewust rustig: de meeste reizigers hebben dit niet nodig. */
+.extra {
+  display: flex;
+  gap: var(--ruimte-m);
+  justify-content: space-between;
+  margin: -0.5rem 0;
   padding: 0 var(--ruimte-m);
+}
+
+.extra button {
+  min-height: 2.75rem;
+  padding: 0;
   border: 0;
   background: none;
-  color: var(--kleur-accent);
-  font-weight: 600;
+  color: var(--kleur-tekst-zacht);
+  font-size: 0.875rem;
+  text-align: left;
+}
+
+.extra button:first-child {
+  flex-shrink: 0;
+}
+
+.extra button[aria-expanded] {
+  flex-shrink: 1;
+}
+
+.extra button[aria-expanded]::after {
+  content: '';
+  display: inline-block;
+  width: 0.375rem;
+  height: 0.375rem;
+  margin-left: 0.5rem;
+  border: solid currentColor;
+  border-width: 0 0.125rem 0.125rem 0;
+  rotate: 45deg;
+  translate: 0 -0.1875rem;
+}
+
+.extra button[aria-expanded='true']::after {
+  rotate: 225deg;
+  translate: 0 0;
 }
 
 .zoek {

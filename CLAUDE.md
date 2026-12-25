@@ -34,6 +34,17 @@ Vite + React + TypeScript, met een kleine Hono-server.
 - Noem drukte "verwacht", tenzij de bron echt live meet. Toon "onbekend" als data ontbreekt.
 - Toon bij live posities de tijd van de laatste update.
 
+### Bevindingen datatest (25 december 2026, één meting laat op de avond)
+- OVapi `vehiclePositions.pb`: bus en tram live, met "onderweg" of "bij halte".
+  Rotterdamse metro (`M006` t/m `M010`) grotendeels met positie.
+- Amsterdamse metro (GVB 50 t/m 54): wel ritten en status, maar geen posities.
+  Toon die op basis van haltes, niet als exacte plek.
+- Geen drukte in deze feed.
+- OVapi geeft snel fout 429. Haal data alleen via `server/` op, met cache en
+  wachttijd na een 429; nooit vanaf elk apparaat.
+- Nog open: treinposities en samenstelling (NS-sleutel nodig), perrons en
+  trappen (`overpass-api.de` verbreekt de verbinding), dienstregeling (429).
+
 ## Werkwijze
 - Bouw één feature per keer en laat `npm run check` slagen voor je verdergaat.
 - Servercode draait direct in Node: importeer lokale bestanden met `.ts`-extensie.

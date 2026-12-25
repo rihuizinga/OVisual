@@ -9,9 +9,11 @@ interface Props {
   veld: HalteVeld;
   fout?: string;
   onWijzig: (veld: HalteVeld) => void;
+  /** Alleen voor velden die de reiziger zelf heeft toegevoegd. */
+  onVerwijder?: () => void;
 }
 
-export function HalteInvoer({ label, veld, fout, onWijzig }: Props) {
+export function HalteInvoer({ label, veld, fout, onWijzig, onVerwijder }: Props) {
   const id = useId();
   const { haltes, status, zoek, sluit } = useHalteSuggesties();
   const [actief, setActief] = useState(0);
@@ -63,6 +65,13 @@ export function HalteInvoer({ label, veld, fout, onWijzig }: Props) {
         onKeyDown={toets}
         onBlur={sluit}
       />
+      {onVerwijder && (
+        <button type="button" className={styles.verwijder} onClick={onVerwijder} aria-label={`${label} verwijderen`}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
+      )}
       {fout && <p id={`${id}-fout`} className={styles.fout}>{fout}</p>}
       <ul id={`${id}-lijst`} role="listbox" aria-label={`Haltes voor ${label}`} className={styles.lijst} hidden={!lijstOpen}>
         {haltes.map((halte) => (

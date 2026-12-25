@@ -51,6 +51,10 @@ Vite + React + TypeScript, met een kleine Hono-server.
 ## Wensen per feature
 Beloof in de app niets wat de databron niet levert; toon schattingen als "ongeveer".
 
+**Reisadvies**: houdt rekening met via-halte, gekozen vervoermiddelen, "zonder
+trappen" en "extra overstaptijd" uit `Zoekvraag`. Kan de bron een optie niet
+toepassen, meld dat dan bij het advies.
+
 **Livekaart**: positie van trein, bus en metro, met verwachte drukte.
 
 **Aansluitingen** (in reisdetails, zelfde positiedata als de livekaart)

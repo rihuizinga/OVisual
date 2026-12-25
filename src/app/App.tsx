@@ -13,7 +13,7 @@ export function App() {
       {/* Tijdelijk, tot de feature reisadvies er is. */}
       <p role="status">
         {zoekvraag &&
-          `${zoekvraag.van.naam} naar ${zoekvraag.naar.naam}, ${zoekvraag.moment} ${zoekvraag.tijd}. Reisadviezen komen in een volgende stap.`}
+          `${zoekvraag.van.naam}${zoekvraag.via ? ` via ${zoekvraag.via.naam}` : ''} naar ${zoekvraag.naar.naam}, ${zoekvraag.moment} ${zoekvraag.tijd}. Reisadviezen komen in een volgende stap.`}
       </p>
     </main>
   );

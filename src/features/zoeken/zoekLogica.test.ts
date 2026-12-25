@@ -1,16 +1,18 @@
 import { expect, test } from 'vitest';
 import type { Halte } from '@/services/ov/types';
-import { controleer, LEEG_VELD, wisselHaltes, type Formulier } from './zoekLogica';
+import { controleer, LEEG_VELD, STANDAARD_OPTIES, wisselHaltes, wisselVervoer, type Formulier } from './zoekLogica';
 
 const halte = (id: string): Halte => ({ id, naam: id, plaats: id, soorten: ['trein'] });
 const veld = (id: string) => ({ tekst: id, halte: halte(id) });
 
 const compleet: Formulier = {
   van: veld('Delft'),
+  via: null,
   naar: veld('Breda'),
   datum: '2026-12-26',
   tijd: '09:30',
   moment: 'vertrek',
+  opties: STANDAARD_OPTIES,
 };
 
 test('maakt een zoekvraag van een compleet formulier', () => {
@@ -40,4 +42,27 @@ test('weigert twee keer dezelfde halte', () => {
 test('wisselt vertrek en bestemming', () => {
   const gewisseld = wisselHaltes(compleet);
   expect([gewisseld.van.tekst, gewisseld.naar.tekst]).toEqual(['Breda', 'Delft']);
+});
+
+test('neemt een gekozen tussenstop mee', () => {
+  expect(controleer({ ...compleet, via: veld('Gouda') })).toMatchObject({ zoekvraag: { via: halte('Gouda') } });
+});
+
+test.each([
+  [LEEG_VELD, 'Kies een tussenstop of haal dit veld weg.'],
+  [veld('Breda'), 'Kies een andere halte dan je vertrekpunt of bestemming.'],
+])('weigert een ongeldige tussenstop', (via, melding) => {
+  expect(controleer({ ...compleet, via })).toEqual({ fouten: { via: melding } });
+});
+
+test('zet een vervoermiddel uit en weer aan, in vaste volgorde', () => {
+  const zonderMetro = wisselVervoer(STANDAARD_OPTIES, 'metro');
+  expect(zonderMetro.vervoer).toEqual(['trein', 'tram', 'bus']);
+  expect(wisselVervoer(zonderMetro, 'metro')).toEqual(STANDAARD_OPTIES);
+});
+
+test('vraagt om minstens één vervoermiddel', () => {
+  expect(controleer({ ...compleet, opties: { ...STANDAARD_OPTIES, vervoer: [] } })).toEqual({
+    fouten: { vervoer: 'Kies minstens één vervoermiddel.' },
+  });
 });

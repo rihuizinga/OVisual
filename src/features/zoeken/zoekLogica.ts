@@ -1,4 +1,4 @@
-import type { Halte, Moment, Zoekvraag } from '@/services/ov/types';
+import { VERVOERSOORTEN, type Halte, type Moment, type Reisopties, type Vervoersoort, type Zoekvraag } from '@/services/ov/types';
 
 export interface HalteVeld {
   tekst: string;
@@ -8,15 +8,29 @@ export interface HalteVeld {
 
 export interface Formulier {
   van: HalteVeld;
+  /** Null zolang de reiziger geen tussenstop heeft toegevoegd. */
+  via: HalteVeld | null;
   naar: HalteVeld;
   datum: string;
   tijd: string;
   moment: Moment;
+  opties: Reisopties;
 }
 
-export type Fouten = Partial<Record<'van' | 'naar' | 'tijdstip', string>>;
+export type Fouten = Partial<Record<'van' | 'via' | 'naar' | 'tijdstip' | 'vervoer', string>>;
 
 export const LEEG_VELD: HalteVeld = { tekst: '', halte: null };
+
+export const STANDAARD_OPTIES: Reisopties = {
+  vervoer: [...VERVOERSOORTEN],
+  zonderTrappen: false,
+  extraOverstaptijd: false,
+};
+
+export function wisselVervoer(opties: Reisopties, soort: Vervoersoort): Reisopties {
+  const vervoer = VERVOERSOORTEN.filter((s) => opties.vervoer.includes(s) !== (s === soort));
+  return { ...opties, vervoer };
+}
 
 export function wisselHaltes(formulier: Formulier): Formulier {
   return { ...formulier, van: formulier.naar, naar: formulier.van };
@@ -27,18 +41,28 @@ function halteFout({ tekst, halte }: HalteVeld, leeg: string): string | undefine
   return tekst.trim() ? 'Kies een halte uit de lijst.' : leeg;
 }
 
+function viaFout({ van, via, naar }: Formulier): string | undefined {
+  if (!via) return undefined;
+  const zelfde = via.halte && [van.halte?.id, naar.halte?.id].includes(via.halte.id);
+  return zelfde
+    ? 'Kies een andere halte dan je vertrekpunt of bestemming.'
+    : halteFout(via, 'Kies een tussenstop of haal dit veld weg.');
+}
+
 export function controleer(formulier: Formulier): { zoekvraag: Zoekvraag } | { fouten: Fouten } {
-  const { van, naar, datum, tijd, moment } = formulier;
-
-  if (van.halte && naar.halte && van.halte.id !== naar.halte.id && datum && tijd) {
-    return { zoekvraag: { van: van.halte, naar: naar.halte, datum, tijd, moment } };
-  }
-
+  const { van, via, naar, datum, tijd, moment, opties } = formulier;
   const zelfde = van.halte && van.halte.id === naar.halte?.id;
-  const mogelijk: Fouten = {
+
+  const fouten: Fouten = {
     van: halteFout(van, 'Vul in waar je vertrekt.'),
+    via: viaFout(formulier),
     naar: zelfde ? 'Kies een andere halte dan je vertrekpunt.' : halteFout(naar, 'Vul in waar je naartoe gaat.'),
     tijdstip: datum && tijd ? undefined : 'Vul een datum en tijd in.',
+    vervoer: opties.vervoer.length > 0 ? undefined : 'Kies minstens één vervoermiddel.',
   };
-  return { fouten: mogelijk };
+
+  if (!van.halte || !naar.halte || Object.values(fouten).some(Boolean)) return { fouten };
+  return {
+    zoekvraag: { van: van.halte, via: via?.halte ?? null, naar: naar.halte, datum, tijd, moment, opties },
+  };
 }

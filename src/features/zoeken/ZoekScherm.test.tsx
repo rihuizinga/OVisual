@@ -23,10 +23,12 @@ test('geeft een complete zoekvraag door', async () => {
 
   expect(onZoek).toHaveBeenCalledExactlyOnceWith({
     van: expect.objectContaining({ id: 'dt' }),
+    via: null,
     naar: expect.objectContaining({ id: 'bd' }),
     datum: '2027-01-02',
     tijd: '09:30',
     moment: 'aankomst',
+    opties: { vervoer: ['trein', 'metro', 'tram', 'bus'], zonderTrappen: false, extraOverstaptijd: false },
   });
 });
 
@@ -53,4 +55,30 @@ test('zoekt niet met een leeg formulier', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Zoek reis' }));
   expect(screen.getByText('Vul in waar je vertrekt.')).toBeTruthy();
   expect(onZoek).not.toHaveBeenCalled();
+});
+
+test('geeft tussenstop en reisopties door', async () => {
+  const onZoek = vi.fn();
+  render(<ZoekScherm onZoek={onZoek} />);
+  await kies('Van', 'delft', 'Delft');
+  await kies('Naar', 'breda', 'Breda');
+  fireEvent.click(screen.getByRole('button', { name: '+ Via toevoegen' }));
+  await kies('Via', 'blaak', 'Rotterdam Blaak');
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Bus' }));
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Zonder trappen' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Zoek reis' }));
+
+  expect(onZoek).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      via: expect.objectContaining({ id: 'rtb' }),
+      opties: { vervoer: ['trein', 'metro', 'tram'], zonderTrappen: true, extraOverstaptijd: false },
+    }),
+  );
+});
+
+test('haalt de tussenstop weer weg', () => {
+  render(<ZoekScherm onZoek={vi.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: '+ Via toevoegen' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Via verwijderen' }));
+  expect(screen.queryByRole('combobox', { name: 'Via' })).toBeNull();
 });

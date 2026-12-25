@@ -3,7 +3,7 @@
   gap: var(--ruimte-m);
 }
 
-/* Van en naar als twee haltes op een lijn. */
+/* Van, via en naar als haltes op een lijn. */
 .traject {
   position: relative;
   display: grid;
@@ -25,7 +25,7 @@
   background: var(--kleur-vlak);
 }
 
-.traject > div:first-child::after {
+.traject > div:has(+ div)::after {
   content: '';
   position: absolute;
   top: 3rem;
@@ -56,6 +56,16 @@
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.via {
+  justify-self: start;
+  min-height: 2.75rem;
+  padding: 0 var(--ruimte-m);
+  border: 0;
+  background: none;
+  color: var(--kleur-accent);
+  font-weight: 600;
 }
 
 .zoek {

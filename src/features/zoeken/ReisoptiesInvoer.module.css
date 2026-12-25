@@ -1,0 +1,44 @@
+.opties {
+  min-width: 0;
+  margin: 0;
+  padding: var(--ruimte-s) var(--ruimte-m);
+  border: 0;
+  border-radius: var(--hoek);
+  background: var(--kleur-vlak);
+}
+
+.opties legend {
+  float: left;
+  width: 100%;
+  padding: var(--ruimte-s) 0 0;
+  color: var(--kleur-tekst-zacht);
+  font-size: 0.875rem;
+}
+
+.opties label {
+  display: flex;
+  gap: 0.625rem;
+  align-items: center;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.opties input {
+  width: 1.375rem;
+  height: 1.375rem;
+  margin: 0;
+  accent-color: var(--kleur-accent);
+}
+
+.vervoer {
+  clear: both;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--kleur-rand);
+}
+
+.fout {
+  margin: var(--ruimte-s) 0 0;
+  color: var(--kleur-fout);
+  font-size: 0.875rem;
+}

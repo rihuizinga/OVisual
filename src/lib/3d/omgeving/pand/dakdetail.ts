@@ -1,6 +1,6 @@
 import { doos, type Bouwer, type Plek3, type Verf } from './bouwer';
 import { toeval } from './uiterlijk/toeval';
-import { MATERIAAL, type Pandgegevens, type Pandstijl } from './typen';
+import { MATERIAAL, PLAT_VANAF, type Pandgegevens, type Pandstijl } from './typen';
 import { RAND, RANDSTAP, SOORT, type Pandvorm } from './vlakken';
 
 interface Dak {
@@ -81,7 +81,7 @@ function zetGoten({ bouwer, gebouw, pand, stijl, vorm, plek, index }: Dak) {
   const zink = kaal(gebouw, pand.bouwjaar > 1990 ? [104, 107, 110] : [150, 152, 150], MATERIAAL.stuc, stijl.zaad);
   vorm.driehoeken.forEach((d, i) => {
     if (vorm.soort[i] !== SOORT.dak || vorm.normaal[i * 3 + 1]! < 0) return;
-    const plat = vorm.normaal[i * 3 + 1]! > 0.985;
+    const plat = vorm.normaal[i * 3 + 1]! > PLAT_VANAF;
     for (let k = 0; k < 3; k++) {
       if (Math.floor(vorm.rand[i * 9 + ((k + 1) % 3) * 3 + k]! / RANDSTAP) !== RAND.goot) continue;
       const [p, q, r] = [index[d + ((k + 1) % 3)]! * 3, index[d + ((k + 2) % 3)]! * 3, index[d + k]! * 3];

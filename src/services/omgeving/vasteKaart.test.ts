@@ -24,6 +24,10 @@ test('Delft komt met de website mee, met straten, water en bomen', async () => {
   expect(eerst!.grond.wegdelen.length).toBeGreaterThan(1000);
   expect(eerst!.grond.terrein.some(({ laag }) => laag === 'water')).toBe(true);
   expect(eerst!.spullen.boom!.length).toBeGreaterThan(100);
+  expect(eerst!.plattegrond.sporen.length).toBeGreaterThan(3);
+  expect(eerst!.voorzieningen.map(({ naam }) => naam)).toContain('Kiosk');
+  // Tijden veranderen: die mogen nooit uit een oud bestand komen.
+  expect(eerst!.voorzieningen.every(({ uren }) => uren.length === 0)).toBe(true);
   expect(nogmaals).toBe(eerst);
   expect(haal).toHaveBeenCalledTimes(1);
 });

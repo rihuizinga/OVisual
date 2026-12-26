@@ -8,8 +8,10 @@ import { maakDuiven } from './leven/duiven';
 import { maakMarktfietsen } from './leven/fietsen';
 import { maakMarktmateriaal } from './materiaal';
 import { maakStandplaats, type Standplaats, type Werkstuk } from './neerzetten';
+import * as oudekerk from './oudekerk';
 import * as stadhuis from './stadhuis';
 import { maakTerras } from './terras';
+import * as waag from './waag';
 import { maakMetselaar, type Metselaar } from './vorm/metselaar';
 
 /** Verder dan dit staat er niets: dan ligt de stad achter de horizon. */
@@ -61,7 +63,7 @@ function maakBouwwerk({ STAPPEN, ...plaats }: Gebouw, materiaal: THREE.Material)
   };
 }
 
-/** Stadhuis, Nieuwe Kerk en terrassen op de Markt in Delft; ze bestaan alleen als je in de buurt bent. */
+/** Stadhuis, Waag, beide kerken en de terrassen rond de Markt in Delft; ze bestaan alleen als je in de buurt bent. */
 export function maakMarkt(stand: Gevelstand) {
   let geheel: { groep: THREE.Group; steen: ReturnType<typeof maakMarktmateriaal>; werken: Werkstuk[] } | null = null;
   function opruimen() {
@@ -74,7 +76,7 @@ export function maakMarkt(stand: Gevelstand) {
     const steen = maakMarktmateriaal(stand);
     const groep = new THREE.Group();
     const werken = [
-      ...[stadhuis, kerk, gevels].map((gebouw) => maakBouwwerk(gebouw, steen.materiaal)),
+      ...[stadhuis, kerk, gevels, waag, oudekerk].map((gebouw) => maakBouwwerk(gebouw, steen.materiaal)),
       maakTerras(steen.materiaal), maakMarktfietsen(), maakDuiven(steen.materiaal, stand.lampen),
     ];
     for (const werk of werken) groep.add(werk.groep);

@@ -34,7 +34,7 @@ export function bouwMiddentop(m: Metselaar, fijn: boolean) {
     m.in(opPlek(kant * 1.75, 12.05, 0.3), () => wapen(m, 0.52, WIT, GOUD));
     m.in(opPlek(0, 0, 0.3), () => {
       krul(m, kant * 2.45, 13.98, 0.56, kant, LICHTE_STEEN);
-      krul(m, kant * 1.72, 16, 0.38, -kant, LICHTE_STEEN);
+      krul(m, kant * 1.5, 16, 0.38, -kant, LICHTE_STEEN);
     });
     m.in(opPlek(kant * 2.95, 13.4, 0), () => m.rond(BOL, 8, LICHTE_STEEN));
   }

@@ -1,8 +1,5 @@
-import type { Kleur } from '../pand/typen';
 import { MARKTPANDEN } from './markt/gevels/huizen';
 import type { Bijzonder } from './typen';
-
-const BAKSTEEN: Kleur = [150, 122, 92];
 
 /** Delft. De gebouwen zijn herkenbaar op kleur en materiaal, niet steen voor steen nagebouwd. */
 export const dt: Bijzonder = {
@@ -18,21 +15,11 @@ export const dt: Bijzonder = {
     },
     '0503100000000209': { naam: 'Nieuwe Kerk', weg: true, herkomst: 'bron' },
     '0503100000014169': { naam: 'Stadhuis', weg: true, herkomst: 'bron' },
-    '0503100000022523': {
-      naam: 'Oude Kerk', muur: '#96755c', muurmateriaal: 'baksteen', raam: 'kerk', kozijn: 'grijs', plint: 'muur',
-      dak: '#565e67', dakmateriaal: 'lei', herkomst: 'geschat',
-    },
+    '0503100000022523': { naam: 'Oude Kerk', weg: true, herkomst: 'bron' },
     '0503100000036823': { naam: 'Huis van Delft', weg: true, herkomst: 'bron' },
     '0503100000009662': { naam: 'Molen de Roos', weg: true, herkomst: 'geschat' },
   },
   torens: [
-    {
-      naam: 'Toren van de Oude Kerk', lat: 52.01256, lng: 4.35541, hoek: -3,
-      delen: [
-        { zijden: 4, onder: 11, boven: 10.6, van: 0, tot: 48, kleur: BAKSTEEN, materiaal: 'baksteen', raam: 'kerk' },
-        { zijden: 4, onder: 9.4, boven: 0.3, van: 48, tot: 75, kleur: BAKSTEEN, materiaal: 'baksteen' },
-      ],
-    },
     {
       naam: 'Molen de Roos', lat: 52.0139, lng: 4.35129, hoek: 20,
       delen: [

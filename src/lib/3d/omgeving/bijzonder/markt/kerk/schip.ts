@@ -1,6 +1,6 @@
 import { BAKSTEEN, DONKERE_LEI, KERKGLAS, LICHTE_STEEN } from '../kleuren';
 import type { Metselaar } from '../vorm/metselaar';
-import type { Gat, Plek3, Punt2 } from '../vorm/typen';
+import type { Gat, Plek3, Punt2, Verf } from '../vorm/typen';
 import { blok, boog, opPlek, plaat, rechthoek, wand } from '../vorm/vormen';
 import { DWARS, SCHIP, ZIJBEUK, type ZIJBEUKEN } from './maten';
 import { maaswerk, type Raammaat } from './venster';
@@ -12,8 +12,8 @@ const TRAVEE = 5.08;
 export const GLASDIEP = 0.5;
 
 /** Spitsboograam met een lichte omlijsting. */
-export const kerkraam = ({ x = 0, y, breed, hoog }: Raammaat): Gat =>
-  ({ omtrek: boog(x, y, breed, hoog, true), diep: GLASDIEP, vulling: KERKGLAS, dag: LICHTE_STEEN });
+export const kerkraam = ({ x = 0, y, breed, hoog }: Raammaat, stappen = 5): Gat =>
+  ({ omtrek: boog(x, y, breed, hoog, true, stappen), diep: GLASDIEP, vulling: KERKGLAS, dag: LICHTE_STEEN });
 
 interface Muur {
   x: number;
@@ -24,23 +24,26 @@ interface Muur {
   hoogte: readonly [onder: number, boven: number];
   raam: Raammaat;
   steunbeer: number;
+  steen?: Verf;
 }
 
 /** Lange muur met een spitsboograam en een steunbeer per travee. */
-export function langeMuur(m: Metselaar, { x, kant, van, tot, hoogte: [onder, boven], raam, steunbeer }: Muur, fijn: boolean) {
+export function langeMuur(
+  m: Metselaar, { x, kant, van, tot, hoogte: [onder, boven], raam, steunbeer, steen = BAKSTEEN }: Muur, fijn: boolean,
+) {
   const lang = van - tot;
   const aantal = Math.max(1, Math.round(lang / TRAVEE));
   const stap = lang / aantal;
   m.in(opPlek(x, 0, (van + tot) / 2, kant * 90), () => {
     const midden = Array.from({ length: aantal }, (_, i) => -lang / 2 + (i + 0.5) * stap);
-    const ramen = midden.map((plek) => kerkraam({ ...raam, x: plek }));
-    wand(m, rechthoek(0, onder, lang, boven - onder), ramen, BAKSTEEN);
+    const ramen = midden.map((plek) => kerkraam({ ...raam, x: plek }, fijn ? 5 : 2));
+    wand(m, rechthoek(0, onder, lang, boven - onder), ramen, steen);
     blok(m, [-lang / 2, boven - 0.4, 0], [lang / 2, boven, 0.3], LICHTE_STEEN);
     if (fijn) for (const plek of midden) maaswerk(m, { ...raam, x: plek }, GLASDIEP, 2);
     if (!steunbeer) return;
     for (let i = 0; i <= aantal; i++) {
       const plek = -lang / 2 + i * stap;
-      blok(m, [plek - 0.5, onder, 0], [plek + 0.5, boven - 1.6, steunbeer], BAKSTEEN, LICHTE_STEEN);
+      blok(m, [plek - 0.5, onder, 0], [plek + 0.5, boven - 1.6, steunbeer], steen, LICHTE_STEEN);
       const band = onder + (boven - onder) * 0.45;
       if (fijn) blok(m, [plek - 0.56, band, 0], [plek + 0.56, band + 0.3, steunbeer + 0.06], LICHTE_STEEN);
     }
@@ -56,15 +59,20 @@ export function zadeldak(m: Metselaar, [links, nok, rechts]: readonly [Punt2, Pu
 }
 
 /** Topgevel met een groot spitsboograam, lichte randen en een kruisbloem. */
-export function topgevel(m: Metselaar, breed: number, goot: number, nok: { x: number; y: number }, raam: Raammaat, fijn: boolean) {
+export function topgevel(
+  m: Metselaar, breed: number, goot: number, nok: { x: number; y: number }, raam: Raammaat, fijn: boolean, steen = BAKSTEEN,
+) {
   const half = breed / 2;
   const omtrek: Punt2[] = [[-half, 0], [half, 0], [half, goot], [nok.x, nok.y + 0.7], [-half, goot]];
-  wand(m, omtrek, [kerkraam({ ...raam, x: nok.x })], BAKSTEEN);
+  wand(m, omtrek, [kerkraam({ ...raam, x: nok.x })], steen);
   if (fijn) maaswerk(m, { ...raam, x: nok.x }, GLASDIEP, 3, true);
   for (const [ax, ay] of [[half, goot], [-half, goot]] as const) {
     const [bx, by] = [nok.x, nok.y + 0.7];
     const strook: Punt2[] = [[ax, ay], [ax, ay + 0.5], [bx, by + 0.55], [bx, by]];
-    plaat(m, ax > 0 ? strook : [...strook].reverse(), -0.6, 0.18, LICHTE_STEEN);
+    plaat(m, ax > 0 ? strook : [...strook].reverse(), -0.6, 0.18, LICHTE_STEEN, true);
+    // Achterkant van de muur, voor zover die boven het dak uitsteekt.
+    const rug: Punt2[] = [[ax, ay - 1], [bx, by - 1], [bx, by], [ax, ay]];
+    m.vlak((ax > 0 ? rug : [...rug].reverse()).map(([x, y]): Plek3 => [x, y, -0.02]), steen);
   }
   blok(m, [nok.x - 0.18, nok.y + 0.9, -0.3], [nok.x + 0.18, nok.y + 2.4, 0.06], LICHTE_STEEN);
   for (const y of [goot * 0.3, goot * 0.62, goot]) {

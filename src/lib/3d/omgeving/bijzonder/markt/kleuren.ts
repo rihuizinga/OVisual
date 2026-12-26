@@ -13,6 +13,8 @@ export const HOEKBLOK = verf([170, 146, 124], STOF.steen);
 export const GRANIET = verf([134, 128, 122], STOF.verf);
 export const BRONS = verf([58, 66, 58], STOF.brons);
 export const BAKSTEEN = verf([142, 100, 80], STOF.baksteen);
+/** Lichte, geelbruine steen van de Oude Kerk. */
+export const OUDE_STEEN = verf([150, 117, 92], STOF.baksteen);
 export const LEI = verf([104, 107, 110], STOF.lei);
 export const DONKERE_LEI = verf([80, 83, 87], STOF.lei);
 export const LOOD = verf([128, 132, 134], STOF.verf);

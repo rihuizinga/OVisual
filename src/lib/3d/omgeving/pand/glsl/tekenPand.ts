@@ -1,3 +1,5 @@
+import { PLAT_VANAF } from '../typen';
+
 /** Tot deze hoogte halen we gebouwen boven het spoor weg: daar rijden de treinen onderdoor. */
 const DOORRIJHOOGTE = 7;
 
@@ -12,7 +14,7 @@ export const HALBINNEN = `
 
 const TEKEN_DAK = `
     vec3 langs = normalize(vec3(vNormaal.z, 0.0, -vNormaal.x) + vec3(1e-5, 0.0, 0.0));
-    vec3 kleur = vNormaal.y > 0.985 ? platdak(materiaal, diffuseColor.rgb, p, pix, spiegelend)
+    vec3 kleur = vNormaal.y > ${PLAT_VANAF} ? platdak(materiaal, diffuseColor.rgb, p, pix, spiegelend)
       : schuindak(materiaal, diffuseColor.rgb, p, pix, bobbel, spiegelend, langs);
     float ligt = sneeuw * smoothstep(0.25, 0.75, vNormaal.y) * (0.86 + 0.14 * ruis(p * 0.8));
     diffuseColor.rgb = mix(kleur, vec3(0.80, 0.83, 0.89), ligt);
@@ -39,7 +41,8 @@ const TEKEN_MUUR = `
     if (!dicht) {
       vec3 oog = normalize(vWereld - cameraPosition);
       vec3 rechts = normalize(vec3(vNormaal.z, 0.0, -vNormaal.x));
-      vec3 kijk = vec3(dot(oog, rechts), oog.y, max(-dot(oog, vNormaal), 0.02));
+      // De bron legt muren soms binnenstebuiten; je kijkt altijd naar de voorkant.
+      vec3 kijk = vec3(dot(oog, rechts), oog.y, max(abs(dot(oog, vNormaal)), 0.02));
       float ver = smoothstep(35.0, 75.0, length(vViewPosition));
       Opening o = kiesOpening(q, vak, id, aantal, maat, deling.x, plint, hash(vec2(vGebouw, 5.0)));
       vec3 kozijn = kozijnkleur(int(vDetail.x / 16.0));

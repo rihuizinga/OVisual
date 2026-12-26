@@ -143,8 +143,8 @@ export class Winkelstaat {
     return true;
   }
 
-  openDeur(id: string) {
-    this.deuren.open(id);
+  openDeur(id: string, sec?: number) {
+    this.deuren.open(id, sec);
     this.klink('deur', id);
   }
 
@@ -211,6 +211,9 @@ export class Winkelstaat {
     this.klink('poort', 'poort');
     return 'open';
   }
+
+  /** Jij staat nog aan de toonbank: de volgende blijft dan even in de rij, anders staat die door je heen. */
+  versperd = false;
 
   poortOpen(): boolean {
     return !this.heeftPoort || this.poortNog > 0;
@@ -279,6 +282,8 @@ export class Winkelstaat {
     const gekocht = mijn.dingen.filter(({ id }) => dingen.includes(id));
     mijn.dingen = mijn.dingen.filter((ding) => !gekocht.includes(ding));
     mijn.bon = bon;
+    // Het lege mandje blijft bij de kassa.
+    mijn.mandje &&= mijn.dingen.length > 0;
     gekocht.filter(({ vak }) => vak === BALIE).forEach((ding) => this.bereiding.bestel(wie, ding.product, BALIE));
     this.klink('betaald', bron);
     this.opzet.bijGekocht?.(wie, bon, gekocht.filter(({ vak }) => vak !== BALIE).map((ding) => ding.product));

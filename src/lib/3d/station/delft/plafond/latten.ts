@@ -30,7 +30,7 @@ export function* maakLatten(): Werk<THREE.BufferGeometry> {
     const rand = doorsnede(HAL, u);
     if (!rand) continue;
     for (const [van, tot] of latstukken(u, rand[0] + 0.15, rand[1] - 0.15)) {
-      const vs = reeks(van, tot, 1.6);
+      const vs = reeks(van, tot, 1.75);
       for (let i = 1; i < vs.length; i++) {
         const [a, b] = [vs[i - 1]!, vs[i]!];
         const [ya, yb] = [gewelfhoogte(a, u), gewelfhoogte(b, u)];

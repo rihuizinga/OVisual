@@ -1,10 +1,12 @@
 import { useId, useRef, useState } from 'react';
 import type { Bestemming, Bestemmingsgroep } from '@/lib/3d/wereld/spel/bestemmingen';
 import { bewaarKeuze, leesKeuze } from '@/lib/keuze';
+import lijststijl from './dingen/Keuzelijst.module.css';
 import styles from './GaNaar.module.css';
 
 interface Props {
-  groepen: readonly Bestemmingsgroep[];
+  /** Opnieuw gevraagd bij het openen, want treinen komen en gaan. */
+  groepen: () => readonly Bestemmingsgroep[];
   metLift: boolean;
   onKies: (bestemming: Bestemming, zonderTrappen: boolean) => void;
   /** Waar je nu vanzelf heen loopt. */
@@ -24,6 +26,7 @@ function Loopknop({ loopt, onKlik }: { loopt: boolean; onKlik: () => void }) {
     <button
       type="button"
       className={styles.open}
+      data-loopt={loopt || undefined}
       aria-haspopup={loopt ? undefined : 'dialog'}
       aria-label={loopt ? 'Stop met lopen' : 'Loop naar'}
       onClick={onKlik}
@@ -33,8 +36,23 @@ function Loopknop({ loopt, onKlik }: { loopt: boolean; onKlik: () => void }) {
           ? <path d="M6.5 6.5h11v11h-11z" fill="currentcolor" />
           : <path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11zM12 7.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4z" />}
       </svg>
-      <span>{loopt ? 'Stop' : 'Loop naar'}</span>
     </button>
+  );
+}
+
+function Liftkeuze({ aan, onKies }: { aan: boolean; onKies: (aan: boolean) => void }) {
+  return (
+    <label className={styles.lift}>
+      <input
+        type="checkbox"
+        checked={aan}
+        onChange={({ target }) => {
+          bewaarKeuze(BEWAAR, target.checked ? 'ja' : 'nee');
+          onKies(target.checked);
+        }}
+      />
+      Zonder trappen, met de lift
+    </label>
   );
 }
 
@@ -43,31 +61,29 @@ export function GaNaar({ groepen, metLift, onKies, doel, toonDoel, onStop, onVli
   const venster = useRef<HTMLDialogElement>(null);
   const id = useId();
   const [zonderTrappen, setZonderTrappen] = useState(() => leesKeuze(BEWAAR) === 'ja');
+  const [lijst, setLijst] = useState<readonly Bestemmingsgroep[]>([]);
+  function open() {
+    setLijst(groepen());
+    venster.current?.showModal();
+  }
   const sluit = () => venster.current?.close();
 
   return (
     <>
       {doel !== null && toonDoel && <p className={styles.onderweg}>Onderweg naar {doel}</p>}
-      <Loopknop loopt={doel !== null} onKlik={doel === null ? () => venster.current?.showModal() : onStop} />
-      <dialog ref={venster} className={styles.lijst} aria-labelledby={id} onClick={(event) => event.target === venster.current && sluit()}>
-        <div className={styles.kop}>
+      <Loopknop loopt={doel !== null} onKlik={doel === null ? open : onStop} />
+      <dialog
+        ref={venster}
+        className={lijststijl.lijst}
+        aria-labelledby={id}
+        onClick={(event) => event.target === venster.current && sluit()}
+      >
+        <div className={lijststijl.kop}>
           <h2 id={id}>Loop naar</h2>
-          <button type="button" className={styles.sluit} onClick={sluit}>Sluiten</button>
+          <button type="button" className={lijststijl.sluit} onClick={sluit}>Sluiten</button>
         </div>
-        {metLift && (
-          <label className={styles.lift}>
-            <input
-              type="checkbox"
-              checked={zonderTrappen}
-              onChange={({ target }) => {
-                bewaarKeuze(BEWAAR, target.checked ? 'ja' : 'nee');
-                setZonderTrappen(target.checked);
-              }}
-            />
-            Zonder trappen, met de lift
-          </label>
-        )}
-        {groepen.map(({ kop, bestemmingen }) => (
+        {metLift && <Liftkeuze aan={zonderTrappen} onKies={setZonderTrappen} />}
+        {lijst.map(({ kop, bestemmingen }) => (
           <section key={kop} aria-label={kop}>
             <h3>{kop}</h3>
             <ul>

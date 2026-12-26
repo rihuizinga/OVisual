@@ -53,19 +53,21 @@ function ruimLaagOp({ grond, gebouwen }: Laag) {
   gebouwen.opruimen();
 }
 
-/** Hoe de gebouwen eruitzien, ook voor de gebouwen die later nog komen. */
-function maakGebouwknoppen(hoe: Weergave, gebouwen: () => Gebouwen, zetStraatlampen: (sterkte: number) => void) {
+/** Hoe gebouwen en straten eruitzien, ook voor de gebouwen die later nog komen. */
+function maakGebouwknoppen(hoe: Weergave, laag: () => Laag, straten: ReturnType<typeof maakStratenlegger>) {
   return {
-    /** Diep onder de grond zie je geen gebouwen; dan hoeven ze ook niet getekend te worden. */
+    /** Plaatsen op de straatbanken vlak bij jou. */
+    zitplekken: (ik: Plaats) => straten.zitplekken(laag().grond, ik),
+    /** Diep onder de grond zie je geen gebouwen en bomen; dan hoeven ze ook niet getekend te worden. */
     toonGebouwen(aan: boolean) {
-      gebouwen().tegels.group.visible = aan;
+      laag().gebouwen.tegels.group.visible = laag().grond.groep.visible = aan;
     },
     zetGrofheid(punten: number) {
-      gebouwen().tegels.errorTarget = hoe.grof = punten;
+      laag().gebouwen.tegels.errorTarget = hoe.grof = punten;
     },
     zetLampen(sterkte: number) {
-      gebouwen().zetLampen((hoe.lampen = sterkte));
-      zetStraatlampen(sterkte);
+      laag().gebouwen.zetLampen((hoe.lampen = sterkte));
+      straten.zetLampen(laag().grond, sterkte);
     },
   };
 }
@@ -109,7 +111,7 @@ export function maakAarde(toneel: Toneel, begin: Coordinaat | Stationsplek, bijV
       straten.zetKaart(kaart);
       if (nu.grond.midden === station.midden) straten.leg(nu.grond, station);
     },
-    ...maakGebouwknoppen(hoe, () => nu.gebouwen, (sterkte) => straten.zetLampen(nu.grond, sterkte)),
+    ...maakGebouwknoppen(hoe, () => nu, straten),
     /** Bomen en straatmeubilair; `bijHindernissen` hoort één keer waar je omheen moet. */
     zetSpullen: (plekken: Buitenspullen, bijHindernissen: (hindernissen: Hindernis[]) => void) =>
       straten.zetSpullen(nu.grond, plekken, bijHindernissen),

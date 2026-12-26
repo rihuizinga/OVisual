@@ -51,13 +51,13 @@ function bagage(bouw: Bouwsel) {
     maat: [0.138, 0.2, 0.09],
     rond: 0.05,
     stof: STOF.tas,
-    weeg: vast(BOT.borst),
+    weeg: vast(BOT.rugzak),
     deel: DEEL.rugzak,
     fijn: 6,
   });
   blok(bouw, {
-    midden: [0.232, 0.93, 0.03],
-    maat: [0.045, 0.105, 0.135],
+    midden: [0.23, 0.93, 0.135],
+    maat: [0.045, 0.105, 0.118],
     rond: 0.03,
     stof: STOF.tas,
     weeg: vast(BOT.bekken),
@@ -123,7 +123,8 @@ export function midden(): Bouwsel {
 export function verweg(): Bouwsel {
   const bouw = new Bouwsel();
   hoofd(bouw, false, [6, 5]);
-  romp(bouw, { ...BUITEN, dik: 0.024 }, STOF.jas, { rond: 7, hoog: 5 });
+  hals(bouw, 4, 1);
+  romp(bouw, { ...BUITEN, dik: 0.024 }, STOF.jas, { rond: 6, hoog: 6 });
   mouwen(bouw, { wijd: 0.018 }, STOF.jas, { rond: 6, hoog: 4 });
   benen(bouw, 4, 4);
   blok(bouw, { midden: [0.09, 0.045, -0.06], maat: [0.045, 0.045, 0.13], rond: 0.03, stof: STOF.schoen, weeg: vast(BOT.voetR), fijn: 4 });
@@ -145,7 +146,7 @@ export function verweg(): Bouwsel {
     maat: [0.138, 0.2, 0.09],
     rond: 0.05,
     stof: STOF.tas,
-    weeg: vast(BOT.borst),
+    weeg: vast(BOT.rugzak),
     deel: DEEL.rugzak,
     fijn: 4,
   });

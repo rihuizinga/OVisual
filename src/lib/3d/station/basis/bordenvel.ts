@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { laatTekeningLos } from '../../licht/zuinig';
 import type { Werk } from '../../navigatie/werk';
 import { maakGelaagd, type Gelaagd } from '../zicht/gelaagd';
 import type { Laag } from './bouwplaats';
@@ -127,6 +128,7 @@ function* maakMateriaal(vel: Maat, tekeningen: readonly Tekening[]): Werk<THREE.
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
+  laatTekeningLos(map);
   // Mat, zoals een echt bord: met glans wordt de naam op de gevel in laag zonlicht wit.
   return schermmateriaal(map, 0.6, 1);
 }

@@ -3,7 +3,7 @@ import type { Coordinaat } from '@/services/ov/types';
 import { bouwTorens } from './bouwTorens';
 import type { Toren } from './typen';
 
-export const TORENNAAM = 'torens';
+const TORENNAAM = 'torens';
 
 /** Torens tussen de tegels van het Kadaster; ze staan op straathoogte en schuiven mee met het middelpunt. */
 export function maakTorengroep(tegelgroep: THREE.Group, torens: readonly Toren[], materiaal: THREE.Material) {
@@ -33,6 +33,7 @@ export function maakTorengroep(tegelgroep: THREE.Group, torens: readonly Toren[]
     /** De tegelgroep rekent in wereldcoördinaten; draai dat hier terug naar meters rond het station. */
     plaats(wereldNaarStation: THREE.Matrix4, maaiveld: number) {
       vorm?.matrix.copy(wereldNaarStation).invert().multiply(new THREE.Matrix4().makeTranslation(0, maaiveld, 0));
+      vorm?.updateMatrixWorld(true);
     },
   };
 }

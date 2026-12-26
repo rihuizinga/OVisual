@@ -15,3 +15,8 @@ De pagina tekent alleen als er iets verandert; verander je zelf een stand, roep 
 een vertrek uit Delft na, met nagemaakte posities, en schrijft op wat het paneel zegt.
 
 `node deuren.cjs <type> <uitmap> UT:7,HT:3,EHV:1` maakt foto's van een tussenstop: aankomen, deuren open, deuren dicht en wegrijden.
+
+`node instappen.cjs <uitmap> [seconden tot vertrek] [spoor] [hoe lang kijken] [conducteur]` laat in Delft een trein binnenrijden, iemand instappen
+en andere treinen vertrekken; de eigen trein wacht op hem.
+
+`node meereis.cjs <uitmap> [spoor]` rijdt vanuit Delft mee naar het volgende station en stapt daar uit, doorgespoeld en met foto's onderweg.

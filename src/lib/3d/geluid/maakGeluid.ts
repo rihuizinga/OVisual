@@ -1,18 +1,18 @@
-import type { Looplaag, Plaats, Vloersoort } from '../wereld/typen';
+import type { Plaats } from '../wereld/typen';
 import { stemkleurVan } from './bron/kort';
 import { slaatNu } from './bron/toren';
 import { maakGeluidskaart } from './geluidskaart';
 import { maakInstellingen, type Instellingen } from './instellingen';
 import { begrens } from './mix/plaatsing';
 import { plekVan } from './motor/doorlopend';
-import { maakKlankwereld, type Klankwereld } from './motor/motor';
+import { maakKlankwereld, type Klankwereld, type Motor } from './motor/motor';
 import { maakOmroeper, maakSpreker, type Omroepregel, type Spreker } from './omroep/omroeper';
 import type { Omroep, Omroepplek } from './omroep/stationsomroep';
 import { maakWachtrij } from './omroep/wachtrij';
 import { maakSpreekbuis } from './stem/spreekbuis';
 import { maakStemmen, type Stemmen } from './stem/stemmen';
 import { volg, volgMensen } from './volgen';
-import type { Klankmens, Kortsoort, Loopklank, Lusbron, Plek, Ruimte, Schoen, Stemkleur, Treinbron, Weerklank, Zone } from './typen';
+import type { Klankmens, Kortsoort, Loopklank, Lusbron, Plek, Ruimte, Stemkleur, Treinbron, Voetstap, Weerklank, Zone } from './typen';
 
 /** Buiten dit gebied hoor en lees je de omroep van het station niet. */
 const [OMROEP_TOT_M, OMROEP_TOT_HOOGTE_M] = [320, 45];
@@ -64,6 +64,17 @@ function wereldknoppen(wereld: Klankwereld) {
   };
 }
 
+/** Pianotonen op de plek van de piano; staat het geluid uit, dan gebeurt er niets. */
+function pianoknoppen(motor: () => Motor | null) {
+  return {
+    aan: (toets: number, kracht: number, plek: Plaats, over?: number) => motor()?.piano.aan(toets, kracht, plek, over),
+    uit: (toets: number, over?: number) => motor()?.piano.uit(toets, over),
+    stil: () => motor()?.piano.stil(),
+    /** Vraag dit als iemand gaat zitten: dan komt de eerste toon meteen. */
+    zetKlaar: (toetsen: readonly number[]) => motor()?.piano.zetKlaar(toetsen),
+  };
+}
+
 /** Het geluid van de wereld. Alles is berekend: geen opnames en geen gongen, piepjes of teksten van NS. */
 export function maakGeluid({
   maakContext, instellingen = maakInstellingen(), spreker = maakSpreker(), stemmen = maakStemmen(), klok = Date.now,
@@ -92,6 +103,7 @@ export function maakGeluid({
     ...wereldknoppen(wereld),
     ...maakSpreekbuis({ motor: kaart.motor, stemmen, zone, babbel: (tekst, { id }, plek) => babbel(tekst, id, plek) }),
     babbel,
+    piano: pianoknoppen(kaart.motor),
     instellingen,
     /** Alleen vanuit een tik of toets; meestal niet nodig, want elke eerste tik zet het geluid al aan. */
     start: kaart.start,
@@ -116,9 +128,8 @@ export function maakGeluid({
     },
     /** Korte klank op een plek. */
     speel: (soort: Kortsoort, plek?: Plek, zone?: Zone) => void kaart.motor()?.speel(soort, plek && plekVan(plek), zone),
-    /** Als het personage zelf weet wanneer zijn voet neerkomt. Geef `zetSpeler` dan vloer null, anders hoor je twee stappen. */
-    voetstap: (vloer: Vloersoort, snelheid: number, laag?: Looplaag, schoen?: Schoen) =>
-      kaart.motor()?.voetstap(vloer, snelheid, laag, schoen),
+    /** De voet van iemand anders komt neer. Niet samen met `volgMensen` voor dezelfde mens: dan hoor je twee stappen. */
+    voetstap: (stap: Voetstap) => void kaart.motor()?.voetstap(stap),
     /** Zet berichten in de rij. Dubbele, verlopen en hier niet te horen berichten vallen vanzelf weg. */
     roepOm(...berichten: readonly Omroep[]) {
       berichten.filter(({ plek }) => bereik(plek) > 0.02).forEach((bericht) => rij.meld(bericht, klok()));

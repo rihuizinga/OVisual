@@ -1,38 +1,23 @@
 import { euro } from '@/lib/winkel/geld';
 import { metHoofdletter, product } from '@/lib/winkel/producten';
 import { TAS_VOL } from '@/lib/winkel/scherm';
-import type { Winkelstaat } from '@/lib/winkel/winkelstaat';
 import type { Bedienbaar, Handeling } from '../../wereld/typen';
-import { inWinkel } from '../indeling/stelsel';
-import type { Deurplek, Indeling, Vakplek } from '../indeling/typen';
+import type { Indeling, Vakplek } from '../indeling/typen';
+import { HANDEN_VOL, pakIets, type Grijper } from './grijper';
+import { koelingDingen } from './koeling';
 
-const [SCHAP_BEREIK, DEUR_BEREIK] = [1.25, 1.5];
-const HANDEN_VOL = 'Je handen zijn vol. Pak een mandje of reken eerst af.';
-
-function deurDing({ id, x, y, z, hoek, breed, hoog, kant, sta }: Deurplek, staat: Winkelstaat): Bedienbaar {
-  const [px, pz] = inWinkel({ x, z, hoek }, kant * breed * 0.85, 0.05);
-  const open = () => staat.deuren.isOpen(id);
-  return {
-    id, naam: 'Koeling', bereik: DEUR_BEREIK,
-    plek: () => ({ x: px, y: y + hoog * 0.5, z: pz }),
-    sta: () => sta,
-    handelingen: () => [open()
-      ? { id: 'dicht', naam: 'Koeling dicht', gebaar: 'drukken', doe: () => staat.deuren.dicht(id) }
-      : { id: 'open', naam: 'Koeling open', gebaar: 'drukken', doe: () => staat.openDeur(id) }],
-  };
-}
+const SCHAP_BEREIK = 1.25;
 
 /** Eén product op de plank: pakken, of terugleggen wat je hier vandaan hebt. */
-function vakDing(vak: Vakplek, staat: Winkelstaat, wie: string): Bedienbaar {
+function vakDing(vak: Vakplek, grijper: Grijper): Bedienbaar {
+  const { staat, wie } = grijper;
   const { naam, prijs, maat } = product(vak.product);
   const [x, y, z] = vak.voor[Math.floor(vak.voor.length / 2)]!;
   const plek = { x, y: y + maat[1] / 2, z };
   const prijsje = euro(prijs);
-  const dicht = () => vak.deur !== null && !vak.luik && !staat.deuren.isOpen(vak.deur);
   const vol = () => (vak.luik ? !staat.past(wie, 1) : staat.dingen(wie).length >= staat.ruimte(wie));
 
   function handelingen(): Handeling[] {
-    if (dicht()) return [];
     const mijn = staat.dingen(wie).find((ding) => ding.vak === vak.id);
     const lijst: Handeling[] = [];
     if (vak.luik && !vol() && staat.voorraad.aantal(vak.id) > 0) {
@@ -42,7 +27,7 @@ function vakDing(vak: Vakplek, staat: Winkelstaat, wie: string): Bedienbaar {
       };
       lijst.push({ id: 'pak', naam: `${metHoofdletter(naam)} kopen voor ${prijsje}`, gebaar: 'pakken', doe });
     } else if (!vol() && staat.voorraad.aantal(vak.id) > 0) {
-      const doe = () => void staat.pak(wie, vak.id);
+      const doe = () => pakIets(grijper, vak.id, vak.product);
       lijst.push({ id: 'pak', naam: `${metHoofdletter(naam)} pakken, ${prijsje}`, gebaar: 'pakken', doe });
     }
     if (mijn) lijst.push({ id: 'terug', naam: 'Terugleggen', gebaar: 'pakken', doe: () => void staat.legTerug(wie, mijn.id) });
@@ -52,7 +37,6 @@ function vakDing(vak: Vakplek, staat: Winkelstaat, wie: string): Bedienbaar {
   return {
     id: vak.id, naam: metHoofdletter(naam), bereik: SCHAP_BEREIK, plek: () => plek, sta: () => vak.sta, handelingen,
     reden() {
-      if (dicht()) return 'De deur van de koeling is dicht';
       if (staat.voorraad.aantal(vak.id) === 0) return 'Uitverkocht';
       if (!vol()) return null;
       return vak.luik ? `Je tas is vol. ${TAS_VOL}` : HANDEN_VOL;
@@ -61,10 +45,11 @@ function vakDing(vak: Vakplek, staat: Winkelstaat, wie: string): Bedienbaar {
 }
 
 /** Alles wat je zelf van een plank kunt pakken, met de deuren ervoor. */
-export function schapBediening({ vakken, deuren }: Indeling, staat: Winkelstaat, wie: string): Bedienbaar[] {
+export function schapBediening({ vakken, deuren }: Indeling, grijper: Grijper): Bedienbaar[] {
   const koel = deuren.filter(({ id }) => !id.startsWith('luik'));
+  const achterGlas = new Set(koel.map(({ id }) => id));
   return [
-    ...koel.map((deur) => deurDing(deur, staat)),
-    ...vakken.filter(({ achterBalie }) => !achterBalie).map((vak) => vakDing(vak, staat, wie)),
+    ...koel.flatMap((deur) => koelingDingen(deur, vakken.filter((vak) => vak.deur === deur.id), grijper)),
+    ...vakken.filter(({ achterBalie, deur }) => !achterBalie && !achterGlas.has(deur ?? '')).map((vak) => vakDing(vak, grijper)),
   ];
 }

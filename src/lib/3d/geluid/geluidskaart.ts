@@ -41,7 +41,11 @@ export function maakGeluidskaart({ maakContext = maakStandaardContext, instellin
 
   function stemAf() {
     clearTimeout(rusttijd);
-    if (!magKlinken()) zwijg();
+    if (!magKlinken()) {
+      zwijg();
+      // Een toets die je vasthield, mag straks niet doorklinken als je terugkomt.
+      motor?.piano.stil();
+    }
     if (!ctx || !motor || ctx.state === 'closed') return;
     if (magKlinken() && ctx.state !== 'running') void ctx.resume().catch(() => {});
     motor.zetVolumes(instellingen.stand().volumes, !magKlinken(), omroep());

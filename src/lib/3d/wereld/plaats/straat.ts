@@ -48,7 +48,7 @@ function maakWissel({ navigatie, paden, haalPadenWeg, begin }: Opzet) {
     const ik = wie.stand();
     const vloer = wie.bezig() === 'vliegen' ? null : navigatie.vloerBij(ik);
     if (wie.bezig() !== 'vliegen' && !vloer) return false;
-    return vloer?.soort !== 'straat' || (await navigatie.vraagRoute(ik, begin)) !== null;
+    return vloer?.soort !== 'straat' || (await navigatie.vraagRoute(ik, begin, { metKaart: true })) !== null;
   }
 
   /** Geeft waar zodra de paden weg zijn. */
@@ -99,6 +99,8 @@ export function maakStraat(opzet: Opzet) {
   return {
     /** Gebouwen langs de straat. */
     dicht: (x: number, y: number, z: number) => panden.dicht(x, y, z),
+    /** Liggen de echte straten er al? Tot die tijd zijn er alleen smalle paden. */
+    ligt: () => ligt,
     landing: (plek: Plaats) => dichtstbij(landingsplekken, plek),
     leg({ wegdelen, terrein }: Grond) {
       if (stap) return;

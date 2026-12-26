@@ -6,6 +6,7 @@ import type { Ruimte } from '@/lib/3d/wereld/plaats/ruimte';
 import type { Hindernis, Plaats } from '@/lib/3d/wereld/typen';
 import { HELLING, maakMeekijker, type Gang } from '@/lib/3d/wereld/meekijken';
 import { maakVolgcamera, type Kijkrichting, type Omgeving } from '@/lib/3d/wereld/volgcamera';
+import { maakVastbeeld, type Vaststand } from './vastbeeld';
 import { BEGIN_M, begrens, EIGEN_OGEN_M, zoomMet } from '@/lib/3d/wereld/zoom';
 
 type Hoogtes = [laag: number, hoog: number];
@@ -49,23 +50,28 @@ export function maakKijker(
   camera.updateProjectionMatrix();
   const volg = maakVolgcamera(camera);
   const liftbeeld = maakLiftbeeld(camera);
+  const vast = maakVastbeeld(camera);
   const kijk: Kijkrichting = { hoek: 0, helling: HELLING };
   const mee = maakMeekijker(kijk);
   const licht = new THREE.Vector3(Infinity, 0, 0);
   const straal = new THREE.Raycaster();
-  const dicht: Hindernis[] = [];
+  const [dicht, laag]: [Hindernis[], Hindernis[]] = [[], []];
   let zoom = BEGIN_M;
   let opStraat = true;
   const omgeving: Omgeving = {
     dicht,
+    laag,
     hoogtes: ({ x, y, z }) => (ruimte().dicht(x, y, z) ? MUUR : opStraat ? STRAAT : LUCHT),
   };
   return {
     kijk,
     dicht,
+    laag,
     zoom: () => zoom,
     zetZoom: (nieuw: number) => void (zoom = nieuw),
-    zoomMet: (factor: number) => (zoom = zoomMet(zoom, factor)),
+    zoomMet: (factor: number) => (vast.actief() ? zoom : (zoom = zoomMet(zoom, factor))),
+    /** Zolang dit geen null is, staat de camera daar stil, wat je ook doet. */
+    zetVast: (stand: Vaststand | null) => vast.zet(stand),
     draai(hoek: number, helling: number) {
       mee.draai(hoek);
       kijk.helling = begrens(kijk.helling + helling, ...HELLINGEN);
@@ -73,7 +79,7 @@ export function maakKijker(
     /** Het licht richt zich opnieuw, bijvoorbeeld omdat de wereld is verschoven. */
     richtLicht: () => void licht.setX(Infinity),
     las: volg.las,
-    doorEigenOgen: () => volg.doorEigenOgen() && !liftbeeld.binnen(),
+    doorEigenOgen: () => volg.doorEigenOgen() && !liftbeeld.binnen() && !vast.actief(),
     /** `gang` is hoe je loopt, zodat de camera achter je blijft; null als je vliegt of zit. */
     ververs(sec: number, ik: Plaats, gang: Gang | null) {
       opStraat = ik.y > -0.5;
@@ -81,6 +87,7 @@ export function maakKijker(
       volg.ververs(sec, ik, zoom, kijk, omgeving);
       // Wie zelf door zijn eigen ogen wil kijken, mag dat ook in de lift.
       liftbeeld.ververs(sec, ik, kijk.hoek, zoom < EIGEN_OGEN_M ? null : inLift(ik));
+      vast.ververs(sec);
       if (Math.hypot(licht.x - ik.x, licht.z - ik.z) > LICHT_M + Math.max(0, ik.y)) belicht(licht.set(ik.x, 0, ik.z));
     },
     /** De richting waarin je tikte, vanaf de camera. */

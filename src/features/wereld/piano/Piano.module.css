@@ -1,0 +1,292 @@
+.piano {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  gap: 0.375rem;
+  width: min(100%, 44rem);
+  margin-inline: auto;
+  padding-top: 0.5rem;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-radius: 1.25rem 1.25rem 0 0;
+  background: rgb(8 20 48 / 88%);
+  color: #ffffff;
+}
+
+.tekst,
+.nu p,
+.liedjes p {
+  margin: 0;
+}
+
+.tekst {
+  padding-inline: 0.5rem;
+  text-align: center;
+}
+
+.balk {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.knoppen {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 0.375rem;
+  padding-inline: 0.5rem;
+}
+
+.vier {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.piano button:not([data-toets]) {
+  min-height: 2.75rem;
+  padding: 0.25rem;
+  border: 0.125rem solid rgb(255 255 255 / 55%);
+  border-radius: 0.875rem;
+  background: none;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.piano button:not([data-toets]):disabled {
+  opacity: 0.45;
+}
+
+.piano button[aria-pressed='true'],
+.piano button[aria-expanded='true'] {
+  background: #ffffff;
+  color: #0d1b4c;
+}
+
+.piano button.op:not([data-toets]) {
+  border-color: #ffcc33;
+  background: #ffcc33;
+  color: #0d1b4c;
+}
+
+.piano button:focus-visible {
+  z-index: 3;
+  outline: 0.1875rem solid #ffcc33;
+  outline-offset: -0.1875rem;
+}
+
+.piano button.op:focus-visible {
+  outline-color: #0d1b4c;
+}
+
+.nu {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  padding-inline: 0.75rem 0.5rem;
+}
+
+.nu strong {
+  display: block;
+}
+
+.nu progress {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 0.375rem;
+  accent-color: #ffcc33;
+}
+
+.liedjes {
+  display: grid;
+  gap: 0.5rem;
+  max-height: 38vh;
+  margin: 0;
+  padding: 0 0.5rem 0.25rem 0.75rem;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.liedjes li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.piano .liedjes button {
+  padding-inline: 0.5rem;
+}
+
+.liedjes p span {
+  display: block;
+  font-size: 0.875rem;
+}
+
+/* De toetsen zelf. Alles in delen van de breedte, zodat het op elk scherm van rand tot rand past. */
+.klavier {
+  position: relative;
+  height: clamp(6.5rem, 21vh, 11rem);
+  background: #15171a;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.wit,
+.zwart {
+  --deel: calc(100% / var(--wit));
+
+  position: absolute;
+  top: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  touch-action: none;
+  translate: -50%;
+}
+
+.wit {
+  left: calc(var(--plek) * 100%);
+  width: calc(var(--deel) - 0.125rem);
+  height: 100%;
+  border-radius: 0 0 0.5rem 0.5rem;
+  background: linear-gradient(#e6e1d3, #fbf8ef 18%);
+  box-shadow: inset 0 -0.375rem 0 #cfc8b6;
+  color: #0d1b4c;
+}
+
+.zwart {
+  z-index: 2;
+  left: calc(var(--plek) * 100%);
+  width: calc(var(--deel) * var(--breed));
+  height: calc(var(--lang) * 100%);
+  border-radius: 0 0 0.375rem 0.375rem;
+  background: linear-gradient(#0c0d0f, #33373d);
+  box-shadow: inset 0 -0.5rem 0 #17191c, 0 0.125rem 0.25rem rgb(0 0 0 / 45%);
+  color: #ffffff;
+}
+
+.wit[data-diep] {
+  background: #b9cdf5;
+  box-shadow: inset 0 0.25rem 0.375rem rgb(0 0 0 / 35%);
+}
+
+.zwart[data-diep] {
+  background: #3f63ad;
+  box-shadow: inset 0 0.25rem 0.375rem rgb(0 0 0 / 60%);
+}
+
+.wit[data-volgende],
+.zwart[data-volgende] {
+  background: #ffcc33;
+  color: #0d1b4c;
+}
+
+/* Niet alleen kleur: de toets van nu heeft ook een stip. */
+.wit[data-volgende]::before,
+.zwart[data-volgende]::before {
+  position: absolute;
+  bottom: 2.75rem;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  background: #0d1b4c;
+  content: '';
+}
+
+.opdruk {
+  display: grid;
+  justify-items: center;
+  padding-bottom: 0.625rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  pointer-events: none;
+}
+
+.letter {
+  display: none;
+  opacity: 0.75;
+  font-weight: 400;
+}
+
+/* Letters alleen waar waarschijnlijk een echt toetsenbord aan zit. */
+@media (hover: hover) and (pointer: fine) {
+  .letter {
+    display: block;
+  }
+}
+
+/* Telefoon op zijn kant: de knoppen naast de toetsen in plaats van erboven, zodat je de piano nog ziet. */
+@media (max-height: 30rem) and (orientation: landscape) {
+  .piano {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0 0.375rem;
+    width: min(100%, 56rem);
+    padding: 0.375rem max(0.375rem, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(0.375rem, env(safe-area-inset-left));
+  }
+
+  .piano > * {
+    grid-column: 1 / -1;
+  }
+
+  .balk {
+    display: contents;
+  }
+
+  .knoppen {
+    grid-column: 3;
+    grid-row: 4;
+    grid-template-columns: repeat(2, auto);
+    align-content: center;
+    padding: 0;
+  }
+
+  .vier {
+    grid-column: 1;
+  }
+
+  .knoppen .tekst {
+    grid-column: 1 / -1;
+    order: 1;
+    padding: 0;
+    font-size: 0.875rem;
+  }
+
+  .piano .knoppen button {
+    padding-inline: 0.5rem;
+    font-size: 0.875rem;
+  }
+
+  .piano .klavier {
+    grid-column: 2;
+    grid-row: 4;
+    height: clamp(5.75rem, 26vh, 7.5rem);
+  }
+
+  .wit[data-volgende]::before,
+  .zwart[data-volgende]::before {
+    bottom: 1.875rem;
+  }
+
+  .nu {
+    grid-template-columns: auto 1fr auto;
+    padding-bottom: 0.375rem;
+  }
+
+  .nu progress {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .nu button {
+    grid-column: 3;
+  }
+
+  .liedjes {
+    max-height: calc(100vh - 11rem);
+  }
+}

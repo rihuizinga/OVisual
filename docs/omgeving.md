@@ -69,6 +69,29 @@ Het Kadaster heeft hem als dichte doos. `bijzonder/ut.ts` bouwt hem na: plek, st
 (<https://service.pdok.nl/kadaster/bag/wfs/v2_0>), hoogten van de delen en kleuren zijn geschat. Drie huizen ertegenaan kregen van de
 bron deels de hoogte van de toren; `hoogstens` zet ze terug.
 
+Zo staan ook de Onze-Lieve-Vrouwetoren in Amersfoort en de Martinitoren in Groningen in `bijzonder/torens.ts`: de totale hoogte
+is bekend, de verdeling in delen en de kleuren zijn geschat. Torens die in de BAG vastzitten aan hun kerk, zoals de Westertoren, zijn
+nog niet nagebouwd: zonder de kerk zelf weg te halen kan de vorm van het Kadaster er niet uit.
+
+## Daken als één geheel
+
+Van bovenaf leken daken gescheurd. Gemeten in Utrecht en Delft, op 64 tegels: geen enkel gebouw heeft een gat in zijn dak, niet in de
+bron en niet na onze bewerking. Het lag aan de kleur per vlakje. Nu geldt: tot 17 graden is een dak plat (`PLAT_VANAF`), en `rustigDak`
+geeft een plat stukje op een huis met kap dakleer en een schuin randje op een plat gebouw geen pannen. Platte daken zijn grijs, want in de
+volle zon worden ze anders wit. Vreemd gevouwen kappen komen uit de bron zelf; die laten we staan.
+
+## Meteen op het station
+
+De server moet na een herstart alles eerst zelf ophalen, en dat duurt lang. Daarom komen Delft en de stations waar je vandaar met de trein komt
+(Delft Campus, Den Haag HS en Centraal, Schiedam Centrum en Rotterdam Centraal) met de website mee, elk als eigen bestand dat pas geladen wordt
+als je erheen gaat: `src/services/omgeving/kaarten/<code>.json`, 96 tot 240 kB ingepakt, met de plattegrond, straten, water, groen, alles wat op straat staat (tot
+420 meter van het station) en de namen van de zaken. `vasteKaart.ts` leest het; lukt dat niet, dan komt alles gewoon van de server.
+- Openingstijden zitten er niet in, want die veranderen. De server krijgt 0,8 seconde om ze te geven; daarna gaat de wereld open met
+  gewone tijden, en dat staat er dan bij.
+- Vernieuwen, of een station toevoegen: `node scripts/omgeving/vasteKaart.ts DT`. Doe dit een paar keer per jaar; de datum staat erin.
+- Gebouwen passen hier niet in: de tegels rond het station zijn samen ruim 9 MB. Die komen rechtstreeks van het Kadaster.
+- De straat wacht niet op de luchtfoto. Eerst ligt hij er in gewone kleuren, daarna neemt hij de tint van de foto over.
+
 ## Nacht
 
 Onder elke lantaarn ligt een lichtplek (`spullen/lichtplas.ts`) die de grond in zijn eigen kleur laat oplichten: één tekenopdracht voor
@@ -79,6 +102,8 @@ alle lantaarns samen. Het zijn geen echte lampen, dus een muur of bank naast de 
 De ramen liggen als raster op de gevel. `pand/muur/dichteVakken.ts` rekent per raam uit of het met wat muur eromheen helemaal past.
 Past het niet, bijvoorbeeld onder een schuine dakrand, dan komt er geen raam. Dat gebeurt tot 300 meter van het station.
 `voegMuren.ts` maakt eerst één muur van de stukjes waarin de bron een gevel knipt. Dit kost ongeveer 5% extra driehoeken in Delft.
+Het rekenen op de achtergrond kost er 19% meer tijd door (46 tegels in Delft, beste van drie keer, zonder grafische kaart);
+een gewone tegel blijft gelijk, de zwaarste ging van 272 naar 411 milliseconden.
 De maten van de ramen staan op één plek, in `raammaat.ts`, voor het rekenwerk en het beeld samen.
 
 ## Vakken
@@ -109,3 +134,36 @@ Hoe ze eruitzien en hoe ze gedraaid staan weet de kaart niet:
 Gebruik: `straat.spullen.zet(plekken)` geeft de obstakels voor de navigatie terug. Roep daarna elk beeld `straat.spullen.ververs(camera)` aan.
 Mag later komen dan de straat. Zonder bron is het antwoord leeg en blijft de straat zoals hij is.
 Wat met water of muur aan twee kanten de weg zou afsluiten, wordt wel getekend maar houdt je niet tegen.
+
+## Gebouwen op straathoogte
+
+- Onze straat is overal vlak, de echte niet. `pand/hoogte.ts` zet elk gewoon gebouw daar precies op. De straat bij een gebouw is de
+  middelste voet van zijn eigen buren. Begint een gebouw meer dan 3 meter hoger, dan blijft het hoog staan.
+- `pand/ligging.ts` schat ook hoe hoog de straat in het echt ligt, maar alleen om de juiste tegels te laden. Een fout daarin verplaatst
+  geen enkel gebouw: de groep zakt evenveel als de tegels stijgen.
+- De tegelbibliotheek geeft een nieuwe plek alleen door als de hele groep verschuift. Geef zelf `updateMatrixWorld` aan elk stuk dat er
+  later bij komt, anders staat het 43 meter te hoog. Zo zweefde heel Delft als de luchtfoto later kwam dan de gebouwen.
+- Een aangeklede tegel is ongeveer zes keer zo groot als zijn bron en staat dubbel in het geheugen. `pand/pakIn.ts` geeft elk getal daarom
+  niet meer precisie dan je ziet: 40 bytes per hoekpunt. Rond Delft scheelt dat 95 van de 231 MB, gemeten op de proefpagina.
+- `loslaten.ts` gooit onze eigen kopie weg zodra de grafische kaart hem heeft. Na uitval van die kaart komen de tegels vanzelf opnieuw.
+- Wordt de grens in `kijkbereik.ts` geraakt, dan verdwijnen alle gebouwen in plaats van een paar. Maak je tegels zwaarder, meet dan opnieuw.
+- De bron levert elk gebouw twee keer: als echte vorm en als plat vlak op de grond. Dat platte vlak tekenen we niet: het dekte pleinen af
+  waar een fietsenstalling onder ligt, zoals bij Rotterdam Centraal.
+- Den Haag Centraal heeft in de bron geen stationshal. Die moet van de stationsbouwer komen.
+- Op de proefpagina legt `straat=ja` dezelfde straten en bomen neer als de app.
+- Stukken muur in hetzelfde vlak die elkaar niet raken, zijn aparte muren met een eigen raamverdeling (`pand/muur/voegMuren.ts`).
+
+## Door een bekend gebouw naar binnen
+
+`ingangen` in `bijzonder/` snijdt een echt gat in de gevel, met een lijst van natuursteen. De plekken
+spreken we af met de stationsbouwer. De naad: tot en met de buitenmuur is het omgeving, alles daarbinnen is van de stationsbouwer.
+Nu alleen bij Den Haag HS: drie deuren aan het plein, met de breedte uit de BGT, en één opening naar de sporen.
+
+## Het centrum voorbij het station
+
+De kaart van een station reikt zo'n 350 meter ver. In Delft loop je verder, naar de Markt en de Oude Kerk.
+- `straat/ver/splits.ts` verdeelt de kaart: wat de stationskaart raakt hoort bij het station, de rest ligt verderop.
+- `straat/ver/verderop.ts` bouwt de straten daar pas als je er binnen 240 meter van bent, over de wijde luchtfoto, en ruimt ze
+  voorbij 340 meter weer op. Bij het station kost het centrum dus niets.
+- `services/omgeving/centrum/` heeft per station de bomen, lantaarns, bankjes en looppaden daar. Maken voor Delft:
+  `node scripts/omgeving/verreSpullen.ts DT 1`, en daarna `verrePaden.py` voor de paden (uit OpenStreetMap via Overture, ODbL).

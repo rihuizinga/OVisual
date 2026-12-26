@@ -136,10 +136,10 @@ function zetBeen(p: Pose, voet: number, eerste: number, kant: 1 | -1) {
 }
 
 /** Hand op een vaste plek in het lijf, zoals het handvat van een koffer. */
-export function reikMetHand(p: Pose, links: boolean, x: number, y: number, z: number, w: number) {
+export function reikMetHand(p: Pose, links: boolean, x: number, y: number, z: number, w: number, pool?: V3) {
   if (w <= 0) return;
   naarWereld(x, y, z);
-  reikNaarPlek(p, links, w);
+  reikNaarPlek(p, links, w, pool);
 }
 
 const handWas = new Float64Array(9);

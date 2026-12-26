@@ -1,14 +1,12 @@
 import type { Coordinaat } from '@/services/ov/types';
 import type { Grond } from '../../../wegen/grond';
 import type { Buitenspullen } from '../../omgeving/spullen';
-import { maakBuitengrond } from '../../omgeving/straat';
+import { maakBuitengrond, splitsKaart, splitsSpullen } from '../../omgeving/straat';
 import type { Punt } from '../../spoor/spoorpad';
-import type { Hindernis, Plaats } from '../typen';
+import type { Hindernis, Plaats, Zitplek } from '../typen';
 import type { Stationsplek } from './aarde';
 import type { Grondlaag } from './grondlaag';
-
-/** Komt de luchtfoto niet, dan toch straten, alleen zonder hun eigen tint. */
-const WACHT_OP_FOTO_MS = 12_000;
+import { maakVerrelegger } from './verrelegger';
 
 type Buitengrond = ReturnType<typeof maakBuitengrond>;
 
@@ -18,13 +16,16 @@ export function maakStratenlegger(vraagBeeld: () => void) {
   let ik: Punt = [0, 0];
   let spullen: { plekken: Buitenspullen; bijHindernissen: (hindernissen: Hindernis[]) => void } | null = null;
   let lampen = 0;
-  const liggend = new WeakMap<Grondlaag, { straat: Buitengrond | null }>();
+  const liggend = new WeakMap<Grondlaag, Buitengrond>();
+  const verre = maakVerrelegger(vraagBeeld);
 
   /** Zet alles op straat. De plekken in de weg zijn elke keer dezelfde, dus die melden we maar één keer. */
-  function zetSpullen(straat: Buitengrond) {
+  function zetSpullen(straat: Buitengrond, midden: Coordinaat) {
     straat.spullen.zetLampen(lampen);
     if (!spullen) return;
-    const hindernissen = straat.spullen.zet(spullen.plekken);
+    const { bij, verderop } = splitsSpullen(spullen.plekken, midden);
+    verre.zetSpullen(verderop, spullen.bijHindernissen);
+    const hindernissen = straat.spullen.zet(bij);
     if (hindernissen.length === 0) return;
     spullen.bijHindernissen(hindernissen);
     spullen.bijHindernissen = () => {};
@@ -33,18 +34,17 @@ export function maakStratenlegger(vraagBeeld: () => void) {
   function leg(grond: Grondlaag, { gaten, vervangt }: Stationsplek) {
     const { dichtbij, midden, groep } = grond;
     if (!kaart || !dichtbij || liggend.has(grond)) return;
-    const stukken = [...kaart.wegdelen, ...kaart.terrein];
-    const laag: { straat: Buitengrond | null } = { straat: null };
-    liggend.set(grond, laag);
+    const { bij: stukken, verderop } = splitsKaart([...kaart.wegdelen, ...kaart.terrein], midden);
     const openingen = [...gaten, ...vervangt];
-    void Promise.race([dichtbij.fotoKlaar, new Promise((los) => setTimeout(los, WACHT_OP_FOTO_MS))]).then(() => {
-      if (grond.weg()) return;
-      const straat = maakBuitengrond({ grond: dichtbij, midden, openingen, vraagBeeld, begin: ik, kaart: stukken });
-      groep.add(straat.groep);
-      grond.bijOpruimen(straat.opruimen);
-      laag.straat = straat;
-      zetSpullen(straat);
+    // Niet wachten op de luchtfoto: de straat ligt er meteen en krijgt later de tint van de foto.
+    const straat = maakBuitengrond({
+      grond: dichtbij, midden, openingen, vraagBeeld, begin: ik, kaart: stukken, fotoKlaar: dichtbij.fotoKlaar,
     });
+    groep.add(straat.groep);
+    grond.bijOpruimen(straat.opruimen);
+    liggend.set(grond, straat);
+    verre.leg(grond, verderop);
+    zetSpullen(straat, midden);
   }
 
   return {
@@ -57,19 +57,24 @@ export function maakStratenlegger(vraagBeeld: () => void) {
     },
     volg(grond: Grondlaag, plek: Punt, camera: Plaats) {
       ik = plek;
-      const straat = liggend.get(grond)?.straat;
+      const straat = liggend.get(grond);
       straat?.volg(plek);
       straat?.spullen.ververs(camera);
+      verre.volg(grond, plek, camera);
     },
     /** Mag later komen dan de straat zelf. */
     zetSpullen(grond: Grondlaag, plekken: Buitenspullen, bijHindernissen: (hindernissen: Hindernis[]) => void) {
       spullen = { plekken, bijHindernissen };
-      const straat = liggend.get(grond)?.straat;
-      if (straat) zetSpullen(straat);
+      const straat = liggend.get(grond);
+      if (straat) zetSpullen(straat, grond.midden);
     },
+    /** Plaatsen op de straatbanken vlak bij jou, ook in het centrum. */
+    zitplekken: (grond: Grondlaag, ik: Plaats): Zitplek[] =>
+      [...(liggend.get(grond)?.spullen.zitplekken(ik) ?? []), ...verre.zitplekken(grond, ik)],
     zetLampen(grond: Grondlaag, sterkte: number) {
       lampen = sterkte;
-      liggend.get(grond)?.straat?.spullen.zetLampen(sterkte);
+      liggend.get(grond)?.spullen.zetLampen(sterkte);
+      verre.zetLampen(grond, sterkte);
     },
   };
 }

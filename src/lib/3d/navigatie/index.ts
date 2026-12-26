@@ -9,5 +9,5 @@ export { hoogteVanNiveau, hoogteVanPerron, hoogteVanSpoor } from './vloeren/hoog
 export { TRAMOVERSTEEK } from './vloeren/oversteken';
 export { straatVloeren, type Straatkaart } from './vloeren/straatvloeren';
 export { voegRustigToe } from './vloeren/rustigToevoegen';
-export { vloerenVanPlattegrond, type Stationstrap, type Stationsvloeren } from './vloeren/vloerenVanPlattegrond';
+export { legVloeren, vloerenVanPlattegrond, type Stationstrap, type Stationsvloeren } from './vloeren/vloerenVanPlattegrond';
 export { routeMetReden, type GeenRoute, type Routeantwoord } from './uitleg';

@@ -163,7 +163,7 @@ test('laat de keuzes zien als een naam meer dan één halte kan zijn', async () 
   fireEvent.blur(screen.getByRole('combobox', { name: 'Naar' }));
   fireEvent.click(screen.getByRole('button', { name: 'Zoek reis' }));
   await screen.findByText('Welke bedoel je? Kies uit de lijst.');
-  expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Naar' }));
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Naar' })));
   expect(await screen.findByRole('option', { name: /Utrecht Overvecht/ })).toBeTruthy();
   expect(onZoek).not.toHaveBeenCalled();
 });

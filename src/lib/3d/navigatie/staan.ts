@@ -54,6 +54,8 @@ export interface Staan {
   /** Of iemand met deze straal hier past: overal vloer onder de voeten en niets in de weg. */
   pas: (x: number, z: number, grond: Ondergrond, straal: number, deuren?: Deuren, fijn?: boolean) => boolean;
   inDichteDeur: (plek: Plaats) => boolean;
+  /** Of er op deze plek iets in de weg staat, los van de vloer. */
+  botst: (plek: Plaats, straal: number) => boolean;
   /**
    * Zit er iets tussen als je van de ene op de andere vloer stapt: een dichte deur, of een kier zo breed als een wand?
    * Vloeren aan weerskanten van een deur raken elkaar soms, dus dat er vloer ligt zegt niet genoeg.
@@ -107,9 +109,20 @@ const ligtDicht = <K>(cel: Cel<K> | undefined, x: number, z: number, y: number, 
 
 type Ligt = (x: number, z: number, grond: Ondergrond, deuren: Deuren) => boolean;
 
-function maakScheiding<K>(celBij: (x: number, z: number) => Cel<K> | undefined, ligtVloer: Ligt): Staan['gescheiden'] {
+function maakScheiding<K>(cellen: Cellen<K>, ligtVloer: Ligt): Staan['gescheiden'] {
+  const celBij = (x: number, z: number) => cellen.bij(vakVan(x), vakVan(z));
+  /** Aan weerskanten van een deur ligt soms dezelfde vloer. */
+  const bijDeur = (a: Staplek, b: Staplek) => {
+    for (let ix = vakVan(Math.min(a.x, b.x)); ix <= vakVan(Math.max(a.x, b.x)); ix++) {
+      for (let iz = vakVan(Math.min(a.z, b.z)); iz <= vakVan(Math.max(a.z, b.z)); iz++) {
+        if (cellen.bij(ix, iz)?.delen.some((deel) => deel.isDeur && kanDicht(deel))) return true;
+      }
+    }
+    return false;
+  };
   return (van, naar, deuren = 'open') => {
-    if (van.deel === naar.deel) return false;
+    const zelfde = van.deel === naar.deel;
+    if (zelfde && !bijDeur(van, naar)) return false;
     const [dx, dz] = [naar.x - van.x, naar.z - van.z];
     const ver = Math.hypot(dx, dz);
     const plek = (meter: number) => [van.x + (dx * meter) / ver, van.z + (dz * meter) / ver] as const;
@@ -121,8 +134,9 @@ function maakScheiding<K>(celBij: (x: number, z: number) => Cel<K> | undefined, 
     for (let meter = 0; meter < ver + PEIL_M; meter += PEIL_M) {
       const hier = Math.min(meter, ver);
       const [x, z] = ver > 0 ? plek(hier) : [van.x, van.z];
-      if (ligtDicht(celBij(x, z), x, z, naar.y, deuren)) return true;
-      if (ver === 0 || ligt(hier)) continue;
+      // Steekt de drempel van een dichte deur over de vloer waar je op loopt, dan mag je er gewoon langs.
+      if (ligtDicht(celBij(x, z), x, z, naar.y, deuren) && !(zelfde && ligtVloer(x, z, van, 'geen'))) return true;
+      if (zelfde || ver === 0 || ligt(hier)) continue;
       let [begin, eind] = [hier, hier];
       while (begin > 0 && eind - begin <= NAAD_M && !ligt(begin - FIJN_M)) begin -= FIJN_M;
       while (eind < ver && eind - begin <= NAAD_M && !ligt(eind + FIJN_M)) eind += FIJN_M;
@@ -174,7 +188,8 @@ export function maakStaan<K>(cellen: Cellen<K>): Staan {
   return {
     ondergrond,
     inDichteDeur: ({ x, y, z }) => ligtDicht(celBij(x, z), x, z, y, 'open'),
-    gescheiden: maakScheiding(celBij, ligtVloer),
+    botst: ({ x, y, z }, straal) => botst(cellen, x, z, y, straal),
+    gescheiden: maakScheiding(cellen, ligtVloer),
     pas(x, z, grond, straal, deuren = 'open', fijn = false) {
       const cel = celBij(x, z);
       if (cel && straal < VAK_M && cellen.isRuim(cel)) return true;

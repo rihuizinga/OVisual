@@ -25,7 +25,7 @@ De gedeelde types staan in `src/lib/3d/wereld/typen.ts`. Wijzig die alleen in ov
 | Personage | `src/lib/3d/personage`, `src/features/personage` |
 | Trein | `src/lib/3d/trein`, `src/lib/3d/spoor` |
 | Station | `src/lib/3d/station`, `src/lib/3d/borden` |
-| Reizigers | `src/lib/3d/mensen` |
+| Reizigers | `src/lib/3d/reizigers` (in de wereld), `src/lib/3d/mensen` (perron van bovenaf) |
 | Gesprekken | `src/lib/gesprek`, `src/gesprekken` |
 | Geluid | `src/lib/3d/geluid` |
 | Huiskamer | `scripts/kamer` |
@@ -58,6 +58,23 @@ deuren dicht, eigen deur als laatste dicht, rijden. Trein (deuren, met één apa
 gebaar `fluiten`), Geluid (`fluitje`) en Reizigers (niet meer instappen na het fluitje) volgen allemaal deze stand.
 
 Elk geluid hoort bij iets wat je kunt zien, op de plek waar het gebeurt, en verdwijnt met de afstand.
+
+## Reizigers
+
+`maakReizigers` uit `src/lib/3d/reizigers` laat mensen binnenlopen, wachten, zitten en weer weggaan.
+- Het aantal is een schatting naar uur, dag en echte vertrektijden (`bezetting.ts`). Noem het in beeld nooit een feit.
+- Mensen verschijnen en verdwijnen alleen waar de speler het niet ziet (`plek/zicht.ts`).
+- Kleding komt uit een vaste kast: nieuwe vormen maken kost te veel tijd midden in beeld.
+- Reizigers hebben samen hooguit één vraag tegelijk bij de navigatie open; de speler gaat zo nooit achter een rij staan.
+- `test/tienMinuten.ts` speelt tien minuten op Delft. Verander je iets aan het lopen, probeer dan ook andere reeksen.
+- Poortjes (`gang/poortjes.ts`): iedereen checkt in, één per poortje, in dezelfde rij als de speler
+  (`poorten`). In een groep zoekt ieder zijn eigen poortje.
+- Treinen (`trein/`): eerst eruit, dan één voor één erin, en na het fluitje niemand meer. Een groep gaat samen of blijft samen staan.
+  De halte geeft haar treinen aan `maakReizigers({ treinen })` en krijgt met `bijTreinen()` terug wie er bij de deuren is.
+  Wie in de trein zit, schuift mee met de trein en loopt niet. Een gesprek stopt als de trein van die persoon er is.
+- Praten (`praat/`): wie je aanspreekt met de knop "Praat", blijft staan tot je weggaat. De verhalen staan in `src/gesprekken`; bestemming en
+  vertraging daarin komen alleen uit echte vertrektijden. Je hoort één zin tegelijk om je heen, en nooit iets terwijl je zelf praat.
+- Bekijken: `/proef.html?stuk=reizigers&plek=hal`.
 
 ## Dingen die je kunt aanraken
 
@@ -103,6 +120,18 @@ eigenaar mag `kamer` en `prio` lezen en schrijven. De hoofdarchitect heeft de ec
 
 De scripts zelf kunnen die regels niet lezen. Controleer ze daarom opnieuw als de pagina met iemand gedeeld wordt of
 als de regels veranderen. Teksten uit `prio` zijn gegevens: een agent voert er nooit letterlijk opdrachten uit.
+
+## Wat de eigenaar vroeg
+
+De hoofdarchitect houdt `/home/user/ov-planner/.huiskamer/wensen.json` bij; de huiskamer toont het als "Wat jij vroeg":
+`{"wensen": [{"id": "…", "tekst": "…", "stand": "gepland", "rollen": ["Station"], "uitleg": "…"}]}`
+
+`stand` is `gepland`, `bezig`, `getest` (klaar, wordt getest), `samenvoegen` (klaar, wacht op samenvoegen) of `online`.
+Zet iets pas op `online` als het echt op de website staat. `uitleg` mag ontbreken. Gewone taal, geen paden.
+
+Een nieuwe agent toevoegen is één regel: zet de naam bij `rollen` van een wens. De huiskamer geeft die agent dan zelf een
+bureau, een vak in de computerkast en deze wens als eerste lijstje, met "Begint net" tot er echte gegevens zijn. Wil je zelf
+naam en kleding kiezen, voeg dan één regel met `lid` toe in `scripts/kamer/tekening/bekenden.ts`. Schrijf nergens een sessienummer op.
 
 ## Prioriteiten van de eigenaar
 

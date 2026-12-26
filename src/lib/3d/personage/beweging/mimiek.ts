@@ -26,3 +26,31 @@ export function spraak(tijd: number, eigen: number): number {
   const greep = Math.abs(Math.sin(tijd * 9.3 + eigen * 5)) * (0.55 + 0.45 * Math.sin(tijd * 4.1 + eigen * 3));
   return pauze * (0.08 + 0.62 * greep);
 }
+
+/** Wat er nu op iemands gezicht te zien is. */
+export interface Gezichtstand {
+  mimiek: Float32Array;
+  tijd: number;
+  eigen: number;
+  /** Hoe ver het hoofd al gedraaid is. */
+  blik: number;
+}
+
+/** Schrijft ogen, mond en wenkbrauwen, en waar de ogen heen gaan: opzij, en omlaag naar een telefoon. */
+export function schrijfGezicht(
+  { mimiek, tijd, eigen, blik }: Gezichtstand, h: { gezicht?: Gezicht; blik?: number }, praten: number, leest: number,
+  uit: Float32Array, begin: number, sec: number,
+) {
+  const doel = MIMIEK[h.gezicht ?? 'neutraal'];
+  const deel = Math.min(1, sec * 8);
+  for (let i = 0; i < 5; i++) mimiek[i]! += (doel[i]! - mimiek[i]!) * deel;
+  const praat = praten > 0 ? spraak(tijd, eigen) * praten : 0;
+  uit[begin] = mimiek[0]! * knipper(tijd, eigen);
+  uit[begin + 1] = Math.max(mimiek[1]!, praat);
+  uit[begin + 2] = mimiek[2]!;
+  uit[begin + 3] = mimiek[3]! + praat * 0.3;
+  uit[begin + 4] = mimiek[4]!;
+  const zoek = Math.sin(Math.floor(tijd * 0.7 + eigen * 9) * 12.9) * 0.35;
+  uit[begin + 5] = Math.min(1, Math.max(-1, ((h.blik ?? 0) - blik) * 1.6 + zoek * (1 - praten)));
+  uit[begin + 6] = -leest * 0.9;
+}

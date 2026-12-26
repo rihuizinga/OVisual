@@ -13,7 +13,7 @@ export const VLOERFUNCTIES = `
     if (soort == 0) return tegels(p, vec2(0.3), 0.5, vec3(0.235, 0.230, 0.216), 0.0025, pix);
     if (soort == 1) return keper(p, 0.052, 4.0, false, pix);
     if (soort == 2) return halfsteens(p, vec2(0.205, 0.082), pix);
-    if (soort == 3) return asfalt(p, vec3(0.074, 0.070, 0.065), pix);
+    if (soort == 3) return asfalt(p, vec3(0.118, 0.121, 0.125), pix);
     if (soort == 4) return asfalt(p, vec3(0.190, 0.070, 0.050), pix);
     if (soort == 5) return natuursteen(p, vec3(0.165, 0.163, 0.158), vec3(0.250, 0.240, 0.222), 0.58, pix);
     if (soort == 6) return terrazzo(p, pix);
@@ -53,7 +53,7 @@ export const VLOERFUNCTIES = `
   void weerOpVloer(inout Vloer v, vec2 p, vec2 pix, float nat, float sneeuw, bool hard) {
     if (nat > 0.0) {
       float kuil = 0.46 * vruis(p * 0.55) + 0.36 * vruis(p * 1.7 + 8.0) + 0.14 * vruis(p * 5.3) + 0.08 * v.diep;
-      float plas = hard ? smoothstep(0.70, 0.80, kuil + 0.05 * nat) * nat : 0.0;
+      float plas = hard ? smoothstep(0.70, 0.88, kuil + 0.05 * nat) * nat : 0.0;
       v.kleur *= mix(1.0, 0.58, nat) * mix(1.0, 0.72, plas);
       v.ruw = mix(v.ruw, hard ? 0.24 + 0.25 * v.ruw : 0.72, nat * 0.8);
       v.ruw = mix(v.ruw, 0.05, plas);

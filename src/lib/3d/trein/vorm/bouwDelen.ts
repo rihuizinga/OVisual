@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { GeladenTrein } from '../bouwTrein';
 import { PERRON_HOOGTE, type Treinindeling } from '../loopvlakken';
+import { toiletwanden } from '../plan/toilet';
 import type { Scherm, Stoelplek } from '../plan/typen';
 import { bouwCabine, bouwCabinewanden, bouwSpiegel, maakCabine, type Cabine } from '../bediening/cabine';
 import { LEEG, vindCoupeplekken, voegSamen } from '../bediening/coupe';
@@ -157,7 +158,7 @@ export function bouwDelen(trein: GeladenTrein, buiging: Buiging) {
     indeling.vloeren.push(...stuk(plan.vloeren).map((vlak) =>
       (vlak.toilet === undefined ? vlak : { ...vlak, toilet: vlak.toilet + eerder })));
     indeling.deuren.push(...stuk(plan.deuren));
-    indeling.bakken.push(...schuif(plan.prullenbakken));
+    indeling.bakken.push(...schuif([...plan.prullenbakken, ...toiletwanden(plan)]));
     stoelen.push(...schuif(plan.stoelen));
     schermen.push(...schuif(plan.schermen));
     cabines.push(...plan.toiletten.map((wc) => maakCabine(wc, omtrek, begin)));

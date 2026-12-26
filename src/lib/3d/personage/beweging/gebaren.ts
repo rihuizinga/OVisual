@@ -1,3 +1,4 @@
+import { wachten } from './wachten/wachten';
 import type { Gebaar } from '../../wereld/typen';
 import { glij } from '../vorm/veld';
 import { sluitOm, zetVingers } from './hand/vingers';
@@ -108,18 +109,6 @@ const kijken: Beweging = (p, w, tijd, eigen, sinds, dienst) => {
   p[POSE.hoofdDraai]! += w * 0.55 * om;
   p[POSE.rugDraai]! += w * 0.22 * om;
   p[POSE.hoofdKnik]! += w * 0.1 * (0.6 + golf(tijd, 2.3, eigen));
-};
-
-/** Armen over elkaar of handen in de zakken, en soms even omkijken. */
-const wachten: Beweging = (p, w, tijd, eigen) => {
-  if (eigen < 0.5) {
-    zetArm(p, POSE.armL, w, 0.52, 0.02, 1.02, 1.62, 0.2, 0, 0.35);
-    zetArm(p, POSE.armR, w, 0.44, 0.02, 1.0, 1.5, 0.35, 0, 0.5);
-  } else {
-    zetArm(p, POSE.armL, w, -0.2, 0.16, 0.5, 0.72, 0.2, -0.2, 0.3);
-    zetArm(p, POSE.armR, w, -0.2, 0.16, 0.5, 0.72, 0.2, -0.2, 0.3);
-  }
-  p[POSE.hoofdDraai]! += w * 0.45 * puls(golf(tijd, 2.1, eigen));
 };
 
 export const GEBAREN: Partial<Record<Gebaar, Beweging>> = { praten, luisteren, zwaaien, telefoon, koffie, kijken, wachten, fluiten };

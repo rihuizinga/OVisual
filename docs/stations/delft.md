@@ -122,3 +122,9 @@ Gemeten in de proefbank op 1280 bij 720, met winkels, omgeving, schaduw en nabew
 | Voor de deuren, `plek=oost` | 330.000 | 147.000 | 104 | 67 |
 | Hal, `plek=hal` | 336.000 | 251.000 | 103 | 81 |
 | Perron | 263.000 | 189.000 | 70 | 54 |
+
+## Piano
+
+De piano tegen het glas van het stadskantoor hebben wij erbij gezet; we weten niet of er in het echt een staat. De klank is helemaal
+uitgerekend (`src/lib/3d/geluid/piano`), dus geen opname. De liedjes zijn vrij van rechten en de zetting is van onszelf.
+Laat een reiziger spelen met `piano.laatSpelen(id)` (`src/lib/3d/piano/maakPiano.ts`); dat geeft `handen`, `klaar` en `stop`.

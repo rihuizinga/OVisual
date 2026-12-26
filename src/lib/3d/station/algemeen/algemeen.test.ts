@@ -59,7 +59,12 @@ describe.each(Object.entries(STATIONS) as [Proefcode, Verwacht][])('station %s u
 
   test('op elke wachtplek kun je echt komen', () => {
     const plekken = station.plekken.filter(({ soort, vloer }) => soort === 'wachtplek' && !los.includes(vloer!));
-    const vast = plekken.filter((plek) => !navigatie.route(eerste!.plek, plek));
+    // Per perron één keer helemaal erheen, en vandaar naar de rest: samen is dat ook een weg.
+    const eersteVan = new Map(plekken.map((plek) => [plek.vloer, plek] as const).reverse());
+    const vast = plekken.filter((plek) => {
+      const bij = eersteVan.get(plek.vloer)!;
+      return !navigatie.route(bij === plek ? eerste!.plek : bij, plek);
+    });
     expect(vast.map(({ id }) => id)).toEqual([]);
   });
 

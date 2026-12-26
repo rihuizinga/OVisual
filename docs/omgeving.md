@@ -36,6 +36,21 @@ Google Street View en Google 3D gebruiken we niet: hun voorwaarden staan niet to
 
 Vloeren staan in `docs/vloeren.md`.
 
+### Huis van Delft
+
+BAG-pand 0503100000036823, Houttuinen 6. De vorm van het Kadaster is een platte doos, dus die is verborgen; het gebouw staat in
+`src/lib/3d/omgeving/bijzonder/huisvandelft/`.
+
+- **Gemeten**: omtrek en plaats (BAG), een stijl om de drie meter en drie openingen van bijna 18 meter aan het plein (de omtrek in
+  de BAG volgt de stijlen), en het dak op 20,6 meter (3D Basisvoorziening).
+- **Afgelezen van de luchtfoto**: de getrapte daklijn aan het water, uit de schaduw: de dalen liggen op ongeveer driekwart van de
+  toppen. Ook de zonnepanelen en de verdieping die terug ligt.
+- **Geschat**: de toppen aan de andere drie kanten, de bovenkant van de grote openingen, de hoogte van de begane grond, de maat en
+  tinten van de tegels, en welke ramen licht of een loggia zijn. De bleke afdruk achter de grote ramen is verzonnen.
+- **Let op**: de landelijke hoogtekaart helpt hier niet; die is gemeten toen alleen de fundering er lag.
+- **Gewicht**: 3.300 driehoeken in 3 tekenopdrachten, verder dan 420 meter 166 in 2. Eén tegelbeeld van 512 bij 512; samen ongeveer
+  2,5 MB, waarvan 1,4 op de grafische kaart. Verder dan 3 kilometer bestaat het niet.
+
 ## Straten
 
 `maakBuitengrond` uit `src/lib/3d/omgeving/straat` legt echte grond in een cirkel van 150 meter rond de wandelaar. Daarbuiten ligt de

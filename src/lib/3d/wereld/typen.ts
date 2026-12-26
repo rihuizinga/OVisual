@@ -135,4 +135,6 @@ export interface Bedienbaar {
   reden?: () => string | null;
   /** Is dit nu belangrijker dan de rest, zoals de kassa als je nog moet betalen? */
   eerst?: () => boolean;
+  /** Ben je hier al langs, zoals bij een poortje? Dan gaat de knop weg. */
+  voorbij?: () => boolean;
 }

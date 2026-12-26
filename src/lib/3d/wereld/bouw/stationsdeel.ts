@@ -2,8 +2,7 @@ import * as THREE from 'three';
 import * as teksten from '@/gesprekken';
 import { IK } from '@/lib/3d/winkel/bouwWinkel';
 import { maakAfval, type Afval } from '@/lib/3d/wereld/afval/afval';
-import type { Poorten } from '@/lib/3d/navigatie';
-import { maakPoortgang } from '@/lib/3d/wereld/gebruik/poortgang';
+import { maakPoortgang, type Poortgang } from '@/lib/3d/wereld/gebruik/poortgang';
 import { maakZitten } from '@/lib/3d/wereld/gebruik/zitten';
 import { maakHalte } from '@/lib/3d/wereld/halte/halte';
 import { maakReizigers, type Reizigers } from '@/lib/3d/reizigers';
@@ -67,19 +66,21 @@ interface Bewoners {
   halte: Vervoer;
   piano: Piano | null;
   reizigers: Reizigers;
-  poorten: Poorten;
+  poortgang: Poortgang;
   bijMelding: (tekst: string) => void;
 }
 
 /** Winkels die echt werken, en alles in het station dat je kunt gebruiken. */
 function zetInrichting(
   { wereld, navigatie, begin }: Stationsplaats,
-  { aarde, kijker, speler, klank, afval, halte, piano, reizigers, poorten, bijMelding }: Bewoners,
+  { aarde, kijker, speler, klank, afval, halte, piano, reizigers, poortgang, bijMelding }: Bewoners,
 ) {
   const winkels = richtWinkelsIn({
-    station: wereld, navigatie, poorten, afval, ik: begin, toeval: Math.random, bijMelding, bijKlank: klank.winkel,
+    station: wereld, navigatie, poorten: poortgang.poorten, afval, ik: begin, toeval: Math.random, bijMelding, bijKlank: klank.winkel,
   });
-  const vast = stationsdingen({ station: wereld, navigatie, afval, ik: speler.stand, neemAfval: winkels.neemAfval });
+  const vast = stationsdingen({
+    station: { bedienbaar: poortgang.bedienbaar, bakken: wereld.bakken }, navigatie, afval, ik: speler.stand, neemAfval: winkels.neemAfval,
+  });
   const mensen = () => [...winkels.mensen(), ...halte.mensen(), ...reizigers.mensen()];
   const buitenDeTrein = () => [...wereld.zitplekken, ...winkels.zitplekken(), ...aarde.zitplekken(speler.stand())];
   // Rijd je, dan ligt het station achter je.
@@ -113,7 +114,10 @@ export function maakStationsdeel(
   const anker = new THREE.Group().add(wereld.groep);
   const { ligging, hier } = maakBeweging(doek, station, anker);
   const omstanders = maakOmstanders(() => inrichting.mensen());
-  const poortgang = bewaar(maakPoortgang({ station: wereld, speler, bijBericht }));
+  const poortgang = bewaar(maakPoortgang({
+    station: wereld, speler, bijBericht, rustig: !magBewegen(), drukte: () => omstanders.drukte,
+    bijAlarm: (plek) => [klank.poortalarm({ plek }), reizigers.kijkOm(plek)],
+  }));
   const { poorten, magStap } = poortgang;
   const omgeving: Spelerwereld = {
     navigatie, poorten, magStap,
@@ -135,7 +139,7 @@ export function maakStationsdeel(
   }));
   klank.volgReizigers(reizigers.mensen, reizigers.praat);
   const inrichting = zetInrichting(station, {
-    aarde, kijker, speler, klank, afval, halte, piano, reizigers, poorten, bijMelding: bijBericht,
+    aarde, kijker, speler, klank, afval, halte, piano, reizigers, poortgang, bijMelding: bijBericht,
   });
   anker.add(halte.groep, bewaar(inrichting.winkels).groep, reizigers.groep);
   return {

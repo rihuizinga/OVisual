@@ -76,7 +76,8 @@ function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, d
     kijker.kijk.hoek += bocht;
     // Wie zit en gaat lopen, staat eerst op.
     if (stuur.vooruit > 0 && speler.bezig() === 'zitten') zitten.staOp();
-    const houding = speler.ververs(sec, stuur, kijker.kijk.hoek, kijker.zoom(), omgeving);
+    const gelopen = speler.ververs(sec, stuur, kijker.kijk.hoek, kijker.zoom(), omgeving);
+    const houding = poortgang.spring(sec, gelopen, stuur.vooruit !== 0 || stuur.opzij !== 0);
     if (vloog && speler.bezig() === 'lopen') kijkNaarIngang(bouw, houding);
     wandeling.ververs(stuur);
     const loopt = speler.bezig() === 'lopen';

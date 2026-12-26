@@ -80,6 +80,8 @@ Elk geluid hoort bij iets wat je kunt zien, op de plek waar het gebeurt, en verd
 - Bij weinig beweging loopt niemand: `rustig/` laat mensen op het perron vervagen en in de trein verschijnen, en andersom.
 - Iedereen checkt zelf in en uit. De enige uitzondering is de zwartrijder (`zwart/`): eens in de 4 tot 8 minuten, alleen als jij dichtbij
   bent. Wie het is, is toeval; naar uiterlijk kijken we niet. Het poortje wordt rood (`poorten.alarm`) en `bijAlarm` geeft de plek door.
+- Jij kunt het ook (`wereld/gebruik/zonderKaart.ts`): over een dicht poortje springen, of vlak achter een ander aan. Je blijft dan niet
+  ingecheckt en het alarm gaat. Een route die vanzelf loopt, checkt altijd gewoon in.
   Wie in de trein zit, schuift mee met de trein en loopt niet. Een gesprek stopt als de trein van die persoon er is.
 - Praten (`praat/`): wie je aanspreekt met de knop "Praat", blijft staan tot je weggaat. De verhalen staan in `src/gesprekken`; bestemming en
   vertraging daarin komen alleen uit echte vertrektijden. Je hoort één zin tegelijk om je heen, en nooit iets terwijl je zelf praat.

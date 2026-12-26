@@ -127,7 +127,6 @@ export function maakReizigers(opzet: Opzet) {
   const beeld = maakBeeld(reizigers, kleerkast);
   let perron: Perrondienst | null = null;
   const { speler, volg, wereld, zicht, plekken, kies, leven, portier, zwart } = maakOmgeving(opzet, toeval, kleerkast, () => perron);
-  const { drukte } = wereld;
   let vertrekken: readonly Vertrektijd[] = [];
   const bestemmingen = maakBestemmingen(() => vertrekken, nu);
   let gewenst = 0;
@@ -166,6 +165,8 @@ export function maakReizigers(opzet: Opzet) {
     /** Wie er nu zijn; geef dit door aan anderen die mensen laten lopen. */
     omstanders: (): Omstander[] => aanwezig().map(alsLijf),
     mensen: (): readonly Reiziger[] => aanwezig(),
+    /** Er ging hier een alarm: wie dichtbij is, kijkt op. */
+    kijkOm: zwart.schrik,
     /** Bij wie er in dit beeld een voet neerkwam, voor hun voetstappen. */
     stappers: (): readonly Reiziger[] => beeld.stappers,
     /** Wie er in of vlak bij een trein is, voor de deuren. */
@@ -177,7 +178,7 @@ export function maakReizigers(opzet: Opzet) {
       zicht.ververs();
       perron?.ververs(sec);
       const er = aanwezig();
-      drukte.zet([...er.map(alsLijf), speler, ...anderen.map(alsOmstander)]);
+      wereld.drukte.zet([...er.map(alsLijf), speler, ...anderen.map(alsOmstander)]);
       loopRond(sec, er, ik, oog);
       praat?.ververs(sec);
       portier(sec, er);

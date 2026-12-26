@@ -116,6 +116,8 @@ export interface Stationspoorten {
   isDoor: (poort: Vloer, wie: { plek: Plaats }, ik?: boolean) => void;
   /** Er ging iemand zonder kaart door: vijf seconden rood. Zonder `knippert` blijft het rustig rood. */
   alarm?: (poort: Vloer, knippert: boolean) => void;
+  /** De speler springt nu over een poortje: de deurtjes blijven dan dicht. */
+  ikSpring?: (springt: boolean) => void;
   luister: (luister: Poortluisteraar) => () => void;
 }
 

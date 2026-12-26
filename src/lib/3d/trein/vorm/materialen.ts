@@ -19,6 +19,7 @@ function buig<T extends THREE.Material>(materiaal: T, buiging: Buiging, opties: 
     ...materiaal.defines,
     ...(opties.deuren && { DEUREN: '' }), ...(opties.masker && { MASKER: '' }),
     ...((opties.wand || opties.stof) && { PATROON: '' }), ...(opties.stof && { STOF: '' }), ...(opties.vlek && { VLEK: '' }),
+    ...(opties.aard && { AARD: '' }),
   };
   materiaal.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {

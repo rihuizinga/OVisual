@@ -30,6 +30,8 @@ const ZIJSPOOR: readonly Punt[] = [
   [51.83, -148.08], [41.11, -167.32], [38.88, -171.09], [37.24, -173.52], [35.38, -175.96], [21.58, -192.66], [19.8, -194.88],
   [18.71, -196.33], [17.71, -197.78], [16.72, -199.31], [15.82, -200.82],
 ];
+/** Alle sporen, voor de rails in de straat. */
+export const SPOREN = [NAAR_NOORD, NAAR_ZUID, ZIJSPOOR] as const;
 const LANGS_C: readonly Punt[] = [
   ...NAAR_NOORD.filter(([, z]) => z > ZIJSPOOR[0]![1]), ...ZIJSPOOR, ...NAAR_NOORD.filter(([, z]) => z < ZIJSPOOR.at(-1)![1]),
 ];
@@ -63,7 +65,7 @@ const BEREIK = { van: -230, tot: 60 } as const;
 const EERDER_M = 26;
 
 /** Het spoor in stukken. Komt er iets aan over een stuk, dan wacht wie een route loopt ernaast. */
-export const SPOORSTUKKEN: readonly Zone[] = [NAAR_NOORD, NAAR_ZUID, ZIJSPOOR].flatMap((lijn, spoor) => {
+export const SPOORSTUKKEN: readonly Zone[] = SPOREN.flatMap((lijn, spoor) => {
   const weg = maakBusweg(lijn, [], RAILS_Y, 0);
   const aantal = Math.floor(weg.lengte / STUK_M);
   return Array.from({ length: aantal }, (_, i): Zone => {

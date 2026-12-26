@@ -1,11 +1,13 @@
-# Bus in de wereld
+# Bus en tram in de wereld
 
-Nu te proberen op station Delft: naar het busstation lopen, de bus zien komen, instappen, inchecken, meerijden en uitstappen.
+Nu te proberen op station Delft: naar de halte lopen, de bus of tram zien komen, instappen, inchecken, meerijden en uitstappen.
 Alles staat in `src/lib/3d/bus/`; `bussen.ts` is de ingang voor de wereld.
 
 | Map | Wat |
 | --- | --- |
-| `halte/` | busstation Delft, haltepalen en borden, en de straat rond halte Bolwerk |
+| `halte/` | busstation Delft, haltepalen en borden, en de straten rond Bolwerk en Prinsenhof |
+| `soort/` | wat een bus en een tram gemeen hebben: maten, deuren, stoelen, vloeren |
+| `tram/` | de Avenio van HTM, de sporen, de rails en de perrons A, B en C |
 | `model/` | de bus van buiten en binnen; alle bussen delen hun vormen |
 | `binnen/` | vloeren, stoelen en mensen in de bus, en lopen terwijl hij rijdt |
 | `weg/` | de weg van en naar elk perron, en hoe hard hij waar rijdt |
@@ -14,15 +16,20 @@ Alles staat in `src/lib/3d/bus/`; `bussen.ts` is de ingang voor de wereld.
 
 ## Afspraken
 - Een bus komt alleen op een vertrektijd uit de bron. Is die er niet, dan komt er geen bus en zegt het bord dat eerlijk.
-- Alleen EBS-bussen worden getekend; van een andere vervoerder kennen we de bus niet. Die ritten staan wel op het bord.
+- We tekenen alleen bussen van EBS en tram 19 van HTM; van de rest kennen we het voertuig niet. Die ritten staan wel op het bord.
 - De bus rijdt nooit door iemand heen, en houdt oversteekplaatsen dicht zolang hij eraan komt.
 - Een rijdende bus verschuift geen vloeren in de wereld. Binnen lopen we op een eigen vloer die stilstaat (`binnen/navigatie.ts`).
-- Lijn 61 neemt je mee naar halte Bolwerk. Andere lijnen wachten tot je bent uitgestapt.
+- Lijn 61 neemt je mee naar halte Bolwerk, tram 19 naar Leidschendam naar halte Prinsenhof. De rest wacht tot je bent uitgestapt.
+- Tram 19 naar Leidschendam vertrekt doordeweeks overdag van B, en op zaterdag en 's avonds van C (gezien op 26 en 28 december 2026).
+  Bij C ligt het perron links, dus dan gaan de linkerdeuren open.
+- Een tram buigt: elke bak heeft een eigen plek (`Rijstand`). Reken altijd met `naarWereld` en `naarBus`, nooit met één hoek.
+- De stoepen om op te lopen bij Prinsenhof staan in `halte/kaarten/prinsenhof.json`, gemaakt met `node scripts/omgeving/haltekaart.ts`.
 
 ## Geschat
 Van welke kant een bus komt, hoe lang hij staat, hoe hard hij rijdt, de indeling van de stoelen, de verdeling van wit en rood, en
-wie er al in zit. De bus volgt de vertrektijd, niet zijn gemeten plek op straat.
+wie er al in zit. Bij de tram ook: waar de deuren en stoelen precies zitten, waar hij buigt, waar de voorkant stopt, en de palen en
+abri's op de perrons. De echte tramperrons zijn hoger dan hier. De bus en de tram volgen de vertrektijd, niet hun gemeten plek op straat.
 
 ## Bekijken
-- Los: `npm run dev` en dan `/proef.html?stuk=bus`.
+- Los: `npm run dev` en dan `/proef.html?stuk=bus`, met `&tram` voor de tram.
 - Tests: `npx vitest run src/lib/3d/bus`.

@@ -1,13 +1,15 @@
 import { expect, test } from 'vitest';
 import { voltooi } from '../../navigatie/werk';
+import type { Punt } from '../../spoor/spoorpad';
 import { ligtIn } from '../../spoor/wereld';
 import { naarBus, naarWereld, puntNaarWereld } from '../binnen/ligging';
 import { isInBus } from '../binnen/loopdeel';
 import { inBak, speel, vertrek } from '../vloot/speelproef';
 import { tramhaltes } from './halte';
 import { tramplaats } from './model/bouwTram';
+import { railvorm } from './rails';
 import { TRAM } from './soort';
-import { maakTramweg, SPOORSTUKKEN } from './weg';
+import { maakTramweg, SPOORSTUKKEN, SPOREN } from './weg';
 import { BUSSTATION_DELFT } from '../halte/delft';
 import { bushaltes, busvloeren } from '../halte/indeling';
 import { maakBorden } from '../halte/maakBorden';
@@ -179,4 +181,18 @@ test('bij elk tramperron wacht je naast de voordeur en zie je de tram aankomen',
     const [dx, dz] = [ver.x - wacht.x, ver.z - wacht.z];
     expect((dx * Math.sin(wacht.hoek) - dz * Math.cos(wacht.hoek)) / Math.hypot(dx, dz), letter).toBeGreaterThan(0.9);
   }
+});
+
+test('de rails liggen anderhalve meter uit elkaar, kijken omhoog en lopen niet door een perron', () => {
+  const vorm = railvorm(SPOREN);
+  const [plek, index] = [vorm.getAttribute('position'), vorm.index!];
+  for (let i = 0; i < index.count; i += 3) {
+    const [a, b, c] = [0, 1, 2].map((n) => index.getX(i + n)).map((n) => [plek.getX(n), plek.getZ(n)] as const) as [Punt, Punt, Punt];
+    expect((b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1])).toBeGreaterThan(0);
+  }
+  for (let i = 0; i < plek.count; i++) {
+    expect(vloeren.some(({ vlak }) => ligtIn([plek.getX(i), plek.getZ(i)], vlak))).toBe(false);
+  }
+  expect(plek.count).toBeLessThan(500);
+  vorm.dispose();
 });

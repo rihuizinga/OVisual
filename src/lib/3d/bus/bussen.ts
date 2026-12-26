@@ -10,7 +10,8 @@ import { BOLWERKBUURT, haalPrinsenhof, maakHaltestraat, PRINSENHOFBUURT } from '
 import type { Bushalte } from './halte/indeling';
 import { metOversteekwacht } from './halte/oversteekwacht';
 import { tramhaltes } from './tram/halte';
-import { SPOORSTUKKEN } from './tram/weg';
+import { maakRails } from './tram/rails';
+import { SPOORSTUKKEN, SPOREN } from './tram/weg';
 import { maakVloot, type Vlootopzet } from './vloot/vloot';
 
 const opsomming = (lijnen: readonly string[]) => new Intl.ListFormat('nl').format(lijnen);
@@ -45,10 +46,11 @@ export function maakBussen(
     Prinsenhof: maakHaltestraat(navigatie, plattegrond, PRINSENHOFBUURT, haalPrinsenhof),
   };
   const vloot = maakVloot({ ...opties, kaart, stelsel: station.stelsel, oversteken: opPlein, navigatie, straten });
+  const rails = maakRails(SPOREN);
   const bestemmingen = maakBestemmingen(station.haltes);
   return {
     ...vloot,
-    groep: new THREE.Group().add(station.groep, vloot.groep),
+    groep: new THREE.Group().add(station.groep, rails.beeld, vloot.groep),
     haltes: station.haltes,
     zetKaart: (grond: Grond) => Object.values(straten).forEach((straat) => straat.zetKaart(grond)),
     /** Laat wie een route loopt, wachten voor een bus. */
@@ -72,6 +74,7 @@ export function maakBussen(
       vloot.opruimen();
       Object.values(straten).forEach((straat) => straat.opruimen());
       haalWeg();
+      rails.opruimen();
       station.opruimen();
     },
   };

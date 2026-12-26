@@ -20,3 +20,7 @@ een vertrek uit Delft na, met nagemaakte posities, en schrijft op wat het paneel
 en andere treinen vertrekken; de eigen trein wacht op hem.
 
 `node meereis.cjs <uitmap> [spoor]` rijdt vanuit Delft mee naar het volgende station en stapt daar uit, doorgespoeld en met foto's onderweg.
+
+`node geheugen.cjs <delft|rand|rit> [poort] [uitmap]` meet met `geheugenteller.js` hoeveel geheugen de app gebruikt op een telefoonscherm: staand
+in Delft, lopend naar de rand van de kaart, of tijdens een rit naar Rotterdam. Het telt gevraagde bytes; een echte telefoon rondt af.
+In de pagina geeft `gpu.lijst()` alle beelden op de grafische kaart, de grootste eerst.

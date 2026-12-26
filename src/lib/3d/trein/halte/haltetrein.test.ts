@@ -31,7 +31,7 @@ function maak(standen: Dienststand[], stap = vi.fn(() => standen.shift()!)) {
   const halte = maakHaltetrein({
     trein,
     rit: '1', spoor: '1', naam: 'Intercity naar Venlo',
-    baan: { plekOp: () => ({ x: 0, z: 0, dx: 1, dz: 0 }), stop: 0 },
+    baan: { plekOp: () => ({ x: 0, z: 0, dx: 1, dz: 0 }), stop: 0, eind: 100 },
     dienst: { stap }, type: 'VIRM', magMee: () => false,
   });
   return { halte, ververs, stap };

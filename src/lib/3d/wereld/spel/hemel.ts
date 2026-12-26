@@ -5,13 +5,14 @@ import type { Aarde } from '@/lib/3d/wereld/aarde/aarde';
 import { lichtstap, sfeerOp } from '@/lib/3d/wereld/aarde/dagdeel';
 import type { Stationsplaats } from '@/lib/3d/wereld/plaats/stationsplaats';
 import type { Plaats } from '@/lib/3d/wereld/typen';
-import type { Plattegrond, Weer } from '@/services/ov/types';
+import type { Coordinaat, Plattegrond, Weer } from '@/services/ov/types';
 
 /** Dieper dan dit zie je alleen nog het station. */
 const DIEP_M = -7;
 /** Op straat zitten gebouwen elkaar in de weg en mag ver weg grover; uit de lucht zie je alles. */
 const [GROF_STRAAT, GROF_LUCHT] = [80, 30];
 const ELKE_MS = 60_000;
+const ONDERWEG = -2;
 
 interface Opzet {
   toneel: Toneel;
@@ -32,6 +33,19 @@ export function maakHemel({ toneel, aarde, station, plattegrond, zetLampen }: Op
     zetWeer(nieuw: Weer | null) {
       weer = nieuw;
       vorige = -Infinity;
+    },
+    /** In een rijdende trein: het licht van waar je nu bent, en het station en zijn omgeving zie je niet meer. */
+    verversOnderweg(midden: Coordinaat) {
+      aarde.toonGebouwen(false);
+      const nu = Date.now();
+      if (stap === ONDERWEG && nu - vorige < ELKE_MS) return;
+      [vorige, stap] = [nu, ONDERWEG];
+      toneel.zetOnderKap((binnen = false));
+      const sfeer = sfeerOp(nu, midden, weer, 0);
+      toneel.zetHemel(sfeer);
+      toneel.zetLicht(sfeer, false);
+      zetLampen(1);
+      zetGloed(toneel.scene, sfeer.lampen);
     },
     ververs(ik: Plaats) {
       const nu = Date.now();

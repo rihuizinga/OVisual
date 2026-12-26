@@ -6,19 +6,19 @@ import { maakBedienbaar } from './bediening/bedienbaar';
 import { maakBeurt } from './bediening/beurt';
 import { maakBezoek, maakIngang } from './bediening/bezoek';
 import { maakBereidbeeld } from './beweging/bereidbeeld';
-import { maakDeurbeeld } from './beweging/deuren';
+import { maakDeurbeeld, type Blad } from './beweging/deuren';
 import { maakPoortjes } from './beweging/poortjes';
 import { maakSchermen } from './beweging/schermen';
 import { maakIndeling, type Winkelmaat } from './indeling';
 import type { Winkelsoort } from './indeling/typen';
 import { leenProductvel } from './product/productvel';
 import { maakLosProduct, maakSchappen } from './product/schappen';
-import { bouwVast } from './vorm/bouwVast';
+import { bouwVast, VER_M } from './vorm/bouwVast';
+import { maakRuiten } from './vorm/ruiten';
 import { maakWinkellicht, volgOog } from './vorm/verf';
 
 /** Zo heet de speler in de boekhouding van de winkel. */
 export const IK = 'ik';
-const VER_M = 15;
 /** Uit zoveel van de vakken heeft al iemand iets gepakt: een winkel is nooit helemaal vol. */
 const AL_GEKOCHT = 0.45;
 
@@ -92,9 +92,13 @@ function maakLampplekken({ breed, diep, hoog, soort }: Winkelmaat): Winkellamp[]
   });
 }
 
+const maakBladen = ({ soort, deuren }: Zaak['indeling'], { deuren: staat }: Winkelstaat): Blad[] => deuren.map((deur) => ({
+  ...deur, soort: soort === 'snacks' ? 'luik' : 'koel', stand: () => staat.stand(deur.id), damp: () => staat.damp(deur.id),
+}));
+
 /** Alles wat je ziet. */
 function tekenZaak({ indeling, staat, ingang }: Zaak, naam: string, tint: string) {
-  const { soort, sluis } = indeling;
+  const { sluis } = indeling;
   const producten = leenProductvel();
   const licht = maakWinkellicht(indeling);
   const groep = new THREE.Group();
@@ -102,27 +106,29 @@ function tekenZaak({ indeling, staat, ingang }: Zaak, naam: string, tint: string
   volgOog(licht, vast.vloer, groep);
   vast.vloer.renderOrder = -1;
   const schappen = maakSchappen(indeling.vakken, staat.voorraad, producten, licht);
-  const deuren = maakDeurbeeld(soort === 'snacks' ? 'luik' : 'koel', indeling.deuren, staat.deuren, vast.vel, licht);
-  const poortjes = sluis && maakPoortjes(sluis, () => staat.poortOpen(), vast.vel, licht);
+  const poortjes = sluis && maakPoortjes(sluis, () => staat.poortOpen());
+  const deuren = maakDeurbeeld([...maakBladen(indeling, staat), ...(poortjes?.bladen ?? [])], maakRuiten(indeling), vast.vel, licht);
   const schermen = maakSchermen({ indeling, staat, tint, naam, wie: IK });
   const bereid = maakBereidbeeld(indeling, staat.bereiding, (id) => maakLosProduct(id, producten, licht));
-  const dichtbij = new THREE.Group().add(deuren.groep);
+  const dichtbij = new THREE.Group();
+  if (deuren) dichtbij.add(deuren.groep);
   if (bereid) dichtbij.add(bereid.groep);
-  if (poortjes) dichtbij.add(poortjes.groep);
   if (schermen) dichtbij.add(schermen.mesh);
   groep.add(vast.groep, schappen.groep, dichtbij);
 
   return {
     groep,
     /** Geeft terug of er iets bewoog. */
-    ververs(sec: number, ik: Plaats, mensen: readonly Plaats[], ver: boolean): boolean {
+    ververs(sec: number, ik: Plaats, mensen: readonly Plaats[]): boolean {
+      const meter = verVan(indeling, ik);
+      const ver = meter > VER_M;
       dichtbij.visible = !ver;
-      vast.zetVer(ver);
+      vast.zetVer(meter);
       const anders = schappen.ververs(ver ? null : ik);
       if (ver) return anders;
-      deuren.ververs();
-      schermen?.ververs();
       const [poort, maakt] = [poortjes?.ververs(sec, ingang.open() ? [ik, ...mensen] : mensen), bereid?.ververs(sec)];
+      deuren?.ververs();
+      schermen?.ververs();
       return Boolean(poort || maakt) || anders;
     },
     opruimen() {
@@ -166,7 +172,7 @@ export function bouwWinkel(opties: Winkelopties) {
       bezoek.volg(ik);
       beurt?.volg(ik, sec);
       const loopt = staat.tik(sec);
-      beweegt = beeld.ververs(sec, ik, mensen, verVan(indeling, ik) > VER_M) || loopt;
+      beweegt = beeld.ververs(sec, ik, mensen) || loopt;
     },
     beweegt: () => beweegt,
     opruimen() {

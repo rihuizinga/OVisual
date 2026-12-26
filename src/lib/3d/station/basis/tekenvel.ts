@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 
+export { maakToeval } from '@/lib/rekenen/toeval';
+
 export type Stift = CanvasRenderingContext2D;
 
 /** Tekenvel voor een textuur. Zonder tekenmogelijkheid (in een test) blijft het leeg. */
@@ -9,15 +11,6 @@ export function tekenvel(breed: number, hoog: number, teken: (stift: Stift) => v
   const stift = canvas.getContext('2d');
   if (stift) teken(stift);
   return canvas;
-}
-
-/** Vast toeval: het station ziet er elke keer hetzelfde uit. */
-export function maakToeval(zaad: number): () => number {
-  let stand = zaad;
-  return () => {
-    stand = (stand * 1664525 + 1013904223) % 4294967296;
-    return stand / 4294967296;
-  };
 }
 
 /** Herhalend patroon met een vaste maat in meters. */

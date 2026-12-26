@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Wereld } from '@/lib/3d/wereld/spel/maakWereld';
 import styles from './Wereld.module.css';
 
-export type Personagevenster = (onKlaar: () => void) => ReactNode;
+/** Kan het venster niet komen, dan meldt het dat met `onMislukt` en toont het zelf niets. */
+export type Personagevenster = (onKlaar: () => void, onMislukt: () => void) => ReactNode;
 
 interface Props {
   wereld: Pick<Wereld, 'pauzeer' | 'kleedOm'>;
@@ -11,20 +12,31 @@ interface Props {
 
 /** Knop om je personage te veranderen. De wereld staat zolang stil, en daarna sta je er met je nieuwe kleren. */
 export function Omkleden({ wereld, venster }: Props) {
-  const [open, setOpen] = useState(false);
+  const [stand, setStand] = useState<'dicht' | 'open' | 'mislukt'>('dicht');
   const knop = useRef<HTMLButtonElement>(null);
-  const wasOpen = useRef(false);
+  const vorige = useRef(stand);
 
-  // Het venster verdwijnt in één keer; zonder dit ben je met het toetsenbord je plek kwijt.
+  // Venster en melding verdwijnen in één keer; zonder dit ben je met het toetsenbord je plek kwijt.
   useEffect(() => {
-    if (wasOpen.current && !open) knop.current?.focus();
-    wasOpen.current = open;
-  }, [open]);
+    if (vorige.current !== stand && stand !== 'open') knop.current?.focus();
+    vorige.current = stand;
+  }, [stand]);
 
-  function zet(aan: boolean) {
-    wereld.pauzeer(aan);
-    if (!aan) wereld.kleedOm();
-    setOpen(aan);
+  function begin() {
+    wereld.pauzeer(true);
+    setStand('open');
+  }
+
+  function klaar() {
+    wereld.pauzeer(false);
+    wereld.kleedOm();
+    setStand('dicht');
+  }
+
+  /** De wereld gaat gewoon door; je personage houdt aan wat het aanhad. */
+  function mislukt() {
+    wereld.pauzeer(false);
+    setStand('mislukt');
   }
 
   return (
@@ -35,14 +47,21 @@ export function Omkleden({ wereld, venster }: Props) {
         className={`${styles.wissel} ${styles.omkleden}`}
         aria-haspopup="dialog"
         aria-label="Jouw personage"
-        onClick={() => zet(true)}
+        onClick={begin}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="7.5" r="4" />
           <path d="M4.5 21c0-4.5 3.2-7 7.5-7s7.5 2.5 7.5 7" />
         </svg>
       </button>
-      {open && venster(() => zet(false))}
+      {stand === 'open' && venster(klaar, mislukt)}
+      {stand === 'mislukt' && (
+        <div className={styles.landen}>
+          <p role="alert">Je personage aanpassen lukt nu niet.</p>
+          <button type="button" onClick={begin}>Opnieuw</button>{' '}
+          <button type="button" onClick={() => setStand('dicht')}>Sluiten</button>
+        </div>
+      )}
     </>
   );
 }

@@ -16,7 +16,7 @@ Vite + React + TypeScript, met een kleine Hono-server.
 - `src/features/<naam>/`: één functie, met scherm, hook, logica, tests en CSS
 - `src/services/ov/`: enige toegang tot OV-data (`types.ts`, `ovService.ts`, `mock/`, `api/`)
 - `src/components/`: gedeelde onderdelen
-- `src/lib/`: algemene hulpfuncties
+- `src/lib/`: algemene hulpfuncties. Klemmen, mengen, draaien en vast toeval staan in `src/lib/rekenen/`; schrijf ze niet opnieuw
 - `src/lib/3d/`: gedeelde 3D-bouwstenen, zoals `wereld/`, `station/`, `trein/`, `navigatie/`, `personage/`, `winkel/`, `fiets/`,
   `omgeving/`, `materiaal/` (vloeren) en `geluid/`. Afspraken, eigenaren en gedeelde types: `docs/wereld.md`
 - `src/lib/gesprek/` en `src/gesprekken/`: regels en teksten van de gesprekken
@@ -105,7 +105,7 @@ niet in de repo.
 
 Eén filmische stijl in 3D: warm laag licht, echte daken uit de luchtfoto en wit alleen als het sneeuwt.
 - Van bovenaf (Route, Station) maakt `filmischeSfeer` het altijd licht genoeg; op de grond zie je het echte licht van nu.
-- Gevelkleuren zijn een schatting uit bouwjaar en hoogte (`bouwstijl.ts`): er is geen landelijke bron voor.
+- Gevelkleuren zijn meestal een schatting uit bouwjaar, maat en vorm (`omgeving/pand/stijl.ts`); soms weet OpenStreetMap ze. Zie `docs/omgeving.md`.
 - Ondergrondse stations (`lagen.ts`) krijgen een eigen hal. Wanden en plafond zijn nagemaakt, perrons en sporen zijn echt.
 - Lopen: vegen is de standaard, knoppen zijn een keuze (WCAG 2.5.7).
 - `PLAN.md` houdt bij wat de eigenaar wil en wat klaar is.
@@ -151,7 +151,7 @@ Geleerd in sprint 1:
 - Maakt een wijziging een veld van een gedeeld type verplicht, pas dan alle gebruikers aan of maak het eerst optioneel.
 - Controleer bij het samenvoegen van meer takken eerst de types van het geheel; losse takken kunnen elk goed zijn en samen niet.
 - Beoordeel beelden op ooghoogte (1,70 m) en vraag de camerahoogte op; een kijkbank kan ongemerkt hoger staan.
-- Een test leest de klok één keer en kiest zelf een vrije poort.
+- Een test leest de klok één keer en kiest zelf een vrije poort. Hangt de uitkomst van de dag of het uur af, zet dan de klok vast.
 - Alles wat een keurmeester blokkerend vindt, krijgt een eigen test voordat het klaar heet.
 
 ## Online
@@ -169,6 +169,7 @@ Geleerd in sprint 1:
 ## Stand van zaken
 Klaar: zoeken, reisadvies (treinen), reisdetails met live status, instaphulp,
 live volgen op de kaart, plattegrond, station en trein in 3D, looproute bij een overstap, eigen plek met kijkrichting.
+In aanbouw: één doorlopende wereld (`docs/wereld.md`), nu te proberen op station Delft.
 
 Nog te doen:
 - Bus, tram en metro live volgen op de kaart (OVapi, zie hierboven) en haltes in 3D.

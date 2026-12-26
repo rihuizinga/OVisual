@@ -38,3 +38,13 @@ test('met minder detail wordt iemand eerder eenvoudig, maar de schaduw blijft', 
   expect(kiesVan()).toMatchObject({ detail: 1, schaduw: true });
   expect(kiesVan(0.4)).toMatchObject({ detail: 2, schaduw: true });
 });
+
+test('zuinig: niemand krijgt de volle vorm, ook niet van dichtbij', () => {
+  const mensen = rij(60, 0.1);
+  maakDetailkeuze(60, 1, true)(mensen, IK);
+  const tel = (d: number) => mensen.filter((p) => p.detail === d).length;
+  expect(tel(0)).toBe(0);
+  expect(mensen[0]!.detail).toBe(1);
+  expect(tel(1)).toBeLessThanOrEqual(5);
+  expect(tel(3)).toBeGreaterThan(45);
+});

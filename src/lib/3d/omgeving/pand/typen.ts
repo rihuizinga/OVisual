@@ -1,5 +1,5 @@
 import type { Fotobeeld } from '../fotobeeld';
-import type { Kaartkleur } from './kaart';
+import type { Kaartkleur } from './uiterlijk/kaart';
 
 /** Materiaal van een gevel of dak; de grafische kaart leest dezelfde nummers in `glsl/`. */
 export const MATERIAAL = {

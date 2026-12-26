@@ -92,7 +92,7 @@ test('je koopt een kaartje met steeds dezelfde knop', { timeout: RUIM }, () => {
 
 test('in de AH to go koop je iets, eet je het op en gooi je het afval weg', { timeout: RUIM }, () => {
   const { winkels, loop, tas } = delft;
-  loop(winkels.winkels.find(({ naam }) => naam === 'AH to go')!.plekken.binnen);
+  loop(winkels.winkels.find(({ naam }) => naam === 'AH to go')!.plekken()!.binnen);
   verder(1);
   const iets = gebruik.rondom().find(({ naam }) => /appel|banaan|chips|reep|koek|krant|mueslireep/i.test(naam));
   expect(iets, gebruik.rondom().map(({ naam }) => naam).join(', ')).toBeDefined();

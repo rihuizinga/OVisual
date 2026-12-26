@@ -87,7 +87,7 @@ const HOEKPUNT_EIND = /* glsl */ `
   #endif
   #ifdef MET_DAMP
     vDamp = damp;
-    vGlas = position.xy;
+    vGlas = uv;
   #endif
   vPlek = plekHier.xyz;
   vStand = normalize(standHier + vec3(1e-5));
@@ -179,6 +179,8 @@ export function maakVerf(
   const verf = new THREE.MeshBasicMaterial({
     map: kaart ?? null, vertexColors: !glas && !cel, transparent: glas, depthWrite: !glas, side: glas ? THREE.DoubleSide : THREE.FrontSide,
   });
+  // Glas heeft twee kanten, maar één keer tekenen is genoeg.
+  verf.forceSinglePass = true;
   if (cel) verf.defines = { PER_VAK: '', CEL: cel.toFixed(8), ...(uitgeknipt && { MET_SNIT: '' }) };
   if (glas) verf.defines = { MET_DAMP: '' };
   const kleur = vloer ? vloerkleur(vloer) + kleurEind('spiegel') : kleurEind('1.0');

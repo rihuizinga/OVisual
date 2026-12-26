@@ -12,6 +12,8 @@ interface Props {
   /** Even niet als er op die plek een bericht staat. */
   toonDoel: boolean;
   onStop: () => void;
+  /** Naar een heel andere plaats in het land. */
+  onVliegen: () => void;
 }
 
 const BEWAAR = 'ovisual.lift';
@@ -23,7 +25,7 @@ function Loopknop({ loopt, onKlik }: { loopt: boolean; onKlik: () => void }) {
       type="button"
       className={styles.open}
       aria-haspopup={loopt ? undefined : 'dialog'}
-      aria-label={loopt ? 'Stop met lopen' : undefined}
+      aria-label={loopt ? 'Stop met lopen' : 'Loop naar'}
       onClick={onKlik}
     >
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -31,13 +33,13 @@ function Loopknop({ loopt, onKlik }: { loopt: boolean; onKlik: () => void }) {
           ? <path d="M6.5 6.5h11v11h-11z" fill="currentcolor" />
           : <path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11zM12 7.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4z" />}
       </svg>
-      {loopt ? 'Stop' : 'Loop naar'}
+      <span>{loopt ? 'Stop' : 'Loop naar'}</span>
     </button>
   );
 }
 
 /** Kies een plek en je personage loopt er zelf heen; ook handig als vegen niet gaat. */
-export function GaNaar({ groepen, metLift, onKies, doel, toonDoel, onStop }: Props) {
+export function GaNaar({ groepen, metLift, onKies, doel, toonDoel, onStop, onVliegen }: Props) {
   const venster = useRef<HTMLDialogElement>(null);
   const id = useId();
   const [zonderTrappen, setZonderTrappen] = useState(() => leesKeuze(BEWAAR) === 'ja');
@@ -85,6 +87,7 @@ export function GaNaar({ groepen, metLift, onKies, doel, toonDoel, onStop }: Pro
             </ul>
           </section>
         ))}
+        <button type="button" className={styles.vlieg} onClick={onVliegen}>Vlieg naar een andere plaats</button>
       </dialog>
     </>
   );

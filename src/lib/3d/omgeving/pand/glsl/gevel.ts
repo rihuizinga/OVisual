@@ -76,11 +76,13 @@ export const GEVEL = `
       float rol = step(0.72, fract(n * 7.3)) * step(0.35 + 0.5 * n2, r.y) * (1.0 - min(gordijn, 1.0));
       achter = mix(achter, vec3(0.42, 0.41, 0.38), rol);
       float blad = 0.2 + 0.16 * sin(r.x * 9.0 + n * 40.0) * sin(r.x * 23.0 + n2 * 30.0);
-      float plant = step(1.0, deling.x * 2.0) * step(0.62, fract(n2 * 5.7)) * step(r.y, blad) * step(abs(r.x - 0.3 - 0.4 * n), 0.2);
+      float plant = step(1.0, deling.x * 2.0) * step(0.82, fract(n2 * 5.7)) * step(r.y, blad) * step(abs(r.x - 0.3 - 0.4 * n), 0.2);
       achter = mix(achter, vec3(0.03, 0.07, 0.02), plant * (1.0 - ver));
       gordijn = max(gordijn, max(rol, plant));
     }
-    float open_ = o.soort == RAAM_ ? step(1.0 - 0.42 * lampen, n) : step(0.25, n) * (0.03 + 0.97 * lampen);
+    // In een kantoor brandt 's avonds nog maar hier en daar licht, en in winkels meestal zacht.
+    float aan = deling.x > 0.5 ? 0.38 : 0.16;
+    float open_ = o.soort == RAAM_ ? step(1.0 - aan * lampen, n) : step(o.soort == HAL ? 0.7 : 0.35, n) * (0.03 + 0.6 * lampen);
     vec3 warm = o.soort == RAAM_ ? mix(vec3(1.0, 0.58, 0.24), vec3(1.0, 0.78, 0.5), n2) : vec3(1.0, 0.80, 0.56);
     vec3 licht_ = warm * open_ * (ver < 1.0 ? mix(0.35 + 1.6 * kamer(g, vak, kijk, n), vec3(0.8), ver) : vec3(0.8));
     gloed += licht_ * ruit * (o.soort == RAAM_ ? 0.95 : 0.8);

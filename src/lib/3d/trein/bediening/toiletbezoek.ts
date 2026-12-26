@@ -13,9 +13,9 @@ export interface Toiletbezoek {
   houding: () => Houding;
   /** Achter slot: dan hoeft de bezoeker niet getekend te worden. */
   verborgen: () => boolean;
-  /** Weer buiten in de gang, of weggestuurd omdat er al iemand binnen was. */
+  /** Pas waar als de bezoeker weer buiten in de gang staat; tot die tijd is het toilet niet vrij. */
   klaar: () => boolean;
-  /** Meteen ophouden, bijvoorbeeld als de bezoeker moet uitstappen. Maakt het toilet vrij. */
+  /** Ophouden, bijvoorbeeld als de bezoeker moet uitstappen. Wie binnen is loopt eerst naar buiten: wacht op `klaar`. */
   breekAf: () => void;
 }
 
@@ -91,22 +91,31 @@ interface Opzet {
   cabine: Cabine;
   vak: Vak;
   om: Omrekenen;
-  /** Is er iemand anders binnen? */
+  /** Is er iemand anders binnen, of in de deuropening? */
   anderBinnen: () => boolean;
+  anderInDeur: () => boolean;
+}
+
+/** Van slot, wachten tot niemand in de weg staat, en dan de gang op. */
+function* naarBuiten({ stand, anderInDeur }: Opzet, bij: Plekken): Generator<Taak> {
+  yield { tot: () => {
+    stand.openVanBinnen();
+    return stand.deurOpen() && !anderInDeur();
+  } };
+  yield { naar: bij.drempel };
+  yield { naar: bij.gang };
 }
 
 /** Wacht in de gang tot het vrij is, gaat naar binnen, doet wat nodig is en loopt weer naar de gang. */
 function* verloop(opzet: Opzet): Generator<Taak> {
-  const { wie, soort, stand, cabine, vak, anderBinnen } = opzet;
+  const { wie, soort, stand, cabine, vak, anderBinnen, anderInDeur } = opzet;
   const bij = plekken(cabine, vak);
   yield { tot: () => stand.neemIn(wie) };
-  yield { tot: stand.deurOpen };
+  yield { tot: () => stand.deurOpen() && (anderBinnen() || !anderInDeur()) };
   if (!anderBinnen()) {
     yield { naar: bij.drempel };
     yield* soort === 'reiziger' ? reiziger(opzet, bij) : schoonmaker(opzet, bij);
-    yield { tot: stand.deurOpen };
-    yield { naar: bij.drempel };
-    yield { naar: bij.gang };
+    yield* naarBuiten(opzet, bij);
   }
   stand.verlaat(wie);
   if (!anderBinnen()) yield { tot: () => {
@@ -118,19 +127,23 @@ function* verloop(opzet: Opzet): Generator<Taak> {
 /** Houdt bij waar de bezoeker loopt en waar die mee bezig is. */
 export function maakBezoek(opzet: Opzet) {
   const { wie, stand, cabine, vak, om } = opzet;
-  const taken = verloop(opzet);
+  const bij = plekken(cabine, vak);
+  let taken = verloop(opzet);
   let taak = taken.next().value as Taak | undefined;
-  let [langs, opzij]: Punt = plekken(cabine, vak).gang;
+  let [langs, opzij]: Punt = bij.gang;
   let kijk: readonly [number, number] = [0, 1];
   let [sinds, loopt, gebaar]: [number, boolean, Gebaar] = [0, false, 'wachten'];
 
   function volgende() {
     sinds = 0;
     taak = taken.next().value as Taak | undefined;
+    if (!taak) stand.verlaat(wie);
   }
   function breekAf() {
-    taak = undefined;
-    stand.verlaat(wie);
+    if (!taak) return;
+    // Wie binnen of in de deuropening is, houdt het toilet bezet tot die echt in de gang staat.
+    taken = opzij > bij.gang[1] + 0.01 ? naarBuiten(opzet, bij) : (function* () {})();
+    volgende();
   }
   /** Eén stap van de taak; waar als die af is. */
   function werk(nu: Taak, sec: number): boolean {

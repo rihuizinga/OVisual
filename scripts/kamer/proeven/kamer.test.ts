@@ -1,11 +1,13 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, test } from 'vitest';
+import { rolEnTaak } from '../bron/logboeken.ts';
 import { bestandenOnder, TEKST } from '../bron/werkmap.ts';
 import { leesToetsen } from '../kwaliteit/controle.ts';
 import { rommelOp, werkstanden } from '../logica/status.ts';
-import { maakIndeling } from '../logica/indeling.ts';
-import { uiterlijkVan } from '../tekening/rollen.ts';
+import { maakIndeling, type Plek } from '../logica/indeling.ts';
+import { bureaurollen } from '../tekening/kamer.ts';
+import { naambord, uiterlijkVan } from '../tekening/rollen.ts';
 import { tekenKamer } from '../tekening/teken.ts';
 import { ONBEKEND, type Stand } from '../typen.ts';
 import { LANGE_REGEL, maakProefproject, minuten, TREIN } from './proefproject.ts';
@@ -106,7 +108,7 @@ test('wie na het inleveren opnieuw begint, werkt weer gewoon', async () => {
 
 test('een groot team past, met voor ieder een eigen bureau en een eigen uiterlijk', () => {
   const rollen = ['Hoofdarchitect', 'Wereld', 'Trein', 'Station', 'Navigatie', 'Personage', 'Reizigers', 'Gesprekken', 'Geluid'];
-  rollen.push('Huiskamer', 'Omgeving', 'UX', 'Clean Code', 'QA');
+  rollen.push('Huiskamer', 'Omgeving', 'UX', 'Clean Code', 'QA', 'Winkel', 'Fiets');
   expect(new Set(rollen.map((rol) => uiterlijkVan(rol).naam)).size).toBe(rollen.length);
   expect(new Set(rollen.map((rol) => uiterlijkVan(rol).kleur)).size).toBe(rollen.length);
   for (const vorm of ['staand', 'liggend'] as const) {
@@ -115,6 +117,64 @@ test('een groot team past, met voor ieder een eigen bureau en een eigen uiterlij
     expect(new Set(plekken.map(({ x, y }) => `${x},${y}`)).size).toBe(rollen.length);
     for (const { x, y } of plekken) expect(x + bureaubreedte / 2 <= breedte && x >= bureaubreedte / 2 && y < hoogte).toBe(true);
   }
+});
+
+test('een onbekende rol krijgt vanzelf een naam, uiterlijk en bureau', () => {
+  const eerste = uiterlijkVan('Weer');
+  expect(eerste).toEqual(uiterlijkVan('Weer'));
+  expect(eerste.naam).not.toBe('Weer');
+  expect(new Set(['Weer', 'Vertaling', 'Snelheid', 'Kaarten'].map((rol) => JSON.stringify(uiterlijkVan(rol)))).size).toBe(4);
+  const taken = ['Weer', 'Koerier', 'Hulpje'].map((rol) => ({ rol, begonnen: '2026-12-26T10:00:00.000Z' }));
+  expect(bureaurollen({ taken } as Stand)).toEqual(['Weer']);
+});
+
+test('keurmeesters zitten samen aan de keurtafel, en de scrummaster staat bij het bord', () => {
+  const keurders = ['Code Keurmeester', 'UX Keurmeester', 'Art Keurmeester', 'QA'];
+  for (const vorm of ['staand', 'liggend'] as const) {
+    const { bureaus, bureaubreedte, breedte, hoogte } = maakIndeling(vorm, ['Trein', ...keurders, 'Scrummaster', 'Station'], 32);
+    const [bouw, keur] = [['Trein', 'Station'], keurders].map((rollen) => rollen.map((rol) => bureaus[rol]!)) as [Plek[], Plek[]];
+    expect(Math.min(...keur.map(({ y }) => y))).toBeGreaterThan(Math.max(...bouw.map(({ y }) => y)));
+    expect(bureaus.Scrummaster!.y).toBeLessThan(Math.min(...bouw.map(({ y }) => y)));
+    for (const { x, y } of keur) expect(x + bureaubreedte / 2 <= breedte && y < hoogte).toBe(true);
+  }
+  expect(rolEnTaak('Code Keurmeester: onafhankelijke controle')).toEqual({ rol: 'Code Keurmeester', taak: 'onafhankelijke controle' });
+  expect(naambord('Code Keurmeester')).toBe('Cato · Keurt code');
+  expect(new Set([...keurders, 'Geluid Keurmeester'].map((rol) => uiterlijkVan(rol).naam)).size).toBe(5);
+  expect(uiterlijkVan('Geluid Keurmeester').extra).toBe('jas');
+});
+
+test('drie minuten nadenken of een lange opdracht is geen stilte', async () => {
+  proef.handeling('Read', { file_path: `${proef.werkmap}/${BAK}` }, minuten(3));
+  const stand = await kamer.verzamel();
+  expect(nu(stand)).toMatchObject({ bord: 'Aan het werk', houding: 'leest' });
+  const loopt = structuredClone(stand);
+  const lezen = loopt.gebeurtenissen.find(({ soort }) => soort === 'leest')!;
+  Object.assign(lezen, { status: 'loopt', tijd: minuten(20) });
+  loopt.taken.forEach((taak) => (taak.begonnen = minuten(21)));
+  expect(nu({ ...loopt, gebeurtenissen: [lezen] })?.houding).toBe('leest');
+});
+
+test('de koerier loopt binnen als er net nieuws bezorgd is, en staat anders bij de deur', () => {
+  const taak = {
+    id: 'k',
+    rol: 'Koerier',
+    begonnen: minuten(9),
+    laatsteTeken: minuten(1),
+    klaar: false,
+    eigenCommits: 0,
+    wijzigingen: [],
+  };
+  const bezorgd = (min: number) => ({
+    agent: 'k',
+    rol: 'Koerier',
+    soort: 'bewaart',
+    tijd: minuten(min),
+    bestanden: [],
+    status: 'gelukt',
+  });
+  const houding = (min: number) =>
+    werkstanden({ taken: [taak], gebeurtenissen: [bezorgd(min)] } as unknown as Stand, Date.now(), true)[0]?.houding;
+  expect([houding(1), houding(3)]).toEqual(['bezorgt', 'onderweg']);
 });
 
 test('wie lang niets liet horen, is onbekend en niet stiekem aan het werk', async () => {

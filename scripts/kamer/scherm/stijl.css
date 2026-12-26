@@ -502,6 +502,16 @@ pre .oud {
   margin-top: 12px;
   font-size: 14px;
 }
+.inhoud .vertelt h3 ~ p + p {
+  margin-top: 8px;
+}
+.inhoud .vertelt p.punt {
+  padding-left: 18px;
+  text-indent: -14px;
+}
+.inhoud .vertelt p.punt::before {
+  content: '• ';
+}
 .let-op {
   margin: 10px -8px 0;
   padding: 1px 8px 6px;

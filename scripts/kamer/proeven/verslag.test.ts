@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { isDeelbaar, leesVerslag } from '../bron/verslagen.ts';
 import { maakDeelbaar } from '../deelbaar.ts';
+import { schoneTekst, vindGevoelig } from '../bron/schoon.ts';
 import { vraagtAandacht } from '../logica/status.ts';
 import { vertelling } from '../scherm/vertelling.ts';
 import type { Stand, Verslag } from '../typen.ts';
@@ -15,7 +16,7 @@ const zeg = (delen: Partial<Verslag>): Verslag => ({
   ...{ rol: 'Trein', tijd: minuten(5), doe: 'Ik maak de deuren.', gelukt: '', lastig: '', nodig: '', straks: '' },
   ...delen,
 });
-const stand = (...verslagen: Verslag[]) => ({ verslagen }) as Stand;
+const stand = (...verslagen: Verslag[]) => ({ verslagen, taken: [], gebeurtenissen: [] }) as unknown as Stand;
 const lees = (s: Stand, moment = Date.now()) => Object.values(vertelling(s, 'Trein', moment, moment)).join('');
 
 test('wie niets vertelde, krijgt geen verzonnen woorden', () => {
@@ -30,12 +31,52 @@ test('lege velden blijven weg en geen probleem wordt gewoon gezegd', () => {
 });
 
 test('terugkijken toont het verslag van toen, en oude verslagen staan onder Eerder', () => {
-  const s = stand(zeg({ tijd: minuten(50), doe: 'Eerst dit.', lastig: 'De deur klemt.' }), zeg({ doe: 'Nu dat.' }));
+  const s = stand(zeg({ tijd: minuten(50), doe: 'Eerst dit.', lastig: 'De deur klemt.', nodig: 'Een foto.' }), zeg({ doe: 'Nu dat.' }));
   expect(lees(s)).toMatch(/Nu dat\.[\s\S]*Eerder \(1\)[\s\S]*Eerst dit\./);
   expect(lees(s, Date.now() - 10 * 60_000)).not.toContain('Nu dat.');
   expect(lees(s, Date.now() - 10 * 60_000)).toContain('Dit kan verouderd zijn');
   expect(vraagtAandacht(s, 'Trein', Date.now())).toBe(false);
   expect(vraagtAandacht(s, 'Trein', Date.now() - 10 * 60_000)).toBe(true);
+});
+
+test('het uitroepteken komt alleen bij wie echt vastzit', () => {
+  const aandacht = (delen: object) => vraagtAandacht({ ...stand(), ...delen } as Stand, 'Trein', Date.now());
+  expect(aandacht({ verslagen: [zeg({ lastig: 'Het is veel werk.' })] })).toBe(false);
+  expect(aandacht({ verslagen: [zeg({ lastig: 'De deur klemt.', nodig: 'Een foto.' })] })).toBe(true);
+  const taken = [{ id: 't', rol: 'Trein', begonnen: minuten(30), klaar: false }];
+  const toets = (status: string, min: number) => ({ agent: 't', soort: 'toets', status, tijd: minuten(min) });
+  expect(aandacht({ taken, gebeurtenissen: [toets('fout', 9)] })).toBe(true);
+  expect(aandacht({ taken, gebeurtenissen: [toets('fout', 9), toets('loopt', 1)] })).toBe(true);
+  expect(aandacht({ taken, gebeurtenissen: [toets('fout', 9), toets('gelukt', 2)] })).toBe(false);
+});
+
+test('een keurmeester laat de laatste uitslag zien, ook als die nu iets anders doet', () => {
+  const rol = 'Code Keurmeester';
+  const verslagen = [zeg({ rol, tijd: minuten(20), gelukt: 'De deuren zijn goed.' }), zeg({ rol, doe: 'Ik kijk verder.' })];
+  const { rest } = vertelling(stand(...verslagen), rol, Date.now(), Date.now());
+  expect(rest).toMatch(/Wat ik het laatst vond[\s\S]*De deuren zijn goed\.[\s\S]*20 min geleden/);
+  expect(vertelling(stand(zeg({ rol })), rol, Date.now(), Date.now()).rest).toContain('Nog geen uitslag verteld.');
+});
+
+test('sleutels in elke bekende vorm worden weggehaald en houden het delen tegen', () => {
+  const nep = 'a1B2c3D4e5'.repeat(4);
+  const vormen = [
+    `github_pat_${nep}`,
+    `ghs_${nep}`,
+    `ghp_${nep}`,
+    `Bearer ${nep}`,
+    `sk-${nep}`,
+    `xoxb-${nep}`,
+    'AKIA' + 'ABCD1234EFGH5678',
+    nep,
+  ];
+  for (const sleutel of [...vormen, `eyJhbGciOi.${nep}.x`, `${'0a1b2c3d'.repeat(5)}`]) {
+    const zin = `Werk met ${sleutel} erbij`;
+    expect(schoneTekst(zin), sleutel).toBe('Werk met … erbij');
+    expect(vindGevoelig(JSON.stringify({ zin })), sleutel).not.toEqual([]);
+  }
+  expect(vindGevoelig('src/lib/3d/station/bouwStationswereld.ts en taak-0a1b2c3d4e op 2026-12-26T10:00:00.000Z')).toEqual([]);
+  expect(schoneTekst('Trein 3D: draaideuren 2e klas')).toBe('Trein 3D: draaideuren 2e klas');
 });
 
 test('tekst van een agent kan geen code in de pagina zetten', () => {

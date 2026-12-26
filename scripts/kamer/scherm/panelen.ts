@@ -3,6 +3,7 @@ import { klokTijd, rommelOp, type Werkstand } from '../logica/status.ts';
 import { naambord, uiterlijkVan } from '../tekening/rollen.ts';
 import { type Boek, type Gebeurtenis, ONBEKEND, type Probleem, type Stand, type Taak } from '../typen.ts';
 import { blok, datum, feiten, lijst, meer, pad, probleemKort, ROMMELNAAM, veilig, wie } from './onderdelen.ts';
+import { overzichtBlok } from './overzicht.ts';
 import { vertelling } from './vertelling.ts';
 
 export interface Paneel {
@@ -160,7 +161,7 @@ function controlezin({ controle }: Stand): string {
   return `<p>${datum(tijd)}: ${tests}, ${aantal(typefouten)} typefouten en ${aantal(lintfouten)} afspraken niet gevolgd.</p>`;
 }
 
-export function bordPaneel(stand: Stand, standen: Werkstand[]): Paneel {
+export function bordPaneel(stand: Stand, standen: Werkstand[], [moment, gelezen]: [number, number]): Paneel {
   const nu = standen.map(
     ({ rol, taak, bord, laatst }) => `<b>${veilig(rol)}</b>: ${veilig(taak.omschrijving)}
     <span class="status">${bord}</span><br><small>Laatste teken ${datum(laatst)}</small>`,
@@ -176,6 +177,7 @@ export function bordPaneel(stand: Stand, standen: Werkstand[]): Paneel {
   return {
     kop: 'Vertrekbord',
     inhoud:
+      overzichtBlok(stand.overzicht, moment, gelezen) +
       blok('Taken', lijst(nu, 'Nog geen taken.')) +
       uitleg +
       blok('Laatste controle', controlezin(stand)) +

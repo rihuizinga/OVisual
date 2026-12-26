@@ -42,6 +42,7 @@ export function maakDeelbaar(stand: Stand): Stand {
     problemen,
     taken,
     verslagen: stand.verslagen.filter(isDeelbaar),
+    overzicht: stand.overzicht && { ...stand.overzicht, regels: stand.overzicht.regels.filter(magGedeeld) },
     prio: stand.prio.map(({ rol, taken: lijst }) => ({ rol, taken: lijst.filter(({ tekst }) => magGedeeld(tekst)) })),
   };
   const gevoelig = vindGevoelig(JSON.stringify(deelbaar));

@@ -26,7 +26,7 @@ const uitroep = `<g class="uitroep" transform="translate(56 -196)"><path d="M-22
 
 export function figuurSvg(figuur: Figuur, maat: number, aandacht: boolean): string {
   const { rol, zin, taak, houding, plek } = figuur;
-  const label = `${rol}: ${zin}. Taak: ${taak.omschrijving}${aandacht ? '. Loopt ergens tegenaan of heeft iets nodig' : ''}`;
+  const label = `${rol}: ${zin}. Taak: ${taak.omschrijving}${aandacht ? '. Zit vast en heeft hulp nodig' : ''}`;
   return `<g class="agent" data-agent="${veilig(rol)}" role="button" tabindex="0" aria-label="${veilig(label)}">
     ${tekenPoppetje(rol, houding, plek.zit)}${aandacht ? uitroep : ''}${naambordje(figuur, maat, plek.thuis)}</g>`;
 }

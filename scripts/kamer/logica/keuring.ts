@@ -96,7 +96,7 @@ const vers = vorm(
     controle: leegOf(vorm({ tijd, versie: kenmerk, typefouten: leegOf(getal), lintfouten: leegOf(getal), toetsen: leegOf(uitslag) })),
     ...{ geschiedenis: rij(meting, 500), gebeurtenissen: rij(gebeurtenis, 1000) },
   },
-  { prio },
+  { prio, overzicht: vorm({ tijd, regels: rij(tekst(400), 60) }) },
 );
 
 /** Zo ver mag de klok van een ander apparaat voorlopen. */

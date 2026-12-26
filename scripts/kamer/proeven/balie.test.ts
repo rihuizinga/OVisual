@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { symlinkSync } from 'node:fs';
-import { request } from 'node:http';
+import { createServer, request } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
@@ -9,13 +9,23 @@ import { maakInzage } from '../bron/inzage.ts';
 import { maakVerzoeken } from '../verzoeken.ts';
 import { maakProefproject, TREIN } from './proefproject.ts';
 
-const POORT = 5291;
 const BAK = 'src/lib/3d/trein/bak.ts';
 const proef = maakProefproject();
 let balie: ReturnType<typeof maakBalie>;
 let gestart = 0;
+let POORT = 0;
+
+/** Laat het systeem een vrije poort kiezen, zodat andere proeven op deze computer niet in de weg zitten. */
+const vrijePoort = () =>
+  new Promise<number>((klaar) => {
+    const even = createServer().listen(0, '127.0.0.1', () => {
+      const { port } = even.address() as AddressInfo;
+      even.close(() => klaar(port));
+    });
+  });
 
 beforeAll(async () => {
+  POORT = await vrijePoort();
   proef.handeling('Edit', { file_path: `${proef.werkmap}/${BAK}` });
   proef.schrijf(BAK, 'export const bak = 9;\n');
   proef.schrijf('.env', 'GEHEIM=ook-niet\n');

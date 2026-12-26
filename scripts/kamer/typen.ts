@@ -152,6 +152,12 @@ export interface Prio {
   taken: Priotaak[];
 }
 
+/** Het overzicht dat de scrummaster in gewone taal bijhoudt. */
+export interface Overzicht {
+  tijd: string;
+  regels: string[];
+}
+
 export interface Stand {
   gemaakt: string;
   bron: 'live' | 'momentopname';
@@ -160,6 +166,7 @@ export interface Stand {
   taken: Taak[];
   verslagen: Verslag[];
   prio: Prio[];
+  overzicht?: Overzicht;
   laatjes: Laatje[];
   problemen: Probleem[];
   controle: Controle | null;

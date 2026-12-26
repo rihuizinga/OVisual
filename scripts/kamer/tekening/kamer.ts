@@ -1,10 +1,11 @@
 import type { Klokstand } from '../logica/klok.ts';
-import type { Indeling, Plek } from '../logica/indeling.ts';
+import { type Indeling, type Plek, SCRUMMASTER } from '../logica/indeling.ts';
+import { heeftBureau, isKeurmeester } from '../logica/status.ts';
 import { ONBEKEND, type Probleem, type Stand } from '../typen.ts';
 import { kat, plaats, plant } from './figuren.ts';
 import type { Figuur } from './figuur.ts';
 import { veilig } from './maten.ts';
-import { bank, bankVoor, bureau, deur, hanglamp, klok, koffiehoek, stoel, tafel } from './meubels.ts';
+import { bank, bankVoor, bureau, deur, hanglamp, keurplek, keurtafel, klok, koffiehoek, lessenaar, stoel, tafel } from './meubels.ts';
 import { bureaubord } from './naambordje.ts';
 import { uiterlijkVan } from './rollen.ts';
 import type { Hoop } from './rommel.ts';
@@ -27,7 +28,7 @@ const rang = (rol: string) => VOLGORDE.indexOf(rol) + 1 || 99;
 /** Iedereen die ooit een taak had, houdt een eigen bureau. Wie nieuw is schuift achteraan aan, zodat niemand verhuist. */
 export function bureaurollen({ taken }: Stand): string[] {
   const opVolgorde = taken.toSorted((a, b) => rang(a.rol) - rang(b.rol) || a.begonnen.localeCompare(b.begonnen));
-  return [...new Set(opVolgorde.map(({ rol }) => rol))].filter((rol) => rol !== 'Hulpje');
+  return [...new Set(opVolgorde.map(({ rol }) => rol))].filter(heeftBureau);
 }
 
 const telling = (aantal: number, een: string, meer: string) => `${aantal} ${aantal === 1 ? een : meer}`;
@@ -107,7 +108,10 @@ function meubels({ tafel: t, bank: b, koffie: k, stoel: s, kat: c, breedte, vorm
 function tekenBureau(indeling: Indeling, rol: string, figuur: Figuur | undefined): Ding {
   const actief = figuur !== undefined && !['koffie', 'wacht', 'onbekend'].includes(figuur.houding);
   const bord = bureaubord(rol, figuur, indeling.letter.klein, indeling.bureaubreedte - 8);
-  const svg = bureau(rol, actief ? figuur.bestanden.length : 0, actief, indeling.bureaubreedte, bord);
+  const breed = indeling.bureaubreedte;
+  let svg = bureau(rol, actief ? figuur.bestanden.length : 0, actief, breed, bord);
+  if (isKeurmeester(rol)) svg = keurplek(breed, bord);
+  if (rol === SCRUMMASTER) svg = lessenaar(breed, bord);
   const knopje = figuur ? `<g data-agent="${veilig(rol)}">${svg}</g>` : svg;
   return { sleutel: `bureau:${rol}`, plek: indeling.bureaus[rol]!, svg: knopje };
 }
@@ -126,5 +130,10 @@ export function vloerdingen(indeling: Indeling, figuren: Figuur[], hopen: Hoop[]
     svg: `<g class="hoop" data-hoop="${veilig(sleutel)}" role="button" tabindex="0" aria-label="${veilig(label)}">
       <rect x="-40" y="-34" width="80" height="68" fill="transparent"/>${tekening}</g>`,
   }));
-  return [...meubels(indeling), ...bureaus, ...rommel];
+  // Net iets hoger dan de naamborden, zodat die vooraan staan.
+  const tafels = indeling.keurtafels.map(({ x, y }, i): Ding => {
+    const links = Math.min(...rollen.filter(isKeurmeester).map((rol) => indeling.bureaus[rol]!.x));
+    return { sleutel: `keurtafel:${i}`, plek: { x, y: y - 1 }, svg: keurtafel(2 * (x - links) + indeling.bureaubreedte) };
+  });
+  return [...meubels(indeling), ...tafels, ...bureaus, ...rommel];
 }

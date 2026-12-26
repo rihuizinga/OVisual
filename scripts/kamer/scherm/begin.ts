@@ -125,7 +125,7 @@ function kies(doel: Element): void {
         knoppen,
       ),
     );
-  else paneel.open(() => bordPaneel(stand, beeld.standen));
+  else paneel.open(() => bordPaneel(stand, beeld.standen, [moment(), terugblik() ?? Date.now()]));
 }
 
 function stop(): void {

@@ -4,6 +4,7 @@ import { type Geheugen, maakGeheugen } from './bron/geheugen.ts';
 import { type Commit, commits, git, HOOFDTAK, werkmappen } from './bron/git.ts';
 import { type AgentLog, maakLezer, vindLogboeken } from './bron/logboeken.ts';
 import { schoneTekst } from './bron/schoon.ts';
+import { leesOverzicht } from './bron/overzicht.ts';
 import { leesPrio } from './bron/prio.ts';
 import { leesVerslagen } from './bron/verslagen.ts';
 import { maakTaken } from './bron/taken.ts';
@@ -107,6 +108,7 @@ export function maakVerzamelaar(project: string, bron = process.env.HUISKAMER_LO
       taken,
       verslagen: leesVerslagen(hoofdmap, rollen),
       prio: leesPrio(hoofdmap, rollen),
+      overzicht: leesOverzicht(hoofdmap),
       laatjes: verdeel(maakBoeken(inhouden, graaf, geschiedenis)),
       controle,
       ...werkBij(project, meetmap, alles, controle, geheugen, bijAgents.gemeten, nu),

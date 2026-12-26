@@ -1,4 +1,4 @@
-import type { Houding } from './status.ts';
+import { type Houding, isKeurmeester } from './status.ts';
 
 export interface Plek {
   x: number;
@@ -24,11 +24,15 @@ export interface Indeling {
   bord: Vlak;
   klok: Plek;
   deur: Plek;
+  /** Hier levert de koerier het nieuws af. */
+  post: Plek;
   /** Wand en vloer per verdieping, van boven naar beneden. */
   verdiepingen: { wand: number; vloer: number; einde: number }[];
   kast: Plek & { kolommen: number; rijen: number; breed: number; hoog: number };
   bureaus: Record<string, Plek>;
   bureaubreedte: number;
+  /** Het midden van elke keurtafel; leeg als er geen keurmeesters zijn. */
+  keurtafels: Plek[];
   kleed: Plek & { rx: number; ry: number };
   tafel: Plek;
   bank: Plek;
@@ -41,6 +45,9 @@ export interface Indeling {
 }
 
 const KAST_RAND = 10;
+export const SCRUMMASTER = 'Scrummaster';
+/** Zoveel lager begint de vloer of het eerste bureau als er een lessenaar bij staat. */
+const LESSENAAR = 130;
 /** Hoogte van de kop van het vertrekbord, en van elke regel. */
 export const BORDKOP = 180;
 export const bordregel = (vorm: Indeling['vorm']) => (vorm === 'staand' ? 50 : 40);
@@ -58,11 +65,39 @@ function zetBureaus(rollen: string[], start: Plek, kolommen: number, stap: Plek)
   );
 }
 
+/** De bouwers krijgen een eigen bureau; de keurmeesters schuiven samen aan bij een lange tafel daaronder. */
+function verdeelPlekken(rollen: string[], start: Plek, kolommen: number, stap: Plek, keur: { stap: number; plaatsen: number }) {
+  const bouwers = rollen.filter((rol) => !isKeurmeester(rol) && rol !== SCRUMMASTER);
+  const keurders = rollen.filter(isKeurmeester);
+  const y = start.y + Math.ceil(bouwers.length / kolommen) * stap.y + 30;
+  const tafels = Math.ceil(keurders.length / keur.plaatsen);
+  return {
+    bureaus: {
+      ...zetBureaus(bouwers, start, kolommen, stap),
+      ...zetBureaus(keurders, { x: start.x, y }, keur.plaatsen, { x: keur.stap, y: stap.y }),
+    },
+    keurtafels: Array.from({ length: tafels }, (_, i) => ({ x: start.x + ((keur.plaatsen - 1) * keur.stap) / 2, y: y + i * stap.y })),
+    /** Hoogte van alle rijen samen. */
+    hoog: y - 30 - start.y + (tafels ? tafels * stap.y + 30 : 0),
+  };
+}
+
+/** De scrummaster staat aan een lessenaar bij het bord, als die er is. */
+const metLessenaar = (rollen: string[], bureaus: Record<string, Plek>, plek: Plek) =>
+  rollen.includes(SCRUMMASTER) ? { ...bureaus, [SCRUMMASTER]: plek } : bureaus;
+
 function staand(rollen: string[], laatjes: number): Indeling {
   const bord = { x: 40, y: 282, b: 800, h: BORDKOP + Math.max(4, rollen.length) * bordregel('staand') };
-  const vloer = bord.y + bord.h + 40;
-  const rijen = Math.ceil(rollen.length / 2);
-  const einde = vloer + 60 + rijen * 310;
+  const extra = rollen.includes(SCRUMMASTER) ? LESSENAAR : 0;
+  const vloer = bord.y + bord.h + 40 + extra;
+  const { hoog, keurtafels, bureaus } = verdeelPlekken(
+    rollen,
+    { x: 182, y: vloer + 262 + extra },
+    2,
+    { x: 530, y: 310 },
+    { stap: 344, plaatsen: 3 },
+  );
+  const einde = vloer + 60 + extra + hoog;
   const kast = { x: 26, y: einde + 90, ...kastMaat(laatjes, 3, 296, 128) };
   const beneden = kast.y + kast.rijen * kast.hoog + KAST_RAND * 2 + 36;
   const hoogte = beneden + 960;
@@ -75,12 +110,14 @@ function staand(rollen: string[], laatjes: number): Indeling {
     bord,
     klok: { x: 960, y: 370 },
     deur: { x: 962, y: vloer },
+    post: extra ? { x: 190, y: vloer + 124 } : { x: 447, y: vloer + 210 },
     verdiepingen: [
       { wand: 250, vloer, einde },
       { wand: einde + 40, vloer: beneden, einde: hoogte },
     ],
     kast,
-    bureaus: zetBureaus(rollen, { x: 182, y: vloer + 262 }, 2, { x: 530, y: 310 }),
+    bureaus: metLessenaar(rollen, bureaus, { x: 540, y: vloer + 104 }),
+    keurtafels,
     bureaubreedte: 322,
     kleed: { x: 540, y: beneden + 700, rx: 490, ry: 200 },
     tafel: { x: 540, y: beneden + 750 },
@@ -100,8 +137,15 @@ function liggend(rollen: string[], laatjes: number): Indeling {
   // Met een groot team wordt de zaal breder; dan blijven twee rijen bureaus samen in beeld.
   const kolommen = rollen.length > 8 ? 5 : 4;
   const breedte = 2400 + (kolommen - 4) * 316;
-  const rijen = Math.ceil(rollen.length / kolommen);
-  const hoogte = Math.max(vloer + 620, vloer + rijen * 290 - 40);
+  const extra = rollen.includes(SCRUMMASTER) ? LESSENAAR : 0;
+  const { hoog, keurtafels, bureaus } = verdeelPlekken(
+    rollen,
+    { x: 1244, y: vloer + 196 + extra },
+    kolommen,
+    { x: 316, y: 290 },
+    { stap: 316, plaatsen: 4 },
+  );
+  const hoogte = Math.max(vloer + 620, vloer + extra + hoog - 40);
   return {
     vorm: 'liggend',
     breedte,
@@ -111,9 +155,11 @@ function liggend(rollen: string[], laatjes: number): Indeling {
     bord,
     klok: { x: breedte - 240, y: 310 },
     deur: { x: breedte - 70, y: vloer },
+    post: { x: 1060, y: vloer + 340 },
     verdiepingen: [{ wand: 196, vloer, einde: hoogte }],
     kast,
-    bureaus: zetBureaus(rollen, { x: 1244, y: vloer + 196 }, kolommen, { x: 316, y: 290 }),
+    bureaus: metLessenaar(rollen, bureaus, { x: 2130, y: vloer + 44 }),
+    keurtafels,
     bureaubreedte: 226,
     kleed: { x: 600, y: vloer + 440, rx: 470, ry: 160 },
     tafel: { x: 600, y: vloer + 480 },
@@ -169,6 +215,10 @@ export function plekVoor(indeling: Indeling, rol: string, houding: Houding, rang
       const { x } = laatjePlek(indeling, Math.max(0, laatje));
       return { x: x + indeling.kast.breed / 2, y: indeling.verdiepingen.at(-1)!.vloer + 90 + (rang % 2) * 60, zit: false, thuis: false };
     }
+    case 'bezorgt':
+      return { ...indeling.post, zit: false, thuis: false };
+    case 'onderweg':
+      return { x: indeling.deur.x, y: indeling.deur.y + 34, zit: false, thuis: false };
     default:
       return { x: bureau.x, y: bureau.y - 34, zit: false, thuis: rol in indeling.bureaus };
   }

@@ -1,7 +1,7 @@
 import { BORDKOP, bordregel, type Indeling } from '../logica/indeling.ts';
-import { type Bordstatus, klokTijd, type Werkstand } from '../logica/status.ts';
+import { type Bordstatus, heeftBureau, klokTijd, type Werkstand } from '../logica/status.ts';
 import { passend, tekst } from './maten.ts';
-import { uiterlijkVan } from './rollen.ts';
+import { rolnaam, uiterlijkVan } from './rollen.ts';
 
 const BORDKLEUR: Record<Bordstatus, string> = {
   'Aan het werk': '#8dffb4',
@@ -20,12 +20,13 @@ export function tekenBord({ bord, letter, vorm }: Indeling, standen: Werkstand[]
   const maat = letter.groot;
   const regel = bordregel(vorm);
   const [tijdX, rolX, statusX] = vorm === 'staand' ? [24, 138, 418] : [24, 130, 380];
-  const regels = standen.slice(0, Math.round((h - BORDKOP) / regel)).map(({ rol, bord: status, laatst }, i) => {
+  const opBord = [...standen.filter(({ rol }) => heeftBureau(rol)), ...standen.filter(({ rol }) => !heeftBureau(rol))];
+  const regels = opBord.slice(0, Math.round((h - BORDKOP) / regel)).map(({ rol, bord: status, laatst }, i) => {
     const hoogte = y + BORDKOP + 14 + i * regel;
     return `<circle cx="${x + rolX}" cy="${hoogte - maat * 0.32}" r="11" fill="${uiterlijkVan(rol).kleur}"
       stroke="#fff" stroke-width="2.5"/>
       ${tekst(klokTijd(laatst), x + tijdX, hoogte, maat, 'fill="#ffffff"')}
-      ${tekst(passend(rol, statusX - rolX - 26, maat), x + rolX + 22, hoogte, maat, 'fill="#ffffff" font-weight="700"')}
+      ${tekst(passend(rolnaam(rol), statusX - rolX - 26, maat), x + rolX + 22, hoogte, maat, 'fill="#ffffff" font-weight="700"')}
       ${tekst(passend(status, b - statusX - 10, maat), x + statusX, hoogte, maat, `fill="${BORDKLEUR[status]}" font-weight="600"`)}`;
   });
   const zinnen = oordeel.map((zin, i) => tekst(zin, x + 24, y + 92 + i * maat * 1.25, maat * 0.97, 'fill="#ffc917" font-weight="600"'));

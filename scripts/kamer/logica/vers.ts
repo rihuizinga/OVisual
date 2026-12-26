@@ -1,4 +1,4 @@
-import type { Boek, Controle, Gebeurtenis, Laatje, Meting, Prio, Probleem, Stand, Taak, Verslag } from '../typen.ts';
+import type { Boek, Controle, Gebeurtenis, Laatje, Meting, Overzicht, Prio, Probleem, Stand, Taak, Verslag } from '../typen.ts';
 
 /** Meer past er niet in één document van de database; dit houdt ruimte over. */
 export const MAX_BYTES = 200_000;
@@ -19,6 +19,7 @@ export interface Vers {
   verslagen: Verslag[];
   /** Ontbreekt in pakketjes van voor de prioriteiten. */
   prio?: Prio[];
+  overzicht?: Overzicht;
   problemen: KortProbleem[];
   adviezen: string[];
   laatjes: { naam: string; volste: number; boeken: KortBoek[] }[];
@@ -61,6 +62,7 @@ export function maakVers(stand: Stand, max = MAX_BYTES): Vers {
     taken: stand.taken,
     verslagen: laatsteVerslagen(stand.verslagen, verslagen),
     prio: stand.prio,
+    ...(stand.overzicht && { overzicht: stand.overzicht }),
     problemen: kiesProblemen(stand.problemen, opgelost).map((p) => ({ ...p, advies: advies.plek(p.advies) })),
     adviezen: advies.waarden,
     laatjes: stand.laatjes.map(({ naam, volste, boeken }) => ({
@@ -110,6 +112,7 @@ export function voegSamen(oud: Stand, vers: Vers): Stand {
     taken: vers.taken,
     controle: vers.controle,
     prio: vers.prio ?? oud.prio,
+    overzicht: vers.overzicht ?? oud.overzicht,
     laatjes: maakLaatjes(oud.laatjes, vers),
     // Wat open staat, bepaalt de nieuwe meting. Wat eerder is opgelost, blijft voor het terugkijken.
     problemen: bijElkaar(

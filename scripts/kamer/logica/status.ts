@@ -2,10 +2,24 @@ import type { Gebeurtenis, Soort, Stand, Taak } from '../typen.ts';
 
 /** Langer dan dit niets gehoord: dan weten we niet meer of een agent nog werkt. */
 export const STIL_NA = 10 * 60_000;
+/** Een opdracht die nog loopt mag langer duren; het logboek zwijgt dan tot de uitkomst er is. */
+const LOOPT_TOT = 30 * 60_000;
 const VERS_BESTAND = 90_000;
 
 export type Houding =
-  'typt' | 'leest' | 'zoekt' | 'toetst' | 'bekijkt' | 'sleutelt' | 'bewaart' | 'overlegt' | 'wacht' | 'koffie' | 'onbekend';
+  | 'typt'
+  | 'leest'
+  | 'zoekt'
+  | 'toetst'
+  | 'bekijkt'
+  | 'sleutelt'
+  | 'bewaart'
+  | 'overlegt'
+  | 'wacht'
+  | 'koffie'
+  | 'bezorgt'
+  | 'onderweg'
+  | 'onbekend';
 
 export interface Werkstand {
   rol: string;
@@ -52,6 +66,18 @@ function klaarStatus(taak: Taak, isNu: boolean): Pick<Werkstand, 'houding' | 'zi
   return { houding: 'koffie', zin: 'Klaar', bord: 'Afgerond' };
 }
 
+/** Hulpjes en de koerier hebben geen bureau. De koerier loopt binnen als er net iets bezorgd is. */
+export const KOERIER = 'Koerier';
+export const heeftBureau = (rol: string) => rol !== 'Hulpje' && rol !== KOERIER;
+/** Keurmeesters en QA bouwen niets; ze zitten samen aan de keurtafel. */
+export const isKeurmeester = (rol: string) => /keurmeester$|^qa$|^controle$/i.test(rol);
+/** Ruim een minuut: de stand die je ziet is gemaakt vlak voordat hij bezorgd werd. */
+const BEZORGT = 80_000;
+const koerierStatus = (bezorgd: Gebeurtenis | undefined, moment: number): Pick<Werkstand, 'houding' | 'zin' | 'bord'> =>
+  bezorgd && moment - Date.parse(bezorgd.tijd) < BEZORGT
+    ? { houding: 'bezorgt', zin: 'Brengt nieuws', bord: 'Aan het werk' }
+    : { houding: 'onderweg', zin: 'Haalt nieuws op', bord: 'Aan het werk' };
+
 function bezigStatus(eigen: Gebeurtenis[], laatste: Gebeurtenis): Pick<Werkstand, 'houding' | 'zin' | 'bord'> {
   let [houding, zin] = PER_SOORT[laatste.soort];
   const toets = eigen.findLast(({ soort }) => soort === 'toets');
@@ -74,9 +100,17 @@ function werkstandVan(stand: Stand, taak: Taak, moment: number, isNu: boolean, a
       ? { ...basis, houding: 'wacht', zin: 'Wacht op de agents', bord: 'Wacht op aansluiting' }
       : { ...basis, houding: 'koffie', zin: 'Beschikbaar', bord: 'Beschikbaar' };
   }
-  if (moment - Date.parse(laatste.tijd) > STIL_NA) {
+  if (moment - Date.parse(laatste.tijd) > (laatste.status === 'loopt' ? LOOPT_TOT : STIL_NA)) {
     return { ...basis, houding: 'onbekend', zin: `Stil sinds ${klokTijd(laatste.tijd)}`, bord: 'Onbekend' };
   }
+  if (taak.rol === KOERIER)
+    return {
+      ...basis,
+      ...koerierStatus(
+        handelingen.findLast(({ soort }) => soort === 'bewaart'),
+        moment,
+      ),
+    };
   const bestand = eigen.findLast(({ soort }) => soort === 'bestand');
   const versBestand = bestand && moment - Date.parse(bestand.tijd) < VERS_BESTAND ? bestand.bestanden : [];
   const kijk = laatste.soort === 'opdracht' && versBestand.length > 0 ? { ...laatste, soort: 'schrijft' as const } : laatste;
@@ -94,10 +128,22 @@ export function werkstanden(stand: Stand, moment: number, isNu: boolean): Werkst
   return [...hoofd, ...anderen.filter(({ rol, houding }) => rol !== 'Hulpje' || !['koffie', 'onbekend'].includes(houding))];
 }
 
-/** Loopt deze agent volgens het eigen laatste verslag ergens tegenaan, of is er iets nodig? */
-export function vraagtAandacht({ verslagen }: Stand, rol: string, moment: number): boolean {
-  const laatste = verslagen.findLast((verslag) => verslag.rol === rol && Date.parse(verslag.tijd) <= moment);
-  return Boolean(laatste?.lastig || laatste?.nodig);
+/**
+ * Zit deze agent echt vast? Alleen als het laatste verslag zegt dat iets lastig is én dat er iets nodig is,
+ * of als de laatste controle van lopend werk nog steeds mislukt.
+ */
+export function vraagtAandacht({ verslagen, gebeurtenissen, taken }: Stand, rol: string, moment: number): boolean {
+  const verslag = verslagen.findLast((deze) => deze.rol === rol && Date.parse(deze.tijd) <= moment);
+  if (verslag?.lastig && verslag.nodig) return true;
+  const taak = taken
+    .filter((deze) => deze.rol === rol && Date.parse(deze.begonnen) <= moment)
+    .sort((a, b) => a.begonnen.localeCompare(b.begonnen))
+    .at(-1);
+  if (!taak || taak.klaar) return false;
+  const toets = gebeurtenissen.findLast(
+    ({ agent, soort, status, tijd }) => agent === taak.id && soort === 'toets' && status !== 'loopt' && Date.parse(tijd) <= moment,
+  );
+  return toets !== undefined && mislukt(toets);
 }
 
 /** Rommel die op dat moment al ontdekt en nog niet opgelost was. */

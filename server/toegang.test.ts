@@ -19,3 +19,12 @@ test('remt af boven het maximum', async () => {
   expect((await app.request('/')).status).toBe(200);
   expect((await app.request('/')).status).toBe(429);
 });
+
+test('één drukke bezoeker houdt de rest niet tegen', async () => {
+  const app = new Hono().use(begrens(10, 2)).get('/', (c) => c.text('ok'));
+  const vraag = async (adres: string) => (await app.request('/', { headers: { 'x-forwarded-for': adres } })).status;
+  const druk = [];
+  for (let i = 0; i < 30; i++) druk.push(await vraag('192.0.2.1'));
+  expect(druk.filter((status) => status === 200)).toHaveLength(2);
+  expect(await vraag('192.0.2.2')).toBe(200);
+});

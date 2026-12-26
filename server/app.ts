@@ -3,11 +3,13 @@ import { VERVOERSOORTEN } from '../src/services/ov/types.ts';
 import { plekVanHalte } from './haltes/zoekHaltes.ts';
 import { metTijdzone } from './nederlandseTijd.ts';
 import { haalRitlijn } from './ns/ritlijn.ts';
+import { haalStations } from './ns/stations.ts';
 import { haalTreinbeeld } from './ns/treinbeeld.ts';
 import { haalTreinOpPerron } from './ns/treinOpPerron.ts';
 import { haalTreinposities } from './ns/treinposities.ts';
 import { haalTreinstatus } from './ns/treinstatus.ts';
 import { haalVertrekken } from './ns/vertrekken.ts';
+import { haalVoorzieningen } from './ns/voorzieningen.ts';
 import { haalLooproute } from './pdok/looproute.ts';
 import { haalPlattegrond } from './pdok/plattegrond.ts';
 import { planReis, zoekAlles } from './planReis.ts';
@@ -16,7 +18,10 @@ import { haalWeer } from './weer/weer.ts';
 
 export const app = new Hono();
 
-app.use('/api/*', alleenEigenSite(), begrens(600));
+// Vóór de rem: anders denkt de hosting bij drukte dat de server stuk is.
+app.get('/api/status', (c) => c.json({ status: 'ok' }));
+
+app.use('/api/*', alleenEigenSite(), begrens(600, 150));
 
 const STATION = /^[A-Za-z]{1,8}$/;
 const BEELD = /^[a-z0-9_]{1,40}$/;
@@ -33,8 +38,6 @@ app.onError((fout, c) => {
   console.error(fout.message);
   return c.json({ fout: 'De reisinformatie is nu niet bereikbaar' }, 502);
 });
-
-app.get('/api/status', (c) => c.json({ status: 'ok' }));
 
 app.get('/api/haltes', async (c) => {
   const zoek = (c.req.query('zoek') ?? '').slice(0, 80);
@@ -64,18 +67,33 @@ app.get('/api/reizen', async (c) => {
   );
 });
 
-const geldigMoment = (moment: string) => !Number.isNaN(Date.parse(moment));
+const DAG_MS = 24 * 60 * 60 * 1000;
+/** Alleen gisteren tot en met twee maanden vooruit: daarbuiten weet NS niets, en elk ander moment kost een verzoek. */
+function geldigMoment(moment: string): boolean {
+  const over = Date.parse(moment) - Date.now();
+  return over > -2 * DAG_MS && over < 62 * DAG_MS;
+}
+
+/** Stationscode in hoofdletters, of null als NS het station niet kent. */
+async function bekendStation(code: string): Promise<string | null> {
+  if (!STATION.test(code)) return null;
+  const groot = code.toUpperCase();
+  return (await haalStations()).some((station) => station.code === groot) ? groot : null;
+}
 
 app.get('/api/treinstatus', async (c) => {
-  const { rit = '', station = '', vertrek = '' } = c.req.query();
-  if (!RIT.test(rit) || !STATION.test(station) || !geldigMoment(vertrek)) return ongeldig(c);
+  const { rit = '', vertrek = '' } = c.req.query();
+  if (!RIT.test(rit) || !geldigMoment(vertrek)) return ongeldig(c);
+  const station = await bekendStation(c.req.query('station') ?? '');
+  if (!station) return ongeldig(c);
   return c.json(await haalTreinstatus(rit, station, vertrek));
 });
 
 app.get('/api/trein', async (c) => {
-  const { rit = '', station = '', moment = '' } = c.req.query();
-  if (!RIT.test(rit) || !STATION.test(station) || !geldigMoment(moment)) return ongeldig(c);
-  return c.json(await haalTreinOpPerron(rit, station, new Date(moment).toISOString()));
+  const { rit = '', moment = '' } = c.req.query();
+  if (!RIT.test(rit) || !geldigMoment(moment)) return ongeldig(c);
+  const station = await bekendStation(c.req.query('station') ?? '');
+  return station ? c.json(await haalTreinOpPerron(rit, station, moment)) : ongeldig(c);
 });
 
 app.get('/api/treinbeeld/:naam', async (c) => {
@@ -87,15 +105,20 @@ app.get('/api/treinbeeld/:naam', async (c) => {
 });
 
 app.get('/api/vertrekken', async (c) => {
-  const station = c.req.query('station') ?? '';
-  if (!STATION.test(station)) return ongeldig(c);
-  return c.json(await haalVertrekken(station.toUpperCase()));
+  const station = await bekendStation(c.req.query('station') ?? '');
+  return station ? c.json(await haalVertrekken(station)) : ongeldig(c);
 });
 
 app.get('/api/plattegrond', async (c) => {
   const station = c.req.query('station') ?? '';
   if (!STATION.test(station)) return ongeldig(c);
   return c.json(await haalPlattegrond(station.toUpperCase()));
+});
+
+app.get('/api/voorzieningen', async (c) => {
+  const station = c.req.query('station') ?? '';
+  if (!STATION.test(station)) return ongeldig(c);
+  return c.json(await haalVoorzieningen(station.toUpperCase()));
 });
 
 app.get('/api/weer', async (c) => {

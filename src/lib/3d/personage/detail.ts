@@ -1,32 +1,58 @@
 import type { Plaats } from '../wereld/typen';
 
-/** 0 is alles, 1 is genoeg, 2 is een eenvoudige vorm; 3 is nog nergens neergezet. */
-export type Detail = 0 | 1 | 2 | 3;
+/** 0 is alles, 1 is hetzelfde met minder driehoeken, 2 is genoeg, 3 is een eenvoudige vorm; 4 is nog nergens neergezet. */
+export type Detail = 0 | 1 | 2 | 3 | 4;
 
-const DICHTBIJ = 18;
-const MIDDEN = 60;
+/** Tot hoeveel meter een niveau geldt, en voor hoeveel mensen hooguit: in een volle hal telt vooral wie vooraan staat. */
+const NIVEAUS = [
+  { tot: 5, mensen: 2 },
+  { tot: 18, mensen: 12 },
+  { tot: 60, mensen: 22 },
+] as const;
+/** Alleen de dichtstbijzijnde mensen werpen een schaduw. */
+const SCHADUWEN = { tot: 45, mensen: 14 } as const;
 /** Pas wisselen als iemand echt over de grens is, anders flikkert het. */
-const SPELING = 1.5;
-/** In een volle hal krijgen alleen de dichtstbijzijnde mensen alle details; dat houdt het onder 600.000 driehoeken. */
-const HOOGSTENS_FIJN = 14;
+const SPELING = 1.06;
+
+const binnen = (ver: number, tot: number, was: boolean) => ver < (was ? tot * SPELING : tot);
+
+export interface Zichtbaar extends Plaats {
+  detail: Detail;
+  schaduw: boolean;
+}
 
 /** Kiest per persoon hoeveel detail nodig is. Geeft terug of er iets veranderde. */
-export function maakDetailkeuze() {
-  let fijnTot = DICHTBIJ;
-  return (mensen: readonly (Plaats & { detail: Detail })[], ik: Plaats): boolean => {
-    let fijn = 0;
-    let anders = false;
-    for (let i = 0; i < mensen.length; i++) {
+export function maakDetailkeuze(aantal: number) {
+  const afstand = new Float32Array(aantal);
+  const opRij = new Float32Array(aantal);
+  const grens = ({ tot, mensen }: { tot: number; mensen: number }) => (mensen < aantal ? Math.min(tot, opRij[mensen]!) : tot);
+  return (mensen: readonly Zichtbaar[], ik: Plaats): boolean => {
+    for (let i = 0; i < aantal; i++) {
       const p = mensen[i]!;
-      const ver = Math.hypot(p.x - ik.x, p.y - ik.y, p.z - ik.z);
-      const was = p.detail;
-      if (ver < fijnTot + (was === 0 ? SPELING : 0)) p.detail = 0;
-      else p.detail = ver < MIDDEN + (was <= 1 ? SPELING : 0) ? 1 : 2;
-      if (p.detail === 0) fijn++;
-      if (p.detail !== was) anders = true;
+      afstand[i] = Math.hypot(p.x - ik.x, p.y - ik.y, p.z - ik.z);
     }
-    if (fijn > HOOGSTENS_FIJN) fijnTot *= 0.96;
-    else if (fijn < HOOGSTENS_FIJN - 3) fijnTot = Math.min(DICHTBIJ, fijnTot * 1.01);
+    opRij.set(afstand);
+    opRij.sort();
+    const vol = grens(NIVEAUS[0]);
+    const licht = grens(NIVEAUS[1]);
+    const genoeg = grens(NIVEAUS[2]);
+    const schaduwen = grens(SCHADUWEN);
+    let anders = false;
+    for (let i = 0; i < aantal; i++) {
+      const p = mensen[i]!;
+      const ver = afstand[i]!;
+      const detail = binnen(ver, vol, p.detail === 0)
+        ? 0
+        : binnen(ver, licht, p.detail <= 1)
+          ? 1
+          : binnen(ver, genoeg, p.detail <= 2)
+            ? 2
+            : 3;
+      const schaduw = binnen(ver, schaduwen, p.schaduw);
+      if (detail !== p.detail || schaduw !== p.schaduw) anders = true;
+      p.detail = detail;
+      p.schaduw = schaduw;
+    }
     return anders;
   };
 }

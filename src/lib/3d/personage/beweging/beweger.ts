@@ -148,7 +148,8 @@ function zetBagage(s: Toestand, drager: Drager) {
   if (drager.fluit) zetFluit(pose, s.fluit);
   else if (drager.koffer) {
     const kantel = 0.6 * zacht(s.loop);
-    const [hy, hz] = [0.93 * Math.cos(kantel), 0.05 + 0.26 * zacht(s.loop)];
+    const hy = 0.93 * Math.cos(kantel);
+    const hz = 0.05 + 0.26 * zacht(s.loop);
     const opzij = -0.3 - 0.08 * s.zit;
     reikMetHand(pose, true, opzij, hy, hz, w);
     zetVoorwerp(BOT.koffer, opzij, 0, hz + 0.93 * Math.sin(kantel), -kantel, 0);

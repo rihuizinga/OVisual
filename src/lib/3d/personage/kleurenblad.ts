@@ -124,7 +124,10 @@ export function schrijfUiterlijk(getallen: Float32Array, i: number, u: Uiterlijk
   zet(
     BLAD.overig,
     maakMasker(u) | extraMasker,
-    (u.kleding.jas.soort === 'geen' ? 0 : 1) + (inLaars(u.kleding) ? 2 : 0) + (ingestopt(u.kleding) ? 4 : 0),
+    (u.kleding.jas.soort === 'geen' ? 0 : 1) +
+      (inLaars(u.kleding) ? 2 : 0) +
+      (ingestopt(u.kleding) ? 4 : 0) +
+      (u.kleding.boven.soort === 'jurk' ? 8 : 0),
     STOPPELS[u.haar.baard],
     1 - vrouwelijk,
   );

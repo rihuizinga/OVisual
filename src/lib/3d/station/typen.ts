@@ -2,6 +2,7 @@ import type * as THREE from 'three';
 import type { Punt } from '../spoor/spoorpad';
 import type { Soortnaam } from '../geluid/soorten/alle';
 import type { GeplaatsteStalling } from '../fiets';
+import type { Stationspiano } from '../piano/zetPiano';
 import type { Bak } from '../wereld/afval/afval';
 import type { Winkelsoort } from '../winkel/indeling/typen';
 import type { Bedienbaar, Hindernis, Plaats, Stand, Vloer, Zitplek } from '../wereld/typen';
@@ -140,6 +141,8 @@ export interface Stationswereld {
   bakken?: Bak[];
   /** Fietsenstalling, om door te geven aan `maakFietsen`; `rijdbaar` geldt ook voor de helling naar de straat. */
   stalling?: GeplaatsteStalling;
+  /** Een piano waar je zelf op kunt spelen; geef hem aan `maakPiano`. */
+  piano?: Stationspiano;
   /** Open vloer waar een schoonmaker kan dweilen, op volgorde van een ronde; geef dit aan `volgendeKlus`. */
   vloerplekken?: Plaats[];
   /** Alleen bij een station dat uit de kaart is gebouwd. */

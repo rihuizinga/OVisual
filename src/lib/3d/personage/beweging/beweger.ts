@@ -21,7 +21,7 @@ import { zetReisgoed } from './hand/reisgoed';
 import type { Draagwijze } from './hand/vasthouden';
 import { maakHanden } from './hand/klavier';
 import { OPEN, zetVingers } from './hand/vingers';
-import { maakPlan, PLAN, reikt, volgPlan, vanuitLijf, zonderDoel } from './werk';
+import { PLAN, volgWerk } from './werk';
 import { buigErheen, zetWerk } from './werken';
 import { maakPlaats, volgPlaats, zetPasjes } from './zitten/plaatsnemen';
 import { AF, vrijeHanden, zetRugzak } from './zitten/rugzak';
@@ -219,16 +219,6 @@ function zetLagen(s: Toestand, drager: Drager) {
   pose[POSE.rugDraai]! -= Math.min(0.7, Math.max(-0.7, s.blik - nek));
 }
 
-/** Zoekt uit waar het ding zit, gezien vanuit het lijf, en laat handen en gereedschap erheen gaan. */
-function volgWerk(s: Toestand, h: Personagehouding, sec: number, { schaal, gereedschap = 'geen' }: Drager, meteen: boolean) {
-  if (reikt(h.gebaar)) {
-    if (h.reik) vanuitLijf(h, h.reik, schaal, s.doel);
-    else s.doel.set(zonderDoel(h.gebaar, gereedschap));
-  }
-  maakPlan(h.gebaar, s.sinds, gereedschap, s.doel);
-  volgPlan(s.plan, sec, meteen);
-}
-
 function zetBagage(s: Toestand, h: Personagehouding, drager: Drager) {
   // Met een fiets in de hand blijven koffer, stok en dweil even weg.
   const thuis = 1 - Math.min(1, s.rit.rijdt + s.rit.duwt);
@@ -248,6 +238,7 @@ function zetGezicht(s: Toestand, h: Personagehouding, uit: Float32Array, begin: 
   uit[begin + 9] = vloerOnder(s.traploop, h, 0, s.loopt);
   uit[begin + 10] = vloerOnder(s.traploop, h, 1, s.loopt);
   uit[begin + 11] = s.zit > AF ? 1 : 0;
+  uit.set(s.handen.vingers, begin + 12);
 }
 
 /** Onthoudt per persoon waar die mee bezig is en maakt er elk beeld een skelet van. `eigen` (0 tot 1) houdt mensen uit de maat. */
@@ -285,6 +276,7 @@ export function maakBeweger(eigen: number) {
       lijf.hoek = s.rit.hoek + draai;
       lijf.schaal = drager.schaal;
       lijf.hoofd = drager.hoofd;
+      s.handen.wieg(pose);
       zetBotten(pose, lijf);
       zetBagage(s, h, drager);
       const slok = vloeiend(s.lagen[VASTHOUDEN.koffie]!) * slokdeel(s.tijd, s.eigen, s.duur[VASTHOUDEN.koffie]!);

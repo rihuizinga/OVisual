@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { laadLuchtfoto } from '@/lib/3d/omgeving/kaartbeeld';
+import { laadLuchtfoto } from '@/lib/3d/omgeving/luchtfoto';
+import { metSneeuw } from '@/lib/3d/omgeving/sneeuw';
 import { bouwSporen } from '@/lib/3d/spoor/bouwSporen';
 import type { Materialen } from '@/lib/3d/spoor/materialen';
 import { herhaal, stroken } from '@/lib/3d/spoor/vlakken';
@@ -29,7 +30,7 @@ export function bouwGrondfoto(plek: Coordinaat, straal: number, y: number, klaar
   }, pixels);
   const vlak = new THREE.Mesh(
     new THREE.PlaneGeometry(straal * 2, straal * 2).rotateX(-Math.PI / 2),
-    new THREE.MeshStandardMaterial({ map: foto, roughness: 0.9 }),
+    metSneeuw(new THREE.MeshStandardMaterial({ map: foto, roughness: 0.9 })),
   );
   vlak.position.y = y;
   vlak.receiveShadow = true;

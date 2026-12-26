@@ -85,9 +85,12 @@ en grond uit de luchtfoto (WMS, max. 2048 pixels per verzoek). Treinen ontstaan 
 de zijaanzichten van NS (`vt.ns-mlab.nl`), die de server doorgeeft; ze staan bewust
 niet in de repo.
 
-Twee stijlen in 3D: Trein en Perron tonen het echte licht en weer van dit moment
-(`src/lib/zon.ts`, `sfeer.ts`), Station en Route zijn een lichte kaart
-(`kaartbeeld.ts`, lagen uit PDOK `brt/top10nl`).
+Eén filmische stijl in 3D: warm laag licht, echte daken uit de luchtfoto en wit alleen als het sneeuwt.
+- Van bovenaf (Route, Station) maakt `filmischeSfeer` het altijd licht genoeg; op de grond zie je het echte licht van nu.
+- Gevelkleuren zijn een schatting uit bouwjaar en hoogte (`bouwstijl.ts`): er is geen landelijke bron voor.
+- Ondergrondse stations (`lagen.ts`) krijgen een eigen hal. Wanden en plafond zijn nagemaakt, perrons en sporen zijn echt.
+- Lopen: vegen is de standaard, knoppen zijn een keuze (WCAG 2.5.7).
+- `PLAN.md` houdt bij wat de eigenaar wil en wat klaar is.
 
 Weer: Open-Meteo via `/api/weer`, tien minuten bewaard. Gratis versie heeft een
 daglimiet per internetadres en is niet voor commercieel gebruik. Bij uitval toont

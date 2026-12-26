@@ -1,5 +1,5 @@
 import type * as THREE from 'three';
-import { zetGloed } from '@/lib/3d/omgeving/lampen';
+import { zetGloed } from '@/lib/3d/licht/lampen';
 import type { Toneel } from '@/lib/3d/omgeving/toneel';
 import { maakMaterialen } from '@/lib/3d/spoor/materialen';
 import { maakProjectie } from '@/lib/3d/spoor/wereld';
@@ -71,7 +71,7 @@ export function maakLandschap({ toneel, baan, stations, begin, bijVerschuiving }
     },
     zetLampen(sterkte: number) {
       gloed = sterkte;
-      verte.gebouwen.zetStijl(false, sterkte);
+      verte.gebouwen.zetLampen(sterkte);
       zetGloed(toneel.scene, sterkte);
     },
     opruimen() {

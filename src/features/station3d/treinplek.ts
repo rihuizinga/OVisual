@@ -27,10 +27,10 @@ function zoekSpoor({ nummers }: Plattegrond, spoor: string | null, sporen: Punt[
 
 /** De plek van je trein, met de lampen en het vertrekbord die daar op het perron bij horen. */
 export function maakTreinplek({ beeld, plattegrond, spoor, vertrek }: Opzet) {
-  const { station, naar, lampen, scene } = beeld;
+  const { station, naar, lampen } = beeld;
   const { pad, begin } = zoekSpoor(plattegrond, spoor, station.treinsporen, naar);
   const bord = vertrek && maakVertrekbord(vertrek);
-  if (bord) scene.add(bord.groep);
+  if (bord) station.groep.add(bord.groep);
   const stand = { plek: maakPlekBijTrein(begin, station.perrons), half: HALVE_TREIN_M };
 
   /** Het bord hangt dwars over het perron, zodat je het leest als je langs de trein loopt. */
@@ -47,7 +47,7 @@ export function maakTreinplek({ beeld, plattegrond, spoor, vertrek }: Opzet) {
     const geladen = await laadTrein(trein);
     if (!geladen || gestopt()) return false;
     const { groep, plekOp, midden } = zetOpPad(geladen, spoorpad, richting && naar([richting.lat, richting.lng]));
-    scene.add(groep);
+    station.groep.add(groep);
     stand.half = geladen.lengte / 2;
     stand.plek = maakPlekBijTrein(plekOp(midden), station.perrons);
     richtIn();
@@ -57,6 +57,8 @@ export function maakTreinplek({ beeld, plattegrond, spoor, vertrek }: Opzet) {
   richtIn();
   return {
     stand,
+    /** Hier kom je binnen als je gaat rondlopen: naast je trein, of midden in het station. */
+    begin: [begin.x, begin.z] as Punt,
     /** Laadt de trein en zet hem op het spoor; false als dat niet kan. */
     zetTrein: async (trein: TreinOpPerron | null, richting: Coordinaat | null, gestopt: () => boolean) =>
       trein && pad ? zetTrein(trein, pad, richting, gestopt) : false,

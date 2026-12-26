@@ -38,6 +38,23 @@ const naarGrijs = (kleur: THREE.Color, deel: number) => {
   return kleur.lerp(new THREE.Color(grijs * 0.95, grijs, grijs * 1.08), deel);
 };
 
+/** Lage zon geeft warm licht en lange schaduwen; lager dan dit zie je van bovenaf te weinig. */
+const FILMZON = [10, 24] as const;
+const MEESTE_WOLKEN = 0.3;
+const GOUDEN_NEVEL = new THREE.Color('#ffc993');
+
+/**
+ * Voor het overzicht: de zon staat aan de goede kant en het weer klopt, maar
+ * het blijft altijd licht genoeg om de weg te vinden, met laag warm licht.
+ */
+export function filmischeSfeer(stand: Zonnestand, weer: Weer | null): Sfeer {
+  const helder = weer && { ...weer, bewolking: Math.min(weer.bewolking, MEESTE_WOLKEN), mist: false };
+  const sfeer = bepaalSfeer({ ...stand, hoogte: THREE.MathUtils.clamp(stand.hoogte, ...FILMZON) }, helder);
+  sfeer.horizon.lerp(GOUDEN_NEVEL, 0.45).multiplyScalar(1.25);
+  sfeer.boven.multiplyScalar(1.3);
+  return sfeer;
+}
+
 /** Zet zonnestand en weer om in licht, lucht en nevel. */
 export function bepaalSfeer(stand: Zonnestand, weer: Weer | null): Sfeer {
   const na = Math.max(1, TIJDEN.findIndex(([hoogte]) => hoogte >= stand.hoogte));

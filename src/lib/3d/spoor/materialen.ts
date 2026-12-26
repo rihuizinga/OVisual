@@ -57,20 +57,15 @@ export function maakMaterialen() {
     schacht: standaard({ color: '#4a4d52', roughness: 0.9, side: THREE.BackSide }),
     onzichtbaar: standaard({ visible: false }),
     lamp: standaard({ color: '#fff1d0', emissive: '#ffd79a', emissiveIntensity: 3, userData: { gloed: 3 } }),
+    hal: {
+      wand: standaard({ color: '#b9b4aa', roughness: 0.55, side: THREE.BackSide }),
+      plafond: standaard({ color: '#8d8f90', roughness: 0.8, side: THREE.BackSide }),
+      vloer: standaard({ color: '#4b4845', roughness: 1, side: THREE.BackSide }),
+      /** Aan de kopse kanten loopt de tunnel het donker in. */
+      opening: standaard({ visible: false }),
+    },
     hek: standaard({ color: '#bcd3dd', roughness: 0.1, transparent: true, opacity: 0.35, side: THREE.DoubleSide }),
   };
 }
 
 export type Materialen = ReturnType<typeof maakMaterialen>;
-
-/** Effen, lichte perrons en sporen voor de kaart; anders de echte tegels en het grind. */
-export function zetKaartkleuren({ perron, grind, biels }: Materialen, alsKaart: boolean) {
-  const delen = [[perron[0]!, '#fbfaff'], [perron[1]!, '#b3aece'], [grind, '#c9c4dc'], [biels, '#a59fbd']] as const;
-  for (const [materiaal, kaartkleur] of delen) {
-    materiaal.userData.echt ??= { map: materiaal.map, kleur: materiaal.color.clone() };
-    const { map, kleur } = materiaal.userData.echt as { map: THREE.Texture | null; kleur: THREE.Color };
-    materiaal.map = alsKaart ? null : map;
-    materiaal.color.set(alsKaart ? kaartkleur : kleur);
-    materiaal.needsUpdate = true;
-  }
-}

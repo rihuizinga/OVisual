@@ -7,6 +7,7 @@ import type { Toneel } from './toneel';
 import { maakGevel } from './gevel';
 import type { Punt } from '../spoor/spoorpad';
 import { STRAAL_M } from '../spoor/wereld';
+import { zetBouwstijl } from './gebouwgegevens';
 import { splitsOverSpoor, zoekMaaiveld } from './gebouwtegel';
 
 const BRON = 'https://api.pdok.nl/kadaster/3d-basisvoorziening/ogc/v1/collections/gebouwen/3dtiles';
@@ -14,9 +15,9 @@ const BRON = 'https://api.pdok.nl/kadaster/3d-basisvoorziening/ogc/v1/collection
 export interface Gebouwen {
   tegels: TilesRenderer;
   ververs: () => void;
-  /** De hal ligt over het spoor: weg bij de trein, dicht vanaf het perron, doorzichtig van boven. */
-  toonHal: (vanaf: 'trein' | 'perron' | 'station') => void;
-  zetStijl: (alsKaart: boolean, lampen: number) => void;
+  /** De hal ligt over het spoor en staat bij je trein of je route in de weg. */
+  toonHal: (aan: boolean) => void;
+  zetLampen: (sterkte: number) => void;
   /** Schuift alles op naar een nieuw middelpunt, voor een camera die meereist. */
   verplaats: (midden: Coordinaat, luchtfoto: THREE.Texture) => void;
   opruimen: () => void;
@@ -69,7 +70,7 @@ export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij 
   const { camera, renderer, vraagBeeld } = toneel;
   const tegels = maakTegels(camera);
   const stand = {
-    kaart: { value: 0 }, lampen: { value: 0 }, luchtfoto: { value: luchtfoto }, fotomaat: { value: fotomaat }, vrij: { value: vrij },
+    lampen: { value: 0 }, luchtfoto: { value: luchtfoto }, fotomaat: { value: fotomaat }, vrij: { value: vrij },
   };
   const gevels = [maakGevel(false, stand), maakGevel(true, stand)];
 
@@ -88,6 +89,7 @@ export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij 
       if (!(deel instanceof THREE.Mesh)) return;
       const matrix = new THREE.Matrix4().multiplyMatrices(wereldNaarStation, deel.matrixWorld);
       if (maaiveld === null) maaiveld = zoekMaaiveld(deel, matrix);
+      zetBouwstijl(deel);
       deel.material = splitsOverSpoor(deel, matrix, spoorpunten(), perrons) ? gevels : gevels[0]!;
       deel.castShadow = deel.receiveShadow = true;
     });
@@ -111,17 +113,11 @@ export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij 
       maaiveld = maaiveldVan(tegels.group, wereldNaarStation) ?? maaiveld;
       plaats();
     },
-    toonHal(vanaf) {
-      const hal = gevels[1]!;
-      hal.visible = vanaf !== 'trein';
-      hal.opacity = vanaf === 'perron' ? 1 : 0.22;
-      hal.transparent = hal.opacity < 1;
-      hal.depthWrite = !hal.transparent;
-      hal.needsUpdate = true;
+    toonHal(aan) {
+      gevels[1]!.visible = aan;
     },
-    zetStijl(alsKaart, lampen) {
-      stand.kaart.value = alsKaart ? 1 : 0;
-      stand.lampen.value = lampen;
+    zetLampen(sterkte) {
+      stand.lampen.value = sterkte;
     },
     opruimen() {
       tegels.dispose();

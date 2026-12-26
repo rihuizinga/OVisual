@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import type { PadPlek, Punt } from '@/lib/3d/spoor/spoorpad';
 import { ligtIn, PERRON_Y } from '@/lib/3d/spoor/wereld';
 
-export type Kijkpunt = 'route' | 'trein' | 'perron' | 'station';
+export type Kijkpunt = 'route' | 'trein' | 'perron' | 'binnen' | 'station';
+
+export const isVanBoven = (punt: Kijkpunt) => punt === 'station' || punt === 'route';
 
 /** Punt ten opzichte van de trein: vooruit, naar de perronkant en omhoog. */
 export type PlekBijTrein = (vooruit: number, opzij: number, hoog: number) => THREE.Vector3;
@@ -38,8 +40,8 @@ export function standBijRoute(punten: THREE.Vector3[], minstens: number, verhoud
 }
 
 /** `half` is de halve treinlengte. */
-export function camerastand(punt: Exclude<Kijkpunt, 'route'>, plek: PlekBijTrein, half: number): Camerastand {
+export function camerastand(punt: Exclude<Kijkpunt, 'route' | 'binnen'>, plek: PlekBijTrein, half: number): Camerastand {
   if (punt === 'trein') return { van: plek(half + 16, 11, 6), naar: plek(half - 9, 0, 2.2) };
   if (punt === 'perron') return { van: plek(half * 0.35, 4.6, PERRON_Y + 1.7), naar: plek(half * 0.75, 1.8, 2.6) };
-  return { van: new THREE.Vector3(-150, 230, 330), naar: new THREE.Vector3() };
+  return { van: new THREE.Vector3(-120, 125, 235), naar: new THREE.Vector3(0, 0, 20) };
 }

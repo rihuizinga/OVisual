@@ -39,7 +39,7 @@ export function maakVerte(toneel: Toneel, baan: Baan, begin: number, bijVerschui
   const gebouwen = laadGebouwen({
     midden: anker.midden, luchtfoto: grond.foto, fotomaat: STRAAL_M * 2, spoorpunten: () => stuk.punten, perrons: [], toneel, vrij: VRIJ_M,
   });
-  gebouwen.toonHal('trein');
+  gebouwen.toonHal(false);
   scene.add(grond.vlak, gebouwen.tegels.group);
 
   function verschuif(nieuw: Anker, foto: typeof grond) {

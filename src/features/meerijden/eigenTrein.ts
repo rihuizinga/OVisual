@@ -1,5 +1,5 @@
 import type * as THREE from 'three';
-import { zetGloed } from '@/lib/3d/omgeving/lampen';
+import { zetGloed } from '@/lib/3d/licht/lampen';
 import type { PadPlek } from '@/lib/3d/spoor/spoorpad';
 import { laadTrein } from '@/lib/3d/trein/bouwTrein';
 import { maakRijdendeTrein, type RijdendeTrein } from '@/lib/3d/trein/rijdendeTrein';

@@ -1,16 +1,19 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { maakLicht } from './licht';
-import type { Sfeer } from './sfeer';
-import { maakTekenaar } from './tekenaar';
+import { maakLicht } from '../licht/licht';
+import type { Sfeer } from '../licht/sfeer';
+import { maakTekenaar } from '../licht/tekenaar';
 
 function maakRenderer(canvas: HTMLCanvasElement): THREE.WebGLRenderer {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   return renderer;
 }
+
+const LAAGSTE_CAMERA_Y = 1.5;
 
 interface Beweging {
   /** Loopt voor elk beeld. */
@@ -25,20 +28,29 @@ export function maakToneel(canvas: HTMLCanvasElement, { bijBeeld, beweegt }: Bew
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(50, 1, 0.3, 4000);
   const licht = maakLicht(scene, renderer);
-  const { vraagBeeld, zetGloed, opruimen } = maakTekenaar({
+  const { vraagBeeld, opruimen } = maakTekenaar({
     renderer, scene, camera,
     beweegt: () => licht.beweegt() || beweegt(),
     vooraf() {
       bijBeeld();
+      blijfBovenDeGrond();
       licht.volgCamera(camera);
     },
   });
 
   const bediening = new OrbitControls(camera, canvas);
+  // Met twee vingers schuif je over de grond, niet erdoorheen.
+  bediening.screenSpacePanning = false;
   bediening.maxPolarAngle = Math.PI / 2 - 0.02;
   bediening.minDistance = 3;
   bediening.maxDistance = 900;
   bediening.addEventListener('change', vraagBeeld);
+
+  function blijfBovenDeGrond() {
+    if (camera.position.y >= LAAGSTE_CAMERA_Y) return;
+    camera.position.y = LAAGSTE_CAMERA_Y;
+    if (bediening.enabled) camera.lookAt(bediening.target);
+  }
 
   return {
     scene,
@@ -49,11 +61,8 @@ export function maakToneel(canvas: HTMLCanvasElement, { bijBeeld, beweegt }: Bew
     belicht: licht.belicht,
     zetHemel: licht.zetHemel,
     zetOnderKap: licht.zetOnderKap,
-    /** Echt licht en weer, of het heldere licht van de kaart. */
-    zetLicht(sfeer: Sfeer, alsKaart: boolean) {
-      renderer.toneMapping = alsKaart ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping;
-      zetGloed(!alsKaart);
-      licht.zetLicht(sfeer, alsKaart);
+    zetLicht(sfeer: Sfeer, ondergronds: boolean) {
+      licht.zetLicht(sfeer, ondergronds);
       vraagBeeld();
     },
     kijk(van: THREE.Vector3, naar: THREE.Vector3) {

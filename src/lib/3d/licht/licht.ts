@@ -1,12 +1,11 @@
 import * as THREE from 'three';
+import { SNEEUW } from '../omgeving/sneeuw';
 import { maakLucht } from './lucht';
 import { maakNeerslag } from './neerslag';
 import type { Sfeer } from './sfeer';
 import { maakSpiegeling } from './spiegeling';
 
-const KAARTLUCHT = '#dfe4f8';
 const ZONAFSTAND = 280;
-const KAARTZON = new THREE.Vector3(-0.5, 0.7, 0.5);
 
 function maakZon(): THREE.DirectionalLight {
   const zon = new THREE.DirectionalLight();
@@ -26,37 +25,34 @@ interface Lichtbron {
   zonkant: THREE.Vector3;
 }
 
-function lichtAlsKaart({ scene, nevel, zon, hemel, zonkant }: Lichtbron, sfeer: Sfeer) {
-  scene.background = nevel.color.set(KAARTLUCHT);
-  [nevel.near, nevel.far] = [600, 1800];
-  scene.environmentIntensity = 0;
-  zon.color.set('#fffaf0');
-  zon.intensity = 2.1;
-  zon.shadow.intensity = 0.3;
-  hemel.color.set('#ffffff');
-  hemel.groundColor.set('#cfc6ea');
-  hemel.intensity = 2;
-  // Ook 's nachts blijft de kaart leesbaar; overdag kloppen de schaduwen.
-  zonkant.copy(sfeer.lampen < 0.5 ? sfeer.zon : KAARTZON).setY(Math.max(0.55, sfeer.zon.y)).normalize();
+/** In een ondergrondse hal komt al het licht van de lampen. */
+function lichtOnderDeGrond({ scene, nevel, zon, hemel }: Lichtbron) {
+  scene.background = nevel.color.set('#0c0d10');
+  [nevel.near, nevel.far] = [60, 330];
+  scene.environmentIntensity = 0.12;
+  zon.intensity = 0;
+  hemel.color.set('#fff1dc');
+  hemel.groundColor.set('#7d766e');
+  hemel.intensity = 1.5;
 }
 
-function lichtInHetEcht({ scene, nevel, zon, hemel, zonkant }: Lichtbron, sfeer: Sfeer) {
+function lichtBuiten({ scene, nevel, zon, hemel, zonkant }: Lichtbron, sfeer: Sfeer) {
   scene.background = null;
   nevel.color.copy(sfeer.horizon).lerp(sfeer.boven, 0.35);
   [nevel.near, nevel.far] = sfeer.nevel;
-  scene.environmentIntensity = 0.9;
+  scene.environmentIntensity = 0.55;
   zon.color.copy(sfeer.licht);
   zon.intensity = sfeer.lichtsterkte;
   zon.shadow.intensity = 1;
-  hemel.color.copy(sfeer.boven).lerp(new THREE.Color('#ffffff'), 0.35);
+  hemel.color.copy(sfeer.boven).lerp(sfeer.horizon, 0.6).lerp(new THREE.Color('#ffffff'), 0.25);
   hemel.groundColor.set('#57504c');
-  hemel.intensity = sfeer.hemelsterkte;
+  hemel.intensity = sfeer.hemelsterkte * 1.25;
   zonkant.copy(sfeer.zon);
 }
 
 /** Zon, hemel, nevel en neerslag: alles wat de sfeer van het beeld bepaalt. */
 export function maakLicht(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
-  const nevel = new THREE.Fog(KAARTLUCHT, 250, 1500);
+  const nevel = new THREE.Fog('#dfe4f8', 250, 1500);
   const lucht = maakLucht();
   const neerslag = maakNeerslag();
   const zon = maakZon();
@@ -78,12 +74,13 @@ export function maakLicht(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
       lucht.zetSfeer(sfeer);
       spiegeling.ververs(lucht.bol);
     },
-    zetLicht(sfeer: Sfeer, kaart: boolean) {
-      lucht.bol.visible = !kaart;
-      neerslag.groep.visible = !kaart && (sfeer.weer?.sterkte ?? 0) > 0;
+    zetLicht(sfeer: Sfeer, ondergronds: boolean) {
+      lucht.bol.visible = !ondergronds;
+      neerslag.groep.visible = !ondergronds && (sfeer.weer?.sterkte ?? 0) > 0;
       neerslag.zetWeer(sfeer.weer, sfeer.lampen);
-      const zetStijl = kaart ? lichtAlsKaart : lichtInHetEcht;
+      const zetStijl = ondergronds ? lichtOnderDeGrond : lichtBuiten;
       zetStijl({ scene, nevel, zon, hemel, zonkant }, sfeer);
+      SNEEUW.value = sfeer.weer?.neerslag === 'sneeuw' ? 1 : 0;
       belicht(zon.target.position.clone());
     },
     zetOnderKap: (onder: boolean) => neerslag.zetVrij(onder ? 15 : 0),

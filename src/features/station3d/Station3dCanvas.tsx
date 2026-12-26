@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNu } from '@/lib/useNu';
 import type { Weer } from '@/services/ov/types';
 import type { Kijkpunt } from './camerastanden';
+import { Loopknoppen } from './Loopknoppen';
 import { maakStation3d, type Opdracht } from './maakStation3d';
 import { Routeprofiel } from './Routeprofiel';
 import styles from './Station3dScherm.module.css';
@@ -15,6 +16,7 @@ const KIJKPUNTEN: { punt: Kijkpunt; label: string }[] = [
   { punt: 'route', label: 'Route' },
   { punt: 'trein', label: 'Trein' },
   { punt: 'perron', label: 'Perron' },
+  { punt: 'binnen', label: 'Binnen' },
   { punt: 'station', label: 'Station' },
 ];
 
@@ -65,6 +67,7 @@ export function Station3dCanvas({ naam, weer, plattegrond, trein, spoor, richtin
 
   const zichtbaar = KIJKPUNTEN.filter(({ punt }) => {
     if (punt === 'route') return looproute !== null;
+    if (punt === 'binnen') return plattegrond.perrons.some(({ soort }) => soort === 'trein');
     return punt === 'station' || stand !== 'zonder-trein';
   });
 
@@ -74,6 +77,7 @@ export function Station3dCanvas({ naam, weer, plattegrond, trein, spoor, richtin
       <div className={styles.kader}>
         <div ref={houder} className={styles.beeld} role="img" aria-label={`${naam} in 3D`} />
         {stand === 'laden' && <p className={styles.laden} role="status">Station opbouwen…</p>}
+        {kijkpunt === 'binnen' && <Loopknoppen onStuur={(invoer) => beeld.current?.stuur(invoer)} />}
         <div className={styles.knoppen} role="group" aria-label="Kijk naar">
           {zichtbaar.map(({ punt, label }) => (
             <button key={punt} type="button" aria-pressed={kijkpunt === punt} onClick={() => kies(punt)}>{label}</button>

@@ -1,4 +1,4 @@
-import { bepaalSfeer } from '@/lib/3d/omgeving/sfeer';
+import { bepaalSfeer } from '@/lib/3d/licht/sfeer';
 import { maakToneel } from '@/lib/3d/omgeving/toneel';
 import { zonnestand } from '@/lib/zon';
 import type { Stopmoment, TreinOpPerron, Weer } from '@/services/ov/types';

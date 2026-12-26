@@ -9,6 +9,7 @@ import { herhaal, plaat } from '../spoor/vlakken';
 import { ligtIn, PERRON_Y, VERDIEPING_M, type Projectie } from '../spoor/wereld';
 import { bouwKappen } from './bouwKappen';
 import { bouwPijlborden, bouwTrappen, maakTrappen, trapgat } from './bouwTrappen';
+import { straatlaag } from './lagen';
 import { binnenkant, lengteas } from './vorm';
 
 const VEILIGE_RAND_M = 0.9;
@@ -72,11 +73,21 @@ export interface Stationsdelen {
   kappen: THREE.Object3D[];
   /** Spoornummers en pijlen bij trappen. */
   borden: THREE.Object3D;
+  pijlborden: THREE.Object3D;
+  spoorborden: THREE.Object3D;
+}
+
+/** three.js meldt een fout als je niets toevoegt; een station zonder trappen heeft geen pijlborden. */
+function groepeer(delen: THREE.Object3D[]): THREE.Group {
+  const groep = new THREE.Group();
+  if (delen.length > 0) groep.add(...delen);
+  return groep;
 }
 
 const bovengronds = <T extends { hoogte: number }>(lijst: T[]) => lijst.filter(({ hoogte }) => hoogte >= 0);
 
-export function bouwStation(plattegrond: Plattegrond, naar: Projectie, eigen: string[], materialen: Materialen): Stationsdelen {
+export function bouwStation(kaart: Plattegrond, naar: Projectie, eigen: string[], materialen: Materialen): Stationsdelen {
+  const plattegrond = straatlaag(kaart);
   const lijnen = bovengronds(plattegrond.sporen).map(({ soort, lijn }) => ({ soort, lijn: lijn.map(naar) }));
   const vlakken = bovengronds(plattegrond.perrons).map(({ vlak, soort }) => ({ soort, vlak: vlak.map(naar) }));
   const perrons = vlakken.filter(({ soort }) => soort === 'trein').map(({ vlak }) => vlak);
@@ -94,7 +105,9 @@ export function bouwStation(plattegrond: Plattegrond, naar: Projectie, eigen: st
   const kappen = bouwKappen(plattegrond.kappen.map(({ vlak }) => vlak.map(naar)), materialen);
 
   const borden = new THREE.Group();
-  borden.add(...bouwPijlborden(opgangen), ...bouwBorden(plattegrond.nummers, naar, eigen));
+  const pijlborden = groepeer(bouwPijlborden(opgangen));
+  const spoorborden = groepeer(bouwBorden(plattegrond.nummers, naar, eigen));
+  borden.add(pijlborden, spoorborden);
 
   const groep = new THREE.Group();
   groep.add(
@@ -107,5 +120,5 @@ export function bouwStation(plattegrond: Plattegrond, naar: Projectie, eigen: st
     borden,
   );
   const treinsporen = lijnen.filter(({ soort }) => soort === 'trein').map(({ lijn }) => lijn);
-  return { groep, perrons, treinsporen, gaten, kappen, borden };
+  return { groep, perrons, treinsporen, gaten, kappen, borden, pijlborden, spoorborden };
 }

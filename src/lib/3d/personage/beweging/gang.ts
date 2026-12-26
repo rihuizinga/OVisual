@@ -1,6 +1,7 @@
 import { klem, meng } from '@/lib/rekenen/getal';
 import { BAL_Z, BOVENBEEN, ENKEL_Y, HEUP, HIEL_Z, ONDERBEEN } from '../vorm/skelet';
 import { GEWOON, type Aard } from './aard';
+import { zwaaiArmen } from './hand/zwaaien';
 import { POSE, VOET, type Pose } from './pose';
 
 const TAU = Math.PI * 2;
@@ -235,25 +236,6 @@ function belast(fase: number, snelheid: number, opTrap: boolean, wandelt: number
   return over * (1 - zacht(0, 0.45 - 0.2 * ren, w)) + zacht(0.6 + 0.2 * ren, 1, w);
 }
 
-function zetArmen(p: Pose, fase: number, snelheid: number, ren: number, aard: Aard) {
-  const hard = sprint(snelheid);
-  const uit = (0.12 + 0.2 * Math.min(1.6, snelheid)) * aard.zwaai * (1 - ren) + (0.72 + 0.3 * hard) * ren;
-  for (const [arm, kant] of [
-    [POSE.armL, -1],
-    [POSE.armR, 1],
-  ] as const) {
-    const zwaai = kant * Math.cos(TAU * (fase - 0.04));
-    p[arm] = zwaai * uit + 0.04 - 0.12 * ren;
-    p[arm + 1] = -0.12 + (0.1 + 0.16 * hard) * ren;
-    p[arm + 2] = 0.12 + 0.3 * ren;
-    p[arm + 3] = (0.26 + aard.elleboog + 0.2 * Math.max(0, zwaai) * uit * 2) * (1 - ren) + (1.5 + 0.25 * zwaai) * ren;
-    p[arm + 4] = 0.1;
-    p[arm + 5] = 0.05;
-    p[arm + 6] = 0;
-    p[arm + 7] = 0.45 + 0.75 * ren;
-  }
-}
-
 /**
  * Eén moment van lopen of rennen. `helling` is meters omhoog per meter vooruit, zoals op een trap.
  * `vast` is hoe ver links en rechts verschoven staan om op hun plek te blijven als de pas verandert.
@@ -296,5 +278,5 @@ export function zetGang(p: Pose, fase: number, snelheid: number, helling: number
   p[POSE.hoofdKnik] = 0.03 - aard.rug * 0.8 * (1 - ren) + 0.2 * ren - (Math.abs(helling) > 0.15 ? 0.22 : 0);
   p[POSE.hoofdDraai] = -(0.09 + 0.13 * hard) * kracht * Math.cos(TAU * fase);
   p[POSE.wapper] = 0.12 * kracht + 0.25 * ren;
-  zetArmen(p, fase, snelheid, ren, aard);
+  zwaaiArmen(p, fase, snelheid, ren, hard, aard);
 }

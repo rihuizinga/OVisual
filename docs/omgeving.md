@@ -80,11 +80,13 @@ bron en niet na onze bewerking. Het lag aan de kleur per vlakje. Nu geldt: tot 1
 geeft een plat stukje op een huis met kap dakleer en een schuin randje op een plat gebouw geen pannen. Platte daken zijn grijs, want in de
 volle zon worden ze anders wit. Vreemd gevouwen kappen komen uit de bron zelf; die laten we staan.
 
-## Meteen straten in Delft
+## Meteen in Delft
 
-De server moet na een herstart de straat eerst bij PDOK ophalen, en dat duurt lang. Daarom komt de straat van Delft met de website mee:
-`src/services/omgeving/kaarten/DT.json`, zo'n 190 kB ingepakt, met straten, water, groen en alles wat op straat staat, tot 420 meter
-van het station. `vasteKaart.ts` leest het; ontbreekt het bestand of lukt het niet, dan komt alles gewoon van de server.
+De server moet na een herstart alles eerst zelf ophalen, en dat duurt lang. Daarom komt Delft met de website mee:
+`src/services/omgeving/kaarten/DT.json`, zo'n 240 kB ingepakt, met de plattegrond, straten, water, groen, alles wat op straat staat (tot
+420 meter van het station) en de namen van de zaken. `vasteKaart.ts` leest het; lukt dat niet, dan komt alles gewoon van de server.
+- Openingstijden zitten er niet in, want die veranderen. De server krijgt 0,8 seconde om ze te geven; daarna gaat de wereld open met
+  gewone tijden, en dat staat er dan bij.
 - Vernieuwen, of een station toevoegen: `node scripts/omgeving/vasteKaart.ts DT`. Doe dit een paar keer per jaar; de datum staat erin.
 - Gebouwen passen hier niet in: de tegels rond het station zijn samen ruim 9 MB. Die komen rechtstreeks van het Kadaster.
 - De straat wacht niet op de luchtfoto. Eerst ligt hij er in gewone kleuren, daarna neemt hij de tint van de foto over.

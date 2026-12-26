@@ -119,8 +119,7 @@ export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij 
     knipInVakken(deel);
   };
   const aankleder = maakAankleder({
-    wereldNaarStation: plek.wereldNaarStation,
-    zetNeer: plek.zet,
+    wereldNaarStation: plek.wereldNaarStation, zetNeer: plek.zet, camera: () => camera.position,
     bijNieuweVorm(deel) {
       geefMateriaal(deel, new THREE.Matrix4());
       plek.plaats();

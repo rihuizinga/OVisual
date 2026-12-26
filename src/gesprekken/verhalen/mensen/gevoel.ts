@@ -188,7 +188,7 @@ export default [
       { weerzien: 'Hoi! Pas op, het is glad. Nee hoor, het is niet glad. Ik zei gewoon hoi.' }],
     eindonthoud: ['neutraal',
       'Doe ik. Ik heb het ook getekend. Papa is de blauwe en mama is de groene en ik lig in bed, dus mij zie je niet.',
-      { weerzien: 'Mijn tekening hangt nu op twee plekken! Mama heeft hem gekopieerd. Papa zegt dat zijn benen te kort zijn.' }],
+      { weerzien: 'Ik heb een nieuwe tekening! Nu sta ik er wel op. Ik ben de grootste, want ik was als eerste klaar.' }],
   }),
 
   gesprek('honderd-waaroms', { over: 'grappig', kenmerk: 'metOuder', leeftijd: ['kind'], titel: 'Een kind dat alles wil weten' }, {

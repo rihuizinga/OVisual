@@ -1,19 +1,18 @@
 import { gesprek } from '@/lib/gesprek/schrijf';
 
-/** Mensen in en over Delft. Wat hier over de stad staat, klopt. */
+/** Mensen in en rond Delft. Over de stad zelf beweren ze niets. */
 export default [
-  gesprek('molen-op-tunnel',
-    { over: 'delft', titel: 'De molen boven de tunnel', leeftijd: ['oud',
-      'volwassen'], aard: ['nuchter', 'uitbundig', 'grappig'], als: { station: ['DT'] } }, {
-    begin: ['blij', 'Wist je dat er vlak bij dit station een molen staat die ze een meter hebben opgetild? Met alles erop en eraan.', {
+  gesprek('molen-omhoog',
+    { over: 'steden', titel: 'De molen die omhoogging', leeftijd: ['oud', 'volwassen'], aard: ['nuchter', 'uitbundig', 'grappig'] }, {
+    begin: ['blij', 'Heb jij weleens een molen omhoog zien gaan? Een hele, een meter de lucht in, met alles erop en eraan? Ik wel.', {
      'Een hele molen? Waarom?': 'waarom', 'Dat geloof ik niet.': 'geloof', 'Waaide het niet genoeg?': 'waait' }],
-    geloof: ['neutraal', 'Molen De Roos. Zoek maar op. Ik heb het met eigen ogen gezien, en ik was mijn bril niet vergeten.', {
+    geloof: ['neutraal', 'Mijn man ook niet, en hij stond ernaast. Ik had mijn bril op. Hij had de zijne in zijn hand.', {
      'Waarom deden ze dat?': 'waarom', 'Hoe til je een molen op?': 'vijzel' }],
     waait: ['blij', 'Ha! Nee, hij moest aan de kant, maar een molen kan niet aan de kant. Dus ging hij omhoog.', {
      'Voor wat?': 'waarom', 'Hoe doe je zoiets?': 'vijzel' }],
-    waarom: ['neutraal', 'De spoortunnel loopt er vlak onderlangs.',
-      'Vroeger denderden de treinen hier over een viaduct, zo langs de slaapkamers. Dat is sinds 2015 weg.', {
-     'Woonde jij aan dat viaduct?': 'viaduct', 'En die molen dan?': 'vijzel' }],
+    waarom: ['neutraal',
+      'Er kwam bij ons een tunnel onderdoor, voor de trein. Tot die tijd denderde hij boven de grond, zo langs de slaapkamers.', {
+     'Woonde jij zo dicht op dat spoor?': 'viaduct', 'En die molen dan?': 'vijzel' }],
     vijzel: ['neutraal', 'Met vijzels. Heel langzaam. Er mocht geen barst in komen.',
       'De molenaar stond ernaast zoals je bij je kind op de eerste hulp staat.', {
      'En, nog barsten?': 'barst', 'Heb je er lang staan kijken?': 'kijken' }],
@@ -27,16 +26,16 @@ export default [
       'Iedere dag een uur. Er stond een heel groepje mannen met de handen op de rug. Ik ben er de enige vrouw geworden. Erelid.', {
      "Wat deed zo'n club?": 'eindclub',
       'Handen ook op de rug?': ['eindclub', 'Op de rug, ja. Er was er één die ze in zijn zakken had, maar die kwam uit Rotterdam.'] }],
-    barst: ['blij', 'Geen barst. Hij maalt nog gewoon. Je kunt er meel kopen, en als je brood mislukt, ligt het dus aan jou.', {
-     'Ik ga erheen.': 'eindmeel', 'Dat risico neem ik.': 'eindmeel2' }],
+    barst: ['blij', 'Geen barst. Hij draait weer alsof er niks is gebeurd. Ik heb er een zak meel gekocht, uit beleefdheid. Ik bak nooit.',
+      { 'Dan moet je nu wel.': 'eindmeel', 'Geef mij die zak maar.': 'eindmeel2' }],
     eindstil: ['neutraal', 'Soms. Dan zet ik een kopje tegen een ander kopje aan. Even maar.',
       { weerzien: 'Mijn kleinzoon heeft een oude treinopname gevonden. Kopjes in de kast en al. Ik sliep als een roos.' }],
     eindzin: ['blij', 'Precies, en toen bleek dat hij al die jaren niks te zeggen had. Grapje. Hij kan er wel om lachen.',
-      { weerzien: 'Daar ben je! Weet je nog, dat viaduct? Ik praat nog steeds in korte stukken. Merk je?' }],
+      { weerzien: 'Daar ben je! Weet je nog, van die trein langs het raam? Ik praat nog steeds in korte stukken. Merk je?' }],
     eindclub: ['neutraal', 'Knikken. Soms zei iemand: zo. En dan ging je naar huis met het idee dat je had meegewerkt.',
       { weerzien: 'De club bestaat nog. We kijken nu naar een nieuwe riolering. Niet van hetzelfde niveau.' }],
-    eindmeel: ['blij', 'Doe de groeten. Van die mevrouw die altijd in de weg stond, dan weten ze het wel.',
-      { weerzien: 'En, ben je bij de molen geweest? Je hebt geen meel op je jas, dus ik denk van niet.' }],
+    eindmeel: ['blij', 'Dat zegt mijn man ook. Die zak staat op het aanrecht en hij kijkt naar me. De zak, bedoel ik.',
+      { weerzien: 'Ik heb gebakken, van dat meel! Het werd een soort dakpan. Maar wel een dakpan met karakter.' }],
     eindmeel2: ['blij', 'Moedig. Dan geef ik je mijn recept, uit mijn hoofd. Half om half, en langer kneden dan je zin in hebt.',
       { weerzien: 'En? Is het brood gerezen? Zeg eerlijk. Bij ons was het de derde keer pas raak.' }],
   }),
@@ -87,36 +86,36 @@ export default [
       { 'Waar stond je toen?': 'hoe', 'Hoelang praatte je al tegen niemand?': 'niemand' }],
     niemand: ['blij', 'Een minuut of vier. Er stond wel een meneer met een hondje. Hij heeft een vraag gesteld, een goede ook.', {
      'Wat vroeg hij?': 'scheef', 'Dan heb je nu een groep van één.': 'eindhond' }],
-    hoe: ['neutraal',
-      'Bij de Oude Kerk. Die toren staat bijna twee meter uit het lood. Iedereen gaat dan een foto maken alsof hij hem tegenhoudt.', {
+    hoe: ['neutraal', 'Bij een oude toren. Ik vind dat hij scheef staat. Dus iedereen gaat dan een foto maken alsof hij hem tegenhoudt.', {
      'En waarom staat hij scheef?': 'scheef', 'Dan staan ze daar nog.': 'daar' }],
-    scheef: ['neutraal', 'Er is een gracht voor gedempt. Zachte grond.',
-      'Al tijdens het bouwen zakte hij en toen hebben ze hem er verder maar recht op gezet. Kijk maar, hij knikt.', {
-     'Een toren met een knik. Prachtig.': 'daar', 'Weet je ook iets over de andere kerk?': 'nieuwe' }],
+    scheef: ['neutraal',
+      'Zachte grond, zei ik. Dat zeg je hier van alles wat scheef is: torens, schuttingen, mijn oom. Niemand vraagt ooit door.', {
+     'Jij staat zelf ook wat scheef.': ['daar', 'Van dat bordje omhooghouden, de hele ochtend. O, dat bordje. Daar zit een pijl op.'],
+      'Wat vertel je nog meer?': 'nieuwe' }],
     nieuwe: ['neutraal',
-      "Daar ligt Willem van Oranje. En hij heeft een hondje aan zijn voeten, op het graf. Dat hondje krijgt meer foto's dan hij.", {
+      "Over een oud grafbeeld met een hondje aan de voeten. Ik ken alle jaartallen, maar dat hondje krijgt de meeste foto's.", {
      'Vertel dat straks aan je groep.': 'daar', 'Logisch. Het is een hondje.': 'eindhond' }],
     daar: ['verbaasd', 'Wacht. Er zit een ijssalon in de buurt. En het zonnetje kwam erdoor. O, ik weet precies waar ze zitten.', {
      'Ga maar gauw.': 'eindijs', 'En nu doen alsof het zo hoorde.': 'eindplan' }],
     eindruben: ['blij', 'Dat is bijna een levensles. Ik schrijf hem op: laat Ruben gewoon.',
       { weerzien: 'Ruben is terecht. Hij was bij iemand thuis. Hij had er thee gekregen en een deurbel gerepareerd.' }],
     eindhond: ['blij', 'Ja, het hondje wint altijd. Ik ga ze zoeken. Als je stickers ziet: wijs ze naar mij.',
-      { weerzien: 'Ik begin mijn rondleiding tegenwoordig bij het hondje op het graf. Niemand loopt meer weg.' }],
+      { weerzien: 'Ik begin mijn rondleiding tegenwoordig bij het stenen hondje. Niemand loopt meer weg.' }],
     eindijs: ['blij', 'En dan neem ik er zelf ook een. Een gids moet haar groep begrijpen.',
       { weerzien: "Ze zaten er, alle achttien. Ze hadden voor mij citroen besteld. Ik heb nog nooit zo'n fooi gehad." }],
     eindplan: ['blij', 'Dames en heren, en dan nu het onderdeel ijs! Ja. Zo doe ik het. Jij bent een natuurtalent.',
       { weerzien: 'Het onderdeel ijs zit nu vast in de rondleiding. Mijn baas denkt dat het geschiedenis is.' }],
   }),
 
-  gesprek('vermeer-zoeker',
-    { over: 'delft', titel: 'Zoeken naar een plek van Vermeer', leeftijd: ['volwassen',
+  gesprek('gele-lichtvlek',
+    { over: 'delft', titel: 'Zoeken naar een gele lichtvlek', leeftijd: ['volwassen',
       'oud', 'jong'], aard: ['dromerig', 'vriendelijk', 'verlegen'] }, {
-    begin: ['neutraal/kijken', 'Ik ben op zoek naar een lichtvlek. Geel, op een dak, in Delft. Wel van ongeveer 1660.', {
-     'Bedoel je een schilderij?': 'schilderij', 'Dan ben je wat laat.': 'laat', 'Waarom zoek je die?': 'waarom' }],
-    laat: ['blij', 'Ruim driehonderdzestig jaar. Mijn vrouw zegt dat ik altijd al wat traag van start ga.', {
-     'Zit die vlek op een schilderij?': 'schilderij', 'Is zij ook mee?': 'waarom' }],
+    begin: ['neutraal/kijken', 'Ik ben op zoek naar een lichtvlek. Geel, op een dak. Van een schilderij, dus hij is wel al een tijdje weg.',
+      { 'Van welk schilderij?': 'schilderij', 'Dan ben je wat laat.': 'laat', 'Waarom zoek je die?': 'waarom' }],
+    laat: ['blij', 'Een paar eeuwen. Mijn vrouw zegt dat ik altijd al wat traag van start ga.', {
+     'Wat is het voor schilderij?': 'schilderij', 'Is zij ook mee?': 'waarom' }],
     schilderij: ['neutraal',
-      'Gezicht op Delft, van Vermeer. Hij hangt in Den Haag, in het Mauritshuis. Ik ga nu staan waar hij stond, aan het water.', {
+      'Een heel oud stadsgezicht. Ik ben geen kenner, hoor. Maar ik denk dat ik weet waar die schilder stond, en daar ga ik nu staan.', {
      'Bestaat die plek nog?': 'plek', 'Wat hoop je te zien?': 'licht' }],
     waarom: ['neutraal',
       'Mijn vrouw had er een poster van boven haar bed in het ziekenhuis. Zij keek naar dat stukje geel en ik keek naar haar.', {
@@ -125,11 +124,10 @@ export default [
       'Ja. Ze is thuis, ze moppert op de tuin. Ze mag nog niet zo ver lopen. Dus ik ga vast vooruit en ik bel haar vanaf daar.', {
      'Laat haar het licht horen.': ['eindbel', 'Horen? Hoe klinkt licht dan? … Nou ja, zij zou het wel weten.'],
       'Wat ga je haar zeggen?': 'eindwoord' }],
-    plek: ['neutraal',
-      'De kade is er nog, aan de zuidkant van de stad. De poorten zijn weg, het water ligt anders. Maar de torens kloppen. Eén vooral.', {
+    plek: ['neutraal', 'Dat weet ik pas als ik er sta. Huizen komen en gaan. Ik zoek een stuk water en een toren, en dan ben ik warm.', {
      'En het licht?': 'licht', 'Hoe lang ga je er staan?': 'lang' }],
-    licht: ['blij', 'Voor in het beeld is het schaduw, een grote wolk. En verderop breekt de zon door.',
-      'Dat gebeurt hier dus gewoon nog steeds, elke week.', {
+    licht: ['blij',
+      'Voor in het beeld is het schaduw, een grote wolk. En verderop breekt de zon door. Dat zie ik thuis ook weleens, boven de schuur.', {
      'Dan moet je op de goede wolk wachten.': 'lang', 'Nu ga ik er ook op letten.': 'eindlet' }],
     lang: ['neutraal', 'Tot het klopt. Ik heb een krukje, twee krentenbollen en een vrije middag.', {
      'Eén krentenbol te veel.': 'eindkrent', 'Ik hoop op een gat in de wolken.': 'eindwolk' }],
@@ -149,22 +147,23 @@ export default [
   gesprek('laantje',
     { over: 'delft', titel: 'Het laantje waar de trein omheen moest', leeftijd: ['oud',
       'volwassen'], aard: ['grappig', 'nuchter', 'kortaf'] }, {
-    begin: ['blij', 'Weet je dat er ooit een spoorlijn is omgelegd voor één laantje? Bij Delft. Uit pure koppigheid.', {
+    begin: ['blij', 'Mijn opa vertelde altijd over een spoorlijn die om één laantje heen moest. Of het waar is? Ik hoop het zo.', {
      'Wiens laantje?': 'gaag', 'Mooi. Ik hou van koppig.': 'koppig',
-      'Een laantje, meer niet?': ['gaag', 'Meer niet. Maar het liep precies waar de rails moesten komen.'] }],
+      'Een laantje, meer niet?': ['gaag', 'Meer niet. Maar het lag precies waar de rails moesten komen, zei opa.'] }],
     koppig: ['blij', 'Dan ben je bij mij goed. Ik heb er een heel museum van, in mijn hoofd. Dit is het topstuk.', {
      'Laat dat topstuk maar zien.': 'gaag', 'Ben je zelf ook zo?': 'zelf' }],
     gaag: ['neutraal',
-      'Van herbergier Van der Gaag. En in 1845 verkocht hij het. Niet aan het spoor, maar aan een rijke heer uit het noorden.', {
+      'Van een herbergier, volgens opa. En die verkocht het. Niet aan het spoor, maar aan een rijke heer met een kwaaie kop.', {
      'Wat moest die met een laantje?': 'heer', 'Verkeerde koper dus.': ['heer', 'Voor het spoor wel. Voor het verhaal de allerbeste.'] }],
-    heer: ['blij', 'Niks! Hij was boos. Hij had een station gewild bij zijn landgoed en dat kreeg hij niet, zeggen ze.',
+    heer: ['blij', 'Niks! Hij was boos. Hij had een station gewild bij zijn landgoed en dat kreeg hij niet.',
       'Dus kocht hij het stukje grond dat zij nodig hadden.', {
      'Dat is kinderachtig.': 'bocht', 'Dat is geniaal.': 'bocht', 'Heeft hij gewonnen?': 'winnaar' }],
-    bocht: ['neutraal', 'Allebei. In 1847 hebben ze er een bocht omheen gelegd. Rails, dwarsliggers, alles. Voor één laantje.', {
+    bocht: ['neutraal',
+      'Allebei. En toen legden ze er een bocht omheen. Dat deed opa voor, met zijn vinger door de jus. Helemaal om de aardappel heen.', {
      'En die ligt er nog?': 'winnaar', 'Ik zou hebben toegegeven.': ['zelf', 'Ja, zo ben ik ook. Dat is het erge.'] }],
-    winnaar: ['blij', 'Een dag of vijf reden ze door die bocht. En toen gaf hij de grond ineens weg. Gratis.',
-      'Hij had zijn punt gemaakt, denk ik.', {
-     'Dan was het nooit om de grond.': 'eindpunt', 'Vijf dagen? Voor al dat werk?': 'eindvijf', 'Heb jij ook zo iemand?': 'zelf' }],
+    winnaar: ['blij',
+      'Een paar dagen reden ze door die bocht. En toen gaf hij de grond ineens weg. Gratis! Bij dat stuk sloeg opa altijd op tafel.', {
+     'Dan was het nooit om de grond.': 'eindpunt', 'Een paar dagen? Voor al dat werk?': 'eindvijf', 'Heb jij ook zo iemand?': 'zelf' }],
     zelf: ['neutraal',
       'Mijn zwager wil al jaren mijn schuur voor zijn boot. Ik zeg steeds misschien. Dat is geen nee en geen ja, dat is laf.', {
      'Waarom gun je het hem niet?': 'schuur', 'Zeg gewoon nee.': 'eindnee' }],
@@ -173,7 +172,7 @@ export default [
     eindpunt: ['neutraal', 'Nee. Hij wilde gehoord worden. Had iemand hem een kop koffie gegeven, dan was er nooit een bocht gekomen.',
       { weerzien: 'Ik heb het verhaal van het laantje aan mijn zwager verteld. Hij vroeg: gaat dit over de schuur?' }],
     eindvijf: ['blij', 'Voor al dat werk. En ik denk weleens aan de man die de laatste bout aandraaide. Die ging naar huis en was trots.',
-      { weerzien: 'Weet je nog, die bocht van vijf dagen? Ik heb een tuinhek gezet. Op de verkeerde plek. Ik dacht aan jou.' }],
+      { weerzien: 'Weet je nog, die bocht voor een paar dagen? Ik heb een tuinhek gezet. Op de verkeerde plek. Ik dacht aan jou.' }],
     eindnee: ['boos', 'Nee. … Zo. NEE. … Het smaakt een beetje naar azijn, maar je knapt ervan op.',
       { weerzien: 'Ik heb nee gezegd. En weet je wat hij zei? Oké. Oké! Daar lig ik dus zes jaar over wakker.' }],
     eindzeg: ['verbaasd', 'Dat ik… nee. Ik heb gewacht tot hij het zelf bedacht. Drie jaar. Dat is ook een soort bocht, hè.',

@@ -93,9 +93,8 @@ export function maakVerhuur(wereld: Fietswereld, groep: THREE.Object3D, { magHur
     /** Hier ga je staan om te huren; `null` als dat hier niet kan of als je al een huurfiets hebt. */
     plek: () => (stalling?.stalling.huur && !gehuurd && voorste() ? { ...sta(), hoek: sta().hoek - Math.PI } : null),
     dingen: () => (stalling?.stalling.huur ? [rek] : []),
-    /** Sta je met de huurfiets bij de verhuur, dan komt inleveren bovenaan. */
-    metInleveren: (ding: Bedienbaar): Bedienbaar =>
-      (dichtbij() ? { ...ding, handelingen: () => [inleveren, ...ding.handelingen()] } : ding),
+    /** Sta je met de huurfiets bij de verhuur, dan lever je hem daar in. */
+    inleverbalie: () => (dichtbij() ? [{ ...rek, bereik: INLEVEREN_M }] : null),
     opruimen: () => gehuurd?.fiets.opruimen(),
   };
 }

@@ -88,6 +88,31 @@ function maakDraaipunt(soort: Fietssoort, ...delen: THREE.Object3D[]) {
   return { draai, zet: (hoek: number) => void draai.quaternion.setFromAxisAngle(as, -hoek) };
 }
 
+function wereldpunt(deel: THREE.Object3D, [rechts, hoog, vooruit]: Fietspunt): Plaats {
+  const { x, y, z } = deel.localToWorld(new THREE.Vector3(rechts, hoog, -vooruit));
+  return { x, y, z };
+}
+
+/** Waar je de fiets kunt aanraken. */
+function maakPunten(soort: Fietssoort, groep: THREE.Object3D, romp: THREE.Object3D, stuur: THREE.Object3D) {
+  const { punt } = stuuras(soort);
+  const hand = (kant: -1 | 1): Plaats => {
+    const [r, h, v] = handvat(soort, kant);
+    return wereldpunt(stuur, [r - punt.x, h - punt.y, v + punt.z]);
+  };
+  const [, ashoogte, as] = achteras(soort);
+  return {
+    hand,
+    /** Het midden van het stuur, en het ringslot om het achterwiel. */
+    punten() {
+      groep.updateWorldMatrix(true, true);
+      const [links, rechts] = [hand(-1), hand(1)];
+      const midden = { x: (links.x + rechts.x) / 2, y: (links.y + rechts.y) / 2, z: (links.z + rechts.z) / 2 };
+      return { stuur: midden, slot: wereldpunt(romp, [0, ashoogte + soort.wiel * 0.86, as + soort.wiel * 0.62]) };
+    },
+  };
+}
+
 /** De lampen en hun schijnsel op de weg gaan samen aan. */
 function maakLicht(materiaal: Fietsmateriaal) {
   const lichtvlek = maakLichtvlek(materiaal.lampen);
@@ -114,19 +139,12 @@ export function bouwFiets(type: Fietstype, { kleur, materiaal = maakFietsmateria
   let nu: Fietsstand = { x: 0, y: 0, z: 0, hoek: 0, snelheid: 0, helling: 0, stijging: 0, stuur: 0, trapper: 0, gereden: 0 };
   let geparkeerd = false;
 
-  const wereldpunt = (deel: THREE.Object3D, [rechts, hoog, vooruit]: Fietspunt): Plaats => {
-    const { x, y, z } = deel.localToWorld(new THREE.Vector3(rechts, hoog, -vooruit));
-    return { x, y, z };
-  };
-  const hand = (kant: -1 | 1): Plaats => {
-    const [r, h, v] = handvat(soort, kant);
-    const { punt } = stuuras(soort);
-    return wereldpunt(stuur.draai, [r - punt.x, h - punt.y, v + punt.z]);
-  };
+  const { hand, punten } = maakPunten(soort, groep, romp, stuur.draai);
 
   return {
     groep,
     soort,
+    punten,
     zetStand(stand: Fietsstand) {
       nu = stand;
       groep.position.set(stand.x, stand.y, stand.z);

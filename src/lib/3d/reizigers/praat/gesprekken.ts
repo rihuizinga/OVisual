@@ -130,6 +130,11 @@ export function maakGesprekken({ wolkjes, omgeving, toeval, meld }: Gespreksopze
       else zet(anders);
     },
     stop: stopNu,
+    /** De ander moet weg: die zegt dat, en loopt meteen door. */
+    breekAf(zin: string) {
+      rondAf(zin);
+      laatLos();
+    },
     ververs(sec: number, ik: Plaats) {
       const bezig = nu();
       if (!bezig) return;

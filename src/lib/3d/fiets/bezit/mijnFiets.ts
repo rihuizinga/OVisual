@@ -5,7 +5,7 @@ import type { Fietsbeeld } from '../rijden/fietser';
 import { vanaf } from '../rijden/plaats';
 import type { Rijdbaar } from '../typen';
 import type { Grepen } from '../vorm/bouwFiets';
-import { maakFietsding } from './handelingen';
+import { maakFietsdingen, staBij } from './handelingen';
 import { maakKern, type Fietsopzet } from './kern';
 
 const BEWAAR_S = 5;
@@ -34,7 +34,6 @@ export function maakMijnFiets(opzet: Fietsopzet) {
   const kern = maakKern(opzet);
   const { nu, fiets, fietser, rek, hier, toonRust, volgGoot, geheugen } = kern;
   const { stalling, station, rijdbaar } = opzet;
-  const bedienbaar = maakFietsding(kern);
   let bewaard = 0;
   const begin = rek();
   if (begin) stalling?.stalling.reserveer(begin.id, true);
@@ -59,7 +58,9 @@ export function maakMijnFiets(opzet: Fietsopzet) {
 
   return {
     groep: fiets.groep,
-    bedienbaar,
+    id: opzet.id,
+    naam: opzet.naam,
+    dingen: maakFietsdingen(kern),
     /** Stuurt de speler nu de fiets in plaats van zijn eigen benen? */
     bestuurt: () => nu.mee,
     pak: kern.pak,
@@ -74,7 +75,7 @@ export function maakMijnFiets(opzet: Fietsopzet) {
       if (!hier()) return null;
       const plek = rek();
       const uitleg = plek ? `Gang ${plek.gang}, nummer ${plek.nummer}${plek.boven ? ', bovenste rek' : ''}` : 'staat op straat';
-      return { doel: bedienbaar.sta(), uitleg };
+      return { doel: staBij(kern), uitleg };
     },
     /** Elke stap, ook als de fiets stilstaat. Geeft jouw houding terug zolang je de fiets bij je hebt. */
     ververs(sec: number, stuur: Stuur, ik: Plaats): Fietshouding | null {

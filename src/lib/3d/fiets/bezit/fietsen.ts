@@ -61,8 +61,8 @@ export function maakFietsen(opzet: Opzet) {
     /** Heb je een fiets bij je, dan kun je alleen die gebruiken; bij de verhuur hoort inleveren daarbij. */
     bedienbaar(): Bedienbaar[] {
       const nu = actief();
-      if (nu) return [nu === eigen ? nu.bedienbaar : verhuur.metInleveren(nu.bedienbaar)];
-      return [...alle().map((fiets) => fiets.bedienbaar), ...verhuur.dingen()];
+      if (nu) return nu === eigen ? nu.dingen() : verhuur.inleverbalie() ?? nu.dingen();
+      return [...alle().flatMap((fiets) => fiets.dingen()), ...verhuur.dingen()];
     },
     zetLicht: (sterkte: number) => void (licht = sterkte),
     /** Geeft jouw houding zolang je een fiets bij je hebt; anders `null` en loopt de gewone speler. */

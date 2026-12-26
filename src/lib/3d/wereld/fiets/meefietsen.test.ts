@@ -117,7 +117,7 @@ test('huren, over de helling naar buiten, fietsen, neerzetten, terugvinden en in
   expect(huurding(delft).handelingen()).toEqual([]);
 
   const [terug] = fiets.bestemmingen();
-  expect(terug!.naam).toContain('Huurfiets');
+  expect(terug!.naam).toBe('Huurfiets: staat op straat');
   expect(station.navigatie.route(station.begin, terug!.plek, { metKaart: true })).not.toBeNull();
   doe(delft, 'pak');
   expect(langs(delft, balie)).toBe(true);
@@ -138,11 +138,11 @@ test('na het neerzetten blijf je kijken waar je keek, en je eigen fiets is terug
   doe(delft, 'pak');
   const { hoek } = fiets.ververs(SEC, STIL, 0)!;
   speler.kijkNaar(hoek + 2);
-  doe(delft, 'standaard');
+  doe(delft, keuzes(delft).find(({ id }) => id.startsWith('rek'))!.id);
   const wereld = { navigatie: station.navigatie, landing: () => null, zweefhoogte: 45 };
   for (let t = 0; t < 1; t += SEC) speler.ververs(SEC, STIL, hoek, 5, wereld);
   expect(speler.stand().hoek).toBeCloseTo(hoek);
-  expect(fiets.bestemmingen()[0]!.naam).toBe('Mijn fiets: staat op straat');
+  expect(fiets.bestemmingen()[0]!.naam).toMatch(/^Mijn fiets: Gang/);
   fiets.opruimen();
 });
 

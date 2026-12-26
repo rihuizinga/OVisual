@@ -28,7 +28,7 @@ const BETAALKNOPPEN: readonly Schermknop[] = [
 
 /** Zegt na het betalen of ophalen waar je spullen zijn. */
 export function meldGekocht(producten: readonly string[], bon: Bon | null): string {
-  const inTas = producten.length === 1 ? `${metHoofdletter(product(producten[0]!).naam)} zit in je tas.` : 'Alles zit in je tas.';
+  const inTas = producten.length === 1 ? `In je tas: ${product(producten[0]!).naam}.` : 'Alles zit in je tas.';
   if (!bon) return inTas;
   return `Betaald met speelgeld. ${producten.length > 0 ? inTas : 'Je bestelling wordt gemaakt.'}`;
 }

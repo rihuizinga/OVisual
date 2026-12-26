@@ -73,7 +73,7 @@ export function maakMeefietsen({ code, station, speler, kijker, speel, drukte }:
       const mijne = [fietsen.gehuurd(), fietsen.eigen()].flatMap((fiets) => {
         const gevonden = fiets?.zoek();
         if (!fiets || !gevonden) return [];
-        const { id, naam } = fiets.bedienbaar;
+        const { id, naam } = fiets;
         return [{ id, naam: `${naam}: ${gevonden.uitleg}`, plek: gevonden.doel }];
       });
       return [...mijne, ...(huurplek ? [{ id: 'huurfietsen', naam: 'Fiets huren', plek: huurplek }] : [])];

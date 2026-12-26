@@ -146,7 +146,7 @@ function zetNeer(
   const hemel = maakHemel({ toneel, aarde, station, plattegrond: gegevens.plattegrond, zetLampen });
   const piano = wereld.piano ? bewaar(maakPiano({ piano: wereld.piano, speler, geluid: klank.piano, bijBericht })) : null;
   const reizigers = bewaar(maakReizigers({
-    station: wereld, navigatie, poorten: poortgang.poorten, ik: begin, camera: toneel.camera, rustig: !magBewegen(),
+    station: wereld, navigatie, poorten: poortgang.poorten, treinen: halte.treinen, ik: begin, camera: toneel.camera, rustig: !magBewegen(),
     plaats: { code: gegevens.code, naam: gegevens.naam }, teksten,
   }));
   const fiets = bewaar(maakMeefietsen({ code: gegevens.code, station, speler, kijker, speel: klank.speel, drukte: omstanders.drukte }));

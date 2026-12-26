@@ -4,25 +4,35 @@ import { maakLichtstand, metBinnenlicht, type Lichtstand } from './binnenlicht';
 import { maakVloerstof } from './vloerstof';
 import { beton, contactschaduw, latten, scherven, schoonloopmat, vloertegels, wandpanelen } from './patronen';
 
+/** Wit en lichtgrijs met zwarte, donkergrijze en een enkele marineblauwe scherf, zoals op beelden van de eigenaar. */
+const GEBROKEN_WIT = [
+  '#f4f3ee', '#efeee9', '#e4e4e2', '#d3d5d7', '#f1f1ec', '#e9e9e6', '#c3c7ca', '#f4f3ee', '#dcdedf', '#efeee9', '#e4e4e2', '#1a1c20',
+  '#4a4e54', '#1b2a55',
+];
+
+/** Terrazzo is warm beige en gepolijst: de lampen glanzen erin. */
+const GEPOLIJST = { slijtage: 0.45, ruw: 0.5, tint: new THREE.Color(0.66, 0.625, 0.56) };
+const MAT = { slijtage: 0.6, tint: new THREE.Color(0.62, 0.615, 0.6) };
+
 const standaard = (opties: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(opties);
 /** Onze ruiten zijn platte vlakken: één keer tekenen is genoeg, de achterkant hoeft niet apart. */
 const RUIT = { transparent: true, forceSinglePass: true, side: THREE.DoubleSide, depthWrite: false } as const;
 /** Lichte of donkere natuursteen uit de gedeelde set, bijgekleurd tot de kleur uit de identiteit. */
-function natuursteen(halvloer: string, licht: Lichtstand) {
+function natuursteen({ halvloer, halplaten }: Identiteit, licht: Lichtstand) {
   const tint = new THREE.Color(halvloer);
   const donker = tint.g < 0.12;
   tint.multiplyScalar(1 / (donker ? 0.06 : 0.2));
-  return maakVloerstof(donker ? 'natuursteenDonker' : 'natuursteen', licht, { tint, slijtage: 0.4, ruw: 0.8 });
+  return maakVloerstof(donker ? 'natuursteenDonker' : 'natuursteen', licht, { tint, slijtage: 0.4, ruw: 0.8, ...halplaten });
 }
 
-function maakVloeren({ perronvloer, halvloer }: Identiteit, licht: Lichtstand) {
-  const perron = perronvloer === 'terrazzo' ? 'terrazzo' : 'perrontegel';
+function maakVloeren(identiteit: Identiteit, licht: Lichtstand) {
+  const perron = identiteit.perronvloer === 'terrazzo' ? 'terrazzo' : 'perrontegel';
   return {
     // Iets donkerder dan de gedeelde set: onder al die lampen is van licht terrazzo anders niets te zien.
-    perron: maakVloerstof(perron, licht, { spiegel: true, slijtage: 0.6, tint: new THREE.Color(0.62, 0.615, 0.6) }),
+    perron: maakVloerstof(perron, licht, { spiegel: true, ...(perron === 'terrazzo' ? GEPOLIJST : MAT) }),
     /** Donkerder steen in de wachtzone. */
     accent: maakVloerstof(perron, licht, { spiegel: true, slijtage: 0.6, tint: new THREE.Color(0.2, 0.197, 0.19) }),
-    hal: natuursteen(halvloer, licht),
+    hal: natuursteen(identiteit, licht),
     geleide: maakVloerstof('geleidelijn', licht, { slijtage: 0.7, bovenop: true }),
     noppen: maakVloerstof('noppentegel', licht, { slijtage: 0.7, bovenop: true }),
     mat: metBinnenlicht(standaard({ map: schoonloopmat(), roughness: 0.95, vertexColors: true, side: THREE.DoubleSide }), licht),
@@ -36,7 +46,7 @@ function maakWanden({ wand, accentwand }: Identiteit, licht: Lichtstand) {
     wand: met(wandpanelen(wand, 'rgba(0,0,0,0.55)', [2.4, 4.2]), 0.42),
     accentwand: met(
       accentwand === 'delftsblauw'
-        ? scherven(['#1d3f8f', '#2c57b0', '#4f7fcf', '#8fb0e2', '#dfe6ee', '#f1f1ec', '#f4f2ea', '#c4d3ea'], '#c9ccd2')
+        ? scherven(GEBROKEN_WIT, '#b4b6b8')
         : vloertegels(accentwand, 'rgba(80,78,72,0.5)', 0.3),
       0.22,
     ),

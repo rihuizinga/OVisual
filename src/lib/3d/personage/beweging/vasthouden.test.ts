@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { BOT, BOVENARM, ONDERARM, plekOpArm } from '../vorm/skelet';
 import { maakBeweger, type Personagehouding } from './beweger';
 import { plekVan } from './botten';
-import { neemVast, vingersOm, zetInHand } from './vasthouden';
+import { neemVast, zetInHand } from './vasthouden';
 
 const SEC = 1 / 60;
 const uit = new Float32Array(600);
@@ -14,7 +14,7 @@ function draag(ding: THREE.Object3D, houding: Partial<Personagehouding> = {}, te
   const groep = new THREE.Group();
   const beweger = maakBeweger(0.3);
   const vast = neemVast(ding, groep);
-  beweger.draag(vast.wijze, vingersOm(vast));
+  beweger.draag(vast.wijze, vast.vingers);
   const h: Personagehouding = { x: 4, y: 1, z: -2, hoek: 0.7, gebaar: 'staan', snelheid: 0, ...houding };
   for (let i = 0; i < tel; i++) {
     beweger.beweeg(h, SEC, drager, uit, 0);

@@ -5,7 +5,7 @@ import { HEUP, weegBeen, weegPand } from '../vorm/skelet';
 import { STOF } from '../vorm/stof';
 import { glij, heuvel, meng, smelt, spiegel, staaf, type V3, type Veld } from '../vorm/veld';
 import type { Uiterlijk } from '../uiterlijk';
-import { FIJN, zuil, type Fijnheid } from './snit';
+import { FIJN, zuil, type Fijnheid, voering } from './snit';
 
 type Soort = Uiterlijk['kleding']['onder']['soort'];
 type Pijp = readonly (readonly [number, number])[];
@@ -130,6 +130,7 @@ function rok(bouw: Bouwsel, zoom: number, { rond, hoog }: Fijnheid) {
     { kolommen: Math.round(rond * 1.5), rijen, punt },
     { stof: STOF.broek, weeg: weegPand, buurt: LIJF, wapper: ([, y]) => glij(1.0, zoom, y) },
   );
+  voering(bouw, strak, STOF.broek, zoom, rond);
 }
 
 export function onderstuk(soort: Soort): Bouwsel {

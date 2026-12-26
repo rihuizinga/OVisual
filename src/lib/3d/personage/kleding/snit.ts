@@ -65,6 +65,18 @@ function metZoom(punt: (u: number, v: number) => V3, rijen: number, diep = 0.045
   };
 }
 
+/** Binnenkant van een wijde zoom: zonder voering kijk je bij iemand die zit dwars door de stof heen. */
+export function voering(bouw: Bouwsel, punt: (u: number, v: number) => V3, stof: number, zoom: number, rond: number) {
+  const binnen = (u: number, v: number): V3 => {
+    const [x, y, z] = punt(u, 1 - v * 0.62);
+    return [x * 0.955, y + 0.004, z * 0.955];
+  };
+  bouw.lap(
+    { kolommen: rond, rijen: 6, punt: binnen, keer: true },
+    { stof, weeg: weegPand, groei: 1, wapper: ([, y]) => glij(1.0, zoom, y) },
+  );
+}
+
 /** Halve opening aan de voorkant, in delen van een hele ronde, op elke hoogte. */
 export type Opening = (y: number) => number;
 
@@ -88,6 +100,7 @@ export function romp(
     buurt: LIJF,
     wapper: ([, y]: V3) => glij(1.0, 0.55, y) * (lang ? 1 : 0.5),
   };
+  if (lang) voering(bouw, punt, stof, 0.55, Math.round(rond / 1.5));
   if (!opening) {
     bouw.lap({ kolommen: rond, rijen, punt: metZoom(punt, rijen) }, afwerking);
     return veld;

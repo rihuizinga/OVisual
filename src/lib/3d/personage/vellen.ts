@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { onderdeel } from './onderdelen';
+import { maakContactvorm } from './tekening/contact';
 
 export interface Vel {
   mesh: THREE.Mesh<THREE.InstancedBufferGeometry>;
@@ -11,9 +12,9 @@ export interface Vel {
 export const LICHT = '~';
 
 /** Vellen van een vorm voor iedereen samen: één tekenopdracht, met per keer het nummer van de persoon. */
-function maakVel(naam: string, mensen: number, materiaal: THREE.Material): Vel {
+function maakVel(naam: string, mensen: number, materiaal: THREE.Material, eigen?: THREE.BufferGeometry): Vel {
   const licht = naam.endsWith(LICHT);
-  const bron = onderdeel(licht ? naam.slice(0, -LICHT.length) : naam);
+  const bron = eigen ?? onderdeel(licht ? naam.slice(0, -LICHT.length) : naam);
   const vorm = new THREE.InstancedBufferGeometry();
   // Eigen lijsten met gedeelde getallen: opruimen raakt zo geen andere groep.
   for (const [soort, deel] of Object.entries(bron.attributes)) {
@@ -58,6 +59,14 @@ export function maakVellen(groep: THREE.Group, mensen: number, materiaal: THREE.
       mesh.onBeforeRender = () => void (mesh.geometry.instanceCount = 0);
       lijst.push(nieuw);
       groep.add(mesh);
+      return nieuw;
+    },
+    /** Vlekken op de vloer onder de voeten. */
+    contact(materiaalOpDeVloer: THREE.Material): Vel {
+      const nieuw = maakVel('contact', mensen, materiaalOpDeVloer, maakContactvorm());
+      nieuw.mesh.receiveShadow = false;
+      lijst.push(nieuw);
+      groep.add(nieuw.mesh);
       return nieuw;
     },
     leeg() {

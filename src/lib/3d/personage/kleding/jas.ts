@@ -13,7 +13,7 @@ type Soort = Exclude<Uiterlijk['kleding']['jas']['soort'], 'geen'>;
 const KORT: Snit['wijd'] = (y) => [meng(0.182, 0.17, glij(0.9, 1.2, y)), meng(0.132, 0.12, glij(0.9, 1.2, y))];
 const LANG: Snit['wijd'] = (y) => {
   const val = glij(1.05, 0.5, y);
-  return [0.166 + 0.05 * val, 0.118 + 0.05 * val];
+  return [0.152 + 0.04 * val, 0.108 + 0.042 * val];
 };
 /** Ronde banen van een gewatteerde jas. */
 const baan = (y: number) => 0.015 * Math.sqrt(Math.abs(Math.sin((y - 0.86) * (Math.PI / 0.078))));
@@ -21,7 +21,7 @@ const baan = (y: number) => 0.015 * Math.sqrt(Math.abs(Math.sin((y - 0.86) * (Ma
 const SNITTEN: Record<Exclude<Soort, 'schort'>, Snit> = {
   jack: { dik: 0.029, zoom: 0.885, wijd: KORT },
   winterjas: { dik: 0.029, zoom: 0.82, wijd: KORT, plooien: 0.2, bobbel: baan },
-  mantel: { dik: 0.027, zoom: 0.52, wijd: LANG, plooien: 0.5, bobbel: (y, u) => 0.007 * Math.sin(u * 7 + 0.6) * glij(0.95, 0.55, y) },
+  mantel: { dik: 0.021, zoom: 0.52, wijd: LANG, plooien: 0.5, bobbel: (y, u) => 0.007 * Math.sin(u * 7 + 0.6) * glij(0.95, 0.55, y) },
   blazer: { dik: 0.024, zoom: 0.83, wijd: KORT, plooien: 0.5 },
   uniform: { dik: 0.024, zoom: 0.85, wijd: KORT, plooien: 0.35 },
   hesje: { dik: 0.028, zoom: 0.86, wijd: KORT, plooien: 0.6, mouwloos: true },

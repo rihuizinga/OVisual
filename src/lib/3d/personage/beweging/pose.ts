@@ -22,8 +22,13 @@ export const POSE = {
   wapper: 43,
   /** Bolle wangen, met getuite lippen. */
   wangen: 44,
+  /** Extra buiging van vingertoppen en duim, bovenop de kromming van de hele hand. */
+  topL: 45,
+  topR: 46,
+  duimL: 47,
+  duimR: 48,
 } as const;
-export const POSE_MAAT = 45;
+export const POSE_MAAT = 49;
 
 /** Plek binnen een arm. Positief is naar voren, naar buiten, of buigen. */
 export const ARM = { heffen: 0, zij: 1, draai: 2, elleboog: 3, onderarm: 4, pols: 5, polsZij: 6, vingers: 7 } as const;

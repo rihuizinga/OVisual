@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { haalOp, leesVerhuisd } from '../bron/verhuisd.ts';
+import { maakDeelbaar } from '../deelbaar.ts';
 import { computervakken } from '../logica/computers.ts';
 import { werkstanden } from '../logica/status.ts';
 import { maakProefproject, minuten } from './proefproject.ts';
@@ -80,7 +81,7 @@ test('een nieuwe agent bij een wens krijgt meteen een plek, een computer en een 
   );
   proef.handeling('Read', { file_path: `${proef.werkmap}/src/main.tsx` });
   const kijk = async (later = 0) => {
-    const stand = await proef.kamer().verzamel();
+    const stand = maakDeelbaar(await proef.kamer().verzamel());
     const standen = werkstanden(stand, Date.now() + later, true);
     const werk = standen.find(({ rol }) => rol === 'Boot');
     const kast = computervakken(stand, new Map(), standen, Date.now()).find(({ naam }) => naam === 'Boot');

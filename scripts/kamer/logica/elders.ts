@@ -46,8 +46,8 @@ export function taakUitVerslag(rol: string, verslagen: Verslag[]): Taak {
 }
 
 const NIEUW = 'Begint net';
-/** Genoemd bij een wens, maar er is nog geen enkel teken van deze agent zelf. */
-export const isNieuw = ({ id }: Taak): boolean => id.startsWith('wens:');
+/** Genoemd bij een wens, maar er is nog geen enkel teken van deze agent zelf. Het id kan niet: dat wordt voor het delen vervangen. */
+export const isNieuw = ({ omschrijving }: Taak): boolean => omschrijving === NIEUW;
 
 /**
  * Een agent die bij een open wens genoemd staat, krijgt meteen een plek. `gezien` onthoudt wanneer wij die naam

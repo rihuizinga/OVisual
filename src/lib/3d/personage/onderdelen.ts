@@ -68,6 +68,13 @@ export function onderdeel(naam: string): THREE.BufferGeometry {
   return vorm;
 }
 
+/** Legt een vorm klaar die op de achtergrond is uitgerekend, zie `trein/reizigers/kledingrekenaar.ts`. */
+export function bewaarOnderdeel(naam: string, vorm: THREE.BufferGeometry): void {
+  if (!gemaakt.has(naam)) gemaakt.set(naam, vorm);
+}
+
+export const isGemaakt = (naam: string): boolean => gemaakt.has(naam);
+
 export const bloteBenen = ({ boven, onder }: Uiterlijk['kleding']) =>
   boven.soort === 'jurk' || ['rok', 'langerok', 'kort'].includes(onder.soort);
 

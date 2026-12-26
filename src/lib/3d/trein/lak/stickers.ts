@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { laatTekeningLos } from '../../licht/zuinig';
 import type { Treinplan } from '../plan/typen';
 import type { Romp } from '../treinGeometrie';
 import { maakCanvas } from '../treinTextuur';
@@ -110,6 +111,7 @@ export function maakStickerblad(): THREE.Texture {
   const textuur = new THREE.CanvasTexture(canvas);
   textuur.colorSpace = THREE.SRGBColorSpace;
   textuur.anisotropy = 8;
+  laatTekeningLos(textuur);
   return textuur;
 }
 

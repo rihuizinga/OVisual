@@ -86,7 +86,7 @@ const ingestopt = ({ boven, jas }: Uiterlijk['kleding']) =>
   boven.soort === 'overhemd' && (jas.soort === 'mantel' || jas.soort === 'blazer' || jas.soort === 'uniform');
 const inLaars = ({ schoenen, onder }: Uiterlijk['kleding']) => schoenen.soort === 'laarzen' && onder.soort !== 'wijd';
 
-const STOPPELS: Record<Uiterlijk['haar']['baard'], number> = { geen: 0, stoppels: 0.6, snor: 0.35, kort: 0.75, vol: 0.9 };
+const STOPPELS: Record<Uiterlijk['haar']['baard'], number> = { geen: 0, stoppels: 0.6, snor: 0.12, kort: 0.75, vol: 0.9 };
 
 /** Schrijft alles wat vast is aan iemand in één rij van het kleurenblad. */
 export function schrijfUiterlijk(getallen: Float32Array, i: number, u: Uiterlijk, extraMasker = 0) {

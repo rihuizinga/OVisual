@@ -69,8 +69,9 @@ vec3 gezichtsvorm(vec3 p, int nr, vec4 mimiek) {
   float y = p.y - ${y0};
   // Onder een hoed ligt het haar plat.
   if ((vStof == ${STOF.haar} || vStof == ${STOF.kroes}) && blad(${BLAD.patroon}, nr).w > 1.5) {
-    p.xz *= 1.0 - 0.13 * smoothstep(0.02, 0.06, y);
-    p.y -= max(0.0, y - 0.06) * 0.16;
+    bool kroes = vStof == ${STOF.kroes};
+    p.xz *= 1.0 - (kroes ? 0.3 : 0.13) * smoothstep(kroes ? 0.0 : 0.02, 0.06, y);
+    p.y -= max(0.0, y - 0.06) * (kroes ? 0.5 : 0.16);
   }
   float kaak = smoothstep(0.0, -0.075, y) * smoothstep(-0.19, -0.11, y);
   float wang = exp(-pow((y + 0.03) / 0.035, 2.0));

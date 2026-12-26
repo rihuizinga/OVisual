@@ -74,11 +74,12 @@ function bril(bouw: Bouwsel, rondGlas: boolean, deel: number) {
 
 function koptelefoon(bouw: Bouwsel) {
   const deel = DEEL.koptelefoon;
-  const boog = (t: number): V3 => {
-    const a = (t - 0.5) * 3.0;
-    return [Math.sin(a) * 0.106, HOOFD[1] + 0.006 + Math.cos(a) * 0.148, 0.012];
+  const beugel = (u: number, v: number): V3 => {
+    const [a, rond] = [(v - 0.5) * 3.0, u * Math.PI * 2];
+    const dik = Math.cos(rond) * 0.0055;
+    return [Math.sin(a) * (0.108 + dik), HOOFD[1] + 0.006 + Math.cos(a) * (0.145 + dik), 0.012 + Math.sin(rond) * 0.0105];
   };
-  streng(bouw, boog, () => 0.0075, [8, 22], { stof: STOF.donker, weeg: HOOFDVAST, deel });
+  bouw.lap({ kolommen: 10, rijen: 22, punt: beugel }, { stof: STOF.donker, weeg: HOOFDVAST, deel, groei: 0 });
   const schelp = (u: number, v: number): V3 => {
     const a = u * Math.PI * 2;
     const [r, x] =

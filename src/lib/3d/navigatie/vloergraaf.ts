@@ -4,6 +4,7 @@ import type { Buur, Looppunt, Looppunten } from './looppunten';
 import { maakRij } from './rij';
 import { tegenPoort } from './vloeren/poort';
 import type { Werk } from './werk';
+import { OPZIJ_EXTRA_M } from './zoektocht';
 
 /** Plek waar je van de ene vloer op de andere komt. */
 export interface Overgang extends Plaats {
@@ -57,15 +58,17 @@ function* kiesOvergangen(tros: Kans[], kan: Looppunten['kan']): Werk<Overgang[]>
   const z = tros.reduce((som, { buur }) => som + buur.naar.z, 0) / tros.length;
   const ver = ({ buur: { naar } }: Kans) => (naar.x - x) ** 2 + (naar.z - z) ** 2;
   const perDeur = new Map<Vloerdeel, Overgang>();
+  let opzij: Overgang | null = null;
   for (const { punt, buur } of tros.sort((a, b) => ver(a) - ver(b))) {
     yield;
     if (!kan(punt, buur)) continue;
     const { naar, extra, deur } = buur;
     const overgang = { naar: naar.deel, van: punt, op: naar, extra, deur, x: naar.x, y: naar.y, z: naar.z };
-    if (!deur) return [overgang];
-    if (!perDeur.has(deur)) perDeur.set(deur, overgang);
+    if (buur.opzij) opzij ??= { ...overgang, extra: extra + OPZIJ_EXTRA_M };
+    else if (!deur) return [overgang];
+    if (deur && !perDeur.has(deur)) perDeur.set(deur, overgang);
   }
-  return [...perDeur.values()];
+  return opzij ? [...perDeur.values(), opzij] : [...perDeur.values()];
 }
 
 /** Alleen waar je echt van de ene op de andere vloer kunt stappen, niet waar ze toevallig vlak bij elkaar liggen. */

@@ -14,7 +14,9 @@ const STRAAL_TREIN_M = 0.2;
 const STRAAL_DEUR_M = 0.26;
 const SPELING_M = 0.1;
 /** Meer hoogteverschil dan dit is er bij de eerste of laatste tree niet. */
-const ZIJKANT_M = 0.28;
+export const ZIJKANT_M = 0.28;
+/** Een route blijft daar liever ruim onder: anders is een duwtje opzij genoeg om voor een te hoge tree te staan. */
+export const ZIJKANT_ROUTE_M = 0.2;
 /** Twee stukken perron sluiten in de bron soms net niet aan; over zo'n naad loop je gewoon heen. */
 const NAAD_M = 0.1;
 const PEIL_M = 0.05;
@@ -45,8 +47,8 @@ export const sluitAan = (a: Vloerdeel, b: Vloerdeel): boolean => a.isTrein === b
 export const isTrap = ({ vloer: { soort } }: { vloer: { soort: Vloersoort } }): boolean => soort === 'trap' || soort === 'roltrap';
 
 /** Een trap op of af gaat bij het begin of eind; aan de zijkant zit een leuning. */
-export const overZijkant = (van: Ondergrond, naar: Ondergrond): boolean =>
-  van.deel !== naar.deel && (isTrap(van.deel) || isTrap(naar.deel)) && Math.abs(naar.y - van.y) > ZIJKANT_M;
+export const overZijkant = (van: Ondergrond, naar: Ondergrond, hoogstens = ZIJKANT_M): boolean =>
+  van.deel !== naar.deel && (isTrap(van.deel) || isTrap(naar.deel)) && Math.abs(naar.y - van.y) > hoogstens;
 
 export interface Staan {
   /** De hoogste vloer binnen een stap van `y`, of null als daar niets is of het plafond te laag hangt. */

@@ -115,8 +115,12 @@ function* trekRecht(punten: Looppunten, weg: Looppunt[], krapMag: Plekvraag, mag
   return uit;
 }
 
-/** `zonderLiften`: voor wie te lang op de lift stond te wachten. */
-export type Wensen = Loopwensen & { zonderLiften?: boolean };
+/**
+ * `zonderLiften`: voor wie te lang op de lift stond te wachten.
+ * `stapVoorStap`: met een punt in elk vak. Voor wie vastliep: op een lange rechte lijn vlak langs een trapgat
+ * kom je na een duw soms niet meer uit, en van vak naar vak wel.
+ */
+export type Wensen = Loopwensen & { zonderLiften?: boolean; stapVoorStap?: boolean };
 
 /** Meters die nog te gaan zijn over deze reeks vloeren. */
 function langsEtappes(etappes: readonly Etappe[], kosten: Kosten): Schatting {
@@ -154,7 +158,8 @@ export function maakRoutezoeker(punten: Looppunten, { zoekVloeren, verdeel }: Vl
   }
 
   return function* zoekRoute(
-    van: Plaats, naar: Plaats, { zonderTrappen = false, zonderLiften = false, metKaart = false }: Wensen, wijze: Zoekwijze,
+    van: Plaats, naar: Plaats,
+    { zonderTrappen = false, zonderLiften = false, metKaart = false, stapVoorStap = false }: Wensen, wijze: Zoekwijze,
   ): Werk<Plaats[] | null> {
     const [hier, daar] = [punten.opPlek(van), punten.opPlek(naar)];
     let dichtePoort = false;
@@ -175,6 +180,7 @@ export function maakRoutezoeker(punten: Looppunten, { zoekVloeren, verdeel }: Vl
     const weg: Looppunt[] = [daar];
     for (let punt: Looppunt | null = eind; punt; punt = punt[wijze].via) weg.unshift(punt);
     weg.unshift(hier);
-    return (yield* trekRecht(punten, weg, krapMag, mag, metKaart)).map(({ x, y, z }): Plaats => ({ x, y, z }));
+    const punt = stapVoorStap ? weg : yield* trekRecht(punten, weg, krapMag, mag, metKaart);
+    return punt.map(({ x, y, z }): Plaats => ({ x, y, z }));
   };
 }

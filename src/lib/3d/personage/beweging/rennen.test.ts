@@ -88,3 +88,42 @@ test.each([
   beweger.beweeg({ ...h, gebaar: 'staan', snelheid: 0 } as never, SEC, drager, uit, 0);
   expect(beweger.landt()).toBe(false);
 });
+
+/** Loopt twee seconden rechtuit en dan een seconde door een bocht naar rechts, zoals de speler in de wereld. */
+function bocht(rennen: boolean, schaal: number) {
+  const drager = { schaal, hoofd: 1, oud: false, koffer: false, stok: false, inHand: 'niets' as const };
+  let [glijdt, som, beelden, binnen] = [0, 0, 0, 0];
+  for (let wie = 0; wie < 10; wie++) {
+    const [speler, beweger] = [maakSpeler({ x: 0, y: 0, z: 0, hoek: 0 }), maakBeweger(wie / 10)];
+    let vorige = steunpunten();
+    for (let i = 0; i < 180; i++) {
+      const kijk = (Math.max(0, i * SEC - 2) * Math.PI) / 2;
+      const h = speler.ververs(SEC, { opzij: 0, vooruit: 1, rennen } as never, kijk, 0, vlakte);
+      beweger.beweeg(h, SEC, drager, uit, 0);
+      const nu = steunpunten();
+      const raakt = nu.flatMap(([x, y, z], k) => {
+        const [vx, vy, vz] = vorige[k]!;
+        return y < 0.008 && vy < 0.008 ? [Math.hypot(x - vx, z - vz)] : [];
+      });
+      vorige = nu;
+      if (i < 120 || !raakt.length) continue;
+      const hoofd = plekVan(BOT.hoofd, 0, 1.6, 0);
+      binnen += Math.cos(h.hoek) * (hoofd[0] - h.x) + Math.sin(h.hoek) * (hoofd[2] - h.z);
+      glijdt = Math.max(glijdt, Math.min(...raakt));
+      som += Math.min(...raakt);
+      beelden++;
+    }
+  }
+  return { glijdt, gemiddeld: som / beelden, binnen: binnen / beelden };
+}
+
+test.each([
+  ['wandelend', false, 1],
+  ['rennend', true, 1],
+  ['rennend als kind', true, 0.72],
+])('in een bocht (%s) draaien de voeten niet mee met het lijf, en leunt iemand naar binnen', (_, rennen, schaal) => {
+  const { glijdt, gemiddeld, binnen } = bocht(rennen, schaal);
+  expect(gemiddeld).toBeLessThan(0.004);
+  expect(glijdt).toBeLessThan(0.025);
+  expect(binnen).toBeGreaterThan(0.02);
+});

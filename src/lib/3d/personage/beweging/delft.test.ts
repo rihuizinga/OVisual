@@ -39,7 +39,7 @@ const steunpunten = () =>
   [BOT.voetL, BOT.voetR].flatMap((bot, i) => [HIEL_Z, BAL_Z].map((z) => plekVan(bot, (i === 0 ? -1 : 1) * HEUP[0], 0, z)));
 
 /** Loopt een echte trap af en meet hoeveel beelden een voet in een trede steekt, en hoe ver voeten zweven en schuiven. */
-function loop(vloer: Vloer, omgekeerd: boolean, snelheid: number, draait = false) {
+function loop(vloer: Vloer, omgekeerd: boolean, snelheid: number, draait = false, schaal = 1) {
   const einden = eindenVan(vloer);
   const [van, naar] = omgekeerd ? [einden[1], einden[0]] : einden;
   const lengte = Math.hypot(naar[0] - van[0], naar[1] - van[1]);
@@ -65,7 +65,7 @@ function loop(vloer: Vloer, omgekeerd: boolean, snelheid: number, draait = false
     const trap = navigatie.trapBij(h);
     expect(trap).not.toBeNull();
     h.trap = trap!;
-    beweger.beweeg(h, SEC, drager, uit, 0);
+    beweger.beweeg(h, SEC, { ...drager, schaal }, uit, 0);
     const nu = steunpunten();
     if (weg > 1) {
       const boven = nu.map(([x, y, z]) => y - trap!.hoogte(x, z));
@@ -144,3 +144,8 @@ test.each(trappen.flatMap((vloer) => [0.7, 1.5, 4.2].flatMap((v) => [false, true
     expect(loop(vloer, omgekeerd, snelheid).schokt).toBeLessThan(snelheid > 2 ? 0.05 : 0.035);
   },
 );
+
+test('ook een kind rent een trap op en af zonder schokken', () => {
+  // Voor kinderbenen is dit nog anderhalf keer zo hard, dus mag het hoofd iets meer bewegen dan bij een volwassene.
+  for (const vloer of trappen) for (const om of [false, true]) expect(loop(vloer, om, 4.2, false, 0.72).schokt).toBeLessThan(0.06);
+});

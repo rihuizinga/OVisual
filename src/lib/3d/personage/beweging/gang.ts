@@ -89,6 +89,9 @@ function landOp(treden: Treden, kant: number, x: number, z: number, w: number) {
   treden.komt[kant] = treden.hoogte(x, z + schuif);
 }
 
+/** Niets verschoven. */
+const LOS = { schuif: new Float32Array(2), opzij: new Float32Array(2), gier: new Float32Array(2) };
+
 function zetVoet(
   p: Pose,
   voet: number,
@@ -97,7 +100,7 @@ function zetVoet(
   helling: number,
   treden: Treden | null,
   aard: Aard,
-  vast: Float32Array,
+  vast: typeof LOS,
 ) {
   const ren = rendeel(snelheid);
   const pas = treden?.pas ?? schrede(snelheid) * aard.pas;
@@ -135,11 +138,11 @@ function zetVoet(
     enkel.kantel = k1 + (enkel.kantel - k1) * zacht(0.15, 0.85, w) - ren * 0.35 * boog;
     hoogte = treden ? overDeRand(treden.staat[kant]!, treden.komt[kant]!, w) : -enkel.plek * helling;
   }
-  p[voet + VOET.x] = x;
+  p[voet + VOET.x] = x + (treden ? 0 : vast.opzij[kant]!);
   p[voet + VOET.y] = enkel.y + hoogte;
-  p[voet + VOET.z] = enkel.z + (treden ? 0 : vast[kant]!);
+  p[voet + VOET.z] = enkel.z + (treden ? 0 : vast.schuif[kant]!);
   p[voet + VOET.kantel] = enkel.kantel;
-  p[voet + VOET.draai] = 0.07 + aard.tenen * (1 - ren);
+  p[voet + VOET.draai] = 0.07 + aard.tenen * (1 - ren) + (treden ? 0 : (kant === 0 ? 1 : -1) * vast.gier[kant]!);
   p[voet + VOET.teen] = fase < grond ? Math.max(0, -enkel.kantel) : 0.15 * ren;
 }
 
@@ -196,8 +199,6 @@ function zetArmen(p: Pose, fase: number, snelheid: number, ren: number, aard: Aa
     p[arm + 7] = 0.45 + 0.75 * ren;
   }
 }
-
-const LOS = new Float32Array(2);
 
 /**
  * Eén moment van lopen of rennen. `helling` is meters omhoog per meter vooruit, zoals op een trap.

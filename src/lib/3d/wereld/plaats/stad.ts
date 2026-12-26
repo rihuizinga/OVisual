@@ -23,15 +23,17 @@ interface Opzet {
   navigatie: RustigeNavigatie;
   zoekWeg: RustigeNavigatie['vraagRoute'];
   begin: Plaats;
+  /** Hierheen zoeken we de weg alvast. */
+  doelen: readonly Plaats[];
   gebied: Gebied;
 }
 
 const thuis = ({ x, z }: Pick<Plaats, 'x' | 'z'>) => Math.max(Math.abs(x), Math.abs(z)) < THUIS_M;
 
 /** Alles voorbij het station: de straat die met je meekomt, en de weg naar plekken die nog niet geladen zijn. */
-export function maakStad({ kaart, vloeren, navigatie, zoekWeg, begin, gebied }: Opzet) {
+export function maakStad({ kaart, vloeren, navigatie, zoekWeg, begin, doelen, gebied }: Opzet) {
   const lezen = straatStukken(kaart);
-  let gelezen = false;
+  let [gelezen, klaar] = [false, false];
   const stukken: Straatstuk[] = [];
   const omstraat = maakOmstraat(navigatie, stukken);
   const overzicht = maakOverzicht(gebied, function* vlakken() {
@@ -48,6 +50,13 @@ export function maakStad({ kaart, vloeren, navigatie, zoekWeg, begin, gebied }: 
     bereikbaar: (plek) => thuis(plek) || omstraat.ver(plek) < ZOEK_M,
   });
 
+  /** Meet wat er vastzit en loopt de wegen naar bekende plekken na: de eerste keer duurt dat seconden, daarna bijna niets. */
+  async function warmOp() {
+    await overzicht.meetVast([begin.x, begin.z]);
+    for (const doel of doelen) await zoek(begin, doel, { metKaart: true });
+    klaar = true;
+  }
+
   /** Leest de kaart in hapjes; geeft waar zodra dat klaar is. */
   function lees(ms: number): boolean {
     const tot = performance.now() + ms;
@@ -56,7 +65,7 @@ export function maakStad({ kaart, vloeren, navigatie, zoekWeg, begin, gebied }: 
       if (!done) continue;
       gelezen = true;
       for (const stuk of value) stukken.push(stuk);
-      void overzicht.meetVast([begin.x, begin.z]);
+      void warmOp();
     }
     return gelezen;
   }
@@ -77,8 +86,8 @@ export function maakStad({ kaart, vloeren, navigatie, zoekWeg, begin, gebied }: 
     zitVast,
     landing: (plek: Plaats) => (thuis(plek) ? null : landing(plek)),
     bijRand: ({ x, z }: Plaats) => Math.min(x - gebied[0], z - gebied[1], gebied[2] - x, gebied[3] - z) < RAND_M,
-    /** Staat deze plek op de kaart? */
-    kent: ({ x, z }: Pick<Plaats, 'x' | 'z'>) => x > gebied[0] && z > gebied[1] && x < gebied[2] && z < gebied[3],
+    /** Staat deze plek op de kaart? Pas na het opwarmen: dan is een weg erheen er meteen. */
+    kent: ({ x, z }: Pick<Plaats, 'x' | 'z'>) => klaar && x > gebied[0] && z > gebied[1] && x < gebied[2] && z < gebied[3],
     /** Elk beeld, behalve terwijl er een weg gezocht wordt. */
     ververs(wie: Pick<Speler, 'stand' | 'bezig'>, ms: number) {
       if (!lees(ms)) return;

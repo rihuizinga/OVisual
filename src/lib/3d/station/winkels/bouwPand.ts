@@ -1,13 +1,14 @@
 import type { Punt } from '../../spoor/spoorpad';
+import type { Winkelsoort } from '../../winkel/indeling/typen';
 import type { Bouwplaats } from '../basis/bouwplaats';
 import { DONKERSTAAL, licht } from '../onderdelen/verven';
+import type { Stationswinkel } from '../typen';
 import { tekenGevelnaam } from './gevelnaam';
 import { richtZaakIn } from './inrichting';
 import { isOpen } from './openingstijd';
 import { maakPandmaat, type Pandmaat, type Winkelpand } from './pand';
 import type { Rolluiken } from './rolluiken';
 import type { Inrichting, Zaak } from './zaak';
-import { WERKENDE_WINKEL, zetWinkelIn, type GeplaatsteWinkel } from './zetWinkelIn';
 
 /** Zonder bekende tijden houden we de gewone openingstijd van een stationswinkel aan. */
 const GEWOON = [1, 2, 3, 4, 5, 6, 7].map((dag) => ({ dag, van: '07:00', tot: '20:00', volgendeDag: false }));
@@ -25,11 +26,23 @@ const WAND: Record<Inrichting, string> = {
 };
 const LUIFEL_HOOG = 0.75;
 const DORPEL_M = 0.45;
+/** Zo ver ligt de getekende halvloer boven de looplijn; een winkelvloer komt daar net overheen. */
+const OP_DE_VLOER = 0.032;
+/** Ruimte voor de wanden aan weerszijden. */
+const STIJLEN_M = 0.16;
+/** Zaken die van binnen echt kunnen werken, met de naam die `bouwWinkel` ervoor heeft. */
+const WINKELSOORT: Partial<Record<Inrichting, Winkelsoort>> = {
+  supermarkt: 'supermarkt',
+  kiosk: 'kiosk',
+  koffie: 'koffie',
+  automatiek: 'snacks',
+  winkel: 'winkel',
+};
 
-/** Dichte wanden rond het pand en de stijlen van de pui. */
-function omhulsel(plaats: Bouwplaats, { breed, diep, hoog, y }: Winkelpand, { blok, vlak }: Pandmaat, zaak: Zaak | null) {
-  const half = breed / 2;
-  const verf = { kleur: zaak ? WAND[zaak.inrichting] : '#8d9092', ruw: 0.85 };
+/** Wanden, stijlen en plafond, voor een zaak die een ander van binnen inricht. */
+function casco(plaats: Bouwplaats, { breed, diep, hoog, y }: Winkelpand, { blok, vlak }: Pandmaat, wand: string) {
+  const [half, verf] = [breed / 2, { kleur: wand, ruw: 0.85 }];
+  plaats.lak(blok([breed, hoog, 0.06], [diep + 0.04, 0, 0], verf));
   for (const kant of [-1, 1]) {
     plaats.hindernis(vlak(0, diep, kant * half - 0.08, kant * half + 0.08), y, y + hoog);
     plaats.lak(
@@ -37,19 +50,15 @@ function omhulsel(plaats: Bouwplaats, { breed, diep, hoog, y }: Winkelpand, { bl
       blok([0.24, hoog, 0.24], [0, 0, kant * half], DONKERSTAAL),
     );
   }
-  plaats.hindernis(vlak(diep - 0.08, diep + 0.08, -half, half), y, y + hoog);
+  plaats.hindernis(vlak(diep, diep + 0.08, -half, half), y, y + hoog);
+  plaats.vlak('beton').vlak(vlak(0, diep, -half, half), y + hoog + 0.02, [], 1.3);
 }
 
-/** Wanden, plafond en lampen van een zaak die we zelf inrichten. */
-function binnenkant(plaats: Bouwplaats, { breed, diep, hoog, y }: Winkelpand, { blok, vlak }: Pandmaat, zaak: Zaak | null) {
-  const half = breed / 2;
-  const verf = { kleur: zaak ? WAND[zaak.inrichting] : '#8d9092', ruw: 0.85 };
+/** Plinten en lampen van een zaak die we zelf inrichten. */
+function aankleding(plaats: Bouwplaats, { breed, diep, hoog }: Winkelpand, { blok }: Pandmaat) {
   const plint = { kleur: '#3b3f42', ruw: 0.6 };
-  plaats.lak(blok([breed, hoog, 0.06], [diep, 0, 0], verf), blok([breed, 0.12, 0.08], [diep, 0, 0], plint));
-  for (const kant of [-1, 1]) {
-    plaats.lak(blok([0.07, 0.12, diep], [diep / 2, 0, kant * (half - 0.03)], plint));
-  }
-  plaats.vlak('beton').vlak(vlak(0, diep, -half, half), y + hoog, [], 1.3);
+  plaats.lak(blok([breed, 0.12, 0.08], [diep, 0, 0], plint));
+  for (const kant of [-1, 1]) plaats.lak(blok([0.07, 0.12, diep], [diep / 2, 0, kant * (breed / 2 - 0.03)], plint));
   const lijnen = Math.max(1, Math.round(breed / 2.4));
   for (let i = 0; i < lijnen; i++) {
     plaats.lak(blok([0.12, 0.05, diep - 1], [diep / 2, hoog - 0.06, (i - (lijnen - 1) / 2) * (breed / lijnen)], licht('#fff0d2', 1)));
@@ -110,35 +119,57 @@ function perMinuut(vraag: (nu: Date) => boolean): () => boolean {
   };
 }
 
+/** De vrije ruimte in wereldmaten; `plek` past direct in `plaatsWinkel`. */
+function binnenmaat({ stelsel }: Bouwplaats, { breed, diep, hoog, y, graden }: Winkelpand, { op }: Pandmaat): Stationswinkel['pand'] {
+  const [x, z] = stelsel.naarWereld(...op(0, 0));
+  const plek = { x, y: y + OP_DE_VLOER, z, hoek: stelsel.hoek(((graden + 180) * Math.PI) / 180) };
+  return { plek, breed: breed - STIJLEN_M, diep, hoog };
+}
+
+/** Onze eigen, eenvoudige inrichting: glas, spullen en een vloer die dichtgaat met het rolluik. */
+function richtZelfIn(plaats: Bouwplaats, pand: Winkelpand, maat: Pandmaat, zaak: Zaak, { id, open }: Stationswinkel) {
+  const { breed, diep, hoog, y } = pand;
+  if (zaak.inrichting === 'automatiek') plaats.hindernis(maat.vlak(0.4, diep, -breed / 2, breed / 2), y, y + hoog);
+  else glaspui(plaats, pand, maat);
+  richtZaakIn(plaats, pand, maat, zaak);
+  const half = breed / 2 - 0.12;
+  plaats.vloer({ id, soort: 'hal', vlak: maat.vlak(-DORPEL_M, diep, -half, half), hoogte: () => y, open });
+}
+
+export interface Pandkeuze {
+  rolluiken: Rolluiken;
+  /** Zegt van welke zaken een ander de binnenkant neerzet; die krijgen hier alleen wanden, plafond, luifel, naam en rolluik. */
+  eigenInrichting?: ((winkel: Stationswinkel) => boolean) | undefined;
+}
+
 /** Bouwt een zaak met echte openingstijden: dicht is het rolluik beneden en kun je er niet in. */
-export function bouwPand(plaats: Bouwplaats, rolluiken: Rolluiken, pand: Winkelpand, zaak: Zaak | null) {
+export function bouwPand(plaats: Bouwplaats, pand: Winkelpand, zaak: Zaak | null, { rolluiken, eigenInrichting }: Pandkeuze) {
   plaats.laag = pand.laag;
   const maat = maakPandmaat(plaats, pand);
-  const { breed, diep, y, graden, vloer } = pand;
+  const { breed, y, graden, vloer } = pand;
   const open = perMinuut((nu) => zaak !== null && isOpen(zaak.uren.length > 0 ? zaak.uren : GEWOON, nu) === true);
-  const soort = zaak ? WERKENDE_WINKEL[zaak.inrichting] : undefined;
-  omhulsel(plaats, pand, maat, zaak);
-  if (!soort) binnenkant(plaats, pand, maat, zaak);
+  casco(plaats, pand, maat, zaak ? WAND[zaak.inrichting] : '#8d9092');
   luifel(plaats, pand, maat, zaak);
   rolluiken.voeg(pand, open);
   if (!zaak) {
+    aankleding(plaats, pand, maat);
     plaats.hindernis(maat.vlak(-0.1, 0.1, -breed / 2, breed / 2), y, y + pand.hoog);
     return;
   }
-  const muur = zaak.inrichting === 'automatiek';
-  if (!muur) glaspui(plaats, pand, maat);
-  const id = `winkel-${zaak.id}`;
-  let ruimte: GeplaatsteWinkel | undefined;
-  if (soort) ruimte = zetWinkelIn(plaats, pand, maat, zaak, { soort, id, open });
-  else {
-    richtZaakIn(plaats, pand, maat, zaak);
-    const half = breed / 2 - 0.12;
-    plaats.vloer({ id, soort: 'hal', vlak: maat.vlak(-DORPEL_M, diep, -half, half), hoogte: () => y, open });
+  const { naam, geschat, inrichting } = zaak;
+  const winkel: Stationswinkel = {
+    id: `winkel-${zaak.id}`, naam, geschat, tijdGeschat: zaak.uren.length === 0, open,
+    soort: WINKELSOORT[inrichting] ?? null, tint: zaak.vlak, pand: binnenmaat(plaats, pand, maat),
+  };
+  const leeg = eigenInrichting?.(winkel) ?? false;
+  if (!leeg) {
+    aankleding(plaats, pand, maat);
+    richtZelfIn(plaats, pand, maat, zaak, winkel);
   }
-  const binnen = ruimte?.plekken.binnen;
-  const [v, u] = binnen ? plaats.stelsel.naarLokaal([binnen.x, binnen.z]) : maat.op(1.1, 0);
-  const plek = { v, u, y, graden: graden + 180, naam: zaak.naam, geschat: zaak.geschat };
-  plaats.plek({ id, soort: 'winkel', ...plek, vloer: muur ? vloer : (ruimte?.vloeren[0]?.id ?? id) });
+  // Van een lege zaak kennen we de vloer niet: wie erheen wil, gaat voor de deur staan.
+  const buiten = leeg || inrichting === 'automatiek';
+  const [v, u] = maat.op(buiten ? -0.9 : 1.1, 0);
+  plaats.plek({ id: winkel.id, soort: 'winkel', v, u, y, graden: graden + 180, naam, geschat, vloer: buiten ? vloer : winkel.id });
   plaats.geluid('winkel', v, y + 1, u, 14);
-  plaats.winkels.push({ id, naam: zaak.naam, geschat: zaak.geschat, tijdGeschat: zaak.uren.length === 0, open, ...(ruimte && { ruimte }) });
+  plaats.winkels.push(winkel);
 }

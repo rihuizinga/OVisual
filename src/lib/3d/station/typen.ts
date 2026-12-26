@@ -1,7 +1,7 @@
 import type * as THREE from 'three';
 import type { Punt } from '../spoor/spoorpad';
-import type { GeplaatsteWinkel } from './winkels/zetWinkelIn';
 import type { Bak } from '../wereld/afval/afval';
+import type { Winkelsoort } from '../winkel/indeling/typen';
 import type { Bedienbaar, Hindernis, Plaats, Stand, Vloer, Zitplek } from '../wereld/typen';
 
 export type Pleksoort =
@@ -73,9 +73,14 @@ export interface Stationswinkel {
   geschat: boolean;
   /** De bron geeft geen tijden: we houden de gewone tijden van een stationswinkel aan. */
   tijdGeschat: boolean;
+  /** Dicht is het rolluik beneden. Wie zelf inricht, zet dit ook op de winkelvloer. */
   open: () => boolean;
-  /** De werkende winkel: geef `ruimte.ruimte` aan klanten en personeel. Ontbreekt bij een zaak waar je alleen naar binnen kunt. */
-  ruimte?: GeplaatsteWinkel;
+  /** Welke werkende winkel hier past, of null als die er niet is. */
+  soort: Winkelsoort | null;
+  /** Kleur van de luifel; geef die als `tint` aan `bouwWinkel`, dan past binnen bij buiten. */
+  tint: string;
+  /** Vrije ruimte binnen: `plek` is het midden van de open voorkant op de vloer, met `hoek` naar binnen. */
+  pand: { plek: Stand; breed: number; diep: number; hoog: number };
 }
 
 /** Eén regel op de vertrekborden. */
@@ -118,8 +123,7 @@ export interface Stationswereld {
   zetVertrekken: (regels: readonly Vertrekregel[]) => void;
   /** Hoe ver de lampen aan zijn: 0 overdag, 1 in de nacht. */
   zetLampen: (sterkte: number) => void;
-  /** `mensen` zijn anderen in de buurt, voor de poortjes van winkels. */
-  ververs: (sec: number, ik: Plaats, mensen?: readonly Plaats[]) => void;
+  ververs: (sec: number, ik: Plaats) => void;
   beweegt: () => boolean;
   opruimen: () => void;
 }

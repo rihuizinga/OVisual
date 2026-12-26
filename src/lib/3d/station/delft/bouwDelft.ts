@@ -39,8 +39,7 @@ import { bouwSchil } from './schil';
 import { bouwTunnelwerk } from './tunnelwerk';
 import { bouwVoorplein } from './voorplein';
 import { bouwWinkels, PANDEN } from './winkels';
-import type { Winkelregels } from '../winkels/zetWinkelIn';
-import { pandgat } from '../winkels/bouwPand';
+import { pandgat, type Pandkeuze } from '../winkels/bouwPand';
 import { maakRolluiken } from '../winkels/rolluiken';
 
 /** Trappen, roltrappen en liften; geeft per perron terug welk stuk vloer er dicht is. */
@@ -79,14 +78,14 @@ interface Bouwstof {
   materialen: Stationsmaterialen;
   spoorstof: Materialen;
   voorzieningen: readonly Voorziening[];
-  winkelregels: Winkelregels;
+  eigenInrichting?: Pandkeuze['eigenInrichting'];
 }
 
 /** Bouwt station Delft. Geeft null als de kaart niet de verwachte twee perrons en vier sporen heeft. */
-export function bouwDelft({ plattegrond, materialen, spoorstof, voorzieningen, winkelregels }: Bouwstof) {
+export function bouwDelft({ plattegrond, materialen, spoorstof, voorzieningen, eigenInrichting }: Bouwstof) {
   const plan = meetSporen(plattegrond);
   if (!plan) return null;
-  const plaats = new Bouwplaats(plan.stelsel, materialen, catalogus, new Bordenvel(), winkelregels);
+  const plaats = new Bouwplaats(plan.stelsel, materialen, catalogus, new Bordenvel());
   const { licht } = materialen;
   licht.onderY.value = -0.15;
   licht.halMin.value.set(-28, 0, -46.5);
@@ -103,7 +102,7 @@ export function bouwDelft({ plattegrond, materialen, spoorstof, voorzieningen, w
   );
   bouwGewelf(plaats);
   bouwGevel(plaats, deurwerk);
-  bouwWinkels(plaats, rolluiken, voorzieningen);
+  bouwWinkels(plaats, voorzieningen, { rolluiken, eigenInrichting });
   richtHalIn(plaats, schermen, klokken, deurwerk);
   bouwVoorplein(plaats);
   const dicht = bouwVerbindingen(plaats);

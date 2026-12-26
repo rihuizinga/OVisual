@@ -1,4 +1,4 @@
-import type { Stationswereld } from '@/lib/3d/station/typen';
+import type { Stationswereld, Stationswinkel } from '@/lib/3d/station/typen';
 import * as THREE from 'three';
 import { haalPlattegrond, haalVoorzieningen } from './plattegrondbron';
 import { bepaalSfeer, filmischeSfeer } from '@/lib/3d/licht/sfeer';
@@ -9,25 +9,31 @@ import { maakToneel } from '@/lib/3d/omgeving/toneel';
 import { ligtIn } from '@/lib/3d/spoor/wereld';
 import { bouwStationswereld } from '@/lib/3d/station/bouwStationswereld';
 import type { Plaats } from '@/lib/3d/wereld/typen';
+import { zetProefwinkels } from './stationwinkels';
 import { standenVoor } from './stationstanden';
 
 /**
  * Bekijk een station: /proef.html?stuk=station&code=DT&plek=hal
+ * In de panden staan werkende winkels; `nagemaakt=1` toont onze eigen eenvoudige inrichting.
  * Extra: `uur` voor de zonhoogte in graden, `kaal=1` zonder gebouwen eromheen, `x,y,z,naarx,naary,naarz` voor een eigen plek.
  */
 export async function toon(canvas: HTMLCanvasElement) {
   const vraag = new URLSearchParams(location.search);
   const code = vraag.get('code') ?? 'DT';
-  const kaart = await haalPlattegrond(code);
-  const station = bouwStationswereld(kaart, code, { voorzieningen: await haalVoorzieningen(code) });
+  const [kaart, voorzieningen] = await Promise.all([haalPlattegrond(code), haalVoorzieningen(code)]);
+  const eigenInrichting = ({ soort }: Stationswinkel) => soort !== null && !vraag.has('nagemaakt');
+  const station = bouwStationswereld(kaart, code, { voorzieningen, eigenInrichting });
   if (!station) throw new Error(`Station ${code} is nog niet uitgewerkt`);
+  let winkels: ReturnType<typeof zetProefwinkels> | null = null;
   let vorige = performance.now();
   const ik: Plaats = { x: 0, y: 0, z: 0 };
   const toneel = maakToneel(canvas, {
     bijBeeld() {
       const nu = performance.now();
       Object.assign(ik, { x: toneel.camera.position.x, y: toneel.camera.position.y - 1.7, z: toneel.camera.position.z });
-      station.ververs(Math.min(0.1, (nu - vorige) / 1000), ik);
+      const sec = Math.min(0.1, (nu - vorige) / 1000);
+      station.ververs(sec, ik);
+      winkels?.ververs(sec, ik);
       vorige = nu;
       gebouwen?.ververs();
     },
@@ -43,6 +49,7 @@ export async function toon(canvas: HTMLCanvasElement) {
     : laadGebouwen({ midden: kaart.station, luchtfoto: grond.foto, spoorpunten: () => midden, perrons: [], toneel });
   gebouwen?.toonHal(false);
   toneel.scene.add(grond.groep, station.groep);
+  if (!vraag.has('nagemaakt')) winkels = zetProefwinkels(station);
   if (gebouwen) toneel.scene.add(gebouwen.tegels.group);
   toneel.zetOndergronds(true);
   const zon = { hoogte: Number(vraag.get('zon') ?? 18), azimut: Number(vraag.get('azimut') ?? 215) };

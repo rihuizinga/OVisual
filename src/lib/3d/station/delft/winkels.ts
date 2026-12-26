@@ -5,9 +5,8 @@ import { doos } from '../basis/vormen';
 import { BORDLETTER } from '../../borden/tekenSpoorbord';
 import { hangWegwijzer } from '../onderdelen/bewegwijzering';
 import { DONKERSTAAL, HOUT } from '../onderdelen/verven';
-import { bouwPand } from '../winkels/bouwPand';
+import { bouwPand, type Pandkeuze } from '../winkels/bouwPand';
 import type { Winkelpand } from '../winkels/pand';
-import type { Rolluiken } from '../winkels/rolluiken';
 import { maakZaak, type Zaak } from '../winkels/zaak';
 
 const VOOR_V = -20.2;
@@ -68,9 +67,9 @@ function kiesZaak(voorzieningen: readonly Voorziening[], past: RegExp): Zaak | n
 }
 
 /** Zaken langs de west- en noordkant van de hal, met daarboven een houten wand tot aan het gewelf. */
-export function bouwWinkels(plaats: Bouwplaats, rolluiken: Rolluiken, voorzieningen: readonly Voorziening[]) {
+export function bouwWinkels(plaats: Bouwplaats, voorzieningen: readonly Voorziening[], keuze: Pandkeuze) {
   plaats.laag = 'boven';
-  for (const { past, pand } of PLEKKEN) bouwPand(plaats, rolluiken, pand, kiesZaak(voorzieningen, past));
+  for (const { past, pand } of PLEKKEN) bouwPand(plaats, pand, kiesZaak(voorzieningen, past), keuze);
   const hout = plaats.vlak('hout');
   const [boven, half] = [HOOG + 0.6, { onder: 0.8 }];
   hout.wand(

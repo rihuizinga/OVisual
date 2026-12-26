@@ -33,16 +33,11 @@ const voorzieningen: Voorziening[] = NAMEN.map((naam) => ({
 const stof = () => new THREE.MeshStandardMaterial();
 /** De tests hebben geen tekenvel, dus krijgt elk materiaal een effen versie. */
 const spoorstof = new Proxy({}, { get: () => stof() }) as ReturnType<typeof maakMaterialen>;
-/** Een stift die alles accepteert en niets tekent. */
-const nepstift: object = new Proxy(() => nepstift, {
-  get: (_, naam) => (naam === Symbol.toPrimitive ? () => 10 : naam === 'data' ? new Uint8ClampedArray(4) : nepstift),
-  set: () => true,
-});
 let station: Stationswereld;
 
 beforeAll(() => {
   vi.useFakeTimers({ now: new Date('2026-12-28T11:00:00Z') });
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(nepstift as never);
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
   station = bouwStationswereld(kaart as unknown as Plattegrond, 'DT', { spoorstof, voorzieningen })!;
 });
 afterAll(() => {
@@ -224,9 +219,6 @@ test('een winkel is alleen open op zijn eigen tijden, en zonder gegevens is er g
   const ah = station.winkels.find(({ naam }) => naam === 'AH to go')!;
   expect(ah).toMatchObject({ geschat: true, tijdGeschat: false });
   expect(ah.open()).toBe(true);
-  // Klanten en personeel krijgen hun plekken in wereldmaten, binnen de winkel.
-  const { binnen, kassa } = ah.ruimte!.plekken;
-  for (const { x, z } of [binnen, ...kassa]) expect(ah.ruimte!.vloeren.some(({ vlak }) => ligtIn([x, z], vlak))).toBe(true);
   vi.setSystemTime(new Date('2026-12-28T23:30:00Z'));
   expect(ah.open()).toBe(false);
   expect(bouwStationswereld(kaart as unknown as Plattegrond, 'DT', { spoorstof })!.winkels).toEqual([]);

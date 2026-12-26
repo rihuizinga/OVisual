@@ -1,0 +1,80 @@
+import * as THREE from 'three';
+import type { Plaats } from '../../wereld/typen';
+import { BOOM_M, bouwBoom, bouwPlatteBoom, bouwVerreBoom } from './boom';
+import { maakKroonbeeld, SCHORS_DEEL } from './kroonbeeld';
+import type { Ding } from './plaats';
+import { bladIn } from './seizoen';
+
+/** Tot hier de volle boom, daarna een eenvoudige, en nog verder een plat beeld dat naar je toe draait. */
+const VOL_M = 45;
+const EENVOUDIG_M = 130;
+/** Vanuit de lucht zou je zien dat een boom plat is. */
+const IN_DE_LUCHT_M = 25;
+const MERKBAAR_M = 3;
+
+/** Vaste schijnbaar willekeurige waarde per plek, zodat een boom er na elk bezoek hetzelfde uitziet. */
+const loot = ({ x, z }: Plaats, keer: number) => Math.abs((Math.sin(x * 12.9898 + z * 78.233 + keer * 37.719) * 43758.5453) % 1);
+
+function maakMateriaal(maand: number): THREE.MeshStandardMaterial {
+  const materiaal = new THREE.MeshStandardMaterial({
+    map: maakKroonbeeld(bladIn(maand)), alphaTest: 0.4, roughness: 0.95, side: THREE.DoubleSide,
+  });
+  // Een vel dat je bijna van opzij ziet, wordt een streep in de lucht; dan liever niets.
+  // De normalen staan al goed voor een ronde kroon; omdraaien aan de achterkant maakt de helft van de vellen zwart.
+  materiaal.onBeforeCompile = (vorm) => {
+    vorm.fragmentShader = vorm.fragmentShader
+      .replace('#include <alphatest_fragment>', `
+        vec3 vel = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
+        if (vMapUv.x > ${SCHORS_DEEL} && abs(dot(vel, normalize(vViewPosition))) < 0.2) discard;
+        #include <alphatest_fragment>`)
+      .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
+  };
+  return materiaal;
+}
+
+/** Een straatboom krijgt weinig grond en blijft kleiner dan een boom in het gras. */
+const hoogteVan = (boom: Ding) => (boom.hard ? 7 + loot(boom, 1) * 3 : 8.5 + loot(boom, 1) * 5.5);
+
+/** Alle bomen in drie tekenopdrachten: vol, eenvoudig en plat. */
+export function maakBomen(bomen: readonly Ding[], maand: number) {
+  const materiaal = maakMateriaal(maand);
+  const reeksen = [bouwBoom(3), bouwVerreBoom(), bouwPlatteBoom()].map((vorm) => {
+    const reeks = new THREE.InstancedMesh(vorm, materiaal, bomen.length);
+    reeks.count = 0;
+    // De bomen staan rondom je; een blok om alles heen valt altijd in beeld.
+    reeks.frustumCulled = false;
+    return reeks;
+  });
+  reeksen[0]!.castShadow = reeksen[1]!.castShadow = true;
+  const maten = bomen.map((boom) => ({ boom, maat: hoogteVan(boom) / BOOM_M, draai: loot(boom, 2) * Math.PI * 2 }));
+  const [stand, op, as, plek, grootte] =
+    [new THREE.Matrix4(), new THREE.Quaternion(), new THREE.Vector3(0, 1, 0), new THREE.Vector3(), new THREE.Vector3()];
+  let vorige: Plaats | null = null;
+  return {
+    groep: new THREE.Group().add(...reeksen),
+    ververs(ik: Plaats) {
+      if (vorige && Math.hypot(ik.x - vorige.x, ik.y - vorige.y, ik.z - vorige.z) < MERKBAAR_M) return;
+      vorige = { ...ik };
+      const aantal = [0, 0, 0];
+      for (const { boom, maat, draai } of maten) {
+        const ver = Math.hypot(boom.x - ik.x, ik.y, boom.z - ik.z);
+        const soort = ver < VOL_M ? 0 : ver < EENVOUDIG_M || ik.y > IN_DE_LUCHT_M ? 1 : 2;
+        op.setFromAxisAngle(as, soort === 2 ? Math.atan2(ik.x - boom.x, ik.z - boom.z) : draai);
+        stand.compose(plek.set(boom.x, boom.y, boom.z), op, grootte.set(maat, maat, maat));
+        reeksen[soort]!.setMatrixAt(aantal[soort]!++, stand);
+      }
+      reeksen.forEach((reeks, i) => {
+        reeks.count = aantal[i]!;
+        reeks.instanceMatrix.needsUpdate = true;
+      });
+    },
+    opruimen() {
+      for (const reeks of reeksen) {
+        reeks.geometry.dispose();
+        reeks.dispose();
+      }
+      materiaal.map!.dispose();
+      materiaal.dispose();
+    },
+  };
+}

@@ -1,0 +1,33 @@
+import type { Punt } from '../../spoor/spoorpad';
+import type { Hindernis } from '../../wereld/typen';
+import { isBegaanbaar, type Ding, type Zoeker } from './plaats';
+
+/** Breedte, diepte en hoogte in meters van wat je tegenhoudt. Bij een boom telt alleen de stam. */
+const MAAT: Record<Ding['soort'], readonly [breed: number, diep: number, hoog: number]> = {
+  boom: [0.4, 0.4, 3], lantaarn: [0.28, 0.28, 5], bank: [2, 0.7, 0.9], fietsenrek: [3.5, 1.9, 1.1],
+  afvalbak: [0.5, 0.5, 1.1], bloembak: [2.2, 0.8, 1.2], paaltje: [0.16, 0.16, 0.95],
+};
+/** Zoveel ruimte moet er ernaast zijn om erlangs te kunnen. */
+const LANGS_M = 1;
+
+/** Met aan twee kanten water of muur zou iets de enige weg afsluiten. Dan loop je er liever doorheen. */
+function sluitAf({ x, z }: Ding, half: number, zoek: Zoeker): boolean {
+  const ver = half + LANGS_M;
+  return [0, 1, 2, 3].some((i) => {
+    const [dx, dz] = [Math.cos((i * Math.PI) / 4) * ver, Math.sin((i * Math.PI) / 4) * ver];
+    return !isBegaanbaar(zoek([x + dx, z + dz])) && !isBegaanbaar(zoek([x - dx, z - dz]));
+  });
+}
+
+/** Waar je omheen moet lopen. */
+export function maakHindernissen(dingen: readonly Ding[], zoek: Zoeker): Hindernis[] {
+  return dingen.flatMap((ding): Hindernis[] => {
+    const [breed, diep, hoog] = MAAT[ding.soort];
+    if (sluitAf(ding, Math.max(breed, diep) / 2, zoek)) return [];
+    // De voorkant kijkt naar (sin, -cos); de breedte ligt daar dwars op.
+    const [c, s] = [Math.cos(ding.hoek), Math.sin(ding.hoek)];
+    const vlak = ([[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]] as const).map(([i, j]): Punt =>
+      [ding.x + i * breed * c + j * diep * s, ding.z + i * breed * s - j * diep * c]);
+    return [{ vlak, van: ding.y, tot: ding.y + hoog }];
+  });
+}

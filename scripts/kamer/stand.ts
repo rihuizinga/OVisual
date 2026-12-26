@@ -81,19 +81,26 @@ async function meetAgents(taken: Taak[], logs: AgentLog[], meetmap: string, mete
   return { vondsten, gemeten };
 }
 
+interface Grenzen {
+  /** Zoveel meettijd per ronde. */
+  budget?: number;
+  /** Hoelang we kijken wie er rekent; zonder opgave de gewone tijd. */
+  meetduur?: number;
+}
+
 /** Verzamelt steeds opnieuw de echte stand: logboeken, git, werkmappen en metingen. */
-export function maakVerzamelaar(project: string, bron = process.env.HUISKAMER_LOGS, meten = process.env.HUISKAMER_MAP, budget?: number) {
+export function maakVerzamelaar(project: string, bron = process.env.HUISKAMER_LOGS, meten = process.env.HUISKAMER_MAP, max: Grenzen = {}) {
   const geheugen = maakGeheugen(project);
   const hoofdmap = werkmappen(project)[0]?.pad ?? project;
   /** Hier staat de hoofdversie, met werk van de hoofdarchitect dat nog niet bewaard is. */
   const meetmap = meten ?? hoofdmap;
   const wortels = [project, hoofdmap];
   const lezer = maakLezer(wortels, geheugen);
-  const meter = maakMeter(project, geheugen, budget);
+  const meter = maakMeter(project, geheugen, max.budget);
   let logs: AgentLog[] = [];
 
   async function verzamel(soort: Stand['bron'] = 'live'): Promise<Stand> {
-    const computer = meetComputer(join(geheugen.map, 'computer.json'));
+    const computer = meetComputer(join(geheugen.map, 'computer.json'), max.meetduur);
     logs = vindLogboeken(hoofdmap, bron).map((log) => (log.agent === 'hoofd' ? { ...log, werkboom: hoofdmap, tak: HOOFDTAK } : log));
     for (const { werkboom } of logs) if (werkboom && !wortels.includes(werkboom)) wortels.push(werkboom);
     const uitLogs = lezer.lees(logs);

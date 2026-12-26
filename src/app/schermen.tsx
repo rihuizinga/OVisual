@@ -9,6 +9,7 @@ import type { Overstap } from '@/services/ov/useLooproute';
 import { laadLater } from './laadLater';
 import { overstapTussen, treinIn3d, type TreinInStation } from './treinIn3d';
 import { Venstervangnet } from './Venstervangnet';
+import { haalVerseEtappe } from './verseEtappe';
 
 // De kaart- en 3D-bibliotheken zijn groot en pas nodig als iemand zo'n scherm opent.
 const LivekaartScherm = laadLater(() => import('@/features/livekaart').then((m) => m.LivekaartScherm));
@@ -105,14 +106,21 @@ export function SchermInhoud({ scherm, open, werkBij, terug }: Navigatie & { sch
     case 'livekaart':
       return <LivekaartScherm etappes={scherm.etappes} gevolgd={scherm.gevolgd} onTerug={terug} />;
     case 'meerijden':
-      return <MeerijdenScherm etappe={scherm.etappe} onTerug={terug} />;
+      return <MeerijdenScherm etappe={scherm.etappe} haalVers={haalVerseEtappe} onTerug={terug} />;
     case 'plattegrond': {
       const { station, sporen, overstap } = scherm;
       const on3d = () => open({ soort: 'station3d', station, trein: null, overstap });
       return <PlattegrondScherm station={station} sporen={sporen} overstap={overstap} on3d={on3d} onTerug={terug} />;
     }
     case 'wereld':
-      return <WereldScherm station={scherm.station} onTerug={terug} personage={personagevenster} />;
+      return (
+        <WereldScherm
+          station={scherm.station}
+          onTerug={terug}
+          onVliegen={() => open({ soort: 'vliegen' })}
+          personage={personagevenster}
+        />
+      );
     case 'vliegen':
       return <VliegenScherm onTerug={terug} />;
     case 'wijzer':

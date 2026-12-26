@@ -88,7 +88,8 @@ function kantoor(plaats: Bouwplaats) {
   glas.wand([...boven, boven[0]!], DAK_Y - 3.6, DAK_Y, { onder: 1 });
   const materiaal = new THREE.MeshStandardMaterial({
     map: gevelglas(),
-    roughness: 0.16,
+    // Gladder, en de laagstaande zon maakt het bord met de naam onleesbaar.
+    roughness: 0.45,
     metalness: 0.35,
     vertexColors: true,
     side: THREE.DoubleSide,

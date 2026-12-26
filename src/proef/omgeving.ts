@@ -2,18 +2,21 @@ import * as THREE from 'three';
 import { bepaalSfeer } from '@/lib/3d/licht/sfeer';
 import { laadGebouwen } from '@/lib/3d/omgeving/gebouwen';
 import { maakGrond } from '@/lib/3d/omgeving/grond';
-import { maakBuitengrond, type Gronddeel, type Inleg, type Kaartstuk } from '@/lib/3d/omgeving/straat';
+import { maakBuitengrond, type Gronddeel, type Kaartstuk } from '@/lib/3d/omgeving/straat';
+import type { Buitenspullen } from '@/lib/3d/omgeving/spullen';
 import { maakToneel } from '@/lib/3d/omgeving/toneel';
 import type { Punt } from '@/lib/3d/spoor/spoorpad';
 import { maakProjectie } from '@/lib/3d/spoor/wereld';
-import { zonnestand } from '@/lib/zon';
+import { zonnestand } from '@/lib/tijd/zon';
 import { ovService } from '@/services/ov/ovService';
 import type { Coordinaat, Weer } from '@/services/ov/types';
 
 /**
- * /proef.html?stuk=omgeving&code=DT. Verder: `uur=12` (zomertijd, 21 juni), `weer=droog|regen|sneeuw|mist|bewolkt`,
+ * /proef.html?stuk=omgeving&code=DT. Verder: `uur=12` (zomertijd, 21 juni), `maand=6` (blad aan de bomen),
+ * `weer=droog|regen|sneeuw|mist|bewolkt`,
  * `kijk=plein|laag|hoog` of precies: `van=x,y,z&naar=x,y,z` in meters rond het station.
- * `grond=<adres>` legt straten uit een los bestand met `{ delen, inleg }` of `Kaartstuk[]`, om te proeven zonder de server.
+ * `grond=<adres>` legt straten uit een los bestand met `Kaartstuk[]`, om te proeven zonder de server.
+ * `spullen=<adres>` zet er bomen, lantaarns en bankjes op, uit een los bestand of `/api/buitenspullen?station=DT`.
  */
 const vraag = new URLSearchParams(location.search);
 const tekst = (naam: string, anders: string) => vraag.get(naam) ?? anders;
@@ -43,13 +46,17 @@ function stand(): [THREE.Vector3, THREE.Vector3] {
 async function legStraat(grond: ReturnType<typeof maakGrond>, midden: Coordinaat, vraagBeeld: () => void) {
   const adres = vraag.get('grond');
   if (!adres) return null;
-  const los = (await (await fetch(adres)).json()) as Kaartstuk[] | { delen: Gronddeel[]; inleg: Inleg[] };
-  const { inleg, kaart } = Array.isArray(los) ? { inleg: [], kaart: los } : { inleg: los.inleg, kaart: los };
+  const kaart = (await (await fetch(adres)).json()) as Kaartstuk[] | { delen: Gronddeel[] };
   while (!(grond.foto.image as HTMLImageElement | null)?.width) await new Promise((klaar) => setTimeout(klaar, 50));
   const begin = performance.now();
   const { x, z } = stand()[0];
-  const straat = maakBuitengrond({ grond, midden, kaart, inleg, openingen: [], begin: [x, z], vraagBeeld });
+  const maand = vraag.has('maand') ? Number(vraag.get('maand')) - 1 : undefined;
+  const straat = maakBuitengrond({ grond, midden, kaart, openingen: [], begin: [x, z], maand, vraagBeeld });
   await straat.klaar;
+  const spullen = vraag.get('spullen');
+  const hindernissen = spullen ? straat.spullen.zet((await (await fetch(spullen)).json()) as Buitenspullen) : [];
+  if (spullen) vraagBeeld();
+  console.info(`${hindernissen.length} obstakels`);
   console.info(`straat gebouwd in ${Math.round(performance.now() - begin)} ms`);
   return straat;
 }
@@ -68,7 +75,10 @@ export async function toon(canvas: HTMLCanvasElement) {
   toneel.scene.add(grond.groep, gebouwen.tegels.group);
   const straat = await legStraat(grond, midden, toneel.vraagBeeld);
   if (straat) toneel.scene.add(straat.groep);
-  ververs = gebouwen.ververs;
+  ververs = () => {
+    gebouwen.ververs();
+    straat?.spullen.ververs(toneel.camera.position);
+  };
 
   const zetTijd = (uur: number, weer: string) => {
     const moment = Date.UTC(2026, 5, 21, uur - 2, (uur % 1) * 60);
@@ -76,6 +86,7 @@ export async function toon(canvas: HTMLCanvasElement) {
     toneel.zetHemel(sfeer);
     toneel.zetLicht(sfeer, false);
     gebouwen.zetLampen(sfeer.lampen);
+    straat?.spullen.zetLampen(sfeer.lampen);
   };
   zetTijd(Number(tekst('uur', '12')), tekst('weer', 'droog'));
   const kijk = (van: THREE.Vector3, doel: THREE.Vector3) => {

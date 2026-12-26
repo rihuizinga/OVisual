@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { maakToeval } from '@/lib/3d/mensen/bezetting';
 import { willekeurigUiterlijk } from '@/lib/3d/personage/willekeurig';
 import { maakHandproducten } from '@/lib/3d/winkel/product/inHand';
-import { toonRij, type Rol } from './hulp/rij';
+import { toonRij, type Rol } from '../hulp/rij';
 
 const PRODUCTEN = ['colablik', 'water', 'broodje-kaas', 'stokbrood-gezond', 'ijskoffie', 'reep-melk', 'chips', 'appel'];
 

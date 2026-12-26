@@ -52,7 +52,12 @@ const DAKVENSTER = 4;
  */
 export function vlakDak(vorm: Treinvorm, van: number, tot: number): Treinvorm {
   const venster = Math.round(DAKVENSTER * PIXELS_PER_METER);
-  const [begin, eind] = [Math.round(van * PIXELS_PER_METER), Math.round(tot * PIXELS_PER_METER)];
+  const gewoon = [...vorm.boven].sort((a, b) => a - b)[Math.floor(vorm.breedte / 2)]!;
+  // Een cabine die hoger is en vloeiend afloopt, zoals bij de oudste intercity, hoort bij het dak; een kast begint met een sprong.
+  const isBult = (x: number, stap: 1 | -1) => vorm.boven[x]! < gewoon - 1 && Math.abs(vorm.boven[x]! - vorm.boven[x - stap]!) <= 2;
+  let [begin, eind] = [Math.round(van * PIXELS_PER_METER), Math.round(tot * PIXELS_PER_METER)];
+  while (begin < eind && isBult(begin, 1)) begin++;
+  while (eind > begin && isBult(eind - 1, -1)) eind--;
   const boven = vorm.boven.map((y, x) => {
     if (x < begin || x >= eind) return y;
     const buurt = vorm.boven.slice(Math.max(begin, x - venster), Math.min(eind, x + venster)).sort((a, b) => a - b);

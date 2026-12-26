@@ -2,6 +2,7 @@ import { isGlaskleur, type Pixels, type Rechthoek } from '../plan/lees';
 import type { Treinplan, Vlak } from '../plan/typen';
 import { PIXELS_PER_METER, type Treinvorm } from '../treinvorm';
 import { maakKleurvlakken, type Kleurvlakken } from './kleurvlakken';
+import { ontroest, zonderBak } from './bijwerken';
 import { LEEG, maakRandcellen, maakVerteBeeld, type Randcellen } from './randcellen';
 import { vindRandlijnen } from './randlijnen';
 import { maakLakkeuring, vindTekens, type Gevonden } from './tekens';
@@ -22,9 +23,16 @@ const naarPixels = ({ van, tot, onder, boven }: Vlak, hoogte: number): Rechthoek
 /** Een bestemmingsbord dat uit staat. */
 const SCHERM = [0, 0, 0, 255];
 
+/** De cabineramen van de nieuwste sprinter zijn donkerder getekend; bij de reizigers is deze kleur gewoon grijs. */
+const isDonkerGlas = (r: number, g: number, b: number) => r >= 147 && r < 160 && Math.max(r, g, b) - Math.min(r, g, b) < 5;
+
 /** Buiten de omtrek loopt de randkleur door, zodat er geen gaten in de lak komen. */
 function vulRanden({ width, height, data }: Pixels, vorm: Treinvorm, [voor, achter]: readonly [number, number]): Pixels {
   const lak = { width, height, data: new Uint8ClampedArray(width * height * 4) };
+  const isGlas = (i: number) => {
+    const [r, g, b] = [data[i]!, data[i + 1]!, data[i + 2]!];
+    return isGlaskleur(r, g, b) || isDonkerGlas(r, g, b);
+  };
   for (let x = 0; x < width; x++) {
     const [top, bodem] = [vorm.boven[x]!, vorm.onder[x]!];
     for (let y = 0; y < height; y++) {
@@ -32,7 +40,9 @@ function vulRanden({ width, height, data }: Pixels, vorm: Treinvorm, [voor, acht
       const [r, g, b] = [data[van]!, data[van + 1]!, data[van + 2]!];
       // Vlak onder de rand kan het ook een grijs of wit dak zijn; glas zit daar qua helderheid tussenin.
       const kanGlas = y > top + 8 || (g > 160 && g < 226);
-      const cabineglas = (x < voor || x > achter) && kanGlas && isGlaskleur(r, g, b);
+      // Een smalle lichte streep is geen raam maar een handgreep.
+      const inCabine = x < voor || x > achter;
+      const cabineglas = inCabine && kanGlas && isGlas(van) && (isGlas(van - 8) || isGlas(van + 8));
       lak.data.set(cabineglas ? [30, 38, 46, 255] : [r, g, b, 255], (y * width + x) * 4);
     }
   }
@@ -101,9 +111,17 @@ function wisDeurlijnen(tekening: Pixels, { deuren }: Treinplan) {
   }
 }
 
+/** Een oranje letter op een grijs bordje: donker goud met vlakbij donkergrijs. */
+function isBordletter(data: Uint8ClampedArray, i: number, width: number): boolean {
+  const isGoud = data[i]! > 130 && data[i]! < 175 && data[i]! - data[i + 2]! > 100;
+  const grijs = (plek: number) => data[plek]! < 110 && data[plek]! > 60 && Math.abs(data[plek]! - data[plek + 2]!) < 6;
+  return isGoud && [-width * 4 * 2, width * 4 * 2, -width * 4, width * 4].filter((stap) => grijs(i + stap)).length > 1;
+}
+
 /** Een wit bestemmingsbordje boven een raam wordt een donker scherm: wat erop stond, klopt niet voor deze rit. */
 function doofBorden({ width, height, data }: Pixels, ramen: Vlak[]) {
   const wit = (i: number) => Math.min(data[i]!, data[i + 1]!, data[i + 2]!) > 236;
+  for (let i = 0; i < data.length; i += 4) if (isBordletter(data, i, width)) data.set(SCHERM, i);
   for (const raam of ramen) {
     const { x0, x1, y0 } = naarPixels(raam, height);
     for (let y = y0 - 9; y < y0 - 1; y++) {
@@ -128,7 +146,7 @@ function onderDeRuit({ deuren }: Treinplan, hoogte: number): Rechthoek[] {
 /** Van de tekening van NS naar lak met gladde kleurranden, en de tekens die er los op komen. */
 export function maakLakbeeld(pixels: Pixels, vorm: Treinvorm, plan: Treinplan): Lakbeeld {
   const glad = plan.binnen.map((langs) => Math.round(langs * PIXELS_PER_METER)) as [number, number];
-  const lak = vulRanden(pixels, vorm, glad);
+  const lak = vulRanden(ontroest(pixels), vorm, glad);
   wisRuiten(lak, [...plan.ramen, ...plan.deuren.flatMap((deur) => deur.ruiten)]);
   doofBorden(lak, plan.ramen);
   const { tekens, weg } = vindTekens(lak, onderDeRuit(plan, lak.height), plan.deuren.map((deur) => naarPixels(deur, lak.height)));
@@ -143,7 +161,8 @@ function inCellen(vlakken: Kleurvlakken): Randbeeld {
 }
 
 /** Wielen en dakspullen met dezelfde gladde randen; doorzichtig krijgt een eigen kleur, `LEEG`. */
-export function maakOnderstelbeeld({ width, height, data }: Pixels): Randbeeld {
+export function maakOnderstelbeeld(pixels: Pixels, vorm: Treinvorm): Randbeeld {
+  const { width, height, data } = ontroest(zonderBak(pixels, vorm));
   const vol = new Uint8ClampedArray(data);
   for (let i = 0; i < vol.length; i += 4) if (vol[i + 3]! < 128) vol.set(LEEG, i);
   return inCellen(maakKleurvlakken({ width, height, data: vol }));

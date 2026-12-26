@@ -18,9 +18,11 @@ export interface Wereldmelding {
   vliegt: boolean;
   /** Je wilt landen, maar hier is geen plek die we kennen. */
   kanNietLanden: boolean;
+  /** Waar je vanzelf naartoe loopt. */
+  doel: string | null;
 }
 
-export const BEGINMELDING: Wereldmelding = { waar: '', vliegt: false, kanNietLanden: false };
+export const BEGINMELDING: Wereldmelding = { waar: '', vliegt: false, kanNietLanden: false, doel: null };
 
 export interface Luisteraars {
   bijMelding: (melding: Wereldmelding) => void;
@@ -55,7 +57,8 @@ function maakKlok() {
 }
 
 /** Zegt waar je bent, alleen als dat verandert. */
-function maakMelder({ station, speler, ligging, kijker, omgeving }: Wereldbouw, bijMelding: Luisteraars['bijMelding']) {
+function maakMelder(bouw: Wereldbouw, { wandeling }: Acties, bijMelding: Luisteraars['bijMelding']) {
+  const { station, speler, ligging, kijker, omgeving } = bouw;
   let melding = BEGINMELDING;
 
   function waarVlieg(ik: Plaats): string {
@@ -68,8 +71,10 @@ function maakMelder({ station, speler, ligging, kijker, omgeving }: Wereldbouw, 
     const vliegt = speler.bezig() === 'vliegen';
     const waar = vliegt ? waarVlieg(ik) : (waarBenIk(station, ik) ?? melding.waar);
     const kanNietLanden = vliegt && kijker.zoom() <= OPSTIJG_M && omgeving.landing(ik) === null;
-    if (waar === melding.waar && vliegt === melding.vliegt && kanNietLanden === melding.kanNietLanden) return;
-    bijMelding((melding = { waar, vliegt, kanNietLanden }));
+    const doel = wandeling.doel();
+    const zelfde = waar === melding.waar && vliegt === melding.vliegt && kanNietLanden === melding.kanNietLanden;
+    if (zelfde && doel === melding.doel) return;
+    bijMelding((melding = { waar, vliegt, kanNietLanden, doel }));
   };
 }
 
@@ -77,9 +82,10 @@ const gangVan = (houding: Houding, { opzij, vooruit }: Stuur, opRoute: boolean):
   ({ ...houding, opRoute, stuurhoek: opzij || vooruit ? Math.atan2(opzij, vooruit) : null });
 
 /** Zet alles een klein stukje verder in de tijd en meldt waar je bent; het tekenen gebeurt daarna. */
-function maakStap(bouw: Wereldbouw, invoer: Invoer, { wandeling }: Acties, bijMelding: Luisteraars['bijMelding']) {
+function maakStap(bouw: Wereldbouw, invoer: Invoer, acties: Acties, bijMelding: Luisteraars['bijMelding']) {
   const { station, speler, kijker, omgeving, ligging, ik, hemel, toneel, klank } = bouw;
-  const meld = maakMelder(bouw, bijMelding);
+  const { wandeling } = acties;
+  const meld = maakMelder(bouw, acties, bijMelding);
   return (sec: number) => {
     station.straat.ververs(speler);
     if (invoer.draaien) kijker.draai(invoer.draaien * sec, 0);
@@ -175,6 +181,7 @@ export function maakWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens
     bestemmingen: maakBestemmingen(station.wereld),
     zoom: acties.zoom,
     loopNaar: acties.loopNaar,
+    stop: acties.wandeling.stop,
     naarStation: acties.naarStation,
     /** Voor wie knoppen gebruikt: vooruit en achteruit, en draaien. */
     stuur({ vooruit, draai }: { vooruit: number; draai: number }) {

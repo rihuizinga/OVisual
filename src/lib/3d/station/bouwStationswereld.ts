@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { GeplaatsteStalling } from '../fiets';
 import { maakDweilplekken } from './basis/dweilplekken';
 import type { Plattegrond, Voorziening } from '@/services/ov/types';
+import { voltooi, type Werk } from '../navigatie/werk';
 import type { Materialen } from '../spoor/materialen';
 import type { Punt } from '../spoor/spoorpad';
 import { PERRON_Y } from '../spoor/wereld';
@@ -34,15 +35,23 @@ const DIEP_Y = -6;
  * Bouwt een heel station als onderdeel van de wereld: straat, hal en perrons in één doorlopende ruimte.
  * Geeft null voor een station dat nog niet is uitgewerkt; met `algemeen` alleen als de kaart te weinig weet. Toon dan het gewone station.
  */
-export function bouwStationswereld(
+export function bouwStationswereld(plattegrond: Plattegrond, code: string, opties?: Opties): UitgewerktStation | null {
+  return voltooi(werkStationswereld(plattegrond, code, opties));
+}
+
+/**
+ * Hetzelfde station in kleine hapjes, zodat het beeld niet stilvalt: roep elk beeld een paar keer `next()` aan tot het klaar is.
+ * Stop je halverwege, gooi het werk dan gewoon weg; er staat nog niets in beeld.
+ */
+export function* werkStationswereld(
   plattegrond: Plattegrond,
   code: string,
   { voorzieningen = [], eigenInrichting, algemeen = false }: Opties = {},
-): UitgewerktStation | null {
+): Werk<UitgewerktStation | null> {
   if (code !== 'DT' && !algemeen) return null;
   const materialen = maakStationsmaterialen(kiesIdentiteit(code, plattegrond));
   const stof = { plattegrond, materialen, voorzieningen, eigenInrichting };
-  const deel = code === 'DT' ? bouwDelft(stof) : bouwAlgemeen(stof);
+  const deel = code === 'DT' ? yield* bouwDelft(stof) : yield* bouwAlgemeen(stof);
   if (!deel) {
     for (const materiaal of Object.values(materialen)) if (materiaal instanceof THREE.Material) materiaal.dispose();
     return null;
@@ -50,7 +59,8 @@ export function bouwStationswereld(
   const { plaats, schermen, deurwerk, zicht, gaten, vervangt, sporen } = deel;
   const { stalling, gemist } = { stalling: undefined, gemist: undefined, ...deel };
   const { stelsel } = plaats;
-  const { lagen, ververs } = plaats.bouw();
+  const { lagen, ververs } = yield* plaats.bouw();
+  const vloerplekken = yield* maakDweilplekken(stelsel, plaats.vloeren, plaats.hindernissen);
   const groep = new THREE.Group().add(lagen.boven, lagen.onder);
   groep.rotation.y = stelsel.draai;
   groep.position.set(stelsel.oorsprong[0], 0, stelsel.oorsprong[1]);
@@ -69,7 +79,7 @@ export function bouwStationswereld(
     bakken: plaats.bakken,
     ...(stalling && { stalling }),
     ...(gemist && { gemist }),
-    vloerplekken: maakDweilplekken(stelsel, plaats.vloeren, plaats.hindernissen),
+    vloerplekken,
     bijGebeurtenis(luister) {
       plaats.luisteraars.add(luister);
       return () => void plaats.luisteraars.delete(luister);

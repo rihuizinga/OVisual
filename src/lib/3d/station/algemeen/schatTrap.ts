@@ -1,6 +1,6 @@
 import type { Stationstrap } from '../../navigatie';
 import type { Punt } from '../../spoor/spoorpad';
-import { ligtIn } from '../../spoor/wereld';
+import { ligtBinnen } from '../basis/vlakzoeker';
 import type { Vloer } from '../../wereld/typen';
 import { lengteas } from '../vorm';
 import type { Kaartperron, Stationskaart } from './meetKaart';
@@ -36,7 +36,7 @@ function past(van: Punt, naar: Punt, perron: Vloer, vraag: Vlakvraag): boolean {
     for (const opzij of [-1, 0, 1]) {
       const ver = opzij * (BREED_M / 2 + LANGS_M);
       const punt: Punt = [van[0] + rx * weg - rz * ver, van[1] + rz * weg + rx * ver];
-      if (!ligtIn(punt, perron.vlak) || perron.gaten?.some((gat) => ligtIn(punt, gat))) return false;
+      if (!ligtBinnen(punt, perron.vlak) || perron.gaten?.some((gat) => ligtBinnen(punt, gat))) return false;
       if (vraag.op(punt).some(({ soort }) => soort === 'trap')) return false;
     }
   }
@@ -65,7 +65,7 @@ function maakTrap(perron: Kaartperron, perronY: number, bereikbaar: ReadonlySet<
  * Een perron zonder bekende trap krijgt er een waar een brug of tunnel het kruist, zodat je er kunt komen. Zo'n trap is een schatting:
  * alleen om in de wereld rond te lopen, nooit voor reisadvies. Kruist er niets, dan blijft het perron onbereikbaar en staat het in `los`.
  */
-export function schatTrappen({ perrons, perronY }: Stationskaart, vloeren: readonly Vloer[], groot: ReadonlySet<Vloer>) {
+export function* schatTrappen({ perrons, perronY }: Stationskaart, vloeren: readonly Vloer[], groot: ReadonlySet<Vloer>) {
   const vraag = maakVlakvraag(vloeren);
   const [trappen, los]: [Stationstrap[], string[]] = [[], []];
   for (const perron of perrons) {
@@ -74,6 +74,7 @@ export function schatTrappen({ perrons, perronY }: Stationskaart, vloeren: reado
     const trap = maakTrap({ ...perron, vloer }, perronY, groot, vraag);
     if (trap) trappen.push(trap);
     else los.push(perron.id);
+    yield;
   }
   return { trappen, los };
 }

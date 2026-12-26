@@ -3,7 +3,7 @@ import { filmischeSfeer } from '@/lib/3d/licht/sfeer';
 import type { Loopinvoer } from '@/lib/3d/lopen/loper';
 import { maakVeegbesturing } from '@/lib/3d/lopen/veeg';
 import { maakToneel, type Toneel } from '@/lib/3d/omgeving/toneel';
-import { zonnestand } from '@/lib/zon';
+import { zonnestand } from '@/lib/tijd/zon';
 import type { Coordinaat } from '@/services/ov/types';
 import { maakOndergrond } from './ondergrond';
 import { HOOGST_M, LAAGST_M, vlieg, type Vliegstand } from './vlieger';

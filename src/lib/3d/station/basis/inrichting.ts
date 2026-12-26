@@ -46,7 +46,7 @@ function maakReeks(vormen: readonly Vorm[], aantal: number, materiaal: THREE.Mat
 }
 
 /** Zet alle meubels van een laag in één tekenopdracht, met een eenvoudige vorm op afstand. */
-export function bouwInrichting(
+export function* bouwInrichting(
   catalogus: Record<string, Meubel>,
   plaatsingen: readonly Plaatsing[],
   lak: THREE.Material,
@@ -58,13 +58,13 @@ export function bouwInrichting(
   const vormen = namen.flatMap((naam) => [catalogus[naam]!.dichtbij, catalogus[naam]!.ver ?? catalogus[naam]!.dichtbij]);
   const reeks = maakReeks(vormen, plaatsingen.length, lak);
   reeks.castShadow = true;
-  const ids = new Map(
-    namen.map((naam) => {
-      const { dichtbij, ver } = catalogus[naam]!;
-      const fijn = reeks.addGeometry(dichtbij);
-      return [naam, { fijn, grof: ver ? reeks.addGeometry(ver) : fijn }];
-    }),
-  );
+  const ids = new Map<string, { fijn: number; grof: number }>();
+  for (const naam of namen) {
+    const { dichtbij, ver } = catalogus[naam]!;
+    const fijn = reeks.addGeometry(dichtbij);
+    ids.set(naam, { fijn, grof: ver ? reeks.addGeometry(ver) : fijn });
+    yield;
+  }
   const leden = plaatsingen.map((plek) => {
     const id = reeks.addInstance(ids.get(plek.naam)!.grof);
     reeks.setMatrixAt(id, stand(plek));

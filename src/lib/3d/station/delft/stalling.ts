@@ -8,7 +8,7 @@ import { DONKERSTAAL, licht, STAAL } from '../onderdelen/verven';
 import { hoogteOp, schuin, type Loop } from '../verticaal/helling';
 import { zetStalling } from '../fietsen/zetStalling';
 import { HAL_Y, TUSSEN_Y, VLOERDIK_Y } from './plan';
-import { balustrade } from './schil';
+import { balustrade } from '../onderdelen/hek';
 
 /** De stalling ligt achter de tussenverdieping, onder het plein; de open voorkant ligt op `voor`. */
 const STALLING = { links: -4.4, rechts: 7.4, voor: 15, diep: 25.4, hoog: 3.3 };

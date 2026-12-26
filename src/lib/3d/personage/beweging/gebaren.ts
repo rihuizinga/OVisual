@@ -79,8 +79,11 @@ const telefoon: Beweging = (p, w, tijd, eigen) => {
 /** Maat van de koffiebeker in `kleding/spullen.ts`. */
 const BEKER = sluitOm({ x: 0.036, y: 0.085, diep: 0.033, breed: 0.033 });
 
+/** Hoe ver iemand met een slok bezig is, van 0 tot 1. */
+export const slokdeel = (tijd: number, eigen: number) => Math.min(1, puls(golf(tijd, 1.7, eigen)) * 1.6);
+
 const koffie: Beweging = (p, w, tijd, eigen) => {
-  const slok = Math.min(1, puls(golf(tijd, 1.7, eigen)) * 1.6);
+  const slok = slokdeel(tijd, eigen);
   zetArm(p, POSE.armR, w, 0.3 + 0.52 * slok, -0.02 + 0.12 * slok, 0.4 + 0.22 * slok, 1.36 + 0.74 * slok, 0, 0.05 + 0.12 * slok, 0.95);
   zetVingers(p, false, BEKER, w);
   p[POSE.hoofdKnik]! += w * 0.13 * slok;

@@ -19,8 +19,14 @@ const zacht = (van: number, tot: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
+/**
+ * De snelheid waar iemands pas en houding bij horen. Korte benen gaan bij dezelfde snelheid eerder rennen, maar minder dan
+ * hun lengte: een kind neemt vooral vluggere stappen.
+ */
+export const gangtempo = (snelheid: number, schaal: number) => snelheid / Math.sqrt(schaal);
+
 /** Van wandelen (0) naar rennen (1). */
-export const rendeel = (snelheid: number) => zacht(2.15, 2.8, snelheid);
+export const rendeel = (snelheid: number) => zacht(2.2, 2.5, snelheid);
 /** Van rustig rennen (0) naar hard rennen (1): hielen, knieën, armen en schouders doen dan veel meer mee. */
 const sprint = (snelheid: number) => zacht(3, 7, snelheid);
 /** Meters per twee stappen: wie harder gaat, neemt grotere én snellere stappen, en bij heel vlug lopen vooral snellere. */

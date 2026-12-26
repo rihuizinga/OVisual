@@ -7,7 +7,7 @@ import { maakAard, matig } from './aard';
 import { houdFiets, maakRit, volgRit, zetFietsen, zwaaiBeen } from './fietsen';
 import { dempBekken, maakTraploop, onthoudTreden, volgTraploop, staOpTreden, vloerOnder, zoekTreden } from './trap';
 import { maakAnker, opzij, volgAnker, volgTempo } from './anker';
-import { rendeel, naastElkaar, staandeel, zetGang } from './gang';
+import { gangtempo, rendeel, naastElkaar, staandeel, zetGang } from './gang';
 import { armOmhoog, fluitBijMond, GEBAREN, seinen, slokdeel } from './gebaren';
 import { zetFluit } from './hand/fluit';
 import { MIMIEK, schrijfGezicht } from './mimiek';
@@ -116,9 +116,10 @@ function volg(s: Toestand, h: Personagehouding, sec: number, schaal: number) {
   // Tijdens het uitlopen de laatste echte snelheid, anders klapt de pas in elkaar.
   const echt = h.snelheid / schaal;
   s.stap = echt * sec;
-  if (loopt || vliegt) s.snelheid = vliegt || begint || s.nieuw ? echt : volgTempo(s.snelheid, echt, sec);
+  const tempo = vliegt ? echt : gangtempo(h.snelheid, schaal);
+  if (loopt || vliegt) s.snelheid = vliegt || begint || s.nieuw ? tempo : volgTempo(s.snelheid, tempo, sec);
   // Uit stilstand staat één voet al goed en zwaait de andere er vlak langs.
-  if (begint) s.fase = naastElkaar(echt) + (s.eigen < 0.5 ? 0 : 0.5);
+  if (begint) s.fase = naastElkaar(tempo) + (s.eigen < 0.5 ? 0 : 0.5);
   for (let i = 0; i < s.lagen.length; i++) {
     s.duur[i] = s.lagen[i]! > 0 ? s.duur[i]! + sec : 0;
     s.lagen[i] = schuif(s.lagen[i]!, LAGEN[i] === h.gebaar ? 1 : 0);

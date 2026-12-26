@@ -73,11 +73,21 @@ Zo staan ook de Onze-Lieve-Vrouwetoren in Amersfoort en de Martinitoren in Groni
 is bekend, de verdeling in delen en de kleuren zijn geschat. Torens die in de BAG vastzitten aan hun kerk, zoals de Westertoren, zijn
 nog niet nagebouwd: zonder de kerk zelf weg te halen kan de vorm van het Kadaster er niet uit.
 
-## Meteen straten in Delft
+## Daken als één geheel
 
-De server moet na een herstart de straat eerst bij PDOK ophalen, en dat duurt lang. Daarom komt de straat van Delft met de website mee:
-`src/services/omgeving/kaarten/DT.json`, zo'n 190 kB ingepakt, met straten, water, groen en alles wat op straat staat, tot 420 meter
-van het station. `vasteKaart.ts` leest het; ontbreekt het bestand of lukt het niet, dan komt alles gewoon van de server.
+Van bovenaf leken daken gescheurd. Gemeten in Utrecht en Delft, op 64 tegels: geen enkel gebouw heeft een gat in zijn dak, niet in de
+bron en niet na onze bewerking. Het lag aan de kleur per vlakje. Nu geldt: tot 17 graden is een dak plat (`PLAT_VANAF`), en `rustigDak`
+geeft een plat stukje op een huis met kap dakleer en een schuin randje op een plat gebouw geen pannen. Platte daken zijn grijs, want in de
+volle zon worden ze anders wit. Vreemd gevouwen kappen komen uit de bron zelf; die laten we staan.
+
+## Meteen op het station
+
+De server moet na een herstart alles eerst zelf ophalen, en dat duurt lang. Daarom komen Delft en de stations waar je vandaar met de trein komt
+(Delft Campus, Den Haag HS en Centraal, Schiedam Centrum en Rotterdam Centraal) met de website mee, elk als eigen bestand dat pas geladen wordt
+als je erheen gaat: `src/services/omgeving/kaarten/<code>.json`, 96 tot 240 kB ingepakt, met de plattegrond, straten, water, groen, alles wat op straat staat (tot
+420 meter van het station) en de namen van de zaken. `vasteKaart.ts` leest het; lukt dat niet, dan komt alles gewoon van de server.
+- Openingstijden zitten er niet in, want die veranderen. De server krijgt 0,8 seconde om ze te geven; daarna gaat de wereld open met
+  gewone tijden, en dat staat er dan bij.
 - Vernieuwen, of een station toevoegen: `node scripts/omgeving/vasteKaart.ts DT`. Doe dit een paar keer per jaar; de datum staat erin.
 - Gebouwen passen hier niet in: de tegels rond het station zijn samen ruim 9 MB. Die komen rechtstreeks van het Kadaster.
 - De straat wacht niet op de luchtfoto. Eerst ligt hij er in gewone kleuren, daarna neemt hij de tint van de foto over.

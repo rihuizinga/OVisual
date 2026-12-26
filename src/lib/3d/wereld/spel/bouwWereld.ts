@@ -24,7 +24,7 @@ import { maakLigging, type Ligging } from './ligging';
 import { maakDeurhouder } from './deurhouder';
 import { maakKasten, maakOmstanders } from './omstanders';
 import type { TreinOpPerron, Vertrek } from '@/services/ov/types';
-import type { Plaats, Stand } from '@/lib/3d/wereld/typen';
+import type { Stand } from '@/lib/3d/wereld/typen';
 
 const ZWEEF_M = 45;
 
@@ -34,8 +34,6 @@ type Bouwopties = NonNullable<Parameters<typeof maakToneel>[1]> & {
   haalTrein: (vertrek: Vertrek) => Promise<TreinOpPerron | null>;
   /** Laat je de trein in of uit lopen. */
   loop: (doel: Stand) => void;
-  /** Je houdt je kaart voor een lezer. */
-  bijKaart: (lezer: Plaats | undefined) => void;
 };
 
 /** Onthoudt wat er straks weer weg moet, ook als het bouwen halverwege misgaat. */
@@ -99,7 +97,7 @@ function zetInrichting(
 
 function zetNeer(
   canvas: HTMLCanvasElement, gegevens: Stationsgegevens,
-  { bijBericht, haalTrein, loop, bijKaart, ...opties }: Bouwopties, { bewaar }: Opruimlijst,
+  { bijBericht, haalTrein, loop, ...opties }: Bouwopties, { bewaar }: Opruimlijst,
 ) {
   const toneel = bewaar(maakToneel(canvas, opties));
   toneel.bediening.enabled = false;
@@ -125,7 +123,7 @@ function zetNeer(
   );
   kijker.kijk.hoek = begin.hoek;
   const omstanders = maakOmstanders(() => inrichting.mensen());
-  const poortgang = bewaar(maakPoortgang({ station: wereld, speler, bijBericht, bijKaart }));
+  const poortgang = bewaar(maakPoortgang({ station: wereld, speler, bijBericht }));
   const omgeving: Spelerwereld = {
     navigatie,
     drukte: omstanders.drukte,

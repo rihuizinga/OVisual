@@ -86,10 +86,14 @@ function zetStap(navigatie: Navigatie, { plek, stil, straal = STRAAL_M }: Loper,
   return vooruit(over) > KIER_M / 2 ? over : smal;
 }
 
-/** Alleen wie aan de beurt is gaat een lift in, ook als anderen duwen. */
-function magLiftIn(navigatie: Navigatie, { plek, lift }: Loper, naar: Plaats): boolean {
-  if (!lift || lift.fase === 'instappen' || lift.fase === 'uitstappen') return true;
-  return navigatie.vloerBij(naar)?.soort !== 'lift' || navigatie.vloerBij(plek)?.soort === 'lift';
+/** Alleen wie aan de beurt is gaat een lift in, ook als anderen duwen. Wie voor een poortje wacht hoort er helemaal niet in. */
+function magLiftIn(navigatie: Navigatie, { plek, lift, poort }: Loper, naar: Plaats): boolean {
+  if (!poort && (!lift || lift.fase === 'instappen' || lift.fase === 'uitstappen')) return true;
+  const inLift = (waar: Plaats): boolean => {
+    const vloer = navigatie.vloerBij(waar);
+    return vloer?.soort === 'lift' || (Boolean(poort) && vloer?.wachtbaar === true);
+  };
+  return !inLift(naar) || inLift(plek);
 }
 
 interface Loopwijze {

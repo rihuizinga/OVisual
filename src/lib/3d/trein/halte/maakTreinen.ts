@@ -1,12 +1,13 @@
 import type { Vertrek } from '@/services/ov/types';
-import type { Bedienbaar, Navigatie, Plaats } from '../../wereld/typen';
+import type { Navigatie, Plaats } from '../../wereld/typen';
 import type { Aanwezige } from '../bediening/bediening';
-import type { TreinZitplek } from '../loopvlakken';
 import type { Haltemelding } from './haltegeluid';
-import { inTrein, type Haltetrein, type Meerijder } from './haltetrein';
-import { instapknop } from './instapdeur';
+import type { Haltetrein, Meerijder } from './haltetrein';
+import { maakHandbereik } from './handbereik';
 import { kiesTreinen } from './kiesTreinen';
-import { maakSporen, type Bezet, type Treinopzet } from './sporen';
+import type { Bezet } from './bezetting';
+import type { Aankomst } from './onderweg';
+import { maakSporen, type Treinopzet } from './sporen';
 
 /** Verder van het station laden we geen treinen. */
 const DICHTBIJ_M = 700;
@@ -16,15 +17,6 @@ const UIT_BEELD_M = 620;
 const KIJK_MS = 1000;
 /** Vanaf de straat zie je een trein in de tunnel nooit. */
 const STRAAT_Y = -1;
-/** Zo ver reikt de knop van de wereld, en zo dicht bij een stoel moet je zijn om te gaan zitten. */
-const [REIK_M, STOEL_M] = [7, 2];
-/** Vrije hoogte boven de vloer waar je staat; een schatting die ook voor een dubbeldekker klopt. */
-const PLAFOND_M = 1.9;
-/** Binnenkant van de zijwand. */
-const WAND_M = 1.3;
-
-const ver = (a: Plaats, b: Plaats) => Math.hypot(a.x - b.x, a.z - b.z);
-
 export interface Beeld {
   /** Waar de camera is. */
   oog: Plaats;
@@ -41,22 +33,6 @@ function zetVloer(plek: Bezet, { fase, trein }: Haltetrein, navigatie: Navigatie
   }
 }
 
-/** Wat de speler nu in handbereik heeft. */
-function dingenBij({ trein, naam, ikBinnen, instappen, fase }: Haltetrein, ik: Plaats, loop: Treinopzet['loop']): Bedienbaar[] {
-  const { langs } = trein.naarTrein(ik);
-  if (langs < -REIK_M || langs > trein.lengte + REIK_M) return [];
-  const knop = fase === 'staat' ? instapknop({ trein, naam, ikBinnen, instappen, loop }, ik) : null;
-  const rond = trein.bedienbaar.filter(({ plek }) => ver(plek(), ik) < REIK_M);
-  return knop ? [knop, ...rond] : rond;
-}
-
-/** Ligt deze plek buiten de trein waar de speler in is? Daar hoort de camera niet. */
-function isBuiten(mijn: Haltetrein | null, ik: Plaats, plek: Plaats): boolean {
-  if (!mijn) return false;
-  const lokaal = inTrein(mijn.trein, plek);
-  return !lokaal || Math.abs(lokaal.opzij) > WAND_M || plek.y > ik.y + PLAFOND_M;
-}
-
 /**
  * Alle treinen van een station: ze rijden op de echte vertrektijden binnen, openen hun deuren aan de perronkant en vertrekken na het
  * fluitje. Hoe lang een trein staat en hoe hij remt, is een schatting. Zonder spoor, richting of tekening komt een trein niet.
@@ -70,7 +46,6 @@ export function maakTreinen(opzet: Treinopzet) {
   const sporen = maakSporen(opzet, () => nu);
   const { groep, bezet, isBezet } = sporen;
   const treinen = () => bezet.flatMap(({ halte }) => (halte ? [halte.stand] : []));
-  const mijn = () => treinen().find(({ ikBinnen }) => ikBinnen) ?? null;
 
   function kijk() {
     if (nu - gekeken < KIJK_MS || vertrekken.length === 0 || Math.hypot(ik.x, ik.z) > DICHTBIJ_M) return;
@@ -85,12 +60,15 @@ export function maakTreinen(opzet: Treinopzet) {
     const mee = plek.halte.stap(sec, nu, plek.verwacht, ik, mensen);
     plek.wacht?.(stand, meld);
     zetVloer(plek, stand, opzet.navigatie);
-    if (stand.fase === 'weg' && stand.langs > UIT_BEELD_M && !stand.ikBinnen) sporen.haalWeg(plek);
+    if (stand.fase === 'weg' && stand.langs > UIT_BEELD_M) sporen.rijdUit(plek, stand.langs, mee.find(({ wie }) => wie === null)?.plaats);
     return mee;
   }
 
   return {
-    groep, treinen, mijn,
+    groep, treinen,
+    /** Ligt dit spoor op de kaart? Zo niet, dan kan hier geen trein aankomen; vraag het voor `magMee`. */
+    kent: sporen.kent,
+    ...maakHandbereik(treinen, () => ik, opzet.loop),
     /** Nieuwe tijden, bijvoorbeeld elke halve minuut. */
     zetVertrekken(nieuw: readonly Vertrek[]) {
       vertrekken = nieuw;
@@ -109,12 +87,16 @@ export function maakTreinen(opzet: Treinopzet) {
       ik = mee.find(({ wie }) => wie === null)?.plaats ?? ik;
       return mee;
     },
-    /** Knoppen en spullen om je heen, met "Instappen" of "Uitstappen" bij een open deur. */
-    bedienbaar: (): Bedienbaar[] => treinen().flatMap((trein) => dingenBij(trein, ik, opzet.loop)),
-    /** Stoelen vlak bij je in de trein waar je in staat; de dichtstbijzijnde eerst. */
-    zitplekken: (): TreinZitplek[] => (mijn()?.trein.zitplekken ?? [])
-      .filter((stoel) => ver(stoel, ik) < STOEL_M && Math.abs(stoel.y - ik.y) < 1).sort((a, b) => ver(a, ik) - ver(b, ik)),
-    ruimte: { dicht: (x: number, y: number, z: number): boolean => isBuiten(mijn(), ik, { x, y, z }) },
+    /**
+     * Neemt een trein over die al rijdt, met de speler erin (`onderweg.stop()`); hij rolt binnen en opent zijn deuren. Geeft de nieuwe plek
+     * van de speler en hoeveel die gedraaid is. Null als het spoor hier niet op de kaart staat.
+     */
+    ontvang(aankomst: Aankomst, tijd: number): { plaats: Plaats; draai: number } | null {
+      nu = tijd;
+      const speler = sporen.neemOver(aankomst, vertrekken);
+      ik = speler?.plaats ?? ik;
+      return speler;
+    },
     /** Hoor het fluitje en de deuren, met de plek. Geeft terug hoe je stopt met luisteren. */
     bijGebeurtenis(luister: Haltemelding) {
       luisteraars.add(luister);

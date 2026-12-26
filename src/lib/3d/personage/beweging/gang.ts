@@ -1,3 +1,4 @@
+import { klem } from '@/lib/rekenen/getal';
 import { BAL_Z, BOVENBEEN, ENKEL_Y, HEUP, HIEL_Z, ONDERBEEN } from '../vorm/skelet';
 import { GEWOON, type Aard } from './aard';
 import { POSE, VOET, type Pose } from './pose';
@@ -8,6 +9,8 @@ const HIEL_OMHOOG = 0.34;
 const HIEL_LOS = -0.78;
 /** Zo ver in de zwaai staat vast waar de voet neerkomt. */
 const KIEST = 0.25;
+/** Hooguit zo ver naast zijn gewone plek komt een voet neer, in meters; verder zou het lijf ernaartoe moeten duiken. */
+const REKT = 0.13;
 
 const zacht = (van: number, tot: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - van) / (tot - van)));
@@ -91,7 +94,7 @@ const kortMee = (w: number) => (w - 1) * zacht(0.8, 1, w) + w * (1 - zacht(0, 0.
 function landOp(treden: Treden, kant: number, x: number, z: number, w: number) {
   // Halverwege de zwaai ligt de plek vast, ook als de pas zich nog aan de treden aanpast.
   const vast = treden.mik[kant]! + treden.stap - z;
-  const schuif = w > KIEST && Math.abs(vast) < 0.25 ? vast : treden.ruimte(x, z, treden.schuift[kant]!);
+  const schuif = w > KIEST && !Number.isNaN(vast) ? klem(vast, -REKT, REKT) : treden.ruimte(x, z, treden.schuift[kant]!);
   treden.mik[kant] = z + schuif;
   treden.schuift[kant] = schuif;
   treden.komt[kant] = treden.hoogte(x, z + schuif);
@@ -165,6 +168,8 @@ function tekort(p: Pose, voet: number): number {
 
 /** Vanaf hier in de zwaai zakt het lijf op een trap alvast naar de volgende trede. */
 const VROEG = 0.3;
+/** Dieper zakt het lijf op een trap niet, en wie hard gaat nog minder; een voet die dan niet bij de trede kan, komt iets later neer. */
+const diepst = (snelheid: number) => 0.3 - 0.14 * zacht(1.35, 1.7, snelheid);
 /** Zo ver kantelt een voet hooguit extra om op de tenen te komen. */
 const TENEN = 0.2;
 /** Haalt een been de grond niet, dan komt die voet recht omhoog en op de tenen, in plaats van schuin naar het lijf te schuiven. */
@@ -244,12 +249,13 @@ export function zetGang(p: Pose, fase: number, snelheid: number, helling: number
   p[POSE.bekkenY] = (-0.014 + 0.014 * wieg * kracht) * aard.veer * (1 - ren) + (-0.055 - 0.032 * wieg) * ren - Math.abs(helling) * 0.05;
   p[POSE.bekkenZ] = -0.03 * ren - Math.max(0, helling) * 0.06;
   const [kortL, kortR, grond] = [tekort(p, POSE.voetL), tekort(p, POSE.voetR), staandeel(snelheid)];
+  const diep = treden ? diepst(snelheid) : Infinity;
   const mist = Math.min(fase < grond ? kortL : Infinity, (fase + 0.5) % 1 < grond ? kortR : Infinity);
   // Wie rent, zweeft; daar geldt de grens steeds minder.
-  steun.hoogst = mist === Infinity ? Infinity : p[POSE.bekkenY]! - mist + ren * 0.6;
+  steun.hoogst = mist === Infinity ? Infinity : p[POSE.bekkenY]! - Math.min(diep, mist) + ren * 0.6;
   const links = kortL * belast(fase, snelheid, treden !== null);
   const rechts = kortR * belast((fase + 0.5) % 1, snelheid, treden !== null);
-  p[POSE.bekkenY]! -= Math.max(0, links, rechts);
+  p[POSE.bekkenY]! -= Math.min(diep, Math.max(0, links, rechts));
   if (ren > 0 && !treden) {
     const weg = schrede(snelheid) * aard.pas * grond;
     const veert = renhoogte(snelheid, helling, p[POSE.bekkenZ]!, weg, Math.min(1, 0.25 + snelheid * 0.62), wieg);

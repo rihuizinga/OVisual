@@ -17,6 +17,8 @@ export function maakHanden() {
   const [punt, doel] = [new Float32Array(6), new Float32Array(3)];
   let w = 0;
   return {
+    /** Hoe ver de handen er al liggen. */
+    ligt: () => w,
     volg(handen: Handplekken | undefined, waar: Stand, sec: number, schaal: number) {
       if (handen) {
         const deel = w === 0 ? 1 : 1 - Math.exp(-sec * VOLGT);

@@ -1,5 +1,8 @@
+/** Zo ver voor de stopplek neemt een station een trein over die er al rijdend aankomt. */
+export const OVERNAME_M = 600;
 /** Kruissnelheid bij een station, en hoe stevig een trein remt en optrekt; schattingen. */
-const [TOP_MS, REM, TREK] = [22, 0.7, 0.6];
+export const TOP_MS = 22;
+const [REM, TREK] = [0.7, 0.6];
 /** NS geeft alleen de vertrektijd. We laten de trein zo lang staan; een schatting. */
 const STIL_S = 75;
 /** Komt hij te laat, dan staat hij minstens zo lang: genoeg voor in- en uitstappen en de conducteur. */
@@ -27,17 +30,25 @@ export interface Dienststand {
   nog: number;
 }
 
+/** Seconden tot stilstand voor een trein die op kruissnelheid zo ver voor de stopplek rijdt. */
+export function remtijd(meters: number): number {
+  const totTop = TOP_MS / REM;
+  const remweg = (TOP_MS * totTop) / 2;
+  return meters < remweg ? Math.sqrt((2 * meters) / REM) : totTop + (meters - remweg) / TOP_MS;
+}
+
 /** Wanneer een trein die op `vertrek` weggaat in beeld moet komen. */
 export const inBeeldOm = (vertrek: number) => vertrek - (STIL_S + ROL_S) * 1000;
 
 /**
  * Laat één trein aankomen, stilstaan en vertrekken. Tijden in milliseconden. `staatAl` is voor wie de wereld binnenkomt terwijl de trein
- * er volgens de tijd al hoort te staan; anders rijdt hij altijd zichtbaar binnen.
+ * er volgens de tijd al hoort te staan; anders rijdt hij altijd zichtbaar binnen. `vanaf` is voor een trein die al rijdt: zoveel meter
+ * voor de stopplek neemt deze dienst hem over.
  */
-export function maakHaltedienst(vertrek: number, nu: number, staatAl = false) {
+export function maakHaltedienst(vertrek: number, nu: number, { staatAl = false, vanaf }: { staatAl?: boolean; vanaf?: number } = {}) {
   const gepland = vertrek - STIL_S * 1000;
   const alBinnen = staatAl && nu >= gepland;
-  const aankomst = alBinnen ? nu : Math.max(gepland, nu + ROL_S * 1000);
+  const aankomst = vanaf !== undefined ? nu + remtijd(vanaf) * 1000 : alBinnen ? nu : Math.max(gepland, nu + ROL_S * 1000);
   const eerst = alBinnen ? 0 : aankomst + MIN_STIL_S * 1000;
   let vertrektOm = Math.max(vertrek, eerst);
   let wegSinds: number | null = null;

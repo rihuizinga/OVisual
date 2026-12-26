@@ -23,8 +23,6 @@ interface Opzet {
   station: Pick<Stationswereld, 'vloeren' | 'poorten' | 'bedienbaar'>;
   speler: Pick<Speler, 'stand' | 'isLoper' | 'bezig'>;
   bijBericht: (tekst: string) => void;
-  /** Je houdt je kaart voor de lezer op deze plek. */
-  bijKaart?: (lezer: Plaats | undefined) => void;
 }
 
 const opVloer = ({ vlak, hoogte }: Vloer, { x, y, z }: Plaats) => ligtIn([x, z], vlak) && Math.abs(hoogte(x, z) - y) < VERDIEPING_M;
@@ -33,13 +31,14 @@ const isAndereKant = (vloer: Vloer, ik: Plaats) => !vloer.poort!.beide && voorbi
 
 /** Voor welk poortje jij hebt ingecheckt, zolang het voor jou open is of nog opengaat. */
 function maakBeurt(poortjes: readonly Vloer[]) {
-  let mijn: { vloer: Vloer; wasOpen: boolean; dicht: number } | null = null;
+  let mijn: { vloer: Vloer; wasOpen: boolean; dicht: number; lezer: Plaats | undefined } | null = null;
   return {
-    begin(id: string) {
+    begin(id: string, lezer: Plaats | undefined) {
       const vloer = poortjes.find((een) => een.id === id);
-      if (vloer) mijn = { vloer, wasOpen: false, dicht: 0 };
+      if (vloer) mijn = { vloer, wasOpen: false, dicht: 0, lezer };
     },
     is: (vloer: Vloer) => mijn?.vloer === vloer,
+    lezer: () => mijn?.lezer,
     ververs(sec: number) {
       if (!mijn) return;
       const open = mijn.vloer.open?.() ?? true;
@@ -66,7 +65,7 @@ function maakDuwmelder(poortjes: readonly Vloer[], ingecheckt: () => boolean, bi
 }
 
 /** Alles rond de poortjes voor jou: wie er doorheen mag, wat het scherm zegt en welk poortje je bedoelt. */
-export function maakPoortgang({ station, speler, bijBericht, bijKaart }: Opzet) {
+export function maakPoortgang({ station, speler, bijBericht }: Opzet) {
   const { vloeren, poorten, bedienbaar = [] } = station;
   const poortjes = poorten ? vloeren.filter(({ poort }) => poort) : [];
   const beurt = maakBeurt(poortjes);
@@ -77,8 +76,7 @@ export function maakPoortgang({ station, speler, bijBericht, bijKaart }: Opzet) 
   const stil = poorten?.luister((wat, poort, ik) => {
     if (!ik) return;
     if (wat === 'geweigerd') return bijBericht(ANDERE_KANT);
-    beurt.begin(poort);
-    bijKaart?.(bedienbaar.find(({ id }) => id === `${poort}-${wat}`)?.plek());
+    beurt.begin(poort, bedienbaar.find(({ id }) => id === `${poort}-${wat}`)?.plek());
     // Je mag er altijd uit, ook als je nooit hebt ingecheckt. Wie net uitcheckte, hoort dat niet nog een keer.
     if (wat === 'uit' && !was && !netUit) bijBericht(WAS_NIET_IN);
     [was, netUit] = [ingecheckt(), wat === 'uit' && (was || netUit)];
@@ -94,6 +92,8 @@ export function maakPoortgang({ station, speler, bijBericht, bijKaart }: Opzet) 
 
   return {
     ingecheckt,
+    /** De kaartlezer waar je je telefoon voor houdt, tot je door het poortje bent. */
+    lezer: beurt.lezer,
     /** Voor iedereen die een route loopt; ze delen dezelfde rij. */
     poorten: maakPoorten(
       poortjes,

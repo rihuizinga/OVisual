@@ -60,7 +60,7 @@ const BEKEND: Record<string, Partial<Identiteit>> = {
   // Stalen boogkappen uit de negentiende eeuw en baksteen.
   ASD: { kolom: 'vork', dak: 'boog', dakkleur: '#8d9792', staal: '#3f5148', accentwand: '#a5563c', halvloer: '#b5aa98' },
   // Open dak met glas, hout en roestvast staal.
-  RTD: { kolom: 'vork', dak: 'plat', dakkleur: '#b98b58', staal: '#c5cacd', halvloer: '#a9a39a', accentwand: '#b48455' },
+  RTD: { kolom: 'vork', dak: 'plat', dakkleur: '#d3ab7c', staal: '#c5cacd', halvloer: '#a9a39a', accentwand: '#b48455' },
   // Hoog glazen dak met ruitvormig patroon op witte kolommen.
   GVC: { kolom: 'boom', dak: 'plat', dakkleur: '#e4e9ea', staal: '#eef0f0', halvloer: '#cfccc4', accentwand: '#e6e2d8' },
   // Laag, licht en glad onder de luchthaven.

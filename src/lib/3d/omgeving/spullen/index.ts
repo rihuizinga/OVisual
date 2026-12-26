@@ -5,7 +5,8 @@ import { ligtIn } from '../../spoor/wereld';
 import type { Hindernis, Plaats } from '../../wereld/typen';
 import type { Inleg } from '../straat/typen';
 import { maakHindernissen } from './hindernissen';
-import { naarInleg, zetNeer, type Zoeker } from './plaats';
+import type { Zoeker } from '../straat/kaart/zoekGrond';
+import { naarInleg, zetNeer } from './plaats';
 import { maakStraatspullen } from './straatspullen';
 import type { Buitenspullen } from './typen';
 

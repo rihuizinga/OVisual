@@ -2,8 +2,8 @@ import type { Coordinaat, Looproute, Plattegrond } from '../../src/services/ov/t
 import { zelfdeSpoor } from '../../src/lib/spoor.ts';
 import { afstandKm } from '../../src/lib/afstand.ts';
 import { zoekLooproute, type Halteplek } from '../osm/looproute.ts';
-import { niveauVan, perronniveau } from '../osm/spoornummers.ts';
-import { haalPlattegrond, maakPadnet, treinsporen } from './plattegrond.ts';
+import { niveauVan } from '../osm/spoornummers.ts';
+import { haalPlattegrond, maakPadnet, perronniveau, treinsporen } from './plattegrond.ts';
 
 const MAX_TOT_PERRON_M = 12;
 
@@ -26,7 +26,7 @@ function plekVan(spoor: string, { nummers, perrons }: Plattegrond): Halteplek | 
   const nummer = nummers.find((bord) => bord.soort === 'trein' && zelfdeSpoor(bord.nummer, spoor));
   if (!nummer) return null;
   const perron = dichtstbijzijndPerron(nummer.plek, perrons.filter(({ soort }) => soort === 'trein').map(({ vlak }) => vlak));
-  return perron && { ...nummer.plek, niveau: niveauVan(nummer.plek) ?? perronniveau(nummers), perron };
+  return perron && { ...nummer.plek, niveau: niveauVan(nummer.plek) ?? perronniveau({ nummers, perrons }), perron };
 }
 
 export async function haalLooproute(station: string, van: string, naar: string, zonderTrappen: boolean): Promise<Looproute | null> {

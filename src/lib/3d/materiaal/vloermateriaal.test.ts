@@ -22,7 +22,7 @@ test('soorten met een eigen programma delen dat niet per ongeluk', () => {
 
 test('de grafische kaart kent elk nummer', () => {
   // De laatste soort is de rest en heeft geen eigen regel.
-  for (const nummer of Object.values(VLOER).slice(0, -1)) expect(VLOERFUNCTIES).toContain(`soort == ${nummer})`);
+  for (const nummer of Object.values(VLOER).slice(0, -1)) expect(VLOERFUNCTIES).toMatch(new RegExp(`soort == ${nummer}\\b`));
 });
 
 test('alleen regen maakt de straat nat, en motregen al flink', () => {

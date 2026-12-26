@@ -73,6 +73,13 @@ Zo staan ook de Onze-Lieve-Vrouwetoren in Amersfoort en de Martinitoren in Groni
 is bekend, de verdeling in delen en de kleuren zijn geschat. Torens die in de BAG vastzitten aan hun kerk, zoals de Westertoren, zijn
 nog niet nagebouwd: zonder de kerk zelf weg te halen kan de vorm van het Kadaster er niet uit.
 
+## Daken als één geheel
+
+Van bovenaf leken daken gescheurd. Gemeten in Utrecht en Delft, op 64 tegels: geen enkel gebouw heeft een gat in zijn dak, niet in de
+bron en niet na onze bewerking. Het lag aan de kleur per vlakje. Nu geldt: tot 17 graden is een dak plat (`PLAT_VANAF`), en `rustigDak`
+geeft een plat stukje op een huis met kap dakleer en een schuin randje op een plat gebouw geen pannen. Platte daken zijn grijs, want in de
+volle zon worden ze anders wit. Vreemd gevouwen kappen komen uit de bron zelf; die laten we staan.
+
 ## Meteen straten in Delft
 
 De server moet na een herstart de straat eerst bij PDOK ophalen, en dat duurt lang. Daarom komt de straat van Delft met de website mee:

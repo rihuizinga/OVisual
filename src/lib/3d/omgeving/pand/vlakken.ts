@@ -1,4 +1,5 @@
 import { voegMuren } from './muur/voegMuren';
+import { PLAT_VANAF } from './typen';
 
 /** Meetkunde van één gebouw: welke driehoeken samen een muur of dakvlak zijn, en waar de randen liggen. */
 
@@ -157,7 +158,7 @@ export function meetPand(plek: Plekken, index: Uint32Array, driehoeken: number[]
     const omhoog = normaal[i * 3 + 1]!;
     const vlak = oppervlak[i]! * Math.abs(omhoog);
     grondvlak += vlak;
-    if (Math.abs(omhoog) < 0.985) schuin += vlak;
+    if (Math.abs(omhoog) < PLAT_VANAF) schuin += vlak;
     x += plek[index[d]! * 3]! * vlak;
     z += plek[index[d]! * 3 + 2]! * vlak;
   });

@@ -9,6 +9,7 @@ import { houdAfstand } from './gang/ruimte';
 import { maakInDeWeg } from './plek/inDeWeg';
 import { opZelfdeLaag, type maakZicht } from './plek/zicht';
 import type { Reiziger } from './typen';
+import type { Zwartrijders } from './zwart/maakZwartrijders';
 
 /** Dichtbij beweegt iedereen elk beeld; verder weg om de vier beelden. */
 const [DICHTBIJ_M, OM_DE] = [32, 4];
@@ -34,28 +35,32 @@ interface Opzet {
   beeld: Beeld;
   zicht: ReturnType<typeof maakZicht>;
   speler: Omstander;
+  zwart: Zwartrijders;
 }
 
 /** Eén beeld verder: iedereen leeft, houdt afstand en wordt getekend. */
-export function maakRonde({ wereld, leven, beeld, zicht, speler }: Opzet) {
+export function maakRonde({ wereld, leven, beeld, zicht, speler, zwart }: Opzet) {
   const { drukte, navigatie } = wereld;
   const kiesBeurten = maakBeurten();
   const inDeWeg = maakInDeWeg();
 
   function loop(aanZet: readonly Reiziger[]) {
     const van = aanZet.map(({ loper }) => loper.plek);
-    for (const r of aanZet) leven.leef(r, r.achterstand);
+    const gewoon = aanZet.filter((r) => !zwart.stuur(r, r.achterstand));
+    for (const r of gewoon) leven.leef(r, r.achterstand);
     // Twee keer: wie voor de een opzij gaat, kan zo weer tegen een ander aan staan.
-    for (let keer = 0; keer < 2; keer++) for (const r of aanZet) if (r.aanwezig) houdAfstand(r, drukte, speler, navigatie);
+    for (let keer = 0; keer < 2; keer++) for (const r of gewoon) if (r.aanwezig) houdAfstand(r, drukte, speler, navigatie);
     aanZet.forEach((r, i) => {
-      blijfErbuiten(r.loper, van[i]!, navigatie);
+      if (!r.zwart || gewoon.includes(r)) blijfErbuiten(r.loper, van[i]!, navigatie);
       if (r.aanwezig) werkHoudingBij(r, van[i]!, r.achterstand, wereld);
       [r.stapSec, r.achterstand] = [r.achterstand, 0];
     });
   }
 
   return (sec: number, er: readonly Reiziger[], ik: Plaats, oog: Plaats) => {
+    zwart.ververs(sec, er);
     loop(kiesBeurten(er, sec, ik));
+    zwart.kijkOm(sec, er);
     for (const r of er) {
       // Wie in een rijdende trein zit, is al verschoven.
       if (r.rit?.mee) {

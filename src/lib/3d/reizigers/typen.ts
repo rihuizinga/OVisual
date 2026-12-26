@@ -1,6 +1,7 @@
 import type { Loper } from '../navigatie';
 import type { Personagehouding } from '../personage/beweging/beweger';
 import type { Treinrit } from './trein/meerijden';
+import type { Zwartrit } from './zwart/typen';
 import type { Uiterlijk } from '../personage/uiterlijk';
 import type { Gebaar, Gezicht, Plaats, Stand, Zitplek } from '../wereld/typen';
 
@@ -82,8 +83,12 @@ export interface Reiziger {
   plan: Doen[];
   /** Het spoor waar iemand van vertrekt; leeg voor wie niet met de trein gaat. */
   spoor: string;
+  /** De plaats waar iemand heen gaat; null zolang die nog niet gekozen is. */
+  naar: string | null;
   /** Zolang iemand in- of uitstapt of in een trein zit. */
   rit: Treinrit | null;
+  /** Zolang iemand zonder kaart door een poortje gaat. */
+  zwart: Zwartrit | null;
   /** Hoe vaak het lopen naar dit doel al niet lukte. */
   mislukt: number;
   /** Stapt eerst van een trap af waar die niet moet zijn, en zoekt dan opnieuw. */

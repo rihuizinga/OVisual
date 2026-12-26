@@ -83,6 +83,7 @@ async function laatRijden(halte: Halte, spoor: string, vertrekOm: number) {
 /**
  * Reizigers in station Delft: /proef.html?stuk=reizigers&plek=hal&uur=8
  * `trein=150&spoor=1` laat de echte treinen rijden; de eerste op dat spoor vertrekt over zoveel seconden.
+ * `zwart=1` geeft om de paar seconden een zwartrijder.
  * `hand=1` zet de tijd stil tot je `proef.speel(seconden)` aanroept; `proef.meet()` geeft rekentijd en tekenwerk.
  */
 export async function toon(canvas: HTMLCanvasElement) {
@@ -109,7 +110,7 @@ export async function toon(canvas: HTMLCanvasElement) {
   const halte = vraag.has('trein') ? zetHalte(station, navigatie, kaart) : null;
   const reizigers = maakReizigers({
     station, navigatie, ik, treinen: halte?.treinen, camera: toneel.camera, toeval: maakToeval(Number(vraag.get('zaad') ?? 5)),
-    nu: () => tijd, rustig: vraag.has('rustig'),
+    nu: () => tijd, rustig: vraag.has('rustig'), ...(vraag.has('zwart') && { zwartOmDe: [2, 4] as const }),
   });
   function stap(sec: number) {
     tijd += sec * 1000;

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { nederlandseTijd } from '@/lib/nederlandseTijd';
 import type { Halte, Zoekvraag } from '@/services/ov/types';
 import { bewaarRecent, type RecenteReis } from './recent';
 import { opDitMoment, useInvoer } from './useInvoer';
@@ -16,7 +17,7 @@ export function useZoekformulier(onZoek: (zoekvraag: Zoekvraag) => void) {
   const { formulier, vanafNu, wijzig, zetOpNu } = invoer;
 
   function verwerk(keuze: Formulier, gevonden: Fouten = {}) {
-    const uitkomst = controleer(keuze);
+    const uitkomst = controleer(keuze, nederlandseTijd(new Date()).datum);
     if ('fouten' in uitkomst) {
       setFouten({ ...uitkomst.fouten, ...gevonden });
       return;

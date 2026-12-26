@@ -77,7 +77,12 @@ function viaFout({ van, via, naar }: Formulier): string | undefined {
     : halteFout(via, 'Kies een tussenstop of haal dit veld weg.');
 }
 
-export function controleer(formulier: Formulier): { zoekvraag: Zoekvraag } | { fouten: Fouten } {
+function tijdstipFout({ datum, tijd }: Formulier, vandaag: string): string | undefined {
+  if (!datum || !tijd) return 'Vul een datum en tijd in.';
+  return datum < vandaag ? 'Deze dag is al geweest. Kies vandaag of later.' : undefined;
+}
+
+export function controleer(formulier: Formulier, vandaag: string): { zoekvraag: Zoekvraag } | { fouten: Fouten } {
   const { van, via, naar, datum, tijd, moment, opties } = formulier;
   const zelfde = van.halte && van.halte.id === naar.halte?.id;
 
@@ -85,7 +90,7 @@ export function controleer(formulier: Formulier): { zoekvraag: Zoekvraag } | { f
     van: halteFout(van, 'Vul in waar je vertrekt.'),
     via: viaFout(formulier),
     naar: zelfde ? 'Kies een andere halte dan je vertrekpunt.' : halteFout(naar, 'Vul in waar je naartoe gaat.'),
-    tijdstip: datum && tijd ? undefined : 'Vul een datum en tijd in.',
+    tijdstip: tijdstipFout(formulier, vandaag),
     vervoer: opties.vervoer.length > 0 ? undefined : 'Kies minstens één vervoermiddel.',
   };
 

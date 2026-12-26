@@ -7,6 +7,7 @@ import {
 const halte = (id: string): Halte => ({ id, naam: id, toelichting: null, soorten: ['trein'] });
 const veld = (id: string) => ({ tekst: id, halte: halte(id) });
 
+const keur = (formulier: Formulier) => controleer(formulier, '2026-12-26');
 const compleet: Formulier = {
   van: veld('Delft'),
   via: null,
@@ -18,25 +19,25 @@ const compleet: Formulier = {
 };
 
 test('maakt een zoekvraag van een compleet formulier', () => {
-  expect(controleer(compleet)).toEqual({
+  expect(keur(compleet)).toEqual({
     zoekvraag: { ...compleet, van: halte('Delft'), naar: halte('Breda') },
   });
 });
 
 test('vraagt om ontbrekende velden', () => {
-  expect(controleer({ ...compleet, van: LEEG_VELD, tijd: '' })).toEqual({
+  expect(keur({ ...compleet, van: LEEG_VELD, tijd: '' })).toEqual({
     fouten: { van: 'Vul in waar je vertrekt.', tijdstip: 'Vul een datum en tijd in.' },
   });
 });
 
 test('vraagt om een keuze als er alleen tekst staat', () => {
-  expect(controleer({ ...compleet, naar: { tekst: 'Bre', halte: null } })).toEqual({
+  expect(keur({ ...compleet, naar: { tekst: 'Bre', halte: null } })).toEqual({
     fouten: { naar: 'Kies een halte uit de lijst.' },
   });
 });
 
 test('weigert twee keer dezelfde halte', () => {
-  expect(controleer({ ...compleet, naar: veld('Delft') })).toEqual({
+  expect(keur({ ...compleet, naar: veld('Delft') })).toEqual({
     fouten: { naar: 'Kies een andere halte dan je vertrekpunt.' },
   });
 });
@@ -47,14 +48,14 @@ test('wisselt vertrek en bestemming', () => {
 });
 
 test('neemt een gekozen tussenstop mee', () => {
-  expect(controleer({ ...compleet, via: veld('Gouda') })).toMatchObject({ zoekvraag: { via: halte('Gouda') } });
+  expect(keur({ ...compleet, via: veld('Gouda') })).toMatchObject({ zoekvraag: { via: halte('Gouda') } });
 });
 
 test.each([
   [LEEG_VELD, 'Kies een tussenstop of haal dit veld weg.'],
   [veld('Breda'), 'Kies een andere halte dan je vertrekpunt of bestemming.'],
 ])('weigert een ongeldige tussenstop', (via, melding) => {
-  expect(controleer({ ...compleet, via })).toEqual({ fouten: { via: melding } });
+  expect(keur({ ...compleet, via })).toEqual({ fouten: { via: melding } });
 });
 
 test('zet een vervoermiddel uit en weer aan, in vaste volgorde', () => {
@@ -64,7 +65,7 @@ test('zet een vervoermiddel uit en weer aan, in vaste volgorde', () => {
 });
 
 test('vraagt om minstens één vervoermiddel', () => {
-  expect(controleer({ ...compleet, opties: { ...STANDAARD_OPTIES, vervoer: [] } })).toEqual({
+  expect(keur({ ...compleet, opties: { ...STANDAARD_OPTIES, vervoer: [] } })).toEqual({
     fouten: { vervoer: 'Kies minstens één vervoermiddel.' },
   });
 });
@@ -82,4 +83,8 @@ test('herkent een precies getypte naam, ook zonder hoofdletters en leestekens', 
   expect(preciesDeze(' den haag centraal', [bus, station])).toBe(station);
   expect(preciesDeze('den haag', [bus, station])).toBeNull();
   expect(preciesDeze('Dam', [{ ...bus, naam: 'Dam', id: '1' }, { ...bus, naam: 'Dam', id: '2' }])).toBeNull();
+});
+
+test('weigert een dag die al geweest is', () => {
+  expect(keur({ ...compleet, datum: '2026-12-20' })).toEqual({ fouten: { tijdstip: 'Deze dag is al geweest. Kies vandaag of later.' } });
 });

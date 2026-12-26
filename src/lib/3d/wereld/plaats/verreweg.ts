@@ -4,8 +4,8 @@ import type { Loopwensen, Plaats } from '../typen';
 
 /** Zo lang is een stuk van een lange wandeling hoogstens. */
 const ETAPPE_M = 70;
-/** Zo vaak proberen we een andere straat voor we zeggen dat er geen weg is. */
-const POGINGEN = 8;
+/** Zo vaak zoeken we om een plek heen waar je niet door kunt, voor we zeggen dat er geen weg is. */
+const POGINGEN = 60;
 /** Loopt een stuk veel verder om dan dit, dan klopt de grove kaart hier niet. */
 const [OM_FACTOR, OM_M] = [2.2, 40];
 const KIJK_Y = 0.3;
@@ -14,6 +14,12 @@ const KIJK_Y = 0.3;
 export interface Tocht {
   route: Plaats[];
   verder: (() => Promise<Tocht | null>) | null;
+}
+
+interface Stuk {
+  route: Plaats[];
+  /** Tot dit punt van de lijn. */
+  bij: number;
 }
 
 interface Opzet {
@@ -34,6 +40,19 @@ const ver = (a: Plaats, b: Plaats) => Math.hypot(a.x - b.x, a.z - b.z);
 const lengte = (route: readonly Plaats[]) => route.slice(1).reduce((som, plek, i) => som + ver(plek, route[i]!), 0);
 const punt = ({ x, z }: Plaats): Punt => [x, z];
 
+/** Tot welk punt van de lijn we in één keer kunnen zoeken. */
+function totWaar({ thuis, bereikbaar }: Pick<Opzet, 'thuis' | 'bereikbaar'>, vanaf: Plaats, lijn: readonly Punt[]): number {
+  let bij = 0;
+  for (let [i, meters] = [1, ver(vanaf, { x: lijn[0]![0], y: 0, z: lijn[0]![1] })]; i < lijn.length; i++) {
+    const [[ax, az], [bx, bz]] = [lijn[i - 1]!, lijn[i]!];
+    meters += Math.hypot(ax - bx, az - bz);
+    const plek = { x: bx, y: 0, z: bz };
+    if (thuis(vanaf) && thuis(plek) ? true : meters < ETAPPE_M && bereikbaar(plek)) bij = i;
+    else break;
+  }
+  return bij;
+}
+
 /** Zoekt een weg die verder gaat dan de straat die er ligt: eerst grof over de hele stad, dan stuk voor stuk precies. */
 export function maakVerreWeg({ zoekWeg, overzicht, vloerBij, begin, thuis, ligt, bereikbaar }: Opzet) {
   const opStraat = ([x, z]: Punt): Plaats | null => {
@@ -42,32 +61,38 @@ export function maakVerreWeg({ zoekWeg, overzicht, vloerBij, begin, thuis, ligt,
     return vloer?.soort === 'straat' ? { x, y: vloer.hoogte(x, z), z } : null;
   };
 
-  /** Het verste punt van de lijn dat je in één keer kunt zoeken, en als dat niet lukt een punt dichterbij. */
-  async function zoekStuk(vanaf: Plaats, lijn: readonly Punt[], wensen: Loopwensen): Promise<{ route: Plaats[]; bij: number } | null> {
-    let bij = 0;
-    for (let [i, meters] = [1, ver(vanaf, { x: lijn[0]![0], y: 0, z: lijn[0]![1] })]; i < lijn.length; i++) {
-      const [[ax, az], [bx, bz]] = [lijn[i - 1]!, lijn[i]!];
-      meters += Math.hypot(ax - bx, az - bz);
-      const plek = { x: bx, y: 0, z: bz };
-      if (thuis(vanaf) && thuis(plek) ? true : meters < ETAPPE_M && bereikbaar(plek)) bij = i;
-      else break;
+  /** De weg naar het verste punt van de lijn. Kom je daar niet, dan zoekt hij waar de lijn ophoudt: die punten zijn dan `dicht`. */
+  async function zoekStuk(vanaf: Plaats, lijn: readonly Punt[], wensen: Loopwensen): Promise<Stuk | { dicht: Punt[] }> {
+    const wegNaar = async (doel: Plaats) => {
+      const route = await zoekWeg(vanaf, doel, wensen);
+      return route && (thuis(vanaf) || lengte(route) < ver(vanaf, doel) * OM_FACTOR + OM_M) ? route : null;
+    };
+    const plekken = lijn.slice(0, totWaar({ thuis, bereikbaar }, vanaf, lijn) + 1).flatMap((plek, bij) => {
+      const doel = bij > 0 && opStraat(plek);
+      return doel ? [{ bij, doel }] : [];
+    });
+    const verste = plekken.at(-1);
+    // Bij punt nul sta je al: dat is geen stap verder.
+    if (!verste) return { dicht: lijn.slice(0, 2) };
+    const route = await wegNaar(verste.doel);
+    if (route) return { route, bij: verste.bij };
+    let [wel, niet] = [-1, plekken.length - 1];
+    while (niet - wel > 1) {
+      const midden = (wel + niet) >> 1;
+      if (await wegNaar(plekken[midden]!.doel)) wel = midden;
+      else niet = midden;
     }
-    for (; bij > 0; bij = Math.floor(bij / 2)) {
-      while (bij > 0 && !opStraat(lijn[bij]!)) bij--;
-      // Bij punt nul sta je al: dat is geen stap verder.
-      if (bij === 0) return null;
-      const doel = opStraat(lijn[bij]!);
-      const route = doel && (await zoekWeg(vanaf, doel, wensen));
-      if (route && (thuis(vanaf) || lengte(route) < ver(vanaf, doel) * OM_FACTOR + OM_M)) return { route, bij };
-    }
-    return null;
+    return { dicht: lijn.slice(wel < 0 ? 0 : plekken[wel]!.bij, plekken[niet]!.bij + 1) };
   }
 
   async function zoek(vanaf: Plaats, naar: Plaats, wensen: Loopwensen, oud: readonly Punt[] | null): Promise<Tocht | null> {
     await ligt();
-    if ((thuis(vanaf) && thuis(naar)) || (ver(vanaf, naar) < ETAPPE_M && bereikbaar(naar))) {
+    const allebeiThuis = thuis(vanaf) && thuis(naar);
+    if (allebeiThuis || (ver(vanaf, naar) < ETAPPE_M && bereikbaar(naar))) {
       const route = await zoekWeg(vanaf, naar, wensen);
-      return route && { route, verder: null };
+      if (route) return { route, verder: null };
+      if (allebeiThuis) return null;
+      // Vlakbij, maar niet rechtstreeks: misschien loopt de weg om door straten die er nog niet liggen.
     }
     let lijn = oud;
     for (let poging = 0; poging < POGINGEN; poging++) {
@@ -76,11 +101,11 @@ export function maakVerreWeg({ zoekWeg, overzicht, vloerBij, begin, thuis, ligt,
       lijn ??= await overzicht.zoek(buiten(vanaf), buiten(naar));
       if (!lijn || lijn.length < 2) return null;
       const stuk = await zoekStuk(vanaf, lijn, wensen);
-      if (stuk) {
+      if ('route' in stuk) {
         const rest = lijn.slice(stuk.bij);
         return { route: stuk.route, verder: () => zoek(stuk.route.at(-1)!, naar, wensen, rest.length > 1 ? rest : null) };
       }
-      overzicht.blokkeer(lijn.slice(1, 4));
+      overzicht.blokkeer(stuk.dicht);
       lijn = null;
     }
     return null;

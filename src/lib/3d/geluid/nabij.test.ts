@@ -1,3 +1,4 @@
+import { Object3D, Vector2 } from 'three';
 import { expect, test, vi } from 'vitest';
 import { maakDeurdienst } from '../trein/deurdienst';
 import { LUSSEN } from './bron/lussen';
@@ -145,8 +146,8 @@ test('zonder conducteur geen fluitje, en wie halverwege aankomt hoort niets acht
 });
 
 test('piep zolang het licht knippert, schuiven zolang de deuren bewegen', () => {
-  const trein = maakDeurdienst(
-    { deuren: [], lampen: { visible: false }, perron: { set() {} }, aantal: 2, eigen: -1 } as never, () => false, () => 1);
+  const beeld = { deuren: [new Vector2(), new Vector2()], lampen: new Object3D(), perron: new Vector2() };
+  const trein = maakDeurdienst({ ...beeld, aantal: 2, eigen: -1 }, () => false, () => 1);
   const wacht = maakDeurwacht(trein, 0);
   const nieuws: [string, number][] = [];
   let t = 0;

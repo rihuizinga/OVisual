@@ -11,6 +11,16 @@ export const kleur = (naam: string, maal = 1): Kleur => {
   return [r * maal, g * maal, b * maal];
 };
 
+/** Hoe een kleur zich als materiaal gedraagt: metaal van 0 tot 1, en hoe glad het is. */
+const aarden = new WeakMap<Kleur, readonly [metaal: number, glad: number]>();
+
+/** Kleur met een eigen materiaal: staal, keramiek of kunststof. Werkt alleen waar het materiaal `aard` aan heeft staan. */
+export function stof(naam: string, metaal: number, glad: number): Kleur {
+  const tint = kleur(naam);
+  aarden.set(tint, [metaal, glad]);
+  return tint;
+}
+
 const tussen = (a: Punt3, b: Punt3, t: number): Punt3 =>
   [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
@@ -22,6 +32,7 @@ export class Bouwer {
   private readonly uv: number[] = [];
   private readonly index: number[] = [];
   private readonly bewegingen: number[] = [];
+  private readonly aarden: number[] = [];
   private readonly metAlfa: boolean;
   /** Verschuiving van het treindeel binnen de hele trein. */
   begin = 0;
@@ -29,6 +40,9 @@ export class Bouwer {
   eersteDeur = 0;
   /** Hoe de volgende vlakken met een deur meebewegen: langs de trein, naar buiten, en welke deur (zie `bijDeur`). */
   beweeg: readonly [number, number, number] = [0, 0, 0];
+
+  /** 1 voor een ruimte zonder ramen: daar komt geen zon. */
+  beschut = 0;
 
   /** Deel van de textuur voor de volgende vlakken: links, onder, rechts, boven. */
   uitsnede: readonly [number, number, number, number] = [0, 0, 1, 1];
@@ -47,11 +61,16 @@ export class Bouwer {
     this.metAlfa = metAlfa;
   }
 
+  private aardVan(tint: Kleur): readonly number[] {
+    return [this.beschut, ...(aarden.get(tint) ?? [0, 0])];
+  }
+
   /** Vierhoek; `a`-`b` en `d`-`c` lopen langs de trein. Met `tint2` verloopt de kleur naar de kant van `d`-`c`. */
   vlak(a: Punt3, b: Punt3, c: Punt3, d: Punt3, tint: Kleur, tint2 = tint) {
     const [u0, v0, u1, v1] = this.uitsnede;
     const stukken = Math.max(1, Math.ceil(Math.abs(b[0] - a[0]) / STUK_M));
     const min = (p: Punt3, q: Punt3) => new THREE.Vector3(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+    const aard = this.aardVan(tint);
     const n = min(b, a).cross(min(d, a)).normalize();
     for (let i = 0; i <= stukken; i++) {
       const t = i / stukken;
@@ -64,6 +83,7 @@ export class Bouwer {
         if (this.metAlfa) this.kleuren.push(verf[3] ?? 1);
         this.uv.push(u0 + (u1 - u0) * t, v0 + (v1 - v0) * w);
         this.bewegingen.push(...this.beweeg);
+        this.aarden.push(...aard);
       }
       if (i < stukken) this.index.push(eerste, eerste + 2, eerste + 1, eerste + 2, eerste + 3, eerste + 1);
     }
@@ -100,14 +120,16 @@ export class Bouwer {
   /** Neemt een los gemaakte vorm over in één kleur. */
   neemOver(vorm: THREE.BufferGeometry, tint: Kleur) {
     const eerste = this.posities.length / 3;
+    const aard = this.aardVan(tint);
     const [plek, normaal] = [vorm.getAttribute('position'), vorm.getAttribute('normal')];
     for (let i = 0; i < plek.count; i++) {
       this.posities.push(plek.getX(i) + this.begin, plek.getY(i), plek.getZ(i));
       this.normalen.push(normaal.getX(i), normaal.getY(i), normaal.getZ(i));
       this.kleuren.push(tint[0], tint[1], tint[2]);
       if (this.metAlfa) this.kleuren.push(tint[3] ?? 1);
-      this.uv.push(0, 0);
+      this.uv.push(this.uitsnede[0], this.uitsnede[1]);
       this.bewegingen.push(...this.beweeg);
+      this.aarden.push(...aard);
     }
     const index = vorm.getIndex();
     for (let i = 0; i < (index?.count ?? plek.count); i++) this.index.push(eerste + (index ? index.getX(i) : i));
@@ -121,6 +143,7 @@ export class Bouwer {
     vorm.setAttribute('color', new THREE.Float32BufferAttribute(this.kleuren, this.metAlfa ? 4 : 3));
     vorm.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
     if (this.bewegingen.some(Boolean)) vorm.setAttribute('beweeg', new THREE.Float32BufferAttribute(this.bewegingen, 3));
+    if (this.aarden.some(Boolean)) vorm.setAttribute('aard', new THREE.Float32BufferAttribute(this.aarden, 3));
     vorm.setIndex(this.index);
     return vorm;
   }

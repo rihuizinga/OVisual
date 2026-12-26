@@ -91,11 +91,10 @@ export default [
     wissel: ['neutraal',
       'Dat stuk rails moet heen en weer kunnen. En daar zit een spleet. Valt daar een klont ijs in, dan kan hij niet meer dicht.', {
      'Eén klont?': 'klont', 'Daar is toch verwarming voor?': 'warm' }],
-    warm: ['blij', 'Zeker! Er zit verwarming op, gas of stroom.',
-      'Maar dan komt er een trein langs met een halve ijsberg onder zijn buik. En die laat precies daar los.', {
-     'Natuurlijk precies daar.': 'klont', 'En dan?': 'bezem' }],
+    warm: ['blij', 'Zeker, er zit verwarming op! Maar gisteren kwam er een trein langs met een halve ijsberg onder zijn buik.',
+      'En die liet precies daar los.', { 'Natuurlijk precies daar.': 'klont', 'En dan?': 'bezem' }],
     klont: ['neutraal',
-      'Zo groot als een pak melk is genoeg. Er staan dan duizend mensen stil voor iets wat bij jou thuis in het glas gaat.', {
+      'Kleiner dan een pak melk, deze. En dan staan er een heleboel mensen stil voor iets wat bij jou thuis in het glas gaat.', {
      'Kun je dat uitleggen aan die duizend?': 'uitleg', 'Hoe krijg je hem eruit?': 'bezem' }],
     bezem: ['blij', 'Met een bezem. Echt. Miljoenen aan techniek, en aan het eind sta ik daar met een bezem van een tientje.', {
      'Dat stelt me gerust.': 'eindbezem', 'Moet je er dan snel bij zijn?': 'uitleg' }],
@@ -113,5 +112,50 @@ export default [
     eindslee: ['neutraal',
       'Vorige week van een meisje van zes verloren. Op een vuilniszak. Ik heb die zak bekeken. Daar zit niks bijzonders aan.',
       { weerzien: 'Ik heb nu zelf ook een vuilniszak. Verloren. Het lag dus niet aan de zak.' }],
+  }),
+
+  gesprek('natte-vloer', { over: 'werk', rol: 'schoonmaak', titel: 'Daar mag je even niet lopen', als: { gebeurt: 'schoonmaken' } }, {
+    begin: ['neutraal', 'Daar mag je lopen. Daar ook. Dáár niet. Daar woont nu even niemand.', {
+     'Tot hoe laat?': 'laat', 'Ik loop wel om.': 'om', 'Hij glimt mooi.': 'glim' }],
+    laat: ['neutraal', 'Tot hij droog is. Een vloer heeft geen klok. Mijn leidinggevende helaas wel.', {
+     'Krijg je er genoeg tijd voor?': 'tijd', 'Kan ik iets doen?': 'doen' }],
+    om: ['blij', 'Dat is liefde, dat omlopen. De meesten gaan er op hun tenen overheen, heel snel, en dan zeggen ze sorry tegen míj.', {
+     'Sorry, vloer.': 'vloer', 'Wie is de ergste?': 'ergste' }],
+    glim: ['blij', 'Nu wel. Je ziet alle lampen erin staan. Over vijf minuten zie je maat tweeënveertig.', {
+     'Word je daar niet moedeloos van?': 'moed',
+      'Ik heb maat veertig.': ['vloer', 'Aangenaam. Dan weet ik straks wie het was. En hij ook.'] }],
+    tijd: ['neutraal',
+      'Te weinig. Dus ik heb een volgorde. Eerst waar mensen zitten, dan waar ze staan te wachten. Waar ze rennen, dat komt het laatst.', {
+     'Wie rent, kijkt toch niet.': 'eindren', 'Heb je dat zelf bedacht?': 'eindzelf' }],
+    doen: ['blij', 'Ja. Zeg tegen die meneer daar dat hij een prachtige koffer heeft. En dat je hem heel graag een keer opgetild zou zien.',
+      { 'Zeg ik het zo?': 'eindkoffer', 'Is het zo erg, met koffers?': 'ergste' }],
+    ergste: ['neutraal',
+      'Koffers op wieltjes. Twee strepen, van deur tot deur. Eén man liep rondjes, omdat hij aan het bellen was. Toen lag er een bloem.', {
+     'Een bloem?': 'bloem', 'Heb je hem weggehaald?': ['bloem', 'Ja, natuurlijk. Maar niet meteen.'] }],
+    bloem: ['blij', 'Van wielsporen. Acht blaadjes, heel regelmatig. Ik heb mijn collega geroepen.',
+      'We stonden erbij alsof we een kind hadden gekregen.', {
+     'En toen moest hij weg.': 'eindbloem', 'Die had mogen blijven.': 'eindblijf' }],
+    moed: ['neutraal', 'Nee joh. Een baby wordt ook elke dag weer vies. Daar zegt toch ook niemand tegen: waar doe ik het voor?', {
+     'Deze hal is jouw baby.': 'eindbaby', 'Praat je er ook tegen?': 'vloer' }],
+    vloer: ['blij', 'Hij hoort je, hoor. Hij heeft één plek, bij de trap, die nooit goed wil. Daar moet je hem een beetje lijmen.', {
+     'Wat zeg je dan?': 'eindpraat', 'Een lastig karakter.': 'eindkarakter' }],
+    eindren: ['blij', 'Precies. En die ene die wel kijkt, die staat stil. En dan staat hij dus op een schoon stuk. Zo klopt het altijd.',
+      { weerzien: 'Er stond iemand stil op het stuk voor de renners! Midden in mijn planning. Ik was er de hele ochtend mee bezig.' }],
+    eindzelf: ['blij', 'In bed. Daar bedenk ik alles. Mijn vriend zegt dat ik in mijn slaap met mijn armen heen en weer ga.',
+      { weerzien: 'De nieuwe collega doet het nu ook in mijn volgorde. Zij noemt het de methode. Ik heb een methode!' }],
+    eindkoffer: ['blij',
+      'Zoiets. Met een glimlach. En dan til je hem in gedachten alvast een stukje op. … Laat maar, hij is al buiten. Twee strepen.',
+      { weerzien: 'Er was vandaag iemand die zijn koffer droeg. Helemaal. Over de hele hal. Ik heb geklapt, met de dweil.' }],
+    eindbloem: ['neutraal', 'Ja. In twee halen. Mijn collega keek de andere kant op. Dat hoort er ook bij, bij dit vak.',
+      { weerzien: 'Er belde weer iemand, rondjes lopend. Ik heb gewacht tot hij klaar was. Het werd een acht. Ook mooi.' }],
+    eindblijf: ['neutraal', 'Tot de spits is hij blijven liggen. Daarna was hij vanzelf weg. Zo hoefde ik het niet te doen.',
+      { weerzien: 'Ik heb een foto van die bloem op mijn telefoon. Mensen denken dat het een vloer is. Dat is het ook.' }],
+    eindbaby: ['blij', 'Een baby van ik weet niet hoeveel vierkante meter. En hij slaapt nooit door. Maar kijk nou, dat koppie.',
+      { weerzien: 'De baby heeft vannacht goed gelegen. Pas om vijf uur de eerste schoenen.' }],
+    eindpraat: ['blij',
+      'Kom op, jongen, voor de mensen. En dan een beetje azijn. Of dat nou van de woorden komt of van de azijn, dat weet ik niet.',
+      { weerzien: 'Die plek bij de trap is goed vandaag! Kijk snel. Het duurt nooit lang.' }],
+    eindkarakter: ['blij', 'Hij lijkt op mijn schoonvader. Daar moet je ook elke keer opnieuw mee beginnen. En dan ineens glimt hij.',
+      { weerzien: 'Mijn schoonvader was hier. Hij ging precies op die plek staan. Die twee herkenden elkaar.' }],
   }),
 ];

@@ -171,8 +171,8 @@ function voegBedieningToe(
     ...lichaam, naam, vloeren: lichaam.indeling.vloeren,
     deuren: { kant, rijdt, vrij: deuren.vrij, isOpen: (deur) => deuren.bij(deur).stand > 0.5, open: (deur) => void deuren.openDeur(deur) },
   });
-  bediening.beeld.geometry.boundingSphere = lichaam.bol;
-  lichaam.groep.add(bediening.beeld);
+  for (const beeld of [bediening.beeld, bediening.water]) beeld.geometry.boundingSphere = lichaam.bol;
+  lichaam.groep.add(bediening.beeld, bediening.water);
   return bediening;
 }
 

@@ -117,8 +117,8 @@ export default [
     pantoffel: ['neutraal',
       'Haar hond. Een klein kreng, normaal hebben ze ruzie. Dat stond ineens bij een schuurtje te piepen. En in dat schuurtje lag Koos.', {
      'Vijanden in nood.': 'eindkreng', 'Wat deed hij toen hij je zag?': 'eindpoot' }],
-    ding: ['blij',
-      'De riem. Ik was hees en ik ging op de grond zitten en ik liet dat haakje klikken. Klik. En daar kwam hij, onder een heg vandaan.', {
+    ding: ['blij', 'De riem. Ik was hees en ik ging op de grond zitten en ik liet dat haakje klikken.',
+      'Klik. En daar kwam hij, achter een kruiwagen vandaan.', {
      'Dat geluid is: samen naar huis.': 'eindklik', 'Heb je hem op zijn kop gegeven?': 'eindpoot' }],
     eindkreng: ['blij', 'Ze doen nu weer of ze elkaar haten. Voor de buurt. Maar ze plassen op dezelfde paal.',
       { weerzien: 'De vrouw van de pantoffels heet Ans. We lopen nu samen. Op schoenen. De honden doen of ze er niet bij horen.' }],
@@ -159,6 +159,7 @@ export default [
     eindperron: ['blij', 'Dat ga ik onthouden. Ik ben een perron. Een beetje tochtig, maar ze weet waar ik sta.',
       { weerzien: 'Hoi! Het perron spreekt. Ze loopt nu de hele kamer rond en komt altijd weer bij mij uit. Op de minuut.' }],
     eindsok: ['blij', 'Haar sok. Ze liep dus op één sok en één blote voet haar leven in. Ik heb die andere bewaard.',
-      { weerzien: 'De sok hangt in een lijstje. Mijn schoonvader vroeg waar de tweede was. Ik zei: die is gaan lopen.' }],
+      { weerzien:
+        'Die sok zit nu in mijn portemonnee. Ik trok hem er bij de kassa per ongeluk uit. Ik moest het hele verhaal vertellen.' }],
   }),
 ];

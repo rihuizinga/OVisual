@@ -49,6 +49,26 @@ export function bureau(rol: string, aantalBoeken: number, actief: boolean, breed
       fill="${kleur}"/>${bord}`;
 }
 
+/** De lange keurtafel, voor alle keurmeesters samen. */
+export const keurtafel = (breed: number) => `<ellipse cy="6" rx="${breed / 2 + 10}" ry="14" fill="#2a1a08" opacity="0.2"/>
+  <rect x="${-breed / 2}" y="-96" width="${breed}" height="100" rx="6" fill="#1f5c46"/>
+  <rect x="${-breed / 2 - 8}" y="-100" width="${breed + 16}" height="18" rx="5" fill="#e9e2d0"/>`;
+
+/** De plek van één keurmeester aan die tafel: papieren, een stempel en het naambord. */
+export const keurplek = (
+  breed: number,
+  bord: string,
+) => `<rect x="${-breed / 2}" y="-160" width="${breed}" height="160" fill="transparent"/>
+  <rect x="-34" y="-108" width="44" height="12" rx="2" fill="#ffffff" stroke="#8fa3c7" stroke-width="2"/>
+  <path d="M-26-102 h24" stroke="#8fa3c7" stroke-width="2.5"/>
+  <path d="M${breed / 2 - 48}-98 h26 v-10 h-9 v-14 h-8 v14 h-9Z" fill="#b3260a"/>${bord}`;
+
+/** Een smalle lessenaar met notities, voor wie bij het bord staat. */
+export const lessenaar = (breed: number, bord: string) => `<ellipse cy="4" rx="70" ry="10" fill="#2a1a08" opacity="0.2"/>
+  <path d="M-44-94 H44 L34 4 H-34Z" fill="#8a5d38"/><path d="M-58-104 H58 L50-86 H-50Z" fill="#c08a55"/>
+  <rect x="-30" y="-112" width="60" height="12" rx="2" fill="#fffdf7" stroke="#8fa3c7" stroke-width="2"/>
+  <rect x="${-breed / 2}" y="-120" width="${breed}" height="120" fill="transparent"/>${bord}`;
+
 export const tafel = `<ellipse cy="6" rx="210" ry="30" fill="#0a1a40" opacity="0.35"/>
   <path d="M-90-40 V4 M90-40 V4" stroke="#5b3a22" stroke-width="16"/>
   <ellipse cy="-44" rx="210" ry="46" fill="#8a5d38"/><ellipse cy="-54" rx="210" ry="46" fill="#c08a55"/>

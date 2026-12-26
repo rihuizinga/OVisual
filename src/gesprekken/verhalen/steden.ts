@@ -12,11 +12,10 @@ export default [
     verhuisd: ['neutraal', 'Vier maanden hier nu. Voor het werk. Iedereen is aardig, hoor. Maar ze zeggen er zo veel woorden bij.', {
      'Sorry. Ik zal kort zijn.': 'kort', 'Wat mis je?': 'mis' }],
     kort: ['blij', '…', '… Ja. Zo. Heerlijk.', { '…': 'eindstil', 'Oké, ik hou het niet vol. Wat mis je?': 'mis' }],
-    mis: ['neutraal',
-      'De Martinitoren. Je ziet hem overal vandaan, dus je kunt nooit echt verdwalen. En de lucht. Er is daar gewoon meer van.', {
+    mis: ['neutraal', 'De toren. Als ik die zag, wist ik weer waar ik was. En de lucht. Er is daar gewoon meer van.', {
      'Ga je vaak terug?': 'terug', 'En eten?': 'eierbal' }],
     eierbal: ['blij',
-      'Een eierbal! Een gekookt ei in ragout, gefrituurd. Leg dat hier maar eens uit bij een snackbar. Ze belden bijna iemand.', {
+      'Een eierbal! Zoals mijn oom ze maakt: ei, ragout, en dan het vet in. Leg dat hier maar eens uit. Ze belden bijna iemand.', {
      'Dat klinkt… stevig.': ['eindei', 'Stevig is het juiste woord. Je hoeft daarna niks meer. Een dag lang.'],
       'Ik wil er een proberen.': 'eindei' }],
     terug: ['neutraal', 'Elke maand. Mijn vader haalt me op bij het station. Hij zegt: zo. Ik zeg: ja. En dan zijn we allebei blij.', {
@@ -30,23 +29,23 @@ export default [
     eindvader: ['neutraal', 'Ik zei: tot over een maand dan. Maar ik heb hem in de trein nog gebeld. Over niks. Drie kwartier.',
       { weerzien: 'Mijn vader komt logeren. Hij wil weten of je hier ook gewoon kunt lopen. Ik heb gezegd: het gaat.' }],
     eindbelpa: ['neutraal', 'Vanavond. Maar waarover dan? … Ik zeg wel dat er iets met mijn ketel is. Dan praat hij wel een halfuur.',
-      { weerzien:
-        'Ik heb hem gebeld over mijn ketel. Hij kwam. Drieënhalf uur rijden, met een sleutel. Er was niks met de ketel. Hij wist het.' }],
+      { weerzien: 'Ik heb hem gebeld over mijn ketel. Hij kwam. Dat hele eind, met een sleutel. Er was niks met de ketel. Hij wist het.' }],
   }),
 
-  gesprek('kubuswoning',
-    { over: 'steden', titel: 'Wonen in een kubus', leeftijd: ['volwassen', 'oud'], aard: ['uitbundig', 'grappig', 'nuchter'] }, {
+  gesprek('huis-op-zijn-punt',
+    { over: 'steden', titel: 'Wonen in een huis op zijn punt', leeftijd: ['volwassen',
+      'oud'], aard: ['uitbundig', 'grappig', 'nuchter'] }, {
     begin: ['blij', 'Heb jij rechte muren thuis? Ik vraag het uit jaloezie.', {
      'Ja, vier per kamer.': 'recht', 'Jij niet dan?': 'kubus', 'Eén staat een beetje schuin.': 'recht' }],
     recht: ['blij', 'Ach, wat een luxe. Dan kun je zomaar een kast neerzetten. Gewoon een kast! Tegen een muur!', {
      'Waar woon jij dan?': 'kubus', 'In een tent?': ['kubus', 'Bijna. Een tent staat rechter.'] }],
     kubus: ['neutraal',
-      'In een kubuswoning, in Rotterdam. Die gele, op hun punt. Alle buitenmuren hellen. Een schilderij hangt niet, het bungelt.', {
+      'In een huis op zijn punt. Een kubus, maar dan gekanteld. Alle buitenmuren hellen. Een schilderij hangt niet, het bungelt.', {
      'Hoe zet je daar meubels neer?': 'meubels', 'Komen er veel mensen kijken?': 'toerist', 'Wen je eraan?': 'wennen' }],
     meubels: ['neutraal', 'Op maat. Of in het midden, als een eiland. Mijn moeder kwam met een wandklok. We hebben haar koffie gegeven.', {
      'En de klok?': 'klok', 'Stoot je weleens je hoofd?': 'wennen' }],
     klok: ['blij', 'Die ligt nu op tafel. Plat. Je moet er even boven gaan hangen, en dan zie je hoe laat het is.', {
-     'Dat is de beste klok van Rotterdam.': ['eindklok', 'De enige waar je bij moet gaan liggen.'], 'Weet je moeder dat?': 'eindmoeder' }],
+     'Dat is de beste klok van de straat.': ['eindklok', 'De enige waar je bij moet gaan liggen.'], 'Weet je moeder dat?': 'eindmoeder' }],
     toerist: ['neutraal',
       'De hele dag. Ik deed een keer in badjas de gordijnen open en er stonden veertig mensen met een paraplu en een gids. Ze klapten.', {
      'Wat deed je toen?': 'buiging', 'Dat zou ik niet trekken.': 'wennen' }],
@@ -63,7 +62,7 @@ export default [
       { weerzien: 'Er staat nu een foto van mij in een Japanse reisgids. In badjas. Blauwe, gelukkig, niet die oude.' }],
     eindbult: ['blij', 'Ha, ja! Wij buren knikken heel voorzichtig naar elkaar.',
       { weerzien: 'Nieuwe bult. Gang, dinsdag. Je leert het nooit helemaal.' }],
-    eindraam: ['neutraal', 'Ga eens kijken, er is er eentje open voor bezoek. En kijk dan omhoog, niet naar de muren.',
+    eindraam: ['neutraal', 'Kom maar eens kijken. En kijk dan omhoog, niet naar de muren.',
       { weerzien: 'Het heeft het hele weekend geregend en ik heb twee boeken uit. Dat is mijn nieuws.' }],
     eindmoeder: ['blij', 'Nog niet. Als ze komt, leg ik er een krant overheen. Dan zit ze een hele middag naast iets dat tikt.',
       { weerzien: 'Mijn moeder pakte die krant op, om hem te lezen. Ze keek naar de tafel en zei alleen: goh, al vier uur.' }],
@@ -71,32 +70,32 @@ export default [
       { weerzien: 'Ik heb een kast gekocht. Met rechte hoeken. Hij staat midden in de kamer. Net een museum.' }],
   }),
 
-  gesprek('domtoren',
-    { over: 'steden', titel: 'Werken op de Domtoren', leeftijd: ['volwassen', 'jong'], aard: ['nuchter', 'vriendelijk', 'dromerig'] }, {
-    begin: ['neutraal', 'Mijn knieën kunnen tellen. Ze houden op bij vierhonderdvijfenzestig.', {
+  gesprek('toren-beklimmen',
+    { over: 'steden', titel: 'Werken op een hoge toren', leeftijd: ['volwassen', 'jong'], aard: ['nuchter', 'vriendelijk', 'dromerig'] }, {
+    begin: ['neutraal', 'Mijn knieën kunnen tellen. Ze houden op bij driehonderdtwaalf.', {
      'Is dat een trap?': 'trap', 'Wat hebben die knieën gedaan?': 'trap', 'Mijn knieën houden op bij twaalf.': 'twaalf' }],
     twaalf: ['blij', 'Dan ben je er nog niet. Dan ben je net bij de kaartjescontrole.', { 'Waarvan?': 'trap', 'Is er geen lift?': 'lift' }],
-    trap: ['neutraal', 'De Domtoren in Utrecht. Honderdtwaalf meter, de hoogste kerktoren van het land. Ik breng groepen naar boven.', {
+    trap: ['neutraal',
+      'Een kerktoren. Een hoge. Ik breng groepen naar boven, en ook weer naar beneden. Dat laatste vergeten ze te bedanken.', {
      'Hoe vaak per dag?': 'vaak', 'Is er geen lift?': 'lift', 'Wat zie je boven?': 'boven' }],
     lift: ['neutraal', 'Dat vragen ze altijd op trede tachtig. Ik zeg dan: jazeker.',
       'En dan wijs ik naar hun benen. Flauw, maar ze moeten even boos zijn, dan klimmen ze door.', {
      'Dat is slim.': 'vaak', 'Haakt er weleens iemand af?': 'afhaken' }],
     vaak: ['neutraal', 'Drie keer, op een drukke dag. Ik heb kuiten als een wielrenner en verder niks van een wielrenner.', {
      'Haakt er weleens iemand af?': 'afhaken', 'Is het nog steeds mooi boven?': 'boven' }],
-    afhaken: ['neutraal', 'Een vrouw, halverwege. Hoogtevrees. Ze zei: laat mij maar.',
-      'Toen ben ik bij haar gaan zitten, en vertelde ik over de storm van 1674.', {
+    afhaken: ['neutraal',
+      'Een vrouw, halverwege. Hoogtevrees. Ze zei: laat mij maar. Toen ben ik bij haar gaan zitten, en vertelde ik over de grote storm.', {
      'Wat gebeurde er toen?': 'storm', 'Heeft ze het gehaald?': 'gehaald' }],
-    storm: ['neutraal', 'Toen stortte het middenstuk van de kerk in. Daarom staat de toren los van de rest.',
-      'Er zit een plein tussen waar vroeger een kerk was.', {
+    storm: ['neutraal',
+      'Eeuwen terug, zeg ik altijd met een diepe stem. Alles lag plat, bomen, daken, hekken. En die toren deed of hij niks merkte.', {
      'En dat hielp tegen hoogtevrees?': 'gehaald', 'De toren bleef dus staan.': 'gehaald' }],
     gehaald: ['blij', 'Ze dacht even na. Toen zei ze: dus dit ding heeft ergere dingen gezien dan mij. En ze liep zo naar boven.', {
      'Wat een vrouw.': 'eindvrouw', 'Dat ga ik ook zeggen als ik bang ben.': 'eindbang' }],
-    boven: ['blij', 'Bij helder weer Amsterdam en soms Rotterdam. Maar mensen zoeken altijd eerst hun eigen fiets. Daarna pas de rest.', {
-     'Dat zou ik ook doen.': 'eindfiets', 'En jij?': 'eindhuis' }],
+    boven: ['blij', 'Daken, tot je niet meer weet hoe het daar heet. Maar mensen zoeken altijd eerst hun eigen fiets. Daarna pas de rest.',
+      { 'Dat zou ik ook doen.': 'eindfiets', 'En jij?': 'eindhuis' }],
     eindvrouw: ['blij', 'Ze heeft boven een kwartier niks gezegd. Dat is de mooiste fooi die er is.',
       { weerzien: 'De toren staat er nog. Mijn knieën ook, ongeveer. Goed je weer te zien.' }],
-    eindfiets: ['blij',
-      'Eén man vond de zijne. Er stond net iemand het slot door te knippen. Vierhonderdvijfenzestig treden is dan heel lang.',
+    eindfiets: ['blij', 'Eén man vond de zijne. Er stond net iemand het slot door te knippen. Driehonderdtwaalf treden is dan heel lang.',
       { weerzien: 'Zet je fiets altijd op slot. Dat zeg ik nu ook boven, als onderdeel van de geschiedenis.' }],
     eindhuis: ['neutraal', 'Ik kijk naar ons balkon. Als er een rode handdoek hangt, moet ik brood meenemen.',
       { weerzien: 'Rode handdoek vandaag. Dus ik kan niet lang blijven staan. Brood.' }],
@@ -147,17 +146,16 @@ export default [
       'volwassen', 'oud'], aard: ['grappig', 'vriendelijk', 'dromerig'] }, {
     begin: ['blij', 'Als jij één keer een engel kon bellen, wat zou je dan vragen? Denk goed na, het is een duur nummer.', {
      'Of het goed gaat, daarboven.': 'vraag', 'Hoe kom je hierbij?': 'beeld', 'Of ik het juiste doe.': 'vraag' }],
-    vraag: ['neutraal',
-      'Mooi. De meesten vragen de uitslag van iets. Er bestaat namelijk echt een engel met een mobiele telefoon. Van steen.', {
+    vraag: ['neutraal', 'Mooi. De meesten vragen de uitslag van iets. Ik ken er namelijk een met een mobiele telefoon. Van steen.', {
      'Waar dan?': 'beeld', 'En wie heeft jou gebeld?': 'opgebeld' }],
-    beeld: ['neutraal', 'Aan de Sint-Jan, in Den Bosch.',
-      'Bij de restauratie zijn er nieuwe beelden gemaakt en eentje kreeg een spijkerbroek en een telefoon.', {
+    beeld: ['neutraal',
+      'Aan een oude kerk. Er moesten nieuwe beelden komen, en toen kreeg er eentje een telefoon. Ik moest drie keer kijken.', {
      'Vonden ze dat goed bij de kerk?': 'kerk', 'Ga je daarheen?': 'opzoek' }],
-    kerk: ['neutraal', 'Er zit maar één knop op, zei de beeldhouwer. Rechtstreeks met God. Daar kun je lastig tegen zijn.', {
+    kerk: ['neutraal', 'Er zit maar één knop op, heb ik bedacht. Rechtstreeks naar boven. Daar kun je lastig tegen zijn.', {
      'Slim bedacht.': 'opzoek', 'En, wat zou jij zeggen?': 'opgebeld' }],
     opzoek: ['blij', 'Ik ga er elk jaar kijken, met een zakje chocoladebollen voor mezelf.',
       'Je moet er wel een verrekijker voor meenemen. Voor de engel.', { 'Waarom elk jaar?': 'opgebeld', 'Vertel over die bollen.': 'bol' }],
-    bol: ['blij', 'Een Bossche bol eet je niet netjes. Dat is de eerste regel. Slagroom op je neus is geen ongeluk, dat is het bewijs.', {
+    bol: ['blij', "Zo'n bol met slagroom eet je niet netjes. Dat is de eerste regel. Room op je neus is geen ongeluk, dat is het bewijs.", {
      'Hoe eet jij hem?': 'eindbol',
       'Wat is de tweede regel?': ['eindbol', 'De tweede: niet praten tot hij op is. Dus luister nu goed, want zo doe ik het.'] }],
     opgebeld: ['neutraal',

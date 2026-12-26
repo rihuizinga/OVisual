@@ -13,7 +13,7 @@ export type Aard = 'vriendelijk' | 'verlegen' | 'kortaf' | 'uitbundig' | 'dromer
 export type Afstand = 'haast' | 'rust' | 'koptelefoon';
 
 /** Wie hier aan het werk is. Zonder rol is iemand reiziger. */
-export const ROLLEN = ['conducteur', 'service', 'winkel', 'schoonmaak', 'spoor', 'bus', 'tram'] as const;
+export const ROLLEN = ['conducteur', 'service', 'kiosk', 'koffie', 'supermarkt', 'schoonmaak', 'spoor', 'bus', 'tram'] as const;
 export type Rol = (typeof ROLLEN)[number];
 /** Wat je aan iemand kunt zien en waar een gesprek dus bij moet passen. */
 export const KENMERKEN = ['rolstoel', 'geleidehond', 'stok', 'gebaren', 'toerist', 'metOuder'] as const;
@@ -29,7 +29,14 @@ export interface Persoon {
   kenmerk?: Kenmerk;
 }
 
-export type Plek = 'perron' | 'hal' | 'trein' | 'buiten';
+export type Plek = 'perron' | 'hal' | 'trein' | 'buiten' | 'winkel' | 'stalling';
+/** Wat er vlakbij te zien is terwijl je praat, of net te zien was. */
+export const GEBEURTENISSEN = ['rij', 'afval', 'opgeraapt', 'schoonmaken', 'bezet', 'fietsKwijt'] as const;
+/**
+ * `rij`: wachten bij de zelfscan. `afval`: iemand liet iets vallen. `opgeraapt`: de speler ruimde iets op.
+ * `schoonmaken`: er is een schoonmaker bezig. `bezet`: wachten op de wc. `fietsKwijt`: iemand zoekt een fiets.
+ */
+export type Gebeurtenis = (typeof GEBEURTENISSEN)[number];
 export type Weersoort = 'regen' | 'sneeuw' | 'mist' | 'wind' | 'storm' | 'warm' | 'koud' | 'zon';
 export type Feest = 'kerst' | 'koningsdag' | 'oudjaar' | 'nieuwjaar';
 
@@ -55,6 +62,7 @@ export interface Voorwaarden {
   feest?: Feest;
   /** Eerste maandag van de maand, rond de sirenetest van twaalf uur. */
   sirene?: boolean;
+  gebeurt?: Gebeurtenis;
   /** Alleen bij iemand met wie je dit gesprek al hebt afgemaakt: `id`, of `id/knoop` voor één bepaald einde. */
   na?: string;
 }

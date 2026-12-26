@@ -33,9 +33,9 @@ const leesMeta = (bestand: string): Meta => {
   }
 };
 
-/** "Trein Agent: interieur" is de rol Trein met als taak het interieur. */
+/** "Trein Agent: interieur" is de rol Trein met als taak het interieur. Een keurmeester houdt die titel in de rol. */
 export function rolEnTaak(omschrijving: string): { rol: string; taak: string } {
-  const delen = /^(.{2,24}?)[ -]?agent\s*:\s*(.+)$/i.exec(omschrijving);
+  const delen = /^(.{2,24}?)[ -]?agent\s*:\s*(.+)$/i.exec(omschrijving) ?? /^(.{2,24}? keurmeester)\s*:\s*(.+)$/i.exec(omschrijving);
   return { rol: delen ? delen[1]!.trim() : HULPJE, taak: schoneTekst(delen?.[2] ?? omschrijving, 90) };
 }
 
@@ -92,7 +92,7 @@ interface Bladwijzer {
   bekend: Gebeurtenis[];
 }
 /** Verhoog dit als logregels anders begrepen worden; dan wordt alles opnieuw gelezen. */
-const VORM = 1;
+const VORM = 2;
 const LEEG: Bladwijzer = { vorm: VORM, plek: [], bekend: [] };
 
 /** Leest alleen wat er sinds de vorige keer bij kwam. Een halve laatste regel blijft liggen tot hij af is. */

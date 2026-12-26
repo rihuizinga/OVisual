@@ -2,6 +2,7 @@ export { maakDrukte, type Drukte, type Omstander } from './lopers/drukte';
 export { maakNavigatie, type RustigeNavigatie } from './maakNavigatie';
 export { liftBij, type Lift, type Liftrit } from './lopers/liftrit';
 export { beginRoute, type Loper, type Voortgang } from './lopers/loper';
+export { maakPoorten, type Bijpoort, type Poorten } from './lopers/poorten';
 export { volgRoute } from './lopers/volgRoute';
 export type { Traptreden } from './treden';
 export { hoogteVanNiveau, hoogteVanPerron, hoogteVanSpoor } from './vloeren/hoogte';

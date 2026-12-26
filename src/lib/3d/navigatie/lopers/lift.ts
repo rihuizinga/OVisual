@@ -14,6 +14,7 @@ const OP_PLEK_M = 0.15;
 const KIJK_M = 6;
 const INSTAP_M = 4.5;
 const NAAR_BINNEN_SEC = 3;
+const HAAK_SEC = 0.8;
 /** Naast de deur wachten: opzij en naar achteren, in meters. */
 const WACHTPLEKKEN = [
   [0.9, 0.1], [-0.9, 0.1], [0.9, 0.9], [-0.9, 0.9], [1.6, 0.3], [-1.6, 0.3], [0, 1.6], [0.8, 1.7], [-0.8, 1.7],
@@ -152,7 +153,9 @@ function rijd(beeld: Beeld): Voortgang {
 /** Verder over de route tot je de deur uit bent. Gaat de deur eerder dicht, dan rijd je nog een keer mee. */
 function stapUit({ navigatie, loper, rit, sec }: Beeld): Voortgang | null {
   const vloer = navigatie.vloerBij(loper.plek);
-  const doel = rit.route[loper.volgende];
+  // Blijf je achter een deurstijl haken, dan eerst terug naar het midden van de cabine.
+  if (loper.stil > HAAK_SEC && loper.volgende > rit.uit) loper.terug = true;
+  const doel = rit.route[loper.terug ? loper.volgende - 1 : loper.volgende];
   if (!doel || (vloer && !isSchacht(vloer))) {
     loper.lift = null;
     return null;

@@ -13,6 +13,11 @@ export interface RustigeNavigatie extends Navigatie {
   vraagRoute: (van: Plaats, naar: Plaats, wensen?: Loopwensen) => Promise<Plaats[] | null>;
   /** Zoekt ongeveer `ms` milliseconden verder aan de gevraagde routes; komen de beelden traag, dan iets langer per beeld. */
   werk: (ms: number) => void;
+  /**
+   * Hoeveel routes niet lukten terwijl er een dicht poortje in de weg stond en `metKaart` niet was meegegeven.
+   * Hoort in een proef 0 te zijn: anders is iemand zijn kaart vergeten.
+   */
+  zonderKaart: () => number;
   /** De treden onder je voeten, ook vlak voor en na een trap; null als er geen trap met bekende treden is. */
   trapBij: (plek: Plaats) => Traptreden | null;
 }
@@ -26,7 +31,8 @@ export function maakNavigatie(deel: Parameters<Navigatie['voegToe']>[0] = { vloe
   const staan = maakStaan(cellen);
   const treden = maakTreden(staan);
   const punten = maakLooppunten(cellen, staan);
-  const zoek = maakRoutezoeker(punten, maakVloergraaf(cellen, punten));
+  let vergeten = 0;
+  const zoek = maakRoutezoeker(punten, maakVloergraaf(cellen, punten), () => void vergeten++);
   const stand: Wereldstand = { anders: 0, erbij: 0 };
   const rij = maakWerkrij<Plaats[]>(stand, () => zoekVooruit(cellen, punten));
   const voegToe: Navigatie['voegToe'] = ({ vloeren, hindernissen = [] }) => {
@@ -51,6 +57,7 @@ export function maakNavigatie(deel: Parameters<Navigatie['voegToe']>[0] = { vloe
     route: (van, naar, wensen = {}) => voltooi(zoek(van, naar, wensen, 'direct')),
     vraagRoute: (van, naar, wensen = {}) => rij.vraag(() => zoek(van, naar, wensen, 'rustig')),
     werk: rij.werk,
+    zonderKaart: () => vergeten,
     trapBij: treden.trapBij,
   };
 }

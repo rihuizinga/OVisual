@@ -22,7 +22,8 @@ export interface Opzet {
 
 const TIK_PX = 9;
 const TIK_MS = 350;
-const RADIAAL_PER_PX = 0.0052;
+/** Een veeg over de volle breedte van een telefoon draait je ongeveer een kwartslag. */
+const RADIAAL_PER_PX = 0.0038;
 export const DUIM_PX = 56;
 /** Voorbij deze afstand vlieg je harder; daar staat dan een tweede ring. */
 export const REN_PX = DUIM_PX * 1.5;

@@ -1,8 +1,8 @@
 import { isGezellig, type Indeling } from '../indeling/typen';
-import type { Productvel } from '../product/productvel';
-import { AANBIEDINGEN, affiche, hout } from './bordjes';
+import { affiche, hout } from './bordjes';
 import { kleur, type Bouwer } from './bouwer';
 import type { Werk } from './koeling';
+import type { Werk as Stukwerk } from '../werk';
 
 const LAMP = kleur('#fff4e2', 1.5);
 
@@ -47,15 +47,15 @@ export function bouwRuimte({ bouw, gloed, vel }: Werk, { breed, diep, hoog, lijn
 }
 
 /** Drie affiches boven de zijwanden of aan het plafond bij de ingang. */
-export function hangAffiches({ bouw, gloed, vel }: Werk, { breed, hoog, sluis, soort }: Indeling, producten: Productvel) {
+export function* hangAffiches({ bouw, gloed, vel }: Werk, { breed, hoog, sluis, soort }: Indeling): Stukwerk<void> {
   // Alleen waar een affiche niets bedekt: in een brede winkel met een hal.
   if (soort === 'snacks' || breed <= 9 || !sluis) return;
-  const bron = producten.vel.kaart.image as CanvasImageSource;
   const [b, h] = [0.56, 0.77];
   const plekken: [number, number][] = [[-sluis.half - 1.5, -1.9], [sluis.half + 1.6, -2.5]];
-  plekken.forEach(([x, z], i) => {
+  for (const [i, [x, z]] of plekken.entries()) {
+    yield;
     const y = Math.min(hoog - h - 0.12, 2.1);
-    const beeld = affiche(vel, i, bron, producten.plek.get(AANBIEDINGEN[i]!.id)!);
+    const beeld = affiche(vel, i);
     for (const draai of [0, Math.PI]) {
       gloed.zet(x, y, z, draai);
       gloed.vlak([[-b / 2, 0, 0.012], [b / 2, 0, 0.012], [b / 2, h, 0.012], [-b / 2, h, 0.012]], kleur('#ffffff', 0.82), beeld);
@@ -64,5 +64,5 @@ export function hangAffiches({ bouw, gloed, vel }: Werk, { breed, hoog, sluis, s
     for (const dx of [-0.2, 0.2]) {
       bouw.doos({ op: [dx, y + h, 0], maat: [0.006, hoog - y - h, 0.006], kleur: kleur('#1f2225'), zonder: ['onder', 'boven'] });
     }
-  });
+  }
 }

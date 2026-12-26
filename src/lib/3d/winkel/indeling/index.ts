@@ -1,5 +1,6 @@
 import { uitSchap } from '@/lib/winkel/producten';
 import type { Zitplek } from '../../wereld/typen';
+import { maakAf, type Werk } from '../werk';
 import { zetMeubels } from './meubels';
 import { maakVrij, zoekPlekken } from './plekken';
 import { inWinkel, staVoor } from './stelsel';
@@ -44,19 +45,25 @@ function lichtlijnen({ breed, diep }: Winkelmaat): Indeling['lijnen'] {
 }
 
 /** Rekent uit wat waar staat. Zonder beeld, dus ook te testen en te gebruiken voor wie er alleen doorheen loopt. */
-export function maakIndeling(
+export const maakIndeling = (...vraag: Parameters<typeof maakIndelingRustig>): Indeling => maakAf(maakIndelingRustig(...vraag));
+
+/** Hetzelfde in stukjes. */
+export function* maakIndelingRustig(
   gevraagd: Winkelmaat, toeval: () => number, poorten = { ingang: () => true, uitgang: () => true },
-): Indeling {
+): Werk<Indeling> {
   const muur = gevraagd.soort === 'snacks';
   const maat = { ...gevraagd, breed: Math.max(muur ? 1 : SMALST, gevraagd.breed), diep: Math.max(muur ? 0.8 : ONDIEPST, gevraagd.diep) };
   const { meubels, sluis } = zetMeubels(maat);
   const kies = maakVoorraadlijst(toeval);
   const gevuld = meubels.map((meubel) => hangDeuren(meubel, vulMeubel(meubel, kies)));
+  yield;
   const hindernissen = maakHindernissen({ meubels, sluis });
   const vrij = maakVrij(maat, hindernissen);
   const vakken = gevuld.flatMap((een) => een.vakken).map((vak) => (vak.achterBalie ? vak : { ...vak, sta: vrij(vak.sta) }));
   const deuren = gevuld.flatMap((een) => een.deuren).map((deur) => ({ ...deur, sta: vrij(deur.sta) }));
+  yield;
   const { zelfscan, ...plekken } = zoekPlekken({ maat, meubels, sluis, vakken, hindernissen });
+  yield;
   const { soort } = maat;
   const kaart = soort === 'koffie' ? uitSchap('heet', 'brood') : soort === 'bakker' ? uitSchap('brood', 'heet') : [];
   return {

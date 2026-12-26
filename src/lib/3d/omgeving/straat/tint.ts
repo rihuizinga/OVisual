@@ -1,8 +1,8 @@
 import { VLOERKLEUR, type Vloersteen } from '../../materiaal/soorten';
 import type { Punt } from '../../spoor/spoorpad';
 import { fotoproef, type Fotobeeld } from '../fotobeeld';
-import { middelsteKleur } from '../pand/dakkleur';
-import { toeval } from '../pand/toeval';
+import { middelsteKleur } from '../pand/uiterlijk/dakkleur';
+import { toeval } from '../pand/uiterlijk/toeval';
 import { klem } from '@/lib/rekenen/getal';
 import { oppervlak } from '@/lib/wegen/grenzen';
 

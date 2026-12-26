@@ -1,15 +1,15 @@
 import { maakBouwer, type Bouwer, type Plek3, type Verf } from './bouwer';
 import { zetDakdetail } from './dakdetail';
-import { meetDakkleur, metLuchtfoto } from './dakkleur';
-import { metKaart, zoekKaartkleur } from './kaart';
+import { meetDakkleur, metLuchtfoto } from './uiterlijk/dakkleur';
+import { metKaart, zoekKaartkleur } from './uiterlijk/kaart';
 import { zetMuur } from './muur/zetMuur';
-import { vindRijen } from './rijen';
-import { kiesPandstijl, metKenmerk } from './stijl';
+import { vindRijen } from './uiterlijk/rijen';
+import { kiesPandstijl, metKenmerk } from './uiterlijk/stijl';
 import {
   KOZIJN, MATERIAAL, PLINT, RAAM, type Buurt, type Kleur, type Pandgegevens, type Pandstijl, type Raam,
   type Tegeluitkomst, type Tegelvorm,
 } from './typen';
-import { toeval } from './toeval';
+import { toeval } from './uiterlijk/toeval';
 import { meetPand, SOORT, type Muurvlak, type Pandvorm } from './vlakken';
 
 /** Tot zo ver van het midden krijgen daken goten, schoorstenen en installaties, en kijken we per raam of het past. */

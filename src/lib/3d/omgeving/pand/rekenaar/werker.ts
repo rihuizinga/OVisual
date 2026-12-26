@@ -1,5 +1,5 @@
-import { leesPixels } from '../fotobeeld';
-import type { Buurt, Tegeluitkomst, Tegelvorm } from './typen';
+import { leesPixels } from '../../fotobeeld';
+import type { Buurt, Tegeluitkomst, Tegelvorm } from '../typen';
 import { verwerkVeilig } from './verwerkVeilig';
 
 /** Berichten aan de rekenaar op de achtergrond: eerst wat er over de buurt bekend is, daarna tegels. */

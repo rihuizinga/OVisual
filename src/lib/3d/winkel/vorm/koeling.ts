@@ -5,6 +5,7 @@ import { kleur, type Bouwer } from './bouwer';
 import { prijskaart, wandbord } from './bordjes';
 import type { Vel } from './vel';
 import { draaiing } from '../indeling/stelsel';
+import type { Werk as Stukwerk } from '../werk';
 
 export interface Werk {
   /** Alles wat licht krijgt van de lampen. */
@@ -21,8 +22,9 @@ const LED = kleur('#eaf6ff', 0.84);
 const BORDEN: Record<string, string> = { vers: 'Vers en koud', drinken: 'Drinken' };
 
 /** Kaartjes op de rand van de plank, voor elk soort meubel gelijk. */
-export function hangPrijzen({ bouw, vel }: Werk, vakken: readonly Vakplek[]) {
+export function* hangPrijzen({ bouw, vel }: Werk, vakken: readonly Vakplek[]): Stukwerk<void> {
   for (const { kaartje: [x, y, z], hoek, product, voor, koel } of vakken) {
+    yield;
     bouw.zet(x, y, z, draaiing(hoek));
     const half = Math.min(0.055, voor.length > 1 ? 0.055 : 0.045);
     const wit = koel ? 1.25 : 1.05;

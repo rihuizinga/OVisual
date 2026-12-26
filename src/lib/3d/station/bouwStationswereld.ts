@@ -7,6 +7,7 @@ import type { Materialen } from '../spoor/materialen';
 import type { Punt } from '../spoor/spoorpad';
 import { PERRON_Y } from '../spoor/wereld';
 import { bouwAlgemeen } from './algemeen/bouwAlgemeen';
+import { VOORHALLEN } from './algemeen/voorhal/voorhallen';
 import { maakStationsmaterialen } from './basis/materialen';
 import type { Stelsel } from './basis/stelsel';
 import { bouwDelft } from './delft/bouwDelft';
@@ -63,7 +64,7 @@ export function* werkStationswereld(
   const identiteit = kiesIdentiteit(code, plattegrond);
   const materialen = maakStationsmaterialen(identiteit);
   const stof = { plattegrond, identiteit, materialen, voorzieningen, eigenInrichting, poortjesDicht };
-  const deel = code === 'DT' ? yield* bouwDelft(stof) : yield* bouwAlgemeen({ ...stof, meldReden });
+  const deel = code === 'DT' ? yield* bouwDelft(stof) : yield* bouwAlgemeen({ ...stof, meldReden, voorhal: VOORHALLEN[code] });
   if (!deel) {
     for (const materiaal of Object.values(materialen)) if (materiaal instanceof THREE.Material) materiaal.dispose();
     return null;

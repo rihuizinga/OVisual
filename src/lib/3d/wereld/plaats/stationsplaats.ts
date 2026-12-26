@@ -11,6 +11,7 @@ import { isWerkendeWinkel } from '../../winkel/station/richtWinkelsIn';
 import type { Stationswereld } from '../../station/typen';
 import type { Navigatie, Plaats, Stand, Vloer } from '../typen';
 import { bouwGewoonStation } from './gewoonStation';
+import { opSpoorvrij, zoekSpoorvrij, type Spoorvrij } from '../aarde/spoorvrij';
 import { zoekLandingsplekken } from './landing';
 import { werkRuimte, type Ruimte } from './ruimte';
 import { maakStraat, type Straat } from './straat';
@@ -24,6 +25,7 @@ export interface Stationsplaats {
   navigatie: RustigeNavigatie;
   ruimte: Ruimte;
   straat: Straat;
+  spoorvrij: Spoorvrij;
   /** Hier begin je: buiten, met je gezicht naar de ingang. */
   begin: Stand;
   /** Is er een dak boven deze plek? */
@@ -115,9 +117,10 @@ export function* werkStationsplaats({ code, naam, plattegrond, voorzieningen }: 
   const straat = maakStraat({
     plattegrond, navigatie, paden, haalPadenWeg, begin, landingsplekken, binnen, openingen, vervangt: wereld.vervangt,
   });
+  const spoorvrij = zoekSpoorvrij(wereld);
   return {
-    code, naam, wereld, navigatie, binnen, straat, begin,
+    code, naam, spoorvrij, wereld, navigatie, binnen, straat, begin,
     midden: plattegrond.station,
-    ruimte: { dicht: (x, y, z) => eigenRuimte.dicht(x, y, z) || straat.dicht(x, y, z) },
+    ruimte: { dicht: (x, y, z) => eigenRuimte.dicht(x, y, z) || (straat.dicht(x, y, z) && !opSpoorvrij(spoorvrij, x, z)) },
   };
 }

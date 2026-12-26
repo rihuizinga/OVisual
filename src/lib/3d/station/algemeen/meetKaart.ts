@@ -5,10 +5,12 @@ import { dichtstOpLijn, type Punt } from '../../spoor/spoorpad';
 import { maakProjectie, PERRON_Y, type Projectie } from '../../spoor/wereld';
 import { ligtBinnen } from '../basis/vlakzoeker';
 import type { Vloer } from '../../wereld/typen';
-import { maakStelsel, type Stelsel } from '../basis/stelsel';
+import { maakStelsel, rechthoek, type Stelsel } from '../basis/stelsel';
 import { herstelPaden, sluitTrappenAan } from './bron/trapherstel';
 import { legBordessen, vulPerronsAan } from './perron/aanvullen';
 import { lengteas } from '../vorm';
+import { isTrein } from '../../navigatie/vloeren/vloerenVanPlattegrond';
+import type { Voorhal } from './voorhal/voorhallen';
 
 const BIJ_SPOOR_M = 6;
 /** Kleinere vlakken op de kaart zijn randjes en losse stukjes, geen perron waar een trein stopt. */
@@ -56,10 +58,21 @@ function sporenBij(vlak: readonly Punt[], stopplekken: readonly Stopplek[]): str
     .filter((nummer, i, alle) => alle.findIndex((ander) => zelfdeSpoor(ander, nummer)) === i);
 }
 
+/** Een stelsel dat met het grootste perron meeloopt. */
+function richtOpSporen({ perrons }: Plattegrond, naar: Projectie): Stelsel | null {
+  const vlakken = perrons.filter(isTrein).map(({ vlak }) => vlak.map(naar));
+  const grootste = vlakken.toSorted((a, b) => oppervlakte(b) - oppervlakte(a))[0];
+  if (!grootste) return null;
+  const { richting: [x, z] } = lengteas(grootste);
+  return maakStelsel([0, 0], z < 0 ? [-x, -z] : [x, z]);
+}
+
 /** Meet een station uit de kaart: loopvloeren, perrons met hun sporen en een stelsel dat met de sporen meeloopt. */
-export function meetKaart(bron: Plattegrond): Stationskaart | null {
+export function meetKaart(bron: Plattegrond, voorhal?: Voorhal): Stationskaart | null {
   const naar = maakProjectie(bron.station);
-  const { plattegrond, verlengd } = herstelPaden(bron, naar);
+  const stelsel = richtOpSporen(bron, naar);
+  if (!stelsel) return null;
+  const { plattegrond, verlengd } = herstelPaden(bron, naar, voorhal && { voorhal, stelsel });
   const alles = vloerenVanPlattegrond(plattegrond, naar);
   sluitTrappenAan(alles);
   const stopplekken = plattegrond.nummers
@@ -71,8 +84,6 @@ export function meetKaart(bron: Plattegrond): Stationskaart | null {
   const grootste = perrons.toSorted((a, b) => oppervlakte(b.vloer.vlak) - oppervlakte(a.vloer.vlak))[0];
   // Zonder perron of zonder weg ernaartoe is er geen samenhangend station te maken.
   if (!grootste || grootste.klein || alles.vloeren.length === perrons.length) return null;
-  const { richting: [x, z] } = lengteas(grootste.vloer.vlak);
-  const stelsel = maakStelsel([0, 0], z < 0 ? [-x, -z] : [x, z]);
   const kaart: Stationskaart = {
     ...alles,
     naar,
@@ -83,6 +94,11 @@ export function meetKaart(bron: Plattegrond): Stationskaart | null {
     perronY: alles.basis === 0 ? hoogteVanPerron(0) : alles.basis + PERRON_Y,
     perrons,
   };
+  if (voorhal) {
+    const { v, u } = voorhal.hal;
+    const vlak = rechthoek(v[0], u[0], v[1], u[1]).map((punt) => stelsel.naarWereld(...punt));
+    kaart.vloeren.push({ id: 'hal', soort: 'hal', vlak, hoogte: () => 0 });
+  }
   vulPerronsAan(kaart);
   legBordessen(kaart, kaart.trappen);
   return kaart;

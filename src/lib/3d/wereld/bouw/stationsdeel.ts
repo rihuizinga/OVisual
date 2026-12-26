@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import * as teksten from '@/gesprekken';
 import { IK } from '@/lib/3d/winkel/bouwWinkel';
 import { maakAfval, type Afval } from '@/lib/3d/wereld/afval/afval';
+import type { Poorten } from '@/lib/3d/navigatie';
 import { maakPoortgang } from '@/lib/3d/wereld/gebruik/poortgang';
 import { maakZitten } from '@/lib/3d/wereld/gebruik/zitten';
 import { maakHalte } from '@/lib/3d/wereld/halte/halte';
@@ -63,15 +64,16 @@ interface Bewoners {
   halte: Vervoer;
   piano: Piano | null;
   reizigers: Reizigers;
+  poorten: Poorten;
   bijMelding: (tekst: string) => void;
 }
 
 /** Winkels die echt werken, en alles in het station dat je kunt gebruiken. */
 function zetInrichting(
-  { wereld, navigatie, begin }: Stationsplaats, { speler, klank, afval, halte, piano, reizigers, bijMelding }: Bewoners,
+  { wereld, navigatie, begin }: Stationsplaats, { speler, klank, afval, halte, piano, reizigers, poorten, bijMelding }: Bewoners,
 ) {
   const winkels = richtWinkelsIn({
-    station: wereld, navigatie, afval, ik: begin, toeval: Math.random, bijMelding, bijKlank: klank.winkel,
+    station: wereld, navigatie, poorten, afval, ik: begin, toeval: Math.random, bijMelding, bijKlank: klank.winkel,
   });
   const vast = stationsdingen({ station: wereld, navigatie, afval, ik: speler.stand, neemAfval: winkels.neemAfval });
   const mensen = () => [...winkels.mensen(), ...halte.mensen(), ...reizigers.mensen()];
@@ -123,7 +125,7 @@ export function maakStationsdeel(
     station: wereld, navigatie, poorten, treinen: halte.treinen, ik: begin, camera: toneel.camera, rustig: !magBewegen(),
     plaats: { code: gegevens.code, naam: gegevens.naam }, teksten,
   }));
-  const inrichting = zetInrichting(station, { speler, klank, afval, halte, piano, reizigers, bijMelding: bijBericht });
+  const inrichting = zetInrichting(station, { speler, klank, afval, halte, piano, reizigers, poorten, bijMelding: bijBericht });
   anker.add(halte.groep, bewaar(inrichting.winkels).groep, reizigers.groep);
   return {
     station, anker, omgeving, omstanders, ligging, hemel, klank, piano, poortgang, reizigers, ...inrichting,

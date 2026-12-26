@@ -29,6 +29,9 @@ import { bouwLichtSpoor } from './sporen';
 import { tekenGangen, tekenPerron } from './tekenVloeren';
 import { stukOnder, tekenTrap, type Kaarttrap } from './trappen';
 import { maakVlakvraag, type Vlakvraag } from './vlakvraag';
+import { legOpstap, maakVoorhal, zetTunnelpoort } from './voorhal/plaatsVoorhal';
+import { legDrempels } from './voorhal/binnenhal';
+import type { Voorhal } from './voorhal/voorhallen';
 
 interface Bouwstof {
   plattegrond: Plattegrond;
@@ -37,6 +40,7 @@ interface Bouwstof {
   voorzieningen: readonly Voorziening[];
   eigenInrichting?: Pandkeuze['eigenInrichting'];
   poortjesDicht: boolean;
+  voorhal?: Voorhal;
   meldReden?: (reden: string) => void;
 }
 
@@ -59,6 +63,13 @@ function verdiepingsnaam({ perrons }: Stationskaart, id: string): string {
   if (sporen) return sporen.length > 0 ? `spoor ${sporen.join(' en ')}` : 'het perron';
   return id === 'hal' ? 'de hal' : 'de gang';
 }
+
+const omtrek = ({ v, u }: Halplan) => rechthoek(v[0], u[0], v[1], u[1]);
+
+const ligtInHal = ({ v, u }: Halplan, { punten }: Kaarttrap) => {
+  const [tv, tu] = punten[0]!;
+  return tv > v[0] && tv < v[1] + 1 && tu > u[0] && tu < u[1];
+};
 
 /** Openingen in de straat boven trappen die onder de grond gaan. */
 function straatgaten(trappen: readonly Kaarttrap[]): Punt[][] {
@@ -83,17 +94,21 @@ function* legVloeren(werk: Halwerk, genomen: Genomen, voorzieningen: readonly Vo
   const { trappen } = genomen;
   const { plaats, kaart } = werk;
   const zaken = voorzieningen.flatMap(({ soort, plek }) => (plek && soort !== 'dienst' ? [kaart.naar([plek.lat, plek.lng])] : []));
-  const hal = zoekHal({ ...kaart, vloeren: plaats.vloeren }, zaken);
+  const { voorhal } = werk;
+  const hal = voorhal ? maakVoorhal(plaats, voorhal) : zoekHal({ ...kaart, vloeren: plaats.vloeren }, zaken);
+  if (voorhal) trappen.push(legOpstap(plaats, voorhal, kaart.perronY));
+  if (voorhal) legDrempels(plaats, voorhal, 0);
   const trapgaten = hal ? zoekTrapgaten(hal, trappen) : [];
   const vloer = hal && legHal(plaats, hal, trapgaten);
   const vraag: Vlakvraag = maakVlakvraag(plaats.vloeren);
   const wensen = vindLiften(kaart, voorzieningen).map((plek, i) => ({ id: `kaart${i}`, plek }));
   // Met een hal boven het spoor is de omtrek van die hal zelf al een schatting; daar leggen we niets meer naast.
-  const omgeving = hal ? null : {
+  const omgeving = hal && !voorhal ? null : {
     totSpoor: maakSpoorruimte(kaart.treinsporen).tot, spoorY: kaart.basis, buiten: vindBuiten(plaats, genomen),
   };
   const { schachten, gemist } = yield* zetLiften(plaats, vraag, omgeving, wensen, (_, id) => verdiepingsnaam(kaart, id));
   const stof = hal && vloer && { hal, vloer, vraag, trapgaten, schachten: schachten.map((schacht) => vakOm(schacht)), trappen };
+  if (voorhal) zetTunnelpoort(plaats, werk.deurwerk, vraag, voorhal);
   const winkels = stof ? yield* richtHalIn(werk, stof, voorzieningen) : [];
   return { hal, vraag, gemist: { liften: gemist, winkels } };
 }
@@ -123,8 +138,8 @@ function* richtPerronsIn(werk: Halwerk, { trappen, los, hal }: Pick<Genomen, 'tr
  * hoogtes, breedtes en de omtrek van de hal zijn een schatting. Geeft null als er te weinig bekend is.
  */
 export function* bouwAlgemeen(stof: Bouwstof) {
-  const { plattegrond, materialen, identiteit, voorzieningen, eigenInrichting, meldReden } = stof;
-  const kaart = meetKaart(plattegrond);
+  const { plattegrond, materialen, identiteit, voorzieningen, eigenInrichting, meldReden, voorhal } = stof;
+  const kaart = meetKaart(plattegrond, voorhal);
   if (!kaart) {
     meldReden?.('De kaart kent hier geen perron, of geen weg ernaartoe.');
     return null;
@@ -143,19 +158,19 @@ export function* bouwAlgemeen(stof: Bouwstof) {
     meldReden?.(reden);
     return null;
   }
-  const werk: Halwerk = { plaats, kaart, schermen, deurwerk, rolluiken, eigenInrichting, identiteit };
+  const werk: Halwerk = { plaats, kaart, schermen, deurwerk, rolluiken, eigenInrichting, identiteit, voorhal };
   const { hal, vraag, gemist } = yield* legVloeren(werk, genomen, voorzieningen);
   yield* tekenGangen(plaats, plaats.vloeren.filter(({ soort }) => soort === 'gang'), vraag, hal, kaart.perronY);
   yield* tekenPerrons(plaats, kaart);
   for (const trap of trappen) {
     tekenTrap(plaats, trap);
-    bouwKoker(plaats, trap, kaart.perronY);
+    bouwKoker(plaats, trap, kaart.perronY, voorhal ? hal?.y : null);
     yield;
   }
   const sporen = kaart.treinsporen.map((lijn) => lijn.map(stelsel.naarLokaal));
   plaats.los(bouwLichtSpoor(materialen, sporen, kaart.basis));
   yield;
-  const ingericht = yield* richtPerronsIn(werk, { trappen, los, hal });
+  const ingericht = yield* richtPerronsIn(werk, { trappen, los, hal: voorhal ? null : hal });
   zetPlekken(plaats, vraag, kaart, genomen, ingericht);
   yield;
   zetPalen(plaats, vraag, kaart.perrons.filter(({ id, klein }) => !klein && !los.includes(id)));
@@ -168,8 +183,9 @@ export function* bouwAlgemeen(stof: Bouwstof) {
   return {
     plaats, schermen, deurwerk, poorten, y: kaart.perronY,
     gemist: { perrons: los, ...gemist },
-    gaten: straatgaten(trappen),
-    vervangt: hal ? [rechthoek(hal.v[0], hal.u[0], hal.v[1], hal.u[1])] : [],
+    // Een hal op straathoogte ligt in een gebouw van de omgeving: dat blijft staan, alleen de grond gaat eronder open.
+    gaten: voorhal && hal ? [omtrek(hal), ...straatgaten(trappen.filter((trap) => !ligtInHal(hal, trap)))] : straatgaten(trappen),
+    vervangt: hal && !voorhal ? [omtrek(hal)] : [],
     sporen,
     zicht: { v: 0, u: 0, straal: Infinity },
   };

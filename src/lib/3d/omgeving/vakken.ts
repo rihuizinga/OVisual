@@ -78,6 +78,8 @@ export function knipInVakken(tegel: THREE.Mesh, perVak = PER_VAK) {
   const vakken = verdeelInVakken(tegel.geometry, perVak).map((vak) => maakVak(tegel, vak));
   if (vakken.length === 0) return;
   tegel.add(...vakken);
+  // De tegelgroep geeft zijn plek alleen door als hij zelf verschuift. Zonder dit staan nieuwe vakken op hun ruwe hoogte in de lucht.
+  tegel.updateMatrixWorld(true);
   tegel.geometry.setDrawRange(0, 0);
   tegel.castShadow = false;
   const ruimOp = () => {

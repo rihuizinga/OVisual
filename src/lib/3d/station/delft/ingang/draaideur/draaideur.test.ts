@@ -206,3 +206,12 @@ test('de vleugels zijn samen twee tekenopdrachten', () => {
   });
   expect(reeksen.length).toBeGreaterThanOrEqual(2);
 });
+
+test('hoe harder iemand doorloopt, hoe sneller de deur draait; dat hoor je ook', () => {
+  const deur = maakDraaistand();
+  deur.stap(0.1, []);
+  const rust = deur.snelheid();
+  deur.stap(0.1, [], true);
+  expect(rust).toBeGreaterThan(0);
+  expect(deur.snelheid()).toBeGreaterThan(rust * 2);
+});

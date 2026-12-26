@@ -68,8 +68,8 @@ BAG-pand 0503100000036823, Houttuinen 6. De vorm van het Kadaster is een platte 
 - **Gemeten**: de treden van de twee zitkades (BGT), hun diepte van 1,57 meter in negen treden en de bolling van een halve meter in de
   brug (AHN), en de breedte van de houten stroken en het rode asfalt (luchtfoto).
 - **Geschat**: het hek, de vorm van de ligstoelen en de leuning bij de trap.
-- **Anders dan in het echt**: ons water ligt 1,1 meter onder de straat, in het echt ongeveer 2,25. De treden zijn daarom lager, zodat het
-  onderste pad boven water blijft. De brug is nog vlak, tot de loopvloer meebolt.
+- **Hoogtes**: het water ligt hier 2,25 meter onder de straat en het onderste pad 1,57 meter, allebei gemeten (AHN).
+  De brug is nog vlak, tot de loopvloer meebolt.
 - **De Bolk**: vermoedelijk het hoekpand Buitenwatersloot 3; in de adressenregistratie heeft het een bijeenkomstfunctie. We
   vonden geen open bron, dus er staat geen naam op de gevel. De lichte kleur is geschat. Het dak is op de luchtfoto grijs, niet rood.
 
@@ -109,7 +109,10 @@ straat.opruimen();
   cirkel loopt de vloer over in de foto. Stoepranden en putten staan er alleen tot 60 meter.
 - Stoepranden en kademuren staan waar twee buren op een ander peil precies dezelfde zijde delen. Dun grenzen daarom altijd samen uit
   met `vereenvoudig` uit `src/lib/wegen/grenzen.ts`; doe je dat per vlak, dan ontstaan er kieren en verdwijnen de randen.
-- De rijbaan ligt 8 centimeter onder de stoep. Die ligt op nul, want daar lopen mensen. De hoogte van de stoeprand en het water zijn geschat.
+- De rijbaan ligt 8 centimeter onder de stoep. Die ligt op nul, want daar lopen mensen. De stoeprand is geschat; het water ligt 1,6 meter
+  onder de straat, gemeten met de hoogtekaart (AHN) langs de Oude Delft. Bij het Huis van Delft is dat in het echt 2,25 meter.
+- Ligt water ergens duidelijk dieper, dan staat dat in `straat/kaart/waterdiepte.ts`, gemeten met de hoogtekaart. Kies stukken die samen
+  bij bruggen ophouden: al het water hangt aan elkaar, en onder een brug valt het verschil niet op.
 - Ook de voet van gebouwen en muren doet mee, anders vallen er gaten waar het 3D-gebouw smaller is dan op de kaart.
 - Plekken van putten, kolken en bomen zijn echt; de maat van een boomspiegel is een gewone maat. Wegmarkering staat niet in de kaart.
 
@@ -185,6 +188,9 @@ als je erheen gaat: `src/services/omgeving/kaarten/<code>.json`, 96 tot 240 kB i
 Onder elke lantaarn ligt een lichtplek (`spullen/lichtplas.ts`) die de grond in zijn eigen kleur laat oplichten: één tekenopdracht voor
 alle lantaarns samen. Het zijn geen echte lampen, dus een muur of bank naast de lantaarn licht niet mee op.
 
+`spullen/gevellicht.ts` laat 's avonds zacht licht uit de ramen op straat vallen, langs elke gevel die aan straat grenst. Hoe fel dat per
+huis is, is geschat. Het wordt pas gemaakt als het donker is: twee tekenopdrachten en 28.000 driehoeken in Delft met het centrum.
+
 ## Ramen die passen
 
 De ramen liggen als raster op de gevel. `pand/muur/dichteVakken.ts` rekent per raam uit of het met wat muur eromheen helemaal past.
@@ -251,6 +257,11 @@ Nu alleen bij Den Haag HS: drie deuren aan het plein, met de breedte uit de BGT,
 
 De kaart van een station reikt zo'n 350 meter ver. In Delft loop je verder, naar de Markt en de Oude Kerk.
 - `straat/ver/splits.ts` verdeelt de kaart: wat de stationskaart raakt hoort bij het station, de rest ligt verderop.
+- `straat/kaart/pleinen.ts` kent de Markt: zandkleurige visgraat, 21 donkere banen, een lichte cirkel en lichte tegels. De plekken komen uit
+  de kaart, de kleurverhouding uit de luchtfoto's van 2021 en 2024 (zonder kramen). De lantaarns met drie armen (`pleinlantaarn.ts`)
+  staan op de plek van de kaart; hun vorm is nagemaakt naar foto's.
+- `straat/bruggen.ts` geeft elke brug over water een gemetselde boog en een ijzeren leuning. Die vorm is geschat, net als de fietsen ertegenaan.
+- Het water spiegelt een verzonnen rij gevels (`WATERSPIEGEL` in `vloermateriaal.ts`), niet de echte huizen: dat scheelt een tweede tekening.
 - `straat/ver/verderop.ts` bouwt de straten daar pas als je er binnen 240 meter van bent, over de wijde luchtfoto, en ruimt ze
   voorbij 340 meter weer op. Bij het station kost het centrum dus niets.
 - `services/omgeving/centrum/` heeft per station de bomen, lantaarns, bankjes en looppaden daar. Maken voor Delft:

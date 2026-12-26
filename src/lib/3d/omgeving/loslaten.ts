@@ -17,6 +17,20 @@ export function laatLos(vorm: THREE.BufferGeometry) {
   }
 }
 
+/**
+ * Geeft alle tegels van deze gebouwen meteen terug. Alle gebouwen in de app delen één voorraad, en wat niemand meer bijwerkt,
+ * telt daar voor altijd als in gebruik.
+ */
+export function vergeetTegels(tegels: Pick<TilesRenderer, 'traverse' | 'lruCache'>) {
+  // Eerst verzamelen: een weggehaald stuk vergeet zijn kinderen.
+  const alle: object[] = [];
+  tegels.traverse((tegel) => {
+    alle.push(tegel);
+    return false;
+  }, null);
+  for (const tegel of alle) tegels.lruCache.remove(tegel);
+}
+
 /** Viel de grafische kaart weg, dan zijn losgelaten vormen kwijt. Vergeet ze, dan komen ze vanzelf opnieuw binnen. */
 export function haalOpnieuwNaUitval(canvas: HTMLCanvasElement, { lruCache }: TilesRenderer, vraagBeeld: () => void): () => void {
   const opnieuw = () => {

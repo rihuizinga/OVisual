@@ -1,8 +1,13 @@
+import { dakregen, straatregen } from '../klank/straat/water';
 import { donder, hagel, luchtalarm, vuurpijl } from '../klank/weer';
 import { kort, LAAG, lus, soms, type Soort } from './soort';
 
 /** `maakMomenten` speelt deze op het goede moment; hagel volgt uit `zetWeer`. */
 export const WEER = {
+  dakregen: lus('Regen tikt op het dak', 'het regent en je staat binnen onder het dak', [5, 40, 0.34], dakregen,
+    { rate: LAAG, belang: 0.8 }),
+  straatregen: lus('Spetters op de stenen en water in de put', 'het regent en je staat op straat', [5, 40, 0.3], straatregen,
+    { belang: 0.7 }),
   donder: kort('Donder vlakbij: een krakende klap en gerommel', 'het bliksemt dichtbij', [400, 3000, 0.7],
     (rate, zaad) => donder(rate, zaad, false), { rate: LAAG, zone: 'lucht', belang: 1.4 }),
   donderVer: kort('Gerommel in de verte', 'het bliksemt ver weg', [1500, 14_000, 0.5],

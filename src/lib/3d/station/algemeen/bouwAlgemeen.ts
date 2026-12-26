@@ -7,6 +7,7 @@ import { rechthoek } from '../basis/stelsel';
 import { maakBediening } from '../bediening/maakBediening';
 import { maakDeuren } from '../bewegend/deuren';
 import { maakSchermen } from '../bewegend/schermen';
+import type { Identiteit } from '../identiteit';
 import { catalogus } from '../onderdelen/catalogus';
 import type { Pandkeuze } from '../winkels/bouwPand';
 import { maakRolluiken } from '../winkels/rolluiken';
@@ -25,6 +26,7 @@ import { maakVlakvraag, type Vlakvraag } from './vlakvraag';
 interface Bouwstof {
   plattegrond: Plattegrond;
   materialen: Stationsmaterialen;
+  identiteit: Identiteit;
   voorzieningen: readonly Voorziening[];
   eigenInrichting?: Pandkeuze['eigenInrichting'];
   meldReden?: (reden: string) => void;
@@ -87,7 +89,7 @@ function* legVloeren(werk: Halwerk, trappen: readonly Kaarttrap[], voorzieningen
  * Bouwt een station uit de kaart en de lijst van NS alleen. Perrons, trappen, gangen en de plek van liften komen uit de bron;
  * hoogtes, breedtes en de omtrek van de hal zijn een schatting. Geeft null als er te weinig bekend is.
  */
-export function* bouwAlgemeen({ plattegrond, materialen, voorzieningen, eigenInrichting, meldReden }: Bouwstof) {
+export function* bouwAlgemeen({ plattegrond, materialen, identiteit, voorzieningen, eigenInrichting, meldReden }: Bouwstof) {
   const kaart = meetKaart(plattegrond);
   if (!kaart) {
     meldReden?.('De kaart kent hier geen perron, of geen weg ernaartoe.');
@@ -105,7 +107,7 @@ export function* bouwAlgemeen({ plattegrond, materialen, voorzieningen, eigenInr
     meldReden?.(reden);
     return null;
   }
-  const werk: Halwerk = { plaats, kaart, schermen, deurwerk, rolluiken, eigenInrichting };
+  const werk: Halwerk = { plaats, kaart, schermen, deurwerk, rolluiken, eigenInrichting, identiteit };
   const { hal, vraag, gemist } = yield* legVloeren(werk, trappen, voorzieningen);
   yield* tekenGangen(plaats, plaats.vloeren.filter(({ soort }) => soort === 'gang'), vraag, hal, kaart.perronY);
   yield* tekenPerrons(plaats, kaart);

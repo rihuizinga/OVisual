@@ -3,6 +3,8 @@ import { isOndergronds } from './lagen';
 
 /** Wat een station herkenbaar maakt. De plek van sporen en perrons komt uit de kaart; dit gaat alleen over de aankleding. */
 export interface Identiteit {
+  /** Naam op de gevel; de kaart kent hem niet. */
+  naam?: string;
   perronvloer: 'terrazzo' | 'tegels';
   /** Kleur van de natuursteen in de hal. */
   halvloer: string;
@@ -46,7 +48,15 @@ const BEKEND: Record<string, Partial<Identiteit>> = {
     lamp: '#fff1da',
   },
   // Golvend wit dak op slanke kolommen.
-  UT: { kolom: 'boom', dak: 'golf', dakkleur: '#eceae4', staal: '#e2e0da', halvloer: '#c2beb4', accentwand: '#e8e4da' },
+  UT: {
+    naam: 'Utrecht Centraal',
+    kolom: 'boom',
+    dak: 'golf',
+    dakkleur: '#eceae4',
+    staal: '#e2e0da',
+    halvloer: '#c2beb4',
+    accentwand: '#e8e4da',
+  },
   // Stalen boogkappen uit de negentiende eeuw en baksteen.
   ASD: { kolom: 'vork', dak: 'boog', dakkleur: '#8d9792', staal: '#3f5148', accentwand: '#a5563c', halvloer: '#b5aa98' },
   // Open dak met glas, hout en roestvast staal.

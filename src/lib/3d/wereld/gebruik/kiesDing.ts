@@ -57,8 +57,17 @@ export function dingenRondom(dingen: readonly Bedienbaar[], ik: Plaats, behalve:
     .map(({ ding }) => ding);
 }
 
+/** Waar je tikte: vanaf de camera in een richting, tot waar je de vloer raakt. */
+export interface Kijklijn {
+  oog: Plaats;
+  richting: Plaats;
+  tot: number;
+  /** Zit er geen muur tussen de camera en deze plek? */
+  zichtbaar: (plek: Plaats) => boolean;
+}
+
 /** Het ding waar je op tikte: vlak langs de kijklijn, en dichterbij dan `tot`, waar die lijn de vloer raakt. */
-export function getikt(dingen: readonly Bedienbaar[], ik: Plaats, oog: Plaats, richting: Plaats, tot: number): Bedienbaar | null {
+export function getikt(dingen: readonly Bedienbaar[], ik: Plaats, { oog, richting, tot, zichtbaar }: Kijklijn): Bedienbaar | null {
   let beste: { ding: Bedienbaar; naast: number } | null = null;
   for (const ding of dingen) {
     const plek = ding.plek();
@@ -67,7 +76,8 @@ export function getikt(dingen: readonly Bedienbaar[], ik: Plaats, oog: Plaats, r
     const langs = dx * richting.x + dy * richting.y + dz * richting.z;
     if (langs <= 0 || langs > tot) continue;
     const naast = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - langs * langs));
-    if (naast < OPZIJ_M && naast < (beste?.naast ?? Infinity) && (kan(ding) || ding.reden?.())) beste = { ding, naast };
+    if (naast >= Math.min(OPZIJ_M, beste?.naast ?? Infinity) || !zichtbaar(plek)) continue;
+    if (kan(ding) || ding.reden?.()) beste = { ding, naast };
   }
   return beste?.ding ?? null;
 }

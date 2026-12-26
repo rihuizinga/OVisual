@@ -1,6 +1,7 @@
-import { beginRoute, volgRoute, type Lift, type Loper } from '../navigatie';
+import { beginRoute, volgRoute, type Drukte, type Lift, type Loper } from '../navigatie';
 import type { Stuur } from './bediening';
 import { maakCabine } from './cabine';
+import { maakOmheen } from './omheen';
 import type { Gebaar, Houding, Loopwensen, Navigatie, Plaats, Stand, Zitplek } from './typen';
 import { draaiNaar, vlieg } from './vlieg';
 import { vlieghoogte } from './zoom';
@@ -18,6 +19,8 @@ export interface Spelerwereld {
   /** Zo laag kun je hier blijven zweven. */
   zweefhoogte: number;
   liften?: readonly Lift[];
+  /** Mensen om je heen, om niet doorheen te lopen. */
+  drukte?: Drukte;
 }
 
 interface Richting {
@@ -41,9 +44,12 @@ const opGang = ({ hoek, tempo }: Richting, snelheid: number, sec: number): Richt
   ({ hoek, tempo: Math.min(tempo, Math.max(LOOP_MS, snelheid + OP_GANG * sec)) });
 
 /** Eén stap over de vloer; een roltrap neemt je mee. */
-function loopStap(stand: Stand, { hoek, tempo }: Richting, sec: number, navigatie: Navigatie): { stand: Stand; snelheid: number } {
+function loopStap(
+  stand: Stand, { hoek, tempo }: Richting, sec: number, { navigatie, drukte }: Spelerwereld, omheen: ReturnType<typeof maakOmheen>,
+): { stand: Stand; snelheid: number } {
   const [mx, mz] = navigatie.vloerBij(stand)?.stroom ?? [0, 0];
-  const na = navigatie.stap(stand, (Math.sin(hoek) * tempo + mx) * sec, (mz - Math.cos(hoek) * tempo) * sec);
+  const [dx, dz] = omheen(stand, Math.sin(hoek) * tempo * sec, -Math.cos(hoek) * tempo * sec, sec, drukte);
+  const na = navigatie.stap(stand, dx + mx * sec, dz + mz * sec);
   const gelopen = sec > 0 ? Math.hypot(na.x - stand.x - mx * sec, na.z - stand.z - mz * sec) / sec : 0;
   return { stand: { ...na, hoek: draaiNaar(stand.hoek, hoek, sec) }, snelheid: Math.min(tempo, gelopen) };
 }
@@ -67,10 +73,10 @@ export function maakSpeler(begin: Stand) {
   /** Hier draait hij naartoe als hij stilstaat, zoals naar een bord. */
   let blik: number | null = null;
   let snelheid = 0;
-  const cabine = maakCabine();
+  const [cabine, omheen] = [maakCabine(), maakOmheen()];
 
-  function volgVerder(lopend: Loper, sec: number, { navigatie, liften }: Spelerwereld) {
-    const voortgang = volgRoute(navigatie, lopend, sec, undefined, liften);
+  function volgVerder(lopend: Loper, sec: number, { navigatie, liften, drukte }: Spelerwereld) {
+    const voortgang = volgRoute(navigatie, lopend, sec, drukte, liften);
     snelheid = Math.hypot(lopend.vx, lopend.vz);
     stand = { ...lopend.plek, hoek: lopend.hoek };
     if (voortgang !== 'onderweg') loper = null;
@@ -83,7 +89,7 @@ export function maakSpeler(begin: Stand) {
     if (loper) return volgVerder(Object.assign(loper, { tempo }), sec, wereld);
     const hoogte = cabine.hoogte(navigatie, liften, stand, richting !== null);
     if (hoogte !== null) return void ([stand, snelheid] = [{ ...stand, y: hoogte }, 0]);
-    const na = loopStap(stand, richting ? opGang(richting, snelheid, sec) : { hoek: blik ?? stand.hoek, tempo: 0 }, sec, navigatie);
+    const na = loopStap(stand, richting ? opGang(richting, snelheid, sec) : { hoek: blik ?? stand.hoek, tempo: 0 }, sec, wereld, omheen);
     // De deur van een lege schacht blijft dicht.
     if (cabine.dicht(navigatie, liften, na.stand)) return void (snelheid = 0);
     [stand, snelheid] = [na.stand, na.snelheid];

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { REN_PX } from '@/lib/3d/wereld/bediening';
 import { NIETS, type Gebruiksstand } from '@/lib/3d/wereld/gebruik/maakGebruik';
 import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
+import type { Buitenspullen } from '@/lib/3d/omgeving/spullen';
 import type { Grond } from '@/lib/wegen/grond';
 import type { Vertrek, Weer } from '@/services/ov/types';
 import { BEGINMELDING, maakWereld, type Luisteraars, type Wereld, type Wereldmelding } from '@/lib/3d/wereld/spel/maakWereld';
@@ -14,6 +15,8 @@ export interface Wereldinvoer {
   weer: Weer | null;
   /** De straten rond het station; die komen vaak wat later. */
   kaart: Grond | null;
+  /** Bomen, lantaarns en bankjes; zonder is de straat gewoon leeg. */
+  spullen: Buitenspullen | null;
   /** Null zolang de vertrektijden niet bekend zijn; dan blijven de borden leeg. */
   vertrekken: Vertrek[] | null;
 }
@@ -51,8 +54,26 @@ function maakCanvas(houder: HTMLElement): HTMLCanvasElement {
 
 type Vak = RefObject<HTMLDivElement | null>;
 
+/** Geeft door wat er later binnenkomt of verandert terwijl je rondloopt. */
+function useNieuws(wereld: Wereld | null, { weer, kaart, spullen, vertrekken }: Wereldinvoer) {
+  useEffect(() => wereld?.zetWeer(weer), [wereld, weer]);
+
+  useEffect(() => {
+    if (kaart) wereld?.zetKaart(kaart);
+  }, [wereld, kaart]);
+
+  useEffect(() => {
+    if (spullen) wereld?.zetSpullen(spullen);
+  }, [wereld, spullen]);
+
+  useEffect(() => {
+    if (vertrekken) wereld?.zetVertrekken(vertrekken);
+  }, [wereld, vertrekken]);
+}
+
 /** Laat de wereld leven zolang dit scherm open is, en houdt bij wat het scherm moet weten. */
-export function useWereld(houder: Vak, ring: Vak, { gegevens, weer, kaart, vertrekken }: Wereldinvoer) {
+export function useWereld(houder: Vak, ring: Vak, invoer: Wereldinvoer) {
+  const { gegevens } = invoer;
   const [wereld, setWereld] = useState<Wereld | null>(null);
   const [stand, setStand] = useState<Laadstand>('laden');
   const [melding, setMelding] = useState<Wereldmelding>(BEGINMELDING);
@@ -104,15 +125,7 @@ export function useWereld(houder: Vak, ring: Vak, { gegevens, weer, kaart, vertr
     };
   }, [houder, ring, gegevens, poging]);
 
-  useEffect(() => wereld?.zetWeer(weer), [wereld, weer]);
-
-  useEffect(() => {
-    if (kaart) wereld?.zetKaart(kaart);
-  }, [wereld, kaart]);
-
-  useEffect(() => {
-    if (vertrekken) wereld?.zetVertrekken(vertrekken);
-  }, [wereld, vertrekken]);
+  useNieuws(wereld, invoer);
 
   return { wereld, stand, melding, bericht, gebruik, sprong, opnieuw: () => setPoging((keer) => keer + 1) };
 }

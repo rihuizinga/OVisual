@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { vrijeAfstand, zoekUitwijk } from './volgcamera';
+import { ruimteAchter, vrijeAfstand, zoekUitwijk } from './volgcamera';
 
 const open = { dicht: [], hoogtes: (): [number, number] => [-100, 100] };
 const hoofd = { x: 0, y: 1.6, z: 0 };
@@ -27,4 +27,18 @@ test('de camera gaat niet door het plafond of de vloer', () => {
   const laag = { dicht: [], hoogtes: (): [number, number] => [0, 2.5] };
   expect(vrijeAfstand(hoofd, { x: 0, y: 1, z: 0 }, 5, laag)).toBeLessThan(0.7);
   expect(vrijeAfstand(hoofd, { x: 0, y: -1, z: 0 }, 5, laag)).toBeLessThan(1.3);
+});
+
+test('een paal vlak achter je mag voorbijkomen, een muur of een smalle gang houdt de camera wel tegen', () => {
+  const blok = (x1: number, x2: number, z1: number, z2: number) =>
+    ({ vlak: [[x1, z1], [x2, z1], [x2, z2], [x1, z2]] as const, van: 0, tot: 3 });
+  const met = (...dicht: ReturnType<typeof blok>[]) => ruimteAchter(hoofd, naarZuid, 5, { ...open, dicht });
+  const paal = blok(-0.2, 0.2, 0.3, 0.7);
+  expect(met(paal)).toBe(5);
+  expect(met(blok(-9, 9, 0.3, 0.7))).toBe(0);
+  // Loop je er rakelings langs, met een muur aan de ene kant, dan is de andere kant genoeg.
+  expect(met(paal, blok(0.5, 1, -9, 9))).toBe(5);
+  expect(met(paal, blok(0.5, 1, -9, 9), blok(-1, -0.5, -9, 9))).toBe(0);
+  // Staat de camera zelf in iets, dan komt hij ervoor.
+  expect(met(paal, blok(-0.2, 0.2, 5, 5.6))).toBeCloseTo(4.45);
 });

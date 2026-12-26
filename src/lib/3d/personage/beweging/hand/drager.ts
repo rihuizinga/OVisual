@@ -29,10 +29,10 @@ export interface Personagehouding extends Houding {
   zit?: boolean;
   /** Waar de hand heen gaat bij drukken, pakken, weggooien, handen wassen en schoonmaken: een plek in de wereld. */
   reik?: Plaats;
-  /** Beide handen vlak voor je, zoals op de toetsen van een piano. */
-  handen?: Handplekken;
   /** Waar iemand zijn telefoon houdt om in te checken: vlak boven de lezer, in de wereld. Kan stilstaand en in het voorbijgaan. */
   lezer?: Plaats;
+  /** Beide handen vlak voor je, zoals op de toetsen van een piano. */
+  handen?: Handplekken;
   /** Op de fiets, of met de fiets aan de hand. Wie rijdt, zit waar het zadel is; x en z tellen dan niet. */
   fiets?: MetFiets;
   /** Geef mee zolang iemand op een trap is of er vlak voor of achter: dan komen de voeten op de treden. */

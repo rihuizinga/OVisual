@@ -27,8 +27,8 @@ test('een brug heeft alleen een leuning waar water naast ligt, van oever tot oev
 });
 
 test('onder de boog kun je door, en bij de oever staat hij in het water', () => {
-  expect(boogOnder(5, 10)).toBeCloseTo(-0.38, 5);
-  expect(boogOnder(0, 10)).toBeLessThan(PEILHOOGTE.water);
+  expect(boogOnder(5, 10, -1.6)).toBeCloseTo(-0.38, 5);
+  expect(boogOnder(0, 10, -1.6)).toBeLessThan(PEILHOOGTE.water);
 });
 
 test('fietsen staan op de brug en niet door elkaar', () => {

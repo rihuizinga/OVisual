@@ -36,6 +36,56 @@ Google Street View en Google 3D gebruiken we niet: hun voorwaarden staan niet to
 
 Vloeren staan in `docs/vloeren.md`.
 
+### Huis van Delft
+
+BAG-pand 0503100000036823, Houttuinen 6. De vorm van het Kadaster is een platte doos, dus die is verborgen; het gebouw staat in
+`src/lib/3d/omgeving/bijzonder/huisvandelft/`.
+
+- **Gemeten**: omtrek en plaats (BAG), een stijl om de drie meter en drie openingen van bijna 18 meter aan het plein (de omtrek in
+  de BAG volgt de stijlen), en het dak op 20,6 meter (3D Basisvoorziening).
+- **Afgelezen van de luchtfoto**: de getrapte daklijn aan het water, uit de schaduw. Ook de zonnepanelen en de verdieping die terug ligt.
+- **Afgesteld op een foto**: het grijsblauw van de tegels. In de zon ligt het beeld dicht bij de gemeten kleuren (midden `#43709b`), in de
+  schaduw is het nog iets blauwer. Ook het verloop van de daklijn aan het plein komt daarvandaan: een hoge trapgevel op de hoek, een
+  schuine betegelde rand en dan lage, dichte treden.
+- **Geschat**: welke treden waar precies staan, de bovenranden van de grote openingen, de hoogte van de begane grond, de maat van de
+  tegels, en welke ramen een middenregel of een loggia hebben. De bleke afdruk achter de grote ramen is verzonnen.
+- **Let op**: de landelijke hoogtekaart helpt hier niet; die is gemeten toen alleen de fundering er lag.
+- **Gewicht**: 3.500 driehoeken in 3 tekenopdrachten, verder dan 420 meter 150 in 2. Eén tegelbeeld van 512 bij 512; samen ongeveer
+  2,5 MB, waarvan 1,4 op de grafische kaart. Verder dan 3 kilometer bestaat het niet.
+
+### Stationsplein
+
+`src/lib/3d/omgeving/bijzonder/stationsplein/` legt het plein voor het Huis van Delft over de gewone straat heen.
+
+- **Gemeten** (BGT): de omtrek van de bestrating, de zeven plantvakken met hun muurtjes, de stalen plaat en de plek van de bomen.
+- **Geschat**: de verdeling in velden en hun kleuren (het soort patroon klopt, niet elk veld), de hoogte van de muurtjes (36 cm), en
+  welke planten waar staan. In de winter zijn ze vooral bruin, van april tot en met september groen met gele bloemen.
+- Je loopt om de plantvakken heen; ze gaan als hindernis mee met de bankjes en lantaarns.
+- Drie tekenopdrachten: planten op het plein, planten in de tuin, en al het andere (plein, kades, bruggen en de tuin van het oude station samen).
+
+**Kades en bruggen**, in dezelfde map:
+
+- **Gemeten**: de treden van de twee zitkades (BGT), hun diepte van 1,57 meter in negen treden en de bolling van een halve meter in de
+  brug (AHN), en de breedte van de houten stroken en het rode asfalt (luchtfoto).
+- **Geschat**: het hek, de vorm van de ligstoelen en de leuning bij de trap.
+- **Hoogtes**: het water ligt hier 2,25 meter onder de straat en het onderste pad 1,57 meter, allebei gemeten (AHN).
+  De brug is nog vlak, tot de loopvloer meebolt.
+- **De Bolk**: vermoedelijk het hoekpand Buitenwatersloot 3; in de adressenregistratie heeft het een bijeenkomstfunctie. We
+  vonden geen open bron, dus er staat geen naam op de gevel. De lichte kleur is geschat. Het dak is op de luchtfoto grijs, niet rood.
+
+### Oude station (1885)
+
+BAG-pand 0503100000029905, in `src/lib/3d/omgeving/bijzonder/oudstation/`, met de tuin erachter. De vorm van het Kadaster is verborgen.
+
+- **Gemeten**: de omtrek (BAG), goten, nokken en torentje (AHN), de plantvakken, lichtkoepels en zitranden (BGT), en van de luchtfoto
+  de luifel, de pergola en de tafels op het terras. De rand van een plantvak steekt 42 centimeter boven het pad uit (AHN).
+- **Naar een beschrijving van foto's**: de verdeling van ramen, dakkapellen, banden en topgevel. Hun maten zijn geschat, net als de
+  spits van het torentje, de hoogte van de pergola, de planten en de meubels.
+- **Anders dan in het echt**: de tuin ligt 1,1 meter boven de straat (AHN), bij ons nog gelijk. De twee trappen komen als de loopvloer
+  daar omhoog kan. Naar binnen kan niet; om de treden bij de ingang loop je heen.
+- **Gewicht**: het gebouw is 1.164 driehoeken in één tekenopdracht, 136 kB en zonder afbeeldingen. De tuin zit in de vorm van het plein;
+  de planten erin zijn 63.000 kleine driehoeken in één opdracht, 361 kB.
+
 ## Straten
 
 `maakBuitengrond` uit `src/lib/3d/omgeving/straat` legt echte grond in een cirkel van 150 meter rond de wandelaar. Daarbuiten ligt de
@@ -61,6 +111,8 @@ straat.opruimen();
   met `vereenvoudig` uit `src/lib/wegen/grenzen.ts`; doe je dat per vlak, dan ontstaan er kieren en verdwijnen de randen.
 - De rijbaan ligt 8 centimeter onder de stoep. Die ligt op nul, want daar lopen mensen. De stoeprand is geschat; het water ligt 1,6 meter
   onder de straat, gemeten met de hoogtekaart (AHN) langs de Oude Delft. Bij het Huis van Delft is dat in het echt 2,25 meter.
+- Ligt water ergens duidelijk dieper, dan staat dat in `straat/kaart/waterdiepte.ts`, gemeten met de hoogtekaart. Kies stukken die samen
+  bij bruggen ophouden: al het water hangt aan elkaar, en onder een brug valt het verschil niet op.
 - Ook de voet van gebouwen en muren doet mee, anders vallen er gaten waar het 3D-gebouw smaller is dan op de kaart.
 - Plekken van putten, kolken en bomen zijn echt; de maat van een boomspiegel is een gewone maat. Wegmarkering staat niet in de kaart.
 

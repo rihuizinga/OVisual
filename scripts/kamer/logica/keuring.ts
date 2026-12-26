@@ -1,4 +1,4 @@
-import type { Boek, Computer, Ernst, Gebeurtenis, Priotaak, Rommelsoort, Soort, Werksoort, Wijziging } from '../typen.ts';
+import type { Boek, Computer, Ernst, Gebeurtenis, Priotaak, Rommelsoort, Soort, Wensstand, Werksoort, Wijziging } from '../typen.ts';
 import { MAX_BYTES, type Vers } from './vers.ts';
 
 /**
@@ -90,6 +90,14 @@ const vertelt = tekst(500);
 const priotaak = vorm({ id: tekst(80), tekst: tekst(200), stand: een<Priotaak['stand']>({ open: 1, bezig: 1, klaar: 1 }) });
 const prio = rij(vorm({ rol: tekst(60), taken: rij(priotaak, 60) }), 60);
 
+const wens = vorm(
+  {
+    ...{ id: tekst(80), tekst: tekst(200), rollen: rij(tekst(60), 6) },
+    stand: een<Wensstand>({ gepland: 1, bezig: 1, getest: 1, samenvoegen: 1, online: 1 }),
+  },
+  { uitleg: tekst(300) },
+);
+
 const maat =
   (max: number, min = 0): Keur =>
   (waarde) =>
@@ -129,6 +137,7 @@ const vers = vorm(
     nagekeken: rij(vorm({ tijd, onderwerp: tekst() }), 60),
     ingekort: vlag,
     overzicht: vorm({ tijd, regels: rij(tekst(400), 60) }),
+    wensen: vorm({ tijd, wensen: rij(wens, 60) }),
   },
 );
 

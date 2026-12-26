@@ -1,6 +1,7 @@
 import type { Computer, Stand, Verhuisd } from '../typen.ts';
 import { drukte, type Drukte, SAMEN } from './drukte.ts';
 import { prioSleutel } from './prio.ts';
+import { isNieuw } from './elders.ts';
 import type { Werkstand } from './status.ts';
 
 /** Een computer die zo lang niets liet horen, bestaat niet meer. Dan staat hij ook niet meer in de kast. */
@@ -34,6 +35,11 @@ export function computervakken(stand: Stand, metingen: Map<string, Computer>, st
     const klaar = standen.some((werk) => werk.rol === rol && werk.bord === 'Klaar');
     return [{ naam: rol, soort: meting ? drukte(meting, nu, { klaar }) : uit ? 'uit' : 'leeg' }];
   });
+  // Wie net begint heeft al een plek in de kast, ook al is er nog geen meting.
+  const nieuw = standen.filter(
+    ({ taak, rol }) => isNieuw(taak) && nu - Date.parse(taak.begonnen) <= WEG_NA && !vakken.some((v) => v.naam === rol),
+  );
+  vakken.push(...nieuw.map(({ rol }): Computervak => ({ naam: rol, soort: 'leeg' })));
   const opNaam = vakken.sort((a, b) => Number(a.soort === 'uit') - Number(b.soort === 'uit') || a.naam.localeCompare(b.naam));
   return [{ naam: SAMEN, soort: drukte(metingen.get(SAMEN), nu) }, ...opNaam.slice(0, MAX_COMPUTERS)];
 }

@@ -77,7 +77,7 @@ export function bouwGevels(plaats: Bouwplaats, hal: Halplan, vloer: Vloer, vraag
 
 /** De naam van het station, groot op de gevel boven een ingang. */
 export function hangGevelnaam(plaats: Bouwplaats, { v, u, y, graden }: Ingang, naam: string, dak: Dakvorm) {
-  const [breed, hoog] = [Math.min(1500, 250 + naam.length * 54), 128];
+  const [breed, hoog] = [Math.min(1500, 280 + naam.length * 54), 128];
   const beeld = plaats.borden.beeld('grote naam', breed, hoog, (stift) => {
     stift.fillStyle = WEGWIJZERBLAUW;
     stift.fillRect(0, 0, breed, hoog);

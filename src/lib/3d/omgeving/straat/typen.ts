@@ -10,6 +10,8 @@ export interface Gronddeel {
   ringen: Punt[][];
   /** Kleur in lineair licht, als we die precies kennen; anders komt de tint van de luchtfoto. */
   kleur?: readonly [rood: number, groen: number, blauw: number];
+  /** Alleen bij water: meters onder de straat, als dat anders is dan gewoonlijk. */
+  diepte?: number;
   /** Ligt boven een ander stuk grond, zoals een brug over de gracht. */
   brug?: true;
 }
@@ -35,6 +37,10 @@ export interface Grondvorm {
 
 /** Bruggen liggen een haar hoger, zodat ze niet door de oever heen flikkeren. */
 export const BRUG_HOGER = 0.006;
+
+/** Op welke hoogte dit stuk grond ligt, in meters ten opzichte van de stoep. */
+export const hoogteVan = ({ peil, brug, diepte }: Pick<Gronddeel, 'peil' | 'brug' | 'diepte'>) =>
+  (peil === 'water' && diepte ? -diepte : PEILHOOGTE[peil]) + (brug ? BRUG_HOGER : 0);
 
 /** Iets kleins dat in de straat ligt, op een plek uit de kaart. */
 export interface Inleg {

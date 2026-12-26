@@ -129,10 +129,7 @@ export function voegMetingToe(bestand: string, punt: [string, number]): [string,
 }
 
 /** Meet deze computer. Alles komt van het systeem zelf; zonder `/proc` (zoals op een Mac) is er geen meting. */
-export async function meetComputer(
-  bestand = join(tmpdir(), 'ovisual-computer.json'),
-  duur = MEETDUUR,
-): Promise<Computer | undefined> {
+export async function meetComputer(bestand = join(tmpdir(), 'ovisual-computer.json'), duur = MEETDUUR): Promise<Computer | undefined> {
   if (!existsSync('/proc/loadavg')) return undefined;
   const soorten = await verdeling(duur);
   const tijd = new Date().toISOString();

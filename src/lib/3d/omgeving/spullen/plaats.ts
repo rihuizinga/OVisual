@@ -2,7 +2,7 @@ import type { Coordinaat } from '@/services/ov/types';
 import { maakProjectie } from '../../spoor/wereld';
 import type { Punt } from '../../spoor/spoorpad';
 import { isHard } from '../../materiaal/soorten';
-import { BRUG_HOGER, PEILHOOGTE, type Gronddeel, type Inleg } from '../straat/typen';
+import { hoogteVan, type Gronddeel, type Inleg } from '../straat/typen';
 import type { Zoeker } from '../straat/kaart/zoekGrond';
 import type { Brugfiets } from './brugfietsen';
 import { naasteRand } from './naasteRand';
@@ -17,6 +17,8 @@ export interface Ding {
   hoek: number;
   /** Staat hij in de bestrating? Een boom in het gras wordt groter. */
   hard: boolean;
+  /** Pas geplant, dus nog klein en slank. */
+  jong?: true;
 }
 
 /** Zo dicht op elkaar passen ze niet; de kaart zet soms een punt per beugel en ons rek heeft er zeven. */
@@ -51,19 +53,23 @@ function inMeters(spullen: Buitenspullen, midden: Coordinaat): [Spulsoort, Punt]
 }
 
 /** Wat rechtop staat. In water, onder een gebouw en waar `vrij` nee zegt komt niets. */
-export function zetNeer(spullen: Buitenspullen, midden: Coordinaat, zoek: Zoeker, vrij: (plek: Punt) => boolean): Ding[] {
+export function zetNeer(
+  spullen: Buitenspullen, midden: Coordinaat, zoek: Zoeker,
+  vrij: (plek: Punt, soort: Spulsoort) => boolean, isJong?: (plek: Punt) => boolean,
+): Ding[] {
   const dingen: Ding[] = [];
   for (const [soort, plek] of inMeters(spullen, midden)) {
-    if (soort === 'kolk' || soort === 'putdeksel' || !vrij(plek)) continue;
+    if (soort === 'kolk' || soort === 'putdeksel' || !vrij(plek, soort)) continue;
     const deel = zoek(plek);
     if (!isBegaanbaar(deel)) continue;
     const [x, z] = plek;
     const ruimte = MINSTENS[soort];
     if (ruimte && dingen.some((ding) => ding.soort === soort && Math.hypot(ding.x - x, ding.z - z) < ruimte)) continue;
-    const y = PEILHOOGTE[deel.peil] + (deel.brug ? BRUG_HOGER : 0);
+    const y = hoogteVan(deel);
     // Op een bekend plein staan de klassieke lantaarns met drie armen.
     const model = soort === 'lantaarn' && deel.kleur ? 'pleinlantaarn' : soort;
-    dingen.push({ soort: model, x, y, z, hoek: kijkrichting(soort, plek, deel, zoek), hard: isHard(deel.soort) });
+    const jong = isJong?.(plek) && { jong: true as const };
+    dingen.push({ soort: model, x, y, z, hoek: kijkrichting(soort, plek, deel, zoek), hard: isHard(deel.soort), ...jong });
   }
   return dingen;
 }

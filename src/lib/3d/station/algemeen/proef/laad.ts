@@ -6,15 +6,18 @@ import { bouwStationswereld } from '../../bouwStationswereld';
 import AMF from './AMF.json';
 import ASD from './ASD.json';
 import CL from './CL.json';
+import DTCP from './DTCP.json';
+import GV from './GV.json';
 import GVC from './GVC.json';
 import HT from './HT.json';
 import HTN from './HTN.json';
 import RTD from './RTD.json';
+import SDM from './SDM.json';
 import SHL from './SHL.json';
 import UT from './UT.json';
 
 /** Echte kaartgegevens, uitgesneden tot 260 meter rond het station, met alleen liften en winkels die een plek hebben. */
-const kaarten = { UT, ASD, RTD, GVC, AMF, HT, SHL, HTN, CL };
+const kaarten = { UT, ASD, RTD, GVC, AMF, HT, SHL, HTN, CL, GV, DTCP, SDM };
 export type Proefcode = keyof typeof kaarten;
 
 export const laadKaart = (code: Proefcode) =>

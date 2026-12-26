@@ -32,7 +32,7 @@ test.each(MET_HAL)('elke werkende winkel in %s is vanaf het perron te bereiken, 
 });
 
 test('in Utrecht koop je iets bij AH to go en loop je er weer uit', { timeout: RUIM }, () => {
-  const { winkels, zetNeer, doe, loop, wacht, tas, station } = open('UT');
+  const { winkels, zetNeer, doe, loop, wacht, tas, station, pakBon } = open('UT');
   const ah = station.winkels.find(({ naam }) => naam === 'AH to go')!;
   zetNeer(station.plekken.find(({ id }) => id === ah.id)!);
   expect(loop(winkels.winkels.find(({ id }) => id === ah.id)!.plekken.binnen)).toBeLessThan(1.3);
@@ -41,6 +41,7 @@ test('in Utrecht koop je iets bij AH to go en loop je er weer uit', { timeout: R
   expect(doe(kassa, 'begin', 'scan', 'verder', 'tas-nee', 'pas')).toBeNull();
   wacht(8);
   expect(tas.inhoud().dingen).toHaveLength(1);
+  expect(pakBon()).toBeNull();
   expect(doe(`${ah.id}-poort`, 'scan')).toBeNull();
   expect(loop(station.plekken.find(({ id }) => id === ah.id)!)).toBeLessThan(1.3);
 });

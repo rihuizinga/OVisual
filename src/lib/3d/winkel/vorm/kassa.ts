@@ -12,6 +12,12 @@ export const SCHERM = { y: 1.12, z: 0.2, breed: 0.31, hoog: 0.39, helling: 0.16 
 /** Op een toonbank staat een kleiner scherm, gericht op de klant. */
 export const BALIESCHERM = { y: 1.13, z: 0.5, breed: 0.2, hoog: 0.25, helling: 0.3 };
 
+/** Plekken op een zelfscankassa: `x` naar rechts, `voor` vanaf de voorkant naar achteren. */
+export const SCANNER = { x: -0.04, y: 0.9, voor: 0.16 };
+export const LEZER = { x: 0.29, y: 0.94, voor: 0.17 };
+/** Waar het bonnetje uit de kast komt, en hoe breed dat papier is. */
+export const GLEUF = { y: 0.968, z: 0.188, breed: 0.075 };
+
 /** Zelfscankassa: tafeltje, scherm op een zuil, scanner, pinapparaat en een plankje voor je spullen. */
 export function bouwZelfscan({ bouw, gloed, vel, tint }: Werk, { breed, diep, x, z, hoek }: Meubel) {
   for (const een of [bouw, gloed]) een.zet(x, 0, z, draaiing(hoek));
@@ -54,9 +60,8 @@ function bouwInpakhoek({ bouw, gloed, vel, tint }: Werk, kast: number, diep: num
   // Bak om je spullen in te zetten, met een donkere bodem.
   bouw.doos({ op: [-0.27, 0.875, diep - 0.18], maat: [0.17, 0.012, 0.26], kleur: STAAL, zonder: ['onder'] });
   bouw.doos({ op: [-0.27, 0.888, diep - 0.18], maat: [0.15, 0.002, 0.24], kleur: DONKER, zonder: ['onder'] });
-  // Gleuf onder het scherm, met een puntje papier eruit.
+  // Gleuf onder het scherm; het papier zelf komt er los uit.
   bouw.doos({ op: [0, 0.94, 0.172], maat: [0.13, 0.07, 0.03], kleur: DONKER });
-  bouw.vlak([[-0.035, 0.925, 0.205], [0.035, 0.925, 0.205], [0.035, 0.975, 0.189], [-0.035, 0.975, 0.189]], kleur('#ffffff'));
   gloed.doos({ op: [0, 0.985, 0.188], maat: [0.09, 0.004, 0.002], kleur: kleur('#59d98c', 0.9) });
   // Papieren tasjes, plat achter elkaar aan het schot.
   for (let i = 0; i < 3; i++) {

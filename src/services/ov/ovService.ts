@@ -1,3 +1,4 @@
+import { serverAdres } from './api/adres';
 import { haalJson } from './api/haalJson';
 import type { Halte, Looproute, Plattegrond, Reis, Ritlijn, Treinpositie, Treinstatus, TreinOpPerron, Weer, Zoekvraag } from './types';
 
@@ -28,7 +29,7 @@ export const ovService = {
     haalJson<TreinOpPerron | null>('trein', { rit, station, moment }, signal),
 
   /** Adres van het zijaanzicht van een trein. */
-  treinbeeld: (naam: string) => `/api/treinbeeld/${encodeURIComponent(naam)}`,
+  treinbeeld: (naam: string) => serverAdres(`treinbeeld/${encodeURIComponent(naam)}`),
 
   treinposities: (ritten: string[], signal?: AbortSignal) =>
     haalJson<Treinpositie[]>('treinposities', { ritten: ritten.join(',') }, signal),

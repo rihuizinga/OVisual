@@ -9,9 +9,12 @@ import { haalTreinposities } from './ns/treinposities.ts';
 import { haalTreinstatus } from './ns/treinstatus.ts';
 import { haalLooproute } from './pdok/looproute.ts';
 import { haalPlattegrond } from './pdok/plattegrond.ts';
+import { alleenEigenSite, begrens } from './toegang.ts';
 import { haalWeer } from './weer/weer.ts';
 
 export const app = new Hono();
+
+app.use('/api/*', alleenEigenSite(), begrens(600));
 
 const STATION = /^[A-Za-z]{1,8}$/;
 const BEELD = /^[a-z0-9_]{1,40}$/;
@@ -72,7 +75,7 @@ app.get('/api/trein', async (c) => {
 app.get('/api/treinbeeld/:naam', async (c) => {
   const naam = c.req.param('naam');
   if (!BEELD.test(naam)) return ongeldig(c);
-  const beeld = await haalTreinbeeld(naam);
+  const beeld = process.env.TREINBEELDEN === 'nee' ? null : await haalTreinbeeld(naam);
   if (!beeld) return c.json({ fout: 'Onbekend treinbeeld' }, 404);
   return c.body(beeld, 200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=604800' });
 });

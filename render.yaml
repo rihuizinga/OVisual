@@ -1,0 +1,20 @@
+# Server van OVisual bij Render. De NS-sleutel vul je alleen daar in, nooit hier.
+services:
+  - type: web
+    name: ovisual
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --omit=dev --ignore-scripts
+    startCommand: npm start
+    healthCheckPath: /api/status
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: WEBSITE
+        value: https://rihuizinga.github.io
+      # De treintekeningen zijn van NS; pas op "ja" zetten als NS dat goedvindt.
+      - key: TREINBEELDEN
+        value: "nee"
+      - key: NS_API_KEY
+        sync: false

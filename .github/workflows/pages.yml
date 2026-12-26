@@ -1,0 +1,40 @@
+name: Website op Pages
+
+# Start met de hand, zodat er niets ongemerkt online komt.
+on: workflow_dispatch
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+
+jobs:
+  publiceer:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - name: Controleer het serveradres
+        run: test -n "$VITE_SERVER" || { echo "Vul eerst de variabele SERVER_ADRES in"; exit 1; }
+        env:
+          VITE_SERVER: ${{ vars.SERVER_ADRES }}
+      - run: npm run build
+        env:
+          BASISPAD: /OVisual/
+          VITE_SERVER: ${{ vars.SERVER_ADRES }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: pages
+        uses: actions/deploy-pages@v4

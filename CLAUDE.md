@@ -118,6 +118,14 @@ NS (`https://gateway.apiportal.ns.nl/`, header `Ocp-Apim-Subscription-Key`):
 - Bouw één feature per keer en laat `npm run check` slagen voor je verdergaat.
 - Servercode draait direct in Node: importeer lokale bestanden met `.ts`-extensie.
 
+## Online
+- Website: GitHub Pages, met de hand te starten via `.github/workflows/pages.yml`. De GitHub-variabele `SERVER_ADRES`
+  is het openbare adres van de server en komt als `VITE_SERVER` in de website. Dat is geen geheim.
+- Server: Render, ingesteld in `render.yaml`. `NS_API_KEY` staat alleen in het dashboard van Render.
+- Treintekeningen zijn van NS en staan online uit (`TREINBEELDEN=nee`) tot NS toestemming geeft.
+- `server/toegang.ts` laat alleen onze eigen site toe en remt af; `server/ns/dagbudget.ts` begrenst het aantal
+  NS-verzoeken per dag (`NS_MAX_PER_DAG`, standaard 5000).
+
 ## Stand van zaken
 Klaar: zoeken, reisadvies (treinen), reisdetails met live status, instaphulp,
 live volgen op de kaart, plattegrond, station en trein in 3D, looproute bij een overstap, eigen plek met kijkrichting.
@@ -128,7 +136,6 @@ Nog te doen:
   en Breda. Controleer ook de routes in Amersfoort en Zwolle ter plaatse.
 - Liften op de plattegrond.
 - Drukte per rijtuig: overdag testen of NS die levert.
-- Online zetten: de server moet dan ook `dist/` serveren, met `NS_API_KEY`.
 - Vertrektijden en favorieten.
 
 ## Wensen per feature

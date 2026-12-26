@@ -22,6 +22,15 @@ test('geeft de zoekvraag door aan NS, met zomertijd en opties', async () => {
   });
 });
 
+test('geeft geen treintekening als die uitstaan', async () => {
+  vi.stubEnv('TREINBEELDEN', 'nee');
+  const haal = vi.fn();
+  vi.stubGlobal('fetch', haal);
+  expect((await app.request('/api/treinbeeld/virm_4')).status).toBe(404);
+  expect(haal).not.toHaveBeenCalled();
+  vi.unstubAllEnvs();
+});
+
 test.each(['van=UT', `${REIS.split('?')[1]}&via=../x`, REIS.split('?')[1]!.replace('09:30', '25:00')])(
   'weigert een ongeldige aanvraag: %s',
   async (vraag) => expect((await app.request(`/api/reizen?${vraag}`)).status).toBe(400),

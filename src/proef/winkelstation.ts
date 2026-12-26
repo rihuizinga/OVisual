@@ -16,6 +16,7 @@ import { haalPlattegrond, haalVoorzieningen } from './plattegrondbron';
 /**
  * Station Delft met de werkende winkels: /proef.html?stuk=winkelstation&zaak=AH%20to%20go&van=0,1.7,5&naar=0,1.3,-3
  * `van` en `naar` zijn in maten van die winkel: opzij, hoogte, en naar buiten. `hand=1` zet de tijd stil tot je `proef.tik` aanroept.
+ * Met `rustig=1` worden de winkels stukje bij beetje gebouwd, zoals in de app.
  */
 const vraag = new URLSearchParams(location.search);
 const getallen = (naam: string, anders: number[]) => (vraag.get(naam)?.split(',').map(Number) ?? anders) as [number, number, number];
@@ -31,6 +32,7 @@ function zetNeer(kaart: Awaited<ReturnType<typeof haalPlattegrond>>, voorziening
     bijMelding: (tekst) => berichten.push(tekst),
     bijDienst: ({ actie }) => berichten.push(`personeel: ${actie}`),
   });
+  if (vraag.get('rustig') !== '1') winkels.maakAf();
   return { station, navigatie, winkels, berichten, bouwtijd: performance.now() - begon };
 }
 

@@ -3,10 +3,11 @@ import { maakMedewerker, volgendePersoneelsstap } from '@/lib/winkel/mensen/pers
 import type { Winkelruimte, Winkelstap } from '@/lib/winkel/mensen/stap';
 import { beginRoute, maakDrukte, volgRoute, type Drukte, type Loper, type Omstander } from '../../navigatie';
 import type { Houding, Navigatie, Plaats, Stand } from '../../wereld/typen';
+import { maakWegzoeker, type Wegennet, type Wegzoeker } from './wegzoeker';
 
 interface Opzet {
   ruimte: Winkelruimte;
-  navigatie: Navigatie;
+  navigatie: Wegennet;
   toeval: () => number;
   klanten: number;
   personeel?: number;
@@ -31,6 +32,8 @@ export interface Winkelmens {
 interface Speler extends Winkelmens {
   loper: Loper;
   stap: Winkelstap | null;
+  /** Er wordt nog een weg gezocht; tot die er is blijft diegene staan. */
+  zoekt: boolean;
   /** Seconden tot de volgende stap, of tot iemand binnenkomt. */
   nog: number;
   /** Seconden onderweg naar dit doel, en hoelang daarvan al vlakbij. */
@@ -62,21 +65,27 @@ function lengte(route: readonly Plaats[]): number {
   return route.slice(1).reduce((som, { x, z }, i) => som + Math.hypot(x - route[i]!.x, z - route[i]!.z), 0);
 }
 
-function begin(speler: Speler, navigatie: Navigatie, stap = speler.vraag()): Winkelstap {
+function begin(speler: Speler, weg: Wegzoeker, stap = speler.vraag()): Winkelstap {
   [speler.stap, speler.nog, speler.bezigheid] = [stap, stap.duur, stap.naam];
   [speler.onderweg, speler.nabij, speler.geduld] = [0, 0, LANG_SEC];
+  speler.zoekt = stap.doel !== null;
   if (!stap.doel) return stap;
   const { plek, hoek, tempo } = speler.loper;
-  const route = navigatie.route(plek, plaatsVan(stap.doel));
-  // Zonder bekende weg blijft iemand staan; daarna komt er vanzelf een nieuwe stap.
-  speler.loper = beginRoute(plek, route ?? [plek], tempo, hoek);
-  if (route) speler.geduld += lengte(route);
-  else speler.nog += GEEN_WEG_SEC;
+  speler.loper = beginRoute(plek, [plek], tempo, hoek);
+  weg.zoek(plek, plaatsVan(stap.doel), (route) => {
+    // Intussen kan diegene al iets anders zijn gaan doen.
+    if (speler.stap !== stap) return;
+    speler.zoekt = false;
+    // Zonder bekende weg blijft iemand staan; daarna komt er vanzelf een nieuwe stap.
+    if (!route) return void (speler.nog += GEEN_WEG_SEC);
+    speler.loper = beginRoute(plek, route, tempo, hoek);
+    speler.geduld += lengte(route);
+  });
   return stap;
 }
 
 /** Lukt het laatste stukje niet, dan is vlakbij ook goed. Verder weg: een nieuwe route, en je steeds smaller maken. */
-function dringDoor(speler: Speler, doel: Stand, navigatie: Navigatie, sec: number, vast: boolean) {
+function dringDoor(speler: Speler, doel: Stand, weg: Wegzoeker, sec: number, vast: boolean) {
   const { loper } = speler;
   const nabij = Math.hypot(doel.x - loper.plek.x, doel.z - loper.plek.z) < DICHTBIJ_M;
   speler.onderweg += sec;
@@ -84,23 +93,35 @@ function dringDoor(speler: Speler, doel: Stand, navigatie: Navigatie, sec: numbe
   const teLang = speler.onderweg > speler.geduld;
   if (!vast && !teLang && speler.nabij < NABIJ_SEC) return;
   if (teLang) speler.onderweg -= OPNIEUW_SEC;
-  loper.route = (nabij ? null : navigatie.route(loper.plek, plaatsVan(doel))) ?? [loper.plek];
+  loper.route = [loper.plek];
+  if (!nabij) {
+    weg.zoek(loper.plek, plaatsVan(doel), (route) => {
+      if (speler.loper === loper && route) [loper.route, loper.volgende] = [route, 1];
+    });
+  }
   [loper.volgende, loper.stil, loper.terug] = [1, 0, false];
   loper.straal = Math.max(SMALST_M, (loper.straal ?? BREED_M) / 2);
 }
 
+interface Omgeving {
+  navigatie: Navigatie;
+  weg: Wegzoeker;
+  drukte: Drukte;
+}
+
 /** Eén stukje lopen, of draaien naar waar je moet kijken als je er bent. */
-function loop(speler: Speler, { doel, gebaar }: Winkelstap, navigatie: Navigatie, drukte: Drukte, sec: number) {
+function loop(speler: Speler, { doel, gebaar }: Winkelstap, { navigatie, weg, drukte }: Omgeving, sec: number) {
   const { loper } = speler;
   const voortgang = volgRoute(navigatie, loper, sec, drukte);
-  if (voortgang !== 'klaar' && doel) dringDoor(speler, doel, navigatie, sec, voortgang === 'vast');
-  if (voortgang === 'klaar' && doel) {
+  if (voortgang !== 'klaar' && doel) dringDoor(speler, doel, weg, sec, voortgang === 'vast');
+  const erIs = voortgang === 'klaar' && !speler.zoekt;
+  if (erIs && doel) {
     const verschil = Math.atan2(Math.sin(doel.hoek - loper.hoek), Math.cos(doel.hoek - loper.hoek));
     loper.hoek += verschil * Math.min(1, sec * 6);
   }
   const snelheid = Math.hypot(loper.vx, loper.vz);
   const lopend = snelheid > 0.1 ? 'lopen' : 'staan';
-  Object.assign(speler.houding, { ...loper.plek, hoek: loper.hoek, snelheid, gebaar: voortgang === 'klaar' ? gebaar : lopend });
+  Object.assign(speler.houding, { ...loper.plek, hoek: loper.hoek, snelheid, gebaar: erIs ? gebaar : lopend });
   return voortgang;
 }
 
@@ -108,7 +129,7 @@ function maakSpeler(id: string, soort: Speler['soort'], sta: Stand, vraag: () =>
   const loper = beginRoute(plaatsVan(sta), [plaatsVan(sta)], TEMPO[soort], sta.hoek);
   const houding: Houding = { ...sta, gebaar: 'staan', snelheid: 0 };
   return {
-    id, soort, aanwezig: soort === 'personeel', houding, bezigheid: '', loper, stap: null, nog: 0, vraag,
+    id, soort, aanwezig: soort === 'personeel', houding, bezigheid: '', loper, stap: null, zoekt: false, nog: 0, vraag,
     onderweg: 0, nabij: 0, geduld: LANG_SEC,
   };
 }
@@ -121,16 +142,19 @@ function wordKlant(speler: Speler, ruimte: Winkelruimte, toeval: () => number) {
   speler.naarHuis = false;
 }
 
-/** Laat klanten en personeel echt door de winkel lopen: over de vloer, om elkaar heen, en met dezelfde spullen en kassa's als jij. */
-export function maakWinkelmensen({ ruimte, navigatie, toeval, klanten, personeel = 1, naam, open = () => true, aanloop }: Opzet) {
-  const { staat, plekken } = ruimte;
-  const drukte = maakDrukte();
-  let beurt = 0;
-
-  const ploeg = plekken.personeel.slice(0, personeel).map((sta, post) => {
+const maakPloeg = (ruimte: Winkelruimte, naam: string, aantal: number, toeval: () => number) =>
+  ruimte.plekken.personeel.slice(0, aantal).map((sta, post) => {
     const medewerker = maakMedewerker(`${naam}-personeel-${post}`, post, toeval);
     return maakSpeler(medewerker.id, 'personeel', sta, () => volgendePersoneelsstap(medewerker, ruimte));
   });
+
+/** Laat klanten en personeel echt door de winkel lopen: over de vloer, om elkaar heen, en met dezelfde spullen en kassa's als jij. */
+export function maakWinkelmensen({ ruimte, navigatie, toeval, klanten, personeel = 1, naam, open = () => true, aanloop }: Opzet) {
+  const { staat, plekken } = ruimte;
+  const [drukte, weg] = [maakDrukte(), maakWegzoeker(navigatie)];
+  let beurt = 0;
+
+  const ploeg = maakPloeg(ruimte, naam, personeel, toeval);
   const bezoekers = Array.from({ length: klanten }, (_, i) => {
     const speler = maakSpeler(`${naam}-klant-${i}`, 'klant', plekken.buiten);
     wordKlant(speler, ruimte, toeval);
@@ -152,7 +176,7 @@ export function maakWinkelmensen({ ruimte, navigatie, toeval, klanten, personeel
     const doel = speler.naarHuis ? null : aanloop?.();
     if (!doel) return vertrek(speler);
     speler.naarHuis = true;
-    begin(speler, navigatie, { naam: 'weglopen', doel: { ...doel, hoek: speler.loper.hoek }, gebaar: 'staan', duur: 0, klaar: true });
+    begin(speler, weg, { naam: 'weglopen', doel: { ...doel, hoek: speler.loper.hoek }, gebaar: 'staan', duur: 0, klaar: true });
   }
 
   function binnen(speler: Speler) {
@@ -170,9 +194,9 @@ export function maakWinkelmensen({ ruimte, navigatie, toeval, klanten, personeel
       return;
     }
     if (speler.stap?.geldig?.() === false || (!open() && speler.rondAf?.())) speler.stap = null;
-    const stap = speler.stap ?? begin(speler, navigatie);
-    const voortgang = loop(speler, stap, navigatie, drukte, sec);
-    if (voortgang !== 'klaar') return;
+    const stap = speler.stap ?? begin(speler, weg);
+    const voortgang = loop(speler, stap, { navigatie, weg, drukte }, sec);
+    if (speler.zoekt || voortgang !== 'klaar') return;
     speler.nog -= sec;
     if (speler.nog > 0) return;
     stap.doe?.();
@@ -191,7 +215,10 @@ export function maakWinkelmensen({ ruimte, navigatie, toeval, klanten, personeel
     stap(sec: number, anderen: readonly Omstander[] = []) {
       drukte.zet([...iedereen.filter(({ aanwezig }) => aanwezig).map(({ loper }) => loper), ...anderen]);
       iedereen.forEach((speler) => beweeg(speler, sec));
+      weg.werk();
     },
+    /** Vanaf nu zoekt iedereen zijn weg verdeeld over beelden, zodat het beeld nooit hapert. */
+    gaRustig: weg.gaRustig,
   };
 }
 

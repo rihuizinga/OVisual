@@ -4,6 +4,7 @@ import type { Voorraad } from '@/lib/winkel/voorraad';
 import type { Plaats } from '../../wereld/typen';
 import { draaiing } from '../indeling/stelsel';
 import type { Vakplek } from '../indeling/typen';
+import type { Werk } from '../werk';
 import { maakVerf, SNIT, type Winkellicht } from '../vorm/verf';
 import { CEL, type Productvel } from './productvel';
 import { strooi } from './pen';
@@ -101,12 +102,18 @@ function maakReeksen(vakken: readonly Vakplek[], vel: Productvel, licht: Winkell
   return { reeksen, kaarten: new Reeks(plaatje, maakVerf(licht, { kaart, cel: CEL, uitgeknipt: true }), totaal + 1) };
 }
 
+interface Schappen {
+  groep: THREE.Group;
+  ververs: (ik: Plaats | null) => boolean;
+}
+
 /**
  * Alles op de schappen, los zichtbaar. Dichtbij staat vooraan het echte product, met daarachter een uitgeknipt plaatje.
  * Pak je het voorste, dan zie je het gat; van veraf zijn alleen de plaatjes te zien.
  */
-export function maakSchappen(vakken: readonly Vakplek[], voorraad: Voorraad, vel: Productvel, licht: Winkellicht) {
+export function* maakSchappen(vakken: readonly Vakplek[], voorraad: Voorraad, vel: Productvel, licht: Winkellicht): Werk<Schappen> {
   const { reeksen, kaarten } = maakReeksen(vakken, vel, licht);
+  yield;
   const alles = [...reeksen.values(), kaarten];
   const groep = new THREE.Group().add(...alles.map(({ mesh }) => mesh));
   const inhoud = vakken.map((vak) => {

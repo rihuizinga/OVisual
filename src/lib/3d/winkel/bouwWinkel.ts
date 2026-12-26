@@ -9,13 +9,14 @@ import { maakBereidbeeld } from './beweging/bereidbeeld';
 import { maakDeurbeeld, type Blad } from './beweging/deuren';
 import { maakPoortjes } from './beweging/poortjes';
 import { maakSchermen } from './beweging/schermen';
-import { maakIndeling, type Winkelmaat } from './indeling';
+import { maakIndelingRustig, type Winkelmaat } from './indeling';
 import type { Winkelsoort } from './indeling/typen';
 import { leenProductvel } from './product/productvel';
 import { maakLosProduct, maakSchappen } from './product/schappen';
 import { bouwVast, VER_M } from './vorm/bouwVast';
 import { maakRuiten } from './vorm/ruiten';
 import { maakWinkellicht, volgOog } from './vorm/verf';
+import { maakAf, type Werk } from './werk';
 
 /** Zo heet de speler in de boekhouding van de winkel. */
 export const IK = 'ik';
@@ -55,9 +56,9 @@ export interface Winkellamp extends Plaats {
 }
 
 /** De plattegrond en de boekhouding: alles wat een winkel weet, zonder beeld. */
-function maakZaak(opties: Winkelopties) {
+function* maakZaak(opties: Winkelopties) {
   const { bijGekocht, bijKlank, bijDienst, tasruimte } = opties;
-  const indeling = maakIndeling(opties, opties.toeval, { ingang: () => ingang.open(), uitgang: () => staat.poortOpen() });
+  const indeling = yield* maakIndelingRustig(opties, opties.toeval, { ingang: () => ingang.open(), uitgang: () => staat.poortOpen() });
   const staat: Winkelstaat = new Winkelstaat({
     vakken: indeling.vakken.map(({ id, product, ruimte, deur, luik }) => {
       const weg = opties.toeval() < AL_GEKOCHT ? Math.floor(ruimte * 0.38 * opties.toeval()) : 0;
@@ -78,7 +79,7 @@ function maakZaak(opties: Winkelopties) {
   return { indeling, staat, ingang };
 }
 
-type Zaak = ReturnType<typeof maakZaak>;
+type Zaak = ReturnType<typeof maakZaak> extends Werk<infer T> ? T : never;
 
 /** Lampen voor wie in de winkel staat; de winkel zelf heeft die niet nodig. Eén per zes meter, onder het plafond. */
 function maakLampplekken({ breed, diep, hoog, soort }: Winkelmaat): Winkellamp[] {
@@ -96,18 +97,28 @@ const maakBladen = ({ soort, deuren }: Zaak['indeling'], { deuren: staat }: Wink
   ...deur, soort: soort === 'snacks' ? 'luik' : 'koel', stand: () => staat.stand(deur.id), damp: () => staat.damp(deur.id),
 }));
 
+interface Zaakbeeld {
+  groep: THREE.Group;
+  /** Geeft terug of er iets bewoog. */
+  ververs: (sec: number, ik: Plaats, mensen: readonly Plaats[]) => boolean;
+  opruimen: () => void;
+}
+
 /** Alles wat je ziet. */
-function tekenZaak({ indeling, staat, ingang }: Zaak, naam: string, tint: string) {
+function* tekenZaak({ indeling, staat, ingang }: Zaak, naam: string, tint: string): Werk<Zaakbeeld> {
   const { sluis } = indeling;
-  const producten = leenProductvel();
+  const producten = yield* leenProductvel();
   const licht = maakWinkellicht(indeling);
   const groep = new THREE.Group();
-  const vast = bouwVast({ indeling, naam, tint, producten, licht });
+  const vast = yield* bouwVast({ indeling, naam, tint, licht });
+  yield;
   volgOog(licht, vast.vloer, groep);
   vast.vloer.renderOrder = -1;
-  const schappen = maakSchappen(indeling.vakken, staat.voorraad, producten, licht);
+  const schappen = yield* maakSchappen(indeling.vakken, staat.voorraad, producten, licht);
+  yield;
   const poortjes = sluis && maakPoortjes(sluis, () => staat.poortOpen());
   const deuren = maakDeurbeeld([...maakBladen(indeling, staat), ...(poortjes?.bladen ?? [])], maakRuiten(indeling), vast.vel, licht);
+  yield;
   const schermen = maakSchermen({ indeling, staat, tint, naam, wie: IK });
   const bereid = maakBereidbeeld(indeling, staat.bereiding, (id) => maakLosProduct(id, producten, licht));
   const dichtbij = new THREE.Group();
@@ -118,8 +129,7 @@ function tekenZaak({ indeling, staat, ingang }: Zaak, naam: string, tint: string
 
   return {
     groep,
-    /** Geeft terug of er iets bewoog. */
-    ververs(sec: number, ik: Plaats, mensen: readonly Plaats[]): boolean {
+    ververs(sec, ik, mensen) {
       const meter = verVan(indeling, ik);
       const ver = meter > VER_M;
       dichtbij.visible = !ver;
@@ -150,11 +160,15 @@ function tekenZaak({ indeling, staat, ingang }: Zaak, naam: string, tint: string
  * Bouwt alles in een winkel: vloer, wanden, spullen en kassa's. De open voorkant ligt op z = 0, naar binnen is -z en x = 0 is het midden.
  * Gebruik `plaatsWinkel` om hem in de wereld te zetten.
  */
-export function bouwWinkel(opties: Winkelopties) {
-  const zaak = maakZaak(opties);
+export const bouwWinkel = (opties: Winkelopties) => maakAf(bouwWinkelRustig(opties));
+
+/** Hetzelfde in stukjes van een paar milliseconden, voor wie ondertussen doorloopt. */
+export function* bouwWinkelRustig(opties: Winkelopties) {
+  const zaak = yield* maakZaak(opties);
+  yield;
   const { indeling, staat, ingang } = zaak;
   const { plekken, vloeren, hindernissen, zitplekken, zelfscan, kaart, vakken } = indeling;
-  const beeld = tekenZaak(zaak, opties.naam, opties.tint ?? TINTEN[opties.soort]);
+  const beeld = yield* tekenZaak(zaak, opties.naam, opties.tint ?? TINTEN[opties.soort]);
   const bezoek = maakBezoek(indeling, staat, IK, opties);
   const beurt = zelfscan ? null : maakBeurt(plekken, staat, IK);
   let beweegt = true;

@@ -4,8 +4,11 @@ import { croissant, donut, flap } from './gebak';
 
 const RONDJES = 7;
 
-/** Rond product: het plaatje loopt twee keer rond, zodat er van elke kant een etiket te zien is. `profiel` van onder naar boven. */
-function rond(profiel: readonly (readonly [straal: number, hoogte: number])[], deksel = true): THREE.BufferGeometry {
+/**
+ * Rond product: het plaatje loopt twee keer rond, zodat er van elke kant een etiket te zien is. `profiel` van onder naar boven.
+ * Alleen in de hand zie je ooit de onderkant; `bodem` maakt die dicht.
+ */
+function rond(profiel: readonly (readonly [straal: number, hoogte: number])[], bodem: boolean): THREE.BufferGeometry {
   const [plek, uv, index]: [number[], number[], number[]] = [[], [], []];
   const kolommen = RONDJES * 2 + 2;
   profiel.forEach(([r, y]) => {
@@ -24,16 +27,18 @@ function rond(profiel: readonly (readonly [straal: number, hoogte: number])[], d
       index.push(a, a + 1, a + kolommen + 1, a, a + kolommen + 1, a + kolommen);
     }
   }
-  if (deksel) {
-    const [r, y] = profiel.at(-1)!;
+  const schijf = ([r, y]: readonly [number, number], v: number, omlaag: boolean) => {
     const eerste = plek.length / 3;
-    for (let i = 0; i < 8; i++) {
-      const hoek = (i / 8) * Math.PI * 2;
+    const hoeken = RONDJES * 2;
+    for (let i = 0; i < hoeken; i++) {
+      const hoek = ((i / hoeken) * 2 - 0.5) * Math.PI;
       plek.push(Math.sin(hoek) * r, y, Math.cos(hoek) * r);
-      uv.push(0.5 + Math.sin(hoek) * 0.1, 0.96);
-      if (i > 1) index.push(eerste, eerste + i - 1, eerste + i);
+      uv.push(0.5 + Math.sin(hoek) * 0.1, v);
+      if (i > 1) index.push(eerste, ...(omlaag ? [eerste + i, eerste + i - 1] : [eerste + i - 1, eerste + i]));
     }
-  }
+  };
+  schijf(profiel.at(-1)!, 0.96, false);
+  if (bodem) schijf(profiel[0]!, 0.04, true);
   return maakVorm(plek, uv, index);
 }
 
@@ -47,8 +52,9 @@ function maakVorm(plek: number[], uv: number[], index: number[]) {
 }
 
 type Hoek = readonly [x: number, y: number, z: number, u: number, v: number];
+type Vierkant = readonly [Hoek, Hoek, Hoek, Hoek];
 
-function vlakken(...vierkanten: readonly (readonly [Hoek, Hoek, Hoek, Hoek])[]) {
+function vlakken(...vierkanten: readonly Vierkant[]) {
   const [plek, uv, index]: [number[], number[], number[]] = [[], [], []];
   vierkanten.forEach((hoeken, i) => {
     hoeken.forEach(([x, y, z, u, v]) => {
@@ -61,19 +67,25 @@ function vlakken(...vierkanten: readonly (readonly [Hoek, Hoek, Hoek, Hoek])[]) 
 }
 
 const H = 0.5;
+/** Achterkant met hetzelfde plaatje als de voorkant, en de onderkant. Op een schap ziet niemand die. */
+const ACHTERKANT: Vierkant = [[H, 0, -H, 0, 0], [-H, 0, -H, 1, 0], [-H, 1, -H, 1, 1], [H, 1, -H, 0, 1]];
+const ONDERKANT: Vierkant = [[-H, 0, -H, 0, 0], [H, 0, -H, 1, 0], [H, 0, H, 1, 0.07], [-H, 0, H, 0, 0.07]];
+const RONDOM = [ACHTERKANT, ONDERKANT];
 
 /** Puntzak van karton: schuin venster naar voren, rechte hoek achter. */
-const driehoek = () => vlakken(
+const driehoek = (dicht: boolean) => vlakken(
   [[-H, 0, H, 0, 0], [H, 0, H, 1, 0], [H, 1, -H, 1, 1], [-H, 1, -H, 0, 1]],
   [[-H, 0, -H, 0.02, 0.02], [-H, 0, H, 0.06, 0.02], [-H, 1, -H, 0.02, 0.1], [-H, 1, -H, 0.02, 0.1]],
   [[H, 0, H, 0.06, 0.02], [H, 0, -H, 0.02, 0.02], [H, 1, -H, 0.02, 0.1], [H, 1, -H, 0.02, 0.1]],
+  ...(dicht ? RONDOM : []),
 );
 
-const doos = () => vlakken(
+const doos = (dicht: boolean) => vlakken(
   [[-H, 0, H, 0, 0], [H, 0, H, 1, 0], [H, 1, H, 1, 1], [-H, 1, H, 0, 1]],
   [[-H, 1, H, 0, 0.93], [H, 1, H, 1, 0.93], [H, 1, -H, 1, 1], [-H, 1, -H, 0, 1]],
   [[-H, 0, -H, 0, 0], [-H, 0, H, 0.06, 0], [-H, 1, H, 0.06, 1], [-H, 1, -H, 0, 1]],
   [[H, 0, H, 0.94, 0], [H, 0, -H, 1, 0], [H, 1, -H, 1, 1], [H, 1, H, 0.94, 1]],
+  ...(dicht ? RONDOM : []),
 );
 
 /** Bol gevuld zakje: dik in het midden, plat aan de boven- en onderrand. */
@@ -117,10 +129,18 @@ function bol(plat: number): THREE.BufferGeometry {
   return vorm;
 }
 
-function banaan(): THREE.BufferGeometry {
+function banaan(dicht: boolean): THREE.BufferGeometry {
   const [links, onder, rechts] = [new THREE.Vector3(-H, 0.75, 0), new THREE.Vector3(0, -0.25, 0), new THREE.Vector3(H, 0.75, 0)];
   const boog = new THREE.QuadraticBezierCurve3(links, onder, rechts);
-  const vorm = new THREE.TubeGeometry(boog, 7, 0.24, 6);
+  const [lengte, rondte] = [7, 6];
+  const vorm = new THREE.TubeGeometry(boog, lengte, 0.24, rondte);
+  if (dicht) {
+    // Een dopje op elk uiteinde.
+    const index = [...vorm.getIndex()!.array];
+    const eind = lengte * (rondte + 1);
+    for (let i = 1; i < rondte - 1; i++) index.push(0, i, i + 1, eind, eind + i + 1, eind + i);
+    vorm.setIndex(index);
+  }
   const [plek, uv] = [vorm.getAttribute('position'), vorm.getAttribute('uv')];
   for (let i = 0; i < plek.count; i++) {
     const deel = uv.getX(i);
@@ -133,18 +153,20 @@ function banaan(): THREE.BufferGeometry {
   return vorm;
 }
 
-const VORMEN: Record<Vorm, () => THREE.BufferGeometry> = {
-  fles: () => rond([[0.44, 0], [0.5, 0.03], [0.5, 0.66], [0.2, 0.86], [0.2, 0.9], [0.24, 0.9], [0.24, 1]]),
-  blik: () => rond([[0.4, 0], [0.5, 0.05], [0.5, 0.92], [0.42, 0.98], [0.42, 1]]),
-  beker: () => rond([[0.34, 0], [0.45, 0.86], [0.5, 0.88], [0.5, 0.94], [0.44, 1]]),
-  bak: () => rond([[0.38, 0], [0.48, 0.8], [0.5, 0.82], [0.5, 0.9], [0.42, 1]]),
+const VORMEN: Record<Vorm, (dicht: boolean) => THREE.BufferGeometry> = {
+  fles: (dicht) => rond([[0.44, 0], [0.5, 0.03], [0.5, 0.66], [0.2, 0.86], [0.2, 0.9], [0.24, 0.9], [0.24, 1]], dicht),
+  blik: (dicht) => rond([[0.4, 0], [0.5, 0.05], [0.5, 0.92], [0.42, 0.98], [0.42, 1]], dicht),
+  beker: (dicht) => rond([[0.34, 0], [0.45, 0.86], [0.5, 0.88], [0.5, 0.94], [0.44, 1]], dicht),
+  bak: (dicht) => rond([[0.38, 0], [0.48, 0.8], [0.5, 0.82], [0.5, 0.9], [0.42, 1]], dicht),
   driehoek, doos, zak, banaan, croissant, donut, flap,
   bol: () => bol(1),
   broodje: () => bol(0.72),
 };
 
 /** Vorm van één bij één bij één, met de onderkant op nul en de voorkant naar +z. */
-export const maakProductvorm = (vorm: Vorm) => VORMEN[vorm]();
+export const maakProductvorm = (vorm: Vorm) => VORMEN[vorm](false);
+/** Hetzelfde, maar van alle kanten dicht: voor in de hand. */
+export const maakHandvorm = (vorm: Vorm) => VORMEN[vorm](true);
 
 /** Welk deel van de omtrek op het plaatje staat, om letters niet uit te rekken. */
 export const isRond = (vorm: Vorm) => vorm === 'fles' || vorm === 'blik' || vorm === 'beker' || vorm === 'bak';

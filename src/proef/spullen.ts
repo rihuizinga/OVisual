@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { maakToeval } from '@/lib/3d/mensen/bezetting';
 import { willekeurigUiterlijk } from '@/lib/3d/personage/willekeurig';
 import { maakHandproducten } from '@/lib/3d/winkel/product/inHand';
+import { maakAf } from '@/lib/3d/winkel/werk';
 import { toonRij, type Rol } from './hulp/rij';
 
 const PRODUCTEN = ['colablik', 'water', 'broodje-kaas', 'stokbrood-gezond', 'ijskoffie', 'reep-melk', 'chips', 'appel'];
@@ -19,7 +20,7 @@ function tas() {
 /** Echte producten uit de winkel in de hand, en als laatste een boodschappentas tijdens het lopen. */
 export function toon(canvas: HTMLCanvasElement) {
   const toeval = maakToeval(Number(new URLSearchParams(location.search).get('stel') ?? 5) * 7919);
-  const los = maakHandproducten();
+  const los = maakAf(maakHandproducten());
   const dingen: THREE.Object3D[] = [...PRODUCTEN.map((id) => los.maak(id)), tas()];
   const rol = dingen.map((_, i): Rol => {
     const uiterlijk = willekeurigUiterlijk(toeval);

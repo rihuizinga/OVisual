@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { isGezellig, type Indeling, type Meubel } from '../indeling/typen';
-import type { Productvel } from '../product/productvel';
 import { bouwAchterwand, bouwKoffiehoek, bouwLuikwand, bouwToonbank, bouwVitrine } from './balie';
+import type { Werk as Stukwerk } from '../werk';
 import { Bouwer } from './bouwer';
 import { bouwHekjes, bouwZelfscan } from './kassa';
 import { bouwKoeling, hangPrijzen, type Werk } from './koeling';
@@ -42,12 +42,19 @@ interface Opzet {
   indeling: Indeling;
   naam: string;
   tint: string;
-  producten: Productvel;
   licht: Winkellicht;
 }
 
+interface Vast {
+  groep: THREE.Group;
+  vloer: THREE.Mesh;
+  vel: Vel;
+  /** Hoe ver buiten de winkel de speler is. */
+  zetVer: (meter: number) => void;
+}
+
 /** Alles in de winkel dat stilstaat, samengevoegd tot vier vormen: vloer, schaduw, meubels en wat licht geeft. */
-export function bouwVast({ indeling, naam, tint, producten, licht }: Opzet) {
+export function* bouwVast({ indeling, naam, tint, licht }: Opzet): Stukwerk<Vast> {
   const vel = new Vel(2048, 1536);
   const werk: Werk = { bouw: new Bouwer(vel), gloed: new Bouwer(vel), vel, tint };
   const tafels = indeling.meubels.filter(({ soort }) => soort === 'tafel');
@@ -56,12 +63,20 @@ export function bouwVast({ indeling, naam, tint, producten, licht }: Opzet) {
   const naTafels = werk.bouw.lengte;
   const grond = new Bouwer(vel);
   legVloer(grond, indeling);
+  yield;
   bouwRuimte(werk, indeling);
-  hangAffiches(werk, indeling, producten);
+  yield;
+  yield* hangAffiches(werk, indeling);
+  yield;
   if (isGezellig(indeling.soort)) maakGezellig(werk, indeling);
-  for (const meubel of indeling.meubels) bouwMeubel(werk, meubel, indeling, naam);
+  for (const meubel of indeling.meubels) {
+    yield;
+    bouwMeubel(werk, meubel, indeling, naam);
+  }
+  yield;
   if (indeling.sluis) bouwHekjes(werk, indeling.sluis, indeling.hoog);
-  hangPrijzen(werk, indeling.vakken);
+  yield* hangPrijzen(werk, indeling.vakken);
+  yield;
   const voorVer = werk.bouw.lengte;
   for (const tafel of tafels) bouwTafelVer(werk, tafel);
 

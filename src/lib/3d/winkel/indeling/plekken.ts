@@ -17,7 +17,7 @@ const VAN_DEUR_M = 1.6;
 
 type Blok = readonly [x0: number, x1: number, z0: number, z1: number];
 
-const ver = ([ax, az]: Punt, [bx, bz]: Punt) => Math.hypot(ax - bx, az - bz);
+const ver = ([ax, az]: Punt, [bx, bz]: Punt) => Math.sqrt((ax - bx) ** 2 + (az - bz) ** 2);
 const punt = ({ x, z }: Stand): Punt => [x, z];
 const stand = ([x, z]: Punt, hoek: number): Stand => ({ x, y: 0, z, hoek });
 const naar = ([ax, az]: Punt, [bx, bz]: Punt) => Math.atan2(bx - ax, -(bz - az));
@@ -75,8 +75,14 @@ function vrijeVloer({ maat: { breed, diep }, sluis, hindernissen }: Opzet): Punt
   return vrij;
 }
 
-const dichtst = (lijst: readonly Punt[], bij: Punt) =>
-  lijst.reduce<Punt | null>((beste, p) => (!beste || ver(p, bij) < ver(beste, bij) ? p : beste), null);
+function dichtst(lijst: readonly Punt[], bij: Punt): Punt | null {
+  let [beste, kleinst]: [Punt | null, number] = [null, Infinity];
+  for (const p of lijst) {
+    const nu = ver(p, bij);
+    if (nu < kleinst) [beste, kleinst] = [p, nu];
+  }
+  return beste;
+}
 
 /** Een slang van plekken achter elkaar, zo recht als het kan. */
 function maakRij(vrij: readonly Punt[], begin: Punt, van: Punt): Punt[] {
@@ -128,7 +134,8 @@ export function zoekPlekken(opzet: Opzet): Winkelplekken & { zelfscan: boolean }
   }
 
   const vast = [...kassa, ...(poort ? [poort] : []), binnen].map(punt);
-  const schappen = vakken.map(({ sta }) => punt(sta));
+  // Veel vakken deel je vanaf dezelfde plek; die hoeft maar één keer mee te tellen.
+  const schappen = [...new Map(vakken.map(({ sta }) => [`${sta.x.toFixed(2)}/${sta.z.toFixed(2)}`, punt(sta)])).values()];
   // Naast een toonbank achterin wacht niemand; dat is van het personeel.
   const tot = balie?.hoek === NAAR_VOREN ? balie.z + balie.diep + 0.15 : -Infinity;
   const vrij = vrijeVloer(opzet).filter((p) => p[1] > tot && vast.every((een) => ver(een, p) >= 0.72));

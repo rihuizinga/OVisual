@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { omgevingService } from '@/services/omgeving/omgevingService';
 import { maakAankleder } from './aankleden';
+import { pakIn } from './pakIn';
 import { verwerkVeilig } from './rekenaar/verwerkVeilig';
 
 const DELFT = { lat: 52.0067, lng: 4.3564 };
@@ -18,13 +19,14 @@ function maakTegel(): { scene: THREE.Group; deel: THREE.Mesh } {
 
 function maakNeprekenaar() {
   return {
-    verwerk: vi.fn(async (tegel) => verwerkVeilig(tegel, { kenmerken: {}, kaart: [], foto: null })),
+    verwerk: vi.fn(async (tegel) => pakIn(verwerkVeilig(tegel, { kenmerken: {}, kaart: [], foto: null }))),
     zetFoto: vi.fn(async () => undefined), zetBuurt: vi.fn(), stop: vi.fn(),
   };
 }
 
 const kleed = (rekenaar = maakNeprekenaar(), bijNieuweVorm = vi.fn()) => ({
-  rekenaar, bijNieuweVorm, aankleder: maakAankleder({ wereldNaarStation: () => new THREE.Matrix4(), bijNieuweVorm, rekenaar }),
+  rekenaar, bijNieuweVorm,
+  aankleder: maakAankleder({ wereldNaarStation: () => new THREE.Matrix4(), zetNeer: vi.fn(), bijNieuweVorm, rekenaar }),
 });
 
 const fotoKomt = (foto: THREE.Texture) => {

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Plaats } from '../../wereld/typen';
 import type { Bouwplaats, Laag } from '../basis/bouwplaats';
 import { doos, voegSamen, type Vorm } from '../basis/vormen';
+import { maakDraaiwerk } from '../delft/ingang/draaideur/draaiwerk';
 import { DONKERSTAAL, STAAL, WIT } from '../onderdelen/verven';
 
 /** Glazen paneel dat opengaat als er iemand in de buurt komt. */
@@ -12,8 +13,8 @@ interface Paneel {
   maat: readonly [breed: number, hoog: number];
   /** Kijkrichting van de deur in graden. */
   graden: number;
-  /** Schuift opzij, of draait om de kant waar hij vastzit. */
-  soort: 'schuif' | 'klap';
+  /** Schuift opzij, of draait om de kant waar hij vastzit: een kaal klapdeurtje, of een hele deur met kozijn. */
+  soort: 'schuif' | 'klap' | 'draai';
   kant: 1 | -1;
   bereik: number;
   /** Gaat alleen hiermee open, niet vanzelf als er iemand in de buurt komt. */
@@ -62,7 +63,12 @@ export function maakDeuren(plaats: Bouwplaats) {
   const panelen = new Map<string, Paneel[]>();
   /** Plekken waar een ander dan de speler langs wil, met tot wanneer de deur openblijft. */
   const bezoek: Bezoek[] = [];
+  /** Wil een ander dan de speler hier nu langs? */
+  const bezocht = (v: number, u: number, bereik: number) => bezoek.some((b) => Math.hypot(b.v - v, b.u - u) < bereik);
+  const draaiwerk = maakDraaiwerk(plaats, bezocht);
   return {
+    voegDraaideur: draaiwerk.voeg,
+    zetMensen: draaiwerk.zetMensen,
     voeg(laag: Laag, paneel: Paneel) {
       const sleutel = `${laag} ${paneel.soort}`;
       panelen.set(sleutel, [...(panelen.get(sleutel) ?? []), paneel]);
@@ -72,9 +78,9 @@ export function maakDeuren(plaats: Bouwplaats) {
       const [v, u] = plaats.stelsel.naarLokaal([x, z]);
       bezoek.push({ v, u, tot: performance.now() + 1600 });
     },
-    /** Wil een ander dan de speler hier nu langs? */
-    bezocht: (v: number, u: number, bereik: number) => bezoek.some((b) => Math.hypot(b.v - v, b.u - u) < bereik),
+    bezocht,
     bouw() {
+      draaiwerk.bouw();
       for (const [sleutel, lijst] of panelen) bouwPanelen(plaats, sleutel.split(' ')[0] as Laag, lijst, bezoek);
     },
   };
@@ -82,12 +88,12 @@ export function maakDeuren(plaats: Bouwplaats) {
 
 function bouwPanelen(plaats: Bouwplaats, laag: Laag, panelen: readonly Paneel[], bezoek: Bezoek[]) {
   const { soort, maat } = panelen[0]!;
-  const schuif = soort === 'schuif';
+  const omlijst = soort !== 'klap';
   const { glas, matglas, lak } = plaats.materialen;
-  const ruit = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 0.025), schuif ? glas : matglas, panelen.length);
+  const ruit = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 0.025), omlijst ? glas : matglas, panelen.length);
   ruit.renderOrder = 4;
   const reeksen: THREE.InstancedMesh[] = [ruit];
-  if (schuif) reeksen.push(new THREE.InstancedMesh(kozijn(maat), lak, panelen.length));
+  if (omlijst) reeksen.push(new THREE.InstancedMesh(kozijn(maat), lak, panelen.length));
   for (const reeks of reeksen) reeks.frustumCulled = false;
   const standen = new Float32Array(panelen.length);
   const terug = panelen.map(() => false);
@@ -113,7 +119,7 @@ function bouwPanelen(plaats: Bouwplaats, laag: Laag, panelen: readonly Paneel[],
         // Deuren gaan per twee: één geluid is genoeg.
         if (standen[i] === 0 && paneel.kant === 1) {
           const [x, z] = plaats.stelsel.naarWereld(paneel.v, paneel.u);
-          plaats.meld(schuif ? 'winkeldeur' : 'poortje', { x, y: paneel.y + 1, z });
+          plaats.meld(omlijst ? 'winkeldeur' : 'poortje', { x, y: paneel.y + 1, z });
         }
         if (standen[i] === 0) terug[i] = paneel.terug?.() ?? false;
         standen[i] = nieuw;

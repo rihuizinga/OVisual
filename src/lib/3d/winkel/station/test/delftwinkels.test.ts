@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { Plaats } from '../../../wereld/typen';
+import { maakWegzoeker } from '../../mensen/wegzoeker';
 import { maakPlaatser } from '../../plaatsWinkel';
 import { BIJNA_DICHT, DICHT, maakDelft, MIDDAG, zetKlok, type Delft } from './delfthulp';
 
@@ -46,9 +47,9 @@ function broodje() {
   const deuren = delft.winkels.bedienbaar().filter(({ id }) => id.includes('-deur-'));
   for (const deur of deuren) {
     deur.handelingen()[0]!.doe();
-    const vak = delft.winkels.bedienbaar().find(({ naam, handelingen }) => /^Broodje/.test(naam) && handelingen()[0]?.id === 'pak');
+    const keuze = deur.handelingen().find(({ naam }) => /^Broodje/.test(naam));
     deur.handelingen().at(-1)!.doe();
-    if (vak) return { deur: deur.id, vak: vak.id };
+    if (keuze) return { deur: deur.id, vak: `${AH}-${keuze.id}` };
   }
   throw new Error('geen broodje in de koeling');
 }
@@ -207,4 +208,51 @@ test('met iets onbetaalds legt het personeel het na sluitingstijd terug, en kun 
   wacht(1);
   expect(loop(buiten)).toBeLessThan(1.3);
   expect(tas.inhoud().dingen).toHaveLength(0);
+});
+
+test.each([5, 8])('nooit staat iemand buiten een vloer, ook niet als het poortje dichtgaat (toeval %i)', { timeout: RUIM }, (zaad) => {
+  const { winkels, navigatie, loop, wacht, station } = open(MIDDAG, zaad, 1);
+  loop(station.plekken.find(({ id }) => id === AH)!);
+  const mis: string[] = [];
+  for (let keer = 0; keer < 900; keer++) {
+    wacht(0.1);
+    for (const { id, bezigheid, houding } of winkels.mensen()) if (!navigatie.vloerBij(houding)) mis.push(`${id} ${bezigheid}`);
+  }
+  expect(mis).toEqual([]);
+});
+
+test('midden in het poortje vindt een klant altijd de weg naar buiten', { timeout: RUIM }, () => {
+  const { winkels, navigatie, station } = open(MIDDAG);
+  const ingang = winkels.vloeren().find(({ id }) => id === `${AH}-winkel-ingang`)!;
+  const midden = (as: 0 | 1) => ingang.vlak.reduce((som, punt) => som + punt[as], 0) / ingang.vlak.length;
+  const plek = { x: midden(0), y: ingang.hoogte(midden(0), midden(1)), z: midden(1) };
+  const straat = station.plekken.find(({ soort }) => soort === 'ingang')!;
+  let weg: Plaats[] | null = null;
+  maakWegzoeker({ ...navigatie, vraagRoute: undefined }).zoek(plek, straat, (route) => void (weg = route));
+  expect(navigatie.vloerBij(plek)?.id).toBe(ingang.id);
+  expect(weg).not.toBeNull();
+});
+
+test.each([4, 11])('klanten checken in en uit, en blijven niet voor een dicht poortje staan (toeval %i)', { timeout: 2 * RUIM }, (zaad) => {
+  zetKlok(MIDDAG);
+  delft = maakDelft(zaad, 1, false, true);
+  const { station, winkels, wacht, zetNeer } = delft;
+  zetNeer(station.plekken.find(({ id }) => id === AH)!);
+  const gangen = { in: 0, uit: 0, geweigerd: 0 };
+  station.poorten!.luister((wat) => void gangen[wat]++);
+  const stil = new Map<string, { plek: Plaats; sec: number }>();
+  let langst = 0;
+  for (let sec = 0; sec < 400; sec++) {
+    wacht(1);
+    for (const { id, bezigheid, houding: { x, y, z } } of winkels.mensen()) {
+      const vorige = stil.get(id);
+      const zelfde = bezigheid === 'weglopen' && vorige && Math.hypot(vorige.plek.x - x, vorige.plek.z - z) < 0.3;
+      stil.set(id, zelfde ? { ...vorige, sec: vorige.sec + 1 } : { plek: { x, y, z }, sec: 0 });
+      langst = Math.max(langst, stil.get(id)!.sec);
+    }
+  }
+  expect(gangen.in).toBeGreaterThan(3);
+  expect(gangen.uit).toBeGreaterThan(3);
+  expect(gangen.geweigerd).toBe(0);
+  expect(langst).toBeLessThan(25);
 });

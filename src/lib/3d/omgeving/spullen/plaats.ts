@@ -3,6 +3,7 @@ import { maakProjectie } from '../../spoor/wereld';
 import type { Punt } from '../../spoor/spoorpad';
 import { isHard } from '../../materiaal/soorten';
 import { BRUG_HOGER, PEILHOOGTE, type Gronddeel, type Inleg } from '../straat/typen';
+import type { Zoeker } from '../straat/kaart/zoekGrond';
 import { naasteRand } from './naasteRand';
 import type { Buitenspullen, Spulsoort } from './typen';
 
@@ -15,6 +16,8 @@ export interface Ding {
   hoek: number;
   /** Staat hij in de bestrating? Een boom in het gras wordt groter. */
   hard: boolean;
+  /** Pas geplant, dus nog klein en slank. */
+  jong?: true;
 }
 
 /** Zo dicht op elkaar passen ze niet; de kaart zet soms een punt per beugel en ons rek heeft er zeven. */
@@ -22,8 +25,6 @@ const MINSTENS: Partial<Record<Spulsoort, number>> = { fietsenrek: 3.6, bank: 2.
 const RAND_M = 12;
 /** Zo ver voorbij de rand kijken we wat daar ligt. */
 const VOORBIJ_M = 0.8;
-
-export type Zoeker = (plek: Punt) => Gronddeel | null;
 
 /** Hier kun je staan: geen water, geen gebouw en niet buiten de kaart. */
 export const isBegaanbaar = (deel: Gronddeel | null): deel is Gronddeel => !!deel && deel.peil !== 'water' && deel.peil !== 'voet';
@@ -51,17 +52,21 @@ function inMeters(spullen: Buitenspullen, midden: Coordinaat): [Spulsoort, Punt]
 }
 
 /** Wat rechtop staat. In water, onder een gebouw en waar `vrij` nee zegt komt niets. */
-export function zetNeer(spullen: Buitenspullen, midden: Coordinaat, zoek: Zoeker, vrij: (plek: Punt) => boolean): Ding[] {
+export function zetNeer(
+  spullen: Buitenspullen, midden: Coordinaat, zoek: Zoeker,
+  vrij: (plek: Punt, soort: Spulsoort) => boolean, isJong?: (plek: Punt) => boolean,
+): Ding[] {
   const dingen: Ding[] = [];
   for (const [soort, plek] of inMeters(spullen, midden)) {
-    if (soort === 'kolk' || soort === 'putdeksel' || !vrij(plek)) continue;
+    if (soort === 'kolk' || soort === 'putdeksel' || !vrij(plek, soort)) continue;
     const deel = zoek(plek);
     if (!isBegaanbaar(deel)) continue;
     const [x, z] = plek;
     const ruimte = MINSTENS[soort];
     if (ruimte && dingen.some((ding) => ding.soort === soort && Math.hypot(ding.x - x, ding.z - z) < ruimte)) continue;
     const y = PEILHOOGTE[deel.peil] + (deel.brug ? BRUG_HOGER : 0);
-    dingen.push({ soort, x, y, z, hoek: kijkrichting(soort, plek, deel, zoek), hard: isHard(deel.soort) });
+    const jong = isJong?.(plek) && { jong: true as const };
+    dingen.push({ soort, x, y, z, hoek: kijkrichting(soort, plek, deel, zoek), hard: isHard(deel.soort), ...jong });
   }
   return dingen;
 }
@@ -76,14 +81,7 @@ export function naarInleg(spullen: Buitenspullen, midden: Coordinaat): Inleg[] {
 
 /** Waar het water begint, gezien vanaf een plek: de richting erheen en de afstand. `null` als er binnen `tot` meter geen water is. */
 export function zoekOever([x, z]: Punt, zoek: Zoeker, tot: number): readonly [nx: number, nz: number, afstand: number] | null {
-  const water = new Set<Gronddeel>();
-  for (let i = 0; i < 16; i++) {
-    for (const ver of [tot / 3, (tot * 2) / 3, tot]) {
-      const deel = zoek([x + Math.cos((i * Math.PI) / 8) * ver, z + Math.sin((i * Math.PI) / 8) * ver]);
-      if (deel?.peil === 'water') water.add(deel);
-    }
-  }
-  const [rand] = [...water].flatMap(({ ringen }) => ringen.flatMap((ring) => naasteRand([x, z], ring, tot) ?? []))
+  const [rand] = zoek.waterBij([x, z], tot).flatMap(({ ringen }) => ringen.flatMap((ring) => naasteRand([x, z], ring, tot) ?? []))
     .sort((a, b) => a.afstand - b.afstand);
   if (!rand || rand.afstand < 0.05) return null;
   return [(rand.plek[0] - x) / rand.afstand, (rand.plek[1] - z) / rand.afstand, rand.afstand];

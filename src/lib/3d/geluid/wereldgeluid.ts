@@ -33,6 +33,8 @@ export interface Loper {
   vloer: Vloer | null;
   schoen?: Schoen;
   koffer?: boolean;
+  /** Of er in dit beeld een voet neerkwam, uit `personages.landt`. */
+  landt?: boolean;
 }
 
 type Klinker = Pick<Geluid, 'speel' | 'voegToe' | 'zetSpeler'>;
@@ -43,7 +45,7 @@ export function verbindWereld(geluid: Klinker, ik: () => Plaats) {
 
   /** Voor `sec` seconden; ruimt zichzelf op. */
   function speelEven(soort: Doorlopendsoort, sec: number, plek: () => Plaats) {
-    const weg = geluid.voegToe({ soort, sterkte: 1, plek });
+    const weg = geluid.voegToe({ soort, sterkte: 1, plek, zone: 'trein' });
     const stop = () => {
       clearTimeout(klok);
       los.delete(stop);
@@ -58,7 +60,7 @@ export function verbindWereld(geluid: Klinker, ik: () => Plaats) {
     trein({ bijGebeurtenis }: Meldt, rijdtMee: () => boolean = () => false) {
       const stop = bijGebeurtenis((wat, plek) => {
         const klinkt = TREIN[wat];
-        if (typeof klinkt === 'string') return geluid.speel(klinkt, plek);
+        if (typeof klinkt === 'string') return geluid.speel(klinkt, plek, 'trein');
         const { x, y, z } = ik();
         // Rijd je zelf mee, dan blijft de kraan naast je en niet achter op het spoor.
         const vast = () => (rijdtMee() ? { x: ik().x + plek.x - x, y: ik().y + plek.y - y, z: ik().z + plek.z - z } : plek);

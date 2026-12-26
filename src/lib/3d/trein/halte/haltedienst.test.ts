@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { inBeeldOm, maakHaltedienst, type Dienststand } from './haltedienst';
+import { inBeeldOm, maakHaltedienst, type Dienststand, OVERNAME_M, remtijd, TOP_MS } from './haltedienst';
 
 const VERTREK = 1_000_000;
 
@@ -64,7 +64,7 @@ describe('een trein bij een halte', () => {
 
   test('wie binnenkomt als de trein er al staat, ziet hem staan', () => {
     const nu = VERTREK - 50_000;
-    expect(maakHaltedienst(VERTREK, nu, true).stap(nu, VERTREK, true)).toEqual({ fase: 'staat', langs: 0, nog: 50 });
+    expect(maakHaltedienst(VERTREK, nu, { staatAl: true }).stap(nu, VERTREK, true)).toEqual({ fase: 'staat', langs: 0, nog: 50 });
   });
 
   test('zolang de speler binnen is vertrekt hij niet, en daarna komt de hele ronde van de conducteur nog', () => {
@@ -75,5 +75,13 @@ describe('een trein bij een halte', () => {
     expect(dienst.stap(VERTREK + 601_000, VERTREK, false).nog).toBe(32);
     expect(dienst.stap(VERTREK + 635_000, VERTREK, true).nog).toBe(0);
     expect(dienst.stap(VERTREK + 636_000, VERTREK, true).fase).toBe('weg');
+  });
+
+  test('een trein die al rijdt, wordt op dezelfde plek en snelheid overgenomen', () => {
+    const dienst = maakHaltedienst(VERTREK, begin, { vanaf: OVERNAME_M });
+    const [een, twee] = [dienst.stap(begin, VERTREK, true), dienst.stap(begin + 1000, VERTREK, true)];
+    expect(een.langs).toBeCloseTo(-OVERNAME_M, 3);
+    expect(twee.langs - een.langs).toBeCloseTo(TOP_MS, 3);
+    expect(dienst.stap(begin + remtijd(OVERNAME_M) * 1000 + 1, VERTREK, true).fase).toBe('staat');
   });
 });

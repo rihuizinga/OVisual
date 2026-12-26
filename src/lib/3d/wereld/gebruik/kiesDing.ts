@@ -2,6 +2,8 @@ import type { Bedienbaar, Navigatie, Plaats, Stand } from '../typen';
 
 /** Zo ver buiten je bereik bieden we iets al aan; je loopt er dan zelf even naartoe. */
 const RUIMER_M = 0.6;
+/** Twee poortjes naast elkaar hebben hun lezers even ver weg; dan telt voor welk van de twee je staat. */
+const NAAST_PLEK = 0.5;
 /** Wat achter je ligt, telt als zoveel meter verder weg. */
 const ACHTER_M = 0.8;
 /** Iets waar nu niets mee kan, komt pas als er verder niets is. */
@@ -25,7 +27,7 @@ export function staErbij(ding: Bedienbaar, ik: Plaats): boolean {
 }
 
 /** Zo werkt niets door een muur heen: er moet een rechte weg naartoe zijn. */
-function rechtErheen(ding: Bedienbaar, ik: Plaats, navigatie: Navigatie): boolean {
+export function rechtErheen(ding: Bedienbaar, ik: Plaats, navigatie: Navigatie): boolean {
   const sta = ding.sta?.();
   if (!sta || staErbij(ding, ik)) return true;
   return plat(navigatie.stap(ik, sta.x - ik.x, sta.z - ik.z), sta) <= ER_BIJ_M;
@@ -41,7 +43,9 @@ export function kiesDing(dingen: readonly Bedienbaar[], ik: Stand, navigatie: Na
     const nuKan = kan(ding);
     if (!nuKan && !ding.reden?.()) return [];
     const voor = Math.cos(Math.atan2(plek.x - ik.x, ik.z - plek.z) - ik.hoek);
-    const score = ver + (1 - voor) * ACHTER_M + (nuKan ? 0 : KAN_NIET_M) - (ding.eerst?.() ? VOORRANG_M : 0)
+    const sta = ding.sta?.();
+    const naast = sta ? plat(ik, sta) * NAAST_PLEK : 0;
+    const score = ver + naast + (1 - voor) * ACHTER_M + (nuKan ? 0 : KAN_NIET_M) - (ding.eerst?.() ? VOORRANG_M : 0)
       - (ding.id === vorige ? VASTHOUDEND_M : 0);
     return [{ ding, score }];
   });

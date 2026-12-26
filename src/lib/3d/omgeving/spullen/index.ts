@@ -2,12 +2,14 @@ import * as THREE from 'three';
 import type { Coordinaat } from '@/services/ov/types';
 import type { Punt } from '../../spoor/spoorpad';
 import { ligtIn } from '../../spoor/wereld';
-import type { Hindernis, Plaats } from '../../wereld/typen';
+import type { Hindernis, Plaats, Zitplek } from '../../wereld/typen';
 import type { Inleg } from '../straat/typen';
 import { maakHindernissen } from './hindernissen';
-import { naarInleg, zetNeer, type Zoeker } from './plaats';
+import type { Zoeker } from '../straat/kaart/zoekGrond';
+import { naarInleg, zetNeer } from './plaats';
 import { maakStraatspullen } from './straatspullen';
-import type { Buitenspullen } from './typen';
+import type { Buitenspullen, Spulsoort } from './typen';
+import { maakZitplekken, zitplekkenBij } from './zitplekken';
 
 export type { Buitenspullen } from './typen';
 
@@ -20,12 +22,15 @@ interface Opzet {
   bijInleg: (inleg: Inleg[]) => void;
   /** Voor het blad aan de bomen: 0 is januari. */
   maand?: number;
+  /** Plein met eigen plantvakken en ligstoelen: daar staan jonge bomen en loop je om de vakken heen. */
+  plein?: { opPlein: (plek: Punt) => boolean; bezet: (plek: Punt, soort: Spulsoort) => boolean; hindernissen: Hindernis[] } | null;
 }
 
 /** Wat er op straat staat. De plekken mogen later komen dan de straat; zonder plekken blijft de straat leeg. */
-export function maakSpullen({ midden, zoek, openingen, bijInleg, maand }: Opzet) {
+export function maakSpullen({ midden, zoek, openingen, bijInleg, maand, plein }: Opzet) {
   const groep = new THREE.Group();
   let beeld: ReturnType<typeof maakStraatspullen> | null = null;
+  let banken: Zitplek[] = [];
   let lampen = 0;
   let gestopt = false;
   return {
@@ -33,15 +38,19 @@ export function maakSpullen({ midden, zoek, openingen, bijInleg, maand }: Opzet)
     /** Zet bomen, lantaarns en bankjes neer en geeft terug waar je omheen moet lopen. Werkt één keer. */
     zet(plekken: Buitenspullen): Hindernis[] {
       if (beeld || gestopt) return [];
-      const dingen = zetNeer(plekken, midden, zoek, (plek) => !openingen.some((ring) => ligtIn(plek, ring)));
+      const vrij = (plek: Punt, soort: Spulsoort) => !openingen.some((ring) => ligtIn(plek, ring)) && !plein?.bezet(plek, soort);
+      const dingen = zetNeer(plekken, midden, zoek, vrij, plein?.opPlein);
+      banken = maakZitplekken(dingen);
       beeld = maakStraatspullen(dingen, zoek, maand);
       beeld.zetLampen(lampen);
       groep.add(beeld.groep);
       bijInleg(naarInleg(plekken, midden));
-      return maakHindernissen(dingen, zoek);
+      return [...maakHindernissen(dingen, zoek), ...(plein?.hindernissen ?? [])];
     },
     /** Elk beeld, met de plek van de camera: kiest per boom en bank hoe fijn hij getekend wordt. */
     ververs: (camera: Plaats) => beeld?.ververs(camera),
+    /** Plaatsen op de banken vlak bij jou. */
+    zitplekken: (ik: Plaats) => zitplekkenBij(banken, ik),
     /** Straatlantaarns: 0 is dag, 1 is nacht. */
     zetLampen(sterkte: number) {
       lampen = sterkte;

@@ -6,7 +6,7 @@ import type { Bordstuk } from '../../borden/tekenWegwijzer';
 import { hangNooduitgang, hangWegwijzer, zetReclame } from '../onderdelen/bewegwijzering';
 import { legGeleidelijn } from '../onderdelen/geleiding';
 import { bouwPoortrij } from '../poortjes/rij';
-import { gewelfhoogte } from './gewelf';
+import { gewelfhoogte } from './plafond/vorm';
 import { DOORGANGEN, LIFTPOORT, POORTEN } from './doorgangen';
 import { HAL_Y, NOORD_U, TUSSEN_Y } from './plan';
 import { balustrade } from '../onderdelen/hek';
@@ -62,7 +62,7 @@ function meubels(plaats: Bouwplaats) {
   plaats.plek({ id: 'infozuil-hal', soort: 'infozuil', v: -11.4, u: -26, y: HAL_Y, graden: 180, vloer: 'hal' });
   plaats.plaats('kaartkast', -9.6, HAL_Y, -24.7, 0);
   const banken: [number, number, number][] = [
-    [21.9, 0, 270],
+    [21.9, -7.85, 270],
     [21.9, 9, 270],
     [19.6, -21.5, 270],
     [-2.65, -31, 0],
@@ -75,14 +75,13 @@ function meubels(plaats: Bouwplaats) {
     plaats.plek({ id: `bank-${v}-${u}`, soort: 'bank', v: v + nv * 0.7, u: u + nu * 0.7, y: HAL_Y, graden, vloer: 'hal' });
   }
   for (const [v, u] of [
-    [21.9, 2.65],
-    [21.9, 6.35],
+    [21.9, 7],
     [19.9, -18.6],
     [0, -31],
   ] as const)
     plaats.plaats('afvaleiland', v, HAL_Y, u, v > 15 ? 270 : 0);
   for (const [bak, v, u, graden] of [
-    ['varenbak', 21.7, -7.8, 90],
+    ['varenbak', 21.7, 11.6, 90],
     ['grasbak', 20.4, -16, 90],
     ['plantenbak', -9, 12.6, 0],
     ['grasbak', 0, 12.6, 0],
@@ -145,7 +144,6 @@ function borden(plaats: Bouwplaats) {
       ...(kant < 0 ? SPOREN34 : SPOREN12),
     ]);
   }
-  hangNooduitgang(plaats, { laag: 'boven', v: 21.4, y: 3.1, u: -4.1, graden: 270 }, 'rechtdoor', 'rechtdoor');
   hangNooduitgang(plaats, { laag: 'boven', v: 16.5, y: 3.1, u: 12, graden: 0 }, 'rechtdoor', 'rechtdoor');
   hangNooduitgang(plaats, { laag: 'boven', v: -14.6, y: 3.1, u: 12, graden: 0 }, 'rechtdoor', 'rechtdoor');
 }
@@ -220,8 +218,8 @@ export function richtHalIn(plaats: Bouwplaats, schermen: Schermen, klokken: Klok
     [6.7, -16.4],
   ]);
   legGeleidelijn(plaats, vloer, [
-    [21.7, -4.1],
-    [17.8, -4.1],
+    [22.3, 0],
+    [17.8, 0],
   ]);
   borden(plaats);
   schermen.halbord('boven', [-9.4, HAL_Y, -31], 0);

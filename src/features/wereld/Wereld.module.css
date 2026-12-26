@@ -6,13 +6,21 @@
   --maat: min(1rem, max(16px, 5vw));
 
   container: wereld / inline-size;
-  overflow: hidden;
+  overflow: clip visible;
   background: #aebbd6;
   color: #0d1b4c;
   user-select: none;
 }
 
-.beeld,
+/* Een telefoon houdt soms ruimte vrij voor een balk die er niet is. Het beeld loopt daar door; de knoppen blijven erboven. */
+.beeld {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: max(100%, 100lvh);
+}
+
 .beeld canvas {
   display: block;
   width: 100%;
@@ -32,6 +40,11 @@
   left: 0;
   padding: 0 0.75rem;
   pointer-events: none;
+}
+
+/* Rechts blijft plaats voor de knoppen van de wereld. */
+.kop header > div {
+  margin-right: calc(1rem + 5.5 * var(--maat));
 }
 
 /* Eigen vlak achter de kop, zodat de tekst op elk beeld te lezen is. */
@@ -154,7 +167,6 @@ p.midden {
   }
 }
 
-.bericht,
 .tip {
   position: absolute;
   left: 50%;
@@ -169,112 +181,15 @@ p.midden {
   text-align: center;
   pointer-events: none;
   translate: -50%;
-}
-
-/* Bovenin, zodat er geen knop of duim overheen staat. */
-.bericht {
-  top: calc(4.25rem + env(safe-area-inset-top));
-}
-
-.tip {
-  bottom: calc(9.5 * var(--maat));
+  bottom: calc(2 * var(--maat) + env(safe-area-inset-bottom));
   animation: vervaag 0.6s 6s forwards;
 }
 
-.wissel {
-  position: absolute;
-  bottom: calc(1 * var(--maat) + env(safe-area-inset-bottom));
-  left: calc(0.75 * var(--maat));
-  width: calc(2.75 * var(--maat));
-  height: calc(2.75 * var(--maat));
-  padding: calc(0.5 * var(--maat));
-  border: 0;
-  border-radius: 50%;
-  background: rgb(8 20 48 / 72%);
-  color: #ffffff;
-}
-
-.wissel svg {
-  display: block;
-  fill: none;
-  stroke: currentcolor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.wissel[aria-pressed='true'] {
-  background: #ffcc33;
-  color: #0d1b4c;
-}
-
-.omkleden {
-  left: calc(4 * var(--maat));
-}
-
-.geluid {
-  left: calc(7.25 * var(--maat));
-}
-
-.kruis {
-  position: absolute;
-  right: calc(0.75 * var(--maat));
-  bottom: calc(5 * var(--maat) + env(safe-area-inset-bottom));
-  display: grid;
-  grid-template-columns: repeat(3, calc(3 * var(--maat)));
-  gap: calc(0.125 * var(--maat));
-}
-
-.zoom {
-  position: absolute;
-  bottom: calc(5 * var(--maat) + env(safe-area-inset-bottom));
-  left: calc(0.75 * var(--maat));
-  display: grid;
-  gap: calc(0.375 * var(--maat));
-}
-
-.kruis button,
-.zoom button {
-  width: calc(3 * var(--maat));
-  height: calc(3 * var(--maat));
-  border: 0;
-  border-radius: 50%;
-  background: rgb(8 20 48 / 72%);
-  color: #ffffff;
-  padding: 0;
-  font-size: calc(1.375 * var(--maat));
-  line-height: 1;
-  font-weight: 700;
-  touch-action: none;
-}
-
-.kruis button:active,
-.zoom button:active {
-  background: #ffcc33;
-  color: #0d1b4c;
-}
-
-.boven {
-  grid-area: 1 / 2;
-}
-
-.links {
-  grid-area: 2 / 1;
-}
-
-.onder {
-  grid-area: 2 / 2;
-}
-
-.rechts {
-  grid-area: 2 / 3;
-}
-
-/* Boven de tip: deze knoppen moet je altijd kunnen lezen en raken. */
+/* Boven het deel waar je duim stuurt: deze knoppen moet je altijd kunnen lezen en raken. */
 .landen {
-  position: absolute;
+  position: fixed;
   z-index: 1;
-  bottom: calc(11.5 * var(--maat) + env(safe-area-inset-bottom));
+  bottom: 46%;
   left: 50%;
   width: max-content;
   max-width: calc(100% - 2rem);

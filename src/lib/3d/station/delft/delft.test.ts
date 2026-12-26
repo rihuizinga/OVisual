@@ -54,7 +54,7 @@ const zonder = (...soorten: Vloersoort[]) =>
 const soortenOp = (navigatie: Navigatie, route: readonly Plaats[]) => new Set(route.map((punt) => navigatie.vloerBij(punt)?.soort));
 
 test('van elke ingang loop je naar beide perrons, via trappen en via roltrappen', () => {
-  expect(plekken('ingang')).toHaveLength(5);
+  expect(plekken('ingang')).toHaveLength(9);
   for (const weg of ['trap', 'roltrap'] as const) {
     const navigatie = zonder('lift', weg === 'trap' ? 'roltrap' : 'trap');
     for (const ingang of plekken('ingang')) {
@@ -209,7 +209,7 @@ test('wat je gebruikt meldt zich voor het geluid, op de plek waar het staat', ()
     return gehoord.map(({ wat }) => wat);
   };
   expect(klinkt('Kaartautomaat')).toEqual(['knop']);
-  expect(klinkt('Poortje')).toEqual(['kaartpiep']);
+  expect(klinkt('Poortje')).toEqual(['incheck']);
   expect(klinkt('Wastafel')).toEqual(['zeep', 'kraan']);
   expect(gehoord[1]!.sec).toBeGreaterThan(0);
   gehoord.length = 0;

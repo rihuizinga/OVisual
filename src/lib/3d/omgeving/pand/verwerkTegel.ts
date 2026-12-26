@@ -1,12 +1,13 @@
 import { maakBouwer, type Bouwer, type Plek3, type Verf } from './bouwer';
 import { zetDakdetail } from './dakdetail';
-import { meetDakkleur, metLuchtfoto } from './uiterlijk/dakkleur';
+import { meetDakkleur, metLuchtfoto, rustigDak } from './uiterlijk/dakkleur';
+import { verlaag, zetOpStraat } from './hoogte';
 import { metKaart, zoekKaartkleur } from './uiterlijk/kaart';
 import { zetMuur } from './muur/zetMuur';
 import { vindRijen } from './uiterlijk/rijen';
 import { kiesPandstijl, metKenmerk } from './uiterlijk/stijl';
 import {
-  KOZIJN, MATERIAAL, PLINT, RAAM, type Buurt, type Kleur, type Pandgegevens, type Pandstijl, type Raam,
+  KOZIJN, MATERIAAL, PLAT_VANAF, PLINT, RAAM, type Buurt, type Doorgang, type Kleur, type Pandgegevens, type Pandstijl, type Raam,
   type Tegeluitkomst, type Tegelvorm,
 } from './typen';
 import { toeval } from './uiterlijk/toeval';
@@ -14,6 +15,12 @@ import { meetPand, SOORT, type Muurvlak, type Pandvorm } from './vlakken';
 
 /** Tot zo ver van het midden krijgen daken goten, schoorstenen en installaties, en kijken we per raam of het past. */
 const DETAIL_M = 300;
+
+/**
+ * De bron levert elk gebouw ook als plat vlak op de grond. Onder een huis zie je dat niet, maar bij een fietsenstalling onder een
+ * plein dekt het de straat af. Alles wat lager is dan dit, tekenen we niet.
+ */
+const LAAGST_M = 0.6;
 
 const KAPELKLEUR: Kleur = [206, 203, 194];
 
@@ -47,7 +54,7 @@ function meetPanden(tegel: Tegelvorm): Pand[] {
 /** Plek op het dakvlak: langs de pannenrij en omhoog langs de helling, zodat pannen altijd goed liggen. */
 function dakplek([nx, ny, nz]: Plek3, [x, y, z]: Plek3, vorm: Pandvorm): [number, number] {
   const plat = Math.hypot(nx, nz);
-  if (ny > 0.985 || plat < 0.02) return [x - vorm.x, z - vorm.z];
+  if (ny > PLAT_VANAF || plat < 0.02) return [x - vorm.x, z - vorm.z];
   const [rx, rz] = [nx / plat, nz / plat];
   return [(x - vorm.x) * rz - (z - vorm.z) * rx, (y - vorm.grond) / plat];
 }
@@ -67,7 +74,7 @@ function raamBij(m: Muurvlak, { gegevens }: Pand, stijl: Pandstijl, nummer: numb
   return { raam: blind ? 'geen' : stijl.raam, goot: m.goot, kapel: false };
 }
 
-function zetVlakken(bouwer: Bouwer, pand: Pand, stijl: Pandstijl, { plek, index }: Tegelvorm) {
+function zetVlakken(bouwer: Bouwer, pand: Pand, stijl: Pandstijl, { plek, index }: Tegelvorm, doorgangen: readonly Doorgang[]) {
   const { nummer, vorm } = pand;
   const kozijn = 16 * KOZIJN[stijl.kozijn];
   const muurverf = (raam: Raam, onder: number, kapel: boolean): Verf => ({
@@ -86,7 +93,7 @@ function zetVlakken(bouwer: Bouwer, pand: Pand, stijl: Pandstijl, { plek, index 
   vorm.muren.forEach((m, i) => {
     const { raam, goot, kapel } = gevels[i]!;
     const verf = muurverf(raam, m.onder, kapel);
-    zetMuur({ bouwer, vorm, plek, index, nummer: i, delen: delen[i]!, goot, verf, raam, plint: stijl.plint, dichtbij });
+    zetMuur({ bouwer, vorm, plek, index, nummer: i, delen: delen[i]!, goot, verf, raam, plint: stijl.plint, dichtbij, doorgangen });
   });
   vorm.driehoeken.forEach((d, i) => {
     if (vorm.soort[i] !== SOORT.dak) return;
@@ -96,39 +103,29 @@ function zetVlakken(bouwer: Bouwer, pand: Pand, stijl: Pandstijl, { plek, index 
       const punt: Plek3 = [plek[p]!, plek[p + 1]!, plek[p + 2]!];
       const rand = vorm.rand.subarray(i * 9 + k * 3, i * 9 + k * 3 + 3) as unknown as number[];
       const [langs, omhoog] = dakplek(normaal, punt, vorm);
-      bouwer.hoek(punt, normaal, [langs, omhoog, normaal[1], vorm.grondvlak], rand, normaal[1] > 0.985 ? plat : schuin);
+      bouwer.hoek(punt, normaal, [langs, omhoog, normaal[1], vorm.grondvlak], rand, normaal[1] > PLAT_VANAF ? plat : schuin);
     }
   });
 }
 
-/** Zet gebouwen die van de bron te hoog werden terug naar hun echte hoogte. */
-function verlaag({ plek, gebouw, panden }: Tegelvorm, kenmerken: Buurt['kenmerken']) {
-  panden.forEach(({ bag }, nummer) => {
-    const hoogstens = kenmerken[bag]?.hoogstens;
-    if (hoogstens === undefined) return;
-    const hoogten = Array.from(gebouw.keys()).filter((i) => gebouw[i] === nummer).map((i) => i * 3 + 1);
-    const top = hoogten.reduce((laagst, i) => Math.min(laagst, plek[i]!), Infinity) + hoogstens;
-    for (const i of hoogten) plek[i] = Math.min(plek[i]!, top);
-  });
-}
-
 /** Maakt van kale driehoeken gebouwen met gevels en daken. Zuiver rekenwerk, zodat het op de achtergrond kan. */
-export function verwerkTegel(tegel: Tegelvorm, { kenmerken, kaart, foto }: Buurt): Tegeluitkomst {
+export function verwerkTegel(tegel: Tegelvorm, { kenmerken, kaart, foto, doorgangen = [] }: Buurt): Tegeluitkomst {
   const { plek, index } = tegel;
   const bouwer = maakBouwer(Math.ceil(index.length / 3) + 100);
   verlaag(tegel, kenmerken);
+  if (tegel.opStraat) zetOpStraat(tegel);
   const panden = meetPanden(tegel);
   const rijen = vindRijen(panden.map(({ gegevens }) => gegevens));
   panden.forEach((pand, i) => {
     const { vorm, gegevens, nummer } = pand;
-    if (kenmerken[gegevens.bag]?.weg) return;
+    if (kenmerken[gegevens.bag]?.weg || gegevens.hoogte < LAAGST_M) return;
     let stijl = kiesPandstijl(gegevens, rijen[i]!);
     if (foto) {
       stijl = metLuchtfoto(stijl, gegevens, meetDakkleur(foto, vorm, tegel, true), meetDakkleur(foto, vorm, tegel, false));
     }
     // Van zwak naar sterk bewijs: schatting, luchtfoto, kaart, en als laatste wat met de hand is vastgelegd.
-    stijl = metKenmerk(metKaart(stijl, zoekKaartkleur(kaart, gegevens)), kenmerken[gegevens.bag]);
-    zetVlakken(bouwer, pand, stijl, tegel);
+    stijl = metKenmerk(metKaart(rustigDak(stijl, gegevens), zoekKaartkleur(kaart, gegevens)), kenmerken[gegevens.bag]);
+    zetVlakken(bouwer, pand, stijl, tegel, doorgangen.filter(({ bag }) => bag === gegevens.bag));
     if (Math.hypot(vorm.x, vorm.z) < DETAIL_M) zetDakdetail({ bouwer, gebouw: nummer, pand: gegevens, stijl, vorm, plek, index });
   });
   return bouwer.klaar();

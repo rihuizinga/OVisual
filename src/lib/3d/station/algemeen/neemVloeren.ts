@@ -1,4 +1,5 @@
 import type { Werk } from '../../navigatie/werk';
+import type { Stationstrap } from '../../navigatie';
 import type { Punt } from '../../spoor/spoorpad';
 import { ligtBinnen } from '../basis/vlakzoeker';
 import type { Vloer } from '../../wereld/typen';
@@ -15,6 +16,8 @@ export interface Genomen {
   los: string[];
   /** Namen van alle vloeren die met een perron verbonden zijn. */
   bereikbaar: ReadonlySet<string>;
+  /** Vloeren die zonder trap of lift in elkaar overlopen, bij hun naam. */
+  gelijkvloers: ReadonlySet<string>[];
 }
 
 /**
@@ -67,7 +70,9 @@ export function* neemVloeren(plaats: Bouwplaats, kaart: Stationskaart, liften: r
   const verbonden = metLiften(buren, liften, vraag, blijft);
   const groep = grootsteGroep(verbonden, blijft);
   const gebruikt = new Set(over.filter(({ soort }) => soort === 'trap').map(trapVan));
-  const bekend = kaart.trappen.map((trap, i) => naarKaarttrap(trap, `trap:${i}`, stelsel)).filter(({ id }) => gebruikt.has(id));
+  const isVerlengd = ({ lijn: [voet] }: Stationstrap) => kaart.verlengd.some(([x, z]) => Math.hypot(x - voet![0], z - voet![2]) < 0.1);
+  const bekend = kaart.trappen.map((trap, i) => naarKaarttrap(trap, `trap:${i}`, stelsel, isVerlengd(trap)))
+    .filter(({ id }) => gebruikt.has(id));
 
   yield;
   const { trappen: nieuw, los } = yield* schatTrappen(kaart, over, groep);
@@ -82,5 +87,7 @@ export function* neemVloeren(plaats: Bouwplaats, kaart: Stationskaart, liften: r
   // Een geschatte trap maakt ook alles bereikbaar wat al aan dat perron vastzat, zoals het pad naar de straat.
   const perrons = new Set(kaart.perrons.filter(({ id, klein }) => !klein && !los.includes(id)).map(({ id }) => id));
   const erbij = maakGroepen(verbonden, blijft).filter((lid) => [...lid].some(({ id }) => perrons.has(id)));
-  return { trappen, los, bereikbaar: new Set([groep, ...erbij].flatMap((lid) => [...lid].map(({ id }) => id))) };
+  const namen = (lid: ReadonlySet<Vloer>) => new Set([...lid].map(({ id }) => id));
+  const gelijkvloers = maakGroepen(buren, (vloer) => blijft(vloer) && vloer.soort !== 'trap').map(namen);
+  return { trappen, los, gelijkvloers, bereikbaar: new Set([groep, ...erbij].flatMap((lid) => [...lid].map(({ id }) => id))) };
 }

@@ -1,7 +1,7 @@
 import { fluitje, koffie, telefoon } from '../klank/ding';
 import { bank } from '../klank/mensen';
 import { blikval, kaartautomaat, kloktik, koppelen, liftstem, omroepzoem, tunnelwind } from '../klank/omgeving';
-import { kaartpiep, liftbel, poortje } from '../klank/station';
+import { geweigerd, incheck, kaartpiep, liftbel, poortalarm, poortje, uitcheck } from '../klank/station';
 import { deurpiep, schuifdeur } from '../klank/trein';
 import { kort, LAAG, lus, type Soort } from './soort';
 
@@ -16,8 +16,14 @@ export const STATION = {
   deurDicht: kort('Treindeur schuift dicht en valt in het slot', 'een treindeur gaat dicht', [2.5, 25, 0.46],
     (rate, zaad) => schuifdeur(rate, true, zaad), { belang: 2.2 }),
   liftbel: kort('Belletje van de lift', 'de lift is er', [2.5, 25, 0.4], liftbel, { vast: true }),
-  kaartpiep: kort('Piepje van de incheckpaal', 'iemand checkt in of uit', [2.5, 18, 0.34], kaartpiep, { vast: true }),
+  kaartpiep: kort('Piepje van de kaartautomaat', 'de automaat drukt je kaartje', [2.5, 18, 0.34], kaartpiep, { vast: true }),
+  incheck: kort('Twee tonen omhoog', 'iemand checkt in bij een poortje of paal', [2.5, 18, 0.36], incheck, { vast: true, belang: 1.3 }),
+  uitcheck: kort('Drie tonen omlaag', 'iemand checkt uit bij een poortje of paal', [2.5, 18, 0.36], uitcheck, { vast: true, belang: 1.3 }),
+  geweigerd: kort('Twee keer een lage zoemer', 'het poortje of de kaart werkt niet mee', [2.5, 18, 0.38], geweigerd,
+    { vast: true, belang: 1.5 }),
   poortje: kort('Deurtjes van een poortje', 'een poortje gaat open of dicht', [2.5, 18, 0.45], poortje, { rate: LAAG, belang: 0.8 }),
+  poortalarm: kort('Twee tonen om en om, drie tellen lang', 'iemand springt over een poortje of glipt mee', [3, 26, 0.55], poortalarm,
+    { vast: true, rate: LAAG, belang: 2.3 }),
   telefoon: kort('Telefoon gaat over', 'iemand wordt gebeld', [2.5, 16, 0.3], telefoon, { vast: true }),
   koffie: kort('Koffieapparaat: malen, pompen en een straaltje', 'de koffieautomaat zet koffie', [2.5, 14, 0.42], koffie, { belang: 0.9 }),
   bank: kort('Iemand gaat zitten, het hout kraakt', 'iemand gaat op een bank zitten', [2.5, 10, 0.34], bank, { belang: 0.7 }),

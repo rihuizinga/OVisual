@@ -87,8 +87,8 @@ describe('een volle tas', () => {
 
 it('zegt na het betalen waar je spullen zijn', () => {
   const bon = { nummer: 1, producten: [], bedrag: { spullen: 0, statiegeld: 0, tas: 0, totaal: 0 }, betaald: 'pas' } as const;
-  expect(meldGekocht(['cola'], bon)).toBe('Betaald met speelgeld. Cola zit in je tas.');
+  expect(meldGekocht(['cola'], bon)).toBe('Betaald met speelgeld. In je tas: cola.');
   expect(meldGekocht(['cola', 'appel'], bon)).toBe('Betaald met speelgeld. Alles zit in je tas.');
   expect(meldGekocht([], bon)).toBe('Betaald met speelgeld. Je bestelling wordt gemaakt.');
-  expect(meldGekocht(['cappuccino'], null)).toBe('Cappuccino zit in je tas.');
+  expect(meldGekocht(['cappuccino'], null)).toBe('In je tas: cappuccino.');
 });

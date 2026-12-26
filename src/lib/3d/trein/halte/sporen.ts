@@ -1,18 +1,35 @@
-import * as THREE from 'three';
-import { zelfdeSpoor } from '@/lib/spoor';
-import type { Plattegrond, TreinOpPerron, Vertrek } from '@/services/ov/types';
-import { zetGloed } from '../../licht/lampen';
+import type { Coordinaat, Plattegrond, Stopmoment, TreinOpPerron, Vertrek } from '@/services/ov/types';
 import type { maakAfval } from '../../wereld/afval/afval';
-import type { Navigatie, Stand } from '../../wereld/typen';
+import type { Navigatie, Plaats, Stand } from '../../wereld/typen';
+import type { Treinwereld } from '../treinwereld';
 import { laadTreinwereld } from '../voorwerk';
 import { maakBanen, type Haltestation } from './banen';
-import { maakHaltedienst } from './haltedienst';
-import { maakHaltewacht } from './haltegeluid';
-import { maakHaltetrein, type Haltetrein } from './haltetrein';
+import { maakBezetting, type Bezet } from './bezetting';
+import { maakHaltedienst, OVERNAME_M } from './haltedienst';
+import type { Haltetrein } from './haltetrein';
 import type { Komend } from './kiesTreinen';
+import type { Reisplan, Ritbron, Volgende } from './meereis';
+import type { Aankomst } from './onderweg';
 
 /** Lukt een trein niet, dan proberen we diezelfde rit zo lang niet opnieuw. */
 const OPNIEUW_MS = 60_000;
+/** Zo ver voor de stopplek kijken we waar een rijdende trein vandaan komt. */
+const RICHTING_M = 300;
+
+/** Even ver voorbij `hier` als `eerder` ervoor lag. */
+const verderop = (eerder: Coordinaat, hier: Coordinaat): Coordinaat => ({ lat: 2 * hier.lat - eerder.lat, lng: 2 * hier.lng - eerder.lng });
+
+/** Alles om buiten het station verder te rijden met dezelfde trein. */
+export interface Overdracht {
+  trein: Treinwereld;
+  type: string;
+  naam: string;
+  plan: Reisplan;
+  /** Waar de speler nu is. */
+  ik: Plaats;
+  /** Zoveel meter is de trein al van zijn stopplek. */
+  langs: number;
+}
 
 export interface Treinopzet {
   station: Haltestation;
@@ -24,80 +41,86 @@ export interface Treinopzet {
   loop: (doel: Stand) => void;
   /** Het afval van de wereld, en hoe de speler daarin heet. */
   afval?: { wereld: ReturnType<typeof maakAfval>; ik: string };
-  /** Mag een trein vertrekken met de speler erin? Zonder dit wacht hij tot de speler is uitgestapt. */
-  magMee?: boolean;
+  /** Zoekt het volgende station en de weg ernaartoe. Zonder deze bron wacht elke trein tot de speler is uitgestapt. */
+  rit?: Ritbron;
+  /** Kan de wereld dit station bouwen? Alleen dan vertrekt een trein met de speler erin. */
+  magMee?: (volgende: Volgende) => boolean;
+  /** De speler is met deze trein het station uit; hierna is de trein van `maakOnderweg`. */
+  bijMeerijden?: (overdracht: Overdracht) => void;
   /** Nieuwe trein in de wereld of juist weg, bijvoorbeeld voor het geluid (`voegTreinToe`). */
   bijTrein?: (trein: Haltetrein, komt: boolean) => void;
 }
 
-export interface Bezet {
-  spoor: string;
-  rit: string;
-  halte: ReturnType<typeof maakHaltetrein> | null;
-  wacht: ReturnType<typeof maakHaltewacht> | null;
-  haalVloerWeg: (() => void) | null;
-  /** Laatst gemelde vertrektijd; na het vertrek noemt NS de trein niet meer. */
-  verwacht: number;
+/** Een trein die al reed heeft geen regel op het vertrekbord nodig; op het eindpunt is die er ook niet. */
+function alsVertrek({ plan: { etappe, volgende }, naam }: Aankomst, stop: Stopmoment): Vertrek {
+  const [soort, bestemming] = naam.split(' naar ') as [string, string];
+  return {
+    rit: etappe.ritnummer!, naam: soort, bestemming, vervoerder: etappe.vervoerder, via: [], richting: null, meldingen: [], reden: null,
+    gepland: stop.gepland, verwacht: stop.verwacht, spoor: volgende.spoor, spoorGewijzigd: false, vervalt: false, opStation: false,
+  };
 }
 
-/** Houdt bij welke trein op welk spoor hoort, laadt hem op tijd en ruimt hem weer op. `klok` is de tijd van de wereld. */
-export function maakSporen({ station, plattegrond, haalTrein, afval, magMee = false, bijTrein }: Treinopzet, klok: () => number) {
-  const groep = new THREE.Group();
-  const zoekBaan = maakBanen(station, plattegrond);
-  const bezet: Bezet[] = [];
+/** Laadt treinen op tijd en zet ze op hun spoor, ook een trein die al rijdt met de speler erin. */
+export function maakSporen(opzet: Treinopzet, klok: () => number) {
+  const { station, plattegrond, haalTrein, afval } = opzet;
+  const bezetting = maakBezetting(opzet, klok);
+  const { bezet } = bezetting;
+  const banen = maakBanen(station, plattegrond);
   const mislukt = new Map<string, number>();
-  let [gestopt, lampen] = [false, 1];
-
-  function haalWeg(plek: Bezet) {
-    bezet.splice(bezet.indexOf(plek), 1);
-    plek.haalVloerWeg?.();
-    if (!plek.halte) return;
-    const { stand } = plek.halte;
-    bijTrein?.(stand, false);
-    groep.remove(stand.trein.groep);
-    stand.trein.opruimen();
-  }
+  let gestopt = false;
 
   async function bouw(komend: Komend, plek: Bezet, staatAl: boolean) {
     const magNog = () => !gestopt && bezet.includes(plek);
     const gemeld = await haalTrein(komend.vertrek);
     const trein = gemeld && await laadTreinwereld(gemeld, { basis: station.basis, naam: `trein-${plek.rit}` }, magNog);
     if (!trein) throw new Error('Van deze trein is geen tekening');
-    const baan = zoekBaan(komend.spoor, komend.richting, trein);
+    const baan = banen.zoek(komend.spoor, komend.richting, trein);
     if (!baan) {
       trein.opruimen();
       throw new Error('Dit spoor staat niet op de kaart');
     }
-    const dienst = maakHaltedienst(plek.verwacht, klok(), staatAl);
-    plek.halte = maakHaltetrein({ komend, type: gemeld.delen[0]?.type ?? '', trein, baan, dienst, magMee });
-    plek.wacht = maakHaltewacht(trein);
     if (afval) trein.koppelAfval(afval.wereld, afval.ik);
-    zetGloed(trein.groep, lampen);
-    groep.add(trein.groep);
-    bijTrein?.(plek.halte.stand, true);
+    plek.type = gemeld.delen[0]?.type ?? '';
+    bezetting.zetIn(plek, trein, baan, maakHaltedienst(plek.verwacht, klok(), { staatAl }));
   }
 
   return {
-    groep, bezet, haalWeg,
+    ...bezetting,
+    kent: banen.kent,
     /** `staatAl`: je komt net binnen, dus een trein die er al hoort te staan, staat er meteen. */
     laad(komend: Komend, staatAl: boolean) {
-      const { rit, verwacht } = komend.vertrek;
-      const plek: Bezet = { spoor: komend.spoor, rit, halte: null, wacht: null, haalVloerWeg: null, verwacht: Date.parse(verwacht) };
-      bezet.push(plek);
+      const { rit } = komend.vertrek;
+      const plek = bezetting.houdVrij(komend.spoor, komend.vertrek);
       bouw(komend, plek, staatAl).catch(() => {
         mislukt.set(rit, klok());
-        if (bezet.includes(plek)) haalWeg(plek);
+        if (bezet.includes(plek)) bezetting.haalWeg(plek);
       });
     },
-    kan: (rit: string) => klok() - (mislukt.get(rit) ?? -Infinity) > OPNIEUW_MS && !bezet.some((plek) => plek.rit === rit),
-    isBezet: (nummer: string) => bezet.some(({ spoor }) => zelfdeSpoor(spoor, nummer)),
-    zetLampen(sterkte: number) {
-      lampen = sterkte;
-      zetGloed(groep, sterkte);
+    /** Neemt een rijdende trein over. Null als zijn spoor hier niet op de kaart staat. */
+    neemOver(aankomst: Aankomst, vertrekken: readonly Vertrek[]): { plaats: Plaats; draai: number } | null {
+      const { trein, type, lokaal, hoek, plan: { etappe, baan, stops, volgende } } = aankomst;
+      const vertrek = vertrekken.find(({ rit }) => rit === etappe.ritnummer);
+      trein.zetBasis(station.basis);
+      const gevonden = banen.zoek(volgende.spoor, verderop(baan.plek(baan.stops[1]! - RICHTING_M), baan.plek(baan.stops[1]!)), trein);
+      if (!gevonden) return null;
+      for (const plek of bezet.filter(({ spoor }) => spoor === volgende.spoor)) bezetting.haalWeg(plek);
+      const plek = bezetting.houdVrij(volgende.spoor, vertrek ?? alsVertrek(aankomst, stops[1]!));
+      plek.type = type;
+      const halte = bezetting.zetIn(plek, trein, gevonden, maakHaltedienst(plek.verwacht, klok(), { vanaf: OVERNAME_M }));
+      halte.leg(klok());
+      return { plaats: trein.naarWereld(lokaal), draai: trein.hoekInWereld(lokaal.langs, 0) - hoek };
     },
+    /** Uit beeld: weg ermee, of met de speler aan boord verder naar het volgende station. */
+    rijdUit(plek: Bezet, langs: number, speler: Plaats | undefined) {
+      if (!speler) return bezetting.haalWeg(plek);
+      const [plan, { type, naam }] = [plek.meereis.plan(), plek];
+      const trein = plan && opzet.bijMeerijden ? bezetting.geefDoor(plek) : null;
+      if (trein) opzet.bijMeerijden!({ trein, type, naam, plan: plan!, ik: speler, langs });
+    },
+    kan: (rit: string) => klok() - (mislukt.get(rit) ?? -Infinity) > OPNIEUW_MS && !bezet.some((plek) => plek.rit === rit),
     opruimen() {
       gestopt = true;
-      for (const plek of [...bezet]) haalWeg(plek);
+      for (const plek of [...bezet]) bezetting.haalWeg(plek);
     },
   };
 }

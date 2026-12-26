@@ -4,6 +4,8 @@ import { maakTas } from '@/lib/winkel/tas';
 import { vastToeval } from '@/lib/winkel/test/hulp';
 import { maakNavigatie } from '../../../navigatie';
 import { bouwStationswereld } from '../../../station/bouwStationswereld';
+import { laadKaart, type Proefcode } from '../../../station/algemeen/proef/laad';
+import type { Stationswereld } from '../../../station/typen';
 import { meetSporen } from '../../../station/delft/plan';
 import kaart from '../../../station/delft/testkaart.json';
 import { maakAfval } from '../../../wereld/afval/afval';
@@ -41,13 +43,30 @@ export function zetKlok(tijd: string) {
 }
 
 /** Het echte station Delft met onze winkels, en een speler die er loopt zoals in de app. */
-export function maakDelft(zaad = 4, drukte = 1, rustig = false) {
+export function maakDelft(zaad = 4, drukte = 1, rustig = false, poortjesDicht = false) {
   const plattegrond = kaart as unknown as Plattegrond;
-  const station = bouwStationswereld(plattegrond, 'DT', { voorzieningen, eigenInrichting: isWerkendeWinkel })!;
+  const station = bouwStationswereld(plattegrond, 'DT', { voorzieningen, eigenInrichting: isWerkendeWinkel, poortjesDicht })!;
   const { stelsel } = meetSporen(plattegrond)!;
   const navigatie = maakNavigatie(station);
   const stoep = STOEP.map(([v, u]) => stelsel.naarWereld(v, u));
   navigatie.voegToe({ vloeren: [{ id: 'stoep', soort: 'straat', vlak: stoep, hoogte: () => 0 }] });
+  return speelStation(station, navigatie, { zaad, drukte, rustig });
+}
+
+/** Een ander echt station, met de winkels die daar volgens de bron zijn. */
+export function maakAnder(code: Proefcode, zaad = 4) {
+  const { plattegrond, voorzieningen: daar } = laadKaart(code);
+  const station = bouwStationswereld(plattegrond, code, { algemeen: true, voorzieningen: daar, eigenInrichting: isWerkendeWinkel })!;
+  return speelStation(station, maakNavigatie(station), { zaad, drukte: 1, rustig: false });
+}
+
+interface Speelkeuze {
+  zaad: number;
+  drukte: number;
+  rustig: boolean;
+}
+
+function speelStation(station: Stationswereld, navigatie: ReturnType<typeof maakNavigatie>, { zaad, drukte, rustig }: Speelkeuze) {
   const [tas, meldingen, diensten] = [maakTas(), [] as string[], [] as Dienstmoment[]];
   const ingang = station.plekken.find(({ soort }) => soort === 'ingang')!;
   const buiten = { ...ingang, ...navigatie.stap(ingang, -Math.sin(ingang.hoek) * 5, Math.cos(ingang.hoek) * 5) };

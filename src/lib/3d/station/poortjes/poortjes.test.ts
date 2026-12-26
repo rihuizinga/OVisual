@@ -16,7 +16,7 @@ afterAll(() => vi.restoreAllMocks());
 const WEG: Plaats = { x: 0, y: 500, z: 0 };
 const HZ = 20;
 
-function maakProef(code: 'DT' | 'UT') {
+function maakProef(code: 'DT' | 'UT' | 'GV') {
   const bron = code === 'DT' ? { plattegrond: kaart as unknown as Plattegrond, voorzieningen: [] } : laadKaart(code);
   const station = bouwStationswereld(bron.plattegrond, code, { voorzieningen: bron.voorzieningen, algemeen: true, poortjesDicht: true })!;
   const navigatie = maakNavigatie(station);
@@ -158,7 +158,7 @@ describe('Delft', () => {
     doe('poortje-1-in', 'Inchecken');
     wacht(1, sta);
     expect([poort.open!(), station.poorten.ingecheckt()]).toEqual([true, true]);
-    expect(klanken).toEqual(['kaartpiep', 'poortje']);
+    expect(klanken).toEqual(['incheck', 'poortje']);
     const [x, z] = poort.poort!.richting;
     wacht(1, { x: sta.x + x * 1.45, y: sta.y, z: sta.z + z * 1.45 });
     wacht(1, { x: sta.x + x * 3.2, y: sta.y, z: sta.z + z * 3.2 });
@@ -169,16 +169,27 @@ describe('Delft', () => {
   test('je checkt uit bij een ander poortje, en bij omkeren zonder door te lopen ook', () => {
     const { station, namen, wacht, doe, ding } = proef;
     expect(namen('poortje-13-uit')).toEqual(['Uitchecken']);
+    const klanken: string[] = [];
+    const stil = station.bijGebeurtenis((wat) => void klanken.push(wat));
     doe('poortje-13-uit', 'Uitchecken');
     expect(station.poorten.ingecheckt()).toBe(false);
     wacht(9);
     expect(namen('poortje-13-uit')).toEqual(['Poortje openen']);
+    expect(klanken[0]).toBe('uitcheck');
     doe('poortje-2-in', 'Inchecken');
-    expect(namen('poortje-2-in')).toEqual(['Uitchecken']);
+    expect([namen('poortje-2-in'), ding('poortje-2-in').reden!()]).toEqual([[], 'Loop maar door']);
+    wacht(9);
+    expect(namen('poortje-2-in')).toEqual(['Doorlopen', 'Uitchecken']);
     doe('poortje-2-in', 'Uitchecken');
     expect([station.poorten.ingecheckt(), ding('poortje-2-in').reden!()]).toEqual([false, null]);
     wacht(2);
     expect(namen('poortje-2-in')).toEqual(['Inchecken']);
+    // Zonder reis mag je er wel uit, maar je hoort dat er iets niet klopt.
+    klanken.length = 0;
+    doe('poortje-13-uit', 'Poortje openen');
+    wacht(9);
+    expect(klanken[0]).toBe('geweigerd');
+    stil();
   });
 
   test('tegen een rood kruis in gaat niemand, en bij het brede poortje wacht je op elkaar', () => {
@@ -202,6 +213,36 @@ describe('Delft', () => {
     stil();
   });
 
+  test('wie wegvliegt is stil uitgecheckt en houdt geen poortje bezet', () => {
+    const { station, vloer, namen, wacht, doe } = proef;
+    const gehoord: string[] = [];
+    const stil = [station.poorten.luister((wat) => void gehoord.push(wat)), station.bijGebeurtenis((wat) => void gehoord.push(wat))];
+    doe('poortje-2-in', 'Inchecken');
+    station.poorten.gaDoor(vloer('poortje-1'), { plek: WEG }, true);
+    gehoord.length = 0;
+    station.poorten.vergeetReis();
+    expect([station.poorten.ingecheckt(), gehoord]).toEqual([false, []]);
+    wacht(2);
+    expect([vloer('poortje-1').open!(), vloer('poortje-2').open!()]).toEqual([false, false]);
+    expect(namen('poortje-2-in')).toEqual(['Inchecken']);
+    // Ook "net uitgecheckt" is vergeten: aan de binnenkant heet het weer gewoon openen.
+    expect(namen('poortje-13-uit')).toEqual(['Poortje openen']);
+    stil.forEach((stop) => stop());
+  });
+
+  test('wie met de trein aankomt, neemt stil mee dat hij al was ingecheckt', () => {
+    const { station, namen, doe, wacht } = proef;
+    const gehoord: string[] = [];
+    const stil = [station.poorten.luister((wat) => void gehoord.push(wat)), station.bijGebeurtenis((wat) => void gehoord.push(wat))];
+    station.poorten.neemReisOver(true);
+    expect([station.poorten.ingecheckt(), gehoord, namen('poortje-13-uit')]).toEqual([true, [], ['Uitchecken']]);
+    doe('poortje-13-uit', 'Uitchecken');
+    expect(station.poorten.ingecheckt()).toBe(false);
+    station.poorten.vergeetReis();
+    wacht(2);
+    stil.forEach((stop) => stop());
+  });
+
   test('twintig mensen lopen in en uit, allemaal op hun eigen beurt door een poortje', () => {
     const { station } = proef;
     const ingangen = station.plekken.filter(({ soort }) => soort === 'ingang');
@@ -214,8 +255,8 @@ describe('Delft', () => {
   }, 120_000);
 });
 
-test('Utrecht: ook daar kom je alleen met inchecken binnen', () => {
-  const proef = maakProef('UT');
+test.each([['Utrecht', 'UT'], ['Den Haag HS', 'GV']] as const)('%s: ook daar kom je alleen met inchecken binnen', (_, code) => {
+  const proef = maakProef(code);
   const { station, navigatie } = proef;
   const perron = station.plekken.find(({ soort }) => soort === 'wachtplek')!;
   const ingangen = station.plekken.filter(({ soort }) => soort === 'ingang');

@@ -1,0 +1,53 @@
+.kruis {
+  position: absolute;
+  right: calc(0.75 * var(--maat));
+  bottom: calc(1 * var(--maat) + env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: repeat(3, calc(3 * var(--maat)));
+  gap: calc(0.125 * var(--maat));
+}
+
+.zoom {
+  position: absolute;
+  bottom: calc(1 * var(--maat) + env(safe-area-inset-bottom));
+  left: calc(0.75 * var(--maat));
+  display: grid;
+  gap: calc(0.375 * var(--maat));
+}
+
+.kruis button,
+.zoom button {
+  width: calc(3 * var(--maat));
+  height: calc(3 * var(--maat));
+  border: 0;
+  border-radius: 50%;
+  background: rgb(8 20 48 / 72%);
+  color: #ffffff;
+  padding: 0;
+  font-size: calc(1.375 * var(--maat));
+  line-height: 1;
+  font-weight: 700;
+  touch-action: none;
+}
+
+.kruis button:active,
+.zoom button:active {
+  background: #ffcc33;
+  color: #0d1b4c;
+}
+
+.boven {
+  grid-area: 1 / 2;
+}
+
+.links {
+  grid-area: 2 / 1;
+}
+
+.onder {
+  grid-area: 2 / 2;
+}
+
+.rechts {
+  grid-area: 2 / 3;
+}

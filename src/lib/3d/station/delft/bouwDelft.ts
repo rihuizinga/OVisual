@@ -1,3 +1,4 @@
+import type { Seizoen } from '@/lib/tijd/seizoen';
 import type { Plattegrond, Voorziening } from '@/services/ov/types';
 import type { Werk } from '../../navigatie/werk';
 import type { Punt } from '../../spoor/spoorpad';
@@ -17,6 +18,7 @@ import { bouwLift } from '../verticaal/lift';
 import { bouwRoltrappen } from '../verticaal/roltrap';
 import { bouwTrap } from '../verticaal/trap';
 import { bouwGevel } from './gevel';
+import { bouwGang } from './ingang/gang';
 import { bouwGewelf } from './gewelf';
 import { richtHalIn } from './halinrichting';
 import { bouwPerron, bouwTunnel } from './perrons';
@@ -32,10 +34,12 @@ import {
   type Sporenplan,
   TUSSEN_Y,
 } from './plan';
-import { bouwSchil } from './schil';
+import { bouwSchil, VIDEHEKKEN } from './schil';
 import { bouwSpoorwerk } from './spoorwerk';
 import { bouwFietsplaats, HELLINGGAT } from './stalling';
 import { bouwTunnelwerk } from './tunnelwerk';
+import { zetRoltrappalen } from './versiering/roltrappalen';
+import { versierWinter } from './versiering/winter';
 import { bouwVoorplein } from './voorplein';
 import { bouwWinkels, PANDEN, vloergaten } from './winkels';
 import { pandgat, type Pandkeuze } from '../winkels/bouwPand';
@@ -48,6 +52,8 @@ function* bouwVerbindingen(plaats: Bouwplaats): Werk<Map<string, Punt[][]>> {
   const meld = (id: string, vlak: Punt[]) => dicht.set(id, [...(dicht.get(id) ?? []), vlak]);
   plaats.laag = 'onder';
   const banden = [...boven, ...onder];
+  zetRoltrappalen(plaats);
+  plaats.laag = 'onder';
   bouwRoltrappen(plaats, banden).forEach((vlak, i) => meld(banden[i]!.vloerOnder, vlak));
   for (const trap of maakTrappen()) {
     yield;
@@ -101,8 +107,8 @@ function* legPerrons(
   }
 }
 
-/** Met de rug tegen het glas van het stadskantoor: uit de loop, en je hoort hem door de hele hal. */
-const PIANO = { v: 7.8, y: 0, u: -39.34, graden: 0 };
+/** Vrij in de hal, naast de looproutes. Wie speelt kijkt naar AH to go en Starbucks, en je hoort hem door de hele hal. */
+const PIANO = { v: 1.2, y: 0, u: -36, graden: 300 };
 
 interface Bouwstof {
   plattegrond: Plattegrond;
@@ -110,34 +116,39 @@ interface Bouwstof {
   voorzieningen: readonly Voorziening[];
   eigenInrichting?: Pandkeuze['eigenInrichting'];
   poortjesDicht: boolean;
+  seizoen: Seizoen;
+  /** Alles staat stil, voor wie om minder beweging vraagt. */
+  rustig: boolean;
 }
 
-/** Bouwt station Delft. Geeft null als de kaart niet de verwachte twee perrons en vier sporen heeft. */
-export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrichting, poortjesDicht }: Bouwstof) {
-  const plan = meetSporen(plattegrond);
-  if (!plan) return null;
-  const plaats = new Bouwplaats(plan.stelsel, materialen, catalogus, new Bordenvel());
-  plaats.poortjesDicht = poortjesDicht;
-  const { licht } = materialen;
+/** Waar binnen het licht brandt: de hal tot en met de gang naar de noordingang, en de perrons. */
+function zetLicht({ licht }: Stationsmaterialen) {
   licht.onderY.value = -0.15;
-  licht.halMin.value.set(-28, 0, -46.5);
+  licht.halMin.value.set(-28, 0, -91.1);
   licht.halMax.value.set(23.3, 9.3, 18);
   licht.verlicht.value.set(-92, 253);
   licht.spiegelTot.value = PERRONVLOER_Y + 0.5;
   licht.lamplijn.value.set(PLAFOND_Y - PERRONVLOER_Y, 3.7, 1);
+}
+
+/** Bouwt station Delft. Geeft null als de kaart niet de verwachte twee perrons en vier sporen heeft. */
+export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrichting, poortjesDicht, seizoen, rustig }: Bouwstof) {
+  const plan = meetSporen(plattegrond);
+  if (!plan) return null;
+  const plaats = new Bouwplaats(plan.stelsel, materialen, catalogus, new Bordenvel());
+  plaats.poortjesDicht = poortjesDicht;
+  zetLicht(materialen);
 
   const [schermen, klokken, deurwerk] = [maakSchermen(plaats, 4), maakKlokken(plaats), maakDeuren(plaats)];
   const rolluiken = maakRolluiken(plaats);
-  bouwSchil(
-    plaats,
-    [...PANDEN.map((pand) => pandgat(plaats, pand)), ...vloergaten(voorzieningen)],
-  );
+  bouwSchil(plaats, [...PANDEN.map((pand) => pandgat(plaats, pand)), ...vloergaten(voorzieningen)]);
   yield;
   const stalling = bouwFietsplaats(plaats, voorzieningen.some(({ naam }) => /ov-fiets/i.test(naam)));
   yield;
   yield* bouwGewelf(plaats);
   yield;
   bouwGevel(plaats, deurwerk);
+  bouwGang(plaats);
   yield;
   bouwWinkels(plaats, voorzieningen, { rolluiken, eigenInrichting, deurwerk });
   yield;
@@ -156,7 +167,8 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
   yield* legPerrons(plaats, plan, dicht, schermen, klokken);
   yield;
   const { poorten } = maakBediening(plaats);
-  schermen.bouw();
+  versierWinter(plaats, VIDEHEKKEN, seizoen, rustig);
+  schermen.bouw(seizoen.winter ? { rustig } : null);
   klokken.bouw();
   deurwerk.bouw();
   rolluiken.bouw();

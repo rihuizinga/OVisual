@@ -33,11 +33,15 @@ export function* maakMensenbeeld({ aantal, toeval, wie, draagt }: Opzet) {
   const figuren = maakPersonages(uiterlijken, { detail: DETAIL });
   const erWas = uiterlijken.map(() => true);
   const handen = uiterlijken.map((_, i) => maakHand(() => draagt(i)));
+  const stappers: Winkelmens[] = [];
   yield;
   return {
     groep: figuren.groep,
+    /** Bij wie er in dit beeld een voet neerkwam. */
+    stappers: stappers as readonly Winkelmens[],
     ververs(sec: number, oog: Plaats, speler: Plaats) {
       let iemand = false;
+      stappers.length = 0;
       erWas.forEach((was, i) => {
         const mens = wie(i);
         iemand ||= mens !== null;
@@ -47,6 +51,7 @@ export function* maakMensenbeeld({ aantal, toeval, wie, draagt }: Opzet) {
           figuren.houd(i, handen[i]!.ding());
           const toon = mens && !staatVoorHetBeeld(oog, speler, mens.houding);
           figuren.zet(i, toon ? mens.houding : VER_WEG, sec);
+          if (toon && figuren.landt(i)) stappers.push(mens);
         }
         erWas[i] = mens !== null;
       });

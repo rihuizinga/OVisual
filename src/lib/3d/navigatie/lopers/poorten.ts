@@ -2,6 +2,7 @@ import type { Navigatie, Plaats, Vloer } from '../../wereld/typen';
 import { opzij, poortmaat, voorbij, type Poortmaat } from '../vloeren/poort';
 import type { Drukte } from './drukte';
 import type { Loper, Voortgang } from './loper';
+import { isSchacht } from './liftrit';
 import { draaiNaar, loopNaar } from './lopen';
 
 /** Zo ver vooruit kies je een poortje, en zo ver opzij wil je er een ander nemen. */
@@ -13,9 +14,14 @@ const ZELFDE_RIJ_M = 0.5;
 const VOOR_M = 0.45;
 const NA_M = 0.4;
 const BIJ_M = 0.25;
+/** Staan er mensen in de weg, dan steek je na een paar seconden je arm uit naar de lezer. */
+const REIK_M = 0.7;
+const REIK_SEC = 4;
 /** In de rij: afstand tot wie voor je staat. Bij een poortje voor twee kanten blijft er plek over voor wie eruit komt. */
 const RIJ_M = 0.75;
 const RUIMTE_M = 0.9;
+/** Komt de rij tot in een lift, dan staat de rest naast het midden: opzij, en hoeveel plekken naar achteren. */
+const NAAST_RIJ = [[0.85, 0], [-0.85, 0], [0.85, 1], [-0.85, 1]] as const;
 /** Wie voor je staat telt als zoveel meter omlopen, en iemand van de andere kant als meer. */
 const WACHT_M = 2.5;
 const TEGEN_M = 4;
@@ -87,7 +93,10 @@ function volgendePoort(poorten: readonly Poort[], { plek, route, volgende }: Lop
       const hier = { x: van.x + ((naar.x - van.x) * m) / (lang || 1), y: van.y, z: van.z + ((naar.z - van.z) * m) / (lang || 1) };
       const poort = dichtbij.find(({ maat }) => erin(maat, hier));
       if (!poort) continue;
-      const kant = voorbij(poort.maat, plek) < 0 ? 1 : -1;
+      // De kant volgt uit de route: op weg erheen loop je er soms eerst langs.
+      const kant = voorbij(poort.maat, van) < voorbij(poort.maat, naar) ? 1 : -1;
+      // Nog naast het poortje? Loop dan eerst de route af tot je ervoor staat; rechtdoor zit er glas tussen.
+      if (voorbij(poort.maat, plek) * kant > -poort.maat.diep) return null;
       return { poort, kant, rest: naPoort(poort.maat, kant, route.slice(i - 1)) };
     }
     [van, over] = [naar, over - lang];
@@ -139,10 +148,19 @@ function plekInRij({ poort: { rij }, beurt }: Poortgang, sec: number): number {
   return rij.indexOf(beurt);
 }
 
-function wachtplek({ poort: { maat, vloer, rij }, beurt: { kant } }: Poortgang, welke: number, y: number): Plaats {
+function wachtplek(navigatie: Navigatie, { poort: { maat, vloer, rij }, beurt: { kant } }: Poortgang, welke: number, y: number): Plaats {
   const voor = rij.slice(0, welke).filter((wie) => wie.kant === kant).length;
   const ruimte = welke > 0 && vloer.poort?.beide ? RUIMTE_M : 0;
-  return plekBij(maat, -kant * (maat.diep + VOOR_M + ruimte + voor * RIJ_M), y);
+  const inRij = (nummer: number) => plekBij(maat, -kant * (maat.diep + VOOR_M + ruimte + nummer * RIJ_M), y);
+  const vrij = (plek: Plaats) => !isSchacht(navigatie.vloerBij(plek));
+  let past = 0;
+  while (past <= voor && vrij(inRij(past))) past++;
+  if (past > voor) return inRij(voor);
+  const ernaast = NAAST_RIJ.map(([opzij, terug]) => {
+    const { x, z } = plekBij(maat, -kant * (maat.diep + VOOR_M + terug * RIJ_M), y);
+    return { x: x - maat.rz * opzij, y, z: z + maat.rx * opzij };
+  }).filter((plek) => navigatie.vloerBij(plek) && vrij(plek));
+  return ernaast[(voor - past) % ernaast.length] ?? inRij(0);
 }
 
 function staStil(loper: Loper, doel: Plaats, sec: number) {
@@ -157,13 +175,13 @@ export function maakPoorten(vloeren: readonly Vloer[], gaDoor: Bijpoort, isDoor?
   function wacht(navigatie: Navigatie, loper: Loper, gang: Poortgang, sec: number, drukte?: Drukte): Voortgang {
     const { poort, beurt } = gang;
     const welke = plekInRij(gang, sec);
-    const doel = wachtplek(gang, welke, loper.plek.y);
+    const doel = wachtplek(navigatie, gang, welke, loper.plek.y);
     const erdoor = plekBij(poort.maat, beurt.kant * poort.maat.diep, loper.plek.y);
     const ruimte = loper.stil > PARDON_SEC ? undefined : drukte;
     if (ver(loper.plek, doel) > BIJ_M) loopNaar(navigatie, loper, doel, sec, { drukte: ruimte, stop: true });
     else staStil(loper, erdoor, sec);
     if (welke > 0) return 'onderweg';
-    if (gang.fase === 'rij' && ver(loper.plek, doel) <= BIJ_M) {
+    if (gang.fase === 'rij' && ver(loper.plek, doel) <= (gang.gewacht > REIK_SEC ? REIK_M : BIJ_M)) {
       gang.fase = 'open';
       gaDoor(poort.vloer, loper);
     }

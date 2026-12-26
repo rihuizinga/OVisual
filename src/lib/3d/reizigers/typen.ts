@@ -1,7 +1,8 @@
 import type { Loper } from '../navigatie';
 import type { Personagehouding } from '../personage/beweging/beweger';
+import type { Treinrit } from './trein/meerijden';
 import type { Uiterlijk } from '../personage/uiterlijk';
-import type { Gebaar, Plaats, Stand, Zitplek } from '../wereld/typen';
+import type { Gebaar, Gezicht, Plaats, Stand, Zitplek } from '../wereld/typen';
 
 /** Deel van het station: een verdieping of perron, of `BUITEN`. Heet naar de vloer waar de trappen op uitkomen. */
 export type Gebied = string;
@@ -41,12 +42,24 @@ export interface Gezelschap {
   beurt: number;
 }
 
+/** Iemand staat stil omdat die wordt aangesproken: waar die naar kijkt, en hoe. */
+export interface Aandacht {
+  voor: Plaats;
+  gebaar: Gebaar;
+  gezicht: Gezicht;
+}
+
 export type Loopfase = 'zoekt weg' | 'loopt' | 'is er';
 
 export interface Reiziger {
   readonly nr: number;
   aanwezig: boolean;
+  /** Wie dit is; een ander op deze plaats krijgt een ander nummer. */
+  wie: number;
   reisdoel: Reisdoel;
+  haast: boolean;
+  /** Zolang iemand met jou praat. */
+  aandacht: Aandacht | null;
   uiterlijk: Uiterlijk;
   loper: Loper;
   /** Gewone loopsnelheid; op een trap gaat het rustiger. */
@@ -69,6 +82,8 @@ export interface Reiziger {
   plan: Doen[];
   /** Het spoor waar iemand van vertrekt; leeg voor wie niet met de trein gaat. */
   spoor: string;
+  /** Zolang iemand in- of uitstapt of in een trein zit. */
+  rit: Treinrit | null;
   /** Hoe vaak het lopen naar dit doel al niet lukte. */
   mislukt: number;
   /** Stapt eerst van een trap af waar die niet moet zijn, en zoekt dan opnieuw. */
@@ -88,4 +103,6 @@ export interface Reiziger {
   /** Hoeveel tijd er dit beeld voor iemand voorbij is gegaan. */
   stapSec: number;
   houding: Personagehouding;
+  /** Staat tussen de camera en de speler, en is daarom even niet getekend. */
+  inDeWeg: boolean;
 }

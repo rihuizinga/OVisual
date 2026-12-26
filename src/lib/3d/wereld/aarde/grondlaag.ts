@@ -15,6 +15,8 @@ export interface Grondlaag {
   midden: Coordinaat;
   /** Foto van `WIJD_M` rondom, ook voor de daken. */
   foto: THREE.Texture;
+  /** Dezelfde foto als grond, die voor straten verderop plaats kan maken. */
+  wijd: ReturnType<typeof bouwGrondfoto>;
   groep: THREE.Group;
   /** De scherpe foto bij een station, die plaats kan maken voor echte straten. */
   dichtbij: Stationsgrond | null;
@@ -66,6 +68,8 @@ function bouwStationsgrond(midden: Coordinaat, gaten: Punt[][], bijFoto: () => v
 export type Stationsgrond = ReturnType<typeof bouwStationsgrond>;
 
 const TE_LANG_MS = 6000;
+/** Bij een station liggen er meteen straten; dan hoeft niemand op een foto te wachten. */
+const STATION_MS = 300;
 
 /** Luchtfoto onder je voeten. Met `gaten` komt er een station: dan is de grond dichtbij scherper en open waar dat moet. */
 export function laadGrondlaag(midden: Coordinaat, gaten: Punt[][] | null, vraagBeeld: () => void): Grondlaag {
@@ -75,7 +79,7 @@ export function laadGrondlaag(midden: Coordinaat, gaten: Punt[][] | null, vraagB
   let gereed = () => {};
   const klaar = new Promise<void>((los) => {
     gereed = los;
-    setTimeout(los, TE_LANG_MS);
+    setTimeout(los, gaten ? STATION_MS : TE_LANG_MS);
   });
   const bijFoto = () => {
     vraagBeeld();
@@ -97,6 +101,7 @@ export function laadGrondlaag(midden: Coordinaat, gaten: Punt[][] | null, vraagB
   return {
     midden,
     foto: wijd.foto,
+    wijd,
     groep,
     dichtbij,
     klaar,

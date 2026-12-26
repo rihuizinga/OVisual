@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Weer } from '@/services/ov/types';
-import type { Zonnestand } from '@/lib/zon';
+import type { Zonnestand } from '@/lib/tijd/zon';
 
 export interface Sfeer {
   zon: THREE.Vector3;

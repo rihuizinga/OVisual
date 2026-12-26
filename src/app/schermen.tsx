@@ -1,9 +1,10 @@
-import { Suspense, useEffect } from 'react';
+import { Suspense, useCallback, useEffect } from 'react';
 import { InstaphulpScherm } from '@/features/instaphulp';
 import { ReisadviesScherm } from '@/features/reisadvies';
 import { ReisdetailsScherm } from '@/features/reisdetails';
 import type { Personagevenster } from '@/features/wereld';
 import { WijzerScherm } from '@/features/wijzer';
+import { ovService } from '@/services/ov/ovService';
 import type { Etappe, Reis, Zoekvraag } from '@/services/ov/types';
 import type { Overstap } from '@/services/ov/useLooproute';
 import { laadLater } from './laadLater';
@@ -38,7 +39,7 @@ export type Scherm =
   | { soort: 'details'; zoekvraag: Zoekvraag; reis: Reis; moment: number }
   | { soort: 'instaphulp'; etappe: Etappe; zonderTrappen: boolean }
   | { soort: 'livekaart'; etappes: Etappe[]; gevolgd: Etappe }
-  | { soort: 'meerijden'; etappe: Etappe }
+  | { soort: 'meerijden'; etappe: Etappe; zoekvraag?: Zoekvraag; reisId?: string }
   | { soort: 'plattegrond'; station: Station; sporen: string[]; overstap: Overstap | null }
   | { soort: 'wijzer'; station: Station; spoor: string }
   | { soort: 'station3d'; station: Station; trein: TreinInStation | null; overstap: Overstap | null };
@@ -66,7 +67,7 @@ function Details({ scherm, open, werkBij, terug }: Props<'details'>) {
       zoekvraag={zoekvraag}
       onTerug={terug}
       onInstaphulp={(etappe) => open({ soort: 'instaphulp', etappe, zonderTrappen })}
-      onRijdMee={(etappe) => open({ soort: 'meerijden', etappe })}
+      onRijdMee={(etappe) => open({ soort: 'meerijden', etappe, zoekvraag, reisId: reis.id })}
       onWijzer={({ halteId, halte, spoor }) => spoor && open({ soort: 'wijzer', station: { id: halteId, naam: halte }, spoor })}
       onVolg={(gevolgd, etappes) => open({ soort: 'livekaart', etappes, gevolgd })}
       on3d={(etappe, vorige) =>
@@ -82,6 +83,18 @@ function Details({ scherm, open, werkBij, terug }: Props<'details'>) {
       }
     />
   );
+}
+
+function Meerijden({ scherm, terug }: Pick<Props<'meerijden'>, 'scherm' | 'terug'>) {
+  const { etappe, zoekvraag, reisId } = scherm;
+  // Het scherm met je reis ververst niet zolang dit ervoor staat; daarom vragen we de tijden hier op.
+  const haalVers = useCallback(async (signal: AbortSignal) => {
+    const reizen = zoekvraag ? await ovService.planReis(zoekvraag, signal) : [];
+    const reis = reizen.find(({ id }) => id === reisId);
+    const isDeze = ({ ritnummer, vertrek }: Etappe) => ritnummer === etappe.ritnummer && vertrek.halteId === etappe.vertrek.halteId;
+    return reis?.etappes.find(isDeze) ?? null;
+  }, [etappe, zoekvraag, reisId]);
+  return <MeerijdenScherm etappe={etappe} haalVers={haalVers} onTerug={terug} />;
 }
 
 /** Apart geladen, zodat de wereld in beeld blijft terwijl het venster komt. */
@@ -105,7 +118,7 @@ export function SchermInhoud({ scherm, open, werkBij, terug }: Navigatie & { sch
     case 'livekaart':
       return <LivekaartScherm etappes={scherm.etappes} gevolgd={scherm.gevolgd} onTerug={terug} />;
     case 'meerijden':
-      return <MeerijdenScherm etappe={scherm.etappe} onTerug={terug} />;
+      return <Meerijden scherm={scherm} terug={terug} />;
     case 'plattegrond': {
       const { station, sporen, overstap } = scherm;
       const on3d = () => open({ soort: 'station3d', station, trein: null, overstap });

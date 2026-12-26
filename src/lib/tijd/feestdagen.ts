@@ -1,4 +1,4 @@
-import { nederlandseTijd } from './nederlandseTijd';
+import { nederlandseTijd } from '../nederlandseTijd';
 
 const weekdag = (datum: string) => new Date(`${datum}T12:00:00Z`).getUTCDay();
 

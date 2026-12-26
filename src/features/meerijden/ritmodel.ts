@@ -7,6 +7,8 @@ const MAX_SNELHEID = 45;
 /** Verder achter is bijsturen ongeloofwaardig; dan springt de trein vooruit. Achteruit springt hij nooit: dan wacht hij. */
 const SPRONG_M = 1500;
 const BIJSTUREN_S = 12;
+/** Zo dichtbij staat de trein op de stopplek van het beginstation. */
+const BIJ_BEGIN_M = 5;
 
 /** Zet de trein een stukje verder: vloeiend, nooit achteruit en nooit voorbij het eindpunt. `vertraging` geldt zolang er geen meting is. */
 export function volgendeStand(
@@ -15,8 +17,9 @@ export function volgendeStand(
   const doel = doelPlek(stops, meting, nu, vertraging);
   // Alleen een trein die nog moet komen, mag voor het beginstation staan.
   const begin = Math.min(stops[0]!.langs, Math.max(0, doel.langs), stand?.langs ?? Infinity);
-  // Voor vertrek is het beginstation de grens, daarna het eindpunt.
-  const grens = nu < stops[0]!.tijd ? stops[0]!.langs : stops.at(-1)!.langs;
+  // Voor vertrek is het beginstation de grens, daarna het eindpunt. Is de trein al weg en schuift de tijd op, dan wacht hij onderweg.
+  const magNogNiet = nu < stops[0]!.tijd && (!stand || stand.langs <= stops[0]!.langs + BIJ_BEGIN_M);
+  const grens = magNogNiet ? stops[0]!.langs : stops.at(-1)!.langs;
   const binnen = (langs: number) => Math.max(begin, Math.min(grens, langs));
   const fout = stand ? binnen(doel.langs) - stand.langs : Infinity;
   if (!stand || fout > SPRONG_M) return { langs: binnen(doel.langs), snelheid: doel.snelheid };
@@ -53,8 +56,8 @@ export interface Ritinfo {
 
 export function ritinfo({ langs, snelheid }: Ritstand, stops: readonly RitStop[], nu: number): Ritinfo {
   const [begin] = stops as [RitStop];
-  const komtNog = langs < begin.langs - 5;
-  const vertrokken = nu >= begin.tijd && (langs > begin.langs + 5 || snelheid >= 0.5) && !komtNog;
+  const komtNog = langs < begin.langs - BIJ_BEGIN_M;
+  const vertrokken = langs > begin.langs + BIJ_BEGIN_M || (nu >= begin.tijd && snelheid >= 0.5 && !komtNog);
   const minuten = Math.max(0, Math.ceil((begin.tijd - nu) / 60_000));
   const staatStil = snelheid < 0.5;
   const station = staatStil ? stops.find((stop) => Math.abs(stop.langs - langs) < 60) : undefined;

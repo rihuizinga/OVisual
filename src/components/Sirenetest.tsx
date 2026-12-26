@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { isSirenetest } from '@/lib/feestdagen';
-import { speelSirene } from '@/lib/sirene';
+import { isSirenetest } from '@/lib/tijd/feestdagen';
+import { speelSirene } from '@/lib/tijd/sirene';
 import { useNu } from '@/lib/useNu';
 import styles from './Sirenetest.module.css';
 

@@ -13,7 +13,7 @@ import { maakToneel } from '@/lib/3d/omgeving/toneel';
 import type { Punt } from '@/lib/3d/spoor/spoorpad';
 import type { TreinOpPad } from '@/lib/3d/trein/zetOpPad';
 import { lengteas } from '@/lib/3d/station/vorm';
-import { zonnestand } from '@/lib/zon';
+import { zonnestand } from '@/lib/tijd/zon';
 import type { Coordinaat, Drukte, Plattegrond, TreinOpPerron, Vertrek, Weer } from '@/services/ov/types';
 import { bouwLooproute } from './bouwLooproute';
 import { bouwScene } from './bouwScene';

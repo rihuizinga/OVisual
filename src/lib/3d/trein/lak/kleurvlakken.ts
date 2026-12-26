@@ -1,4 +1,5 @@
 import type { Pixels } from '../plan/lees';
+import { wisLijntjes } from './bijwerken';
 
 export type Rgb = readonly [number, number, number];
 
@@ -130,6 +131,7 @@ export function maakKleurvlakken(
   }
   vulPerRij(nummers, width, weg);
   vulAan(nummers, tekening, kleuren);
+  if (glad[1] > glad[0]) wisLijntjes(nummers, width, kleuren);
   vulPerRij(nummers, width, wisVlekjes(nummers, width, glad));
   return { width, height, nummers, kleuren };
 }

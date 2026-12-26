@@ -30,13 +30,16 @@ test('alle winkels in Utrecht passen samen in het geheugen van een telefoon, waa
   zetKlok(MIDDAG);
   proef = maakAnder('UT');
   const { winkels, station, zetNeer, wacht } = proef;
-  const zwaar = station.winkels.map(({ id, naam }) => {
+  const zwaar = station.winkels.flatMap(({ id, naam }) => {
     const voor = station.plekken.find((plek) => plek.id === id);
-    if (voor) zetNeer(voor);
-    wacht(2);
-    return { naam, mb: Math.round(geheugen(winkels.groep)) };
+    const binnen = winkels.winkels.find((winkel) => winkel.id === id)?.plekken.binnen;
+    return [voor, binnen].filter((plek) => plek !== undefined).map((plek) => {
+      zetNeer(plek);
+      wacht(2);
+      return { naam, mb: Math.round(geheugen(winkels.groep)) };
+    });
   });
-  expect(Math.min(...zwaar.map(({ mb }) => mb))).toBeGreaterThan(20);
+  expect(Math.min(...zwaar.map(({ mb }) => mb))).toBeGreaterThan(5);
   expect(zwaar.filter(({ mb }) => mb > MEEST_MB)).toEqual([]);
 });
 

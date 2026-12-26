@@ -148,7 +148,7 @@ function* tekenZaak({ indeling, staat, ingang }: Zaak, naam: string, tint: strin
       const ver = meter > VER_M;
       dichtbij.visible = !ver;
       vast.zetVer(meter);
-      scherpte.volg(meter);
+      for (const vel of [scherpte, producten]) vel.volg(meter);
       if (ver && !wasVer) for (const deel of [dichtbij, vast.fijn]) laatLos(deel, vast.vel.kaart);
       wasVer = ver;
       const anders = schappen.ververs(ver ? null : ik);

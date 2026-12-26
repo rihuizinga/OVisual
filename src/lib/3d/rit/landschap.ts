@@ -10,7 +10,7 @@ import type { Stationslader } from './stations';
 import { maakVerte, type Landschapsdoek } from './verte';
 import { maakVervager } from './vervagen';
 
-const ACHTER_M = 700;
+const ACHTER_M = 400;
 const VOORUIT_M = 1500;
 
 interface Opzet {

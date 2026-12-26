@@ -6,6 +6,8 @@ const TAU = Math.PI * 2;
 const BEEN = (BOVENBEEN + ONDERBEEN) * 0.998;
 const HIEL_OMHOOG = 0.34;
 const HIEL_LOS = -0.78;
+/** Zo ver in de zwaai staat vast waar de voet neerkomt. */
+const KIEST = 0.25;
 
 const zacht = (van: number, tot: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - van) / (tot - van)));
@@ -32,6 +34,14 @@ export interface Treden {
   staat: Float32Array;
   /** Waar links en rechts straks neerkomen. */
   komt: Float32Array;
+  /** Hoe ver links en rechts verschoven staan om niet op een rand te landen, en straks komen te staan. */
+  schuif: Float32Array;
+  schuift: Float32Array;
+  /** De gekozen landingsplek van links en rechts, en hoe ver het lijf sinds het vorige beeld vooruitging. */
+  mik: Float32Array;
+  stap: number;
+  /** Hoeveel een voet op `z` moet opschuiven om met hiel en bal op hetzelfde blad te staan; liefst dezelfde kant op als `was`. */
+  ruimte: (x: number, z: number, was: number) => number;
 }
 
 /** `plek` is waar de voet op de grond hoort; op een trap bepaalt die de hoogte, niet de enkel die eroverheen rolt. */
@@ -56,6 +66,16 @@ function overDeRand(van: number, naar: number, w: number): number {
   return van + (naar - van) * deel;
 }
 
+/** Kiest waar een voet in de lucht neerkomt: op één blad, niet half over de rand. */
+function landOp(treden: Treden, kant: number, x: number, z: number, w: number) {
+  // Halverwege de zwaai ligt de plek vast, ook als de pas zich nog aan de treden aanpast.
+  const vast = treden.mik[kant]! + treden.stap - z;
+  const schuif = w > KIEST && Math.abs(vast) < 0.25 ? vast : treden.ruimte(x, z, treden.schuift[kant]!);
+  treden.mik[kant] = z + schuif;
+  treden.schuift[kant] = schuif;
+  treden.komt[kant] = treden.hoogte(x, z + schuif);
+}
+
 function zetVoet(p: Pose, voet: number, fase: number, snelheid: number, helling: number, treden: Treden | null, aard: Aard) {
   const ren = rendeel(snelheid);
   const pas = treden?.pas ?? schrede(snelheid) * aard.pas;
@@ -70,6 +90,7 @@ function zetVoet(p: Pose, voet: number, fase: number, snelheid: number, helling:
   if (fase < grond) {
     staandeVoet(fase / grond, weg, nadruk);
     hoogte = treden ? treden.staat[kant]! : -enkel.plek * helling;
+    if (treden) enkel.z += treden.schuif[kant]!;
   } else {
     const w = (fase - grond) / (1 - grond);
     staandeVoet(1, weg, nadruk);
@@ -77,7 +98,7 @@ function zetVoet(p: Pose, voet: number, fase: number, snelheid: number, helling:
     staandeVoet(0, weg, nadruk);
     // Begint en eindigt met de snelheid van de grond, dus zonder schok bij het neerzetten.
     const mee = pas * (1 - grond);
-    if (treden) treden.komt[kant] = treden.hoogte((kant === 0 ? -1 : 1) * HEUP[0] + x, enkel.plek - (1 - w) * mee);
+    if (treden) landOp(treden, kant, (kant === 0 ? -1 : 1) * HEUP[0] + x, enkel.plek - (1 - w) * mee, w);
     const stijgt = treden ? treden.komt[kant]! - treden.staat[kant]! : 0;
     // Omhoog pas naar voren als de neus vrij is, omlaag al vóór het zakken voorbij de rand.
     const nieuw = zacht(0, 1, stijgt > 0.02 ? w ** 1.6 : stijgt < -0.02 ? w / 0.8 : w);
@@ -85,6 +106,7 @@ function zetVoet(p: Pose, voet: number, fase: number, snelheid: number, helling:
     const duw = (w - nieuw) * mee;
     enkel.z = oud * z1 + nieuw * enkel.z + duw;
     enkel.plek = oud * plek1 + nieuw * enkel.plek + duw;
+    if (treden) enkel.z += treden.schuif[kant]! + (treden.schuift[kant]! - treden.schuif[kant]!) * zacht(0, 1, w);
     const boog = Math.sin(Math.PI * Math.min(1, w * (1.15 - 0.15 * w)));
     const til = treden ? 0.035 + 0.025 * steil : 0.035 + Math.abs(helling) * 0.22;
     enkel.y = y1 + (enkel.y - y1) * w + boog * (til + 0.17 * ren);

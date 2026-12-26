@@ -1,6 +1,6 @@
 import type { Stationswereld, Stationswinkel, UitgewerktStation } from '@/lib/3d/station/typen';
 import * as THREE from 'three';
-import { haalPlattegrond, haalVoorzieningen } from './plattegrondbron';
+import { haalPlattegrond, haalVoorzieningen } from './hulp/plattegrondbron';
 import { bepaalSfeer, filmischeSfeer } from '@/lib/3d/licht/sfeer';
 import { zetGloed } from '@/lib/3d/licht/lampen';
 import { laadGebouwen } from '@/lib/3d/omgeving/gebouwen';
@@ -10,9 +10,9 @@ import { maakToneel } from '@/lib/3d/omgeving/toneel';
 import { ligtIn } from '@/lib/3d/spoor/wereld';
 import { bouwStationswereld } from '@/lib/3d/station/bouwStationswereld';
 import type { Plaats } from '@/lib/3d/wereld/typen';
-import { zetProefwinkels } from './stationwinkels';
+import { zetProefwinkels } from './hulp/stationwinkels';
 import type { Coordinaat } from '@/services/ov/types';
-import { standenVoor } from './stationstanden';
+import { standenVoor } from './hulp/stationstanden';
 
 type Grond = ReturnType<typeof maakGrond>;
 
@@ -36,7 +36,7 @@ export async function toon(canvas: HTMLCanvasElement) {
   const code = vraag.get('code') ?? 'DT';
   const [kaart, voorzieningen] = await Promise.all([haalPlattegrond(code), haalVoorzieningen(code)]);
   const eigenInrichting = ({ soort }: Stationswinkel) => soort !== null && !vraag.has('nagemaakt');
-  const station = bouwStationswereld(kaart, code, { voorzieningen, eigenInrichting });
+  const station = bouwStationswereld(kaart, code, { voorzieningen, eigenInrichting, algemeen: true });
   if (!station) throw new Error(`Station ${code} is nog niet uitgewerkt`);
   let [winkels, vorige]: [ReturnType<typeof zetProefwinkels> | null, number] = [null, performance.now()];
   const ik: Plaats = { x: 0, y: 0, z: 0 };
@@ -74,7 +74,7 @@ export async function toon(canvas: HTMLCanvasElement) {
   zetGloed(toneel.scene, 1);
   station.zetLampen(sfeer.lampen);
   const plek = vraag.has('sta') ? 'eigen' : (vraag.get('plek') ?? 'hal');
-  const eigenPlek = kijkNaarDing(station, vraag) ?? vraag.get('kijk')?.split(',').map(Number);
+  const eigenPlek = kijkNaarDing(station, vraag) ?? eigenStand(station, vraag) ?? vraag.get('kijk')?.split(',').map(Number);
   const {
     van,
     naar,
@@ -93,6 +93,15 @@ export async function toon(canvas: HTMLCanvasElement) {
   if (borden === 'leeg') station.zetVertrekken([]);
   else if (borden !== 'onbekend') zetVoorbeeldtijden(station);
   Object.assign(window, { station, ligtIn, eigen, THREE });
+}
+
+/** `sta` in stationsmaten, voor elk station: de groep staat al gedraaid op zijn plek. */
+function eigenStand({ groep }: UitgewerktStation, vraag: URLSearchParams): number[] | undefined {
+  const maten = vraag.get('sta')?.split(',').map(Number);
+  if (maten?.length !== 6) return undefined;
+  groep.updateMatrixWorld();
+  const inWereld = (punt: number[]) => new THREE.Vector3().fromArray(punt).applyMatrix4(groep.matrixWorld).toArray();
+  return [...inWereld(maten.slice(0, 3)), ...inWereld(maten.slice(3))];
 }
 
 /** `ding=Kluisje&doe=open,erin` zet je voor een ding en voert die handelingen uit; `ver` is de afstand in meters. */

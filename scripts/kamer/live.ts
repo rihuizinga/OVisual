@@ -8,7 +8,7 @@ import { maakVerzamelaar } from './stand.ts';
 /** Na veel nieuw werk duurt meten lang. Wat hier niet in past, volgt de volgende keer; bezorgen gaat voor. */
 const MEETTIJD = 10_000;
 const doel = process.argv[2] ?? 'kamer-nu.json';
-const kamer = maakVerzamelaar(process.cwd(), undefined, undefined, MEETTIJD);
+const kamer = maakVerzamelaar(process.cwd(), undefined, undefined, { budget: MEETTIJD });
 const vers = maakVers(maakDeelbaar(await kamer.verzamel('momentopname')));
 const tekst = JSON.stringify(vers);
 if (vindGevoelig(tekst).length > 0) throw new Error('Niet bewaard: er staan gegevens in die niet gedeeld mogen worden.');

@@ -1,7 +1,7 @@
 import { bepaalSfeer } from '@/lib/3d/licht/sfeer';
 import { maakToneel } from '@/lib/3d/omgeving/toneel';
 import type { PadPlek } from '@/lib/3d/spoor/spoorpad';
-import { zonnestand } from '@/lib/zon';
+import { zonnestand } from '@/lib/tijd/zon';
 import type { Stopmoment, TreinOpPerron, Weer } from '@/services/ov/types';
 import type { Baan } from './baan';
 import { maakEigenTrein } from './eigenTrein';
@@ -54,12 +54,11 @@ export function maakRit3d(canvas: HTMLCanvasElement, { baan, stopmomenten, trein
   const verloop = maakRitverloop(stops, Date.now());
   let gestopt = false;
   let vorigeMelding = 0;
-  let vorigBeeld = Date.now();
-  let bijBeeld = () => {};
+  let [vorigBeeld, bijBeeld] = [Date.now(), () => {}];
 
   const toneel = maakToneel(canvas, { bijBeeld: () => bijBeeld(), beweegt: () => false });
   const kijker = maakMeekijker(toneel);
-  const stations = maakStations(stops);
+  const stations = maakStations(baan, stops);
   const landschap = maakLandschap({
     toneel, baan, stations, begin: verloop.langs(), bijVerschuiving: kijker.verschuif,
   });
@@ -68,10 +67,12 @@ export function maakRit3d(canvas: HTMLCanvasElement, { baan, stopmomenten, trein
 
   bijBeeld = () => {
     const nu = Date.now();
-    verloop.stap(nu);
+    verloop.stap(nu, eigen.klaarVoorVertrek);
     landschap.zorgVoor(verloop.langs());
     beeldvoerder.volg();
-    eigen.ververs(Math.min(0.1, (nu - vorigBeeld) / 1000), toneel.camera.position);
+    const perron = verloop.aanPerron();
+    eigen.bijPerron(perron < 0 ? undefined : stations.kant(perron));
+    eigen.ververs(Math.min(1, (nu - vorigBeeld) / 1000), toneel.camera.position);
     vorigBeeld = nu;
     landschap.ververs();
     if (nu - vorigeMelding > MELD_ELKE_MS) {
@@ -91,9 +92,11 @@ export function maakRit3d(canvas: HTMLCanvasElement, { baan, stopmomenten, trein
   return {
     kijkNaar(nieuw: Uitzicht) {
       stations.toonKappen(nieuw !== 'boven');
+      landschap.vervaag(nieuw === 'naast');
       beeldvoerder.kijkNaar(nieuw);
     },
     zetMeting: verloop.zetMeting,
+    zetTijden: verloop.zetTijden,
     zetMoment(moment: number, weer: Weer | null) {
       const sfeer = bepaalSfeer(zonnestand(moment, landschap.midden()), weer);
       eigen.zetLampen(sfeer.lampen);

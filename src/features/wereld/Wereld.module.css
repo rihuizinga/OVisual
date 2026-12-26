@@ -72,7 +72,9 @@
   translate: -50% -50%;
 }
 
+.midden > p[role='status'],
 p.midden {
+  margin: 0;
   padding: 0.5rem 1rem;
   border-radius: 1rem;
   background: #ffffff;
@@ -89,6 +91,27 @@ p.midden {
   background: rgb(8 20 48 / 22%);
   pointer-events: none;
   translate: -50% -50%;
+}
+
+/* Hier begint het rennen. */
+.duim::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10.5rem;
+  height: 10.5rem;
+  border: 0.125rem dashed rgb(255 255 255 / 80%);
+  border-radius: 50%;
+  translate: -50% -50%;
+}
+
+.duim[data-rent]::before {
+  border: 0.25rem solid #ffcc33;
+}
+
+.duim[data-rent]::after {
+  background: #ffcc33;
 }
 
 .duim::after {
@@ -135,12 +158,13 @@ p.midden {
   translate: -50%;
 }
 
+/* Bovenin, zodat er geen knop of duim overheen staat. */
 .bericht {
-  bottom: 5.5rem;
+  top: calc(4.25rem + env(safe-area-inset-top));
 }
 
 .tip {
-  bottom: 9rem;
+  bottom: 9.5rem;
   animation: vervaag 0.6s 6s forwards;
 }
 
@@ -173,6 +197,20 @@ p.midden {
 
 .omkleden {
   left: 4rem;
+}
+
+.verder {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--kleur-accent);
+  font-weight: 600;
+  text-align: left;
+}
+
+.geluid {
+  left: 7.25rem;
 }
 
 .kruis {

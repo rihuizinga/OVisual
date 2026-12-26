@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { maakToeval } from '@/lib/3d/mensen/bezetting';
 import type { Personagehouding } from '@/lib/3d/personage/beweging/beweger';
 import { willekeurigUiterlijk } from '@/lib/3d/personage/willekeurig';
-import { toonRij, type Rol } from './hulp/rij';
+import { toonRij, type Rol } from '../hulp/rij';
 
 /** Zoals de trappen in Delft: optrede ruim 17 centimeter. */
 const [HOOG, DIEP, AANTAL] = [0.172, 0.29, 14];

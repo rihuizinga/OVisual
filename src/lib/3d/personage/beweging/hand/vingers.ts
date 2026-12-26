@@ -10,6 +10,9 @@ export interface Vingers {
 /** Zo verdeelt één kromming zich over de gewrichten. */
 export const VERDEEL = { knokkels: 0.62, toppen: 0.85, duim: 0.55 } as const;
 
+/** Van het midden van de hand tot de huid van de palm. */
+export const HUID = 0.014;
+
 /** De hand van opzij: x van de palm af, y van pols naar vingertop. Maten in meters, vanaf de pols. */
 const [KNOK, LID, TOP, DUIM, DUIMLENGTE] = [0.09, 0.042, 0.042, 0.02, 0.078];
 const [VINGERDIK, DUIMDIK] = [0.0085, 0.0115];

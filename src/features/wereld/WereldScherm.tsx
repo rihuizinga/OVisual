@@ -15,6 +15,8 @@ import { WereldBeeld } from './WereldBeeld';
 interface Props {
   station: { id: string; naam: string };
   onTerug: () => void;
+  /** Overal in het land een plaats zoeken en erheen vliegen. */
+  onVliegen: () => void;
   /** Venster om je personage samen te stellen; dat hoort bij een andere functie. */
   personage: Personagevenster;
 }
@@ -31,7 +33,7 @@ async function haalStation({ id, naam }: Props['station'], signal: AbortSignal):
 }
 
 /** De wereld van OVisual, over het hele scherm. */
-export function WereldScherm({ station, onTerug, personage }: Props) {
+export function WereldScherm({ station, onTerug, onVliegen, personage }: Props) {
   const { id, naam } = station;
   const { data, fout, bezig, vernieuw } = useOphalen(useCallback((signal: AbortSignal) => haalStation({ id, naam }, signal), [id, naam]));
   const { data: vertrekken } = useOphalen(useCallback((signal: AbortSignal) => ovService.vertrekken(id, signal), [id]), VERVERS_MS);
@@ -41,10 +43,14 @@ export function WereldScherm({ station, onTerug, personage }: Props) {
 
   const uitleg = (
     <Uitleg titel="Rondlopen" bronnen={[BRON.kadaster, BRON.luchtfoto, BRON.ns, BRON.weer, BRON.osm]}>
-      <p>Schuif met je duim onderin het beeld om te lopen. Verder schuiven is rennen. Sleep bovenin om rond te kijken.</p>
+      <p>Schuif met je duim onderin het beeld om te lopen. Schuif je tot de buitenste ring, dan ren je. Met de renknop blijf je
+        rennen, ook als je ergens naartoe gaat.</p>
+      <p>Sleep bovenin om rond te kijken. Loop je verder, dan komt de camera vanzelf weer achter je; met de cameraknop meteen.</p>
       <p>Tik op de grond om erheen te lopen. Knijp om uit te zoomen: dan ga je vanzelf vliegen. Zoom weer in om te landen.</p>
-      <p>Met een toetsenbord: pijltjes om te lopen, Q en E om te draaien, plus en min om te zoomen.</p>
+      <p>Met een toetsenbord: pijltjes om te lopen, met Shift erbij rennen,
+        Q en E om te draaien, C voor de camera achter je, plus en min om te zoomen.</p>
       <p>{weer ? `Het is nu ${weer.temperatuur}° en ${weer.omschrijving}; dat zie je ook buiten.` : 'Het weer is nu niet bekend.'}</p>
+      <p><button type="button" className={styles.verder} onClick={onVliegen}>Zoek een plaats en vlieg erheen</button></p>
       <p>Sporen, perrons en gebouwen komen van echte kaarten. De inrichting is nagemaakt.</p>
     </Uitleg>
   );
@@ -54,7 +60,7 @@ export function WereldScherm({ station, onTerug, personage }: Props) {
       {data && <WereldBeeld gegevens={data} kaart={kaart} weer={weer} vertrekken={vertrekken} personage={personage} />}
       <div className={styles.kop}><Schermkop titel={naam} onTerug={onTerug} uitleg={uitleg} /></div>
       <div className={styles.midden}>
-        {bezig && !data && <Laden wat="Station laden" />}
+        {bezig && !data && <Laden wat={`Kaart van station ${naam} ophalen`} />}
         {fout && !data && <Melding soort="fout" actie={{ label: 'Opnieuw', onKlik: vernieuw }}>Het station laden lukt nu niet.</Melding>}
         {!bezig && !fout && !data && <Melding>Van dit station is nog geen kaart om in rond te lopen.</Melding>}
       </div>

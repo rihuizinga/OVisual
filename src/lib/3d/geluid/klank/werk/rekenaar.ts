@@ -1,5 +1,5 @@
-import type { Golf } from './dsp';
-import type { Aanvoer, Klanknaam } from './voorraad';
+import type { Golf } from '../dsp';
+import type { Aanvoer, Klanknaam } from '../voorraad';
 
 export interface Rekenaar extends Aanvoer {
   stop: () => void;

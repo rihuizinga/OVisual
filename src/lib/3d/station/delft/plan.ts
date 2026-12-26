@@ -1,6 +1,6 @@
 import type { Plattegrond } from '@/services/ov/types';
 import type { Punt } from '../../spoor/spoorpad';
-import { maakProjectie, PERRON_Y, SPOOR_Y } from '../../spoor/wereld';
+import { maakProjectie, PERRON_Y } from '../../spoor/wereld';
 import { doorsnede, dwarsBij, maakStelsel, rechthoek, reeks } from '../basis/stelsel';
 import type { Roltrap } from '../verticaal/roltrap';
 import type { Liftplan } from '../verticaal/lift';
@@ -14,7 +14,6 @@ export const HAL_Y = 0;
 export const TUSSEN_Y = -4.2;
 export const PERRONVLOER_Y = -9;
 export const SPOORVLOER_Y = PERRONVLOER_Y - PERRON_Y;
-export const RAIL_Y = SPOORVLOER_Y + SPOOR_Y;
 export const PLAFOND_Y = -4.9;
 export const TUNNELDAK_Y = -4.3;
 /** Onderkant van de halvloer. */

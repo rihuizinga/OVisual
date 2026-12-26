@@ -2,17 +2,18 @@ import * as THREE from 'three';
 import { BOT, BOVENARM, ONDERARM, plekOpArm } from '../../vorm/skelet';
 import { glij } from '../../vorm/veld';
 import { B, BOTMAAT, rust } from '../gewrichten';
-import { sluitOm, type Vingers } from './vingers';
+import { slokUit } from './drinken';
+import { HUID, sluitOm, type Vingers } from './vingers';
 
-/** Hoe iemand iets vasthoudt: met de hand eromheen, of hangend aan een hengsel. */
-export type Draagwijze = 'vast' | 'hangt';
+/** Hoe iemand iets vasthoudt: met de hand eromheen, hangend aan een hengsel, of als een schaaltje op de open hand. */
+export type Draagwijze = 'vast' | 'hangt' | 'schaal';
 
 /** Hoger dan dit houd je niet met je hand eromheen vast. */
 const HANGT_VANAF_M = 0.34;
+/** Breder dan dit past niet in een hand: dan pak je het bij de rand, met de duim ervoor en de vingers erachter. */
+const RAND_VANAF_M = 0.095;
 /** Zo lang glijdt een ding van waar het lag naar de hand. */
 const PAKTIJD_S = 0.18;
-/** Van het midden van de hand tot de huid van de palm. */
-const HUID = 0.014;
 /** Waar het ding in de hand ligt, vanaf de pols; een hengsel ligt in de bocht van de vingers. */
 const IN_DE_PALM = 0.082;
 const IN_DE_VINGERS = 0.104;
@@ -25,17 +26,19 @@ const stand = new THREE.Matrix4();
 const draai = new THREE.Quaternion();
 
 /** Draait het ding zo dat de langste kant langs de duim ligt en de smalste kant in de palm. */
-function kiesGreep({ x, y, z }: THREE.Vector3) {
+function kiesGreep({ x, y, z }: THREE.Vector3, schaal: boolean) {
   const lang = Math.max(x, z) > y * 1.25;
   // Liggend, zoals een stokbroodje: de lange kant omhoog. Anders staat het gewoon rechtop.
-  const assen = lang ? (x > z ? (['y', 'x', 'z'] as const) : (['x', 'z', 'y'] as const)) : (['x', 'y', 'z'] as const);
+  const assen = !lang && !schaal ? (['x', 'y', 'z'] as const) : x > z && !schaal ? (['y', 'x', 'z'] as const) : (['x', 'z', 'y'] as const);
   const maat = { x, y, z };
   const [a, op, c] = assen;
-  const smalEerst = maat[a] <= maat[c];
+  const smalEerst = !schaal && maat[a] <= maat[c] === Math.max(maat[a], maat[c]) <= RAND_VANAF_M;
   const [diep, breed] = smalEerst ? [a, c] : [c, a];
   /** Welke as van het ding van de palm af wijst, langs de duim en langs de vingers. */
   const kolommen = new THREE.Matrix4();
   const as = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
+  // De schuine kant van een driehoekig broodje wijst van de hand af, en een schaaltje staat er met zijn bodem op.
+  if (diep !== 'x') as[diep].negate();
   const derde = as[diep].clone().cross(as[op]);
   kolommen.makeBasis(as[diep], as[op], derde).transpose();
   return { van: new THREE.Quaternion().setFromRotationMatrix(kolommen), diep: maat[diep] / 2, breed: maat[breed] / 2 };
@@ -54,12 +57,16 @@ export function neemVast(ding: THREE.Object3D, groep: THREE.Object3D, wens?: Dra
   const midden = doos.getCenter(new THREE.Vector3());
   ding.position.copy(van);
   ding.quaternion.copy(vanStand);
-  const wijze = wens ?? (maat.y > HANGT_VANAF_M ? 'hangt' : 'vast');
+  const plat = Math.min(maat.x, maat.z) > RAND_VANAF_M && maat.y > 0.05 && maat.y < 0.1;
+  // Een krant is ook hoog, maar die pak je bij de rand.
+  const tas = maat.y > HANGT_VANAF_M && Math.min(maat.x, maat.z) > 0.03;
+  const wijze = wens ?? (tas ? 'hangt' : plat ? 'schaal' : 'vast');
   if (wijze === 'hangt') midden.y = doos.max.y - HENGSEL;
-  const greep = kiesGreep(maat);
+  const greep = kiesGreep(maat, wijze === 'schaal');
   const [diep, breed, y] = wijze === 'hangt' ? [HENGSEL, HENGSEL, IN_DE_VINGERS] : [greep.diep, greep.breed, IN_DE_PALM];
   const vingers: Vingers = sluitOm({ x: HUID + diep, y, diep, breed });
-  return { ding, wijze, diep, y, vingers, draaiing: greep.van, midden, van, vanStand, sinds: lagErgens ? 0 : PAKTIJD_S };
+  const slok = slokUit(maat, { af: diep, langs: y });
+  return { ding, wijze, diep, y, vingers, slok, draaiing: greep.van, midden, van, vanStand, sinds: lagErgens ? 0 : PAKTIJD_S };
 }
 export type Greepding = ReturnType<typeof neemVast>;
 

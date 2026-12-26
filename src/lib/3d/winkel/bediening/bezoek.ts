@@ -7,6 +7,8 @@ import type { Sluis, Winkelmaat } from '../indeling/typen';
 const [DREMPEL_BINNEN, DREMPEL_BUITEN] = [-0.3, 0.55];
 /** Zo dicht bij het poortje sta je ervoor, en zo dichtbij komt iemand anders eraan. */
 const [JIJ_BIJ_M, ANDER_BIJ_M] = [1.1, 1.6];
+/** Zo dicht bij de uitgang valt het op dat je nog iets vasthoudt. */
+const BIJ_UITGANG_M = 1.1;
 const NIET_BETAALD = 'Wat je niet had betaald, ligt weer op het schap.';
 const AFGEBROKEN = 'Je liep weg tijdens het betalen. Er is niets afgerekend.';
 
@@ -16,21 +18,33 @@ interface Meldingen {
 }
 
 /** Houdt bij of de speler binnen is; bij het weggaan ruimt het op wat niet betaald is. */
-export function maakBezoek({ breed, diep }: Winkelmaat, staat: Winkelstaat, wie: string, { bijGekocht, bijMelding }: Meldingen) {
-  let binnen = false;
+export function maakBezoek(
+  { breed, diep, sluis }: Winkelmaat & { sluis?: Sluis | null }, staat: Winkelstaat, wie: string, { bijGekocht, bijMelding }: Meldingen,
+) {
+  let [binnen, gezegd] = [false, false];
   function gaWeg() {
     // Wat al betaald is gaat mee, ook als je er niet op hebt gewacht.
     const besteld = staat.neemBetaaldMee(wie);
     if (besteld.length > 0) bijGekocht?.(wie, besteld, null);
     const betaalde = staat.betaalt(wie) !== null;
-    if (staat.vertrek(wie) > 0) bijMelding?.(betaalde ? AFGEBROKEN : NIET_BETAALD);
+    const terug = staat.vertrek(wie);
+    if (terug > 0) bijMelding?.(betaalde ? AFGEBROKEN : NIET_BETAALD);
+    return terug;
+  }
+  /** Eén keer per keer dat je met iets onbetaalds naar de uitgang loopt. */
+  function letOp({ x, z }: Plaats) {
+    const bij = Boolean(sluis) && Math.hypot(x - sluis!.uitgang[0], z - sluis!.z) < BIJ_UITGANG_M;
+    if (bij && !gezegd && staat.dingen(wie).length > 0) staat.dienst('nietBetaald', wie);
+    gezegd = bij && (gezegd || staat.dingen(wie).length > 0);
   }
   return {
-    volg({ x, y, z }: Plaats) {
+    volg(ik: Plaats) {
+      const { x, y, z } = ik;
       const ernaast = Math.abs(x) > breed / 2 + 0.4 || z < -diep - 0.4 || Math.abs(y) > 2;
       const nu = !ernaast && z < (binnen ? DREMPEL_BUITEN : DREMPEL_BINNEN);
-      if (binnen && !nu) gaWeg();
+      if (binnen && !nu && gaWeg() > 0) staat.dienst('nietBetaald', wie);
       binnen = nu;
+      if (binnen) letOp(ik);
     },
     /** De wereld gaat dicht: wat je al betaald had, krijg je nog mee. */
     sluit() {

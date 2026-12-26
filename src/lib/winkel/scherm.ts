@@ -133,5 +133,7 @@ export function drukOp(staat: Winkelstaat, kassa: Kassa, wie: string, knop: stri
 export function rekenAfBijPersoneel(staat: Winkelstaat, kassa: Kassa, wie: string): boolean {
   if (staat.dingen(wie).length === 0 || !drukOp(staat, kassa, wie, 'begin')) return false;
   while (drukOp(staat, kassa, wie, 'scan'));
-  return kassa.naarTasje(wie) && kassa.kiesTas(wie, false);
+  const klaar = kassa.naarTasje(wie) && kassa.kiesTas(wie, false);
+  if (klaar && !staat.past(wie, kassa.stand().regels.length)) staat.dienst('tasVol', wie);
+  return klaar;
 }

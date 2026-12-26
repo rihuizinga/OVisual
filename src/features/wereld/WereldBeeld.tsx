@@ -1,7 +1,10 @@
 import { useRef, useState } from 'react';
+import { Laden } from '@/components/Laden';
 import { Melding } from '@/components/Melding';
 import { bewaarKeuze, leesKeuze } from '@/lib/keuze';
 import { GaNaar } from './GaNaar';
+import { Geluidknop } from './Geluidknop';
+import { Loopstand } from './Loopstand';
 import { Omkleden, type Personagevenster } from './Omkleden';
 import { Stuurknoppen } from './Stuurknoppen';
 import { useWereld, type Laadstand, type Wereldinvoer } from './useWereld';
@@ -26,13 +29,16 @@ export function WereldBeeld({ personage, ...invoer }: Wereldinvoer & { personage
   }
 
   if (stand === 'geen-3d') return <p className={styles.midden}>Je toestel kan geen 3D tonen. Gebruik de plattegrond.</p>;
+  const { naam } = invoer.gegevens;
   const storing = STORING[stand];
   return (
     <>
       <div ref={houder} className={styles.beeld} />
       <div ref={ring} className={styles.duim} hidden aria-hidden="true" />
       {sprong > 0 && <div key={sprong} className={styles.sprong} aria-hidden="true" />}
-      {stand === 'laden' && <p className={styles.midden} role="status">Station opbouwen…</p>}
+      {stand === 'laden' && (
+        <div className={styles.midden}><Laden wat={wereld ? 'Straten en gebouwen ophalen' : `Station ${naam} opbouwen`} /></div>
+      )}
       {storing && (
         <div className={styles.midden}>
           <Melding soort="fout" actie={{ label: 'Opnieuw opbouwen', onKlik: opnieuw }}>{storing}</Melding>
@@ -48,7 +54,9 @@ export function WereldBeeld({ personage, ...invoer }: Wereldinvoer & { personage
             </svg>
           </button>
           <Omkleden wereld={wereld} venster={personage} />
+          <Geluidknop geluid={wereld.geluid} />
           {!metKnoppen && <p className={styles.tip}>Houd je duim onderin en schuif om te lopen</p>}
+          {!melding.vliegt && <Loopstand wereld={wereld} metKnoppen={metKnoppen} />}
           {metKnoppen && <Stuurknoppen onStuur={wereld.stuur} onZoom={wereld.zoom} />}
           {melding.kanNietLanden && (
             <div className={styles.landen}>
@@ -56,11 +64,16 @@ export function WereldBeeld({ personage, ...invoer }: Wereldinvoer & { personage
               <button type="button" onClick={() => void wereld.naarStation()}>Land bij station {invoer.gegevens.naam}</button>
             </div>
           )}
-          {!melding.vliegt && <GaNaar
-            groepen={wereld.bestemmingen}
-            metLift={wereld.metLift}
-            onKies={wereld.loopNaar}
-          />}
+          {!melding.vliegt && (
+            <GaNaar
+              groepen={wereld.bestemmingen}
+              metLift={wereld.metLift}
+              onKies={wereld.loopNaar}
+              doel={melding.doel}
+              toonDoel={!bericht}
+              onStop={wereld.stop}
+            />
+          )}
         </>
       )}
     </>

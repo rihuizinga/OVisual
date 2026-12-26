@@ -13,6 +13,8 @@ import { OPEN_LUCHT, type Ruimte } from './ruimte';
 export const STRAAT_M = 180;
 /** Meer rekentijd per beeld zou je merken. */
 const WERK_MS = 4;
+/** Wacht je op een weg, dan mag het even iets meer zijn. */
+const VRAAG_MS = 8;
 /** Kan de wissel hier niet, dan proberen we het pas weer als je zo ver verder bent. */
 const OPNIEUW_NA_M = 3;
 
@@ -67,6 +69,8 @@ export function maakStraat(opzet: Opzet) {
   let { landingsplekken } = opzet;
   let panden: Ruimte = OPEN_LUCHT;
   let stap: ((wie: Wie) => void) | null = null;
+  /** Hoeveel wegen er nu gezocht worden voor de speler. */
+  let vragen = 0;
 
   return {
     /** Gebouwen langs de straat. */
@@ -91,10 +95,22 @@ export function maakStraat(opzet: Opzet) {
         if (toevoeging.werk(WERK_MS)) stap = zoekLanding;
       };
     },
+    /**
+     * Een weg voor de speler. Zolang die gezocht wordt, ligt het leggen van de straat stil: elk nieuw stuk vloer
+     * zou het zoeken opnieuw laten beginnen.
+     */
+    async zoekWeg(...vraag: Parameters<RustigeNavigatie['vraagRoute']>) {
+      vragen++;
+      try {
+        return await navigatie.vraagRoute(...vraag);
+      } finally {
+        vragen--;
+      }
+    },
     /** Elk beeld een klein stukje verder werken. */
     ververs(wie: Wie) {
-      stap?.(wie);
-      navigatie.werk(WERK_MS);
+      if (vragen === 0) stap?.(wie);
+      navigatie.werk(vragen > 0 ? VRAAG_MS : WERK_MS);
     },
   };
 }

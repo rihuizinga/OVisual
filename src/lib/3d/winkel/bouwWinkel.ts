@@ -15,6 +15,7 @@ import type { Winkelsoort } from './indeling/typen';
 import { leenProductvel } from './product/productvel';
 import { maakLosProduct, maakSchappen } from './product/schappen';
 import { bouwVast, VER_M } from './vorm/bouwVast';
+import { laatLos, maakScherpte } from './vorm/scherpte';
 import { maakRuiten } from './vorm/ruiten';
 import { maakWinkellicht, volgOog } from './vorm/verf';
 import { maakAf, type Werk } from './werk';
@@ -105,6 +106,8 @@ interface Zaakbeeld {
   groep: THREE.Group;
   /** Geeft terug of er iets bewoog. */
   ververs: (sec: number, ik: Plaats, mensen: readonly Plaats[]) => boolean;
+  /** Uit beeld: de plaatjes gaan van de grafische kaart tot je weer kijkt. */
+  laatLos: () => void;
   opruimen: () => void;
 }
 
@@ -126,12 +129,17 @@ function* tekenZaak({ indeling, staat, ingang }: Zaak, naam: string, tint: strin
   const schermen = maakSchermen({ indeling, staat, tint, naam, wie: IK });
   const bonnen = maakBonbeeld(indeling, staat, naam);
   const bereid = maakBereidbeeld(indeling, staat.bereiding, (id) => maakLosProduct(id, producten, licht));
-  const dichtbij = new THREE.Group();
+  const dichtbij = Object.assign(new THREE.Group(), { visible: false });
   if (deuren) dichtbij.add(deuren.groep);
   if (bereid) dichtbij.add(bereid.groep);
   if (bonnen) dichtbij.add(bonnen.mesh);
   if (schermen) dichtbij.add(schermen.mesh);
   groep.add(vast.groep, schappen.groep, dichtbij);
+  const scherpte = maakScherpte(vast.vel);
+  yield* scherpte.begin();
+  // Een winkel waar je nog niet bij was, begint zoals van ver.
+  let wasVer = true;
+  vast.zetVer(Infinity);
 
   return {
     groep,
@@ -140,6 +148,9 @@ function* tekenZaak({ indeling, staat, ingang }: Zaak, naam: string, tint: strin
       const ver = meter > VER_M;
       dichtbij.visible = !ver;
       vast.zetVer(meter);
+      scherpte.volg(meter);
+      if (ver && !wasVer) for (const deel of [dichtbij, vast.fijn]) laatLos(deel, vast.vel.kaart);
+      wasVer = ver;
       const anders = schappen.ververs(ver ? null : ik);
       if (ver) return anders;
       const [poort, maakt] = [poortjes?.ververs(sec, ingang.open() ? [ik, ...mensen] : mensen), bereid?.ververs(sec)];
@@ -148,6 +159,7 @@ function* tekenZaak({ indeling, staat, ingang }: Zaak, naam: string, tint: strin
       const rolt = bonnen?.ververs(sec);
       return Boolean(poort || maakt || rolt) || anders;
     },
+    laatLos: () => laatLos(groep, producten.vel.kaart),
     opruimen() {
       groep.removeFromParent();
       groep.traverse((deel) => {
@@ -197,6 +209,7 @@ export function* bouwWinkelRustig(opties: Winkelopties) {
       beweegt = beeld.ververs(sec, ik, mensen) || loopt;
     },
     beweegt: () => beweegt,
+    laatLos: beeld.laatLos,
     opruimen() {
       bezoek.sluit();
       beeld.opruimen();

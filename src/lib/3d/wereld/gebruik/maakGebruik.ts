@@ -1,4 +1,5 @@
 import type { Speler } from '../speler';
+import { OPSTAAN } from './zitten';
 import type { Bedienbaar, Gebaar, Handeling, Navigatie, Stand } from '../typen';
 import { dingenRondom, getikt, kiesDing, plat, staErbij, type Kijklijn } from './kiesDing';
 
@@ -79,6 +80,7 @@ function maakKeuze({ dingen, speler, navigatie }: Pick<Opzet, 'dingen' | 'speler
     ding: () => ding,
     wijsAan: (wat: Bedienbaar) => void ([ding, gekozen] = [wat, true]),
     ververs(snelheid: number) {
+      if (speler.bezig() === 'zitten') return void ([ding, gekozen] = [dingen().find(({ id }) => id === OPSTAAN) ?? null, false]);
       const loopt = speler.bezig() === 'lopen';
       if (loopt && gekozen && ding && (speler.onderweg() || plat(speler.stand(), ding.plek()) < LOS_M)) return;
       gekozen = false;

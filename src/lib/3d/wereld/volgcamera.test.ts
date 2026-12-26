@@ -48,3 +48,11 @@ test('onder een bord door blijft de camera op zijn plek', () => {
   expect(ruimteAchter(hoofd, naarZuid, 5, { ...open, dicht: [bord(1.5)] })).toBe(5);
   expect(ruimteAchter(hoofd, naarZuid, 5, { ...open, dicht: [bord(0.5)] })).toBe(0);
 });
+
+test('staat er een plantenbak vlak achter je, dan kijkt de camera eroverheen', () => {
+  const bak = { vlak: [[-0.6, 0.5], [0.6, 0.5], [0.6, 1], [-0.6, 1]] as const, van: 0, tot: 1.2 };
+  const uitwijk = (laag: (typeof bak)[]) => zoekUitwijk(hoofd, { hoek: 0, helling: 0.16 }, 0.16, 4.6, { ...open, laag });
+  expect(uitwijk([])).toBe(0);
+  expect(uitwijk([bak])).toBeGreaterThan(0.2);
+  expect(uitwijk([bak])).toBeLessThan(0.7);
+});

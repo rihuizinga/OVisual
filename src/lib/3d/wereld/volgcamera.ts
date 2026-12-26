@@ -18,6 +18,8 @@ export interface Kijkrichting {
 /** Waar de camera niet mag komen. */
 export interface Omgeving {
   dicht: readonly Hindernis[];
+  /** Waar hij overheen kan kijken, maar wat je personage wel verstopt, zoals een plantenbak. */
+  laag?: readonly Hindernis[];
   /** Laagste en hoogste punt op deze plek, bijvoorbeeld vloer en plafond. */
   hoogtes: (plek: Plaats) => [laag: number, hoog: number];
 }
@@ -80,11 +82,28 @@ export function ruimteAchter(hoofd: Plaats, richting: Plaats, gewenst: number, o
 const richtingVan = ({ hoek }: Kijkrichting, helling: number): Plaats =>
   ({ x: -Math.sin(hoek) * Math.cos(helling), y: Math.sin(helling), z: Math.cos(hoek) * Math.cos(helling) });
 
-/** Hoeveel de camera omhoog moet om genoeg ruimte te hebben, zoals op een trap met een muur achter je. */
+/** Je heupen moet je kunnen zien; blad steekt nog wat boven een plantenbak uit. */
+const [HEUP_ONDER_HOOFD_M, BLAD_M] = [0.8, 0.2];
+
+/** Staat er vanaf de camera gezien iets laags voor je personage? */
+function staatErvoor(hoofd: Plaats, richting: Plaats, ver: number, laag: readonly Hindernis[]): boolean {
+  if (laag.length === 0) return false;
+  const heup = { ...hoofd, y: hoofd.y - HEUP_ONDER_HOOFD_M };
+  const schuin = { ...richting, y: richting.y + HEUP_ONDER_HOOFD_M / Math.max(ver, 1) };
+  for (let m = VOETSTAP_M; m < ver; m += VOETSTAP_M) {
+    const { x, y, z } = langs(heup, schuin, m);
+    if (laag.some(({ vlak, van, tot }) => y > van && y < tot + BLAD_M && ligtIn([x, z], vlak))) return true;
+  }
+  return false;
+}
+
+/** Hoeveel de camera omhoog moet om genoeg ruimte te hebben, zoals op een trap met een muur of een plantenbak achter je. */
 export function zoekUitwijk(hoofd: Plaats, kijk: Kijkrichting, helling: number, gewenst: number, omgeving: Omgeving): number {
   let [beste, meest] = [0, -1];
   for (const extra of UITWIJKEN) {
-    const vrij = ruimteAchter(hoofd, richtingVan(kijk, helling + extra), gewenst, omgeving);
+    const richting = richtingVan(kijk, helling + extra);
+    const vrij = ruimteAchter(hoofd, richting, gewenst, omgeving);
+    if (omgeving.laag && staatErvoor(hoofd, richting, vrij, omgeving.laag)) continue;
     if (vrij >= Math.min(gewenst, RUIM_M)) return extra;
     if (vrij > meest + 0.2) [beste, meest] = [extra, vrij];
   }

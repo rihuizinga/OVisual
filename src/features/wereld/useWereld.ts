@@ -4,6 +4,7 @@ import { NIETS, type Gebruiksstand } from '@/lib/3d/wereld/gebruik/maakGebruik';
 import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
 import type { Buitenspullen } from '@/lib/3d/omgeving/spullen';
 import type { Grond } from '@/lib/wegen/grond';
+import { ovService } from '@/services/ov/ovService';
 import type { Vertrek, Weer } from '@/services/ov/types';
 import { BEGINMELDING, maakWereld, type Luisteraars, type Wereld, type Wereldmelding } from '@/lib/3d/wereld/spel/maakWereld';
 
@@ -97,6 +98,7 @@ export function useWereld(houder: Vak, ring: Vak, invoer: Wereldinvoer) {
     const begin = setTimeout(() => {
       try {
         nieuw = maakWereld(canvas, gegevens, {
+          haalTrein: ({ rit, gepland }) => ovService.treinOpPerron(rit, gegevens.code, gepland),
           bijMelding: setMelding,
           bijGebruik: setGebruik,
           bijBericht(tekst) {

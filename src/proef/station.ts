@@ -36,7 +36,7 @@ export async function toon(canvas: HTMLCanvasElement) {
   const code = vraag.get('code') ?? 'DT';
   const [kaart, voorzieningen] = await Promise.all([haalPlattegrond(code), haalVoorzieningen(code)]);
   const eigenInrichting = ({ soort }: Stationswinkel) => soort !== null && !vraag.has('nagemaakt');
-  const station = bouwStationswereld(kaart, code, { voorzieningen, eigenInrichting, algemeen: true });
+  const station = bouwStationswereld(kaart, code, { voorzieningen, eigenInrichting, algemeen: true, poortjesDicht: true });
   if (!station) throw new Error(`Station ${code} is nog niet uitgewerkt`);
   let [winkels, vorige]: [ReturnType<typeof zetProefwinkels> | null, number] = [null, performance.now()];
   const ik: Plaats = { x: 0, y: 0, z: 0 };
@@ -73,6 +73,7 @@ export async function toon(canvas: HTMLCanvasElement) {
   toneel.zetLicht(sfeer, false);
   zetGloed(toneel.scene, 1);
   station.zetLampen(sfeer.lampen);
+  zetPoortjes(station, vraag);
   const plek = vraag.has('sta') ? 'eigen' : (vraag.get('plek') ?? 'hal');
   const eigenPlek = kijkNaarDing(station, vraag) ?? eigenStand(station, vraag) ?? vraag.get('kijk')?.split(',').map(Number);
   const {
@@ -84,14 +85,13 @@ export async function toon(canvas: HTMLCanvasElement) {
   toneel.camera.near = 0.1;
   toneel.camera.updateProjectionMatrix();
   toneel.bediening.minDistance = 0.01;
-  // Omhoog kijken mag: anders schuift de camera stiekem boven ooghoogte.
+  // Omhoog kijken mag; anders schuift de camera omhoog.
   toneel.bediening.maxPolarAngle = Math.PI - 0.02;
   toneel.belicht(new THREE.Vector3(van[0], 0, van[2]));
   toneel.kijk(new THREE.Vector3(...(van as [number, number, number])), new THREE.Vector3(...(naar as [number, number, number])));
   // `borden=onbekend` laat de borden zien voordat er gegevens zijn, `borden=leeg` zonder treinen.
-  const borden = vraag.get('borden');
-  if (borden === 'leeg') station.zetVertrekken([]);
-  else if (borden !== 'onbekend') zetVoorbeeldtijden(station);
+  if (vraag.get('borden') === 'leeg') station.zetVertrekken([]);
+  else if (vraag.get('borden') !== 'onbekend') zetVoorbeeldtijden(station);
   Object.assign(window, { station, ligtIn, eigen, THREE });
 }
 
@@ -111,6 +111,15 @@ function kijkNaarDing(station: UitgewerktStation, vraag: URLSearchParams): numbe
   for (const id of vraag.get('doe')?.split(',') ?? []) ding.handelingen().find((keuze) => keuze.id === id)?.doe();
   const [hier, doel, ver] = [ding.sta(), ding.plek(), Number(vraag.get('ver') ?? 1.2)];
   return [doel.x - Math.sin(hier.hoek) * ver + 0.25, hier.y + 1.6, doel.z + Math.cos(hier.hoek) * ver, doel.x, doel.y, doel.z];
+}
+
+/** `poort=poortje-3-in,poortje-9-uit` laat daar iemand zijn kaart voor de lezer houden. */
+function zetPoortjes({ bedienbaar, vloeren, poorten }: UitgewerktStation, vraag: URLSearchParams) {
+  for (const naam of vraag.get('poort')?.split(',') ?? []) {
+    const plek = bedienbaar.find(({ id }) => id === naam)?.sta?.();
+    const poort = vloeren.find(({ id }) => id === naam.replace(/-(in|uit)$/, ''));
+    if (plek && poort) poorten.gaDoor(poort, { plek });
+  }
 }
 
 /** Alleen voor de proefbank: verzonnen tijden om de borden te kunnen beoordelen. */

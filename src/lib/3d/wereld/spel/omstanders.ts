@@ -2,8 +2,8 @@ import { maakDrukte, type Omstander } from '../../navigatie';
 import type { Hindernis, Houding, Plaats } from '../typen';
 
 const [DICHTBIJ_M, ELKE_S] = [6, 0.5];
-/** Lager dan dit kijkt de camera eroverheen. */
-const HOOG_M = 1.4;
+/** Hoger dan dit houdt de camera tegen. Iets lager, zoals een plantenbak, staat nog wel voor je personage. */
+const [HOOG_M, LAAG_M] = [1.4, 1.15];
 
 const omstander = ({ x, y, z, hoek, snelheid }: Houding): Omstander =>
   ({ plek: { x, y, z }, vx: Math.sin(hoek) * snelheid, vz: -Math.cos(hoek) * snelheid });
@@ -20,15 +20,20 @@ export function maakOmstanders(mensen: () => readonly { houding: Houding }[]) {
   };
 }
 
-/** Houdt `dicht` gevuld met de schappen, kasten en automaten om je heen, waar de camera niet doorheen mag. */
-export function maakKasten(dicht: Hindernis[], alles: () => readonly Hindernis[]) {
+/**
+ * Houdt bij wat er om je heen staat: `dicht` zijn schappen, kasten en automaten waar de camera niet doorheen mag,
+ * en over `laag` kijkt hij heen.
+ */
+export function maakKasten({ dicht, laag }: Record<'dicht' | 'laag', Hindernis[]>, alles: () => readonly Hindernis[]) {
   let wacht = 0;
   return (sec: number, ik: Plaats) => {
     wacht -= sec;
     if (wacht > 0) return;
     wacht = ELKE_S;
     const bij = alles().filter(({ vlak, van, tot }) =>
-      tot - van >= HOOG_M && Math.abs(van - ik.y) < 1 && vlak.some(([x, z]) => Math.hypot(x - ik.x, z - ik.z) < DICHTBIJ_M));
-    dicht.splice(0, dicht.length, ...bij);
+      tot - van >= LAAG_M && Math.abs(van - ik.y) < 1 && vlak.some(([x, z]) => Math.hypot(x - ik.x, z - ik.z) < DICHTBIJ_M));
+    const isHoog = ({ van, tot }: Hindernis) => tot - van >= HOOG_M;
+    dicht.splice(0, dicht.length, ...bij.filter(isHoog));
+    laag.splice(0, laag.length, ...bij.filter((deel) => !isHoog(deel)));
   };
 }

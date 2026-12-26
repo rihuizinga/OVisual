@@ -2,6 +2,7 @@ import type { Bouwplaats } from '../../basis/bouwplaats';
 import type { Deurwerk } from '../../bewegend/deuren';
 import { hangWegwijzer } from '../../onderdelen/bewegwijzering';
 import { balustrade } from '../../onderdelen/hek';
+import { bouwPoortrij } from '../../poortjes/rij';
 import { maakPandmaat, type Winkelpand } from '../../winkels/pand';
 import { vakOm, type Halplan, type Vak } from '../halplan';
 import type { Vlakvraag } from '../vlakvraag';
@@ -18,7 +19,6 @@ const DIEP_M = [7, 5.5, 4] as const;
 const OPZIJ_M = 3.5;
 const TUSSEN_M = 1;
 const BREDE_POORT_M = 1.3;
-const KAST_M = 0.2;
 const MAX_POORTJES = 14;
 
 /** De ingang van de hal: `v` en `u` liggen midden op de rand, `graden` kijkt naar buiten en `diep` is tot aan de poortjes. */
@@ -63,24 +63,6 @@ export function zoekIngangen(plaats: Bouwplaats, vraag: Vlakvraag, hal: Halplan,
   }));
 }
 
-/** Eén poortje: twee klapdeurtjes en een eigen vloer, zodat een reiziger er precies tussendoor loopt. */
-function zetPoortje(plaats: Bouwplaats, deurwerk: Deurwerk, ingang: Ingang, id: string, [a, b]: readonly [number, number]) {
-  const maat = maakPandmaat(plaats, ingang);
-  const { diep, y, graden } = ingang;
-  for (const kant of [-1, 1] as const) {
-    const [v, u] = maat.op(diep, kant > 0 ? a + KAST_M / 2 : b - KAST_M / 2);
-    deurwerk.voeg('boven', {
-      v, u, y: y + 0.22, graden: graden + 180, soort: 'klap', kant, bereik: 1.15,
-      maat: [(b - a - KAST_M) / 2 - 0.04, 0.92],
-    });
-  }
-  const vlak = maat.vlak(diep - 1.1, diep + 1.1, a + KAST_M / 2, b - KAST_M / 2);
-  plaats.vloer({ id, soort: 'deur', laag: 'steen', vlak, hoogte: () => y });
-  const [v, u] = maat.op(diep + 1.6, (a + b) / 2);
-  plaats.plek({ id, soort: 'poortje', v, u, y, graden, vloer: 'hal' });
-  return vlak;
-}
-
 function meubels(plaats: Bouwplaats, ingang: Ingang, nummer: number) {
   const { zet, op } = maakPandmaat(plaats, ingang);
   const { breed, diep, y, graden } = ingang;
@@ -99,15 +81,15 @@ function meubels(plaats: Bouwplaats, ingang: Ingang, nummer: number) {
  */
 export function bouwIngang(plaats: Bouwplaats, deurwerk: Deurwerk, ingang: Ingang, nummer: number) {
   const { breed, diep, y, graden } = ingang;
-  const { op, zet } = maakPandmaat(plaats, ingang);
+  const { op } = maakPandmaat(plaats, ingang);
   const aantal = Math.max(1, Math.min(MAX_POORTJES, Math.floor((breed - 1 - BREDE_POORT_M) / TUSSEN_M)));
   const begin = -(aantal * TUSSEN_M + BREDE_POORT_M) / 2;
   const doorgangen = Array.from({ length: aantal + 1 }, (_, i) => {
     const a = begin + i * TUSSEN_M;
     return [a, a + (i === aantal ? BREDE_POORT_M : TUSSEN_M)] as const;
   });
-  for (const opzij of [begin, ...doorgangen.map(([, eind]) => eind)]) zet('poortkast', diep, opzij);
-  const vloeren = doorgangen.map((doorgang, i) => zetPoortje(plaats, deurwerk, ingang, `poortje-${nummer}-${i + 1}`, doorgang));
+  const [rijV, rijU] = op(diep, 0);
+  const vloeren = bouwPoortrij(plaats, deurwerk, { id: `poortje-${nummer}`, v: rijV, u: rijU, y, graden, doorgangen, vloer: 'hal' });
   const half = breed / 2;
   balustrade(plaats, [op(0, -half), op(diep, -half), op(diep, begin - 0.1)], y);
   balustrade(plaats, [op(0, half), op(diep, half), op(diep, -begin + 0.1)], y);

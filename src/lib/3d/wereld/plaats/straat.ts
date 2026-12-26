@@ -99,6 +99,8 @@ export function maakStraat(opzet: Opzet) {
   return {
     /** Gebouwen langs de straat. */
     dicht: (x: number, y: number, z: number) => panden.dicht(x, y, z),
+    /** Liggen de echte straten er al? Tot die tijd zijn er alleen smalle paden. */
+    ligt: () => ligt,
     landing: (plek: Plaats) => dichtstbij(landingsplekken, plek),
     leg({ wegdelen, terrein }: Grond) {
       if (stap) return;

@@ -1,7 +1,7 @@
 import { bepaalSfeer } from '@/lib/3d/licht/sfeer';
 import { maakToneel } from '@/lib/3d/omgeving/toneel';
 import type { PadPlek } from '@/lib/3d/spoor/spoorpad';
-import { zonnestand } from '@/lib/zon';
+import { zonnestand } from '@/lib/tijd/zon';
 import type { Stopmoment, TreinOpPerron, Weer } from '@/services/ov/types';
 import type { Baan } from './baan';
 import { maakEigenTrein } from './eigenTrein';

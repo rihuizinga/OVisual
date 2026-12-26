@@ -1,5 +1,5 @@
 import type { Coordinaat, Weer } from '@/services/ov/types';
-import { zonnestand } from '../../../zon';
+import { zonnestand } from '@/lib/tijd/zon';
 import { bepaalSfeer, filmischeSfeer, type Sfeer } from '../../licht/sfeer';
 import { begrens } from '../zoom';
 

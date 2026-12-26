@@ -1,22 +1,31 @@
 import { useCallback, useEffect, useState } from 'react';
 
+const huidigeDiepte = () => Number((history.state as { diepte?: number } | null)?.diepte ?? 0);
+
+interface Opslag<T> {
+  /** Schermen die openstonden toen de pagina dichtging. */
+  lees: () => T[];
+  bewaar: (stapel: T[]) => void;
+}
+
 /**
  * Stapel schermen die meeloopt met de browsergeschiedenis, zodat de terugknop
- * en terugveeg van de telefoon één scherm teruggaan.
+ * en terugveeg van de telefoon één scherm teruggaan. `opslag` moet stabiel zijn.
  */
-export function useSchermen<T>() {
-  const [stapel, setStapel] = useState<T[]>([]);
+export function useSchermen<T>(opslag: Opslag<T>) {
+  const [stapel, setStapel] = useState<T[]>(opslag.lees);
+  const [begin] = useState(stapel.length);
 
   useEffect(() => {
-    // Na herladen is de stapel leeg; begin dan ook in de geschiedenis opnieuw.
-    history.replaceState({ diepte: 0 }, '');
-    const terug = (event: PopStateEvent) => {
-      const diepte = Number((event.state as { diepte?: number } | null)?.diepte ?? 0);
-      setStapel((huidig) => huidig.slice(0, diepte));
-    };
+    // Na herladen kent de browser de stappen nog; in een nieuw tabblad maken we ze opnieuw.
+    history.replaceState({ diepte: Math.min(huidigeDiepte(), begin) }, '');
+    for (let diepte = huidigeDiepte() + 1; diepte <= begin; diepte++) history.pushState({ diepte }, '');
+    const terug = () => setStapel((huidig) => huidig.slice(0, huidigeDiepte()));
     addEventListener('popstate', terug);
     return () => removeEventListener('popstate', terug);
-  }, []);
+  }, [begin]);
+
+  useEffect(() => opslag.bewaar(stapel), [opslag, stapel]);
 
   const open = useCallback(
     (scherm: T) => {
@@ -27,5 +36,8 @@ export function useSchermen<T>() {
     [stapel],
   );
 
-  return { stapel, open, terug: () => history.back() };
+  /** Zelfde scherm met nieuwere gegevens. */
+  const werkBij = (plek: number, scherm: T) => setStapel((huidig) => huidig.map((oud, i) => (i === plek ? scherm : oud)));
+
+  return { stapel, open, werkBij, terug: () => history.back() };
 }

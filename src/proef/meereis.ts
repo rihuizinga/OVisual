@@ -23,6 +23,7 @@ export async function toon(canvas: HTMLCanvasElement) {
       if (!volg || !reis.ik()) return;
       const { x, y, z, hoek, gebaar } = reis.ik().houding();
       toneel.camera.position.set(x, y + (gebaar === 'zitten' ? 1.2 : 1.6), z);
+      toneel.belicht(toneel.camera.position);
       toneel.camera.lookAt(x + Math.sin(hoek + kijkOpzij) * 5, y + 1.35, z - Math.cos(hoek + kijkOpzij) * 5);
     },
   });

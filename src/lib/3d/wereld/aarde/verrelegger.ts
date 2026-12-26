@@ -28,7 +28,7 @@ export function maakVerrelegger(vraagBeeld: () => void) {
       liggend.set(grond, straat);
     },
     /** Mag later komen dan de straat. `bijHindernissen` hoort pas waar je omheen moet als je in de buurt komt. */
-    zetSpullen: (nieuw: Buitenspullen, bijHindernissen: (hindernissen: Hindernis[]) => void) =>
+    zetSpullen: (nieuw: Buitenspullen | null, bijHindernissen: (hindernissen: Hindernis[]) => void) =>
       void ([spullen, meld] = [nieuw, bijHindernissen]),
     volg: (grond: Grondlaag, plek: Punt, camera: Plaats) => liggend.get(grond)?.volg(plek, camera),
     zitplekken: (grond: Grondlaag, ik: Plaats) => liggend.get(grond)?.zitplekken(ik) ?? [],

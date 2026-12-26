@@ -21,6 +21,13 @@ export interface Volgende {
   spoor: string;
 }
 
+/** Kun je met deze trein mee, en waarheen? */
+export interface Meestand {
+  /** `zoekt`: we kennen het volgende station nog niet, of de wereld is het nog aan het bouwen. */
+  kan: 'ja' | 'nee' | 'zoekt';
+  volgende: Volgende | null;
+}
+
 export interface Reisplan {
   etappe: Etappe;
   /** De stop waar je instapt, en alle stops daarna. */
@@ -47,15 +54,24 @@ async function maakPlan(vertrek: Vertrek, bron: Ritbron): Promise<Reisplan | nul
 export function maakMeereis(vertrek: Vertrek, bron: Ritbron | undefined, magMee: ((volgende: Volgende) => boolean) | undefined) {
   let plan: Reisplan | null = null;
   let gevraagd = -Infinity;
+  let kan: Meestand['kan'] = bron && magMee ? 'zoekt' : 'nee';
+  const vond = (gevonden: Reisplan | null) => [plan, kan] = [gevonden, gevonden ? 'zoekt' : 'nee'];
   return {
     plan: () => plan,
+    stand: (): Meestand => ({ kan, volgende: plan?.volgende ?? null }),
     /** Elk beeld te vragen zolang de speler binnen is. */
     mag(nu: number): boolean {
-      if (bron && magMee && !plan && nu - gevraagd > OPNIEUW_MS) {
-        gevraagd = nu;
-        maakPlan(vertrek, bron).then((gevonden) => (plan = gevonden), () => {});
+      if (!bron || !magMee) return false;
+      if (!plan) {
+        if (nu - gevraagd > OPNIEUW_MS) {
+          gevraagd = nu;
+          maakPlan(vertrek, bron).then(vond, () => vond(null));
+        }
+        return false;
       }
-      return plan !== null && magMee!(plan.volgende);
+      const mag = magMee(plan.volgende);
+      kan = mag ? 'ja' : 'zoekt';
+      return mag;
     },
   };
 }

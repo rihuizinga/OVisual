@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BEGIN, BUIG, DIEPTE, pasFragmentAan, type Opties } from './shaders';
+import type { Ruitspiegel } from '../ruitspiegel';
 import type { Spoorbocht } from './spoorbocht';
 
 export interface Buiging {
@@ -10,10 +11,12 @@ export interface Buiging {
   perronkant: THREE.Vector2;
   /** 1 als de neus voorop rijdt, -1 als de staart dat doet. */
   richting: { value: number };
+  /** Het spiegelbeeld van de coupé in de ruiten. */
+  spiegel?: Ruitspiegel['uniforms'];
 }
 
 function buig<T extends THREE.Material>(materiaal: T, buiging: Buiging, opties: Opties): T {
-  const { bocht, deuren, perronkant, richting } = buiging;
+  const { bocht, deuren, perronkant, richting, spiegel } = buiging;
   const soort = Object.entries(opties).filter(([, aan]) => aan).map(([naam]) => naam).join('-');
   materiaal.defines = {
     ...materiaal.defines,
@@ -25,8 +28,13 @@ function buig<T extends THREE.Material>(materiaal: T, buiging: Buiging, opties: 
     Object.assign(shader.uniforms, {
       spoor: { value: bocht.punten }, stap: { value: bocht.stap }, masker: { value: opties.masker },
       lakVoor: { value: (opties.lak ?? opties.los)?.voor }, lakAchter: { value: (opties.lak ?? opties.los)?.achter },
-      deuren: { value: deuren }, perronkant: { value: perronkant }, richting,
+      deuren: { value: deuren }, perronkant: { value: perronkant }, richting, ...(opties.glas && spiegel),
     });
+    if (opties.glas) {
+      shader.vertexShader = shader.vertexShader
+        .replace('void main() {', 'varying vec3 vWereld;\nvoid main() {')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvWereld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    }
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>${BUIG}`)
       .replace('#include <logdepthbuf_pars_vertex>', DIEPTE)

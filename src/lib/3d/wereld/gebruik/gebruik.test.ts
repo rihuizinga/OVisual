@@ -159,6 +159,8 @@ test('op elke bank en stoel die je aangeboden krijgt kun je zitten, en je kunt d
     gebruik.ververs(0.3, 0);
     if (stand.ding?.naam === 'Je zit') mis.push(`${stoel.id}: staat, maar de knop zegt nog Sta op`);
     if (speler.bezig() !== 'lopen' || !navigatie.route(speler.stand(), hal!)) mis.push(`${stoel.id}: komt niet weg`);
+    verder(0.4);
+    if (stand.ding?.naam === 'Je zit') mis.push(`${stoel.id}: 'Je zit' blijft staan`);
     gezeten++;
   }
   expect(mis).toEqual([]);

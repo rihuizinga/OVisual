@@ -50,6 +50,14 @@ test('opgeloste rommel verdwijnt, maar blijft bij terugkijken te zien', () => {
   expect(samen.problemen[0]!.advies).toBe(eerst.problemen[0]!.advies);
 });
 
+test('de computer en het werk dat wordt nagekeken komen mee', () => {
+  const nagekeken = [{ tijd: later.gemaakt, onderwerp: 'Trein: toilet' }];
+  const vers = keur(uitDatabase(maakVers({ ...later, nagekeken })), Date.now())!;
+  const samen = voegSamen(eerst, vers);
+  expect(samen.computer).toEqual(later.computer);
+  expect(samen.nagekeken).toEqual(nagekeken);
+});
+
 test('oudere of even oude gegevens veranderen niets', () => {
   expect(voegSamen(later, maakVers(eerst))).toBe(later);
   expect(voegSamen(later, maakVers(later))).toBe(later);

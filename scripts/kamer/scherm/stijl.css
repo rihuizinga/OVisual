@@ -60,6 +60,15 @@ body {
   .wolk {
     animation: drijven 90s ease-in-out infinite alternate;
   }
+  .ventilator.rustig {
+    animation: draaien 5s linear infinite;
+  }
+  .ventilator.druk {
+    animation: draaien 1.6s linear infinite;
+  }
+  .ventilator.overvol {
+    animation: draaien 0.6s linear infinite;
+  }
   .kat {
     animation: ademen 4s ease-in-out infinite;
   }
@@ -101,6 +110,11 @@ body {
   }
   .loopt .lijf {
     animation: tikken 0.28s ease-in-out infinite alternate;
+  }
+}
+@keyframes draaien {
+  to {
+    transform: rotate(1turn);
   }
 }
 @keyframes rijden {

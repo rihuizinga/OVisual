@@ -1,6 +1,6 @@
 import type { Stationswereld, Stationswinkel, UitgewerktStation } from '@/lib/3d/station/typen';
 import * as THREE from 'three';
-import { haalPlattegrond, haalVoorzieningen } from './plattegrondbron';
+import { haalPlattegrond, haalVoorzieningen } from './hulp/plattegrondbron';
 import { bepaalSfeer, filmischeSfeer } from '@/lib/3d/licht/sfeer';
 import { zetGloed } from '@/lib/3d/licht/lampen';
 import { laadGebouwen } from '@/lib/3d/omgeving/gebouwen';
@@ -10,9 +10,9 @@ import { maakToneel } from '@/lib/3d/omgeving/toneel';
 import { ligtIn } from '@/lib/3d/spoor/wereld';
 import { bouwStationswereld } from '@/lib/3d/station/bouwStationswereld';
 import type { Plaats } from '@/lib/3d/wereld/typen';
-import { zetProefwinkels } from './stationwinkels';
+import { zetProefwinkels } from './hulp/stationwinkels';
 import type { Coordinaat } from '@/services/ov/types';
-import { standenVoor } from './stationstanden';
+import { standenVoor } from './hulp/stationstanden';
 
 type Grond = ReturnType<typeof maakGrond>;
 

@@ -21,8 +21,13 @@ function vlakkenVan({ geometry }: Wegobject): Kaartpunt[][][] {
   return geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
 }
 
-/** Alle grond op straat en hoger, in één keer vereenvoudigd zodat er tussen buren geen kier komt. Een weg staat maar in één lijst. */
-export function maakGrond({ lat, lng }: Coordinaat, lagen: Grondlagen): Grond {
+/**
+ * Alle grond op straat en hoger, in één keer vereenvoudigd zodat er tussen buren geen kier komt. Een weg staat maar in één lijst.
+ * Met `houd` telt een stuk wel mee voor de randen, maar komt het niet in de uitkomst.
+ */
+export function maakGrond(
+  { lat, lng }: Coordinaat, lagen: Grondlagen, houd: (wat: Wegobject['properties']) => boolean = () => true,
+): Grond {
   const breedte = METER_PER_GRAAD * Math.cos((lat * Math.PI) / 180);
   const naarMeters = ([x, y]: Kaartpunt): Kaartpunt => [(x - lng) * breedte, (lat - y) * METER_PER_GRAAD];
   const naarGraden = ([x, z]: Kaartpunt): Kaartpunt =>
@@ -36,7 +41,7 @@ export function maakGrond({ lat, lng }: Coordinaat, lagen: Grondlagen): Grond {
   const grond: Grond = { wegdelen: [], terrein: [] };
   stukken.forEach(({ laag, properties }, i) => {
     const coordinates = netjes[i]!.map((rand) => [...rand, rand[0]!].map(([x, z]) => naarGraden([x, z])));
-    if (coordinates.length === 0) return;
+    if (coordinates.length === 0 || !houd(properties)) return;
     const [wegvlak] = laag === 'weg' ? maakWegvlakken([{ geometry: { type: 'Polygon', coordinates }, properties }]) : [];
     if (wegvlak) return void grond.wegdelen.push({ ...wegvlak, ...woorden(properties) });
     const randen = coordinates.map((rand) => rand.map(([x, y]): Kaartpunt => [y, x]));

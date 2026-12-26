@@ -84,9 +84,6 @@ export const GEREEDSCHAP: Record<Uiterlijk['gereedschap'], string> = {
   toren: `<path d="M-14 16 V-6 h28 V16Z" fill="#2456c4"/><path d="M-6-6 V-18 L0-28 L6-18 V-6Z" fill="#fffdf7" stroke="#2456c4"
       stroke-width="2.5"/>
     <path d="M-9 2 h5 v6 h-5Z M4 2 h5 v6 h-5Z" fill="#fffdf7"/>`,
-  bus: `<rect x="-24" y="-16" width="48" height="26" rx="5" fill="#d6246e"/>
-      <path d="M-20-11 h10 v9 h-10Z M-7-11 h10 v9 h-10Z M6-11 h14 v9 h-14Z"
-      fill="#dff1fb"/><g fill="#20242e"><circle cx="-13" cy="11" r="6"/><circle cx="13" cy="11" r="6"/></g>`,
   potlood:
     '<path d="M-20 10 L10-14 L18-5 L-12 19 L-24 20Z" fill="#ffc917" stroke="#7a5b00" stroke-width="2"/><path d="M-24 20 l3-7 5 6Z"/>',
   mandje: `<path d="M-19-4 H19 L14 16 H-14Z" fill="#2c6fb5"/><path d="M-13-4 Q0-30 13-4" fill="none" stroke="#20242e" stroke-width="4"/>
@@ -99,6 +96,8 @@ export const GEREEDSCHAP: Record<Uiterlijk['gereedschap'], string> = {
     <rect x="-11" y="-13" width="22" height="28" fill="#fff"/><rect x="-7" y="-22" width="14" height="8" rx="2" fill="#8c95a8"/>`,
   tas: '<path d="M-14-8 H14 V14 H-14Z" fill="#5b7a3a"/><path d="M-8-8 q8-14 16 0" fill="none" stroke="#3d5226" stroke-width="4"/>',
 };
+
+export const voorwerpVan = ({ voorwerp, gereedschap }: Uiterlijk): string => voorwerp ?? GEREEDSCHAP[gereedschap];
 
 const boek =
   `<g class="boekje">
@@ -125,7 +124,7 @@ const arm = (kant: -1 | 1, hand: Punt, kleur: string, huid: string) => `<g class
   <circle cx="${hand[0]}" cy="${hand[1]}" r="9" fill="${huid}"/></g>`;
 
 /** Waar de handen zijn en wat ze vasthouden. */
-function handen(houding: Houding, { gereedschap }: Uiterlijk): { links: Punt; rechts: Punt; vast: string } {
+function handen(houding: Houding, uiterlijk: Uiterlijk): { links: Punt; rechts: Punt; vast: string } {
   const bij = (tekening: string, x: number, y: number) => `<g transform="translate(${x} ${y})">${tekening}</g>`;
   switch (houding) {
     case 'leest':
@@ -156,7 +155,7 @@ function handen(houding: Houding, { gereedschap }: Uiterlijk): { links: Punt; re
     case 'typt':
       return { links: [-17, -80], rechts: [17, -80], vast: '' };
     default:
-      return { links: [-38, -62], rechts: [38, -62], vast: bij(GEREEDSCHAP[gereedschap], 42, -56) };
+      return { links: [-38, -62], rechts: [38, -62], vast: bij(voorwerpVan(uiterlijk), 42, -56) };
   }
 }
 

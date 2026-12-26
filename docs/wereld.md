@@ -152,5 +152,8 @@ Zolang `fiets.heeft()` waar is, volgt de speler de fiets en kun je alleen de fie
 `voorzichtig.ts` remt op tijd voor mensen op je weg; gaat iemand niet opzij, dan kun je er stapvoets langs. Buiten blijf je 30 centimeter
 van elke rand zonder grond, zoals van een brug. `meefietsen.test.ts` rijdt kriskras door Delft en bewaakt dat je nergens van de weg raakt.
 
+Elke handeling zweeft op haar eigen plek (`fiets/bezit/handelingen.ts`): slot, stuur, handvat van een vrij rek of de huurbalie. Onderweg
+zie je alleen de bel; onderin beeld staat niets van de fiets. Je eigen fiets en je huurfiets worden op het apparaat onthouden.
+
 `fietsers.ts` laat zes andere fietsers rondrijden, behalve bij weinig beweging. `straatkaart.ts` leest in kleine hapjes uit dezelfde straatvloer
 waar ze mogen rijden; `fietsersbeeld.ts` tekent ze samen met één fiets als mal. Ze komen en gaan alleen op meer dan 60 meter van jou.

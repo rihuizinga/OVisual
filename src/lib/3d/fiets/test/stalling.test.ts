@@ -107,6 +107,7 @@ describe('mijn fiets', () => {
     expect(eigen.modus()).toBe('rijden');
     expect(fietsen.bedienbaar().map(({ naam }) => naam)).toEqual(['Fietsbel']);
     for (let t = 0; t < 4; t += SEC) ik = fietsen.ververs(SEC, { ...STIL, vooruit: eigen.stand().snelheid > 0.2 ? -1 : 0 }, ik)!;
+    expect(fietsen.bedienbaar().flatMap((ding) => ding.handelingen()).map(({ naam }) => naam)).toEqual(['Afstappen', 'Bellen']);
     doe('af');
     doe('standaard');
     expect(fietsen.actief()).toBeNull();

@@ -81,9 +81,9 @@ export function ruimteAchter(hoofd: Plaats, richting: Plaats, gewenst: number, o
   })));
   const smal = Math.max(Math.min(...kanten), onderdoor);
   const beste = smal > recht && kanStaan(hoofd, richting, smal, omgeving) ? smal : recht;
-  if (Math.max(...kanten) <= beste) return beste;
-  // Aan één kant is het vrij: een dunne deurpost komt dan voorbij, een muur niet.
   const voorbij = recht + VOORBIJ_M;
+  // Aan één kant is het vrij: een dunne deurpost komt dan voorbij, een muur niet, ook niet als die schuin achter je staat.
+  if (Math.max(...kanten) <= Math.max(beste, Math.min(voorbij, gewenst) - MARGE_M)) return beste;
   return Math.max(beste, ...[hoofd, laag].map((van) => {
     const begin = langs(van, richting, voorbij);
     return voorbij >= gewenst || isVast(begin, omgeving) ? 0 : voorbij + vrijeAfstand(begin, richting, gewenst - voorbij, omgeving);

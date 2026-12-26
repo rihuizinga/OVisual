@@ -66,13 +66,15 @@ function handHandelingen({ fietser, klink, zetNeer, opzet: { station } }: Kern):
   ];
 }
 
+const maakBel = ({ klink }: Kern): Handeling => maak('bel', 'Bellen', undefined, () => klink('bel'));
+
 function handelingen(kern: Kern): Handeling[] {
   const { nu, hier, fietser, opzet } = kern;
   if (!hier()) return [];
   if (!nu.mee) return rustHandelingen(kern);
   if (fietser.modus() === 'aan de hand') return handHandelingen(kern);
   const kanAf = Math.abs(fietser.stand().snelheid) < STIL_MS && fietser.afstap(opzet.loopbaar);
-  return kanAf ? [maak('af', 'Afstappen', undefined, fietser.neemAanDeHand)] : [];
+  return [...(kanAf ? [maak('af', 'Afstappen', undefined, fietser.neemAanDeHand)] : []), maakBel(kern)];
 }
 
 /** Bij het stuur, of bij het slot of de goot als je daar eerst iets moet doen. */
@@ -95,22 +97,26 @@ const slotding = (kern: Kern): Fietsding => ({
   id: `${kern.opzet.id}-slot`, naam: 'Fietsslot', bereik: BIJ_FIETS_M,
   plek: () => kern.fiets.punten().slot,
   sta: () => staBij(kern),
-  handelingen: () => (kern.nu.mee || kern.nu.opSlot ? [] : [maak('slot', 'Op slot zetten', 'drukken', () => kern.zetSlot(true))]),
+  handelingen() {
+    if (kern.nu.mee) return [];
+    return kern.nu.opSlot ? rustHandelingen(kern) : [maak('slot', 'Op slot zetten', 'drukken', () => kern.zetSlot(true))];
+  },
   // Wie zijn fiets net heeft weggezet, wil hem op slot doen.
   eerst: () => kern.nu.netNeergezet,
 });
 
-const belding = ({ opzet: { id }, fiets, klink }: Kern): Bedienbaar => ({
-  id: `${id}-bel`, naam: 'Fietsbel', bereik: BIJ_FIETS_M,
-  plek: () => fiets.punten().stuur,
-  handelingen: () => [maak('bel', 'Bellen', undefined, () => klink('bel'))],
+const belding = (kern: Kern): Bedienbaar => ({
+  id: `${kern.opzet.id}-bel`, naam: 'Fietsbel', bereik: BIJ_FIETS_M,
+  plek: () => kern.fiets.punten().stuur,
+  handelingen: () => [maakBel(kern)],
 });
 
 /** Een vrij rek waar je met je fiets voor staat. */
 const rekding = (kern: Kern, plek: Stallingplek): Bedienbaar => ({
   id: `rek-${plek.id}`, naam: `Rek ${plek.id}`, bereik: BIJ_REK_M,
   plek: () => handvatVan(kern, plek),
-  eerst: () => plek.boven && kern.opzet.stalling!.stalling.gootUit(plek.id) > 0,
+  // Een laag rek is het makkelijkst, tenzij je de goot al naar je toe trok.
+  eerst: () => !plek.boven || kern.opzet.stalling!.stalling.gootUit(plek.id) > 0,
   handelingen() {
     const uit = plek.boven ? kern.opzet.stalling!.stalling.gootUit(plek.id) : 1;
     if (!kern.nu.mee || (uit > 0 && uit < 1)) return [];
@@ -124,7 +130,8 @@ export function maakFietsdingen(kern: Kern) {
   const [hoofd, slot, bel] = [hoofdding(kern), slotding(kern), belding(kern)];
   return (): Bedienbaar[] => {
     if (!nu.mee) return hier() && !nu.opSlot ? [hoofd, slot] : [hoofd];
-    if (fietser.modus() === 'rijden') return Math.abs(fietser.stand().snelheid) < STIL_MS ? [hoofd, bel] : [bel];
+    // Onderweg alleen de bel. Sta je stil, dan komt afstappen erbij, ook als je net nog belde.
+    if (fietser.modus() === 'rijden') return [Math.abs(fietser.stand().snelheid) < STIL_MS ? hoofd : bel];
     const rekken = rekkenBij(stalling, nu.ik).map((plek) => rekding(kern, plek));
     // In het gangpad zet je hem in een rek, niet in de weg.
     return rekken.length > 0 ? rekken : [hoofd];

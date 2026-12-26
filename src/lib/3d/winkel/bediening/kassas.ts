@@ -30,7 +30,11 @@ function zelfscanDing(meubel: Meubel, kassa: Kassa, staat: Winkelstaat, wie: str
     plek: () => opMeubel(meubel, 0, SCHERM.z, SCHERM.y + SCHERM.hoog / 2),
     sta: () => staVoor(meubel, 0, meubel.diep + 0.42),
     handelingen: () => knoppen(staat, kassa, wie),
-    reden: () => (knoppen(staat, kassa, wie).length > 0 ? null : schermbeeld(staat, kassa, wie).uitleg),
+    reden() {
+      if (knoppen(staat, kassa, wie).length > 0) return null;
+      const bezet = !kassa.vrij(wie) && staat.kassas.some((een) => een.vrij(wie));
+      return bezet ? 'Iemand anders is hier bezig. Kies een andere kassa.' : schermbeeld(staat, kassa, wie).uitleg;
+    },
   };
 }
 

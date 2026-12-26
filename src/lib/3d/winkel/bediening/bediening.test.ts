@@ -34,7 +34,10 @@ describe('dingen aanraken in de winkel', () => {
     expect(kan(vak.id)).toEqual(['open']);
     doe(vak.id, 'open');
     doe(vak.id, 'pak');
-    expect(kan(vak.id)).toEqual(['pak', 'terug']);
+    // Wat je aanwees staat bovenaan, met de rest van de koeling eronder.
+    expect(kan(vak.id)[0]).toBe('pak');
+    expect(kan(vak.id)).toContain('terug');
+    expect(kan(vak.id).at(-1)).toBe('dicht');
     expect(kan('poort')).toEqual(['terug']);
     for (const knop of ['begin', 'scan', 'verder', 'tas-nee']) doe('kassa-0', knop);
     expect(gekregen).toEqual([]);

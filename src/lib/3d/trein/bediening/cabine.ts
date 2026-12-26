@@ -27,7 +27,8 @@ export function maakCabine(wc: Toilet, omtrek: Omtrek, begin = 0) {
   const opWand = (langs: number, hoog: number, uit = 0): Punt3 => plek(langs, hoog, buiten(langs, hoog) - uit);
   return {
     ruim, wand, vloer, boven, begin, pot, was, buiten,
-    van: van + begin, tot: tot + begin, deur: { van: deur.van + begin, tot: deur.tot + begin, breed: deur.tot - deur.van },
+    van: van + begin, tot: tot + begin,
+    deur: { van: deur.van + begin, tot: deur.tot + begin, breed: deur.tot - deur.van, vouwt: deur.vouwt },
     plek, opWand,
     /** Wand aan de gangkant, van binnen en van buiten. */
     bijKnoppen: (hoog: number, binnen: boolean) => plek(van + 0.11, hoog, wand + (binnen ? 1 : -1) * (DIK / 2 + 0.004)),

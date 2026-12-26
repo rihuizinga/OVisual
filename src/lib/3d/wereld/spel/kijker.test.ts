@@ -56,7 +56,7 @@ test.each(['stalling-onder', 'automaat-8.6', 'wacht-perron-1-2-2-7'])(
   const [speler, zoekLift] = [maakSpeler(begin), maakLiftzoeker(navigatie)];
   speler.volg(navigatie.route(begin, wereld.plekken.find(({ id }) => id === naar)!)!);
   const [mis, opties] = [[] as string[], { navigatie, landing: () => null, zweefhoogte: 45, liften: wereld.liften }];
-  const volgKasten = maakKasten(kijker.dicht, () => wereld.hindernissen);
+  const volgKasten = maakKasten(kijker, () => wereld.hindernissen);
   for (let beeld = 0; speler.onderweg() && beeld < 6000; beeld++) {
     vi.advanceTimersByTime(STAP_S * 1000);
     const houding = speler.ververs(STAP_S, STIL, kijker.kijk.hoek, 5, opties);
@@ -81,13 +81,13 @@ test('in een winkel komt de camera niet in een schap of kast', { timeout: 60_000
   const [mis, zonder] = [[] as string[], [] as string[]];
   // Wat je kunt doen is er pas als je in de winkel staat.
   const plekken = delft.winkels.winkels.flatMap(({ plekken: van }) => {
-    delft.zetNeer({ ...van()!.binnen, hoek: 0 });
+    delft.zetNeer({ ...van!.binnen, hoek: 0 });
     delft.wacht(1);
     return delft.winkels.bedienbaar().flatMap(({ id, sta }) => (sta ? [{ ...sta(), id }] : []));
   });
   for (const met of [true, false]) for (const { id, ...ik } of plekken) for (let hoek = 0; hoek < 6.2; hoek += Math.PI / 4) {
     const { camera, kijker } = nieuweKijker(hoek);
-    if (met) maakKasten(kijker.dicht, delft.winkels.hindernissen)(1, ik);
+    if (met) maakKasten(kijker, delft.winkels.hindernissen)(1, ik);
     kijker.ververs(STAP_S, { ...ik }, null);
     const { x, y, z } = camera.position;
     // Staat er iets pal achter je, dan kijk je even door je eigen ogen.

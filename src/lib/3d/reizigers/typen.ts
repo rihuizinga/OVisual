@@ -103,4 +103,6 @@ export interface Reiziger {
   /** Hoeveel tijd er dit beeld voor iemand voorbij is gegaan. */
   stapSec: number;
   houding: Personagehouding;
+  /** Staat tussen de camera en de speler, en is daarom even niet getekend. */
+  inDeWeg: boolean;
 }

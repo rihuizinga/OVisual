@@ -16,9 +16,11 @@ export const STRAAT = `
     v.kleur *= 0.76 + 0.2 * korrel(p, 0.004, pix) + 0.16 * korrel(p + 3.0, 0.03, pix) + 0.12 * korrel(p + 8.0, 0.012, pix);
     v.kleur = mix(v.kleur, vec3(0.085, 0.072, 0.056), v.voeg * 0.85);
     // Elke pallet stenen is iets anders, en waar veel gelopen wordt slijt het lichter. Dat zie je ook van ver.
-    float partij = korrel(p + 60.0, 1.9, pix) - 0.5, streek = korrel(p * vec2(1.0, 0.45) + 15.0, 7.0, pix) - 0.5;
-    float plekje = korrel(p + 33.0, 0.6, pix) - 0.5;
-    v.kleur *= 1.0 + 0.28 * partij + 0.18 * streek + 0.22 * plekje;
+    // Klein en hoekig, want grote zachte vlekken lijken van bovenaf op wolken.
+    float partij = korrel(p + 60.0, 1.9, pix) - 0.5, plekje = korrel(p + 33.0, 0.31, pix) - 0.5;
+    vec2 rij = vec2(p.x + p.y, p.y - p.x) * 0.70711 / vec2(0.84, 0.21);
+    float hand = (vhash(floor(rij) + 5.0) - 0.5) * zicht(0.21, pix) + (vhash(floor(rij / vec2(1.0, 4.0)) + 9.0) - 0.5) * zicht(0.84, pix);
+    v.kleur *= 1.0 + 0.09 * partij + 0.16 * plekje + 0.13 * hand;
     v.kleur = mix(v.kleur, vec3(dot(v.kleur, vec3(0.3, 0.59, 0.11))) * vec3(1.05, 1.0, 0.93), clamp(0.2 - 0.4 * partij, 0.0, 0.4));
     v.ruw = mix(v.ruw, 0.98, v.voeg);
     v.diep = v.voeg * 0.7 + 0.3 * n;

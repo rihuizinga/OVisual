@@ -41,7 +41,7 @@ export const VLOERFUNCTIES = `
   /** Looproutes, vlekken, mos in de voegen en kauwgom: elke plek is anders, dus je ziet nergens herhaling. */
   void slijt(inout Vloer v, vec2 p, vec2 pix, float mate, bool hard, bool buiten) {
     float groot = korrel(p + 90.0, 3.4, pix), klein = korrel(p + 20.0, 0.55, pix), vuil = korrel(p + 50.0, 0.13, pix);
-    v.kleur *= 1.0 + mate * (0.20 * (groot - 0.5) + 0.14 * (klein - 0.5) + 0.10 * (vuil - 0.5));
+    v.kleur *= 1.0 + mate * ((buiten ? 0.08 : 0.20) * (groot - 0.5) + 0.14 * (klein - 0.5) + 0.10 * (vuil - 0.5));
     if (!hard) return;
     if (buiten) v.kleur = mix(v.kleur, vec3(0.055, 0.075, 0.025), v.voeg * mate * smoothstep(0.50, 0.75, 0.6 * klein + 0.4 * vuil));
     float z = zicht(0.05, pix);

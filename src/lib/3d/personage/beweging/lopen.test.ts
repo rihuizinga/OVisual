@@ -3,7 +3,7 @@ import { BOT, RUST } from '../vorm/skelet';
 import { maakAard } from './aard';
 import { maakBeweger, type Personagehouding } from './beweger';
 import { plekVan } from './botten';
-import { schrede } from './gang';
+import { gangtempo, schrede } from './gang';
 import type { Drager } from './hand/drager';
 
 const uit = new Float32Array(600);
@@ -24,7 +24,7 @@ const drager = (schaal: number, extra: Partial<Drager>): Drager =>
 /** Eén hele pas, vanaf het neerkomen van rechts, in honderd stukjes. */
 function pas(tempo: number, schaal: number, eigen: number, extra: Partial<Drager>) {
   const beweger = maakBeweger(eigen);
-  const duur = (schrede(tempo / schaal) * maakAard(eigen).pas * schaal) / tempo;
+  const duur = (schrede(gangtempo(tempo, schaal)) * maakAard(eigen).pas * schaal) / tempo;
   const sec = duur / 100;
   const beelden = Array.from({ length: 500 }, (_, i) => {
     beweger.beweeg({ x: 0, y: 0, z: -i * tempo * sec, hoek: 0, gebaar: 'lopen', snelheid: tempo }, sec, drager(schaal, extra), uit, 0);
@@ -47,8 +47,6 @@ const MENSEN: [string, number, Partial<Drager>][] = [
 
 describe.each(MENSEN)('%s', (_, schaal, extra) => {
   test.each([0.8, 1, 1.2, 1.4, 1.6])('loopt bij %s m/s met een bijna recht standbeen en een gewone zwaai', (tempo) => {
-    // Wie klein is en zo hard moet, draaft.
-    if (tempo / schaal > 2.01) return;
     for (const eigen of [0.1, 0.35, 0.6, 0.85]) {
       const beelden = pas(tempo, schaal, eigen, extra);
       expect(beelden.length).toBe(100);

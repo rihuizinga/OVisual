@@ -14,6 +14,9 @@ const LANG = AANTAL * DIEP;
 const blad = (_x: number, z: number) => (z >= 0 ? 0 : Math.min(AANTAL, Math.floor(-z / DIEP + 1e-9)) * HOOG);
 const lijn = (z: number) => Math.min(AANTAL, Math.max(0, -z / DIEP)) * HOOG;
 
+/** Zoveel mag de neus van een schoen de volgende trede raken. */
+const NEUS = 0.005;
+
 /** Hiel, bal en neus van beide schoenen. */
 const zool = () =>
   [-1, 1].flatMap((kant) => [0.06, -0.12, -0.195].map((z) => plekVan(kant < 0 ? BOT.voetL : BOT.voetR, kant * 0.09, 0, z)));
@@ -36,7 +39,7 @@ function loop(omhoog: boolean, snelheid: number, schaal = 1) {
       uitslag.sprong = Math.max(uitslag.sprong, ...stap);
       // Pas na een paar treden loopt iemand in de maat van de trap.
       if (w > 1.5 && w < LANG - 0.5) {
-        for (const [x, y, z] of nu) uitslag.diepst = Math.max(uitslag.diepst, blad(x, z) - y);
+        for (const [x, y, z] of nu) uitslag.diepst = Math.max(uitslag.diepst, blad(x, z - kant * NEUS) - y);
         const stil = stap.indexOf(Math.min(...stap));
         uitslag.glijdt = Math.max(uitslag.glijdt, stap[stil]!);
         uitslag.zweeft = Math.max(uitslag.zweeft, Math.min(...nu.map(([x, y, z]) => Math.abs(y - blad(x, z)))));
@@ -59,6 +62,14 @@ test.each([
   // Bij het afzetten komt de hiel los; de bal schuift dan een paar millimeter.
   expect(glijdt).toBeLessThan(0.006);
   expect(sprong).toBeLessThan(0.12);
+});
+
+test.each([true, false])('ook wie vlug loopt komt vanaf de vloer goed op de trap (omhoog: %s)', (omhoog) => {
+  const { diepst, zweeft, glijdt } = loop(omhoog, 1.35);
+  // Bijna vijf stappen per seconde: tussen twee stappen zijn even beide voeten in beweging, hooguit één beeld.
+  expect(diepst).toBeLessThan(0.016);
+  expect(zweeft).toBeLessThan(0.02);
+  expect(glijdt).toBeLessThan(0.012);
 });
 
 test('de schaduw van een voet ligt op de trede eronder, ook als die voet in de lucht is', () => {

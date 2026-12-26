@@ -10,6 +10,7 @@ import { maakBediening } from '../bediening/maakBediening';
 import { maakDeuren } from '../bewegend/deuren';
 import { maakKlokken, type Klokken } from '../bewegend/klokken';
 import { maakSchermen, type Schermen } from '../bewegend/schermen';
+import { zetPiano } from '../../piano/zetPiano';
 import { catalogus } from '../onderdelen/catalogus';
 import { richtPerronIn } from '../onderdelen/perroninrichting';
 import { bouwLift } from '../verticaal/lift';
@@ -100,18 +101,23 @@ function* legPerrons(
   }
 }
 
+/** Met de rug tegen het glas van het stadskantoor: uit de loop, en je hoort hem door de hele hal. */
+const PIANO = { v: 7.8, y: 0, u: -39.34, graden: 0 };
+
 interface Bouwstof {
   plattegrond: Plattegrond;
   materialen: Stationsmaterialen;
   voorzieningen: readonly Voorziening[];
   eigenInrichting?: Pandkeuze['eigenInrichting'];
+  poortjesDicht: boolean;
 }
 
 /** Bouwt station Delft. Geeft null als de kaart niet de verwachte twee perrons en vier sporen heeft. */
-export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrichting }: Bouwstof) {
+export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrichting, poortjesDicht }: Bouwstof) {
   const plan = meetSporen(plattegrond);
   if (!plan) return null;
   const plaats = new Bouwplaats(plan.stelsel, materialen, catalogus, new Bordenvel());
+  plaats.poortjesDicht = poortjesDicht;
   const { licht } = materialen;
   licht.onderY.value = -0.15;
   licht.halMin.value.set(-28, 0, -46.5);
@@ -136,6 +142,7 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
   bouwWinkels(plaats, voorzieningen, { rolluiken, eigenInrichting, deurwerk });
   yield;
   richtHalIn(plaats, schermen, klokken, deurwerk);
+  const piano = zetPiano(plaats, PIANO);
   yield;
   bouwVoorplein(plaats);
   yield;
@@ -148,7 +155,7 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
   legSporen(plaats, plan);
   yield* legPerrons(plaats, plan, dicht, schermen, klokken);
   yield;
-  maakBediening(plaats);
+  const { poorten } = maakBediening(plaats);
   schermen.bouw();
   klokken.bouw();
   deurwerk.bouw();
@@ -157,7 +164,9 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
     plaats,
     schermen,
     deurwerk,
+    poorten,
     stalling,
+    piano,
     y: PERRONVLOER_Y,
     gaten: [VIDE, HELLINGGAT],
     vervangt: [GEBOUW],

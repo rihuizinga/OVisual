@@ -4,12 +4,16 @@ import { overZijkant, type Staan } from './staan';
 const STRAAL_M = 0.3;
 /** Korter dan een lijf breed is: zo sla je ook bij hoge snelheid niets over. */
 const DEELSTAP_M = 0.2;
+/** Zo smal mag wie klem zit zich maken. */
+const KLEM_M = 0.05;
+/** Een stap is dan langer dan je breed bent: kijk ook onderweg, anders ga je zo door een dunne wand. */
+const KIJK_M = 1.6 * KLEM_M;
 /** Als de grond onder je verdwijnt, bijvoorbeeld in een dichtgaande deur, mag je zo ver wegstappen. */
 const RED_M = 1;
 const SCHUIN = [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.2, -1.2, 1.45, -1.45].map((hoek) => [Math.cos(hoek), Math.sin(hoek)] as const);
 
 /** Verplaatst iemand in kleine stapjes. Langs een rand of obstakel schuif je door in plaats van stil te vallen. */
-export function maakStap({ ondergrond, pas, gescheiden, inDichteDeur }: Staan) {
+export function maakStap({ ondergrond, pas, gescheiden, inDichteDeur, botst }: Staan) {
   return (van: Plaats, dx: number, dz: number, straal = STRAAL_M): Plaats => {
     const lengte = Math.hypot(dx, dz);
     if (!(lengte > 0) || !Number.isFinite(lengte)) return van;
@@ -17,6 +21,7 @@ export function maakStap({ ondergrond, pas, gescheiden, inDichteDeur }: Staan) {
     let grond = ondergrond(x, z, y);
     if (!grond) return red(van, dx / lengte, dz / lengte, straal);
     // Wie al te dicht op een rand staat, mag wel weg maar niet verder over de rand.
+    const smal = straal < DEELSTAP_M;
     const klem = !pas(x, z, grond, straal);
     const delen = Math.ceil(lengte / DEELSTAP_M);
     const [sx, sz] = [dx / delen, dz / delen];
@@ -26,7 +31,9 @@ export function maakStap({ ondergrond, pas, gescheiden, inDichteDeur }: Staan) {
         const [a, b] = [x + (sx * cos - sz * sin) * cos, z + (sx * sin + sz * cos) * cos];
         const volgende = ondergrond(a, b, y, grond.deel);
         if (!volgende || overZijkant(grond, volgende) || gescheiden({ ...grond, x, z }, { ...volgende, x: a, z: b })) continue;
-        if (!(pas(a, b, volgende, straal) || (klem && pas(a, b, volgende, 0.05)))) continue;
+        const past = pas(a, b, volgende, straal);
+        if (!past && !(klem && pas(a, b, volgende, KLEM_M))) continue;
+        if ((!past || smal) && isWand({ x, y, z }, a, b)) continue;
         [x, y, z, grond, gelukt] = [a, volgende.y, b, volgende, true];
         break;
       }
@@ -35,9 +42,17 @@ export function maakStap({ ondergrond, pas, gescheiden, inDichteDeur }: Staan) {
     return { x, y, z };
   };
 
+  /** Staat er iets duns tussen deze plek en het eind van de stap? */
+  function isWand({ x, y, z }: Plaats, a: number, b: number): boolean {
+    const keer = Math.ceil(Math.hypot(a - x, b - z) / KIJK_M);
+    for (let i = 1; i < keer; i++) if (botst({ x: x + ((a - x) * i) / keer, y, z: z + ((b - z) * i) / keer }, KLEM_M)) return true;
+    return false;
+  }
+
   function red(van: Plaats, rx: number, rz: number, straal: number): Plaats {
-    for (let ver = DEELSTAP_M; ver <= RED_M; ver += DEELSTAP_M) {
+    for (let ver = KIJK_M; ver <= RED_M; ver += KIJK_M) {
       const [x, z] = [van.x + rx * ver, van.z + rz * ver];
+      if (botst({ x, y: van.y, z }, KLEM_M)) return van;
       const grond = ondergrond(x, z, van.y);
       // Op de drempel van een dichte lift: alleen naar buiten, nooit een lege schacht in.
       if (grond?.deel.vloer.soort === 'lift' && inDichteDeur(van)) continue;

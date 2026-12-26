@@ -18,6 +18,10 @@ function klapdeuren({ z, ingang, uitgang }: Sluis): Omit<Deurplek, 'sta'>[] {
   return [...paar('ingang', ingang, NAAR_ACHTER), ...paar('uitgang', uitgang, NAAR_VOREN)];
 }
 
+/** Staat iemand in het uitgangspoortje? Dan mag het niet dichtslaan. */
+export const inUitgang = ({ z: poort, uitgang: [midden, breed] }: Sluis, { x, y, z }: Plaats): boolean =>
+  Math.abs(y) < 1 && Math.abs(x - midden) < breed / 2 + 0.1 && z > poort - 0.3 && z < poort + 0.85;
+
 export function maakPoortjes(sluis: Sluis, uitgangOpen: () => boolean) {
   const stand = { ingang: 0, uitgang: 0 };
   const bladen: Blad[] = klapdeuren(sluis).map((plek) => ({

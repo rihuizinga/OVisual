@@ -1,3 +1,4 @@
+import { klem } from '@/lib/rekenen/getal';
 import type { Stand } from '../../wereld/typen';
 import { BAL_Z, BOT, HEUP, HIEL_Z } from '../vorm/skelet';
 import { POSE, VOET, type Pose } from './pose';
@@ -19,6 +20,10 @@ const TWEE_TEGELIJK = 1.15;
 /** Plek van het lijf op een trede in de looprichting, van rand (0) tot rand (1), als de voet eronder midden op het blad staat. */
 const MIDDEN = { omhoog: 0.3, omlaag: 0.32 } as const;
 const STEIL = 0.12;
+/** Zo snel schuifelt een voet van een rand af, zakt hij daarna naar de trede, en stapt hij op een hogere, in meters per seconde. */
+const [SCHUIFEL, ZAKT, STAPT] = [0.5, 0.8, 2.4];
+/** Zo vlug komt het lijf mee omhoog als de voeten van wie stilstaat een trede hoger komen. */
+const KOMT_MEE = 9;
 
 export function maakTraploop() {
   return {
@@ -34,10 +39,16 @@ export function maakTraploop() {
     mik: new Float32Array(2),
     /** Hoeveel een trede van een roltrap per beeld stijgt of daalt. */
     mee: 0,
+    sec: 0,
     /** Hoogte van het bekken, in twee stappen glad gemaakt; NaN als iemand niet op een trap is. */
     bekken: new Float32Array(2).fill(NaN),
     /** Hoe ver de voeten van wie stilstaat verschoven zijn. */
     rust: new Float32Array(2),
+    /** Hoogte in de wereld waarop die voeten staan, en het blad er het vorige beeld onder. */
+    rustHoogte: new Float64Array([NaN, NaN]),
+    blad: new Float64Array(2),
+    lijf: 0,
+    kiest: new Float32Array(2),
     /** Waar links en rechts in de pas staan, gezien vanuit het lijf. */
     plek: new Float64Array(2),
     stond: [true, true],
@@ -54,6 +65,7 @@ const hoogte = (x: number, z: number) => {
 };
 /** Hiel en bal, met een vingerbreed speling. */
 const [ACHTER, VOOR] = [HIEL_Z + 0.02, BAL_Z - 0.02];
+const hoogsteBlad = (x: number, z: number) => Math.max(hoogte(x, z + ACHTER), hoogte(x, z + VOOR));
 const opEenBlad = (x: number, z: number) => Math.abs(hoogte(x, z + ACHTER) - hoogte(x, z + VOOR)) < 0.03;
 function ruimte(x: number, z: number, was: number): number {
   if (opEenBlad(x, z)) return 0;
@@ -113,6 +125,7 @@ export function volgTraploop(
   tempo = snelheid,
 ) {
   t.trap = h.trap ?? null;
+  t.sec = sec;
   const los = t.trap || Math.abs(helling) > STEIL ? 0 : 1;
   t.vrij += (los - t.vrij) * (1 - Math.exp(-sec * 6));
   const eigen = matig(aard, t.vrij).pas;
@@ -141,6 +154,19 @@ export function volgTraploop(
   return (nieuw + rest(hoort - nieuw, 1 / (2 * tegelijk)) * (1 - Math.exp(-sec * 3)) + 1) % 1;
 }
 
+/** Laat een staande voet meegaan met het blad van een roltrap. Een sprong in hoogte is een andere trede en telt niet. */
+function volgBlad(t: Traploop, h: Stand, kant: number, plek: number, schaal: number) {
+  const x = (kant === 0 ? -1 : 1) * 0.09;
+  const z = plek + t.schuif[kant]!;
+  const verschil = h.y + hoogte(x, z) * schaal - t.staat[kant]!;
+  t.mee = Math.abs(verschil) < t.trap!.optrede * 0.3 ? verschil : 0;
+  t.staat[kant]! += t.mee;
+  // Komt er een rand onder de voet omhoog, dan schuifelt die naar één trede.
+  if (Math.abs(t.mee) < 1e-5) return;
+  const hooguit = t.sec * SCHUIFEL;
+  t.schuif[kant] = klem(t.schuif[kant]! + klem(ruimte(x, z, 0), -hooguit, hooguit), -0.2, 0.2);
+}
+
 /** De treden gezien vanuit het lijf, of null als er geen trap is. Alleen geldig voor de persoon van dit moment. */
 export function zoekTreden(t: Traploop, h: Stand, fase: number, tempo: number, schaal: number, stap: number): Treden | null {
   if (!t.trap) return null;
@@ -162,10 +188,8 @@ export function zoekTreden(t: Traploop, h: Stand, fase: number, tempo: number, s
       const vast = t.schuif[kant]! + stap - (plek - t.plek[kant]!);
       t.schuif[kant] = Math.min(0.2, Math.max(-0.2, vast));
       // Op een roltrap gaat het blad onder de voet omhoog of omlaag; een sprong is een andere trede en telt niet.
-      const blad = h.y + hoogte((kant === 0 ? -1 : 1) * 0.09, plek + t.schuif[kant]!) * schaal;
-      const verschil = blad - t.staat[kant]!;
-      t.mee = Math.abs(verschil) < t.trap.optrede * 0.3 ? verschil : 0;
-      t.staat[kant]! += t.mee;
+      // Bij de uiteinden komen de treden pas uit de vloer als de voet er al staat: dan rust hij op de hoogste.
+      volgBlad(t, h, kant, plek, schaal);
     } else t.staat[kant]! += t.mee;
     t.plek[kant] = plek;
     t.stond[kant] = staat;
@@ -189,22 +213,50 @@ export function dempBekken(t: Traploop, p: Pose, sec: number) {
   opTenen(p);
 }
 
+/** Hoe hoog een stilstaande voet staat: hij gaat met het blad mee, en zakt rustig als hij van een rand af schuifelt. */
+function zakNaar(t: Traploop, kant: 0 | 1, y: number, z: number, schaal: number, sec: number): number {
+  const blad = y + hoogsteBlad((kant === 0 ? -1 : 1) * HEUP[0], z) * schaal;
+  const was = t.rustHoogte[kant]!;
+  if (Number.isNaN(was)) t.rustHoogte[kant] = blad;
+  else {
+    const stijgt = blad - t.blad[kant]!;
+    const mee = was + (Math.abs(stijgt) < 0.05 ? stijgt : 0);
+    t.rustHoogte[kant] = mee + klem(blad - mee, -sec * ZAKT, sec * STAPT);
+    if (kant === 0) t.mee = mee - was;
+  }
+  t.blad[kant] = blad;
+  return (t.rustHoogte[kant]! - y) / schaal;
+}
+
 /** Wie op een trap stilstaat, zet de voeten op de trede in plaats van op de schuine lijn. */
 export function staOpTreden(t: Traploop, p: Pose, h: Stand & { trap?: Trap }, schaal: number, sec: number) {
-  if (!h.trap) return void t.rust.fill(0);
+  const nieuw = Number.isNaN(t.rustHoogte[0]!);
+  if (!h.trap) {
+    t.rust.fill(0);
+    t.kiest.fill(0);
+    return void t.rustHoogte.fill(NaN);
+  }
   Object.assign(hier, { x: h.x, y: h.y, z: h.z, hoek: h.hoek, schaal, trap: h.trap });
-  const hooguit = sec * 0.5;
+  const hooguit = sec * SCHUIFEL;
   for (let kant = 0; kant < 2; kant++) {
     const z = (kant === 0 ? POSE.voetL : POSE.voetR) + VOET.z;
-    const nodig = ruimte((kant === 0 ? -1 : 1) * HEUP[0], p[z]!, t.rust[kant]!) - t.rust[kant]!;
+    const x = (kant === 0 ? -1 : 1) * HEUP[0];
+    const nu = p[z]! + t.rust[kant]!;
+    // Schuifelt naar de hoogste trede, want daar staat hij al op; anders zakt iemand ineens een trede.
+    if (!opEenBlad(x, nu)) t.kiest[kant] = hoogte(x, nu + ACHTER) > hoogte(x, nu + VOOR) ? 0.01 : -0.01;
+    const nodig = ruimte(x, p[z]!, t.kiest[kant]! || t.rust[kant]!) - t.rust[kant]!;
     t.rust[kant]! += Math.min(hooguit, Math.max(-hooguit, nodig));
     p[z]! += t.rust[kant]!;
   }
-  const links = hoogte(-HEUP[0], p[POSE.voetL + VOET.z]!);
-  const rechts = hoogte(HEUP[0], p[POSE.voetR + VOET.z]!);
+  const links = zakNaar(t, 0, h.y, p[POSE.voetL + VOET.z]!, schaal, sec);
+  const rechts = zakNaar(t, 1, h.y, p[POSE.voetR + VOET.z]!, schaal, sec);
   p[POSE.voetL + VOET.y]! += links;
   p[POSE.voetR + VOET.y]! += rechts;
-  p[POSE.bekkenY]! += Math.min(links, rechts);
+  // Met de band mee, rustig omhoog, en meteen omlaag: anders haalt een been de vloer niet.
+  const laagst = Math.min(t.rustHoogte[0]!, t.rustHoogte[1]!);
+  const lijf = t.lijf + t.mee;
+  t.lijf = nieuw || lijf > laagst ? laagst : lijf + (laagst - lijf) * (1 - Math.exp(-sec * KOMT_MEE));
+  p[POSE.bekkenY]! += (t.lijf - h.y) / schaal;
 }
 
 /** Wereldhoogte van de vloer onder links (0) of rechts (1), voor de schaduw onder de voet. */

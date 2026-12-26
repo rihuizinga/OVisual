@@ -51,7 +51,7 @@ export const maakBedienbaar = (
   indeling: Indeling, staat: Winkelstaat, wie: string, beurt: Beurt = ALTIJD_AAN_DE_BEURT, zeg?: (tekst: string) => void,
 ): Bedienbaar[] => [
   ...schapBediening(indeling, { staat, wie, zeg, betaalplek: indeling.zelfscan ? 'bij de zelfscankassa' : 'aan de toonbank' }),
-  ...kassaBediening(indeling, staat, wie, beurt),
+  ...kassaBediening(indeling, staat, wie, { beurt, zeg }),
   ...mandjesDing(indeling, staat, wie),
   ...poortDing(indeling, staat, wie),
 ];

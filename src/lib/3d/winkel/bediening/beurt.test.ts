@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { maakStaat, sta } from '@/lib/winkel/test/hulp';
+import { maakStaat, sta, vastToeval } from '@/lib/winkel/test/hulp';
 import { BALIE } from '@/lib/winkel/winkelstaat';
+import { maakIndeling } from '../indeling';
+import { maakBedienbaar } from './bedienbaar';
 import { maakBeurt } from './beurt';
 
 const IK = 'ik';
@@ -87,4 +89,23 @@ it('personeel zegt iets bij bestellen, betalen en ophalen', () => {
   for (let i = 0; i < 600; i++) staat.tik(0.1);
   expect(staat.haalOp(IK, staat.bereiding.voor(IK)[0]!.id)).toBe(true);
   expect(bijDienst.mock.calls).toEqual([['bestellen', IK], ['betalen', IK], ['ophalen', IK]]);
+});
+
+it('in een lange rij blijft de toonbank binnen bereik, op elke plek', () => {
+  const indeling = maakIndeling({ soort: 'koffie', breed: 12, diep: 6, hoog: 3 }, vastToeval());
+  const { rij } = indeling.plekken;
+  const staat = maakStaat({ kassas: ['kassa-0'], poort: false, rijplekken: rij.length });
+  const beurt = maakBeurt(indeling.plekken, staat, IK);
+  const toonbank = maakBedienbaar(indeling, staat, IK, beurt).find(({ naam }) => naam === 'Toonbank')!;
+  rij.forEach((plek, i) => {
+    staat.rij.verlaat(IK);
+    beurt.volg(plek, 0.1);
+    staat.rij.sluitAan(IK);
+    const { x, z } = toonbank.plek();
+    if (i > 0) expect(Math.hypot(x - plek.x, z - plek.z)).toBeLessThan(toonbank.bereik);
+    if (i > 0) expect(toonbank.reden!()).toMatch(/voor je$/);
+    staat.rij.verlaat(IK);
+    staat.rij.sluitAan(`ander-${i}`);
+  });
+  expect(rij.length).toBeGreaterThan(2);
 });

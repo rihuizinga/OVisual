@@ -17,15 +17,17 @@ const MEEST_STUKJES = 200;
 /** Zoekt een weg in stukjes, tijdens het bouwen. */
 export function* zoekRustig(navigatie: Wegennet, van: Plaats, naar: Plaats): Werk<Route> {
   let uitkomst: { route: Route } | null = null;
-  const vraag = navigatie.vraagRoute?.(van, naar).then((route) => void (uitkomst = { route }), () => undefined);
+  const vraag = navigatie.vraagRoute?.(van, naar, REIZIGER).then((route) => void (uitkomst = { route }), () => undefined);
   for (let i = 0; vraag && !uitkomst && i < MEEST_STUKJES; i++) {
     navigatie.werk?.(ZOEK_MS);
     yield;
   }
   // Alles rond deze weg is nu al eens bekeken, dus dit gaat vlug.
-  return (uitkomst as { route: Route } | null)?.route ?? navigatie.route(van, naar);
+  return (uitkomst as { route: Route } | null)?.route ?? navigatie.route(van, naar, REIZIGER);
 }
 
+/** Reizigers hebben een kaartje: zij mogen ook door de poortjes van het station die voor jou nog dicht zijn. */
+const REIZIGER = { metKaart: true };
 const [STAPJE_M, STAPJES, KANTEN] = [0.2, 7, 8];
 
 /** Midden in een smal poortje begint soms geen enkele weg. Dit zijn de plekken net erbuiten, waar je recht naartoe kunt stappen. */
@@ -48,7 +50,7 @@ export function maakWegzoeker(navigatie: Wegennet) {
   /** De kortste weg vanaf net buiten het poortje. */
   function viaBuiten(van: Plaats, naar: Plaats): Route {
     const wegen = buitenPoortje(navigatie, van).flatMap((plek) => {
-      const route = navigatie.route(plek, naar);
+      const route = navigatie.route(plek, naar, REIZIGER);
       return route ? [[van, ...route]] : [];
     });
     return wegen.sort((a, b) => lengte(a) - lengte(b))[0] ?? null;
@@ -56,13 +58,13 @@ export function maakWegzoeker(navigatie: Wegennet) {
   return {
     gaRustig: () => void (rustig = true),
     zoek(van: Plaats, naar: Plaats, klaar: (route: Route) => void) {
-      if (!rustig || !navigatie.vraagRoute) return klaar(navigatie.route(van, naar) ?? viaBuiten(van, naar));
+      if (!rustig || !navigatie.vraagRoute) return klaar(navigatie.route(van, naar, REIZIGER) ?? viaBuiten(van, naar));
       open++;
       const af = (route: Route) => {
         open--;
         klaar(route ?? viaBuiten(van, naar));
       };
-      void navigatie.vraagRoute(van, naar).then(af, () => af(null));
+      void navigatie.vraagRoute(van, naar, REIZIGER).then(af, () => af(null));
     },
     werk() {
       if (open > 0) navigatie.werk?.(ZOEK_MS);

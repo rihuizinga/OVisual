@@ -19,9 +19,13 @@ export interface Beurt {
   inRij: () => 'aansluiten' | 'doorschuiven' | null;
   /** Mag je nu iets vragen aan de toonbank? Sta je nog niet in de rij, dan sluit je hiermee achteraan aan. */
   aanDeBeurt: () => boolean;
+  /** Sta je nu op deze plek? */
+  staOp: (plek: Stand) => boolean;
 }
 
-export const ALTIJD_AAN_DE_BEURT: Beurt = { voorJe: () => 0, wachtplek: () => null, inRij: () => null, aanDeBeurt: () => true };
+export const ALTIJD_AAN_DE_BEURT: Beurt = {
+  voorJe: () => 0, wachtplek: () => null, inRij: () => null, aanDeBeurt: () => true, staOp: () => false,
+};
 
 const ver = (a: Plaats, b: Plaats) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -38,6 +42,7 @@ export function maakBeurt({ kassa, rij }: Pick<Winkelplekken, 'kassa' | 'rij'>, 
   };
   return {
     voorJe, wachtplek,
+    staOp: (plek) => hier !== null && ver(hier, plek) <= SCHUIF_M,
     inRij() {
       const plek = wachtplek();
       if (!plek) return null;

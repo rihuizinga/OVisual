@@ -131,9 +131,9 @@ export function bouwAchterwand({ bouw, gloed, vel, tint }: Werk, meubel: Meubel)
   for (let i = 0; i < aantal; i++) {
     const [px, soort] = [-((aantal - 1) * stap) / 2 + i * stap, Math.floor(i / 5) % 3];
     // Om en om vijf kopjes, vijf zakken koffie en vijf potten.
-    if (soort === 0) for (const y of [1.5, 1.58]) bouw.buis([px, y, 0.12], 0.04, 0.07, WIT, 10);
+    if (soort === 0) for (const y of [1.5, 1.58]) bouw.buis([px, y, 0.12], 0.04, 0.07, WIT, 8);
     else if (soort === 1) bouw.doos({ op: [px, 1.5, 0.12], maat: [0.1, 0.22, 0.07], kleur: kleur(i % 2 ? '#8a5a34' : '#2f3a35') });
-    else bouw.buis([px, 1.5, 0.12], 0.05, 0.17, kleur('#5a3a24'), 12);
+    else bouw.buis([px, 1.5, 0.12], 0.05, 0.17, kleur('#5a3a24'), 8);
   }
 }
 

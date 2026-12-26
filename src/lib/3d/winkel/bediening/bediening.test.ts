@@ -23,17 +23,20 @@ function open(soort: Winkelsoort, breed: number, diep: number, past = Infinity) 
     zoek(id).handelingen().find((een) => een.id === handeling)!.doe();
     for (let i = 0; i < sec * 10; i++) staat.tik(0.1);
   };
-  return { indeling, staat, dingen, zoek, kan, doe, gekregen, gezegd };
+  const belangrijk = () => dingen.filter((ding) => ding.eerst?.() && ding.handelingen().length > 0).map(({ naam }) => naam);
+  return { indeling, staat, dingen, zoek, kan, doe, gekregen, gezegd, belangrijk };
 }
 
 describe('dingen aanraken in de winkel', () => {
   it('van koeling tot poortje', () => {
-    const { indeling, kan, doe, gekregen } = open('supermarkt', 14.1, 6.6);
+    const { indeling, kan, doe, gekregen, belangrijk } = open('supermarkt', 14.1, 6.6);
     const vak = indeling.vakken.find(({ product }) => product.startsWith('broodje'))!;
     // Wijs je iets achter glas aan, dan gaat eerst de deur open.
     expect(kan(vak.id)).toEqual(['open']);
+    expect(belangrijk()).toEqual([]);
     doe(vak.id, 'open');
     doe(vak.id, 'pak');
+    expect(new Set(belangrijk())).toEqual(new Set(['Zelfscankassa']));
     // Wat je aanwees staat bovenaan, met de rest van de koeling eronder.
     expect(kan(vak.id)[0]).toBe('pak');
     expect(kan(vak.id)).toContain('terug');
@@ -43,6 +46,7 @@ describe('dingen aanraken in de winkel', () => {
     expect(gekregen).toEqual([]);
     doe('kassa-0', 'pas', 3);
     expect(gekregen).toEqual([vak.product]);
+    expect(belangrijk()).toEqual(['Uitgang']);
     doe('poort', 'scan');
     expect(indeling.vloeren.length).toBeGreaterThan(1);
     expect(kan('poort')).toEqual([]);

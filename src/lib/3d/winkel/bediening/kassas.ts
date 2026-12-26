@@ -23,6 +23,9 @@ function knoppen(staat: Winkelstaat, kassa: Kassa, wie: string): Handeling[] {
     ({ id, naam, gebaar: id === 'scan' ? 'pakken' : 'drukken', doe: () => void drukOp(staat, kassa, wie, id) }));
 }
 
+/** Met iets onbetaalds in je handen is een vrije kassa het eerste wat je zoekt. */
+const moetBetalen = (staat: Winkelstaat, kassa: Kassa, wie: string) => kassa.vrij(wie) && staat.dingen(wie).length > 0;
+
 /** Zelfscankassa: de handelingen zijn precies de knoppen op het scherm. */
 function zelfscanDing(meubel: Meubel, kassa: Kassa, staat: Winkelstaat, wie: string): Bedienbaar {
   return {
@@ -30,6 +33,7 @@ function zelfscanDing(meubel: Meubel, kassa: Kassa, staat: Winkelstaat, wie: str
     plek: () => opMeubel(meubel, 0, SCHERM.z, SCHERM.y + SCHERM.hoog / 2),
     sta: () => staVoor(meubel, 0, meubel.diep + 0.42),
     handelingen: () => knoppen(staat, kassa, wie),
+    eerst: () => moetBetalen(staat, kassa, wie),
     reden() {
       if (knoppen(staat, kassa, wie).length > 0) return null;
       const bezet = !kassa.vrij(wie) && staat.kassas.some((een) => een.vrij(wie));
@@ -59,6 +63,7 @@ function balieDing(meubel: Meubel, kassa: Kassa, { kaart }: Indeling, staat: Win
   }
   return {
     id: kassa.id, naam: 'Toonbank', bereik: BEREIK, handelingen,
+    eerst: () => moetBetalen(staat, kassa, wie),
     plek: () => opMeubel(meubel, kassaRechts(meubel), BALIESCHERM.z, BALIESCHERM.y),
     sta: () => staVoor(meubel, kassaRechts(meubel), meubel.diep + 0.42),
     reden() {

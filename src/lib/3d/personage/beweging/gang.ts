@@ -21,8 +21,19 @@ export function schrede(snelheid: number): number {
   const ren = rendeel(snelheid);
   return 1.18 * Math.max(0.05, snelheid) ** 0.55 * (1 - ren) + (0.8 + 0.52 * snelheid) * ren;
 }
+/** Zo ver kan een been bij het rennen hooguit meelopen met de grond: wie harder gaat, staat dus korter. */
+const REIKT = 0.8;
+/** Wie rent, landt vlak voor zijn heup en zet zich verder achter zich af. */
+const NAAR_ACHTER = 0.05;
 /** Deel van de schrede dat een voet op de grond staat. */
-export const staandeel = (snelheid: number) => 0.62 - 0.26 * rendeel(snelheid);
+export function staandeel(snelheid: number): number {
+  const ren = rendeel(snelheid);
+  return 0.62 * (1 - ren) + Math.min(0.36, REIKT / schrede(snelheid)) * ren;
+}
+/** Waar een staande voet is, vanaf het midden van het lijf naar achteren; `deel` loopt van neerzetten (0) tot loskomen. */
+export const standplek = (deel: number, weg: number, ren: number) => (deel - 0.5) * weg + NAAR_ACHTER * ren;
+/** Hier in de schrede staat links midden onder het lijf en zwaait rechts erlangs. */
+export const naastElkaar = (snelheid: number) => staandeel(snelheid) / 2;
 
 /** Voeten op echte treden. Alles is gezien vanuit het lijf, in de maat van het lijf. */
 export interface Treden {
@@ -48,9 +59,11 @@ export interface Treden {
 const enkel = { y: 0, z: 0, kantel: 0, plek: 0 };
 
 /** Voet op de grond: rolt over hiel, zool en bal. Het punt dat de grond raakt, blijft precies liggen. */
-function staandeVoet(deel: number, weg: number, nadruk: number) {
-  const plek = (deel - 0.5) * weg;
-  const kantel = deel < 0.5 ? HIEL_OMHOOG * nadruk * (1 - zacht(0, 0.2, deel)) : HIEL_LOS * nadruk * zacht(0.55, 1.08, deel);
+function staandeVoet(deel: number, weg: number, nadruk: number, ren: number) {
+  const plek = standplek(deel, weg, ren);
+  // Wie rent, landt bijna op de hele voet.
+  const hiel = HIEL_OMHOOG * (1 - 0.75 * ren) * (1 - zacht(0, 0.2, deel));
+  const kantel = nadruk * (deel < 0.5 ? hiel : HIEL_LOS * zacht(0.55, 1.08, deel));
   const draaipunt = kantel > 0 ? HIEL_Z : BAL_Z;
   const c = Math.cos(kantel);
   const s = Math.sin(kantel);
@@ -76,7 +89,16 @@ function landOp(treden: Treden, kant: number, x: number, z: number, w: number) {
   treden.komt[kant] = treden.hoogte(x, z + schuif);
 }
 
-function zetVoet(p: Pose, voet: number, fase: number, snelheid: number, helling: number, treden: Treden | null, aard: Aard) {
+function zetVoet(
+  p: Pose,
+  voet: number,
+  fase: number,
+  snelheid: number,
+  helling: number,
+  treden: Treden | null,
+  aard: Aard,
+  vast: Float32Array,
+) {
   const ren = rendeel(snelheid);
   const pas = treden?.pas ?? schrede(snelheid) * aard.pas;
   const grond = staandeel(snelheid);
@@ -88,14 +110,14 @@ function zetVoet(p: Pose, voet: number, fase: number, snelheid: number, helling:
   const nadruk = Math.min(1, 0.25 + snelheid * 0.62) * (1 - plat);
   let hoogte: number;
   if (fase < grond) {
-    staandeVoet(fase / grond, weg, nadruk);
+    staandeVoet(fase / grond, weg, nadruk, ren);
     hoogte = treden ? treden.staat[kant]! : -enkel.plek * helling;
     if (treden) enkel.z += treden.schuif[kant]!;
   } else {
     const w = (fase - grond) / (1 - grond);
-    staandeVoet(1, weg, nadruk);
+    staandeVoet(1, weg, nadruk, ren);
     const { y: y1, z: z1, kantel: k1, plek: plek1 } = enkel;
-    staandeVoet(0, weg, nadruk);
+    staandeVoet(0, weg, nadruk, ren);
     // Begint en eindigt met de snelheid van de grond, dus zonder schok bij het neerzetten.
     const mee = pas * (1 - grond);
     if (treden) landOp(treden, kant, (kant === 0 ? -1 : 1) * HEUP[0] + x, enkel.plek - (1 - w) * mee, w);
@@ -115,7 +137,7 @@ function zetVoet(p: Pose, voet: number, fase: number, snelheid: number, helling:
   }
   p[voet + VOET.x] = x;
   p[voet + VOET.y] = enkel.y + hoogte;
-  p[voet + VOET.z] = enkel.z;
+  p[voet + VOET.z] = enkel.z + (treden ? 0 : vast[kant]!);
   p[voet + VOET.kantel] = enkel.kantel;
   p[voet + VOET.draai] = 0.07 + aard.tenen * (1 - ren);
   p[voet + VOET.teen] = fase < grond ? Math.max(0, -enkel.kantel) : 0.15 * ren;
@@ -128,10 +150,33 @@ function tekort(p: Pose, voet: number): number {
   return HEUP[1] + p[POSE.bekkenY]! - hoog;
 }
 
+/** Vanaf hier in de zwaai zakt het lijf op een trap alvast naar de volgende trede. */
+const VROEG = 0.3;
+/** Zo ver kantelt een voet hooguit extra om op de tenen te komen. */
+const TENEN = 0.2;
+/** Haalt een been de grond niet, dan komt die voet recht omhoog en op de tenen, in plaats van schuin naar het lijf te schuiven. */
+export function opTenen(p: Pose) {
+  for (const voet of [POSE.voetL, POSE.voetR]) {
+    const kort = tekort(p, voet);
+    if (kort <= 0) continue;
+    p[voet + VOET.y]! += kort;
+    const kantelt = Math.min(TENEN, kort * 2);
+    p[voet + VOET.kantel]! -= kantelt;
+    p[voet + VOET.teen]! += kantelt;
+  }
+}
+
+/** De hoogste stand van het bekken waarbij minstens één staande voet de grond haalt; geldt tot de volgende aanroep. */
+export const steun = { hoogst: Infinity };
 /** Hoeveel het lijf zich naar een been voegt: helemaal als het staat, en vloeiend los en weer vast in de lucht. */
-function belast(fase: number, snelheid: number): number {
+function belast(fase: number, snelheid: number, opTrap: boolean): number {
   const w = (fase - staandeel(snelheid)) / (1 - staandeel(snelheid));
-  return w < 0 ? 1 : 1 - zacht(0, 0.45, w) + zacht(0.6, 1, w);
+  if (w < 0) return 1;
+  // Wie rent, zweeft even: het lijf volgt een been dat al los is niet omlaag.
+  const ren = rendeel(snelheid);
+  // Op een trap zakt het lijf al naar de volgende trede toe terwijl het been nog onderweg is.
+  if (opTrap) return 1 - zacht(0, 0.45, w) + zacht(VROEG, 1, w);
+  return 1 - zacht(0, 0.45 - 0.2 * ren, w) + zacht(0.6 + 0.2 * ren, 1, w);
 }
 
 function zetArmen(p: Pose, fase: number, snelheid: number, ren: number, aard: Aard) {
@@ -152,20 +197,29 @@ function zetArmen(p: Pose, fase: number, snelheid: number, ren: number, aard: Aa
   }
 }
 
-/** Eén moment van lopen of rennen. `helling` is meters omhoog per meter vooruit, zoals op een trap. */
-export function zetGang(p: Pose, fase: number, snelheid: number, helling: number, treden: Treden | null = null, aard = GEWOON) {
+const LOS = new Float32Array(2);
+
+/**
+ * Eén moment van lopen of rennen. `helling` is meters omhoog per meter vooruit, zoals op een trap.
+ * `vast` is hoe ver links en rechts verschoven staan om op hun plek te blijven als de pas verandert.
+ */
+export function zetGang(p: Pose, fase: number, snelheid: number, helling: number, treden: Treden | null = null, aard = GEWOON, vast = LOS) {
   const ren = rendeel(snelheid);
   const kracht = Math.min(1, snelheid / 1.2);
   p.fill(0);
-  zetVoet(p, POSE.voetL, fase, snelheid, helling, treden, aard);
-  zetVoet(p, POSE.voetR, (fase + 0.5) % 1, snelheid, helling, treden, aard);
+  zetVoet(p, POSE.voetL, fase, snelheid, helling, treden, aard, vast);
+  zetVoet(p, POSE.voetR, (fase + 0.5) % 1, snelheid, helling, treden, aard, vast);
   const midden = staandeel(snelheid) / 2;
   const wieg = Math.cos(2 * TAU * (fase - midden));
   p[POSE.bekkenX] = -0.02 * Math.cos(TAU * (fase - midden)) * (1 - 0.6 * ren);
   p[POSE.bekkenY] = (-0.014 + 0.014 * wieg * kracht) * aard.veer * (1 - ren) + (-0.055 - 0.032 * wieg) * ren - Math.abs(helling) * 0.05;
   p[POSE.bekkenZ] = -0.03 * ren - Math.max(0, helling) * 0.06;
-  const links = tekort(p, POSE.voetL) * belast(fase, snelheid);
-  const rechts = tekort(p, POSE.voetR) * belast((fase + 0.5) % 1, snelheid);
+  const [kortL, kortR, grond] = [tekort(p, POSE.voetL), tekort(p, POSE.voetR), staandeel(snelheid)];
+  const mist = Math.min(fase < grond ? kortL : Infinity, (fase + 0.5) % 1 < grond ? kortR : Infinity);
+  // Wie rent, zweeft; daar geldt de grens steeds minder.
+  steun.hoogst = mist === Infinity ? Infinity : p[POSE.bekkenY]! - mist + ren * 0.6;
+  const links = kortL * belast(fase, snelheid, treden !== null);
+  const rechts = kortR * belast((fase + 0.5) % 1, snelheid, treden !== null);
   p[POSE.bekkenY]! -= Math.max(0, links, rechts);
   p[POSE.bekkenKantel] = -0.05 - 0.12 * ren;
   p[POSE.bekkenDraai] = -0.09 * kracht * Math.cos(TAU * fase);

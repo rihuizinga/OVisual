@@ -63,6 +63,17 @@ straat.opruimen();
 - Ook de voet van gebouwen en muren doet mee, anders vallen er gaten waar het 3D-gebouw smaller is dan op de kaart.
 - Plekken van putten, kolken en bomen zijn echt; de maat van een boomspiegel is een gewone maat. Wegmarkering staat niet in de kaart.
 
+## De Domtoren
+
+Het Kadaster heeft hem als dichte doos. `bijzonder/ut.ts` bouwt hem na: plek, stand en breedte komen uit de omtrek in de BAG
+(<https://service.pdok.nl/kadaster/bag/wfs/v2_0>), hoogten van de delen en kleuren zijn geschat. Drie huizen ertegenaan kregen van de
+bron deels de hoogte van de toren; `hoogstens` zet ze terug.
+
+## Nacht
+
+Onder elke lantaarn ligt een lichtplek (`spullen/lichtplas.ts`) die de grond in zijn eigen kleur laat oplichten: één tekenopdracht voor
+alle lantaarns samen. Het zijn geen echte lampen, dus een muur of bank naast de lantaarn licht niet mee op.
+
 ## Ramen die passen
 
 De ramen liggen als raster op de gevel. `pand/muur/dichteVakken.ts` rekent per raam uit of het met wat muur eromheen helemaal past.

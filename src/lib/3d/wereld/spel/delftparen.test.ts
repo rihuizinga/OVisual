@@ -41,7 +41,7 @@ function mislukt(zonderTrappen: boolean, beginplekken: readonly Bestemming[], st
 }
 
 test('de lijst is compleet genoeg om iets te bewijzen', () => {
-  expect(bestemmingen.map(({ naam }) => naam)).toEqual(expect.arrayContaining(['Spoor 1', 'Spoor 4', 'Uitgang', 'Vertrekbord']));
+  expect(bestemmingen.map(({ naam }) => naam)).toEqual(expect.arrayContaining(['Spoor 1', 'Spoor 4', 'Uitgang oost', 'Vertrekbord']));
   expect(wereld.liften.length).toBeGreaterThan(1);
 });
 
@@ -74,7 +74,7 @@ test('je kunt niet van het perron af rennen, welke kant je ook op stuurt', () =>
 
 test('stoppen kan altijd: meteen op de vloer, en in een rijdende lift zodra je eruit bent', () => {
   const zoek = (naam: string) => bestemmingen.find((een) => een.naam === naam)!.plekken;
-  const van = zoek('Uitgang')[0]!;
+  const van = zoek('Uitgang oost')[0]!;
   const vertrek = () => {
     const speler = maakSpeler(van);
     speler.volg(navigatie.route(van, opAfstand(zoek('Spoor 1'), van)[0]!, { zonderTrappen: true })!, { zonderTrappen: true });

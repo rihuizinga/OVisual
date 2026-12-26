@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Werk } from '../../navigatie/werk';
 import type { Plaats } from '../../wereld/typen';
 import type { Vorm } from './vormen';
 
@@ -31,6 +32,12 @@ export interface Plaatsing extends Plaats {
   hoek: number;
 }
 
+export interface Inrichting {
+  groep: THREE.Group;
+  /** Kiest fijn of grof; alleen als je merkbaar verplaatst bent of als het diepe deel in of uit beeld gaat. */
+  ververs: (ik: Plaats, metDiep?: boolean) => void;
+}
+
 const DICHTBIJ_M = 26;
 const matrix = new THREE.Matrix4();
 
@@ -51,7 +58,8 @@ export function* bouwInrichting(
   plaatsingen: readonly Plaatsing[],
   lak: THREE.Material,
   glas: THREE.Material,
-) {
+  diepGrens = -Infinity,
+): Werk<Inrichting> {
   const groep = new THREE.Group();
   const namen = [...new Set(plaatsingen.map(({ naam }) => naam))];
   if (namen.length === 0) return { groep, ververs: () => {} };
@@ -85,22 +93,22 @@ export function* bouwInrichting(
     groep.add(ruiten);
   }
 
-  let vorige: Plaats | null = null;
+  let [vorige, vorigeDiep]: [Plaats | null, boolean] = [null, true];
   return {
     groep,
-    /** Kiest fijn of grof; alleen als je merkbaar verplaatst bent. */
-    ververs(ik: Plaats) {
-      if (vorige && Math.hypot(ik.x - vorige.x, ik.y - vorige.y, ik.z - vorige.z) < 2) return;
-      vorige = { ...ik };
+    ververs(ik, metDiep = true) {
+      if (vorige && vorigeDiep === metDiep && Math.hypot(ik.x - vorige.x, ik.y - vorige.y, ik.z - vorige.z) < 2) return;
+      [vorige, vorigeDiep] = [{ ...ik }, metDiep];
       for (const lid of leden) {
         const afstand = Math.hypot(lid.plek.x - ik.x, (lid.plek.y - ik.y) * 2, lid.plek.z - ik.z);
         const { zicht = 170, fijnTot = DICHTBIJ_M } = catalogus[lid.plek.naam]!;
         const fijn = afstand < fijnTot;
-        const zichtbaar = afstand < zicht;
+        const zichtbaar = afstand < zicht && (metDiep || lid.plek.y > diepGrens);
         if (fijn !== lid.fijn) reeks.setGeometryIdAt(lid.id, fijn ? ids.get(lid.plek.naam)!.fijn : ids.get(lid.plek.naam)!.grof);
         if (zichtbaar !== lid.zichtbaar) reeks.setVisibleAt(lid.id, zichtbaar);
         Object.assign(lid, { fijn, zichtbaar });
       }
+      groep.visible = leden.some(({ zichtbaar }) => zichtbaar);
     },
   };
 }

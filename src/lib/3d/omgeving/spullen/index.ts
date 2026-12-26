@@ -34,7 +34,7 @@ export function maakSpullen({ midden, zoek, openingen, bijInleg, maand }: Opzet)
     zet(plekken: Buitenspullen): Hindernis[] {
       if (beeld || gestopt) return [];
       const dingen = zetNeer(plekken, midden, zoek, (plek) => !openingen.some((ring) => ligtIn(plek, ring)));
-      beeld = maakStraatspullen(dingen, maand);
+      beeld = maakStraatspullen(dingen, zoek, maand);
       beeld.zetLampen(lampen);
       groep.add(beeld.groep);
       bijInleg(naarInleg(plekken, midden));

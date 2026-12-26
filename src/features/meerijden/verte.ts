@@ -4,7 +4,7 @@ import { bouwGrondfoto } from '@/lib/3d/omgeving/grondfoto';
 import type { Toneel } from '@/lib/3d/omgeving/toneel';
 import { maakProjectie } from '@/lib/3d/spoor/wereld';
 import type { Coordinaat } from '@/services/ov/types';
-import type { Baan, Stuk } from './baan';
+import type { Baan, Stuk } from '@/lib/3d/rit/baan';
 
 const STRAAL_M = 1500;
 const VRIJ_M = 28;

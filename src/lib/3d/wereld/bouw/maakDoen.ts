@@ -2,9 +2,9 @@ import { maakAanwijzer } from '@/lib/3d/wereld/gebruik/aanwijzer';
 import { maakGebruik } from '@/lib/3d/wereld/gebruik/maakGebruik';
 import { isTeZien, zoekTikplek } from '@/lib/3d/wereld/plaats/tikplek';
 import type { Plaats } from '@/lib/3d/wereld/typen';
-import type { Acties } from './acties';
-import type { Wereldbouw } from './bouwWereld';
-import type { Luisteraars } from './maakWereld';
+import type { Acties } from '../spel/acties';
+import type { Wereldbouw } from '../spel/bouwWereld';
+import type { Luisteraars } from './luisteraars';
 
 /** Verbindt de knop voor alles wat je kunt gebruiken met je personage en je vinger. */
 export function maakDoen(bouw: Wereldbouw, { loopEnDoe }: Acties, luister: Luisteraars) {

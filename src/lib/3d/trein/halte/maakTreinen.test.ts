@@ -10,6 +10,9 @@ import { maakTreinen } from './maakTreinen';
 import type { TreinPlek } from '../vorm/spoorbocht';
 import type { Overdracht, Treinopzet } from './sporen';
 
+// De tunnel tekent op een canvas, en dat is er hier niet.
+vi.mock('../meerijden/uitrit', () => ({ maakVertrekbeeld: () => ({ weg: () => null, stap: () => {} }) }));
+
 vi.mock('../voorwerk', () => ({ laadTreinwereld: vi.fn() }));
 
 const LENGTE = 100;

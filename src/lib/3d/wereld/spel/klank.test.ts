@@ -9,7 +9,7 @@ import { bouwStationsplaats } from '../plaats/stationsplaats';
 import { maakSpeler } from '../speler';
 import type { Stand } from '../typen';
 import { maakBestemmingen, opAfstand } from './bestemmingen';
-import { maakKlank } from './klank';
+import { maakKlank, maakWereldgeluid } from './klank';
 
 const station = bouwStationsplaats({ code: 'DT', naam: 'Delft', plattegrond: kaart as unknown as Plattegrond, voorzieningen: [] });
 const { wereld, navigatie, begin } = station;
@@ -27,10 +27,11 @@ beforeEach(() => {
   for (const naam of ['speel', 'zetRuimte', 'zetSpeler', 'zetWeer', 'voegToe', 'roepOm', 'babbel', 'spreek', 'voetstap'] as const) {
     if (naam in geluid) vi.spyOn(geluid, naam as 'speel');
   }
-  klank = maakKlank(station, undefined, geluid);
+  klank = maakKlank(station, geluid);
 });
 afterEach(() => {
   klank.opruimen();
+  geluid.opruimen();
   vi.restoreAllMocks();
 });
 
@@ -64,6 +65,7 @@ test('van buiten naar het perron hoor je de ruimte veranderen en je stappen op e
 });
 
 test('de lift bromt alleen als hij rijdt, op de hoogte van de cabine, en belt als hij er is', () => {
+  klank.ververs(STAP_S, begin, { snelheid: 0 }, null, 0);
   const motoren = lussen('liftmotor');
   expect(motoren).toHaveLength(wereld.liften.length);
   const sterkte = (i: number) => (motoren[i]!.sterkte as () => number)();
@@ -77,6 +79,10 @@ test('de lift bromt alleen als hij rijdt, op de hoogte van de cabine, en belt al
   expect(Math.max(...hoogtes)).toBeGreaterThan(-1);
   expect(Math.min(...hoogtes)).toBeLessThan(-8);
   expect(vi.mocked(geluid.speel).mock.calls.map(([wat]) => wat)).toContain('liftbel');
+});
+
+test('een station dat alleen klaarstaat, hoor je nog niet', () => {
+  expect([...lussen('roltrap'), ...lussen('liftmotor'), ...lussen('luchtalarm')]).toEqual([]);
 });
 
 test('er is precies één sirene, en niemand praat', () => {
@@ -99,7 +105,7 @@ test('regen klinkt zo hard als het regent, en zonder bekend weer blijft het stil
 test('ook als de browser niets mag bewaren, gaat het geluid aan en uit', () => {
   vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('mag niet'); });
   vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('mag niet'); });
-  const zonder = maakKlank(station);
+  const zonder = maakKlank(station, maakWereldgeluid());
   expect(zonder.knop.stand().stil).toBe(false);
   zonder.knop.zetStil(true);
   expect(zonder.knop.stand().stil).toBe(true);
@@ -115,4 +121,22 @@ test('je hoort je voet precies als hij neerkomt, en anderen alleen vlakbij en op
   klank.stappen([ander(0), ander(30)]);
   expect(geluid.voetstap).toHaveBeenCalledTimes(1);
   expect(geluid.voetstap).toHaveBeenCalledWith(expect.objectContaining({ vloer: vloer.soort, snelheid: 1.3 }));
+});
+
+test('onderweg in de trein zwijgt het station achter je, ook de mensen die er nog staan', () => {
+  let rijdt = false;
+  const volg = vi.spyOn(geluid, 'volgMensen');
+  const trein = maakKlank(station, geluid, { mijn: () => null, treinen: () => [], onderweg: () => rijdt });
+  const mens = { nr: 1, houding: { ...begin, snelheid: 0 }, uiterlijk: { accessoires: { koffer: null } } };
+  trein.volgReizigers(() => [mens] as never);
+  expect(volg).not.toHaveBeenCalled();
+  const weg = vi.mocked(geluid.voegToe).mock.results.length;
+  trein.ververs(STAP_S, begin, { snelheid: 0 }, null, 0);
+  expect(vi.mocked(geluid.voegToe).mock.results.length).toBeGreaterThan(weg);
+  const hoor = () => [...volg.mock.calls[0]![0]()].length;
+  expect(hoor()).toBe(1);
+  rijdt = true;
+  trein.ververs(STAP_S, begin, { snelheid: 0 }, null, 0);
+  expect(hoor()).toBe(0);
+  trein.opruimen();
 });

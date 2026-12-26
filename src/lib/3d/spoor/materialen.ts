@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 /** Tekent een herhalend patroon, zodat er geen losse afbeeldingen nodig zijn. */
-function patroon(maat: number, meters: number, teken: (stift: CanvasRenderingContext2D) => void): THREE.Texture {
+export function patroon(maat: number, meters: number, teken: (stift: CanvasRenderingContext2D) => void): THREE.Texture {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = maat;
   teken(canvas.getContext('2d')!);
@@ -13,7 +13,7 @@ function patroon(maat: number, meters: number, teken: (stift: CanvasRenderingCon
   return textuur;
 }
 
-function spikkel(stift: CanvasRenderingContext2D, maat: number, aantal: number, grijs: [number, number], korrel: number) {
+export function spikkel(stift: CanvasRenderingContext2D, maat: number, aantal: number, grijs: [number, number], korrel: number) {
   for (let i = 0; i < aantal; i++) {
     const g = Math.round(grijs[0] + Math.random() * (grijs[1] - grijs[0]));
     stift.fillStyle = `rgb(${g}, ${g - 3}, ${g - 8})`;

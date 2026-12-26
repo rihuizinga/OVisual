@@ -16,6 +16,10 @@ const HOORBAAR = 0.1;
 
 type Mijn = Pick<Haltetrein, 'rit' | 'snelheid'> & { trein: { deuren: { readonly dicht: boolean } } };
 
+/** Ook een trein tussen twee stations klinkt zo. */
+type Klinkend = Pick<Haltetrein, 'familie' | 'kop' | 'staart' | 'snelheid' | 'ikBinnen'> &
+  { trein: Pick<Haltetrein['trein'], 'bijGebeurtenis'> };
+
 interface Omgeving {
   geluid: Pick<Geluid, 'speel' | 'voegToe' | 'voegTreinToe'>;
   /** Alles wat je in een trein aanraakt. */
@@ -42,7 +46,7 @@ export function maakTreinklank({ geluid, bediening, ik, ruimte, inTunnel, mijn }
 
   return {
     /** Een trein die eraan komt. Geeft terug hoe je hem weghaalt als hij weg is. */
-    trein(trein: Haltetrein) {
+    trein(trein: Klinkend) {
       const { familie, kop, staart, snelheid } = trein;
       const weg = [
         geluid.voegTreinToe({ familie, kop, staart, snelheid, doorlaat: () => doorlaat(kop()) }),

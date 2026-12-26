@@ -10,7 +10,7 @@ import { ovService } from '@/services/ov/ovService';
 import { haalPlattegrond } from './plattegrondbron';
 
 /** Bouwt een heel station met zijn treinen, zoals de wereld dat doet; uit de kaart alleen als er nog geen uitgewerkte versie is. */
-export async function maakHalte(code: string, meer: Pick<Treinopzet, 'loop' | 'magMee' | 'bijMeerijden'>) {
+export async function maakHalte(code: string, meer: Pick<Treinopzet, 'loop' | 'magMee' | 'bijMeerijden' | 'toneel'>) {
   const plattegrond = await haalPlattegrond(code);
   const station = bouwStationswereld(plattegrond, code, { algemeen: true }) ?? bouwGewoonStation(plattegrond);
   const navigatie = maakNavigatie(station);

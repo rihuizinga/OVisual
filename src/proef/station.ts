@@ -5,12 +5,25 @@ import { bepaalSfeer, filmischeSfeer } from '@/lib/3d/licht/sfeer';
 import { zetGloed } from '@/lib/3d/licht/lampen';
 import { laadGebouwen } from '@/lib/3d/omgeving/gebouwen';
 import { maakGrond } from '@/lib/3d/omgeving/grond';
+import { maakBuitengrond, type Kaartstuk } from '@/lib/3d/omgeving/straat';
 import { maakToneel } from '@/lib/3d/omgeving/toneel';
 import { ligtIn } from '@/lib/3d/spoor/wereld';
 import { bouwStationswereld } from '@/lib/3d/station/bouwStationswereld';
 import type { Plaats } from '@/lib/3d/wereld/typen';
 import { zetProefwinkels } from './stationwinkels';
+import type { Coordinaat } from '@/services/ov/types';
 import { standenVoor } from './stationstanden';
+
+type Grond = ReturnType<typeof maakGrond>;
+
+/** `&straat=1` legt de echte straat tot aan de vloer van het station. */
+async function legStraat(code: string, midden: Coordinaat, grond: Grond, station: Stationswereld, vraagBeeld: () => void) {
+  const haal = async (soort: string) => (await (await fetch(`/api/${soort}?station=${code}`)).json()) as Kaartstuk[];
+  const [wegdelen, terrein] = await Promise.all([haal('wegdelen'), haal('terrein')]);
+  const openingen = [...station.gaten, ...station.vervangt];
+  const straat = maakBuitengrond({ grond, midden, kaart: [...wegdelen, ...terrein], openingen, vraagBeeld });
+  return straat.groep;
+}
 
 /**
  * Bekijk een station: /proef.html?stuk=station&code=DT&plek=hal
@@ -25,8 +38,7 @@ export async function toon(canvas: HTMLCanvasElement) {
   const eigenInrichting = ({ soort }: Stationswinkel) => soort !== null && !vraag.has('nagemaakt');
   const station = bouwStationswereld(kaart, code, { voorzieningen, eigenInrichting });
   if (!station) throw new Error(`Station ${code} is nog niet uitgewerkt`);
-  let winkels: ReturnType<typeof zetProefwinkels> | null = null;
-  let vorige = performance.now();
+  let [winkels, vorige]: [ReturnType<typeof zetProefwinkels> | null, number] = [null, performance.now()];
   const ik: Plaats = { x: 0, y: 0, z: 0 };
   const toneel = maakToneel(canvas, {
     bijBeeld() {
@@ -50,6 +62,7 @@ export async function toon(canvas: HTMLCanvasElement) {
     : laadGebouwen({ midden: kaart.station, luchtfoto: grond.foto, spoorpunten: () => midden, perrons: [], toneel });
   gebouwen?.toonHal(false);
   toneel.scene.add(grond.groep, station.groep);
+  if (vraag.has('straat')) toneel.scene.add(await legStraat(code, kaart.station, grond, station, toneel.vraagBeeld));
   if (!vraag.has('nagemaakt')) winkels = zetProefwinkels(station);
   if (gebouwen) toneel.scene.add(gebouwen.tegels.group);
   toneel.zetOndergronds(true);

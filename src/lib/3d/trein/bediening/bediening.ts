@@ -27,6 +27,13 @@ export interface Toiletkamer extends Pick<Toiletstand,
   bezoek: (wie: string, soort?: Bezoeksoort, duur?: number) => Toiletbezoek | null;
 }
 
+/** Iemand in of bij de trein. Met `wie` weet het toilet of het de bezoeker zelf is. */
+export interface Aanwezige extends Plaats {
+  wie: string;
+}
+
+type InTrein = TreinPlek & { wie: string };
+
 interface Opzet {
   naam: string;
   cabines: readonly Cabine[];
@@ -47,8 +54,6 @@ type Zitluisteraar = (verzoek: Zitverzoek) => void;
 type Luisteraar = (wat: Gebeurtenis, plek: Plaats) => void;
 
 const DEUR_RUIM = 0.3;
-/** Staat iemand zo dicht bij de plek van de bezoeker, dan is het de bezoeker zelf. */
-const ZELF_M = 0.3;
 const BEZOEK_SEC = 25;
 
 function maakKamer(
@@ -64,7 +69,7 @@ function maakKamer(
   const stand = maakToiletstand(id, standen, (wat) => meld(wat, om.plek({ ...midden, opzij: wand + 0.4 })));
   let ikBinnen = false;
   let bezoek: Bezoek | null = null;
-  let anderBinnen = false;
+  let [anderBinnen, anderInDeur] = [false, false];
 
   const ophoogte = ({ hoogte }: TreinPlek) => Math.abs(hoogte - vloer) < 2;
   const isBinnen = (plek: TreinPlek) => plek.langs > van && plek.langs < tot && plek.opzij > wand && ophoogte(plek);
@@ -78,7 +83,9 @@ function maakKamer(
     zitplek: () => wcZitplek(stand, cabine, om),
     bezoek(wie, soort = 'reiziger', duur = BEZOEK_SEC) {
       if (bezoek || stand.bezet() || anderBinnen) return null;
-      return (bezoek = maakBezoek({ wie, soort, duur, stand, cabine, vak, om, anderBinnen: () => anderBinnen }));
+      return (bezoek = maakBezoek({
+        wie, soort, duur, stand, cabine, vak, om, anderBinnen: () => anderBinnen, anderInDeur: () => anderInDeur,
+      }));
     },
   };
   const zit = () => {
@@ -89,11 +96,11 @@ function maakKamer(
   return {
     kamer, stand, bezig: () => bezoek !== null,
     bedienbaar: bijToilet(stand, cabine, vak, om, { binnen: () => ikBinnen, zit }),
-    volg(sec: number, ik: TreinPlek, mensen: readonly TreinPlek[]) {
+    volg(sec: number, ik: TreinPlek, mensen: readonly InTrein[]) {
       ikBinnen = isBinnen(ik);
       const zelf = bezoek?.plek();
-      const anderen = [ik, ...mensen.filter((een) => !zelf || Math.hypot(een.langs - zelf.langs, een.opzij - zelf.opzij) > ZELF_M)];
-      anderBinnen = anderen.some(isBinnen);
+      const anderen = [ik, ...mensen.filter(({ wie }) => wie !== bezoek?.wie)];
+      [anderBinnen, anderInDeur] = [anderen.some(isBinnen), anderen.some(inDeur)];
       const allen = zelf ? [...anderen, zelf] : anderen;
       stand.volg(sec, { inDeur: allen.some(inDeur), binnen: allen.some(isBinnen) });
       bezoek?.stap(sec);
@@ -110,7 +117,6 @@ export function maakBediening(opzet: Opzet) {
   const meld: Luisteraar = (wat, plek) => luisteraars.forEach((luister) => luister(wat, plek));
   const kamers = opzet.cabines.map((_, i) => maakKamer(i, opzet, standen, meld, zitters));
   const coupe = bijCoupe({ ...opzet, plekken: opzet.coupe, standen, meld });
-  let mensen: readonly TreinPlek[] = [];
 
   return {
     standen,
@@ -131,10 +137,11 @@ export function maakBediening(opzet: Opzet) {
       zitters.add(luister);
       return () => void zitters.delete(luister);
     },
-    zetMensen: (plekken: readonly Plaats[]) => void (mensen = plekken.map(opzet.naarTrein)),
-    stap(sec: number, ik: Plaats) {
+    /** `mensen` geldt alleen voor deze stap: wie er niet meer in staat, is weg. */
+    stap(sec: number, ik: Plaats, mensen: readonly Aanwezige[] = []) {
       const hier = opzet.naarTrein(ik);
-      for (const { volg } of kamers) volg(sec, hier, mensen);
+      const inTrein = mensen.map((een) => ({ ...opzet.naarTrein(een), wie: een.wie }));
+      for (const { volg } of kamers) volg(sec, hier, inTrein);
       coupe.volg();
       standen.stap(sec);
     },

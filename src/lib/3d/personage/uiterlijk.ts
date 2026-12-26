@@ -87,7 +87,7 @@ export const STANDAARD: Uiterlijk = {
     schoenen: { soort: 'sneakers', kleur: '#e9e5dc' },
   },
   accessoires: {
-    hoed: { soort: 'geen', kleur: '#c8553d' },
+    hoed: { soort: 'geen', kleur: '#b8332f' },
     bril: 'geen',
     tas: { soort: 'rugzak', kleur: '#d99a2b' },
     sjaal: null,

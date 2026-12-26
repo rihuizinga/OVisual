@@ -3,6 +3,9 @@ import { laadGebouwen, type Gebouwen } from '../../omgeving/gebouwen';
 import type { Toneel } from '../../omgeving/toneel';
 import type { Punt } from '../../spoor/spoorpad';
 import { maakProjectie, maakTerugprojectie } from '../../spoor/wereld';
+import type { Plaats } from '../typen';
+import type { Grond } from '../../../wegen/grond';
+import { maakStratenlegger } from './straten';
 import { laadGrondlaag, WIJD_M, type Grondlaag } from './grondlaag';
 
 const VERSCHUIF_NA_M = 700;
@@ -49,6 +52,22 @@ function ruimLaagOp({ grond, gebouwen }: Laag) {
   gebouwen.opruimen();
 }
 
+/** Hoe de gebouwen eruitzien, ook voor de gebouwen die later nog komen. */
+function maakGebouwknoppen(hoe: Weergave, gebouwen: () => Gebouwen) {
+  return {
+    /** Diep onder de grond zie je geen gebouwen; dan hoeven ze ook niet getekend te worden. */
+    toonGebouwen(aan: boolean) {
+      gebouwen().tegels.group.visible = aan;
+    },
+    zetGrofheid(punten: number) {
+      gebouwen().tegels.errorTarget = hoe.grof = punten;
+    },
+    zetLampen(sterkte: number) {
+      gebouwen().zetLampen((hoe.lampen = sterkte));
+    },
+  };
+}
+
 const verschuiving = (oud: Coordinaat, nieuw: Coordinaat): Punt => maakProjectie(nieuw)([oud.lat, oud.lng]);
 
 /**
@@ -57,10 +76,10 @@ const verschuiving = (oud: Coordinaat, nieuw: Coordinaat): Punt => maakProjectie
  */
 export function maakAarde(toneel: Toneel, begin: Coordinaat | Stationsplek, bijVerschuiving: (dx: number, dz: number) => void) {
   const { scene, vraagBeeld } = toneel;
-  let gestopt = false;
   const hoe: Weergave = { lampen: 0, grof: 24 };
-  const laad = (plek: Coordinaat | Stationsplek) => laadLaag(toneel, plek, hoe);
-
+  let gestopt = false;
+  const straten = maakStratenlegger(vraagBeeld);
+  const laad = (plek: Coordinaat | Stationsplek) => straten.metStraten(laadLaag(toneel, plek, hoe), plek);
   let nu = laad(begin);
   let onderweg: Grondlaag | null = null;
   scene.add(nu.grond.groep, nu.gebouwen.tegels.group);
@@ -79,17 +98,16 @@ export function maakAarde(toneel: Toneel, begin: Coordinaat | Stationsplek, bijV
     midden: () => nu.grond.midden,
     /** Eerste foto binnen? Dan is er iets te zien. */
     klaar: () => nu.grond.klaar,
-    ververs: () => void (nu.gebouwen.tegels.group.visible && nu.gebouwen.ververs()),
-    /** Diep onder de grond zie je geen gebouwen; dan hoeven ze ook niet getekend te worden. */
-    toonGebouwen(aan: boolean) {
-      nu.gebouwen.tegels.group.visible = aan;
+    ververs(waar: Plaats) {
+      straten.volg(nu.grond, [waar.x, waar.z]);
+      if (nu.gebouwen.tegels.group.visible) nu.gebouwen.ververs();
     },
-    zetGrofheid(punten: number) {
-      nu.gebouwen.tegels.errorTarget = hoe.grof = punten;
+    /** Echte straten rond dit station, nu en elke keer dat je er terugkomt. */
+    zetKaart(kaart: Grond, station: Stationsplek) {
+      straten.zetKaart(kaart);
+      if (nu.grond.midden === station.midden) straten.leg(nu.grond, station);
     },
-    zetLampen(sterkte: number) {
-      nu.gebouwen.zetLampen((hoe.lampen = sterkte));
-    },
+    ...maakGebouwknoppen(hoe, () => nu.gebouwen),
     /** Schuift het midden mee als je ver weg vliegt; eerst de foto, dan pas de sprong, zodat je er niets van ziet. */
     volg(x: number, z: number) {
       if (onderweg || Math.hypot(x, z) < VERSCHUIF_NA_M) return;

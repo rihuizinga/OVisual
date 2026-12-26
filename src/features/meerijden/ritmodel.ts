@@ -1,80 +1,44 @@
-import type { Etappe, Stopmoment } from '@/services/ov/types';
+import { volgensDienstregeling, type RitStop, type Ritstand } from './dienstregeling';
+import { gemetenPlek, isBruikbaar, type Meting } from './meting';
 
-export interface RitStop {
-  naam: string;
-  /** Afstand langs de lijn, in meters. */
-  langs: number;
-  /** Verwachte vertrektijd bij de eerste stop, daarna de aankomsttijd, in milliseconden. */
-  tijd: number;
-}
-
-export interface Meting {
-  langs: number;
-  /** In meter per seconde. */
-  snelheid: number;
-  moment: number;
-}
-
-export interface Ritstand {
-  langs: number;
-  snelheid: number;
-}
-
-const STILSTAND_S = 40;
 const OPTREKKEN = 0.7;
 const REMMEN = 1;
 const MAX_SNELHEID = 45;
-/** Verder ernaast is bijsturen ongeloofwaardig; dan verspringt de trein. */
+/** Verder achter is bijsturen ongeloofwaardig; dan springt de trein vooruit. Achteruit springt hij nooit: dan wacht hij. */
 const SPRONG_M = 1500;
 const BIJSTUREN_S = 12;
-const METING_GELDIG_MS = 90_000;
-const BIJ_STOP_M = 450;
-const STAPVOETS = 2.5;
 
-export function stopsVanEtappe({ vertrek, tussenstops, aankomst }: Etappe): Stopmoment[] {
-  return [vertrek, ...tussenstops, aankomst];
-}
-
-const vloeiend = (t: number) => t * t * (3 - 2 * t);
-
-/** Plek volgens de dienstregeling, met optrekken en remmen tussen twee stops. */
-export function volgensDienstregeling(stops: readonly RitStop[], nu: number): number {
-  const volgende = stops.findIndex(({ tijd }) => tijd > nu);
-  if (volgende === 0) return stops[0]!.langs;
-  if (volgende === -1) return stops.at(-1)!.langs;
-  const [van, naar] = [stops[volgende - 1]!, stops[volgende]!];
-  const vertrek = volgende === 1 ? van.tijd : van.tijd + STILSTAND_S * 1000;
-  const deel = Math.max(0, Math.min(1, (nu - vertrek) / Math.max(1, naar.tijd - vertrek)));
-  return van.langs + (naar.langs - van.langs) * vloeiend(deel);
-}
-
-export const isBruikbaar = (meting: Meting | null, nu: number): meting is Meting =>
-  meting !== null && nu - meting.moment < METING_GELDIG_MS;
-
-/** Waar de trein nu ongeveer hoort te zijn. */
-function doelPlek(stops: readonly RitStop[], meting: Meting | null, nu: number): Ritstand {
-  if (!isBruikbaar(meting, nu)) {
-    const langs = volgensDienstregeling(stops, nu);
-    return { langs, snelheid: volgensDienstregeling(stops, nu + 1000) - langs };
-  }
-  const stop = stops.find(({ langs }) => Math.abs(langs - meting.langs) < BIJ_STOP_M);
-  // De gemeten plek is op een paar honderd meter nauwkeurig; stilstaan bij een station is op de stopplek.
-  if (stop && meting.snelheid < STAPVOETS) return { langs: stop.langs, snelheid: 0 };
-  return { langs: meting.langs + (meting.snelheid * (nu - meting.moment)) / 1000, snelheid: meting.snelheid };
-}
-
-/** Zet de trein een stukje verder: vloeiend, nooit achteruit en nooit voorbij het eindpunt. */
-export function volgendeStand(stand: Ritstand | null, stops: readonly RitStop[], meting: Meting | null, nu: number, dt: number): Ritstand {
-  const doel = doelPlek(stops, meting, nu);
-  const eind = stops.at(-1)!.langs;
-  const binnen = (langs: number) => Math.max(stops[0]!.langs, Math.min(eind, langs));
+/** Zet de trein een stukje verder: vloeiend, nooit achteruit en nooit voorbij het eindpunt. `vertraging` geldt zolang er geen meting is. */
+export function volgendeStand(
+  stand: Ritstand | null, stops: readonly RitStop[], meting: Meting | null, nu: number, dt: number, vertraging = 0,
+): Ritstand {
+  const doel = doelPlek(stops, meting, nu, vertraging);
+  // Alleen een trein die nog moet komen, mag voor het beginstation staan.
+  const begin = Math.min(stops[0]!.langs, Math.max(0, doel.langs), stand?.langs ?? Infinity);
+  // Voor vertrek is het beginstation de grens, daarna het eindpunt.
+  const grens = nu < stops[0]!.tijd ? stops[0]!.langs : stops.at(-1)!.langs;
+  const binnen = (langs: number) => Math.max(begin, Math.min(grens, langs));
   const fout = stand ? binnen(doel.langs) - stand.langs : Infinity;
-  if (!stand || Math.abs(fout) > SPRONG_M) return { langs: binnen(doel.langs), snelheid: doel.snelheid };
+  if (!stand || fout > SPRONG_M) return { langs: binnen(doel.langs), snelheid: doel.snelheid };
   let gewenst = Math.max(0, Math.min(MAX_SNELHEID, doel.snelheid + fout / BIJSTUREN_S));
-  // Rem op tijd voor een plek waar de trein stilstaat.
-  if (doel.snelheid < 0.1) gewenst = Math.min(gewenst, Math.sqrt(2 * REMMEN * Math.max(0, fout)));
+  // Rem op tijd voor de grens, en voor een plek waar de trein stilstaat.
+  const ruimte = doel.snelheid < 0.1 ? fout : grens - stand.langs;
+  gewenst = Math.min(gewenst, Math.sqrt(2 * REMMEN * Math.max(0, ruimte)));
   const snelheid = Math.max(stand.snelheid - REMMEN * dt, Math.min(stand.snelheid + OPTREKKEN * dt, gewenst));
   return { langs: binnen(stand.langs + Math.max(0, snelheid) * dt), snelheid: Math.max(0, snelheid) };
+}
+
+/** Een trein die nog voor het begin van de lijn is, wacht daar tot hij er echt is. */
+const opDeLijn = (plek: Ritstand): Ritstand => (plek.langs < 0 ? { langs: 0, snelheid: 0 } : plek);
+
+/** Waar de trein nu ongeveer hoort te zijn. Voor de vertrektijd is dat nooit voorbij het beginstation. */
+function doelPlek(stops: readonly RitStop[], meting: Meting | null, nu: number, vertraging: number): Ritstand {
+  const [begin] = stops as [RitStop];
+  const gemeten = isBruikbaar(meting, nu) ? opDeLijn(gemetenPlek(stops, meting, nu)) : null;
+  if (nu < begin.tijd) return gemeten && gemeten.langs < begin.langs ? gemeten : { langs: begin.langs, snelheid: 0 };
+  if (gemeten) return gemeten;
+  const langs = volgensDienstregeling(stops, nu - vertraging);
+  return { langs, snelheid: volgensDienstregeling(stops, nu - vertraging + 1000) - langs };
 }
 
 export interface Ritinfo {
@@ -83,15 +47,23 @@ export interface Ritinfo {
   volgende: { naam: string; km: number; tijd: number } | null;
   /** Station waar de trein nu stilstaat. */
   station: string | null;
+  /** Zolang de rit nog niet begonnen is: over hoeveel minuten hij vertrekt, en of de trein nog moet komen. */
+  vertrek: { naam: string; tijd: number; minuten: number; komtNog: boolean } | null;
 }
 
-export function ritinfo({ langs, snelheid }: Ritstand, stops: readonly RitStop[]): Ritinfo {
+export function ritinfo({ langs, snelheid }: Ritstand, stops: readonly RitStop[], nu: number): Ritinfo {
+  const [begin] = stops as [RitStop];
+  const komtNog = langs < begin.langs - 5;
+  const vertrokken = nu >= begin.tijd && (langs > begin.langs + 5 || snelheid >= 0.5) && !komtNog;
+  const minuten = Math.max(0, Math.ceil((begin.tijd - nu) / 60_000));
   const staatStil = snelheid < 0.5;
   const station = staatStil ? stops.find((stop) => Math.abs(stop.langs - langs) < 60) : undefined;
-  const volgende = stops.find((stop) => stop !== station && stop.langs > langs + 5);
+  // Voor vertrek is de volgende stop al die na het beginstation.
+  const volgende = stops.find((stop) => stop !== station && stop !== (vertrokken ? null : begin) && stop.langs > langs + 5);
   return {
     kmPerUur: Math.round(snelheid * 3.6),
     station: station?.naam ?? null,
+    vertrek: vertrokken ? null : { naam: begin.naam, tijd: begin.tijd, minuten, komtNog },
     volgende: volgende ? { naam: volgende.naam, km: (volgende.langs - langs) / 1000, tijd: volgende.tijd } : null,
   };
 }

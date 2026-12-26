@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
 import type { Gebaar, Houding } from '../../wereld/typen';
 import { BAL_Z, BOT, HEUP, HIEL_Z } from '../vorm/skelet';
-import { maakBeweger, type Drager } from './beweger';
+import { maakBeweger } from './beweger';
+import type { Drager } from './hand/drager';
 import { plekVan } from './botten';
 import { schrede } from './gang';
 

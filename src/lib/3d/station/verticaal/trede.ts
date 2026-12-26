@@ -1,16 +1,5 @@
-import type { Vloer } from '../../wereld/typen';
+import type { Trede } from '../../wereld/typen';
 import { hoogteOp, type Loop } from './helling';
-
-/** De trede onder je voet: hoe hoog hij ligt, hoeveel hij scheelt met de volgende en hoe diep hij is. */
-export interface Trede {
-  hoogte: number;
-  /** Nul op een bordes of een vlak stuk. */
-  optrede: number;
-  aantrede: number;
-}
-
-/** Vloer die op een trap ook weet waar de treden liggen, zodat voeten er recht op landen. */
-export type Stationsvloer = Vloer & { trede?: (x: number, z: number) => Trede };
 
 const OPTREDE_M = 0.172;
 
@@ -20,17 +9,15 @@ export function verdeel([w0, y0]: Loop[number], [w1, y1]: Loop[number]) {
   return { aantal, diep: (w1 - w0) / aantal, hoog: (y0 - y1) / aantal };
 }
 
-/** De trede van een vaste trap, `weg` meter vanaf de bovenrand. */
+/** De trede van een vaste trap, `weg` meter vanaf de bovenrand. Op een plat stuk gelden de maten van het dichtstbijzijnde trapdeel. */
 export function traptrede(loop: Loop, weg: number): Trede {
-  for (let i = 1; i < loop.length; i++) {
-    const [van, tot] = [loop[i - 1]!, loop[i]!];
-    if (weg < van[0] || weg >= tot[0]) continue;
-    if (van[1] === tot[1]) return { hoogte: van[1], optrede: 0, aantrede: tot[0] - van[0] };
-    const { aantal, diep, hoog } = verdeel(van, tot);
-    const nummer = Math.min(aantal - 1, Math.floor((weg - van[0]) / diep));
-    return { hoogte: van[1] - (nummer + 1) * hoog, optrede: hoog, aantrede: diep };
-  }
-  return { hoogte: hoogteOp(loop, weg), optrede: 0, aantrede: 1 };
+  const delen = loop.slice(1).flatMap((tot, i) => (loop[i]![1] === tot[1] ? [] : [{ van: loop[i]!, tot, ...verdeel(loop[i]!, tot) }]));
+  const ver = ({ van, tot }: (typeof delen)[number]) => Math.max(van[0] - weg, weg - tot[0], 0);
+  const { van, tot, aantal, diep, hoog } = delen.reduce((a, b) => (ver(b) < ver(a) ? b : a));
+  const maat = { optrede: hoog, aantrede: diep };
+  if (weg < van[0] || weg >= tot[0]) return { hoogte: hoogteOp(loop, weg), ...maat };
+  const nummer = Math.min(aantal - 1, Math.floor((weg - van[0]) / diep));
+  return { hoogte: van[1] - (nummer + 1) * hoog, ...maat };
 }
 
 /** Diepte van een trede op de band van een roltrap. */
@@ -72,7 +59,8 @@ export function bandtrede(loop: Loop, weg: number, gelopen: number, lengte: numb
     if (Math.abs(w - weg) <= BANDTREDE_M / 2) hoogte = Math.max(hoogte, y);
   }
   const [[w0, y0], [w1, y1]] = [loop[1]!, loop[2]!];
-  if (weg <= w0 || weg >= w1 || hoogte === -Infinity) return { hoogte: hoogteOp(loop, weg), optrede: 0, aantrede: BANDTREDE_M };
   const schuin = Math.hypot(w1 - w0, y1 - y0);
-  return { hoogte, optrede: ((y0 - y1) / schuin) * BANDTREDE_M, aantrede: ((w1 - w0) / schuin) * BANDTREDE_M };
+  const maat = { optrede: ((y0 - y1) / schuin) * BANDTREDE_M, aantrede: ((w1 - w0) / schuin) * BANDTREDE_M };
+  const vlak = weg <= w0 || weg >= w1 || hoogte === -Infinity;
+  return { hoogte: vlak ? hoogteOp(loop, weg) : hoogte, ...maat };
 }

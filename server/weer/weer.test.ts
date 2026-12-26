@@ -1,15 +1,49 @@
-import { expect, test } from 'vitest';
-import { naarWeer } from './weer.ts';
+// @vitest-environment node
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-const meting = (weather_code: number, precipitation = 0) =>
-  naarWeer({ current: { interval: 900, temperature_2m: 3.6, precipitation, cloud_cover: 80, weather_code, wind_speed_10m: 18 } });
+const DELFT = { code: 'DT', lat: 52.00667, lng: 4.35639 };
+const haal = vi.fn<(url: string | URL) => Promise<Response>>();
+const gelukt = (time: string) => Response.json({
+  current: { time, interval: 900, temperature_2m: 4, precipitation: 0, cloud_cover: 80, weather_code: 3, wind_speed_10m: 18 },
+});
+const metWeer = (antwoord: () => Response) => haal.mockImplementation(async (url) =>
+  String(url).includes('open-meteo') ? antwoord() : Response.json({ payload: [DELFT] }));
+const keerGevraagd = () => haal.mock.calls.filter(([url]) => String(url).includes('open-meteo')).length;
+const om = (tijd: string) => vi.setSystemTime(new Date(`2026-12-26T${tijd}:00Z`));
 
-test('rekent neerslag per kwartier om naar sterkte', () => {
-  const regen = { omschrijving: 'regen', neerslag: 'regen', sterkte: 0.5 };
-  expect(meting(63, 0.625)).toEqual({ ...regen, temperatuur: 4, bewolking: 0.8, mist: false, wind: 5 });
+let haalWeer: typeof import('./weer.ts').haalWeer;
+beforeEach(async () => {
+  haal.mockReset();
+  vi.stubGlobal('fetch', haal);
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.resetModules();
+  ({ haalWeer } = await import('./weer.ts'));
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
-test.each([[0, 'helder', 'geen'], [48, 'mist', 'geen'], [75, 'sneeuw', 'sneeuw'], [82, 'buien', 'regen'], [86, 'sneeuwbuien', 'sneeuw']])(
-  'vertaalt weercode %i naar %s',
-  (code, omschrijving, neerslag) => expect(meting(code)).toMatchObject({ omschrijving, neerslag }),
-);
+test('geeft bij een weigering het laatste weer met zijn eigen tijd, hooguit drie uur', async () => {
+  om('12:05');
+  metWeer(() => gelukt('2026-12-26T12:00'));
+  const eerste = await haalWeer('DT');
+  expect(eerste).toMatchObject({ omschrijving: 'bewolkt', gemeten: '2026-12-26T12:00:00.000Z' });
+  metWeer(() => new Response('', { status: 429 }));
+  om('14:50');
+  expect(await haalWeer('DT')).toEqual(eerste);
+  om('15:10');
+  expect(await haalWeer('DT')).toBeNull();
+});
+
+test('vraagt na een weigering een paar minuten niets', async () => {
+  om('12:00');
+  metWeer(() => new Response('', { status: 429 }));
+  expect(await haalWeer('DT')).toBeNull();
+  om('12:04');
+  await haalWeer('DT');
+  expect(keerGevraagd()).toBe(1);
+  metWeer(() => gelukt('2026-12-26T12:00'));
+  om('12:06');
+  expect(await haalWeer('DT')).toMatchObject({ omschrijving: 'bewolkt' });
+});

@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import type { Gebaar } from '../../wereld/typen';
 import { BOT, BOVENARM, ONDERARM, plekOpArm } from '../vorm/skelet';
-import { maakBeweger, type Drager, type Personagehouding } from './beweger';
+import { maakBeweger, type Personagehouding } from './beweger';
+import type { Drager } from './hand/drager';
 import { plekVan } from './botten';
 
 const drager = (meer: Partial<Drager> = {}): Drager => ({

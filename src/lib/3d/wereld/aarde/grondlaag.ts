@@ -16,34 +16,62 @@ export interface Grondlaag {
   /** Foto van `WIJD_M` rondom, ook voor de daken. */
   foto: THREE.Texture;
   groep: THREE.Group;
+  /** De scherpe foto bij een station, die plaats kan maken voor echte straten. */
+  dichtbij: Stationsgrond | null;
   /** Gaat in vervulling als de foto dichtbij er is, of als dat te lang duurt. */
   klaar: Promise<void>;
+  /** Al opgeruimd? */
+  weg: () => boolean;
+  /** Gaat mee weg met deze grond. */
+  bijOpruimen: (ruim: () => void) => void;
   opruimen: () => void;
 }
 
 const vierkant = (r: number): Punt[] => [[-r, -r], [r, -r], [r, r], [-r, r]];
 
 /** Vlak met openingen dat de hele foto beslaat. */
-function vlakMetGaten(straal: number, gaten: Punt[][]): THREE.BufferGeometry {
+export function vlakMetGaten(straal: number, gaten: Punt[][]): THREE.BufferGeometry {
   const vorm = new THREE.ShapeGeometry(maakVorm(vierkant(straal), gaten));
   const [punt, uv] = [vorm.getAttribute('position'), vorm.getAttribute('uv')];
   for (let i = 0; i < punt.count; i++) uv.setXY(i, punt.getX(i) / (straal * 2) + 0.5, punt.getY(i) / (straal * 2) + 0.5);
   return vorm.rotateX(-Math.PI / 2);
 }
 
+/** Ligt de foto onder de straat, dan steekt hij er nergens doorheen. */
+const ONDER_STRAAT_Y = -0.09;
+
 /** Heel scherpe grond rond een station, met openingen waar je naar beneden kunt. */
-function bouwStationsgrond(midden: Coordinaat, gaten: Punt[][], klaar: () => void) {
-  const foto = laadLuchtfoto(midden, STRAAL_M, klaar);
-  const vlak = new THREE.Mesh(vlakMetGaten(STRAAL_M, gaten), metSneeuw(new THREE.MeshStandardMaterial({ map: foto, roughness: 0.88 })));
+function bouwStationsgrond(midden: Coordinaat, gaten: Punt[][], bijFoto: () => void) {
+  let binnen = () => {};
+  const fotoKlaar = new Promise<void>((los) => (binnen = los));
+  const foto = laadLuchtfoto(midden, STRAAL_M, () => {
+    bijFoto();
+    binnen();
+  });
+  const cirkel = { value: new THREE.Vector3() };
+  const materiaal = metSneeuw(new THREE.MeshStandardMaterial({ map: foto, roughness: 0.88 }), { cirkel, maat: STRAAL_M * 2 });
+  const vlak = new THREE.Mesh(vlakMetGaten(STRAAL_M, gaten), materiaal);
   vlak.receiveShadow = true;
-  return { vlak, foto };
+  return {
+    vlak, foto, fotoKlaar,
+    /** Midden (x, z) en straal van de echte straten; zonder straten is de straal nul. */
+    cirkel,
+    zetCirkel(x: number, z: number, straal: number) {
+      cirkel.value.set(x, z, straal);
+      vlak.position.y = straal > 0 ? ONDER_STRAAT_Y : 0;
+    },
+  };
 }
+
+export type Stationsgrond = ReturnType<typeof bouwStationsgrond>;
 
 const TE_LANG_MS = 6000;
 
 /** Luchtfoto onder je voeten. Met `gaten` komt er een station: dan is de grond dichtbij scherper en open waar dat moet. */
 export function laadGrondlaag(midden: Coordinaat, gaten: Punt[][] | null, vraagBeeld: () => void): Grondlaag {
   const groep = new THREE.Group();
+  const erbij: (() => void)[] = [];
+  let weg = false;
   let gereed = () => {};
   const klaar = new Promise<void>((los) => {
     gereed = los;
@@ -56,21 +84,27 @@ export function laadGrondlaag(midden: Coordinaat, gaten: Punt[][] | null, vraagB
   const horizon = bouwGrondfoto(midden, HORIZON_M, HORIZON_Y, vraagBeeld);
   const wijd = bouwGrondfoto(midden, WIJD_M, WIJD_Y, gaten ? vraagBeeld : bijFoto);
   const lagen = [horizon, wijd];
-  if (gaten) {
+  const dichtbij = gaten && bouwStationsgrond(midden, gaten, bijFoto);
+  if (dichtbij) {
     // De verre foto's liggen lager en zouden anders dwars door een station onder de grond gaan.
     for (const [laag, straal] of [[horizon, HORIZON_M], [wijd, WIJD_M]] as const) {
       laag.vlak.geometry.dispose();
       laag.vlak.geometry = vlakMetGaten(straal, [vierkant(STRAAL_M - 1)]) as THREE.PlaneGeometry;
     }
-    lagen.push(bouwStationsgrond(midden, gaten, bijFoto) as typeof wijd);
+    lagen.push(dichtbij as unknown as typeof wijd);
   }
   groep.add(...lagen.map(({ vlak }) => vlak));
   return {
     midden,
     foto: wijd.foto,
     groep,
+    dichtbij,
     klaar,
+    weg: () => weg,
+    bijOpruimen: (ruim) => void erbij.push(ruim),
     opruimen() {
+      weg = true;
+      erbij.splice(0).forEach((ruim) => ruim());
       groep.removeFromParent();
       for (const { foto, vlak } of lagen) {
         foto.dispose();

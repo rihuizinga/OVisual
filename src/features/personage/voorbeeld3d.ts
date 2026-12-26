@@ -29,18 +29,22 @@ function richtIn(toneel: Toneel) {
   toneel.camera.updateProjectionMatrix();
 }
 
-/** Waar de camera staat om je helemaal, of alleen je hoofd, te zien. */
-function camerastand(lengte: number, dichtbij: boolean, verhouding: number) {
-  const hoog = dichtbij ? 0.52 : lengte * 1.18;
-  const breed = dichtbij ? 0.4 : 1.15;
-  const afstand = Math.max(hoog, breed / verhouding) / 2 / Math.tan(HALVE_HOEK);
-  return { afstand: afstand + (dichtbij ? 0.1 : 0.25), hoogte: dichtbij ? lengte * 0.925 : lengte * 0.5 };
+/** Waar de camera staat om je helemaal, of alleen je hoofd en schouders, te zien. */
+function camerastand({ lijf: { lengte }, accessoires }: Uiterlijk, dichtbij: boolean, verhouding: number) {
+  // Half meegroeien: zo past iedereen in beeld en blijft een lang iemand ook lang.
+  const hoog = dichtbij ? 0.6 : 1.3 + lengte * 0.45;
+  const beeld = Math.max(hoog, (dichtbij ? 0.5 : 1.15) / verhouding);
+  const boven = accessoires.hoed.soort === 'geen' ? 0.06 : 0.14;
+  return {
+    afstand: beeld / 2 / Math.tan(HALVE_HOEK) + (dichtbij ? 0.1 : 0.25),
+    hoogte: dichtbij ? lengte + boven - beeld / 2 : hoog / 2 - 0.12,
+  };
 }
 
 /** Je personage in het klein, dat ademt, om zich heen kijkt en blij is met iets nieuws. */
 export function maakVoorbeeld(canvas: HTMLCanvasElement, begin: Uiterlijk) {
   const figuur = maakPersonages([begin]);
-  let [lengte, hoek, dichtbij, blij] = [begin.lijf.lengte, SCHUIN, false, 0];
+  let [draagt, hoek, dichtbij, blij] = [begin, SCHUIN, false, 0];
   let vorige = performance.now();
   const nu = { afstand: 3, hoogte: 1 };
 
@@ -49,7 +53,7 @@ export function maakVoorbeeld(canvas: HTMLCanvasElement, begin: Uiterlijk) {
     figuur.zet(0, { x: 0, y: 0, z: 0, hoek, snelheid: 0, gebaar: 'staan', gezicht: blij > 0 ? 'blij' : 'neutraal' }, sec);
   };
   const richtCamera = (deel: number) => {
-    const doel = camerastand(lengte, dichtbij, toneel.camera.aspect);
+    const doel = camerastand(draagt, dichtbij, toneel.camera.aspect);
     nu.afstand += (doel.afstand - nu.afstand) * deel;
     nu.hoogte += (doel.hoogte - nu.hoogte) * deel;
     toneel.camera.position.set(0, nu.hoogte + nu.afstand * 0.06, nu.afstand);
@@ -73,7 +77,7 @@ export function maakVoorbeeld(canvas: HTMLCanvasElement, begin: Uiterlijk) {
   return {
     kleed(uiterlijk: Uiterlijk) {
       figuur.zetUiterlijk(0, uiterlijk);
-      lengte = uiterlijk.lijf.lengte;
+      draagt = uiterlijk;
       blij = BLIJ_SEC;
       toneel.vraagBeeld();
     },

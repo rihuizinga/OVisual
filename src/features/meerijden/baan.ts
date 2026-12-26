@@ -11,6 +11,8 @@ export interface Baan {
   plek: (langs: number) => Coordinaat;
   /** Waar een gemeten positie op de lijn valt; null als die er te ver naast ligt. */
   zoek: (plek: Coordinaat) => number | null;
+  /** Als `zoek`, maar onder nul voor een trein die nog naar het begin van de lijn toe rijdt. */
+  meet: (plek: Coordinaat) => number | null;
   /** Vlak stuk spoor in meters rond een middelpunt. */
   stuk: (van: number, tot: number, midden: Coordinaat) => Stuk;
 }
@@ -41,16 +43,24 @@ export function maakBaan({ punten, stops }: Ritlijn): Baan {
     return laag;
   }
 
+  function zoek(plek: Coordinaat): number | null {
+    const naar = maakProjectie(plek);
+    const dichtstbij = plekken.reduce((beste, punt, i) => (afstandKm(punt, plek) < afstandKm(plekken[beste]!, plek) ? i : beste), 0);
+    const van = Math.max(0, dichtstbij - 1);
+    const { afstand, langs } = dichtstOpLijn(punten.slice(van, dichtstbij + 2).map(naar), [0, 0]);
+    return afstand > MAX_ERNAAST_M ? null : afstanden[van]! + langs;
+  }
+
   return {
     lengte,
     stops: stops.map((nummer) => afstanden[nummer]!),
     plek: (langs) => plekken[nummerBij(langs)]!,
-    zoek(plek) {
-      const naar = maakProjectie(plek);
-      const dichtstbij = plekken.reduce((beste, punt, i) => (afstandKm(punt, plek) < afstandKm(plekken[beste]!, plek) ? i : beste), 0);
-      const van = Math.max(0, dichtstbij - 1);
-      const { afstand, langs } = dichtstOpLijn(punten.slice(van, dichtstbij + 2).map(naar), [0, 0]);
-      return afstand > MAX_ERNAAST_M ? null : afstanden[van]! + langs;
+    zoek,
+    meet(plek) {
+      const langs = zoek(plek);
+      if (langs !== null && langs > 1) return langs;
+      const [totBegin, totEind] = [plekken[0]!, plekken.at(-1)!].map((einde) => afstandKm(einde, plek) * 1000) as [number, number];
+      return totBegin < totEind ? -totBegin : langs;
     },
     stuk(van, tot, midden) {
       const [eerste, laatste] = [nummerBij(van), Math.min(punten.length - 1, nummerBij(tot) + 1)];

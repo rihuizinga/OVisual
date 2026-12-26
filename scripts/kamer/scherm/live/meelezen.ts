@@ -4,16 +4,19 @@ export interface Momentopname {
   exists: boolean;
   data: () => unknown;
 }
-interface Lijstopname {
+export interface Lijstopname {
   docs: Momentopname[];
   metadata?: { fromCache?: boolean };
+}
+interface Lijst {
+  onSnapshot: (nieuw: (opname: Lijstopname) => void, fout: () => void) => unknown;
 }
 export interface Database {
   doc: (pad: string) => {
     onSnapshot: (nieuw: (opname: Momentopname) => void, fout: () => void) => unknown;
     set: (gegevens: object) => Promise<unknown>;
   };
-  collection: (pad: string) => { onSnapshot: (nieuw: (opname: Lijstopname) => void, fout: () => void) => unknown };
+  collection: (pad: string) => Lijst & { where: (veld: string, hoe: string, waarde: unknown) => Lijst };
 }
 declare global {
   interface Window {

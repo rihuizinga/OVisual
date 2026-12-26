@@ -97,9 +97,12 @@ export function maakHalte(opzet: Opzet & { bijBericht: (tekst: string) => void }
     binnen: () => treinen.mijn() !== null,
     dicht: (x: number, y: number, z: number): boolean =>
       treinen.ruimte.dicht(x, y, z) || naast.some(({ trein }) => inTrein(trein, { x, y, z }) !== null),
-    ververs(sec: number, nu: number, ik: Plaats, oog: Plaats) {
+    kent: treinen.kent,
+    ontvang: treinen.ontvang,
+    /** Geeft waar jij nu bent als de trein met jou erin rijdt. */
+    ververs(sec: number, nu: number, ik: Plaats, oog: Plaats): { plaats: Plaats; draai: number } | null {
       const mensen = conducteurs.map((houding, i) => ({ ...houding, wie: `conducteur-${i}` }));
-      treinen.ververs(sec, nu, ik, { oog, mensen });
+      const mee = treinen.ververs(sec, nu, ik, { oog, mensen }).find(({ wie }) => wie === null) ?? null;
       const alle = treinen.treinen();
       conducteurs = alle.flatMap(({ conducteur }) => (conducteur ? [conducteur] : []));
       naast = alle.filter(({ trein, ikBinnen }) => {
@@ -108,6 +111,7 @@ export function maakHalte(opzet: Opzet & { bijBericht: (tekst: string) => void }
       });
       meldInstappen(treinen.mijn(), ik);
       beeld.toon(groep.visible && treinen.groep.visible ? conducteurs : [], sec, oog);
+      return mee;
     },
     opruimen() {
       treinen.opruimen();

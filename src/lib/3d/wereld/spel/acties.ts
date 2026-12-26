@@ -5,7 +5,7 @@ import { BEGIN_M, OPSTIJG_M } from '@/lib/3d/wereld/zoom';
 import { maakWandeling } from './wandeling';
 import { opAfstand, type Bestemming, type Doel } from './bestemmingen';
 import type { Wereldbouw } from './bouwWereld';
-import type { Luisteraars } from './maakWereld';
+import type { Luisteraars } from '../bouw/luisteraars';
 
 /** Hoe hoog je boven het dak uitkomt als je binnen uitzoomt. */
 const BOVEN_DAK_M = 34;
@@ -29,7 +29,7 @@ export function kijkNaarIngang({ station, speler }: Pick<Wereldbouw, 'station' |
 
 /** Wat je doet met een knop, een kneep of een tik. */
 export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Luisteraars, 'bijBericht' | 'bijSprong'>) {
-  const { station, kijker, speler, toneel, ligging, zitten } = bouw;
+  const { station, kijker, speler, toneel, ligging, zitten, halte } = bouw;
   const { navigatie, ruimte, begin, straat } = station;
   const wandeling = maakWandeling(speler, bijBericht, ({ kijkafstand }, { hoek }) => {
     speler.kijkNaar(hoek);
@@ -47,7 +47,9 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
     const van = speler.stand();
     const traag = setTimeout(() => nummer === vraag && bijBericht(ZOEKT), TRAAG_MS);
     for (const plek of plekken) {
-      const route = await straat.zoekWeg(van, plek, { zonderTrappen, metKaart: true });
+      const wensen = { zonderTrappen, metKaart: true };
+      // In een trein is de weg kort; meteen zoeken, want over een tel kan hij rijden.
+      const route = halte.binnen() ? navigatie.route(van, plek, wensen) : await straat.zoekWeg(van, plek, wensen);
       // Koos je iets anders, of ben je zelf gaan lopen? Dan hoeft deze weg niet meer.
       if (nummer !== vraag || speler.bezig() !== 'lopen' || afstand(van, speler.stand()) > ZELF_M) return clearTimeout(traag);
       if (!route) continue;
@@ -60,6 +62,8 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
 
   return {
     wandeling,
+    /** Je bent ergens anders: een weg die nog gezocht wordt, telt niet meer. */
+    vergeet: () => void vraag++,
     /** Loopt naar iets dat je wilt gebruiken, en doet het daar. */
     loopEnDoe: (plek: Stand, naam: string, na: () => void) => void loop([plek], { naam, na }),
     loopNaar: (bestemming: Bestemming, zonderTrappen: boolean) =>
@@ -76,6 +80,8 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
       const nieuw = kijker.zoomMet(factor);
       const stand = speler.stand();
       const vliegt = speler.bezig() === 'vliegen';
+      // Uit een rijdende trein kun je niet opstijgen.
+      if (halte.rit() && nieuw > OPSTIJG_M) return kijker.zetZoom(OPSTIJG_M);
       // Bij het landen blijf je jezelf zien; pas daarna kun je door je eigen ogen kijken.
       if (vliegt && nieuw < BEGIN_M) return kijker.zetZoom(BEGIN_M);
       if (vliegt || nieuw <= OPSTIJG_M || !station.binnen(stand)) return;

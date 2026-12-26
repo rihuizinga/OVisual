@@ -1,0 +1,87 @@
+import { afterEach, expect, test, vi } from 'vitest';
+import type { Stationsgegevens } from '../plaats/stationsplaats';
+import { maakVooruit } from './vooruit';
+
+const DELFT_CAMPUS = { code: 'DTCP', naam: 'Delft Campus', spoor: '1' };
+const ROTTERDAM = { code: 'RTD', naam: 'Rotterdam Centraal', spoor: '9' };
+const kaart = (code: string) => ({ code }) as Stationsgegevens;
+
+afterEach(() => vi.restoreAllMocks());
+
+/** Bouwt in drie hapjes; `half` telt stations die halverwege zijn weggegooid. */
+function opzet(haal = async ({ code }: { code: string }) => kaart(code) as Stationsgegevens | null) {
+  const [half, opgeruimd]: [string[], string[]] = [[], []];
+  const haler = vi.fn(haal);
+  const vooruit = maakVooruit(haler, function* bouw({ code }) {
+    let af = false;
+    try {
+      yield; yield; yield;
+      af = true;
+      return { code, kent: (spoor: string) => spoor !== '99', ververs: () => {}, opruimen: () => void opgeruimd.push(code) };
+    } finally {
+      if (!af) half.push(code);
+    }
+  });
+  return { vooruit, haler, half, opgeruimd };
+}
+
+/** De kaart is binnen; daarna werken we door tot het station er staat. */
+async function wacht(vooruit: ReturnType<typeof opzet>['vooruit']) {
+  await new Promise((klaar) => setTimeout(klaar));
+  for (let i = 0; i < 10; i++) vooruit.ververs();
+}
+
+test('de trein mag pas weg als het volgende station er staat, en we halen het maar één keer op', async () => {
+  const { vooruit, haler } = opzet();
+  expect(vooruit.vraag(DELFT_CAMPUS)).toBe(false);
+  expect(vooruit.vraag(DELFT_CAMPUS)).toBe(false);
+  await wacht(vooruit);
+  expect(vooruit.vraag(DELFT_CAMPUS)).toBe(true);
+  expect(haler).toHaveBeenCalledTimes(1);
+});
+
+test('naar een spoor dat het station niet kent, rijdt de trein niet', async () => {
+  const { vooruit } = opzet();
+  vooruit.vraag({ ...DELFT_CAMPUS, spoor: '99' });
+  await wacht(vooruit);
+  expect(vooruit.vraag({ ...DELFT_CAMPUS, spoor: '99' })).toBe(false);
+});
+
+test('stap je over op een andere trein, dan gaat het vorige station weg', async () => {
+  const { vooruit, opgeruimd } = opzet();
+  vooruit.vraag(DELFT_CAMPUS);
+  await wacht(vooruit);
+  expect(vooruit.vraag(ROTTERDAM)).toBe(false);
+  expect(opgeruimd).toEqual(['DTCP']);
+  await wacht(vooruit);
+  expect(vooruit.neem()?.code).toBe('RTD');
+  vooruit.opruimen();
+  expect(opgeruimd).toEqual(['DTCP']);
+});
+
+test('een kaart die te laat komt, telt niet meer', async () => {
+  const klaar: Record<string, (kaart: Stationsgegevens) => void> = {};
+  const { vooruit } = opzet(({ code }) => new Promise((los) => (klaar[code] = los)));
+  vooruit.vraag(DELFT_CAMPUS);
+  vooruit.vraag(ROTTERDAM);
+  klaar.DTCP!(kaart('DTCP'));
+  await wacht(vooruit);
+  expect(vooruit.klaar()).toBeNull();
+  klaar.RTD!(kaart('RTD'));
+  await wacht(vooruit);
+  expect(vooruit.klaar()?.code).toBe('RTD');
+});
+
+test('zonder kaart blijft de trein staan, en na een tijdje proberen we het opnieuw', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  let nu = 1000;
+  vi.spyOn(performance, 'now').mockImplementation(() => nu);
+  const { vooruit, haler } = opzet(async () => null);
+  vooruit.vraag(DELFT_CAMPUS);
+  await wacht(vooruit);
+  expect(vooruit.vraag(DELFT_CAMPUS)).toBe(false);
+  expect(haler).toHaveBeenCalledTimes(1);
+  nu += 21_000;
+  vooruit.vraag(DELFT_CAMPUS);
+  expect(haler).toHaveBeenCalledTimes(2);
+});

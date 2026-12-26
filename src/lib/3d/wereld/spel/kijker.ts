@@ -79,6 +79,11 @@ export function maakKijker(
     /** Het licht richt zich opnieuw, bijvoorbeeld omdat de wereld is verschoven. */
     richtLicht: () => void licht.setX(Infinity),
     las: volg.las,
+    /** De trein neemt je mee: je kijkt binnen precies dezelfde kant op. */
+    gaMee(draai: number, dy: number) {
+      kijk.hoek += draai;
+      volg.schuifHoogte(dy);
+    },
     doorEigenOgen: () => volg.doorEigenOgen() && !liftbeeld.binnen() && !vast.actief(),
     /** `gang` is hoe je loopt, zodat de camera achter je blijft; null als je vliegt of zit. */
     ververs(sec: number, ik: Plaats, gang: Gang | null) {

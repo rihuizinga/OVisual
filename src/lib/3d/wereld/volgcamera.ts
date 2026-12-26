@@ -141,6 +141,8 @@ export function maakVolgcamera(camera: THREE.PerspectiveCamera) {
   return {
     /** Spring meteen naar de nieuwe plek, bijvoorbeeld na het laden. */
     las: () => void (eerste = true),
+    /** Je bent in één keer op een andere hoogte, zoals op het volgende station; het beeld schuift precies mee. */
+    schuifHoogte: (dy: number) => void (hoofd.y += dy),
     /** Zit de camera zo dichtbij dat je eigen personage in de weg staat? */
     doorEigenOgen: () => afstand < EIGEN_OGEN_AFSTAND_M,
     ververs(sec: number, ik: Plaats, zoom: number, kijk: Kijkrichting, omgeving: Omgeving, ooghoogte = HOOFD_M) {

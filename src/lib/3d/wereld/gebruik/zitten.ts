@@ -19,12 +19,6 @@ interface Opzet {
 
 /** Gaan zitten en weer opstaan, op elke stoel en bank. Je staat altijd op waar je vandaan kwam. */
 export function maakZitten({ stoelen, mensen, speler, navigatie }: Opzet) {
-  let naast: Plaats | null = null;
-  const staOp = () => {
-    if (naast) speler.staOp(naast);
-    naast = null;
-  };
-
   function plekErvoor({ x, y, z, hoek, gang }: Stoel): Plaats | null {
     const voor = gang ?? { x: x + Math.sin(hoek) * ERVOOR_M, y, z: z - Math.cos(hoek) * ERVOOR_M };
     return navigatie.vloerBij(voor) ? voor : null;
@@ -34,10 +28,7 @@ export function maakZitten({ stoelen, mensen, speler, navigatie }: Opzet) {
     const voor = plekErvoor(stoel);
     if (!voor || mensen().some(({ houding }) => plat(houding, stoel) < BEZET_M)) return [];
     const { x, y, z, hoek, gang } = stoel;
-    const doe = () => {
-      naast = { ...speler.stand() };
-      speler.gaZitten(stoel);
-    };
+    const doe = () => speler.gaZitten(stoel);
     return [{
       id: `zit-${stoel.id}`, naam: 'Zitplaats', bereik: 0.9,
       plek: () => ({ x, y: y + 0.45, z }),
@@ -50,14 +41,14 @@ export function maakZitten({ stoelen, mensen, speler, navigatie }: Opzet) {
 
   function dingen(): Bedienbaar[] {
     const stoel = speler.stoel();
-    const opstaan = { id: OPSTAAN, naam: 'Sta op', doe: staOp };
+    const opstaan = { id: OPSTAAN, naam: 'Sta op', doe: () => speler.staOp() };
     if (stoel) return [{ id: OPSTAAN, naam: 'Je zit', plek: () => stoel, bereik: 1, handelingen: () => [opstaan] }];
     const ik = speler.stand();
     return stoelen().filter((een) => plat(een, ik) < DICHTBIJ_M && Math.abs(een.y - ik.y) < 1).flatMap(stoelding);
   }
 
   return {
-    staOp,
+    staOp: () => speler.staOp(),
     dingen,
     /** Gaat zitten op de dichtstbijzijnde vrije stoel, als die er is. */
     zitHier() {

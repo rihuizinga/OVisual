@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { voltooi, type Werk } from '../../navigatie/werk';
 
 const CEL_M = 0.5;
 const KORREL_M = 0.36;
@@ -30,24 +31,34 @@ function vul(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, zet: (x: numb
   }
 }
 
-function perDriehoek(groep: THREE.Object3D, kader: THREE.Box3, doe: (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3) => void) {
+/** Zoveel driehoeken per hapje. */
+const PER_HAP = 4000;
+
+function* perDriehoek(
+  groep: THREE.Object3D, kader: THREE.Box3, doe: (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3) => void,
+): Werk<void> {
   const hoeken = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] as const;
   const [vlak, doos] = [new THREE.Triangle(), new THREE.Box3()];
   groep.updateMatrixWorld(true);
-  groep.traverse((deel) => {
-    if (!isMuur(deel)) return;
+  const muren: THREE.Mesh[] = [];
+  groep.traverse((deel) => isMuur(deel) && muren.push(deel));
+  let gedaan = 0;
+  for (const deel of muren) {
     const [plek, index] = [deel.geometry.getAttribute('position'), deel.geometry.index];
     const aantal = index ? index.count : plek.count;
     for (let i = 0; i + 2 < aantal; i += 3) {
+      if (++gedaan % PER_HAP === 0) yield;
       hoeken.forEach((punt, k) => punt.fromBufferAttribute(plek, index ? index.getX(i + k) : i + k).applyMatrix4(deel.matrixWorld));
       vlak.set(...hoeken);
       if (vlak.getArea() >= KLEINSTE_M2 && doos.setFromPoints([...hoeken]).intersectsBox(kader)) doe(...hoeken);
     }
-  });
+  }
 }
 
+export const meetRuimte = (groep: THREE.Object3D, kader: THREE.Box3): Ruimte => voltooi(werkRuimte(groep, kader));
+
 /** Verdeelt een gebouw in blokjes van een halve meter en onthoudt welke gevuld zijn. */
-export function meetRuimte(groep: THREE.Object3D, kader: THREE.Box3): Ruimte {
+export function* werkRuimte(groep: THREE.Object3D, kader: THREE.Box3): Werk<Ruimte> {
   const { min, max } = kader.clone().expandByScalar(RAND_M);
   const cellen = (maat: number) => Math.ceil(maat / CEL_M) + 1;
   const [breed, hoog, diep] = [cellen(max.x - min.x), cellen(max.y - min.y), cellen(max.z - min.z)];
@@ -60,7 +71,7 @@ export function meetRuimte(groep: THREE.Object3D, kader: THREE.Box3): Ruimte {
     const n = nummer(x, y, z);
     if (n >= 0) vol[n >> 3]! |= 1 << (n & 7);
   };
-  perDriehoek(groep, kader, (a, b, c) => vul(a, b, c, zet));
+  yield* perDriehoek(groep, kader, (a, b, c) => vul(a, b, c, zet));
   return {
     dicht(x, y, z) {
       const n = nummer(x, y, z);

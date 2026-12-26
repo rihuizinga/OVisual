@@ -3,7 +3,7 @@ import { bepaalSfeer } from '@/lib/3d/licht/sfeer';
 import { NAT, VLOER, vloermateriaal, type Vloersteen } from '@/lib/3d/materiaal';
 import { SNEEUW } from '@/lib/3d/omgeving/sneeuw';
 import { maakToneel } from '@/lib/3d/omgeving/toneel';
-import { zonnestand } from '@/lib/zon';
+import { zonnestand } from '@/lib/tijd/zon';
 import type { Weer } from '@/services/ov/types';
 
 /**

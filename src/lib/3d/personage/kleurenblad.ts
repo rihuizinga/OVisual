@@ -139,7 +139,8 @@ export function schrijfUiterlijk(getallen: Float32Array, i: number, u: Uiterlijk
       (inLaars(u.kleding) ? 2 : 0) +
       (ingestopt(u.kleding) ? 4 : 0) +
       (u.kleding.boven.soort === 'jurk' ? 8 : 0) +
-      (inLaars(u.kleding) || bloteBenen(u.kleding) ? 0 : 16),
+      (inLaars(u.kleding) || bloteBenen(u.kleding) ? 0 : 16) +
+      (u.kleding.boven.soort === 'hoodie' ? 32 : 0),
     STOPPELS[u.haar.baard],
     1 - vrouwelijk,
   );

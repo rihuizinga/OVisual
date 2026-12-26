@@ -131,7 +131,10 @@ void vervormMens() {
   bool ingestopt = (onder & 4) == 4;
   bool rok = ((masker >> ${DEEL.rok}) & 1) == 1;
   if (vStof == ${STOF.broek} && !ingestopt && !rok) p.xz *= 1.0 - 0.1 * smoothstep(0.87, 0.94, p.y);
-  if (vStof == ${STOF.boven} && (onder & 1) == 1) p -= normal * 0.0065 * smoothstep(1.43, 1.38, p.y);
+  if (vStof == ${STOF.boven} && (onder & 1) == 1) {
+    // Een hoodie is zo dik als een jas en moet ook op de schouders inschikken.
+    p -= normal * ((onder & 32) == 32 ? 0.0135 * smoothstep(1.49, 1.45, p.y) : 0.0065 * smoothstep(1.43, 1.38, p.y));
+  }
   // De onderkant schuift naar binnen, ook de omgeslagen zoom.
   float smal = 0.12 * smoothstep(1.02, 0.94, p.y) + (ingestopt ? 0.25 * smoothstep(0.96, 0.92, p.y) : 0.0);
   // Een jurk loopt door tot onder de heupen en mag daar niet smaller worden dan het lijf.

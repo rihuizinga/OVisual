@@ -1,5 +1,5 @@
 import type { Drukte } from '@/services/ov/types';
-import { feestdag } from '@/lib/feestdagen';
+import { feestdag } from '@/lib/tijd/feestdagen';
 import type { Karakter } from './gesprekken';
 import type { Uiterlijk } from './mensvorm';
 

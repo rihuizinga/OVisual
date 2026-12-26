@@ -100,7 +100,7 @@ function capuchon(bouw: Bouwsel, veld: ReturnType<typeof romp>) {
     const rand = Math.min(u, 1 - u, v, 1 - v) < 0.01 ? -0.004 : 0.0085;
     return opStof(veld, (u - 0.5) * 2 * breed, meng(1.09, 0.945, v), rand);
   };
-  bouw.lap({ kolommen: 14, rijen: 8, punt: buidel, plat: true }, { stof: STOF.boven, weeg: weegPand });
+  bouw.lap({ kolommen: 14, rijen: 8, punt: buidel, plat: true }, { stof: STOF.boven, weeg: weegPand, wapper: () => AANLIGGEN.onderJas });
 }
 
 export function bovenstuk(soort: Soort): Bouwsel {

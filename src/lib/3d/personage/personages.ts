@@ -93,7 +93,7 @@ function geefInHand(p: Persoon, groep: THREE.Group, ding: THREE.Object3D | null,
     p.inHand.ding.removeFromParent();
   }
   p.inHand = ding && neemVast(ding, groep, wijze);
-  p.beweger.draag(p.inHand?.wijze ?? null, p.inHand?.vingers);
+  p.beweger.draag(p.inHand?.wijze ?? null, p.inHand?.vingers, p.inHand?.slok);
 }
 
 function volgInHand({ drager, detail }: Persoon, inHand: Greepding, { fiets, hoek }: Personagehouding, sec: number) {

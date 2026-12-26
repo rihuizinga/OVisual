@@ -1,4 +1,4 @@
-import { isSirenetest } from '@/lib/feestdagen';
+import { isSirenetest } from '@/lib/tijd/feestdagen';
 import { nederlandseTijd } from '@/lib/nederlandseTijd';
 import type { Plaats } from '../../wereld/typen';
 import type { Geluid } from '../maakGeluid';

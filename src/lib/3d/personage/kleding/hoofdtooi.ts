@@ -88,7 +88,7 @@ export function dienstpet(bouw: Bouwsel, [rond, deel]: readonly [number, number]
     const op = [0.034, 0.041, 0.054, 0.07, 0.082, 0.112, 0.134, 0.141, 0.143, 0.1435][rij]!;
     const uit = [-0.004, 0.016, 0.018, 0.018, 0.0175, 0.029, 0.034, 0.031, 0.02, -0.12][rij]!;
     const t = Math.max(0.001, tast(SCHEDELVELD, [0, HOOFD[1] + 0.05, 0.006], [rx, 0, rz], 0.17) + uit);
-    return [rx * t, HOOFD[1] + op - 0.016 * Math.max(0, -rz) * glij(0.08, 0.15, op), 0.006 + rz * t];
+    return [rx * t, HOOFD[1] + op - 0.016 * Math.max(0, -rz) * glij(0.08, 0.15, op) * glij(0, 0.09, t), 0.006 + rz * t];
   };
   bouw.lap(
     { kolommen: rond, rijen: 9, punt: kant },
@@ -220,10 +220,10 @@ export function baard(soort: 'snor' | 'kort' | 'vol'): Bouwsel {
     const haren = 0.0014 * Math.sin(u * 260) + 0.001 * Math.sin(v * 60 + u * 90);
     const d = meng(
       vlak < 0.02 ? -0.03 : -0.007,
-      (vol ? 0.005 + 0.003 * glij(0.0, -0.04, z) + 0.024 * kin : 0.005 + 0.004 * kin) + haren,
+      (vol ? 0.0045 + 0.0025 * glij(0.0, -0.04, z) + 0.013 * kin : 0.005 + 0.004 * kin) + haren,
       vlak,
     );
-    return [HOOFD[0] + r[0] * (t + d), HOOFD[1] + r[1] * (t + d) - (vol ? 0.014 * kin * vlak : 0), HOOFD[2] + r[2] * (t + d)];
+    return [HOOFD[0] + r[0] * (t + d), HOOFD[1] + r[1] * (t + d) - (vol ? 0.006 * kin * vlak : 0), HOOFD[2] + r[2] * (t + d)];
   };
   bouw.lap({ kolommen: 64, rijen: 26, punt }, { stof: STOF.baard, ...OP_HOOFD, buurt: SCHEDELVELD });
   snor(bouw, vol ? 0.0066 : 0.0048, 1);

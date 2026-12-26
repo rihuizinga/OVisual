@@ -1,4 +1,4 @@
-import { feestdag } from '@/lib/feestdagen';
+import { feestdag } from '@/lib/tijd/feestdagen';
 import { nederlandseTijd } from '@/lib/nederlandseTijd';
 import type { Drukte, Weer } from '@/services/ov/types';
 import type { Feest, Gebeurtenis, Plek, Slot, Slots, Voorwaarden, Weersoort } from './typen';

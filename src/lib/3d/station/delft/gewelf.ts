@@ -22,7 +22,6 @@ export const KOLOMMEN: Punt[] = [
   [-14.3, -35],
 ];
 const VOET_R = 0.42;
-export const KOLOM_HALF = 0.55;
 /** Latten van 7 bij 20 centimeter, 30 centimeter uit elkaar; ertussen zie je het donkere dak. */
 const LAMEL_HOOG = 0.2;
 const HALF_DIK = 0.035;

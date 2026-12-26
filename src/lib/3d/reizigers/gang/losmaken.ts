@@ -7,7 +7,6 @@ const [HAAKT_SEC, ZELFDE_KANT_SEC] = [1, 3];
 const [PROEF_M, VRIJ_M] = [0.3, 0.27];
 /** Zo lang achter hetzelfde blijven haken, dan een nieuwe weg vragen. */
 const NIEUWE_WEG_SEC = 6;
-const UIT_DEUR_M = 0.5;
 /** Eerst bijna rechtuit, dan steeds verder opzij, steeds aan dezelfde kant: anders schuift iemand heen en weer. */
 const KANTEN = [0.4, 0.8, 1.2, 1.6, 2.1, 2.6];
 
@@ -26,22 +25,6 @@ export function schuifLangs(loper: Loper, van: Plaats, doel: Plaats, haakt: numb
   }
 }
 
-const inDeurgat = (navigatie: RustigeNavigatie, plek: Plaats) => ['lift', 'deur'].includes(navigatie.vloerBij(plek)?.soort ?? '');
-
-/** Een lange rij voor een poortje kan tot in de liftdeur reiken: wie daar staat, stapt eruit. */
-function stapUitDeurgat({ poort, plek, route, volgende }: Loper, stapje: number, navigatie: RustigeNavigatie): Plaats {
-  const doel = route[volgende];
-  if (poort?.fase !== 'rij' || !doel || !inDeurgat(navigatie, plek)) return plek;
-  const recht = Math.atan2(doel.z - plek.z, doel.x - plek.x);
-  for (const kant of [0, 0.8, -0.8, 1.5, -1.5]) {
-    const [x, z] = [Math.cos(recht + kant), Math.sin(recht + kant)];
-    const kans = navigatie.stap(plek, x, z);
-    const ver = Math.hypot(kans.x - plek.x, kans.z - plek.z);
-    if (ver > UIT_DEUR_M && !inDeurgat(navigatie, kans)) return navigatie.stap(plek, x * stapje, z * stapje);
-  }
-  return plek;
-}
-
 type Loophulp = Pick<Loopwereld, 'navigatie' | 'drukte' | 'liften' | 'poortjes'>;
 
 /** Loopt verder op de route, en schuift langs wat in de weg staat. Lang blijven haken is vastzitten: vraag dan een nieuwe weg. */
@@ -50,7 +33,6 @@ export function loopRoute(loper: Loper, sec: number, { navigatie, drukte, liften
   const voortgang = volgRoute(navigatie, loper, sec, drukte, liften, poortjes.poorten);
   // In de rij voor een poortje sta je met reden stil.
   if (loper.poort) loper.hapert.sec = 0;
-  loper.plek = stapUitDeurgat(loper, loper.tempo * sec, navigatie);
   const [doel, haakt] = [loper.route[loper.volgende], loper.hapert.sec];
   if (!doel || voortgang !== 'onderweg' || loper.lift || loper.poort) return voortgang;
   schuifLangs(loper, van, doel, haakt, loper.tempo * 0.6 * sec, navigatie);
@@ -65,8 +47,9 @@ function glipt({ poort }: Loper, van: Plaats, naar: Plaats, navigatie: RustigeNa
 /** Komt iemand zo per ongeluk ergens waar een deur achter hem dichtgaat: in een lift, of een poortje dat voor een ander openstaat? */
 export function dwaaltAf(loper: Loper, van: Plaats, naar: Plaats, navigatie: RustigeNavigatie): boolean {
   const inLift = !loper.lift && navigatie.vloerBij(naar)?.soort === 'lift' && navigatie.vloerBij(van)?.soort !== 'lift';
-  const terugInDeur = loper.poort?.fase === 'rij' && inDeurgat(navigatie, naar) && !inDeurgat(navigatie, van);
-  return inLift || terugInDeur || glipt(loper, van, naar, navigatie);
+  // Gaat een poortje in ditzelfde beeld achter een ander dicht, dan is de vloer daar ineens weg.
+  const vloerWeg = !loper.lift && !navigatie.vloerBij(naar) && navigatie.vloerBij(van) !== null;
+  return inLift || vloerWeg || glipt(loper, van, naar, navigatie);
 }
 
 export function blijfErbuiten(loper: Loper, van: Plaats, navigatie: RustigeNavigatie) {

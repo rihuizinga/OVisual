@@ -21,6 +21,8 @@ export interface Beweger {
 }
 
 const INSPRING_M = 0.02;
+/** Zo ver loopt de schaduw onder een groot meubel door; onder iets smals is hij kleiner. */
+const SCHADUWRAND_M = 0.22;
 
 /** Verzamelt alles van een station in het eigen stelsel en maakt er zo min mogelijk losse vormen van. */
 export class Bouwplaats {
@@ -82,12 +84,32 @@ export class Bouwplaats {
     if (meubel.voet) {
       const [b, d] = [meubel.voet[0] / 2, meubel.voet[1] / 2];
       this.hindernis([punt(-b, -d), punt(b, -d), punt(b, d), punt(-b, d)], y, y + meubel.hoogte);
+      const rand = Math.min(SCHADUWRAND_M, 0.08 + 0.25 * Math.min(b, d));
+      const [bs, ds] = [b + rand, d + rand];
+      this.contact([punt(-bs, -ds), punt(bs, -ds), punt(bs, ds), punt(-bs, ds)], y);
     }
     for (const zitje of meubel.zitjes ?? []) {
       const [x, z] = this.stelsel.naarWereld(...punt(zitje.x, zitje.z));
       const id = `zit-${this.zitplekken.length}`;
       this.zitplekken.push({ id, x, y: y + zitje.y, z, hoek: this.stelsel.hoek(hoek) });
     }
+  }
+
+  /** Zachte schaduw op de vloer onder iets dat er staat. */
+  contact(hoeken: readonly [Punt, Punt, Punt, Punt], y: number) {
+    // In de hal ligt de steen een paar centimeter boven de rekenhoogte.
+    const hoog = y + (this.laag === 'boven' ? 0.034 : 0.009);
+    const plek = ([v, u]: Punt) => [v, hoog, u] as const;
+    const [a, b, c, d] = hoeken;
+    this.vlak('schaduw').vierhoek(
+      [plek(a), plek(b), plek(c), plek(d)],
+      [
+        [0, 0],
+        [1, 0],
+        [1, 1],
+        [0, 1],
+      ],
+    );
   }
 
   hindernis(vlak: readonly Punt[], van: number, tot: number) {
@@ -128,6 +150,7 @@ export class Bouwplaats {
       deel.receiveShadow = true;
       deel.castShadow = laag === 'boven' && !glas;
       if (glas) deel.renderOrder = 3;
+      if (soort === 'schaduw') [deel.castShadow, deel.receiveShadow, deel.renderOrder] = [false, false, 1];
       lagen[laag].add(deel);
     }
     const ververs: ((ik: { x: number; y: number; z: number }) => void)[] = [];

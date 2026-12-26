@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { bouwGrondfoto } from '@/lib/3d/omgeving/grondfoto';
-import { ruimOp } from '@/lib/3d/omgeving/ruimOp';
-import { bouwSporen } from '@/lib/3d/spoor/bouwSporen';
-import type { Materialen } from '@/lib/3d/spoor/materialen';
-import { herhaal, stroken } from '@/lib/3d/spoor/vlakken';
-import { SPOOR_Y } from '@/lib/3d/spoor/wereld';
+import { bouwGrondfoto } from '../omgeving/grondfoto';
+import { ruimOp } from '../omgeving/ruimOp';
+import { bouwSporen } from '../spoor/bouwSporen';
+import type { Materialen } from '../spoor/materialen';
+import { herhaal, stroken } from '../spoor/vlakken';
+import { SPOOR_Y } from '../spoor/wereld';
 import type { Coordinaat } from '@/services/ov/types';
 import type { Baan } from './baan';
 

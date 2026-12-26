@@ -111,11 +111,14 @@ const nieuwePersoon = (i: number) => ({
   z: 0,
 });
 
-/** Tekent iedereen tegelijk. De groep moet zelf op nul blijven staan; plekken geef je mee met `zet`. */
-export function maakPersonages(uiterlijken: readonly Uiterlijk[]) {
+/**
+ * Tekent iedereen tegelijk. De groep moet zelf op nul blijven staan; plekken geef je mee met `zet`.
+ * `detail` schaalt tot hoe ver mensen veel detail krijgen: met 0,4 is iedereen al vanaf 7 meter eenvoudiger.
+ */
+export function maakPersonages(uiterlijken: readonly Uiterlijk[], { detail = 1 } = {}) {
   const tekening = maakTekening(Math.max(1, uiterlijken.length));
   const { groep, botten, blad, vellen, tijd } = tekening;
-  const kiesDetail = maakDetailkeuze(uiterlijken.length);
+  const kiesDetail = maakDetailkeuze(uiterlijken.length, detail);
   let herindelen = true;
 
   const kleed = (uiterlijk: Uiterlijk) => {
@@ -157,6 +160,8 @@ export function maakPersonages(uiterlijken: readonly Uiterlijk[]) {
      * Iets hoogs hangt aan zijn bovenkant, zoals een tas. Met `null` laat iemand los en blijft het ding van de aanroeper.
      */
     houd: (i: number, ding: THREE.Object3D | null, wijze?: Draagwijze) => geefInHand(personen[i]!, groep, ding, wijze),
+    /** Kwam bij de laatste `zet` een voet neer? Dan klinkt daar een stap, ook op een trap precies op tijd. */
+    landt: (i: number): boolean => personen[i]!.beweger.landt(),
     zetUiterlijk(i: number, uiterlijk: Uiterlijk) {
       const p = personen[i]!;
       const vast = p.masker & IN_HAND;

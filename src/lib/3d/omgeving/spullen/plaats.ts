@@ -29,17 +29,17 @@ export type Zoeker = (plek: Punt) => Gronddeel | null;
 export const isBegaanbaar = (deel: Gronddeel | null): deel is Gronddeel => !!deel && deel.peil !== 'water' && deel.peil !== 'voet';
 
 /**
- * De kaart weet niet hoe iets gedraaid staat. Een bank of lantaarn staat langs een rand en kijkt naar het water of de rijbaan;
- * ligt die er niet, dan kijkt hij van de rand af.
+ * De kaart weet niet hoe iets gedraaid staat. Een bank of lantaarn staat langs een rand en kijkt naar de rijbaan;
+ * een bank ook naar het water. Ligt die er niet, dan kijkt hij van de rand af.
  */
-function kijkrichting([x, z]: Punt, deel: Gronddeel, zoek: Zoeker): number {
+function kijkrichting(soort: Spulsoort, [x, z]: Punt, deel: Gronddeel, zoek: Zoeker): number {
   const rand = deel.ringen.flatMap((ring) => naasteRand([x, z], ring, RAND_M) ?? []).sort((a, b) => a.afstand - b.afstand)[0];
   if (!rand) return 0;
   const { langs: [lx, lz], plek: [rx, rz] } = rand;
   const kant = (rx - x) * -lz + (rz - z) * lx >= 0 ? 1 : -1;
   const [nx, nz] = [-lz * kant, lx * kant];
   const buur = zoek([rx + nx * VOORBIJ_M, rz + nz * VOORBIJ_M]);
-  const naarRand = buur?.peil === 'water' || buur?.peil === 'laag' ? 1 : -1;
+  const naarRand = buur?.peil === 'laag' || (buur?.peil === 'water' && soort !== 'lantaarn') ? 1 : -1;
   return Math.atan2(nx * naarRand, -nz * naarRand);
 }
 
@@ -61,7 +61,7 @@ export function zetNeer(spullen: Buitenspullen, midden: Coordinaat, zoek: Zoeker
     const ruimte = MINSTENS[soort];
     if (ruimte && dingen.some((ding) => ding.soort === soort && Math.hypot(ding.x - x, ding.z - z) < ruimte)) continue;
     const y = PEILHOOGTE[deel.peil] + (deel.brug ? BRUG_HOGER : 0);
-    dingen.push({ soort, x, y, z, hoek: kijkrichting(plek, deel, zoek), hard: isHard(deel.soort) });
+    dingen.push({ soort, x, y, z, hoek: kijkrichting(soort, plek, deel, zoek), hard: isHard(deel.soort) });
   }
   return dingen;
 }
@@ -72,4 +72,19 @@ export function naarInleg(spullen: Buitenspullen, midden: Coordinaat): Inleg[] {
     if (soort === 'boom') return [{ soort: 'boomspiegel', plek }];
     return soort === 'kolk' || soort === 'putdeksel' ? [{ soort, plek }] : [];
   });
+}
+
+/** Waar het water begint, gezien vanaf een plek: de richting erheen en de afstand. `null` als er binnen `tot` meter geen water is. */
+export function zoekOever([x, z]: Punt, zoek: Zoeker, tot: number): readonly [nx: number, nz: number, afstand: number] | null {
+  const water = new Set<Gronddeel>();
+  for (let i = 0; i < 16; i++) {
+    for (const ver of [tot / 3, (tot * 2) / 3, tot]) {
+      const deel = zoek([x + Math.cos((i * Math.PI) / 8) * ver, z + Math.sin((i * Math.PI) / 8) * ver]);
+      if (deel?.peil === 'water') water.add(deel);
+    }
+  }
+  const [rand] = [...water].flatMap(({ ringen }) => ringen.flatMap((ring) => naasteRand([x, z], ring, tot) ?? []))
+    .sort((a, b) => a.afstand - b.afstand);
+  if (!rand || rand.afstand < 0.05) return null;
+  return [(rand.plek[0] - x) / rand.afstand, (rand.plek[1] - z) / rand.afstand, rand.afstand];
 }

@@ -1,5 +1,5 @@
-import { dichtstOpLijn, maakPadzoeker, type PadPlek, type Punt } from '@/lib/3d/spoor/spoorpad';
-import { maakProjectie } from '@/lib/3d/spoor/wereld';
+import { dichtstOpLijn, maakPadzoeker, type PadPlek, type Punt } from '../spoor/spoorpad';
+import { maakProjectie } from '../spoor/wereld';
 import { afstandKm } from '@/lib/afstand';
 import type { Coordinaat, Ritlijn } from '@/services/ov/types';
 

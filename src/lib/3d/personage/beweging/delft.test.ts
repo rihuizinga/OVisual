@@ -53,10 +53,11 @@ function loop(vloer: Vloer, omgekeerd: boolean, snelheid: number, draait = false
     gebaar: snelheid ? 'lopen' : 'staan',
     snelheid,
   };
-  const uitslag = { inTrede: 0, halverwege: 0, zweeft: 0, zweeftHalverwege: 0, glijdt: 0 };
+  const uitslag = { inTrede: 0, halverwege: 0, zweeft: 0, zweeftHalverwege: 0, glijdt: 0, schokt: 0 };
   // Op een draaiende roltrap ligt een voet stil als hij even hard gaat als de band.
   const band = draait ? vloer.stroom![0] * vx + vloer.stroom![1] * vz : 0;
   let vorige = steunpunten();
+  let [vorig, daarvoor] = [NaN, NaN];
   for (let weg = 0.1; weg < lengte - 0.1; weg += (snelheid + band) * SEC) {
     if (draait) wereld.ververs(SEC, h);
     [h.x, h.z] = [van[0] + vx * weg, van[1] + vz * weg];
@@ -78,7 +79,9 @@ function loop(vloer: Vloer, omgekeerd: boolean, snelheid: number, draait = false
       const schuift = nu.map(([x, , z], i) => Math.hypot(x - vorige[i]![0] - vx * band * SEC, z - vorige[i]![2] - vz * band * SEC));
       uitslag.glijdt = Math.max(uitslag.glijdt, Math.min(...schuift));
     }
-    vorige = nu;
+    const hoofd = plekVan(BOT.hoofd, 0, 1.6, 0)[1];
+    if (weg > 1.2) uitslag.schokt = Math.max(uitslag.schokt, Math.abs(hoofd - 2 * vorig + daarvoor));
+    [daarvoor, vorig, vorige] = [vorig, hoofd, nu];
   }
   return uitslag;
 }
@@ -131,5 +134,13 @@ test.each([...DRAAIEND].flatMap(([naam, r]) => [0, 0.7, 1.35].map((snelheid) => 
     expect(inTrede).toBeLessThan(70);
     expect(zweeft).toBeLessThan(0.1);
     expect(glijdt).toBeLessThan(0.015);
+  },
+);
+
+test.each(trappen.flatMap((vloer) => [0.7, 1.5, 4.2].flatMap((v) => [false, true].map((om) => [vloer.id, v, om, vloer] as const))))(
+  'op %s blijft het hoofd rustig bij %s m/s (omgekeerd: %s)',
+  (_id, snelheid, omgekeerd, vloer) => {
+    // Voorheen dook het lijf bij elke trede tot 30 cm omlaag, met schokken tot 25 cm per beeld.
+    expect(loop(vloer, omgekeerd, snelheid).schokt).toBeLessThan(snelheid > 2 ? 0.05 : 0.035);
   },
 );

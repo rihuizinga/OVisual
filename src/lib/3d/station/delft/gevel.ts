@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Punt } from '../../spoor/spoorpad';
 import { plaat } from '../../spoor/vlakken';
 import { nsLogo } from '../../merken/ns';
@@ -98,14 +99,14 @@ function kantoor(plaats: Bouwplaats) {
   muur.castShadow = muur.receiveShadow = true;
   plaats.los(muur);
   const dak = new THREE.MeshStandardMaterial({ color: '#8a8f8c', roughness: 0.9 });
-  for (const [vlak, y] of [
-    [GEBOUW, DAK_Y - 3.6],
-    [boven, DAK_Y],
-  ] as const) {
+  const platen = ([[GEBOUW, DAK_Y - 3.6], [boven, DAK_Y]] as const).map(([vlak, y]) => {
     const deel = plaat(vlak, { onder: y - 0.4, dikte: 0.45, materiaal: dak });
-    deel.castShadow = true;
-    plaats.los(deel);
-  }
+    deel.updateMatrix();
+    return deel.geometry.applyMatrix4(deel.matrix);
+  });
+  const dakvlak = new THREE.Mesh(mergeGeometries(platen), dak);
+  dakvlak.castShadow = true;
+  plaats.los(dakvlak);
   zonnepanelen(plaats, boven);
 }
 
@@ -193,7 +194,7 @@ function deurmat(plaats: Bouwplaats, op: (opzij: number, naarBuiten: number) => 
 }
 
 /** Schuifdeuren met een blauw portaal en de naam van het station erboven. */
-function ingang(plaats: Bouwplaats, { id, v, u, uit }: Deur, deurwerk: Deurwerk) {
+function ingang(plaats: Bouwplaats, { id, naam: kant, v, u, uit }: Deur, deurwerk: Deurwerk) {
   const hoek = THREE.MathUtils.degToRad(uit);
   const [nv, nu] = [Math.sin(hoek), -Math.cos(hoek)];
   const [lv, lu] = [-nu, nv];
@@ -238,7 +239,7 @@ function ingang(plaats: Bouwplaats, { id, v, u, uit }: Deur, deurwerk: Deurwerk)
     hoogte: () => 0,
   });
   const [ev, eu] = op(0, 1.2);
-  plaats.plek({ id: `ingang-${id}`, soort: 'ingang', v: ev, u: eu, y: 0, graden: uit + 180, vloer: `deur-${id}` });
+  plaats.plek({ id: `ingang-${id}`, soort: 'ingang', naam: kant, v: ev, u: eu, y: 0, graden: uit + 180, vloer: `deur-${id}` });
 }
 
 /** Grote naam op de gevel, van ver te lezen. */

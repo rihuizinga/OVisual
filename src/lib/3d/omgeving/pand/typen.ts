@@ -74,6 +74,8 @@ export interface Pandkenmerk {
   banden?: boolean;
   /** De vorm van het Kadaster klopt hier niet; een nagebouwde toren komt ervoor in de plaats. */
   weg?: boolean;
+  /** Hoogte in meters waarboven de vorm van het Kadaster niet meer klopt, bijvoorbeeld naast een toren. */
+  hoogstens?: number;
   /** `bron` is een beschrijving of foto die in docs/omgeving.md staat; zonder bron is het `geschat`. */
   herkomst: 'geschat' | 'bron';
 }

@@ -9,6 +9,9 @@ import { staatVoorHetBeeld } from './voorHetBeeld';
 
 const VER_WEG = { x: 0, y: -500, z: 0, hoek: 0, gebaar: 'staan', snelheid: 0 } as const;
 
+/** In een winkel staan veel mensen bij elkaar: vanaf een meter of zeven zijn ze eenvoudiger getekend. */
+const DETAIL = 0.4;
+
 interface Opzet {
   aantal: number;
   toeval: () => number;
@@ -27,7 +30,7 @@ export function* maakMensenbeeld({ aantal, toeval, wie, draagt }: Opzet) {
     onderdeel(naam);
   }
   yield;
-  const figuren = maakPersonages(uiterlijken);
+  const figuren = maakPersonages(uiterlijken, { detail: DETAIL });
   const erWas = uiterlijken.map(() => true);
   const handen = uiterlijken.map((_, i) => maakHand(() => draagt(i)));
   yield;

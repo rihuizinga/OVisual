@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import type { PadPlek, Punt } from '@/lib/3d/spoor/spoorpad';
+import type { PadPlek, Punt } from '../spoor/spoorpad';
 import { perronkant } from './perronkant';
 
 /** Een trein die naar het oosten rijdt; het zuiden (z groter) ligt dan rechts. */

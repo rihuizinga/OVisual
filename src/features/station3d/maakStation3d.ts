@@ -2,7 +2,7 @@ import type * as THREE from 'three';
 import { magBewegen } from '@/lib/beweging';
 import type { Vertrekinfo } from '@/lib/3d/borden/vertrekbord';
 import { bepaalSfeer, filmischeSfeer } from '@/lib/3d/licht/sfeer';
-import { beginVanWandeling } from '@/lib/3d/lopen/loper';
+import { beginVanWandeling, type Loopgebied } from '@/lib/3d/lopen/loper';
 import { maakWandelaar } from '@/lib/3d/lopen/wandelaar';
 import { kiesUit, maakToeval, schatMensen } from '@/lib/3d/mensen/bezetting';
 import type { Vraag } from '@/lib/3d/mensen/gesprekken';
@@ -10,6 +10,7 @@ import { plaatsMensen } from '@/lib/3d/mensen/gedrag';
 import { maakLeven, type Leven } from '@/lib/3d/mensen/leven';
 import type { Gesprekstand } from '@/lib/3d/mensen/ondertitels';
 import { maakToneel } from '@/lib/3d/omgeving/toneel';
+import type { Punt } from '@/lib/3d/spoor/spoorpad';
 import type { TreinOpPad } from '@/lib/3d/trein/zetOpPad';
 import { lengteas } from '@/lib/3d/station/vorm';
 import { zonnestand } from '@/lib/zon';
@@ -58,6 +59,16 @@ function maakKlok(): () => number {
   };
 }
 
+/** Zoveel reizigers als je nu verwacht; de meeste dicht bij de plek waar je binnenkomt. */
+function maakReizigers(gebied: Loopgebied, drukte: Drukte, begin: Punt, meld: Luisteraars['bijGesprek']) {
+  const perronmeters = gebied.perrons.reduce((som, perron) => som + lengteas(perron).half * 2, 0);
+  const aantal = schatMensen({ drukte, moment: new Date(), perronmeters });
+  const toeval = maakToeval(1234);
+  const plaats = (bij: Punt) => plaatsMensen(aantal, gebied, toeval, bij);
+  const leven = maakLeven({ gebied, mensen: plaats(begin), waar: 'station', meld, kies: (lijst) => kiesUit(lijst, toeval) });
+  return { leven, verzamel: (bij: Punt) => leven.verplaats(plaats(bij)) };
+}
+
 function zetOpToneel(canvas: HTMLCanvasElement, opdracht: Opdracht, luisteraars: Luisteraars) {
   const { plattegrond, trein, spoor, looproute, drukte } = opdracht;
   let verloop: Verloop = { beweegt: () => false, ververs: () => {} };
@@ -70,13 +81,7 @@ function zetOpToneel(canvas: HTMLCanvasElement, opdracht: Opdracht, luisteraars:
   const loper = maakWandelaar(canvas, toneel, gebied);
   const wandeling = looproute && bouwLooproute(looproute.stappen, naar, looproute);
   const meeloper = wandeling && maakMeeloper(wandeling, toneel);
-  const perronmeters = station.perrons.reduce((som, perron) => som + lengteas(perron).half * 2, 0);
-  const aantal = schatMensen({ drukte, moment: new Date(), perronmeters });
-  const toeval = maakToeval(1234);
-  const mensen = plaatsMensen(aantal, gebied, toeval, treinplek.begin);
-  const leven = maakLeven({
-    gebied, mensen, waar: 'station', meld: luisteraars.bijGesprek, kies: (lijst) => kiesUit(lijst, toeval),
-  });
+  const { leven, verzamel } = maakReizigers(gebied, drukte, treinplek.begin, luisteraars.bijGesprek);
   station.groep.add(leven.groep);
   const verkeer = maakVerkeer({
     toneel, beeld, plattegrond, station: opdracht.station, eigenSpoor: trein ? spoor : null, bijKies: luisteraars.bijKies,
@@ -100,7 +105,7 @@ function zetOpToneel(canvas: HTMLCanvasElement, opdracht: Opdracht, luisteraars:
     },
   };
   return {
-    toneel, beeld, treinplek, wandeling, meeloper, loper, actief, verkeer, gebied,
+    toneel, beeld, treinplek, wandeling, meeloper, loper, actief, verkeer, gebied, verzamel,
     stapIn(doel: TreinOpPad) {
       const binnen = coupe.stapIn(doel);
       actief.leven = binnen.leven;
@@ -137,8 +142,9 @@ function kijkNaarPlek({ toneel, treinplek }: Delen, punt: 'trein' | 'station') {
 }
 
 /** Bij je eigen trein, of anders bij de eerstvolgende. */
-function beginBinnen({ gebied, treinplek, verkeer }: ReturnType<typeof zetOpToneel>, eigenTrein: boolean) {
+function beginBinnen({ gebied, treinplek, verkeer, verzamel }: ReturnType<typeof zetOpToneel>, eigenTrein: boolean) {
   const eerste = eigenTrein ? null : verkeer.begin();
+  if (eerste) verzamel(eerste.plek);
   return beginVanWandeling(gebied, eerste?.plek ?? treinplek.begin, eerste?.bord);
 }
 

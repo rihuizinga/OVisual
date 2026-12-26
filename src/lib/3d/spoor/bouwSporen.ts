@@ -7,6 +7,14 @@ import { SPOOR_Y } from './wereld';
 const TUSSEN_BIELZEN_M = 0.62;
 const RAILS = [{ van: -0.755, tot: -0.685 }, { van: 0.685, tot: 0.755 }];
 
+/** Alleen de bovenkant en de lange zijden; de rest ligt in het grind. Scheelt de helft van het tekenwerk. */
+function bielsvorm(): THREE.BoxGeometry {
+  const vorm = new THREE.BoxGeometry(0.25, 0.1, 2.5);
+  vorm.setIndex([...vorm.index!.array].slice(0, 18));
+  vorm.clearGroups();
+  return vorm;
+}
+
 /** Grindbed, dwarsliggers en rails langs elke lijn. */
 export function bouwSporen(lijnen: Punt[][], { grind, biels, rail }: Materialen): THREE.Object3D[] {
   const onder = SPOOR_Y - 0.17;
@@ -17,9 +25,11 @@ export function bouwSporen(lijnen: Punt[][], { grind, biels, rail }: Materialen)
       return { x, y: onder, z, hoek: Math.atan2(-dz, dx) };
     });
   });
+  const dwars = herhaal(bielsvorm(), biels, bielzen);
+  dwars.castShadow = false;
   return [
     stroken(lijnen, [{ van: -2, tot: 2 }], onder, grind),
-    herhaal(new THREE.BoxGeometry(0.25, 0.1, 2.5), biels, bielzen),
+    dwars,
     stroken(lijnen, RAILS, SPOOR_Y, rail),
   ];
 }

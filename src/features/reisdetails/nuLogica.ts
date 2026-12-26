@@ -9,6 +9,7 @@ export type Reisfase =
 
 /** Eerder dan dit heb je aan "nu" nog niets. */
 const VOORUIT_MIN = 120;
+const BIJ_STATION_MIN = 20;
 
 /** Geeft null als er nu niets te doen is: te vroeg, al aangekomen, of de reis gaat niet door. */
 export function reisfase({ etappes, haalbaar }: Reis, nu: number): Reisfase | null {
@@ -25,6 +26,10 @@ export function reisfase({ etappes, haalbaar }: Reis, nu: number): Reisfase | nu
   if (vorige) return { soort: 'overstap', etappe, vorige, minuten };
   return minuten <= VOORUIT_MIN ? { soort: 'vertrek', etappe, minuten } : null;
 }
+
+/** Vlak voor vertrek ben je op of bij het station, en wil je vooral weten waar je heen moet. */
+export const bijStation = ({ soort, minuten, etappe }: Reisfase) =>
+  soort === 'vertrek' && minuten <= BIJ_STATION_MIN && etappe.vertrek.spoor !== null;
 
 /** Kort en in gewone taal: wat moet je nu doen? */
 export function faseTekst(fase: Reisfase): { kop: string; actie: string } {

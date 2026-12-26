@@ -59,23 +59,24 @@ function maakMuts(): Deel[] {
 /** Eenvoudige, ronde figuren: herkenbaar als mens, en licht genoeg voor een volle stationshal. */
 function maakDelen(metMuts: boolean): Deel[] {
   const capsule = (straal: number, lengte: number, onder: number) =>
-    new THREE.CapsuleGeometry(straal, lengte, 4, 10).translate(0, -onder, 0);
+    new THREE.CapsuleGeometry(straal, lengte, 2, 8).translate(0, -onder, 0);
   const schoen = new THREE.BoxGeometry(0.11, 0.09, 0.27).translate(0, -0.81, -0.05);
   const paar = (deel: Omit<Deel, 'punt'>, x: number, y: number): Deel[] =>
     [-1, 1].map((kant) => ({ ...deel, punt: [x * kant, y, 0], zwaai: deel.zwaai * kant }));
+  // Weinig hoeken: er staan er soms honderd in beeld, en rond genoeg zijn ze ook zo.
   return [
     ...paar({ vorm: capsule(0.085, 0.3, 0.22), kleur: 'broek', zwaai: 0.55, zittend: BOVENBEEN }, 0.1, HEUP_Y),
     ...paar({ vorm: capsule(0.075, 0.3, 0.6), kleur: 'broek', zwaai: 0.55, zittend: ONDERBEEN }, 0.1, HEUP_Y),
     ...paar({ vorm: schoen, kleur: 'schoen', zwaai: 0.55, zittend: ONDERBEEN }, 0.1, HEUP_Y),
     ...paar({ vorm: capsule(0.052, 0.46, 0.27), kleur: 'jas', zwaai: -0.42 }, 0.232, SCHOUDER_Y),
-    ...paar({ vorm: new THREE.SphereGeometry(0.05, 10, 8).translate(0, -0.6, 0), kleur: 'huid', zwaai: -0.42 }, 0.232, SCHOUDER_Y),
-    { vorm: new THREE.CapsuleGeometry(0.165, 0.34, 6, 14).scale(1.12, 1, 0.68), kleur: 'jas', punt: [0, 1.2, 0], zwaai: 0 },
+    ...paar({ vorm: new THREE.SphereGeometry(0.05, 7, 5).translate(0, -0.6, 0), kleur: 'huid', zwaai: -0.42 }, 0.232, SCHOUDER_Y),
+    { vorm: new THREE.CapsuleGeometry(0.165, 0.34, 3, 12).scale(1.12, 1, 0.68), kleur: 'jas', punt: [0, 1.2, 0], zwaai: 0 },
     // De onderrand van de jas valt recht over de heupen.
     { vorm: new THREE.CylinderGeometry(0.183, 0.2, 0.42, 14).scale(1, 1, 0.7), kleur: 'jas', punt: [0, 1, 0], zwaai: 0 },
     { vorm: new THREE.CylinderGeometry(0.05, 0.06, 0.12, 10), kleur: 'huid', punt: [0, 1.5, 0], zwaai: 0 },
-    { vorm: new THREE.SphereGeometry(0.115, 16, 12).scale(0.95, 1.18, 1), kleur: 'huid', punt: [0, 1.63, -0.01], zwaai: 0 },
+    { vorm: new THREE.SphereGeometry(0.115, 12, 9).scale(0.95, 1.18, 1), kleur: 'huid', punt: [0, 1.63, -0.01], zwaai: 0 },
     {
-      vorm: new THREE.SphereGeometry(0.128, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55).rotateX(0.32),
+      vorm: new THREE.SphereGeometry(0.128, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.55).rotateX(0.32),
       kleur: 'haar', punt: [0, 1.65, 0.012], zwaai: 0,
     },
     ...(metMuts ? maakMuts() : []),

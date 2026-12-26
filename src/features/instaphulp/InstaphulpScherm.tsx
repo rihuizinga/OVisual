@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { Laden } from '@/components/Laden';
 import { Melding } from '@/components/Melding';
 import { Schermkop } from '@/components/Schermkop';
 import { useOphalen } from '@/lib/useOphalen';
@@ -39,7 +40,7 @@ export function InstaphulpScherm({ etappe, zonderTrappen, onTerug }: Props) {
           </button>
         ))}
       </div>
-      {bezig && !trein && <p role="status">Trein laden…</p>}
+      {bezig && !trein && <Laden wat="Trein laden" />}
       {fout && <Melding soort="fout" actie={{ label: 'Opnieuw', onKlik: vernieuw }}>Treingegevens laden lukt nu niet.</Melding>}
       {!bezig && !fout && !trein && (
         <Melding>De samenstelling van deze trein is nog niet bekend. Kijk vlak voor vertrek opnieuw.</Melding>

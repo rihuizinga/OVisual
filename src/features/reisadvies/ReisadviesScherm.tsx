@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { Laden } from '@/components/Laden';
 import { Melding } from '@/components/Melding';
 import { Schermkop } from '@/components/Schermkop';
 import { useOphalen } from '@/lib/useOphalen';
@@ -43,7 +44,7 @@ export function ReisadviesScherm({ zoekvraag, onTerug, onKies }: Props) {
             {reizen ? 'Verversen lukt nu niet. Tijden kunnen verouderd zijn.' : 'Reisadvies ophalen lukt nu niet.'}
           </Melding>
         )}
-        {!reizen && bezig && <p role="status">Reizen zoeken…</p>}
+        {!reizen && bezig && <Laden wat="Reizen zoeken" />}
         {metTrein && reizen?.length === 0 && <Melding>Geen reizen gevonden. Probeer een ander tijdstip.</Melding>}
         {reizen?.map((reis) => <ReisKaart key={reis.id} reis={reis} onKies={onKies} />)}
       </div>

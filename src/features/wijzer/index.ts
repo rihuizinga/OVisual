@@ -1,0 +1,1 @@
+export { WijzerScherm } from './WijzerScherm';

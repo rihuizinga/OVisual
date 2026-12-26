@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from 'react';
+import { Laden } from '@/components/Laden';
 import { Melding } from '@/components/Melding';
 import { Schermkop } from '@/components/Schermkop';
 import { Uitleg } from '@/components/Uitleg';
@@ -69,7 +70,7 @@ export function Station3dScherm({ station, trein, overstap, onTerug }: Props) {
   return (
     <section>
       <Schermkop titel={station.naam} onTerug={onTerug} uitleg={uitleg} />
-      {bezig && !data && <p role="status">Station laden…</p>}
+      {bezig && !data && <Laden wat="Station laden" />}
       {fout && <Melding soort="fout" actie={{ label: 'Opnieuw', onKlik: vernieuw }}>Het station laden lukt nu niet.</Melding>}
       {!bezig && !fout && !data && <Melding>Voor dit station is geen 3D-beeld beschikbaar.</Melding>}
       {data && !(overstap && routeBezig) && (

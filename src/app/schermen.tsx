@@ -2,6 +2,7 @@ import { lazy } from 'react';
 import { InstaphulpScherm } from '@/features/instaphulp';
 import { ReisadviesScherm } from '@/features/reisadvies';
 import { ReisdetailsScherm } from '@/features/reisdetails';
+import { WijzerScherm } from '@/features/wijzer';
 import type { Etappe, Reis, Zoekvraag } from '@/services/ov/types';
 import type { Overstap } from '@/services/ov/useLooproute';
 import { overstapTussen, treinIn3d, type TreinInStation } from './treinIn3d';
@@ -24,6 +25,7 @@ export type Scherm =
   | { soort: 'livekaart'; etappes: Etappe[]; gevolgd: Etappe }
   | { soort: 'meerijden'; etappe: Etappe }
   | { soort: 'plattegrond'; station: Station; sporen: string[]; overstap: Overstap | null }
+  | { soort: 'wijzer'; station: Station; spoor: string }
   | { soort: 'station3d'; station: Station; trein: TreinInStation | null; overstap: Overstap | null };
 
 interface Navigatie {
@@ -44,6 +46,7 @@ function Details({ scherm: { reis, zoekvraag }, open, terug }: Props<'details'>)
       onTerug={terug}
       onInstaphulp={(etappe) => open({ soort: 'instaphulp', etappe, zonderTrappen })}
       onRijdMee={(etappe) => open({ soort: 'meerijden', etappe })}
+      onWijzer={({ halteId, halte, spoor }) => spoor && open({ soort: 'wijzer', station: { id: halteId, naam: halte }, spoor })}
       onVolg={(gevolgd, etappes) => open({ soort: 'livekaart', etappes, gevolgd })}
       on3d={(etappe, vorige) =>
         open({ soort: 'station3d', ...treinIn3d(etappe), overstap: overstapTussen(vorige?.aankomst, etappe.vertrek, zonderTrappen) })
@@ -80,6 +83,8 @@ export function SchermInhoud({ scherm, open, terug }: Navigatie & { scherm: Sche
       const on3d = () => open({ soort: 'station3d', station, trein: null, overstap });
       return <PlattegrondScherm station={station} sporen={sporen} overstap={overstap} on3d={on3d} onTerug={terug} />;
     }
+    case 'wijzer':
+      return <WijzerScherm station={scherm.station} spoor={scherm.spoor} onTerug={terug} />;
     case 'station3d':
       return <Station3dScherm station={scherm.station} trein={scherm.trein} overstap={scherm.overstap} onTerug={terug} />;
   }

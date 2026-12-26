@@ -11,8 +11,9 @@ Wensen van de eigenaar, in volgorde van bouwen. Vink af wat getest en online is.
 - [ ] Tonen wat nu telt: thuis, onderweg naar het station, op het perron, in de trein, bij een overstap
 - [x] WCAG 2.2 AA, met automatische controle in de tests
 - [ ] Gebruikerstest met nagespeelde reizigers (geen echte mensen)
-- [ ] Wijzer in het camerabeeld naar je spoor
-- [ ] Sneller op de telefoon
+- [x] Wijzer in het camerabeeld naar je spoor
+- [x] Lichter 3D-beeld: scherpte past zich aan, minder schaduw- en tekenwerk; server wordt vast gewekt
+- [ ] Nog te meten op een echte telefoon
 - [x] Geen technische teksten, bronnen of legenda's in beeld; alleen achter het vraagteken
 - [x] Loopanimatie: jezelf de route zien lopen van spoor naar spoor
 - [ ] Loopanimatie van trein naar tram (kan pas als er looproutes naar tramhaltes zijn)

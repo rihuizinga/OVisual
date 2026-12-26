@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { Laden } from '@/components/Laden';
 import { Melding } from '@/components/Melding';
 import { Schermkop } from '@/components/Schermkop';
 import { Uitleg } from '@/components/Uitleg';
@@ -50,7 +51,7 @@ export function MeerijdenScherm({ etappe, onTerug }: Props) {
   return (
     <section>
       <Schermkop titel={`Meerijden naar ${aankomst.halte}`} onTerug={onTerug} uitleg={uitleg} />
-      {bezig && !rit && <p role="status">Rit laden…</p>}
+      {bezig && !rit && <Laden wat="Rit laden" />}
       {fout && <Melding soort="fout" actie={{ label: 'Opnieuw', onKlik: vernieuw }}>De rit laden lukt nu niet.</Melding>}
       {!bezig && !fout && !rit && <Melding>Van deze rit is de weg over het spoor niet bekend.</Melding>}
       {rit && (

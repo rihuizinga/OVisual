@@ -19,6 +19,8 @@ interface Props {
   onInstaphulp: (etappe: Etappe) => void;
   onVolg: (etappe: Etappe, etappes: Etappe[]) => void;
   onRijdMee: (etappe: Etappe) => void;
+  /** Wijst in het camerabeeld naar het spoor van deze stop. */
+  onWijzer: (stop: Stopmoment) => void;
   /** Met de vorige etappe erbij toont 3D de looproute van de overstap. */
   on3d: (etappe: Etappe, vorige?: Etappe) => void;
   onPlattegrond: (stop: Stopmoment, vorige?: Stopmoment) => void;
@@ -26,7 +28,9 @@ interface Props {
 
 const VERVERS_MS = 60_000;
 
-export function ReisdetailsScherm({ reis: gekozen, zoekvraag, onTerug, onInstaphulp, onVolg, onRijdMee, on3d, onPlattegrond }: Props) {
+export function ReisdetailsScherm({
+  reis: gekozen, zoekvraag, onTerug, onInstaphulp, onVolg, onRijdMee, onWijzer, on3d, onPlattegrond,
+}: Props) {
   const nu = useNu(30_000);
   const haal = useCallback((signal: AbortSignal) => ovService.planReis(zoekvraag, signal), [zoekvraag]);
   const { data, fout } = useOphalen(haal, VERVERS_MS);
@@ -38,9 +42,7 @@ export function ReisdetailsScherm({ reis: gekozen, zoekvraag, onTerug, onInstaph
   return (
     <section>
       <Schermkop titel={`${begin.halte} naar ${eind.halte}`} onTerug={onTerug}>
-        <p className={styles.samenvatting}>
-          {klok(begin.verwacht)} – {klok(eind.verwacht)}, {duur(reis.duurMinuten)}
-        </p>
+        <p className={styles.samenvatting}>{`${klok(begin.verwacht)} – ${klok(eind.verwacht)}, ${duur(reis.duurMinuten)}`}</p>
       </Schermkop>
       <div className={styles.lijst}>
         {reis.melding && <Melding soort="fout">{reis.melding}</Melding>}
@@ -49,6 +51,7 @@ export function ReisdetailsScherm({ reis: gekozen, zoekvraag, onTerug, onInstaph
           <NuKaart
             fase={fase}
             onInstaphulp={() => onInstaphulp(fase.etappe)}
+            onWijzer={() => onWijzer(fase.etappe.vertrek)}
             onRijdMee={() => onRijdMee(fase.etappe)}
             onRoute={() => on3d(fase.etappe, fase.soort === 'overstap' ? fase.vorige : undefined)}
           />

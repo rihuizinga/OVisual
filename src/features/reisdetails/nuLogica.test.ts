@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Etappe, Reis } from '@/services/ov/types';
-import { faseTekst, reisfase } from './nuLogica';
+import { bijStation, faseTekst, reisfase } from './nuLogica';
 
 const stop = (halte: string, tijd: string, spoor: string) =>
   ({ halte, halteId: halte, gepland: tijd, verwacht: tijd, spoor, spoorGewijzigd: false, plek: null });
@@ -28,4 +28,11 @@ test('vertelt op elk moment wat je nu moet doen', () => {
 
 test('zwijgt als de reis niet doorgaat', () => {
   expect(reisfase({ ...reis, haalbaar: false }, Date.parse('2026-12-26T09:55:00Z'))).toBeNull();
+});
+
+test('biedt pas vlak voor vertrek aan om de weg te wijzen', () => {
+  const dichtbij = (tijd: string) => bijStation(reisfase(reis, Date.parse(`2026-12-26T${tijd}:00Z`))!);
+  expect(dichtbij('09:10')).toBe(false);
+  expect(dichtbij('09:45')).toBe(true);
+  expect(dichtbij('10:05')).toBe(false);
 });

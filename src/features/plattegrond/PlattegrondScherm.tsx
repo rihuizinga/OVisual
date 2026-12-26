@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { EigenPlekLaag } from '@/components/kaart/EigenPlekLaag';
 import { Kaart } from '@/components/kaart/Kaart';
+import { Laden } from '@/components/Laden';
 import { Melding } from '@/components/Melding';
 import { Schermkop } from '@/components/Schermkop';
 import { Uitleg } from '@/components/Uitleg';
@@ -37,7 +38,7 @@ export function PlattegrondScherm({ station, sporen: eigen, overstap, on3d, onTe
       <Schermkop titel={station.naam} onTerug={onTerug} uitleg={UITLEG}>
         {route && <p className={styles.route}>Ongeveer {route.meters} meter lopen</p>}
       </Schermkop>
-      {bezig && !data && <p role="status">Plattegrond laden…</p>}
+      {bezig && !data && <Laden wat="Plattegrond laden" />}
       {fout && <Melding soort="fout" actie={{ label: 'Opnieuw', onKlik: vernieuw }}>Plattegrond laden lukt nu niet.</Melding>}
       {!bezig && !fout && !data && <Melding>Voor dit station is geen plattegrond beschikbaar.</Melding>}
       {data && (

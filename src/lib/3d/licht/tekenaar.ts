@@ -5,8 +5,11 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { FILMKLEUR } from './filmkleur';
+import { maakScherpte } from './scherpte';
 
 const BEWEGING_MS = 33;
+/** Schaduwen kosten bijna een heel extra beeld; tien keer per seconde is genoeg. */
+const SCHADUW_MS = 100;
 
 interface Opzet {
   renderer: THREE.WebGLRenderer;
@@ -26,14 +29,29 @@ export function maakTekenaar({ renderer, scene, camera, vooraf, beweegt }: Opzet
   beeld.addPass(new OutputPass());
   beeld.addPass(new ShaderPass(FILMKLEUR));
 
+  const meetScherpte = maakScherpte(renderer.getPixelRatio());
+  renderer.shadowMap.autoUpdate = false;
+  let laatsteSchaduw = 0;
   let gevraagd = 0;
   let volgende: ReturnType<typeof setTimeout> | undefined;
   const teken = () => {
     gevraagd = 0;
     vooraf();
+    const nu = performance.now();
+    const gaatDoor = beweegt();
+    // Het laatste beeld blijft staan, dus dat krijgt altijd de juiste schaduw.
+    if (!gaatDoor || nu - laatsteSchaduw > SCHADUW_MS) {
+      renderer.shadowMap.needsUpdate = true;
+      laatsteSchaduw = nu;
+    }
     beeld.render();
+    const scherpte = gaatDoor ? meetScherpte(nu) : null;
+    if (scherpte) {
+      renderer.setPixelRatio(scherpte);
+      beeld.setPixelRatio(scherpte);
+    }
     clearTimeout(volgende);
-    if (beweegt()) volgende = setTimeout(vraagBeeld, BEWEGING_MS);
+    if (gaatDoor) volgende = setTimeout(vraagBeeld, BEWEGING_MS);
   };
   function vraagBeeld() {
     gevraagd ||= requestAnimationFrame(teken);

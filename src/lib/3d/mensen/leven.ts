@@ -54,6 +54,11 @@ export function maakLeven({ gebied, mensen, waar, kies, meld }: Opzet) {
       dichtstbij = zoekDichtstbij(speler, PRAAT_M);
       ondertitels.zetKanPraten(dichtstbij !== null);
     },
+    /** Zet iedereen ergens anders neer, zodat het levendig is waar jij binnenkomt. */
+    verplaats(nieuw: readonly Mens[]) {
+      nieuw.slice(0, mensen.length).forEach((mens, i) => (mensen[i] = mens));
+      teken();
+    },
     praat(vraag: Vraag, speler: Plek | null) {
       if (dichtstbij === null || !speler) return;
       const mens = mensen[dichtstbij]!;

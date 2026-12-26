@@ -139,6 +139,10 @@ De hoofdarchitect houdt `/home/user/ov-planner/.huiskamer/wensen.json` bij; de h
 `stand` is `gepland`, `bezig`, `getest` (klaar, wordt getest), `samenvoegen` (klaar, wacht op samenvoegen) of `online`.
 Zet iets pas op `online` als het echt op de website staat. `uitleg` mag ontbreken. Gewone taal, geen paden.
 
+Een nieuwe agent toevoegen is één regel: zet de naam bij `rollen` van een wens. De huiskamer geeft die agent dan zelf een
+bureau, een vak in de computerkast en deze wens als eerste lijstje, met "Begint net" tot er echte gegevens zijn. Wil je zelf
+naam en kleding kiezen, voeg dan één regel met `lid` toe in `scripts/kamer/tekening/bekenden.ts`. Schrijf nergens een sessienummer op.
+
 ## Prioriteiten van de eigenaar
 
 De eigenaar sleept in de huiskamer de volgorde per agent, zoals een product owner. Lees bij elke nieuwe stap:

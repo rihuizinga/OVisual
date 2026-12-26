@@ -4,9 +4,10 @@ import { afterEach, beforeEach, expect, test } from 'vitest';
 import { rolEnTaak } from '../bron/logboeken.ts';
 import { bestandenOnder, TEKST } from '../bron/werkmap.ts';
 import { leesToetsen } from '../kwaliteit/controle.ts';
-import { rommelOp, werkstanden } from '../logica/status.ts';
+import { heeftBureau, rommelOp, werkstanden } from '../logica/status.ts';
 import { maakIndeling, type Plek } from '../logica/indeling.ts';
 import { bureaurollen } from '../tekening/kamer.ts';
+import { ROLLEN } from '../tekening/bekenden.ts';
 import { naambord, uiterlijkVan } from '../tekening/rollen.ts';
 import { tekenKamer } from '../tekening/teken.ts';
 import { ONBEKEND, type Stand } from '../typen.ts';
@@ -107,8 +108,7 @@ test('wie na het inleveren opnieuw begint, werkt weer gewoon', async () => {
 });
 
 test('een groot team past, met voor ieder een eigen bureau en een eigen uiterlijk', () => {
-  const rollen = ['Hoofdarchitect', 'Wereld', 'Trein', 'Station', 'Navigatie', 'Personage', 'Reizigers', 'Gesprekken', 'Geluid'];
-  rollen.push('Huiskamer', 'Omgeving', 'UX', 'Clean Code', 'QA', 'Winkel', 'Fiets', 'Bouwmeester');
+  const rollen = Object.keys(ROLLEN).filter(heeftBureau);
   expect(new Set(rollen.map((rol) => uiterlijkVan(rol).naam)).size).toBe(rollen.length);
   expect(new Set(rollen.map((rol) => uiterlijkVan(rol).kleur)).size).toBe(rollen.length);
   for (const vorm of ['staand', 'liggend'] as const) {

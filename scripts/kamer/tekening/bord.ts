@@ -10,6 +10,7 @@ const BORDKLEUR: Record<Bordstatus, string> = {
   Beschikbaar: '#ffffff',
   Onbekend: '#ff9d8a',
   'Op eigen computer': '#8dffb4',
+  'Begint net': '#ffe08a',
   'Vraag aan jou': '#ffb3a3',
 };
 

@@ -1,5 +1,5 @@
 import type { Gebeurtenis, Soort, Stand, Taak, Verhuisd, Verslag } from '../typen.ts';
-import { LANG_STIL, werktElders, zegtKlaar } from './elders.ts';
+import { isNieuw, LANG_STIL, werktElders, zegtKlaar } from './elders.ts';
 import { aantalBestanden } from './inkorten.ts';
 
 /** Langer dan dit niets gehoord: dan weten we niet meer of een agent nog werkt. */
@@ -38,7 +38,7 @@ export interface Werkstand {
 }
 
 export type Bordstatus =
-  'Aan het werk' | 'Wacht op aansluiting' | 'Klaar' | 'Beschikbaar' | 'Onbekend' | 'Op eigen computer' | 'Vraag aan jou';
+  'Aan het werk' | 'Begint net' | 'Wacht op aansluiting' | 'Klaar' | 'Beschikbaar' | 'Onbekend' | 'Op eigen computer' | 'Vraag aan jou';
 
 const PER_SOORT: Record<Soort, [Houding, string]> = {
   start: ['typt', 'Begint'],
@@ -114,6 +114,7 @@ function zonderHandeling(taak: Taak, moment: number, isNu: boolean): Werkstand |
   if (stil < 0) return undefined;
   const basis = { rol: taak.rol, taak, laatst: taak.laatsteTeken, bestanden: [] };
   if (taak.klaar) return { ...basis, ...klaarStatus(taak, isNu) };
+  if (isNieuw(taak) && stil <= LANG_STIL) return { ...basis, houding: 'wacht', zin: 'Begint net', bord: 'Begint net' };
   if (stil > STIL_NA) return { ...basis, houding: 'onbekend', zin: `Stil sinds ${klokTijd(taak.laatsteTeken)}`, bord: 'Onbekend' };
   return { ...basis, houding: 'typt', zin: 'Aan het werk', bord: 'Aan het werk' };
 }

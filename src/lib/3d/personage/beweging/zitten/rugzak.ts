@@ -4,7 +4,6 @@ import { plek, reikMetHand, zetVoorwerp } from '../botten';
 import { B, BOTMAAT, draaiNaar, maat, rust } from '../gewrichten';
 import type { Drager } from '../hand/drager';
 import type { Pose } from '../pose';
-import { ZITHOOGTE } from '../standen';
 
 /** Vanaf hier zijn de banden van de schouders, als deel van het gaan zitten. */
 export const AF = 0.2;
@@ -28,11 +27,11 @@ const stand = new Float64Array(9);
 const doel: [number, number, number] = [0, 0, 0];
 
 /** De rugzak hangt op de rug; wie gaat zitten, haalt hem langs de zij naar voren en legt hem op schoot. */
-export function zetRugzak(p: Pose, zit: number, naast: number, { rugzak, schaal }: Drager, { links, rechts }: typeof vrij) {
+export function zetRugzak(p: Pose, zit: number, naast: number, { rugzak, schaal }: Drager, hand: typeof vrij, zitting: number) {
   if (!rugzak) return;
   const [borst, tas] = [BOT.borst * BOTMAAT, BOT.rugzak * BOTMAAT];
   const op = glij(AF - 0.1, 1, zit);
-  const hoog = ZITHOOGTE / schaal + SCHOOT + DIK;
+  const hoog = zitting / schaal + SCHOOT + DIK;
   doel[0] = LANGS * Math.sin(Math.PI * op);
   doel[1] = meng(hoog + 0.1, hoog, op);
   doel[2] = meng(RUGZAKPLEK[2], -0.29, op);
@@ -52,6 +51,6 @@ export function zetRugzak(p: Pose, zit: number, naast: number, { rugzak, schaal 
   draaiNaar(BOT.rugzak, stand, 1 - los);
   if (op <= 0) return;
   // De rechterhand brengt hem naar voren en blijft erop liggen; links komt erbij.
-  reikMetHand(p, false, meng(doel[0] * 0.95, 0.09, op), doel[1] + 0.12, meng(doel[2], -0.27, op), glij(0, 0.2, op) * rechts);
-  reikMetHand(p, true, -0.09, hoog + 0.12, -0.24, glij(0.75, 1, op) * links);
+  reikMetHand(p, false, meng(doel[0] * 0.95, 0.09, op), doel[1] + 0.12, meng(doel[2], -0.27, op), glij(0, 0.2, op) * hand.rechts);
+  reikMetHand(p, true, -0.09, hoog + 0.12, -0.24, glij(0.75, 1, op) * hand.links);
 }

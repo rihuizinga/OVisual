@@ -4,7 +4,8 @@ import { maakProjectie, PERRON_Y } from '../../spoor/wereld';
 import { doorsnede, dwarsBij, maakStelsel, rechthoek, reeks } from '../basis/stelsel';
 import type { Roltrap } from '../verticaal/roltrap';
 import type { Liftplan } from '../verticaal/lift';
-import type { Trap } from '../verticaal/trap';
+import type { Trap, Trapstijl } from '../verticaal/trap';
+import { HOUT } from '../onderdelen/verven';
 
 /**
  * Maatvoering van station Delft. Bronnen en schattingen staan in `docs/stations/delft.md`.
@@ -55,17 +56,20 @@ export const GEBOUW: Punt[] = [
   [23.2, -13.4],
 ];
 
+/** De brede trap ligt aan weerszijden van de roltrappen: van en tot, gemeten vanaf het midden. */
+export const HALTRAP = [3.6, 7.6] as const;
+
 /** Opening in de halvloer waar roltrappen en trappen naar beneden gaan. */
 export const VIDE: Punt[] = [
   [-12.2, NOORD_U],
-  [-6.4, NOORD_U],
-  [-6.4, -12.1],
-  [-3.6, -12.1],
-  [-3.6, NOORD_U],
-  [3.6, NOORD_U],
-  [3.6, -12.1],
-  [6.4, -12.1],
-  [6.4, NOORD_U],
+  [-HALTRAP[1], NOORD_U],
+  [-HALTRAP[1], -12.1],
+  [-HALTRAP[0], -12.1],
+  [-HALTRAP[0], NOORD_U],
+  [HALTRAP[0], NOORD_U],
+  [HALTRAP[0], -12.1],
+  [HALTRAP[1], -12.1],
+  [HALTRAP[1], NOORD_U],
   [12.2, NOORD_U],
   [12.2, 3],
   [11.92, 3],
@@ -84,18 +88,14 @@ export const TUSSENVLOER: Punt[] = [
   [-13.2, TUSSEN_NOORD_U],
   [-10.5, TUSSEN_NOORD_U],
   [-10.5, -4.6],
-  [-7.7, -4.6],
-  [-7.7, TUSSEN_NOORD_U],
-  [-6.4, TUSSEN_NOORD_U],
-  [-6.4, -6],
-  [-3.6, -6],
-  [-3.6, TUSSEN_NOORD_U],
-  [3.6, TUSSEN_NOORD_U],
-  [3.6, -6],
-  [6.4, -6],
-  [6.4, TUSSEN_NOORD_U],
-  [7.7, TUSSEN_NOORD_U],
-  [7.7, -4.6],
+  [-HALTRAP[1], -4.6],
+  [-HALTRAP[1], -6],
+  [-HALTRAP[0], -6],
+  [-HALTRAP[0], TUSSEN_NOORD_U],
+  [HALTRAP[0], TUSSEN_NOORD_U],
+  [HALTRAP[0], -6],
+  [HALTRAP[1], -6],
+  [HALTRAP[1], -4.6],
   [10.5, -4.6],
   [10.5, TUSSEN_NOORD_U],
   [13.2, TUSSEN_NOORD_U],
@@ -112,9 +112,10 @@ export const TUSSENVLOER: Punt[] = [
 ];
 
 const HALROLTRAPPEN = [
-  { v: -1.55, richting: 'omhoog' },
-  { v: 0, richting: 'omhoog' },
-  { v: 1.55, richting: 'omlaag' },
+  { v: -2.33, richting: 'omhoog' },
+  { v: -0.78, richting: 'omhoog' },
+  { v: 0.78, richting: 'omlaag' },
+  { v: 2.33, richting: 'omlaag' },
 ] as const;
 
 export function maakRoltrappen(): { boven: Roltrap[]; onder: Roltrap[] } {
@@ -168,17 +169,21 @@ export const PERRONKANTEN = [
   { kant: 1, id: 'perron-1-2', sporen: ['1', '2'] },
 ] as const;
 
+/** Donkergrijs met lichte strepen en een bruine leuning, zoals op foto's van de eigenaar. */
+const GRIJZE_TRAP: Trapstijl = { trede: { kleur: '#5d5b58', ruw: 0.55 }, streep: { kleur: '#d9d5ca', ruw: 0.6 }, leuning: HOUT };
+
 export function maakTrappen(): Trap[] {
   return [
     ...[-1, 1].map((kant): Trap => ({
       id: `trap-hal-${kant < 0 ? 'west' : 'oost'}`,
-      boven: [kant * 5, -12.1],
-      onder: [kant * 5, -6],
+      boven: [(kant * (HALTRAP[0] + HALTRAP[1])) / 2, -12.1],
+      onder: [(kant * (HALTRAP[0] + HALTRAP[1])) / 2, -6],
       yBoven: HAL_Y,
       yOnder: TUSSEN_Y,
-      breed: 2.7,
+      breed: HALTRAP[1] - HALTRAP[0] - 0.1,
       vloerBoven: 'hal',
       vloerOnder: 'tussen',
+      ...GRIJZE_TRAP,
     })),
     ...PERRONKANTEN.flatMap(
       ({ kant, id, sporen }) =>

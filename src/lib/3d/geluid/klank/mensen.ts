@@ -105,6 +105,24 @@ export function bank(rate: number, zaad = 0): Golf {
   }), rate, 0.4);
 }
 
+/** Schrik als je tegen iemand botst: 0 is "oef", 1 is "hé". Even hoog als `babbel`, zodat het dezelfde persoon blijft. */
+export function schrik(rate: number, soort: number): Golf {
+  const [oef, duur] = [soort === 0, soort === 0 ? 0.26 : 0.22];
+  const [f1, f2] = oef ? [470, 860] : [560, 1850];
+  const [een, twee, dof] = [band(f1, rate, 3), band(f2, rate, 4), laagdoor(2800, rate)];
+  const [ruis, lucht] = [witteRuis(maakToeval(330 + soort)), band(2300, rate, 0.8)];
+  let fase = 0;
+  return opPiek(maakGolf(duur, rate, (t) => {
+    const deel = t / duur;
+    fase = (fase + (220 * (oef ? 1.15 - 0.4 * deel : 0.98 + 0.3 * deel)) / rate) % 1;
+    const keel = (1 - 2 * fase) * 0.8;
+    const stem = dof(een(keel) + twee(keel) * 0.7 + keel * 0.12) * zacht(0, 0.015, t) * zacht(oef ? 0.17 : duur, 0.08, t);
+    // "Oef" eindigt op lucht, "hé" begint ermee.
+    const adem = lucht(ruis()) * (oef ? zacht(0.1, 0.06, t) * zacht(duur, 0.08, t) * 0.35 : Math.exp(-t / 0.025) * 0.4);
+    return stem + adem;
+  }), rate, 0.5);
+}
+
 /** Zachte lettergreep voor een spreekwolkje. Klinkt vriendelijk, zegt niets. */
 export function babbel(rate: number, klinker: number): Golf {
   const [f1, f2] = KLINKERS[klinker % KLINKERS.length]!;

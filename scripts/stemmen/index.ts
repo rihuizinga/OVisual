@@ -4,8 +4,10 @@
  *   STEMMEN_MODELLEN=<map met nl_BE-rdh/ enz.> STEMMEN_PYTHON=<python met piper-tts> \
  *     node scripts/stemmen/index.ts [--schat] [--uit map] [gesprek ...]
  *
+ * De omroep in de wereld maak je met het gesprek `omroep`; dat bestand is klein en staat wel in git.
+ *
  * Elke zin komt er alleen in de stem die hem zegt, met één bestand per gesprek. Welke gesprekken, staat in
- * `src/lib/3d/geluid/stem/bezetting.ts`. `--schat` maakt niets en zegt hoe groot alles wordt. De uitvoer staat niet in git.
+ * `src/lib/3d/geluid/stem/bezetting.ts`. `--schat` maakt niets en zegt hoe groot alles wordt. De rest van de uitvoer staat niet in git.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -35,10 +37,10 @@ const { values: keuze, positionals: gevraagd } = parseArgs({
   options: { schat: { type: 'boolean' }, uit: { type: 'string', default: APPMAP } },
 });
 
-function opdracht({ tekst, gezicht, bank }: Regel, voorraad: string) {
+function opdracht({ tekst, zeg = tekst, gezicht, bank }: Regel, voorraad: string) {
   const { model, toon, hoofd, tempo } = BANKEN[bank];
   const stemming = STEMMING[gezicht];
-  const gesproken = UITSPRAAK.reduce((zin, [wat, wordt]) => zin.replace(wat, wordt), tekst).trim();
+  const gesproken = UITSPRAAK.reduce((zin, [wat, wordt]) => zin.replace(wat, wordt), zeg).trim();
   const werk = { model, tekst: gesproken, toon: toon * stemming.toon, hoofd, tempo: tempo * stemming.tempo };
   return { ...werk, naar: join(voorraad, `${kenmerk(JSON.stringify([VERSIE, werk]))}.opus`) };
 }

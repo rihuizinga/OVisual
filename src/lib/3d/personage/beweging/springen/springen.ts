@@ -3,7 +3,7 @@ import type { Plaats, Stand } from '../../../wereld/typen';
 import { BAL_Z, ENKEL_Y, HEUP, HIEL_Z } from '../../vorm/skelet';
 import { glij, type V3 } from '../../vorm/veld';
 import type { Aard } from '../aard';
-import { schrede, staandeel } from '../gang';
+import { gangtempo, schrede, staandeel } from '../gang';
 import { grijp } from '../hand/grijpen';
 import { ARM, mengPose, naar, POSE, POSE_MAAT, VOET, zetArm, type Pose } from '../pose';
 import { leesStand, VERDER_MS, type Standen } from './baan';
@@ -67,7 +67,7 @@ export function volgSprong(s: Springer, h: Stand & { sprong?: Sprong }, schaal: 
   s.aard = aard.pas;
 }
 
-export const tempoNa = (s: Springer) => VERDER_MS / s.schaal;
+export const tempoNa = (s: Springer) => gangtempo(VERDER_MS, s.schaal);
 /** Na de landing hangt de pas af van waar het lijf is: zo blijft de voet op de grond precies liggen. */
 export function faseNa(s: Springer): number {
   const [tempo, ver] = [tempoNa(s), Math.max(s.ver, LANDT.ver / s.schaal - 0.15)];

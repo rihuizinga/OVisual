@@ -23,10 +23,10 @@ export interface Aandrijving {
 }
 
 export const AANDRIJVING: Record<Treinfamilie, Aandrijving> = {
-  sng: { stijging: 31, boventoon: 2, golf: 'triangle', fluit: 940, trap: 0, motor: 0.55, fluiten: 0.16, piep: 0.25, rol: 0.8 },
+  sng: { stijging: 31, boventoon: 2, golf: 'triangle', fluit: 940, trap: 0, motor: 0.55, fluiten: 0.16, piep: 0.4, rol: 0.8 },
   slt: { stijging: 38, boventoon: 1.5, golf: 'triangle', fluit: 760, trap: 4, motor: 0.62, fluiten: 0.2, piep: 0.5, rol: 0.9 },
-  flirt: { stijging: 27, boventoon: 3, golf: 'triangle', fluit: 1180, trap: 0, motor: 0.5, fluiten: 0.2, piep: 0.3, rol: 0.8 },
-  icng: { stijging: 22, boventoon: 2.5, golf: 'sine', fluit: 1320, trap: 0, motor: 0.5, fluiten: 0.1, piep: 0.15, rol: 0.75 },
+  flirt: { stijging: 27, boventoon: 3, golf: 'triangle', fluit: 1180, trap: 0, motor: 0.5, fluiten: 0.2, piep: 0.42, rol: 0.8 },
+  icng: { stijging: 22, boventoon: 2.5, golf: 'sine', fluit: 1320, trap: 0, motor: 0.5, fluiten: 0.1, piep: 0.28, rol: 0.75 },
   icm: { stijging: 17, boventoon: 2, golf: 'sawtooth', fluit: 400, trap: 0, motor: 0.42, fluiten: 0.22, piep: 0.9, rol: 1.1 },
   virm: { stijging: 20, boventoon: 1.5, golf: 'sawtooth', fluit: 520, trap: 3, motor: 0.4, fluiten: 0.18, piep: 0.8, rol: 1.05 },
   ddz: { stijging: 14, boventoon: 3, golf: 'triangle', fluit: 610, trap: 0, motor: 0.45, fluiten: 0.12, piep: 0.7, rol: 1.1 },

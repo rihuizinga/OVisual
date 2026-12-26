@@ -4,12 +4,12 @@ import { Melding } from '@/components/Melding';
 import type { Wereld } from '@/lib/3d/wereld/spel/maakWereld';
 import { PianoScherm, usePiano } from './piano';
 import { bewaarKeuze, leesKeuze } from '@/lib/keuze';
+import { Berichten } from './Berichten';
 import { GaNaar } from './GaNaar';
 import { Gebruiken } from './dingen/Gebruiken';
 import { Plekken } from './dingen/Plekken';
 import { Rondom } from './Rondom';
 import { Tas } from './Tas';
-import { Incheckbericht } from './Incheckstand';
 import { Geluidknop } from './Geluidknop';
 import { Menu } from './menu/Menu';
 import { Loopknoppenkeuze } from './menu/Loopknoppenkeuze';
@@ -72,7 +72,6 @@ export function WereldBeeld({ personage, onVliegen, onIncheck, ...invoer }: Prop
   const wolk = useRef<HTMLParagraphElement>(null);
   const { wereld, stand, melding, bericht, gebruik, gesprek, sprong, opnieuw } = useWereld({ houder, ring, plekken, wolk }, invoer);
   const [metKnoppen, setMetKnoppen] = useState(() => leesKeuze(BEWAAR) === 'knoppen');
-
   const aanPiano = usePiano(wereld?.piano, houder);
 
   useEffect(() => onIncheck(melding.ingecheckt), [onIncheck, melding.ingecheckt]);
@@ -83,8 +82,7 @@ export function WereldBeeld({ personage, onVliegen, onIncheck, ...invoer }: Prop
   }
 
   if (stand === 'geen-3d') return <p className={styles.midden}>Je toestel kan geen 3D tonen. Gebruik de plattegrond.</p>;
-  const { naam } = invoer.gegevens;
-  const storing = STORING[stand];
+  const [{ naam }, storing] = [invoer.gegevens, STORING[stand]];
   return (
     <>
       <div ref={houder} className={styles.beeld} />
@@ -100,8 +98,7 @@ export function WereldBeeld({ personage, onVliegen, onIncheck, ...invoer }: Prop
         </div>
       )}
       <p className="alleen-voorlezen" role="status">{melding.waar}</p>
-      <p className={bericht ? styles.bericht : 'alleen-voorlezen'} role="status">{bericht}</p>
-      <Incheckbericht ingecheckt={melding.ingecheckt} />
+      <Berichten {...{ wereld, bericht }} ingecheckt={melding.ingecheckt} onderDoel={melding.doel !== null && !bericht} />
       {wereld?.praat && gesprek && (
         <Praten stand={gesprek} praat={wereld.praat} terug={() => houder.current?.querySelector('canvas')} />
       )}

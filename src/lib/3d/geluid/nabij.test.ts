@@ -81,6 +81,17 @@ test('geroezemoes en stappen horen bij echte mensen in de buurt', () => {
   stop();
 });
 
+test('wie zijn eigen voeten heeft krijgt geen tweede stap, en wie zwijgt telt maar een beetje mee', () => {
+  const wereld = maakKlankwereld();
+  const plek = { x: 3, y: 0, z: 0 };
+  volgMensen(wereld, () => [
+    { id: 1, plek, praat: 1, eigenVoeten: true, koffer: true }, { id: 2, plek, praat: 0.25, eigenVoeten: true },
+  ]);
+  wereld.tikken.forEach((doe) => doe(0.04, HIER));
+  expect([...wereld.lussen].map(({ soort }) => soort)).toEqual(['koffer', 'geroezemoes']);
+  expect(meetLus([...wereld.lussen][1]!, oor).sterkte).toBe(1.25);
+});
+
 test('hoogstens drie van een soort, de dichtste en belangrijkste eerst', () => {
   const groep = { naam: 'stappen', hoogstens: 3 };
   const stappen = Array.from({ length: 20 }, (_, i) => ({ bron: `stap${i}`, volume: 0.3 - i * 0.01, belang: 1, groep }));

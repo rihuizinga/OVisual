@@ -1,7 +1,8 @@
 import type { Stand } from '../../wereld/typen';
-import { BAL_Z, HEUP, HIEL_Z } from '../vorm/skelet';
+import { BAL_Z, BOT, HEUP, HIEL_Z } from '../vorm/skelet';
 import { POSE, VOET, type Pose } from './pose';
 import { matig, type Aard } from './aard';
+import { B, BOTMAAT } from './gewrichten';
 import { schrede, staandeel, type Treden } from './gang';
 
 /** De trap waar iemand op loopt of vlakbij is. */
@@ -172,7 +173,10 @@ export function staOpTreden(p: Pose, h: Stand & { trap?: Trap }, schaal: number)
 /** Wereldhoogte van de vloer onder links (0) of rechts (1), voor de schaduw onder de voet. */
 export function vloerOnder(t: Traploop, h: Stand & { trap?: Trap }, kant: 0 | 1, loopt: boolean): number {
   if (!h.trap) return h.y;
-  return loopt ? (t.stond[kant] ? t.staat[kant]! : t.komt[kant]!) : h.trap.hoogte(h.x, h.z);
+  if (loopt && t.stond[kant]) return t.staat[kant]!;
+  // Een voet in de lucht heeft zijn schaduw op het blad eronder, niet al op de trede waar hij heen gaat.
+  const voet = (kant === 0 ? BOT.voetL : BOT.voetR) * BOTMAAT;
+  return h.trap.hoogte(B[voet + 3]!, B[voet + 11]!);
 }
 
 /** Onthoudt waar de voeten gaan landen, voor het volgende beeld. */

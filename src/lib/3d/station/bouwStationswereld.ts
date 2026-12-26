@@ -26,6 +26,8 @@ interface Opties {
   eigenInrichting?: (winkel: Stationswinkel) => boolean;
   /** Bouwt ook stations die we niet met de hand hebben uitgewerkt, uit de kaart en de lijst van NS. Nog in opbouw. */
   algemeen?: boolean;
+  /** Hoort waarom een station uit de kaart nog niet te lopen is; het antwoord is dan null. */
+  meldReden?: (reden: string) => void;
 }
 
 /** Hoger dan dit onder de straat zie je alleen de hal, lager alleen de perrons, tenzij je bij de vide staat. */
@@ -46,12 +48,12 @@ export function bouwStationswereld(plattegrond: Plattegrond, code: string, optie
 export function* werkStationswereld(
   plattegrond: Plattegrond,
   code: string,
-  { voorzieningen = [], eigenInrichting, algemeen = false }: Opties = {},
+  { voorzieningen = [], eigenInrichting, algemeen = false, meldReden }: Opties = {},
 ): Werk<UitgewerktStation | null> {
   if (code !== 'DT' && !algemeen) return null;
   const materialen = maakStationsmaterialen(kiesIdentiteit(code, plattegrond));
   const stof = { plattegrond, materialen, voorzieningen, eigenInrichting };
-  const deel = code === 'DT' ? yield* bouwDelft(stof) : yield* bouwAlgemeen(stof);
+  const deel = code === 'DT' ? yield* bouwDelft(stof) : yield* bouwAlgemeen({ ...stof, meldReden });
   if (!deel) {
     for (const materiaal of Object.values(materialen)) if (materiaal instanceof THREE.Material) materiaal.dispose();
     return null;

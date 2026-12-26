@@ -70,6 +70,8 @@ function kiesHaar(toeval: Toeval, huid: number, { leeftijd, vorm }: Lijf): Uiter
 }
 
 const ORANJE = '#f06a00';
+/** Hoeveel mensen iets feestelijks dragen. */
+const MEEDOEN = { kerst: 0.03, koningsdag: 0.4 } as const;
 
 /** Een kerstmuts, of iets oranjes. */
 function verkleed({ kleding, accessoires }: Uiterlijk, feest: 'kerst' | 'koningsdag', toeval: Toeval) {
@@ -100,6 +102,6 @@ export function willekeurigUiterlijk(toeval: Toeval, wensen: Wensen = {}): Uiter
     accessoires: kiesAccessoires(toeval, lijf, { koud }, palet),
   };
   if (bedekt) uiterlijk.accessoires.hoed.soort = 'geen';
-  if (feest && !bedekt && toeval() < 0.4) verkleed(uiterlijk, feest, toeval);
+  if (feest && !bedekt && toeval() < MEEDOEN[feest]) verkleed(uiterlijk, feest, toeval);
   return uiterlijk;
 }

@@ -1,5 +1,5 @@
 import { Component, type ReactNode } from 'react';
-import { Melding } from '@/components/Melding';
+import { Pauze } from '@/components/Pauze';
 import { Schermkop } from '@/components/Schermkop';
 import { LaadFout, vergeetMislukte } from './laadLater';
 
@@ -10,58 +10,76 @@ interface Props {
   children: ReactNode;
 }
 
-interface Staat {
-  fout: unknown;
-  pogingen: number;
-}
+const WACHT_MS = 10_000;
+const MAX_VANZELF = 3;
 
-const isOffline = () => !navigator.onLine;
+/** Zonder cache, zodat het antwoord echt van het internet komt. */
+const isBereikbaar = () => fetch(location.href, { cache: 'no-store' }).then(({ ok }) => ok, () => false);
 
-/** Staat er een nieuwe versie online, dan bestaan de oude bestanden niet meer. Alleen herladen helpt dan. */
-async function herlaadAlsHetKan() {
-  const pagina = await fetch(location.href, { cache: 'no-store' }).catch(() => null);
-  if (pagina?.ok) location.reload();
+function omschrijf(fout: unknown) {
+  if (!(fout instanceof LaadFout)) return { titel: 'Dit lukt nu niet', uitleg: 'Er ging iets mis in dit scherm.' };
+  const titel = navigator.onLine ? 'Even geen verbinding' : 'Geen internet';
+  return { titel, uitleg: 'Dit scherm heeft internet nodig. Zodra dat er weer is, gaan we vanzelf verder.' };
 }
 
 /** Vangt fouten van één scherm op. De rest van de app, en dus je reis, blijft gewoon staan. */
-export class Schermvangnet extends Component<Props, Staat> {
-  override state: Staat = { fout: null, pogingen: 0 };
+export class Schermvangnet extends Component<Props, { fout: unknown }> {
+  override state: { fout: unknown } = { fout: null };
+  private klok: ReturnType<typeof setInterval> | undefined;
+  private vanzelf = 0;
+  private getikt = false;
 
   static getDerivedStateFromError(fout: unknown) {
     return { fout };
   }
 
-  override componentDidMount() {
-    addEventListener('online', this.bijVerbinding);
-  }
-
   override componentDidCatch(fout: unknown) {
     vergeetMislukte();
-    if (fout instanceof LaadFout && this.state.pogingen > 0) void herlaadAlsHetKan();
+    if (!(fout instanceof LaadFout)) return;
+    // Staat er een nieuwe versie online, dan bestaan de oude bestanden niet meer. Alleen herladen helpt dan.
+    if (this.getikt) void isBereikbaar().then((kan) => kan && location.reload());
+    this.getikt = false;
+    this.wacht();
   }
 
   override componentWillUnmount() {
-    removeEventListener('online', this.bijVerbinding);
+    this.stopWachten();
   }
 
-  bijVerbinding = () => {
-    if (this.state.fout instanceof LaadFout) this.opnieuw();
+  wacht() {
+    this.stopWachten();
+    addEventListener('online', this.verder);
+    if (this.vanzelf >= MAX_VANZELF) return;
+    this.klok = setInterval(() => void isBereikbaar().then((kan) => kan && this.klok && this.verder()), WACHT_MS);
+  }
+
+  stopWachten() {
+    clearInterval(this.klok);
+    this.klok = undefined;
+    removeEventListener('online', this.verder);
+  }
+
+  verder = () => {
+    this.vanzelf += 1;
+    this.stopWachten();
+    this.setState({ fout: null });
   };
 
-  opnieuw = () => this.setState(({ pogingen }) => ({ fout: null, pogingen: pogingen + 1 }));
+  opnieuw = () => {
+    this.getikt = true;
+    this.stopWachten();
+    this.setState({ fout: null });
+  };
 
   override render() {
     const { fout } = this.state;
-    if (!fout) return this.props.children;
-    const laden = fout instanceof LaadFout;
-    const offline = laden && isOffline();
-    const reden = laden ? 'Dit scherm laden lukt nu niet.' : 'Er ging iets mis in dit scherm.';
+    const { onTerug, metReis, children } = this.props;
+    if (!fout) return children;
+    const { titel, uitleg } = omschrijf(fout);
     return (
       <section>
-        <Schermkop titel={offline ? 'Geen internet' : 'Dit lukt nu niet'} onTerug={this.props.onTerug} />
-        <Melding soort="fout" actie={{ label: 'Opnieuw', onKlik: this.opnieuw }}>
-          {offline ? 'Je hebt nu geen internet.' : reden}{this.props.metReis && ' Je reis is er nog: ga terug om hem te zien.'}
-        </Melding>
+        <Schermkop titel={titel} onTerug={onTerug} />
+        <Pauze uitleg={uitleg} terug={{ label: metReis ? 'Terug naar je reis' : 'Terug', onKlik: onTerug }} onOpnieuw={this.opnieuw} />
       </section>
     );
   }

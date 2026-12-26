@@ -99,10 +99,10 @@ const werksoort = een<Werksoort>({
   ...({ controles: 1, "schermfoto's maken": 1, 'app bouwen': 1 } as const),
   ...({ 'looproutes doorrekenen': 1, 'stemmen maken': 1, overig: 1 } as const),
 });
-const computer = vorm({
-  ...{ tijd, kernen: maat(1024, 1), belasting: maat(1e5), geheugen: ruimte, schijf: ruimte, rij: maat(1e4) },
-  ...{ soorten: rij(vorm({ naam: werksoort, deel: maat(2) }), 10), uur: rij(vast(tijd, maat(1e5)), 200) },
-});
+const computer = vorm(
+  { tijd, kernen: maat(1024, 1), belasting: maat(1e5), geheugen: ruimte, schijf: ruimte },
+  { rij: maat(1e4), soorten: rij(vorm({ naam: werksoort, deel: maat(2) }), 10), uur: rij(vast(tijd, maat(1e5)), 200) },
+);
 
 const vers = vorm(
   {

@@ -29,17 +29,17 @@ test('zonder internet blijft de reis staan, met een terugknop, en laadt het sche
 
   expect(await screen.findByRole('heading', { name: 'Geen internet' })).toBeTruthy();
   expect(screen.getByText('Mijn reis, spoor 5')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Terug' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Terug naar je reis' }));
   expect(onTerug).toHaveBeenCalledOnce();
 
-  await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Opnieuw' })));
+  await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Opnieuw proberen' })));
   expect(await screen.findByText('De kaart')).toBeTruthy();
 });
 
 test('gaat vanzelf verder als het internet terug is', async () => {
   const haal = vi.fn().mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValue(Kaart);
   await toon(laadLater(haal));
-  await screen.findByRole('alert');
+  await screen.findByRole('button', { name: 'Terug naar je reis' });
   await act(async () => void fireEvent(window, new Event('online')));
   expect(await screen.findByText('De kaart')).toBeTruthy();
 });
@@ -48,7 +48,7 @@ test('een fout in het scherm zelf krijgt een andere uitleg', async () => {
   await toon(() => {
     throw new Error('kapot');
   });
-  expect((await screen.findByRole('alert')).textContent).toContain('Er ging iets mis in dit scherm.');
+  expect(await screen.findByText('Er ging iets mis in dit scherm.')).toBeTruthy();
 });
 
 test('klaarzetten dat mislukt, staat een latere poging niet in de weg', async () => {
@@ -57,4 +57,18 @@ test('klaarzetten dat mislukt, staat een latere poging niet in de weg', async ()
   await Scherm.alvast();
   await toon(Scherm);
   expect(await screen.findByText('De kaart')).toBeTruthy();
+});
+
+test('kijkt zelf of er weer verbinding is als de telefoon niets meldt', async () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+  const bereik = vi.fn().mockRejectedValueOnce(new TypeError('weg')).mockResolvedValue(new Response('ok'));
+  vi.stubGlobal('fetch', bereik);
+  const haal = vi.fn().mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValue(Kaart);
+  await toon(laadLater(haal));
+  await act(async () => void vi.advanceTimersByTime(10_000));
+  expect(haal).toHaveBeenCalledOnce();
+  await act(async () => void vi.advanceTimersByTime(10_000));
+  expect(await screen.findByText('De kaart')).toBeTruthy();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
 });

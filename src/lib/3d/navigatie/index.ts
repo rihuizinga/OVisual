@@ -3,6 +3,7 @@ export { maakNavigatie, type RustigeNavigatie } from './maakNavigatie';
 export { liftBij, type Lift, type Liftrit } from './lopers/liftrit';
 export { beginRoute, type Loper, type Voortgang } from './lopers/loper';
 export { volgRoute } from './lopers/volgRoute';
+export type { Traptreden } from './treden';
 export { hoogteVanNiveau, hoogteVanPerron, hoogteVanSpoor } from './vloeren/hoogte';
 export { vloerenVanPlattegrond, type Stationstrap, type Stationsvloeren } from './vloeren/vloerenVanPlattegrond';
 export { routeMetReden, type GeenRoute, type Routeantwoord } from './uitleg';

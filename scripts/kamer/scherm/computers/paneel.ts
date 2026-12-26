@@ -30,7 +30,11 @@ function rekenkracht({ kernen, belasting }: Computer): string {
     gemiddeld <b>${aantal} ${aantal === 1 ? 'programma' : 'programma’s'}</b> tegelijk rekenen.</p>`;
 }
 
+const NIET_GEMETEN = '<p class="leeg">Niet gemeten op deze computer.</p>';
+
 function waarmee({ soorten }: Computer): string {
+  // Een lege lijst betekent dat er niets te onderscheiden was, niet dat de computer niets deed.
+  if (!soorten?.length) return NIET_GEMETEN;
   const vrij = Math.max(0, 1 - soorten.reduce((som, { deel }) => som + deel, 0));
   const regels = [...soorten, { naam: 'vrij', deel: vrij }].map(
     ({ naam, deel }) => `<span class="soort"><span>${veilig(naam)}</span><b>${Math.round(deel * 100)}%</b></span>${balk(deel)}`,
@@ -38,7 +42,8 @@ function waarmee({ soorten }: Computer): string {
   return `<p class="leeg">Deel van alle rekenkracht, op het moment van meten.</p>${lijst(regels, '')}`;
 }
 
-function wachtrij(rij: number): string {
+function wachtrij(rij: number | undefined): string {
+  if (rij === undefined) return NIET_GEMETEN;
   if (rij === 0) return '<p>Niets, alles is aan de beurt.</p>';
   return `<p>${rij === 1 ? '1 controle wacht' : `${rij} controles wachten`} op de beurt.</p>`;
 }
@@ -57,7 +62,7 @@ export function computerPaneel(naam: string, computer: Computer | undefined, wie
       <p class="leeg">Gemeten op ${datum(computer.tijd)}, ${geleden(computer.tijd, nu)}.</p>${mensen}
       ${blok('Rekenkracht', rekenkracht(computer))}${blok('Waarmee', waarmee(computer))}
       ${blok('In de wachtrij', wachtrij(computer.rij))}
-      ${blok('Het laatste uur', uurlijn(computer.uur, computer.kernen, nu))}
+      ${blok('Het laatste uur', uurlijn(computer.uur ?? [], computer.kernen, nu))}
       ${blok('Geheugen', ruimte(computer.geheugen))}${blok('Schijf', ruimte(computer.schijf))}`,
   };
 }

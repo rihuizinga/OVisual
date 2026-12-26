@@ -74,13 +74,16 @@ export function HalteInvoer({ label, veld, fout, onWijzig, onVerwijder }: Props)
         value={veld.tekst}
         onChange={(event) => typ(event.target.value)}
         onKeyDown={toets}
+        // Nog niets gekozen: laat de keuzes weer zien.
+        onFocus={() => !veld.halte && void zoek(veld.tekst)}
         onBlur={sluit}
       />
       {onVerwijder && <Verwijderknop label={label} onKlik={onVerwijder} />}
       {fout && <p id={`${id}-fout`} className={styles.fout}>{fout}</p>}
       <Suggestielijst id={id} label={label} haltes={haltes} actieveHalte={actieveHalte} open={lijstOpen} onKies={kies} />
       <p role="status" className={styles.melding}>
-        {status === 'klaar' && haltes.length === 0 && 'Geen haltes gevonden.'}
+        {lijstOpen && <span className="alleen-voorlezen">{haltes.length} {haltes.length === 1 ? 'halte' : 'haltes'} gevonden</span>}
+        {status === 'klaar' && haltes.length === 0 && !fout && 'Geen haltes gevonden.'}
         {status === 'fout' && 'Haltes zoeken lukt nu niet. Probeer het opnieuw.'}
       </p>
     </div>

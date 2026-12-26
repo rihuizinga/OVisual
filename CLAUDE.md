@@ -17,8 +17,12 @@ Vite + React + TypeScript, met een kleine Hono-server.
 - `src/services/ov/`: enige toegang tot OV-data (`types.ts`, `ovService.ts`, `mock/`, `api/`)
 - `src/components/`: gedeelde onderdelen
 - `src/lib/`: algemene hulpfuncties
-- `src/lib/3d/`: gedeelde 3D-bouwstenen: `trein/`, `omgeving/`, `licht/`, `spoor/`, `station/`, `lopen/` (rondlopen) en
-  `mensen/` (figuren, gedrag, gesprekken)
+- `src/lib/3d/`: gedeelde 3D-bouwstenen, zoals `wereld/`, `station/`, `trein/`, `navigatie/`, `personage/`, `winkel/`, `fiets/`,
+  `omgeving/`, `materiaal/` (vloeren) en `geluid/`. Afspraken, eigenaren en gedeelde types: `docs/wereld.md`
+- `src/lib/gesprek/` en `src/gesprekken/`: regels en teksten van de gesprekken
+- `src/proef/` en `proef.html`: proefbank om één onderdeel te bekijken; komt niet in de productieversie
+- `e2e/`: proeven die de app in een browser bedienen; wat getest is staat in `docs/testplan.md`
+- `scripts/kamer/`: de huiskamer, een besloten werkplaats. Mag nooit in de openbare app terechtkomen
 - `src/services/`: externe data voor de app; `ov/` via onze server, `plaats/` rechtstreeks van het Kadaster
 - `src/styles/`: kleuren, ruimtes en basisstijl
 - `server/`: haalt externe data op (`ns/`, `pdok/`, `osm/`), bewaart die kort en houdt sleutels geheim.
@@ -42,7 +46,7 @@ Tussen stations binnen 40 km vragen we beide en laten we weg wat omslachtiger is
 - `ritmodel.ts` (puur, getest) bepaalt plek en snelheid. Gemeten posities zijn op zo'n 200 tot 500 meter nauwkeurig: we
   sturen rustig bij, nooit achteruit. Zonder recente meting volgt de trein de dienstregeling, en dat staat er dan bij.
 - `verte.ts` schuift het middelpunt van de wereld mee; `landschap.ts` bouwt en ruimt blokken spoor van 300 meter.
-- `src/lib/3d/trein/rijdendeTrein.ts` buigt de trein op de grafische kaart langs het spoor.
+- De trein is `bouwTreinwereld` uit `src/lib/3d/trein/`, dezelfde als op het station; hij buigt op de grafische kaart mee met het spoor.
 
 ## Borden
 
@@ -141,9 +145,20 @@ NS (`https://gateway.apiportal.ns.nl/`, header `Ocp-Apim-Subscription-Key`):
 - Bouw één feature per keer en laat `npm run check` slagen voor je verdergaat.
 - Servercode draait direct in Node: importeer lokale bestanden met `.ts`-extensie.
 
+Geleerd in sprint 1:
+- Test lopen altijd met de echte navigatie over de hele route, van elke plek naar elke plek. Een route die bestaat, is nog niet gelopen.
+- Maakt een wijziging een veld van een gedeeld type verplicht, pas dan alle gebruikers aan of maak het eerst optioneel.
+- Controleer bij het samenvoegen van meer takken eerst de types van het geheel; losse takken kunnen elk goed zijn en samen niet.
+- Beoordeel beelden op ooghoogte (1,70 m) en vraag de camerahoogte op; een kijkbank kan ongemerkt hoger staan.
+- Een test leest de klok één keer en kiest zelf een vrije poort.
+- Alles wat een keurmeester blokkerend vindt, krijgt een eigen test voordat het klaar heet.
+
 ## Online
 - Website: GitHub Pages; `.github/workflows/pages.yml` zet elke push naar `main` online als `npm run check` slaagt. De GitHub-variabele `SERVER_ADRES`
   is het openbare adres van de server en komt als `VITE_SERVER` in de website. Dat is geen geheim.
+- Zonder internet openen: `scripts/offline/` maakt `sw.js`. Die bewaart alleen eigen bestanden, nooit reistijden, en vraagt de pagina altijd
+  eerst aan internet. Uitzetten: zet de GitHub-variabele `OFFLINE` op `nee` en draai de workflow opnieuw; `sw.js` ruimt zichzelf dan op.
+  Verander nooit het adres van `sw.js`.
 - Server: Render, ingesteld in `render.yaml`. `NS_API_KEY` staat alleen in het dashboard van Render.
 - Treintekeningen zijn van NS en staan online aan, op verzoek van de eigenaar van de app. Toestemming van NS is niet
   gevonden; met `TREINBEELDEN=nee` in `render.yaml` gaan ze uit.

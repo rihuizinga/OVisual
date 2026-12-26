@@ -38,11 +38,25 @@ Vloeren staan in `docs/vloeren.md`.
 
 ## Straten
 
-`bouwStraat` uit `src/lib/3d/omgeving/straat` legt echte grond om het station: `Gronddeel[]` erin, een groep vlakken eruit. Dit draait nog alleen op de
-proefpagina (`/proef.html?stuk=omgeving&grond=<adres>`), want de server levert deze gegevens nog niet.
+`maakBuitengrond` uit `src/lib/3d/omgeving/straat` legt echte grond in een cirkel van 150 meter rond de wandelaar. Daarbuiten ligt de
+luchtfoto. Dit draait nog alleen op de proefpagina (`/proef.html?stuk=omgeving&grond=<adres>`).
+
+```ts
+const grond = maakGrond(midden, trapgaten, vraagBeeld);          // wacht tot grond.foto er is, anders missen de straten hun tint
+const straat = maakBuitengrond({
+  grond, midden, vraagBeeld, begin: [x, z],
+  kaart: [...wegdelen, ...terrein],                               // zoals /api/wegdelen en /api/terrein ze geven
+  openingen: [...trapgaten, randVanStationsvloer],                // elke vorm mag, in meters rond het midden
+});
+scene.add(grond.groep, straat.groep);
+straat.volg([x, z]);                                              // elk beeld; rekent pas opnieuw na 25 meter
+voet.y = straat.hoogteOp(x, z);                                   // stoep 0, rijbaan 8 centimeter lager
+straat.opruimen();
+```
 
 - Bron: BGT van het Kadaster. `grondsoort.ts` kiest de vloer bij wat de kaart weet; is de bestrating onbekend, dan komt er een gewone tegel.
-- De tint per stuk komt uit de luchtfoto, behalve waar die in de schaduw ligt. Van 140 tot 320 meter loopt de vloer over in de foto.
+- De tint per stuk komt uit de luchtfoto, behalve waar die in de schaduw ligt. In de laatste 30 meter van de
+  cirkel loopt de vloer over in de foto. Stoepranden en putten staan er alleen tot 60 meter.
 - Stoepranden en kademuren staan waar twee buren op een ander peil precies dezelfde zijde delen. Dun grenzen daarom altijd samen uit
   met `vereenvoudig` uit `src/lib/wegen/grenzen.ts`; doe je dat per vlak, dan ontstaan er kieren en verdwijnen de randen.
 - De rijbaan ligt 8 centimeter onder de stoep. Die ligt op nul, want daar lopen mensen. De hoogte van de stoeprand en het water zijn geschat.

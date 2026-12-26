@@ -62,3 +62,15 @@ straat.opruimen();
 - De rijbaan ligt 8 centimeter onder de stoep. Die ligt op nul, want daar lopen mensen. De hoogte van de stoeprand en het water zijn geschat.
 - Ook de voet van gebouwen en muren doet mee, anders vallen er gaten waar het 3D-gebouw smaller is dan op de kaart.
 - Plekken van putten, kolken en bomen zijn echt; de maat van een boomspiegel is een gewone maat. Wegmarkering staat niet in de kaart.
+
+## Vakken
+
+`vakken.ts` knipt elke gebouwtegel in vakken, zodat alleen wordt getekend wat in beeld of in de schaduw valt. Drie vakken van midden tot
+rand is de middenweg tussen driehoeken en losse tekenopdrachten. Gemeten op het stationsplein van Delft, 390 bij 844, met schaduw:
+
+| Vakken van midden tot rand | Driehoeken | Tekenopdrachten |
+| --- | --- | --- |
+| niet geknipt | 798 duizend | 88 |
+| 2 | 462 duizend | 221 |
+| 3 | 378 duizend | 314 |
+| 4 | 352 duizend | 442 |

@@ -10,8 +10,8 @@ export interface Liftplan {
   v: number;
   u: number;
   sporen?: readonly string[];
-  /** Van boven naar beneden. `kant` is de zijde van de deur: -1 naar lagere v, 1 naar hogere v. */
-  stops: readonly { y: number; kant: 1 | -1; vloer: string }[];
+  /** Van boven naar beneden. `kant` is de zijde van de deur: -1 naar lagere v, 1 naar hogere v. `naam` staat op de knop. */
+  stops: readonly { y: number; kant: 1 | -1; vloer: string; naam?: string }[];
   /** Tot hier loopt de schacht door. */
   top: number;
 }

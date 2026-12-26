@@ -10,6 +10,8 @@ const [HALF_V, HALF_U] = [SCHACHT[0] / 2, SCHACHT[1] / 2];
 
 /** Naam van een verdieping zoals je hem op de knop zou lezen. */
 function verdieping({ stops, sporen = [] }: Liftplan, i: number): string {
+  const { naam } = stops[i]!;
+  if (naam) return `Naar ${naam}`;
   if (i === 0) return 'Naar de uitgang';
   return i === stops.length - 1 ? `Naar spoor ${sporen.join(' en ')}` : 'Naar de tussenverdieping';
 }

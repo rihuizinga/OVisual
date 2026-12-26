@@ -2,10 +2,10 @@ import type { Loopwensen, Plaats } from '../wereld/typen';
 import type { Vloerdeel } from './cellen';
 import type { Looppunt, Looppunten } from './looppunten';
 import { isDoorgang, isTrap, MAX_STAP_M } from './staan';
-import { vakVan } from './vakken';
+import { sleutel, vakVan } from './vakken';
 import type { Werk } from './werk';
 import { poortmaat } from './vloeren/poort';
-import { isOpen, isRijbaan, maakZoektocht, vloerfactor, type Deurvraag, type Plekvraag, type Zoekwijze } from './zoektocht';
+import { isOpen, isRijbaan, maakZoektocht, vloerfactor, type Deurvraag, type Plekvraag, type Schatting, type Zoekwijze } from './zoektocht';
 import type { Etappe, Kosten, maakVloergraaf } from './vloergraaf';
 
 /** Zo dicht bij begin, eind of een open deur mag je op de perronrand komen. */
@@ -17,6 +17,8 @@ const ZOEK_VAKKEN = 2;
 const EILAND = 12;
 /** Zo smal kun je je even maken. */
 const SMAL_M = 0.15;
+/** Zo vaak proberen we andere vloeren voor we over alles tegelijk zoeken. */
+const POGINGEN = 4;
 
 const afstand2 = (a: Plaats, x: number, z: number) => (a.x - x) ** 2 + (a.z - z) ** 2;
 
@@ -57,16 +59,21 @@ function dichtstbij(punten: Looppunten, plek: Looppunt, mag: Vloervraag, metKaar
 
 /** Op de perronrand kom je alleen bij het begin, het eind of een open deur. */
 function magKrap(punten: Looppunten, van: Plaats, naar: Plaats, mag: Vloervraag): Plekvraag {
-  const bijDeur = (x: number, z: number) => {
+  /** Punten in een open deur, vlak bij dit vak: per vraag één keer uitgezocht. */
+  const perVak = new Map<number, Looppunt[]>();
+  const inDeuren = (ix: number, iz: number) => {
+    const bekend = perVak.get(sleutel(ix, iz));
+    if (bekend) return bekend;
+    const uit: Looppunt[] = [];
     for (let dx = -2; dx <= 2; dx++) {
       for (let dz = -2; dz <= 2; dz++) {
-        for (const punt of punten.bij(vakVan(x) + dx, vakVan(z) + dz)) {
-          if (punt.deel.isDeur && isOpen(punt, mag) && afstand2(punt, x, z) < BIJ_DEUR_M ** 2) return true;
-        }
+        uit.push(...punten.bij(ix + dx, iz + dz).filter((punt) => punt.deel.isDeur && isOpen(punt, mag)));
       }
     }
-    return false;
+    perVak.set(sleutel(ix, iz), uit);
+    return uit;
   };
+  const bijDeur = (x: number, z: number) => inDeuren(vakVan(x), vakVan(z)).some((punt) => afstand2(punt, x, z) < BIJ_DEUR_M ** 2);
   return (x, z) => afstand2(van, x, z) < BIJ_EIND_M ** 2 || afstand2(naar, x, z) < BIJ_EIND_M ** 2 || bijDeur(x, z);
 }
 
@@ -111,25 +118,39 @@ function* trekRecht(punten: Looppunten, weg: Looppunt[], krapMag: Plekvraag, mag
 /** `zonderLiften`: voor wie te lang op de lift stond te wachten. */
 export type Wensen = Loopwensen & { zonderLiften?: boolean };
 
-export function maakRoutezoeker(punten: Looppunten, zoekVloeren: ReturnType<typeof maakVloergraaf>, zonderKaart: () => void) {
+/** Meters die nog te gaan zijn over deze reeks vloeren. */
+function langsEtappes(etappes: readonly Etappe[], kosten: Kosten): Schatting {
+  const perDeel = new Map<Vloerdeel, Etappe[]>();
+  for (const etappe of etappes) perDeel.set(etappe.deel, [...(perDeel.get(etappe.deel) ?? []), etappe]);
+  return ({ deel, x, z }) => {
+    let laagst = Infinity;
+    // Een drempel of poortje ligt midden in een andere vloer: daar mag je onderweg altijd overheen.
+    const hier = perDeel.get(deel) ?? (deel.isDeur && kosten(deel) < Infinity ? etappes : []);
+    for (const { uit, rest } of hier) laagst = Math.min(laagst, Math.hypot(uit.x - x, uit.z - z) + rest);
+    return laagst;
+  };
+}
+
+type Vloergraaf = ReturnType<typeof maakVloergraaf>;
+
+export function maakRoutezoeker(punten: Looppunten, { zoekVloeren, verdeel }: Vloergraaf, zonderKaart: () => void) {
   const zoek = maakZoektocht(punten);
 
-  /** Eerst grof over de vloeren, dan precies over de looppunten. Blijkt een overgang te smal, dan zoeken we over alle vloeren. */
+  /**
+   * Eerst grof over de vloeren, dan precies over de looppunten. Loopt dat stuk op een hek midden op een vloer, dan weten we
+   * dat voortaan en kiezen we andere vloeren. Helpt dat niet, dan zoeken we over alle vloeren.
+   */
   function* zoekWeg(begin: Looppunt, eind: Looppunt, krapMag: Plekvraag, kosten: Kosten, wijze: Zoekwijze): Werk<boolean> {
     const mag: Deurvraag = (deur) => kosten(deur) < Infinity;
-    const etappes = yield* zoekVloeren(begin, begin.deel, eind, eind.deel, kosten);
-    if (!etappes) return false;
-    const perDeel = new Map<Vloerdeel, Etappe[]>();
-    for (const etappe of etappes) perDeel.set(etappe.deel, [...(perDeel.get(etappe.deel) ?? []), etappe]);
-    const viaEtappes = ({ deel, x, z }: Looppunt) => {
-      let laagst = Infinity;
-      // Een drempel of poortje ligt midden in een andere vloer: daar mag je onderweg altijd overheen.
-      const hier = perDeel.get(deel) ?? (deel.isDeur && kosten(deel) < Infinity ? etappes : []);
-      for (const { uit, rest } of hier) laagst = Math.min(laagst, Math.hypot(uit.x - x, uit.z - z) + rest);
-      return laagst;
-    };
+    for (let poging = 0; poging < POGINGEN; poging++) {
+      const etappes = yield* zoekVloeren(begin, eind, kosten);
+      if (!etappes && poging === 0) return false;
+      if (!etappes) break;
+      if (yield* zoek(begin, eind, krapMag, langsEtappes(etappes, kosten), mag, wijze)) return true;
+      for (const { deel } of etappes) yield* verdeel(deel);
+    }
     const hemelsbreed = (punt: Looppunt) => (kosten(punt.deel) === Infinity ? Infinity : Math.hypot(punt.x - eind.x, punt.z - eind.z));
-    return (yield* zoek(begin, eind, krapMag, viaEtappes, mag, wijze)) || (yield* zoek(begin, eind, krapMag, hemelsbreed, mag, wijze));
+    return yield* zoek(begin, eind, krapMag, hemelsbreed, mag, wijze);
   }
 
   return function* zoekRoute(

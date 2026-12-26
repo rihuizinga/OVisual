@@ -81,6 +81,8 @@ function telt(deel: Vloerdeel, deuren: Deuren): boolean {
 }
 
 function botst<K>(cellen: Cellen<K>, x: number, z: number, y: number, straal: number): boolean {
+  const midden = cellen.bij(vakVan(x), vakVan(z));
+  if (midden && straal < VAK_M && cellen.rondom(midden).kaal) return false;
   for (let ix = vakVan(x - straal); ix <= vakVan(x + straal); ix++) {
     for (let iz = vakVan(z - straal); iz <= vakVan(z + straal); iz++) {
       for (const { hindernis, vlak } of cellen.bij(ix, iz)?.hindernissen ?? []) {
@@ -94,6 +96,8 @@ function botst<K>(cellen: Cellen<K>, x: number, z: number, y: number, straal: nu
 
 /** Snelle uitkomst: alle vakken binnen `ver` liggen helemaal op dezelfde vloer als waar je staat. */
 function middenOp<K>(cellen: Cellen<K>, x: number, z: number, ver: number, deel: Vloerdeel): boolean {
+  const midden = cellen.bij(vakVan(x), vakVan(z));
+  if (midden && ver < VAK_M && cellen.rondom(midden).vol.includes(deel)) return true;
   for (let ix = vakVan(x - ver); ix <= vakVan(x + ver); ix++) {
     for (let iz = vakVan(z - ver); iz <= vakVan(z + ver); iz++) {
       const cel = cellen.bij(ix, iz);
@@ -115,7 +119,8 @@ function maakScheiding<K>(cellen: Cellen<K>, ligtVloer: Ligt): Staan['gescheiden
   const bijDeur = (a: Staplek, b: Staplek) => {
     for (let ix = vakVan(Math.min(a.x, b.x)); ix <= vakVan(Math.max(a.x, b.x)); ix++) {
       for (let iz = vakVan(Math.min(a.z, b.z)); iz <= vakVan(Math.max(a.z, b.z)); iz++) {
-        if (cellen.bij(ix, iz)?.delen.some((deel) => deel.isDeur && kanDicht(deel))) return true;
+        const cel = cellen.bij(ix, iz);
+        if (cel && cellen.rondom(cel).deur) return true;
       }
     }
     return false;

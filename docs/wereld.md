@@ -67,6 +67,11 @@ Elk geluid hoort bij iets wat je kunt zien, op de plek waar het gebeurt, en verd
 - Kleding komt uit een vaste kast: nieuwe vormen maken kost te veel tijd midden in beeld.
 - Reizigers hebben samen hooguit één vraag tegelijk bij de navigatie open; de speler gaat zo nooit achter een rij staan.
 - `test/tienMinuten.ts` speelt tien minuten op Delft. Verander je iets aan het lopen, probeer dan ook andere reeksen.
+- Poortjes (`gang/poortjes.ts`): iedereen checkt in, één per poortje, in dezelfde rij als de speler
+  (`poorten`). In een groep zoekt ieder zijn eigen poortje.
+- Treinen (`trein/`): eerst eruit, dan één voor één erin, en na het fluitje niemand meer. Een groep gaat samen of blijft samen staan.
+  De halte geeft haar treinen aan `maakReizigers({ treinen })` en krijgt met `bijTreinen()` terug wie er bij de deuren is.
+  Wie in de trein zit, schuift mee met de trein en loopt niet. Een gesprek stopt als de trein van die persoon er is.
 - Praten (`praat/`): wie je aanspreekt met de knop "Praat", blijft staan tot je weggaat. De verhalen staan in `src/gesprekken`; bestemming en
   vertraging daarin komen alleen uit echte vertrektijden. Je hoort één zin tegelijk om je heen, en nooit iets terwijl je zelf praat.
 - Bekijken: `/proef.html?stuk=reizigers&plek=hal`.

@@ -55,12 +55,20 @@ function strijkGlad(punten: Punt[], past: (punt: Punt) => boolean): Punt[] {
   return uit;
 }
 
+/** Hoe moeilijk elk vak is, één keer uitgerekend per kaart: er rijden veel fietsers over dezelfde straten. */
+const kaarten = new WeakMap<Rijvlak['soort'], Float32Array>();
+function moeitekaart(soort: Rijvlak['soort'], vakken: number) {
+  const kaart = kaarten.get(soort) ?? new Float32Array(vakken).fill(-1);
+  kaarten.set(soort, kaart);
+  return kaart;
+}
+
 /** Prettigste weg om te fietsen, over fietspaden en straten. `null` als er geen aaneengesloten weg bekend is. */
 export function zoekRijroute({ soort, straal }: Rijvlak, van: Punt, naar: Punt): Punt[] | null {
   const breed = Math.ceil((straal * 2) / VAK_M);
   const midden = (vak: number): Punt => [((vak % breed) + 0.5) * VAK_M - straal, (Math.floor(vak / breed) + 0.5) * VAK_M - straal];
   const vakVan = ([x, z]: Punt) => Math.floor((z + straal) / VAK_M) * breed + Math.floor((x + straal) / VAK_M);
-  const moeite = new Float32Array(breed * breed).fill(-1);
+  const moeite = moeitekaart(soort, breed * breed);
   const prijsVan = (vak: number) => {
     if (moeite[vak]! >= 0) return moeite[vak]!;
     const [x, z] = midden(vak);
@@ -77,6 +85,7 @@ export function zoekRijroute({ soort, straal }: Rijvlak, van: Punt, naar: Punt):
   if (!(begin >= 0 && eind >= 0 && begin < breed * breed && eind < breed * breed)) return null;
   const kosten = new Float64Array(breed * breed).fill(Infinity);
   const vorige = new Int32Array(breed * breed).fill(-1);
+  const gehad = new Uint8Array(breed * breed);
   const [ex, ez] = midden(eind);
   const hoop = maakHoop();
   kosten[begin] = 0;
@@ -84,9 +93,11 @@ export function zoekRijroute({ soort, straal }: Rijvlak, van: Punt, naar: Punt):
   while (!hoop.leeg()) {
     const vak = hoop.pak();
     if (vak === eind) break;
+    if (gehad[vak]) continue;
+    gehad[vak] = 1;
     for (const [dx, dz] of BUREN) {
       const buur = vak + dz * breed + dx;
-      if (buur < 0 || buur >= breed * breed) continue;
+      if (buur < 0 || buur >= breed * breed || gehad[buur]) continue;
       const prijs = kosten[vak]! + Math.hypot(dx, dz) * prijsVan(buur);
       if (prijs >= kosten[buur]! || !isHeel(vak, dx, dz)) continue;
       [kosten[buur], vorige[buur]] = [prijs, vak];

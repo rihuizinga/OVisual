@@ -73,7 +73,7 @@ function bouwVast(maat: Maat, opstelling: ReturnType<typeof maakOpstelling>, mat
   const b = maakBouwsel();
   const hindernissen = [...bouwSchil(b, maat, opstelling), ...bouwRekken(b, opstelling)];
   const mesh = new THREE.Mesh(b.klaar(), materiaal);
-  mesh.receiveShadow = true;
+  mesh.castShadow = mesh.receiveShadow = true;
   return { mesh, hindernissen };
 }
 

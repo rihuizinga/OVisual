@@ -7,7 +7,7 @@ import { Bouwer, kleur } from './bouwer';
 /** Tot hier zie je stoelen in detail; verderop alleen hun vorm. */
 export const DICHTBIJ_M = 25;
 /** NS-blauw in de tweede klas, rood in de eerste. */
-const BEKLEDING = { 1: new THREE.Color('#8a4148'), 2: new THREE.Color('#43598c') };
+const BEKLEDING = { 1: new THREE.Color('#6d3239'), 2: new THREE.Color('#3a4765') };
 const VOL = kleur('#ffffff');
 const DONKER = kleur('#ffffff', 0.62);
 const STEUN = kleur('#ffffff', 0.42);

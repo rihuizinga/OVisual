@@ -116,9 +116,14 @@ export function zoekPlekken(opzet: Opzet): Winkelplekken & { zelfscan: boolean }
   };
   const maakt = maat.soort === 'koffie' || maat.soort === 'bakker';
   const ophalen = balie && maakt ? staVoor(balie, ophaalRechts(balie), balie.diep + 0.42) : null;
+  const zoekPost = () => {
+    const posten = kies([sluis?.half ?? 0, (sluis?.z ?? 0) - 1], 2);
+    // Is er nergens anders plek, dan staat het personeel waar anders de laatste in de rij zou staan.
+    return posten.length > 0 || rij.length < 2 ? posten : rij.splice(-1);
+  };
   const personeel = balie
     ? [achterBalie(balie, kassaRechts(balie)), achterBalie(balie, ophaalRechts(balie))]
-    : kies([sluis?.half ?? 0, (sluis?.z ?? 0) - 1], 2).map((p) => stand(p, naar(p, punt(eerste))));
+    : zoekPost().map((p) => stand(p, naar(p, punt(eerste))));
   return {
     binnen, buiten, poort, kassa, zelfscan, personeel, ophalen,
     rij: rij.map((p, i) => stand(p, naar(p, rij[i - 1] ?? punt(eerste)))),

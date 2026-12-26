@@ -7,32 +7,40 @@ import type { Werk } from './koeling';
 
 const [METAAL, PLANK, RAND] = [kleur('#3a3d41'), kleur('#f1efe9'), kleur('#fbfaf6')];
 const BORDEN: Record<string, string> = {
-  snack: 'Lekkers', lezen: 'Kranten en bladen', brood: 'Uit de oven', fruit: 'Fruit', cadeau: 'Cadeautjes', drinken: 'Drinken', vers: 'Vers',
+  snack: 'Lekkers', lezen: 'Kranten en bladen', brood: 'Uit de oven', fruit: 'Fruit', cadeau: 'Cadeautjes',
+  drinken: 'Drinken', vers: 'Vers',
 };
 
 /** Open schap: houten zijkanten, lichte planken en een lampje onder de kap. */
 export function bouwSchap({ bouw, gloed, vel, tint }: Werk, meubel: Meubel) {
   const { breed, diep, hoog, x, z, hoek, inhoud = [] } = meubel;
   const half = breed / 2;
-  const nerf = hout(vel);
+  const [nerf, overeind] = [hout(vel), hout(vel, true)];
   const wit = kleur('#ffffff');
   for (const een of [bouw, gloed]) een.zet(x, 0, z, draaiing(hoek));
   const laag = hoog < 1.6;
-  bouw.doos({ op: [0, 0, diep / 2], maat: [breed, 0.12, diep - 0.05], kleur: METAAL, zonder: ['onder', 'achter'] });
-  bouw.doos({ op: [0, 0.12, 0.01], maat: [breed, hoog - 0.12, 0.02], kleur: kleur('#e6dfd2'), zonder: ['onder'] });
+  bouw.doos({ op: [0, 0, diep / 2], maat: [breed - 0.058, 0.12, diep - 0.05], kleur: METAAL, zonder: ['onder', 'achter'] });
+  bouw.doos({ op: [0, 0.12, 0.01], maat: [breed - 0.058, hoog - 0.15, 0.02], kleur: kleur('#e6dfd2'), zonder: ['onder'] });
   for (const kant of [-1, 1]) {
     bouw.doos({
       op: [kant * (half - 0.014), 0, diep / 2], maat: [0.028, hoog, diep], kleur: wit,
-      beeld: { links: nerf, rechts: nerf, voor: nerf, boven: nerf }, zonder: ['onder'],
+      beeld: { links: overeind, rechts: overeind, voor: overeind, boven: nerf }, zonder: ['onder'],
     });
   }
-  bouw.doos({ op: [0, hoog - 0.03, diep / 2], maat: [breed, 0.03, diep], kleur: wit, beeld: { voor: nerf, boven: nerf } });
-  for (const y of plankenVan(meubel)!.hoogtes) {
-    bouw.doos({ op: [0, y - 0.014, diep / 2], maat: [breed - 0.056, 0.012, diep - 0.05], kleur: PLANK, zonder: ['achter', 'links', 'rechts'] });
-    bouw.doos({ op: [0, y - 0.044, diep - 0.038], maat: [breed - 0.056, 0.042, 0.012], kleur: RAND, zonder: ['achter', 'links', 'rechts'] });
-  }
+  const rondom = { voor: nerf, boven: nerf, links: nerf, rechts: nerf };
+  bouw.doos({ op: [0, hoog - 0.03, diep / 2], maat: [breed, 0.03, diep], kleur: wit, beeld: rondom });
+  const { hoogtes } = plankenVan(meubel)!;
+  hoogtes.forEach((y, i) => {
+    // Onder de plank erboven valt weinig licht: daar is de achterwand donkerder.
+    const [licht, donker] = [kleur('#e6dfd2', 0.95), kleur('#e6dfd2', 0.5)];
+    bouw.paneel([-half + 0.028, half - 0.028], [y, hoogtes[i + 1] ?? hoog - 0.03], 0.024, [licht, licht, donker, donker]);
+    const zonder = ['achter', 'links', 'rechts'] as const;
+    bouw.doos({ op: [0, y - 0.014, diep / 2], maat: [breed - 0.056, 0.012, diep - 0.05], kleur: PLANK, zonder });
+    bouw.doos({ op: [0, y - 0.044, diep - 0.038], maat: [breed - 0.056, 0.042, 0.012], kleur: RAND, zonder });
+  });
   if (laag) return;
-  gloed.doos({ op: [0, hoog - 0.045, diep - 0.07], maat: [breed - 0.1, 0.014, 0.03], kleur: kleur('#fff3dc', 1.2), zonder: ['boven', 'achter'] });
+  const lamp = { maat: [breed - 0.1, 0.014, 0.03] as const, kleur: kleur('#fff3dc', 1.2) };
+  gloed.doos({ op: [0, hoog - 0.045, diep - 0.07], ...lamp, zonder: ['boven', 'achter'] });
   // Bord boven het schap, in de huiskleur.
   const lang = Math.min(breed - 0.06, 1.9);
   const bh = (lang * 88) / 512;
@@ -57,7 +65,9 @@ export function bouwFruit({ bouw, vel }: Werk, { breed, diep, x, z, hoek }: Meub
     const [midden, lang] = [(van + tot) / 2, tot - van];
     bouw.doos({ op: [0, 0.5, midden], maat: [breed, y - 0.51, lang], kleur: wit, beeld: rondom, zonder: ['onder'] });
     bouw.doos({ op: [0, y - 0.06, tot - 0.01], maat: [breed, 0.075, 0.02], kleur: wit, beeld: rondom });
-    for (const kant of [-1, 1]) bouw.doos({ op: [(kant * breed) / 2, y - 0.06, midden], maat: [0.02, 0.09, lang], kleur: wit, beeld: rondom });
+    for (const kant of [-1, 1]) {
+      bouw.doos({ op: [(kant * breed) / 2, y - 0.06, midden], maat: [0.02, 0.09, lang], kleur: wit, beeld: rondom });
+    }
   }
 }
 

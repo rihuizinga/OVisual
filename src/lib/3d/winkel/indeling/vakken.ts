@@ -73,6 +73,15 @@ interface Plankdeel {
   breed: number;
   hoogte: number;
   laag: number;
+  /** Vrije hoogte boven de plank. */
+  ruimte: number;
+}
+
+/** Lage dingen liggen op elkaar: repen in een stapel, broodjes en fruit in twee lagen. */
+function stapelhoogte({ soort }: Meubel, { maat: [, ph], vorm }: Product, ruimte: number): number {
+  if (ph > 0.09 || soort === 'luikwand') return 1;
+  const rond = vorm === 'bol' || vorm === 'broodje' || vorm === 'banaan';
+  return Math.max(1, Math.min(rond ? 2 : 4, Math.floor(ruimte / ph)));
 }
 
 function maakVak(meubel: Meubel, planken: Planken, product: Product, deel: Plankdeel): Vakplek {
@@ -80,6 +89,7 @@ function maakVak(meubel: Meubel, planken: Planken, product: Product, deel: Plank
   const { id, links, breed, hoogte, laag } = deel;
   const los = meubel.soort === 'luikwand' ? 1 : Math.max(1, Math.min(MEEST_NAAST_ELKAAR, Math.floor((breed - 0.02) / (pb + TUSSEN_M))));
   const stap = Math.min(pb * 1.3, (breed - 0.02) / los);
+  const lagen = stapelhoogte(meubel, product, deel.ruimte);
   const midden = links + breed / 2;
   const voor = planken.voor - laag * (planken.terug ?? 0) - Math.max(0, pd / 2 - 0.05);
   const diepte = meubel.soort === 'luikwand' || pd < 0.02 ? 0.06 : Math.min(pd + 0.012, Math.max(0.05, voor - pd / 2 - 0.02));
@@ -93,9 +103,15 @@ function maakVak(meubel: Meubel, planken: Planken, product: Product, deel: Plank
   // Bij een koeling sta je voor het midden van de deur, ver genoeg om die open te laten zwaaien.
   const deurmidden = (Math.floor((midden + meubel.breed / 2) / DEUR_M) + 0.5) * DEUR_M - meubel.breed / 2;
   const sta = meubel.soort === 'koeling' ? deurmidden : midden;
+  // De bovenste laag eerst, want daar pak je van. Ronde dingen liggen in de kuiltjes van de laag eronder.
+  const voorste = Array.from({ length: lagen }, (_, k) => lagen - 1 - k).flatMap((op) => {
+    const aantal = product.vorm === 'bol' && op > 0 ? Math.max(1, los - 1) : los;
+    const hoger = op * product.maat[1] * (product.vorm === 'doos' ? 1 : 0.82);
+    return Array.from({ length: aantal }, (_, i) => plek(midden + (i - (aantal - 1) / 2) * stap, voor, hoogte + hoger));
+  });
   return {
-    id, product: product.id, deur: null, ruimte: los * 2, hoek: meubel.hoek, koel: meubel.soort === 'koeling',
-    voor: Array.from({ length: los }, (_, i) => plek(midden + (i - (los - 1) / 2) * stap, voor, hoogte)),
+    id, product: product.id, deur: null, ruimte: voorste.length * 2, hoek: meubel.hoek, koel: meubel.soort === 'koeling',
+    voor: voorste,
     achter: [ax - vx, az - vz], kaartje: plek(midden, rand, hoogte - 0.022), sta: staVoor(meubel, sta, planken.sta),
     ...((meubel.soort === 'achterwand' || meubel.soort === 'vitrine') && { achterBalie: true }),
   };
@@ -116,9 +132,10 @@ export function vulMeubel(meubel: Meubel, kies: ReturnType<typeof maakVoorraadli
       let [over, x] = [planken.vak - marge * 2, links + stuk * planken.vak + marge];
       for (let i = 0; i < planken.soorten && over > 0.07; i++) {
         const breed = over / (planken.soorten - i);
-        const product = kies(soort, ({ maat }) => maat[1] <= ruimte && maat[0] <= breed);
+        const past = ({ maat }: Product) => maat[1] <= ruimte && maat[0] <= breed;
+        const product = kies(soort, past) ?? inhoud.map((ander) => kies(ander, past)).find(Boolean);
         if (!product) continue;
-        vakken.push(maakVak(meubel, planken, product, { id: `${meubel.id}-${stuk}-${laag}-${i}`, links: x, breed, hoogte, laag }));
+        vakken.push(maakVak(meubel, planken, product, { id: `${meubel.id}-${stuk}-${laag}-${i}`, links: x, breed, hoogte, laag, ruimte }));
         [over, x] = [over - breed, x + breed];
       }
     });

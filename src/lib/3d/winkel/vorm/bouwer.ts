@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Beeld, Vel } from './vel';
 
 export type Punt3 = readonly [x: number, y: number, z: number];
+type Van = readonly [van: number, tot: number];
 export type Kleur = readonly [r: number, g: number, b: number];
 
 /** `maal` boven 1 is licht dat erop valt, zoals in een koeling. */
@@ -55,6 +56,11 @@ export class Bouwer {
       this.uv.push(beeld[0] + (i === 1 || i === 2 ? beeld[2] : 0), beeld[1] + (i > 1 ? beeld[3] : 0));
     });
     this.index.push(eerste, eerste + 1, eerste + 2, eerste, eerste + 2, eerste + 3);
+  }
+
+  /** Rechtop vlak dat naar voren kijkt, van `x0` tot `x1` en van `y0` tot `y1`. */
+  paneel([x0, x1]: Van, [y0, y1]: Van, z: number, tint: Kleur | readonly Kleur[], beeld?: Beeld) {
+    this.vlak([[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], tint, beeld);
   }
 
   doos({ op: [x, y, z], maat: [b, h, d], kleur: tint, beeld = {}, zonder = [] }: Doos) {

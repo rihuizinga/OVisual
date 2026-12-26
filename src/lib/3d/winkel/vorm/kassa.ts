@@ -17,8 +17,9 @@ export function bouwZelfscan({ bouw, gloed, vel, tint }: Werk, { breed, diep, x,
   for (const een of [bouw, gloed]) een.zet(x, 0, z, draaiing(hoek));
   const nerf = hout(vel);
   const kast = breed - 0.14;
+  const rondom = { voor: nerf, achter: nerf, links: nerf, rechts: nerf };
   bouw.doos({ op: [0, 0, diep / 2], maat: [kast, 0.08, diep - 0.08], kleur: DONKER, zonder: ['onder'] });
-  bouw.doos({ op: [0, 0.08, diep / 2], maat: [kast, 0.76, diep - 0.03], kleur: WIT, beeld: { voor: nerf }, zonder: ['onder'] });
+  bouw.doos({ op: [0, 0.08, diep / 2], maat: [kast, 0.76, diep - 0.03], kleur: WIT, beeld: rondom, zonder: ['onder'] });
   bouw.doos({ op: [0, 0.84, diep / 2], maat: [kast + 0.03, 0.035, diep], kleur: kleur('#e9e7e2') });
   // Scanner in het blad: donker glas met een rode streep.
   bouw.doos({ op: [-0.04, 0.875, diep - 0.16], maat: [0.24, 0.006, 0.2], kleur: DONKER, zonder: ['onder'] });
@@ -28,11 +29,13 @@ export function bouwZelfscan({ bouw, gloed, vel, tint }: Werk, { breed, diep, x,
   const { y, z: sz, breed: sb, hoog: sh, helling } = SCHERM;
   const s = Math.sin(helling);
   const [bo, bv] = [y + sh + 0.02, sz - s * sh - 0.012];
-  bouw.vlak([[-sb / 2 - 0.02, y - 0.02, sz - 0.004], [sb / 2 + 0.02, y - 0.02, sz - 0.004], [sb / 2 + 0.02, bo, bv], [-sb / 2 - 0.02, bo, bv]], DONKER);
-  bouw.doos({ op: [0, y - 0.02, sz - 0.055], maat: [sb + 0.04, sh + 0.04, 0.02], kleur: DONKER });
+  const sr = sb / 2 + 0.02;
+  bouw.vlak([[-sr, y - 0.02, sz - 0.004], [sr, y - 0.02, sz - 0.004], [sr, bo, bv], [-sr, bo, bv]], DONKER);
+  bouw.doos({ op: [0, y - 0.02, sz - 0.095], maat: [sb + 0.04, sh + 0.04, 0.02], kleur: DONKER });
   // Pinapparaat rechts, met een klein lichtje.
   bouw.doos({ op: [0.29, 0.875, diep - 0.17], maat: [0.09, 0.05, 0.13], kleur: DONKER, zonder: ['onder'] });
-  gloed.vlak([[0.255, 0.927, diep - 0.16], [0.325, 0.927, diep - 0.16], [0.325, 0.927, diep - 0.22], [0.255, 0.927, diep - 0.22]], kleur('#8fd6b4', 0.9));
+  const [pv, pa] = [diep - 0.16, diep - 0.22];
+  gloed.vlak([[0.255, 0.927, pv], [0.325, 0.927, pv], [0.325, 0.927, pa], [0.255, 0.927, pa]], kleur('#8fd6b4', 0.9));
   // Lampje bovenop dat laat zien dat hij vrij is.
   bouw.buis([0, 1.53, 0.12], 0.012, 0.16, STAAL, 6);
   gloed.buis([0, 1.69, 0.12], 0.032, 0.07, kleur('#59d98c', 1.1), 10);
@@ -54,8 +57,8 @@ export function bouwHekjes({ bouw, gloed, vel, tint }: Werk, sluis: Sluis, hoog:
   const [ux, ub] = sluis.uitgang;
   const paal = ux - ub / 2;
   bouw.doos({ op: [paal, 1.0, sluis.z - 0.03], maat: [0.13, 0.2, 0.09], kleur: DONKER });
-  gloed.vlak([[paal + 0.045, 1.05, sluis.z - 0.077], [paal - 0.045, 1.05, sluis.z - 0.077], [paal - 0.045, 1.15, sluis.z - 0.077], [paal + 0.045, 1.15, sluis.z - 0.077]],
-    kleur(tint, 1));
+  const [ol, or, oz] = [paal + 0.045, paal - 0.045, sluis.z - 0.077];
+  gloed.vlak([[ol, 1.05, oz], [or, 1.05, oz], [or, 1.15, oz], [ol, 1.15, oz]], kleur(tint, 1));
   hangWijzer({ bouw, gloed, vel, tint }, 'Ingang', sluis.ingang[0], sluis.z, hoog, 1);
   hangWijzer({ bouw, gloed, vel, tint: '#2f8f5b' }, 'Uitgang', ux, sluis.z, hoog, -1);
 }
@@ -64,7 +67,10 @@ export function bouwHekjes({ bouw, gloed, vel, tint }: Werk, sluis: Sluis, hoog:
 export function hangWijzer({ bouw, gloed, vel, tint }: Werk, tekst: string, x: number, z: number, hoog: number, kant: 1 | -1) {
   const [b, h, y] = [0.72, 0.18, Math.min(hoog - 0.35, 2.32)];
   for (const een of [bouw, gloed]) een.zet(x, 0, z, kant > 0 ? 0 : Math.PI);
-  gloed.vlak([[-b / 2, y, 0.022], [b / 2, y, 0.022], [b / 2, y + h, 0.022], [-b / 2, y + h, 0.022]], kleur('#ffffff', 0.9), wijsbord(vel, tekst, tint));
+  gloed.paneel([-b / 2, b / 2], [y, y + h], 0.022, kleur('#ffffff', 0.9), wijsbord(vel, tekst, tint));
+  gloed.vlak([[b / 2, y, -0.022], [-b / 2, y, -0.022], [-b / 2, y + h, -0.022], [b / 2, y + h, -0.022]], kleur(tint, 0.8));
   bouw.doos({ op: [0, y - 0.01, 0], maat: [b + 0.02, h + 0.02, 0.04], kleur: DONKER });
-  for (const dx of [-b * 0.4, b * 0.4]) bouw.doos({ op: [dx, y + h, 0], maat: [0.006, hoog - y - h, 0.006], kleur: DONKER, zonder: ['onder', 'boven'] });
+  for (const dx of [-b * 0.4, b * 0.4]) {
+    bouw.doos({ op: [dx, y + h, 0], maat: [0.006, hoog - y - h, 0.006], kleur: DONKER, zonder: ['onder', 'boven'] });
+  }
 }

@@ -1,26 +1,36 @@
 import * as THREE from 'three';
-import type { Deuren } from '@/lib/winkel/deuren';
 import { draaiing } from '../indeling/stelsel';
 import type { Deurplek } from '../indeling/typen';
 import { Bouwer, kleur } from '../vorm/bouwer';
 import type { Vel } from '../vorm/vel';
 import { maakVerf, type Winkellicht } from '../vorm/verf';
 
+/** Koeldeur, luikje in de muur of poortje. */
+export type Deursoort = 'koel' | 'luik' | 'poort';
+interface Deurstand {
+  stand: (id: string) => number;
+  damp: (id: string) => number;
+}
+
+const KLEUR: Record<Deursoort, string> = { koel: '#1d2023', luik: '#c9ced2', poort: '#a9b0b5' };
 const OPEN_HOEK = 1.55;
 const RAND = 0.035;
 const OMGEKEERD = new THREE.Matrix4();
 
 /** Kozijn van één bij één meter met het scharnier op nul; dunne randen vallen na het schalen goed uit. */
-function kozijn(vel: Vel, { breed, hoog }: Pick<Deurplek, 'breed' | 'hoog'>, luik: boolean) {
+function kozijn(vel: Vel, { breed, hoog }: Pick<Deurplek, 'breed' | 'hoog'>, soort: Deursoort) {
   const bouw = new Bouwer(vel);
-  const [rx, ry] = [(luik ? 0.022 : RAND) / breed, (luik ? 0.022 : RAND) / hoog];
-  const tint = luik ? kleur('#c9ced2') : kleur('#1d2023');
+  const luik = soort === 'luik';
+  const dikte = soort === 'koel' ? RAND : 0.022;
+  const [rx, ry] = [dikte / breed, dikte / hoog];
+  const tint = kleur(KLEUR[soort]);
   const dik = 0.026;
   const kanten = { kleur: tint };
   bouw.doos({ op: [0.5, 0, 0], maat: [1, ry, dik], ...kanten });
   bouw.doos({ op: [0.5, 1 - ry, 0], maat: [1, ry, dik], ...kanten });
   bouw.doos({ op: [rx / 2, ry, 0], maat: [rx, 1 - ry * 2, dik], ...kanten });
   bouw.doos({ op: [1 - rx / 2, ry, 0], maat: [rx, 1 - ry * 2, dik], ...kanten });
+  if (soort === 'poort') return bouw.maak();
   // Lange greep, of een knopje bij een luikje.
   const greep = luik ? { hoog: 0.14, y: 0.43, dik: 0.02 } : { hoog: 0.34, y: 0.33, dik: 0.018 };
   bouw.doos({ op: [1 - rx * 1.2, greep.y, 0.045], maat: [greep.dik / breed, greep.hoog, 0.018], kleur: kleur('#d5dadd') });
@@ -37,12 +47,13 @@ function reeks(vorm: THREE.BufferGeometry, verf: THREE.Material, aantal: number)
 }
 
 /** Alle glazen deuren van één winkel, in twee tekenopdrachten: kozijnen en glas. */
-export function maakDeurbeeld(plekken: readonly Deurplek[], deuren: Deuren, vel: Vel, licht: Winkellicht) {
+export function maakDeurbeeld(
+  soort: Deursoort, plekken: readonly Omit<Deurplek, 'sta'>[], deuren: Deurstand, vel: Vel, licht: Winkellicht,
+) {
   const groep = new THREE.Group();
   const eerste = plekken[0];
   if (!eerste) return { groep, ververs: () => undefined };
-  const luik = eerste.id.startsWith('luik');
-  const kozijnen = reeks(kozijn(vel, eerste, luik), maakVerf(licht, { kaart: vel.kaart, glans: 0.25 }), plekken.length);
+  const kozijnen = reeks(kozijn(vel, eerste, soort), maakVerf(licht, { kaart: vel.kaart, glans: 0.25 }), plekken.length);
   const ruit = new THREE.PlaneGeometry(1, 1).translate(0.5, 0.5, 0);
   const damp = new THREE.InstancedBufferAttribute(new Float32Array(plekken.length), 1);
   ruit.setAttribute('damp', damp);

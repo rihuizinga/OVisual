@@ -21,6 +21,8 @@ export interface Bestelling {
   id: number;
   wie: string;
   product: string;
+  /** Waar het gemaakt wordt: aan de balie of in de automaat. */
+  van: string;
   /** Seconden bezig. */
   bezig: number;
 }
@@ -33,8 +35,8 @@ export function maakBereiding() {
   const duur = (id: string) => stappenVan(id).reduce((som, stap) => som + DUUR[stap], 0);
 
   return {
-    bestel(wie: string, id: string): number {
-      wachtrij = [...wachtrij, { id: volgend, wie, product: id, bezig: 0 }];
+    bestel(wie: string, id: string, van = 'balie'): number {
+      wachtrij = [...wachtrij, { id: volgend, wie, product: id, van, bezig: 0 }];
       return volgend++;
     },
     /** Waar het apparaat nu mee bezig is, en hoe ver die stap is, van 0 tot 1. */
@@ -57,6 +59,13 @@ export function maakBereiding() {
       if (!bestelling) return null;
       klaar = klaar.filter((een) => een !== bestelling);
       return bestelling.product;
+    },
+    /** Haalt alles van deze plek op, klaar of niet. */
+    neemMee(wie: string, van: string): string[] {
+      const mijn = (bestelling: Bestelling) => bestelling.wie === wie && bestelling.van === van;
+      const mee = [...klaar, ...wachtrij].filter(mijn).map((bestelling) => bestelling.product);
+      [klaar, wachtrij] = [klaar.filter((een) => !mijn(een)), wachtrij.filter((een) => !mijn(een))];
+      return mee;
     },
     /** Iemand is weg: niet afmaken en opruimen. */
     vergeet(wie: string) {

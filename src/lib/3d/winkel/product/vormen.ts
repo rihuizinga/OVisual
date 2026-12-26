@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Vorm } from '@/lib/winkel/producten';
 
-const RONDJES = 9;
+const RONDJES = 7;
 
 /** Rond product: het plaatje loopt twee keer rond, zodat er van elke kant een etiket te zien is. `profiel` van onder naar boven. */
 function rond(profiel: readonly (readonly [straal: number, hoogte: number])[], deksel = true): THREE.BufferGeometry {
@@ -103,7 +103,7 @@ function zak(): THREE.BufferGeometry {
 
 /** Bol of brood: het plaatje ligt er van voren op. */
 function bol(plat: number): THREE.BufferGeometry {
-  const vorm = new THREE.SphereGeometry(H, 12, 8).translate(0, H, 0);
+  const vorm = new THREE.SphereGeometry(H, 10, 6).translate(0, H, 0);
   const [plek, uv] = [vorm.getAttribute('position'), vorm.getAttribute('uv')];
   for (let i = 0; i < plek.count; i++) {
     // Een brood is langer recht dan een bal.

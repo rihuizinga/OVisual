@@ -12,6 +12,8 @@ export const IN_MANDJE = 6;
 const POORT_OPEN_SEC = 4.5;
 /** Herkomst van iets dat personeel nog moet maken of pakken. */
 export const BALIE = 'balie';
+/** Herkomst van iets dat je zelf uit het koffieapparaat tapte: dat reken je daarna pas af. */
+export const AUTOMAAT = 'automaat';
 
 export type Klank = 'piep' | 'deur' | 'poort' | 'fout' | 'betaald' | 'pak' | 'koffie';
 
@@ -46,6 +48,8 @@ export interface Winkelopzet {
   rijplekken: number;
   /** Er is betaald. `mee` heb je al in handen; de rest komt later van de balie. */
   bijGekocht?: (wie: string, bon: Bon, mee: readonly string[]) => void;
+  /** Wat aan de balie betaald is, is nu opgehaald. */
+  bijOpgehaald?: (wie: string, product: string) => void;
   /** Er klonk iets, bij dit vak, deze deur of deze kassa. */
   bijKlank?: (klank: Klank, bron: string) => void;
 }
@@ -136,6 +140,21 @@ export class Winkelstaat {
     return 'gepakt';
   }
 
+  /** Zelf tappen: eerst maken, dan meenemen naar de kassa. */
+  tap(wie: string, id: string) {
+    this.bereiding.bestel(wie, id, AUTOMAAT);
+    this.klink('koffie', AUTOMAAT);
+  }
+
+  /** Neemt mee wat klaarstaat. Van de balie is het al betaald; uit de automaat nog niet. */
+  haalOp(wie: string, bestelling: number): boolean {
+    const klaar = this.bereiding.voor(wie).find(({ id }) => id === bestelling);
+    if (!klaar || (klaar.van === AUTOMAAT && !this.neemAan(wie, klaar.product, AUTOMAAT))) return false;
+    this.bereiding.haalOp(bestelling, wie);
+    if (klaar.van === BALIE) this.opzet.bijOpgehaald?.(wie, klaar.product);
+    return true;
+  }
+
   /** Terug op het schap. Wat al betaald wordt, kan niet meer terug. */
   legTerug(wie: string, dingId: number): boolean {
     const mijn = this.bezoeken.get(wie);
@@ -193,6 +212,11 @@ export class Winkelstaat {
     return terug;
   }
 
+  /** Wat aan de balie al betaald is maar nog niet is opgehaald, voor wie nu weggaat. */
+  neemBetaaldMee(wie: string): readonly string[] {
+    return this.bereiding.neemMee(wie, BALIE);
+  }
+
   /** Laat alles een stukje verder lopen; geeft terug of er iets bewoog. */
   tik(sec: number): boolean {
     const poort = this.poortNog > 0;
@@ -219,7 +243,7 @@ export class Winkelstaat {
     const gekocht = mijn.dingen.filter(({ id }) => dingen.includes(id));
     mijn.dingen = mijn.dingen.filter((ding) => !gekocht.includes(ding));
     mijn.bon = bon;
-    gekocht.filter(({ vak }) => vak === BALIE).forEach((ding) => this.bereiding.bestel(wie, ding.product));
+    gekocht.filter(({ vak }) => vak === BALIE).forEach((ding) => this.bereiding.bestel(wie, ding.product, BALIE));
     this.klink('betaald', bron);
     this.opzet.bijGekocht?.(wie, bon, gekocht.filter(({ vak }) => vak !== BALIE).map((ding) => ding.product));
   }

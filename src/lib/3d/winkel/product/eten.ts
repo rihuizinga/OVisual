@@ -97,7 +97,7 @@ export function tekenFruit({ stift, b, h, product: { id, tint: [kleur, accent] }
   }
   vak(stift, kleur, 0, 0, b, h);
   if (id === 'appel') {
-    for (let i = 0; i < 40; i++) bol(stift, i % 3 ? 'rgba(240,190,90,0.22)' : 'rgba(150,20,20,0.25)', los() * b, h * 0.5, 0.16, h * 0.5);
+    for (let i = 0; i < 40; i++) bol(stift, i % 3 ? 'rgba(240,190,90,0.1)' : 'rgba(150,20,20,0.12)', los() * b, h * 0.5, 0.4, h * 0.5);
     bol(stift, accent, b * 0.5, 0, b * 0.3, h * 0.12);
     return;
   }

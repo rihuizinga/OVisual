@@ -150,7 +150,7 @@ function wachtOpBalie(klant: Klant, { staat, plekken }: Winkelruimte): Winkelsta
   if (klaar) {
     return {
       naam: 'ophalen', doel: plekken.ophalen, gebaar: 'pakken', duur: 1,
-      doe: () => void staat.bereiding.haalOp(klaar.id, klant.id),
+      doe: () => void staat.haalOp(klant.id, klaar.id),
     };
   }
   if (!staat.bereiding.wacht(klant.id)) {

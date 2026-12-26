@@ -106,7 +106,9 @@ function supermarkt(maat: Winkelmaat): Opstelling {
     }
     rechtsVrij = begin + aantal * ZELFSCAN_M + 0.1;
   }
-  if (achter - rechtsVrij > 0.8) zetter.opzij(1, 'schap', rechtsVrij, achter, SCHAP, ['snack', 'lezen']);
+  const rek = achter - rechtsVrij > 2 ? 1.2 : 0;
+  if (achter - rechtsVrij > 0.8) zetter.opzij(1, 'schap', rechtsVrij + rek, achter, SCHAP, ['snack']);
+  if (rek) zetter.opzij(1, 'rek', rechtsVrij, rechtsVrij + rek - 0.03, SCHAP, ['lezen']);
 
   // Links van de ingang mandjes, fruit en koffie.
   const linksVrij = naast >= 1.2 ? 0.9 : past ? SLUIS_DIEP + 0.2 : 0.4;
@@ -117,7 +119,7 @@ function supermarkt(maat: Winkelmaat): Opstelling {
   const koffie = linksVrij + (naast >= 1.2 ? 0 : 0.6);
   zetter.opzij(-1, 'koffie', koffie, koffie + 1.05, { diep: 0.6, hoog: 2.1 });
   if (achter - koffie > 1.9) zetter.opzij(-1, 'schap', koffie + 1.1, achter, SCHAP, ['brood', 'fruit', 'snack']);
-  const midden: Schapsoort[][] = [['snack'], ['lezen', 'snack'], ['snack', 'brood'], ['snack']];
+  const midden: Schapsoort[][] = [['snack'], ['snack', 'fruit'], ['snack', 'brood'], ['snack']];
   if (breed >= 5.2) zetter.gondels(diep >= 6.4 ? 4 : 3.4, -rand + 1.75, rand - 1.75, midden);
   return { meubels: zetter.meubels, sluis };
 }

@@ -7,14 +7,15 @@ import { schrijf, type Beeld, type Vel } from './vel';
 export const prijskaart = (vel: Vel, id: string): Beeld => vel.beeld(`prijs ${id}`, 224, 64, (stift, b, h) => {
   const { naam, prijs } = product(id);
   vak(stift, '#ffffff', 0, 0, b, h);
-  schrijf(stift, metHoofdletter(naam), [8, 5, b * 0.56, h * 0.5], { kleur: '#2b2b31', dikte: 600, kant: 'left', regels: naam.length > 12 ? 2 : 1 });
+  const regels = naam.length > 12 ? 2 : 1;
+  schrijf(stift, metHoofdletter(naam), [8, 5, b * 0.56, h * 0.5], { kleur: '#2b2b31', dikte: 600, kant: 'left', regels });
   for (let i = 0; i < 17; i++) vak(stift, '#2b2b31', 8 + i * 4, h * 0.68, i % 3 ? 1 : 2, h * 0.22);
   schrijf(stift, euro(prijs).slice(2), [b * 0.6, 4, b * 0.37, h - 8], { kleur: '#16161a', dikte: 800 });
 });
 
 /** Verlicht bord boven een wand. */
 export const wandbord = (vel: Vel, tekst: string, vlak: string): Beeld => vel.beeld(`bord ${tekst}`, 512, 88, (stift, b, h) => {
-  vak(stift, verloop(stift, [0, 0, 0, h], meng(vlak, 0.12), vlak), 0, 0, b, h);
+  vak(stift, vlak, 0, 0, b, h);
   schrijf(stift, tekst, [28, h * 0.14, b - 56, h * 0.72], { kleur: leesbaar(vlak), kant: 'left' });
 });
 
@@ -75,15 +76,16 @@ export const menubord = (vel: Vel, naam: string, kaart: readonly string[], vlak:
     });
   });
 
-/** Lichte houtnerf. */
-export const hout = (vel: Vel): Beeld => vel.beeld('hout', 256, 256, (stift, b, h) => {
-  vak(stift, '#d8b88c', 0, 0, b, h);
-  for (let i = 0; i < 90; i++) {
+/** Lichte houtnerf, met de draad overeind of liggend. */
+export const hout = (vel: Vel, overeind = false): Beeld => vel.beeld(`hout ${overeind}`, 256, 256, (stift, b, h) => {
+  vak(stift, '#d5b387', 0, 0, b, h);
+  if (overeind) stift.transform(0, 1, 1, 0, 0, 0);
+  for (let i = 0; i < 110; i++) {
     const y = ((i * 73) % 256) + Math.sin(i) * 3;
-    stift.strokeStyle = i % 3 ? 'rgba(140,95,50,0.13)' : 'rgba(255,240,210,0.16)';
-    stift.lineWidth = 1 + (i % 4);
+    stift.strokeStyle = i % 3 ? 'rgba(140,95,50,0.09)' : 'rgba(255,240,210,0.13)';
+    stift.lineWidth = 0.8 + (i % 3) * 0.7;
     stift.beginPath();
-    for (let x = 0; x <= b; x += 16) stift.lineTo(x, y + Math.sin(x * 0.02 + i) * 4);
+    for (let x = 0; x <= b; x += 16) stift.lineTo(x, y + Math.sin(x * 0.013 + i) * 1.8);
     stift.stroke();
   }
 });

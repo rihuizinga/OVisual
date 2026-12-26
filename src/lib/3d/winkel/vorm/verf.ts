@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Vorm } from '@/lib/winkel/producten';
 import type { Indeling } from '../indeling/typen';
 
 const MEEST_LIJNEN = 4;
@@ -27,11 +28,32 @@ export function volgOog(licht: Winkellicht, deel: THREE.Mesh, groep: THREE.Objec
   };
 }
 
+/** Hoe een plat plaatje van een product wordt uitgeknipt. */
+export const SNIT: Partial<Record<Vorm, number>> = { fles: 1, bol: 2, broodje: 3, banaan: 4, beker: 5, bak: 5 };
+
+const KNIP = /* glsl */ `
+  #ifdef MET_SNIT
+    float zij = abs(vHoek.x - 0.5) * 2.0;
+    float op = vHoek.y;
+    float weg = 0.0;
+    if (vSnit > 4.5) weg = step(mix(0.7, 1.0, op), zij);
+    else if (vSnit > 3.5) weg = step(0.24 * (1.0 - zij * zij * zij), abs(op - 0.26 - 0.5 * zij * zij));
+    else if (vSnit > 1.5) weg = step(1.0, pow(zij, vSnit) + pow(abs(op - 0.5) * 2.0, vSnit));
+    else if (vSnit > 0.5) weg = step(mix(1.0, 0.44, smoothstep(0.64, 0.86, op)), zij);
+    if (weg > 0.5) discard;
+  #endif
+`;
+
 const HOEKPUNT = /* glsl */ `
   varying vec3 vPlek;
   varying vec3 vStand;
   #ifdef PER_VAK
     attribute vec2 cel;
+  #endif
+  #ifdef MET_SNIT
+    attribute float snit;
+    varying float vSnit;
+    varying vec2 vHoek;
   #endif
   #ifdef MET_DAMP
     attribute float damp;
@@ -50,6 +72,10 @@ const HOEKPUNT_EIND = /* glsl */ `
   #endif
   #ifdef PER_VAK
     vMapUv = uv * CEL + cel;
+  #endif
+  #ifdef MET_SNIT
+    vSnit = snit;
+    vHoek = uv;
   #endif
   #ifdef MET_DAMP
     vDamp = damp;
@@ -72,6 +98,10 @@ const LICHT = /* glsl */ `
   uniform float plafond;
   uniform vec3 oog;
   uniform float glans;
+  #ifdef MET_SNIT
+    varying float vSnit;
+    varying vec2 vHoek;
+  #endif
   #ifdef MET_DAMP
     varying float vDamp;
     varying vec2 vGlas;
@@ -111,9 +141,8 @@ const KLEUR_EIND = /* glsl */ `
   if (!gl_FrontFacing) n = -n;
   #ifdef MET_DAMP
     float kaal = pow(1.0 - abs(dot(normalize(vPlek - oog), n)), 3.0);
-    float druppels = fract(sin(dot(floor(vGlas * vec2(90.0, 230.0)), vec2(12.99, 78.23))) * 43758.5);
     float wolk = smoothstep(0.0, 0.35, vDamp - 0.25 * sin(vGlas.x * 9.0 + 2.0) * sin(vGlas.y * 5.0) - 0.3 * (1.0 - vDamp));
-    float mist = wolk * vDamp * (0.5 + 0.18 * druppels);
+    float mist = wolk * vDamp * (0.34 + 0.05 * sin(vGlas.x * 31.0) * sin(vGlas.y * 17.0));
     outgoingLight = mix(vec3(0.62, 0.75, 0.82) * (0.35 + 0.5 * kaal), vec3(0.86, 0.92, 0.95), mist) + weerschijn(vPlek, n, 0.12) * 0.7;
     diffuseColor.a = clamp(0.05 + kaal * 0.32 + mist + weerschijn(vPlek, n, 0.12) * 0.35, 0.0, 0.9);
   #else
@@ -128,14 +157,18 @@ interface Verfkeuze {
   glans?: number;
   /** Elk exemplaar heeft een eigen plaatje op een vel met vakjes van deze maat. */
   cel?: number;
+  /** Plat plaatje, uitgeknipt in de vorm van het product. */
+  uitgeknipt?: boolean;
   glas?: boolean;
 }
 
-export function maakVerf(licht: Winkellicht, { kaart, glans = 0.05, cel, glas = false }: Verfkeuze): THREE.MeshBasicMaterial {
+export function maakVerf(
+  licht: Winkellicht, { kaart, glans = 0.05, cel, uitgeknipt = false, glas = false }: Verfkeuze,
+): THREE.MeshBasicMaterial {
   const verf = new THREE.MeshBasicMaterial({
     map: kaart ?? null, vertexColors: !glas && !cel, transparent: glas, depthWrite: !glas, side: glas ? THREE.DoubleSide : THREE.FrontSide,
   });
-  if (cel) verf.defines = { PER_VAK: '', CEL: cel.toFixed(8) };
+  if (cel) verf.defines = { PER_VAK: '', CEL: cel.toFixed(8), ...(uitgeknipt && { MET_SNIT: '' }) };
   if (glas) verf.defines = { MET_DAMP: '' };
   verf.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, licht, { glans: { value: glans } });
@@ -144,9 +177,10 @@ export function maakVerf(licht: Winkellicht, { kaart, glans = 0.05, cel, glas = 
       .replace('#include <project_vertex>', `${HOEKPUNT_EIND}\n#include <project_vertex>`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${LICHT}`)
+      .replace('#include <map_fragment>', `${KNIP}\n#include <map_fragment>`)
       .replace('#include <opaque_fragment>', `${KLEUR_EIND}\n#include <opaque_fragment>`);
   };
-  verf.customProgramCacheKey = () => `winkel-${glas}-${cel ?? 0}`;
+  verf.customProgramCacheKey = () => `winkel-${glas}-${cel ?? 0}-${uitgeknipt}`;
   return verf;
 }
 

@@ -79,17 +79,21 @@ interface Deurdeel {
 export function maakDeuren({ bocht, deuren, eigen, beeld, naam }: Deurdeel, rijdt: () => boolean, kant: () => 1 | -1 | null) {
   const dienst = maakDeurdienst({ ...beeld, aantal: deuren.length, eigen }, rijdt, kant);
   const inDeuropening = (plek: Plaats) => deurBij(bocht.naarTrein(plek), deuren, kant());
+  function bezetDoor(mensen: readonly Plaats[]) {
+    const bezet = new Set(mensen.map(inDeuropening));
+    return (deur: number) => bezet.has(deur);
+  }
   return {
     dienst, inDeuropening,
-    open: (deur: number) => !rijdt() && dienst.bij(deur).stand >= DOORLOOP,
+    open: (deur: number) => dienst.bij(deur).stand >= DOORLOOP,
     conducteursdeur() {
       const zij = kant();
       return zij && eigen >= 0 ? plekkenVanConducteur(wereldstelsel(bocht), deuren, eigen, zij) : null;
     },
     deurstaten: () => deurstaten(wereldstelsel(bocht), { deuren, eigen, kant: kant(), naam }, dienst),
     volgVertrek(nog: number, mensen: readonly Plaats[] = []) {
-      const bezet = new Set(mensen.map(inDeuropening));
-      dienst.volg(nog, (deur) => bezet.has(deur));
+      dienst.volg(nog, bezetDoor(mensen));
     },
+    stap: (sec: number, mensen: readonly Plaats[]) => dienst.stap(sec, bezetDoor(mensen)),
   };
 }

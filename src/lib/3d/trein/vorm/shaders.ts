@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLANS, LAK, LAKLEZER, LOS, type Lakranden } from '../lak/lakshader';
+import { SPIEGELRUIT } from '../ruitspiegel';
 import { PUNTEN } from './spoorbocht';
 
 /** Zoveel deuren kan de langste trein hebben: drie delen van twaalf, met wat ruimte. */
@@ -273,9 +274,13 @@ export function pasFragmentAan(shader: THREE.WebGLProgramParametersWithUniforms,
       .replace('#include <color_fragment>', `#include <color_fragment>${wand ? PATROON.wand : stof ? PATROON.stof : PATROON.hout}`);
   }
   if (glas) {
-    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+    shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', `${SPIEGELRUIT}\nvoid main() {`)
+      .replace('#include <opaque_fragment>', `
       float schuin = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 3.0);
       diffuseColor.a = min(1.0, diffuseColor.a + 0.6 * schuin);
+      // De ruit is doorzichtig, het spiegelbeeld niet.
+      outgoingLight += spiegelbeeld(inverseTransformDirection(normal, viewMatrix)) / max(diffuseColor.a, 0.1);
       #include <opaque_fragment>`);
   }
 }

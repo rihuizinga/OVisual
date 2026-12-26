@@ -10,6 +10,7 @@ import { maakDetail } from './dichtbij';
 import type { Deurdienst } from './deurdienst';
 import { kiesConducteursdeur, maakDeuren, type Conducteursdeur, type Deurstaat } from './deurplekken';
 import { maakLoopdeel, TREINSTELSEL, wereldstelsel, type Loopdeel, type Stelsel } from './loopvlakken';
+import { maakRuitspiegel, type Ruitspiegel } from './ruitspiegel';
 import { bouwDelen } from './vorm/bouwDelen';
 import { MAX_DEUREN } from './vorm/shaders';
 import { Spoorbocht, type TreinPlek } from './vorm/spoorbocht';
@@ -36,6 +37,8 @@ export interface Treinwereld extends Werelddeel, Loopdeel {
   lengte: number;
   kant: Kant;
   zetKant: (kant: Kant) => void;
+  /** Het spiegelbeeld van de coupé, voor in een donkere tunnel. */
+  ruiten: Pick<Ruitspiegel, 'stap' | 'uit'>;
   /** Rijdt de trein nu? Dan zijn de deuren dicht. Volgt vanzelf uit `zetOp`. */
   rijdt: () => boolean;
   /** Zet de trein ergens op de baan; elk beeld aan te roepen. `neus` is de voorkant, de trein staat daarachter. */
@@ -87,8 +90,10 @@ function maakLichaam(trein: GeladenTrein, naam: string, begin: number) {
   let basis = begin;
   const { lengte } = trein;
   const bocht = new Spoorbocht(lengte);
+  const spiegel: Ruitspiegel = maakRuitspiegel(() => delen.glas);
   const buiging = {
     bocht, deuren: Array.from({ length: MAX_DEUREN }, () => new THREE.Vector2()), perronkant: new THREE.Vector2(), richting: { value: 1 },
+    spiegel: spiegel.uniforms,
   };
   const { delen, indeling, zetScherm, cabines, coupe } = bouwDelen(trein, buiging);
   const eigenDeur = kiesConducteursdeur(indeling.deuren, lengte);
@@ -108,7 +113,7 @@ function maakLichaam(trein: GeladenTrein, naam: string, begin: number) {
     deel.geometry.boundingSphere = bol;
   }
   return {
-    groep, bocht, indeling, zetScherm, eigenDeur, buiging, cabines, coupe, bol,
+    groep, bocht, indeling, zetScherm, spiegel, eigenDeur, buiging, cabines, coupe, bol,
     deurbeeld: { deuren: buiging.deuren, lampen: delen.deurlampen, perron: buiging.perronkant },
     richting: buiging.richting,
     detail: maakDetail(bocht, lengte, [delen.klein, delen.schermen], stoelen.verdeel),
@@ -210,7 +215,7 @@ export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, n
   let lokaal = loopdeel(TREINSTELSEL);
 
   return {
-    groep, lengte, deuren, zetScherm,
+    groep, lengte, deuren, zetScherm, ruiten: lichaam.spiegel,
     get kant() { return zijde; },
     get vloeren() { return inWereld().vloeren; },
     get hindernissen() { return inWereld().hindernissen; },
@@ -244,6 +249,7 @@ export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, n
       lichaam.detail.toon(ik);
     },
     opruimen() {
+      lichaam.spiegel.opruimen();
       bediening.opruimen();
       ruimHelemaalOp(groep);
     },

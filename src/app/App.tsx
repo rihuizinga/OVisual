@@ -4,13 +4,16 @@ import { Schermkop } from '@/components/Schermkop';
 import { Uitleg } from '@/components/Uitleg';
 import { ZoekScherm } from '@/features/zoeken';
 import styles from './App.module.css';
+import { bewaarOpenReis, leesOpenReis } from './openReis';
 import { SchermInhoud, type Scherm } from './schermen';
 import { Schermvangnet } from './Schermvangnet';
 import { Vangnet } from './Vangnet';
 import { useSchermen } from './useSchermen';
 
+const OPSLAG = { lees: () => leesOpenReis(), bewaar: bewaarOpenReis };
+
 export function App() {
-  const { stapel, open, terug } = useSchermen<Scherm>();
+  const { stapel, open, werkBij, terug } = useSchermen<Scherm>(OPSLAG);
 
   return (
     <main className={styles.scherm}>
@@ -32,7 +35,7 @@ export function App() {
           <Activity key={i} mode={i < stapel.length - 1 ? 'hidden' : 'visible'}>
             <Schermvangnet onTerug={terug} metReis={stapel.slice(0, i).some(({ soort }) => soort === 'details')}>
               <Suspense fallback={<Schermkop titel="Even laden" onTerug={terug} />}>
-                <SchermInhoud scherm={scherm} open={open} terug={terug} />
+                <SchermInhoud scherm={scherm} open={open} werkBij={(vers) => werkBij(i, vers)} terug={terug} />
               </Suspense>
             </Schermvangnet>
           </Activity>

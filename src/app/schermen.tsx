@@ -30,7 +30,7 @@ interface Station {
 export type Scherm =
   | { soort: 'vliegen' }
   | { soort: 'advies'; zoekvraag: Zoekvraag }
-  | { soort: 'details'; zoekvraag: Zoekvraag; reis: Reis }
+  | { soort: 'details'; zoekvraag: Zoekvraag; reis: Reis; moment: number }
   | { soort: 'instaphulp'; etappe: Etappe; zonderTrappen: boolean }
   | { soort: 'livekaart'; etappes: Etappe[]; gevolgd: Etappe }
   | { soort: 'meerijden'; etappe: Etappe }
@@ -40,6 +40,8 @@ export type Scherm =
 
 interface Navigatie {
   open: (scherm: Scherm) => void;
+  /** Zelfde scherm met nieuwere gegevens, zodat die er ook na herladen nog zijn. */
+  werkBij: (scherm: Scherm) => void;
   terug: () => void;
 }
 
@@ -47,12 +49,15 @@ interface Props<Soort extends Scherm['soort']> extends Navigatie {
   scherm: Extract<Scherm, { soort: Soort }>;
 }
 
-function Details({ scherm: { reis, zoekvraag }, open, terug }: Props<'details'>) {
+function Details({ scherm, open, werkBij, terug }: Props<'details'>) {
+  const { reis, zoekvraag, moment } = scherm;
   const { zonderTrappen } = zoekvraag.opties;
   useEffect(() => void zetSchermenKlaar(), []);
   return (
     <ReisdetailsScherm
       reis={reis}
+      moment={moment}
+      onVers={(vers) => werkBij({ ...scherm, ...vers })}
       zoekvraag={zoekvraag}
       onTerug={terug}
       onInstaphulp={(etappe) => open({ soort: 'instaphulp', etappe, zonderTrappen })}
@@ -75,14 +80,14 @@ function Details({ scherm: { reis, zoekvraag }, open, terug }: Props<'details'>)
 }
 
 /** Kiest het scherm en verbindt het met de schermen waar je vandaar heen kunt. */
-export function SchermInhoud({ scherm, open, terug }: Navigatie & { scherm: Scherm }) {
+export function SchermInhoud({ scherm, open, werkBij, terug }: Navigatie & { scherm: Scherm }) {
   switch (scherm.soort) {
     case 'advies': {
       const { zoekvraag } = scherm;
-      return <ReisadviesScherm zoekvraag={zoekvraag} onTerug={terug} onKies={(reis) => open({ soort: 'details', zoekvraag, reis })} />;
+      return <ReisadviesScherm zoekvraag={zoekvraag} onTerug={terug} onKies={(keuze) => open({ soort: 'details', zoekvraag, ...keuze })} />;
     }
     case 'details':
-      return <Details scherm={scherm} open={open} terug={terug} />;
+      return <Details scherm={scherm} open={open} werkBij={werkBij} terug={terug} />;
     case 'instaphulp':
       return <InstaphulpScherm etappe={scherm.etappe} zonderTrappen={scherm.zonderTrappen} onTerug={terug} />;
     case 'livekaart':

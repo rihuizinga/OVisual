@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { maakEtappe, maakStop } from '@/lib/testdata';
-import { isLive, overstapinfo, statusTekst } from './detailLogica';
+import { maakEtappe, maakReis, maakStop } from '@/lib/testdata';
+import { isLive, overstapinfo, statusTekst, vatReisSamen } from './detailLogica';
 
 const rit = (vertrek: string, aankomst: string) => maakEtappe(maakStop('A', vertrek), maakStop('B', aankomst));
 
@@ -21,4 +21,12 @@ test('volgt alleen rond het vertrek', () => {
 
 test('schrijft afstand met een komma', () => {
   expect(statusTekst({ stand: 'dichtbij', afstandKm: 2.1, bijgewerkt: '' })).toBe('Bijna op het station, nog ongeveer 2,1 km');
+});
+
+test('noemt de dag van de reis, behalve als die vandaag is', () => {
+  const reis = maakReis([rit('09:00', '10:00')]);
+  const op = (dag: string) => vatReisSamen(reis, Date.parse(`${dag}T08:00:00Z`));
+  expect(op('2026-12-26')).toBe('10:00 – 11:00, 1 u');
+  expect(op('2026-12-25')).toBe('Morgen, 10:00 – 11:00, 1 u');
+  expect(op('2026-12-22')).toBe('Za 26 dec, 10:00 – 11:00, 1 u');
 });

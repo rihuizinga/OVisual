@@ -1,6 +1,6 @@
 import { ShapeUtils, Vector2 } from 'three';
 import type { Punt } from '../../spoor/spoorpad';
-import { snijBij, snijUit } from './snijUit';
+import type { Driehoek } from './snijUit';
 import { oppervlak } from '@/lib/wegen/grenzen';
 import { verfVan, type Tint } from './tint';
 import { BRUG_HOGER, PEILHOOGTE, type Gronddeel, type Grondvorm } from './typen';
@@ -22,22 +22,30 @@ export function legrichting(ring: readonly Punt[]): [number, number] {
 }
 
 /** Driehoeken van één stuk grond, met de bovenkant naar boven. */
-export function driehoeken(ringen: readonly Punt[][]): [Punt, Punt, Punt][] {
+export function driehoeken(ringen: readonly Punt[][]): Driehoek[] {
   const [rand, ...gaten] = ringen.map((ring) => ring.map(([x, z]) => new Vector2(x, z)));
   const punten = ringen.flat();
   return ShapeUtils.triangulateShape(rand!, gaten).map(([a, b, c]) => {
-    const vlak: [Punt, Punt, Punt] = [punten[a!]!, punten[b!]!, punten[c!]!];
+    const vlak: Driehoek = [punten[a!]!, punten[b!]!, punten[c!]!];
     return oppervlak(vlak) > 0 ? [vlak[0], vlak[2], vlak[1]] : vlak;
   });
 }
 
-interface Snede {
-  /** Halve zijde van het vierkant dat overblijft, in meters. */
-  straal: number;
-  /** Bolle openingen, zoals een trapgat. */
-  openingen: readonly Punt[][];
-  /** Eigen tint per stuk grond; null is de gewone kleur. */
-  tinten?: readonly (Tint | null)[];
+/** Stuk grond dat al in driehoeken is gedeeld en zijn kleur kent. */
+export interface Legdeel {
+  deel: Gronddeel;
+  vlakken: readonly Driehoek[];
+  richting: [number, number];
+  tint: Tint | null;
+}
+
+const kwadraat = (afstand: number) => afstand * afstand;
+
+/** Raakt de omhullende rechthoek van een driehoek of zijde aan de cirkel? */
+export function inCirkel(punten: readonly Punt[], [x, z]: Punt, straal: number): boolean {
+  let [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity];
+  for (const [a, b] of punten) [x0, x1, z0, z1] = [Math.min(x0, a), Math.max(x1, a), Math.min(z0, b), Math.max(z1, b)];
+  return kwadraat(Math.max(x0 - x, 0, x - x1)) + kwadraat(Math.max(z0 - z, 0, z - z1)) < kwadraat(straal);
 }
 
 interface Bak {
@@ -47,9 +55,7 @@ interface Bak {
   index: number[];
 }
 
-function legIn(bak: Bak, deel: Gronddeel, vlakken: [Punt, Punt, Punt][], tint: Tint | null) {
-  const { plekken, richting, verf, index } = bak;
-  const [c, s] = legrichting(deel.ringen[0]!);
+function legIn({ plekken, richting, verf, index }: Bak, { deel, richting: [c, s], tint }: Legdeel, vlakken: readonly Driehoek[]) {
   const [hoogte, kleur] = [PEILHOOGTE[deel.peil] + (deel.brug ? BRUG_HOGER : 0), verfVan(tint)];
   const eerder = new Map<Punt, number>();
   const punt = (p: Punt) => {
@@ -65,17 +71,18 @@ function legIn(bak: Bak, deel: Gronddeel, vlakken: [Punt, Punt, Punt][], tint: T
   for (const [p, q, r] of vlakken) index.push(punt(p), punt(q), punt(r));
 }
 
-/** Voegt alle stukken van dezelfde soort samen tot één vorm. */
-export function maakVormen(delen: readonly Gronddeel[], { straal, openingen, tinten }: Snede): Map<Gronddeel['soort'], Grondvorm> {
+/** Voegt alles van dezelfde soort binnen de cirkel samen tot één vorm. */
+export function maakVormen(delen: readonly Legdeel[], midden: Punt, straal: number): Map<Gronddeel['soort'], Grondvorm> {
   const bakken = new Map<Gronddeel['soort'], Bak>();
-  delen.forEach((deel, i) => {
-    if (!deel.ringen[0]) return;
-    const vlakken = snijUit(snijBij(driehoeken(deel.ringen), straal), openingen);
-    if (!vlakken.length) return;
-    let bak = bakken.get(deel.soort);
-    if (!bak) bakken.set(deel.soort, (bak = { plekken: [], richting: [], verf: [], index: [] }));
-    legIn(bak, deel, vlakken, tinten?.[i] ?? null);
-  });
+  for (const legdeel of delen) {
+    const { soort, ringen } = legdeel.deel;
+    if (!inCirkel(ringen[0]!, midden, straal)) continue;
+    const vlakken = legdeel.vlakken.filter((vlak) => inCirkel(vlak, midden, straal));
+    if (!vlakken.length) continue;
+    let bak = bakken.get(soort);
+    if (!bak) bakken.set(soort, (bak = { plekken: [], richting: [], verf: [], index: [] }));
+    legIn(bak, legdeel, vlakken);
+  }
   return new Map([...bakken].map(([soort, { plekken, richting, verf, index }]) => [soort, {
     plekken: new Float32Array(plekken), richting: new Float32Array(richting),
     verf: new Uint8Array(verf), index: new Uint32Array(index),

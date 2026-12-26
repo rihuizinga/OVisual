@@ -65,6 +65,7 @@ function maakTegels(camera: THREE.Camera): TilesRenderer {
   const tegels = new TilesRenderer(BRON);
   tegels.registerPlugin(new GLTFExtensionsPlugin({ meshoptDecoder: MeshoptDecoder }));
   tegels.setCamera(camera);
+  // Hoger lijkt winst, maar dan verdwijnen hele gebouwen in de verte: bekeken met 40 en 64, van de straat en van bovenaf.
   tegels.errorTarget = 24;
   return tegels;
 }

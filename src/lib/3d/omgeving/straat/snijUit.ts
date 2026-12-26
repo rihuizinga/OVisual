@@ -1,7 +1,7 @@
 import type { Punt } from '../../spoor/spoorpad';
 import { oppervlak } from '@/lib/wegen/grenzen';
 
-type Driehoek = [Punt, Punt, Punt];
+export type Driehoek = [Punt, Punt, Punt];
 
 /** Deelt een bolle vorm langs de lijn a-b. */
 function deel(vorm: readonly Punt[], a: Punt, b: Punt): { binnen: Punt[]; buiten: Punt[] } {

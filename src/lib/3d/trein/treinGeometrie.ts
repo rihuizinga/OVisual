@@ -1,12 +1,13 @@
 import * as THREE from 'three';
-import type { PadPlek } from './spoorpad';
+import type { PadPlek } from '../spoor/spoorpad';
 import { PIXELS_PER_METER, type Treinvorm } from './treinvorm';
 
 const HALVE_BREEDTE = 1.42;
 const NEUS_M = 1.5;
 /** Halve dwarsdoorsnede van onder naar het dak: breedte en hoogte van 0 tot 1. */
 const DOORSNEDE = [
-  [0.9, 0], [0.98, 0.04], [1, 0.1], [1, 0.35], [1, 0.62], [0.985, 0.74], [0.95, 0.84], [0.88, 0.91], [0.74, 0.96], [0.5, 0.985], [0.25, 0.997], [0, 1],
+  [0.9, 0], [0.98, 0.04], [1, 0.1], [1, 0.35], [1, 0.62], [0.985, 0.74], [0.95, 0.84],
+  [0.88, 0.91], [0.74, 0.96], [0.5, 0.985], [0.25, 0.997], [0, 1],
 ] as const;
 
 export interface Bochtlegger {

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNu } from '@/lib/useNu';
 import type { Weer } from '@/services/ov/types';
-import { maakStation3d, type Kijkpunt, type Opdracht } from './maakStation3d';
+import type { Kijkpunt } from './camerastanden';
+import { maakStation3d, type Opdracht } from './maakStation3d';
 import styles from './Station3dScherm.module.css';
 
 interface Props extends Opdracht {

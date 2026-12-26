@@ -1,0 +1,81 @@
+import { lazy } from 'react';
+import { InstaphulpScherm } from '@/features/instaphulp';
+import { ReisadviesScherm } from '@/features/reisadvies';
+import { ReisdetailsScherm } from '@/features/reisdetails';
+import type { Etappe, Reis, Zoekvraag } from '@/services/ov/types';
+import type { Overstap } from '@/services/ov/useLooproute';
+import { overstapTussen, treinIn3d, type TreinInStation } from './treinIn3d';
+
+// De kaart- en 3D-bibliotheken zijn groot en pas nodig als iemand zo'n scherm opent.
+const LivekaartScherm = lazy(() => import('@/features/livekaart').then((m) => ({ default: m.LivekaartScherm })));
+const Station3dScherm = lazy(() => import('@/features/station3d').then((m) => ({ default: m.Station3dScherm })));
+const PlattegrondScherm = lazy(() => import('@/features/plattegrond').then((m) => ({ default: m.PlattegrondScherm })));
+
+interface Station {
+  id: string;
+  naam: string;
+}
+
+export type Scherm =
+  | { soort: 'advies'; zoekvraag: Zoekvraag }
+  | { soort: 'details'; zoekvraag: Zoekvraag; reis: Reis }
+  | { soort: 'instaphulp'; etappe: Etappe; zonderTrappen: boolean }
+  | { soort: 'livekaart'; etappes: Etappe[]; gevolgd: Etappe }
+  | { soort: 'plattegrond'; station: Station; sporen: string[]; overstap: Overstap | null }
+  | { soort: 'station3d'; station: Station; trein: TreinInStation | null; overstap: Overstap | null };
+
+interface Navigatie {
+  open: (scherm: Scherm) => void;
+  terug: () => void;
+}
+
+interface Props<Soort extends Scherm['soort']> extends Navigatie {
+  scherm: Extract<Scherm, { soort: Soort }>;
+}
+
+function Details({ scherm: { reis, zoekvraag }, open, terug }: Props<'details'>) {
+  const { zonderTrappen } = zoekvraag.opties;
+  return (
+    <ReisdetailsScherm
+      reis={reis}
+      zoekvraag={zoekvraag}
+      onTerug={terug}
+      onInstaphulp={(etappe) => open({ soort: 'instaphulp', etappe, zonderTrappen })}
+      onVolg={(gevolgd, etappes) => open({ soort: 'livekaart', etappes, gevolgd })}
+      on3d={(etappe, vorige) =>
+        open({ soort: 'station3d', ...treinIn3d(etappe), overstap: overstapTussen(vorige?.aankomst, etappe.vertrek, zonderTrappen) })
+      }
+      onPlattegrond={(stop, vorige) =>
+        open({
+          soort: 'plattegrond',
+          station: { id: stop.halteId, naam: stop.halte },
+          sporen: [vorige?.spoor, stop.spoor].filter((spoor) => typeof spoor === 'string'),
+          overstap: overstapTussen(vorige, stop, zonderTrappen),
+        })
+      }
+    />
+  );
+}
+
+/** Kiest het scherm en verbindt het met de schermen waar je vandaar heen kunt. */
+export function SchermInhoud({ scherm, open, terug }: Navigatie & { scherm: Scherm }) {
+  switch (scherm.soort) {
+    case 'advies': {
+      const { zoekvraag } = scherm;
+      return <ReisadviesScherm zoekvraag={zoekvraag} onTerug={terug} onKies={(reis) => open({ soort: 'details', zoekvraag, reis })} />;
+    }
+    case 'details':
+      return <Details scherm={scherm} open={open} terug={terug} />;
+    case 'instaphulp':
+      return <InstaphulpScherm etappe={scherm.etappe} zonderTrappen={scherm.zonderTrappen} onTerug={terug} />;
+    case 'livekaart':
+      return <LivekaartScherm etappes={scherm.etappes} gevolgd={scherm.gevolgd} onTerug={terug} />;
+    case 'plattegrond': {
+      const { station, sporen, overstap } = scherm;
+      const on3d = () => open({ soort: 'station3d', station, trein: null, overstap });
+      return <PlattegrondScherm station={station} sporen={sporen} overstap={overstap} on3d={on3d} onTerug={terug} />;
+    }
+    case 'station3d':
+      return <Station3dScherm station={scherm.station} trein={scherm.trein} overstap={scherm.overstap} onTerug={terug} />;
+  }
+}

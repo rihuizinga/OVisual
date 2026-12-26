@@ -67,5 +67,10 @@ export function maakTreintexturen(pixels: ImageData, vorm: Treinvorm): Treintext
       ruw.data.set([waarde, waarde, waarde, 255], naar);
     }
   }
-  return { bak: naarTextuur(bak, true), ruwheid: naarTextuur(ruw, false), licht: naarTextuur(licht, true), onderstel: naarTextuur(pixels, true) };
+  return {
+    bak: naarTextuur(bak, true),
+    ruwheid: naarTextuur(ruw, false),
+    licht: naarTextuur(licht, true),
+    onderstel: naarTextuur(pixels, true),
+  };
 }

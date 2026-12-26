@@ -13,5 +13,6 @@ test('neemt alleen stops met een plek mee en markeert in- en uitstappen', () => 
 
 test('is eerlijk als de trein geen positie meldt', () => {
   expect(standTekst('123', undefined, String)).toBe('Trein 123 meldt nu geen positie');
-  expect(standTekst('123', { ritnummer: '123', lat: 0, lng: 0, snelheid: 99.6, bijgewerkt: '10:00' }, String)).toBe('100 km/u, bijgewerkt 10:00');
+  const trein = { ritnummer: '123', lat: 0, lng: 0, snelheid: 99.6, bijgewerkt: '10:00' };
+  expect(standTekst('123', trein, String)).toBe('100 km/u, bijgewerkt 10:00');
 });

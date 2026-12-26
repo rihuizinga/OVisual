@@ -9,7 +9,17 @@ const PADEN: Record<Perronvoorziening['soort'] | 'toilet', string> = {
 
 export function VoorzieningIcoon({ soort }: { soort: keyof typeof PADEN }) {
   return (
-    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+    <svg
+      viewBox="0 0 24 24"
+      width="24"
+      height="24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
       <path d={PADEN[soort]} />
     </svg>
   );

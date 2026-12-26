@@ -2,7 +2,8 @@
 export const STOFFEN = ['#e4572e', '#ffc917', '#3f7fd6', '#4fa678', '#b55fa8', '#f39c5a', '#6c6fd1', '#e98ba0'];
 
 export function plaats(tekening: string, x: number, y: number, draai = 0, schaal = 1): string {
-  return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${draai.toFixed(1)}) scale(${schaal.toFixed(2)})">${tekening}</g>`;
+  const verplaats = `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${draai.toFixed(1)}) scale(${schaal.toFixed(2)})`;
+  return `<g transform="${verplaats}">${tekening}</g>`;
 }
 
 const lijn = 'stroke="#33291f" stroke-opacity="0.35" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
@@ -36,13 +37,6 @@ export const kat = `
   <path d="M-100-14 q9 9 18 0 M-64-14 q9 9 18 0 M-78 2 q5 7 10 0" fill="none" stroke="#5b3413" stroke-width="5" stroke-linecap="round"/>`;
 
 export const plant = `
-  <path d="M0-10 Q-54-46-46-92 Q-6-70 0-10 M0-10 Q50-40 56-84 Q12-72 0-10 M0-10 Q-14-80 6-116 Q26-70 0-10" fill="#4fa678" stroke="#2f7a55" stroke-width="3"/>
+  <path d="M0-10 Q-54-46-46-92 Q-6-70 0-10
+    M0-10 Q50-40 56-84 Q12-72 0-10 M0-10 Q-14-80 6-116 Q26-70 0-10" fill="#4fa678" stroke="#2f7a55" stroke-width="3"/>
   <path d="M-34-14 H34 L26 40 H-26Z" fill="#e4572e"/><rect x="-39" y="-20" width="78" height="15" rx="4" fill="#c94420"/>`;
-
-export const raam = `
-  <rect x="-95" y="-72" width="190" height="144" rx="8" fill="#ffffff"/>
-  <rect x="-83" y="-60" width="166" height="120" fill="#a9d6f5"/>
-  <circle cx="42" cy="-26" r="19" fill="#ffd64f"/>
-  <path d="M-83 60 V24 Q-40 0 0 24 T83 18 V60Z" fill="#7cc08e"/>
-  <path d="M-60 44 h84 q22 0 22 16 h-106Z" fill="#ffc917"/><path d="M-52 48 h58 v7 h-58Z" fill="#003082"/>
-  <path d="M0-60 V60 M-83 0 H83" stroke="#ffffff" stroke-width="7"/>`;

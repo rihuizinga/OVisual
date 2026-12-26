@@ -7,9 +7,14 @@ import { bakgrenzen, frontVan, leesTreinvorm } from './treinvorm';
 
 const KOPPELING_M = 0.7;
 
+/** Materiaal dat bij donker feller brandt; `lampen.ts` leest de volle sterkte uit `userData`. */
+function gloeiend(opties: THREE.MeshStandardMaterialParameters & { emissiveIntensity: number }): THREE.MeshStandardMaterial {
+  return new THREE.MeshStandardMaterial({ ...opties, userData: { gloed: opties.emissiveIntensity }, side: THREE.DoubleSide });
+}
+
 const ruit = new THREE.MeshStandardMaterial({ color: '#10181f', roughness: 0.08, metalness: 0.4, side: THREE.DoubleSide });
-const wit = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#fff6dc', emissiveIntensity: 6, userData: { gloed: 6 }, side: THREE.DoubleSide });
-const rood = new THREE.MeshStandardMaterial({ color: '#8a0d0d', emissive: '#ff1a1a', emissiveIntensity: 3, userData: { gloed: 3 }, side: THREE.DoubleSide });
+const wit = gloeiend({ color: '#ffffff', emissive: '#fff6dc', emissiveIntensity: 6 });
+const rood = gloeiend({ color: '#8a0d0d', emissive: '#ff1a1a', emissiveIntensity: 3 });
 
 export interface GeladenTrein {
   rompen: { romp: Romp; beeld: string; maak: (leg: Bochtlegger, begin: number, eerste: boolean, laatste: boolean) => THREE.Group }[];
@@ -21,7 +26,14 @@ async function laadDeel(beeld: string, rijtuigen: number) {
   const vorm = leesTreinvorm(pixels);
   const texturen = maakTreintexturen(pixels, vorm);
   const romp = new Romp(vorm, bakgrenzen(beeld, rijtuigen));
-  const lak = new THREE.MeshStandardMaterial({ map: texturen.bak, roughnessMap: texturen.ruwheid, metalness: 0.12, emissiveMap: texturen.licht, emissive: '#ffffff', emissiveIntensity: 0.75, userData: { gloed: 0.75 }, side: THREE.DoubleSide });
+  const lak = gloeiend({
+    map: texturen.bak,
+    roughnessMap: texturen.ruwheid,
+    metalness: 0.12,
+    emissiveMap: texturen.licht,
+    emissive: '#ffffff',
+    emissiveIntensity: 0.75,
+  });
   const wielen = new THREE.MeshStandardMaterial({ map: texturen.onderstel, alphaTest: 0.5, roughness: 0.9, side: THREE.DoubleSide });
   const { ruit: hoogtes, ruitBreedte, lampen } = frontVan(beeld);
 

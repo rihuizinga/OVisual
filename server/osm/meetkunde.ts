@@ -9,7 +9,8 @@ export function binnen({ lat, lng }: Coordinaat, vlak: [number, number][]): bool
   return uitkomst;
 }
 
-const kant = (a: Coordinaat, b: Coordinaat, c: Coordinaat) => Math.sign((b.lng - a.lng) * (c.lat - a.lat) - (b.lat - a.lat) * (c.lng - a.lng));
+const kant = (a: Coordinaat, b: Coordinaat, c: Coordinaat) =>
+  Math.sign((b.lng - a.lng) * (c.lat - a.lat) - (b.lat - a.lat) * (c.lng - a.lng));
 
 /** Of twee lijnen elkaar op de kaart kruisen. */
 export function kruist(een: Coordinaat[], ander: Coordinaat[]): boolean {

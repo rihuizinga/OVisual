@@ -49,7 +49,9 @@ export function EtappeKaart({ etappe, nu, onInstaphulp, onVolg, on3d }: Props) {
         )}
       </div>
       <StopRegel stop={aankomst} />
-      {etappe.uitstapzijde && <p className={styles.uitstap}>Uitstappen aan de {etappe.uitstapzijde === 'links' ? 'linkerkant' : 'rechterkant'}</p>}
+      {etappe.uitstapzijde && (
+        <p className={styles.uitstap}>Uitstappen aan de {etappe.uitstapzijde === 'links' ? 'linkerkant' : 'rechterkant'}</p>
+      )}
     </article>
   );
 }

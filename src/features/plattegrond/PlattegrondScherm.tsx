@@ -52,7 +52,8 @@ export function PlattegrondScherm({ station, sporen: eigen, overstap, on3d, onTe
           <p className={styles.uitleg}>
             {route && `De roze lijn is je looproute, ongeveer ${route.meters} meter. `}
             {eigen.length > 0 && 'Jouw spoor is geel gemarkeerd. '}
-            Bronnen: overheidskaart, spoornummers © OpenStreetMap-bijdragers. Zoom in voor meer nummers. Liften en sommige trappen ontbreken.
+            Bronnen: overheidskaart, spoornummers © OpenStreetMap-bijdragers.
+            Zoom in voor meer nummers. Liften en sommige trappen ontbreken.
           </p>
         </>
       )}

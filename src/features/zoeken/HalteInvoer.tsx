@@ -1,6 +1,7 @@
 import { useId, useState, type KeyboardEvent } from 'react';
 import type { Halte } from '@/services/ov/types';
 import styles from './HalteInvoer.module.css';
+import { Suggestielijst } from './Suggestielijst';
 import { useHalteSuggesties } from './useHalteSuggesties';
 import type { HalteVeld } from './zoekLogica';
 
@@ -11,6 +12,16 @@ interface Props {
   onWijzig: (veld: HalteVeld) => void;
   /** Alleen voor velden die de reiziger zelf heeft toegevoegd. */
   onVerwijder?: () => void;
+}
+
+function Verwijderknop({ label, onKlik }: { label: string; onKlik: () => void }) {
+  return (
+    <button type="button" className={styles.verwijder} onClick={onKlik} aria-label={`${label} verwijderen`}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 6l12 12M18 6 6 18" />
+      </svg>
+    </button>
+  );
 }
 
 export function HalteInvoer({ label, veld, fout, onWijzig, onVerwijder }: Props) {
@@ -65,30 +76,9 @@ export function HalteInvoer({ label, veld, fout, onWijzig, onVerwijder }: Props)
         onKeyDown={toets}
         onBlur={sluit}
       />
-      {onVerwijder && (
-        <button type="button" className={styles.verwijder} onClick={onVerwijder} aria-label={`${label} verwijderen`}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M6 6l12 12M18 6 6 18" />
-          </svg>
-        </button>
-      )}
+      {onVerwijder && <Verwijderknop label={label} onKlik={onVerwijder} />}
       {fout && <p id={`${id}-fout`} className={styles.fout}>{fout}</p>}
-      <ul id={`${id}-lijst`} role="listbox" aria-label={`Haltes voor ${label}`} className={styles.lijst} hidden={!lijstOpen}>
-        {haltes.map((halte) => (
-          <li
-            key={halte.id}
-            id={`${id}-${halte.id}`}
-            role="option"
-            aria-selected={halte === actieveHalte}
-            // Voorkomt dat het veld de focus verliest voordat de klik aankomt.
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => kies(halte)}
-          >
-            <span>{halte.naam}</span>
-            <small>{[halte.toelichting, ...halte.soorten].filter(Boolean).join(' · ')}</small>
-          </li>
-        ))}
-      </ul>
+      <Suggestielijst id={id} label={label} haltes={haltes} actieveHalte={actieveHalte} open={lijstOpen} onKies={kies} />
       <p role="status" className={styles.melding}>
         {status === 'klaar' && haltes.length === 0 && 'Geen haltes gevonden.'}
         {status === 'fout' && 'Haltes zoeken lukt nu niet. Probeer het opnieuw.'}

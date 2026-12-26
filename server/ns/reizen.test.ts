@@ -7,8 +7,16 @@ const trip: NsTrip = {
   legs: [{
     travelType: 'PUBLIC_TRANSIT', direction: 'Rotterdam Centraal', cancelled: false,
     product: { number: '2524', type: 'TRAIN', longCategoryName: 'Intercity', operatorName: 'NS' },
-    origin: { name: 'Utrecht Centraal', stationCode: 'UT', plannedDateTime: '2026-12-26T09:03:00+0100', actualDateTime: '2026-12-26T09:05:00+0100', plannedTrack: '12', actualTrack: '11' },
-    destination: { name: 'Rotterdam Centraal', stationCode: 'RTD', plannedDateTime: '2026-12-26T09:40:00+0100', plannedTrack: '14', exitSide: 'RIGHT' },
+    origin: {
+      name: 'Utrecht Centraal', stationCode: 'UT',
+      plannedDateTime: '2026-12-26T09:03:00+0100',
+      actualDateTime: '2026-12-26T09:05:00+0100', plannedTrack: '12', actualTrack: '11',
+    },
+    destination: {
+      name: 'Rotterdam Centraal', stationCode: 'RTD',
+      plannedDateTime: '2026-12-26T09:40:00+0100',
+      plannedTrack: '14', exitSide: 'RIGHT',
+    },
     stops: [
       { name: 'Utrecht Centraal' },
       { name: 'Woerden', passing: true },
@@ -23,7 +31,10 @@ test('vertaalt tijden, spoorwijziging, drukte en uitstapzijde', () => {
   const etappe = reis.etappes[0]!;
   expect(reis).toMatchObject({ haalbaar: true, melding: null, drukte: 'rustig', duurMinuten: 37 });
   expect(etappe).toMatchObject({ soort: 'trein', ritnummer: '2524', uitstapzijde: 'rechts', drukte: 'onbekend' });
-  expect(etappe.vertrek).toMatchObject({ gepland: '2026-12-26T08:03:00.000Z', verwacht: '2026-12-26T08:05:00.000Z', spoor: '11', spoorGewijzigd: true });
+  expect(etappe.vertrek).toMatchObject({
+    gepland: '2026-12-26T08:03:00.000Z', verwacht: '2026-12-26T08:05:00.000Z',
+    spoor: '11', spoorGewijzigd: true,
+  });
   expect(etappe.aankomst).toMatchObject({ verwacht: '2026-12-26T08:40:00.000Z', spoorGewijzigd: false });
   expect(etappe.tussenstops.map((stop) => stop.halte)).toEqual(['Gouda']);
 });

@@ -38,7 +38,12 @@ function vaakst(waarden: number[]): number | undefined {
  * Vult ontbrekende verdiepingen aan. Een pad dat het spoor kruist en alleen via
  * trappen bereikbaar is, ligt erboven: tunnels staan wel als tunnel op de kaart.
  */
-export function bepaalVerdiepingen(stukken: Lijnstuk[], sporen: Coordinaat[][], perrons: [number, number][][], perronniveau: number): Padnet {
+export function bepaalVerdiepingen(
+  stukken: Lijnstuk[],
+  sporen: Coordinaat[][],
+  perrons: [number, number][][],
+  perronniveau: number,
+): Padnet {
   const [trappen, paden] = [stukken.filter(({ trap }) => trap), stukken.filter(({ trap }) => !trap)];
   const aanTrap = new Set(trappen.flatMap(({ van, naar }) => [van, naar]));
   const bekend = new Map<number, number[]>();

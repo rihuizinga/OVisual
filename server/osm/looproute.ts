@@ -30,7 +30,13 @@ interface Stap {
 }
 
 /** Kortste weg van perron naar perron over de looppaden (Dijkstra). */
-export function zoekLooproute(net: Padnet, van: Halteplek, naar: Halteplek, zonderTrappen: boolean, sporen: Coordinaat[][]): Looproute | null {
+export function zoekLooproute(
+  net: Padnet,
+  van: Halteplek,
+  naar: Halteplek,
+  zonderTrappen: boolean,
+  sporen: Coordinaat[][],
+): Looproute | null {
   if (van.perron === naar.perron) {
     const afstand = Math.round(meters(van, naar));
     return { meters: afstand, stappen: [{ soort: 'lopen', richting: null, meters: afstand, punten: [van, naar].map(punt) }] };
@@ -98,7 +104,12 @@ function beschrijf(net: Padnet, van: Halteplek, naar: Halteplek, laatste: number
 
   /** Plakt punten aan de lopende stap, of begint een nieuwe als het soort verandert. */
   function voegToe(soort: Loopstap['soort'], lengte: number, plekken: Coordinaat[], tot: number) {
-    const punten = plekken.map((plek, i) => ({ lat: plek.lat, lng: plek.lng, niveau: niveau + ((tot - niveau) * i) / Math.max(1, plekken.length - 1) }));
+    const begin = niveau;
+    const punten = plekken.map(({ lat, lng }, i) => ({
+      lat,
+      lng,
+      niveau: begin + ((tot - begin) * i) / Math.max(1, plekken.length - 1),
+    }));
     const huidig = stappen.at(-1)!;
     if (huidig.soort === soort) {
       huidig.meters += lengte;

@@ -49,7 +49,11 @@ export function InstaphulpScherm({ etappe, zonderTrappen, onTerug }: Props) {
           <p className={styles.feiten}>
             {stop.spoor && `Spoor ${stop.spoor}, `}trein van ongeveer {trein.lengteMeters} meter
           </p>
-          <TreinTekening trein={trein} gekozen={rijtuig} onKies={(nummer) => setKeuze(nummer === null ? null : { nummer, plek, vanafVoorkant: trein.voorkant !== null })} />
+          <TreinTekening
+            trein={trein}
+            gekozen={rijtuig}
+            onKies={(nummer) => setKeuze(nummer === null ? null : { nummer, plek, vanafVoorkant: trein.voorkant !== null })}
+          />
           <p className={styles.uitleg}>
             {rijtuig ? `Je zit in rijtuig ${rijtuig}.` : 'Tik op het rijtuig waar je zit of wilt instappen.'}{' '}
             {trein.voorkant && 'Rijtuig 1 is de voorkant.'}

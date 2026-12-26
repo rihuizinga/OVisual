@@ -99,7 +99,9 @@ interface Bronnen {
   bouwwerk: BgtObject[];
 }
 
-export function maakPlattegrond(station: Coordinaat, { spoor, kunstwerk, weg, installatie, bouwwerk }: Bronnen): Omit<Plattegrond, 'nummers' | 'opgangen'> {
+type Kaartdeel = Omit<Plattegrond, 'nummers' | 'opgangen'>;
+
+export function maakPlattegrond(station: Coordinaat, { spoor, kunstwerk, weg, installatie, bouwwerk }: Bronnen): Kaartdeel {
   const sporen = spoor.flatMap((object) => {
     const soort = soortSpoor(object.properties);
     if (!soort || object.geometry.type !== 'LineString') return [];

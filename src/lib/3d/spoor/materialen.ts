@@ -46,7 +46,10 @@ export function maakMaterialen() {
     rail: standaard({ color: '#8d8a86', roughness: 0.35, metalness: 0.8 }),
     biels: standaard({ color: '#8b877e', roughness: 0.95 }),
     rand: standaard({ color: '#f4f4ee', roughness: 0.7 }),
-    kap: standaard({ color: '#dfe5ea', roughness: 0.25, metalness: 0.2, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }),
+    kap: standaard({
+      color: '#dfe5ea', roughness: 0.25, metalness: 0.2,
+      transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false,
+    }),
     paal: standaard({ color: '#5d6469', roughness: 0.5, metalness: 0.6 }),
     trap: standaard({ color: '#3a3d42', roughness: 0.9 }),
     trede: standaard({ color: '#a9a9a4', roughness: 0.8 }),
@@ -100,7 +103,9 @@ export function maakBord(tekst: string, soort: keyof typeof BORDEN): THREE.Sprit
   const textuur = new THREE.CanvasTexture(canvas);
   textuur.colorSpace = THREE.SRGBColorSpace;
   const bovenop = soort !== 'gewoon';
-  const bord = new THREE.Sprite(new THREE.SpriteMaterial({ map: textuur, depthTest: !bovenop, toneMapped: false, fog: false, sizeAttenuation: soort !== 'route' }));
+  const bord = new THREE.Sprite(
+    new THREE.SpriteMaterial({ map: textuur, depthTest: !bovenop, toneMapped: false, fog: false, sizeAttenuation: soort !== 'route' }),
+  );
   bord.scale.set((hoogte * canvas.width) / canvas.height, hoogte, 1);
   bord.renderOrder = soort === 'route' ? 14 : bovenop ? 12 : 0;
   return bord;

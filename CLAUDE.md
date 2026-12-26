@@ -16,6 +16,7 @@ Vite + React + TypeScript, met een kleine Hono-server.
 - `src/services/ov/`: enige toegang tot OV-data (`types.ts`, `ovService.ts`, `mock/`, `api/`)
 - `src/components/`: gedeelde onderdelen
 - `src/lib/`: algemene hulpfuncties
+- `src/lib/3d/`: gedeelde 3D-bouwstenen: `trein/`, `omgeving/` (licht, lucht, weer, gebouwen), `spoor/` en `station/`
 - `src/styles/`: kleuren, ruimtes en basisstijl
 - `server/`: haalt externe data op (`ns/`, `pdok/`, `osm/`), bewaart die kort en houdt sleutels geheim.
   Mag types en pure functies uit `src/services/ov/types.ts` en `src/lib/` gebruiken
@@ -29,6 +30,7 @@ als afbeelding bij elke afgeronde stap.
 - `index.html` en `main.tsx` bevatten geen logica, styling of data.
 - Eén bestand, één verantwoordelijkheid, max. 300 regels. Splits een bestand dat
   te groot wordt; verhoog de limiet niet en zet de regel niet uit.
+- Functies max. 60 regels, regels max. 140 tekens. ESLint bewaakt dit.
 - Nieuwe functie = nieuwe map in `src/features/`, met een `index.ts` als enige ingang.
 - Een feature is een platte map: importeer erbinnen met `./` en gedeelde code met `@/`.
 - Features importeren niet uit elkaar. Gedeelde code gaat naar `components/`, `lib/` of `services/`.
@@ -58,14 +60,14 @@ OpenStreetMap: spoornummers in `server/osm/spoornummers.json`, uit Overture Maps
 (`theme=base/type=infrastructure`, klasse `stop_position`, tag `local_ref` of `ref`).
 Om te verversen: filter een nieuwe uitgave op Nederland. Bronvermelding verplicht (ODbL).
 
-3D (`src/features/station3d`): gebouwen uit de Kadaster 3D Basisvoorziening, daken
+3D (`src/lib/3d`, scherm in `src/features/station3d`): gebouwen uit de Kadaster 3D Basisvoorziening, daken
 en grond uit de luchtfoto (WMS, max. 2048 pixels per verzoek). Treinen ontstaan uit
 de zijaanzichten van NS (`vt.ns-mlab.nl`), die de server doorgeeft; ze staan bewust
 niet in de repo.
 
 Twee stijlen in 3D: Trein en Perron tonen het echte licht en weer van dit moment
-(`src/lib/zon.ts`, `sfeer.ts`), Station en Route zijn een lichte kaart (`grond.ts`,
-lagen uit PDOK `brt/top10nl`).
+(`src/lib/zon.ts`, `sfeer.ts`), Station en Route zijn een lichte kaart
+(`kaartbeeld.ts`, lagen uit PDOK `brt/top10nl`).
 
 Weer: Open-Meteo via `/api/weer`, tien minuten bewaard. Gratis versie heeft een
 daglimiet per internetadres en is niet voor commercieel gebruik. Bij uitval toont

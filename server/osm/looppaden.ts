@@ -61,7 +61,8 @@ export function maakLijnstukken(bron: Padrij[]): Lijnstuk[] {
     const lengte = punten.reduce((som, punt, i) => (i ? som + meters(punten[i - 1]!, punt) : 0), 0);
     return aansluitingen.slice(1).map(([naar, eind], i): Lijnstuk => {
       const [van, begin] = aansluitingen[i]!;
-      return { van, naar, trap: soort === TRAP, niveau, meters: (eind - begin) * lengte, punten: deelVan(punten, begin * lengte, eind * lengte) };
+      const deel = deelVan(punten, begin * lengte, eind * lengte);
+      return { van, naar, trap: soort === TRAP, niveau, meters: (eind - begin) * lengte, punten: deel };
     });
   });
 }

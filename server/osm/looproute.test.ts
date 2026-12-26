@@ -11,7 +11,10 @@ const paden = (hal: number | null): Padrij[] => [
   [1, null, [52.0005, 5.0005, 52.0005, 5.0007], [[5, 0], [4, 1]]],
   [0, null, [52.0005, 5.0005, 52.0005, 5], [[5, 0], [6, 1]]],
 ];
-const perron = (lat: number): [number, number][] => [[lat - 0.0001, 4.999], [lat - 0.0001, 5.0006], [lat + 0.0001, 5.0006], [lat + 0.0001, 4.999]];
+const perron = (lat: number): [number, number][] => {
+  const [onder, boven] = [lat - 0.0001, lat + 0.0001];
+  return [[onder, 4.999], [onder, 5.0006], [boven, 5.0006], [boven, 4.999]];
+};
 const spoor = [{ lat: 52.00025, lng: 4.999 }, { lat: 52.00025, lng: 5.002 }];
 const net = (hal: number | null) => bepaalVerdiepingen(maakLijnstukken(paden(hal)), [spoor], [perron(52), perron(52.0005)], 0);
 const plek = (lat: number): Halteplek => ({ lat, lng: 5, niveau: 0, perron: perron(lat) });

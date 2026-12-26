@@ -20,7 +20,8 @@ export function PlattegrondLaag({ plattegrond, sporen }: Props) {
   useEffect(() => {
     const laag = L.layerGroup();
     for (const { lijn, soort, hoogte } of plattegrond.sporen) {
-      L.polyline(lijn, { color: SPOOR_KLEUR[soort], weight: 1.5, dashArray: hoogte < 0 ? '4 4' : undefined, interactive: false }).addTo(laag);
+      const dashArray = hoogte < 0 ? '4 4' : undefined;
+      L.polyline(lijn, { color: SPOOR_KLEUR[soort], weight: 1.5, dashArray, interactive: false }).addTo(laag);
     }
     for (const { vlak, soort, hoogte } of plattegrond.perrons) {
       L.polygon(vlak, { color: SPOOR_KLEUR[soort], weight: 1.5, fillColor: PERRON_KLEUR[soort], fillOpacity: 0.85 })

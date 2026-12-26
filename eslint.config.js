@@ -19,6 +19,8 @@ export default tseslint.config(
   {
     rules: {
       'max-lines': ['error', { max: 300 }],
+      'max-lines-per-function': ['error', { max: 60, skipBlankLines: true, skipComments: true }],
+      'max-len': ['error', { code: 140 }],
     },
   },
   {
@@ -41,7 +43,9 @@ export default tseslint.config(
       geenServer,
       {
         group: ['@/features/**', '@/app/**', '../**'],
-        message: "Features importeren niet uit elkaar of uit app/. Binnen de feature: './'. Gedeelde code: '@/components', '@/lib' of '@/services'.",
+        message:
+          'Features importeren niet uit elkaar of uit app/. ' +
+          "Binnen de feature: './'. Gedeelde code: '@/components', '@/lib' of '@/services'.",
       },
       {
         group: ['@/services/ov/mock/**', '@/services/ov/api/**'],
@@ -56,6 +60,11 @@ export default tseslint.config(
       group: ['**/features/**', '**/app/**'],
       message: 'Gedeelde code mag niet afhangen van features/ of app/.',
     }),
+  },
+  {
+    // In tests houdt een groepje bij elkaar horende gevallen samen.
+    files: ['**/*.test.{ts,tsx}'],
+    rules: { 'max-lines-per-function': 'off' },
   },
   {
     files: ['server/**/*.ts', 'scripts/**/*.ts', '*.{js,ts}'],

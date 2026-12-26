@@ -38,11 +38,13 @@ export function ReisLaag({ etappes, gevolgd }: Props) {
     for (const etappe of etappes) {
       const stops = stopsVan(etappe);
       const actief = etappe.ritnummer === gevolgd.ritnummer;
-      L.polyline(stops.map(({ plek }) => plek), { color: BLAUW, weight: actief ? 4 : 2, opacity: actief ? 0.8 : 0.4, interactive: false }).addTo(laag);
+      const lijnstijl = actief ? { weight: 4, opacity: 0.8 } : { weight: 2, opacity: 0.4 };
+      L.polyline(stops.map(({ plek }) => plek), { color: BLAUW, interactive: false, ...lijnstijl }).addTo(laag);
       for (const { plek, halte, eindpunt } of stops) {
         const stip = L.circleMarker(plek, { radius: eindpunt ? 6 : 3, color: BLAUW, weight: 2, fillColor: '#ffffff', fillOpacity: 1 });
         // Als tekst, niet als HTML: de inhoud komt van buiten.
-        stip.bindTooltip(Object.assign(document.createElement('span'), { textContent: halte }), { permanent: eindpunt && actief, direction: 'right', offset: [6, 0] });
+        const label = Object.assign(document.createElement('span'), { textContent: halte });
+        stip.bindTooltip(label, { permanent: eindpunt && actief, direction: 'right', offset: [6, 0] });
         stip.addTo(laag);
       }
     }
@@ -55,7 +57,8 @@ export function ReisLaag({ etappes, gevolgd }: Props) {
     const laag = L.layerGroup().addTo(kaart);
     for (const trein of treinen ?? []) {
       const actief = trein.ritnummer === gevolgd.ritnummer;
-      L.circleMarker(trein, { radius: actief ? 12 : 9, color: BLAUW, weight: actief ? 4 : 3, fillColor: actief ? GEEL : '#ffffff', fillOpacity: 1 })
+      const stijl = actief ? { radius: 12, weight: 4, fillColor: GEEL } : { radius: 9, weight: 3, fillColor: '#ffffff' };
+      L.circleMarker(trein, { color: BLAUW, fillOpacity: 1, ...stijl })
         .bindTooltip(`Trein ${trein.ritnummer}`, { permanent: true, direction: 'top', offset: [0, -10] })
         .addTo(laag);
     }

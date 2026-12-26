@@ -137,7 +137,7 @@ export default [
     zegt: ['blij', 'Hij zegt dat Desirée mijn was heeft gedaan. Ze kon het niet aanzien. En of ik zaterdag kom barbecueën.', {
      'Wat een mensen.': 'eindbbq', 'En het slotje?': 'eindfrank' }],
     eindlief: ['neutraal', 'Eerder dan Frank. Dat is wel een heel rare race. Maar je hebt gelijk. Maandag. Bij het koffieapparaat.',
-      { weerzien: 'Ik heb het gezegd, bij het koffieapparaat. Ze zei: ik weet het al, je zucht als ik langsloop. We gaan zaterdag wandelen!' }],
+      { weerzien: 'Ik heb het gezegd, bij het koffieapparaat. Ze wist het al, ik zucht als ze langsloopt. We gaan zaterdag wandelen!' }],
     eindfrank: ['blij', 'Hij heeft er een extra slotje op gedaan, zegt hij. Omdat het eerste niet veel voorstelde. Wat een man.',
       { weerzien: 'Frank stuurt me nu soms een foto van zijn barbecue. Zonder tekst. Ik stuur een duim.' }],
     eindbbq: ['blij', 'Dan neem ik een zwembroek mee. Een van hem, en misschien een van mij. Eindelijk weer een zomer met plannen.',

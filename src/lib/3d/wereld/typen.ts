@@ -56,7 +56,8 @@ export interface Navigatie {
 
 export type Gebaar =
   | 'staan' | 'lopen' | 'rennen' | 'vliegen' | 'zitten' | 'praten' | 'luisteren' | 'zwaaien'
-  | 'telefoon' | 'koffie' | 'kijken' | 'wachten' | 'fluiten';
+  | 'telefoon' | 'koffie' | 'kijken' | 'wachten' | 'fluiten'
+  | 'drukken' | 'pakken' | 'weggooien' | 'handenwassen' | 'schoonmaken';
 
 export type Gezicht = 'neutraal' | 'blij' | 'verbaasd' | 'boos' | 'verdrietig';
 
@@ -82,4 +83,29 @@ export interface Werelddeel {
 /** Zitplaats, bank of stoel. */
 export interface Zitplek extends Stand {
   id: string;
+}
+
+/** Wat je met een ding kunt doen, in gewone taal: "Kraan aan", "Deur op slot". */
+export interface Handeling {
+  id: string;
+  naam: string;
+  /** Hoe je personage dat doet. */
+  gebaar?: Gebaar;
+  doe: () => void;
+}
+
+/** Een ding dat reageert als je het aanraakt: kraan, knop, prullenbak, deur. Trein, station en spelers gebruiken hetzelfde. */
+export interface Bedienbaar {
+  id: string;
+  naam: string;
+  /** Waar het zit; een functie als het meebeweegt met de trein. */
+  plek: () => Plaats;
+  /** Waar je moet staan om erbij te kunnen; anders loop je er eerst heen. */
+  sta?: () => Stand;
+  /** Zo dichtbij moet je zijn, in meters. */
+  bereik: number;
+  /** Alleen wat nu kan. Een bezette wc geeft een lege lijst en een reden. */
+  handelingen: () => readonly Handeling[];
+  /** Waarom er nu niets kan, bijvoorbeeld "Bezet". */
+  reden?: () => string | null;
 }

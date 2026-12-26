@@ -200,14 +200,14 @@ body {
   margin: 0 0 8px;
   font-size: 20px;
 }
-#dagboek {
+ol:is(#dagboek, #verhalen) {
   list-style: none;
   margin: 0;
   padding: 0;
   max-height: 420px;
   overflow: auto;
 }
-#dagboek li {
+ol:is(#dagboek, #verhalen) li {
   padding: 6px 0;
   border-top: 1px solid #ecdfc8;
   overflow-wrap: anywhere;
@@ -501,6 +501,16 @@ pre .oud {
 .inhoud .vertelt p.leeg {
   margin-top: 12px;
   font-size: 14px;
+}
+.inhoud .vertelt h3 ~ p + p {
+  margin-top: 8px;
+}
+.inhoud .vertelt p.punt {
+  padding-left: 18px;
+  text-indent: -14px;
+}
+.inhoud .vertelt p.punt::before {
+  content: '• ';
 }
 .let-op {
   margin: 10px -8px 0;

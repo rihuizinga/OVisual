@@ -160,9 +160,10 @@ export function gordijn(bouw: Bouwsel, tot: number, { fijn = true, deel = 0, vak
     [-0.12, 1.05],
     [-0.04, 0.9],
     [0.02, 0.8],
-    [0.045, 0.6],
-    [0.06, 0.26],
-    [0.068, 0.0],
+    [0.045, 0.66],
+    [0.06, 0.46],
+    [0.073, 0.2],
+    [0.082, 0.0],
     [0.2, 0],
   ] as const;
   const as = (y: number) => 0.012 + (y < 0 ? -y * 0.17 : 0);
@@ -178,7 +179,11 @@ export function gordijn(bouw: Bouwsel, tot: number, { fijn = true, deel = 0, vak
     const r = Math.hypot(p[0], p[2] - as(y)) || 1;
     // De rand ligt tegen het gezicht aan; zo is het haar en geen kap.
     const huid = y > -0.09 ? tast(SCHEDELVELD, [0, p[1], as(y)], [p[0] / r, 0, (p[2] - as(y)) / r], 0.2) : r - 0.02;
-    const vol = r + krul + slag + strook;
+    // Een scheiding net naast het midden, met aan weerskanten wat volume.
+    const naast = p[0] - 0.014;
+    const boven = glij(0.05, 0.085, y) * glij(0.075, 0.0, p[2]);
+    const lijn = boven * (0.006 * heuvel(Math.abs(naast), 0.035, 0.03) - 0.0095 * heuvel(naast, 0, 0.011));
+    const vol = r + krul + slag + strook + lijn;
     const straal = kant < 0.5 ? huid - 0.006 : meng(Math.min(huid + 0.005, vol), vol, glij(0.8, 8, kant));
     const k = Math.max(0.05, straal / r) * (v > 0.97 ? 0.62 : 1);
     const punten = v > 0.97 ? 0 : 0.01 * Math.sin(h * 19) * glij(tot + 0.03, tot, p[1]);

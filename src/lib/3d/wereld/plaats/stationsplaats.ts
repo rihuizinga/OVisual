@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Coordinaat, Plattegrond, Voorziening } from '@/services/ov/types';
-import { maakNavigatie, vloerenVanPlattegrond } from '../../navigatie';
+import { maakNavigatie, vloerenVanPlattegrond, type RustigeNavigatie } from '../../navigatie';
 import type { Punt } from '../../spoor/spoorpad';
 import { ligtIn, maakProjectie } from '../../spoor/wereld';
 import { bouwStationswereld } from '../../station/bouwStationswereld';
@@ -11,6 +11,7 @@ import type { Navigatie, Plaats, Stand, Vloer } from '../typen';
 import { bouwGewoonStation } from './gewoonStation';
 import { zoekLandingsplekken } from './landing';
 import { meetRuimte, type Ruimte } from './ruimte';
+import { maakStraat, type Straat } from './straat';
 
 /** Een station waar je echt kunt rondlopen: het beeld, de vloeren en waar de camera niet doorheen mag. */
 export interface Stationsplaats {
@@ -18,9 +19,9 @@ export interface Stationsplaats {
   naam: string;
   midden: Coordinaat;
   wereld: Stationswereld;
-  navigatie: Navigatie;
+  navigatie: RustigeNavigatie;
   ruimte: Ruimte;
-  landingsplekken: readonly Plaats[];
+  straat: Straat;
   /** Hier begin je: buiten, met je gezicht naar de ingang. */
   begin: Stand;
   /** Is er een dak boven deze plek? */
@@ -37,14 +38,16 @@ export interface Stationsgegevens {
 /** Plein voor de ingangen van Delft, in het stelsel van het station. */
 const PLEIN_DELFT: Punt[] = [[-17, 21.4], [29.4, 21.4], [29.6, -14.6], [23.35, -13.4], [23.25, 13.75], [-16.6, 13.85]];
 
-/** Straat rond een station met een eigen gebouw; binnen de muren gelden alleen de vloeren van het gebouw zelf. */
-function straatVan(kaart: Plattegrond, vervangt: Punt[][]): Vloer[] {
-  const paden = vloerenVanPlattegrond(kaart, maakProjectie(kaart.station)).vloeren.filter(({ soort }) => soort === 'straat');
+function pleinVan(kaart: Plattegrond): Vloer[] {
   const stelsel = meetSporen(kaart)?.stelsel;
-  const plein: Vloer[] = stelsel
-    ? [{ id: 'plein', soort: 'straat', hoogte: () => 0, vlak: PLEIN_DELFT.map(([v, u]) => stelsel.naarWereld(v, u)) }]
-    : [];
-  return [...plein, ...paden.map((vloer): Vloer => ({ ...vloer, gaten: [...(vloer.gaten ?? []), ...vervangt] }))];
+  if (!stelsel) return [];
+  return [{ id: 'plein', soort: 'straat', hoogte: () => 0, vlak: PLEIN_DELFT.map(([v, u]) => stelsel.naarWereld(v, u)) }];
+}
+
+/** Smalle paden rond een station met een eigen gebouw; binnen de muren gelden alleen de vloeren van het gebouw zelf. */
+function padenVan(kaart: Plattegrond, vervangt: Punt[][]): Vloer[] {
+  const { vloeren } = vloerenVanPlattegrond(kaart, maakProjectie(kaart.station));
+  return vloeren.filter(({ soort }) => soort === 'straat').map((vloer) => ({ ...vloer, gaten: [...(vloer.gaten ?? []), ...vervangt] }));
 }
 
 const DAK_M = 14;
@@ -71,26 +74,38 @@ function kiesBegin({ plekken, perrons }: Stationswereld, navigatie: Navigatie): 
   return { x, y: perrons[0]?.y ?? 0, z, hoek: 0 };
 }
 
+/** Het stuk wereld waar de camera op muren moet letten. */
+function kaderVan(vloeren: readonly Vloer[], eigen: boolean): THREE.Box3 {
+  const kader = new THREE.Box3();
+  for (const { vlak, hoogte } of vloeren) {
+    if (eigen && vlak.some(([x, z]) => Math.hypot(x, z) > 280)) continue;
+    for (const [x, z] of vlak) kader.expandByPoint(new THREE.Vector3(x, hoogte(x, z), z));
+  }
+  kader.max.y += 12;
+  return kader;
+}
+
 export function bouwStationsplaats({ code, naam, plattegrond, voorzieningen }: Stationsgegevens): Stationsplaats {
   // Zonder eigen gebouw komt alles rechtstreeks van de kaart.
   const gebouw = bouwStationswereld(plattegrond, code, { voorzieningen });
   const eigen = gebouw !== null;
   const wereld = gebouw ?? bouwGewoonStation(plattegrond);
-  if (eigen) wereld.vloeren.push(...straatVan(plattegrond, wereld.vervangt));
+  if (eigen) wereld.vloeren.push(...pleinVan(plattegrond));
+  const paden = eigen ? padenVan(plattegrond, wereld.vervangt) : [];
   const navigatie = maakNavigatie(wereld);
-  const kader = new THREE.Box3();
-  for (const { vlak, hoogte } of wereld.vloeren) {
-    if (eigen && vlak.some(([x, z]) => Math.hypot(x, z) > 280)) continue;
-    for (const [x, z] of vlak) kader.expandByPoint(new THREE.Vector3(x, hoogte(x, z), z));
-  }
-  kader.max.y += 12;
-  const ruimte = meetRuimte(wereld.groep, kader);
-  const binnen = maakBinnen(wereld, ruimte);
-  const buiten = wereld.vloeren.filter(({ soort }) => soort === 'straat' || (soort === 'perron' && !isOndergronds(plattegrond)));
+  const eigenRuimte = meetRuimte(wereld.groep, kaderVan([...wereld.vloeren, ...paden], eigen));
+  const binnen = maakBinnen(wereld, eigenRuimte);
+  const haalPadenWeg = navigatie.voegToe({ vloeren: paden });
+  const buiten = [...wereld.vloeren, ...paden]
+    .filter(({ soort }) => soort === 'straat' || (soort === 'perron' && !isOndergronds(plattegrond)));
+  const landingsplekken = zoekLandingsplekken(buiten, navigatie, (_, plek) => !binnen(plek));
+  const begin = kiesBegin(wereld, navigatie);
+  const straat = maakStraat({
+    plattegrond, navigatie, paden, haalPadenWeg, begin, landingsplekken, binnen, vervangt: wereld.vervangt,
+  });
   return {
-    code, naam, wereld, navigatie, ruimte, binnen,
+    code, naam, wereld, navigatie, binnen, straat, begin,
     midden: plattegrond.station,
-    landingsplekken: zoekLandingsplekken(buiten, navigatie, (_, plek) => !binnen(plek)),
-    begin: kiesBegin(wereld, navigatie),
+    ruimte: { dicht: (x, y, z) => eigenRuimte.dicht(x, y, z) || straat.dicht(x, y, z) },
   };
 }

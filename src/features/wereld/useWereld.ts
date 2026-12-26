@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { DUIM_PX } from '@/lib/3d/wereld/bediening';
 import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
+import type { Grond } from '@/lib/wegen/grond';
 import type { Vertrek, Weer } from '@/services/ov/types';
 import { BEGINMELDING, maakWereld, type Luisteraars, type Wereld, type Wereldmelding } from '@/lib/3d/wereld/spel/maakWereld';
 
@@ -10,6 +11,8 @@ export type Laadstand = 'laden' | 'klaar' | 'geen-3d' | 'mislukt' | 'weg';
 export interface Wereldinvoer {
   gegevens: Stationsgegevens;
   weer: Weer | null;
+  /** De straten rond het station; die komen vaak wat later. */
+  kaart: Grond | null;
   /** Null zolang de vertrektijden niet bekend zijn; dan blijven de borden leeg. */
   vertrekken: Vertrek[] | null;
 }
@@ -46,7 +49,7 @@ function maakCanvas(houder: HTMLElement): HTMLCanvasElement {
 type Vak = RefObject<HTMLDivElement | null>;
 
 /** Laat de wereld leven zolang dit scherm open is, en houdt bij wat het scherm moet weten. */
-export function useWereld(houder: Vak, ring: Vak, { gegevens, weer, vertrekken }: Wereldinvoer) {
+export function useWereld(houder: Vak, ring: Vak, { gegevens, weer, kaart, vertrekken }: Wereldinvoer) {
   const [wereld, setWereld] = useState<Wereld | null>(null);
   const [stand, setStand] = useState<Laadstand>('laden');
   const [melding, setMelding] = useState<Wereldmelding>(BEGINMELDING);
@@ -96,6 +99,10 @@ export function useWereld(houder: Vak, ring: Vak, { gegevens, weer, vertrekken }
   }, [houder, ring, gegevens, poging]);
 
   useEffect(() => wereld?.zetWeer(weer), [wereld, weer]);
+
+  useEffect(() => {
+    if (kaart) wereld?.zetKaart(kaart);
+  }, [wereld, kaart]);
 
   useEffect(() => {
     if (vertrekken) wereld?.zetVertrekken(vertrekken);

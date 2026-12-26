@@ -32,6 +32,8 @@ export function WereldScherm({ station, onTerug }: Props) {
   const { id, naam } = station;
   const { data, fout, bezig, vernieuw } = useOphalen(useCallback((signal: AbortSignal) => haalStation({ id, naam }, signal), [id, naam]));
   const { data: vertrekken } = useOphalen(useCallback((signal: AbortSignal) => ovService.vertrekken(id, signal), [id]), VERVERS_MS);
+  // Komt de kaart van de straat niet, dan loop je over de smalle paden die er al zijn.
+  const { data: kaart } = useOphalen(useCallback((signal: AbortSignal) => ovService.grond(id, signal), [id]));
   const weer = useWeer(id);
 
   const uitleg = (
@@ -46,7 +48,7 @@ export function WereldScherm({ station, onTerug }: Props) {
 
   return (
     <section className={styles.wereld}>
-      {data && <WereldBeeld gegevens={data} weer={weer} vertrekken={vertrekken} />}
+      {data && <WereldBeeld gegevens={data} kaart={kaart} weer={weer} vertrekken={vertrekken} />}
       <div className={styles.kop}><Schermkop titel={naam} onTerug={onTerug} uitleg={uitleg} /></div>
       <div className={styles.midden}>
         {bezig && !data && <Laden wat="Station laden" />}

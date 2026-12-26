@@ -57,6 +57,7 @@ if (vStof <= ${STOF.hoofd} || vStof == ${STOF.hand}) {
   reflectedLight.indirectDiffuse *= vec3(1.16, 1.02, 0.96) * (1.0 + 1.15 * diep);
   reflectedLight.directSpecular *= 1.0 - 0.5 * diep;
   reflectedLight.indirectDiffuse += vec3(0.05, 0.045, 0.042) * diep * (0.3 + 0.7 * saturate(normal.y * 0.5 + 0.5)) * (0.4 + scheef);
+  reflectedLight.indirectDiffuse *= 1.0 - 0.85 * gMond;
   reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(1.12, 0.96, 0.9), scheef);
 } else if (vStof != ${STOF.schoen} && vStof < ${STOF.tas}) {
   reflectedLight.indirectDiffuse *= 1.0 + 0.55 * scheef;

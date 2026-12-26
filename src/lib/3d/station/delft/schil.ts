@@ -4,6 +4,7 @@ import { balk, lint, opLijn } from '../basis/lijnwerk';
 import { rechthoek } from '../basis/stelsel';
 import { doos, stang, type Verf } from '../basis/vormen';
 import { DONKERSTAAL, licht, STAAL } from '../onderdelen/verven';
+import { POORTVLOEREN } from './doorgangen';
 import { HAL, HAL_Y, liftgat, NOORD_U, PLAFOND_Y, SCHACHT_V, TUSSEN_Y, TUSSENVLOER, VIDE, VLOERDIK_Y, ZUID_U } from './plan';
 
 const RAND: Verf = { kleur: '#e6e7e4', ruw: 0.5 };
@@ -99,7 +100,7 @@ function vloerrand(plaats: Bouwplaats, omtrek: readonly Punt[], boven: number, o
 function halvloer(plaats: Bouwplaats, panden: readonly Punt[][]) {
   plaats.vlak('hal').vlak(HAL, HAL_Y + 0.025, [VIDE]);
   vloerrand(plaats, VIDE, HAL_Y + 0.02, VLOERDIK_Y);
-  plaats.vloer({ id: 'hal', soort: 'hal', vlak: HAL, gaten: [VIDE, ...panden], hoogte: () => HAL_Y });
+  plaats.vloer({ id: 'hal', soort: 'hal', vlak: HAL, gaten: [VIDE, ...POORTVLOEREN, ...panden], hoogte: () => HAL_Y });
 }
 
 function tussenvloer(plaats: Bouwplaats) {

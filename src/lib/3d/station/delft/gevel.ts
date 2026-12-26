@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Punt } from '../../spoor/spoorpad';
 import { plaat } from '../../spoor/vlakken';
+import { nsLogo } from '../../merken/ns';
 import type { Bouwplaats } from '../basis/bouwplaats';
 import { opLijn } from '../basis/lijnwerk';
 import { Oppervlak } from '../basis/oppervlak';
@@ -218,7 +219,9 @@ function gevelnaam(plaats: Bouwplaats, v: number, u: number, graden: number) {
     stift.textAlign = 'center';
     stift.textBaseline = 'middle';
     stift.font = `700 100px ${BORDLETTER}`;
-    stift.fillText('Station Delft', 410, 68);
+    stift.fillText('Station Delft', 500, 68);
+    stift.translate(28, 30);
+    nsLogo('#ffffff')(stift, 176, 68);
   });
   const hoek = THREE.MathUtils.degToRad(graden);
   const [x, z] = [v + Math.sin(hoek) * 0.26, u - Math.cos(hoek) * 0.26];

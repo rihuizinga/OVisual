@@ -19,14 +19,22 @@ interface Opties {
 /** Hoger dan dit onder de straat zie je alleen de hal, lager alleen de perrons, tenzij je bij de vide staat. */
 const DIEP_Y = -6;
 
-/** Bouwt een heel station als onderdeel van de wereld: straat, hal en perrons in één doorlopende ruimte. */
+/**
+ * Bouwt een heel station als onderdeel van de wereld: straat, hal en perrons in één doorlopende ruimte.
+ * Geeft null voor een station dat nog niet is uitgewerkt; toon dan het gewone station.
+ */
 export function bouwStationswereld(
   plattegrond: Plattegrond,
   code: string,
   { spoorstof = maakMaterialen(), voorzieningen = [] }: Opties = {},
-): Stationswereld {
+): Stationswereld | null {
+  if (code !== 'DT') return null;
   const materialen = maakStationsmaterialen(kiesIdentiteit(code, plattegrond));
-  const deel = bouwDelft({ plattegrond, materialen, spoorstof, voorzieningen })!;
+  const deel = bouwDelft({ plattegrond, materialen, spoorstof, voorzieningen });
+  if (!deel) {
+    for (const stof of Object.values(materialen)) if (stof instanceof THREE.Material) stof.dispose();
+    return null;
+  }
   const { plaats, schermen, deurwerk, zicht, gaten, vervangt, sporen } = deel;
   const { stelsel } = plaats;
   const { lagen, ververs } = plaats.bouw();
@@ -35,19 +43,7 @@ export function bouwStationswereld(
   groep.position.set(stelsel.oorsprong[0], 0, stelsel.oorsprong[1]);
   const naarWereld = (lijn: readonly Punt[]) => lijn.map(([v, u]) => stelsel.naarWereld(v, u));
 
-  const werpers: THREE.Object3D[] = [];
-  lagen.boven.traverse((deel) => deel.castShadow && werpers.push(deel));
-  let schaduw = true;
-
-  function kies(ik: Plaats) {
-    const bijVide = Math.hypot(ik.x - zicht.v, ik.z - zicht.u) < zicht.straal;
-    lagen.onder.visible = ik.y < -1 || bijVide;
-    lagen.boven.visible = ik.y > DIEP_Y || bijVide;
-    // Op het perron komt geen zon: dan hoeft het gebouw boven je ook geen schaduw te maken.
-    if (schaduw === ik.y > DIEP_Y) return;
-    schaduw = !schaduw;
-    for (const deel of werpers) deel.castShadow = schaduw;
-  }
+  const kies = maakZicht(lagen, zicht);
 
   return {
     groep,
@@ -80,6 +76,24 @@ export function bouwStationswereld(
       groep.removeFromParent();
       ruimAllesOp(groep);
     },
+  };
+}
+
+type Lagen = Record<'boven' | 'onder', THREE.Group>;
+
+/** Toont alleen de verdieping die je kunt zien; bij de vide zijn dat ze allebei. */
+function maakZicht(lagen: Lagen, zicht: { v: number; u: number; straal: number }) {
+  const werpers: THREE.Object3D[] = [];
+  lagen.boven.traverse((deel) => deel.castShadow && werpers.push(deel));
+  let schaduw = true;
+  return (ik: Plaats) => {
+    const bijVide = Math.hypot(ik.x - zicht.v, ik.z - zicht.u) < zicht.straal;
+    lagen.onder.visible = ik.y < -1 || bijVide;
+    lagen.boven.visible = ik.y > DIEP_Y || bijVide;
+    // Op het perron komt geen zon: dan hoeft het gebouw boven je ook geen schaduw te maken.
+    if (schaduw === ik.y > DIEP_Y) return;
+    schaduw = !schaduw;
+    for (const deel of werpers) deel.castShadow = schaduw;
   };
 }
 

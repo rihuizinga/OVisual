@@ -46,7 +46,7 @@ function plafond(plaats: Bouwplaats, { van, tot, rand, midden }: Perronplan, hoe
       plaats.lak(balk(us, (u) => midden(u) + opzij, [0.21, 0.07], PLAFOND_Y, LAMEL));
     }
     for (const kant of [-1, 1]) {
-      plaats.lak(balk(us, (u) => midden(u) + kant * LAMP_V, [0.16, 0.05], PLAFOND_Y - 0.03, licht('#fff1da', 1.15)));
+      plaats.lak(balk(us, (u) => midden(u) + kant * LAMP_V, [0.16, 0.05], PLAFOND_Y - 0.03, licht('#fff1da', 0.5)));
       const half = (hoeveel * tussen) / 2 + 0.04;
       plaats.lak(balk(us, (u) => midden(u) + kant * half, [0.07, 0.62], PLAFOND_Y - 0.02, RAND));
       plaats.lak(balk(us, (u) => midden(u) + kant * (half + 0.3), [0.14, 0.1], PLAFOND_Y + 0.22, STAAL));

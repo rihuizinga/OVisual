@@ -1,3 +1,4 @@
+import type { Stationswereld } from '@/lib/3d/station/typen';
 import * as THREE from 'three';
 import { haalPlattegrond, haalVoorzieningen } from './plattegrondbron';
 import { filmischeSfeer } from '@/lib/3d/licht/sfeer';
@@ -19,6 +20,7 @@ export async function toon(canvas: HTMLCanvasElement) {
   const code = vraag.get('code') ?? 'DT';
   const kaart = await haalPlattegrond(code);
   const station = bouwStationswereld(kaart, code, { voorzieningen: await haalVoorzieningen(code) });
+  if (!station) throw new Error(`Station ${code} is nog niet uitgewerkt`);
   let vorige = performance.now();
   const ik: Plaats = { x: 0, y: 0, z: 0 };
   const toneel = maakToneel(canvas, {
@@ -64,7 +66,7 @@ export async function toon(canvas: HTMLCanvasElement) {
 }
 
 /** Alleen voor de proefbank: verzonnen tijden om de borden te kunnen beoordelen. */
-function zetVoorbeeldtijden(station: ReturnType<typeof bouwStationswereld>) {
+function zetVoorbeeldtijden(station: Stationswereld) {
   const sporen = [...new Set(station.perrons.flatMap((perron) => perron.sporen))];
   const doelen = [
     ['Proefstad', 'Voorbeelddorp, Testhaven'],

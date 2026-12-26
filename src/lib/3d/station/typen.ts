@@ -41,17 +41,18 @@ export interface Geluidsbron extends Plaats {
   bereik: number;
 }
 
-export interface Liftstop {
-  y: number;
-  /** Is de deur op deze verdieping open? */
-  open: () => boolean;
-}
-
+/**
+ * Lift met een zichtbare cabine. Niveau 0 is de bovenste verdieping. Voor looproutes is er per niveau een vaste vloer
+ * `lift:<id>:<niveau>`. Roep de lift, wacht tot `open(niveau)`, stap in, en volg tijdens de rit `hoogte()`.
+ */
 export interface Lift extends Plaats {
   id: string;
-  stops: readonly Liftstop[];
-  /** Laat de lift naar deze hoogte komen; zonder oproep rijdt hij zelf op en neer. */
-  roep: (y: number) => void;
+  /** Hoogte van elke verdieping, van boven naar beneden. */
+  niveaus: readonly number[];
+  /** Zonder oproep rijdt de lift zelf op en neer. */
+  roep: (niveau: number) => void;
+  /** Is de deur op deze verdieping open? */
+  open: (niveau: number) => boolean;
   /** Hoogte van de vloer in de cabine. */
   hoogte: () => number;
 }
@@ -68,6 +69,8 @@ export interface Stationswinkel {
   id: string;
   naam: string;
   geschat: boolean;
+  /** De bron geeft geen tijden: we houden de gewone tijden van een stationswinkel aan. */
+  tijdGeschat: boolean;
   open: () => boolean;
 }
 

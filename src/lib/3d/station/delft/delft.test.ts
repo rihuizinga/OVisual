@@ -4,8 +4,9 @@ import type { Plattegrond, Voorziening } from '@/services/ov/types';
 import type { maakMaterialen } from '../../spoor/materialen';
 import { ligtIn } from '../../spoor/wereld';
 import { bouwStationswereld } from '../bouwStationswereld';
-import { verken } from '../loopproef';
-import type { Stationswereld } from '../typen';
+import { maakNavigatie } from '../../navigatie';
+import type { Navigatie, Plaats, Vloersoort } from '../../wereld/typen';
+import type { Pleksoort, Stationswereld } from '../typen';
 import kaart from './testkaart.json';
 
 const altijd = [1, 2, 3, 4, 5, 6, 7].map((dag) => ({ dag, van: '06:00', tot: '22:00', volgendeDag: false }));
@@ -37,7 +38,7 @@ let station: Stationswereld;
 beforeAll(() => {
   vi.useFakeTimers({ now: new Date('2026-12-28T11:00:00Z') });
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
-  station = bouwStationswereld(kaart as unknown as Plattegrond, 'DT', { spoorstof, voorzieningen });
+  station = bouwStationswereld(kaart as unknown as Plattegrond, 'DT', { spoorstof, voorzieningen })!;
 });
 afterAll(() => {
   station.opruimen();
@@ -45,42 +46,56 @@ afterAll(() => {
   vi.restoreAllMocks();
 });
 
-const ingang = () => station.plekken.find(({ id }) => id === 'ingang-oost-midden')!;
 const perronvlak = (vloer: string) => station.perrons.find(({ id }) => id === vloer)!;
+const plekken = (soort: Pleksoort) => station.plekken.filter((plek) => plek.soort === soort);
+const wachtplek = (perron: string) => plekken('wachtplek').find(({ vloer }) => vloer === perron)!;
+const zonder = (...soorten: Vloersoort[]) =>
+  maakNavigatie({ vloeren: station.vloeren.filter(({ soort }) => !soorten.includes(soort)), hindernissen: station.hindernissen });
+const soortenOp = (navigatie: Navigatie, route: readonly Plaats[]) => new Set(route.map((punt) => navigatie.vloerBij(punt)?.soort));
 
-test('van buiten kom je lopend op elke plek, zonder lift', () => {
-  const weg = verken(station, ingang(), ['lift']);
-  const dichtbij = station.plekken.filter(({ x, z }) => Math.hypot(x - ingang().x, z - ingang().z) < 85);
-  expect(dichtbij.length).toBeGreaterThan(50);
-  expect(dichtbij.filter((plek) => !weg.komtBij(plek)).map(({ id }) => id)).toEqual([]);
+test('van elke ingang loop je naar beide perrons, via trappen en via roltrappen', () => {
+  expect(plekken('ingang')).toHaveLength(5);
+  for (const weg of ['trap', 'roltrap'] as const) {
+    const navigatie = zonder('lift', weg === 'trap' ? 'roltrap' : 'trap');
+    for (const ingang of plekken('ingang')) {
+      for (const { id } of station.perrons)
+        expect(navigatie.route(ingang, wachtplek(id)), `${ingang.id} naar ${id} per ${weg}`).not.toBeNull();
+    }
+  }
 }, 60_000);
 
-test('zowel via trappen als via roltrappen kom je op beide perrons', () => {
-  for (const zonder of ['roltrap', 'trap'] as const) {
-    const weg = verken(station, ingang(), ['lift', zonder]);
+test('zonder trappen ga je met de lift, van elke ingang naar beide perrons', () => {
+  const navigatie = zonder();
+  for (const ingang of plekken('ingang')) {
     for (const { id } of station.perrons) {
-      expect(
-        station.plekken.some((plek) => plek.vloer === id && plek.soort === 'wachtplek' && weg.komtBij(plek)),
-        `${id} zonder ${zonder}`,
-      ).toBe(true);
+      const route = navigatie.route(ingang, wachtplek(id), { zonderTrappen: true });
+      expect(route, `${ingang.id} naar ${id}`).not.toBeNull();
+      expect(soortenOp(navigatie, route!)).toContain('lift');
     }
   }
 }, 60_000);
 
 test('zonder trappen, roltrappen en liften is er geen sluipweg naar de perrons', () => {
-  const weg = verken(station, ingang(), ['lift', 'trap', 'roltrap']);
-  expect(weg.aantal).toBeGreaterThan(5000);
-  expect(station.plekken.filter(({ y }) => y < -1).some((plek) => weg.komtBij(plek))).toBe(false);
+  const navigatie = zonder('lift', 'trap', 'roltrap');
+  for (const { id } of station.perrons) expect(navigatie.route(plekken('ingang')[0]!, wachtplek(id))).toBeNull();
+});
+
+test('elke plek in het station is te bereiken', () => {
+  const navigatie = zonder();
+  const begin = plekken('ingang')[0]!;
+  expect(station.plekken.length).toBeGreaterThan(100);
+  expect(station.plekken.filter((plek) => !navigatie.route(begin, plek)).map(({ id }) => id)).toEqual([]);
 }, 60_000);
 
 test('elke lift stopt op straat, op de tussenverdieping en op het perron', () => {
   expect(station.liften).toHaveLength(2);
   for (const lift of station.liften) {
-    expect(lift.stops.map(({ y }) => y)).toEqual([0, -4.2, -9]);
-    for (const [i, { y }] of lift.stops.entries()) {
-      lift.roep(y);
-      for (let t = 0; t < 400 && !lift.stops[i]!.open(); t++) station.ververs(0.25, { x: lift.x, y: -4, z: lift.z });
-      expect(lift.stops[i]!.open(), `${lift.id} op ${y}`).toBe(true);
+    expect(lift.niveaus).toEqual([0, -4.2, -9]);
+    for (const [niveau, y] of lift.niveaus.entries()) {
+      expect(station.vloeren.some(({ id }) => id === `lift:${lift.id}:${niveau}`)).toBe(true);
+      lift.roep(niveau);
+      for (let t = 0; t < 400 && !lift.open(niveau); t++) station.ververs(0.25, { x: lift.x, y: -4, z: lift.z });
+      expect(lift.open(niveau), `${lift.id} op ${y}`).toBe(true);
       expect(lift.hoogte()).toBeCloseTo(y, 1);
     }
   }
@@ -115,9 +130,13 @@ test('plekken en zitplaatsen liggen op hun vloer', () => {
 
 test('een winkel is alleen open op zijn eigen tijden, en zonder gegevens is er geen', () => {
   const ah = station.winkels.find(({ naam }) => naam === 'AH to go')!;
-  expect(ah).toMatchObject({ geschat: true });
+  expect(ah).toMatchObject({ geschat: true, tijdGeschat: false });
   expect(ah.open()).toBe(true);
   vi.setSystemTime(new Date('2026-12-28T23:30:00Z'));
   expect(ah.open()).toBe(false);
-  expect(bouwStationswereld(kaart as unknown as Plattegrond, 'DT', { spoorstof }).winkels).toEqual([]);
+  expect(bouwStationswereld(kaart as unknown as Plattegrond, 'DT', { spoorstof })!.winkels).toEqual([]);
+});
+
+test('een station dat nog niet is uitgewerkt geeft niets terug', () => {
+  expect(bouwStationswereld(kaart as unknown as Plattegrond, 'UT', { spoorstof })).toBeNull();
 });

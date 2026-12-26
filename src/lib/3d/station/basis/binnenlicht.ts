@@ -32,7 +32,9 @@ export function maakLichtstand(): Lichtstand {
 
 const VERTEX_KOP = `
   varying vec3 vPlek;
-  varying vec3 vOog;
+  #ifdef SPIEGELVLOER
+    varying vec3 vOog;
+  #endif
   #ifdef LAK
     attribute vec3 stof;
     varying vec3 vStof;
@@ -47,14 +49,18 @@ const VERTEX = `
     plekLokaal = instanceMatrix * plekLokaal;
   #endif
   vPlek = plekLokaal.xyz;
-  vOog = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;
+  #ifdef SPIEGELVLOER
+    vOog = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;
+  #endif
   #ifdef LAK
     vStof = stof;
   #endif`;
 
 const FRAGMENT_KOP = `
   varying vec3 vPlek;
-  varying vec3 vOog;
+  #ifdef SPIEGELVLOER
+    varying vec3 vOog;
+  #endif
   uniform float bOnderY, bHal, bSpiegelTot;
   uniform vec3 bHalMin, bHalMax, bLamplijn;
   uniform vec2 bVerlicht;
@@ -85,6 +91,8 @@ const SPIEGEL = `
   #endif`;
 
 const LICHT = `
+  // Laag zonlicht mag glimmen, maar niet zo fel dat je de ingang niet meer ziet.
+  reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(0.35));
   {
     float diep = 1.0 - smoothstep(bOnderY - 0.9, bOnderY, vPlek.y);
     vec3 inHal = step(bHalMin, vPlek) * step(vPlek, bHalMax);

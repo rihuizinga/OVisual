@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Materialen } from '../../spoor/materialen';
 import type { Identiteit } from '../identiteit';
 import { maakLichtstand, metBinnenlicht, type Lichtstand } from './binnenlicht';
-import { beton, latten, scherven, schoonloopmat, terrazzo, vloertegels, wandpanelen } from './patronen';
+import { beton, contactschaduw, latten, scherven, schoonloopmat, terrazzo, vloertegels, wandpanelen } from './patronen';
 
 const standaard = (opties: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(opties);
 const PERRONTEGEL_M = 2.4;
@@ -57,8 +57,19 @@ export function maakStationsmaterialen(identiteit: Identiteit) {
     standaard({ color: '#dfe9ea', roughness: 0.5, transparent: true, opacity: 0.62, side: THREE.DoubleSide, depthWrite: false }),
     licht,
   );
+  const schaduw = new THREE.MeshBasicMaterial({
+    map: contactschaduw(),
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    polygonOffset: true,
+    polygonOffsetFactor: -3,
+    polygonOffsetUnits: -3,
+  });
   return {
     licht,
+    /** Donkere rand onder alles wat op de vloer staat; zonder die rand lijkt het te zweven. */
+    schaduw,
     /** Eén materiaal voor alles met een effen kleur; ruwheid, metaal en gloed zitten in de hoekpunten. */
     lak: metBinnenlicht(standaard({ vertexColors: true, emissive: '#ffffff', emissiveIntensity: 2.4, side: THREE.DoubleSide }), licht, {
       lak: true,

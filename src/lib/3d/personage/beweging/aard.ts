@@ -17,9 +17,11 @@ export interface Aard {
   spoor: number;
   /** Hoe krom de ellebogen hangen, in radialen erbij. */
   elleboog: number;
+  /** Hoe vrij de voeten zijn: 1 op een vlakke vloer, 0 op een trap. */
+  vrij: number;
 }
 
-export const GEWOON: Aard = { pas: 1, rug: 0, schouders: 0, zwaai: 1, veer: 1, wieg: 1, tenen: 0, spoor: 0, elleboog: 0 };
+export const GEWOON: Aard = { pas: 1, rug: 0, schouders: 0, zwaai: 1, veer: 1, wieg: 1, tenen: 0, spoor: 0, elleboog: 0, vrij: 1 };
 
 const nu: Aard = { ...GEWOON };
 /** Op een trap zet iedereen zijn voeten netjes neer: hoe kleiner `w`, hoe gewoner. Geldt tot de volgende aanroep. */
@@ -33,6 +35,7 @@ export function matig(aard: Aard, w: number): Aard {
   nu.tenen = aard.tenen * w;
   nu.spoor = aard.spoor * w;
   nu.elleboog = aard.elleboog;
+  nu.vrij = w;
   return nu;
 }
 
@@ -44,7 +47,7 @@ export function maakAard(eigen: number): Aard {
   };
   const tussen = (nr: number, van: number, tot: number) => van + deel(nr) * (tot - van);
   return {
-    pas: tussen(1, 0.9, 1.1),
+    pas: tussen(1, 0.93, 1.06),
     rug: tussen(2, -0.11, 0.05),
     schouders: tussen(3, -0.012, 0.012),
     zwaai: tussen(4, 0.55, 1.4),
@@ -53,6 +56,7 @@ export function maakAard(eigen: number): Aard {
     tenen: tussen(7, -0.05, 0.17),
     spoor: tussen(8, -0.008, 0.022),
     elleboog: tussen(9, -0.08, 0.3),
+    vrij: 1,
   };
 }
 

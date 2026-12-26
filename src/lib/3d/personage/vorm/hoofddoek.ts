@@ -13,9 +13,10 @@ const DOEK: Veld = smelt(
 );
 const OMSLAG: Veld = smelt(
   0.05,
-  ellips([0, 1.52, 0.014], [0.084, 0.07, 0.086]),
-  ellips([0, 1.43, 0.012], [0.128, 0.075, 0.108]),
-  ellips([0, 1.37, -0.012], [0.12, 0.07, 0.108]),
+  // Ruim genoeg om over de kraag van een jas te vallen.
+  ellips([0, 1.52, 0.016], [0.088, 0.07, 0.09]),
+  ellips([0, 1.475, 0.02], [0.118, 0.06, 0.12]),
+  ellips([0, 1.42, 0.016], [0.146, 0.06, 0.13]),
 );
 
 /** Hoofddoek: een rand om het gezicht, strak over het hoofd en soepel om hals en schouders. */
@@ -45,7 +46,7 @@ export function hoofddoek(bouw: Bouwsel, fijn = true, deel = 0) {
     return [HOOFD[0] + r[0] * t, HOOFD[1] + r[1] * t, HOOFD[2] + r[2] * t];
   };
   bouw.lap({ kolommen: fijn ? 48 : 12, rijen: fijn ? 26 : 5, punt: kop }, afwerking);
-  const strak = omhul({ veld: OMSLAG, midden: [0, 1.56, 0.014], tot: 1.325, koepel: 0.001, ver: 0.3 });
+  const strak = omhul({ veld: OMSLAG, midden: [0, 1.56, 0.014], tot: 1.385, koepel: 0.001, ver: 0.3 });
   const val = (u: number, v: number): V3 => {
     const [x, y, z] = strak(u, 0.002 + v * 0.998);
     const h = Math.atan2(x, -z);

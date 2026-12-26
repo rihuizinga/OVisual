@@ -12,7 +12,17 @@ export const ZACHT = `
     }
     v.helling = (vec2(a, b) - 0.5) * 0.30 * zicht(0.012, pix);
     float vlak = korrel(p, 2.6, pix), veeg = korrel(p * vec2(0.25, 1.0) + 60.0, 0.5, pix);
-    v.kleur *= 0.86 + 0.16 * vlak + 0.12 * veeg;
+    v.kleur *= 0.80 + 0.26 * vlak + 0.14 * veeg;
+    // Hier en daar is de straat open geweest: een rechthoek nieuwer, donkerder asfalt met een naad eromheen.
+    const vec2 LAP = vec2(13.0, 11.0);
+    vec2 lap = floor(p / LAP);
+    if (vhash(lap + 3.0) > 0.72) {
+      vec2 half_ = vec2(0.7 + 2.4 * vhash(lap + 5.0), 0.5 + 0.9 * vhash(lap + 7.0));
+      vec2 bij = abs(p - (lap + 0.3 + 0.4 * vec2(vhash(lap + 9.0), vhash(lap + 11.0))) * LAP) - half_;
+      float rand_ = max(bij.x, bij.y), zacht = max(pix.x, pix.y);
+      v.kleur *= 1.0 - 0.26 * (1.0 - smoothstep(-zacht, zacht, rand_));
+      v.kleur *= 1.0 - 0.3 * (1.0 - smoothstep(0.012, 0.012 + 1.5 * zacht, abs(rand_))) * 0.012 / (0.012 + zacht);
+    }
     // Een enkele haarscheur, die ver weg verdwijnt.
     float zs = zicht(0.05, pix);
     if (zs > 0.0) {

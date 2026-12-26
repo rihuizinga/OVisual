@@ -3,7 +3,7 @@ import { kleur, stof, type Bouwer, type Kleur, type Punt3 } from '../vorm/bouwer
 import { DEUR_HOOG, type Cabine } from './cabine';
 import { plakEtiket, plakPicto, plakTafereel, plakToiletbord } from './etiketten';
 import { draaivorm, KERAMIEK, RUBBER, STAAL, staaf } from './sanitair';
-import { alsWaar, draai, groei, schuif, type Beweegdeel } from './onderdelen';
+import { alsWaar, draai, groei, schuif, vouw, type Beweegdeel } from './onderdelen';
 
 const DEUR = stof('#c2c1ba', 0, 0.3);
 const BLAUW = kleur('#12358f');
@@ -45,7 +45,29 @@ function tekenDeurblad(uit: Bouwer, { deur, wand, vloer, ruim }: Cabine) {
   if (ruim) plakPicto(uit, 'rolstoel', [midden - naast, vloer + 1.6, bord], 0.2, { langs: -1 });
 }
 
-/** Schuifdeur met het toiletbordje, en erboven "Vrij" of "Bezet". */
+/** Een helft van een vouwdeur: smal, in de wand, met de greep op de helft die het eerst beweegt. */
+function tekenVouwblad(uit: Bouwer, { deur, wand, vloer }: Cabine, tweede: boolean) {
+  const breed = deur.breed / 2;
+  const [midden, y] = [deur.tot - breed * (tweede ? 1.5 : 0.5), vloer + DEUR_HOOG / 2 + 0.01];
+  uit.doos([midden, y, wand], [breed - 0.008, 0.026, DEUR_HOOG - 0.03], DEUR);
+  for (const kant of [-1, 1]) {
+    uit.doos([midden + kant * (breed / 2 - 0.006), y, wand], [0.012, 0.03, DEUR_HOOG - 0.03], RUBBER);
+    uit.doos([midden, vloer + 0.14, wand + kant * 0.014], [breed - 0.04, 0.004, 0.22], STAAL);
+    if (tweede) uit.doos([midden - breed / 2 + 0.05, vloer + 1.05, wand + kant * 0.024], [0.02, 0.022, 0.3], STAAL);
+  }
+  if (tweede) plakToiletbord(uit, [midden, vloer + 1.6, wand - 0.017], 0.2);
+}
+
+/** De deur zelf: één blad dat wegschuift, of twee helften die naar binnen vouwen. */
+function bladen(cabine: Cabine, sleutel: string): Beweegdeel[] {
+  const { deur, wand, vloer } = cabine;
+  if (!deur.vouwt) return [{ sleutel, stand: schuif(deur.breed, 0, 0), teken: (uit) => tekenDeurblad(uit, cabine) }];
+  return [false, true].map((tweede) => ({
+    sleutel, stand: vouw([deur.tot - 0.02, vloer, wand], deur.breed / 2, tweede), teken: (uit) => tekenVouwblad(uit, cabine, tweede),
+  }));
+}
+
+/** De deur met het toiletbordje, en erboven "Vrij" of "Bezet". */
 function deurdelen(cabine: Cabine, sleutel: (deel: string) => string): Beweegdeel[] {
   const { deur, wand, vloer, bijKnoppen } = cabine;
   const midden = (deur.van + deur.tot) / 2;
@@ -55,10 +77,7 @@ function deurdelen(cabine: Cabine, sleutel: (deel: string) => string): Beweegdee
     uit.neemOver(cilinder([x, y, kz + (binnen ? 0.01 : -0.01)], straal, dik, 'opzij'), tint);
   };
   return [
-    {
-      sleutel: sleutel('deur'), stand: schuif(deur.breed, 0, 0),
-      teken: (uit) => tekenDeurblad(uit, cabine),
-    },
+    ...bladen(cabine, sleutel('deur')),
     ...(['vrij', 'bezet'] as const).map((naam): Beweegdeel => ({
       sleutel: sleutel('slot'), stand: alsWaar((s) => (s > 0.5) === (naam === 'bezet')),
       teken: (uit) => plakEtiket(uit, naam, [midden, vloer + DEUR_HOOG + 0.1, wand - 0.082], Math.min(0.4, deur.breed),

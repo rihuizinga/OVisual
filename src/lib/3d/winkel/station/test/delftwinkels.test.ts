@@ -43,11 +43,11 @@ function luik(id: string): number {
 }
 /** Een vak met iets uit de koeling, en de deur ervoor. */
 function broodje() {
-  const deuren = delft.winkels.bedienbaar().filter(({ naam }) => naam === 'Koeling');
+  const deuren = delft.winkels.bedienbaar().filter(({ id }) => id.includes('-deur-'));
   for (const deur of deuren) {
     deur.handelingen()[0]!.doe();
     const vak = delft.winkels.bedienbaar().find(({ naam, handelingen }) => /^Broodje/.test(naam) && handelingen()[0]?.id === 'pak');
-    deur.handelingen()[0]!.doe();
+    deur.handelingen().at(-1)!.doe();
     if (vak) return { deur: deur.id, vak: vak.id };
   }
   throw new Error('geen broodje in de koeling');
@@ -70,8 +70,7 @@ test.each([0, 1])('vanaf straat, hal en elk perron loop je elke open winkel in e
   expect(perrons).toHaveLength(2);
   const mis: string[] = [];
   for (const [van, begin] of [['straat', buiten], ['hal', hal], ['perron 1', perrons[0]!], ['perron 2', perrons[1]!]] as const) {
-    for (const { naam, plekken: zoek } of winkels.winkels) {
-      const plekken = zoek()!;
+    for (const { naam, plekken } of winkels.winkels) {
       zetNeer(begin);
       for (const [waar, plek] of [['binnen', plekken.binnen], ['kassa', plekken.kassa[0]], ['terug', begin]] as const) {
         // Lang niet elke winkel heeft een kassa, zoals de snackmuur.
@@ -87,7 +86,7 @@ test.each([0, 1])('vanaf straat, hal en elk perron loop je elke open winkel in e
 
 test.each([1, 4, 9])('in de AH to go koop je een broodje uit de koeling en eet je het op (toeval %i)', { timeout: RUIM }, (zaad) => {
   const { winkels, loop, doe, tas, buiten, wacht } = open(MIDDAG, zaad);
-  expect(loop(winkel('AH to go').plekken()!.binnen)).toBeLessThan(1.3);
+  expect(loop(winkel('AH to go').plekken.binnen)).toBeLessThan(1.3);
   expect(koopBroodje()).toEqual([]);
   expect(tas.inhoud().dingen).toHaveLength(1);
   expect(doe(`${AH}-poort`, 'scan')).toBeNull();
@@ -99,7 +98,7 @@ test.each([1, 4, 9])('in de AH to go koop je een broodje uit de koeling en eet j
 
 test('wat je binnen opeet gooi je daar weg, en het personeel ziet dat', { timeout: RUIM }, () => {
   const { winkels, loop, wacht, doe, tas, diensten } = open(MIDDAG);
-  loop(winkel('AH to go').plekken()!.binnen);
+  loop(winkel('AH to go').plekken.binnen);
   expect(koopBroodje()).toEqual([]);
   while (tas.inhoud().dingen.length > 0) winkels.tashandelingen()[0]!.doe();
   wacht(1);
@@ -112,7 +111,7 @@ test('wat je binnen opeet gooi je daar weg, en het personeel ziet dat', { timeou
 test('klanten komen uit het station, gaan de winkel in en lopen weer weg', { timeout: RUIM }, () => {
   const { winkels, navigatie, loop, wacht, station } = open(MIDDAG);
   loop(station.plekken.find(({ id }) => id === AH)!);
-  const { binnen } = winkel('AH to go').plekken()!;
+  const { binnen } = winkel('AH to go').plekken;
   const ver = ({ x, z }: Plaats) => Math.hypot(x - binnen.x, z - binnen.z);
   const [weg, erbij] = [new Set<string>(), new Set<string>()];
   for (let sec = 0; sec < 240; sec++) {
@@ -134,7 +133,7 @@ test('dicht is dicht: geen weg naar binnen en niets te zien', () => {
   expect(winkels.mensen()).toEqual([]);
   for (const { id, naam, plekken } of winkels.winkels) {
     // Voor de snackmuur sta je altijd in de hal.
-    if (naam !== 'Smullers') expect(navigatie.route(buiten, plekken()!.binnen), id).toBeNull();
+    if (naam !== 'Smullers') expect(navigatie.route(buiten, plekken.binnen), id).toBeNull();
     expect(navigatie.route(buiten, station.plekken.find((plek) => plek.id === id)!), id).not.toBeNull();
     expect(nogBinnen(id)).toBe(false);
     expect(luik(id)).toBeCloseTo(1, 1);
@@ -176,7 +175,7 @@ test('om een dicht rolluik heen kom je niet, en geen route gaat door een dichte 
 test('gaat de winkel dicht terwijl jij binnen bent, dan mag je nog betalen en laat het personeel je eruit', { timeout: RUIM }, () => {
   const { loop, buiten, wacht, meldingen, tas, zetNeer, station, navigatie } = open(BIJNA_DICHT);
   zetNeer(station.plekken.find(({ id }) => id === AH)!);
-  expect(loop(winkel('AH to go').plekken()!.binnen)).toBeLessThan(1.3);
+  expect(loop(winkel('AH to go').plekken.binnen)).toBeLessThan(1.3);
   wacht(40);
   expect(winkel('AH to go').open()).toBe(false);
   expect(meldingen).toContain('De winkel gaat dicht. Wat je hebt, mag je nog afrekenen.');
@@ -184,25 +183,25 @@ test('gaat de winkel dicht terwijl jij binnen bent, dan mag je nog betalen en la
   expect(koopBroodje()).toEqual([]);
   expect(tas.inhoud().dingen).toHaveLength(1);
   // Bij het poortje hoef je niets te doen: het gaat vanzelf open.
-  expect(loop(winkel('AH to go').plekken()!.poort!)).toBeLessThan(1);
+  expect(loop(winkel('AH to go').plekken.poort!)).toBeLessThan(1);
   wacht(1);
   expect(loop(buiten)).toBeLessThan(1.3);
   expect(wacht(120, () => !nogBinnen(AH))).toBe(true);
   wacht(1);
   wacht(6);
   expect(luik(AH)).toBeCloseTo(1, 1);
-  expect(navigatie.route(buiten, winkel('AH to go').plekken()!.binnen)).toBeNull();
+  expect(navigatie.route(buiten, winkel('AH to go').plekken.binnen)).toBeNull();
 });
 
 test('met iets onbetaalds legt het personeel het na sluitingstijd terug, en kun je naar buiten', { timeout: RUIM }, () => {
   const { loop, buiten, wacht, tas, zetNeer, station, doe, diensten } = open(BIJNA_DICHT);
   zetNeer(station.plekken.find(({ id }) => id === AH)!);
-  loop(winkel('AH to go').plekken()!.binnen);
+  loop(winkel('AH to go').plekken.binnen);
   const { deur, vak } = broodje();
   expect([doe(deur, 'open'), doe(vak, 'pak')]).toEqual([null, null]);
   wacht(40);
   expect(delft.winkels.inHand()).not.toBeNull();
-  expect(loop(winkel('AH to go').plekken()!.poort!)).toBeLessThan(1);
+  expect(loop(winkel('AH to go').plekken.poort!)).toBeLessThan(1);
   wacht(60, () => delft.winkels.inHand() === null);
   expect(diensten.map(({ actie }) => actie)).toContain('nietBetaald');
   wacht(1);

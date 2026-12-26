@@ -10,7 +10,7 @@ import { voorbeeld } from './voorbeeld';
 const HOOGSTENS_GELIJK = 0.02;
 const MINSTENS = 100;
 /** Hoogstens dit deel van de keuzes mag er niets toe doen: elk antwoord dezelfde reactie. */
-const HOOGSTENS_ZONDER_GEVOLG = 0.1;
+const HOOGSTENS_ZONDER_GEVOLG = 0.08;
 
 let gesprekken: Gesprek[];
 let uitwisselingen: readonly Uitwisseling[];
@@ -56,8 +56,9 @@ describe('gesprekken', () => {
 
   it('kunnen allemaal voorkomen', () => {
     expect(gesprekken.filter(({ als }) => !kan(als)).map(({ id }) => id)).toEqual([]);
-    const ids = gesprekken.map(({ id }) => id);
-    expect(gesprekken.flatMap(({ als }) => als?.na ?? []).filter((id) => !ids.includes(id))).toEqual([]);
+    const eindigt = new Set(gesprekken.flatMap(({ id, knopen }) =>
+      [id, ...Object.keys(knopen).filter((naam) => knopen[naam]!.keuzes.length === 0).map((naam) => `${id}/${naam}`)]));
+    expect(gesprekken.flatMap(({ als }) => als?.na ?? []).filter((na) => !eindigt.has(na))).toEqual([]);
   });
 
   it('zijn geen variaties op elkaar', () => {
@@ -75,7 +76,8 @@ describe('gesprekken', () => {
   it('kun je overal afbreken en daarna hervatten', () => {
     for (const deel of gesprekken) {
       const nu = voorbeeld(deel.als);
-      const persoon = maakPersoon(1);
+      const wie = maakPersoon(1, deel.leeftijd?.[0], { rol: deel.rol, kenmerk: deel.kenmerk });
+      const persoon = { ...wie, afstand: deel.haast ? 'haast' as const : undefined };
       const vorige = { gesprek: deel.als?.na ?? '', knoop: 'begin', klaar: true, gezegd: [], afgerond: [deel.als?.na ?? ''], wanneer: 0 };
       const eerder = { ...leegGeheugen(), mensen: { [persoon.id]: vorige } };
       for (const stand of alleStanden(begin({ soort: 'gesprek', gesprek: deel, vanaf: 'begin', inleiding: [] }, nu, persoon))) {

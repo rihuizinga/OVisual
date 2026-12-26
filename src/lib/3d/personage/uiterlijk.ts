@@ -11,20 +11,34 @@ export const HAARSOORTEN = [
   'afro',
   'bob',
   'lang',
+  'golvend',
   'staart',
   'knot',
+  'dubbeleknot',
   'vlechten',
+  'dreads',
   'hoofddoek',
 ] as const;
 export const BAARDEN = ['geen', 'stoppels', 'snor', 'kort', 'vol'] as const;
 export const BOVENSOORTEN = ['shirt', 'overhemd', 'trui', 'coltrui', 'hoodie', 'jurk'] as const;
-export const JASSOORTEN = ['geen', 'jack', 'winterjas', 'mantel', 'blazer', 'hesje', 'uniform', 'schort'] as const;
+export const JASSOORTEN = [
+  'geen',
+  'jack',
+  'winterjas',
+  'regenjas',
+  'bodywarmer',
+  'mantel',
+  'blazer',
+  'hesje',
+  'uniform',
+  'schort',
+] as const;
 export const ONDERSOORTEN = ['jeans', 'recht', 'wijd', 'kort', 'rok', 'langerok'] as const;
 export const SCHOENSOORTEN = ['sneakers', 'nette', 'laarzen', 'enkellaarsjes'] as const;
 export const HOEDEN = ['geen', 'muts', 'pet', 'hoed', 'kerstmuts', 'helm', 'dienstpet'] as const;
 export const DASSEN = ['geen', 'stropdas', 'sjaaltje'] as const;
 export const BRILLEN = ['geen', 'rond', 'recht'] as const;
-export const TASSEN = ['geen', 'rugzak', 'schoudertas'] as const;
+export const TASSEN = ['geen', 'rugzak', 'schoudertas', 'draagtas', 'heuptas'] as const;
 export const INHAND = ['niets', 'telefoon', 'koffie'] as const;
 
 /** Wat een schoonmaker bij zich heeft. */

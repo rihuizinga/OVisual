@@ -69,8 +69,8 @@ export function knopen(bouw: Bouwsel, veld: ReturnType<typeof romp>, hoogtes: re
   }
 }
 
-/** Capuchon die op de rug hangt, met koordjes. */
-function capuchon(bouw: Bouwsel, veld: ReturnType<typeof romp>) {
+/** Capuchon die op de rug hangt. */
+export function kapOpRug(bouw: Bouwsel, stof: number) {
   const zak = (u: number, v: number): V3 => {
     const t = (u - 0.5) * 2;
     const a = t * 2.35;
@@ -83,8 +83,13 @@ function capuchon(bouw: Bouwsel, veld: ReturnType<typeof romp>) {
   };
   bouw.lap(
     { kolommen: 30, rijen: 14, punt: zak, plat: true },
-    { stof: STOF.boven, weeg: weegRomp, groei: 0.3, wapper: () => AANLIGGEN.onderJas },
+    { stof, weeg: weegRomp, groei: 0.3, ...(stof === STOF.boven && { wapper: () => AANLIGGEN.onderJas }) },
   );
+}
+
+/** Koordjes en buidel van een hoodie. */
+function hoodie(bouw: Bouwsel, veld: ReturnType<typeof romp>) {
+  kapOpRug(bouw, STOF.boven);
   for (const kant of [-1, 1]) {
     const koord = (u: number, v: number): V3 => {
       const y = meng(1.435, 1.3 - kant * 0.012, v);
@@ -124,7 +129,7 @@ export function bovenstuk(soort: Soort): Bouwsel {
     kraag(bouw, STOF.boven, { veld, hoog: 0.034, breed: 0.017, straal: 0.0695, punt: 0.02 });
     knopen(bouw, veld, [1.4, 1.32, 1.24, 1.16, 1.08, 1.0], STOF.kraag, 0.0045);
   }
-  if (soort === 'hoodie') capuchon(bouw, veld);
+  if (soort === 'hoodie') hoodie(bouw, veld);
   return bouw;
 }
 

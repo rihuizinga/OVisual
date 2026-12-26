@@ -52,9 +52,9 @@ function kiesHaarkleur(toeval: Toeval, huid: number, leeftijd: Leeftijd): string
 }
 
 const KORT_HAAR = { kort: 30, scheiding: 26, opgeschoren: 24, krullen: 10, kaal: 7, knot: 3 };
-const LANG_HAAR = { lang: 28, bob: 20, staart: 20, knot: 12, krullen: 10, vlechten: 4, kort: 6 };
-const KROES_KORT = { opgeschoren: 44, afro: 18, krullen: 22, kaal: 12 };
-const KROES_LANG = { krullen: 34, afro: 22, vlechten: 20, knot: 18, staart: 8 };
+const LANG_HAAR = { lang: 20, golvend: 14, bob: 16, staart: 18, dubbeleknot: 2, knot: 12, krullen: 10, vlechten: 4, kort: 6 };
+const KROES_KORT = { opgeschoren: 44, afro: 18, krullen: 18, dreads: 8, kaal: 12 };
+const KROES_LANG = { krullen: 34, afro: 22, vlechten: 14, dreads: 12, knot: 15, dubbeleknot: 4, staart: 8 };
 
 function kiesHaar(toeval: Toeval, huid: number, { leeftijd, vorm }: Lijf): Uiterlijk['haar'] {
   const vrouwelijk = vorm > 0.5;

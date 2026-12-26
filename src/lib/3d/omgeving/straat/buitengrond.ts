@@ -4,6 +4,7 @@ import type { Verte } from '../../materiaal';
 import type { Punt } from '../../spoor/spoorpad';
 import { STRAAL_M } from '../../spoor/wereld';
 import type { maakGrond } from '../grond';
+import { fotoIsEr } from '../luchtfoto';
 import { maakSpullen } from '../spullen';
 import { isBegaanbaar } from '../spullen/plaats';
 import { leesKaart, type Kaartstuk } from './kaart/leesKaart';
@@ -25,6 +26,8 @@ interface Opzet {
   kaart: readonly Kaartstuk[] | { delen: readonly Gronddeel[] };
   /** Trapgaten en de rand van de eigen vloer van het station, in meters. Daar komt geen straat. */
   openingen: readonly (readonly Punt[])[];
+  /** Ligt de foto er nog niet, dan komen er eerst straten in hun gewone kleur, en na dit moment met de tint van de foto. */
+  fotoKlaar?: Promise<void>;
   begin?: Punt;
   /** Voor het blad aan de bomen: 0 is januari, standaard nu. */
   maand?: number;
@@ -33,7 +36,7 @@ interface Opzet {
 }
 
 /** Echte straten, stoepen, groen en water rond een wandelaar. Tot ze klaar zijn, blijft de luchtfoto liggen. */
-export function maakBuitengrond({ grond, midden, kaart, openingen, begin = [0, 0], maand, vraagBeeld }: Opzet) {
+export function maakBuitengrond({ grond, midden, kaart, openingen, begin = [0, 0], fotoKlaar, maand, vraagBeeld }: Opzet) {
   const delen = 'delen' in kaart ? kaart.delen : leesKaart(kaart, midden);
   const verte: Verte = { foto: { value: grond.foto }, maat: { value: STRAAL_M * 2 }, cirkel: grond.cirkel };
   const vorm = maakStraatvorm(verte);
@@ -43,7 +46,8 @@ export function maakBuitengrond({ grond, midden, kaart, openingen, begin = [0, 0
   const zoek = maakZoeker(delen.filter(({ ringen }) => ringen[0]));
   let gemeld = () => {};
   const klaar = new Promise<void>((af) => (gemeld = af));
-  const rekenaar = maakStraatrekenaar({ delen, openingen, straal: STRAAL_M }, grond.foto.image as HTMLImageElement | null, (uit) => {
+  const beeld = () => (fotoIsEr(grond.foto) ? (grond.foto.image as HTMLImageElement) : null);
+  const rekenaar = maakStraatrekenaar({ delen, openingen, straal: STRAAL_M }, beeld(), (uit) => {
     vorm.zet(uit);
     onder.visible = true;
     grond.zetCirkel(uit.midden[0], uit.midden[1], ZICHT_M);
@@ -52,6 +56,7 @@ export function maakBuitengrond({ grond, midden, kaart, openingen, begin = [0, 0
   });
   const spullen = maakSpullen({ midden, zoek, openingen, bijInleg: rekenaar.zetInleg, maand });
   groep.add(spullen.groep);
+  if (!beeld()) void fotoKlaar?.then(() => rekenaar.zetFoto(beeld()));
   let laatste = begin;
   rekenaar.legRond(begin);
 

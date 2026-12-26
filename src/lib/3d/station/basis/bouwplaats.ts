@@ -9,6 +9,7 @@ import { Oppervlak } from './oppervlak';
 import type { Stelsel } from './stelsel';
 import { maakGelaagd, type Gelaagd } from '../zicht/gelaagd';
 import type { Vorm } from './vormen';
+import type { Poortplan } from '../poortjes/rij';
 import type { Bordenvel } from './bordenvel';
 
 export type Laag = 'boven' | 'onder';
@@ -47,6 +48,9 @@ export class Bouwplaats {
   readonly winkels: Stationswinkel[] = [];
   readonly bedienbaar: Bedienbaar[] = [];
   readonly bakken: Bak[] = [];
+  readonly poorten: Poortplan[] = [];
+  /** Moet je eerst inchecken voor een poortje opengaat? */
+  poortjesDicht = false;
   readonly bewegers: Beweger[] = [];
   readonly gaten: Punt[][] = [];
   readonly plaatsingen: Record<Laag, Plaatsing[]> = { boven: [], onder: [] };
@@ -129,14 +133,19 @@ export class Bouwplaats {
     this.hindernissen.push({ vlak: vlak.map(([v, u]) => this.stelsel.naarWereld(v, u)), van: van + INSPRING_M, tot });
   }
 
-  vloer({ vlak, gaten, hoogte, trede, stroom, ...rest }: Vloer) {
+  vloer({ vlak, gaten, hoogte, trede, stroom, poort, ...rest }: Vloer) {
     const naar = (punten: readonly Punt[]) => punten.map(([v, u]) => this.stelsel.naarWereld(v, u));
-    const [nul, eind] = [this.stelsel.naarWereld(0, 0), stroom && this.stelsel.naarWereld(...stroom)];
+    const nul = this.stelsel.naarWereld(0, 0);
+    const draai = (richting: Punt): Punt => {
+      const [x, z] = this.stelsel.naarWereld(...richting);
+      return [x - nul[0], z - nul[1]];
+    };
     this.vloeren.push({
       ...rest,
       vlak: naar(vlak),
       ...(gaten && { gaten: gaten.map(naar) }),
-      ...(eind && { stroom: [eind[0] - nul[0], eind[1] - nul[1]] as const }),
+      ...(stroom && { stroom: draai(stroom) }),
+      ...(poort && { poort: { ...poort, richting: draai(poort.richting) } }),
       hoogte: (x, z) => hoogte(...this.stelsel.naarLokaal([x, z])),
       ...(trede && { trede: (x: number, z: number) => trede(...this.stelsel.naarLokaal([x, z])) }),
     });

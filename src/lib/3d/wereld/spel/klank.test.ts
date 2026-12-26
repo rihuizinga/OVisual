@@ -26,7 +26,7 @@ beforeEach(() => {
   for (const naam of ['speel', 'zetRuimte', 'zetSpeler', 'zetWeer', 'voegToe', 'roepOm', 'babbel', 'spreek', 'voetstap'] as const) {
     if (naam in geluid) vi.spyOn(geluid, naam as 'speel');
   }
-  klank = maakKlank(station, geluid);
+  klank = maakKlank(station, undefined, geluid);
 });
 afterEach(() => {
   klank.opruimen();

@@ -109,13 +109,15 @@ interface Bouwstof {
   materialen: Stationsmaterialen;
   voorzieningen: readonly Voorziening[];
   eigenInrichting?: Pandkeuze['eigenInrichting'];
+  poortjesDicht: boolean;
 }
 
 /** Bouwt station Delft. Geeft null als de kaart niet de verwachte twee perrons en vier sporen heeft. */
-export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrichting }: Bouwstof) {
+export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrichting, poortjesDicht }: Bouwstof) {
   const plan = meetSporen(plattegrond);
   if (!plan) return null;
   const plaats = new Bouwplaats(plan.stelsel, materialen, catalogus, new Bordenvel());
+  plaats.poortjesDicht = poortjesDicht;
   const { licht } = materialen;
   licht.onderY.value = -0.15;
   licht.halMin.value.set(-28, 0, -46.5);
@@ -153,7 +155,7 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
   legSporen(plaats, plan);
   yield* legPerrons(plaats, plan, dicht, schermen, klokken);
   yield;
-  maakBediening(plaats);
+  const { poorten } = maakBediening(plaats);
   schermen.bouw();
   klokken.bouw();
   deurwerk.bouw();
@@ -162,6 +164,7 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
     plaats,
     schermen,
     deurwerk,
+    poorten,
     stalling,
     piano,
     y: PERRONVLOER_Y,

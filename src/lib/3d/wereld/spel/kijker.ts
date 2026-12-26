@@ -55,16 +55,18 @@ export function maakKijker(
   const mee = maakMeekijker(kijk);
   const licht = new THREE.Vector3(Infinity, 0, 0);
   const straal = new THREE.Raycaster();
-  const dicht: Hindernis[] = [];
+  const [dicht, laag]: [Hindernis[], Hindernis[]] = [[], []];
   let zoom = BEGIN_M;
   let opStraat = true;
   const omgeving: Omgeving = {
     dicht,
+    laag,
     hoogtes: ({ x, y, z }) => (ruimte().dicht(x, y, z) ? MUUR : opStraat ? STRAAT : LUCHT),
   };
   return {
     kijk,
     dicht,
+    laag,
     zoom: () => zoom,
     zetZoom: (nieuw: number) => void (zoom = nieuw),
     zoomMet: (factor: number) => (vast.actief() ? zoom : (zoom = zoomMet(zoom, factor))),

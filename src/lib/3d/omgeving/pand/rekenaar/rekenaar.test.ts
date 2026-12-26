@@ -51,7 +51,7 @@ describe('rekenen aan gebouwen', () => {
     vi.stubGlobal('OffscreenCanvas', undefined);
     vi.stubGlobal('document', { createElement: () => ({ getContext: () => pen }) });
     const werker = maakNepwerker();
-    await maakPandrekenaar(() => werker).zetFoto({ image: { width: 10 } } as never, 600);
+    await maakPandrekenaar(() => werker).zetFoto({ image: { width: 10, complete: true } } as never, 600);
     vi.unstubAllGlobals();
     expect(werker.postMessage).toHaveBeenCalledWith(expect.objectContaining({ soort: 'buurt' }), []);
     expect(werker.terminate).not.toHaveBeenCalled();

@@ -11,6 +11,7 @@ export function maakIncheckpaal({ id, groep, schermen, reis, plek, sta, klink }:
   groep.add(scherm);
   const check = () => {
     reis.ingecheckt = !reis.ingecheckt;
+    reis.netUit = !reis.ingecheckt;
     nog = GROET_S;
     klink('kaartpiep');
     zet(reis.ingecheckt ? 'goedeReis' : 'totZiens');

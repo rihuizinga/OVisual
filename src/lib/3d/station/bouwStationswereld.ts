@@ -26,6 +26,11 @@ interface Opties {
   eigenInrichting?: (winkel: Stationswinkel) => boolean;
   /** Bouwt ook stations die we niet met de hand hebben uitgewerkt, uit de kaart en de lijst van NS. Nog in opbouw. */
   algemeen?: boolean;
+  /**
+   * Poortjes blijven dicht tot iemand incheckt. Zet dit aan zodra lopers `metKaart` meekrijgen en `maakPoorten` de `poorten` van
+   * het station gebruikt. Zonder deze keuze gaan ze open voor wie in de buurt komt, zoals eerst.
+   */
+  poortjesDicht?: boolean;
   /** Hoort waarom een station uit de kaart nog niet te lopen is; het antwoord is dan null. */
   meldReden?: (reden: string) => void;
 }
@@ -52,12 +57,12 @@ export function bouwStationswereld(plattegrond: Plattegrond, code: string, optie
 export function* werkStationswereld(
   plattegrond: Plattegrond,
   code: string,
-  { voorzieningen = [], eigenInrichting, algemeen = false, meldReden }: Opties = {},
+  { voorzieningen = [], eigenInrichting, algemeen = false, poortjesDicht = false, meldReden }: Opties = {},
 ): Werk<UitgewerktStation | null> {
   if (code !== 'DT' && !algemeen) return null;
   const identiteit = kiesIdentiteit(code, plattegrond);
   const materialen = maakStationsmaterialen(identiteit);
-  const stof = { plattegrond, identiteit, materialen, voorzieningen, eigenInrichting };
+  const stof = { plattegrond, identiteit, materialen, voorzieningen, eigenInrichting, poortjesDicht };
   const deel = code === 'DT' ? yield* bouwDelft(stof) : yield* bouwAlgemeen({ ...stof, meldReden });
   if (!deel) {
     for (const materiaal of Object.values(materialen)) if (materiaal instanceof THREE.Material) materiaal.dispose();
@@ -82,6 +87,7 @@ export function* werkStationswereld(
     perrons: plaats.perrons,
     winkels: plaats.winkels,
     bedienbaar: plaats.bedienbaar,
+    poorten: deel.poorten,
     bakken: plaats.bakken,
     ...(stalling && { stalling }), ...(piano && { piano }),
     ...(gemist && { gemist }),

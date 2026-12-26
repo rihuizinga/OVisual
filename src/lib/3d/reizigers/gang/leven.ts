@@ -4,7 +4,8 @@ import { verOverDeGrond } from '../plek/voorkeur';
 import type { Zicht } from '../plek/zicht';
 import { BUITEN, type Gebied, type Reiziger } from '../typen';
 import { praatSamen } from './gebaren';
-import { isSamen, volgEerste } from './gezelschap';
+import { letOp } from './aandacht';
+import { groepVan, isSamen, volgEerste } from './gezelschap';
 import { begin, leef, type Loopwereld } from './lopen';
 
 /** Zo ver van de speler heeft niemand iets aan een reiziger. */
@@ -20,9 +21,6 @@ interface Opzet {
   rustig: boolean;
   bijWeg: (r: Reiziger) => void;
 }
-
-/** Wie bij elkaar hoort; wie alleen is, hoort bij zichzelf. */
-export const groepVan = (r: Reiziger): readonly Reiziger[] => r.gezelschap?.leden ?? [r];
 
 /** Laat iemand doen wat die van plan is, het ene na het andere, tot die ongezien weg kan. */
 export function maakLeven({ wereld, kies, zicht, hal, speler, rustig, bijWeg }: Opzet) {
@@ -54,6 +52,7 @@ export function maakLeven({ wereld, kies, zicht, hal, speler, rustig, bijWeg }: 
   function leefVerder(r: Reiziger, sec: number) {
     const { gezelschap } = r;
     if (gezelschap && gezelschap.leden[0] !== r) return;
+    if (letOp(groepVan(r), sec)) return;
     if (rustig) r.nog = Infinity;
     if (!r.loper.lift && !navigatie.vloerBij(r.loper.plek) && !inBeeld(r)) return weg(r);
     if (leef(r, sec, wereld, speler.plek)) verder(r);

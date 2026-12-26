@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import * as teksten from '@/gesprekken';
 import { maakToneel } from '@/lib/3d/omgeving/toneel';
 import { maakReizigers } from '@/lib/3d/reizigers';
 import { maakAfval } from '@/lib/3d/wereld/afval/afval';
@@ -82,13 +83,16 @@ function zetNeer(canvas: HTMLCanvasElement, gegevens: Stationsgegevens, { bijBer
   const ik = bewaar(maakIk(toneel.scene));
   const klank = bewaar(maakKlank(station));
   const inrichting = zetInrichting(station, speler, klank, bijBericht);
-  const reizigers = bewaar(maakReizigers({ station: wereld, navigatie, ik: begin, camera: toneel.camera, rustig: !magBewegen() }));
+  const reizigers = bewaar(maakReizigers({
+    station: wereld, navigatie, ik: begin, camera: toneel.camera, rustig: !magBewegen(),
+    plaats: { code: gegevens.code, naam: gegevens.naam }, teksten,
+  }));
   anker.add(bewaar(inrichting.winkels).groep, reizigers.groep);
   const volgKasten = maakKasten(kijker.dicht, () => [...wereld.hindernissen, ...inrichting.winkels.hindernissen()]);
   const houdDeur = maakDeurhouder(wereld.openDeur, station.binnen);
   return {
     station, opKaart, toneel, aarde, kijker, omgeving, omstanders, volgKasten, houdDeur, ligging, speler, hemel, ik, klank, reizigers,
-    ...inrichting,
+    ...inrichting, dingen: () => [...inrichting.dingen(), ...(reizigers.praat?.dingen(speler.stand()) ?? [])],
   };
 }
 

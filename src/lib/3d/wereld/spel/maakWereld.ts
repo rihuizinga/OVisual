@@ -2,6 +2,7 @@ import { maakBediening, STIL, type Opzet as Bediening, type Stuur } from '@/lib/
 import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
 import { maakGebruik, type Gebruik, type Gebruiksstand } from '@/lib/3d/wereld/gebruik/maakGebruik';
 import { isTeZien, zoekTikplek } from '@/lib/3d/wereld/plaats/tikplek';
+import type { Praatstand, Wolk } from '@/lib/3d/reizigers';
 import { maakRoer } from '@/lib/3d/wereld/roer';
 import type { Plaats } from '@/lib/3d/wereld/typen';
 import { OPSTIJG_M } from '@/lib/3d/wereld/zoom';
@@ -33,6 +34,10 @@ export interface Luisteraars {
   bijDuim: Bediening['bijDuim'];
   /** Wat je nu kunt gebruiken, alleen als dat verandert. */
   bijGebruik: (stand: Gebruiksstand) => void;
+  /** Het gesprek dat je nu voert; null als het klaar is. */
+  bijGesprek: (stand: Praatstand | null) => void;
+  /** Wat er boven iemands hoofd staat, elk beeld. */
+  bijWolk: (wolk: Wolk | null) => void;
   /** Even een zacht scherm bij een sprong, zoals door het dak naar buiten. */
   bijSprong: () => void;
 }
@@ -111,6 +116,7 @@ function maakStap(bouw: Wereldbouw, invoer: Invoer, { acties, gebruik, draai }: 
     const loopt = speler.bezig() === 'lopen';
     volgKasten(sec, houding);
     kijker.ververs(sec, houding, loopt ? { ...houding, opRoute: speler.onderweg() } : null);
+    reizigers.praat?.kader(sec, houding);
     const trap = loopt ? station.navigatie.trapBij(houding) : null;
     const [oog, inStation] = [toneel.camera.position, ligging.inStation(houding)];
     winkels.ververs(sec, inStation, { oog, anderen: reizigers.omstanders() });
@@ -149,6 +155,7 @@ function maakNieuws({ station, reizigers, ik, klank, hemel }: Wereldbouw) {
     zetWeer(weer: Weer | null) {
       hemel.zetWeer(weer);
       klank.zetWeer(weer);
+      reizigers.zetWeer(weer);
     },
     zetVertrekken(vertrekken: readonly Vertrek[]) {
       const regels = bordregels(vertrekken);
@@ -179,7 +186,8 @@ export function maakWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens
   let [gestopt, pauze] = [false, false];
   const opties = { bijBeeld: () => beeld(), beweegt: () => !gestopt && !pauze, bijBericht: luister.bijBericht };
   const bouw = bouwWereld(canvas, gegevens, opties);
-  const { station, toneel, aarde, opKaart } = bouw;
+  const { station, toneel, aarde, opKaart, reizigers } = bouw;
+  reizigers.praat?.zetScherm(luister);
   const acties = maakActies(bouw, luister);
   const gebruik = maakDoen(bouw, acties, luister);
   const draai = maakDraai(bouw);
@@ -215,6 +223,7 @@ export function maakWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens
     loopNaar: acties.loopNaar,
     stop: acties.wandeling.stop,
     gebruik,
+    praat: reizigers.praat,
     naarStation: acties.naarStation,
     /** Voor wie knoppen gebruikt: vooruit en achteruit, en draaien. */
     stuur({ vooruit, draai }: { vooruit: number; draai: number }) {

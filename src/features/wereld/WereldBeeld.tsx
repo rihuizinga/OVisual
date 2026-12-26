@@ -8,6 +8,8 @@ import { GaNaar } from './GaNaar';
 import { Gebruiken } from './Gebruiken';
 import { Tas } from './Tas';
 import { Geluidknop } from './Geluidknop';
+import { Praten } from './Praten';
+import praatstijl from './Praten.module.css';
 import { Omkleden, type Personagevenster } from './Omkleden';
 import { Stuurknoppen } from './Stuurknoppen';
 import { useWereld, type Laadstand, type Wereldinvoer } from './useWereld';
@@ -51,7 +53,8 @@ function OpDeGrond({ wereld, doel, gebruik, bericht, metKnoppen, onVliegen }: Gr
 export function WereldBeeld({ personage, onVliegen, ...invoer }: Wereldinvoer & { personage: Personagevenster; onVliegen: () => void }) {
   const houder = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
-  const { wereld, stand, melding, bericht, gebruik, sprong, opnieuw } = useWereld(houder, ring, invoer);
+  const wolk = useRef<HTMLParagraphElement>(null);
+  const { wereld, stand, melding, bericht, gebruik, gesprek, sprong, opnieuw } = useWereld({ houder, ring, wolk }, invoer);
   const [metKnoppen, setMetKnoppen] = useState(() => leesKeuze(BEWAAR) === 'knoppen');
 
   function wissel() {
@@ -66,6 +69,7 @@ export function WereldBeeld({ personage, onVliegen, ...invoer }: Wereldinvoer & 
     <>
       <div ref={houder} className={styles.beeld} />
       <div ref={ring} className={styles.duim} data-vliegt={melding.vliegt || undefined} hidden aria-hidden="true" />
+      <p ref={wolk} className={praatstijl.wolk} />
       {sprong > 0 && <div key={sprong} className={styles.sprong} aria-hidden="true" />}
       {stand === 'laden' && (
         <div className={styles.midden}><Laden wat={wereld ? 'Straten en gebouwen ophalen' : `Station ${naam} opbouwen`} /></div>
@@ -77,7 +81,10 @@ export function WereldBeeld({ personage, onVliegen, ...invoer }: Wereldinvoer & 
       )}
       <p className="alleen-voorlezen" role="status">{melding.waar}</p>
       <p className={bericht ? styles.bericht : 'alleen-voorlezen'} role="status">{bericht}</p>
-      {wereld && stand === 'klaar' && (
+      {wereld?.praat && gesprek && (
+        <Praten stand={gesprek} praat={wereld.praat} terug={() => houder.current?.querySelector('canvas')} />
+      )}
+      {wereld && stand === 'klaar' && !gesprek && (
         <>
           <button type="button" className={styles.wissel} aria-pressed={metKnoppen} aria-label="Loopknoppen tonen" onClick={wissel}>
             <svg viewBox="0 0 24 24" aria-hidden="true">

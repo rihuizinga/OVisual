@@ -1,10 +1,12 @@
 import { maakToeval, type Toeval } from '@/lib/rekenen/toeval';
+import type { Weer } from '@/services/ov/types';
 import { maakDrukte, type Omstander, type RustigeNavigatie } from '../navigatie';
 import type { Stationswereld } from '../station/typen';
 import type { Houding, Plaats } from '../wereld/typen';
 import { maakBeeld } from './beeld';
 import { MEESTE, schatReizigers, type Vertrektijd } from './bezetting';
-import { groepVan, maakLeven } from './gang/leven';
+import { groepVan } from './gang/gezelschap';
+import { maakLeven } from './gang/leven';
 import { maakAanvulling, maakInstroom } from './instroom';
 import { blijfUitLift } from './gang/losmaken';
 import { werkHoudingBij, type Loopwereld } from './gang/lopen';
@@ -15,6 +17,8 @@ import { maakKleerkast, type Kleerkast } from './kleerkast';
 import { maakPortier } from './portier';
 import { maakReiziger } from './reiziger';
 import { houdAfstand } from './gang/ruimte';
+import { maakPraat, type Tekstbron } from './praat/maakPraat';
+import { omgevingVan } from './praat/wie';
 import { BUITEN, type Reiziger } from './typen';
 import { maakWegwijzer } from './plek/wegwijzer';
 import { maakZicht, opZelfdeLaag } from './plek/zicht';
@@ -34,6 +38,10 @@ export interface Opzet {
   rustig?: boolean;
   nu?: () => number;
   meeste?: number;
+  /** Welk station dit is, voor gesprekken. */
+  plaats?: { code: string; naam: string };
+  /** Wat mensen zeggen; zonder teksten kun je met niemand praten. */
+  teksten?: Tekstbron;
 }
 
 interface Extra {
@@ -105,6 +113,7 @@ export function maakReizigers(opzet: Opzet) {
   const { speler, volg, drukte, zicht, plekken, kies, leven, portier } = maakOmgeving(opzet, toeval, kleerkast);
   let vertrekken: readonly Vertrektijd[] = [];
   let gewenst = 0;
+  let weer: Weer | null = null;
   const kiesBeurten = maakBeurten();
   const instroom = maakInstroom({
     reizigers, plekken, navigatie, zicht: zicht.ziet, toeval, kies, kleerkast,
@@ -114,6 +123,10 @@ export function maakReizigers(opzet: Opzet) {
   const aanwezig = () => reizigers.filter((r) => r.aanwezig);
   const tel = () => (gewenst = Math.min(meeste, schatReizigers(nu(), vertrekken)));
 
+  const praat = opzet.teksten && maakPraat({
+    mensen: aanwezig, navigatie, speler, camera: opzet.camera, teksten: opzet.teksten, toeval, rustig,
+    omgeving: (r) => omgevingVan(r, navigatie, { station: opzet.plaats, weer, vertrekken, moment: nu() }),
+  });
   const vulAan = maakAanvulling(instroom, leven, toeval);
   instroom.vul(tel());
 
@@ -121,6 +134,9 @@ export function maakReizigers(opzet: Opzet) {
     groep: beeld.groep,
     /** Echte vertrektijden: vlak voor een vertrek is het drukker. */
     zetVertrekken: (nieuw: readonly Vertrektijd[]) => void (vertrekken = nieuw),
+    zetWeer: (nieuw: Weer | null) => void (weer = nieuw),
+    /** Aanspreken, antwoorden en meeluisteren. */
+    praat,
     /** Wie er nu zijn; geef dit door aan anderen die mensen laten lopen. */
     omstanders: (): Omstander[] => aanwezig().map(({ loper }) => loper),
     mensen: (): readonly Reiziger[] => aanwezig(),
@@ -145,6 +161,7 @@ export function maakReizigers(opzet: Opzet) {
         beeld.zet(r, r.stapSec, zicht.teken(r.houding));
         r.stapSec = 0;
       }
+      praat?.ververs(sec);
       portier(sec, er);
       if (!rustig) vulAan(sec, aanwezig(), tel);
       beeld.klaar(oog);

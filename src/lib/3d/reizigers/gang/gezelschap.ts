@@ -18,6 +18,9 @@ const [BIJ_M, LOS_M, ACHTERAAN_M] = [0.12, 0.4, 1.3];
 /** Zo ver achterop, of zo lang geen meter dichterbij: dan zoekt iemand zelf de weg. */
 const [KWIJT_M, KWIJT_SEC, WEER_BIJ_M] = [2.2, 1.2, 1.5];
 
+/** Wie bij elkaar hoort; wie alleen is, hoort bij zichzelf. */
+export const groepVan = (r: Reiziger): readonly Reiziger[] => r.gezelschap?.leden ?? [r];
+
 const ver = (a: Plaats, b: Plaats) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /** Onthoudt waar de eerste net liep. */

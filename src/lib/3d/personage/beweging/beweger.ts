@@ -16,9 +16,9 @@ import { mengPose, POSE, POSE_MAAT, VOET } from './pose';
 import { draagtLinks, zetDraagarm } from './hand/dragen';
 import type { Drager, Personagehouding } from './hand/drager';
 import { BEKER, zetSlok } from './hand/drinken';
-import { incheckLinks, maakIncheck } from './hand/inchecken';
+import { maakIncheck } from './hand/inchecken';
 import { zetReisgoed } from './hand/reisgoed';
-import type { Draagwijze } from './hand/vasthouden';
+import type { Draagwijze, Greep } from './hand/vasthouden';
 import { maakHanden } from './hand/klavier';
 import { OPEN, zetVingers } from './hand/vingers';
 import { PLAN, volgWerk } from './werk';
@@ -90,6 +90,7 @@ function maakToestand(eigen: number) {
     wijze: 'vast' as Draagwijze,
     vingers: OPEN,
     slok: BEKER,
+    greep: null as Greep | null,
     doel: new Float32Array(3),
     plan: new Float32Array(PLAN.maat),
     lagen: new Float32Array(LAGEN.length),
@@ -199,7 +200,7 @@ function zetLagen(s: Toestand, drager: Drager) {
     let vrij = 1;
     for (let i = 0; i < s.lagen.length; i++) if (i !== nr) vrij = Math.min(vrij, 1 - s.lagen[i]!);
     s.lagen[nr] = Math.max(s.lagen[nr]!, vrij);
-    if (!incheckLinks(s.draagt, drager)) s.lagen[nr] = Math.min(s.lagen[nr]!, 1 - s.incheck.uit);
+    if (!s.incheck.links) s.lagen[nr] = Math.min(s.lagen[nr]!, 1 - s.incheck.uit);
   }
   for (let i = 0; i < s.lagen.length; i++) {
     if (s.lagen[i]! > 0) GEBAREN[LAGEN[i]!]!(pose, vloeiend(s.lagen[i]!), s.tijd, s.eigen, s.duur[i]!, drager.fluit === true);
@@ -215,8 +216,9 @@ function zetLagen(s: Toestand, drager: Drager) {
   // Even een blik op de lezer.
   const lees = vloeiend(s.incheck.uit);
   pose[POSE.hoofdKnik]! -= 0.24 * lees;
+  pose[POSE.rugBuig]! -= s.incheck.buigt * lees;
   pose[POSE.hoofdDraai]! -= 0.26 * lees;
-  if (incheckLinks(s.draagt, drager)) pose[POSE.rugDraai]! -= 0.75 * lees;
+  if (s.incheck.links) pose[POSE.rugDraai]! -= 0.75 * lees;
   // Wat de nek niet haalt, draait het lijf mee.
   const nek = Math.min(0.8, Math.max(-0.8, s.blik * 0.85));
   pose[POSE.rugDraai]! -= Math.min(0.7, Math.max(-0.7, s.blik - nek));
@@ -233,7 +235,7 @@ function zetBagage(s: Toestand, h: Personagehouding, drager: Drager) {
   zetWerk(pose, s.plan, drager.gereedschap ?? 'geen', s.poetst, w);
   if (drager.fluit) zetFluit(pose, s.fluit, drager.bol);
   else zetReisgoed(pose, drager, vloeiend(s.loop), s.zit, w, thuis);
-  s.incheck.zet(pose, h.hoek, incheckLinks(s.draagt, drager), w * (1 - s.rit.rijdt));
+  s.incheck.zet(pose, h.hoek, w * (1 - s.rit.rijdt));
 }
 
 function zetGezicht(s: Toestand, h: Personagehouding, uit: Float32Array, begin: number, sec: number) {
@@ -252,15 +254,16 @@ export function maakBeweger(eigen: number) {
   return {
     /** Hoe ver een voorwerp al in de hand ligt. */
     houdt(nr: number) {
-      const leest = nr === VASTHOUDEN.telefoon ? s.incheck.uit * (1 - s.lagen[VASTHOUDEN.koffie]!) : 0;
+      const leest = nr === VASTHOUDEN.telefoon ? s.incheck.toont() * (1 - s.lagen[VASTHOUDEN.koffie]!) : 0;
       return Math.max(s.lagen[nr]!, leest) * (1 - s.draagt);
     },
     /** Vertelt wat er in de hand ligt; `null` is niets. */
     landt: () => s.anker.landt,
-    draag(wijze: Draagwijze | null, vingers = s.vingers, slok = BEKER) {
+    draag(wijze: Draagwijze | null, vingers = s.vingers, slok = BEKER, greep: Greep | null = null) {
       s.last = wijze;
       s.vingers = vingers;
       s.slok = slok;
+      s.greep = greep;
       if (wijze) s.wijze = wijze;
     },
     beweeg(h: Personagehouding, sec: number, drager: Drager, uit: Float32Array, begin: number) {
@@ -269,7 +272,7 @@ export function maakBeweger(eigen: number) {
       volgSprong(s.sprong, h, drager.schaal, s.aard);
       volg(s, h, sec, drager.schaal);
       if (s.sprong.t >= 0 && !s.sprong.nieuw) [s.fase, s.snelheid, s.loop] = [faseNa(s.sprong), tempoNa(s.sprong), 1];
-      s.incheck.volg(h, sec, drager.schaal, meteen);
+      s.incheck.volg(h, sec, drager, s.draagt, s.last && s.greep, meteen);
       volgWerk(s, h, sec, drager, meteen);
       // Eerst op de kruk, dan pas de handen naar de toetsen.
       s.handen.volg(s.plaats.deel < 1 || Math.hypot(...s.plaats.uit) > 0.02 ? undefined : h.handen, h, sec, drager.schaal);

@@ -40,6 +40,11 @@ export interface Personagehouding extends Houding {
   handen?: Handplekken;
   /** Waar iemand zijn telefoon houdt om in te checken: vlak boven de lezer, in de wereld. Kan stilstaand en in het voorbijgaan. */
   lezer?: Plaats;
+  /**
+   * Midden van het glas van een scanner, in de wereld: wie iets in de hand heeft, houdt dat er even voor, zoals een bonnetje of
+   * iets uit een winkel. Het glas ligt plat, of kijkt met `staand` naar iemand toe.
+   */
+  scan?: Plaats & { staand?: boolean };
   /** Op de fiets, of met de fiets aan de hand. Wie rijdt, zit waar het zadel is; x en z tellen dan niet. */
   fiets?: MetFiets;
   /** Geef mee zolang iemand op een trap is of er vlak voor of achter: dan komen de voeten op de treden. */

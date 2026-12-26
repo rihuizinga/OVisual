@@ -2,9 +2,11 @@ import type { Stuur } from './bediening';
 import { begrens } from './zoom';
 
 /** Draaisnelheid als je helemaal opzij stuurt, en bij omkeren, in radialen per seconde. */
-const [DRAAI, KEER] = [2.8, 9];
-/** Zo snel komt een bocht op gang; net genoeg om niet te schokken. */
-const OP_GANG = 18;
+const [DRAAI, KEER] = [1.7, 9];
+/** Zo snel komt een bocht op gang: vlot, maar een trillende duim zie je niet terug. */
+const OP_GANG = 10;
+/** Een duim gaat nooit kaarsrecht omhoog: tot hier blijf je rechtdoor gaan, en de bocht wordt daarna rustig scherper. */
+const [RECHTDOOR, HAAKS] = [0.22, 1.55];
 /** Schuiner dan dit wil je omkeren in plaats van draaien. */
 const ACHTERUIT = 2.4;
 /** In een scherpe bocht ren je minder hard, zodat je hem ook haalt. */
@@ -41,7 +43,7 @@ export function maakRoer() {
 
     const om = begrens(nogOm, -KEER * sec, KEER * sec);
     nogOm -= om;
-    const bocht = achteruit ? 0 : Math.sign(hoek) * DRAAI * zacht(0.1, 1.4, schuin) * kracht;
+    const bocht = achteruit ? 0 : Math.sign(hoek) * DRAAI * zacht(RECHTDOOR, HAAKS, schuin) * kracht;
     // Loslaten stopt de bocht meteen.
     vaart = kracht === 0 || achteruit ? 0 : vaart + (bocht - vaart) * (1 - Math.exp(-sec * OP_GANG));
     const door = achteruit ? Number(Math.abs(nogOm) < 0.4) : 1 - (1 - BOCHTVAART) * zacht(0.5, 1.4, schuin);

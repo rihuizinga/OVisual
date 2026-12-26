@@ -91,6 +91,27 @@ p.midden {
   translate: -50% -50%;
 }
 
+/* Hier begint het rennen. */
+.duim::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10.5rem;
+  height: 10.5rem;
+  border: 0.125rem dashed rgb(255 255 255 / 80%);
+  border-radius: 50%;
+  translate: -50% -50%;
+}
+
+.duim[data-rent]::before {
+  border: 0.25rem solid #ffcc33;
+}
+
+.duim[data-rent]::after {
+  background: #ffcc33;
+}
+
 .duim::after {
   content: '';
   position: absolute;
@@ -135,12 +156,13 @@ p.midden {
   translate: -50%;
 }
 
+/* Bovenin, zodat er geen knop of duim overheen staat. */
 .bericht {
-  bottom: 5.5rem;
+  top: calc(4.25rem + env(safe-area-inset-top));
 }
 
 .tip {
-  bottom: 9rem;
+  bottom: 9.5rem;
   animation: vervaag 0.6s 6s forwards;
 }
 

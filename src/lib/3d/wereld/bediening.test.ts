@@ -6,7 +6,7 @@ function opzet() {
   const canvas = document.createElement('canvas');
   canvas.setPointerCapture = () => undefined;
   canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 800 }) as DOMRect;
-  const bij = { bijStuur: vi.fn(), bijKijk: vi.fn(), bijZoom: vi.fn(), bijTik: vi.fn(), bijDuim: vi.fn() };
+  const bij = { bijStuur: vi.fn(), bijKijk: vi.fn(), bijZoom: vi.fn(), bijTik: vi.fn(), bijDuim: vi.fn(), bijAchter: vi.fn() };
   const { opruimen } = maakBediening(canvas, bij);
   const vinger = (naam: string, id: number, clientX: number, clientY: number, pointerType = 'touch') =>
     canvas.dispatchEvent(new PointerEvent(naam, { pointerId: id, clientX, clientY, pointerType }));

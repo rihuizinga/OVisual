@@ -232,3 +232,27 @@ test('midden in het poortje vindt een klant altijd de weg naar buiten', { timeou
   expect(navigatie.vloerBij(plek)?.id).toBe(ingang.id);
   expect(weg).not.toBeNull();
 });
+
+test.each([4, 11])('klanten checken in en uit, en blijven niet voor een dicht poortje staan (toeval %i)', { timeout: 2 * RUIM }, (zaad) => {
+  zetKlok(MIDDAG);
+  delft = maakDelft(zaad, 1, false, true);
+  const { station, winkels, wacht, zetNeer } = delft;
+  zetNeer(station.plekken.find(({ id }) => id === AH)!);
+  const gangen = { in: 0, uit: 0, geweigerd: 0 };
+  station.poorten!.luister((wat) => void gangen[wat]++);
+  const stil = new Map<string, { plek: Plaats; sec: number }>();
+  let langst = 0;
+  for (let sec = 0; sec < 400; sec++) {
+    wacht(1);
+    for (const { id, bezigheid, houding: { x, y, z } } of winkels.mensen()) {
+      const vorige = stil.get(id);
+      const zelfde = bezigheid === 'weglopen' && vorige && Math.hypot(vorige.plek.x - x, vorige.plek.z - z) < 0.3;
+      stil.set(id, zelfde ? { ...vorige, sec: vorige.sec + 1 } : { plek: { x, y, z }, sec: 0 });
+      langst = Math.max(langst, stil.get(id)!.sec);
+    }
+  }
+  expect(gangen.in).toBeGreaterThan(3);
+  expect(gangen.uit).toBeGreaterThan(3);
+  expect(gangen.geweigerd).toBe(0);
+  expect(langst).toBeLessThan(25);
+});

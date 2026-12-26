@@ -4,8 +4,10 @@ import type { Plaats, Stand } from '../../wereld/typen';
 
 /** Zo dichtbij sta je in de rij, en zo ver weg ben je er weer uit. */
 const [ERBIJ_M, ERUIT_M] = [1.2, 2.4];
-/** Vooraan staan zonder iets te doen houdt anderen op: na zoveel seconden mogen zij voor. */
-const TREUZEL_SEC = 20;
+/** Vooraan staan zonder naar de toonbank te gaan houdt anderen op: na zoveel seconden mogen zij voor. */
+const TREUZEL_SEC = 45;
+/** Zo dichtbij heb je de kaart voor je. Lezen mag zo lang als je wilt. */
+const KAART_M = 1.7;
 /** Zo dicht bij de kassa staat er niemand anders meer bij, en zo ver van je plek in de rij kun je doorschuiven. */
 const [AAN_KASSA_M, SCHUIF_M] = [0.6, 0.5];
 
@@ -66,7 +68,7 @@ export function maakBeurt({ kassa, rij }: Pick<Winkelplekken, 'kassa' | 'rij'>, 
         return uit();
       }
       if (inRij === null && !voorbij && afstand < ERBIJ_M) staat.rij.sluitAan(wie);
-      stil = inRij === 0 && staat.kassas.some((een) => een.vrij(wie)) ? stil + sec : 0;
+      stil = inRij === 0 && aanKassa > KAART_M && staat.kassas.some((een) => een.vrij(wie)) ? stil + sec : 0;
       if (stil <= TREUZEL_SEC) return;
       voorbij = true;
       uit();

@@ -27,7 +27,7 @@ export function* zoekRustig(navigatie: Wegennet, van: Plaats, naar: Plaats): Wer
 }
 
 /** Reizigers hebben een kaartje: zij mogen ook door de poortjes van het station die voor jou nog dicht zijn. */
-const REIZIGER = { metKaart: true };
+export const REIZIGER = { metKaart: true };
 const [STAPJE_M, STAPJES, KANTEN] = [0.2, 7, 8];
 
 /** Midden in een smal poortje begint soms geen enkele weg. Dit zijn de plekken net erbuiten, waar je recht naartoe kunt stappen. */

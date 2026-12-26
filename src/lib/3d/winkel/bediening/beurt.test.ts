@@ -55,12 +55,22 @@ describe('je beurt aan de toonbank', () => {
     expect(staat.versperd).toBe(false);
   });
 
-  it('vervalt als je wegloopt of vooraan blijft treuzelen', () => {
+  it('houd je zolang je bij de toonbank de kaart leest', () => {
+    const { staat, beurt } = begin();
+    for (let i = 0; i < 300; i++) beurt.volg(AAN_KASSA, 1);
+    expect(staat.rij.plek(IK)).toBe(0);
+  });
+
+  it('vervalt als je wegloopt, of als je lang verderop blijft staan', () => {
     const { staat, beurt } = begin();
     beurt.volg(AAN_KASSA, 0.1);
     beurt.volg(sta(5, -1), 0.1);
     expect(staat.rij.lengte()).toBe(0);
-    for (let i = 0; i < 30; i++) beurt.volg(AAN_KASSA, 1);
+    beurt.volg(AAN_KASSA, 0.1);
+    const verderop = { ...AAN_KASSA, z: AAN_KASSA.z + 1.8 };
+    for (let i = 0; i < 40; i++) beurt.volg(verderop, 1);
+    expect(staat.rij.lengte()).toBe(1);
+    for (let i = 0; i < 10; i++) beurt.volg(verderop, 1);
     expect(staat.rij.lengte()).toBe(0);
     expect(beurt.aanDeBeurt()).toBe(true);
   });

@@ -2,9 +2,9 @@ import { maakKlant, rondAf, volgendeWinkelstap, type Klant } from '@/lib/winkel/
 import { maakMedewerker, volgendePersoneelsstap } from '@/lib/winkel/mensen/personeel';
 import { kortsteDraai } from '@/lib/rekenen/getal';
 import type { Winkelruimte, Winkelstap } from '@/lib/winkel/mensen/stap';
-import { beginRoute, maakDrukte, volgRoute, type Drukte, type Loper, type Omstander } from '../../navigatie';
+import { beginRoute, maakDrukte, volgRoute, type Drukte, type Loper, type Omstander, type Poorten } from '../../navigatie';
 import type { Houding, Navigatie, Plaats, Stand } from '../../wereld/typen';
-import { lengte, maakWegzoeker, type Wegennet, type Wegzoeker } from './wegzoeker';
+import { lengte, maakWegzoeker, REIZIGER, type Wegennet, type Wegzoeker } from './wegzoeker';
 
 interface Opzet {
   ruimte: Winkelruimte;
@@ -16,6 +16,8 @@ interface Opzet {
   open?: () => boolean;
   /** Waar klanten vandaan komen en weer heen gaan; zonder deze plek verschijnen ze voor de deur. */
   aanloop?: () => Plaats | null;
+  /** De poortjes van het station; zonder deze regels blijft een klant voor een dicht poortje staan. */
+  poorten?: Poorten | undefined;
   /** Naam van de winkel, om id's uniek te houden. */
   naam: string;
 }
@@ -68,14 +70,14 @@ function begin(speler: Speler, weg: Wegzoeker, stap = speler.vraag()): Winkelsta
   speler.zoekt = stap.doel !== null;
   if (!stap.doel) return stap;
   const { plek, hoek, tempo } = speler.loper;
-  speler.loper = beginRoute(plek, [plek], tempo, hoek);
+  speler.loper = beginRoute(plek, [plek], tempo, hoek, REIZIGER);
   weg.zoek(plek, plaatsVan(stap.doel), (route) => {
     // Intussen kan diegene al iets anders zijn gaan doen.
     if (speler.stap !== stap) return;
     speler.zoekt = false;
     // Zonder bekende weg blijft iemand staan; daarna komt er vanzelf een nieuwe stap.
     if (!route) return void (speler.nog += GEEN_WEG_SEC);
-    speler.loper = beginRoute(plek, route, tempo, hoek);
+    speler.loper = beginRoute(plek, route, tempo, hoek, REIZIGER);
     speler.geduld += lengte(route);
   });
   return stap;
@@ -108,13 +110,15 @@ interface Omgeving {
   navigatie: Navigatie;
   weg: Wegzoeker;
   drukte: Drukte;
+  poorten: Poorten | undefined;
 }
 
 /** Eén stukje lopen, of draaien naar waar je moet kijken als je er bent. */
-function loop(speler: Speler, { doel, gebaar }: Winkelstap, { navigatie, weg, drukte }: Omgeving, sec: number) {
+function loop(speler: Speler, { doel, gebaar }: Winkelstap, { navigatie, weg, drukte, poorten }: Omgeving, sec: number) {
   const { loper } = speler;
-  const voortgang = volgRoute(navigatie, loper, sec, drukte);
-  if (voortgang !== 'klaar' && doel) dringDoor(speler, doel, weg, sec, voortgang === 'vast');
+  const voortgang = volgRoute(navigatie, loper, sec, drukte, undefined, poorten);
+  // Bij een poortje wacht je gewoon op je beurt.
+  if (voortgang !== 'klaar' && doel && !loper.poort) dringDoor(speler, doel, weg, sec, voortgang === 'vast');
   const erIs = voortgang === 'klaar' && !speler.zoekt;
   if (erIs && doel) {
     const verschil = kortsteDraai(doel.hoek - loper.hoek);
@@ -155,24 +159,30 @@ const maakPloeg = (ruimte: Winkelruimte, naam: string, aantal: number, toeval: (
     return maakSpeler(medewerker.id, 'personeel', sta, () => volgendePersoneelsstap(medewerker, ruimte));
   });
 
+/** Klanten, die na elkaar binnenkomen. */
+const maakBezoekers = (ruimte: Winkelruimte, naam: string, aantal: number, toeval: () => number) =>
+  Array.from({ length: aantal }, (_, i) => {
+    const speler = maakSpeler(`${naam}-klant-${i}`, 'klant', ruimte.plekken.buiten);
+    wordKlant(speler, ruimte, toeval);
+    speler.nog = i * 5 + toeval() * 4;
+    return speler;
+  });
+
 /** Laat klanten en personeel echt door de winkel lopen: over de vloer, om elkaar heen, en met dezelfde spullen en kassa's als jij. */
-export function maakWinkelmensen({ ruimte, navigatie, toeval, klanten, personeel = 1, naam, open = () => true, aanloop }: Opzet) {
+export function maakWinkelmensen({ ruimte, navigatie, toeval, klanten, personeel = 1, naam, open = () => true, aanloop, poorten }: Opzet) {
   const { staat, plekken } = ruimte;
   const [drukte, weg] = [maakDrukte(), maakWegzoeker(navigatie)];
   let beurt = 0;
 
   const ploeg = maakPloeg(ruimte, naam, personeel, toeval);
-  const bezoekers = Array.from({ length: klanten }, (_, i) => {
-    const speler = maakSpeler(`${naam}-klant-${i}`, 'klant', plekken.buiten);
-    wordKlant(speler, ruimte, toeval);
-    speler.nog = i * 5 + toeval() * 4;
-    return speler;
-  });
+  const bezoekers = maakBezoekers(ruimte, naam, klanten, toeval);
   const iedereen = [...ploeg, ...bezoekers];
 
   /** Klaar in de winkel: na een tijdje komt er op deze plek iemand anders binnen. */
   function vertrek(speler: Speler) {
     staat.vertrek(speler.id);
+    // Een poortje houdt open zolang er iemand in staat; wie weg is, staat er niet meer.
+    speler.loper.plek = plaatsVan(plekken.buiten);
     [speler.aanwezig, speler.stap] = [false, null];
     speler.nog = NIEUW_NA_SEC[0] + toeval() * (NIEUW_NA_SEC[1] - NIEUW_NA_SEC[0]);
     wordKlant(speler, ruimte, toeval);
@@ -202,7 +212,7 @@ export function maakWinkelmensen({ ruimte, navigatie, toeval, klanten, personeel
     }
     if (speler.stap?.geldig?.() === false || (!open() && speler.rondAf?.())) speler.stap = null;
     const stap = speler.stap ?? begin(speler, weg);
-    const voortgang = loop(speler, stap, { navigatie, weg, drukte }, sec);
+    const voortgang = loop(speler, stap, { navigatie, weg, drukte, poorten }, sec);
     if (speler.zoekt || voortgang !== 'klaar') return;
     speler.nog -= sec;
     if (speler.nog > 0) return;
@@ -216,8 +226,9 @@ export function maakWinkelmensen({ ruimte, navigatie, toeval, klanten, personeel
     /** Waar iedereen staat; geef dit ook aan `ververs` van de winkel, voor de poortjes. */
     plekken: (soort?: Speler['soort']): Plaats[] =>
       iedereen.filter((een) => een.aanwezig && (!soort || een.soort === soort)).map(({ loper }) => loper.plek),
-    /** Iedereen direct weg, bijvoorbeeld als er niemand is die het ziet. */
-    stuurWeg: () => bezoekers.filter(({ aanwezig }) => aanwezig).forEach(vertrek),
+    /** Direct weg, als niemand het ziet: iedereen, of alleen wie anders een poortje bezet houdt terwijl alles hier stilstaat. */
+    stuurWeg: (wie: 'iedereen' | 'bijPoortje') =>
+      bezoekers.filter(({ aanwezig, loper }) => aanwezig && (wie === 'iedereen' || loper.poort)).forEach(vertrek),
     /** `anderen` zijn mensen om rekening mee te houden, zoals de speler. */
     stap(sec: number, anderen: readonly Omstander[] = []) {
       drukte.zet([...iedereen.filter(({ aanwezig }) => aanwezig).map(({ loper }) => loper), ...anderen]);

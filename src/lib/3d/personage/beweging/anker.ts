@@ -4,8 +4,10 @@ import { rendeel, staandeel, standplek } from './gang';
 
 /** Zo ver mag een voet van zijn gewone plek afwijken; daarna schuift hij mee. */
 const [HOOGUIT, OPZIJ, GIER] = [0.3, 0.2, 0.6];
+/** Wie wegsprint zet zijn voet sneller weer neer; anders zakt het lijf door om erbij te kunnen. */
+const HOOGUIT_RENT = 0.1;
 /** Zo snel past iemand pas en houding aan als hij harder gaat, of juist inhoudt. */
-const [HARDER, ZACHTER] = [7, 9];
+const [HARDER, ZACHTER] = [18, 9];
 
 /** Houdt voeten op hun plek op een vlakke vloer, ook terwijl de pas langer of korter wordt. */
 export const maakAnker = () => ({
@@ -52,6 +54,7 @@ export function volgAnker(a: Anker, fase: number, tempo: number, pas: number, st
     return;
   }
   const grond = staandeel(tempo);
+  const uit = HOOGUIT + (HOOGUIT_RENT - HOOGUIT) * rendeel(tempo);
   for (let kant = 0; kant < 2; kant++) {
     const eigen = (fase + kant * 0.5) % 1;
     const staat = eigen < grond;
@@ -59,7 +62,7 @@ export function volgAnker(a: Anker, fase: number, tempo: number, pas: number, st
     if (staat && a.stond[kant]) {
       const heup = (kant === 0 ? -1 : 1) * HEUP[0] + a.opzij[kant]!;
       a.opzij[kant] = klem(a.opzij[kant]! + draai * (plek + a.schuif[kant]!) - zij, -OPZIJ, OPZIJ);
-      a.schuif[kant] = klem(a.schuif[kant]! + stap - draai * heup - (plek - a.plek[kant]!), -HOOGUIT, HOOGUIT);
+      a.schuif[kant] = klem(a.schuif[kant]! + stap - draai * heup - (plek - a.plek[kant]!), -uit, uit);
       a.gier[kant] = klem(a.gier[kant]! + draai, -GIER, GIER);
     } else if (!staat) {
       if (a.stond[kant]) {

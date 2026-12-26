@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest';
-import { maakSpeler, REN_MS, type Spelerwereld } from '../../wereld/speler';
+import { klem } from '@/lib/rekenen/getal';
+import { REN_MS } from '../../wereld/benen';
+import { maakSpeler, type Spelerwereld } from '../../wereld/speler';
 import { BAL_Z, BOT, HEUP, HIEL_Z } from '../vorm/skelet';
 import { maakBeweger } from './beweger';
 import { plekVan } from './botten';
@@ -61,10 +63,11 @@ test.each([
   expect(rent.glijdt).toBeLessThan(0.006);
   // Er is een moment waarop beide voeten los zijn, maar niemand springt.
   expect(rent.hoogst).toBeGreaterThan(0.03);
-  expect(rent.hoogst).toBeLessThan(0.14);
+  // Op 7 m/s trek je je benen hoger op dan bij rustig rennen; het hoofd blijft wel gelijk, zie hieronder.
+  expect(rent.hoogst).toBeLessThan(0.2);
   for (const [deel, { hoofd, laagst }] of ergst) {
     // Van rennen terug naar wandelen sprong het hele lijf eerst 23 cm in één beeld.
-    expect(hoofd, deel).toBeLessThan(0.06);
+    expect(hoofd, deel).toBeLessThan(0.03);
     expect(laagst, deel).toBeGreaterThan(-0.01);
   }
 });
@@ -126,4 +129,36 @@ test.each([
   expect(gemiddeld).toBeLessThan(0.004);
   expect(glijdt).toBeLessThan(0.025);
   expect(binnen).toBeGreaterThan(0.02);
+});
+
+/** Rent weg uit stilstand en doet daarna iets lastigs; geeft de grootste schok van het hoofd en de hoogste sprong van beide voeten. */
+function lastig(kijkhoek: (t: number) => number, schaal: number) {
+  const drager = { schaal, hoofd: 1, oud: false, koffer: false, stok: false, inHand: 'niets' as const };
+  let [schok, zweeft] = [0, 0];
+  for (let wie = 0; wie < 20; wie++) {
+    const [speler, beweger] = [maakSpeler({ x: 0, y: 0, z: 0, hoek: 0 }), maakBeweger(wie / 20)];
+    let [vorig, daarvoor] = [NaN, NaN];
+    for (let i = 0; i < 180; i++) {
+      const vooruit = i > 18 + (wie % 7) ? 1 : 0;
+      const h = speler.ververs(SEC, { opzij: 0, vooruit, rennen: true } as never, kijkhoek(i * SEC - 1.5), 0, vlakte);
+      beweger.beweeg(h, SEC, drager, uit, 0);
+      const hoofd = plekVan(BOT.hoofd, 0, 1.6, 0)[1];
+      if (i > 2) schok = Math.max(schok, Math.abs(hoofd - 2 * vorig + daarvoor));
+      zweeft = Math.max(zweeft, Math.min(...steunpunten().map((p) => p[1])));
+      [daarvoor, vorig] = [vorig, hoofd];
+    }
+  }
+  return { schok, zweeft };
+}
+
+test.each([
+  ['wegsprinten', () => 0],
+  ['een scherpe bocht', (t: number) => Math.max(0, t) * 2.8],
+  ['omkeren', (t: number) => klem(t / 0.35, 0, 1) * Math.PI],
+])('op volle snelheid blijft het lijf rustig bij %s, ook bij een kind', (_, kijkhoek) => {
+  for (const schaal of [1, 0.72]) {
+    const { schok, zweeft } = lastig(kijkhoek, schaal);
+    expect(schok).toBeLessThan(0.025);
+    expect(zweeft).toBeLessThan(0.19);
+  }
 });

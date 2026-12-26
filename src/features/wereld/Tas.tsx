@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Keuze } from '@/lib/3d/wereld/gebruik/maakGebruik';
 import { Keuzelijst } from './Keuzelijst';
-import styles from './Loopstand.module.css';
+import styles from './Tas.module.css';
 
 interface Props {
   inhoud: readonly Keuze[];

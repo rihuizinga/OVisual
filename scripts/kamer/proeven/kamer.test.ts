@@ -108,7 +108,7 @@ test('wie na het inleveren opnieuw begint, werkt weer gewoon', async () => {
 
 test('een groot team past, met voor ieder een eigen bureau en een eigen uiterlijk', () => {
   const rollen = ['Hoofdarchitect', 'Wereld', 'Trein', 'Station', 'Navigatie', 'Personage', 'Reizigers', 'Gesprekken', 'Geluid'];
-  rollen.push('Huiskamer', 'Omgeving', 'UX', 'Clean Code', 'QA', 'Winkel', 'Fiets');
+  rollen.push('Huiskamer', 'Omgeving', 'UX', 'Clean Code', 'QA', 'Winkel', 'Fiets', 'Bouwmeester');
   expect(new Set(rollen.map((rol) => uiterlijkVan(rol).naam)).size).toBe(rollen.length);
   expect(new Set(rollen.map((rol) => uiterlijkVan(rol).kleur)).size).toBe(rollen.length);
   for (const vorm of ['staand', 'liggend'] as const) {

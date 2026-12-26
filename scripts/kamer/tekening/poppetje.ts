@@ -81,6 +81,9 @@ export const GEREEDSCHAP: Record<Uiterlijk['gereedschap'], string> = {
   huisje: `<path d="M-15 14 V-4 L0-18 L15-4 V14Z" fill="#fffdf7" stroke="#5b3a22" stroke-width="2"/>
     <path d="M-19-2 L0-20 L19-2" fill="none" stroke="#c2452d" stroke-width="6" stroke-linejoin="round"/><path d="M-4 14 V3 h8 v11Z"
       fill="#003082"/>`,
+  toren: `<path d="M-14 16 V-6 h28 V16Z" fill="#2456c4"/><path d="M-6-6 V-18 L0-28 L6-18 V-6Z" fill="#fffdf7" stroke="#2456c4"
+      stroke-width="2.5"/>
+    <path d="M-9 2 h5 v6 h-5Z M4 2 h5 v6 h-5Z" fill="#fffdf7"/>`,
   potlood:
     '<path d="M-20 10 L10-14 L18-5 L-12 19 L-24 20Z" fill="#ffc917" stroke="#7a5b00" stroke-width="2"/><path d="M-24 20 l3-7 5 6Z"/>',
   mandje: `<path d="M-19-4 H19 L14 16 H-14Z" fill="#2c6fb5"/><path d="M-13-4 Q0-30 13-4" fill="none" stroke="#20242e" stroke-width="4"/>

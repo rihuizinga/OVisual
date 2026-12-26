@@ -5,7 +5,7 @@ import { klokTijd, rommelOp, type Werkstand } from '../logica/status.ts';
 import { naambord, uiterlijkVan } from '../tekening/rollen.ts';
 import { type Boek, type Gebeurtenis, ONBEKEND, type Probleem, type Stand, type Taak } from '../typen.ts';
 import { blok, datum, feiten, lijst, meer, pad, probleemKort, ROMMELNAAM, veilig, wie } from './onderdelen.ts';
-import { overzichtBlok } from './overzicht.ts';
+import { overzichtBlok, wensenBlok } from './overzicht.ts';
 import { vertelling } from './vertelling.ts';
 
 export interface Paneel {
@@ -80,7 +80,7 @@ export function agentPaneel(stand: Stand, werk: Werkstand, [moment, gelezen]: [n
     inhoud: `<p class="taak"><i style="background:${uiterlijkVan(rol).kleur}"></i>${veilig(uiterlijkVan(rol).vak)}</p>
       ${werk.elders ? `<p class="leeg">Werkt op een eigen computer. Laatst gehoord ${geleden(werk.laatst, gelezen)}.</p>` : ''}
       ${verteld.nu}`,
-    onder: `${verteld.rest}
+    onder: `${wensenBlok(stand.wensen, moment, gelezen, rol)}${verteld.rest}
       <details class="techniek"><summary>Voor ontwikkelaars</summary>${feiten(kern)}${werkblokken(taak, eigen, moment, knoppen)}
       ${blok('Controles', lijst(toetsregels(stand, taak, moment), 'Nog geen controle gezien.'))}
       ${blok('Rommel in het eigen werk', rommellijst)}

@@ -3,6 +3,7 @@ import { Laden } from '@/components/Laden';
 import { Melding } from '@/components/Melding';
 import type { Gebruiksstand } from '@/lib/3d/wereld/gebruik/maakGebruik';
 import type { Wereld } from '@/lib/3d/wereld/spel/maakWereld';
+import { PianoScherm, usePiano } from './piano';
 import { bewaarKeuze, leesKeuze } from '@/lib/keuze';
 import { GaNaar } from './GaNaar';
 import { Gebruiken } from './Gebruiken';
@@ -62,6 +63,8 @@ export function WereldBeeld({ personage, onVliegen, onIncheck, ...invoer }: Prop
   const { wereld, stand, melding, bericht, gebruik, sprong, opnieuw } = useWereld(houder, ring, invoer);
   const [metKnoppen, setMetKnoppen] = useState(() => leesKeuze(BEWAAR) === 'knoppen');
 
+  const aanPiano = usePiano(wereld?.piano, houder);
+
   useEffect(() => onIncheck(melding.ingecheckt), [onIncheck, melding.ingecheckt]);
 
   function wissel() {
@@ -88,7 +91,9 @@ export function WereldBeeld({ personage, onVliegen, onIncheck, ...invoer }: Prop
       <p className="alleen-voorlezen" role="status">{melding.waar}</p>
       <p className={bericht ? styles.bericht : 'alleen-voorlezen'} role="status">{bericht}</p>
       <Incheckbericht ingecheckt={melding.ingecheckt} />
-      {wereld && stand === 'klaar' && (
+      {wereld && stand === 'klaar' && (aanPiano && wereld.piano ? (
+        <PianoScherm piano={wereld.piano} stand={aanPiano} geluid={wereld.geluid} />
+      ) : (
         <>
           <button type="button" className={styles.wissel} aria-pressed={metKnoppen} aria-label="Loopknoppen tonen" onClick={wissel}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -107,7 +112,7 @@ export function WereldBeeld({ personage, onVliegen, onIncheck, ...invoer }: Prop
           )}
           {!melding.vliegt && <OpDeGrond doel={melding.doel} {...{ wereld, gebruik, bericht, metKnoppen, onVliegen }} />}
         </>
-      )}
+      ))}
     </>
   );
 }

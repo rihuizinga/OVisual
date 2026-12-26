@@ -62,6 +62,13 @@ function zetGebruik(geluid: Geluid, { bijGebeurtenis }: Stationsplaats['wereld']
 
 const heeftKoffer = () => leesPersonage().accessoires.koffer !== null;
 
+/** In wat voor ruimte je staat, voor de galm. */
+const maakRuimtezoeker = (eigenGebouw: boolean, binnen: (plek: Plaats) => boolean, inTrein: () => boolean) => (plek: Plaats): Ruimte => {
+  if (inTrein()) return 'trein';
+  if (plek.y < (eigenGebouw ? DIEP_IN_GEBOUW_M : DIEP_M)) return 'ondergronds';
+  return eigenGebouw && binnen(plek) ? 'hal' : 'buiten';
+};
+
 /** Alles wat je hoort: je stappen, het station, het weer en de sirene op de eerste maandag. Niemand praat nog. */
 export function maakKlank(
   { wereld, binnen, midden }: Stationsplaats, inTrein: () => boolean = () => false, geluid: Geluid = maakWereldgeluid(),
@@ -73,13 +80,7 @@ export function maakKlank(
   const volgGebruik = zetGebruik(geluid, wereld);
   const loop = verbindWereld(geluid, () => hier);
   const momenten = maakMomenten(geluid, () => hier);
-  const eigenGebouw = wereld.vervangt.length > 0;
-
-  function ruimteBij(plek: Plaats): Ruimte {
-    if (inTrein()) return 'trein';
-    if (plek.y < (eigenGebouw ? DIEP_IN_GEBOUW_M : DIEP_M)) return 'ondergronds';
-    return eigenGebouw && binnen(plek) ? 'hal' : 'buiten';
-  }
+  const ruimteBij = maakRuimtezoeker(wereld.vervangt.length > 0, binnen, inTrein);
 
   function zetWeer() {
     const nu = Date.now();
@@ -98,6 +99,7 @@ export function maakKlank(
 
   return {
     knop: geluid.instellingen,
+    piano: geluid.piano,
     /** Wat er in een winkel gebeurt, op de plek zelf. */
     winkel: (klank: Winkelklank, plek: Plaats) => loop.winkel(() => plek)(klank, ''),
     /** Een deur of het fluitje van een trein. Een lange trein heeft veel deuren: alleen die bij jou in de buurt klinken. */

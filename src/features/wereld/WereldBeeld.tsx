@@ -7,6 +7,7 @@ import { bewaarKeuze, leesKeuze } from '@/lib/keuze';
 import { GaNaar } from './GaNaar';
 import { Gebruiken } from './dingen/Gebruiken';
 import { Plekken } from './dingen/Plekken';
+import { Rondom } from './Rondom';
 import { Tas } from './Tas';
 import { Incheckbericht } from './Incheckstand';
 import { Geluidknop } from './Geluidknop';
@@ -110,6 +111,7 @@ export function WereldBeeld({ personage, onVliegen, onIncheck, ...invoer }: Prop
         <>
           <Menu>
             {!melding.vliegt && <Tas inhoud={gebruik.tas} onNeem={wereld.gebruik.neemUitTas} />}
+            {!melding.vliegt && <Rondom gebruik={wereld.gebruik} />}
             <Omkleden wereld={wereld} venster={personage} />
             <Geluidknop geluid={wereld.geluid} />
             <Loopknoppenkeuze aan={metKnoppen} onWissel={wissel} />

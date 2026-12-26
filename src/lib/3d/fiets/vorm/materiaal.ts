@@ -26,7 +26,7 @@ const LAKKLEUR = /* glsl */ `
  */
 export function maakFietsmateriaal(binnen = 0) {
   const [lampen, strooilicht] = [{ value: 0 }, { value: binnen }];
-  const materiaal = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const materiaal = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, shadowSide: THREE.BackSide });
   materiaal.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { fietslicht: lampen, strooilicht });
     shader.vertexShader = shader.vertexShader

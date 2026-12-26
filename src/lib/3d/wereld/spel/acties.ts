@@ -44,6 +44,8 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
     if (speler.bezig() === 'zitten') zitten.staOp();
     if (speler.bezig() !== 'lopen') return;
     const nummer = ++vraag;
+    // Loop je door, dan klopt de nieuwe weg straks niet meer met waar je staat.
+    wandeling.laatLos();
     const van = speler.stand();
     const traag = setTimeout(() => nummer === vraag && bijBericht(ZOEKT), TRAAG_MS);
     for (const plek of plekken) {

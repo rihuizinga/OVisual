@@ -38,6 +38,11 @@ export function maakWandeling(speler: Speler, bijBericht: Luisteraars['bijBerich
       speler.stop();
       bijBericht(speler.onderweg() ? IN_LIFT : STAAT_STIL);
     },
+    /** Je koos iets anders: blijf hier staan tot de nieuwe weg bekend is. */
+    laatLos() {
+      bezig = null;
+      speler.stop();
+    },
     /** Je bent in een rijdende trein: waar je heen loopt, rijdt met je mee. */
     schuif: (mee: Meeschuif) => void (bezig &&= { ...bezig, plek: mee(bezig.plek) }),
     /** Na elke stap: ben je er, of ben je zelf gaan sturen? */

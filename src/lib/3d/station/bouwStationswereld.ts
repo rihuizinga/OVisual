@@ -6,7 +6,9 @@ import type { Materialen } from '../spoor/materialen';
 import type { Punt } from '../spoor/spoorpad';
 import { PERRON_Y } from '../spoor/wereld';
 import type { Plaats } from '../wereld/typen';
+import { bouwAlgemeen } from './algemeen/bouwAlgemeen';
 import { maakStationsmaterialen } from './basis/materialen';
+import type { Stelsel } from './basis/stelsel';
 import { bouwDelft } from './delft/bouwDelft';
 import { kiesIdentiteit } from './identiteit';
 import type { Stationswinkel, UitgewerktStation } from './typen';
@@ -21,6 +23,8 @@ interface Opties {
    * Zet er zelf een winkel in met `plaatsWinkel` op `winkel.pand.plek`.
    */
   eigenInrichting?: (winkel: Stationswinkel) => boolean;
+  /** Bouwt ook stations die we niet met de hand hebben uitgewerkt, uit de kaart en de lijst van NS. Nog in opbouw. */
+  algemeen?: boolean;
 }
 
 /** Hoger dan dit onder de straat zie je alleen de hal, lager alleen de perrons, tenzij je bij de vide staat. */
@@ -28,30 +32,29 @@ const DIEP_Y = -6;
 
 /**
  * Bouwt een heel station als onderdeel van de wereld: straat, hal en perrons in één doorlopende ruimte.
- * Geeft null voor een station dat nog niet is uitgewerkt; toon dan het gewone station.
+ * Geeft null voor een station dat nog niet is uitgewerkt; met `algemeen` alleen als de kaart te weinig weet. Toon dan het gewone station.
  */
 export function bouwStationswereld(
   plattegrond: Plattegrond,
   code: string,
-  { voorzieningen = [], eigenInrichting }: Opties = {},
+  { voorzieningen = [], eigenInrichting, algemeen = false }: Opties = {},
 ): UitgewerktStation | null {
-  if (code !== 'DT') return null;
+  if (code !== 'DT' && !algemeen) return null;
   const materialen = maakStationsmaterialen(kiesIdentiteit(code, plattegrond));
-  const deel = bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrichting });
+  const stof = { plattegrond, materialen, voorzieningen, eigenInrichting };
+  const deel = code === 'DT' ? bouwDelft(stof) : bouwAlgemeen(stof);
   if (!deel) {
-    for (const stof of Object.values(materialen)) if (stof instanceof THREE.Material) stof.dispose();
+    for (const materiaal of Object.values(materialen)) if (materiaal instanceof THREE.Material) materiaal.dispose();
     return null;
   }
   const { plaats, schermen, deurwerk, zicht, gaten, vervangt, sporen } = deel;
+  const { stalling, gemist } = { stalling: undefined, gemist: undefined, ...deel };
   const { stelsel } = plaats;
   const { lagen, ververs } = plaats.bouw();
   const groep = new THREE.Group().add(lagen.boven, lagen.onder);
   groep.rotation.y = stelsel.draai;
   groep.position.set(stelsel.oorsprong[0], 0, stelsel.oorsprong[1]);
-  const naarWereld = (lijn: readonly Punt[]) => lijn.map(([v, u]) => stelsel.naarWereld(v, u));
-
   const kies = maakZicht(lagen, zicht);
-
   return {
     groep,
     vloeren: plaats.vloeren,
@@ -64,15 +67,14 @@ export function bouwStationswereld(
     winkels: plaats.winkels,
     bedienbaar: plaats.bedienbaar,
     bakken: plaats.bakken,
-    stalling: deel.stalling,
+    ...(stalling && { stalling }),
+    ...(gemist && { gemist }),
     vloerplekken: maakDweilplekken(stelsel, plaats.vloeren, plaats.hindernissen),
     bijGebeurtenis(luister) {
       plaats.luisteraars.add(luister);
       return () => void plaats.luisteraars.delete(luister);
     },
-    gaten: gaten.map(naarWereld),
-    vervangt: vervangt.map(naarWereld),
-    sporen: sporen.map(naarWereld),
+    ...inWereld(stelsel, { gaten, vervangt, sporen }),
     basis: deel.y - PERRON_Y,
     openDeur: deurwerk.open,
     zetVertrekken: schermen.zetVertrekken,
@@ -87,8 +89,16 @@ export function bouwStationswereld(
       for (const beweger of plaats.bewegers) if (beweger.altijd || lagen[beweger.laag].visible) beweger.ververs(sec, hier);
     },
     beweegt: () => plaats.bewegers.length > 0,
-    opruimen: () => ruimAllesOp(groep, deel.stalling),
+    opruimen: () => ruimAllesOp(groep, stalling),
   };
+}
+
+type Lijnen = Record<'gaten' | 'vervangt' | 'sporen', readonly (readonly Punt[])[]>;
+
+/** Omtrekken en lijnen van het station, omgerekend naar meters in de wereld. */
+function inWereld({ naarWereld }: Stelsel, { gaten, vervangt, sporen }: Lijnen) {
+  const zet = (lijnen: readonly (readonly Punt[])[]) => lijnen.map((lijn) => lijn.map(([v, u]) => naarWereld(v, u)));
+  return { gaten: zet(gaten), vervangt: zet(vervangt), sporen: zet(sporen) };
 }
 
 type Lagen = Record<'boven' | 'onder', THREE.Group>;
@@ -110,9 +120,9 @@ function maakZicht(lagen: Lagen, zicht: { v: number; u: number; straal: number }
 }
 
 /** Geeft vormen, texturen en materialen vrij, behalve wat gedeeld wordt. */
-function ruimAllesOp(groep: THREE.Object3D, { stalling }: GeplaatsteStalling) {
+function ruimAllesOp(groep: THREE.Object3D, geplaatst?: GeplaatsteStalling) {
   groep.removeFromParent();
-  stalling.opruimen();
+  geplaatst?.stalling.opruimen();
   groep.traverse((deel) => {
     if (!(deel instanceof THREE.Mesh)) return;
     if (deel instanceof THREE.InstancedMesh || deel instanceof THREE.BatchedMesh) deel.dispose();

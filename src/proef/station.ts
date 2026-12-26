@@ -23,7 +23,7 @@ export async function toon(canvas: HTMLCanvasElement) {
   const code = vraag.get('code') ?? 'DT';
   const [kaart, voorzieningen] = await Promise.all([haalPlattegrond(code), haalVoorzieningen(code)]);
   const eigenInrichting = ({ soort }: Stationswinkel) => soort !== null && !vraag.has('nagemaakt');
-  const station = bouwStationswereld(kaart, code, { voorzieningen, eigenInrichting });
+  const station = bouwStationswereld(kaart, code, { voorzieningen, eigenInrichting, algemeen: true });
   if (!station) throw new Error(`Station ${code} is nog niet uitgewerkt`);
   let winkels: ReturnType<typeof zetProefwinkels> | null = null;
   let vorige = performance.now();
@@ -61,7 +61,7 @@ export async function toon(canvas: HTMLCanvasElement) {
   zetGloed(toneel.scene, 1);
   station.zetLampen(sfeer.lampen);
   const plek = vraag.has('sta') ? 'eigen' : (vraag.get('plek') ?? 'hal');
-  const eigenPlek = kijkNaarDing(station, vraag) ?? vraag.get('kijk')?.split(',').map(Number);
+  const eigenPlek = kijkNaarDing(station, vraag) ?? eigenStand(station, vraag) ?? vraag.get('kijk')?.split(',').map(Number);
   const {
     van,
     naar,
@@ -80,6 +80,15 @@ export async function toon(canvas: HTMLCanvasElement) {
   if (borden === 'leeg') station.zetVertrekken([]);
   else if (borden !== 'onbekend') zetVoorbeeldtijden(station);
   Object.assign(window, { station, ligtIn, eigen, THREE });
+}
+
+/** `sta` in stationsmaten, voor elk station: de groep staat al gedraaid op zijn plek. */
+function eigenStand({ groep }: UitgewerktStation, vraag: URLSearchParams): number[] | undefined {
+  const maten = vraag.get('sta')?.split(',').map(Number);
+  if (maten?.length !== 6) return undefined;
+  groep.updateMatrixWorld();
+  const inWereld = (punt: number[]) => new THREE.Vector3().fromArray(punt).applyMatrix4(groep.matrixWorld).toArray();
+  return [...inWereld(maten.slice(0, 3)), ...inWereld(maten.slice(3))];
 }
 
 /** `ding=Kluisje&doe=open,erin` zet je voor een ding en voert die handelingen uit; `ver` is de afstand in meters. */

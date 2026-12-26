@@ -96,7 +96,7 @@ interface Doen {
 
 /** Zet alles een klein stukje verder in de tijd en meldt waar je bent; het tekenen gebeurt daarna. */
 function maakStap(bouw: Wereldbouw, invoer: Invoer, { acties, gebruik, draai }: Doen, { bijMelding, bijBericht }: Luisteraars) {
-  const { station, speler, kijker, omgeving, ligging, ik, hemel, toneel, klank, winkels } = bouw;
+  const { station, speler, kijker, omgeving, ligging, ik, hemel, toneel, klank, winkels, piano } = bouw;
   const { omstanders, volgKasten, houdDeur, halte, zitten } = bouw;
   const { wandeling } = acties;
   const meld = maakMelder(bouw, acties, bijMelding);
@@ -119,6 +119,8 @@ function maakStap(bouw: Wereldbouw, invoer: Invoer, { acties, gebruik, draai }: 
     wandeling.ververs(stuur);
     const loopt = speler.bezig() === 'lopen';
     meldStraat(sec, houding, loopt && stuur.vooruit > 0);
+    const spelend = piano?.ververs(sec);
+    kijker.zetVast(piano?.camera() ?? null);
     volgKasten(sec, houding);
     kijker.ververs(sec, houding, loopt ? { ...houding, opRoute: speler.onderweg() } : null);
     const trap = loopt ? station.navigatie.trapBij(houding) : null;
@@ -126,7 +128,7 @@ function maakStap(bouw: Wereldbouw, invoer: Invoer, { acties, gebruik, draai }: 
     winkels.ververs(sec, inStation, { oog });
     gebruik.ververs(sec, houding.snelheid);
     ik.toon(
-      { ...houding, gebaar: (loopt && gebruik.gebaar()) || houding.gebaar }, sec,
+      { ...houding, ...spelend, gebaar: (loopt && gebruik.gebaar()) || houding.gebaar }, sec,
       { trap, route: speler.route(), oog, doorEigenOgen: kijker.doorEigenOgen(), inHand: winkels.inHand() },
     );
     if (loopt) houdDeur(sec, houding, oog);
@@ -146,9 +148,11 @@ function zetProefknoppen(wereld: object, stap: (sec: number) => void) {
   Object.assign(window, { wereld: { ...wereld, speel } });
 }
 
-/** Wat er van buiten binnenkomt terwijl je rondloopt: weer, vertrektijden, andere kleren en geluid aan of uit. */
-function maakNieuws({ station, ik, klank, hemel, halte }: Wereldbouw) {
+/** Wat er van buiten binnenkomt terwijl je rondloopt, en de piano: weer, vertrektijden, andere kleren en geluid aan of uit. */
+function maakNieuws({ station, ik, klank, hemel, halte, piano }: Wereldbouw) {
   return {
+    /** De piano in de hal; null op een station zonder. */
+    piano,
     kleedOm() {
       ik.kleed();
       klank.kleed();

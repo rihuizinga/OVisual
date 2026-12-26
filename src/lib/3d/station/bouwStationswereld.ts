@@ -70,7 +70,7 @@ export function* werkStationswereld(
   }
   const { plaats, schermen, deurwerk, gaten, vervangt, sporen } = deel;
   const zicht: Zicht = deel.zicht;
-  const { stalling, gemist } = { stalling: undefined, gemist: undefined, ...deel };
+  const { stalling, piano, gemist } = { stalling: undefined, piano: undefined, gemist: undefined, ...deel };
   const { stelsel } = plaats;
   const { lagen, ververs } = yield* plaats.bouw(zicht.diep?.grens);
   const vloerplekken = yield* maakDweilplekken(stelsel, plaats.vloeren, plaats.hindernissen);
@@ -89,7 +89,7 @@ export function* werkStationswereld(
     bedienbaar: plaats.bedienbaar,
     poorten: deel.poorten,
     bakken: plaats.bakken,
-    ...(stalling && { stalling }),
+    ...(stalling && { stalling }), ...(piano && { piano }),
     ...(gemist && { gemist }),
     vloerplekken,
     bijGebeurtenis(luister) {

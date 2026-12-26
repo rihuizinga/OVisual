@@ -13,10 +13,26 @@ const BIJ_EIND_M = 2.5;
 const BIJ_DEUR_M = 1.6;
 /** Verder dan dit van een vloer af weten we niet waar je bedoelt. */
 const ZOEK_VAKKEN = 2;
+/** Minder plekken dan dit bij elkaar is een hoekje waar je niet uit komt. */
+const EILAND = 12;
+/** Zo smal kun je je even maken. */
+const SMAL_M = 0.15;
 
 const afstand2 = (a: Plaats, x: number, z: number) => (a.x - x) ** 2 + (a.z - z) ** 2;
 
 type Vloervraag = (deel: Vloerdeel) => boolean;
+
+/** Kom je vanaf hier ergens, of zijn het maar een paar plekken bij elkaar? */
+function gaatVerder(punten: Looppunten, begin: Looppunt, mag: Vloervraag): boolean {
+  const gezien = new Set([begin]);
+  for (const punt of gezien) {
+    if (gezien.size >= EILAND) return true;
+    for (const buur of punten.buren(punt)) {
+      if (!gezien.has(buur.naar) && isOpen(buur.naar, mag) && punten.kan(punt, buur) && isOpen(buur, mag)) gezien.add(buur.naar);
+    }
+  }
+  return false;
+}
 
 /** Het dichtstbijzijnde looppunt waar je vanaf deze plek recht naartoe kunt. */
 function dichtstbij(punten: Looppunten, plek: Looppunt, mag: Vloervraag, metKaart: boolean): Looppunt | null {
@@ -31,9 +47,12 @@ function dichtstbij(punten: Looppunten, plek: Looppunt, mag: Vloervraag, metKaar
     }
   }
   kansen.sort((a, b) => a.ver - b.ver);
-  // Wie tegen een rand aan staat, stapt eerst weg op dezelfde vloer.
-  const recht = kansen.find(({ punt }) => punten.vrij(plek, punt, () => true, mag, metKaart ? 'kaart' : 'route'));
-  return (recht ?? kansen.find(({ punt }) => punt.deel === plek.deel))?.punt ?? null;
+  const deuren = metKaart ? 'kaart' : 'route';
+  const kanHeen = ({ punt }: { punt: Looppunt }, straal?: number) => punten.vrij(plek, punt, () => true, mag, deuren, straal);
+  // Wie klem staat of in een hoekje is geduwd waar het niet verder gaat, maakt zich smal en stapt eerst weg.
+  const goed = kansen.find((kans) => kanHeen(kans) && gaatVerder(punten, kans.punt, mag))
+    ?? kansen.find((kans) => kanHeen(kans, SMAL_M) && gaatVerder(punten, kans.punt, mag));
+  return (goed ?? kansen.find((kans) => kanHeen(kans)) ?? kansen.find(({ punt }) => punt.deel === plek.deel))?.punt ?? null;
 }
 
 /** Op de perronrand kom je alleen bij het begin, het eind of een open deur. */

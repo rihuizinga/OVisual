@@ -88,7 +88,7 @@ function kaderVan(vloeren: readonly Vloer[], eigen: boolean): THREE.Box3 {
 
 export function bouwStationsplaats({ code, naam, plattegrond, voorzieningen }: Stationsgegevens): Stationsplaats {
   // Zonder eigen gebouw komt alles rechtstreeks van de kaart.
-  const gebouw = bouwStationswereld(plattegrond, code, { voorzieningen, eigenInrichting: isWerkendeWinkel });
+  const gebouw = bouwStationswereld(plattegrond, code, { voorzieningen, eigenInrichting: isWerkendeWinkel, poortjesDicht: true });
   const eigen = gebouw !== null;
   const wereld = gebouw ?? bouwGewoonStation(plattegrond);
   const openingen = [...wereld.vervangt, ...wereld.gaten];

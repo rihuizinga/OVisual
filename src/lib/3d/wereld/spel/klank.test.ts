@@ -4,6 +4,7 @@ import { maakGeluid } from '../../geluid/maakGeluid';
 import { maakNepAudio } from '../../geluid/nepAudio';
 import kaart from '../../station/delft/testkaart.json';
 import { STIL } from '../bediening';
+import { maakPoortgang } from '../gebruik/poortgang';
 import { bouwStationsplaats } from '../plaats/stationsplaats';
 import { maakSpeler } from '../speler';
 import type { Stand } from '../typen';
@@ -36,10 +37,12 @@ afterEach(() => {
 /** Loopt zoals in de app naar spoor 1. */
 function loopNaarSpoor(van: Stand, zonderTrappen: boolean, elke: () => void = () => {}) {
   const speler = maakSpeler(van);
-  const route = opAfstand(spoor1.plekken, van).map((plek) => navigatie.route(van, plek, { zonderTrappen })).find((weg) => weg !== null)!;
-  speler.volg(route, { zonderTrappen });
+  const wensen = { zonderTrappen, metKaart: true };
+  const { poorten, magStap } = maakPoortgang({ station: wereld, speler, bijBericht: () => {} });
+  const route = opAfstand(spoor1.plekken, van).map((plek) => navigatie.route(van, plek, wensen)).find((weg) => weg !== null)!;
+  speler.volg(route, wensen);
   for (let t = 0; t < 400 && speler.onderweg(); t += STAP_S) {
-    const houding = speler.ververs(STAP_S, STIL, 0, 5, opties);
+    const houding = speler.ververs(STAP_S, STIL, 0, 5, { ...opties, poorten, magStap });
     wereld.ververs(STAP_S, houding);
     klank.ververs(STAP_S, houding, houding, navigatie.vloerBij(houding), 0);
     elke();

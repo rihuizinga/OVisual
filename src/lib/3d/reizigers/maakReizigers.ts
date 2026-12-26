@@ -1,6 +1,6 @@
 import { maakToeval, type Toeval } from '@/lib/rekenen/toeval';
 import type { Weer } from '@/services/ov/types';
-import { maakDrukte, type Omstander, type RustigeNavigatie } from '../navigatie';
+import { maakDrukte, type Omstander, type Poorten, type RustigeNavigatie } from '../navigatie';
 import type { Stationswereld } from '../station/typen';
 import type { Houding, Plaats } from '../wereld/typen';
 import { maakBeeld } from './beeld';
@@ -8,7 +8,7 @@ import { MEESTE, schatReizigers, type Vertrektijd } from './bezetting';
 import { groepVan } from './gang/gezelschap';
 import { maakLeven } from './gang/leven';
 import { maakAanvulling, maakInstroom } from './instroom';
-import { blijfUitLift } from './gang/losmaken';
+import { blijfErbuiten } from './gang/losmaken';
 import { werkHoudingBij, type Loopwereld } from './gang/lopen';
 import { maakStappen } from './plannen';
 import { stap as schuif } from './plek/meten';
@@ -17,13 +17,14 @@ import { maakKleerkast, type Kleerkast } from './kleerkast';
 import { maakPortier } from './portier';
 import { maakReiziger } from './reiziger';
 import { houdAfstand } from './gang/ruimte';
+import { maakPoortjes } from './gang/poortjes';
 import { maakPraat, type Tekstbron } from './praat/maakPraat';
 import { omgevingVan } from './praat/wie';
 import { BUITEN, type Reiziger } from './typen';
 import { maakWegwijzer } from './plek/wegwijzer';
 import { maakZicht, opZelfdeLaag } from './plek/zicht';
 
-type Station = Pick<Stationswereld, 'plekken' | 'zitplekken' | 'vloeren' | 'liften' | 'openDeur' | 'vloerplekken'>;
+type Station = Pick<Stationswereld, 'plekken' | 'zitplekken' | 'vloeren' | 'liften' | 'openDeur' | 'vloerplekken' | 'poorten'>;
 
 export interface Opzet {
   station: Station;
@@ -38,6 +39,8 @@ export interface Opzet {
   rustig?: boolean;
   nu?: () => number;
   meeste?: number;
+  /** De rij voor de poortjes, gedeeld met de speler. */
+  poorten?: Poorten;
   /** Welk station dit is, voor gesprekken. */
   plaats?: { code: string; naam: string };
   /** Wat mensen zeggen; zonder teksten kun je met niemand praten. */
@@ -89,13 +92,14 @@ function maakBeurten() {
 }
 
 /** Alles wat reizigers nodig hebben om hun weg en een vrije plek te vinden. */
-function maakOmgeving({ station, navigatie, camera, ik, rustig = false }: Opzet, toeval: Toeval, { geefTerug }: Kleerkast) {
+function maakOmgeving({ station, navigatie, camera, ik, poorten, rustig = false }: Opzet, toeval: Toeval, { geefTerug }: Kleerkast) {
   const { speler, volg } = maakSpelerstand(ik);
   const drukte = maakDrukte();
   const zicht = maakZicht(() => speler.plek, camera);
   const wegwijzer = maakWegwijzer(station, navigatie, toeval);
   const plekken = maakPlekken({ station, navigatie, gebiedVan: wegwijzer.gebiedVan, ik: () => speler.plek, toeval });
-  const wereld: Loopwereld = { navigatie, drukte, liften: station.liften, wegwijzer, plekken, toeval };
+  const poortjes = maakPoortjes(station, poorten);
+  const wereld: Loopwereld = { navigatie, drukte, liften: station.liften, poortjes, wegwijzer, plekken, toeval };
   const ingang = station.plekken.find(({ soort }) => soort === 'ingang');
   const hal = (ingang && wegwijzer.gebiedVan(schuif(ingang, 3))) ?? BUITEN;
   const kies = maakStappen({ plekken, hal, zicht: zicht.ziet, toeval });
@@ -153,7 +157,7 @@ export function maakReizigers(opzet: Opzet) {
       // Twee keer: wie voor de een opzij gaat, kan zo weer tegen een ander aan staan.
       for (let keer = 0; keer < 2; keer++) for (const r of aanZet) if (r.aanwezig) houdAfstand(r, drukte, speler, navigatie);
       aanZet.forEach((r, i) => {
-        blijfUitLift(r.loper, van[i]!, navigatie);
+        blijfErbuiten(r.loper, van[i]!, navigatie);
         if (r.aanwezig) werkHoudingBij(r, van[i]!, r.achterstand, navigatie);
         [r.stapSec, r.achterstand] = [r.achterstand, 0];
       });

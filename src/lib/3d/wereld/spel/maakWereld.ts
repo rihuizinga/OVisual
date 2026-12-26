@@ -24,9 +24,10 @@ export interface Wereldmelding {
   kanNietLanden: boolean;
   /** Waar je vanzelf naartoe loopt. */
   doel: string | null;
+  ingecheckt: boolean;
 }
 
-export const BEGINMELDING: Wereldmelding = { waar: '', vliegt: false, kanNietLanden: false, doel: null };
+export const BEGINMELDING: Wereldmelding = { waar: '', vliegt: false, kanNietLanden: false, doel: null, ingecheckt: false };
 
 export interface Luisteraars {
   /** Welke trein er komt, met zijn rijtuigen; null als dat niet bekend is. */
@@ -67,7 +68,7 @@ function maakKlok() {
 
 /** Zegt waar je bent, alleen als dat verandert. */
 function maakMelder(bouw: Wereldbouw, { wandeling }: Acties, bijMelding: Luisteraars['bijMelding']) {
-  const { station, speler, ligging, kijker, omgeving } = bouw;
+  const { station, speler, ligging, kijker, omgeving, poortgang } = bouw;
   let melding = BEGINMELDING;
 
   function waarVlieg(ik: Plaats): string {
@@ -82,8 +83,9 @@ function maakMelder(bouw: Wereldbouw, { wandeling }: Acties, bijMelding: Luister
     const kanNietLanden = vliegt && kijker.zoom() <= OPSTIJG_M && omgeving.landing(ik) === null;
     const doel = wandeling.doel();
     const zelfde = waar === melding.waar && vliegt === melding.vliegt && kanNietLanden === melding.kanNietLanden;
-    if (zelfde && doel === melding.doel) return;
-    bijMelding((melding = { waar, vliegt, kanNietLanden, doel }));
+    const ingecheckt = poortgang.ingecheckt();
+    if (zelfde && doel === melding.doel && ingecheckt === melding.ingecheckt) return;
+    bijMelding((melding = { waar, vliegt, kanNietLanden, doel, ingecheckt }));
   };
 }
 
@@ -102,7 +104,7 @@ interface Doen {
 /** Zet alles een klein stukje verder in de tijd en meldt waar je bent; het tekenen gebeurt daarna. */
 function maakStap(bouw: Wereldbouw, invoer: Invoer, { acties, gebruik, draai }: Doen, { bijMelding, bijBericht }: Luisteraars) {
   const { station, speler, kijker, omgeving, ligging, ik, hemel, toneel, klank, winkels, piano } = bouw;
-  const { omstanders, volgKasten, houdDeur, halte, zitten, reizigers } = bouw;
+  const { omstanders, volgKasten, houdDeur, halte, zitten, reizigers, poortgang } = bouw;
   const { wandeling } = acties;
   const meld = maakMelder(bouw, acties, bijMelding);
   const roer = maakRoer();
@@ -126,6 +128,7 @@ function maakStap(bouw: Wereldbouw, invoer: Invoer, { acties, gebruik, draai }: 
     meldStraat(sec, houding, loopt && stuur.vooruit > 0);
     const spelend = piano?.ververs(sec);
     kijker.zetVast(piano?.camera() ?? null);
+    poortgang.ververs(sec, houding.snelheid, loopt && stuur.vooruit > 0);
     volgKasten(sec, houding);
     kijker.ververs(sec, houding, loopt ? { ...houding, opRoute: speler.onderweg() } : null);
     reizigers.praat?.kader(sec, houding);
@@ -136,7 +139,7 @@ function maakStap(bouw: Wereldbouw, invoer: Invoer, { acties, gebruik, draai }: 
     gebruik.ververs(sec, houding.snelheid);
     ik.toon(
       { ...houding, ...spelend, gebaar: (loopt && gebruik.gebaar()) || houding.gebaar }, sec,
-      { trap, route: speler.route(), oog, doorEigenOgen: kijker.doorEigenOgen(), inHand: winkels.inHand() },
+      { trap, reik: gebruik.reik(), route: speler.route(), oog, doorEigenOgen: kijker.doorEigenOgen(), inHand: winkels.inHand() },
     );
     if (loopt) houdDeur(sec, houding, oog);
     station.wereld.ververs(sec, inStation);
@@ -184,10 +187,10 @@ function maakNieuws({ station, ik, klank, hemel, halte, piano, reizigers }: Were
 
 /** Verbindt de knop voor alles wat je kunt gebruiken met je personage en je vinger. */
 function maakDoen(bouw: Wereldbouw, { loopEnDoe }: Acties, luister: Luisteraars) {
-  const { dingen, winkels, speler, station, kijker, toneel, reizigers } = bouw;
+  const { dingen, winkels, speler, station, kijker, toneel, reizigers, poortgang: { bedoelt } } = bouw;
   const { navigatie, ruimte } = station;
   reizigers.praat?.zetScherm(luister);
-  const gebruik = maakGebruik({ dingen, speler, navigatie, tas: winkels.tashandelingen, loop: loopEnDoe, ...luister });
+  const gebruik = maakGebruik({ dingen, speler, navigatie, tas: winkels.tashandelingen, loop: loopEnDoe, bedoelt, ...luister });
   function tikOp(x: number, y: number): boolean {
     const [oog, richting] = [toneel.camera.position, kijker.richting(x, y)];
     const vloer = zoekTikplek(oog, richting, navigatie, ruimte);
@@ -214,12 +217,12 @@ function stapInOfUit({ halte, speler }: Wereldbouw, { loopEnDoe }: Acties, doel:
 
 /** Eén doorlopende wereld met jouw personage erin. */
 export function maakWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens, luister: Luisteraars) {
-  const klok = maakKlok();
-  const invoer: Invoer = { stuur: STIL, draaien: 0 };
+  const [klok, invoer]: [() => number, Invoer] = [maakKlok(), { stuur: STIL, draaien: 0 }];
   let [gestopt, pauze] = [false, false];
   const opties = {
     ...luister, bijBeeld: () => beeld(), beweegt: () => !gestopt && !pauze,
     loop: (doel: Stand) => stapInOfUit(bouw, acties, doel),
+    bijKaart: (lezer: Plaats | undefined) => gebruik.beweeg('pakken', lezer),
   };
   const bouw = bouwWereld(canvas, gegevens, opties);
   const { station, toneel, aarde, opKaart, speler } = bouw;

@@ -47,7 +47,7 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
     const van = speler.stand();
     const traag = setTimeout(() => nummer === vraag && bijBericht(ZOEKT), TRAAG_MS);
     for (const plek of plekken) {
-      const route = await straat.zoekWeg(van, plek, { zonderTrappen });
+      const route = await straat.zoekWeg(van, plek, { zonderTrappen, metKaart: true });
       // Koos je iets anders, of ben je zelf gaan lopen? Dan hoeft deze weg niet meer.
       if (nummer !== vraag || speler.bezig() !== 'lopen' || afstand(van, speler.stand()) > ZELF_M) return clearTimeout(traag);
       if (!route) continue;

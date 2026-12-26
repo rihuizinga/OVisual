@@ -19,6 +19,7 @@ Hoe dat in het echt is, weten we niet.
 ## Aansluiten
 `bouwStationswereld(..., { poortjesDicht: true })` zet ze op slot. Doe dat pas als lopers `metKaart` meekrijgen en `maakPoorten`
 de functies `gaDoor` en `isDoor` van `station.poorten` gebruikt; geef voor de speler als derde waarde `true` mee.
+Vliegt de speler weg zonder uit te checken, roep dan `station.poorten.vergeetReis()` aan: stil uitgecheckt, zonder piep of scherm.
 Zonder die keuze gaan de poortjes open voor wie in de buurt komt.
 
 ## Nog niet

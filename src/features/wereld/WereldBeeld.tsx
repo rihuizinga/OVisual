@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Laden } from '@/components/Laden';
 import { Melding } from '@/components/Melding';
 import type { Gebruiksstand } from '@/lib/3d/wereld/gebruik/maakGebruik';
@@ -8,6 +8,7 @@ import { bewaarKeuze, leesKeuze } from '@/lib/keuze';
 import { GaNaar } from './GaNaar';
 import { Gebruiken } from './Gebruiken';
 import { Tas } from './Tas';
+import { Incheckbericht } from './Incheckstand';
 import { Geluidknop } from './Geluidknop';
 import { Praten } from './Praten';
 import praatstijl from './Praten.module.css';
@@ -50,8 +51,15 @@ function OpDeGrond({ wereld, doel, gebruik, bericht, metKnoppen, onVliegen }: Gr
   );
 }
 
+type Props = Wereldinvoer & {
+  personage: Personagevenster;
+  onVliegen: () => void;
+  /** Je bent in- of uitgecheckt; dat staat ook bij de naam van het station. */
+  onIncheck: (ingecheckt: boolean) => void;
+};
+
 /** Het levende beeld, met alleen de knoppen die je nu nodig hebt. */
-export function WereldBeeld({ personage, onVliegen, ...invoer }: Wereldinvoer & { personage: Personagevenster; onVliegen: () => void }) {
+export function WereldBeeld({ personage, onVliegen, onIncheck, ...invoer }: Props) {
   const houder = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
   const wolk = useRef<HTMLParagraphElement>(null);
@@ -59,6 +67,7 @@ export function WereldBeeld({ personage, onVliegen, ...invoer }: Wereldinvoer & 
   const [metKnoppen, setMetKnoppen] = useState(() => leesKeuze(BEWAAR) === 'knoppen');
 
   const aanPiano = usePiano(wereld?.piano, houder);
+  useEffect(() => onIncheck(melding.ingecheckt), [onIncheck, melding.ingecheckt]);
 
   function wissel() {
     bewaarKeuze(BEWAAR, metKnoppen ? 'vegen' : 'knoppen');
@@ -84,6 +93,7 @@ export function WereldBeeld({ personage, onVliegen, ...invoer }: Wereldinvoer & 
       )}
       <p className="alleen-voorlezen" role="status">{melding.waar}</p>
       <p className={bericht ? styles.bericht : 'alleen-voorlezen'} role="status">{bericht}</p>
+      <Incheckbericht ingecheckt={melding.ingecheckt} />
       {wereld?.praat && gesprek && (
         <Praten stand={gesprek} praat={wereld.praat} terug={() => houder.current?.querySelector('canvas')} />
       )}

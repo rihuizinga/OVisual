@@ -1,0 +1,82 @@
+import * as THREE from 'three';
+import { describe, expect, test, vi } from 'vitest';
+import { maakTerugprojectie } from '../../spoor/wereld';
+import { maakBuitengrond } from './buitengrond';
+import { leesKaart, type Kaartstuk } from './leesKaart';
+import { maakStraatrekenaar } from './rekenaar';
+
+const DELFT = { lat: 52.0067, lng: 4.3564 };
+
+function stuk(deel: Partial<Kaartstuk>, x: number, breed: number, z = 0): Kaartstuk {
+  const terug = maakTerugprojectie(DELFT);
+  const rand = ([[x, z], [x + breed, z], [x + breed, z + 20], [x, z + 20], [x, z]] as const).map((punt) => {
+    const { lat, lng } = terug(punt);
+    return [lat, lng] as const;
+  });
+  return { functie: null, oppervlak: null, hoogte: 0, randen: [rand], ...deel };
+}
+
+const STOEP = stuk({ functie: 'voetpad', oppervlak: 'tegels' }, 0, 5);
+const WEG = stuk({ functie: 'rijbaan lokale weg', oppervlak: 'asfalt' }, 5, 5);
+const GRACHT = stuk({ laag: 'water' }, 10, 20);
+
+describe('de kaart lezen', () => {
+  test('kiest vloer en hoogte, en laat tunnels en viaducten weg', () => {
+    const brug = stuk({ functie: 'voetpad', oppervlak: 'asfalt', hoogte: 1 }, 15, 3);
+    const viaduct = stuk({ functie: 'voetpad', hoogte: 1 }, 100, 5);
+    const tunnel = stuk({ functie: 'spoorbaan', hoogte: -1 }, 0, 5);
+    const delen = leesKaart([STOEP, WEG, GRACHT, brug, viaduct, tunnel], DELFT);
+    expect(delen.map(({ soort, peil, brug: over }) => [soort, peil, over])).toEqual([
+      ['stoeptegel', 'hoog', undefined], ['asfalt', 'laag', undefined], ['water', 'water', undefined], ['asfalt', 'hoog', true],
+    ]);
+    expect(delen[0]!.ringen[0]).toHaveLength(4);
+  });
+
+  test('een grof woord van de kaart is geen precies materiaal', () => {
+    const groen = stuk({ laag: 'begroeid', oppervlak: 'groenvoorziening' }, 0, 10);
+    const fietspad = stuk({ functie: 'fietspad', oppervlak: 'gesloten verharding' }, 0, 10);
+    expect(leesKaart([groen, fietspad], DELFT).map(({ soort }) => soort)).toEqual(['gras', 'fietspad']);
+  });
+});
+
+describe('grond rond een wandelaar', () => {
+  const maak = () => {
+    const grond = { foto: new THREE.Texture(), cirkel: { value: new THREE.Vector3() }, zetCirkel: vi.fn() };
+    const vraagBeeld = vi.fn();
+    return { grond, vraagBeeld, straat: maakBuitengrond({ grond, midden: DELFT, kaart: [STOEP, WEG, GRACHT], openingen: [], vraagBeeld }) };
+  };
+
+  test('schuift pas mee als je echt verder bent, en houdt zijn vlakken', async () => {
+    const { grond, straat } = maak();
+    await straat.klaar;
+    const vlakken = [...straat.groep.children];
+    straat.volg([10, 0]);
+    expect(grond.zetCirkel).toHaveBeenCalledTimes(1);
+    straat.volg([30, 0]);
+    expect(grond.zetCirkel).toHaveBeenLastCalledWith(30, 0, expect.any(Number));
+    expect(straat.groep.children).toEqual(vlakken);
+  });
+
+  test('de rijbaan ligt lager dan de stoep, water telt niet als vloer', () => {
+    const { straat } = maak();
+    expect([straat.hoogteOp(2, 5), straat.hoogteOp(7, 5), straat.hoogteOp(20, 5), straat.hoogteOp(-50, 5)]).toEqual([0, -0.08, 0, 0]);
+  });
+
+  test('na opruimen ligt de luchtfoto er weer helemaal', () => {
+    const { grond, straat } = maak();
+    straat.opruimen();
+    expect(grond.zetCirkel).toHaveBeenLastCalledWith(0, 0, 0);
+    expect(straat.groep.children).toHaveLength(0);
+  });
+});
+
+test('valt het rekenen op de achtergrond om, dan komt de straat toch', async () => {
+  const werker = { postMessage: vi.fn(), terminate: vi.fn(), onmessage: null, onerror: null } as unknown as Worker;
+  const bijStraat = vi.fn();
+  const delen = leesKaart([STOEP, WEG], DELFT);
+  const rekenaar = maakStraatrekenaar({ delen, openingen: [], straal: 100 }, null, bijStraat, () => werker);
+  rekenaar.legRond([0, 0]);
+  await vi.waitFor(() => expect(werker.postMessage).toHaveBeenCalledTimes(2));
+  werker.onerror!({} as ErrorEvent);
+  expect(bijStraat).toHaveBeenCalledOnce();
+});

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { Punt } from '../../spoor/spoorpad';
 import { maakRandvorm, zoekRanden } from './randen';
-import { buffersVan, rekenStraat } from './rekenStraat';
+import { bereidStraatVoor, buffersVan } from './rekenStraat';
 import { snijBij, snijUit } from './snijUit';
 import { tintBij, verfVan } from './tint';
 import { oppervlak } from '@/lib/wegen/grenzen';
@@ -60,12 +60,31 @@ describe('stoepranden', () => {
 describe('straat uitrekenen', () => {
   test('alle vlakken liggen met de bovenkant omhoog en niets raakt kwijt', () => {
     const delen = [deel('laag', vak(0, 0, 10, 10), vak(2, 2, 3, 3)), deel('laag', [])];
-    const uit = rekenStraat({ delen, openingen: [], straal: 50 }, null);
+    const uit = bereidStraatVoor({ delen, openingen: [], straal: 50 }, null)([0, 0]);
     const { totaal, omhoog } = vlakteVan(uit.vloeren[0]![1]);
     expect(totaal).toBeCloseTo(91, 4);
     expect(omhoog).toBe(true);
     expect(uit.vloeren[0]![1].plekken[1]).toBeCloseTo(-0.08, 6);
     expect(new Set(buffersVan(uit)).size).toBe(buffersVan(uit).length);
+  });
+
+  test('in een trapgat of op de vloer van het station komt geen straat en geen stoeprand', () => {
+    const delen = [deel('hoog', vak(0, 0, 5, 10)), deel('laag', vak(5, 0, 5, 10))];
+    // Een L-vorm: de eigen vloer van een station is zelden bol.
+    const vloer: Punt[] = [[0, 0], [10, 0], [10, 2], [2, 2], [2, 10], [0, 10]];
+    const uit = bereidStraatVoor({ delen, openingen: [vloer], straal: 50 }, null)([0, 0]);
+    expect(uit.vloeren.reduce((som, [, vorm]) => som + vlakteVan(vorm).totaal, 0)).toBeCloseTo(64, 4);
+    const boven = bereidStraatVoor({ delen, openingen: [vak(4, 0, 2, 10)], straal: 50 }, null)([0, 0]);
+    expect(boven.stoeprand.plekken).toHaveLength(0);
+  });
+
+  test('wat ver weg ligt, wordt niet gebouwd, en stoepranden alleen dichtbij', () => {
+    const delen = [deel('hoog', vak(100, 0, 5, 10)), deel('laag', vak(105, 0, 5, 10))];
+    const rond = bereidStraatVoor({ delen, openingen: [], straal: 420 }, null);
+    expect(rond([0, 0]).vloeren).toHaveLength(1);
+    expect(rond([0, 0]).stoeprand.plekken).toHaveLength(0);
+    expect(rond([90, 0]).stoeprand.plekken.length).toBeGreaterThan(0);
+    expect(rond([-200, 0]).vloeren).toHaveLength(0);
   });
 
   test('stenen liggen langs de lange kant, op een kwartslag na', () => {

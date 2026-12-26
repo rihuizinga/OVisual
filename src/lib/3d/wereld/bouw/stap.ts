@@ -64,7 +64,7 @@ interface Doen {
 
 /** Jij: lopen, zitten of vliegen, en de camera erachter. Geeft hoe je er nu bij staat. */
 function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, draai }: Doen, { bijBericht }: Luisteraars) {
-  const { station, speler, kijker, omgeving, piano, volgKasten, zitten, reizigers, poortgang, halte } = bouw;
+  const { station, speler, kijker, omgeving, piano, volgKasten, zitten, reizigers, poortgang, halte, bussen } = bouw;
   const roer = maakRoer();
   const wachtOpStraat = ({ x, y, z }: Plaats) =>
     station.wereld.vervangt.length > 0 && !station.straat.ligt() && y > -0.5 && !station.binnen({ x, y, z });
@@ -87,7 +87,8 @@ function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, d
     const spelend = piano?.ververs(sec);
     kijker.zetVast(piano?.camera() ?? null);
     volgKasten(sec, houding);
-    kijker.ververs(sec, houding, loopt ? { ...houding, opRoute: speler.onderweg() } : null, speler.bezig() === 'zitten');
+    const soort = { zit: speler.bezig() === 'zitten', laag: bussen?.binnen() ?? false };
+    kijker.ververs(sec, houding, loopt ? { ...houding, opRoute: speler.onderweg() } : null, soort);
     reizigers.praat?.kader(sec, houding);
     return { houding, loopt, spelend };
   };

@@ -117,7 +117,7 @@ test('zittend kijk je door je eigen ogen lager dan staand', () => {
   const oog = (zit: boolean) => {
     const { camera, kijker } = nieuweKijker(0);
     kijker.zetZoom(0.4);
-    for (let i = 0; i < 40; i++) kijker.ververs(STAP_S, ik, null, zit);
+    for (let i = 0; i < 40; i++) kijker.ververs(STAP_S, ik, null, { zit });
     return camera.position.y;
   };
   expect(oog(false)).toBeCloseTo(1.62, 1);

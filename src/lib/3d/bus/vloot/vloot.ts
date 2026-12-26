@@ -5,6 +5,7 @@ import { naarBus, naarWereld } from '../binnen/ligging';
 import { maakBusdeel, type Buszitplek } from '../binnen/loopdeel';
 import { maakBusmensen } from '../binnen/mensen';
 import { maakBusnavigatie } from '../binnen/navigatie';
+import { CHAUFFEURSVAK } from '../model/cabine';
 import { ASSEN, BINNEN, DEUREN, HALF, HOOG, LANG, VLOER } from '../model/maten';
 import type { Haltestraat } from '../halte/haltestraat';
 import { vrijeRuimte } from '../rit/verkeer';
@@ -34,11 +35,14 @@ function stoelenIn(bus: RijdendeBus | null, los: readonly Buszitplek[]): (Zitple
     .map((stoel) => ({ ...stoel, ...naarWereld(stand, stoel), hoek: stand.hoek, gang: naarWereld(stand, stoel.gang) }));
 }
 
+/** In de cabine van de chauffeur, met een handbreed erbij zodat je niet door de wand kijkt. */
+const inCabine = ({ x, z }: Plaats) => x < CHAUFFEURSVAK.rechts + 0.12 && z < CHAUFFEURSVAK.tot + 0.12;
+
 /** Zit de camera buiten de bus waar je in bent, of juist in een bus waar je naast staat? */
 function isDicht(bussen: readonly RijdendeBus[], eigen: RijdendeBus | null, plek: Plaats): boolean {
   if (eigen) {
     const { x, y, z } = naarBus(eigen.stand(), plek);
-    return Math.abs(x) > BINNEN - 0.12 || z < 0.45 || z > LANG - 0.3 || y > HOOG.plafond - 0.08;
+    return inCabine({ x, y, z }) || Math.abs(x) > BINNEN - 0.12 || z < 0.45 || z > LANG - 0.3 || y > HOOG.plafond - 0.08;
   }
   return bussen.some((een) => {
     const { x, y, z } = naarBus(een.stand(), plek);

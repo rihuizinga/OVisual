@@ -215,3 +215,19 @@ test('waar je ook staat, een bus rijdt nooit door je heen', { timeout: 60_000 },
   expect(raak).toEqual([]);
   spel.stop();
 });
+
+test('de camera komt in de bus niet in de cabine van de chauffeur, en overal elders wel', { timeout: 60_000 }, () => {
+  const spel = speel([vertrek(80)]);
+  const { vloot, speler } = spel;
+  spel.tot(() => vloot.bussen()[0]?.open() ?? false, 90);
+  spel.doe('instappen');
+  expect(spel.tot(() => vloot.binnen() && !speler.onderweg(), 15)).toBe(true);
+  const dicht = (x: number, z: number) => {
+    const plek = naarWereld(vloot.bussen()[0]!.stand(), { x, y: 1.9, z });
+    return vloot.dicht(plek.x, plek.y, plek.z);
+  };
+  expect(dicht(-0.7, 1.2)).toBe(true);
+  expect(dicht(0.4, 1.2)).toBe(false);
+  expect(dicht(0, 4)).toBe(false);
+  spel.stop();
+});

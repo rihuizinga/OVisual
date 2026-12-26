@@ -51,6 +51,7 @@ export function bouwTafelVer({ bouw }: Werk, { breed, diep, hoog, x, z, hoek }: 
   const pootje = (px: number, pz: number, dik: number, tot: number) =>
     bouw.doos({ op: [px, 0, pz], maat: [dik, tot, dik], kleur: DONKER, zonder: ['onder', 'boven'] });
   pootje(0, midden, 0.055, hoog - 0.03);
+  bouw.neem(new THREE.CircleGeometry(0.2, 10).rotateX(-Math.PI / 2).translate(0, 0.02, midden), DONKER);
   bouw.neem(new THREE.CylinderGeometry(breed / 2, breed / 2, 0.03, 10).translate(0, hoog - 0.015, midden), HOUT);
   for (const kant of [-1, 1]) {
     const stoelX = kant * 0.56;

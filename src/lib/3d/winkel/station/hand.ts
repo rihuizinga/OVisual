@@ -1,13 +1,12 @@
 import type * as THREE from 'three';
 import type { Opeten } from '@/lib/winkel/opeten';
-import { maakHandproducten } from '../product/inHand';
+import type { Handproducten } from '../product/inHand';
 
 /** Zo lang na het begin van het gebaar pak je iets vast of laat je het los. */
 const NA_SEC = 0.5;
 
 /** Wat de speler in de hand heeft: wat je opeet of weg moet gooien, en anders wat je net van het schap hebt gepakt. */
-export function maakHand(opeten: Opeten, onbetaald: () => string | null) {
-  const los = maakHandproducten();
+export function maakHand(opeten: Opeten, los: Handproducten, onbetaald: () => string | null) {
   let [ding, sleutel, nieuw, nog]: [THREE.Mesh | null, string, string, number] = [null, '', '', 0];
 
   function kies(): [string, () => THREE.Mesh] | null {
@@ -39,3 +38,5 @@ export function maakHand(opeten: Opeten, onbetaald: () => string | null) {
     },
   };
 }
+
+export type Hand = ReturnType<typeof maakHand>;

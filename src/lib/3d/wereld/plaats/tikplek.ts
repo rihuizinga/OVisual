@@ -8,6 +8,20 @@ const BEGIN_M = 0.8;
 /** De ruimte is grof: vlak boven een vloer telt die al als dicht. */
 const BOVEN_VLOER_M = [0.2, 0.4, 0.6];
 
+/** Zo dicht bij een ding telt de muur waar het aan hangt niet mee. */
+const BIJ_DING_M = 0.7;
+
+/** Staat er geen muur of vloer tussen de camera en deze plek? */
+export function isTeZien(oog: Plaats, plek: Plaats, { dicht }: Ruimte): boolean {
+  const [dx, dy, dz] = [plek.x - oog.x, plek.y - oog.y, plek.z - oog.z];
+  const tot = Math.hypot(dx, dy, dz);
+  for (let ver = BEGIN_M; ver < tot - BIJ_DING_M; ver += STAP_M) {
+    const deel = ver / tot;
+    if (dicht(oog.x + dx * deel, oog.y + dy * deel, oog.z + dz * deel)) return false;
+  }
+  return true;
+}
+
 /** De eerste vloer die je raakt als je vanaf `oog` in deze richting kijkt, of null als er iets voor zit. */
 export function zoekTikplek(oog: Plaats, richting: Plaats, navigatie: Navigatie, { dicht }: Ruimte): Plaats | null {
   const p = { ...oog };

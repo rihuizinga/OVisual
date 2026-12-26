@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
-import { mengDakkleur, middelsteKleur, platMateriaalBij, schuinMateriaalBij } from './dakkleur';
-import { metKaart, zoekKaartkleur } from './kaart';
-import { vindRijen } from './rijen';
-import { kiesGevelsoort, kiesPandstijl } from './stijl';
+import { mengDakkleur, middelsteKleur, platMateriaalBij, schuinMateriaalBij } from './uiterlijk/dakkleur';
+import { metKaart, zoekKaartkleur } from './uiterlijk/kaart';
+import { vindRijen } from './uiterlijk/rijen';
+import { kiesGevelsoort, kiesPandstijl } from './uiterlijk/stijl';
 import type { Kleur, Pandgegevens, Tegelvorm } from './typen';
 import { MATERIAAL } from './typen';
 import { verwerkTegel } from './verwerkTegel';

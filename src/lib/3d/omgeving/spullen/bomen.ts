@@ -27,7 +27,10 @@ function maakMateriaal(maand: number): THREE.MeshStandardMaterial {
         vec3 vel = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
         if (vMapUv.x > ${SCHORS_DEEL} && abs(dot(vel, normalize(vViewPosition))) < 0.2) discard;
         #include <alphatest_fragment>`)
-      .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
+      // Tussen twijgen valt overal licht door; zonder dit is de onderkant van de kroon zwart.
+      .replace('#include <normal_fragment_begin>', `
+        vec3 normal = normalize(normalize(vNormal) + 0.5 * (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+        vec3 nonPerturbedNormal = normal;`);
   };
   return materiaal;
 }

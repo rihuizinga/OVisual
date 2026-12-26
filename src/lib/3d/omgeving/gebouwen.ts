@@ -74,7 +74,13 @@ function maakTegels(camera: THREE.Camera): TilesRenderer {
 }
 
 /** Tegels komen druppelsgewijs binnen; blijf kijken tot alles er is. */
-function luisterNaarTegels(tegels: TilesRenderer, vraagBeeld: () => void, verwerk: (scene: THREE.Object3D) => void) {
+function luisterNaarTegels(
+  tegels: TilesRenderer, vraagBeeld: () => void, verwerk: (scene: THREE.Object3D) => void, bijAlles: () => void,
+) {
+  tegels.addEventListener('tiles-load-end', () => {
+    bijAlles();
+    vraagBeeld();
+  });
   tegels.addEventListener('needs-update', vraagBeeld);
   tegels.addEventListener('needs-render', vraagBeeld);
   tegels.addEventListener('load-model', ({ scene }) => verwerk(scene as THREE.Object3D));
@@ -105,6 +111,7 @@ function maakPlek(tegels: TilesRenderer, midden: Coordinaat, torens: ReturnType<
       torens.verplaats(nieuwMidden);
       plaats();
     },
+    toonTorens: torens.toon,
     opruimen: torens.opruimen,
   };
 }
@@ -148,7 +155,7 @@ export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij 
     plek.plaats();
     vraagBeeld();
   };
-  luisterNaarTegels(tegels, vraagBeeld, verwerk);
+  luisterNaarTegels(tegels, vraagBeeld, verwerk, plek.toonTorens);
   const kiesVakken = maakVakkiezer(tegels.group, isVak);
   let gestopt = false;
 

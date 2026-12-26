@@ -9,7 +9,10 @@ import { STRAAL_M } from '../spoor/wereld';
 import { TORENS } from './bijzonder';
 import { maakTorengroep, TORENNAAM } from './bijzonder/torengroep';
 import { maakAankleder } from './pand/aankleden';
+import { meetStraat } from './pand/hoogte';
 import { maakPandmateriaal } from './pand/materiaal';
+import { beperkGeheugen, maakKiescamera } from './kijkbereik';
+import type { Tegelvorm } from './pand/typen';
 import { splitsOverSpoor, zoekMaaiveld } from './gebouwtegel';
 import { maakVakkiezer } from './schaduwbereik';
 import { isVak, knipInVakken } from './vakken';
@@ -64,13 +67,22 @@ function maaiveldVan(groep: THREE.Object3D, wereldNaarStation: THREE.Matrix4): n
   return hoogte;
 }
 
-function maakTegels(camera: THREE.Camera): TilesRenderer {
+function maakTegels({ camera, renderer }: Pick<Toneel, 'camera' | 'renderer'>) {
+  const kies = maakKiescamera(camera);
   const tegels = new TilesRenderer(BRON);
   tegels.registerPlugin(new GLTFExtensionsPlugin({ meshoptDecoder: MeshoptDecoder }));
-  tegels.setCamera(camera);
+  beperkGeheugen(tegels);
+  tegels.setCamera(kies.camera);
   // Hoger lijkt winst, maar dan verdwijnen hele gebouwen in de verte: bekeken met 40 en 64, van de straat en van bovenaf.
   tegels.errorTarget = 24;
-  return tegels;
+  return {
+    tegels,
+    haalOp() {
+      kies.volg();
+      tegels.setResolutionFromRenderer(kies.camera, renderer);
+      tegels.update();
+    },
+  };
 }
 
 /** Tegels komen druppelsgewijs binnen; blijf kijken tot alles er is. */
@@ -102,9 +114,7 @@ function maakPlek(tegels: TilesRenderer, midden: Coordinaat, torens: ReturnType<
   return {
     plaats,
     wereldNaarStation: () => naarMidden,
-    meet(deel: THREE.Mesh, matrix: THREE.Matrix4) {
-      maaiveld ??= zoekMaaiveld(deel, matrix);
-    },
+    straathoogte: (tegel: Tegelvorm) => maaiveld ??= meetStraat(tegel),
     verplaats(nieuwMidden: Coordinaat) {
       naarMidden = naarStation(tegels, nieuwMidden);
       maaiveld = maaiveldVan(group, naarMidden) ?? maaiveld;
@@ -125,8 +135,8 @@ function meshesIn(scene: THREE.Object3D): THREE.Mesh[] {
 
 /** Echte gebouwvormen van het Kadaster, met het station als middelpunt. */
 export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij = 0, spoorpunten, perrons, toneel }: Opzet): Gebouwen {
-  const { camera, renderer, vraagBeeld } = toneel;
-  const tegels = maakTegels(camera);
+  const { camera, vraagBeeld } = toneel;
+  const { tegels, haalOp } = maakTegels(toneel);
   const lampen = { value: 0 };
   const gevels = [false, true].map((hal) => maakPandmateriaal(hal, { lampen, vrij: { value: vrij } }));
   const plek = maakPlek(tegels, midden, maakTorengroep(tegels.group, TORENS, gevels[0]!));
@@ -136,6 +146,7 @@ export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij 
   };
   const aankleder = maakAankleder({
     wereldNaarStation: plek.wereldNaarStation,
+    straathoogte: plek.straathoogte,
     bijNieuweVorm(deel) {
       geefMateriaal(deel, new THREE.Matrix4());
       plek.plaats();
@@ -149,7 +160,6 @@ export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij 
     scene.updateMatrixWorld(true);
     for (const deel of meshesIn(scene)) {
       const matrix = new THREE.Matrix4().multiplyMatrices(plek.wereldNaarStation(), deel.matrixWorld);
-      plek.meet(deel, matrix);
       geefMateriaal(deel, matrix);
     }
     plek.plaats();
@@ -163,8 +173,7 @@ export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij 
     tegels,
     ververs() {
       if (gestopt) return;
-      tegels.setResolutionFromRenderer(camera, renderer);
-      tegels.update();
+      haalOp();
       kiesVakken(camera.position);
     },
     verplaats(nieuwMidden, foto) {

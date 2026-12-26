@@ -1,5 +1,5 @@
-import type { Gebeurtenis, Soort, Stand, Taak, Verslag } from '../typen.ts';
-import { werktElders, zegtKlaar } from './elders.ts';
+import type { Gebeurtenis, Soort, Stand, Taak, Verhuisd, Verslag } from '../typen.ts';
+import { LANG_STIL, werktElders, zegtKlaar } from './elders.ts';
 import { aantalBestanden } from './inkorten.ts';
 
 /** Langer dan dit niets gehoord: dan weten we niet meer of een agent nog werkt. */
@@ -93,11 +93,18 @@ function bezigStatus(eigen: Gebeurtenis[], laatste: Gebeurtenis): Pick<Werkstand
 const laatsteVerslag = ({ verslagen }: Stand, rol: string, moment: number): Verslag | undefined =>
   verslagen.findLast((verslag) => verslag.rol === rol && Date.parse(verslag.tijd) <= moment);
 
-function eldersStatus(taak: Taak, laatste: Gebeurtenis | undefined, verslag: Verslag | undefined): Werkstand {
-  const laatst = [laatste?.tijd ?? '', verslag?.tijd ?? ''].sort().at(-1) || taak.begonnen;
+function eldersStatus(
+  taak: Taak,
+  laatste: Gebeurtenis | undefined,
+  verslag: Verslag | undefined,
+  { moment, plek }: { moment: number; plek: Verhuisd | undefined },
+): Werkstand {
+  const gemeld = plek && Date.parse(plek.laatst) <= moment ? new Date(plek.laatst).toISOString() : '';
+  const laatst = [laatste?.tijd ?? '', verslag?.tijd ?? '', gemeld].sort().at(-1) || taak.begonnen;
   const basis = { rol: taak.rol, taak, laatst, bestanden: [], elders: true };
-  return zegtKlaar(verslag)
-    ? { ...basis, houding: 'koffie', zin: 'Zegt: ik ben klaar', bord: 'Klaar' }
+  if (zegtKlaar(verslag)) return { ...basis, houding: 'koffie', zin: 'Zegt: ik ben klaar', bord: 'Klaar' };
+  return moment - Date.parse(laatst) > LANG_STIL
+    ? { ...basis, houding: 'onbekend', zin: `Stil sinds ${klokTijd(laatst)}`, bord: 'Onbekend' }
     : { ...basis, houding: 'typt', zin: 'Werkt op een eigen computer', bord: 'Op eigen computer' };
 }
 
@@ -117,7 +124,9 @@ function werkstandVan(stand: Stand, taak: Taak, moment: number, isNu: boolean, a
   const handelingen = eigen.filter(isHandeling);
   const laatste = handelingen.at(-1);
   const verslag = laatsteVerslag(stand, taak.rol, moment);
-  if (werktElders(taak, laatste, verslag, moment, STIL_NA)) return eldersStatus(taak, laatste, verslag);
+  const plek = stand.eigen?.find(({ rol }) => rol === taak.rol);
+  if (werktElders(taak, laatste, verslag, { moment, stilNa: STIL_NA, plek }))
+    return eldersStatus(taak, laatste, verslag, { moment, plek });
   if (!laatste) return zonderHandeling(taak, moment, isNu);
   const basis = { rol: taak.rol, taak, laatst: laatste.tijd, bestanden: laatste.bestanden };
   if (laatste.soort === 'klaar' || (taak.klaar && moment >= Date.parse(taak.laatsteTeken)))

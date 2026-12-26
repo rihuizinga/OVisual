@@ -1,8 +1,7 @@
-import type { Gebeurtenis, Taak, Verslag } from '../typen.ts';
+import type { Gebeurtenis, Taak, Verhuisd, Verslag } from '../typen.ts';
 
-/** Deze agents verhuisden naar een eigen computer. Hun logboek staat dus niet meer hier. */
-export const EIGEN_COMPUTER = ['Winkel', 'Station', 'Trein', 'Omgeving'];
-const VERHUISD = Date.parse('2026-12-26T11:00:00Z');
+/** Hoort niemand zo lang iets van een eigen computer, dan weten we niet meer of daar nog gewerkt wordt. */
+export const LANG_STIL = 2 * 60 * 60_000;
 const VERSCHIL = 2 * 60_000;
 const ELDERS = 'Werkt op een eigen computer';
 
@@ -10,14 +9,21 @@ const ELDERS = 'Werkt op een eigen computer';
  * Werkt deze agent ergens anders? Dan is een stil logboek hier geen teken van stilte. Dat weten we alleen van wie
  * verhuisd is, of van wie hier nooit een logboek had. Een ontbrekende handeling bewijst niets: die kan ingekort zijn.
  */
-export function werktElders(taak: Taak, laatste: Gebeurtenis | undefined, verslag: Verslag | undefined, moment: number, stilNa: number) {
+export function werktElders(
+  taak: Taak,
+  laatste: Gebeurtenis | undefined,
+  verslag: Verslag | undefined,
+  { moment, stilNa, plek }: { moment: number; stilNa: number; plek: Verhuisd | undefined },
+): boolean {
   if (taak.id === 'hoofd') return false;
   if (taak.omschrijving === ELDERS) return true;
-  if (!EIGEN_COMPUTER.includes(taak.rol)) return false;
-  if (!laatste) return moment > VERHUISD || verslag !== undefined;
+  if (!plek) return false;
+  const verhuisd = moment >= Date.parse(plek.sinds);
+  if (!laatste) return verhuisd;
   const hier = Date.parse(laatste.tijd);
   if (verslag && Date.parse(verslag.tijd) - hier > VERSCHIL) return true;
-  return moment > VERHUISD && (laatste.soort === 'klaar' || taak.klaar || moment - hier > stilNa);
+  // Is het logboek hier het nieuwste teken, dan is deze agent terug.
+  return verhuisd && Date.parse(plek.laatst) >= hier && (laatste.soort === 'klaar' || taak.klaar || moment - hier > stilNa);
 }
 
 const KLAAR = /(^|[.!?]\s+)(ik ben|mijn werk is|alles is) (nu |helemaal )?klaar([.!]|$)/i;

@@ -3,6 +3,7 @@ import { Laden } from '@/components/Laden';
 import { Melding } from '@/components/Melding';
 import { Schermkop } from '@/components/Schermkop';
 import { Uitleg } from '@/components/Uitleg';
+import { Weerzin } from '@/components/Weerzin';
 import { BRON } from '@/lib/bronnen';
 import type { Vertrekinfo } from '@/lib/3d/borden/vertrekbord';
 import { useOphalen } from '@/lib/useOphalen';
@@ -62,7 +63,7 @@ export function Station3dScherm({ station, trein, overstap, onTerug }: Props) {
       <p>Sleep om te draaien en knijp om te zoomen. Tik op een trein of bord voor meer.</p>
       <p>Bij Binnen loop je zelf rond: veeg omhoog en houd vast. De mensen zijn verzonnen, de treinen niet.</p>
       {types && <p>Je trein is een {types}. Waar hij stopt is bij benadering.</p>}
-      <p>{weer ? `Het is nu ${weer.temperatuur}° en ${weer.omschrijving}; dat zie je ook buiten.` : 'Het weer is nu niet bekend.'}</p>
+      <p>{weer ? <Weerzin weer={weer} plaats={station.naam} /> : 'Het weer is nu niet bekend.'}</p>
       <p>Perrons, sporen en gebouwen komen van echte kaarten. Gevelkleuren en de binnenkant zijn nagemaakt.</p>
     </Uitleg>
   );

@@ -171,6 +171,10 @@ p.midden {
   color: #0d1b4c;
 }
 
+.omkleden {
+  left: 4rem;
+}
+
 .kruis {
   position: absolute;
   right: 0.75rem;

@@ -1,9 +1,9 @@
-import { antwoord, expect, lees, openReis, OPNAME, test, zijwaarts, zoekReis } from './spelen';
+import { antwoord, bijTrein, expect, lees, openReis, OPNAME, test, zijwaarts, zoekReis } from './spelen';
 
 test('van zoeken naar advies naar je reis', async ({ app }) => {
   await zoekReis(app);
   await expect(app.getByText('Deze reis vervalt')).toHaveCount(1);
-  await app.getByRole('button').filter({ hasText: /reistijd/ }).nth(1).tap();
+  await app.getByRole('button').filter({ hasText: /reistijd/ }).filter({ hasNotText: 'vervalt' }).first().tap();
   await expect(app.getByText('Je trein gaat over 1 min')).toBeVisible();
   await expect(app.getByText('Vertrek van spoor 1')).toBeVisible();
 });
@@ -17,28 +17,28 @@ test('een leeg formulier en twee keer dezelfde halte geven uitleg', async ({ app
 
 test('de terugknop van de telefoon gaat steeds één scherm terug', async ({ app }) => {
   await openReis(app);
-  await app.getByRole('button', { name: 'Trein en perron' }).first().tap();
+  await bijTrein(app, 'Trein en perron');
   await expect(app.getByRole('button', { name: 'Rijtuig 1' })).toBeVisible();
   await app.goBack();
   await expect(app.getByText('Vertrek van spoor 1')).toBeVisible();
   await app.goBack();
-  await expect(app.getByText('Deze reis vervalt')).toBeVisible();
+  await expect(app.getByText('1 reis gaat niet door')).toBeVisible();
   await app.goBack();
   await expect(app.getByRole('button', { name: 'Zoek reis' })).toBeVisible();
 });
 
 test('dubbel tikken opent een reis maar één keer', async ({ app }) => {
   await zoekReis(app);
-  await app.getByRole('button').filter({ hasText: /reistijd/ }).nth(1).dblclick();
+  await app.getByRole('button').filter({ hasText: /reistijd/ }).filter({ hasNotText: 'vervalt' }).first().dblclick();
   await expect(app.getByText('Vertrek van spoor 1')).toBeVisible();
   await app.goBack();
-  await expect(app.getByText('Deze reis vervalt')).toBeVisible();
+  await expect(app.getByText('1 reis gaat niet door')).toBeVisible();
 });
 
-test('na herladen begin je opnieuw en staat je reis bij de laatste reizen', async ({ app }) => {
+test('na herladen staat je reis er nog', async ({ app }) => {
   await openReis(app);
   await app.reload();
-  await expect(app.getByRole('button', { name: /Utrecht Centraal.*vanaf Delft/s })).toBeVisible();
+  await expect(app.getByText('Vertrek van spoor 1')).toBeVisible();
 });
 
 test('een vertraagde trein toont de nieuwe tijd', async ({ app }) => {
@@ -52,7 +52,7 @@ test('een vertraagde trein toont de nieuwe tijd', async ({ app }) => {
 test('zonder samenstelling zegt de app dat eerlijk', async ({ app }) => {
   await app.route('**/api/trein?**', (route) => route.fulfill({ json: null }));
   await openReis(app);
-  await app.getByRole('button', { name: 'Trein en perron' }).first().tap();
+  await bijTrein(app, 'Trein en perron');
   await expect(app.getByText(/niet bekend|geen gegevens|nog niet/i).first()).toBeVisible();
 });
 
@@ -70,9 +70,9 @@ for (const [naam, width, height] of SCHERMEN) {
     await app.setViewportSize({ width, height });
     expect(await zijwaarts(app)).toBeLessThanOrEqual(0);
     await zoekReis(app);
-    await app.getByText('Deze reis vervalt').waitFor();
+    await app.getByText('1 reis gaat niet door').waitFor();
     expect(await zijwaarts(app)).toBeLessThanOrEqual(0);
-    await app.getByRole('button').filter({ hasText: /reistijd/ }).nth(1).tap();
+    await app.getByRole('button').filter({ hasText: /reistijd/ }).filter({ hasNotText: 'vervalt' }).first().tap();
     await app.getByText('Vertrek van spoor 1').waitFor();
     expect(await zijwaarts(app)).toBeLessThanOrEqual(0);
   });

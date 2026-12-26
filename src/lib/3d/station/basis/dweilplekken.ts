@@ -9,10 +9,12 @@ const RASTER: Partial<Record<Vloersoort, readonly [dwars: number, langs: number]
 const VRIJ_M = 0.9;
 const RONDOM = Array.from({ length: 8 }, (_, i): Punt => [Math.cos((i * Math.PI) / 4) * VRIJ_M, Math.sin((i * Math.PI) / 4) * VRIJ_M]);
 
-function isVrij([x, z]: Punt, y: number, { vlak, gaten = [] }: Vloer, hindernissen: readonly Hindernis[]) {
+function isVrij([x, z]: Punt, y: number, { vlak, hoogte, gaten = [] }: Vloer, hindernissen: readonly Hindernis[]) {
   const inDeWeg = hindernissen.filter(({ van, tot }) => van < y + 1.5 && tot > y + 0.1);
   return [[0, 0] as Punt, ...RONDOM].every(([dx, dz]) => {
     const punt: Punt = [x + dx, z + dz];
+    // Op een helling dweilt niemand.
+    if (Math.abs(hoogte(...punt) - y) > 0.01) return false;
     return ligtIn(punt, vlak) && !gaten.some((gat) => ligtIn(punt, gat)) && !inDeWeg.some((ding) => ligtIn(punt, ding.vlak));
   });
 }

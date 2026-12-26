@@ -15,6 +15,7 @@ export default defineConfig({
   // `--project snel` is binnen een minuut klaar; 3D duurt langer zonder grafische kaart.
   projects: [
     { name: 'snel', testMatch: ['reis.e2e.ts', 'storing.e2e.ts'], timeout: 20_000 },
+    { name: 'uitgave', testMatch: 'uitgave.e2e.ts', timeout: 90_000 },
     { name: '3d', testMatch: 'driedee.e2e.ts', timeout: 120_000 },
   ],
   use: {

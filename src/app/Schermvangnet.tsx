@@ -2,6 +2,7 @@ import { Component, type ReactNode } from 'react';
 import { Pauze } from '@/components/Pauze';
 import { Schermkop } from '@/components/Schermkop';
 import { LaadFout, vergeetMislukte } from './laadLater';
+import { herlaadBijNieuweVersie } from './nieuweVersie';
 
 interface Props {
   onTerug: () => void;
@@ -12,9 +13,6 @@ interface Props {
 
 const WACHT_MS = 10_000;
 const MAX_VANZELF = 3;
-
-/** Zonder cache, zodat het antwoord echt van het internet komt. */
-const isBereikbaar = () => fetch(location.href, { cache: 'no-store' }).then(({ ok }) => ok, () => false);
 
 function omschrijf(fout: unknown) {
   if (!(fout instanceof LaadFout)) return { titel: 'Dit lukt nu niet', uitleg: 'Er ging iets mis in dit scherm.' };
@@ -27,7 +25,6 @@ export class Schermvangnet extends Component<Props, { fout: unknown }> {
   override state: { fout: unknown } = { fout: null };
   private klok: ReturnType<typeof setInterval> | undefined;
   private vanzelf = 0;
-  private getikt = false;
 
   static getDerivedStateFromError(fout: unknown) {
     return { fout };
@@ -36,9 +33,7 @@ export class Schermvangnet extends Component<Props, { fout: unknown }> {
   override componentDidCatch(fout: unknown) {
     vergeetMislukte();
     if (!(fout instanceof LaadFout)) return;
-    // Staat er een nieuwe versie online, dan bestaan de oude bestanden niet meer. Alleen herladen helpt dan.
-    if (this.getikt) void isBereikbaar().then((kan) => kan && location.reload());
-    this.getikt = false;
+    void herlaadBijNieuweVersie();
     this.wacht();
   }
 
@@ -50,7 +45,9 @@ export class Schermvangnet extends Component<Props, { fout: unknown }> {
     this.stopWachten();
     addEventListener('online', this.verder);
     if (this.vanzelf >= MAX_VANZELF) return;
-    this.klok = setInterval(() => void isBereikbaar().then((kan) => kan && this.klok && this.verder()), WACHT_MS);
+    this.klok = setInterval(() => void herlaadBijNieuweVersie().then((uitkomst) => {
+      if (uitkomst === 'zelfde versie' && this.klok) this.verder();
+    }), WACHT_MS);
   }
 
   stopWachten() {
@@ -66,7 +63,6 @@ export class Schermvangnet extends Component<Props, { fout: unknown }> {
   };
 
   opnieuw = () => {
-    this.getikt = true;
     this.stopWachten();
     this.setState({ fout: null });
   };

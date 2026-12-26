@@ -1,0 +1,56 @@
+import * as THREE from 'three';
+import type { Coordinaat } from '@/services/ov/types';
+import type { Punt } from '../../spoor/spoorpad';
+import { ligtIn } from '../../spoor/wereld';
+import type { Hindernis, Plaats } from '../../wereld/typen';
+import type { Inleg } from '../straat/typen';
+import { maakHindernissen } from './hindernissen';
+import { naarInleg, zetNeer, type Zoeker } from './plaats';
+import { maakStraatspullen } from './straatspullen';
+import type { Buitenspullen } from './typen';
+
+export type { Buitenspullen } from './typen';
+
+interface Opzet {
+  midden: Coordinaat;
+  zoek: Zoeker;
+  /** Hier staat het station zelf, of een trap naar beneden. */
+  openingen: readonly (readonly Punt[])[];
+  /** Voor wat plat in de straat ligt. */
+  bijInleg: (inleg: Inleg[]) => void;
+  /** Voor het blad aan de bomen: 0 is januari. */
+  maand?: number;
+}
+
+/** Wat er op straat staat. De plekken mogen later komen dan de straat; zonder plekken blijft de straat leeg. */
+export function maakSpullen({ midden, zoek, openingen, bijInleg, maand }: Opzet) {
+  const groep = new THREE.Group();
+  let beeld: ReturnType<typeof maakStraatspullen> | null = null;
+  let lampen = 0;
+  let gestopt = false;
+  return {
+    groep,
+    /** Zet bomen, lantaarns en bankjes neer en geeft terug waar je omheen moet lopen. Werkt één keer. */
+    zet(plekken: Buitenspullen): Hindernis[] {
+      if (beeld || gestopt) return [];
+      const dingen = zetNeer(plekken, midden, zoek, (plek) => !openingen.some((ring) => ligtIn(plek, ring)));
+      beeld = maakStraatspullen(dingen, maand);
+      beeld.zetLampen(lampen);
+      groep.add(beeld.groep);
+      bijInleg(naarInleg(plekken, midden));
+      return maakHindernissen(dingen, zoek);
+    },
+    /** Elk beeld, met de plek van de camera: kiest per boom en bank hoe fijn hij getekend wordt. */
+    ververs: (camera: Plaats) => beeld?.ververs(camera),
+    /** Straatlantaarns: 0 is dag, 1 is nacht. */
+    zetLampen(sterkte: number) {
+      lampen = sterkte;
+      beeld?.zetLampen(sterkte);
+    },
+    opruimen() {
+      gestopt = true;
+      beeld?.opruimen();
+      groep.clear();
+    },
+  };
+}

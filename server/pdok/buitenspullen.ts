@@ -1,6 +1,7 @@
 import type { Buitenspullen, Spulsoort } from '../../src/lib/3d/omgeving/spullen/typen.ts';
 import { metCache } from '../cache.ts';
 import { opTijd } from '../opTijd.ts';
+import { omDeBeurt } from './omDeBeurt.ts';
 import { haalObjecten, plekVan, TRAAG } from './plattegrond.ts';
 
 const WACHT_MS = 25_000;
@@ -33,13 +34,17 @@ export function leesSpullen(laag: string, objecten: readonly Puntobject[], uit: 
   return uit;
 }
 
+/** Bomen en bankjes zijn versiering: zij mogen de kaart van perrons en straten nooit ophouden bij de bron. */
+const beurt = omDeBeurt(4);
+
 const haalSpullen = metCache(async (code) => {
   const plek = (await plekVan(code))!;
-  const lagen = await Promise.all(Object.keys(LAGEN).map(async (laag) => [laag, await haalObjecten(laag, plek, TRAAG)] as const));
+  const haalLaag = async (laag: string) => [laag, await beurt(() => haalObjecten(laag, plek, TRAAG))] as const;
+  const lagen = await Promise.all(Object.keys(LAGEN).map(haalLaag));
   return lagen.reduce<Buitenspullen>((uit, [laag, objecten]) => leesSpullen(laag, objecten, uit), {});
 }, DAG_MS, 40);
 
-/** `onbekend`: geen Nederlands station. `later`: de bron is traag, maar het ophalen loopt door voor de volgende vraag. */
+/** `onbekend`: geen Nederlands station. `later`: de bron is stuk of traag en laadt door voor de volgende vraag. */
 export async function haalBuitenspullen(code: string): Promise<Buitenspullen | 'onbekend' | 'later'> {
   // Eerst kijken of het station bestaat, anders vullen verzonnen namen de opslag.
   if (!(await plekVan(code))) return 'onbekend';

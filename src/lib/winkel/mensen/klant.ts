@@ -41,6 +41,14 @@ function begin(klant: Klant, { vakken, kaart, staat, plekken }: Winkelruimte): W
   };
 }
 
+/** De winkel gaat dicht: wat je hebt mag je nog afrekenen, daarna ga je weg. Geeft terug of de lopende stap vervalt. */
+export function rondAf(klant: Klant, { staat }: Winkelruimte): boolean {
+  if (!['begin', 'zoek', 'kijk', 'pak'].includes(klant.fase)) return false;
+  klant.wil = [];
+  klant.fase = staat.dingen(klant.id).length > 0 ? 'rij' : 'uit';
+  return true;
+}
+
 /** Is iets op, dan maar iets anders. */
 function zoek(klant: Klant, winkel: Winkelruimte): Winkelstap {
   const { staat, vakken, kaart } = winkel;

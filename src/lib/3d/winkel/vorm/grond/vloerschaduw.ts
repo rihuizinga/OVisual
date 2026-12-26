@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { inWinkel } from '../indeling/stelsel';
-import type { Indeling, Meubel } from '../indeling/typen';
+import { inWinkel } from '../../indeling/stelsel';
+import type { Indeling, Meubel } from '../../indeling/typen';
 
 const PX_PER_M = 56;
 /** Schaduw net buiten beeld tekenen en terugschuiven: zo werkt een zachte rand in elke browser. */

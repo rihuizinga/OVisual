@@ -1,4 +1,4 @@
-import { maakKlant, volgendeWinkelstap, type Klant } from '@/lib/winkel/mensen/klant';
+import { maakKlant, rondAf, volgendeWinkelstap, type Klant } from '@/lib/winkel/mensen/klant';
 import { maakMedewerker, volgendePersoneelsstap } from '@/lib/winkel/mensen/personeel';
 import { kortsteDraai } from '@/lib/rekenen/getal';
 import type { Winkelruimte, Winkelstap } from '@/lib/winkel/mensen/stap';
@@ -11,6 +11,10 @@ interface Opzet {
   toeval: () => number;
   klanten: number;
   personeel?: number;
+  /** Dicht: er komt niemand meer bij, en wie binnen is rekent af en gaat weg. */
+  open?: () => boolean;
+  /** Waar klanten vandaan komen en weer heen gaan; zonder deze plek verschijnen ze voor de deur. */
+  aanloop?: () => Plaats | null;
   /** Naam van de winkel, om id's uniek te houden. */
   naam: string;
 }
@@ -33,7 +37,12 @@ interface Speler extends Winkelmens {
   /** Seconden onderweg naar dit doel, en hoelang daarvan al vlakbij. */
   onderweg: number;
   nabij: number;
+  /** Vanaf hier is een loopje te lang; dat hangt af van hoe ver het is. */
+  geduld: number;
   vraag: () => Winkelstap;
+  rondAf?: () => boolean;
+  /** Klaar met winkelen en op weg terug het station in. */
+  naarHuis?: boolean;
 }
 
 const TEMPO = { klant: 1.15, personeel: 1.05 };
@@ -43,21 +52,27 @@ const GEEN_WEG_SEC = 1.5;
 const [BREED_M, SMALST_M] = [0.3, 0.05];
 /** Zo dichtbij is ook goed als het precieze plekje bezet blijkt. */
 const [DICHTBIJ_M, NABIJ_SEC] = [0.7, 3];
-/** Zo lang duurt een gewoon loopje hooguit; daarna zoekt iemand telkens opnieuw een weg. */
+/** Zo lang duurt een gewoon loopje hooguit, en een seconde extra per meter; daarna zoekt iemand telkens opnieuw een weg. */
 const [LANG_SEC, OPNIEUW_SEC] = [18, 3];
+
+const NIETS = (): Winkelstap => ({ naam: '', doel: null, gebaar: 'staan', duur: 0 });
 
 const plaatsVan = ({ x, y, z }: Stand): Plaats => ({ x, y, z });
 
-function begin(speler: Speler, navigatie: Navigatie): Winkelstap {
-  const stap = speler.vraag();
+function lengte(route: readonly Plaats[]): number {
+  return route.slice(1).reduce((som, { x, z }, i) => som + Math.hypot(x - route[i]!.x, z - route[i]!.z), 0);
+}
+
+function begin(speler: Speler, navigatie: Navigatie, stap = speler.vraag()): Winkelstap {
   [speler.stap, speler.nog, speler.bezigheid] = [stap, stap.duur, stap.naam];
-  [speler.onderweg, speler.nabij] = [0, 0];
+  [speler.onderweg, speler.nabij, speler.geduld] = [0, 0, LANG_SEC];
   if (!stap.doel) return stap;
   const { plek, hoek, tempo } = speler.loper;
   const route = navigatie.route(plek, plaatsVan(stap.doel));
   // Zonder bekende weg blijft iemand staan; daarna komt er vanzelf een nieuwe stap.
   speler.loper = beginRoute(plek, route ?? [plek], tempo, hoek);
-  if (!route) speler.nog += GEEN_WEG_SEC;
+  if (route) speler.geduld += lengte(route);
+  else speler.nog += GEEN_WEG_SEC;
   return stap;
 }
 
@@ -67,7 +82,7 @@ function dringDoor(speler: Speler, doel: Stand, navigatie: Navigatie, sec: numbe
   const nabij = Math.hypot(doel.x - loper.plek.x, doel.z - loper.plek.z) < DICHTBIJ_M;
   speler.onderweg += sec;
   speler.nabij = nabij ? speler.nabij + sec : 0;
-  const teLang = speler.onderweg > LANG_SEC;
+  const teLang = speler.onderweg > speler.geduld;
   if (!vast && !teLang && speler.nabij < NABIJ_SEC) return;
   if (teLang) speler.onderweg -= OPNIEUW_SEC;
   loper.route = (nabij ? null : navigatie.route(loper.plek, plaatsVan(doel))) ?? [loper.plek];
@@ -90,54 +105,72 @@ function loop(speler: Speler, { doel, gebaar }: Winkelstap, navigatie: Navigatie
   return voortgang;
 }
 
+function maakSpeler(id: string, soort: Speler['soort'], sta: Stand, vraag: () => Winkelstap = NIETS): Speler {
+  const loper = beginRoute(plaatsVan(sta), [plaatsVan(sta)], TEMPO[soort], sta.hoek);
+  const houding: Houding = { ...sta, gebaar: 'staan', snelheid: 0 };
+  return {
+    id, soort, aanwezig: soort === 'personeel', houding, bezigheid: '', loper, stap: null, nog: 0, vraag,
+    onderweg: 0, nabij: 0, geduld: LANG_SEC,
+  };
+}
+
+/** Een nieuwe klant, met eigen wensen. */
+function wordKlant(speler: Speler, ruimte: Winkelruimte, toeval: () => number) {
+  const klant: Klant = maakKlant(speler.id, toeval);
+  speler.vraag = () => volgendeWinkelstap(klant, ruimte);
+  speler.rondAf = () => rondAf(klant, ruimte);
+  speler.naarHuis = false;
+}
+
 /** Laat klanten en personeel echt door de winkel lopen: over de vloer, om elkaar heen, en met dezelfde spullen en kassa's als jij. */
-export function maakWinkelmensen({ ruimte, navigatie, toeval, klanten, personeel = 1, naam }: Opzet) {
+export function maakWinkelmensen({ ruimte, navigatie, toeval, klanten, personeel = 1, naam, open = () => true, aanloop }: Opzet) {
   const { staat, plekken } = ruimte;
   const drukte = maakDrukte();
   let beurt = 0;
 
-  function maakSpeler(id: string, soort: Speler['soort'], sta: Stand, vraag: () => Winkelstap, nog: number): Speler {
-    const loper = beginRoute(plaatsVan(sta), [plaatsVan(sta)], TEMPO[soort], sta.hoek);
-    const houding: Houding = { ...sta, gebaar: 'staan', snelheid: 0 };
-    return { id, soort, aanwezig: soort === 'personeel', houding, bezigheid: '', loper, stap: null, nog, onderweg: 0, nabij: 0, vraag };
-  }
-
   const ploeg = plekken.personeel.slice(0, personeel).map((sta, post) => {
     const medewerker = maakMedewerker(`${naam}-personeel-${post}`, post, toeval);
-    return maakSpeler(medewerker.id, 'personeel', sta, () => volgendePersoneelsstap(medewerker, ruimte), 0);
+    return maakSpeler(medewerker.id, 'personeel', sta, () => volgendePersoneelsstap(medewerker, ruimte));
   });
   const bezoekers = Array.from({ length: klanten }, (_, i) => {
-    const klant: Klant = maakKlant(`${naam}-klant-${i}`, toeval);
-    return maakSpeler(klant.id, 'klant', plekken.buiten, () => volgendeWinkelstap(klant, ruimte), i * 5 + toeval() * 4);
+    const speler = maakSpeler(`${naam}-klant-${i}`, 'klant', plekken.buiten);
+    wordKlant(speler, ruimte, toeval);
+    speler.nog = i * 5 + toeval() * 4;
+    return speler;
   });
   const iedereen = [...ploeg, ...bezoekers];
 
   /** Klaar in de winkel: na een tijdje komt er op deze plek iemand anders binnen. */
   function vertrek(speler: Speler) {
     staat.vertrek(speler.id);
-    speler.aanwezig = false;
-    speler.stap = null;
+    [speler.aanwezig, speler.stap] = [false, null];
     speler.nog = NIEUW_NA_SEC[0] + toeval() * (NIEUW_NA_SEC[1] - NIEUW_NA_SEC[0]);
-    const nieuw = maakKlant(speler.id, toeval);
-    speler.vraag = () => volgendeWinkelstap(nieuw, ruimte);
+    wordKlant(speler, ruimte, toeval);
+  }
+
+  /** De winkel uit: eerst nog weglopen, als we weten waarheen. */
+  function naarHuis(speler: Speler) {
+    const doel = speler.naarHuis ? null : aanloop?.();
+    if (!doel) return vertrek(speler);
+    speler.naarHuis = true;
+    begin(speler, navigatie, { naam: 'weglopen', doel: { ...doel, hoek: speler.loper.hoek }, gebaar: 'staan', duur: 0, klaar: true });
   }
 
   function binnen(speler: Speler) {
     // Om de beurt een stukje opzij, zodat niemand op dezelfde plek verschijnt.
     const { buiten } = plekken;
     const opzij = ((beurt++ % 3) - 1) * 0.6;
-    const plek = navigatie.stap(plaatsVan(buiten), Math.cos(buiten.hoek) * opzij, Math.sin(buiten.hoek) * opzij);
-    speler.loper = beginRoute(plek, [plek], TEMPO.klant, buiten.hoek + Math.PI);
-    speler.aanwezig = true;
+    const plek = aanloop?.() ?? navigatie.stap(plaatsVan(buiten), Math.cos(buiten.hoek) * opzij, Math.sin(buiten.hoek) * opzij);
+    [speler.aanwezig, speler.loper] = [true, beginRoute(plek, [plek], TEMPO.klant, buiten.hoek + Math.PI)];
   }
 
   function beweeg(speler: Speler, sec: number) {
     if (!speler.aanwezig) {
       speler.nog -= sec;
-      if (speler.nog <= 0) binnen(speler);
+      if (speler.nog <= 0 && open()) binnen(speler);
       return;
     }
-    if (speler.stap?.geldig?.() === false) speler.stap = null;
+    if (speler.stap?.geldig?.() === false || (!open() && speler.rondAf?.())) speler.stap = null;
     const stap = speler.stap ?? begin(speler, navigatie);
     const voortgang = loop(speler, stap, navigatie, drukte, sec);
     if (voortgang !== 'klaar') return;
@@ -145,13 +178,16 @@ export function maakWinkelmensen({ ruimte, navigatie, toeval, klanten, personeel
     if (speler.nog > 0) return;
     stap.doe?.();
     speler.stap = null;
-    if (stap.klaar) vertrek(speler);
+    if (stap.klaar) naarHuis(speler);
   }
 
   return {
     mensen: iedereen as readonly Winkelmens[],
     /** Waar iedereen staat; geef dit ook aan `ververs` van de winkel, voor de poortjes. */
-    plekken: (): Plaats[] => iedereen.filter(({ aanwezig }) => aanwezig).map(({ loper }) => loper.plek),
+    plekken: (soort?: Speler['soort']): Plaats[] =>
+      iedereen.filter((een) => een.aanwezig && (!soort || een.soort === soort)).map(({ loper }) => loper.plek),
+    /** Iedereen direct weg, bijvoorbeeld als er niemand is die het ziet. */
+    stuurWeg: () => bezoekers.filter(({ aanwezig }) => aanwezig).forEach(vertrek),
     /** `anderen` zijn mensen om rekening mee te houden, zoals de speler. */
     stap(sec: number, anderen: readonly Omstander[] = []) {
       drukte.zet([...iedereen.filter(({ aanwezig }) => aanwezig).map(({ loper }) => loper), ...anderen]);

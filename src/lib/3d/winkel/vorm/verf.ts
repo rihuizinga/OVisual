@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Vorm } from '@/lib/winkel/producten';
-import { VLOERKOP, vloerkleur, type Vloerkeuze } from './vloerverf';
+import { VLOERKOP, vloerkleur, type Vloerkeuze } from './grond/vloerverf';
 import { isGezellig, type Indeling } from '../indeling/typen';
 
 const MEEST_LIJNEN = 4;

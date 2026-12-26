@@ -17,7 +17,8 @@ function opzet() {
   const zoekTocht = (_: Plaats, naar: Plaats) => new Promise((klaar) => wachtend.push(() => klaar({ route: [naar], verder: null })));
   const bijBericht = vi.fn();
   const acties = maakActies({
-    speler, station: { navigatie, straat: { zoekTocht } }, halte: { binnen: () => false }, zitten: { staOp: () => {} }, kijker: {},
+    speler, station: { navigatie, straat: { zoekTocht } }, halte: { binnen: () => false }, fiets: { heeft: () => false },
+    zitten: { staOp: () => {} }, kijker: {},
   } as unknown as Wereldbouw, { bijBericht, bijSprong: () => {} });
   const speel = (sec: number) => {
     for (let t = 0; t < sec; t += 0.05) {

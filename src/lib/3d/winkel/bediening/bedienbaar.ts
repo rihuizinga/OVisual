@@ -36,7 +36,10 @@ function poortDing({ sluis, plekken }: Indeling, staat: Winkelstaat, wie: string
       const naam = staat.bon(wie) ? 'Bonnetje scannen' : 'Poortje open';
       return [{ id: 'scan', naam, gebaar: 'drukken', doe: () => void staat.scanBon(wie) }];
     },
-    reden: () => (staat.dingen(wie).length > 0 ? 'Je hebt nog niet afgerekend' : null),
+    reden() {
+      if (staat.poortOpen()) return 'Het poortje is open';
+      return staat.dingen(wie).length > 0 ? 'Je hebt nog niet afgerekend' : null;
+    },
     // Heb je je bonnetje, dan wil je naar buiten.
     eerst: () => staat.dingen(wie).length === 0 && Boolean(staat.bon(wie)),
   }];

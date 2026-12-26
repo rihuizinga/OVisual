@@ -29,7 +29,7 @@ function open(soort: Winkelsoort, breed: number, diep: number, past = Infinity) 
 
 describe('dingen aanraken in de winkel', () => {
   it('van koeling tot poortje', () => {
-    const { indeling, kan, doe, gekregen, belangrijk } = open('supermarkt', 14.1, 6.6);
+    const { indeling, zoek, kan, doe, gekregen, belangrijk } = open('supermarkt', 14.1, 6.6);
     const vak = indeling.vakken.find(({ product }) => product.startsWith('broodje'))!;
     // Wijs je iets achter glas aan, dan gaat eerst de deur open.
     expect(kan(vak.id)).toEqual(['open']);
@@ -50,6 +50,7 @@ describe('dingen aanraken in de winkel', () => {
     doe('poort', 'scan');
     expect(indeling.vloeren.length).toBeGreaterThan(1);
     expect(kan('poort')).toEqual([]);
+    expect(zoek('poort').reden!()).toBe('Het poortje is open');
   });
 
   it('na het openen kies je meteen wat er in de koeling ligt, en je hebt de tijd', () => {

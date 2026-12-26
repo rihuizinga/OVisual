@@ -48,16 +48,3 @@ export function splitsOverSpoor(
   geometry.addGroup(gewoon.length, boven.length, 1);
   return true;
 }
-
-/** De meeste gebouwen staan op straatniveau; neem een laag punt uit de buurt. */
-export function zoekMaaiveld(deel: THREE.Mesh, matrix: THREE.Matrix4): number | null {
-  const plek = deel.geometry.getAttribute('position');
-  const punt = new THREE.Vector3();
-  const hoogtes: number[] = [];
-  for (let i = 0; i < plek.count; i += 3) {
-    punt.fromBufferAttribute(plek, i).applyMatrix4(matrix);
-    if (Math.hypot(punt.x, punt.z) < STRAAL_M) hoogtes.push(punt.y);
-  }
-  if (hoogtes.length < 50) return null;
-  return hoogtes.sort((a, b) => a - b)[Math.floor(hoogtes.length * 0.1)]!;
-}

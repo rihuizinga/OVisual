@@ -39,10 +39,13 @@ export function loopRoute(loper: Loper, sec: number, { navigatie, drukte, liften
   return haakt > NIEUWE_WEG_SEC ? 'vast' : voortgang;
 }
 
+/** Ieder checkt zelf in: zou iemand zo door een poortje gaan dat voor een ander openstaat? */
+export function glipt({ poort }: Loper, van: Plaats, naar: Plaats, navigatie: RustigeNavigatie): boolean {
+  return poort?.fase !== 'door' && Boolean(navigatie.vloerBij(naar)?.poort) && !navigatie.vloerBij(van)?.poort;
+}
+
 /** Een lift of een open poortje dat voor een ander is, stapt niemand per ongeluk in: dan gaat de deur achter hem dicht. */
 export function blijfErbuiten(loper: Loper, van: Plaats, navigatie: RustigeNavigatie) {
-  const [hier, daar] = [navigatie.vloerBij(loper.plek), navigatie.vloerBij(van)];
-  const inLift = hier?.soort === 'lift' && daar?.soort !== 'lift' && !loper.lift;
-  const inPoort = hier?.poort && !daar?.poort && loper.poort?.fase !== 'door';
-  if (inLift || inPoort) loper.plek = van;
+  const inLift = !loper.lift && navigatie.vloerBij(loper.plek)?.soort === 'lift' && navigatie.vloerBij(van)?.soort !== 'lift';
+  if (inLift || glipt(loper, van, loper.plek, navigatie)) loper.plek = van;
 }

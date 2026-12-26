@@ -126,9 +126,9 @@ function maakStap(bouw: Wereldbouw, invoer: Invoer, { acties, gebruik, draai }: 
     wandeling.ververs(stuur);
     const loopt = speler.bezig() === 'lopen';
     meldStraat(sec, houding, loopt && stuur.vooruit > 0);
+    poortgang.ververs(sec, houding.snelheid, loopt && stuur.vooruit > 0);
     const spelend = piano?.ververs(sec);
     kijker.zetVast(piano?.camera() ?? null);
-    poortgang.ververs(sec, houding.snelheid, loopt && stuur.vooruit > 0);
     volgKasten(sec, houding);
     kijker.ververs(sec, houding, loopt ? { ...houding, opRoute: speler.onderweg() } : null);
     reizigers.praat?.kader(sec, houding);
@@ -139,7 +139,10 @@ function maakStap(bouw: Wereldbouw, invoer: Invoer, { acties, gebruik, draai }: 
     gebruik.ververs(sec, houding.snelheid);
     ik.toon(
       { ...houding, ...spelend, gebaar: (loopt && gebruik.gebaar()) || houding.gebaar }, sec,
-      { trap, reik: gebruik.reik(), route: speler.route(), oog, doorEigenOgen: kijker.doorEigenOgen(), inHand: winkels.inHand() },
+      {
+        trap, reik: gebruik.reik(), lezer: poortgang.lezer(), route: speler.route(), oog,
+        doorEigenOgen: kijker.doorEigenOgen(), inHand: winkels.inHand(),
+      },
     );
     if (loopt) houdDeur(sec, houding, oog);
     station.wereld.ververs(sec, inStation);
@@ -222,7 +225,6 @@ export function maakWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens
   const opties = {
     ...luister, bijBeeld: () => beeld(), beweegt: () => !gestopt && !pauze,
     loop: (doel: Stand) => stapInOfUit(bouw, acties, doel),
-    bijKaart: (lezer: Plaats | undefined) => gebruik.beweeg('pakken', lezer),
   };
   const bouw = bouwWereld(canvas, gegevens, opties);
   const { station, toneel, aarde, opKaart, speler } = bouw;

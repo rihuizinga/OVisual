@@ -67,6 +67,7 @@ export function WereldBeeld({ personage, onVliegen, onIncheck, ...invoer }: Prop
   const [metKnoppen, setMetKnoppen] = useState(() => leesKeuze(BEWAAR) === 'knoppen');
 
   const aanPiano = usePiano(wereld?.piano, houder);
+
   useEffect(() => onIncheck(melding.ingecheckt), [onIncheck, melding.ingecheckt]);
 
   function wissel() {

@@ -1,0 +1,13 @@
+/* eslint-disable */
+// node meereis.cjs <uitmap> [spoor]: van Delft naar het volgende station, doorgespoeld, met foto's onderweg
+const {chromium}=require('playwright');(async()=>{const[map,spoor='1']=process.argv.slice(2);
+const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await(await b.newContext({viewport:{width:900,height:600}})).newPage();
+p.on('pageerror',e=>console.log('FOUT',e.message));p.on('console',m=>['error','info'].includes(m.type())&&console.log(m.type(),m.text().slice(0,200)));
+await p.route(/api\/treinbeeld/,r=>{const m=[...r.request().url().matchAll(/(virm|sng|slt|nsr_flirt|icm|icng|ddz)_[0-9]/g)].pop();return m&&require('fs').existsSync(__dirname+'/beeld/'+m[0]+'.png')?r.fulfill({path:__dirname+'/beeld/'+m[0]+'.png',contentType:'image/png'}):r.continue()});
+await p.goto(`http://localhost:5311/proef.html?stuk=meereis&stil&spoor=${spoor}&over=110`);await p.waitForFunction(()=>window.reis,null,{timeout:120000});
+let n=0;const stand=()=>p.evaluate(()=>{const h=reis.halte(),o=reis.onderweg(),i=reis.ik().houding();return{onderweg:!!o,uit:!o&&h.code!=='DT',tekst:[new Date(reis.nu()).toISOString().slice(11,19),o?`onderweg nog ${Math.round(o.nogMeters())}m ${Math.round(o.bron.snelheid()*3.6)}km/u`:`${h.code} `+h.treinen.treinen().map(t=>`${t.spoor}:${t.fase} ${Math.round(t.langs)}m nog ${Math.round(t.nog)} deur ${t.trein.deuren.stand.toFixed(1)}${t.ikBinnen?' IK':''}`).join(' | '),'straks '+(reis.straks()?.code??'-'),i.gebaar,i.x.toFixed(1),i.y.toFixed(1),i.z.toFixed(1)].join(' ')}});
+const foto=async(naam)=>p.screenshot({path:`${map}/${String(n++).padStart(2,'0')}-${naam}.png`,timeout:90000});
+let was=false,klaar=0,uitgestapt=false;for(let k=0;k<200&&klaar<(uitgestapt?1:99);k++){if(k===28&&!was&&!klaar&&!(await stand()).tekst.includes('weg')){console.log('de eigen trein vertrekt niet');break}await p.evaluate((s)=>reis.spoel(s),was?8:6);await p.waitForTimeout(was?2500:700);const s=await stand();console.log(s.tekst);
+if(s.onderweg&&k%3===0||s.onderweg!==was||s.uit&&k%2===0){if(s.onderweg)await p.evaluate(()=>reis.kijkOpzij(0.75));await foto(s.onderweg?'onderweg':s.uit?'aankomst':'delft')}was=s.onderweg;uitgestapt=s.uit&&!s.tekst.includes('IK');if(s.uit)klaar++;if(klaar>25)break}
+await p.evaluate(()=>{const t=reis.halte().treinen.treinen()[0]?.trein,i=reis.ik().houding();if(!t)return;const l=t.naarTrein(i).langs,q=t.naarWereld({langs:l-7,opzij:t.kant*6,hoogte:2.6});reis.kijk([q.x,q.y,q.z],[i.x,i.y+1,i.z])});await p.waitForTimeout(8000);await foto('uitgestapt');
+await b.close()})().catch(e=>{console.log(e.message.slice(0,600));process.exit(1)})

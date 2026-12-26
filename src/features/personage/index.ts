@@ -1,0 +1,1 @@
+export { PersonageScherm } from './PersonageScherm';

@@ -11,13 +11,13 @@ export function handvat({ balhoofd: [, boven], stuur }: Fietssoort, kant: -1 | 1
 
 function bouwStuurbocht(b: Bouwsel, soort: Fietssoort, fijn: Fijnheid) {
   const { balhoofd: [onder, boven], stuur } = soort;
-  const zijden = fijn === 2 ? 10 : fijn === 1 ? 5 : 3;
+  const zijden = fijn === 2 ? 10 : 5;
   const schuin = (boven[2] - onder[2]) / (boven[1] - onder[1]);
   const kop: Fietspunt = [0, stuur.hoog + 0.015, boven[2] + schuin * (stuur.hoog - boven[1])];
   b.buis(boven, kop, 0.013, soort.frame === 'vouw' ? 'zwart' : 'chroom', zijden);
   for (const kant of [-1, 1] as const) {
     const { lijn, begin, eind } = stuurhelft(soort, kant, kop);
-    b.bocht(lijn, 0.011, 'chroom', fijn === 2 ? 28 : fijn === 1 ? 8 : 4, zijden);
+    b.bocht(lijn, 0.011, 'chroom', fijn === 2 ? 28 : 8, zijden);
     b.buis(begin, eind, 0.0165, 'leer', fijn === 2 ? 14 : zijden);
     if (fijn === 2) bouwRemhendel(b, begin, eind, kant, stuur.terug > 0.1);
   }
@@ -60,7 +60,6 @@ function bouwBel(b: Bouwsel, { stuur }: Fietssoort, kop: Fietspunt) {
 function bouwKoplamp(b: Bouwsel, soort: Fietssoort, fijn: Fijnheid) {
   const [onder, boven] = soort.balhoofd;
   const [hoog, vooruit] = [(onder[1] + boven[1]) / 2 + 0.01, (onder[2] + boven[2]) / 2 + 0.075];
-  if (fijn === 0) return b.doos([0, hoog, vooruit], [0.05, 0.05, 0.05], 'licht');
   const z = fijn === 2 ? 20 : 8;
   const kap = new THREE.CylinderGeometry(0.036, 0.022, 0.07, z).rotateX(-Math.PI / 2).translate(0, hoog, -vooruit);
   b.vorm(kap, 'chroom');
@@ -70,14 +69,14 @@ function bouwKoplamp(b: Bouwsel, soort: Fietssoort, fijn: Fijnheid) {
 
 function bouwVork(b: Bouwsel, soort: Fietssoort, fijn: Fijnheid) {
   const [, h, v] = vooras(soort);
-  const z = fijn === 2 ? 10 : fijn === 1 ? 5 : 3;
+  const z = fijn === 2 ? 10 : 5;
   const onder: Fietspunt = soort.frame === 'bak' ? [0, 0.55, 0.68] : soort.balhoofd[0];
   const kroon: Fietspunt = [0, Math.max(h + soort.voorwiel + 0.02, onder[1] - 0.02), onder[2] + 0.005];
   for (const kant of [-1, 1]) {
     // De vork buigt onderaan naar voren.
     b.bocht([
       [kant * 0.034, kroon[1], kroon[2]], [kant * 0.045, (kroon[1] + h) / 2 + 0.03, (kroon[2] + v) / 2 - 0.028], [kant * 0.052, h, v],
-    ], 0.0105, 'lak', fijn === 2 ? 14 : fijn === 1 ? 6 : 2, z);
+    ], 0.0105, 'lak', fijn === 2 ? 14 : 6, z);
   }
   b.doos([0, kroon[1], kroon[2]], [0.09, 0.026, 0.034], 'lak');
   if (soort.spatborden) bouwSpatbord(b, vooras(soort), soort.voorwiel + 0.022, [-105, 28], fijn);

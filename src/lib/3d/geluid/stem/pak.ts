@@ -1,5 +1,5 @@
 /**
- * Eén bestand met alle gesproken zinnen van een gesprek, in één stem. Ook `scripts/stemmen` schrijft het hiermee.
+ * Eén bestand met alle gesproken zinnen van een gesprek, elk in de stem die hem zegt. Ook `scripts/stemmen` schrijft het hiermee.
  * Opbouw: lengte van de inhoudsopgave (4 bytes), de inhoudsopgave als JSON, en dan de zinnen achter elkaar.
  */
 export interface Zinplek {
@@ -22,6 +22,12 @@ export function kenmerk(tekst: string): string {
   b = Math.imul(b ^ (b >>> 16), 2_246_822_507) ^ Math.imul(a ^ (a >>> 13), 3_266_489_909);
   return (4_294_967_296 * (2_097_151 & b) + (a >>> 0)).toString(36);
 }
+
+/** Zo heet een zin in het pak: twee mensen kunnen hetzelfde zeggen. */
+export const regelnaam = (bank: string, tekst: string) => `${bank}|${tekst}`;
+
+/** Groeten en losse opmerkingen horen bij geen gesprek; elk staat in een eigen klein bestand. Geef dit als `gesprek`. */
+export const losseZin = (tekst: string) => `zin-${kenmerk(tekst)}`;
 
 export interface Zin {
   tekst: string;

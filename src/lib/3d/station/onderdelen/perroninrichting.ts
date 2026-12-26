@@ -30,7 +30,7 @@ const VAK_M = 27;
 
 type Zet = (plaats: Bouwplaats, strook: Perronstrook, v: number, u: number, nummer: number) => void;
 
-/** Vaste volgorde langs het midden van het perron: zitten, afval, informatie, reclame. */
+/** Vaste volgorde langs het midden van het perron: zitten, afval, snoep, informatie, reclame. */
 const VOLGORDE: readonly { op: number; ruimte: readonly [half: number, lang: number]; zet: Zet }[] = [
   {
     op: 2,
@@ -41,6 +41,14 @@ const VOLGORDE: readonly { op: number; ruimte: readonly [half: number, lang: num
     },
   },
   { op: 5.2, ruimte: [0.75, 0.4], zet: (plaats, { y }, v, u) => plaats.plaats('afvaleiland', v, y, u, 0) },
+  {
+    op: 7.1,
+    ruimte: [0.8, 0.6],
+    zet(plaats, { y }, v, u, nummer) {
+      // Rug aan rug, zodat je nergens tegen een dichte achterkant aankijkt.
+      if (nummer % 2 === 1) for (const kant of [1, -1]) plaats.plaats('snoepautomaat', v + kant * 0.38, y, u, kant > 0 ? 90 : 270);
+    },
+  },
   {
     op: 9,
     ruimte: [0.9, 0.5],

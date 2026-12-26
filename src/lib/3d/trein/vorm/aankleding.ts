@@ -1,14 +1,32 @@
 import { bakBij } from '../plan/bakken';
-import type { Omtrek, Rek, Stoelplek, Trap, Treinplan } from '../plan/typen';
-import { kleur, type Bouwer } from './bouwer';
+import { randpunten } from '../plan/ramen';
+import type { Blok, Omtrek, Rek, Stoelplek, Trap, Treinplan } from '../plan/typen';
+import { kleur, stof, type Bouwer } from './bouwer';
 import { bouwMuurwerk } from './muurwerk';
 
-const TAFEL = kleur('#c9c5bb');
+const TAFEL = stof('#b98f62', -1, 0.3);
+const TAFELRAND = kleur('#3a3d41');
 const METAAL = kleur('#a7adb4');
 const GEEL = kleur('#f2c200');
 const BAK = kleur('#7d858e');
 const KAST = kleur('#23272d');
 const STOF = kleur('#33405e');
+
+/** Houten tafelblad met ronde hoeken en een zachte donkere rand. */
+function tafelblad(uit: Bouwer, { langs, opzij, hoogte, maat: [lang, breed, dik] }: Blok) {
+  const ring = (extra: number, y: number) =>
+    randpunten({ van: langs - lang / 2, tot: langs + lang / 2, onder: opzij - breed / 2, boven: opzij + breed / 2 }, extra)
+      .map(([x, z]) => [x, y, z] as const);
+  const [top, onder] = [hoogte + dik / 2, hoogte - dik / 2];
+  const ringen = [ring(-0.012, top), ring(0, top - 0.008), ring(0, onder + 0.006), ring(-0.012, onder)];
+  const midden = [[langs, top, opzij], [langs, onder, opzij]] as const;
+  ringen[0]!.forEach((punt, i, eerste) => {
+    const n = (i + 1) % eerste.length;
+    uit.vlak(midden[0], eerste[n]!, punt, punt, TAFEL);
+    uit.vlak(midden[1], ringen[3]![i]!, ringen[3]![n]!, ringen[3]![n]!, TAFELRAND);
+    for (let r = 1; r < 4; r++) uit.vlak(ringen[r - 1]![i]!, ringen[r]![i]!, ringen[r]![n]!, ringen[r - 1]![n]!, TAFELRAND);
+  });
+}
 
 /** Opgeklapte zitting tegen de wand. */
 function klapstoel(uit: Bouwer, { langs, opzij, hoogte, kijk }: Stoelplek) {
@@ -41,8 +59,9 @@ function bouwLeuningen(uit: Bouwer, { begin, richting, links, rechts, lengte, va
 
 /** Kleine dingen die je pas van dichtbij ziet. */
 export function bouwAankleding(uit: Bouwer, omtrek: Omtrek, plan: Treinplan) {
-  for (const { langs, opzij, hoogte, maat } of plan.tafels) {
-    uit.doos([langs, hoogte, opzij], maat, TAFEL);
+  for (const tafel of plan.tafels) {
+    const { langs, opzij, hoogte, maat } = tafel;
+    tafelblad(uit, tafel);
     const kant = Math.sign(opzij);
     uit.doos([langs, hoogte - 0.06, opzij + kant * (maat[1] / 2 - 0.05)], [maat[0] * 0.5, 0.08, 0.1], METAAL);
   }

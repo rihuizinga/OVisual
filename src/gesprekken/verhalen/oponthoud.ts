@@ -104,7 +104,7 @@ export default [
     spel: ['neutraal', 'Pesten. Maar we hebben allemaal andere regels geleerd.',
       'Bij Ton thuis mag je bij een boer van kleur veranderen, bij Hatice mag dat bij een acht.', {
      'Bij ons ook een boer.': ['regels', 'Zie je, Hatice! Nog een stem voor de boer. Ze doet of ze het niet hoort.'],
-      'En wie heeft er gelijk?': 'regels' }],
+      'En wie heeft er gelijk?': 'gelijk' }],
     koffer: ['neutraal',
       'De koffer van Hatice. Er zit porselein in, dus je mag niet met je kaart slaan. Dat haalt voor Ton veel van de lol weg.', {
      'Porselein, in een koffer?': 'porselein', 'Dan leg ik ze heel zacht neer.': 'regels' }],
@@ -131,6 +131,13 @@ export default [
       { weerzien: "Edelachtbare! Ton heeft in hoger beroep gewonnen. We hebben nu een regel over pinda's. Artikel negen." }],
     eindgetuige: ['blij', 'De getuige zwijgt. Mooi. Ton is vrij, bij gebrek aan bewijs. Kijk hem eens stralen, met die kruimels.',
       { weerzien: 'Jij hebt Ton vrijgepleit. Sindsdien verliest hij nooit meer een pinda. Wij verstoppen ze in de koffer nu.' }],
+    gelijk: ['neutraal', 'Dat vroeg Ton ook. Heel hard. En toen zei Hatice: bij ons thuis had mijn oma gelijk.',
+      'Ook als ze ongelijk had. Daar werd Ton stil van.', {
+     'Zijn oma had dus ook gelijk.': 'oma', 'En hoe hebben jullie het opgelost?': 'regels' }],
+    oma: ['blij', "Precies! Dus nu zijn er drie oma's in het spel. Wie er een zet doet, moet zeggen van welke oma het mag.", {
+     'Van mijn oma mag alles.': 'eindoma', 'Wie heeft dat bedacht?': 'regels' }],
+    eindoma: ['blij', 'Hoor je dat, Ton? Er is een oma bij gekomen en bij haar mag alles! Dan verlies jij dus nooit. Zit! Zeven kaarten!',
+      { weerzien: 'We spelen nog steeds met jouw oma, op dinsdag. Zij wint het vaakst. Ton wil weten of ze ooit een keer niet kan.' }],
   }),
 
   gesprek('storingsmonteur',

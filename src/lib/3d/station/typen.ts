@@ -1,6 +1,9 @@
 import type * as THREE from 'three';
 import type { Punt } from '../spoor/spoorpad';
-import type { Hindernis, Plaats, Stand, Vloer, Zitplek } from '../wereld/typen';
+import type { Soortnaam } from '../geluid/soorten/alle';
+import type { Bak } from '../wereld/afval/afval';
+import type { Winkelsoort } from '../winkel/indeling/typen';
+import type { Bedienbaar, Hindernis, Plaats, Stand, Vloer, Zitplek } from '../wereld/typen';
 
 export type Pleksoort =
   | 'ingang'
@@ -71,8 +74,24 @@ export interface Stationswinkel {
   geschat: boolean;
   /** De bron geeft geen tijden: we houden de gewone tijden van een stationswinkel aan. */
   tijdGeschat: boolean;
+  /** Dicht is het rolluik beneden. Wie zelf inricht, zet dit ook op de winkelvloer. */
   open: () => boolean;
+  /** Welke werkende winkel hier past, of null als die er niet is. */
+  soort: Winkelsoort | null;
+  /** Kleur van de luifel; geef die als `tint` aan `bouwWinkel`, dan past binnen bij buiten. */
+  tint: string;
+  /** Vrije ruimte binnen: `plek` is het midden van de open voorkant op de vloer, met `hoek` naar binnen. */
+  pand: { plek: Stand; breed: number; diep: number; hoog: number };
 }
+
+/** Wat er in het station gebruikt wordt, met de naam van de klank die erbij hoort in `geluid/soorten`. */
+export type Stationsgebeurtenis = Extract<
+  Soortnaam,
+  | 'knop' | 'kaartje' | 'kaartpiep' | 'kluis' | 'watertap' | 'poortje' | 'winkeldeur' | 'liftbel'
+  | 'wcDeur' | 'slot' | 'spoelen' | 'zeep' | 'kraan' | 'droger'
+>;
+/** `sec` staat er alleen bij wat een tijdje doorloopt, zoals een kraan. */
+export type Luisteraar = (wat: Stationsgebeurtenis, plek: Plaats, sec?: number) => void;
 
 /** Eén regel op de vertrekborden. */
 export interface Vertrekregel {
@@ -96,6 +115,14 @@ export interface Stationswereld {
   liften: Lift[];
   perrons: Stationsperron[];
   winkels: Stationswinkel[];
+  /** Alles wat je kunt aanraken: automaten, paaltjes, liftknoppen, kluisje en watertap. */
+  bedienbaar?: Bedienbaar[];
+  /** Prullenbakken; meld ze bij de afvalboekhouding aan met `zetBak`. */
+  bakken?: Bak[];
+  /** Open vloer waar een schoonmaker kan dweilen, op volgorde van een ronde; geef dit aan `volgendeKlus`. */
+  vloerplekken?: Plaats[];
+  /** Hoor wat er gebruikt wordt en waar, voor het geluid. Geeft terug hoe je stopt met luisteren. */
+  bijGebeurtenis?: (luister: Luisteraar) => () => void;
   /** Openingen in de straat; de grond moet daar ook open zijn. */
   gaten: Punt[][];
   /** Gebouwen op de kaart die dit station zelf tekent; laat de versie van het Kadaster hier weg. */
@@ -114,3 +141,8 @@ export interface Stationswereld {
   beweegt: () => boolean;
   opruimen: () => void;
 }
+
+type Altijd = 'bedienbaar' | 'bakken' | 'bijGebeurtenis' | 'vloerplekken';
+
+/** Een station dat we zelf hebben uitgewerkt, met dingen om te gebruiken; het gewone station heeft die niet. */
+export type UitgewerktStation = Stationswereld & Required<Pick<Stationswereld, Altijd>>;

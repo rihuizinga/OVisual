@@ -6,4 +6,9 @@ export const BRON = {
   kadaster: 'Kadaster (CC BY 4.0)',
   luchtfoto: 'Beeldmateriaal.nl (CC BY 4.0)',
   weer: 'Open-Meteo (CC BY 4.0)',
+  /** Toon dit met `UITLEG_STEMMEN` op elk scherm waar opnames uit `public/stemmen` klinken. */
+  stemmen: 'Stemmen gemaakt met Piper, stem nl_BE-rdh, dataset r-dh/dutch-vl-tts (CC0 1.0)',
 } as const;
+
+export const UITLEG_STEMMEN =
+  'De stemmen zijn door de computer gemaakt. Het zijn geen echte medewerkers of reizigers, en ze zijn niet van NS.';

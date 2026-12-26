@@ -145,6 +145,8 @@ export interface Verslag {
   lastig: string;
   nodig: string;
   straks: string;
+  /** Voor wie `nodig` bedoeld is. Ontbreekt het, dan is het een wens aan een collega. */
+  voor?: 'eigenaar' | 'collega';
 }
 
 /** Het lijstje dat een agent zelf bijhoudt, op volgorde van de agent. */
@@ -164,6 +166,11 @@ export interface Overzicht {
   regels: string[];
 }
 
+export interface Nakijkwerk {
+  tijd: string;
+  onderwerp: string;
+}
+
 export interface Stand {
   gemaakt: string;
   bron: 'live' | 'momentopname';
@@ -173,10 +180,34 @@ export interface Stand {
   verslagen: Verslag[];
   prio: Prio[];
   overzicht?: Overzicht;
+  /** De gezamenlijke computer, waarop deze stand gemaakt is. */
+  computer?: Computer;
+  /** Werk dat op GitHub wordt gecontroleerd en nog niet in de hoofdversie zit. */
+  nagekeken?: Nakijkwerk[];
   /** Lijsten zijn ingekort omdat er te veel nieuws was; de aantallen kloppen. */
   ingekort?: boolean;
   laatjes: Laatje[];
   problemen: Probleem[];
   controle: Controle | null;
   geschiedenis: Meting[];
+}
+
+/** Waar een computer zijn rekenkracht aan besteedt, in vaste namen. */
+export type Werksoort = 'controles' | "schermfoto's maken" | 'app bouwen' | 'looproutes doorrekenen' | 'stemmen maken' | 'overig';
+
+/** Hoe vol een computer is. Alles gemeten. */
+export interface Computer {
+  tijd: string;
+  kernen: number;
+  /** Zoveel programma's wilden gemiddeld tegelijk rekenen, in de laatste minuut. */
+  belasting: number;
+  /** In bytes. */
+  geheugen: { gebruikt: number; totaal: number };
+  schijf: { gebruikt: number; totaal: number };
+  /** Deel van alle rekenkracht, van 0 tot 1. Wat ontbreekt, was vrij. Zonder dit veld is er niet gemeten waarmee. */
+  soorten?: { naam: Werksoort; deel: number }[];
+  /** Zoveel controles wachten op hun beurt. Kan ontbreken als dat niet gemeten is. */
+  rij?: number;
+  /** Metingen van het laatste uur: tijd en belasting. */
+  uur?: [string, number][];
 }

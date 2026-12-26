@@ -18,6 +18,7 @@ export function OverstapKaart({ deel: { vorige, rit, loop }, zonderTrappen, onPl
   const opStation = vorige.soort === 'trein' && rit.soort === 'trein' && vorige.aankomst.halteId === rit.vertrek.halteId;
   const wisselt = opStation && van && naar && van !== naar;
   const { route } = useLooproute(wisselt ? { station: rit.vertrek.halteId, van, naar, zonderTrappen } : null);
+  const metLift = route?.stappen.some(({ soort }) => soort === 'lift');
 
   return (
     <div className={`${styles.overstap} ${styles[oordeel]}`}>
@@ -40,6 +41,9 @@ export function OverstapKaart({ deel: { vorige, rit, loop }, zonderTrappen, onPl
             </li>
           ))}
         </ol>
+      )}
+      {opStation && zonderTrappen && van !== naar && (
+        <p><span>{metLift ? 'Of de lift nu werkt, weten we niet.' : 'Of hier een lift is, weten we niet.'}</span></p>
       )}
       <div className={styles.acties}>
         {opStation && <button type="button" onClick={onPlattegrond}>{route ? 'Route op plattegrond' : 'Plattegrond'}</button>}

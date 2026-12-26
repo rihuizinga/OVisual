@@ -103,7 +103,7 @@ export default [
 
   gesprek('terug-uit-finland', { over: 'ontmoeting', titel: 'Wat er met de wol gebeurde', als: { na: 'naar-finland' } }, {
     begin: ['blij', 'Kijk naar mijn voeten. Niet schrikken.', {
-     'Wat een sokken!': 'sokken', 'Zijn dat rendieren?': 'sokken',
+     'Wat een sokken!': 'sokken', 'Zijn dat rendieren?': 'rendier',
       'Is dat de wol?': ['sokken', 'Je hebt het onthouden! Ja, dat is de wol.'] }],
     sokken: ['blij', "Hij breit dus! Een man van twee meter, houthakkershemd, handen als kolenschoppen. En dan zo'n fijn steekje.", {
      'En schaken?': 'schaken', 'Waar praatten jullie over?': 'praten' }],
@@ -137,6 +137,14 @@ export default [
     eindzet: ['blij',
       'Op een kaart. Er stond geen zet op, alleen: dank je. In het Nederlands. Ik zag hem gewoon zitten, met dat woordenboek.',
       { weerzien: 'Hij schreef terug. Eén woord: sokken? Ik heb hem een foto van mijn voeten gestuurd. Die hangt nu bij hen in de gang.' }],
+    rendier: ['blij', 'Dat dacht ik ook! Maar hij zei: nee, dat is mijn buurman met een ladder. Kijk maar goed, daar zit zijn pet.', {
+     'Hij breit zijn buren?': 'buren', 'Een buurman met een gewei.': 'buren2' }],
+    buren: ['blij',
+      'De hele straat! Er wonen vier mensen in de straat. Dus hij heeft precies genoeg sokken gebreid en nu begint hij aan de honden.', {
+     'Waar hadden jullie het over?': 'praten', 'Hebben jullie ook geschaakt?': 'schaken' }],
+    buren2: ['neutraal',
+      'Ze hebben er samen over vergaderd, die twee. Aan de keukentafel, met een vergrootglas. Het blijft een ladder. Dat staat nu vast.', {
+     'Waar praatte jij met hem over?': 'praten', 'En was er nog tijd om te schaken?': 'schaken' }],
   }),
 
   gesprek('vouwfiets-garage', { over: 'dagelijks', titel: 'Zaterdagen in de garage met zijn zoon', als: { na: 'vouwfiets/eindleer' } }, {
@@ -151,7 +159,7 @@ export default [
      'Wat doen jullie na het klokken?': 'daarna', 'Dat zegt genoeg.': 'praat' }],
     praat: ['neutraal',
       'Over de ketting. En vorige week, met zijn rug naar me toe, zei hij: ik ga samenwonen, pa. En ik zei: geef de olie eens.', {
-     'Dat was alles?': 'olie', 'Au.': 'olie' }],
+     'Dat was alles?': 'olie', 'Au.': 'au' }],
     daarna: ['blij', "Tosti's. Op het deksel van de werkbank, met het strijkijzer van mijn vrouw. Ze weet het niet. Ze ruikt het wel.", {
      'Laat je nooit pakken.': 'eindtosti', 'Is er nog iets gebeurd?': 'praat' }],
     olie: ['verdrietig', 'Hij gaf de olie. En ik stond daar en ik dacht: zeg iets, man. Maar mijn mond zat dicht als een zadelklem.', {
@@ -168,5 +176,11 @@ export default [
       { weerzien: 'Ik heb het gezegd. Hij zei: ik kom toch elke zaterdag, pa. En toen gaf ík de olie.' }],
     eindvader: ['neutraal', 'Zijn schroevendraaier. Met dat houten handvat. Ja. Die hoort in een keukenla bij jonge mensen.',
       { weerzien: 'Hij heeft er een plank mee opgehangen. Scheef. Hij stuurde een foto. Ik heb gezegd: mooi. En dat was hij ook.' }],
+    au: ['verdrietig', 'Ja. Au. Dat zei hij trouwens nooit, au.',
+      'Hij heeft een keer een duim tussen de klem gehad en geen kik gegeven. Dat heeft hij van mij.', {
+     'Dat is niet iets om door te geven.': 'kik', 'En wat gebeurde er toen, met die olie?': 'olie' }],
+    kik: ['neutraal', 'Nee. Dat zei zijn moeder toen ook, met een pleister in haar hand.',
+      'Die plakte ze op zijn duim en daarna plakte ze er een op mijn mond.', {
+     'Haal die pleister er nu maar af.': 'zeggen', 'Hij weet het vast wel.': 'weet' }],
   }),
 ];

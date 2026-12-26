@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
+import { maakNavigatie } from '../navigatie';
 import { STIL } from './bediening';
 import { maakSpeler, type Spelerwereld } from './speler';
-import type { Navigatie, Plaats } from './typen';
+import type { Navigatie, Plaats, Vloer } from './typen';
 
 /** Een perron van 10 meter breed langs de x-as; ernaast ligt het spoor. */
 const navigatie: Navigatie = {
@@ -38,6 +39,39 @@ test('volgt een route, en stopt daarmee zodra je zelf stuurt', () => {
   speler.volg([{ x: 30, y: 1, z: 0 }]);
   speel(speler, 0.2, vooruit);
   expect(speler.onderweg()).toBe(false);
+});
+
+test('draait zich in stilstand naar een bord', () => {
+  const speler = maakSpeler(begin);
+  speler.kijkNaar(1.5);
+  expect(speel(speler, 2).hoek).toBeCloseTo(1.5);
+});
+
+test('geeft een route op als er een muur staat', () => {
+  const speler = maakSpeler(begin);
+  speler.volg([{ x: 0, y: 1, z: 40 }, { x: 5, y: 1, z: 40 }]);
+  speel(speler, 20);
+  expect(speler.onderweg()).toBe(false);
+});
+
+test('neemt de lift op een route zonder trappen', () => {
+  const vlak = (x: number): Vloer['vlak'] => [[x, 0], [x + 6, 0], [x + 6, 6], [x, 6]];
+  const vloer = (id: string, soort: Vloer['soort'], hoogte: number, x: number): Vloer =>
+    ({ id, soort, hoogte: () => hoogte, vlak: vlak(x) });
+  const cabine: Vloer['vlak'] = [[6, 2], [8, 2], [8, 4], [6, 4]];
+  const metLift = maakNavigatie({
+    vloeren: [
+      vloer('beneden', 'hal', 0, 0), vloer('boven', 'hal', 6, 8),
+      { ...vloer('lift:a:0', 'lift', 0, 0), vlak: cabine }, { ...vloer('lift:a:1', 'lift', 6, 0), vlak: cabine },
+    ],
+  });
+  const speler = maakSpeler({ x: 2, y: 0, z: 3, hoek: 0 });
+  const route = metLift.route(speler.stand(), { x: 12, y: 6, z: 3 }, { zonderTrappen: true });
+  expect(route).not.toBeNull();
+  speler.volg(route!);
+  const { x, y } = speel(speler, 25, STIL, 5, { ...wereld, navigatie: metLift });
+  expect(y).toBeCloseTo(6);
+  expect(x).toBeCloseTo(12, 0);
 });
 
 test('uitzoomen laat je opstijgen, inzoomen zet je weer veilig neer', () => {

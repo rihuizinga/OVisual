@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { Halte } from '@/services/ov/types';
 import { ZoekScherm } from './ZoekScherm';
@@ -136,4 +136,38 @@ test('onthoudt dat iemand geen trappen kan nemen', async () => {
 
   render(<ZoekScherm onZoek={vi.fn()} />);
   expect(screen.getByRole('button', { name: /^Reisopties: .*trappen/i })).toBeTruthy();
+});
+
+const typ = (label: string, tekst: string) => fireEvent.change(screen.getByRole('combobox', { name: label }), { target: { value: tekst } });
+
+test('neemt een precies getypte naam aan zonder tik op de lijst', async () => {
+  const onZoek = vi.fn();
+  render(<ZoekScherm onZoek={onZoek} />);
+  typ('Van', 'delft');
+  typ('Naar', 'utrecht centraal');
+  fireEvent.click(screen.getByRole('button', { name: 'Zoek reis' }));
+  await waitFor(() => expect(onZoek).toHaveBeenCalledOnce());
+  expect(onZoek.mock.calls[0]![0]).toMatchObject({ van: { id: 'dt' }, naar: { id: 'ut' } });
+  expect(waarde('Naar')).toBe('Utrecht Centraal');
+});
+
+test('laat de keuzes zien als een naam meer dan één halte kan zijn', async () => {
+  const onZoek = vi.fn();
+  render(<ZoekScherm onZoek={onZoek} />);
+  typ('Van', 'delft');
+  typ('Naar', 'utrecht');
+  fireEvent.blur(screen.getByRole('combobox', { name: 'Naar' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Zoek reis' }));
+  await screen.findByText('Welke bedoel je? Kies uit de lijst.');
+  expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Naar' }));
+  expect(await screen.findByRole('option', { name: /Utrecht Overvecht/ })).toBeTruthy();
+  expect(onZoek).not.toHaveBeenCalled();
+});
+
+test('zegt het als niemand de naam kent, en zet je bij het foute veld', async () => {
+  render(<ZoekScherm onZoek={vi.fn()} />);
+  typ('Van', 'qwerty');
+  fireEvent.click(screen.getByRole('button', { name: 'Zoek reis' }));
+  expect(await screen.findByText('Deze naam kennen we niet. Kijk of hij klopt.')).toBeTruthy();
+  expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Van' }));
 });

@@ -40,13 +40,14 @@ function lichtBuiten({ scene, nevel, zon, hemel, zonkant }: Lichtbron, sfeer: Sf
   scene.background = null;
   nevel.color.copy(sfeer.horizon).lerp(sfeer.boven, 0.35);
   [nevel.near, nevel.far] = sfeer.nevel;
-  scene.environmentIntensity = 0.55;
+  // De lucht is blauw, maar het licht dat van straat en gevels terugkomt niet: samen is schaduw bijna neutraal.
+  scene.environmentIntensity = 0.3;
   zon.color.copy(sfeer.licht);
   zon.intensity = sfeer.lichtsterkte;
   zon.shadow.intensity = 1;
-  hemel.color.copy(sfeer.boven).lerp(sfeer.horizon, 0.6).lerp(new THREE.Color('#ffffff'), 0.25);
-  hemel.groundColor.set('#57504c');
-  hemel.intensity = sfeer.hemelsterkte * 1.25;
+  hemel.color.copy(sfeer.boven).lerp(sfeer.horizon, 0.55).lerp(new THREE.Color('#fff8ee'), 0.55);
+  hemel.groundColor.set('#6f675e');
+  hemel.intensity = sfeer.hemelsterkte * 1.35;
   zonkant.copy(sfeer.zon);
 }
 

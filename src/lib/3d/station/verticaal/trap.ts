@@ -2,7 +2,9 @@ import type { Punt } from '../../spoor/spoorpad';
 import type { Bouwplaats } from '../basis/bouwplaats';
 import { doos, stang, type Verf, type Vorm } from '../basis/vormen';
 import { STAAL } from '../onderdelen/verven';
+import { legNoppen } from '../onderdelen/geleiding';
 import { hoogteOp, kast, maakBegaanbaar, meet, schuin, zetNeer, type Helling, type Loop } from './helling';
+import { traptrede, verdeel } from './trede';
 
 export interface Trap extends Helling {
   /** Plat stuk halverwege: begin en eind, gemeten vanaf de bovenrand. */
@@ -10,8 +12,6 @@ export interface Trap extends Helling {
   trede?: Verf;
   wang?: Verf;
 }
-
-const OPTREDE_M = 0.172;
 
 /** Verdeelt de hoogte over de schuine stukken, zodat elke trede even hoog is. */
 export function trapLoop({ yBoven, yOnder, bordes }: Pick<Trap, 'yBoven' | 'yOnder' | 'bordes'>, lengte: number): Loop {
@@ -39,8 +39,7 @@ function treden(loop: Loop, breed: number, trede: Verf): Vorm[] {
       vormen.push(doos([breed, 0.16, w1 - w0 + 0.02], [0, y0 - 0.16, (w0 + w1) / 2], trede));
       return;
     }
-    const aantal = Math.max(2, Math.round((y0 - y1) / OPTREDE_M));
-    const [diep, hoog] = [(w1 - w0) / aantal, (y0 - y1) / aantal];
+    const { aantal, diep, hoog } = verdeel([w0, y0], [w1, y1]);
     for (let k = 0; k < aantal; k++) {
       const [z, y] = [w0 + k * diep, y0 - (k + 1) * hoog];
       vormen.push(doos([breed, 0.045, diep + 0.03], [0, y - 0.045, z + diep / 2 + 0.01], trede));
@@ -87,8 +86,11 @@ export function bouwTrap(plaats: Bouwplaats, trap: Trap): Punt[] {
     ...schuin(loop, 0, breed - 0.05, 0.05, -0.29, wang),
   ]);
   glasOpzij(plaats, loop, breed / 2, naar);
+  const [half, eind] = [breed / 2 - 0.08, lengte + 0.3];
+  legNoppen(plaats, trap.yBoven, [naar(-half, -0.9), naar(half, -0.9), naar(half, -0.3), naar(-half, -0.3)]);
+  legNoppen(plaats, trap.yOnder, [naar(-half, eind), naar(half, eind), naar(half, eind + 0.6), naar(-half, eind + 0.6)]);
   kast(plaats, trap, loop, { ...wang, kleur: '#9aa0a5' });
-  return maakBegaanbaar(plaats, trap, loop, 'trap');
+  return maakBegaanbaar(plaats, trap, loop, { soort: 'trap', trede: (weg) => traptrede(loop, weg) });
 }
 
 /** Glasplaten naast een trap of roltrap. */

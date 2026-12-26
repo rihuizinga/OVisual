@@ -1,8 +1,10 @@
 import { afstandKm, afstandM } from '../src/lib/afstand.ts';
 import type { Coordinaat, Halte, Reis, Vervoersoort } from '../src/services/ov/types.ts';
-import { naamVanHalte, noemtHeleWoorden, plekVanHalte, zoekHaltes } from './haltes/zoekHaltes.ts';
+import { verbeter } from './haltes/typefout.ts';
+import { haltesInWijk } from './haltes/wijken.ts';
+import { halteWoorden, naamVanHalte, noemtHeleWoorden, plekVanHalte, zoekHaltes } from './haltes/zoekHaltes.ts';
 import { planReizen, type Reisverzoek } from './ns/reizen.ts';
-import { haalStations, zoekStations } from './ns/stations.ts';
+import { haalStations, vertaal, zoekStations } from './ns/stations.ts';
 import { woorden } from './woorden.ts';
 import { planOv, type Plek } from './transitous/plan.ts';
 
@@ -29,8 +31,17 @@ export function mengHaltes(tekst: string, stations: Halte[], haltes: Halte[]): H
 }
 
 export async function zoekAlles(tekst: string): Promise<Halte[]> {
-  const stations = zoekStations(await haalStations(), tekst).slice(0, MAX_STATIONS);
-  return mengHaltes(tekst, stations, zoekHaltes(tekst, MAX_HALTES));
+  const stations = await haalStations();
+  const zoek = (woord: string) =>
+    mengHaltes(vertaal(woord), zoekStations(stations, woord).slice(0, MAX_STATIONS), zoekHaltes(woord, MAX_HALTES));
+  const gevonden = zoek(tekst);
+  if (gevonden.length > 0) return gevonden;
+  const inWijk = await haltesInWijk(tekst, MAX_HALTES);
+  if (inWijk.length > 0) return inWijk;
+  const getypt = woorden(tekst);
+  const bekend = halteWoorden(stations.filter(({ land }) => land === 'NL').map(({ namen }) => namen.lang));
+  const verbeterd = verbeter(getypt, bekend).join(' ');
+  return verbeterd === getypt.join(' ') ? [] : zoek(verbeterd);
 }
 
 /** Een code als UT; haltes hebben een plek als naam. */

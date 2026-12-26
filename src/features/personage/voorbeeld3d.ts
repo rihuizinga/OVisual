@@ -1,0 +1,93 @@
+import * as THREE from 'three';
+import { magBewegen } from '@/lib/beweging';
+import { filmischeSfeer } from '@/lib/3d/licht/sfeer';
+import { maakToneel, type Toneel } from '@/lib/3d/omgeving/toneel';
+import { maakPersonages } from '@/lib/3d/personage/personages';
+import type { Uiterlijk } from '@/lib/3d/personage/uiterlijk';
+
+/** Schuin van voren is een gezicht het best te zien. */
+const SCHUIN = Math.PI - 0.4;
+const BLIJ_SEC = 1.6;
+const HALVE_HOEK = THREE.MathUtils.degToRad(25);
+
+function richtIn(toneel: Toneel) {
+  const vloer = new THREE.Mesh(
+    new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2),
+    new THREE.MeshStandardMaterial({ color: '#a39d92', roughness: 0.95 }),
+  );
+  vloer.receiveShadow = true;
+  toneel.scene.add(vloer);
+  const sfeer = filmischeSfeer({ hoogte: 24, azimut: 215 }, null);
+  toneel.zetHemel(sfeer);
+  toneel.zetLicht(sfeer, false);
+  toneel.belicht(new THREE.Vector3());
+  toneel.zetOndergronds(true);
+  // Draaien doen we zelf; omhoog en omlaag vegen blijft gewoon scrollen.
+  toneel.bediening.enabled = false;
+  toneel.renderer.domElement.style.touchAction = 'pan-y';
+  toneel.camera.near = 0.1;
+  toneel.camera.updateProjectionMatrix();
+}
+
+/** Waar de camera staat om je helemaal, of alleen je hoofd, te zien. */
+function camerastand(lengte: number, dichtbij: boolean, verhouding: number) {
+  const hoog = dichtbij ? 0.52 : lengte * 1.18;
+  const breed = dichtbij ? 0.4 : 1.15;
+  const afstand = Math.max(hoog, breed / verhouding) / 2 / Math.tan(HALVE_HOEK);
+  return { afstand: afstand + (dichtbij ? 0.1 : 0.25), hoogte: dichtbij ? lengte * 0.925 : lengte * 0.5 };
+}
+
+/** Je personage in het klein, dat ademt, om zich heen kijkt en blij is met iets nieuws. */
+export function maakVoorbeeld(canvas: HTMLCanvasElement, begin: Uiterlijk) {
+  const figuur = maakPersonages([begin]);
+  let [lengte, hoek, dichtbij, blij] = [begin.lijf.lengte, SCHUIN, false, 0];
+  let vorige = performance.now();
+  const nu = { afstand: 3, hoogte: 1 };
+
+  const zet = (sec: number) => {
+    blij = Math.max(0, blij - sec);
+    figuur.zet(0, { x: 0, y: 0, z: 0, hoek, snelheid: 0, gebaar: 'staan', gezicht: blij > 0 ? 'blij' : 'neutraal' }, sec);
+  };
+  const richtCamera = (deel: number) => {
+    const doel = camerastand(lengte, dichtbij, toneel.camera.aspect);
+    nu.afstand += (doel.afstand - nu.afstand) * deel;
+    nu.hoogte += (doel.hoogte - nu.hoogte) * deel;
+    toneel.camera.position.set(0, nu.hoogte + nu.afstand * 0.06, nu.afstand);
+    toneel.camera.lookAt(0, nu.hoogte, 0);
+  };
+  const toneel = maakToneel(canvas, {
+    beweegt: magBewegen,
+    bijBeeld() {
+      const tijd = performance.now();
+      const sec = Math.min(0.1, (tijd - vorige) / 1000);
+      vorige = tijd;
+      const beweegt = magBewegen();
+      zet(beweegt ? sec : 1);
+      richtCamera(beweegt ? 1 - Math.exp(-sec * 7) : 1);
+      figuur.klaar(toneel.camera.position);
+    },
+  });
+  richtIn(toneel);
+  toneel.scene.add(figuur.groep);
+
+  return {
+    kleed(uiterlijk: Uiterlijk) {
+      figuur.zetUiterlijk(0, uiterlijk);
+      lengte = uiterlijk.lijf.lengte;
+      blij = BLIJ_SEC;
+      toneel.vraagBeeld();
+    },
+    kijkNaar(gezicht: boolean) {
+      dichtbij = gezicht;
+      toneel.vraagBeeld();
+    },
+    draai(radialen: number) {
+      hoek += radialen;
+      toneel.vraagBeeld();
+    },
+    opruimen() {
+      figuur.opruimen();
+      toneel.opruimen();
+    },
+  };
+}

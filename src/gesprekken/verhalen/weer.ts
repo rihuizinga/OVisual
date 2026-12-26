@@ -54,7 +54,7 @@ export default [
      'Juli, zonder twijfel.': 'juli', 'Oktober.': 'oktober', 'Ook maart. Met een sjaal.': 'oktober' }],
     drinken: ['neutraal', 'Water, ja ja. Dat vraagt de buurvrouw ook, elke dag om tien uur.',
       'Ze klopt met een lege fles tegen de muur en dan moet ik terugkloppen.', {
-     'Wat goed van haar.': 'buurvrouw', 'En als je niet klopt?': ['buurvrouw', 'Dat heb ik één keer gedaan. Ik stond onder de douche.'] }],
+     'Wat goed van haar.': 'buurvrouw', 'En als je niet klopt?': 'klopniet' }],
     juli: ['boos', 'Dan kunnen wij nooit trouwen. Jij wil de ramen open en ik de gordijnen dicht.', {
      'Compromis: een ventilator.': 'ventilator',
       'Gelukkig hoeft dat ook niet.': ['ventilator', 'Nou zeg. Je had best even mogen twijfelen. Ik heb een ventilator, hoor.'] }],
@@ -84,6 +84,12 @@ export default [
       { weerzien: 'De ventilator is ermee gestopt. Het is zo stil nu. Ik zit soms hardop te praten, voor het evenwicht.' }],
     eindfles: ['blij', 'Dat wordt een mooie taal, zo. Eén tik is: leef je. Twee tikken is: heb je thee. Drie moet je niet doen.',
       { weerzien: 'Ik tikte laatst een fles leeg, per ongeluk. Iedereen kwam uit zijn huis. Heel de galerij. Het werd een feest.' }],
+    klopniet: ['neutraal', 'Dat heb ik één keer gedaan. Ik stond onder de douche. Toen ik eruit kwam, stond zij in de gang. Met een emmer.',
+      { 'Een volle emmer?': 'emmer', 'Hoe kwam ze binnen?': 'buurvrouw' }],
+    emmer: ['blij', 'Een volle. Voor het geval ik op de grond lag. Ik lag niet op de grond. Ze heeft hem tóch gegooid. Van schrik.', {
+     'Dat was vast heerlijk koel.': 'eindemmer', 'Wat een buurvrouw.': 'buurvrouw' }],
+    eindemmer: ['blij', 'Het was het beste moment van die hele week. Dat heb ik haar nooit gezegd, want dan doet ze het weer.',
+      { weerzien: 'Ik heb vanochtend per ongeluk niet geklopt. Ik sta al een kwartier klaar in de gang.' }],
   }),
 
   gesprek('eerste-sneeuw',
@@ -182,7 +188,7 @@ export default [
      'Ik had ook voor de hoed gejuicht.': 'loslaten', 'Betekent hij veel voor je?': 'duur' }],
     duur: ['neutraal', 'Tien gulden, op een markt in 1981. Ik kreeg er mijn vrouw bij.',
       'Ze zei: die staat u niet. En ik zei: komt u dan een betere uitzoeken.', {
-     'En kwam ze?': 'vrouw', 'Dat is een heel goede zin.': ['vrouw', 'Ik had er meteen spijt van. Zij niet.'] }],
+     'En kwam ze?': 'vrouw', 'Dat is een heel goede zin.': 'zin' }],
     vrouw: ['blij', 'Ze heeft een uur gezocht. En toen zei ze: nee, neem deze toch maar, nu ben ik eraan gewend.',
       'Zo is het ook met mij gegaan, zegt ze.', { 'Wat gaat ze zeggen als hij weg is?': 'zeggen', 'Dan móét hij terug.': 'terug' }],
     loslaten: ['neutraal', 'Misschien heeft hij gelijk. Vijfenveertig jaar op hetzelfde hoofd, dan wil je ook weleens wat.',
@@ -201,6 +207,12 @@ export default [
       { weerzien: 'Mijn vrouw had hem binnen twintig minuten. In een heg. Ze zei alleen: hij staat je nog steeds niet.' }],
     eindnummer: ['blij', 'O, dat zijn aardige mensen, denk ik. Kunnen die hem mooi dragen. Tot ze ook iemand op een markt tegenkomen.',
       { weerzien: 'Die mensen van ons oude nummer belden! Of het onze hoed was. We gaan er zondag koffiedrinken.' }],
+    zin: ['neutraal', 'Ik had er meteen spijt van. Ik was zestig kilo en ik had puisten.',
+      'En zij keek me aan, van onder naar boven, heel langzaam, tot aan die hoed.', {
+     'En toen?': 'keur', 'Maar ze ging mee zoeken.': 'vrouw' }],
+    keur: ['blij',
+      'Toen zei ze: het is niet de hoed. En ik stond daar, met mijn tien gulden. Ik wist niet of ik moest lachen of naar huis moest.', {
+     'En toch ging ze zoeken?': 'vrouw', 'Die hoed mag dus nooit zoekraken.': 'terug' }],
   }),
 
   gesprek('zon-na-de-winter',

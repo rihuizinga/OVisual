@@ -168,6 +168,17 @@ function controlezin({ controle }: Stand): string {
   return `<p>${datum(tijd)}: ${tests}, ${aantal(typefouten)} typefouten en ${aantal(lintfouten)} afspraken niet gevolgd.</p>`;
 }
 
+const nakijkblok = ({ nagekeken = [] }: Stand): string =>
+  nagekeken.length === 0
+    ? ''
+    : blok(
+        'Wordt nagekeken',
+        `<p class="leeg">Dit is klaar en gaat na een controle op GitHub naar de hoofdversie.</p>${lijst(
+          nagekeken.map(({ tijd, onderwerp }) => `${veilig(onderwerp)} <small>${datum(tijd)}</small>`),
+          '',
+        )}`,
+      );
+
 export function bordPaneel(stand: Stand, standen: Werkstand[], [moment, gelezen]: [number, number]): Paneel {
   const nu = standen.map(
     ({ rol, taak, bord, laatst }) => `<b>${veilig(rol)}</b>: ${veilig(taak.omschrijving)}
@@ -182,7 +193,7 @@ export function bordPaneel(stand: Stand, standen: Werkstand[], [moment, gelezen]
   const kort = stand.ingekort
     ? '<p class="leeg">Er is veel nieuws. Daarom zijn sommige lijsten ingekort; de aantallen kloppen wel.</p>'
     : '';
-  const uitleg = `${kort}<p class="leeg">"Vertrokken" betekent: klaar en overgenomen in de hoofdversie. 
+  const uitleg = `${kort}<p class="leeg">"Klaar" betekent: werk ingeleverd. "Vraag aan jou": alleen jij kunt dit beslissen.
     "Onbekend": meer dan tien minuten niets gehoord.</p>`;
   return {
     kop: 'Vertrekbord',
@@ -190,6 +201,7 @@ export function bordPaneel(stand: Stand, standen: Werkstand[], [moment, gelezen]
       overzichtBlok(stand.overzicht, moment, gelezen) +
       blok('Taken', lijst(nu, 'Nog geen taken.')) +
       uitleg +
+      nakijkblok(stand) +
       blok('Laatste controle', controlezin(stand)) +
       blok('Eerder afgerond', lijst(eerder, 'Nog geen.')),
   };

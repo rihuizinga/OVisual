@@ -103,6 +103,8 @@ function maakKeuze({ dingen, speler, navigatie, zichtbaar }: Required<Pick<Opzet
     ververs(snelheid: number) {
       rustig = speler.bezig() === 'lopen' && !speler.onderweg() && snelheid <= RENT_MS;
       if (speler.bezig() === 'zitten') return void ([ding, gekozen] = [dingen().find(({ id }) => id === OPSTAAN) ?? null, false]);
+      // Net opgestaan: 'Sta op' slaat nergens meer op.
+      if (ding?.id === OPSTAAN) [ding, gekozen] = [null, false];
       const loopt = speler.bezig() === 'lopen';
       // Wat er niet meer is, zoals opstaan als je al staat, laat je los.
       // Een ding kan ook andere knoppen krijgen, zoals het rek waar je net een fiets uit huurde.

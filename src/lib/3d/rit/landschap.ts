@@ -4,7 +4,8 @@ import { maakMaterialen } from '../spoor/materialen';
 import { maakProjectie } from '../spoor/wereld';
 import type { Baan } from './baan';
 import { BLOK_M, bouwBlok, type Blok } from './bouwBlok';
-import { bouwTunnel } from './tunnel';
+import { bouwTunnel } from './tunnel/bouwTunnel';
+import { donkerBij, type Tunnelstuk } from './tunnel/licht';
 import type { Stationslader } from './stations';
 import { maakVerte, type Landschapsdoek } from './verte';
 import { maakVervager } from './vervagen';
@@ -20,16 +21,17 @@ interface Opzet {
   begin: number;
   bijVerschuiving?: (verschil: THREE.Vector3) => void;
   /** Stukken van de baan die onder de grond liggen. */
-  tunnels?: readonly { van: number; tot: number }[];
+  tunnels?: readonly Tunnelstuk[];
 }
+
+const ligtInTunnel = (tunnels: readonly Tunnelstuk[]) => (langs: number) => tunnels.some(({ van, tot }) => langs > van && langs < tot);
 
 /** Spoor, stations en omgeving rond een rijdende trein; wat ver weg is wordt opgeruimd. */
 export function maakLandschap({ toneel, baan, stations, begin, bijVerschuiving, tunnels = [] }: Opzet) {
   const materialen = maakMaterialen();
   const vervaag = maakVervager([materialen.paal, materialen.lamp]);
   const blokken = new Map<number, Blok>();
-  const buizen = tunnels.map(({ van, tot }) => bouwTunnel(baan, van, tot));
-  const inTunnel = (langs: number) => tunnels.some(({ van, tot }) => langs > van && langs < tot);
+  const [buizen, inTunnel] = [tunnels.map((stuk) => bouwTunnel(baan, stuk, begin)), ligtInTunnel(tunnels)];
   const alles = () => [...blokken.values(), ...buizen, ...stations.zichtbaar()];
   let gloed = 0;
   const verte = maakVerte(toneel, baan, begin, (verschil) => {
@@ -60,9 +62,8 @@ export function maakLandschap({ toneel, baan, stations, begin, bijVerschuiving, 
     // Hoogstens één blok per beeld, dan blijft de beweging vloeiend.
     for (let nummer = eerste; nummer <= laatste; nummer++) {
       if (blokken.has(nummer)) continue;
-      const blok = bouwBlok(baan, nummer, materialen, toneel.vraagBeeld, inTunnel);
-      blokken.set(nummer, blok);
-      return voegToe(blok);
+      blokken.set(nummer, bouwBlok(baan, nummer, materialen, toneel.vraagBeeld, inTunnel));
+      return voegToe(blokken.get(nummer)!);
     }
   }
 
@@ -73,14 +74,17 @@ export function maakLandschap({ toneel, baan, stations, begin, bijVerschuiving, 
     vervaag,
     ververs: verte.gebouwen.ververs,
     midden: verte.midden,
+    /** Hoe donker het daar buiten de trein is: 1 in een tunnel. */
+    donker: (langs: number) => donkerBij(langs, tunnels),
     plekOp: (langs: number) => verte.stuk().plekOp(langs),
     zorgVoor(langs: number) {
       verte.schuifMee(langs);
-      zorgVoorBlokken(langs);
+      if (!buizen.some((buis) => buis.verder())) zorgVoorBlokken(langs);
       stations.zorgVoor(langs, materialen, voegToe);
     },
     zetLampen(sterkte: number) {
       gloed = sterkte;
+      for (const buis of buizen) buis.zetDag(1 - sterkte);
       verte.gebouwen.zetLampen(sterkte);
       zetGloed(toneel.scene, sterkte);
     },

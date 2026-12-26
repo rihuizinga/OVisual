@@ -6,7 +6,8 @@ import type { Haltetrein, Meerijder } from './haltetrein';
 import { maakHandbereik } from './handbereik';
 import { kiesTreinen } from './kiesTreinen';
 import type { Bezet } from './bezetting';
-import type { Aankomst } from './onderweg';
+import type { Aankomst } from '../meerijden/onderweg';
+import { maakVertrekbeeld } from '../meerijden/uitrit';
 import { maakSporen, type Treinopzet } from './sporen';
 
 /** Verder van het station laden we geen treinen. */
@@ -45,12 +46,12 @@ export function maakTreinen(opzet: Treinopzet) {
   const meld: Haltemelding = (...melding) => luisteraars.forEach((luister) => luister(...melding));
   const sporen = maakSporen(opzet, () => nu);
   const { groep, bezet, isBezet } = sporen;
+  const uit = maakVertrekbeeld(opzet.station.basis, groep, opzet.toneel);
   const treinen = () => bezet.flatMap(({ halte }) => (halte ? [halte.stand] : []));
 
   function kijk() {
     if (nu - gekeken < KIJK_MS || vertrekken.length === 0 || Math.hypot(ik.x, ik.z) > DICHTBIJ_M) return;
-    gekeken = nu;
-    begonnen ||= nu;
+    [gekeken, begonnen] = [nu, begonnen || nu];
     for (const komend of kiesTreinen(vertrekken.filter(({ rit }) => sporen.kan(rit)), nu, isBezet)) sporen.laad(komend, nu === begonnen);
   }
 
@@ -60,6 +61,7 @@ export function maakTreinen(opzet: Treinopzet) {
     const mee = plek.halte.stap(sec, nu, plek.verwacht, ik, mensen);
     plek.wacht?.(stand, meld);
     zetVloer(plek, stand, opzet.navigatie);
+    if (stand.ikBinnen) uit.stap(sec, stand, plek.halte.baan, mee.find(({ wie }) => wie === null)?.plaats ?? ik);
     if (stand.fase === 'weg' && stand.langs > UIT_BEELD_M) sporen.rijdUit(plek, stand.langs, mee.find(({ wie }) => wie === null)?.plaats);
     return mee;
   }
@@ -85,6 +87,7 @@ export function maakTreinen(opzet: Treinopzet) {
       const mee = [...bezet].flatMap((plek) => stap(plek, sec, mensen));
       // Reed je mee, dan tellen knoppen en stoelen vanaf je nieuwe plek.
       ik = mee.find(({ wie }) => wie === null)?.plaats ?? ik;
+      if (!treinen().some(({ ikBinnen }) => ikBinnen)) uit.weg();
       return mee;
     },
     /**

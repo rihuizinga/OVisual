@@ -105,7 +105,7 @@ test('huren, over de helling naar buiten, fietsen, neerzetten, terugvinden en in
   expect(fiets.rijdt()).toBe(true);
   expect(kijker.zoom()).toBeLessThan(20);
   doe(delft, 'bel');
-  expect(geluid.mock.lastCall![0]).toBe('fietsbel');
+  expect(geluid.mock.lastCall![0]).toBe('bel');
 
   for (let t = 0; t < 2; t += SEC) fiets.ververs(SEC, { ...STIL, vooruit: fiets.ververs(0, STIL, 0)!.snelheid > 0.1 ? -1 : 0 }, 0);
   doe(delft, 'af');

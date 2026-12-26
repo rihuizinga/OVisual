@@ -45,7 +45,11 @@ function isVast({ x, y, z }: Plaats, { dicht, hoogtes }: Omgeving): boolean {
 /** Loopt van het hoofd naar de camera en stopt voor de eerste muur, trein of het plafond. */
 export function vrijeAfstand(hoofd: Plaats, richting: Plaats, gewenst: number, omgeving: Omgeving): number {
   for (let ver = VOETSTAP_M; ver < gewenst + MARGE_M; ver += VOETSTAP_M) {
-    if (isVast(langs(hoofd, richting, ver), omgeving)) return Math.max(0, ver - VOETSTAP_M - MARGE_M);
+    if (!isVast(langs(hoofd, richting, ver), omgeving)) continue;
+    // De hoek van een kast is soms smaller dan een voetstap; eindig daar niet middenin.
+    let vrij = ver - VOETSTAP_M - MARGE_M;
+    while (vrij > 0 && isVast(langs(hoofd, richting, vrij), omgeving)) vrij -= MARGE_M / 2;
+    return Math.max(0, vrij);
   }
   return gewenst;
 }
@@ -110,6 +114,9 @@ function staatErvoor(hoofd: Plaats, richting: Plaats, ver: number, laag: readonl
   return false;
 }
 
+/** Verder omhoog dan dit alleen als je dan ook echt ruimte krijgt; anders kijk je op je eigen kruin en zie je alleen stoeptegels. */
+const HOOG_ZONDER_RUIMTE = 0.3;
+
 /** Hoeveel de camera omhoog moet om genoeg ruimte te hebben, zoals op een trap met een muur of een plantenbak achter je. */
 export function zoekUitwijk(hoofd: Plaats, kijk: Kijkrichting, helling: number, gewenst: number, omgeving: Omgeving): number {
   let [beste, meest] = [0, -1];
@@ -118,7 +125,7 @@ export function zoekUitwijk(hoofd: Plaats, kijk: Kijkrichting, helling: number, 
     const vrij = ruimteAchter(hoofd, richting, gewenst, omgeving);
     if (omgeving.laag && staatErvoor(hoofd, richting, vrij, omgeving.laag)) continue;
     if (vrij >= Math.min(gewenst, RUIM_M)) return extra;
-    if (vrij > meest + 0.2) [beste, meest] = [extra, vrij];
+    if (extra <= HOOG_ZONDER_RUIMTE && vrij > meest + 0.2) [beste, meest] = [extra, vrij];
   }
   return beste;
 }
@@ -180,6 +187,8 @@ export function maakVolgcamera(camera: THREE.PerspectiveCamera) {
   return {
     /** Spring meteen naar de nieuwe plek, bijvoorbeeld na het laden. */
     las: () => void (eerste = true),
+    /** Je bent in één keer op een andere hoogte, zoals op het volgende station; het beeld schuift precies mee. */
+    schuifHoogte: (dy: number) => void (hoofd.y += dy),
     /** Zit de camera zo dichtbij dat je eigen personage in de weg staat? */
     doorEigenOgen: () => afstand < EIGEN_OGEN_AFSTAND_M,
     ververs(sec: number, ik: Plaats, zoom: number, kijk: Kijkrichting, omgeving: Omgeving, ooghoogte = HOOFD_M) {

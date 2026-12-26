@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { magBewegen } from '@/lib/beweging';
 import { maakFietsen, type Fietsgeluid } from '../../fiets';
-import type { Kortsoort } from '../../geluid/soorten/alle';
 import type { Drukte } from '../../navigatie';
 import type { Stuur } from '../bediening';
 import type { Stationsplaats } from '../plaats/stationsplaats';
@@ -13,7 +12,6 @@ import { maakFietsers } from './fietsers';
 import { maakOndergrond } from './ondergrond';
 import { maakVoorzichtig } from './voorzichtig';
 
-const KLANKEN: Record<Fietsgeluid, Kortsoort> = { bel: 'fietsbel', slot: 'slot', standaard: 'fietsenrek', rek: 'fietsenrek' };
 /** Draaien met de knoppen gaat met deze snelheid; op de fiets is dat het stuur helemaal om. */
 const KNOP_DRAAI = 1.4;
 
@@ -22,7 +20,7 @@ interface Opzet {
   station: Stationsplaats;
   speler: Speler;
   kijker: { zoom: () => number; zetZoom: (zoom: number) => void };
-  speel: (soort: Kortsoort, plek: Plaats) => void;
+  speel: (geluid: Fietsgeluid, plek: Plaats) => void;
   /** De mensen om je heen. */
   drukte: Drukte;
 }
@@ -39,7 +37,7 @@ export function maakMeefietsen({ code, station, speler, kijker, speel, drukte }:
   const ondergrond = maakOndergrond({ navigatie: station.navigatie, stalling });
   const fietsen = maakFietsen({
     station: code, stalling, ...ondergrond,
-    bijGeluid: (geluid, plek) => speel(KLANKEN[geluid], { ...plek }),
+    bijGeluid: (geluid, plek) => speel(geluid, { ...plek }),
   });
   const blijfKijken = (handeling: Handeling): Handeling => ({
     ...handeling,

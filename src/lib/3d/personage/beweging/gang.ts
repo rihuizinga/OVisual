@@ -43,12 +43,12 @@ export function schrede(snelheid: number): number {
   return loop * (1 - ren) + (0.8 + 0.52 * snelheid - 0.16 * Math.max(0, snelheid - 4.2)) * ren;
 }
 /** Zo ver kan een been bij het rennen hooguit meelopen met de grond: wie harder gaat, staat dus korter. */
-const REIKT = 0.8;
+const REIKT = 0.7;
 /** Rustig rennen gaat met een kortere stap op de grond: dan blijft de heup hoog en de knie bijna recht. */
 const REIKT_RUSTIG = 0.6;
 const draaft = (snelheid: number) => zacht(2.8, 4, snelheid);
 /** Wie rent, landt vlak voor zijn heup en zet zich verder achter zich af. */
-const NAAR_ACHTER = 0.05;
+const NAAR_ACHTER = 0.055;
 /** Wie loopt, heeft zijn heup voor het midden van zijn voeten: het voorste been komt dichtbij neer, het achterste zet af. */
 const VOORUIT = 0.08;
 /** Deel van de schrede dat een voet op de grond staat. */
@@ -220,7 +220,7 @@ export function opTenen(p: Pose) {
 
 /** De hoogste stand van het bekken waarbij minstens één staande voet de grond haalt; geldt tot de volgende aanroep. */
 export const steun = { hoogst: Infinity };
-const VEER = 0.03;
+const VEER = 0.022;
 /**
  * Hoogte van het bekken bij het rennen: het veert gelijkmatig, met zoveel knik in de knie dat het been de grond haalt
  * van neerzetten tot afzetten. Zo hoeft het lijf nooit ineens omlaag voor een voet.

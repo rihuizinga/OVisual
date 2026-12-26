@@ -49,12 +49,17 @@ describe('grond rond een wandelaar', () => {
   test('schuift pas mee als je echt verder bent, en houdt zijn vlakken', async () => {
     const { grond, straat } = maak();
     await straat.klaar;
-    const vlakken = [...straat.groep.children];
+    const vlakkenNu = () => {
+      const vlakken: THREE.Object3D[] = [];
+      straat.groep.traverse((vlak) => vlakken.push(vlak));
+      return vlakken;
+    };
+    const vlakken = vlakkenNu();
     straat.volg([10, 0]);
     expect(grond.zetCirkel).toHaveBeenCalledTimes(1);
     straat.volg([30, 0]);
     expect(grond.zetCirkel).toHaveBeenLastCalledWith(30, 0, expect.any(Number));
-    expect(straat.groep.children).toEqual(vlakken);
+    expect(vlakkenNu()).toEqual(vlakken);
   });
 
   test('de rijbaan ligt lager dan de stoep, water telt niet als vloer', () => {
@@ -79,4 +84,13 @@ test('valt het rekenen op de achtergrond om, dan komt de straat toch', async () 
   await vi.waitFor(() => expect(werker.postMessage).toHaveBeenCalledTimes(2));
   werker.onerror!({} as ErrorEvent);
   expect(bijStraat).toHaveBeenCalledOnce();
+});
+
+test('de foto ligt onder het water als dat er is, en anders vlak onder de straat', () => {
+  const hoogte = (kaart: Kaartstuk[]) => {
+    const grond = { foto: new THREE.Texture(), cirkel: { value: new THREE.Vector3() }, zetCirkel: vi.fn() };
+    return maakBuitengrond({ grond, midden: DELFT, kaart, openingen: [], vraagBeeld: vi.fn() }).groep.children[0]!.position.y;
+  };
+  expect(hoogte([WEG, GRACHT])).toBeLessThan(-1.1);
+  expect(hoogte([WEG])).toBeCloseTo(-0.13, 6);
 });

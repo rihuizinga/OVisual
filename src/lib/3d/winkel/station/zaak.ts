@@ -76,7 +76,7 @@ function maakUitlater({ staat, plekken: { poort } }: ReturnType<typeof plaatsWin
     if (!poort || Math.hypot(ik.x - poort.x, ik.z - poort.z) > BIJ_POORT_M) return void ([geholpen, sindsPoort] = [false, 0]);
     sindsPoort += sec;
     if (staat.dingen(IK).length === 0) {
-      if (!staat.poortOpen()) staat.scanBon(IK);
+      if (!staat.poortOpen() && staat.scanBon(IK) !== 'open') staat.laatUit(IK);
     } else if (!geholpen && sindsPoort > WACHT_BIJ_POORT_SEC) {
       geholpen = true;
       staat.vraagHulp(IK);
@@ -96,6 +96,11 @@ function* zetWinkelNeer(winkelpand: Stationswinkel, opzet: Zaakopzet, draagboek:
       if (wie !== IK) return;
       tas.stop(...producten);
       bijMelding?.(meldGekocht(producten, bon));
+    },
+    bijBonnetje(wie) {
+      if (wie !== IK) return;
+      tas.houdAfval('bonnetje');
+      opeten.neemAfval();
     },
     bijDienst: (actie, wie) => wie === IK && vanPersoneel(actie),
     ...(bijMelding && { bijMelding }),

@@ -82,6 +82,8 @@ export interface Uiterlijk {
     /** Kleur van de rolkoffer, of geen koffer. */
     koffer: string | null;
     stok: boolean;
+    /** Kleur van de rolstoel waar iemand in zit. Wie er een heeft, gebruikt geen koffer of stok. */
+    rolstoel?: string | null;
     inHand: Uit<typeof INHAND>;
     /** Kleur van de handschoenen, of blote handen. */
     handschoenen: string | null;
@@ -152,6 +154,7 @@ function leesAccessoires(waarde: unknown): Uiterlijk['accessoires'] {
     koptelefoon: a.koptelefoon === true,
     koffer: kleurOfNiets(a.koffer),
     stok: a.stok === true,
+    ...(isKleur(a.rolstoel) && { rolstoel: a.rolstoel }),
     inHand: uit(INHAND, a.inHand, 'niets'),
     handschoenen: kleurOfNiets(a.handschoenen),
     gereedschap: uit(GEREEDSCHAP, a.gereedschap, 'geen'),

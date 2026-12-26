@@ -43,8 +43,11 @@ function bouwMoot(plekOp: (langs: number) => PadPlek, stuk: Tunnelstuk, van: num
       return { x: x - dz * opzij, y, z: z + dx * opzij, hoek: Math.atan2(kant * dz, -kant * dx) };
     });
   const beideKanten = (om: number, y: number, los: number) => [-1, 1].flatMap((kant) => aanWand(om, kant, y, los));
+  const buis = new THREE.Mesh(vorm, wand);
+  // Onder de grond schijnt de zon niet naar binnen.
+  buis.castShadow = true;
   const delen = [
-    new THREE.Mesh(vorm, wand),
+    buis,
     herhaal(new THREE.BoxGeometry(1.1, 0.12, 0.08), lamp, beideKanten(TUSSEN_LAMPEN_M, LAMP_Y, 0.05)),
     herhaal(new THREE.PlaneGeometry(0.8, 0.4), bord, beideKanten(TUSSEN_BORDEN_M, 2.55, 0.03)),
     herhaal(new THREE.BoxGeometry(0.06, 0.95, 0.14), beugel, aanWand(TUSSEN_BEUGELS_M, -1, 1.85, 0.06)),

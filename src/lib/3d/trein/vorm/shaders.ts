@@ -240,8 +240,9 @@ const WARM = `
   #endif
   // De zon komt binnen door de ramen, dus nooit op een vlak dat naar beneden kijkt; de grove schaduw lekt daar bij het dak.
   float omlaag = smoothstep(-0.26, -0.12, inverseTransformDirection(geometryNormal, viewMatrix).y);
-  reflectedLight.directDiffuse *= omlaag;
-  reflectedLight.directSpecular *= omlaag;
+  // Getint glas houdt een deel van de zon tegen; anders worden tafels en stoelen helemaal wit.
+  reflectedLight.directDiffuse *= 0.5 * omlaag;
+  reflectedLight.directSpecular *= 0.25 * omlaag;
   #include <lights_fragment_end>`;
 
 export function pasFragmentAan(shader: THREE.WebGLProgramParametersWithUniforms, opties: Opties) {

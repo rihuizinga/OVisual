@@ -6,7 +6,7 @@ import { glij, meng, type V3, type Veld } from '../vorm/veld';
 import type { Uiterlijk } from '../uiterlijk';
 import { knopen, kraag } from './boven';
 import { biesOpMouw, uniform } from './uniform';
-import { FIJN, halshoogte, halsring, mouwen, opStof, romp, type Opening, type Snit } from './snit';
+import { FIJN, halshoogte, halsring, mouwen, opStof, romp, zuil, type Opening, type Snit } from './snit';
 
 type Soort = Exclude<Uiterlijk['kleding']['jas']['soort'], 'geen'>;
 
@@ -18,7 +18,7 @@ const LANG: Snit['wijd'] = (y) => {
 /** Ronde banen van een gewatteerde jas. */
 const baan = (y: number) => 0.015 * Math.sqrt(Math.abs(Math.sin((y - 0.86) * (Math.PI / 0.078))));
 
-const SNITTEN: Record<Soort, Snit> = {
+const SNITTEN: Record<Exclude<Soort, 'schort'>, Snit> = {
   jack: { dik: 0.029, zoom: 0.885, wijd: KORT },
   winterjas: { dik: 0.029, zoom: 0.82, wijd: KORT, plooien: 0.2, bobbel: baan },
   mantel: { dik: 0.027, zoom: 0.52, wijd: LANG, plooien: 0.5, bobbel: (y, u) => 0.007 * Math.sin(u * 7 + 0.6) * glij(0.95, 0.55, y) },
@@ -26,6 +26,32 @@ const SNITTEN: Record<Soort, Snit> = {
   uniform: { dik: 0.024, zoom: 0.85, wijd: KORT, plooien: 0.35 },
   hesje: { dik: 0.028, zoom: 0.86, wijd: KORT, plooien: 0.6, mouwloos: true },
 };
+
+/** Schort: een lap van borst tot boven de knie, met een band om de hals en om het middel. */
+function schort(bouw: Bouwsel) {
+  const veld: Veld = zuil((y) => [0.178 + 0.012 * glij(1.0, 0.6, y), 0.128 + 0.012 * glij(1.0, 0.6, y)], 1.2);
+  const lap = (u: number, v: number): V3 => {
+    const y = meng(1.3, 0.6, v);
+    const breed = meng(0.115, 0.26, glij(1.22, 1.04, y));
+    const rand = u === 0 || u === 1 || v === 0 || v === 1 ? 0.002 : 0.007;
+    return opStof(veld, (u - 0.5) * 2 * breed, y, rand);
+  };
+  const opties = { stof: STOF.jas, weeg: weegPand };
+  for (const keer of [false, true]) bouw.lap({ kolommen: 20, rijen: 24, punt: lap, plat: true, keer }, opties);
+  bouw.lap({ kolommen: 36, rijen: 2, punt: (u, v) => opStof(veld, u, 1.055 - v * 0.024, 0.006) }, opties);
+  const zak = (u: number, v: number): V3 => {
+    const rand = u < 0.01 || u > 0.99 || v > 0.99 ? 0.004 : 0.012;
+    return opStof(veld, (u - 0.5) * 0.24, meng(0.96, 0.82, v), rand);
+  };
+  bouw.lap({ kolommen: 12, rijen: 6, punt: zak, plat: true }, opties);
+  for (const kant of [-1, 1]) {
+    const band = (u: number, v: number): V3 => {
+      const [x, , z] = opStof(veld, kant * meng(0.108, 0.075, v), Math.min(1.42, meng(1.29, 1.46, v)), 0.006);
+      return [x * meng(1, 0.86, v) + (u - 0.5) * 0.022, meng(1.29, 1.475, v), z * meng(1, 0.55, v)];
+    };
+    bouw.lap({ kolommen: 2, rijen: 8, punt: band, plat: true }, { stof: STOF.jas, weeg: weegRomp });
+  }
+}
 
 const OPEN: Partial<Record<Soort, Opening>> = {
   jack: (y) => 0.05 + 0.03 * glij(1.2, 1.45, y),
@@ -91,6 +117,10 @@ const rits = (bouw: Bouwsel, veld: ReturnType<typeof romp>, boven: number, onder
 
 export function jas(soort: Soort): Bouwsel {
   const bouw = new Bouwsel();
+  if (soort === 'schort') {
+    schort(bouw);
+    return bouw;
+  }
   const opening = OPEN[soort];
   const veld = romp(bouw, SNITTEN[soort], STOF.jas, FIJN, { opening });
   if (soort !== 'hesje') {

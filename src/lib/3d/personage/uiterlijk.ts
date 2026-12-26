@@ -18,7 +18,7 @@ export const HAARSOORTEN = [
 ] as const;
 export const BAARDEN = ['geen', 'stoppels', 'snor', 'kort', 'vol'] as const;
 export const BOVENSOORTEN = ['shirt', 'overhemd', 'trui', 'coltrui', 'hoodie', 'jurk'] as const;
-export const JASSOORTEN = ['geen', 'jack', 'winterjas', 'mantel', 'blazer', 'hesje', 'uniform'] as const;
+export const JASSOORTEN = ['geen', 'jack', 'winterjas', 'mantel', 'blazer', 'hesje', 'uniform', 'schort'] as const;
 export const ONDERSOORTEN = ['jeans', 'recht', 'wijd', 'kort', 'rok', 'langerok'] as const;
 export const SCHOENSOORTEN = ['sneakers', 'nette', 'laarzen', 'enkellaarsjes'] as const;
 export const HOEDEN = ['geen', 'muts', 'pet', 'hoed', 'kerstmuts', 'helm', 'dienstpet'] as const;
@@ -26,6 +26,10 @@ export const DASSEN = ['geen', 'stropdas', 'sjaaltje'] as const;
 export const BRILLEN = ['geen', 'rond', 'recht'] as const;
 export const TASSEN = ['geen', 'rugzak', 'schoudertas'] as const;
 export const INHAND = ['niets', 'telefoon', 'koffie'] as const;
+
+/** Wat een schoonmaker bij zich heeft. */
+export const GEREEDSCHAP = ['geen', 'doek', 'dweil', 'grijper', 'kar'] as const;
+export type Gereedschap = (typeof GEREEDSCHAP)[number];
 
 type Uit<T extends readonly string[]> = T[number];
 interface Stuk<S> {
@@ -65,6 +69,9 @@ export interface Uiterlijk {
     koffer: string | null;
     stok: boolean;
     inHand: Uit<typeof INHAND>;
+    /** Kleur van de handschoenen, of blote handen. */
+    handschoenen: string | null;
+    gereedschap: Gereedschap;
   };
 }
 
@@ -89,6 +96,8 @@ export const STANDAARD: Uiterlijk = {
     koffer: null,
     stok: false,
     inHand: 'niets',
+    handschoenen: null,
+    gereedschap: 'geen',
   },
 };
 
@@ -130,6 +139,8 @@ function leesAccessoires(waarde: unknown): Uiterlijk['accessoires'] {
     koffer: kleurOfNiets(a.koffer),
     stok: a.stok === true,
     inHand: uit(INHAND, a.inHand, 'niets'),
+    handschoenen: kleurOfNiets(a.handschoenen),
+    gereedschap: uit(GEREEDSCHAP, a.gereedschap, 'geen'),
   };
 }
 

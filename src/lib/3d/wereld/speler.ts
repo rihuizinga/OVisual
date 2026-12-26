@@ -50,6 +50,13 @@ function loopStap(stand: Stand, { hoek, tempo }: Richting, sec: number, navigati
 
 const zitInRit = (loper: Loper | null) => loper?.lift != null && loper.lift.fase !== 'heen' && loper.lift.fase !== 'wachten';
 
+/** Stopt de route. In een rijdende lift kan dat pas als je er weer uit bent. */
+function kapAf(loper: Loper | null): Loper | null {
+  if (!loper?.lift || !zitInRit(loper)) return null;
+  loper.route = loper.lift.route = loper.route.slice(0, loper.lift.uit + 2);
+  return loper;
+}
+
 /** Jouw personage: loopt over vloeren, volgt een route, vliegt en zit. Weet niets van beeld of camera. */
 export function maakSpeler(begin: Stand) {
   let stand = { ...begin };
@@ -69,12 +76,11 @@ export function maakSpeler(begin: Stand) {
     if (voortgang !== 'onderweg') loper = null;
   }
 
-  function loop(sec: number, stuur: Stuur, kijkhoek: number, wereld: Spelerwereld) {
+  function loop(sec: number, richting: Richting | null, tempo: number, wereld: Spelerwereld) {
     const { navigatie, liften = [] } = wereld;
-    const richting = kiesRichting(stuur, kijkhoek);
     // Zelf sturen gaat voor op de route, behalve in de lift: die rit maak je af.
     if (richting) [loper, blik] = [zitInRit(loper) ? loper : null, null];
-    if (loper) return volgVerder(Object.assign(loper, { tempo: tempoVan(stuur) }), sec, wereld);
+    if (loper) return volgVerder(Object.assign(loper, { tempo }), sec, wereld);
     const hoogte = cabine.hoogte(navigatie, liften, stand, richting !== null);
     if (hoogte !== null) return void ([stand, snelheid] = [{ ...stand, y: hoogte }, 0]);
     const na = loopStap(stand, richting ? opGang(richting, snelheid, sec) : { hoek: blik ?? stand.hoek, tempo: 0 }, sec, navigatie);
@@ -88,6 +94,7 @@ export function maakSpeler(begin: Stand) {
     bezig: () => bezig,
     route: (): readonly Plaats[] => loper?.route.slice(loper.volgende) ?? [],
     onderweg: () => loper !== null,
+    stop: () => void (loper = kapAf(loper)),
     volg(nieuw: readonly Plaats[], wensen?: Loopwensen) {
       if (bezig !== 'lopen') return;
       cabine.vergeet();
@@ -113,7 +120,7 @@ export function maakSpeler(begin: Stand) {
         const na = vlieg(stand, { sec, stuur, kijkhoek, hoogte }, wereld);
         [stand, snelheid] = [na.stand, na.snelheid];
         if (na.geland) bezig = 'lopen';
-      } else if (bezig === 'lopen') loop(sec, stuur, kijkhoek, wereld);
+      } else if (bezig === 'lopen') loop(sec, kiesRichting(stuur, kijkhoek), tempoVan(stuur), wereld);
       if (stoel) stand = { x: stoel.x, y: stoel.y, z: stoel.z, hoek: stoel.hoek };
       return { ...stand, gebaar: gebaarBij(bezig, snelheid), snelheid };
     },

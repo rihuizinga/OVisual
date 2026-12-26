@@ -6,8 +6,8 @@ import { bouwSporen } from '@/lib/3d/spoor/bouwSporen';
 import { maakMaterialen } from '@/lib/3d/spoor/materialen';
 import { maakPadzoeker, padLengte, type Punt, type Spoorpad } from '@/lib/3d/spoor/spoorpad';
 import { PERRON_Y } from '@/lib/3d/spoor/wereld';
-import { laadTrein } from '@/lib/3d/trein/bouwTrein';
-import { bouwTreinwereld, type Treinwereld } from '@/lib/3d/trein/treinwereld';
+import type { Treinwereld } from '@/lib/3d/trein/treinwereld';
+import { laadTreinwereld } from '@/lib/3d/trein/voorwerk';
 
 /**
  * /proef.html?stuk=trein&type=virm_4 (of `slt_4,slt_6`). Verder: `kant=-1`, `open=1`, `zon=-10` (graden), `rijdt=1`
@@ -50,9 +50,8 @@ function perron(trein: Treinwereld, kant: number): THREE.Mesh {
 export async function toon(canvas: HTMLCanvasElement) {
   const kant = Number(vraag.get('kant') ?? 1) as 1 | -1;
   const delen = (vraag.get('type') ?? 'virm_4').split(',').map((beeld) => ({ beeld, rijtuigen: Number(beeld.at(-1)) || 4 }));
-  const geladen = await laadTrein({ delen, voorkant: 'links' } as unknown as Parameters<typeof laadTrein>[0]);
-  if (!geladen) throw new Error('Deze trein heeft geen tekening');
-  const trein = bouwTreinwereld(geladen, { kant });
+  const trein = await laadTreinwereld({ delen, voorkant: 'links' } as unknown as Parameters<typeof laadTreinwereld>[0], { kant });
+  if (!trein) throw new Error('Deze trein heeft geen tekening');
   const pad = bocht();
   let [langs, vorige] = [pad.stop + trein.lengte / 2, performance.now()];
   const rijdt = vraag.get('rijdt') === '1';

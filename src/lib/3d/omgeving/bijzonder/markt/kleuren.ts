@@ -6,6 +6,22 @@ const verf = (kleur: Verf['kleur'], stof: Verf['stof']): Verf => ({ kleur, stof 
 export const GRIJZE_STEEN = verf([182, 173, 154], STOF.steen);
 export const LICHTE_STEEN = verf([204, 196, 176], STOF.steen);
 export const TORENSTEEN = verf([178, 176, 166], STOF.steen);
+/** Stadhuis, naar kleuren gemeten op een foto bij bewolkt weer: onder licht en warm, boven donker verweerd. */
+export const STEEN_ONDER = verf([220, 217, 210], STOF.verweerd);
+export const STEEN_BOVEN = verf([146, 148, 147], STOF.verweerd);
+export const LIJSTSTEEN = verf([126, 127, 125], STOF.verweerd);
+export const KRUISSTEEN = verf([222, 219, 212], STOF.verf);
+export const TOREN_RUW = verf([214, 214, 210], STOF.ruw);
+export const TORENVOET = verf([134, 122, 104], STOF.ruw);
+export const BLAUWE_LEI = verf([132, 154, 171], STOF.lei);
+export const TORENLEI = verf([112, 134, 150], STOF.lei);
+export const BOVENLUIK = verf([166, 40, 54], STOF.verf);
+export const ONDERLUIK = verf([120, 30, 38], STOF.verf);
+export const DONKER_GLAS = verf([20, 24, 27], STOF.lood);
+export const GROEN_GLAS = verf([92, 118, 102], STOF.lood);
+export const LICHTE_KLOK = verf([214, 208, 190], STOF.lichteklok);
+export const OPSCHRIFT = verf([92, 92, 90], STOF.opschrift);
+export const DOF_GOUD = verf([230, 196, 118], STOF.goud);
 export const ZANDSTEEN = verf([190, 180, 152], STOF.steen);
 export const ZWARTE_STEEN = verf([62, 58, 53], STOF.steen);
 /** Hoekblokken tussen de baksteen: lichter dan de muur, maar rustiger dan de banden. */

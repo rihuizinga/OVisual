@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Plaats } from '../../wereld/typen';
-import { beginRoute, maakDrukte, maakNavigatie, volgRoute } from '../index';
+import { beginRoute, maakDrukte, maakNavigatie, routeMetReden, volgRoute } from '../index';
 import { langs, vierkant, vloer } from './hulp';
 
 const perron = vloer('perron', 'perron', vierkant(0, 0, 40, 8), 1);
@@ -52,7 +52,8 @@ describe('trein', () => {
   });
 
   it('een route gaat niet door een andere deur die dicht is', () => {
-    const navigatie = maakNavigatie({ vloeren: [perron, ...trein(() => true).vloeren] });
+    const navigatie = maakNavigatie({ vloeren: [perron] });
+    navigatie.voegToe(trein(() => true));
     navigatie.voegToe({ vloeren: [vloer('dicht', 'deur', vierkant(9, -0.6, 11, 0.6), 1.1, { open: () => false })] });
     const route = navigatie.route(plek(10, -1.6, 1.1), plek(10, 4))!;
     expect(langs(route).every((punt) => navigatie.vloerBij(punt) !== null)).toBe(true);
@@ -101,6 +102,39 @@ describe('route', () => {
     for (let i = 0; i < 60 * 90 && stand === 'onderweg'; i++) stand = volgRoute(navigatie, loper, 1 / 60);
     expect(stand).toBe('klaar');
     expect(loper.plek.y).toBeCloseTo(6);
+  });
+});
+
+describe('uitleg en rustig zoeken', () => {
+  const trap = vloer('trap', 'trap', vierkant(39.8, 0, 50, 3), 1, { hoogte: (x) => 1 + Math.max(0, Math.min(6, (x - 40) * 0.6)) });
+  const boven = vloer('boven', 'gang', vierkant(49.8, 0, 60, 8), 7);
+
+  it('zegt waarom er geen route is', () => {
+    const navigatie = maakNavigatie({ vloeren: [perron, trap, boven, vloer('los', 'gang', vierkant(80, 0, 90, 8), 1)] });
+    const reden = (naar: Plaats, zonderTrappen = false) => routeMetReden(navigatie, plek(5, 4), naar, { zonderTrappen }).reden;
+    expect(reden(plek(55, 4, 7))).toBeNull();
+    expect(reden(plek(55, 4, 7), true)).toBe('geen lift bekend');
+    expect(reden(plek(85, 4))).toBe('geen weg bekend');
+    expect(reden(plek(200, 4))).toBe('plek onbekend');
+  });
+
+  it('vindt in hapjes dezelfde route, ook als er intussen een trein komt en iemand anders direct zoekt', async () => {
+    const navigatie = maakNavigatie({ vloeren: [perron, trap, boven] });
+    const antwoord = navigatie.vraagRoute(plek(5, 4), plek(55, 4, 7));
+    navigatie.werk(0.2);
+    navigatie.voegToe(trein(() => true));
+    navigatie.werk(0.2);
+    const direct = navigatie.route(plek(5, 4), plek(55, 4, 7));
+    for (let i = 0; i < 1000; i++) navigatie.werk(2);
+    expect(direct).not.toBeNull();
+    expect(await antwoord).toEqual(direct);
+  });
+
+  it('van de zijkant kom je niet op een trap', () => {
+    const naast = vloer('naast', 'gang', vierkant(40, 3, 50, 8), 1);
+    const navigatie = maakNavigatie({ vloeren: [perron, trap, naast] });
+    expect(navigatie.vloerBij(navigatie.stap(plek(41, 5), 0, -4))?.soort).not.toBe('trap');
+    expect(navigatie.vloerBij(navigatie.stap(plek(38, 1.5), 4, 0))?.soort).toBe('trap');
   });
 });
 

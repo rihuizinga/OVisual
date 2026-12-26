@@ -14,7 +14,7 @@ export default [
      'Wat was het saaiste?': 'saai', 'Oké. Wat was de berg?': 'berg' }],
     wennen: ['neutraal',
       'Gisteren stond ik in de supermarkt bij de yoghurt. Er zijn er wel zestig. Ik ben weggegaan zonder yoghurt. Heb jij een vaste?', {
-     'Ja, altijd dezelfde.': 'vaste',
+     'Ja, altijd dezelfde.': 'dezelfde',
       'Ik pak de dichtstbijzijnde.': ['vaste', 'De dichtstbijzijnde! Dat je dat durft. Ik stond er met een mandje en zweet.'] }],
     saai: ['blij', 'O, goede! Twee dagen aan een grens, met een gesloten loket en één stoel.',
       'We gingen om de beurt zitten. Daar denk ik dus het vaakst aan terug.', {
@@ -25,11 +25,10 @@ export default [
       'Tien minuten is genoeg.': ['eindberg', 'Dat zei de gids ook. Die had hem drie weken niet gezien en hij klapte.'] }],
     stoel: ['neutraal', 'Een vrachtwagenchauffeur, een moeder met een oven, en een monnik.',
       'We hadden geen enkele taal samen. De oven werd uiteindelijk de tafel.', {
-     'Zo leer je mensen kennen.': ['eindstoel', 'En hoe zwaar een oven is. Dat ook.'],
-      'En wie kreeg de stoel, op het eind?': 'eindstoel' }],
+     'Zo leer je mensen kennen.': 'eindmensen', 'En wie kreeg de stoel, op het eind?': 'eindstoel' }],
     vaste: ['neutraal', 'Dat is misschien wat thuis is. Dat je niet hoeft te kiezen.',
       'Mijn vader zet elke ochtend een kop koffie voor me neer, precies zoals ik hem een jaar geleden dronk.', {
-     'En drink je hem nog zo?': 'koffie', 'Hij heeft je gemist.': ['koffie', 'Dat zei hij niet. Hij zei: hij is heet, hoor.'] }],
+     'En drink je hem nog zo?': 'koffie', 'Hij heeft je gemist.': 'eindgemist' }],
     koffie: ['verdrietig', 'Nee. Zonder melk nu. Ik durf het niet te zeggen. Hij heeft dat een jaar lang onthouden, snap je?', {
      'Drink hem nog even zo.': 'eindmelk', 'Zeg het, dan kent hij je weer van nu.': 'eindnu' }],
     eindberg: ['neutraal', 'Ja. Ik heb geen foto. Alleen de smaak van pepermunt, en dan zie ik hem weer.',
@@ -40,6 +39,20 @@ export default [
       { weerzien: 'Mijn vader snapte het meteen, van die zwarte koffie. Hij zei: o, zo. Nu drinkt hij hem zelf ook zwart.' }],
     eindnu: ['blij', 'Van nu. Ja. Hij heeft dus eigenlijk een beetje een nieuwe zoon gekregen, met minder melk. Ik ga het zeggen.',
       { weerzien: 'Hallo! Ik slaap weer in het bed. En de sloten vind ik inmiddels gewoon weer mooi recht.' }],
+    eindmensen: ['neutraal',
+      "Ja. Beter dan sommige collega's. Ik weet van hen geen naam. Maar ik zou ze op straat meteen herkennen, aan hun handen.",
+      { weerzien: 'Ik droomde van die monnik. Hij zat op de blauwe stoel en vroeg of het hier druk was. Ik zei: elke dag.' }],
+    eindgemist: ['verdrietig',
+      'Dat denk ik. Hij had de vlaggetjes nog niet weggehaald. Er hing nog eentje aan de lamp, van een jaar geleden.',
+      { weerzien: 'Ik heb een keer melk in zijn koffie gedaan, ongevraagd. Hij dronk het. We lijken op elkaar.' }],
+    dezelfde: ['blij', 'Met een gezicht erop? Of een streepje? Vertel. Ik wil weer iemand worden die een vaste yoghurt heeft.', {
+     'Gewoon wit, grote pot.': 'wit', 'Dat komt vanzelf weer.': 'vaste' }],
+    wit: ['neutraal',
+      'Grote pot. Dan blijf je dus ergens, hè. Dat ding is pas over tien dagen leeg. Zo ver heb ik een jaar niet vooruitgekeken.', {
+     'Begin met een kleine pot.': 'eindpotje', 'Dan hoef je tien dagen niet te kiezen.': 'vaste' }],
+    eindpotje: ['blij', 'Een kleine! Voor drie dagen! Dat durf ik. En dan zien we daarna wel of ik verleng.',
+      { weerzien:
+        'Ik zit aan de grote pot! Met een lepel die er gewoon in blijft staan. Er staat een datum op en ik schrik er niet meer van.' }],
   }),
 
   gesprek('tandem',
@@ -55,8 +68,8 @@ export default [
     rug: ['neutraal',
       'Een rug. Zeshonderd kilometer lang één rug. Ik ken elk pluisje van die trui. Zou jij blind achter iemand aan durven?', {
      'Hangt van de rug af.': 'eindrug', 'Nooit, ik wil sturen.': 'eindruil' }],
-    route: ['neutraal', 'Langs de kust naar boven, en dan over de Afsluitdijk terug.',
-      'Tweeëndertig kilometer rechtdoor met wind tegen. Daar leer je elkaar kennen.', {
+    route: ['neutraal',
+      'Langs de kust naar boven, en dan over een dijk terug. Eindeloos rechtdoor met wind tegen. Daar leer je elkaar kennen.', {
      'Wat zeg je dan tegen elkaar?': 'dijk',
       'Dat klinkt als straf.': ['dijk', 'Voor de knieën wel. Voor de rest is het best fijn, zo achter iemand.'] }],
     trapte: ['blij',
@@ -69,16 +82,21 @@ export default [
       'Een ezel past er wel bij.': ['ezel', 'Hij keek precies zoals mijn man als hij de weg niet wil vragen.'] }],
     dijk: ['blij', 'Eerst mopper je. Dan zing je.',
       'Dan zeg je een half uur niks, en dan zegt hij ineens zonder om te kijken: ik ben blij dat jij het bent.', {
-     'Dat is het hele huwelijk.': ['eindrug', 'In één dijk, ja. De rest is boodschappen.'], 'Dan is die rug het wel waard.': 'eindrug' }],
+     'Dat is het hele huwelijk.': 'eindhuwelijk', 'Dan is die rug het wel waard.': 'eindrug' }],
     ezel: ['blij', 'De ezel. Die stond al goed. We moesten zo hard lachen dat we vergaten wie er boos was.', {
-     'Dan zijn jullie een goed team.': 'eindruil',
-      'Hoe kwamen jullie eruit?': ['eindruil', 'Vijf kilometer omgereden, en niemand zei: zie je wel. Dat is bij ons een feestdag.'] }],
+     'Dan zijn jullie een goed team.': 'eindruil', 'Hoe kwamen jullie eruit?': 'eindkaart' }],
     eindrug: ['neutraal', 'Ja. Nou, ik ga hem maar weer eens opzoeken, die rug. Hij heeft de broodjes.',
       { weerzien: 'De tandem staat weer in de schuur. Ik loop thuis nu nog steeds een halve meter achter hem.' }],
     eindruil: ['blij', 'Morgen wisselen we. Ik voor, hij achter. Hij weet het nog niet. Het wordt óf heel mooi, óf heel kort.',
       { weerzien: 'We hebben gewisseld! Hij had na tien minuten al door dat je achterin gewoon kunt meedraaien.' }],
     eindgeheim: ['blij', 'Goed dat we elkaar begrijpen. Jij bent duidelijk een achterste, dat zie ik meteen.',
       { weerzien: 'Hij heeft een spiegeltje op het stuur gezet. Om mij te zien, zegt hij. Ik zwaai nu maar veel.' }],
+    eindkaart: ['blij', 'Er kwam een boer aan. Die keek naar ons en zei: jullie staan goed. Het is het bord dat scheef hangt.',
+      { weerzien:
+        'We hebben die boer een kaart gestuurd. Er kwam er een terug met een foto van de ezel. Achterop stond: links, volgende keer.' }],
+    eindhuwelijk: ['neutraal', 'Hem en een rug. … Ja. Je moet een beetje mazzel hebben met de rug, dat is waar.',
+      { weerzien:
+        'We zijn negenentwintig jaar getrouwd vandaag. Op een tandem. Hij zei: ik ben blij dat jij het bent. Met wind mee deze keer.' }],
   }),
 
   gesprek('eindpunten',
@@ -89,35 +107,38 @@ export default [
     waarom: ['neutraal', 'Alle andere mensen zijn onderweg naar iets.',
       'Op een eindpunt zijn alleen mensen die er echt moeten zijn. Dat voelt anders. Rustiger.', {
      'Waar bijvoorbeeld?': 'waar', 'En jij, moet jij er zijn?': 'moet' }],
-    waar: ['blij', 'Den Helder. Enkhuizen, daar loopt het spoor zowat het water in.',
-      'Vlissingen, daar kun je vanaf het perron de zee ruiken. Welke zou jij nemen?', {
-     'Enkhuizen.': 'enk', 'Vlissingen.': 'vlis', 'Den Helder.': 'held' }],
+    waar: ['blij', 'Ik heb er drie waar ik steeds weer heen ga.',
+      'Eén bij een haven, één waar je de zee ruikt en één waar het altijd waait. Welke wil jij?', {
+     'De haven.': 'enk', 'De zee.': 'vlis', 'De wind.': 'held' }],
     endan: ['neutraal', 'Dan loop ik naar het stootblok. Ik leg er even mijn hand op. En dan zoek ik koffie.', {
      'Je hand op het stootblok?': 'moet', 'Welk eindpunt is je favoriet?': 'waar' }],
-    enk: ['blij', 'Mooie keus. Je loopt eruit en er liggen schepen, meteen, alsof je kunt overstappen.',
-      'Vroeger was dat ook zo: de boot naar Stavoren sloot aan op de trein.', {
-     'Dat wil ik doen.': 'eindenk',
-      'De boot als overstap. Prachtig.': ['eindenk', 'Ja, hè? Je loopt over een kade in plaats van een perron. Zelfde haast.'] }],
-    vlis: ['blij', 'De grote zeeschepen komen daar zo dicht langs de boulevard dat je de mensen aan boord kunt zien.',
-      'Ik heb eens gezwaaid naar een kok.', {
+    enk: ['blij', 'Mooie keus. Je loopt het station uit en er liggen schepen. Ik denk altijd dat ze op mij staan te wachten.', {
+     'Dat wil ik doen.': 'eindboot',
+      'Alsof je kunt overstappen.': ['eindenk', 'Ja, hè? Je loopt over een kade in plaats van een perron. Zelfde haast.'] }],
+    vlis: ['blij', 'Ik zat daar op een bankje en er kwam een schip langs, zo groot als mijn straat. Toen heb ik gezwaaid naar een kok.', {
      'Zwaaide hij terug?': 'eindkok', 'Waar ging hij naartoe?': ['eindkok', 'Dat riep ik ook. Hij riep iets terug met een A.'] }],
-    held: ['neutraal',
-      'Voor de rauwe wind. En als je dan nog verder wilt, is er de boot naar Texel. Maar dat vind ik een beetje valsspelen.', {
+    held: ['neutraal', 'Voor de rauwe wind. En als je dan nog verder wilt, neem je een boot. Maar dat vind ik een beetje valsspelen.', {
      'Omdat het dan niet het eind is?': 'moet', 'Ik zou de boot nemen.': 'eindtexel' }],
     moet: ['neutraal', 'Goede vraag. Ik was lang iemand die nergens aankwam.',
       'Banen, huizen, steeds halverwege weg. Dit is begonnen als oefening, denk ik.', {
      'En lukt het al, aankomen?': 'aankomen',
       'Mooie oefening.': ['aankomen', 'Je oefent hem per keer maar een kwartier. Dan gaat de trein weer terug.'] }],
     aankomen: ['blij', 'Ik woon nu zes jaar in hetzelfde huis. Er is een plant die ik nog ken van toen hij klein was.', {
-     'Dan ben je er dus.': 'eindplant', 'Hoe heet de plant?': 'eindplant' }],
+     'Dan ben je er dus.': 'eindblij', 'Hoe heet de plant?': 'eindplant' }],
     eindenk: ['blij', 'Neem het laatste stuk een plek aan het raam. Het maakt eigenlijk niet uit welke kant, het wordt vanzelf water.',
-      { weerzien: 'Al in Enkhuizen geweest? Leg je hand even op het stootblok. Niemand kijkt.' }],
-    eindkok: ['blij', 'Hij zwaaide met een pollepel. Hij ging naar Antwerpen, en daarna wie weet. Ik ging naar de snackbar.',
-      { weerzien: 'Ik was weer in Vlissingen. Geen kok. Wel een loods die op zijn dooie gemak een boterham zat te eten.' }],
+      { weerzien: 'Al bij de haven geweest? Leg je hand even op het stootblok. Niemand kijkt.' }],
+    eindkok: ['blij',
+      'Hij zwaaide met een pollepel. Hij ging naar Amerika, of naar achteren. Dat verstond ik niet. Ik ging naar de snackbar.',
+      { weerzien: 'Ik was weer bij de zee. Geen kok. Wel een man in een heel klein bootje die op zijn dooie gemak een boterham at.' }],
     eindtexel: ['blij', 'Ja. Jij bent er zo een. Doe de schapen de groeten.',
       { weerzien: 'En, heb je de boot genomen? Dat dacht ik wel. Jij houdt niet van een eind.' }],
     eindplant: ['blij', 'Hij heet Halte. Nee, ik bedenk het nu pas. Maar zo heet hij vanaf vandaag.',
       { weerzien: 'Halte doet het goed. Hij heeft een nieuw blad. En ik heb mijn huurcontract verlengd.' }],
+    eindboot: ['blij',
+      'Dan nog een geheim: ga als het grijs is. Dan heb je het dek voor jezelf, en lijkt het of je ergens heel ver heen gaat.',
+      { weerzien: 'Ik was weer op die boot. Uren grijs, met een krentenbol. Ik heb heel aandachtig naar niks gekeken.' }],
+    eindblij: ['neutraal', 'Ik ben er dus. … Dat zeg jij zo, op een perron. Dan moet ik dat thuis eens gaan zeggen, tegen die plant.',
+      { weerzien: 'Ik heb het gezegd tegen de plant. Hij kreeg een nieuwe pot. Dat is bij mij: ik blijf.' }],
   }),
 
   gesprek('verkeerde-koffer',
@@ -152,42 +173,6 @@ export default [
       { weerzien: 'De barbecue was fantastisch. Ze hebben mij aan iedereen voorgesteld als: de andere koffer.' }],
   }),
 
-  gesprek('wadlopen',
-    { over: 'bestemmingen', titel: 'Lopend naar een eiland', leeftijd: ['volwassen',
-      'jong', 'oud'], aard: ['nuchter', 'vriendelijk', 'kortaf'] }, {
-    begin: ['neutraal', 'Heb jij schoenen waar je afstand van kunt doen? Zonder verdriet?', {
-     'Oude gympen, ja.': 'gympen', 'Hoezo?': 'wad', 'Ik hecht me aan alles.': 'hecht' }],
-    hecht: ['neutraal', 'Dan niet doen. Het wad neemt altijd iets. Meestal de linker.', { 'Het wad?': 'wad', 'Alleen de linker?': 'slik' }],
-    gympen: ['blij', 'Hoog model? Veters goed strak? Dan ben je er klaar voor.', {
-     'Waarvoor?': 'wad',
-      'Klinkt als een geheim genootschap.': ['wad',
-        'Met modder. Wij groeten elkaar aan de kuiten. Je kunt zo van de kust naar een eiland lopen.'] }],
-    wad: ['neutraal', 'Wadlopen. Als het eb is, loop je van Friesland of Groningen zo naar een eiland.',
-      'Over de bodem van de zee. Altijd met een gids, dat zeg ik er meteen bij.', {
-     'Waarom met een gids?': 'gids', 'Hoe voelt dat, over de zeebodem?': 'slik' }],
-    gids: ['neutraal', 'Omdat het water niet van voren terugkomt. Het komt door de geulen, achter je langs.',
-      'Je merkt niks en dan sta je op een eilandje dat steeds kleiner wordt.', { 'Ben jij gids?': 'jijgids', 'Oké. Met gids.': 'slik' }],
-    slik: ['neutraal', 'Eerst is het pudding, tot je knieën. En dan ineens hard zand, met ribbels, en in de verte ligt een streep.',
-      'Dat is dan je bestemming, een streep.', {
-     'En hoelang loop je?': 'lang',
-      'Wordt het nog wat, met die streep?': ['lang', 'Het duurt even voor er een kerktoren uit groeit. Dan ga je vanzelf harder lopen.'] }],
-    lang: ['neutraal', 'Een uur of vier. In het midden sta je op een plek waar vanavond een vis zwemt.',
-      'Dan wordt iedereen altijd stil. Zelfs de groepen van kantoor.', { 'Dat wil ik meemaken.': 'eindmee', 'Zelfs kantoren?': 'kantoor' }],
-    jijgids: ['neutraal',
-      'Twintig jaar. Ik kijk naar de lucht, naar de vogels, en naar de langzaamste van de groep. In die volgorde. Vooral die laatste.', {
-     'En als die niet meer kan?': 'kantoor', 'Ik zou de langzaamste zijn.': 'eindlang' }],
-    kantoor: ['blij',
-      'Er was een directeur bij, die zat vast tot hier. Hij riep zijn afdeling. En de stagiaire zei: heeft u al een ticket aangemaakt?', {
-     'Die stagiaire gaat het ver schoppen.': ['eindstag', 'Die zit nu al boven hem, geloof ik.'], 'En kwam hij los?': 'eindstag' }],
-    eindmee: ['neutraal', 'Mooi. Neem droge sokken mee, en iets te eten, en laat je haast aan de dijk staan. Die past er niet bij.',
-      { weerzien: 'Heb je je oude gympen nog? Ze worden er niet nieuwer op. Het wad ligt er nog.' }],
-    eindlang: ['blij',
-      'Dan loop je bij mij vooraan. De langzaamste hoort vooraan, dan komt iedereen aan. Dat geldt trouwens niet alleen daar.',
-      { weerzien: 'Jij was toch de langzaamste? Ik hou nog steeds een plek voor je vrij. Vooraan.' }],
-    eindstag: ['blij', 'Na een kwartier, zonder broekspijp. En weet je wat? Hij heeft haar later aangenomen. Zegt genoeg over het wad.',
-      { weerzien: 'Het seizoen loopt goed. Zes schoenen verloren deze maand. Alle zes links.' }],
-  }),
-
   gesprek('vakantie-met-dobbelsteen',
     { over: 'bestemmingen', titel: 'Een dagje weg met een dobbelsteen', leeftijd: ['volwassen',
       'jong'], aard: ['uitbundig', 'grappig', 'vriendelijk'] }, {
@@ -212,14 +197,14 @@ export default [
      'Er was water bij. Meer zeg ik niet.': 'eindwater',
       'Laat het toeval zijn werk doen.': ['eindwater', 'Het toeval heeft ons vorig jaar naar een rotonde gebracht. Maar goed. Vooruit.'] }],
     niks: ['blij', 'Dat hadden we vorige week! Eén bankje en een bushokje. Tygo heeft er een spreekbeurt over gehouden.', {
-     'Een spreekbeurt over niks.': ['eindniks', "Twaalf minuten. Met foto's."], 'Dat is de beste vakantie.': 'eindniks' }],
+     'Een spreekbeurt over niks.': 'eindvragen', 'Dat is de beste vakantie.': 'eindniks' }],
     nooit: ['verbaasd',
       'Nooit? Dan moet jij de volgende keer zelf gooien. Hier, neem hem maar. Wij hebben er nog een, voor als deze op is.', {
      'Echt? Dank je!': 'eindsteen',
       'Kan een dobbelsteen op?': ['eindsteen', 'Deze is al tweeëntwintig vakantiedagen oud. De zes is bijna glad.'] }],
     slim: ['neutraal',
       'Gisteren vroeg hij of we dit volgend jaar weer kunnen doen, ook als er wel geld is. Ik moest even heel hard naar buiten kijken.', {
-     'Dat is het mooiste wat je kon horen.': 'eindraam', 'En wat zei je?': 'eindraam' }],
+     'Dat is het mooiste wat je kon horen.': 'eindraam', 'En wat zei je?': 'eindgezegd' }],
     eindwater: ['blij', 'Water! Dat helpt niks, dit is Nederland. Kom, Tygo, tel de haltes. Hardop!',
       { weerzien: 'Jouw vier bracht ons bij een haventje. Tygo heeft met een sluiswachter gepraat tot het donker werd.' }],
     eindniks: ['blij', 'Hij kreeg een acht. De juf is er zelf gaan kijken. Er was nu een duif bij, zei ze.',
@@ -228,6 +213,10 @@ export default [
       { weerzien: 'Heb je al gegooid? Laat eens zien of hij nog zes kanten heeft.' }],
     eindraam: ['neutraal', 'Ik zei: ja, tuurlijk. Met twee dobbelstenen, dan komen we verder. En nu op naar vier.',
       { weerzien: 'We hebben een kaart aan de muur met alle plekken. Er zit een speld bij waar we jou tegenkwamen.' }],
+    eindvragen: ['blij', 'Een kwartier lang, met een foto van het bankje. En er kwamen vragen! Of het bankje ook een achterkant had.',
+      { weerzien: 'Hij wil nu elk jaar één keer naar niks. Met een thermoskan. Dan is het luxe, zegt hij.' }],
+    eindgezegd: ['verdrietig', 'Ik zei niks. Ik deed alsof er iets in mijn oog zat, en hij gaf me zijn zakdoek. Hij is tien.',
+      { weerzien: 'Hij heeft een schoolreisje gehad, met alles erop en eraan. Hij zei: leuk, maar je wist waar je heen ging.' }],
   }),
 
   gesprek('vaste-plek-camping',
@@ -248,18 +237,17 @@ export default [
     onrust: ['neutraal', 'Dat was mijn dochter ook. Die moest naar Peru.',
       'En toen ze dertig was, en haar hart gebroken, waar zat ze? Onder de luifel. Met een deken.', {
      'Dan is het goed dat plaats 41 er is.': ['eindluifel', 'Dat zeg ik ook tegen mensen die vinden dat we eens iets anders moeten.'],
-      'Bleef ze lang?': 'eindluifel' }],
+      'Bleef ze lang?': 'lang' }],
     buren: ['neutraal', 'Op 40 de familie Brandsma. We zien elkaar drie weken per jaar en nooit daarbuiten.',
       'Maar ik ken zijn hoest. Vorig jaar klonk die anders.', {
      'Heb je er iets van gezegd?': 'hoest',
       'Hoe gaat het nu met hem?': ['hoest', 'Goed. Hij klaagt weer over de haringen, dus heel goed.'] }],
     gebeurt: ['blij', 'In 1994 is er een koe in onze voortent gaan staan.',
       'Daar hebben we nog tien zomers op geteerd. Ze keek naar binnen alsof ze gereserveerd had.', {
-     'Misschien had ze plaats 41.': ['eindkoe', 'Dat zou verklaren waarom ze zo beledigd keek.'], 'Wat deden jullie?': 'eindkoe' }],
+     'Misschien had ze plaats 41.': ['eindkoe', 'Dat zou verklaren waarom ze zo beledigd keek.'], 'Wat deden jullie?': 'eindbezoek' }],
     hoest: ['neutraal', 'Ik zei: Brandsma, laat jij daar eens naar kijken. Hij bromde wat.',
       'En met Kerst kwam er een kaart. De eerste ooit. Er stond op: goed gehoord, buurvrouw.', {
-     'Je hebt hem misschien gered.': ['eindhoest', 'Welnee. Dat was de dokter. Ik was alleen de hoestmelder.'],
-      'Drie weken per jaar, en dan dit.': 'eindhoest' }],
+     'Je hebt hem misschien gered.': 'eindhulp', 'Drie weken per jaar, en dan dit.': 'eindhoest' }],
     eindluifel: ['neutraal', 'Tot de afwas leuk werd. Dat is bij ons het teken dat het weer gaat. Nou, ik moet haringen kopen. De metalen.',
       { weerzien: 'Alles staat weer. De berk ook. Mijn dochter komt een week, gewoon voor de lol deze keer.' }],
     eindkoe: ['blij',
@@ -267,5 +255,18 @@ export default [
       { weerzien: 'Er lag een tafelkleed bij de receptie, gevonden voorwerp. Dertig jaar later. Ik zeg niet dat het de koe was.' }],
     eindhoest: ['neutraal', 'Ach. Je let gewoon op. Daar moet je dan wel vaak voor op dezelfde plek zitten.',
       { weerzien: 'Brandsma was er weer. Hij hoest niet meer. Nu snurkt hij, dus ik slaap slecht, maar tevreden.' }],
+    eindbezoek: ['blij', 'Ik heb goedemorgen gezegd. Dat doe je, bij bezoek. Mijn man zei: boe. En toen ging ze weg, beledigd.',
+      { weerzien:
+        'Er is een foto van die koe opgedoken! Brandsma had hem. Al die jaren niks gezegd. Hij dacht dat we het pijnlijk vonden.' }],
+    eindhulp: ['neutraal', 'Ach, ga weg. Hij is zelf naar de dokter gegaan, op zijn eigen benen. Ik lag daar maar een beetje te luisteren.',
+      { weerzien: 'Brandsma groet me nu ook buiten de camping. In een bouwmarkt! Ik wist niet waar ik kijken moest.' }],
+    lang: ['neutraal', 'Elf dagen. De eerste vier zei ze niks.',
+      'De vijfde vroeg ze of mijn man altijd al zo floot bij het koffiezetten. Dat doet hij al veertig jaar.', {
+     'Toen luisterde ze weer.': 'fluit', 'En zo bleef ze bij jullie zitten?': 'eindluifel' }],
+    fluit: ['neutraal', "Ja. En toen moest ze huilen om dat gefluit, en toen lachen, en toen begon de ketel ook nog. Zo'n ochtend was het.",
+      { 'Weet je man dat hij dat deed?': 'eindfluit', 'Ging dat elke ochtend zo?': 'eindluifel' }],
+    eindfluit: ['blij', 'Welnee. Als ik het zeg, gaat hij erop letten. En dan gaat het vals. Laat hem maar gewoon koffiezetten.',
+      { weerzien:
+        'Mijn dochter belde. Ze zei niks. Ze hield de telefoon bij haar man, die koffie aan het zetten was. Hij floot. Ik snapte het.' }],
   }),
 ];

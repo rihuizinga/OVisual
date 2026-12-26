@@ -9,13 +9,13 @@ import { maakPaden } from '../osm/paden.ts';
 import { nummersBij, perronniveau as bekendPerronniveau } from '../osm/spoornummers.ts';
 import { bepaalVerdiepingen, type Padnet } from '../osm/verdiepingen.ts';
 import { opTijd } from '../opTijd.ts';
-import { haalPdok } from './haalPdok.ts';
+import { haalAllePaginas } from './haalPdok.ts';
 
 /** Basisregistratie Grootschalige Topografie: openbare kaart van de overheid. */
 const BGT = 'https://api.pdok.nl/lv/bgt/ogc/v1/collections';
 const SNEL = { pogingen: 3, wachttijdMs: 9_000 };
 /** De wegenlaag doet er vaak 10 tot 30 seconden over en bevat voor ons alleen trappen. */
-const TRAAG = { pogingen: 3, wachttijdMs: 45_000 };
+export const TRAAG = { pogingen: 3, wachttijdMs: 45_000 };
 const WACHT_OP_WEGEN_MS = 3_000;
 const DAG_MS = 24 * 60 * 60 * 1000;
 export const STRAAL = { lat: 0.0032, lng: 0.005 };
@@ -32,20 +32,22 @@ export interface BgtObject {
     type?: string;
     functie?: string;
     plus_type?: string | null;
+    fysiek_voorkomen?: string | null;
+    plus_fysiek_voorkomen?: string | null;
     relatieve_hoogteligging: number;
     eind_registratie: string | null;
     termination_date: string | null;
   };
 }
 
-async function haalObjecten(collectie: string, { lat, lng }: Coordinaat, geduld = SNEL): Promise<BgtObject[]> {
+export async function haalObjecten(collectie: string, { lat, lng }: Coordinaat, geduld = SNEL): Promise<BgtObject[]> {
   const vraag = new URLSearchParams({
     f: 'json',
     limit: '1000',
     datetime: `${new Date().toISOString().slice(0, 19)}Z`,
     bbox: [lng - STRAAL.lng, lat - STRAAL.lat, lng + STRAAL.lng, lat + STRAAL.lat].join(','),
   });
-  const { features } = await haalPdok<{ features: BgtObject[] }>(`${BGT}/${collectie}/items?${vraag}`, geduld);
+  const features = await haalAllePaginas<BgtObject>(`${BGT}/${collectie}/items?${vraag}`, geduld);
   return features.filter(({ properties: p }) => !p.eind_registratie && !p.termination_date);
 }
 
@@ -180,7 +182,7 @@ export function maakPadnet(kaart: Netkaart): { net: Padnet; perronniveau: number
   return zonderLegeLagen(metEchteLagen(net, naar, naarLagenkaart(padbron(kaart, niveau), naar)), niveau);
 }
 
-async function plekVan(code: string): Promise<Coordinaat | null> {
+export async function plekVan(code: string): Promise<Coordinaat | null> {
   const station = (await haalStations()).find((kandidaat) => kandidaat.code === code);
   return station?.land === 'NL' ? { lat: station.lat, lng: station.lng } : null;
 }
@@ -194,7 +196,8 @@ const haalBasis = metCache(async (code) => {
   return { plek, spoor: spoor!, kunstwerk: kunstwerk!, installatie: installatie!, bouwwerk: bouwwerk! };
 }, DAG_MS, 40);
 
-const haalWegen = metCache(async (code) => {
+/** Alle wegdelen van de kaart; de plattegrond en het wegdek delen dit antwoord. */
+export const haalWegen = metCache(async (code) => {
   const plek = await plekVan(code);
   return plek ? haalObjecten('wegdeel', plek, TRAAG) : [];
 }, DAG_MS, 40);
@@ -206,8 +209,9 @@ export function betrouwbareOpgangen(opgangen: Opgang[], perrons: Pick<Plattegron
 }
 
 /** Alles wat we uit de looppaden afleiden. */
-export function looplagen(kaart: Netkaart): Pick<Plattegrond, 'opgangen' | 'paden' | 'perronniveau'> {
-  const { net, perronniveau } = maakPadnet(kaart);
+export function looplagen(
+  kaart: Netkaart, { net, perronniveau } = maakPadnet(kaart),
+): Pick<Plattegrond, 'opgangen' | 'paden' | 'perronniveau'> {
   const perrons = treinperrons(kaart);
   const vlakken = perrons.map(({ vlak }) => vlak);
   return {
@@ -217,20 +221,30 @@ export function looplagen(kaart: Netkaart): Pick<Plattegrond, 'opgangen' | 'pade
   };
 }
 
-async function stelSamen(code: string, weg: BgtObject[]): Promise<Plattegrond | null> {
+/** Plattegrond zonder de trage wegenlaag, met het looppadennet. Dat net kost veel rekentijd, dus we maken het één keer per station. */
+const haalZonderWegen = metCache(async (code) => {
   const basis = await haalBasis(code);
   if (!basis) return null;
   const { plek, ...bronnen } = basis;
-  const kaart = maakPlattegrond(plek, { ...bronnen, weg });
-  const nummers = nummersBij(plek, STRAAL);
-  return { ...kaart, nummers, ...looplagen({ ...kaart, nummers }) };
-}
+  const kaart = { ...maakPlattegrond(plek, { ...bronnen, weg: [] }), nummers: nummersBij(plek, STRAAL) };
+  const padnet = maakPadnet(kaart);
+  return { plattegrond: { ...kaart, ...looplagen(kaart, padnet) } satisfies Plattegrond, padnet };
+}, DAG_MS, 40);
 
-const haalCompleet = metCache(async (code) => stelSamen(code, await haalWegen(code)), DAG_MS, 100);
+/** Het looppadennet van een station, voor looproutes. */
+export const haalPadnet = async (code: string) => (await haalZonderWegen(code))?.padnet ?? null;
+
+const haalCompleet = metCache(async (code): Promise<Plattegrond | null> => {
+  const [weg, basis, zonder] = await Promise.all([haalWegen(code), haalBasis(code), haalZonderWegen(code)]);
+  if (!basis || !zonder) return null;
+  // De wegenlaag voegt alleen trappen toe.
+  const { plek, ...bronnen } = basis;
+  return { ...zonder.plattegrond, trappen: maakPlattegrond(plek, { ...bronnen, weg }).trappen };
+}, DAG_MS, 100);
 
 /** Laat de reiziger niet wachten op de trage wegenlaag; die is er bij een volgend bezoek wel. */
 export async function haalPlattegrond(code: string): Promise<Plattegrond | null> {
   const compleet = haalCompleet(code);
-  await haalBasis(code);
-  return (await opTijd(compleet, WACHT_OP_WEGEN_MS)) ?? stelSamen(code, []);
+  const zonder = await haalZonderWegen(code);
+  return (await opTijd(compleet, WACHT_OP_WEGEN_MS)) ?? zonder?.plattegrond ?? null;
 }

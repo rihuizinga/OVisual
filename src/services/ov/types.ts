@@ -224,3 +224,26 @@ export interface Plattegrond {
   /** Verdieping van de treinperrons in dezelfde telling als `paden`; 0 is de straat. */
   perronniveau?: number;
 }
+
+export interface Openingstijd {
+  /** 1 is maandag, 7 is zondag. */
+  dag: number;
+  van: string;
+  tot: string;
+  /** Sluit pas na middernacht. */
+  volgendeDag: boolean;
+}
+
+/** Winkel of dienst op een station. */
+export interface Voorziening {
+  id: string;
+  naam: string;
+  soort: 'eten' | 'winkel' | 'dienst';
+  /** Null als de bron geen plek geeft; verzin die niet zonder dat erbij te zeggen. */
+  plek: Coordinaat | null;
+  omschrijving: string;
+  /** Kleur die de bron bij deze naam geeft, als #rrggbb. */
+  kleur: string | null;
+  /** Leeg als er geen tijden bekend zijn. */
+  uren: Openingstijd[];
+}

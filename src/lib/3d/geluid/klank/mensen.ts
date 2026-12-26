@@ -1,3 +1,4 @@
+import type { Looplaag } from '../../wereld/typen';
 import {
   band, drukPlat, laagdoor, maakGolf, maakLus, maakToeval, opPiek, opSterkte, sinus, witteRuis, zacht, type Golf, type Toeval,
 } from './dsp';
@@ -39,29 +40,39 @@ export function geroezemoes(rate: number, praters: number, sec = 9): Golf {
   return opSterkte(drukPlat(maakLus(golf, rate, 0.5)), 0.1);
 }
 
-export type Ondergrond = 'steen' | 'tegel' | 'metaal' | 'tapijt';
+export type Ondergrond = Looplaag;
 
-const LOOPKLANK: Record<Ondergrond, { hak: number; tik: number; tikHz: number; bonk: number; na: number }> = {
+const LOOPKLANK: Record<Ondergrond, { hak: number; tik: number; tikHz: number; bonk: number; na: number; korrel?: number }> = {
   steen: { hak: 900, tik: 0.5, tikHz: 2100, bonk: 0.7, na: 0.014 },
   tegel: { hak: 1300, tik: 0.7, tikHz: 2700, bonk: 0.5, na: 0.018 },
   metaal: { hak: 700, tik: 0.6, tikHz: 1700, bonk: 0.8, na: 0.03 },
   tapijt: { hak: 380, tik: 0.12, tikHz: 1000, bonk: 0.9, na: 0.012 },
+  asfalt: { hak: 780, tik: 0.42, tikHz: 1700, bonk: 0.85, na: 0.013 },
+  hout: { hak: 520, tik: 0.5, tikHz: 1300, bonk: 1.5, na: 0.026 },
+  gras: { hak: 700, tik: 0.3, tikHz: 2600, bonk: 0.5, na: 0.03, korrel: 0.35 },
+  grind: { hak: 1500, tik: 0.7, tikHz: 2900, bonk: 0.4, na: 0.035, korrel: 1.5 },
+  zand: { hak: 900, tik: 0.25, tikHz: 1800, bonk: 0.45, na: 0.04, korrel: 0.5 },
 };
 
 /** Eén voetstap: de hak raakt de vloer, even later de bal van de voet. */
 export function voetstap(rate: number, ondergrond: Ondergrond, zaad: number): Golf {
-  const { hak, tik, tikHz, bonk, na } = LOOPKLANK[ondergrond];
+  const { hak, tik, tikHz, bonk, na, korrel = 0 } = LOOPKLANK[ondergrond];
   const toeval = maakToeval(zaad * 31 + hak);
   const ruis = witteRuis(toeval);
   const [kleurHak, kleurTik] = [band(hak * (0.9 + toeval() * 0.2), rate, 1.1), band(tikHz, rate, 1.3)];
   const tweede = 0.055 + toeval() * 0.02;
+  // Losse steentjes, sprieten of zand die onder je zool verschuiven.
+  const korrels = Array.from({ length: korrel ? 14 : 0 }, () => [toeval() * 0.15, 0.3 + toeval() * 0.7] as const);
+  const schuur = band(tikHz * 0.9, rate, 0.8);
   return opPiek(maakGolf(0.26, rate, (t) => {
     const u = t - tweede;
     const hakdeel = kleurHak(ruis()) * Math.exp(-t / na) * 2.2;
     const teen = u > 0 ? kleurTik(ruis()) * Math.exp(-u / (na * 0.8)) * tik : 0;
     const plof = sinus(105 - 90 * t, t) * Math.exp(-t / 0.028) * bonk * 0.55;
     const galm = ondergrond === 'metaal' ? sinus(412, t) * Math.exp(-t / 0.05) * 0.09 : 0;
-    return (hakdeel + teen + plof + galm) * zacht(0, 0.0025, t);
+    const los = korrels.reduce((som, [begin, hard]) => som + (t < begin ? 0 : Math.exp(-(t - begin) / 0.012) * hard), 0);
+    const knars = korrel ? schuur(ruis()) * los * korrel : 0;
+    return (hakdeel + teen + plof + galm + knars) * zacht(0, 0.0025, t);
   }), rate, 0.5);
 }
 
@@ -85,8 +96,8 @@ export function koffertik(rate: number): Golf {
 }
 
 /** Iemand gaat zitten: kleren, een plof en hout dat even kraakt. */
-export function bank(rate: number): Golf {
-  const ruis = witteRuis(maakToeval(90));
+export function bank(rate: number, zaad = 0): Golf {
+  const ruis = witteRuis(maakToeval(90 + zaad * 17));
   const [stof, plof, hout] = [band(1400, rate, 0.7), band(140, rate, 1.2), band(610, rate, 14)];
   return opPiek(maakGolf(0.9, rate, (t) => {
     const [u, k] = [t - 0.25, t - 0.42];

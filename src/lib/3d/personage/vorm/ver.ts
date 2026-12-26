@@ -10,7 +10,7 @@ import { beenpunt, hals, hand } from './lijf';
 import { armkoker, omhul } from './mantel';
 import { BOT, vast, weegArm, weegBeen, weegPand, weegRomp } from './skelet';
 import { DEEL, STOF } from './stof';
-import { glij, meng, type Veld } from './veld';
+import { glij, meng, type Veld, type V3 } from './veld';
 
 const BUITEN: Snit = {
   dik: 0.02,
@@ -27,8 +27,13 @@ const BEENMAAT = [
 ] as const;
 
 function benen(bouw: Bouwsel, kolommen: number, rijen: number) {
+  const been = beenpunt(BEENMAAT, 0.93, 0.05);
+  const punt = (u: number, v: number): V3 => {
+    const [x, y, z] = been(u, v);
+    return [Math.max(0.003, x), y, z];
+  };
   bouw.lap(
-    { kolommen, rijen, punt: beenpunt(BEENMAAT, 0.93, 0.05) },
+    { kolommen, rijen, punt },
     { stof: (_, v) => (v > 0.42 ? STOF.onderbeen : STOF.broek), weeg: weegBeen, beide: true, groei: 0.8 },
   );
 }
@@ -117,9 +122,9 @@ export function midden(): Bouwsel {
 /** Voorbij 60 meter: een mens van een paar honderd driehoeken. */
 export function verweg(): Bouwsel {
   const bouw = new Bouwsel();
-  hoofd(bouw, false, [7, 6]);
+  hoofd(bouw, false, [6, 5]);
   romp(bouw, { ...BUITEN, dik: 0.024 }, STOF.jas, { rond: 7, hoog: 5 });
-  mouwen(bouw, { wijd: 0.018 }, STOF.jas, { rond: 9, hoog: 6 });
+  mouwen(bouw, { wijd: 0.018 }, STOF.jas, { rond: 6, hoog: 4 });
   benen(bouw, 4, 4);
   blok(bouw, { midden: [0.09, 0.045, -0.06], maat: [0.045, 0.045, 0.13], rond: 0.03, stof: STOF.schoen, weeg: vast(BOT.voetR), fijn: 4 });
   blok(bouw, {

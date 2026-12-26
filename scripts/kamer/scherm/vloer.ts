@@ -1,6 +1,6 @@
 import { type Indeling, type Plek, route } from '../logica/indeling.ts';
 import { type Figuur, figuurSvg } from '../tekening/figuur.ts';
-import { vloerdingen } from '../tekening/kamer.ts';
+import { type Meetstand, vloerdingen } from '../tekening/kamer.ts';
 import type { Hoop } from '../tekening/rommel.ts';
 import { maakLopers } from './lopen.ts';
 import { vul } from './vul.ts';
@@ -39,18 +39,18 @@ export function maakVloer(laag: SVGGElement) {
     figuren: Figuur[],
     hopen: Hoop[],
     rollen: string[],
-    aandacht: Set<string>,
+    computers: Meetstand,
     meteen: boolean,
   ): void {
     const gezien = new Set<string>();
-    for (const { sleutel, plek, svg: tekening } of vloerdingen(indeling, figuren, hopen, rollen)) {
+    for (const { sleutel, plek, svg: tekening } of vloerdingen(indeling, figuren, hopen, rollen, computers)) {
       gezien.add(sleutel);
       zetDing(sleutel, plek, tekening).setAttribute('transform', `translate(${plek.x.toFixed(1)} ${plek.y.toFixed(1)})`);
     }
     for (const figuur of figuren) {
       const sleutel = `agent:${figuur.rol}`;
       gezien.add(sleutel);
-      const knoop = zetDing(sleutel, figuur.plek, figuurSvg(figuur, indeling.letter.klein, aandacht.has(figuur.rol)));
+      const knoop = zetDing(sleutel, figuur.plek, figuurSvg(figuur, indeling.letter.klein));
       lopers.stuur(sleutel, knoop, route(indeling, lopers.plek(sleutel) ?? figuur.plek, figuur.plek), meteen);
     }
     for (const [sleutel, { knoop }] of dingen) {

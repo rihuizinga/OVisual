@@ -22,12 +22,9 @@ export default [
       'Over een zet of vier wel. Dat is dus ongeveer een half jaar. Hij weet het ook. Hij schrijft de laatste tijd kleiner.', {
      'Ga je hem afmaken?': 'afmaken', 'Kun je nog remise aanbieden?': ['afmaken', 'Remise is ook uit. Alleen beleefder.'] }],
     vader: ['neutraal', 'Op zondag, na de kerk. Hij liet me altijd winnen, tot ik het doorhad. Toen won ik echt, en dat vond hij pas leuk.',
-      {
-     'Dat is een goede vader.': 'eindvader',
-      'En nu mis je die zondagen.': ['eindvader', 'Ja. Het bord ook wel. Maar vooral hoe hij dan kuchte als hij iets zag.'] }],
+      { 'Dat is een goede vader.': 'eindvader', 'En nu mis je die zondagen.': 'eindzondag' }],
     ontmoet: ['neutraal', 'Nee. Ik weet dat hij een hond heeft en een slechte knie. Verder alleen dat hij te vroeg met zijn dame speelt.', {
-     'Dan weet je eigenlijk best veel.': ['eindfin', 'Zo had ik het niet opgeteld. Een hond, een knie en een haastige dame.'],
-      'Ga er eens heen.': 'eindfin' }],
+     'Dan weet je eigenlijk best veel.': 'eindfin2', 'Ga er eens heen.': 'eindfin' }],
     afmaken: ['verdrietig',
       'Dan is het uit. En wie weet stuurt hij dan geen kaart meer. Daar zit ik dus over te denken. Niet over dat paard.', {
      'Begin dan meteen een nieuwe partij.': 'eindnieuw', 'Doe een rare zet.': 'eindraar' }],
@@ -39,6 +36,12 @@ export default [
       { weerzien: 'Hij is begonnen aan de nieuwe partij. Met een heel grote letter weer.' }],
     eindraar: ['blij', 'Een half jaar erbij voor één slechte zet. Dat is goedkoper dan een vliegticket.',
       { weerzien: 'Mijn rare zet bleek briljant. Ik win nu nog sneller. Verschrikkelijk.' }],
+    eindzondag: ['verdrietig',
+      'Elke zondag, om twee uur. Ik zet de stukken nog weleens klaar. Aan twee kanten. Dan drink ik mijn koffie en ruim ik op.',
+      { weerzien: 'Mijn kleindochter van acht kwam binnen toen het bord klaarstond. Ze ging zitten. Op zijn plek. Ze wist het niet.' }],
+    eindfin2: ['neutraal',
+      'Je hebt gelijk. Ik weet niet hoe zijn stem klinkt, maar wel dat hij zich zorgen maakt om die hond. Is dat niet genoeg?',
+      { weerzien: 'De hond van mijn Fin is dood. Hij schreef het onder de zet. Ik heb een kaart gestuurd zonder zet. De eerste ooit.' }],
   }),
 
   gesprek('breier',
@@ -65,7 +68,7 @@ export default [
     dochter: ['blij', 'Die is negen en die heeft gisteren mijn helm beplakt met stickers van eenhoorns. Dus goed.', {
      'Rij je ermee rond?': 'eindhoorn', 'Mooi. Echt mooi.': 'eindgeel' }],
     leren: ['neutraal', 'Insteken, omslaan, doorhalen, af laten glijden. Dat is het. De rest is vloeken als je een steek laat vallen.', {
-     'Vloeken kan ik al.': ['eindleer', 'Dan ben je op de helft.'], 'Doe nog eens voor?': 'eindleer' }],
+     'Vloeken kan ik al.': 'eindvloek', 'Doe nog eens voor?': 'eindleer' }],
     eindclub: ['blij',
       'Ruud wilde donkerpaars met een kabelpatroon. Twee meter lang is hij, met een stem als een kiepwagen. Paars staat hem.',
       { weerzien: 'Ruud heeft zijn col verloren. Drama. Hij heeft er echt slecht van geslapen.' }],
@@ -76,6 +79,8 @@ export default [
     eindleer: ['blij',
       'Hier, twee pennen, een restje rood. Nee, houden. Als het een lap wordt, heb je een lap. Iedereen begint met een lap.',
       { weerzien: 'En? Is het een lap geworden? Een scheve zeker. Zo hoort dat.' }],
+    eindvloek: ['blij', 'Mooi. Dan leer ik je de rest per brief. … Nee? Dan alleen dit: een gat is geen fout, dat is een knoopsgat.',
+      { weerzien: 'Heb je al iets laten vallen en gevloekt? Goed zo. Dan ben je begonnen.' }],
   }),
 
   gesprek('kind-telt-treinen', { over: 'treinen', titel: 'Een kind dat treinen telt', leeftijd: ['kind'] }, {
@@ -98,10 +103,10 @@ export default [
     mooiste: ['blij', 'Een gele. En ook nog een gele. En één met graffiti van een kikker, maar dat mocht niet, zei mama.',
       'Maar hij was wel heel goed gelukt.', { 'Kun jij ook kikkers tekenen?': 'kikker', 'Wat ga je doen bij tweehonderd?': 'honderd' }],
     kikker: ['neutraal', 'Ja, maar op papier. En ze lijken op een aardappel, zegt mijn zus. Maar wel een aardappel die kwaakt.', {
-     'Dat is het beste soort aardappel.': 'eindkikker',
+     'Dat is het beste soort aardappel.': 'eindkikker2',
       'Teken hem de volgende keer op een trein. Op papier dan.': ['eindkikker', 'Op een trein mag niet. Dat weet ik. Dat is graffiti.'] }],
     papa: ['neutraal', 'Dáár. Hij doet alsof hij ook telt, maar hij kijkt op zijn telefoon. Ik heb hem al twee keer gecontroleerd.', {
-     'Laat hem een getal zeggen.': 'eindpapa', 'Jij bent een strenge baas.': ['eindpapa', 'Ja, hij heeft ook al een waarschuwing.'] }],
+     'Laat hem een getal zeggen.': 'eindpapa', 'Jij bent een strenge baas.': 'eindbaas' }],
     honderd: ['blij', 'Dan krijg ik een pet. Een echte. En dan ben ik conducteur, maar alleen op zaterdag, want ik heb ook zwemles.', {
      'Dan wil ik bij jou in de trein.': 'eindpet',
       'Zwemles gaat voor.': ['eindpet', 'Ja, want ik zit in badje twee. In badje drie kun je je niet afmelden.'] }],
@@ -117,6 +122,10 @@ export default [
       { weerzien: 'Papa mag nu alleen nog de rode treinen tellen. Die zijn er bijna niet. Dat kan hij aan.' }],
     eindpet: ['blij', 'Dan mag je gratis. Maar je moet wel gewoon inchecken, want anders krijg je ruzie met mij.',
       { weerzien: 'Ik heb hem! Nee, nog niet de pet. Wel mijn A-diploma. De pet komt daarna.' }],
+    eindbaas: ['blij', 'Dat zegt mama ook. Later word ik baas van de treinen en dan mag papa bij mij op kantoor. Hij krijgt een raam.',
+      { weerzien: 'Papa heeft nu ook een schriftje! Hij had gisteren één trein. Hij vergat hem op te schrijven.' }],
+    eindkikker2: ['blij', 'Kwaak. Zo doet hij. Kwaaaak. … Die mevrouw keek om! Ze dacht dat het echt was!',
+      { weerzien: 'KWAAK! Ha, je schrok. Ik kan nu ook een meerkoet, maar die is wel harder.' }],
   }),
 
   gesprek('geluidenvanger',
@@ -139,7 +148,7 @@ export default [
      'Laat iets horen?': 'horen', 'Wat ontbreekt er nog?': 'ontbreekt' }],
     hoofd: ['neutraal', 'De koelkast nog. Die sloeg af met een soort zucht.',
       'Laatst stond ik in een kringloopwinkel en toen hoorde ik hem. Precies die zucht.', {
-     'Heb je hem gekocht?': 'eindkoel', 'Heb je het opgenomen?': 'eindkoel' }],
+     'Heb je hem gekocht?': 'eindkoel', 'Heb je het opgenomen?': 'eindzucht' }],
     horen: ['neutraal', 'Hier. Eerst denk je: niks. En dan ga je dingen horen. Wacht maar.', {
      'Is dat… sneeuw?': 'eindsneeuw', 'Ik hoor alleen mezelf.': 'eindzelf' }],
     ontbreekt: ['neutraal', 'Een stad op het moment dat de stroom uitvalt. Dat schijnt te klinken alsof iedereen tegelijk inademt.', {
@@ -153,6 +162,8 @@ export default [
       { weerzien: 'Heb je nog geluisterd, naar niks? Het wordt steeds drukker, hè, als je oplet.' }],
     eindstroom: ['blij', 'Ja, liever ergens anders. Oké. Nog tien tellen stil, doe je mee? … Mooi was die.',
       { weerzien: 'Ik heb onze tien tellen teruggeluisterd. Je ademt heel rustig, wist je dat?' }],
+    eindzucht: ['verdrietig', 'Opgenomen, ja. En toen zette ik het thuis op, en mijn zus begon meteen te huilen. Ze zei: ik ruik soep.',
+      { weerzien: 'We luisteren hem nu elk jaar, mijn zus en ik. Op zijn verjaardag. Eén zucht van een koelkast, en dan een borrel.' }],
   }),
 
   gesprek('stoomtrein',
@@ -163,7 +174,7 @@ export default [
     rook: ['blij', 'Heerlijk toch? Er zouden kaarsen van moeten zijn. Ik ben vrijwilliger bij een stoomtrein, elk vrij weekend.', {
      'Wat doe je daar precies?': 'stoom', 'Wat vindt je vriendin ervan?': 'vriendin' }],
     stoom: ['neutraal',
-      "Leerling-stoker. Dan sta je om vijf uur 's ochtends een vuur te maken in een ding van tachtig ton, want water koken duurt uren.", {
+      "Leerling-stoker. Dan sta je om vijf uur 's ochtends een vuur te maken in een ding zo groot als een huis. En dan maar wachten.", {
      'Uren? Voordat je kunt rijden?': 'uren', 'Waarom doe je dat jezelf aan?': 'waarom' }],
     uren: ['neutraal', "Ja, je kunt zo'n ketel niet haasten. Als je hem te snel opstookt, gaat het metaal werken.",
       'Dus je wacht, en je bakt een ei op de schop.', { 'Op de schop?!': 'ei', 'Dat wachten lijkt me het mooiste.': 'waarom' }],
@@ -178,8 +189,7 @@ export default [
       'En dan geeft hij stoom en dan staat er een vent van tachtig te huilen op het perron.', {
      'Waarom huilt hij?': 'huilt', 'Dat snap ik wel.': 'huilt' }],
     huilt: ['neutraal', 'Zijn vader was stoker. Hij had het geluid al zestig jaar niet gehoord. Ik heb hem de fluit laten doen.', {
-     'Dat vergeet hij nooit meer.': 'eindfluit',
-      'Dan weet je waarom je opstaat.': ['eindfluit', "Om half zes 's ochtends weet je dat niet altijd. Maar die dag wel."] }],
+     'Dat vergeet hij nooit meer.': 'eindfluit', 'Dan weet je waarom je opstaat.': 'eindstoker' }],
     eindei: ['blij', 'Kom een keer langs in het seizoen. Vraag naar de smerigste van het stel, dan word je naar mij gewezen.',
       { weerzien: 'Jij wilde een ei! Ik ben het niet vergeten. Ik heb alleen mijn schop nu niet bij me.' }],
     eindvraag: ['neutraal', 'Ja. Vanavond. Eerst nog een keer douchen, en dan vraag ik het.',
@@ -188,5 +198,58 @@ export default [
       { weerzien: 'Ze is mee geweest. Ze mocht scheppen. Nu wil zíj om vijf uur op en ik kan nooit meer uitslapen.' }],
     eindfluit: ['blij', 'Hij hield hem veel te lang in. Heel het dorp wakker. Niemand heeft er iets van gezegd.',
       { weerzien: 'Die man van de fluit is vrijwilliger geworden. Tachtig! Hij poetst het koper en niemand mag eraan komen.' }],
+    eindstoker: ['neutraal',
+      'Ja. En weet je wat gek is, ik heb mijn eigen vader nooit gevraagd wat hij hoorde, op zijn werk. In de fabriek.',
+      { weerzien: 'Ik ben met mijn vader naar zijn oude fabriek geweest. Er zitten nu appartementen in. Hij hoorde het nog, zei hij.' }],
+  }),
+
+  gesprek('gamende-oma', { over: 'hobby', titel: 'Oma speelt online', leeftijd: ['oud'] }, {
+    begin: ['boos', 'Zeven dagen verbannen! Zeven! Voor één woord!', { 'Waarvan verbannen?': 'waarvan', 'Welk woord?': 'woord' }],
+    woord: ['neutraal', 'Dat zeg ik niet in het openbaar. Ik ben drieëntachtig, ik heb een naam hoog te houden. Bij de bridgeclub althans.',
+      { 'Waar zei je het dan wel?': 'waar', 'Nu wil ik het weten.': 'waarvan' }],
+    waarvan: ['blij', 'Een spelletje. Op de computer, met een koptelefoon.',
+      'Je bouwt een kasteel met zijn vijven en dan komen er ridders. Mijn kleinzoon heeft het erop gezet.', {
+     'En ben je goed?': 'goed', 'Wie zijn die andere vier?': 'vier' }],
+    goed: ['blij', 'Verdediging. Ik heb vier kinderen grootgebracht in een portiekwoning. Er komt niemand langs mij.', {
+     'Wie zijn je teamgenoten?': 'vier', 'Wat vindt je kleinzoon?': 'klein' }],
+    vier: ['blij',
+      'Een jongen uit Polen, twee zusjes uit Brabant en iemand die zich Sloopkogel noemt. Die moet altijd om negen uur naar bed.', {
+     'Weten ze hoe oud je bent?': 'weten', 'Schattig, Sloopkogel.': 'kogel' }],
+    klein: ['neutraal', 'Die speelde eerst mee. Maar hij is gestopt, hij heeft nu een vriendin.',
+      'En ik zat daar, met een half kasteel. Ik dacht: ik maak het wel af.', {
+     'En toen bleef je hangen.': 'vier', 'Mis je hem erbij?': 'eindmis' }],
+    weten: ['blij', 'Welnee. Ze denken dat ik van de rechtbank ben, omdat ik steeds zeg: orde!',
+      'Ik laat het zo. Je mag op internet wel een beetje jonger zijn.', {
+     'En dat ene woord?': 'waarom', 'Vertel het ze ooit.': 'eindooit' }],
+    kogel: ['verdrietig', 'Ja. Tot hij een keer zei dat hij niet naar school durfde.',
+      'Zomaar, tussen twee ridders in. Iedereen werd stil. Ik zei: leg je zwaard eens neer.', {
+     'Wat heb je hem gezegd?': 'zwaard', 'En dat verbannen?': 'waarom' }],
+    waarom: ['boos', 'Er was er een van een ander team die Sloopkogel een baby noemde.',
+      'En toen zei ik dus dat woord. In het Fries. Ze hebben het laten vertalen.', {
+     'Terecht!': 'eindterecht', 'In het Fries klinkt alles erger.': 'eindfries' }],
+    zwaard: ['neutraal', 'Dat ik vroeger ook niet durfde, en dat ik dan een knikker in mijn zak hield.',
+      'Een week later zei hij: ik had een knikker. Meer niet.', { 'En het hielp.': 'eindknikker', 'Jij bent goud waard.': 'eindgoud' }],
+    eindmis: ['neutraal', 'Op zondag. Maar dan zit hij hier naast me, met die vriendin, en dan mogen zij kijken.',
+      'Ik geef uitleg. Zij snapt het sneller dan hij.',
+      { weerzien: 'De vriendin van mijn kleinzoon speelt nu mee. Zij doet de aanval. Hij haalt de koffie.' }],
+    eindooit: ['neutraal',
+      'Als ik honderd word. Dan nodig ik ze uit. Dan staat er een Pool op de stoep met een taart en dan zegt hij: jij? Heerlijk.',
+      { weerzien: 'De Pool komt naar Nederland! Hij wil het hele team zien. Ik moet nu ofwel honderd worden, ofwel iets verzinnen.' }],
+    eindterecht: ['blij', 'Dat vond de rest ook. Ze staken alle vier hun vlag omhoog. Zeven dagen! Ik ga in die tijd de ramen zemen.',
+      { weerzien: 'Ik ben er weer op! Ze hadden mijn toren bewaakt, zeven dagen lang. Om de beurt. Tot negen uur.' }],
+    eindfries: ['blij', 'Daarom gebruik ik het ook. Mijn moeder kon er een paard mee laten omdraaien.',
+      { weerzien: 'Nieuw woord geleerd, in het Pools. Van die jongen. Ik mag het pas gebruiken als het echt nodig is, zei hij.' }],
+    eindknikker: ['neutraal', 'Hij heeft nu een zakje vol. Hij deelt ze uit, op school. Nou, dan zit je daar toch even voor je scherm.',
+      { weerzien: 'Sloopkogel mag nu tot half tien. Hij is elf geworden. We hebben een vuurwerk afgestoken, op het kasteel.' }],
+    eindgoud: ['blij', 'In dat spel wel. Achttienhonderd goudstukken. Ik mag er alleen geen brood van kopen.',
+      { weerzien: 'Tweeduizend goud! En nog steeds zelf de vuilnis buiten zetten. Het is me wat.' }],
+    waar: ['blij', 'Om kwart voor negen, in mijn eigen woonkamer! Met mijn koptelefoon op!',
+      'Mijn buurvrouw stond in de keuken. Die heeft het ook gehoord.', {
+     'Schrok ze?': 'buurvrouw', 'Wat had je op die koptelefoon?': 'waarvan' }],
+    buurvrouw: ['blij', 'Ze liet het suikerpotje vallen. Ze kende mij alleen van de kerk en de tuinclub.',
+      'Sindsdien komt ze vaker. Ze vraagt of ik het nog eens wil zeggen.', {
+     'En, doe je dat?': 'eindsuiker', 'Waar was je eigenlijk mee bezig?': 'waarvan' }],
+    eindsuiker: ['blij', 'Alleen op zondag. Na de koffie. Eén keer, en dan gaan we weer over tot de geraniums.',
+      { weerzien: 'Mijn buurvrouw heeft het nu zelf gezegd. Het woord. Tegen een merel. We hebben er een likeurtje op genomen.' }],
   }),
 ];

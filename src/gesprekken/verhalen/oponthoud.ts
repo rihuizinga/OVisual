@@ -37,7 +37,7 @@ export default [
     paal: ['neutraal', 'Goede paal. Zie je dat iemand er een sticker op heeft geplakt, en iemand anders eraan heeft zitten peuteren?',
       'Die stonden hier dus ook.', {
      'Een lange rij wachters.': ['eindpaal', 'Ja. En allemaal kwamen ze uiteindelijk ergens.'],
-      'Ik ga er niet aan peuteren.': 'eindpaal' }],
+      'Ik ga er niet aan peuteren.': 'eindkras' }],
     eindhengel: ['neutraal', 'Nooit iets. Er zat geen haakje aan, zei hij. Dat trok maar vissen aan.',
       { weerzien: 'Je staat er veel beter bij dan vorige keer. Schouders goed. Alleen die ene voet nog.' }],
     eindbel: ['blij', 'Ga maar. Ik hou je plek wel vrij. Niemand anders wil hem, maar toch.',
@@ -46,6 +46,9 @@ export default [
       { weerzien: 'Zonder haast vandaag? Kijk eens aan. De leerling is er bijna.' }],
     eindpaal: ['neutraal', 'Nee. Laat hem zo. Dan heeft de volgende ook wat om naar te kijken.',
       { weerzien: 'Je paal staat er nog. Ik ben langs geweest. Er zit een nieuwe sticker op, van een banaan.' }],
+    eindkras: ['neutraal',
+      'Niet? Kijk dan goed: hier onderaan staan twee letters. Die is van lang voor ons. Iemand heeft ook moeten wachten.',
+      { weerzien: 'Er is een letter bij gekomen, op die paal. Ik verdenk niemand. Heb jij toevallig een R in je naam?' }],
   }),
 
   gesprek('bruiloft-speech',
@@ -70,9 +73,9 @@ export default [
      '… Laat dat precies zo.': 'laat',
       'Nu moet ik ook stofzuigen.': ['laat', 'Zie je! Dat doet zij dus ook. Je belt haar en je gaat ineens stofzuigen.'] }],
     zin: ['verbaasd', 'De zandbak! Ik had een gedicht. Met zee. Waarom had ik een gedicht met zee?', {
-     'Omdat je dacht dat het zo hoorde.': 'eindzand', 'Weg met de zee.': 'eindzand' }],
+     'Omdat je dacht dat het zo hoorde.': 'eindhoort', 'Weg met de zee.': 'eindzand' }],
     zei: ['blij', 'Volgens mij: als hij niet op tijd is, trouw ik met de cateraar. Maar ze lachte. Ik geloof dat ze lachte.', {
-     'Zet dat er ook in.': 'eindcater', 'Dan moet je echt opschieten.': ['eindcater', 'Oeps. Ja. Maar eerst schrijf ik dat nog op.'] }],
+     'Zet dat er ook in.': 'eindcater', 'Dan moet je echt opschieten.': 'eindhaast' }],
     laat: ['neutraal', 'Ga ik dat redden, denk je, zonder te huilen? Heb jij dat ooit gedaan, een speech?', {
      'Ja. Huilen mag gewoon.': 'eindhuil',
       'Nee, nooit. Ik zou niet durven.': ['eindhuil', 'Durf ik ook niet. Maar ze hebben al een microfoon gehuurd.'] }],
@@ -82,6 +85,10 @@ export default [
       { weerzien: 'De cateraar kreeg het hardste applaus. Hij heeft een buiging gemaakt met een schaal bitterballen.' }],
     eindhuil: ['neutraal', 'Goed. Dan neem ik een zakdoek en dan zie ik wel. Misschien huilt hij eerst, dat scheelt.',
       { weerzien: 'Hij huilde eerst! Al bij goedenavond. Daarna kon ik gewoon alles voorlezen.' }],
+    eindhoort: ['neutraal', 'Ja. Precies daarom. Ik ken die zee niet eens. Ik ken hém. Zand dus. Alleen zand.',
+      { weerzien: 'Er was een oom met een gedicht over de zee. Vlak na mij. De hele zaal keek mijn kant op. Ik keek naar mijn bord.' }],
+    eindhaast: ['verbaasd', 'Hoe laat is het? O nee. Ik heb een halve speech, één sok en geen strik. Dag! Als ik huil, denk ik aan jou!',
+      { weerzien: 'Ik was op tijd, maar mijn linkersok niet. Op elke foto zit ik met mijn benen achter een bloembak.' }],
   }),
 
   gesprek('kaarten-op-koffer',
@@ -97,7 +104,7 @@ export default [
     spel: ['neutraal', 'Pesten. Maar we hebben allemaal andere regels geleerd.',
       'Bij Ton thuis mag je bij een boer van kleur veranderen, bij Hatice mag dat bij een acht.', {
      'Bij ons ook een boer.': ['regels', 'Zie je, Hatice! Nog een stem voor de boer. Ze doet of ze het niet hoort.'],
-      'En wie heeft er gelijk?': 'regels' }],
+      'En wie heeft er gelijk?': 'gelijk' }],
     koffer: ['neutraal',
       'De koffer van Hatice. Er zit porselein in, dus je mag niet met je kaart slaan. Dat haalt voor Ton veel van de lol weg.', {
      'Porselein, in een koffer?': 'porselein', 'Dan leg ik ze heel zacht neer.': 'regels' }],
@@ -113,8 +120,7 @@ export default [
      'En jullie kaarten erop.': 'eindserv',
       'Dat is wel moedig van haar.': ['eindserv', 'Moedig? Ze heeft drie keer gevraagd of wij hoesten hadden.'] }],
     pinda: ['verbaasd', 'TON! … Hij zegt dat het zijn eigen pinda was. Juridisch wordt dit heel lastig.', {
-     'Dan moet Ton een kaart pakken.': 'eindrechter',
-      'Ik zag niks.': ['eindrechter', 'Een getuige die niks ziet. Zo kom je er ook. Neem een pinda, uit dankbaarheid.'] }],
+     'Dan moet Ton een kaart pakken.': 'eindrechter', 'Ik zag niks.': 'eindgetuige' }],
     eindin: ['blij', 'Hier, zeven kaarten. Pas op voor Hatice, die lacht heel lief en dan heb je er ineens vier bij.',
       { weerzien: 'Hé, vierde man! Wij hebben een groepsapp. Hij heet Pinda. Jij moet er ook in.' }],
     eindlang: ['blij', 'Voor het eerst hoop ik dat het niet te vlug gaat. Zeg dat maar niet hardop hier.',
@@ -123,6 +129,15 @@ export default [
       { weerzien: 'Hatice stuurde een foto. Alle borden op tafel. Eén met een scheurtje, dat was er al, zegt ze. Ton gelooft het niet.' }],
     eindrechter: ['blij', 'Een wijs oordeel. Edelachtbare, neem een pinda. Van Ton.',
       { weerzien: "Edelachtbare! Ton heeft in hoger beroep gewonnen. We hebben nu een regel over pinda's. Artikel negen." }],
+    eindgetuige: ['blij', 'De getuige zwijgt. Mooi. Ton is vrij, bij gebrek aan bewijs. Kijk hem eens stralen, met die kruimels.',
+      { weerzien: 'Jij hebt Ton vrijgepleit. Sindsdien verliest hij nooit meer een pinda. Wij verstoppen ze in de koffer nu.' }],
+    gelijk: ['neutraal', 'Dat vroeg Ton ook. Heel hard. En toen zei Hatice: bij ons thuis had mijn oma gelijk.',
+      'Ook als ze ongelijk had. Daar werd Ton stil van.', {
+     'Zijn oma had dus ook gelijk.': 'oma', 'En hoe hebben jullie het opgelost?': 'regels' }],
+    oma: ['blij', "Precies! Dus nu zijn er drie oma's in het spel. Wie er een zet doet, moet zeggen van welke oma het mag.", {
+     'Van mijn oma mag alles.': 'eindoma', 'Wie heeft dat bedacht?': 'regels' }],
+    eindoma: ['blij', 'Hoor je dat, Ton? Er is een oma bij gekomen en bij haar mag alles! Dan verlies jij dus nooit. Zit! Zeven kaarten!',
+      { weerzien: 'We spelen nog steeds met jouw oma, op dinsdag. Zij wint het vaakst. Ton wil weten of ze ooit een keer niet kan.' }],
   }),
 
   gesprek('storingsmonteur',
@@ -153,12 +168,10 @@ export default [
       'Zeshonderd huizen. En hij zei: ik voelde wel wat.', {
      'En de vijver?': 'vijver', 'Ik voelde wel wat!': ['vijver', 'Ja. Met zijn haar recht overeind. Ongedeerd, verder.'] }],
     barbecue: ['blij', 'Boe, riepen ze. Echt, boe! De straat sprong aan en ze riepen boe tegen de lantaarnpaal. Toen kreeg ik een worst.', {
-     'Dan was het toch een goede avond.': 'eindworst',
-      'De beste storing ooit.': ['eindworst', 'Dat vond mijn baas ook, tot hij hoorde van die worst.'] }],
+     'Dan was het toch een goede avond.': 'eindworst', 'De beste storing ooit.': 'eindbeste' }],
     la: ['blij',
       'Omdat iedereen die blind kan vinden. Vraag aan honderd mensen waar hun zaklamp ligt en ze gaan nadenken. De theedoeken: meteen.', {
-     'Je hebt gelijk. Derde la.': 'eindla',
-      'Je hebt hierover nagedacht.': ['eindla', 'Je merkt het? Vrouw, kinderen, en allemaal zijn ze van de middelste la.'] }],
+     'Je hebt gelijk. Derde la.': 'eindla', 'Je hebt hierover nagedacht.': 'eindnadenk' }],
     eindaan: ['neutraal', 'Dat moment, ja. Je zet hem om en je ziet ze één voor één aangaan. Dan denk ik altijd: welterusten allemaal.',
       { weerzien: 'Heb je nog aan me gedacht? Het licht deed het, hoop ik. Dan was ik dat. Of juist niet.' }],
     eindvos: ['blij', 'Altijd dezelfde, heb ik het idee. Hij gaat zitten kijken. Als het gelukt is, loopt hij weer weg.',
@@ -169,6 +182,12 @@ export default [
       { weerzien: 'Ik werd uitgenodigd! Die straat doet het nu elk jaar: een avond zonder licht. Expres. Ik krijg een ereplek.' }],
     eindla: ['neutraal', 'Derde la, zeg je. Goed. Als het ooit misgaat bij jou, weet ik waar ik moet zoeken.',
       { weerzien: 'Ligt hij er? In de derde la, bij de theedoeken? Goed zo. En de batterijen?' }],
+    eindnadenk: ['neutraal', 'Ja, dat hoor je aan me. Mijn vader is ooit in het donker van een trap gevallen.',
+      'Sindsdien weet ik van elk huis waar de zaklamp ligt.',
+      { weerzien: 'Er was vorige week geen stroom bij mij. Vier zaklampen had ik. Vier. Alle batterijen leeg. Schoenmaker, leest.' }],
+    eindbeste: ['blij',
+      'De beste, ja. Tot die avond met die geboorte. Bij zaklamp, op de derde. Toen het licht aanging, was er eentje bij.',
+      { weerzien: 'Dat kind van de storing is een jaar geworden. Raad eens hoe ze heet. … Nee, geen Lampje. Gewoon Sophie.' }],
   }),
 
   gesprek('lift-vast',
@@ -202,13 +221,15 @@ export default [
      'Dat zou ik ook onthouden.': 'eindjaar', 'En de plant?': 'eindplant' }],
     deed: ['neutraal',
       'Naar huis, thee zetten, en het gezegd. Het is goed gekomen. Voor hem ook. Hij kwam vorige week nog een lamp ophangen.', {
-     'Door een kapotte lift.': 'eindkoek', 'Dapper.': ['eindkoek', 'Dapper, ik weet het niet. Ik had net een eierkoek op.'] }],
+     'Door een kapotte lift.': 'eindkoek', 'Dapper.': 'einddapper' }],
     eindjaar: ['blij', 'Elk jaar, op de dag zelf, eten we eierkoeken in die lift. Op en neer, een keer of tien. De conciërge weet ervan.',
       { weerzien: 'Het was weer liftdag! Hij bleef niet hangen. We waren toch een beetje teleurgesteld.' }],
     eindplant: ['blij', 'Die staat nu bij mij. Hij heeft de hoogte van een lift nodig, zegt ze, anders voelt hij zich niet veilig.',
       { weerzien: 'De ficus doet de groeten. Hij is nu twee meter dertig. Hij neemt voortaan de trap.' }],
     eindkoek: ['neutraal', 'Soms heb je geen moed nodig maar gewoon een deur die even niet opengaat. Nou ja. En een eierkoek.',
       { weerzien: 'Weet je wat ze zei, mijn vriendin, toen ik over jou vertelde? Heb je wel een eierkoek gegeven? Nee dus. Sorry!' }],
+    einddapper: ['neutraal', 'Dapper werd ik pas later. Op een dinsdag, met één bord op tafel. Toen dacht ik: o. Dit moet ik ook nog.',
+      { weerzien: 'Ik heb nu twee borden op tafel. Nee, geen man. Die vrouw van de lift. Ze komt eten, met haar plant.' }],
   }),
 
   gesprek('telefoon-stuk',
@@ -225,13 +246,12 @@ export default [
      'Dat had je anders gemist.': 'sliert', 'Hoe laat is het, weet je dat?': 'tijd' }],
     vragen: ['neutraal', 'Dan vraag ik het. Aan een mens. Weet je hoe lang dat geleden is?',
       'Mijn hart ging tekeer en die man zei gewoon: links. Links! En hij had gelijk!', {
-     'Mensen zijn best handig.': 'eindmens',
-      'Vraag het mij ook maar.': ['eindmens', 'Jij ziet eruit als iemand van rechtsaf. Maar dank je.'] }],
+     'Mensen zijn best handig.': 'eindmens', 'Vraag het mij ook maar.': 'eindjij' }],
     pijl: ['blij', 'Dank je. Er was plek over, dus ik heb er ook een zeemonster bij getekend. Ter hoogte van de supermarkt.', {
      'Ik ken die supermarkt.': ['eindkaart', 'Echt? Dan weet je dus van het monster.'], 'Bewaar dat papier.': 'eindkaart' }],
     sliert: ['blij', 'En ze keek op, en ik stak mijn duim omhoog, en ze gaf me een partje.',
       'Dat gebeurt me nooit als ik zit te scrollen. Wanneer heb jij voor het laatst niks bij je gehad?', {
-     'Dat weet ik niet eens meer.': 'proef',
+     'Dat weet ik niet eens meer.': 'eindniks',
       'Op vakantie, in een bos.': ['proef', 'Een bos! Zonder te weten hoeveel stappen? Wat dapper.'] }],
     tijd: ['verbaasd', 'Nee! Heerlijk hè? Ik ben of heel vroeg of heel laat. Tot iemand het zegt ben ik allebei.', {
      'Het is {tijd}.': 'eindtijd', 'Zal ik het zeggen of niet?': 'eindniet', 'Er hangt daar een klok.': 'eindniet' }],
@@ -247,5 +267,11 @@ export default [
       { weerzien: 'Mijn telefoon doet het weer. De rijst had niks gedaan, zei mijn broer. Ik heb die rijst toch bedankt.' }],
     eindproef: ['blij', 'Dan doen we het allebei. Zondag. En we kunnen elkaar niet vertellen hoe het ging, dat is het mooie.',
       { weerzien: 'Zondag gedaan? Ik wel! Tot elf uur. Daarna heb ik heel eerlijk opgegeven.' }],
+    eindniks: ['verdrietig',
+      'Ik ook niet. Dat is toch raar? Ik weet nog wel wanneer ik mijn eerste telefoon kreeg. Maar niet hoe het daarvoor was.',
+      { weerzien: 'Ik heb een middag zonder gedaan. In het begin voelde ik hem de hele tijd trillen in mijn zak. Hij lag thuis.' }],
+    eindjij: ['blij', 'Aan jou? Goed. Waar is de uitgang? … Ik zie hem. Ik zag hem al. Ik vond het gewoon leuk om het te vragen.',
+      { weerzien:
+        'Ik vraag nog steeds dingen aan mensen, terwijl ik een nieuwe telefoon heb. Gisteren hoe laat het was. Een klok hing erboven.' }],
   }),
 ];

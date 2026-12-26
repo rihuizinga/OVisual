@@ -1,6 +1,6 @@
 import { past, type Omgeving } from './omgeving';
 import type { Geheugen, Ontmoeting } from './geheugen';
-import type { Gesprek, Persoon, Voorwaarden } from './typen';
+import type { Dienstactie, Dienstzinnen, Gesprek, Persoon, Voorwaarden } from './typen';
 import { VERDER, WEERZIEN, WEERZIEN_ZONDER, WEIGERT } from './zinnen';
 
 export type Toeval = () => number;
@@ -25,15 +25,20 @@ function kiesGewogen(lijst: readonly Gesprek[], toeval: Toeval): Gesprek | undef
   return lijst.find((deel) => (rest -= gewicht(deel)) < 0) ?? lijst.at(-1);
 }
 
-/** Iemands levensverhaal ligt vast na het eerste gesprek; daarna komen alleen vervolgen en losse onderwerpen. */
+/**
+ * Iemands levensverhaal ligt vast na het eerste gesprek; daarna komen alleen vervolgen en losse onderwerpen.
+ * Personeel praat over het werk, dus daarvan kan alles bij iedereen.
+ */
 export function passend(lijst: readonly Gesprek[], nu: Omgeving, persoon: Persoon, geheugen: Geheugen): Gesprek[] {
   const eerder = geheugen.mensen[persoon.id];
   const kan = lijst.filter((deel) =>
     Boolean(deel.haast) === (persoon.afstand === 'haast')
+    && deel.rol === persoon.rol
+    && (!deel.kenmerk || deel.kenmerk === persoon.kenmerk)
     && (!deel.leeftijd || deel.leeftijd.includes(persoon.leeftijd))
     && past(deel.als, nu, eerder?.afgerond)
     && deel.id !== eerder?.gesprek
-    && (!eerder || deel.los || deel.als?.na));
+    && (!eerder || deel.los || deel.als?.na || persoon.rol));
   const eigen = kan.filter((deel) => !deel.aard || deel.aard.includes(persoon.aard));
   const vervolg = eigen.concat(kan).filter((deel) => deel.als?.na && !geheugen.gehad.includes(deel.id));
   if (vervolg.length > 0) return vervolg.slice(0, 1);
@@ -64,11 +69,18 @@ export function kiesGesprek(
   return { soort: 'gesprek', gesprek, vanaf: 'begin', inleiding: eerder ? [terugzien(lijst, eerder, toeval)] : [] };
 }
 
-/** Kiest een uitwisseling of losse zin die nu klopt, liefst niet een van de laatste keren. */
+/** Kiest een uitwisseling of losse zin die nu klopt: liefst over wat er net gebeurt, en niet een van de laatste keren. */
 export function kiesPassend<T extends { als?: Voorwaarden }>(
   lijst: readonly T[], nu: Omgeving, laatst: readonly T[] = [], toeval: Toeval = Math.random,
 ): T | null {
   const kan = lijst.filter(({ als }) => past(als, nu));
   const vers = kan.filter((deel) => !laatst.includes(deel));
+  const hierover = vers.filter(({ als }) => als?.gebeurt);
+  if (hierover.length > 0) return kiesUit(hierover, toeval);
   return kiesUit(vers.length > 0 ? vers : kan, toeval) ?? null;
+}
+
+/** Wat personeel zegt als je iets doet; geef de vorige zin mee, dan hoor je niet twee keer hetzelfde achter elkaar. */
+export function kiesDienstzin(zinnen: Dienstzinnen, actie: Dienstactie, vorige?: string, toeval: Toeval = Math.random): string {
+  return kiesUit(zinnen[actie].filter((zin) => zin !== vorige), toeval);
 }

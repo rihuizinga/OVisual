@@ -74,8 +74,8 @@ export function kaartpiep(rate: number): Golf {
 }
 
 /** De deurtjes van een poortje: lucht, beweging en een doffe stop. */
-export function poortje(rate: number): Golf {
-  const toeval = maakToeval(44);
+export function poortje(rate: number, zaad = 0): Golf {
+  const toeval = maakToeval(44 + zaad * 17);
   const ruis = witteRuis(toeval);
   const [zoef, plof] = [band(780, rate, 0.9), band(230, rate, 1.5)];
   return opPiek(maakGolf(0.55, rate, (t) => {

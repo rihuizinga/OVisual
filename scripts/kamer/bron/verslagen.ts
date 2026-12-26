@@ -1,7 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
+import { prioSleutel } from '../logica/prio.ts';
 import type { Verslag } from '../typen.ts';
-import { vindGevoelig } from './schoon.ts';
+import { heeftSleutel, vindGevoelig } from './schoon.ts';
 
 const MAX_TEKENS = 400;
 const VELDEN = ['doe', 'gelukt', 'lastig', 'nodig', 'straks'] as const;
@@ -22,7 +23,7 @@ export function leesVerslag(rol: string, regel: string, nu: number): Verslag | u
   }
 }
 
-const zonderTeken = (naam: string) => naam.toLowerCase().replace(/[\s_-]/g, '');
+const zonderTeken = (naam: string) => prioSleutel(naam).replaceAll('-', '');
 
 /** Wat agents zelf vertellen, letterlijk. Het bestand heet naar de rol in kleine letters. */
 export function leesVerslagen(hoofdmap: string, rollen: string[], nu = Date.now()): Verslag[] {
@@ -41,8 +42,7 @@ export function leesVerslagen(hoofdmap: string, rollen: string[], nu = Date.now(
 }
 
 const PAD = /(^|\s)[~.]{0,2}\/[\w.-]|[\w-]+\/[\w.-]+\/|[\w-]+\.(ts|tsx|js|json|css|md|env)\b/;
-const SLEUTEL = /\b(?=[\w-]*\d)(?=[\w-]*[a-z])[\w-]{20,}\b/i;
 
 /** Mag deze tekst in een bestand dat gedeeld wordt? Bij twijfel niet. */
-export const magGedeeld = (tekst: string) => !PAD.test(tekst) && !SLEUTEL.test(tekst) && vindGevoelig(tekst).length === 0;
+export const magGedeeld = (tekst: string) => !PAD.test(tekst) && !heeftSleutel(tekst) && vindGevoelig(tekst).length === 0;
 export const isDeelbaar = ({ doe, gelukt, lastig, nodig, straks }: Verslag) => [doe, gelukt, lastig, nodig, straks].every(magGedeeld);

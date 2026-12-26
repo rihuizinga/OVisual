@@ -1,7 +1,8 @@
-import type { Vloersoort } from '../../wereld/typen';
+import type { Looplaag, Vloersoort } from '../../wereld/typen';
 import { AANTAL_BABBELS, type Ondergrond } from '../klank/mensen';
-import type { Klanknaam } from '../klank/voorraad';
+import { soortklank, type Klanknaam } from '../klank/voorraad';
 import type { Bereik } from '../mix/plaatsing';
+import { SOORTEN } from '../soorten/alle';
 import type { Kanaal, Kortsoort, Stemkleur, Zone } from '../typen';
 import { speelKort, type Kist } from './speler';
 
@@ -12,29 +13,31 @@ export interface Kortrecept {
   belang: number;
   bereik: Bereik;
   volume: number;
+  /** Klanken die eerst uitgerekend moeten zijn. */
+  nodig: readonly Klanknaam[];
   speel: (kist: Kist, naar: AudioNode, begin: number) => number;
 }
 
-const speelNaam = (naam: Klanknaam): Kortrecept['speel'] => (kist, naar, begin) => speelKort(kist, naam, naar, { begin });
+const laatste = new Map<Kortsoort, number>();
 
-const station = (naam: Klanknaam, volume: number, ver: number, belang = 1): Kortrecept =>
-  ({ kanaal: 'omgeving', zone: 'station', belang, bereik: { dichtbij: 2.5, ver }, volume, speel: speelNaam(naam) });
+/** Kiest een uitvoering, nooit twee keer achter elkaar dezelfde. */
+function kiesVariant(soort: Kortsoort, varianten: number): number {
+  const vorige = laatste.get(soort) ?? varianten;
+  const kans = Math.floor(Math.random() * Math.max(1, varianten - (vorige < varianten ? 1 : 0)));
+  const keuze = varianten > 1 && kans >= vorige ? kans + 1 : kans;
+  laatste.set(soort, keuze);
+  return keuze;
+}
 
-/** Het fluitje draagt ver: ook aan het eind van het perron moet je weten dat de deuren dichtgaan. */
-const FLUITJE: Kortrecept = { ...station('fluitje', 0.85, 90, 2.5), bereik: { dichtbij: 7, ver: 90 } };
-
-export const KORT: Record<Kortsoort, Kortrecept> = {
-  liftbel: station('liftbel', 0.4, 25),
-  kaartpiep: station('kaartpiep', 0.34, 18),
-  poortje: station('poortje', 0.45, 18, 0.8),
-  deurpiep: station('deurpiep', 0.5, 35, 1.6),
-  deurOpen: station('deurOpen', 0.42, 25, 1.4),
-  deurDicht: station('deurDicht', 0.46, 25, 1.4),
-  fluitje: FLUITJE,
-  telefoon: station('telefoon', 0.3, 16),
-  koffie: station('koffie', 0.42, 14, 0.9),
-  bank: station('bank', 0.34, 10, 0.7),
-};
+export function kortVan(soort: Kortsoort): Kortrecept {
+  const { zone, belang, bereik, volume, varianten, vast } = SOORTEN[soort];
+  const naam = soortklank(soort, 0, kiesVariant(soort, varianten));
+  const [tempo, hard] = vast ? [1, 1] : [0.96 + Math.random() * 0.08, 0.85 + Math.random() * 0.15];
+  return {
+    kanaal: 'omgeving', zone, belang, bereik, volume, nodig: [naam],
+    speel: (kist, naar, begin) => speelKort(kist, naam, naar, { begin, tempo, volume: hard }),
+  };
+}
 
 const ONDERGROND: Record<Vloersoort, Ondergrond> = {
   straat: 'steen', perron: 'steen', hal: 'tegel', gang: 'tegel', trap: 'tegel', lift: 'metaal', roltrap: 'metaal', deur: 'metaal',
@@ -44,14 +47,24 @@ const ONDERGROND: Record<Vloersoort, Ondergrond> = {
 /** Hoe ver je per stap komt. Harder lopen is langere én snellere stappen. */
 export const staplengte = (snelheid: number) => 0.42 + 0.24 * Math.min(6, Math.max(0, snelheid));
 
-export const stapnaam = (vloer: Vloersoort) => `${ONDERGROND[vloer]}${1 + Math.floor(Math.random() * 3)}` as Klanknaam;
+/** Drie uitvoeringen per ondergrond. */
+const stappenOp = (grond: Ondergrond): Klanknaam[] => [1, 2, 3].map((nr) => `${grond}${nr}` as Klanknaam);
 
-export function voetstapVan(vloer: Vloersoort, snelheid: number): Kortrecept {
-  const naam = stapnaam(vloer);
+/** Wat bijna overal ligt; de andere ondergronden rekenen we pas uit als je erop loopt. */
+export const STAPKLANKEN: readonly Klanknaam[] = [...new Set(Object.values(ONDERGROND))].flatMap(stappenOp);
+export const ALLE_STAPKLANKEN: readonly Klanknaam[] = [
+  ...STAPKLANKEN, ...(['asfalt', 'hout', 'gras', 'grind', 'zand'] as const).flatMap(stappenOp),
+];
+
+/** `laag` is waar de vloer echt van is; zonder laag gaan we af op het soort vloer. */
+export const stapnaam = (vloer: Vloersoort, laag: Looplaag = ONDERGROND[vloer]) => stappenOp(laag)[Math.floor(Math.random() * 3)]!;
+
+export function voetstapVan(vloer: Vloersoort, snelheid: number, laag?: Looplaag): Kortrecept {
+  const naam = stapnaam(vloer, laag);
   const hard = Math.min(1, 0.55 + snelheid * 0.12);
   return {
     kanaal: 'omgeving', zone: vloer === 'trein' ? 'trein' : 'station', belang: 1.5, bereik: { dichtbij: 2, ver: 20 },
-    volume: 0.4 * hard,
+    volume: 0.4 * hard, nodig: [naam],
     speel: (kist, naar, begin) =>
       speelKort(kist, naam, naar, { begin, tempo: 0.93 + Math.random() * 0.14, volume: 0.85 + Math.random() * 0.15 }),
   };
@@ -113,9 +126,10 @@ export function lettergrepen(tekst: string, { hoogte, tempo, zang }: Stemkleur):
 }
 
 export function babbelVan(tekst: string, stem: Stemkleur, zone: Zone): Kortrecept {
+  const grepen = lettergrepen(tekst, stem).map((greep) => ({ ...greep, naam: `babbel${greep.klinker}` as Klanknaam }));
   return {
-    kanaal: 'gesprekken', zone, belang: 1.8, bereik: { dichtbij: 1.8, ver: 14 }, volume: 0.3,
-    speel: (kist, naar, begin) => lettergrepen(tekst, stem).reduce((eind, { na, klinker, tempo, volume }) =>
-      Math.max(eind, na + speelKort(kist, `babbel${klinker}` as Klanknaam, naar, { begin: begin + na, tempo, volume })), 0),
+    kanaal: 'gesprekken', zone, belang: 1.8, bereik: { dichtbij: 1.8, ver: 14 }, volume: 0.3, nodig: grepen.map(({ naam }) => naam),
+    speel: (kist, naar, begin) => grepen.reduce((eind, { na, naam, tempo, volume }) =>
+      Math.max(eind, na + speelKort(kist, naam, naar, { begin: begin + na, tempo, volume })), 0),
   };
 }

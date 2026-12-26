@@ -60,6 +60,15 @@ body {
   .wolk {
     animation: drijven 90s ease-in-out infinite alternate;
   }
+  .ventilator.rustig {
+    animation: draaien 5s linear infinite;
+  }
+  .ventilator.druk {
+    animation: draaien 1.6s linear infinite;
+  }
+  .ventilator.overvol {
+    animation: draaien 0.6s linear infinite;
+  }
   .kat {
     animation: ademen 4s ease-in-out infinite;
   }
@@ -101,6 +110,11 @@ body {
   }
   .loopt .lijf {
     animation: tikken 0.28s ease-in-out infinite alternate;
+  }
+}
+@keyframes draaien {
+  to {
+    transform: rotate(1turn);
   }
 }
 @keyframes rijden {
@@ -200,14 +214,14 @@ body {
   margin: 0 0 8px;
   font-size: 20px;
 }
-#dagboek {
+ol:is(#dagboek, #verhalen) {
   list-style: none;
   margin: 0;
   padding: 0;
   max-height: 420px;
   overflow: auto;
 }
-#dagboek li {
+ol:is(#dagboek, #verhalen) li {
   padding: 6px 0;
   border-top: 1px solid #ecdfc8;
   overflow-wrap: anywhere;
@@ -501,6 +515,16 @@ pre .oud {
 .inhoud .vertelt p.leeg {
   margin-top: 12px;
   font-size: 14px;
+}
+.inhoud .vertelt h3 ~ p + p {
+  margin-top: 8px;
+}
+.inhoud .vertelt p.punt {
+  padding-left: 18px;
+  text-indent: -14px;
+}
+.inhoud .vertelt p.punt::before {
+  content: '• ';
 }
 .let-op {
   margin: 10px -8px 0;

@@ -1,6 +1,6 @@
 import type { Hindernis, Vloer } from '../wereld/typen';
 import { inRand, naarRand, type Rand } from './rand';
-import { sleutel, vakkenVan } from './vakken';
+import { sleutel, vakkenVan, type Randwerk } from './vakken';
 
 /** Zo ver om een vloer heen verandert er iets aan wat ernaast ligt. */
 const INVLOED = 2;
@@ -28,8 +28,8 @@ export interface Cel<K> {
   ix: number;
   iz: number;
   delen: Vloerdeel[];
-  /** Of het vak helemaal binnen de vloer met dezelfde plek in `delen` ligt. */
-  vol: boolean[];
+  /** Bij de vloer met dezelfde plek in `delen`: null als het vak er helemaal binnen ligt. */
+  rand: (Randwerk | null)[];
   hindernissen: Hindernisdeel[];
   /** Ook alle buurvakken zijn vol en vrij: dan hoeven we niets te meten. Null: nog niet uitgezocht. */
   ruim: boolean | null;
@@ -39,13 +39,19 @@ export interface Cel<K> {
 
 export interface Cellen<K> {
   bij: (ix: number, iz: number) => Cel<K> | undefined;
-  voegVloerToe: (vloer: Vloer) => () => void;
+  /** `inTrein`: ook een trap of gang in de trein is van buiten alleen via een deur bereikbaar. */
+  voegVloerToe: (vloer: Vloer, inTrein: boolean) => () => void;
   voegHindernisToe: (hindernis: Hindernis) => () => void;
   isRuim: (cel: Cel<K>) => boolean;
 }
 
-export const ligtOp = ({ vlak, gaten }: Vloerdeel, x: number, z: number): boolean =>
-  inRand(vlak, x, z) && !gaten.some((gat) => inRand(gat, x, z));
+/** Of een plek in dit vak op de zoveelste vloer van het vak ligt. */
+export function ligtOp<K>({ delen, rand }: Cel<K>, welke: number, x: number, z: number): boolean {
+  const werk = rand[welke];
+  if (werk === null) return true;
+  if (!werk || (werk.omtrek && !inRand(delen[welke]!.vlak, x, z))) return false;
+  return !werk.gaten.some((gat) => inRand(gat, x, z));
+}
 
 /** Vergeet wat we rond deze vakken hadden uitgezocht; de rest van de wereld blijft bekend. */
 function vergeetRond<K extends { buren: unknown }>(cellen: Map<number, Cel<K>>, vakken: Iterable<{ ix: number; iz: number }>): void {
@@ -76,7 +82,7 @@ function isRuimRond<K>({ ix, iz, delen }: Cel<K>, bij: Cellen<K>['bij']): boolea
   for (let dx = -1; dx <= 1; dx++) {
     for (let dz = -1; dz <= 1; dz++) {
       const buur = bij(ix + dx, iz + dz);
-      if (buur?.delen.length !== 1 || buur.delen[0] !== delen[0] || !buur.vol[0] || buur.hindernissen.length > 0) return false;
+      if (buur?.delen.length !== 1 || buur.delen[0] !== delen[0] || buur.rand[0] !== null || buur.hindernissen.length > 0) return false;
     }
   }
   return true;
@@ -94,7 +100,7 @@ export function maakCellen<K extends { buren: unknown }>(): Cellen<K> {
   };
 
   function celVoor(ix: number, iz: number): Cel<K> {
-    const cel = bij(ix, iz) ?? { ix, iz, delen: [], vol: [], hindernissen: [], ruim: null, knopen: null };
+    const cel = bij(ix, iz) ?? { ix, iz, delen: [], rand: [], hindernissen: [], ruim: null, knopen: null };
     cellen.set(sleutel(ix, iz), cel);
     return cel;
   }
@@ -105,15 +111,16 @@ export function maakCellen<K extends { buren: unknown }>(): Cellen<K> {
 
   return {
     bij,
-    voegVloerToe(vloer) {
+    voegVloerToe(vloer, inTrein) {
       const [vlak, gaten] = [naarRand(vloer.vlak), (vloer.gaten ?? []).map(naarRand)];
-      const vakken = [...vakkenVan(vlak, gaten).values()];
-      const soort = { isTrein: vloer.soort === 'trein', isDeur: vloer.soort === 'deur' };
+      const vakken = vakkenVan(vlak, gaten);
+      const isDeur = vloer.soort === 'deur';
+      const soort = { isTrein: inTrein && !isDeur, isDeur };
       const deel: Vloerdeel = { vloer, vlak, gaten, ...soort, vakken, overgangen: null };
-      for (const { ix, iz, vol } of vakken) {
+      for (const { ix, iz, rand } of vakken) {
         const cel = celVoor(ix, iz);
         cel.delen.push(deel);
-        cel.vol.push(vol);
+        cel.rand.push(rand);
       }
       vergeet(vakken);
       return () => {
@@ -122,14 +129,14 @@ export function maakCellen<K extends { buren: unknown }>(): Cellen<K> {
           const cel = bij(ix, iz)!;
           const plek = cel.delen.indexOf(deel);
           cel.delen.splice(plek, 1);
-          cel.vol.splice(plek, 1);
+          cel.rand.splice(plek, 1);
           ruimOp(cel);
         }
       };
     },
     voegHindernisToe(hindernis) {
       const deel = { hindernis, vlak: naarRand(hindernis.vlak) };
-      const vakken = [...vakkenVan(deel.vlak, []).values()];
+      const vakken = vakkenVan(deel.vlak, []);
       for (const { ix, iz } of vakken) celVoor(ix, iz).hindernissen.push(deel);
       vergeet(vakken);
       return () => {

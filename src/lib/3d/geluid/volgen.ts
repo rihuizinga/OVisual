@@ -1,10 +1,11 @@
 import type { Plaats } from '../wereld/typen';
+import { LUSSEN } from './bron/lussen';
 import type { Klankwereld } from './motor/motor';
 import { plekVan } from './motor/doorlopend';
 import type { Klankmens, Lusbron, Lussoort, Plek } from './typen';
 
-/** Sneller loopt niemand: dan is iemand verplaatst, of rijdt hij mee in een trein. */
-const MAX_LOOP_MS = 9;
+/** Sneller loopt niemand: dan is iemand verplaatst, of rijdt hij mee in een trein. Voertuigen mogen harder. */
+const [MAX_LOOP_MS, MAX_RIJ_MS] = [9, 45];
 const DICHTBIJ_M = 30;
 /** Pratende mensen in hetzelfde vak vormen samen één bron van geroezemoes. */
 const VAK_M = 14;
@@ -19,13 +20,13 @@ export function plekVanDing(ding: Volgbaar): Plaats {
 }
 
 /** Meet hoe snel iets loopt aan hoe het verschuift. */
-export function maakSnelheidsmeter() {
+export function maakSnelheidsmeter(hoogste = MAX_LOOP_MS) {
   let vorige: Plaats | null = null;
   let snelheid = 0;
   return (sec: number, { x, y, z }: Plaats): number => {
     const nu = vorige && sec > 0 ? Math.hypot(x - vorige.x, z - vorige.z) / sec : 0;
     vorige = { x, y, z };
-    const loopt = nu < MAX_LOOP_MS ? nu : 0;
+    const loopt = nu < hoogste ? nu : 0;
     // Stilstaan telt meteen: een koffer mag niet doorrollen.
     snelheid = loopt < 0.05 ? 0 : snelheid + (loopt - snelheid) * Math.min(1, sec * 12);
     return snelheid;
@@ -36,9 +37,10 @@ const PER_METER = new Set<Lussoort>(['koffer', 'stappen']);
 
 /** Laat een geluid bij een bewegend ding blijven. Koffers en stappen klinken naar de gemeten snelheid. */
 export function volg(wereld: Klankwereld, soort: Lussoort, ding: Volgbaar, extra: Partial<Omit<Lusbron, 'soort' | 'plek'>> = {}) {
-  const meter = maakSnelheidsmeter();
+  const rijdt = LUSSEN[soort].rijdt === true;
+  const meter = maakSnelheidsmeter(rijdt ? MAX_RIJ_MS : MAX_LOOP_MS);
   let snelheid = 0;
-  const bron: Lusbron = { soort, plek: () => plekVanDing(ding), sterkte: () => (PER_METER.has(soort) ? snelheid : 1), ...extra };
+  const bron: Lusbron = { soort, plek: () => plekVanDing(ding), sterkte: () => (rijdt || PER_METER.has(soort) ? snelheid : 1), ...extra };
   const tik = (sec: number) => void (snelheid = meter(sec, plekVanDing(ding)));
   wereld.tikken.add(tik);
   wereld.lussen.add(bron);
@@ -59,7 +61,8 @@ interface Bekend {
 
 function mensbronnen(mens: Klankmens, zelf: Bekend): Lusbron[] {
   const basis = {
-    plek: () => zelf.plek, sterkte: () => zelf.snelheid, wie: mens.id, vloer: mens.vloer, zone: mens.inTrein ? 'trein' as const : undefined,
+    plek: () => zelf.plek, sterkte: () => zelf.snelheid, wie: mens.id, vloer: mens.vloer, laag: mens.laag,
+    zone: mens.inTrein ? 'trein' as const : undefined,
   };
   return [{ ...basis, soort: 'stappen' }, ...(mens.koffer ? [{ ...basis, soort: 'koffer' as const }] : [])];
 }
@@ -112,7 +115,7 @@ export function volgMensen(wereld: Klankwereld, wie: () => Iterable<Klankmens>) 
       if (mens.praat) praters.push({ plek, inTrein: mens.inTrein });
       if (!(Math.hypot(plek.x - ik.x, plek.y - ik.y, plek.z - ik.z) < DICHTBIJ_M)) continue;
       gezien.add(mens.id);
-      const soort = `${mens.koffer}|${mens.vloer}|${mens.inTrein}`;
+      const soort = `${mens.koffer}|${mens.vloer}|${mens.laag}|${mens.inTrein}`;
       let zelf = bekend.get(mens.id);
       if (zelf && zelf.soort !== soort) {
         vergeet(mens.id, zelf);

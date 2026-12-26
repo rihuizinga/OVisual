@@ -1,0 +1,12 @@
+# Schermfoto's van de trein
+
+Proefpagina: `npx vite` (poort 5311 met `WEB_PORT=5311 PORT=3311`), dan `/proef.html?stuk=trein&type=virm_4`.
+De pagina tekent alleen als er iets verandert; verander je zelf een stand, roep dan `proef.kijk(van, naar)` aan.
+
+- `node schot.cjs <type> <uitmap> '[["naam", "js"], …]' [extra query]`: foto's met Playwright. Leest tekeningen van NS uit `beeld/<type>.png`
+  naast het script. Die map maak je zelf en zet je nooit in git.
+- `wc.sh <type> <uitmap>`: zeven foto's in en om het toilet. `coupe.sh <type> <uitmap>`: negen foto's van alles wat je in de wagon kunt gebruiken.
+  `ronde.sh <uitmap>`: negen vaste beelden.
+- `plak.py uit.png <kolommen> <foto's…>`: legt foto's naast elkaar.
+- `tel.js`: plak in de pagina; telt tekenopdrachten en driehoeken.
+- `rit.cjs`: Meerijden met een echte rijlijn en een gekozen trein, vanuit elk uitzicht.

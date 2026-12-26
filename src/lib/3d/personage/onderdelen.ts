@@ -1,12 +1,13 @@
 import type * as THREE from 'three';
 import { bovenstuk, sjaal } from './kleding/boven';
 import { das } from './kleding/das';
+import { gereedschap } from './kleding/gereedschap';
 import { baard, hoed } from './kleding/hoofdtooi';
 import { jas } from './kleding/jas';
 import { benen, onderstuk } from './kleding/onder';
 import { schoen } from './kleding/schoen';
 import { rugzak, schoudertas, spullen } from './kleding/spullen';
-import type { Uiterlijk } from './uiterlijk';
+import type { Gereedschap, Uiterlijk } from './uiterlijk';
 import { Bouwsel } from './vorm/bouwsel';
 import { haar } from './vorm/haar';
 import { hoofd } from './vorm/hoofd';
@@ -45,6 +46,7 @@ const MAKERS: Record<string, (soort: string) => Bouwsel> = {
   jas: (s) => jas(s as Exclude<Soort<Uiterlijk['kleding']['jas']>, 'geen'>),
   onder: (s) => onderstuk(s as Soort<Uiterlijk['kleding']['onder']>),
   schoen: (s) => schoen(s as Soort<Uiterlijk['kleding']['schoenen']>),
+  gereedschap: (s) => gereedschap(s as Exclude<Gereedschap, 'geen'>),
   hoed: (s) => hoed(s as Exclude<Soort<Uiterlijk['accessoires']['hoed']>, 'geen'>),
 };
 
@@ -77,6 +79,7 @@ export function kiesOnderdelen({ haar: h, kleding: k, accessoires: a }: Uiterlij
     k.jas.soort !== 'geen' && `jas:${k.jas.soort}`,
     a.hoed.soort !== 'geen' && h.soort !== 'hoofddoek' && `hoed:${a.hoed.soort}`,
     a.tas.soort !== 'geen' && a.tas.soort,
+    a.gereedschap !== 'geen' && `gereedschap:${a.gereedschap}`,
     a.sjaal && h.soort !== 'hoofddoek' && 'sjaal',
     a.das.soort !== 'geen' && !a.sjaal && h.soort !== 'hoofddoek' && `das:${a.das.soort}`,
   ].filter((naam): naam is string => typeof naam === 'string');
@@ -104,7 +107,7 @@ export function maakMasker({ haar: { soort }, kleding, accessoires: a }: Uiterli
     bit(DEEL.knot, soort === 'knot' || soort === 'staart') |
     bit(DEEL.hoofddoek, soort === 'hoofddoek') |
     bit(DEEL.muts, a.hoed.soort !== 'geen' && soort !== 'hoofddoek') |
-    bit(DEEL.mouw, kleding.jas.soort === 'geen' || kleding.jas.soort === 'hesje') |
+    bit(DEEL.mouw, kleding.jas.soort === 'geen' || kleding.jas.soort === 'hesje' || kleding.jas.soort === 'schort') |
     bit(DEEL.pand, kleding.jas.soort === 'mantel') |
     bit(DEEL.rok, kleding.boven.soort === 'jurk' || kleding.onder.soort === 'rok' || kleding.onder.soort === 'langerok') |
     bit(DEEL.uniform, kleding.jas.soort === 'uniform') |

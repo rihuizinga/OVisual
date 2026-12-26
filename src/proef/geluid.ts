@@ -1,8 +1,11 @@
+import { CATALOGUS } from '@/lib/3d/geluid/catalogus';
 import { maakGeluid, type Geluid } from '@/lib/3d/geluid/maakGeluid';
 import { KANALEN } from '@/lib/3d/geluid/mix/mengtafel';
 import { rijdtBinnen, stationsomroepen, vertrekt, welkom, zoAankomst } from '@/lib/3d/geluid/omroep';
 import type { Kortsoort, Lussoort, Ruimte, Treinfamilie } from '@/lib/3d/geluid/typen';
+import { maakSamenspraak } from '@/lib/3d/geluid/stem/samenspraak';
 import { maakVertrekgeluid } from '@/lib/3d/geluid/vertrekgeluid';
+import { UITWISSELINGEN } from '@/gesprekken/kort/uitwisselingen';
 import type { Vloersoort } from '@/lib/3d/wereld/typen';
 import { maakEtappe, maakStop } from '@/lib/testdata';
 import type { Vertrek } from '@/services/ov/types';
@@ -23,9 +26,10 @@ const paneel = document.createElement('div');
 function groep(titel: string) {
   const vak = paneel.appendChild(document.createElement('fieldset'));
   vak.appendChild(document.createElement('legend')).textContent = titel;
-  return (naam: string, doe: (knop: HTMLButtonElement) => void) => {
+  return (naam: string, doe: (knop: HTMLButtonElement) => void, uitleg = '') => {
     const knop = vak.appendChild(document.createElement('button'));
     knop.textContent = naam;
+    knop.title = uitleg;
     knop.addEventListener('click', () => doe(knop));
   };
 }
@@ -81,22 +85,42 @@ function speelVertrek(geluid: Geluid) {
   setTimeout(() => clearInterval(klok), 19_000);
 }
 
+/** Rijdt een halve minuut heen en weer langs je. */
+const heenEnWeer = (sec: number) => ({ x: 45 * Math.sin(sec / 4), y: 0, z: -6 });
+
+/** Elk geluid uit de catalogus met een eigen knop; de uitleg verschijnt als je de knop aanwijst. */
+function catalogusknoppen(geluid: Geluid) {
+  const groepen = new Map<string, ReturnType<typeof groep>>();
+  for (const [naam, { groep: titel, aard, uitleg, bij }] of Object.entries(CATALOGUS)) {
+    if (aard === 'eigen') continue;
+    if (!groepen.has(titel)) groepen.set(titel, groep(titel));
+    const plek = { x: -2, y: 1, z: -2 };
+    groepen.get(titel)!(naam, aard === 'kort' ? () => geluid.speel(naam as Kortsoort, plek) : wissel(() => {
+      if (aard !== 'rijdend') return geluid.voegToe({ soort: naam as Lussoort, sterkte: 1, plek });
+      const begin = performance.now();
+      const sec = () => (performance.now() - begin) / 1000;
+      return geluid.voegToe({ soort: naam as Lussoort, plek: () => heenEnWeer(sec()), sterkte: () => 11 * Math.abs(Math.cos(sec() / 4)) });
+    }), `${uitleg}. Klinkt als: ${bij}.`);
+  }
+}
+
 function wereldknoppen(geluid: Geluid) {
   const lussen: [string, Lussoort, number][] = [
     ['5 mensen', 'geroezemoes', 5], ['60 mensen', 'geroezemoes', 60], ['roltrap', 'roltrap', 1], ['liftmotor', 'liftmotor', 1],
     ['ventilatie', 'ventilatie', 1], ['koffer', 'koffer', 1.4], ['interieur 36 m/s', 'interieur', 36], ['interieur stil', 'interieur', 0],
   ];
-  const lus = groep('Doorlopend');
+  const lus = groep('Wereld');
   lussen.forEach(([naam, soort, sterkte]) => lus(naam, wissel(() => geluid.voegToe({ soort, sterkte, plek: { x: 3, y: 1, z: -3 } }))));
+  lus('toren: drie uur', wissel(() => {
+    const verschil = Date.parse('2026-12-26T14:00:00Z') - Date.now();
+    return geluid.voegTorenToe({ x: 30, y: 60, z: -40 }, () => Date.now() + verschil);
+  }));
   const stil = { regen: 0, wind: 0, daglicht: 0 };
   const weer = groep('Weer');
   const soorten = {
     stil, regen: { ...stil, regen: 0.9 }, miezer: { ...stil, regen: 0.2 }, wind: { ...stil, wind: 13 }, vogels: { ...stil, daglicht: 1 },
   };
   Object.entries(soorten).forEach(([naam, waarde]) => weer(naam, () => geluid.zetWeer(waarde)));
-  const kort = groep('Kort');
-  (['fluitje', 'liftbel', 'kaartpiep', 'poortje', 'deurpiep', 'deurOpen', 'deurDicht', 'telefoon', 'koffie', 'bank'] satisfies Kortsoort[])
-    .forEach((soort) => kort(soort, () => geluid.speel(soort, { x: -2, y: 1, z: -2 })));
   const lopen = groep('Lopen');
   (['perron', 'hal', 'roltrap', 'trein'] satisfies Vloersoort[]).forEach((vloer) =>
     lopen(vloer, wissel(() => {
@@ -116,6 +140,14 @@ function omroepknoppen(geluid: Geluid) {
   omroep('uitval', () => bord({ rit: '3', vervalt: true }));
   omroep('welkom (in trein)', () => geluid.roepOm(welkom(etappe)));
   omroep('aankomst (in trein)', () => geluid.roepOm({ ...zoAankomst(etappe, etappe.aankomst), tot: undefined }));
+  omroep('gesprek met stemmen', () => {
+    const praters = [
+      { id: 'Bas', stem: 'man', mond: { x: -1, y: 1.6, z: -1.5 } },
+      { id: 'Anna', stem: 'vrouw', mond: { x: 1, y: 1.6, z: -1.5 } },
+    ] as const;
+    const praat = maakSamenspraak(geluid, UITWISSELINGEN[0]!, praters, (regel) => console.info('zegt', regel?.tekst));
+    const klok = setInterval(() => praat.ververs(0.05) || clearInterval(klok), 50);
+  });
   ['Noor', 'Bram', 'Yara'].forEach((wie) =>
     omroep(wie, () => geluid.babbel('Hallo, weet jij of deze trein in Leiden stopt?', wie, { x: 1, y: 1.6, z: -1.5 })));
 }
@@ -133,6 +165,7 @@ export function toon(canvas: HTMLCanvasElement) {
   treinen('voorbij', () => rijTrein(geluid, 'virm', () => 36));
   treinen('conducteur en deuren', () => speelVertrek(geluid));
   treinen('iemand met koffer', () => koffermens(geluid));
+  catalogusknoppen(geluid);
   wereldknoppen(geluid);
   omroepknoppen(geluid);
   const volumes = groep('Volume (tik om te wisselen)');
@@ -146,8 +179,11 @@ export function toon(canvas: HTMLCanvasElement) {
   const teken = (nu: number) => {
     geluid.ververs((nu - eerder) / 1000, HIER, 0);
     eerder = nu;
-    const { lussen, kort } = geluid.bezig();
-    stand.textContent = `aan: ${geluid.actief()}  doorlopend: ${lussen}  kort: ${kort}\n${stand.dataset.regel ?? ''}`;
+    const { lussen, kort, stemmen, bytes } = geluid.bezig();
+
+    const geheugen = (bytes / 1e6).toFixed(1);
+    const tellers = `doorlopend: ${lussen}  kort: ${kort}  stem: ${stemmen}  MB: ${geheugen}`;
+    stand.textContent = `aan: ${geluid.actief()}  ${tellers}\n${stand.dataset.regel ?? ''}`;
     requestAnimationFrame(teken);
   };
   requestAnimationFrame(teken);

@@ -8,7 +8,12 @@ export const rust = new Float64Array(RUST.flat());
 
 /** R = Rx(a) · Rz(c) · Ry(b): eerst om de eigen as, dan opzij, dan naar voren. */
 export function hoeken(a: number, b: number, c: number) {
-  const [ca, sa, cb, sb, cc, sc] = [Math.cos(a), Math.sin(a), Math.cos(b), Math.sin(b), Math.cos(c), Math.sin(c)];
+  const ca = Math.cos(a);
+  const sa = Math.sin(a);
+  const cb = Math.cos(b);
+  const sb = Math.sin(b);
+  const cc = Math.cos(c);
+  const sc = Math.sin(c);
   R[0] = cc * cb;
   R[1] = -sc;
   R[2] = cc * sb;
@@ -22,7 +27,8 @@ export function hoeken(a: number, b: number, c: number) {
 
 /** Zet het draaipunt van een bot, vast aan zijn ouder. */
 export function hang(bot: number, ouder: number) {
-  const [o, b] = [ouder * BOTMAAT, bot * BOTMAAT];
+  const o = ouder * BOTMAAT;
+  const b = bot * BOTMAAT;
   const dx = rust[bot * 3]! - rust[ouder * 3]!;
   const dy = rust[bot * 3 + 1]! - rust[ouder * 3 + 1]!;
   const dz = rust[bot * 3 + 2]! - rust[ouder * 3 + 2]!;
@@ -30,9 +36,12 @@ export function hang(bot: number, ouder: number) {
 }
 
 export function draai(bot: number, ouder: number) {
-  const [o, b] = [ouder * BOTMAAT, bot * BOTMAAT];
+  const o = ouder * BOTMAAT;
+  const b = bot * BOTMAAT;
   for (let r = 0; r < 3; r++) {
-    const [x, y, z] = [B[o + r * 4]!, B[o + r * 4 + 1]!, B[o + r * 4 + 2]!];
+    const x = B[o + r * 4]!;
+    const y = B[o + r * 4 + 1]!;
+    const z = B[o + r * 4 + 2]!;
     B[b + r * 4] = x * R[0]! + y * R[3]! + z * R[6]!;
     B[b + r * 4 + 1] = x * R[1]! + y * R[4]! + z * R[7]!;
     B[b + r * 4 + 2] = x * R[2]! + y * R[5]! + z * R[8]!;
@@ -47,9 +56,15 @@ export function knoop(bot: number, ouder: number, a: number, b: number, c: numbe
 
 /** Hulpbot tussen twee botten: draait precies half mee. */
 export function helft(bot: number, een: number, twee: number) {
-  const [b, p, q] = [bot * BOTMAAT, een * BOTMAAT, twee * BOTMAAT];
-  let [xx, xy, xz] = [B[p]! + B[q]!, B[p + 4]! + B[q + 4]!, B[p + 8]! + B[q + 8]!];
-  let [yx, yy, yz] = [B[p + 1]! + B[q + 1]!, B[p + 5]! + B[q + 5]!, B[p + 9]! + B[q + 9]!];
+  const b = bot * BOTMAAT;
+  const p = een * BOTMAAT;
+  const q = twee * BOTMAAT;
+  let xx = B[p]! + B[q]!;
+  let xy = B[p + 4]! + B[q + 4]!;
+  let xz = B[p + 8]! + B[q + 8]!;
+  let yx = B[p + 1]! + B[q + 1]!;
+  let yy = B[p + 5]! + B[q + 5]!;
+  let yz = B[p + 9]! + B[q + 9]!;
   const lx = (maat * 1) / Math.sqrt(xx * xx + xy * xy + xz * xz || 1);
   xx *= lx;
   xy *= lx;
@@ -101,26 +116,38 @@ export function reik(
   pz: number,
   buig: 1 | -1,
 ) {
-  const [a, b] = [boven * BOTMAAT, onder * BOTMAAT];
-  const [sx, sy, sz] = [B[a + 3]!, B[a + 7]!, B[a + 11]!];
-  let [dx, dy, dz] = [tx - sx, ty - sy, tz - sz];
+  const a = boven * BOTMAAT;
+  const b = onder * BOTMAAT;
+  const sx = B[a + 3]!;
+  const sy = B[a + 7]!;
+  const sz = B[a + 11]!;
+  let dx = tx - sx;
+  let dy = ty - sy;
+  let dz = tz - sz;
   const ver = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6;
   dx /= ver;
   dy /= ver;
   dz /= ver;
-  const [k1, k2] = [l1 * maat, l2 * maat];
+  const k1 = l1 * maat;
+  const k2 = l2 * maat;
   const d = Math.min(Math.max(ver, Math.abs(k1 - k2) + 0.02), (k1 + k2) * 0.9995);
   const langs = (k1 * k1 - k2 * k2 + d * d) / (2 * d);
   const uit = Math.sqrt(Math.max(0, k1 * k1 - langs * langs));
   const mee = px * dx + py * dy + pz * dz;
-  let [ux, uy, uz] = [px - dx * mee, py - dy * mee, pz - dz * mee];
+  let ux = px - dx * mee;
+  let uy = py - dy * mee;
+  let uz = pz - dz * mee;
   const lu = 1 / (Math.sqrt(ux * ux + uy * uy + uz * uz) || 1e-6);
   ux *= lu;
   uy *= lu;
   uz *= lu;
-  const [kx, ky, kz] = [dx * langs + ux * uit, dy * langs + uy * uit, dz * langs + uz * uit];
+  const kx = dx * langs + ux * uit;
+  const ky = dy * langs + uy * uit;
+  const kz = dz * langs + uz * uit;
   // De buigas staat haaks op het vlak van het been.
-  const [ax, ay, az] = [(dy * uz - dz * uy) * buig * maat, (dz * ux - dx * uz) * buig * maat, (dx * uy - dy * ux) * buig * maat];
+  const ax = (dy * uz - dz * uy) * buig * maat;
+  const ay = (dz * ux - dx * uz) * buig * maat;
+  const az = (dx * uy - dy * ux) * buig * maat;
   const f1 = -maat / k1;
   schrijf(a, ax, ay, az, kx * f1, ky * f1, kz * f1);
   B[b + 3] = sx + kx;

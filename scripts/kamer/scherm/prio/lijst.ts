@@ -1,5 +1,5 @@
 import './prio.css';
-import { MAX_WENSEN, metWens, ordenen, type Regel, verplaats, type Wens, zonderWens } from '../../logica/prio.ts';
+import { type Keuze, MAX_WENSEN, metWens, openWensen, ordenen, type Regel, verplaats, type Wens, zonderWens } from '../../logica/prio.ts';
 import type { Priotaak } from '../../typen.ts';
 import { maakFormulier } from './formulier.ts';
 import { maakMelding } from './meldingen.ts';
@@ -10,14 +10,16 @@ import { sleep } from './slepen.ts';
 
 const nieuwNummer = () => `wens-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
+const VOL = `Je hebt ${MAX_WENSEN} wensen openstaan. Haal er eerst een weg om iets nieuws toe te voegen.`;
+
 function uitleg(toegang: Toegang, aantal: number, naam: string): string {
   if (toegang === 'zoekt') return 'Verbinding zoeken om de volgorde te kunnen veranderen…';
   if (toegang === 'nee') return 'De volgorde veranderen kan hier niet: er is geen verbinding om het op te slaan.';
-  return aantal ? 'Sleep wat jij het belangrijkst vindt naar boven.' : `${naam} heeft nog geen lijstje.`;
+  return aantal ? 'Sleep aan de streepjes, of tik erop voor knoppen. Bovenaan is het belangrijkst.' : `${naam} heeft nog geen lijstje.`;
 }
 
 /** Wat de eigenaar met de lijst doet. Elke stap gaat meteen naar de opslag; `zeg` is voor de schermlezer. */
-function maakDaden(sleutel: string, opslag: Opslag, regels: () => Regel[], zeg: (zin: string) => void) {
+function maakDaden(kies: (maak: (keuze: Keuze) => Keuze) => void, regels: () => Regel[], zeg: (zin: string) => void) {
   let weggehaald: { wens: Wens; volgorde: string[] } | undefined;
   const ids = () => regels().map(({ id }) => id);
   return {
@@ -27,44 +29,58 @@ function maakDaden(sleutel: string, opslag: Opslag, regels: () => Regel[], zeg: 
       if (van < 0 || naar < 0 || naar >= regels().length || naar === van) return;
       weggehaald = undefined;
       const volgorde = verplaats(ids(), id, naar);
-      opslag.kies(sleutel, (keuze) => ({ ...keuze, volgorde }));
+      kies((keuze) => ({ ...keuze, volgorde }));
       zeg(`"${regels()[naar]!.tekst}" staat nu op plek ${naar + 1} van ${regels().length}.`);
     },
     voegToe(tekst: string): void {
       weggehaald = undefined;
       const wens = { id: nieuwNummer(), tekst, tijd: new Date().toISOString() };
-      opslag.kies(sleutel, (keuze) => metWens(keuze, wens, ids()));
+      kies((keuze) => metWens(keuze, wens, ids()));
       zeg(`"${tekst}" is toegevoegd op plek ${regels().length}.`);
     },
     haalWeg(id: string): void {
-      const wens = opslag.lees(sleutel).keuze.wensen.find((deze) => deze.id === id);
-      if (!wens) return;
-      weggehaald = { wens, volgorde: ids() };
-      opslag.kies(sleutel, (keuze) => zonderWens(keuze, id, ids()));
+      const volgorde = ids();
+      kies((keuze) => {
+        const wens = keuze.wensen.find((deze) => deze.id === id);
+        weggehaald = wens && { wens, volgorde };
+        return zonderWens(keuze, id, volgorde);
+      });
     },
     zetTerug(): string | undefined {
       if (!weggehaald) return undefined;
       const { wens, volgorde } = weggehaald;
       weggehaald = undefined;
-      opslag.kies(sleutel, (keuze) => ({ ...keuze, volgorde, wensen: [...keuze.wensen, wens] }));
+      kies((keuze) => ({ ...keuze, volgorde, wensen: [...keuze.wensen, wens] }));
       return wens.id;
     },
   };
+}
+
+/** Wat af is, staat dichtgeklapt onderaan. */
+function maakKlaarlijst() {
+  const [vak, kop, lijst] = [maak('details'), maak('summary'), maak('ul')];
+  vak.append(kop, lijst);
+  function teken(af: Regel[]): void {
+    vak.hidden = af.length === 0;
+    kop.textContent = `Klaar (${af.length})`;
+    lijst.replaceChildren(...af.map((regel) => maak('li', '', regel.tekst)));
+  }
+  return { vak, teken };
 }
 
 /** De prioriteiten van één agent. Blijft bestaan zolang de pagina open is, ook als het paneel wordt bijgewerkt. */
 export function maakPriolijst(sleutel: string, naam: string, opslag: Opslag) {
   const vak = maak('section', 'prio');
   const [tekst, spraak] = [maak('p', 'leeg'), maak('p', 'alleen-spraak')];
+  const volZin = maak('p', 'leeg', VOL);
   spraak.setAttribute('aria-live', 'assertive');
-  const [klaar, klaarKop, klaarLijst] = [maak('details'), maak('summary'), maak('ul')];
+  const klaar = maakKlaarlijst();
   let taken: Priotaak[] = [];
   let regels: Regel[] = [];
   let sleept = false;
 
   const daden = maakDaden(
-    sleutel,
-    opslag,
+    (nieuw) => opslag.kies(sleutel, (keuze) => nieuw({ ...keuze, wensen: openWensen({ taken }, keuze) })),
     () => regels,
     (zin) => (spraak.textContent = zin),
   );
@@ -73,13 +89,15 @@ export function maakPriolijst(sleutel: string, naam: string, opslag: Opslag) {
       const deel = rijen.deel(id);
       if (sleept || !deel) return;
       sleept = true;
-      sleep(gebeurtenis, deel.greep, deel.li, (naar) => {
+      sleep(gebeurtenis, deel.greep, deel.li, (naar, bewogen) => {
         sleept = false;
-        daden.zetOp(id, naar);
+        if (bewogen) daden.zetOp(id, naar);
+        else deel.wisselStappen();
         teken();
       });
     },
     schuif: (id, stap) => daden.zetOp(id, regels.findIndex((regel) => regel.id === id) + stap),
+    bovenaan: (id) => daden.zetOp(id, 0),
     haalWeg(id) {
       daden.haalWeg(id);
       melding.richt();
@@ -100,15 +118,14 @@ export function maakPriolijst(sleutel: string, naam: string, opslag: Opslag) {
     regels = geordend.lijst;
     rijen.teken(regels, toegang === 'ja');
     tekst.textContent = uitleg(toegang, regels.length, naam);
-    formulier.hidden = toegang !== 'ja' || keuze.wensen.length >= MAX_WENSEN;
-    klaar.hidden = geordend.klaar.length === 0;
-    klaarKop.textContent = `Klaar (${geordend.klaar.length})`;
-    klaarLijst.replaceChildren(...geordend.klaar.map((regel) => maak('li', '', regel.tekst)));
+    const vol = openWensen({ taken }, keuze).length >= MAX_WENSEN;
+    formulier.hidden = toegang !== 'ja' || vol;
+    volZin.hidden = toegang !== 'ja' || !vol;
+    klaar.teken(geordend.klaar);
     melding.teken(stand, daden.weggehaald()?.tekst);
   }
 
-  klaar.append(klaarKop, klaarLijst);
-  vak.append(maak('h3', '', 'Prioriteiten'), tekst, rijen.vak, melding.vak, formulier, klaar, spraak);
+  vak.append(maak('h3', '', 'Prioriteiten'), tekst, rijen.vak, melding.vak, formulier, volZin, klaar.vak, spraak);
   const zetTaken = (nieuw: Priotaak[]): void => {
     taken = nieuw;
     teken();

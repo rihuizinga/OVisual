@@ -35,7 +35,7 @@ export interface Meting {
   groep?: { naam: string; hoogstens: number };
   plaatsing: Plaatsing;
   sterkte: number;
-  /** Afstand tot het midden, voor de toonhoogte van een trein. */
+  /** Afstand tot het midden, voor de toonhoogte van iets dat rijdt. */
   afstand: number;
 }
 
@@ -49,10 +49,12 @@ export function meetTrein(bron: Treinbron, oor: Oor): Meting {
 
 export function meetLus(bron: Lusbron, oor: Oor): Meting {
   const recept = LUSSEN[bron.soort];
-  const plaatsing = bron.plek ? plaats(oor, plekVan(bron.plek), recept.bereik) : OVERAL;
+  const plek = bron.plek && plekVan(bron.plek);
+  const plaatsing = plek ? plaats(oor, plek, recept.bereik) : OVERAL;
   const sterkte = waarde(bron.sterkte);
   const groep = recept.hoogstens ? { naam: bron.soort, hoogstens: recept.hoogstens } : undefined;
-  return { bron, sterkte, plaatsing, volume: plaatsing.volume * recept.luid(sterkte), belang: recept.belang, groep, afstand: 0 };
+  const volume = plaatsing.volume * recept.luid(sterkte);
+  return { bron, sterkte, plaatsing, volume, belang: recept.belang, groep, afstand: plek ? afstandTot(oor, plek) : 0 };
 }
 
 const isTrein = (bron: Bron): bron is Treinbron => 'familie' in bron;
@@ -91,7 +93,7 @@ export function maakDoorlopend(kist: Kist, naar: (zone: Zone) => AudioNode) {
         if (!keuze.has(meting.bron)) continue;
         const stem = klinkend.get(meting.bron) ?? begin(meting, nu);
         if (!stem) continue;
-        const toon = isTrein(meting.bron) ? doppler(meting.afstand, stem.afstand, sec) : 1;
+        const toon = isTrein(meting.bron) || LUSSEN[meting.bron.soort].rijdt ? doppler(meting.afstand, stem.afstand, sec) : 1;
         stem.afstand = meting.afstand;
         stem.speler.zet({ sec, nu, sterkte: meting.sterkte, doppler: toon });
         stem.strook.volg(meting.plaatsing, meting.volume, nu);

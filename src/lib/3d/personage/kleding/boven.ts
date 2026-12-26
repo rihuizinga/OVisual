@@ -1,7 +1,7 @@
 import { AANLIGGEN, Bouwsel } from '../vorm/bouwsel';
 import { blotArm } from '../vorm/lijf';
 import { rondom } from '../vorm/mantel';
-import { BOT, weegPand, weegRomp } from '../vorm/skelet';
+import { weegPand, weegRomp } from '../vorm/skelet';
 import { DEEL, STOF } from '../vorm/stof';
 import { glij, heuvel, meng, type V3, type Veld } from '../vorm/veld';
 import type { Uiterlijk } from '../uiterlijk';
@@ -81,7 +81,10 @@ function capuchon(bouw: Bouwsel, veld: ReturnType<typeof romp>) {
     const y = 1.474 - 0.03 * (1 - vol) + Math.sin(b) * (dik * 0.8 + 0.012) - zakt * (0.5 + 0.5 * Math.cos(b)) * 0.9;
     return [Math.sin(a) * uit, y, 0.02 + Math.cos(a) * uit * 1.12];
   };
-  bouw.lap({ kolommen: 30, rijen: 14, punt: zak, plat: true }, { stof: STOF.boven, weeg: weegRomp, groei: 0.3 });
+  bouw.lap(
+    { kolommen: 30, rijen: 14, punt: zak, plat: true },
+    { stof: STOF.boven, weeg: weegRomp, groei: 0.3, wapper: () => AANLIGGEN.onderJas },
+  );
   for (const kant of [-1, 1]) {
     const koord = (u: number, v: number): V3 => {
       const y = meng(1.435, 1.3 - kant * 0.012, v);
@@ -138,7 +141,7 @@ export function sjaal(bouw: Bouwsel, deel = 0) {
   const slip = (u: number, v: number): V3 => {
     const a = u * Math.PI * 2;
     const y = meng(1.47, 1.12, v);
-    const borst = 0.16 - 0.02 * glij(1.32, 1.46, y) - 0.012 * glij(1.24, 1.12, y);
+    const borst = 0.15 - 0.02 * glij(1.32, 1.46, y) - 0.012 * glij(1.24, 1.12, y);
     const rand = v > 0.985 ? 0.5 : 1;
     return [
       0.045 + 0.012 * v + Math.sin(a) * 0.037 * (0.8 + 0.2 * glij(0, 0.3, v)),
@@ -148,6 +151,6 @@ export function sjaal(bouw: Bouwsel, deel = 0) {
   };
   bouw.lap(
     { kolommen: 14, rijen: 16, punt: slip },
-    { stof: STOF.sjaal, weeg: () => [[BOT.borst, 1]], deel, groei: 0.7, wapper: ([, y]) => glij(1.42, 1.15, y) },
+    { stof: STOF.sjaal, weeg: weegRomp, deel, groei: 0.7, wapper: ([, y]) => glij(1.42, 1.15, y) },
   );
 }

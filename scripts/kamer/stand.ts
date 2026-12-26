@@ -1,15 +1,19 @@
 import { existsSync } from 'node:fs';
-import { basename } from 'node:path/posix';
+import { basename, join } from 'node:path/posix';
 import { type Geheugen, maakGeheugen } from './bron/geheugen.ts';
 import { type Commit, commits, git, HOOFDTAK, werkmappen } from './bron/git.ts';
 import { type AgentLog, maakLezer, vindLogboeken } from './bron/logboeken.ts';
 import { schoneTekst } from './bron/schoon.ts';
+import { leesOverzicht } from './bron/overzicht.ts';
+import { leesNakijkwerk } from './bron/nakijken.ts';
 import { leesPrio } from './bron/prio.ts';
 import { leesVerslagen } from './bron/verslagen.ts';
 import { maakTaken } from './bron/taken.ts';
+import { meetComputer } from './computer.ts';
 import { GEEN_CONTROLE } from './kwaliteit/controle.ts';
-import { leesInhouden, maakMeter, meetBotsingen, meetProject, meetWerkmap, soortBoek } from './kwaliteit/meet.ts';
+import { leesInhouden, maakMeter, type Meter, meetBotsingen, meetProject, meetWerkmap, soortBoek } from './kwaliteit/meet.ts';
 import { werkBij } from './kwaliteit/register.ts';
+import { EIGEN_COMPUTER, taakUitVerslag } from './logica/elders.ts';
 import { verdeel } from './laatjes.ts';
 import { type Boek, type Gebeurtenis, ONBEKEND, type Stand, type Taak, type Vondst } from './typen.ts';
 
@@ -60,6 +64,21 @@ function onthoud(geheugen: Geheugen, extra: Gebeurtenis[]): Gebeurtenis[] {
   return [...alles.values()];
 }
 
+/** Meet het werk van elke agent in diens eigen werkmap. */
+async function meetAgents(taken: Taak[], logs: AgentLog[], meetmap: string, meter: Meter, bekend: Set<string>) {
+  const vondsten: Vondst[] = [];
+  const gemeten = new Set<string>();
+  for (const taak of taken) {
+    const wortel = logs.find(({ agent }) => agent === taak.id)?.werkboom;
+    if (!wortel || !existsSync(wortel) || wortel === meetmap || taak.samengevoegd) continue;
+    // Van wie verhuisd is, staat hier alleen nog een oude map; die zegt niets over het werk van nu.
+    if (EIGEN_COMPUTER.includes(taak.rol)) continue;
+    gemeten.add(taak.id);
+    vondsten.push(...(await meetWerkmap(taak, wortel, meter, bekend)));
+  }
+  return { vondsten, gemeten };
+}
+
 /** Verzamelt steeds opnieuw de echte stand: logboeken, git, werkmappen en metingen. */
 export function maakVerzamelaar(project: string, bron = process.env.HUISKAMER_LOGS, meten = process.env.HUISKAMER_MAP) {
   const geheugen = maakGeheugen(project);
@@ -71,20 +90,8 @@ export function maakVerzamelaar(project: string, bron = process.env.HUISKAMER_LO
   const meter = maakMeter(project, geheugen);
   let logs: AgentLog[] = [];
 
-  /** Meet het werk van elke agent in diens eigen werkmap. */
-  async function meetAgents(taken: Taak[], bekend: Set<string>) {
-    const vondsten: Vondst[] = [];
-    const gemeten = new Set<string>();
-    for (const taak of taken) {
-      const wortel = logs.find(({ agent }) => agent === taak.id)?.werkboom;
-      if (!wortel || !existsSync(wortel) || wortel === meetmap || taak.samengevoegd) continue;
-      gemeten.add(taak.id);
-      vondsten.push(...(await meetWerkmap(taak, wortel, meter, bekend)));
-    }
-    return { vondsten, gemeten };
-  }
-
   async function verzamel(soort: Stand['bron'] = 'live'): Promise<Stand> {
+    const computer = meetComputer(join(geheugen.map, 'computer.json'));
     logs = vindLogboeken(hoofdmap, bron).map((log) => (log.agent === 'hoofd' ? { ...log, werkboom: hoofdmap, tak: HOOFDTAK } : log));
     for (const { werkboom } of logs) if (werkboom && !wortels.includes(werkboom)) wortels.push(werkboom);
     const uitLogs = lezer.lees(logs);
@@ -92,9 +99,15 @@ export function maakVerzamelaar(project: string, bron = process.env.HUISKAMER_LO
     const geschiedenis = commits(project, HOOFDTAK);
     const inhouden = leesInhouden(meetmap);
     const { vondsten, graaf } = await meetProject(inhouden, meter);
-    const bijAgents = await meetAgents(taken, new Set(vondsten.map(({ id }) => id)));
+    const bijAgents = await meetAgents(taken, logs, meetmap, meter, new Set(vondsten.map(({ id }) => id)));
     const { controle, vondsten: gecontroleerd } = geheugen.lees('controle', GEEN_CONTROLE);
     const nu = new Date().toISOString();
+    const verslagen = leesVerslagen(
+      hoofdmap,
+      taken.map(({ rol }) => rol),
+    );
+    const zonderLogboek = [...Map.groupBy(verslagen, ({ rol }) => rol)].filter(([rol]) => !taken.some((taak) => taak.rol === rol));
+    taken.push(...zonderLogboek.map(([rol, eigen]) => taakUitVerslag(rol, eigen)));
     const rollen = [...new Set(taken.map(({ rol }) => rol))];
     const alles = [...vondsten, ...bijAgents.vondsten, ...meetBotsingen(taken), ...gecontroleerd];
     // De eigen tak van een agent komt als laatste: die weet wie een commit maakte.
@@ -105,8 +118,11 @@ export function maakVerzamelaar(project: string, bron = process.env.HUISKAMER_LO
       versie: git(project, 'rev-parse', '--short', HOOFDTAK).trim(),
       gebeurtenissen: [...new Map(gebeurtenissen.map((g) => [g.id, g])).values()].sort((a, b) => a.tijd.localeCompare(b.tijd)),
       taken,
-      verslagen: leesVerslagen(hoofdmap, rollen),
+      verslagen,
+      computer: await computer,
+      nagekeken: leesNakijkwerk(project),
       prio: leesPrio(hoofdmap, rollen),
+      overzicht: leesOverzicht(hoofdmap),
       laatjes: verdeel(maakBoeken(inhouden, graaf, geschiedenis)),
       controle,
       ...werkBij(project, meetmap, alles, controle, geheugen, bijAgents.gemeten, nu),

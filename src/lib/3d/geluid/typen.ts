@@ -1,5 +1,7 @@
-import type { Plaats, Vloersoort } from '../wereld/typen';
+import type { Looplaag, Plaats, Vloersoort } from '../wereld/typen';
+import type { Doorlopendsoort, Kortsoort } from './soorten/alle';
 
+export type { Kortsoort };
 export type Ruimte = 'buiten' | 'hal' | 'ondergronds' | 'trein';
 export type Kanaal = 'omroepen' | 'omgeving' | 'gesprekken';
 /** Waar een geluid vandaan komt. In de trein klinkt het perron gedempt, onder de grond hoor je geen vogels. */
@@ -8,29 +10,34 @@ export type Zone = 'lucht' | 'station' | 'trein';
 /** Een vaste plek, of een functie voor iets dat beweegt. */
 export type Plek = Plaats | (() => Plaats);
 
-/** `sterkte` betekent per soort iets anders; zie de tabel. */
-export type Lussoort =
-  /** Aantal mensen in de buurt. */
-  | 'geroezemoes'
-  /** 0 is stil, 1 draait. */
-  | 'roltrap' | 'liftmotor' | 'ventilatie'
-  /** Snelheid in meters per seconde. */
-  | 'koffer' | 'stappen' | 'interieur'
-  /** Van 0 tot 1. */
-  | 'wind' | 'regen' | 'vogels'
+/** Geluiden met eigen gedrag; de rest staat in `soorten/`. */
+export type Bijzonder =
+  | 'geroezemoes' | 'roltrap' | 'liftmotor' | 'ventilatie' | 'koffer' | 'stappen' | 'interieur' | 'wind' | 'regen' | 'vogels'
   /** Het zingen van de rails als er een trein aankomt; hoort bij elke trein, dus dat voeg je niet zelf toe. */
-  | 'rails';
+  | 'rails'
+  /** Klokken en carillon; voeg toe met `voegTorenToe`. */
+  | 'toren';
+
+/** Speelt door zolang het ding er is. */
+export type Lussoort = Bijzonder | Doorlopendsoort;
 
 export interface Lusbron {
   soort: Lussoort;
   /** Zonder plek klinkt het overal om je heen. */
   plek?: Plek;
+  /**
+   * Aantal mensen bij geroezemoes; snelheid in meters per seconde bij koffer, stappen, interieur en alles wat rijdt;
+   * anders van 0 (uit) tot 1.
+   */
   sterkte: number | (() => number);
   zone?: Zone;
   /** Van wie of wat het is. Zo klinkt elke koffer anders, en dezelfde koffer steeds gelijk. */
   wie?: string | number;
   /** Waarop iemand loopt; alleen bij stappen. */
   vloer?: Vloersoort;
+  laag?: Looplaag;
+  /** Hoe laat het is, in milliseconden; alleen bij een toren. */
+  klok?: () => number;
 }
 
 export type Treinfamilie = 'sng' | 'slt' | 'flirt' | 'icng' | 'icm' | 'virm' | 'ddz' | 'onbekend';
@@ -44,11 +51,6 @@ export interface Treinbron {
   snelheid: () => number;
 }
 
-export type Kortsoort =
-  | 'liftbel' | 'kaartpiep' | 'poortje' | 'deurpiep' | 'deurOpen' | 'deurDicht'
-  /** Conducteur, telefoon die overgaat, koffieapparaat, iemand die op een bank gaat zitten. */
-  | 'fluitje' | 'telefoon' | 'koffie' | 'bank';
-
 /** Een mens in de wereld. Hieruit komen stappen, een koffer en geroezemoes, zolang die dichtbij genoeg is. */
 export interface Klankmens {
   id: string | number;
@@ -56,6 +58,7 @@ export interface Klankmens {
   /** Echte snelheid; laat weg om die uit de beweging te meten. */
   snelheid?: number;
   vloer?: Vloersoort;
+  laag?: Looplaag;
   koffer?: boolean;
   /** Staat te praten, dus telt mee in het geroezemoes. */
   praat?: boolean;
@@ -76,6 +79,8 @@ export interface Loopklank {
   snelheid: number;
   /** Null als je vliegt, zit of staat waar geen vloer is. */
   vloer: Vloersoort | null;
+  /** Waar de vloer van is; zonder opgave past het bij de soort. */
+  laag?: Looplaag;
   koffer?: boolean;
 }
 

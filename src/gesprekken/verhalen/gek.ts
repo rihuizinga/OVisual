@@ -29,14 +29,15 @@ export default [
      'Dat vraagt Bertus niet.': ['pasta', 'Nee. Bertus houdt niet van pasta, die houdt van vlokken. Dat had ik ook door.'],
       'En wat schreef je terug?': 'pasta' }],
     pasta: ['blij', 'Ik heb geschreven: zeg maar tegen Bertus dat er genoeg is voor twee. En nu moet ik zo aanbellen. Met die pot.', {
-     'Bertus is een goede koppelaar.': 'eindpasta',
-      'Niet morsen.': ['eindpasta', 'Te laat, er zit al wat op mijn mouw. Dan ziet het er in elk geval zelfgemaakt uit.'] }],
+     'Bertus is een goede koppelaar.': 'eindpasta', 'Niet morsen.': 'eindmors' }],
     eindstaan: ['neutraal', "Ja. Ik denk ik ook. Er is ook elke keer weer iets te zien, hè, aan zo'n vis.",
       { weerzien: 'We stonden veertig minuten voor die kom. Bertus deed niks bijzonders. Zij ook niet weg.' }],
     eindgaan: ['verdrietig', 'Dat is verstandig. Ik ben alleen nooit zo heel verstandig met die vis in mijn jas.',
       { weerzien: 'Ik ben die keer meteen weggegaan, zoals jij zei. Ze belde: je bent je jas vergeten. Dus ja.' }],
     eindpasta: ['blij', 'Dag! Zeg maar dag, Bertus. … Hij zegt dag.',
       { weerzien: 'Ze had al water opgezet toen ik aanbelde. Voor de pasta. Bertus kreeg ook wat, een heel klein stukje.' }],
+    eindmors: ['verbaasd', 'Te laat. Er zit saus op mijn mouw en straks op de deurbel. Nou ja. Dan weet ze in elk geval dat ik het ben.',
+      { weerzien: 'Ze heeft die saus op de deurbel laten zitten. Een hele week. Ze zei dat ze het niet had gezien.' }],
   }),
 
   gesprek('bananenpak',
@@ -58,8 +59,7 @@ export default [
      'Je krijgt er plezier in.': 'eindlaars', 'Neem voor iedereen een banaan mee.': 'eindtros' }],
     accountant: ['neutraal',
       'Ik wil het gewoon niet benoemen. Goedemorgen, zullen we beginnen bij pagina drie? En dan kijken wie er het eerst breekt.', {
-     'De accountant. Zeker weten.': 'eindpagina',
-      'Jij. Bij pagina vier.': ['eindpagina', 'Bij pagina vier staat de btw. Niemand komt levend langs de btw.'] }],
+     'De accountant. Zeker weten.': 'eindpagina', 'Jij. Bij pagina vier.': 'eindbtw' }],
     eindtas: ['blij', 'Goed. Ik voel me al een stuk beter. Geschild, bijna. … Sorry. Dat was de eerste. Er gaan er vandaag nog meer komen.',
       { weerzien: 'Het pak zat eigenlijk heerlijk. Ik heb het ook op zaterdag aangehad. Vertel het niet door.' }],
     eindlaars: ['neutraal', 'Een klein beetje. Niet aan mijn collega zeggen, die wil dat ik lijd.',
@@ -68,6 +68,8 @@ export default [
       { weerzien: 'Zestien mensen met een banaan in een vergadering! De accountant vroeg of hij aftrekbaar was.' }],
     eindpagina: ['neutraal', 'We gaan het zien. Ik denk zelf pagina twee.',
       { weerzien: 'Niemand brak! Een uur lang niet. Toen zei hij bij de deur: succes ermee, met alles. En toen gilde de hele gang.' }],
+    eindbtw: ['verdrietig', 'Pagina vier is de btw. Ik heb daar gisteren echt van wakker gelegen, in een bananenpak naast het bed.',
+      { weerzien: 'Er zat een fout op pagina vier! Zij zag hem meteen. Ik heb nu een gele das. Het pak hangt in de kast.' }],
   }),
 
   gesprek('geheim-agent', { over: 'grappig', titel: 'Geheim agent van acht', leeftijd: ['kind'] }, {
@@ -83,15 +85,14 @@ export default [
       'Om tien over drie: ze at een dropje, maar dat was niet uit die tas.', {
      'Ritselen. Dan is het papier.': 'cadeau', 'Mag ik ook iets melden?': 'melden' }],
     cadeau: ['verbaasd', 'Maar ik ben niet jarig. Ik ben pas over… hoeveel dagen is negentien min achttien?', {
-     'Eén.': 'morgen',
-      'Reken het zelf eens uit, agent.': ['morgen', 'Oké. Negentien. Dan achttien eraf. Dan heb je… wacht. Ik heb één vinger over.'] }],
+     'Eén.': 'morgen', 'Reken het zelf eens uit, agent.': 'reken' }],
     morgen: ['verbaasd',
       'MORGEN! Ik ben morgen jarig! O nee. Dan moet ik stoppen met zoeken, anders weet ik het al. Of niet? Wat zou jij doen?', {
      'Stoppen. Verrassingen zijn leuker.': 'eindstop', 'Eén keertje kijken.': 'eindkijk' }],
     melden: ['neutraal', 'Ja, maar in geheimtaal. En kort. En niet over het weer, want dat doet iedereen.', {
      'De rode jas kijkt deze kant op.': 'eindrood', 'De paal weet meer.': 'eindpaal' }],
     schrikt: ['neutraal', 'O. Daar had ik niet aan gedacht. Ik ben wel heel goed verstopt.', {
-     'Zwaai even, dan is ze gerust.': 'eindzwaai',
+     'Zwaai even, dan is ze gerust.': 'eindspion',
       'Een goede agent laat iemand weten waar hij is.': ['eindzwaai',
         'Ook als hij verstopt is? Dat staat niet in mijn boekje. Dat schrijf ik erbij.'] }],
     eindstop: ['neutraal', 'Goed. Dan sluit ik het dossier. Tot morgen half acht. Einde bericht.',
@@ -105,6 +106,14 @@ export default [
       { weerzien: 'De paal heeft niks gezegd. Die is heel goed getraind.' }],
     eindzwaai: ['neutraal', 'Oké. TANTE ELS! IK ZIT HIER! IK BEN VERSTOPT! … Zo. Nu is ze niet meer bang.',
       { weerzien: 'Mijn tante zegt dat ik van jou goede raad heb gekregen. Ik zei: ik geef mijn bronnen nooit vrij.' }],
+    eindspion: ['blij/zwaaien', 'Kijk, ze zwaait terug! Nu denkt iedereen dat zij óók een agent is. Dat is eigenlijk nog beter.',
+      { weerzien: 'Tante Els is nu mijn collega. Zij heeft ook een boekje. Er staan alleen boodschappen in, dat is haar dekmantel.' }],
+    reken: ['neutraal',
+      'Dat is niet eerlijk, ik ben op een missie! Agenten hoeven niet te rekenen. Die hebben daar een ander voor. Dat ben jij.', {
+     'Ik ben ook maar een paal.': 'paaltje', 'Het is één, agent.': 'morgen' }],
+    paaltje: ['blij',
+      'O ja! Palen kunnen niet rekenen. Dan doe ik het met mijn vingers. Achter mijn rug, zodat niemand het ziet. … Er is er één over!', {
+     'Wat betekent dat?': 'morgen', 'Goed gewerkt. Meld het.': 'melden' }],
   }),
 
   gesprek('verkeerde-feestje',
@@ -129,8 +138,7 @@ export default [
      'Was je de clown?': ['eindclown', 'Eerst niet.'], 'Zei je ja?': 'eindclown' }],
     neef: ['blij', 'Die belde om tien uur: waar ben je? Ik zei: zaaltje twee.',
       'Vijf minuten later stonden ze er allemaal, met de taart van Stefan erbij.', {
-     'Twee feesten in één.': 'eindsamen',
-      'Zonder muziek kom je nergens.': ['eindsamen', 'Precies. Bij Stefan stond een playlist op, en daar zat reclame tussen.'] }],
+     'Twee feesten in één.': 'eindsamen', 'Zonder muziek kom je nergens.': 'eindplaat' }],
     eindtruida: ['blij', 'Ze heeft mijn adres opgeschreven. In haar verjaardagskalender. Dus ik zit eraan vast tot in de eeuwigheid.',
       { weerzien: 'Ik heb een kaart gekregen van Truida! Voor mijn verjaardag. Ze had er een dennenboompje bij gedaan.' }],
     eindclown: ['neutraal',
@@ -139,6 +147,8 @@ export default [
     eindsamen: ['blij', 'Stefan heeft met Truida gedanst. Hij heeft haar ook thuisgebracht, met zijn nieuwe rijbewijs.',
       'Ze moesten wel drie keer om het blok.',
       { weerzien: 'Stefan rijdt Truida nu elke donderdag naar de markt. Allemaal door een verkeerde deur.' }],
+    eindplaat: ['blij', 'Ik neem nu altijd mijn eigen plaatjes mee. Naar elk feest. Ook waar ik wél ben uitgenodigd.',
+      { weerzien: 'Ik was bij een begrafenis en ze vroegen of ik muziek bij me had. Dat had ik. Het klopte precies.' }],
   }),
 
   gesprek('papegaai',
@@ -163,18 +173,28 @@ export default [
      'Wat zeg je dan?': 'terug', 'En die buurman?': 'buurman' }],
     buurman: ['neutraal', 'Hij zit nu in een verzorgingshuis, er mogen daar geen vogels.',
       'Dus op zondag bel ik hem en dan leg ik de telefoon naast de kooi. Zeg eens eerlijk, is dat raar?', {
-     'Dat is het tegenovergestelde van raar.': 'eindzondag',
-      'Een beetje. Blijf het doen.': ['eindzondag',
-        'Een beetje raar mag. Mijn vrouw loopt dan even de kamer uit, van ontroering of zo.'] }],
+     'Dat is het tegenovergestelde van raar.': 'eindzondag', 'Een beetje. Blijf het doen.': 'raar' }],
     terug: ['neutraal',
       'Ja, ik kom zo. Meer niet. Dan is hij stil en dan gaat hij slapen. Dat zullen ze vroeger dus ook gezegd hebben, elke avond.', {
-     'Dan ben jij nu een deel van dat huis.': 'eindkom', 'Mooi.': 'eindkom' }],
+     'Dan ben jij nu een deel van dat huis.': 'eindhuis', 'Mooi.': 'eindkom' }],
     eindleen: ['neutraal', 'Ik heb een wachtlijst. Mijn zus staat bovenaan, die heeft schoonouders.',
       { weerzien: 'Meneer Jansen heeft een nieuw geluid. Een blaffende hond. De inbrekers in de straat zijn op.' }],
     eindzondag: ['neutraal', 'Goed. Hij zegt nooit iets aan de telefoon, die buurman. Maar hij hangt pas op als zij het gezegd heeft.',
       { weerzien: 'Het mag! Meneer Jansen gaat nu op zondag op bezoek in het verzorgingshuis. In een kooi met een doek.' }],
     eindkom: ['neutraal', 'Zo had ik het nog niet bekeken. … Pling. Nee, dat was ik.',
       { weerzien: 'Pling! Hé. Dat was ik weer. Je kijkt nog steeds om, zie ik.' }],
+    eindhuis: ['neutraal', 'Dan hoop ik dat ik het goed doe. Ik weet niet wat hij vroeger terugzei. Ik heb het nooit durven vragen.',
+      { weerzien:
+        'Ik heb het de buurman gevraagd, wat hij altijd terugzei. Hij zei: ik kom zo. Precies hetzelfde. We waren allebei even stil.' }],
+    raar: ['blij', 'Dank je! Eindelijk iemand die het zegt. Mijn vrouw loopt altijd de kamer uit.',
+      'Van ontroering, zegt ze. Maar ik hoor haar in de gang lachen.', {
+     'Waarom lacht ze?': 'gang', 'Blijf het maar doen.': 'eindzondag' }],
+    gang: ['blij', 'Omdat Meneer Jansen vorige week eerst de magnetron deed. Aan de telefoon.',
+      'Een hele minuut. En die buurman bleef gewoon wachten tot hij klaar was.', {
+     'Tot hij pling zei.': 'eindpling', 'En kwam toen dat woord nog?': 'eindzondag' }],
+    eindpling: ['neutraal', 'Pling. En toen: lieverd. En toen hoorde ik aan de andere kant voor het eerst iets. Hij zei: eten is klaar.',
+      { weerzien:
+        'De buurman heeft gevraagd of de magnetron ook elke zondag mag. Zo deden zij dat vroeger, zei hij. Eerst pling, en dan lieverd.' }],
   }),
 
   gesprek('klok-in-de-trein',
@@ -198,14 +218,13 @@ export default [
      'Een oude stoel.': 'stoel', 'Nee, alles is nieuw.': 'nieuw' }],
     stil: ['neutraal', 'Mijn oom zei: hij heeft nog nooit stilgestaan.',
       'In negentig jaar niet, ook in de oorlog niet. Ik wil niet degene zijn die, je weet wel.', {
-     'Dat is een grote verantwoordelijkheid.': 'eindtik',
+     'Dat is een grote verantwoordelijkheid.': 'eindzwaar',
       'Dan loopt hij nu dus over het spoor.': ['eindtik', 'Hij wel. Honderddertig per uur, voor het eerst in zijn leven.'] }],
     stoel: ['neutraal', 'En denk je dan aan diegene als je zit? Ja hè. Ik heb nu dus een oom van een meter tachtig in de gang staan.', {
      'Die zegt elk uur iets.': 'eindoom', 'Gezellig, toch?': ['eindoom', 'Gezellig wel. Hij zegt meer dan mijn oom ooit deed.'] }],
     nieuw: ['neutraal',
       'Ook fijn. Dan slaat er tenminste niks midden in de nacht. Ik heb al briefjes voor de buren geschreven, twaalf stuks.', {
-     'Eentje per slag.': ['eindbuur', 'Zo had ik het niet eens bedacht. Dan krijgt nummer twaalf dus de laatste.'],
-      'Wat staat erop?': 'eindbuur' }],
+     'Eentje per slag.': 'eindslag', 'Wat staat erop?': 'eindbuur' }],
     eindmee: ['blij', 'Jij bent een goed mens. Oké, bereid je voor. Drie, twee, één… … Nee. Hij loopt achter. Typisch.',
       { weerzien: 'De klok staat! Hij loopt vier minuten achter. Ik nu dus ook.' }],
     eindtik: ['neutraal', 'Ja. Voorzichtig dus. Hoor je hem? Tik. Tik. Onder die sjaal. Dapper ding.',
@@ -214,6 +233,10 @@ export default [
       { weerzien: 'Mijn oom kwam op bezoek bij zijn klok. Ze sloegen tegelijk vier uur, hij met zijn hand op tafel.' }],
     eindbuur: ['blij', 'Er staat: het spijt me, hij heet Willem. Meer kon ik niet bedenken.',
       { weerzien: 'De buren zijn aan Willem gewend. Ze klagen alleen als hij níét slaat.' }],
+    eindzwaar: ['neutraal', 'Ja. Mijn tante zei: als hij stopt, is het niet jouw schuld. En toen keek ze heel lang naar mij.',
+      { weerzien: 'Hij heeft één nacht stilgestaan. Mijn tante kwam langs, gaf er een tik op en zei: niks tegen de familie zeggen.' }],
+    eindslag: ['blij', 'Per slag een buur! Dan moet nummer twaalf er wel midden in de nacht voor uit bed.',
+      { weerzien: 'Nummer twaalf kwam klagen. Hij bleef voor thee. Nu komt hij op woensdag, precies op de slag van acht.' }],
   }),
 
   gesprek('zelfde-naam',
@@ -238,11 +261,9 @@ export default [
      'Van wie was die liefdesbrief?': 'brief', 'En wie nam het darmonderzoek?': 'eindarm' }],
     vier: ['neutraal', 'Dan ken je dat. Je wordt iemand met iets erachter. Ik was op school Jan de B. met de bril.',
       'Er was er ook een zónder bril, die had het makkelijk.', {
-     'Ik was die met de gele tas.': 'eindtas',
-      'Nu ben je weer gewoon Jan.': ['eindtas', 'Gewoon Jan. Ik moet er nog aan wennen, ik kijk nog steeds om.'] }],
+     'Ik was die met de gele tas.': 'eindtas', 'Nu ben je weer gewoon Jan.': 'eindgewoon' }],
     spel: ['neutraal', 'Dat lijkt me ook wat waard. Als iemand jouw naam roept, ben jij het. Bij mij is het altijd even afwachten.', {
-     'Al is het soms vermoeiend.': ['eindruil', 'Zie je. Jij draagt hem in je eentje. Zullen we een weekje ruilen?'],
-      'Zullen we ruilen?': 'eindruil' }],
+     'Al is het soms vermoeiend.': 'eindzwaarnaam', 'Zullen we ruilen?': 'eindruil' }],
     brief: ['neutraal',
       'Dat weten we niet. Er stond: Jan, ik denk nog steeds aan die zomer. Het werd heel stil. Drieënveertig mannen die nadachten.', {
      'En niemand zei iets?': 'eindzomer',
@@ -259,5 +280,9 @@ export default [
     eindzomer: ['neutraal',
       'Aan het eind lag hij niet meer in de bak. Iemand heeft hem meegenomen. We hebben allemaal net gedaan of we het niet zagen.',
       { weerzien: 'Weet je nog, die liefdesbrief? Er is een Jan met een nieuwe trui en een heel goed humeur. Ik zeg niet welke.' }],
+    eindgewoon: ['neutraal', 'Ja. Een dag lang was ik een van de velen. En nu weer de enige. Ik weet niet goed wat ik fijner vind.',
+      { weerzien: 'Weer gewoon de enige, vandaag. Het bevalt. Al heb ik mijn naam laatst in een winkel geroepen. Even kijken.' }],
+    eindzwaarnaam: ['neutraal', 'Vermoeiend, ja? Dan wens ik je een dag toe waarop niemand je roept. Alleen maar rust, zonder naam.',
+      { weerzien: 'Heeft er nog iemand je geroepen? Nee? Mooi. Dan zeg ik ook niks.' }],
   }),
 ];

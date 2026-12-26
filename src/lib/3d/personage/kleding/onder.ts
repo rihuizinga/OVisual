@@ -97,7 +97,8 @@ function pijpen(bouw: Bouwsel, soort: keyof typeof PIJPEN, { rond, hoog }: Fijnh
       y,
       kreuk(y, u, soort === 'kort' ? 0 : 1) - smal,
     )(u, 0);
-    return [x, py, z - voor * Math.max(0, -rondom(u)[1])];
+    // De ene pijp blijft uit de helft van de andere, anders trekt het verkeerde been eraan.
+    return [Math.max(0.003, x), py, z - voor * Math.max(0, -rondom(u)[1])];
   };
   bouw.lap(
     { kolommen: Math.round(rond * 0.55), rijen, punt },

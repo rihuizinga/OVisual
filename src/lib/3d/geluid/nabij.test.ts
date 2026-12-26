@@ -1,22 +1,27 @@
+import { Object3D, Vector2 } from 'three';
 import { expect, test, vi } from 'vitest';
-import { KORT } from './bron/kort';
+import { maakDeurdienst } from '../trein/deurdienst';
 import { LUSSEN } from './bron/lussen';
 import { TREIN_BEREIK } from './bron/trein';
+import { WAARSCHUW_S } from './klank/trein';
+import { maakKlank, recept } from './klank/voorraad';
 import { plaats } from './mix/plaatsing';
 import { kiesStemmen } from './mix/stemmen';
 import { meetLus } from './motor/doorlopend';
 import { maakKlankwereld } from './motor/motor';
 import { maakRails, railsterkte } from './motor/rails';
+import { SOORTEN } from './soorten/alle';
 import type { Klankmens, Lussoort } from './typen';
 import { volg, volgMensen } from './volgen';
-import { maakVertrekgeluid } from './vertrekgeluid';
+import { maakDeurwacht, maakVertrekgeluid } from './vertrekgeluid';
 
 const HIER = { x: 0, y: 0, z: 0 };
 const oor = { plek: HIER, hoek: 0 };
 const WEER: Lussoort[] = ['wind', 'regen', 'vogels', 'interieur'];
 const BEREIKEN = [
   ...Object.entries(LUSSEN).filter(([soort]) => !WEER.includes(soort as Lussoort)).map(([soort, { bereik }]) => [soort, bereik] as const),
-  ...Object.entries(KORT).map(([soort, { bereik }]) => [soort, bereik] as const), ['trein', TREIN_BEREIK] as const,
+  ...Object.entries(SOORTEN).filter(([, { aard }]) => aard === 'kort')
+    .map(([soort, { bereik }]) => [soort, bereik] as const), ['trein', TREIN_BEREIK] as const,
 ];
 
 test.each(BEREIKEN)('%s: dichterbij is harder, links is links, en buiten bereik is het stil', (_, bereik) => {
@@ -29,8 +34,8 @@ test.each(BEREIKEN)('%s: dichterbij is harder, links is links, en buiten bereik 
 });
 
 test('het fluitje draagt over het hele perron, een telefoon niet', () => {
-  expect(plaats(oor, { x: 60, y: 1.6, z: 0 }, KORT.fluitje.bereik).volume * KORT.fluitje.volume).toBeGreaterThan(0.03);
-  expect(plaats(oor, { x: 60, y: 1.6, z: 0 }, KORT.telefoon.bereik).volume).toBe(0);
+  expect(plaats(oor, { x: 60, y: 1.6, z: 0 }, SOORTEN.fluitje.bereik).volume * SOORTEN.fluitje.volume).toBeGreaterThan(0.03);
+  expect(plaats(oor, { x: 60, y: 1.6, z: 0 }, SOORTEN.telefoon.bereik).volume).toBe(0);
 });
 
 test('een ding bepaalt zelf waar het klinkt; een koffer zwijgt als hij stilstaat', () => {
@@ -138,4 +143,27 @@ test('zonder conducteur geen fluitje, en wie halverwege aankomt hoort niets acht
   geluid.ververs(HIER);
   geluid.ververs(HIER);
   expect(speel).not.toHaveBeenCalled();
+});
+
+test('piep zolang het licht knippert, schuiven zolang de deuren bewegen', () => {
+  const beeld = { deuren: [new Vector2(), new Vector2()], lampen: new Object3D(), perron: new Vector2() };
+  const trein = maakDeurdienst({ ...beeld, aantal: 2, eigen: -1 }, () => false, () => 1);
+  const wacht = maakDeurwacht(trein, 0);
+  const nieuws: [string, number][] = [];
+  let t = 0;
+  const loop = (sec: number) => {
+    for (const eind = t + sec; t < eind; t += 0.05) {
+      trein.stap(0.05);
+      const wat = wacht();
+      if (wat) nieuws.push([wat, t]);
+    }
+  };
+  trein.open();
+  loop(4);
+  trein.sluit();
+  loop(5);
+  expect(nieuws.map(([wat]) => wat)).toEqual(['deurOpen', 'deurpiep', 'deurDicht']);
+  expect(nieuws[2]![1] - nieuws[1]![1]).toBeCloseTo(WAARSCHUW_S, 0);
+  expect(maakDeurwacht(trein, 1)()).toBeNull();
+  expect(maakKlank('deurpiep/0/0').length / recept('deurpiep/0/0').rate).toBeCloseTo(WAARSCHUW_S, 2);
 });

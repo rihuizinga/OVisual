@@ -1,3 +1,4 @@
+import { randpunten } from '../plan/ramen';
 import type { Omtrek, Raam, Treinplan } from '../plan/typen';
 import type { Romp } from '../treinGeometrie';
 import type { Front } from '../treinvorm';
@@ -7,6 +8,8 @@ const RUIT: Kleur = [0.05, 0.075, 0.085, 0.3];
 const SCHERM: Kleur = [0.45, 0.55, 0.58, 0.13];
 const VOORRUIT: Kleur = [0.01, 0.014, 0.018, 0.97];
 const LIJST = kleur('#23282e');
+/** Zo ver steekt het rubber buiten de wand; anders kijk je er schuin achterlangs naar binnen. */
+const LIP = 0.004;
 const DREMPEL = kleur('#8b9096');
 
 /** Ruit die de ronding van de wand volgt. */
@@ -23,12 +26,15 @@ function ruit(uit: Bouwer, romp: Romp, { van, tot, onder, boven }: Raam, kant: n
 export function bouwGlas(uit: Bouwer, romp: Romp, omtrek: Omtrek, plan: Treinplan, front: Front) {
   for (const kant of [-1, 1]) {
     for (const raam of plan.ramen) ruit(uit, romp, raam, kant, 0.035);
-    for (const deur of plan.deuren) {
+    for (const [nummer, deur] of plan.deuren.entries()) {
       const breed = (deur.tot - deur.van) / deur.bladen;
       for (let blad = 0; blad < deur.bladen; blad++) {
-        uit.beweeg = [(blad === 0 ? -1 : 1) * breed * 0.97, kant * 0.085, kant];
+        uit.beweeg = [(blad === 0 ? -1 : 1) * breed * 0.97, kant * 0.085, uit.bijDeur(nummer, kant)];
         const van = deur.van + blad * breed;
-        ruit(uit, romp, { van: van + 0.05, tot: van + breed - 0.05, onder: deur.onder + 0.6, boven: deur.boven - 0.12 }, kant, 0.03);
+        const inBlad = deur.ruiten.filter((een) => een.van >= van - 0.05 && een.tot <= van + breed + 0.05);
+        for (const { van: a, tot: b, onder, boven } of inBlad) {
+          ruit(uit, romp, { van: a - 0.02, tot: b + 0.02, onder: onder - 0.02, boven: boven + 0.02 }, kant, 0.03);
+        }
       }
       uit.beweeg = [0, 0, 0];
     }
@@ -51,23 +57,35 @@ export function bouwGlas(uit: Bouwer, romp: Romp, omtrek: Omtrek, plan: Treinpla
 
 /** Dagkanten: de dikte van de wand rond elk raam en elke deur, en de metalen drempel. */
 export function bouwDagkanten(uit: Bouwer, romp: Romp, omtrek: Omtrek, plan: Treinplan) {
-  const kader = (gat: Raam, kant: number, metOnder: boolean) => {
-    // Net binnen de opening, zodat er langs de rand geen streepje bekleding te zien is.
-    const [van, tot, onder, boven] = [gat.van + 0.01, gat.tot - 0.01, gat.onder + (metOnder ? 0.01 : 0), gat.boven - 0.01];
-    const buiten = (langs: number, h: number) => [langs, h, kant * (romp.breedteOp(langs, h) - 0.006)] as const;
+  /** Rubberen dagkant rondom een raam, met ronde hoeken; en de dwarsregel onder een klapraampje. */
+  const ring = (raam: Raam, kant: number) => {
+    const punten = randpunten(raam, 0.004);
+    punten.forEach(([x0, y0], i) => {
+      const [x1, y1] = punten[(i + 1) % punten.length]!;
+      const buiten = (langs: number, h: number) => [langs, h, kant * (romp.breedteOp(langs, h) + LIP)] as const;
+      const binnen = (langs: number, h: number) => [langs, h, kant * (omtrek.breedte(langs, h) - 0.004)] as const;
+      uit.vlak(buiten(x0, y0), buiten(x1, y1), binnen(x1, y1), binnen(x0, y0), LIJST);
+    });
+    if (raam.regel === undefined) return;
+    const langs = (raam.van + raam.tot) / 2;
+    uit.doos([langs, raam.regel, kant * (romp.breedteOp(langs, raam.regel) - 0.035)], [raam.tot - raam.van - 0.01, 0.05, 0.05], LIJST);
+  };
+  const kader = (gat: Raam, kant: number) => {
+    // Net achter de rand van de wand, zodat er geen kier overblijft.
+    const [van, tot, onder, boven] = [gat.van - 0.004, gat.tot + 0.004, gat.onder, gat.boven + 0.004];
+    const buiten = (langs: number, h: number) => [langs, h, kant * (romp.breedteOp(langs, h) + LIP)] as const;
     const binnen = (langs: number, h: number) => [langs, h, kant * (omtrek.breedte(langs, h) - 0.004)] as const;
     const rijen = boven - onder > 1.2 ? 4 : 1;
     uit.vlak(buiten(van, boven), buiten(tot, boven), binnen(tot, boven), binnen(van, boven), LIJST);
-    if (metOnder) uit.vlak(binnen(van, onder), binnen(tot, onder), buiten(tot, onder), buiten(van, onder), LIJST);
     for (let r = 0; r < rijen; r++) {
       const [laag, hoog] = [onder + ((boven - onder) * r) / rijen, onder + ((boven - onder) * (r + 1)) / rijen];
       for (const langs of [van, tot]) uit.vlak(buiten(langs, laag), binnen(langs, laag), binnen(langs, hoog), buiten(langs, hoog), LIJST);
     }
   };
   for (const kant of [-1, 1]) {
-    for (const raam of plan.ramen) kader(raam, kant, true);
+    for (const raam of plan.ramen) ring(raam, kant);
     for (const deur of plan.deuren) {
-      kader(deur, kant, false);
+      kader(deur, kant);
       const midden = (deur.van + deur.tot) / 2;
       uit.doos([midden, deur.onder - 0.012, kant * 1.355], [deur.tot - deur.van, 0.12, 0.03], DREMPEL);
     }

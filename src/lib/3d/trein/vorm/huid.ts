@@ -13,6 +13,19 @@ const BLAD = { buiten: -0.012, binnen: -0.05 };
 /** Zoveel komt een deur naar buiten voordat hij langs de wand schuift. */
 const UITSLAG = 0.085;
 
+/** Zo ver vanaf elk uiteinde sluiten we de inham tussen koppeling en neus. */
+const NEUS_M = 2.5;
+
+/** Vult inhammen in de onderrand bij de neus: van opzij zie je daar lucht, maar van voren zou er een gat in de trein zitten. */
+function dichteNeus(onder: number[], diep: number): number[] {
+  const laagste = (van: number, tot: number) => Math.max(...onder.slice(van, tot));
+  return onder.map((y, x) => {
+    if (x < diep) return Math.max(y, Math.min(laagste(0, x + 1), laagste(x, diep)));
+    const begin = onder.length - diep;
+    return x < begin ? y : Math.max(y, Math.min(laagste(begin, x + 1), laagste(x, onder.length)));
+  });
+}
+
 /** Laat de bak zakken waar het onderste dek zit; de tekening houdt daar op voor de wielen, maar daar zijn er geen. */
 export function verdiep(vorm: Treinvorm, { verdiept, instap, binnen }: Treinplan): Treinvorm {
   const rij = (hoogte: number) => Math.round(vorm.hoogte - 1 - hoogte * PIXELS_PER_METER);
@@ -21,7 +34,7 @@ export function verdiep(vorm: Treinvorm, { verdiept, instap, binnen }: Treinplan
   const isBinnen = (langs: number) => langs > binnen[0] && langs < binnen[1];
   const isDiep = (langs: number) => verdiept.some(([van, tot]) => langs > van && langs < tot);
   const onder = vorm.onder.map((y, x) => (isDiep(x / PIXELS_PER_METER) ? laag : isBinnen(x / PIXELS_PER_METER) ? Math.max(y, gewoon) : y));
-  return { ...vorm, onder };
+  return { ...vorm, onder: dichteNeus(onder, Math.round(NEUS_M * PIXELS_PER_METER)) };
 }
 
 /** Zoveel meter kijken we om ons heen om het dak zelf te vinden. */
@@ -108,8 +121,7 @@ const verdeel = (van: number, tot: number, stap: number) => {
 };
 
 /** Eén deurblad: buitenvlak, binnenvlak en de twee staande randen. */
-function deurblad(huid: Huidvorm, romp: Romp, [van, tot]: [number, number], rijen: number[], kant: number, opzij: number) {
-  const beweeg = [opzij, kant * UITSLAG, kant];
+function deurblad(huid: Huidvorm, romp: Romp, [van, tot]: [number, number], rijen: number[], kant: number, beweeg: readonly number[]) {
   const punt = (langs: number, hoogte: number, diep: number) =>
     huid.punt(langs, kant * (romp.breedteOp(langs, hoogte) + diep), hoogte, kant < 0, beweeg);
   for (const diep of [BLAD.buiten, BLAD.binnen]) {
@@ -125,13 +137,16 @@ function deurblad(huid: Huidvorm, romp: Romp, [van, tot]: [number, number], rije
 }
 
 function deurbladen(huid: Huidvorm, romp: Romp, plan: Treinplan) {
-  for (const deur of plan.deuren) {
+  for (const [nummer, deur] of plan.deuren.entries()) {
     const breed = (deur.tot - deur.van) / deur.bladen;
     const rijen = verdeel(deur.onder - 0.01, deur.boven + 0.01, 0.2);
     for (const kant of [-1, 1]) {
       for (let blad = 0; blad < deur.bladen; blad++) {
         const van = deur.van + blad * breed;
-        deurblad(huid, romp, [van - 0.002, van + breed + 0.002], rijen, kant, (blad === 0 ? -1 : 1) * breed * 0.97);
+        const beweeg = [(blad === 0 ? -1 : 1) * breed * 0.97, kant * UITSLAG, kant * (1 + nummer)];
+        // Aan de buitenkant valt het blad achter de wand, zodat er geen kier overblijft.
+        const [voor, achter] = [blad === 0 ? 0.012 : 0.001, blad === deur.bladen - 1 ? 0.012 : 0.001];
+        deurblad(huid, romp, [van - voor, van + breed + achter], rijen, kant, beweeg);
       }
     }
   }
@@ -156,11 +171,13 @@ export function bouwHuid(romp: Romp, vorm: Treinvorm, plan: Treinplan): THREE.Bu
   return huid.maak();
 }
 
-const PLINT = kleur('#4a4b4d');
-const PANEEL = kleur('#b3b9bd');
-const WAND = kleur('#e2e0d9');
+export const PLINT = kleur('#4a4b4d');
+export const PANEEL = kleur('#b3b9bd');
+const WAND = kleur('#dcd9d0');
+const SIERLIJST = kleur('#878d92');
 /** Boven de vloer: een donkere plint, een grijs paneel tot de ramen en daarboven licht. */
-const BANEN = [[0, PLINT], [0.1, PLINT], [0.1, PANEEL], [0.62, PANEEL], [0.62, WAND], [1.1, WAND], [1.5, WAND]] as const;
+const BANEN = [[0, PLINT], [0.1, PLINT], [0.1, PANEEL], [0.62, PANEEL], [0.62, SIERLIJST],
+  [0.65, SIERLIJST], [0.65, WAND], [1.1, WAND], [1.5, WAND]] as const;
 
 /** Hoogtes en kleuren van de bekleding boven elkaar, voor één of twee dekken. */
 function wandbanen(vloeren: number[], top: number): (readonly [number, Kleur])[] {
@@ -175,7 +192,7 @@ function wandstuk(huid: Huidvorm, romp: Romp, omtrek: Omtrek, plan: Treinplan, [
   const midden = (van + tot) / 2;
   const vloeren = plan.dekken.filter((dek) => dek.soort === 'zit' && dek.van < midden && dek.tot > midden).map(({ vloer }) => vloer);
   const laagste = plan.verdiept.some(([a, b]) => tot > a && van < b) ? ONDERSTE_DEK : plan.instap;
-  const sneden = verdeel(van, tot, 0.5);
+  const sneden = verdeel(van, tot, 1);
   const top = Math.min(...sneden.map((langs) => romp.dak(langs))) - 0.2;
   const banen = wandbanen(vloeren.length ? vloeren.sort((a, b) => a - b) : [laagste], top);
   for (const kant of [-1, 1]) {
@@ -183,7 +200,7 @@ function wandstuk(huid: Huidvorm, romp: Romp, omtrek: Omtrek, plan: Treinplan, [
     for (const langs of sneden) {
       for (const [hoogte, tint] of banen) {
         huid.punt(langs, kant * omtrek.breedte(langs, hoogte), hoogte, kant < 0);
-        huid.verf(vloeren.length ? tint : WAND);
+        huid.verf(vloeren.length || laagste === plan.instap ? tint : WAND);
       }
     }
     huid.raster(eerste, sneden.length, banen.length);

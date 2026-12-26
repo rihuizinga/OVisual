@@ -13,6 +13,7 @@ const LivekaartScherm = laadLater(() => import('@/features/livekaart').then((m) 
 const MeerijdenScherm = laadLater(() => import('@/features/meerijden').then((m) => m.MeerijdenScherm));
 const Station3dScherm = laadLater(() => import('@/features/station3d').then((m) => m.Station3dScherm));
 const VliegenScherm = laadLater(() => import('@/features/vliegen').then((m) => m.VliegenScherm));
+const WereldScherm = laadLater(() => import('@/features/wereld').then((m) => m.WereldScherm));
 const PlattegrondScherm = laadLater(() => import('@/features/plattegrond').then((m) => m.PlattegrondScherm));
 
 /** Onderweg valt het bereik weg. Zet daarom klaar wat bij je reis hoort; kaarten eerst, die zijn klein. */
@@ -29,6 +30,7 @@ interface Station {
 
 export type Scherm =
   | { soort: 'vliegen' }
+  | { soort: 'wereld'; station: Station }
   | { soort: 'advies'; zoekvraag: Zoekvraag }
   | { soort: 'details'; zoekvraag: Zoekvraag; reis: Reis; moment: number }
   | { soort: 'instaphulp'; etappe: Etappe; zonderTrappen: boolean }
@@ -99,6 +101,8 @@ export function SchermInhoud({ scherm, open, werkBij, terug }: Navigatie & { sch
       const on3d = () => open({ soort: 'station3d', station, trein: null, overstap });
       return <PlattegrondScherm station={station} sporen={sporen} overstap={overstap} on3d={on3d} onTerug={terug} />;
     }
+    case 'wereld':
+      return <WereldScherm station={scherm.station} onTerug={terug} />;
     case 'vliegen':
       return <VliegenScherm onTerug={terug} />;
     case 'wijzer':

@@ -10,7 +10,7 @@ import { schoen } from './kleding/schoen';
 import { spullen } from './kleding/spullen';
 import { draagtas, heuptas, rugzak, schoudertas } from './kleding/tassen';
 import type { Gereedschap, Uiterlijk } from './uiterlijk';
-import { Bouwsel } from './vorm/bouwsel';
+import { Bouwsel, rondAf } from './vorm/bouwsel';
 import { haar } from './vorm/haar';
 import { hoofd } from './vorm/hoofd';
 import { hals, hand } from './vorm/lijf';
@@ -58,14 +58,15 @@ const MAKERS: Record<string, (soort: string) => Bouwsel> = {
 const gemaakt = new Map<string, THREE.BufferGeometry>();
 
 /** Vorm van een onderdeel, zoals `haar:kort`. Pas gemaakt als iemand het draagt, en daarna bewaard. */
-export function onderdeel(naam: string): THREE.BufferGeometry {
-  let vorm = gemaakt.get(naam);
-  if (!vorm) {
-    const [groep, soort = ''] = naam.split(':');
-    vorm = MAKERS[groep!]!(soort).maak();
-    gemaakt.set(naam, vorm);
-  }
-  return vorm;
+export const onderdeel = (naam: string): THREE.BufferGeometry => rondAf(onderdeelInStapjes(naam));
+
+/** Hetzelfde, met een adempauze na elk stukje rekenwerk. */
+export function* onderdeelInStapjes(naam: string): Generator<void, THREE.BufferGeometry> {
+  const [groep, soort = ''] = naam.split(':');
+  const vorm = gemaakt.get(naam) ?? (yield* MAKERS[groep!]!(soort).inStapjes());
+  // Heeft iemand anders hem intussen gemaakt, dan delen we die.
+  if (!gemaakt.has(naam)) gemaakt.set(naam, vorm);
+  return gemaakt.get(naam)!;
 }
 
 export const bloteBenen = ({ boven, onder }: Uiterlijk['kleding']) =>

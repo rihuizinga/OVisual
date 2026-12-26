@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { maakBeeld } from './index';
+import { maakBeeld, maakBeeldInStapjes } from './index';
 
 const as = (plek: Float32Array, k: 0 | 1 | 2) => Array.from({ length: plek.length / 3 }, (_, i) => plek[i * 3 + k]!);
 
@@ -46,4 +46,13 @@ describe.each([
     }
     expect(goed / (index.length / 3)).toBeGreaterThan(0.95);
   });
+});
+
+test('in stapjes komt er precies hetzelfde beeld uit, ook met iets anders ertussendoor', () => {
+  const werk = maakBeeldInStapjes('hugo');
+  let stap = werk.next();
+  let stappen = 0;
+  for (; !stap.done; stap = werk.next()) if (++stappen === 20) maakBeeld('hugo', 'ver');
+  expect(stappen).toBeGreaterThan(40);
+  expect(stap.value).toEqual(maakBeeld('hugo'));
 });

@@ -1,6 +1,6 @@
 import { glij, meng } from '../vorm/veld';
 import { POSE, POSE_MAAT, VOET, type Pose } from './pose';
-import { houdVoeten, schuift, schuifVoeten } from './zitten/plaatsnemen';
+import { houdVoeten, schuift, schuifVoeten, VOOR } from './zitten/plaatsnemen';
 
 /** Hoe lang iemand erover doet, in seconden. */
 export const DUUR = { zitten: 1.1, opstaan: 1.2, wegrennen: 0.45, stoppen: 0.5, arm: 0.6 } as const;
@@ -13,6 +13,19 @@ function stapje(uit: Pose, naar: Pose, voet: number, t: number, hoog: number) {
   uit[voet + VOET.y]! += Math.sin(Math.PI * t) * hoog;
 }
 
+/** Zo ver vooruit staan de voeten van wie op een kade gaat zitten: de tenen net niet over de rand. */
+const BIJ_RAND = -0.14;
+/** Eerst door de knieën met de voeten bij de rand, dan één voor één de voeten eroverheen en omlaag. */
+function overDeRand(uit: Pose, zit: Pose, t: number) {
+  for (const [voet, later] of [[POSE.voetL, 0], [POSE.voetR, 0.1]] as const) {
+    const [klaar, over, zakt] = [glij(later, 0.25 + later, t), glij(0.52 + later, 0.74 + later, t), glij(0.64 + later, 0.9 + later, t)];
+    const [y, z] = [uit[voet + VOET.y]!, meng(uit[voet + VOET.z]!, BIJ_RAND, klaar)];
+    for (let k = 0; k < 6; k++) uit[voet + k] = meng(uit[voet + k]!, zit[voet + k]!, zakt);
+    uit[voet + VOET.y] = meng(y + (Math.sin(Math.PI * klaar) + Math.sin(Math.PI * Math.min(1, over))) * 0.04, zit[voet + VOET.y]!, zakt);
+    uit[voet + VOET.z] = meng(z, zit[voet + VOET.z]! - 0.1 * (1 - zakt), over);
+  }
+}
+
 const isVoet = (i: number) => i >= POSE.voetL && i < POSE.voetR + 6;
 const isArm = (i: number) => i >= POSE.armL && i < POSE.armR + 8;
 
@@ -20,8 +33,8 @@ const isArm = (i: number) => i >= POSE.armL && i < POSE.armR + 8;
  * Van staan (in `uit`) naar zitten: voeten naar voren, romp voorover, dan pas zakken en weer rechtop. Terug gaat het
  * dezelfde weg: eerst voorover, dan omhoog. `t` loopt van 0 tot 1. Met `vooraan` staan de voeten al goed en schuift het lijf.
  */
-export function mengZitten(uit: Pose, zit: Pose, t: number, vooraan = false) {
-  if (vooraan) houdVoeten(zit, uit);
+export function mengZitten(uit: Pose, zit: Pose, t: number, vooraan = false, voor = VOOR) {
+  if (vooraan && voor > 0) houdVoeten(zit, uit, voor);
   if (t >= 1) {
     uit.set(zit);
     return;
@@ -32,7 +45,8 @@ export function mengZitten(uit: Pose, zit: Pose, t: number, vooraan = false) {
     if (!isVoet(i)) uit[i] = meng(uit[i]!, zit[i]!, isArm(i) ? glij(0.35, 0.9, t) : omlaag);
   }
   uit[POSE.bekkenZ] = meng(heupVooruit, zit[POSE.bekkenZ]!, glij(0.38, 0.95, t));
-  if (vooraan) schuifVoeten(uit, zit, schuift(t), omlaag);
+  if (voor === 0) overDeRand(uit, zit, t);
+  else if (vooraan) schuifVoeten(uit, zit, schuift(t), omlaag, voor);
   else {
     stapje(uit, zit, POSE.voetL, glij(0, 0.24, t), 0.05);
     stapje(uit, zit, POSE.voetR, glij(0.18, 0.42, t), 0.05);

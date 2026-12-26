@@ -1,9 +1,9 @@
-import { ENKEL_Y, HEUP, ONDERBEEN } from '../vorm/skelet';
+import { ENKEL_Y } from '../vorm/skelet';
 import { glij, meng } from '../vorm/veld';
 import type { Aard } from './aard';
 import { ARM, POSE, VOET, zetArm, type Pose } from './pose';
 
-const golf = (tijd: number, traag: number, eigen: number) => Math.sin(tijd / traag + eigen * 6.283);
+export const golf = (tijd: number, traag: number, eigen: number) => Math.sin(tijd / traag + eigen * 6.283);
 
 /** Rustig staan: ademen en af en toe op het andere been leunen. */
 export function zetStaan(p: Pose, tijd: number, eigen: number, oud: boolean, aard: Aard) {
@@ -54,37 +54,6 @@ export function adem(p: Pose, tijd: number, eigen: number, diep: number) {
   p[POSE.schouders]! += 0.0035 * diep * in_;
   p[POSE.rugBuig]! += 0.008 * diep * in_;
   p[POSE.hoofdKnik]! -= 0.007 * diep * in_;
-}
-
-/** Zitvlak van een gewone stoel of bank, in meters. */
-export const ZITHOOGTE = 0.46;
-
-/** Zitten; wie klein is, laat de benen bungelen. */
-export function zetZitten(p: Pose, tijd: number, eigen: number, schaal: number) {
-  p.fill(0);
-  const heup = ZITHOOGTE / schaal + 0.095;
-  const wieg = golf(tijd, 3.7, eigen);
-  p[POSE.bekkenY] = heup - HEUP[1];
-  p[POSE.bekkenZ] = 0.06;
-  p[POSE.bekkenKantel] = 0.16;
-  p[POSE.rugBuig] = -0.1 + 0.012 * wieg;
-  p[POSE.rugRol] = 0.015 * wieg;
-  p[POSE.hoofdKnik] = -0.04;
-  p[POSE.hoofdDraai] = 0.1 * golf(tijd, 4.3, eigen * 3);
-  const laag = Math.max(ENKEL_Y, heup - ONDERBEEN - 0.02);
-  const bungel = laag > ENKEL_Y + 0.03 ? 0.05 * golf(tijd, 0.6, eigen) : 0;
-  for (const [voet, kant] of [
-    [POSE.voetL, -1],
-    [POSE.voetR, 1],
-  ] as const) {
-    p[voet + VOET.x] = kant * (0.015 + 0.03 * eigen);
-    p[voet + VOET.y] = laag;
-    p[voet + VOET.z] = -0.37 - kant * (0.05 * eigen + bungel);
-    p[voet + VOET.draai] = 0.12;
-    p[voet + VOET.kantel] = laag > ENKEL_Y + 0.03 ? -0.35 : 0;
-  }
-  zetArm(p, POSE.armL, 1, 0.34, -0.1, 0.42, 0.78, 0.6, -0.15, 0.3);
-  zetArm(p, POSE.armR, 1, 0.3, -0.1, 0.46, 0.84, 0.6, -0.15, 0.3);
 }
 
 /** Vliegen: zwevend bijna rechtop, op snelheid plat in de lucht met de armen als vleugels. */

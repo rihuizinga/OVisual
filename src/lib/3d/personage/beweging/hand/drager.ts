@@ -2,6 +2,7 @@ import type { Houding, Plaats } from '../../../wereld/typen';
 import type { MetFiets } from '../fietsen';
 import type { Sprong } from '../springen/springen';
 import type { Trap } from '../trap';
+import type { Zitvlak } from '../zitten/zitten';
 import type { Handplekken } from './klavier';
 import type { Gereedschap } from '../../uiterlijk';
 
@@ -28,6 +29,11 @@ export interface Drager {
 /** Een houding, met eventueel zitten terwijl iemand praat, belt of koffie drinkt. */
 export interface Personagehouding extends Houding {
   zit?: boolean;
+  /**
+   * Waar iemand op zit als het geen stoel is: zonder leuning, op een trede, sokkel of kaderand. Hoort bij `zit`; geef het ook
+   * mee bij het opstaan. De rand ligt 0,3 m vóór de plek, en `y` is de vloer waar de voeten horen.
+   */
+  zitvlak?: Zitvlak;
   /** Waar de hand heen gaat bij drukken, pakken, weggooien, handen wassen en schoonmaken: een plek in de wereld. */
   reik?: Plaats;
   /** Beide handen vlak voor je, zoals op de toetsen van een piano. */

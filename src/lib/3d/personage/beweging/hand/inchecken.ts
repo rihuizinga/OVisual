@@ -6,6 +6,7 @@ import { plek, reikNaarPlek, zetVingerbotten } from '../botten';
 import { B, BOTMAAT, draaiNaar, maat } from '../gewrichten';
 import { POSE, type Pose } from '../pose';
 import { vanuitLijf } from '../werk';
+import type { Drager } from './drager';
 import { zetVingers } from './vingers';
 
 /** Zo snel gaat de arm uit en weer terug, in seconden. */
@@ -96,3 +97,6 @@ export function maakIncheck() {
   };
   return zelf;
 }
+
+/** Wie rechts iets draagt, checkt in met links; is die hand ook bezet, dan gaat de koffie even weg. */
+export const incheckLinks = (draagt: number, { inHand, koffer, stok }: Drager) => (draagt > 0 || inHand === 'koffie') && !koffer && !stok;

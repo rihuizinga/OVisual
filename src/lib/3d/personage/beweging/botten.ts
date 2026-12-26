@@ -7,6 +7,16 @@ import { VERDEEL } from './hand/vingers';
 export const plek = new Float64Array(3);
 /** Van lijf naar wereld. */
 export function naarWereld(x: number, y: number, z: number) {
+  punt[0] = x;
+  punt[1] = y;
+  punt[2] = z;
+  puntNaarWereld();
+}
+const punt = new Float64Array(3);
+function puntNaarWereld() {
+  const x = punt[0]!;
+  const y = punt[1]!;
+  const z = punt[2]!;
   for (let r = 0; r < 3; r++) plek[r] = W[r * 4]! * x + W[r * 4 + 1]! * y + W[r * 4 + 2]! * z + W[r * 4 + 3]!;
 }
 const W = new Float64Array(12);

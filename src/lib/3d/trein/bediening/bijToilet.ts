@@ -1,3 +1,4 @@
+import { klem } from '@/lib/rekenen/getal';
 import type { Bedienbaar, Gebaar, Handeling, Plaats, Stand, Zitplek } from '../../wereld/typen';
 import type { Cabine } from './cabine';
 import type { Toiletstand } from './toiletstand';
@@ -18,7 +19,6 @@ export interface Vak {
 }
 
 type Punt = readonly [langs: number, hoogte: number, opzij: number];
-const klem = (getal: number, laag: number, hoog: number) => Math.min(hoog, Math.max(laag, getal));
 
 /** Dichtstbijzijnde plek op de vloer bij een ding, met je gezicht ernaartoe. */
 export function staBij([langs, , opzij]: Punt, vak: Vak, vloer: number, om: Omrekenen): Stand {

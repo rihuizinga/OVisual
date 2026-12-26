@@ -125,6 +125,8 @@ export interface Stationswereld {
   stalling?: GeplaatsteStalling;
   /** Open vloer waar een schoonmaker kan dweilen, op volgorde van een ronde; geef dit aan `volgendeKlus`. */
   vloerplekken?: Plaats[];
+  /** Alleen bij een station dat uit de kaart is gebouwd. */
+  gemist?: Gemist;
   /** Hoor wat er gebruikt wordt en waar, voor het geluid. Geeft terug hoe je stopt met luisteren. */
   bijGebeurtenis?: (luister: Luisteraar) => () => void;
   /** Openingen in de straat; de grond moet daar ook open zijn. */
@@ -144,6 +146,12 @@ export interface Stationswereld {
   ververs: (sec: number, ik: Plaats) => void;
   beweegt: () => boolean;
   opruimen: () => void;
+}
+
+/** Wat een station uit de kaart mist, om na te kijken: perrons zonder weg ernaartoe en liften die nergens passen. */
+export interface Gemist {
+  perrons: readonly string[];
+  liften: readonly string[];
 }
 
 type Altijd = 'bedienbaar' | 'bakken' | 'bijGebeurtenis' | 'vloerplekken';

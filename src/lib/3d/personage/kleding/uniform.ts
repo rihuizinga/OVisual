@@ -5,7 +5,7 @@ import { STOF } from '../vorm/stof';
 import { meng, type V3, type Veld } from '../vorm/veld';
 import { knopen, kraag } from './boven';
 import { fluit } from './das';
-import { revers, zakken } from './jas';
+import { revers, zakken } from './revers';
 import { opStof, type Opening } from './snit';
 
 /** Gele bies om elke mouw. */

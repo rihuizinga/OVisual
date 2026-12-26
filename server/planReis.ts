@@ -14,6 +14,7 @@ export interface Planverzoek extends Omit<Reisverzoek, 'via'> {
 /** Verder uit elkaar is de trein bijna altijd sneller dan bus, tram of metro. */
 const STREEK_KM = 40;
 const BIJ_STATION_M = 500;
+const OVERSTAP_WAARD_MIN = 15;
 const MAX_HALTES = 7;
 const MAX_STATIONS = 4;
 
@@ -57,17 +58,24 @@ async function maakStationzoeker() {
 const vertrek = (reis: Reis) => reis.etappes[0]!.vertrek.verwacht;
 const aankomst = (reis: Reis) => reis.etappes.at(-1)!.aankomst.verwacht;
 
-/** Later weg en eerder daar: dan heb je aan de andere reis niets. */
-const isBeter = (a: Reis, b: Reis) =>
-  a.haalbaar && vertrek(a) >= vertrek(b) && aankomst(a) <= aankomst(b) && (vertrek(a) !== vertrek(b) || aankomst(a) !== aankomst(b));
+/** Later weg en eerder daar. Eén keer minder overstappen mag wel iets langer duren. */
+function isBeter(a: Reis, b: Reis): boolean {
+  const nooitSlechter = a.haalbaar && vertrek(a) >= vertrek(b) && aankomst(a) <= aankomst(b);
+  const winst = b.duurMinuten - a.duurMinuten;
+  return nooitSlechter && winst > (a.overstappen > b.overstappen ? OVERSTAP_WAARD_MIN : 0);
+}
 
-/** NS weet het meest van treinreizen; daar komen de reizen met ander vervoer bij. Wat omslachtiger is valt weg. */
+/** Laat reizen weg waar je niets aan hebt, op volgorde van vertrek. Vervallen reizen blijven staan, zodat je het weet. */
+export function besteReizen(reizen: Reis[]): Reis[] {
+  return reizen
+    .filter((reis) => !reis.haalbaar || !reizen.some((ander) => isBeter(ander, reis)))
+    .sort((a, b) => vertrek(a).localeCompare(vertrek(b)));
+}
+
+/** NS weet het meest van treinreizen; daar komen de reizen met ander vervoer bij. */
 export function voegSamen(metNs: Reis[], metAlles: Reis[]): Reis[] {
   const extra = metAlles.filter(({ etappes }) => etappes.some(({ soort }) => soort !== 'trein' && soort !== 'lopen'));
-  const samen = [...metNs, ...extra];
-  return samen
-    .filter((reis) => !reis.haalbaar || !samen.some((ander) => isBeter(ander, reis)))
-    .sort((a, b) => vertrek(a).localeCompare(vertrek(b)));
+  return besteReizen([...metNs, ...extra]);
 }
 
 /** NS noemt ook treinen die al weg zijn op het gevraagde moment. */
@@ -88,7 +96,7 @@ async function planMetAlles(verzoek: Planverzoek, nsKan: boolean): Promise<Reis[
 export async function planReis(verzoek: Planverzoek): Promise<Reis[]> {
   const { van, naar, via, vervoer } = verzoek;
   const nsKan = vervoer.includes('trein') && [van, naar, via].every((id) => id === null || isStation(id));
-  if (!nsKan) return (await planMetAlles(verzoek, false)) ?? [];
+  if (!nsKan) return besteReizen((await planMetAlles(verzoek, false)) ?? []);
 
   const metNs = planReizen({ ...verzoek, via: via ?? undefined }).then((reizen) => zonderVertrokken(reizen, verzoek));
   if (vervoer.length === 1) return metNs;

@@ -2,10 +2,13 @@
 import { expect, test } from 'vitest';
 import type { Etappe, Halte, Reis } from '../src/services/ov/types.ts';
 import { plekVanHalte, zoekHaltes } from './haltes/zoekHaltes.ts';
-import { mengHaltes, voegSamen, zonderVertrokken } from './planReis.ts';
+import { besteReizen, mengHaltes, voegSamen, zonderVertrokken } from './planReis.ts';
 
-const reis = (id: string, soort: Etappe['soort'], vertrek: string, aankomst: string, haalbaar = true) =>
-  ({ id, haalbaar, etappes: [{ soort, vertrek: { verwacht: vertrek }, aankomst: { verwacht: aankomst } }] }) as unknown as Reis;
+const minuten = (tijd: string) => Number(tijd.slice(0, 2)) * 60 + Number(tijd.slice(3));
+const reis = (id: string, soort: Etappe['soort'], vertrek: string, aankomst: string, extra: Partial<Reis> = {}) => ({
+  id, haalbaar: true, overstappen: 0, duurMinuten: minuten(aankomst) - minuten(vertrek),
+  etappes: [{ soort, vertrek: { verwacht: vertrek }, aankomst: { verwacht: aankomst } }], ...extra,
+}) as unknown as Reis;
 const ids = (reizen: Reis[]) => reizen.map(({ id }) => id);
 
 test('voegt snellere reizen met metro toe en laat dubbele treinreizen weg', () => {
@@ -17,8 +20,15 @@ test('voegt snellere reizen met metro toe en laat dubbele treinreizen weg', () =
 });
 
 test('een vervallen trein verdringt de bus niet', () => {
-  const ns = [reis('ns', 'trein', '10:05', '10:25', false)];
+  const ns = [reis('ns', 'trein', '10:05', '10:25', { haalbaar: false })];
   expect(ids(voegSamen(ns, [reis('bus', 'bus', '10:00', '10:40')]))).toEqual(['bus', 'ns']);
+});
+
+test('laat een omweg weg, maar houdt een iets langere reis met minder overstappen', () => {
+  const snel = reis('snel', 'metro', '10:35', '11:35', { overstappen: 1 });
+  const omweg = reis('omweg', 'trein', '10:28', '12:21');
+  const rustig = reis('rustig', 'trein', '10:30', '11:40');
+  expect(ids(besteReizen([omweg, rustig, snel]))).toEqual(['rustig', 'snel']);
 });
 
 test('laat treinen weg die al vertrokken zijn, behalve als je op aankomst zoekt', () => {

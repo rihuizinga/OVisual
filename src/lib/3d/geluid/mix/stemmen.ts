@@ -1,5 +1,5 @@
-/** Zoveel geluiden tegelijk: doorlopende geluiden en korte klanken hebben elk hun eigen deel. */
-export const [MAX_LUSSEN, MAX_KORT] = [11, 5];
+/** Zoveel geluiden tegelijk: doorlopend, kort en gesproken hebben elk hun eigen deel; samen zestien. */
+export const [MAX_LUSSEN, MAX_KORT, MAX_SPREKERS] = [9, 5, 2];
 /** Wat al klinkt, mag iets zachter zijn dan een nieuwkomer. Zo wisselen geluiden niet heen en weer. */
 const VOORSPRONG = 1.3;
 const HOORBAAR = 0.004;

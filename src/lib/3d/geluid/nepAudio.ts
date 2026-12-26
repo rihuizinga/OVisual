@@ -90,6 +90,7 @@ export function maakNepAudio() {
     createDynamicsCompressor: () => knoop('limiet'), createWaveShaper: () => knoop('dak'),
     createOscillator: () => bron('toon'), createBufferSource: () => bron('klank'),
     createBuffer: (_: number, lengte: number, rate: number) => ({ length: lengte, duration: lengte / rate, copyToChannel() {} }),
+    decodeAudioData: async () => ({ length: 48_000, duration: 1 }),
     resume: async () => void (staat = 'running'), suspend: async () => void (staat = 'suspended'),
     close: async () => void (staat = 'closed'),
   };

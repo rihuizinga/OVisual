@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import type { Plattegrond } from '@/services/ov/types';
 import kaart from '../../station/delft/testkaart.json';
-import { STIL } from '../bediening';
+import { STIL, type Stuur } from '../bediening';
 import { bouwStationsplaats } from '../plaats/stationsplaats';
 import { maakSpeler } from '../speler';
 import type { Stand } from '../typen';
@@ -17,14 +17,14 @@ const opties = { navigatie, liften: wereld.liften, landing: () => null, zweefhoo
 const bestemmingen = maakBestemmingen(wereld).flatMap((groep) => groep.bestemmingen);
 
 /** Loopt zoals in de app, en geeft terug hoeveel meter er aan het eind overblijft; null als er geen weg is. */
-function loop(van: Stand, naar: Bestemming, zonderTrappen: boolean): number | null {
+function loop(van: Stand, naar: Bestemming, zonderTrappen: boolean, stuur: Stuur): number | null {
   const speler = maakSpeler(van);
   for (const plek of opAfstand(naar.plekken, van)) {
     const route = navigatie.route(van, plek, { zonderTrappen });
     if (!route) continue;
     speler.volg(route, { zonderTrappen });
     for (let t = 0; t < 400 && speler.onderweg(); t += STAP_S) {
-      speler.ververs(STAP_S, STIL, 0, 5, opties);
+      speler.ververs(STAP_S, stuur, 0, 5, opties);
       wereld.ververs(STAP_S, speler.stand());
     }
     const { x, y, z } = speler.stand();
@@ -33,9 +33,9 @@ function loop(van: Stand, naar: Bestemming, zonderTrappen: boolean): number | nu
   return null;
 }
 
-function mislukt(zonderTrappen: boolean, beginplekken: readonly Bestemming[]): string[] {
+function mislukt(zonderTrappen: boolean, beginplekken: readonly Bestemming[], stuur = STIL): string[] {
   return beginplekken.flatMap((van) => bestemmingen.filter((naar) => naar !== van).flatMap((naar) => {
-    const over = loop(van.plekken[0]!, naar, zonderTrappen);
+    const over = loop(van.plekken[0]!, naar, zonderTrappen, stuur);
     return over !== null && over < 1.5 ? [] : [`${van.naam} > ${naar.naam}: ${over?.toFixed(1) ?? 'geen weg'}`];
   }));
 }
@@ -51,4 +51,23 @@ test('in Delft kom je van elke bestemming bij elke andere', { timeout: 300_000 }
 
 test('en ook zonder trappen, met de lift', { timeout: 300_000 }, () => {
   expect(mislukt(true, [NAAST_LIFT, ...bestemmingen])).toEqual([]);
+});
+
+const RENNEN = { ...STIL, rennen: true };
+
+test('en rennend ook, met en zonder trappen', { timeout: 300_000 }, () => {
+  expect(mislukt(false, [NAAST_LIFT, ...bestemmingen], RENNEN)).toEqual([]);
+  expect(mislukt(true, [NAAST_LIFT, ...bestemmingen], RENNEN)).toEqual([]);
+});
+
+test('je kunt niet van het perron af rennen, welke kant je ook op stuurt', () => {
+  for (const { naam, plekken } of bestemmingen.filter((plek) => plek.naam.startsWith('Spoor'))) {
+    for (let hoek = 0; hoek < 2 * Math.PI; hoek += Math.PI / 6) {
+      const speler = maakSpeler(plekken[0]!);
+      for (let t = 0; t < 6; t += 0.05) speler.ververs(0.05, { opzij: 0, vooruit: 1, rennen: true }, hoek, 5, opties);
+      const eind = speler.stand();
+      expect(navigatie.vloerBij(eind), `${naam}, ${hoek.toFixed(1)}`).not.toBeNull();
+      expect(eind.y, naam).toBeGreaterThan(-9.1);
+    }
+  }
 });

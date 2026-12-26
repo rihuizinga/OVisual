@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { beforeAll, expect, test } from 'vitest';
+import { beforeAll, expect, test, vi } from 'vitest';
 import { vloerenVanPlattegrond } from '../../navigatie';
 import { maakBuitengrond } from '../../omgeving/straat';
 import { ligtIn, maakProjectie } from '../../spoor/wereld';
@@ -127,4 +127,21 @@ test('vanaf overal op straat loop je echt terug naar de ingang', { timeout: 60_0
     return over < 1.5 ? [] : [`${x},${z}: nog ${over.toFixed(1)} m`];
   });
   expect(mislukt).toEqual([]);
+});
+
+test('vraag je de weg terwijl de straat nog wordt neergelegd, dan gaat jouw vraag voor en komt de straat daarna af', async () => {
+  const vers = nieuw();
+  const wie = maakSpeler(vers.begin);
+  vers.straat.leg(kaart);
+  await beelden(vers, wie, 5);
+  const [perron] = vers.wereld.plekken.filter(({ soort }) => soort === 'wachtplek');
+  const weg = vi.fn();
+  const leg = vi.spyOn(vers.navigatie, 'voegToe');
+  void vers.straat.zoekWeg(vers.begin, perron!).then(weg);
+  for (let i = 0; i < 3000 && weg.mock.calls.length === 0; i++) await beelden(vers, wie, 1);
+  expect(weg.mock.lastCall?.[0]).toBeInstanceOf(Array);
+  // Elk nieuw stuk vloer laat het zoeken opnieuw beginnen.
+  expect(leg).not.toHaveBeenCalled();
+  await beelden(vers, wie, 1500);
+  expect(vers.navigatie.vloerBij(vers.straat.landing({ x: -60, y: 0, z: -60 })!)?.id).toMatch(/^stoep/);
 });

@@ -33,16 +33,41 @@ export function zoekLandingsplekken(vloeren: readonly Vloer[], navigatie: Naviga
 const magLanden = ({ id, soort }: Vloer) => soort === 'straat' && (id === 'plein' || id.startsWith('stoep:'));
 const STRAATRASTER_M = 3;
 
+const ruimOpStraat = (navigatie: Navigatie, x: number, z: number): Plaats | null => {
+  const vloer = navigatie.vloerBij({ x, y: 0, z });
+  if (!vloer || !magLanden(vloer)) return null;
+  const plek = { x, y: vloer.hoogte(x, z), z };
+  return RONDOM.every(([dx, dz]) => navigatie.vloerBij({ ...plek, x: x + dx * RUIM_M, z: z + dz * RUIM_M })) ? plek : null;
+};
+
+/** Verder zoeken we niet als je in de stad boven water of daken hangt. */
+const RONDJES = 14;
+
+/** Vraagt de dichtstbijzijnde landingsplek op straat die er nu ligt. Hang je stil, dan kost dat maar één keer rekenen. */
+export function zoekPlekRond(navigatie: Navigatie): (plek: Plaats) => Plaats | null {
+  let [bij, vorige]: [Plaats | null, Plaats | null] = [null, null];
+  return (ik) => {
+    const stil = bij !== null && Math.hypot(ik.x - bij.x, ik.z - bij.z) < STRAATRASTER_M;
+    if (stil && vorige && ruimOpStraat(navigatie, vorige.x, vorige.z)) return vorige;
+    [bij, vorige] = [{ ...ik }, null];
+    for (let rond = 0; rond < RONDJES && !vorige; rond++) {
+      const stappen = Math.max(1, rond * 6);
+      for (let i = 0; i < stappen && !vorige; i++) {
+        const hoek = (i / stappen) * Math.PI * 2;
+        vorige = ruimOpStraat(navigatie, ik.x + Math.sin(hoek) * rond * STRAATRASTER_M, ik.z + Math.cos(hoek) * rond * STRAATRASTER_M);
+      }
+    }
+    return vorige;
+  };
+}
+
 /** Zoekt plekken op straat in stukjes: roep elk beeld aan tot er een lijst komt. */
 export function zoekLandingRustig(navigatie: Navigatie, straal: number, magHier: (plek: Plaats) => boolean) {
   const plekken: Plaats[] = [];
   let [x, z] = [-straal, -straal];
   const bekijk = () => {
-    const vloer = navigatie.vloerBij({ x, y: 0, z });
-    if (!vloer || !magLanden(vloer)) return;
-    const plek = { x, y: vloer.hoogte(x, z), z };
-    const past = RONDOM.every(([dx, dz]) => navigatie.vloerBij({ ...plek, x: x + dx * RUIM_M, z: z + dz * RUIM_M }));
-    if (past && magHier(plek)) plekken.push(plek);
+    const plek = ruimOpStraat(navigatie, x, z);
+    if (plek && magHier(plek)) plekken.push(plek);
   };
   return (ms: number): Plaats[] | null => {
     const tot = performance.now() + ms;

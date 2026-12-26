@@ -112,7 +112,7 @@ export function kadezitjes(kades: readonly Kade[]): Zitplek[] {
     const y = (trede: number) => kade.treden[trede]!.y;
     const maak = (id: string, [langs, dwars]: Punt, hoogte: number, voeten: number): Zitplek => {
       const [x, z] = kade.naar(langs, dwars);
-      return { id: `kade-${nummer}-${id}`, x, y: hoogte, z, hoek, zitvlak: { hoog: hoogte - voeten } };
+      return { id: `kade-${nummer}-${id}`, x, y: voeten, z, hoek, zitvlak: { hoog: hoogte - voeten } };
     };
     return ligstoelen(kade).flatMap(([langs, dwars], i) => [
       maak(`stoel-${i}`, [langs, dwars + 0.3], y(ONDERRAND) + LIG_M, PAD_Y),

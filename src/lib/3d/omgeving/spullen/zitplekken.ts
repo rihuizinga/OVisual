@@ -1,6 +1,6 @@
 import type { Meubel } from '../../station/basis/inrichting';
 import { MEUBELS } from '../../station/onderdelen/meubels';
-import type { Plaats, Zitplek } from '../../wereld/typen';
+import { ZITHOOGTE_M, type Plaats, type Zitplek } from '../../wereld/typen';
 import type { Ding } from './plaats';
 import { BUURTMODELLEN } from './stationsbuurt/modellen';
 
@@ -18,7 +18,7 @@ export function maakZitplekken(dingen: readonly Ding[]): Zitplek[] {
       const [voorX, voorZ] = [Math.sin(hoek), -Math.cos(hoek)];
       return {
         id: `straat-${Math.round(x)}-${Math.round(z)}-${nummer}-${i}`,
-        x: x + voorZ * zitje.x + voorX * zitje.z, y: y + zitje.y, z: z - voorX * zitje.x + voorZ * zitje.z, hoek,
+        x: x + voorZ * zitje.x + voorX * zitje.z, y: y + zitje.y - ZITHOOGTE_M, z: z - voorX * zitje.x + voorZ * zitje.z, hoek,
       };
     }));
 }

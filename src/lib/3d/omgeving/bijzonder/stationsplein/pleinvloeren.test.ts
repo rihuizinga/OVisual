@@ -39,7 +39,7 @@ test('je kunt overal gaan zitten: op elke tuinrand en op elke plek aan het water
   expect(new Set(zitplekken.map(({ id }) => id)).size).toBe(zitplekken.length);
   const navigatie = loopwereld(0);
   for (const plek of zitplekken) {
-    const voeten = plek.y - plek.zitvlak!.hoog;
+    const voeten = plek.y;
     const voor = { x: plek.x + Math.sin(plek.hoek) * 0.65, y: voeten, z: plek.z - Math.cos(plek.hoek) * 0.65 };
     expect(navigatie.vloerBij(voor)?.hoogte(voor.x, voor.z), plek.id).toBeCloseTo(voeten, 1);
     expect(navigatie.route(BUSPLEIN, voor), plek.id).not.toBeNull();

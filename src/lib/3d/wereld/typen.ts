@@ -19,7 +19,7 @@ export type Vloersoort = 'straat' | 'hal' | 'perron' | 'gang' | 'trap' | 'roltra
 
 /** Vlak waarop je kunt lopen. Alles wat geen vloer is, is verboden: zo komt niemand op het spoor. */
 /** Waar je op loopt; bepaalt hoe een voetstap klinkt. */
-export type Looplaag = 'steen' | 'tegel' | 'asfalt' | 'hout' | 'metaal' | 'tapijt' | 'gras' | 'grind' | 'zand';
+export type Looplaag = 'steen' | 'tegel' | 'klinker' | 'asfalt' | 'hout' | 'metaal' | 'tapijt' | 'gras' | 'grind' | 'zand';
 
 /** De trede op één plek van een trap. */
 export interface Trede {
@@ -47,7 +47,7 @@ export interface Vloer {
   poort?: { richting: Punt; beide?: true };
   /** Bij een trap met echte treden; `hoogte` blijft de schuine lijn over de voorranden. */
   trede?: (x: number, z: number) => Trede;
-  /** Meters per seconde die je op een roltrap vanzelf meegaat. */
+  /** Meters per seconde die je op een roltrap vanzelf meegaat. Bij een helft van een draaideur ook de enige kant die je op mag. */
   stroom?: Punt;
 }
 
@@ -102,10 +102,13 @@ export interface Werelddeel {
   opruimen: () => void;
 }
 
-/** Zitplaats, bank of stoel. */
+/** Zo hoog is een stoel of bank; personages zakken op deze hoogte. */
+export const ZITHOOGTE_M = 0.46;
+
+/** Zitplaats, bank of stoel. `y` is waar je voeten staan, niet de zitting. */
 export interface Zitplek extends Stand {
   id: string;
-  /** Zonder leuning, zoals een trede of een brede rand: hoe hoog de zitting boven je voeten ligt. `y` is de zitting zelf. */
+  /** Zonder leuning, zoals een trede of een brede rand: hoe hoog de zitting boven je voeten ligt. */
   zitvlak?: { hoog: number };
 }
 

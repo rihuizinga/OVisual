@@ -108,7 +108,7 @@ export function tuinzitjes({ hoek: [hx, hz], bedden }: Tuin): Zitplek[] {
       const kant = bedden.some((bed) => ligtOp([px - lz * 0.1, pz + lx * 0.1], bed)) ? -1 : 1;
       const [nx, nz] = [-lz * kant, lx * kant];
       return [{
-        id: `tuin-${nummer}-${opzij < 0 ? 'a' : 'b'}`, x: px - nx * 0.05, y: TUIN_HOOG_M + ZITHOOGTE_M, z: pz - nz * 0.05,
+        id: `tuin-${nummer}-${opzij < 0 ? 'a' : 'b'}`, x: px - nx * 0.05, y: TUIN_HOOG_M, z: pz - nz * 0.05,
         hoek: Math.atan2(nx, -nz), zitvlak: { hoog: ZITHOOGTE_M },
       }];
     });

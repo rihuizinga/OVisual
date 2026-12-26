@@ -209,8 +209,9 @@ export function richtHalIn(plaats: Bouwplaats, schermen: Schermen, klokken: Klok
   meubels(plaats);
   const vloer = HAL_Y + 0.025;
   legGeleidelijn(plaats, vloer, [
-    [16.5, 12.2],
-    [16.5, 10.2],
+    // Naar de gewone deur: een draaideur is lastig met een taststok.
+    [13.3, 12.6],
+    [13.3, 10.2],
     [17.8, 10.2],
     [17.8, -4.1],
     [17.8, -27.4],

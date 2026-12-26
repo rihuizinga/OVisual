@@ -7,13 +7,14 @@ import { schoneTekst } from './bron/schoon.ts';
 import { leesOverzicht } from './bron/overzicht.ts';
 import { leesNakijkwerk } from './bron/nakijken.ts';
 import { leesPrio } from './bron/prio.ts';
+import { leesVerhuisd } from './bron/verhuisd.ts';
 import { leesVerslagen } from './bron/verslagen.ts';
 import { maakTaken } from './bron/taken.ts';
 import { meetComputer } from './computer.ts';
 import { GEEN_CONTROLE } from './kwaliteit/controle.ts';
 import { leesInhouden, maakMeter, type Meter, meetBotsingen, meetProject, meetWerkmap, soortBoek } from './kwaliteit/meet.ts';
 import { werkBij } from './kwaliteit/register.ts';
-import { EIGEN_COMPUTER, taakUitVerslag } from './logica/elders.ts';
+import { taakUitVerslag } from './logica/elders.ts';
 import { verdeel } from './laatjes.ts';
 import { type Boek, type Gebeurtenis, ONBEKEND, type Stand, type Taak, type Vondst } from './typen.ts';
 
@@ -64,15 +65,16 @@ function onthoud(geheugen: Geheugen, extra: Gebeurtenis[]): Gebeurtenis[] {
   return [...alles.values()];
 }
 
-/** Meet het werk van elke agent in diens eigen werkmap. */
+/**
+ * Meet het werk van elke agent in diens eigen werkmap. Van wie verhuisd is, staat hier alleen nog een oude map;
+ * die zegt niets over het werk van nu en hoort dus niet in `taken`.
+ */
 async function meetAgents(taken: Taak[], logs: AgentLog[], meetmap: string, meter: Meter, bekend: Set<string>) {
   const vondsten: Vondst[] = [];
   const gemeten = new Set<string>();
   for (const taak of taken) {
     const wortel = logs.find(({ agent }) => agent === taak.id)?.werkboom;
     if (!wortel || !existsSync(wortel) || wortel === meetmap || taak.samengevoegd) continue;
-    // Van wie verhuisd is, staat hier alleen nog een oude map; die zegt niets over het werk van nu.
-    if (EIGEN_COMPUTER.includes(taak.rol)) continue;
     gemeten.add(taak.id);
     vondsten.push(...(await meetWerkmap(taak, wortel, meter, bekend)));
   }
@@ -100,7 +102,13 @@ export function maakVerzamelaar(project: string, bron = process.env.HUISKAMER_LO
     meter.begin();
     const inhouden = leesInhouden(meetmap);
     const { vondsten, graaf } = await meetProject(inhouden, meter);
-    const bijAgents = await meetAgents(taken, logs, meetmap, meter, new Set(vondsten.map(({ id }) => id)));
+    const eigen = leesVerhuisd(
+      hoofdmap,
+      taken.map(({ rol }) => rol),
+    );
+    const elders = new Set(eigen.map(({ rol }) => rol));
+    const hier = taken.filter(({ rol }) => !elders.has(rol));
+    const bijAgents = await meetAgents(hier, logs, meetmap, meter, new Set(vondsten.map(({ id }) => id)));
     const { controle, vondsten: gecontroleerd } = geheugen.lees('controle', GEEN_CONTROLE);
     const nu = new Date().toISOString();
     const verslagen = leesVerslagen(
@@ -110,7 +118,7 @@ export function maakVerzamelaar(project: string, bron = process.env.HUISKAMER_LO
     const zonderLogboek = [...Map.groupBy(verslagen, ({ rol }) => rol)].filter(([rol]) => !taken.some((taak) => taak.rol === rol));
     taken.push(...zonderLogboek.map(([rol, eigen]) => taakUitVerslag(rol, eigen)));
     const rollen = [...new Set(taken.map(({ rol }) => rol))];
-    const alles = [...vondsten, ...bijAgents.vondsten, ...meetBotsingen(taken), ...gecontroleerd];
+    const alles = [...vondsten, ...bijAgents.vondsten, ...meetBotsingen(taken, elders), ...gecontroleerd];
     // De eigen tak van een agent komt als laatste: die weet wie een commit maakte.
     const gebeurtenissen = [...uitHoofdversie(geschiedenis), ...uitLogs, ...onthoud(geheugen, extra)];
     return {
@@ -121,6 +129,7 @@ export function maakVerzamelaar(project: string, bron = process.env.HUISKAMER_LO
       taken,
       verslagen,
       computer: await computer,
+      eigen,
       nagekeken: leesNakijkwerk(project),
       prio: leesPrio(hoofdmap, rollen),
       overzicht: leesOverzicht(hoofdmap),

@@ -101,7 +101,7 @@ const klok = maakWandklok(svg, terugblik, toonBalk);
 
 function teken(): void {
   const nu = moment();
-  beeld = toon(stand, nu, isNu(), { metingen: metingen(), gelezen: terugblik() ?? Date.now() });
+  beeld = toon(computers.metEigen(stand), nu, isNu(), { metingen: metingen(), gelezen: terugblik() ?? Date.now() });
   klok.zet();
   toonBalk();
   vind('#verhalen').innerHTML = verhalen(stand.verslagen, nu);
@@ -132,7 +132,11 @@ function kies(doel: Element): void {
       );
   } else if (laatje) paneel.open(() => laatjePaneel(stand, laatje, moment(), knoppen));
   else if (hoop) paneel.open(() => rommelPaneel(problemen(), knoppen));
-  else if (computer) paneel.open(() => computerPaneel(computer, metingen().get(computer), wieOp(computer), terugblik() ?? Date.now()));
+  else if (computer)
+    paneel.open(() => {
+      const vak = beeld.computers.find(({ naam }) => naam === computer) ?? { naam: computer, soort: 'leeg' };
+      return computerPaneel(vak, metingen().get(computer), wieOp(computer), terugblik() ?? Date.now());
+    });
   else if (soort)
     paneel.open(() =>
       rommelPaneel(

@@ -28,8 +28,13 @@ export const AKOESTIEK: Record<Ruimte, Akoestiek> = {
   },
   trein: {
     galm: { sec: 0.2, nat: 0.1, hz: 3000 },
-    zones: { lucht: { sterkte: 0.16, hz: 480 }, station: { sterkte: 0.24, hz: 620 }, trein: OPEN },
+    zones: { lucht: { sterkte: 0.16, hz: 480 }, station: { sterkte: 0.24, hz: 900 }, trein: OPEN },
   },
+};
+
+/** Zit je in de trein met de deuren open, dan hoor je het perron: ook het fluitje van de conducteur. */
+export const DEUREN_OPEN: Akoestiek['zones'] = {
+  lucht: { sterkte: 0.4, hz: 1500 }, station: { sterkte: 0.6, hz: 3200 }, trein: OPEN,
 };
 
 const VROEG_MS = [11, 17, 23, 31, 43];

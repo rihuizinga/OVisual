@@ -66,10 +66,10 @@ export function treinklank(soort: Aandrijving, snelheid: number, versnelling: nu
   // Schakelen: de toon zakt telkens iets terug terwijl de trein sneller wordt.
   const stap = soort.trap ? 1 - 0.28 * ((v * soort.trap) / 14 % 1) * deel((14 - v) * 2) : 1;
   return {
-    rollen: 1.25 * soort.rol * tempo ** 0.85,
+    rollen: 2.1 * soort.rol * tempo ** 0.85,
     rolTempo: 0.65 + 0.65 * tempo,
     rolHz: 350 + 6500 * tempo,
-    stationair: 0.55 - 0.2 * tempo,
+    stationair: 0.28 - 0.1 * tempo,
     motorHz: Math.max(30, v * soort.stijging * stap + 32),
     motor: los * soort.motor * (0.12 + 0.88 * kracht) * deel(v / 1.5) * (1 - 0.65 * tempo),
     fluit: los * soort.fluiten * kracht * deel((13 - v) / 9),

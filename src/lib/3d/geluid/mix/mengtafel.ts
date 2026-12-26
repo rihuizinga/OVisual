@@ -1,6 +1,6 @@
 import type { Kanaal, Ruimte, Zone } from '../typen';
 import { richt, zetVast } from './richten';
-import { AKOESTIEK, galmGolf, type Akoestiek } from './ruimte';
+import { AKOESTIEK, DEUREN_OPEN, galmGolf, type Akoestiek } from './ruimte';
 
 export const KANALEN: readonly Kanaal[] = ['omroepen', 'omgeving', 'gesprekken'];
 const ZONES: readonly Zone[] = ['lucht', 'station', 'trein'];
@@ -127,10 +127,11 @@ export function maakMengtafel(ctx: BaseAudioContext) {
 
   return {
     ingang: (kanaal: Kanaal, zone: Zone): AudioNode => kanalen.get(kanaal)!.ingang.get(zone)!,
-    zetRuimte(ruimte: Ruimte, nu: number) {
+    zetRuimte(ruimte: Ruimte, deurenOpen: boolean, nu: number) {
       galmen.zet(ruimte, nu);
+      const doorlaat = ruimte === 'trein' && deurenOpen ? DEUREN_OPEN : AKOESTIEK[ruimte].zones;
       for (const { zone, filter, demping } of zones) {
-        const { sterkte, hz } = AKOESTIEK[ruimte].zones[zone];
+        const { sterkte, hz } = doorlaat[zone];
         richt(filter.frequency, haalbaar(hz), nu, OVERGANG_S);
         richt(demping.gain, sterkte, nu, OVERGANG_S);
       }

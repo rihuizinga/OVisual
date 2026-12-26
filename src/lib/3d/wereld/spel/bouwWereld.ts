@@ -8,6 +8,7 @@ import { maakSpeler, type Spelerwereld } from '@/lib/3d/wereld/speler';
 import { maakHemel } from './hemel';
 import { maakIk } from './ik';
 import { maakKijker } from './kijker';
+import { maakKlank } from './klank';
 import { maakLigging, type Ligging } from './ligging';
 
 const ZWEEF_M = 45;
@@ -59,7 +60,8 @@ function zetNeer(canvas: HTMLCanvasElement, gegevens: Stationsgegevens, opties: 
     liften: wereld.liften,
   };
   const hemel = maakHemel({ toneel, aarde, station, plattegrond: gegevens.plattegrond });
-  return { station, opKaart, toneel, aarde, kijker, omgeving, ligging, speler, hemel, ik: bewaar(maakIk(toneel.scene)) };
+  const ik = bewaar(maakIk(toneel.scene));
+  return { station, opKaart, toneel, aarde, kijker, omgeving, ligging, speler, hemel, ik, klank: bewaar(maakKlank(station)) };
 }
 
 /** Alles wat er in de wereld staat, nog zonder tijd en bediening. Lukt het niet, dan blijft er niets achter. */

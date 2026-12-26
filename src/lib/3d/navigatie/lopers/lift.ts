@@ -14,7 +14,11 @@ const OP_PLEK_M = 0.15;
 const KIJK_M = 6;
 const INSTAP_M = 4.5;
 const NAAR_BINNEN_SEC = 3;
+/** Van het midden van de cabine tot net buiten de deur. */
+const CABINE_M = 1.8;
 const HAAK_SEC = 0.8;
+/** Zo lang wacht je op iemand in de cabine die zelf loopt, zoals de speler: stilstaand gaat hij misschien mee, lopend komt hij eruit. */
+const [STIL_SEC, LOOPT_SEC] = [2, 8];
 const KIJK_POORT_M = 0.4;
 /** Naast de deur wachten: opzij en naar achteren, in meters. */
 const WACHTPLEKKEN = [
@@ -52,6 +56,18 @@ function kiesWachtplek(beeld: Beeld): Plaats {
   return kansen.find((plek) => ver(plek, halte) > 0.7 && vrij(plek)) ?? naast(navigatie, halte, erin, halte, [0, -2.6]);
 }
 
+/** Komt er nog iemand uit die niet volgens een liftrit loopt? Van de speler weten we niet of hij eruit wil; geef hem even de tijd. */
+function laatVoor({ navigatie, loper, rit, sec, drukte }: Beeld): boolean {
+  let geduld = 0;
+  drukte?.rond(rit.route[rit.uit - 1]!, KIJK_M, (ander) => {
+    if (ander === loper || ander.lift || !isSchacht(navigatie.vloerBij(ander.plek))) return;
+    if (ver(ander.plek, rit.route[rit.uit - 1]!) > CABINE_M) return;
+    geduld = Math.max(geduld, Math.hypot(ander.vx, ander.vz) > 0.1 ? LOOPT_SEC : STIL_SEC);
+  });
+  rit.voorgelaten = geduld > 0 ? rit.voorgelaten + sec : 0;
+  return rit.voorgelaten < geduld;
+}
+
 /** Eerst laten uitstappen, dan één voor één naar binnen, en vol is vol. */
 function magErin(beeld: Beeld): boolean {
   const { navigatie, rit } = beeld;
@@ -62,6 +78,7 @@ function magErin(beeld: Beeld): boolean {
   const mee = samen.filter(({ fase }) => fase !== 'heen' && fase !== 'wachten');
   if (mee.length >= MAX_IN_CABINE) return false;
   if (mee.some(({ fase, naar }) => fase === 'uitstappen' || fase === 'instappen' || naar === rit.van)) return false;
+  if (laatVoor(beeld)) return false;
   rit.plek = staanplek(navigatie, navigatie.vloerBij(erin)!, rit.route[rit.halte]!, mee.map(({ plek }) => plek));
   return true;
 }
@@ -137,8 +154,9 @@ function stapIn(beeld: Beeld): Voortgang {
     [rit.fase, rit.plek] = ['rijden', loper.plek];
     return rijd(beeld);
   }
-  const teLaat = soort !== 'lift' && soort !== 'deur' && !rit.lift.open(rit.van);
-  if (teLaat || loper.stil > NAAR_BINNEN_SEC) {
+  const nogBuiten = soort !== 'lift' && soort !== 'deur';
+  const teLaat = nogBuiten && !rit.lift.open(rit.van);
+  if (teLaat || loper.stil > NAAR_BINNEN_SEC || (nogBuiten && laatVoor(beeld))) {
     [rit.fase, loper.stil, rit.plek] = ['wachten', 0, kiesWachtplek(beeld)];
     return 'onderweg';
   }

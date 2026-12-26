@@ -1,13 +1,14 @@
+import { klem, vloeiend } from '@/lib/rekenen/getal';
+
+export { klem, meng } from '@/lib/rekenen/getal';
+
 /** Afstand tot een oppervlak; negatief is binnen. Lichaam, haar en kleding zijn zachte optelsommen van deze velden. */
 export type Veld = (x: number, y: number, z: number) => number;
 export type V3 = readonly [number, number, number];
 
-export const klem = (waarde: number, van = 0, tot = 1) => Math.min(tot, Math.max(van, waarde));
-export const meng = (a: number, b: number, t: number) => a + (b - a) * t;
 /** Zachte overgang van 0 naar 1 tussen `van` en `tot`; mag ook aflopen. */
 export function glij(van: number, tot: number, waarde: number): number {
-  const t = klem((waarde - van) / (tot - van));
-  return t * t * (3 - 2 * t);
+  return vloeiend(klem((waarde - van) / (tot - van)));
 }
 /** Heuvel met hoogte 1 rond `midden`. */
 export const heuvel = (waarde: number, midden: number, breedte: number) => Math.exp(-(((waarde - midden) / breedte) ** 2));

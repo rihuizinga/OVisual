@@ -1,10 +1,9 @@
+import { vloeiend } from '../../src/lib/rekenen/getal.ts';
 import { dichtstOpLijn, padLengte, type Punt } from '../../src/lib/3d/spoor/spoorpad.ts';
 
 /** Verder van de rijlijn ligt het perronspoor bij een andere richting. */
 const MAX_NAAST_M = 45;
 const OVERGANG_M = 220;
-
-const vloeiend = (t: number) => t * t * (3 - 2 * t);
 
 /** Punten van het perronspoor die met de rit meelopen; voorbij het begin of eind van de lijn mag alles. */
 function bruikbaarDeel(lijn: Punt[], pad: Punt[], stop: Punt): Punt[] {

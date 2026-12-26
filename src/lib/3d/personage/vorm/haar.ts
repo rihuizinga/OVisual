@@ -1,3 +1,4 @@
+import { kortsteDraai } from '@/lib/rekenen/getal';
 import type { Uiterlijk } from '../uiterlijk';
 import { Bouwsel } from './bouwsel';
 import { HOOFD, SCHEDELVELD } from './hoofd';
@@ -59,7 +60,7 @@ export function kap(
 ) {
   const randen = Array.from({ length: kolommen + 1 }, (_, i) => {
     const h = (i / kolommen) * Math.PI * 2;
-    const hoek = Math.atan2(Math.sin(h), Math.cos(h));
+    const hoek = kortsteDraai(h);
     const lijn = haarlijn(hoek, voorhoofd, nek) + pluk * (Math.sin(hoek * 9 + 1) + 0.6 * Math.sin(hoek * 23));
     let hoogte = 0;
     for (let k = 0; k < 6; k++) {

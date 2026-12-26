@@ -8,6 +8,7 @@ import { OPSTIJG_M } from '@/lib/3d/wereld/zoom';
 import type { Buitenspullen } from '@/lib/3d/omgeving/spullen';
 import type { Grond } from '@/lib/wegen/grond';
 import type { Vertrek, Weer } from '@/services/ov/types';
+import { maakStraatmelding } from './straatmelding';
 import { kijkNaarIngang, maakActies, type Acties } from './acties';
 import { maakBestemmingen } from './bestemmingen';
 import { bordregels } from './bordregels';
@@ -92,11 +93,14 @@ interface Doen {
 }
 
 /** Zet alles een klein stukje verder in de tijd en meldt waar je bent; het tekenen gebeurt daarna. */
-function maakStap(bouw: Wereldbouw, invoer: Invoer, { acties, gebruik, draai }: Doen, bijMelding: Luisteraars['bijMelding']) {
+function maakStap(bouw: Wereldbouw, invoer: Invoer, { acties, gebruik, draai }: Doen, { bijMelding, bijBericht }: Luisteraars) {
   const { station, speler, kijker, omgeving, ligging, ik, hemel, toneel, klank, winkels, omstanders, volgKasten, houdDeur } = bouw;
   const { wandeling } = acties;
   const meld = maakMelder(bouw, acties, bijMelding);
   const roer = maakRoer();
+  const wachtOpStraat = ({ x, y, z }: Plaats) =>
+    station.wereld.vervangt.length > 0 && !station.straat.ligt() && y > -0.5 && !station.binnen({ x, y, z });
+  const meldStraat = maakStraatmelding(wachtOpStraat, bijBericht);
   return (sec: number) => {
     station.straat.ververs(speler);
     if (invoer.draaien) draai(invoer.draaien * sec, 0);
@@ -108,6 +112,7 @@ function maakStap(bouw: Wereldbouw, invoer: Invoer, { acties, gebruik, draai }: 
     if (vloog && speler.bezig() === 'lopen') kijkNaarIngang(bouw, houding);
     wandeling.ververs(stuur);
     const loopt = speler.bezig() === 'lopen';
+    meldStraat(sec, houding, loopt && stuur.vooruit > 0);
     volgKasten(sec, houding);
     kijker.ververs(sec, houding, loopt ? { ...houding, opRoute: speler.onderweg() } : null);
     const trap = loopt ? station.navigatie.trapBij(houding) : null;
@@ -176,7 +181,7 @@ export function maakWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens
   const acties = maakActies(bouw, luister);
   const gebruik = maakDoen(bouw, acties, luister);
   const draai = maakDraai(bouw);
-  const stap = maakStap(bouw, invoer, { acties, gebruik, draai }, luister.bijMelding);
+  const stap = maakStap(bouw, invoer, { acties, gebruik, draai }, luister);
 
   function beeld() {
     if (pauze) return;

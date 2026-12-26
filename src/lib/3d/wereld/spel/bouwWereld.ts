@@ -81,7 +81,7 @@ function zetNeer(canvas: HTMLCanvasElement, gegevens: Stationsgegevens, { bijBer
   const klank = bewaar(maakKlank(station));
   const inrichting = zetInrichting(station, speler, klank, bijBericht);
   anker.add(bewaar(inrichting.winkels).groep);
-  const volgKasten = maakKasten(kijker.dicht, () => [...wereld.hindernissen, ...inrichting.winkels.hindernissen()]);
+  const volgKasten = maakKasten(kijker, () => [...wereld.hindernissen, ...inrichting.winkels.hindernissen()]);
   const houdDeur = maakDeurhouder(wereld.openDeur, station.binnen);
   return {
     station, opKaart, toneel, aarde, kijker, omgeving, omstanders, volgKasten, houdDeur, ligging, speler, hemel, ik, klank, ...inrichting,

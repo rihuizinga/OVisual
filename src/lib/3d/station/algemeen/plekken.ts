@@ -75,6 +75,21 @@ function vindStraten(plaats: Bouwplaats, bereikbaar: ReadonlySet<string>) {
     .toSorted((a, b) => rang(a) - rang(b));
 }
 
+/** Aan elke kant van de sporen de dichtstbijzijnde straat. */
+function vindIngangen(plaats: Bouwplaats, bereikbaar: ReadonlySet<string>) {
+  const straten = vindStraten(plaats, bereikbaar);
+  return ([-1, 1] as const).flatMap((kant) => {
+    const straat = straten.find(({ plek }) => plaats.stelsel.naarLokaal(plek)[0] * kant > 0);
+    return straat ? [{ kant, ...straat }] : [];
+  });
+}
+
+/** Alle vloeren waar je zonder trap of lift van een ingang komt. */
+export function vindBuiten(plaats: Bouwplaats, { bereikbaar, gelijkvloers }: Genomen): Set<string> {
+  const ingangen = vindIngangen(plaats, bereikbaar).map(({ vloer }) => vloer.id);
+  return new Set(gelijkvloers.filter((groep) => ingangen.some((id) => groep.has(id))).flatMap((groep) => [...groep]));
+}
+
 /** Waarom je hier nog niet kunt rondlopen, of null als het wel kan. Een station dat doodloopt laten we liever niet zien. */
 export function looptDood(plaats: Bouwplaats, { perrons }: Stationskaart, { los, bereikbaar }: Genomen): string | null {
   const echt = perrons.filter(({ klein }) => !klein);
@@ -94,13 +109,9 @@ export function zetPlekken(
     if (!perron.klein && !los.includes(perron.id) && !ingericht.has(perron.id)) wachtplekken(plaats, vraag, perron);
   }
   for (const trap of trappen) trapplekken(plaats, vraag, kaart, trap);
-  const straten = vindStraten(plaats, bereikbaar);
-  // Aan elke kant van de sporen de dichtstbijzijnde straat.
-  for (const kant of [-1, 1]) {
-    const straat = straten.find(({ plek }) => plaats.stelsel.naarLokaal(plek)[0] * kant > 0);
-    if (!straat) continue;
-    const [v, u] = plaats.stelsel.naarLokaal(straat.plek);
-    const y = straat.vloer.hoogte(...straat.plek);
-    plaats.plek({ id: `ingang-${kant < 0 ? 'a' : 'b'}`, soort: 'ingang', v, u, y, graden: kant > 0 ? 270 : 90, vloer: straat.vloer.id });
+  for (const { kant, vloer, plek } of vindIngangen(plaats, bereikbaar)) {
+    const [v, u] = plaats.stelsel.naarLokaal(plek);
+    const y = vloer.hoogte(...plek);
+    plaats.plek({ id: `ingang-${kant < 0 ? 'a' : 'b'}`, soort: 'ingang', v, u, y, graden: kant > 0 ? 270 : 90, vloer: vloer.id });
   }
 }

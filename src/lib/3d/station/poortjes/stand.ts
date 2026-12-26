@@ -82,7 +82,8 @@ export function maakPoortstand({ mag, half, ligging }: Poortvorm) {
     deurOpen: () => klem || beurt !== null,
     beurt: (): Readonly<Pick<Beurt, 'wie' | 'kant'>> | null => beurt,
     ververs(sec: number, ik: Ganger) {
-      klem = erin(ik);
+      // Liep er iemand met jou mee naar binnen die nog aan de beurt moet komen, dan blijft het ook voor diegene open.
+      klem = erin(ik) || rij.some(({ wie }) => erin(wie));
       rust = Math.max(0, rust - sec);
       if (beurt) {
         const nu = erin(beurt.wie);

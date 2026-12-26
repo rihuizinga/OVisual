@@ -7,6 +7,7 @@ type Opzet = Parameters<typeof maakRonde>[0];
 test('een voetstap telt één beeld mee: anders hoor je hem steeds opnieuw', () => {
   const stappers: Reiziger[] = [];
   const ronde = maakRonde({
+    zwart: { ververs: () => {}, kijkOm: () => {}, stuur: () => false },
     wereld: {}, leven: {}, speler: {}, zicht: { teken: () => true }, beeld: { stappers, zet: (r: Reiziger) => void stappers.push(r) },
   } as unknown as Opzet);
   // Wie ver weg is en niet aan de beurt, wordt wel getekend.

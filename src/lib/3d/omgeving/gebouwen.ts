@@ -13,6 +13,7 @@ import { maakLigging } from './pand/ligging';
 import { maakPandmateriaal } from './pand/materiaal';
 import { beperkGeheugen, maakKiescamera } from './kijkbereik';
 import { splitsOverSpoor } from './gebouwtegel';
+import { haalOpnieuwNaUitval } from './loslaten';
 import { maakVakkiezer } from './schaduwbereik';
 import { isVak, knipInVakken } from './vakken';
 
@@ -70,7 +71,7 @@ function maakTegels({ camera, renderer }: Pick<Toneel, 'camera' | 'renderer'>) {
 
 /** Tegels komen druppelsgewijs binnen; blijf kijken tot alles er is. */
 function luisterNaarTegels(
-  tegels: TilesRenderer, vraagBeeld: () => void, verwerk: (scene: THREE.Object3D) => void, bijAlles: () => void,
+  tegels: TilesRenderer, { renderer, vraagBeeld }: Opzet['toneel'], verwerk: (scene: THREE.Object3D) => void, bijAlles: () => void,
 ) {
   tegels.addEventListener('tiles-load-end', () => {
     bijAlles();
@@ -79,6 +80,7 @@ function luisterNaarTegels(
   tegels.addEventListener('needs-update', vraagBeeld);
   tegels.addEventListener('needs-render', vraagBeeld);
   tegels.addEventListener('load-model', ({ scene }) => verwerk(scene as THREE.Object3D));
+  return haalOpnieuwNaUitval(renderer.domElement, tegels, vraagBeeld);
 }
 
 /** Houdt bij waar de gebouwen en torens staan ten opzichte van het middelpunt. */
@@ -137,7 +139,7 @@ export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij 
     plek.plaats();
     vraagBeeld();
   };
-  luisterNaarTegels(tegels, vraagBeeld, verwerk, plek.toonTorens);
+  const stopLuisteren = luisterNaarTegels(tegels, toneel, verwerk, plek.toonTorens);
   const kiesVakken = maakVakkiezer(tegels.group, isVak);
   let gestopt = false;
 
@@ -160,6 +162,7 @@ export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij 
     },
     opruimen() {
       gestopt = true;
+      stopLuisteren();
       aankleder.stop();
       plek.opruimen();
       tegels.dispose();

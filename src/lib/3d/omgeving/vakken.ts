@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { laatLos } from './loslaten';
 import { aantalHoeken, hoekVan } from './pand/hoeken';
 import { PER_RAND } from './pand/pakIn';
 
@@ -78,6 +79,7 @@ export function knipInVakken(tegel: THREE.Mesh, perVak = PER_VAK) {
   }
   const vakken = verdeelInVakken(tegel.geometry, perVak).map((vak) => maakVak(tegel, vak));
   if (vakken.length === 0) return;
+  [tegel, ...vakken].forEach(({ geometry }) => laatLos(geometry));
   tegel.add(...vakken);
   // De tegelgroep geeft zijn plek alleen door als hij zelf verschuift. Zonder dit staan nieuwe vakken op hun ruwe hoogte in de lucht.
   tegel.updateMatrixWorld(true);

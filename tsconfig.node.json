@@ -15,5 +15,6 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["server", "scripts", "vite.config.ts"]
+  "include": ["server", "scripts", "vite.config.ts"],
+  "exclude": ["scripts/kamer/scherm"]
 }

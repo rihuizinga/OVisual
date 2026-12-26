@@ -190,7 +190,7 @@ function koffer(bouw: Bouwsel, fijn: number) {
     [-0.13, -0.075],
     [0.13, -0.075],
   ] as const) {
-    blok(bouw, { ...opties, midden: [x, 0.028, z], maat: [0.014, 0.028, 0.028], rond: 0.013, stof: STOF.donker, fijn: 10 });
+    blok(bouw, { ...opties, midden: [x, 0.036, z], maat: [0.014, 0.036, 0.034], rond: 0.013, stof: STOF.donker, fijn: 10 });
   }
 }
 

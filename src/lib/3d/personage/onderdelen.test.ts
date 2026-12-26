@@ -36,5 +36,10 @@ test('elk onderdeel heeft alleen geldige getallen en gewichten die samen één z
 
 test('vormen blijven licht genoeg voor een volle hal', () => {
   expect(driehoeken('midden')).toBeLessThan(2600);
-  expect(driehoeken('verweg')).toBeLessThan(600);
+  expect(driehoeken('verweg')).toBeLessThan(520);
+  // Van een paar meter: hoogstens een derde van de volle vorm, met dezelfde hoeken.
+  for (const naam of namen.filter((n) => driehoeken(n) > 2000 && !/midden|verweg|spullen/.test(n))) {
+    const { grof } = onderdeel(naam).userData as { grof: Uint32Array };
+    expect(grof.length / 3 / driehoeken(naam), naam).toBeLessThan(0.34);
+  }
 }, 60_000);

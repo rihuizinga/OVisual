@@ -1,2 +1,8 @@
 #!/bin/sh
-npm run check
+# Snel: types, lint en de tests die bij de gewijzigde bestanden horen.
+# De volledige controle doet GitHub (controle.yml), altijd voordat iets naar main gaat.
+set -e
+npm run typecheck
+npm run lint
+gewijzigd=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '\.(ts|tsx|css|json)$' || true)
+[ -z "$gewijzigd" ] || echo "$gewijzigd" | tr '\n' '\0' | xargs -0 npx vitest related --run --passWithNoTests

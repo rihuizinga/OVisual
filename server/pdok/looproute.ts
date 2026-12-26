@@ -3,7 +3,7 @@ import { zelfdeSpoor } from '../../src/lib/spoor.ts';
 import { afstandKm } from '../../src/lib/afstand.ts';
 import { zoekLooproute, type Halteplek } from '../osm/looproute.ts';
 import { niveauVan } from '../osm/spoornummers.ts';
-import { haalPlattegrond, maakPadnet, treinsporen } from './plattegrond.ts';
+import { haalPadnet, haalPlattegrond, treinsporen } from './plattegrond.ts';
 
 const MAX_TOT_PERRON_M = 12;
 
@@ -30,9 +30,9 @@ function plekVan(spoor: string, { nummers, perrons }: Plattegrond, perronniveau:
 }
 
 export async function haalLooproute(station: string, van: string, naar: string, zonderTrappen: boolean): Promise<Looproute | null> {
-  const plattegrond = await haalPlattegrond(station);
-  if (!plattegrond) return null;
-  const { net, perronniveau } = maakPadnet(plattegrond);
+  const [plattegrond, padnet] = await Promise.all([haalPlattegrond(station), haalPadnet(station)]);
+  if (!plattegrond || !padnet) return null;
+  const { net, perronniveau } = padnet;
   const [begin, eind] = [plekVan(van, plattegrond, perronniveau), plekVan(naar, plattegrond, perronniveau)];
   if (!begin || !eind) return null;
   return zoekLooproute(net, begin, eind, zonderTrappen, treinsporen(plattegrond));

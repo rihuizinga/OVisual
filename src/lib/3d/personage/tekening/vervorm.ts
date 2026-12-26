@@ -77,8 +77,8 @@ vec3 gezichtsvorm(vec3 p, int nr, vec4 mimiek) {
   return p;
 }
 
-void vervormMens(bool schaduw) {
-  int nr = int(wie < 0.0 ? -wie - 1.0 : wie);
+void vervormMens() {
+  int nr = int(wie + 0.5);
   vWie = nr;
   vStof = int(soort.x + 0.5);
   vRust = position;
@@ -88,7 +88,8 @@ void vervormMens(bool schaduw) {
   int masker = int(blad(${BLAD.overig}, nr).x + 0.5);
   int deel = int(soort.y + 0.5);
   bool weg = deel > 0 && ((masker >> deel) & 1) == 0;
-  if (weg || (wie < 0.0 && !schaduw)) {
+  int onder = int(blad(${BLAD.overig}, nr).y + 0.5);
+  if (weg || (soort.w < -2.5 && (onder & 1) == 1)) {
     mensPlek = vec3(0.0, -1.0e4, 0.0);
     mensRichting = vec3(0.0, 1.0, 0.0);
     return;
@@ -96,10 +97,9 @@ void vervormMens(bool schaduw) {
   vec4 vorm = blad(${BLAD.lijf}, nr);
   vec4 mimiek = texelFetch(uBotten, ivec2(${BOTBLAD.mimiek}, nr), 0);
   vec4 doen = texelFetch(uBotten, ivec2(${BOTBLAD.doen}, nr), 0);
-  vec3 buiten = soort.w < -1.5 ? vec3(0.0, 0.0, -1.0) : normal;
+  vec3 buiten = soort.w < -1.5 && soort.w > -2.5 ? vec3(0.0, 0.0, -1.0) : normal;
   vec3 p = position + buiten * (rek.x * vorm.x + rek.y * vorm.y + rek.z * vorm.z + rek.w * vorm.w);
   // Onder een jas zit de trui strakker, en een broek past in de laarzen.
-  int onder = int(blad(${BLAD.overig}, nr).y + 0.5);
   if (vStof == ${STOF.broek} && (onder & 2) == 2) p -= normal * 0.02 * smoothstep(0.37, 0.33, p.y);
   bool ingestopt = (onder & 4) == 4;
   bool rok = ((masker >> ${DEEL.rok}) & 1) == 1;
@@ -107,7 +107,14 @@ void vervormMens(bool schaduw) {
   if (vStof == ${STOF.boven} && (onder & 1) == 1) p -= normal * 0.0065 * smoothstep(1.43, 1.38, p.y);
   // De onderkant schuift naar binnen, ook de omgeslagen zoom.
   float smal = 0.12 * smoothstep(1.02, 0.94, p.y) + (ingestopt ? 0.25 * smoothstep(0.96, 0.92, p.y) : 0.0);
+  // Een jurk loopt door tot onder de heupen en mag daar niet smaller worden dan het lijf.
+  if ((onder & 8) == 8) smal = 0.0;
   if (vStof == ${STOF.boven} && (onder & 1) == 1) p.xz *= 1.0 - smal;
+  // Onder een lange jas valt een rok smal, anders steekt hij erdoorheen.
+  bool lang = ((masker >> ${DEEL.pand}) & 1) == 1 && soort.w >= 0.0;
+  bool rokstof = vStof == ${STOF.boven} || vStof == ${STOF.rok} || (vStof == ${STOF.broek} && rok);
+  if (lang && vStof == ${STOF.broek} && !rok) p -= normal * 0.014 * smoothstep(0.6, 0.75, p.y);
+  if (lang && rokstof) p.xz *= 1.0 - 0.3 * smoothstep(1.0, 0.72, p.y);
   if (vStof == ${STOF.hoed} && p.y < 1.5 && (onder & 1) == 1) p -= normal * 0.05 * smoothstep(1.52, 1.45, p.y);
   if (bot.x == ${BOT.hoofd}.0 && gewicht.x > 0.5) p = gezichtsvorm(p, nr, mimiek);
   float golf = uTijd * 14.0 + float(nr) * 2.1;

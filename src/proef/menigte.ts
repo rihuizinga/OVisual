@@ -102,6 +102,12 @@ export function toon(canvas: HTMLCanvasElement) {
   Object.assign(window, {
     kijk: (van: [number, number, number], naar: [number, number, number]) =>
       toneel.kijk(new THREE.Vector3(...van), new THREE.Vector3(...naar)),
+    /** Per vorm: naam, hoe vaak getekend en hoeveel driehoeken. */
+    aantal: () =>
+      figuren.groep.children.map((kind) => {
+        const vorm = (kind as THREE.Mesh<THREE.InstancedBufferGeometry>).geometry;
+        return [kind.name, kind.visible ? vorm.instanceCount : 0, vorm.index!.count / 3];
+      }),
     meet() {
       const tijden = Array.from({ length: 600 }, () => stap(1 / 60)).sort((a, b) => a - b);
       return { ms: tijden[300], msTraag: tijden[570], ...telTekenwerk(toneel, figuren.groep) };

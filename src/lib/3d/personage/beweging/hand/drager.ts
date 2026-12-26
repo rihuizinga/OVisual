@@ -13,6 +13,8 @@ export interface Drager {
   oud: boolean;
   koffer: boolean;
   stok: boolean;
+  /** Zit in een rolstoel. */
+  rolstoel?: boolean;
   rugzak?: boolean;
   /** Draagt een tas op de rechterheup. */
   zijtas?: boolean;
@@ -38,17 +40,21 @@ export interface Personagehouding extends Houding {
   reik?: Plaats;
   /** Waar iemand zijn telefoon houdt om in te checken: vlak boven de lezer, in de wereld. Kan stilstaand en in het voorbijgaan. */
   lezer?: Plaats;
-  /** Beide handen vlak voor je, zoals op de toetsen van een piano. */
-  handen?: Handplekken;
   /**
    * Midden van het glas van een scanner, in de wereld: wie iets in de hand heeft, houdt dat er even voor, zoals een bonnetje of
    * iets uit een winkel. Het glas ligt plat, of kijkt met `staand` naar iemand toe.
    */
   scan?: Plaats & { staand?: boolean };
+  /** Beide handen vlak voor je, zoals op de toetsen van een piano. */
+  handen?: Handplekken;
   /** Op de fiets, of met de fiets aan de hand. Wie rijdt, zit waar het zadel is; x en z tellen dan niet. */
   fiets?: MetFiets;
   /** Geef mee zolang iemand op een trap is of er vlak voor of achter: dan komen de voeten op de treden. */
   trap?: Trap;
+  /** Wordt geduwd in een rolstoel: de wielen draaien, maar de handen blijven op schoot. */
+  geduwd?: boolean;
+  /** Duwt iemand in een rolstoel, die `DUWT_OP_M` (0,62 m) voor je is en dezelfde kant op kijkt. */
+  duwt?: boolean;
   /** Springt over een dicht poortje; `springOver` zegt waar iemand dan is. */
   sprong?: Sprong;
 }

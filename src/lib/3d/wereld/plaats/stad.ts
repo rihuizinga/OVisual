@@ -4,7 +4,8 @@ import type { Loopwensen, Plaats, Vloer } from '../typen';
 import { zoekPlekRond } from './landing';
 import { maakOmstraat, ROND_M } from './omstraat';
 import type { Gebied } from './panden';
-import { maakVerreWeg } from './verreweg';
+import { zoekUitweg } from './uitweg';
+import { maakVerreWeg, type Tocht } from './verreweg';
 
 /** Binnen dit vierkant ligt de straat er altijd. */
 const THUIS_M = 170;
@@ -22,15 +23,17 @@ interface Opzet {
   navigatie: RustigeNavigatie;
   zoekWeg: RustigeNavigatie['vraagRoute'];
   begin: Plaats;
+  /** Hierheen zoeken we de weg alvast. */
+  doelen: readonly Plaats[];
   gebied: Gebied;
 }
 
 const thuis = ({ x, z }: Pick<Plaats, 'x' | 'z'>) => Math.max(Math.abs(x), Math.abs(z)) < THUIS_M;
 
 /** Alles voorbij het station: de straat die met je meekomt, en de weg naar plekken die nog niet geladen zijn. */
-export function maakStad({ kaart, vloeren, navigatie, zoekWeg, begin, gebied }: Opzet) {
+export function maakStad({ kaart, vloeren, navigatie, zoekWeg, begin, doelen, gebied }: Opzet) {
   const lezen = straatStukken(kaart);
-  let gelezen = false;
+  let [gelezen, klaar] = [false, false];
   const stukken: Straatstuk[] = [];
   const omstraat = maakOmstraat(navigatie, stukken);
   const overzicht = maakOverzicht(gebied, function* vlakken() {
@@ -38,12 +41,21 @@ export function maakStad({ kaart, vloeren, navigatie, zoekWeg, begin, gebied }: 
     for (const { maak, stoep } of stukken) for (const { vlak, gaten = [] } of maak()) yield { ringen: [vlak, ...gaten], stoep };
   });
   const wachtend: (() => void)[] = [];
-  const landing = zoekPlekRond(navigatie);
+  /** Zit deze plek met straat vast aan het station? Zolang we dat niet weten: ja. */
+  const zitVast = ({ x, z }: Pick<Plaats, 'x' | 'z'>) => overzicht.zitVast([x, z]) !== false;
+  const landing = zoekPlekRond(navigatie, zitVast);
   const zoek = maakVerreWeg({
     zoekWeg, overzicht, vloerBij: navigatie.vloerBij, begin, thuis,
     ligt: () => new Promise((klaar) => wachtend.push(klaar)),
     bereikbaar: (plek) => thuis(plek) || omstraat.ver(plek) < ZOEK_M,
   });
+
+  /** Meet wat er vastzit en loopt de wegen naar bekende plekken na: de eerste keer duurt dat seconden, daarna bijna niets. */
+  async function warmOp() {
+    await overzicht.meetVast([begin.x, begin.z]);
+    for (const doel of doelen) await zoek(begin, doel, { metKaart: true });
+    klaar = true;
+  }
 
   /** Leest de kaart in hapjes; geeft waar zodra dat klaar is. */
   function lees(ms: number): boolean {
@@ -53,16 +65,29 @@ export function maakStad({ kaart, vloeren, navigatie, zoekWeg, begin, gebied }: 
       if (!done) continue;
       gelezen = true;
       for (const stuk of value) stukken.push(stuk);
+      void warmOp();
     }
     return gelezen;
   }
 
+  /** Sta je op een los stukje stoep, dan eerst over een paadje naar de dichtstbijzijnde straat die wel verder gaat. */
+  async function zoekTocht(van: Plaats, naar: Plaats, wensen?: Loopwensen): Promise<Tocht | null> {
+    const tocht = await zoek(van, naar, wensen);
+    if (tocht || overzicht.zitVast([van.x, van.z]) !== false) return tocht;
+    const uitweg = zoekUitweg(kaart, van, ([x, z]) => overzicht.zitVast([x, z]) === true && navigatie.vloerBij({ x, y: 0, z }) !== null);
+    if (!uitweg) return null;
+    navigatie.voegToe({ vloeren: [uitweg.vloer] });
+    const [eerst, verder] = [await zoekWeg(van, uitweg.eind, wensen), await zoek(uitweg.eind, naar, wensen)];
+    return eerst && verder && { route: [...eerst, ...verder.route], verder: verder.verder };
+  }
+
   return {
-    zoekTocht: (van: Plaats, naar: Plaats, wensen?: Loopwensen) => zoek(van, naar, wensen),
+    zoekTocht,
+    zitVast,
     landing: (plek: Plaats) => (thuis(plek) ? null : landing(plek)),
     bijRand: ({ x, z }: Plaats) => Math.min(x - gebied[0], z - gebied[1], gebied[2] - x, gebied[3] - z) < RAND_M,
-    /** Staat deze plek op de kaart? */
-    kent: ({ x, z }: Pick<Plaats, 'x' | 'z'>) => x > gebied[0] && z > gebied[1] && x < gebied[2] && z < gebied[3],
+    /** Staat deze plek op de kaart? Pas na het opwarmen: dan is een weg erheen er meteen. */
+    kent: ({ x, z }: Pick<Plaats, 'x' | 'z'>) => klaar && x > gebied[0] && z > gebied[1] && x < gebied[2] && z < gebied[3],
     /** Elk beeld, behalve terwijl er een weg gezocht wordt. */
     ververs(wie: Pick<Speler, 'stand' | 'bezig'>, ms: number) {
       if (!lees(ms)) return;

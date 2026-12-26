@@ -33,18 +33,26 @@ export function zoekLandingsplekken(vloeren: readonly Vloer[], navigatie: Naviga
 const magLanden = ({ id, soort }: Vloer) => soort === 'straat' && (id === 'plein' || id.startsWith('stoep:'));
 const STRAATRASTER_M = 3;
 
+const STAPJE_M = 0.6;
+/** Vloer alleen is niet genoeg: in een boom of op een bankje kom je niet meer weg. */
+const kanStappen = (navigatie: Navigatie, plek: Plaats, [dx, dz]: readonly [number, number]): boolean => {
+  const na = navigatie.stap(plek, dx * STAPJE_M, dz * STAPJE_M);
+  return (na.x - plek.x) * dx + (na.z - plek.z) * dz > STAPJE_M * 0.9;
+};
+
 const ruimOpStraat = (navigatie: Navigatie, x: number, z: number): Plaats | null => {
   const vloer = navigatie.vloerBij({ x, y: 0, z });
   if (!vloer || !magLanden(vloer)) return null;
   const plek = { x, y: vloer.hoogte(x, z), z };
-  return RONDOM.every(([dx, dz]) => navigatie.vloerBij({ ...plek, x: x + dx * RUIM_M, z: z + dz * RUIM_M })) ? plek : null;
+  const ruim = RONDOM.every(([dx, dz]) => navigatie.vloerBij({ ...plek, x: x + dx * RUIM_M, z: z + dz * RUIM_M }));
+  return ruim && RONDOM.every((kant) => kanStappen(navigatie, plek, kant)) ? plek : null;
 };
 
 /** Verder zoeken we niet als je in de stad boven water of daken hangt. */
 const RONDJES = 14;
 
 /** Vraagt de dichtstbijzijnde landingsplek op straat die er nu ligt. Hang je stil, dan kost dat maar één keer rekenen. */
-export function zoekPlekRond(navigatie: Navigatie): (plek: Plaats) => Plaats | null {
+export function zoekPlekRond(navigatie: Navigatie, zitVast: (plek: Plaats) => boolean = () => true): (plek: Plaats) => Plaats | null {
   let [bij, vorige]: [Plaats | null, Plaats | null] = [null, null];
   return (ik) => {
     const stil = bij !== null && Math.hypot(ik.x - bij.x, ik.z - bij.z) < STRAATRASTER_M;
@@ -54,7 +62,8 @@ export function zoekPlekRond(navigatie: Navigatie): (plek: Plaats) => Plaats | n
       const stappen = Math.max(1, rond * 6);
       for (let i = 0; i < stappen && !vorige; i++) {
         const hoek = (i / stappen) * Math.PI * 2;
-        vorige = ruimOpStraat(navigatie, ik.x + Math.sin(hoek) * rond * STRAATRASTER_M, ik.z + Math.cos(hoek) * rond * STRAATRASTER_M);
+        const plek = ruimOpStraat(navigatie, ik.x + Math.sin(hoek) * rond * STRAATRASTER_M, ik.z + Math.cos(hoek) * rond * STRAATRASTER_M);
+        vorige = plek && zitVast(plek) ? plek : null;
       }
     }
     return vorige;
@@ -80,11 +89,11 @@ export function zoekLandingRustig(navigatie: Navigatie, straal: number, magHier:
   };
 }
 
-export function dichtstbij(plekken: readonly Plaats[], { x, z }: Plaats, bereik = BEREIK_M): Plaats | null {
-  let [beste, ver]: [Plaats | null, number] = [null, bereik];
+export function dichtstbij(plekken: readonly Plaats[], { x, z }: Plaats, mag: (plek: Plaats) => boolean = () => true): Plaats | null {
+  let [beste, ver]: [Plaats | null, number] = [null, BEREIK_M];
   for (const plek of plekken) {
     const nu = Math.hypot(plek.x - x, plek.z - z);
-    if (nu < ver) [beste, ver] = [plek, nu];
+    if (nu < ver && mag(plek)) [beste, ver] = [plek, nu];
   }
   return beste;
 }

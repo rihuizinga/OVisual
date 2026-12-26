@@ -3,15 +3,13 @@ import type { maakProjectie } from '../../spoor/wereld';
 import type { Vloer } from '../../wereld/typen';
 import type { Werk } from '../werk';
 import { hoogteVanSpoor } from './hoogte';
-import { maakSpoorruimte, SPOORRUIMTE_M } from './spoorruimte';
+import { legSpoorruimte, SPOORRUIMTE_M } from './spoorruimte';
 import { maakStroken, verdicht, type Punt3 } from './stroken';
 import { isTrein, perronniveauVan } from './vloerenVanPlattegrond';
 
 /** Zo begint de naam van een oversteek over de trambaan. Rijden er trams, dan moet je hier wachten; sta er nooit stil. */
 export const TRAMOVERSTEEK = 'tramoversteek:';
 
-/** Zoveel paden per hapje. */
-const HAP = 20;
 const OVERSTEEK_M = 3;
 /** Een pad over het spoor is smaller; de kaart kent geen breedte. */
 const TRAMPAD_M = 2;
@@ -78,25 +76,27 @@ function echteOversteken(reeksen: Reeks[]): Reeks[] {
 }
 
 /** Dicht waar een trein op straathoogte rijdt. */
-function maakTreinvraag(plattegrond: Plattegrond, naar: Overweg['naar'], y: number): Vraag {
+function* maakTreinvraag(plattegrond: Plattegrond, naar: Overweg['naar'], y: number): Werk<Vraag> {
   if (Math.abs(hoogteVanSpoor(perronniveauVan(plattegrond)) - y) > 3) return () => false;
-  const ruimte = maakSpoorruimte(plattegrond.sporen.filter(isTrein).map(({ lijn }) => lijn.map(naar)));
+  const ruimte = yield* legSpoorruimte(plattegrond.sporen.filter(isTrein).map(({ lijn }) => lijn.map(naar)));
   return (x, z) => ruimte.tot(x, z) < SPOORRUIMTE_M;
 }
 
 /** In hapjes: oversteekplaatsen waar de kaart echt een looppad over de weg of de trambaan kent. Over treinspoor nooit. */
 export function* werkOversteken({ plattegrond, naar, y, binnen, opRijbaan, opTram, dicht }: Overweg): Werk<Vloer[]> {
   const opStraat = (plattegrond.paden ?? []).filter(({ soort, punten }) => soort === 'pad' && punten.every(([, , niveau]) => niveau === 0));
+  yield;
   const lijnen = opStraat.map(({ punten }) => verdicht(punten.map(([lat, lng]): Punt3 => {
     const [x, z] = naar([lat, lng]);
     return [x, y, z];
   })));
-  const opTrein = maakTreinvraag(plattegrond, naar, y);
+  yield;
+  const opTrein = yield* maakTreinvraag(plattegrond, naar, y);
   const verboden: Vraag = (x, z) => dicht(x, z) || opTrein(x, z);
   function* zoek(op: Vraag): Werk<Reeks[]> {
     const uit: Reeks[] = [];
-    for (const [i, lijn] of lijnen.entries()) {
-      if (i % HAP === 0) yield;
+    for (const lijn of lijnen) {
+      yield;
       uit.push(...zoekReeksen(lijn, (x, z) => binnen(x, z) && op(x, z)));
     }
     return uit;

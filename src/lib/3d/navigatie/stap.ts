@@ -27,6 +27,8 @@ export function maakStap({ ondergrond, pas, gescheiden, dichteDeur, botst }: Sta
     // Wie al te dicht op een rand staat, mag wel weg maar niet verder over de rand.
     const smal = straal < DEELSTAP_M;
     const klem = !pas(x, z, grond, straal);
+    // Tegen de hoek van een poortje dat net dichtging past zelfs dat niet: dan is een plek met vloer en niets in de weg genoeg.
+    let hoek = klem && !pas(x, z, grond, KLEM_M);
     const delen = Math.ceil(lengte / DEELSTAP_M);
     const [sx, sz] = [dx / delen, dz / delen];
     for (let i = 0; i < delen; i++) {
@@ -36,9 +38,11 @@ export function maakStap({ ondergrond, pas, gescheiden, dichteDeur, botst }: Sta
         const volgende = ondergrond(a, b, y, grond.deel);
         if (!volgende || overZijkant(grond, volgende) || gescheiden({ ...grond, x, z }, { ...volgende, x: a, z: b })) continue;
         const past = pas(a, b, volgende, straal);
-        if (!past && !(klem && pas(a, b, volgende, KLEM_M))) continue;
+        const krap = !past && klem && pas(a, b, volgende, KLEM_M);
+        if (!past && !krap && !(hoek && !botst({ x: a, y: volgende.y, z: b }, KLEM_M))) continue;
         if ((!past || smal) && isWand({ x, y, z }, a, b)) continue;
         [x, y, z, grond, gelukt] = [a, volgende.y, b, volgende, true];
+        hoek &&= !past && !krap;
         break;
       }
       if (!gelukt) break;

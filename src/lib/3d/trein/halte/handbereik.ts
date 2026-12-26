@@ -25,7 +25,7 @@ export function maakHandbereik(treinen: () => Haltetrein[], ik: () => Plaats, lo
       /** Is deze plek buiten de trein waar je in bent? Houd de camera daar weg. */
       dicht(x: number, y: number, z: number): boolean {
         const eigen = mijn();
-        return eigen !== null && isBuiten(eigen.trein, ik(), { x, y, z });
+        return eigen !== null && isBuiten(eigen.trein, { x, y, z });
       },
     },
   };

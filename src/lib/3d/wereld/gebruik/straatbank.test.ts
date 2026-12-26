@@ -45,3 +45,7 @@ test('alleen banken vlak bij jou tellen mee', () => {
   expect(zitplekkenBij(plekken, { x: -21, y: 0, z: -6 })).toHaveLength(3);
   expect(zitplekkenBij(plekken, { x: 100, y: 0, z: 0 })).toEqual([]);
 });
+
+test('je zakt op de zitting: je voeten blijven op de vloer', () => {
+  for (const { y } of maakZitplekken(BANKEN)) expect(y).toBeCloseTo(0, 1);
+});

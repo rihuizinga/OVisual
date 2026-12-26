@@ -61,6 +61,7 @@ export function maakKijker(
   const omgeving: Omgeving = {
     dicht,
     laag,
+    precies: () => ruimte().precies?.() ?? false,
     hoogtes: ({ x, y, z }) => (ruimte().dicht(x, y, z) ? MUUR : opStraat ? STRAAT : LUCHT),
   };
   return {

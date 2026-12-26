@@ -6,7 +6,7 @@ import { maakProjectie, PERRON_Y, type Projectie } from '../../spoor/wereld';
 import { ligtBinnen } from '../basis/vlakzoeker';
 import type { Vloer } from '../../wereld/typen';
 import { maakStelsel, type Stelsel } from '../basis/stelsel';
-import { legBordessen, vulPerronsAan } from './aanvullen';
+import { legBordessen, vulPerronsAan } from './perron/aanvullen';
 import { lengteas } from '../vorm';
 
 const BIJ_SPOOR_M = 6;
@@ -26,6 +26,15 @@ export interface Stationskaart extends Stationsvloeren {
   stelsel: Stelsel;
   perronY: number;
   perrons: Kaartperron[];
+  /** Waar een trein stopt, met het nummer op de borden. */
+  stopplekken: readonly Stopplek[];
+  /** Omtrek van elke kap op de kaart, in het stelsel van het station. */
+  kappen: readonly Punt[][];
+}
+
+export interface Stopplek {
+  nummer: string;
+  plek: Punt;
 }
 
 export function oppervlakte(vlak: readonly Punt[]): number {
@@ -36,7 +45,7 @@ export function oppervlakte(vlak: readonly Punt[]): number {
 }
 
 /** Welke sporen langs een perron liggen, uit de stopplekken op de kaart. */
-function sporenBij(vlak: readonly Punt[], stopplekken: { nummer: string; plek: Punt }[]): string[] {
+function sporenBij(vlak: readonly Punt[], stopplekken: readonly Stopplek[]): string[] {
   const rand = [...vlak, vlak[0]!];
   return stopplekken
     .filter(({ plek }) => ligtBinnen(plek, vlak) || dichtstOpLijn(rand, plek).afstand < BIJ_SPOOR_M)
@@ -58,10 +67,13 @@ export function meetKaart(plattegrond: Plattegrond): Stationskaart | null {
   // Zonder perron of zonder weg ernaartoe is er geen samenhangend station te maken.
   if (!grootste || grootste.klein || alles.vloeren.length === perrons.length) return null;
   const { richting: [x, z] } = lengteas(grootste.vloer.vlak);
+  const stelsel = maakStelsel([0, 0], z < 0 ? [-x, -z] : [x, z]);
   const kaart: Stationskaart = {
     ...alles,
     naar,
-    stelsel: maakStelsel([0, 0], z < 0 ? [-x, -z] : [x, z]),
+    stelsel,
+    stopplekken,
+    kappen: plattegrond.kappen.map(({ vlak }) => vlak.map((punt) => stelsel.naarLokaal(naar(punt)))),
     perronY: alles.basis === 0 ? hoogteVanPerron(0) : alles.basis + PERRON_Y,
     perrons,
   };

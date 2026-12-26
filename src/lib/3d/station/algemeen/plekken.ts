@@ -83,8 +83,16 @@ export function looptDood(plaats: Bouwplaats, { perrons }: Stationskaart, { los,
 }
 
 /** Vaste plekken voor reizigers: wachten op elk perron, voor en na elke trap, en waar je van de straat komt. */
-export function zetPlekken(plaats: Bouwplaats, vraag: Vlakvraag, kaart: Stationskaart, { trappen, bereikbaar, los }: Genomen) {
-  for (const perron of kaart.perrons) if (!perron.klein && !los.includes(perron.id)) wachtplekken(plaats, vraag, perron);
+export function zetPlekken(
+  plaats: Bouwplaats,
+  vraag: Vlakvraag,
+  kaart: Stationskaart,
+  { trappen, bereikbaar, los }: Genomen,
+  ingericht: ReadonlySet<string>,
+) {
+  for (const perron of kaart.perrons) {
+    if (!perron.klein && !los.includes(perron.id) && !ingericht.has(perron.id)) wachtplekken(plaats, vraag, perron);
+  }
   for (const trap of trappen) trapplekken(plaats, vraag, kaart, trap);
   const straten = vindStraten(plaats, bereikbaar);
   // Aan elke kant van de sporen de dichtstbijzijnde straat.

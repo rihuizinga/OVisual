@@ -53,7 +53,7 @@ export const VLOERFUNCTIES = `
   void weerOpVloer(inout Vloer v, vec2 p, vec2 pix, float nat, float sneeuw, bool hard) {
     if (nat > 0.0) {
       float kuil = 0.46 * vruis(p * 0.55) + 0.36 * vruis(p * 1.7 + 8.0) + 0.14 * vruis(p * 5.3) + 0.08 * v.diep;
-      float plas = hard ? smoothstep(0.70, 0.80, kuil + 0.05 * nat) * nat : 0.0;
+      float plas = hard ? smoothstep(0.70, 0.88, kuil + 0.05 * nat) * nat : 0.0;
       v.kleur *= mix(1.0, 0.58, nat) * mix(1.0, 0.72, plas);
       v.ruw = mix(v.ruw, hard ? 0.24 + 0.25 * v.ruw : 0.72, nat * 0.8);
       v.ruw = mix(v.ruw, 0.05, plas);

@@ -39,11 +39,11 @@ Er is nog niet getest met echte gebruikers ([nagespeelde test](docs/gebruikerste
 - Van treinen weet de app het meest. Bussen, trams en metro's kun je plannen, maar nog niet live volgen of in 3D zien.
 - Hoeveel mensen er op een perron staan is een schatting. Zij en hun gesprekken zijn verzonnen, de treinen niet.
 - Gevels en interieurs zijn nagemaakt. Waar een trein stopt is bij benadering.
-- Dit is geen app van NS.
+- Dit is geen app van NS. Merken en logo's in de 3D-wereld zijn van hun eigenaren en staan er alleen omdat ze daar in het echt ook hangen.
 
 ## Licentie
 
-[MIT](LICENSE) voor de code. Voor de gegevens gelden de voorwaarden van de bronnen.
+[MIT](LICENSE) voor de code, niet voor de logo's in `src/lib/3d/merken`. Voor de gegevens gelden de voorwaarden van de bronnen.
 
 ## Bronnen
 

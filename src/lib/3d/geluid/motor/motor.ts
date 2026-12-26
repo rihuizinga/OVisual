@@ -1,0 +1,97 @@
+import type { Plaats } from '../../wereld/typen';
+import { babbelVan, KORT, maakPassen, voetstapVan } from '../bron/kort';
+import { speelKort, type Kist } from '../bron/speler';
+import { maakVoorraad, type Aanvoer, type Klanknaam } from '../klank/voorraad';
+import { maakMengtafel } from '../mix/mengtafel';
+import { begrens, type Oor } from '../mix/plaatsing';
+import type { Kanaal, Kortsoort, Loopklank, Lusbron, Ruimte, Stemkleur, Treinbron, Weerklank, Zone } from '../typen';
+import { maakDoorlopend, meetLus, meetTrein } from './doorlopend';
+import { maakRails } from './rails';
+import { maakKorteKlanken } from './korteklanken';
+
+/** Alles wat klinkt, los van de geluidskaart. Zo kun je de wereld vullen voordat het geluid aan mag. */
+export interface Klankwereld {
+  lussen: Set<Lusbron>;
+  treinen: Set<Treinbron>;
+  weer: Weerklank;
+  loop: Loopklank;
+  ruimte: Ruimte;
+  /** In de trein: staan de deuren open, dan hoor je het perron. */
+  deurenOpen: boolean;
+  /** Wat elke stap wil weten waar jij bent, zoals mensen die in de buurt komen. */
+  tikken: Set<(sec: number, ik: Plaats) => void>;
+}
+
+export function maakKlankwereld(): Klankwereld {
+  return {
+    lussen: new Set(), treinen: new Set(), weer: { regen: 0, wind: 0, daglicht: 0 }, loop: { snelheid: 0, vloer: null }, ruimte: 'buiten',
+    deurenOpen: false, tikken: new Set(),
+  };
+}
+
+const STAP_S = 0.04;
+
+const laagbij = (hoogte: number) => begrens(1 - hoogte / 60, 0, 1);
+
+/** Weer hoort bij de hele wereld. Hoog in de lucht waait het altijd en zijn er geen vogels. */
+function weerbronnen(wereld: Klankwereld, hoogte: () => number): Lusbron[] {
+  return [
+    { soort: 'wind', sterkte: () => begrens(wereld.weer.wind / 16 + begrens(hoogte() / 250, 0, 0.45), 0, 1) },
+    { soort: 'regen', sterkte: () => begrens(wereld.weer.regen, 0, 1) },
+    {
+      soort: 'vogels',
+      sterkte: () => begrens(wereld.weer.daglicht, 0, 1) * begrens(1 - wereld.weer.regen * 1.5, 0, 1) * laagbij(hoogte()),
+    },
+  ];
+}
+
+/** Het hele geluid op één geluidskaart, of op een nagemaakte om te meten. Kent geen knoppen, pagina of opslag. */
+export function maakMotor(ctx: BaseAudioContext, wereld: Klankwereld, aanvoer: Aanvoer | null = null) {
+  const kist: Kist = { ctx, voorraad: maakVoorraad(ctx, aanvoer) };
+  const tafel = maakMengtafel(ctx);
+  const kort = maakKorteKlanken(kist, tafel);
+  const lussen = maakDoorlopend(kist, (zone) => tafel.ingang('omgeving', zone));
+  const pas = maakPassen();
+  const rails = maakRails(wereld);
+  let oor: Oor = { plek: { x: 0, y: 0, z: 0 }, hoek: 0 };
+  let over = STAP_S;
+  const weer = weerbronnen(wereld, () => Math.max(0, oor.plek.y));
+
+  function voetstap(vloer = wereld.loop.vloer, snelheid = wereld.loop.snelheid) {
+    if (vloer) kort.speel(voetstapVan(vloer, snelheid), oor, oor.plek);
+  }
+  const eigenKoffer: Lusbron = {
+    soort: 'koffer', plek: () => oor.plek, sterkte: () => (wereld.loop.koffer && wereld.loop.vloer ? wereld.loop.snelheid : 0),
+  };
+
+  return {
+    ververs(sec: number, ik: Plaats, kijkhoek: number) {
+      oor = { plek: ik, hoek: kijkhoek };
+      kist.voorraad.werk();
+      if (wereld.loop.vloer && pas(sec, wereld.loop.snelheid)) voetstap();
+      over += sec;
+      if (over < STAP_S) return;
+      const nu = ctx.currentTime;
+      tafel.zetRuimte(wereld.ruimte, wereld.deurenOpen, nu);
+      tafel.ruimOp(nu);
+      wereld.tikken.forEach((tik) => tik(over, ik));
+      const bronnen = [...wereld.lussen, ...weer, ...rails(oor, over), eigenKoffer].map((bron) => meetLus(bron, oor));
+      lussen.ververs(over, [...bronnen, ...[...wereld.treinen].map((trein) => meetTrein(trein, oor))], nu);
+      over = 0;
+    },
+    voetstap,
+    speel: (soort: Kortsoort, plek?: Plaats, zone?: Zone) => kort.speel({ ...KORT[soort], ...(zone && { zone }) }, oor, plek),
+    babbel: (tekst: string, stem: Stemkleur, plek: Plaats, zone: Zone) => kort.speel(babbelVan(tekst, stem, zone), oor, plek),
+    gong(waar: 'station' | 'trein', volume: number) {
+      const naam: Klanknaam = waar === 'trein' ? 'treingong' : 'stationsgong';
+      speelKort(kist, naam, tafel.ingang('omroepen', waar), { begin: ctx.currentTime + 0.02, volume: 0.5 * volume });
+    },
+    zetVolumes(volumes: Record<Kanaal, number>, stil: boolean, omroep: boolean) {
+      tafel.zetVolumes(volumes, stil, omroep, ctx.currentTime);
+    },
+    /** Voor de proefbank en tests. */
+    bezig: () => ({ lussen: lussen.bezig(), kort: kort.bezig(ctx.currentTime) }),
+  };
+}
+
+export type Motor = ReturnType<typeof maakMotor>;

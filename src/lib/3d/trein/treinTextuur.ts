@@ -14,7 +14,7 @@ export interface Treintexturen {
   onderstel: THREE.Texture;
 }
 
-function maakCanvas(width: number, height: number) {
+export function maakCanvas(width: number, height: number) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;

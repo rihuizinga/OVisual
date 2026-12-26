@@ -1,0 +1,17 @@
+import type { Gesprek, LosseZin, Uitwisseling } from '@/lib/gesprek';
+
+/** Inhoud van de gesprekken. Elk bestand in `verhalen/` is een eigen pakketje dat pas geladen wordt als het nodig is. */
+const BESTANDEN = import.meta.glob<Gesprek[]>('./verhalen/**/*.ts', { import: 'default' });
+
+const naam = (pad: string) => pad.replace(/^.*\/(.+)\.ts$/, '$1');
+
+export const THEMAS: readonly string[] = Object.keys(BESTANDEN).map(naam);
+
+/** Laadt een paar thema's, of alles. Vite bewaart wat al geladen is. */
+export async function laadGesprekken(themas: readonly string[] = THEMAS): Promise<Gesprek[]> {
+  const laders = Object.entries(BESTANDEN).filter(([pad]) => themas.includes(naam(pad)));
+  return (await Promise.all(laders.map(([, laad]) => laad()))).flat();
+}
+
+export const laadUitwisselingen = async (): Promise<readonly Uitwisseling[]> => (await import('./kort/uitwisselingen')).UITWISSELINGEN;
+export const laadLosseZinnen = async (): Promise<readonly LosseZin[]> => (await import('./kort/losseZinnen')).LOSSE_ZINNEN;

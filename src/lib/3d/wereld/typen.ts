@@ -56,7 +56,7 @@ export interface Navigatie {
 
 export type Gebaar =
   | 'staan' | 'lopen' | 'rennen' | 'vliegen' | 'zitten' | 'praten' | 'luisteren' | 'zwaaien'
-  | 'telefoon' | 'koffie' | 'kijken' | 'wachten';
+  | 'telefoon' | 'koffie' | 'kijken' | 'wachten' | 'fluiten';
 
 export type Gezicht = 'neutraal' | 'blij' | 'verbaasd' | 'boos' | 'verdrietig';
 

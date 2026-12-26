@@ -45,6 +45,9 @@ async function kies(label: string, naam: string) {
   fireEvent.click(await screen.findByRole('option', { name: new RegExp(naam) }));
 }
 
+/** Drie volle schermen nalopen duurt lang als de computer druk is. */
+const RUIM_MS = 20_000;
+
 test('zoeken, reisadvies en reisdetails volgen de WCAG-regels', async () => {
   render(<App />);
   await verwachtToegankelijk();
@@ -59,4 +62,4 @@ test('zoeken, reisadvies en reisdetails volgen de WCAG-regels', async () => {
   await screen.findByRole('region', { name: 'Nu' });
   expect(document.activeElement?.textContent).toBe('Delft naar Breda');
   await verwachtToegankelijk();
-});
+}, RUIM_MS);

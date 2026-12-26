@@ -110,7 +110,7 @@ export function maakBediening(canvas: HTMLCanvasElement, { bijStuur, bijKijk, bi
     bijZoom(Math.exp(Math.max(-60, Math.min(60, event.deltaY)) * 0.0022));
   });
 
-  luisterNaarToetsen(canvas, { bijStuur, bijKijk, bijZoom }, stop.signal);
+  luisterNaarToetsen({ bijStuur, bijKijk, bijZoom }, stop.signal);
 
   return { opruimen: () => stop.abort() };
 }

@@ -35,6 +35,22 @@ function oudePlekken(plaats: Stationsplaats): Plaats[] {
   });
 }
 
+/**
+ * Kun je hiervandaan naar het begin? Vanaf elk punt van een gevonden weg kan dat ook, dus is een weg naar zo'n punt
+ * genoeg; dat zoekt veel sneller dan elke keer de hele weg.
+ */
+function maakTerugzoeker({ navigatie, begin }: Stationsplaats) {
+  const bewezen: Plaats[] = [];
+  const ver = (a: Plaats, b: Plaats) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+  return (plek: Plaats): boolean => {
+    if (!navigatie.vloerBij(plek)) return false;
+    const dichtbij = bewezen.reduce<Plaats | null>((beste, punt) => (beste && ver(beste, plek) <= ver(punt, plek) ? beste : punt), null);
+    const route = (dichtbij && navigatie.route(plek, dichtbij)) ?? navigatie.route(plek, begin);
+    if (route) bewezen.push(plek, ...route);
+    return route !== null;
+  };
+}
+
 const sta = (plek: Plaats): Speler => maakSpeler({ ...plek, hoek: 0 });
 
 beforeAll(async () => {
@@ -75,7 +91,7 @@ test('de vloer ligt even hoog als de straat die je ziet', () => {
 test('de oude paden gaan pas weg als je daarna terug kunt naar het station', { timeout: 60_000 }, async () => {
   const vers = nieuw();
   const plekken = oudePlekken(vers);
-  const kanTerug = (plek: Plaats) => delft.navigatie.vloerBij(plek) !== null && delft.navigatie.route(plek, delft.begin) !== null;
+  const kanTerug = maakTerugzoeker(delft);
   const los = plekken.filter((plek) => !kanTerug(plek));
   expect(plekken.length).toBeGreaterThan(140);
   expect(los.length).toBeLessThan(20);
@@ -144,4 +160,21 @@ test('vraag je de weg terwijl de straat nog wordt neergelegd, dan gaat jouw vraa
   expect(leg).not.toHaveBeenCalled();
   await beelden(vers, wie, 1500);
   expect(vers.navigatie.vloerBij(vers.straat.landing({ x: -60, y: 0, z: -60 })!)?.id).toMatch(/^stoep/);
+});
+
+test('bomen en bankjes staan er in één keer, nooit op jouw plek, en je kunt nog overal komen', { timeout: 60_000 }, async () => {
+  const plein = delft.straat.landing({ x: 60, y: 0, z: -60 })!;
+  const paal = (x: number, z: number) => ({
+    vlak: [[x - 0.2, z - 0.2], [x + 0.2, z - 0.2], [x + 0.2, z + 0.2], [x - 0.2, z + 0.2]] as const, van: 0, tot: 3,
+  });
+  const leg = vi.spyOn(delft.navigatie, 'voegToe');
+  const wie = sta(plein);
+  delft.straat.zetSpullen([paal(plein.x, plein.z), paal(plein.x + 3, plein.z), paal(400, 0)]);
+  await beelden(delft, wie, 600);
+  expect(leg).toHaveBeenCalledOnce();
+  expect(leg.mock.calls[0]![0].hindernissen).toHaveLength(1);
+  expect(delft.navigatie.vloerBij(plein)).not.toBeNull();
+  const landing = delft.straat.landing({ x: plein.x + 3, y: 0, z: plein.z })!;
+  expect(Math.hypot(landing.x - plein.x - 3, landing.z - plein.z)).toBeGreaterThan(0.3);
+  expect(delft.navigatie.route(landing, delft.begin)).not.toBeNull();
 });

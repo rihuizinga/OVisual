@@ -1,4 +1,4 @@
-import type { Lift } from '../navigatie';
+import type { Drukte, Lift } from '../navigatie';
 import { maakBenen } from './benen';
 import type { Stuur } from './bediening';
 import type { Gebaar, Houding, Loopwensen, Navigatie, Plaats, Stand, Zitplek } from './typen';
@@ -14,6 +14,8 @@ export interface Spelerwereld {
   /** Zo laag kun je hier blijven zweven. */
   zweefhoogte: number;
   liften?: readonly Lift[];
+  /** Mensen om je heen, om niet doorheen te lopen. */
+  drukte?: Drukte;
 }
 
 function gebaarBij(bezig: Bezigheid, snelheid: number): Gebaar {

@@ -1,0 +1,54 @@
+import { glij, meng } from '../vorm/veld';
+import { POSE, POSE_MAAT, VOET, type Pose } from './pose';
+
+/** Hoe lang iemand erover doet, in seconden. */
+export const DUUR = { zitten: 1.1, opstaan: 1.2, stoppen: 0.5 } as const;
+/** Buiging bij het gaan zitten; verdeeld over heup en rug komt de romp zo uit op zo'n 35 graden. */
+const LEUNEN = 0.92;
+
+/** Zet één voet van `van` naar `naar`, met een boogje erin. */
+function stapje(uit: Pose, naar: Pose, voet: number, t: number, hoog: number) {
+  for (let k = 0; k < 6; k++) uit[voet + k] = meng(uit[voet + k]!, naar[voet + k]!, t);
+  uit[voet + VOET.y]! += Math.sin(Math.PI * t) * hoog;
+}
+
+const isVoet = (i: number) => i >= POSE.voetL && i < POSE.voetR + 6;
+const isArm = (i: number) => i >= POSE.armL && i < POSE.armR + 8;
+
+/**
+ * Van staan (in `uit`) naar zitten: voeten naar voren, romp voorover, dan pas zakken en weer rechtop. Terug gaat het
+ * dezelfde weg: eerst voorover, dan omhoog. `t` loopt van 0 tot 1.
+ */
+export function mengZitten(uit: Pose, zit: Pose, t: number) {
+  if (t >= 1) {
+    uit.set(zit);
+    return;
+  }
+  const omlaag = glij(0.3, 0.95, t);
+  const heupVooruit = meng(uit[POSE.bekkenZ]!, -0.25, glij(0, 0.36, t));
+  for (let i = 0; i < POSE_MAAT; i++) {
+    if (!isVoet(i)) uit[i] = meng(uit[i]!, zit[i]!, isArm(i) ? glij(0.35, 0.9, t) : omlaag);
+  }
+  uit[POSE.bekkenZ] = meng(heupVooruit, zit[POSE.bekkenZ]!, glij(0.38, 0.95, t));
+  stapje(uit, zit, POSE.voetL, glij(0, 0.24, t), 0.05);
+  stapje(uit, zit, POSE.voetR, glij(0.18, 0.42, t), 0.05);
+  const voorover = LEUNEN * glij(0.12, 0.5, t) * glij(1, 0.62, t);
+  uit[POSE.bekkenKantel]! -= voorover * 0.4;
+  uit[POSE.rugBuig]! -= voorover * 0.6;
+  uit[POSE.hoofdKnik]! += voorover * 0.55;
+}
+
+/**
+ * Stilvallen met een laatste stap: de voet die al onderweg was landt naast de andere, daarna schuift die bij.
+ * `loop` is de pas waarin iemand stopte.
+ */
+export function mengStoppen(uit: Pose, loop: Pose, t: number, eerst: number, dan: number) {
+  const rest = glij(0, 1, t);
+  for (let i = 0; i < POSE_MAAT; i++) if (!isVoet(i)) uit[i] = meng(loop[i]!, uit[i]!, rest);
+  for (let voet = eerst, keer = 0; keer < 2; keer++, voet = dan) {
+    const deel = keer === 0 ? glij(0, 0.5, t) : glij(0.5, 1, t);
+    const hoog = keer === 0 ? 0.03 : 0.045;
+    for (let k = 0; k < 6; k++) uit[voet + k] = meng(loop[voet + k]!, uit[voet + k]!, deel);
+    uit[voet + VOET.y]! += Math.sin(Math.PI * deel) * hoog;
+  }
+}

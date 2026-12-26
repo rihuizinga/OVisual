@@ -14,6 +14,8 @@ export interface Lijnstuk {
   trap: boolean;
   /** Verdieping volgens de kaart; null als die ontbreekt. */
   niveau: number | null;
+  /** De verdieping staat niet op de kaart maar is afgeleid. */
+  geschat?: boolean;
   meters: number;
   punten: Coordinaat[];
 }

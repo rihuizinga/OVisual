@@ -1,0 +1,118 @@
+import type * as THREE from 'three';
+import { bovenstuk, sjaal } from './kleding/boven';
+import { das } from './kleding/das';
+import { gereedschap } from './kleding/gereedschap';
+import { baard, hoed } from './kleding/hoofdtooi';
+import { jas } from './kleding/jas';
+import { benen, onderstuk } from './kleding/onder';
+import { schoen } from './kleding/schoen';
+import { rugzak, schoudertas, spullen } from './kleding/spullen';
+import type { Gereedschap, Uiterlijk } from './uiterlijk';
+import { Bouwsel } from './vorm/bouwsel';
+import { haar } from './vorm/haar';
+import { hoofd } from './vorm/hoofd';
+import { hals, hand } from './vorm/lijf';
+import { DEEL } from './vorm/stof';
+import { midden, verweg } from './vorm/ver';
+
+function huid(): Bouwsel {
+  const bouw = new Bouwsel();
+  hoofd(bouw, true);
+  hals(bouw, 22, 8);
+  hand(bouw, true);
+  return bouw;
+}
+
+function losseSjaal(): Bouwsel {
+  const bouw = new Bouwsel();
+  sjaal(bouw);
+  return bouw;
+}
+
+type Soort<T> = T extends { soort: infer S } ? S : never;
+const MAKERS: Record<string, (soort: string) => Bouwsel> = {
+  huid,
+  benen,
+  spullen,
+  rugzak,
+  schoudertas,
+  midden,
+  verweg,
+  sjaal: losseSjaal,
+  das: (s) => das(s as 'stropdas' | 'sjaaltje'),
+  haar: (s) => haar(s as Exclude<Soort<Uiterlijk['haar']>, 'kaal'>),
+  baard: (s) => baard(s as 'kort' | 'vol'),
+  boven: (s) => bovenstuk(s as Soort<Uiterlijk['kleding']['boven']>),
+  jas: (s) => jas(s as Exclude<Soort<Uiterlijk['kleding']['jas']>, 'geen'>),
+  onder: (s) => onderstuk(s as Soort<Uiterlijk['kleding']['onder']>),
+  schoen: (s) => schoen(s as Soort<Uiterlijk['kleding']['schoenen']>),
+  gereedschap: (s) => gereedschap(s as Exclude<Gereedschap, 'geen'>),
+  hoed: (s) => hoed(s as Exclude<Soort<Uiterlijk['accessoires']['hoed']>, 'geen'>),
+};
+
+const gemaakt = new Map<string, THREE.BufferGeometry>();
+
+/** Vorm van een onderdeel, zoals `haar:kort`. Pas gemaakt als iemand het draagt, en daarna bewaard. */
+export function onderdeel(naam: string): THREE.BufferGeometry {
+  let vorm = gemaakt.get(naam);
+  if (!vorm) {
+    const [groep, soort = ''] = naam.split(':');
+    vorm = MAKERS[groep!]!(soort).maak();
+    gemaakt.set(naam, vorm);
+  }
+  return vorm;
+}
+
+const bloteBenen = ({ boven, onder }: Uiterlijk['kleding']) =>
+  boven.soort === 'jurk' || ['rok', 'langerok', 'kort'].includes(onder.soort);
+
+/** Wat iemand van dichtbij draagt. Een jurk heeft geen broek of rok nodig. */
+export function kiesOnderdelen({ haar: h, kleding: k, accessoires: a }: Uiterlijk): string[] {
+  return [
+    'huid',
+    `boven:${k.boven.soort}`,
+    `schoen:${k.schoenen.soort}`,
+    k.boven.soort !== 'jurk' && `onder:${k.onder.soort}`,
+    bloteBenen(k) && 'benen',
+    h.soort !== 'kaal' && `haar:${h.soort}`,
+    (h.baard === 'kort' || h.baard === 'vol') && `baard:${h.baard}`,
+    k.jas.soort !== 'geen' && `jas:${k.jas.soort}`,
+    a.hoed.soort !== 'geen' && h.soort !== 'hoofddoek' && `hoed:${a.hoed.soort}`,
+    a.tas.soort !== 'geen' && a.tas.soort,
+    a.gereedschap !== 'geen' && `gereedschap:${a.gereedschap}`,
+    a.sjaal && h.soort !== 'hoofddoek' && 'sjaal',
+    a.das.soort !== 'geen' && !a.sjaal && h.soort !== 'hoofddoek' && `das:${a.das.soort}`,
+  ].filter((naam): naam is string => typeof naam === 'string');
+}
+
+const bit = (deel: number, aan: boolean) => (aan ? 1 << deel : 0);
+export const SPULLEN = [DEEL.brilRond, DEEL.brilRecht, DEEL.koptelefoon, DEEL.stok, DEEL.telefoon, DEEL.beker, DEEL.koffer].reduce(
+  (som, deel) => som | (1 << deel),
+  0,
+);
+
+/** Bits van de onderdelen die in gedeelde vormen zitten; telefoon en beker komen erbij zodra iemand ze vasthoudt. */
+export function maakMasker({ haar: { soort }, kleding, accessoires: a }: Uiterlijk): number {
+  const los = soort === 'bob' || soort === 'lang';
+  const bol = soort === 'afro' || soort === 'krullen';
+  return (
+    bit(DEEL.brilRond, a.bril === 'rond') |
+    bit(DEEL.brilRecht, a.bril === 'recht') |
+    bit(DEEL.koptelefoon, a.koptelefoon) |
+    bit(DEEL.stok, a.stok && !a.koffer) |
+    bit(DEEL.koffer, a.koffer !== null) |
+    bit(DEEL.haarLang, los) |
+    bit(DEEL.haarBol, bol) |
+    bit(DEEL.haarKort, !los && !bol && soort !== 'kaal' && soort !== 'hoofddoek') |
+    bit(DEEL.knot, soort === 'knot' || soort === 'staart') |
+    bit(DEEL.hoofddoek, soort === 'hoofddoek') |
+    bit(DEEL.muts, a.hoed.soort !== 'geen' && soort !== 'hoofddoek') |
+    bit(DEEL.mouw, kleding.jas.soort === 'geen' || kleding.jas.soort === 'hesje' || kleding.jas.soort === 'schort') |
+    bit(DEEL.pand, kleding.jas.soort === 'mantel') |
+    bit(DEEL.rok, kleding.boven.soort === 'jurk' || kleding.onder.soort === 'rok' || kleding.onder.soort === 'langerok') |
+    bit(DEEL.uniform, kleding.jas.soort === 'uniform') |
+    bit(DEEL.dienstpet, a.hoed.soort === 'dienstpet' && soort !== 'hoofddoek') |
+    bit(DEEL.rugzak, a.tas.soort === 'rugzak') |
+    bit(DEEL.tas, a.tas.soort === 'schoudertas')
+  );
+}

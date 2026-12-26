@@ -7,7 +7,8 @@ import type { Spoorbocht } from './vorm/spoorbocht';
 /** Hoogte van het perron boven het spoor. */
 export const PERRON_HOOGTE = PERRON_Y - SPOOR_Y;
 /** Buitenkant van de bak, en hoe ver de deurvloer daar voorbij over het perron ligt. */
-const [WAND, OVER_PERRON] = [1.42, 0.55];
+export const WAND = 1.42;
+const OVER_PERRON = 0.55;
 const STUK_M = 4;
 
 export interface TreinZitplek extends Zitplek {
@@ -31,7 +32,7 @@ export interface Treinindeling {
 }
 
 /** Rekent treinmaten om; de rechte trein is er voor wie meerijdt, de gebogen voor wie op het perron staat. */
-interface Stelsel {
+export interface Stelsel {
   naar: (langs: number, opzij: number, hoogte: number) => Plaats;
   /** Terug: van een plek op de kaart naar een plek in de trein. */
   terug: (x: number, z: number) => { langs: number; opzij: number };
@@ -63,7 +64,9 @@ function omtrek({ naar }: Stelsel, van: number, tot: number, links: number, rech
   return [...rand(links), ...rand(rechts).reverse()];
 }
 
-const SOORT = { balkon: 'trein', gang: 'trein', doorgang: 'trein', deur: 'deur', trap: 'trap' } as const;
+const SOORT = {
+  balkon: 'trein', gang: 'trein', doorgang: 'trein', deur: 'deur', trap: 'trap', toilet: 'trein', toiletdeur: 'deur',
+} as const;
 
 /** De drempel: binnen de vloer van de trein, buiten het perron, met een kleine opstap ertussen. */
 function drempelhoogte(opzij: number, instap: number): number {
@@ -71,7 +74,9 @@ function drempelhoogte(opzij: number, instap: number): number {
   return instap + (PERRON_HOOGTE - instap) * deel;
 }
 
-function deurvloeren(stelsel: Stelsel, { deuren }: Treinindeling, kant: 1 | -1 | null, naam: string, open: () => boolean): Vloer[] {
+function deurvloeren(
+  stelsel: Stelsel, { deuren }: Treinindeling, kant: 1 | -1 | null, naam: string, open: (deur: number) => boolean,
+): Vloer[] {
   if (!kant) return [];
   return deuren.map(({ van, tot, onder }, i): Vloer => {
     const [binnen, buiten] = [kant * 1, kant * (WAND + OVER_PERRON)];
@@ -80,20 +85,23 @@ function deurvloeren(stelsel: Stelsel, { deuren }: Treinindeling, kant: 1 | -1 |
       soort: 'deur',
       vlak: omtrek(stelsel, van + 0.1, tot - 0.1, Math.min(binnen, buiten), Math.max(binnen, buiten)),
       hoogte: (x, z) => stelsel.spoorhoogte + drempelhoogte(stelsel.terug(x, z).opzij, onder),
-      open,
+      open: () => open(i),
     };
   });
 }
 
 /** Zet de indeling om naar vloeren, hindernissen en zitplekken voor `Navigatie`. */
 export function maakLoopdeel(
-  stelsel: Stelsel, indeling: Treinindeling, { kant, naam, open }: { kant: 1 | -1 | null; naam: string; open: () => boolean },
+  stelsel: Stelsel, indeling: Treinindeling, { kant, naam, open, toiletOpen = () => true }: {
+    kant: 1 | -1 | null; naam: string; open: (deur: number) => boolean; toiletOpen?: (toilet: number) => boolean;
+  },
 ): Loopdeel {
   const vloeren = indeling.vloeren.map((vlak, i): Vloer => ({
     id: `${naam}-${vlak.soort}-${i}`,
     soort: SOORT[vlak.soort],
     vlak: omtrek(stelsel, vlak.van, vlak.tot, vlak.links, vlak.rechts),
     hoogte: (x, z) => stelsel.spoorhoogte + (vlak.begin === vlak.eind ? vlak.begin : vloerhoogte(vlak, stelsel.terug(x, z).langs)),
+    ...(vlak.toilet !== undefined && { open: () => toiletOpen(vlak.toilet!) }),
   }));
   return {
     vloeren: [...vloeren, ...deurvloeren(stelsel, indeling, kant, naam, open)],

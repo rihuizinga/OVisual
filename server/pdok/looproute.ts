@@ -2,8 +2,8 @@ import type { Coordinaat, Looproute, Plattegrond } from '../../src/services/ov/t
 import { zelfdeSpoor } from '../../src/lib/spoor.ts';
 import { afstandKm } from '../../src/lib/afstand.ts';
 import { zoekLooproute, type Halteplek } from '../osm/looproute.ts';
-import { niveauVan, perronniveau } from '../osm/spoornummers.ts';
-import { haalPlattegrond, maakPadnet, treinsporen } from './plattegrond.ts';
+import { niveauVan } from '../osm/spoornummers.ts';
+import { haalPadnet, haalPlattegrond, treinsporen } from './plattegrond.ts';
 
 const MAX_TOT_PERRON_M = 12;
 
@@ -22,17 +22,18 @@ function dichtstbijzijndPerron(plek: Coordinaat, perrons: [number, number][][]):
   return (beste as { perron: [number, number][] } | null)?.perron ?? null;
 }
 
-function plekVan(spoor: string, { nummers, perrons }: Plattegrond): Halteplek | null {
+function plekVan(spoor: string, { nummers, perrons }: Plattegrond, perronniveau: number): Halteplek | null {
   const nummer = nummers.find((bord) => bord.soort === 'trein' && zelfdeSpoor(bord.nummer, spoor));
   if (!nummer) return null;
   const perron = dichtstbijzijndPerron(nummer.plek, perrons.filter(({ soort }) => soort === 'trein').map(({ vlak }) => vlak));
-  return perron && { ...nummer.plek, niveau: niveauVan(nummer.plek) ?? perronniveau(nummers), perron };
+  return perron && { ...nummer.plek, niveau: perronniveau < 0 ? perronniveau : (niveauVan(nummer.plek) ?? perronniveau), perron };
 }
 
 export async function haalLooproute(station: string, van: string, naar: string, zonderTrappen: boolean): Promise<Looproute | null> {
-  const plattegrond = await haalPlattegrond(station);
-  if (!plattegrond) return null;
-  const [begin, eind] = [plekVan(van, plattegrond), plekVan(naar, plattegrond)];
+  const [plattegrond, padnet] = await Promise.all([haalPlattegrond(station), haalPadnet(station)]);
+  if (!plattegrond || !padnet) return null;
+  const { net, perronniveau } = padnet;
+  const [begin, eind] = [plekVan(van, plattegrond, perronniveau), plekVan(naar, plattegrond, perronniveau)];
   if (!begin || !eind) return null;
-  return zoekLooproute(maakPadnet(plattegrond), begin, eind, zonderTrappen, treinsporen(plattegrond));
+  return zoekLooproute(net, begin, eind, zonderTrappen, treinsporen(plattegrond));
 }

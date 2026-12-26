@@ -12,8 +12,8 @@ export interface Wand {
   begin: number;
   /** Eerste en laatste rij vakken. */
   rijen: readonly [number, number];
-  /** Staat er alleen een open raster, zonder glas? */
-  open?: true;
+  /** Een top boven de gevel: `open` is alleen het raster, `dicht` heeft glas met een betegeld blok erachter. */
+  top?: 'open' | 'dicht';
 }
 
 /** Betegelde stijl of regel: een doos met zijn lange kant langs `richting` of omhoog. */
@@ -22,6 +22,8 @@ export interface Balk {
   richting: Punt;
   /** Langs de gevel, omhoog en naar binnen, in meters. */
   maat: readonly [number, number, number];
+  /** Zoveel meter hoger ligt het einde dan het begin, voor een schuine rand. */
+  stijging?: number;
 }
 
 /** Wat er achter het raster zit; de grafische kaart leest dezelfde nummers in `materialen.ts`. */
@@ -33,6 +35,10 @@ export interface Ruit {
   b: Punt;
   onder: number;
   boven: number;
+  /** Bovenkant bij `b`, als die schuin loopt. */
+  bovenB?: number;
+  /** Zoveel meter voor het gewone glas. */
+  naarVoren?: number;
   /** Kolomnummers aan het begin en het eind. */
   kolommen: readonly [number, number];
   rij: number;

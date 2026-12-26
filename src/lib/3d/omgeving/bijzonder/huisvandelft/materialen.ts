@@ -3,25 +3,29 @@ import type { Gevelstand } from '../../pand/materiaal';
 import { SNEEUW } from '../../sneeuw';
 import { GLAS_KOP, tekenGlas } from './glas';
 import { LANGS, ZONVELD } from './maten';
-import { BEELD_M, maakTegelbeeld, TEGEL_M } from './tegels';
+import { maakTegelbeeld, TEGEL_M, TEGELS_IN_BEELD } from './tegels';
 
 /** Een lamp vlak naast een muur mag geen verblindende vlek geven; zelfde regel als bij de andere gebouwen. */
 const DEMP = `#include <lights_fragment_end>
   reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(0.12));`;
 
-/** Legt de tegels op maat over elke doos: staand op de regels, liggend gestapeld op de stijlen. */
+/** Legt hele tegels over elke doos: op de regels staat één rij, op de stijlen liggen ze gestapeld. */
 const LEG_TEGELS = `#include <uv_vertex>
   #ifdef USE_INSTANCING
   {
     vec3 maat = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
     vec3 p = (position + 0.5) * maat;
-    vec2 vlak = abs(normal.y) > 0.5 ? p.xz : abs(normal.x) > 0.5 ? p.zy : p.xy;
-    if (maat.y > maat.x) vlak = vlak.yx;
+    // Een groot blok krijgt gewone rijen, anders zou één tegel meters hoog worden.
+    vec3 heel = max(vec3(1.0), floor(maat / 0.65 + 0.35)), rij = p / maat * heel;
+    vec2 vlak = maat.y > maat.x
+      ? (abs(normal.x) > 0.5 ? vec2(rij.z, p.y / LIGGEND) : abs(normal.y) > 0.5 ? rij.xz : vec2(rij.x, p.y / LIGGEND))
+      : (abs(normal.x) > 0.5 ? vec2(p.z / STAAND, rij.y) : abs(normal.y) > 0.5 ? vec2(p.x / STAAND, rij.z) : vec2(p.x / STAAND, rij.y));
     vec3 plek = instanceMatrix[3].xyz;
-    vec2 schuif = floor(fract(sin(vec2(dot(plek, vec3(12.9, 78.2, 37.7)), dot(plek, vec3(39.3, 11.1, 83.1)))) * 437.5) * vec2(32.0, 16.0));
-    vMapUv = vlak / ${BEELD_M.toFixed(2)} + schuif * vec2(${TEGEL_M.map((m) => (m / BEELD_M).toFixed(6)).join(', ')});
+    vec2 schuif = floor(fract(sin(vec2(dot(plek, vec3(12.9, 78.2, 37.7)), dot(plek, vec3(39.3, 11.1, 83.1)))) * 437.5) * AANTAL);
+    vMapUv = (vlak + schuif) / AANTAL;
   }
-  #endif`;
+  #endif`.replaceAll('LIGGEND', TEGEL_M.liggend.toFixed(2)).replaceAll('STAAND', TEGEL_M.staand.toFixed(2))
+  .replaceAll('AANTAL', TEGELS_IN_BEELD.toFixed(1));
 
 function maakTegelmateriaal(stand: Gevelstand): THREE.MeshStandardMaterial {
   const materiaal = new THREE.MeshStandardMaterial({ map: maakTegelbeeld(), roughness: 1, metalness: 0 });

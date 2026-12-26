@@ -10,15 +10,16 @@ const VER_WEG_M = 420;
 /** Eén vorm voor alle strookjes glas; `ruit` vertelt de grafische kaart kolom, hoogte, rij en soort. */
 function bouwRuiten(ruiten: readonly Ruit[], naarBuiten: number): THREE.BufferGeometry {
   const [plek, normaal, gegevens, volgorde]: [number[], number[], number[], number[]] = [[], [], [], []];
-  for (const { a, b, onder, boven, kolommen, rij, soort } of ruiten) {
+  for (const { a, b, onder, boven, bovenB = boven, naarVoren = 0, kolommen, rij, soort } of ruiten) {
     const ver = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const buiten: Punt = [-(b[1] - a[1]) / ver, (b[0] - a[0]) / ver];
     const eerste = plek.length / 3;
     // De kant van de wand maakt dat gelijke vakken op verschillende gevels toch anders zijn.
     const zaad = rij + 16 * Math.round(Math.atan2(buiten[1], buiten[0]) * 4 + 16);
-    for (const [[x, z], kolom] of [[a, kolommen[0]], [b, kolommen[1]]] as const) {
-      for (const y of [onder, boven]) {
-        plek.push(x + buiten[0] * naarBuiten, y, z + buiten[1] * naarBuiten);
+    const op = naarBuiten + naarVoren;
+    for (const [[x, z], kolom, bovenkant] of [[a, kolommen[0], boven], [b, kolommen[1], bovenB]] as const) {
+      for (const y of [onder, bovenkant]) {
+        plek.push(x + buiten[0] * op, y, z + buiten[1] * op);
         normaal.push(buiten[0], 0, buiten[1]);
         gegevens.push(kolom, y - onder, zaad, soort);
       }
@@ -36,8 +37,8 @@ function bouwBalken(balken: readonly Balk[], materiaal: THREE.Material): THREE.I
   const doos = new THREE.BoxGeometry(1, 1, 1);
   const reeks = new THREE.InstancedMesh(doos, materiaal, balken.length);
   const matrix = new THREE.Matrix4();
-  balken.forEach(({ midden, richting: [dx, dz], maat: [lang, hoog, diep] }, i) => {
-    matrix.set(dx * lang, 0, -dz * diep, midden[0], 0, hoog, 0, midden[1], dz * lang, 0, dx * diep, midden[2], 0, 0, 0, 1);
+  balken.forEach(({ midden, richting: [dx, dz], maat: [lang, hoog, diep], stijging = 0 }, i) => {
+    matrix.set(dx * lang, 0, -dz * diep, midden[0], stijging, hoog, 0, midden[1], dz * lang, 0, dx * diep, midden[2], 0, 0, 0, 1);
     reeks.setMatrixAt(i, matrix);
   });
   reeks.computeBoundingSphere();

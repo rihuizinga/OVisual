@@ -2,18 +2,17 @@ import * as THREE from 'three';
 import { maakToeval } from '@/lib/rekenen/toeval';
 
 /** Zoveel tegels passen er in het beeld, en zo groot is elke tegel in beeldpunten. */
-const [BREED, HOOG, PUNTEN_B, PUNTEN_H] = [32, 16, 16, 32];
-/** Maat van een staande tegel in meters, geschat. Het beeld bedekt dus 4,8 bij 4,8 meter. */
-export const TEGEL_M: readonly [number, number] = [0.15, 0.3];
-export const BEELD_M = BREED * TEGEL_M[0];
+const [BREED, HOOG, PUNTEN_B, PUNTEN_H] = [16, 16, 32, 32];
+export const TEGELS_IN_BEELD = BREED;
+/** Op een regel staat één rij tegels van deze breedte; op een stijl liggen tegels van deze hoogte, net zo breed als de stijl. */
+export const TEGEL_M = { staand: 0.25, liggend: 0.2 } as const;
 
 type Tint = readonly [number, number, number];
-/** Van donker naar licht blauw, zoals op de foto van de eigenaar beschreven; gewone schermkleuren, geschat. */
+/** Grijsblauw van donker naar licht, afgesteld op kleuren die op een foto bij daglicht gemeten zijn. Buren verschillen maar weinig. */
 const TINTEN: readonly (readonly [Tint, number])[] = [
-  [[34, 74, 140], 0.13], [[40, 98, 178], 0.27], [[56, 118, 196], 0.29], [[88, 146, 212], 0.17],
-  [[130, 178, 224], 0.1], [[176, 206, 234], 0.04],
+  [[68, 97, 130], 0.1], [[91, 128, 162], 0.25], [[102, 141, 175], 0.33], [[119, 156, 187], 0.22], [[139, 172, 200], 0.1],
 ];
-const VOEG: Tint = [70, 92, 134];
+const VOEG: Tint = [84, 104, 122];
 
 function kiesTint(worp: number): Tint {
   let rest = worp;
@@ -29,12 +28,12 @@ export function maakTegelbeeld(): THREE.DataTexture {
   for (let rij = 0; rij < HOOG; rij++) {
     for (let kolom = 0; kolom < BREED; kolom++) {
       const tint = kiesTint(toeval());
-      const sterkte = 0.88 + toeval() * 0.24;
+      const sterkte = 0.96 + toeval() * 0.08;
       for (let y = 0; y < PUNTEN_H; y++) {
         for (let x = 0; x < PUNTEN_B; x++) {
           const voeg = x === 0 || y === 0;
           // Glazuur loopt naar de rand toe iets lichter uit.
-          const rand = x === 1 || y === 1 || x === PUNTEN_B - 1 || y === PUNTEN_H - 1 ? 1.1 : 1;
+          const rand = x === 1 || y === 1 || x === PUNTEN_B - 1 || y === PUNTEN_H - 1 ? 1.05 : 1;
           const i = ((rij * PUNTEN_H + y) * b + kolom * PUNTEN_B + x) * 4;
           for (let k = 0; k < 3; k++) punten[i + k] = Math.min(255, voeg ? VOEG[k]! : tint[k]! * sterkte * rand);
           punten[i + 3] = voeg ? 20 : 220 + toeval() * 35;

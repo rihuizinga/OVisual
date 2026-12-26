@@ -18,27 +18,22 @@ const HULP = `
     return clamp((dik * 0.5 + pix * 0.5 - abs(x - m)) / pix, 0.0, 1.0) * min(1.0, dik / pix);
   }`;
 
-/** Woning: twee of drie ruiten; soms licht groenwit glas, soms een loggia die nog dieper ligt. */
+/** Woning: grijsgroen tot donker glas, vaak met een regel op halve hoogte; soms een loggia die nog dieper ligt. */
 const WONING = `
   void woning(vec2 m, vec2 cel, float pix, inout vec3 kleur, inout float spiegel, inout vec3 gloed) {
     float a = toeval(cel), b = toeval(cel + 37.0), c = toeval(cel + 71.0);
-    float deling = a < 0.5 ? 1.0 : 1.95;
-    float ruit = step(deling, m.x);
-    float roedes = max(max(roede(m.x, deling, 0.07, pix), roede(m.x, 0.32, 0.1, pix)), roede(m.x, ${getal(VAK_M - 0.32)}, 0.1, pix));
-    roedes = max(roedes, max(roede(m.y, 0.36, 0.1, pix), roede(m.y, 2.84, 0.1, pix)));
-    kleur = vec3(0.030, 0.062, 0.058) * (0.8 + 0.5 * toeval(cel + ruit * 5.0));
+    float deling = a < 0.6 ? -9.0 : ${getal(VAK_M / 2)}, dwars = a < 0.7 ? 1.62 : -9.0;
+    float roedes = max(roede(m.x, deling, 0.07, pix), roede(m.y, dwars, 0.08, pix));
+    roedes = max(roedes, max(roede(m.x, 0.24, 0.09, pix), roede(m.x, ${getal(VAK_M - 0.24)}, 0.09, pix)));
+    roedes = max(roedes, max(roede(m.y, 0.28, 0.09, pix), roede(m.y, 2.92, 0.09, pix)));
+    float ruit = step(deling, m.x) + 2.0 * step(dwars, m.y);
+    kleur = mix(vec3(0.030, 0.045, 0.044), vec3(0.085, 0.120, 0.112), c) * (0.85 + 0.3 * toeval(cel + ruit * 5.0));
     spiegel = 1.0;
-    if (b < 0.15) {
+    if (b < 0.12) {
       // Loggia: een open balkon binnen het raster, met een glazen hek.
       float hek = step(m.y, 1.35);
-      kleur = mix(vec3(0.20, 0.21, 0.20) * mix(0.35, 0.8, m.y / 3.2), vec3(0.10, 0.17, 0.16), hek * 0.6);
+      kleur = mix(vec3(0.15, 0.16, 0.155) * mix(0.35, 0.8, m.y / 3.2), vec3(0.08, 0.13, 0.125), hek * 0.6);
       spiegel = hek * 0.45;
-    } else if (b < 0.42 && ruit == step(0.5, c)) {
-      kleur = vec3(0.44, 0.56, 0.50);
-      spiegel = 0.25;
-    } else if (c > 0.72) {
-      // Lichte gordijnen achter het glas.
-      kleur = mix(kleur, vec3(0.27, 0.27, 0.25), 0.55 * step(m.x < deling ? 0.0 : deling + 0.5, m.x));
     }
     float aan = step(toeval(cel + 113.0), lampen * 0.55);
     vec3 lamp = mix(vec3(1.0, 0.66, 0.36), vec3(1.0, 0.82, 0.6), c);
@@ -88,11 +83,11 @@ export const GLAS_KOP = `
 
 /** Bij grote afstand tekent het glas het blauwe raster zelf: dat is de eenvoudige vorm. */
 const VER = `
-  float stijl = max(roede(m.x, 0.0, 0.6, pix), roede(m.x, ${getal(VAK_M)}, 0.6, pix));
-  float regel = max(roede(m.y, 0.0, 0.6, pix), roede(m.y, hoogte, 0.6, pix));
+  float stijl = max(roede(m.x, 0.0, 0.42, pix), roede(m.x, ${getal(VAK_M)}, 0.42, pix));
+  float regel = max(roede(m.y, 0.0, 0.48, pix), roede(m.y, hoogte, 0.48, pix));
   float raster = vRuit.w > 0.5 && vRuit.w < 1.5 ? 0.0 : max(stijl, regel);
   if (vRuit.w > 2.5 && raster < 0.5) discard;
-  kleur = mix(kleur * 0.75, vec3(0.058, 0.190, 0.52), raster);
+  kleur = mix(kleur * 0.75, vec3(0.095, 0.205, 0.355), raster);
   gloed *= 1.0 - raster;
   spiegel *= 1.0 - raster;`;
 

@@ -1,8 +1,9 @@
 import type { Pandkenmerken } from '../pand/typen';
 import { dt } from './dt';
 import type { Bijzonder, Toren } from './typen';
+import { ut } from './ut';
 
-const ALLES: readonly Bijzonder[] = [dt];
+const ALLES: readonly Bijzonder[] = [dt, ut];
 
 /** Uiterlijk van bekende gebouwen, op nummer in de Basisregistratie Adressen en Gebouwen. */
 export const BEKENDE_PANDEN: Pandkenmerken = Object.assign({}, ...ALLES.map(({ panden }) => panden)) as Pandkenmerken;

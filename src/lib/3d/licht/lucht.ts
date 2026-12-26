@@ -27,8 +27,12 @@ const FRAGMENT = `
     vec3 r = normalize(vRichting);
     float h = max(r.y, 0.0);
     vec3 kleur = mix(horizon, boven, smoothstep(0.0, 0.45, h));
-    vec2 cel = floor(r.xz / (r.y + 0.4) * 120.0);
-    kleur += step(0.9975, rand(cel)) * smoothstep(0.15, 0.5, h) * 0.8 * sterren;
+    // Kleine ronde sterren: elk op een eigen plek in zijn vak, met een eigen helderheid.
+    vec2 hemel = r.xz / (r.y + 0.4) * 120.0, cel = floor(hemel);
+    float ster = rand(cel + 7.0);
+    vec2 midden = 0.3 + 0.4 * vec2(rand(cel + 19.0), rand(cel + 43.0));
+    float punt = smoothstep(0.24, 0.04, length(hemel - cel - midden));
+    kleur += step(0.9965, rand(cel)) * punt * (0.12 + 0.75 * ster * ster * ster) * smoothstep(0.12, 0.5, h) * sterren;
     float bijZon = max(dot(r, zon), 0.0);
     kleur += licht * zonZichtbaar * (pow(bijZon, 24.0) * 0.25 + smoothstep(0.9995, 0.9998, bijZon) * 6.0);
     vec2 vlak = r.xz / (h + 0.18);

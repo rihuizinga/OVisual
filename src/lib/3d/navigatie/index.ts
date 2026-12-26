@@ -5,5 +5,8 @@ export { beginRoute, type Loper, type Voortgang } from './lopers/loper';
 export { volgRoute } from './lopers/volgRoute';
 export type { Traptreden } from './treden';
 export { hoogteVanNiveau, hoogteVanPerron, hoogteVanSpoor } from './vloeren/hoogte';
+export { TRAMOVERSTEEK } from './vloeren/oversteken';
+export { straatVloeren, type Straatkaart } from './vloeren/straatvloeren';
+export { voegRustigToe } from './vloeren/rustigToevoegen';
 export { vloerenVanPlattegrond, type Stationstrap, type Stationsvloeren } from './vloeren/vloerenVanPlattegrond';
 export { routeMetReden, type GeenRoute, type Routeantwoord } from './uitleg';

@@ -10,8 +10,8 @@ const SCHADUW = kleur('#313230');
 
 /** Lijst om een raam: een ronde rubberen rand, met een lichte sierrand eromheen die iets naar voren komt. */
 function raamlijst(uit: Bouwer, omtrek: Omtrek, raam: Raam, kant: number) {
-  const ringen = [[-0.008, 0.004], [0.02, 0.016], [0.045, 0.016], [0.06, 0.002]] as const;
-  const tinten = [RUBBER, LIJST, LIJST];
+  const ringen = [[-0.002, -0.03], [-0.001, 0.014], [0.02, 0.016], [0.045, 0.016], [0.06, 0.002]] as const;
+  const tinten = [RUBBER, RUBBER, LIJST, LIJST];
   const punten = ringen.map(([extra, diep]) =>
     randpunten(raam, extra, 6).map(([langs, h]) => [langs, h, kant * (omtrek.breedte(langs, h) - diep)] as const));
   for (let r = 1; r < punten.length; r++) {

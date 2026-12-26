@@ -65,7 +65,7 @@ vFragDepth = 1.0 + dichter.w;
 #endif
 `;
 
-const begin = (schaduw: boolean) => `void main() {\nvervormMens(${schaduw});`;
+const BEGIN = 'void main() {\nvervormMens();';
 const zetPlek = '#include <begin_vertex>\ntransformed = mensPlek;';
 
 /** Eén materiaal voor iedereen; de verschillen staan in de bladen. */
@@ -74,7 +74,7 @@ export function maakMateriaal(gedeeld: Gedeeld): THREE.MeshStandardMaterial {
   materiaal.onBeforeCompile = (schilder: Schilder) => {
     Object.assign(schilder.uniforms, gedeeld);
     schilder.vertexShader = schilder.vertexShader
-      .replace('void main() {', `${VERVORM}\n${begin(false)}`)
+      .replace('void main() {', `${VERVORM}\n${BEGIN}`)
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = mensRichting;')
       .replace('#include <begin_vertex>', zetPlek)
       .replace('#include <logdepthbuf_vertex>', NAAR_VOREN);
@@ -94,7 +94,7 @@ export function maakSchaduwmateriaal(gedeeld: Gedeeld): THREE.MeshDepthMaterial 
   materiaal.onBeforeCompile = (schilder: Schilder) => {
     Object.assign(schilder.uniforms, gedeeld);
     schilder.vertexShader = schilder.vertexShader
-      .replace('void main() {', `${VERVORM}\n${begin(true)}`)
+      .replace('void main() {', `${VERVORM}\n${BEGIN}`)
       .replace('#include <begin_vertex>', zetPlek);
   };
   materiaal.customProgramCacheKey = () => 'personageschaduw';

@@ -13,6 +13,7 @@ import type {
   Taak,
   Verhuisd,
   Verslag,
+  Wensenlijst,
 } from '../typen.ts';
 import { kortLaatje, kortProblemen, kortTaak, laatsteTaken, laatsteVerslagen } from './inkorten.ts';
 
@@ -36,6 +37,7 @@ export interface Vers {
   /** Ontbreekt in pakketjes van voor de prioriteiten. */
   prio?: Prio[];
   overzicht?: Overzicht;
+  wensen?: Wensenlijst;
   computer?: Computer;
   eigen?: Verhuisd[];
   nagekeken?: Nakijkwerk[];
@@ -94,6 +96,7 @@ function pak(stand: Stand, [gebeurtenissen, opgelost, verslagen, bestanden, boek
     verslagen: laatsteVerslagen(stand.verslagen, verslagen),
     prio: stand.prio,
     ...(stand.overzicht && { overzicht: stand.overzicht }),
+    ...(stand.wensen && { wensen: stand.wensen }),
     ...(stand.nagekeken && { nagekeken: stand.nagekeken }),
     ...(stand.computer && { computer: stand.computer }),
     ...(stand.eigen && { eigen: stand.eigen }),
@@ -156,6 +159,7 @@ export function voegSamen(oud: Stand, vers: Vers): Stand {
     controle: vers.controle,
     prio: vers.prio ?? oud.prio,
     overzicht: vers.overzicht ?? oud.overzicht,
+    wensen: vers.wensen ?? oud.wensen,
     computer: vers.computer ?? oud.computer,
     eigen: vers.eigen ?? oud.eigen,
     nagekeken: vers.nagekeken ?? oud.nagekeken,

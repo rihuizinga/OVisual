@@ -212,6 +212,9 @@ export class Winkelstaat {
     return 'open';
   }
 
+  /** Jij staat nog aan de toonbank: de volgende blijft dan even in de rij, anders staat die door je heen. */
+  versperd = false;
+
   poortOpen(): boolean {
     return !this.heeftPoort || this.poortNog > 0;
   }

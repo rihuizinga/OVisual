@@ -63,45 +63,65 @@ export function tekenPerronscherm(stift: Stift, spoor: string, regels: readonly 
   stift.restore();
 }
 
+const [REGEL_PX, REGELS, KOP_PX] = [66, 7, 60];
+/** Om en om licht- en middenblauw, zoals het echte bord. */
+const BANDEN = ['#1f5fbf', '#17479b'] as const;
+
+function tekenRegel(stift: Stift, regel: Schermregel, y: number) {
+  tekst(stift, klok(regel.gepland), 20, y + 45, [700, 38]);
+  const later = minutenTussen(regel.gepland, regel.verwacht);
+  if (later > 0) tekst(stift, `+${later}`, 130, y + 44, [700, 28], '#ffd6d1');
+  tekst(stift, regel.treinsoort, 196, y + 43, [600, 25], WIT, 128);
+  const onder = regel.melding ?? (regel.via.length > 0 ? `via ${regel.via.map(zuiver).join(', ')}` : '');
+  tekst(stift, zuiver(regel.bestemming), 338, y + (onder ? 34 : 45), [700, 34], WIT, 500);
+  tekst(stift, onder, 338, y + 57, [500, 20], regel.melding ? '#ffd6d1' : '#dbe6fa', 500);
+  stift.fillStyle = WIT;
+  stift.fillRect(872, y + 7, 72, REGEL_PX - 14);
+  stift.textAlign = 'center';
+  tekst(stift, regel.spoor, 908, y + 47, [700, 40], '#0b2f7a', 64);
+  stift.textAlign = 'left';
+}
+
+/** Witte strook onderaan met de eerste storing die in de gegevens staat; zonder storing blijft hij weg. */
+function tekenStoring(stift: Stift, regels: readonly Schermregel[]) {
+  const regel = regels.find(({ melding }) => melding);
+  if (!regel) return;
+  const y = KOP_PX + REGELS * REGEL_PX;
+  stift.fillStyle = '#ffffff';
+  stift.fillRect(0, y, 960, 560 - y);
+  stift.fillStyle = '#ffc917';
+  stift.beginPath();
+  for (const [px, py] of [[28, y + 4], [44, y + 33], [12, y + 33]] as const) stift.lineTo(px, py);
+  stift.fill();
+  tekst(stift, '!', 25, y + 31, [700, 24], '#14213d');
+  const over = `${klok(regel.gepland)} ${zuiver(regel.bestemming)}: ${regel.melding}`;
+  tekst(stift, over, 58, y + 27, [600, 22], '#14213d', 880);
+}
+
 /** Groot bord in de hal met alle treinen. Vak van 960 bij 560. */
 export function tekenHalbord(stift: Stift, alle: readonly Schermregel[] | null, nu: number) {
   stift.save();
   stift.textBaseline = 'alphabetic';
-  stift.fillStyle = '#0b3b91';
+  stift.fillStyle = '#0b2f7a';
   stift.fillRect(0, 0, 960, 560);
   stift.textAlign = 'left';
-  tekst(stift, 'Vertrek', 26, 56, [700, 44]);
-  tekst(stift, 'Departures', 210, 56, [500, 30], '#b9c6ea');
+  tekst(stift, 'Vertrek', 20, 44, [700, 38]);
+  tekst(stift, 'Departures', 178, 44, [500, 27], '#b9c6ea');
   stift.textAlign = 'right';
-  tekst(stift, klok(new Date(nu).toISOString()), 934, 58, [700, 48]);
+  tekst(stift, klok(new Date(nu).toISOString()), 940, 46, [700, 42]);
   stift.textAlign = 'left';
-  stift.fillStyle = DONKER;
-  stift.fillRect(12, 78, 936, 470);
   const regels = alle ?? [];
+  for (let i = 0; i < REGELS; i++) {
+    stift.fillStyle = BANDEN[i % 2]!;
+    stift.fillRect(0, KOP_PX + i * REGEL_PX, 960, REGEL_PX);
+  }
   if (regels.length === 0) {
     stift.textAlign = 'center';
     tekst(stift, legeMelding(alle), 480, 330, [600, 60], WIT, 880);
     stift.textAlign = 'left';
   }
-  regels.slice(0, 7).forEach((regel, i) => {
-    const y = 78 + i * 67;
-    if (i % 2 === 1) {
-      stift.fillStyle = '#13225a';
-      stift.fillRect(12, y, 936, 67);
-    }
-    tekst(stift, klok(regel.gepland), 28, y + 46, [600, 38]);
-    const later = minutenTussen(regel.gepland, regel.verwacht);
-    if (later > 0) tekst(stift, `+${later}`, 138, y + 46, [600, 30], ROOD);
-    tekst(stift, zuiver(regel.bestemming), 210, y + 34, [600, 34], WIT, 440);
-    const onder = regel.melding ?? (regel.via.length > 0 ? `via ${regel.via.map(zuiver).join(', ')}` : '');
-    tekst(stift, onder, 210, y + 59, [500, 20], regel.melding ? ROOD : '#b9c6ea', 440);
-    tekst(stift, regel.treinsoort, 670, y + 46, [500, 28], WIT, 170);
-    stift.fillStyle = WIT;
-    stift.fillRect(866, y + 9, 66, 50);
-    stift.textAlign = 'center';
-    tekst(stift, regel.spoor, 899, y + 48, [700, 40], '#0b3b91', 60);
-    stift.textAlign = 'left';
-  });
+  regels.slice(0, REGELS).forEach((regel, i) => tekenRegel(stift, regel, KOP_PX + i * REGEL_PX));
+  tekenStoring(stift, regels);
   stift.restore();
 }
 

@@ -81,12 +81,17 @@ describe('dingen aanraken in de winkel', () => {
   });
 
   it('aan de balie eerst betalen en dan ophalen', () => {
-    const { staat, doe, kan, gekregen } = open('koffie', 14, 6);
+    const { staat, zoek, doe, kan, gekregen } = open('koffie', 14, 6);
     doe('kassa-0', 'bestel-cappuccino');
     doe('kassa-0', 'afrekenen');
     doe('kassa-0', 'pas', 3);
     expect(kan('ophalen')).toEqual([]);
+    // De toonbank wijst je nu naar het afhaalpunt en laat niet weer de hele kaart zien.
+    expect(kan('kassa-0')).toEqual(['afhalen']);
+    expect(zoek('kassa-0').reden!()).toBe('Je bestelling wordt gemaakt');
+    expect(zoek('kassa-0').sta!()).toEqual(zoek('ophalen').sta!());
     for (let i = 0; i < 150; i++) staat.tik(0.1);
+    expect(kan('kassa-0')).toEqual(['pak']);
     expect(gekregen).toEqual([]);
     doe('ophalen', 'pak');
     expect(gekregen).toEqual(['cappuccino']);
@@ -96,7 +101,7 @@ describe('dingen aanraken in de winkel', () => {
     const { staat, doe, gekregen, gezegd } = open('koffie', 14, 6, 0);
     doe('kassa-0', 'bestel-cappuccino');
     doe('kassa-0', 'afrekenen');
-    expect(gezegd).toEqual(['bestellen', 'tasVol']);
+    expect(gezegd).toEqual(['bestellen', 'Cappuccino besteld. Je kunt nu afrekenen.', 'tasVol']);
     expect(staat.kassas[0]!.stand().fase).not.toBe('betalen');
     expect(gekregen).toEqual([]);
   });

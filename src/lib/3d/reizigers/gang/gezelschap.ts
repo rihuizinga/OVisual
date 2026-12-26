@@ -2,6 +2,7 @@ import type { RustigeNavigatie } from '../../navigatie';
 import type { Plaats } from '../../wereld/typen';
 import { loopRoute, schuifLangs } from './losmaken';
 import { draai, tempoOp, volg, type Loopwereld } from './lopen';
+import { wachtNaPoort, wegDoorPoort } from './poortjes';
 import { vindTrapTerug } from './trapfout';
 import type { Gezelschap, Reiziger } from '../typen';
 
@@ -95,22 +96,38 @@ function isWeerBij({ loper: { plek } }: Reiziger, { loper: { plek: daar } }: Rei
   return ver(navigatie.stap(plek, daar.x - plek.x, daar.z - plek.z), daar) < 0.1;
 }
 
+/** Loopt een eigen route tot die weer bij de anderen is. Geeft waar zolang dat bezig is. */
+function loopZelf(lid: Reiziger, eerste: Reiziger, sec: number, wereld: Loopwereld): boolean {
+  const { loper } = lid;
+  if (wachtNaPoort(loper, eerste.loper)) {
+    [loper.vx, loper.vz, loper.stil] = [0, 0, 0];
+    return true;
+  }
+  loper.tempo = tempoOp(lid, wereld.navigatie) * 1.25;
+  lid.fase = 'loopt';
+  const bijPoort = loper.poort || eerste.loper.poort || wereld.poortjes.tussen(loper.plek, eerste.loper.plek);
+  const klaar = vindTrapTerug(lid, wereld.navigatie) === 'verdwaald' || (!bijPoort && isWeerBij(lid, eerste, wereld.navigatie))
+    || loopRoute(loper, sec, wereld) !== 'onderweg';
+  if (klaar) [lid.haaltIn, lid.kwijt] = [false, 0];
+  return !klaar;
+}
+
 /** Wie de anderen kwijt is, loopt er langs een eigen route heen. Geeft waar zolang dat bezig is. */
 function haalIn(lid: Reiziger, eerste: Reiziger, sec: number, wereld: Loopwereld): boolean {
-  const { navigatie, wegwijzer } = wereld;
-  if (lid.haaltIn) {
-    lid.loper.tempo = tempoOp(lid, navigatie) * 1.25;
-    lid.fase = 'loopt';
-    const kwijt = vindTrapTerug(lid, navigatie) === 'verdwaald';
-    const klaar = kwijt || (!lid.loper.poort && isWeerBij(lid, eerste, navigatie)) || loopRoute(wereld, lid.loper, sec) !== 'onderweg';
-    if (klaar) [lid.haaltIn, lid.kwijt] = [false, 0];
-    return !klaar;
+  const { wegwijzer, poortjes } = wereld;
+  if (lid.haaltIn) return loopZelf(lid, eerste, sec, wereld);
+  const doorPoort = wegDoorPoort(lid.loper, eerste.loper);
+  if (doorPoort) {
+    volg(lid, doorPoort);
+    return (lid.haaltIn = true);
   }
+  const gescheiden = poortjes.tussen(lid.loper.plek, eerste.loper.plek);
+  if (gescheiden) lid.loper.vx = lid.loper.vz = 0;
   const weg = ver(lid.loper.plek, eerste.loper.plek) + Math.abs(lid.loper.plek.y - eerste.loper.plek.y);
   const haakt = lid.fase === 'loopt' && lid.loper.stil > BEZET_SEC;
   const raaktAchter = weg > KWIJT_M && (lid.loper.stil > 0 || weg > KWIJT_M * 2);
-  lid.kwijt = haakt || raaktAchter ? lid.kwijt + sec : Math.min(0, lid.kwijt + sec);
-  if (lid.kwijt < KWIJT_SEC) return false;
+  lid.kwijt = haakt || raaktAchter || (gescheiden && !eerste.loper.poort) ? lid.kwijt + sec : Math.min(0, lid.kwijt + sec);
+  if (lid.kwijt < KWIJT_SEC) return gescheiden;
   // Even wachten met opnieuw vragen: het antwoord kan een paar tellen duren.
   lid.kwijt = -KWIJT_SEC;
   const { gezelschap } = lid;
@@ -119,7 +136,7 @@ function haalIn(lid: Reiziger, eerste: Reiziger, sec: number, wereld: Loopwereld
     volg(lid, route);
     lid.haaltIn = true;
   });
-  return false;
+  return gescheiden;
 }
 
 /** Iedereen behalve de eerste: meelopen, en bij het stilstaan naar elkaar toe draaien. */
@@ -127,7 +144,7 @@ export function volgEerste({ leden }: Gezelschap, sec: number, wereld: Loopwerel
   const eerste = leden[0]!;
   laatKruimel(eerste);
   leden.forEach((lid, nummer) => {
-    if (nummer === 0 || haalIn(lid, eerste, sec, wereld)) return;
+    if (nummer === 0 || lid.rit || haalIn(lid, eerste, sec, wereld)) return;
     loopMee(lid, doelVan(eerste, lid, nummer, leden.length, wereld.navigatie), sec, wereld.navigatie);
     if (lid.fase === 'loopt') return;
     const { plek } = eerste.loper;

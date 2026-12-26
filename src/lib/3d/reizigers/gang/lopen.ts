@@ -1,10 +1,11 @@
 import { klem, kortsteDraai, vloeiend, meng } from '@/lib/rekenen/getal';
 import type { Toeval } from '@/lib/rekenen/toeval';
-import { beginRoute, type Drukte, type Lift, type Omstander, type Poorten, type RustigeNavigatie } from '../../navigatie';
+import { beginRoute, type Drukte, type Lift, type Omstander, type RustigeNavigatie } from '../../navigatie';
 import { DUUR } from '../../personage/beweging/overgang';
 import type { Plaats } from '../../wereld/typen';
 import { kiesGebaar } from './gebaren';
 import { loopRoute } from './losmaken';
+import type { Poortjes } from './poortjes';
 import type { Plekken } from '../plek/plekken';
 import type { Gezelschap, Reiziger, Stap } from '../typen';
 import { vindTrapTerug, wegVanTrap } from './trapfout';
@@ -14,8 +15,7 @@ export interface Loopwereld {
   navigatie: RustigeNavigatie;
   drukte: Drukte;
   liften: readonly Lift[];
-  /** De rij en de kaartlezers bij de poortjes; zonder staan de poortjes voor iedereen open. */
-  poorten?: Poorten | undefined;
+  poortjes: Poortjes;
   wegwijzer: Wegwijzer;
   plekken: Plekken;
   toeval: Toeval;
@@ -75,7 +75,9 @@ function vraagWeg(r: Reiziger, stap: Stap, wereld: Loopwereld) {
 
 export function volg(r: Reiziger, route: readonly Plaats[]) {
   const { plek, hoek } = r.loper;
-  r.loper = { ...beginRoute(plek, route, r.tempo, hoek, { zonderTrappen: r.metLift, metKaart: true }), omwegen: GEEN_EIGEN_OMWEG };
+  // Dezelfde loper houden: een poortje onthoudt voor wie het openstaat.
+  const wensen = { zonderTrappen: r.metLift, metKaart: true };
+  Object.assign(r.loper, beginRoute(plek, route, r.tempo, hoek, wensen), { omwegen: GEEN_EIGEN_OMWEG });
   r.fase = 'loopt';
 }
 
@@ -111,8 +113,10 @@ function zonderEigen(drukte: Drukte, { leden }: Gezelschap): Drukte {
 
 function loop(r: Reiziger, stap: Stap, sec: number, wereld: Loopwereld) {
   const { navigatie } = wereld;
-  const drukte = r.gezelschap ? zonderEigen(wereld.drukte, r.gezelschap) : wereld.drukte;
-  r.loper.tempo = tempoOp(r, navigatie) * (r.gezelschap ? wachtOpAnderen(r, r.gezelschap) : 1);
+  // Door de deur van een trein gaat ieder voor zich.
+  const samen = r.rit ? null : r.gezelschap;
+  const drukte = samen ? zonderEigen(wereld.drukte, samen) : wereld.drukte;
+  r.loper.tempo = tempoOp(r, navigatie) * (samen ? wachtOpAnderen(r, samen) : 1);
   if (navigatie.vloerBij(r.loper.plek)?.stroom) r.loper.terug = false;
   if (!r.loper.lift && vindTrapTerug(r, navigatie) === 'verdwaald') return vraagWeg(r, stap, wereld);
   const eraf = r.loper.lift || r.omweg ? null : wegVanTrap(r.loper, navigatie);
@@ -120,7 +124,7 @@ function loop(r: Reiziger, stap: Stap, sec: number, wereld: Loopwereld) {
     volg(r, [r.loper.plek, eraf]);
     r.omweg = true;
   }
-  const voortgang = loopRoute(wereld, r.loper, sec, drukte);
+  const voortgang = loopRoute(r.loper, sec, { ...wereld, drukte });
   if (r.omweg && voortgang !== 'onderweg') {
     r.omweg = false;
     return vraagWeg(r, stap, wereld);
@@ -185,7 +189,7 @@ export function leef(r: Reiziger, sec: number, wereld: Loopwereld, ik: Plaats): 
 }
 
 /** Zet om hoe iemand beweegt naar hoe die eruitziet. `van` is waar iemand net nog was. */
-export function werkHoudingBij(r: Reiziger, van: Plaats, sec: number, navigatie: RustigeNavigatie) {
+export function werkHoudingBij(r: Reiziger, van: Plaats, sec: number, { navigatie, poortjes }: Loopwereld) {
   const { loper: { plek, hoek }, stap, houding, zit } = r;
   const vloer = navigatie.vloerBij(plek);
   const [mx, mz] = vloer?.stroom ?? [0, 0];
@@ -198,9 +202,10 @@ export function werkHoudingBij(r: Reiziger, van: Plaats, sec: number, navigatie:
     x: meng(plek.x, stoel.x, deel), y: plek.y, z: meng(plek.z, stoel.z, deel), hoek,
     snelheid: loopt ? Math.min(tempo, r.tempo * 1.3) : 0,
     zit: zit > 0 && r.nog > 0,
-    gebaar: loopt ? 'lopen' : r.gebaar === 'lopen' ? 'staan' : r.gebaar,
+    gebaar: loopt ? 'lopen' : r.gebaar === 'lopen' || r.loper.poort ? 'staan' : r.gebaar,
     blik: loopt ? 0 : houding.blik,
     reik: r.fase === 'is er' ? stap?.reik : undefined,
+    lezer: poortjes.lezer(r.loper),
     trap: trap ?? undefined,
   });
 }

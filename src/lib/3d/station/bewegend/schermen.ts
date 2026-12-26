@@ -5,6 +5,7 @@ import type { Bouwplaats, Laag } from '../basis/bouwplaats';
 import { Oppervlak } from '../basis/oppervlak';
 import { rechthoek } from '../basis/stelsel';
 import type { Stift } from '../basis/tekenvel';
+import { laatSneeuwen } from '../winter/schermsneeuw';
 
 const PERRON_PX = [960, 288] as const;
 const HAL_PX = [960, 560] as const;
@@ -106,16 +107,18 @@ export function maakSchermen(plaats: Bouwplaats, aantalSporen: number) {
       plaats.hindernis(vlak(0, 1.75, 0.15), y + 2.05, y + 4.12);
     },
     zetVertrekken: (regels: readonly Schermregel[]) => blad.zet(regels),
-    /** Maakt de vlakken en houdt de klok op de schermen bij. */
-    bouw() {
+    /** Maakt de vlakken en houdt de klok op de schermen bij. In de winter valt er sneeuw over. */
+    bouw(sneeuw: { rustig: boolean } | null = null) {
       const materiaal = schermmateriaal(blad.beeld, 0.85);
-      const ververs = () => {
+      const val = sneeuw ? laatSneeuwen(materiaal, [blad.vel.breed, blad.vel.hoog]) : null;
+      const ververs = (sec: number) => {
+        if (val && !sneeuw?.rustig) val.value += sec;
         const nu = Math.floor(Date.now() / 60_000);
         if (nu !== minuut) blad.teken();
         minuut = nu;
       };
       // Meteen tekenen: anders is het bord zwart tot de wereld het station voor het eerst ververst.
-      ververs();
+      ververs(0);
       for (const laag of ['boven', 'onder'] as const) {
         if (vlakken[laag].leeg) continue;
         plaats.bewegers.push({ laag, groep: new THREE.Mesh(vlakken[laag].bouw(), materiaal), vanBuiten: 24, ververs });

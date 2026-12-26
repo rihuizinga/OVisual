@@ -7,32 +7,34 @@ import { licht } from '../onderdelen/verven';
 import { legGeleidelijn } from '../onderdelen/geleiding';
 import { balustrade } from '../onderdelen/hek';
 import { POORTVLOEREN } from './doorgangen';
+import { DRAAIGATEN } from './ingang/draaideur/maten';
 import { HAL, HAL_Y, liftgat, NOORD_U, PLAFOND_Y, SCHACHT_V, TUSSEN_Y, TUSSENVLOER, VIDE, VLOERDIK_Y, ZUID_U } from './plan';
 
-const RAND: Verf = { kleur: '#e6e7e4', ruw: 0.5 };
+const RAND: Verf = { kleur: '#97948c', ruw: 0.6 };
 
+const paren = (lijn: readonly Punt[]) => [lijn, lijn.map(([v, u]): Punt => [-v, u])];
 /** Hekken rond de vide; open bij de roltrappen, de trappen en de liften. */
+export const VIDEHEKKEN: readonly (readonly Punt[])[] = ([
+  [
+    [2.35, NOORD_U],
+    [3.6, NOORD_U],
+    [3.6, -12.1],
+  ],
+  [
+    [6.4, -12.1],
+    [6.4, NOORD_U],
+    [12.2, NOORD_U],
+    [12.2, 3.05],
+  ],
+  [
+    [12.2, 5.35],
+    [12.2, 11],
+    [0, 11],
+  ],
+] satisfies Punt[][]).flatMap(paren);
+
 function hekken(plaats: Bouwplaats) {
-  const paren = (lijn: readonly Punt[]) => [lijn, lijn.map(([v, u]): Punt => [-v, u])];
-  const boven: Punt[][] = [
-    [
-      [2.35, NOORD_U],
-      [3.6, NOORD_U],
-      [3.6, -12.1],
-    ],
-    [
-      [6.4, -12.1],
-      [6.4, NOORD_U],
-      [12.2, NOORD_U],
-      [12.2, 3.05],
-    ],
-    [
-      [12.2, 5.35],
-      [12.2, 11],
-      [0, 11],
-    ],
-  ];
-  for (const lijn of boven.flatMap(paren)) balustrade(plaats, lijn, HAL_Y);
+  for (const lijn of VIDEHEKKEN) balustrade(plaats, lijn, HAL_Y);
   plaats.laag = 'onder';
   const tussen: Punt[][] = [
     [
@@ -77,7 +79,8 @@ function vloerrand(plaats: Bouwplaats, omtrek: readonly Punt[], boven: number, o
 function halvloer(plaats: Bouwplaats, panden: readonly Punt[][]) {
   plaats.vlak('hal').vlak(HAL, HAL_Y + 0.025, [VIDE]);
   vloerrand(plaats, VIDE, HAL_Y + 0.02, VLOERDIK_Y);
-  plaats.vloer({ id: 'hal', soort: 'hal', laag: 'steen', vlak: HAL, gaten: [VIDE, ...POORTVLOEREN, ...panden], hoogte: () => HAL_Y });
+  const gaten = [VIDE, ...POORTVLOEREN, ...DRAAIGATEN, ...panden];
+  plaats.vloer({ id: 'hal', soort: 'hal', laag: 'steen', vlak: HAL, gaten, hoogte: () => HAL_Y });
 }
 
 function tussenvloer(plaats: Bouwplaats) {

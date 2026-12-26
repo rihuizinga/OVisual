@@ -1,13 +1,16 @@
 import * as THREE from 'three';
 import { zetGloed } from '@/lib/3d/licht/lampen';
 import { filmischeSfeer } from '@/lib/3d/licht/sfeer';
-import { maakNavigatie } from '@/lib/3d/navigatie';
+import { maakNavigatie, type RustigeNavigatie } from '@/lib/3d/navigatie';
 import { maakGrond } from '@/lib/3d/omgeving/grond';
 import { maakToneel } from '@/lib/3d/omgeving/toneel';
 import { maakReizigers } from '@/lib/3d/reizigers';
 import { bouwStationswereld } from '@/lib/3d/station/bouwStationswereld';
-import type { Stationsplek } from '@/lib/3d/station/typen';
+import type { Stationsplek, Stationswereld } from '@/lib/3d/station/typen';
 import { maakToeval } from '@/lib/rekenen/toeval';
+import { maakHalte, type Halte } from '@/lib/3d/wereld/halte/halte';
+import type { Plattegrond } from '@/services/ov/types';
+import { ovService } from '@/services/ov/ovService';
 import { haalPlattegrond, haalVoorzieningen } from '../hulp/plattegrondbron';
 
 type Drie = [number, number, number];
@@ -50,15 +53,43 @@ function stoepen(plekken: readonly Stationsplek[]) {
   });
 }
 
+function zetSfeer(toneel: ReturnType<typeof maakToneel>, station: Stationswereld) {
+  toneel.zetOndergronds(true);
+  const sfeer = filmischeSfeer({ hoogte: 18, azimut: 215 }, null);
+  toneel.zetHemel(sfeer);
+  toneel.zetLicht(sfeer, false);
+  zetGloed(toneel.scene, 1);
+  station.zetLampen(sfeer.lampen);
+  Object.assign(toneel.camera, { near: 0.1, fov: 62 }).updateProjectionMatrix();
+  toneel.bediening.maxPolarAngle = Math.PI - 0.02;
+}
+
+const zetHalte = (station: Stationswereld, navigatie: RustigeNavigatie, plattegrond: Plattegrond) => maakHalte({
+  station, navigatie, plattegrond, loop: () => {}, bijBericht: () => {},
+  haalTrein: ({ rit, gepland }) => ovService.treinOpPerron(rit, 'DT', gepland),
+});
+
+/** De treinen van nu, met alle tijden zo verschoven dat de eerste op dit spoor over `sec` seconden vertrekt. */
+async function laatRijden(halte: Halte, spoor: string, vertrekOm: number) {
+  const alle = await ovService.vertrekken('DT');
+  const eerste = alle.find((een) => een.spoor === spoor && !een.vervalt);
+  if (!eerste) throw new Error(`Er gaat nu geen trein van spoor ${spoor}`);
+  const verschil = vertrekOm - Date.parse(eerste.verwacht);
+  const tijden = alle.map((een) => ({ ...een, verwacht: new Date(Date.parse(een.verwacht) + verschil).toISOString() }));
+  halte.zetVertrekken(tijden);
+  return tijden.flatMap(({ spoor: nummer, ...een }) => (nummer ? [{ ...een, spoor: nummer }] : []));
+}
+
 /**
  * Reizigers in station Delft: /proef.html?stuk=reizigers&plek=hal&uur=8
+ * `trein=150&spoor=1` laat de echte treinen rijden; de eerste op dat spoor vertrekt over zoveel seconden.
  * `hand=1` zet de tijd stil tot je `proef.speel(seconden)` aanroept; `proef.meet()` geeft rekentijd en tekenwerk.
  */
 export async function toon(canvas: HTMLCanvasElement) {
   const vraag = new URLSearchParams(location.search);
   await document.fonts.ready;
   const [kaart, voorzieningen] = await Promise.all([haalPlattegrond('DT'), haalVoorzieningen('DT')]);
-  const station = bouwStationswereld(kaart, 'DT', { voorzieningen })!;
+  const station = bouwStationswereld(kaart, 'DT', { voorzieningen, poortjesDicht: true })!;
   const navigatie = maakNavigatie(station);
   navigatie.voegToe({ vloeren: stoepen(station.plekken) });
   // Op de kijkplek beginnen, zodat de mensen om je heen staan.
@@ -74,11 +105,15 @@ export async function toon(canvas: HTMLCanvasElement) {
     },
   });
   const uur = Number(vraag.get('uur') ?? 8);
+  let tijd = new Date(2026, 11, 28, uur, 15).getTime();
+  const halte = vraag.has('trein') ? zetHalte(station, navigatie, kaart) : null;
   const reizigers = maakReizigers({
-    station, navigatie, ik, camera: toneel.camera, toeval: maakToeval(Number(vraag.get('zaad') ?? 5)),
-    nu: () => new Date(2026, 11, 28, uur, 15).getTime(), rustig: vraag.has('rustig'),
+    station, navigatie, ik, treinen: halte?.treinen, camera: toneel.camera, toeval: maakToeval(Number(vraag.get('zaad') ?? 5)),
+    nu: () => tijd, rustig: vraag.has('rustig'),
   });
   function stap(sec: number) {
+    tijd += sec * 1000;
+    halte?.ververs(sec, tijd, ik, toneel.camera.position, reizigers.bijTreinen());
     station.ververs(sec, ik);
     navigatie.werk(4);
     const klok = performance.now();
@@ -86,14 +121,11 @@ export async function toon(canvas: HTMLCanvasElement) {
     return performance.now() - klok;
   }
   toneel.scene.add(maakGrond(kaart.station, station.gaten, toneel.vraagBeeld).groep, station.groep, reizigers.groep);
-  toneel.zetOndergronds(true);
-  const sfeer = filmischeSfeer({ hoogte: 18, azimut: 215 }, null);
-  toneel.zetHemel(sfeer);
-  toneel.zetLicht(sfeer, false);
-  zetGloed(toneel.scene, 1);
-  station.zetLampen(sfeer.lampen);
-  Object.assign(toneel.camera, { near: 0.1, fov: 62 }).updateProjectionMatrix();
-  toneel.bediening.maxPolarAngle = Math.PI - 0.02;
+  if (halte) {
+    toneel.scene.add(halte.groep);
+    reizigers.zetVertrekken(await laatRijden(halte, vraag.get('spoor') ?? '1', tijd + Number(vraag.get('trein')) * 1000));
+  }
+  zetSfeer(toneel, station);
 
   function kijk(van: Drie, naar: Drie) {
     Object.assign(ik, { x: van[0], y: van[1] - 1.7, z: van[2] });
@@ -113,5 +145,5 @@ export async function toon(canvas: HTMLCanvasElement) {
     const tijden = Array.from({ length: 600 }, () => stap(1 / 60)).sort((a, b) => a - b);
     return { ms: tijden[300], msTraag: tijden[570], ...telTekenwerk(toneel, reizigers.groep) };
   }
-  Object.assign(window, { proef: { station, navigatie, reizigers, toneel, ik, kijk, speel, meet, standen: STANDEN } });
+  Object.assign(window, { proef: { halte, station, navigatie, reizigers, toneel, ik, kijk, speel, meet, standen: STANDEN } });
 }

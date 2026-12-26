@@ -55,11 +55,10 @@ export function vlakDak(vorm: Treinvorm, van: number, tot: number): Treinvorm {
   return { ...vorm, boven };
 }
 
-/** Verzamelt punten met de tekening als bekleding: `uv` voor het masker, `uv1` voor de lak per kant. */
+/** Verzamelt punten met de tekening als bekleding: `uv` is de plek in lak en masker. */
 class Huidvorm {
   private readonly posities: number[] = [];
   private readonly uv: number[] = [];
-  private readonly uv1: number[] = [];
   private readonly bewegingen: number[] = [];
   private readonly index: number[] = [];
   private readonly kleuren: number[] = [];
@@ -75,11 +74,9 @@ class Huidvorm {
     return this.posities.length / 3;
   }
 
-  punt(langs: number, opzij: number, hoogte: number, links: boolean, beweeg: readonly number[] = [0, 0, 0]) {
+  punt(langs: number, opzij: number, hoogte: number, beweeg: readonly number[] = [0, 0, 0]) {
     this.posities.push(langs, hoogte, opzij);
-    const [u, v] = [Math.max(0.3, Math.min(this.lengte - 0.3, langs)) / this.lengte, hoogte / this.hoogte];
-    this.uv.push(u, v);
-    this.uv1.push(u, v / 2 + (links ? 0 : 0.5));
+    this.uv.push(Math.max(0.3, Math.min(this.lengte - 0.3, langs)) / this.lengte, hoogte / this.hoogte);
     this.bewegingen.push(...beweeg);
   }
 
@@ -105,7 +102,7 @@ class Huidvorm {
   maak(): THREE.BufferGeometry {
     const vorm = new THREE.BufferGeometry();
     for (const [naam, waarden, maat] of [
-      ['position', this.posities, 3], ['uv', this.uv, 2], ['uv1', this.uv1, 2], ['beweeg', this.bewegingen, 3],
+      ['position', this.posities, 3], ['uv', this.uv, 2], ['beweeg', this.bewegingen, 3],
     ] as const) vorm.setAttribute(naam, new THREE.Float32BufferAttribute(waarden, maat));
     if (this.kleuren.length) vorm.setAttribute('color', new THREE.Float32BufferAttribute(this.kleuren, 3));
     vorm.setIndex(this.index);
@@ -123,7 +120,7 @@ const verdeel = (van: number, tot: number, stap: number) => {
 /** Eén deurblad: buitenvlak, binnenvlak en de twee staande randen. */
 function deurblad(huid: Huidvorm, romp: Romp, [van, tot]: [number, number], rijen: number[], kant: number, beweeg: readonly number[]) {
   const punt = (langs: number, hoogte: number, diep: number) =>
-    huid.punt(langs, kant * (romp.breedteOp(langs, hoogte) + diep), hoogte, kant < 0, beweeg);
+    huid.punt(langs, kant * (romp.breedteOp(langs, hoogte) + diep), hoogte, beweeg);
   for (const diep of [BLAD.buiten, BLAD.binnen]) {
     const eerste = huid.aantal;
     for (const hoogte of rijen) for (const langs of [van, tot]) punt(langs, hoogte, diep);
@@ -157,11 +154,11 @@ export function bouwHuid(romp: Romp, vorm: Treinvorm, plan: Treinplan): THREE.Bu
   const huid = new Huidvorm(vorm);
   const sneden = romp.sneden();
   const breed = romp.ring(0).length;
-  for (const langs of sneden) romp.ring(langs).forEach(({ opzij, hoogte }, i) => huid.punt(langs, opzij, hoogte, i >= breed / 2));
+  for (const langs of sneden) for (const { opzij, hoogte } of romp.ring(langs)) huid.punt(langs, opzij, hoogte);
   huid.raster(0, sneden.length, breed);
   for (const langs of [0, romp.lengte]) {
     const [eerste, ring] = [huid.aantal, romp.ring(langs)];
-    for (const { opzij, hoogte } of ring) huid.punt(langs, opzij, hoogte, false);
+    for (const { opzij, hoogte } of ring) huid.punt(langs, opzij, hoogte);
     for (let i = 0; i < breed / 2 - 1; i++) {
       const [a, b, c, d] = [eerste + i, eerste + i + 1, eerste + breed - 1 - i, eerste + breed - 2 - i];
       huid.hoekpunten(a, b, c, b, d, c);
@@ -199,7 +196,7 @@ function wandstuk(huid: Huidvorm, romp: Romp, omtrek: Omtrek, plan: Treinplan, [
     const eerste = huid.aantal;
     for (const langs of sneden) {
       for (const [hoogte, tint] of banen) {
-        huid.punt(langs, kant * omtrek.breedte(langs, hoogte), hoogte, kant < 0);
+        huid.punt(langs, kant * omtrek.breedte(langs, hoogte), hoogte);
         huid.verf(vloeren.length || laagste === plan.instap ? tint : WAND);
       }
     }
@@ -230,7 +227,7 @@ export function bouwOnderstel(vorm: Treinvorm, romp: Romp, plan: Treinplan): THR
     for (const opzij of [-1.12, -0.7, 0.7, 1.12]) {
       const eerste = huid.aantal;
       const top = (vorm.hoogte - vorm.vloer) / PIXELS_PER_METER + 0.08;
-      for (const langs of sneden) for (const hoogte of [0, top]) huid.punt(langs, opzij, hoogte, false);
+      for (const langs of sneden) for (const hoogte of [0, top]) huid.punt(langs, opzij, hoogte);
       huid.raster(eerste, sneden.length, 2);
     }
   }
@@ -245,7 +242,7 @@ function bouwDakspullen(huid: Huidvorm, vorm: Treinvorm, romp: Romp) {
     const eerste = huid.aantal;
     for (const langs of sneden) {
       // De tekening houdt een rand boven zich vrij, dus de bovenste pixels slaan we over.
-      for (const hoogte of [romp.dak(langs) - 0.12, (vorm.hoogte - 1) / PIXELS_PER_METER]) huid.punt(langs, opzij, hoogte, false);
+      for (const hoogte of [romp.dak(langs) - 0.12, (vorm.hoogte - 1) / PIXELS_PER_METER]) huid.punt(langs, opzij, hoogte);
     }
     huid.raster(eerste, sneden.length, 2);
   }

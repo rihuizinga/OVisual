@@ -10,6 +10,7 @@ import { Romp } from '../treinGeometrie';
 import { bakgrenzen, frontVan, PIXELS_PER_METER } from '../treinvorm';
 import { bouwCabine, bouwCabinewanden, bouwSpiegel, maakCabine, type Cabine } from '../bediening/cabine';
 import { LEEG, vindCoupeplekken, voegSamen } from '../bediening/coupe';
+import { bouwStickers } from '../lak/stickers';
 import { bouwAankleding } from './aankleding';
 import { bouwBinnen, bouwLampen } from './binnen';
 import { Bouwer } from './bouwer';
@@ -46,30 +47,40 @@ interface Deelplek {
 
 type Huiddeel = Gelezen & { plekken: Deelplek[] };
 
-/** Buitenkant, bekleding en wielen van de hele trein: drie tekenopdrachten, hoeveel soorten er ook gekoppeld zijn. */
+/** Buitenkant, stickers, bekleding en wielen van de hele trein: vier tekenopdrachten, hoeveel soorten er ook gekoppeld zijn. */
 function bouwHuiddelen(delen: readonly Huiddeel[], buiging: Buiging): THREE.Mesh[] {
-  const { lak, masker, onderstel, vakken } = maakHuidtexturen(delen);
+  const { lak, masker, onderstel, vakken, stickers, tekens } = maakHuidtexturen(delen);
   const samen = (bouw: (deel: Huiddeel) => THREE.BufferGeometry) =>
     mergeGeometries(delen.map((deel, i) => herhaal(inVak(bouw(deel), vakken[i]!), deel.plekken)));
   const verf = new THREE.MeshStandardMaterial({
-    map: lak, roughnessMap: masker, metalness: 0, envMapIntensity: 0.7, side: THREE.DoubleSide,
+    map: lak.verte, roughnessMap: masker, metalness: 0, envMapIntensity: 0.7, side: THREE.DoubleSide,
   });
-  const wielen = new THREE.MeshStandardMaterial({ map: onderstel, alphaTest: 0.5, roughness: 0.9, side: THREE.DoubleSide });
+  const wielen = new THREE.MeshStandardMaterial({ map: onderstel.verte, alphaTest: 0.5, roughness: 0.9, side: THREE.DoubleSide });
   const huid = samen(({ romp, vorm, plan }) => bouwHuid(romp, vorm, plan));
   const wand = samen(({ vorm, romp, omtrek, plan }) => bouwBekleding(vorm, romp, omtrek, plan));
+  const geplakt = new Bouwer();
+  delen.forEach(({ romp, vorm, plan, plekken }, i) => plekken.forEach((plek) => {
+    Object.assign(geplakt, plek);
+    bouwStickers(geplakt, romp, plan, tekens[i]!, vorm.hoogte);
+  }));
+  geplakt.begin = 0;
+  const folie = new THREE.MeshStandardMaterial({
+    map: stickers, vertexColors: true, transparent: true, depthWrite: false, roughness: 0.55, envMapIntensity: 0.7, side: THREE.DoubleSide,
+  });
+  const plakwerk = maakDeel(geplakt.maak(), folie, buiging, { deuren: true });
+  plakwerk.renderOrder = 1;
   return [
-    maakDeel(huid, verf, buiging, { masker, deuren: true, schaduw: true, lak: true }),
+    plakwerk,
+    maakDeel(huid, verf, buiging, { masker, deuren: true, schaduw: true, lak: lak.randen }),
     maakDeel(wand, binnenmateriaal(0.7), buiging, { masker, eigenKleur: true, wand: true }),
-    maakDeel(samen(({ vorm, romp, plan }) => bouwOnderstel(vorm, romp, plan)), wielen, buiging, { schaduw: true }),
+    maakDeel(samen(({ vorm, romp, plan }) => bouwOnderstel(vorm, romp, plan)), wielen, buiging, { schaduw: true, los: onderstel.randen }),
   ];
 }
 
 /** Verschuift de tekening op een vorm naar zijn eigen vak in de gedeelde textuur. */
 function inVak(vorm: THREE.BufferGeometry, { breed, hoog, onder }: Textuurvak): THREE.BufferGeometry {
-  for (const naam of ['uv', 'uv1']) {
-    const uv = vorm.getAttribute(naam);
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * breed, onder + uv.getY(i) * hoog);
-  }
+  const uv = vorm.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * breed, onder + uv.getY(i) * hoog);
   return vorm;
 }
 

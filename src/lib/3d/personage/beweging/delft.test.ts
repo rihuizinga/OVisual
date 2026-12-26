@@ -39,12 +39,12 @@ const steunpunten = () =>
   [BOT.voetL, BOT.voetR].flatMap((bot, i) => [HIEL_Z, BAL_Z].map((z) => plekVan(bot, (i === 0 ? -1 : 1) * HEUP[0], 0, z)));
 
 /** Loopt een echte trap af en meet hoeveel beelden een voet in een trede steekt, en hoe ver voeten zweven en schuiven. */
-function loop(vloer: Vloer, omgekeerd: boolean, snelheid: number, draait = false) {
+function loop(vloer: Vloer, omgekeerd: boolean, snelheid: number, draait = false, schaal = 1, eigen = 0.3) {
   const einden = eindenVan(vloer);
   const [van, naar] = omgekeerd ? [einden[1], einden[0]] : einden;
   const lengte = Math.hypot(naar[0] - van[0], naar[1] - van[1]);
   const [vx, vz] = [(naar[0] - van[0]) / lengte, (naar[1] - van[1]) / lengte];
-  const beweger = maakBeweger(0.3);
+  const beweger = maakBeweger(eigen);
   const h: Personagehouding = {
     x: 0,
     y: 0,
@@ -65,7 +65,7 @@ function loop(vloer: Vloer, omgekeerd: boolean, snelheid: number, draait = false
     const trap = navigatie.trapBij(h);
     expect(trap).not.toBeNull();
     h.trap = trap!;
-    beweger.beweeg(h, SEC, drager, uit, 0);
+    beweger.beweeg(h, SEC, { ...drager, schaal }, uit, 0);
     const nu = steunpunten();
     if (weg > 1) {
       const boven = nu.map(([x, y, z]) => y - trap!.hoogte(x, z));
@@ -130,7 +130,7 @@ test.each([...DRAAIEND].flatMap(([naam, r]) => [0, 0.7, 1.35].map((snelheid) => 
     expect(halverwege).toBeLessThanOrEqual(20);
     expect(zweeftHalverwege).toBeLessThan(0.03);
     // Bij de uiteinden komen de treden uit de vloer en verandert het blad onder een staande voet. Dat klopt nog niet
-    // helemaal: gemeten over twintig beginstanden hooguit 63 beelden in een rand en 10 cm los.
+    // helemaal: gemeten over twintig beginstanden hooguit 58 beelden in een rand en 19 cm los.
     expect(inTrede).toBeLessThan(70);
     expect(zweeft).toBeLessThan(0.1);
     expect(glijdt).toBeLessThan(0.015);
@@ -144,3 +144,18 @@ test.each(trappen.flatMap((vloer) => [0.7, 1.5, 4.2].flatMap((v) => [false, true
     expect(loop(vloer, omgekeerd, snelheid).schokt).toBeLessThan(snelheid > 2 ? 0.05 : 0.035);
   },
 );
+
+test('ook een kind rent een trap op en af zonder schokken', () => {
+  // Voor kinderbenen is dit nog anderhalf keer zo hard, dus mag het hoofd iets meer bewegen dan bij een volwassene.
+  for (const vloer of trappen) for (const om of [false, true]) expect(loop(vloer, om, 4.2, false, 0.72).schokt).toBeLessThan(0.06);
+});
+
+test.each([...DRAAIEND])('stilstaan op een draaiende roltrap (%s) gaat ook bij de uiteinden zonder schok', (_naam, r) => {
+  // Voorheen sprong het lijf hier 9 tot 17 cm in één beeld, en stak een voet tot 34 beelden in een trede.
+  for (const eigen of [0.05, 0.3, 0.55, 0.8]) {
+    const { inTrede, zweeft, schokt } = loop(r.vloer, r.omgekeerd, 0, true, 1, eigen);
+    expect(inTrede).toBeLessThanOrEqual(2);
+    expect(zweeft).toBeLessThan(0.02);
+    expect(schokt).toBeLessThan(0.055);
+  }
+});

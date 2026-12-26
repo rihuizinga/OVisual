@@ -16,6 +16,10 @@ interface Paneel {
   soort: 'schuif' | 'klap';
   kant: 1 | -1;
   bereik: number;
+  /** Gaat alleen hiermee open, niet vanzelf als er iemand in de buurt komt. */
+  open?: () => boolean;
+  /** Draait de andere kant op, voor wie van binnen komt. */
+  terug?: () => boolean;
 }
 
 interface Bezoek {
@@ -40,7 +44,8 @@ function kozijn([b, h]: readonly [number, number]): Vorm {
 }
 
 /** Stand van een paneel als het voor een deel open is. */
-function zetPaneel({ v, y, u, maat: [b, h], graden, soort, kant }: Paneel, stand: number, matrix: THREE.Matrix4) {
+function zetPaneel(paneel: Paneel, stand: number, matrix: THREE.Matrix4, terug: boolean) {
+  const { v, y, u, maat: [b, h], graden, soort, kant } = paneel;
   const hoek = Math.PI - THREE.MathUtils.degToRad(graden);
   const open = stand ** 2 * (3 - 2 * stand);
   if (soort === 'schuif') {
@@ -48,7 +53,8 @@ function zetPaneel({ v, y, u, maat: [b, h], graden, soort, kant }: Paneel, stand
     return matrix.makeRotationY(hoek).setPosition(v + Math.cos(hoek) * opzij, y + h / 2, u - Math.sin(hoek) * opzij);
   }
   matrix.makeRotationY(hoek).setPosition(v, y + h / 2, u);
-  return matrix.multiply(eenheid.makeRotationY(kant * open * 1.45)).multiply(eenheid.makeTranslation((kant * b) / 2, 0, 0));
+  matrix.multiply(eenheid.makeRotationY((terug ? -1 : 1) * kant * open * 1.45));
+  return matrix.multiply(eenheid.makeTranslation((kant * b) / 2, 0, 0));
 }
 
 /** Schuifdeuren en klapdeurtjes van poortjes; per soort en laag één tekenopdracht voor het glas. */
@@ -84,29 +90,32 @@ function bouwPanelen(plaats: Bouwplaats, laag: Laag, panelen: readonly Paneel[],
   if (schuif) reeksen.push(new THREE.InstancedMesh(kozijn(maat), lak, panelen.length));
   for (const reeks of reeksen) reeks.frustumCulled = false;
   const standen = new Float32Array(panelen.length);
+  const terug = panelen.map(() => false);
   const [matrix, schaal] = [new THREE.Matrix4(), new THREE.Matrix4()];
   const zet = (i: number) => {
     const paneel = panelen[i]!;
-    zetPaneel(paneel, standen[i]!, matrix);
+    zetPaneel(paneel, standen[i]!, matrix, terug[i]!);
     reeksen[1]?.setMatrixAt(i, matrix);
     ruit.setMatrixAt(i, matrix.multiply(schaal.makeScale(...paneel.maat, 1)));
   };
   panelen.forEach((_, i) => zet(i));
-  const dichtbij = ({ v, u, y, bereik }: Paneel, ik: Plaats) =>
-    (Math.abs(ik.y - y) < 2 && Math.hypot(ik.x - v, ik.z - u) < bereik) || bezoek.some((b) => Math.hypot(b.v - v, b.u - u) < bereik);
+  const moetOpen = ({ v, u, y, bereik, open }: Paneel, ik: Plaats) => open ? open() :
+    (Math.abs(ik.y - y) < 2 && Math.hypot(ik.x - v, ik.z - u) < bereik)
+    || bezoek.some((b) => Math.hypot(b.v - v, b.u - u) < bereik);
   plaats.bewegers.push({
     laag,
     groep: new THREE.Group().add(...reeksen),
     ververs(sec, ik) {
       let anders = false;
       panelen.forEach((paneel, i) => {
-        const nieuw = THREE.MathUtils.clamp(standen[i]! + (dichtbij(paneel, ik) ? sec : -sec) / OPEN_S, 0, 1);
+        const nieuw = THREE.MathUtils.clamp(standen[i]! + (moetOpen(paneel, ik) ? sec : -sec) / OPEN_S, 0, 1);
         if (nieuw === standen[i]) return;
         // Deuren gaan per twee: één geluid is genoeg.
         if (standen[i] === 0 && paneel.kant === 1) {
           const [x, z] = plaats.stelsel.naarWereld(paneel.v, paneel.u);
           plaats.meld(schuif ? 'winkeldeur' : 'poortje', { x, y: paneel.y + 1, z });
         }
+        if (standen[i] === 0) terug[i] = paneel.terug?.() ?? false;
         standen[i] = nieuw;
         zet(i);
         anders = true;

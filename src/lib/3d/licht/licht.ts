@@ -38,7 +38,8 @@ function lichtOnderDeGrond({ scene, nevel, zon, hemel }: Lichtbron) {
 
 function lichtBuiten({ scene, nevel, zon, hemel, zonkant }: Lichtbron, sfeer: Sfeer) {
   scene.background = null;
-  nevel.color.copy(sfeer.horizon).lerp(sfeer.boven, 0.35);
+  // Precies de kleur van de lucht vlak boven de horizon; elk verschil geeft daar een harde streep.
+  nevel.color.copy(sfeer.horizon);
   [nevel.near, nevel.far] = sfeer.nevel;
   // De lucht is blauw, maar het licht dat van straat en gevels terugkomt niet: samen is schaduw bijna neutraal.
   scene.environmentIntensity = 0.3;

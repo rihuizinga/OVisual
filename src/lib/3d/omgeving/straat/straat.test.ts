@@ -60,7 +60,7 @@ describe('stoepranden', () => {
 describe('straat uitrekenen', () => {
   test('alle vlakken liggen met de bovenkant omhoog en niets raakt kwijt', () => {
     const delen = [deel('laag', vak(0, 0, 10, 10), vak(2, 2, 3, 3)), deel('laag', [])];
-    const uit = bereidStraatVoor({ delen, openingen: [], straal: 50 }, null)([0, 0]);
+    const uit = bereidStraatVoor({ delen, openingen: [], straal: 50 }, null).rond([0, 0]);
     const { totaal, omhoog } = vlakteVan(uit.vloeren[0]![1]);
     expect(totaal).toBeCloseTo(91, 4);
     expect(omhoog).toBe(true);
@@ -72,15 +72,15 @@ describe('straat uitrekenen', () => {
     const delen = [deel('hoog', vak(0, 0, 5, 10)), deel('laag', vak(5, 0, 5, 10))];
     // Een L-vorm: de eigen vloer van een station is zelden bol.
     const vloer: Punt[] = [[0, 0], [10, 0], [10, 2], [2, 2], [2, 10], [0, 10]];
-    const uit = bereidStraatVoor({ delen, openingen: [vloer], straal: 50 }, null)([0, 0]);
+    const uit = bereidStraatVoor({ delen, openingen: [vloer], straal: 50 }, null).rond([0, 0]);
     expect(uit.vloeren.reduce((som, [, vorm]) => som + vlakteVan(vorm).totaal, 0)).toBeCloseTo(64, 4);
-    const boven = bereidStraatVoor({ delen, openingen: [vak(4, 0, 2, 10)], straal: 50 }, null)([0, 0]);
+    const boven = bereidStraatVoor({ delen, openingen: [vak(4, 0, 2, 10)], straal: 50 }, null).rond([0, 0]);
     expect(boven.stoeprand.plekken).toHaveLength(0);
   });
 
   test('wat ver weg ligt, wordt niet gebouwd, en stoepranden alleen dichtbij', () => {
     const delen = [deel('hoog', vak(100, 0, 5, 10)), deel('laag', vak(105, 0, 5, 10))];
-    const rond = bereidStraatVoor({ delen, openingen: [], straal: 420 }, null);
+    const { rond } = bereidStraatVoor({ delen, openingen: [], straal: 420 }, null);
     expect(rond([0, 0]).vloeren).toHaveLength(1);
     expect(rond([0, 0]).stoeprand.plekken).toHaveLength(0);
     expect(rond([90, 0]).stoeprand.plekken.length).toBeGreaterThan(0);

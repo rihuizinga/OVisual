@@ -7,6 +7,8 @@ const HOOFD_M = 1.62;
 const VOETSTAP_M = 0.25;
 const MARGE_M = 0.3;
 const RUIMTE_BOVEN_GROND_M = 0.35;
+/** Zit de camera dichterbij, dan kijk je door je eigen ogen. */
+const EIGEN_OGEN_AFSTAND_M = 0.75;
 
 export interface Kijkrichting {
   /** Waar de camera heen kijkt; 0 is noord. */
@@ -110,18 +112,37 @@ export function zoekUitwijk(hoofd: Plaats, kijk: Kijkrichting, helling: number, 
   return beste;
 }
 
+/** In een smalle ruimte, zoals een trein, vult je rug het beeld. Dan kijkt de camera over je schouder: zo ver opzij en omhoog. */
+const [SCHOUDER_M, SCHOUDER_OMHOOG] = [0.42, 0.4];
+/** Dichterbij dan het eerste is hij helemaal opzij, verder dan het tweede gewoon recht achter je. */
+const [KRAP_M, RUIMER_M] = [1.4, 2.2];
+
+/** Hoe ver de camera opzij moet; negatief is links, als rechts een muur zit. */
+export function zoekSchouder(camera: Plaats, hoek: number, afstand: number, omgeving: Omgeving): number {
+  const krap = Math.min(1, Math.max(0, (RUIMER_M - afstand) / (RUIMER_M - KRAP_M)));
+  if (krap === 0 || afstand < EIGEN_OGEN_AFSTAND_M) return 0;
+  const { x, y, z } = camera;
+  for (const kant of [SCHOUDER_M, -SCHOUDER_M, SCHOUDER_M / 2, -SCHOUDER_M / 2]) {
+    const plek = { x: x + Math.cos(hoek) * kant, y: y + Math.abs(kant) * SCHOUDER_OMHOOG, z: z + Math.sin(hoek) * kant };
+    if (!isVast(plek, omgeving)) return kant * krap;
+  }
+  return 0;
+}
+
 /** Camera die soepel achter je aan komt en dichterbij kruipt als er iets in de weg staat. */
 export function maakVolgcamera(camera: THREE.PerspectiveCamera) {
   const hoofd = new THREE.Vector3();
   let afstand = 0;
   let uitwijk = 0;
   let eerste = true;
+  /** Hoe ver de camera nu naast je hoofd zit, in meters naar rechts. */
+  let opzij = 0;
 
   return {
     /** Spring meteen naar de nieuwe plek, bijvoorbeeld na het laden. */
     las: () => void (eerste = true),
     /** Zit de camera zo dichtbij dat je eigen personage in de weg staat? */
-    doorEigenOgen: () => afstand < 0.75,
+    doorEigenOgen: () => afstand < EIGEN_OGEN_AFSTAND_M,
     ververs(sec: number, ik: Plaats, zoom: number, kijk: Kijkrichting, omgeving: Omgeving, ooghoogte = HOOFD_M) {
       const doel = { x: ik.x, y: ik.y + ooghoogte, z: ik.z };
       // Hoogte volgt trager dan de plek: zo stuitert het beeld niet op een trap.
@@ -138,6 +159,11 @@ export function maakVolgcamera(camera: THREE.PerspectiveCamera) {
       afstand = eerste || vrij < afstand ? vrij : afstand + (vrij - afstand) * (1 - Math.exp(-sec * 5));
       camera.position.set(hoofd.x + richting.x * afstand, hoofd.y + richting.y * afstand, hoofd.z + richting.z * afstand);
       camera.rotation.set(-helling, -kijk.hoek, 0, 'YXZ');
+      const naast = zoekSchouder(camera.position, kijk.hoek, afstand, omgeving);
+      opzij = eerste ? naast : opzij + (naast - opzij) * (1 - Math.exp(-sec * 5));
+      camera.position.x += Math.cos(kijk.hoek) * opzij;
+      camera.position.y += Math.abs(opzij) * SCHOUDER_OMHOOG;
+      camera.position.z += Math.sin(kijk.hoek) * opzij;
       eerste = false;
     },
   };

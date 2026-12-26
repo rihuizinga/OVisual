@@ -1,5 +1,6 @@
 import type { Vloer, Vloersoort } from '../../wereld/typen';
 import type { Punt } from '../../spoor/spoorpad';
+import { ligtIn } from '../../spoor/wereld';
 
 export type Punt3 = readonly [x: number, y: number, z: number];
 
@@ -73,6 +74,37 @@ function dwars(lijn: readonly Punt3[], i: number, half: number): Punt[] {
   return [-1, -0.5, 0, 0.5, 1].map((deel): Punt => [x + nx * half * deel, z + nz * half * deel]);
 }
 
+/** Een stuk van een strook, met de helling die er echt in zit. */
+interface Stuk { vlak: Punt[]; van: Punt3; tot: Punt3 }
+
+/** Helt dit stuk precies op deze plek? In het vlakke uiteinde niet. */
+function helt({ van: [ax, ay, az], tot: [bx, by, bz] }: Stuk, x: number, z: number): boolean {
+  if (Math.abs(by - ay) < 1e-6) return false;
+  const [dx, dz] = [bx - ax, bz - az];
+  const langs = (x - ax) * dx + (z - az) * dz;
+  return langs > 0 && langs < dx * dx + dz * dz;
+}
+
+/**
+ * Stukken lopen aan hun uiteinde vlak door en steken daar in het volgende stuk. Op die plek geldt het stuk dat echt helt,
+ * anders staat er een drempel waar niemand overheen komt.
+ */
+function zonderDrempel(vloer: Vloer, eigen: Stuk, stukken: readonly Stuk[]): Vloer {
+  const buren = stukken.filter((stuk) => stuk !== eigen && raken(stuk.vlak, eigen.vlak) && Math.abs(stuk.van[1] - stuk.tot[1]) > 1e-6);
+  if (buren.length === 0) return vloer;
+  const hoogte = (x: number, z: number) => {
+    if (helt(eigen, x, z)) return vloer.hoogte(x, z);
+    const ander = buren.find((stuk) => helt(stuk, x, z) && ligtIn([x, z], stuk.vlak));
+    return ander ? hellendeHoogte(ander.van, ander.tot)(x, z) : vloer.hoogte(x, z);
+  };
+  return { ...vloer, hoogte };
+}
+
+const raken = (a: readonly Punt[], b: readonly Punt[]) => [0, 1].every((as) => {
+  const [p, q] = [a.map((punt) => punt[as]!), b.map((punt) => punt[as]!)];
+  return Math.max(...p) >= Math.min(...q) && Math.max(...q) >= Math.min(...p);
+});
+
 /** Vloeren langs een lijn. Stukken waar een trein langskomt vallen weg; de rest blijft staan. */
 export function maakStroken(lijn: readonly Punt3[], { id, soort, breedte, overlap, verboden }: Strook): Vloer[] {
   const half = breedte / 2;
@@ -85,13 +117,18 @@ export function maakStroken(lijn: readonly Punt3[], { id, soort, breedte, overla
     else reeksen.push([punt]);
   });
   const isVrij = (vlak: Punt[], hoogte: Vloer['hoogte']) => vlak.every(([x, z]) => !verboden(x, z, hoogte(x, z)));
-  return reeksen.filter((reeks) => reeks.length > 1).flatMap((reeks, r) => {
-    const stukken = vereenvoudig(reeks);
-    return stukken.slice(1).map((b, i): Vloer => {
-      const a = stukken[i]!;
+  const stukken: Stuk[] = [];
+  const vloeren = reeksen.filter((reeks) => reeks.length > 1).flatMap((reeks, r) => {
+    const knikken = vereenvoudig(reeks);
+    return knikken.slice(1).map((b, i): Vloer => {
+      const a = knikken[i]!;
       const hoogte = hellendeHoogte(a, b);
       const lang = vlakOm(a, b, half, overlap, overlap);
-      return { id: `${id}:${r}.${i}`, soort, vlak: isVrij(lang, hoogte) ? lang : vlakOm(a, b, half), hoogte };
+      const vlak = isVrij(lang, hoogte) ? lang : vlakOm(a, b, half);
+      stukken.push({ vlak, van: a, tot: b });
+      return { id: `${id}:${r}.${i}`, soort, vlak, hoogte };
     });
   });
+  // De treden van een trap rekenen met de trap zelf.
+  return soort === 'trap' ? vloeren : vloeren.map((vloer, i) => zonderDrempel(vloer, stukken[i]!, stukken));
 }

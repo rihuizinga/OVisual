@@ -26,7 +26,7 @@ class Schermvel {
 
   constructor(aantalSporen: number) {
     // Bij veel sporen krijgt elk scherm minder beeldpunten, zodat het vel even groot blijft.
-    this.fijn = aantalSporen <= 10 ? 1 : 0.7;
+    this.fijn = aantalSporen <= 10 ? 1 : aantalSporen <= 12 ? 0.7 : 0.5;
     const [breed, hoog] = [PERRON_PX[0] * this.fijn + 4, PERRON_PX[1] * this.fijn + 4];
     const rijen = Math.ceil((aantalSporen + 1) / Math.floor(2048 / breed));
     this.vel = new Vel(2048, Math.min(4096, THREE.MathUtils.ceilPowerOfTwo(HAL_PX[1] + 8 + rijen * hoog)));

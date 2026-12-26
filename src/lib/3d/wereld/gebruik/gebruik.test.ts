@@ -7,7 +7,7 @@ import type { Bedienbaar, Stand } from '../typen';
 import { stationsdingen } from './dingen';
 import { dingenRondom } from './kiesDing';
 import { maakZitten } from './zitten';
-import { maakGebruik, NIETS, type Gebruik, type Gebruiksstand } from './maakGebruik';
+import { maakGebruik, NIETS, STIPPEN, type Gebruik, type Gebruiksstand } from './maakGebruik';
 
 const RUIM = 60_000;
 let [delft, gebruik, stand, berichten, dingen]: [Delft, Gebruik, Gebruiksstand, string[], () => Bedienbaar[]] = [] as never;
@@ -135,7 +135,7 @@ test('op elke bank en stoel die je aangeboden krijgt kun je zitten, en je kunt d
   const mis: string[] = [];
   let gezeten = 0;
   for (const stoel of [...station.zitplekken, ...winkels.zitplekken()]) {
-    const voor = { x: stoel.x + Math.sin(stoel.hoek) * 0.6, y: stoel.y, z: stoel.z - Math.cos(stoel.hoek) * 0.6, hoek: stoel.hoek };
+    const voor = { x: stoel.x + Math.sin(stoel.hoek) * 0.6, y: stoel.y - 0.3, z: stoel.z - Math.cos(stoel.hoek) * 0.6, hoek: stoel.hoek };
     if (!navigatie.vloerBij(voor)) continue;
     delft.zetNeer(voor);
     const ding = dingen().find(({ id }) => id === `zit-${stoel.id}`);
@@ -149,7 +149,8 @@ test('op elke bank en stoel die je aangeboden krijgt kun je zitten, en je kunt d
     gezeten++;
   }
   expect(mis).toEqual([]);
-  expect(gezeten).toBeGreaterThan(15);
+  // Bijna alle plaatsen: ooit sloeg deze test stil bijna alles over.
+  expect(gezeten).toBeGreaterThan(300);
 });
 
 test('wat nu belangrijk is staat bovenaan in de lijst, ook van verder weg', () => {
@@ -159,4 +160,14 @@ test('wat nu belangrijk is staat bovenaan in de lijst, ook van verder weg', () =
   });
   const lijst = [ding('koek', 1), ding('ver', 12), ding('kassa', 18, true), ding('te ver', 40, true)];
   expect(dingenRondom(lijst, { x: 0, y: 0, z: 0 }, null).map(({ id }) => id)).toEqual(['kassa', 'koek']);
+});
+
+test('stippen wijzen alleen naar iets dat je echt kunt bereiken, en verdwijnen als je rent', { timeout: RUIM }, () => {
+  verder(0.6);
+  const { rondom } = gebruik.plekken();
+  expect(rondom.length).toBeLessThanOrEqual(STIPPEN);
+  const kan = dingenRondom(dingen(), delft.speler.stand(), stand.ding?.id ?? null).map((ding) => JSON.stringify(ding.plek()));
+  for (const plek of rondom) expect(kan).toContain(JSON.stringify(plek));
+  gebruik.ververs(0.3, 5);
+  expect(gebruik.plekken().rondom).toEqual([]);
 });

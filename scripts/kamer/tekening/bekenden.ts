@@ -23,6 +23,8 @@ export interface Uiterlijk {
     | 'klembord'
     | 'tas'
     | 'huisje'
+    | 'toren'
+    | 'bus'
     | 'potlood'
     | 'mandje'
     | 'fiets'
@@ -30,7 +32,13 @@ export interface Uiterlijk {
   vak: string;
 }
 
-/** De vaste ploeg. Wie hier niet in staat, krijgt vanzelf een eigen uiterlijk. */
+/** Een nieuw lid in één regel. Wat je niet noemt, krijgt een gewone waarde. */
+const lid = (naam: string, kleur: string, vak: string, anders: Partial<Uiterlijk> = {}): Uiterlijk => ({
+  ...{ naam, kleur, vak, broek: '#33405c', huid: '#e0a878', haar: '#5b2f1a', kapsel: 'kort', gereedschap: 'tas' },
+  ...anders,
+});
+
+/** De vaste ploeg. Wie hier niet in staat, krijgt vanzelf een eigen uiterlijk. Een nieuwe agent is één regel met `lid`. */
 export const ROLLEN: Record<string, Uiterlijk> = {
   Hoofdarchitect: {
     naam: 'Otto',
@@ -153,6 +161,19 @@ export const ROLLEN: Record<string, Uiterlijk> = {
     gereedschap: 'huisje',
     vak: 'Bouwt de huizen en straten rond het station',
   },
+  Bouwmeester: {
+    naam: 'Bas',
+    kleur: '#2456c4',
+    broek: '#4b3a2a',
+    huid: '#e0a878',
+    haar: '#5b2f1a',
+    kapsel: 'kort',
+    hoofddeksel: 'helm',
+    extra: 'hesje',
+    gereedschap: 'toren',
+    vak: 'Maakt bekende gebouwen na, zoals het Huis van Delft',
+  },
+  Bus: lid('Bo', '#d6246e', 'Maakt het busstation en de busrit', { hoofddeksel: 'pet', huid: '#8d5a3a', gereedschap: 'bus' }),
   UX: {
     naam: 'Uma',
     kleur: '#5257c9',

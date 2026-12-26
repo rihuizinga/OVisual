@@ -42,6 +42,11 @@
   pointer-events: none;
 }
 
+/* Rechts blijft plaats voor de knoppen van de wereld. */
+.kop header > div {
+  margin-right: calc(1rem + 5.5 * var(--maat));
+}
+
 /* Eigen vlak achter de kop, zodat de tekst op elk beeld te lezen is. */
 .kop header {
   border-radius: 1.5rem;
@@ -176,50 +181,15 @@ p.midden {
   text-align: center;
   pointer-events: none;
   translate: -50%;
-  bottom: calc(9.5 * var(--maat));
+  bottom: calc(2 * var(--maat) + env(safe-area-inset-bottom));
   animation: vervaag 0.6s 6s forwards;
 }
 
-.wissel {
-  position: absolute;
-  bottom: calc(1 * var(--maat) + env(safe-area-inset-bottom));
-  left: calc(0.75 * var(--maat));
-  width: calc(2.75 * var(--maat));
-  height: calc(2.75 * var(--maat));
-  padding: calc(0.5 * var(--maat));
-  border: 0;
-  border-radius: 50%;
-  background: rgb(8 20 48 / 72%);
-  color: #ffffff;
-}
-
-.wissel svg {
-  display: block;
-  fill: none;
-  stroke: currentcolor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.wissel[aria-pressed='true'] {
-  background: #ffcc33;
-  color: #0d1b4c;
-}
-
-.omkleden {
-  left: calc(4 * var(--maat));
-}
-
-.geluid {
-  left: calc(7.25 * var(--maat));
-}
-
-/* Boven de tip: deze knoppen moet je altijd kunnen lezen en raken. */
+/* Boven het deel waar je duim stuurt: deze knoppen moet je altijd kunnen lezen en raken. */
 .landen {
-  position: absolute;
+  position: fixed;
   z-index: 1;
-  bottom: calc(11.5 * var(--maat) + env(safe-area-inset-bottom));
+  bottom: 46%;
   left: 50%;
   width: max-content;
   max-width: calc(100% - 2rem);

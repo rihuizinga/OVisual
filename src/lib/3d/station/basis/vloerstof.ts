@@ -10,6 +10,8 @@ interface Vloerstijl {
   slijtage?: number;
   /** Onder 1 is de steen gladder dan buiten, omdat er elke dag wordt geschrobd. */
   ruw?: number;
+  /** Zoveel keer groter liggen de stenen dan gewoon. */
+  maat?: number;
   /** Laat de lichtlijnen boven het perron in de vloer zien. */
   spiegel?: boolean;
   /** Ligt net op een andere vloer, zoals een geleidelijn. */
@@ -23,7 +25,7 @@ interface Vloerstijl {
  * uv van het vlak, in meters: zo ligt het recht op de gevel en buigt het op een perron met het spoor mee.
  */
 export function maakVloerstof(soort: Vloersteen, licht: Lichtstand, stijl: Vloerstijl = {}): THREE.MeshStandardMaterial {
-  const { tint = '#ffffff', slijtage = 0.5, ruw = 1, spiegel = false, bovenop = false, zacht = false } = stijl;
+  const { tint = '#ffffff', slijtage = 0.5, ruw = 1, maat = 1, spiegel = false, bovenop = false, zacht = false } = stijl;
   const materiaal = metBinnenlicht(
     new THREE.MeshStandardMaterial({
       color: tint,
@@ -41,9 +43,10 @@ export function maakVloerstof(soort: Vloersteen, licht: Lichtstand, stijl: Vloer
     verlicht.call(materiaal, programma, tekenaar);
     programma.uniforms.vSlijtage = { value: slijtage };
     programma.uniforms.vRuw = { value: ruw };
+    programma.uniforms.vMaat = { value: maat };
     programma.vertexShader = programma.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vVloer;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvVloer = uv;');
+      .replace('#include <common>', '#include <common>\nuniform float vMaat;\nvarying vec2 vVloer;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvVloer = uv / vMaat;');
     programma.fragmentShader = programma.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying vec2 vVloer;\nuniform float vSlijtage, vRuw;\n${VLOERFUNCTIES}`)
       .replace(

@@ -54,7 +54,7 @@ const zonder = (...soorten: Vloersoort[]) =>
 const soortenOp = (navigatie: Navigatie, route: readonly Plaats[]) => new Set(route.map((punt) => navigatie.vloerBij(punt)?.soort));
 
 test('van elke ingang loop je naar beide perrons, via trappen en via roltrappen', () => {
-  expect(plekken('ingang')).toHaveLength(8);
+  expect(plekken('ingang')).toHaveLength(9);
   for (const weg of ['trap', 'roltrap'] as const) {
     const navigatie = zonder('lift', weg === 'trap' ? 'roltrap' : 'trap');
     for (const ingang of plekken('ingang')) {

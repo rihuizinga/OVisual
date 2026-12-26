@@ -61,4 +61,5 @@ export function toonRij(canvas: HTMLCanvasElement, rol: Rol[], afstand = 1.25) {
       return toneel.renderer.info.render.calls;
     },
   });
+  return figuren;
 }

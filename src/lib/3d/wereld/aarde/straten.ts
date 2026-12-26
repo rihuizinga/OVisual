@@ -3,7 +3,7 @@ import type { Grond } from '../../../wegen/grond';
 import type { Buitenspullen } from '../../omgeving/spullen';
 import { maakBuitengrond, splitsKaart, splitsSpullen } from '../../omgeving/straat';
 import type { Punt } from '../../spoor/spoorpad';
-import type { Hindernis, Plaats } from '../typen';
+import type { Hindernis, Plaats, Zitplek } from '../typen';
 import type { Stationsplek } from './aarde';
 import type { Grondlaag } from './grondlaag';
 import { maakVerrelegger } from './verrelegger';
@@ -68,6 +68,9 @@ export function maakStratenlegger(vraagBeeld: () => void) {
       const straat = liggend.get(grond);
       if (straat) zetSpullen(straat, grond.midden);
     },
+    /** Plaatsen op de straatbanken vlak bij jou, ook in het centrum. */
+    zitplekken: (grond: Grondlaag, ik: Plaats): Zitplek[] =>
+      [...(liggend.get(grond)?.spullen.zitplekken(ik) ?? []), ...verre.zitplekken(grond, ik)],
     zetLampen(grond: Grondlaag, sterkte: number) {
       lampen = sterkte;
       liggend.get(grond)?.spullen.zetLampen(sterkte);

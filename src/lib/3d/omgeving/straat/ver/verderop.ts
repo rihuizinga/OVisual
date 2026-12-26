@@ -74,6 +74,7 @@ export function maakVerderop({ midden, stukken, spullen, grond, straal, vraagBee
       straat?.volg(plek);
       straat?.spullen.ververs(camera);
     },
+    zitplekken: (ik: Plaats) => straat?.spullen.zitplekken(ik) ?? [],
     zetLampen(sterkte: number) {
       lampen = sterkte;
       straat?.spullen.zetLampen(sterkte);

@@ -3,6 +3,7 @@ import { Melding } from '@/components/Melding';
 import { bewaarKeuze, leesKeuze } from '@/lib/keuze';
 import { GaNaar } from './GaNaar';
 import { Geluidknop } from './Geluidknop';
+import { Loopstand } from './Loopstand';
 import { Omkleden, type Personagevenster } from './Omkleden';
 import { Stuurknoppen } from './Stuurknoppen';
 import { useWereld, type Laadstand, type Wereldinvoer } from './useWereld';
@@ -51,6 +52,7 @@ export function WereldBeeld({ personage, ...invoer }: Wereldinvoer & { personage
           <Omkleden wereld={wereld} venster={personage} />
           <Geluidknop geluid={wereld.geluid} />
           {!metKnoppen && <p className={styles.tip}>Houd je duim onderin en schuif om te lopen</p>}
+          {!melding.vliegt && <Loopstand wereld={wereld} metKnoppen={metKnoppen} />}
           {metKnoppen && <Stuurknoppen onStuur={wereld.stuur} onZoom={wereld.zoom} />}
           {melding.kanNietLanden && (
             <div className={styles.landen}>

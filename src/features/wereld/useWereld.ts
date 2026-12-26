@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { DUIM_PX } from '@/lib/3d/wereld/bediening';
+import { REN_PX } from '@/lib/3d/wereld/bediening';
 import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
 import type { Grond } from '@/lib/wegen/grond';
 import type { Vertrek, Weer } from '@/services/ov/types';
@@ -24,7 +24,9 @@ function toonDuim(ring: HTMLElement | null, duim: Parameters<Luisteraars['bijDui
   if (!ring) return;
   ring.hidden = duim === null;
   if (!duim) return;
-  const ver = Math.max(1, Math.hypot(duim.dx, duim.dy) / DUIM_PX);
+  // De knop loopt met je duim mee tot de ring waar het rennen begint.
+  const ver = Math.max(1, Math.hypot(duim.dx, duim.dy) / REN_PX);
+  ring.toggleAttribute('data-rent', duim.rent);
   const maten = { '--x': duim.x, '--y': duim.y, '--dx': duim.dx / ver, '--dy': duim.dy / ver };
   for (const [naam, px] of Object.entries(maten)) ring.style.setProperty(naam, `${px}px`);
 }
@@ -41,7 +43,7 @@ function maakCanvas(houder: HTMLElement): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.tabIndex = 0;
   canvas.setAttribute('role', 'application');
-  canvas.setAttribute('aria-label', 'Loop rond met de pijltjes. Draai met Q en E, zoom met plus en min.');
+  canvas.setAttribute('aria-label', 'Loop rond met de pijltjes, ren met Shift. Draai met Q en E, zoom met plus en min.');
   houder.append(canvas);
   return canvas;
 }

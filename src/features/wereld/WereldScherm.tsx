@@ -41,9 +41,12 @@ export function WereldScherm({ station, onTerug, personage }: Props) {
 
   const uitleg = (
     <Uitleg titel="Rondlopen" bronnen={[BRON.kadaster, BRON.luchtfoto, BRON.ns, BRON.weer, BRON.osm]}>
-      <p>Schuif met je duim onderin het beeld om te lopen. Verder schuiven is rennen. Sleep bovenin om rond te kijken.</p>
+      <p>Schuif met je duim onderin het beeld om te lopen. Schuif je tot de buitenste ring, dan ren je. Met de renknop blijf je
+        rennen, ook als je ergens naartoe gaat.</p>
+      <p>Sleep bovenin om rond te kijken. Loop je verder, dan komt de camera vanzelf weer achter je; met de cameraknop meteen.</p>
       <p>Tik op de grond om erheen te lopen. Knijp om uit te zoomen: dan ga je vanzelf vliegen. Zoom weer in om te landen.</p>
-      <p>Met een toetsenbord: pijltjes om te lopen, Q en E om te draaien, plus en min om te zoomen.</p>
+      <p>Met een toetsenbord: pijltjes om te lopen, met Shift erbij rennen,
+        Q en E om te draaien, C voor de camera achter je, plus en min om te zoomen.</p>
       <p>{weer ? `Het is nu ${weer.temperatuur}° en ${weer.omschrijving}; dat zie je ook buiten.` : 'Het weer is nu niet bekend.'}</p>
       <p>Sporen, perrons en gebouwen komen van echte kaarten. De inrichting is nagemaakt.</p>
     </Uitleg>

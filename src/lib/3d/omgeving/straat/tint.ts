@@ -4,6 +4,7 @@ import { fotoproef, type Fotobeeld } from '../fotobeeld';
 import { middelsteKleur } from '../pand/uiterlijk/dakkleur';
 import { toeval } from '../pand/uiterlijk/toeval';
 import { klem } from '@/lib/rekenen/getal';
+import type { Gronddeel } from './typen';
 import { oppervlak } from '@/lib/wegen/grenzen';
 
 /** Vermenigvuldiging van de gewone kleur, in lineair licht. */
@@ -18,6 +19,12 @@ const DEEL_LICHT = 0.6;
 const [MIN_LICHT, MAX_LICHT] = [0.68, 1.4];
 /** Donkerder dan dit deel van de buren ligt het op de foto in de schaduw: die is blauw en zegt niets over de steen. */
 const [SCHADUW, ZON] = [0.35, 0.75];
+/** Veel lichter dan de buren? Dan staat er op de foto iets overheen, zoals een marktkraam of een parasol. */
+const [FEL, KRAAM] = [1.5, 2.2];
+
+/** Groener dan dit is geen steen maar een boomkroon die over de straat hangt: groen ten opzichte van rood en blauw samen. */
+const [GRIJS, GROEN] = [1.04, 1.14];
+const BEGROEID: ReadonlySet<Vloersteen> = new Set(['gras', 'beplanting']);
 
 const lineair = (waarde: number) => ((waarde / 255 + 0.055) / 1.055) ** 2.4;
 const licht = ([r, g, b]: Tint) => 0.3 * r + 0.59 * g + 0.11 * b;
@@ -40,38 +47,65 @@ function meet(foto: Fotobeeld, vlakken: readonly [Punt, Punt, Punt][]): Tint | n
   return midden && [lineair(midden[0]), lineair(midden[1]), lineair(midden[2])];
 }
 
-/** Middelste lichtheid per soort: een foto is overal lichter dan het materiaal, dus alleen het verschil met de buren telt. */
-function gewoonLicht(soorten: readonly Vloersteen[], gemeten: readonly (Tint | null)[]): Map<Vloersteen, number> {
-  const perSoort = new Map<Vloersteen, number[]>();
-  gemeten.forEach((kleur, i) => {
-    if (kleur) perSoort.set(soorten[i]!, [...(perSoort.get(soorten[i]!) ?? []), licht(kleur)]);
-  });
-  return new Map([...perSoort].map(([soort, rij]) => [soort, rij.sort((a, b) => a - b)[Math.floor(rij.length / 2)]!]));
+/** Hoe een soort er in deze buurt uitziet. */
+export interface Buurtkleur {
+  /** Middelste lichtheid: een foto is overal lichter dan het materiaal, dus alleen het verschil met de buren telt. */
+  licht: number;
+  /** Middelste kleur van de stukken in de zon, bij een lichtheid van één. */
+  kleur: Tint;
 }
 
-/** Verhouding tussen de foto en de gewone kleur van een vloer. */
-export function tintBij(soort: Vloersteen, foto: Tint, gewoon: number): Tint | null {
+const groenheid = ([r, g, b]: Tint) => (2 * g) / (r + b);
+const middelste = (rij: number[]) => rij.sort((a, b) => a - b)[Math.floor(rij.length / 2)]!;
+
+function buurtkleuren(delen: readonly Tintdeel[], gemeten: readonly (Tint | null)[]): Map<Vloersteen, Buurtkleur> {
+  const perSoort = new Map<Vloersteen, Tint[]>();
+  gemeten.forEach((kleur, i) => {
+    if (kleur && licht(kleur) > 0) perSoort.set(delen[i]!.soort, [...(perSoort.get(delen[i]!.soort) ?? []), kleur]);
+  });
+  return new Map([...perSoort].map(([soort, rij]) => {
+    const gewoon = middelste(rij.map(licht));
+    const zon = rij.filter((kleur) => licht(kleur) >= gewoon);
+    const kanaal = (k: 0 | 1 | 2) => middelste(zon.map((kleur) => kleur[k] / licht(kleur)));
+    return [soort, { licht: gewoon, kleur: [kanaal(0), kanaal(1), kanaal(2)] }];
+  }));
+}
+
+/** Verhouding tussen de foto en de gewone kleur van een vloer. Ligt een straat in de schaduw, dan telt de kleur van zijn buren. */
+export function tintBij(soort: Vloersteen, foto: Tint, buurt: Buurtkleur): Tint | null {
   const vloer = VLOERKLEUR[soort];
   if (!vloer) return null;
-  const verhouding = licht(foto) / gewoon;
-  const zeker = klem((verhouding - SCHADUW) / (ZON - SCHADUW), 0, 1);
+  const verhouding = licht(foto) / buurt.licht;
+  const zeker = klem((verhouding - SCHADUW) / (ZON - SCHADUW), 0, 1) * klem((KRAAM - verhouding) / (KRAAM - FEL), 0, 1)
+    * (BEGROEID.has(soort) ? 1 : klem((GROEN - groenheid(foto)) / (GROEN - GRIJS), 0, 1));
   const helder = 1 + (klem(verhouding ** DEEL_LICHT, MIN_LICHT, MAX_LICHT) - 1) * zeker;
   const deel = soort === 'asfalt' ? DEEL_KLEUR_ASFALT : DEEL_KLEUR;
   const kanaal = (k: 0 | 1 | 2) => {
-    const verschil = foto[k] / licht(foto) / (vloer[k] / licht(vloer));
-    return klem(helder * (1 + (verschil - 1) * deel * zeker), 0.4, 1.95);
+    const eigen = (foto[k] / licht(foto)) * zeker + buurt.kleur[k] * (1 - zeker);
+    return klem(helder * (1 + (eigen / (vloer[k] / licht(vloer)) - 1) * deel), 0.4, 1.95);
   };
+  return [kanaal(0), kanaal(1), kanaal(2)];
+}
+
+type Tintdeel = Pick<Gronddeel, 'soort' | 'kleur'>;
+
+/** Kennen we de kleur precies, dan is de luchtfoto niet nodig. */
+function bekend({ soort, kleur }: Tintdeel): Tint | null {
+  const vloer = VLOERKLEUR[soort];
+  if (!vloer || !kleur) return null;
+  const kanaal = (k: 0 | 1 | 2) => klem(kleur[k] / vloer[k], 0, 1.99);
   return [kanaal(0), kanaal(1), kanaal(2)];
 }
 
 /** Elk stuk straat krijgt de tint die het in de luchtfoto heeft, zoals verweerde klinkers of vers asfalt. */
 export function zoekTinten(
-  foto: Fotobeeld | null, soorten: readonly Vloersteen[], vlakken: readonly (readonly [Punt, Punt, Punt][])[],
+  foto: Fotobeeld | null, delen: readonly Tintdeel[], vlakken: readonly (readonly [Punt, Punt, Punt][])[],
 ): (Tint | null)[] {
-  if (!foto) return soorten.map(() => null);
+  if (!foto) return delen.map(bekend);
   const gemeten = vlakken.map((vlak) => meet(foto, vlak));
-  const gewoon = gewoonLicht(soorten, gemeten);
-  return gemeten.map((kleur, i) => (kleur && licht(kleur) > 0 ? tintBij(soorten[i]!, kleur, gewoon.get(soorten[i]!)!) : null));
+  const buurt = buurtkleuren(delen, gemeten);
+  return gemeten.map((kleur, i) =>
+    bekend(delen[i]!) ?? (kleur && licht(kleur) > 0 ? tintBij(delen[i]!.soort, kleur, buurt.get(delen[i]!.soort)!) : null));
 }
 
 /** Als bytes voor de grafische kaart, met 128 als ongewijzigd. */

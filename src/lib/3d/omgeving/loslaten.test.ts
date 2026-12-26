@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { LRUCache, type TilesRenderer } from '3d-tiles-renderer';
 import { expect, test, vi } from 'vitest';
-import { haalOpnieuwNaUitval } from './loslaten';
+import { haalOpnieuwNaUitval, vergeetTegels } from './loslaten';
 import { maakVormVan } from './pand/leesTegel';
 import { pakIn } from './pand/pakIn';
 import { verwerkTegel } from './pand/verwerkTegel';
@@ -62,4 +62,15 @@ test('komt de grafische kaart terug na uitval, dan vergeten we elke tegel zodat 
   stop();
   canvas.dispatchEvent(new Event('webglcontextrestored'));
   expect(vergeten).toHaveLength(3);
+});
+
+test('wie zijn tegels loslaat, laat die van een ander in dezelfde voorraad staan', () => {
+  const lruCache = new LRUCache();
+  const [vertrokken, ander] = [[{ id: 1 }, { id: 2 }], { id: 3 }];
+  const weg: object[] = [];
+  [...vertrokken, ander].forEach((tegel) => lruCache.add(tegel, () => weg.push(tegel)));
+  const traverse = (bij: (tegel: object) => boolean) => vertrokken.forEach(bij);
+  vergeetTegels({ lruCache, traverse } as unknown as TilesRenderer);
+  expect(weg).toEqual(vertrokken);
+  expect(lruCache.has(ander)).toBe(true);
 });

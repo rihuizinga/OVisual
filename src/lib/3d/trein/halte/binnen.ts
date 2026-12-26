@@ -7,10 +7,6 @@ import type { TreinPlek } from '../vorm/spoorbocht';
 const [REIK_M, STOEL_M] = [7, 2];
 /** Zo hoog kun je in een trein staan, vanaf het spoor, en hoe breed hij is. */
 const [VLOER_M, DAK_M, HALF_BREED_M] = [0.2, 4.6, 1.4];
-/** Vrije hoogte boven de vloer waar je staat; een schatting die ook voor een dubbeldekker klopt. */
-const PLAFOND_M = 1.9;
-/** Binnenkant van de zijwand. */
-const WAND_M = 1.3;
 
 const ver = (a: Plaats, b: Plaats) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -24,10 +20,10 @@ export function inTrein({ lengte, naarTrein }: Treinwereld, plek: Plaats): Trein
   return isIn(lokaal, lengte) ? lokaal : null;
 }
 
-/** Ligt deze plek buiten de trein waar de speler in is? Daar hoort de camera niet. */
-export function isBuiten(trein: Treinwereld, ik: Plaats, plek: Plaats): boolean {
+/** Ligt deze plek buiten de trein, of achter een wand of plafond? Daar hoort de camera niet als jij binnen bent. */
+export function isBuiten(trein: Treinwereld, plek: Plaats): boolean {
   const lokaal = inTrein(trein, plek);
-  return !lokaal || Math.abs(lokaal.opzij) > WAND_M || plek.y > ik.y + PLAFOND_M;
+  return !lokaal || !trein.vrijBinnen(lokaal);
 }
 
 /** Knoppen, bakjes en tafeltjes in handbereik. */

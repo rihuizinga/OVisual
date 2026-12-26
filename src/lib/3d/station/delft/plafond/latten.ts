@@ -85,10 +85,13 @@ export function maakInkt(): THREE.DataTexture {
   return kaart;
 }
 
-/** Crème latten met de kaart in stippen, zoals het echte plafond. Van ver lopen de stippen over in grijs. */
+/** Donkerblauw, geen zwart: zo kent de eigenaar het. In lineaire kleur, zodat het onder de warme lampen blauw blijft. */
+const INKT = 'vec3(0.020, 0.036, 0.150)';
+
+/** Gebroken witte latten met de kaart in stippen, zoals het echte plafond. Van ver lopen de stippen over in blauwgrijs. */
 export function maakLatstof(licht: Lichtstand): THREE.MeshStandardMaterial {
   const stof = metBinnenlicht(new THREE.MeshStandardMaterial({
-    color: '#efe9da', roughness: 0.6, side: THREE.DoubleSide, vertexColors: true,
+    color: '#ece9e0', roughness: 0.6, side: THREE.DoubleSide, vertexColors: true,
   }), licht);
   const kaart = maakInkt();
   stof.addEventListener('dispose', () => kaart.dispose());
@@ -107,7 +110,7 @@ export function maakLatstof(licht: Lichtstand): THREE.MeshStandardMaterial {
         float grof = clamp(max(fwidth(stip.x), fwidth(stip.y)) * 1.6 - 0.3, 0.0, 1.0);
         float straal = sqrt(inkt) * 0.72;
         float punt = 1.0 - smoothstep(straal - 0.12, straal + 0.12, length(fract(stip) - 0.5));
-        diffuseColor.rgb *= mix(1.0, 0.1, mix(punt * step(0.04, inkt), min(inkt * 1.35, 1.0), grof));`);
+        diffuseColor.rgb = mix(diffuseColor.rgb, ${INKT}, mix(punt * step(0.04, inkt), min(inkt * 1.35, 1.0), grof));`);
   };
   stof.customProgramCacheKey = () => `${sleutel}-latten`;
   return stof;

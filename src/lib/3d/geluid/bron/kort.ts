@@ -53,7 +53,7 @@ const stappenOp = (grond: Ondergrond): Klanknaam[] => [1, 2, 3].map((nr) => `${g
 /** Wat bijna overal ligt; de andere ondergronden rekenen we pas uit als je erop loopt. */
 export const STAPKLANKEN: readonly Klanknaam[] = [...new Set(Object.values(ONDERGROND))].flatMap(stappenOp);
 export const ALLE_STAPKLANKEN: readonly Klanknaam[] = [
-  ...STAPKLANKEN, ...(['asfalt', 'hout', 'gras', 'grind', 'zand', 'sneeuw'] as const).flatMap(stappenOp),
+  ...STAPKLANKEN, ...(['asfalt', 'klinker', 'hout', 'gras', 'grind', 'zand', 'sneeuw'] as const).flatMap(stappenOp),
 ];
 
 /** `laag` is waar de vloer echt van is; zonder laag gaan we af op het soort vloer. */

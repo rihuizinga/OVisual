@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Punt } from '../../spoor/spoorpad';
 import type { Bak } from '../../wereld/afval/afval';
-import type { Bedienbaar, Hindernis, Plaats, Vloer, Zitplek } from '../../wereld/typen';
+import { ZITHOOGTE_M, type Bedienbaar, type Hindernis, type Plaats, type Vloer, type Zitplek } from '../../wereld/typen';
 import type { Luisteraar, Stationsgebeurtenis, Geluidsbron, Lift, Stationsperron, Stationsplek, Stationswinkel } from '../typen';
 import { bouwInrichting, type Inrichting, type Meubel, type Plaatsing } from './inrichting';
 import type { Stationsmaterialen, Vlaksoort } from './materialen';
@@ -108,7 +108,7 @@ export class Bouwplaats {
     for (const zitje of meubel.zitjes ?? []) {
       const [x, z] = this.stelsel.naarWereld(...punt(zitje.x, zitje.z));
       const id = `zit-${this.zitplekken.length}`;
-      this.zitplekken.push({ id, x, y: y + zitje.y, z, hoek: this.stelsel.hoek(hoek) });
+      this.zitplekken.push({ id, x, y: y + zitje.y - ZITHOOGTE_M, z, hoek: this.stelsel.hoek(hoek) });
     }
   }
 

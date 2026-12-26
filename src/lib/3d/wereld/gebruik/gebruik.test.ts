@@ -145,7 +145,7 @@ test('op elke bank en stoel die je aangeboden krijgt kun je zitten, en je kunt d
   const mis: string[] = [];
   let gezeten = 0;
   for (const stoel of [...station.zitplekken, ...winkels.zitplekken()]) {
-    const voor = { x: stoel.x + Math.sin(stoel.hoek) * 0.6, y: stoel.y - 0.3, z: stoel.z - Math.cos(stoel.hoek) * 0.6, hoek: stoel.hoek };
+    const voor = { x: stoel.x + Math.sin(stoel.hoek) * 0.6, y: stoel.y, z: stoel.z - Math.cos(stoel.hoek) * 0.6, hoek: stoel.hoek };
     if (!navigatie.vloerBij(voor)) continue;
     delft.zetNeer(voor);
     const ding = dingen().find(({ id }) => id === `zit-${stoel.id}`);
@@ -154,7 +154,10 @@ test('op elke bank en stoel die je aangeboden krijgt kun je zitten, en je kunt d
     verder(0.4);
     const kanOp = stand.ding?.handelingen[0]?.naam === 'Sta op';
     if (speler.bezig() !== 'zitten' || !kanOp) mis.push(`${stoel.id}: ${JSON.stringify(stand.ding)}`);
+    if (Math.abs(stoel.y - navigatie.vloerBij(voor)!.hoogte(voor.x, voor.z)) > 0.3) mis.push(`${stoel.id}: zit niet op vloerhoogte`);
     gebruik.doe('opstaan');
+    gebruik.ververs(0.3, 0);
+    if (stand.ding?.naam === 'Je zit') mis.push(`${stoel.id}: staat, maar de knop zegt nog Sta op`);
     if (speler.bezig() !== 'lopen' || !navigatie.route(speler.stand(), hal!)) mis.push(`${stoel.id}: komt niet weg`);
     gezeten++;
   }
@@ -206,4 +209,13 @@ test('wat je scant houd je voor het glas, en al het andere pak je zoals altijd',
   los.doe('pak');
   expect([los.gebaar(), los.reik(), los.scan()]).toEqual(['pakken', plek, undefined]);
   expect(doe).toHaveBeenCalledTimes(3);
+});
+
+test('sta je voor een poortje, dan wijst er geen stip naar het poortje ernaast', () => {
+  const poort = (id: string, x: number): Bedienbaar => ({
+    id, naam: 'Poortje', bereik: 1, plek: () => ({ x, y: 1, z: 0 }), handelingen: () => [{ id: 'in', naam: 'Inchecken', doe: () => {} }],
+  });
+  const lijst = [poort('links', -0.5), poort('rechts', 0.5)];
+  expect(dingenRondom(lijst, { x: 0, y: 0, z: 0 }, 'rechts')).toEqual([]);
+  expect(dingenRondom(lijst, { x: 0, y: 0, z: 0 }, null)).toHaveLength(1);
 });

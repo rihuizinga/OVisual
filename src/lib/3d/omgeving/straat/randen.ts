@@ -1,22 +1,28 @@
 import type { Punt } from '../../spoor/spoorpad';
 import { oppervlak, zijde } from '@/lib/wegen/grenzen';
-import { PEILHOOGTE, type Gronddeel, type Peil } from './typen';
+import { hoogteVan, type Gronddeel, type Peil } from './typen';
 
 /** Zijde waar hoge en lage grond elkaar raken. Van a naar b ligt de lage kant links. */
 export interface Rand {
   a: Punt;
   b: Punt;
   laag: 'laag' | 'water';
+  /** Hoogte van de lage grond. */
+  onder: number;
+  /** Hoogte van de hoge kant; zonder is dat de stoep. Alleen tussen twee stukken water op een ander peil. */
+  boven?: number;
 }
 
 const LAAGSTE: Record<Peil, number> = { hoog: 0, voet: 0, laag: 1, water: 2 };
 
 /** Zoekt alle stoepranden en kademuren: zijden die twee stukken grond op een ander peil delen. */
 export function zoekRanden(delen: readonly Gronddeel[], straal: number): Rand[] {
-  const zijden = new Map<string, { a: Punt; b: Punt; peil: Peil }>();
+  const zijden = new Map<string, { a: Punt; b: Punt; peil: Peil; hoogte: number }>();
   const randen: Rand[] = [];
-  for (const { peil, ringen, brug } of delen) {
+  for (const deel of delen) {
+    const { peil, ringen, brug } = deel;
     if (brug) continue;
+    const hoogte = hoogteVan(deel);
     ringen.forEach((ring, nummer) => {
       // Buitenrand en gaten lopen op de kaart niet altijd dezelfde kant op; hier ligt het stuk zelf steeds rechts.
       const goed = oppervlak(ring) > 0 === (nummer === 0);
@@ -26,11 +32,13 @@ export function zoekRanden(delen: readonly Gronddeel[], straal: number): Rand[] 
         const [a, b] = goed ? [punt, volgende] : [volgende, punt];
         const naam = zijde(a, b);
         const buur = zijden.get(naam);
-        if (!buur) return void zijden.set(naam, { a, b, peil });
-        if (LAAGSTE[buur.peil] === LAAGSTE[peil]) return;
-        const hoog = LAAGSTE[buur.peil] < LAAGSTE[peil] ? buur : { a, b };
-        const laagste = LAAGSTE[buur.peil] < LAAGSTE[peil] ? peil : buur.peil;
-        if (laagste === 'laag' || laagste === 'water') randen.push({ a: hoog.a, b: hoog.b, laag: laagste });
+        if (!buur) return void zijden.set(naam, { a, b, peil, hoogte });
+        const zelfde = LAAGSTE[buur.peil] === LAAGSTE[peil];
+        if (zelfde && (peil !== 'water' || hoogte === buur.hoogte)) return;
+        const buurHoog = zelfde ? buur.hoogte > hoogte : LAAGSTE[buur.peil] < LAAGSTE[peil];
+        const [hoog, laag] = buurHoog ? [buur, { peil, hoogte }] : [{ a, b, hoogte }, buur];
+        if (laag.peil !== 'laag' && laag.peil !== 'water') return;
+        randen.push({ a: hoog.a, b: hoog.b, laag: laag.peil, onder: laag.hoogte, ...(zelfde && { boven: hoog.hoogte }) });
       });
     });
   }
@@ -58,7 +66,7 @@ export function maakRandvorm(randen: readonly Rand[]): Randvorm {
       uv.push(u, v);
     }
   };
-  for (const { a, b, laag } of randen) {
+  for (const { a, b, onder: grond, boven = 0 } of randen) {
     const lengte = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (lengte < 0.01) continue;
     const [rx, rz] = [(b[0] - a[0]) / lengte, (b[1] - a[1]) / lengte];
@@ -66,13 +74,13 @@ export function maakRandvorm(randen: readonly Rand[]): Randvorm {
     const [hx, hz] = [-rz * BAND_BREED, rx * BAND_BREED];
     const begin = Math.abs(a[0] * 0.73 + a[1] * 0.61) % 1;
     const eind = begin + lengte;
-    const onder = PEILHOOGTE[laag] - 0.02;
+    const [onder, top] = [grond - 0.02, boven + BAND_BOVEN];
     vlak([
-      [a[0] + hx, BAND_BOVEN, a[1] + hz, begin, BAND_BREED], [b[0] + hx, BAND_BOVEN, b[1] + hz, eind, BAND_BREED],
-      [b[0], BAND_BOVEN, b[1], eind, 0], [a[0], BAND_BOVEN, a[1], begin, 0],
+      [a[0] + hx, top, a[1] + hz, begin, BAND_BREED], [b[0] + hx, top, b[1] + hz, eind, BAND_BREED],
+      [b[0], top, b[1], eind, 0], [a[0], top, a[1], begin, 0],
     ], [0, 1, 0]);
     vlak([
-      [a[0], BAND_BOVEN, a[1], begin, 0], [b[0], BAND_BOVEN, b[1], eind, 0],
+      [a[0], top, a[1], begin, 0], [b[0], top, b[1], eind, 0],
       [b[0], onder, b[1], eind, onder], [a[0], onder, a[1], begin, onder],
     ], [rz, 0, -rx]);
   }

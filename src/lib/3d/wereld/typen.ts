@@ -102,7 +102,10 @@ export interface Werelddeel {
   opruimen: () => void;
 }
 
-/** Zitplaats, bank of stoel. */
+/** Zo hoog is een stoel of bank; personages zakken op deze hoogte. */
+export const ZITHOOGTE_M = 0.46;
+
+/** Zitplaats, bank of stoel. `y` is waar je voeten staan, niet de zitting. */
 export interface Zitplek extends Stand {
   id: string;
 }

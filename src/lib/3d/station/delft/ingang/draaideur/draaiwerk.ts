@@ -9,6 +9,7 @@ import { maakDraaistand, type Loper } from './stand';
 const NADERT_M = 1.3;
 /** Verder dan dit komt een vleugel niet. */
 const RAND_M = 0.1;
+/** Zo ver hoor je de borstels over de vloer. */
 const HOORBAAR_M = 14;
 
 interface Plek {

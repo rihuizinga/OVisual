@@ -8,9 +8,11 @@ import { verbindWereld, type Winkelklank } from '@/lib/3d/geluid/wereldgeluid';
 import { leesPersonage } from '@/lib/3d/personage/opslag';
 import { maakHalteomroep } from '@/lib/3d/wereld/klank/omroep';
 import { maakMensenklank } from '@/lib/3d/wereld/klank/mensen';
+import { maakSpoorEnWater } from '@/lib/3d/wereld/klank/spoorEnWater';
 import { maakStraatklank } from '@/lib/3d/wereld/klank/straat';
 import { maakTreinklank } from '@/lib/3d/wereld/klank/treinen';
 import { maakWeerklank } from '@/lib/3d/wereld/klank/weer';
+import { maakWinkelsfeer } from '@/lib/3d/wereld/klank/winkels';
 import type { Halte } from '@/lib/3d/wereld/halte/halte';
 import type { Stationsplaats } from '@/lib/3d/wereld/plaats/stationsplaats';
 import type { Houding, Plaats, Vloer } from '@/lib/3d/wereld/typen';
@@ -90,6 +92,7 @@ export function maakKlank(
   let [koffer, sindsRuimte] = [heeftKoffer(), ELKE_S];
   const weer = maakWeerklank(geluid, midden);
   const volgMachines = zetMachines(geluid, wereld);
+  const volgWinkels = maakWinkelsfeer(geluid, wereld.winkels);
   const volgGebruik = zetGebruik(geluid, wereld);
   const loop = verbindWereld(geluid, () => hier);
   const momenten = maakMomenten(geluid, () => hier);
@@ -110,6 +113,7 @@ export function maakKlank(
     winkel: (klank: Winkelklank, plek: Plaats) => loop.winkel(() => plek)(klank, ''),
     ...maakMensenklank(geluid, navigatie, () => hier),
     ...maakStraatklank(geluid),
+    ...maakSpoorEnWater(geluid, () => hier),
     halte: treinen.halte,
     /** Tekst van de omroep, ook als het geluid uit staat; null als het bericht voorbij is. */
     bijOmroep: geluid.bijOmroep,
@@ -127,6 +131,7 @@ export function maakKlank(
         ruimte = ruimteBij(ik);
         geluid.zetRuimte(ruimte, treinen.deurenOpen());
         weer.ververs();
+        volgWinkels();
       }
       treinen.ververs();
       omroep.ververs(sec, ik);

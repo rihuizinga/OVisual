@@ -7,6 +7,7 @@ import type { Treinwereld } from '../treinwereld';
 import { laadTreinwereld } from '../voorwerk';
 import type { Haltegebeurtenis } from './haltegeluid';
 import { maakTreinen } from './maakTreinen';
+import type { TreinPlek } from '../vorm/spoorbocht';
 import type { Overdracht, Treinopzet } from './sporen';
 
 vi.mock('../voorwerk', () => ({ laadTreinwereld: vi.fn() }));
@@ -45,6 +46,7 @@ function nepTrein(naam: string) {
     },
     zetRichting: () => {}, zetBasis: () => {}, hoekInWereld: () => 0, naarWereld: wereld,
     naarTrein: ({ x, y, z }: Plaats) => ({ langs: (neus - x) * richting, opzij: -z * richting, hoogte: y + 10 }),
+    vrijBinnen: ({ opzij, hoogte }: TreinPlek) => Math.abs(opzij) < 1.3 && hoogte < 3,
     deurstaten: () => [20, 50, 80].map((langs, i) => ({
       id: `${naam}-deur-${i}`, groep: i === 1 ? 'eigen' : 'gewoon',
       plaats: wereld({ langs, opzij: kant! * 1.42, hoogte: 0.8 }), ...dienst.bij(i),

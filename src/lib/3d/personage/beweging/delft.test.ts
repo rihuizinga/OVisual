@@ -130,11 +130,11 @@ test.each([...DRAAIEND].flatMap(([naam, r]) => TEMPO.map((snelheid) => [naam, sn
       const uitslag = loop(vloer, omgekeerd !== snelheid < 0, Math.abs(snelheid), true, 1, eigen);
       const { inTrede, zweeft, zweeftHalverwege, glijdt, schokt } = uitslag;
       // Voorheen stak een voet tot 61 beelden tot 29 cm diep in een trede, zweefde hij 20 cm en dook het lijf 40 cm.
-      expect(inTrede).toBeLessThanOrEqual(rent ? 12 : 4);
+      expect(inTrede).toBeLessThanOrEqual(rent ? 10 : 2);
       expect(schokt).toBeLessThan(rent ? 0.055 : 0.045);
       // Wie rent, is tussen twee stappen met beide voeten los.
       if (rent) continue;
-      expect(zweeft).toBeLessThan(0.1);
+      expect(zweeft).toBeLessThan(0.08);
       expect(zweeftHalverwege).toBeLessThan(0.01);
       expect(glijdt).toBeLessThan(0.015);
     }

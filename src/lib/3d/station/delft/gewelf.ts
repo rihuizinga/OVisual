@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { laatTekeningLos } from '../../licht/zuinig';
 import type { Werk } from '../../navigatie/werk';
 import type { Punt } from '../../spoor/spoorpad';
 import { metBinnenlicht } from '../basis/binnenlicht';
@@ -105,6 +106,7 @@ export function* bouwGewelf(plaats: Bouwplaats): Werk<void> {
   const map = new THREE.CanvasTexture(tekenvel(...KAART_PX, tekenKaart));
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
+  laatTekeningLos(map);
   const materiaal = metBinnenlicht(
     new THREE.MeshStandardMaterial({
       map,

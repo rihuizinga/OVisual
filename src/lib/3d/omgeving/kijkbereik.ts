@@ -7,7 +7,7 @@ const [VER_STRAAT_M, VER_LUCHT_M] = [900, 1500];
 /** Vanaf deze hoogte kijk je helemaal over de daken heen. */
 const BOVEN_DAKEN_M = 80;
 /** Wat je niet meer ziet, mag tot hier blijven; is het voller, dan komt er niets bij. Een telefoon sluit de pagina als die te vol raakt. */
-const [BEWAAR_BYTES, HOOGSTENS_BYTES] = [50e6, 110e6];
+const [BEWAAR_BYTES, HOOGSTENS_BYTES] = [50e6, 150e6];
 
 export function beperkGeheugen({ lruCache }: TilesRenderer) {
   lruCache.minBytesSize = BEWAAR_BYTES;

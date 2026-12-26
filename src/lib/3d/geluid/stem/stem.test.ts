@@ -1,15 +1,17 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { maakGeluid, type Geluid } from '../maakGeluid';
 import { maakNepAudio } from '../nepAudio';
-import { leesPak, schrijfPak } from './pak';
+import { EERSTE_SET, STEMMEN } from './bezetting';
+import { leesPak, regelnaam, schrijfPak } from './pak';
 import { maakSamenspraak } from './samenspraak';
 import { plaatsStem } from './sprekers';
-import { maakStemmen, STEMMEN } from './stemmen';
+import { maakStemmen } from './stemmen';
 
 const HIER = { x: 0, y: 0, z: 0 };
 const MOND = { x: 1, y: 1.6, z: -1 };
 const [EEN, TWEE] = ['Hoeveel verdiepingen?', 'Vier. Met de wasmachine.'];
-const pak = () => schrijfPak([{ tekst: EEN, duur: 2, klank: Uint8Array.of(1, 2, 3) }, { tekst: TWEE, duur: 3, klank: Uint8Array.of(9) }]);
+const [ZIJ, HIJ] = [regelnaam('hoog', EEN), regelnaam('laag', TWEE)];
+const pak = () => schrijfPak([{ tekst: ZIJ, duur: 2, klank: Uint8Array.of(1, 2, 3) }, { tekst: HIJ, duur: 3, klank: Uint8Array.of(9) }]);
 const [ANNA, BAS] = [{ id: 'Anna', stem: 'vrouw' }, { id: 'Bas', stem: 'oudere' }] as const;
 
 let nep: ReturnType<typeof maakNepAudio>;
@@ -20,7 +22,10 @@ beforeEach(() => {
   geluid = maakGeluid({ maakContext: () => nep.ctx, stemmen: maakStemmen(haal) });
   geluid.start();
 });
-afterEach(() => geluid.opruimen());
+afterEach(() => {
+  geluid.opruimen();
+  haal.mockClear();
+});
 
 const speel = (sec: number, plek = HIER) => {
   for (let t = 0; t < sec; t += 0.05) {
@@ -32,10 +37,10 @@ const evenWachten = () => new Promise((klaar) => setTimeout(klaar));
 
 test('een pak geeft precies de zinnen terug die erin gingen', () => {
   const gelezen = leesPak(pak().buffer)!;
-  expect([...new Uint8Array(gelezen.zoek(EEN)!.klank)]).toEqual([1, 2, 3]);
-  expect(gelezen.zoek(TWEE)).toMatchObject({ duur: 3 });
+  expect([...new Uint8Array(gelezen.zoek(ZIJ)!.klank)]).toEqual([1, 2, 3]);
+  expect(gelezen.zoek(HIJ)).toMatchObject({ duur: 3 });
   // Is de tekst veranderd, dan past de opname niet meer.
-  expect(gelezen.zoek('Vier. Met de droger.')).toBeNull();
+  expect(gelezen.zoek(regelnaam('laag', 'Vier. Met de droger.'))).toBeNull();
   expect(leesPak(new TextEncoder().encode('<!doctype html><title>404</title>').buffer)).toBeNull();
 });
 
@@ -65,6 +70,18 @@ test('zegt een ingesproken zin, met de duur voor het spreekwolkje, en stopt mete
   gezegd.stop();
   expect(geluid.bezig().stemmen).toBe(0);
   expect(nep.bronnen.at(-1)!.eind).toBeLessThan(1);
+});
+
+test('één bestand per gesprek; een zin in een andere stem is er niet', async () => {
+  await Promise.all([ANNA, BAS].map((wie) => geluid.laadGesprek('trap', wie)));
+  expect(haal.mock.calls).toEqual([['/stemmen/trap.stem']]);
+  expect(geluid.zeg(EEN, BAS, MOND, 'trap').duur).toBeNull();
+});
+
+test('elk gesprek met een opname bestaat nog', async () => {
+  const { laadGesprekken } = await import('@/gesprekken');
+  const namen = new Set((await laadGesprekken()).map(({ id }) => id));
+  expect(Object.keys(EERSTE_SET).filter((id) => !namen.has(id))).toEqual([]);
 });
 
 test('zonder opname blijven het babbelklanken', async () => {

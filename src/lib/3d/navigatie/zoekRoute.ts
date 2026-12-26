@@ -4,7 +4,7 @@ import type { Looppunt, Looppunten } from './looppunten';
 import { isDoorgang, isTrap, MAX_STAP_M } from './staan';
 import { vakVan } from './vakken';
 import type { Werk } from './werk';
-import { isOpen, maakZoektocht, vloerfactor, type Plekvraag, type Zoekwijze } from './zoektocht';
+import { isOpen, isRijbaan, maakZoektocht, vloerfactor, type Plekvraag, type Zoekwijze } from './zoektocht';
 import type { Etappe, Kosten, maakVloergraaf } from './vloergraaf';
 
 /** Zo dicht bij begin, eind of een open deur mag je op de perronrand komen. */
@@ -54,7 +54,11 @@ function magKrap(punten: Looppunten, van: Plaats, naar: Plaats): Plekvraag {
 function* trekRecht(punten: Looppunten, weg: Looppunt[], krapMag: Plekvraag, mag: Vloervraag): Werk<Looppunt[]> {
   const kan = (i: number, j: number) => {
     if (j === i + 1) return true;
-    return Math.hypot(weg[i]!.x - weg[j]!.x, weg[i]!.z - weg[j]!.z) > 0.01 && punten.vrij(weg[i]!, weg[j]!, krapMag, mag);
+    if (Math.hypot(weg[i]!.x - weg[j]!.x, weg[i]!.z - weg[j]!.z) <= 0.01) return false;
+    // Recht oversteken: een rechte lijn mag geen extra stuk over de rijbaan gaan.
+    const rijdt = isRijbaan(weg[i]!.deel);
+    if (weg.slice(i, j + 1).some(({ deel }) => isRijbaan(deel) !== rijdt)) return false;
+    return punten.vrij(weg[i]!, weg[j]!, krapMag, (deel) => isRijbaan(deel) === rijdt && mag(deel));
   };
   const uit = [weg[0]!];
   let i = 0;

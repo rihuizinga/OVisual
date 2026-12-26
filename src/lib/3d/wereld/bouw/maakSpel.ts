@@ -4,7 +4,7 @@ import { maakActies, type Acties } from '../spel/acties';
 import { maakBestemmingen } from '../spel/bestemmingen';
 import { bordregels } from '../spel/bordregels';
 import type { Wereldbouw } from '../spel/bouwWereld';
-import { stadsdoelenInLijst } from '../spel/stadsdoelen';
+import { stadsdoelen } from '../spel/stadsdoelen';
 import type { Luisteraars } from './luisteraars';
 import { maakDoen } from './maakDoen';
 import { maakDraai, maakStap, type Invoer } from './stap';
@@ -40,7 +40,7 @@ function maakNieuws({ station, ik, klank, hemel, halte, piano, reizigers }: Were
 /** Waar je nu heen kunt lopen. */
 function maakLijst({ station, halte, speler, zitten }: Wereldbouw) {
   const vast = maakBestemmingen(station.wereld);
-  const opStation = () => [...vast, ...stadsdoelenInLijst(station.midden, station.code, station.straat.kent)];
+  const opStation = () => [...vast, ...stadsdoelen(station.midden, station.code, station.straat.kent)];
   return () => [...halte.bestemmingen(speler.stand(), zitten.zitHier), ...(halte.rit() ? [] : opStation())];
 }
 

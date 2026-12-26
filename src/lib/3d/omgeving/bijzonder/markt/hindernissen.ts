@@ -1,0 +1,56 @@
+import type { Coordinaat } from '@/services/ov/types';
+import { afstandKm } from '@/lib/afstand';
+import type { Hindernis } from '../../../wereld/typen';
+import { HUGO } from './kerk/hugo';
+import * as kerk from './kerk/maten';
+import { LANTAARNS } from './leven/fietsen';
+import { MIDDEN_MARKT, naarMidden, type Standplaats } from './neerzetten';
+import * as stadhuis from './stadhuis/maten';
+import { KERSTBOOM, NOORDKANT, TERRASSEN } from './terras/maten';
+import { seizoenOp } from './terras/seizoen';
+import { voorkant } from './terras/tafels';
+
+/** Verder van het station hoort de Markt er niet bij. */
+const BEREIK_KM = 3;
+/** Zoveel ruimte houd je vanzelf over naast een stoel of een bak. */
+const RAND_M = 0.25;
+/** Ruimte rond een lantaarn met fietsen ertegenaan. */
+const FIETS_M = 0.8;
+
+/** Rechthoek op de grond, in de meters van zijn eigen gebouw. */
+interface Vak {
+  bij: Standplaats;
+  x: readonly [van: number, tot: number];
+  z: readonly [van: number, tot: number];
+  hoog: number;
+}
+
+function vakken(nu: number): Vak[] {
+  const { half } = kerk.VIERKANT;
+  const seizoen = seizoenOp(nu);
+  const vierkant = (bij: Standplaats, x: number, z: number, straal: number, hoog: number): Vak =>
+    ({ bij, x: [x - straal, x + straal], z: [z - straal, z + straal], hoog });
+  return [
+    { bij: stadhuis, x: [-1.9, 1.9], z: [0, 3.2], hoog: 5 },
+    { bij: kerk, x: [-half, half], z: [half, half + 2.3], hoog: 6 },
+    vierkant(kerk, HUGO.x, HUGO.z, HUGO.half, 5),
+    // Achthoekig gebouwtje rechts van de toren.
+    vierkant(kerk, 8.9, 9, 2.1, 6),
+    ...LANTAARNS.map(([x, z]) => vierkant(MIDDEN_MARKT, x, z, FIETS_M, 1.2)),
+    ...TERRASSEN.map((terras): Vak => ({
+      bij: NOORDKANT, hoog: 1.2,
+      x: [terras.van - RAND_M, terras.tot + RAND_M],
+      z: [terras.achter - RAND_M, voorkant(terras, seizoen) + RAND_M],
+    })),
+    ...(seizoen.kerstboom ? [vierkant(NOORDKANT, KERSTBOOM.x, KERSTBOOM.z, 1.25, KERSTBOOM.hoog)] : []),
+  ];
+}
+
+/** Waar je op de Markt omheen loopt, in meters rond dit middelpunt. Leeg als de Markt te ver weg is. */
+export function marktHindernissen(midden: Coordinaat, nu = Date.now()): Hindernis[] {
+  if (afstandKm(kerk.PLEK, midden) > BEREIK_KM) return [];
+  return vakken(nu).map(({ bij, x: [x0, x1], z: [z0, z1], hoog }) => {
+    const punt = naarMidden(bij, midden);
+    return { vlak: [punt(x0, z0), punt(x1, z0), punt(x1, z1), punt(x0, z1)], van: 0, tot: hoog };
+  });
+}

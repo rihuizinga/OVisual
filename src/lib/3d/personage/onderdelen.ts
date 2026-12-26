@@ -5,6 +5,7 @@ import { gereedschap } from './kleding/gereedschap';
 import { baard, hoed } from './kleding/hoofdtooi';
 import { jas } from './kleding/jas';
 import { benen, onderstuk } from './kleding/onder';
+import { rolstoel } from './kleding/rolstoel';
 import { schoen } from './kleding/schoen';
 import { spullen } from './kleding/spullen';
 import { draagtas, heuptas, rugzak, schoudertas } from './kleding/tassen';
@@ -36,6 +37,7 @@ const MAKERS: Record<string, (soort: string) => Bouwsel> = {
   benen,
   spullen,
   rugzak,
+  rolstoel,
   schoudertas,
   draagtas,
   heuptas,
@@ -82,6 +84,9 @@ const onderHoed = (soort: Uiterlijk['haar']['soort'], hoedOp: boolean) => (hoedO
 /** Jassen waar de mouwen van de trui uit komen. */
 const ZONDER_MOUW: readonly Uiterlijk['kleding']['jas']['soort'][] = ['geen', 'hesje', 'schort', 'bodywarmer'];
 
+/** Een tas opzij komt in een rolstoel tussen de wielen; een rugzak ligt op schoot. */
+const opHeup = (tas: Uiterlijk['accessoires']['tas']['soort']) => tas !== 'geen' && tas !== 'rugzak';
+
 /** Wat iemand van dichtbij draagt. Een jurk heeft geen broek of rok nodig. */
 export function kiesOnderdelen({ haar: h, kleding: k, accessoires: a }: Uiterlijk): string[] {
   return [
@@ -94,8 +99,9 @@ export function kiesOnderdelen({ haar: h, kleding: k, accessoires: a }: Uiterlij
     h.baard !== 'geen' && h.baard !== 'stoppels' && `baard:${h.baard}`,
     k.jas.soort !== 'geen' && `jas:${k.jas.soort}`,
     a.hoed.soort !== 'geen' && h.soort !== 'hoofddoek' && `hoed:${a.hoed.soort}`,
-    a.tas.soort !== 'geen' && a.tas.soort,
+    a.tas.soort !== 'geen' && !(a.rolstoel && opHeup(a.tas.soort)) && a.tas.soort,
     a.gereedschap !== 'geen' && `gereedschap:${a.gereedschap}`,
+    a.rolstoel && 'rolstoel',
     a.sjaal && h.soort !== 'hoofddoek' && 'sjaal',
     a.das.soort !== 'geen' && !a.sjaal && h.soort !== 'hoofddoek' && `das:${a.das.soort}`,
   ].filter((naam): naam is string => typeof naam === 'string');
@@ -115,8 +121,8 @@ export function maakMasker({ haar: { soort }, kleding, accessoires: a }: Uiterli
     bit(DEEL.brilRond, a.bril === 'rond') |
     bit(DEEL.brilRecht, a.bril === 'recht') |
     bit(DEEL.koptelefoon, a.koptelefoon) |
-    bit(DEEL.stok, a.stok && !a.koffer) |
-    bit(DEEL.koffer, a.koffer !== null) |
+    bit(DEEL.stok, a.stok && !a.koffer && !a.rolstoel) |
+    bit(DEEL.koffer, a.koffer !== null && !a.rolstoel) |
     bit(DEEL.haarLang, los) |
     bit(DEEL.haarBol, bol) |
     bit(DEEL.haarKort, !los && !bol && soort !== 'kaal' && soort !== 'hoofddoek') |
@@ -129,6 +135,6 @@ export function maakMasker({ haar: { soort }, kleding, accessoires: a }: Uiterli
     bit(DEEL.uniform, kleding.jas.soort === 'uniform') |
     bit(DEEL.dienstpet, a.hoed.soort === 'dienstpet' && soort !== 'hoofddoek') |
     bit(DEEL.rugzak, a.tas.soort === 'rugzak') |
-    bit(DEEL.tas, ['schoudertas', 'draagtas'].includes(a.tas.soort))
+    bit(DEEL.tas, !a.rolstoel && ['schoudertas', 'draagtas'].includes(a.tas.soort))
   );
 }

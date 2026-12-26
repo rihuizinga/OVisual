@@ -101,7 +101,7 @@ function maakPlek(tegels: TilesRenderer, midden: Coordinaat, torens: ReturnType<
   };
   tegels.addEventListener('dispose-model', ({ scene }) => ligging.vergeet(scene as THREE.Object3D));
   verplaats(midden);
-  return { ...ligging, plaats, verplaats, toonTorens: torens.toon, opruimen: torens.opruimen };
+  return { ...ligging, plaats, verplaats, toonTorens: torens.toon, ververs: torens.ververs, opruimen: torens.opruimen };
 }
 
 /** Vooraf verzameld, want tijdens het verwerken komen er vakken bij. */
@@ -152,17 +152,14 @@ export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij 
       if (gestopt) return;
       haalOp();
       kiesVakken(camera.position);
+      if (plek.ververs(camera.position)) vraagBeeld();
     },
     verplaats(nieuwMidden, foto) {
       plek.verplaats(nieuwMidden);
       aankleder.zetPlek(nieuwMidden, foto, fotomaat);
     },
-    toonHal(aan) {
-      gevels[1]!.visible = aan;
-    },
-    zetLampen(sterkte) {
-      stand.lampen.value = sterkte;
-    },
+    toonHal: (aan) => (gevels[1]!.visible = aan),
+    zetLampen: (sterkte) => (stand.lampen.value = sterkte),
     opruimen() {
       gestopt = true;
       stopLuisteren();

@@ -1,6 +1,7 @@
 import { maakBediening, STIL } from '@/lib/3d/wereld/bediening';
 import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
 import type { Stand } from '@/lib/3d/wereld/typen';
+import { marktHindernissen } from '@/lib/3d/omgeving/bijzonder/markt/hindernissen';
 import type { Buitenspullen } from '@/lib/3d/omgeving/spullen';
 import type { Grond } from '@/lib/wegen/grond';
 import type { Weer } from '@/services/ov/types';
@@ -61,6 +62,7 @@ function maakKnoppen(spel: () => Spel, { aarde }: Doek, invoer: Invoer) {
       // Een station zonder eigen gebouw komt helemaal van de plattegrond.
       if (station.wereld.vervangt.length === 0) return;
       station.straat.leg(kaart);
+      station.straat.zetSpullen(marktHindernissen(opKaart.midden));
       aarde.zetKaart(kaart, opKaart);
     },
     /** Bomen, lantaarns en bankjes op straat; je loopt er omheen. */

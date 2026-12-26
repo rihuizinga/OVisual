@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { ruimteAchter, vrijeAfstand, zoekUitwijk } from './volgcamera';
+import { ruimteAchter, vrijeAfstand, zoekSchouder, zoekUitwijk } from './volgcamera';
 
 const open = { dicht: [], hoogtes: (): [number, number] => [-100, 100] };
 const hoofd = { x: 0, y: 1.6, z: 0 };
@@ -55,4 +55,14 @@ test('staat er een plantenbak vlak achter je, dan kijkt de camera eroverheen', (
   expect(uitwijk([])).toBe(0);
   expect(uitwijk([bak])).toBeGreaterThan(0.2);
   expect(uitwijk([bak])).toBeLessThan(0.7);
+});
+
+test('in een smalle ruimte kijkt de camera over je schouder, aan de kant waar ruimte is', () => {
+  const camera = { x: 0, y: 1.7, z: 1 };
+  expect(zoekSchouder(camera, 0, 4, open)).toBe(0);
+  expect(zoekSchouder(camera, 0, 1, open)).toBeCloseTo(0.42);
+  const rechts = { vlak: [[0.2, 0], [1, 0], [1, 2], [0.2, 2]] as const, van: 0, tot: 3 };
+  expect(zoekSchouder(camera, 0, 1, { ...open, dicht: [rechts] })).toBeCloseTo(-0.42);
+  const links = { ...rechts, vlak: [[-1, 0], [-0.2, 0], [-0.2, 2], [-1, 2]] as const };
+  expect(zoekSchouder(camera, 0, 1, { ...open, dicht: [{ ...rechts, vlak: [[-1, 0], [1, 0], [1, 2], [-1, 2]] as const }, links] })).toBe(0);
 });

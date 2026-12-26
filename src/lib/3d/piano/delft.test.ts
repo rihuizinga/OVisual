@@ -1,0 +1,94 @@
+import { afterAll, beforeAll, expect, test, vi } from 'vitest';
+import * as THREE from 'three';
+import { maakDelft, MIDDAG, zetKlok, type Delft } from '../winkel/station/test/delfthulp';
+import { maakPiano, type Piano, type Pianogeluid } from './maakPiano';
+import type { Stationspiano } from './zetPiano';
+
+let [delft, piano, station, klinkt]: [Delft, Piano, Stationspiano, Set<number>] = [] as never;
+
+beforeAll(() => {
+  zetKlok(MIDDAG);
+  delft = maakDelft(4, 0);
+  station = delft.station.piano!;
+  klinkt = new Set();
+  const geluid: Pianogeluid = {
+    aan: (toets) => void klinkt.add(toets), uit: (toets) => void klinkt.delete(toets), stil: () => klinkt.clear(), zetKlaar: () => {},
+  };
+  piano = maakPiano({ piano: station, speler: delft.speler, geluid });
+}, 60_000);
+afterAll(() => {
+  delft.opruimen();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+const ver = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
+const speelKnop = () => piano.dingen[0]!.handelingen()[0];
+
+test('de piano staat vrij: je komt er vanaf elke ingang, en er staat niets op de kruk of je staplek', { timeout: 60_000 }, () => {
+  const ingangen = delft.station.plekken.filter(({ soort }) => soort === 'ingang');
+  expect(ingangen.length).toBeGreaterThan(1);
+  for (const ingang of ingangen) expect(delft.navigatie.route(ingang, station.sta), ingang.id).not.toBeNull();
+  // Alleen de kast en de kruk zelf staan hier; niets anders raakt ze.
+  const raakt = delft.station.hindernissen.filter(({ vlak, van }) =>
+    van < 2 && vlak.some(([x, z]) => ver({ x, z }, station.kruk) < 1.3 || ver({ x, z }, station.sta) < 0.8));
+  expect(raakt).toHaveLength(2);
+  for (const plek of delft.station.plekken) expect(ver(plek, station.kruk), plek.id).toBeGreaterThan(2);
+  // Achter je kan nog iemand langs.
+  const om = delft.navigatie.stap(station.sta, 0, 0);
+  expect(ver(om, station.sta)).toBeLessThan(0.05);
+});
+
+test('erheen lopen, gaan zitten, spelen en opstaan', { timeout: 60_000 }, () => {
+  expect(delft.loop(station.sta)).toBeLessThan(0.5);
+  speelKnop()!.doe();
+  expect(delft.speler.bezig()).toBe('zitten');
+  expect(speelKnop()).toBeUndefined();
+  piano.druk(60);
+  piano.druk(64);
+  expect(piano.ververs(0.05).handen).toHaveLength(2);
+  delft.wacht(0.2);
+  expect([...klinkt]).toEqual([60, 64]);
+  expect(station.toetsstand(60)).toBe(1);
+  piano.staOp();
+  expect([...klinkt]).toEqual([]);
+  expect(delft.speler.bezig()).toBe('lopen');
+  delft.wacht(0.5);
+  expect(station.toetsstand(60)).toBe(0);
+  // Je staat niet vast: je kunt gewoon weg.
+  expect(delft.loop(delft.buiten)).toBeLessThan(1);
+  expect(speelKnop()).toBeDefined();
+});
+
+test('ook midden in een liedje, en als je opeens ergens anders bent, stopt alles', () => {
+  for (const weg of [piano.staOp, () => delft.zetNeer(station.sta)]) {
+    delft.zetNeer(station.sta);
+    speelKnop()!.doe();
+    piano.speel('elise', 'voor');
+    for (let i = 0; i < 40; i++) piano.ververs(0.05);
+    expect(klinkt.size).toBeGreaterThan(0);
+    weg();
+    piano.ververs(0.05);
+    expect([...klinkt]).toEqual([]);
+    expect(piano.stand()).toEqual({ zit: false, lied: null, diep: [], volgende: null });
+  }
+});
+
+test('een reiziger kan spelen als jij er niet zit; dan wacht jij even', () => {
+  const gast = piano.laatSpelen('vader-jacob')!;
+  expect(piano.laatSpelen('ode')).toBeNull();
+  expect(speelKnop()).toBeUndefined();
+  expect(piano.dingen[0]!.reden!()).toContain('speelt net iemand');
+  for (let i = 0; i < 20 * 20 && !gast.klaar(); i++) piano.ververs(0.05);
+  expect(gast.klaar()).toBe(true);
+  expect([...klinkt]).toEqual([]);
+  expect(speelKnop()).toBeDefined();
+});
+
+test('de 88 toetsen kosten twee tekenopdrachten', () => {
+  const rijen: THREE.InstancedMesh[] = [];
+  delft.station.groep.traverse((deel) => {
+    if (deel instanceof THREE.InstancedMesh && (deel.count === 52 || deel.count === 36)) rijen.push(deel);
+  });
+  expect(rijen.map(({ count }) => count).sort()).toEqual([36, 52]);
+});

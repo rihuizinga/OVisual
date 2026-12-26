@@ -54,17 +54,17 @@ function ruimLaagOp({ grond, gebouwen }: Laag) {
 }
 
 /** Hoe de gebouwen eruitzien, ook voor de gebouwen die later nog komen. */
-function maakGebouwknoppen(hoe: Weergave, gebouwen: () => Gebouwen, zetStraatlampen: (sterkte: number) => void) {
+function maakGebouwknoppen(hoe: Weergave, laag: () => Laag, zetStraatlampen: (sterkte: number) => void) {
   return {
-    /** Diep onder de grond zie je geen gebouwen; dan hoeven ze ook niet getekend te worden. */
+    /** Diep onder de grond zie je geen gebouwen en bomen; dan hoeven ze ook niet getekend te worden. */
     toonGebouwen(aan: boolean) {
-      gebouwen().tegels.group.visible = aan;
+      laag().gebouwen.tegels.group.visible = laag().grond.groep.visible = aan;
     },
     zetGrofheid(punten: number) {
-      gebouwen().tegels.errorTarget = hoe.grof = punten;
+      laag().gebouwen.tegels.errorTarget = hoe.grof = punten;
     },
     zetLampen(sterkte: number) {
-      gebouwen().zetLampen((hoe.lampen = sterkte));
+      laag().gebouwen.zetLampen((hoe.lampen = sterkte));
       zetStraatlampen(sterkte);
     },
   };
@@ -109,7 +109,7 @@ export function maakAarde(toneel: Toneel, begin: Coordinaat | Stationsplek, bijV
       straten.zetKaart(kaart);
       if (nu.grond.midden === station.midden) straten.leg(nu.grond, station);
     },
-    ...maakGebouwknoppen(hoe, () => nu.gebouwen, (sterkte) => straten.zetLampen(nu.grond, sterkte)),
+    ...maakGebouwknoppen(hoe, () => nu, (sterkte) => straten.zetLampen(nu.grond, sterkte)),
     /** Bomen en straatmeubilair; `bijHindernissen` hoort één keer waar je omheen moet. */
     zetSpullen: (plekken: Buitenspullen, bijHindernissen: (hindernissen: Hindernis[]) => void) =>
       straten.zetSpullen(nu.grond, plekken, bijHindernissen),

@@ -105,7 +105,7 @@ export interface Looppunten {
    */
   vrij: (
     van: Looppunt, naar: Looppunt, krapMag: (x: number, z: number) => boolean,
-    mag?: (deel: Vloerdeel) => boolean, deuren?: Deuren,
+    mag?: (deel: Vloerdeel) => boolean, deuren?: Deuren, straal?: number,
   ) => boolean;
 }
 
@@ -173,7 +173,7 @@ function maakPuntzoeker(cellen: Cellen<Looppunt>, { ondergrond, pas, bijRand }: 
 }
 
 function maakVrij(cellen: Cellen<Looppunt>, { ondergrond, pas, bijRand, gescheiden }: Staan): Looppunten['vrij'] {
-  return (van, naar, krapMag, mag, deuren = mag ? 'route' : 'alles') => {
+  return (van, naar, krapMag, mag, deuren = mag ? 'route' : 'alles', straal = LOOPSTRAAL_M - 0.02) => {
     const [dx, dz] = [naar.x - van.x, naar.z - van.z];
     const delen = Math.max(1, Math.ceil(Math.hypot(dx, dz) / KIJKSTAP_M));
     let [y, deel, vx, vz] = [van.y, van.deel, van.x, van.z];
@@ -187,7 +187,7 @@ function maakVrij(cellen: Cellen<Looppunt>, { ondergrond, pas, bijRand, gescheid
       if (!grond) return false;
       // Van het laatste punt weten we al dat je er past, tenzij er een deur bij komt kijken.
       const bekend = i === delen && naar.deur === null && !mag;
-      if (!bekend && !pas(x, z, grond, LOOPSTRAAL_M - 0.02, deuren, true)) return false;
+      if (!bekend && !pas(x, z, grond, straal, deuren, true)) return false;
       if (mag && !mag(grond.deel)) return false;
       if (gescheiden({ deel, y, x: vx, z: vz }, { ...grond, x, z }, deuren)) return false;
       // Over de onderste treden een hoek afsnijden doet niemand.

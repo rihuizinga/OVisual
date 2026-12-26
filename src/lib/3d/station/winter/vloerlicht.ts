@@ -3,7 +3,7 @@ import type { Punt } from '../../spoor/spoorpad';
 import type { Bouwplaats, Laag } from '../basis/bouwplaats';
 import { strooiVlokken, vlokvak } from './vlokken';
 
-export const KRING_M = 2.25;
+export const KRING_M = 2.1;
 export const VLOKKEN = 14;
 /** Een hele draai duurt ruim anderhalve minuut. */
 const DRAAI_PER_SEC = 0.065;
@@ -18,7 +18,7 @@ export function kringvorm(): THREE.BufferGeometry {
     // Het vel heeft rond elke vlok wat ruimte.
     const half = (maat / 2) * 1.2;
     const [cos, sin] = [Math.cos(draai) * half, Math.sin(draai) * half];
-    tint.set(i % 3 === 0 ? '#bfe0ff' : i % 3 === 1 ? '#eaf5ff' : '#ffffff').multiplyScalar(kracht);
+    tint.set(i % 3 === 0 ? '#a9d6ff' : i % 3 === 1 ? '#d3ebff' : '#f1f9ff').multiplyScalar(kracht);
     for (const [a, b, u, v] of [[-1, -1, links, boven], [1, -1, rechts, boven], [1, 1, rechts, onder], [-1, 1, links, onder]] as const) {
       plek.push(x + a * cos - b * sin, 0, z + a * sin + b * cos);
       uv.push(u, v);

@@ -9,9 +9,9 @@ import { ovService } from '@/services/ov/ovService';
 import type { Etappe } from '@/services/ov/types';
 import { useWeer } from '@/services/ov/useWeer';
 import { maakBaan } from './baan';
+import { stopsVanEtappe } from './dienstregeling';
 import type { Rit } from './maakRit3d';
 import { RitCanvas } from './RitCanvas';
-import { stopsVanEtappe } from './ritmodel';
 
 interface Props {
   etappe: Etappe;
@@ -37,13 +37,18 @@ export function MeerijdenScherm({ etappe, onTerug }: Props) {
     async (signal: AbortSignal) => (await ovService.treinposities([ritnummer!], signal))[0] ?? null,
     [ritnummer],
   );
-  const { data: positie } = useOphalen(haalPositie, VERVERS_MS);
+  const { data: positie, moment, fout: geenPositie } = useOphalen(haalPositie, VERVERS_MS);
+  // Eerst weten waar de trein is, dan pas tonen: anders verspringt hij meteen.
+  const plekBekend = moment !== null || geenPositie;
   const weer = useWeer(aankomst.halteId);
 
   const uitleg = (
     <Uitleg titel="Meerijden" bronnen={[BRON.ns, BRON.kadaster, BRON.luchtfoto, BRON.weer, BRON.osm]}>
       <p>Je rijdt mee met {etappe.naam} {ritnummer}. Sleep om rond te kijken, knijp om te zoomen.</p>
-      <p>Bij Live volgt de trein zijn echte plek, op enkele tientallen meters na. Anders rijdt hij volgens de dienstregeling.</p>
+      <p>
+        Bij Live volgt de trein zijn echte plek, op een paar honderd meter na. Meldt NS geen nieuwe plek, dan rijdt hij volgens de
+        dienstregeling.
+      </p>
       {weer && <p>In {aankomst.halte} is het {weer.temperatuur}° en {weer.omschrijving}.</p>}
     </Uitleg>
   );
@@ -51,10 +56,10 @@ export function MeerijdenScherm({ etappe, onTerug }: Props) {
   return (
     <section>
       <Schermkop titel={`Meerijden naar ${aankomst.halte}`} onTerug={onTerug} uitleg={uitleg} />
-      {bezig && !rit && <Laden wat="Rit laden" />}
+      {((bezig && !rit) || (rit && !plekBekend)) && <Laden wat="Rit laden" />}
       {fout && <Melding soort="fout" actie={{ label: 'Opnieuw', onKlik: vernieuw }}>De rit laden lukt nu niet.</Melding>}
       {!bezig && !fout && !rit && <Melding>Van deze rit is de weg over het spoor niet bekend.</Melding>}
-      {rit && (
+      {rit && plekBekend && (
         <>
           <RitCanvas rit={rit} positie={positie} weer={weer} />
           {!rit.trein && <Melding>NS meldt nog niet welke trein dit is. Je ziet daarom alleen het spoor.</Melding>}

@@ -8,6 +8,7 @@ import { haalTreinOpPerron } from './ns/treinOpPerron.ts';
 import { haalTreinposities } from './ns/treinposities.ts';
 import { haalTreinstatus } from './ns/treinstatus.ts';
 import { haalVertrekken } from './ns/vertrekken.ts';
+import { pandkleurenBij } from './osm/pandkleuren.ts';
 import { haalLooproute } from './pdok/looproute.ts';
 import { haalPlattegrond } from './pdok/plattegrond.ts';
 import { planReis, zoekAlles } from './planReis.ts';
@@ -96,6 +97,16 @@ app.get('/api/plattegrond', async (c) => {
   const station = c.req.query('station') ?? '';
   if (!STATION.test(station)) return ongeldig(c);
   return c.json(await haalPlattegrond(station.toUpperCase()));
+});
+
+const GETAL = /^\d{1,2}\.\d{1,6}$/;
+
+/** Kleuren van gebouwen op een plek in Nederland; komt uit een eigen bestand, dus dit kost de bron niets. */
+app.get('/api/pandkleuren', (c) => {
+  const { lat = '', lng = '' } = c.req.query();
+  if (!GETAL.test(lat) || !GETAL.test(lng)) return ongeldig(c);
+  c.header('Cache-Control', 'public, max-age=86400');
+  return c.json(pandkleurenBij({ lat: Number(lat), lng: Number(lng) }));
 });
 
 app.get('/api/weer', async (c) => {

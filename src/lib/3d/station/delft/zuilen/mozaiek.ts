@@ -3,9 +3,9 @@ import { maakToeval, type Stift } from '../../basis/tekenvel';
 export const MOZAIEK_PX = [768, 512] as const;
 const [KOLOMMEN, RIJEN] = [22, 15];
 const LICHT = ['#f4f3ee', '#efeee9', '#e6e6e3', '#d9dadb', '#cdd0d3', '#f7f6f2'];
-const DONKER = ['#1c3a86', '#24479a', '#16181c', '#1b2a55'];
+const DONKER = ['#1c3a86', '#1b2a55', '#16181c', '#16181c', '#3b3f45'];
 /** Deel van de scherven dat donker is. */
-const DONKER_DEEL = 0.14;
+const DONKER_DEEL = 0.17;
 /** Zo ver trekt een scherf zich terug van de voeg. */
 const VOEG = 0.09;
 

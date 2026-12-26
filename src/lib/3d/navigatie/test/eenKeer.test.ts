@@ -63,7 +63,10 @@ function bijVolleLift(komt: boolean) {
   ]);
   const vol = [0, 1, 2, 3].map((): Loper => ({
     ...beginRoute(p(6, 21.3), [p(6, 21.3)]),
-    lift: { lift, van: 0, naar: 1, fase: 'rijden', route: [], halte: 0, uit: 0, plek: p(6, 21.3), gewacht: 0, dicht: 0, geroepen: 0 },
+    lift: {
+      lift, van: 0, naar: 1, fase: 'rijden', route: [], halte: 0, uit: 0, plek: p(6, 21.3),
+      gewacht: 0, dicht: 0, geroepen: 0, voorgelaten: 0,
+    },
   }));
   const van = p(5.5, 13);
   const naar = p(6, 27, -6);

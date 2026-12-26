@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { bouwGrondfoto } from '@/lib/3d/omgeving/grondfoto';
+import { ruimOp } from '@/lib/3d/omgeving/ruimOp';
 import { bouwSporen } from '@/lib/3d/spoor/bouwSporen';
 import type { Materialen } from '@/lib/3d/spoor/materialen';
 import { herhaal, stroken } from '@/lib/3d/spoor/vlakken';
@@ -19,14 +20,6 @@ export interface Blok {
   groep: THREE.Group;
   midden: Coordinaat;
   opruimen: () => void;
-}
-
-export function ruimOp(groep: THREE.Object3D) {
-  groep.removeFromParent();
-  groep.traverse((deel) => {
-    if (deel instanceof THREE.InstancedMesh) deel.dispose();
-    if (deel instanceof THREE.Mesh) deel.geometry.dispose();
-  });
 }
 
 /** Stuk van je eigen spoor met bovenleiding en een scherpe luchtfoto eronder. */

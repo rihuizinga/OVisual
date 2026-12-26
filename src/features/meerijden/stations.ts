@@ -1,10 +1,11 @@
 import type * as THREE from 'three';
+import { ruimOp } from '@/lib/3d/omgeving/ruimOp';
 import type { Materialen } from '@/lib/3d/spoor/materialen';
 import { maakProjectie } from '@/lib/3d/spoor/wereld';
 import { bouwStation } from '@/lib/3d/station/bouwStation';
 import { ovService } from '@/services/ov/ovService';
 import type { Stopmoment } from '@/services/ov/types';
-import { ruimOp, type Blok } from './bouwBlok';
+import type { Blok } from './bouwBlok';
 
 interface Stationsblok extends Blok {
   kappen: THREE.Object3D[];

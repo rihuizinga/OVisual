@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { maakVertrekbord } from '@/lib/3d/borden/vertrekbord';
 import { bouwWerkers } from '@/lib/3d/mensen/werkers';
+import { ruimHelemaalOp } from '@/lib/3d/omgeving/ruimOp';
 import { luisterNaarTik } from '@/lib/3d/omgeving/tikken';
 import type { Toneel } from '@/lib/3d/omgeving/toneel';
 import type { Punt } from '@/lib/3d/spoor/spoorpad';
@@ -102,7 +103,7 @@ export function maakVerkeer(opzet: Opzet) {
       const nieuw = new Map(perSpoor(vertrekken, eigenSpoor).map((vertrek) => [sleutel(vertrek), vertrek]));
       for (const [naam, deel] of geplaatst) {
         if (nieuw.has(naam)) continue;
-        deel.removeFromParent();
+        ruimHelemaalOp(deel);
         geplaatst.delete(naam);
       }
       let treinen = [...geplaatst.values()].filter(({ userData }) => (userData.vertrek as Vertrek).opStation).length;
@@ -117,6 +118,7 @@ export function maakVerkeer(opzet: Opzet) {
     },
     opruimen() {
       gestopt = true;
+      geplaatst.forEach(ruimHelemaalOp);
       stopLuisteren();
     },
   };

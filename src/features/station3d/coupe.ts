@@ -4,6 +4,7 @@ import { kiesUit, maakToeval, schatZitters } from '@/lib/3d/mensen/bezetting';
 import { zetOpStoelen } from '@/lib/3d/mensen/gedrag';
 import { maakLeven, type Leven } from '@/lib/3d/mensen/leven';
 import type { Gesprekstand } from '@/lib/3d/mensen/ondertitels';
+import { ruimOp } from '@/lib/3d/omgeving/ruimOp';
 import { bouwInterieur, gangpad } from '@/lib/3d/trein/interieur';
 import type { TreinOpPad } from '@/lib/3d/trein/zetOpPad';
 import type { Drukte } from '@/services/ov/types';
@@ -24,10 +25,7 @@ export function maakCoupe(houder: THREE.Group, drukte: Drukte, meld: (stand: Ges
   function stapUit() {
     if (!nu) return;
     nu.trein.groep.visible = true;
-    nu.groep.removeFromParent();
-    nu.groep.traverse((deel) => {
-      if (deel instanceof THREE.Mesh) deel.geometry.dispose();
-    });
+    ruimOp(nu.groep);
     nu = null;
   }
 

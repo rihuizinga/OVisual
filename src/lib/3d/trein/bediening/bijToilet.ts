@@ -41,6 +41,9 @@ interface Ding {
   reden?: () => string | null;
 }
 
+/** Hoe je gaat zitten, of null als dat nu niet kan. */
+type Zitwens = () => (() => void) | null;
+
 function deurdingen(stand: Toiletstand, cabine: Cabine): Ding[] {
   const open = (vanBinnen: boolean): Handeling => stand.wilOpen()
     ? { id: 'dicht', naam: 'Deur dicht', gebaar: 'drukken', doe: stand.sluit }
@@ -86,13 +89,16 @@ function wasdingen(stand: Toiletstand, { kraan, zeep, droger, bak }: Cabine): Di
   ];
 }
 
-function potdingen(stand: Toiletstand, { pot, plek, spoelknop, papier, alarm, tafel, ruim }: Cabine): Ding[] {
+function potdingen(stand: Toiletstand, { pot, plek, spoelknop, papier, alarm, tafel, ruim }: Cabine, zit: Zitwens): Ding[] {
   const klap = (open: boolean, [op, neer]: readonly [string, string], doe: (open: boolean) => void): Handeling =>
     ({ id: open ? 'neer' : 'op', naam: open ? neer : op, gebaar: 'pakken', doe: () => doe(!open) });
   return [
     {
       id: 'deksel', naam: 'Wc', punt: plek(pot.langs, 0.44, pot.opzij),
-      doen: () => [klap(stand.deksel(), ['Deksel omhoog', 'Deksel omlaag'], stand.zetDeksel)],
+      doen: () => [
+        klap(stand.deksel(), ['Deksel omhoog', 'Deksel omlaag'], stand.zetDeksel),
+        ...kan(zit() !== null, 'zit', 'Gaan zitten', 'zitten', () => zit()?.()),
+      ],
     },
     {
       id: 'spoelen', naam: 'Spoelknop', punt: spoelknop,
@@ -120,8 +126,10 @@ function potdingen(stand: Toiletstand, { pot, plek, spoelknop, papier, alarm, ta
  * Alles in en bij een toilet wat je kunt gebruiken. Van buiten kun je alleen bij de deurknop: door een dichte wand heen
  * reik je nergens bij.
  */
-export function bijToilet(stand: Toiletstand, cabine: Cabine, vak: Vak, om: Omrekenen, binnen: () => boolean): Bedienbaar[] {
-  const dingen = [...deurdingen(stand, cabine), ...potdingen(stand, cabine), ...wasdingen(stand, cabine)];
+export function bijToilet(
+  stand: Toiletstand, cabine: Cabine, vak: Vak, om: Omrekenen, { binnen, zit }: { binnen: () => boolean; zit: Zitwens },
+): Bedienbaar[] {
+  const dingen = [...deurdingen(stand, cabine), ...potdingen(stand, cabine, zit), ...wasdingen(stand, cabine)];
   const gang: Vak = { van: cabine.van, tot: cabine.deur.tot - 0.1, links: cabine.wand - 0.52, rechts: cabine.wand - 0.4 };
   return dingen.map(({ id, naam, punt, buiten = false, doen, reden }): Bedienbaar => ({
     id: stand.sleutel(id), naam, bereik: buiten ? 1.1 : 0.95,

@@ -54,6 +54,7 @@ function maakDeurslot({ zet, stand, doel, meld }: Onderdelen) {
     /** Op slot, of een reiziger is er net naar binnen. */
     bezet: () => opSlot() || gast !== null,
     deurOpen: () => stand('deur') >= DOORLOOP,
+    deurDicht: () => stand('deur') === 0 && doel('deur') === 0,
     wilOpen: () => doel('deur') === 1,
     openVanBuiten: () => void (!opSlot() && gast === null && schuif(true)),
     /** Van binnen gaat hij altijd open, ook als hij op slot zit of de trein rijdt. */

@@ -64,6 +64,8 @@ export interface Treinwereld extends Werelddeel, Loopdeel {
   koppelAfval: Bediening['koppelAfval'];
   /** Hoor wat er gebruikt wordt en waar, voor het geluid. Geeft terug hoe je stopt met luisteren. */
   bijGebeurtenis: Bediening['bijGebeurtenis'];
+  /** Iemand wil op de wc gaan zitten: de wereld zet het personage neer en houdt het beeld buiten. */
+  bijZitten: Bediening['bijZitten'];
 }
 
 /** Laat detail alleen zien waar je dichtbij staat. */
@@ -174,6 +176,10 @@ function voegBedieningToe(
   return bediening;
 }
 
+/** Het deel van de bediening dat de wereld zelf gebruikt. */
+const voorWereld = ({ bedienbaar, toiletten, koppelAfval, bijGebeurtenis, bijZitten }: Bediening) =>
+  ({ bedienbaar, toiletten, koppelAfval, bijGebeurtenis, bijZitten });
+
 /**
  * De trein als één ding: buitenkant, deuren en binnenkant, stilstaand of rijdend. Plek van deuren, ramen en klassen komt
  * uit de tekening van NS; de inrichting is nagemaakt naar het type.
@@ -209,10 +215,7 @@ export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, n
       if (mensen) bediening.zetMensen(mensen);
       deurdeel.volgVertrek(nog, mensen);
     },
-    bedienbaar: bediening.bedienbaar,
-    toiletten: bediening.toiletten,
-    koppelAfval: bediening.koppelAfval,
-    bijGebeurtenis: bediening.bijGebeurtenis,
+    ...voorWereld(bediening),
     rijdt: ligging.rijdt,
     zetRichting: (richting) => void (lichaam.richting.value = richting),
     zetOp: ligging.zetOp,

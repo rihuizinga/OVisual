@@ -1,4 +1,5 @@
 import type { Klokstand } from '../logica/klok.ts';
+import { aantalVan } from '../logica/inkorten.ts';
 import { type Indeling, type Plek, SCRUMMASTER } from '../logica/indeling.ts';
 import { heeftBureau, isKeurmeester } from '../logica/status.ts';
 import { ONBEKEND, type Probleem, type Stand } from '../typen.ts';
@@ -37,13 +38,13 @@ const telling = (aantal: number, een: string, meer: string) => `${aantal} ${aant
 export function oordeel(problemen: Probleem[]): [string, string] {
   const zeker = problemen.filter(({ ernst }) => ernst !== 'mogelijk');
   const hoofd = zeker.filter(({ rol }) => rol === ONBEKEND);
-  const kapot = hoofd.filter(({ ernst }) => ernst === 'kritiek' || ernst === 'functioneel').length;
-  const lopend = zeker.length - hoofd.length;
+  const kapot = aantalVan(hoofd.filter(({ ernst }) => ernst === 'kritiek' || ernst === 'functioneel'));
+  const lopend = aantalVan(zeker) - aantalVan(hoofd);
   const eerste =
     kapot > 0
       ? `${telling(kapot, 'ding', 'dingen')} kapot`
       : hoofd.length
-        ? `${telling(hoofd.length, 'ding', 'dingen')} op te ruimen`
+        ? `${telling(aantalVan(hoofd), 'ding', 'dingen')} op te ruimen`
         : 'opgeruimd';
   return [
     `Hoofdversie: ${eerste}`,

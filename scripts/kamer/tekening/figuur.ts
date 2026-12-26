@@ -1,6 +1,6 @@
 import { laatjeVan, LAATJES } from '../laatjes.ts';
 import { type Indeling, plekVoor, type Standplaats } from '../logica/indeling.ts';
-import type { Houding, Werkstand } from '../logica/status.ts';
+import { AANDACHT, type Houding, type Werkstand } from '../logica/status.ts';
 import { veilig } from './maten.ts';
 import { naambordje } from './naambordje.ts';
 import { tekenPoppetje } from './poppetje.ts';
@@ -24,9 +24,10 @@ const uitroep = `<g class="uitroep" transform="translate(56 -196)"><path d="M-22
       stroke="#b3260a"
   stroke-width="4" stroke-linejoin="round"/><path d="M0-16 V0 M0 7 v3" stroke="#b3260a" stroke-width="7" stroke-linecap="round"/></g>`;
 
-export function figuurSvg(figuur: Figuur, maat: number, aandacht: boolean): string {
-  const { rol, zin, taak, houding, plek } = figuur;
-  const label = `${rol}: ${zin}. Taak: ${taak.omschrijving}${aandacht ? '. Zit vast en heeft hulp nodig' : ''}`;
+export function figuurSvg(figuur: Figuur, maat: number): string {
+  const { rol, zin, taak, houding, plek, bord } = figuur;
+  const aandacht = AANDACHT.includes(bord);
+  const label = `${rol}: ${zin}. Taak: ${taak.omschrijving}${aandacht ? `. ${bord}` : ''}`;
   return `<g class="agent" data-agent="${veilig(rol)}" role="button" tabindex="0" aria-label="${veilig(label)}">
     ${tekenPoppetje(rol, houding, plek.zit)}${aandacht ? uitroep : ''}${naambordje(figuur, maat, plek.thuis)}</g>`;
 }

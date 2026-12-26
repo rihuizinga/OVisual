@@ -11,6 +11,7 @@ import { maakTaken } from './bron/taken.ts';
 import { GEEN_CONTROLE } from './kwaliteit/controle.ts';
 import { leesInhouden, maakMeter, meetBotsingen, meetProject, meetWerkmap, soortBoek } from './kwaliteit/meet.ts';
 import { werkBij } from './kwaliteit/register.ts';
+import { EIGEN_COMPUTER, taakUitVerslag } from './logica/elders.ts';
 import { verdeel } from './laatjes.ts';
 import { type Boek, type Gebeurtenis, ONBEKEND, type Stand, type Taak, type Vondst } from './typen.ts';
 
@@ -76,7 +77,8 @@ export function maakVerzamelaar(project: string, bron = process.env.HUISKAMER_LO
   async function meetAgents(taken: Taak[], bekend: Set<string>) {
     const vondsten: Vondst[] = [];
     const gemeten = new Set<string>();
-    for (const taak of taken) {
+    // Van wie verhuisd is, staat hier alleen nog een oude map; die zegt niets over het werk van nu.
+    for (const taak of taken.filter(({ rol }) => !EIGEN_COMPUTER.includes(rol))) {
       const wortel = logs.find(({ agent }) => agent === taak.id)?.werkboom;
       if (!wortel || !existsSync(wortel) || wortel === meetmap || taak.samengevoegd) continue;
       gemeten.add(taak.id);
@@ -96,6 +98,12 @@ export function maakVerzamelaar(project: string, bron = process.env.HUISKAMER_LO
     const bijAgents = await meetAgents(taken, new Set(vondsten.map(({ id }) => id)));
     const { controle, vondsten: gecontroleerd } = geheugen.lees('controle', GEEN_CONTROLE);
     const nu = new Date().toISOString();
+    const verslagen = leesVerslagen(
+      hoofdmap,
+      taken.map(({ rol }) => rol),
+    );
+    const zonderLogboek = [...Map.groupBy(verslagen, ({ rol }) => rol)].filter(([rol]) => !taken.some((taak) => taak.rol === rol));
+    taken.push(...zonderLogboek.map(([rol, eigen]) => taakUitVerslag(rol, eigen)));
     const rollen = [...new Set(taken.map(({ rol }) => rol))];
     const alles = [...vondsten, ...bijAgents.vondsten, ...meetBotsingen(taken), ...gecontroleerd];
     // De eigen tak van een agent komt als laatste: die weet wie een commit maakte.
@@ -106,7 +114,7 @@ export function maakVerzamelaar(project: string, bron = process.env.HUISKAMER_LO
       versie: git(project, 'rev-parse', '--short', HOOFDTAK).trim(),
       gebeurtenissen: [...new Map(gebeurtenissen.map((g) => [g.id, g])).values()].sort((a, b) => a.tijd.localeCompare(b.tijd)),
       taken,
-      verslagen: leesVerslagen(hoofdmap, rollen),
+      verslagen,
       prio: leesPrio(hoofdmap, rollen),
       overzicht: leesOverzicht(hoofdmap),
       laatjes: verdeel(maakBoeken(inhouden, graaf, geschiedenis)),

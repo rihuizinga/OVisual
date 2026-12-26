@@ -34,14 +34,7 @@ export function maakVloer(laag: SVGGElement) {
     return ding.knoop;
   }
 
-  return function vulVloer(
-    indeling: Indeling,
-    figuren: Figuur[],
-    hopen: Hoop[],
-    rollen: string[],
-    aandacht: Set<string>,
-    meteen: boolean,
-  ): void {
+  return function vulVloer(indeling: Indeling, figuren: Figuur[], hopen: Hoop[], rollen: string[], meteen: boolean): void {
     const gezien = new Set<string>();
     for (const { sleutel, plek, svg: tekening } of vloerdingen(indeling, figuren, hopen, rollen)) {
       gezien.add(sleutel);
@@ -50,7 +43,7 @@ export function maakVloer(laag: SVGGElement) {
     for (const figuur of figuren) {
       const sleutel = `agent:${figuur.rol}`;
       gezien.add(sleutel);
-      const knoop = zetDing(sleutel, figuur.plek, figuurSvg(figuur, indeling.letter.klein, aandacht.has(figuur.rol)));
+      const knoop = zetDing(sleutel, figuur.plek, figuurSvg(figuur, indeling.letter.klein));
       lopers.stuur(sleutel, knoop, route(indeling, lopers.plek(sleutel) ?? figuur.plek, figuur.plek), meteen);
     }
     for (const [sleutel, { knoop }] of dingen) {

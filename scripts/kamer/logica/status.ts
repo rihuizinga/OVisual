@@ -1,4 +1,6 @@
-import type { Gebeurtenis, Soort, Stand, Taak } from '../typen.ts';
+import type { Gebeurtenis, Soort, Stand, Taak, Verslag } from '../typen.ts';
+import { werktElders } from './elders.ts';
+import { aantalBestanden } from './inkorten.ts';
 
 /** Langer dan dit niets gehoord: dan weten we niet meer of een agent nog werkt. */
 export const STIL_NA = 10 * 60_000;
@@ -31,10 +33,21 @@ export interface Werkstand {
   laatst: string;
   bestanden: string[];
   bord: Bordstatus;
+  /** Werkt op een andere computer; het verslag is dan het enige teken. */
+  elders?: boolean;
 }
 
 export type Bordstatus =
-  'Aan het werk' | 'In reparatie' | 'Wacht op aansluiting' | 'Wacht op controle' | 'Vertrokken' | 'Afgerond' | 'Beschikbaar' | 'Onbekend';
+  | 'Aan het werk'
+  | 'In reparatie'
+  | 'Wacht op aansluiting'
+  | 'Wacht op controle'
+  | 'Vertrokken'
+  | 'Afgerond'
+  | 'Beschikbaar'
+  | 'Onbekend'
+  | 'Op eigen computer'
+  | 'Heeft hulp nodig';
 
 const PER_SOORT: Record<Soort, [Houding, string]> = {
   start: ['typt', 'Begint'],
@@ -62,7 +75,7 @@ export const klokTijd = (tijd: string) =>
 
 function klaarStatus(taak: Taak, isNu: boolean): Pick<Werkstand, 'houding' | 'zin' | 'bord'> {
   if (isNu && taak.samengevoegd) return { houding: 'koffie', zin: 'Klaar en overgenomen', bord: 'Vertrokken' };
-  if (taak.eigenCommits + taak.wijzigingen.length > 0) return { houding: 'koffie', zin: 'Klaar', bord: 'Wacht op controle' };
+  if (taak.eigenCommits + aantalBestanden(taak) > 0) return { houding: 'koffie', zin: 'Klaar', bord: 'Wacht op controle' };
   return { houding: 'koffie', zin: 'Klaar', bord: 'Afgerond' };
 }
 
@@ -80,10 +93,21 @@ const koerierStatus = (bezorgd: Gebeurtenis | undefined, moment: number): Pick<W
 
 function bezigStatus(eigen: Gebeurtenis[], laatste: Gebeurtenis): Pick<Werkstand, 'houding' | 'zin' | 'bord'> {
   let [houding, zin] = PER_SOORT[laatste.soort];
-  const toets = eigen.findLast(({ soort }) => soort === 'toets');
-  const herstelt = toets !== undefined && toets !== laatste && mislukt(toets);
+  const toets = eigen.findLast(({ soort, status }) => soort === 'toets' && status !== 'loopt');
+  const herstelt = toets !== undefined && mislukt(toets);
   if (herstelt && houding === 'typt') [houding, zin] = ['sleutelt', 'Herstelt een fout'];
   return { houding, zin, bord: herstelt ? 'In reparatie' : 'Aan het werk' };
+}
+
+const laatsteVerslag = ({ verslagen }: Stand, rol: string, moment: number): Verslag | undefined =>
+  verslagen.findLast((verslag) => verslag.rol === rol && Date.parse(verslag.tijd) <= moment);
+
+function eldersStatus(taak: Taak, laatste: Gebeurtenis | undefined, verslag: Verslag | undefined): Werkstand {
+  const laatst = [laatste?.tijd ?? '', verslag?.tijd ?? ''].sort().at(-1) || taak.begonnen;
+  return {
+    ...{ rol: taak.rol, taak, laatst, bestanden: [], elders: true },
+    ...{ houding: 'typt', zin: 'Werkt op een eigen computer', bord: 'Op eigen computer' },
+  };
 }
 
 /** Wat een agent op een moment deed, uitsluitend uit echte gebeurtenissen. `undefined`: nog niet begonnen. */
@@ -91,6 +115,8 @@ function werkstandVan(stand: Stand, taak: Taak, moment: number, isNu: boolean, a
   const eigen = stand.gebeurtenissen.filter(({ agent, tijd }) => agent === taak.id && Date.parse(tijd) <= moment);
   const handelingen = eigen.filter(isHandeling);
   const laatste = handelingen.at(-1);
+  const verslag = laatsteVerslag(stand, taak.rol, moment);
+  if (werktElders(taak, laatste, verslag, moment, STIL_NA)) return eldersStatus(taak, laatste, verslag);
   if (!laatste) return undefined;
   const basis = { rol: taak.rol, taak, laatst: laatste.tijd, bestanden: laatste.bestanden };
   if (laatste.soort === 'klaar' || (taak.klaar && moment >= Date.parse(taak.laatsteTeken)))
@@ -125,25 +151,18 @@ export function werkstanden(stand: Stand, moment: number, isNu: boolean): Werkst
   const anderen = nieuwste.filter(({ id }) => id !== 'hoofd').flatMap((taak) => werkstandVan(stand, taak, moment, isNu, false) ?? []);
   const bezig = anderen.some(({ houding }) => houding !== 'koffie' && houding !== 'onbekend');
   const hoofd = nieuwste.filter(({ id }) => id === 'hoofd').flatMap((taak) => werkstandVan(stand, taak, moment, isNu, bezig) ?? []);
-  return [...hoofd, ...anderen.filter(({ rol, houding }) => rol !== 'Hulpje' || !['koffie', 'onbekend'].includes(houding))];
+  const iedereen = [...hoofd, ...anderen.filter(({ rol, houding }) => rol !== 'Hulpje' || !['koffie', 'onbekend'].includes(houding))];
+  // Eén bron voor het bord én het uitroepteken, zodat die elkaar nooit tegenspreken.
+  return iedereen.map((werk) => (heeftHulpNodig(stand, werk.rol, moment) ? { ...werk, bord: 'Heeft hulp nodig' } : werk));
 }
 
-/**
- * Zit deze agent echt vast? Alleen als het laatste verslag zegt dat iets lastig is én dat er iets nodig is,
- * of als de laatste controle van lopend werk nog steeds mislukt.
- */
-export function vraagtAandacht({ verslagen, gebeurtenissen, taken }: Stand, rol: string, moment: number): boolean {
-  const verslag = verslagen.findLast((deze) => deze.rol === rol && Date.parse(deze.tijd) <= moment);
-  if (verslag?.lastig && verslag.nodig) return true;
-  const taak = taken
-    .filter((deze) => deze.rol === rol && Date.parse(deze.begonnen) <= moment)
-    .sort((a, b) => a.begonnen.localeCompare(b.begonnen))
-    .at(-1);
-  if (!taak || taak.klaar) return false;
-  const toets = gebeurtenissen.findLast(
-    ({ agent, soort, status, tijd }) => agent === taak.id && soort === 'toets' && status !== 'loopt' && Date.parse(tijd) <= moment,
-  );
-  return toets !== undefined && mislukt(toets);
+/** Deze mensen krijgen een uitroepteken; het bord zegt met hetzelfde woord waarom. */
+export const AANDACHT: Bordstatus[] = ['Heeft hulp nodig', 'In reparatie'];
+
+/** Wacht deze agent op hulp? Alleen als het laatste verslag zegt dat iets lastig is én dat er iets nodig is. */
+export function heeftHulpNodig(stand: Stand, rol: string, moment: number): boolean {
+  const verslag = laatsteVerslag(stand, rol, moment);
+  return Boolean(verslag?.lastig && verslag.nodig);
 }
 
 /** Rommel die op dat moment al ontdekt en nog niet opgelost was. */

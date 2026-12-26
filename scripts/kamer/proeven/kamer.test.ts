@@ -22,14 +22,14 @@ beforeEach(() => {
 });
 afterEach(() => proef.ruimOp());
 
-const nu = (stand: Stand) => werkstanden(stand, Date.now(), true).find(({ rol }) => rol === 'Trein');
+const nu = (stand: Stand) => werkstanden(stand, Date.now(), true).find(({ rol }) => rol === 'Geluid');
 const rommel = (stand: Stand, moment = Date.now()) => rommelOp(stand, moment).filter(({ soort }) => soort === 'regel');
 
 test('een agent die bezig is, zit zichtbaar aan het werk in de kamer', async () => {
   proef.handeling('Edit', { file_path: `${proef.werkmap}/${BAK}`, new_string: 'geheime inhoud' });
   const stand = await kamer.verzamel();
   expect(nu(stand)).toMatchObject({ houding: 'typt', zin: 'Schrijft code', bord: 'Aan het werk', bestanden: [BAK] });
-  expect(tekenKamer(stand)).toContain('data-agent="Trein"');
+  expect(tekenKamer(stand)).toContain('data-agent="Geluid"');
   expect(JSON.stringify(stand)).not.toContain('geheime inhoud');
 });
 
@@ -39,13 +39,13 @@ test('een veranderd bestand hoort bij het goede laatje en bij wie het veranderde
   const stand = await kamer.verzamel();
   expect(stand.laatjes.find(({ boeken }) => boeken.some(({ pad }) => pad === BAK))?.naam).toBe('Treinen');
   expect(stand.taken[0]!.wijzigingen).toMatchObject([{ pad: 'src/lib/3d/trein/deur.ts', soort: 'nieuw', regels: 1, bewaard: false }]);
-  expect(stand.gebeurtenissen).toContainEqual(expect.objectContaining({ soort: 'bestand', rol: 'Trein', agent: TREIN }));
+  expect(stand.gebeurtenissen).toContainEqual(expect.objectContaining({ soort: 'bestand', rol: 'Geluid', agent: TREIN }));
 });
 
 test('rommel van een agent ligt bij die agent en verdwijnt pas na een nieuwe meting', async () => {
   proef.handeling('Write', { file_path: `${proef.werkmap}/${BAK}` });
   proef.schrijf(BAK, LANGE_REGEL);
-  expect(rommel(await kamer.verzamel())).toMatchObject([{ rol: 'Trein', bestand: BAK, regel: 1 }]);
+  expect(rommel(await kamer.verzamel())).toMatchObject([{ rol: 'Geluid', bestand: BAK, regel: 1 }]);
   proef.schrijf(BAK, 'export const bak = 2;\n');
   const tussen = Date.now();
   await new Promise((klaar) => setTimeout(klaar, 5));
@@ -103,7 +103,7 @@ test('wie na het inleveren opnieuw begint, werkt weer gewoon', async () => {
   proef.handeling('Edit', { file_path: `${proef.werkmap}/${BAK}` });
   const stand = await kamer.verzamel();
   expect(nu(stand)).toMatchObject({ bord: 'Aan het werk', houding: 'typt' });
-  expect(werkstanden(stand, Date.now() - 2 * 60_000, false).find(({ rol }) => rol === 'Trein')?.houding).toBe('koffie');
+  expect(werkstanden(stand, Date.now() - 2 * 60_000, false).find(({ rol }) => rol === 'Geluid')?.houding).toBe('koffie');
 });
 
 test('een groot team past, met voor ieder een eigen bureau en een eigen uiterlijk', () => {
@@ -131,8 +131,8 @@ test('een onbekende rol krijgt vanzelf een naam, uiterlijk en bureau', () => {
 test('keurmeesters zitten samen aan de keurtafel, en de scrummaster staat bij het bord', () => {
   const keurders = ['Code Keurmeester', 'UX Keurmeester', 'Art Keurmeester', 'QA'];
   for (const vorm of ['staand', 'liggend'] as const) {
-    const { bureaus, bureaubreedte, breedte, hoogte } = maakIndeling(vorm, ['Trein', ...keurders, 'Scrummaster', 'Station'], 32);
-    const [bouw, keur] = [['Trein', 'Station'], keurders].map((rollen) => rollen.map((rol) => bureaus[rol]!)) as [Plek[], Plek[]];
+    const { bureaus, bureaubreedte, breedte, hoogte } = maakIndeling(vorm, ['Geluid', ...keurders, 'Scrummaster', 'Station'], 32);
+    const [bouw, keur] = [['Geluid', 'Station'], keurders].map((rollen) => rollen.map((rol) => bureaus[rol]!)) as [Plek[], Plek[]];
     expect(Math.min(...keur.map(({ y }) => y))).toBeGreaterThan(Math.max(...bouw.map(({ y }) => y)));
     expect(bureaus.Scrummaster!.y).toBeLessThan(Math.min(...bouw.map(({ y }) => y)));
     for (const { x, y } of keur) expect(x + bureaubreedte / 2 <= breedte && y < hoogte).toBe(true);
@@ -173,7 +173,7 @@ test('de koerier loopt binnen als er net nieuws bezorgd is, en staat anders bij 
     status: 'gelukt',
   });
   const houding = (min: number) =>
-    werkstanden({ taken: [taak], gebeurtenissen: [bezorgd(min)] } as unknown as Stand, Date.now(), true)[0]?.houding;
+    werkstanden({ taken: [taak], gebeurtenissen: [bezorgd(min)], verslagen: [] } as unknown as Stand, Date.now(), true)[0]?.houding;
   expect([houding(1), houding(3)]).toEqual(['bezorgt', 'onderweg']);
 });
 

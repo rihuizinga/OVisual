@@ -50,7 +50,7 @@ export const SCRUMMASTER = 'Scrummaster';
 const LESSENAAR = 130;
 /** Hoogte van de kop van het vertrekbord, en van elke regel. */
 export const BORDKOP = 180;
-export const bordregel = (vorm: Indeling['vorm']) => (vorm === 'staand' ? 50 : 40);
+export const bordregel = (vorm: Indeling['vorm']) => (vorm === 'staand' ? 68 : 46);
 
 const kastMaat = (aantal: number, kolommen: number, breed: number, hoog: number) => ({
   kolommen,
@@ -105,7 +105,7 @@ function staand(rollen: string[], laatjes: number): Indeling {
     vorm: 'staand',
     breedte: 1080,
     hoogte,
-    letter: { groot: 33, klein: 32 },
+    letter: { groot: 34, klein: 41 },
     raam: 250,
     bord,
     klok: { x: 960, y: 370 },
@@ -150,7 +150,7 @@ function liggend(rollen: string[], laatjes: number): Indeling {
     vorm: 'liggend',
     breedte,
     hoogte,
-    letter: { groot: 26, klein: 24 },
+    letter: { groot: 26, klein: 26 },
     raam: 196,
     bord,
     klok: { x: breedte - 240, y: 310 },
@@ -187,11 +187,14 @@ const TAFEL: Plek[] = [
   { x: 260, y: -40 },
 ];
 const KOFFIE: Plek[] = [
-  { x: -10, y: 50 },
-  { x: -270, y: 60 },
-  { x: 170, y: 110 },
-  { x: -140, y: 150 },
-  { x: 20, y: 240 },
+  { x: 0, y: 55 },
+  { x: -150, y: 55 },
+  { x: 150, y: 55 },
+  { x: -300, y: 55 },
+  { x: 75, y: 295 },
+  { x: -75, y: 295 },
+  { x: -225, y: 295 },
+  { x: -375, y: 295 },
 ];
 const BANK: Plek[] = [
   { x: 0, y: -12 },

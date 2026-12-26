@@ -96,6 +96,22 @@ test('met het toetsenbord verplaatsen: de volgorde, de aandacht en de gesproken 
   expect(nep.doc).toHaveBeenCalledWith('prio/trein');
 });
 
+test('zonder slepen: een tik op de greep toont knoppen die de regel verplaatsen', () => {
+  const { nep, opslag, volgorde, greep, zoek } = hangOp();
+  opslag.verbind(nep.db);
+  nep.stuur();
+  const stappen = zoek('li[data-id="c"] .stappen');
+  expect(stappen.hidden).toBe(true);
+  greep('c').click();
+  expect([stappen.hidden, greep('c').getAttribute('aria-expanded')]).toEqual([false, 'true']);
+  const [hoger, , eerst] = [...stappen.querySelectorAll('button')];
+  hoger!.click();
+  expect(volgorde()).toEqual(['a', 'c', 'b']);
+  eerst!.click();
+  expect(volgorde()).toEqual(['c', 'a', 'b']);
+  expect([stappen.hidden, hoger!.getAttribute('aria-disabled')]).toEqual([false, 'true']);
+});
+
 test('mislukt opslaan is eerlijk, houdt de keuze vast en kan opnieuw', async () => {
   let stuk = true;
   const { nep, opslag, volgorde, greep, melding, zoek } = hangOp(async () => (stuk ? Promise.reject(new Error('weg')) : undefined));

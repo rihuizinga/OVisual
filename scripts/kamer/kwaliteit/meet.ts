@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Geheugen } from '../bron/geheugen.ts';
 import { bestandenOnder } from '../bron/werkmap.ts';
+import { EIGEN_COMPUTER } from '../logica/elders.ts';
 import { LAATJE_VOL, laatjeVan, LAATJES, volsteMap } from '../laatjes.ts';
 import { type Boek, ONBEKEND, type Taak, type Vondst } from '../typen.ts';
 import { meetDubbel } from './dubbel.ts';
@@ -86,22 +87,25 @@ export async function meetWerkmap(taak: Taak, wortel: string, meter: Meter, alBe
   return vondsten.filter(({ id }) => !alBekend.has(id)).map((vondst) => ({ ...vondst, id: `${taak.id}/${vondst.id}`, rol: taak.rol }));
 }
 
-/** Bestanden waar twee agents tegelijk aan werken: daar kan het samenvoegen vastlopen. */
+/** Per tweetal agents: in hoeveel bestanden ze allebei bezig zijn. Daar kan het samenvoegen vastlopen. */
 export function meetBotsingen(taken: Taak[]): Vondst[] {
   const perBestand = new Map<string, Set<string>>();
   for (const { rol, wijzigingen, samengevoegd } of taken) {
-    if (samengevoegd) continue;
+    // Wie verhuisd is, werkt niet meer in de map die hier staat; botsingen daarmee zijn oud nieuws.
+    if (samengevoegd || EIGEN_COMPUTER.includes(rol)) continue;
     for (const { pad } of wijzigingen) perBestand.set(pad, (perBestand.get(pad) ?? new Set()).add(rol));
   }
-  return [...perBestand]
-    .filter(([, rollen]) => rollen.size > 1)
-    .map(([bestand, rollen]) => ({
-      id: `botsing:${bestand}`,
-      soort: 'botsing',
-      ernst: 'mogelijk',
-      bestand,
-      rol: ONBEKEND,
-      titel: `${[...rollen].sort().join(' en ')} werken in hetzelfde bestand`,
-      advies: 'De hoofdarchitect let hierop bij het samenvoegen.',
-    }));
+  const paren = [...perBestand].flatMap(([bestand, rollen]) => {
+    const namen = [...rollen].sort();
+    return namen.flatMap((een, i) => namen.slice(i + 1).map((ander) => ({ een, ander, bestand })));
+  });
+  return [...Map.groupBy(paren, ({ een, ander }) => `${een}+${ander}`)].map(([paar, samen]) => ({
+    id: `botsing:${paar}`,
+    soort: 'botsing',
+    ernst: 'mogelijk',
+    bestand: samen[0]!.bestand,
+    rol: ONBEKEND,
+    titel: `${paar.replace('+', ' en ')} werken in ${samen.length === 1 ? 'hetzelfde bestand' : `${samen.length} dezelfde bestanden`}`,
+    advies: 'De hoofdarchitect let hierop bij het samenvoegen.',
+  }));
 }

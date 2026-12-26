@@ -14,6 +14,7 @@ import { maakVenster } from './live/venster.ts';
 import { maakPriolijst } from './prio/lijst.ts';
 import { maakOpslag } from './prio/opslag.ts';
 import { type Beeld, maakToneel } from './toneel.ts';
+import { verhalen } from './verhalen.ts';
 import { maakVerbinding } from './verbinding.ts';
 import { maakWandklok } from './wandklok.ts';
 
@@ -91,6 +92,7 @@ function teken(): void {
   beeld = toon(stand, nu, isNu());
   klok.zet();
   toonBalk();
+  vind('#verhalen').innerHTML = verhalen(stand.verslagen, nu);
   dagboek.innerHTML = dagboekregels(stand.gebeurtenissen.slice(0, isNu() ? undefined : Number(schuif.value) + 1));
   grafiek(stand);
 }
@@ -177,6 +179,10 @@ schuif.addEventListener('input', () => {
   teken();
 });
 addEventListener('resize', teken);
+// Ook zonder nieuws moet zichtbaar worden dat iemand stil is.
+setInterval(() => {
+  if (isNu()) teken();
+}, 30_000);
 
 schuif.max = String(laatste());
 schuif.value = schuif.max;

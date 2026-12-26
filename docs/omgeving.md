@@ -196,6 +196,17 @@ Gebruik: `straat.spullen.zet(plekken)` geeft de obstakels voor de navigatie teru
 Mag later komen dan de straat. Zonder bron is het antwoord leeg en blijft de straat zoals hij is.
 Wat met water of muur aan twee kanten de weg zou afsluiten, wordt wel getekend maar houdt je niet tegen.
 
+## Rond station Delft: plein, gevel en kade
+
+De kaart kent de vorm van elk stuk stoep, maar niet hoe het eruitziet. Dat komt van de luchtfoto's van 2022 tot en met 2025:
+- `straat/kaart/stationsbuurt.ts` geeft het plein voor de gemeente klinkers in zandgele en rode banen (`baanklinker`). Twee banen samen zijn
+  0,52 meter breed (gemeten) en lopen evenwijdig aan de gevel. Tegen de gevel aan de kant van het oude station liggen groenblauwe tegels.
+- Een `zone` geeft een deel van een stuk grond een eigen vloer. De vorm moet bol zijn; een test bewaakt dat.
+- `spullen/stationsbuurt/` zet neer wat de kaart niet kent: betonnen banken, ronde bakken, een lichtmast en vlaggenmasten. De plekken zijn
+  van de foto's afgelezen, op zo'n 30 centimeter. De maten in de hoogte, de kleur van de vlaggen en wat er in de bakken groeit zijn geschat.
+- Lantaarns op de westelijke kade staan op de kaart; alleen hun witte gebogen model kiezen wij.
+- De kademuur langs het diepe water rond het station is van donkerrode baksteen (`kadesteen`).
+
 ## Gebouwen op straathoogte
 
 - Onze straat is overal vlak, de echte niet. `pand/hoogte.ts` zet elk gewoon gebouw daar precies op. De straat bij een gebouw is de

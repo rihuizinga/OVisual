@@ -43,11 +43,11 @@ function luik(id: string): number {
 }
 /** Een vak met iets uit de koeling, en de deur ervoor. */
 function broodje() {
-  const deuren = delft.winkels.bedienbaar().filter(({ naam }) => naam === 'Koeling');
+  const deuren = delft.winkels.bedienbaar().filter(({ id }) => id.includes('-deur-'));
   for (const deur of deuren) {
     deur.handelingen()[0]!.doe();
     const vak = delft.winkels.bedienbaar().find(({ naam, handelingen }) => /^Broodje/.test(naam) && handelingen()[0]?.id === 'pak');
-    deur.handelingen()[0]!.doe();
+    deur.handelingen().at(-1)!.doe();
     if (vak) return { deur: deur.id, vak: vak.id };
   }
   throw new Error('geen broodje in de koeling');

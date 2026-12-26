@@ -143,8 +143,8 @@ export class Winkelstaat {
     return true;
   }
 
-  openDeur(id: string) {
-    this.deuren.open(id);
+  openDeur(id: string, sec?: number) {
+    this.deuren.open(id, sec);
     this.klink('deur', id);
   }
 

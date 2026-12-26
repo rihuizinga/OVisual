@@ -143,7 +143,7 @@ export function richtWinkelsIn({ ik: begin, tas = maakEigenTas(), drukte = 1, ..
         zaak.ververs(sec, ik, omstanders);
         zaak.binnen.groep.visible = zaak.zichtbaar() && ik.y > DIEPST_Y && zaak.ver(ik) < VERST_M;
       }
-      beeld.mensen?.ververs(sec, oog);
+      beeld.mensen?.ververs(sec, oog, ik);
       beeld.hand?.ververs(sec);
     },
     /** Bouwt alles nu meteen, bijvoorbeeld achter een laadscherm. Duurt al gauw een seconde. */

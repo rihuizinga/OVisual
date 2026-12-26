@@ -5,6 +5,7 @@ import type { Plaats } from '../../wereld/typen';
 import type { Winkelmens } from '../mensen/winkelmensen';
 import type { Werk } from '../werk';
 import { maakHand, type Handkeuze } from './hand';
+import { staatVoorHetBeeld } from './voorHetBeeld';
 
 const VER_WEG = { x: 0, y: -500, z: 0, hoek: 0, gebaar: 'staan', snelheid: 0 } as const;
 
@@ -32,7 +33,7 @@ export function* maakMensenbeeld({ aantal, toeval, wie, draagt }: Opzet) {
   yield;
   return {
     groep: figuren.groep,
-    ververs(sec: number, oog: Plaats) {
+    ververs(sec: number, oog: Plaats, speler: Plaats) {
       let iemand = false;
       erWas.forEach((was, i) => {
         const mens = wie(i);
@@ -41,7 +42,8 @@ export function* maakMensenbeeld({ aantal, toeval, wie, draagt }: Opzet) {
           // Wie weg is laat alles meteen los.
           handen[i]!.ververs(mens ? sec : Infinity);
           figuren.houd(i, handen[i]!.ding());
-          figuren.zet(i, mens?.houding ?? VER_WEG, sec);
+          const toon = mens && !staatVoorHetBeeld(oog, speler, mens.houding);
+          figuren.zet(i, toon ? mens.houding : VER_WEG, sec);
         }
         erWas[i] = mens !== null;
       });

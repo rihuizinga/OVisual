@@ -1,3 +1,4 @@
+import { meldGekocht } from '@/lib/winkel/scherm';
 import { maakDraagboek, type Draagboek } from '@/lib/winkel/draagsel';
 import type { Dienst, Klank } from '@/lib/winkel/winkelstaat';
 import type { Opeten } from '@/lib/winkel/opeten';
@@ -89,7 +90,9 @@ function* zetWinkelNeer(winkelpand: Stationswinkel, opzet: Zaakopzet, draagboek:
     ...maat, soort: soort!, naam, tint, toeval, tasruimte: tas.ruimte,
     bijGekocht(wie, producten, bon) {
       draagboek.koop(wie, producten, bon);
-      if (wie === IK) tas.stop(...producten);
+      if (wie !== IK) return;
+      tas.stop(...producten);
+      bijMelding?.(meldGekocht(producten, bon));
     },
     bijDienst: (actie, wie) => wie === IK && vanPersoneel(actie),
     ...(bijMelding && { bijMelding }),

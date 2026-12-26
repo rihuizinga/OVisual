@@ -36,7 +36,7 @@ Moet je buiten je eigen map iets veranderen, meld het dan in je verslag in plaat
 
 1. Werk in je eigen worktree en branch. Zet kleine, werkende stappen in commits.
 2. Regels uit `CLAUDE.md` gelden: Nederlands in code, bestanden tot 300 regels, functies tot 60, regels tot 140 tekens, hoogstens 15 bestanden per map.
-3. Bekijk je werk echt: maak `src/proef/<naam>.ts` met `export function toon(canvas)` en open `/proef.html?stuk=<naam>`.
+3. Bekijk je werk echt: maak `src/proef/<naam>.ts` (mensen in `src/proef/mensen/`) met `export function toon(canvas)` en open `/proef.html?stuk=<naam>`.
    Kies eigen poorten met `WEB_PORT` en `PORT`. Beoordeel schermfoto's streng voordat je zegt dat het klaar is.
 4. Sluit af met `npm run check`. Meld eerlijk wat werkt, wat half is en wat je niet hebt getest.
 

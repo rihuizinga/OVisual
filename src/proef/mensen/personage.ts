@@ -2,7 +2,7 @@ import { conducteurUiterlijk } from '@/lib/3d/personage/conducteur';
 import { willekeurigUiterlijk } from '@/lib/3d/personage/willekeurig';
 import { leesUiterlijk, STANDAARD, type Uiterlijk } from '@/lib/3d/personage/uiterlijk';
 import { maakToeval } from '@/lib/3d/mensen/bezetting';
-import { toonRij, type Rol } from './hulp/rij';
+import { toonRij, type Rol } from '../hulp/rij';
 
 type Los = Record<string, unknown>;
 /** Standaard met een paar wijzigingen. */

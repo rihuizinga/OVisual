@@ -69,7 +69,8 @@ export function maakProefproject() {
     },
     schrijf: (pad: string, inhoud: string) => schrijf(join(werkmap, pad), inhoud),
     schrijfHoofd: (pad: string, inhoud: string) => schrijf(join(project, pad), inhoud),
-    kamer: (budget?: number) => maakVerzamelaar(project, join(wortel, 'logs'), project, budget),
+    // Hoe druk deze computer is, doet hier niet ter zake. De gewone meetduur test `computer.test.ts`.
+    kamer: (budget?: number) => maakVerzamelaar(project, join(wortel, 'logs'), project, { budget, meetduur: 20 }),
     ruimOp: () => rmSync(wortel, { recursive: true, force: true }),
   };
 }

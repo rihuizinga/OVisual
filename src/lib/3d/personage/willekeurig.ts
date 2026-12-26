@@ -1,4 +1,4 @@
-import { feestdag } from '../../feestdagen';
+import { feestdag } from '@/lib/tijd/feestdagen';
 import { HAARKLEUREN, HUIDEN, kleuren, OOGKLEUREN } from './kleuren';
 import { kiesAccessoires, kiesKleding, PALETTEN, uit, weeg, type Toeval } from './outfit';
 import { GEZICHTSVORMEN, type Uiterlijk } from './uiterlijk';

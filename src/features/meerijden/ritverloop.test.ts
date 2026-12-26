@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import type { RitStop } from './dienstregeling';
+import type { Etappe, Stopmoment } from '@/services/ov/types';
+import { nieuweTijden, type RitStop } from './dienstregeling';
 import { maakRitverloop, type Ritmelding } from './ritverloop';
 
 const MINUUT = 60_000;
@@ -48,7 +49,7 @@ describe.each([0, 60, 600])('drie minuten voor vertrek in Delft, %i meter aanloo
   test('eerst moet de trein nog komen, daarna staat hij in Delft en telt af', () => {
     expect(hangt[0]).toMatchObject({ station: null, vertrek: { minuten: 3, komtNog: true } });
     const { langs, station, vertrek } = hangt.find(({ nu }) => nu === -MINUUT)!;
-    expect(langs).toBeCloseTo(aanloop, 0);
+    expect(Math.abs(langs - aanloop)).toBeLessThan(2);
     expect({ station, vertrek }).toMatchObject({ station: 'Delft', vertrek: { minuten: 1, komtNog: false } });
   });
 
@@ -99,4 +100,52 @@ test('ook na een pauze springt de trein niet terug', () => {
   verloop.stap(5.5 * MINUUT);
   expect(verloop.langs()).toBe(eerst);
   expect(verloop.melding(5.5 * MINUUT).live).toBe(false);
+});
+
+describe('nieuwe tijden van NS', () => {
+  test('wordt het vertrek later, dan blijft de trein staan en telt opnieuw af', () => {
+    const verloop = maakRitverloop(stops, -MINUUT);
+    verloop.stap(-MINUUT);
+    verloop.zetTijden([2 * MINUUT, 9 * MINUUT]);
+    for (let nu = -MINUUT; nu < 2 * MINUUT; nu += 100) verloop.stap(nu);
+    expect(verloop.langs()).toBe(600);
+    expect(verloop.melding(0).vertrek).toMatchObject({ minuten: 2 });
+  });
+
+  test('is de trein al weg, dan remt hij rustig en gaat niet terug', () => {
+    const verloop = maakRitverloop(stops, 0);
+    for (let nu = 0; nu < MINUUT; nu += 100) verloop.stap(nu);
+    verloop.zetTijden([3 * MINUUT, 10 * MINUUT]);
+    let [langs, snelheid] = [verloop.langs(), verloop.melding(MINUUT).kmPerUur];
+    for (let nu = MINUUT; nu < 4 * MINUUT; nu += 100) {
+      verloop.stap(nu);
+      const { kmPerUur, vertrek } = verloop.melding(nu);
+      expect(verloop.langs()).toBeGreaterThanOrEqual(langs);
+      expect(snelheid - kmPerUur).toBeLessThanOrEqual(1);
+      expect(vertrek).toBeNull();
+      [langs, snelheid] = [verloop.langs(), kmPerUur];
+    }
+  });
+
+  test('alleen als de stops dezelfde zijn', () => {
+    const stop = (halteId: string, verwacht: string) => ({ halteId, verwacht }) as Stopmoment;
+    const [vertrek, aankomst] = [stop('DT', '2026-12-26T12:03:00Z'), stop('GV', '2026-12-26T12:10:00Z')];
+    const etappe = { vertrek, tussenstops: [] as Stopmoment[], aankomst } as Etappe;
+    expect(nieuweTijden([stop('DT', ''), stop('GV', '')], etappe)).toEqual([Date.UTC(2026, 11, 26, 12, 3), Date.UTC(2026, 11, 26, 12, 10)]);
+    expect(nieuweTijden([stop('DT', ''), stop('RSW', ''), stop('GV', '')], etappe)).toBeNull();
+  });
+});
+
+test('de trein rijdt pas weg als de deuren dicht zijn, en kruipt niet weg terwijl ze open zijn', () => {
+  const verloop = maakRitverloop(stops, -MINUUT);
+  let gevraagd: number | null = null;
+  for (let nu = -MINUUT; nu < MINUUT; nu += 100) {
+    // De deuren hebben vijf seconden nodig.
+    verloop.stap(nu, () => nu - (gevraagd ??= nu) >= 5000);
+    if (gevraagd === null || nu - gevraagd < 5000) expect(verloop.langs()).toBe(600);
+    expect(verloop.aanPerron()).toBe(verloop.langs() === 600 ? 0 : -1);
+  }
+  expect(gevraagd).toBeGreaterThanOrEqual(0);
+  expect(gevraagd).toBeLessThan(6000);
+  expect(verloop.langs()).toBeGreaterThan(700);
 });

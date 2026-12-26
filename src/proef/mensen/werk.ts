@@ -1,6 +1,6 @@
 import { maakToeval } from '@/lib/3d/mensen/bezetting';
 import { schoonmakerUiterlijk, serviceUiterlijk, winkelUiterlijk } from '@/lib/3d/personage/werkkleding';
-import { toonRij } from './hulp/rij';
+import { toonRij } from '../hulp/rij';
 
 /** Schoonmakers met elk gereedschap, en mensen van de winkel en de service. */
 export function toon(canvas: HTMLCanvasElement) {

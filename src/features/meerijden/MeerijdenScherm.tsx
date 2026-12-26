@@ -13,9 +13,12 @@ import { maakBaan } from './baan';
 import { stopsVanEtappe } from './dienstregeling';
 import type { Rit } from './maakRit3d';
 import { RitCanvas } from './RitCanvas';
+import { useVerseTijden, type HaalVers } from './useVerseTijden';
 
 interface Props {
   etappe: Etappe;
+  /** Haalt dezelfde etappe op met de tijden van nu. Moet stabiel zijn. */
+  haalVers: HaalVers;
   onTerug: () => void;
 }
 
@@ -31,7 +34,7 @@ async function haalRit(etappe: Etappe, signal: AbortSignal): Promise<Rit | null>
   return lijn && { baan: maakBaan(lijn), stopmomenten, trein };
 }
 
-export function MeerijdenScherm({ etappe, onTerug }: Props) {
+export function MeerijdenScherm({ etappe, haalVers, onTerug }: Props) {
   const { ritnummer, aankomst } = etappe;
   const { data: rit, fout, bezig, vernieuw } = useOphalen(useCallback((signal) => haalRit(etappe, signal), [etappe]));
   const haalPositie = useCallback(
@@ -41,6 +44,7 @@ export function MeerijdenScherm({ etappe, onTerug }: Props) {
   const { data: positie, moment, fout: geenPositie } = useOphalen(haalPositie, VERVERS_MS);
   // Eerst weten waar de trein is, dan pas tonen: anders verspringt hij meteen.
   const plekBekend = moment !== null || geenPositie;
+  const vers = useVerseTijden(etappe, haalVers);
   const weer = useWeer(aankomst.halteId);
 
   const uitleg = (
@@ -62,7 +66,7 @@ export function MeerijdenScherm({ etappe, onTerug }: Props) {
       {!bezig && !fout && !rit && <Melding>Van deze rit is de weg over het spoor niet bekend.</Melding>}
       {rit && plekBekend && (
         <>
-          <RitCanvas rit={rit} positie={positie} weer={weer} />
+          <RitCanvas rit={rit} positie={positie} vers={vers} weer={weer} />
           {!rit.trein && <Melding>NS meldt nog niet welke trein dit is. Je ziet daarom alleen het spoor.</Melding>}
         </>
       )}

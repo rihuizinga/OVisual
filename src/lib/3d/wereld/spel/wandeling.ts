@@ -5,6 +5,10 @@ import type { Doel } from './bestemmingen';
 import type { Luisteraars } from './maakWereld';
 
 const AANGEKOMEN_M = 1.5;
+const STAAT_STIL = 'Je staat stil.';
+const IN_LIFT = 'Je stopt zodra je uit de lift bent.';
+/** Als je op de grond tikte. */
+const EIGEN_PLEK = 'de plek die je aantikte';
 const KOMT_NIET_VERDER = 'Hier kom ik niet verder. Loop zelf een stukje, of kies opnieuw.';
 
 const ver = (a: Plaats, b: Plaats) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
@@ -24,6 +28,14 @@ export function maakWandeling(speler: Speler, bijBericht: Luisteraars['bijBerich
       speler.volg(route, { zonderTrappen });
       bezig = { plek, doel };
       if (doel) bijBericht(`Je loopt naar: ${doel.naam}.`);
+    },
+    /** Waar je nu heen loopt, om te tonen; null als je niet vanzelf loopt. */
+    doel: () => (bezig ? (bezig.doel?.naam ?? EIGEN_PLEK) : null),
+    stop() {
+      if (!bezig) return;
+      bezig = null;
+      speler.stop();
+      bijBericht(speler.onderweg() ? IN_LIFT : STAAT_STIL);
     },
     /** Na elke stap: ben je er, of ben je zelf gaan sturen? */
     ververs({ opzij, vooruit }: Stuur) {

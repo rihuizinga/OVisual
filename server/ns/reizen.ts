@@ -1,4 +1,5 @@
 import type { Drukte, Etappe, Reis, Stopmoment, Vervoersoort } from '../../src/services/ov/types.ts';
+import { metCache } from '../cache.ts';
 import { haalNs, NsFout } from './nsClient.ts';
 import { haalStationscodes } from './stations.ts';
 
@@ -148,7 +149,7 @@ export function metStationscodes(reis: Reis, codes: ReadonlyMap<string, string>)
   return { ...reis, etappes: reis.etappes.map((etappe) => ({ ...etappe, tussenstops: etappe.tussenstops.map(metCode) })) };
 }
 
-export async function planReizen(verzoek: Reisverzoek): Promise<Reis[]> {
+async function vraagReizen(verzoek: Reisverzoek): Promise<Reis[]> {
   try {
     const { trips } = await haalNs<{ trips: NsTrip[] }>('/reisinformatie-api/api/v3/trips', {
       fromStation: verzoek.van,
@@ -166,4 +167,13 @@ export async function planReizen(verzoek: Reisverzoek): Promise<Reis[]> {
     if (fout instanceof NsFout && fout.status === 404) return [];
     throw fout;
   }
+}
+
+/** Zo lang delen reizigers met dezelfde vraag één antwoord; net korter dan de app ververst. */
+const BEWAAR_MS = 55_000;
+const haalGedeeld = metCache((vraag) => vraagReizen(JSON.parse(vraag) as Reisverzoek), BEWAAR_MS);
+
+export function planReizen(verzoek: Reisverzoek): Promise<Reis[]> {
+  const { van, naar, via, moment, aankomst, zonderTrappen, extraOverstaptijd } = verzoek;
+  return haalGedeeld(JSON.stringify({ van, naar, via, moment, aankomst, zonderTrappen, extraOverstaptijd }));
 }

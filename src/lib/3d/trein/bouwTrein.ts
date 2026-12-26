@@ -4,6 +4,7 @@ import type { TreinOpPerron } from '@/services/ov/types';
 import { laadPixels, maakTreintexturen } from './treinTextuur';
 import { Romp, type Bochtlegger } from './treinGeometrie';
 import { bakgrenzen, frontVan, leesTreinvorm, type Treinvorm } from './treinvorm';
+import type { Voorwerk } from './vorm/leesDeel';
 
 const KOPPELING_M = 0.7;
 
@@ -31,6 +32,8 @@ export interface GeladenTrein {
     maak: (leg: Bochtlegger, begin: number, eerste: boolean, laatste: boolean) => THREE.Group;
   })[];
   lengte: number;
+  /** Al gelezen en uitgerekende treindelen per tekening; zie `bereidVoor`. */
+  voorwerk?: ReadonlyMap<string, Voorwerk>;
 }
 
 /** Materialen van de losse buitenkant; pas gemaakt als iemand die gebruikt. */

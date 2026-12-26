@@ -6,7 +6,7 @@ import { maakBuitengrond, type Gronddeel, type Inleg, type Kaartstuk } from '@/l
 import { maakToneel } from '@/lib/3d/omgeving/toneel';
 import type { Punt } from '@/lib/3d/spoor/spoorpad';
 import { maakProjectie } from '@/lib/3d/spoor/wereld';
-import { zonnestand } from '@/lib/zon';
+import { zonnestand } from '@/lib/tijd/zon';
 import { ovService } from '@/services/ov/ovService';
 import type { Coordinaat, Weer } from '@/services/ov/types';
 

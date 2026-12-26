@@ -29,10 +29,10 @@ export function App() {
             </Uitleg>
           </header>
           <ZoekScherm onZoek={(zoekvraag) => open({ soort: 'advies', zoekvraag })} />
-          <button type="button" className={styles.vlieg} onClick={() => open({ soort: 'wereld', station: { id: 'DT', naam: 'Delft' } })}>
-            Loop rond op station Delft
+          <button type="button" className={styles.wereld} onClick={() => open({ soort: 'wereld', station: { id: 'DT', naam: 'Delft' } })}>
+            <strong>Stap in de wereld</strong>
+            <span>Loop rond op station Delft, in 3D</span>
           </button>
-          <button type="button" className={styles.vlieg} onClick={() => open({ soort: 'vliegen' })}>Vlieg over Nederland in 3D</button>
         </Activity>
         {stapel.map((scherm, i) => (
           <Activity key={i} mode={i < stapel.length - 1 ? 'hidden' : 'visible'}>

@@ -100,8 +100,8 @@ function maakLosseDelen(bouwers: Bouwers, buiging: Buiging, huiddelen: (Gelezen 
     maakDeel(bouwer.maak(), materiaal, buiging, opties);
   const delen = {
     huid: huiddelen.flatMap((deel) => bouwHuiddelen(deel, deel.plekken, buiging)),
-    vast: maak(vast, binnenmateriaal(), { eigenKleur: true, wand: true }),
-    klein: maak(klein, binnenmateriaal(0.45), { eigenKleur: true }),
+    vast: maak(vast, binnenmateriaal(), { eigenKleur: true, wand: true, aard: true }),
+    klein: maak(klein, binnenmateriaal(0.45), { eigenKleur: true, aard: true }),
     treden: maak(treden, binnenmateriaal(0.5), { eigenKleur: true, deuren: true }),
     lampen: maak(lampen, gloed(1.1), { eigenKleur: true, kop: true }),
     deurlampen: maak(deurlampen, new THREE.MeshBasicMaterial({ vertexColors: true }), { deuren: true }),

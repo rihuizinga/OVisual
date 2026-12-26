@@ -33,7 +33,7 @@ test('het gebouw is één tekenopdracht, staat op de goede plek en verdwijnt als
   const oud = maakOudStation(stand);
   const vorm = oud.verplaats({ lat: HOEK.lat, lng: HOEK.lng }) as THREE.Mesh;
   const kader = new THREE.Box3().setFromObject(vorm);
-  expect(vorm.geometry.attributes.position!.count / 3).toBeLessThan(2500);
+  expect(vorm.geometry.attributes.position!.count / 3).toBeLessThan(3000);
   expect(kader.min.y).toBe(0);
   expect(kader.max.y).toBeCloseTo(25.4, 1);
   expect([...vorm.geometry.attributes.position!.array].every(Number.isFinite)).toBe(true);

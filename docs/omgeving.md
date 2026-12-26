@@ -83,11 +83,13 @@ BAG-pand 0503100000029905, in `src/lib/3d/omgeving/bijzonder/oudstation/`, met d
   spits van het torentje, de zuiltjes op de topgevel, de hoogte van de pergola, de planten en de meubels.
 - **Anders dan in het echt**: de tuin ligt 1,1 meter boven de straat aan de voorkant (AHN), bij ons nog gelijk.
   Alles ligt klaar: `tuinbolling` geeft de hoogte van de paden en `opgangvloeren` de twee trappen en de helling langs de zuidgevel.
-  Zet `TUIN_HOOG_M` op 1,1 zodra de loopvloer meedoet. De naam van het restaurant staat er in eigen schrijfletters. Het zink boven op de daken is donkerder dan in het echt,
-  zodat het van bovenaf bij de leien past. Van november tot en met februari zijn de parasols dicht. Naar binnen kan
-  niet; om de treden bij de ingang loop je heen.
-- **Gewicht**: het gebouw is 2.306 driehoeken in één tekenopdracht, 270 kB en zonder afbeeldingen. De tuin zit in de vorm van het plein;
-  de planten erin zijn 63.000 kleine driehoeken in één opdracht, 361 kB.
+  Zet `TUIN_HOOG_M` op 1,1 zodra de loopvloer meedoet. De naam van het restaurant staat er in eigen
+  schrijfletters. Van de dunne boompjes op de kaart staat er één op de vier, want op foto's vallen er maar een paar op.
+  Naar binnen kan niet; om de treden bij de ingang loop je heen.
+- **Zitten**: op elke houten rand twee plaatsen (`tuinzitjes`), en aan het water zestien (`kadezitjes`). Bij het water kan het pas als de
+  navigatie `pleinvloeren` gebruikt; de kade ligt bovendien verder van het station dan de 180 meter waar je nu loopt.
+- **Gewicht**: het gebouw is 2.754 driehoeken in één tekenopdracht, 330 kB en zonder afbeeldingen. De tuin zit in de vorm van het plein;
+  de planten erin zijn ongeveer 50.000 kleine driehoeken in één opdracht, 270 kB.
 
 ## Straten
 

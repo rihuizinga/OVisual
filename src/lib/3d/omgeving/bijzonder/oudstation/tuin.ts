@@ -2,9 +2,11 @@ import type { Coordinaat } from '@/services/ov/types';
 import { oppervlak } from '@/lib/wegen/grenzen';
 import type { Punt } from '../../../spoor/spoorpad';
 import { ligtIn, maakProjectie } from '../../../spoor/wereld';
-import type { Hindernis } from '../../../wereld/typen';
+import type { Hindernis, Zitplek } from '../../../wereld/typen';
+import { naasteRand } from '../../spullen/naasteRand';
 import type { Gronddeel } from '../../straat/typen';
 import type { Beplanting } from '../stationsplein/planten';
+import { ligtOp } from '../../straat/kaart/zoekGrond';
 import { AANBOUW, DWARS, HOEK, LANGS, LUIFEL, TREDEN } from './maten';
 
 /** Alle plekken hieronder in meters vanaf de noordwesthoek van het oude station, naar het oosten en het zuiden. */
@@ -19,8 +21,8 @@ export const PERGOLA = { punten: [[-26.6, 24.1], [-24.2, 46.9], [-14.2, 84.5]], 
 /** Van meters langs en voor het gebouw naar de kaart. */
 export const langsGebouw = ([hx, hz]: Punt, u: number, v: number): Punt =>
   [hx + u * LANGS[0] + v * DWARS[0], hz + u * LANGS[1] + v * DWARS[1]];
-/** Parasols op het terras achter het gebouw; plek van de tafels op de luchtfoto. */
-export const PARASOLS: readonly Punt[] = [31.5, 35.7, 39.9, 44.1].map((u) => langsGebouw([0, 0], u, -8));
+/** Parasols op het terras achter het gebouw, strak naast elkaar tegen de luifel; de plek komt van de luchtfoto. */
+export const PARASOLS: readonly Punt[] = [31.5, 35.7, 39.9, 44.1].map((u) => langsGebouw([0, 0], u, -7.7));
 /** Tafels naast een parasol: half zo ver langs het gebouw. */
 export const TAFEL_M = 1.15;
 
@@ -30,11 +32,13 @@ export const TAFEL_M = 1.15;
  */
 export const TUIN_HOOG_M: number = 0;
 /** Hoogten boven het pad. De rand is gemeten (AHN), koepel en grond zijn geschat. */
-export const TUINHOOGTE = { rand: 0.42, grond: 0.34, koepel: 0.8 } as const;
-/** Hoge oker siergrassen met bruin, groen en een beetje rood ertussen. */
+export const TUINHOOGTE = { rand: 0.42, grond: 0.34, koepel: 0.55 } as const;
+/** Bovenkant van het hout op een zitrand. */
+export const ZITHOOGTE_M = TUINHOOGTE.rand + 0.08;
+/** Roestbruine en strokleurige siergrassen met een enkele groene pol ertussen, het dichtst langs de randen. */
 export const TUINPLANTEN: Beplanting = {
-  perM2: 3, hoger: 1.35, breder: 1.25,
-  winter: ['#9c8656', '#a8956a', '#8d7345', '#7d6a48', '#6e5a3c', '#5a4a34', '#66683f', '#4d5a30', '#6b4636'],
+  perM2: 4, hoger: 1.35, breder: 1.25, rand: 1.6,
+  winter: ['#a8956a', '#9c8656', '#8d7345', '#70492f', '#5f3d29', '#6e5a3c', '#7d6a48', '#80603f', '#4d5a30'],
 };
 
 export interface Tuin {
@@ -89,6 +93,27 @@ export function spanten([hx, hz]: Punt): Spant[] {
 /** De twee tafels bij een parasol. */
 export const tafels = ([hx, hz]: Punt, [x, z]: Punt): Punt[] =>
   [-TAFEL_M, TAFEL_M].map((ver) => [hx + x + LANGS[0] * ver, hz + z + LANGS[1] * ver]);
+
+/** Twee plaatsen op elke houten zitrand, met je rug naar de planten. */
+export function tuinzitjes({ hoek: [hx, hz], bedden }: Tuin): Zitplek[] {
+  return ZITRANDEN.flatMap(([x, z], nummer) => {
+    const midden: Punt = [hx + x, hz + z];
+    return [-0.5, 0.5].flatMap((opzij): Zitplek[] => {
+      const bij = (plek: Punt) => bedden.flatMap((bed) => naasteRand(plek, bed[0]!, 1.6) ?? []).sort((a, b) => a.afstand - b.afstand)[0];
+      const eerst = bij(midden);
+      const rand = eerst && bij([eerst.plek[0] + eerst.langs[0] * opzij, eerst.plek[1] + eerst.langs[1] * opzij]);
+      if (!rand) return [];
+      const { langs: [lx, lz], plek: [px, pz] } = rand;
+      // Van het plantvak af kijken.
+      const kant = bedden.some((bed) => ligtOp([px - lz * 0.1, pz + lx * 0.1], bed)) ? -1 : 1;
+      const [nx, nz] = [-lz * kant, lx * kant];
+      return [{
+        id: `tuin-${nummer}-${opzij < 0 ? 'a' : 'b'}`, x: px - nx * 0.05, y: TUIN_HOOG_M + ZITHOOGTE_M, z: pz - nz * 0.05,
+        hoek: Math.atan2(nx, -nz), zitvlak: { hoog: ZITHOOGTE_M },
+      }];
+    });
+  });
+}
 
 const blok = ([x, z]: Punt, half: number, tot: number): Hindernis => ({
   vlak: [[x - half, z - half], [x + half, z - half], [x + half, z + half], [x - half, z + half]], van: 0, tot,

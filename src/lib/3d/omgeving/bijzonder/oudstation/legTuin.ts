@@ -46,13 +46,31 @@ function legPergola(bak: Bak, hoek: Punt, grond: number) {
   });
 }
 
-/** Vierkante parasol met een punt, twee tafels en rieten stoelen eromheen. Dicht hangt het doek smal om de paal. */
-function legParasol(bak: Bak, hoek: Punt, plek: Punt, dicht: boolean) {
+/** Bolle glazen koepel op een witte ring. De omtrek is die van de kaart; de bolling is geschat. */
+function legKoepel(bak: Bak, ringen: Punt[][]) {
+  const rand = ringen[0]!;
+  const { koepel } = TUINHOOGTE;
+  const [mx, mz] = rand.reduce(([a, b], [x, z]): Punt => [a + x / rand.length, b + z / rand.length], [0, 0]);
+  const kring = (maat: number, y: number) => rand.map(([x, z]): Plek => [mx + (x - mx) * maat, y, mz + (z - mz) * maat]);
+  legZijkant(bak, ringen, 'wit', 0, koepel);
+  const bol = [0.84, 0.7, 0.45, 0].map((maat): [number, number] => [maat, koepel + 0.45 * Math.sqrt(1 - (maat / 0.84) ** 2)]);
+  const kringen = [[1, koepel] as const, ...bol].map(([maat, y]) => kring(maat, y));
+  kringen.slice(1).forEach((binnen, i) => {
+    const buiten = kringen[i]!;
+    buiten.forEach((a, j) => {
+      const k = (j + 1) % buiten.length;
+      legVierhoek(bak, [a, buiten[k]!, binnen[k]!, binnen[j]!], i ? 'koepelglas' : 'wit', [a[0] - mx, 1.5, a[2] - mz]);
+    });
+  });
+}
+
+/** Grote vierkante parasol met een punt, twee tafels en rieten stoelen eromheen. */
+function legParasol(bak: Bak, hoek: Punt, plek: Punt) {
   const [x, z] = [hoek[0] + plek[0], hoek[1] + plek[1]];
   const wijs = (langs: number, dwars: number, y: number) => op(langsGebouw([x, z], langs, dwars), y);
   legBalk(bak, [x, 0, z], [x, 2.9, z], [0.07, 0.07], 'grijs');
   const top: Plek = [x, 3, z];
-  const [half, rand] = dicht ? [0.17, 1.15] : [1.75, 2.45];
+  const [half, rand] = [2.05, 2.45];
   for (const [a, b] of [[[-1, -1], [1, -1]], [[1, -1], [1, 1]], [[1, 1], [-1, 1]], [[-1, 1], [-1, -1]]] as const) {
     const [van, naar] = [wijs(a[0] * half, a[1] * half, rand), wijs(b[0] * half, b[1] * half, rand)];
     for (const kant of [1, -1]) legVierhoek(bak, [van, naar, top, top], 'doek', [(a[0] + b[0]) * kant, kant, (a[1] + b[1]) * kant]);
@@ -68,26 +86,23 @@ function legParasol(bak: Bak, hoek: Punt, plek: Punt, dicht: boolean) {
   }
 }
 
-/** Plantvakken, lichtkoepels, pergola en terras achter het oude station. Van november tot en met februari zijn de parasols dicht. */
-export function legTuin(bak: Bak, tuin: Tuin, maand: number, hoog = TUIN_HOOG_M) {
+/** Plantvakken, lichtkoepels, pergola en terras achter het oude station. */
+export function legTuin(bak: Bak, tuin: Tuin, hoog = TUIN_HOOG_M) {
   const begin = bak.plek.length;
   tuin.bedden.forEach((ringen, nummer) => {
     legVlak(bak, ringen, 'grond', TUINHOOGTE.grond);
     legRand(bak, tuin, nummer, -hoog);
   });
-  for (const koepel of tuin.koepels) {
-    legVlak(bak, koepel, 'melkglas', TUINHOOGTE.koepel);
-    legZijkant(bak, koepel, 'staal', 0, TUINHOOGTE.koepel);
-  }
+  for (const koepel of tuin.koepels) legKoepel(bak, koepel);
   legPergola(bak, tuin.hoek, -hoog);
-  for (const plek of PARASOLS) legParasol(bak, tuin.hoek, plek, maand >= 10 || maand <= 1);
-  if (!hoog) return;
+  for (const plek of PARASOLS) legParasol(bak, tuin.hoek, plek);
   for (const [soort, delen] of [['grind', tuin.grind], ['steenpad', tuin.natuursteen]] as const) {
     for (const { ringen } of delen) {
       legVlak(bak, ringen, soort, 0);
-      legZijkant(bak, ringen.slice(0, 1), 'beton', -hoog, 0);
+      if (hoog) legZijkant(bak, ringen.slice(0, 1), 'beton', -hoog, 0);
     }
   }
+  if (!hoog) return;
   til(bak, begin, hoog);
   for (const opgang of maakOpgangen(tuin, hoog)) legOpgang(bak, opgang);
 }

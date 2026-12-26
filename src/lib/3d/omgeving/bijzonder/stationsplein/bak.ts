@@ -6,8 +6,8 @@ import { driehoeken } from '../../straat/vormen';
 /** Wat de grafische kaart op een vlak tekent; dezelfde nummers staan in `materiaal.ts`. */
 export const VLAK = {
   lappen: 0, baksteen: 1, grond: 2, staal: 3, beton: 4, hout: 5, dek: 6, asfalt: 7,
-  roest: 8, melkglas: 9, grijs: 10, riet: 11, doek: 12, grind: 13,
-  steenpad: 14,
+  roest: 8, wit: 9, grijs: 10, riet: 11, doek: 12, grind: 13,
+  steenpad: 14, koepelglas: 15,
 } as const;
 export type Vlak = keyof typeof VLAK;
 export type Plek = readonly [x: number, y: number, z: number];

@@ -13,6 +13,22 @@ const LETTERS: Record<string, Letter> = {
   t: { breed: 1.7, lijnen: [[[1, 3.6], [0.7, 1.5], [0.7, 0.3], [1.1, 0], [1.7, 0.4]], [[0, 2.5], [1.8, 2.7]]] },
   i: { breed: 1.1, lijnen: [[[0.4, 1.9], [0.3, 0.4], [0.6, 0], [1.1, 0.4]], [[0.5, 2.7], [0.65, 2.95]]] },
 };
+/** Zoveel stukjes krijgt elke streek, zodat een bocht rond wordt. */
+const STUKJES = 3;
+
+/** Vloeiende lijn door alle punten (Catmull-Rom). */
+function rond(lijn: Lijn): Lijn {
+  const bij = (i: number) => lijn[Math.min(lijn.length - 1, Math.max(0, i))]!;
+  return [lijn[0]!, ...lijn.slice(1).flatMap((_, i) => Array.from({ length: STUKJES }, (__, k) => {
+    const t = (k + 1) / STUKJES;
+    const as = (n: 0 | 1) => {
+      const [a, b, c, d] = [bij(i - 1)[n], bij(i)[n], bij(i + 1)[n], bij(i + 2)[n]];
+      return b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
+    };
+    return [as(0), as(1)] as const;
+  }))];
+}
+
 /** Zoveel helt het schrift naar rechts. */
 const SCHUIN = 0.18;
 
@@ -24,7 +40,7 @@ export function schrijf(woord: string): { streken: { van: readonly [number, numb
     const begin = breed;
     breed += wijd;
     const op = ([x, y]: readonly [number, number]) => [begin + x + y * SCHUIN, y] as const;
-    return lijnen.flatMap((lijn) => lijn.slice(1).map((punt, i) => ({ van: op(lijn[i]!), naar: op(punt) })));
+    return lijnen.map(rond).flatMap((lijn) => lijn.slice(1).map((punt, i) => ({ van: op(lijn[i]!), naar: op(punt) })));
   });
   return { streken, breed };
 }

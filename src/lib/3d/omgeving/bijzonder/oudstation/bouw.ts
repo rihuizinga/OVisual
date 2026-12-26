@@ -75,18 +75,18 @@ function tekenAanbouw(blad: Tekenblad) {
 /** Schuine luifel op dunne palen boven de brede treden. */
 function tekenIngang(blad: Tekenblad) {
   const { u, v, hoog } = LUIFEL;
-  for (const [stof, dik, uit] of [['glas', 0.1, 1], ['metaal', 0, -1]] as const) {
+  for (const [stof, dik, uit] of [['ribbel', 0.1, 1], ['ribbel', 0, -1]] as const) {
     const [achter, voor] = [hoog[0] + dik, hoog[1] + dik];
     blad.vlak([[u[0], v[0], achter], [u[1], v[0], achter], [u[1], v[1], voor], [u[0], v[1], voor]], stof, [0, 0, uit]);
   }
-  blad.doos(u, [v[1] - 0.1, v[1]], [hoog[1] - 0.08, hoog[1] + 0.12], 'metaal', true);
+  blad.doos(u, [v[1] - 0.1, v[1]], [hoog[1] - 0.12, hoog[1] + 0.12], 'ribbel', true);
   for (const plek of [u[0] + 0.1, (u[0] + u[1]) / 2, u[1] - 0.1]) {
     blad.doos([plek - 0.06, plek + 0.06], [v[1] - 0.35, v[1] - 0.23], [0, hoog[1]], 'metaal');
   }
   const { aantal, hoog: trap, v: diep, u: breed } = TREDEN;
   for (let i = 0; i < aantal; i++) {
     const voorkant = diep[1] - ((diep[1] - diep[0]) * i) / (aantal + 1);
-    blad.doos(breed, [diep[0], voorkant], [(trap * i) / aantal, (trap * (i + 1)) / aantal], 'steen');
+    blad.doos(breed, [diep[0], voorkant], [(trap * i) / aantal, (trap * (i + 1)) / aantal], 'donkersteen');
   }
 }
 

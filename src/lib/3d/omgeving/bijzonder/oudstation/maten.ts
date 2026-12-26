@@ -105,7 +105,7 @@ export const TREDEN = { u: [33, 40.6], v: [15.6, 18], aantal: 5, hoog: 0.8 } as 
 /** De naam op de rand van de luifel en op het dak aan de tuinkant. `plek` is hoe ver voor de gevel, `uit` naar welke kant je hem leest. */
 export const NAAM = 'Pavarotti';
 export const NAMEN = [
-  { midden: 36.8, plek: LUIFEL.v[1] + 0.06, onder: LUIFEL.hoog[1] + 0.12, maat: 0.22, uit: 1 },
+  { midden: 36.8, plek: LUIFEL.v[1] + 0.06, onder: LUIFEL.hoog[1] + 0.12, maat: 0.32, uit: 1 },
   { midden: 36.8, plek: AANBOUW.dakV - 0.06, onder: AANBOUW.dak[1] + 0.05, maat: 0.24, uit: -1 },
 ] as const;
 

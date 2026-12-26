@@ -31,6 +31,7 @@ interface Opzet {
     opPlein: (plek: Punt) => boolean;
     bezet: (plek: Punt, soort: Spulsoort) => boolean;
     hindernissen: Hindernis[];
+    zitplekken: readonly Zitplek[];
     /** Hoeveel hoger de grond ergens ligt. */
     bolling: (x: number, z: number) => number;
   } | null;
@@ -53,7 +54,7 @@ export function maakSpullen({ midden, zoek, openingen, brugranden = [], bijInleg
       const fietsen = zetBrugfietsen(brugranden).filter(({ x, z }) => vrij([x, z], 'fietsenrek'));
       const dingen = [...zetNeer(plekken, midden, zoek, vrij, plein?.opPlein), ...fietsen].map((ding) =>
         ({ ...ding, y: ding.y + (plein?.bolling(ding.x, ding.z) ?? 0) }));
-      banken = maakZitplekken(dingen);
+      banken = [...maakZitplekken(dingen), ...(plein?.zitplekken ?? [])];
       beeld = maakStraatspullen(dingen, zoek, maand);
       beeld.zetLampen(lampen);
       groep.add(beeld.groep);

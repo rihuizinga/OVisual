@@ -82,21 +82,24 @@ function vereenvoudig(punten: Kaartpunt[], breedte: number): Kaartpunt[] {
   return [...vereenvoudig(punten.slice(0, plek + 1), breedte).slice(0, -1), ...vereenvoudig(punten.slice(plek), breedte)];
 }
 
-/** Haalt uit de kaart waar je kunt fietsen of met de fiets kunt lopen. Tunnels laten we weg: hun hoogte is onbekend. */
-export function maakWegvlakken({ lat }: Coordinaat, objecten: readonly Wegobject[]): Wegvlak[] {
+/** Vlakken van een kaartobject, met gaten, als breedtegraad en lengtegraad en zonder overbodige punten. */
+export function maakRanden({ lat }: Coordinaat, { geometry }: Pick<Wegobject, 'geometry'>): Kaartpunt[][][] {
+  if (geometry.type === 'LineString') return [];
   const breedte = METER_PER_GRAAD * Math.cos((lat * Math.PI) / 180);
-  return objecten.flatMap(({ geometry, properties }) => {
-    const hoogte = properties.relatieve_hoogteligging;
-    const soort = SOORTEN[properties.functie ?? ''];
-    if (!soort || hoogte < 0 || geometry.type === 'LineString') return [];
-    const delen = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
-    return delen.map((deel): Wegvlak => ({
-      soort,
-      verharding: verhardingVan(properties),
-      hoogte,
-      randen: deel
-        .map((rand) => vereenvoudig(rand.map(([lng, graad]): Kaartpunt => [Number(graad.toFixed(6)), Number(lng.toFixed(6))]), breedte))
-        .filter((rand) => rand.length > 3),
-    }));
-  }).filter(({ randen }) => randen.length > 0);
+  const delen = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+  const netjes = (rand: Kaartpunt[]) => rand.map(([lng, graad]): Kaartpunt => [Number(graad.toFixed(6)), Number(lng.toFixed(6))]);
+  return delen
+    .map(([buiten = [], ...gaten]) => [buiten, ...gaten].map((rand) => vereenvoudig(netjes(rand), breedte)))
+    .filter(([buiten]) => buiten!.length > 3)
+    .map((randen) => randen.filter((rand) => rand.length > 3));
+}
+
+/** Haalt uit de kaart waar je kunt fietsen of met de fiets kunt lopen. Tunnels laten we weg: hun hoogte is onbekend. */
+export function maakWegvlakken(station: Coordinaat, objecten: readonly Wegobject[]): Wegvlak[] {
+  return objecten.flatMap((object) => {
+    const hoogte = object.properties.relatieve_hoogteligging;
+    const soort = SOORTEN[object.properties.functie ?? ''];
+    if (!soort || hoogte < 0) return [];
+    return maakRanden(station, object).map((randen): Wegvlak => ({ soort, verharding: verhardingVan(object.properties), hoogte, randen }));
+  });
 }

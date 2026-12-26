@@ -1,3 +1,4 @@
+import { winkelmerk } from '../../merken/winkels';
 import type { Openingstijd, Voorziening } from '@/services/ov/types';
 
 /** Bepaalt hoe een zaak er van binnen uitziet. */
@@ -38,6 +39,6 @@ export function letterkleur(vlak: string): string {
 export function maakZaak({ id, naam, soort, kleur, uren, plek }: Voorziening): Zaak {
   const inrichting =
     SOORTEN.find(([patroon]) => patroon.test(naam))?.[1] ?? (soort === 'eten' ? 'koffie' : soort === 'winkel' ? 'winkel' : 'balie');
-  const vlak = kleur ?? EIGEN_KLEUR[naam] ?? '#2f3a41';
+  const vlak = winkelmerk(naam)?.vlak ?? kleur ?? EIGEN_KLEUR[naam] ?? '#2f3a41';
   return { id, naam, inrichting, vlak, letters: letterkleur(vlak), uren, geschat: plek === null };
 }

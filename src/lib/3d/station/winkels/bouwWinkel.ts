@@ -55,10 +55,17 @@ function luifel(plaats: Bouwplaats, pand: Winkelpand, { op, blok }: Pandmaat, za
     blok([breed - 0.4, 0.03, 0.04], [-0.12, hoog - 0.13, 0], licht('#ffe4b5', 1)),
   );
   if (!zaak) return;
-  const lang = Math.min(breed - 0.5, 4.6);
-  const px = Math.round((lang / 0.62) * 80);
-  const beeld = plaats.borden.beeld(`gevel ${zaak.naam} ${px}`, px, 80, (stift) => tekenGevelnaam(stift, zaak, px, 80));
-  const [x, z] = op(-0.105, 0);
+  const [x, z] = op(-0.116, 0);
+  // De hele luifel krijgt hetzelfde licht als de naam, zodat die er niet als een sticker op zit.
+  const effen = plaats.borden.beeld(`effen ${zaak.vlak}`, 16, 16, (stift) => {
+    stift.fillStyle = zaak.vlak;
+    stift.fillRect(0, 0, 16, 16);
+  });
+  const [ex, ez] = op(-0.108, 0);
+  plaats.borden.hang(laag, effen, [breed - 0.24, LUIFEL_HOOG - 0.06], { x: ex, y: y + hoog + 0.275, z: ez, graden });
+  const lang = Math.min(breed - 0.5, 4);
+  const px = Math.round((lang / 0.62) * 96);
+  const beeld = plaats.borden.beeld(`gevel ${zaak.naam} ${px}`, px, 96, (stift) => tekenGevelnaam(stift, zaak, px, 96));
   plaats.borden.hang(laag, beeld, [lang, 0.62], { x, y: y + hoog + 0.275, z, graden });
 }
 

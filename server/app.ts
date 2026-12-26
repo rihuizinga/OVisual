@@ -8,6 +8,7 @@ import { haalTreinOpPerron } from './ns/treinOpPerron.ts';
 import { haalTreinposities } from './ns/treinposities.ts';
 import { haalTreinstatus } from './ns/treinstatus.ts';
 import { haalVertrekken } from './ns/vertrekken.ts';
+import { haalVoorzieningen } from './ns/voorzieningen.ts';
 import { haalLooproute } from './pdok/looproute.ts';
 import { haalPlattegrond } from './pdok/plattegrond.ts';
 import { planReis, zoekAlles } from './planReis.ts';
@@ -96,6 +97,12 @@ app.get('/api/plattegrond', async (c) => {
   const station = c.req.query('station') ?? '';
   if (!STATION.test(station)) return ongeldig(c);
   return c.json(await haalPlattegrond(station.toUpperCase()));
+});
+
+app.get('/api/voorzieningen', async (c) => {
+  const station = c.req.query('station') ?? '';
+  if (!STATION.test(station)) return ongeldig(c);
+  return c.json(await haalVoorzieningen(station.toUpperCase()));
 });
 
 app.get('/api/weer', async (c) => {

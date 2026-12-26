@@ -209,6 +209,25 @@ function ingang(plaats: Bouwplaats, { id, v, u, uit }: Deur, deurwerk: Deurwerk)
   plaats.plek({ id: `ingang-${id}`, soort: 'ingang', v: ev, u: eu, y: 0, graden: uit + 180, vloer: `deur-${id}` });
 }
 
+/** Grote naam op de gevel, van ver te lezen. */
+function gevelnaam(plaats: Bouwplaats, v: number, u: number, graden: number) {
+  const beeld = plaats.borden.beeld('grote naam', 820, 128, (stift) => {
+    stift.fillStyle = WEGWIJZERBLAUW;
+    stift.fillRect(0, 0, 820, 128);
+    stift.fillStyle = '#ffffff';
+    stift.textAlign = 'center';
+    stift.textBaseline = 'middle';
+    stift.font = `700 100px ${BORDLETTER}`;
+    stift.fillText('Station Delft', 410, 68);
+  });
+  const hoek = THREE.MathUtils.degToRad(graden);
+  const [x, z] = [v + Math.sin(hoek) * 0.26, u - Math.cos(hoek) * 0.26];
+  plaats.lak(
+    doos([9.1, 1.45, 0.16], [v + Math.sin(hoek) * 0.16, 7.75, u - Math.cos(hoek) * 0.16], DONKERSTAAL, { draai: [0, 180 - graden, 0] }),
+  );
+  plaats.borden.hang('boven', beeld, [8.97, 1.4], { x, y: 7.75, z, graden });
+}
+
 export function bouwGevel(plaats: Bouwplaats, deurwerk: Deurwerk) {
   plaats.laag = 'boven';
   kantoor(plaats);
@@ -218,6 +237,8 @@ export function bouwGevel(plaats: Bouwplaats, deurwerk: Deurwerk) {
   glasgevel(plaats, HAL[1]!, HAL[2]!, zuid);
   glasgevel(plaats, HAL[2]!, HAL[3]!, oost);
   glasgevel(plaats, HAL[3]!, HAL[4]!, []);
+  gevelnaam(plaats, 23.2, 4.1, 90);
+  gevelnaam(plaats, 10.4, 13.62, 180);
   for (const deur of DEUREN) ingang(plaats, deur, deurwerk);
   plaats.lak(doos([0.12, 0.12, 0.12], [HAL[3]![0], 0, HAL[3]![1]], STAAL));
   // De rest van het gebouw is kantoor: daar kun je niet in.

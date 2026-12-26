@@ -81,7 +81,11 @@ export function voetstapVan(vloer: Vloersoort, snelheid: number, laag?: Ondergro
   };
 }
 
-/** Houdt bij wanneer je voet neerkomt. Loopt het beeld zelf al met voeten mee, gebruik dan `voetstap` rechtstreeks. */
+/** Dezelfde stap van iemand om je heen. Je eigen stap en al het andere gaan voor als het druk is. */
+export const vanEenAnder = (stap: Kortrecept): Kortrecept =>
+  ({ ...stap, belang: 0.5, bereik: { dichtbij: 1.5, ver: 12 }, volume: stap.volume * 0.5 });
+
+/** Schat wanneer je voet neerkomt, voor wie dat niet uit het beeld weet. */
 export function maakPassen() {
   let meter = 0;
   return (sec: number, snelheid: number): boolean => {

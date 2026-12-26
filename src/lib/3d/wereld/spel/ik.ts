@@ -55,6 +55,8 @@ export function maakIk(scene: THREE.Scene) {
       figuur.groep.visible = !doorEigenOgen;
       doel.zet(route.at(-1), houding);
     },
+    /** Kwam er net een voet neer? Dan klinkt je stap. */
+    landt: () => figuur.landt(0),
     /** Na het samenstellen: hetzelfde personage op dezelfde plek, met andere kleren. */
     kleed: () => figuur.zetUiterlijk(0, leesPersonage()),
     opruimen() {

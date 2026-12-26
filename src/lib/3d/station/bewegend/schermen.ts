@@ -20,7 +20,8 @@ class Schermvel {
   private readonly canvas = document.createElement('canvas');
   private readonly schermen = new Map<string, Scherm>();
   private readonly fijn: number;
-  private regels: readonly Schermregel[] = [];
+  /** Zolang er niets is doorgegeven weten we het niet; dat is iets anders dan een lege lijst. */
+  private regels: readonly Schermregel[] | null = null;
 
   constructor(aantalSporen: number) {
     // Bij veel sporen krijgt elk scherm minder beeldpunten, zodat het vel even groot blijft.
@@ -106,6 +107,8 @@ export function maakSchermen(plaats: Bouwplaats, aantalSporen: number) {
         if (nu !== minuut) blad.teken();
         minuut = nu;
       };
+      // Meteen tekenen: anders is het bord zwart tot de wereld het station voor het eerst ververst.
+      ververs();
       for (const laag of ['boven', 'onder'] as const) {
         if (vlakken[laag].leeg) continue;
         plaats.bewegers.push({ laag, groep: new THREE.Mesh(vlakken[laag].bouw(), materiaal), ververs });

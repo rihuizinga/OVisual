@@ -25,8 +25,13 @@ function tekst(stift: Stift, inhoud: string, x: number, y: number, [dikte, maat]
   stift.fillText(inhoud, x, y, breed);
 }
 
+/** Zonder treinen staat er altijd waarom: `null` is geen gegevens, een lege lijst is een spoor zonder vertrek. */
+export function legeMelding(regels: readonly Schermregel[] | null): string {
+  return regels ? 'Geen vertrekkende treinen' : 'Vertrektijden nu niet bekend';
+}
+
 /** Scherm boven het perron: links het spoor, rechts de eerstvolgende trein. Vak van 960 bij 288. */
-export function tekenPerronscherm(stift: Stift, spoor: string, regels: readonly Schermregel[], nu: number) {
+export function tekenPerronscherm(stift: Stift, spoor: string, regels: readonly Schermregel[] | null, nu: number) {
   stift.save();
   stift.textBaseline = 'alphabetic';
   stift.textAlign = 'left';
@@ -41,8 +46,9 @@ export function tekenPerronscherm(stift: Stift, spoor: string, regels: readonly 
   tekst(stift, spoor, 98, 182, [700, 104], '#0b3b91', 140);
   tekst(stift, klok(new Date(nu).toISOString()), 98, 256, [600, 44]);
   stift.textAlign = 'left';
-  const [eerste, tweede] = regels.filter((regel) => regel.spoor === spoor);
-  if (eerste) {
+  const [eerste, tweede] = regels?.filter((regel) => regel.spoor === spoor) ?? [];
+  if (!eerste) tekst(stift, legeMelding(regels), 226, 162, [600, 52], WIT, 700);
+  else {
     tekst(stift, klok(eerste.gepland), 216, 74, [600, 56]);
     const later = minutenTussen(eerste.gepland, eerste.verwacht);
     if (later > 0) tekst(stift, `+${later}`, 380, 74, [600, 48], ROOD);
@@ -58,7 +64,7 @@ export function tekenPerronscherm(stift: Stift, spoor: string, regels: readonly 
 }
 
 /** Groot bord in de hal met alle treinen. Vak van 960 bij 560. */
-export function tekenHalbord(stift: Stift, regels: readonly Schermregel[], nu: number) {
+export function tekenHalbord(stift: Stift, alle: readonly Schermregel[] | null, nu: number) {
   stift.save();
   stift.textBaseline = 'alphabetic';
   stift.fillStyle = '#0b3b91';
@@ -71,7 +77,12 @@ export function tekenHalbord(stift: Stift, regels: readonly Schermregel[], nu: n
   stift.textAlign = 'left';
   stift.fillStyle = DONKER;
   stift.fillRect(12, 78, 936, 470);
-  if (regels.length === 0) tekst(stift, 'Geen actuele vertrektijden', 28, 124, [500, 34], '#b9c6ea', 900);
+  const regels = alle ?? [];
+  if (regels.length === 0) {
+    stift.textAlign = 'center';
+    tekst(stift, legeMelding(alle), 480, 330, [600, 60], WIT, 880);
+    stift.textAlign = 'left';
+  }
   regels.slice(0, 7).forEach((regel, i) => {
     const y = 78 + i * 67;
     if (i % 2 === 1) {

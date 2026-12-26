@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Materialen } from '../../spoor/materialen';
 import type { Identiteit } from '../identiteit';
 import { maakLichtstand, metBinnenlicht, type Lichtstand } from './binnenlicht';
-import { beton, latten, scherven, terrazzo, vloertegels, wandpanelen } from './patronen';
+import { beton, latten, scherven, schoonloopmat, terrazzo, vloertegels, wandpanelen } from './patronen';
 
 const standaard = (opties: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(opties);
 const PERRONTEGEL_M = 2.4;
@@ -26,6 +26,7 @@ function maakVloeren({ perronvloer, halvloer }: Identiteit, licht: Lichtstand) {
       standaard({ map: vloertegels(halvloer, 'rgba(70,72,78,0.55)', 0.9), roughness: 0.3, vertexColors: true, side: THREE.DoubleSide }),
       licht,
     ),
+    mat: metBinnenlicht(standaard({ map: schoonloopmat(), roughness: 0.95, vertexColors: true, side: THREE.DoubleSide }), licht),
   };
 }
 

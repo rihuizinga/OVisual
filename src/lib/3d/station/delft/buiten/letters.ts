@@ -1,0 +1,66 @@
+import * as THREE from 'three';
+import { BORDLETTER } from '../../../borden/tekenSpoorbord';
+import { nsLogo } from '../../../merken/ns';
+import type { Bouwplaats } from '../../basis/bouwplaats';
+import { Oppervlak } from '../../basis/oppervlak';
+import { tekenvel, type Stift } from '../../basis/tekenvel';
+
+const [BREED, HOOG, REGEL] = [1024, 256, 128];
+type Tekst = 'gemeente' | 'station';
+/** Breedte van de tekst op het vel. */
+const LANG: Record<Tekst, number> = { gemeente: 900, station: 560 };
+
+function tekenLetters(stift: Stift) {
+  stift.fillStyle = '#ffffff';
+  stift.textBaseline = 'middle';
+  stift.font = `600 100px ${BORDLETTER}`;
+  stift.fillText('Gemeente Delft', 12, 68, LANG.gemeente - 24);
+  stift.save();
+  stift.translate(12, REGEL + 28);
+  nsLogo('#ffffff')(stift, 186, 72);
+  stift.restore();
+  stift.fillText('Delft', 236, REGEL + 68, LANG.station - 250);
+}
+
+interface Plek {
+  tekst: Tekst;
+  v: number;
+  u: number;
+  y: number;
+  /** Kant naar buiten, in graden: 0 is het noorden van het station, 90 het Stationsplein. */
+  uit: number;
+  hoog: number;
+}
+
+/** Aan het eind van de gevel die naar het oude station kijkt, en naast de draaideuren. De maten zijn geschat. */
+export const PLEKKEN: readonly Plek[] = [
+  { tekst: 'gemeente', v: -34, u: 22.85, y: 11.4, uit: 157.7, hoog: 1.4 },
+  { tekst: 'station', v: 29.2, u: 5.6, y: 10.95, uit: 77, hoog: 1.5 },
+  { tekst: 'station', v: 13, u: 15.4, y: 11.2, uit: 180, hoog: 1.5 },
+  { tekst: 'station', v: -12, u: -95.7, y: 11.2, uit: -22.3, hoog: 1.5 },
+];
+
+/** Losse witte letters zonder bord erachter, die 's avonds oplichten. Samen één tekenopdracht. */
+export function hangLetters(plaats: Bouwplaats) {
+  const vlak = new Oppervlak();
+  for (const { tekst, v, u, y, uit, hoog } of PLEKKEN) {
+    const hoek = THREE.MathUtils.degToRad(uit);
+    const [nv, nu] = [Math.sin(hoek), -Math.cos(hoek)];
+    // Wie ervoor staat, leest van links naar rechts.
+    const [lv, lu] = [nu, -nv];
+    const half = ((LANG[tekst] / REGEL) * hoog) / 2;
+    const [boven, rechts] = [tekst === 'gemeente' ? 1 : 0.5, LANG[tekst] / BREED];
+    const hoekpunt = (kant: number, op: number) =>
+      [v + nv * 0.32 + lv * half * kant, y + (hoog / 2) * op, u + nu * 0.32 + lu * half * kant] as const;
+    vlak.vierhoek(
+      [hoekpunt(-1, -1), hoekpunt(1, -1), hoekpunt(1, 1), hoekpunt(-1, 1)],
+      [[0, boven - 0.5], [rechts, boven - 0.5], [rechts, boven], [0, boven]],
+    );
+  }
+  const beeld = new THREE.CanvasTexture(tekenvel(BREED, HOOG, tekenLetters));
+  beeld.colorSpace = THREE.SRGBColorSpace;
+  beeld.anisotropy = 8;
+  plaats.los(new THREE.Mesh(vlak.bouw(), new THREE.MeshStandardMaterial({
+    map: beeld, emissive: '#ffffff', emissiveIntensity: 0.55, roughness: 0.5, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  })));
+}

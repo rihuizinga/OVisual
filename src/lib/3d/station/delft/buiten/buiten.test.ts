@@ -1,0 +1,61 @@
+import { expect, test } from 'vitest';
+import type { Punt } from '../../../spoor/spoorpad';
+import { ligtIn } from '../../../spoor/wereld';
+import { DEUREN } from '../ingang/deuren';
+import { GEVEL_Y, HAL } from '../plan';
+import { DAK, DAKGAT, dakhoogte, DAKRAND, dakstukken, dakvlak, DAKVLAKKEN, PATIO_Y, verdeelRand } from './dakplan';
+import { PLEKKEN } from './letters';
+import { LUIFEL } from './luifel';
+
+const oppervlak = (rand: readonly Punt[]) =>
+  Math.abs(rand.reduce((som, [v, u], i) => som + v * rand[(i + 1) % rand.length]![1] - u * rand[(i + 1) % rand.length]![0], 0)) / 2;
+
+test('de dakvlakken bedekken precies het dak, zonder gaten of dubbele stukken', () => {
+  const samen = dakstukken().reduce((som, { stuk }) => som + oppervlak(stuk), 0);
+  expect(samen).toBeCloseTo(oppervlak(DAK) - oppervlak(DAKGAT), 0);
+});
+
+test('elk stuk ligt op het vlak dat daar het laagst is', () => {
+  for (const { vlak, stuk } of dakstukken()) {
+    if (oppervlak(stuk) < 0.01) continue;
+    const midden: Punt = [0, 1].map((as) => stuk.reduce((som, punt) => som + punt[as]!, 0) / stuk.length) as unknown as Punt;
+    expect(dakhoogte(midden)).toBeCloseTo(DAKVLAKKEN[vlak]![0] * midden[0] + DAKVLAKKEN[vlak]![1] * midden[1] + DAKVLAKKEN[vlak]![2], 5);
+  }
+});
+
+test('het dak is in het midden ongeveer 21 meter hoog en zakt naar de hoeken, maar nooit tot in een uitsparing', () => {
+  expect(dakhoogte([-10, -35])).toBeCloseTo(20.7, 1);
+  const hoogtes = DAKRAND.map(dakhoogte);
+  expect(Math.min(...hoogtes)).toBeGreaterThan(PATIO_Y + 1.5);
+  expect(Math.min(...hoogtes)).toBeLessThan(16);
+  expect(PATIO_Y).toBeGreaterThan(GEVEL_Y);
+});
+
+test('een gevel wordt precies bij een vouw in het dak gedeeld', () => {
+  const punten = verdeelRand(DAKRAND[4]!, DAKRAND[5]!, 200);
+  for (let i = 1; i < punten.length; i++) {
+    const [a, b] = [punten[i - 1]!, punten[i]!];
+    const midden: Punt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    expect(dakhoogte(midden)).toBeCloseTo((dakhoogte(a) + dakhoogte(b)) / 2, 1);
+  }
+  expect(dakvlak(DAKRAND[0]!)).not.toBe(dakvlak(DAKRAND[5]!));
+});
+
+test('het kantoor steekt over de hele hal en de luifel hangt boven alle draaideuren', () => {
+  for (const punt of HAL.filter(([, u]) => u < 17)) expect(ligtIn(punt, DAKRAND), punt.join()).toBe(true);
+  for (const { u } of DEUREN.filter(({ soort }) => soort)) expect(u > LUIFEL.u[0] + 1.9 && u < LUIFEL.u[1] - 1.9).toBe(true);
+});
+
+test('de letters liggen vlak voor de gevel en kijken naar buiten', () => {
+  for (const { v, u, uit, y, hoog } of PLEKKEN) {
+    const hoek = (uit * Math.PI) / 180;
+    const [nv, nu] = [Math.sin(hoek), -Math.cos(hoek)];
+    for (const opzij of [-3, 0, 3]) {
+      const punt = (ver: number): Punt => [v + nv * ver - nu * opzij, u + nu * ver + nv * opzij];
+      expect(ligtIn(punt(0.6), DAKRAND), `${v} ${opzij}`).toBe(false);
+      expect(ligtIn(punt(-0.6), DAKRAND), `${v} ${opzij}`).toBe(true);
+      expect(y + hoog / 2).toBeLessThan(dakhoogte(punt(0)) - 0.4);
+    }
+    expect(y - hoog / 2).toBeGreaterThan(PATIO_Y);
+  }
+});

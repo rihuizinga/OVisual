@@ -3,6 +3,7 @@ import type { Bedienbaar } from '../../wereld/typen';
 import { inWinkel, staVoor } from '../indeling/stelsel';
 import type { Indeling } from '../indeling/typen';
 import { ALTIJD_AAN_DE_BEURT, type Beurt } from './beurt';
+import { HAAL_BON } from './bezoek';
 import { kassaBediening } from './kassas';
 import { schapBediening } from './schappen';
 
@@ -34,15 +35,18 @@ function poortDing({ sluis, plekken }: Indeling, staat: Winkelstaat, wie: string
       if (staat.dingen(wie).length > 0) {
         return [{ id: 'terug', naam: 'Toch niets kopen', gebaar: 'praten', doe: () => void staat.help(wie) }];
       }
-      const naam = staat.bon(wie) ? 'Bonnetje scannen' : 'Poortje open';
+      // Dan staat er waar het hangt. Je zit niet vast: terug kan altijd, en langs de ingang naar buiten ook.
+      if (staat.bonnen.gleuf(wie) !== null) return [];
+      const naam = staat.bonnen.inHand(wie) ? 'Bonnetje scannen' : 'Poortje open';
       return [{ id: 'scan', naam, gebaar: 'drukken', doe: () => void staat.scanBon(wie) }];
     },
     reden() {
       if (staat.poortOpen()) return 'Het poortje is open';
-      return staat.dingen(wie).length > 0 ? 'Je hebt nog niet afgerekend' : null;
+      if (staat.dingen(wie).length > 0) return 'Je hebt nog niet afgerekend';
+      return staat.bonnen.gleuf(wie) === null ? null : HAAL_BON;
     },
     // Heb je je bonnetje, dan wil je naar buiten.
-    eerst: () => staat.dingen(wie).length === 0 && Boolean(staat.bon(wie)),
+    eerst: () => staat.dingen(wie).length === 0 && staat.bonnen.inHand(wie),
   }];
 }
 

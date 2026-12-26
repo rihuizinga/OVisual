@@ -20,7 +20,7 @@ const beelden = (page: Page) => page.evaluate(() => (window as Kijkgat).toneel?.
 
 async function openStation(page: Page) {
   await openReis(page, 'Den Haag HS');
-  await page.getByRole('button', { name: 'Bekijk in 3D' }).first().tap();
+  await bijTrein(page, 'Bekijk in 3D');
   await page.getByRole('button', { name: 'Binnen' }).waitFor({ timeout: 30_000 });
 }
 
@@ -63,7 +63,7 @@ test.fail('QA-03: meerijden vertrekt niet voordat de trein op je station is gewe
   await expect(app.getByText(/Nu op Delft/)).toBeVisible({ timeout: 1000 });
 });
 
-test.fail('QA-05: tijdens een gesprek blijven de loopknoppen vrij', async ({ app }) => {
+test('QA-05: tijdens een gesprek blijven de loopknoppen vrij', async ({ app }) => {
   await app.setViewportSize({ width: 390, height: 844 });
   await openStation(app);
   await app.getByRole('button', { name: 'Binnen' }).tap();
@@ -75,6 +75,7 @@ test.fail('QA-05: tijdens een gesprek blijven de loopknoppen vrij', async ({ app
     const { x, y, width, height } = knop.getBoundingClientRect();
     return knop.contains(document.elementFromPoint(x + width / 2, y + height / 2));
   }), RICHTINGEN);
+  if (process.env.E2E_FOTO) await app.screenshot({ path: process.env.E2E_FOTO });
   expect(vrij).toEqual([true, true, true, true]);
 });
 

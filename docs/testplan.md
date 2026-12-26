@@ -76,7 +76,7 @@ Ook: taken verslepen met muis, vinger en toetsen; de volgorde blijft na herladen
 | Dubbel tikken | Eén keer uitgevoerd | Automatisch |
 | Minuten weg uit de app | Tijden kloppen meteen; trein staat op de goede plek | Automatisch |
 | Grafische kaart valt weg | Beeld komt terug of er staat uitleg | Automatisch |
-| Nieuwe versie online terwijl de app openstaat | De app werkt door of vraagt te verversen | Automatisch |
+| Nieuwe versie online terwijl de app openstaat | Lukt een scherm niet, dan één keer vanzelf herladen, met je reis en je scherm | Automatisch |
 | Geen opslag (privévenster) | Zoeken werkt gewoon | Spelen |
 
 ## Zelf draaien
@@ -85,6 +85,7 @@ Playwright staat los van dit project geïnstalleerd, daarom is `NODE_PATH` nodig
 
 ```sh
 NODE_PATH=$(npm root -g) playwright test -c e2e/playwright.config.ts --trace off --project snel   # zoeken, reis, storingen
+NODE_PATH=$(npm root -g) playwright test -c e2e/playwright.config.ts --trace off --project uitgave   # nieuwe versie terwijl de app openstaat
 NODE_PATH=$(npm root -g) playwright test -c e2e/playwright.config.ts --trace off --project 3d     # station, meerijden, vliegen
 ```
 

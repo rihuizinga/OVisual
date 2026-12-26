@@ -2,23 +2,22 @@ import { maakBereiding } from './bereiding';
 import { maakDeuren, type Deuren } from './deuren';
 import { rekenUit } from './geld';
 import { Kassa, type Betaling, type Bon } from './kassa';
+import type { Dienst, Klank, Vak, Winkelopzet } from './opzet';
 import { maakPlaatsen } from './plaatsen';
 import { product } from './producten';
 import { maakRij, type Rij } from './rij';
-import { maakVoorraad, type Voorraad, type Voorraadvak } from './voorraad';
+import { maakBonnen, type Bonnen } from './uitgang/bonnen';
+import { Poortje } from './uitgang/poortje';
+import { maakVoorraad, type Voorraad } from './voorraad';
+
+export type { Dienst, Klank, Vak, Winkelopzet } from './opzet';
 
 export const IN_DE_HAND = 2;
 export const IN_MANDJE = 6;
-const POORT_OPEN_SEC = 4.5;
 /** Herkomst van iets dat personeel nog moet maken of pakken. */
 export const BALIE = 'balie';
 /** Herkomst van iets dat je zelf uit het koffieapparaat tapte: dat reken je daarna pas af. */
 export const AUTOMAAT = 'automaat';
-
-export type Klank = 'piep' | 'deur' | 'poort' | 'fout' | 'betaald' | 'pak' | 'koffie';
-
-/** Waar personeel iets over kan zeggen; dezelfde namen als de dienstzinnen in `@/gesprekken`. */
-export type Dienst = 'bestellen' | 'betalen' | 'ophalen' | 'nietBetaald' | 'tasVol' | 'afvalWeg' | 'voordringen';
 
 /** Iets wat iemand vasthoudt en nog niet betaald heeft. */
 export interface Ding {
@@ -28,39 +27,9 @@ export interface Ding {
   vak: string;
 }
 
-export interface Vak extends Voorraadvak {
-  /** De deur die er eerst voor open moet. */
-  deur: string | null;
-  /** Uit de muur: eerst betalen, dan gaat het luikje open. */
-  luik?: true;
-}
-
 interface Bezoek {
   mandje: boolean;
   dingen: readonly Ding[];
-  bon: Bon | null;
-}
-
-export interface Winkelopzet {
-  vakken: readonly Vak[];
-  deuren: readonly string[];
-  kassas: readonly string[];
-  /** Heeft de winkel een poortje dat pas opengaat met je bonnetje? */
-  poort: boolean;
-  /** Zoveel mensen passen er in de rij. */
-  rijplekken: number;
-  /** Hoeveel er nog in iemands tas past. Zonder dit past alles. */
-  tasruimte?: (wie: string) => number;
-  /** Er is betaald. `mee` heb je al in handen; de rest komt later van de balie. */
-  bijGekocht?: (wie: string, bon: Bon, mee: readonly string[]) => void;
-  /** Wat aan de balie betaald is, is nu opgehaald. */
-  bijOpgehaald?: (wie: string, product: string) => void;
-  /** Er klonk iets, bij dit vak, deze deur of deze kassa. */
-  bijKlank?: (klank: Klank, bron: string) => void;
-  /** Rekent personeel af? Aan een zelfscankassa zegt niemand iets. */
-  bediend?: boolean;
-  /** Een moment waarop personeel iets tegen deze persoon zegt. */
-  bijDienst?: (actie: Dienst, wie: string) => void;
 }
 
 export type Pakken = 'gepakt' | 'vol' | 'leeg' | 'deur dicht';
@@ -73,12 +42,12 @@ export class Winkelstaat {
   readonly bereiding = maakBereiding();
   readonly rij: Rij;
   readonly plaatsen = maakPlaatsen();
-  readonly heeftPoort: boolean;
+  readonly bonnen: Bonnen;
+  readonly poortje: Poortje;
   private readonly vakken: ReadonlyMap<string, Vak>;
   private readonly bezoeken = new Map<string, Bezoek>();
   private readonly hulp = new Set<string>();
   private readonly opzet: Winkelopzet;
-  private poortNog = 0;
   private volgend = 1;
 
   constructor(opzet: Winkelopzet) {
@@ -87,7 +56,8 @@ export class Winkelstaat {
     this.deuren = maakDeuren(opzet.deuren);
     this.kassas = opzet.kassas.map((id) => new Kassa(id));
     this.rij = maakRij(opzet.rijplekken);
-    this.heeftPoort = opzet.poort;
+    this.poortje = new Poortje(opzet.poort);
+    this.bonnen = maakBonnen(opzet.bijBonnetje);
     this.vakken = new Map(opzet.vakken.map((vak) => [vak.id, vak]));
   }
 
@@ -100,7 +70,7 @@ export class Winkelstaat {
   }
 
   bon(wie: string): Bon | null {
-    return this.bezoeken.get(wie)?.bon ?? null;
+    return this.bonnen.van(wie);
   }
 
   ruimte(wie: string): number {
@@ -201,27 +171,46 @@ export class Winkelstaat {
     return true;
   }
 
-  /** Bonnetje voor de scanner, of met lege handen: dan gaat het poortje open. Met iets onbetaalds blijft het dicht. */
-  scanBon(wie: string): 'open' | 'niet betaald' {
-    if (this.dingen(wie).length > 0) {
+  /** Je bonnetje uit de gleuf. Zonder poortje is het daarna alleen nog iets voor in je tas. */
+  pakBon(wie: string): boolean {
+    const kassa = this.kassas.find(({ id }) => id === this.bonnen.gleuf(wie));
+    if (!kassa || !this.bonnen.pak(wie)) return false;
+    kassa.bonGepakt(wie);
+    this.klink('pak', kassa.id);
+    if (!this.poortje.aanwezig) this.bonnen.bergOp(wie);
+    return true;
+  }
+
+  /** Bonnetje voor de scanner, of niets gekocht: dan gaat het poortje open. Anders blijft het dicht. */
+  scanBon(wie: string): 'open' | 'niet betaald' | 'bon in kassa' {
+    const betaald = this.dingen(wie).length === 0;
+    if (!betaald || this.bonnen.gleuf(wie) !== null) {
       this.klink('fout', 'poort');
-      return 'niet betaald';
+      return betaald ? 'bon in kassa' : 'niet betaald';
     }
-    this.poortNog = POORT_OPEN_SEC;
-    this.klink('poort', 'poort');
+    if (this.bonnen.inHand(wie)) this.klink('piep', 'poort');
+    this.bonnen.bergOp(wie);
+    this.openPoort();
     return 'open';
+  }
+
+  /** Personeel laat iemand eruit die betaald heeft, ook zonder bonnetje. */
+  laatUit(wie: string): boolean {
+    if (this.dingen(wie).length > 0) return false;
+    this.openPoort();
+    return true;
+  }
+
+  private openPoort() {
+    this.poortje.open();
+    this.klink('poort', 'poort');
   }
 
   /** Jij staat nog aan de toonbank: de volgende blijft dan even in de rij, anders staat die door je heen. */
   versperd = false;
 
   poortOpen(): boolean {
-    return !this.heeftPoort || this.poortNog > 0;
-  }
-
-  /** Er loopt iemand door: niet dichtslaan. */
-  houdPoortOpen() {
-    if (this.poortNog > 0) this.poortNog = Math.max(1, this.poortNog);
+    return this.poortje.isOpen();
   }
 
   vraagHulp(wie: string) {
@@ -247,6 +236,7 @@ export class Winkelstaat {
     this.rij.verlaat(wie);
     this.bereiding.vergeet(wie);
     this.plaatsen.los(wie);
+    this.bonnen.vergeet(wie);
     this.bezoeken.delete(wie);
     return terug;
   }
@@ -258,11 +248,10 @@ export class Winkelstaat {
 
   /** Laat alles een stukje verder lopen; geeft terug of er iets bewoog. */
   tik(sec: number): boolean {
-    const poort = this.poortNog > 0;
-    this.poortNog = Math.max(0, this.poortNog - sec);
+    const poort = this.poortje.tik(sec);
     for (const kassa of this.kassas) {
       const betaling = kassa.tik(sec);
-      if (betaling) this.rondAf(betaling, kassa.id);
+      if (betaling) this.rondAf(betaling, kassa);
     }
     const [deuren, bereiding] = [this.deuren.tik(sec), this.bereiding.tik(sec)];
     return deuren || bereiding || poort;
@@ -271,21 +260,24 @@ export class Winkelstaat {
   private bezoek(wie: string): Bezoek {
     const oud = this.bezoeken.get(wie);
     if (oud) return oud;
-    const nieuw: Bezoek = { mandje: false, dingen: [], bon: null };
+    const nieuw: Bezoek = { mandje: false, dingen: [] };
     this.bezoeken.set(wie, nieuw);
     return nieuw;
   }
 
   /** Betaald is van jou; wat van de balie komt wordt nu gemaakt. */
-  private rondAf({ wie, bon, dingen }: Betaling, bron: string) {
+  private rondAf({ wie, bon, dingen }: Betaling, kassa: Kassa) {
     const mijn = this.bezoek(wie);
     const gekocht = mijn.dingen.filter(({ id }) => dingen.includes(id));
     mijn.dingen = mijn.dingen.filter((ding) => !gekocht.includes(ding));
-    mijn.bon = bon;
+    if (this.opzet.bediend) {
+      this.bonnen.geef(wie, bon, this.poortje.aanwezig);
+      kassa.bonGepakt(wie);
+    } else this.bonnen.druk(wie, bon, kassa.id);
     // Het lege mandje blijft bij de kassa.
     mijn.mandje &&= mijn.dingen.length > 0;
     gekocht.filter(({ vak }) => vak === BALIE).forEach((ding) => this.bereiding.bestel(wie, ding.product, BALIE));
-    this.klink('betaald', bron);
+    this.klink('betaald', kassa.id);
     this.opzet.bijGekocht?.(wie, bon, gekocht.filter(({ vak }) => vak !== BALIE).map((ding) => ding.product));
     if (this.opzet.bediend) this.dienst('betalen', wie);
   }

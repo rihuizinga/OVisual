@@ -42,3 +42,9 @@ test('een paal vlak achter je mag voorbijkomen, een muur of een smalle gang houd
   // Staat de camera zelf in iets, dan komt hij ervoor.
   expect(met(paal, blok(-0.2, 0.2, 5, 5.6))).toBeCloseTo(4.45);
 });
+
+test('onder een bord door blijft de camera op zijn plek', () => {
+  const bord = (van: number) => ({ vlak: [[-3, 0.3], [3, 0.3], [3, 0.8], [-3, 0.8]] as const, van, tot: 3 });
+  expect(ruimteAchter(hoofd, naarZuid, 5, { ...open, dicht: [bord(1.5)] })).toBe(5);
+  expect(ruimteAchter(hoofd, naarZuid, 5, { ...open, dicht: [bord(0.5)] })).toBe(0);
+});

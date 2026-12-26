@@ -1,5 +1,4 @@
 import type { Bouwplaats } from '../basis/bouwplaats';
-import { rechthoek } from '../basis/stelsel';
 import type { Deurwerk } from '../bewegend/deuren';
 import type { Klokken } from '../bewegend/klokken';
 import type { Schermen } from '../bewegend/schermen';
@@ -9,7 +8,7 @@ import { legGeleidelijn } from '../onderdelen/geleiding';
 import { gewelfhoogte } from './gewelf';
 import { DOORGANGEN, POORTEN, POORTVLOEREN } from './doorgangen';
 import { HAL_Y, NOORD_U, TUSSEN_Y } from './plan';
-import { balustrade } from './schil';
+import { balustrade } from '../onderdelen/hek';
 
 /** Rij poortjes met klapdeurtjes, plus één brede doorgang, en glas eromheen. */
 function poortjes(plaats: Bouwplaats, deurwerk: Deurwerk) {
@@ -241,16 +240,13 @@ export function richtHalIn(plaats: Bouwplaats, schermen: Schermen, klokken: Klok
   ]);
   borden(plaats);
   schermen.halbord('boven', [-9.4, HAL_Y, -31], 0);
-  plaats.hindernis(rechthoek(-11, -31.2, -7.8, -30.8), HAL_Y, 4.2);
   plaats.plek({ id: 'vertrekbord-hal', soort: 'vertrekbord', v: -9.4, u: -34.5, y: HAL_Y, graden: 180, vloer: 'hal' });
   schermen.halbord('boven', [16.9, HAL_Y, -15.5], 0);
-  plaats.hindernis(rechthoek(15.3, -15.7, 18.5, -15.3), HAL_Y, 4.2);
   plaats.plek({ id: 'vertrekbord-oost', soort: 'vertrekbord', v: 16.9, u: -12, y: HAL_Y, graden: 0, vloer: 'hal' });
   klokken.hang('boven', [6, 4.1, -27.5], 0, dak(6, -27.5));
   klokken.hang('boven', [-17, 4.1, 2], 0, dak(-17, 2));
   plaats.geluid('hal', 0, 4, -10, 40);
   schermen.halbord('onder', [0, TUSSEN_Y, 7.65], 0);
-  plaats.hindernis(rechthoek(-1.6, 7.45, 1.6, 7.85), TUSSEN_Y, TUSSEN_Y + 4.2);
   plaats.plek({ id: 'vertrekbord-tussen', soort: 'vertrekbord', v: 0, u: 5, y: TUSSEN_Y, graden: 180, vloer: 'tussen' });
   tussenborden(plaats, klokken);
   plaats.laag = 'boven';

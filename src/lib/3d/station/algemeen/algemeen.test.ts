@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, test } from 'vitest';
 import type { Plaats } from '../../wereld/typen';
-import { bouwStationswereld } from '../bouwStationswereld';
-import { laad, type Proefcode } from './proef/laad';
+import { bouwStationswereld, werkStationswereld } from '../bouwStationswereld';
+import { laad, laadKaart, type Proefcode } from './proef/laad';
 
 interface Verwacht {
   /** Perrons waar de kaart geen weg naartoe kent, of alleen naar een ander deel van hetzelfde perron. */
@@ -15,14 +15,14 @@ interface Verwacht {
 
 const STATIONS: Record<Proefcode, Verwacht> = {
   UT: { trapvrij: true },
-  ASD: { los: ['perron:10', 'perron:15'], trapvrij: true },
+  ASD: {},
   RTD: { trapvrij: true },
   GVC: { geschat: 1 },
   AMF: { trapvrij: true },
   HT: {},
   SHL: {},
   HTN: { trapvrij: true },
-  CL: { los: ['perron:0', 'perron:1'] },
+  CL: { geschat: 1 },
 };
 
 /** Punten elke halve meter langs een route. */
@@ -52,6 +52,12 @@ describe.each(Object.entries(STATIONS) as [Proefcode, Verwacht][])('station %s u
         expect(Math.min(...langs(route!).map(totSpoor))).toBeGreaterThan(1.2);
       }
     }
+  });
+
+  test('op elke wachtplek kun je echt komen', () => {
+    const plekken = station.plekken.filter(({ soort, vloer }) => soort === 'wachtplek' && !los.includes(vloer!));
+    const vast = plekken.filter((plek) => !navigatie.route(eerste!.plek, plek));
+    expect(vast.map(({ id }) => id)).toEqual([]);
   });
 
   test.runIf(los.length > 0)('wat als onbereikbaar in de lijst staat, is dat ook echt', () => {
@@ -88,6 +94,43 @@ test('looppaden van een kantoor hoog boven Utrecht horen niet bij het station', 
   const { station } = laad('UT');
   const hoogste = Math.max(...station.vloeren.map(({ vlak, hoogte }) => hoogte(...vlak[0]!)));
   expect(hoogste).toBeLessThan(13);
+});
+
+test('winkels in Utrecht staan op hun plek, los van elkaar, en bij elke ingang staan poortjes', () => {
+  const { station } = laad('UT');
+  const namen = station.winkels.map(({ naam }) => naam);
+  expect(namen).toEqual(expect.arrayContaining(['AH to go', 'HEMA', 'Bruna', 'Starbucks', 'Rituals', 'Burger King']));
+  // Wat verder dan een paar meter moest schuiven, heet geschat.
+  expect(station.winkels.filter(({ geschat }) => !geschat).length).toBeGreaterThan(7);
+  expect(station.gemist?.winkels).toContain('Lebkov');
+  const soorten = station.plekken.map(({ soort }) => soort);
+  for (const soort of ['poortje', 'kaartautomaat', 'bank', 'vertrekbord'] as const) expect(soorten).toContain(soort);
+});
+
+test('elke winkel in Utrecht en Amersfoort is vanaf een perron te bereiken', () => {
+  for (const code of ['UT', 'AMF'] as const) {
+    const { station, navigatie, perrons } = laad(code);
+    for (const plek of station.plekken.filter(({ soort }) => ['winkel', 'bank', 'kaartautomaat', 'vertrekbord'].includes(soort))) {
+      expect(navigatie.route(perrons[0]!.plek, plek), `${code} ${plek.naam ?? plek.id}`).not.toBeNull();
+    }
+  }
+}, 30_000);
+
+test('het bouwen gaat in veel kleine hapjes, zodat het beeld niet stilvalt', () => {
+  const { plattegrond } = laadKaart('UT');
+  const werk = werkStationswereld(plattegrond, 'UT', { algemeen: true });
+  let hapjes = 0;
+  while (!werk.next().done) hapjes++;
+  expect(hapjes).toBeGreaterThan(1000);
+});
+
+test('een station zonder weg naar buiten is er liever niet, met de reden erbij', () => {
+  const { plattegrond } = laadKaart('CL');
+  const redenen: string[] = [];
+  const alleenTunnel = { ...plattegrond, paden: plattegrond.paden!.filter(({ punten }) => punten.some((punt) => punt[2] !== 0)) };
+  const meldReden = (reden: string) => void redenen.push(reden);
+  expect(bouwStationswereld(alleenTunnel, 'CL', { algemeen: true, meldReden })).toBeNull();
+  expect(redenen).toHaveLength(1);
 });
 
 test('zonder de keuze voor algemeen, of met een lege kaart, blijft het gewone station staan', () => {

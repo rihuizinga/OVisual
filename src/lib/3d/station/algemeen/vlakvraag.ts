@@ -1,6 +1,6 @@
 import type { Vloer } from '../../wereld/typen';
 import type { Punt } from '../../spoor/spoorpad';
-import { ligtIn } from '../../spoor/wereld';
+import { ligtBinnen } from '../basis/vlakzoeker';
 
 const VAK_M = 12;
 /** Twee vloeren met zo weinig hoogteverschil lopen in elkaar over. */
@@ -37,14 +37,14 @@ export function maakVlakvraag(vloeren: readonly Vloer[]) {
   vloeren.forEach(zet);
   /** Alle vloeren op deze plek, van elke hoogte. */
   const op = (punt: Punt): Vloer[] => vakBij(punt)
-    .filter(({ vlak, gaten = [] }) => ligtIn(punt, vlak) && !gaten.some((gat) => ligtIn(punt, gat)));
+    .filter(({ vlak, gaten = [] }) => ligtBinnen(punt, vlak) && !gaten.some((gat) => ligtBinnen(punt, gat)));
   return {
     zet,
     op,
     /** Elke vloer op ongeveer deze hoogte die een van de punten raakt, ook als daar al een opening zit. */
     opHoogte(punten: readonly Punt[], y: number): Vloer[] {
       const raak = punten.flatMap((punt) => vakBij(punt)
-        .filter(({ vlak, hoogte }) => Math.abs(hoogte(...punt) - y) < GELIJK_M && ligtIn(punt, vlak)));
+        .filter(({ vlak, hoogte }) => Math.abs(hoogte(...punt) - y) < GELIJK_M && ligtBinnen(punt, vlak)));
       return [...new Set(raak)];
     },
     /** De vloer op deze plek en ongeveer deze hoogte. */

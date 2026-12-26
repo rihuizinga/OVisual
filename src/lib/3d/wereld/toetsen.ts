@@ -1,6 +1,6 @@
 import type { Opzet, Stuur } from './bediening';
 
-type Doelen = Pick<Opzet, 'bijStuur' | 'bijKijk' | 'bijZoom' | 'bijAchter'>;
+type Doelen = Pick<Opzet, 'bijStuur' | 'bijKijk' | 'bijZoom'>;
 
 const TOETSEN: Record<string, [opzij: number, vooruit: number]> = {
   w: [0, 1], arrowup: [0, 1], s: [0, -1], arrowdown: [0, -1], a: [-1, 0], arrowleft: [-1, 0], d: [1, 0], arrowright: [1, 0],
@@ -27,9 +27,9 @@ function isVoorWereld({ target, ctrlKey, metaKey, altKey }: KeyboardEvent): bool
   return !(target instanceof Element && target.closest(EIGEN_PIJLTJES));
 }
 
-/** Overal op het scherm, ook na een klik op een knop. Pijltjes of WASD lopen, met Shift rennen, Q en E draaien,
- * C zet de camera achter je, plus en min zoomen. */
-export function luisterNaarToetsen({ bijStuur, bijKijk, bijZoom, bijAchter }: Doelen, signal: AbortSignal) {
+/** Overal op het scherm, ook na een klik op een knop. Pijltjes of WASD rennen, met Shift harder vliegen,
+ * Q en E draaien, plus en min zoomen. */
+export function luisterNaarToetsen({ bijStuur, bijKijk, bijZoom }: Doelen, signal: AbortSignal) {
   const toetsen = new Set<string>();
   document.addEventListener('keydown', (event) => {
     if (!isVoorWereld(event)) return;
@@ -37,7 +37,6 @@ export function luisterNaarToetsen({ bijStuur, bijKijk, bijZoom, bijAchter }: Do
     if (toets === '+' || toets === '=') return bijZoom(0.85);
     if (toets === '-') return bijZoom(1.18);
     if (toets === 'q' || toets === 'e') return bijKijk(toets === 'q' ? -0.12 : 0.12, 0);
-    if (toets === 'c') return bijAchter?.();
     if (!TOETSEN[toets] && toets !== 'shift') return;
     event.preventDefault();
     toetsen.add(toets);

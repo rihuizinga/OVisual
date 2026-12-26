@@ -1,5 +1,5 @@
 import { klok } from '@/lib/nederlandseTijd';
-import type { Ritmelding } from './ritverloop';
+import type { Ritmelding } from '@/lib/3d/rit/ritverloop';
 import styles from './MeerijdenScherm.module.css';
 
 function afstandTekst(km: number): string {

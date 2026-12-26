@@ -19,7 +19,7 @@ const TEKEN_DAK = `
     spiegelend *= 1.0 - ligt;`;
 
 const TEKEN_MUUR = `
-    int r = int(mod(vDetail.x + 0.5, 16.0)), plint = int(vDetail.y + 0.5);
+    int r = int(mod(vDetail.x + 0.5, 16.0)), plint = int(mod(vDetail.y + 0.5, 8.0));
     float zaad = vDetail.z / 255.0, onder = vDetail.w * 0.25, breed = vVlak.z, goot = max(vVlak.w, 0.5);
     vec4 maat = raammaat(r), deling = raamdeling(r);
     float hoogte = goot - (onder > 1.2 ? onder : 0.0);
@@ -34,7 +34,8 @@ const TEKEN_MUUR = `
     if (materiaal == 7) { muur = lensglas(diffuseColor.rgb, p, pix); spiegelend = 0.35; }
     if (materiaal == 3) spiegelend = 0.4;
     vec3 kleur = muur;
-    bool dicht = r == 0 || breed < 1.1 || hoogte < 0.9 || plek.y >= lagen;
+    // Hier past geen heel raam op de muur; zie muur/dichteVakken.ts.
+    bool dicht = r == 0 || vDetail.y > 7.5 || breed < 1.1 || hoogte < 0.9 || plek.y >= lagen;
     if (!dicht) {
       vec3 oog = normalize(vWereld - cameraPosition);
       vec3 rechts = normalize(vec3(vNormaal.z, 0.0, -vNormaal.x));

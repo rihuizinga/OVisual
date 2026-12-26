@@ -1,0 +1,51 @@
+import type { Stuur } from './bediening';
+import { begrens } from './zoom';
+
+/** Draaisnelheid als je helemaal opzij stuurt, en bij omkeren, in radialen per seconde. */
+const [DRAAI, KEER] = [2.8, 9];
+/** Zo snel komt een bocht op gang; net genoeg om niet te schokken. */
+const OP_GANG = 18;
+/** Schuiner dan dit wil je omkeren in plaats van draaien. */
+const ACHTERUIT = 2.4;
+/** In een scherpe bocht ren je minder hard, zodat je hem ook haalt. */
+const BOCHTVAART = 0.35;
+
+const zacht = (van: number, tot: number, x: number) => {
+  const t = begrens((x - van) / (tot - van), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+
+export interface Koers {
+  /** Zoveel draai je nu, in radialen; camera en personage samen. */
+  draai: number;
+  /** Wat er overblijft: rechtdoor, met een kracht van 0 tot 1. */
+  stuur: Stuur;
+}
+
+/**
+ * Maakt van duim of toetsen een draai en een vaart. Je personage kijkt altijd vooruit en de camera zit er recht achter:
+ * opzij is een bocht, en achteruit is één keer omkeren en doorrennen.
+ */
+export function maakRoer() {
+  let vaart = 0;
+  let nogOm = 0;
+  let achteruit = false;
+
+  return (sec: number, { opzij, vooruit, rennen }: Stuur): Koers => {
+    const kracht = Math.min(1, Math.hypot(opzij, vooruit));
+    const hoek = Math.atan2(opzij, vooruit);
+    const schuin = kracht > 0 ? Math.abs(hoek) : 0;
+    if (schuin > ACHTERUIT && !achteruit) nogOm = (hoek < 0 ? -1 : 1) * Math.PI;
+    achteruit = schuin > ACHTERUIT;
+    if (!achteruit) nogOm = 0;
+
+    const om = begrens(nogOm, -KEER * sec, KEER * sec);
+    nogOm -= om;
+    const bocht = achteruit ? 0 : Math.sign(hoek) * DRAAI * zacht(0.1, 1.4, schuin) * kracht;
+    // Loslaten stopt de bocht meteen.
+    vaart = kracht === 0 || achteruit ? 0 : vaart + (bocht - vaart) * (1 - Math.exp(-sec * OP_GANG));
+    const door = achteruit ? Number(Math.abs(nogOm) < 0.4) : 1 - (1 - BOCHTVAART) * zacht(0.5, 1.4, schuin);
+    // Tijdens het omkeren blijf je sturen, anders telt het als loslaten.
+    return { draai: om + vaart * sec, stuur: { opzij: 0, vooruit: kracht * Math.max(door, 0.05), rennen } };
+  };
+}

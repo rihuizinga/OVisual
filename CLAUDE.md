@@ -43,7 +43,8 @@ Tussen stations binnen 40 km vragen we beide en laten we weg wat omslachtiger is
 
 `src/features/meerijden`: rijd in 3D mee met je eigen trein.
 - `server/ns/ritlijn.ts` maakt de rijlijn: kortste weg over de spoorkaart van NS, bij stops over het echte perronspoor.
-- `ritmodel.ts` (puur, getest) bepaalt plek en snelheid. Gemeten posities zijn op zo'n 200 tot 500 meter nauwkeurig: we
+- `src/lib/3d/rit/` heeft de rekenkant, ook voor de wereld: baan, dienstregeling, metingen en perronkant.
+- `rit/ritmodel.ts` (puur, getest) bepaalt plek en snelheid. Gemeten posities zijn op zo'n 200 tot 500 meter nauwkeurig: we
   sturen rustig bij, nooit achteruit. Zonder recente meting volgt de trein de dienstregeling, en dat staat er dan bij.
 - `verte.ts` schuift het middelpunt van de wereld mee; `landschap.ts` bouwt en ruimt blokken spoor van 300 meter.
 - De trein is `bouwTreinwereld` uit `src/lib/3d/trein/`, dezelfde als op het station; hij buigt op de grafische kaart mee met het spoor.

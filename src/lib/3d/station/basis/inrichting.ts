@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Werk } from '../../navigatie/werk';
 import type { Plaats } from '../../wereld/typen';
 import type { Vorm } from './vormen';
 
@@ -31,6 +32,12 @@ export interface Plaatsing extends Plaats {
   hoek: number;
 }
 
+export interface Inrichting {
+  groep: THREE.Group;
+  /** Kiest fijn of grof; alleen als je merkbaar verplaatst bent of als het diepe deel in of uit beeld gaat. */
+  ververs: (ik: Plaats, metDiep?: boolean) => void;
+}
+
 const DICHTBIJ_M = 26;
 const matrix = new THREE.Matrix4();
 
@@ -46,25 +53,26 @@ function maakReeks(vormen: readonly Vorm[], aantal: number, materiaal: THREE.Mat
 }
 
 /** Zet alle meubels van een laag in één tekenopdracht, met een eenvoudige vorm op afstand. */
-export function bouwInrichting(
+export function* bouwInrichting(
   catalogus: Record<string, Meubel>,
   plaatsingen: readonly Plaatsing[],
   lak: THREE.Material,
   glas: THREE.Material,
-) {
+  diepGrens = -Infinity,
+): Werk<Inrichting> {
   const groep = new THREE.Group();
   const namen = [...new Set(plaatsingen.map(({ naam }) => naam))];
   if (namen.length === 0) return { groep, ververs: () => {} };
   const vormen = namen.flatMap((naam) => [catalogus[naam]!.dichtbij, catalogus[naam]!.ver ?? catalogus[naam]!.dichtbij]);
   const reeks = maakReeks(vormen, plaatsingen.length, lak);
   reeks.castShadow = true;
-  const ids = new Map(
-    namen.map((naam) => {
-      const { dichtbij, ver } = catalogus[naam]!;
-      const fijn = reeks.addGeometry(dichtbij);
-      return [naam, { fijn, grof: ver ? reeks.addGeometry(ver) : fijn }];
-    }),
-  );
+  const ids = new Map<string, { fijn: number; grof: number }>();
+  for (const naam of namen) {
+    const { dichtbij, ver } = catalogus[naam]!;
+    const fijn = reeks.addGeometry(dichtbij);
+    ids.set(naam, { fijn, grof: ver ? reeks.addGeometry(ver) : fijn });
+    yield;
+  }
   const leden = plaatsingen.map((plek) => {
     const id = reeks.addInstance(ids.get(plek.naam)!.grof);
     reeks.setMatrixAt(id, stand(plek));
@@ -85,22 +93,22 @@ export function bouwInrichting(
     groep.add(ruiten);
   }
 
-  let vorige: Plaats | null = null;
+  let [vorige, vorigeDiep]: [Plaats | null, boolean] = [null, true];
   return {
     groep,
-    /** Kiest fijn of grof; alleen als je merkbaar verplaatst bent. */
-    ververs(ik: Plaats) {
-      if (vorige && Math.hypot(ik.x - vorige.x, ik.y - vorige.y, ik.z - vorige.z) < 2) return;
-      vorige = { ...ik };
+    ververs(ik, metDiep = true) {
+      if (vorige && vorigeDiep === metDiep && Math.hypot(ik.x - vorige.x, ik.y - vorige.y, ik.z - vorige.z) < 2) return;
+      [vorige, vorigeDiep] = [{ ...ik }, metDiep];
       for (const lid of leden) {
         const afstand = Math.hypot(lid.plek.x - ik.x, (lid.plek.y - ik.y) * 2, lid.plek.z - ik.z);
         const { zicht = 170, fijnTot = DICHTBIJ_M } = catalogus[lid.plek.naam]!;
         const fijn = afstand < fijnTot;
-        const zichtbaar = afstand < zicht;
+        const zichtbaar = afstand < zicht && (metDiep || lid.plek.y > diepGrens);
         if (fijn !== lid.fijn) reeks.setGeometryIdAt(lid.id, fijn ? ids.get(lid.plek.naam)!.fijn : ids.get(lid.plek.naam)!.grof);
         if (zichtbaar !== lid.zichtbaar) reeks.setVisibleAt(lid.id, zichtbaar);
         Object.assign(lid, { fijn, zichtbaar });
       }
+      groep.visible = leden.some(({ zichtbaar }) => zichtbaar);
     },
   };
 }

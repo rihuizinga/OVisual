@@ -6,7 +6,7 @@ function opzet() {
   const canvas = document.createElement('canvas');
   canvas.setPointerCapture = () => undefined;
   canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 800 }) as DOMRect;
-  const bij = { bijStuur: vi.fn(), bijKijk: vi.fn(), bijZoom: vi.fn(), bijTik: vi.fn(), bijDuim: vi.fn(), bijAchter: vi.fn() };
+  const bij = { bijStuur: vi.fn(), bijKijk: vi.fn(), bijZoom: vi.fn(), bijTik: vi.fn(), bijDuim: vi.fn() };
   const { opruimen } = maakBediening(canvas, bij);
   const vinger = (naam: string, id: number, clientX: number, clientY: number, pointerType = 'touch') =>
     canvas.dispatchEvent(new PointerEvent(naam, { pointerId: id, clientX, clientY, pointerType }));
@@ -46,7 +46,7 @@ test('in een open venster, een lijst of een schuifje doen de pijltjes wat ze daa
   opruimen();
 });
 
-test('duim omhoog loopt vooruit, ver doorduwen is rennen', () => {
+test('duim omhoog loopt vooruit, heel ver doorduwen is extra hard', () => {
   expect(stuurVan(0, -DUIM_PX)).toEqual({ opzij: 0, vooruit: 1, rennen: false });
   expect(stuurVan(0, -DUIM_PX * 2).rennen).toBe(true);
   expect(stuurVan(3, 3).vooruit).toBe(0);

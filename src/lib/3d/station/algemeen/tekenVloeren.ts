@@ -1,6 +1,8 @@
+import type { Werk } from '../../navigatie/werk';
 import type { Vloer } from '../../wereld/typen';
 import type { Punt } from '../../spoor/spoorpad';
-import { ligtIn, PERRON_Y, SPOOR_Y } from '../../spoor/wereld';
+import { PERRON_Y, SPOOR_Y } from '../../spoor/wereld';
+import { ligtBinnen } from '../basis/vlakzoeker';
 import type { Bouwplaats } from '../basis/bouwplaats';
 import { rechthoek } from '../basis/stelsel';
 import type { Vlaksoort } from '../basis/materialen';
@@ -52,7 +54,7 @@ function legStrook(plaats: Bouwplaats, { vlak, gaten = [], hoogte }: Vloer, soor
   for (let j = 0; j < nb; j++) {
     let begin: number | null = null;
     for (let i = 0; i <= nl; i++) {
-      const vrij = i < nl && !gaten.some((gat) => ligtIn(op((i + 0.5) / nl, (j + 0.5) / nb), gat));
+      const vrij = i < nl && !gaten.some((gat) => ligtBinnen(op((i + 0.5) / nl, (j + 0.5) / nb), gat));
       if (vrij && begin === null) begin = i;
       if (vrij || begin === null) continue;
       const [s0, s1, t0, t1] = [begin / nl, i / nl, j / nb, (j + 1) / nb];
@@ -82,7 +84,13 @@ const binnenHal = (plaats: Bouwplaats, hal: Halplan | null, { vlak, hoogte }: Vl
 const isPerron = ({ soort }: Vloer) => soort === 'perron';
 
 /** Gangen, bruggen en tunnels. Wat op straat ligt, tekent de wereld zelf. */
-export function tekenGangen(plaats: Bouwplaats, gangen: readonly Vloer[], vraag: Vlakvraag, hal: Halplan | null, perronY: number) {
+export function* tekenGangen(
+  plaats: Bouwplaats,
+  gangen: readonly Vloer[],
+  vraag: Vlakvraag,
+  hal: Halplan | null,
+  perronY: number,
+): Werk<void> {
   for (const vloer of gangen) {
     const y = vloer.hoogte(...vloer.vlak[0]!);
     if (binnenHal(plaats, hal, vloer)) continue;
@@ -92,34 +100,38 @@ export function tekenGangen(plaats: Bouwplaats, gangen: readonly Vloer[], vraag:
     if (y > 2) legStrook(plaats, vloer, 'beton', -DIKTE_M);
     if (y < -2) legStrook(plaats, vloer, 'beton', TUNNEL_M);
     if (Math.abs(y) > 2) legRand(plaats, vloer, vraag);
+    yield;
   }
 }
 
 interface Halgaten {
   trapgaten: readonly Vak[];
   schachten: readonly Vak[];
+  /** Hier legt de winkel zijn eigen vloer. */
+  panden: readonly Vak[];
 }
 
 /** Vloer van de hal, met de onderkant die je vanaf het perron ziet en een rand rond elke opening. */
-export function tekenHal(plaats: Bouwplaats, hal: Halplan, { trapgaten, schachten }: Halgaten, vloer: Vloer, vraag: Vlakvraag) {
-  for (const [v0, u0, v1, u1] of verdeelVak([hal.v[0], hal.u[0], hal.v[1], hal.u[1]], [...trapgaten, ...schachten])) {
-    const hoeken = (y: number): Drie[] => [[v0, y, u0], [v0, y, u1], [v1, y, u1], [v1, y, u0]];
-    leg(plaats, 'hal', hoeken(hal.y));
-    leg(plaats, 'beton', hoeken(hal.y - DIKTE_M), 0.7);
-  }
+export function* tekenHal(plaats: Bouwplaats, hal: Halplan, { trapgaten, schachten, panden }: Halgaten, vloer: Vloer, vraag: Vlakvraag) {
+  const heel: Vak = [hal.v[0], hal.u[0], hal.v[1], hal.u[1]];
+  const hoeken = ([v0, u0, v1, u1]: Vak, y: number): Drie[] => [[v0, y, u0], [v0, y, u1], [v1, y, u1], [v1, y, u0]];
+  for (const stuk of verdeelVak(heel, [...trapgaten, ...schachten, ...panden])) leg(plaats, 'hal', hoeken(stuk, hal.y));
+  for (const stuk of verdeelVak(heel, [...trapgaten, ...schachten])) leg(plaats, 'beton', hoeken(stuk, hal.y - DIKTE_M), 0.7);
   for (const [v0, u0, v1, u1] of trapgaten) {
+    yield;
     plaats.vlak('beton').wand([[v0, u0], [v1, u0], [v1, u1], [v0, u1], [v0, u0]], hal.y - DIKTE_M, hal.y);
     // Een hek langs het gat, behalve waar je de trap op stapt.
     const gat = { ...vloer, gaten: [], vlak: rechthoek(v0, u0, v1, u1).map(([v, u]) => plaats.stelsel.naarWereld(v, u)) };
     for (const rand of openRanden(gat, vraag, -1)) plaats.vlak('glas').wand(lokaal(plaats, rand), hal.y, hal.y + HEK_M);
   }
+  yield;
   legRand(plaats, { ...vloer, gaten: [] }, vraag);
 }
 
 /** Perron met een dichte rand, een witte streep en een geleidelijn. */
 export function tekenPerron(plaats: Bouwplaats, { vloer: { vlak, gaten = [], hoogte }, klein }: Kaartperron, y = hoogte(...vlak[0]!)) {
   const omtrek = lokaal(plaats, vlak);
-  const heel = gaten.map((gat) => lokaal(plaats, gat)).filter((gat) => gat.every((punt) => ligtIn(punt, omtrek)));
+  const heel = gaten.map((gat) => lokaal(plaats, gat)).filter((gat) => gat.every((punt) => ligtBinnen(punt, omtrek)));
   plaats.vlak('perron').vlak(omtrek, y, heel);
   plaats.vlak('beton').wand([...omtrek, omtrek[0]!], y - PERRON_DIEP_M, y, { onder: 0.4, boven: 0.75 });
   if (klein) return;

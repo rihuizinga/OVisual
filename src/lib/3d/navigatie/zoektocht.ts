@@ -1,8 +1,8 @@
 import type { Vloersoort } from '../wereld/typen';
 import type { Vloerdeel } from './cellen';
-import type { Looppunt, Looppunten } from './looppunten';
+import type { Buur, Looppunt, Looppunten } from './looppunten';
 import { maakRij } from './rij';
-import { isDoorgang } from './staan';
+import { tegenPoort } from './vloeren/poort';
 import type { Werk } from './werk';
 
 const TRAP_FACTOR = 1.6;
@@ -28,7 +28,19 @@ const tegenStroom = (van: Looppunt, { deel, x, z }: Looppunt) => {
   return stroom !== undefined && deel === van.deel && (x - van.x) * stroom[0] + (z - van.z) * stroom[1] < -1e-6;
 };
 
-export const isOpen = ({ deur }: Looppunt) => deur === null || isDoorgang(deur);
+/** Mag je langs deze deur? */
+export type Deurvraag = (deur: Vloerdeel) => boolean;
+export const isOpen = ({ deur }: Pick<Looppunt, 'deur'>, magDeur: Deurvraag) => deur === null || magDeur(deur);
+
+/** Wie bij een poortje over het midden stapt, moet de goede kant op gaan. */
+const tegenKruis = (van: Looppunt, { naar, deur }: Buur) =>
+  tegenPoort(van.deel.vloer, van, naar) || tegenPoort(naar.deel.vloer, van, naar) || tegenPoort(deur?.vloer, van, naar);
+
+/**
+ * Van vak naar vak is een weg tot 8 procent langer dan hemelsbreed. Tellen we dat mee, dan zoeken we vooral vooruit
+ * in plaats van de hele hal af.
+ */
+const SCHATTING = 1.1;
 
 /** Na zoveel punten mag een rustige zoektocht even pauzeren. */
 const HAP = 24;
@@ -38,11 +50,13 @@ export function maakZoektocht(punten: Looppunten) {
   let beurt = 0;
 
   /** A*: kortste weg over de looppunten; loop terug via `via`. */
-  return function* zoek(begin: Looppunt, eind: Looppunt, krapMag: Plekvraag, schat: Schatting, wijze: Zoekwijze): Werk<boolean> {
+  return function* zoek(
+    begin: Looppunt, eind: Looppunt, krapMag: Plekvraag, schat: Schatting, magDeur: Deurvraag, wijze: Zoekwijze,
+  ): Werk<boolean> {
     const dit = ++beurt;
     const rij = maakRij<Looppunt>();
     const zet = (punt: Looppunt, kosten: number, via: Looppunt | null) => {
-      const tot = schat(punt);
+      const tot = schat(punt) * SCHATTING;
       if (tot === Infinity) return;
       Object.assign(punt[wijze], { beurt: dit, kosten, via, klaar: false });
       rij.voegToe(punt, kosten + tot);
@@ -52,16 +66,18 @@ export function maakZoektocht(punten: Looppunten) {
       const punt = rij.neem();
       const hier = punt[wijze];
       if (hier.klaar) continue;
-      // Buren uitzoeken is het echte werk; bekende buren gaan in een zucht.
-      if (!punt.buren || gedaan % HAP === 0) yield;
+      if (gedaan % HAP === 0) yield;
       hier.klaar = true;
       if (punt === eind) return true;
-      for (const { naar, meters, extra } of punten.buren(punt)) {
+      for (const buur of punten.buren(punt)) {
+        const { naar, meters, extra } = buur;
         const daar = naar[wijze];
         const kosten = hier.kosten + meters * factor(naar) + extra;
         if (daar.beurt === dit && (daar.klaar || daar.kosten <= kosten)) continue;
-        if (!isOpen(naar) || tegenStroom(punt, naar) || (naar.krap && !krapMag(naar.x, naar.z))) continue;
-        zet(naar, kosten, punt);
+        if (!isOpen(naar, magDeur) || tegenStroom(punt, naar) || (naar.krap && !krapMag(naar.x, naar.z))) continue;
+        // Meten is het echte werk; wat al bekend is gaat in een zucht.
+        if (buur.kan === null) yield;
+        if (punten.kan(punt, buur) && isOpen(buur, magDeur) && !tegenKruis(punt, buur)) zet(naar, kosten, punt);
       }
     }
     return false;

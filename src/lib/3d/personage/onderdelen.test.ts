@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
-import { onderdeel } from './onderdelen';
-import { BOVENSOORTEN, GEREEDSCHAP, HAARSOORTEN, HOEDEN, JASSOORTEN, ONDERSOORTEN, SCHOENSOORTEN } from './uiterlijk';
+import { kiesOnderdelen, maakMasker, onderdeel } from './onderdelen';
+import { BOVENSOORTEN, GEREEDSCHAP, HAARSOORTEN, HOEDEN, JASSOORTEN, ONDERSOORTEN, SCHOENSOORTEN, STANDAARD } from './uiterlijk';
+import { DEEL } from './vorm/stof';
 
 const namen = [
   'huid',
@@ -8,6 +9,8 @@ const namen = [
   'spullen',
   'rugzak',
   'schoudertas',
+  'draagtas',
+  'heuptas',
   'sjaal',
   'midden',
   'verweg',
@@ -45,3 +48,19 @@ test('vormen blijven licht genoeg voor een volle hal', () => {
     expect(grof.length / 3 / driehoeken(naam), naam).toBeLessThan(0.34);
   }
 }, 60_000);
+
+test('twee knotjes verdwijnen onder een hoed in één knot', () => {
+  const mens = structuredClone(STANDAARD);
+  mens.haar.soort = 'dubbeleknot';
+  expect(kiesOnderdelen(mens)).toContain('haar:dubbeleknot');
+  mens.accessoires.hoed.soort = 'muts';
+  expect(kiesOnderdelen(mens)).toContain('haar:knot');
+  expect(kiesOnderdelen(mens)).not.toContain('haar:dubbeleknot');
+});
+
+test('uit een bodywarmer komen de mouwen van de trui, uit een regenjas niet', () => {
+  const mouw = (soort: 'bodywarmer' | 'regenjas') =>
+    maakMasker({ ...STANDAARD, kleding: { ...STANDAARD.kleding, jas: { soort, kleur: '#123456' } } }) & (1 << DEEL.mouw);
+  expect(mouw('bodywarmer')).not.toBe(0);
+  expect(mouw('regenjas')).toBe(0);
+});

@@ -61,7 +61,7 @@ test.each(['stalling-onder', 'automaat-8.6', 'wacht-perron-1-2-2-7'])(
     vi.advanceTimersByTime(STAP_S * 1000);
     const houding = speler.ververs(STAP_S, STIL, kijker.kijk.hoek, 5, opties);
     volgKasten(STAP_S, houding);
-    kijker.ververs(STAP_S, houding, { ...houding, opRoute: true, stuurhoek: null });
+    kijker.ververs(STAP_S, houding, { ...houding, opRoute: true });
     houdDeur(STAP_S, houding, camera.position);
     wereld.ververs(STAP_S, houding);
     const waar = `${houding.x.toFixed(1)},${houding.z.toFixed(1)}`;

@@ -56,6 +56,8 @@ const [LEEFT_M, STIL_M] = [22, 26];
 /** Zo ver voor de deur hoor je nog bij de winkel. */
 const DREMPEL_M = 0.45;
 const BIJ_POORT_M = 1.4;
+/** Zo lang blijf je bij het poortje staan voordat iemand helpt; onderweg naar de kassa kom je er ook langs. */
+const WACHT_BIJ_POORT_SEC = 1.2;
 /** Het rolluik is dan helemaal beneden. */
 const LUIK_SEC = 6;
 /** Seconden winkelen die al voorbij zijn als je aankomt, zodat een open winkel nooit leeg begint. */
@@ -67,12 +69,13 @@ const [GAAT_DICHT, UITGELATEN] = [
 
 /** De speler nog binnen na sluitingstijd: betaald gaat het poortje vanzelf open, en anders helpt het personeel. */
 function maakUitlater({ staat, plekken: { poort } }: ReturnType<typeof plaatsWinkel>, bijMelding?: (tekst: string) => void) {
-  let geholpen = false;
-  return (ik: Plaats) => {
-    if (!poort || Math.hypot(ik.x - poort.x, ik.z - poort.z) > BIJ_POORT_M) return void (geholpen = false);
+  let [geholpen, sindsPoort] = [false, 0];
+  return (ik: Plaats, sec: number) => {
+    if (!poort || Math.hypot(ik.x - poort.x, ik.z - poort.z) > BIJ_POORT_M) return void ([geholpen, sindsPoort] = [false, 0]);
+    sindsPoort += sec;
     if (staat.dingen(IK).length === 0) {
       if (!staat.poortOpen()) staat.scanBon(IK);
-    } else if (!geholpen) {
+    } else if (!geholpen && sindsPoort > WACHT_BIJ_POORT_SEC) {
       geholpen = true;
       staat.vraagHulp(IK);
       bijMelding?.(UITGELATEN);
@@ -164,7 +167,7 @@ export function* maakZaak(winkel: Stationswinkel, opzet: Zaakopzet) {
       volgTijd(sec);
       if (!volgAfstand(verVan(pand, naarBinnen(ik)))) return;
       if (dichtSec < LUIK_SEC) mensen.stap(sec, anderen);
-      if (jijBinnen && !open()) laatUit(ik);
+      if (jijBinnen && !open()) laatUit(ik, sec);
       binnen.ververs(sec, ik, mensen.plekken());
     },
     opruimen: binnen.opruimen,

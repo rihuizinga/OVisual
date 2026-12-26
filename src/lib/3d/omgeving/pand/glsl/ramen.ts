@@ -1,36 +1,24 @@
+import { RAAMMAAT_GLSL } from '../muur/raammaat';
+
 /** Maten per raamindeling (nummers uit `RAAM`), kleuren van kozijnen en deuren, en de kamer achter het glas. */
 export const RAMEN = `
-  /** Vakbreedte, verdiepinghoogte, raambreedte en raamhoogte in meters. */
-  vec4 raammaat(int r) {
-    if (r == 1) return vec4(1.75, 3.2, 1.1, 1.95);
-    if (r == 2) return vec4(1.95, 3.5, 1.1, 2.15);
-    if (r == 3) return vec4(2.9, 3.0, 2.0, 1.5);
-    if (r == 4) return vec4(3.0, 2.8, 2.2, 1.45);
-    if (r == 5) return vec4(2.7, 2.75, 1.75, 1.35);
-    if (r == 6) return vec4(2.7, 3.0, 1.3, 2.1);
-    if (r == 7) return vec4(1.8, 3.5, 1.7, 1.75);
-    if (r == 8) return vec4(1.8, 3.5, 1.25, 2.2);
-    if (r == 9) return vec4(1.5, 3.6, 1.42, 3.0);
-    if (r == 10) return vec4(5.0, 60.0, 1.9, 7.0);
-    if (r == 11) return vec4(3.5, 2.85, 2.5, 1.55);
-    if (r == 12) return vec4(6.0, 5.0, 3.4, 0.9);
-    return vec4(2.0, 1.8, 1.6, 1.05);
-  }
+  ${RAAMMAAT_GLSL}
   /** Borstwering, aantal ruiten naast en boven elkaar, en hoogte van het bovenlicht als deel. */
   vec4 raamdeling(int r) {
-    if (r == 1) return vec4(0.75, 2.0, 4.0, 0.0);
-    if (r == 2) return vec4(0.8, 1.0, 1.0, 0.3);
-    if (r == 3) return vec4(0.85, 3.0, 1.0, 0.28);
-    if (r == 4) return vec4(0.85, 2.0, 1.0, 0.0);
-    if (r == 5) return vec4(0.9, 2.0, 1.0, 0.0);
-    if (r == 6) return vec4(0.35, 1.0, 1.0, 0.0);
-    if (r == 7) return vec4(0.9, 1.0, 1.0, 0.0);
-    if (r == 8) return vec4(0.7, 1.0, 1.0, 0.0);
-    if (r == 9) return vec4(0.35, 1.0, 1.0, 0.0);
-    if (r == 10) return vec4(3.0, 3.0, 9.0, 0.0);
-    if (r == 11) return vec4(0.85, 2.0, 1.0, 0.0);
-    if (r == 12) return vec4(3.2, 3.0, 1.0, 0.0);
-    return vec4(0.35, 2.0, 1.0, 0.0);
+    float borst = borstwering(r);
+    if (r == 1) return vec4(borst, 2.0, 4.0, 0.0);
+    if (r == 2) return vec4(borst, 1.0, 1.0, 0.3);
+    if (r == 3) return vec4(borst, 3.0, 1.0, 0.28);
+    if (r == 4) return vec4(borst, 2.0, 1.0, 0.0);
+    if (r == 5) return vec4(borst, 2.0, 1.0, 0.0);
+    if (r == 6) return vec4(borst, 1.0, 1.0, 0.0);
+    if (r == 7) return vec4(borst, 1.0, 1.0, 0.0);
+    if (r == 8) return vec4(borst, 1.0, 1.0, 0.0);
+    if (r == 9) return vec4(borst, 1.0, 1.0, 0.0);
+    if (r == 10) return vec4(borst, 3.0, 9.0, 0.0);
+    if (r == 11) return vec4(borst, 2.0, 1.0, 0.0);
+    if (r == 12) return vec4(borst, 3.0, 1.0, 0.0);
+    return vec4(borst, 2.0, 1.0, 0.0);
   }
   vec3 kozijnkleur(int k) {
     if (k == 0) return vec3(0.80, 0.79, 0.75);

@@ -50,12 +50,14 @@ const RUIM_M = 2.6;
 
 /** Zover opzij kijken we of er een paal hangt of een muur staat. */
 const OPZIJ_M = 0.7;
+/** Is er zoveel lager wel vrij zicht, dan hangt het boven je, zoals een bord of een deurkozijn. */
+const ONDERDOOR_M = 0.5;
 /** Muren zijn op een halve meter nauwkeurig: loop je er rakelings langs, dan lijkt je hoofd er even in te zitten. */
 const RAKELINGS_M = 1;
 
 /**
- * Hoe ver de camera achter je mag staan. Een paal of bord waar je links en rechts langs kunt kijken, of waar je
- * rakelings langs loopt, mag even voorbijkomen: anders schiet het beeld tegen je achterhoofd.
+ * Hoe ver de camera achter je mag staan. Een paal of bord waar je links en rechts langs of onderdoor kunt
+ * kijken, of waar je rakelings langs loopt, mag even voorbijkomen: anders schiet het beeld tegen je achterhoofd.
  */
 export function ruimteAchter(hoofd: Plaats, richting: Plaats, gewenst: number, omgeving: Omgeving): number {
   const recht = vrijeAfstand(hoofd, richting, gewenst, omgeving);
@@ -66,7 +68,8 @@ export function ruimteAchter(hoofd: Plaats, richting: Plaats, gewenst: number, o
     const van = { x: hoofd.x - (richting.z / plat) * kant, y: hoofd.y, z: hoofd.z + (richting.x / plat) * kant };
     return isVast(van, omgeving) ? 0 : vrijeAfstand(van, richting, gewenst, omgeving);
   });
-  const smal = Math.min(...kanten);
+  const onderdoor = vrijeAfstand({ ...hoofd, y: hoofd.y - ONDERDOOR_M }, richting, gewenst, omgeving);
+  const smal = Math.max(Math.min(...kanten), onderdoor);
   if (smal >= genoeg && !isVast(langs(hoofd, richting, smal + MARGE_M), omgeving)) return smal;
   if (recht > RAKELINGS_M || Math.max(...kanten) < genoeg) return recht;
   const voorbij = recht + RAKELINGS_M;

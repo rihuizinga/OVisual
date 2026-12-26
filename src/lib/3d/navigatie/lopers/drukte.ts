@@ -18,7 +18,7 @@ const VERDIEPING_M = 1.5;
 export interface Drukte {
   /** Zet iedereen op zijn plek van nu; doe dit één keer per beeld. */
   zet: (iedereen: readonly Omstander[]) => void;
-  /** Iedereen op dezelfde verdieping binnen `ver` meter (hoogstens 2,5). */
+  /** Iedereen op dezelfde verdieping binnen `ver` meter. */
   rond: (plek: Plaats, ver: number, bezoek: (ander: Omstander) => void) => void;
 }
 
@@ -42,8 +42,9 @@ export function maakDrukte(): Drukte {
     },
     rond({ x, y, z }, ver, bezoek) {
       const [ix, iz] = [Math.floor(x / VAK_M), Math.floor(z / VAK_M)];
-      for (let dx = -1; dx <= 1; dx++) {
-        for (let dz = -1; dz <= 1; dz++) {
+      const n = Math.ceil(ver / VAK_M);
+      for (let dx = -n; dx <= n; dx++) {
+        for (let dz = -n; dz <= n; dz++) {
           for (const ander of vakken.get(sleutel(ix + dx, iz + dz)) ?? []) {
             const { plek } = ander;
             if (Math.abs(plek.y - y) < VERDIEPING_M && (plek.x - x) ** 2 + (plek.z - z) ** 2 < ver * ver) bezoek(ander);

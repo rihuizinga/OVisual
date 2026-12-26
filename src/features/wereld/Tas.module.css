@@ -19,32 +19,9 @@
   stroke-linejoin: round;
 }
 
-.rond[aria-pressed='true'] {
-  background: #ffcc33;
-  color: #0d1b4c;
-}
-
-.ren {
-  right: calc(0.75 * var(--maat));
-}
-
-.achter {
-  left: calc(0.75 * var(--maat));
-}
-
 .tas {
   right: calc(0.75 * var(--maat));
   bottom: calc(8.5 * var(--maat) + env(safe-area-inset-bottom));
-}
-
-/* Met loopknoppen staan ze in de lege hoeken naast de knop voor vooruit. */
-.hoog .rond {
-  bottom: calc(8.125 * var(--maat) + env(safe-area-inset-bottom));
-}
-
-.hoog .achter {
-  right: calc(7 * var(--maat));
-  left: auto;
 }
 
 .hoog .tas {

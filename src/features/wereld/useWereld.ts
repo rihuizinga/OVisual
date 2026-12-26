@@ -28,7 +28,7 @@ function toonDuim(ring: HTMLElement | null, duim: Parameters<Luisteraars['bijDui
   if (!ring) return;
   ring.hidden = duim === null;
   if (!duim) return;
-  // De knop loopt met je duim mee tot de ring waar het rennen begint.
+  // De knop loopt met je duim mee tot de buitenste ring, waar je harder vliegt.
   const ver = Math.max(1, Math.hypot(duim.dx, duim.dy) / REN_PX);
   ring.toggleAttribute('data-rent', duim.rent);
   const maten = { '--x': duim.x, '--y': duim.y, '--dx': duim.dx / ver, '--dy': duim.dy / ver };
@@ -47,7 +47,7 @@ function maakCanvas(houder: HTMLElement): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.tabIndex = 0;
   canvas.setAttribute('role', 'application');
-  canvas.setAttribute('aria-label', 'Loop rond met de pijltjes, ren met Shift. Draai met Q en E, zoom met plus en min.');
+  canvas.setAttribute('aria-label', 'Ren rond met de pijltjes. Draai met Q en E, zoom met plus en min.');
   houder.append(canvas);
   return canvas;
 }

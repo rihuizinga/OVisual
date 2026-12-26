@@ -16,7 +16,11 @@ const LivekaartScherm = laadLater(() => import('@/features/livekaart').then((m) 
 const MeerijdenScherm = laadLater(() => import('@/features/meerijden').then((m) => m.MeerijdenScherm));
 const Station3dScherm = laadLater(() => import('@/features/station3d').then((m) => m.Station3dScherm));
 const VliegenScherm = laadLater(() => import('@/features/vliegen').then((m) => m.VliegenScherm));
-const WereldScherm = laadLater(() => import('@/features/wereld').then((m) => m.WereldScherm));
+const WereldScherm = laadLater(() => import('@/features/wereld').then((m) => {
+  // Het venster voor je personage meteen erbij: na een nieuwe versie is het later niet meer te halen.
+  void PersonageScherm.alvast();
+  return m.WereldScherm;
+}));
 const PersonageScherm = laadLater(() => import('@/features/personage').then((m) => m.PersonageScherm));
 const PlattegrondScherm = laadLater(() => import('@/features/plattegrond').then((m) => m.PlattegrondScherm));
 

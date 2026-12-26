@@ -144,6 +144,9 @@ NS (`https://gateway.apiportal.ns.nl/`, header `Ocp-Apim-Subscription-Key`):
 ## Online
 - Website: GitHub Pages; `.github/workflows/pages.yml` zet elke push naar `main` online als `npm run check` slaagt. De GitHub-variabele `SERVER_ADRES`
   is het openbare adres van de server en komt als `VITE_SERVER` in de website. Dat is geen geheim.
+- Zonder internet openen: `scripts/offline/` maakt `sw.js`. Die bewaart alleen eigen bestanden, nooit reistijden, en vraagt de pagina altijd
+  eerst aan internet. Uitzetten: zet de GitHub-variabele `OFFLINE` op `nee` en draai de workflow opnieuw; `sw.js` ruimt zichzelf dan op.
+  Verander nooit het adres van `sw.js`.
 - Server: Render, ingesteld in `render.yaml`. `NS_API_KEY` staat alleen in het dashboard van Render.
 - Treintekeningen zijn van NS en staan online aan, op verzoek van de eigenaar van de app. Toestemming van NS is niet
   gevonden; met `TREINBEELDEN=nee` in `render.yaml` gaan ze uit.

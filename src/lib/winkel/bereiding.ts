@@ -1,0 +1,79 @@
+import { product } from './producten';
+
+export type Bereidstap = 'malen' | 'zetten' | 'water' | 'melk' | 'opwarmen' | 'inpakken' | 'deksel';
+
+const DUUR: Record<Bereidstap, number> = { malen: 2.5, zetten: 5, water: 4, melk: 4, opwarmen: 5, inpakken: 2.5, deksel: 1.5 };
+export const STAPTEKST: Record<Bereidstap, string> = {
+  malen: 'Bonen malen', zetten: 'Koffie zetten', water: 'Heet water', melk: 'Melk opschuimen',
+  opwarmen: 'Opwarmen', inpakken: 'Inpakken', deksel: 'Deksel erop',
+};
+
+const HEET: Record<string, Bereidstap[]> = {
+  koffie: ['malen', 'zetten', 'deksel'], espresso: ['malen', 'zetten'], thee: ['water', 'deksel'],
+  cappuccino: ['malen', 'zetten', 'melk', 'deksel'], latte: ['malen', 'melk', 'zetten', 'deksel'], warmechoco: ['melk', 'deksel'],
+};
+
+/** Wat er te zien is terwijl je wacht. */
+export const stappenVan = (id: string): readonly Bereidstap[] =>
+  HEET[id] ?? (product(id).naam.startsWith('warm') ? ['opwarmen', 'inpakken'] : ['inpakken']);
+
+export interface Bestelling {
+  id: number;
+  wie: string;
+  product: string;
+  /** Seconden bezig. */
+  bezig: number;
+}
+
+/** Koffieapparaat of keuken: maakt bestellingen één voor één en zet ze klaar. */
+export function maakBereiding() {
+  let [wachtrij, klaar]: [Bestelling[], Bestelling[]] = [[], []];
+  let volgend = 1;
+
+  const duur = (id: string) => stappenVan(id).reduce((som, stap) => som + DUUR[stap], 0);
+
+  return {
+    bestel(wie: string, id: string): number {
+      wachtrij = [...wachtrij, { id: volgend, wie, product: id, bezig: 0 }];
+      return volgend++;
+    },
+    /** Waar het apparaat nu mee bezig is, en hoe ver die stap is, van 0 tot 1. */
+    nu(): { bestelling: Bestelling; stap: Bereidstap; deel: number } | null {
+      const bestelling = wachtrij[0];
+      if (!bestelling) return null;
+      let over = bestelling.bezig;
+      for (const stap of stappenVan(bestelling.product)) {
+        if (over < DUUR[stap]) return { bestelling, stap, deel: over / DUUR[stap] };
+        over -= DUUR[stap];
+      }
+      return { bestelling, stap: stappenVan(bestelling.product).at(-1)!, deel: 1 };
+    },
+    klaar: () => klaar,
+    voor: (wie: string) => klaar.filter((bestelling) => bestelling.wie === wie),
+    wacht: (wie: string) => wachtrij.some((bestelling) => bestelling.wie === wie),
+    /** Neemt een klare bestelling mee; geeft het product terug. */
+    haalOp(id: number, wie: string): string | null {
+      const bestelling = klaar.find((een) => een.id === id && een.wie === wie);
+      if (!bestelling) return null;
+      klaar = klaar.filter((een) => een !== bestelling);
+      return bestelling.product;
+    },
+    /** Iemand is weg: niet afmaken en opruimen. */
+    vergeet(wie: string) {
+      wachtrij = wachtrij.filter((bestelling) => bestelling.wie !== wie);
+      klaar = klaar.filter((bestelling) => bestelling.wie !== wie);
+    },
+    tik(sec: number): boolean {
+      const eerste = wachtrij[0];
+      if (!eerste) return false;
+      eerste.bezig += sec;
+      if (eerste.bezig >= duur(eerste.product)) {
+        wachtrij = wachtrij.slice(1);
+        klaar = [...klaar, eerste];
+      }
+      return true;
+    },
+  };
+}
+
+export type Bereiding = ReturnType<typeof maakBereiding>;

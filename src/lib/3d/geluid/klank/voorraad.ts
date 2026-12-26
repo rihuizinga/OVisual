@@ -1,7 +1,8 @@
 import type { Golf } from './dsp';
-import { babbel, geroezemoes, rolkoffer, voetstap, type Ondergrond } from './mensen';
+import { fluitje, koffie, luchtstoot, telefoon } from './ding';
+import { babbel, bank, geroezemoes, koffertik, rolkoffer, voetstap, type Ondergrond } from './mensen';
 import { kaartpiep, liftbel, liftmotor, poortje, roltrap, stationsgong, treingong, ventilatie } from './station';
-import { deurpiep, gerommel, lasklap, rempiep, rollen, schuifdeur, stationair } from './trein';
+import { deurpiep, gerommel, lasklap, railzang, rempiep, rollen, schuifdeur, stationair } from './trein';
 import { druppels, regenruis, vogel, wind } from './weer';
 
 /** Lager dan de geluidskaart: dit scheelt geheugen en rekentijd, en boven 8 of 12 kHz zit er toch niets. */
@@ -24,6 +25,8 @@ const RECEPTEN = {
   koffer: lus(NORMAAL, rolkoffer), roltrap: lus(LAAG, roltrap), liftmotor: lus(LAAG, liftmotor), ventilatie: lus(LAAG, ventilatie),
   wind: lus(LAAG, wind), regenruis: lus(NORMAAL, regenruis), druppels: lus(NORMAAL, druppels),
   rollen: lus(LAAG, rollen), gerommel: lus(LAAG, gerommel), stationair: lus(LAAG, stationair), rempiep: lus(NORMAAL, rempiep),
+  railzang: lus(NORMAAL, railzang), koffertik: kort(NORMAAL, koffertik), remlucht: kort(NORMAAL, (rate) => luchtstoot(rate, 1.6)),
+  fluitje: kort(NORMAAL, fluitje), telefoon: kort(NORMAAL, telefoon), koffie: kort(NORMAAL, koffie), bank: kort(NORMAAL, bank),
   lasklap: kort(LAAG, lasklap), deurpiep: kort(NORMAAL, deurpiep),
   deurOpen: kort(NORMAAL, (rate) => schuifdeur(rate, false)), deurDicht: kort(NORMAAL, (rate) => schuifdeur(rate, true)),
   liftbel: kort(NORMAAL, liftbel), kaartpiep: kort(NORMAAL, kaartpiep), poortje: kort(LAAG, poortje),

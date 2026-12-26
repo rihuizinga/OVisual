@@ -15,9 +15,11 @@ export type Lussoort =
   /** 0 is stil, 1 draait. */
   | 'roltrap' | 'liftmotor' | 'ventilatie'
   /** Snelheid in meters per seconde. */
-  | 'koffer' | 'interieur'
+  | 'koffer' | 'stappen' | 'interieur'
   /** Van 0 tot 1. */
-  | 'wind' | 'regen' | 'vogels';
+  | 'wind' | 'regen' | 'vogels'
+  /** Het zingen van de rails als er een trein aankomt; hoort bij elke trein, dus dat voeg je niet zelf toe. */
+  | 'rails';
 
 export interface Lusbron {
   soort: Lussoort;
@@ -25,6 +27,10 @@ export interface Lusbron {
   plek?: Plek;
   sterkte: number | (() => number);
   zone?: Zone;
+  /** Van wie of wat het is. Zo klinkt elke koffer anders, en dezelfde koffer steeds gelijk. */
+  wie?: string | number;
+  /** Waarop iemand loopt; alleen bij stappen. */
+  vloer?: Vloersoort;
 }
 
 export type Treinfamilie = 'sng' | 'slt' | 'flirt' | 'icng' | 'icm' | 'virm' | 'ddz' | 'onbekend';
@@ -39,7 +45,22 @@ export interface Treinbron {
 }
 
 export type Kortsoort =
-  | 'liftbel' | 'kaartpiep' | 'poortje' | 'deurpiep' | 'deurOpen' | 'deurDicht';
+  | 'liftbel' | 'kaartpiep' | 'poortje' | 'deurpiep' | 'deurOpen' | 'deurDicht'
+  /** Conducteur, telefoon die overgaat, koffieapparaat, iemand die op een bank gaat zitten. */
+  | 'fluitje' | 'telefoon' | 'koffie' | 'bank';
+
+/** Een mens in de wereld. Hieruit komen stappen, een koffer en geroezemoes, zolang die dichtbij genoeg is. */
+export interface Klankmens {
+  id: string | number;
+  plek: Plek;
+  /** Echte snelheid; laat weg om die uit de beweging te meten. */
+  snelheid?: number;
+  vloer?: Vloersoort;
+  koffer?: boolean;
+  /** Staat te praten, dus telt mee in het geroezemoes. */
+  praat?: boolean;
+  inTrein?: boolean;
+}
 
 export interface Weerklank {
   /** Van 0 tot 1; bij sneeuw 0, want sneeuw valt stil. */

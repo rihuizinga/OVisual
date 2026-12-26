@@ -59,6 +59,12 @@ gebaar `fluiten`), Geluid (`fluitje`) en Reizigers (niet meer instappen na het f
 
 Elk geluid hoort bij iets wat je kunt zien, op de plek waar het gebeurt, en verdwijnt met de afstand.
 
+## Logo's
+
+De eigenaar wil echte logo's op winkels, stations, treinen en uniformen. Ze staan alleen op dingen die ze in het echt
+ook dragen, nooit in de knoppen, het icoon of de naam van de app zelf. Tekenen gebeurt in `src/lib/3d/merken`
+(`ns.ts` door Personage, `winkels.ts` door Station), altijd achter `LOGOS_AAN`, met de naam als terugval.
+
 ## Verslag in gewone taal
 
 Elke agent vertelt zelf wat hij doet, voor iemand die niet programmeert. Voeg een regel toe aan

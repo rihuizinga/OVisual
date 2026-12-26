@@ -2,6 +2,7 @@ import { maakGeluid, type Geluid } from '@/lib/3d/geluid/maakGeluid';
 import { KANALEN } from '@/lib/3d/geluid/mix/mengtafel';
 import { rijdtBinnen, stationsomroepen, vertrekt, welkom, zoAankomst } from '@/lib/3d/geluid/omroep';
 import type { Kortsoort, Lussoort, Ruimte, Treinfamilie } from '@/lib/3d/geluid/typen';
+import { maakVertrekgeluid } from '@/lib/3d/geluid/vertrekgeluid';
 import type { Vloersoort } from '@/lib/3d/wereld/typen';
 import { maakEtappe, maakStop } from '@/lib/testdata';
 import type { Vertrek } from '@/services/ov/types';
@@ -60,6 +61,26 @@ function rijTrein(geluid: Geluid, familie: Treinfamilie, snelheid: (sec: number)
 /** Remt af tot stilstand voor je neus, wacht even en vertrekt. */
 const halte = (t: number) => (t < 21 ? Math.max(0, 24.5 - t * 1.17) : t < 30 ? 0 : Math.min(38, (t - 30) * 0.8));
 
+/** Iemand loopt met een koffer van links naar rechts langs je. */
+function koffermens(geluid: Geluid) {
+  const [begin, id] = [performance.now(), Math.random()];
+  const mens = () => ({ x: -14 + ((performance.now() - begin) / 1000) * 1.4, y: 0, z: -2 });
+  const weg = geluid.volgMensen(() => [{ id, plek: mens, vloer: 'perron', koffer: true }]);
+  setTimeout(weg, 22_000);
+}
+
+/** Conducteur, fluitje, piep en deuren op de echte tijdlijn, vanaf 18 seconden voor vertrek. */
+function speelVertrek(geluid: Geluid) {
+  const begin = performance.now();
+  const vertrek = maakVertrekgeluid(geluid, {
+    nog: () => 18 - (performance.now() - begin) / 1000,
+    deuren: () => [-12, -4, 5, 13].map((x) => ({ x, y: 1, z: -3 })),
+    conducteur: { plek: { x: 18, y: 1.6, z: -2 }, deur: { x: 19, y: 1, z: -3 } },
+  });
+  const klok = setInterval(() => vertrek.ververs(HIER), 30);
+  setTimeout(() => clearInterval(klok), 19_000);
+}
+
 function wereldknoppen(geluid: Geluid) {
   const lussen: [string, Lussoort, number][] = [
     ['5 mensen', 'geroezemoes', 5], ['60 mensen', 'geroezemoes', 60], ['roltrap', 'roltrap', 1], ['liftmotor', 'liftmotor', 1],
@@ -74,7 +95,7 @@ function wereldknoppen(geluid: Geluid) {
   };
   Object.entries(soorten).forEach(([naam, waarde]) => weer(naam, () => geluid.zetWeer(waarde)));
   const kort = groep('Kort');
-  (['liftbel', 'kaartpiep', 'poortje', 'deurpiep', 'deurOpen', 'deurDicht'] satisfies Kortsoort[])
+  (['fluitje', 'liftbel', 'kaartpiep', 'poortje', 'deurpiep', 'deurOpen', 'deurDicht', 'telefoon', 'koffie', 'bank'] satisfies Kortsoort[])
     .forEach((soort) => kort(soort, () => geluid.speel(soort, { x: -2, y: 1, z: -2 })));
   const lopen = groep('Lopen');
   (['perron', 'hal', 'roltrap', 'trein'] satisfies Vloersoort[]).forEach((vloer) =>
@@ -110,6 +131,8 @@ export function toon(canvas: HTMLCanvasElement) {
   const families: Treinfamilie[] = ['sng', 'slt', 'flirt', 'icng', 'icm', 'virm', 'ddz'];
   families.forEach((familie) => treinen(familie, () => rijTrein(geluid, familie, halte)));
   treinen('voorbij', () => rijTrein(geluid, 'virm', () => 36));
+  treinen('conducteur en deuren', () => speelVertrek(geluid));
+  treinen('iemand met koffer', () => koffermens(geluid));
   wereldknoppen(geluid);
   omroepknoppen(geluid);
   const volumes = groep('Volume (tik om te wisselen)');

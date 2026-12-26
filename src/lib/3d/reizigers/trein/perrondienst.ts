@@ -8,6 +8,7 @@ import type { Zicht } from '../plek/zicht';
 import type { Reiziger } from '../typen';
 import { maakAankomst } from './aankomst';
 import { maakAanBoord } from './aanBoord';
+import type { Bestemmingen } from './bestemming';
 import { maakDeurbeurt } from './deurbeurt';
 import { leesDeuren, naarBuiten, openDeuren, rondDeur, type Deur } from './deuren';
 import { maakInstappen } from './instappen';
@@ -31,8 +32,9 @@ interface Opzet extends Omit<Parameters<typeof maakAankomst>[0], 'toeval'> {
   bijWeg: (r: Reiziger) => void;
   /** Iemand was in gesprek, maar moet nu naar de trein. */
   bijAfscheid: (r: Reiziger) => void;
-  /** Vertrekt er binnen een paar minuten een trein van dit spoor? */
-  komtZo: (spoor: string) => boolean;
+  bestemmingen: Bestemmingen;
+  /** Vertrekt een van deze treinen binnen een paar minuten? */
+  komtZo: (treinen: ReturnType<Bestemmingen['treinenVan']>) => boolean;
 }
 
 interface Bezoek {
@@ -53,14 +55,14 @@ function maakBezoeken() {
 
 /** Eerst eruit, dan erin, en na het fluitje niemand meer: alles wat reizigers met een trein aan het perron doen. */
 export function maakPerrondienst(opzet: Opzet) {
-  const { treinen, mensen, wereld, kies, zicht, toeval, ik, bijWeg, bijAfscheid, komtZo } = opzet;
+  const { treinen, mensen, wereld, kies, zicht, toeval, ik, bijWeg, bijAfscheid, komtZo, bestemmingen } = opzet;
   const { navigatie } = wereld;
   const bezoekVan = maakBezoeken();
   const ritten = () => mensen().filter(({ rit }) => rit);
   const instappen = maakInstappen({ wereld, toeval, ik, ritten });
   const komAan = maakAankomst(opzet);
   const { blijfHier, sluitAf, laatLos, verder } = maakAanBoord(wereld, kies);
-  const roepOp = maakOproep(mensen, navigatie, instappen, bijAfscheid);
+  const roepOp = maakOproep(mensen, navigatie, instappen, bijAfscheid, bestemmingen.past);
   const regelDeur = maakDeurbeurt(navigatie, instappen.stapIn);
   let nogKijken = 0;
 
@@ -107,8 +109,8 @@ export function maakPerrondienst(opzet: Opzet) {
     },
     /** Iemand die met een trein bezig is, weet even niet verder. Geeft waar als dat hier is opgelost. */
     verder,
-    /** Gaat er vanaf dit spoor zo een trein? Dan blijft iemand daarop wachten. */
-    wachtOpTrein: (r: Reiziger) => r.reisdoel === 'vertrekt' && komtZo(r.spoor),
+    /** Gaat er zo een trein naar iemands bestemming? Dan blijft die daarop wachten. */
+    wachtOpTrein: (r: Reiziger) => komtZo(bestemmingen.treinenVan(r)),
     /** Wie er in of vlak bij een trein is: een deur gaat niet dicht als er iemand in staat. */
     bijTreinen: (): Aanwezige[] => ritten().map(({ wie, loper: { plek } }) => ({ wie: `reiziger-${wie}`, ...plek })),
   };

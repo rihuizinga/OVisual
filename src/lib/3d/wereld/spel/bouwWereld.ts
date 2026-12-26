@@ -146,7 +146,7 @@ function zetNeer(
   const { poorten } = poortgang;
   const reizigers = bewaar(maakReizigers({
     station: wereld, navigatie, poorten, treinen: halte.treinen, ik: begin, camera: toneel.camera, rustig: !magBewegen(),
-    plaats: { code: gegevens.code, naam: gegevens.naam }, teksten,
+    plaats: { code: gegevens.code, naam: gegevens.naam }, teksten, bijAlarm: klank.poortalarm,
   }));
   klank.volgReizigers(reizigers.mensen, reizigers.praat);
   const inrichting = zetInrichting(station, { speler, klank, afval, halte, piano, reizigers, poorten, bijMelding: bijBericht });

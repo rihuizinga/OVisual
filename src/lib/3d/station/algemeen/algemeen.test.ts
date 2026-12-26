@@ -23,6 +23,9 @@ const STATIONS: Record<Proefcode, Verwacht> = {
   SHL: { trapvrij: true },
   HTN: { trapvrij: true },
   CL: { geschat: 1 },
+  GV: { geschat: 6 },
+  DTCP: {},
+  SDM: { geschat: 1 },
 };
 
 /** Punten elke halve meter langs een route. */

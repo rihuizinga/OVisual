@@ -64,6 +64,16 @@ function maakBeweger(poorten: Poorten, beelden: Poortbeelden, volgIk: (x: number
   };
 }
 
+/** De reis van de speler, zonder dat er een poortje aan te pas komt. Alles stil: geen piep en geen scherm. */
+const maakReisbeheer = (reis: Reisstand, laatLos: () => void): Pick<Stationspoorten, 'ingecheckt' | 'vergeetReis' | 'neemReisOver'> => ({
+  ingecheckt: () => reis.ingecheckt,
+  vergeetReis() {
+    [reis.ingecheckt, reis.netUit] = [false, false];
+    laatLos();
+  },
+  neemReisOver: (ingecheckt) => void ([reis.ingecheckt, reis.netUit] = [ingecheckt, false]),
+});
+
 /** Geeft alle poortjes van een station hun lezers, lichten en deurtjes. Ze delen de reis met de incheckpalen. */
 export function maakPoortbediening(plaats: Bouwplaats, reis: Reisstand): Stationspoorten {
   const beelden = maakPoortbeelden();
@@ -110,16 +120,12 @@ export function maakPoortbediening(plaats: Bouwplaats, reis: Reisstand): Station
   }));
   const vind = ({ id }: Vloer) => poorten.get(id);
   return {
-    ingecheckt: () => reis.ingecheckt,
     gaDoor(poort, wie, isIk = false) {
       const deel = vind(poort);
       if (deel) gaDoor(deel, isIk ? ik : wie, deel.plan.stand.kantVan(wie));
     },
     isDoor: (poort, wie, isIk = false) => vind(poort)?.plan.stand.klaar(isIk ? ik : wie),
-    vergeetReis() {
-      [reis.ingecheckt, reis.netUit] = [false, false];
-      for (const { plan } of poorten.values()) plan.stand.klaar(ik);
-    },
+    ...maakReisbeheer(reis, () => poorten.forEach(({ plan }) => plan.stand.klaar(ik))),
     luister(luister) {
       luisteraars.add(luister);
       return () => void luisteraars.delete(luister);

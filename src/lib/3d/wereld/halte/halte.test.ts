@@ -3,7 +3,8 @@ import { expect, test, vi } from 'vitest';
 import type { Haltetrein } from '@/lib/3d/trein/halte/haltetrein';
 import { maakTreinen } from '@/lib/3d/trein/halte/maakTreinen';
 import type { Plaats } from '../typen';
-import { ingestapt, maakHalte, uitgestapt } from './halte';
+import { ingestapt, kanNietMee, uitgestapt, volgendeHalte, wachtOp } from './berichten';
+import { maakHalte } from './halte';
 
 vi.mock('@/lib/3d/trein/halte/maakTreinen', () => ({ maakTreinen: vi.fn() }));
 
@@ -18,7 +19,8 @@ function maakTrein() {
     zitplekken: [40, 60].map((x) => ({ id: `stoel-${x}`, x, y: 1, z: 0.8, hoek: 0, gang: { x, y: 1, z: 0 } })),
     deurstaten: () => [{ id: 'deur', groep: 'gewoon', stand: 1, beweging: 'open', plaats: { x: 52, y: 0.8, z: 1.4 } }],
   };
-  const stand = { rit: '1', spoor: '2', naam: 'Sprinter naar Dordrecht', instappen: true, ikBinnen: false, conducteur: null, trein };
+  const stand = { rit: '1', fase: 'staat', mee: null, overtijd: false,
+    spoor: '2', naam: 'Sprinter naar Dordrecht', instappen: true, ikBinnen: false, conducteur: null, trein };
   return stand as unknown as Haltetrein;
 }
 
@@ -28,19 +30,19 @@ function opzet() {
     groep: new THREE.Group(), treinen: () => [stand], mijn: () => (stand.ikBinnen ? stand : null), ververs: () => [],
     ruimte: { dicht: () => false }, opruimen: () => {},
   } as unknown as ReturnType<typeof maakTreinen>);
-  const halte = maakHalte({ bijBericht } as unknown as Parameters<typeof maakHalte>[0]);
+  const halte = maakHalte({ bijBericht, bijMeerijden: vi.fn() } as unknown as Parameters<typeof maakHalte>[0]);
   const ververs = (ik: Plaats) => halte.ververs(0.1, 0, ik, ik);
   return { halte, stand, bijBericht, ververs };
 }
 
-test('na het in- en uitstappen hoor je één keer waar je bent, en dat meerijden nog niet kan', () => {
+test('na het in- en uitstappen hoor je één keer waar je bent, en dat meerijden niet kan', () => {
   const { stand, bijBericht, ververs } = opzet();
   ververs(PERRON);
   expect(bijBericht).not.toHaveBeenCalled();
   stand.ikBinnen = true;
   ververs(PERRON);
   ververs(PERRON);
-  expect(bijBericht).toHaveBeenCalledExactlyOnceWith(ingestapt('Sprinter naar Dordrecht'));
+  expect(bijBericht).toHaveBeenCalledExactlyOnceWith(kanNietMee('Sprinter naar Dordrecht'));
   stand.ikBinnen = false;
   ververs(PERRON);
   ververs(PERRON);
@@ -72,4 +74,28 @@ test('op het perron kies je een trein, en erin een zitplaats of het perron', () 
   stand.ikBinnen = true;
   expect(namen({ x: 58, y: 1, z: 0 })).toEqual(['Zitplaats', 'Perron']);
   expect(halte.bijStoel({ x: 58, y: 1, z: 0 })).toMatchObject({ x: 60, z: 0 });
+});
+
+test('je hoort waar de trein heen gaat, en waarom hij nog wacht', () => {
+  const { stand, bijBericht, ververs } = opzet();
+  const volgende = { code: 'GV', naam: 'Den Haag HS', spoor: '4' };
+  const zeg = (nieuw: Partial<Haltetrein>) => {
+    Object.assign(stand, nieuw);
+    ververs(PERRON);
+    return bijBericht.mock.lastCall?.[0];
+  };
+  expect(zeg({ ikBinnen: true, mee: { kan: 'zoekt', volgende: null } })).toBe(ingestapt(stand.naam));
+  expect(zeg({ mee: { kan: 'zoekt', volgende }, overtijd: true })).toBe(wachtOp('Den Haag HS'));
+  expect(zeg({ mee: { kan: 'ja', volgende } })).toBe(volgendeHalte('Den Haag HS'));
+  expect(bijBericht).toHaveBeenCalledTimes(3);
+});
+
+test('wie met de trein vertrekt, hoort niet dat die is uitgestapt', () => {
+  const { stand, bijBericht, ververs } = opzet();
+  stand.ikBinnen = true;
+  ververs(PERRON);
+  vi.mocked(maakTreinen).mock.lastCall![0].bijMeerijden!({} as never);
+  stand.ikBinnen = false;
+  ververs(PERRON);
+  expect(bijBericht).toHaveBeenCalledTimes(1);
 });

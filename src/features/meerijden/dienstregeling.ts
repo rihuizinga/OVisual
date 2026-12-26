@@ -19,6 +19,13 @@ export function stopsVanEtappe({ vertrek, tussenstops, aankomst }: Etappe): Stop
   return [vertrek, ...tussenstops, aankomst];
 }
 
+/** De verwachte tijden van een nieuwere versie van dezelfde etappe; null als de stops niet meer dezelfde zijn. */
+export function nieuweTijden(stops: readonly Stopmoment[], vers: Etappe): number[] | null {
+  const nieuw = stopsVanEtappe(vers);
+  if (nieuw.length !== stops.length || nieuw.some(({ halteId }, i) => halteId !== stops[i]!.halteId)) return null;
+  return nieuw.map(({ verwacht }) => Date.parse(verwacht));
+}
+
 const vloeiend = (t: number) => t * t * (3 - 2 * t);
 
 /** Plek volgens de dienstregeling, met optrekken en remmen tussen twee stops. */

@@ -94,6 +94,7 @@ export function maakRit3d(canvas: HTMLCanvasElement, { baan, stopmomenten, trein
       beeldvoerder.kijkNaar(nieuw);
     },
     zetMeting: verloop.zetMeting,
+    zetTijden: verloop.zetTijden,
     zetMoment(moment: number, weer: Weer | null) {
       const sfeer = bepaalSfeer(zonnestand(moment, landschap.midden()), weer);
       eigen.zetLampen(sfeer.lampen);

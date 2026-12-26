@@ -1,5 +1,5 @@
 import type { RitStop } from './dienstregeling';
-import { gemetenPlek, GEEN_METING, isBruikbaar, verwerkMeting, type Meting } from './meting';
+import { gemetenPlek, GEEN_METING, isBruikbaar, metNieuweTijden, verwerkMeting, type Meting } from './meting';
 import { ritinfo, volgendeStand, type Ritinfo } from './ritmodel';
 
 /** Na een langere pauze springt de trein naar de juiste plek in plaats van in te halen. */
@@ -15,7 +15,8 @@ export interface Ritmelding extends Ritinfo {
 }
 
 /** Houdt bij waar de trein is, van beeld tot beeld. */
-export function maakRitverloop(stops: RitStop[], begin: number) {
+export function maakRitverloop(beginstops: RitStop[], begin: number) {
+  let stops = beginstops;
   let metingen = GEEN_METING;
   let vorig = begin;
   let begonnen = false;
@@ -41,6 +42,11 @@ export function maakRitverloop(stops: RitStop[], begin: number) {
       const nieuw = volgende(dt > MAX_STAP_S ? null : stand, nu, dt);
       // Ook na een pauze rijdt de trein nooit terug.
       stand = nieuw.langs < stand.langs ? { langs: stand.langs, snelheid: 0 } : nieuw;
+    },
+    /** Nieuwere verwachte tijden voor dezelfde stops. */
+    zetTijden(tijden: readonly number[]) {
+      stops = stops.map((stop, i) => ({ ...stop, tijd: tijden[i] ?? stop.tijd }));
+      metingen = metNieuweTijden(metingen, stops);
     },
     zetMeting(gemeld: Omit<Meting, 'staat'>) {
       metingen = verwerkMeting(metingen, gemeld, stops);

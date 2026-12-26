@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import type { RitStop } from './dienstregeling';
+import type { Etappe, Stopmoment } from '@/services/ov/types';
+import { nieuweTijden, type RitStop } from './dienstregeling';
 import { maakRitverloop, type Ritmelding } from './ritverloop';
 
 const MINUUT = 60_000;
@@ -99,4 +100,38 @@ test('ook na een pauze springt de trein niet terug', () => {
   verloop.stap(5.5 * MINUUT);
   expect(verloop.langs()).toBe(eerst);
   expect(verloop.melding(5.5 * MINUUT).live).toBe(false);
+});
+
+describe('nieuwe tijden van NS', () => {
+  test('wordt het vertrek later, dan blijft de trein staan en telt opnieuw af', () => {
+    const verloop = maakRitverloop(stops, -MINUUT);
+    verloop.stap(-MINUUT);
+    verloop.zetTijden([2 * MINUUT, 9 * MINUUT]);
+    for (let nu = -MINUUT; nu < 2 * MINUUT; nu += 100) verloop.stap(nu);
+    expect(verloop.langs()).toBe(600);
+    expect(verloop.melding(0).vertrek).toMatchObject({ minuten: 2 });
+  });
+
+  test('is de trein al weg, dan remt hij rustig en gaat niet terug', () => {
+    const verloop = maakRitverloop(stops, 0);
+    for (let nu = 0; nu < MINUUT; nu += 100) verloop.stap(nu);
+    verloop.zetTijden([3 * MINUUT, 10 * MINUUT]);
+    let [langs, snelheid] = [verloop.langs(), verloop.melding(MINUUT).kmPerUur];
+    for (let nu = MINUUT; nu < 4 * MINUUT; nu += 100) {
+      verloop.stap(nu);
+      const { kmPerUur, vertrek } = verloop.melding(nu);
+      expect(verloop.langs()).toBeGreaterThanOrEqual(langs);
+      expect(snelheid - kmPerUur).toBeLessThanOrEqual(1);
+      expect(vertrek).toBeNull();
+      [langs, snelheid] = [verloop.langs(), kmPerUur];
+    }
+  });
+
+  test('alleen als de stops dezelfde zijn', () => {
+    const stop = (halteId: string, verwacht: string) => ({ halteId, verwacht }) as Stopmoment;
+    const [vertrek, aankomst] = [stop('DT', '2026-12-26T12:03:00Z'), stop('GV', '2026-12-26T12:10:00Z')];
+    const etappe = { vertrek, tussenstops: [] as Stopmoment[], aankomst } as Etappe;
+    expect(nieuweTijden([stop('DT', ''), stop('GV', '')], etappe)).toEqual([Date.UTC(2026, 11, 26, 12, 3), Date.UTC(2026, 11, 26, 12, 10)]);
+    expect(nieuweTijden([stop('DT', ''), stop('RSW', ''), stop('GV', '')], etappe)).toBeNull();
+  });
 });

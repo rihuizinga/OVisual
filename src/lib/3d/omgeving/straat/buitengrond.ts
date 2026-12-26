@@ -3,6 +3,7 @@ import type { Coordinaat } from '@/services/ov/types';
 import type { Verte } from '../../materiaal';
 import type { Punt } from '../../spoor/spoorpad';
 import { STRAAL_M } from '../../spoor/wereld';
+import { maakStationsplein } from '../bijzonder/stationsplein';
 import type { maakGrond } from '../grond';
 import { fotoIsEr } from '../luchtfoto';
 import { maakSpullen } from '../spullen';
@@ -47,19 +48,23 @@ export function maakBuitengrond(opzet: Opzet) {
   const vorm = maakStraatvorm(verte);
   const onder = maakOndergrond(grond.foto, delen.some(({ peil }) => peil === 'water'), [...openingen, ...bodemOpen], straal);
   onder.visible = false;
+  // De straten verderop hebben een andere straal; het plein hoort alleen bij die van het station.
+  const plein = straal === STRAAL_M ? maakStationsplein({ delen, midden, cirkel: grond.cirkel, maand }) : null;
   const groep = new THREE.Group().add(onder, vorm.groep);
+  if (plein) groep.add(plein.groep);
   const zoek = maakZoeker(delen.filter(({ ringen }) => ringen[0]));
   let gemeld = () => {};
   const klaar = new Promise<void>((af) => (gemeld = af));
   const beeld = () => (fotoIsEr(grond.foto) ? (grond.foto.image as HTMLImageElement) : null);
-  const rekenaar = maakStraatrekenaar({ delen, openingen, straal }, beeld(), (uit) => {
+  const straatdelen = delen.filter((deel) => !plein?.weg.has(deel));
+  const rekenaar = maakStraatrekenaar({ delen: straatdelen, openingen, straal }, beeld(), (uit) => {
     vorm.zet(uit);
     onder.visible = true;
     grond.zetCirkel(uit.midden[0], uit.midden[1], ZICHT_M);
     gemeld();
     vraagBeeld();
   });
-  const spullen = maakSpullen({ midden, zoek, openingen, bijInleg: rekenaar.zetInleg, maand });
+  const spullen = maakSpullen({ midden, zoek, openingen, bijInleg: rekenaar.zetInleg, maand, plein });
   groep.add(spullen.groep);
   if (!beeld()) void fotoKlaar?.then(() => rekenaar.zetFoto(beeld()));
   let laatste = begin;
@@ -87,6 +92,7 @@ export function maakBuitengrond(opzet: Opzet) {
       rekenaar.stop();
       spullen.opruimen();
       vorm.opruimen();
+      plein?.opruimen();
       onder.geometry.dispose();
       onder.material.dispose();
       groep.clear();

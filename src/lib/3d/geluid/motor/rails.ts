@@ -36,7 +36,8 @@ export function maakRails(wereld: Klankwereld) {
     const rail = bij(trein);
     const punt = dichtstbij(oor, trein.kop(), trein.staart());
     const afstand = afstandTot(oor, punt);
-    rail.sterkte = railsterkte(afstand, (rail.afstand - afstand) / sec, wereld.ruimte === 'ondergronds');
+    rail.sterkte = railsterkte(afstand, (rail.afstand - afstand) / sec, wereld.ruimte === 'ondergronds')
+      * getalOf(trein.doorlaat?.() ?? 1);
     rail.afstand = afstand;
     const deel = Math.min(1, BIJ_JE_M / Math.max(afstand, 0.1));
     const { x, y, z } = oor.plek;

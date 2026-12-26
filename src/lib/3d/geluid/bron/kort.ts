@@ -140,8 +140,14 @@ export function lettergrepen(tekst: string, { hoogte, tempo, zang }: Stemkleur):
   return grepen;
 }
 
+/** Zo lang na de schrik zegt iemand er pas iets van. */
+const NA_SCHRIK_S = 0.42;
+const schrikVan = (tekst: string, { hoogte }: Stemkleur) =>
+  ({ na: 0, tempo: hoogte, volume: 2.2, naam: (tekst.length % 2 ? 'schrik0' : 'schrik1') as Klanknaam });
+
 export function babbelVan(tekst: string, stem: Stemkleur, zone: Zone): Kortrecept {
-  const grepen = lettergrepen(tekst, stem).map((greep) => ({ ...greep, naam: `babbel${greep.klinker}` as Klanknaam }));
+  const zin = lettergrepen(tekst, stem).map((greep) => ({ ...greep, naam: `babbel${greep.klinker}` as Klanknaam }));
+  const grepen = stem.schrikt ? [schrikVan(tekst, stem), ...zin.map((greep) => ({ ...greep, na: greep.na + NA_SCHRIK_S }))] : zin;
   return {
     kanaal: 'gesprekken', zone, belang: 1.8, bereik: { dichtbij: 1.8, ver: 14 }, volume: 0.3, nodig: grepen.map(({ naam }) => naam),
     speel: (kist, naar, begin) => grepen.reduce((eind, { na, naam, tempo, volume }) =>

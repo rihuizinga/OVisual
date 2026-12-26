@@ -70,12 +70,12 @@ function speelStation(station: Stationswereld, navigatie: ReturnType<typeof maak
   const [tas, meldingen, diensten] = [maakTas(), [] as string[], [] as Dienstmoment[]];
   const ingang = station.plekken.find(({ soort }) => soort === 'ingang')!;
   const buiten = { ...ingang, ...navigatie.stap(ingang, -Math.sin(ingang.hoek) * 5, Math.cos(ingang.hoek) * 5) };
-  const speler = maakSpeler(buiten);
+  const [speler, afval] = [maakSpeler(buiten), maakAfval()];
   // De meeste tests spoelen de tijd vooruit in één adem; dan moet elke weg er meteen zijn.
   const wegen = rustig ? navigatie : { ...navigatie, vraagRoute: undefined };
   const winkels = richtWinkelsIn({
     navigatie: wegen,
-    station, drukte, toeval: vastToeval(zaad), ik: buiten, afval: maakAfval(), tas,
+    station, drukte, toeval: vastToeval(zaad), ik: buiten, afval, tas,
     bijMelding: (tekst) => meldingen.push(tekst), bijDienst: (moment) => diensten.push(moment),
   });
   if (!rustig) winkels.maakAf();
@@ -102,6 +102,11 @@ function speelStation(station: Stationswereld, navigatie: ReturnType<typeof maak
     return Math.hypot(x - naar.x, y - naar.y, z - naar.z);
   }
 
+  /** Het bonnetje uit de kassa waar je net betaalde. */
+  function pakBon(): string | null {
+    const bon = winkels.bedienbaar().find((een) => een.naam === 'Bonnetje' && een.handelingen().length > 0);
+    return bon ? doe(bon.id, 'bon') : 'er hangt geen bonnetje';
+  }
   /** Loopt naar een ding en doet er iets mee, zoals met de knop in beeld. */
   function doe(id: string, ...handelingen: string[]): string | null {
     const ding = winkels.bedienbaar().find((een) => een.id === id);
@@ -119,7 +124,7 @@ function speelStation(station: Stationswereld, navigatie: ReturnType<typeof maak
   }
 
   return {
-    station, navigatie, winkels, speler, tas, meldingen, diensten, buiten, wacht, loop, doe,
+    station, navigatie, winkels, speler, tas, meldingen, diensten, buiten, afval, wacht, loop, doe, pakBon,
     zetNeer: (plek: Stand) => speler.verplaats(plek),
     opruimen() {
       winkels.opruimen();

@@ -42,6 +42,7 @@ export class Kassa {
   private wijze: Betaalwijze = 'pas';
   private bon: Bon | null = null;
   private stil = 0;
+  private gepakt = false;
   private nummer = 1;
 
   constructor(id: string) {
@@ -49,8 +50,8 @@ export class Kassa {
   }
 
   stand() {
-    const { fase, wie, regels, tas, bon, wijze } = this;
-    return { fase, wie, regels, tas, bon, wijze, bedrag: rekenUit(regels.map(({ product }) => product), tas) };
+    const { fase, wie, regels, tas, bon, wijze, gepakt } = this;
+    return { fase, wie, regels, tas, bon, wijze, gepakt, bedrag: rekenUit(regels.map(({ product }) => product), tas) };
   }
 
   vrij(voor: string): boolean {
@@ -108,6 +109,13 @@ export class Kassa {
     return true;
   }
 
+  /** Het bonnetje is uit de gleuf: zo kan de volgende. */
+  bonGepakt(persoon: string) {
+    if (!this.mag(persoon, 'bon')) return;
+    this.gepakt = true;
+    this.naar('bon');
+  }
+
   /** Opnieuw beginnen; wie betaalt, kan niet meer terug. */
   stop(persoon: string): boolean {
     if (this.wie !== persoon || this.fase === 'betalen') return false;
@@ -132,12 +140,13 @@ export class Kassa {
   private rondAf(wie: string): Betaling {
     const producten = this.regels.map(({ product }) => product);
     this.bon = { nummer: this.nummer++, producten, bedrag: rekenUit(producten, this.tas), betaald: this.wijze };
+    this.gepakt = false;
     this.naar('bon');
     return { wie, bon: this.bon, dingen: this.regels.map(({ ding }) => ding) };
   }
 
   private bijnaWeg(): boolean {
-    return this.fase === 'bon' && this.stil > OPZIJ_SEC;
+    return this.fase === 'bon' && this.gepakt && this.stil > OPZIJ_SEC;
   }
 
   /** Alleen wie aan deze kassa staat, en alleen in deze stand. */

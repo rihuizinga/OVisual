@@ -6,10 +6,11 @@ import { plek, reikNaarPlek, zetVingerbotten } from '../botten';
 import { B, BOTMAAT, draaiNaar, maat } from '../gewrichten';
 import { POSE, type Pose } from '../pose';
 import { vanuitLijf } from '../werk';
+import type { Drager } from './drager';
 import { zetVingers } from './vingers';
 
 /** Zo snel gaat de arm uit en weer terug, in seconden. */
-const ARM_S = 0.32;
+const ARM_S = 0.36;
 /** Hoeveel seconden van tevoren iemand die doorloopt zijn telefoon al uitsteekt, en hoe ver de lezer hooguit is. */
 const [VOORAF_S, BEREIK_M] = [0.5, 0.75];
 /** Voorbij de lezer gaat de arm weer omlaag. */
@@ -52,6 +53,8 @@ export function maakIncheck() {
     uit: 0,
     /** Hoe lang de telefoon er al ligt. */
     ligt: 0,
+    /** Hoe ver de lezer al achter iemand ligt, in de maat van het lijf. Zover terug reikt de arm niet mee. */
+    achter: 0,
     volg(h: Stand & { snelheid: number; lezer?: Plaats }, sec: number, schaal: number, meteen: boolean) {
       let wil = 0;
       if (h.lezer) {
@@ -60,6 +63,8 @@ export function maakIncheck() {
         const vooruit = -doel[2]!;
         wil = vooruit > -VOORBIJ_M && vooruit < BEREIK_M + (h.snelheid / schaal) * VOORAF_S && Math.abs(doel[0]!) < 1 ? 1 : 0;
       }
+      vanuitLijf(h, lezer, schaal, doel);
+      zelf.achter = Math.max(0, doel[2]! - VOORBIJ_M);
       zelf.ligt = h.lezer ? zelf.ligt + (zelf.uit >= 1 ? sec : 0) : 0;
       if (zelf.ligt > HOUDT_S) wil = 0;
       zelf.uit = meteen ? wil : klem(wil, zelf.uit - sec / ARM_S, zelf.uit + sec / ARM_S);
@@ -71,7 +76,8 @@ export function maakIncheck() {
       const [arm, eerste, kant] = links ? ([POSE.armL, BOT.schouderL, -1] as const) : ([POSE.armR, BOT.schouderR, 1] as const);
       zetVingers(p, links, VAST, w);
       zetStand(hoek, kant);
-      const wereld = [lezer.x, lezer.y, lezer.z];
+      const mee = zelf.achter * maat;
+      const wereld = [lezer.x + Math.sin(hoek) * mee, lezer.y, lezer.z - Math.cos(hoek) * mee];
       const boven = (eerste + 1) * BOTMAAT;
       let ver = 0;
       for (let r = 0; r < 3; r++) {
@@ -91,3 +97,6 @@ export function maakIncheck() {
   };
   return zelf;
 }
+
+/** Wie rechts iets draagt, checkt in met links; is die hand ook bezet, dan gaat de koffie even weg. */
+export const incheckLinks = (draagt: number, { inHand, koffer, stok }: Drager) => (draagt > 0 || inHand === 'koffie') && !koffer && !stok;

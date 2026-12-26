@@ -113,6 +113,8 @@ export interface Handeling {
   naam: string;
   /** Hoe je personage dat doet. */
   gebaar?: Gebaar;
+  /** Houdt wat je vasthoudt voor deze scanner, in plaats van ernaar te reiken. Het glas ligt plat, of kijkt met `staand` naar je toe. */
+  scan?: () => Plaats & { staand?: boolean };
   doe: () => void;
 }
 

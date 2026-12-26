@@ -1,5 +1,6 @@
 import { IN_DE_HAND, type Winkelstaat } from '@/lib/winkel/winkelstaat';
 import type { Bedienbaar } from '../../wereld/typen';
+import { poortglas } from '../indeling/scanners';
 import { inWinkel, staVoor } from '../indeling/stelsel';
 import type { Indeling } from '../indeling/typen';
 import { ALTIJD_AAN_DE_BEURT, type Beurt } from './beurt';
@@ -26,10 +27,9 @@ function mandjesDing({ meubels }: Indeling, staat: Winkelstaat, wie: string): Be
 function poortDing({ sluis, plekken }: Indeling, staat: Winkelstaat, wie: string): Bedienbaar[] {
   const { poort } = plekken;
   if (!sluis || !poort) return [];
-  const [x, breed] = sluis.uitgang;
   return [{
     id: 'poort', naam: 'Uitgang', bereik: 1.3, sta: () => poort,
-    plek: () => ({ x: x - breed / 2, y: 1.1, z: sluis.z - 0.08 }),
+    plek: () => poortglas(sluis),
     handelingen() {
       if (staat.poortOpen()) return [];
       if (staat.dingen(wie).length > 0) {
@@ -37,8 +37,9 @@ function poortDing({ sluis, plekken }: Indeling, staat: Winkelstaat, wie: string
       }
       // Dan staat er waar het hangt. Je zit niet vast: terug kan altijd, en langs de ingang naar buiten ook.
       if (staat.bonnen.gleuf(wie) !== null) return [];
-      const naam = staat.bonnen.inHand(wie) ? 'Bonnetje scannen' : 'Poortje open';
-      return [{ id: 'scan', naam, gebaar: 'drukken', doe: () => void staat.scanBon(wie) }];
+      const open = () => void staat.scanBon(wie);
+      if (!staat.bonnen.inHand(wie)) return [{ id: 'scan', naam: 'Poortje open', gebaar: 'drukken', doe: open }];
+      return [{ id: 'scan', naam: 'Bonnetje scannen', gebaar: 'staan', scan: () => ({ ...poortglas(sluis), staand: true }), doe: open }];
     },
     reden() {
       if (staat.poortOpen()) return 'Het poortje is open';

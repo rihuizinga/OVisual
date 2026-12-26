@@ -143,7 +143,7 @@ function maakStap(bouw: Wereldbouw, invoer: Invoer, { acties, gebruik, draai }: 
     ik.toon(
       { ...houding, ...spelend, gebaar: (loopt && gebruik.gebaar()) || houding.gebaar }, sec,
       {
-        trap, reik: gebruik.reik(), lezer: poortgang.lezer(), route: speler.route(), oog,
+        trap, reik: gebruik.reik(), scan: gebruik.scan(), lezer: poortgang.lezer(), route: speler.route(), oog,
         doorEigenOgen: kijker.doorEigenOgen(), inHand: winkels.inHand(),
       },
     );

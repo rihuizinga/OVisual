@@ -62,7 +62,7 @@ export function maakTaken(project: string, logs: AgentLog[], uitLogs: Gebeurteni
       begonnen: tijden[0]!,
       laatsteTeken: tijden.at(-1)!,
       klaar: log.klaar,
-      samengevoegd: log.tak ? isSamengevoegd(project, log.agent, log.tak, werk.commits.length, takken) : null,
+      samengevoegd: log.tak && log.agent !== 'hoofd' ? isSamengevoegd(project, log.agent, log.tak, werk.commits.length, takken) : null,
       eigenCommits: werk.commits.length || (takken[log.agent]?.commits ?? 0),
       wijzigingen: werk.wijzigingen,
     });

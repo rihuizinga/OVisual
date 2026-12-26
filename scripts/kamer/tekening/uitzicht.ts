@@ -19,14 +19,15 @@ const wolk = (x: number, y: number) => `<g class="wolk" fill="#ffffff" opacity="
 /** Lucht, heuvels, trein en perron achter glas. De kleuren volgen de klok (zie `stijl.css`). */
 export function tekenUitzicht({ breedte, raam }: Indeling): string {
   const ramen = Math.round(breedte / 270);
-  const heuvels = `M0 160 Q${breedte / 6} 90 ${breedte / 3} 150 T${(breedte * 2) / 3} 136 T${breedte} 146 V${raam} H0Z`;
+  const heuvels = `M0 160 Q${breedte / 6} 90 ${breedte / 3} 150 T${(breedte * 2) / 3} 136 T${breedte} 146 V250 H0Z`;
   return `<g class="uitzicht">
-    <rect class="lucht" width="${breedte}" height="${raam}" fill="#bfe0f6"/>
+    <g transform="translate(0 ${Math.min(0, raam - 244)})">
+    <rect class="lucht" width="${breedte}" height="250" fill="#bfe0f6"/>
     <g class="sterren" fill="#fff" opacity="0">
       ${reeks(ramen * 4, (i) => `<circle cx="${(i * 137) % breedte}" cy="${28 + ((i * 53) % 90)}" r="2.6"/>`)}</g>
     ${wolk(220, 62)}${wolk(breedte - 300, 50)}
     <path class="heuvels" d="${heuvels}" fill="#8cc79b"/>${trein}
-    <rect y="214" width="${breedte}" height="${raam - 214}" fill="#b9bcc6"/><rect y="214" width="${breedte}" height="6" fill="#ffffff"/>
+    <rect y="214" width="${breedte}" height="60" fill="#b9bcc6"/><rect y="214" width="${breedte}" height="6" fill="#ffffff"/></g>
     ${reeks(ramen + 1, (i) => `<rect x="${(i * breedte) / ramen - 7}" width="14" height="${raam}" fill="#3d4654"/>`)}
     <rect width="${breedte}" height="14" fill="#3d4654"/><rect y="${raam - 6}" width="${breedte}" height="18" fill="#8a5d38"/></g>`;
 }

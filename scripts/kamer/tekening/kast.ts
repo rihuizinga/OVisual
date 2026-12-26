@@ -2,7 +2,7 @@ import { LAATJE_VOL, laatjeVan } from '../laatjes.ts';
 import { type Indeling, laatjePlek } from '../logica/indeling.ts';
 import { type Laatje, ONBEKEND, type Probleem } from '../typen.ts';
 import { KLEREN, plaats, STOFFEN } from './figuren.ts';
-import { passend, reeks, tekst } from './maten.ts';
+import { reeks, tekst } from './maten.ts';
 import { maakToeval } from './toeval.ts';
 
 const RAND = 18;
@@ -57,7 +57,6 @@ const briefje = (x: number, y: number) => `<g transform="translate(${x} ${y}) ro
       <path d="M6 10 h18 M6 18 h12" stroke="#8a7d1a" stroke-width="3"/></g>`;
 
 function tekenLaatje(laatje: Laatje, inhoud: Kastinhoud, breed: number, hoog: number): string {
-  const { letter } = inhoud;
   const eigen = inhoud.rommel.filter(({ bestand, rol }) => rol === ONBEKEND && laatjeVan(bestand) === laatje.naam);
   const open = new Map([...inhoud.open].filter(([pad]) => laatjeVan(pad) === laatje.naam));
   const opening = hoog * 0.47;
@@ -72,6 +71,9 @@ function tekenLaatje(laatje: Laatje, inhoud: Kastinhoud, breed: number, hoog: nu
     .filter(Boolean)
     .join(', ');
   const stofjes = eigen.filter(({ soort }) => soort === 'ongebruikt').length;
+  // De naam wordt iets kleiner als hij anders tegen het aantal botst.
+  const past = (breed - 30 - aantal.length * inhoud.letter * 0.58) / (laatje.naam.length * 0.57);
+  const letter = Math.min(inhoud.letter, past);
   const basislijn = opening + (hoog - opening) / 2 + letter * 0.3;
   const stand = `text-anchor="end" fill="${vol ? '#b3260a' : '#56607c'}" font-weight="${vol ? 700 : 500}"`;
   return `<g class="laatje" data-laatje="${laatje.naam}" role="button" tabindex="0" aria-label="${label}">
@@ -80,8 +82,8 @@ function tekenLaatje(laatje: Laatje, inhoud: Kastinhoud, breed: number, hoog: nu
       fill="${open.size ? '#fff6d1' : '#f8efe2'}" stroke="${open.size ? '#ffc917' : '#c7a67e'}" stroke-width="${open.size ? 5 : 3}"/>
     ${stofjes ? stof(breed, opening - 1, stofjes) : ''}
     ${eigen.some(({ soort }) => soort === 'todo') ? briefje(breed - 44, opening - 16) : ''}
-    ${tekst(passend(laatje.naam, breed - (code > 9 || code === 0 ? 62 : 44), letter * 0.97), 12, basislijn, letter, 'font-weight="700"')}
-    ${tekst(aantal, breed - 12, basislijn, letter * 0.94, stand)}</g>`;
+    ${tekst(laatje.naam, 12, basislijn, letter, 'font-weight="700"')}
+    ${tekst(aantal, breed - 12, basislijn, inhoud.letter * 0.9, stand)}</g>`;
 }
 
 export function tekenKast(indeling: Indeling, inhoud: Kastinhoud): string {

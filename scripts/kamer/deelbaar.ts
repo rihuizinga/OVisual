@@ -1,3 +1,4 @@
+import { isDeelbaar } from './bron/verslagen.ts';
 import { schoneTekst, vindGevoelig } from './bron/schoon.ts';
 import type { Gebeurtenis, Stand } from './typen.ts';
 
@@ -30,7 +31,14 @@ export function maakDeelbaar(stand: Stand): Stand {
     return { ...probleem, titel: schoneTekst(probleem.titel), id: nummers.has(agent) ? `${nummer(agent)}/${rest}` : probleem.id };
   });
   const taken = stand.taken.map((taak) => ({ ...taak, id: nummer(taak.id), omschrijving: schoneTekst(taak.omschrijving) }));
-  const deelbaar: Stand = { ...stand, bron: 'momentopname', gebeurtenissen, problemen, taken };
+  const deelbaar: Stand = {
+    ...stand,
+    bron: 'momentopname',
+    gebeurtenissen,
+    problemen,
+    taken,
+    verslagen: stand.verslagen.filter(isDeelbaar),
+  };
   const gevoelig = vindGevoelig(JSON.stringify(deelbaar));
   if (gevoelig.length > 0) throw new Error(`Niet deelbaar: er staan nog ${gevoelig.length} gevoelige stukjes tekst in.`);
   return deelbaar;

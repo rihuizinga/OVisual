@@ -4,6 +4,11 @@ export interface Plek {
   x: number;
   y: number;
 }
+/** `thuis`: aan het eigen bureau; daar hangt het naambord al. */
+export interface Standplaats extends Plek {
+  zit: boolean;
+  thuis: boolean;
+}
 export interface Vlak extends Plek {
   b: number;
   h: number;
@@ -23,6 +28,7 @@ export interface Indeling {
   verdiepingen: { wand: number; vloer: number; einde: number }[];
   kast: Plek & { kolommen: number; rijen: number; breed: number; hoog: number };
   bureaus: Record<string, Plek>;
+  bureaubreedte: number;
   kleed: Plek & { rx: number; ry: number };
   tafel: Plek;
   bank: Plek;
@@ -35,8 +41,9 @@ export interface Indeling {
 }
 
 const KAST_RAND = 10;
-const BORDREGEL = 50;
-const BORDKOP = 146;
+/** Hoogte van de kop van het vertrekbord, en van elke regel. */
+export const BORDKOP = 180;
+export const bordregel = (vorm: Indeling['vorm']) => (vorm === 'staand' ? 50 : 40);
 
 const kastMaat = (aantal: number, kolommen: number, breed: number, hoog: number) => ({
   kolommen,
@@ -52,10 +59,10 @@ function zetBureaus(rollen: string[], start: Plek, kolommen: number, stap: Plek)
 }
 
 function staand(rollen: string[], laatjes: number): Indeling {
-  const bord = { x: 40, y: 282, b: 800, h: BORDKOP + Math.max(4, rollen.length) * BORDREGEL };
+  const bord = { x: 40, y: 282, b: 800, h: BORDKOP + Math.max(4, rollen.length) * bordregel('staand') };
   const vloer = bord.y + bord.h + 40;
-  const rijen = Math.ceil(rollen.length / 3);
-  const einde = vloer + 70 + rijen * 344;
+  const rijen = Math.ceil(rollen.length / 2);
+  const einde = vloer + 60 + rijen * 310;
   const kast = { x: 26, y: einde + 90, ...kastMaat(laatjes, 3, 296, 128) };
   const beneden = kast.y + kast.rijen * kast.hoog + KAST_RAND * 2 + 36;
   const hoogte = beneden + 960;
@@ -73,7 +80,8 @@ function staand(rollen: string[], laatjes: number): Indeling {
       { wand: einde + 40, vloer: beneden, einde: hoogte },
     ],
     kast,
-    bureaus: zetBureaus(rollen, { x: 190, y: vloer + 304 }, 3, { x: 350, y: 344 }),
+    bureaus: zetBureaus(rollen, { x: 182, y: vloer + 262 }, 2, { x: 530, y: 310 }),
+    bureaubreedte: 322,
     kleed: { x: 540, y: beneden + 700, rx: 490, ry: 200 },
     tafel: { x: 540, y: beneden + 750 },
     bank: { x: 230, y: beneden + 430 },
@@ -86,30 +94,31 @@ function staand(rollen: string[], laatjes: number): Indeling {
 }
 
 function liggend(rollen: string[], laatjes: number): Indeling {
-  const kast = { x: 40, y: 286, ...kastMaat(laatjes, 5, 204, 104) };
-  const bord = { x: 1130, y: 276, b: 760, h: BORDKOP + Math.max(4, rollen.length) * BORDREGEL };
-  const vloer = Math.max(kast.y + kast.rijen * kast.hoog + KAST_RAND * 2 + 30, bord.y + bord.h + 24);
+  const kast = { x: 40, y: 236, ...kastMaat(laatjes, 5, 204, 90) };
+  const bord = { x: 1130, y: 226, b: 860, h: BORDKOP + Math.max(4, rollen.length) * bordregel('liggend') };
+  const vloer = Math.max(kast.y + kast.rijen * kast.hoog + KAST_RAND * 2 + 30, bord.y + bord.h + 44);
   const rijen = Math.ceil(rollen.length / 4);
-  const hoogte = Math.max(vloer + 790, vloer + 70 + rijen * 326);
+  const hoogte = Math.max(vloer + 620, vloer + rijen * 290 - 40);
   return {
     vorm: 'liggend',
-    breedte: 2240,
+    breedte: 2400,
     hoogte,
     letter: { groot: 26, klein: 24 },
-    raam: 240,
+    raam: 196,
     bord,
-    klok: { x: 2070, y: 350 },
-    deur: { x: 2070, y: vloer },
-    verdiepingen: [{ wand: 240, vloer, einde: hoogte }],
+    klok: { x: 2160, y: 310 },
+    deur: { x: 2330, y: vloer },
+    verdiepingen: [{ wand: 196, vloer, einde: hoogte }],
     kast,
-    bureaus: zetBureaus(rollen, { x: 1270, y: vloer + 290 }, 4, { x: 270, y: 326 }),
-    kleed: { x: 600, y: vloer + 580, rx: 480, ry: 180 },
-    tafel: { x: 600, y: vloer + 620 },
-    bank: { x: 220, y: vloer + 380 },
-    koffie: { x: 880, y: vloer + 370 },
-    stoel: { x: 1040, y: vloer + 720 },
-    kat: { x: 170, y: vloer + 730 },
-    rommel: { x: 60, y: vloer + 40, b: 960, h: 90 },
+    bureaus: zetBureaus(rollen, { x: 1244, y: vloer + 196 }, 4, { x: 316, y: 290 }),
+    bureaubreedte: 226,
+    kleed: { x: 600, y: vloer + 440, rx: 470, ry: 160 },
+    tafel: { x: 600, y: vloer + 480 },
+    bank: { x: 220, y: vloer + 300 },
+    koffie: { x: 890, y: vloer + 250 },
+    stoel: { x: 1030, y: vloer + 540 },
+    kat: { x: 170, y: vloer + 570 },
+    rommel: { x: 60, y: vloer + 36, b: 960, h: 60 },
   };
 }
 
@@ -144,21 +153,21 @@ const BANK: Plek[] = [
 const bij = (midden: Plek, plek: Plek): Plek => ({ x: midden.x + plek.x, y: midden.y + plek.y });
 
 /** Waar iemand hoort te zijn. `rang` telt wie er eerder op dezelfde soort plek staat. */
-export function plekVoor(indeling: Indeling, rol: string, houding: Houding, rang: number, laatje: number): Plek & { zit: boolean } {
+export function plekVoor(indeling: Indeling, rol: string, houding: Houding, rang: number, laatje: number): Standplaats {
   const bureau = indeling.bureaus[rol] ?? { x: indeling.tafel.x, y: indeling.tafel.y - 60 };
   switch (houding) {
     case 'overlegt':
-      return { ...bij(indeling.tafel, TAFEL[rang % TAFEL.length]!), zit: false };
+      return { ...bij(indeling.tafel, TAFEL[rang % TAFEL.length]!), zit: false, thuis: false };
     case 'wacht':
-      return { ...bij(indeling.bank, BANK[rang % BANK.length]!), zit: true };
+      return { ...bij(indeling.bank, BANK[rang % BANK.length]!), zit: true, thuis: false };
     case 'koffie':
-      return { ...bij(indeling.koffie, KOFFIE[rang % KOFFIE.length]!), zit: false };
+      return { ...bij(indeling.koffie, KOFFIE[rang % KOFFIE.length]!), zit: false, thuis: false };
     case 'bewaart': {
       const { x } = laatjePlek(indeling, Math.max(0, laatje));
-      return { x: x + indeling.kast.breed / 2, y: indeling.verdiepingen.at(-1)!.vloer + 90 + (rang % 2) * 60, zit: false };
+      return { x: x + indeling.kast.breed / 2, y: indeling.verdiepingen.at(-1)!.vloer + 90 + (rang % 2) * 60, zit: false, thuis: false };
     }
     default:
-      return { x: bureau.x, y: bureau.y - 34, zit: false };
+      return { x: bureau.x, y: bureau.y - 34, zit: false, thuis: rol in indeling.bureaus };
   }
 }
 

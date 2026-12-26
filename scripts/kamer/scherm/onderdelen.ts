@@ -8,6 +8,10 @@ export const datum = (tijd: string) => {
   const dag = new Date(tijd).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', timeZone: 'Europe/Amsterdam' });
   return `${dag}, ${klokTijd(tijd)}`;
 };
+export const datumKort = (tijd: string) => {
+  const dag = new Date(tijd).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', timeZone: 'Europe/Amsterdam' });
+  return `${dag} ${klokTijd(tijd)}`;
+};
 export const lijst = (regels: string[], leeg: string) =>
   regels.length ? `<ul>${regels.map((regel) => `<li>${regel}</li>`).join('')}</ul>` : `<p class="leeg">${leeg}</p>`;
 export const blok = (kop: string, inhoud: string) => `<section><h3>${kop}</h3>${inhoud}</section>`;

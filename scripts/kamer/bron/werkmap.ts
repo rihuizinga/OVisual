@@ -11,7 +11,7 @@ export const TEKST = /\.(tsx?|js|css|json|md|html|ya?ml|svg)$/;
 const afdrukken = new Map<string, { merk: string; hash: string }>();
 
 /** Dezelfde vingerafdruk als git, zodat we een andere werkmap kunnen vergelijken zonder daar git te draaien. */
-function vingerafdruk(bestand: string): { hash: string; tijd: string } {
+export function vingerafdruk(bestand: string): { hash: string; tijd: string } {
   const { mtimeMs, size } = statSync(bestand);
   const merk = `${mtimeMs}:${size}`;
   const eerder = afdrukken.get(bestand);

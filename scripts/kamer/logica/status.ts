@@ -94,6 +94,12 @@ export function werkstanden(stand: Stand, moment: number, isNu: boolean): Werkst
   return [...hoofd, ...anderen.filter(({ rol, houding }) => rol !== 'Hulpje' || !['koffie', 'onbekend'].includes(houding))];
 }
 
+/** Loopt deze agent volgens het eigen laatste verslag ergens tegenaan, of is er iets nodig? */
+export function vraagtAandacht({ verslagen }: Stand, rol: string, moment: number): boolean {
+  const laatste = verslagen.findLast((verslag) => verslag.rol === rol && Date.parse(verslag.tijd) <= moment);
+  return Boolean(laatste?.lastig || laatste?.nodig);
+}
+
 /** Rommel die op dat moment al ontdekt en nog niet opgelost was. */
 export const rommelOp = (stand: Stand, moment: number) =>
   stand.problemen.filter(

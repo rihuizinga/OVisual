@@ -4,6 +4,7 @@ import { kat, plaats, plant } from './figuren.ts';
 import type { Figuur } from './figuur.ts';
 import { veilig } from './maten.ts';
 import { bank, bankVoor, bureau, deur, hanglamp, klok, koffiehoek, stoel, tafel } from './meubels.ts';
+import { bureaubord } from './naambordje.ts';
 import { uiterlijkVan } from './rollen.ts';
 import type { Hoop } from './rommel.ts';
 import { tekenRuimte, tekenUitzicht } from './uitzicht.ts';
@@ -26,14 +27,24 @@ const rang = (rol: string) => VOLGORDE.indexOf(rol) + 1 || 99;
 export const bureaurollen = ({ taken }: Stand) =>
   [...new Set(taken.map(({ rol }) => rol))].filter((rol) => rol !== 'Hulpje').sort((a, b) => rang(a) - rang(b) || a.localeCompare(b));
 
-/** Oordeel over de hoofdversie. Werk dat bij een agent nog niet af is, telt niet mee. */
-export function oordeel(alle: Probleem[]): string {
-  const problemen = alle.filter(({ rol }) => rol === ONBEKEND);
-  const ernstig = problemen.filter(({ ernst }) => ernst === 'kritiek' || ernst === 'functioneel').length;
-  if (ernstig > 0) return `${ernstig} ${ernstig === 1 ? 'ding is' : 'dingen zijn'} kapot`;
-  const rest = problemen.filter(({ ernst }) => ernst !== 'mogelijk').length;
-  if (rest === 0) return 'Opgeruimd';
-  return `${rest < 12 ? 'Bijna netjes' : 'Rommelig'}: ${rest} ${rest === 1 ? 'ding' : 'dingen'} op te ruimen`;
+const telling = (aantal: number, een: string, meer: string) => `${aantal} ${aantal === 1 ? een : meer}`;
+
+/** Twee zinnen: hoe de hoofdversie eraan toe is, en wat er nog ligt in werk dat niet is samengevoegd. */
+export function oordeel(problemen: Probleem[]): [string, string] {
+  const zeker = problemen.filter(({ ernst }) => ernst !== 'mogelijk');
+  const hoofd = zeker.filter(({ rol }) => rol === ONBEKEND);
+  const kapot = hoofd.filter(({ ernst }) => ernst === 'kritiek' || ernst === 'functioneel').length;
+  const lopend = zeker.length - hoofd.length;
+  const eerste =
+    kapot > 0
+      ? `${telling(kapot, 'ding', 'dingen')} kapot`
+      : hoofd.length
+        ? `${telling(hoofd.length, 'ding', 'dingen')} op te ruimen`
+        : 'opgeruimd';
+  return [
+    `Hoofdversie: ${eerste}`,
+    lopend ? `Werk dat nog loopt: ${telling(lopend, 'ding', 'dingen')} op te ruimen` : 'Werk dat nog loopt: opgeruimd',
+  ];
 }
 
 const LIGT_OPEN = 5 * 60_000;
@@ -74,7 +85,7 @@ export interface Ding {
   svg: string;
 }
 
-function meubels({ tafel: t, bank: b, koffie: k, stoel: s, kat: c, breedte }: Indeling): Ding[] {
+function meubels({ tafel: t, bank: b, koffie: k, stoel: s, kat: c, breedte, vorm }: Indeling): Ding[] {
   return [
     { sleutel: 'tafel', plek: t, svg: tafel },
     { sleutel: 'koffie', plek: k, svg: koffiehoek },
@@ -82,16 +93,30 @@ function meubels({ tafel: t, bank: b, koffie: k, stoel: s, kat: c, breedte }: In
     { sleutel: 'bankvoor', plek: b, svg: bankVoor },
     { sleutel: 'stoel', plek: s, svg: stoel },
     { sleutel: 'kat', plek: c, svg: `<g class="kat">${plaats(kat, 0, 0, 0, 0.8)}</g>` },
-    { sleutel: 'plant', plek: { x: breedte - 66, y: s.y - 170 }, svg: plaats(plant, 0, -30, 0, 0.9) },
+    {
+      sleutel: 'plant',
+      plek: vorm === 'staand' ? { x: breedte - 66, y: s.y - 170 } : { x: 1074, y: k.y - 150 },
+      svg: plaats(plant, 0, -30, 0, 0.9),
+    },
   ];
 }
 
+function tekenBureau(indeling: Indeling, rol: string, figuur: Figuur | undefined): Ding {
+  const actief = figuur !== undefined && !['koffie', 'wacht', 'onbekend'].includes(figuur.houding);
+  const bord = bureaubord(rol, figuur, indeling.letter.klein, indeling.bureaubreedte - 8);
+  const svg = bureau(rol, actief ? figuur.bestanden.length : 0, actief, indeling.bureaubreedte, bord);
+  const knopje = figuur ? `<g data-agent="${veilig(rol)}">${svg}</g>` : svg;
+  return { sleutel: `bureau:${rol}`, plek: indeling.bureaus[rol]!, svg: knopje };
+}
+
 export function vloerdingen(indeling: Indeling, figuren: Figuur[], hopen: Hoop[], rollen: string[]): Ding[] {
-  const bureaus = rollen.map((rol): Ding => {
-    const figuur = figuren.find((f) => f.rol === rol);
-    const actief = figuur !== undefined && !['koffie', 'wacht', 'onbekend'].includes(figuur.houding);
-    return { sleutel: `bureau:${rol}`, plek: indeling.bureaus[rol]!, svg: bureau(rol, actief ? figuur.bestanden.length : 0, actief) };
-  });
+  const bureaus = rollen.map((rol) =>
+    tekenBureau(
+      indeling,
+      rol,
+      figuren.find((f) => f.rol === rol),
+    ),
+  );
   const rommel = hopen.map(({ sleutel, plek, tekening, label }): Ding => ({
     sleutel: `hoop:${sleutel}`,
     plek,

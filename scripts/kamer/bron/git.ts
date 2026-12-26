@@ -11,8 +11,10 @@ export function git(map: string, ...opdracht: string[]): string {
       maxBuffer: 256 * 1024 * 1024,
       stdio: ['ignore', 'pipe', 'ignore'],
     });
-  } catch {
-    return '';
+  } catch (fout) {
+    // `git diff --no-index` eindigt met 1 als er verschil is; dat is geen fout.
+    const { status, stdout } = fout as { status?: number; stdout?: string };
+    return status === 1 && opdracht[0] === 'diff' ? (stdout ?? '') : '';
   }
 }
 

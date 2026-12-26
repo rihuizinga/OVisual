@@ -6,7 +6,8 @@ import { uiterlijkVan } from './rollen.ts';
 export const klok = (uren: number, minuten: number) => `<g class="klok">
   <circle r="66" fill="#003082"/><circle r="56" fill="#ffffff"/>
   ${reeks(12, (i) => `<path d="M0-51 V-41" stroke="#0b1b4d" stroke-width="6" transform="rotate(${i * 30})"/>`)}
-  <path class="uur" d="M0 6 V-28" stroke="#0b1b4d" stroke-width="9" stroke-linecap="round" transform="rotate(${uren * 30 + minuten / 2})"/>
+  <path class="uur" d="M0 6 V-28" stroke="#0b1b4d" stroke-width="9" stroke-linecap="round"
+      transform="rotate(${uren * 30 + minuten / 2})"/>
   <path class="minuut" d="M0 8 V-42" stroke="#0b1b4d" stroke-width="6" stroke-linecap="round" transform="rotate(${minuten * 6})"/>
   <g class="seconde"><path d="M0 12 V-34" stroke="#e4572e" stroke-width="3"/><circle cy="-34" r="6" fill="#e4572e"/></g>
   <circle r="6" fill="#0b1b4d"/></g>`;
@@ -23,23 +24,27 @@ const kopje = `<path d="M-14-20 H14 L11 4 H-11Z" fill="#ffffff" stroke="#c9b79c"
 
 const BOEKKLEUREN = ['#ffc917', '#4fa678', '#e4572e', '#3f7fd6'];
 
-/** Een bureau met laptop, lamp en het gereedschap van het vak. Boeken op tafel zijn bestanden die nu open liggen. */
-export function bureau(rol: string, aantalBoeken: number, actief: boolean): string {
+/**
+ * Een bureau met laptop, lamp, het gereedschap van het vak en op de voorkant het naambord.
+ * Boeken op tafel zijn bestanden die nu open liggen.
+ */
+export function bureau(rol: string, aantalBoeken: number, actief: boolean, breed: number, bord: string): string {
   const { kleur, gereedschap } = uiterlijkVan(rol);
+  const half = breed / 2;
   const boeken = reeks(
     Math.min(aantalBoeken, 4),
-    (i) => `<rect x="${-118 + (i % 2) * 4}" y="${-107 - i * 13}" width="62" height="13"
+    (i) => `<rect x="${-half + 10 + (i % 2) * 4}" y="${-107 - i * 13}" width="62" height="13"
     rx="2.5" fill="${BOEKKLEUREN[i]}" stroke="#2a211a" stroke-opacity="0.3" stroke-width="2"/>`,
   );
-  return `<ellipse cy="2" rx="140" ry="13" fill="#2a1a08" opacity="0.18"/>
-    <path d="M-124-84 V0 M124-84 V0" stroke="#7a5433" stroke-width="14"/>
-    <rect x="-132" y="-94" width="264" height="18" rx="5" fill="#c08a55"/><rect x="-118" y="-76" width="236" height="44" fill="#a97a4c"/>
-    <rect x="-118" y="-46" width="236" height="14" fill="${kleur}"/><g${aantalBoeken ? ' class="gloeit"' : ''}>${boeken}</g>
-    <path d="M-36-94 L-40-136 H40 L36-94Z" fill="#3d4654"/><rect x="-44" y="-97" width="88" height="6" rx="3" fill="#8c95a8"/>
-    <circle class="scherm${actief ? ' aan' : ''}" cy="-114" r="6" fill="${actief ? '#7dffb0' : '#8c95a8'}"/>
-    ${plaats(GEREEDSCHAP[gereedschap], 72, -110, 0, 0.9)}
-    <path d="M112-94 V-132 L96-154" fill="none" stroke="#3d4654" stroke-width="5"/>
-      <path d="M80-150 L104-166 L112-146Z" fill="${kleur}"/>`;
+  return `<ellipse cy="4" rx="${half + 12}" ry="12" fill="#2a1a08" opacity="0.2"/>
+    <rect x="${-half}" y="-94" width="${breed}" height="98" rx="6" fill="${kleur}"/>
+    <rect x="${-half - 8}" y="-96" width="${breed + 16}" height="16" rx="5" fill="#c08a55"/>
+      <g${aantalBoeken ? ' class="gloeit"' : ''}>${boeken}</g>
+    <path d="M-36-96 L-40-138 H40 L36-96Z" fill="#3d4654"/><circle class="scherm${actief ? ' aan' : ''}" cy="-116" r="6"
+      fill="${actief ? '#7dffb0' : '#8c95a8'}"/>
+    ${plaats(GEREEDSCHAP[gereedschap], half - 50, -112, 0, 0.9)}
+    <path d="M${half - 8}-96 V-134 l-16-22" fill="none" stroke="#3d4654" stroke-width="5"/><path d="M${half - 40}-152 l24-16 8 20Z"
+      fill="${kleur}"/>${bord}`;
 }
 
 export const tafel = `<ellipse cy="6" rx="210" ry="30" fill="#0a1a40" opacity="0.35"/>

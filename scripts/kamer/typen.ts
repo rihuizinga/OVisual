@@ -111,9 +111,13 @@ export interface Probleem extends Vondst {
 
 export interface Meting {
   tijd: string;
+  /** Wat er in de hoofdversie lag. */
   aantallen: Partial<Record<Rommelsoort, number>>;
+  /** Wat er nog in werk van agents zat. */
+  bijAgents: number;
   toetsen?: Toetsuitslag;
-  opgelost: number;
+  /** Commit, als deze versie achteraf is nagemeten. */
+  versie?: string;
 }
 
 export interface Controle {
@@ -125,12 +129,24 @@ export interface Controle {
   toetsen: Toetsuitslag | null;
 }
 
+/** Wat een agent zelf vertelt, letterlijk overgenomen. Een leeg veld is niet ingevuld. */
+export interface Verslag {
+  rol: string;
+  tijd: string;
+  doe: string;
+  gelukt: string;
+  lastig: string;
+  nodig: string;
+  straks: string;
+}
+
 export interface Stand {
   gemaakt: string;
   bron: 'live' | 'momentopname';
   versie: string;
   gebeurtenissen: Gebeurtenis[];
   taken: Taak[];
+  verslagen: Verslag[];
   laatjes: Laatje[];
   problemen: Probleem[];
   controle: Controle | null;

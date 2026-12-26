@@ -1,14 +1,16 @@
+import { existsSync } from 'node:fs';
 import { basename } from 'node:path/posix';
-import { maakGeheugen } from './bron/geheugen.ts';
+import { type Geheugen, maakGeheugen } from './bron/geheugen.ts';
 import { type Commit, commits, git, HOOFDTAK, werkmappen } from './bron/git.ts';
-import { maakLezer, vindLogboeken } from './bron/logboeken.ts';
+import { type AgentLog, maakLezer, vindLogboeken } from './bron/logboeken.ts';
 import { schoneTekst } from './bron/schoon.ts';
+import { leesVerslagen } from './bron/verslagen.ts';
 import { maakTaken } from './bron/taken.ts';
 import { GEEN_CONTROLE } from './kwaliteit/controle.ts';
 import { leesInhouden, maakMeter, meetBotsingen, meetProject, meetWerkmap, soortBoek } from './kwaliteit/meet.ts';
 import { werkBij } from './kwaliteit/register.ts';
 import { verdeel } from './laatjes.ts';
-import { type Boek, type Gebeurtenis, ONBEKEND, type Stand } from './typen.ts';
+import { type Boek, type Gebeurtenis, ONBEKEND, type Stand, type Taak, type Vondst } from './typen.ts';
 
 function maakBoeken(inhouden: Map<string, string>, graaf: Map<string, string[]>, geschiedenis: Commit[]): Boek[] {
   const perBestand = new Map<string, Commit[]>();
@@ -47,39 +49,65 @@ const uitHoofdversie = (geschiedenis: Commit[]): Gebeurtenis[] =>
     omschrijving: `In de hoofdversie: ${schoneTekst(onderwerp, 100)}`,
   }));
 
-/** Verzamelt steeds opnieuw de echte stand: logboeken, git, werkmappen en metingen. */
-export function maakVerzamelaar(project: string) {
-  const geheugen = maakGeheugen(project);
-  const mappen = werkmappen(project).map(({ pad }) => pad);
-  const hoofdmap = mappen[0] ?? project;
-  const leesLogs = maakLezer([project, hoofdmap, ...mappen]);
-  const meter = maakMeter(project);
+const MAX_ONTHOUDEN = 6000;
 
-  return async function verzamel(bron: Stand['bron'] = 'live'): Promise<Stand> {
-    const logs = vindLogboeken(hoofdmap);
+/** Bewaart wat uit bestanden en takken bleek, want dat is later niet meer terug te vinden. */
+function onthoud(geheugen: Geheugen, extra: Gebeurtenis[]): Gebeurtenis[] {
+  const eerder = geheugen.lees<Gebeurtenis[]>('gebeurtenissen', []);
+  const alles = new Map([...eerder, ...extra].map((gebeurtenis) => [gebeurtenis.id, gebeurtenis]));
+  if (alles.size > eerder.length) geheugen.bewaar('gebeurtenissen', [...alles.values()].slice(-MAX_ONTHOUDEN));
+  return [...alles.values()];
+}
+
+/** Verzamelt steeds opnieuw de echte stand: logboeken, git, werkmappen en metingen. */
+export function maakVerzamelaar(project: string, bron = process.env.HUISKAMER_LOGS) {
+  const geheugen = maakGeheugen(project);
+  const hoofdmap = werkmappen(project)[0]?.pad ?? project;
+  /** Hier staat de hoofdversie, met werk van de hoofdarchitect dat nog niet bewaard is. */
+  const meetmap = process.env.HUISKAMER_MAP ?? hoofdmap;
+  const wortels = [project, hoofdmap];
+  const leesLogs = maakLezer(wortels);
+  const meter = maakMeter(project);
+  let logs: AgentLog[] = [];
+
+  /** Meet het werk van elke agent in diens eigen werkmap. */
+  async function meetAgents(taken: Taak[], bekend: Set<string>) {
+    const vondsten: Vondst[] = [];
+    const gemeten = new Set<string>();
+    for (const taak of taken) {
+      const wortel = logs.find(({ agent }) => agent === taak.id)?.werkboom;
+      if (!wortel || !existsSync(wortel) || wortel === meetmap || taak.samengevoegd) continue;
+      gemeten.add(taak.id);
+      vondsten.push(...(await meetWerkmap(taak, wortel, meter, bekend)));
+    }
+    return { vondsten, gemeten };
+  }
+
+  async function verzamel(soort: Stand['bron'] = 'live'): Promise<Stand> {
+    logs = vindLogboeken(hoofdmap, bron).map((log) => (log.agent === 'hoofd' ? { ...log, werkboom: hoofdmap, tak: HOOFDTAK } : log));
+    for (const { werkboom } of logs) if (werkboom && !wortels.includes(werkboom)) wortels.push(werkboom);
     const uitLogs = leesLogs(logs);
     const { taken, extra } = maakTaken(project, logs, uitLogs, geheugen);
     const geschiedenis = commits(project, HOOFDTAK);
-    const inhouden = leesInhouden(project);
+    const inhouden = leesInhouden(meetmap);
     const { vondsten, graaf } = await meetProject(inhouden, meter);
-    const bekend = new Set(vondsten.map(({ id }) => id));
-    for (const taak of taken) {
-      const wortel = logs.find(({ agent }) => agent === taak.id)?.werkboom;
-      // Meet deze kamer zichzelf in een eigen werkmap, dan is die map al gemeten.
-      if (wortel && wortel !== project && !taak.samengevoegd) vondsten.push(...(await meetWerkmap(taak, wortel, meter, bekend)));
-    }
+    const bijAgents = await meetAgents(taken, new Set(vondsten.map(({ id }) => id)));
     const { controle, vondsten: gecontroleerd } = geheugen.lees('controle', GEEN_CONTROLE);
-    const uitslag = werkBij(project, [...vondsten, ...meetBotsingen(taken), ...gecontroleerd], controle, geheugen);
-    const perId = new Map([...uitHoofdversie(geschiedenis), ...uitLogs, ...extra].map((gebeurtenis) => [gebeurtenis.id, gebeurtenis]));
+    const nu = new Date().toISOString();
+    const alles = [...vondsten, ...bijAgents.vondsten, ...meetBotsingen(taken), ...gecontroleerd];
+    // De eigen tak van een agent komt als laatste: die weet wie een commit maakte.
+    const gebeurtenissen = [...uitHoofdversie(geschiedenis), ...uitLogs, ...onthoud(geheugen, extra)];
     return {
-      gemaakt: new Date().toISOString(),
-      bron,
+      gemaakt: nu,
+      bron: soort,
       versie: git(project, 'rev-parse', '--short', HOOFDTAK).trim(),
-      gebeurtenissen: [...perId.values()].sort((a, b) => a.tijd.localeCompare(b.tijd)),
+      gebeurtenissen: [...new Map(gebeurtenissen.map((g) => [g.id, g])).values()].sort((a, b) => a.tijd.localeCompare(b.tijd)),
       taken,
+      verslagen: leesVerslagen(hoofdmap, [...new Set(taken.map(({ rol }) => rol))]),
       laatjes: verdeel(maakBoeken(inhouden, graaf, geschiedenis)),
       controle,
-      ...uitslag,
+      ...werkBij(project, meetmap, alles, controle, geheugen, bijAgents.gemeten, nu),
     };
-  };
+  }
+  return { verzamel, geheugen, meetmap, logs: () => logs };
 }

@@ -2,8 +2,13 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 import type { Stand } from './typen.ts';
 
+export interface Scherm {
+  script: string;
+  stijl: string;
+}
+
 /** Bouwt het scherm in het geheugen tot één script en één stijl. Er komt niets in `dist`. */
-export async function bouwScherm(): Promise<{ script: string; stijl: string }> {
+export async function bouwScherm(): Promise<Scherm> {
   const uitkomst = await build({
     configFile: false,
     publicDir: false,
@@ -25,20 +30,35 @@ export async function bouwScherm(): Promise<{ script: string; stijl: string }> {
 /** JSON in een pagina mag geen `</script>` bevatten. */
 const inPagina = (inhoud: unknown) => JSON.stringify(inhoud).replace(/</g, '\\u003c');
 
-export function maakPagina({ script, stijl }: { script: string; stijl: string }, stand: Stand): string {
+/** De pagina mag niets van buiten laden, ook niet per ongeluk. */
+const BELEID = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'";
+
+export function maakPagina({ script, stijl }: Scherm, stand: Stand): string {
   return `<!doctype html>
 <html lang="nl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="${BELEID}">
 <meta name="referrer" content="no-referrer">
 <title>Huiskamer OVisual</title>
+<meta name="claude:search"
+  content="Interactieve huiskamer die laat zien hoe ver het werk aan OVisual is: wie waaraan werkt, wat klaar is en wat nog rommelig is.">
 <style>${stijl}</style>
 </head>
 <body>
 <main>
 <h1 hidden>Huiskamer OVisual</h1>
 <svg id="kamer" xmlns="http://www.w3.org/2000/svg" aria-label="De huiskamer met agents, kast en vertrekbord"></svg>
+<section class="kaart" id="doen" hidden><h2>Zelf iets doen</h2>
+<p><button type="button" data-actie="controle">Draai alle controles</button>
+<button type="button" data-actie="toetsen">Draai de tests</button>
+<button type="button" data-actie="meten">Meet opnieuw</button></p><p id="melding" role="status"></p>
+<form id="verzoek"><label for="verzoektekst">Verzoek aan de hoofdarchitect</label>
+<textarea id="verzoektekst" maxlength="500" rows="3" required></textarea>
+<p class="leeg">Dit legt een briefje neer. De hoofdarchitect leest het; een agent begint er niet vanzelf aan.</p>
+<button>Leg het briefje neer</button></form><ul id="briefjes"></ul></section>
+<section class="kaart"><h2>Hoe opgeruimd is de code?</h2><div id="grafiek"></div></section>
 <section class="kaart"><h2>Dagboek</h2><ol id="dagboek"></ol></section>
 </main>
 <div class="balk"><div>

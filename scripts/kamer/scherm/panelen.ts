@@ -1,13 +1,16 @@
 import { laatjeVan } from '../laatjes.ts';
 import { klokTijd, rommelOp, type Werkstand } from '../logica/status.ts';
 import { naambord, uiterlijkVan } from '../tekening/rollen.ts';
-import { type Boek, ONBEKEND, type Probleem, type Stand, type Taak } from '../typen.ts';
+import { type Boek, type Gebeurtenis, ONBEKEND, type Probleem, type Stand, type Taak } from '../typen.ts';
 import { blok, datum, feiten, lijst, meer, pad, probleemKort, ROMMELNAAM, veilig, wie } from './onderdelen.ts';
+import { vertelling } from './vertelling.ts';
 
 export interface Paneel {
   kop: string;
   inhoud: string;
 }
+/** `agent`: bekijk diens eigen versie in plaats van de hoofdversie. */
+export type Knoppen = (bestand: string, agent?: string) => string;
 const MAX = 12;
 
 const uitslag = ({ geslaagd, mislukt }: { geslaagd: number; mislukt: number }) => `${geslaagd} geslaagd, ${mislukt} mislukt`;
@@ -29,61 +32,49 @@ function toetsregels(stand: Stand, taak: Taak, moment: number): string[] {
     });
 }
 
-export function agentPaneel(stand: Stand, werk: Werkstand, moment: number): Paneel {
+const zonderKop = (zin: string) => zin.replace('Werk bewaard: ', '');
+
+function werkblokken(taak: Taak, eigen: Gebeurtenis[], moment: number, knoppen: Knoppen): string {
+  const bestanden = taak.wijzigingen.filter(({ tijd }) => Date.parse(tijd) <= moment).sort((a, b) => b.tijd.localeCompare(a.tijd));
+  const commits = eigen.filter(({ soort }) => soort === 'commit').reverse();
+  const regels = bestanden.slice(0, MAX).map(({ pad: bestand, soort, regels: aantal, bewaard }) => {
+    const stand = `${soort}, ${aantal} regels${bewaard ? '' : ', nog niet bewaard'}`;
+    return `${pad(bestand)} <small>${stand}</small>${knoppen(bestand, taak.id)}`;
+  });
+  const bewaard = commits.slice(0, 8).map(({ tijd, omschrijving }) => `${klokTijd(tijd)} ${veilig(zonderKop(omschrijving))}`);
+  return (
+    blok('Veranderde bestanden', lijst(regels, 'Nog geen.') + meer(bestanden.length, MAX)) +
+    blok('Bewaard werk', lijst(bewaard, 'Nog niets bewaard.'))
+  );
+}
+
+export function agentPaneel(stand: Stand, werk: Werkstand, moment: number, knoppen: Knoppen): Paneel {
   const { taak, rol } = werk;
   const eigen = stand.gebeurtenissen.filter(({ agent, tijd }) => agent === taak.id && Date.parse(tijd) <= moment);
   const rommel = rommelOp(stand, moment);
   const samen = rommel.filter(({ soort, bestand }) => soort === 'botsing' && taak.wijzigingen.some((w) => w.pad === bestand));
-  const bestanden = taak.wijzigingen.filter(({ tijd }) => Date.parse(tijd) <= moment).sort((a, b) => b.tijd.localeCompare(a.tijd));
-  const commits = eigen.filter(({ soort }) => soort === 'commit').reverse();
-  const klaar = stand.taken.filter((t) => t.rol === rol && t.klaar);
+  const klaar = stand.taken.filter((t) => t.rol === rol && t.klaar).map(({ omschrijving }) => veilig(omschrijving));
   const eigenRommel = rommel.filter((p) => p.rol === rol);
+  const laatste = eigen
+    .slice(-8)
+    .reverse()
+    .map(({ tijd, omschrijving }) => `${klokTijd(tijd)} ${veilig(omschrijving)}`);
+  const rommellijst = lijst(eigenRommel.slice(0, MAX).map(probleemKort), 'Geen gemeten.') + meer(eigenRommel.length, MAX);
+  const kern: [string, string][] = [
+    ['Taak', taak.omschrijving],
+    ['Nu', werk.zin],
+    ['Laatste teken', datum(werk.laatst)],
+    ['Op het bord', werk.bord],
+  ];
   return {
     kop: naambord(rol),
     inhoud: `<p class="taak"><i style="background:${uiterlijkVan(rol).kleur}"></i>${veilig(uiterlijkVan(rol).vak)}</p>
-      ${feiten([
-        ['Taak', taak.omschrijving],
-        ['Nu', werk.zin],
-        ['Laatste teken', datum(werk.laatst)],
-        ['Op het bord', werk.bord],
-      ])}
-      ${blok(
-        'Veranderde bestanden',
-        lijst(
-          bestanden
-            .slice(0, MAX)
-            .map((w) => `${pad(w.pad)} <small>${w.soort}, ${w.regels} regels${w.bewaard ? '' : ', nog niet bewaard'}</small>`),
-          'Nog geen.',
-        ) + meer(bestanden.length, MAX),
-      )}
-      ${blok(
-        'Bewaard werk',
-        lijst(
-          commits.slice(0, 8).map((c) => `${klokTijd(c.tijd)} ${veilig(c.omschrijving.replace('Werk bewaard: ', ''))}`),
-          'Nog niets bewaard.',
-        ),
-      )}
+      ${vertelling(stand, rol, moment)}
+      <details class="techniek"><summary>Voor ontwikkelaars</summary>${feiten(kern)}${werkblokken(taak, eigen, moment, knoppen)}
       ${blok('Controles', lijst(toetsregels(stand, taak, moment), 'Nog geen controle gezien.'))}
-      ${blok('Rommel in het eigen werk', lijst(eigenRommel.slice(0, MAX).map(probleemKort), 'Geen gemeten.') +
-        meer(eigenRommel.length, MAX))}
+      ${blok('Rommel in het eigen werk', rommellijst)}
       ${blok('Let op bij samenvoegen', lijst(samen.map(probleemKort), 'Niemand anders werkt in dezelfde bestanden.'))}
-      ${blok(
-        'Afgeronde taken',
-        lijst(
-          klaar.map((t) => veilig(t.omschrijving)),
-          'Nog geen.',
-        ),
-      )}
-      ${blok(
-        'Laatste handelingen',
-        lijst(
-          eigen
-            .slice(-8)
-            .reverse()
-            .map((g) => `${klokTijd(g.tijd)} ${veilig(g.omschrijving)}`),
-          'Geen.',
-        ),
-      )}`,
+      ${blok('Afgeronde taken', lijst(klaar, 'Nog geen.'))}${blok('Laatste handelingen', lijst(laatste, 'Geen.'))}</details>`,
   };
 }
 
@@ -109,7 +100,7 @@ function boekregel(boek: Boek, stand: Stand, rommel: Probleem[], extra: string):
 }
 const kort = (bestand: string) => bestand.split('/').at(-1)!;
 
-export function laatjePaneel(stand: Stand, naam: string, moment: number, knoppen: (bestand: string) => string): Paneel {
+export function laatjePaneel(stand: Stand, naam: string, moment: number, knoppen: Knoppen): Paneel {
   const laatje = stand.laatjes.find((l) => l.naam === naam)!;
   const rommel = rommelOp(stand, moment).filter(({ bestand }) => laatjeVan(bestand) === naam);
   const [code, rest] = [laatje.boeken.filter(({ soort }) => soort === 'code'), laatje.boeken.filter(({ soort }) => soort !== 'code')];
@@ -130,7 +121,7 @@ export function laatjePaneel(stand: Stand, naam: string, moment: number, knoppen
   };
 }
 
-export function rommelPaneel(problemen: Probleem[], knoppen: (bestand: string) => string): Paneel {
+export function rommelPaneel(problemen: Probleem[], knoppen: Knoppen): Paneel {
   const [eerste] = problemen;
   const kop = eerste ? ROMMELNAAM[eerste.soort] : 'Opgeruimd';
   return {

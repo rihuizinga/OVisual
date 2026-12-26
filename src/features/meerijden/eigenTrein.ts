@@ -1,8 +1,8 @@
 import type * as THREE from 'three';
 import { zetGloed } from '@/lib/3d/licht/lampen';
 import type { PadPlek } from '@/lib/3d/spoor/spoorpad';
-import { laadTrein } from '@/lib/3d/trein/bouwTrein';
-import { bouwTreinwereld, type Treinwereld } from '@/lib/3d/trein/treinwereld';
+import type { Treinwereld } from '@/lib/3d/trein/treinwereld';
+import { laadTreinwereld } from '@/lib/3d/trein/voorwerk';
 import type { TreinOpPerron } from '@/services/ov/types';
 import { kiesRaamplek, type Raamplek } from './raamplek';
 
@@ -49,9 +49,8 @@ export function maakEigenTrein(scene: THREE.Scene) {
     /** Zitplaats waar je uit het raam kijkt; null zolang de trein er niet is. */
     raamplek: () => raamplek,
     async laad(gemeld: TreinOpPerron) {
-      const geladen = await laadTrein(gemeld);
-      if (!geladen || gestopt) return false;
-      trein = bouwTreinwereld(geladen);
+      trein = await laadTreinwereld(gemeld, {}, () => !gestopt);
+      if (!trein) return false;
       raamplek = kiesRaamplek(trein.lokaal.zitplekken, trein.lengte);
       zetGloed(trein.groep, lampen);
       if (halte) trein.zetScherm(halte);

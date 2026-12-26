@@ -8,8 +8,8 @@ import { FILMKLEUR } from './filmkleur';
 import { maakScherpte } from './scherpte';
 
 const BEWEGING_MS = 33;
-/** Schaduwen kosten bijna een heel extra beeld; tien keer per seconde is genoeg. */
-const SCHADUW_MS = 100;
+/** Schaduwen kosten bijna een heel extra beeld: tien keer per seconde is genoeg, en op een trager toestel vijf keer. */
+const [SCHADUW_MS, SCHADUW_TRAAG_MS] = [100, 200];
 
 interface Opzet {
   renderer: THREE.WebGLRenderer;
@@ -32,15 +32,26 @@ export function maakGloed(): UnrealBloomPass {
   return gloed;
 }
 
+/**
+ * Alleen het vel waar de wereld op getekend wordt, heeft gladde randen en diepte nodig. Het tweede vel is voor de
+ * nabewerking; op een telefoon scheelt dat tientallen megabytes. Klopt zolang een even aantal stappen de vellen omwisselt.
+ */
+export function zonderRandglad(vel: THREE.WebGLRenderTarget) {
+  vel.samples = 0;
+  vel.depthBuffer = false;
+}
+
 /** Tekent alleen als er iets verandert, dat spaart de batterij. */
 export function maakTekenaar({ renderer, scene, camera, vooraf, beweegt }: Opzet) {
   const beeld = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+  zonderRandglad(beeld.writeBuffer);
   beeld.addPass(new RenderPass(scene, camera));
   beeld.addPass(maakGloed());
   beeld.addPass(new OutputPass());
   beeld.addPass(new ShaderPass(FILMKLEUR));
 
-  const meetScherpte = maakScherpte(renderer.getPixelRatio());
+  const scherpst = renderer.getPixelRatio();
+  const meetScherpte = maakScherpte(scherpst);
   renderer.shadowMap.autoUpdate = false;
   let laatsteSchaduw = 0;
   let gevraagd = 0;
@@ -51,12 +62,13 @@ export function maakTekenaar({ renderer, scene, camera, vooraf, beweegt }: Opzet
     const nu = performance.now();
     const gaatDoor = beweegt();
     // Het laatste beeld blijft staan, dus dat krijgt altijd de juiste schaduw.
-    if (!gaatDoor || nu - laatsteSchaduw > SCHADUW_MS) {
+    if (!gaatDoor || nu - laatsteSchaduw > (renderer.getPixelRatio() < scherpst ? SCHADUW_TRAAG_MS : SCHADUW_MS)) {
       renderer.shadowMap.needsUpdate = true;
       laatsteSchaduw = nu;
     }
     beeld.render();
-    const scherpte = gaatDoor ? meetScherpte(nu) : null;
+    // Is het volgende beeld nu al gevraagd, dan loopt het onafgebroken door.
+    const scherpte = gaatDoor ? meetScherpte(nu, gevraagd !== 0) : null;
     if (scherpte) {
       renderer.setPixelRatio(scherpte);
       beeld.setPixelRatio(scherpte);

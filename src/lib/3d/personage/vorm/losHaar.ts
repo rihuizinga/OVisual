@@ -30,7 +30,9 @@ function dreads(bouw: Bouwsel) {
         const y = meng(van, tot, t);
         // Onder het breedste punt van het hoofd hangt de streng recht naar beneden.
         const schedel = tast(SCHEDELVELD, [0, Math.max(y, HOOFD[1] - 0.005), 0.012], [rx, 0, rz], 0.17);
-        const ver = schedel + meng(-0.006, 0.007 + laag * 0.011, glij(0, 0.3, t));
+        // De punten vallen over een kraag heen in plaats van erin.
+        const overKraag = 0.024 * glij(1.6, 1.49, y);
+        const ver = schedel + meng(-0.006, 0.007 + laag * 0.011, glij(0, 0.3, t)) + overKraag;
         const slinger = 0.004 * Math.sin(t * 9 + eigen * 5);
         return [rx * ver + slinger * rz, y, 0.012 + rz * ver - slinger * rx];
       };

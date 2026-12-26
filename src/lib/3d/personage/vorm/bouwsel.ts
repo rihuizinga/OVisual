@@ -77,10 +77,15 @@ function heleDelen(gewicht: Gewicht): number[] {
   return delen;
 }
 
-/** Welke rijen of kolommen een grovere lap overhoudt; `rand` telt vanaf het eind en blijft heel, zodat zomen dicht blijven. */
-function grover(aantal: number, rand: number): number[] {
-  const stap = aantal < 6 ? 1 : aantal < 16 ? 2 : 3;
-  return Array.from({ length: aantal + 1 }, (_, i) => i).filter((i) => i % stap === 0 || i > aantal - rand);
+/**
+ * Welke rijen of kolommen een grovere lap overhoudt. `eind` en `begin` zijn randen die heel blijven: daar slaat een zoom om, en
+ * zonder die rij zakt de stof naar binnen. Rondom doen voor, achter en beide schouders altijd mee, anders steekt een trui door de jas.
+ */
+function grover(aantal: number, eind: number, begin = 1, half = 16): number[] {
+  const delen = aantal < 6 ? aantal : aantal < half ? Math.ceil(aantal / 2) : 4 * Math.round(aantal / 11);
+  const stap = aantal < half ? Math.ceil(aantal / delen) : aantal / delen;
+  const vast = new Set(Array.from({ length: delen + 1 }, (_, k) => Math.min(aantal, Math.round(k * stap))));
+  return Array.from({ length: aantal + 1 }, (_, i) => i).filter((i) => i < begin || vast.has(i) || i > aantal - eind);
 }
 
 /** Driehoeken tussen de gekozen rijen en kolommen van een rooster. */
@@ -130,7 +135,10 @@ export class Bouwsel {
     const omgekeerd = buitenom(plekken, los, plat ?? false) === keer;
     const index = omgekeerd ? weefsel(alle(rijen), alle(kolommen), kolommen + 1, true) : los;
     const begin = this.plek.length / 3;
-    for (const i of weefsel(grover(rijen, 2), grover(kolommen, 1), kolommen + 1, omgekeerd)) this.grof.push(begin + i);
+    const lang = rijen > 18;
+    const rij = grover(rijen, lang ? 3 : 2, 1, lang ? 99 : 16);
+    const kolom = plat && kolommen > 18 ? grover(kolommen, 2, 2) : grover(kolommen, 1);
+    for (const i of weefsel(rij, kolom, kolommen + 1, omgekeerd)) this.grof.push(begin + i);
     this.werkAf(plekken, uvs, index, afwerking);
   }
 

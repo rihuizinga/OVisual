@@ -64,3 +64,19 @@ test('uit een bodywarmer komen de mouwen van de trui, uit een regenjas niet', ()
   expect(mouw('bodywarmer')).not.toBe(0);
   expect(mouw('regenjas')).toBe(0);
 });
+
+test('een jas met minder driehoeken houdt een hele zoom, zonder rafels', () => {
+  const jassen = ['jack', 'winterjas', 'mantel', 'blazer', 'uniform', 'regenjas', 'bodywarmer', 'hesje'];
+  for (const naam of [...jassen.map((j) => `jas:${j}`), 'boven:trui', 'boven:hoodie']) {
+    const vorm = onderdeel(naam);
+    const plek = vorm.attributes.position!;
+    const { grof } = vorm.userData as { grof: Uint32Array };
+    // Hoe breed de stof is op de laatste centimeter, aan de buitenkant.
+    const zoom = (hoeken: Iterable<number>) => {
+      const lijst = [...hoeken];
+      const laag = lijst.reduce((min, i) => Math.min(min, plek.getY(i)), 9);
+      return lijst.reduce((max, i) => (plek.getY(i) < laag + 0.01 ? Math.max(max, Math.abs(plek.getX(i))) : max), 0);
+    };
+    expect(Math.abs(zoom(grof) - zoom(vorm.index!.array)), naam).toBeLessThan(0.0015);
+  }
+}, 60_000);

@@ -8,7 +8,8 @@ import { isBegaanbaar, type Ding } from './plaats';
  * zo diep als getekend, anders kun je er niet voor staan om te gaan zitten.
  */
 const MAAT: Record<Ding['soort'], readonly [breed: number, diep: number, hoog: number]> = {
-  boom: [0.4, 0.4, 3], lantaarn: [0.28, 0.28, 5], bank: [1.95, 0.62, 0.95], fietsenrek: [3.5, 1.9, 1.1],
+  boom: [0.4, 0.4, 3], lantaarn: [0.28, 0.28, 5], pleinlantaarn: [0.68, 0.68, 6],
+  bank: [1.95, 0.62, 0.95], fietsenrek: [3.5, 1.9, 1.1],
   afvalbak: [0.5, 0.5, 1.1], bloembak: [2.2, 0.8, 1.2], paaltje: [0.16, 0.16, 0.95],
 };
 /** Zoveel ruimte moet er ernaast zijn om erlangs te kunnen. */

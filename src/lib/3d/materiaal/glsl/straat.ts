@@ -8,6 +8,8 @@ export const STRAAT = `
   Vloer klinker(vec2 q, vec2 maat, vec2 cel, vec2 p, bool grijs, vec2 pix) {
     float z = zicht(maat.y * 1.5, pix), n = mix(0.5, vhash(cel), z), n2 = mix(0.5, vhash(cel + 17.0), z);
     vec3 kleur = grijs ? mix(vec3(0.135, 0.130, 0.125), vec3(0.205, 0.195, 0.182), n) : bakkleur(n, n2);
+    // Van ver smelten rode, paarse en gele stenen samen tot bruin.
+    if (!grijs) kleur = mix(kleur, vec3(0.163, 0.119, 0.093), 0.3 * (1.0 - z));
     Vloer v = Vloer(kleur, vec2(0.0), 0.84, 0.0, 0.0);
     v.voeg = voegen(q, maat, 0.0024, pix, v.helling);
     v.helling += (vec2(n2, n) - 0.5) * 0.05 * z;
@@ -15,7 +17,8 @@ export const STRAAT = `
     v.kleur = mix(v.kleur, vec3(0.085, 0.072, 0.056), v.voeg * 0.85);
     // Elke pallet stenen is iets anders, en waar veel gelopen wordt slijt het lichter. Dat zie je ook van ver.
     float partij = korrel(p + 60.0, 1.9, pix) - 0.5, streek = korrel(p * vec2(1.0, 0.45) + 15.0, 7.0, pix) - 0.5;
-    v.kleur *= 1.0 + 0.28 * partij + 0.18 * streek;
+    float plekje = korrel(p + 33.0, 0.6, pix) - 0.5;
+    v.kleur *= 1.0 + 0.28 * partij + 0.18 * streek + 0.22 * plekje;
     v.kleur = mix(v.kleur, vec3(dot(v.kleur, vec3(0.3, 0.59, 0.11))) * vec3(1.05, 1.0, 0.93), clamp(0.2 - 0.4 * partij, 0.0, 0.4));
     v.ruw = mix(v.ruw, 0.98, v.voeg);
     v.diep = v.voeg * 0.7 + 0.3 * n;
@@ -34,6 +37,14 @@ export const STRAAT = `
     Vloer v = klinker(q, vec2(N * B, B), cel, p, grijs, vec2(length(pix) * 0.75));
     if (!ligt) v.helling = v.helling.yx;
     v.helling = vec2(v.helling.x - v.helling.y, v.helling.x + v.helling.y) * 0.70711;
+    return v;
+  }
+  /** Keperverband op een groot plein: in vakken van twaalf bij negen meter, om en om een kwartslag gedraaid. */
+  Vloer pleinkeper(vec2 p, vec2 pix) {
+    vec2 vak = floor(p / vec2(12.0, 9.0));
+    if (mod(vak.x + vak.y, 2.0) < 0.5) return keper(p, 0.052, 4.0, false, pix);
+    Vloer v = keper(vec2(-p.y, p.x), 0.052, 4.0, false, pix.yx);
+    v.helling = vec2(v.helling.y, -v.helling.x);
     return v;
   }
   Vloer halfsteens(vec2 p, vec2 maat, vec2 pix) {

@@ -9,7 +9,7 @@ import type { Buitenspullen, Spulsoort } from './typen';
 
 /** Iets dat rechtop staat. De voorkant kijkt naar `hoek`: 0 is noord, met de klok mee, in radialen. */
 export interface Ding {
-  soort: Exclude<Spulsoort, 'kolk' | 'putdeksel'>;
+  soort: Exclude<Spulsoort, 'kolk' | 'putdeksel'> | 'pleinlantaarn';
   x: number;
   y: number;
   z: number;
@@ -60,7 +60,9 @@ export function zetNeer(spullen: Buitenspullen, midden: Coordinaat, zoek: Zoeker
     const ruimte = MINSTENS[soort];
     if (ruimte && dingen.some((ding) => ding.soort === soort && Math.hypot(ding.x - x, ding.z - z) < ruimte)) continue;
     const y = PEILHOOGTE[deel.peil] + (deel.brug ? BRUG_HOGER : 0);
-    dingen.push({ soort, x, y, z, hoek: kijkrichting(soort, plek, deel, zoek), hard: isHard(deel.soort) });
+    // Op een bekend plein staan de klassieke lantaarns met drie armen.
+    const model = soort === 'lantaarn' && deel.kleur ? 'pleinlantaarn' : soort;
+    dingen.push({ soort: model, x, y, z, hoek: kijkrichting(soort, plek, deel, zoek), hard: isHard(deel.soort) });
   }
   return dingen;
 }

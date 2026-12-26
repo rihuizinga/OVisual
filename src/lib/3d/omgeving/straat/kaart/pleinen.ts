@@ -10,7 +10,7 @@ type Kleur = NonNullable<Gronddeel['kleur']>;
  * De Markt in Delft. De kaart kent elke baan klinkers, maar niet de kleur. De verhouding tussen zand en baan is gemeten op de
  * luchtfoto's van 2021 en 2024, toen er geen kramen stonden; hoe licht het geheel is, past bij onze andere straten.
  */
-const [ZAND, BAAN, CIRKEL]: Kleur[] = [[0.205, 0.176, 0.143], [0.146, 0.13, 0.115], [0.3, 0.305, 0.3]];
+const [ZAND, BAAN, CIRKEL]: Kleur[] = [[0.196, 0.176, 0.149], [0.141, 0.13, 0.118], [0.3, 0.305, 0.3]];
 /** Een baan is 2,2 meter breed en minstens 14 meter lang. */
 const [SMALST_M, BREEDST_M, KORTST_M] = [1.9, 2.5, 14];
 const CIRKEL_M = 5;
@@ -28,7 +28,7 @@ function opMarkt(deel: Gronddeel): Gronddeel {
   const breedte = maat / lengte;
   if (deel.soort.startsWith('klinker')) {
     const isBaan = lengte > KORTST_M && breedte > SMALST_M && breedte < BREEDST_M;
-    return { ...deel, kleur: isBaan ? BAAN : ZAND };
+    return isBaan ? { ...deel, kleur: BAAN } : { ...deel, soort: 'pleinkeper', kleur: ZAND };
   }
   if (deel.soort === 'natuursteen' && lengte < CIRKEL_M && breedte > lengte / 2) return { ...deel, kleur: CIRKEL };
   // Kleine lichte tegels, op vaste afstand tussen de banen.

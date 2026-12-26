@@ -124,7 +124,7 @@ export async function toon(canvas: HTMLCanvasElement) {
     toneel.zetHemel(sfeer);
     toneel.zetLicht(sfeer, false);
     gebouwen.zetLampen(sfeer.lampen);
-    straat?.spullen.zetLampen(sfeer.lampen);
+    for (const lampen of [straat?.spullen, ver]) lampen?.zetLampen(sfeer.lampen);
   };
   zetTijd(Number(tekst('uur', '12')), tekst('weer', 'droog'));
   const kijk = (van: THREE.Vector3, doel: THREE.Vector3) => {

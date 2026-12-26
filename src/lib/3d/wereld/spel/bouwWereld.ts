@@ -143,7 +143,7 @@ function zetNeer(
   const klank = bewaar(maakKlank(station, { mijn: () => halte.mijn(), treinen: () => halte.treinen() }));
   const afval = maakAfval();
   const halte: Halte = bewaar(zetHalte(station, gegevens, klank, afval, { bijBericht, haalTrein, loop }));
-  const metTreinen: Ruimte = { dicht: (x, y, z) => ruimte.dicht(x, y, z) || halte.dicht(x, y, z) };
+  const metTreinen: Ruimte = { dicht: (x, y, z) => ruimte.dicht(x, y, z) || halte.dicht(x, y, z), precies: () => halte.binnen() };
   const zetLampen = (trein: number, buiten: number) => void [halte.zetLampen(trein), fiets.zetLicht(buiten)];
   const hemel = maakHemel({ toneel, aarde, station, plattegrond: gegevens.plattegrond, zetLampen });
   const piano = wereld.piano ? bewaar(maakPiano({ piano: wereld.piano, speler, geluid: klank.piano, bijBericht })) : null;

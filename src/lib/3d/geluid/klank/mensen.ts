@@ -42,6 +42,8 @@ export function geroezemoes(rate: number, praters: number, sec = 9): Golf {
 
 const LOOPKLANK: Record<Ondergrond, { hak: number; tik: number; tikHz: number; bonk: number; na: number; korrel?: number }> = {
   steen: { hak: 900, tik: 0.5, tikHz: 2100, bonk: 0.7, na: 0.014 },
+  // Kleine stenen met zand ertussen: korter en holler dan een plaat, en het knispert een beetje.
+  klinker: { hak: 1050, tik: 0.6, tikHz: 2350, bonk: 0.6, na: 0.016, korrel: 0.22 },
   tegel: { hak: 1300, tik: 0.7, tikHz: 2700, bonk: 0.5, na: 0.018 },
   metaal: { hak: 700, tik: 0.6, tikHz: 1700, bonk: 0.8, na: 0.03 },
   tapijt: { hak: 380, tik: 0.12, tikHz: 1000, bonk: 0.9, na: 0.012 },

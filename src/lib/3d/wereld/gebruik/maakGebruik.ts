@@ -104,9 +104,11 @@ function maakKeuze({ dingen, speler, navigatie, zichtbaar }: Required<Pick<Opzet
       rustig = speler.bezig() === 'lopen' && !speler.onderweg() && snelheid <= RENT_MS;
       if (speler.bezig() === 'zitten') return void ([ding, gekozen] = [dingen().find(({ id }) => id === OPSTAAN) ?? null, false]);
       const loopt = speler.bezig() === 'lopen';
-      // Een ding kan verdwijnen of andere knoppen krijgen, zoals het rek waar je net een fiets uit huurde.
+      // Wat er niet meer is, zoals opstaan als je al staat, laat je los.
+      // Een ding kan ook andere knoppen krijgen, zoals het rek waar je net een fiets uit huurde.
       const zelfde = gekozen && ding ? dingen().find(({ id }) => id === ding?.id) : undefined;
-      if (loopt && zelfde && (speler.onderweg() || plat(speler.stand(), zelfde.plek()) < LOS_M)) return void (ding = zelfde);
+      const dichtbij = zelfde && plat(speler.stand(), zelfde.plek()) < LOS_M;
+      if (loopt && gekozen && ding && (speler.onderweg() || dichtbij)) return void (ding = zelfde ?? ding);
       gekozen = false;
       ding = rustig ? kiesDing(dingen(), speler.stand(), navigatie, ding?.id ?? null) : null;
     },

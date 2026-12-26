@@ -9,6 +9,8 @@ const RAND_M = 2;
 /** Waar muren, vloeren en plafonds zitten. Zo weet de camera waar hij niet doorheen mag. */
 export interface Ruimte {
   dicht: (x: number, y: number, z: number) => boolean;
+  /** Zijn de wanden hier dun en precies, zoals in een trein? Dan kijkt de camera nergens even doorheen. */
+  precies?: () => boolean;
 }
 
 export const OPEN_LUCHT: Ruimte = { dicht: () => false };

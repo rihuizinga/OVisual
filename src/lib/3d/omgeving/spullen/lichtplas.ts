@@ -7,6 +7,8 @@ import { zoekOever, type Ding } from './plaats';
 const STRAAL_M = 11;
 /** De kop hangt een stukje voor de paal. */
 const VOOR_M = 0.9;
+/** Een lantaarn met drie armen op een plein geeft rondom licht, en zoveel keer zo ver. */
+const PLEIN_KEER = 1.9;
 /** Net boven de stoep, en boven een brug. */
 const HOGER_M = 0.03;
 const FELHEID = 4.5;
@@ -14,6 +16,12 @@ const FELHEID = 4.5;
 const LAMP_HOOG_M = 5.1;
 /** Water ligt dieper en is donker: daar zie je alleen een zweem. */
 const OP_WATER = 0.1;
+
+/** Licht dat vermenigvuldigt wat er al ligt. */
+export const GRONDLICHT = {
+  transparent: true, depthWrite: false,
+  blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor,
+} as const;
 
 const VERTEX = `
   attribute vec3 oever;
@@ -62,17 +70,18 @@ const FRAGMENT = `
  */
 export function maakLichtplassen(lantaarns: readonly Ding[], zoek: Zoeker) {
   const materiaal = new THREE.ShaderMaterial({
-    uniforms: { sterkte: { value: 0 }, nat: NAT }, vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false,
-    blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor,
+    uniforms: { sterkte: { value: 0 }, nat: NAT }, vertexShader: VERTEX, fragmentShader: FRAGMENT, ...GRONDLICHT,
   });
   const vorm = new THREE.PlaneGeometry(STRAAL_M * 2, STRAAL_M * 2).rotateX(-Math.PI / 2);
   const plassen = new THREE.InstancedMesh(vorm, materiaal, lantaarns.length);
   const stand = new THREE.Matrix4();
   const oevers = new THREE.InstancedBufferAttribute(new Float32Array(lantaarns.length * 3), 3);
-  lantaarns.forEach(({ x, y, z, hoek }, i) => {
-    const [middenX, middenZ] = [x + Math.sin(hoek) * VOOR_M, z - Math.cos(hoek) * VOOR_M];
-    plassen.setMatrixAt(i, stand.makeTranslation(middenX, Math.max(0, y) + HOGER_M, middenZ));
-    oevers.setXYZ(i, ...(zoekOever([middenX, middenZ], zoek, STRAAL_M) ?? [0, 0, 1] as const));
+  lantaarns.forEach(({ soort, x, y, z, hoek }, i) => {
+    const [voor, keer] = soort === 'pleinlantaarn' ? [0, PLEIN_KEER] : [VOOR_M, 1];
+    const [middenX, middenZ] = [x + Math.sin(hoek) * voor, z - Math.cos(hoek) * voor];
+    plassen.setMatrixAt(i, stand.makeScale(keer, 1, keer).setPosition(middenX, Math.max(0, y) + HOGER_M, middenZ));
+    const [nx, nz, ver] = zoekOever([middenX, middenZ], zoek, STRAAL_M * keer) ?? [0, 0, keer];
+    oevers.setXYZ(i, nx, nz, ver / keer);
   });
   vorm.setAttribute('oever', oevers);
   plassen.visible = false;

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { symlinkSync } from 'node:fs';
-import { createServer, request } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { request } from 'node:http';
+import { type AddressInfo, createServer } from 'node:net';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { maakBalie } from '../balie.ts';
@@ -13,19 +13,19 @@ const BAK = 'src/lib/3d/trein/bak.ts';
 const proef = maakProefproject();
 let balie: ReturnType<typeof maakBalie>;
 let gestart = 0;
-let POORT = 0;
+let poort = 0;
 
-/** Laat het systeem een vrije poort kiezen, zodat andere proeven op deze computer niet in de weg zitten. */
+/** Een vaste poort kan bezet zijn door een proefpagina van een ander. */
 const vrijePoort = () =>
   new Promise<number>((klaar) => {
-    const even = createServer().listen(0, '127.0.0.1', () => {
-      const { port } = even.address() as AddressInfo;
-      even.close(() => klaar(port));
+    const proefpoort = createServer().listen(0, '127.0.0.1', () => {
+      const { port } = proefpoort.address() as AddressInfo;
+      proefpoort.close(() => klaar(port));
     });
   });
 
 beforeAll(async () => {
-  POORT = await vrijePoort();
+  poort = await vrijePoort();
   proef.handeling('Edit', { file_path: `${proef.werkmap}/${BAK}` });
   proef.schrijf(BAK, 'export const bak = 9;\n');
   proef.schrijf('.env', 'GEHEIM=ook-niet\n');
@@ -36,7 +36,7 @@ beforeAll(async () => {
   const kamer = proef.kamer();
   const eerste = await kamer.verzamel();
   balie = maakBalie({
-    poort: POORT,
+    poort,
     eerste,
     scherm: { script: '', stijl: '' },
     inzage: maakInzage(proef.project, kamer.meetmap, () => eerste, kamer.logs),
@@ -53,7 +53,7 @@ afterAll(() => {
 /** Met `node:http`, want `fetch` laat je geen valse Host sturen. */
 function vraag(path: string, headers: Record<string, string> = {}, method = 'GET', lijf = ''): Promise<[number, string]> {
   return new Promise((klaar, fout) => {
-    const verzoek = request({ host: '127.0.0.1', port: POORT, path, method, headers }, (uit) => {
+    const verzoek = request({ host: '127.0.0.1', port: poort, path, method, headers }, (uit) => {
       let tekst = '';
       uit.on('data', (deel) => (tekst += String(deel))).on('end', () => klaar([uit.statusCode!, tekst]));
     });

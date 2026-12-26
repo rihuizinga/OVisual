@@ -120,7 +120,7 @@ test('lasklappen komen op vaste meters, ook als het beeld hapert', () => {
     nep.verder(sec);
     geluid.ververs(sec, HIER, 0);
   }
-  const klappen = nep.bronnen.slice(vanaf).filter(({ naam }) => naam === 'klank').map(({ begin }) => begin);
+  const klappen = nep.bronnen.slice(vanaf).filter(({ naam, begin }) => naam === 'klank' && begin > 0).map(({ begin }) => begin);
   const meters = klappen.slice(1).map((begin, i) => Math.round((begin - klappen[i]!) * 20));
   expect(meters.length).toBeGreaterThan(3);
   expect(meters.every((afstand) => [17, 9, 21, 8, 31].some((las) => Math.abs(las - afstand) <= 1))).toBe(true);

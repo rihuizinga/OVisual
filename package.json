@@ -19,7 +19,7 @@
     "lint": "eslint . --max-warnings 0 && node scripts/check-bestandsgrootte.ts",
     "test": "vitest run",
     "check": "npm run typecheck && npm run lint && npm test",
-    "prepare": "husky"
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-next": "^6.0.0",
@@ -46,7 +46,6 @@
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.1",
-    "husky": "^9.1.7",
     "jsdom": "^31.3.0",
     "typescript": "~6.0",
     "typescript-eslint": "^8.77.0",

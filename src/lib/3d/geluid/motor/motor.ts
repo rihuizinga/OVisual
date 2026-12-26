@@ -6,6 +6,7 @@ import { maakMengtafel } from '../mix/mengtafel';
 import { begrens, type Oor } from '../mix/plaatsing';
 import type { Kanaal, Kortsoort, Loopklank, Lusbron, Ruimte, Stemkleur, Treinbron, Weerklank, Zone } from '../typen';
 import { maakDoorlopend, meetLus, meetTrein } from './doorlopend';
+import { maakRails } from './rails';
 import { maakKorteKlanken } from './korteklanken';
 
 /** Alles wat klinkt, los van de geluidskaart. Zo kun je de wereld vullen voordat het geluid aan mag. */
@@ -15,11 +16,16 @@ export interface Klankwereld {
   weer: Weerklank;
   loop: Loopklank;
   ruimte: Ruimte;
+  /** In de trein: staan de deuren open, dan hoor je het perron. */
+  deurenOpen: boolean;
+  /** Wat elke stap wil weten waar jij bent, zoals mensen die in de buurt komen. */
+  tikken: Set<(sec: number, ik: Plaats) => void>;
 }
 
 export function maakKlankwereld(): Klankwereld {
   return {
     lussen: new Set(), treinen: new Set(), weer: { regen: 0, wind: 0, daglicht: 0 }, loop: { snelheid: 0, vloer: null }, ruimte: 'buiten',
+    deurenOpen: false, tikken: new Set(),
   };
 }
 
@@ -46,6 +52,7 @@ export function maakMotor(ctx: BaseAudioContext, wereld: Klankwereld, aanvoer: A
   const kort = maakKorteKlanken(kist, tafel);
   const lussen = maakDoorlopend(kist, (zone) => tafel.ingang('omgeving', zone));
   const pas = maakPassen();
+  const rails = maakRails(wereld);
   let oor: Oor = { plek: { x: 0, y: 0, z: 0 }, hoek: 0 };
   let over = STAP_S;
   const weer = weerbronnen(wereld, () => Math.max(0, oor.plek.y));
@@ -65,9 +72,10 @@ export function maakMotor(ctx: BaseAudioContext, wereld: Klankwereld, aanvoer: A
       over += sec;
       if (over < STAP_S) return;
       const nu = ctx.currentTime;
-      tafel.zetRuimte(wereld.ruimte, nu);
+      tafel.zetRuimte(wereld.ruimte, wereld.deurenOpen, nu);
       tafel.ruimOp(nu);
-      const bronnen = [...wereld.lussen, ...weer, eigenKoffer].map((bron) => meetLus(bron, oor));
+      wereld.tikken.forEach((tik) => tik(over, ik));
+      const bronnen = [...wereld.lussen, ...weer, ...rails(oor, over), eigenKoffer].map((bron) => meetLus(bron, oor));
       lussen.ververs(over, [...bronnen, ...[...wereld.treinen].map((trein) => meetTrein(trein, oor))], nu);
       over = 0;
     },

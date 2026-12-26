@@ -18,7 +18,10 @@ export interface Kortrecept {
 const speelNaam = (naam: Klanknaam): Kortrecept['speel'] => (kist, naar, begin) => speelKort(kist, naam, naar, { begin });
 
 const station = (naam: Klanknaam, volume: number, ver: number, belang = 1): Kortrecept =>
-  ({ kanaal: 'omgeving', zone: 'station', belang, bereik: { dichtbij: 2, ver }, volume, speel: speelNaam(naam) });
+  ({ kanaal: 'omgeving', zone: 'station', belang, bereik: { dichtbij: 2.5, ver }, volume, speel: speelNaam(naam) });
+
+/** Het fluitje draagt ver: ook aan het eind van het perron moet je weten dat de deuren dichtgaan. */
+const FLUITJE: Kortrecept = { ...station('fluitje', 0.85, 90, 2.5), bereik: { dichtbij: 7, ver: 90 } };
 
 export const KORT: Record<Kortsoort, Kortrecept> = {
   liftbel: station('liftbel', 0.4, 25),
@@ -27,6 +30,10 @@ export const KORT: Record<Kortsoort, Kortrecept> = {
   deurpiep: station('deurpiep', 0.5, 35, 1.6),
   deurOpen: station('deurOpen', 0.42, 25, 1.4),
   deurDicht: station('deurDicht', 0.46, 25, 1.4),
+  fluitje: FLUITJE,
+  telefoon: station('telefoon', 0.3, 16),
+  koffie: station('koffie', 0.42, 14, 0.9),
+  bank: station('bank', 0.34, 10, 0.7),
 };
 
 const ONDERGROND: Record<Vloersoort, Ondergrond> = {
@@ -37,8 +44,10 @@ const ONDERGROND: Record<Vloersoort, Ondergrond> = {
 /** Hoe ver je per stap komt. Harder lopen is langere én snellere stappen. */
 export const staplengte = (snelheid: number) => 0.42 + 0.24 * Math.min(6, Math.max(0, snelheid));
 
+export const stapnaam = (vloer: Vloersoort) => `${ONDERGROND[vloer]}${1 + Math.floor(Math.random() * 3)}` as Klanknaam;
+
 export function voetstapVan(vloer: Vloersoort, snelheid: number): Kortrecept {
-  const naam = `${ONDERGROND[vloer]}${1 + Math.floor(Math.random() * 3)}` as Klanknaam;
+  const naam = stapnaam(vloer);
   const hard = Math.min(1, 0.55 + snelheid * 0.12);
   return {
     kanaal: 'omgeving', zone: vloer === 'trein' ? 'trein' : 'station', belang: 1.5, bereik: { dichtbij: 2, ver: 20 },

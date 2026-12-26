@@ -32,6 +32,7 @@ export interface Meting {
   bron: Bron;
   volume: number;
   belang: number;
+  groep?: { naam: string; hoogstens: number };
   plaatsing: Plaatsing;
   sterkte: number;
   /** Afstand tot het midden, voor de toonhoogte van een trein. */
@@ -50,7 +51,8 @@ export function meetLus(bron: Lusbron, oor: Oor): Meting {
   const recept = LUSSEN[bron.soort];
   const plaatsing = bron.plek ? plaats(oor, plekVan(bron.plek), recept.bereik) : OVERAL;
   const sterkte = waarde(bron.sterkte);
-  return { bron, sterkte, plaatsing, volume: plaatsing.volume * recept.luid(sterkte), belang: recept.belang, afstand: 0 };
+  const groep = recept.hoogstens ? { naam: bron.soort, hoogstens: recept.hoogstens } : undefined;
+  return { bron, sterkte, plaatsing, volume: plaatsing.volume * recept.luid(sterkte), belang: recept.belang, groep, afstand: 0 };
 }
 
 const isTrein = (bron: Bron): bron is Treinbron => 'familie' in bron;
@@ -66,7 +68,7 @@ export function maakDoorlopend(kist: Kist, naar: (zone: Zone) => AudioNode) {
     if (!kist.voorraad.heeft(nodig) || plek < 0) return null;
     const { strook, oud } = vrij.splice(plek, 1)[0]!;
     oud?.disconnect();
-    const speler = isTrein(bron) ? maakTreinspeler(kist, bron.familie) : LUSSEN[bron.soort].maak(kist);
+    const speler = isTrein(bron) ? maakTreinspeler(kist, bron.familie) : LUSSEN[bron.soort].maak(kist, bron);
     speler.uit.connect(strook.in);
     strook.begin(plaatsing, 0, naar(isTrein(bron) ? TREIN_ZONE : (bron.zone ?? LUSSEN[bron.soort].zone)));
     const nieuw = { speler, strook, afstand };

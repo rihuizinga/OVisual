@@ -2,6 +2,7 @@ import type { Klanknaam } from '../klank/voorraad';
 import type { Bereik } from '../mix/plaatsing';
 import { richt, zetVast } from '../mix/richten';
 import type { Treinfamilie } from '../typen';
+import { maakOpMeters } from './opmeters';
 import { speelKort, speelLus, type Kist, type Klankstand, type Speler } from './speler';
 import { AANDRIJVING, treinklank } from './treinsoort';
 
@@ -10,7 +11,6 @@ export const TREIN_BEREIK: Bereik = { dichtbij: 5, ver: 420 };
 const MOTORVOLUME = 0.11;
 /** Afstand tussen draaistellen en lassen, afgewisseld zodat het niet mechanisch klinkt. */
 const KLAP_M = [17, 9, 21, 8, 31];
-const VOORUIT_S = 0.1;
 
 function maakToon({ ctx }: Kist, golf: OscillatorType, naar: AudioNode) {
   const [toon, sterkte] = [ctx.createOscillator(), ctx.createGain()];
@@ -24,21 +24,22 @@ function maakToon({ ctx }: Kist, golf: OscillatorType, naar: AudioNode) {
   return { hz: toon.frequency, volume: sterkte.gain, stop: (nu: number) => toon.stop(nu) };
 }
 
-/** Plant de klappen op het echte moment dat een draaistel een las raakt, niet op het moment van tekenen. */
 function maakKlappen(kist: Kist, naar: AudioNode) {
-  let meter = 0;
   let nummer = 0;
-  let volgende = 6;
-  return ({ sec, nu, sterkte: v }: Klankstand) => {
-    if (v < 0.8) return;
-    meter += v * sec;
-    while (meter >= volgende) {
-      const laat = Math.min(VOORUIT_S, (meter - volgende) / v);
-      speelKort(kist, 'lasklap', naar, {
-        begin: nu + VOORUIT_S - laat, volume: Math.min(0.55, 0.12 + v / 55), tempo: Math.min(1.7, 0.75 + v / 40),
-      });
-      volgende += KLAP_M[nummer++ % KLAP_M.length]!;
+  return maakOpMeters(() => KLAP_M[nummer++ % KLAP_M.length]!, (begin, v) => {
+    speelKort(kist, 'lasklap', naar, { begin, volume: Math.min(0.55, 0.12 + v / 55), tempo: Math.min(1.7, 0.75 + v / 40) });
+  }, 6);
+}
+
+/** Lucht uit de remmen: als hij tot stilstand komt, en zachter als hij ze weer loslaat. */
+function maakRemlucht(kist: Kist, naar: AudioNode) {
+  let reed: boolean | null = null;
+  return ({ nu, sterkte: v }: Klankstand) => {
+    const rijdt = reed ? v > 0.05 : v > 0.2;
+    if (reed !== null && reed !== rijdt) {
+      speelKort(kist, 'remlucht', naar, { begin: nu + 0.02, volume: rijdt ? 0.4 : 0.8, tempo: rijdt ? 1.25 : 1 });
     }
+    reed = rijdt;
   };
 }
 
@@ -56,7 +57,7 @@ export function maakTreinspeler(kist: Kist, familie: Treinfamilie): Speler {
   zacht.connect(uit);
   const [rol, stil, piep] = [speelLus(kist, 'rollen', dof), speelLus(kist, 'stationair', uit), speelLus(kist, 'rempiep', uit)];
   const [motor, boven, fluit] = [maakToon(kist, soort.golf, zacht), maakToon(kist, 'sine', zacht), maakToon(kist, 'sine', uit)];
-  const klap = maakKlappen(kist, uit);
+  const [klap, lucht] = [maakKlappen(kist, uit), maakRemlucht(kist, uit)];
   let vorige: number | null = null;
   let versnelling = 0;
 
@@ -79,6 +80,7 @@ export function maakTreinspeler(kist: Kist, familie: Treinfamilie): Speler {
       richt(boven.volume, klank.motor * MOTORVOLUME * 0.45, nu, 0.15);
       richt(fluit.volume, klank.fluit * MOTORVOLUME, nu, 0.15);
       klap(stand);
+      lucht(stand);
     },
     stop: (nu) => [rol, stil, piep, motor, boven, fluit].forEach((deel) => deel.stop(nu)),
   };

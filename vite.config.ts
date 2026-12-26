@@ -19,5 +19,6 @@ export default defineConfig({
     fs: { allow: ['.', pakketten] },
     watch: { ignored: ['**/.claude/**', '**/.huiskamer/**'] },
   },
-  test: { environment: 'jsdom', exclude: ['node_modules/**', '.claude/**'] },
+  // Meerdere agents testen tegelijk op één computer: rustig aan, en genoeg tijd per test.
+  test: { environment: 'jsdom', exclude: ['node_modules/**', '.claude/**'], testTimeout: 30_000, maxWorkers: 2 },
 });

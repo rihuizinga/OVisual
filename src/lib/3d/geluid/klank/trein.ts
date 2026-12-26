@@ -14,7 +14,21 @@ export function rollen(rate: number): Golf {
   }), rate, 0.5), rate), 0.12);
 }
 
-/** Hetzelfde, maar zoals je het in de trein voelt: vooral laag. */
+/** De rails zingen al voordat je de trein hoort: dunne, zwevende tonen met een zucht lucht eronder. */
+export function railzang(rate: number): Golf {
+  const toeval = maakToeval(108);
+  const [wit, roze] = [witteRuis(toeval), rozeRuis(toeval)];
+  const tonen = [[1480, 60, 1], [2210, 70, 0.8], [3050, 60, 0.5]]
+    .map(([hz, q, sterkte]) => ({ smal: band(hz!, rate, q!), sterkte: sterkte! }));
+  const zucht = band(240, rate, 0.7);
+  return opSterkte(zonderGedreun(maakLus(maakGolf(5.5, rate, (t) => {
+    const ruis = wit();
+    const zang = tonen.reduce((som, { smal, sterkte }, nr) => som + smal(ruis) * sterkte * (0.6 + 0.4 * sinus(0.7 + nr * 0.5, t, nr)), 0);
+    return zang * 2.4 + zucht(roze()) * 0.9;
+  }), rate, 0.5), rate), 0.1);
+}
+
+/** Rollen zoals je het in de trein voelt: vooral laag. */
 export function gerommel(rate: number): Golf {
   const roze = rozeRuis(maakToeval(102));
   const [laag, bak] = [laagdoor(140, rate), band(310, rate, 0.8)];
@@ -67,7 +81,7 @@ export function deurpiep(rate: number): Golf {
   }), rate, 0.3);
 }
 
-/** Schuivende deur; open eindigt zacht, dicht eindigt met een doffe klap. */
+/** Schuivende deur: eerst lucht uit het slot. Open eindigt zacht, dicht met een doffe klap. */
 export function schuifdeur(rate: number, dicht: boolean): Golf {
   const SEC = 1.7;
   const ruis = witteRuis(maakToeval(dicht ? 107 : 106));

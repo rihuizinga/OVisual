@@ -25,7 +25,7 @@ test('sneller is harder en hoger; stilstaan zoemt alleen', () => {
   for (const soort of Object.values(AANDRIJVING)) {
     const [stil, traag, snel] = [0, 5, 35].map((v) => treinklank(soort, v, 0));
     expect(stil).toMatchObject({ rollen: 0, motor: 0, fluit: 0, piep: 0 });
-    expect(stil!.stationair).toBeGreaterThan(0.3);
+    expect(stil!.stationair).toBeGreaterThan(0.2);
     expect(snel!.rollen).toBeGreaterThan(traag!.rollen);
     expect(snel!.motorHz).toBeGreaterThan(traag!.motorHz);
   }

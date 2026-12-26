@@ -145,8 +145,9 @@ test('zonder conducteur geen fluitje, en wie halverwege aankomt hoort niets acht
 });
 
 test('piep zolang het licht knippert, schuiven zolang de deuren bewegen', () => {
-  const trein = maakDeurdienst({ set() {} } as never, { visible: false } as never, () => false, () => 1);
-  const wacht = maakDeurwacht(trein);
+  const trein = maakDeurdienst(
+    { deuren: [], lampen: { visible: false }, perron: { set() {} }, aantal: 2, eigen: -1 } as never, () => false, () => 1);
+  const wacht = maakDeurwacht(trein, 0);
   const nieuws: [string, number][] = [];
   let t = 0;
   const loop = (sec: number) => {
@@ -162,5 +163,6 @@ test('piep zolang het licht knippert, schuiven zolang de deuren bewegen', () => 
   loop(5);
   expect(nieuws.map(([wat]) => wat)).toEqual(['deurOpen', 'deurpiep', 'deurDicht']);
   expect(nieuws[2]![1] - nieuws[1]![1]).toBeCloseTo(WAARSCHUW_S, 0);
+  expect(maakDeurwacht(trein, 1)()).toBeNull();
   expect(maakKlank('deurpiep/0/0').length / recept('deurpiep/0/0').rate).toBeCloseTo(WAARSCHUW_S, 2);
 });

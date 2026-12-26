@@ -1,4 +1,4 @@
-import type { Plaats, Vloersoort } from '../wereld/typen';
+import type { Looplaag, Plaats, Vloersoort } from '../wereld/typen';
 import { stemkleurVan } from './bron/kort';
 import { slaatNu } from './bron/toren';
 import { maakGeluidskaart } from './geluidskaart';
@@ -117,7 +117,7 @@ export function maakGeluid({
     /** Korte klank op een plek. */
     speel: (soort: Kortsoort, plek?: Plek, zone?: Zone) => void kaart.motor()?.speel(soort, plek && plekVan(plek), zone),
     /** Als het personage zelf weet wanneer zijn voet neerkomt. Geef `zetSpeler` dan vloer null, anders hoor je twee stappen. */
-    voetstap: (vloer: Vloersoort, snelheid: number) => kaart.motor()?.voetstap(vloer, snelheid),
+    voetstap: (vloer: Vloersoort, snelheid: number, laag?: Looplaag) => kaart.motor()?.voetstap(vloer, snelheid, laag),
     /** Zet berichten in de rij. Dubbele, verlopen en hier niet te horen berichten vallen vanzelf weg. */
     roepOm(...berichten: readonly Omroep[]) {
       berichten.filter(({ plek }) => bereik(plek) > 0.02).forEach((bericht) => rij.meld(bericht, klok()));

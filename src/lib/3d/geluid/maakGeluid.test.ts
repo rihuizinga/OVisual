@@ -67,6 +67,15 @@ test('nooit meer dan zestien geluiden, hoe druk het ook is', () => {
   expect(geluid.bezig()).toMatchObject({ lussen: 9, kort: 5 });
 });
 
+test('de deuren van de trein winnen het van alles wat er al klinkt', () => {
+  tik();
+  speel(3);
+  for (let i = 0; i < 30; i++) geluid.speel('kaartpiep', { x: 0.5, y: 0, z: 0 });
+  const al = nep.bronnen.length;
+  geluid.speel('deurDicht', { x: 3, y: 0, z: 0 });
+  expect(nep.bronnen).toHaveLength(al + 1);
+});
+
 test('weglopen laat een geluid los en ruimt het op', () => {
   tik();
   const weg = geluid.voegToe({ soort: 'roltrap', plek: HIER, sterkte: 1 });

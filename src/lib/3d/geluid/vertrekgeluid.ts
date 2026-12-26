@@ -6,23 +6,21 @@ import type { Kortsoort, Plek } from './typen';
 /** Verder weg gaan er ook deuren dicht, maar die hoor je niet los van elkaar. */
 const DEUREN_TEGELIJK = 2;
 
-/** De deuren zoals `maakDeurdienst` van de trein ze beweegt. */
-export interface Deurbeweging {
-  /** Van 0 (dicht) tot 1 (open). */
-  readonly stand: number;
-  bezig: () => boolean;
+/** De deuren zoals `maakDeurdienst` van de trein ze beweegt: elke deur apart. */
+export interface Deurbewegingen {
+  bij: (nummer: number) => { stand: number; beweging: 'opent' | 'sluit' | 'stil'; knippert: boolean };
 }
 
 export interface Vertrekkende {
   /** Seconden tot vertrek, zoals in `vertrekstand`; null als de trein niet stil aan het perron staat. */
   nog: () => number | null;
-  /** Elke deur aan de perronkant, zonder die van de conducteur. */
+  /** Elke deur aan de perronkant. Zonder `beweging` niet die van de conducteur, met `beweging` alle deuren in dezelfde volgorde. */
   deuren: () => readonly Plaats[];
   /**
    * De deuren in beeld. Dan volgen piep en schuiven precies wat je ziet: piep zolang het licht knippert, schuiven zolang ze bewegen.
    * Zonder dit volgen ze de tijdlijn van het vertrek.
    */
-  beweging?: Deurbeweging;
+  beweging?: Deurbewegingen;
   /** Zonder conducteur is er geen fluitje en geen eigen deur. */
   conducteur?: { plek: Plek; deur: Plek };
 }
@@ -34,19 +32,22 @@ interface Klinker {
 
 type Deurnieuws = 'deurOpen' | 'deurpiep' | 'deurDicht' | null;
 
-/** Meldt elke gebeurtenis één keer, uit wat de deuren echt doen. */
-export function maakDeurwacht(deuren: Deurbeweging) {
-  let [stand, waarschuwt] = [deuren.stand, false];
-  /** Welke kant ze op bewegen; 0 is stil. */
-  let kant = 0;
+/** Meldt elke gebeurtenis van één deur één keer, uit wat hij echt doet. */
+export function maakDeurwacht({ bij }: Deurbewegingen, nummer: number) {
+  let vorige = bij(nummer).beweging;
+  let gewaarschuwd = false;
   return (): Deurnieuws => {
-    const verschil = Math.sign(deuren.stand - stand);
-    stand = deuren.stand;
-    const [vorigeKant, waarschuwde] = [kant, waarschuwt];
-    kant = verschil;
-    waarschuwt = deuren.bezig() && stand === 1;
-    if (kant !== 0 && kant !== vorigeKant) return kant > 0 ? 'deurOpen' : 'deurDicht';
-    return waarschuwt && !waarschuwde && kant === 0 ? 'deurpiep' : null;
+    const { stand, beweging, knippert } = bij(nummer);
+    const was = vorige;
+    vorige = beweging;
+    if (beweging !== 'stil') {
+      gewaarschuwd = false;
+      return beweging === was ? null : beweging === 'opent' ? 'deurOpen' : 'deurDicht';
+    }
+    // Het lampje knippert; dat is één waarschuwing.
+    if (!knippert || stand < 1 || gewaarschuwd) return null;
+    gewaarschuwd = true;
+    return 'deurpiep';
   };
 }
 
@@ -65,25 +66,34 @@ function deurnieuws(was: number | null, is: number): Deurnieuws {
  * Alleen de deuren het dichtst bij jou klinken, elk op hun eigen plek.
  */
 export function maakVertrekgeluid(geluid: Klinker, { nog, deuren, beweging, conducteur }: Vertrekkende) {
-  const wacht = beweging && maakDeurwacht(beweging);
+  const wachten: ReturnType<typeof maakDeurwacht>[] = [];
   let vorige: number | null | undefined;
 
-  function meldDeuren(nieuws: Deurnieuws, { x, y, z }: Plaats) {
+  function meldDeuren(nieuws: Deurnieuws, plekken: readonly Plaats[], { x, y, z }: Plaats) {
     if (!nieuws) return;
     const afstand = (deur: Plaats) => Math.hypot(deur.x - x, deur.y - y, deur.z - z);
-    [...deuren()].sort((a, b) => afstand(a) - afstand(b)).slice(0, nieuws === 'deurpiep' ? 1 : DEUREN_TEGELIJK)
+    [...plekken].sort((a, b) => afstand(a) - afstand(b)).slice(0, nieuws === 'deurpiep' ? 1 : DEUREN_TEGELIJK)
       .forEach((deur) => geluid.speel(nieuws, deur));
+  }
+
+  /** Elke deur beweegt voor zich, bijvoorbeeld als iemand op de knop drukt. */
+  function volgDeuren(bewegingen: Deurbewegingen, ik: Plaats) {
+    const alle = deuren().map((plek, nr) => ({ plek, nieuws: (wachten[nr] ??= maakDeurwacht(bewegingen, nr))() }));
+    for (const soort of ['deurOpen', 'deurpiep', 'deurDicht'] as const) {
+      meldDeuren(soort, alle.filter(({ nieuws }) => nieuws === soort).map(({ plek }) => plek), ik);
+    }
   }
 
   return {
     ververs(ik: Plaats) {
       const [was, is] = [vorige, nog()];
       vorige = is;
-      if (wacht) meldDeuren(wacht(), ik);
+      if (beweging) volgDeuren(beweging, ik);
       // Het eerste beeld is geen gebeurtenis: je kunt aankomen terwijl hij er al staat.
       if (was === undefined || is === null) return;
       if (conducteur && was !== null && fluitNu(was, is)) geluid.speel('fluitje', plekVan(conducteur.plek));
-      if (!wacht) meldDeuren(deurnieuws(was, is), ik);
+      if (beweging) return;
+      meldDeuren(deurnieuws(was, is), deuren(), ik);
       const sloot = was !== null && vertrekstand(was).eigenDeur === 'open' && vertrekstand(is).eigenDeur === 'dicht';
       if (conducteur && sloot) geluid.speel('deurDicht', plekVan(conducteur.deur));
     },

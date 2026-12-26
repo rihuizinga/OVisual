@@ -1,4 +1,4 @@
-import type { Plaats, Vloersoort } from '../wereld/typen';
+import type { Looplaag, Plaats, Vloersoort } from '../wereld/typen';
 import type { Doorlopendsoort, Kortsoort } from './soorten/alle';
 
 export type { Kortsoort };
@@ -35,6 +35,7 @@ export interface Lusbron {
   wie?: string | number;
   /** Waarop iemand loopt; alleen bij stappen. */
   vloer?: Vloersoort;
+  laag?: Looplaag;
   /** Hoe laat het is, in milliseconden; alleen bij een toren. */
   klok?: () => number;
 }
@@ -57,6 +58,7 @@ export interface Klankmens {
   /** Echte snelheid; laat weg om die uit de beweging te meten. */
   snelheid?: number;
   vloer?: Vloersoort;
+  laag?: Looplaag;
   koffer?: boolean;
   /** Staat te praten, dus telt mee in het geroezemoes. */
   praat?: boolean;
@@ -77,6 +79,8 @@ export interface Loopklank {
   snelheid: number;
   /** Null als je vliegt, zit of staat waar geen vloer is. */
   vloer: Vloersoort | null;
+  /** Waar de vloer van is; zonder opgave past het bij de soort. */
+  laag?: Looplaag;
   koffer?: boolean;
 }
 

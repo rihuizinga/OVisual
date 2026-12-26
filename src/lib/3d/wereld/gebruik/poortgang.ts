@@ -18,9 +18,11 @@ const TRAAG_MS = 0.4;
 const VOORUIT_M = [0.4, 0.7, 1] as const;
 const VERDIEPING_M = 1.5;
 const NAAST_M = 8;
+/** Zo dicht bij een ingang ben je het station uit. */
+const UITGANG_M = 3;
 
 interface Opzet {
-  station: Pick<Stationswereld, 'vloeren' | 'poorten' | 'bedienbaar'>;
+  station: Pick<Stationswereld, 'vloeren' | 'poorten' | 'bedienbaar' | 'plekken'>;
   speler: Pick<Speler, 'stand' | 'isLoper' | 'bezig'>;
   bijBericht: (tekst: string) => void;
 }
@@ -64,6 +66,16 @@ function maakDuwmelder(poortjes: readonly Vloer[], ingecheckt: () => boolean, bi
   };
 }
 
+/** Zonder werkende poortjes checkt de laatste paal je uit als je het station uit loopt; je kunt het onderweg ook zelf doen. */
+function maakUitgang({ plekken }: Opzet['station'], speler: Opzet['speler']) {
+  const ingangen = plekken.filter(({ soort }) => soort === 'ingang');
+  return () => {
+    const ik = speler.stand();
+    return speler.bezig() === 'lopen'
+      && ingangen.some(({ x, y, z }) => Math.hypot(x - ik.x, z - ik.z) < UITGANG_M && Math.abs(y - ik.y) < VERDIEPING_M);
+  };
+}
+
 /** Alles rond de poortjes voor jou: wie er doorheen mag, wat het scherm zegt en welk poortje je bedoelt. */
 export function maakPoortgang({ station, speler, bijBericht }: Opzet) {
   const { vloeren, poorten, bedienbaar = [] } = station;
@@ -71,6 +83,7 @@ export function maakPoortgang({ station, speler, bijBericht }: Opzet) {
   const beurt = maakBeurt(poortjes);
   const ingecheckt = () => poorten?.ingecheckt() ?? false;
   const duw = maakDuwmelder(poortjes, ingecheckt, bijBericht);
+  const bijUitgang = maakUitgang(station, speler);
   let [was, netUit] = [ingecheckt(), false];
 
   const stil = poorten?.luister((wat, poort, ik) => {
@@ -92,6 +105,11 @@ export function maakPoortgang({ station, speler, bijBericht }: Opzet) {
 
   return {
     ingecheckt,
+    /** Je komt aan met de trein; je kaart weet nog of je was ingecheckt. */
+    neemOver(ja: boolean) {
+      poorten?.neemReisOver(ja);
+      was = ingecheckt();
+    },
     /** De kaartlezer waar je je telefoon voor houdt, tot je door het poortje bent. */
     lezer: beurt.lezer,
     /** Voor iedereen die een route loopt; ze delen dezelfde rij. */
@@ -120,6 +138,7 @@ export function maakPoortgang({ station, speler, bijBericht }: Opzet) {
         if (ingecheckt()) poorten?.vergeetReis();
         netUit = false;
       }
+      if (poortjes.length === 0 && ingecheckt() && bijUitgang()) poorten?.vergeetReis();
       was = ingecheckt();
       beurt.ververs(sec);
       duw(sec, speler.stand(), snelheid, stuurt);

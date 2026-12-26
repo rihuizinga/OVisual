@@ -1,6 +1,6 @@
 import type * as THREE from 'three';
-import type { Fotobeeld } from '../fotobeeld';
-import type { Buurt, Tegeluitkomst, Tegelvorm } from './typen';
+import type { Fotobeeld } from '../../fotobeeld';
+import type { Buurt, Tegeluitkomst, Tegelvorm } from '../typen';
 import { verwerkVeilig } from './verwerkVeilig';
 import type { Antwoord, Opdracht } from './werker';
 

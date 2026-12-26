@@ -8,7 +8,7 @@ import {
 import { voorbeeld } from './voorbeeld';
 
 const HOOGSTENS_GELIJK = 0.02;
-const MINSTENS = 100;
+const MINSTENS = 160;
 /** Hoogstens dit deel van de keuzes mag er niets toe doen: elk antwoord dezelfde reactie. */
 const HOOGSTENS_ZONDER_GEVOLG = 0.08;
 
@@ -99,13 +99,13 @@ describe('gesprekken', () => {
 
 describe('korte teksten', () => {
   it('zijn er genoeg uitwisselingen van vier tot acht zinnen', () => {
-    expect(uitwisselingen.length).toBeGreaterThanOrEqual(25);
+    expect(uitwisselingen.length).toBeGreaterThanOrEqual(60);
     expect(new Set(uitwisselingen.map(({ id }) => id)).size).toBe(uitwisselingen.length);
     expect(uitwisselingen.filter(({ regels, als }) => regels.length < 4 || regels.length > 8 || !kan(als))).toEqual([]);
   });
 
   it('zijn er genoeg losse zinnen die kunnen voorkomen', () => {
-    expect(zinnen.length).toBeGreaterThanOrEqual(40);
+    expect(zinnen.length).toBeGreaterThanOrEqual(100);
     expect(zinnen.filter(({ als }) => !kan(als))).toEqual([]);
   });
 

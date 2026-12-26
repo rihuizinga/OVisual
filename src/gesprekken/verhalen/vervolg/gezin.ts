@@ -33,8 +33,7 @@ export default [
     eindbeen: ['neutraal', 'Ja. Dat been is een dag later pas weer wakker geworden. En het heeft nergens spijt van.',
       { weerzien: 'Slapen op de borst mag niet meer, te groot nu. Er wordt nu op mij gestáán.' }],
     eindmeer: ['neutraal', 'Toen ze thuiskwam. Ze keek naar ons en ze zei: dus zo zag dat eruit. Alsof ze zichzelf zag liggen.',
-      { weerzien:
-        'Ik doe nu elke donderdag. Mijn dochter blijft soms gewoon thuis als ik kom. Drie generaties, en één slaapt er.' }],
+      { weerzien: 'Ik doe nu elke donderdag. Mijn dochter blijft soms gewoon thuis als ik kom. Drie generaties, en één slaapt er.' }],
   }),
 
   gesprek('stage-zware-dag', { over: 'studie', titel: 'De moeilijkste dag bij de dierenarts', als: { na: 'eerste-stagedag' } }, {
@@ -95,8 +94,7 @@ export default [
       'Zal ik doen. Met de schoenen uit. Dat had hij nooit gedaan, die kreeg zand in zijn sokken als hij naar een foto keek.',
       { weerzien: 'De zee was koud en luid en ik ging er niet meer weg. Ik heb een schelp voor hem in het mapje gedaan.' }],
     eindbrood: ['blij', 'Kaas en kaas. De tweede is altijd het lekkerst. Daar zit een hele oude gewoonte in.',
-      { weerzien:
-        'Er zat een meneer naast me op het bankje met zijn eigen broodje. We hebben geruild. Ei. Heel lang geen ei gehad.' }],
+      { weerzien: 'Er zat een meneer naast me op het bankje met zijn eigen broodje. We hebben geruild. Ei. Heel lang geen ei gehad.' }],
     eindpiep: ['blij', 'Precies zo. En nu sta ik aan de goede kant van de deur. Dat had ik u toen niet geloofd.',
       { weerzien: 'Mia is geweest! Tot aan de zee, met die heup. Op de terugweg heeft zij een ander gewezen waar het perron was.' }],
     eindoverstap: ['blij', 'Die heb ik onderstreept. Voor haar. En erbij gezet: anders de volgende. Met uw groeten.',

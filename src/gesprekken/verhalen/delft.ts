@@ -149,7 +149,7 @@ export default [
   gesprek('laantje',
     { over: 'delft', titel: 'Het laantje waar de trein omheen moest', leeftijd: ['oud',
       'volwassen'], aard: ['grappig', 'nuchter', 'kortaf'] }, {
-    begin: ['blij', 'Weet je dat er ooit een spoorlijn is stilgelegd door één laantje? Hier vlakbij. Uit pure koppigheid.', {
+    begin: ['blij', 'Weet je dat er ooit een spoorlijn is omgelegd voor één laantje? Bij Delft. Uit pure koppigheid.', {
      'Wiens laantje?': 'gaag', 'Mooi. Ik hou van koppig.': 'koppig',
       'Een laantje, meer niet?': ['gaag', 'Meer niet. Maar het liep precies waar de rails moesten komen.'] }],
     koppig: ['blij', 'Dan ben je bij mij goed. Ik heb er een heel museum van, in mijn hoofd. Dit is het topstuk.', {

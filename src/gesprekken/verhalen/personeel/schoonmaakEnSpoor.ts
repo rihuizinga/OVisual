@@ -56,8 +56,8 @@ export default [
     nacht: ['blij', 'Je hoort alles. Een uil, een koelkast bij iemand thuis.',
       'En één keer een vos, die liep gewoon tussen de rails naar huis. Alsof hij had ingecheckt.', {
      'Prachtig.': 'eindvos', 'En dan word je weer moe.': 'soep' }],
-    soep: ['blij',
-      'Soep, om drie uur. Tomaten. Op een kist, met zijn zessen. Je kent iemand pas als je hem om drie uur soep hebt zien eten.', {
+    soep: ['blij', 'Gebakken eieren, om drie uur. Op een brandertje, met zijn zessen.',
+      'Je kent iemand pas als je hem om drie uur een ei hebt zien bakken.', {
      'Waar praten jullie over?': 'eindsoep', 'Dat is een vriendschap.': 'eindzes' }],
     af: ['neutraal', 'Er is geen straks. De eerste trein komt gewoon.',
       'En dan sta je ernaast, vies en doodmoe, en hij rijdt over jouw werk. En hij hobbelt niet.', {
@@ -74,10 +74,11 @@ export default [
     eindsoep: ['neutraal', 'Over niks. Kinderen, een schutting, of een hond spijt kan hebben. Om drie uur is alles even belangrijk.',
       { weerzien: 'We zijn eruit: een hond kan spijt hebben. Vier tegen twee. Het heeft drie nachten geduurd.' }],
     eindzes: ['neutraal',
-      "Een van ons ging trouwen. Hij wilde soep, om drie uur 's nachts. Zijn schoonfamilie begreep er niks van. Wij wel.",
-      { weerzien: 'Er is een nieuwe bij ons. Hij nam koffie mee. Om drie uur! We hebben hem heel rustig uitgelegd hoe het zit.' }],
+      "Een van ons ging trouwen. Hij wilde eieren, om drie uur 's nachts. Zijn schoonfamilie begreep er niks van. Wij wel.",
+      { weerzien: 'Er is een nieuwe bij ons. Hij nam yoghurt mee. Om drie uur! We hebben hem heel rustig uitgelegd hoe het zit.' }],
     eindslaap: ['neutraal', 'Om acht uur, met de gordijnen dicht. En dan gaat naast mij iemand een muurtje boren. Altijd.',
-      { weerzien: "De buurman boort niet meer. Ik heb hem soep gebracht. Om acht uur 's ochtends. Hij durfde geen nee te zeggen." }],
+      { weerzien:
+        "De buurman boort niet meer. Ik heb hem een gebakken ei gebracht. Om acht uur 's ochtends. Hij durfde geen nee te zeggen." }],
     eindweten: ['blij', 'Nee, en dat is prima. Alleen: als jij nu ergens zit en je koffie staat stil in de beker, dan was dat dus iemand.',
       { weerzien: 'Stond je koffie stil, de laatste keer? Graag gedaan. Doe ik namens zijn zessen.' }],
   }),

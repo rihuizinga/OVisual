@@ -1,0 +1,123 @@
+import { bewaarKeuze, leesKeuze } from '@/lib/keuze';
+import { maakInstellingen } from '@/lib/3d/geluid/instellingen';
+import { maakGeluid, type Geluid } from '@/lib/3d/geluid/maakGeluid';
+import { maakMomenten } from '@/lib/3d/geluid/moment/momenten';
+import { SOORTEN, type Doorlopendsoort, type Kortsoort, type Soortnaam } from '@/lib/3d/geluid/soorten/alle';
+import type { Ruimte } from '@/lib/3d/geluid/typen';
+import { verbindWereld } from '@/lib/3d/geluid/wereldgeluid';
+import { leesPersonage } from '@/lib/3d/personage/opslag';
+import { sfeerOp } from '@/lib/3d/wereld/aarde/dagdeel';
+import type { Stationsplaats } from '@/lib/3d/wereld/plaats/stationsplaats';
+import type { Houding, Plaats, Vloer } from '@/lib/3d/wereld/typen';
+import type { Weer } from '@/services/ov/types';
+
+const [ELKE_S, LICHT_MS] = [0.25, 60_000];
+/** Dieper dan dit sta je op een perron onder de grond, en niet meer in de hal. */
+const [DIEP_IN_GEBOUW_M, DIEP_M] = [-6, -2];
+/** Een lift die langzamer gaat, staat stil. */
+const LIFT_STIL_MS = 0.05;
+
+// Ook als de browser niets mag bewaren, moet de wereld gewoon opengaan.
+const OPSLAG = { getItem: leesKeuze, setItem: bewaarKeuze } as unknown as Storage;
+const maakWereldgeluid = () => maakGeluid({ instellingen: maakInstellingen(OPSLAG) });
+
+const isKort = (soort: Soortnaam): soort is Kortsoort => SOORTEN[soort].aard === 'kort';
+
+/** Roltrappen en liften klinken op hun eigen plek; een lift alleen als hij rijdt. */
+function zetMachines(geluid: Geluid, { geluidsbronnen, liften }: Stationsplaats['wereld']) {
+  geluidsbronnen.filter(({ soort }) => soort === 'roltrap').forEach((plek) => geluid.voegToe({ soort: 'roltrap', plek, sterkte: 1 }));
+  const cabines = liften.map(({ x, z, hoogte }) => {
+    const cabine = { plek: { x, y: hoogte(), z }, rijdt: 0 };
+    geluid.voegToe({ soort: 'liftmotor', plek: cabine.plek, sterkte: () => cabine.rijdt });
+    return { cabine, hoogte };
+  });
+  return (sec: number) => {
+    for (const { cabine, hoogte } of cabines) {
+      const y = hoogte();
+      cabine.rijdt = sec > 0 && Math.abs(y - cabine.plek.y) / sec > LIFT_STIL_MS ? 1 : 0;
+      cabine.plek.y = y;
+    }
+  };
+}
+
+/** Laat horen wat er in het station gebruikt wordt; een kraan loopt even door. */
+function zetGebruik(geluid: Geluid, { bijGebeurtenis }: Stationsplaats['wereld']) {
+  const lopend = new Set<{ over: number; weg: () => void }>();
+  bijGebeurtenis?.((wat, plek, sec = 0) => {
+    if (isKort(wat)) return geluid.speel(wat, plek);
+    lopend.add({ over: sec, weg: geluid.voegToe({ soort: wat satisfies Doorlopendsoort, plek, sterkte: 1 }) });
+  });
+  return (sec: number) => {
+    for (const deel of lopend) {
+      deel.over -= sec;
+      if (deel.over > 0) continue;
+      deel.weg();
+      lopend.delete(deel);
+    }
+  };
+}
+
+/** Alles wat je hoort: je stappen, het station, het weer en de sirene op de eerste maandag. Niemand praat nog. */
+export function maakKlank({ wereld, binnen, midden }: Stationsplaats, geluid: Geluid = maakWereldgeluid()) {
+  let hier: Plaats = { x: 0, y: 0, z: 0 };
+  let weer: Weer | null = null;
+  let [koffer, gemeten, sindsRuimte] = [false, -Infinity, ELKE_S];
+  const volgMachines = zetMachines(geluid, wereld);
+  const volgGebruik = zetGebruik(geluid, wereld);
+  const loop = verbindWereld(geluid, () => hier);
+  const momenten = maakMomenten(geluid, () => hier);
+  const eigenGebouw = wereld.vervangt.length > 0;
+  const kleed = () => void (koffer = leesPersonage().accessoires.koffer !== null);
+  kleed();
+
+  function ruimteBij(plek: Plaats): Ruimte {
+    if (plek.y < (eigenGebouw ? DIEP_IN_GEBOUW_M : DIEP_M)) return 'ondergronds';
+    return eigenGebouw && binnen(plek) ? 'hal' : 'buiten';
+  }
+
+  function zetWeer() {
+    const nu = Date.now();
+    if (nu - gemeten < LICHT_MS) return;
+    gemeten = nu;
+    geluid.zetWeer({
+      regen: weer?.neerslag === 'regen' ? weer.sterkte : 0,
+      wind: weer?.wind ?? 0,
+      sneeuw: weer?.neerslag === 'sneeuw' ? 1 : 0,
+      daglicht: 1 - sfeerOp(nu, midden, weer, 0).lampen,
+    });
+  }
+
+  // De tik waarmee je de wereld opent telt al; anders gaat het geluid aan bij de eerste tik hier.
+  if (navigator.userActivation?.hasBeenActive) geluid.start();
+
+  return {
+    knop: geluid.instellingen,
+    /** Na het samenstellen van je personage: misschien heb je nu een koffer. */
+    kleed,
+    zetWeer(nieuw: Weer | null) {
+      [weer, gemeten] = [nieuw, -Infinity];
+    },
+    /** `ik` is de plek zoals het station die kent; `vloer` is null als je vliegt. */
+    ververs(sec: number, ik: Plaats, { snelheid }: Pick<Houding, 'snelheid'>, vloer: Vloer | null, kijkhoek: number) {
+      hier = ik;
+      sindsRuimte += sec;
+      if (sindsRuimte >= ELKE_S) {
+        sindsRuimte = 0;
+        geluid.zetRuimte(ruimteBij(ik));
+        zetWeer();
+      }
+      volgMachines(sec);
+      volgGebruik(sec);
+      momenten.ververs(sec);
+      loop.loop({ snelheid, vloer, koffer });
+      geluid.ververs(sec, ik, kijkhoek);
+    },
+    opruimen() {
+      momenten.opruimen();
+      loop.opruimen();
+      geluid.opruimen();
+    },
+  };
+}
+
+export type Klank = ReturnType<typeof maakKlank>;

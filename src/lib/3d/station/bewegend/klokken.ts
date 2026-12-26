@@ -53,6 +53,7 @@ function bouwWijzers(plaats: Bouwplaats, laag: Laag, platen: Plaat[]) {
   plaats.bewegers.push({
     laag,
     groep: reeks,
+    vanBuiten: 24,
     ververs() {
       const nu = new Date();
       const seconde = nu.getSeconds();

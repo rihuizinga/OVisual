@@ -48,3 +48,24 @@ De plek van Smullers, Starbucks, het toilet en het watertappunt volgt ongeveer d
 `vervangt` is de omtrek van het gebouw dat dit station zelf tekent: laat dat pand weg uit de 3D-gebouwen van het Kadaster.
 `gaten` zijn de openingen die in de grond open moeten blijven: de vide in de hal en de helling naar de fietsenstalling.
 Die tweede ligt buiten het gebouw, dus ook de loopvloer van de straat moet daar open zijn.
+
+## Tekenwerk
+
+Per materiaal is er één vorm voor alle verdiepingen (`station/zicht/gelaagd.ts`). Daarvan tekenen we alleen het stuk dat in beeld kan
+zijn. Op het plein valt alles onder de tussenverdieping weg, behalve vlak bij de deuren en de helling van de stalling. Klemmen op de
+dwarsliggers staan er tot 35 meter, en liftcabines, klokwijzers en schermen binnen zie je van buiten tot 24 meter.
+
+Gemeten in de proefbank op 1280 bij 720, met winkels, omgeving, schaduw en nabewerking, zonder treinen en mensen:
+
+| Plek | Driehoeken eerst | nu | Opdrachten eerst | nu |
+| --- | --- | --- | --- | --- |
+| Plein, `plek=straat` | 317.000 | 134.000 | 105 | 69 |
+| Voor de deuren, `plek=oost` | 330.000 | 147.000 | 104 | 67 |
+| Hal, `plek=hal` | 336.000 | 251.000 | 103 | 81 |
+| Perron | 263.000 | 189.000 | 70 | 54 |
+
+## Piano
+
+De piano tegen het glas van het stadskantoor hebben wij erbij gezet; we weten niet of er in het echt een staat. De klank is helemaal
+uitgerekend (`src/lib/3d/geluid/piano`), dus geen opname. De liedjes zijn vrij van rechten en de zetting is van onszelf.
+Laat een reiziger spelen met `piano.laatSpelen(id)` (`src/lib/3d/piano/maakPiano.ts`); dat geeft `handen`, `klaar` en `stop`.

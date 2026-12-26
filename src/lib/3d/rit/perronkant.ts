@@ -1,5 +1,5 @@
-import type { PadPlek, Punt } from '@/lib/3d/spoor/spoorpad';
-import { ligtIn } from '@/lib/3d/spoor/wereld';
+import type { PadPlek, Punt } from '../spoor/spoorpad';
+import { ligtIn } from '../spoor/wereld';
 
 /** Net over de rand van het perron, gemeten vanaf het midden van het spoor. */
 const NAAST_M = [2.2, 3];

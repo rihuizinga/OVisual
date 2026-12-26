@@ -63,6 +63,6 @@ export type Gevelsoort = keyof typeof GEVELKLEUREN;
 
 /** Schone dakkleuren. De luchtfoto kiest welke, en trekt de kleur een stuk naar de werkelijkheid. */
 export const DAKKLEUREN: Partial<Record<Materiaal, Kleur>> = {
-  dakpan: [168, 88, 62], vlakkepan: [78, 76, 78], lei: [84, 90, 100], zink: [150, 158, 164], bitumen: [78, 78, 80],
+  dakpan: [152, 92, 72], vlakkepan: [78, 76, 78], lei: [84, 90, 100], zink: [150, 158, 164], bitumen: [78, 78, 80],
   grind: [156, 150, 140], sedum: [118, 128, 78], lichtdak: [204, 206, 204], glasdak: [96, 118, 128], trapdak: [150, 156, 160],
 };

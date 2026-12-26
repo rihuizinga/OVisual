@@ -1,6 +1,7 @@
 import { glij } from '../../vorm/veld';
 import type { Plaats, Stand } from '../../../wereld/typen';
 import { ARM, naar, POSE, type Pose } from '../pose';
+import { vanuitLijf } from '../werk';
 import { grijp } from './grijpen';
 
 /** Waar de vingertoppen heen gaan, zoals naar de toetsen van een piano: plekken in de wereld. */
@@ -13,15 +14,14 @@ const [VOLGT, ERHEEN_S] = [16, 0.5];
 
 /** Houdt beide handen bij iets dat voor je staat, en laat ze er vloeiend heen en weer gaan. */
 export function maakHanden() {
-  const punt = new Float32Array(6);
+  const [punt, doel] = [new Float32Array(6), new Float32Array(3)];
   let w = 0;
   return {
-    volg(handen: Handplekken | undefined, { x, y, z, hoek }: Stand, sec: number, schaal: number) {
+    volg(handen: Handplekken | undefined, waar: Stand, sec: number, schaal: number) {
       if (handen) {
         const deel = w === 0 ? 1 : 1 - Math.exp(-sec * VOLGT);
         handen.forEach((plek, i) => {
-          const [dx, dz] = [(plek.x - x) / schaal, (plek.z - z) / schaal];
-          const doel = [Math.cos(hoek) * dx + Math.sin(hoek) * dz, (plek.y - y) / schaal, Math.cos(hoek) * dz - Math.sin(hoek) * dx];
+          vanuitLijf(waar, plek, schaal, doel);
           doel.forEach((waarde, as) => void (punt[i * 3 + as]! += (waarde - punt[i * 3 + as]!) * deel));
         });
       }

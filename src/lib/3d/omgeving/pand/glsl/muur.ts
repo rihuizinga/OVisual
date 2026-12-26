@@ -9,8 +9,11 @@ export const MUUR = `
     float nabij = 1.0 - smoothstep(0.018, 0.05, pix);
     float n = hash(cel + vGebouw);
     vec3 steen = kleur * (0.78 + 0.44 * n) * mix(vec3(1.0), vec3(1.06, 0.97, 0.92), hash(cel + 7.0));
-    vec3 detail = mix(steen, mix(kleur, vec3(0.46, 0.43, 0.38), 0.55), voeg * 0.8);
-    return mix(kleur * 1.03, detail, nabij);
+    vec3 voegkleur = mix(kleur, vec3(0.46, 0.43, 0.38), 0.55);
+    // Van verder af lopen steen en voeg in elkaar over. Een kwart van de muur is voeg, dus dat telt mee in de kleur.
+    float vlek = mix(ruis(p * vec2(1.7, 4.0) + vGebouw), 0.5, smoothstep(0.1, 0.5, pix));
+    vec3 veraf = mix(kleur, voegkleur, 0.24) * (0.93 + 0.14 * vlek);
+    return mix(veraf, mix(steen, voegkleur, voeg * 0.8), nabij);
   }
   vec3 muurmateriaal(int m, vec3 kleur, vec2 p, vec2 vak, float pix) {
     // Grote, zachte vlekken: geen muur is overal even schoon.

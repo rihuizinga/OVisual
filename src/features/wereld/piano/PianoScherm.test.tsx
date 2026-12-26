@@ -5,6 +5,10 @@ import type { Pianostand } from '@/lib/3d/piano/maakPiano';
 import { PianoScherm } from './PianoScherm';
 
 const STIL: Pianostand = { zit: true, lied: null, diep: [], volgende: null };
+const volumes = { omroepen: 1, omgeving: 1, gesprekken: 1 };
+const [UIT, AAN] = [{ stil: true, volumes }, { stil: false, volumes }];
+const zetStil = vi.fn();
+const maakKnop = (uit: boolean) => ({ volg: () => () => undefined, stand: () => (uit ? UIT : AAN), zetStil });
 let klinkt: Set<number>;
 
 function maakPiano() {
@@ -16,7 +20,7 @@ function maakPiano() {
 }
 let piano: ReturnType<typeof maakPiano>;
 const toon = (stand: Partial<Pianostand> = {}, geluidUit = false) => (
-  <PianoScherm piano={piano} stand={{ ...STIL, ...stand }} geluidUit={geluidUit} />
+  <PianoScherm piano={piano} stand={{ ...STIL, ...stand }} geluid={maakKnop(geluidUit)} />
 );
 
 beforeEach(() => {
@@ -146,4 +150,6 @@ test('namen kunnen uit, en je keuze blijft bewaard', () => {
   render(toon({}, true));
   expect(screen.queryByText('F♯')).toBeNull();
   expect(screen.getByText(/Het geluid staat uit/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Geluid' }));
+  expect(zetStil).toHaveBeenCalledWith(false);
 });

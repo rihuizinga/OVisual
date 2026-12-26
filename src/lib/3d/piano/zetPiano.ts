@@ -29,7 +29,7 @@ interface Plek {
   graden: number;
 }
 
-const CAMERA = { plek: [0.95, 1.72, 2.35], naar: [-0.02, 0.62, 0.3] } as const;
+const CAMERA = { plek: [1.5, 2.0, 1.65], naar: [-0.17, 0.5, 0.36] } as const;
 /** De kruk staat los; daarachter is ruimte om op te staan. */
 const [KRUK_BREED, KRUK_DIEP, STA_Z] = [0.64, 0.36, MAAT.kruk + 0.75];
 

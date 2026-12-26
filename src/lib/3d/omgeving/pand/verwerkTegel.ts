@@ -2,6 +2,7 @@ import { maakBouwer, type Bouwer, type Plek3, type Verf } from './bouwer';
 import { zetDakdetail } from './dakdetail';
 import { meetDakkleur, metLuchtfoto } from './dakkleur';
 import { metKaart, zoekKaartkleur } from './kaart';
+import { zetMuur } from './muur/zetMuur';
 import { vindRijen } from './rijen';
 import { kiesPandstijl, metKenmerk } from './stijl';
 import {
@@ -11,7 +12,7 @@ import {
 import { toeval } from './toeval';
 import { meetPand, SOORT, type Muurvlak, type Pandvorm } from './vlakken';
 
-/** Tot zo ver van het midden krijgen daken goten, schoorstenen en installaties. */
+/** Tot zo ver van het midden krijgen daken goten, schoorstenen en installaties, en kijken we per raam of het past. */
 const DETAIL_M = 300;
 
 const KAPELKLEUR: Kleur = [206, 203, 194];
@@ -79,23 +80,33 @@ function zetVlakken(bouwer: Bouwer, pand: Pand, stijl: Pandstijl, { plek, index 
   });
   const [schuin, plat] = [dakverf(false), dakverf(true)];
   const gevels = vorm.muren.map((m, i) => raamBij(m, pand, stijl, i));
-  const verven = vorm.muren.map(({ onder }, i) => muurverf(gevels[i]!.raam, onder, gevels[i]!.kapel));
+  const dichtbij = Math.hypot(vorm.x, vorm.z) < DETAIL_M;
+  vorm.muren.forEach((m, i) => {
+    const { raam, goot, kapel } = gevels[i]!;
+    const verf = muurverf(raam, m.onder, kapel);
+    zetMuur({ bouwer, vorm, plek, index, nummer: i, goot, verf, raam, plint: stijl.plint, dichtbij });
+  });
   vorm.driehoeken.forEach((d, i) => {
-    if (vorm.soort[i] === SOORT.weg) return;
+    if (vorm.soort[i] !== SOORT.dak) return;
     const normaal = [...vorm.normaal.subarray(i * 3, i * 3 + 3)] as unknown as Plek3;
-    const m = vorm.muren[vorm.muur[i]!];
     for (let k = 0; k < 3; k++) {
       const p = index[d + k]! * 3;
       const punt: Plek3 = [plek[p]!, plek[p + 1]!, plek[p + 2]!];
       const rand = vorm.rand.subarray(i * 9 + k * 3, i * 9 + k * 3 + 3) as unknown as number[];
-      if (m) {
-        const langs = punt[0] * m.nz - punt[2] * m.nx - m.van;
-        bouwer.hoek(punt, normaal, [langs, punt[1] - vorm.grond, m.tot - m.van, gevels[vorm.muur[i]!]!.goot], rand, verven[vorm.muur[i]!]!);
-      } else {
-        const [langs, omhoog] = dakplek(normaal, punt, vorm);
-        bouwer.hoek(punt, normaal, [langs, omhoog, normaal[1], vorm.grondvlak], rand, normaal[1] > 0.985 ? plat : schuin);
-      }
+      const [langs, omhoog] = dakplek(normaal, punt, vorm);
+      bouwer.hoek(punt, normaal, [langs, omhoog, normaal[1], vorm.grondvlak], rand, normaal[1] > 0.985 ? plat : schuin);
     }
+  });
+}
+
+/** Zet gebouwen die van de bron te hoog werden terug naar hun echte hoogte. */
+function verlaag({ plek, gebouw, panden }: Tegelvorm, kenmerken: Buurt['kenmerken']) {
+  panden.forEach(({ bag }, nummer) => {
+    const hoogstens = kenmerken[bag]?.hoogstens;
+    if (hoogstens === undefined) return;
+    const hoogten = Array.from(gebouw.keys()).filter((i) => gebouw[i] === nummer).map((i) => i * 3 + 1);
+    const top = hoogten.reduce((laagst, i) => Math.min(laagst, plek[i]!), Infinity) + hoogstens;
+    for (const i of hoogten) plek[i] = Math.min(plek[i]!, top);
   });
 }
 
@@ -103,6 +114,7 @@ function zetVlakken(bouwer: Bouwer, pand: Pand, stijl: Pandstijl, { plek, index 
 export function verwerkTegel(tegel: Tegelvorm, { kenmerken, kaart, foto }: Buurt): Tegeluitkomst {
   const { plek, index } = tegel;
   const bouwer = maakBouwer(Math.ceil(index.length / 3) + 100);
+  verlaag(tegel, kenmerken);
   const panden = meetPanden(tegel);
   const rijen = vindRijen(panden.map(({ gegevens }) => gegevens));
   panden.forEach((pand, i) => {

@@ -84,10 +84,10 @@ function bouwStootrand(uit: Bouwer, omtrek: Omtrek, { langs, onder, boven, links
 const bouwLangswand = (uit: Bouwer, { van, tot, opzij, onder, boven }: Langswand) =>
   uit.vlak([van, onder[0], opzij], [tot, onder[1], opzij], [tot, boven[1], opzij], [van, boven[0], opzij], WAND);
 
-/** De doorgang tussen twee bakken: een harmonica van rubber, met de vouwen naar buiten. */
+/** De doorgang tussen twee bakken: een harmonica van rubber, met de vouwen naar binnen. */
 function bouwVouwbalg(uit: Bouwer, { van, tot, opzij, onder, boven }: Langswand) {
   const vouwen = 2 * Math.max(3, Math.round((tot - van) / 0.13));
-  const punt = (i: number) => [van + ((tot - van) * i) / vouwen, opzij + (i % 2 ? Math.sign(opzij) * 0.05 : 0)] as const;
+  const punt = (i: number) => [van + ((tot - van) * i) / vouwen, opzij + (i % 2 ? Math.sign(opzij) * -0.04 : 0)] as const;
   for (let i = 0; i < vouwen; i++) {
     const [[a, za], [b, zb]] = [punt(i), punt(i + 1)];
     uit.vlak([a, onder[0], za], [b, onder[1], zb], [b, boven[1], zb], [a, boven[0], za], i % 2 ? BALG : VOUW);

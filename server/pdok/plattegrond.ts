@@ -206,8 +206,9 @@ export function betrouwbareOpgangen(opgangen: Opgang[], perrons: Pick<Plattegron
 }
 
 /** Alles wat we uit de looppaden afleiden. */
-export function looplagen(kaart: Netkaart): Pick<Plattegrond, 'opgangen' | 'paden' | 'perronniveau'> {
-  const { net, perronniveau } = maakPadnet(kaart);
+export function looplagen(
+  kaart: Netkaart, { net, perronniveau } = maakPadnet(kaart),
+): Pick<Plattegrond, 'opgangen' | 'paden' | 'perronniveau'> {
   const perrons = treinperrons(kaart);
   const vlakken = perrons.map(({ vlak }) => vlak);
   return {
@@ -217,20 +218,30 @@ export function looplagen(kaart: Netkaart): Pick<Plattegrond, 'opgangen' | 'pade
   };
 }
 
-async function stelSamen(code: string, weg: BgtObject[]): Promise<Plattegrond | null> {
+/** Plattegrond zonder de trage wegenlaag, met het looppadennet. Dat net kost veel rekentijd, dus we maken het één keer per station. */
+const haalZonderWegen = metCache(async (code) => {
   const basis = await haalBasis(code);
   if (!basis) return null;
   const { plek, ...bronnen } = basis;
-  const kaart = maakPlattegrond(plek, { ...bronnen, weg });
-  const nummers = nummersBij(plek, STRAAL);
-  return { ...kaart, nummers, ...looplagen({ ...kaart, nummers }) };
-}
+  const kaart = { ...maakPlattegrond(plek, { ...bronnen, weg: [] }), nummers: nummersBij(plek, STRAAL) };
+  const padnet = maakPadnet(kaart);
+  return { plattegrond: { ...kaart, ...looplagen(kaart, padnet) } satisfies Plattegrond, padnet };
+}, DAG_MS, 40);
 
-const haalCompleet = metCache(async (code) => stelSamen(code, await haalWegen(code)), DAG_MS, 100);
+/** Het looppadennet van een station, voor looproutes. */
+export const haalPadnet = async (code: string) => (await haalZonderWegen(code))?.padnet ?? null;
+
+const haalCompleet = metCache(async (code): Promise<Plattegrond | null> => {
+  const [weg, basis, zonder] = await Promise.all([haalWegen(code), haalBasis(code), haalZonderWegen(code)]);
+  if (!basis || !zonder) return null;
+  // De wegenlaag voegt alleen trappen toe.
+  const { plek, ...bronnen } = basis;
+  return { ...zonder.plattegrond, trappen: maakPlattegrond(plek, { ...bronnen, weg }).trappen };
+}, DAG_MS, 100);
 
 /** Laat de reiziger niet wachten op de trage wegenlaag; die is er bij een volgend bezoek wel. */
 export async function haalPlattegrond(code: string): Promise<Plattegrond | null> {
   const compleet = haalCompleet(code);
-  await haalBasis(code);
-  return (await opTijd(compleet, WACHT_OP_WEGEN_MS)) ?? stelSamen(code, []);
+  const zonder = await haalZonderWegen(code);
+  return (await opTijd(compleet, WACHT_OP_WEGEN_MS)) ?? zonder?.plattegrond ?? null;
 }

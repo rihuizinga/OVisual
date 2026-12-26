@@ -59,7 +59,7 @@ export default [
     niks: ['verdrietig', '… Goed. Dat moet ook kunnen. Ik moet hier alleen even van bijkomen.', {
      'Sterkte.': 'eindniks', 'Ik hou wel van kaas.': 'eindniks' }],
     soort: ['neutraal', 'Gemengd. Halve boterham puur, halve melk, en in het midden een grensgebied. Daar gebeurt het.', {
-     'Dat is geniaal.': 'eindgrens', 'Dat is vals spelen.': 'eindgrens' }],
+     'Dat is geniaal.': 'eindgrens', 'Dat is vals spelen.': 'eindvals' }],
     eindduim: ['blij', 'Goed gesprek. Zo leer je iemand kennen, en niet met: wat doe je voor werk.',
       { weerzien: 'Jij smeerde tot de rand! Ik weet je naam niet, maar dat weet ik nog wel.' }],
     eindstoep: ['neutraal', 'Schone handen. Ja. Er moeten ook zulke mensen zijn. Anders zat alles onder.',
@@ -74,6 +74,9 @@ export default [
       { weerzien: 'Jij was van de kaas. Ik ben er inmiddels overheen.' }],
     eindgrens: ['neutraal', 'Dat zeggen ze allebei tegen me. Vaak dezelfde mensen. Eet smakelijk, straks.',
       { weerzien: 'Het grensgebied is verschoven. Er is nu ook wit bij. Ik ga er verder niet op in.' }],
+    eindvals: ['boos',
+      'Vals? Vals! Iemand die niet kan kiezen heeft het al moeilijk genoeg. Ga jij maar lekker recht in de leer staan strooien.',
+      { weerzien: 'Jij noemde mij vals. Ik heb een week alleen melk gegeten, uit koppigheid. Het was een lange week.' }],
   }),
 
   gesprek('drie-goede-dingen',
@@ -88,12 +91,12 @@ export default [
     rot: ['neutraal', 'O. Wil je zeggen waarom, of zullen we er even naast gaan zitten?', {
      'Ernaast.': 'naast', 'Alles duurde te lang en iedereen wilde wat.': 'alles' }],
     glad: ['blij', 'Dan ziet het er vanaf de deur goed uit. En de deur is waar je staat. Dus het is goed.', {
-     'Zo doe ik mijn hele huis.': 'eindglad', 'Iemand die het snapt.': 'eindglad' }],
+     'Zo doe ik mijn hele huis.': 'eindhuisje', 'Iemand die het snapt.': 'eindglad' }],
     hoek: ['verbaasd', 'Met hoekjes! Dan kruip je er vanavond in als een brief in een envelop. Voor wie doe je dat?', {
      'Voor mezelf, vanavond.': 'eindhoek',
       'Dat heb ik zo geleerd.': ['eindhoek', 'Van iemand die het goed met je meende. Dat zie je aan een hoek.'] }],
     naast: ['neutraal', '…', 'Zie je die lichtvlek daar op de grond? Die beweegt heel langzaam. Meer hoeft er nu even niet te gebeuren.', {
-     'Dit helpt wel.': 'eindnaast', '…': 'eindnaast' }],
+     'Dit helpt wel.': 'eindnaast', '…': 'eindstil2' }],
     alles: ['neutraal', 'En toch sta je hier. Met je jas aan. Je hebt dus in elk geval die knopen gehaald.', {
      'Het is een rits.': 'rits', 'Zo had ik het niet geteld.': 'eindjas' }],
     rits: ['blij', 'Een rits! Die moet je precies in dat blokje krijgen. Op een rotdag. Dat is topsport.', {
@@ -108,6 +111,10 @@ export default [
       { weerzien: 'Jas weer dicht, zie ik. Dat is er één. Wat had je er nog meer?' }],
     eindrits: ['blij', 'Ja, dat moet. Anders blijft er zo weinig over. Dag! Houd hem dicht, het is frisser dan je denkt.',
       { weerzien: 'Topsporter! Hoe is het met de rits?' }],
+    eindhuisje: ['blij', 'Het hele huis! Dan is er dus ook een kast die niet meer open mag. Je hoeft niks te zeggen, ik heb er ook een.',
+      { weerzien: 'De kast is opengegaan. Vanzelf, om drie uur in de nacht. Alles ligt er nu uit. Ik stap eroverheen.' }],
+    eindstil2: ['neutraal', '…',
+      { weerzien: 'Wij hebben ooit samen naar een lichtvlek gekeken. Ik zou je naam niet weten, maar ik zou je altijd weer herkennen.' }],
   }),
 
   gesprek('duif-op-het-perron', { over: 'grappig', titel: 'De duif die hier werkt', los: true, als: { plek: ['perron', 'hal'] } }, {
@@ -128,7 +135,7 @@ export default [
     carriere: ['neutraal', 'Er is een meeuw die op zijn plek aast. Dat hoor je weleens, boven op het dak. Dat gekrijs, dat is vergaderen.',
       { 'Ik ben voor de duif.': 'eindstem', 'Een frisse wind kan geen kwaad.': 'eindmeeuw' }],
     naam: ['neutraal', 'Wat denk jij? Je mag één naam geven, en die houdt hij dan.', {
-     'Kees.': 'eindkees', 'Meneer Van Veeren.': ['eindkees', "Méneer. Ja. Je moet ook geen Kees zeggen tegen iemand met zo'n borst."] }],
+     'Kees.': 'eindkeesje', 'Meneer Van Veeren.': ['eindkees', "Méneer. Ja. Je moet ook geen Kees zeggen tegen iemand met zo'n borst."] }],
     eindkorst: ['blij', 'Zie je dat? Hij stapt eroverheen. Hij doet of hij hem niet ziet. En nu… ja. Weg korst. Professional.',
       { weerzien: 'Hij werkt er nog, onze toezichthouder. Hij is wat dikker. Het gaat goed met de afdeling.' }],
     eindkorrupt: ['verbaasd',
@@ -144,6 +151,8 @@ export default [
       { weerzien: 'De meeuw heeft mijn friet gepakt. Ik hoop dat je tevreden bent, met je frisse wind.' }],
     eindkees: ['blij', 'Dat staat hem. Hij knikte ook, zag je dat? Al knikt hij altijd. Maar nu meende hij het.',
       { weerzien: 'Ik groette hem laatst bij zijn naam. Hij liep door. Maar anders, vond ik. Met meer verantwoordelijkheid.' }],
+    eindkeesje: ['blij', 'Kees. Gewoon Kees. Een man van het volk. Hij krabt aan zijn oor, zie je, dat doet een Kees.',
+      { weerzien: 'Ik riep laatst Kees over het perron en er keken twee mannen om. De duif niet. Die was aan het werk.' }],
   }),
 
   gesprek('laatste-hap', { over: 'dagelijks', titel: 'Wie krijgt het laatste stuk', los: true, leeftijd: ['jong', 'volwassen', 'oud'] }, {
@@ -159,12 +168,12 @@ export default [
      'Hoe weet je dat?': ['middelste', 'Wie anders heeft er altijd een mes bij de hand?'], 'Nee, gewoon eerlijk.': 'middelste' }],
     koud: ['neutraal',
       'En dan ligt hij daar. In zijn eentje. Met dat ene stukje paprika. Uiteindelijk eet iemand hem staand, bij de afwas.', {
-     'Dat is altijd dezelfde persoon.': 'eindafwas', 'De winnaar.': 'eindafwas' }],
+     'Dat is altijd dezelfde persoon.': 'eindafwas', 'De winnaar.': 'eindwinnaar' }],
     doos: ['blij', 'De doosdichtdoener! Dat is iemand met macht. En de volgende ochtend is de doos leeg. En niemand weet iets.', {
      'Ik weet wel iets.': 'eindontbijt',
       'Koude pizza is ontbijt.': ['eindontbijt', 'Met een vork of uit de hand? Laat maar. Uit de hand.'] }],
     mond: ['blij', 'Eigenlijk is dat het eerlijkste. De anderen zijn opgelucht. Dan is het voorbij en kunnen ze jou de schuld geven.', {
-     'Dat doe ik graag voor ze.': 'eindschuld', 'Dus ik ben een held.': ['eindschuld', 'Met saus op je kin, maar een held.'] }],
+     'Dat doe ik graag voor ze.': 'eindgraag', 'Dus ik ben een held.': ['eindschuld', 'Met saus op je kin, maar een held.'] }],
     middelste: ['neutraal',
       'Snijden is een karaktertrek. Er is er ook altijd eentje die dan nog zegt: die van hem is groter. Wat doe je daarmee?', {
      'Die krijgt de korst.': 'eindkorst', 'Ruilen met die van mij.': 'eindruil' }],
@@ -178,6 +187,11 @@ export default [
       { weerzien: 'Hoe gaat het met het verdelen? Nog iemand een korst moeten geven?' }],
     eindruil: ['neutraal', 'Dan heb jij dus het kleinste stuk, en iedereen is stil. Dat is wel duur, voor één hap. Maar je hebt gelijk.',
       { weerzien: 'Jij bent van het ruilen. Ik heb het gedaan, van de week, met het laatste kroepoek. Het werd er inderdaad stil van.' }],
+    eindwinnaar: ['blij', 'De winnaar! Alleen wint hij dan paprika. Je moet er niet te lang over nadenken, over winnen.',
+      { weerzien: 'Gisteren had ik gewonnen. Een half loempiaatje, koud, om elf uur. Ik voelde me er niet beter door.' }],
+    eindgraag: ['neutraal',
+      'Graag nog wel. Dan ben je dus zo iemand die ook als eerste opstaat om te gaan. Daar zijn mensen heel dankbaar voor.',
+      { weerzien: 'Jij nam de schuld op je, dat weet ik nog. Ik heb het vorige week geprobeerd. Het voelt inderdaad best licht.' }],
   }),
 
   gesprek('nieuwe-baan', { over: 'werk', titel: 'De eerste weken in het archief', als: { na: 'sollicitatie' } }, {
@@ -197,13 +211,15 @@ export default [
      'Zoek hem op.': 'zoek', 'Misschien heeft ze het nog gezegd.': ['zoek', 'Dat hoop je. Maar hopen is geen bron, zegt Ineke.'] }],
     zoek: ['neutraal',
       'Ik ben gaan zoeken, na werktijd. En Ineke legde zonder iets te zeggen een trouwregister op mijn bureau. Opengeslagen.', {
-     'En? Staan ze erin?': 'eindtrouw', 'Lang leve Ineke.': 'eindineke' }],
+     'En? Staan ze erin?': 'eindtrouw', 'Wat zei ze erbij?': 'eindineke', 'Lang leve Ineke.': 'eindlunch' }],
     eindtrouw: ['blij', 'Maart 1912. Zij, en hij. Bakkersknecht. Hij heeft het dus gewoon nóg een keer gevraagd.',
       'Zonder brief. Ik heb staan juichen, heel zachtjes.',
       { weerzien: 'Ik heb de achterkleindochter gevonden van die bakkersknecht! Ze heeft een bakkerij. Natuurlijk.' }],
     eindineke: ['blij', 'Ik heb gekeken, en ze stonden erin. Allebei. Ineke zei: ik vond hem in 1987 al.',
       'Ik wachtte tot er iemand was om het tegen te zeggen.',
       { weerzien: 'Ineke en ik lunchen nu samen. We zeggen niks, we schuiven af en toe een papiertje naar elkaar toe.' }],
+    eindlunch: ['blij', 'Lang leve Ineke. Ik heb haar een bos bloemen gegeven. Ze zette hem in de kast, onder de B. Van bloemen.',
+      { weerzien: 'De bloemen zijn verdroogd en Ineke heeft er een nummer aan gegeven. Ze zijn nu officieel bewaard.' }],
   }),
 
   gesprek('koken-met-wim', { over: 'dagelijks', titel: 'Eten met de hele galerij', als: { na: 'spreekwoorden' } }, {
@@ -224,9 +240,7 @@ export default [
       'Vorige week hebben ze een kwartier samen naar een aubergine gewezen. En daarna waren ze het eens.', {
      'Waarover?': 'eindaub', 'Zo leer je een taal.': ['eindaub', 'Zo leer je een aubergine.'] }],
     bord: ['verbaasd', 'Normaal? Bij ons sterft mijn moeder van schaamte als een gast zijn eigen bord meeneemt.', {
-     'Vertel het haar niet.': 'eindbord',
-      'Laat het haar zien. Ze went eraan.': ['eindbord',
-        'Zij went aan niks. Zij is na vijfenveertig jaar nog niet aan mijn vader gewend.'] }],
+     'Vertel het haar niet.': 'eindbord', 'Laat het haar zien. Ze went eraan.': 'eindbel' }],
     mee: ['blij', 'Iedereen iets? Dan krijg ik van Wim tomaten, van nummer twaalf appelmoes, en van nummer negen zegt niemand wat het is.',
       'Het beweegt een beetje.', {
      'Gelatinepudding.': 'eindpud', 'Dapper proeven.': ['eindpud', 'Heb ik gedaan. Het terugproeven duurde lang.'] }],
@@ -236,5 +250,8 @@ export default [
       { weerzien: 'Dertien borden, geen twee gelijk. Mijn moeder zag het toch. Zij zei: wat een mooi servies heb jij!' }],
     eindpud: ['blij', 'Pudding. Ik eet het met respect. En dan zeg ik: niet verkeerd. Zie je? Ik ben al helemaal van hier.',
       { weerzien: 'De pudding was niet verkeerd. Echt niet! Nummer negen huilde bijna. Zij maakt hem nu elke week. Help mij.' }],
+    eindbel: ['blij',
+      'Goed! Ik zeg haar: Mama, bij ons eet de gast van de buur, en bij hen van zichzelf. Zij gaat bellen met al haar zussen.',
+      { weerzien: 'De zussen van mijn moeder willen nu allemaal een foto van Wim met zijn bord. Hij heeft een overhemd gekocht.' }],
   }),
 ];

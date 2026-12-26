@@ -83,7 +83,7 @@ export function ietsAnders(
 ): Stand {
   if (stand.klaar) return stand;
   const { persoon, gesprek, log, gezegd } = stand;
-  const kan = passend(lijst.filter(({ los, over }) => los && over !== gesprek.over), nu, persoon, geheugen)
+  const kan = passend(lijst.filter(({ los, rol, over }) => (los || rol) && over !== gesprek.over), nu, persoon, geheugen)
     .filter(({ id }) => id !== gesprek.id);
   if (kan.length === 0) return sluit(stand, 'gestopt', NIETS_ANDERS, SPELER.anders);
   const vorige = { persoon, gezegd, slots: slotsVan(nu), log: [...log, ...regels('speler', [SPELER.anders])] };

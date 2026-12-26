@@ -29,7 +29,7 @@ export default [
     kies: ['neutraal', 'Ik durf niet. Voor vierduizend man spelen: prima. Eén man met een lampje: nee.', {
      'Neem de accordeon mee.': 'eindtand', 'Vierduizend man?': 'vaker' }],
     jas: ['blij', 'Allemaal op één jas. Eenenzestig nu. Mijn dochter zegt dat ik eruitzie als een lift.', {
-     'Ik vind dat een compliment.': 'eindjas', 'Heb je er plek voor nog een?': ['eindjas', 'Altijd. Desnoods neem ik een langere jas.'] }],
+     'Ik vind dat een compliment.': 'eindlift', 'Heb je er plek voor nog een?': ['eindjas', 'Altijd. Desnoods neem ik een langere jas.'] }],
     eindhond: ['blij', 'Heb ik gedaan. Worst. Hij vond het een eerlijke verdeling.',
       { weerzien: 'Ik heb nu zelf een hond! Hij jankt bij alles in mineur. We zijn samen een duo.' }],
     eindpost: ['blij', 'Zo heb ik het ook in mijn hoofd opgeslagen. Zes veertig plus een postbode.',
@@ -40,6 +40,8 @@ export default [
       { weerzien: 'De kies is gedaan. Hij bleek mee te neuriën, die tandarts. Zuiver ook nog.' }],
     eindjas: ['blij', 'Er is een plekje vrij bij de linkerelleboog. Als je ooit een knoop verliest, weet je mij te vinden.',
       { weerzien: 'Jij! Heb je een knoop voor me? Die elleboog is nog steeds leeg.' }],
+    eindlift: ['blij', 'Goed, een compliment. Een lift met zestig knopen gaat ook overal naartoe. Alleen langzaam.',
+      { weerzien: 'Een kind drukte laatst op mijn tweede knoop en zei: naar boven graag. Ik ben op mijn tenen gaan staan.' }],
   }),
 
   gesprek('bas-in-het-koor',
@@ -67,8 +69,7 @@ export default [
       'Ik sta altijd achteraan. Daar zie je niemand en niemand ziet jou. Nu moet ik een stap naar voren. Letterlijk, één stap.', {
      'De stap is het moeilijkste.': 'eindstap', 'Zing het naar één iemand.': 'eindiemand' }],
     horen: ['verbaasd', 'Hier? Nu? Nou. Heel zacht dan. Mmm — en de nacht was stil… Zo ongeveer.', {
-     'Kippenvel. Echt.': 'eindkip',
-      'Eén keer nog, iets harder.': ['eindkip', 'Harder? Dan gaat die koffieautomaat meetrillen. Dat gebeurt, hoor.'] }],
+     'Kippenvel. Echt.': 'eindkip', 'Eén keer nog, iets harder.': 'eindharder' }],
     eindtenor: ['neutraal', 'Hij stuurt me elk jaar een fles wijn. Zonder kaartje. Dus ja, ik denk het wel.',
       { weerzien: 'Hij wil terug naar de bassen! Ik heb gezegd: alleen als je echt zingt.' }],
     eindstap: ['blij', 'Eén stap. Ik ga thuis oefenen in de gang. Mijn vrouw moet dan maar even denken dat de koelkast loopt.',
@@ -77,6 +78,8 @@ export default [
       { weerzien: 'Mijn kleinzoon werd er wakker van! Hij zei: opa, was jij dat? Beter wordt het niet.' }],
     eindkip: ['blij', 'Tja. Nou. Dan ga ik nu maar gauw, voor ik er te veel van ga denken. Dank je.',
       { weerzien: 'Mmm. Hoor je? Ik doe het nu gewoon hardop. Dat is door jou gekomen.' }],
+    eindharder: ['neutraal', 'Harder? Hier? … MMMM. … O. Er kijkt een hond om. En die mevrouw glimlacht, geloof ik. Naar mij.',
+      { weerzien: 'Ik heb mijn solo gedaan. Ik deed mijn ogen dicht en dacht aan die hond van het station. Er werd geklapt. Voor mij.' }],
   }),
 
   gesprek('contrabas-reist-mee',
@@ -101,14 +104,16 @@ export default [
       'Hij zei: is dit van cultuur of van verkeer? We hebben daarna een optreden gekregen. Op een parkeergarage. In maart.', {
      'Rob is een netwerker.': 'eindrob', 'In maart, buiten?': 'eindmaart' }],
     knieen: ['neutraal', 'Elke keer. Je kunt je hand op de kast leggen, als je wilt, en dan tik ik een noot aan. Hier.', {
-     'O! Dat zoemt tot in mijn schouder.': 'eindvoel',
-      'Dat is gek. En fijn.': ['eindvoel', 'Hè? Fijn, hè? Zeg het tegen niemand, anders wil iedereen.'] }],
+     'O! Dat zoemt tot in mijn schouder.': 'eindvoel', 'Dat is gek. En fijn.': 'eindgek' }],
     eindrob: ['blij', 'Omdat hij breed is, weinig zegt en altijd mee wil. Als je een Rob kent, snap je het.',
       { weerzien: 'Rob zegt hoi. Nou ja, hij zegt een lage e, maar ik vertaal.' }],
     eindmaart: ['neutraal', 'Met handschoenen zonder toppen. Eén bezoeker, en die zocht zijn auto. Hij is gebleven tot de toegift.',
       { weerzien: 'We spelen weer in die parkeergarage. Nu op etage twee, die is warmer.' }],
     eindvoel: ['blij', 'Zie je wel. Nu ben je verpest voor de fluit. Goede reis, en pas op voor Rob.',
       { weerzien: 'Jij hebt Rob gevoeld! Dat klinkt raar. Zeg maar niet dat ik dat zei.' }],
+    eindgek: ['blij',
+      'Gek en fijn, ja. Zo voelt het ook als ik voor vol huis speel en het even lukt. Meestal lukt het niet. Dan alleen gek.',
+      { weerzien: 'Het lukte, laatst! Twaalf maten lang. Ik voelde het tot in de vloer. Rob vroeg na afloop of ik ziek was.' }],
   }),
 
   gesprek('tien-kilometer',
@@ -135,17 +140,20 @@ export default [
      'Haal hem in.': 'eindarts', 'Zwaai als je voorbijgaat.': ['eindarts', 'Zwaaien kost adem. Ik knik.'] }],
     hond: ['neutraal',
       'De eerste weken blafte hij. In mei stopte hij daarmee. In juli liep hij een stukje mee, achter het hek. Hij is mijn trainer.', {
-     'Neem hem mee op de medaille.': 'eindhond',
-      'Loop voor de hond.': ['eindhond', 'Voor de hond. Dat is ook een stuk beter dan voor je bloeddruk.'] }],
+     'Neem hem mee op de medaille.': 'eindhond', 'Loop voor de hond.': 'eindhond2' }],
     laatste: ['neutraal',
       'Dat zegt mijn zoon ook. Die staat bij acht kilometer, met een sinaasappel. Want daar wordt het zwaar, heeft hij gelezen.', {
-     'Dan moet je alleen tot aan je zoon.': 'eindzoon', 'Lief. Vergeet hem niet te knuffelen.': 'eindzoon' }],
+     'Dan moet je alleen tot aan je zoon.': 'eindzoon', 'Lief. Vergeet hem niet te knuffelen.': 'eindknuffel' }],
     eindarts: ['blij', 'Ik zeg: goedemorgen dokter, hier ben ik. En dan zoef ik weg. Ongeveer zoef.',
       { weerzien: 'Ik ging hem voorbij bij kilometer zes! Hij riep: niet praten, ademen!' }],
     eindhond: ['blij', 'Ja. Als ik hem vanavond die medaille laat ruiken en hij kwispelt, dan is het officieel.',
       { weerzien: 'De hond heeft de medaille gelikt. Hij is nu ook officieel. We lopen samen, met een riem.' }],
     eindzoon: ['neutraal', 'Tot aan de sinaasappel. Goed. En de laatste twee dan met plakhanden. Dat kan ik wel.',
       { weerzien: 'Uitgelopen! Een uur en dertien minuten. Ik was niet de laatste. En de sinaasappel was een mandarijn.' }],
+    eindhond2: ['blij', 'Voor de hond! Dan zet ik zijn naam op mijn shirt. Anders denken ze langs de kant dat ík Bennie heet.',
+      { weerzien: 'Ze riepen allemaal: Hup Bennie! Het hele parcours. Ik heb nooit gezegd dat het de hond is.' }],
+    eindknuffel: ['verdrietig', 'Vergeten? Hij is negentien. Hij knuffelt nooit meer, hij geeft een soort schouder. Maar vandaag moet hij.',
+      { weerzien: 'Ik kreeg geen schouder. Hij hield me vast, bij acht kilometer. En hij huilde. Hij zegt dat het de sinaasappel was.' }],
   }),
 
   gesprek('keeper',
@@ -170,13 +178,15 @@ export default [
      'En vandaag kwam er niemand.': 'niemand', 'Dat gevoel wil je weer.': 'eindvolg' }],
     niemand: ['neutraal',
       'Eén. De keeper van de tegenpartij. Die liep het hele veld over en gaf me een hand. Hij zei: vorige week had ik er veertien.', {
-     'Keepers begrijpen elkaar.': 'eindhand', 'Dan was elf nog netjes.': 'eindhand' }],
+     'Keepers begrijpen elkaar.': 'eindhand', 'Dan was elf nog netjes.': 'eindtroost' }],
     eindteam: ['neutraal', 'We zijn het slechtste team van de provincie. Maar wel het team dat na afloop het langst blijft zitten.',
       { weerzien: 'Vier drie verloren. Vier! We hebben het gevierd als een bruiloft. Joost had broodjes bij zich.' }],
     eindvolg: ['neutraal', 'Ja. Donderdag trainen. Joost zijn telefoon gaat in mijn tas.',
       { weerzien: 'Eentje gestopt, in de laatste minuut. Met mijn knie, per ongeluk. Ze kwamen allemaal rennen.' }],
     eindhand: ['neutraal', 'Hij heet Mo. We gaan samen trainen. Twee keepers, één doel. Dan is er eindelijk altijd iemand die het snapt.',
       { weerzien: 'Mo en ik trainen op dinsdag. We laten er nog steeds veel door, maar nu met techniek.' }],
+    eindtroost: ['neutraal', 'Netjes. Elf. … Zeg dat eens tegen mijn vader. Die stond langs de lijn en die ging na zeven koffie halen.',
+      { weerzien: 'Mijn vader was er weer. Drie nul verloren, en hij bleef staan. Drie is dus de grens. Dat is goed om te weten.' }],
   }),
 
   gesprek('scheidsrechter',
@@ -194,7 +204,7 @@ export default [
     stil: ['blij', 'Doodstil. Je hoorde een ouder zijn klapstoel inklappen. Dat meisje pakte de bal en vroeg: mag ik nu ingooien?', {
      'Zij moet scheidsrechter worden.': 'eindmeis', 'Heb je de vader nog gesproken?': 'eindvader' }],
     fout: ['verdrietig', 'Eerlijk? Nee. Ik zat fout. Ik zag het een seconde later. En dan heb je al gefloten.', {
-     'Wat doe je dan?': 'toegeven', 'Dat gebeurt iedereen.': ['toegeven', 'Dat zeggen ze niet, langs de lijn. Die zeggen iets anders.'] }],
+     'Wat doe je dan?': 'toegeven', 'Dat gebeurt iedereen.': 'eindiedereen' }],
     toegeven: ['neutraal', 'Ik heb het in de rust tegen dat jochie gezegd. Sorry, die was goed, ik zat ernaast.',
       'Hij dacht na en zei: ik mis er ook weleens een.', { 'Dat is groter dan die goal.': 'eindjoch', 'En de zijlijn?': 'eindvader' }],
     waarom: ['neutraal', 'Omdat er anders niet gespeeld wordt. Zo simpel is het.',
@@ -209,6 +219,8 @@ export default [
       { weerzien: 'Ik heb weer een fout gemaakt en weer sorry gezegd. Je wordt er steeds beter in. In sorry, niet in fluiten.' }],
     eindpick: ['blij', 'Als ik ooit stop, doe ik dat. De laatste wedstrijd: fluitsignaal, kleed op de middenstip, broodjes.',
       { weerzien: 'Ik heb het voorgesteld bij het bestuur, die picknick. Er komt een werkgroep. Dus over negen jaar.' }],
+    eindiedereen: ['neutraal', 'Iedereen, ja. Maar bij een bakker staan er dan geen veertig ouders bij die het brood hebben gezien.',
+      { weerzien: 'Ik was bij de bakker en hij gaf me per ongeluk een heel tarwe. Ik floot even. We lagen allebei dubbel.' }],
   }),
 
   gesprek('tango',
@@ -235,7 +247,7 @@ export default [
      'Lekker doen, met die notaris.': 'eindrek',
       'Bood hij een schikking aan?': ['eindrek', 'Een schikking! Nee. Hij pakte zijn bril van de grond.'] }],
     gerard: ['verbaasd', 'Doe ik dat? Nee joh. Het is gewoon een heel goede leider. Hij heeft ook nette schoenen.', {
-     'Nette schoenen, ja.': 'eindger',
+     'Nette schoenen, ja.': 'eindschoen',
       'Vraag hem voor een kop thee.': ['eindger', 'Zomaar? En als hij nou nee zegt? Dan moet ik nog wel met hem dansen, volgende week.'] }],
     stap: ['blij', '… en sluit! Hé! Dat was hem! Zag je dat? Dat was een hele echte.', { 'Nog een keer.': 'eindstap', 'Olé.': 'eindstap' }],
     eindrek: ['blij', "Hij zei dat hij in dertig jaar niet zo'n avontuurlijke dinsdag had gehad. Dat is een compliment, bij notarissen.",
@@ -244,6 +256,9 @@ export default [
       { weerzien: 'We hebben theegedronken, Gerard en ik. Vier uur. De theepot was allang leeg.' }],
     eindstap: ['blij', 'Nog een! En nu zonder tellen. O, wat zullen ze dinsdag opkijken.',
       { weerzien: 'Kijk! Eén, twee, sluit. Zonder nadenken! Ik doe het nu ook in de supermarkt.' }],
+    eindschoen: ['neutraal',
+      'Ja, nette. Bruin. Met een klein gaatje opzij, dat heeft hij zelf bijgewerkt. … Dat valt me dus op, blijkbaar.',
+      { weerzien: 'We hebben thee gedronken, Gerard en ik. Hij morste op zijn schoen. Ik had een doekje bij me. Toevallig.' }],
   }),
 
   gesprek('drumbuur',
@@ -268,7 +283,7 @@ export default [
      'Vraag wat haar het meest stoort.': 'vraag', 'Neem een plant mee.': 'eindplant' }],
     vraag: ['verbaasd',
       'Daar had ik nog helemaal niet aan gedacht. Misschien is het alleen dat ene stuk. Dat stuk stoort mij ook, eigenlijk.', {
-     'Laat haar kiezen wat je oefent.': 'eindkies',
+     'Laat haar kiezen wat je oefent.': 'eindkeuze',
       'Misschien houdt ze van jazz.': ['eindkies', 'Jazz, ja. En ik speel dus geen jazz. Ik speel waar jazz voor vlucht.'] }],
     eindbal: ['blij', 'Als het werkt, bouw ik er een voor iedereen. Een heel land op tennisballen. Stel je voor.',
       { weerzien: 'De tennisballen werken! Alleen stuitert mijn kruk nu mee. Ik drum een beetje op zee.' }],
@@ -276,5 +291,8 @@ export default [
       { weerzien: 'De varen staat bij mevrouw De Wit op de kast. Hij trilt mee, zegt ze, tussen vier en vijf.' }],
     eindkies: ['blij', 'Oké, ik ga. Vandaag. Met de lift. Als ik niet terugkom, dan mag jij mijn bekkens.',
       { weerzien: 'Mevrouw De Wit was vroeger danseres! Ze vond alleen dat ik uit de maat was. En ze had nog gelijk ook.' }],
+    eindkeuze: ['blij',
+      'Haar laten kiezen. Dat is slim. Dan is het ineens van haar en van mij. En als ze een wals kiest, dan leer ik een wals.',
+      { weerzien: 'Het werd een wals! Eén twee drie, één twee drie. Ze tikt mee op de verwarming. We zijn bijna goed.' }],
   }),
 ];

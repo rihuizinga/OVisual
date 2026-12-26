@@ -108,4 +108,12 @@ const wachten: Beweging = (p, w, tijd, eigen) => {
   p[POSE.hoofdDraai]! += w * 0.45 * puls(golf(tijd, 2.1, eigen));
 };
 
-export const GEBAREN: Partial<Record<Gebaar, Beweging>> = { praten, luisteren, zwaaien, telefoon, koffie, kijken, wachten, fluiten };
+/** Voorlopig: de rechterhand gaat rustig naar voren, tot er een echte beweging voor is. */
+const bezig: Beweging = (p, w, tijd, eigen) => {
+  zetArm(p, POSE.armR, w, 0.5 + 0.08 * golf(tijd, 0.6, eigen), 0.02, 0.2, 0.9 + 0.15 * golf(tijd, 0.45, eigen), -0.3, 0, 0.4);
+  p[POSE.hoofdKnik]! += w * -0.12;
+};
+
+const DIENST = { drukken: bezig, pakken: bezig, weggooien: bezig, handenwassen: bezig, schoonmaken: bezig };
+const GEWOON = { praten, luisteren, zwaaien, telefoon, koffie, kijken, wachten, fluiten };
+export const GEBAREN: Partial<Record<Gebaar, Beweging>> = { ...GEWOON, ...DIENST };

@@ -1,3 +1,4 @@
+import { bakBij } from '../plan/bakken';
 import { bijToilet } from '../plan/toilet';
 import type { Omtrek, Stoelplek, Treinplan } from '../plan/typen';
 import type { Punt3 } from '../vorm/bouwer';
@@ -23,7 +24,14 @@ export interface Klaptafel {
   vloer: number;
 }
 
+/** Je telefoon ligt tijdens het laden op de armleuning aan de wandkant. */
+export interface Stopcontact extends AanWand {
+  telefoon: Punt3;
+}
+
 export interface Deurknop extends AanWand {
+  /** Nummer van de deur die hij opent, geteld over de hele trein. */
+  deur: number;
   buiten: boolean;
 }
 
@@ -32,7 +40,7 @@ export interface Coupeplekken {
   bakken: Coupebak[];
   klaptafels: Klaptafel[];
   leeslampjes: AanWand[];
-  stopcontacten: AanWand[];
+  stopcontacten: Stopcontact[];
   noodremmen: AanWand[];
   hamers: AanWand[];
   deurknoppen: Deurknop[];
@@ -44,11 +52,12 @@ const MET_LEESLAMP = /^(icng|virm|ddz|icm)/;
 /** Eén hamer per zoveel ramen. */
 const HAMER_OM = 4;
 
-function bakkenVan({ tafels, prullenbakken }: Treinplan): Coupebak[] {
+function bakkenVan({ tafels, prullenbakken, stoelen }: Treinplan): Coupebak[] {
   return [
-    ...tafels.map(({ langs, opzij, hoogte, maat }): Coupebak => ({
-      punt: [langs, hoogte - 0.24, opzij + Math.sign(opzij) * (maat[1] / 2 - 0.07)], maat: [0.2, 0.1, 0.2], vloer: hoogte - 0.7, ruimte: 6,
-    })),
+    ...tafels.map((tafel): Coupebak => {
+      const { langs, opzij, hoogte, maat } = bakBij(tafel, { stoelen });
+      return { punt: [langs, hoogte, opzij], maat, vloer: tafel.hoogte - 0.7, ruimte: 6 };
+    }),
     ...prullenbakken.map(({ langs, opzij, hoogte, maat }): Coupebak =>
       ({ punt: [langs, hoogte, opzij], maat, vloer: hoogte - 0.45, ruimte: 20 })),
   ];
@@ -81,9 +90,10 @@ function bijRaamstoelen(plan: Treinplan, omtrek: Omtrek, beeld: string): Pick<Co
     const wand = omtrek.breedte(langs, rek.hoogte + 0.05) - rek.diep + 0.09;
     return [{ punt: [langs + stoel.kijk[0] * 0.1, rek.hoogte - 0.016, aan(stoel) * wand], kant: aan(stoel), vloer: hoogte }];
   });
-  const stopcontacten = stoelen.map((stoel): AanWand => {
-    const [langs, hoogte, kant] = [stoel.langs + stoel.kijk[0] * 0.36, stoel.hoogte + 0.56, aan(stoel)] as const;
-    return { punt: [langs, hoogte, kant * (omtrek.breedte(langs, hoogte) - 0.012)], kant, vloer: stoel.hoogte };
+  const stopcontacten = stoelen.map((stoel): Stopcontact => {
+    const [langs, hoogte, kant] = [stoel.langs + stoel.kijk[0] * 0.25, stoel.hoogte + 0.56, aan(stoel)] as const;
+    const telefoon = [stoel.langs + stoel.kijk[0] * 0.05, stoel.hoogte + 0.643, stoel.opzij + kant * 0.2] as const;
+    return { punt: [langs, hoogte, kant * (omtrek.breedte(langs, hoogte) - 0.012)], kant, vloer: stoel.hoogte, telefoon };
   });
   return { leeslampjes: MET_LEESLAMP.test(beeld) ? leeslampjes : [], stopcontacten: MET_STOPCONTACT.test(beeld) ? stopcontacten : [] };
 }
@@ -98,17 +108,19 @@ function naastDeur(plan: Treinplan, { van, tot }: { van: number; tot: number }, 
 function bijDeuren(plan: Treinplan, omtrek: Omtrek, buitenkant: (langs: number, hoogte: number) => number) {
   const deurknoppen: Deurknop[] = [];
   const noodremmen: AanWand[] = [];
-  for (const deur of plan.deuren) {
+  for (const [nummer, deur] of plan.deuren.entries()) {
     for (const kant of KANTEN) {
       const [langs, vloer] = [naastDeur(plan, deur, kant, 0.12), deur.onder];
       if (langs === null) continue;
       const hoogte = vloer + 1.1;
       deurknoppen.push(
-        { punt: [langs, hoogte, kant * (omtrek.breedte(langs, hoogte) - 0.015)], kant, vloer, buiten: false },
-        { punt: [langs, hoogte, kant * (buitenkant(langs, hoogte) + 0.008)], kant, vloer, buiten: true },
+        { punt: [langs, hoogte, kant * (omtrek.breedte(langs, hoogte) - 0.015)], kant, vloer, deur: nummer, buiten: false },
+        { punt: [langs, hoogte, kant * (buitenkant(langs, hoogte) + 0.008)], kant, vloer, deur: nummer, buiten: true },
       );
       if (kant > 0) continue;
-      noodremmen.push({ punt: [langs, vloer + 1.62, kant * (omtrek.breedte(langs, vloer + 1.62) - 0.02)], kant, vloer });
+      // Hoog genoeg om de gele sticker naast de deur vrij te laten.
+      const hoog = vloer + 1.76;
+      noodremmen.push({ punt: [langs, hoog, kant * (omtrek.breedte(langs, hoog) - 0.02)], kant, vloer });
     }
   }
   return { deurknoppen, noodremmen };
@@ -116,7 +128,10 @@ function bijDeuren(plan: Treinplan, omtrek: Omtrek, buitenkant: (langs: number, 
 
 function hamersVan(plan: Treinplan, omtrek: Omtrek): AanWand[] {
   return plan.ramen.filter((_, i) => i % HAMER_OM === 1).flatMap(({ van, boven }, i) => {
-    const [kant, langs, hoogte] = [KANTEN[i % 2]!, van - 0.11, boven - 0.1];
+    const [kant, langs] = [KANTEN[i % 2]!, van - 0.11];
+    // Onder het bagagerek, anders zie je hem niet hangen.
+    const rek = plan.rekken.filter((een) => een.kant === kant && een.van < langs && een.tot > langs && een.hoogte > boven - 0.6);
+    const hoogte = Math.min(boven - 0.1, ...rek.map((een) => een.hoogte - 0.26));
     const vloer = plan.vloeren.map((vlak) => (vlak.van < langs && vlak.tot > langs ? vlak.begin : -9))
       .filter((hoog) => hoog < hoogte - 0.9).sort((a, b) => b - a)[0];
     if (vloer === undefined || vloer < 0 || bijToilet(plan, kant, langs - 0.1, langs + 0.1, vloer)) return [];
@@ -137,17 +152,17 @@ export const LEEG: Coupeplekken = {
   bakken: [], klaptafels: [], leeslampjes: [], stopcontacten: [], noodremmen: [], hamers: [], deurknoppen: [],
 };
 
-/** Voegt de plekken van een volgend treindeel toe, dat `begin` meter na de neus begint. */
-export function voegSamen(eerder: Coupeplekken, deel: Coupeplekken, begin: number): Coupeplekken {
+/** Voegt de plekken van een volgend treindeel toe, dat `begin` meter na de neus begint en waarvan de deuren vanaf `eersteDeur` tellen. */
+export function voegSamen(eerder: Coupeplekken, deel: Coupeplekken, begin: number, eersteDeur: number): Coupeplekken {
   const op = ([langs, hoogte, opzij]: Punt3): Punt3 => [langs + begin, hoogte, opzij];
   const schuif = <T extends { punt: Punt3 }>(lijst: T[]): T[] => lijst.map((ding) => ({ ...ding, punt: op(ding.punt) }));
   return {
     bakken: [...eerder.bakken, ...schuif(deel.bakken)],
     klaptafels: [...eerder.klaptafels, ...deel.klaptafels.map((tafel) => ({ ...tafel, scharnier: op(tafel.scharnier) }))],
     leeslampjes: [...eerder.leeslampjes, ...schuif(deel.leeslampjes)],
-    stopcontacten: [...eerder.stopcontacten, ...schuif(deel.stopcontacten)],
+    stopcontacten: [...eerder.stopcontacten, ...schuif(deel.stopcontacten).map((een) => ({ ...een, telefoon: op(een.telefoon) }))],
     noodremmen: [...eerder.noodremmen, ...schuif(deel.noodremmen)],
     hamers: [...eerder.hamers, ...schuif(deel.hamers)],
-    deurknoppen: [...eerder.deurknoppen, ...schuif(deel.deurknoppen)],
+    deurknoppen: [...eerder.deurknoppen, ...schuif(deel.deurknoppen).map((knop) => ({ ...knop, deur: knop.deur + eersteDeur }))],
   };
 }

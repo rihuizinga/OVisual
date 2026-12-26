@@ -14,9 +14,9 @@ export interface Deurvrijgave {
   rijdt: () => boolean;
   /** Mogen de deuren nu open? */
   vrij: () => boolean;
-  open: () => void;
-  /** Staan ze al open? */
-  isOpen: () => boolean;
+  /** Opent alleen deze deur. */
+  open: (deur: number) => void;
+  isOpen: (deur: number) => boolean;
 }
 
 interface Opzet {
@@ -105,22 +105,22 @@ function nooddingen(opzet: Opzet): Bedienbaar[] {
 function deurknoppen(opzet: Opzet): Bedienbaar[] {
   const { plekken, deuren, om, meld } = opzet;
   const ding = maakDing(opzet);
-  function reden(kant: 1 | -1): string | null {
+  function reden({ kant, deur }: Deurknop): string | null {
     if (deuren.rijdt()) return 'De trein rijdt';
     if (deuren.kant() !== kant) return 'Aan deze kant is geen perron';
-    if (deuren.isOpen()) return 'De deur is open';
+    if (deuren.isOpen(deur)) return 'De deur is open';
     return deuren.vrij() ? null : 'De trein gaat vertrekken';
   }
-  const doen = ({ punt, kant }: Deurknop) => (): Handeling[] => (reden(kant) ? [] : [{
-    id: 'open', naam: 'Deuren openen', gebaar: 'drukken',
+  const doen = (knop: Deurknop) => (): Handeling[] => (reden(knop) ? [] : [{
+    id: 'open', naam: 'Deur openen', gebaar: 'drukken',
     doe() {
-      deuren.open();
-      meld('treindeurknop', om.plek({ langs: punt[0], hoogte: punt[1], opzij: punt[2] }));
+      deuren.open(knop.deur);
+      meld('treindeurknop', om.plek({ langs: knop.punt[0], hoogte: knop.punt[1], opzij: knop.punt[2] }));
     },
   }]);
   return plekken.deurknoppen.map((knop, i) => {
-    const { punt, kant, vloer, buiten } = knop;
-    const een = ding(`deurknop-${i}`, 'Deurknop', punt, vloer, doen(knop), () => reden(kant));
+    const { punt, vloer, buiten } = knop;
+    const een = ding(`deurknop-${i}`, 'Deurknop', punt, vloer, doen(knop), () => reden(knop));
     // Van buiten sta je op het perron; dat hoort bij het station, dus de wereld zoekt zelf de plek.
     return buiten ? { ...een, sta: undefined } : een;
   });

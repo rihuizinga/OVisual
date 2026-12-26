@@ -16,11 +16,12 @@ function bouw(beeld: string) {
   const omtrek = omtrekVan(romp);
   const cabines = plan.toiletten.map((wc) => maakCabine(wc, omtrek));
   const coupe = vindCoupeplekken(beeld, plan, omtrek, (langs, hoogte) => romp.breedteOp(langs, hoogte));
-  const deur = { kant: 1 as 1 | -1, rijdt: false, vrij: true, open: false };
+  const deur = { kant: 1 as 1 | -1, rijdt: false, vrij: true, open: [] as number[] };
   const bediening = maakBediening({
     naam: 't', cabines, coupe,
     deuren: {
-      kant: () => deur.kant, rijdt: () => deur.rijdt, vrij: () => deur.vrij, isOpen: () => deur.open, open: () => void (deur.open = true),
+      kant: () => deur.kant, rijdt: () => deur.rijdt, vrij: () => deur.vrij, isOpen: (nummer) => deur.open.includes(nummer),
+      open: (nummer) => void deur.open.push(nummer),
     }, vloeren: plan.vloeren,
     om: { plek: ({ langs, hoogte, opzij }) => ({ x: langs, y: hoogte, z: opzij }), hoek: (_, [voor, zij]) => Math.atan2(voor, -zij) },
     naarTrein: ({ x, y, z }) => ({ langs: x, hoogte: y, opzij: z }),
@@ -182,6 +183,21 @@ describe.each(PROEFTREINEN)('coupé van %s', (beeld) => {
     }
   });
 
+  test('bakjes, stopcontacten, hamers en noodremmen hangen vrij van elkaar', () => {
+    const { bakken, stopcontacten, hamers, noodremmen, deurknoppen } = bouw(beeld).coupe;
+    const vakken = [
+      ...bakken.map(({ punt, maat }) => ({ punt, lang: maat[0], hoog: maat[2] })),
+      ...stopcontacten.map(({ punt }) => ({ punt, lang: 0.08, hoog: 0.08 })),
+      ...hamers.map(({ punt }) => ({ punt, lang: 0.09, hoog: 0.18 })),
+      ...noodremmen.map(({ punt }) => ({ punt, lang: 0.13, hoog: 0.17 })),
+      ...deurknoppen.filter(({ buiten }) => !buiten).map(({ punt }) => ({ punt, lang: 0.09, hoog: 0.09 })),
+    ];
+    const botst = vakken.flatMap((a, i) => vakken.slice(i + 1).filter((b) => a.punt[2] * b.punt[2] > 0
+      && Math.abs(a.punt[0] - b.punt[0]) < (a.lang + b.lang) / 2 - 0.001
+      && Math.abs(a.punt[1] - b.punt[1]) < (a.hoog + b.hoog) / 2 - 0.001));
+    expect(botst).toEqual([]);
+  });
+
   test('alles is echt getekend', () => {
     const { bediening, coupe } = bouw(beeld);
     const sleutels = new Set(coupedelen(coupe, 't').map(({ sleutel }) => sleutel));
@@ -223,5 +239,8 @@ test('de deurknop werkt alleen als de deuren zijn vrijgegeven', () => {
   expect([knop.handelingen().length, knop.reden!()]).toEqual([0, 'De trein gaat vertrekken']);
   deur.vrij = true;
   knop.handelingen()[0]!.doe();
-  expect(deur.open).toBe(true);
+  expect(deur.open).toEqual([coupe.deurknoppen[nummer]!.deur]);
+  expect(knop.reden!()).toBe('De deur is open');
+  const verderop = coupe.deurknoppen.findIndex((een) => een.kant === 1 && een.deur !== coupe.deurknoppen[nummer]!.deur);
+  expect(bediening.bedienbaar.find(({ id }) => id === `t-deurknop-${verderop}`)!.handelingen()).toHaveLength(1);
 });

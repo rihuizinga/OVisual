@@ -10,7 +10,8 @@ const STAAL = kleur('#a9afb4');
 const WIT = kleur('#d6d6d1');
 const DONKER = kleur('#24282c');
 const GEEL = kleur('#e8c21c');
-const VLOER = kleur('#6d7478');
+// Warmer dan het lijkt: de blauwe hemel kleurt hem grijs.
+const VLOER = kleur('#6b5f4c');
 const SPIEGEL: Kleur = [0.5, 0.55, 0.57, 0.94];
 const SPIEGELBOVEN: Kleur = [0.85, 0.88, 0.9, 0.94];
 
@@ -18,7 +19,9 @@ const SPIEGELBOVEN: Kleur = [0.85, 0.88, 0.9, 0.94];
 export function maakCabine(wc: Toilet, omtrek: Omtrek, begin = 0) {
   const { van, tot, vloer, wand, ruim, boven, deur } = wc;
   const buiten = (langs: number, hoog: number) => omtrek.breedte(langs, vloer + hoog) - 0.03;
-  const was = ruim ? van + (tot - van) * 0.52 : van + 0.44;
+  const was = ruim ? van + (tot - van) * 0.52 : van + Math.min(0.44, (tot - van) * 0.3);
+  // In een kort toilet schuift het papier voorbij de afvalbak, naast de pot.
+  const papier = Math.max(tot - 0.56, Math.min(tot - 0.12, was + 0.47));
   const pot = { langs: tot - 0.4, opzij: ruim ? 0.62 : (wand + 1.28) / 2 };
   const plek = (langs: number, hoog: number, opzij: number): Punt3 => [langs + begin, vloer + hoog, opzij];
   const opWand = (langs: number, hoog: number, uit = 0): Punt3 => plek(langs, hoog, buiten(langs, hoog) - uit);
@@ -29,7 +32,7 @@ export function maakCabine(wc: Toilet, omtrek: Omtrek, begin = 0) {
     /** Wand aan de gangkant, van binnen en van buiten. */
     bijKnoppen: (hoog: number, binnen: boolean) => plek(van + 0.11, hoog, wand + (binnen ? 1 : -1) * (DIK / 2 + 0.004)),
     kraan: opWand(was, 1.0, 0.16), zeep: opWand(was - 0.19, 1.12, 0.05), droger: opWand(was + 0.27, 1.22, 0.07),
-    papier: opWand(tot - 0.56, 0.72, 0.07), bak: opWand(was + 0.27, 0.5, 0.08),
+    papier: opWand(papier, 0.72, 0.07), bak: opWand(was + 0.27, 0.5, 0.08),
     spoelknop: plek(tot - 0.02, 1.08, pot.opzij), alarm: plek(tot - 0.02, 0.95, pot.opzij - 0.3),
     tafel: plek(van + 0.06, 0.85, 0.72),
   };
@@ -47,7 +50,7 @@ export function bouwCabinewanden(uit: Bouwer, cabine: Cabine) {
   blok(van, deur.van, vloer, boven);
   blok(deur.tot, tot, vloer, boven);
   blok(deur.van, deur.tot, vloer + DEUR_HOOG, boven);
-  uit.vlak([van, vloer + 0.008, wand], [tot, vloer + 0.008, wand], [tot, vloer + 0.008, 1.3], [van, vloer + 0.008, 1.3], VLOER);
+  uit.vlak([van, vloer + 0.008, 1.3], [tot, vloer + 0.008, 1.3], [tot, vloer + 0.008, wand], [van, vloer + 0.008, wand], VLOER);
   const rijen = 10;
   for (let r = 0; r < rijen; r++) {
     const [h0, h1] = [((boven - vloer) * r) / rijen, ((boven - vloer) * (r + 1)) / rijen];

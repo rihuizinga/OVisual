@@ -4,20 +4,16 @@ import type { Spoorbocht } from './spoorbocht';
 
 export interface Buiging {
   bocht: Spoorbocht;
-  /** Hoe ver de deuren rechts en links open zijn; daarna hetzelfde voor de deur van de conducteur. */
-  deurstand: THREE.Vector4;
-  /** Welke waarschuwingslampjes branden, in dezelfde volgorde. */
-  deurlicht: THREE.Vector4;
+  /** Per deur, geteld vanaf de neus van de hele trein: hoe ver hij open is, en of zijn waarschuwingslampje brandt. */
+  deuren: THREE.Vector2[];
   /** Aan welke kant een perron ligt: rechts en links. */
   perronkant: THREE.Vector2;
   /** 1 als de neus voorop rijdt, -1 als de staart dat doet. */
   richting: { value: number };
-  /** Begin en eind van de deur van de conducteur, in meters vanaf de neus. */
-  eigenDeur: THREE.Vector2;
 }
 
 function buig<T extends THREE.Material>(materiaal: T, buiging: Buiging, opties: Opties): T {
-  const { bocht, deurstand, deurlicht, eigenDeur, perronkant, richting } = buiging;
+  const { bocht, deuren, perronkant, richting } = buiging;
   const soort = Object.entries(opties).filter(([, aan]) => aan).map(([naam]) => naam).join('-');
   materiaal.defines = {
     ...materiaal.defines,
@@ -27,8 +23,7 @@ function buig<T extends THREE.Material>(materiaal: T, buiging: Buiging, opties: 
   materiaal.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
       spoor: { value: bocht.punten }, stap: { value: bocht.stap }, masker: { value: opties.masker },
-      deurstand: { value: deurstand }, deurlicht: { value: deurlicht }, eigenDeur: { value: eigenDeur },
-      perronkant: { value: perronkant }, richting,
+      deuren: { value: deuren }, perronkant: { value: perronkant }, richting,
     });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>${BUIG}`)

@@ -9,8 +9,8 @@ export const DOORLOOP = 0.9;
 export type Deurgroep = 'gewoon' | 'eigen';
 export type Deurbeweging = 'opent' | 'sluit' | 'stil';
 
-/** Deuren die samen bewegen. */
-function maakGroep() {
+/** Eén deur die op tempo open- en dichtgaat. */
+function maakDeur() {
   let [nu, doel, wacht, klok] = [0, 0, 0, 0];
   return {
     get stand() { return nu; },
@@ -40,84 +40,91 @@ function maakGroep() {
 }
 
 export interface Deurbeeld {
-  /** Hoe ver open: rechts en links, en daarna hetzelfde voor de deur van de conducteur. */
-  stand: THREE.Vector4;
-  /** Welke lampjes nu branden, in dezelfde volgorde. */
-  licht: THREE.Vector4;
+  /** Per deur: hoe ver open, en of het lampje brandt. Mag langer zijn dan het aantal deuren. */
+  deuren: THREE.Vector2[];
   lampen: THREE.Object3D;
   /** Aan welke kant een perron ligt: rechts en links. */
   perron: THREE.Vector2;
 }
 
+interface Opzet extends Deurbeeld {
+  aantal: number;
+  /** Nummer van de deur van de conducteur; -1 als die er niet is. */
+  eigen: number;
+}
+
 /**
  * De deuren aan de perronkant: zelf te zetten, met `open` en `sluit` op tempo, of met `volg` op de tijdlijn van het vertrek.
- * De deur van de conducteur (`eigen`) beweegt los van de rest.
+ * Elke deur beweegt voor zich; de deur van de conducteur (`eigen`) volgt bij het vertrek zijn eigen tijd.
  */
-export function maakDeurdienst({ stand, licht, lampen, perron }: Deurbeeld, rijdt: () => boolean, kant: () => 1 | -1 | null) {
-  const groepen = { gewoon: maakGroep(), eigen: maakGroep() };
-  const alle = Object.values(groepen);
+export function maakDeurdienst({ deuren, lampen, perron, aantal, eigen }: Opzet, rijdt: () => boolean, kant: () => 1 | -1 | null) {
+  const alle = Array.from({ length: aantal }, maakDeur);
+  const groepen = { gewoon: alle.filter((_, i) => i !== eigen), eigen: alle.filter((_, i) => i === eigen) };
+  const verst = (groep: Deurgroep) => Math.max(0, ...groepen[groep].map(({ stand }) => stand));
   /** Bij het vertrek laten de knoppen de deuren niet meer opengaan. */
   let vertrekt = false;
-  const kies = (groep?: Deurgroep) => (groep ? [groepen[groep]] : alle);
+  const kies = (groep?: Deurgroep) => (groep ? groepen[groep] : alle);
 
   function toon() {
-    const [rechts, links] = [kant() === 1 ? 1 : 0, kant() === -1 ? 1 : 0];
-    const { gewoon, eigen } = groepen;
-    perron.set(rechts, links);
-    stand.set(rechts * gewoon.stand, links * gewoon.stand, rechts * eigen.stand, links * eigen.stand);
-    const [a, b] = [Number(gewoon.knippert), Number(eigen.knippert)];
-    licht.set(rechts * a, links * a, rechts * b, links * b);
-    lampen.visible = licht.lengthSq() > 0;
+    perron.set(Number(kant() === 1), Number(kant() === -1));
+    alle.forEach(({ stand, knippert }, i) => deuren[i]?.set(stand, Number(knippert)));
+    lampen.visible = kant() !== null && alle.some(({ knippert }) => knippert);
   }
   toon();
 
-  function open(groep?: Deurgroep): boolean {
+  function openAlle(deel: typeof alle): boolean {
     if (rijdt() || !kant()) return false;
-    for (const deel of kies(groep)) deel.open();
+    for (const deur of deel) deur.open();
     return true;
   }
   /** Knippert eerst en gaat dan dicht. */
   function sluit(groep?: Deurgroep) {
-    for (const deel of kies(groep)) deel.sluit();
+    for (const deur of kies(groep)) deur.sluit();
   }
 
   return {
-    /** Hoe ver de gewone deuren open zijn, van 0 tot 1. */
-    get stand() { return groepen.gewoon.stand; },
+    /** Hoe ver de gewone deuren open zijn, van 0 tot 1; de verste telt. */
+    get stand() { return verst('gewoon'); },
     /** Alles dicht, ook de deur van de conducteur: klaar om te vertrekken. */
-    get dicht() { return alle.every((deel) => deel.dicht); },
-    /** Stand en beweging van één groep. */
-    van: (groep: Deurgroep) => ({ stand: groepen[groep].stand, beweging: groepen[groep].beweging, knippert: groepen[groep].knippert }),
+    get dicht() { return alle.every((deur) => deur.dicht); },
+    van: (groep: Deurgroep) => ({ stand: verst(groep) }),
+    /** Stand en beweging van één deur. */
+    bij: (nummer: number) => {
+      const { stand, beweging, knippert } = alle[nummer]!;
+      return { stand, beweging, knippert };
+    },
     /** Zet de deuren direct; tijdens het rijden blijven ze dicht. */
     zet(ver: number, groep?: Deurgroep) {
-      for (const deel of kies(groep)) deel.zet(rijdt() ? 0 : Math.max(0, Math.min(1, ver)));
+      for (const deur of kies(groep)) deur.zet(rijdt() ? 0 : Math.max(0, Math.min(1, ver)));
       toon();
     },
     /** Gaat open; false als dat niet mag omdat de trein rijdt of er geen perron is. */
-    open, sluit,
+    open: (groep?: Deurgroep) => openAlle(kies(groep)),
+    /** Eén deur, zoals met de knop ernaast. */
+    openDeur: (nummer: number) => openAlle(alle.slice(nummer, nummer + 1)),
+    sluit,
     /**
-     * Volgt `vertrekstand`. Staat er iemand in een opening die dichtgaat, dan gaat die groep weer open tot de opening vrij is.
+     * Volgt `vertrekstand`. Staat er iemand in een opening die dichtgaat, dan gaat die deur weer open tot de opening vrij is.
      * Wacht dus met wegrijden tot `dicht` waar is.
      */
-    volg(nog: number, bezet: (groep: Deurgroep) => boolean = () => false) {
-      const { deuren, eigenDeur } = vertrekstand(nog);
-      vertrekt = deuren !== 'open';
-      for (const [groep, wens] of [['gewoon', deuren], ['eigen', eigenDeur]] as const) {
-        if (wens === 'open' || (!groepen[groep].dicht && bezet(groep))) open(groep);
-        else sluit(groep);
-      }
+    volg(nog: number, bezet: (deur: number) => boolean = () => false) {
+      const { deuren: gewoon, eigenDeur } = vertrekstand(nog);
+      vertrekt = gewoon !== 'open';
+      alle.forEach((deur, i) => {
+        const wens = i === eigen ? eigenDeur : gewoon;
+        if (wens === 'open' || (!deur.dicht && bezet(i))) openAlle([deur]);
+        else deur.sluit();
+      });
     },
     /** Doen de knoppen bij de deuren het nu? */
     vrij: () => !rijdt() && kant() !== null && !vertrekt,
-    bezig: () => alle.some((deel) => deel.bezig),
+    bezig: () => alle.some((deur) => deur.bezig),
     toon,
     stap(sec: number) {
-      for (const deel of alle) {
-        if (rijdt()) {
-          deel.zet(0);
-          vertrekt = false;
-        }
-        deel.stap(sec);
+      if (rijdt()) vertrekt = false;
+      for (const deur of alle) {
+        if (rijdt()) deur.zet(0);
+        deur.stap(sec);
       }
       toon();
     },

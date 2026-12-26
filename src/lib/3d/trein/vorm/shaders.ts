@@ -1,6 +1,9 @@
 import type * as THREE from 'three';
 import { PUNTEN } from './spoorbocht';
 
+/** Zoveel deuren kan de langste trein hebben: drie delen van twaalf, met wat ruimte. */
+export const MAX_DEUREN = 40;
+
 export interface Opties {
   deuren?: boolean;
   /** Rood is glas, blauw is een deuropening. */
@@ -26,12 +29,11 @@ export const BUIG = `
   uniform vec4 spoor[${PUNTEN}];
   uniform float stap;
   #ifdef DEUREN
-    uniform vec4 deurstand;
-    uniform vec4 deurlicht;
-    uniform vec2 eigenDeur;
+    // Per deur: hoe ver open, en of het lampje brandt. In beweeg.z zit het nummer plus één; het teken is de kant.
+    uniform vec2 deuren[${MAX_DEUREN}];
+    uniform vec2 perronkant;
     attribute vec3 beweeg;
     #ifdef VLEK
-      uniform vec2 perronkant;
       varying vec2 vVlek;
       varying float vKracht;
     #endif
@@ -67,22 +69,21 @@ export const BEGIN = `void main() {
       vVlek = uv;
       vKracht = 0.0;
     #endif
-    // De deur van de conducteur beweegt los van de rest.
-    bool eigen = recht.x > eigenDeur.x && recht.x < eigenDeur.y;
-    vec2 standen = eigen ? deurstand.zw : deurstand.xy;
-    vec2 lichten = eigen ? deurlicht.zw : deurlicht.xy;
-    float open = beweeg.z > 0.0 ? standen.x : standen.y;
+    // Alleen aan de perronkant gaat er iets open.
+    float perron = beweeg.z > 0.0 ? perronkant.x : perronkant.y;
+    vec2 deur = perron * deuren[clamp(int(abs(beweeg.z) + 0.5) - 1, 0, ${MAX_DEUREN - 1})];
+    float open = deur.x;
     // Een lampje schuift nergens heen; brandt het niet, dan valt het samen tot niets.
     #ifndef VLEK
-      if (beweeg.z != 0.0 && beweeg.xy == vec2(0.0) && (beweeg.z > 0.0 ? lichten.x : lichten.y) < 0.5) recht = vec3(0.0);
+      if (beweeg.z != 0.0 && beweeg.xy == vec2(0.0) && deur.y < 0.5) recht = vec3(0.0);
     #endif
     // Een deur komt eerst naar buiten en schuift dan opzij.
     #ifndef VLEK
       recht.z += beweeg.y * smoothstep(0.0, 0.2, open);
       recht.x += beweeg.x * smoothstep(0.12, 1.0, open);
     #else
-      // Alleen aan de perronkant, en bij een deur zover als die open is.
-      if ((beweeg.z > 0.0 ? perronkant.x : perronkant.y) > 0.5) vKracht = beweeg.x > 0.5 ? open : 1.0;
+      // Bij een raam altijd licht, bij een deur zover als die open is.
+      if (perron > 0.5) vKracht = beweeg.x > 0.5 ? open : 1.0;
       else recht = vec3(0.0);
     #endif
   #endif
@@ -91,7 +92,7 @@ export const BEGIN = `void main() {
     vBlad = 0.0;
     vOpen = 0.0;
     #ifdef DEUREN
-      vBlad = abs(beweeg.z);
+      vBlad = min(1.0, abs(beweeg.z));
       vOpen = vBlad * open;
     #endif
   #endif

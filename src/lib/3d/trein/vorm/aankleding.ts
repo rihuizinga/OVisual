@@ -1,3 +1,4 @@
+import { bakBij } from '../plan/bakken';
 import type { Omtrek, Rek, Stoelplek, Trap, Treinplan } from '../plan/typen';
 import { kleur, type Bouwer } from './bouwer';
 import { bouwMuurwerk } from './muurwerk';
@@ -44,11 +45,8 @@ export function bouwAankleding(uit: Bouwer, omtrek: Omtrek, plan: Treinplan) {
     uit.doos([langs, hoogte, opzij], maat, TAFEL);
     const kant = Math.sign(opzij);
     uit.doos([langs, hoogte - 0.06, opzij + kant * (maat[1] / 2 - 0.05)], [maat[0] * 0.5, 0.08, 0.1], METAAL);
-    // Afvalbakje onder de tafel, tegen de wand.
-    const bak = opzij + kant * (maat[1] / 2 - 0.07);
-    uit.doos([langs, hoogte - 0.24, bak], [0.2, 0.1, 0.2], BAK);
   }
-  for (const { langs, opzij, hoogte, maat } of plan.prullenbakken) {
+  for (const { langs, opzij, hoogte, maat } of [...plan.tafels.map((tafel) => bakBij(tafel, plan)), ...plan.prullenbakken]) {
     uit.doos([langs, hoogte, opzij], maat, BAK);
   }
   for (const { langs, opzij, hoogte, hoog } of plan.palen) uit.paal(langs, opzij, hoogte, hoogte + hoog, GEEL);

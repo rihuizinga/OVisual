@@ -25,7 +25,9 @@ export class Bouwer {
   private readonly metAlfa: boolean;
   /** Verschuiving van het treindeel binnen de hele trein. */
   begin = 0;
-  /** Hoe de volgende vlakken met een deur meebewegen: opzij van de trein, naar buiten, en welke kant. */
+  /** Zoveel deuren hebben de treindelen hiervoor samen. */
+  eersteDeur = 0;
+  /** Hoe de volgende vlakken met een deur meebewegen: langs de trein, naar buiten, en welke deur (zie `bijDeur`). */
   beweeg: readonly [number, number, number] = [0, 0, 0];
 
   /** Deel van de textuur voor de volgende vlakken: links, onder, rechts, boven. */
@@ -34,6 +36,11 @@ export class Bouwer {
   /** Zoveel punten staan erin. */
   get aantal(): number {
     return this.posities.length / 3;
+  }
+
+  /** Kant en nummer van een deur in één getal, voor het derde getal van `beweeg`. */
+  bijDeur(nummer: number, kant: number): number {
+    return kant * (1 + this.eersteDeur + nummer);
   }
 
   constructor(metAlfa = false) {

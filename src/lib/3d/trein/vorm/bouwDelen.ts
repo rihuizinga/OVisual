@@ -37,8 +37,14 @@ function lees({ beeld, pixels, vorm: omlijnd, rijtuigen }: Geladen) {
 
 type Gelezen = ReturnType<typeof lees>;
 
+/** Waar een treindeel in de hele trein begint, in meters en in deuren. */
+interface Deelplek {
+  begin: number;
+  eersteDeur: number;
+}
+
 /** Buitenkant, bekleding en wielen; per tekening één keer, ook als het deel twee keer in de trein zit. */
-function bouwHuiddelen({ plan, vorm, romp, omtrek, pixels }: Gelezen, plekken: number[], buiging: Buiging): THREE.Mesh[] {
+function bouwHuiddelen({ plan, vorm, romp, omtrek, pixels }: Gelezen, plekken: Deelplek[], buiging: Buiging): THREE.Mesh[] {
   const { lak, masker, onderstel } = maakHuidtexturen(pixels, vorm, plan);
   const zet = (geometrie: THREE.BufferGeometry) => herhaal(geometrie, plekken);
   const verf = new THREE.MeshStandardMaterial({
@@ -53,15 +59,18 @@ function bouwHuiddelen({ plan, vorm, romp, omtrek, pixels }: Gelezen, plekken: n
   ];
 }
 
-/** Zet dezelfde vorm op meer plekken in de trein. */
-function herhaal(vorm: THREE.BufferGeometry, plekken: number[]): THREE.BufferGeometry {
+/** Zet dezelfde vorm op meer plekken in de trein; elke deur krijgt daar zijn eigen nummer. */
+function herhaal(vorm: THREE.BufferGeometry, plekken: Deelplek[]): THREE.BufferGeometry {
   const uit = new THREE.BufferGeometry();
   const aantal = vorm.getAttribute('position').count;
   for (const [naam, bron] of Object.entries(vorm.attributes)) {
     const waarden = new Float32Array(bron.array.length * plekken.length);
-    plekken.forEach((begin, i) => {
+    plekken.forEach(({ begin, eersteDeur }, i) => {
       waarden.set(bron.array as Float32Array, i * bron.array.length);
       if (naam === 'position') for (let p = 0; p < aantal; p++) waarden[i * bron.array.length + p * 3]! += begin;
+      if (naam === 'beweeg') {
+        for (let p = i * bron.array.length + 2; p < (i + 1) * bron.array.length; p += 3) waarden[p]! += Math.sign(waarden[p]!) * eersteDeur;
+      }
     });
     uit.setAttribute(naam, new THREE.BufferAttribute(waarden, bron.itemSize));
   }
@@ -74,7 +83,7 @@ function herhaal(vorm: THREE.BufferGeometry, plekken: number[]): THREE.BufferGeo
 type Bouwers = Record<'vast' | 'klein' | 'lampen' | 'deurlampen' | 'treden' | 'perronlicht' | 'glas' | 'beeldschermen', Bouwer>;
 
 /** Zet alles wat verzameld is om in zo min mogelijk tekenopdrachten. */
-function maakLosseDelen(bouwers: Bouwers, buiging: Buiging, huiddelen: (Gelezen & { plekken: number[] })[]) {
+function maakLosseDelen(bouwers: Bouwers, buiging: Buiging, huiddelen: (Gelezen & { plekken: Deelplek[] })[]) {
   const { vast, klein, lampen, deurlampen, treden, perronlicht, glas, beeldschermen } = bouwers;
   const beeld = maakSchermbeeld();
   const gloed = (kracht: number) => new THREE.MeshStandardMaterial({
@@ -106,7 +115,7 @@ function maakLosseDelen(bouwers: Bouwers, buiging: Buiging, huiddelen: (Gelezen 
 
 /** Alle onderdelen van de trein, nog recht; het materiaal buigt ze langs het spoor. */
 export function bouwDelen(trein: GeladenTrein, buiging: Buiging) {
-  const gelezen = new Map<string, Gelezen & { plekken: number[] }>();
+  const gelezen = new Map<string, Gelezen & { plekken: Deelplek[] }>();
   const [vast, klein, lampen, deurlampen, treden, perronlicht, glas, beeldschermen] =
     [new Bouwer(), new Bouwer(), new Bouwer(), new Bouwer(), new Bouwer(), new Bouwer(), new Bouwer(true), new Bouwer()] as const;
   const indeling: Treinindeling = { vloeren: [], deuren: [], stoelen: [], bakken: [] };
@@ -118,8 +127,11 @@ export function bouwDelen(trein: GeladenTrein, buiging: Buiging) {
     const deel = gelezen.get(romp.beeld) ?? { ...lees(romp), plekken: [] };
     gelezen.set(romp.beeld, deel);
     const { begin } = romp;
-    deel.plekken.push(begin);
-    for (const bouwer of [vast, klein, lampen, deurlampen, treden, perronlicht, glas, beeldschermen]) bouwer.begin = begin;
+    const eersteDeur = indeling.deuren.length;
+    deel.plekken.push({ begin, eersteDeur });
+    for (const bouwer of [vast, klein, lampen, deurlampen, treden, perronlicht, glas, beeldschermen]) {
+      Object.assign(bouwer, { begin, eersteDeur });
+    }
     const { plan, omtrek, front } = deel;
     bouwBinnen(vast, deel.romp, omtrek, plan);
     bouwDagkanten(vast, deel.romp, omtrek, plan);
@@ -142,7 +154,8 @@ export function bouwDelen(trein: GeladenTrein, buiging: Buiging) {
     stoelen.push(...schuif(plan.stoelen));
     schermen.push(...schuif(plan.schermen));
     cabines.push(...plan.toiletten.map((wc) => maakCabine(wc, omtrek, begin)));
-    coupe = voegSamen(coupe, vindCoupeplekken(romp.beeld, plan, omtrek, (langs, hoogte) => deel.romp.breedteOp(langs, hoogte)), begin);
+    const buitenkant = (langs: number, hoogte: number) => deel.romp.breedteOp(langs, hoogte);
+    coupe = voegSamen(coupe, vindCoupeplekken(romp.beeld, plan, omtrek, buitenkant), begin, eersteDeur);
   });
   indeling.stoelen = stoelen;
   for (const bouwer of [vast, klein, glas, beeldschermen]) bouwer.begin = 0;

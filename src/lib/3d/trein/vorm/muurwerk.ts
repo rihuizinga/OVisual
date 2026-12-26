@@ -39,7 +39,12 @@ export function bouwMuurwerk(uit: Bouwer, omtrek: Omtrek, plan: Treinplan) {
     const ramen = plan.ramen.filter(({ van, tot }) => !plan.toiletten.some((wc) => wc.kant === kant && wc.van < tot && wc.tot > van));
     for (const raam of ramen) {
       raamlijst(uit, omtrek, raam, kant);
-      const [langs, hoogte] = [raam.tot + 0.09, raam.boven - 0.06];
+      const hoogte = raam.boven - 0.06;
+      // Midden tussen twee lijsten; staan de ramen te dicht op elkaar, dan past er geen haakje.
+      const tussen = plan.ramen.filter(({ van, onder, boven }) => van > raam.tot && onder < hoogte && boven > hoogte - 0.1);
+      const ruimte = Math.min(0.26, ...tussen.map(({ van }) => van - raam.tot));
+      if (ruimte < 0.15) continue;
+      const langs = raam.tot + ruimte / 2;
       const wand = omtrek.breedte(langs, hoogte);
       uit.doos([langs, hoogte, kant * (wand - 0.02)], [0.03, 0.025, 0.05], HAAK);
       uit.doos([langs, hoogte - 0.02, kant * (wand - 0.045)], [0.018, 0.04, 0.018], HAAK);

@@ -63,7 +63,7 @@ export function deurstaten(stelsel: Stelsel, { deuren, eigen, kant, naam }: Deur
   if (!kant) return [];
   return deuren.map((deur, i) => {
     const groep = i === eigen ? 'eigen' : 'gewoon';
-    return { id: `${naam}-deur-${i}`, plaats: stelsel.naar(midden(deur), kant * WAND, deur.onder), groep, ...dienst.van(groep) };
+    return { id: `${naam}-deur-${i}`, plaats: stelsel.naar(midden(deur), kant * WAND, deur.onder), groep, ...dienst.bij(i) };
   });
 }
 
@@ -77,20 +77,19 @@ interface Deurdeel {
 
 /** Alles rond de deuren van een trein in de wereld: bewegen, wie erin staat, en waar de conducteur hoort. */
 export function maakDeuren({ bocht, deuren, eigen, beeld, naam }: Deurdeel, rijdt: () => boolean, kant: () => 1 | -1 | null) {
-  const dienst = maakDeurdienst(beeld, rijdt, kant);
-  const groepVan = (deur: number): Deurgroep => (deur === eigen ? 'eigen' : 'gewoon');
+  const dienst = maakDeurdienst({ ...beeld, aantal: deuren.length, eigen }, rijdt, kant);
   const inDeuropening = (plek: Plaats) => deurBij(bocht.naarTrein(plek), deuren, kant());
   return {
     dienst, inDeuropening,
-    open: (deur: number) => !rijdt() && dienst.van(groepVan(deur)).stand >= DOORLOOP,
+    open: (deur: number) => !rijdt() && dienst.bij(deur).stand >= DOORLOOP,
     conducteursdeur() {
       const zij = kant();
       return zij && eigen >= 0 ? plekkenVanConducteur(wereldstelsel(bocht), deuren, eigen, zij) : null;
     },
     deurstaten: () => deurstaten(wereldstelsel(bocht), { deuren, eigen, kant: kant(), naam }, dienst),
     volgVertrek(nog: number, mensen: readonly Plaats[] = []) {
-      const bezet = new Set(mensen.map(inDeuropening).filter((deur) => deur !== null).map(groepVan));
-      dienst.volg(nog, (groep) => bezet.has(groep));
+      const bezet = new Set(mensen.map(inDeuropening));
+      dienst.volg(nog, (deur) => bezet.has(deur));
     },
   };
 }

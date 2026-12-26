@@ -121,8 +121,7 @@ const verdeel = (van: number, tot: number, stap: number) => {
 };
 
 /** Eén deurblad: buitenvlak, binnenvlak en de twee staande randen. */
-function deurblad(huid: Huidvorm, romp: Romp, [van, tot]: [number, number], rijen: number[], kant: number, opzij: number) {
-  const beweeg = [opzij, kant * UITSLAG, kant];
+function deurblad(huid: Huidvorm, romp: Romp, [van, tot]: [number, number], rijen: number[], kant: number, beweeg: readonly number[]) {
   const punt = (langs: number, hoogte: number, diep: number) =>
     huid.punt(langs, kant * (romp.breedteOp(langs, hoogte) + diep), hoogte, kant < 0, beweeg);
   for (const diep of [BLAD.buiten, BLAD.binnen]) {
@@ -138,13 +137,14 @@ function deurblad(huid: Huidvorm, romp: Romp, [van, tot]: [number, number], rije
 }
 
 function deurbladen(huid: Huidvorm, romp: Romp, plan: Treinplan) {
-  for (const deur of plan.deuren) {
+  for (const [nummer, deur] of plan.deuren.entries()) {
     const breed = (deur.tot - deur.van) / deur.bladen;
     const rijen = verdeel(deur.onder - 0.01, deur.boven + 0.01, 0.2);
     for (const kant of [-1, 1]) {
       for (let blad = 0; blad < deur.bladen; blad++) {
         const van = deur.van + blad * breed;
-        deurblad(huid, romp, [van - 0.002, van + breed + 0.002], rijen, kant, (blad === 0 ? -1 : 1) * breed * 0.97);
+        const beweeg = [(blad === 0 ? -1 : 1) * breed * 0.97, kant * UITSLAG, kant * (1 + nummer)];
+        deurblad(huid, romp, [van - 0.002, van + breed + 0.002], rijen, kant, beweeg);
       }
     }
   }

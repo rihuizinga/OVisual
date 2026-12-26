@@ -10,6 +10,7 @@ import type { Deurdienst } from './deurdienst';
 import { kiesConducteursdeur, maakDeuren, type Conducteursdeur, type Deurstaat } from './deurplekken';
 import { maakLoopdeel, TREINSTELSEL, wereldstelsel, type Loopdeel } from './loopvlakken';
 import { bouwDelen } from './vorm/bouwDelen';
+import { MAX_DEUREN } from './vorm/shaders';
 import { Spoorbocht, type TreinPlek } from './vorm/spoorbocht';
 import { DICHTBIJ_M, maakStoelen } from './vorm/stoelen';
 
@@ -84,13 +85,10 @@ function maakLichaam(trein: GeladenTrein, naam: string, basis: number) {
   const { lengte } = trein;
   const bocht = new Spoorbocht(lengte);
   const buiging = {
-    bocht, deurstand: new THREE.Vector4(), deurlicht: new THREE.Vector4(), eigenDeur: new THREE.Vector2(),
-    perronkant: new THREE.Vector2(), richting: { value: 1 },
+    bocht, deuren: Array.from({ length: MAX_DEUREN }, () => new THREE.Vector2()), perronkant: new THREE.Vector2(), richting: { value: 1 },
   };
   const { delen, indeling, zetScherm, cabines, coupe } = bouwDelen(trein, buiging);
   const eigenDeur = kiesConducteursdeur(indeling.deuren, lengte);
-  const { van, tot } = indeling.deuren[eigenDeur] ?? { van: -1, tot: -1 };
-  buiging.eigenDeur.set(van - 0.05, tot + 0.05);
   const stoelen = maakStoelen(indeling.stoelen, buiging);
   const groep = new THREE.Group();
   groep.name = naam;
@@ -108,7 +106,7 @@ function maakLichaam(trein: GeladenTrein, naam: string, basis: number) {
   }
   return {
     groep, bocht, indeling, zetScherm, eigenDeur, buiging, cabines, coupe, bol, klein: delen.klein,
-    deurbeeld: { stand: buiging.deurstand, licht: buiging.deurlicht, lampen: delen.deurlampen, perron: buiging.perronkant },
+    deurbeeld: { deuren: buiging.deuren, lampen: delen.deurlampen, perron: buiging.perronkant },
     richting: buiging.richting,
     toonDetail: maakDetail(bocht, lengte, [delen.klein, delen.schermen], stoelen),
     /** `plekOp` loopt van de neus naar achter. */
@@ -169,7 +167,7 @@ function voegBedieningToe(
 ) {
   const bediening = bouwBediening({
     ...lichaam, naam, vloeren: lichaam.indeling.vloeren,
-    deuren: { kant, rijdt, vrij: deuren.vrij, isOpen: () => deuren.stand > 0.5, open: () => void deuren.open() },
+    deuren: { kant, rijdt, vrij: deuren.vrij, isOpen: (deur) => deuren.bij(deur).stand > 0.5, open: (deur) => void deuren.openDeur(deur) },
   });
   bediening.beeld.geometry.boundingSphere = lichaam.bol;
   lichaam.groep.add(bediening.beeld);

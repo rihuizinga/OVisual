@@ -46,9 +46,9 @@ export interface Treinopzet {
   rit?: Ritbron;
   /** Kan de wereld dit station bouwen? Alleen dan vertrekt een trein met de speler erin. */
   magMee?: (volgende: Volgende) => boolean;
-  /** De speler is met deze trein het station uit; hierna is de trein van `maakOnderweg`. */
   /** Waar de wereld getekend wordt; nodig voor het spiegelbeeld in de ruiten als de trein door de tunnel vertrekt. */
   toneel?: Landschapsdoek;
+  /** De speler is met deze trein het station uit; hierna is de trein van `maakOnderweg`. */
   bijMeerijden?: (overdracht: Overdracht) => void;
   /** Nieuwe trein in de wereld of juist weg, bijvoorbeeld voor het geluid (`voegTreinToe`). */
   bijTrein?: (trein: Haltetrein, komt: boolean) => void;
@@ -111,6 +111,8 @@ export function maakSporen(opzet: Treinopzet, klok: () => number) {
       plek.type = type;
       const halte = bezetting.zetIn(plek, trein, gevonden, maakHaltedienst(plek.verwacht, klok(), { vanaf: OVERNAME_M }));
       halte.leg(klok());
+      // Meteen, zodat ook het eerste beeld van binnenuit is.
+      halte.stand.ikBinnen = true;
       return { plaats: trein.naarWereld(lokaal), draai: trein.hoekInWereld(lokaal.langs, 0) - hoek };
     },
     /** Uit beeld: weg ermee, of met de speler aan boord verder naar het volgende station. */

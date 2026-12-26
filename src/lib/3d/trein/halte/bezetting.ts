@@ -59,7 +59,8 @@ export function maakBezetting({ rit: ritbron, magMee, bijTrein }: Opzet, klok: (
     },
     zetIn(plek: Bezet, trein: Treinwereld, baan: Baanplek, dienst: ReturnType<typeof maakHaltedienst>) {
       const { rit, spoor, naam, type } = plek;
-      plek.halte = maakHaltetrein({ rit, spoor, naam, type, trein, baan, dienst, magMee: () => plek.meereis.mag(klok()) });
+      const mee = { magMee: () => plek.meereis.mag(klok()), meestand: plek.meereis.stand };
+      plek.halte = maakHaltetrein({ rit, spoor, naam, type, trein, baan, dienst, ...mee });
       plek.wacht = maakHaltewacht(trein);
       zetGloed(trein.groep, lampen);
       groep.add(trein.groep);

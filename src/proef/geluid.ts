@@ -3,7 +3,9 @@ import { maakGeluid, type Geluid } from '@/lib/3d/geluid/maakGeluid';
 import { KANALEN } from '@/lib/3d/geluid/mix/mengtafel';
 import { rijdtBinnen, stationsomroepen, vertrekt, welkom, zoAankomst } from '@/lib/3d/geluid/omroep';
 import type { Kortsoort, Lussoort, Ruimte, Treinfamilie } from '@/lib/3d/geluid/typen';
+import { maakSamenspraak } from '@/lib/3d/geluid/stem/samenspraak';
 import { maakVertrekgeluid } from '@/lib/3d/geluid/vertrekgeluid';
+import { UITWISSELINGEN } from '@/gesprekken/kort/uitwisselingen';
 import type { Vloersoort } from '@/lib/3d/wereld/typen';
 import { maakEtappe, maakStop } from '@/lib/testdata';
 import type { Vertrek } from '@/services/ov/types';
@@ -138,6 +140,14 @@ function omroepknoppen(geluid: Geluid) {
   omroep('uitval', () => bord({ rit: '3', vervalt: true }));
   omroep('welkom (in trein)', () => geluid.roepOm(welkom(etappe)));
   omroep('aankomst (in trein)', () => geluid.roepOm({ ...zoAankomst(etappe, etappe.aankomst), tot: undefined }));
+  omroep('gesprek met stemmen', () => {
+    const praters = [
+      { id: 'Bas', bank: 'laag', mond: { x: -1, y: 1.6, z: -1.5 } },
+      { id: 'Anna', bank: 'hoog', mond: { x: 1, y: 1.6, z: -1.5 } },
+    ] as const;
+    const praat = maakSamenspraak(geluid, UITWISSELINGEN[0]!, praters, (regel) => console.info('zegt', regel?.tekst));
+    const klok = setInterval(() => praat.ververs(0.05) || clearInterval(klok), 50);
+  });
   ['Noor', 'Bram', 'Yara'].forEach((wie) =>
     omroep(wie, () => geluid.babbel('Hallo, weet jij of deze trein in Leiden stopt?', wie, { x: 1, y: 1.6, z: -1.5 })));
 }
@@ -169,10 +179,11 @@ export function toon(canvas: HTMLCanvasElement) {
   const teken = (nu: number) => {
     geluid.ververs((nu - eerder) / 1000, HIER, 0);
     eerder = nu;
-    const { lussen, kort, bytes } = geluid.bezig();
+    const { lussen, kort, stemmen, bytes } = geluid.bezig();
 
     const geheugen = (bytes / 1e6).toFixed(1);
-    stand.textContent = `aan: ${geluid.actief()}  doorlopend: ${lussen}  kort: ${kort}  MB: ${geheugen}\n${stand.dataset.regel ?? ''}`;
+    const tellers = `doorlopend: ${lussen}  kort: ${kort}  stem: ${stemmen}  MB: ${geheugen}`;
+    stand.textContent = `aan: ${geluid.actief()}  ${tellers}\n${stand.dataset.regel ?? ''}`;
     requestAnimationFrame(teken);
   };
   requestAnimationFrame(teken);

@@ -9,6 +9,8 @@ import { maakKlankwereld, type Klankwereld } from './motor/motor';
 import { maakOmroeper, maakSpreker, type Omroepregel, type Spreker } from './omroep/omroeper';
 import type { Omroep, Omroepplek } from './omroep/stationsomroep';
 import { maakWachtrij } from './omroep/wachtrij';
+import { maakSpreekbuis } from './stem/spreekbuis';
+import { maakStemmen, type Stemmen } from './stem/stemmen';
 import { volg, volgMensen } from './volgen';
 import type { Klankmens, Kortsoort, Loopklank, Lusbron, Plek, Ruimte, Stemkleur, Treinbron, Weerklank, Zone } from './typen';
 
@@ -20,6 +22,7 @@ interface Omgeving {
   maakContext?: () => AudioContext;
   instellingen?: Instellingen;
   spreker?: Spreker;
+  stemmen?: Stemmen;
   /** In milliseconden. */
   klok?: () => number;
 }
@@ -63,7 +66,7 @@ function wereldknoppen(wereld: Klankwereld) {
 
 /** Het geluid van de wereld. Alles is berekend: geen opnames en geen gongen, piepjes of teksten van NS. */
 export function maakGeluid({
-  maakContext, instellingen = maakInstellingen(), spreker = maakSpreker(), klok = Date.now,
+  maakContext, instellingen = maakInstellingen(), spreker = maakSpreker(), stemmen = maakStemmen(), klok = Date.now,
 }: Omgeving = {}) {
   const wereld = maakKlankwereld();
   const rij = maakWachtrij();
@@ -79,8 +82,16 @@ export function maakGeluid({
   });
   const kaart = maakGeluidskaart({ maakContext, instellingen, wereld, omroep: omroeper.bezig, zwijg: omroeper.zwijg });
 
+  const zone = (): Zone => (wereld.ruimte === 'trein' ? 'trein' : 'station');
+  /** Zachte klanken bij een spreekwolkje; `wie` geeft iedereen een vaste eigen stem. */
+  function babbel(tekst: string, wie: string | number | Stemkleur, plek: Plek) {
+    kaart.motor()?.babbel(tekst, typeof wie === 'object' ? wie : stemkleurVan(wie), plekVan(plek), zone());
+  }
+
   return {
     ...wereldknoppen(wereld),
+    ...maakSpreekbuis({ motor: kaart.motor, stemmen, zone, babbel: (tekst, { id }, plek) => babbel(tekst, id, plek) }),
+    babbel,
     instellingen,
     /** Alleen vanuit een tik of toets; meestal niet nodig, want elke eerste tik zet het geluid al aan. */
     start: kaart.start,
@@ -107,11 +118,6 @@ export function maakGeluid({
     speel: (soort: Kortsoort, plek?: Plek, zone?: Zone) => void kaart.motor()?.speel(soort, plek && plekVan(plek), zone),
     /** Als het personage zelf weet wanneer zijn voet neerkomt. Geef `zetSpeler` dan vloer null, anders hoor je twee stappen. */
     voetstap: (vloer: Vloersoort, snelheid: number) => kaart.motor()?.voetstap(vloer, snelheid),
-    /** Zachte klanken bij een spreekwolkje; `wie` geeft iedereen een vaste eigen stem. */
-    babbel(tekst: string, wie: string | number | Stemkleur, plek: Plek) {
-      const stem = typeof wie === 'object' ? wie : stemkleurVan(wie);
-      kaart.motor()?.babbel(tekst, stem, plekVan(plek), wereld.ruimte === 'trein' ? 'trein' : 'station');
-    },
     /** Zet berichten in de rij. Dubbele, verlopen en hier niet te horen berichten vallen vanzelf weg. */
     roepOm(...berichten: readonly Omroep[]) {
       berichten.filter(({ plek }) => bereik(plek) > 0.02).forEach((bericht) => rij.meld(bericht, klok()));
@@ -122,7 +128,7 @@ export function maakGeluid({
       return () => void lezers.delete(lees);
     },
     /** Hoeveel geluiden er nu klinken; voor de proefbank. */
-    bezig: () => kaart.motor()?.bezig() ?? { lussen: 0, kort: 0, bytes: 0 },
+    bezig: () => kaart.motor()?.bezig() ?? { lussen: 0, kort: 0, stemmen: 0, bytes: 0 },
     opruimen() {
       omroeper.stop(klok());
       lezers.clear();

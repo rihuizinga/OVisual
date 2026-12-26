@@ -7,6 +7,7 @@ import { begrens, type Oor } from '../mix/plaatsing';
 import type { Kanaal, Kortsoort, Loopklank, Lusbron, Ruimte, Stemkleur, Treinbron, Weerklank, Zone } from '../typen';
 import { maakDoorlopend, meetLus, meetTrein } from './doorlopend';
 import { maakRails } from './rails';
+import { maakSprekers, type Gesproken } from '../stem/sprekers';
 import { maakKorteKlanken } from './korteklanken';
 
 /** Alles wat klinkt, los van de geluidskaart. Zo kun je de wereld vullen voordat het geluid aan mag. */
@@ -57,6 +58,7 @@ export function maakMotor(ctx: BaseAudioContext, wereld: Klankwereld, aanvoer: A
   const tafel = maakMengtafel(ctx);
   const kort = maakKorteKlanken(kist, tafel);
   const lussen = maakDoorlopend(kist, (zone) => tafel.ingang('omgeving', zone));
+  const sprekers = maakSprekers(ctx, tafel);
   const pas = maakPassen();
   const rails = maakRails(wereld);
   let oor: Oor = { plek: { x: 0, y: 0, z: 0 }, hoek: 0 };
@@ -75,6 +77,8 @@ export function maakMotor(ctx: BaseAudioContext, wereld: Klankwereld, aanvoer: A
       oor = { plek: ik, hoek: kijkhoek };
       kist.voorraad.werk();
       kort.ververs(oor);
+      sprekers.ververs(oor);
+      tafel.zetPraten(sprekers.dichtbij(oor));
       if (wereld.loop.vloer && pas(sec, wereld.loop.snelheid)) voetstap();
       over += sec;
       if (over < STAP_S) return;
@@ -96,8 +100,11 @@ export function maakMotor(ctx: BaseAudioContext, wereld: Klankwereld, aanvoer: A
     zetVolumes(volumes: Record<Kanaal, number>, stil: boolean, omroep: boolean) {
       tafel.zetVolumes(volumes, stil, omroep, ctx.currentTime);
     },
+    ctx,
+    /** Een ingesproken zin; geeft terug hoe je hem afbreekt. */
+    spreek: (zin: Gesproken) => sprekers.spreek(zin, oor),
     /** Voor de proefbank en tests. */
-    bezig: () => ({ lussen: lussen.bezig(), kort: kort.bezig(ctx.currentTime), bytes: kist.voorraad.bytes() }),
+    bezig: () => ({ lussen: lussen.bezig(), kort: kort.bezig(ctx.currentTime), stemmen: sprekers.bezig(), bytes: kist.voorraad.bytes() }),
   };
 }
 

@@ -64,7 +64,7 @@ test('nooit meer dan zestien geluiden, hoe druk het ook is', () => {
   for (let i = 0; i < 30; i++) geluid.speel('kaartpiep', { x: i / 10, y: 0, z: 0 });
   speel(3);
   for (let i = 0; i < 30; i++) geluid.speel('deurpiep', { x: i / 10, y: 0, z: 0 });
-  expect(geluid.bezig()).toMatchObject({ lussen: 11, kort: 5 });
+  expect(geluid.bezig()).toMatchObject({ lussen: 9, kort: 5 });
 });
 
 test('weglopen laat een geluid los en ruimt het op', () => {

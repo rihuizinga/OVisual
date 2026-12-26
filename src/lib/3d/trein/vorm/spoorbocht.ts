@@ -4,6 +4,9 @@ import type { PadPlek } from '../../spoor/spoorpad';
 /** Aantal punten waarmee we het spoor onder de trein beschrijven. */
 export const PUNTEN = 48;
 
+const DOOS = new THREE.Box3();
+const NUL = new THREE.Vector3(0, 0.2, -1.45);
+
 export interface TreinPlek {
   /** Meters vanaf de voorkant van de trein. */
   langs: number;
@@ -55,6 +58,30 @@ export class Spoorbocht {
   hoek(langs: number, [vooruit, zij]: readonly [number, number]): number {
     const { dx, dz } = this.op(langs);
     return Math.atan2(dx * vooruit - dz * zij, -(dz * vooruit + dx * zij));
+  }
+
+  /** Ligt deze plek voor de neus? Zo weten we of de trein vooruit of achteruit rijdt. */
+  vooruit(x: number, z: number): boolean {
+    const { z: dx, w: dz } = this.punten[0]!;
+    return (x - this.nul.x) * dx + (z - this.nul.z) * dz < 0;
+  }
+
+  /** Afstand tot waar een straal de trein raakt, of null. Een handvol dozen langs de bocht is precies genoeg voor een tik. */
+  raak(straal: THREE.Ray): number | null {
+    let dichtst: number | null = null;
+    const sprong = 6;
+    for (let i = 0; i < PUNTEN - 1; i += sprong) {
+      const [a, b] = [this.punten[i]!, this.punten[Math.min(PUNTEN - 1, i + sprong)]!];
+      const lang = Math.hypot(b.x - a.x, b.y - a.y);
+      const stand = new THREE.Matrix4().makeRotationY(-Math.atan2(b.y - a.y, b.x - a.x))
+        .setPosition(this.nul.x + a.x, this.nul.y, this.nul.z + a.y);
+      DOOS.set(NUL, new THREE.Vector3(lang, 4.6, 1.45));
+      const punt = straal.clone().applyMatrix4(stand.clone().invert()).intersectBox(DOOS, new THREE.Vector3());
+      if (!punt) continue;
+      const afstand = punt.applyMatrix4(stand).distanceTo(straal.origin);
+      if (dichtst === null || afstand < dichtst) dichtst = afstand;
+    }
+    return dichtst;
   }
 
   naarTrein({ x, y, z }: { x: number; y: number; z: number }): TreinPlek {

@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { expect, test } from 'vitest';
 import { ligtIn } from '../spoor/wereld';
 import { maakLoopdeel, PERRON_HOOGTE, TREINSTELSEL, wereldstelsel } from './loopvlakken';
@@ -56,4 +57,24 @@ test('stoelen kijken mee met de bocht, en in de trein zelf blijft alles recht', 
     expect(draai).toBeCloseTo(stoel.x / 300, 1);
     expect(gebogen.y - stoel.y).toBeCloseTo(-5.75, 5);
   });
+});
+
+test('een tik raakt de trein overal in de bocht, en ernaast niet', () => {
+  const { bocht } = opBocht(() => true);
+  for (const langs of [3, 40, 75, 105]) {
+    const van = bocht.naarWereld({ langs, opzij: 12, hoogte: 2 });
+    const naar = bocht.naarWereld({ langs, opzij: 0, hoogte: 2 });
+    const [begin, eind] = [new THREE.Vector3(van.x, van.y, van.z), new THREE.Vector3(naar.x, naar.y, naar.z)];
+    const kijk = eind.clone().sub(begin).normalize();
+    expect(bocht.raak(new THREE.Ray(begin, kijk))).toBeCloseTo(10.55, 0);
+    expect(bocht.raak(new THREE.Ray(begin, kijk.clone().negate()))).toBeNull();
+    expect(bocht.raak(new THREE.Ray(begin.clone().setY(begin.y + 6), kijk))).toBeNull();
+  }
+});
+
+test('de trein weet of hij met de neus of met de staart voorop rijdt', () => {
+  const { bocht } = opBocht(() => true);
+  const [voor, achter] = [krom(-1), krom(1)];
+  expect(bocht.vooruit(voor.x, voor.z)).toBe(true);
+  expect(bocht.vooruit(achter.x, achter.z)).toBe(false);
 });

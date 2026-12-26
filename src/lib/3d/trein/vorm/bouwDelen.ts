@@ -12,7 +12,7 @@ import { bouwBinnen, bouwLampen } from './binnen';
 import { Bouwer } from './bouwer';
 import { bouwDagkanten, bouwGlas } from './glas';
 import { bouwBekleding, bouwHuid, bouwOnderstel, verdiep, vlakDak } from './huid';
-import { bouwDeurlampen, bouwFrontlampen, bouwTreden } from './lichten';
+import { bouwDeurlampen, bouwFrontlampen, bouwPerronlicht, bouwTreden } from './lichten';
 import { binnenmateriaal, maakDeel, type Buiging } from './materialen';
 import { bouwPosters } from './posters';
 import { bouwSchermen, maakSchermbeeld } from './schermen';
@@ -69,17 +69,21 @@ function herhaal(vorm: THREE.BufferGeometry, plekken: number[]): THREE.BufferGeo
   return uit;
 }
 
-type Bouwers = Record<'vast' | 'klein' | 'lampen' | 'deurlampen' | 'treden' | 'glas' | 'beeldschermen', Bouwer>;
+type Bouwers = Record<'vast' | 'klein' | 'lampen' | 'deurlampen' | 'treden' | 'perronlicht' | 'glas' | 'beeldschermen', Bouwer>;
 
 /** Zet alles wat verzameld is om in zo min mogelijk tekenopdrachten. */
 function maakLosseDelen(bouwers: Bouwers, buiging: Buiging, huiddelen: (Gelezen & { plekken: number[] })[]) {
-  const { vast, klein, lampen, deurlampen, treden, glas, beeldschermen } = bouwers;
+  const { vast, klein, lampen, deurlampen, treden, perronlicht, glas, beeldschermen } = bouwers;
   const beeld = maakSchermbeeld();
   const gloed = (kracht: number) => new THREE.MeshStandardMaterial({
     vertexColors: true, emissive: '#ffffff', emissiveIntensity: kracht, side: THREE.DoubleSide, userData: { gloed: kracht },
   });
   const ruit = new THREE.MeshStandardMaterial({
     vertexColors: true, transparent: true, depthWrite: false, roughness: 0.04, metalness: 0.1, envMapIntensity: 1.3, side: THREE.DoubleSide,
+  });
+  const schijnsel = new THREE.MeshStandardMaterial({
+    vertexColors: true, color: '#000000', emissive: '#ffdca8', emissiveIntensity: 0.2, transparent: true, depthWrite: false, fog: false,
+    blending: THREE.AdditiveBlending, side: THREE.DoubleSide, userData: { gloed: 1 },
   });
   const maak = (bouwer: Bouwer, materiaal: THREE.Material, opties: Parameters<typeof maakDeel>[3]) =>
     maakDeel(bouwer.maak(), materiaal, buiging, opties);
@@ -88,8 +92,9 @@ function maakLosseDelen(bouwers: Bouwers, buiging: Buiging, huiddelen: (Gelezen 
     vast: maak(vast, binnenmateriaal(), { eigenKleur: true, wand: true }),
     klein: maak(klein, binnenmateriaal(0.45), { eigenKleur: true }),
     treden: maak(treden, binnenmateriaal(0.5), { eigenKleur: true, deuren: true }),
-    lampen: maak(lampen, gloed(1.1), { eigenKleur: true }),
+    lampen: maak(lampen, gloed(1.1), { eigenKleur: true, kop: true }),
     deurlampen: maak(deurlampen, new THREE.MeshBasicMaterial({ vertexColors: true }), { deuren: true }),
+    perronlicht: maak(perronlicht, schijnsel, { deuren: true, vlek: true }),
     glas: maak(glas, ruit, { glas: true, deuren: true }),
     schermen: maak(beeldschermen, new THREE.MeshBasicMaterial({ map: beeld.textuur, side: THREE.DoubleSide }), {}),
   };
@@ -100,8 +105,8 @@ function maakLosseDelen(bouwers: Bouwers, buiging: Buiging, huiddelen: (Gelezen 
 /** Alle onderdelen van de trein, nog recht; het materiaal buigt ze langs het spoor. */
 export function bouwDelen(trein: GeladenTrein, buiging: Buiging) {
   const gelezen = new Map<string, Gelezen & { plekken: number[] }>();
-  const [vast, klein, lampen, deurlampen, treden, glas, beeldschermen] =
-    [new Bouwer(), new Bouwer(), new Bouwer(), new Bouwer(), new Bouwer(), new Bouwer(true), new Bouwer()] as const;
+  const [vast, klein, lampen, deurlampen, treden, perronlicht, glas, beeldschermen] =
+    [new Bouwer(), new Bouwer(), new Bouwer(), new Bouwer(), new Bouwer(), new Bouwer(), new Bouwer(true), new Bouwer()] as const;
   const indeling: Treinindeling = { vloeren: [], deuren: [], stoelen: [], bakken: [] };
   const stoelen: Stoelplek[] = [];
   const schermen: Scherm[] = [];
@@ -110,7 +115,7 @@ export function bouwDelen(trein: GeladenTrein, buiging: Buiging) {
     gelezen.set(romp.beeld, deel);
     const { begin } = romp;
     deel.plekken.push(begin);
-    for (const bouwer of [vast, klein, lampen, deurlampen, treden, glas, beeldschermen]) bouwer.begin = begin;
+    for (const bouwer of [vast, klein, lampen, deurlampen, treden, perronlicht, glas, beeldschermen]) bouwer.begin = begin;
     const { plan, omtrek, front } = deel;
     bouwBinnen(vast, deel.romp, omtrek, plan);
     bouwDagkanten(vast, deel.romp, omtrek, plan);
@@ -120,6 +125,7 @@ export function bouwDelen(trein: GeladenTrein, buiging: Buiging) {
     bouwFrontlampen(lampen, deel.romp, front, i === 0, i === trein.rompen.length - 1);
     bouwDeurlampen(deurlampen, deel.romp, plan);
     bouwTreden(treden, plan, PERRON_HOOGTE);
+    bouwPerronlicht(perronlicht, plan, PERRON_HOOGTE);
     bouwGlas(glas, deel.romp, omtrek, plan, front);
     const schuif = <T extends { langs: number }>(lijst: T[]) => lijst.map((ding) => ({ ...ding, langs: ding.langs + begin }));
     const stuk = <T extends { van: number; tot: number }>(lijst: T[]) =>
@@ -134,6 +140,6 @@ export function bouwDelen(trein: GeladenTrein, buiging: Buiging) {
   beeldschermen.begin = 0;
   bouwSchermen(beeldschermen, schermen);
 
-  const bouwers = { vast, klein, lampen, deurlampen, treden, glas, beeldschermen };
+  const bouwers = { vast, klein, lampen, deurlampen, treden, perronlicht, glas, beeldschermen };
   return { ...maakLosseDelen(bouwers, buiging, [...gelezen.values()]), indeling };
 }

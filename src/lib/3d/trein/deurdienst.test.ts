@@ -5,7 +5,7 @@ import { maakDeurdienst } from './deurdienst';
 function opzet() {
   const [stand, licht, lampen] = [new THREE.Vector4(), new THREE.Vector4(), new THREE.Object3D()];
   const trein = { rijdt: false, kant: 1 as 1 | -1 | null };
-  const deuren = maakDeurdienst({ stand, licht, lampen }, () => trein.rijdt, () => trein.kant);
+  const deuren = maakDeurdienst({ stand, licht, lampen, perron: new THREE.Vector2() }, () => trein.rijdt, () => trein.kant);
   const wacht = (sec: number) => { for (let t = 0; t < sec; t += 0.05) deuren.stap(0.05); };
   return { stand, licht, trein, deuren, wacht };
 }

@@ -45,13 +45,15 @@ export interface Deurbeeld {
   /** Welke lampjes nu branden, in dezelfde volgorde. */
   licht: THREE.Vector4;
   lampen: THREE.Object3D;
+  /** Aan welke kant een perron ligt: rechts en links. */
+  perron: THREE.Vector2;
 }
 
 /**
  * De deuren aan de perronkant: zelf te zetten, met `open` en `sluit` op tempo, of met `volg` op de tijdlijn van het vertrek.
  * De deur van de conducteur (`eigen`) beweegt los van de rest.
  */
-export function maakDeurdienst({ stand, licht, lampen }: Deurbeeld, rijdt: () => boolean, kant: () => 1 | -1 | null) {
+export function maakDeurdienst({ stand, licht, lampen, perron }: Deurbeeld, rijdt: () => boolean, kant: () => 1 | -1 | null) {
   const groepen = { gewoon: maakGroep(), eigen: maakGroep() };
   const alle = Object.values(groepen);
   const kies = (groep?: Deurgroep) => (groep ? [groepen[groep]] : alle);
@@ -59,6 +61,7 @@ export function maakDeurdienst({ stand, licht, lampen }: Deurbeeld, rijdt: () =>
   function toon() {
     const [rechts, links] = [kant() === 1 ? 1 : 0, kant() === -1 ? 1 : 0];
     const { gewoon, eigen } = groepen;
+    perron.set(rechts, links);
     stand.set(rechts * gewoon.stand, links * gewoon.stand, rechts * eigen.stand, links * eigen.stand);
     const [a, b] = [Number(gewoon.knippert), Number(eigen.knippert)];
     licht.set(rechts * a, links * a, rechts * b, links * b);

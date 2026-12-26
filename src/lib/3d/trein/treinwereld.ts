@@ -34,6 +34,8 @@ export interface Treinwereld extends Werelddeel, Loopdeel {
   zetOp: (plekOp: (langs: number) => PadPlek, neus: number) => void;
   /** Zet de trein stil op de stopplek van een spoor, met de neus naar het doel. */
   parkeer: (pad: Spoorpad, doel: Punt | null) => { plekOp: (langs: number) => PadPlek; midden: number };
+  /** Welke kant hij op rijdt: 1 is met de neus voorop. Volgt uit `zetOp`; hiermee wissel je de lampen alvast bij het keren. */
+  zetRichting: (richting: 1 | -1) => void;
   deuren: Deurdienst;
   /** Volgt `vertrekstand(nog)`. Geef de mensen mee die bij de trein lopen: een deur gaat niet dicht als er iemand in staat. */
   volgVertrek: (nog: number, mensen?: readonly Plaats[]) => void;
@@ -71,7 +73,10 @@ function maakDetail(bocht: Spoorbocht, lengte: number, klein: THREE.Object3D[], 
 function maakLichaam(trein: GeladenTrein, naam: string, basis: number) {
   const { lengte } = trein;
   const bocht = new Spoorbocht(lengte);
-  const buiging = { bocht, deurstand: new THREE.Vector4(), deurlicht: new THREE.Vector4(), eigenDeur: new THREE.Vector2() };
+  const buiging = {
+    bocht, deurstand: new THREE.Vector4(), deurlicht: new THREE.Vector4(), eigenDeur: new THREE.Vector2(),
+    perronkant: new THREE.Vector2(), richting: { value: 1 },
+  };
   const { delen, indeling, zetScherm } = bouwDelen(trein, buiging);
   const eigenDeur = kiesConducteursdeur(indeling.deuren, lengte);
   const { van, tot } = indeling.deuren[eigenDeur] ?? { van: -1, tot: -1 };
@@ -79,6 +84,11 @@ function maakLichaam(trein: GeladenTrein, naam: string, basis: number) {
   const stoelen = maakStoelen(indeling.stoelen, buiging);
   const groep = new THREE.Group();
   groep.name = naam;
+  // Eén tik op de trein raakt de hele trein; de losse delen tellen niet mee.
+  groep.raycast = (straal, geraakt) => {
+    const afstand = bocht.raak(straal.ray);
+    if (afstand !== null) geraakt.push({ distance: afstand, point: straal.ray.at(afstand, new THREE.Vector3()), object: groep });
+  };
   const { huid, ...los } = delen;
   groep.add(...huid, ...Object.values(los), ...stoelen.delen);
   const bol = new THREE.Sphere(new THREE.Vector3(), lengte / 2 + 6);
@@ -88,7 +98,8 @@ function maakLichaam(trein: GeladenTrein, naam: string, basis: number) {
   }
   return {
     groep, bocht, indeling, zetScherm, eigenDeur,
-    deurbeeld: { stand: buiging.deurstand, licht: buiging.deurlicht, lampen: delen.deurlampen },
+    deurbeeld: { stand: buiging.deurstand, licht: buiging.deurlicht, lampen: delen.deurlampen, perron: buiging.perronkant },
+    richting: buiging.richting,
     toonDetail: maakDetail(bocht, lengte, [delen.klein, delen.schermen], stoelen),
     /** `plekOp` loopt van de neus naar achter. */
     leg(plekOp: (langs: number) => PadPlek) {
@@ -110,7 +121,7 @@ function stopplek(pad: Spoorpad, doel: Punt | null, lengte: number) {
 }
 
 /** Houdt bij waar de trein ligt en of hij rijdt. `bijLeggen` laat weten dat plekken in de wereld veranderd zijn. */
-function maakLigging({ bocht, leg }: ReturnType<typeof maakLichaam>, lengte: number, bijLeggen: () => void) {
+function maakLigging({ bocht, leg, richting }: ReturnType<typeof maakLichaam>, lengte: number, bijLeggen: () => void) {
   let rijdt = false;
   let gelegd = false;
   function legNeer(plekOp: (langs: number) => PadPlek) {
@@ -125,6 +136,7 @@ function maakLigging({ bocht, leg }: ReturnType<typeof maakLichaam>, lengte: num
       const verplaatst = Math.hypot(x - bocht.nul.x, z - bocht.nul.z) > 0.001;
       rijdt = gelegd && verplaatst;
       if (gelegd && !verplaatst) return;
+      if (rijdt) richting.value = bocht.vooruit(x, z) ? 1 : -1;
       // Van voor naar achter gaat tegen de rijrichting in.
       legNeer((langs) => {
         const plek = plekOp(neus - langs);
@@ -135,6 +147,7 @@ function maakLigging({ bocht, leg }: ReturnType<typeof maakLichaam>, lengte: num
       const { plekOp, midden } = stopplek(pad, doel, lengte);
       legNeer((afstand) => plekOp(midden - lengte / 2 + afstand));
       rijdt = false;
+      richting.value = 1;
       return { plekOp, midden };
     },
   };
@@ -172,6 +185,7 @@ export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, n
     inDeuropening: deurdeel.inDeuropening,
     volgVertrek: deurdeel.volgVertrek,
     rijdt: ligging.rijdt,
+    zetRichting: (richting) => void (lichaam.richting.value = richting),
     zetOp: ligging.zetOp,
     parkeer: ligging.parkeer,
     zetKant(nieuw) {

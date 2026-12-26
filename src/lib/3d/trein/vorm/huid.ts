@@ -13,6 +13,19 @@ const BLAD = { buiten: -0.012, binnen: -0.05 };
 /** Zoveel komt een deur naar buiten voordat hij langs de wand schuift. */
 const UITSLAG = 0.085;
 
+/** Zo ver vanaf elk uiteinde sluiten we de inham tussen koppeling en neus. */
+const NEUS_M = 2.5;
+
+/** Vult inhammen in de onderrand bij de neus: van opzij zie je daar lucht, maar van voren zou er een gat in de trein zitten. */
+function dichteNeus(onder: number[], diep: number): number[] {
+  const laagste = (van: number, tot: number) => Math.max(...onder.slice(van, tot));
+  return onder.map((y, x) => {
+    if (x < diep) return Math.max(y, Math.min(laagste(0, x + 1), laagste(x, diep)));
+    const begin = onder.length - diep;
+    return x < begin ? y : Math.max(y, Math.min(laagste(begin, x + 1), laagste(x, onder.length)));
+  });
+}
+
 /** Laat de bak zakken waar het onderste dek zit; de tekening houdt daar op voor de wielen, maar daar zijn er geen. */
 export function verdiep(vorm: Treinvorm, { verdiept, instap, binnen }: Treinplan): Treinvorm {
   const rij = (hoogte: number) => Math.round(vorm.hoogte - 1 - hoogte * PIXELS_PER_METER);
@@ -21,7 +34,7 @@ export function verdiep(vorm: Treinvorm, { verdiept, instap, binnen }: Treinplan
   const isBinnen = (langs: number) => langs > binnen[0] && langs < binnen[1];
   const isDiep = (langs: number) => verdiept.some(([van, tot]) => langs > van && langs < tot);
   const onder = vorm.onder.map((y, x) => (isDiep(x / PIXELS_PER_METER) ? laag : isBinnen(x / PIXELS_PER_METER) ? Math.max(y, gewoon) : y));
-  return { ...vorm, onder };
+  return { ...vorm, onder: dichteNeus(onder, Math.round(NEUS_M * PIXELS_PER_METER)) };
 }
 
 /** Zoveel meter kijken we om ons heen om het dak zelf te vinden. */

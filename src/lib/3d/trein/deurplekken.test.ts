@@ -19,7 +19,7 @@ function opBocht(beeld: string, kant: 1 | -1) {
   }, SPOOR);
   const stelsel = wereldstelsel(bocht);
   const eigen = kiesConducteursdeur(plan.deuren, plan.lengte);
-  const deurbeeld = { stand: new THREE.Vector4(), licht: new THREE.Vector4(), lampen: new THREE.Object3D() };
+  const deurbeeld = { stand: new THREE.Vector4(), licht: new THREE.Vector4(), lampen: new THREE.Object3D(), perron: new THREE.Vector2() };
   const dienst = maakDeurdienst(deurbeeld, () => false, () => kant);
   const indeling = { vloeren: plan.vloeren, deuren: plan.deuren, stoelen: plan.stoelen, bakken: plan.prullenbakken };
   const open = (deur: number) => dienst.van(deur === eigen ? 'eigen' : 'gewoon').stand >= DOORLOOP;

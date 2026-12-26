@@ -4,6 +4,7 @@ import { slaatNu } from './bron/toren';
 import { maakGeluidskaart } from './geluidskaart';
 import { maakInstellingen, type Instellingen } from './instellingen';
 import { begrens } from './mix/plaatsing';
+import { maakPoortalarm } from './moment/poortalarm';
 import { plekVan } from './motor/doorlopend';
 import { maakKlankwereld, type Klankwereld, type Motor } from './motor/motor';
 import { maakOmroeper, maakSpreker, type Omroepregel, type Spreker } from './omroep/omroeper';
@@ -76,6 +77,12 @@ function pianoknoppen(motor: () => Motor | null) {
   };
 }
 
+/** Mensen die praten, en de medewerker die roept als een poortje alarm slaat. */
+function spreekknoppen(wereld: Klankwereld, omgeving: Parameters<typeof maakSpreekbuis>[0]) {
+  const spreekbuis = maakSpreekbuis(omgeving);
+  return { ...spreekbuis, ...maakPoortalarm(wereld, omgeving.motor, spreekbuis) };
+}
+
 type Omroeplezer = (regel: Omroepregel | null) => void;
 
 function omroepknoppen(lezers: Set<Omroeplezer>, meld: (bericht: Omroep) => void) {
@@ -119,7 +126,7 @@ export function maakGeluid({
 
   return {
     ...wereldknoppen(wereld),
-    ...maakSpreekbuis({ motor: kaart.motor, stemmen, zone, babbel: (tekst, { id }, plek) => babbel(tekst, id, plek) }),
+    ...spreekknoppen(wereld, { motor: kaart.motor, stemmen, zone, babbel: (tekst, { id }, plek) => babbel(tekst, id, plek) }),
     ...omroepknoppen(lezers, (bericht) => {
       if (bereik(bericht.plek) <= 0.02) return;
       void stem.laad();

@@ -95,6 +95,20 @@ export function geweigerd(rate: number): Golf {
   }, 0)), rate, 0.36);
 }
 
+/** Zo lang duurt het alarm van een poortje. */
+export const ALARM_S = 3;
+/** Om en om twee tonen, met rust ertussen. Schel genoeg om op te kijken; de scherpste boventonen laten we weg. */
+export function poortalarm(rate: number): Golf {
+  const [slag, toon] = [0.25, 0.2];
+  return opPiek(maakGolf(ALARM_S, rate, (t) => {
+    const nr = Math.floor(t / slag);
+    const [u, hz] = [t - nr * slag, nr % 2 ? 988 : 1319];
+    if (u > toon) return 0;
+    const klank = sinus(hz, u) + 0.32 * sinus(hz * 2, u) + 0.22 * sinus(hz * 3, u);
+    return klank * zacht(0, 0.012, u) * zacht(toon, toon - 0.04, u);
+  }), rate, 0.4);
+}
+
 /** De deurtjes van een poortje: lucht, beweging en een doffe stop. */
 export function poortje(rate: number, zaad = 0): Golf {
   const toeval = maakToeval(44 + zaad * 17);

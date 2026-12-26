@@ -21,6 +21,8 @@ export interface Spreker {
   id: string | number;
   /** Alleen voor wie je verstaanbaar wilt laten praten. */
   stem?: Stemnaam;
+  /** Roept door de hal: dan versta je het van veel verder. */
+  roept?: boolean;
 }
 
 export const stemVan = ({ stem }: Spreker): Stem | null => (stem ? STEMMEN[stem] : null);
@@ -37,3 +39,8 @@ export const EERSTE_SET: Readonly<Record<string, Stemnaam>> = {
 
 /** Twee voorbijgangers praten om en om: eerst de lage stem, dan de hoge. */
 export const OM_EN_OM = ['man', 'vrouw'] as const satisfies readonly Stemnaam[];
+
+/** Wat een medewerker roept als er iemand zonder inchecken door een poortje gaat; zet dit ook in het spreekwolkje. */
+export const ROEP = 'Hé, inchecken!';
+/** Eigen bestand met deze ene zin. */
+export const ROEPGESPREK = 'poort';

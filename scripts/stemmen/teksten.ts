@@ -1,5 +1,5 @@
 import { createServer } from 'vite';
-import { EERSTE_SET, OM_EN_OM, STEMMEN, type Bank } from '../../src/lib/3d/geluid/stem/bezetting.ts';
+import { EERSTE_SET, OM_EN_OM, ROEP, ROEPGESPREK, STEMMEN, type Bank } from '../../src/lib/3d/geluid/stem/bezetting.ts';
 import { losseZin } from '../../src/lib/3d/geluid/stem/pak.ts';
 import { OPNAMES } from '../../src/lib/3d/geluid/omroep/zinsdelen.ts';
 import type { Gezicht } from '../../src/lib/3d/wereld/typen.ts';
@@ -71,6 +71,7 @@ export async function laadTeksten(): Promise<Teksten> {
     ];
     return new Map([
       ['omroep', OPNAMES.map(({ naam, zeg }) => ({ ...neutraal(naam), bank: 'laag' as const, zeg }))] as const,
+      [ROEPGESPREK, [{ tekst: ROEP, gezicht: 'boos' as const, bank: 'laag' as const }]] as const,
       ...(await bron.laadGesprekken()).flatMap((deel) => {
         const stem = EERSTE_SET[deel.id];
         return stem ? [[deel.id, uitGesprek(deel).map(inStem(STEMMEN[stem].bank))] as const] : [];

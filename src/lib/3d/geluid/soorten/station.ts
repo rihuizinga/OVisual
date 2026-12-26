@@ -1,7 +1,7 @@
 import { fluitje, koffie, telefoon } from '../klank/ding';
 import { bank } from '../klank/mensen';
 import { blikval, kaartautomaat, kloktik, koppelen, liftstem, omroepzoem, tunnelwind } from '../klank/omgeving';
-import { geweigerd, incheck, kaartpiep, liftbel, poortje, uitcheck } from '../klank/station';
+import { geweigerd, incheck, kaartpiep, liftbel, poortalarm, poortje, uitcheck } from '../klank/station';
 import { deurpiep, schuifdeur } from '../klank/trein';
 import { kort, LAAG, lus, type Soort } from './soort';
 
@@ -22,6 +22,8 @@ export const STATION = {
   geweigerd: kort('Twee keer een lage zoemer', 'het poortje of de kaart werkt niet mee', [2.5, 18, 0.38], geweigerd,
     { vast: true, belang: 1.5 }),
   poortje: kort('Deurtjes van een poortje', 'een poortje gaat open of dicht', [2.5, 18, 0.45], poortje, { rate: LAAG, belang: 0.8 }),
+  poortalarm: kort('Twee tonen om en om, drie tellen lang', 'iemand springt over een poortje of glipt mee', [3, 26, 0.55], poortalarm,
+    { vast: true, rate: LAAG, belang: 2.3 }),
   telefoon: kort('Telefoon gaat over', 'iemand wordt gebeld', [2.5, 16, 0.3], telefoon, { vast: true }),
   koffie: kort('Koffieapparaat: malen, pompen en een straaltje', 'de koffieautomaat zet koffie', [2.5, 14, 0.42], koffie, { belang: 0.9 }),
   bank: kort('Iemand gaat zitten, het hout kraakt', 'iemand gaat op een bank zitten', [2.5, 10, 0.34], bank, { belang: 0.7 }),

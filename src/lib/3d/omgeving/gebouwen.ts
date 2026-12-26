@@ -142,10 +142,13 @@ export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij 
     vraagBeeld();
   };
   luisterNaarTegels(tegels, vraagBeeld, verwerk);
+  let gestopt = false;
 
   return {
     tegels,
     ververs() {
+      // Na het opruimen kan er nog één beeld komen. Dat zou alle tegels opnieuw ophalen, en die kan dan niemand meer lezen.
+      if (gestopt) return;
       tegels.setResolutionFromRenderer(camera, renderer);
       tegels.update();
     },
@@ -160,6 +163,7 @@ export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij 
       stand.lampen.value = sterkte;
     },
     opruimen() {
+      gestopt = true;
       aankleder.stop();
       plek.opruimen();
       tegels.dispose();

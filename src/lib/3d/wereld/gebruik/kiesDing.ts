@@ -27,7 +27,7 @@ export function staErbij(ding: Bedienbaar, ik: Plaats): boolean {
 }
 
 /** Zo werkt niets door een muur heen: er moet een rechte weg naartoe zijn. */
-function rechtErheen(ding: Bedienbaar, ik: Plaats, navigatie: Navigatie): boolean {
+export function rechtErheen(ding: Bedienbaar, ik: Plaats, navigatie: Navigatie): boolean {
   const sta = ding.sta?.();
   if (!sta || staErbij(ding, ik)) return true;
   return plat(navigatie.stap(ik, sta.x - ik.x, sta.z - ik.z), sta) <= ER_BIJ_M;

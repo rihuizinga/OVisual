@@ -1,7 +1,7 @@
 import { maakBediening, STIL, type Opzet as Bediening, type Stuur } from '@/lib/3d/wereld/bediening';
 import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
-import { maakGebruik, type Gebruik, type Gebruiksstand } from '@/lib/3d/wereld/gebruik/maakGebruik';
-import { isTeZien, zoekTikplek } from '@/lib/3d/wereld/plaats/tikplek';
+import type { Gebruik, Gebruiksstand } from '@/lib/3d/wereld/gebruik/maakGebruik';
+import type { Dingplekken } from '@/lib/3d/wereld/gebruik/aanwijzer';
 import type { Praatstand, Wolk } from '@/lib/3d/reizigers';
 import { maakRoer } from '@/lib/3d/wereld/roer';
 import type { Plaats, Stand } from '@/lib/3d/wereld/typen';
@@ -14,6 +14,7 @@ import { kijkNaarIngang, maakActies, type Acties } from './acties';
 import { maakBestemmingen } from './bestemmingen';
 import { bordregels } from './bordregels';
 import { bouwWereld, type Wereldbouw } from './bouwWereld';
+import { maakDoen } from './maakDoen';
 import { waarBenIk } from './waarBenIk';
 
 export interface Wereldmelding {
@@ -38,6 +39,8 @@ export interface Luisteraars {
   bijDuim: Bediening['bijDuim'];
   /** Wat je nu kunt gebruiken, alleen als dat verandert. */
   bijGebruik: (stand: Gebruiksstand) => void;
+  /** Waar de dingen die je kunt gebruiken in beeld staan, elk beeld. */
+  bijPlekken: (plekken: Dingplekken) => void;
   /** Het gesprek dat je nu voert; null als het klaar is. */
   bijGesprek: (stand: Praatstand | null) => void;
   /** Wat er boven iemands hoofd staat, elk beeld. */
@@ -188,21 +191,6 @@ function maakNieuws({ station, ik, klank, hemel, halte, piano, reizigers }: Were
       reizigers.zetVertrekken(regels.filter(({ melding }) => !melding));
     },
   };
-}
-
-/** Verbindt de knop voor alles wat je kunt gebruiken met je personage en je vinger. */
-function maakDoen(bouw: Wereldbouw, { loopEnDoe }: Acties, luister: Luisteraars) {
-  const { dingen, winkels, speler, station, kijker, toneel, reizigers, poortgang: { bedoelt } } = bouw;
-  const { navigatie, ruimte } = station;
-  reizigers.praat?.zetScherm(luister);
-  const gebruik = maakGebruik({ dingen, speler, navigatie, tas: winkels.tashandelingen, loop: loopEnDoe, bedoelt, ...luister });
-  function tikOp(x: number, y: number): boolean {
-    const [oog, richting] = [toneel.camera.position, kijker.richting(x, y)];
-    const vloer = zoekTikplek(oog, richting, navigatie, ruimte);
-    const tot = vloer ? Math.hypot(vloer.x - oog.x, vloer.y - oog.y, vloer.z - oog.z) : Infinity;
-    return gebruik.tik({ oog, richting, tot, zichtbaar: (plek) => isTeZien(oog, plek, ruimte) });
-  }
-  return { ...gebruik, tikOp };
 }
 
 /** Waar je nu heen kunt lopen. */

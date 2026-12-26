@@ -7,7 +7,7 @@ import type { Bedienbaar, Stand } from '../typen';
 import { stationsdingen } from './dingen';
 import { dingenRondom } from './kiesDing';
 import { maakZitten } from './zitten';
-import { maakGebruik, NIETS, type Gebruik, type Gebruiksstand } from './maakGebruik';
+import { maakGebruik, NIETS, STIPPEN, type Gebruik, type Gebruiksstand } from './maakGebruik';
 
 const RUIM = 60_000;
 let [delft, gebruik, stand, berichten, dingen]: [Delft, Gebruik, Gebruiksstand, string[], () => Bedienbaar[]] = [] as never;
@@ -159,4 +159,14 @@ test('wat nu belangrijk is staat bovenaan in de lijst, ook van verder weg', () =
   });
   const lijst = [ding('koek', 1), ding('ver', 12), ding('kassa', 18, true), ding('te ver', 40, true)];
   expect(dingenRondom(lijst, { x: 0, y: 0, z: 0 }, null).map(({ id }) => id)).toEqual(['kassa', 'koek']);
+});
+
+test('stippen wijzen alleen naar iets dat je echt kunt bereiken, en verdwijnen als je rent', { timeout: RUIM }, () => {
+  verder(0.6);
+  const { rondom } = gebruik.plekken();
+  expect(rondom.length).toBeLessThanOrEqual(STIPPEN);
+  const kan = dingenRondom(dingen(), delft.speler.stand(), stand.ding?.id ?? null).map((ding) => JSON.stringify(ding.plek()));
+  for (const plek of rondom) expect(kan).toContain(JSON.stringify(plek));
+  gebruik.ververs(0.3, 5);
+  expect(gebruik.plekken().rondom).toEqual([]);
 });

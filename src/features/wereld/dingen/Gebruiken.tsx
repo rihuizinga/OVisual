@@ -7,14 +7,13 @@ import styles from './Gebruiken.module.css';
 interface Props {
   gebruik: Pick<Wereld['gebruik'], 'doe' | 'kies' | 'rondom'>;
   ding: Aanbod | null;
-  metKnoppen: boolean;
 }
 
 /** Houdt het euroteken en het bedrag op dezelfde regel. */
 const heelBedrag = (tekst: string) => tekst.replaceAll('€ ', '€\u00a0');
 
-/** Wat je nu kunt gebruiken, met een knop voor elke handeling. */
-export function Gebruiken({ gebruik, ding, metKnoppen }: Props) {
+/** Wat je nu kunt gebruiken. De knoppen zweven bij het ding zelf; `zetPlekken` laat ze meebewegen. */
+export function Gebruiken({ gebruik, ding }: Props) {
   const vak = useRef<HTMLDivElement>(null);
   const [rondom, setRondom] = useState<readonly Keuze[] | null>(null);
   const [drukte, setDrukte] = useState(false);
@@ -33,7 +32,8 @@ export function Gebruiken({ gebruik, ding, metKnoppen }: Props) {
     <>
       <div
         ref={vak}
-        className={metKnoppen ? `${styles.vak} ${styles.hoog}` : styles.vak}
+        className={styles.vak}
+        data-kaart=""
         role="group"
         aria-labelledby={id}
         tabIndex={-1}
@@ -41,7 +41,7 @@ export function Gebruiken({ gebruik, ding, metKnoppen }: Props) {
       >
         <div className={styles.kop}>
           <p id={id}>{ding.naam}</p>
-          <button type="button" onClick={() => setRondom(gebruik.rondom())}>Iets anders</button>
+          <button type="button" aria-label="Iets anders" onClick={() => setRondom(gebruik.rondom())}>⋯</button>
         </div>
         {ding.reden && ding.handelingen.length === 0 && <p className={styles.reden} role="status">{ding.reden}</p>}
         {ding.handelingen.length > 0 && (

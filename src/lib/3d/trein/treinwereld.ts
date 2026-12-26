@@ -9,6 +9,7 @@ import type { GeladenTrein } from './bouwTrein';
 import { maakDetail } from './dichtbij';
 import type { Deurdienst } from './deurdienst';
 import { kiesConducteursdeur, maakDeuren, type Conducteursdeur, type Deurstaat } from './deurplekken';
+import { maakZitters, type Zittersopzet } from './reizigers/maakZitters';
 import { maakLoopdeel, TREINSTELSEL, wereldstelsel, type Loopdeel, type Stelsel } from './loopvlakken';
 import { maakRuitspiegel, type Ruitspiegel } from './ruitspiegel';
 import { bouwDelen } from './vorm/bouwDelen';
@@ -25,6 +26,8 @@ interface Opzet {
   basis?: number;
   /** Komt voor de namen van vloeren en stoelen, uniek per trein. */
   naam?: string;
+  /** Zet mensen op een deel van de stoelen; die stoelen zijn dan bezet. Zonder dit is de trein leeg. */
+  zitters?: Zittersopzet;
 }
 
 export interface Treinwereld extends Werelddeel, Loopdeel {
@@ -189,6 +192,12 @@ function voegBedieningToe(
   return bediening;
 }
 
+function voegZittersToe({ groep, bocht, indeling }: ReturnType<typeof maakLichaam>, opzet: Zittersopzet) {
+  const zitters = maakZitters(bocht, indeling.stoelen, opzet);
+  groep.add(zitters.groep);
+  return zitters;
+}
+
 /** Het deel van de bediening dat de wereld zelf gebruikt. */
 const voorWereld = ({ bedienbaar, toiletten, koppelAfval, bijGebeurtenis, bijZitten }: Bediening) =>
   ({ bedienbaar, toiletten, koppelAfval, bijGebeurtenis, bijZitten });
@@ -197,10 +206,11 @@ const voorWereld = ({ bedienbaar, toiletten, koppelAfval, bijGebeurtenis, bijZit
  * De trein als één ding: buitenkant, deuren en binnenkant, stilstaand of rijdend. Plek van deuren, ramen en klassen komt
  * uit de tekening van NS; de inrichting is nagemaakt naar het type.
  */
-export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, naam = 'trein' }: Opzet = {}): Treinwereld {
+export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, naam = 'trein', zitters }: Opzet = {}): Treinwereld {
   const { lengte } = trein;
   const lichaam = maakLichaam(trein, naam, basis);
   const { groep, bocht, indeling, zetScherm } = lichaam;
+  const mensen = zitters && voegZittersToe(lichaam, zitters);
   let zijde: Kant = kant;
   let wereld: Loopdeel | null = null;
   const ligging = maakLigging(lichaam, lengte, () => (wereld = null));
@@ -210,7 +220,7 @@ export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, n
   const deuren = deurdeel.dienst;
   const bediening = voegBedieningToe(lichaam, naam, deuren, ligging.rijdt, () => zijde);
   const loopdeel = (stelsel: Stelsel) =>
-    maakLoopdeel(stelsel, indeling, { kant: zijde, naam, open: deurdeel.open, toiletOpen: bediening.toiletOpen });
+    maakLoopdeel(stelsel, indeling, { kant: zijde, naam, open: deurdeel.open, toiletOpen: bediening.toiletOpen, bezet: mensen?.bezet });
   const inWereld = () => (wereld ??= loopdeel(wereldstelsel(bocht)));
   let lokaal = loopdeel(TREINSTELSEL);
 
@@ -243,14 +253,16 @@ export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, n
     naarTrein: (plek) => bocht.naarTrein(plek),
     hoekInWereld: (langs, hoek) => bocht.hoek(langs, [Math.sin(hoek), -Math.cos(hoek)]),
     beweegt: () => ligging.rijdt() || deuren.bezig() || bediening.bezig(),
-    ververs(sec, ik, mensen = []) {
-      deurdeel.stap(sec, [ik, ...mensen]);
-      bediening.stap(sec, ik, mensen);
+    ververs(sec, ik, anderen = []) {
+      deurdeel.stap(sec, [ik, ...anderen]);
+      bediening.stap(sec, ik, anderen);
       lichaam.detail.toon(ik);
+      mensen?.ververs(sec, ik);
     },
     opruimen() {
       lichaam.spiegel.opruimen();
       bediening.opruimen();
+      mensen?.opruimen();
       ruimHelemaalOp(groep);
     },
   };

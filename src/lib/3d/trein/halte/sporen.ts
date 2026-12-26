@@ -2,6 +2,7 @@ import type { Coordinaat, Plattegrond, Stopmoment, TreinOpPerron, Vertrek } from
 import type { Landschapsdoek } from '../../rit/verte';
 import type { maakAfval } from '../../wereld/afval/afval';
 import type { Navigatie, Plaats, Stand } from '../../wereld/typen';
+import { MEESTE, schatReizigers } from '../../reizigers/bezetting';
 import type { Treinwereld } from '../treinwereld';
 import { laadTreinwereld } from '../voorwerk';
 import { maakBanen, type Haltestation } from './banen';
@@ -16,6 +17,13 @@ import type { Aankomst } from '../meerijden/onderweg';
 const OPNIEUW_MS = 60_000;
 /** Zo ver voor de stopplek kijken we waar een rijdende trein vandaan komt. */
 const RICHTING_M = 300;
+
+/** Van november tot en met maart houden mensen hun jas aan. */
+const isKoud = (nu: number) => [10, 11, 0, 1, 2].includes(new Date(nu).getUTCMonth());
+
+/** Wie er in de trein zitten: een schatting naar uur en dag, en bij dezelfde rit steeds dezelfde mensen. */
+const zittersVan = (rit: string, nu: number) =>
+  ({ drukte: schatReizigers(nu, []) / MEESTE, zaad: Number.parseInt(rit, 10) || rit.length, koud: isKoud(nu) });
 
 /** Even ver voorbij `hier` als `eerder` ervoor lag. */
 const verderop = (eerder: Coordinaat, hier: Coordinaat): Coordinaat => ({ lat: 2 * hier.lat - eerder.lat, lng: 2 * hier.lng - eerder.lng });
@@ -75,7 +83,8 @@ export function maakSporen(opzet: Treinopzet, klok: () => number) {
   async function bouw(komend: Komend, plek: Bezet, staatAl: boolean) {
     const magNog = () => !gestopt && bezet.includes(plek);
     const gemeld = await haalTrein(komend.vertrek);
-    const trein = gemeld && await laadTreinwereld(gemeld, { basis: station.basis, naam: `trein-${plek.rit}` }, magNog);
+    const zitters = zittersVan(plek.rit, klok());
+    const trein = gemeld && await laadTreinwereld(gemeld, { basis: station.basis, naam: `trein-${plek.rit}`, zitters }, magNog);
     if (!trein) throw new Error('Van deze trein is geen tekening');
     const baan = banen.zoek(komend.spoor, komend.richting, trein);
     if (!baan) {

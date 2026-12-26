@@ -102,6 +102,11 @@ function bouwPanelen(plaats: Bouwplaats, laag: Laag, panelen: readonly Paneel[],
       panelen.forEach((paneel, i) => {
         const nieuw = THREE.MathUtils.clamp(standen[i]! + (dichtbij(paneel, ik) ? sec : -sec) / OPEN_S, 0, 1);
         if (nieuw === standen[i]) return;
+        // Deuren gaan per twee: één geluid is genoeg.
+        if (standen[i] === 0 && paneel.kant === 1) {
+          const [x, z] = plaats.stelsel.naarWereld(paneel.v, paneel.u);
+          plaats.meld(schuif ? 'winkeldeur' : 'poortje', { x, y: paneel.y + 1, z });
+        }
         standen[i] = nieuw;
         zet(i);
         anders = true;

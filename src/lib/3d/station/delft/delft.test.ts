@@ -198,6 +198,48 @@ test('de wc is een echt hokje: op slot komt er niemand in, en wie wegvliegt laat
   }
 });
 
+test('wat je gebruikt meldt zich voor het geluid, op de plek waar het staat', () => {
+  const gehoord: { wat: string; plek: Plaats; sec?: number }[] = [];
+  const stop = station.bijGebeurtenis((wat, plek, sec) => gehoord.push({ wat, plek, sec }));
+  const vind = (naam: string) => station.bedienbaar.find((ding) => ding.naam === naam)!;
+  const klinkt = (naam: string) => {
+    gehoord.length = 0;
+    const ding = vind(naam);
+    ding.handelingen()[0]!.doe();
+    const [hier, daar] = [ding.plek(), gehoord[0]!.plek];
+    expect(Math.hypot(hier.x - daar.x, hier.z - daar.z), naam).toBeLessThan(0.7);
+    return gehoord.map(({ wat }) => wat);
+  };
+  expect(klinkt('Kaartautomaat')).toEqual(['knop']);
+  expect(klinkt('Incheckpaal')).toEqual(['kaartpiep']);
+  expect(klinkt('Wastafel')).toEqual(['zeep', 'kraan']);
+  expect(gehoord[1]!.sec).toBeGreaterThan(0);
+  gehoord.length = 0;
+  const ver = { x: 400, y: 0, z: 400 };
+  for (let t = 0; t < 60; t += 0.25) station.ververs(0.25, ver);
+  // De liften rijden vanzelf en bellen bij elke verdieping.
+  expect(gehoord.some(({ wat }) => wat === 'liftbel')).toBe(true);
+  stop();
+  gehoord.length = 0;
+  vind('Liftknop').handelingen()[0]?.doe();
+  vind('Wastafel').handelingen()[0]!.doe();
+  expect(gehoord).toEqual([]);
+});
+
+test('een schoonmaker kan bij elke dweilplek komen, op elke verdieping', () => {
+  const navigatie = zonder();
+  const { vloerplekken } = station;
+  const begin = plekken('ingang')[0]!;
+  const hoogtes = new Set(vloerplekken.map(({ y }) => Math.round(y)));
+  expect([...hoogtes].sort((a, b) => b - a)).toEqual([0, -4, -9]);
+  expect(vloerplekken.length).toBeGreaterThan(40);
+  expect(vloerplekken.length).toBeLessThan(250);
+  for (const plek of vloerplekken.filter((_, i) => i % 5 === 0)) {
+    expect(navigatie.vloerBij(plek), JSON.stringify(plek)).not.toBeNull();
+    expect(navigatie.route(begin, plek), JSON.stringify(plek)).not.toBeNull();
+  }
+}, 60_000);
+
 test('bij alles wat je kunt bedienen kun je staan en erbij, en bij elke prullenbak kun je komen', () => {
   const navigatie = zonder();
   const begin = plekken('ingang')[0]!;

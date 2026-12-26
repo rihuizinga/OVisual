@@ -57,6 +57,11 @@ function hindernissen(plaats: Bouwplaats, blok: { van: number; tot: number }) {
   for (const vlak of vlakken) plaats.hindernis(vlak, 0, 9);
 }
 
+function wereldplek(plaats: Bouwplaats, v: number, u: number) {
+  const [x, z] = plaats.stelsel.naarWereld(v, u);
+  return { x, z };
+}
+
 /** Schuifdeur die vanzelf opengaat, tot iemand binnen het slot erop doet. */
 function deur(plaats: Bouwplaats, deurwerk: Deurwerk) {
   let [slot, stand] = [false, 0];
@@ -76,7 +81,9 @@ function deur(plaats: Bouwplaats, deurwerk: Deurwerk) {
     paneel.position.set(DEUR_V, 0.03, MIDDEN_U - stand ** 2 * (3 - 2 * stand) * (breed - 0.06));
     [vrij.visible, bezet.visible] = [!slot, slot];
   };
+  const hier: Plaats = { ...wereldplek(plaats, WAND_V, MIDDEN_U), y: 1 };
   const zetSlot = (naar: boolean) => {
+    plaats.meld('slot', hier);
     slot = naar;
     zet();
   };
@@ -92,6 +99,8 @@ function deur(plaats: Bouwplaats, deurwerk: Deurwerk) {
       const dichtbij = ikErbij || deurwerk.bezocht(WAND_V, MIDDEN_U, BEREIK_M);
       const nieuw = THREE.MathUtils.clamp(stand + (dichtbij && !slot ? sec : -sec) / OPEN_S, 0, 1);
       if (nieuw === stand) return;
+      // Je hoort hem als hij begint te schuiven en als hij in het kozijn valt.
+      if (stand === 0 || nieuw === 0) plaats.meld('wcDeur', hier);
       stand = nieuw;
       zet();
     },
@@ -110,10 +119,7 @@ export function bouwToilet(plaats: Bouwplaats, deurwerk: Deurwerk, blok: { van: 
   plaats.plaats('toiletpot', KAMER.achter + 0.44, 0, MIDDEN_U, 90);
   plaats.plaats('wastafel', -21.2, 0, KAMER.van + 0.18, 180);
   plaats.plaats('handdroger', -21.2, 0, KAMER.tot - 0.09, 0);
-  const wereld = (v: number, u: number, y: number): Plaats => {
-    const [x, z] = plaats.stelsel.naarWereld(v, u);
-    return { x, y, z };
-  };
+  const wereld = (v: number, u: number, y: number): Plaats => ({ ...wereldplek(plaats, v, u), y });
   const [vast, los]: [Handeling, Handeling] = [
     doe('vast', 'Op slot', 'drukken', () => zetSlot(true)),
     doe('los', 'Van slot', 'drukken', () => zetSlot(false)),

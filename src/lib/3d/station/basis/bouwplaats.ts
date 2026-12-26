@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import type { Punt } from '../../spoor/spoorpad';
 import type { Bak } from '../../wereld/afval/afval';
-import type { Bedienbaar, Hindernis, Zitplek } from '../../wereld/typen';
+import type { Bedienbaar, Hindernis, Plaats, Zitplek } from '../../wereld/typen';
 import type { Stationsvloer } from '../verticaal/trede';
-import type { Geluidsbron, Lift, Stationsperron, Stationsplek, Stationswinkel } from '../typen';
+import type { Luisteraar, Stationsgebeurtenis, Geluidsbron, Lift, Stationsperron, Stationsplek, Stationswinkel } from '../typen';
 import { bouwInrichting, type Meubel, type Plaatsing } from './inrichting';
 import type { Stationsmaterialen, Vlaksoort } from './materialen';
 import { Oppervlak } from './oppervlak';
@@ -42,6 +42,7 @@ export class Bouwplaats {
   readonly bewegers: Beweger[] = [];
   readonly gaten: Punt[][] = [];
   readonly plaatsingen: Record<Laag, Plaatsing[]> = { boven: [], onder: [] };
+  readonly luisteraars = new Set<Luisteraar>();
   readonly stelsel: Stelsel;
   readonly materialen: Stationsmaterialen;
   readonly catalogus: Record<string, Meubel>;
@@ -137,6 +138,11 @@ export class Bouwplaats {
     const { v, u, graden, sporen = [], ...rest } = plek;
     const [x, z] = this.stelsel.naarWereld(v, u);
     this.plekken.push({ ...rest, x, z, hoek: this.stelsel.hoek(THREE.MathUtils.degToRad(graden)), sporen });
+  }
+
+  /** Meldt wat er gebruikt wordt, zodat het geluid op de goede plek klinkt. */
+  meld(wat: Stationsgebeurtenis, plek: Plaats, sec?: number) {
+    for (const luister of this.luisteraars) luister(wat, plek, sec);
   }
 
   geluid(soort: Geluidsbron['soort'], v: number, y: number, u: number, bereik: number) {

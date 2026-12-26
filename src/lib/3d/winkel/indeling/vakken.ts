@@ -1,0 +1,152 @@
+import { PRODUCTEN, type Product, type Schapsoort } from '@/lib/winkel/producten';
+import { DEUR_M } from './meubels';
+import { inWinkel, staVoor } from './stelsel';
+import type { Deurplek, Meubel, Vakplek } from './typen';
+
+/** Hoe de planken in een meubel liggen, gemeten vanaf de vloer en vanaf de achterkant. */
+interface Planken {
+  hoogtes: readonly number[];
+  /** Breedte van één stuk plank. */
+  vak: number;
+  /** Zo ver naar voren staat de voorste rij. */
+  voor: number;
+  /** Afstand tot waar je staat, vanaf de achterkant. */
+  sta: number;
+  /** Producten per stuk plank. */
+  soorten: number;
+  /** Elke hogere plank ligt zoveel verder naar achteren, als een trapje. */
+  terug?: number;
+}
+
+const reeks = (van: number, tot: number, stap: number) =>
+  Array.from({ length: Math.max(1, Math.floor((tot - van) / stap + 1.001)) }, (_, i) => van + i * stap);
+
+export const LUIK_M = 0.3;
+
+/** Verdeelt de breedte in gelijke stukken van ongeveer `m` meter. */
+const stukken = (breed: number, m = 1) => breed / Math.max(1, Math.round(breed / m));
+
+export function plankenVan({ soort, breed, diep, hoog }: Meubel): Planken | null {
+  switch (soort) {
+    case 'koeling':
+      return { hoogtes: reeks(0.3, 1.75, 0.29), vak: DEUR_M, voor: diep - 0.17, sta: diep + 0.72, soorten: 2 };
+    case 'schap':
+      return { hoogtes: reeks(0.14, hoog - 0.25, 0.3), vak: stukken(breed), voor: diep - 0.09, sta: diep + 0.48, soorten: 3 };
+    case 'rek':
+      return { hoogtes: [0.3, 0.78, 1.26], vak: stukken(breed), voor: 0.2, sta: diep + 0.48, soorten: 2 };
+    case 'fruit':
+      return { hoogtes: [0.7, 0.86], terug: 0.24, vak: stukken(breed, 0.6), voor: diep - 0.1, sta: diep + 0.45, soorten: 1 };
+    case 'toonbank':
+      return { hoogtes: [0.2, 0.46, 0.72], vak: stukken(breed), voor: diep + 0.02, sta: diep + 0.5, soorten: 3 };
+    case 'vitrine':
+      return { hoogtes: [0.62, 0.92], vak: stukken(breed, 0.7), voor: diep - 0.16, sta: diep + 0.45, soorten: 2 };
+    case 'achterwand':
+      return { hoogtes: reeks(1.1, hoog - 0.4, 0.36), vak: stukken(breed), voor: diep - 0.1, sta: diep + 0.45, soorten: 2 };
+    case 'luikwand':
+      return { hoogtes: reeks(0.95, 1.85, 0.3), vak: LUIK_M, voor: diep - 0.14, sta: diep + 0.55, soorten: 1 };
+    default:
+      return null;
+  }
+}
+
+/** Om de beurt, zodat elke winkel elk product heeft voordat er iets dubbel ligt. */
+export function maakVoorraadlijst(toeval: () => number) {
+  const beurten = new Map<Schapsoort, Product[]>();
+  return (soort: Schapsoort, past: (product: Product) => boolean): Product | null => {
+    const rij = beurten.get(soort) ?? PRODUCTEN.filter(({ schap }) => schap === soort);
+    // Een enkele keer iets eerder aan de beurt, dan is niet elke winkel gelijk.
+    const van = rij.findIndex((product, i) => past(product) && (i > 2 || toeval() < 0.75));
+    const welke = van >= 0 ? van : rij.findIndex(past);
+    if (welke < 0) return null;
+    const gekozen = rij[welke]!;
+    beurten.set(soort, [...rij.filter((product) => product !== gekozen), gekozen]);
+    return gekozen;
+  };
+}
+
+const TUSSEN_M = 0.012;
+const MEEST_NAAST_ELKAAR = 7;
+
+interface Plankdeel {
+  id: string;
+  links: number;
+  breed: number;
+  hoogte: number;
+  laag: number;
+}
+
+function maakVak(meubel: Meubel, planken: Planken, product: Product, deel: Plankdeel): Vakplek {
+  const { maat: [pb, , pd] } = product;
+  const { id, links, breed, hoogte, laag } = deel;
+  const los = meubel.soort === 'luikwand' ? 1 : Math.max(1, Math.min(MEEST_NAAST_ELKAAR, Math.floor((breed - 0.02) / (pb + TUSSEN_M))));
+  const stap = Math.min(pb * 1.3, (breed - 0.02) / los);
+  const midden = links + breed / 2;
+  const voor = planken.voor - laag * (planken.terug ?? 0) - Math.max(0, pd / 2 - 0.05);
+  const diepte = meubel.soort === 'luikwand' || pd < 0.02 ? 0.06 : Math.min(pd + 0.012, Math.max(0.05, voor - pd / 2 - 0.02));
+  const plek = (rechts: number, naarVoren: number, y: number) => {
+    const [x, z] = inWinkel(meubel, rechts, naarVoren);
+    return [x, y, z] as const;
+  };
+  const [vx, , vz] = plek(0, voor, 0);
+  const [ax, , az] = plek(0, voor - diepte, 0);
+  const rand = planken.voor - laag * (planken.terug ?? 0) + 0.055;
+  // Bij een koeling sta je voor het midden van de deur, ver genoeg om die open te laten zwaaien.
+  const deurmidden = (Math.floor((midden + meubel.breed / 2) / DEUR_M) + 0.5) * DEUR_M - meubel.breed / 2;
+  const sta = meubel.soort === 'koeling' ? deurmidden : midden;
+  return {
+    id, product: product.id, deur: null, ruimte: los * 2, hoek: meubel.hoek, koel: meubel.soort === 'koeling',
+    voor: Array.from({ length: los }, (_, i) => plek(midden + (i - (los - 1) / 2) * stap, voor, hoogte)),
+    achter: [ax - vx, az - vz], kaartje: plek(midden, rand, hoogte - 0.022), sta: staVoor(meubel, sta, planken.sta),
+    ...((meubel.soort === 'achterwand' || meubel.soort === 'vitrine') && { achterBalie: true }),
+  };
+}
+
+/** Vult een meubel plank voor plank; stukken naast elkaar krijgen elk hun eigen soort. */
+export function vulMeubel(meubel: Meubel, kies: ReturnType<typeof maakVoorraadlijst>): Vakplek[] {
+  const planken = plankenVan(meubel);
+  const { inhoud } = meubel;
+  if (!planken || !inhoud) return [];
+  const [aantal, vakken] = [Math.max(1, Math.floor(meubel.breed / planken.vak + 0.01)), [] as Vakplek[]];
+  const links = -(aantal * planken.vak) / 2;
+  for (let stuk = 0; stuk < aantal; stuk++) {
+    const soort = inhoud[Math.floor((stuk * inhoud.length) / aantal)]!;
+    planken.hoogtes.forEach((hoogte, laag) => {
+      const ruimte = (planken.hoogtes[laag + 1] ?? hoogte + 0.32) - hoogte - 0.035;
+      const marge = meubel.soort === 'luikwand' ? 0.02 : 0.03;
+      let [over, x] = [planken.vak - marge * 2, links + stuk * planken.vak + marge];
+      for (let i = 0; i < planken.soorten && over > 0.07; i++) {
+        const breed = over / (planken.soorten - i);
+        const product = kies(soort, ({ maat }) => maat[1] <= ruimte && maat[0] <= breed);
+        if (!product) continue;
+        vakken.push(maakVak(meubel, planken, product, { id: `${meubel.id}-${stuk}-${laag}-${i}`, links: x, breed, hoogte, laag }));
+        [over, x] = [over - breed, x + breed];
+      }
+    });
+  }
+  return vakken;
+}
+
+/** Glazen deuren voor een koeling, of luikjes in de muur; de vakken erachter horen erbij. */
+export function hangDeuren(meubel: Meubel, vakken: readonly Vakplek[]): { vakken: Vakplek[]; deuren: Deurplek[] } {
+  const { soort, breed, diep, id } = meubel;
+  if (soort === 'luikwand') {
+    const deuren = vakken.map((vak): Deurplek => {
+      const [x, z] = [vak.kaartje[0], vak.kaartje[2]];
+      const [dx, dz] = inWinkel({ x: 0, z: 0, hoek: meubel.hoek }, -LUIK_M / 2 + 0.02, 0.085);
+      const maat = { breed: LUIK_M - 0.04, hoog: 0.24, kant: 1 } as const;
+      return { id: `luik-${vak.id}`, x: x + dx, y: vak.voor[0]![1] - 0.02, z: z + dz, hoek: vak.hoek, sta: vak.sta, ...maat };
+    });
+    return { deuren, vakken: vakken.map((vak, i) => ({ ...vak, deur: deuren[i]!.id, luik: true })) };
+  }
+  if (soort !== 'koeling') return { vakken: [...vakken], deuren: [] };
+  const aantal = Math.round(breed / DEUR_M);
+  const deuren = Array.from({ length: aantal }, (_, i): Deurplek => {
+    // Deuren openen per paar van elkaar af, zoals in een echte koelwand.
+    const kant = i % 2 === 0 ? 1 : -1;
+    const midden = -breed / 2 + (i + 0.5) * DEUR_M;
+    const [x, z] = inWinkel(meubel, midden - (kant * DEUR_M) / 2, diep);
+    const sta = staVoor(meubel, midden, diep + 0.72);
+    return { id: `${id}-deur-${i}`, x, y: 0.2, z, hoek: meubel.hoek, breed: DEUR_M - 0.012, hoog: 1.82, kant, sta };
+  });
+  return { deuren, vakken: vakken.map((vak) => ({ ...vak, deur: deuren[Number(vak.id.slice(id.length + 1).split('-')[0])]!.id })) };
+}

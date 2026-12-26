@@ -1,0 +1,154 @@
+import * as THREE from 'three';
+import type { Indeling } from '../indeling/typen';
+
+const MEEST_LIJNEN = 4;
+
+/** Wat alle materialen van één winkel samen weten: waar de lampen hangen en waar je oog is. */
+export interface Winkellicht {
+  lampen: { value: number[] };
+  aantal: { value: number };
+  langsX: { value: number };
+  plafond: { value: number };
+  oog: { value: THREE.Vector3 };
+}
+
+export const maakWinkellicht = ({ lijnen, hoog }: Pick<Indeling, 'lijnen' | 'hoog'>): Winkellicht => ({
+  lampen: { value: [...lijnen.op, 0, 0, 0, 0].slice(0, MEEST_LIJNEN) },
+  aantal: { value: lijnen.op.length },
+  langsX: { value: lijnen.langs === 'x' ? 1 : 0 },
+  plafond: { value: hoog },
+  oog: { value: new THREE.Vector3() },
+});
+
+/** Houdt bij waar de camera is, in de maten van de winkel zelf. Hang dit aan iets dat altijd getekend wordt. */
+export function volgOog(licht: Winkellicht, deel: THREE.Mesh, groep: THREE.Object3D) {
+  deel.onBeforeRender = (_, __, camera) => {
+    groep.worldToLocal(licht.oog.value.setFromMatrixPosition(camera.matrixWorld));
+  };
+}
+
+const HOEKPUNT = /* glsl */ `
+  varying vec3 vPlek;
+  varying vec3 vStand;
+  #ifdef PER_VAK
+    attribute vec2 cel;
+  #endif
+  #ifdef MET_DAMP
+    attribute float damp;
+    varying float vDamp;
+    varying vec2 vGlas;
+  #endif
+`;
+
+const HOEKPUNT_EIND = /* glsl */ `
+  vec4 plekHier = vec4(transformed, 1.0);
+  vec3 standHier = normal;
+  #ifdef USE_INSTANCING
+    mat3 draai = mat3(instanceMatrix);
+    standHier = draai * (standHier / vec3(dot(draai[0], draai[0]), dot(draai[1], draai[1]), dot(draai[2], draai[2])));
+    plekHier = instanceMatrix * plekHier;
+  #endif
+  #ifdef PER_VAK
+    vMapUv = uv * CEL + cel;
+  #endif
+  #ifdef MET_DAMP
+    vDamp = damp;
+    vGlas = position.xy;
+  #endif
+  vPlek = plekHier.xyz;
+  vStand = normalize(standHier + vec3(1e-5));
+`;
+
+/**
+ * De winkel heeft zijn eigen lamplicht, zodat hij ook in het donker verlicht is en overdag niet verbleekt.
+ * Lange lampen aan het plafond: hoe dichterbij en hoe rechter eronder, hoe lichter. Glans is hun weerspiegeling.
+ */
+const LICHT = /* glsl */ `
+  varying vec3 vPlek;
+  varying vec3 vStand;
+  uniform float lampen[${MEEST_LIJNEN}];
+  uniform float aantal;
+  uniform float langsX;
+  uniform float plafond;
+  uniform vec3 oog;
+  uniform float glans;
+  #ifdef MET_DAMP
+    varying float vDamp;
+    varying vec2 vGlas;
+  #endif
+  vec3 lamplicht(vec3 p, vec3 n) {
+    float dwars = mix(p.x, p.z, langsX);
+    float nDwars = mix(n.x, n.z, langsX);
+    float nLangs = mix(n.z, n.x, langsX);
+    vec3 som = vec3(0.30, 0.31, 0.33) * (0.8 + 0.2 * n.y);
+    for (int i = 0; i < ${MEEST_LIJNEN}; i++) {
+      if (float(i) >= aantal) break;
+      vec2 naar = vec2(lampen[i] - dwars, plafond - 0.08 - p.y);
+      float ver = length(naar);
+      float recht = max(0.0, (nDwars * naar.x + n.y * naar.y) / ver);
+      som += vec3(1.0, 0.965, 0.9) * (recht * 0.95 + abs(nLangs) * 0.34) * 0.92 / (ver + 0.45);
+    }
+    return som;
+  }
+  float weerschijn(vec3 p, vec3 n, float scherp) {
+    vec3 kijk = normalize(p - oog);
+    vec3 weg = reflect(kijk, n);
+    if (weg.y < 0.05) return 0.0;
+    vec3 raak = p + weg * ((plafond - 0.05 - p.y) / weg.y);
+    float dwars = mix(raak.x, raak.z, langsX);
+    float beste = 0.0;
+    for (int i = 0; i < ${MEEST_LIJNEN}; i++) {
+      if (float(i) >= aantal) break;
+      beste = max(beste, 1.0 - smoothstep(0.07, 0.07 + scherp, abs(dwars - lampen[i])));
+    }
+    float schuin = pow(1.0 - abs(dot(kijk, n)), 4.0);
+    return beste * (0.25 + 0.75 * schuin);
+  }
+`;
+
+const KLEUR_EIND = /* glsl */ `
+  vec3 n = normalize(vStand);
+  if (!gl_FrontFacing) n = -n;
+  #ifdef MET_DAMP
+    float kaal = pow(1.0 - abs(dot(normalize(vPlek - oog), n)), 3.0);
+    float druppels = fract(sin(dot(floor(vGlas * vec2(90.0, 230.0)), vec2(12.99, 78.23))) * 43758.5);
+    float wolk = smoothstep(0.0, 0.35, vDamp - 0.25 * sin(vGlas.x * 9.0 + 2.0) * sin(vGlas.y * 5.0) - 0.3 * (1.0 - vDamp));
+    float mist = wolk * vDamp * (0.5 + 0.18 * druppels);
+    outgoingLight = mix(vec3(0.62, 0.75, 0.82) * (0.35 + 0.5 * kaal), vec3(0.86, 0.92, 0.95), mist) + weerschijn(vPlek, n, 0.12) * 0.7;
+    diffuseColor.a = clamp(0.05 + kaal * 0.32 + mist + weerschijn(vPlek, n, 0.12) * 0.35, 0.0, 0.9);
+  #else
+    outgoingLight *= lamplicht(vPlek, n);
+    outgoingLight += vec3(1.0, 0.97, 0.92) * weerschijn(vPlek, n, 0.5) * glans;
+  #endif
+`;
+
+interface Verfkeuze {
+  kaart?: THREE.Texture;
+  /** Hoe sterk de lampen erin spiegelen. */
+  glans?: number;
+  /** Elk exemplaar heeft een eigen plaatje op een vel met vakjes van deze maat. */
+  cel?: number;
+  glas?: boolean;
+}
+
+export function maakVerf(licht: Winkellicht, { kaart, glans = 0.05, cel, glas = false }: Verfkeuze): THREE.MeshBasicMaterial {
+  const verf = new THREE.MeshBasicMaterial({
+    map: kaart ?? null, vertexColors: !glas && !cel, transparent: glas, depthWrite: !glas, side: glas ? THREE.DoubleSide : THREE.FrontSide,
+  });
+  if (cel) verf.defines = { PER_VAK: '', CEL: cel.toFixed(8) };
+  if (glas) verf.defines = { MET_DAMP: '' };
+  verf.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, licht, { glans: { value: glans } });
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\n${HOEKPUNT}`)
+      .replace('#include <project_vertex>', `${HOEKPUNT_EIND}\n#include <project_vertex>`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\n${LICHT}`)
+      .replace('#include <opaque_fragment>', `${KLEUR_EIND}\n#include <opaque_fragment>`);
+  };
+  verf.customProgramCacheKey = () => `winkel-${glas}-${cel ?? 0}`;
+  return verf;
+}
+
+/** Geeft zelf licht: lampen, schermen en verlichte borden. */
+export const maakGloed = (kaart: THREE.Texture) => new THREE.MeshBasicMaterial({ map: kaart, vertexColors: true });

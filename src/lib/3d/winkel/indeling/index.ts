@@ -1,0 +1,51 @@
+import { uitSchap } from '@/lib/winkel/producten';
+import type { Zitplek } from '../../wereld/typen';
+import { zetMeubels } from './meubels';
+import { zoekPlekken } from './plekken';
+import { inWinkel } from './stelsel';
+import type { Indeling, Meubel, Winkelmaat } from './typen';
+import { hangDeuren, maakVoorraadlijst, vulMeubel } from './vakken';
+import { maakHindernissen, maakVloeren } from './vloer';
+
+/** Kleiner past er geen winkel in. */
+const [SMALST, ONDIEPST] = [3, 3];
+const STOEL_M = 0.56;
+
+/** Twee stoelen per tafeltje, tegenover elkaar. */
+const stoelen = (tafel: Meubel): Zitplek[] => [-1, 1].map((kant) => {
+  const [x, z] = inWinkel(tafel, kant * STOEL_M, tafel.diep / 2);
+  const hoek = tafel.hoek + Math.PI + ((kant < 0 ? 1 : -1) * Math.PI) / 2;
+  return { id: `${tafel.id}-stoel-${kant < 0 ? 'links' : 'rechts'}`, x, y: 0, z, hoek };
+});
+
+function lichtlijnen({ breed, diep }: Winkelmaat): Indeling['lijnen'] {
+  const [lang, dwars] = breed >= diep ? (['x', diep] as const) : (['z', breed] as const);
+  const aantal = Math.max(1, Math.min(4, Math.round(dwars / 1.9)));
+  const plek = (i: number) => ((i + 0.5) / aantal) * dwars;
+  return { langs: lang, op: Array.from({ length: aantal }, (_, i) => (lang === 'x' ? -plek(i) : plek(i) - breed / 2)) };
+}
+
+/** Rekent uit wat waar staat. Zonder beeld, dus ook te testen en te gebruiken voor wie er alleen doorheen loopt. */
+export function maakIndeling(
+  gevraagd: Winkelmaat, toeval: () => number, poorten = { ingang: () => true, uitgang: () => true },
+): Indeling {
+  const muur = gevraagd.soort === 'snacks';
+  const maat = { ...gevraagd, breed: Math.max(muur ? 1 : SMALST, gevraagd.breed), diep: Math.max(muur ? 0.8 : ONDIEPST, gevraagd.diep) };
+  const { meubels, sluis } = zetMeubels(maat);
+  const kies = maakVoorraadlijst(toeval);
+  const gevuld = meubels.map((meubel) => hangDeuren(meubel, vulMeubel(meubel, kies)));
+  const [vakken, deuren] = [gevuld.flatMap((een) => een.vakken), gevuld.flatMap((een) => een.deuren)];
+  const hindernissen = maakHindernissen({ meubels, sluis });
+  const { zelfscan, ...plekken } = zoekPlekken({ maat, meubels, sluis, vakken, hindernissen });
+  const { soort } = maat;
+  const kaart = soort === 'koffie' ? uitSchap('heet', 'brood') : soort === 'bakker' ? uitSchap('brood', 'heet') : [];
+  return {
+    ...maat, meubels, sluis, vakken, deuren, zelfscan, plekken, hindernissen,
+    kaart: kaart.map(({ id }) => id),
+    lijnen: lichtlijnen(maat),
+    zitplekken: meubels.filter((meubel) => meubel.soort === 'tafel').flatMap(stoelen),
+    vloeren: maakVloeren(maat, sluis, poorten),
+  };
+}
+
+export type { Indeling, Winkelmaat } from './typen';

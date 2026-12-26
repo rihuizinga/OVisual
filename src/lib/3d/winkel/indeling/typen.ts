@@ -1,0 +1,93 @@
+import type { Winkelplekken } from '@/lib/winkel/mensen/stap';
+import type { Schapsoort } from '@/lib/winkel/producten';
+import type { Hindernis, Stand, Vloer, Zitplek } from '../../wereld/typen';
+
+export type Winkelsoort = 'supermarkt' | 'kiosk' | 'koffie' | 'snacks' | 'bakker' | 'winkel';
+
+/** Maten in meters. De open voorkant ligt op z = 0 en je loopt naar binnen richting -z; x = 0 is het midden. */
+export interface Winkelmaat {
+  breed: number;
+  diep: number;
+  hoog: number;
+  soort: Winkelsoort;
+}
+
+export type Meubelsoort =
+  | 'koeling' | 'schap' | 'fruit' | 'rek' | 'zelfscan' | 'koffie' | 'toonbank' | 'vitrine' | 'achterwand'
+  | 'mandjes' | 'tassen' | 'tafel' | 'luikwand' | 'hek';
+
+export interface Meubel {
+  id: string;
+  soort: Meubelsoort;
+  /** Midden van de achterkant op de vloer. */
+  x: number;
+  z: number;
+  /** Waar de voorkant naartoe kijkt: 0 is -z, rechtsom, net als overal in de wereld. */
+  hoek: number;
+  breed: number;
+  diep: number;
+  hoog: number;
+  /** Wat erin of erop ligt. */
+  inhoud?: readonly Schapsoort[];
+}
+
+/** Eén product op een plank: `rijen` naast elkaar en twee achter elkaar. */
+export interface Vakplek {
+  id: string;
+  product: string;
+  deur: string | null;
+  luik?: true;
+  /** Ligt achter de toonbank: dat pakt het personeel voor je. */
+  achterBalie?: true;
+  /** Hoeveel er in totaal in passen. */
+  ruimte: number;
+  /** Voorste rij, van links naar rechts; onderkant van het product. */
+  voor: readonly (readonly [x: number, y: number, z: number])[];
+  /** Verschuiving naar de rij erachter. */
+  achter: readonly [dx: number, dz: number];
+  hoek: number;
+  koel: boolean;
+  /** Midden van het prijskaartje. */
+  kaartje: readonly [x: number, y: number, z: number];
+  /** Waar je staat om erbij te kunnen. */
+  sta: Stand;
+}
+
+export interface Deurplek {
+  id: string;
+  /** Scharnier onderaan. */
+  x: number;
+  y: number;
+  z: number;
+  hoek: number;
+  breed: number;
+  hoog: number;
+  /** 1 draait links open, -1 rechts. */
+  kant: 1 | -1;
+  sta: Stand;
+}
+
+/** Hal met poortjes tussen de straat en de winkel; links naar binnen, rechts naar buiten. */
+export interface Sluis {
+  half: number;
+  z: number;
+  /** Midden en breedte van de doorgang. */
+  ingang: readonly [x: number, breed: number];
+  uitgang: readonly [x: number, breed: number];
+}
+
+export interface Indeling extends Winkelmaat {
+  meubels: readonly Meubel[];
+  vakken: readonly Vakplek[];
+  deuren: readonly Deurplek[];
+  sluis: Sluis | null;
+  zelfscan: boolean;
+  /** Te bestellen aan de balie. */
+  kaart: readonly string[];
+  /** Lichtlijnen aan het plafond: evenwijdig aan x of z, met hun plek op de andere as. */
+  lijnen: { langs: 'x' | 'z'; op: readonly number[] };
+  plekken: Winkelplekken;
+  zitplekken: readonly Zitplek[];
+  vloeren: readonly Vloer[];
+  hindernissen: readonly Hindernis[];
+}

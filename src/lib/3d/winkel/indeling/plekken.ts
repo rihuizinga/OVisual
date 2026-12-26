@@ -1,0 +1,127 @@
+import type { Winkelplekken } from '@/lib/winkel/mensen/stap';
+import type { Punt } from '../../spoor/spoorpad';
+import type { Hindernis, Stand } from '../../wereld/typen';
+import { inWinkel, staVoor } from './stelsel';
+import type { Meubel, Sluis, Vakplek, Winkelmaat } from './typen';
+
+const STAP_M = 0.1;
+const RUIM_M = 0.34;
+const [IN_DE_RIJ_M, VAN_SCHAP_M] = [0.68, 0.5];
+const MEEST_IN_DE_RIJ = 6;
+
+const ver = ([ax, az]: Punt, [bx, bz]: Punt) => Math.hypot(ax - bx, az - bz);
+const punt = ({ x, z }: Stand): Punt => [x, z];
+const stand = ([x, z]: Punt, hoek: number): Stand => ({ x, y: 0, z, hoek });
+const naar = ([ax, az]: Punt, [bx, bz]: Punt) => Math.atan2(bx - ax, -(bz - az));
+
+/** Afstand tot een blokje dat recht staat; alles in een winkel staat recht. */
+function totHindernis({ vlak }: Hindernis, [x, z]: Punt): number {
+  const [xs, zs] = [vlak.map(([a]) => a), vlak.map(([, b]) => b)];
+  const dx = Math.max(Math.min(...xs) - x, 0, x - Math.max(...xs));
+  const dz = Math.max(Math.min(...zs) - z, 0, z - Math.max(...zs));
+  return Math.hypot(dx, dz);
+}
+
+interface Opzet {
+  maat: Winkelmaat;
+  meubels: readonly Meubel[];
+  sluis: Sluis | null;
+  vakken: readonly Vakplek[];
+  hindernissen: readonly Hindernis[];
+}
+
+/** Alle plekken waar iemand vrij kan staan. */
+function vrijeVloer({ maat: { breed, diep }, sluis, hindernissen }: Opzet): Punt[] {
+  const vrij: Punt[] = [];
+  const voor = sluis ? sluis.z - 0.6 : -0.5;
+  for (let x = -breed / 2 + RUIM_M; x <= breed / 2 - RUIM_M; x += STAP_M) {
+    for (let z = voor; z >= -diep + RUIM_M; z -= STAP_M) {
+      if (hindernissen.every((hindernis) => totHindernis(hindernis, [x, z]) >= RUIM_M)) vrij.push([x, z]);
+    }
+  }
+  return vrij;
+}
+
+const dichtst = (lijst: readonly Punt[], bij: Punt) =>
+  lijst.reduce<Punt | null>((beste, p) => (!beste || ver(p, bij) < ver(beste, bij) ? p : beste), null);
+
+/** Een slang van plekken achter elkaar, zo recht als het kan. */
+function maakRij(vrij: readonly Punt[], begin: Punt, van: Punt): Punt[] {
+  const eerste = dichtst(vrij, begin);
+  if (!eerste) return [];
+  const rij = [eerste];
+  let vorige = van;
+  while (rij.length < MEEST_IN_DE_RIJ) {
+    const laatste = rij.at(-1)!;
+    const recht: Punt = [laatste[0] * 2 - vorige[0], laatste[1] * 2 - vorige[1]];
+    const lang = ver(recht, laatste) || 1;
+    const doel: Punt = [
+      laatste[0] + ((recht[0] - laatste[0]) / lang) * IN_DE_RIJ_M, laatste[1] + ((recht[1] - laatste[1]) / lang) * IN_DE_RIJ_M,
+    ];
+    const kan = vrij.filter((p) => ver(p, laatste) <= IN_DE_RIJ_M + 0.16 && rij.every((ander) => ver(p, ander) >= IN_DE_RIJ_M - 0.04));
+    const volgende = dichtst(kan, doel);
+    if (!volgende) break;
+    vorige = laatste;
+    rij.push(volgende);
+  }
+  return rij;
+}
+
+/** Zelfscankassa's, of de plek aan de toonbank waar je betaalt. */
+function kassaplekken(meubels: readonly Meubel[]) {
+  const zelf = meubels.filter(({ soort }) => soort === 'zelfscan');
+  if (zelf.length > 0) return { zelfscan: true, kassa: zelf.map((meubel) => staVoor(meubel, 0, meubel.diep + 0.42)), balie: null };
+  const balie = meubels.find(({ soort }) => soort === 'toonbank') ?? null;
+  return { zelfscan: false, balie, kassa: balie ? [staVoor(balie, kassaRechts(balie), balie.diep + 0.42)] : [] };
+}
+
+/** Waar de kassa op de toonbank staat, en waar je bestelling klaar komt te staan. */
+export const kassaRechts = ({ breed }: Meubel) => -breed / 2 + Math.min(0.55, breed / 2);
+export const ophaalRechts = ({ breed }: Meubel) => breed / 2 - 0.35;
+
+const achterBalie = (balie: Meubel, rechts: number): Stand => {
+  const [x, z] = inWinkel(balie, rechts, -0.42);
+  return { x, y: 0, z, hoek: balie.hoek };
+};
+
+export function zoekPlekken(opzet: Opzet): Winkelplekken & { zelfscan: boolean } {
+  const { maat, meubels, sluis, vakken } = opzet;
+  const { kassa, balie, zelfscan } = kassaplekken(meubels);
+  const binnen = sluis ? stand([sluis.ingang[0], sluis.z - 0.8], 0) : stand([0, -0.7], 0);
+  const poort = sluis && stand([sluis.uitgang[0], sluis.z - 0.45], Math.PI);
+  const buiten = stand([sluis ? sluis.uitgang[0] : maat.soort === 'snacks' ? 0 : 0.6, maat.soort === 'snacks' ? 1.8 : 0.9], Math.PI);
+  if (maat.soort === 'snacks') {
+    return { binnen: stand([0, 0.9], 0), buiten, poort: null, kassa, rij: [], personeel: [], wacht: [], ophalen: null, zelfscan };
+  }
+
+  const vast = [...kassa, ...(poort ? [poort] : []), binnen].map(punt);
+  const schappen = vakken.map(({ sta }) => punt(sta));
+  const vrij = vrijeVloer(opzet).filter((p) => vast.every((een) => ver(een, p) >= 0.72));
+  const rustig = vrij.filter((p) => schappen.every((sta) => ver(sta, p) >= VAN_SCHAP_M));
+  const eerste = kassa[0] ?? binnen;
+  const [dx, dz] = [-Math.sin(eerste.hoek), Math.cos(eerste.hoek)];
+  const begin: Punt = [eerste.x + dx * 1.05, eerste.z + dz * 1.05];
+  // In een piepklein winkeltje sta je onvermijdelijk voor een schap te wachten.
+  const rij = maakRij(rustig.length > 0 ? rustig : vrij, begin, punt(eerste));
+  const naastRij = (lijst: readonly Punt[]) => lijst.filter((p) => rij.every((een) => ver(een, p) >= 0.6));
+  const buitenRij = naastRij(rustig).length > 0 ? naastRij(rustig) : naastRij(vrij);
+  const kies = (bij: Punt, aantal: number) => {
+    const gekozen: Punt[] = [];
+    while (gekozen.length < aantal) {
+      const volgende = dichtst(buitenRij.filter((p) => gekozen.every((een) => ver(een, p) >= 0.65)), bij);
+      if (!volgende) break;
+      gekozen.push(volgende);
+    }
+    return gekozen;
+  };
+  const maakt = maat.soort === 'koffie' || maat.soort === 'bakker';
+  const ophalen = balie && maakt ? staVoor(balie, ophaalRechts(balie), balie.diep + 0.42) : null;
+  const personeel = balie
+    ? [achterBalie(balie, kassaRechts(balie)), achterBalie(balie, ophaalRechts(balie))]
+    : kies([sluis?.half ?? 0, (sluis?.z ?? 0) - 1], 2).map((p) => stand(p, naar(p, punt(eerste))));
+  return {
+    binnen, buiten, poort, kassa, zelfscan, personeel, ophalen,
+    rij: rij.map((p, i) => stand(p, naar(p, rij[i - 1] ?? punt(eerste)))),
+    wacht: ophalen ? kies([ophalen.x, ophalen.z + 1], 4).map((p) => stand(p, naar(p, punt(ophalen)))) : [],
+  };
+}

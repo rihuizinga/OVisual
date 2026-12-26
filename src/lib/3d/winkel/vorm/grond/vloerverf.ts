@@ -1,6 +1,6 @@
-import { VLOERFUNCTIES } from '../../materiaal/glsl/kies';
-import { VLOER, type Vloersteen } from '../../materiaal/soorten';
-import { isGezellig, type Indeling } from '../indeling/typen';
+import { VLOERFUNCTIES } from '../../../materiaal/glsl/kies';
+import { VLOER, type Vloersteen } from '../../../materiaal/soorten';
+import { isGezellig, type Indeling } from '../../indeling/typen';
 
 export interface Vloerkeuze {
   soort: Vloersteen;

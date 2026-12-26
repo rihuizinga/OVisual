@@ -17,6 +17,9 @@ export const AUTOMAAT = 'automaat';
 
 export type Klank = 'piep' | 'deur' | 'poort' | 'fout' | 'betaald' | 'pak' | 'koffie';
 
+/** Waar personeel iets over kan zeggen; dezelfde namen als de dienstzinnen in `@/gesprekken`. */
+export type Dienst = 'bestellen' | 'betalen' | 'ophalen' | 'nietBetaald' | 'tasVol' | 'afvalWeg' | 'voordringen';
+
 /** Iets wat iemand vasthoudt en nog niet betaald heeft. */
 export interface Ding {
   id: number;
@@ -54,6 +57,10 @@ export interface Winkelopzet {
   bijOpgehaald?: (wie: string, product: string) => void;
   /** Er klonk iets, bij dit vak, deze deur of deze kassa. */
   bijKlank?: (klank: Klank, bron: string) => void;
+  /** Rekent personeel af? Aan een zelfscankassa zegt niemand iets. */
+  bediend?: boolean;
+  /** Een moment waarop personeel iets tegen deze persoon zegt. */
+  bijDienst?: (actie: Dienst, wie: string) => void;
 }
 
 export type Pakken = 'gepakt' | 'vol' | 'leeg' | 'deur dicht';
@@ -121,6 +128,10 @@ export class Winkelstaat {
     this.opzet.bijKlank?.(klank, bron);
   }
 
+  dienst(actie: Dienst, wie: string) {
+    this.opzet.bijDienst?.(actie, wie);
+  }
+
   pakMandje(wie: string) {
     this.bezoek(wie).mandje = true;
   }
@@ -143,6 +154,7 @@ export class Winkelstaat {
     if (mijn.dingen.length >= this.ruimte(wie)) return false;
     mijn.dingen = [...mijn.dingen, { id: this.volgend++, product: product(id).id, vak }];
     this.klink('pak', vak);
+    if (vak === BALIE) this.dienst('bestellen', wie);
     return true;
   }
 
@@ -171,7 +183,10 @@ export class Winkelstaat {
     const klaar = this.bereiding.voor(wie).find(({ id }) => id === bestelling);
     if (!klaar || (klaar.van === AUTOMAAT && !this.neemAan(wie, klaar.product, AUTOMAAT))) return false;
     this.bereiding.haalOp(bestelling, wie);
-    if (klaar.van === BALIE) this.opzet.bijOpgehaald?.(wie, klaar.product);
+    if (klaar.van === BALIE) {
+      this.opzet.bijOpgehaald?.(wie, klaar.product);
+      this.dienst('ophalen', wie);
+    }
     return true;
   }
 
@@ -267,5 +282,6 @@ export class Winkelstaat {
     gekocht.filter(({ vak }) => vak === BALIE).forEach((ding) => this.bereiding.bestel(wie, ding.product, BALIE));
     this.klink('betaald', bron);
     this.opzet.bijGekocht?.(wie, bon, gekocht.filter(({ vak }) => vak !== BALIE).map((ding) => ding.product));
+    if (this.opzet.bediend) this.dienst('betalen', wie);
   }
 }

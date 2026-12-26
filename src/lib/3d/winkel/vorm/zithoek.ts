@@ -44,6 +44,22 @@ export function bouwTafel({ bouw }: Werk, { breed, diep, hoog, x, z, hoek }: Meu
   for (const kant of [-1, 1]) stoel(bouw, kant * 0.56, midden, kant);
 }
 
+/** Hetzelfde zitje van ver weg: zelfde maten en kleuren, een fractie van de driehoeken. */
+export function bouwTafelVer({ bouw }: Werk, { breed, diep, hoog, x, z, hoek }: Meubel) {
+  bouw.zet(x, 0, z, draaiing(hoek));
+  const midden = diep / 2;
+  const pootje = (px: number, pz: number, dik: number, tot: number) =>
+    bouw.doos({ op: [px, 0, pz], maat: [dik, tot, dik], kleur: DONKER, zonder: ['onder', 'boven'] });
+  pootje(0, midden, 0.055, hoog - 0.03);
+  bouw.neem(new THREE.CylinderGeometry(breed / 2, breed / 2, 0.03, 10).translate(0, hoog - 0.015, midden), HOUT);
+  for (const kant of [-1, 1]) {
+    const stoelX = kant * 0.56;
+    bouw.doos({ op: [stoelX, 0.44, midden], maat: [0.34, 0.045, 0.34], kleur: LEER });
+    bouw.doos({ op: [stoelX + kant * 0.18, 0.67, midden], maat: [0.03, 0.17, 0.34], kleur: HOUT });
+    for (const px of [-0.15, 0.17]) for (const pz of [-0.14, 0.14]) pootje(stoelX + kant * px, midden + pz, 0.022, px > 0 ? 0.67 : 0.44);
+  }
+}
+
 /** Lange smalle tafel aan het raam, met krukken eraan. */
 export function bouwBar({ bouw, vel }: Werk, meubel: Meubel) {
   const { breed, diep, hoog, x, z, hoek } = meubel;

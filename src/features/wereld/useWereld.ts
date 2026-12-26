@@ -2,9 +2,10 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { DUIM_PX } from '@/lib/3d/wereld/bediening';
 import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
 import type { Vertrek, Weer } from '@/services/ov/types';
-import { maakWereld, type Luisteraars, type Wereld, type Wereldmelding } from './maakWereld';
+import { BEGINMELDING, maakWereld, type Luisteraars, type Wereld, type Wereldmelding } from '@/lib/3d/wereld/spel/maakWereld';
 
-export type Laadstand = 'laden' | 'klaar' | 'geen-3d';
+/** `weg`: het toestel heeft het beeld afgepakt, bijvoorbeeld omdat het geheugen vol was. */
+export type Laadstand = 'laden' | 'klaar' | 'geen-3d' | 'mislukt' | 'weg';
 
 export interface Wereldinvoer {
   gegevens: Stationsgegevens;
@@ -25,26 +26,44 @@ function toonDuim(ring: HTMLElement | null, duim: Parameters<Luisteraars['bijDui
   for (const [naam, px] of Object.entries(maten)) ring.style.setProperty(naam, `${px}px`);
 }
 
+/** Kan dit toestel 3D tonen? Zo weten we of een fout aan ons ligt of aan het toestel. */
+function kan3d(): boolean {
+  const beeld = document.createElement('canvas').getContext('webgl2');
+  beeld?.getExtension('WEBGL_lose_context')?.loseContext();
+  return beeld !== null;
+}
+
+// Een vers canvas per keer: een opgeruimd canvas kan niet opnieuw 3D tonen.
+function maakCanvas(houder: HTMLElement): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.tabIndex = 0;
+  canvas.setAttribute('role', 'application');
+  canvas.setAttribute('aria-label', 'Loop rond met de pijltjes. Draai met Q en E, zoom met plus en min.');
+  houder.append(canvas);
+  return canvas;
+}
+
 type Vak = RefObject<HTMLDivElement | null>;
 
 /** Laat de wereld leven zolang dit scherm open is, en houdt bij wat het scherm moet weten. */
 export function useWereld(houder: Vak, ring: Vak, { gegevens, weer, vertrekken }: Wereldinvoer) {
   const [wereld, setWereld] = useState<Wereld | null>(null);
   const [stand, setStand] = useState<Laadstand>('laden');
-  const [melding, setMelding] = useState<Wereldmelding>({ waar: '', vliegt: false });
+  const [melding, setMelding] = useState<Wereldmelding>(BEGINMELDING);
   const [bericht, setBericht] = useState('');
   const [sprong, setSprong] = useState(0);
+  const [poging, setPoging] = useState(0);
   const wis = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
-    // Een vers canvas per keer: een opgeruimd canvas kan niet opnieuw 3D tonen.
-    const canvas = document.createElement('canvas');
-    canvas.tabIndex = 0;
-    canvas.setAttribute('role', 'application');
-    canvas.setAttribute('aria-label', 'Loop rond met de pijltjes. Draai met Q en E, zoom met plus en min.');
-    houder.current!.append(canvas);
+    const canvas = maakCanvas(houder.current!);
     let open = true;
     let nieuw: Wereld | null = null;
+    canvas.addEventListener('webglcontextlost', () => {
+      if (!open) return;
+      setStand('weg');
+      setMelding(BEGINMELDING);
+    });
     // Eerst het laadbericht tekenen, dan pas bouwen: dat houdt de telefoon even bezig.
     const begin = setTimeout(() => {
       try {
@@ -59,10 +78,10 @@ export function useWereld(houder: Vak, ring: Vak, { gegevens, weer, vertrekken }
           bijSprong: () => setSprong((keer) => keer + 1),
         });
         setWereld(nieuw);
-        void nieuw.klaar.then(() => open && setStand('klaar'));
+        void nieuw.klaar.then(() => open && setStand((nu) => (nu === 'laden' ? 'klaar' : nu)));
       } catch (fout) {
         console.error(fout);
-        setStand('geen-3d');
+        setStand(kan3d() ? 'mislukt' : 'geen-3d');
       }
     }, 30);
     return () => {
@@ -74,7 +93,7 @@ export function useWereld(houder: Vak, ring: Vak, { gegevens, weer, vertrekken }
       setWereld(null);
       setStand('laden');
     };
-  }, [houder, ring, gegevens]);
+  }, [houder, ring, gegevens, poging]);
 
   useEffect(() => wereld?.zetWeer(weer), [wereld, weer]);
 
@@ -82,5 +101,5 @@ export function useWereld(houder: Vak, ring: Vak, { gegevens, weer, vertrekken }
     if (vertrekken) wereld?.zetVertrekken(vertrekken);
   }, [wereld, vertrekken]);
 
-  return { wereld, stand, melding, bericht, sprong };
+  return { wereld, stand, melding, bericht, sprong, opnieuw: () => setPoging((keer) => keer + 1) };
 }

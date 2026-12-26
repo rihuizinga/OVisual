@@ -54,6 +54,8 @@ export function maakKijker({ camera, belicht }: Pick<Toneel, 'camera' | 'belicht
       if (sindsBlik > EIGEN_BLIK_S) kijk.hoek = draaiNaar(kijk.hoek, hoek, sec * MEEDRAAI);
     },
     kijkNaar: (hoek: number) => void (blik = hoek),
+    /** Het licht richt zich opnieuw, bijvoorbeeld omdat de wereld is verschoven. */
+    richtLicht: () => void licht.setX(Infinity),
     las: volg.las,
     doorEigenOgen: volg.doorEigenOgen,
     ververs(sec: number, ik: Plaats) {

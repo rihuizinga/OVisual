@@ -1,8 +1,10 @@
 import { zoekTikplek } from '@/lib/3d/wereld/plaats/tikplek';
-import type { Plaats } from '@/lib/3d/wereld/typen';
+import type { Plaats, Stand } from '@/lib/3d/wereld/typen';
 import { BEGIN_M, OPSTIJG_M } from '@/lib/3d/wereld/zoom';
-import { opAfstand } from './bestemmingen';
-import type { Luisteraars, Wereldbouw } from './maakWereld';
+import { maakWandeling } from './wandeling';
+import { opAfstand, type Bestemming, type Doel } from './bestemmingen';
+import type { Wereldbouw } from './bouwWereld';
+import type { Luisteraars } from './maakWereld';
 
 /** Hoe hoog je boven het dak uitkomt als je binnen uitzoomt. */
 const BOVEN_DAK_M = 34;
@@ -17,24 +19,36 @@ export function kijkNaarIngang({ station, kijker }: Pick<Wereldbouw, 'station' |
 }
 
 /** Wat je doet met een knop, een kneep of een tik. */
-export function maakActies({ station, kijker, speler, toneel }: Wereldbouw, luister: Pick<Luisteraars, 'bijBericht' | 'bijSprong'>) {
-  const { navigatie, ruimte } = station;
+export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Luisteraars, 'bijBericht' | 'bijSprong'>) {
+  const { station, kijker, speler, toneel, ligging } = bouw;
+  const { navigatie, ruimte, begin } = station;
+  const wandeling = maakWandeling(speler, bijBericht, ({ kijkafstand }, { hoek }) => {
+    if (!kijkafstand) return;
+    kijker.zetZoom(Math.max(kijker.zoom(), kijkafstand));
+    kijker.kijkNaar(hoek);
+  });
 
   /** Loopt naar de eerste plek waar een veilige weg naartoe is. */
-  function loopNaar(plekken: readonly Plaats[]): boolean {
-    if (speler.bezig() !== 'lopen') return false;
+  function loop(plekken: readonly Stand[], doel: Doel | null) {
+    if (speler.bezig() !== 'lopen') return;
     for (const plek of plekken) {
       const route = navigatie.route(speler.stand(), plek);
-      if (!route) continue;
-      speler.volg(route);
-      return true;
+      if (route) return wandeling.begin(route, plek, doel);
     }
-    luister.bijBericht(GEEN_WEG);
-    return false;
+    bijBericht(GEEN_WEG);
   }
 
   return {
-    loopNaar,
+    wandeling,
+    loopNaar: (bestemming: Bestemming) => loop(opAfstand(bestemming.plekken, speler.stand()), bestemming),
+    /** Vanuit de lucht in één keer terug, om voor de ingang te landen. */
+    async naarStation() {
+      bijSprong();
+      await ligging.naarStation();
+      speler.verplaats({ ...begin, y: begin.y + BOVEN_DAK_M });
+      kijker.zetZoom(BEGIN_M);
+      kijker.las();
+    },
     zoom(factor: number) {
       const nieuw = kijker.zoomMet(factor);
       const stand = speler.stand();
@@ -43,7 +57,7 @@ export function maakActies({ station, kijker, speler, toneel }: Wereldbouw, luis
       if (vliegt && nieuw < BEGIN_M) return kijker.zetZoom(BEGIN_M);
       if (vliegt || nieuw <= OPSTIJG_M || !station.binnen(stand)) return;
       // Onder een dak kun je niet opstijgen; dan sta je ineens erboven.
-      luister.bijSprong();
+      bijSprong();
       speler.verplaats({ ...stand, y: BOVEN_DAK_M });
       kijker.zetZoom(OPSTIJG_M + BOVEN_DAK_M);
       kijker.las();
@@ -51,7 +65,9 @@ export function maakActies({ station, kijker, speler, toneel }: Wereldbouw, luis
     tik(x: number, y: number) {
       if (speler.bezig() !== 'lopen') return;
       const plek = zoekTikplek(toneel.camera.position, kijker.richting(x, y), navigatie, ruimte);
-      if (plek) loopNaar([plek]);
+      if (plek) loop([{ ...plek, hoek: 0 }], null);
     },
   };
 }
+
+export type Acties = ReturnType<typeof maakActies>;

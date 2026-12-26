@@ -16,8 +16,7 @@ export default [
      'Nu ga ik ze overal zien.': 'eindkauw',
       'Wat weet hij van mij dan?': ['eindkauw', 'Dat je je brood niet opeet. Dat onthoudt hij jaren.'] }],
     vrouw: ['neutraal', 'Zij telt liever mensen die naar vogels kijken. Ze heeft er een schriftje van. Ik sta er vierhonderd keer in.', {
-     'Dat is ook een soort liefde.': ['eindschrift', 'De enige die bijgehouden wordt, bij ons thuis.'],
-      'Staat er ook bij wat je deed?': 'eindschrift' }],
+     'Dat is ook een soort liefde.': 'eindschrift2', 'Staat er ook bij wat je deed?': 'eindschrift' }],
     ijsvogel: ['neutraal', 'Een ijsvogel. Zes jaar op gewacht, met thermoskan en al. En toen kwam hij toen ik mijn veter strikte.', {
      'Heb je hem gemist?': 'veter', 'Zes jaar!': ['veter', 'Zes jaar, twee thermoskannen en een klapstoel. Die stoel is ook weg.'] }],
     veter: ['blij', 'Een blauwe streep, onder mijn arm door. Eén seconde. Er was niemand bij, dus ik heb het maar tegen een koe gezegd.', {
@@ -30,6 +29,8 @@ export default [
       { weerzien: 'Ik kwam die koe weer tegen, bij dezelfde sloot. We hebben samen nog een kwartier gewacht.' }],
     eindwaard: ['blij', 'Ik ga morgen weer. Dat is mijn antwoord. En nu ben ik die kauw kwijt, dank je wel.',
       { weerzien: 'Weer niks gezien, van de week. Prachtige ochtend was het.' }],
+    eindschrift2: ['blij', 'Liefde. … Weet je dat ik haar nooit heb gevraagd of zij ook eens mee wil. Vierhonderd keer dus niet.',
+      { weerzien: 'Ze ging mee! Ze keek drie uur naar mij, door de verrekijker. Ze zei: zeldzaam exemplaar.' }],
   }),
 
   gesprek('volkstuin',
@@ -94,7 +95,7 @@ export default [
      'Zo ga ik het ook bekijken.': 'eindplaneet', 'Ik word er toch liever niet te vaak aan herinnerd.': 'eindbang' }],
     lauwers: ['neutraal', 'Met mijn zoon van vijftien. Die zegt normaal alleen: hm. Hij lag in het gras en zei: goh. Goh!', {
      'Dat is van hem een toespraak.': ['eindveld', 'Zijn vrouw heeft het opgeschreven, met de datum erbij. Moet je ook gaan, echt.'],
-      'Was het de reis waard?': 'eindveld' }],
+      'Was het de reis waard?': 'eindreis' }],
     eindveld: ['blij',
       'Neem een deken mee en wacht twintig minuten. Zo lang hebben je ogen nodig. Daarna komt de rest vanzelf naar buiten.',
       { weerzien: 'Al in het donker geweest? Twintig minuten wachten, hè. De meesten houden het er vijf vol.' }],
@@ -106,5 +107,7 @@ export default [
     eindbang: ['neutraal',
       'Dan kijk je lekker naar de lampen. Die zijn dichtbij, en iemand heeft ze voor je aangedaan. Dat is ook wat waard.',
       { weerzien: 'Ik moest aan je denken bij een straatlantaarn. Dat bedoel ik aardig.' }],
+    eindreis: ['blij', 'Drie uur rijden, nat gras, een thermoskan die lekt. Ja. Ik zou het morgen weer doen, en hij ook, dat zei die goh.',
+      { weerzien: 'We gaan elk jaar nu! Hij heeft een eigen stoel gekocht. Hij zegt inmiddels: goh, kijk.' }],
   }),
 ];

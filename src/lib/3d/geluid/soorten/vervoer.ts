@@ -1,6 +1,8 @@
 import {
   autodeur, automotor, banden, boogpiep, busdeur, busknielt, diesel, fietsbel, fietsenrek, metrowielen, trambel, tramwielen, vrijwiel, zoem,
 } from '../klank/verkeer';
+import { haltegong, stopknop } from '../klank/straat/bus';
+import { fietsslot, remmen, standaard, trappen } from '../klank/straat/fiets';
 import { stationair } from '../klank/trein';
 import { kort, LAAG, lus, rijdend, type Soort } from './soort';
 
@@ -25,5 +27,11 @@ export const VERVOER = {
   trambel: kort('Trambel, twee slagen', 'een tram waarschuwt of vertrekt', [6, 110, 0.6], trambel, { vast: true, belang: 1.6 }),
   fietsbel: kort('Fietsbel', 'een fietser waarschuwt', [3, 35, 0.4], fietsbel, { belang: 1.3 }),
   fietsenrek: kort('Fiets rammelt in het rek', 'iemand zet een fiets weg of pakt hem', [2, 22, 0.36], fietsenrek),
+  fietstrap: rijdend('Trappen: ketting en banden', 'iemand trapt op een fiets', [2, 16, 0.36], [trappen], { top: 5, belang: 1 }),
+  fietsrem: lus('Remblokjes schuren met een zacht piepje', 'een fietser remt', [2, 18, 0.32], remmen, { belang: 1.1 }),
+  fietsslot: kort('Ringslot ratelt en klikt vast', 'iemand zet een fiets op slot of haalt hem eraf', [1.5, 12, 0.36], fietsslot),
+  fietsstandaard: kort('Standaard klapt in of uit', 'iemand zet een fiets neer', [1.5, 14, 0.36], standaard),
+  haltegong: kort('Zachte gong van twee tonen', 'de bus noemt de volgende halte', [2.5, 14, 0.36], haltegong, { vast: true, belang: 1.3 }),
+  stopknop: kort('Klik en een belletje', 'iemand drukt in de bus op stop', [2, 12, 0.34], stopknop, { vast: true, belang: 1.2 }),
   autodeur: kort('Portier van een auto slaat dicht', 'iemand stapt in of uit een taxi', [3, 35, 0.44], autodeur),
 } satisfies Record<string, Soort>;

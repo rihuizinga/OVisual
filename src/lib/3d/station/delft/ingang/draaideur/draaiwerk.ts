@@ -9,6 +9,7 @@ import { maakDraaistand, type Loper } from './stand';
 const NADERT_M = 1.3;
 /** Verder dan dit komt een vleugel niet. */
 const RAND_M = 0.1;
+const HOORBAAR_M = 14;
 
 interface Plek {
   v: number;
@@ -33,7 +34,12 @@ export function maakDraaiwerk(plaats: Bouwplaats, bezocht: (v: number, u: number
   });
 
   return {
-    voeg: (maat: Trommelmaat) => void deuren.push({ maat, draai: maakDraaistand(deuren.length * 0.7) }),
+    voeg(maat: Trommelmaat) {
+      const draai = maakDraaistand(deuren.length * 0.7);
+      deuren.push({ maat, draai });
+      const [v, u] = maat.midden;
+      plaats.geluid('draaideur', v, 1, u, HOORBAAR_M, draai.snelheid);
+    },
     /** Iedereen behalve de speler, in meters rond het station. */
     zetMensen: (nieuw: readonly Plaats[]) => void (mensen = nieuw),
     standen: () => deuren.map(({ draai }) => draai.stand()),

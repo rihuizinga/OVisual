@@ -41,6 +41,7 @@ const RECEPTEN = {
   gras1: stap('gras', 1), gras2: stap('gras', 2), gras3: stap('gras', 3),
   grind1: stap('grind', 1), grind2: stap('grind', 2), grind3: stap('grind', 3),
   sneeuw1: stap('sneeuw', 1), sneeuw2: stap('sneeuw', 2), sneeuw3: stap('sneeuw', 3),
+  klinker1: stap('klinker', 1), klinker2: stap('klinker', 2), klinker3: stap('klinker', 3),
   zand1: stap('zand', 1), zand2: stap('zand', 2), zand3: stap('zand', 3),
   tapijt1: stap('tapijt', 1), tapijt2: stap('tapijt', 2), tapijt3: stap('tapijt', 3),
   babbel0: lettergreep(0), babbel1: lettergreep(1), babbel2: lettergreep(2), babbel3: lettergreep(3), babbel4: lettergreep(4),

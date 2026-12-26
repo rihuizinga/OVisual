@@ -36,7 +36,7 @@ export interface Soort {
   vast?: boolean;
   /** Alleen bij `rijdend`: snelheid waarbij het op zijn hardst is, in meters per seconde. */
   top?: number;
-  /** Alleen bij `rijdend`: hoeveel de motor hoger gaat draaien. */
+  /** Hoeveel hoger een motor gaat draaien, of bij een `lus` hoeveel sneller hij klinkt als `sterkte` stijgt. */
   toeren?: number;
 }
 

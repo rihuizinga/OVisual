@@ -10,7 +10,7 @@ export const LIPPEN: V3 = [0, 1.5875, -0.1];
 export const KLANKHUIS: V3 = [FLUITPLEK[0], FLUITPLEK[1] - 0.026, FLUITPLEK[2] - 0.002];
 
 /** Waar het klankhuis tussen duim en wijsvinger zit: van de palm af, langs de vingers en naar de duim toe. */
-const KNEEP = { af: 0.05, langs: 0.078, duim: 0.045 };
+export const KNEEP = { af: 0.05, langs: 0.078, duim: 0.045 };
 const VINGERS = sluitOm({ x: KNEEP.af, y: KNEEP.langs, diep: 0.0115, breed: 0.0105 });
 
 const kruis = ([a, b, c]: V3, [d, e, f]: V3): V3 => [b * f - c * e, c * d - a * f, a * e - b * d];

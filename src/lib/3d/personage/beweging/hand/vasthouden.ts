@@ -3,10 +3,24 @@ import { BOT, BOVENARM, ONDERARM, plekOpArm } from '../../vorm/skelet';
 import { glij } from '../../vorm/veld';
 import { B, BOTMAAT, rust } from '../gewrichten';
 import { slokUit } from './drinken';
+import { KNEEP } from './fluit';
 import { HUID, sluitOm, type Vingers } from './vingers';
 
 /** Hoe iemand iets vasthoudt: met de hand eromheen, hangend aan een hengsel, of als een schaaltje op de open hand. */
 export type Draagwijze = 'vast' | 'hangt' | 'schaal';
+
+/** Waar het midden van een ding in de hand zit: tot de huid en dan de halve dikte, langs de vingers en naar de duim toe. */
+export interface Greep {
+  huid: number;
+  /** In echte meters, want een ding groeit niet mee met wie het vasthoudt. */
+  diep: number;
+  langs: number;
+  duim: number;
+}
+
+/** Zo dun en zo klein is een kaartje of bonnetje: dat zit tussen duim en wijsvinger, en steekt er voor de rest uit. */
+const [PAPIER_M, KLEIN_M, KNIJPT_M] = [0.008, 0.2, 0.018];
+const KNIJP = sluitOm({ x: KNEEP.af, y: KNEEP.langs, diep: 0.002, breed: 0.0105 });
 
 /** Hoger dan dit houd je niet met je hand eromheen vast. */
 const HANGT_VANAF_M = 0.34;
@@ -44,6 +58,17 @@ function kiesGreep({ x, y, z }: THREE.Vector3, schaal: boolean) {
   return { van: new THREE.Quaternion().setFromRotationMatrix(kolommen), diep: maat[diep] / 2, breed: maat[breed] / 2, op: maat[op] };
 }
 
+/** Iets van papier: plat tussen de duim en de wijsvinger, met de lange kant langs de vingers. */
+function knijp(ding: THREE.Object3D, maat: THREE.Vector3) {
+  const [dun, breed, lang] = (['x', 'y', 'z'] as const).toSorted((a, b) => maat[a] - maat[b]) as ['x', 'y', 'z'];
+  const as = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
+  const vlak = new THREE.Vector3().crossVectors(as[breed], as[lang]);
+  const van = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(vlak, as[breed], as[lang]).transpose());
+  const greep: Greep = { huid: KNEEP.af, diep: maat[dun] / 2, langs: KNEEP.langs + maat[lang] / 2 - KNIJPT_M, duim: KNEEP.duim };
+  const slok = slokUit(maat, maat[breed], { af: greep.diep, langs: greep.langs });
+  return { ding, wijze: 'vast' as const, greep, vingers: KNIJP, slok, draaiing: van };
+}
+
 /** Meet het ding op en hangt het in `groep`, op de plek waar het nu in de wereld is. */
 export function neemVast(ding: THREE.Object3D, groep: THREE.Object3D, wens?: Draagwijze) {
   const lagErgens = ding.parent !== null;
@@ -57,16 +82,20 @@ export function neemVast(ding: THREE.Object3D, groep: THREE.Object3D, wens?: Dra
   const midden = doos.getCenter(new THREE.Vector3());
   ding.position.copy(van);
   ding.quaternion.copy(vanStand);
+  const los = { midden, van, vanStand, sinds: lagErgens ? 0 : PAKTIJD_S };
+  const [dun, lang] = [Math.min(maat.x, maat.y, maat.z), Math.max(maat.x, maat.y, maat.z)];
+  if (!wens && dun < PAPIER_M && lang < KLEIN_M) return { ...knijp(ding, maat), ...los };
   const plat = Math.min(maat.x, maat.z) > RAND_VANAF_M && maat.y > 0.05 && maat.y < 0.1;
   // Een krant is ook hoog, maar die pak je bij de rand.
   const tas = maat.y > HANGT_VANAF_M && Math.min(maat.x, maat.z) > 0.03;
   const wijze = wens ?? (tas ? 'hangt' : plat ? 'schaal' : 'vast');
   if (wijze === 'hangt') midden.y = doos.max.y - HENGSEL;
-  const greep = kiesGreep(maat, wijze === 'schaal');
-  const [diep, breed, y] = wijze === 'hangt' ? [HENGSEL, HENGSEL, IN_DE_VINGERS] : [greep.diep, greep.breed, IN_DE_PALM];
+  const past = kiesGreep(maat, wijze === 'schaal');
+  const [diep, breed, y] = wijze === 'hangt' ? [HENGSEL, HENGSEL, IN_DE_VINGERS] : [past.diep, past.breed, IN_DE_PALM];
   const vingers: Vingers = sluitOm({ x: HUID + diep, y, diep, breed });
-  const slok = slokUit(maat, greep.op, { af: diep, langs: y });
-  return { ding, wijze, diep, y, vingers, slok, draaiing: greep.van, midden, van, vanStand, sinds: lagErgens ? 0 : PAKTIJD_S };
+  const slok = slokUit(maat, past.op, { af: diep, langs: y });
+  const greep: Greep = { huid: HUID, diep, langs: y, duim: 0 };
+  return { ding, wijze, greep, vingers, slok, draaiing: past.van, ...los };
 }
 export type Greepding = ReturnType<typeof neemVast>;
 
@@ -74,12 +103,13 @@ const kolom = (uit: THREE.Vector3, b: number, k: number) => uit.set(B[b + k]!, B
 
 /** Legt het ding in de hand; direct nadat het skelet van deze persoon staat. */
 export function zetInHand(g: Greepding, links: boolean, hoek: number, schaal: number, sec: number) {
+  const { greep } = g;
   const bot = links ? BOT.handL : BOT.handR;
   const b = bot * BOTMAAT;
-  const [px, py, pz] = plekOpArm(BOVENARM + ONDERARM + g.y);
-  const dx = (links ? -1 : 1) * (px - HUID - g.diep / schaal) - rust[bot * 3]!;
+  const [px, py, pz] = plekOpArm(BOVENARM + ONDERARM + greep.langs);
+  const dx = (links ? -1 : 1) * (px - greep.huid - greep.diep / schaal) - rust[bot * 3]!;
   const dy = py - rust[bot * 3 + 1]!;
-  const dz = pz - rust[bot * 3 + 2]!;
+  const dz = pz - greep.duim - rust[bot * 3 + 2]!;
   if (g.wijze === 'hangt') {
     as0.set(Math.sin(hoek), 0, -Math.cos(hoek));
     as1.set(0, 1, 0);

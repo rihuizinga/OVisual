@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Plaats } from '../../wereld/typen';
-import { laadStation, langs, maakToeval, totSpoor, type Proefstation } from './hulp';
+import { laadStation, langs, maakToeval, type Proefstation } from './hulp';
 
 const VEILIG_M = 1.2;
 const stations: Proefstation[] = ['delft', 'utrecht', 'amsterdam'];
 
 describe.each(stations)('lopen op %s', (naam) => {
-  const { station, navigatie, perrons } = laadStation(naam);
+  const { navigatie, perrons, totSpoor } = laadStation(naam);
   // Een keten langs alle perrons: is elk stuk verbonden, dan zijn alle perrons dat.
   const paren = perrons.slice(1).map((b, i) => ({ a: perrons[i]!, b }));
 
@@ -18,7 +18,7 @@ describe.each(stations)('lopen op %s', (naam) => {
       richting = toeval() < 0.01 ? toeval() * 6.28 : richting + (toeval() - 0.5) * 0.5;
       const lengte = i % 50 === 0 ? toeval() * 4 : toeval() * 0.2;
       plek = navigatie.stap(plek, Math.cos(richting) * lengte, Math.sin(richting) * lengte);
-      dichtst = Math.min(dichtst, totSpoor(station, plek));
+      dichtst = Math.min(dichtst, totSpoor(plek));
       if (!navigatie.vloerBij(plek)) zonderVloer++;
     }
     expect(zonderVloer).toBe(0);
@@ -31,15 +31,15 @@ describe.each(stations)('lopen op %s', (naam) => {
       const route = navigatie.route(a.plek, b.plek);
       expect(route, `spoor ${a.nummer} naar ${b.nummer}`).not.toBeNull();
       const punten = langs(route!);
-      expect(Math.min(...punten.map((punt) => totSpoor(station, punt)))).toBeGreaterThan(VEILIG_M);
+      expect(Math.min(...punten.map((punt) => totSpoor(punt)))).toBeGreaterThan(VEILIG_M);
       expect(punten.filter((punt) => !navigatie.vloerBij(punt))).toEqual([]);
     }
-  }, 120_000);
+  });
 
   it('zonder trappen komt er nooit een trap in de route', () => {
     for (const { a, b } of paren) {
       const punten = langs(navigatie.route(a.plek, b.plek, { zonderTrappen: true }) ?? []);
       expect(punten.filter((punt) => ['trap', 'roltrap'].includes(navigatie.vloerBij(punt)?.soort ?? ''))).toEqual([]);
     }
-  }, 120_000);
+  });
 });

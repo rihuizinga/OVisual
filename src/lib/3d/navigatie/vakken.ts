@@ -37,18 +37,33 @@ function binnenvakken(rand: Rand, zet: (ix: number, iz: number) => void): void {
   }
 }
 
-/** Per geraakt vak of het helemaal binnen de vorm valt. */
-export function vakkenVan(vlak: Rand, gaten: readonly Rand[]): Map<number, { ix: number; iz: number; vol: boolean }> {
-  const uit = new Map<number, { ix: number; iz: number; vol: boolean }>();
-  binnenvakken(vlak, (ix, iz) => uit.set(sleutel(ix, iz), { ix, iz, vol: true }));
-  randvakken(vlak, (ix, iz) => uit.set(sleutel(ix, iz), { ix, iz, vol: false }));
+/** Wat er in een vak nog te meten valt: de omtrek van de vloer, en gaten die hier liggen. */
+export interface Randwerk {
+  omtrek: boolean;
+  gaten: Rand[];
+}
+
+export interface Vak {
+  ix: number;
+  iz: number;
+  /** Null als het vak helemaal binnen de vorm valt. */
+  rand: Randwerk | null;
+}
+
+/** Elk vak dat de vorm raakt, met alleen het werk dat daar nodig is. */
+export function vakkenVan(vlak: Rand, gaten: readonly Rand[]): Vak[] {
+  const uit = new Map<number, Vak>();
+  binnenvakken(vlak, (ix, iz) => uit.set(sleutel(ix, iz), { ix, iz, rand: null }));
+  randvakken(vlak, (ix, iz) => uit.set(sleutel(ix, iz), { ix, iz, rand: { omtrek: true, gaten: [] } }));
   for (const gat of gaten) {
-    for (const loop of [binnenvakken, randvakken]) {
-      loop(gat, (ix, iz) => {
-        const vak = uit.get(sleutel(ix, iz));
-        if (vak) vak.vol = false;
-      });
-    }
+    const zet = (ix: number, iz: number) => {
+      const vak = uit.get(sleutel(ix, iz));
+      if (!vak) return;
+      vak.rand ??= { omtrek: false, gaten: [] };
+      if (vak.rand.gaten.at(-1) !== gat) vak.rand.gaten.push(gat);
+    };
+    binnenvakken(gat, zet);
+    randvakken(gat, zet);
   }
-  return uit;
+  return [...uit.values()];
 }

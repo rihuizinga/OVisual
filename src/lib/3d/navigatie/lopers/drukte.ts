@@ -1,4 +1,4 @@
-import type { Plaats } from '../wereld/typen';
+import type { Plaats } from '../../wereld/typen';
 
 /** Iemand om rekening mee te houden: een andere reiziger of de speler. */
 export interface Omstander {

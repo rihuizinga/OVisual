@@ -7,6 +7,8 @@ import type { maakGrond } from '../grond';
 import { fotoIsEr } from '../luchtfoto';
 import { maakSpullen } from '../spullen';
 import { isBegaanbaar } from '../spullen/plaats';
+import { maakBruggen } from './bruggen';
+import { zoekBrugranden } from './kaart/brugranden';
 import { leesKaart, type Kaartstuk } from './kaart/leesKaart';
 import { maakOndergrond } from './ondergrond';
 import { maakStraatrekenaar } from './rekenaar';
@@ -47,8 +49,10 @@ export function maakBuitengrond(opzet: Opzet) {
   const vorm = maakStraatvorm(verte);
   const onder = maakOndergrond(grond.foto, delen.some(({ peil }) => peil === 'water'), [...openingen, ...bodemOpen], straal);
   onder.visible = false;
-  const groep = new THREE.Group().add(onder, vorm.groep);
   const zoek = maakZoeker(delen.filter(({ ringen }) => ringen[0]));
+  const brugranden = zoekBrugranden(delen, zoek);
+  const bruggen = maakBruggen(brugranden, verte);
+  const groep = new THREE.Group().add(onder, vorm.groep, bruggen.groep);
   let gemeld = () => {};
   const klaar = new Promise<void>((af) => (gemeld = af));
   const beeld = () => (fotoIsEr(grond.foto) ? (grond.foto.image as HTMLImageElement) : null);
@@ -59,7 +63,7 @@ export function maakBuitengrond(opzet: Opzet) {
     gemeld();
     vraagBeeld();
   });
-  const spullen = maakSpullen({ midden, zoek, openingen, bijInleg: rekenaar.zetInleg, maand });
+  const spullen = maakSpullen({ midden, zoek, openingen, brugranden, bijInleg: rekenaar.zetInleg, maand });
   groep.add(spullen.groep);
   if (!beeld()) void fotoKlaar?.then(() => rekenaar.zetFoto(beeld()));
   let laatste = begin;
@@ -87,6 +91,7 @@ export function maakBuitengrond(opzet: Opzet) {
       rekenaar.stop();
       spullen.opruimen();
       vorm.opruimen();
+      bruggen.opruimen();
       onder.geometry.dispose();
       onder.material.dispose();
       groep.clear();

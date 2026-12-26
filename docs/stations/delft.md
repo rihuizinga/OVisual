@@ -66,6 +66,16 @@ De voetpaden in OpenStreetMap kruisen de gevel op acht plekken waar reizigers bi
 - Aan de westkant ligt nog een deur waar binnen geen pad op aansluit. Die houden we voor een kantoordeur: hij is dicht.
 - Of de gang 's avonds open is, weten we niet. Hier is hij altijd open.
 
+### Winter
+
+Gemaakt naar een foto en video van de eigenaar; die staan niet in de repo. `src/lib/tijd/seizoen.ts` bepaalt met de Nederlandse datum
+wat er hangt: kerstlichtjes van 1 december tot en met 6 januari, vlokken op de vloer en sneeuw op de schermen tot en met februari.
+Die periodes zijn onze keuze, net als het aantal kringen (zes) en hun precieze plek op de tussenverdieping.
+- De sneeuw is versiering en zegt niets over het weer.
+- Vraagt het toestel om minder beweging, dan staat alles stil.
+- De scherven op de wand van de tussenverdieping zijn wit en lichtgrijs met zwart, donkergrijs en wat marineblauw, zoals op die beelden.
+  Mosa noemt de tegels Delfts blauw; waar de beelden iets anders laten zien, volgen we de beelden.
+
 ### Draaideuren
 
 - **Zeker**: de hal heeft automatische draaideuren. [Treinreiziger.nl](https://www.treinreiziger.nl/treinen-moeten-langzamer-door-nieuwe-spoortunnel-delft/)

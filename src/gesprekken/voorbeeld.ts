@@ -33,6 +33,7 @@ export function voorbeeld(als: Voorwaarden = {}): Omgeving {
     station: { code: als.station?.[0] ?? 'DT', naam: 'Delft' },
     weer: { ...GEWOON, ...(als.weer && WEER[als.weer[0]!]) },
     ...(als.uitval !== undefined && { uitval: als.uitval }),
+    ...(als.gebeurt && { gebeurt: [als.gebeurt] }),
     ...(als.drukte && { drukte: als.drukte[0] }),
     ...(als.vertraging !== undefined && { vertragingMin: als.vertraging ? 9 : 0 }),
   };

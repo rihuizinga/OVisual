@@ -11,7 +11,7 @@ export default [
     rennen: ['blij', 'Zie je! Je hoort een fluit en je benen zeggen: nog net. Terwijl ik bedoel: níét meer.', {
      'Dus het is geen startschot?': 'betekent', 'En als ik het toch haal?': 'toch' }],
     betekent: ['neutraal',
-      'Het betekent: we gaan zo dicht en weg, niet meer instappen. Er zit nog een seconde of twintig tussen, en die heb ik nodig.', {
+      'Voor mij betekent het: we gaan zo dicht en weg, niet meer instappen. Dan zit er nog heel even tussen, en die tijd heb ik nodig.', {
      'Waarvoor?': 'kijken',
       'Dat wist ik dus echt niet.': ['kijken', 'Bijna niemand. En dat is niet jouw schuld, het klinkt ook als een aanmoediging.'] }],
     toch: ['boos', 'Dan sta jij blij te hijgen en ik heb mijn hart in mijn keel. Ik zie een arm en een deur, jij ziet een trein.', {
@@ -88,7 +88,8 @@ export default [
     eindgezegd: ['neutraal',
       'Bij het uitstappen. Ze zei: het zakt alweer. En ik zei: fijne dag nog. En ik meende het zo hard dat het gek klonk.',
       { weerzien: 'Die mevrouw van de mandarijn zat er weer. Ze vroeg of ík me goed voelde. Dat vond ik een goeie ruil.' }],
-    eindtrots: ['blij', 'Ze heeft het uniform laten inlijsten. Niet het echte, een foto. Maar levensgroot. Hij hangt in de wc.',
+    eindtrots: ['blij',
+      'Ze heeft een foto van mij in uniform laten afdrukken op een kussen. Een groot kussen. Mijn vader leunt op mijn pet.',
       { weerzien: 'Mijn moeder reist nu elke zaterdag mee. Ze zegt dat het toeval is. Met een thermoskan voor twee.' }],
     eindbank: ['blij', 'Kon niet! Ik moest nog kaartjes controleren. Ook die van haar. En ze kon hem niet vinden!',
       { weerzien: 'Mijn moeder had haar kaartje wél, trouwens. In de thermostas. Ze heeft me twintig minuten laten zweten.' }],

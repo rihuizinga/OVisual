@@ -167,8 +167,7 @@ export default [
     eindkaos: ['blij', 'Ha! Dan ben jij de baas van de laden. Ik kom een keer kijken. Ik neem een touwtje mee.',
       { weerzien: 'Hoe staat het met de drie laden? Ik heb inmiddels een tweede. Het gaat snel.' }],
     eindopsturen: ['blij', 'Met een briefje: hoi, ik ben je vorige. De vierde trede kraakt, stap erover als het laat is.',
-      { weerzien:
-        'Ze heeft teruggeschreven, die van mijn oude kamer. De trede kraakt nog. Er zat een nieuwe sleutel bij.' }],
+      { weerzien: 'Ze heeft teruggeschreven, die van mijn oude kamer. De trede kraakt nog. Er zat een nieuwe sleutel bij.' }],
     eindslot: ['neutraal', 'Vast. Maar de sleutel weet dat niet, en ik ga het hem niet vertellen.',
       { weerzien: 'De sleutel ligt er nog. Ik heb hem gisteren even gedag gezegd toen ik plakband zocht. Er was geen plakband.' }],
     eindvolk: ['blij', 'Het zou in ons volkslied moeten. Een derde couplet, over de la.',

@@ -9,9 +9,9 @@ export default [
      'Vrij, en dan ga je met de trein?': 'vrij', 'En, hoe wordt er geremd?': 'remmen', 'Is het eenzaam, daar voorin?': 'eenzaam' }],
     vrij: ['blij', 'Ja, erg hè. Mijn vrouw zei: ga eens iets anders doen. Dus ik zit nu achterin.', 'Dat is al heel wat voor mij.', {
      'Waar ga je naartoe dan?': 'zwembad', 'Mis je het nu al?': 'missen' }],
-    remmen: ['neutraal', 'Netjes. Je moet het eigenlijk niet merken. Als de koffie blijft staan, is het goed.',
-      'Een trein stopt niet als een auto. Je begint soms al meer dan een kilometer van tevoren.', {
-     'Een kilometer? Dan zie je het perron nog niet eens.': 'kilometer', 'Heb je weleens koffie over iemand heen geremd?': 'koffie' }],
+    remmen: ['neutraal',
+      'Netjes. Je moet het eigenlijk niet merken. Als de koffie blijft staan, is het goed. Ik begin al als ik het perron nog niet zie.', {
+     'Hoe weet je dan wanneer?': 'kilometer', 'Heb je weleens koffie over iemand heen geremd?': 'koffie' }],
     eenzaam: ['neutraal', 'Alleen, ja. Eenzaam, nee. Je ziet elke ochtend de zon opkomen boven een weiland.',
       'En er staat bij een overweg een jongetje dat altijd zwaait. Al drie jaar.', {
      'Zwaai je terug?': 'jongetje', 'Drie jaar? Dan wordt hij groot.': 'groot' }],
@@ -21,7 +21,7 @@ export default [
     missen: ['blij', 'Een beetje. Vooral het moment dat je wegrijdt en alles nog donker is.',
       'Maar thuis ruikt het naar pannenkoeken. In de cabine ruikt het naar mijn eigen brood met kaas.', {
      'Dan is thuis winnen toch makkelijk.': 'zwembad', 'Neem een pannenkoek mee naar je werk.': 'eindpan' }],
-    kilometer: ['neutraal', 'Klopt. Daarom leer je de lijn uit je hoofd. Een schuurtje, een bocht, een rij populieren.',
+    kilometer: ['neutraal', 'Uit je hoofd. Een schuurtje, een bocht, een rij populieren.',
       'Vorig jaar hebben ze mijn schuurtje gesloopt. Toen was ik echt even van slag.', {
      'En wat is nu je nieuwe schuurtje?': 'eindschuur',
       'Heb je dat ooit aan iemand verteld?': ['eindschuur', 'Nee, dat snapt niemand. Mijn vrouw zei: het was een schuurtje.'] }],

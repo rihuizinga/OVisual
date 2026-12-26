@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import type { Punt } from '../spoor/spoorpad';
 import type { Soortnaam } from '../geluid/soorten/alle';
+import type { GeplaatsteStalling } from '../fiets';
 import type { Bak } from '../wereld/afval/afval';
 import type { Winkelsoort } from '../winkel/indeling/typen';
 import type { Bedienbaar, Hindernis, Plaats, Stand, Vloer, Zitplek } from '../wereld/typen';
@@ -20,7 +21,8 @@ export type Pleksoort =
   | 'trap'
   | 'roltrap'
   | 'lift'
-  | 'instap';
+  | 'instap'
+  | 'stalling';
 
 /** Vaste plek waar reizigers iets doen of waar een looproute langs komt. De hoek is de kant die je op kijkt. */
 export interface Stationsplek extends Stand {
@@ -121,8 +123,12 @@ export interface Stationswereld {
   bedienbaar?: Bedienbaar[];
   /** Prullenbakken; meld ze bij de afvalboekhouding aan met `zetBak`. */
   bakken?: Bak[];
+  /** Fietsenstalling, om door te geven aan `maakFietsen`; `rijdbaar` geldt ook voor de helling naar de straat. */
+  stalling?: GeplaatsteStalling;
   /** Open vloer waar een schoonmaker kan dweilen, op volgorde van een ronde; geef dit aan `volgendeKlus`. */
   vloerplekken?: Plaats[];
+  /** Alleen bij een station dat uit de kaart is gebouwd. */
+  gemist?: Gemist;
   /** Hoor wat er gebruikt wordt en waar, voor het geluid. Geeft terug hoe je stopt met luisteren. */
   bijGebeurtenis?: (luister: Luisteraar) => () => void;
   /** Openingen in de straat; de grond moet daar ook open zijn. */
@@ -142,6 +148,12 @@ export interface Stationswereld {
   ververs: (sec: number, ik: Plaats) => void;
   beweegt: () => boolean;
   opruimen: () => void;
+}
+
+/** Wat een station uit de kaart mist, om na te kijken: perrons zonder weg ernaartoe en liften die nergens passen. */
+export interface Gemist {
+  perrons: readonly string[];
+  liften: readonly string[];
 }
 
 type Altijd = 'bedienbaar' | 'bakken' | 'bijGebeurtenis' | 'vloerplekken';

@@ -74,17 +74,25 @@ function leuningen(loop: Loop, half: number): Vorm[] {
   });
 }
 
-/** Trap met treden, contraststrepen, dubbele leuningen en glas opzij. Geeft terug welk stuk vloer eronder dicht is. */
-export function bouwTrap(plaats: Bouwplaats, trap: Trap): Punt[] {
-  const { breed, trede = { kleur: '#c2bfb7', ruw: 0.4 }, wang = { kleur: '#c9ced2', ruw: 0.35, metaal: 0.6 } } = trap;
-  const { lengte, matrix, naar } = meet(trap);
-  const loop = trapLoop(trap, lengte);
-  zetNeer(plaats, matrix, [
+const TREDE: Verf = { kleur: '#c2bfb7', ruw: 0.4 };
+const WANG: Verf = { kleur: '#c9ced2', ruw: 0.35, metaal: 0.6 };
+
+/** Treden, leuningen en wangen van een recht stuk trap, met de looprichting langs +z. */
+export function trapVormen(loop: Loop, breed: number, trede = TREDE, wang = WANG): Vorm[] {
+  return [
     ...treden(loop, breed - 0.08, trede),
     ...leuningen(loop, breed / 2),
     ...[-1, 1].flatMap((kant) => schuin(loop, (kant * breed) / 2, 0.05, 0.34, -0.12, wang)),
     ...schuin(loop, 0, breed - 0.05, 0.05, -0.29, wang),
-  ]);
+  ];
+}
+
+/** Trap met treden, contraststrepen, dubbele leuningen en glas opzij. Geeft terug welk stuk vloer eronder dicht is. */
+export function bouwTrap(plaats: Bouwplaats, trap: Trap): Punt[] {
+  const { breed, trede, wang = WANG } = trap;
+  const { lengte, matrix, naar } = meet(trap);
+  const loop = trapLoop(trap, lengte);
+  zetNeer(plaats, matrix, trapVormen(loop, breed, trede, wang));
   glasOpzij(plaats, loop, breed / 2, naar);
   const [half, eind] = [breed / 2 - 0.08, lengte + 0.3];
   legNoppen(plaats, trap.yBoven, [naar(-half, -0.9), naar(half, -0.9), naar(half, -0.3), naar(-half, -0.3)]);

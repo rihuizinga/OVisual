@@ -5,7 +5,9 @@ import type { Gebaar, Houding, Loopwensen, Navigatie, Plaats, Stand, Zitplek } f
 import { draaiNaar, vlieg } from './vlieg';
 import { vlieghoogte } from './zoom';
 
-const [LOOP_MS, REN_MS] = [1.5, 4.2];
+export const [LOOP_MS, REN_MS] = [1.5, 4.2];
+/** Zo snel kom je op gang, in meter per seconde per seconde; stoppen gaat direct. */
+const OP_GANG = 8;
 
 export type Bezigheid = 'lopen' | 'vliegen' | 'zitten';
 
@@ -28,10 +30,15 @@ function gebaarBij(bezig: Bezigheid, snelheid: number): Gebaar {
   return snelheid > 2.4 ? 'rennen' : snelheid > 0.1 ? 'lopen' : 'staan';
 }
 
+const tempoVan = ({ rennen }: Pick<Stuur, 'rennen'>) => (rennen ? REN_MS : LOOP_MS);
+
 function kiesRichting({ opzij, vooruit, rennen }: Stuur, kijkhoek: number): Richting | null {
   const kracht = Math.min(1, Math.hypot(opzij, vooruit));
-  return kracht > 0 ? { hoek: kijkhoek + Math.atan2(opzij, vooruit), tempo: kracht * (rennen ? REN_MS : LOOP_MS) } : null;
+  return kracht > 0 ? { hoek: kijkhoek + Math.atan2(opzij, vooruit), tempo: kracht * tempoVan({ rennen }) } : null;
 }
+
+const opGang = ({ hoek, tempo }: Richting, snelheid: number, sec: number): Richting =>
+  ({ hoek, tempo: Math.min(tempo, Math.max(LOOP_MS, snelheid + OP_GANG * sec)) });
 
 /** Eén stap over de vloer; een roltrap neemt je mee. */
 function loopStap(stand: Stand, { hoek, tempo }: Richting, sec: number, navigatie: Navigatie): { stand: Stand; snelheid: number } {
@@ -67,10 +74,10 @@ export function maakSpeler(begin: Stand) {
     const richting = kiesRichting(stuur, kijkhoek);
     // Zelf sturen gaat voor op de route, behalve in de lift: die rit maak je af.
     if (richting) [loper, blik] = [zitInRit(loper) ? loper : null, null];
-    if (loper) return volgVerder(loper, sec, wereld);
+    if (loper) return volgVerder(Object.assign(loper, { tempo: tempoVan(stuur) }), sec, wereld);
     const hoogte = cabine.hoogte(navigatie, liften, stand, richting !== null);
     if (hoogte !== null) return void ([stand, snelheid] = [{ ...stand, y: hoogte }, 0]);
-    const na = loopStap(stand, richting ?? { hoek: blik ?? stand.hoek, tempo: 0 }, sec, navigatie);
+    const na = loopStap(stand, richting ? opGang(richting, snelheid, sec) : { hoek: blik ?? stand.hoek, tempo: 0 }, sec, navigatie);
     // De deur van een lege schacht blijft dicht.
     if (cabine.dicht(navigatie, liften, na.stand)) return void (snelheid = 0);
     [stand, snelheid] = [na.stand, na.snelheid];

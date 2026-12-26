@@ -1,8 +1,8 @@
-import { AANTAL_BOTTEN, ARMHOEK, BOT, BOVENARM, BOVENBEEN, FLUITPLEK, HEUP, ONDERARM, ONDERBEEN } from '../vorm/skelet';
-import { glij, meng, type V3 } from '../vorm/veld';
+import { AANTAL_BOTTEN, ARMHOEK, BOT, BOVENARM, BOVENBEEN, HEUP, ONDERARM, ONDERBEEN } from '../vorm/skelet';
+import { meng, type V3 } from '../vorm/veld';
 import { B, BOTMAAT, draai, hang, helft, hoeken, knoop, maat, R, reik, rust, zetMaat } from './gewrichten';
 import { POSE, VOET, type Pose } from './pose';
-import { VERDEEL } from './vingers';
+import { VERDEEL } from './hand/vingers';
 
 export const plek = new Float64Array(3);
 /** Van lijf naar wereld. */
@@ -84,7 +84,11 @@ function werkArmAf(p: Pose, arm: number, eerste: number, kant: 1 | -1) {
   hang(eerste + 2, eerste + 1);
   helft(eerste + 2, eerste + 1, eerste + 3);
   knoop(eerste + 4, eerste + 3, p[arm + 5]!, kant * p[arm + 4]!, kant * p[arm + 6]!);
-  // Vingers buigen naar de handpalm, dus naar het lijf toe.
+  zetVingerbotten(p, arm, eerste, kant);
+}
+
+/** Vingers buigen naar de handpalm, dus naar het lijf toe. */
+export function zetVingerbotten(p: Pose, arm: number, eerste: number, kant: 1 | -1) {
   const links = kant < 0;
   const dicht = p[arm + 7]!;
   const top = p[links ? POSE.topL : POSE.topR]! + dicht * VERDEEL.toppen;
@@ -141,47 +145,6 @@ export function reikNaarPlek(p: Pose, links: boolean, w: number, pool: V3 = [0.3
   zetArmrust((eerste + 1) * BOTMAAT, kant * ARMHOEK);
   zetArmrust((eerste + 3) * BOTMAAT, kant * ARMHOEK);
   werkArmAf(p, arm, eerste, kant);
-}
-
-const Q = new Float64Array(12);
-/** Waar het mondstuk van de fluit tussen de lippen zit. */
-const LIPPEN: V3 = [0, 1.5875, -0.1];
-
-/**
- * De fluit hangt aan de borst; van 0 tot 0,5 pakt de rechterhand hem, en van 0,5 tot 1 gaan ze samen naar de mond.
- * Het bot van de fluit rekent vanaf de rusthouding, zodat het koord er vloeiend naartoe loopt.
- */
-export function zetFluit(p: Pose, w: number) {
-  const borst = BOT.borst;
-  const hoofd = BOT.hoofd;
-  const uit = BOT.stok * BOTMAAT;
-  const op = glij(0.4, 1, w);
-  for (let r = 0; r < 12; r += 4) {
-    const b = borst * BOTMAAT + r;
-    const h = hoofd * BOTMAAT + r;
-    let hier = B[b + 3]!;
-    let daar = B[h + 3]!;
-    for (let k = 0; k < 3; k++) {
-      hier += B[b + k]! * (FLUITPLEK[k]! - rust[borst * 3 + k]!);
-      daar += B[h + k]! * (LIPPEN[k]! - rust[hoofd * 3 + k]!);
-      Q[r + k] = B[b + k]!;
-    }
-    // Draaipunt is het mondstuk; aan de mond kantelt de fluit van omhoog naar achteren.
-    const y = B[h + 1]!;
-    const z = B[h + 2]!;
-    B[uit + r] = Q[r]!;
-    B[uit + r + 1] = meng(Q[r + 1]!, z, op);
-    B[uit + r + 2] = meng(Q[r + 2]!, -y, op);
-    Q[r + 3] = meng(hier, daar, op);
-    B[uit + r + 3] = Q[r + 3]! - B[uit + r]! * FLUITPLEK[0] - B[uit + r + 1]! * FLUITPLEK[1] - B[uit + r + 2]! * FLUITPLEK[2];
-  }
-  if (w <= 0) return;
-  // Vingertoppen op het klankhuis; de pols blijft rechts eronder.
-  const vx = meng(0.085, 0.074, op);
-  const vy = meng(-0.06, -0.07, op);
-  const vz = meng(-0.02, -0.04, op);
-  for (let r = 0; r < 3; r++) plek[r] = Q[r * 4 + 3]! + W[r * 4]! * vx + W[r * 4 + 1]! * vy + W[r * 4 + 2]! * vz;
-  reikNaarPlek(p, false, glij(0, 0.45, w), [0.9, -0.75, 0.05]);
 }
 
 /** De arm hangt in rust al iets opzij; dat halen we van de gevonden stand af. */

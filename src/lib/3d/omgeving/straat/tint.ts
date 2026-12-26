@@ -3,6 +3,7 @@ import type { Punt } from '../../spoor/spoorpad';
 import { fotoproef, type Fotobeeld } from '../fotobeeld';
 import { middelsteKleur } from '../pand/dakkleur';
 import { toeval } from '../pand/toeval';
+import { klem } from '@/lib/rekenen/getal';
 import { oppervlak } from '@/lib/wegen/grenzen';
 
 /** Vermenigvuldiging van de gewone kleur, in lineair licht. */
@@ -18,7 +19,6 @@ const [SCHADUW, ZON] = [0.35, 0.75];
 
 const lineair = (waarde: number) => ((waarde / 255 + 0.055) / 1.055) ** 2.4;
 const licht = ([r, g, b]: Tint) => 0.3 * r + 0.59 * g + 0.11 * b;
-const binnen = (waarde: number, min: number, max: number) => Math.max(min, Math.min(max, waarde));
 
 /** Middelste kleur van de foto op een stuk grond; schaduw en geparkeerde auto's tellen nauwelijks mee. */
 function meet(foto: Fotobeeld, vlakken: readonly [Punt, Punt, Punt][]): Tint | null {
@@ -52,11 +52,11 @@ export function tintBij(soort: Vloersteen, foto: Tint, gewoon: number): Tint | n
   const vloer = VLOERKLEUR[soort];
   if (!vloer) return null;
   const verhouding = licht(foto) / gewoon;
-  const zeker = binnen((verhouding - SCHADUW) / (ZON - SCHADUW), 0, 1);
-  const helder = 1 + (binnen(verhouding ** DEEL_LICHT, MIN_LICHT, MAX_LICHT) - 1) * zeker;
+  const zeker = klem((verhouding - SCHADUW) / (ZON - SCHADUW), 0, 1);
+  const helder = 1 + (klem(verhouding ** DEEL_LICHT, MIN_LICHT, MAX_LICHT) - 1) * zeker;
   const kanaal = (k: 0 | 1 | 2) => {
     const verschil = foto[k] / licht(foto) / (vloer[k] / licht(vloer));
-    return binnen(helder * (1 + (verschil - 1) * DEEL_KLEUR * zeker), 0.4, 1.95);
+    return klem(helder * (1 + (verschil - 1) * DEEL_KLEUR * zeker), 0.4, 1.95);
   };
   return [kanaal(0), kanaal(1), kanaal(2)];
 }

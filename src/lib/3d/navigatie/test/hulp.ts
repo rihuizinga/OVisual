@@ -7,6 +7,8 @@ import delft from './delft.json';
 import utrecht from './utrecht.json';
 import { hoogteVanPerron, maakNavigatie, vloerenVanPlattegrond, type Stationsvloeren } from '../index';
 
+export { maakToeval } from '@/lib/rekenen/toeval';
+
 /** Uitsneden van echte kaartgegevens rond het midden van het station. */
 const stations = { delft, utrecht, amsterdam };
 export type Proefstation = keyof typeof stations;
@@ -57,12 +59,3 @@ export const vierkant = (x1: number, z1: number, x2: number, z2: number) => [[x1
 
 export const vloer = (id: string, soort: Vloer['soort'], vlak: Vloer['vlak'], y = 0, rest: Partial<Vloer> = {}): Vloer =>
   ({ id, soort, vlak, hoogte: () => y, ...rest });
-
-/** Toeval dat elke keer hetzelfde is. */
-export function maakToeval(zaad: number): () => number {
-  let stand = zaad;
-  return () => {
-    stand = (stand * 1664525 + 1013904223) % 4294967296;
-    return stand / 4294967296;
-  };
-}

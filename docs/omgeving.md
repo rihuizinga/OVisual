@@ -46,7 +46,7 @@ const grond = maakGrond(midden, trapgaten, vraagBeeld);          // wacht tot gr
 const straat = maakBuitengrond({
   grond, midden, vraagBeeld, begin: [x, z],
   kaart: [...wegdelen, ...terrein],                               // zoals /api/wegdelen en /api/terrein ze geven
-  openingen: [...trapgaten, randVanStationsvloer],                // elke vorm mag, in meters rond het midden
+  openingen: [...station.gaten, ...station.vervangt],             // elke vorm mag, ook over elkaar heen
 });
 scene.add(grond.groep, straat.groep);
 straat.volg([x, z]);                                              // elk beeld; rekent pas opnieuw na 25 meter
@@ -62,3 +62,19 @@ straat.opruimen();
 - De rijbaan ligt 8 centimeter onder de stoep. Die ligt op nul, want daar lopen mensen. De hoogte van de stoeprand en het water zijn geschat.
 - Ook de voet van gebouwen en muren doet mee, anders vallen er gaten waar het 3D-gebouw smaller is dan op de kaart.
 - Plekken van putten, kolken en bomen zijn echt; de maat van een boomspiegel is een gewone maat. Wegmarkering staat niet in de kaart.
+
+## Vakken
+
+`vakken.ts` knipt elke gebouwtegel in vakken van ongeveer 3000 driehoeken, zodat alleen wordt getekend wat in beeld valt.
+`schaduwbereik.ts` kiest per beeld wat er nodig is:
+- Een vak doet alleen mee aan de schaduw als die kan vallen op de straat die je ziet, gezien de zonhoogte.
+- Los dakwerk (schoorstenen, installaties) geeft vanaf de straat geen schaduw en is na 220 meter weg. Vanuit de lucht blijft het staan.
+
+Gemeten in Delft op 390 bij 844, met station, straat en schaduw, zonder mensen (driehoeken in duizenden / tekenopdrachten):
+
+| Plek | Hele tegels | Vakken van 8000 | Vakken van 3000 | Waarvan zonder gebouwen |
+| --- | --- | --- | --- | --- |
+| Stationsplein | 1095 / 153 | 716 / 188 | 633 / 245 | 329 / 101 |
+| Gracht | 893 / 111 | 528 / 155 | 466 / 215 | 101 / 62 |
+
+Grovere tegels ophalen helpt ook, maar dan verdwijnen er hele gebouwen in de verte.

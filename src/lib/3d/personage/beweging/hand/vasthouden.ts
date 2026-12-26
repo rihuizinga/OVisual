@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { BOT, BOVENARM, ONDERARM, plekOpArm } from '../vorm/skelet';
-import { glij } from '../vorm/veld';
-import { B, BOTMAAT, rust } from './gewrichten';
+import { BOT, BOVENARM, ONDERARM, plekOpArm } from '../../vorm/skelet';
+import { glij } from '../../vorm/veld';
+import { B, BOTMAAT, rust } from '../gewrichten';
 import { sluitOm, type Vingers } from './vingers';
 
 /** Hoe iemand iets vasthoudt: met de hand eromheen, of hangend aan een hengsel. */

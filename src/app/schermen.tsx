@@ -1,12 +1,14 @@
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { InstaphulpScherm } from '@/features/instaphulp';
 import { ReisadviesScherm } from '@/features/reisadvies';
 import { ReisdetailsScherm } from '@/features/reisdetails';
+import type { Personagevenster } from '@/features/wereld';
 import { WijzerScherm } from '@/features/wijzer';
 import type { Etappe, Reis, Zoekvraag } from '@/services/ov/types';
 import type { Overstap } from '@/services/ov/useLooproute';
 import { laadLater } from './laadLater';
 import { overstapTussen, treinIn3d, type TreinInStation } from './treinIn3d';
+import { Venstervangnet } from './Venstervangnet';
 
 // De kaart- en 3D-bibliotheken zijn groot en pas nodig als iemand zo'n scherm opent.
 const LivekaartScherm = laadLater(() => import('@/features/livekaart').then((m) => m.LivekaartScherm));
@@ -14,6 +16,7 @@ const MeerijdenScherm = laadLater(() => import('@/features/meerijden').then((m) 
 const Station3dScherm = laadLater(() => import('@/features/station3d').then((m) => m.Station3dScherm));
 const VliegenScherm = laadLater(() => import('@/features/vliegen').then((m) => m.VliegenScherm));
 const WereldScherm = laadLater(() => import('@/features/wereld').then((m) => m.WereldScherm));
+const PersonageScherm = laadLater(() => import('@/features/personage').then((m) => m.PersonageScherm));
 const PlattegrondScherm = laadLater(() => import('@/features/plattegrond').then((m) => m.PlattegrondScherm));
 
 /** Onderweg valt het bereik weg. Zet daarom klaar wat bij je reis hoort; kaarten eerst, die zijn klein. */
@@ -81,6 +84,13 @@ function Details({ scherm, open, werkBij, terug }: Props<'details'>) {
   );
 }
 
+/** Apart geladen, zodat de wereld in beeld blijft terwijl het venster komt. */
+const personagevenster: Personagevenster = (onKlaar, onMislukt) => (
+  <Venstervangnet onMislukt={onMislukt}>
+    <Suspense fallback={null}><PersonageScherm onKlaar={onKlaar} /></Suspense>
+  </Venstervangnet>
+);
+
 /** Kiest het scherm en verbindt het met de schermen waar je vandaar heen kunt. */
 export function SchermInhoud({ scherm, open, werkBij, terug }: Navigatie & { scherm: Scherm }) {
   switch (scherm.soort) {
@@ -102,7 +112,7 @@ export function SchermInhoud({ scherm, open, werkBij, terug }: Navigatie & { sch
       return <PlattegrondScherm station={station} sporen={sporen} overstap={overstap} on3d={on3d} onTerug={terug} />;
     }
     case 'wereld':
-      return <WereldScherm station={scherm.station} onTerug={terug} />;
+      return <WereldScherm station={scherm.station} onTerug={terug} personage={personagevenster} />;
     case 'vliegen':
       return <VliegenScherm onTerug={terug} />;
     case 'wijzer':

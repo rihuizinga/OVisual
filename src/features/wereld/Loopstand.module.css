@@ -1,0 +1,43 @@
+.rond {
+  position: absolute;
+  bottom: calc(5rem + env(safe-area-inset-bottom));
+  width: 3rem;
+  height: 3rem;
+  padding: 0.5rem;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(8 20 48 / 72%);
+  color: #ffffff;
+}
+
+.rond svg {
+  display: block;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rond[aria-pressed='true'] {
+  background: #ffcc33;
+  color: #0d1b4c;
+}
+
+.ren {
+  right: 0.75rem;
+}
+
+.achter {
+  left: 0.75rem;
+}
+
+/* Met loopknoppen staan ze in de lege hoeken naast de knop voor vooruit. */
+.hoog .rond {
+  bottom: calc(8.125rem + env(safe-area-inset-bottom));
+}
+
+.hoog .achter {
+  right: 7rem;
+  left: auto;
+}

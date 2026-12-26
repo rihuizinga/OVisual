@@ -93,6 +93,28 @@ function schrijf(b: number, xx: number, xy: number, xz: number, yx: number, yy: 
   B[b + 10] = (xx * yy - xy * yx) / maat;
 }
 
+/** Draait een bot een deel `w` naar de stand `doel`: negen getallen, rij voor rij. Het draaipunt blijft staan. */
+export function draaiNaar(bot: number, doel: Float64Array, w: number) {
+  const b = bot * BOTMAAT;
+  const deel = (r: number, k: number) => (B[b + r * 4 + k]! / maat) * (1 - w) + doel[r * 3 + k]! * w;
+  let xx = deel(0, 0);
+  let xy = deel(1, 0);
+  let xz = deel(2, 0);
+  let yx = deel(0, 1);
+  let yy = deel(1, 1);
+  let yz = deel(2, 1);
+  const lx = 1 / Math.sqrt(xx * xx + xy * xy + xz * xz || 1);
+  xx *= lx;
+  xy *= lx;
+  xz *= lx;
+  const langs = xx * yx + xy * yy + xz * yz;
+  yx -= xx * langs;
+  yy -= xy * langs;
+  yz -= xz * langs;
+  const ly = maat / Math.sqrt(yx * yx + yy * yy + yz * yz || 1);
+  schrijf(b, xx * maat, xy * maat, xz * maat, yx * ly, yy * ly, yz * ly);
+}
+
 /** Hoe groot deze persoon is; alle assen zijn zo lang. */
 export let maat = 1;
 export const zetMaat = (schaal: number) => {

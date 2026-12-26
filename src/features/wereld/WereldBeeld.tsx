@@ -2,6 +2,9 @@ import { useRef, useState } from 'react';
 import { Melding } from '@/components/Melding';
 import { bewaarKeuze, leesKeuze } from '@/lib/keuze';
 import { GaNaar } from './GaNaar';
+import { Geluidknop } from './Geluidknop';
+import { Loopstand } from './Loopstand';
+import { Omkleden, type Personagevenster } from './Omkleden';
 import { Stuurknoppen } from './Stuurknoppen';
 import { useWereld, type Laadstand, type Wereldinvoer } from './useWereld';
 import styles from './Wereld.module.css';
@@ -13,7 +16,7 @@ const STORING: Partial<Record<Laadstand, string>> = {
 };
 
 /** Het levende beeld, met alleen de knoppen die je nu nodig hebt. */
-export function WereldBeeld(invoer: Wereldinvoer) {
+export function WereldBeeld({ personage, ...invoer }: Wereldinvoer & { personage: Personagevenster }) {
   const houder = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
   const { wereld, stand, melding, bericht, sprong, opnieuw } = useWereld(houder, ring, invoer);
@@ -46,7 +49,10 @@ export function WereldBeeld(invoer: Wereldinvoer) {
               <path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3" />
             </svg>
           </button>
+          <Omkleden wereld={wereld} venster={personage} />
+          <Geluidknop geluid={wereld.geluid} />
           {!metKnoppen && <p className={styles.tip}>Houd je duim onderin en schuif om te lopen</p>}
+          {!melding.vliegt && <Loopstand wereld={wereld} metKnoppen={metKnoppen} />}
           {metKnoppen && <Stuurknoppen onStuur={wereld.stuur} onZoom={wereld.zoom} />}
           {melding.kanNietLanden && (
             <div className={styles.landen}>

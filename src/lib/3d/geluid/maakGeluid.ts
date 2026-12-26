@@ -5,7 +5,7 @@ import { maakGeluidskaart } from './geluidskaart';
 import { maakInstellingen, type Instellingen } from './instellingen';
 import { begrens } from './mix/plaatsing';
 import { plekVan } from './motor/doorlopend';
-import { maakKlankwereld, type Klankwereld } from './motor/motor';
+import { maakKlankwereld, type Klankwereld, type Motor } from './motor/motor';
 import { maakOmroeper, maakSpreker, type Omroepregel, type Spreker } from './omroep/omroeper';
 import type { Omroep, Omroepplek } from './omroep/stationsomroep';
 import { maakWachtrij } from './omroep/wachtrij';
@@ -64,6 +64,17 @@ function wereldknoppen(wereld: Klankwereld) {
   };
 }
 
+/** Pianotonen op de plek van de piano; staat het geluid uit, dan gebeurt er niets. */
+function pianoknoppen(motor: () => Motor | null) {
+  return {
+    aan: (toets: number, kracht: number, plek: Plaats, over?: number) => motor()?.piano.aan(toets, kracht, plek, over),
+    uit: (toets: number, over?: number) => motor()?.piano.uit(toets, over),
+    stil: () => motor()?.piano.stil(),
+    /** Vraag dit als iemand gaat zitten: dan komt de eerste toon meteen. */
+    zetKlaar: (toetsen: readonly number[]) => motor()?.piano.zetKlaar(toetsen),
+  };
+}
+
 /** Het geluid van de wereld. Alles is berekend: geen opnames en geen gongen, piepjes of teksten van NS. */
 export function maakGeluid({
   maakContext, instellingen = maakInstellingen(), spreker = maakSpreker(), stemmen = maakStemmen(), klok = Date.now,
@@ -92,6 +103,7 @@ export function maakGeluid({
     ...wereldknoppen(wereld),
     ...maakSpreekbuis({ motor: kaart.motor, stemmen, zone, babbel: (tekst, { id }, plek) => babbel(tekst, id, plek) }),
     babbel,
+    piano: pianoknoppen(kaart.motor),
     instellingen,
     /** Alleen vanuit een tik of toets; meestal niet nodig, want elke eerste tik zet het geluid al aan. */
     start: kaart.start,

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { fotoIsEr } from '@/lib/3d/omgeving/luchtfoto';
 import { bepaalSfeer } from '@/lib/3d/licht/sfeer';
 import { laadGebouwen } from '@/lib/3d/omgeving/gebouwen';
 import { maakGrond } from '@/lib/3d/omgeving/grond';
@@ -47,7 +48,7 @@ async function legStraat(grond: ReturnType<typeof maakGrond>, midden: Coordinaat
   const adres = vraag.get('grond');
   if (!adres) return null;
   const kaart = (await (await fetch(adres)).json()) as Kaartstuk[] | { delen: Gronddeel[] };
-  while (!(grond.foto.image as HTMLImageElement | null)?.width) await new Promise((klaar) => setTimeout(klaar, 50));
+  while (!fotoIsEr(grond.foto)) await new Promise((klaar) => setTimeout(klaar, 50));
   const begin = performance.now();
   const { x, z } = stand()[0];
   const maand = vraag.has('maand') ? Number(vraag.get('maand')) - 1 : undefined;

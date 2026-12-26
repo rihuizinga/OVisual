@@ -5,7 +5,8 @@ import { ligtIn, type Projectie } from '../../spoor/wereld';
 import { hoogteOpTrap, hoogteVanNiveau, hoogteVanPerron, hoogteVanSpoor } from './hoogte';
 import { metPerronhelling } from './perronhelling';
 import { maakVlakvraag } from '../rand';
-import { maakSpoorruimte, SPOORRUIMTE_M, type Spoorruimte } from './spoorruimte';
+import { voltooi, type Werk } from '../werk';
+import { legSpoorruimte, SPOORRUIMTE_M, type Spoorruimte } from './spoorruimte';
 import { maakStroken, tussen, vlakOm, type Punt3 } from './stroken';
 
 const GANG_M = 4;
@@ -110,57 +111,62 @@ function maakTrappen(paden: Looppad[], naar: Projectie, { niveau, perrons }: Kaa
 const vlak = ({ punten }: Looppad) => punten.every(([, , niveau]) => gelijk(niveau, punten[0]![2]));
 
 /** Perrons met openingen voor trappen naar beneden, en zonder de stroken waar treinen rijden. */
-function maakPerrons({ perrons, ruimte, niveau }: Kaart, trappen: Stationstrap[]): Vloer[] {
+function* maakPerrons({ perrons, ruimte, niveau }: Kaart, trappen: Stationstrap[]): Werk<Vloer[]> {
   const y = hoogteVanPerron(niveau);
-  return perrons.map((perron, i): Vloer => {
-    return {
-      id: `perron:${i}`,
-      soort: 'perron',
-      vlak: perron,
-      gaten: [...trapgaten(perron, () => y, trappen, Infinity), ...ruimte.stroken(perron)],
-      hoogte: () => y,
-    };
-  });
+  const uit: Vloer[] = [];
+  for (const [i, perron] of perrons.entries()) {
+    const gaten = [...(yield* trapgaten(perron, () => y, trappen, Infinity)), ...(yield* ruimte.stroken(perron))];
+    uit.push({ id: `perron:${i}`, soort: 'perron', vlak: perron, gaten, hoogte: () => y });
+  }
+  return uit;
 }
 
 /**
  * Openingen in een vloer boven een trap die eronderdoor of erop uitkomt. `diep`: een trap die verder onder de vloer ligt, stoort niet.
  * De bovenste tree valt samen met de vloer, dus daar blijft hij dicht.
  */
-function trapgaten(vloer: readonly Punt[], hoogte: Vloer['hoogte'], trappen: Stationstrap[], diep: number): Punt[][] {
+function* trapgaten(vloer: readonly Punt[], hoogte: Vloer['hoogte'], trappen: Stationstrap[], diep: number): Werk<Punt[][]> {
   const [xs, zs] = [vloer.map(([x]) => x), vloer.map(([, z]) => z)];
   const [links, rechts, boven, onderkant] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
-  return trappen.flatMap(({ lijn, breedte }) => lijn.slice(1).flatMap((b, i): Punt[][] => {
-    const a = lijn[i]!;
-    if (Math.max(a[0], b[0]) + breedte < links || Math.min(a[0], b[0]) - breedte > rechts) return [];
-    if (Math.max(a[2], b[2]) + breedte < boven || Math.min(a[2], b[2]) - breedte > onderkant) return [];
+  const uit: Punt[][] = [];
+  const stukken = trappen.flatMap(({ lijn, breedte }) => lijn.slice(1).map((b, i) => ({ a: lijn[i]!, b, breedte })));
+  for (const { a, b, breedte } of stukken) {
+    if (Math.max(a[0], b[0]) + breedte < links || Math.min(a[0], b[0]) - breedte > rechts) continue;
+    if (Math.max(a[2], b[2]) + breedte < boven || Math.min(a[2], b[2]) - breedte > onderkant) continue;
+    yield;
     const op = (t: number) => tussen(a, b, t);
     const open = Array.from({ length: 41 }, (_, j) => j / 40).filter((t) => {
       const [x, y, z] = op(t);
       const onder = hoogte(x, z) - y;
       return onder > TREDE_M && onder < diep;
     });
-    if (open.length < 2) return [];
+    if (open.length < 2) continue;
     const gat = vlakOm(op(open[0]!), op(open.at(-1)!), breedte / 2);
     const raakt = [...gat, ...open.map((t): Punt => [op(t)[0], op(t)[2]])].some((punt) => ligtIn(punt, vloer));
-    return raakt ? [gat] : [];
-  }));
+    if (raakt) uit.push(gat);
+  }
+  return uit;
 }
 
-function maakPaden(paden: Looppad[], naar: Projectie, { opPerron, ruimte, niveau, verboden }: Kaart, trappen: Stationstrap[]): Vloer[] {
+function* maakPaden(
+  paden: Looppad[], naar: Projectie, { opPerron, ruimte, niveau, verboden }: Kaart, trappen: Stationstrap[],
+): Werk<Vloer[]> {
   const hoogte = (n: number) => (niveau !== 0 && gelijk(n, niveau) ? hoogteVanPerron(niveau) : hoogteVanNiveau(n));
   const lijnen = naarLijnen(paden, naar, hoogte);
   const opStraat = (pad: Looppad) => vlak(pad) && pad.punten[0]![2] === 0;
-  const vlakBijPerron = niveau === 0 ? metPerronhelling(lijnen.filter((_, i) => opStraat(paden[i]!)), opPerron) : [];
+  const vlakBijPerron = niveau === 0 ? yield* metPerronhelling(lijnen.filter((_, i) => opStraat(paden[i]!)), opPerron) : [];
   let volgende = 0;
-  return paden.flatMap((pad, i) => {
+  const uit: Vloer[] = [];
+  for (const [i, pad] of paden.entries()) {
+    yield;
     const straat = opStraat(pad);
     const lijn = straat && niveau === 0 ? vlakBijPerron[volgende++]! : lijnen[i]!;
     const buiten = straat && !lijn.some(([x, , z]) => opPerron(x, z) || ruimte.tot(x, z) < SPOORRUIMTE_M);
     const breedte = buiten ? STRAAT_M : GANG_M;
-    return maakStroken(lijn, { id: `pad:${i}`, soort: buiten ? 'straat' : 'gang', breedte, overlap: breedte / 2, verboden })
-      .map((vloer): Vloer => ({ ...vloer, gaten: trapgaten(vloer.vlak, vloer.hoogte, trappen, ONDER_VLOER_M) }));
-  });
+    const stroken = maakStroken(lijn, { id: `pad:${i}`, soort: buiten ? 'straat' : 'gang', breedte, overlap: breedte / 2, verboden });
+    for (const vloer of stroken) uit.push({ ...vloer, gaten: yield* trapgaten(vloer.vlak, vloer.hoogte, trappen, ONDER_VLOER_M) });
+  }
+  return uit;
 }
 
 function maakLiften(paden: Looppad[], naar: Projectie, { niveau }: Kaart): Vloer[] {
@@ -181,11 +187,12 @@ function maakLiften(paden: Looppad[], naar: Projectie, { niveau }: Kaart): Vloer
 /**
  * Beloopbare vloeren van een willekeurig station, uit de kaart alleen. De hoogte is 6 meter per verdieping en de breedte van gangen
  * en trappen een schatting; de plek komt uit de bron. Wat op railhoogte binnen een spoor zou komen, valt weg.
+ * In hapjes van een paar milliseconden, zodat het beeld van een groot station niet hapert.
  */
-export function vloerenVanPlattegrond(plattegrond: Plattegrond, naar: Projectie): Stationsvloeren {
+export function* legVloeren(plattegrond: Plattegrond, naar: Projectie): Werk<Stationsvloeren> {
   const niveau = perronniveauVan(plattegrond);
   const treinsporen = plattegrond.sporen.filter(isTrein).map(({ lijn }) => lijn.map(naar));
-  const [ruimte, railhoogte] = [maakSpoorruimte(treinsporen), hoogteVanSpoor(niveau)];
+  const [ruimte, railhoogte] = [yield* legSpoorruimte(treinsporen), hoogteVanSpoor(niveau)];
   const perrons = plattegrond.perrons.filter(isTrein).map(({ vlak: rand }) => rand.map(naar));
   const kaart: Kaart = {
     perrons,
@@ -203,8 +210,8 @@ export function vloerenVanPlattegrond(plattegrond: Plattegrond, naar: Projectie)
     treinsporen,
     trappen,
     vloeren: [
-      ...maakPerrons(kaart, trappen),
-      ...maakPaden(soort('pad'), naar, kaart, trappen),
+      ...(yield* maakPerrons(kaart, trappen)),
+      ...(yield* maakPaden(soort('pad'), naar, kaart, trappen)),
       ...trappen.flatMap(({ lijn, breedte }, i) => maakStroken(lijn, {
         id: `trap:${i}`, soort: 'trap', breedte, overlap: 0.15, verboden: kaart.verboden,
       })),
@@ -212,3 +219,6 @@ export function vloerenVanPlattegrond(plattegrond: Plattegrond, naar: Projectie)
     ],
   };
 }
+
+/** Zelfde als `legVloeren`, maar in één keer. */
+export const vloerenVanPlattegrond = (plattegrond: Plattegrond, naar: Projectie): Stationsvloeren => voltooi(legVloeren(plattegrond, naar));

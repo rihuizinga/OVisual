@@ -1,11 +1,11 @@
 import { klem, kortsteDraai, vloeiend } from '@/lib/rekenen/getal';
-import type { Gebaar, Houding, Plaats } from '../../wereld/typen';
+import type { Gebaar } from '../../wereld/typen';
 import { AANTAL_BOTTEN } from '../vorm/skelet';
 import { schrijfBotten, zetBotten } from './botten';
 import { BOTMAAT } from './gewrichten';
 import { maakAard, matig } from './aard';
-import { houdFiets, maakRit, volgRit, zetFietsen, zwaaiBeen, type MetFiets } from './fietsen';
-import { dempBekken, maakTraploop, onthoudTreden, volgTraploop, staOpTreden, vloerOnder, zoekTreden, type Trap } from './trap';
+import { houdFiets, maakRit, volgRit, zetFietsen, zwaaiBeen } from './fietsen';
+import { dempBekken, maakTraploop, onthoudTreden, volgTraploop, staOpTreden, vloerOnder, zoekTreden } from './trap';
 import { maakAnker, opzij, volgAnker, volgTempo } from './anker';
 import { naastElkaar, staandeel, zetGang } from './gang';
 import { armOmhoog, fluitBijMond, GEBAREN, seinen, slokdeel } from './gebaren';
@@ -14,11 +14,12 @@ import { knipper, MIMIEK, spraak } from './mimiek';
 import { DUUR, mengStoppen, mengZitten } from './overgang';
 import { mengPose, POSE, POSE_MAAT, VOET } from './pose';
 import { draagtLinks, zetDraagarm } from './hand/dragen';
-import type { Drager } from './hand/drager';
+import type { Drager, Personagehouding } from './hand/drager';
 import { BEKER, zetSlok } from './hand/drinken';
 import { maakIncheck } from './hand/inchecken';
 import { zetReisgoed } from './hand/reisgoed';
 import type { Draagwijze } from './hand/vasthouden';
+import { maakHanden } from './hand/klavier';
 import { OPEN, zetVingers } from './hand/vingers';
 import { maakPlan, PLAN, reikt, volgPlan, vanuitLijf, zonderDoel } from './werk';
 import { buigErheen, zetWerk } from './werken';
@@ -27,18 +28,7 @@ import { adem, maakRuimte, zetStaan, zetVliegen, zetZitten } from './standen';
 /** Een gebaar begint en eindigt in een kwart seconde. */
 const OVERGANG = 1 / 0.25;
 
-/** Een houding, met eventueel zitten terwijl iemand praat, belt of koffie drinkt. */
-export interface Personagehouding extends Houding {
-  zit?: boolean;
-  /** Waar de hand heen gaat bij drukken, pakken, weggooien, handen wassen en schoonmaken: een plek in de wereld. */
-  reik?: Plaats;
-  /** Waar iemand zijn telefoon houdt om in te checken: vlak boven de lezer, in de wereld. Kan stilstaand en in het voorbijgaan. */
-  lezer?: Plaats;
-  /** Op de fiets, of met de fiets aan de hand. Wie rijdt, zit waar het zadel is; x en z tellen dan niet. */
-  fiets?: MetFiets;
-  /** Geef mee zolang iemand op een trap is of er vlak voor of achter: dan komen de voeten op de treden. */
-  trap?: Trap;
-}
+export type { Personagehouding };
 
 const LAGEN = Object.keys(GEBAREN) as Gebaar[];
 export const VASTHOUDEN = { telefoon: LAGEN.indexOf('telefoon'), koffie: LAGEN.indexOf('koffie') };
@@ -82,6 +72,7 @@ function maakToestand(eigen: number) {
     /** Hoe ver iemand in de houding van het poetsen staat. */
     poetst: 0,
     rit: maakRit(),
+    handen: maakHanden(),
     traploop: maakTraploop(),
     anker: maakAnker(),
     incheck: maakIncheck(),
@@ -276,6 +267,7 @@ export function maakBeweger(eigen: number) {
       volg(s, h, sec, drager.schaal);
       s.incheck.volg(h, sec, drager.schaal, meteen);
       volgWerk(s, h, sec, drager, meteen);
+      s.handen.volg(h.handen, h, sec, drager.schaal);
       zetStand(s, h, drager, sec);
       zetLagen(s, drager);
       buigErheen(pose, s.plan, s.zit, drager.gereedschap === 'dweil' || drager.gereedschap === 'grijper' ? s.poetst : 0);
@@ -290,6 +282,7 @@ export function maakBeweger(eigen: number) {
       const slok = vloeiend(s.lagen[VASTHOUDEN.koffie]!) * slokdeel(s.tijd, s.eigen, s.duur[VASTHOUDEN.koffie]!);
       if (!draagtLinks(drager) || s.draagt === 0) zetSlok(pose, slok, s.slok);
       houdFiets(pose, s.rit, vloeiend(Math.max(s.lagen[ZWAAIEN]!, s.fluit)));
+      s.handen.leg(pose);
       schrijfBotten(uit, begin);
       zetGezicht(s, h, uit, begin + AANTAL_BOTTEN * BOTMAAT, sec);
     },

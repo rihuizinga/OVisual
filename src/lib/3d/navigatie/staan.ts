@@ -17,7 +17,8 @@ const SPELING_M = 0.1;
 const ZIJKANT_M = 0.28;
 /** Twee stukken perron sluiten in de bron soms net niet aan; over zo'n naad loop je gewoon heen. */
 const NAAD_M = 0.1;
-const PEIL_M = 0.01;
+const PEIL_M = 0.05;
+const FIJN_M = 0.01;
 
 const cirkel = (aantal: number) =>
   Array.from({ length: aantal }, (_, i) => [Math.cos((i * 2 * Math.PI) / aantal), Math.sin((i * 2 * Math.PI) / aantal)] as const);
@@ -64,8 +65,8 @@ export interface Staan {
 /** Kom je hier nu door, of bij een lift: straks? */
 export const isDoorgang = ({ vloer: { open, wachtbaar } }: Vloerdeel): boolean => wachtbaar === true || open === undefined || open();
 
-/** Een deur, of een vloer die zelf dicht kan, zoals de wc in de trein. */
-export const kanDicht = ({ isDeur, vloer }: Vloerdeel): boolean => isDeur || vloer.open !== undefined;
+/** Een deur die dicht kan, of een vloer die zelf dicht kan, zoals de wc in de trein. Een schuifdeur die altijd opengaat telt niet. */
+export const kanDicht = ({ vloer }: Vloerdeel): boolean => vloer.open !== undefined;
 
 function telt(deel: Vloerdeel, deuren: Deuren): boolean {
   if (deuren === 'alles' || !kanDicht(deel)) return true;
@@ -107,13 +108,22 @@ function maakScheiding<K>(celBij: (x: number, z: number) => Cel<K> | undefined, 
   return (van, naar, deuren = 'open') => {
     if (van.deel === naar.deel) return false;
     const [dx, dz] = [naar.x - van.x, naar.z - van.z];
-    const delen = Math.max(1, Math.ceil(Math.hypot(dx, dz) / PEIL_M));
-    let leeg = 0;
-    for (let i = 0; i <= delen; i++) {
-      const [x, z] = [van.x + (dx * i) / delen, van.z + (dz * i) / delen];
+    const ver = Math.hypot(dx, dz);
+    const plek = (meter: number) => [van.x + (dx * meter) / ver, van.z + (dz * meter) / ver] as const;
+    const ligt = (meter: number) => {
+      const [x, z] = plek(meter);
+      return ligtVloer(x, z, van, deuren) || ligtVloer(x, z, naar, deuren);
+    };
+    // Eerst grof kijken; alleen waar geen vloer ligt meten we precies hoe breed het gat is.
+    for (let meter = 0; meter < ver + PEIL_M; meter += PEIL_M) {
+      const hier = Math.min(meter, ver);
+      const [x, z] = ver > 0 ? plek(hier) : [van.x, van.z];
       if (ligtDicht(celBij(x, z), x, z, naar.y, deuren)) return true;
-      leeg = ligtVloer(x, z, van, deuren) || ligtVloer(x, z, naar, deuren) ? 0 : leeg + 1;
-      if (leeg * PEIL_M > NAAD_M) return true;
+      if (ver === 0 || ligt(hier)) continue;
+      let [begin, eind] = [hier, hier];
+      while (begin > 0 && eind - begin <= NAAD_M && !ligt(begin - FIJN_M)) begin -= FIJN_M;
+      while (eind < ver && eind - begin <= NAAD_M && !ligt(eind + FIJN_M)) eind += FIJN_M;
+      if (eind - begin + FIJN_M > NAAD_M) return true;
     }
     return false;
   };
@@ -167,7 +177,9 @@ export function maakStaan<K>(cellen: Cellen<K>): Staan {
       if (cel && straal < VAK_M && cellen.isRuim(cel)) return true;
       const { inTrein, isDeur } = grond.deel;
       const r = Math.min(straal, inTrein ? STRAAL_TREIN_M : isDeur ? STRAAL_DEUR_M : Infinity);
-      return (middenOp(cellen, x, z, r, grond.deel) || vloerRondom(x, z, r, grond, deuren, fijn)) && !botst(cellen, x, z, grond.y, r);
+      // Eerst de meubels: dat is snel gemeten, en daar loopt het meestal op stuk.
+      if (botst(cellen, x, z, grond.y, r)) return false;
+      return middenOp(cellen, x, z, r, grond.deel) || vloerRondom(x, z, r, grond, deuren, fijn);
     },
     bijRand(x, z, grond, ver) {
       const cel = celBij(x, z);

@@ -9,8 +9,10 @@ export interface Buur {
   meters: number;
   /** Seconden die een lift ongeveer extra kost, uitgedrukt in meters lopen. */
   extra: number;
-  /** Deur die open moet zijn om van het ene naar het andere punt te komen. */
+  /** Deur die open moet zijn om van het ene naar het andere punt te komen; pas bekend na `kan`. */
   deur: Vloerdeel | null;
+  /** Kun je er rechtstreeks heen? Null: nog niet gemeten. */
+  kan: boolean | null;
 }
 
 /** Plek waar iemand kan staan: één per vloer per vak, of een paar als er een hindernis in het vak staat. */
@@ -94,7 +96,9 @@ export interface Looppunten {
   bij: (ix: number, iz: number) => readonly Looppunt[];
   /** Precies deze plek, of null als daar geen vloer is. */
   opPlek: (plek: Plaats) => Looppunt | null;
+  /** Punten vlakbij. Of je er echt heen kunt is duur om te meten; dat vraag je met `kan` pas als je het wilt weten. */
   buren: (punt: Looppunt) => readonly Buur[];
+  kan: (punt: Looppunt, buur: Buur) => boolean;
   /**
    * Of je in een rechte lijn van het ene naar het andere punt kunt lopen. `krapMag`: ook langs de rand.
    * Met `mag` tellen deuren zoals ze nu zijn; zonder telt elke deur als open, want dat antwoord onthouden we.
@@ -180,7 +184,10 @@ function maakVrij(cellen: Cellen<Looppunt>, { ondergrond, pas, bijRand, gescheid
       const cel = cellen.bij(vakVan(x), vakVan(z));
       if (!cel) return false;
       const grond = ondergrond(x, z, y, deel, deuren);
-      if (!grond || !pas(x, z, grond, LOOPSTRAAL_M - 0.02, deuren, true)) return false;
+      if (!grond) return false;
+      // Van het laatste punt weten we al dat je er past, tenzij er een deur bij komt kijken.
+      const bekend = i === delen && naar.deur === null && !mag;
+      if (!bekend && !pas(x, z, grond, LOOPSTRAAL_M - 0.02, deuren, true)) return false;
       if (mag && !mag(grond.deel)) return false;
       if (gescheiden({ deel, y, x: vx, z: vz }, { ...grond, x, z }, deuren)) return false;
       // Over de onderste treden een hoek afsnijden doet niemand.
@@ -204,18 +211,27 @@ export function maakLooppunten(cellen: Cellen<Looppunt>, staan: Staan): Looppunt
     return van !== undefined && naar !== undefined && cellen.isRuim(van) && cellen.isRuim(naar);
   }
 
-  /** De deur onderweg, of `undefined` als je er niet langs kunt. We onthouden dit, dus het hangt niet af van wat nu open is. */
-  function verbinding(punt: Looppunt, naar: Looppunt, deuren: readonly Vloerdeel[]): Buur['deur'] | undefined {
-    if (naar.buren) return naar.buren.find((buur) => buur.naar === punt)?.deur;
-    if (open(punt, naar)) return null;
-    const kan = (deur: Deuren) => vrij(punt, naar, () => true, undefined, deur);
-    if (kan('geen')) return null;
-    return deuren.length > 0 && kan('alles') ? deuren.find(kan) : undefined;
+  /** Meet of je erheen kunt, en langs welke deur. We onthouden dit, dus het hangt niet af van wat nu open is. */
+  function meet(punt: Looppunt, buur: Buur): void {
+    const { naar } = buur;
+    // Heen kan het net zo goed als terug; dat hoeven we maar één keer te meten.
+    const terug = naar.buren?.find((een) => een.naar === punt);
+    if (terug && terug.kan !== null) return void Object.assign(buur, { kan: terug.kan, deur: terug.deur });
+    const past = (deur: Deuren) => vrij(punt, naar, () => true, undefined, deur);
+    buur.kan = open(punt, naar) || past('geen');
+    if (buur.kan) return;
+    const deuren = deurenRond(cellen, vakVan(punt.x), vakVan(punt.z), 2);
+    buur.deur = deuren.length > 0 && past('alles') ? (deuren.find(past) ?? null) : null;
+    buur.kan = buur.deur !== null;
+  }
+
+  function kan(punt: Looppunt, buur: Buur): boolean {
+    if (buur.kan === null) meet(punt, buur);
+    return buur.kan!;
   }
 
   function zoekBuren(punt: Looppunt): Buur[] {
     const [ix, iz] = [vakVan(punt.x), vakVan(punt.z)];
-    const deuren = deurenRond(cellen, ix, iz, 2);
     const uit: Buur[] = [];
     for (let dx = -1; dx <= 1; dx++) {
       for (let dz = -1; dz <= 1; dz++) {
@@ -223,10 +239,7 @@ export function maakLooppunten(cellen: Cellen<Looppunt>, staan: Staan): Looppunt
           if (naar === punt || !sluitAan(punt.deel, naar.deel)) continue;
           const vlak = Math.hypot(naar.x - punt.x, naar.z - punt.z);
           if (Math.abs(naar.y - punt.y) > MAX_STAP_M + vlak * 1.5) continue;
-          // Heen kan het net zo goed als terug; dat hoeven we maar één keer te meten.
-          const deur = verbinding(punt, naar, deuren);
-          if (deur === undefined) continue;
-          uit.push({ naar, meters: Math.hypot(vlak, naar.y - punt.y), extra: naar.hulp ? HULP_EXTRA_M : 0, deur });
+          uit.push({ naar, meters: Math.hypot(vlak, naar.y - punt.y), extra: naar.hulp ? HULP_EXTRA_M : 0, deur: null, kan: null });
         }
       }
     }
@@ -235,12 +248,12 @@ export function maakLooppunten(cellen: Cellen<Looppunt>, staan: Staan): Looppunt
 
   const liftburen = (punt: Looppunt, hier: readonly Looppunt[]): Buur[] =>
     hier.filter(({ deel }) => deel !== punt.deel && deel.vloer.soort === 'lift' && liftNaam(deel.vloer.id) === liftNaam(punt.deel.vloer.id))
-      .map((naar) => ({ naar, meters: Math.abs(naar.y - punt.y), extra: LIFT_EXTRA_M, deur: null }));
+      .map((naar) => ({ naar, meters: Math.abs(naar.y - punt.y), extra: LIFT_EXTRA_M, deur: null, kan: true }));
 
   const opPlek = ({ x, y, z }: Plaats): Looppunt | null => {
     const grond = staan.ondergrond(x, z, y);
     return grond && { ...leeg(), x, y: grond.y, z, deel: grond.deel };
   };
 
-  return { bij, opPlek, vrij, buren: (punt) => (punt.buren ??= zoekBuren(punt)) };
+  return { bij, opPlek, vrij, buren: (punt) => (punt.buren ??= zoekBuren(punt)), kan };
 }

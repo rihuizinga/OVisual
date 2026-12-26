@@ -94,7 +94,9 @@ export function maakRoutezoeker(punten: Looppunten, zoekVloeren: ReturnType<type
     for (const etappe of etappes) perDeel.set(etappe.deel, [...(perDeel.get(etappe.deel) ?? []), etappe]);
     const viaEtappes = ({ deel, x, z }: Looppunt) => {
       let laagst = Infinity;
-      for (const { uit, rest } of perDeel.get(deel) ?? []) laagst = Math.min(laagst, Math.hypot(uit.x - x, uit.z - z) + rest);
+      // Een drempel of poortje ligt midden in een andere vloer: daar mag je onderweg altijd overheen.
+      const hier = perDeel.get(deel) ?? (deel.isDeur && kosten(deel) < Infinity ? etappes : []);
+      for (const { uit, rest } of hier) laagst = Math.min(laagst, Math.hypot(uit.x - x, uit.z - z) + rest);
       return laagst;
     };
     const hemelsbreed = (punt: Looppunt) => (kosten(punt.deel) === Infinity ? Infinity : Math.hypot(punt.x - eind.x, punt.z - eind.z));

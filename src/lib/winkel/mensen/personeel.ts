@@ -1,3 +1,4 @@
+import type { Stand } from '../../3d/wereld/typen';
 import type { Winkelruimte, Winkelstap } from './stap';
 
 /** Iemand die in de winkel werkt. De eerste blijft bij een toonbank staan; de rest vult bij en maakt schoon. */
@@ -48,6 +49,10 @@ function poets(medewerker: Medewerker, { staat, plekken, vakken, zelfscan }: Win
   return { naam: 'schoonmaken', doel, gebaar: 'schoonmaken', duur: 3 + medewerker.toeval() * 3 };
 }
 
+/** Aan de binnenkant van het poortje, een stap achter wie daar naar buiten wil. */
+const binnenPoort = (poort: Stand): Stand =>
+  ({ ...poort, x: poort.x - Math.sin(poort.hoek) * 0.9, z: poort.z + Math.cos(poort.hoek) * 0.9 });
+
 /** Eerst helpen wie vastzit, dan bijvullen, dan poetsen, en anders klaarstaan. */
 export function volgendePersoneelsstap(medewerker: Medewerker, winkel: Winkelruimte): Winkelstap {
   const { staat, plekken } = winkel;
@@ -55,7 +60,7 @@ export function volgendePersoneelsstap(medewerker: Medewerker, winkel: Winkelrui
   const hulp = staat.hulpNodig();
   if (hulp && medewerker.post === 0) {
     medewerker.bezig = null;
-    const doel = vast ? null : plekken.poort && { ...plekken.poort, z: plekken.poort.z - 0.9 };
+    const doel = vast ? null : plekken.poort && binnenPoort(plekken.poort);
     return { naam: 'helpen', doel, gebaar: 'praten', duur: 2.5, doe: () => void staat.help(hulp) };
   }
   if (!vast) {

@@ -1,0 +1,66 @@
+import { describe, expect, it, vi } from 'vitest';
+import { maakStaat, sta } from '@/lib/winkel/test/hulp';
+import { BALIE } from '@/lib/winkel/winkelstaat';
+import { maakBeurt } from './beurt';
+
+const IK = 'ik';
+const PLEKKEN = { kassa: [sta(0, -4)], rij: [0, 1, 2, 3].map((i) => sta(0, -3.2 + i * 0.8)) };
+const AAN_KASSA = sta(0, -4);
+
+describe('je beurt aan de toonbank', () => {
+  function begin() {
+    const staat = maakStaat({ kassas: ['k1'], poort: false });
+    return { staat, beurt: maakBeurt(PLEKKEN, staat, IK) };
+  }
+
+  it('is meteen als er niemand staat, en wie later komt sluit achter je aan', () => {
+    const { staat, beurt } = begin();
+    beurt.volg(AAN_KASSA, 0.1);
+    expect(staat.rij.sluitAan('ander')).toBe(1);
+    expect(beurt.aanDeBeurt()).toBe(true);
+  });
+
+  it('komt pas na wie er al stond', () => {
+    const { staat, beurt } = begin();
+    staat.rij.sluitAan('ander');
+    beurt.volg(AAN_KASSA, 0.1);
+    expect(beurt.aanDeBeurt()).toBe(false);
+    staat.rij.verlaat('ander');
+    expect(beurt.aanDeBeurt()).toBe(true);
+  });
+
+  it('vervalt als je wegloopt of vooraan blijft treuzelen', () => {
+    const { staat, beurt } = begin();
+    beurt.volg(AAN_KASSA, 0.1);
+    beurt.volg(sta(5, -1), 0.1);
+    expect(staat.rij.lengte()).toBe(0);
+    for (let i = 0; i < 30; i++) beurt.volg(AAN_KASSA, 1);
+    expect(staat.rij.lengte()).toBe(0);
+    expect(beurt.aanDeBeurt()).toBe(true);
+  });
+
+  it('is voorbij zodra je afrekent, ook als je daarna blijft staan', () => {
+    const { staat, beurt } = begin();
+    beurt.volg(AAN_KASSA, 0.1);
+    staat.kassas[0]!.reserveer(IK);
+    beurt.volg(AAN_KASSA, 0.1);
+    staat.kassas[0]!.stop(IK);
+    beurt.volg(AAN_KASSA, 0.1);
+    expect(staat.rij.lengte()).toBe(0);
+  });
+});
+
+it('personeel zegt iets bij bestellen, betalen en ophalen', () => {
+  const bijDienst = vi.fn();
+  const staat = maakStaat({ bijDienst, bediend: true });
+  const kassa = staat.kassas[0]!;
+  staat.neemAan(IK, 'cappuccino', BALIE);
+  staat.beginAan(kassa, IK);
+  kassa.scan(IK, staat.dingen(IK)[0]!.id, 'cappuccino');
+  kassa.naarTasje(IK);
+  kassa.kiesTas(IK, false);
+  kassa.betaal(IK, 'pas');
+  for (let i = 0; i < 600; i++) staat.tik(0.1);
+  expect(staat.haalOp(IK, staat.bereiding.voor(IK)[0]!.id)).toBe(true);
+  expect(bijDienst.mock.calls).toEqual([['bestellen', IK], ['betalen', IK], ['ophalen', IK]]);
+});

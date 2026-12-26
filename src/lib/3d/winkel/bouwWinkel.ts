@@ -7,7 +7,7 @@ import { maakBeurt } from './bediening/beurt';
 import { maakBezoek, maakIngang } from './bediening/bezoek';
 import { maakBereidbeeld } from './beweging/bereidbeeld';
 import { maakDeurbeeld, type Blad } from './beweging/deuren';
-import { maakPoortjes } from './beweging/poortjes';
+import { inUitgang, maakPoortjes } from './beweging/poortjes';
 import { maakSchermen } from './beweging/schermen';
 import { maakIndelingRustig, type Winkelmaat } from './indeling';
 import type { Winkelsoort } from './indeling/typen';
@@ -167,14 +167,14 @@ export function* bouwWinkelRustig(opties: Winkelopties) {
   const zaak = yield* maakZaak(opties);
   yield;
   const { indeling, staat, ingang } = zaak;
-  const { plekken, vloeren, hindernissen, zitplekken, zelfscan, kaart, vakken } = indeling;
+  const { plekken, vloeren, hindernissen, zitplekken, zelfscan, kaart, vakken, sluis } = indeling;
   const beeld = yield* tekenZaak(zaak, opties.naam, opties.tint ?? TINTEN[opties.soort]);
   const bezoek = maakBezoek(indeling, staat, IK, opties);
   const beurt = zelfscan ? null : maakBeurt(plekken, staat, IK);
   let beweegt = true;
   return {
     groep: beeld.groep, staat, indeling, vloeren, hindernissen, zitplekken, plekken,
-    bedienbaar: maakBedienbaar(indeling, staat, IK, beurt?.aanDeBeurt),
+    bedienbaar: maakBedienbaar(indeling, staat, IK, beurt?.aanDeBeurt, opties.bijMelding),
     /** Voor klanten en personeel: geef dit aan `volgendeWinkelstap` en `volgendePersoneelsstap`. */
     ruimte: { staat, plekken, zelfscan, kaart, vakken: vakken.filter(({ achterBalie }) => !achterBalie) },
     lampen: maakLampplekken(indeling),
@@ -185,6 +185,7 @@ export function* bouwWinkelRustig(opties: Winkelopties) {
       ingang.zet(ik, mensen);
       bezoek.volg(ik);
       beurt?.volg(ik, sec);
+      if (sluis && [ik, ...mensen].some((wie) => inUitgang(sluis, wie))) staat.houdPoortOpen();
       const loopt = staat.tik(sec);
       beweegt = beeld.ververs(sec, ik, mensen) || loopt;
     },

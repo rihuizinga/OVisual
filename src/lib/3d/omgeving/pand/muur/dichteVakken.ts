@@ -62,13 +62,26 @@ function voegSamen(rijen: readonly (readonly ('heel' | 'dicht' | 'leeg')[])[]) {
   return blokken;
 }
 
+/** Een gewone rechthoekige gevel mist nergens iets. Dat zie je aan de oppervlakte, zonder elk raam na te meten. */
+function isRechthoek(v: NonNullable<ReturnType<typeof verdeel>>, gevel: Gevel, driehoeken: readonly (readonly Hoek[])[]): boolean {
+  let [onder, boven, som] = [Infinity, -Infinity, 0];
+  for (const hoeken of driehoeken) {
+    som += oppervlak(hoeken);
+    for (const hoek of hoeken) [onder, boven] = [Math.min(onder, hoek[1]!), Math.max(boven, hoek[1]!)];
+  }
+  const eerste = raamblok(v, gevel.plint, 0, 0);
+  const laatste = raamblok(v, gevel.plint, 0, v.lagen - 1);
+  const kleinste = (eerste[2] - eerste[0]) * Math.min(eerste[3] - eerste[1], laatste[3] - laatste[1]);
+  return onder <= eerste[1] && boven >= laatste[3] && gevel.breed * (boven - onder) - som < (1 - HEEL) * kleinste;
+}
+
 /**
  * Vakken van een gevel waar een raam niet helemaal op past, zoals onder een schuine dakrand of waar de muur een hap mist.
  * Daar komt geen raam: weglaten is beter dan doorsnijden. Elke driehoek is een lijst hoeken in meters op de muur.
  */
 export function zoekDichteVakken(gevel: Gevel, driehoeken: readonly (readonly Hoek[])[]): Blok[] {
   const v = verdeel(gevel);
-  if (!v) return [];
+  if (!v || isRechthoek(v, gevel, driehoeken)) return [];
   const [vakX, vakY] = v.maat;
   const kaders = driehoeken.map((hoeken) => ({
     hoeken, x0: Math.min(...hoeken.map((h) => h[0]!)), x1: Math.max(...hoeken.map((h) => h[0]!)),

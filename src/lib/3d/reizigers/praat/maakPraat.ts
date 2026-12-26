@@ -3,6 +3,8 @@ import type { Gesprek, LosseZin, Omgeving, Uitwisseling } from '@/lib/gesprek';
 import type { Toeval } from '@/lib/rekenen/toeval';
 import type { Omstander, RustigeNavigatie } from '../../navigatie';
 import type { Bedienbaar, Stand } from '../../wereld/typen';
+import { laatGaan } from '../gang/aandacht';
+import { groepVan } from '../gang/gezelschap';
 import type { Reiziger } from '../typen';
 import { maakBabbels } from './babbels';
 import { maakBotsen } from './botsen';
@@ -107,13 +109,21 @@ export function maakPraat({ mensen, navigatie, speler, camera, teksten, omgeving
   const gesprekken = maakGesprekken({ wolkjes, omgeving, toeval, meld: (stand) => scherm?.bijGesprek(stand) });
   const [babbels, botsen] = [maakBabbels(wolkjes, toeval), maakBotsen(wolkjes, toeval)];
   const beeld = camera && maakPraatcamera(camera, navigatie, rustig);
+  /** Wie je net aansprak, terwijl de verhalen nog laden. */
+  let gevraagd: Reiziger | null = null;
   const punten = maakAanspreekpunten({ mensen, navigatie }, (r) => {
     const { wie } = r;
+    gevraagd = r;
+    wolkjes.stil();
     r.aandacht = { voor: speler.plek, gebaar: 'luisteren', gezicht: 'neutraal' };
     lader.lang().then(
-      (verhalen) => r.wie === wie && gesprekken.spreekAan(r, speler.plek, verhalen),
+      (verhalen) => {
+        gevraagd = null;
+        if (r.wie === wie) gesprekken.spreekAan(r, speler.plek, verhalen);
+      },
       () => {
-        r.aandacht = null;
+        gevraagd = null;
+        laatGaan(groepVan(r));
         scherm?.bijBericht(LUKT_NIET);
       },
     );
@@ -121,7 +131,12 @@ export function maakPraat({ mensen, navigatie, speler, camera, teksten, omgeving
 
   return {
     zetScherm: (nieuw: Praatscherm) => void (scherm = nieuw),
-    dingen: punten,
+    dingen(ik: Stand) {
+      const bij = punten(ik);
+      // Vast laden, zodat iemand meteen antwoord geeft.
+      if (bij.length > 0) lader.lang().catch(() => {});
+      return bij;
+    },
     antwoord: gesprekken.antwoord,
     ietsAnders: () => void lader.lang().then(gesprekken.ietsAnders, () => scherm?.bijBericht(LUKT_NIET)),
     stop: gesprekken.stop,
@@ -134,7 +149,7 @@ export function maakPraat({ mensen, navigatie, speler, camera, teksten, omgeving
       const [er, kort] = [mensen(), lader.kort()];
       gesprekken.ververs(sec, speler.plek);
       if (kort) {
-        if (gesprekken.met()) babbels.stop();
+        if (gevraagd ?? gesprekken.met()) babbels.stop();
         else {
           botsen(sec, er, speler, kort.botszinnen);
           if (!wolkjes.voorJou()) babbels.ververs(sec, er, speler.plek, kort, omgeving);

@@ -16,9 +16,10 @@ export function maakDeuren(ids: readonly string[]) {
   return {
     ids,
     bestaat: (id: string) => deuren.has(id),
-    open(id: string) {
+    /** `sec` is hoelang hij open blijft; wie nog kiest krijgt langer de tijd. */
+    open(id: string, sec = OPEN_SEC) {
       const deur = deuren.get(id);
-      if (deur) deur.nog = OPEN_SEC;
+      if (deur) deur.nog = Math.max(deur.nog, sec);
     },
     dicht(id: string) {
       const deur = deuren.get(id);

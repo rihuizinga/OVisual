@@ -1,9 +1,9 @@
-import type { Stationstrap } from '../../navigatie';
-import type { Punt } from '../../spoor/spoorpad';
-import { maakSpoorruimte } from '../../navigatie/vloeren/spoorruimte';
-import type { Vloer } from '../../wereld/typen';
-import type { Kaartperron, Stationskaart } from './meetKaart';
-import { maakVlakvraag, type Vlakvraag } from './vlakvraag';
+import type { Stationstrap } from '../../../navigatie';
+import type { Punt } from '../../../spoor/spoorpad';
+import { maakSpoorruimte } from '../../../navigatie/vloeren/spoorruimte';
+import type { Vloer } from '../../../wereld/typen';
+import type { Kaartperron, Stationskaart } from '../meetKaart';
+import { maakVlakvraag, type Vlakvraag } from '../vlakvraag';
 
 const STAP_M = 0.5;
 /** Smaller dan dit kun je er naast de veiligheidsstrook niet goed langs. */
@@ -13,24 +13,26 @@ const LANG_M = 20;
 const GRIJP_M = 0.4;
 const VAN_SPOOR_M = 1.4;
 
-interface Snede {
+export interface Snede {
   u: number;
   van: number;
   tot: number;
 }
 
-/** Het breedste stuk perron dwars op het spoor, op deze plek langs het spoor. */
-function snijd(vlakken: readonly (readonly Punt[])[], u: number): Snede | null {
+/** Alle stukken van een vlak dwars op het spoor, op deze plek langs het spoor. */
+export function sneden(vlak: readonly Punt[], u: number): Snede[] {
+  const randen = vlak.flatMap(([v0, u0], i) => {
+    const [v1, u1] = vlak[(i + 1) % vlak.length]!;
+    return u0 > u === u1 > u ? [] : [v0 + ((v1 - v0) * (u - u0)) / (u1 - u0)];
+  }).toSorted((a, b) => a - b);
+  return randen.flatMap((tot, i) => (i % 2 === 1 ? [{ u, van: randen[i - 1]!, tot }] : []));
+}
+
+/** Het breedste stuk perron dwars op het spoor. */
+export function snijd(vlakken: readonly (readonly Punt[])[], u: number): Snede | null {
   let beste: Snede | null = null;
-  for (const vlak of vlakken) {
-    const randen = vlak.flatMap(([v0, u0], i) => {
-      const [v1, u1] = vlak[(i + 1) % vlak.length]!;
-      return u0 > u === u1 > u ? [] : [v0 + ((v1 - v0) * (u - u0)) / (u1 - u0)];
-    }).toSorted((a, b) => a - b);
-    for (let i = 1; i < randen.length; i += 2) {
-      const [van, tot] = [randen[i - 1]!, randen[i]!];
-      if (!beste || tot - van > beste.tot - beste.van) beste = { u, van, tot };
-    }
+  for (const snede of vlakken.flatMap((vlak) => sneden(vlak, u))) {
+    if (!beste || snede.tot - snede.van > beste.tot - beste.van) beste = snede;
   }
   return beste;
 }

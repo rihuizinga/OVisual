@@ -29,7 +29,7 @@ export function kijkNaarIngang({ station, speler }: Pick<Wereldbouw, 'station' |
 
 /** Wat je doet met een knop, een kneep of een tik. */
 export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Luisteraars, 'bijBericht' | 'bijSprong'>) {
-  const { station, kijker, speler, toneel, ligging } = bouw;
+  const { station, kijker, speler, toneel, ligging, zitten } = bouw;
   const { navigatie, ruimte, begin, straat } = station;
   const wandeling = maakWandeling(speler, bijBericht, ({ kijkafstand }, { hoek }) => {
     speler.kijkNaar(hoek);
@@ -40,6 +40,8 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
 
   /** Zoekt de eerste plek waar een veilige weg naartoe is, in stukjes zodat het beeld blijft lopen. */
   async function loop(plekken: readonly Stand[], doel: Doel | null, zonderTrappen = false) {
+    // Wie zit, staat eerst op.
+    if (speler.bezig() === 'zitten') zitten.staOp();
     if (speler.bezig() !== 'lopen') return;
     const nummer = ++vraag;
     const van = speler.stand();
@@ -84,7 +86,7 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
       kijker.las();
     },
     tik(x: number, y: number) {
-      if (speler.bezig() !== 'lopen') return;
+      if (speler.bezig() === 'vliegen') return;
       const plek = zoekTikplek(toneel.camera.position, kijker.richting(x, y), navigatie, ruimte);
       if (!plek) return;
       if (navigatie.vloerBij(plek)?.id.startsWith(TRAMOVERSTEEK)) return bijBericht(OP_TRAMBAAN);

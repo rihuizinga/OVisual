@@ -9,6 +9,8 @@ import type { Beeldschermen } from './beeldschermen';
 /** Wat de reiziger heeft gedaan, en wat dus voor het hele station geldt. */
 export interface Reisstand {
   ingecheckt: boolean;
+  /** Uitgecheckt, maar nog niet opnieuw ingecheckt: een poortje laat je dan gewoon uit. */
+  netUit?: boolean;
 }
 
 /** Eén bedienbaar ding op zijn plek. Maten zijn die van het meubel zelf: x opzij, y omhoog, +z naar voren. */

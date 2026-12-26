@@ -12,7 +12,7 @@ import type { Stelsel } from './basis/stelsel';
 import { bouwDelft } from './delft/bouwDelft';
 import { kiesIdentiteit } from './identiteit';
 import type { Stationswinkel, UitgewerktStation } from './typen';
-import { maakZicht, type Zicht } from './zicht/maakZicht';
+import { maakZicht, type Lagen, type Zicht } from './zicht/maakZicht';
 
 interface Opties {
   /** Niet meer nodig: in de tunnel ligt eigen spoor. Meegeven mag, we doen er niets mee. */
@@ -26,8 +26,20 @@ interface Opties {
   eigenInrichting?: (winkel: Stationswinkel) => boolean;
   /** Bouwt ook stations die we niet met de hand hebben uitgewerkt, uit de kaart en de lijst van NS. Nog in opbouw. */
   algemeen?: boolean;
+  /**
+   * Poortjes blijven dicht tot iemand incheckt. Zet dit aan zodra lopers `metKaart` meekrijgen en `maakPoorten` de `poorten` van
+   * het station gebruikt. Zonder deze keuze gaan ze open voor wie in de buurt komt, zoals eerst.
+   */
+  poortjesDicht?: boolean;
   /** Hoort waarom een station uit de kaart nog niet te lopen is; het antwoord is dan null. */
   meldReden?: (reden: string) => void;
+}
+
+function zetOpPlek({ boven, onder, gelaagd }: Lagen, { draai, oorsprong: [x, z] }: Stelsel): THREE.Group {
+  const groep = new THREE.Group().add(boven, onder, ...gelaagd.map(({ mesh }) => mesh));
+  groep.rotation.y = draai;
+  groep.position.set(x, 0, z);
+  return groep;
 }
 
 /**
@@ -45,11 +57,12 @@ export function bouwStationswereld(plattegrond: Plattegrond, code: string, optie
 export function* werkStationswereld(
   plattegrond: Plattegrond,
   code: string,
-  { voorzieningen = [], eigenInrichting, algemeen = false, meldReden }: Opties = {},
+  { voorzieningen = [], eigenInrichting, algemeen = false, poortjesDicht = false, meldReden }: Opties = {},
 ): Werk<UitgewerktStation | null> {
   if (code !== 'DT' && !algemeen) return null;
-  const materialen = maakStationsmaterialen(kiesIdentiteit(code, plattegrond));
-  const stof = { plattegrond, materialen, voorzieningen, eigenInrichting };
+  const identiteit = kiesIdentiteit(code, plattegrond);
+  const materialen = maakStationsmaterialen(identiteit);
+  const stof = { plattegrond, identiteit, materialen, voorzieningen, eigenInrichting, poortjesDicht };
   const deel = code === 'DT' ? yield* bouwDelft(stof) : yield* bouwAlgemeen({ ...stof, meldReden });
   if (!deel) {
     for (const materiaal of Object.values(materialen)) if (materiaal instanceof THREE.Material) materiaal.dispose();
@@ -61,9 +74,7 @@ export function* werkStationswereld(
   const { stelsel } = plaats;
   const { lagen, ververs } = yield* plaats.bouw(zicht.diep?.grens);
   const vloerplekken = yield* maakDweilplekken(stelsel, plaats.vloeren, plaats.hindernissen);
-  const groep = new THREE.Group().add(lagen.boven, lagen.onder, ...lagen.gelaagd.map(({ mesh }) => mesh));
-  groep.rotation.y = stelsel.draai;
-  groep.position.set(stelsel.oorsprong[0], 0, stelsel.oorsprong[1]);
+  const groep = zetOpPlek(lagen, stelsel);
   const kies = maakZicht(lagen, zicht, plaats.bewegers);
   return {
     groep,
@@ -76,6 +87,7 @@ export function* werkStationswereld(
     perrons: plaats.perrons,
     winkels: plaats.winkels,
     bedienbaar: plaats.bedienbaar,
+    poorten: deel.poorten,
     bakken: plaats.bakken,
     ...(stalling && { stalling }),
     ...(gemist && { gemist }),

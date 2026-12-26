@@ -99,7 +99,7 @@ function bouwPlinten(uit: Bouwer, { van, tot, wand, vloer, deur, buiten, begin, 
 function bouwKozijn(uit: Bouwer, { deur, wand, vloer, tot }: Cabine, hoog: number) {
   for (const langs of [deur.van + 0.01, deur.tot - 0.01]) uit.doos([langs, vloer + hoog / 2, wand], [0.022, 0.058, hoog], STAAL);
   uit.doos([(deur.van + deur.tot) / 2, vloer + hoog - 0.011, wand], [deur.breed, 0.058, 0.022], STAAL);
-  const [a, b] = [deur.van - 0.05, Math.min(tot, deur.tot + deur.breed)];
+  const [a, b] = [deur.van - 0.05, Math.min(tot, deur.tot + (deur.vouwt ? 0.02 : deur.breed))];
   uit.neemOver(rondeDoos([(a + b) / 2, vloer + hoog + 0.1, wand - 0.052], [b - a, 0.056, 0.13], 0.012), KUNSTSTOF);
 }
 

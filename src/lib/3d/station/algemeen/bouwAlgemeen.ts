@@ -6,16 +6,21 @@ import type { Stationsmaterialen } from '../basis/materialen';
 import { rechthoek } from '../basis/stelsel';
 import { maakBediening } from '../bediening/maakBediening';
 import { maakDeuren } from '../bewegend/deuren';
+import { maakKlokken } from '../bewegend/klokken';
 import { maakSchermen } from '../bewegend/schermen';
+import type { Identiteit } from '../identiteit';
 import { catalogus } from '../onderdelen/catalogus';
+import { richtPerronIn } from '../onderdelen/perroninrichting';
 import type { Pandkeuze } from '../winkels/bouwPand';
 import { maakRolluiken } from '../winkels/rolluiken';
 import { legHal, richtHalIn, zoekTrapgaten, type Halwerk } from './hal/bouwHal';
-import { vakOm, zoekHal } from './halplan';
+import { vakOm, zoekHal, type Halplan } from './halplan';
 import { bouwKoker } from './koker';
 import { zetLiften } from './liften';
 import { meetKaart, type Stationskaart } from './meetKaart';
-import { neemVloeren } from './neemVloeren';
+import { neemVloeren, type Genomen } from './neemVloeren';
+import { bouwKap } from './perron/kap';
+import { maakStrook } from './perron/strook';
 import { looptDood, zetPlekken } from './plekken';
 import { bouwLichtSpoor } from './sporen';
 import { tekenGangen, tekenPerron } from './tekenVloeren';
@@ -25,8 +30,10 @@ import { maakVlakvraag, type Vlakvraag } from './vlakvraag';
 interface Bouwstof {
   plattegrond: Plattegrond;
   materialen: Stationsmaterialen;
+  identiteit: Identiteit;
   voorzieningen: readonly Voorziening[];
   eigenInrichting?: Pandkeuze['eigenInrichting'];
+  poortjesDicht: boolean;
   meldReden?: (reden: string) => void;
 }
 
@@ -83,11 +90,30 @@ function* legVloeren(werk: Halwerk, trappen: readonly Kaarttrap[], voorzieningen
   return { hal, vraag, gemist: { liften: gemist, winkels } };
 }
 
+/** Kap, banken, borden en klokken op elk perron waar een spoor bij hoort. Geeft terug welke perrons dat zijn. */
+function* richtPerronsIn(werk: Halwerk, { trappen, los, hal }: Pick<Genomen, 'trappen' | 'los'> & { hal: Halplan | null }) {
+  const { plaats, kaart, schermen, identiteit } = werk;
+  const klokken = maakKlokken(plaats);
+  const ingericht = new Set<string>();
+  for (const perron of kaart.perrons) {
+    const strook = perron.klein || los.includes(perron.id) ? null : maakStrook(plaats, kaart, perron, trappen, hal);
+    if (!strook) continue;
+    bouwKap(plaats, strook, identiteit);
+    yield;
+    richtPerronIn(plaats, strook, schermen, klokken);
+    ingericht.add(perron.id);
+    yield;
+  }
+  klokken.bouw();
+  return ingericht;
+}
+
 /**
  * Bouwt een station uit de kaart en de lijst van NS alleen. Perrons, trappen, gangen en de plek van liften komen uit de bron;
  * hoogtes, breedtes en de omtrek van de hal zijn een schatting. Geeft null als er te weinig bekend is.
  */
-export function* bouwAlgemeen({ plattegrond, materialen, voorzieningen, eigenInrichting, meldReden }: Bouwstof) {
+export function* bouwAlgemeen(stof: Bouwstof) {
+  const { plattegrond, materialen, identiteit, voorzieningen, eigenInrichting, meldReden } = stof;
   const kaart = meetKaart(plattegrond);
   if (!kaart) {
     meldReden?.('De kaart kent hier geen perron, of geen weg ernaartoe.');
@@ -96,8 +122,10 @@ export function* bouwAlgemeen({ plattegrond, materialen, voorzieningen, eigenInr
   yield;
   const { stelsel } = kaart;
   const plaats = new Bouwplaats(stelsel, materialen, catalogus, new Bordenvel());
+  plaats.poortjesDicht = stof.poortjesDicht;
   materialen.licht.onderY.value = -0.15;
-  const [schermen, deurwerk, rolluiken] = [maakSchermen(plaats, 4), maakDeuren(plaats), maakRolluiken(plaats)];
+  const aantalSporen = new Set(kaart.stopplekken.map(({ nummer }) => nummer)).size;
+  const [schermen, deurwerk, rolluiken] = [maakSchermen(plaats, aantalSporen), maakDeuren(plaats), maakRolluiken(plaats)];
   const genomen = yield* neemVloeren(plaats, kaart, vindLiften(kaart, voorzieningen));
   const { trappen, los } = genomen;
   const reden = looptDood(plaats, kaart, genomen);
@@ -105,7 +133,7 @@ export function* bouwAlgemeen({ plattegrond, materialen, voorzieningen, eigenInr
     meldReden?.(reden);
     return null;
   }
-  const werk: Halwerk = { plaats, kaart, schermen, deurwerk, rolluiken, eigenInrichting };
+  const werk: Halwerk = { plaats, kaart, schermen, deurwerk, rolluiken, eigenInrichting, identiteit };
   const { hal, vraag, gemist } = yield* legVloeren(werk, trappen, voorzieningen);
   yield* tekenGangen(plaats, plaats.vloeren.filter(({ soort }) => soort === 'gang'), vraag, hal, kaart.perronY);
   yield* tekenPerrons(plaats, kaart);
@@ -117,15 +145,16 @@ export function* bouwAlgemeen({ plattegrond, materialen, voorzieningen, eigenInr
   const sporen = kaart.treinsporen.map((lijn) => lijn.map(stelsel.naarLokaal));
   plaats.los(bouwLichtSpoor(materialen, sporen, kaart.basis));
   yield;
-  zetPlekken(plaats, vraag, kaart, genomen);
+  const ingericht = yield* richtPerronsIn(werk, { trappen, los, hal });
+  zetPlekken(plaats, vraag, kaart, genomen, ingericht);
   yield;
-  maakBediening(plaats);
+  const { poorten } = maakBediening(plaats);
   yield;
   schermen.bouw();
   deurwerk.bouw();
   rolluiken.bouw();
   return {
-    plaats, schermen, deurwerk, y: kaart.perronY,
+    plaats, schermen, deurwerk, poorten, y: kaart.perronY,
     gemist: { perrons: los, ...gemist },
     gaten: straatgaten(trappen),
     vervangt: hal ? [rechthoek(hal.v[0], hal.u[0], hal.v[1], hal.u[1])] : [],

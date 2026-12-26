@@ -42,8 +42,10 @@ export const BOT = {
   duimR: 34,
   /** Hangt aan de borst, en ligt bij het zitten op schoot. */
   rugzak: 35,
+  /** Frame van een rolstoel; de wielen gebruiken de botten van koffer (links) en stok (rechts). */
+  stoel: 36,
 } as const;
-export const AANTAL_BOTTEN = 36;
+export const AANTAL_BOTTEN = 37;
 
 export const ARMHOEK = 0.22;
 export const BOVENARM = 0.285;
@@ -105,6 +107,7 @@ export const RUST: readonly V3[] = [
   zij(DUIM),
   DUIM,
   RUGZAKPLEK,
+  [0, 0, 0],
 ];
 
 /** Tot vier botten met hun aandeel. */

@@ -14,7 +14,8 @@ function open(soort: Winkelsoort, breed: number, diep: number, past = Infinity) 
     vakken: indeling.vakken, deuren: indeling.deuren.map(({ id }) => id), kassas: indeling.plekken.kassa.map((_, i) => `kassa-${i}`),
     poort: indeling.sluis !== null, rijplekken: 4,
     bijGekocht: (_, __, mee) => gekregen.push(...mee), bijOpgehaald: (_, product) => gekregen.push(product),
-    tasruimte: () => past, bediend: true, bijDienst: (actie) => gezegd.push(actie),
+    tasruimte: () => past, bediend: !indeling.zelfscan,
+    bijBonnetje: () => gekregen.push('bonnetje'), bijDienst: (actie) => gezegd.push(actie),
   });
   const dingen = maakBedienbaar(indeling, staat, 'ik', undefined, (tekst) => gezegd.push(tekst));
   const zoek = (id: string) => dingen.find((ding) => ding.id === id)!;
@@ -46,11 +47,39 @@ describe('dingen aanraken in de winkel', () => {
     expect(gekregen).toEqual([]);
     doe('kassa-0', 'pas', 3);
     expect(gekregen).toEqual([vak.product]);
+    // Eerst je bonnetje uit de gleuf; zonder wijst het poortje je de weg terug, maar je zit nooit vast.
+    expect(belangrijk()).toEqual(['Bonnetje']);
+    expect(kan('poort')).toEqual([]);
+    expect(zoek('poort').reden!()).toContain('Je bonnetje hangt nog uit de kassa');
+    expect(kan('bon-1')).toEqual([]);
+    expect(kan('kassa-0')).toEqual(['bon']);
+    doe('bon-0', 'bon');
     expect(belangrijk()).toEqual(['Uitgang']);
+    expect(gekregen).toEqual([vak.product]);
     doe('poort', 'scan');
+    expect(gekregen).toEqual([vak.product, 'bonnetje']);
     expect(indeling.vloeren.length).toBeGreaterThan(1);
     expect(kan('poort')).toEqual([]);
     expect(zoek('poort').reden!()).toBe('Het poortje is open');
+  });
+
+  it('elke handeling zit precies op het ding zelf', () => {
+    const { indeling, zoek, doe } = open('supermarkt', 14.1, 6.6);
+    const vak = indeling.vakken.find(({ product }) => product.startsWith('broodje'))!;
+    const deur = indeling.deuren.find(({ id }) => id === vak.deur)!;
+    const greep = zoek(deur.id).plek();
+    expect(Math.hypot(greep.x - deur.x, greep.z - deur.z)).toBeGreaterThan(deur.breed * 0.8);
+    doe(deur.id, 'open');
+    doe(vak.id, 'pak');
+    const hoogte = () => zoek('kassa-0').plek().y;
+    const [scherm, gezien] = [hoogte(), [] as number[]];
+    for (const knop of ['begin', 'scan', 'verder', 'tas-nee', 'pas']) {
+      doe('kassa-0', knop, 0);
+      gezien.push(hoogte());
+    }
+    // De scanner en het pinapparaat liggen op het blad, onder het scherm.
+    expect(gezien.map((y) => y < scherm - 0.2)).toEqual([true, false, false, true, true]);
+    expect(zoek('bon-0').plek().y).toBeLessThan(scherm - 0.2);
   });
 
   it('na het openen kies je meteen wat er in de koeling ligt, en je hebt de tijd', () => {

@@ -51,14 +51,12 @@ function maakStoelbeeld(figuren: Personages, bocht: Spoorbocht, stoelen: readonl
 /** Een klein aantal figuren dat steeds op de stoelen het dichtst bij de speler zit. */
 function maakFiguren(bocht: Spoorbocht, stoelen: readonly Stoelplek[], zitters: readonly Zitter[], kleren: readonly Uiterlijk[]) {
   const plekken: (Zitter | null)[] = Array.from({ length: Math.min(MEESTE, zitters.length) }, () => null);
-  const figuren = maakPersonages(plekken.map((_, i) => kleren[i % kleren.length]!), { zuinig: true });
-  // Alles één keer aantrekken, zodat er onderweg niets gemaakt hoeft te worden.
-  for (const uiterlijk of kleren) figuren.zetUiterlijk(0, uiterlijk);
+  const figuren = maakPersonages(plekken.map(() => kleren[0]!), { zuinig: true });
+  const passen = [...kleren];
   // Een tik op iemand is een tik op de trein.
   for (const deel of figuren.groep.children) deel.raycast = () => {};
   const kledingVan = new Map(zitters.map((zitter, i) => [zitter, kleren[i % kleren.length]!]));
   const beeld = maakStoelbeeld(figuren, bocht, stoelen);
-  plekken.forEach((_, i) => beeld.verberg(i));
 
   /** Geeft hooguit één figuur per beeld een andere stoel: dan kost het nooit merkbaar tijd. */
   function verdeel(ik: Plaats): number {
@@ -76,6 +74,13 @@ function maakFiguren(bocht: Spoorbocht, stoelen: readonly Stoelplek[], zitters: 
 
   return {
     ...figuren,
+    /** Trekt alles één keer aan, één stel kleren per beeld; daarna hoeft er onderweg niets gemaakt te worden. True als dat klaar is. */
+    pas(): boolean {
+      const uiterlijk = passen.pop();
+      if (uiterlijk) figuren.zetUiterlijk(0, uiterlijk);
+      if (passen.length < plekken.length) beeld.verberg(passen.length);
+      return passen.length === 0;
+    },
     ververs(sec: number, tijd: number, ik: Plaats) {
       const nieuw = verdeel(ik);
       plekken.forEach((zitter, i) => zitter && beeld.zet(i, zitter, tijd, i === nieuw ? 0 : sec));
@@ -98,8 +103,12 @@ export function maakZitters(bocht: Spoorbocht, stoelen: readonly Stoelplek[], { 
     /** Elk beeld. `ik` is waar de speler is, in de wereld. */
     ververs(sec: number, ik: Plaats) {
       if (!figuren) {
-        if (!zitters.length || !kast.maakVerder()) return;
+        if (!zitters.length || !kast.isKlaar()) return;
         figuren = maakFiguren(bocht, stoelen, zitters, kast.kleren);
+        return;
+      }
+      if (!figuren.groep.parent) {
+        if (!figuren.pas()) return;
         groep.add(figuren.groep);
       }
       const { langs, opzij } = bocht.naarTrein(ik);

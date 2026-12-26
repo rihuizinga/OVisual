@@ -124,6 +124,8 @@ export function maakVloot(opzet: Vlootopzet) {
     zetVertrekken: dienst.zetVertrekken,
     zetLoper: passagier.zetLoper,
     bussen: dienst.bussen,
+    /** De bus waar je in bent; null daarbuiten. */
+    mijn: passagier.bus,
     /** Ben je nu in een bus? */
     binnen: () => passagier.bus() !== null,
     waar: passagier.waar,

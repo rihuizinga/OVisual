@@ -4,6 +4,7 @@ import { maakActies, type Acties } from '../spel/acties';
 import { maakBestemmingen } from '../spel/bestemmingen';
 import { bordregels } from '../spel/bordregels';
 import type { Wereldbouw } from '../spel/bouwWereld';
+import { stadsdoelen } from '../spel/stadsdoelen';
 import type { Luisteraars } from './luisteraars';
 import { maakDoen } from './maakDoen';
 import { maakDraai, maakStap, type Invoer } from './stap';
@@ -30,6 +31,7 @@ function maakNieuws({ station, ik, klank, hemel, halte, bussen, piano, reizigers
       const regels = bordregels(vertrekken);
       station.wereld.zetVertrekken(regels);
       halte.zetVertrekken(vertrekken);
+      klank.zetVertrekken(vertrekken);
       // Een trein die niet rijdt, trekt geen reizigers.
       reizigers.zetVertrekken(regels.filter(({ melding }) => !melding));
     },
@@ -39,16 +41,17 @@ function maakNieuws({ station, ik, klank, hemel, halte, bussen, piano, reizigers
 /** Waar je nu heen kunt lopen. */
 function maakLijst({ station, halte, bussen, speler, zitten }: Wereldbouw) {
   const vast = maakBestemmingen(station.wereld);
+  const opStation = () =>
+    [...vast, ...(bussen?.bestemmingen() ?? []), ...stadsdoelen(station.midden, station.code, station.straat.kent)];
   return () => {
     if (bussen?.binnen()) return bussen.plekkenBinnen(speler.stand(), zitten.zitHier);
-    const nu = halte.bestemmingen(speler.stand(), zitten.zitHier);
-    return halte.rit() ? nu : [...nu, ...vast, ...(bussen?.bestemmingen() ?? [])];
+    return [...halte.bestemmingen(speler.stand(), zitten.zitHier), ...(halte.rit() ? [] : opStation())];
   };
 }
 
 /** Door de treindeur. Bij de deur is het krap; daarom loop je binnen meteen door naar de stoelen. */
 function stapInOfUit({ halte, speler }: Wereldbouw, { loopEnDoe }: Acties, doel: Stand) {
-  if (halte.binnen()) return loopEnDoe(doel, 'het perron', () => {});
+  if (halte.binnen()) return loopEnDoe(halte.uitstap(doel), 'het perron', () => {});
   loopEnDoe(doel, 'de trein', () => {
     const stoel = halte.bijStoel(speler.stand());
     if (stoel) loopEnDoe(stoel, 'de stoelen', () => {});

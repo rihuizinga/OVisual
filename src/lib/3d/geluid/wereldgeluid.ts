@@ -17,9 +17,19 @@ const TREIN: Record<Gebeurtenis, Klinkt> = {
 };
 
 /** Wat een winkel meldt met `bijKlank`. */
-export type Winkelklank = 'piep' | 'deur' | 'poort' | 'fout' | 'betaald' | 'pak' | 'koffie';
+export type Winkelklank = 'piep' | 'deur' | 'poort' | 'fout' | 'betaald' | 'pak' | 'koffie'
+  /** Het bonnetje komt uit de zelfscankassa en wordt afgescheurd. */
+  | 'bon'
+  /** Het bonnetje wordt gescand bij de uitgang. */
+  | 'bonscan'
+  /** Iets te drinken in plaats van `pak`, dat ritselt. */
+  | 'fles'
+  | 'mandje'
+  /** Een pincode wordt getoetst. */
+  | 'pin';
 const WINKEL: Record<Winkelklank, Kortsoort> = {
   piep: 'scanner', deur: 'koeldeur', poort: 'poortje', fout: 'mislukt', betaald: 'betaald', pak: 'ritsel', koffie: 'koffie',
+  bon: 'bonnetje', bonscan: 'bonscan', fles: 'flesje', mandje: 'mandje', pin: 'pinnen',
 };
 
 interface Meldt {
@@ -45,7 +55,7 @@ export function verbindWereld(geluid: Klinker, ik: () => Plaats) {
 
   /** Voor `sec` seconden; ruimt zichzelf op. */
   function speelEven(soort: Doorlopendsoort, sec: number, plek: () => Plaats) {
-    const weg = geluid.voegToe({ soort, sterkte: 1, plek });
+    const weg = geluid.voegToe({ soort, sterkte: 1, plek, zone: 'trein' });
     const stop = () => {
       clearTimeout(klok);
       los.delete(stop);
@@ -60,7 +70,7 @@ export function verbindWereld(geluid: Klinker, ik: () => Plaats) {
     trein({ bijGebeurtenis }: Meldt, rijdtMee: () => boolean = () => false) {
       const stop = bijGebeurtenis((wat, plek) => {
         const klinkt = TREIN[wat];
-        if (typeof klinkt === 'string') return geluid.speel(klinkt, plek);
+        if (typeof klinkt === 'string') return geluid.speel(klinkt, plek, 'trein');
         const { x, y, z } = ik();
         // Rijd je zelf mee, dan blijft de kraan naast je en niet achter op het spoor.
         const vast = () => (rijdtMee() ? { x: ik().x + plek.x - x, y: ik().y + plek.y - y, z: ik().z + plek.z - z } : plek);

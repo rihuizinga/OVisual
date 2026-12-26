@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { BORDLETTER } from '../../borden/tekenSpoorbord';
-import { plak, schermmateriaal, Vel, type Uitsnede } from '../../station/basis/bordenvel';
+import { plak, schermmateriaal, type Uitsnede } from '../../station/basis/bordenvel';
+import { Vel } from '../vel';
 import { Oppervlak } from '../../station/basis/oppervlak';
 import { tekenvel, type Stift } from '../../station/basis/tekenvel';
 import { CHAUFFEURSVAK } from './cabine';

@@ -2,6 +2,8 @@ import type { Bedienbaar, Plaats, Stand } from '../../wereld/typen';
 import { naarBus } from '../binnen/ligging';
 import { afstandTot } from './binnenin';
 import { busdingen } from './instap';
+import type { Busgebeurtenis } from '../rit/busrit';
+import type { Voertuigsoort } from '../soort/typen';
 import type { RijdendeBus } from './bus';
 
 /** Na zoveel seconden zegt de app iets over inchecken, en na zoveel dat je in de deur staat. */
@@ -13,24 +15,28 @@ const DICHTBIJ_M = 5;
 /** Zo lang na de vertrektijd zeggen we waarom de bus nog wacht. */
 const LAADT_MS = 4000;
 
+/** Alles wat je van een bus of tram hoort, behalve het rijden zelf. */
+export type Busgeluid = 'kaartpiep' | Busgebeurtenis | 'halte' | 'stopknop';
+
 export interface Buslink {
   /** Ligt er straat bij de laatste halte van deze bus? Anders kun je er niet uit. */
   kanEruit: (bus: RijdendeBus) => boolean;
   bijBericht: (tekst: string) => void;
-  speel: (soort: 'kaartpiep' | 'busdeur' | 'busknielt', plek: Plaats) => void;
+  speel: (wat: Busgeluid, plek: Plaats, soort: Voertuigsoort['naam']) => void;
 }
 
 /** Laat de speler ergens heen lopen. */
 export type Buslopen = (plek: Stand, naam: string, na: () => void) => void;
 
-/** Zegt elk ding maar één keer per rit. */
+/** Zegt elk ding maar één keer per rit; `meld` geeft terug of het nieuw was. */
 function maakMelder(bijBericht: Buslink['bijBericht']) {
   const gemeld = new Set<string>();
   return {
     meld(sleutel: string, tekst: string) {
-      if (gemeld.has(sleutel)) return;
+      if (gemeld.has(sleutel)) return false;
       gemeld.add(sleutel);
       bijBericht(tekst);
+      return true;
     },
     sla: (sleutel: string) => void gemeld.add(sleutel),
     begin: () => gemeld.clear(),
@@ -42,30 +48,32 @@ type Melder = ReturnType<typeof maakMelder>;
 const WEL_MEE = { bus: 'lijn 61', tram: 'lijn 19 naar Leidschendam' } as const;
 
 /** Vertelt onderweg alleen wat je moet weten. */
-function vertelRit(bus: RijdendeBus, nu: number, kanEruit: boolean, { meld }: Melder) {
+function vertelRit(bus: RijdendeBus, nu: number, { kanEruit, speel }: Buslink, { meld }: Melder) {
   const { rit, rijweg: { verder, weg }, vertrek, soort: { naam } } = bus;
   const teLaat = nu - Date.parse(vertrek.verwacht);
-  if (!kanEruit && teLaat > LAADT_MS) meld('laadt', `De ${naam} wacht nog: de straat bij ${verder.at(-1)} laadt nog.`);
-  if (rit.fase === 'rijdt' && rit.stop > 0) meld('rijdt', `De ${naam} vertrekt. De volgende halte is ${verder[rit.stop - 1]}.`);
+  if (!kanEruit(bus) && teLaat > LAADT_MS) meld('laadt', `De ${naam} wacht nog: de straat bij ${verder.at(-1)} laadt nog.`);
+  if (rit.fase === 'rijdt' && rit.stop > 0 && meld('rijdt', `De ${naam} vertrekt. De volgende halte is ${verder[rit.stop - 1]}.`)) {
+    speel('halte', bus.stand(), naam);
+  }
   if (rit.fase !== 'staat' || rit.stop < weg.stops.length - 1) return;
   if (verder.length > 0) meld('eind', `Halte ${verder.at(-1)}. Verder rijden kan nog niet: stap hier uit.`);
   else if (teLaat >= 0) meld('eind', `Met deze ${naam} kun je nog niet meerijden. Stap weer uit, of neem ${WEL_MEE[naam]}.`);
 }
 
 /** Je kaart: ingecheckt of niet. */
-function maakKaart({ bijBericht, speel }: Buslink, melder: Melder) {
+function maakKaart({ bijBericht, speel }: Buslink, melder: Melder, soort: () => Voertuigsoort['naam']) {
   let ingecheckt = false;
   return {
     ingecheckt: () => ingecheckt,
     checkIn(lezer: Plaats) {
       ingecheckt = true;
-      speel('kaartpiep', lezer);
+      speel('kaartpiep', lezer, soort());
       bijBericht('Je bent ingecheckt. Goede reis!');
     },
     checkUit(lezer: Plaats) {
       ingecheckt = false;
       melder.sla('incheck');
-      speel('kaartpiep', lezer);
+      speel('kaartpiep', lezer, soort());
       bijBericht('Je bent uitgecheckt.');
     },
     /** Je staat weer buiten. */
@@ -120,7 +128,7 @@ function maakInstap({ checkIn, checkUit, ingecheckt }: ReturnType<typeof maakKaa
 /** Jij en de bus: in- en uitstappen, in- en uitchecken, en wat er onderweg gebeurt. */
 export function maakPassagier(link: Buslink) {
   const melder = maakMelder(link.bijBericht);
-  const kaart = maakKaart(link, melder);
+  const kaart = maakKaart(link, melder, () => bus?.soort.naam ?? 'bus');
   const instap = maakInstap(kaart);
   let bus: RijdendeBus | null = null;
   let [sinds, inDeur] = [0, 0];
@@ -129,8 +137,9 @@ export function maakPassagier(link: Buslink) {
     binnen: hier === bus, ingecheckt: kaart.ingecheckt(), kanStoppen: hier.rijweg.verder.length > 0,
     checkIn: kaart.checkIn, checkUit: kaart.checkUit, stapUit: instap.stapUit,
     stapIn: (binnen: Stand, lezer: Plaats) => instap.stapIn(hier, binnen, lezer),
-    drukStop() {
+    drukStop(knop: Plaats) {
       hier.drukStop();
+      link.speel('stopknop', knop, hier.soort.naam);
       link.bijBericht(`De ${hier.soort.naam === 'tram' ? 'bestuurder' : 'chauffeur'} weet dat je eruit wilt.`);
     },
   });
@@ -162,7 +171,7 @@ export function maakPassagier(link: Buslink) {
       if (inDeur > IN_DEUR_S && bus.rit.fase === 'staat' && nu >= Date.parse(bus.vertrek.verwacht)) {
         melder.meld('deur', `Stap iets verder de ${bus.soort.naam} in, dan kunnen de deuren dicht.`);
       }
-      vertelRit(bus, nu, link.kanEruit(bus), melder);
+      vertelRit(bus, nu, link, melder);
     },
     /** Waar je bent, als je in de bus bent. */
     waar: (zit: boolean): string | null => bus && zegWaar(bus, zit),

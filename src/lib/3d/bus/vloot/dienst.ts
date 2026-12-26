@@ -93,8 +93,7 @@ export function maakDienst(opzet: Dienstopzet) {
     const plaats = plaatsen.vraag(lijn.soort);
     if (!plaats) return;
     geweest.add(vertrek.rit);
-    const bij = (wat: 'deur' | 'knielt', plek: Parameters<typeof speel>[1]) => speel(wat === 'deur' ? 'busdeur' : 'busknielt', plek);
-    const bus = maakBus({ vertrek, rijweg, lijn, bouw: plaats.bouw, navigatie, bij }, nu);
+    const bus = maakBus({ vertrek, rijweg, lijn, bouw: plaats.bouw, navigatie, bij: (wat, plek) => speel(wat, plek, lijn.soort) }, nu);
     bussen.push(bus);
     bijBus(bus, true);
   }

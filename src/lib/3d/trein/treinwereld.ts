@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { laatLos } from '../omgeving/loslaten';
 import { ruimHelemaalOp } from '../omgeving/ruimOp';
 import { maakPadzoeker, middenVanTrein, type PadPlek, type Punt, type Spoorpad } from '../spoor/spoorpad';
 import { SPOOR_Y } from '../spoor/wereld';
@@ -74,6 +75,8 @@ export interface Treinwereld extends Werelddeel, Loopdeel {
   lokaal: Loopdeel;
   naarWereld: (plek: TreinPlek) => Plaats;
   naarTrein: (plek: Plaats) => TreinPlek;
+  /** Is dit vrije lucht in de trein, dus niet in of achter een wand, dek of plafond? */
+  vrijBinnen: (plek: TreinPlek) => boolean;
   /** Kijkrichting in de wereld van een richting in de trein. */
   hoekInWereld: (langs: number, hoekInTrein: number) => number;
   /** Alles wat je kunt aanraken, voor de knop van de wereld. */
@@ -98,7 +101,7 @@ function maakLichaam(trein: GeladenTrein, naam: string, begin: number) {
     bocht, deuren: Array.from({ length: MAX_DEUREN }, () => new THREE.Vector2()), perronkant: new THREE.Vector2(), richting: { value: 1 },
     spiegel: spiegel.uniforms,
   };
-  const { delen, indeling, zetScherm, cabines, coupe } = bouwDelen(trein, buiging);
+  const { delen, indeling, zetScherm, cabines, coupe, vrijBinnen } = bouwDelen(trein, buiging);
   const eigenDeur = kiesConducteursdeur(indeling.deuren, lengte);
   const stoelen = maakStoelen(indeling.stoelen, buiging);
   const groep = new THREE.Group();
@@ -114,9 +117,11 @@ function maakLichaam(trein: GeladenTrein, naam: string, begin: number) {
   for (const deel of [...huid, ...Object.values(los), ...stoelen.delen]) {
     if (deel instanceof THREE.InstancedMesh) deel.boundingSphere = bol;
     deel.geometry.boundingSphere = bol;
+    // Een trein is zo'n vijftien megabyte aan vormen, en die verandert daarna niet meer.
+    laatLos(deel.geometry);
   }
   return {
-    groep, bocht, indeling, zetScherm, spiegel, eigenDeur, buiging, cabines, coupe, bol,
+    groep, bocht, indeling, zetScherm, spiegel, eigenDeur, buiging, cabines, coupe, bol, vrijBinnen,
     deurbeeld: { deuren: buiging.deuren, lampen: delen.deurlampen, perron: buiging.perronkant },
     richting: buiging.richting,
     detail: maakDetail(bocht, lengte, [delen.klein, delen.schermen], stoelen.verdeel),
@@ -225,7 +230,7 @@ export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, n
   let lokaal = loopdeel(TREINSTELSEL);
 
   return {
-    groep, lengte, deuren, zetScherm, ruiten: lichaam.spiegel,
+    groep, lengte, deuren, zetScherm, ruiten: lichaam.spiegel, vrijBinnen: lichaam.vrijBinnen,
     get kant() { return zijde; },
     get vloeren() { return inWereld().vloeren; },
     get hindernissen() { return inWereld().hindernissen; },

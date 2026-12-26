@@ -26,8 +26,11 @@ export function maakStemmen(haal: Haal = haalVanSite) {
   const klaar = new Map<string, Pak | null>();
   const zinnen = new Map<string, Promise<AudioBuffer | null>>();
 
+  const haalPak = (gesprek: string) =>
+    haal(`${import.meta.env.BASE_URL}stemmen/${gesprek}.stem`).then((data) => data && leesPak(data), () => null);
+
   function laad(gesprek: string): Promise<Pak | null> {
-    const bezig = pakken.get(gesprek) ?? haal(`/stemmen/${gesprek}.stem`).then((data) => data && leesPak(data), () => null).then((pak) => {
+    const bezig = pakken.get(gesprek) ?? haalPak(gesprek).then((pak) => {
       bewaar(klaar, gesprek, pak, MAX_PAKKEN);
       return pak;
     });

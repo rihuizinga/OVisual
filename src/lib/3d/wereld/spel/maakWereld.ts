@@ -1,6 +1,7 @@
 import { maakBediening, STIL } from '@/lib/3d/wereld/bediening';
 import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
 import type { Stand } from '@/lib/3d/wereld/typen';
+import { marktHindernissen } from '@/lib/3d/omgeving/bijzonder/markt/hindernissen';
 import type { Buitenspullen } from '@/lib/3d/omgeving/spullen';
 import type { Grond } from '@/lib/wegen/grond';
 import type { Weer } from '@/services/ov/types';
@@ -62,6 +63,7 @@ function maakKnoppen(spel: () => Spel, { aarde }: Doek, invoer: Invoer) {
       if (station.wereld.vervangt.length === 0) return;
       station.straat.leg(kaart);
       bussen?.zetKaart(kaart);
+      station.straat.zetSpullen(marktHindernissen(opKaart.midden));
       aarde.zetKaart(kaart, opKaart);
     },
     /** Bomen, lantaarns en bankjes op straat; je loopt er omheen. */
@@ -123,6 +125,8 @@ export function maakWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens
     klaar: aarde.klaar(),
     /** Of er geluid is; die keuze blijft bewaard. */
     geluid: doek.geluid.instellingen,
+    /** Wat er wordt omgeroepen, voor wie het niet hoort; null als het voorbij is. */
+    bijOmroep: doek.geluid.bijOmroep,
     zetWeer: (nieuw: Weer | null) => spel.nieuws.zetWeer((weer = nieuw)),
     /** Even stil, bijvoorbeeld als er iets anders over het hele scherm staat. */
     pauzeer(aan: boolean) {

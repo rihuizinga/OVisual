@@ -21,7 +21,7 @@ export interface Instapknoppen {
   stapUit: (buiten: Stand, lezer: Plaats) => void;
   checkIn: (lezer: Plaats) => void;
   checkUit: (lezer: Plaats) => void;
-  drukStop: () => void;
+  drukStop: (knop: Plaats) => void;
 }
 
 function dichtstbij<T>(lijst: readonly T[], ver: (een: T) => number): { een: T; ver: number } {
@@ -72,9 +72,10 @@ function stopknop(bus: RijdendeBus, ik: Plaats, { kanStoppen, drukStop }: Instap
   const hier = naarBus(bus.stand(), ik);
   const { een: [x, y, z], ver } = dichtstbij(bus.soort.stopknoppen, ([kx, , kz]) => Math.hypot(kx - hier.x, kz - hier.z));
   if (ver > PAAL_M || Math.abs(bus.soort.vloerIn(z) - hier.y) > 0.6) return null;
+  const plek = () => naarWereld(bus.stand(), { x, y, z });
   return {
-    id: `bus-${bus.vertrek.rit}-stop`, naam: 'Stopknop', bereik: PAAL_M, plek: () => naarWereld(bus.stand(), { x, y, z }),
-    handelingen: () => [{ id: 'stop', naam: 'Druk op stop', gebaar: 'drukken', doe: drukStop }],
+    id: `bus-${bus.vertrek.rit}-stop`, naam: 'Stopknop', bereik: PAAL_M, plek,
+    handelingen: () => [{ id: 'stop', naam: 'Druk op stop', gebaar: 'drukken', doe: () => drukStop(plek()) }],
   };
 }
 

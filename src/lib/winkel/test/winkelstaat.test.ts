@@ -39,6 +39,8 @@ describe('boodschappen doen', () => {
     expect(gekocht).toHaveBeenCalledWith(IK, expect.objectContaining({ betaald: 'pas' }), ['colablik', 'broodje-kaas']);
     expect(staat.bon(IK)?.bedrag).toEqual({ spullen: 494, statiegeld: 15, tas: 0, totaal: 509 });
     expect(staat.poortOpen()).toBe(false);
+    expect(staat.scanBon(IK)).toBe('bon in kassa');
+    expect(staat.pakBon(IK)).toBe(true);
     expect(staat.scanBon(IK)).toBe('open');
     expect(staat.poortOpen()).toBe(true);
     staat.tik(10);

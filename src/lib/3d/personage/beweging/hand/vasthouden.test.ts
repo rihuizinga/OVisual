@@ -61,6 +61,6 @@ test('iets breeds steekt van de hand af: de vingers gaan om de smalle kant', () 
   for (const [b, h, d] of [[0.15, 0.2, 0.06], [0.082, 0.135, 0.135], [0.3, 0.4, 0.014]] as const) {
     const { vast } = draag(blok(b, h, d));
     expect(vast.wijze).toBe('vast');
-    expect(vast.diep).toBeCloseTo(Math.max(b, d) / 2, 5);
+    expect(vast.greep.diep).toBeCloseTo(Math.max(b, d) / 2, 5);
   }
 });

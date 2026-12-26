@@ -83,13 +83,13 @@ export function maakBusmensen(nu: number) {
     }
   }
   return {
-    /** Kleren maken, één stuk per keer. True als iedereen klaarstaat. */
-    bereid: () => kast.maakVerder(),
+    /** Ligt de kleding klaar? Die wordt op de achtergrond gemaakt. */
+    bereid: () => kast.isKlaar(),
     /** `bus` is de dichtstbijzijnde bus, of null. Geeft de groep de eerste keer dat er iemand te zien is. */
     ververs(sec: number, bus: Bezetting | null, oog: Plaats): Personages['groep'] | null {
       const dichtbij = bus && Math.hypot(bus.stand.x - oog.x, bus.stand.z - oog.z) < ZICHT_M ? bus : null;
       if (figuren) figuren.groep.visible = dichtbij !== null;
-      if (!dichtbij || !kast.maakVerder()) return null;
+      if (!dichtbij || !kast.isKlaar()) return null;
       const nieuw = !figuren;
       figuren ??= maak();
       tijd += sec;

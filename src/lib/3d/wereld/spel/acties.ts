@@ -1,4 +1,5 @@
 import { TRAMOVERSTEEK } from '@/lib/3d/navigatie';
+import type { Tocht } from '@/lib/3d/wereld/plaats/verreweg';
 import { zoekTikplek } from '@/lib/3d/wereld/plaats/tikplek';
 import type { Plaats, Stand } from '@/lib/3d/wereld/typen';
 import { BEGIN_M, OPSTIJG_M } from '@/lib/3d/wereld/zoom';
@@ -29,6 +30,8 @@ export function kijkNaarIngang({ station, speler }: Pick<Wereldbouw, 'station' |
 
 /** In een voertuig is de weg kort; meteen zoeken, want over een tel kan het rijden. */
 const inVoertuig = ({ halte, bussen }: Pick<Wereldbouw, 'halte' | 'bussen'>) => halte.binnen() || (bussen?.binnen() ?? false);
+/** Een korte weg, die je meteen helemaal kent. */
+const inEenKeer = (route: Plaats[] | null): Tocht | null => route && { route, verder: null };
 
 /** Wat je doet met een knop, een kneep of een tik. */
 export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Luisteraars, 'bijBericht' | 'bijSprong'>) {
@@ -53,12 +56,12 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
     const traag = setTimeout(() => nummer === vraag && bijBericht(ZOEKT), TRAAG_MS);
     for (const plek of plekken) {
       const wensen = { zonderTrappen, metKaart: true };
-      const route = inVoertuig(bouw) ? navigatie.route(van, plek, wensen) : await straat.zoekWeg(van, plek, wensen);
+      const tocht = inVoertuig(bouw) ? inEenKeer(navigatie.route(van, plek, wensen)) : await straat.zoekTocht(van, plek, wensen);
       // Koos je iets anders, of ben je zelf gaan lopen? Dan hoeft deze weg niet meer.
       if (nummer !== vraag || speler.bezig() !== 'lopen' || afstand(van, speler.stand()) > ZELF_M) return clearTimeout(traag);
-      if (!route) continue;
+      if (!tocht) continue;
       clearTimeout(traag);
-      return wandeling.begin(route, { plek, doel, zonderTrappen });
+      return wandeling.begin(tocht, { plek, doel, zonderTrappen });
     }
     clearTimeout(traag);
     bijBericht(zonderTrappen ? GEEN_WEG_ZONDER_TRAP : GEEN_WEG);

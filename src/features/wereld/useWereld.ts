@@ -10,7 +10,7 @@ import { zetPlekken } from './dingen/zetPlekken';
 import { zetWolk } from './zetWolk';
 import { BEGINMELDING, type Luisteraars, type Wereldmelding } from '@/lib/3d/wereld/bouw/luisteraars';
 import { maakWereld, type Wereld } from '@/lib/3d/wereld/spel/maakWereld';
-import { WERELDBRON } from './wereldbron';
+import { WERELDBRON } from './ophalen/wereldbron';
 
 /** `weg`: het toestel heeft het beeld afgepakt, bijvoorbeeld omdat het geheugen vol was. */
 export type Laadstand = 'laden' | 'klaar' | 'geen-3d' | 'mislukt' | 'weg';

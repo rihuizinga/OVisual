@@ -19,6 +19,34 @@ export function beperkGeheugen({ lruCache }: TilesRenderer) {
   lruCache.minSize = 0;
 }
 
+/**
+ * Bepaalt wiens blik telt bij het ophalen: gewoon die van de kiescamera, of een tijdje die van andere ogen, om een plek klaar te
+ * zetten waar je nog niet bent. Ook die ogen kijken niet verder dan je op straat kunt zien, anders loopt het geheugen vol.
+ */
+export function maakBlik(tegels: Pick<TilesRenderer, 'setCamera' | 'deleteCamera' | 'setResolutionFromRenderer'>,
+  echt: THREE.PerspectiveCamera, renderer: THREE.WebGLRenderer) {
+  const kies = maakKiescamera(echt);
+  let ogen: readonly THREE.PerspectiveCamera[] = [kies.camera];
+  tegels.setCamera(kies.camera);
+  return {
+    kijkRond(andere: readonly THREE.PerspectiveCamera[] | null) {
+      ogen.forEach((oog) => tegels.deleteCamera(oog));
+      ogen = andere?.length ? andere : [kies.camera];
+      for (const oog of andere ?? []) {
+        oog.far = Math.min(oog.far, VER_STRAAT_M);
+        oog.updateProjectionMatrix();
+        oog.updateMatrixWorld();
+      }
+      ogen.forEach((oog) => tegels.setCamera(oog));
+    },
+    /** Voor elk beeld. */
+    volg() {
+      kies.volg();
+      ogen.forEach((oog) => tegels.setResolutionFromRenderer(oog, renderer));
+    },
+  };
+}
+
 /** Een camera die alleen kiest welke gebouwen we ophalen. Hij kijkt mee met de echte, maar minder ver. */
 export function maakKiescamera(echt: THREE.PerspectiveCamera) {
   const camera = new THREE.PerspectiveCamera();

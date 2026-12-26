@@ -97,10 +97,10 @@ test('kiest een Nederlandse stem en anders geen', () => {
   const speak = vi.fn();
   const synth = (...talen: string[]) =>
     ({ getVoices: () => talen.map((lang) => ({ lang })), speak, cancel() {} }) as unknown as SpeechSynthesis;
-  expect(maakSpreker(synth('en-US')).zeg('hoi', 1, () => {})).toBe(false);
-  expect(maakSpreker(synth('nl-NL')).zeg('hoi', 0, () => {})).toBe(false);
+  expect(maakSpreker(synth('en-US')).zeg('hoi', 1, () => {}, 'station')).toBe(false);
+  expect(maakSpreker(synth('nl-NL')).zeg('hoi', 0, () => {}, 'station')).toBe(false);
   expect(speak).not.toHaveBeenCalled();
-  expect(maakSpreker(synth('nl-BE', 'en-US', 'nl-NL')).zeg('hoi', 0.4, () => {})).toBe(true);
+  expect(maakSpreker(synth('nl-BE', 'en-US', 'nl-NL')).zeg('hoi', 0.4, () => {}, 'station')).toBe(true);
   expect(speak.mock.calls[0]![0]).toMatchObject({ lang: 'nl-NL', volume: 0.4, text: 'hoi' });
   vi.unstubAllGlobals();
 });

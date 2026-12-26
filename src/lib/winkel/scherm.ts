@@ -19,6 +19,7 @@ export interface Schermbeeld {
   knoppen: readonly Schermknop[];
 }
 
+export const VRAAG_BON = 'Bonnetje?';
 const LEEG: Omit<Schermbeeld, 'titel' | 'uitleg'> = { regels: [], totaal: null, knoppen: [] };
 
 export const TAS_VOL = 'Eet eerst iets op of leg iets terug.';
@@ -69,16 +70,25 @@ function scannen(staat: Winkelstaat, kassa: Kassa, wie: string): Schermbeeld {
   };
 }
 
+/** Het papiertje hangt uit de gleuf onder het scherm. */
+const bonvraag = (bon: Bon | null): Schermbeeld => ({
+  ...LEEG, titel: VRAAG_BON, uitleg: bon ? 'Betaald! Pak het uit de gleuf' : 'Pak het uit de gleuf', totaal: bon && euro(bon.bedrag.totaal),
+});
+
 export function schermbeeld(staat: Winkelstaat, kassa: Kassa, wie: string): Schermbeeld {
-  const { fase, regels, bedrag, bon, wijze, wie: van } = kassa.stand();
-  if (van !== null && van !== wie && fase !== 'bon') {
+  const { fase: nu, regels, bedrag, bon, wijze, wie: van } = kassa.stand();
+  // Het bonnetje van een ander staat er nog even; daarna kun jij meteen beginnen.
+  const fase = van === wie ? nu : 'welkom';
+  const hangt = staat.bonnen.gleuf(wie);
+  if (!kassa.vrij(wie)) {
     return { ...LEEG, titel: 'Even wachten', uitleg: 'Iemand anders is aan het afrekenen' };
   }
   switch (fase) {
     case 'welkom': {
       if (staat.betaalt(wie)) return { ...LEEG, titel: 'Even wachten', uitleg: 'Je betaalt al bij een andere kassa' };
       const kan = staat.dingen(wie).length > 0;
-      const klaar = staat.heeftPoort ? 'Klaar! Met je bonnetje gaat het poortje open.' : 'Klaar! Eet smakelijk.';
+      if (!kan && hangt === kassa.id) return bonvraag(null);
+      const klaar = staat.poortje.aanwezig ? 'Scan je bonnetje bij het poortje' : 'Eet smakelijk!';
       return {
         ...LEEG, titel: 'Zelf scannen', uitleg: kan ? SPEELGELD : staat.bon(wie) ? klaar : 'Pak eerst iets lekkers',
         knoppen: kan ? [{ id: 'begin', naam: 'Begin met scannen', hoofd: true }] : [],
@@ -102,9 +112,10 @@ export function schermbeeld(staat: Winkelstaat, kassa: Kassa, wie: string): Sche
     case 'betalen':
       return { ...LEEG, titel: `Houd je ${wijze} bij de lezer`, uitleg: SPEELGELD, totaal: euro(bedrag.totaal) };
     case 'bon':
+      if (hangt === kassa.id) return bonvraag(bon);
       return {
-        titel: 'Gelukt!', uitleg: `Neem je bonnetje mee (${String(bon?.nummer ?? 0).padStart(4, '0')})`, knoppen: [],
-        regels: [], totaal: bon && euro(bon.bedrag.totaal),
+        ...LEEG, titel: 'Gelukt!', uitleg: staat.poortje.aanwezig ? 'Scan je bonnetje bij het poortje' : 'Eet smakelijk!',
+        totaal: bon && euro(bon.bedrag.totaal),
       };
   }
 }

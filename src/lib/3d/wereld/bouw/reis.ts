@@ -68,9 +68,11 @@ export function maakReis({ bron, bijBericht }: Pick<Luisteraars, 'bron' | 'bijBe
     });
     acties.vergeet();
     anker.visible = false;
+    doek.aarde.toonGebouwen(false);
+    doek.aarde.laatLos();
     doek.toneel.scene.add(rit.groep);
     halte.stapOver(rit);
-    stil = klank.trein(rit.bron);
+    stil = klank.trein({ ...rit.bron, trein: rit.trein, ikBinnen: true });
   }
 
   /** In één beeld van de rijdende trein naar het nieuwe station; binnen in de trein verandert er niets. */

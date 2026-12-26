@@ -70,7 +70,7 @@ function raamBij(m: Muurvlak, { gegevens }: Pand, stijl: Pandstijl, nummer: numb
   }
   // Een hoger deel van een plat gebouw is gewoon nog een verdieping, geen puntgevel.
   if (!huis || gevelpunt < 1.2) return { raam: stijl.raam, goot: huis ? m.goot : m.boven, kapel: false };
-  const blind = gegevens.bouwjaar > 1890 && toeval(gegevens.bag, 40 + nummer) < 0.7;
+  const blind = !stijl.raamBekend && gegevens.bouwjaar > 1890 && toeval(gegevens.bag, 40 + nummer) < 0.7;
   return { raam: blind ? 'geen' : stijl.raam, goot: m.goot, kapel: false };
 }
 

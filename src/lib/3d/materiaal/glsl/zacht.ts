@@ -103,9 +103,9 @@ export const ZACHT = `
       + (vec2(brok, korrel(p + 29.0, 0.035, pix)) - 0.5) * 0.35;
     return v;
   }
-  /** Donker grachtwater met kleine rimpels; de lucht erin komt van de spiegeling. */
+  /** Donker groenbruin grachtwater met kleine rimpels; de lucht erin komt van de spiegeling. */
   Vloer water(vec2 p, vec2 pix) {
-    Vloer v = Vloer(vec3(0.020, 0.027, 0.020), vec2(0.0), 0.07, 0.0, 0.0);
+    Vloer v = Vloer(vec3(0.021, 0.024, 0.013), vec2(0.0), 0.07, 0.0, 0.0);
     float a = korrel(p * vec2(0.6, 2.2), 0.9, pix), b = korrel(p * vec2(1.6, 1.0) + 31.0, 0.35, pix), c = korrel(p + 57.0, 0.13, pix);
     v.helling = (vec2(a, b) - 0.5) * 0.07 + (vec2(b, c) - 0.5) * 0.04;
     v.kleur *= 0.8 + 0.4 * korrel(p, 5.0, pix);

@@ -2,6 +2,7 @@ import type { Punt } from '../spoor/spoorpad';
 import { PERRON_Y, SPOOR_Y } from '../spoor/wereld';
 import type { Hindernis, Plaats, Vloer, Zitplek } from '../wereld/typen';
 import { vloerhoogte, type Deur, type Klasse, type Stoelplek, type Vloervlak } from './plan/typen';
+import type { Uitzicht } from './plan/uitzicht';
 import type { Spoorbocht } from './vorm/spoorbocht';
 
 /** Hoogte van het perron boven het spoor. */
@@ -15,6 +16,8 @@ export interface TreinZitplek extends Zitplek {
   klasse: Klasse;
   /** Plek in het gangpad naast de stoel: loop hierheen en ga dan zitten. */
   gang: Plaats;
+  /** Waar je vanaf deze stoel naar buiten kijkt; weg als er alleen wand is. */
+  raam?: Plaats;
 }
 
 export interface Loopdeel {
@@ -28,6 +31,8 @@ export interface Treinindeling {
   vloeren: Vloervlak[];
   deuren: Deur[];
   stoelen: Stoelplek[];
+  /** Per stoel waar je naar buiten kijkt; null is alleen wand. */
+  uitzicht?: (Uitzicht | null)[];
   bakken: { langs: number; opzij: number; hoogte: number; maat: readonly [number, number, number] }[];
 }
 
@@ -112,9 +117,13 @@ export function maakLoopdeel(
       van: stelsel.spoorhoogte + hoogte - hoog / 2,
       tot: stelsel.spoorhoogte + hoogte + hoog / 2,
     })),
-    zitplekken: indeling.stoelen.map(({ langs, opzij, hoogte, kijk, klasse }, i) => ({
-      id: `${naam}-stoel-${i}`, ...stelsel.naar(langs, opzij, hoogte), hoek: stelsel.hoek(langs, kijk), klasse,
-      gang: stelsel.naar(langs, 0, hoogte),
-    })).filter((_, i) => !bezet?.has(i)),
+    zitplekken: indeling.stoelen.map(({ langs, opzij, hoogte, kijk, klasse }, i): TreinZitplek => {
+      const uitzicht = indeling.uitzicht?.[i];
+      return {
+        id: `${naam}-stoel-${i}`, ...stelsel.naar(langs, opzij, hoogte), hoek: stelsel.hoek(langs, kijk), klasse,
+        gang: stelsel.naar(langs, 0, hoogte),
+        ...(uitzicht && { raam: stelsel.naar(uitzicht.langs, uitzicht.opzij, uitzicht.hoogte) }),
+      };
+    }).filter((_, i) => !bezet?.has(i)),
   };
 }

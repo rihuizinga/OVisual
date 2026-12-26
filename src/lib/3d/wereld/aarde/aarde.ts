@@ -138,13 +138,13 @@ export function maakAarde(toneel: Toneel, begin: Coordinaat | Stationsplek, bijV
     },
     /** Echte straten rond dit station, nu en elke keer dat je er terugkomt. */
     zetKaart(kaart: Grond, station: Stationsplek) {
-      straten.zetKaart(kaart);
+      straten.zetKaart(kaart, station.midden);
       if (nu().grond.midden === station.midden) straten.leg(nu().grond, station);
     },
     ...maakGebouwknoppen(hoe, nu, (sterkte) => straten.zetLampen(nu().grond, sterkte)),
     /** Bomen en straatmeubilair; `bijHindernissen` hoort één keer waar je omheen moet. */
-    zetSpullen: (plekken: Buitenspullen, bijHindernissen: (hindernissen: Hindernis[]) => void) =>
-      straten.zetSpullen(nu().grond, plekken, bijHindernissen),
+    zetSpullen: (plekken: Buitenspullen, bijHindernissen: (hindernissen: Hindernis[]) => void, station: Stationsplek) =>
+      straten.zetSpullen(nu().grond, plekken, bijHindernissen, station.midden),
   };
 }
 

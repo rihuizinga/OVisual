@@ -64,7 +64,10 @@ function maakKnoppen(spel: () => Spel, { aarde }: Doek, invoer: Invoer) {
       aarde.zetKaart(kaart, opKaart);
     },
     /** Bomen, lantaarns en bankjes op straat; je loopt er omheen. */
-    zetSpullen: (spullen: Buitenspullen) => aarde.zetSpullen(spullen, spel().bouw.station.straat.zetSpullen),
+    zetSpullen(spullen: Buitenspullen) {
+      const { station, opKaart } = spel().bouw;
+      aarde.zetSpullen(spullen, station.straat.zetSpullen, opKaart);
+    },
     kleedOm: () => spel().nieuws.kleedOm(),
     zetVertrekken: ((vertrekken) => spel().nieuws.zetVertrekken(vertrekken)) as Spel['nieuws']['zetVertrekken'],
   };

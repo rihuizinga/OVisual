@@ -12,7 +12,7 @@ function incheckpaal(): Meubel {
       zacht([0.2, 0.13, 0.02], [0, 1.29, 0.055], ZWART, 0.008, { draai: [-24, 0, 0] }),
       doos([0.16, 0.085, 0.006], [0, 1.293, 0.067], licht('#7fd1ff', 0.35), { draai: [-24, 0, 0] }),
       zacht([0.17, 0.17, 0.02], [0, 1.125, 0.125], BLAUW, 0.008, { draai: [-24, 0, 0] }),
-      schijf(0.055, [0, 0, 0], licht('#ffffff', 0.4)).rotateX(-0.42).translate(0, 1.13, 0.142),
+      schijf(0.055, [0, 0, 0], licht('#ffffff', 0.06)).rotateX(-0.42).translate(0, 1.13, 0.142),
     ]),
     ver: voegSamen([doos([0.2, 1.02, 0.13], [0, 0, 0], STAAL), doos([0.27, 0.42, 0.12], [0, 1, 0.03], GEEL)]),
     voet: [0.34, 0.28],

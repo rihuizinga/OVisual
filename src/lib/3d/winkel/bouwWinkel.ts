@@ -33,7 +33,7 @@ export interface Winkelopties extends Winkelmaat {
   /** Betaald en nu van diegene. Zonder bon gaat het om iets dat al betaald was en nu klaarstond. */
   bijGekocht?: (wie: string, producten: readonly string[], bon: Bon | null) => void;
   /** Hoeveel er nog in de tas van de speler past; geef `tas.ruimte`. */
-  tasruimte?: () => number;
+  tasruimte: () => number;
   bijKlank?: (klank: Klank, bron: string) => void;
   /** Eén zin voor de speler, in gewone taal. */
   bijMelding?: (tekst: string) => void;
@@ -65,7 +65,7 @@ function maakZaak(opties: Winkelopties) {
     rijplekken: indeling.plekken.rij.length,
     bijGekocht: (wie, bon, mee) => bijGekocht?.(wie, mee, bon),
     bijOpgehaald: (wie, product) => bijGekocht?.(wie, [product], null),
-    tasruimte: (wie) => (wie === IK ? tasruimte?.() : undefined) ?? Infinity,
+    tasruimte: (wie) => (wie === IK ? tasruimte() : Infinity),
     ...(bijKlank && { bijKlank }),
   });
   const ingang = maakIngang(indeling.sluis, () => staat.dingen(IK).length > 0);
@@ -156,12 +156,15 @@ export function bouwWinkel(opties: Winkelopties) {
     /** `mensen` zijn anderen in de buurt, voor de poortjes. */
     ververs(sec: number, ik: Plaats, mensen: readonly Plaats[] = []) {
       ingang.zet(ik, mensen);
-      bezoek(ik);
+      bezoek.volg(ik);
       const loopt = staat.tik(sec);
       beweegt = beeld.ververs(sec, ik, mensen, verVan(indeling, ik) > VER_M) || loopt;
     },
     beweegt: () => beweegt,
-    opruimen: beeld.opruimen,
+    opruimen() {
+      bezoek.sluit();
+      beeld.opruimen();
+    },
   };
 }
 

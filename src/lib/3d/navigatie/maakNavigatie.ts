@@ -3,6 +3,7 @@ import { maakCellen } from './cellen';
 import { maakLooppunten, type Looppunt } from './looppunten';
 import { maakStaan } from './staan';
 import { maakStap } from './stap';
+import { maakTreden, type Traptreden } from './treden';
 import { maakVloergraaf } from './vloergraaf';
 import { maakWerkrij, voltooi } from './werk';
 import { maakRoutezoeker } from './zoekRoute';
@@ -12,6 +13,8 @@ export interface RustigeNavigatie extends Navigatie {
   vraagRoute: (van: Plaats, naar: Plaats, wensen?: Loopwensen) => Promise<Plaats[] | null>;
   /** Zoekt hoogstens ongeveer `ms` milliseconden verder aan de gevraagde routes. */
   werk: (ms: number) => void;
+  /** De treden onder je voeten, ook vlak voor en na een trap; null als er geen trap met bekende treden is. */
+  trapBij: (plek: Plaats) => Traptreden | null;
 }
 
 /**
@@ -21,6 +24,7 @@ export interface RustigeNavigatie extends Navigatie {
 export function maakNavigatie(deel: Parameters<Navigatie['voegToe']>[0] = { vloeren: [] }): RustigeNavigatie {
   const cellen = maakCellen<Looppunt>();
   const staan = maakStaan(cellen);
+  const treden = maakTreden(staan);
   const punten = maakLooppunten(cellen, staan);
   const zoek = maakRoutezoeker(punten, maakVloergraaf(cellen, punten));
   let versie = 0;
@@ -28,7 +32,11 @@ export function maakNavigatie(deel: Parameters<Navigatie['voegToe']>[0] = { vloe
   const voegToe: Navigatie['voegToe'] = ({ vloeren, hindernissen = [] }) => {
     versie++;
     const inTrein = vloeren.some(({ soort }) => soort === 'trein');
-    const weghalen = [...vloeren.map((vloer) => cellen.voegVloerToe(vloer, inTrein)), ...hindernissen.map(cellen.voegHindernisToe)];
+    const weghalen = [
+      ...vloeren.map((vloer) => cellen.voegVloerToe(vloer, inTrein)),
+      ...hindernissen.map(cellen.voegHindernisToe),
+      treden.voegToe(vloeren),
+    ];
     return () => {
       versie++;
       for (const haalWeg of weghalen.splice(0)) haalWeg();
@@ -42,5 +50,6 @@ export function maakNavigatie(deel: Parameters<Navigatie['voegToe']>[0] = { vloe
     route: (van, naar, wensen = {}) => voltooi(zoek(van, naar, wensen, 'direct')),
     vraagRoute: (van, naar, wensen = {}) => rij.vraag(() => zoek(van, naar, wensen, 'rustig')),
     werk: rij.werk,
+    trapBij: treden.trapBij,
   };
 }

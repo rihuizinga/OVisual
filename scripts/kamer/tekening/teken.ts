@@ -1,3 +1,4 @@
+import { SAMEN } from '../logica/drukte.ts';
 import { klokstand } from '../logica/klok.ts';
 import { type Indeling, maakIndeling } from '../logica/indeling.ts';
 import { rommelOp, werkstanden } from '../logica/status.ts';
@@ -18,8 +19,9 @@ export function tekenKamer(stand: Stand, vorm: Indeling['vorm'] = 'staand'): str
   const problemen = rommelOp(stand, moment);
   const standen = werkstanden(stand, moment, true);
   const figuren = zetNeer(indeling, standen);
+  const metingen = new Map(stand.computer && [[SAMEN, stand.computer]]);
   const dingen: Ding[] = [
-    ...vloerdingen(indeling, figuren, maakHopen(indeling, problemen), rollen),
+    ...vloerdingen(indeling, figuren, maakHopen(indeling, problemen), rollen, { metingen, gelezen: moment }),
     ...figuren.map((figuur) => ({
       sleutel: figuur.rol,
       plek: figuur.plek,

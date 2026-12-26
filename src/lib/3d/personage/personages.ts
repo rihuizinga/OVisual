@@ -1,10 +1,13 @@
 import * as THREE from 'three';
 import type { Plaats } from '../wereld/typen';
+import { draagtLinks } from './beweging/dragen';
 import { maakBeweger, VASTHOUDEN, type Beweger, type Drager, type Personagehouding } from './beweging/beweger';
+import { neemVast, zetInHand, type Draagwijze, type Greepding } from './beweging/vasthouden';
 import { maakDetailkeuze, type Detail } from './detail';
 import { maakDrager, schrijfUiterlijk } from './kleurenblad';
 import { kiesOnderdelen, maakMasker, SPULLEN } from './onderdelen';
 import { BLAD, BOTBLAD, maakBlad, maakMerkbeeld } from './tekening/bladen';
+import { maakContactmateriaal } from './tekening/contact';
 import { maakMateriaal, maakSchaduwmateriaal } from './tekening/materiaal';
 import type { Uiterlijk } from './uiterlijk';
 import { LICHT, maakVellen, voeg, type Vel } from './vellen';
@@ -18,6 +21,7 @@ interface Persoon {
   /** Wat ook van verder weg nog opvalt, zoals een schoonmaakkar. */
   groot: Vel | null;
   masker: number;
+  inHand: Greepding | null;
   detail: Detail;
   schaduw: boolean;
   x: number;
@@ -42,12 +46,15 @@ function maakTekening(mensen: number) {
   const [materiaal, schaduw] = [maakMateriaal(gedeeld), maakSchaduwmateriaal(gedeeld)];
   const vellen = maakVellen(groep, mensen, materiaal);
   const schim = vellen.schim(schaduw);
+  const vlek = maakContactmateriaal(gedeeld.uBotten);
+  const contact = vellen.contact(vlek);
   return {
     groep,
     botten,
     blad,
     vellen,
     schim,
+    contact,
     midden: vellen.vel('midden'),
     verweg: vellen.vel('verweg'),
     spullen: [vellen.vel('spullen'), vellen.vel(`spullen${LICHT}`)],
@@ -55,14 +62,14 @@ function maakTekening(mensen: number) {
     opruimen() {
       groep.removeFromParent();
       for (const { mesh } of vellen.lijst) mesh.geometry.dispose();
-      for (const deel of [materiaal, schaduw, botten.beeld, blad.beeld, merk]) deel.dispose();
+      for (const deel of [materiaal, schaduw, vlek, botten.beeld, blad.beeld, merk]) deel.dispose();
     },
   };
 }
 type Tekening = ReturnType<typeof maakTekening>;
 
 /** Verdeelt iedereen over de vellen, naar hoe dichtbij ze zijn. */
-function deelIn({ vellen, schim, midden, verweg, spullen }: Tekening, personen: readonly Persoon[]) {
+function deelIn({ vellen, schim, contact, midden, verweg, spullen }: Tekening, personen: readonly Persoon[]) {
   vellen.leeg();
   personen.forEach(({ detail, schaduw, vellen: eigen, licht, groot, masker }, i) => {
     if (detail <= 1) {
@@ -72,10 +79,36 @@ function deelIn({ vellen, schim, midden, verweg, spullen }: Tekening, personen: 
       voeg(detail === 2 ? midden : verweg, i);
       if (groot && detail === 2) voeg(groot, i);
     }
+    if (detail <= 2) voeg(contact, i);
     if (schaduw) voeg(schim, i);
   });
   vellen.klaar();
 }
+
+function geefInHand(p: Persoon, groep: THREE.Group, ding: THREE.Object3D | null, wijze?: Draagwijze) {
+  if ((p.inHand?.ding ?? null) === ding) return;
+  if (p.inHand) {
+    p.inHand.ding.visible = true;
+    p.inHand.ding.removeFromParent();
+  }
+  p.inHand = ding && neemVast(ding, groep, wijze);
+  p.beweger.draag(p.inHand?.wijze ?? null, p.inHand?.vingers);
+}
+
+function volgInHand({ drager, detail }: Persoon, inHand: Greepding, { fiets, hoek }: Personagehouding, sec: number) {
+  zetInHand(inHand, draagtLinks(drager), fiets?.greep.hoek ?? hoek, drager.schaal, sec);
+  inHand.ding.visible = detail <= 2;
+}
+
+const nieuwePersoon = (i: number) => ({
+  beweger: maakBeweger((i * 0.618034 + 0.137) % 1),
+  inHand: null,
+  detail: 4 as Detail,
+  schaduw: false,
+  x: 0,
+  y: 0,
+  z: 0,
+});
 
 /** Tekent iedereen tegelijk. De groep moet zelf op nul blijven staan; plekken geef je mee met `zet`. */
 export function maakPersonages(uiterlijken: readonly Uiterlijk[]) {
@@ -96,7 +129,7 @@ export function maakPersonages(uiterlijken: readonly Uiterlijk[]) {
   };
   const personen = uiterlijken.map((uiterlijk, i): Persoon => {
     schrijfUiterlijk(blad.getallen, i, uiterlijk);
-    return { ...kleed(uiterlijk), beweger: maakBeweger((i * 0.618034 + 0.137) % 1), detail: 4, schaduw: false, x: 0, y: 0, z: 0 };
+    return { ...kleed(uiterlijk), ...nieuwePersoon(i) };
   });
 
   return {
@@ -108,6 +141,7 @@ export function maakPersonages(uiterlijken: readonly Uiterlijk[]) {
       p.y = houding.y;
       p.z = houding.z;
       p.beweger.beweeg(houding, sec, p.drager, botten.getallen, i * BOTBLAD.breedte * 4);
+      if (p.inHand) volgInHand(p, p.inHand, houding, sec);
       const vast = watInHand(p.beweger);
       if ((p.masker & IN_HAND) !== vast) {
         p.masker = (p.masker & ~IN_HAND) | vast;
@@ -117,6 +151,11 @@ export function maakPersonages(uiterlijken: readonly Uiterlijk[]) {
       }
       if (i === 0) tijd.value = (tijd.value + sec) % 1000;
     },
+    /**
+     * Geeft persoon `i` een ding op ware grootte in de hand, rechtop gemodelleerd; het glijdt erheen van waar het lag.
+     * Iets hoogs hangt aan zijn bovenkant, zoals een tas. Met `null` laat iemand los en blijft het ding van de aanroeper.
+     */
+    houd: (i: number, ding: THREE.Object3D | null, wijze?: Draagwijze) => geefInHand(personen[i]!, groep, ding, wijze),
     zetUiterlijk(i: number, uiterlijk: Uiterlijk) {
       const p = personen[i]!;
       const vast = p.masker & IN_HAND;

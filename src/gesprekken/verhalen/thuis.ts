@@ -10,7 +10,7 @@ export default [
      'Sorry. Hoe oud is ze.': 'oud', 'Ze lijkt op jou.': 'lijkt' }],
     oud: ['neutraal',
       'Tien weken. In die tien weken heb ik geleerd dat je een rompertje niet over het hoofd uittrekt als er iets misgegaan is.',
-      'Je trekt het naar beneden.', { 'Dat wist ik niet.': 'leren', 'Wat heb je nog meer geleerd.': 'leren' }],
+      'Je trekt het naar beneden.', { 'Dat wist ik niet.': 'wist', 'Wat heb je nog meer geleerd.': 'leren' }],
     slaap: ['neutraal',
       'In porties. Laatst sliep ik staand, bij de magnetron. Ik werd wakker van de piep en ik dacht dat ze iets had gezegd.', {
      'Wat zei ze.': 'leren', 'Hoe krijg je háár in slaap.': 'liedje' }],
@@ -37,6 +37,21 @@ export default [
       { weerzien: 'Ze zei haar eerste woord! Meppel. Nee, het was mama. Maar het begon goed, met een m.' }],
     eindzing: ['blij', 'Goed. Zacht dan. Zwólle, Méppel… … Kijk, haar ogen! Ze doet het. O. Nu gapen er drie andere mensen ook.',
       { weerzien: "Ze is nu vier maanden. Ze wil alleen nog intercity's. Stoptreinen duren haar te lang." }],
+    wist: ['neutraal',
+      "Niemand wist dat. Zo'n rompertje heeft daar speciaal van die flapjes voor. Tien weken lang dacht ik: grappig, flapjes.", {
+     'Alles heeft dus een reden.': 'flap', 'Hoe kwam je erachter?': 'flap2' }],
+    flap: ['neutraal', 'Dat maakt me nou juist zo onrustig. Er zit ook een lusje aan de kinderwagen.',
+      'Waar is dat lusje voor? Wat doe ik nu al die tijd fout?', {
+     'Niks. Het is een lusje.': 'eindlus', 'Wat zeggen anderen ervan?': 'leren' }],
+    flap2: ['blij', 'Midden in de nacht, op het moment dat het te laat was.',
+      'Mijn vriendin riep vanuit bed: naar beneden! En ik zei: we wonen op de begane grond!', {
+     'Dat is prachtig.': 'eindgrond', 'Van wie had zij dat?': 'leren' }],
+    eindlus: ['blij', 'Gewoon een lusje. … Dat ga ik tegen mezelf zeggen. Bij alles. Het is maar een lusje, Joost. Dank je. Op één toon.',
+      { weerzien:
+        'Ik weet waar dat lusje voor is! Voor een knuffel! Die is dus tien weken lang niet vastgemaakt. We zijn er al vier kwijt.' }],
+    eindgrond: ['blij', 'We hebben zo moeten lachen dat ze wakker werd. En toen lachte zij ook. Voor het eerst. Volgens mij om ons.',
+      { weerzien:
+        'Ze lacht nu de hele dag. Nog steeds vooral om ons. Vannacht riep mijn vriendin: naar boven! En ik wist meteen niet wat.' }],
   }),
 
   gesprek('vader-en-dochter',
@@ -132,11 +147,9 @@ export default [
       'Andersom. Het huis waar ik ben opgegroeid. Vanmiddag geef ik hem aan de notaris, en die geeft hem aan een stel met een tweeling.', {
      'Hoe is dat voor je?': 'leeg', 'Dan komt er weer leven in.': 'tweeling' }],
     inleveren: ['neutraal', 'Ik moet hem inleveren. Mijn ouders zijn er niet meer en het huis is verkocht.',
-      'Alles is geregeld. Ik loop alleen steeds langzamer.', {
-     'Dan lopen we langzaam.': ['leeg', 'Dat is aardig van je. Er wacht toch niemand, daar.'], 'Is het al helemaal leeg?': 'leeg' }],
+      'Alles is geregeld. Ik loop alleen steeds langzamer.', { 'Dan lopen we langzaam.': 'traag', 'Is het al helemaal leeg?': 'leeg' }],
     leeg: ['neutraal', 'Helemaal. Het galmt. Je ziet waar de kast stond, waar het kruisbeeld hing.',
-      'En op de deurpost staan wij nog, met potlood. Mijn broer won.', {
-     'Hoe groot was jij?': ['potlood', 'Zo. Tot hier. En dan stond ik nog op mijn tenen.'], 'Laat je die staan?': 'potlood' }],
+      'En op de deurpost staan wij nog, met potlood. Mijn broer won.', { 'Hoe groot was jij?': 'hoog', 'Laat je die staan?': 'potlood' }],
     potlood: ['verdrietig', 'De schilder vroeg of hij eroverheen moest. En ik hoorde mezelf zeggen: ja hoor, prima.',
       'En daar lig ik nu al vier nachten van wakker.', { 'Bel hem. Nu meteen.': 'bellen', 'Maak er nog een foto van.': 'foto' }],
     tweeling: ['neutraal', 'Ja. Ze stonden bij de bezichtiging in de tuin te graven, meteen al, zonder te vragen.',
@@ -161,6 +174,23 @@ export default [
       { weerzien: 'Mijn broer stond bij die deurpost en hij zei niks over die centimeters. Toen wist ik dat hij het ook erg vond.' }],
     eindweg: ['verdrietig', 'Ja. Dan heb je alleen nog die ene. En daar komt nooit iemand eroverheen schilderen.',
       { weerzien: 'Ik ben er toch nog een keer langsgereden. Er stond een kinderfietsje in de tuin. Dat hielp meer dan ik dacht.' }],
+    hoog: ['blij', 'Zo. Tot hier. En dan stond ik nog op mijn tenen, en mijn vader zei: hakken op de grond, valsspeler.',
+      'Mijn broer had twee paar sokken aan.', { 'Dus hij won niet eerlijk.': 'sokken', 'En die streepjes, blijven die staan?': 'potlood' }],
+    sokken: ['verbaasd',
+      '… Twee paar sokken. Dat scheelt. Dat scheelt bijna twee centimeter! Dan is het dus al die tijd gelijkspel geweest!', {
+     'Dat moet hij horen.': 'eindgelijk', 'Maak daar bewijs van.': 'foto' }],
+    eindgelijk: ['blij', 'Ik bel hem. Vóór ik de sleutel afgeef. Dit moet nog ín het huis worden rechtgezet.',
+      { weerzien:
+        'Hij gaf het toe, van die sokken! In de lege gang. Er staat een nieuwe streep. Hij is nu kleiner dan ik. Hij is gekrompen.' }],
+    traag: ['neutraal', 'Dat is aardig. Zie je die tegel daar? Tot die tegel is hij nog van mij.',
+      'En dan bedenk ik weer een andere tegel. Zo ben ik al een uur onderweg.', {
+     'Welke tegel is de laatste?': 'tegel', 'Is het huis al helemaal leeg?': 'leeg' }],
+    tegel: ['neutraal', 'Die voor de deur van de notaris. Daar zit een barst in.',
+      'Mijn moeder zei altijd: niet op de barst, dan regent het. Wij stapten er samen overheen.', {
+     'Stap er dan overheen.': 'eindbarst', 'Is alles er al uit?': 'leeg' }],
+    eindbarst: ['neutraal', 'Ja. Met twee voeten tegelijk. Dat ziet er gek uit, voor iemand van mijn leeftijd. Goed. Dan doe ik dat.',
+      { weerzien:
+        'Ik ben over de barst gesprongen, met de sleutel in mijn hand. De notaris stond voor het raam. Die heeft er niks van gezegd.' }],
   }),
 
   gesprek('zorgen-voor-mam',
@@ -207,39 +237,6 @@ export default [
       { weerzien: 'IK HEB HEM! De kickflip! Eén keer. Er was niemand bij, dus je moet het maar geloven.' }],
     eindvrij: ['blij', 'Doe ik. Mijn tante past dan op mam. Zij noemen dat een meidenavond. Er wordt heel veel chips gegeten, zonder mij.',
       { weerzien: 'Ik kan hem! De kickflip! Mam zat op het bankje te kijken. Ze klapte op de verkeerde momenten. Het was top.' }],
-  }),
-
-  gesprek('losse-tand', { over: 'grappig', titel: 'De tand die bijna los is', leeftijd: ['kind'] }, {
-    begin: ['blij', 'Wil je mijn tand zien? Hij kan helemaal plat. Kijk.', {
-     'Oei! Doet dat pijn?': 'pijn', 'Laat zien!': 'zien', 'Liever niet, ik heb net gegeten.': 'vies' }],
-    vies: ['blij', 'Er zit geen bloed aan. Nu niet.',
-      'Gisteren wel, op een boterham, en toen wilde mijn zus niet meer eten, en toen kreeg ik die van haar ook.', {
-     'Zo krijg je dus twee boterhammen.': 'slim', 'Oké, laat dan maar zien.': 'zien' }],
-    pijn: ['neutraal', 'Nee. Een beetje, maar op een leuke manier. Heb jij nog losse tanden?', {
-     'Ik hoop het niet.': ['groot', 'Hoop je het niet? Maar je krijgt er geld voor!'], 'Nee, alles zit vast.': 'groot' }],
-    zien: ['blij', 'Zie je! Hij hangt aan één draadje. Mijn opa wil hem eraf trekken met een deur.',
-      'Dat deden ze vroeger, toen ze nog geen internet hadden.', {
-     'Doe maar niet, met die deur.': ['deur', 'Nee, hè? Dan heb je een deur met een tand eraan. Dat wil niemand.'],
-      'Wat vind je zelf?': 'deur' }],
-    groot: ['neutraal', 'Dan heb je dus geen geld meer te verdienen. Ik krijg twee euro per tand.',
-      'En ik heb er nog heel veel, ik heb geteld met mijn tong.', {
-     'Wat ga je kopen?': 'kopen', 'Je bent gewoon rijk, van binnen.': ['kopen', 'Van binnen! Haha! Ik ben een spaarpot met spuug.'] }],
-    slim: ['blij', 'Ja, maar het was niet expres! De tweede keer wel.', { 'Eerlijk van je.': 'kopen', 'Wat zei je zus?': 'deur' }],
-    deur: ['verdrietig',
-      'Ik wil eigenlijk dat hij er nog even in blijft. Want iedereen kijkt nu naar mij. En als hij eruit is, dan ben ik gewoon weer ik.', {
-     'Dan heb je een gat. Dat is ook bijzonder.': 'gat', 'Gewoon jij is best leuk.': 'eindgewoonik' }],
-    kopen: ['neutraal', 'Een slot. Voor op mijn kamer. En dan geef ik iedereen een sleutel, want ik vind het ook wel gezellig.', {
-     'Dan is het geen slot meer.': 'eindslot',
-      'Ik snap dat heel goed.': ['eindslot', 'Je mag er ook een. Maar dan moet je wel kloppen.'] }],
-    gat: ['verbaasd',
-      'O ja! Met een gat kan je fluiten! En een rietje erdoor! En water spuiten, kan Milan uit mijn klas, tot aan het bord!', {
-     'Waar was de juf?': 'eindgat', 'Dan is het opeens een voordeel.': ['eindgat', 'Een heel nat voordeel. Doei!'] }],
-    eindslot: ['neutraal', 'Jawel, een vriendelijk slot. Dag! Ik ga weer wiebelen.',
-      { weerzien: 'Hij is eruit! Hij zat in een appel. Ik heb hem ingeslikt, denk ik. Of de appel heeft hem.' }],
-    eindgat: ['blij', 'Achter Milan. Die was nat. Doei! Ik ga hem nu toch een beetje draaien, denk ik.',
-      { weerzien: 'Kijk! Fffiet! Hoor je dat? Door het gat! Nu mag ik niet meer aan tafel fluiten.' }],
-    eindgewoonik: ['blij', 'Echt? … Dan ga ik er morgen een dag naar kijken. Naar gewoon ik. Dag!',
-      { weerzien: "Hij is eruit! Ik was even gewoon ik, en toen was Milan z'n tand los. Nu is het zijn beurt." }],
   }),
 
   gesprek('opa-belt-met-beeld',

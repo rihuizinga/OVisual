@@ -9,10 +9,15 @@ export interface Vlak {
   boven: number;
 }
 
-export type Raam = Vlak;
+export interface Raam extends Vlak {
+  /** Hoogte van een dwarsregel, met een klapraampje erboven. */
+  regel?: number;
+}
 
 export interface Deur extends Vlak {
   bladen: 1 | 2;
+  /** Ruiten in de deurbladen. */
+  ruiten: Raam[];
 }
 
 /** Binnenkant van de bak op deze plek. */

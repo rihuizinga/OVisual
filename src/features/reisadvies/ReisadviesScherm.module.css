@@ -16,3 +16,24 @@
   color: var(--kleur-tekst-zacht);
   font-size: 0.875rem;
 }
+
+.lijst:focus {
+  outline: 0;
+}
+
+.schuif {
+  min-height: 2.75rem;
+  border: 0;
+  border-radius: var(--hoek);
+  background: var(--kleur-accent-zacht);
+  color: var(--kleur-accent);
+  font-weight: 600;
+}
+
+.gaanNiet summary {
+  min-height: 2.75rem;
+  padding: 0.625rem var(--ruimte-m);
+  color: var(--kleur-tekst-zacht);
+  font-weight: 600;
+  cursor: pointer;
+}

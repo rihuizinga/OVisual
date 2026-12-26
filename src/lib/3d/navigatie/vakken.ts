@@ -39,9 +39,12 @@ function binnenvakken(rand: Rand, zet: (ix: number, iz: number) => void): void {
 
 /** Wat er in een vak nog te meten valt: de omtrek van de vloer, en gaten die hier liggen. */
 export interface Randwerk {
-  omtrek: boolean;
-  gaten: Rand[];
+  readonly omtrek: boolean;
+  readonly gaten: readonly Rand[];
 }
+
+/** Verreweg de meeste randvakken hebben alleen een omtrek; die delen dit ene ding. */
+const ALLEEN_OMTREK: Randwerk = { omtrek: true, gaten: [] };
 
 export interface Vak {
   ix: number;
@@ -54,13 +57,17 @@ export interface Vak {
 export function vakkenVan(vlak: Rand, gaten: readonly Rand[]): Vak[] {
   const uit = new Map<number, Vak>();
   binnenvakken(vlak, (ix, iz) => uit.set(sleutel(ix, iz), { ix, iz, rand: null }));
-  randvakken(vlak, (ix, iz) => uit.set(sleutel(ix, iz), { ix, iz, rand: { omtrek: true, gaten: [] } }));
+  randvakken(vlak, (ix, iz) => {
+    const vak = uit.get(sleutel(ix, iz));
+    if (vak) vak.rand = ALLEEN_OMTREK;
+    else uit.set(sleutel(ix, iz), { ix, iz, rand: ALLEEN_OMTREK });
+  });
   for (const gat of gaten) {
     const zet = (ix: number, iz: number) => {
       const vak = uit.get(sleutel(ix, iz));
       if (!vak) return;
-      vak.rand ??= { omtrek: false, gaten: [] };
-      if (vak.rand.gaten.at(-1) !== gat) vak.rand.gaten.push(gat);
+      const { omtrek, gaten: eerder } = vak.rand ?? { omtrek: false, gaten: [] };
+      if (eerder.at(-1) !== gat) vak.rand = { omtrek, gaten: [...eerder, gat] };
     };
     binnenvakken(gat, zet);
     randvakken(gat, zet);

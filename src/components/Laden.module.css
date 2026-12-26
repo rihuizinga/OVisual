@@ -1,0 +1,12 @@
+.kaart {
+  height: 9.5rem;
+  border-radius: var(--hoek);
+  background: var(--kleur-vlak);
+  animation: adem 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes adem {
+  to {
+    opacity: 0.5;
+  }
+}

@@ -14,7 +14,7 @@ export default [
      'Is er weleens iemand betrapt?': 'betrapt',
       'Heel overtuigend geslenterd.': ['stem', 'Dank je. Jaren op geoefend, onder het toeziend oor van dat apparaat.'] }],
     stem: ['neutraal', 'Maandenlang heb ik niks teruggezegd. Nu wel. Zij zegt: plaats het artikel in de tas. En ik zeg: rustig, Truus.', {
-     'Truus?': 'truus', 'Luistert ze?': ['truus', 'Voor geen cent. Maar het lucht op.'] }],
+     'Truus?': 'truus', 'Luistert ze?': 'luister' }],
     truus: ['blij',
       'Een collega vond dat ze een naam moest hebben. Dan word je minder boos. En het werkt! Klanten zeggen nu: Truus heeft weer wat.', {
      'Arme Truus.': 'eindtruus', 'Zou je haar missen?': 'eindmis' }],
@@ -37,6 +37,15 @@ export default [
       { weerzien: 'De mevrouw van de paprika houdt haar groente nu omhoog als ze me ziet. Vanaf de deur al: PAPRIKA!' }],
     eindsoort: ['blij', 'Precies! In dezelfde pan nog wel! Ik ga dat voorstellen. Eén knop: ongeveer ui.',
       { weerzien: 'Het hoofdkantoor wil geen knop die ongeveer ui heet. Ik heb het netjes gevraagd, op papier.' }],
+    luister: ['neutraal', 'Voor geen cent. Maar iemand anders wel.',
+      'Er kwam laatst een man elke dag één citroen kopen, en die zei altijd zachtjes: dank u wel, mevrouw.', {
+     'Tegen het apparaat?': 'citroen', 'Heet ze echt Truus?': 'truus' }],
+    citroen: ['neutraal',
+      "Ja. Ik heb gevraagd of het ging. Hij zei: mijn vrouw had ook zo'n stem. Een beetje streng, en dan aan het eind toch vriendelijk.", {
+     'Komt hij nog voor citroenen?': 'eindcitroen', 'Van wie heeft ze die naam?': 'truus' }],
+    eindcitroen: ['neutraal',
+      'Elke dag. Hij moet er thuis een hele berg van hebben. Ik zet hem altijd bij kassa twee. Daar praat ze het duidelijkst.',
+      { weerzien: 'De man van de citroenen heeft limonade voor ons gemaakt. Een emmer vol. Eén glas heeft hij bij kassa twee gezet.' }],
   }),
 
   gesprek('vakkenvuller',

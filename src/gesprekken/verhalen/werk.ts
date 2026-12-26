@@ -13,7 +13,7 @@ export default [
     ruik: ['blij', 'Altijd. In de lift gaan mensen dichterbij staan. Op vakantie duurt het vijf dagen voor het eraf is, zegt mijn man.', {
      'Er zijn slechtere geuren.': 'beste', 'Wat vindt je man van die werktijden?': 'vrienden' }],
     beste: ['blij', 'Een donker rogge met karwij. Verkoopt voor geen meter. Vier per dag, altijd aan dezelfde vier mensen.', {
-     'En toch blijf je het maken?': 'vier',
+     'En toch blijf je het maken?': 'blijf',
       'Ken je die vier?': ['vier', 'Alle vier. Op naam, op jas en op hoe ze hun kleingeld tellen.'] }],
     jongelui: ['blij', 'Ze kloppen op het raam! Eigenlijk mag het niet. Maar er mislukt altijd wel een bolletje. Dat is dan toevallig.', {
      'Elke nacht toevallig.': ['betaald', 'Elke nacht. Heel onhandig ben ik.'], 'Betalen ze?': 'betaald' }],
@@ -39,6 +39,16 @@ export default [
       { weerzien: 'De broer uit Zweden stond ineens in de winkel. Hij wees naar het rogge en kon even niks zeggen. Ik ook niet.' }],
     eindblijft: ['blij', 'Ik blijf. Ik schrijf er een briefje bij, voortaan. In mijn eigen handschrift. Voor bij het pak.',
       { weerzien: 'Er kwam een brief uit Zweden. Hij ruikt naar rogge, denk ik. Er stond in: het is weer dinsdag.' }],
+    blijf: ['blij', 'Natuurlijk. Mijn man heeft een keer uitgerekend wat het kost.',
+      'Ik heb dat papiertje onder de oven gelegd. Hij stond al jaren scheef.', {
+     'De oven of je man?': 'scheef', 'Voor wie bak je hem dan?': 'vier' }],
+    scheef: ['blij', 'Allebei. Maar die oven staat nu recht.',
+      'En mijn man eet zelf elke avond een snee van dat rogge, met zijn ogen dicht. Dus wie rekent er nou?', {
+     'Dan zijn het er vijf.': 'eindvijfde', 'En die andere vier?': 'vier' }],
+    eindvijfde: ['blij',
+      'Vijf klanten! Dat is een groei van… nou, dat mag hij uitrekenen. Dan heb ik weer een papiertje voor de andere poot.',
+      { weerzien:
+        'Mijn man heeft weer gerekend. Als hij zelf zijn rogge zou betalen, maken we winst. Hij krijgt er nu een spaarkaart voor.' }],
   }),
 
   gesprek('glazenwasser',
@@ -210,5 +220,47 @@ export default [
     eindreden: ['neutraal', 'Dank je. Ik zeg het meestal niet. Meestal zeg ik: ik hou van talen. Dat is ook waar, maar korter.',
       { weerzien:
         'Ik was laatst bij een oudergesprek, voor een meisje. Zij kon zitten kleuren terwijl ik het deed. Toen dacht ik: daarom.' }],
+  }),
+
+  gesprek('eerste-stagedag',
+    { over: 'studie', titel: 'Eerste dag van een stage', leeftijd: ['jong'], aard: ['verlegen',
+      'vriendelijk', 'nuchter'], als: { uur: [6, 11], weekend: false } }, {
+    begin: ['verdrietig', 'Eh, hoi. Is dit te netjes, denk je? Of juist te weinig?', {
+     'Waarvoor moet je netjes zijn?': 'stage', 'Je ziet er goed uit.': 'goed', 'Je hebt je trui binnenstebuiten.': 'trui' }],
+    trui: ['verbaasd', 'Wat? O nee. O NEE. Ik heb zo al bij de bakker gestaan.', {
+     'Beter nu dan straks. Waar ga je heen?': ['stage', 'Dat is waar. Oké. Ademen.'], 'Die bakker heeft wel erger gezien.': 'stage' }],
+    goed: ['blij', 'Echt? Mijn broertje zei dat ik eruitzag als iemand die tapijt komt verkopen.', {
+     'Dan wel goed tapijt.': ['stage', 'Heel hoogpolig, zei hij.'], 'Broertjes tellen niet. Is het voor werk?': 'stage' }],
+    stage: ['neutraal', 'Mijn eerste dag stage, bij een dierenarts. Mbo, niveau drie. Ik heb alles al vier keer in mijn tas gestopt.', {
+     'Waar zie je tegenop?': 'bellen', 'Waarom dierenarts?': 'waarom', 'Wat zit er in die tas?': 'tas' }],
+    bellen: ['verdrietig', 'De telefoon. Dieren gaan wel. Maar iemand aan de lijn die iets wil en dat je dan niet weet wat je moet zeggen.',
+      { 'Zeg: ik vraag het even na.': 'navragen', 'Schrijf een zinnetje op een briefje.': 'briefje' }],
+    waarom: ['blij', 'We hadden een cavia, Beer, en die at niet meer. De assistente ging toen gewoon bij mij op de grond zitten.', {
+     'En dat wil jij ook gaan doen.': 'grond', 'Kwam het goed met Beer?': 'beer' }],
+    tas: ['neutraal', 'Brood, een schort, pleisters, nog meer brood, en een lintroller. Voor de haren. Had ik gelezen.', {
+     'Jij bent beter voorbereid dan de dierenarts.': 'eindtas', 'Waarvoor zijn die pleisters?': 'pleister' }],
+    pleister: ['neutraal', 'Voor mij. Er schijnt daar een poes te zijn die Prinses heet en niemand wil vertellen waarom dat grappig is.', {
+     'Blijf uit de buurt van Prinses.': 'eindprinses', 'Misschien valt ze mee.': 'eindmee' }],
+    navragen: ['verbaasd', 'Mag dat? Gewoon zeggen dat je het niet weet?', {
+     'De besten doen het de hele dag.': ['eindbel', "Echt? Ook die met zo'n witte jas? Dat hadden ze op school mogen zeggen."],
+      'Ja. En dan ook echt navragen.': 'eindbel' }],
+    briefje: ['blij', 'Wacht. Goedemorgen, met de dierenkliniek, met… O nee, nu ben ik mijn eigen naam kwijt.', {
+     'Zet die ook op het briefje.': ['eindbel', 'Slim. Bovenaan. Met een pijl naar mij.'], 'Dan heb je dat vast gehad.': 'eindbel' }],
+    grond: ['blij', 'Ja. Precies dat. Ik zei het nog nooit zo, maar dat is het.', {
+     'Dan komt die telefoon vanzelf.': 'eindgrond', 'Onthoud dat, als het even tegenzit.': 'eindgrond2' }],
+    beer: ['blij', 'Hij is nog vier geworden! Hij had gewoon een te lange tand. En verdriet, zei mijn broertje, maar die zegt zoveel.', {
+     'Dus een goede assistente maakt verschil.': 'grond', 'Jij gaat dat ook goed doen.': 'eindgrond' }],
+    eindtas: ['blij', 'Hihi. Oké. Dank je. Ik neem nog snel een boterham, dan is de tas ook minder zwaar.',
+      { weerzien: 'De lintroller was de hit van de week! Ik mag blijven tot de zomer.' }],
+    eindprinses: ['neutraal', 'Ik ga gewoon heel beleefd tegen haar zijn. Dat werkt bij mijn oma ook.',
+      { weerzien: 'Prinses slaapt nu op mijn schort. Bij niemand anders. De dierenarts zelf durft er niet bij.' }],
+    eindbel: ['blij', 'Oké. Ik vraag het even na. Ik vraag het even na. Dat kan ik wel honderd keer zeggen.',
+      { weerzien: 'Goedemorgen, met de dierenkliniek! Zie je? Gaat nu vanzelf. Ook als ik thuis opneem, helaas.' }],
+    eindgrond: ['blij', 'Dank je. Nu ga ik eerst mijn haar goed doen, want ik voel dat het gek zit. Fijne dag, hè!',
+      { weerzien: 'Ik heb al drie keer op de grond gezeten. Eén keer bij een konijn, twee keer bij een baasje.' }],
+    eindmee: ['blij', 'Dan neem ik iets lekkers voor haar mee. Als ze dan toch bijt, ben ik in elk geval die van de worst.',
+      { weerzien: 'Prinses heeft me gebeten, met die worst nog in haar bek. De dierenarts zei: gefeliciteerd, nu hoor je erbij.' }],
+    eindgrond2: ['blij', 'Als het tegenzit, zit ik op de grond naast de kooi en zeg ik niks. Dat kan ik al sinds mijn vijfde.',
+      { weerzien: 'Het zat tegen, op dag drie. Ik ben naast een kater gaan zitten. Na een uur zei hij mauw. Ik ook.' }],
   }),
 ];

@@ -1,9 +1,9 @@
 import type { Vloersoort } from '../../wereld/typen';
-import { AANTAL_BABBELS, type Ondergrond } from '../klank/mensen';
+import { AANTAL_BABBELS } from '../klank/mensen';
 import { soortklank, type Klanknaam } from '../klank/voorraad';
 import type { Bereik } from '../mix/plaatsing';
 import { SOORTEN } from '../soorten/alle';
-import type { Kanaal, Kortsoort, Stemkleur, Zone } from '../typen';
+import type { Kanaal, Kortsoort, Ondergrond, Schoen, Stemkleur, Weerklank, Zone } from '../typen';
 import { speelKort, type Kist } from './speler';
 
 /** Een korte klank die zichzelf afmaakt. `speel` geeft de duur in seconden. */
@@ -47,19 +47,37 @@ const ONDERGROND: Record<Vloersoort, Ondergrond> = {
 /** Hoe ver je per stap komt. Harder lopen is langere én snellere stappen. */
 export const staplengte = (snelheid: number) => 0.42 + 0.24 * Math.min(6, Math.max(0, snelheid));
 
-export const STAPKLANKEN: readonly Klanknaam[] = [...new Set(Object.values(ONDERGROND))]
-  .flatMap((grond) => [1, 2, 3].map((nr) => `${grond}${nr}` as Klanknaam));
+/** Drie uitvoeringen per ondergrond. */
+const stappenOp = (grond: Ondergrond): Klanknaam[] => [1, 2, 3].map((nr) => `${grond}${nr}` as Klanknaam);
 
-export const stapnaam = (vloer: Vloersoort) => `${ONDERGROND[vloer]}${1 + Math.floor(Math.random() * 3)}` as Klanknaam;
+/** Wat bijna overal ligt; de andere ondergronden rekenen we pas uit als je erop loopt. */
+export const STAPKLANKEN: readonly Klanknaam[] = [...new Set(Object.values(ONDERGROND))].flatMap(stappenOp);
+export const ALLE_STAPKLANKEN: readonly Klanknaam[] = [
+  ...STAPKLANKEN, ...(['asfalt', 'hout', 'gras', 'grind', 'zand', 'sneeuw'] as const).flatMap(stappenOp),
+];
 
-export function voetstapVan(vloer: Vloersoort, snelheid: number): Kortrecept {
-  const naam = stapnaam(vloer);
-  const hard = Math.min(1, 0.55 + snelheid * 0.12);
+/** `laag` is waar de vloer echt van is; zonder laag gaan we af op het soort vloer. */
+export const stapnaam = (vloer: Vloersoort, laag: Ondergrond = ONDERGROND[vloer]) => stappenOp(laag)[Math.floor(Math.random() * 3)]!;
+
+/** Ligt er sneeuw, dan loop je op straat daarop. Perrons blijven schoon. */
+export const opSneeuw = (vloer: Vloersoort | null | undefined, laag: Ondergrond | undefined, { sneeuw = 0 }: Weerklank) =>
+  (vloer === 'straat' && sneeuw > 0.3 ? 'sneeuw' : laag);
+
+/** Hoger klinkt kleiner en harder, lager klinkt zwaarder. */
+export const SCHOENKLANK: Record<Schoen, { tempo: number; volume: number }> = {
+  zool: { tempo: 1, volume: 0.85 }, sneaker: { tempo: 0.88, volume: 0.5 }, hak: { tempo: 1.42, volume: 1 },
+  laars: { tempo: 0.74, volume: 1 },
+};
+
+export function voetstapVan(vloer: Vloersoort, snelheid: number, laag?: Ondergrond, schoen: Schoen = 'zool'): Kortrecept {
+  const naam = stapnaam(vloer, laag);
+  const zool = SCHOENKLANK[schoen];
+  const hard = Math.min(1, 0.55 + snelheid * 0.12) * (zool.volume / SCHOENKLANK.zool.volume);
   return {
     kanaal: 'omgeving', zone: vloer === 'trein' ? 'trein' : 'station', belang: 1.5, bereik: { dichtbij: 2, ver: 20 },
     volume: 0.4 * hard, nodig: [naam],
     speel: (kist, naar, begin) =>
-      speelKort(kist, naam, naar, { begin, tempo: 0.93 + Math.random() * 0.14, volume: 0.85 + Math.random() * 0.15 }),
+      speelKort(kist, naam, naar, { begin, tempo: zool.tempo * (0.93 + Math.random() * 0.14), volume: 0.85 + Math.random() * 0.15 }),
   };
 }
 

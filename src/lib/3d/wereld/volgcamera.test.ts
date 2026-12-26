@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { vrijeAfstand } from './volgcamera';
+import { vrijeAfstand, zoekUitwijk } from './volgcamera';
 
 const open = { dicht: [], hoogtes: (): [number, number] => [-100, 100] };
 const hoofd = { x: 0, y: 1.6, z: 0 };
@@ -7,6 +7,13 @@ const naarZuid = { x: 0, y: 0, z: 1 };
 
 test('zonder obstakels staat de camera waar je hem wilt', () => {
   expect(vrijeAfstand(hoofd, naarZuid, 5, open)).toBe(5);
+});
+
+test('met een lage muur vlak achter je kijkt de camera eroverheen', () => {
+  const muur = { vlak: [[-5, 1], [5, 1], [5, 9], [-5, 9]] as const, van: 0, tot: 2 };
+  const extra = zoekUitwijk(hoofd, { hoek: 0, helling: 0 }, 0, 4.6, { ...open, dicht: [muur] });
+  expect(extra).toBeGreaterThan(0.2);
+  expect(zoekUitwijk(hoofd, { hoek: 0, helling: 0 }, 0, 4.6, open)).toBe(0);
 });
 
 test('een trein achter je houdt de camera tegen', () => {

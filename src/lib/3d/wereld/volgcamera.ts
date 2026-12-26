@@ -35,11 +35,29 @@ export function vrijeAfstand(hoofd: Plaats, richting: Plaats, gewenst: number, {
   return gewenst;
 }
 
+const UITWIJKEN = [0, 0.3, 0.6, 0.9];
+/** Dichterbij dan dit kijk je tegen je eigen achterhoofd aan; dan kan de camera beter omhoog. */
+const RUIM_M = 2.6;
+
+const richtingVan = ({ hoek }: Kijkrichting, helling: number): Plaats =>
+  ({ x: -Math.sin(hoek) * Math.cos(helling), y: Math.sin(helling), z: Math.cos(hoek) * Math.cos(helling) });
+
+/** Hoeveel de camera omhoog moet om genoeg ruimte te hebben, zoals op een trap met een muur achter je. */
+export function zoekUitwijk(hoofd: Plaats, kijk: Kijkrichting, helling: number, gewenst: number, omgeving: Omgeving): number {
+  let [beste, meest] = [0, -1];
+  for (const extra of UITWIJKEN) {
+    const vrij = vrijeAfstand(hoofd, richtingVan(kijk, helling + extra), gewenst, omgeving);
+    if (vrij >= Math.min(gewenst, RUIM_M)) return extra;
+    if (vrij > meest + 0.2) [beste, meest] = [extra, vrij];
+  }
+  return beste;
+}
+
 /** Camera die soepel achter je aan komt en dichterbij kruipt als er iets in de weg staat. */
 export function maakVolgcamera(camera: THREE.PerspectiveCamera) {
   const hoofd = new THREE.Vector3();
-  const richting = new THREE.Vector3();
   let afstand = 0;
+  let uitwijk = 0;
   let eerste = true;
 
   return {
@@ -52,13 +70,16 @@ export function maakVolgcamera(camera: THREE.PerspectiveCamera) {
       // Hoogte volgt trager dan de plek: zo stuitert het beeld niet op een trap.
       const mee = eerste ? 1 : 1 - Math.exp(-sec * 14);
       hoofd.set(doel.x, eerste ? doel.y : hoofd.y + (doel.y - hoofd.y) * mee, doel.z);
-      const helling = kijkhoek(zoom, kijk.helling);
-      richting.set(-Math.sin(kijk.hoek) * Math.cos(helling), Math.sin(helling), Math.cos(kijk.hoek) * Math.cos(helling));
       const gewenst = zoom < EIGEN_OGEN_M ? 0 : cameraAfstand(zoom);
+      const eigen = kijkhoek(zoom, kijk.helling);
+      const omhoog = zoekUitwijk(hoofd, kijk, eigen, gewenst, omgeving);
+      uitwijk = eerste ? omhoog : uitwijk + (omhoog - uitwijk) * (1 - Math.exp(-sec * 4));
+      const helling = eigen + uitwijk;
+      const richting = richtingVan(kijk, helling);
       const vrij = vrijeAfstand(hoofd, richting, gewenst, omgeving);
       // Naar voren gaat direct, anders zie je even door de muur.
       afstand = eerste || vrij < afstand ? vrij : afstand + (vrij - afstand) * (1 - Math.exp(-sec * 5));
-      camera.position.copy(hoofd).addScaledVector(richting, afstand);
+      camera.position.set(hoofd.x + richting.x * afstand, hoofd.y + richting.y * afstand, hoofd.z + richting.z * afstand);
       camera.rotation.set(-helling, -kijk.hoek, 0, 'YXZ');
       eerste = false;
     },

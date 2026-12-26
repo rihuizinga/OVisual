@@ -46,8 +46,9 @@ export class Oppervlak {
     rand: (u: number) => readonly [number, number],
     y: number,
     midden: (u: number) => number = () => 0,
-    tint = 1,
+    tint: number | readonly [links: number, rechts: number] = 1,
   ) {
+    const [links, rechts] = typeof tint === 'number' ? [tint, tint] : tint;
     for (let i = 1; i < us.length; i++) {
       const [u0, u1] = [us[i - 1]!, us[i]!];
       const [[l0, r0], [l1, r1], m0, m1] = [rand(u0), rand(u1), midden(u0), midden(u1)];
@@ -64,7 +65,7 @@ export class Oppervlak {
           [r1 - m1, u1],
           [r0 - m0, u0],
         ],
-        [tint, tint, tint, tint],
+        [links, links, rechts, rechts],
       );
     }
   }

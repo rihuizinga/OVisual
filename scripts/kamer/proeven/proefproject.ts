@@ -69,7 +69,7 @@ export function maakProefproject() {
     },
     schrijf: (pad: string, inhoud: string) => schrijf(join(werkmap, pad), inhoud),
     schrijfHoofd: (pad: string, inhoud: string) => schrijf(join(project, pad), inhoud),
-    kamer: () => maakVerzamelaar(project, join(wortel, 'logs'), project),
+    kamer: (budget?: number) => maakVerzamelaar(project, join(wortel, 'logs'), project, budget),
     ruimOp: () => rmSync(wortel, { recursive: true, force: true }),
   };
 }

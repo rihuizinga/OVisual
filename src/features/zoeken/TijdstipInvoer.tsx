@@ -32,7 +32,13 @@ export function TijdstipInvoer({ formulier, fout, onWijzig, onNu }: Props) {
         ))}
       </div>
       <div className={styles.velden}>
-        <input type="date" aria-label="Datum" value={formulier.datum} onChange={(event) => onWijzig({ datum: event.target.value })} />
+        <input
+          type="date"
+          aria-label="Datum"
+          aria-invalid={Boolean(fout)}
+          value={formulier.datum}
+          onChange={(event) => onWijzig({ datum: event.target.value })}
+        />
         <input type="time" aria-label="Tijd" value={formulier.tijd} onChange={(event) => onWijzig({ tijd: event.target.value })} />
         <button type="button" onClick={onNu}>Nu</button>
       </div>

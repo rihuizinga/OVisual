@@ -6,13 +6,14 @@ import type { Plaats, Werelddeel } from '../wereld/typen';
 import type { Bediening } from './bediening/bediening';
 import { bouwBediening } from './bediening/bouwBediening';
 import type { GeladenTrein } from './bouwTrein';
+import { maakDetail } from './dichtbij';
 import type { Deurdienst } from './deurdienst';
 import { kiesConducteursdeur, maakDeuren, type Conducteursdeur, type Deurstaat } from './deurplekken';
 import { maakLoopdeel, TREINSTELSEL, wereldstelsel, type Loopdeel } from './loopvlakken';
 import { bouwDelen } from './vorm/bouwDelen';
 import { MAX_DEUREN } from './vorm/shaders';
 import { Spoorbocht, type TreinPlek } from './vorm/spoorbocht';
-import { DICHTBIJ_M, maakStoelen } from './vorm/stoelen';
+import { maakStoelen } from './vorm/stoelen';
 
 export type Kant = 1 | -1 | null;
 
@@ -68,20 +69,6 @@ export interface Treinwereld extends Werelddeel, Loopdeel {
   bijZitten: Bediening['bijZitten'];
 }
 
-/** Laat detail alleen zien waar je dichtbij staat. */
-function maakDetail(bocht: Spoorbocht, lengte: number, klein: THREE.Object3D[], stoelen: ReturnType<typeof maakStoelen>) {
-  let vorige: number | null | undefined;
-  return (ik: Plaats) => {
-    const { langs, opzij } = bocht.naarTrein(ik);
-    const vanTrein = Math.hypot(Math.max(0, -langs, langs - lengte), opzij);
-    const hier = vanTrein < DICHTBIJ_M ? langs : null;
-    if (vorige !== undefined && (hier === null ? vorige === null : vorige !== null && Math.abs(hier - vorige) < 2)) return;
-    vorige = hier;
-    stoelen.verdeel(hier);
-    for (const deel of klein) deel.visible = hier !== null;
-  };
-}
-
 /** Bouwt alle onderdelen en houdt ze samen op hun plek langs het spoor. */
 function maakLichaam(trein: GeladenTrein, naam: string, basis: number) {
   const { lengte } = trein;
@@ -107,10 +94,10 @@ function maakLichaam(trein: GeladenTrein, naam: string, basis: number) {
     deel.geometry.boundingSphere = bol;
   }
   return {
-    groep, bocht, indeling, zetScherm, eigenDeur, buiging, cabines, coupe, bol, klein: delen.klein,
+    groep, bocht, indeling, zetScherm, eigenDeur, buiging, cabines, coupe, bol,
     deurbeeld: { deuren: buiging.deuren, lampen: delen.deurlampen, perron: buiging.perronkant },
     richting: buiging.richting,
-    toonDetail: maakDetail(bocht, lengte, [delen.klein, delen.schermen], stoelen),
+    detail: maakDetail(bocht, lengte, [delen.klein, delen.schermen], stoelen.verdeel),
     /** `plekOp` loopt van de neus naar achter. */
     leg(plekOp: (langs: number) => PadPlek) {
       bocht.leg(plekOp, basis + SPOOR_Y);
@@ -173,6 +160,7 @@ function voegBedieningToe(
   });
   for (const beeld of [bediening.beeld, bediening.water]) beeld.geometry.boundingSphere = lichaam.bol;
   lichaam.groep.add(bediening.beeld, bediening.water);
+  lichaam.detail.voegToe(bediening.beeld);
   return bediening;
 }
 
@@ -233,8 +221,7 @@ export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, n
     ververs(sec, ik) {
       deuren.stap(sec);
       bediening.stap(sec, ik);
-      lichaam.toonDetail(ik);
-      bediening.beeld.visible = lichaam.klein.visible;
+      lichaam.detail.toon(ik);
     },
     opruimen() {
       bediening.opruimen();

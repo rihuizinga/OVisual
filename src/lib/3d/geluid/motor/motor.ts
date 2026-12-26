@@ -1,5 +1,5 @@
 import type { Plaats } from '../../wereld/typen';
-import { babbelVan, kortVan, maakPassen, STAPKLANKEN, voetstapVan } from '../bron/kort';
+import { babbelVan, kortVan, maakPassen, opSneeuw, STAPKLANKEN, voetstapVan } from '../bron/kort';
 import { speelKort, type Kist } from '../bron/speler';
 import { klankenVan, maakVoorraad, type Aanvoer, type Klanknaam } from '../klank/voorraad';
 import { maakMengtafel } from '../mix/mengtafel';
@@ -7,6 +7,7 @@ import { begrens, type Oor } from '../mix/plaatsing';
 import type { Kanaal, Kortsoort, Loopklank, Lusbron, Ruimte, Stemkleur, Treinbron, Weerklank, Zone } from '../typen';
 import { maakDoorlopend, meetLus, meetTrein } from './doorlopend';
 import { maakRails } from './rails';
+import { maakSprekers, type Gesproken } from '../stem/sprekers';
 import { maakKorteKlanken } from './korteklanken';
 
 /** Alles wat klinkt, los van de geluidskaart. Zo kun je de wereld vullen voordat het geluid aan mag. */
@@ -43,9 +44,11 @@ function weerbronnen(wereld: Klankwereld, hoogte: () => number): Lusbron[] {
   return [
     { soort: 'wind', sterkte: () => begrens(wereld.weer.wind / 16 + begrens(hoogte() / 250, 0, 0.45), 0, 1) },
     { soort: 'regen', sterkte: () => begrens(wereld.weer.regen, 0, 1) },
+    { soort: 'hagel', sterkte: () => begrens(wereld.weer.hagel ?? 0, 0, 1) },
     {
       soort: 'vogels',
-      sterkte: () => begrens(wereld.weer.daglicht, 0, 1) * begrens(1 - wereld.weer.regen * 1.5, 0, 1) * laagbij(hoogte()),
+      sterkte: () => begrens(wereld.weer.daglicht, 0, 1)
+        * begrens(1 - (wereld.weer.regen + (wereld.weer.hagel ?? 0)) * 1.5, 0, 1) * laagbij(hoogte()),
     },
   ];
 }
@@ -57,14 +60,15 @@ export function maakMotor(ctx: BaseAudioContext, wereld: Klankwereld, aanvoer: A
   const tafel = maakMengtafel(ctx);
   const kort = maakKorteKlanken(kist, tafel);
   const lussen = maakDoorlopend(kist, (zone) => tafel.ingang('omgeving', zone));
+  const sprekers = maakSprekers(ctx, tafel);
   const pas = maakPassen();
   const rails = maakRails(wereld);
   let oor: Oor = { plek: { x: 0, y: 0, z: 0 }, hoek: 0 };
   let over = STAP_S;
   const weer = weerbronnen(wereld, () => Math.max(0, oor.plek.y));
 
-  function voetstap(vloer = wereld.loop.vloer, snelheid = wereld.loop.snelheid) {
-    if (vloer) kort.speel(voetstapVan(vloer, snelheid), oor, oor.plek);
+  function voetstap(vloer = wereld.loop.vloer, snelheid = wereld.loop.snelheid, laag = wereld.loop.laag, schoen = wereld.loop.schoen) {
+    if (vloer) kort.speel(voetstapVan(vloer, snelheid, opSneeuw(vloer, laag, wereld.weer), schoen), oor, oor.plek);
   }
   const eigenKoffer: Lusbron = {
     soort: 'koffer', plek: () => oor.plek, sterkte: () => (wereld.loop.koffer && wereld.loop.vloer ? wereld.loop.snelheid : 0),
@@ -75,6 +79,8 @@ export function maakMotor(ctx: BaseAudioContext, wereld: Klankwereld, aanvoer: A
       oor = { plek: ik, hoek: kijkhoek };
       kist.voorraad.werk();
       kort.ververs(oor);
+      sprekers.ververs(oor);
+      tafel.zetPraten(sprekers.dichtbij(oor));
       if (wereld.loop.vloer && pas(sec, wereld.loop.snelheid)) voetstap();
       over += sec;
       if (over < STAP_S) return;
@@ -96,8 +102,11 @@ export function maakMotor(ctx: BaseAudioContext, wereld: Klankwereld, aanvoer: A
     zetVolumes(volumes: Record<Kanaal, number>, stil: boolean, omroep: boolean) {
       tafel.zetVolumes(volumes, stil, omroep, ctx.currentTime);
     },
+    ctx,
+    /** Een ingesproken zin; geeft terug hoe je hem afbreekt. */
+    spreek: (zin: Gesproken) => sprekers.spreek(zin, oor),
     /** Voor de proefbank en tests. */
-    bezig: () => ({ lussen: lussen.bezig(), kort: kort.bezig(ctx.currentTime), bytes: kist.voorraad.bytes() }),
+    bezig: () => ({ lussen: lussen.bezig(), kort: kort.bezig(ctx.currentTime), stemmen: sprekers.bezig(), bytes: kist.voorraad.bytes() }),
   };
 }
 

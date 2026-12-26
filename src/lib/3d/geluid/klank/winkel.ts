@@ -131,3 +131,28 @@ export function winkeldeur(rate: number, zaad: number): Golf {
     return zucht(wit) * zacht(0, 0.25, t) * zacht(eind, eind - 0.35, t) * 0.7 + rubber(wit) * slag(t - eind, 0.045) * 1.6;
   }), rate, 0.33);
 }
+
+/** Glazen deur van een koelvitrine: het rubber laat los en de koude lucht komt eruit. */
+export function koeldeur(rate: number, zaad: number): Golf {
+  const toeval = maakToeval(370 + zaad);
+  const ruis = witteRuis(toeval);
+  const [rubber, kou, klap] = [band(420 * rond(toeval), rate, 1.6), band(1500, rate, 0.6), band(160, rate, 1.2)];
+  const dicht = 0.95 * rond(toeval, 0.08);
+  return opPiek(maakGolf(1.3, rate, (t) => {
+    const wit = ruis();
+    return rubber(wit) * slag(t, 0.04) * 1.4 + kou(wit) * zacht(0.02, 0.2, t) * zacht(dicht, 0.4, t) * 0.25
+      + (klap(wit) * 2 + rubber(wit)) * slag(t - dicht, 0.045);
+  }), rate, 0.36);
+}
+
+/** Betaald: twee vriendelijke tonen omhoog. Eigen wijsje, niet dat van een winkelketen. */
+export function betaald(rate: number): Golf {
+  const toon = (hz: number, u: number) => (u < 0 ? 0 : (sinus(hz, u) + 0.15 * sinus(hz * 2, u)) * slag(u, 0.12));
+  return opPiek(maakGolf(0.6, rate, (t) => (toon(1174.66, t) + toon(1567.98, t - 0.12)) * zacht(0.6, 0.5, t)), rate, 0.33);
+}
+
+/** Dit lukt niet: twee lage, korte tonen. */
+export function mislukt(rate: number): Golf {
+  const toon = (u: number) => (sinus(311, u) + 0.3 * sinus(933, u)) * zacht(0, 0.008, u) * zacht(0.15, 0.12, u);
+  return opPiek(maakGolf(0.42, rate, (t) => toon(t) + (t > 0.22 ? toon(t - 0.22) : 0)), rate, 0.33);
+}

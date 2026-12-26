@@ -70,8 +70,7 @@ function zadelvorm([, hoog, vooruit]: Fietspunt, rond: number) {
 
 function bouwZadel(b: Bouwsel, soort: Fietssoort, fijn: Fijnheid) {
   const [, hoog, vooruit] = soort.zadel;
-  if (fijn === 0) b.doos([0, hoog - 0.025, vooruit - 0.02], [0.12, 0.05, 0.26], 'leer');
-  else b.vorm(zadelvorm(soort.zadel, fijn === 1 ? 6 : 20), 'leer');
+  b.vorm(zadelvorm(soort.zadel, fijn === 1 ? 6 : 20), 'leer');
   if (fijn < 2) return;
   // Veren onder het zadel.
   for (const kant of [-1, 1]) {
@@ -99,10 +98,9 @@ function bouwDrager(b: Bouwsel, soort: Fietssoort, fijn: Fijnheid) {
   const [, h, v] = achteras(soort);
   const top = Math.max(h * 2 + 0.06, 0.62);
   const [voor, achter] = [v + 0.2, v - 0.3];
-  const dik = fijn === 0 ? 0.008 : 0.006;
+  const dik = 0.006;
   const zijden = fijn === 2 ? 7 : 3;
   for (const kant of [-0.065, 0.065]) b.buis([kant, top, voor], [kant, top, achter], dik, 'zwart', zijden);
-  if (fijn === 0) return b.buis([0.07, h, v], [0.065, top, v - 0.05], dik, 'zwart', 3);
   for (const plek of [voor, (voor + achter) / 2, achter]) b.buis([-0.065, top, plek], [0.065, top, plek], dik, 'zwart', zijden);
   for (const kant of [-1, 1]) b.buis([kant * 0.072, h, v], [kant * 0.065, top, v - 0.08], dik * 0.9, 'zwart', zijden);
   if (fijn === 1) return;
@@ -130,7 +128,6 @@ function bouwAandrijving(b: Bouwsel, soort: Fietssoort, fijn: Fijnheid) {
     b.vorm(kast, 'zwart');
     return;
   }
-  if (fijn === 0) return;
   b.schijf([0.05, th, tv], 0.085, 0.004, 'chroom', 24);
   b.schijf([0.05, ah, av], 0.036, 0.008, 'chroom', 12);
   b.buis([0.05, th + 0.085, tv], [0.05, ah + 0.036, av], 0.0045, 'zwart', 4);
@@ -152,7 +149,7 @@ function bouwJasbeschermer(b: Bouwsel, soort: Fietssoort) {
 
 /** Alles wat vastzit aan het frame. */
 export function bouwFrame(b: Bouwsel, soort: Fietssoort, fijn: Fijnheid) {
-  const z = fijn === 2 ? 12 : fijn === 1 ? 5 : 3;
+  const z = fijn === 2 ? 12 : 5;
   const { trapas, zadel, balhoofd: [onder, boven] } = soort;
   const richting = tussen(trapas, zadel, 0.72);
   b.buis(trapas, richting, BUIS, 'lak', z);
@@ -169,11 +166,10 @@ export function bouwFrame(b: Bouwsel, soort: Fietssoort, fijn: Fijnheid) {
     // Het witte uiteinde maakt je van achteren beter zichtbaar.
     bouwSpatbord(b, achteras(soort), straal, [-122, -92], fijn, 'wit');
   }
-  if (soort.jasbeschermer && fijn > 0) bouwJasbeschermer(b, soort);
+  if (soort.jasbeschermer) bouwJasbeschermer(b, soort);
   const [, ah, av] = achteras(soort);
   const achterlicht: Fietspunt = soort.drager ? [0, Math.max(ah * 2 + 0.03, 0.59), av - 0.315] : [0, 0.8, soort.zadel[2] - 0.06];
   b.doos(achterlicht, [0.075, 0.035, 0.02], 'achterlicht');
-  if (fijn === 0) return;
   b.schijf(trapas, 0.026, 0.085, 'chroom', fijn === 2 ? 16 : 8);
   if (fijn === 1) return;
   // Ringslot: een halve beugel om het achterwiel, vlak onder de zadelbuis.

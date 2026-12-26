@@ -6,6 +6,8 @@ export interface Tasding {
   product: string;
   /** Happen of slokken die er nog in zitten. */
   over: number;
+  /** Suiker erin gedaan. */
+  suiker?: true;
 }
 
 export interface Tasinhoud {
@@ -22,9 +24,10 @@ const isGetal = (waarde: unknown): waarde is number => typeof waarde === 'number
 
 function leesDing(waarde: unknown): Tasding | null {
   if (typeof waarde !== 'object' || waarde === null) return null;
-  const { id, product: naam, over } = waarde as Record<string, unknown>;
+  const { id, product: naam, over, suiker } = waarde as Record<string, unknown>;
   const soort = typeof naam === 'string' ? zoekProduct(naam) : null;
-  return soort && isGetal(id) && isGetal(over) ? { id, product: soort.id, over: Math.min(over, soort.happen) } : null;
+  if (!soort || !isGetal(id) || !isGetal(over)) return null;
+  return { id, product: soort.id, over: Math.min(over, soort.happen), ...(suiker === true && { suiker }) };
 }
 
 /** Leest een bewaarde tas. Wat niet klopt valt weg; de rest blijft. */
@@ -73,6 +76,8 @@ export function maakTas(begin: Tasinhoud = LEGE_TAS, bijWijziging?: (tas: Tasinh
       zet({ dingen: zonder(id), afval: afval ? [...tas.afval, afval].slice(-MEESTE_AFVAL) : tas.afval });
       return { op: true, afval };
     },
+    /** Suiker in iets warms te drinken. */
+    zoet: (id: number) => zet({ ...tas, dingen: tas.dingen.map((ding) => (ding.id === id ? { ...ding, suiker: true } : ding)) }),
     /** Weggeven; geeft het product terug voor wie het krijgt. */
     geefWeg(id: number): string | null {
       const ding = zoek(id);
@@ -95,7 +100,8 @@ export type Tas = ReturnType<typeof maakTas>;
 /** Hoe vol het nog is, van 0 tot 1; zo krimpt het in je hand. */
 export const deelOver = ({ product: id, over }: Tasding) => over / product(id).happen;
 
-export function hapnaam({ product: id }: Tasding): string {
-  const { manier, naam } = product(id);
+export function hapnaam({ product: id, suiker }: Tasding): string {
+  const { manier, naam: gewoon } = product(id);
+  const naam = suiker ? `${gewoon} met suiker` : gewoon;
   return manier === 'drinken' ? `Slok ${naam}` : manier === 'eten' ? `Hap ${naam}` : metHoofdletter(naam);
 }

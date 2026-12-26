@@ -23,7 +23,8 @@ export function maakFunctiemeter(project: string) {
     return new Meter({ cwd: project, overrideConfigFile: true, overrideConfig, ignore: false });
   }
   return async (bestand: string, inhoud: string): Promise<Vondst[]> => {
-    if (/\.test\.tsx?$/.test(bestand)) return [];
+    // In een bestand dat korter is dan de grens, past geen te lange functie.
+    if (/\.test\.tsx?$/.test(bestand) || inhoud.split('\n').length <= MAX_FUNCTIE) return [];
     const [uitslag] = await (await (meter ??= laad())).lintText(inhoud, { filePath: join(project, bestand) });
     return (uitslag?.messages ?? [])
       .filter(({ ruleId }) => ruleId === 'max-lines-per-function')

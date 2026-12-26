@@ -1,5 +1,6 @@
 import { bepaalSfeer } from '@/lib/3d/licht/sfeer';
 import { maakToneel } from '@/lib/3d/omgeving/toneel';
+import type { PadPlek } from '@/lib/3d/spoor/spoorpad';
 import { zonnestand } from '@/lib/zon';
 import type { Stopmoment, TreinOpPerron, Weer } from '@/services/ov/types';
 import type { Baan } from './baan';
@@ -17,14 +18,43 @@ export interface Rit {
   trein: TreinOpPerron | null;
 }
 
+/** Zet eerst de trein op zijn plek en houdt dan de camera erbij, buiten bij de neus of binnen op je stoel. */
+function maakBeeldvoerder(
+  kijker: ReturnType<typeof maakMeekijker>, eigen: ReturnType<typeof maakEigenTrein>,
+  plekOp: (langs: number) => PadPlek, midden: () => number,
+) {
+  let uitzicht: Uitzicht = 'naast';
+  const stoel = () => (uitzicht === 'raam' ? eigen.raamplek() : null);
+  // In een bocht ligt je bak niet in het verlengde van de neus; op je stoel volgt de camera daarom die bak.
+  const anker = () => {
+    const plek = stoel();
+    return (plek && eigen.plekIn(plek.langs)) ?? plekOp(midden() + eigen.lengte() / 2);
+  };
+  function kijk() {
+    eigen.zetOp(plekOp, midden());
+    kijker.zet(uitzicht, anker(), eigen.lengte(), stoel());
+  }
+  return {
+    kijk,
+    kijkNaar(nieuw: Uitzicht) {
+      uitzicht = nieuw;
+      kijk();
+    },
+    volg() {
+      eigen.zetOp(plekOp, midden());
+      kijker.volg(anker());
+    },
+  };
+}
+
 /** Bouwt de rit op en laat de trein rijden tot `opruimen`. */
 export function maakRit3d(canvas: HTMLCanvasElement, { baan, stopmomenten, trein }: Rit, opMelding: (melding: Ritmelding) => void) {
   const stops = stopmomenten.map((stop, i) => ({ stop, naam: stop.halte, langs: baan.stops[i]!, tijd: Date.parse(stop.verwacht) }));
   const stil = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const verloop = maakRitverloop(stops, Date.now());
-  let uitzicht: Uitzicht = 'naast';
   let gestopt = false;
   let vorigeMelding = 0;
+  let vorigBeeld = Date.now();
   let bijBeeld = () => {};
 
   const toneel = maakToneel(canvas, { bijBeeld: () => bijBeeld(), beweegt: () => false });
@@ -34,33 +64,34 @@ export function maakRit3d(canvas: HTMLCanvasElement, { baan, stopmomenten, trein
     toneel, baan, stations, begin: verloop.langs(), bijVerschuiving: kijker.verschuif,
   });
   const eigen = maakEigenTrein(toneel.scene);
-  const neus = () => landschap.plekOp(verloop.langs() + eigen.lengte() / 2);
-  const kijk = () => kijker.zet(uitzicht, neus(), eigen.lengte());
+  const beeldvoerder = maakBeeldvoerder(kijker, eigen, (langs) => landschap.plekOp(langs), verloop.langs);
 
   bijBeeld = () => {
     const nu = Date.now();
     verloop.stap(nu);
     landschap.zorgVoor(verloop.langs());
-    eigen.zetOp(landschap.plekOp, verloop.langs());
-    kijker.volg(neus());
+    beeldvoerder.volg();
+    eigen.ververs(Math.min(0.1, (nu - vorigBeeld) / 1000), toneel.camera.position);
+    vorigBeeld = nu;
     landschap.ververs();
     if (nu - vorigeMelding > MELD_ELKE_MS) {
       vorigeMelding = nu;
-      opMelding(verloop.melding(nu));
+      const melding = verloop.melding(nu);
+      eigen.toonHalte(melding.volgende?.naam);
+      opMelding(melding);
     }
     if (!stil && !gestopt) toneel.vraagBeeld();
   };
 
-  kijk();
+  beeldvoerder.kijk();
   // Zonder tekening van NS rijd je mee zonder zichtbare trein.
-  if (trein) eigen.laad(trein).then((gelukt) => gelukt && kijk(), () => {});
+  if (trein) eigen.laad(trein).then((gelukt) => gelukt && beeldvoerder.kijk(), () => {});
   const rustig = stil ? setInterval(toneel.vraagBeeld, 1000) : undefined;
 
   return {
     kijkNaar(nieuw: Uitzicht) {
-      uitzicht = nieuw;
       stations.toonKappen(nieuw !== 'boven');
-      kijk();
+      beeldvoerder.kijkNaar(nieuw);
     },
     zetMeting: verloop.zetMeting,
     zetMoment(moment: number, weer: Weer | null) {

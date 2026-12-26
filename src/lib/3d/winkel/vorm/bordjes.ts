@@ -45,7 +45,7 @@ export const affiche = (vel: Vel, nummer: number, producten: CanvasImageSource, 
     vak(stift, verloop(stift, [0, 0, 0, h], meng(vlak, 0.18), vlak, meng(vlak, -0.18)), 0, 0, b, h);
     bol(stift, meng(vlak, 0.35), b * 0.5, h * 0.6, b * 0.4);
     const { maat, vorm } = product(AANBIEDINGEN[nummer]!.id);
-    const verhouding = vorm === 'broodje' ? maat[0] / maat[1] : vorm === 'fles' ? 0.5 : 0.62;
+    const verhouding = vorm === 'broodje' || vorm === 'croissant' ? maat[0] / maat[1] : vorm === 'fles' ? 0.5 : 0.62;
     const [w, hoog] = verhouding > 1 ? [b * 0.72, (b * 0.72) / verhouding] : [h * 0.44 * verhouding, h * 0.44];
     const canvas = producten as HTMLCanvasElement;
     const [u, v, cb, ch] = plek;
@@ -94,28 +94,9 @@ export const hout = (vel: Vel, overeind = false): Beeld => vel.beeld(`hout ${ove
   }
 });
 
-/** Donkere houten vloer, drie planken per vak. */
-export const planken = (vel: Vel, soort: number): Beeld => vel.beeld(`planken ${soort}`, 192, 192, (stift, b, h) => {
-  for (let i = 0; i < 3; i++) {
-    const y = (i * h) / 3;
-    vak(stift, ['#a07a54', '#94704c', '#a9835c', '#8c6946'][(i + soort * 2) % 4]!, 0, y, b, h / 3);
-    for (let k = 0; k < 14; k++) {
-      const op = y + ((k * 29 + soort * 13 + i * 7) % 62) + 1;
-      vak(stift, k % 3 ? 'rgba(70,40,18,0.12)' : 'rgba(255,225,185,0.1)', 0, op, b, 1 + (k % 2));
-    }
-    vak(stift, 'rgba(40,24,12,0.55)', 0, y, b, 1.5);
-    vak(stift, 'rgba(40,24,12,0.45)', ((i * 2 + soort) % 3) * (b / 3) + 6, y, 1.5, h / 3);
-  }
-});
-
-/** Grote grijze tegel met fijne spikkels en een voeg. */
-export const tegel = (vel: Vel, soort: number): Beeld => vel.beeld(`tegel ${soort}`, 128, 128, (stift, b, h) => {
-  vak(stift, ['#c9c7c1', '#c4c2bd', '#cdcbc5'][soort]!, 0, 0, b, h);
-  for (let i = 0; i < 260; i++) {
-    const [x, y] = [(i * 37 + soort * 11) % b, (i * 61 + i * i * 7) % h];
-    vak(stift, i % 2 ? 'rgba(90,88,84,0.16)' : 'rgba(255,255,255,0.28)', x, y, 1.6, 1.6);
-  }
-  stift.strokeStyle = 'rgba(95,93,90,0.75)';
-  stift.lineWidth = 2.5;
-  stift.strokeRect(1, 1, b - 2, h - 2);
-});
+/** Elk meubel krijgt een ander stuk van de plank, zodat de nerf nergens hetzelfde loopt. */
+export function eigenHout(vel: Vel, { x, z }: { x: number; z: number }, overeind = false): Beeld {
+  const [u, v, b, h] = hout(vel, overeind);
+  const deel = (getal: number) => Math.abs(getal) % 1;
+  return [u + b * 0.35 * deel(x * 3.7 + z * 1.3), v + h * 0.35 * deel(x * 1.9 + z * 5.3 + 0.4), b * 0.65, h * 0.65];
+}

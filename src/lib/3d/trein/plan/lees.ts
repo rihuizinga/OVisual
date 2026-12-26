@@ -14,6 +14,8 @@ export interface Rechthoek {
   x1: number;
   y0: number;
   y1: number;
+  /** Midden van de dwarsregel onder een klapraampje. */
+  regel?: number;
 }
 
 /** NS tekent glas in neutraal lichtgrijs; bovendeks iets lichter dan beneden. */
@@ -57,7 +59,7 @@ export function vindRuiten({ width, height, data }: Pixels): Rechthoek[] {
     if (breed < 5 || hoog < 3 || aantal < 0.7 * breed * hoog) continue;
     const boven = vlekken.find(({ x0, x1, y1 }) =>
       Math.abs(x0 - vlek.x0) < 3 && Math.abs(x1 - vlek.x1) < 3 && vlek.y0 - y1 >= 0 && vlek.y0 - y1 < 5);
-    if (boven) boven.y1 = vlek.y1;
+    if (boven) Object.assign(boven, { regel: (boven.y1 + vlek.y0) / 2, y1: vlek.y1 });
     else vlekken.push(vlek);
   }
   return vlekken.filter(({ y0, y1 }) => y1 - y0 >= 8).sort((a, b) => a.x0 - b.x0);
@@ -96,12 +98,15 @@ export function leesZijkant(ruiten: readonly Rechthoek[], breedte: number, hoogt
   const vanReizigers = ruiten.filter(({ x0, x1, y0 }) =>
     m(x0) > soort.cabine - 0.1 && m(x1) < lengte - soort.cabine + 0.1 && m(hoogte - y0) < hoogst);
   const deuren = vindDeuren(vanReizigers, soort.enkel);
-  const naarVlak = ({ x0, x1, y0, y1 }: Rechthoek): Raam => ({ van: m(x0), tot: m(x1), onder: m(hoogte - y1), boven: m(hoogte - y0) });
+  const naarVlak = ({ x0, x1, y0, y1, regel }: Rechthoek): Raam => ({
+    van: m(x0), tot: m(x1), onder: m(hoogte - y1), boven: m(hoogte - y0), ...(regel !== undefined && { regel: m(hoogte - regel) }),
+  });
   const inDeur = new Set(deuren.flatMap((deur) => deur.ruiten));
   return {
     ramen: vanReizigers.filter((ruit) => !inDeur.has(ruit)).map(naarVlak),
-    deuren: deuren.map(({ x0, x1 }) => ({
+    deuren: deuren.map(({ x0, x1, ruiten: inBlad }) => ({
       van: m(x0), tot: m(x1), onder: soort.vloer, boven: soort.deurtop, bladen: soort.enkel ? 1 : 2,
+      ruiten: inBlad.map(naarVlak),
     })),
   };
 }

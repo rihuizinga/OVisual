@@ -80,7 +80,7 @@ export default [
       { 'En als het geweldig is?': 'geweldig', 'Wat neemt u mee?': 'tas' }],
     albert: ['neutraal', 'Albert en Mia, van hiernaast. Mia durft niet.',
       'Ze zegt dat ze last heeft van haar heup, maar ik ken die heup. Dat is dezelfde als die van mij was.', {
-     'Neem haar mee.': 'mia', 'U was ook bang.': 'mia' }],
+     'Neem haar mee.': 'mia', 'U was ook bang.': 'bang' }],
     geweldig: ['verdrietig',
       'Dan ga ik een beetje boos op hem worden. En dan meteen niet meer. Zo gaat dat steeds, met iemand die er niet is.', {
      'Dat mag best, boos.': 'eindboos', 'Vertel het hem, daar.': 'eindstrand' }],
@@ -99,6 +99,14 @@ export default [
       { weerzien: 'Mia is geweest! Tot aan de zee, met die heup. Op de terugweg heeft zij een ander gewezen waar het perron was.' }],
     eindoverstap: ['blij', 'Die heb ik onderstreept. Voor haar. En erbij gezet: anders de volgende. Met uw groeten.',
       { weerzien: 'Wij hebben de overstap gemist, Mia en ik. Expres! Er was een bankje in de zon. Anders de volgende, zei ze.' }],
+    bang: ['neutraal', 'Ja, u hebt me gezien, toen. Met dat lijstje. Weet u wat ik heb gedaan?',
+      'Ik heb dat lijstje aan Mia gegeven. Met alle onderstrepingen.', { 'Wat deed ze ermee?': 'lijst', 'En gaat u nu samen?': 'mia' }],
+    lijst: ['blij', 'Ze heeft het gelezen met haar jas aan. En toen zei ze: jij was dus ook niet zo flink.',
+      'Zo lief heeft ze in jaren niet tegen me gedaan.', {
+     'Dan is ze bijna zover.': 'mia', 'U hoeft ook niet flink te zijn.': 'eindflink' }],
+    eindflink: ['neutraal', 'Nee, hè. Je kunt ook gewoon gaan met trillende knieën. De trein merkt daar niks van.',
+      { weerzien:
+        'Mia is meegegaan! Tot de eerste halte. Toen wilde ze eruit. We hebben daar koffie gedronken en we zijn trots teruggereden.' }],
   }),
 
   gesprek('koos-luistert', { over: 'dagelijks', titel: 'Koos was een dag weg', als: { na: 'hond-uit-asiel/eindkoos' } }, {

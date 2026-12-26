@@ -1,5 +1,5 @@
 import { LUSSEN } from './bron/lussen';
-import { STAPKLANKEN } from './bron/kort';
+import { ALLE_STAPKLANKEN } from './bron/kort';
 import { TREIN_BEREIK, TREIN_NODIG } from './bron/trein';
 import { klankenVan, type Klanknaam } from './klank/voorraad';
 import type { Bereik } from './mix/plaatsing';
@@ -46,7 +46,7 @@ const LOS: Record<Los, Omit<Geluidskaartje, 'groep' | 'aard'>> = {
     uitleg: 'Trein: rollen, motor, remmen en lassen; elke soort klinkt anders', bij: 'een trein komt aan, staat stil of vertrekt',
     bereik: TREIN_BEREIK, klanken: [...TREIN_NODIG, 'lasklap', 'remlucht'],
   },
-  voetstap: { uitleg: 'Je eigen voetstappen', bij: 'je loopt', bereik: null, klanken: STAPKLANKEN },
+  voetstap: { uitleg: 'Je eigen voetstappen', bij: 'je loopt', bereik: null, klanken: ALLE_STAPKLANKEN },
   babbel: {
     uitleg: 'Vriendelijke klanken bij een spreekwolkje', bij: 'iemand zegt iets', bereik: { dichtbij: 1.8, ver: 14 },
     klanken: ['babbel0', 'babbel1', 'babbel2', 'babbel3', 'babbel4'],

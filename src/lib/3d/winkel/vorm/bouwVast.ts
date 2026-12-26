@@ -1,18 +1,21 @@
 import * as THREE from 'three';
-import type { Indeling, Meubel } from '../indeling/typen';
+import { isGezellig, type Indeling, type Meubel } from '../indeling/typen';
 import type { Productvel } from '../product/productvel';
-import { bouwAchterwand, bouwKoffiehoek, bouwLuikwand, bouwTafel, bouwToonbank, bouwVitrine } from './balie';
+import { bouwAchterwand, bouwKoffiehoek, bouwLuikwand, bouwToonbank, bouwVitrine } from './balie';
 import { Bouwer } from './bouwer';
 import { bouwHekjes, bouwZelfscan } from './kassa';
 import { bouwKoeling, hangPrijzen, type Werk } from './koeling';
-import { bouwRuimte, hangAffiches, legMat, legVloer } from './ruimte';
+import { maakGezellig } from './gezellig';
+import { bouwRuimte, hangAffiches, legVloer } from './ruimte';
 import { maakRuiten } from './ruiten';
 import { bouwBak, bouwFruit, bouwMandjes, bouwRek, bouwSchap } from './schap';
 import { Vel } from './vel';
+import { kiesVloer } from './vloerverf';
 import { maakVloerschaduw } from './vloerschaduw';
+import { bouwBar, bouwServies, bouwTafel } from './zithoek';
 import { maakGloed, maakVerf, type Winkellicht } from './verf';
 
-function bouwMeubel(werk: Werk, meubel: Meubel, { soort, kaart }: Indeling, naam: string) {
+function bouwMeubel(werk: Werk, meubel: Meubel, { soort }: Indeling, naam: string) {
   switch (meubel.soort) {
     case 'koeling': return bouwKoeling(werk, meubel);
     case 'schap': return bouwSchap(werk, meubel);
@@ -24,8 +27,10 @@ function bouwMeubel(werk: Werk, meubel: Meubel, { soort, kaart }: Indeling, naam
     case 'koffie': return bouwKoffiehoek(werk, meubel);
     case 'toonbank': return bouwToonbank(werk, meubel, soort === 'koffie' || soort === 'bakker');
     case 'vitrine': return bouwVitrine(werk, meubel);
-    case 'achterwand': return bouwAchterwand(werk, meubel, naam, kaart);
+    case 'achterwand': return bouwAchterwand(werk, meubel);
     case 'tafel': return bouwTafel(werk, meubel);
+    case 'bar': return bouwBar(werk, meubel);
+    case 'servies': return bouwServies(werk, meubel);
     case 'luikwand': return bouwLuikwand(werk, meubel, naam);
     default: return undefined;
   }
@@ -44,15 +49,16 @@ export function bouwVast({ indeling, naam, tint, producten, licht }: Opzet) {
   const vel = new Vel(2048, 1536);
   const werk: Werk = { bouw: new Bouwer(vel), gloed: new Bouwer(vel), vel, tint };
   const grond = new Bouwer(vel);
-  legVloer(grond, werk, indeling);
-  legMat(werk, indeling);
+  legVloer(grond, indeling);
   bouwRuimte(werk, indeling);
   hangAffiches(werk, indeling, producten);
+  if (isGezellig(indeling.soort)) maakGezellig(werk, indeling);
   for (const meubel of indeling.meubels) bouwMeubel(werk, meubel, indeling, naam);
   if (indeling.sluis) bouwHekjes(werk, indeling.sluis, indeling.hoog);
   hangPrijzen(werk, indeling.vakken);
 
-  const vloer = new THREE.Mesh(grond.maak(), maakVerf(licht, { kaart: vel.kaart, glans: 0.3 }));
+  const vloerverf = maakVerf(licht, { vloer: kiesVloer(indeling), glans: isGezellig(indeling.soort) ? 0.1 : 0.24 });
+  const vloer = new THREE.Mesh(grond.maak(), vloerverf);
   const meubels = new THREE.Mesh(werk.bouw.maak(), maakVerf(licht, { kaart: vel.kaart }));
   const gloed = new THREE.Mesh(werk.gloed.maak(), maakGloed(vel.kaart));
   const groep = new THREE.Group().add(vloer, meubels, gloed);

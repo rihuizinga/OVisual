@@ -54,7 +54,7 @@ function kozijn(plaats: Bouwplaats, { v, u }: Liftplan, k: number, y: number) {
     doos([0.12, 0.16, DEUR_HALF * 2 + 0.2], [x, y + DEUR_HOOG, u], STAAL),
     doos([0.03, 0.08, 0.3], [x + k * 0.05, y + DEUR_HOOG + 0.04, u], licht('#ffb347', 0.9)),
     doos([0.03, 0.24, 0.12], [x + k * 0.06, y + 0.95, u + 0.78], ZWART),
-    doos([0.02, 0.06, 0.06], [x + k * 0.075, y + 1.05, u + 0.78], licht('#ffffff', 0.8)),
+    doos([0.02, 0.06, 0.06], [x + k * 0.075, y + 1.05, u + 0.78], licht('#ffffff', 0.12)),
     doos([0.3, 0.02, DEUR_HALF * 2], [x - k * 0.05, y - 0.012, u], STAAL),
   );
 }
@@ -137,10 +137,15 @@ export function bouwLift(plaats: Bouwplaats, plan: Liftplan) {
           Math.abs(ik.y - y) < 1 && Math.abs(ik.z - u) < 1 && (ik.x - v) * kant > HALF_V && (ik.x - v) * kant < HALF_V + 1.4,
       );
       if (wacht >= 0) verkeer.roep(wacht);
-      if (verkeer.ververs(sec)) zet();
+      const was = stops.map((_, i) => verkeer.opening(i));
+      if (!verkeer.ververs(sec)) return;
+      zet();
+      const er = stops.findIndex((_, i) => was[i] === 0 && verkeer.opening(i) > 0);
+      if (er >= 0) plaats.meld('liftbel', { x, y: stops[er]!.y + 2, z });
     },
   });
-  maakBereikbaar(plaats, plan);
+  const open = (niveau: number) => verkeer.opening(niveau) > 0.8;
+  maakBereikbaar(plaats, plan, open);
   const [x, z] = plaats.stelsel.naarWereld(v, u);
   plaats.liften.push({
     id,
@@ -150,7 +155,7 @@ export function bouwLift(plaats: Bouwplaats, plan: Liftplan) {
     roep: verkeer.roep,
     hoogte: verkeer.hoogte,
     niveaus: stops.map(({ y }) => y),
-    open: (niveau) => verkeer.opening(niveau) > 0.8,
+    open,
   });
   plaats.geluid('lift', v, stops[0]!.y, u, 10);
   return { schacht: rechthoek(v - HALF_V - 0.02, u - HALF_U - 0.02, v + HALF_V + 0.02, u + HALF_U + 0.02), sporen };
@@ -160,16 +165,20 @@ export function bouwLift(plaats: Bouwplaats, plan: Liftplan) {
  * Voor looproutes heeft elke verdieping een vaste vloer in de schacht, zoals de navigatie dat verwacht. Wie meerijdt volgt
  * de hoogte van de cabine, en stapt pas in of uit als de deur op die verdieping open is.
  */
-function maakBereikbaar(plaats: Bouwplaats, { id, v, u, stops, sporen = [], top }: Liftplan) {
+function maakBereikbaar(plaats: Bouwplaats, { id, v, u, stops, sporen = [], top }: Liftplan, open: (niveau: number) => boolean) {
   const [bv, bu] = [HALF_V - 0.05, HALF_U - 0.02];
   stops.forEach(({ y, kant, vloer }, i) => {
     const [a, b] = [v + kant * (HALF_V - 0.4), v + kant * (HALF_V + 0.4)];
-    plaats.vloer({ id: `lift:${id}:${i}`, soort: 'lift', vlak: rechthoek(v - bv, u - bu, v + bv, u + bu), hoogte: () => y });
+    const cabine = rechthoek(v - bv, u - bu, v + bv, u + bu);
+    plaats.vloer({ id: `lift:${id}:${i}`, soort: 'lift', laag: 'metaal', vlak: cabine, hoogte: () => y });
     plaats.vloer({
       id: `lift-${id}-deur-${i}`,
       soort: 'deur',
+      laag: 'metaal',
       vlak: rechthoek(Math.min(a, b), u - DEUR_HALF - 0.1, Math.max(a, b), u + DEUR_HALF + 0.1),
       hoogte: () => y,
+      open: () => open(i),
+      wachtbaar: true,
     });
     const eind = i === 0 ? 'boven' : i === stops.length - 1 ? 'onder' : 'midden';
     plaats.plek({

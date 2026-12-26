@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import type { Plaats } from '../../wereld/typen';
-import { tekenvel } from './tekenvel';
 import type { Vorm } from './vormen';
 
 /** Zitplaats op een meubel, in de maten van het meubel zelf; je kijkt naar voren (+z). */
@@ -46,37 +45,6 @@ function maakReeks(vormen: readonly Vorm[], aantal: number, materiaal: THREE.Mat
   return reeks;
 }
 
-/** Zachte donkere vlek op de vloer onder elk meubel; zonder die vlek lijkt alles te zweven. */
-function bouwVlekken(catalogus: Record<string, Meubel>, plaatsingen: readonly Plaatsing[]): THREE.InstancedMesh | null {
-  const metVoet = plaatsingen.filter(({ naam }) => catalogus[naam]!.voet);
-  if (metVoet.length === 0) return null;
-  const map = new THREE.CanvasTexture(
-    tekenvel(64, 64, (stift) => {
-      const verloop = stift.createRadialGradient(32, 32, 6, 32, 32, 32);
-      verloop.addColorStop(0, 'rgba(0,0,0,0.62)');
-      verloop.addColorStop(0.55, 'rgba(0,0,0,0.34)');
-      verloop.addColorStop(1, 'rgba(0,0,0,0)');
-      stift.fillStyle = verloop;
-      stift.fillRect(0, 0, 64, 64);
-    }),
-  );
-  const materiaal = new THREE.MeshBasicMaterial({
-    map,
-    transparent: true,
-    depthWrite: false,
-    polygonOffset: true,
-    polygonOffsetFactor: -2,
-  });
-  const vlekken = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), materiaal, metVoet.length);
-  const maat = new THREE.Matrix4();
-  metVoet.forEach((plek, i) => {
-    const [b, d] = catalogus[plek.naam]!.voet!;
-    vlekken.setMatrixAt(i, stand({ ...plek, y: plek.y + 0.012 }).multiply(maat.makeScale(b * 1.35 + 0.25, 1, d * 1.35 + 0.25)));
-  });
-  vlekken.renderOrder = 1;
-  return vlekken;
-}
-
 /** Zet alle meubels van een laag in één tekenopdracht, met een eenvoudige vorm op afstand. */
 export function bouwInrichting(
   catalogus: Record<string, Meubel>,
@@ -103,8 +71,6 @@ export function bouwInrichting(
     return { id, plek, fijn: false, zichtbaar: true };
   });
   groep.add(reeks);
-  const vlekken = bouwVlekken(catalogus, plaatsingen);
-  if (vlekken) groep.add(vlekken);
 
   const metGlas = plaatsingen.filter(({ naam }) => catalogus[naam]!.glas);
   if (metGlas.length > 0) {

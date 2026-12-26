@@ -50,6 +50,14 @@ test('opgeloste rommel verdwijnt, maar blijft bij terugkijken te zien', () => {
   expect(samen.problemen[0]!.advies).toBe(eerst.problemen[0]!.advies);
 });
 
+test('de computer en het werk dat wordt nagekeken komen mee', () => {
+  const nagekeken = [{ tijd: later.gemaakt, onderwerp: 'Trein: toilet' }];
+  const vers = keur(uitDatabase(maakVers({ ...later, nagekeken })), Date.now())!;
+  const samen = voegSamen(eerst, vers);
+  expect(samen.computer).toEqual(later.computer);
+  expect(samen.nagekeken).toEqual(nagekeken);
+});
+
 test('oudere of even oude gegevens veranderen niets', () => {
   expect(voegSamen(later, maakVers(eerst))).toBe(later);
   expect(voegSamen(later, maakVers(later))).toBe(later);
@@ -139,6 +147,23 @@ test('botsingen staan per tweetal, en niet met wie elders werkt', () => {
     wijzigingen: [...wijzigingen],
   }));
   expect(meetBotsingen(taken)).toMatchObject([{ id: 'botsing:Geluid+Weer', titel: 'Geluid en Weer werken in 2 dezelfde bestanden' }]);
+});
+
+test('is de meettijd op, dan verdwijnt er niets en gaat de volgende ronde verder', async () => {
+  const huis = maakProefproject();
+  try {
+    huis.handeling('Edit', { file_path: `${huis.werkmap}/${BAK}` });
+    huis.schrijf(BAK, LANGE_REGEL);
+    expect(open(await huis.kamer().verzamel())).toHaveLength(1);
+    huis.schrijf(BAK, `${LANGE_REGEL}\n`);
+    const krap = huis.kamer(-1);
+    expect(open(await krap.verzamel())).toHaveLength(1);
+    expect(krap.nogTeMeten()).toBeGreaterThan(0);
+    huis.schrijf(BAK, 'export const bak = 6;\n');
+    expect(open(await huis.kamer().verzamel())).toHaveLength(0);
+  } finally {
+    huis.ruimOp();
+  }
 });
 
 test('er gaat niets persoonlijks of geheims mee', () => {

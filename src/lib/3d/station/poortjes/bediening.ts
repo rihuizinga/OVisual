@@ -116,6 +116,10 @@ export function maakPoortbediening(plaats: Bouwplaats, reis: Reisstand): Station
       if (deel) gaDoor(deel, isIk ? ik : wie, deel.plan.stand.kantVan(wie));
     },
     isDoor: (poort, wie, isIk = false) => vind(poort)?.plan.stand.klaar(isIk ? ik : wie),
+    vergeetReis() {
+      [reis.ingecheckt, reis.netUit] = [false, false];
+      for (const { plan } of poorten.values()) plan.stand.klaar(ik);
+    },
     luister(luister) {
       luisteraars.add(luister);
       return () => void luisteraars.delete(luister);

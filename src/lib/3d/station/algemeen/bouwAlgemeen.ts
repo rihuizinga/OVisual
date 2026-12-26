@@ -19,6 +19,7 @@ import { bouwKoker } from './koker';
 import { zetLiften } from './liften';
 import { meetKaart, type Stationskaart } from './meetKaart';
 import { neemVloeren, type Genomen } from './neemVloeren';
+import { zetPalen } from './palen';
 import { bouwKap } from './perron/kap';
 import { maakStrook } from './perron/strook';
 import { looptDood, zetPlekken } from './plekken';
@@ -147,6 +148,8 @@ export function* bouwAlgemeen(stof: Bouwstof) {
   yield;
   const ingericht = yield* richtPerronsIn(werk, { trappen, los, hal });
   zetPlekken(plaats, vraag, kaart, genomen, ingericht);
+  yield;
+  zetPalen(plaats, vraag, kaart.perrons.filter(({ id, klein }) => !klein && !los.includes(id)));
   yield;
   const { poorten } = maakBediening(plaats);
   yield;

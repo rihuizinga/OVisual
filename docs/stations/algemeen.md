@@ -14,6 +14,7 @@ Zonder `algemeen` blijft het antwoord null voor alles behalve Delft. De code sta
 | Gevels, dak, kolommen en de naam boven de ingang | waar paden naar binnen gaan | hoogte, vorm van het dak, indeling van glas en kolommen |
 | Winkels | naam, openingstijden en een punt (NS) | maat, kijkrichting en de laatste meters; schuift hij meer dan zo'n vier meter, dan staat er `geschat` |
 | Poortjes, automaten, banken en borden | welke sporen bij een trap horen | dat ze er staan en waar |
+| Incheckpalen op stations zonder poortjes | niets | dat ze er staan en waar |
 | Perronkappen | de omtrek (PDOK) | hoogte, vorm, lampen en kolommen |
 | Banken, borden en klokken op het perron | spoornummers, en waar 5a overgaat in 5b | dat ze er staan en waar |
 | Liften | plek (NS) | welke verdiepingen: de vloeren die er boven elkaar liggen. De schacht schuift soms een paar meter |

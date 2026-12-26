@@ -4,7 +4,7 @@
  *   dak (langs de pannenrij, omhoog langs de helling, helling, grondvlak)
  * - rand: per zijde 64 × soort + afstand in meters
  * - verf: kleur en materiaalnummer
- * - detail: raam + 16 × kozijn, plint, zaad, onderkant van de muur in kwart meters
+ * - detail: raam + 16 × kozijn, plint (+ 8 waar geen raam past), zaad, onderkant van de muur in kwart meters
  */
 const DOORGEVEN = `
   varying vec3 vWereld;

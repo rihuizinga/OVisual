@@ -1,0 +1,165 @@
+import type { Punt } from '../../spoor/spoorpad';
+import type { Bouwplaats } from '../basis/bouwplaats';
+import { rechthoek } from '../basis/stelsel';
+import { doos, stang, type Verf } from '../basis/vormen';
+import { hangWegwijzer } from '../onderdelen/bewegwijzering';
+import { legNoppen } from '../onderdelen/geleiding';
+import { DONKERSTAAL, licht, STAAL } from '../onderdelen/verven';
+import { hoogteOp, schuin, type Loop } from '../verticaal/helling';
+import { zetStalling } from '../fietsen/zetStalling';
+import { HAL_Y, TUSSEN_Y, VLOERDIK_Y } from './plan';
+import { balustrade } from './schil';
+
+/** De stalling ligt achter de tussenverdieping, onder het plein; de open voorkant ligt op `voor`. */
+const STALLING = { links: -4.4, rechts: 7.4, voor: 15, diep: 25.4, hoog: 3.3 };
+/** Helling van de straat naar de tussenverdieping, langs de stalling. Plek en steilte zijn geschat. */
+export const HELLING = { links: -7.4, rechts: -4.4, onder: 15.6, boven: 33 };
+/** Verder naar binnen is er genoeg hoogte onder de straat; daarbuiten moet de grond open. */
+const OPEN_VANAF = 20.4;
+/** Opening in de straat boven de helling. */
+export const HELLINGGAT = rechthoek(HELLING.links, OPEN_VANAF, HELLING.rechts, HELLING.boven);
+const EINDE = 0.4;
+/** Zo ver blijft het midden van een fiets van de wand. */
+const RUIM = 0.35;
+
+const RAND: Verf = { kleur: '#e6e7e4', ruw: 0.5 };
+/** Van onder naar boven, zoals `schuin` het wil: afstand vanaf de tussenverdieping en hoogte. */
+const LOOP: Loop = [
+  [HELLING.onder, TUSSEN_Y],
+  [HELLING.boven, HAL_Y],
+];
+const hoogte = (u: number) => (u <= HELLING.onder ? TUSSEN_Y : u >= HELLING.boven ? HAL_Y : hoogteOp(LOOP, u));
+
+/** Glazen wand met staanders. */
+function ruit(plaats: Bouwplaats, van: Punt, tot: Punt, boven = VLOERDIK_Y) {
+  plaats.vlak('glas').wand([van, tot], TUSSEN_Y, boven);
+  const aantal = Math.max(1, Math.round(Math.hypot(tot[0] - van[0], tot[1] - van[1]) / 2.6));
+  for (let i = 0; i <= aantal; i++) {
+    const [v, u] = [van[0] + ((tot[0] - van[0]) * i) / aantal, van[1] + ((tot[1] - van[1]) * i) / aantal];
+    plaats.lak(doos([0.07, boven - TUSSEN_Y, 0.07], [v, TUSSEN_Y, u], DONKERSTAAL));
+  }
+}
+
+/** Het wegdek: beton met dwarsgroeven, en een gele streep waar de helling begint en eindigt. */
+function dek(plaats: Bouwplaats) {
+  const { links, rechts, onder, boven } = HELLING;
+  const vlak = plaats.vlak('beton');
+  vlak.vierhoek(
+    [
+      [links, TUSSEN_Y, onder],
+      [links, HAL_Y + 0.02, boven],
+      [rechts, HAL_Y + 0.02, boven],
+      [rechts, TUSSEN_Y, onder],
+    ],
+    [
+      [links, onder],
+      [links, boven],
+      [rechts, boven],
+      [rechts, onder],
+    ],
+  );
+  vlak.vlak(rechthoek(links, STALLING.voor, rechts, onder), TUSSEN_Y);
+  const breed = rechts - links;
+  const midden = (links + rechts) / 2;
+  const graden = (Math.atan2(HAL_Y - TUSSEN_Y, boven - onder) * 180) / Math.PI;
+  const groef: Verf = { kleur: '#5f5c56', ruw: 0.95 };
+  for (let u = onder + 0.6; u < boven - 0.3; u += 0.6)
+    plaats.lak(doos([breed - 0.5, 0.006, 0.035], [midden, hoogte(u) + 0.002, u], groef, { draai: [-graden, 0, 0] }));
+  legNoppen(plaats, TUSSEN_Y, rechthoek(links + 0.2, onder - 0.55, rechts - 0.2, onder - 0.05) as [Punt, Punt, Punt, Punt]);
+}
+
+/** Tegelwanden tot aan de straat, een plafond tot waar de grond opengaat, leuningen en licht. */
+function wanden(plaats: Bouwplaats) {
+  const { links, rechts, onder, boven } = HELLING;
+  const tegel = plaats.vlak('accentwand');
+  const midden = (links + rechts) / 2;
+  // Aan de kant van de roltrappen kijk je eerst nog door glas; daarna is er grond.
+  for (const [v, vanaf] of [[links, 23.4], [rechts, STALLING.voor]] as const) {
+    tegel.wand([[v, vanaf], [v, boven]], TUSSEN_Y - 0.3, v === links ? HAL_Y + 0.02 : VLOERDIK_Y, { onder: 0.6 });
+    // Leuningen aan beide kanten, op de hoogte van een hand en van een kind.
+    const x = v + Math.sign(midden - v) * 0.08;
+    for (const hoog of [0.92, 0.65]) plaats.lak(stang([x, TUSSEN_Y + hoog, onder], [x, HAL_Y + hoog, boven], 0.022, STAAL, 8));
+    plaats.lak(...schuin(LOOP, x, 0.05, 0.14, 0.1, RAND));
+  }
+  tegel.wand([[links, OPEN_VANAF], [links, 23.4]], VLOERDIK_Y, HAL_Y + 0.02);
+  tegel.wand([[rechts, OPEN_VANAF], [rechts, boven]], VLOERDIK_Y, HAL_Y + 0.02);
+  tegel.wand([[links, OPEN_VANAF], [rechts, OPEN_VANAF]], VLOERDIK_Y, HAL_Y + 0.02);
+  for (const u of [16.6, 18.4, 20]) plaats.lak(doos([1.6, 0.05, 0.12], [midden, VLOERDIK_Y - 0.05, u], licht('#fff1da', 1)));
+  for (let u = 22; u < 30; u += 2)
+    plaats.lak(doos([0.05, 0.06, 1.2], [rechts - 0.03, hoogte(u) + 1.7, u], licht('#fff1da', 0.9)));
+}
+
+/** Hek rond de opening in het plein, open aan de kant waar je naar beneden gaat. */
+function straathek(plaats: Bouwplaats) {
+  const { links, rechts, boven } = HELLING;
+  plaats.laag = 'boven';
+  balustrade(
+    plaats,
+    [
+      [links, boven],
+      [links, OPEN_VANAF],
+      [rechts, OPEN_VANAF],
+      [rechts, boven],
+    ],
+    HAL_Y,
+  );
+  plaats.lak(doos([rechts - links, 0.03, 0.3], [(links + rechts) / 2, HAL_Y - 0.005, boven + 0.12], { kleur: '#77736b', ruw: 0.9 }));
+  hangWegwijzer(plaats, { laag: 'boven', v: (links + rechts) / 2, y: 2.75, u: boven - 0.5, graden: 180, voet: HAL_Y }, 2.9, [
+    { beeld: 'fiets' },
+    { tekst: 'Fietsenstalling' },
+  ]);
+  plaats.laag = 'onder';
+}
+
+/** Waar je buiten de stalling met de fiets aan de hand loopt: voor de deur en op de helling. */
+function toegang(v: number, y: number, u: number): number | null {
+  const { links, rechts, boven } = HELLING;
+  const opHelling = v > links + RUIM && v < rechts - RUIM && u > STALLING.voor - 0.1 && u < boven + EINDE;
+  const voorDeur = v > links + RUIM && v < STALLING.rechts - RUIM && u > 12.7 && u <= STALLING.voor + 0.1;
+  if (!opHelling && !voorDeur) return null;
+  const hoog = hoogte(u);
+  return Math.abs(y - hoog) < 1 ? hoog : null;
+}
+
+/** Fietsenstalling naast de tussenverdieping, met een helling naar de straat waar je met de fiets aan de hand over loopt. */
+export function bouwFietsplaats(plaats: Bouwplaats, huur: boolean) {
+  const { links, rechts, onder, boven } = HELLING;
+  plaats.laag = 'onder';
+  ruit(plaats, [links, 12.7], [links, 23.4]);
+  ruit(plaats, [STALLING.rechts, 12.7], [STALLING.rechts, STALLING.voor]);
+  // Onderkant van de vloer, voor wie er vanaf het perron onder kijkt.
+  plaats.vlak('beton').vlak(rechthoek(links, STALLING.voor, STALLING.rechts, 24), TUSSEN_Y - 0.5);
+  dek(plaats);
+  wanden(plaats);
+  straathek(plaats);
+  // Lijst boven de voorkant, links en rechts van het naambord: zo sluit de stalling netjes aan op het plafond.
+  const lijst = (STALLING.rechts - rechts - 3.2) / 2;
+  const y = TUSSEN_Y + STALLING.hoog - 0.03;
+  for (const v of [rechts + lijst / 2, STALLING.rechts - lijst / 2])
+    plaats.lak(doos([lijst, VLOERDIK_Y - y, 0.03], [v, y, STALLING.voor - 0.02], STAAL));
+  plaats.vloer({
+    id: 'stallinghelling',
+    soort: 'gang',
+    laag: 'steen',
+    vlak: rechthoek(links + 0.12, STALLING.voor - EINDE, rechts - 0.12, boven + EINDE),
+    hoogte: (_, u) => hoogte(u),
+  });
+  for (const v of [links, rechts]) plaats.hindernis(rechthoek(v - 0.06, 12.7, v + 0.06, boven - 0.1), TUSSEN_Y, HAL_Y);
+  const midden = (links + rechts) / 2;
+  const plek = (eind: 'onder' | 'boven', u: number, y: number, graden: number, vloer: string) =>
+    plaats.plek({ id: `stalling-${eind}`, soort: 'stalling', eind, v: midden, u, y, graden, vloer });
+  plek('onder', onder - 1.6, TUSSEN_Y, 180, 'tussen');
+  plek('boven', boven, HAL_Y, 0, 'stallinghelling');
+  return zetStalling(plaats, {
+    v: (STALLING.links + STALLING.rechts) / 2,
+    y: TUSSEN_Y,
+    u: STALLING.voor,
+    graden: 180,
+    breed: STALLING.rechts - STALLING.links,
+    diep: STALLING.diep,
+    hoog: STALLING.hoog,
+    bezetting: 0.8,
+    huur,
+    toegang,
+  });
+}

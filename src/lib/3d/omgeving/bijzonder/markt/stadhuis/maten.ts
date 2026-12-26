@@ -1,0 +1,42 @@
+import type { Coordinaat } from '@/services/ov/types';
+
+/**
+ * Stadhuis van Delft, Markt 87, BAG 0503100000014169. Gemeten: omtrek, plek van de pilasters en het bordes (BAG) en alle hoogten
+ * van goot, nok, schoorstenen, middentop en toren (AHN, 0,5 meter). Geschat: de indeling binnen de gevel.
+ * Meters vanaf het midden van de voorgevel: x naar rechts, z naar het plein, gezien van het plein.
+ */
+export const PLEK: Coordinaat = { lat: 52.0115145, lng: 4.3586112 };
+/** Kompasrichting waarin de voorgevel kijkt. */
+export const KIJKT_NAAR = 59.6;
+
+export const HALF = 13.1;
+export const DIEP = 26;
+export const GOOT = 11.7;
+export const NOK = 17;
+/** De vleugels liggen om een binnenplaats: hun nok ligt op deze afstand van het midden en van de voorgevel. */
+export const NOK_X = 9;
+export const NOK_Z = -4.2;
+export const NOK_EIND = -22.2;
+/** Binnenplaats, nu overdekt met een plat dak. */
+export const HOF = { half: 5.3, voor: -7.7, hoogte: 11.2, rand: 12.9 } as const;
+/** Zijgevels hebben een topgevel in het midden. */
+export const ZIJTOP = { z: -12.4, half: 1.9, nok: 17.2 } as const;
+
+/** Midden van de pilasters, aan beide kanten van de deur, en hun breedte. */
+export const PILASTERS = [4.15, 8.35, 12.35] as const;
+export const PILASTER_M = 1.1;
+/** Midden van de ramen, met de breedte van het raam en van één luik. */
+export const RAMEN = [
+  { x: 2.45, breed: 0.96, luik: 0.42 },
+  { x: 6.3, breed: 1.4, luik: 0.66 },
+  { x: 10.35, breed: 1.4, luik: 0.66 },
+] as const;
+/** Onderkant en hoogte van de ramen op beide bouwlagen. */
+export const LAGEN = [{ y: 1.7, hoog: 3.1 }, { y: 7.1, hoog: 3.3 }] as const;
+export const LIJSTEN = [{ y: 5.4, hoog: 0.75 }, { y: 10.75, hoog: 0.95 }] as const;
+
+export const TOREN = {
+  x: 0.2, z: -19.9, half: 4.4, muur: 31.5, spits: 39.6, wijzer: 43.3, hoektoren: 35.2, dakkapel: 37,
+} as const;
+export const SCHOORSTENEN = [[9, -6.5], [-9, -6.5], [9, -16.7], [-9, -16.7]] as const;
+export const SCHOORSTEEN_TOP = 20.9;

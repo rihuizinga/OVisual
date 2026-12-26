@@ -27,7 +27,7 @@ Voor de meeste gevels geldt `geschat`. Ramen, deuren, goten, schoorstenen en ins
 | --- | --- | --- |
 | Oude station, 1885 | Bouwjaar, architect en stijl (Posthumus Meyjes, neo-Hollandse renaissance): <https://en.wikipedia.org/wiki/Delft_railway_station> | Kleur van steen, banden en dak |
 | Station en stadskantoor, Mecanoo | Glazen panelen met lensmotief en een geperforeerd dak, volgens zoekresultaten over het ontwerp | Tint van het glas |
-| Nieuwe Kerk | Hoogte van de toren, 108,75 meter, algemeen bekend | Materiaal per deel van de toren |
+| Nieuwe Kerk en stadhuis | Nagebouwd, zie "De Markt in Delft" hieronder | Kleuren zijn geschat |
 | Oude Kerk | Hoogte van de toren, 75 meter, algemeen bekend | Kleur van de steen |
 | Molen de Roos | Ronde stenen bovenbouw uit ongeveer 1760: <https://www.wikiwand.com/en/articles/De_Roos>. Stelling op 11,90 meter: <https://www.ruimtelijkeplannen.nl/documents/NL.IMRO.0503.BP0013-2002/tb_NL.IMRO.0503.BP0013-2002_9.pdf> | Kleur van steen en kap |
 
@@ -43,35 +43,13 @@ BAG-pand 0503100000036823, Houttuinen 6. De vorm van het Kadaster is een platte 
 
 - **Gemeten**: omtrek en plaats (BAG), een stijl om de drie meter en drie openingen van bijna 18 meter aan het plein (de omtrek in
   de BAG volgt de stijlen), en het dak op 20,6 meter (3D Basisvoorziening).
-- **Afgelezen van de luchtfoto**: de getrapte daklijn aan het water, uit de schaduw. Ook de zonnepanelen en de verdieping die terug ligt.
-- **Afgesteld op een foto**: het grijsblauw van de tegels. In de zon ligt het beeld dicht bij de gemeten kleuren (midden `#43709b`), in de
-  schaduw is het nog iets blauwer. Ook het verloop van de daklijn aan het plein komt daarvandaan: een hoge trapgevel op de hoek, een
-  schuine betegelde rand en dan lage, dichte treden.
-- **Geschat**: welke treden waar precies staan, de bovenranden van de grote openingen, de hoogte van de begane grond, de maat van de
-  tegels, en welke ramen een middenregel of een loggia hebben. De bleke afdruk achter de grote ramen is verzonnen.
+- **Afgelezen van de luchtfoto**: de getrapte daklijn aan het water, uit de schaduw: de dalen liggen op ongeveer driekwart van de
+  toppen. Ook de zonnepanelen en de verdieping die terug ligt.
+- **Geschat**: de toppen aan de andere drie kanten, de bovenkant van de grote openingen, de hoogte van de begane grond, de maat en
+  tinten van de tegels, en welke ramen licht of een loggia zijn. De bleke afdruk achter de grote ramen is verzonnen.
 - **Let op**: de landelijke hoogtekaart helpt hier niet; die is gemeten toen alleen de fundering er lag.
-- **Gewicht**: 3.500 driehoeken in 3 tekenopdrachten, verder dan 420 meter 150 in 2. Eén tegelbeeld van 512 bij 512; samen ongeveer
+- **Gewicht**: 3.300 driehoeken in 3 tekenopdrachten, verder dan 420 meter 166 in 2. Eén tegelbeeld van 512 bij 512; samen ongeveer
   2,5 MB, waarvan 1,4 op de grafische kaart. Verder dan 3 kilometer bestaat het niet.
-
-### Stationsplein
-
-`src/lib/3d/omgeving/bijzonder/stationsplein/` legt het plein voor het Huis van Delft over de gewone straat heen.
-
-- **Gemeten** (BGT): de omtrek van de bestrating, de zeven plantvakken met hun muurtjes, de stalen plaat en de plek van de bomen.
-- **Geschat**: de verdeling in velden en hun kleuren (het soort patroon klopt, niet elk veld), de hoogte van de muurtjes (36 cm), en
-  welke planten waar staan. In de winter zijn ze vooral bruin, van april tot en met september groen met gele bloemen.
-- Je loopt om de plantvakken heen; ze gaan als hindernis mee met de bankjes en lantaarns.
-- Twee tekenopdrachten: planten, en al het andere (plein, kades, bruggen en letters samen).
-
-**Kades en bruggen**, in dezelfde map:
-
-- **Gemeten**: de treden van de twee zitkades (BGT), hun diepte van 1,57 meter in negen treden en de bolling van een halve meter in de
-  brug (AHN), en de breedte van de houten stroken en het rode asfalt (luchtfoto).
-- **Geschat**: het hek, de vorm van de ligstoelen en de leuning bij de trap.
-- **Anders dan in het echt**: ons water ligt 1,1 meter onder de straat, in het echt ongeveer 2,25. De treden zijn daarom lager, zodat het
-  onderste pad boven water blijft. De brug is nog vlak, tot de loopvloer meebolt.
-- **De Bolk**: het hoekpand Buitenwatersloot 3 heeft in de adressenregistratie een bijeenkomstfunctie. Dat dit het pand is, de lichte
-  kleur en de plek van de letters zijn geschat. Het dak is op de luchtfoto grijs, niet rood.
 
 ## Straten
 
@@ -99,6 +77,24 @@ straat.opruimen();
 - De rijbaan ligt 8 centimeter onder de stoep. Die ligt op nul, want daar lopen mensen. De hoogte van de stoeprand en het water zijn geschat.
 - Ook de voet van gebouwen en muren doet mee, anders vallen er gaten waar het 3D-gebouw smaller is dan op de kaart.
 - Plekken van putten, kolken en bomen zijn echt; de maat van een boomspiegel is een gewone maat. Wegmarkering staat niet in de kaart.
+
+## De Markt in Delft
+
+`bijzonder/markt` bouwt het stadhuis en de Nieuwe Kerk na; de vormen van het Kadaster gaan daar weg (`weg` in `dt.ts`).
+
+| Wat | Waar het vandaan komt |
+| --- | --- |
+| Omtrek, stand, pilasters en steunberen | Gemeten in de BAG (<https://service.pdok.nl/kadaster/bag/wfs/v2_0>) |
+| Goten, nokken, schoorstenen, middentop, breedte van de torens per hoogte | Gemeten in het AHN, 0,5 meter (<https://service.pdok.nl/rws/ahn/wcs/v1_0>) |
+| Waar baksteen, lichte en donkere steen in de kerktoren wisselen (42,5 en 63,5 meter) | Gemeten in de luchtfoto, die schuin genoeg hangt om de zuidkant te zien |
+| Hoogte van de kerktoren, 108,75 meter | <https://oudeennieuwekerkdelft.nl/en/new-church/tower/history> (via een zoekmachine gelezen) |
+| Bouwtijd 1618-1620, Hendrick de Keyser, beeld van Vrouwe Justitia, rode luiken | <https://en.wikipedia.org/wiki/Delft_City_Hall> (via een zoekmachine gelezen) |
+| Maat en indeling van ramen, deuren, nissen, balkon en topstuk; alle kleuren | Geschat, naar een beschrijving van foto's van de eigenaar |
+
+- Van ver staat er een eenvoudige vorm. Binnen 230 meter ontstaat de fijne, in stukjes van 6 ms per beeld; voorbij 290 meter gaat hij weg.
+- Alles deelt één materiaal zonder plaatjes. Muren en daken gebruiken dezelfde tekening als de huizen eromheen (`teken.ts`).
+- De klokken wijzen de Nederlandse tijd aan; de wijzers tekent de grafische kaart.
+- Bekijken: `/proef.html?stuk=markt` (zonder internet). Een test kijkt van alle kanten of er geen vlak binnenstebuiten staat.
 
 ## De Domtoren
 

@@ -1,0 +1,29 @@
+import type { Plek3 } from '../../../pand/bouwer';
+import { MATERIAAL, type Kleur } from '../../../pand/typen';
+
+/** Waar een vlak van gemaakt is. Steen en lei delen hun nummer, en dus hun tekening, met de gewone gebouwen. */
+export const STOF = {
+  baksteen: MATERIAAL.baksteen, verf: MATERIAAL.stuc, hout: MATERIAAL.hout, steen: MATERIAAL.natuursteen, lei: MATERIAAL.lei,
+  /** Helder glas met kleine ruitjes, glas in lood, kerkglas, galmborden, wijzerplaat en bladgoud. */
+  ruitjes: 30, lood: 31, kerkglas: 32, galm: 33, klok: 34, goud: 35,
+} as const;
+export type Stof = (typeof STOF)[keyof typeof STOF];
+
+export interface Verf {
+  kleur: Kleur;
+  stof: Stof;
+}
+
+/** Punt in het vlak van een gevel: naar rechts en omhoog, gezien van buiten. */
+export type Punt2 = readonly [number, number];
+export type { Plek3 };
+
+/** Opening in een muur, met de omtrek tegen de klok in gezien van buiten. */
+export interface Gat {
+  omtrek: readonly Punt2[];
+  /** Zo diep ligt de vulling achter de muur, in meters. */
+  diep: number;
+  vulling: Verf;
+  /** Kleur van de zijkanten; anders die van de muur. */
+  dag?: Verf;
+}

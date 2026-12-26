@@ -3,6 +3,7 @@ import type { Coordinaat } from '@/services/ov/types';
 import type { Gevelstand } from '../pand/materiaal';
 import { bouwTorens } from './bouwTorens';
 import { maakHuisVanDelft } from './huisvandelft';
+import { maakMarkt } from './markt';
 import type { Toren } from './typen';
 
 const TORENNAAM = 'torens';
@@ -11,6 +12,7 @@ const TORENNAAM = 'torens';
 export function maakTorengroep(tegelgroep: THREE.Group, torens: readonly Toren[], materiaal: THREE.Material, stand: Gevelstand) {
   const groep = new THREE.Group();
   const huisVanDelft = maakHuisVanDelft(stand);
+  const markt = maakMarkt(stand);
   let vorm: THREE.Mesh | null = null;
   groep.name = TORENNAAM;
   groep.visible = groep.matrixAutoUpdate = false;
@@ -24,14 +26,17 @@ export function maakTorengroep(tegelgroep: THREE.Group, torens: readonly Toren[]
     opruimen() {
       ruimTorensOp();
       huisVanDelft.opruimen();
+      markt.opruimen();
       groep.removeFromParent();
     },
     verplaats(midden: Coordinaat) {
       ruimTorensOp();
       vorm = bouwTorens(torens, midden, materiaal);
-      for (const deel of [vorm, huisVanDelft.verplaats(midden)]) if (deel) groep.add(deel);
+      for (const deel of [vorm, huisVanDelft.verplaats(midden), markt.verplaats(midden)]) if (deel) groep.add(deel);
       groep.traverse((deel) => (deel.name = TORENNAAM));
     },
+    /** Voor elk beeld, met de plek van de camera. Geeft terug of er nog iets te bouwen is. */
+    ververs: (camera: THREE.Vector3) => groep.visible && markt.ververs(camera),
     /** Pas als de huizen eromheen er staan; anders zie je een molen alleen op een lege vlakte. */
     toon() {
       groep.visible = true;

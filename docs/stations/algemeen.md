@@ -22,8 +22,10 @@ Zonder `algemeen` blijft het antwoord null voor alles behalve Delft. De code sta
 De vorm van dak en kolommen en de naam op de gevel staan per station in `identiteit.ts`. Zonder naam daar blijft de gevel leeg.
 Het golvende dak van Utrecht is gemaakt naar wat algemeen bekend is over het gebouw, niet naar tekeningen of maten.
 
-Een kap die over meer perrons tegelijk ligt, zoals in Rotterdam en Amsterdam, is het dak van een hele hal. Die tekenen we nog niet,
-en daar hangen dus ook nog geen borden boven het perron.
+Een kap die over minstens twee perrons ligt en langer is dan veertig meter, zoals in Amsterdam en Rotterdam, is het dak van een hele hal
+(`perron/hallendak.ts`). De omtrek komt van de kaart. De hoogte, de bogen, het glas en de plek van de kolommen zijn een schatting; het
+echte aantal bogen in Amsterdam is niet nagemeten. Verder dan zes meter naast de perrons houden we op: daar begint een ander gebouw, zoals
+de hal van Rotterdam. In Den Haag ligt de grote kap vóór de perrons, boven de hal; die tekenen we nog niet.
 
 Een lift die nergens past, staat er niet. Een brug of trap waarvan de kaart het vervolg niet kent, laten we weg.
 

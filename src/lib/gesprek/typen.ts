@@ -117,3 +117,11 @@ export interface LosseZin {
   tekst: string;
   als?: Voorwaarden;
 }
+
+export const DIENSTACTIES = ['bestellen', 'betalen', 'ophalen', 'nietBetaald', 'tasVol', 'afvalWeg', 'voordringen'] as const;
+/**
+ * Iets wat jij doet en waar personeel kort op reageert, zonder dat er een gesprek begint. `nietBetaald`: je loopt weg
+ * zonder af te rekenen. `tasVol`: er past niets meer bij. `afvalWeg`: jij gooit iets in de bak.
+ */
+export type Dienstactie = (typeof DIENSTACTIES)[number];
+export type Dienstzinnen = Readonly<Record<Dienstactie, readonly string[]>>;

@@ -95,7 +95,7 @@ export default [
     begin: ['neutraal/koffie', 'Goeiemorgen. Of welterusten. Ik weet het even niet meer.', 'Ik kom uit de nachtdienst. Kinderafdeling.', {
      'Hoe was de nacht?': 'nacht', 'En dan nog koffie?': 'koffie', 'Ik laat je met rust, hoor.': 'rust' }],
     nacht: ['neutraal', 'Rustig, tot een uur of vier. Toen werd er eentje wakker die dacht dat er een dinosaurus onder het bed zat.', {
-     'En? Zat die er?': 'dino', 'Wat doe je dan?': ['dino', 'Eerst zelf kijken. Dat vinden ze belangrijk, dat je niet zomaar nee zegt.'] }],
+     'En? Zat die er?': 'dino', 'Wat doe je dan?': 'dan' }],
     koffie: ['blij', 'Er zit thee in. Ik hou alleen van de beker. Dan denkt iedereen: die heeft het onder controle.', {
      'Heb je het onder controle?': 'controle', 'Slim. Dat ga ik ook doen.': 'slapen' }],
     rust: ['blij', 'Nee joh, juist fijn. Als ik nu stilval, word ik wakker in Duitsland.', {
@@ -129,6 +129,14 @@ export default [
       '… Zo. Drie tranen, dat is ook meteen genoeg. Er was er vannacht ook een met wie het minder ging. Dat hou ik meestal voor me.',
       { weerzien:
         'Jij stond bij me toen ik even moest huilen. Dank je dat je niks probeerde op te lossen. Dat kind is weer thuis, trouwens.' }],
+    dan: ['neutraal', 'Eerst zelf kijken. Je mag nooit zomaar nee zeggen.',
+      'Als je nee zegt, dan zit hij er nog steeds, maar dan ben jij ook nog eens dom.', {
+     'Slim.': 'kijk', 'En, zat er een onder?': 'dino' }],
+    kijk: ['blij', 'Dat heb ik van een meisje van vier geleerd. Die zei: jij hebt niet gekeken, jij hebt gebukt.',
+      'Ze had helemaal gelijk. Sindsdien kijk ik echt.', { 'Wat vind je dan allemaal?': 'eindonder', 'En vannacht dus ook.': 'dino' }],
+    eindonder: ['neutraal',
+      'Sokken. Een halve boterham. Een brief aan een hamster. En één keer een vader, die daar lag te slapen omdat hij niet weg wilde.',
+      { weerzien: 'Weer onder een bed gekeken vannacht. Een pantoffel en een oma. Die zocht haar bril. Samen opstaan duurde even.' }],
   }),
 
   gesprek('taart-reunie',
@@ -175,70 +183,6 @@ export default [
     eindtrots: ['verdrietig',
       'Ja. Om die twaalf jaar. Je denkt dat je gelijk bewaart, maar je bewaart alleen stilte. Bel jij maar gauw iemand.',
       { weerzien: 'We zijn nu elke eerste zaterdag samen, wij drieën. En Joke haar stoel zetten we er gewoon bij.' }],
-  }),
-
-  gesprek('eerste-date',
-    { over: 'ontmoeting', titel: 'Op weg naar een eerste date', leeftijd: ['jong',
-      'volwassen'], aard: ['verlegen', 'grappig', 'vriendelijk'] }, {
-    begin: ['verbaasd', 'Sorry, rare vraag. Zit er iets tussen mijn tanden? Eerlijk zeggen.', {
-     'Nee, helemaal schoon.': 'schoon', 'Heb je een belangrijke afspraak?': 'date', 'Eh, peterselie?': 'peterselie' }],
-    peterselie: ['verbaasd', 'Ik heb geen peterselie gegeten! Waar komt die dan vandaan?', {
-     'Grapje. Er zit niks.': 'schoon', 'Je bent wel erg gespannen.': 'date' }],
-    schoon: ['blij', 'Oké. Goed. Ik heb drie keer gepoetst en daarna uit zenuwen een broodje gegeten.', {
-     'Waarvoor moet je zo netjes zijn?': 'date', 'Date?': 'date' }],
-    date: ['blij', 'Een eerste date. We hebben alleen nog maar berichten gestuurd. Zes weken. Vooral over soep.', {
-     'Zes weken over soep?': 'soep', 'Waar ben je het bangst voor?': 'stilte', 'Wat gaan jullie doen?': 'plan' }],
-    soep: ['blij', 'Het begon met de vraag of een gehaktbal in de soep moet drijven of zinken. En dat werd steeds persoonlijker.', {
-     'Drijven, natuurlijk.': 'stilte', 'Zinken. Dan heb je iets om naar uit te kijken.': 'zinken' }],
-    zinken: ['verbaasd', 'Dat is letterlijk wat ze antwoordde. Letterlijk. Daarom zit ik nu hier met schone tanden.', {
-     'Dan zit het wel goed, denk ik.': 'eindsoep', 'Ik ben het niet, hoor.': 'eindniet' }],
-    stilte: ['verdrietig', 'Stilte. Dat ik niks weet te zeggen en dan over mijn printer begin. Dat doe ik namelijk. Bij stilte.', {
-     'Wat is er met je printer?': 'printer', 'Stilte kan ook fijn zijn.': 'fijn' }],
-    printer: ['boos', 'Hij print alleen als niemand kijkt. Ik druk op de knop, ga koffie zetten, en dan hoor ik hem.', {
-     'Dat is best een goed verhaal.': 'eindprinter', 'Begin nooit over je printer.': 'eindgeen' }],
-    fijn: ['neutraal', 'Met mijn opa was dat zo. Uren vissen, geen woord. Bij hem voelde stilte als een deken.', {
-     'Vertel dat aan je date.': 'eindopa', 'Misschien voelt het straks weer zo.': ['eindopa', 'Zou mooi zijn. Zonder hengels dan.'] }],
-    plan: ['neutraal', 'Wandelen. Dan hoef je elkaar niet de hele tijd aan te kijken. En er lopen honden. Honden zijn gespreksstof.', {
-     'En als er geen honden zijn?': 'stilte', 'Neem anders een eigen hond mee.': 'hond' }],
-    hond: ['blij', 'Mijn buurvrouw heeft een teckel. Ik heb het gevraagd. Ze zei: Hij heeft al plannen.', {
-     'Die teckel heeft het drukker dan ik.': ['eindhond', 'Ja. En hij hoeft er niet eens zijn tanden voor te poetsen.'],
-      'Dan moet je het zelf doen.': 'eindhond' }],
-    eindsoep: ['blij', 'Oké. Ik ga gewoon. En als het niks is, dan eten we soep. En als het wel iets is ook.',
-      { weerzien: 'O, hoi! Ze bestelde soep. Met een bal. Hij zonk. We keken er allebei naar.' }],
-    eindprinter: ['blij', 'Vind je? Dan is dat mijn noodplan. Printer op het tweede uur.',
-      { weerzien: 'Ik begon al na vier minuten over de printer. Zij heeft er ook zo een!' }],
-    eindgeen: ['verdrietig', 'Nooit. Oké. Ik schrijf het op mijn hand. Geen printer.',
-      { weerzien: 'Ze zag mijn hand. Ze vroeg: Wat betekent geen printer? Toen moest ik alles uitleggen.' }],
-    eindopa: ['blij', 'Ja. Dat is wie ik ben, eigenlijk. Dank je. Jij bent goed in vreemden.',
-      { weerzien: 'Ik heb over mijn opa verteld. Zij was toen even stil. Een goede stilte, met een deken.' }],
-    eindhond: ['blij', 'Het moet zonder teckel. Prima. Veel mensen hebben het zonder teckel gered.',
-      { weerzien: 'Er was geen hond te zien, het hele park niet. We hebben er zelf maar een nagedaan.' }],
-    eindniet: ['blij', 'Jammer! Of nee. Gelukkig. Dan heb ik vast geoefend met iemand die niets van me hoeft. En ik leef nog.',
-      { weerzien: 'Weet je nog, de generale? De echte ging bijna net zo goed. Zij stelde alleen meer vragen over soep.' }],
-  }),
-
-  gesprek('na-de-date', { over: 'ontmoeting', titel: 'Hoe het verder ging na de date', als: { na: 'eerste-date' } }, {
-    begin: ['blij', 'We hebben elkaar daarna nog drie keer gezien. Maar nu heb ik een nieuw probleem.', {
-     'Wat voor probleem?': 'ouders', 'Drie keer! Wat deden jullie?': 'drie' }],
-    drie: ['blij', 'Een keer markt, een keer museum, een keer drie uur in een wasserette omdat haar machine kapot was.', {
-     'De wasserette klinkt als de beste.': 'was', 'En het probleem?': 'ouders' }],
-    was: ['blij', 'Was hij ook. Er bleef één sok over. Niet van haar, niet van mij. Die hangt nu bij mij aan de muur.', {
-     'Je hebt een vreemde sok ingelijst?': 'eindsok', 'En wat is dan het probleem?': 'ouders' }],
-    ouders: ['verdrietig', 'Ik ben uitgenodigd bij haar ouders. Voor soep. Haar vader maakt hem zelf en vraagt daarna wat je proeft.', {
-     'Zeg gewoon dat het lekker is.': 'lekker', 'Oefenen. Proef alles deze week met je ogen dicht.': 'oefen' }],
-    lekker: ['neutraal', 'Dat zei haar vorige vriend ook. Daar hebben ze het nog steeds over. Lekker, zei hij. Lékker.', {
-     'Wees eerlijk als je het niet weet.': 'eerlijk', 'Zeg selderij. Er zit altijd selderij in.': 'eindselderij' }],
-    oefen: ['blij', 'Gisteren geblinddoekt aan het kruidenrek. Ik heb kaneel in mijn oog. Maar ik herken nu tijm.', {
-     'Tijm is een goed begin.': 'eindselderij', 'Misschien moet je gewoon jezelf zijn.': 'eerlijk' }],
-    eerlijk: ['neutraal', 'Dus: Meneer, ik proef vooral dat u er lang mee bezig bent geweest?', {
-     'Dat is perfect. Niet meer aan komen.': 'eindzin',
-      'Laat dat meneer weg.': ['eindzin', 'Zonder meneer. Dan klinkt het minder als een brief van de gemeente.'] }],
-    eindsok: ['blij', 'Het is het begin van iets. Dat hangen mensen op. Sommigen een foto, ik een sok.',
-      { weerzien: 'De eigenaar van de sok is nog steeds niet gevonden. Wij zijn wel nog samen.' }],
-    eindselderij: ['blij', 'Ik schrijf het op mijn andere hand. Ik heb binnenkort meer handen nodig.',
-      { weerzien: 'Het was pastinaak. Maar haar vader vond selderij een nette fout.' }],
-    eindzin: ['blij', 'Ik ga hem oefenen in de spiegel. Als het goed gaat, eet jij een keer mee.',
-      { weerzien: 'Haar vader heeft me de juslepel laten vasthouden. Dat schijnt heel wat te zijn.' }],
   }),
 
   gesprek('laatste-werkdag',

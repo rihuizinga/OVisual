@@ -85,8 +85,7 @@ export default [
       'Om tien over drie: ze at een dropje, maar dat was niet uit die tas.', {
      'Ritselen. Dan is het papier.': 'cadeau', 'Mag ik ook iets melden?': 'melden' }],
     cadeau: ['verbaasd', 'Maar ik ben niet jarig. Ik ben pas over… hoeveel dagen is negentien min achttien?', {
-     'Eén.': 'morgen',
-      'Reken het zelf eens uit, agent.': ['morgen', 'Oké. Negentien. Dan achttien eraf. Dan heb je… wacht. Ik heb één vinger over.'] }],
+     'Eén.': 'morgen', 'Reken het zelf eens uit, agent.': 'reken' }],
     morgen: ['verbaasd',
       'MORGEN! Ik ben morgen jarig! O nee. Dan moet ik stoppen met zoeken, anders weet ik het al. Of niet? Wat zou jij doen?', {
      'Stoppen. Verrassingen zijn leuker.': 'eindstop', 'Eén keertje kijken.': 'eindkijk' }],
@@ -109,6 +108,12 @@ export default [
       { weerzien: 'Mijn tante zegt dat ik van jou goede raad heb gekregen. Ik zei: ik geef mijn bronnen nooit vrij.' }],
     eindspion: ['blij/zwaaien', 'Kijk, ze zwaait terug! Nu denkt iedereen dat zij óók een agent is. Dat is eigenlijk nog beter.',
       { weerzien: 'Tante Els is nu mijn collega. Zij heeft ook een boekje. Er staan alleen boodschappen in, dat is haar dekmantel.' }],
+    reken: ['neutraal',
+      'Dat is niet eerlijk, ik ben op een missie! Agenten hoeven niet te rekenen. Die hebben daar een ander voor. Dat ben jij.', {
+     'Ik ben ook maar een paal.': 'paaltje', 'Het is één, agent.': 'morgen' }],
+    paaltje: ['blij',
+      'O ja! Palen kunnen niet rekenen. Dan doe ik het met mijn vingers. Achter mijn rug, zodat niemand het ziet. … Er is er één over!', {
+     'Wat betekent dat?': 'morgen', 'Goed gewerkt. Meld het.': 'melden' }],
   }),
 
   gesprek('verkeerde-feestje',
@@ -168,9 +173,7 @@ export default [
      'Wat zeg je dan?': 'terug', 'En die buurman?': 'buurman' }],
     buurman: ['neutraal', 'Hij zit nu in een verzorgingshuis, er mogen daar geen vogels.',
       'Dus op zondag bel ik hem en dan leg ik de telefoon naast de kooi. Zeg eens eerlijk, is dat raar?', {
-     'Dat is het tegenovergestelde van raar.': 'eindzondag',
-      'Een beetje. Blijf het doen.': ['eindzondag',
-        'Een beetje raar mag. Mijn vrouw loopt dan even de kamer uit, van ontroering of zo.'] }],
+     'Dat is het tegenovergestelde van raar.': 'eindzondag', 'Een beetje. Blijf het doen.': 'raar' }],
     terug: ['neutraal',
       'Ja, ik kom zo. Meer niet. Dan is hij stil en dan gaat hij slapen. Dat zullen ze vroeger dus ook gezegd hebben, elke avond.', {
      'Dan ben jij nu een deel van dat huis.': 'eindhuis', 'Mooi.': 'eindkom' }],
@@ -183,6 +186,15 @@ export default [
     eindhuis: ['neutraal', 'Dan hoop ik dat ik het goed doe. Ik weet niet wat hij vroeger terugzei. Ik heb het nooit durven vragen.',
       { weerzien:
         'Ik heb het de buurman gevraagd, wat hij altijd terugzei. Hij zei: ik kom zo. Precies hetzelfde. We waren allebei even stil.' }],
+    raar: ['blij', 'Dank je! Eindelijk iemand die het zegt. Mijn vrouw loopt altijd de kamer uit.',
+      'Van ontroering, zegt ze. Maar ik hoor haar in de gang lachen.', {
+     'Waarom lacht ze?': 'gang', 'Blijf het maar doen.': 'eindzondag' }],
+    gang: ['blij', 'Omdat Meneer Jansen vorige week eerst de magnetron deed. Aan de telefoon.',
+      'Een hele minuut. En die buurman bleef gewoon wachten tot hij klaar was.', {
+     'Tot hij pling zei.': 'eindpling', 'En kwam toen dat woord nog?': 'eindzondag' }],
+    eindpling: ['neutraal', 'Pling. En toen: lieverd. En toen hoorde ik aan de andere kant voor het eerst iets. Hij zei: eten is klaar.',
+      { weerzien:
+        'De buurman heeft gevraagd of de magnetron ook elke zondag mag. Zo deden zij dat vroeger, zei hij. Eerst pling, en dan lieverd.' }],
   }),
 
   gesprek('klok-in-de-trein',

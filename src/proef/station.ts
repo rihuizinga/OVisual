@@ -52,7 +52,7 @@ export async function toon(canvas: HTMLCanvasElement) {
   toneel.zetLicht(sfeer, false);
   zetGloed(toneel.scene, 1);
   station.zetLampen(sfeer.lampen);
-  const eigenPlek = vraag.get('kijk')?.split(',').map(Number);
+  const eigenPlek = kijkNaarDing(station, vraag) ?? vraag.get('kijk')?.split(',').map(Number);
   const {
     van,
     naar,
@@ -71,6 +71,15 @@ export async function toon(canvas: HTMLCanvasElement) {
   if (borden === 'leeg') station.zetVertrekken([]);
   else if (borden !== 'onbekend') zetVoorbeeldtijden(station);
   Object.assign(window, { station, ligtIn, eigen, THREE });
+}
+
+/** `ding=Kluisje&doe=open,erin` zet je voor een ding en voert die handelingen uit; `ver` is de afstand in meters. */
+function kijkNaarDing(station: Stationswereld, vraag: URLSearchParams): number[] | undefined {
+  const ding = station.bedienbaar.find(({ naam }) => naam === vraag.get('ding'));
+  if (!ding?.sta) return undefined;
+  for (const id of vraag.get('doe')?.split(',') ?? []) ding.handelingen().find((keuze) => keuze.id === id)?.doe();
+  const [hier, doel, ver] = [ding.sta(), ding.plek(), Number(vraag.get('ver') ?? 1.2)];
+  return [doel.x - Math.sin(hier.hoek) * ver + 0.25, hier.y + 1.6, doel.z + Math.cos(hier.hoek) * ver, doel.x, doel.y, doel.z];
 }
 
 /** Alleen voor de proefbank: verzonnen tijden om de borden te kunnen beoordelen. */

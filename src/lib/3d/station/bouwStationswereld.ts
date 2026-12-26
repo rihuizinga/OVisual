@@ -56,6 +56,8 @@ export function bouwStationswereld(
     liften: plaats.liften,
     perrons: plaats.perrons,
     winkels: plaats.winkels,
+    bedienbaar: plaats.bedienbaar,
+    bakken: plaats.bakken,
     gaten: gaten.map(naarWereld),
     vervangt: vervangt.map(naarWereld),
     sporen: sporen.map(naarWereld),

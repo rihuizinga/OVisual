@@ -54,7 +54,7 @@ function kozijn(plaats: Bouwplaats, { v, u }: Liftplan, k: number, y: number) {
     doos([0.12, 0.16, DEUR_HALF * 2 + 0.2], [x, y + DEUR_HOOG, u], STAAL),
     doos([0.03, 0.08, 0.3], [x + k * 0.05, y + DEUR_HOOG + 0.04, u], licht('#ffb347', 0.9)),
     doos([0.03, 0.24, 0.12], [x + k * 0.06, y + 0.95, u + 0.78], ZWART),
-    doos([0.02, 0.06, 0.06], [x + k * 0.075, y + 1.05, u + 0.78], licht('#ffffff', 0.8)),
+    doos([0.02, 0.06, 0.06], [x + k * 0.075, y + 1.05, u + 0.78], licht('#ffffff', 0.12)),
     doos([0.3, 0.02, DEUR_HALF * 2], [x - k * 0.05, y - 0.012, u], STAAL),
   );
 }

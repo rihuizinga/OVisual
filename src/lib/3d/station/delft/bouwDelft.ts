@@ -8,6 +8,8 @@ import * as THREE from 'three';
 import { spoorBinnen } from '../basis/materialen';
 import { bouwSporen } from '../../spoor/bouwSporen';
 import type { Materialen } from '../../spoor/materialen';
+import { maakLiftknoppen } from '../bediening/liftknoppen';
+import { maakBediening } from '../bediening/maakBediening';
 import { maakDeuren } from '../bewegend/deuren';
 import { maakKlokken } from '../bewegend/klokken';
 import { maakSchermen } from '../bewegend/schermen';
@@ -49,7 +51,10 @@ function bouwVerbindingen(plaats: Bouwplaats): Map<string, Punt[][]> {
   const banden = [...boven, ...onder];
   bouwRoltrappen(plaats, banden).forEach((vlak, i) => meld(banden[i]!.vloerOnder, vlak));
   for (const trap of maakTrappen()) meld(trap.vloerOnder, bouwTrap(plaats, trap));
-  for (const lift of maakLiften()) bouwLift(plaats, lift);
+  for (const lift of maakLiften()) {
+    bouwLift(plaats, lift);
+    maakLiftknoppen(plaats, lift);
+  }
   return dicht;
 }
 
@@ -116,6 +121,7 @@ export function bouwDelft({ plattegrond, materialen, spoorstof, voorzieningen }:
       klokken,
     );
   }
+  maakBediening(plaats);
   schermen.bouw();
   klokken.bouw();
   deurwerk.bouw();

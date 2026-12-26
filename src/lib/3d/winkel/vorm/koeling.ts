@@ -16,8 +16,8 @@ export interface Werk {
   tint: string;
 }
 
-const [FRAME, BINNEN, PLANK] = [kleur('#26292d'), kleur('#e9f1f6', 1.25), kleur('#dfe8ee', 1.2)];
-const LED = kleur('#eaf6ff', 0.98);
+const [FRAME, BINNEN, PLANK] = [kleur('#26292d'), kleur('#dfe9ef', 0.92), kleur('#dfe8ee', 0.98)];
+const LED = kleur('#eaf6ff', 0.84);
 const BORDEN: Record<string, string> = { vers: 'Vers en koud', drinken: 'Drinken' };
 
 /** Kaartjes op de rand van de plank, voor elk soort meubel gelijk. */
@@ -43,13 +43,13 @@ export function bouwKoeling({ bouw, gloed, vel, tint }: Werk, meubel: Meubel) {
     bouw.doos({ op, maat: [0.004, 1.85, diep - 0.12], kleur: kleur('#dde7ed', 1.05), zonder: ['onder', 'boven', 'achter'] });
   }
   // Binnenkant: bovenin het lichtst.
-  const [onder, boven] = [kleur('#cfdbe3', 0.95), BINNEN];
+  const [onder, boven] = [kleur('#c3d0d9', 0.68), BINNEN];
   bouw.paneel([-half + 0.03, half - 0.03], [0.18, 2.03], 0.03, [onder, onder, boven, boven]);
   const { hoogtes } = plankenVan(meubel)!;
   for (const y of hoogtes) {
     const zonder = ['achter', 'links', 'rechts'] as const;
     bouw.doos({ op: [0, y - 0.014, diep / 2 - 0.05], maat: [breed - 0.06, 0.012, diep - 0.17], kleur: PLANK, zonder });
-    bouw.doos({ op: [0, y - 0.042, diep - 0.125], maat: [breed - 0.06, 0.04, 0.012], kleur: kleur('#f6f9fb', 1.2), zonder });
+    bouw.doos({ op: [0, y - 0.036, diep - 0.125], maat: [breed - 0.06, 0.03, 0.01], kleur: kleur('#f6f9fb', 1.0), zonder });
   }
   const deuren = Math.round(breed / DEUR_M);
   for (let i = 1; i < deuren; i++) {

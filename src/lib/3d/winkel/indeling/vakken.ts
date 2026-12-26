@@ -26,12 +26,20 @@ export const LUIK_M = 0.3;
 /** Verdeelt de breedte in gelijke stukken van ongeveer `m` meter. */
 const stukken = (breed: number, m = 1) => breed / Math.max(1, Math.round(breed / m));
 
-export function plankenVan({ soort, breed, diep, hoog }: Meubel): Planken | null {
+/** Lage dingen, zoals broodjes en fruit, liggen op planken die dichter op elkaar zitten. */
+function plankafstand(inhoud: readonly Schapsoort[] = []): number {
+  if (inhoud.every((soort) => soort === 'brood' || soort === 'fruit' || soort === 'vers')) return 0.205;
+  return inhoud.every((soort) => soort !== 'cadeau' && soort !== 'drinken') ? 0.245 : 0.29;
+}
+
+export function plankenVan({ soort, breed, diep, hoog, inhoud }: Meubel): Planken | null {
   switch (soort) {
     case 'koeling':
-      return { hoogtes: reeks(0.3, 1.75, 0.29), vak: DEUR_M, voor: diep - 0.17, sta: diep + 0.72, soorten: 2 };
+      return { hoogtes: reeks(0.3, 1.75, plankafstand(inhoud)), vak: DEUR_M, voor: diep - 0.17, sta: diep + 0.72, soorten: 2 };
     case 'schap':
-      return { hoogtes: reeks(0.14, hoog - 0.25, 0.3), vak: stukken(breed), voor: diep - 0.09, sta: diep + 0.48, soorten: 3 };
+      return {
+        hoogtes: reeks(0.14, hoog - 0.22, plankafstand(inhoud)), vak: stukken(breed), voor: diep - 0.09, sta: diep + 0.48, soorten: 3,
+      };
     case 'rek':
       return { hoogtes: [0.3, 0.78, 1.26], vak: stukken(breed), voor: 0.2, sta: diep + 0.48, soorten: 2 };
     case 'fruit':
@@ -64,12 +72,13 @@ export function maakVoorraadlijst(toeval: () => number) {
   };
 }
 
-const TUSSEN_M = 0.012;
-const MEEST_NAAST_ELKAAR = 7;
+const TUSSEN_M = 0.01;
 
 interface Plankdeel {
   id: string;
   links: number;
+  /** Zoveel naast elkaar. */
+  los: number;
   breed: number;
   hoogte: number;
   laag: number;
@@ -81,14 +90,13 @@ interface Plankdeel {
 function stapelhoogte({ soort }: Meubel, { maat: [, ph], vorm }: Product, ruimte: number): number {
   if (ph > 0.09 || soort === 'luikwand') return 1;
   const rond = vorm === 'bol' || vorm === 'broodje' || vorm === 'banaan';
-  return Math.max(1, Math.min(rond ? 2 : 4, Math.floor(ruimte / ph)));
+  return Math.max(1, Math.min(rond ? 3 : 5, Math.floor(ruimte / ph)));
 }
 
 function maakVak(meubel: Meubel, planken: Planken, product: Product, deel: Plankdeel): Vakplek {
   const { maat: [pb, , pd] } = product;
-  const { id, links, breed, hoogte, laag } = deel;
-  const los = meubel.soort === 'luikwand' ? 1 : Math.max(1, Math.min(MEEST_NAAST_ELKAAR, Math.floor((breed - 0.02) / (pb + TUSSEN_M))));
-  const stap = Math.min(pb * 1.3, (breed - 0.02) / los);
+  const { id, links, breed, hoogte, laag, los } = deel;
+  const stap = Math.min(pb * 1.6, breed / los);
   const lagen = stapelhoogte(meubel, product, deel.ruimte);
   const midden = links + breed / 2;
   const voor = planken.voor - laag * (planken.terug ?? 0) - Math.max(0, pd / 2 - 0.05);
@@ -117,6 +125,29 @@ function maakVak(meubel: Meubel, planken: Planken, product: Product, deel: Plank
   };
 }
 
+interface Keuze {
+  product: Product;
+  los: number;
+}
+
+/** Kiest wat er naast elkaar op één stuk plank komt, en hoeveel van elk, tot de plank vol is. */
+function vulPlank(breed: number, soorten: number, kies: (past: (product: Product) => boolean) => Product | null, ruimte: number) {
+  const keuzes: Keuze[] = [];
+  let over = breed;
+  for (let i = 0; i < soorten && over > 0.07; i++) {
+    const [deel, rest] = [over / (soorten - i), over];
+    const product = kies(({ maat }) => maat[1] <= ruimte && maat[0] <= deel);
+    if (!product) continue;
+    const eigen = product.maat[0] + TUSSEN_M;
+    const los = Math.max(1, Math.min(Math.round(deel / eigen), Math.floor((rest + TUSSEN_M) / eigen)));
+    keuzes.push({ product, los });
+    over -= los * eigen;
+  }
+  // Wat er overblijft verdelen we, zodat er geen kale stukken zijn.
+  const rek = breed / Math.max(0.01, breed - over);
+  return keuzes.map(({ product, los }) => ({ product, los, breed: los * (product.maat[0] + TUSSEN_M) * rek }));
+}
+
 /** Vult een meubel plank voor plank; stukken naast elkaar krijgen elk hun eigen soort. */
 export function vulMeubel(meubel: Meubel, kies: ReturnType<typeof maakVoorraadlijst>): Vakplek[] {
   const planken = plankenVan(meubel);
@@ -129,15 +160,15 @@ export function vulMeubel(meubel: Meubel, kies: ReturnType<typeof maakVoorraadli
     planken.hoogtes.forEach((hoogte, laag) => {
       const ruimte = (planken.hoogtes[laag + 1] ?? hoogte + 0.32) - hoogte - 0.035;
       const marge = meubel.soort === 'luikwand' ? 0.02 : 0.03;
-      let [over, x] = [planken.vak - marge * 2, links + stuk * planken.vak + marge];
-      for (let i = 0; i < planken.soorten && over > 0.07; i++) {
-        const breed = over / (planken.soorten - i);
-        const past = ({ maat }: Product) => maat[1] <= ruimte && maat[0] <= breed;
-        const product = kies(soort, past) ?? inhoud.map((ander) => kies(ander, past)).find(Boolean);
-        if (!product) continue;
-        vakken.push(maakVak(meubel, planken, product, { id: `${meubel.id}-${stuk}-${laag}-${i}`, links: x, breed, hoogte, laag, ruimte }));
-        [over, x] = [over - breed, x + breed];
-      }
+      const pakEen = (past: (product: Product) => boolean) =>
+        kies(soort, past) ?? inhoud.map((ander) => kies(ander, past)).find(Boolean) ?? null;
+      let x = links + stuk * planken.vak + marge;
+      vulPlank(planken.vak - marge * 2, planken.soorten, pakEen, ruimte).forEach(({ product, los, breed }, i) => {
+        const een = meubel.soort === 'luikwand' ? 1 : los;
+        const id = `${meubel.id}-${stuk}-${laag}-${i}`;
+        vakken.push(maakVak(meubel, planken, product, { id, links: x, breed, los: een, hoogte, laag, ruimte }));
+        x += breed;
+      });
     });
   }
   return vakken;

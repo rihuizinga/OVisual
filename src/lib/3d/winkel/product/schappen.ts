@@ -10,10 +10,10 @@ import { strooi } from './pen';
 import { maakProductvorm } from './vormen';
 
 /** In een koeling valt koel wit licht op de producten; achterin en onderin is het donkerder. */
-const [KOEL, WARM] = [new THREE.Color(1.12, 1.2, 1.3), new THREE.Color(1.02, 1, 0.97)];
+const [KOEL, WARM] = [new THREE.Color(1.03, 1.09, 1.16), new THREE.Color(1.02, 1, 0.97)];
 const GLANS: Partial<Record<Vorm, number>> = { blik: 0.55, fles: 0.45, zak: 0.4, bak: 0.3, bol: 0.25, beker: 0.12 };
 /** Zo dichtbij zijn de producten echt; verderop zijn het plaatjes, uitgeknipt in de goede vorm. */
-const [ECHT_M, WEER_PLAT_M] = [2.7, 3.1];
+const [ECHT_M, WEER_PLAT_M] = [2, 2.4];
 /** Fruit bekijk je van bovenaf: daar valt een plat plaatje op, dus ligt er dichtbij een tweede echt achter. */
 const DUBBEL = (vorm: Vorm) => vorm === 'bol' || vorm === 'banaan';
 /** Achter het voorste product is het donkerder. */

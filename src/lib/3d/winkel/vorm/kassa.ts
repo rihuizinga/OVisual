@@ -39,7 +39,31 @@ export function bouwZelfscan({ bouw, gloed, vel, tint }: Werk, { breed, diep, x,
   // Lampje bovenop dat laat zien dat hij vrij is.
   bouw.buis([0, 1.53, 0.12], 0.012, 0.16, STAAL, 6);
   gloed.buis([0, 1.69, 0.12], 0.032, 0.07, kleur('#59d98c', 1.1), 10);
-  bouw.doos({ op: [-0.31, 0.875, diep / 2], maat: [0.012, 0.09, diep - 0.1], kleur: kleur(tint, 0.9), zonder: ['onder'] });
+  bouwInpakhoek({ bouw, gloed, vel, tint }, kast, diep);
+}
+
+/** Wat een kassa af maakt: een schot naar de buren, een bonnetje uit de gleuf en papieren tasjes aan een haak. */
+function bouwInpakhoek({ bouw, gloed, vel, tint }: Werk, kast: number, diep: number) {
+  const [overeind, papier] = [hout(vel, true), kleur('#c9a06a')];
+  const kant = -kast / 2 - 0.02;
+  bouw.doos({
+    op: [kant, 0, diep / 2 - 0.02], maat: [0.024, 1.3, diep - 0.06], kleur: WIT, zonder: ['onder'],
+    beeld: { links: overeind, rechts: overeind, voor: overeind },
+  });
+  bouw.doos({ op: [kant, 1.3, diep / 2 - 0.02], maat: [0.03, 0.02, diep - 0.05], kleur: kleur(tint, 0.9), zonder: ['onder'] });
+  // Bak om je spullen in te zetten, met een donkere bodem.
+  bouw.doos({ op: [-0.27, 0.875, diep - 0.18], maat: [0.17, 0.012, 0.26], kleur: STAAL, zonder: ['onder'] });
+  bouw.doos({ op: [-0.27, 0.888, diep - 0.18], maat: [0.15, 0.002, 0.24], kleur: DONKER, zonder: ['onder'] });
+  // Gleuf onder het scherm, met een puntje papier eruit.
+  bouw.doos({ op: [0, 0.94, 0.172], maat: [0.13, 0.07, 0.03], kleur: DONKER });
+  bouw.vlak([[-0.035, 0.925, 0.205], [0.035, 0.925, 0.205], [0.035, 0.975, 0.189], [-0.035, 0.975, 0.189]], kleur('#ffffff'));
+  gloed.doos({ op: [0, 0.985, 0.188], maat: [0.09, 0.004, 0.002], kleur: kleur('#59d98c', 0.9) });
+  // Papieren tasjes, plat achter elkaar aan het schot.
+  for (let i = 0; i < 3; i++) {
+    const x = kant + 0.02 + i * 0.012;
+    bouw.doos({ op: [x, 0.98 - i * 0.008, 0.13], maat: [0.006, 0.25, 0.19], kleur: papier });
+    bouw.doos({ op: [x, 1.23 - i * 0.008, 0.13], maat: [0.004, 0.045, 0.08], kleur: kleur('#a47b47') });
+  }
 }
 
 /** Palen met glas ertussen om de hal; de poortjes zelf bewegen en komen er los bij. */

@@ -67,6 +67,7 @@ export function plaatsWinkel(winkel: Winkel, plek: Stand, naam: string, regels?:
     vloeren: winkel.vloeren.map((vloer) => ({ ...op.vloer(vloer), id: id(vloer.id) })),
     hindernissen: winkel.hindernissen.map(op.hindernis),
     zitplekken: winkel.zitplekken.map((zit): Zitplek => ({ ...op.stand(zit), id: id(zit.id) })),
+    lampen: winkel.lampen.map((lamp) => ({ ...lamp, ...op.plaats(lamp) })),
     plekken: inWereld,
     ruimte: {
       ...winkel.ruimte, plekken: inWereld, vakken: winkel.ruimte.vakken.map((vak) => ({ ...vak, sta: op.stand(vak.sta) })),

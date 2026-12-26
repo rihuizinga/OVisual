@@ -4,11 +4,13 @@ export interface Voorraadvak {
   product: string;
   /** Zoveel passen erin. */
   ruimte: number;
+  /** Hoeveel er bij het openen al weg is; anders ligt het vol. */
+  weg?: number;
 }
 
 /** Wat er nog ligt. Alleen personeel vult bij. */
 export function maakVoorraad(vakken: readonly Voorraadvak[]) {
-  const stand = new Map(vakken.map((vak) => [vak.id, { ...vak, aantal: vak.ruimte }]));
+  const stand = new Map(vakken.map((vak) => [vak.id, { ...vak, aantal: vak.ruimte - (vak.weg ?? 0) }]));
   let versie = 0;
 
   function wijzig(id: string, verschil: number): boolean {

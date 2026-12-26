@@ -56,12 +56,15 @@ export function bouwVast({ indeling, naam, tint, producten, licht }: Opzet) {
   const meubels = new THREE.Mesh(werk.bouw.maak(), maakVerf(licht, { kaart: vel.kaart }));
   const gloed = new THREE.Mesh(werk.gloed.maak(), maakGloed(vel.kaart));
   const groep = new THREE.Group().add(vloer, meubels, gloed);
-  if (indeling.soort !== 'snacks') groep.add(maakVloerschaduw(indeling));
+  // Van veraf zie je dit niet: dan slaan we het over.
+  const fijn = new THREE.Group();
+  groep.add(fijn);
+  if (indeling.soort !== 'snacks') fijn.add(maakVloerschaduw(indeling));
   const ruiten = maakRuiten(indeling);
   if (ruiten) {
     const glas = new THREE.Mesh(ruiten, maakVerf(licht, { glas: true }));
     glas.renderOrder = 3;
-    groep.add(glas);
+    fijn.add(glas);
   }
-  return { groep, vloer, vel };
+  return { groep, vloer, fijn, vel };
 }

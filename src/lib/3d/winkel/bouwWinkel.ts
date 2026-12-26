@@ -18,6 +18,8 @@ import { maakWinkellicht, volgOog } from './vorm/verf';
 /** Zo heet de speler in de boekhouding van de winkel. */
 export const IK = 'ik';
 const VER_M = 15;
+/** Uit zoveel van de vakken heeft al iemand iets gepakt: een winkel is nooit helemaal vol. */
+const AL_GEKOCHT = 0.45;
 
 const TINTEN: Record<Winkelsoort, string> = {
   supermarkt: '#0b7fc1', kiosk: '#c8322b', koffie: '#1f6f5c', snacks: '#d9480f', bakker: '#b5762c', winkel: '#5a4a8a',
@@ -41,12 +43,22 @@ export interface Winkelopties extends Winkelmaat {
 const verVan = ({ breed, diep }: Winkelmaat, { x, y, z }: Plaats) =>
   Math.hypot(Math.max(0, Math.abs(x) - breed / 2), y, Math.max(0, z, -diep - z));
 
+/** `sterkte` en `bereik` passen bij een `PointLight` met verval 1, net als de perronlampen. */
+export interface Winkellamp extends Plaats {
+  kleur: string;
+  sterkte: number;
+  bereik: number;
+}
+
 /** De plattegrond en de boekhouding: alles wat een winkel weet, zonder beeld. */
 function maakZaak(opties: Winkelopties) {
   const { bijGekocht, bijKlank, tasruimte } = opties;
   const indeling = maakIndeling(opties, opties.toeval, { ingang: () => ingang.open(), uitgang: () => staat.poortOpen() });
   const staat: Winkelstaat = new Winkelstaat({
-    vakken: indeling.vakken.map(({ id, product, ruimte, deur, luik }) => ({ id, product, ruimte, deur, ...(luik && { luik }) })),
+    vakken: indeling.vakken.map(({ id, product, ruimte, deur, luik }) => {
+      const weg = opties.toeval() < AL_GEKOCHT ? Math.floor(ruimte * 0.38 * opties.toeval()) : 0;
+      return { id, product, ruimte, deur, weg, ...(luik && { luik }) };
+    }),
     deuren: indeling.deuren.map(({ id }) => id),
     kassas: indeling.plekken.kassa.map((_, i) => `kassa-${i}`),
     poort: indeling.sluis !== null,
@@ -61,6 +73,18 @@ function maakZaak(opties: Winkelopties) {
 }
 
 type Zaak = ReturnType<typeof maakZaak>;
+
+/** Lampen voor wie in de winkel staat; de winkel zelf heeft die niet nodig. Eén per zes meter, onder het plafond. */
+function maakLampplekken({ breed, diep, hoog, soort }: Winkelmaat): Winkellamp[] {
+  if (soort === 'snacks') return [];
+  const [langs, dwars] = breed >= diep ? [breed, diep] : [diep, breed];
+  const aantal = Math.max(1, Math.round(langs / 6));
+  return Array.from({ length: aantal }, (_, i) => {
+    const op = ((i + 0.5) / aantal) * langs;
+    const plek = breed >= diep ? { x: op - breed / 2, z: -dwars / 2 } : { x: 0, z: -op };
+    return { ...plek, y: hoog - 0.5, kleur: '#fff4e2', sterkte: 5, bereik: 9 };
+  });
+}
 
 /** Alles wat je ziet. */
 function tekenZaak({ indeling, staat, ingang }: Zaak, naam: string, tint: string) {
@@ -87,6 +111,7 @@ function tekenZaak({ indeling, staat, ingang }: Zaak, naam: string, tint: string
     /** Geeft terug of er iets bewoog. */
     ververs(sec: number, ik: Plaats, mensen: readonly Plaats[], ver: boolean): boolean {
       dichtbij.visible = !ver;
+      vast.fijn.visible = !ver;
       const anders = schappen.ververs(ver ? null : ik);
       if (ver) return anders;
       deuren.ververs();
@@ -125,6 +150,7 @@ export function bouwWinkel(opties: Winkelopties) {
     bedienbaar: maakBedienbaar(indeling, staat, IK),
     /** Voor klanten en personeel: geef dit aan `volgendeWinkelstap` en `volgendePersoneelsstap`. */
     ruimte: { staat, plekken, zelfscan, kaart, vakken: vakken.filter(({ achterBalie }) => !achterBalie) },
+    lampen: maakLampplekken(indeling),
     /** Prullenbakken; `plaatsWinkel` meldt ze aan. */
     bakken: indeling.meubels.filter(({ soort }) => soort === 'bak'),
     /** `mensen` zijn anderen in de buurt, voor de poortjes. */

@@ -112,10 +112,16 @@ export async function toon(canvas: HTMLCanvasElement) {
   toneel.camera.add(handen.groep);
   toneel.scene.add(toneel.camera, winkel.groep, hal(zaak.breed, zaak.hoog), figuren.groep);
   const sfeer = filmischeSfeer({ hoogte: Number(vraag.get('zon') ?? 24), azimut: 160 }, null);
+  // `lamp=1` hangt de lampen op die de winkel aanbiedt voor de mensen binnen.
+  for (const { x, y, z, kleur, sterkte, bereik } of vraag.get('lamp') === '1' ? winkel.lampen : []) {
+    const lamp = new THREE.PointLight(kleur, sterkte, bereik, 1);
+    lamp.position.set(x, y, z);
+    toneel.scene.add(lamp);
+  }
   toneel.zetHemel(sfeer);
   toneel.zetLicht(sfeer, false);
   toneel.belicht(new THREE.Vector3());
-  toneel.zetOndergronds(true);
+  toneel.zetOndergronds(vraag.get('buiten') !== '1');
   toneel.bediening.minDistance = 0.1;
   Object.assign(toneel.camera, { near: 0.05, fov: 62 }).updateProjectionMatrix();
   const kijk = (van: number[], naar: number[]) => {

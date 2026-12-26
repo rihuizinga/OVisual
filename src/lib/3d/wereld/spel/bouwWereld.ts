@@ -142,11 +142,11 @@ function zetNeer(
   const halte: Halte = bewaar(zetHalte(station, gegevens, klank, afval, { bijBericht, haalTrein, loop }));
   anker.add(halte.groep);
   const metTreinen: Ruimte = { dicht: (x, y, z) => ruimte.dicht(x, y, z) || halte.dicht(x, y, z) };
-  const hemel = maakHemel({ toneel, aarde, station, plattegrond: gegevens.plattegrond, zetLampen: halte.zetLampen });
+  const zetLampen = (trein: number, buiten: number) => void [halte.zetLampen(trein), fiets.zetLicht(buiten)];
+  const hemel = maakHemel({ toneel, aarde, station, plattegrond: gegevens.plattegrond, zetLampen });
   const piano = wereld.piano ? bewaar(maakPiano({ piano: wereld.piano, speler, geluid: klank.piano, bijBericht })) : null;
-  const { poorten } = poortgang;
   const reizigers = bewaar(maakReizigers({
-    station: wereld, navigatie, poorten, ik: begin, camera: toneel.camera, rustig: !magBewegen(),
+    station: wereld, navigatie, poorten: poortgang.poorten, ik: begin, camera: toneel.camera, rustig: !magBewegen(),
     plaats: { code: gegevens.code, naam: gegevens.naam }, teksten,
   }));
   const fiets = bewaar(maakMeefietsen({ code: gegevens.code, station, speler, kijker, speel: klank.speel }));

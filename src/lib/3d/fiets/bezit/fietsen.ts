@@ -65,7 +65,7 @@ export function maakFietsen(opzet: Opzet) {
     ververs(sec: number, stuur: Stuur, ik: Plaats): Fietshouding | null {
       let houding: Fietshouding | null = null;
       for (const fiets of alle()) {
-        fiets.zetLicht(licht);
+        fiets.zetLicht(fiets.bestuurt() ? licht : 0);
         houding = fiets.ververs(sec, stuur, ik) ?? houding;
       }
       return houding;

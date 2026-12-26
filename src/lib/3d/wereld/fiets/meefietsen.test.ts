@@ -125,6 +125,25 @@ test('huren, over de helling naar buiten, fietsen, neerzetten, terugvinden en in
   fiets.opruimen();
 });
 
+test('na het neerzetten blijf je kijken waar je keek, en je eigen fiets is terug te vinden', async () => {
+  const delft = await maakDelft();
+  const { fiets, speler, station } = delft;
+  const [mijne] = fiets.bestemmingen();
+  expect(mijne!.naam).toMatch(/^Mijn fiets: Gang/);
+  expect(station.navigatie.route(station.begin, mijne!.plek, { metKaart: true })).not.toBeNull();
+  speler.verplaats(mijne!.plek);
+  doe(delft, 'open');
+  doe(delft, 'pak');
+  const { hoek } = fiets.ververs(SEC, STIL, 0)!;
+  speler.kijkNaar(hoek + 2);
+  doe(delft, 'standaard');
+  const wereld = { navigatie: station.navigatie, landing: () => null, zweefhoogte: 45 };
+  for (let t = 0; t < 1; t += SEC) speler.ververs(SEC, STIL, hoek, 5, wereld);
+  expect(speler.stand().hoek).toBeCloseTo(hoek);
+  expect(fiets.bestemmingen()[0]!.naam).toBe('Mijn fiets: staat op straat');
+  fiets.opruimen();
+});
+
 test('je fietst nergens in het station, op een trap of op het spoor', async () => {
   const { grond, station } = await maakDelft();
   for (const plek of station.wereld.plekken) {

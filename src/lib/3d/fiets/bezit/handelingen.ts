@@ -24,8 +24,8 @@ function rustHandelingen({ nu, rek, klink, zetSlot, pak, opzet: { stalling } }: 
 function handHandelingen({ nu, fietser, klink, zetNeer, zetInRek, opzet: { station, stalling } }: Kern): Handeling[] {
   const { soort, x, y, z, hoek, snelheid } = fietser.stand();
   const rekken = rekkenBij(stalling, nu.ik).map(({ plek: { id }, naarBeneden }) => (naarBeneden
-    ? maak(`goot ${id}`, 'Bovenrek naar beneden trekken', 'pakken', () => stalling?.stalling.trekGoot(id, true))
-    : maak(`rek ${id}`, `In het rek zetten (${id})`, 'pakken', () => zetInRek(id))));
+    ? maak(`goot ${id}`, 'Bovenrek omlaag', 'pakken', () => stalling?.stalling.trekGoot(id, true))
+    : maak(`rek ${id}`, `In rek ${id}`, 'pakken', () => zetInRek(id))));
   const parkeer = maak('standaard', 'Neerzetten', 'pakken', () => {
     zetNeer({ station, stand: { x, y, z, hoek } });
     klink('standaard');

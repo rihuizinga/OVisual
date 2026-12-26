@@ -3,7 +3,7 @@ import type { Kortsoort } from '../../geluid/soorten/alle';
 import type { Stuur } from '../bediening';
 import type { Stationsplaats } from '../plaats/stationsplaats';
 import type { Speler } from '../speler';
-import type { Bedienbaar, Plaats } from '../typen';
+import type { Bedienbaar, Handeling, Plaats } from '../typen';
 import { OPSTIJG_M } from '../zoom';
 import { maakOndergrond } from './ondergrond';
 
@@ -32,18 +32,26 @@ export function maakMeefietsen({ code, station, speler, kijker, speel }: Opzet) 
     station: code, stalling, ...maakOndergrond({ navigatie: station.navigatie, stalling }),
     bijGeluid: (geluid, plek) => speel(KLANKEN[geluid], { ...plek }),
   });
+  const blijfKijken = (handeling: Handeling): Handeling => ({
+    ...handeling,
+    doe() {
+      handeling.doe();
+      speler.verplaats(speler.stand());
+    },
+  });
   const heeft = () => fietsen.actief() !== null;
 
   return {
     groep: fietsen.groep,
+    zetLicht: fietsen.zetLicht,
     /** Heb je nu een fiets bij je, aan de hand of onder je? */
     heeft,
     rijdt: () => fietsen.actief()?.modus() === 'rijden',
     /** Met een fiets bij je kun je alleen die gebruiken; de rest gaat pas als hij staat. */
     dingen(andere: () => readonly Bedienbaar[]): readonly Bedienbaar[] {
       if (!heeft()) return [...andere(), ...fietsen.bedienbaar()];
-      // Je bent er al: ernaartoe lopen hoeft niet.
-      return fietsen.bedienbaar().map((ding) => ({ ...ding, sta: undefined }));
+      // Je bent er al: ernaartoe lopen hoeft niet, en je blijft kijken waar je keek.
+      return fietsen.bedienbaar().map((ding) => ({ ...ding, sta: undefined, handelingen: () => ding.handelingen().map(blijfKijken) }));
     },
     /** Waar je fiets staat, en waar je er een kunt huren. */
     bestemmingen() {

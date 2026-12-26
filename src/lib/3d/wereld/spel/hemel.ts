@@ -18,8 +18,8 @@ interface Opzet {
   aarde: Aarde;
   station: Stationsplaats;
   plattegrond: Plattegrond;
-  /** Lampen die niet van het station zelf zijn, zoals die in de treinen. */
-  zetLampen: (sterkte: number) => void;
+  /** Lampen die niet van het station zelf zijn: die in de treinen, en `buiten` wat alleen in het donker brandt, zoals fietslicht. */
+  zetLampen: (trein: number, buiten: number) => void;
 }
 
 /** Het echte licht en weer van nu, passend bij waar je bent: buiten, onder een dak, onder de grond of hoog in de lucht. */
@@ -48,7 +48,7 @@ export function maakHemel({ toneel, aarde, station, plattegrond, zetLampen }: Op
       aarde.zetLampen(sfeer.lampen);
       station.wereld.zetLampen(sfeer.lampen);
       // Onder de grond brandt het licht in de trein altijd.
-      zetLampen(isOndergronds(plattegrond) ? 1 : sfeer.lampen);
+      zetLampen(isOndergronds(plattegrond) ? 1 : sfeer.lampen, sfeer.lampen);
       zetGloed(toneel.scene, onder ? 1 : sfeer.lampen);
     },
   };

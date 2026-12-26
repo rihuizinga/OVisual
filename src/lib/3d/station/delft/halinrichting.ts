@@ -208,11 +208,10 @@ function tussenborden(plaats: Bouwplaats, klokken: Klokken) {
       [{ pijl: 'rechtdoor' }, ...eigen, { ruimte: true }],
     );
   }
-  klokken.hang('onder', [0, -1.42, 13.4], 0, -0.7);
+  klokken.hang('onder', [-7.9, -1.42, 11.6], 0, -0.7);
   plaats.laag = 'onder';
   plaats.plaats('infozuil', -3.9, TUSSEN_Y, 14.6, 0);
-  plaats.plaats('afvaleiland', 5.4, TUSSEN_Y, 14.2, 0);
-  plaats.plaats('leunbeugel', 0, TUSSEN_Y, 14.3, 0);
+  plaats.plaats('afvaleiland', 6.4, TUSSEN_Y, 13.4, 270);
   for (const kant of [-1, 1]) {
     plaats.plaats('steenbank', kant * 3.4, TUSSEN_Y, 7.2, 0);
     plaats.plaats('steenbank', kant * 3.4, TUSSEN_Y, 8.1, 180);

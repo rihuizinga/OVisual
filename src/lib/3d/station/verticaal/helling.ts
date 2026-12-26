@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Punt } from '../../spoor/spoorpad';
 import type { Bouwplaats } from '../basis/bouwplaats';
 import { doos, type Verf, type Vorm } from '../basis/vormen';
-import type { Trede } from './trede';
+import type { Trede } from '../../wereld/typen';
 
 /** Schuine verbinding tussen twee vloeren, van boven naar beneden beschreven, in het stelsel van het station. */
 export interface Helling {

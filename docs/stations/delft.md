@@ -11,7 +11,7 @@ Wat in de 3D-versie van station Delft echt is, en wat een schatting is.
 | Gewelfd plafond van lamellen met een blauw-witte oude stadskaart | [Mecanoo](https://www.mecanoo.nl/Projects/project/52/Delft-City-Hall-and-Train-Station), [ArchDaily](https://www.archdaily.com/604109/) |
 | Zuilen en wanden met gebroken Delfts blauwe tegels | [Mosa](https://www.mosa.com/en/inspiration/case-studies/station-with-pillars-in-delft-blue) |
 | Glazen gevel, hal van 2.450 m² | [Aasarchitecture](https://aasarchitecture.com/2018/09/delft-city-hall-and-train-station-by-mecanoo.html/) |
-| Fietsenstalling voor 5.000 fietsen onder het Stationsplein; nog achter glas, wel met een helling naar de straat | [Wikiwand](https://www.wikiwand.com/nl/Station_Delft) |
+| Fietsenstalling voor 5.000 fietsen onder het Stationsplein | [Wikiwand](https://www.wikiwand.com/nl/Station_Delft) |
 | Perrons van licht terrazzo, glanzend lamellenplafond, donkere wanden | [Mebest](https://mebest.nl/2015/05/station-delft-naadloos-aangesloten-op-de-ambitie-deel-i/), [De Architect](https://www.dearchitect.nl/106834/station-delft) |
 | Diepte van de tunnel, 8 tot 10 meter | [ProRail](https://www.prorail.nl/projecten/spoorzone-delft) |
 | Tussenverdieping die hal, perrons en fietsenstalling verbindt | [Benthem Crouwel](https://www.benthemcrouwel.com/projects/railway-district-delft) |
@@ -33,6 +33,8 @@ De plek van Smullers, Starbucks, het toilet en het watertappunt volgt ongeveer d
 - De snoepautomaten op het perron: aantal, plek en uiterlijk. Ze zijn nu alleen om te zien.
 - De helling naar de fietsenstalling: plek, breedte (3 meter) en steilte (ongeveer 1 op 4). Er is geen bron gevonden voor de echte
   ingangen. Hij komt uit op een stuk dat op de kaart (BGT) voetgebied is, naast de trambaan.
+- De fietsenstalling zelf: hier 216 plekken in plaats van 5.000, voor 80 procent bezet. Indeling en maten zijn een eigen ontwerp.
+  Huurfietsen staan er alleen als NS bij dit station OV-fiets noemt.
 - De inrichting van de winkels, alle meubels, borden, reclames, klokken en lampen.
 - De zuidelijke trappen naar de perrons zijn een spiegelbeeld van de noordelijke.
 - De stadskaart op het plafond is een eigen tekening, geen kopie van de kaart uit 1877.

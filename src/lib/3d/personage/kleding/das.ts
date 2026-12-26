@@ -12,7 +12,7 @@ const borst = (x: number, y: number) => -(tast(ROMP, [x, Math.min(y, 1.39), 0], 
 /** Stropdas: een knoop onder de kraag en een baan die naar beneden breder wordt. */
 function stropdas(bouw: Bouwsel) {
   const baan = (u: number, v: number): V3 => {
-    const y = meng(1.45, 1.05, v);
+    const y = meng(1.462, 1.05, v);
     const punt = glij(0.93, 1, v);
     const breed = (v < 0.09 ? meng(0.019, 0.013, v / 0.09) : meng(0.0135, 0.031, (v - 0.09) / 0.91)) * (1 - punt * 0.96);
     const x = (u - 0.5) * 2 * breed;

@@ -26,6 +26,9 @@ const BEENMAAT = [
   [0.93, 0.095],
 ] as const;
 
+/** Een korte mouw houdt boven de elleboog op. */
+const arm = (langs: number) => (langs > 0.24 ? STOF.onderarm : STOF.mouw);
+
 function benen(bouw: Bouwsel, kolommen: number, rijen: number) {
   const been = beenpunt(BEENMAAT, 0.93, 0.05);
   const punt = (u: number, v: number): V3 => {
@@ -79,10 +82,11 @@ function uniform(bouw: Bouwsel, veld: Veld) {
       { stof: STOF.band, deel, weeg: weegArm, beide: true, groei: 0.7 },
     );
   }
+  const hals = DEEL.das;
   const strook = (breed: number, los: number) => (u: number, v: number) =>
     opStof(veld, (u - 0.5) * 2 * breed * (1 - v * 0.85), meng(1.42, 1.14, v), los);
-  bouw.lap({ kolommen: 2, rijen: 3, punt: strook(0.06, 0.006), plat: true }, { stof: STOF.boven, deel, weeg: weegRomp });
-  bouw.lap({ kolommen: 1, rijen: 3, punt: strook(0.02, 0.014), plat: true }, { stof: STOF.sjaal, deel, weeg: weegRomp });
+  bouw.lap({ kolommen: 2, rijen: 3, punt: strook(0.06, 0.006), plat: true }, { stof: STOF.hemd, deel: hals, weeg: weegRomp });
+  bouw.lap({ kolommen: 1, rijen: 3, punt: strook(0.02, 0.014), plat: true }, { stof: STOF.sjaal, deel: hals, weeg: weegRomp });
   dienstpet(bouw, [9, DEEL.dienstpet]);
 }
 
@@ -94,7 +98,7 @@ export function midden(): Bouwsel {
   hals(bouw, 7, 2);
   hand(bouw, false);
   const veld = romp(bouw, BUITEN, STOF.jas, grof);
-  mouwen(bouw, { wijd: 0.016 }, STOF.jas, { rond: 14, hoog: 9 });
+  mouwen(bouw, { wijd: 0.016 }, arm, { rond: 14, hoog: 9 });
   benen(bouw, 7, 7);
   groveSchoen(bouw);
   klok(bouw, DEEL.pand, STOF.jas, 0.52, 0.045, [11, 3]);
@@ -125,7 +129,7 @@ export function verweg(): Bouwsel {
   hoofd(bouw, false, [6, 5]);
   hals(bouw, 4, 1);
   romp(bouw, { ...BUITEN, dik: 0.024 }, STOF.jas, { rond: 6, hoog: 6 });
-  mouwen(bouw, { wijd: 0.018 }, STOF.jas, { rond: 6, hoog: 4 });
+  mouwen(bouw, { wijd: 0.018 }, arm, { rond: 6, hoog: 4 });
   benen(bouw, 4, 4);
   blok(bouw, { midden: [0.09, 0.045, -0.06], maat: [0.045, 0.045, 0.13], rond: 0.03, stof: STOF.schoen, weeg: vast(BOT.voetR), fijn: 4 });
   blok(bouw, {

@@ -76,7 +76,16 @@ export const bloteBenen = ({ boven, onder }: Uiterlijk['kleding']) =>
 const onderHoed = (soort: Uiterlijk['haar']['soort'], hoedOp: boolean) => (hoedOp && soort === 'dubbeleknot' ? 'knot' : soort);
 
 /** Jassen waar de mouwen van de trui uit komen. */
-const ZONDER_MOUW: readonly Uiterlijk['kleding']['jas']['soort'][] = ['geen', 'hesje', 'schort', 'bodywarmer'];
+const ZONDER_MOUW: readonly Uiterlijk['kleding']['jas']['soort'][] = ['geen', 'hesje', 'schort', 'bodywarmer', 'dienstvest'];
+const KORTE_MOUW: readonly Uiterlijk['kleding']['boven']['soort'][] = ['shirt', 'overhemdkort', 'jurk'];
+
+/** Zie je de mouwen van wat onder de jas zit, en zijn de onderarmen dan bloot? */
+export const eigenMouwen = ({ jas: { soort } }: Uiterlijk['kleding']) => ZONDER_MOUW.includes(soort);
+export const bloteArmen = (kleding: Uiterlijk['kleding']) => eigenMouwen(kleding) && KORTE_MOUW.includes(kleding.boven.soort);
+
+/** Een das in de hals van een open jas herken je ook van ver. */
+const dasInZicht = ({ jas: { soort } }: Uiterlijk['kleding'], das: string) =>
+  soort === 'uniform' || (das !== 'geen' && (soort === 'blazer' || soort === 'dienstvest'));
 
 /** Een tas opzij komt in een rolstoel tussen de wielen; een rugzak ligt op schoot. */
 const opHeup = (tas: Uiterlijk['accessoires']['tas']['soort']) => tas !== 'geen' && tas !== 'rugzak';
@@ -123,10 +132,11 @@ export function maakMasker({ haar: { soort }, kleding, accessoires: a }: Uiterli
     bit(DEEL.knot, ['knot', 'dubbeleknot', 'staart'].includes(soort)) |
     bit(DEEL.hoofddoek, soort === 'hoofddoek') |
     bit(DEEL.muts, a.hoed.soort !== 'geen' && soort !== 'hoofddoek') |
-    bit(DEEL.mouw, ZONDER_MOUW.includes(kleding.jas.soort)) |
+    bit(DEEL.mouw, eigenMouwen(kleding)) |
     bit(DEEL.pand, ['mantel', 'regenjas'].includes(kleding.jas.soort)) |
     bit(DEEL.rok, kleding.boven.soort === 'jurk' || kleding.onder.soort === 'rok' || kleding.onder.soort === 'langerok') |
     bit(DEEL.uniform, kleding.jas.soort === 'uniform') |
+    bit(DEEL.das, dasInZicht(kleding, a.das.soort)) |
     bit(DEEL.dienstpet, a.hoed.soort === 'dienstpet' && soort !== 'hoofddoek') |
     bit(DEEL.rugzak, a.tas.soort === 'rugzak') |
     bit(DEEL.tas, !a.rolstoel && ['schoudertas', 'draagtas'].includes(a.tas.soort))

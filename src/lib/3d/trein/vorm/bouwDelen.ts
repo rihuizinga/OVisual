@@ -7,6 +7,8 @@ import { soortVan } from '../plan/soorten';
 import type { Scherm, Stoelplek } from '../plan/typen';
 import { Romp } from '../treinGeometrie';
 import { bakgrenzen, frontVan, PIXELS_PER_METER } from '../treinvorm';
+import { bouwCabine, bouwCabinewanden, bouwSpiegel, maakCabine, type Cabine } from '../bediening/cabine';
+import { LEEG, vindCoupeplekken, voegSamen } from '../bediening/coupe';
 import { bouwAankleding } from './aankleding';
 import { bouwBinnen, bouwLampen } from './binnen';
 import { Bouwer } from './bouwer';
@@ -110,6 +112,8 @@ export function bouwDelen(trein: GeladenTrein, buiging: Buiging) {
   const indeling: Treinindeling = { vloeren: [], deuren: [], stoelen: [], bakken: [] };
   const stoelen: Stoelplek[] = [];
   const schermen: Scherm[] = [];
+  const cabines: Cabine[] = [];
+  let coupe = LEEG;
   trein.rompen.forEach((romp, i) => {
     const deel = gelezen.get(romp.beeld) ?? { ...lees(romp), plekken: [] };
     gelezen.set(romp.beeld, deel);
@@ -130,16 +134,25 @@ export function bouwDelen(trein: GeladenTrein, buiging: Buiging) {
     const schuif = <T extends { langs: number }>(lijst: T[]) => lijst.map((ding) => ({ ...ding, langs: ding.langs + begin }));
     const stuk = <T extends { van: number; tot: number }>(lijst: T[]) =>
       lijst.map((ding) => ({ ...ding, van: ding.van + begin, tot: ding.tot + begin }));
-    indeling.vloeren.push(...stuk(plan.vloeren));
+    const eerder = cabines.length;
+    indeling.vloeren.push(...stuk(plan.vloeren).map((vlak) =>
+      (vlak.toilet === undefined ? vlak : { ...vlak, toilet: vlak.toilet + eerder })));
     indeling.deuren.push(...stuk(plan.deuren));
     indeling.bakken.push(...schuif(plan.prullenbakken));
     stoelen.push(...schuif(plan.stoelen));
     schermen.push(...schuif(plan.schermen));
+    cabines.push(...plan.toiletten.map((wc) => maakCabine(wc, omtrek, begin)));
+    coupe = voegSamen(coupe, vindCoupeplekken(romp.beeld, plan, omtrek, (langs, hoogte) => deel.romp.breedteOp(langs, hoogte)), begin);
   });
   indeling.stoelen = stoelen;
-  beeldschermen.begin = 0;
+  for (const bouwer of [vast, klein, glas, beeldschermen]) bouwer.begin = 0;
+  for (const cabine of cabines) {
+    bouwCabinewanden(vast, cabine);
+    bouwCabine(klein, cabine);
+    bouwSpiegel(glas, cabine);
+  }
   bouwSchermen(beeldschermen, schermen);
 
   const bouwers = { vast, klein, lampen, deurlampen, treden, perronlicht, glas, beeldschermen };
-  return { ...maakLosseDelen(bouwers, buiging, [...gelezen.values()]), indeling };
+  return { ...maakLosseDelen(bouwers, buiging, [...gelezen.values()]), indeling, cabines, coupe };
 }

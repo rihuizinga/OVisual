@@ -92,13 +92,16 @@ function deurvloeren(
 
 /** Zet de indeling om naar vloeren, hindernissen en zitplekken voor `Navigatie`. */
 export function maakLoopdeel(
-  stelsel: Stelsel, indeling: Treinindeling, { kant, naam, open }: { kant: 1 | -1 | null; naam: string; open: (deur: number) => boolean },
+  stelsel: Stelsel, indeling: Treinindeling, { kant, naam, open, toiletOpen = () => true }: {
+    kant: 1 | -1 | null; naam: string; open: (deur: number) => boolean; toiletOpen?: (toilet: number) => boolean;
+  },
 ): Loopdeel {
   const vloeren = indeling.vloeren.map((vlak, i): Vloer => ({
     id: `${naam}-${vlak.soort}-${i}`,
     soort: SOORT[vlak.soort],
     vlak: omtrek(stelsel, vlak.van, vlak.tot, vlak.links, vlak.rechts),
     hoogte: (x, z) => stelsel.spoorhoogte + (vlak.begin === vlak.eind ? vlak.begin : vloerhoogte(vlak, stelsel.terug(x, z).langs)),
+    ...(vlak.toilet !== undefined && { open: () => toiletOpen(vlak.toilet!) }),
   }));
   return {
     vloeren: [...vloeren, ...deurvloeren(stelsel, indeling, kant, naam, open)],

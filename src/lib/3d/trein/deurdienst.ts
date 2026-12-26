@@ -56,6 +56,8 @@ export interface Deurbeeld {
 export function maakDeurdienst({ stand, licht, lampen, perron }: Deurbeeld, rijdt: () => boolean, kant: () => 1 | -1 | null) {
   const groepen = { gewoon: maakGroep(), eigen: maakGroep() };
   const alle = Object.values(groepen);
+  /** Bij het vertrek laten de knoppen de deuren niet meer opengaan. */
+  let vertrekt = false;
   const kies = (groep?: Deurgroep) => (groep ? [groepen[groep]] : alle);
 
   function toon() {
@@ -99,16 +101,22 @@ export function maakDeurdienst({ stand, licht, lampen, perron }: Deurbeeld, rijd
      */
     volg(nog: number, bezet: (groep: Deurgroep) => boolean = () => false) {
       const { deuren, eigenDeur } = vertrekstand(nog);
+      vertrekt = deuren !== 'open';
       for (const [groep, wens] of [['gewoon', deuren], ['eigen', eigenDeur]] as const) {
         if (wens === 'open' || (!groepen[groep].dicht && bezet(groep))) open(groep);
         else sluit(groep);
       }
     },
+    /** Doen de knoppen bij de deuren het nu? */
+    vrij: () => !rijdt() && kant() !== null && !vertrekt,
     bezig: () => alle.some((deel) => deel.bezig),
     toon,
     stap(sec: number) {
       for (const deel of alle) {
-        if (rijdt()) deel.zet(0);
+        if (rijdt()) {
+          deel.zet(0);
+          vertrekt = false;
+        }
         deel.stap(sec);
       }
       toon();

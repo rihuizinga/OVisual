@@ -6,7 +6,6 @@ const TAFEL = kleur('#c9c5bb');
 const METAAL = kleur('#a7adb4');
 const GEEL = kleur('#f2c200');
 const BAK = kleur('#7d858e');
-const DEKSEL = kleur('#3a3f46');
 const KAST = kleur('#23272d');
 const STOF = kleur('#33405e');
 
@@ -48,11 +47,9 @@ export function bouwAankleding(uit: Bouwer, omtrek: Omtrek, plan: Treinplan) {
     // Afvalbakje onder de tafel, tegen de wand.
     const bak = opzij + kant * (maat[1] / 2 - 0.07);
     uit.doos([langs, hoogte - 0.24, bak], [0.2, 0.1, 0.2], BAK);
-    uit.doos([langs, hoogte - 0.135, bak], [0.21, 0.11, 0.02], DEKSEL);
   }
   for (const { langs, opzij, hoogte, maat } of plan.prullenbakken) {
     uit.doos([langs, hoogte, opzij], maat, BAK);
-    uit.doos([langs, hoogte + maat[2] / 2, opzij], [maat[0] + 0.01, maat[1] + 0.01, 0.03], DEKSEL);
   }
   for (const { langs, opzij, hoogte, hoog } of plan.palen) uit.paal(langs, opzij, hoogte, hoogte + hoog, GEEL);
   for (const rek of plan.rekken) bouwRek(uit, omtrek, rek);

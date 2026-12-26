@@ -31,6 +31,11 @@ export class Bouwer {
   /** Deel van de textuur voor de volgende vlakken: links, onder, rechts, boven. */
   uitsnede: readonly [number, number, number, number] = [0, 0, 1, 1];
 
+  /** Zoveel punten staan erin. */
+  get aantal(): number {
+    return this.posities.length / 3;
+  }
+
   constructor(metAlfa = false) {
     this.metAlfa = metAlfa;
   }

@@ -3,6 +3,8 @@ import { ruimHelemaalOp } from '../omgeving/ruimOp';
 import { maakPadzoeker, middenVanTrein, type PadPlek, type Punt, type Spoorpad } from '../spoor/spoorpad';
 import { SPOOR_Y } from '../spoor/wereld';
 import type { Plaats, Werelddeel } from '../wereld/typen';
+import type { Bediening } from './bediening/bediening';
+import { bouwBediening } from './bediening/bouwBediening';
 import type { GeladenTrein } from './bouwTrein';
 import type { Deurdienst } from './deurdienst';
 import { kiesConducteursdeur, maakDeuren, type Conducteursdeur, type Deurstaat } from './deurplekken';
@@ -53,6 +55,14 @@ export interface Treinwereld extends Werelddeel, Loopdeel {
   naarTrein: (plek: Plaats) => TreinPlek;
   /** Kijkrichting in de wereld van een richting in de trein. */
   hoekInWereld: (langs: number, hoekInTrein: number) => number;
+  /** Alles wat je kunt aanraken, voor de knop van de wereld. */
+  bedienbaar: Bediening['bedienbaar'];
+  /** Toiletten voor reizigers en schoonmakers: innemen, gebruiken, verlaten en schoonmaken. */
+  toiletten: Bediening['toiletten'];
+  /** Laat de prullenbakken meedoen met het afval van de wereld; `wie` is de speler. */
+  koppelAfval: Bediening['koppelAfval'];
+  /** Hoor wat er gebruikt wordt en waar, voor het geluid. Geeft terug hoe je stopt met luisteren. */
+  bijGebeurtenis: Bediening['bijGebeurtenis'];
 }
 
 /** Laat detail alleen zien waar je dichtbij staat. */
@@ -77,7 +87,7 @@ function maakLichaam(trein: GeladenTrein, naam: string, basis: number) {
     bocht, deurstand: new THREE.Vector4(), deurlicht: new THREE.Vector4(), eigenDeur: new THREE.Vector2(),
     perronkant: new THREE.Vector2(), richting: { value: 1 },
   };
-  const { delen, indeling, zetScherm } = bouwDelen(trein, buiging);
+  const { delen, indeling, zetScherm, cabines, coupe } = bouwDelen(trein, buiging);
   const eigenDeur = kiesConducteursdeur(indeling.deuren, lengte);
   const { van, tot } = indeling.deuren[eigenDeur] ?? { van: -1, tot: -1 };
   buiging.eigenDeur.set(van - 0.05, tot + 0.05);
@@ -97,7 +107,7 @@ function maakLichaam(trein: GeladenTrein, naam: string, basis: number) {
     deel.geometry.boundingSphere = bol;
   }
   return {
-    groep, bocht, indeling, zetScherm, eigenDeur,
+    groep, bocht, indeling, zetScherm, eigenDeur, buiging, cabines, coupe, bol, klein: delen.klein,
     deurbeeld: { stand: buiging.deurstand, licht: buiging.deurlicht, lampen: delen.deurlampen, perron: buiging.perronkant },
     richting: buiging.richting,
     toonDetail: maakDetail(bocht, lengte, [delen.klein, delen.schermen], stoelen),
@@ -153,6 +163,19 @@ function maakLigging({ bocht, leg, richting }: ReturnType<typeof maakLichaam>, l
   };
 }
 
+/** Hangt alle bewegende spullen in de trein. */
+function voegBedieningToe(
+  lichaam: ReturnType<typeof maakLichaam>, naam: string, deuren: Deurdienst, rijdt: () => boolean, kant: () => Kant,
+) {
+  const bediening = bouwBediening({
+    ...lichaam, naam, vloeren: lichaam.indeling.vloeren,
+    deuren: { kant, rijdt, vrij: deuren.vrij, isOpen: () => deuren.stand > 0.5, open: () => void deuren.open() },
+  });
+  bediening.beeld.geometry.boundingSphere = lichaam.bol;
+  lichaam.groep.add(bediening.beeld);
+  return bediening;
+}
+
 /**
  * De trein als één ding: buitenkant, deuren en binnenkant, stilstaand of rijdend. Plek van deuren, ramen en klassen komt
  * uit de tekening van NS; de inrichting is nagemaakt naar het type.
@@ -168,8 +191,9 @@ export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, n
     { bocht, deuren: indeling.deuren, eigen: lichaam.eigenDeur, beeld: lichaam.deurbeeld, naam }, ligging.rijdt, () => zijde,
   );
   const deuren = deurdeel.dienst;
+  const bediening = voegBedieningToe(lichaam, naam, deuren, ligging.rijdt, () => zijde);
   const loopdeel = (stelsel: Parameters<typeof maakLoopdeel>[0]) =>
-    maakLoopdeel(stelsel, indeling, { kant: zijde, naam, open: deurdeel.open });
+    maakLoopdeel(stelsel, indeling, { kant: zijde, naam, open: deurdeel.open, toiletOpen: bediening.toiletOpen });
   const inWereld = () => (wereld ??= loopdeel(wereldstelsel(bocht)));
   let lokaal = loopdeel(TREINSTELSEL);
 
@@ -183,7 +207,14 @@ export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, n
     get conducteursdeur() { return deurdeel.conducteursdeur(); },
     deurstaten: deurdeel.deurstaten,
     inDeuropening: deurdeel.inDeuropening,
-    volgVertrek: deurdeel.volgVertrek,
+    volgVertrek(nog, mensen) {
+      if (mensen) bediening.zetMensen(mensen);
+      deurdeel.volgVertrek(nog, mensen);
+    },
+    bedienbaar: bediening.bedienbaar,
+    toiletten: bediening.toiletten,
+    koppelAfval: bediening.koppelAfval,
+    bijGebeurtenis: bediening.bijGebeurtenis,
     rijdt: ligging.rijdt,
     zetRichting: (richting) => void (lichaam.richting.value = richting),
     zetOp: ligging.zetOp,
@@ -197,11 +228,16 @@ export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, n
     naarWereld: (plek) => bocht.naarWereld(plek),
     naarTrein: (plek) => bocht.naarTrein(plek),
     hoekInWereld: (langs, hoek) => bocht.hoek(langs, [Math.sin(hoek), -Math.cos(hoek)]),
-    beweegt: () => ligging.rijdt() || deuren.bezig(),
+    beweegt: () => ligging.rijdt() || deuren.bezig() || bediening.bezig(),
     ververs(sec, ik) {
       deuren.stap(sec);
+      bediening.stap(sec, ik);
       lichaam.toonDetail(ik);
+      bediening.beeld.visible = lichaam.klein.visible;
     },
-    opruimen: () => ruimHelemaalOp(groep),
+    opruimen() {
+      bediening.opruimen();
+      ruimHelemaalOp(groep);
+    },
   };
 }

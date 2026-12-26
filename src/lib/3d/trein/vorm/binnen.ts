@@ -1,4 +1,4 @@
-import type { Dek, Dwarswand, Langswand, Omtrek, Toilet, Trap, Treinplan } from '../plan/typen';
+import type { Dek, Dwarswand, Langswand, Omtrek, Trap, Treinplan } from '../plan/typen';
 import type { Romp } from '../treinGeometrie';
 import { kleur, type Bouwer } from './bouwer';
 import { PANEEL, PLINT } from './huid';
@@ -11,9 +11,7 @@ const BALG = kleur('#3b4047');
 const ONDERKANT = kleur('#1b1c1e');
 const TREDE = kleur('#605f5b');
 const TREDERAND = kleur('#e8c21c');
-const DEURKLEUR = kleur('#b9bec4');
 const RAND = kleur('#3c434b');
-const BLAUW = kleur('#12358f');
 const LAMP = kleur('#fff3dd', 2.2);
 
 /** Vloer en plafond, op maat van de bak. In het gangpad ligt een lichtere loper. */
@@ -102,22 +100,6 @@ function bouwTrap(uit: Bouwer, omtrek: Omtrek, { begin, richting, links, rechts,
   }
 }
 
-function bouwToilet(uit: Bouwer, omtrek: Omtrek, { van, tot, kant, vloer, boven }: Toilet) {
-  const opzij = kant * 0.44;
-  bouwLangswand(uit, { van, tot, opzij, onder: [vloer, vloer], boven: [boven, boven] });
-  for (const langs of [van, tot]) {
-    bouwDwarswand(uit, omtrek, { langs, onder: vloer, boven, links: kant > 0 ? 0.44 : -1.4, rechts: kant > 0 ? 1.4 : -0.44 });
-  }
-  const midden = (van + tot) / 2;
-  const voor = opzij - kant * 0.012;
-  uit.doos([midden, vloer + 1.02, voor], [Math.min(0.86, tot - van - 0.16), 0.02, 2.02], DEURKLEUR);
-  uit.doos([midden, vloer + 1.6, voor - kant * 0.012], [0.2, 0.01, 0.2], BLAUW);
-  // Wit poppetje op het bordje, en de deurkruk.
-  uit.doos([midden, vloer + 1.655, voor - kant * 0.02], [0.03, 0.006, 0.03], PLAFOND);
-  uit.doos([midden, vloer + 1.585, voor - kant * 0.02], [0.05, 0.006, 0.09], PLAFOND);
-  uit.doos([midden + 0.3, vloer + 1, voor - kant * 0.03], [0.12, 0.03, 0.03], BALG);
-}
-
 /** Bodem van de bak, zodat je er vanaf het perron niet onderdoor naar binnen kijkt. */
 function bouwBodem(uit: Bouwer, romp: Romp) {
   const sneden = romp.sneden();
@@ -128,7 +110,7 @@ function bouwBodem(uit: Bouwer, romp: Romp) {
   }
 }
 
-/** Alles wat je ook van veraf door de ramen ziet: vloeren, plafonds, wanden, trappen en toilet. */
+/** Alles wat je ook van veraf door de ramen ziet: vloeren, plafonds, wanden en trappen. */
 export function bouwBinnen(uit: Bouwer, romp: Romp, omtrek: Omtrek, plan: Treinplan) {
   bouwBodem(uit, romp);
   plan.dekken.forEach((dek) => bouwDek(uit, omtrek, dek));
@@ -141,5 +123,4 @@ export function bouwBinnen(uit: Bouwer, romp: Romp, omtrek: Omtrek, plan: Treinp
     bouwLangswand(uit, wand, inBalg ? BALG : WAND);
   });
   plan.trappen.forEach((trap) => bouwTrap(uit, omtrek, trap));
-  plan.toiletten.forEach((wc) => bouwToilet(uit, omtrek, wc));
 }

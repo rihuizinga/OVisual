@@ -12,9 +12,11 @@ const GANG = 0.36;
 
 export function maakToilet({ van, tot }: { van: number; tot: number }, vloer: number, boven: number, ruim: boolean): Toilet {
   const eind = ruim ? Math.min(tot, van + RUIM_LANG) : tot;
-  const breed = Math.min(ruim ? 0.88 : 0.62, (eind - van) / 2 - 0.05);
+  // Naast de deur blijft ruimte voor de knoppen; daarachter genoeg wand om de deur overheen te schuiven.
+  const begin = van + 0.2;
+  const breed = Math.min(ruim ? 0.88 : 0.62, (eind - begin) / 2 - 0.02);
   return {
-    van, tot: eind, kant: 1, vloer, boven, ruim, wand: ruim ? WAND_RUIM : WAND_GEWOON, deur: { van: van + 0.05, tot: van + 0.05 + breed },
+    van, tot: eind, kant: 1, vloer, boven, ruim, wand: ruim ? WAND_RUIM : WAND_GEWOON, deur: { van: begin, tot: begin + breed },
   };
 }
 

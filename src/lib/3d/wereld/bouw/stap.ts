@@ -108,14 +108,14 @@ function maakLeefstap({ station, toneel, winkels, reizigers, halte, houdDeur, he
 
 /** Zet alles een klein stukje verder in de tijd en meldt waar je bent; het tekenen gebeurt daarna. */
 export function maakStap(bouw: Wereldbouw, invoer: Invoer, doen: Doen, luister: Luisteraars) {
-  const { station, speler, kijker, ligging, ik, toneel, klank, winkels, omstanders, halte, poortgang } = bouw;
+  const { station, speler, kijker, ligging, ik, toneel, klank, winkels, omstanders, halte, poortgang, reizigers } = bouw;
   const { gebruik } = doen;
   const meld = maakMelder(bouw, doen.acties, luister.bijMelding);
   const [doeIk, leef] = [maakIkstap(bouw, invoer, doen, luister), maakLeefstap(bouw)];
   /** De trein rijdt, en jij en je camera rijden mee. */
   function rijMee(sec: number, nu: number) {
     const van = speler.stand();
-    const mee = halte.ververs(sec, nu, ligging.inStation(van), toneel.camera.position);
+    const mee = halte.ververs(sec, nu, ligging.inStation(van), toneel.camera.position, reizigers.bijTreinen());
     if (!mee) return;
     doen.acties.wandeling.schuif(speler.gaMee(mee.plaats, mee.draai));
     kijker.gaMee(mee.draai, mee.plaats.y - van.y);

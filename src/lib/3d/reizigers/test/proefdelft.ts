@@ -10,6 +10,8 @@ import type { Plaats } from '../../wereld/typen';
 import { maakDelft, type Delft } from '../../winkel/station/test/delfthulp';
 import { maakReizigers, type Reizigers } from '../index';
 import type { Reiziger } from '../typen';
+import { laatTreinenRijden } from './proeftrein';
+import { maakTreinkeuring } from './treinkeuring';
 
 export const STAP_S = 0.1;
 /** Zo dicht op elkaar is altijd fout; schouder langs schouder mag even, zoals in een deur. */
@@ -44,7 +46,7 @@ function maakKeuring(delft: Delft) {
     const vorig = onderweg.get(r.nr);
     const verder = !vorig || vorig.stap !== r.stap || Math.hypot(vorig.plek.x - plek.x, vorig.plek.z - plek.z) > VOORUIT_M;
     // Wachten op de lift, in de rij voor een poortje of ergens staan is geen vastzitten.
-    if (verder || r.fase === 'is er' || lift || poort) onderweg.set(r.nr, { plek, stap: r.stap, sinds: sec });
+    if (verder || r.fase === 'is er' || lift || poort || r.rit?.mee) onderweg.set(r.nr, { plek, stap: r.stap, sinds: sec });
     return sec - onderweg.get(r.nr)!.sinds > VAST_SEC;
   }
 
@@ -68,6 +70,8 @@ function maakKeuring(delft: Delft) {
     klachten, door,
     keur(mensen: readonly Reiziger[], ik: Plaats, sec: number) {
       for (const r of mensen) {
+        // In een rijdende trein zit of staat iedereen stil.
+        if (r.rit?.mee) continue;
         const vloer = delft.navigatie.vloerBij(r.loper.plek);
         if (!vloer && !r.loper.lift) meld(sec, 'staat niet op een vloer', r);
         // Op een roltrap is het nu eenmaal smal.
@@ -88,15 +92,20 @@ function maakKeuring(delft: Delft) {
 }
 
 /** Station Delft met reizigers, en een speler die zelf ook rondloopt en om zich heen kijkt. */
-export function maakProef(zaad: number, opties: Partial<Parameters<typeof maakReizigers>[0]> = {}) {
+export function maakProef(zaad: number, opties: Partial<Parameters<typeof maakReizigers>[0]> = {}, beeld?: string) {
   const delft = maakDelft(zaad, 1, false, true);
   const toeval: Toeval = maakGemengdToeval(zaad);
   const camera = new THREE.PerspectiveCamera(62, 390 / 844, 0.1, 400);
   const { speler, navigatie, station } = delft;
   const poortgang = maakPoortgang({ station, speler, bijBericht: () => {} });
   const { poorten, magStap } = poortgang;
-  const reizigers: Reizigers = maakReizigers({ station, navigatie, ik: speler.stand(), camera, toeval, poorten, ...opties });
+  const rijden = beeld ? laatTreinenRijden(delft, beeld) : null;
+  const reizigers: Reizigers = maakReizigers({
+    station, navigatie, ik: speler.stand(), camera, toeval, poorten, treinen: rijden?.treinen.treinen, ...opties,
+  });
+  if (rijden) reizigers.zetVertrekken(rijden.vertrekken);
   const keuring = maakKeuring(delft);
+  const treinkeuring = maakTreinkeuring(keuring.klachten);
   const drukte = maakDrukte();
   const wereld = { navigatie, drukte, liften: station.liften, landing: () => null, zweefhoogte: 45, poorten, magStap };
   let tijd = 0;
@@ -121,16 +130,19 @@ export function maakProef(zaad: number, opties: Partial<Parameters<typeof maakRe
       camera.position.set(ik.x - Math.sin(ik.hoek) * 3, ik.y + 2, ik.z + Math.cos(ik.hoek) * 3);
       camera.lookAt(ik.x, ik.y + 1.4, ik.z);
       navigatie.werk(4);
+      rijden?.treinen.ververs(STAP_S, Date.now(), ik, { oog: camera.position, mensen: reizigers.bijTreinen() });
       // Gevonden wegen komen als belofte binnen.
       await Promise.resolve().then(() => {}).then(() => {});
       reizigers.ververs(STAP_S, ik, { oog: camera.position });
       keuring.keur(reizigers.mensen(), ik, tijd);
+      if (rijden) treinkeuring.keur(reizigers.mensen(), rijden.treinen.treinen(), tijd);
       bij?.(tijd);
     }
   }
 
   return {
     delft, reizigers, camera, speel, klachten: keuring.klachten, door: keuring.door,
+    treinen: rijden?.treinen.treinen, instap: treinkeuring.telling,
     opruimen() {
       reizigers.opruimen();
       delft.opruimen();

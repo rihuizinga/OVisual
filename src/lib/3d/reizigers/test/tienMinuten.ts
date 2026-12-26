@@ -8,9 +8,9 @@ const DICHTBIJ_M = 12;
 const GEZIEN = ['zit', 'trap', 'roltrap', 'straat', 'perron', 'wacht op de trein', 'gaat naar buiten', 'kijkt op het vertrekbord'];
 
 /** Tien minuten in de spits op het echte Delft: dit mag nooit misgaan, wie er ook rondloopt. */
-export async function speelTienMinuten(zaad: number) {
+export async function speelTienMinuten(zaad: number, beeld?: string) {
   zetKlok('2026-12-28T08:00:00+01:00');
-  const proef = maakProef(zaad);
+  const proef = maakProef(zaad, {}, beeld);
   const gezien = new Set<string>();
   let vorige = new Map<number, { houding: Plaats }>();
   const plotseling: string[] = [];
@@ -38,7 +38,13 @@ export async function speelTienMinuten(zaad: number) {
   expect(proef.door.size).toBeGreaterThan(15);
   for (const wat of GEZIEN) expect(gezien).toContain(wat);
   const { nu, gewenst } = proef.reizigers.aantal();
-  expect(nu).toBeGreaterThan(gewenst * 0.75);
+  // Net na een trein is het even stiller.
+  expect(nu).toBeGreaterThan(gewenst * (beeld ? 0.55 : 0.75));
+  if (beeld) {
+    expect(proef.instap.eruit).toBeGreaterThan(5);
+    expect(proef.instap.erin).toBeGreaterThan(5);
+    expect(proef.instap.mee).toBeGreaterThan(5);
+  }
   proef.opruimen();
   vi.useRealTimers();
   vi.restoreAllMocks();

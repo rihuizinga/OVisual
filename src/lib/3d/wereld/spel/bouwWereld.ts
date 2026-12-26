@@ -1,19 +1,22 @@
 import * as THREE from 'three';
 import { maakToneel } from '@/lib/3d/omgeving/toneel';
+import { maakAfval } from '@/lib/3d/wereld/afval/afval';
 import { maakAarde } from '@/lib/3d/wereld/aarde/aarde';
 import { maakLiftzoeker } from '@/lib/3d/wereld/liftcamera';
 import { OPEN_LUCHT, type Ruimte } from '@/lib/3d/wereld/plaats/ruimte';
-import { bouwStationsplaats, type Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
-import { maakSpeler, type Spelerwereld } from '@/lib/3d/wereld/speler';
+import { bouwStationsplaats, type Stationsgegevens, type Stationsplaats } from '@/lib/3d/wereld/plaats/stationsplaats';
+import { richtWinkelsIn } from '@/lib/3d/winkel/station/richtWinkelsIn';
+import { maakSpeler, type Speler, type Spelerwereld } from '@/lib/3d/wereld/speler';
 import { maakHemel } from './hemel';
+import { stationsdingen } from '../gebruik/dingen';
 import { maakIk } from './ik';
 import { maakKijker } from './kijker';
-import { maakKlank } from './klank';
+import { maakKlank, type Klank } from './klank';
 import { maakLigging, type Ligging } from './ligging';
 
 const ZWEEF_M = 45;
 
-type Toneelopties = Parameters<typeof maakToneel>[1];
+type Bouwopties = NonNullable<Parameters<typeof maakToneel>[1]> & { bijBericht: (tekst: string) => void };
 
 /** Onthoudt wat er straks weer weg moet, ook als het bouwen halverwege misgaat. */
 function maakOpruimlijst() {
@@ -29,7 +32,17 @@ function maakOpruimlijst() {
 
 type Opruimlijst = ReturnType<typeof maakOpruimlijst>;
 
-function zetNeer(canvas: HTMLCanvasElement, gegevens: Stationsgegevens, opties: Toneelopties, { bewaar }: Opruimlijst) {
+/** Winkels die echt werken, en alles in het station dat je kunt gebruiken. */
+function zetInrichting({ wereld, navigatie, begin }: Stationsplaats, speler: Speler, klank: Klank, bijMelding: (tekst: string) => void) {
+  const afval = maakAfval();
+  const winkels = richtWinkelsIn({
+    station: wereld, navigatie, afval, ik: begin, toeval: Math.random, bijMelding, bijKlank: klank.winkel,
+  });
+  const vast = stationsdingen({ station: wereld, navigatie, afval, ik: speler.stand, neemAfval: winkels.neemAfval });
+  return { winkels, dingen: () => [...vast, ...winkels.bedienbaar()] };
+}
+
+function zetNeer(canvas: HTMLCanvasElement, gegevens: Stationsgegevens, { bijBericht, ...opties }: Bouwopties, { bewaar }: Opruimlijst) {
   const toneel = bewaar(maakToneel(canvas, opties));
   toneel.bediening.enabled = false;
   toneel.zetOndergronds(true);
@@ -61,11 +74,14 @@ function zetNeer(canvas: HTMLCanvasElement, gegevens: Stationsgegevens, opties: 
   };
   const hemel = maakHemel({ toneel, aarde, station, plattegrond: gegevens.plattegrond });
   const ik = bewaar(maakIk(toneel.scene));
-  return { station, opKaart, toneel, aarde, kijker, omgeving, ligging, speler, hemel, ik, klank: bewaar(maakKlank(station)) };
+  const klank = bewaar(maakKlank(station));
+  const inrichting = zetInrichting(station, speler, klank, bijBericht);
+  anker.add(bewaar(inrichting.winkels).groep);
+  return { station, opKaart, toneel, aarde, kijker, omgeving, ligging, speler, hemel, ik, klank, ...inrichting };
 }
 
 /** Alles wat er in de wereld staat, nog zonder tijd en bediening. Lukt het niet, dan blijft er niets achter. */
-export function bouwWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens, opties: Toneelopties) {
+export function bouwWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens, opties: Bouwopties) {
   const opruimlijst = maakOpruimlijst();
   try {
     return { ...zetNeer(canvas, gegevens, opties, opruimlijst), opruimen: opruimlijst.opruimen };

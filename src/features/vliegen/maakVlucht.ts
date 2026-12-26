@@ -31,6 +31,13 @@ function zetCamera({ camera, belicht }: Toneel, { x, z, hoek, hoogte }: Vliegsta
   belicht(new THREE.Vector3(x + Math.sin(hoek) * hoogte, 0, z - Math.cos(hoek) * hoogte));
 }
 
+/** Viel de grafische kaart even weg, dan is het licht ook weg. Opnieuw zetten tekent meteen een nieuw beeld. */
+function houdVerlicht(canvas: HTMLCanvasElement, verlicht: () => void): () => void {
+  verlicht();
+  canvas.addEventListener('webglcontextrestored', verlicht);
+  return () => canvas.removeEventListener('webglcontextrestored', verlicht);
+}
+
 /** Vrij rondvliegen boven Nederland. `bijPlek` meldt af en toe waar je bent. */
 export function maakVlucht(canvas: HTMLCanvasElement, begin: Coordinaat, bijPlek: (plek: Coordinaat) => void) {
   let stand = boven(BEGINHOOGTE_M);
@@ -76,7 +83,7 @@ export function maakVlucht(canvas: HTMLCanvasElement, begin: Coordinaat, bijPlek
     },
   });
 
-  ondergrond.zetLampen(zetLicht(toneel, begin));
+  const stopLicht = houdVerlicht(canvas, () => ondergrond.zetLampen(zetLicht(toneel, begin)));
 
   return {
     stuur,
@@ -93,9 +100,8 @@ export function maakVlucht(canvas: HTMLCanvasElement, begin: Coordinaat, bijPlek
       toneel.vraagBeeld();
     },
     opruimen() {
-      veeg.opruimen();
-      ondergrond.opruimen();
-      toneel.opruimen();
+      stopLicht();
+      [veeg, ondergrond, toneel].forEach((deel) => deel.opruimen());
     },
   };
 }

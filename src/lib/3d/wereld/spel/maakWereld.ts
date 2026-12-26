@@ -4,7 +4,7 @@ import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
 import type { Plaats } from '@/lib/3d/wereld/typen';
 import { OPSTIJG_M } from '@/lib/3d/wereld/zoom';
 import type { Grond } from '@/lib/wegen/grond';
-import type { Vertrek } from '@/services/ov/types';
+import type { Vertrek, Weer } from '@/services/ov/types';
 import { kijkNaarIngang, maakActies, type Acties } from './acties';
 import { maakBestemmingen } from './bestemmingen';
 import { bordregels } from './bordregels';
@@ -70,7 +70,7 @@ function maakMelder({ station, speler, ligging, kijker, omgeving }: Wereldbouw, 
 
 /** Zet alles een klein stukje verder in de tijd en meldt waar je bent; het tekenen gebeurt daarna. */
 function maakStap(bouw: Wereldbouw, invoer: Invoer, { wandeling }: Acties, bijMelding: Luisteraars['bijMelding']) {
-  const { station, speler, kijker, omgeving, ligging, ik, hemel, toneel } = bouw;
+  const { station, speler, kijker, omgeving, ligging, ik, hemel, toneel, klank } = bouw;
   const meld = maakMelder(bouw, bijMelding);
   return (sec: number) => {
     station.straat.ververs(speler);
@@ -81,14 +81,24 @@ function maakStap(bouw: Wereldbouw, invoer: Invoer, { wandeling }: Acties, bijMe
     if (speler.onderweg()) kijker.kijkMee(sec, houding.hoek);
     wandeling.ververs(invoer.stuur);
     kijker.ververs(sec, houding);
-    const trap = speler.bezig() === 'lopen' ? station.navigatie.trapBij(houding) : null;
+    const loopt = speler.bezig() === 'lopen';
+    const trap = loopt ? station.navigatie.trapBij(houding) : null;
     ik.toon(houding, sec, { trap, route: speler.route(), oog: toneel.camera.position, doorEigenOgen: kijker.doorEigenOgen() });
     const inStation = ligging.inStation(houding);
     station.wereld.ververs(sec, inStation);
     hemel.ververs(inStation);
+    klank.ververs(sec, inStation, houding, loopt ? station.navigatie.vloerBij(houding) : null, kijker.kijk.hoek);
     meld(houding);
     if (speler.bezig() === 'vliegen') ligging.ververs(houding);
   };
+}
+
+/** Voor speelproeven op een trage computer: de tijd vooruitzetten zonder elk beeld te tekenen. */
+function zetProefknoppen(wereld: object, stap: (sec: number) => void) {
+  const speel = (sec: number) => {
+    for (let t = 0; t < sec; t += 0.05) stap(0.05);
+  };
+  Object.assign(window, { wereld: { ...wereld, speel } });
 }
 
 /** Eén doorlopende wereld met jouw personage erin. */
@@ -122,13 +132,7 @@ export function maakWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens
     station.straat.leg(kaart);
     aarde.zetKaart(kaart, opKaart);
   }
-  if (import.meta.env.DEV) {
-    // Voor speelproeven op een trage computer: de tijd vooruitzetten zonder elk beeld te tekenen.
-    const speel = (sec: number) => {
-      for (let t = 0; t < sec; t += 0.05) stap(0.05);
-    };
-    Object.assign(window, { wereld: { ...bouw, ...acties, navigatie: station.navigatie, speel, zetKaart } });
-  }
+  if (import.meta.env.DEV) zetProefknoppen({ ...bouw, ...acties, navigatie: station.navigatie, zetKaart }, stap);
 
   return {
     klaar: aarde.klaar(),
@@ -149,8 +153,13 @@ export function maakWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens
       pauze = aan;
       if (!aan) toneel.vraagBeeld();
     },
-    kleedOm: bouw.ik.kleed,
-    zetWeer: bouw.hemel.zetWeer,
+    kleedOm: () => [bouw.ik, bouw.klank].forEach((deel) => deel.kleed()),
+    /** Of er geluid is; die keuze blijft bewaard. */
+    geluid: bouw.klank.knop,
+    zetWeer(weer: Weer | null) {
+      bouw.hemel.zetWeer(weer);
+      bouw.klank.zetWeer(weer);
+    },
     zetVertrekken: (vertrekken: readonly Vertrek[]) => station.wereld.zetVertrekken(bordregels(vertrekken)),
     opruimen() {
       gestopt = true;

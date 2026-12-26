@@ -1,0 +1,79 @@
+import type { Punt } from '../../spoor/spoorpad';
+import { ligtIn } from '../../spoor/wereld';
+import type { Vloer } from '../../wereld/typen';
+import type { Bouwplaats } from '../basis/bouwplaats';
+import type { Stationskaart } from './meetKaart';
+import { grootsteGroep, metLiften, trapVan, vindBuren, vindDoodlopend } from './samenhang';
+import { schatTrappen } from './schatTrap';
+import { metTreden, naarKaarttrap, stukOnder, trapvloer, type Kaarttrap } from './trappen';
+import { maakVlakvraag } from './vlakvraag';
+
+export interface Genomen {
+  trappen: Kaarttrap[];
+  /** Perrons waar geen weg naartoe is. */
+  los: string[];
+  /** Namen van alle vloeren die met de meeste perrons verbonden zijn. */
+  bereikbaar: ReadonlySet<string>;
+}
+
+/**
+ * Stukken van een schuin pad lopen aan hun uiteinde vlak door en steken daar in het volgende stuk. Op die plek geldt het stuk dat
+ * echt helt, anders staat er een drempel waar niemand overheen komt.
+ */
+function zonderDrempels(vloeren: readonly Vloer[]): Vloer[] {
+  const paden = new Map<string, Vloer[]>();
+  for (const vloer of vloeren) if (vloer.soort === 'gang') paden.set(trapVan(vloer), [...(paden.get(trapVan(vloer)) ?? []), vloer]);
+  /** Helt dit stuk precies hier? In het vlakke uiteinde niet. */
+  const helt = ({ vlak: [a, b], hoogte }: Vloer, [x, z]: Punt) => {
+    const lengte = Math.hypot(b![0] - a![0], b![1] - a![1]) || 1;
+    const [dx, dz] = [((b![0] - a![0]) / lengte) * 0.05, ((b![1] - a![1]) / lengte) * 0.05];
+    return Math.abs(hoogte(x + dx, z + dz) - hoogte(x - dx, z - dz)) > 1e-4;
+  };
+  return vloeren.map((vloer) => {
+    const stukken = paden.get(trapVan(vloer)) ?? [];
+    if (vloer.soort !== 'gang' || stukken.length < 2) return { ...vloer };
+    const hoogte = (x: number, z: number) => {
+      if (helt(vloer, [x, z])) return vloer.hoogte(x, z);
+      const ander = stukken.find((stuk) => stuk !== vloer && ligtIn([x, z], stuk.vlak) && helt(stuk, [x, z]));
+      return (ander ?? vloer).hoogte(x, z);
+    };
+    return { ...vloer, hoogte };
+  });
+}
+
+/** Opening in het perron boven een geschatte trap naar beneden. */
+function maakGat(trap: Kaarttrap, { stelsel, perronY }: Stationskaart, vloeren: readonly Vloer[]) {
+  const stuk = stukOnder(trap, perronY);
+  if (stuk.length === 0) return;
+  const [links, rechts] = [0, 1].map((kant) => stuk.filter((_, i) => i % 2 === kant));
+  const omtrek = [...links!, ...rechts!.toReversed()].map(([v, u]) => stelsel.naarWereld(v, u));
+  for (const vloer of maakVlakvraag(vloeren).opHoogte(omtrek, perronY)) vloer.gaten = [...(vloer.gaten ?? []), omtrek];
+}
+
+/**
+ * Neemt de vloeren van de kaart over: met echte treden, zonder stukken die nergens heen gaan, en met een geschatte trap naar een
+ * perron dat anders niet te bereiken is. De liften van de kaart gaan eruit, want die maken we zelf.
+ */
+export function neemVloeren(plaats: Bouwplaats, kaart: Stationskaart, liften: readonly Punt[]): Genomen {
+  const { stelsel } = kaart;
+  const alle = zonderDrempels(kaart.vloeren.filter(({ soort }) => soort !== 'lift'));
+  const vraag = maakVlakvraag(alle);
+  const buren = vindBuren(alle, vraag);
+  const weg = vindDoodlopend(alle, buren, liften, vraag);
+  const over = alle.filter((vloer) => !weg.has(vloer));
+  const blijft = (vloer: Vloer) => !weg.has(vloer);
+  const groep = grootsteGroep(metLiften(buren, liften, vraag, blijft), blijft);
+  const gebruikt = new Set(over.filter(({ soort }) => soort === 'trap').map(trapVan));
+  const bekend = kaart.trappen.map((trap, i) => naarKaarttrap(trap, `trap:${i}`, stelsel)).filter(({ id }) => gebruikt.has(id));
+
+  const { trappen: nieuw, los } = schatTrappen(kaart, over, groep);
+  const geschat = nieuw.map((trap, i) => naarKaarttrap(trap, `trap:geschat${i}`, stelsel, true));
+  for (const trap of geschat) maakGat(trap, kaart, over);
+  const trappen = [...bekend, ...geschat];
+  const bij = new Map(trappen.map((trap) => [trap.id, trap]));
+  for (const vloer of [...over, ...geschat.map((trap) => trapvloer(trap, stelsel))]) {
+    const trap = vloer.soort === 'trap' && bij.get(trapVan(vloer));
+    plaats.vloeren.push(trap ? metTreden(vloer, trap, stelsel) : vloer);
+  }
+  return { trappen, los, bereikbaar: new Set([...groep].map(({ id }) => id)) };
+}

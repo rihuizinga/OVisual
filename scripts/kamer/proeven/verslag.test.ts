@@ -96,20 +96,29 @@ test('sleutels in elke bekende vorm worden weggehaald en houden het delen tegen'
 });
 
 test('wie op een eigen computer werkt, staat nooit stil omdat hier geen logboek is', () => {
-  const taak = { ...WERK.taak, rol: 'Weer', klaar: true, laatsteTeken: minuten(29), eigenCommits: 1, wijzigingen: [] };
+  const taak = { ...WERK.taak, rol: 'Winkel', klaar: true, laatsteTeken: minuten(29), eigenCommits: 1, wijzigingen: [] };
   const gebeurtenissen = [{ agent: 't', soort: 'klaar', status: 'gelukt', tijd: minuten(29), bestanden: [] }];
   const kijk = (...verslagen: Verslag[]) =>
     werkstanden({ ...stand(...verslagen), taken: [taak], gebeurtenissen } as unknown as Stand, Date.now(), true)[0];
-  expect(kijk()).toMatchObject({ bord: 'Klaar' });
   const tijd = minuten(25);
-  expect(kijk(zeg({ rol: 'Weer', tijd }))).toMatchObject({ bord: 'Op eigen computer', houding: 'typt', laatst: tijd });
-  expect(kijk(zeg({ rol: 'Weer', lastig: 'Vast.', nodig: 'Hulp.', voor: 'eigenaar' }))).toMatchObject({
+  expect(kijk(zeg({ rol: 'Winkel', tijd }))).toMatchObject({ bord: 'Op eigen computer', houding: 'typt', laatst: tijd });
+  expect(kijk(zeg({ rol: 'Winkel', lastig: 'Vast.', nodig: 'Hulp.', voor: 'eigenaar' }))).toMatchObject({
     bord: 'Vraag aan jou',
     elders: true,
   });
   const nieuw = taakUitVerslag('Weer', [zeg({ rol: 'Weer', tijd: minuten(9) })]);
   const zonderLog = { ...stand(zeg({ rol: 'Weer', tijd: minuten(9) })), taken: [nieuw] } as Stand;
   expect(werkstanden(zonderLog, Date.now(), true)[0]).toMatchObject({ rol: 'Weer', bord: 'Op eigen computer' });
+});
+
+test('wie hier werkt, staat nooit op een eigen computer, ook niet als oude handelingen ontbreken', () => {
+  const kijk = (delen: Partial<Taak>) => {
+    const taak = { ...WERK.taak, rol: 'QA', eigenCommits: 0, wijzigingen: [], laatsteTeken: minuten(20), ...delen } as Taak;
+    return werkstanden({ ...stand(zeg({ rol: 'QA', tijd: minuten(3) })), taken: [taak] } as Stand, Date.now(), true)[0];
+  };
+  expect(kijk({ klaar: true })).toMatchObject({ bord: 'Klaar', laatst: expect.any(String) });
+  expect(kijk({ klaar: false })).toMatchObject({ bord: 'Onbekend' });
+  expect(kijk({ klaar: false, laatsteTeken: minuten(2) })).toMatchObject({ bord: 'Aan het werk' });
 });
 
 test('wie elders werkt, is pas klaar als het eigen dagboek dat duidelijk zegt', () => {

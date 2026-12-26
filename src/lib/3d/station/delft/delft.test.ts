@@ -176,6 +176,28 @@ test('de liftknop roept de lift, en in de cabine kies je een verdieping', () => 
   expect(ding('Knoppen in de lift').handelingen()[0]!.naam).toBe('Naar de uitgang');
 });
 
+test('de wc is een echt hokje: op slot komt er niemand in, en wie wegvliegt laat hem open achter', () => {
+  const navigatie = zonder();
+  const vind = (naam: string) => station.bedienbaar.find((ding) => ding.naam === naam)!;
+  const [slot, wc] = [vind('Slot van de wc'), vind('Wc')];
+  const [voor, binnen] = [plekken('toilet')[0]!, wc.sta!()];
+  expect(navigatie.route(voor, binnen)).not.toBeNull();
+  slot.handelingen()[0]!.doe();
+  station.ververs(0.1, binnen);
+  expect(navigatie.route(voor, binnen)).toBeNull();
+  station.ververs(0.1, { x: 400, y: 0, z: 400 });
+  expect(navigatie.route(voor, binnen)).not.toBeNull();
+  for (const [naam, id] of [['Wc', 'spoel'], ['Wastafel', 'was'], ['Handdroger', 'droog']] as const) {
+    const ding = vind(naam);
+    expect(ding.handelingen().map((keuze) => keuze.id)).toEqual([id]);
+    ding.handelingen()[0]!.doe();
+    expect(ding.handelingen()).toEqual([]);
+    expect(ding.reden!()).not.toBeNull();
+    for (let t = 0; t < 7; t += 0.25) station.ververs(0.25, binnen);
+    expect(ding.handelingen()).toHaveLength(1);
+  }
+});
+
 test('bij alles wat je kunt bedienen kun je staan en erbij, en bij elke prullenbak kun je komen', () => {
   const navigatie = zonder();
   const begin = plekken('ingang')[0]!;

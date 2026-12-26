@@ -66,6 +66,8 @@ export function maakDeuren(plaats: Bouwplaats) {
       const [v, u] = plaats.stelsel.naarLokaal([x, z]);
       bezoek.push({ v, u, tot: performance.now() + 1600 });
     },
+    /** Wil een ander dan de speler hier nu langs? */
+    bezocht: (v: number, u: number, bereik: number) => bezoek.some((b) => Math.hypot(b.v - v, b.u - u) < bereik),
     bouw() {
       for (const [sleutel, lijst] of panelen) bouwPanelen(plaats, sleutel.split(' ')[0] as Laag, lijst, bezoek);
     },

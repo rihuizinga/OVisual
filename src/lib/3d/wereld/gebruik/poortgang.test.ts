@@ -114,7 +114,7 @@ test('wie ingecheckt met de trein aankomt, checkt hier gewoon uit', () => {
   gang.neemOver(true);
   speel(0.1, STIL);
   expect(gang.ingecheckt()).toBe(true);
-  doe(`${naarBuiten.id}-uit`, 'Poortje openen');
+  doe(`${naarBuiten.id}-uit`, 'Uitchecken');
   speel(2.5, VOORUIT);
   expect(berichten).toEqual([]);
   expect(gang.ingecheckt()).toBe(false);

@@ -224,6 +224,7 @@ p.midden {
   left: calc(7.25 * var(--maat));
 }
 
+/* Boven de tip: deze knoppen moet je altijd kunnen lezen en raken. */
 .landen {
   position: absolute;
   z-index: 1;

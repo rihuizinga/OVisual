@@ -69,9 +69,7 @@ export function maakPoortgang({ station, speler, bijBericht }: Opzet) {
   const { vloeren, poorten, bedienbaar = [] } = station;
   const poortjes = poorten ? vloeren.filter(({ poort }) => poort) : [];
   const beurt = maakBeurt(poortjes);
-  /** Je checkte in op een ander station en kwam met de trein. */
-  let meegenomen = false;
-  const ingecheckt = () => meegenomen || (poorten?.ingecheckt() ?? false);
+  const ingecheckt = () => poorten?.ingecheckt() ?? false;
   const duw = maakDuwmelder(poortjes, ingecheckt, bijBericht);
   let [was, netUit] = [ingecheckt(), false];
 
@@ -81,7 +79,6 @@ export function maakPoortgang({ station, speler, bijBericht }: Opzet) {
     beurt.begin(poort, bedienbaar.find(({ id }) => id === `${poort}-${wat}`)?.plek());
     // Je mag er altijd uit, ook als je nooit hebt ingecheckt. Wie net uitcheckte, hoort dat niet nog een keer.
     if (wat === 'uit' && !was && !netUit) bijBericht(WAS_NIET_IN);
-    meegenomen = false;
     [was, netUit] = [ingecheckt(), wat === 'uit' && (was || netUit)];
   });
 
@@ -96,7 +93,10 @@ export function maakPoortgang({ station, speler, bijBericht }: Opzet) {
   return {
     ingecheckt,
     /** Je komt aan met de trein; je kaart weet nog of je was ingecheckt. */
-    neemOver: (ja: boolean) => void ([meegenomen, was] = [ja, ja]),
+    neemOver(ja: boolean) {
+      poorten?.neemReisOver(ja);
+      was = ingecheckt();
+    },
     /** De kaartlezer waar je je telefoon voor houdt, tot je door het poortje bent. */
     lezer: beurt.lezer,
     /** Voor iedereen die een route loopt; ze delen dezelfde rij. */
@@ -123,7 +123,6 @@ export function maakPoortgang({ station, speler, bijBericht }: Opzet) {
       // Wie wegvliegt, is stil uitgecheckt; zo kun je overal weer landen en opnieuw beginnen.
       if (speler.bezig() === 'vliegen') {
         if (ingecheckt()) poorten?.vergeetReis();
-        meegenomen = false;
         netUit = false;
       }
       was = ingecheckt();

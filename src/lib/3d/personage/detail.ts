@@ -21,11 +21,15 @@ export interface Zichtbaar extends Plaats {
   schaduw: boolean;
 }
 
-/** Kiest per persoon hoeveel detail nodig is. Geeft terug of er iets veranderde. */
-export function maakDetailkeuze(aantal: number) {
+/**
+ * Kiest per persoon hoeveel detail nodig is. Geeft terug of er iets veranderde.
+ * Met `mate` onder 1 worden mensen eerder eenvoudig, zoals klanten in een winkel die je vanuit de hal ziet.
+ */
+export function maakDetailkeuze(aantal: number, mate = 1) {
   const afstand = new Float32Array(aantal);
   const opRij = new Float32Array(aantal);
   const grens = ({ tot, mensen }: { tot: number; mensen: number }) => (mensen < aantal ? Math.min(tot, opRij[mensen]!) : tot);
+  const tot = ({ tot: ver, mensen }: (typeof NIVEAUS)[number]) => grens({ tot: ver * mate, mensen });
   return (mensen: readonly Zichtbaar[], ik: Plaats): boolean => {
     for (let i = 0; i < aantal; i++) {
       const p = mensen[i]!;
@@ -33,9 +37,9 @@ export function maakDetailkeuze(aantal: number) {
     }
     opRij.set(afstand);
     opRij.sort();
-    const vol = grens(NIVEAUS[0]);
-    const licht = grens(NIVEAUS[1]);
-    const genoeg = grens(NIVEAUS[2]);
+    const vol = tot(NIVEAUS[0]);
+    const licht = tot(NIVEAUS[1]);
+    const genoeg = tot(NIVEAUS[2]);
     const schaduwen = grens(SCHADUWEN);
     let anders = false;
     for (let i = 0; i < aantal; i++) {

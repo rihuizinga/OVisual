@@ -46,3 +46,27 @@ test('los dakwerk geeft op straat geen schaduw en verdwijnt ver weg, maar niet v
   expect(vakken.every(({ visible }) => visible)).toBe(true);
   expect(vakken[1]!.castShadow).toBe(true);
 });
+
+test('tijdens een rit telt waar een gebouw nu staat, niet waar het bij het laden stond', () => {
+  const scene = new THREE.Scene();
+  const lamp = new THREE.DirectionalLight();
+  lamp.castShadow = true;
+  lamp.position.set(100, 100, 0);
+  // De groep is 1000 meter opgeschoven en ligt, net als bij het Kadaster, 44 meter lager dan zijn eigen getallen.
+  const groep = new THREE.Group();
+  groep.position.set(-1000, -44, 0);
+  scene.add(lamp, lamp.target, groep);
+  const maak = (x: number, fijn: boolean) => {
+    const vak = new THREE.Mesh(new THREE.BufferGeometry());
+    vak.geometry.boundingBox = blok(x, 0, 12).translate(new THREE.Vector3(0, 44, 0));
+    vak.userData.fijn = fijn;
+    groep.add(vak);
+    return vak;
+  };
+  const [hier, dakHier, weg, dakWeg] = [maak(1040, false), maak(1040, true), maak(40, false), maak(40, true)];
+  scene.updateMatrixWorld(true);
+  maakVakkiezer(groep, (deel) => deel instanceof THREE.Mesh)(ik);
+  expect([hier!.castShadow, weg!.castShadow]).toEqual([true, false]);
+  expect([dakHier!.visible, dakWeg!.visible]).toEqual([true, false]);
+  expect(hier!.geometry.boundingBox!.min.y).toBe(44);
+});

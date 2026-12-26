@@ -174,7 +174,9 @@ describe('Delft', () => {
     wacht(9);
     expect(namen('poortje-13-uit')).toEqual(['Poortje openen']);
     doe('poortje-2-in', 'Inchecken');
-    expect(namen('poortje-2-in')).toEqual(['Uitchecken']);
+    expect([namen('poortje-2-in'), ding('poortje-2-in').reden!()]).toEqual([[], 'Loop maar door']);
+    wacht(9);
+    expect(namen('poortje-2-in')).toEqual(['Doorlopen', 'Uitchecken']);
     doe('poortje-2-in', 'Uitchecken');
     expect([station.poorten.ingecheckt(), ding('poortje-2-in').reden!()]).toEqual([false, null]);
     wacht(2);

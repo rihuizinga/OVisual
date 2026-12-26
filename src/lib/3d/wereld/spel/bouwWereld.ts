@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import * as teksten from '@/gesprekken';
 import { maakToneel } from '@/lib/3d/omgeving/toneel';
 import { IK } from '@/lib/3d/winkel/bouwWinkel';
 import { maakAfval, type Afval } from '@/lib/3d/wereld/afval/afval';
@@ -23,7 +24,7 @@ import { maakLigging, type Ligging } from './ligging';
 import { maakDeurhouder } from './deurhouder';
 import { maakKasten, maakOmstanders } from './omstanders';
 import type { TreinOpPerron, Vertrek } from '@/services/ov/types';
-import type { Plaats, Stand } from '@/lib/3d/wereld/typen';
+import type { Stand } from '@/lib/3d/wereld/typen';
 
 const ZWEEF_M = 45;
 
@@ -33,8 +34,6 @@ type Bouwopties = NonNullable<Parameters<typeof maakToneel>[1]> & {
   haalTrein: (vertrek: Vertrek) => Promise<TreinOpPerron | null>;
   /** Laat je de trein in of uit lopen. */
   loop: (doel: Stand) => void;
-  /** Je houdt je kaart voor een lezer. */
-  bijKaart: (lezer: Plaats | undefined) => void;
 };
 
 /** Onthoudt wat er straks weer weg moet, ook als het bouwen halverwege misgaat. */
@@ -90,13 +89,15 @@ function zetInrichting(
   const mensen = () => [...winkels.mensen(), ...halte.mensen(), ...reizigers.mensen()];
   const stoelen = () => [...wereld.zitplekken, ...winkels.zitplekken(), ...halte.zitplekken()];
   const zitten = maakZitten({ stoelen, mensen, speler, navigatie });
-  const dingen = () => [...vast, ...(piano?.dingen ?? []), ...winkels.bedienbaar(), ...halte.bedienbaar(), ...zitten.dingen()];
+  const praters = () => reizigers.praat?.dingen(speler.stand()) ?? [];
+  const dingen = () =>
+    [...vast, ...(piano?.dingen ?? []), ...winkels.bedienbaar(), ...halte.bedienbaar(), ...zitten.dingen(), ...praters()];
   return { winkels, halte, mensen, zitten, dingen };
 }
 
 function zetNeer(
   canvas: HTMLCanvasElement, gegevens: Stationsgegevens,
-  { bijBericht, haalTrein, loop, bijKaart, ...opties }: Bouwopties, { bewaar }: Opruimlijst,
+  { bijBericht, haalTrein, loop, ...opties }: Bouwopties, { bewaar }: Opruimlijst,
 ) {
   const toneel = bewaar(maakToneel(canvas, opties));
   toneel.bediening.enabled = false;
@@ -122,7 +123,7 @@ function zetNeer(
   );
   kijker.kijk.hoek = begin.hoek;
   const omstanders = maakOmstanders(() => inrichting.mensen());
-  const poortgang = bewaar(maakPoortgang({ station: wereld, speler, bijBericht, bijKaart }));
+  const poortgang = bewaar(maakPoortgang({ station: wereld, speler, bijBericht }));
   const omgeving: Spelerwereld = {
     navigatie,
     drukte: omstanders.drukte,
@@ -140,14 +141,18 @@ function zetNeer(
   const metTreinen: Ruimte = { dicht: (x, y, z) => ruimte.dicht(x, y, z) || halte.dicht(x, y, z) };
   const hemel = maakHemel({ toneel, aarde, station, plattegrond: gegevens.plattegrond, zetLampen: halte.zetLampen });
   const piano = wereld.piano ? bewaar(maakPiano({ piano: wereld.piano, speler, geluid: klank.piano, bijBericht })) : null;
-  const reizigers = bewaar(maakReizigers({ station: wereld, navigatie, ik: begin, camera: toneel.camera, rustig: !magBewegen() }));
+  const { poorten } = poortgang;
+  const reizigers = bewaar(maakReizigers({
+    station: wereld, navigatie, poorten, ik: begin, camera: toneel.camera, rustig: !magBewegen(),
+    plaats: { code: gegevens.code, naam: gegevens.naam }, teksten,
+  }));
   const inrichting = zetInrichting(station, { speler, klank, afval, halte, piano, reizigers, bijMelding: bijBericht });
   anker.add(bewaar(inrichting.winkels).groep, reizigers.groep);
   const volgKasten = maakKasten(kijker, () => [...wereld.hindernissen, ...inrichting.winkels.hindernissen()]);
   const houdDeur = maakDeurhouder(wereld.openDeur, station.binnen);
   return {
     station, opKaart, toneel, aarde, kijker, omgeving, omstanders, volgKasten, houdDeur, ligging, speler, hemel, ik, klank, piano,
-    reizigers, poortgang, ...inrichting,
+    poortgang, reizigers, ...inrichting,
   };
 }
 

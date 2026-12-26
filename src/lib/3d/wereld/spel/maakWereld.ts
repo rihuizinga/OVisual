@@ -2,6 +2,7 @@ import { maakBediening, STIL, type Opzet as Bediening, type Stuur } from '@/lib/
 import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
 import { maakGebruik, type Gebruik, type Gebruiksstand } from '@/lib/3d/wereld/gebruik/maakGebruik';
 import { isTeZien, zoekTikplek } from '@/lib/3d/wereld/plaats/tikplek';
+import type { Praatstand, Wolk } from '@/lib/3d/reizigers';
 import { maakRoer } from '@/lib/3d/wereld/roer';
 import type { Plaats, Stand } from '@/lib/3d/wereld/typen';
 import { OPSTIJG_M } from '@/lib/3d/wereld/zoom';
@@ -37,6 +38,10 @@ export interface Luisteraars {
   bijDuim: Bediening['bijDuim'];
   /** Wat je nu kunt gebruiken, alleen als dat verandert. */
   bijGebruik: (stand: Gebruiksstand) => void;
+  /** Het gesprek dat je nu voert; null als het klaar is. */
+  bijGesprek: (stand: Praatstand | null) => void;
+  /** Wat er boven iemands hoofd staat, elk beeld. */
+  bijWolk: (wolk: Wolk | null) => void;
   /** Even een zacht scherm bij een sprong, zoals door het dak naar buiten. */
   bijSprong: () => void;
 }
@@ -99,7 +104,7 @@ interface Doen {
 /** Zet alles een klein stukje verder in de tijd en meldt waar je bent; het tekenen gebeurt daarna. */
 function maakStap(bouw: Wereldbouw, invoer: Invoer, { acties, gebruik, draai }: Doen, { bijMelding, bijBericht }: Luisteraars) {
   const { station, speler, kijker, omgeving, ligging, ik, hemel, toneel, klank, winkels, piano } = bouw;
-  const { omstanders, volgKasten, houdDeur, halte, zitten, poortgang, reizigers } = bouw;
+  const { omstanders, volgKasten, houdDeur, halte, zitten, reizigers, poortgang } = bouw;
   const { wandeling } = acties;
   const meld = maakMelder(bouw, acties, bijMelding);
   const roer = maakRoer();
@@ -126,6 +131,7 @@ function maakStap(bouw: Wereldbouw, invoer: Invoer, { acties, gebruik, draai }: 
     kijker.zetVast(piano?.camera() ?? null);
     volgKasten(sec, houding);
     kijker.ververs(sec, houding, loopt ? { ...houding, opRoute: speler.onderweg() } : null);
+    reizigers.praat?.kader(sec, houding);
     const trap = loopt ? station.navigatie.trapBij(houding) : null;
     const [oog, inStation] = [toneel.camera.position, ligging.inStation(houding)];
     winkels.ververs(sec, inStation, { oog, anderen: reizigers.omstanders() });
@@ -133,7 +139,10 @@ function maakStap(bouw: Wereldbouw, invoer: Invoer, { acties, gebruik, draai }: 
     gebruik.ververs(sec, houding.snelheid);
     ik.toon(
       { ...houding, ...spelend, gebaar: (loopt && gebruik.gebaar()) || houding.gebaar }, sec,
-      { trap, reik: gebruik.reik(), route: speler.route(), oog, doorEigenOgen: kijker.doorEigenOgen(), inHand: winkels.inHand() },
+      {
+        trap, reik: gebruik.reik(), lezer: poortgang.lezer(), route: speler.route(), oog,
+        doorEigenOgen: kijker.doorEigenOgen(), inHand: winkels.inHand(),
+      },
     );
     if (loopt) houdDeur(sec, houding, oog);
     station.wereld.ververs(sec, inStation);
@@ -163,11 +172,13 @@ function maakNieuws({ station, ik, klank, hemel, halte, piano, reizigers }: Were
       ik.kleed();
       klank.kleed();
     },
+    praat: reizigers.praat,
     /** Of er geluid is; die keuze blijft bewaard. */
     geluid: klank.knop,
     zetWeer(weer: Weer | null) {
       hemel.zetWeer(weer);
       klank.zetWeer(weer);
+      reizigers.zetWeer(weer);
     },
     zetVertrekken(vertrekken: readonly Vertrek[]) {
       const regels = bordregels(vertrekken);
@@ -181,7 +192,9 @@ function maakNieuws({ station, ik, klank, hemel, halte, piano, reizigers }: Were
 
 /** Verbindt de knop voor alles wat je kunt gebruiken met je personage en je vinger. */
 function maakDoen(bouw: Wereldbouw, { loopEnDoe }: Acties, luister: Luisteraars) {
-  const { dingen, winkels, speler, station: { navigatie, ruimte }, kijker, toneel, poortgang: { bedoelt } } = bouw;
+  const { dingen, winkels, speler, station, kijker, toneel, reizigers, poortgang: { bedoelt } } = bouw;
+  const { navigatie, ruimte } = station;
+  reizigers.praat?.zetScherm(luister);
   const gebruik = maakGebruik({ dingen, speler, navigatie, tas: winkels.tashandelingen, loop: loopEnDoe, bedoelt, ...luister });
   function tikOp(x: number, y: number): boolean {
     const [oog, richting] = [toneel.camera.position, kijker.richting(x, y)];
@@ -214,7 +227,6 @@ export function maakWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens
   const opties = {
     ...luister, bijBeeld: () => beeld(), beweegt: () => !gestopt && !pauze,
     loop: (doel: Stand) => stapInOfUit(bouw, acties, doel),
-    bijKaart: (lezer: Plaats | undefined) => gebruik.beweeg('pakken', lezer),
   };
   const bouw = bouwWereld(canvas, gegevens, opties);
   const { station, toneel, aarde, opKaart, speler } = bouw;

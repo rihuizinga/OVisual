@@ -132,7 +132,6 @@ export function maakGebruik({ dingen, tas, speler, navigatie, loop, bijGebruik, 
     /** Hoe je personage er nu bij staat, zolang het iets doet. */
     gebaar: gebaren.nu,
     reik: gebaren.reik,
-    beweeg: gebaren.begin,
     doe(id: string) {
       const wat = keuze.ding();
       if (!wat) return;

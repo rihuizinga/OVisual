@@ -23,7 +23,7 @@ const [MEESTE_TRAPPEN, ROLTRAP_VOORKEUR] = [3, 2.2];
 const OMWEG_MACHT = 3;
 
 /** De meesten nemen de trap of roltrap; de lift is voor wie hem nodig heeft. */
-const ZONDER_LIFT = { zonderTrappen: false, zonderLiften: true };
+const ZONDER_LIFT = { zonderTrappen: false, zonderLiften: true, metKaart: true };
 
 const ver = (a: Plaats, b: Plaats) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -114,11 +114,11 @@ export function maakWegwijzer(station: Pick<Stationswereld, 'plekken' | 'vloeren
   }
 
   async function zoek(van: Plaats, naar: Plaats, metLift: boolean): Promise<Plaats[] | null> {
-    if (metLift) return navigatie.vraagRoute(van, naar, { zonderTrappen: true });
+    if (metLift) return navigatie.vraagRoute(van, naar, { zonderTrappen: true, metKaart: true });
     const route: Plaats[] = [van];
     for (const [ervoor, begin, eind] of kiesKeten(van, naar).map(opTrap)) {
       const stuk = await navigatie.vraagRoute(route.at(-1)!, ervoor!, ZONDER_LIFT);
-      if (!stuk) return navigatie.vraagRoute(van, naar);
+      if (!stuk) return navigatie.vraagRoute(van, naar, { metKaart: true });
       route.push(...stuk.slice(1), begin!, eind!);
     }
     const laatste = await navigatie.vraagRoute(route.at(-1)!, naar, ZONDER_LIFT);

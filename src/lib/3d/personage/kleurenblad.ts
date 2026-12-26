@@ -37,6 +37,14 @@ function maten({ leeftijd, bouw, vorm }: Uiterlijk['lijf']): [number, number, nu
   ];
 }
 
+/** Hoe ver de armen van het lijf blijven: bij een stevig lijf, een dikke jas of een tas opzij verder. */
+function ruimteVoorArmen(bouw: number, jas: Uiterlijk['kleding']['jas']['soort'], tas: Uiterlijk['accessoires']['tas']['soort']) {
+  const stevig = Math.max(0, bouw - 0.4);
+  const dik = jas === 'winterjas' || jas === 'bodywarmer' ? 0.06 : 0;
+  const opzij = tas === 'schoudertas' || tas === 'draagtas' ? 0.04 + stevig * 0.2 : 0;
+  return stevig * 0.24 + Math.max(dik, opzij);
+}
+
 export function maakDrager({ lijf, kleding: k, accessoires: a }: Uiterlijk): Drager {
   const hoofd = HOOFDMAAT[lijf.leeftijd];
   const mijn = maten(lijf);
@@ -49,7 +57,7 @@ export function maakDrager({ lijf, kleding: k, accessoires: a }: Uiterlijk): Dra
     inHand: a.inHand,
     gereedschap: a.gereedschap,
     fluit: k.jas.soort === 'uniform',
-    ruim: Math.max(0, lijf.bouw - 0.4) * 0.24 + (k.jas.soort === 'winterjas' ? 0.06 : 0),
+    ruim: ruimteVoorArmen(lijf.bouw, k.jas.soort, a.tas.soort),
     bol: rekVan(FLUITPLEK).reduce((som, rek, i) => som + rek * mijn[i]!, 0),
   };
 }
@@ -72,7 +80,7 @@ function kleuren({ gezicht, haar, kleding: k, accessoires: a }: Uiterlijk): [sto
     [STOF.baard, haar.kleur, 0.7],
     [STOF.boven, k.boven.kleur, 0.9],
     [STOF.kraag, '#efe9dc', 0.8],
-    [STOF.jas, metJas ? k.jas.kleur : k.boven.kleur, k.jas.soort === 'winterjas' ? 0.5 : 0.84],
+    [STOF.jas, metJas ? k.jas.kleur : k.boven.kleur, { winterjas: 0.5, bodywarmer: 0.5, regenjas: 0.34 }[k.jas.soort as string] ?? 0.84],
     [STOF.broek, k.onder.kleur, 0.88],
     [STOF.rok, jurk ? k.boven.kleur : k.onder.kleur, 0.88],
     [STOF.onderbeen, blotebenen ? kous : k.onder.kleur, 0.8],

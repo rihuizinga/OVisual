@@ -45,3 +45,29 @@ test.each([
   expect(mond).toBeLessThan(0.006);
   expect(sprong).toBeLessThan(0.05);
 });
+
+test.each([
+  ['croissant', [0.16, 0.06, 0.07], 1],
+  ['appel', [0.075, 0.075, 0.075], 0.75],
+  ['halve boterham', [0.12, 0.05, 0.1], 1],
+] as const)('een %s gaat met het eind naar de mond', (_, [x, y, z], schaal) => {
+  const drager = { schaal, hoofd: 1.1, oud: false, koffer: false, stok: false, inHand: 'niets' as const };
+  const ding = new THREE.Mesh(new THREE.BoxGeometry(x, y, z).translate(0, y / 2, 0));
+  const beweger = maakBeweger(EIGEN);
+  const vast = neemVast(ding, new THREE.Group());
+  beweger.draag(vast.wijze, vast.vingers, vast.slok);
+  const h: Personagehouding = { x: 0, y: 0, z: 0, hoek: 0, gebaar: 'koffie', snelheid: 0 };
+  let [dichtst, happen] = [9, 0];
+  for (let i = 0; i < 1200; i++) {
+    beweger.beweeg(h, SEC, drager, uit, 0);
+    zetInHand(vast, false, 0, schaal, SEC);
+    if (i < 60 || slokdeel(EIGEN * 60 + (i + 1) * SEC, EIGEN) < 1) continue;
+    happen++;
+    ding.updateMatrixWorld(true);
+    const mond = ding.worldToLocal(new THREE.Vector3(...plekVan(BOT.hoofd, ...LIPPEN)));
+    ding.geometry.computeBoundingBox();
+    dichtst = Math.min(dichtst, ding.geometry.boundingBox!.distanceToPoint(mond));
+  }
+  expect(happen).toBeGreaterThan(20);
+  expect(dichtst).toBeLessThan(0.006);
+});

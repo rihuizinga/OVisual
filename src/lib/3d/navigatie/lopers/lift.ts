@@ -10,8 +10,11 @@ const MAX_WACHT_SEC = 75;
 const MAX_IN_CABINE = 4;
 const GELIJK_M = 0.03;
 const OP_PLEK_M = 0.15;
-const KIJK_M = 2.4;
+/** Zo ver kijk je wie er nog meer met de lift gaat. Wie verder van de deur staat, mag nog niet instappen: anders telt niemand hem mee. */
+const KIJK_M = 6;
+const INSTAP_M = 4.5;
 const NAAR_BINNEN_SEC = 3;
+const HAAK_SEC = 0.8;
 /** Naast de deur wachten: opzij en naar achteren, in meters. */
 const WACHTPLEKKEN = [
   [0.9, 0.1], [-0.9, 0.1], [0.9, 0.9], [-0.9, 0.9], [1.6, 0.3], [-1.6, 0.3], [0, 1.6], [0.8, 1.7], [-0.8, 1.7],
@@ -52,6 +55,7 @@ function kiesWachtplek(beeld: Beeld): Plaats {
 function magErin(beeld: Beeld): boolean {
   const { navigatie, rit } = beeld;
   const erin = rit.route[rit.uit - 1]!;
+  if (ver(beeld.loper.plek, rit.route[rit.halte]!) > INSTAP_M) return false;
   if (!rit.lift.open(rit.van) || Math.abs(rit.lift.hoogte() - erin.y) > GELIJK_M) return false;
   const samen = anderen(beeld, rit.route[rit.halte]!, erin).map((ander) => ander.rit);
   const mee = samen.filter(({ fase }) => fase !== 'heen' && fase !== 'wachten');
@@ -149,7 +153,9 @@ function rijd(beeld: Beeld): Voortgang {
 /** Verder over de route tot je de deur uit bent. Gaat de deur eerder dicht, dan rijd je nog een keer mee. */
 function stapUit({ navigatie, loper, rit, sec }: Beeld): Voortgang | null {
   const vloer = navigatie.vloerBij(loper.plek);
-  const doel = rit.route[loper.volgende];
+  // Blijf je achter een deurstijl haken, dan eerst terug naar het midden van de cabine.
+  if (loper.stil > HAAK_SEC && loper.volgende > rit.uit) loper.terug = true;
+  const doel = rit.route[loper.terug ? loper.volgende - 1 : loper.volgende];
   if (!doel || (vloer && !isSchacht(vloer))) {
     loper.lift = null;
     return null;

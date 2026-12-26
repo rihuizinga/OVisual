@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { REN_PX } from '@/lib/3d/wereld/bediening';
+import { NIETS, type Gebruiksstand } from '@/lib/3d/wereld/gebruik/maakGebruik';
 import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
 import type { Grond } from '@/lib/wegen/grond';
 import type { Vertrek, Weer } from '@/services/ov/types';
@@ -24,7 +25,7 @@ function toonDuim(ring: HTMLElement | null, duim: Parameters<Luisteraars['bijDui
   if (!ring) return;
   ring.hidden = duim === null;
   if (!duim) return;
-  // De knop loopt met je duim mee tot de ring waar het rennen begint.
+  // De knop loopt met je duim mee tot de buitenste ring, waar je harder vliegt.
   const ver = Math.max(1, Math.hypot(duim.dx, duim.dy) / REN_PX);
   ring.toggleAttribute('data-rent', duim.rent);
   const maten = { '--x': duim.x, '--y': duim.y, '--dx': duim.dx / ver, '--dy': duim.dy / ver };
@@ -43,7 +44,7 @@ function maakCanvas(houder: HTMLElement): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.tabIndex = 0;
   canvas.setAttribute('role', 'application');
-  canvas.setAttribute('aria-label', 'Loop rond met de pijltjes, ren met Shift. Draai met Q en E, zoom met plus en min.');
+  canvas.setAttribute('aria-label', 'Ren rond met de pijltjes. Draai met Q en E, zoom met plus en min.');
   houder.append(canvas);
   return canvas;
 }
@@ -56,6 +57,7 @@ export function useWereld(houder: Vak, ring: Vak, { gegevens, weer, kaart, vertr
   const [stand, setStand] = useState<Laadstand>('laden');
   const [melding, setMelding] = useState<Wereldmelding>(BEGINMELDING);
   const [bericht, setBericht] = useState('');
+  const [gebruik, setGebruik] = useState<Gebruiksstand>(NIETS);
   const [sprong, setSprong] = useState(0);
   const [poging, setPoging] = useState(0);
   const wis = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -68,12 +70,14 @@ export function useWereld(houder: Vak, ring: Vak, { gegevens, weer, kaart, vertr
       if (!open) return;
       setStand('weg');
       setMelding(BEGINMELDING);
+      setGebruik(NIETS);
     });
     // Eerst het laadbericht tekenen, dan pas bouwen: dat houdt de telefoon even bezig.
     const begin = setTimeout(() => {
       try {
         nieuw = maakWereld(canvas, gegevens, {
           bijMelding: setMelding,
+          bijGebruik: setGebruik,
           bijBericht(tekst) {
             clearTimeout(wis.current);
             setBericht(tekst);
@@ -110,5 +114,5 @@ export function useWereld(houder: Vak, ring: Vak, { gegevens, weer, kaart, vertr
     if (vertrekken) wereld?.zetVertrekken(vertrekken);
   }, [wereld, vertrekken]);
 
-  return { wereld, stand, melding, bericht, sprong, opnieuw: () => setPoging((keer) => keer + 1) };
+  return { wereld, stand, melding, bericht, gebruik, sprong, opnieuw: () => setPoging((keer) => keer + 1) };
 }

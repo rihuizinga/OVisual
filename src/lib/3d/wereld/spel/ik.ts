@@ -38,6 +38,8 @@ interface Omgeving {
   route: readonly Plaats[];
   oog: Plaats;
   doorEigenOgen: boolean;
+  /** Wat je vasthoudt, zoals een broodje. */
+  inHand: THREE.Object3D | null;
 }
 
 /** Jouw eigen personage in beeld, met de plek waar het heen loopt. */
@@ -46,7 +48,8 @@ export function maakIk(scene: THREE.Scene) {
   const doel = maakDoelring();
   scene.add(figuur.groep, doel.ring);
   return {
-    toon(houding: Houding, sec: number, { trap, route, oog, doorEigenOgen }: Omgeving) {
+    toon(houding: Houding, sec: number, { trap, route, oog, doorEigenOgen, inHand }: Omgeving) {
+      figuur.houd(0, inHand);
       figuur.zet(0, { ...houding, trap: trap ?? undefined }, sec);
       figuur.klaar(oog);
       figuur.groep.visible = !doorEigenOgen;

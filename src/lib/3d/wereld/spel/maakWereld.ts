@@ -1,8 +1,9 @@
-import type { maakToneel } from '@/lib/3d/omgeving/toneel';
 import { maakBediening, STIL, type Opzet as Bediening, type Stuur } from '@/lib/3d/wereld/bediening';
 import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
-import type { Gang } from '@/lib/3d/wereld/meekijken';
-import type { Houding, Plaats } from '@/lib/3d/wereld/typen';
+import { maakGebruik, type Gebruik, type Gebruiksstand } from '@/lib/3d/wereld/gebruik/maakGebruik';
+import { zoekTikplek } from '@/lib/3d/wereld/plaats/tikplek';
+import { maakRoer } from '@/lib/3d/wereld/roer';
+import type { Plaats } from '@/lib/3d/wereld/typen';
 import { OPSTIJG_M } from '@/lib/3d/wereld/zoom';
 import type { Grond } from '@/lib/wegen/grond';
 import type { Vertrek, Weer } from '@/services/ov/types';
@@ -29,6 +30,8 @@ export interface Luisteraars {
   /** Kort bericht, bijvoorbeeld als er geen weg is. */
   bijBericht: (tekst: string) => void;
   bijDuim: Bediening['bijDuim'];
+  /** Wat je nu kunt gebruiken, alleen als dat verandert. */
+  bijGebruik: (stand: Gebruiksstand) => void;
   /** Even een zacht scherm bij een sprong, zoals door het dak naar buiten. */
   bijSprong: () => void;
 }
@@ -38,10 +41,7 @@ const BIJ_STATION_M = 1500;
 
 interface Invoer {
   /** Zoals je duim, toetsen of knoppen het zeggen. */
-  eigen: Stuur;
-  /** Hetzelfde, maar met de renknop erbij. */
   stuur: Stuur;
-  rent: boolean;
   /** Draaien met de knoppen, in radialen per seconde. */
   draaien: number;
 }
@@ -78,28 +78,43 @@ function maakMelder(bouw: Wereldbouw, { wandeling }: Acties, bijMelding: Luister
   };
 }
 
-const gangVan = (houding: Houding, { opzij, vooruit }: Stuur, opRoute: boolean): Gang =>
-  ({ ...houding, opRoute, stuurhoek: opzij || vooruit ? Math.atan2(opzij, vooruit) : null });
+/** Rondkijken met je vinger of een knop: je personage draait mee, zodat je er altijd achter blijft. */
+const maakDraai = ({ speler, kijker }: Wereldbouw) => (hoek: number, helling: number) => {
+  speler.draai(hoek);
+  kijker.draai(hoek, helling);
+};
+
+interface Doen {
+  acties: Acties;
+  gebruik: Gebruik;
+  draai: (hoek: number, helling: number) => void;
+}
 
 /** Zet alles een klein stukje verder in de tijd en meldt waar je bent; het tekenen gebeurt daarna. */
-function maakStap(bouw: Wereldbouw, invoer: Invoer, acties: Acties, bijMelding: Luisteraars['bijMelding']) {
-  const { station, speler, kijker, omgeving, ligging, ik, hemel, toneel, klank } = bouw;
+function maakStap(bouw: Wereldbouw, invoer: Invoer, { acties, gebruik, draai }: Doen, bijMelding: Luisteraars['bijMelding']) {
+  const { station, speler, kijker, omgeving, ligging, ik, hemel, toneel, klank, winkels } = bouw;
   const { wandeling } = acties;
   const meld = maakMelder(bouw, acties, bijMelding);
+  const roer = maakRoer();
   return (sec: number) => {
     station.straat.ververs(speler);
-    if (invoer.draaien) kijker.draai(invoer.draaien * sec, 0);
+    if (invoer.draaien) draai(invoer.draaien * sec, 0);
     const vloog = speler.bezig() === 'vliegen';
-    // Vliegen kent geen renknop; ver duwen gaat daar wel harder.
-    const stuur = vloog ? invoer.eigen : invoer.stuur;
+    const { draai: bocht, stuur } = roer(sec, invoer.stuur);
+    kijker.kijk.hoek += bocht;
     const houding = speler.ververs(sec, stuur, kijker.kijk.hoek, kijker.zoom(), omgeving);
     if (vloog && speler.bezig() === 'lopen') kijkNaarIngang(bouw, houding);
     wandeling.ververs(stuur);
     const loopt = speler.bezig() === 'lopen';
-    kijker.ververs(sec, houding, loopt ? gangVan(houding, stuur, speler.onderweg()) : null);
+    kijker.ververs(sec, houding, loopt ? { ...houding, opRoute: speler.onderweg() } : null);
     const trap = loopt ? station.navigatie.trapBij(houding) : null;
-    ik.toon(houding, sec, { trap, route: speler.route(), oog: toneel.camera.position, doorEigenOgen: kijker.doorEigenOgen() });
-    const inStation = ligging.inStation(houding);
+    const [oog, inStation] = [toneel.camera.position, ligging.inStation(houding)];
+    winkels.ververs(sec, inStation, { oog });
+    gebruik.ververs(sec, houding.snelheid);
+    ik.toon(
+      { ...houding, gebaar: (loopt && gebruik.gebaar()) || houding.gebaar }, sec,
+      { trap, route: speler.route(), oog, doorEigenOgen: kijker.doorEigenOgen(), inHand: winkels.inHand() },
+    );
     station.wereld.ververs(sec, inStation);
     hemel.ververs(inStation);
     klank.ververs(sec, inStation, houding, loopt ? station.navigatie.vloerBij(houding) : null, kijker.kijk.hoek);
@@ -116,20 +131,12 @@ function zetProefknoppen(wereld: object, stap: (sec: number) => void) {
   Object.assign(window, { wereld: { ...wereld, speel } });
 }
 
-function maakInvoer() {
-  const invoer: Invoer = { eigen: STIL, stuur: STIL, rent: false, draaien: 0 };
-  const zet = (eigen: Stuur, rent = invoer.rent) =>
-    void Object.assign(invoer, { eigen, rent, stuur: { ...eigen, rennen: rent || eigen.rennen } });
-  return Object.assign(invoer, { zet });
-}
-
 /** Wat er van buiten binnenkomt terwijl je rondloopt: weer, vertrektijden, andere kleren en geluid aan of uit. */
-function maakNieuws({ station, ik, klank, hemel }: Wereldbouw, { achterMij }: Acties) {
+function maakNieuws({ station, ik, klank, hemel }: Wereldbouw) {
   return {
     kleedOm() {
       ik.kleed();
       klank.kleed();
-      achterMij();
     },
     /** Of er geluid is; die keuze blijft bewaard. */
     geluid: klank.knop,
@@ -141,16 +148,30 @@ function maakNieuws({ station, ik, klank, hemel }: Wereldbouw, { achterMij }: Ac
   };
 }
 
+/** Verbindt de knop voor alles wat je kunt gebruiken met je personage en je vinger. */
+function maakDoen({ dingen, winkels, speler, station, kijker, toneel }: Wereldbouw, { loopEnDoe }: Acties, luister: Luisteraars) {
+  const { navigatie, ruimte } = station;
+  const gebruik = maakGebruik({ dingen, speler, navigatie, tas: winkels.tashandelingen, loop: loopEnDoe, ...luister });
+  function tikOp(x: number, y: number): boolean {
+    const [oog, richting] = [toneel.camera.position, kijker.richting(x, y)];
+    const vloer = zoekTikplek(oog, richting, navigatie, ruimte);
+    return gebruik.tik(oog, richting, vloer ? Math.hypot(vloer.x - oog.x, vloer.y - oog.y, vloer.z - oog.z) : Infinity);
+  }
+  return { ...gebruik, tikOp };
+}
+
 /** Eén doorlopende wereld met jouw personage erin. */
 export function maakWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens, luister: Luisteraars) {
   const klok = maakKlok();
-  const invoer = maakInvoer();
+  const invoer: Invoer = { stuur: STIL, draaien: 0 };
   let [gestopt, pauze] = [false, false];
-  const opties: Parameters<typeof maakToneel>[1] = { bijBeeld: () => beeld(), beweegt: () => !gestopt && !pauze };
+  const opties = { bijBeeld: () => beeld(), beweegt: () => !gestopt && !pauze, bijBericht: luister.bijBericht };
   const bouw = bouwWereld(canvas, gegevens, opties);
   const { station, toneel, aarde, opKaart } = bouw;
   const acties = maakActies(bouw, luister);
-  const stap = maakStap(bouw, invoer, acties, luister.bijMelding);
+  const gebruik = maakDoen(bouw, acties, luister);
+  const draai = maakDraai(bouw);
+  const stap = maakStap(bouw, invoer, { acties, gebruik, draai }, luister.bijMelding);
 
   function beeld() {
     if (pauze) return;
@@ -160,12 +181,11 @@ export function maakWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens
   }
 
   const bediening = maakBediening(canvas, {
-    bijStuur: (nieuw) => invoer.zet(nieuw),
-    bijAchter: acties.achterMij,
-    bijKijk: bouw.kijker.draai,
+    bijStuur: (nieuw) => void (invoer.stuur = nieuw),
+    bijKijk: draai,
     bijZoom: acties.zoom,
     bijDuim: luister.bijDuim,
-    bijTik: acties.tik,
+    bijTik: (x, y) => void (gebruik.tikOp(x, y) || acties.tik(x, y)),
   });
   function zetKaart(kaart: Grond) {
     // Een station zonder eigen gebouw komt helemaal van de plattegrond.
@@ -173,7 +193,7 @@ export function maakWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens
     station.straat.leg(kaart);
     aarde.zetKaart(kaart, opKaart);
   }
-  if (import.meta.env.DEV) zetProefknoppen({ ...bouw, ...acties, navigatie: station.navigatie, zetKaart }, stap);
+  if (import.meta.env.DEV) zetProefknoppen({ ...bouw, ...acties, gebruik, navigatie: station.navigatie, zetKaart }, stap);
 
   return {
     klaar: aarde.klaar(),
@@ -182,10 +202,11 @@ export function maakWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens
     zoom: acties.zoom,
     loopNaar: acties.loopNaar,
     stop: acties.wandeling.stop,
+    gebruik,
     naarStation: acties.naarStation,
     /** Voor wie knoppen gebruikt: vooruit en achteruit, en draaien. */
     stuur({ vooruit, draai }: { vooruit: number; draai: number }) {
-      invoer.zet({ opzij: 0, vooruit, rennen: false });
+      invoer.stuur = { opzij: 0, vooruit, rennen: false };
       invoer.draaien = draai * 1.4;
     },
     /** Echte straten rond het station; tot die er zijn, loop je over smalle paden. */
@@ -195,10 +216,7 @@ export function maakWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens
       pauze = aan;
       if (!aan) toneel.vraagBeeld();
     },
-    /** Blijf rennen, ook op weg naar een gekozen plek, tot je het weer uitzet. */
-    ren: (aan: boolean) => invoer.zet(invoer.eigen, aan),
-    achterMij: acties.achterMij,
-    ...maakNieuws(bouw, acties),
+    ...maakNieuws(bouw),
     opruimen() {
       gestopt = true;
       bediening.opruimen();

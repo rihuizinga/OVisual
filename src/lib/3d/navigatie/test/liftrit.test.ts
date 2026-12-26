@@ -51,7 +51,8 @@ const inSchacht = (navigatie: ReturnType<typeof maakNavigatie>, { x, z }: Loper[
   NIVEAUS.some((y) => navigatie.vloerBij({ x, y, z })?.soort === 'lift');
 
 describe('met de lift mee', () => {
-  it.each([[12, 7], [20, 4], [30, 8]])('%i mensen komen aan, nooit in een lege schacht en hoogstens vier tegelijk (%i)', (aantal, zaad) => {
+  const DRUKTES = [[12, 7], [20, 4], [30, 8], [30, 9]] as const;
+  it.each(DRUKTES)('%i mensen komen aan, nooit in een lege schacht en hoogstens vier tegelijk (%i)', (aantal, zaad) => {
     const { lift, ververs } = maakProeflift();
     const navigatie = maakNavigatie(delftseLift(lift.open));
     const [mensen, drukte] = [maakReizigers(navigatie, aantal, zaad), maakDrukte()];

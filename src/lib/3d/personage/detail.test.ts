@@ -28,3 +28,13 @@ test('wie op de grens staat, flikkert niet heen en weer', () => {
   mensen[0]!.x = 6;
   expect(kies(mensen, IK)).toBe(true);
 });
+
+test('met minder detail wordt iemand eerder eenvoudig, maar de schaduw blijft', () => {
+  const kiesVan = (mate?: number) => {
+    const mensen = [{ x: 10, y: 0, z: 0, detail: 4 as const, schaduw: false }] as Zichtbaar[];
+    maakDetailkeuze(1, mate)(mensen, IK);
+    return mensen[0]!;
+  };
+  expect(kiesVan()).toMatchObject({ detail: 1, schaduw: true });
+  expect(kiesVan(0.4)).toMatchObject({ detail: 2, schaduw: true });
+});

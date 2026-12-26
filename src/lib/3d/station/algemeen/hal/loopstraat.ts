@@ -1,6 +1,5 @@
 import type { Bouwplaats } from '../../basis/bouwplaats';
 import type { Schermen } from '../../bewegend/schermen';
-import { rechthoek } from '../../basis/stelsel';
 import type { Halplan, Vak } from '../halplan';
 import { raakt } from './ingangen';
 
@@ -32,7 +31,6 @@ function bankeiland(plaats: Bouwplaats, v: number, y: number, u: number, nummer:
 
 function vertrekbord(plaats: Bouwplaats, schermen: Schermen, v: number, y: number, u: number, nummer: number) {
   schermen.halbord('boven', [v, y, u], 90);
-  plaats.hindernis(rechthoek(v - 0.2, u - 1.6, v + 0.2, u + 1.6), y, y + 4.2);
   plaats.plek({ id: `vertrekbord-hal-${nummer}`, soort: 'vertrekbord', v: v - 3.5, u, y, graden: 90, vloer: 'hal' });
 }
 

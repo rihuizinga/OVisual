@@ -194,7 +194,7 @@ function deurmat(plaats: Bouwplaats, op: (opzij: number, naarBuiten: number) => 
 }
 
 /** Schuifdeuren met een blauw portaal en de naam van het station erboven. */
-function ingang(plaats: Bouwplaats, { id, v, u, uit }: Deur, deurwerk: Deurwerk) {
+function ingang(plaats: Bouwplaats, { id, naam: kant, v, u, uit }: Deur, deurwerk: Deurwerk) {
   const hoek = THREE.MathUtils.degToRad(uit);
   const [nv, nu] = [Math.sin(hoek), -Math.cos(hoek)];
   const [lv, lu] = [-nu, nv];
@@ -239,7 +239,7 @@ function ingang(plaats: Bouwplaats, { id, v, u, uit }: Deur, deurwerk: Deurwerk)
     hoogte: () => 0,
   });
   const [ev, eu] = op(0, 1.2);
-  plaats.plek({ id: `ingang-${id}`, soort: 'ingang', v: ev, u: eu, y: 0, graden: uit + 180, vloer: `deur-${id}` });
+  plaats.plek({ id: `ingang-${id}`, soort: 'ingang', naam: kant, v: ev, u: eu, y: 0, graden: uit + 180, vloer: `deur-${id}` });
 }
 
 /** Grote naam op de gevel, van ver te lezen. */

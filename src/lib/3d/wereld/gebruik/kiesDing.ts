@@ -1,0 +1,73 @@
+import type { Bedienbaar, Navigatie, Plaats, Stand } from '../typen';
+
+/** Zo ver buiten je bereik bieden we iets al aan; je loopt er dan zelf even naartoe. */
+const RUIMER_M = 0.6;
+/** Wat achter je ligt, telt als zoveel meter verder weg. */
+const ACHTER_M = 0.8;
+/** Iets waar nu niets mee kan, komt pas als er verder niets is. */
+const KAN_NIET_M = 1.5;
+/** Pas bij zoveel verschil wisselt de knop naar iets anders, zodat hij niet heen en weer springt. */
+const VASTHOUDEND_M = 0.35;
+const VERDIEPING_M = 2.4;
+const [ER_BIJ_M, OPZIJ_M, LIJST_M] = [0.35, 0.22, 7];
+const LANGSTE_LIJST = 40;
+
+export const plat = (a: Plaats, b: Plaats) => Math.hypot(a.x - b.x, a.z - b.z);
+const zelfdeVerdieping = (ik: Plaats, { y }: Plaats) => y > ik.y - 0.5 && y < ik.y + VERDIEPING_M;
+const kan = (ding: Bedienbaar) => ding.handelingen().length > 0;
+
+/** Sta je op de plek waar dit ding om vraagt? */
+export function staErbij(ding: Bedienbaar, ik: Plaats): boolean {
+  const sta = ding.sta?.();
+  return sta ? plat(ik, sta) <= ER_BIJ_M : plat(ik, ding.plek()) <= ding.bereik;
+}
+
+/** Zo werkt niets door een muur heen: er moet een rechte weg naartoe zijn. */
+function rechtErheen(ding: Bedienbaar, ik: Plaats, navigatie: Navigatie): boolean {
+  const sta = ding.sta?.();
+  if (!sta || staErbij(ding, ik)) return true;
+  return plat(navigatie.stap(ik, sta.x - ik.x, sta.z - ik.z), sta) <= ER_BIJ_M;
+}
+
+/** Het ding dat je nu het liefst zou gebruiken: dichtbij en voor je neus. */
+export function kiesDing(dingen: readonly Bedienbaar[], ik: Stand, navigatie: Navigatie, vorige: string | null): Bedienbaar | null {
+  const kandidaten = dingen.flatMap((ding) => {
+    const plek = ding.plek();
+    const ver = plat(ik, plek);
+    if (ver > ding.bereik + RUIMER_M || !zelfdeVerdieping(ik, plek)) return [];
+    if (!ding.sta && ver > ding.bereik) return [];
+    const nuKan = kan(ding);
+    if (!nuKan && !ding.reden?.()) return [];
+    const voor = Math.cos(Math.atan2(plek.x - ik.x, ik.z - plek.z) - ik.hoek);
+    const score = ver + (1 - voor) * ACHTER_M + (nuKan ? 0 : KAN_NIET_M) - (ding.id === vorige ? VASTHOUDEND_M : 0);
+    return [{ ding, score }];
+  });
+  return kandidaten.sort((a, b) => a.score - b.score).find(({ ding }) => rechtErheen(ding, ik, navigatie))?.ding ?? null;
+}
+
+/** Alles om je heen waar je iets mee kunt, van dichtbij naar ver, en elke naam één keer. */
+export function dingenRondom(dingen: readonly Bedienbaar[], ik: Plaats, behalve: string | null): Bedienbaar[] {
+  const namen = new Set<string>();
+  return dingen
+    .map((ding) => ({ ding, plek: ding.plek() }))
+    .filter(({ ding, plek }) => ding.id !== behalve && plat(ik, plek) < (ding.sta ? LIJST_M : ding.bereik) && zelfdeVerdieping(ik, plek))
+    .sort((a, b) => plat(ik, a.plek) - plat(ik, b.plek))
+    .filter(({ ding }) => !namen.has(ding.naam) && kan(ding) && Boolean(namen.add(ding.naam)))
+    .slice(0, LANGSTE_LIJST)
+    .map(({ ding }) => ding);
+}
+
+/** Het ding waar je op tikte: vlak langs de kijklijn, en dichterbij dan `tot`, waar die lijn de vloer raakt. */
+export function getikt(dingen: readonly Bedienbaar[], ik: Plaats, oog: Plaats, richting: Plaats, tot: number): Bedienbaar | null {
+  let beste: { ding: Bedienbaar; naast: number } | null = null;
+  for (const ding of dingen) {
+    const plek = ding.plek();
+    if (plat(ik, plek) > LIJST_M || !zelfdeVerdieping(ik, plek)) continue;
+    const [dx, dy, dz] = [plek.x - oog.x, plek.y - oog.y, plek.z - oog.z];
+    const langs = dx * richting.x + dy * richting.y + dz * richting.z;
+    if (langs <= 0 || langs > tot) continue;
+    const naast = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - langs * langs));
+    if (naast < OPZIJ_M && naast < (beste?.naast ?? Infinity) && (kan(ding) || ding.reden?.())) beste = { ding, naast };
+  }
+  return beste?.ding ?? null;
+}

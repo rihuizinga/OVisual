@@ -1,4 +1,4 @@
-import type { Rand } from './rand';
+import { perRij, type Rand, type Zijden } from './rand';
 
 /** Vakken van een meter: klein genoeg voor een gangpad, groot genoeg om snel te zoeken. */
 export const VAK_M = 1;
@@ -39,12 +39,21 @@ function binnenvakken(rand: Rand, zet: (ix: number, iz: number) => void): void {
 
 /** Wat er in een vak nog te meten valt: de omtrek van de vloer, en gaten die hier liggen. */
 export interface Randwerk {
-  readonly omtrek: boolean;
-  readonly gaten: readonly Rand[];
+  /** Null als de omtrek hier niet loopt. */
+  readonly omtrek: Zijden | null;
+  readonly gaten: readonly Zijden[];
 }
 
-/** Verreweg de meeste randvakken hebben alleen een omtrek; die delen dit ene ding. */
-const ALLEEN_OMTREK: Randwerk = { omtrek: true, gaten: [] };
+/** Vakken op dezelfde rij met alleen een omtrek delen één ding. */
+function maakOmtrek(vlak: Rand): (iz: number) => Randwerk {
+  const zijden = perRij(vlak, vakVan);
+  const rijen = new Map<number, Randwerk>();
+  return (iz) => {
+    const al = rijen.get(iz) ?? { omtrek: zijden(iz), gaten: [] };
+    rijen.set(iz, al);
+    return al;
+  };
+}
 
 export interface Vak {
   ix: number;
@@ -57,17 +66,20 @@ export interface Vak {
 export function vakkenVan(vlak: Rand, gaten: readonly Rand[]): Vak[] {
   const uit = new Map<number, Vak>();
   binnenvakken(vlak, (ix, iz) => uit.set(sleutel(ix, iz), { ix, iz, rand: null }));
+  const omtrekOp = maakOmtrek(vlak);
   randvakken(vlak, (ix, iz) => {
     const vak = uit.get(sleutel(ix, iz));
-    if (vak) vak.rand = ALLEEN_OMTREK;
-    else uit.set(sleutel(ix, iz), { ix, iz, rand: ALLEEN_OMTREK });
+    if (vak) vak.rand = omtrekOp(iz);
+    else uit.set(sleutel(ix, iz), { ix, iz, rand: omtrekOp(iz) });
   });
   for (const gat of gaten) {
+    const zijden = perRij(gat, vakVan);
     const zet = (ix: number, iz: number) => {
       const vak = uit.get(sleutel(ix, iz));
       if (!vak) return;
-      const { omtrek, gaten: eerder } = vak.rand ?? { omtrek: false, gaten: [] };
-      if (eerder.at(-1) !== gat) vak.rand = { omtrek, gaten: [...eerder, gat] };
+      const { omtrek, gaten: eerder } = vak.rand ?? { omtrek: null, gaten: [] };
+      const hier = zijden(iz);
+      if (eerder.at(-1) !== hier) vak.rand = { omtrek, gaten: [...eerder, hier] };
     };
     binnenvakken(gat, zet);
     randvakken(gat, zet);

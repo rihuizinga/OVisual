@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNu } from '@/lib/useNu';
 import type { Etappe, Treinpositie, Weer } from '@/services/ov/types';
-import { nieuweTijden } from './dienstregeling';
+import { nieuweTijden } from '@/lib/3d/rit/dienstregeling';
 import { maakRit3d, type Rit } from './maakRit3d';
 import { UITZICHTEN, type Uitzicht } from './meekijken';
 import styles from './MeerijdenScherm.module.css';
 import { RitPaneel } from './RitPaneel';
-import type { Ritmelding } from './ritverloop';
+import type { Ritmelding } from '@/lib/3d/rit/ritverloop';
 
 interface Props {
   rit: Rit;

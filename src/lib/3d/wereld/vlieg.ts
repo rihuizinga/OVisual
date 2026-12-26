@@ -39,7 +39,8 @@ export function vlieg(stand: Stand, { sec, stuur, kijkhoek, hoogte }: Vlucht, { 
   }
   const doel = plek ? plek.y + hoogte : Math.max(hoogte, zweefhoogte);
   const y = stand.y + (doel - stand.y) * (1 - Math.exp(-sec * 5));
-  const richting = draaiNaar(stand.hoek, kracht > 0 ? hoek : kijkhoek, sec * 0.5);
+  // Je vliegt van de camera af; draait die, dan draai je in hetzelfde moment mee.
+  const richting = kijkhoek;
   if (plek && hoogte === 0 && Math.abs(y - plek.y) < 0.12 && Math.hypot(plek.x - x, plek.z - z) < 0.3) {
     return { stand: { ...plek, hoek: richting }, snelheid: 0, geland: true };
   }

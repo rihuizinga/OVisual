@@ -77,6 +77,7 @@ Elk geluid hoort bij iets wat je kunt zien, op de plek waar het gebeurt, en verd
 - Treinen (`trein/`): eerst eruit, dan één voor één erin, en na het fluitje niemand meer. Een groep gaat samen of blijft samen staan.
   De halte geeft haar treinen aan `maakReizigers({ treinen })` en krijgt met `bijTreinen()` terug wie er bij de deuren is.
 - Wie vertrekt, kiest een plaats uit de stops van een echte trein (`trein/bestemming.ts`) en stapt alleen in een trein die daar komt.
+- Bij weinig beweging loopt niemand: `rustig/` laat mensen op het perron vervagen en in de trein verschijnen, en andersom.
 - Iedereen checkt zelf in en uit. De enige uitzondering is de zwartrijder (`zwart/`): eens in de 4 tot 8 minuten, alleen als jij dichtbij
   bent. Wie het is, is toeval; naar uiterlijk kijken we niet. Het poortje wordt rood (`poorten.alarm`) en `bijAlarm` geeft de plek door.
   Wie in de trein zit, schuift mee met de trein en loopt niet. Een gesprek stopt als de trein van die persoon er is.

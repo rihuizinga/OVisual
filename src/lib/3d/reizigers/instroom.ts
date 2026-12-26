@@ -130,7 +130,7 @@ export function maakInstroom(opzet: Opzet) {
 type Leven = { ruimVerWeg: (mensen: readonly Reiziger[]) => void };
 
 /** Houdt het aantal mensen op peil, een voor een. */
-export function maakAanvulling(instroom: ReturnType<typeof maakInstroom>, leven: Leven, toeval: Toeval) {
+export function maakAanvulling(instroom: ReturnType<typeof maakInstroom>, leven: Leven, toeval: Toeval, rustig: boolean) {
   let nog = 0;
   return (sec: number, er: readonly Reiziger[], tel: () => number) => {
     nog -= sec;
@@ -140,7 +140,8 @@ export function maakAanvulling(instroom: ReturnType<typeof maakInstroom>, leven:
     // Alleen plaatsmaken als het verder vol is, anders loopt het station leeg.
     if (over < tel() * RUIM_VANAF) leven.ruimVerWeg(er);
     if (over <= 0) return;
-    if (toeval() < AL_BEZIG) instroom.zetBezig(over);
+    // Bij weinig beweging loopt niemand binnen.
+    if (rustig || toeval() < AL_BEZIG) instroom.zetBezig(over);
     else instroom.brengBinnen(over);
   };
 }

@@ -20,7 +20,7 @@ const BUITEN_M = 1.9;
 /** Zo vaak kijken we wie er naar de trein kan. */
 const KIJK_SEC = 0.4;
 
-interface Opzet extends Omit<Parameters<typeof maakAankomst>[0], 'toeval'> {
+export interface Perronopzet extends Omit<Parameters<typeof maakAankomst>[0], 'toeval'> {
   treinen: () => readonly Haltetrein[];
   mensen: () => readonly Reiziger[];
   wereld: Loopwereld;
@@ -54,7 +54,7 @@ function maakBezoeken() {
 }
 
 /** Eerst eruit, dan erin, en na het fluitje niemand meer: alles wat reizigers met een trein aan het perron doen. */
-export function maakPerrondienst(opzet: Opzet) {
+export function maakPerrondienst(opzet: Perronopzet) {
   const { treinen, mensen, wereld, kies, zicht, toeval, ik, bijWeg, bijAfscheid, komtZo, bestemmingen } = opzet;
   const { navigatie } = wereld;
   const bezoekVan = maakBezoeken();

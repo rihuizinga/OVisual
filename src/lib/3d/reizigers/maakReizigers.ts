@@ -17,6 +17,7 @@ import { maakPlekken } from './plek/plekken';
 import { maakKleerkast, type Kleerkast } from './kleerkast';
 import { maakPortier } from './portier';
 import { maakReiziger } from './reiziger';
+import { maakRustigPerron } from './rustig/rustigPerron';
 import { maakRonde } from './ronde';
 import { maakPoortjes } from './gang/poortjes';
 import { maakPraat, type Tekstbron } from './praat/maakPraat';
@@ -41,7 +42,7 @@ export interface Opzet {
   /** Zonder camera telt alles binnen 130 meter als in beeld. */
   camera?: Parameters<typeof maakZicht>[1];
   toeval?: Toeval;
-  /** Weinig beweging: mensen staan en zitten er rustig bij, maar lopen niet rond. */
+  /** Weinig beweging: mensen staan en zitten er rustig bij, en vervagen als ze in- of uitstappen; niemand loopt. */
   rustig?: boolean;
   nu?: () => number;
   meeste?: number;
@@ -144,15 +145,15 @@ export function maakReizigers(opzet: Opzet) {
     mensen: aanwezig, navigatie, speler, camera: opzet.camera, teksten: opzet.teksten, toeval, rustig,
     omgeving: (r) => omgevingVan(r, navigatie, { station: opzet.plaats, weer, vertrekken: bestemmingen.treinenVan(r), moment: nu() }),
   });
-  if (opzet.treinen && !rustig) {
-    perron = maakPerrondienst({
+  if (opzet.treinen) {
+    perron = (rustig ? maakRustigPerron : maakPerrondienst)({
       treinen: opzet.treinen, mensen: aanwezig, wereld, kies, zicht: zicht.ziet, toeval, ik: () => speler.plek, zetNeer: instroom.zetNeer,
       druk: () => gewenst / meeste, ruimte: () => meeste - aanwezig().length,
       bijWeg: leven.weg, bijAfscheid: (r) => (praat ? praat.treinIsEr(r) : laatGaan(groepVan(r))),
       komtZo: (er) => naderend(er, nu(), er.map(({ spoor }) => spoor)) > 0, bestemmingen,
     });
   }
-  const vulAan = maakAanvulling(instroom, leven, toeval);
+  const vulAan = maakAanvulling(instroom, leven, toeval, rustig);
   instroom.vul(tel());
 
   return {
@@ -180,7 +181,7 @@ export function maakReizigers(opzet: Opzet) {
       loopRond(sec, er, ik, oog);
       praat?.ververs(sec);
       portier(sec, er);
-      if (!rustig) vulAan(sec, aanwezig(), tel);
+      vulAan(sec, aanwezig(), tel);
       beeld.klaar(oog);
     },
     opruimen: beeld.opruimen,

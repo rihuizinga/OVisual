@@ -109,7 +109,8 @@ export interface Reiziger {
   achterstand: number;
   /** Hoeveel tijd er dit beeld voor iemand voorbij is gegaan. */
   stapSec: number;
-  houding: Personagehouding;
+  /** `zichtbaar` is 0 voor wie vervaagd is en 1 voor wie er gewoon staat. */
+  houding: Personagehouding & { zichtbaar?: number };
   /** Staat tussen de camera en de speler, en is daarom even niet getekend. */
   inDeWeg: boolean;
 }

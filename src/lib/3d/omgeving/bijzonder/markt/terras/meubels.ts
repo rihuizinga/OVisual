@@ -1,0 +1,88 @@
+import * as THREE from 'three';
+import { BEIGE, BLAD, CORTEN, DONKER_HOUT, HOUT, KRIJTBORD, LAMP, SMEEDIJZER } from '../kleuren';
+import type { Metselaar } from '../vorm/metselaar';
+import type { Plek3 } from '../vorm/typen';
+import { blok, opPlek, rechthoek, veelhoek, wand, zuil } from '../vorm/vormen';
+import type { Luifel } from './maten';
+
+/** Tafeltje met vier stoelen; alle sets op het plein delen deze ene vorm. */
+export function bouwSet(m: Metselaar) {
+  zuil(m, veelhoek(8, 0.4), 0.71, 0.75, HOUT);
+  zuil(m, veelhoek(8, 0.4), 0.7, 0.71, SMEEDIJZER, { dek: null });
+  zuil(m, veelhoek(4, 0.03), 0.03, 0.71, SMEEDIJZER, { dek: null });
+  zuil(m, veelhoek(6, 0.24), 0, 0.03, SMEEDIJZER);
+  for (const [graden, ver] of [[8, 0.72], [96, 0.66], [178, 0.74], [275, 0.68]] as const) {
+    m.in(opPlek(0, 0, 0, graden), () => m.in(opPlek(0, 0, ver), () => stoel(m)));
+  }
+}
+
+/** Stoel die naar het midden kijkt. */
+function stoel(m: Metselaar) {
+  blok(m, [-0.21, 0.43, -0.2], [0.21, 0.46, 0.2], DONKER_HOUT);
+  for (const x of [-0.19, 0.19]) {
+    zuil(m, veelhoek(4, 0.014, x, -0.17), 0, 0.43, SMEEDIJZER, { dek: null });
+    zuil(m, veelhoek(4, 0.014, x, 0.19), 0, 0.86, SMEEDIJZER);
+  }
+  for (const y of [0.58, 0.74]) blok(m, [-0.2, y, 0.17], [0.2, y + 0.09, 0.2], DONKER_HOUT);
+}
+
+/** Schuin doek boven de stoep, met een geschulpte rand en 's avonds lampjes eronder. */
+export function bouwLuifel(m: Metselaar, { van, tot, diep }: Luifel) {
+  const [hoog, laag] = [3.15, 2.55];
+  const doek: Plek3[] = [[van, laag, diep], [tot, laag, diep], [tot, hoog, 0.05], [van, hoog, 0.05]];
+  m.vlak(doek, BEIGE);
+  m.vlak(doek.map(([x, y, z]): Plek3 => [x, y - 0.03, z]).reverse(), BEIGE);
+  const golven = Math.max(4, Math.round((tot - van) / 0.4));
+  const stap = (tot - van) / golven;
+  for (let i = 0; i < golven; i++) {
+    const x = van + i * stap;
+    const punt = (deel: number, zak: number): Plek3 => [x + stap * deel, laag - zak, diep];
+    const rand = [punt(0, 0.2), punt(0.5, 0.28), punt(1, 0.2), punt(1, 0), punt(0, 0)];
+    m.vlak(rand, BEIGE);
+    m.vlak([...rand].reverse(), BEIGE);
+    if (i % 3 === 1) m.in(opPlek(x, laag - 0.16, diep - 0.25), () => m.rond([[0.01, 0], [0.05, 0.05], [0.01, 0.1]], 5, LAMP));
+  }
+  for (const x of [van + 0.06, tot - 0.06]) blok(m, [x - 0.02, laag - 0.08, 0], [x + 0.02, laag - 0.04, diep], SMEEDIJZER);
+}
+
+/** Vierkante parasol van drie meter; in de winter is hij dicht. */
+export function bouwParasol(m: Metselaar, open: boolean) {
+  zuil(m, veelhoek(4, 0.32), 0, 0.09, SMEEDIJZER);
+  zuil(m, veelhoek(6, 0.03), 0.09, open ? 2.95 : 2.9, HOUT, { dek: null });
+  if (!open) {
+    m.rond([[0.03, 1.15], [0.17, 1.25], [0.13, 2.1], [0.05, 2.75], [0.01, 2.95]], 8, BEIGE);
+    return m.rond([[0.165, 1.62], [0.18, 1.65], [0.16, 1.68]], 8, HOUT);
+  }
+  zuil(m, veelhoek(4, 1.45), 2.42, 3.02, BEIGE, { krimp: 0 });
+  zuil(m, veelhoek(4, 1.45), 2.24, 2.42, BEIGE, { dek: null });
+  // Onderkant en binnenkant van de rand: daar kijk je tegenaan als je eronder zit.
+  const hoeken = veelhoek(4, 1.44);
+  hoeken.forEach(([ax, az], i) => {
+    const [bx, bz] = hoeken[(i + 1) % 4]!;
+    m.vlak([[bx, 2.42, bz], [ax, 2.42, az], [0, 2.98, 0]], BEIGE);
+    m.vlak([[bx, 2.24, bz], [ax, 2.24, az], [ax, 2.42, az], [bx, 2.42, bz]], BEIGE);
+  });
+}
+
+/** Plantenbak van cortenstaal met groenblijvende struiken. */
+export function bouwPlantenbak(m: Metselaar, lang: number) {
+  const half = lang / 2;
+  blok(m, [-half, 0, -0.24], [half, 0.62, 0.24], CORTEN, BLAD);
+  const aantal = Math.round(lang / 0.42);
+  for (let i = 0; i < aantal; i++) {
+    const breed = 0.24 + 0.05 * Math.sin(i * 2.4);
+    m.in(opPlek(-half + ((i + 0.5) * lang) / aantal, 0.56, 0.03 * Math.cos(i * 3), i * 50), () => {
+      m.rond([[breed * 0.7, 0], [breed, 0.2], [breed * 0.8, 0.4 + breed * 0.3], [0.02, 0.62 + breed * 0.4]], 7, BLAD);
+    });
+  }
+}
+
+/** Stoepbord met krijtstrepen; er staat bewust niets leesbaars op. */
+export function bouwKrijtbord(m: Metselaar) {
+  for (const graden of [0, 180]) m.in(opPlek(0, 0, 0, graden).multiply(new THREE.Matrix4().makeRotationX(-0.2)), () => {
+    m.in(opPlek(0, 0, 0.2), () => {
+      wand(m, rechthoek(0, 0, 0.62, 1), [{ omtrek: rechthoek(0, 0.14, 0.5, 0.78), diep: 0.015, vulling: KRIJTBORD }], HOUT);
+      m.vlak([[-0.31, 1, 0], [0.31, 1, 0], [0.31, 1, -0.03], [-0.31, 1, -0.03]], HOUT);
+    });
+  });
+}

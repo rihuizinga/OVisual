@@ -28,9 +28,3 @@ export function stadsdoelen(midden: Coordinaat, code: string, kent: (plek: Plaat
   });
   return bestemmingen.length > 0 ? [{ kop: 'In de stad', bestemmingen }] : [];
 }
-
-/** Het zoeken van deze routes duurt soms nog te lang. Pas op `true` als een route er snel is. */
-const STAD_IN_LIJST: boolean = false;
-
-/** De stadsdoelen die in "Loop naar" staan. */
-export const stadsdoelenInLijst: typeof stadsdoelen = (...wat) => (STAD_IN_LIJST ? stadsdoelen(...wat) : []);

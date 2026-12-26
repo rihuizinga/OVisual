@@ -1,0 +1,79 @@
+import * as THREE from 'three';
+import type { Gevelrand } from '../straat/kaart/gevelranden';
+import { toeval } from '../pand/uiterlijk/toeval';
+import { GRONDLICHT } from './lichtplas';
+
+/** Zo ver valt het licht uit de ramen op straat. */
+const DIEP_M = 9;
+/** Over deze afstand gaat het licht van het ene huis over in dat van het volgende. */
+const RAND_M = 1.5;
+const HOGER_M = 0.028;
+/** Veel zwakker dan een lantaarn. */
+const FELHEID = 2.4;
+/** Niet elk huis heeft evenveel lampen aan. */
+const [MINSTENS, VERSCHIL] = [0.35, 0.65];
+
+const VERTEX = `
+  attribute vec4 plek;
+  varying vec4 vPlek;
+  #include <common>
+  #include <logdepthbuf_pars_vertex>
+  void main() {
+    vPlek = plek;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    #include <logdepthbuf_vertex>
+  }`;
+
+const FRAGMENT = `
+  varying vec4 vPlek;
+  uniform float sterkte;
+  #include <common>
+  #include <logdepthbuf_pars_fragment>
+  void main() {
+    #include <logdepthbuf_fragment>
+    float zij = smoothstep(0.0, ${(2 * RAND_M).toFixed(1)}, vPlek.x) * smoothstep(0.0, ${(2 * RAND_M).toFixed(1)}, vPlek.y - vPlek.x);
+    float ver = 1.0 - vPlek.z;
+    gl_FragColor = vec4(vec3(1.0, 0.86, 0.64) * zij * ver * ver * vPlek.w * sterkte, 1.0);
+  }`;
+
+function maakVorm(gevels: readonly Gevelrand[]): THREE.BufferGeometry {
+  const [punten, plekken, index]: [number[], number[], number[]] = [[], [], []];
+  gevels.forEach(({ a, b, buiten: [nx, nz] }, i) => {
+    const lengte = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const [rx, rz] = [(b[0] - a[0]) / lengte, (b[1] - a[1]) / lengte];
+    const [begin, kracht] = [punten.length / 3, MINSTENS + VERSCHIL * toeval('gevellicht', i)];
+    for (const [langs, dwars] of [[-RAND_M, 0], [lengte + RAND_M, 0], [lengte + RAND_M, 1], [-RAND_M, 1]] as const) {
+      punten.push(a[0] + rx * langs + nx * dwars * DIEP_M, HOGER_M, a[1] + rz * langs + nz * dwars * DIEP_M);
+      plekken.push(langs + RAND_M, lengte + 2 * RAND_M, dwars, kracht);
+    }
+    index.push(begin, begin + 1, begin + 2, begin, begin + 2, begin + 3);
+  });
+  return new THREE.BufferGeometry().setIndex(index)
+    .setAttribute('position', new THREE.Float32BufferAttribute(punten, 3))
+    .setAttribute('plek', new THREE.Float32BufferAttribute(plekken, 4));
+}
+
+/** 's Avonds valt er zacht licht uit de ramen op straat, langs elke gevel. Eén tekenopdracht, en pas gemaakt als het donker wordt. */
+export function maakGevellicht(gevels: () => readonly Gevelrand[]) {
+  const groep = new THREE.Group();
+  const materiaal = new THREE.ShaderMaterial({
+    uniforms: { sterkte: { value: 0 } }, vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.DoubleSide, ...GRONDLICHT,
+  });
+  let vorm: THREE.BufferGeometry | null = null;
+  return {
+    groep,
+    /** 0 is dag, 1 is nacht. */
+    zetLampen(sterkte: number) {
+      materiaal.uniforms.sterkte!.value = sterkte * FELHEID;
+      groep.visible = sterkte > 0;
+      if (vorm || !groep.visible) return;
+      vorm = maakVorm(gevels());
+      groep.add(new THREE.Mesh(vorm, materiaal));
+    },
+    opruimen() {
+      vorm?.dispose();
+      materiaal.dispose();
+      groep.clear();
+    },
+  };
+}

@@ -9,6 +9,7 @@ import { meetSporen } from '../../station/delft/plan';
 import { isOndergronds } from '../../station/lagen';
 import { isWerkendeWinkel } from '../../winkel/station/richtWinkelsIn';
 import type { Stationswereld } from '../../station/typen';
+import { stadsdoelen } from '../spel/stadsdoelen';
 import type { Navigatie, Plaats, Stand, Vloer } from '../typen';
 import { bouwGewoonStation } from './gewoonStation';
 import { opSpoorvrij, zoekSpoorvrij, type Spoorvrij } from '../aarde/spoorvrij';
@@ -113,9 +114,11 @@ export function* werkStationsplaats({ code, naam, plattegrond, voorzieningen }: 
   yield;
   const landingsplekken = zoekLandingsplekken(buiten, navigatie, (_, plek) => !binnen(plek));
   const begin = kiesBegin(wereld, navigatie);
+  const inDeStad = stadsdoelen(plattegrond.station, code, () => true).flatMap(({ bestemmingen }) => bestemmingen);
+  const doelen = inDeStad.flatMap(({ plekken }) => plekken);
   yield;
   const straat = maakStraat({
-    plattegrond, navigatie, paden, haalPadenWeg, begin, landingsplekken, binnen, openingen, vervangt: wereld.vervangt,
+    plattegrond, navigatie, paden, haalPadenWeg, begin, doelen, landingsplekken, binnen, openingen, vervangt: wereld.vervangt,
   });
   const spoorvrij = zoekSpoorvrij(wereld);
   return {

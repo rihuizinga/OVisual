@@ -20,9 +20,12 @@ export default [
     prijs: ['neutraal', 'Meer dan de fiets. Die was van mijn tante en heeft al een keer in de gracht gelegen, dus we zijn wel wat gewend.',
       { 'Vraag je tante om raad.': 'eindtante', 'Is er niemand in huis die kan sleutelen?': 'huisgenoot' }],
     lopen: ['neutraal', 'Doe ik nu ook. Best mooi eigenlijk, je ziet ineens gevels. Maar college begint om kwart voor negen en ik ben ik.',
-      { 'Eerder opstaan dus.': 'eindlopen', 'Wat voor gevels?': 'eindlopen' }],
+      {
+     'Eerder opstaan dus.': 'eindlopen',
+      'Wat voor gevels?': ['eindlopen', 'Oude. Met trappetjes en van die luiken. Ik fiets er al twee jaar met tachtig langs.'] }],
     huisgenoot: ['verbaasd', 'Nou je het zegt: Noor. Doet filosofie, maar heeft altijd zwarte handen. Ik heb nooit gevraagd waarom.', {
-     'Vraag het haar.': 'eindnoor', 'Misschien zijn dat moeilijke boeken.': 'eindnoor' }],
+     'Vraag het haar.': 'eindnoor',
+      'Misschien zijn dat moeilijke boeken.': ['eindnoor', 'Boeken geven af, dat is waar. Maar tot aan je ellebogen?'] }],
     metaal: ['verbaasd', 'Omdat paars sneller is. Nee, oké. Omdat ik nog niet bij de metaalwerkplaats mag. Eerst een cursus.', {
      'Dan weet je wat je te doen staat.': 'eindverslag', 'Snap ik ook wel weer.': 'eindverslag' }],
     eindverslag: ['blij', 'Ik ga er een verslag van maken. Hoofdstuk één: wat ik wilde. Hoofdstuk twee: de brug.',
@@ -48,7 +51,8 @@ export default [
      'Zet mij er maar in.': 'poppetje', 'Dan pas ik wel in bad.': 'badhuis' }],
     badhuis: ['neutraal', 'Mijn moeder kwam hier zonder iemand te kennen.',
       'In het badhuis thuis sprak je elkaar altijd. Hier zat ze in haar eentje te douchen.', {
-     'Weet ze dat je dit maakt?': 'moeder', 'Dat maakt het een ander gebouw.': 'moeder' }],
+     'Weet ze dat je dit maakt?': 'moeder',
+      'Dat maakt het een ander gebouw.': ['moeder', 'Vind je? Mijn docent vroeg waarom de bankjes zo dicht op elkaar stonden.'] }],
     kritiek: ['boos', 'Nu? Over een uur moet ik presenteren. Goed. Eén punt. Snel.', {
      'Waar is de ingang?': 'ingang', 'Laat maar. Het is mooi.': 'docent' }],
     ingang: ['verbaasd', 'Die zit… wacht. Die zat aan de… Nee.', 'O nee.', {
@@ -56,9 +60,11 @@ export default [
     docent: ['neutraal', 'Die zegt altijd: overtuig me. En dan leunt hij achterover, op een stoel die daar niet voor gemaakt is.', {
      'Begin over je eigen reden.': 'badhuis', 'Wacht tot hij omvalt.': 'einddak' }],
     poppetje: ['blij', 'Kan. Ik heb nog één mannetje over, met een hoed. Hij kijkt wel altijd naar de muur.', {
-     'Dat ben ik helemaal.': 'eindpop', 'Zet hem voor een raam dan.': 'eindpop' }],
+     'Dat ben ik helemaal.': ['eindpop', 'Dan is hij van jou. Ik geef je uitzicht.'], 'Zet hem voor een raam dan.': 'eindpop' }],
     moeder: ['neutraal', 'Nee. Ze denkt dat het een zwembad is. Ik wil het pas zeggen als het af is.', {
-     'Het is af.': 'eindmoeder', 'Vraag of ze komt kijken.': 'eindmoeder' }],
+     'Het is af.': 'eindmoeder',
+      'Vraag of ze komt kijken.': ['eindmoeder',
+        'Hierheen? Zij neemt dan soep mee voor de hele klas. … Dat is eigenlijk precies het idee.'] }],
     eindmesje: ['neutraal', 'Altijd. Hou jij de doos vast? Nee, zo. Goed. Dit is dus een deur. Dank je, zeg ik later wel.',
       { weerzien: 'Jij van de ingang! Ze vonden dat de beste deur van de hele groep. Ik heb niets gezegd.' }],
     einddak: ['blij', 'Je bent geen architect, hè? Laat maar. Je hebt me wel aan het lachen gekregen.',
@@ -69,10 +75,9 @@ export default [
       { weerzien: 'Ze heeft de maquette in de woonkamer gezet, op de tafel. We eten nu op schoot.' }],
   }),
 
-  gesprek('spreekwoorden', {
-    over: 'studie', titel: 'Nederlands leren met spreekwoorden', leeftijd: ['volwassen', 'jong'],
-    aard: ['vriendelijk', 'nuchter', 'grappig'],
-  }, {
+  gesprek('spreekwoorden',
+    { over: 'studie', titel: 'Nederlands leren met spreekwoorden', leeftijd: ['volwassen',
+      'jong'], aard: ['vriendelijk', 'nuchter', 'grappig'] }, {
     begin: ['blij', 'Hallo. Mag ik met jou Nederlands oefenen? Vandaag heb ik huiswerk: drie spreekwoorden begrijpen.', {
      'Ja leuk! Welke?': 'mouw', 'Hoe lang leer je al Nederlands?': 'lang', 'Je praat al heel goed.': 'goed' }],
     lang: ['neutraal', 'Twee jaar en twee maanden. De eerste maanden kon ik alleen: ja, nee, en mag het raam open.', {
@@ -88,18 +93,23 @@ export default [
     geenidee: ['blij', 'Dat zei mijn docente ook! Een heel land praat over apen en niemand weet iets.', {
      'Hebben jullie ook zulke rare?': 'thuis', 'Zoek je er zelf een verklaring voor?': 'aap' }],
     aap: ['blij', 'Ah. Dus als mijn collega aardig is, en dan vraagt of ik zaterdag wil werken: daar is de aap.', {
-     'Precies. Helemaal goed.': 'werk', 'En, ga je zaterdag werken?': 'werk' }],
+     'Precies. Helemaal goed.': 'werk',
+      'En, ga je zaterdag werken?': ['werk', 'Ja. De aap betaalt anderhalf keer zoveel. Maar het is tijdelijk, hoop ik.'] }],
     werk: ['neutraal', 'In mijn land was ik apotheker. Hier vul ik nu vakken in de supermarkt. Ik zet wel alle hoestdrank recht.', {
      'Wil je weer apotheker worden?': 'apotheek', 'Gebruiken jullie op het werk spreekwoorden?': 'thuis' }],
     thuis: ['neutraal', 'Bij ons zegt mijn moeder: ga niet slapen naast een kameel die droomt. Maar ik denk dat ze die zelf heeft bedacht.',
-      { 'Die ga ik gebruiken.': 'eindkameel', 'Wat betekent hij?': 'eindkameel' }],
+      { 'Die ga ik gebruiken.': ['eindkameel', 'Zeg het langzaam, dan gaan mensen vanzelf knikken.'], 'Wat betekent hij?': 'eindkameel' }],
     buurman: ['blij', 'Hij heet Wim. Hij zegt altijd: doe maar gewoon. En dan geeft hij mij acht tomaten. Dat is niet gewoon.', {
-     'Geef hem iets terug.': 'eindwim', 'Voor Wim is dat gewoon.': 'eindwim' }],
+     'Geef hem iets terug.': 'eindwim',
+      'Voor Wim is dat gewoon.': ['eindwim', 'Dat denk ik ook. Hij keek naar de tomaten alsof het hun eigen idee was.'] }],
     cadeau: ['blij', 'Kom maar. Ik schrijf op.', {
-     'Met de deur in huis vallen.': 'eindcadeau', 'Nu komt de mosterd na de maaltijd.': 'eindcadeau' }],
+     'Met de deur in huis vallen.': 'eindcadeau',
+      'Nu komt de mosterd na de maaltijd.': ['eindcadeau', 'Wat moet mosterd bij de deur? Nee, wacht. Zij is te laat, de mosterd.'] }],
     apotheek: ['neutraal',
       'Ja. In mei is het grote taalexamen. Daarna nog twee jaar studie. Ik ben tweeënveertig, ik heb haast, maar rustige haast.', {
-     'Haastige spoed is zelden goed.': 'eindapo', 'Ik kom mijn hoestdrank bij jou halen.': 'eindapo' }],
+     'Haastige spoed is zelden goed.': 'eindapo',
+      'Ik kom mijn hoestdrank bij jou halen.': ['eindapo',
+        'Dan krijg jij de eerste fles. Met uitleg, tien minuten, of je wilt of niet.'] }],
     eindkameel: ['blij', 'Niemand weet het! Zie je, wij zijn hetzelfde. Tot ziens, en pas op voor kamelen.',
       { weerzien: 'Ik heb mijn moeder gebeld over de kameel. Zij zegt dat ze het van jouw soort mensen heeft. Uit een film.' }],
     eindwim: ['blij', 'Ja. Morgen maak ik voor hem een schaal met eten. Heel gewoon. Voor twintig personen.',
@@ -128,15 +138,18 @@ export default [
     waarom: ['neutraal',
       'Omdat ik er altijd mee gerekend heb. Een pond makreel, twee ons paling, geef maar terug van vijftig. Uit mijn hoofd.',
       'En toch stond er op mijn rapport: rekenen onvoldoende.', {
-     'Dat klopte dus niet.': 'rapport', 'Bewaar je dat rapport nog?': 'rapport' }],
+     'Dat klopte dus niet.': 'rapport',
+      'Bewaar je dat rapport nog?': ['rapport', 'Natuurlijk bewaar ik dat. Je gooit een vijand niet weg.'] }],
     toen: ['verdrietig', 'Je zei geen nee tegen mijn vader. Hij ook niet tegen de zijne, dus van wie had ik het moeten leren?', {
      'Zou hij nu trots zijn?': 'vader', 'Je doet het nu toch maar.': 'waarom' }],
     vader: ['neutraal', "Hij zou zeggen: Wat kost dat, zo'n cursus? En dan een dag later: En, wat had je?", {
-     'En, wat had je?': 'cijfer', 'Dat is ook trots.': 'cijfer' }],
+     'En, wat had je?': 'cijfer',
+      'Dat is ook trots.': ['cijfer', 'Bij hem wel. Harder dan dat ging het niet, bij hem. En ja, wat had ik.'] }],
     rapport: ['neutraal', 'In een map. Als ik slaag, gaat het nieuwe er bovenop. Dan is het oude alleen nog ondergrond.', {
      'Hoe sta je er nu voor?': 'cijfer', 'Dan moet die x wel meewerken.': 'eindsamen' }],
     cijfer: ['blij', 'Een zes komma één voor de laatste toets. Ik heb hem op het prikbord gehangen, naast de vuilniskalender.', {
-     'Gefeliciteerd! Taart?': 'eindzes', 'Een één achter de komma. Dat telt.': 'eindzes' }],
+     'Gefeliciteerd! Taart?': 'eindzes',
+      'Een één achter de komma. Dat telt.': ['eindzes', 'Daar heb ik het hardst voor geblokt, voor die één. Gevierd ook, natuurlijk.'] }],
     eindjair: ['blij', 'Ga ik hem zeggen. Dan zegt hij: doe normaal, meneer. En dan loopt hij de hele dag te glimmen.',
       { weerzien: 'Jaïr doet open dagen af. Voor leraar. Hij doet alsof het zijn eigen idee is, dus mondje dicht.' }],
     eindsamen: ['neutraal', 'Als het aan mij ligt wel. En nou stil, want ik geloof dat hij min vier is.',
@@ -145,9 +158,9 @@ export default [
       { weerzien: 'Een zeven komma twee! Er was taart. Met haring ernaast, want tradities moet je respecteren.' }],
   }),
 
-  gesprek('proefschrift', {
-    over: 'studie', titel: 'Vier jaar onderzoek naar modder', leeftijd: ['jong', 'volwassen'], aard: ['dromerig', 'verlegen', 'uitbundig'],
-  }, {
+  gesprek('proefschrift',
+    { over: 'studie', titel: 'Vier jaar onderzoek naar modder', leeftijd: ['jong',
+      'volwassen'], aard: ['dromerig', 'verlegen', 'uitbundig'] }, {
     begin: ['neutraal', 'Als iemand jou vraagt: maar wat heb je nou eigenlijk ontdekt, wat zou jij dan zeggen?', {
      'Hangt ervan af. Wat heb je onderzocht?': 'modder', 'Is dit een examen?': 'verdediging', 'Dat ik het ook niet weet.': 'weetniet' }],
     verdediging: ['verbaasd',
@@ -162,20 +175,24 @@ export default [
      'Vertel het mij als oefening.': 'modder', 'Wie zit er in de zaal voor jou?': 'zaal' }],
     vlokken: ['blij',
       'De korreltjes gaan aan elkaar plakken. Dan krijg je vlokken, een soort sneeuw onder water, en die houden elkaar overeind.', {
-     'Dat is eigenlijk heel mooi.': 'mooi', 'Dus ze zakken niet omdat ze elkaar vasthouden?': 'mooi' }],
+     'Dat is eigenlijk heel mooi.': ['mooi', 'Dat mag ik niet opschrijven. Mooi is geen eenheid.'],
+      'Dus ze zakken niet omdat ze elkaar vasthouden?': 'mooi' }],
     vier: ['neutraal',
       'Ja, en ik heb er thuis nog een emmer van staan. Mijn vriend vraagt elke maand voorzichtig wat de plannen met die emmer zijn.', {
      'En wat zijn de plannen?': 'emmer', 'Wat gebeurt er in die emmer?': 'vlokken' }],
     haven: ['neutraal',
       'Schepen. Als je weet hoe dik die laag is, hoef je minder te baggeren. Dat scheelt geld en heel veel gerommel op de bodem.', {
-     'Dan heb je dus wél iets ontdekt.': 'eindzin', 'Waarom zeg je dat niet gewoon?': 'eindzin' }],
+     'Dan heb je dus wél iets ontdekt.': 'eindzin',
+      'Waarom zeg je dat niet gewoon?': ['eindzin', 'Omdat je dan na één minuut klaar bent, en de zaal is voor een uur gehuurd.'] }],
     zaal: ['neutraal',
       'Mijn oma. Die heeft het hele boek gelezen, met een woordenboek ernaast. Ze heeft op bladzijde twaalf een tikfout gevonden.', {
-     'Dan is oma je strengste lezer.': 'eindoma', "Leg het haar uit, niet die toga's.": 'eindoma' }],
+     'Dan is oma je strengste lezer.': ['eindoma', 'En ze geeft geen onvoldoende, ze zucht. Dat is erger.'],
+      "Leg het haar uit, niet die toga's.": 'eindoma' }],
     mooi: ['blij', 'Zie je! Dat dacht ik in week één, en daarna ben ik het vier jaar lang ingewikkeld gaan opschrijven.', {
      'Begin je praatje met die sneeuw.': 'eindsneeuw', 'Zeg het zoals je het nu zegt.': 'eindsneeuw' }],
     emmer: ['blij', 'Ik wil hem meenemen naar de verdediging. Op tafel zetten. Verder niks zeggen.', {
-     'Doen. Dat vergeet niemand.': 'eindemmer', 'Met een deksel, hoop ik.': 'eindemmer' }],
+     'Doen. Dat vergeet niemand.': 'eindemmer',
+      'Met een deksel, hoop ik.': ['eindemmer', 'Eh. Ja. Nu wel. Gisteren in de bus nog niet.'] }],
     eindzin: ['verbaasd', 'Minder baggeren. Twee woorden. Ik heb er tweehonderd bladzijden omheen gelegd. Mag ik jou citeren?',
       { weerzien: 'Je staat in mijn dankwoord! Als: een reiziger. Ik wist je naam niet.' }],
     eindoma: ['blij', 'Dat ga ik doen. Ik kijk naar oma en ik praat tegen oma. Wat die anderen verstaan, zien ze dan wel.',
@@ -186,16 +203,15 @@ export default [
       { weerzien: 'De emmer mocht de zaal niet in. Hij heeft op de gang gewacht, en iedereen is er even gaan kijken.' }],
   }),
 
-  gesprek('eerste-stagedag', {
-    over: 'studie', titel: 'Eerste dag van een stage', leeftijd: ['jong'], aard: ['verlegen', 'vriendelijk', 'nuchter'],
-    als: { uur: [6, 11], weekend: false },
-  }, {
+  gesprek('eerste-stagedag',
+    { over: 'studie', titel: 'Eerste dag van een stage', leeftijd: ['jong'], aard: ['verlegen',
+      'vriendelijk', 'nuchter'], als: { uur: [6, 11], weekend: false } }, {
     begin: ['verdrietig', 'Eh, hoi. Is dit te netjes, denk je? Of juist te weinig?', {
      'Waarvoor moet je netjes zijn?': 'stage', 'Je ziet er goed uit.': 'goed', 'Je hebt je trui binnenstebuiten.': 'trui' }],
     trui: ['verbaasd', 'Wat? O nee. O NEE. Ik heb zo al bij de bakker gestaan.', {
-     'Beter nu dan straks. Waar ga je heen?': 'stage', 'Die bakker heeft wel erger gezien.': 'stage' }],
+     'Beter nu dan straks. Waar ga je heen?': ['stage', 'Dat is waar. Oké. Ademen.'], 'Die bakker heeft wel erger gezien.': 'stage' }],
     goed: ['blij', 'Echt? Mijn broertje zei dat ik eruitzag als iemand die tapijt komt verkopen.', {
-     'Dan wel goed tapijt.': 'stage', 'Broertjes tellen niet. Is het voor werk?': 'stage' }],
+     'Dan wel goed tapijt.': ['stage', 'Heel hoogpolig, zei hij.'], 'Broertjes tellen niet. Is het voor werk?': 'stage' }],
     stage: ['neutraal', 'Mijn eerste dag stage, bij een dierenarts. Mbo, niveau drie. Ik heb alles al vier keer in mijn tas gestopt.', {
      'Waar zie je tegenop?': 'bellen', 'Waarom dierenarts?': 'waarom', 'Wat zit er in die tas?': 'tas' }],
     bellen: ['verdrietig', 'De telefoon. Dieren gaan wel. Maar iemand aan de lijn die iets wil en dat je dan niet weet wat je moet zeggen.',
@@ -205,11 +221,13 @@ export default [
     tas: ['neutraal', 'Brood, een schort, pleisters, nog meer brood, en een lintroller. Voor de haren. Had ik gelezen.', {
      'Jij bent beter voorbereid dan de dierenarts.': 'eindtas', 'Waarvoor zijn die pleisters?': 'pleister' }],
     pleister: ['neutraal', 'Voor mij. Er schijnt daar een poes te zijn die Prinses heet en niemand wil vertellen waarom dat grappig is.', {
-     'Blijf uit de buurt van Prinses.': 'eindprinses', 'Misschien valt ze mee.': 'eindprinses' }],
+     'Blijf uit de buurt van Prinses.': 'eindprinses',
+      'Misschien valt ze mee.': ['eindprinses', 'Dat zei de vorige stagiair ook, zeiden ze. En toen keken ze naar zijn stoel.'] }],
     navragen: ['verbaasd', 'Mag dat? Gewoon zeggen dat je het niet weet?', {
-     'De besten doen het de hele dag.': 'eindbel', 'Ja. En dan ook echt navragen.': 'eindbel' }],
+     'De besten doen het de hele dag.': ['eindbel', "Echt? Ook die met zo'n witte jas? Dat hadden ze op school mogen zeggen."],
+      'Ja. En dan ook echt navragen.': 'eindbel' }],
     briefje: ['blij', 'Wacht. Goedemorgen, met de dierenkliniek, met… O nee, nu ben ik mijn eigen naam kwijt.', {
-     'Zet die ook op het briefje.': 'eindbel', 'Dan heb je dat vast gehad.': 'eindbel' }],
+     'Zet die ook op het briefje.': ['eindbel', 'Slim. Bovenaan. Met een pijl naar mij.'], 'Dan heb je dat vast gehad.': 'eindbel' }],
     grond: ['blij', 'Ja. Precies dat. Ik zei het nog nooit zo, maar dat is het.', {
      'Dan komt die telefoon vanzelf.': 'eindgrond', 'Onthoud dat, als het even tegenzit.': 'eindgrond' }],
     beer: ['blij', 'Hij is nog vier geworden! Hij had gewoon een te lange tand. En verdriet, zei mijn broertje, maar die zegt zoveel.', {
@@ -235,9 +253,9 @@ export default [
       'Uit Porto. Ik studeer hier een halfjaar. Bij mijn grootmoeder gaat de trommel pas dicht als jij niet meer kunt opstaan.', {
      'Heb je heimwee?': 'heimwee', 'Wat vind je hier wél leuk?': 'leuk' }],
     schoon: ['blij', 'De moeder van mijn vriendin. Ik nam er twee. Het werd heel even stil in die kamer, je hoorde de klok nadenken.', {
-     'En toen?': 'klok', 'Zij vertellen dit nog jaren door.': 'klok' }],
+     'En toen?': 'klok', 'Zij vertellen dit nog jaren door.': ['klok', 'Dat hoop ik! Dan ben ik beroemd, bij één familie.'] }],
     klok: ['blij', 'Haar vader keek naar mij, keek naar de trommel, en nam er zelf ook twee. Zijn vrouw zegt: Henk!', {
-     'Henk is een held.': 'eindhenk', 'Dus het kan wel.': 'eindhenk' }],
+     'Henk is een held.': ['eindhenk', 'Henk is mijn favoriete Nederlander.'], 'Dus het kan wel.': 'eindhenk' }],
     heimwee: ['verdrietig',
       'Als het gaat schemeren. Bij jullie gaan dan de lampen aan maar niet de gordijnen dicht. Iedereen zit daar met zijn gezin.', {
      'En dan loop jij buiten.': 'buiten', 'Ga eens ergens eten.': 'bellen' }],
@@ -248,7 +266,7 @@ export default [
     leuk: ['blij', 'De luchten! Ik dacht dat die schilders overdreven. En dat ik overal kan fietsen, ook al scheldt men mij af en toe uit.',
       { 'Waarom schelden ze?': 'fiets', 'En in de winter?': 'heimwee' }],
     fiets: ['blij', "Ik stop om foto's te maken. Midden op het fietspad. Een oude dame riep tegen mij een woord en dat heb ik opgezocht.", {
-     'Wat was het?': 'eindwoord', 'Zoek het niet op.': 'eindwoord' }],
+     'Wat was het?': 'eindwoord', 'Zoek het niet op.': ['eindwoord', 'Te laat. Maar het was niet zo erg.'] }],
     eindhenk: ['blij', 'Henk heeft mij later in de schuur nog een derde gegeven. Wij hebben daar niet over gepraat.',
       { weerzien: 'Henk doet je de groeten! Nou ja, hij weet niet wie je bent. Maar hij zou het doen.' }],
     eindoma: ['verdrietig', 'Ja. Vanavond zeg ik haar dat ik haar soep mis. Dan huilt ze, en dan stuurt ze een pakket.',

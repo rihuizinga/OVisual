@@ -17,11 +17,14 @@ export default [
      'Ga je vaak terug?': 'terug', 'En eten?': 'eierbal' }],
     eierbal: ['blij',
       'Een eierbal! Een gekookt ei in ragout, gefrituurd. Leg dat hier maar eens uit bij een snackbar. Ze belden bijna iemand.', {
-     'Dat klinkt… stevig.': 'eindei', 'Ik wil er een proberen.': 'eindei' }],
+     'Dat klinkt… stevig.': ['eindei', 'Stevig is het juiste woord. Je hoeft daarna niks meer. Een dag lang.'],
+      'Ik wil er een proberen.': 'eindei' }],
     terug: ['neutraal', 'Elke maand. Mijn vader haalt me op bij het station. Hij zegt: zo. Ik zeg: ja. En dan zijn we allebei blij.', {
-     'Dat is misschien wel een heel gesprek.': 'zo', 'Heb je het hem weleens gezegd?': 'zo' }],
+     'Dat is misschien wel een heel gesprek.': 'zo',
+      'Heb je het hem weleens gezegd?': ['zo', 'Gezegd? Wat, dat het fijn is? Nee joh. Hij zou de auto aan de kant zetten.'] }],
     zo: ['neutraal', 'Vorige keer, bij het afscheid, zei hij: het is wel stil, zo. Dat is bij ons ongeveer een opera.', {
-     'En wat zei jij?': 'eindvader', 'Bel hem vanavond.': 'eindvader' }],
+     'En wat zei jij?': 'eindvader',
+      'Bel hem vanavond.': ['eindvader', 'Weer? Dan denkt hij dat er iemand dood is. Gisteren had ik hem al.'] }],
     eindstil: ['blij', '… Moi.', { weerzien: 'Moi. … Goed gesprek was dat, de vorige keer.' }],
     eindei: ['blij', 'Goed. Dan weet je wat je te doen staat. Het is wel een eind. Maar het ei wacht.',
       { weerzien: 'Al een eierbal gehad? Nee? Moi dan.' }],
@@ -34,24 +37,25 @@ export default [
     begin: ['blij', 'Heb jij rechte muren thuis? Ik vraag het uit jaloezie.', {
      'Ja, vier per kamer.': 'recht', 'Jij niet dan?': 'kubus', 'Eén staat een beetje schuin.': 'recht' }],
     recht: ['blij', 'Ach, wat een luxe. Dan kun je zomaar een kast neerzetten. Gewoon een kast! Tegen een muur!', {
-     'Waar woon jij dan?': 'kubus', 'In een tent?': 'kubus' }],
+     'Waar woon jij dan?': 'kubus', 'In een tent?': ['kubus', 'Bijna. Een tent staat rechter.'] }],
     kubus: ['neutraal',
       'In een kubuswoning, in Rotterdam. Die gele, op hun punt. Alle buitenmuren hellen. Een schilderij hangt niet, het bungelt.', {
      'Hoe zet je daar meubels neer?': 'meubels', 'Komen er veel mensen kijken?': 'toerist', 'Wen je eraan?': 'wennen' }],
     meubels: ['neutraal', 'Op maat. Of in het midden, als een eiland. Mijn moeder kwam met een wandklok. We hebben haar koffie gegeven.', {
      'En de klok?': 'klok', 'Stoot je weleens je hoofd?': 'wennen' }],
     klok: ['blij', 'Die ligt nu op tafel. Plat. Je moet er even boven gaan hangen, en dan zie je hoe laat het is.', {
-     'Dat is de beste klok van Rotterdam.': 'eindklok', 'Weet je moeder dat?': 'eindklok' }],
+     'Dat is de beste klok van Rotterdam.': ['eindklok', 'De enige waar je bij moet gaan liggen.'], 'Weet je moeder dat?': 'eindklok' }],
     toerist: ['neutraal',
       'De hele dag. Ik deed een keer in badjas de gordijnen open en er stonden veertig mensen met een paraplu en een gids. Ze klapten.', {
      'Wat deed je toen?': 'buiging', 'Dat zou ik niet trekken.': 'wennen' }],
     buiging: ['blij', 'Een buiging. Wat moet je anders? Nu hoor ik gidsen zeggen: en soms, als u geluk heeft…', {
-     'Je bent een attractie geworden.': 'eindjas', 'Vraag entree.': 'eindjas' }],
+     'Je bent een attractie geworden.': 'eindjas', 'Vraag entree.': ['eindjas', 'Een euro per zwaai. Daar wordt thuis al aan gerekend.'] }],
     wennen: ['neutraal', 'De eerste week heb ik zeven bulten gehad. Nu loop ik bij anderen thuis ook een beetje gebukt. Uit beleefdheid.', {
      'Waarom blijf je er dan?': 'waarom', 'Dan herken je elkaar op straat.': 'eindbult' }],
     waarom: ['neutraal',
       'Omdat het raam bovenin de lucht binnenlaat, en ik daar lig te lezen als het regent. Dan kan een rechte muur mij niks schelen.', {
-     'Nu ben ík jaloers.': 'eindraam', 'Dat is een goed antwoord.': 'eindraam' }],
+     'Nu ben ík jaloers.': ['eindraam', 'Moet je niet zijn. Je stoot elke ochtend je hoofd, dat hoort erbij.'],
+      'Dat is een goed antwoord.': 'eindraam' }],
     eindklok: ['blij', 'Zij denkt dat hij in de slaapkamer hangt. Hou je mond als je haar tegenkomt.',
       { weerzien: 'Mijn moeder heeft de klok gezien. Ze keek er een tijd naar en zei: praktisch.' }],
     eindjas: ['blij', 'Mijn dochter wil bordjes verkopen. Met mij erop, in badjas. Ik heb nog niet definitief nee gezegd.',
@@ -81,7 +85,8 @@ export default [
       'Er zit een plein tussen waar vroeger een kerk was.', {
      'En dat hielp tegen hoogtevrees?': 'gehaald', 'De toren bleef dus staan.': 'gehaald' }],
     gehaald: ['blij', 'Ze dacht even na. Toen zei ze: dus dit ding heeft ergere dingen gezien dan mij. En ze liep zo naar boven.', {
-     'Wat een vrouw.': 'eindvrouw', 'Dat ga ik ook zeggen als ik bang ben.': 'eindvrouw' }],
+     'Wat een vrouw.': 'eindvrouw',
+      'Dat ga ik ook zeggen als ik bang ben.': ['eindvrouw', 'Doen. En dan niet treuzelen, meteen de trap op.'] }],
     boven: ['blij', 'Bij helder weer Amsterdam en soms Rotterdam. Maar mensen zoeken altijd eerst hun eigen fiets. Daarna pas de rest.', {
      'Dat zou ik ook doen.': 'eindfiets', 'En jij?': 'eindhuis' }],
     eindvrouw: ['blij', 'Ze heeft boven een kwartier niks gezegd. Dat is de mooiste fooi die er is.',
@@ -107,9 +112,11 @@ export default [
       { 'Die man is wijs.': 'eindman', 'En voor wie is deze?': 'voorwie' }],
     dochter: ['neutraal',
       'Zij weet van niks. Ze zegt: mam, hier bel je niet zomaar aan. Dan stuur je eerst een bericht. Een bericht! Voor een vlaai!', {
-     'Dat is hier wel een beetje zo.': 'aanbellen', 'Gewoon aanbellen.': 'aanbellen' }],
+     'Dat is hier wel een beetje zo.': 'aanbellen',
+      'Gewoon aanbellen.': ['aanbellen', 'Dat zei mijn moeder altijd. Die kwam gewoon achterom, die riep al in de gang.'] }],
     aanbellen: ['verbaasd', 'En als ze dan de deur niet opendoen? Dan sta ik daar. Met schuim.', {
-     'Dan bel je bij de volgende aan.': 'eindbel', 'Schuim opent alle deuren.': 'eindbel' }],
+     'Dan bel je bij de volgende aan.': 'eindbel',
+      'Schuim opent alle deuren.': ['eindbel', 'Dat ga ik mijn dochter vertellen. Dat stond niet in haar bericht.'] }],
     hap: ['blij', 'Dat stuk heb ik weggegeven. Aan een jongen die zat te huilen boven zijn telefoon.',
       'Hij at het op en zei niks. En toen: is dit kruisbes?', {
      'Dat was een goed gebruik van vlaai.': 'jongen', 'En nu klopt de vorm niet meer.': 'eindvorm' }],
@@ -125,10 +132,9 @@ export default [
       { weerzien: 'Ik heb altijd een servetje bij me nu. Je weet nooit. Wil jij er een?' }],
   }),
 
-  gesprek('engeltje-bellen', {
-    over: 'steden', titel: 'Het engeltje met de telefoon', leeftijd: ['jong', 'volwassen', 'oud'],
-    aard: ['grappig', 'vriendelijk', 'dromerig'],
-  }, {
+  gesprek('engeltje-bellen',
+    { over: 'steden', titel: 'Het engeltje met de telefoon', leeftijd: ['jong',
+      'volwassen', 'oud'], aard: ['grappig', 'vriendelijk', 'dromerig'] }, {
     begin: ['blij', 'Als jij één keer een engel kon bellen, wat zou je dan vragen? Denk goed na, het is een duur nummer.', {
      'Of het goed gaat, daarboven.': 'vraag', 'Hoe kom je hierbij?': 'beeld', 'Of ik het juiste doe.': 'vraag' }],
     vraag: ['neutraal',
@@ -142,13 +148,15 @@ export default [
     opzoek: ['blij', 'Ik ga er elk jaar kijken, met een zakje chocoladebollen voor mezelf.',
       'Je moet er wel een verrekijker voor meenemen. Voor de engel.', { 'Waarom elk jaar?': 'opgebeld', 'Vertel over die bollen.': 'bol' }],
     bol: ['blij', 'Een Bossche bol eet je niet netjes. Dat is de eerste regel. Slagroom op je neus is geen ongeluk, dat is het bewijs.', {
-     'Hoe eet jij hem?': 'eindbol', 'Wat is de tweede regel?': 'eindbol' }],
+     'Hoe eet jij hem?': 'eindbol',
+      'Wat is de tweede regel?': ['eindbol', 'De tweede: niet praten tot hij op is. Dus luister nu goed, want zo doe ik het.'] }],
     opgebeld: ['neutraal',
       'Mijn broer. Die belde me elke zondag. Om vijf uur, dan kon hij het voetbal niet aanzien. Dat is nu twee jaar niet meer gebeurd.', {
-     'En dan ga je naar die engel.': 'zondag', 'Wat zou je hem vertellen?': 'zondag' }],
+     'En dan ga je naar die engel.': 'zondag',
+      'Wat zou je hem vertellen?': ['zondag', 'Dat vraag ik me elke keer af, op de fiets. En dan sta ik er en dan zeg ik gewoon hoi.'] }],
     zondag: ['neutraal', 'Ik sta daar een minuut of vijf. Ik zeg in gedachten hoe het staat. Meestal verliezen ze nog steeds.', {
      'Dan is er in elk geval niks veranderd.': 'eindnul', 'Hij neemt vast op.': 'eindneem' }],
-    eindbol: ['neutraal', 'Ondersteboven. Dan zit de chocola onderop en heb je grip. Het heeft me elf jaar gekost om daarachter te komen.',
+    eindbol: ['neutraal', 'Ondersteboven. Dan zit de chocola onderop en heb je grip. Het heeft me jaren gekost om daarachter te komen.',
       { weerzien: 'Heb je het al geprobeerd, ondersteboven? Je hebt nog wat slagroom. Nee, andere kant.' }],
     eindnul: ['blij', 'Ha! Precies wat hij zou zeggen. Precies zo, op die toon. Dank je.',
       { weerzien: 'Ze hebben gewonnen, zondag. Eén keer. Ik ben meteen naar de engel gereden om het te melden.' }],

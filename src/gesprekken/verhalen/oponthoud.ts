@@ -2,10 +2,9 @@ import { gesprek } from '@/lib/gesprek/schrijf';
 
 /** Wachten, dingen die het niet doen en mensen die ze repareren. Nooit een oorzaak of tijd van een echte trein. */
 export default [
-  gesprek('wachtkunst', {
-    over: 'vertraging', titel: 'Iemand die goed kan wachten', leeftijd: ['oud', 'volwassen'], aard: ['dromerig', 'nuchter', 'vriendelijk'],
-    als: { vertraging: true },
-  }, {
+  gesprek('wachtkunst',
+    { over: 'vertraging', titel: 'Iemand die goed kan wachten', leeftijd: ['oud',
+      'volwassen'], aard: ['dromerig', 'nuchter', 'vriendelijk'], als: { vertraging: true } }, {
     begin: ['neutraal/wachten', 'Je staat verkeerd te wachten. Neem me niet kwalijk hoor. Maar je staat verkeerd.',
       'Er staat {minuten} minuten bij. Dat is zat om het te leren.', {
      'Kun je verkeerd wachten?': 'verkeerd', 'Ik sta gewoon te balen.': 'balen', 'Laat zien dan.': 'les' }],
@@ -19,7 +18,9 @@ export default [
       'Gewicht op twee voeten. Schouders laten zakken. En dan kies je iets uit om naar te kijken wat net zo lang blijft staan als jij.', {
      'Die lantaarnpaal.': 'paal', 'Jou, dan maar.': 'geleerd' }],
     geleerd: ['neutraal', 'Ik was brugwachter. Negenentwintig jaar. Mijn hele beroep was dat andere mensen boos op mij stonden te wachten.',
-      { 'Wat riepen ze zoal?': 'brug', 'En jij bleef rustig?': 'brug' }],
+      {
+     'Wat riepen ze zoal?': 'brug',
+      'En jij bleef rustig?': ['brug', 'Ik had de knop. Dan is het makkelijk rustig blijven. Zij niet, die riepen.'] }],
     brug: ['blij', 'Van alles.',
       'Maar er was er een, een vrachtwagenchauffeur, die zette zijn motor uit en haalde een vishengel achter zijn stoel vandaan.', {
      'Die snapte het.': 'eindhengel', 'Ving hij wat?': 'eindhengel' }],
@@ -28,12 +29,15 @@ export default [
      'Dat ik eraan kom.': 'eindbel', 'Ik ben slecht in zulke telefoontjes.': 'slecht' }],
     slecht: ['blij',
       'Drie zinnen. Ik ben later. Het spijt me. Begin vast met de koffie. En dan ophangen, voor je gaat uitleggen hoe treinen werken.', {
-     'Dat kan ik wel.': 'eindbel', 'Mag ik dat van jou opschrijven?': 'eindbel' }],
+     'Dat kan ik wel.': 'eindbel',
+      'Mag ik dat van jou opschrijven?': ['eindbel', 'Schrijf maar op. Maar zeg niet van wie, want ik deed het zelf ook altijd fout.'] }],
     nergens: ['blij',
       'Dan ben je dus helemaal niet te laat! Dan sta je gewoon ergens. Gefeliciteerd, je bent nu op een perron voor je plezier.', {
      'Zo voelt het nog niet.': 'les', 'Dan wil ik hier ook koffie bij.': 'eindkoffie' }],
     paal: ['neutraal', 'Goede paal. Zie je dat iemand er een sticker op heeft geplakt, en iemand anders eraan heeft zitten peuteren?',
-      'Die stonden hier dus ook.', { 'Een lange rij wachters.': 'eindpaal', 'Ik ga er niet aan peuteren.': 'eindpaal' }],
+      'Die stonden hier dus ook.', {
+     'Een lange rij wachters.': ['eindpaal', 'Ja. En allemaal kwamen ze uiteindelijk ergens.'],
+      'Ik ga er niet aan peuteren.': 'eindpaal' }],
     eindhengel: ['neutraal', 'Nooit iets. Er zat geen haakje aan, zei hij. Dat trok maar vissen aan.',
       { weerzien: 'Je staat er veel beter bij dan vorige keer. Schouders goed. Alleen die ene voet nog.' }],
     eindbel: ['blij', 'Ga maar. Ik hou je plek wel vrij. Niemand anders wil hem, maar toch.',
@@ -44,11 +48,10 @@ export default [
       { weerzien: 'Je paal staat er nog. Ik ben langs geweest. Er zit een nieuwe sticker op, van een banaan.' }],
   }),
 
-  gesprek('bruiloft-speech', {
-    over: 'vertraging', titel: 'Te laat voor een speech', leeftijd: ['jong', 'volwassen'], aard: ['uitbundig', 'verlegen', 'grappig'],
-    als: { vertraging: true },
-  }, {
-    begin: ['verbaasd', 'Weet jij een ander woord voor liefde? Snel. Het staat er nu elf keer.', {
+  gesprek('bruiloft-speech',
+    { over: 'vertraging', titel: 'Te laat voor een speech', leeftijd: ['jong',
+      'volwassen'], aard: ['uitbundig', 'verlegen', 'grappig'], als: { vertraging: true } }, {
+    begin: ['verbaasd', 'Weet jij een ander woord voor liefde? Snel. Het staat er nu zeven keer.', {
      'Genegenheid.': 'woord', 'Wat schrijf je?': 'speech', 'Warmte?': 'woord' }],
     woord: ['neutraal',
       'Mooi. Een beetje als een kruik, maar mooi. Ik zet het erin. Het is voor een bruiloft, en ik ben ceremoniemeester en ik zit hier.', {
@@ -57,31 +60,33 @@ export default [
       'Ik zou hem gisteren afmaken, maar toen moest ik huilen bij alinea twee en ben ik gaan stofzuigen.', {
      'Lees alinea twee eens voor?': 'alinea', 'Zijn ze al begonnen?': 'zonder' }],
     wie: ['blij', 'Sam. We kennen elkaar van de zandbak. Hij at er zand en ik zei dat het niet mocht. En zo is het eigenlijk gebleven.', {
-     'Dat is je eerste zin!': 'zin', 'Eet hij nog steeds zand?': 'zin' }],
+     'Dat is je eerste zin!': 'zin',
+      'Eet hij nog steeds zand?': ['zin', 'Alleen op vakantie. Per ongeluk, zegt hij. … Wacht. Dat is mijn begin.'] }],
     zonder: ['neutraal',
       'Ik heb gebeld. Sam zei: dan doen we eerst de taart. Zijn verloofde zei iets anders, maar dat hoorde ik op de achtergrond.', {
      'Dan heb je tijd om te schrijven.': 'alinea', 'Wat zei die verloofde?': 'zei' }],
     alinea: ['neutraal', 'Oké. Hm. Toen mijn vader ziek was, stond jij elke dinsdag met pannen op de stoep.',
       'Je kunt niet koken. Het was vreselijk. Ik heb alles opgegeten.', {
-     '… Laat dat precies zo.': 'laat', 'Nu moet ik ook stofzuigen.': 'laat' }],
+     '… Laat dat precies zo.': 'laat',
+      'Nu moet ik ook stofzuigen.': ['laat', 'Zie je! Dat doet zij dus ook. Je belt haar en je gaat ineens stofzuigen.'] }],
     zin: ['verbaasd', 'De zandbak! Ik had een gedicht. Met zee. Waarom had ik een gedicht met zee?', {
      'Omdat je dacht dat het zo hoorde.': 'eindzand', 'Weg met de zee.': 'eindzand' }],
     zei: ['blij', 'Volgens mij: als hij niet op tijd is, trouw ik met de cateraar. Maar ze lachte. Ik geloof dat ze lachte.', {
-     'Zet dat er ook in.': 'eindcater', 'Dan moet je echt opschieten.': 'eindcater' }],
+     'Zet dat er ook in.': 'eindcater', 'Dan moet je echt opschieten.': ['eindcater', 'Oeps. Ja. Maar eerst schrijf ik dat nog op.'] }],
     laat: ['neutraal', 'Ga ik dat redden, denk je, zonder te huilen? Heb jij dat ooit gedaan, een speech?', {
-     'Ja. Huilen mag gewoon.': 'eindhuil', 'Nee, nooit. Ik zou niet durven.': 'eindhuil' }],
+     'Ja. Huilen mag gewoon.': 'eindhuil',
+      'Nee, nooit. Ik zou niet durven.': ['eindhuil', 'Durf ik ook niet. Maar ze hebben al een microfoon gehuurd.'] }],
     eindzand: ['blij', 'Weg met de zee. Ik begin opnieuw. Eén bladzijde, en er zit zand in.',
-      { weerzien: 'Ze moesten lachen bij het zand! En Sams moeder riep: hij doet het nog! Beste avond van mijn leven.' }],
+      { weerzien: 'Ze moesten lachen bij het zand! En Sams moeder riep: hij doet het nog! Toen moest ik even gaan zitten.' }],
     eindcater: ['blij', 'Ja! Als slotzin. En dan het glas omhoog. Dank je. Als ik ooit trouw, dan mag jij in de zaal.',
       { weerzien: 'De cateraar kreeg het hardste applaus. Hij heeft een buiging gemaakt met een schaal bitterballen.' }],
     eindhuil: ['neutraal', 'Goed. Dan neem ik een zakdoek en dan zie ik wel. Misschien huilt hij eerst, dat scheelt.',
       { weerzien: 'Hij huilde eerst! Al bij goedenavond. Daarna kon ik gewoon alles voorlezen.' }],
   }),
 
-  gesprek('kaarten-op-koffer', {
-    over: 'vertraging', titel: 'Kaarten op een koffer', leeftijd: ['volwassen', 'jong', 'oud'],
-    aard: ['uitbundig', 'vriendelijk', 'grappig'], als: { vertraging: true, plek: ['perron', 'hal'] },
-  }, {
+  gesprek('kaarten-op-koffer',
+    { over: 'vertraging', titel: 'Kaarten op een koffer', leeftijd: ['volwassen',
+      'jong', 'oud'], aard: ['uitbundig', 'vriendelijk', 'grappig'], als: { vertraging: true, plek: ['perron', 'hal'] } }, {
     begin: ['blij/zitten', 'We zoeken nog een vierde man. Of vrouw. Of wat dan ook, als je maar kunt kaarten.', {
      'Wie zijn we?': 'wie', 'Welk spel?': 'spel', 'Ik kan niet kaarten.': 'kanniet' }],
     wie: ['blij', 'Dat is Hatice, dat is een meneer die Ton heet, en ik ben Bram.',
@@ -91,20 +96,25 @@ export default [
      'Dan durf ik ook.': 'spel', 'Ik kijk eerst even.': 'kijken' }],
     spel: ['neutraal', 'Pesten. Maar we hebben allemaal andere regels geleerd.',
       'Bij Ton thuis mag je bij een boer van kleur veranderen, bij Hatice mag dat bij een acht.', {
-     'Bij ons ook een boer.': 'regels', 'En wie heeft er gelijk?': 'regels' }],
+     'Bij ons ook een boer.': ['regels', 'Zie je, Hatice! Nog een stem voor de boer. Ze doet of ze het niet hoort.'],
+      'En wie heeft er gelijk?': 'regels' }],
     koffer: ['neutraal',
       'De koffer van Hatice. Er zit porselein in, dus je mag niet met je kaart slaan. Dat haalt voor Ton veel van de lol weg.', {
      'Porselein, in een koffer?': 'porselein', 'Dan leg ik ze heel zacht neer.': 'regels' }],
     regels: ['blij', 'We hebben gestemd. Vandaag gelden alle regels tegelijk.',
-      'Niemand weet nu nog wanneer je mag. Het is het beste potje van mijn leven.', {
+      'Niemand weet nu nog wanneer je mag. Zo mag het van mij altijd.', {
      'Deel mij in.': 'eindin', 'Dit gaat heel lang duren.': 'eindlang' }],
     kijken: ['neutraal', "Dan mag jij de stand bijhouden. We gebruiken pinda's. Je mag er geen opeten, want dan verliest er iemand.", {
-     'Ton zit te kauwen.': 'pinda', "Hoeveel pinda's heeft Hatice?": 'pinda' }],
+     'Ton zit te kauwen.': 'pinda',
+      "Hoeveel pinda's heeft Hatice?": ['pinda', 'Eenendertig. Ze heeft ze op kleur gelegd. Maar Ton, die heeft er ineens minder.'] }],
     porselein: ['neutraal',
       'Het servies van haar moeder. Vanavond eten ze ervan met de hele familie, voor het eerst sinds het in de kast staat.',
-      'Zij draagt die koffer als een baby.', { 'En jullie kaarten erop.': 'eindserv', 'Dat is wel moedig van haar.': 'eindserv' }],
+      'Zij draagt die koffer als een baby.', {
+     'En jullie kaarten erop.': 'eindserv',
+      'Dat is wel moedig van haar.': ['eindserv', 'Moedig? Ze heeft drie keer gevraagd of wij hoesten hadden.'] }],
     pinda: ['verbaasd', 'TON! … Hij zegt dat het zijn eigen pinda was. Juridisch wordt dit heel lastig.', {
-     'Dan moet Ton een kaart pakken.': 'eindrechter', 'Ik zag niks.': 'eindrechter' }],
+     'Dan moet Ton een kaart pakken.': 'eindrechter',
+      'Ik zag niks.': ['eindrechter', 'Een getuige die niks ziet. Zo kom je er ook. Neem een pinda, uit dankbaarheid.'] }],
     eindin: ['blij', 'Hier, zeven kaarten. Pas op voor Hatice, die lacht heel lief en dan heb je er ineens vier bij.',
       { weerzien: 'Hé, vierde man! Wij hebben een groepsapp. Hij heet Pinda. Jij moet er ook in.' }],
     eindlang: ['blij', 'Voor het eerst hoop ik dat het niet te vlug gaat. Zeg dat maar niet hardop hier.',
@@ -115,10 +125,9 @@ export default [
       { weerzien: "Edelachtbare! Ton heeft in hoger beroep gewonnen. We hebben nu een regel over pinda's. Artikel negen." }],
   }),
 
-  gesprek('storingsmonteur', {
-    over: 'storing', titel: 'De monteur die op pad gaat als het misgaat', leeftijd: ['volwassen', 'jong'],
-    aard: ['nuchter', 'kortaf', 'vriendelijk'],
-  }, {
+  gesprek('storingsmonteur',
+    { over: 'storing', titel: 'De monteur die op pad gaat als het misgaat', leeftijd: ['volwassen',
+      'jong'], aard: ['nuchter', 'kortaf', 'vriendelijk'] }, {
     begin: ['neutraal',
       'Weet je wat gek is aan mijn werk? Als ik ergens binnenkom, is iedereen al boos. En als ik wegga, is iedereen het vergeten.', {
      'Wat doe je?': 'werk', 'Klinkt als een tandarts.': 'tandarts', 'Word je daar niet somber van?': 'somber' }],
@@ -131,7 +140,9 @@ export default [
      'Ik denk vanaf nu aan je.': 'eindaan', 'Wat is de gekste oorzaak die je ooit zag?': 'oorzaak' }],
     kaarsen: ['blij', 'Zo gaat het overal! Eerst staat iedereen op straat te bellen, en na een half uur staan er stoelen.',
       'Ik heb weleens een barbecue moeten verstoren met licht.', {
-     'Waren ze blij?': 'barbecue', 'Kun je dan niet nog even wachten?': 'barbecue' }],
+     'Waren ze blij?': 'barbecue',
+      'Kun je dan niet nog even wachten?': ['barbecue',
+        'Iemand vroeg het echt! Nog tien minuten, het is net gezellig. Maar er zat ook een bakker in die straat.'] }],
     nooit: ['neutraal',
       'Dan leg je nu een zaklamp klaar. Niet in de meterkast, want daar kun je dan niks vinden. In de la met de theedoeken.', {
      'Waarom juist daar?': 'la', 'Wat maak je zoal mee?': 'oorzaak' }],
@@ -139,12 +150,15 @@ export default [
       'Iedereen slaapt, er loopt een vos langs, en je bent met een kabel bezig die daar al ligt sinds je opa klein was.', {
      'Een vos?': 'eindvos', 'En dan springt alles aan.': 'eindaan' }],
     oorzaak: ['neutraal', 'Een man die een vijver ging graven. Met een graafmachine, op zondag, zonder te vragen.',
-      'Zeshonderd huizen. En hij zei: ik voelde wel wat.', { 'En de vijver?': 'vijver', 'Ik voelde wel wat!': 'vijver' }],
+      'Zeshonderd huizen. En hij zei: ik voelde wel wat.', {
+     'En de vijver?': 'vijver', 'Ik voelde wel wat!': ['vijver', 'Ja. Met zijn haar recht overeind. Ongedeerd, verder.'] }],
     barbecue: ['blij', 'Boe, riepen ze. Echt, boe! De straat sprong aan en ze riepen boe tegen de lantaarnpaal. Toen kreeg ik een worst.', {
-     'Dan was het toch een goede avond.': 'eindworst', 'De beste storing ooit.': 'eindworst' }],
+     'Dan was het toch een goede avond.': 'eindworst',
+      'De beste storing ooit.': ['eindworst', 'Dat vond mijn baas ook, tot hij hoorde van die worst.'] }],
     la: ['blij',
       'Omdat iedereen die blind kan vinden. Vraag aan honderd mensen waar hun zaklamp ligt en ze gaan nadenken. De theedoeken: meteen.', {
-     'Je hebt gelijk. Derde la.': 'eindla', 'Je hebt hierover nagedacht.': 'eindla' }],
+     'Je hebt gelijk. Derde la.': 'eindla',
+      'Je hebt hierover nagedacht.': ['eindla', 'Je merkt het? Vrouw, kinderen, en allemaal zijn ze van de middelste la.'] }],
     eindaan: ['neutraal', 'Dat moment, ja. Je zet hem om en je ziet ze één voor één aangaan. Dan denk ik altijd: welterusten allemaal.',
       { weerzien: 'Heb je nog aan me gedacht? Het licht deed het, hoop ik. Dan was ik dat. Of juist niet.' }],
     eindvos: ['blij', 'Altijd dezelfde, heb ik het idee. Hij gaat zitten kijken. Als het gelukt is, loopt hij weer weg.',
@@ -157,9 +171,9 @@ export default [
       { weerzien: 'Ligt hij er? In de derde la, bij de theedoeken? Goed zo. En de batterijen?' }],
   }),
 
-  gesprek('lift-vast', {
-    over: 'storing', titel: 'Twee uur in een lift', leeftijd: ['volwassen', 'jong', 'oud'], aard: ['uitbundig', 'grappig', 'vriendelijk'],
-  }, {
+  gesprek('lift-vast',
+    { over: 'storing', titel: 'Twee uur in een lift', leeftijd: ['volwassen',
+      'jong', 'oud'], aard: ['uitbundig', 'grappig', 'vriendelijk'] }, {
     begin: ['blij', 'Ik heb mijn beste vriendin ontmoet tussen de derde en de vierde. Verdieping, bedoel ik.', {
      'In een lift?': 'lift', 'Tussen? Zat je vast?': 'lift', 'Dat is een rare plek om te wonen.': 'grap' }],
     grap: ['blij', 'Voor twee uur en tien minuten was het ons adres, ja. We hebben het zelfs een beetje ingericht.', {
@@ -176,7 +190,8 @@ export default [
       'We hadden je bij de plant gezet, die was ook heel kalm.', { 'Hoe kwamen jullie eruit?': 'eruit', 'En die inrichting?': 'inricht' }],
     praten: ['blij',
       'Zie je, en dan zeg je dingen! Ik had na een kwartier al verteld dat ik van mijn man af wilde. Dat wist mijn man nog niet eens.', {
-     'Oei. En toen?': 'man', 'Tegen een vreemde gaat dat makkelijker.': 'man' }],
+     'Oei. En toen?': 'man',
+      'Tegen een vreemde gaat dat makkelijker.': ['man', 'Dat is het. Je ziet elkaar toch nooit meer. En er was geen uitweg.'] }],
     inricht: ['blij', 'Jassen op de grond, een zaklamp in de plant, een half pak eierkoeken.',
       'Als er iemand was komen kijken, hadden we gezegd: schoenen uit.', {
      'Hoe eindigde het?': 'eruit', 'En nu zijn jullie vriendinnen.': 'eindjaar' }],
@@ -187,7 +202,7 @@ export default [
      'Dat zou ik ook onthouden.': 'eindjaar', 'En de plant?': 'eindplant' }],
     deed: ['neutraal',
       'Naar huis, thee zetten, en het gezegd. Het is goed gekomen. Voor hem ook. Hij kwam vorige week nog een lamp ophangen.', {
-     'Door een kapotte lift.': 'eindkoek', 'Dapper.': 'eindkoek' }],
+     'Door een kapotte lift.': 'eindkoek', 'Dapper.': ['eindkoek', 'Dapper, ik weet het niet. Ik had net een eierkoek op.'] }],
     eindjaar: ['blij', 'Elk jaar, op de dag zelf, eten we eierkoeken in die lift. Op en neer, een keer of tien. De conciërge weet ervan.',
       { weerzien: 'Het was weer liftdag! Hij bleef niet hangen. We waren toch een beetje teleurgesteld.' }],
     eindplant: ['blij', 'Die staat nu bij mij. Hij heeft de hoogte van een lift nodig, zegt ze, anders voelt hij zich niet veilig.',
@@ -210,12 +225,14 @@ export default [
      'Dat had je anders gemist.': 'sliert', 'Hoe laat is het, weet je dat?': 'tijd' }],
     vragen: ['neutraal', 'Dan vraag ik het. Aan een mens. Weet je hoe lang dat geleden is?',
       'Mijn hart ging tekeer en die man zei gewoon: links. Links! En hij had gelijk!', {
-     'Mensen zijn best handig.': 'eindmens', 'Vraag het mij ook maar.': 'eindmens' }],
+     'Mensen zijn best handig.': 'eindmens',
+      'Vraag het mij ook maar.': ['eindmens', 'Jij ziet eruit als iemand van rechtsaf. Maar dank je.'] }],
     pijl: ['blij', 'Dank je. Er was plek over, dus ik heb er ook een zeemonster bij getekend. Ter hoogte van de supermarkt.', {
-     'Ik ken die supermarkt.': 'eindkaart', 'Bewaar dat papier.': 'eindkaart' }],
+     'Ik ken die supermarkt.': ['eindkaart', 'Echt? Dan weet je dus van het monster.'], 'Bewaar dat papier.': 'eindkaart' }],
     sliert: ['blij', 'En ze keek op, en ik stak mijn duim omhoog, en ze gaf me een partje.',
       'Dat gebeurt me nooit als ik zit te scrollen. Wanneer heb jij voor het laatst niks bij je gehad?', {
-     'Dat weet ik niet eens meer.': 'proef', 'Op vakantie, in een bos.': 'proef' }],
+     'Dat weet ik niet eens meer.': 'proef',
+      'Op vakantie, in een bos.': ['proef', 'Een bos! Zonder te weten hoeveel stappen? Wat dapper.'] }],
     tijd: ['verbaasd', 'Nee! Heerlijk hè? Ik ben of heel vroeg of heel laat. Tot iemand het zegt ben ik allebei.', {
      'Het is {tijd}.': 'eindtijd', 'Zal ik het zeggen of niet?': 'eindniet', 'Er hangt daar een klok.': 'eindniet' }],
     proef: ['neutraal', 'Ik denk erover om het elke week een dag te doen. Zonder wc, dan. Gewoon neerleggen. Zou jij dat volhouden?', {

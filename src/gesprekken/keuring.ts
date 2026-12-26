@@ -1,12 +1,14 @@
-import { SLOTS, type Gesprek, type Slot } from '@/lib/gesprek';
+import { SLOTS, type Gesprek, type Keuze, type Slot } from '@/lib/gesprek';
 
 /** Keurt de inhoud: loopt elk gesprek goed af, en lijken ze niet op elkaar? Alleen voor de tests. */
 const BALLON = 140;
 const WOORDEN_PER_STUKJE = 3;
 
+const reacties = (keuzes: readonly Keuze[]) => keuzes.flatMap(({ reactie }) => reactie ?? []);
+
 export const eindes = ({ knopen }: Gesprek) => Object.values(knopen).filter(({ keuzes }) => keuzes.length === 0);
 
-export const zinnenVan = ({ knopen }: Gesprek) => Object.values(knopen).flatMap(({ zegt }) => [...zegt]);
+export const zinnenVan = ({ knopen }: Gesprek) => Object.values(knopen).flatMap(({ zegt, keuzes }) => [...zegt, ...reacties(keuzes)]);
 
 /** Aantal beurten van de ander tot een einde. Een gesprek dat rondloopt, geeft een fout. */
 function beurten({ knopen, id }: Gesprek, kies: (...lengtes: number[]) => number) {
@@ -31,7 +33,7 @@ function bereikbaar({ knopen }: Gesprek): Set<string> {
 export function bezwaren(deel: Gesprek): string[] {
   const gezien = bereikbaar(deel);
   const fouten = Object.entries(deel.knopen).flatMap(([naam, { zegt, keuzes, weerzien }]) => {
-    const teksten = [...zegt, ...keuzes.map(({ tekst }) => tekst), ...(weerzien ? [weerzien] : [])];
+    const teksten = [...zegt, ...keuzes.map(({ tekst }) => tekst), ...reacties(keuzes), ...(weerzien ? [weerzien] : [])];
     const altijd = (lijst: readonly string[]) => lijst.filter((tekst) => slotsIn(tekst).length === 0).length;
     return [
       !gezien.has(naam) && 'onbereikbaar',
@@ -50,7 +52,7 @@ export function bezwaren(deel: Gesprek): string[] {
 function stukjes(deel: Gesprek): Set<string> {
   const uit = new Set<string>();
   for (const { zegt, keuzes } of Object.values(deel.knopen)) {
-    const woorden = [...zegt, ...keuzes.map(({ tekst }) => tekst)].join(' ').toLowerCase().match(/[\p{L}\d]+/gu) ?? [];
+    const woorden = [...zegt, ...keuzes.map(({ tekst }) => tekst), ...reacties(keuzes)].join(' ').toLowerCase().match(/[\p{L}\d]+/gu) ?? [];
     for (let i = 0; i + WOORDEN_PER_STUKJE <= woorden.length; i++) uit.add(woorden.slice(i, i + WOORDEN_PER_STUKJE).join(' '));
   }
   return uit;

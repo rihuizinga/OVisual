@@ -13,18 +13,21 @@ export default [
      'En nu doet u beide.': 'beide', 'Is hij er niet bij?': 'man' }],
     waar: ['neutraal', 'Naar mijn zus. Ik heb alles opgeschreven, kijk.',
       'Overstappen, dat woord heb ik onderstreept. Wat zou u doen als u de overstap mist?', {
-     'Rustig blijven en de volgende nemen.': 'mist', 'Het aan iemand vragen.': 'mist' }],
+     'Rustig blijven en de volgende nemen.': 'mist',
+      'Het aan iemand vragen.': ['mist', 'Aan een vreemde. Zoals nu, eigenlijk. Dat valt me reuze mee.'] }],
     man: ['verdrietig', 'Hij is in het voorjaar overleden. Ik kwam zijn mapje met kaartjes tegen.',
       'Alles op datum. Er zat er ook een bij van onze eerste reis samen.', {
      'Heeft u dat bij u?': 'mapje', 'Dan is dit een grote dag.': 'beide' }],
     beide: ['neutraal', 'Ja. Ik heb voor mijzelf brood gesmeerd en toen dacht ik: nu nog een kaartje.',
-      'En ik heb geoefend met inchecken, op de man van mijn buurvrouw.', { 'Op haar man?': 'oefen', 'En dat ging goed?': 'oefen' }],
+      'En ik heb geoefend met inchecken, op de man van mijn buurvrouw.', {
+     'Op haar man?': ['oefen', 'Er was niemand anders met een vestzak op de goede hoogte.'], 'En dat ging goed?': 'oefen' }],
     oefen: ['blij', 'Albert ging in de deuropening staan en dan zei hij piep.', 'Vier keer. Bij de vijfde keer kwam ik er zo doorheen.', {
      'De beste oefening die er is.': 'eindpiep', 'En vandaag, het echte werk?': 'eindpiep' }],
     mist: ['neutraal', 'De volgende nemen. Ja. Dat klinkt zo logisch als u het zegt. Vannacht om vier uur klonk het heel anders.', {
-     'Om vier uur klinkt alles anders.': 'eindvier', 'Uw zus wacht heus wel.': 'eindvier' }],
+     'Om vier uur klinkt alles anders.': ['eindvier', 'Dan is alles een kwartier groter, hè?'], 'Uw zus wacht heus wel.': 'eindvier' }],
     mapje: ['neutraal', 'In mijn tas. Voor de moed. Er staat een prijs op in guldens, en met potlood heeft hij erbij gezet: zij lachte.', {
-     'Bewaar het kaartje van vandaag ook.': 'eindmap', 'Wat een lieve man.': 'eindmap' }],
+     'Bewaar het kaartje van vandaag ook.': 'eindmap',
+      'Wat een lieve man.': ['eindmap', 'Dat was hij. Hij zei zoiets nooit hardop. Alleen met potlood.'] }],
     eindpiep: ['blij', 'Ging goed! Ik zei alleen hardop piep. Dat hoefde niet, hè? Nou ja. Het kan geen kwaad.',
       { weerzien: 'Dag! Ik doe het nu elke twee weken. En ik zeg geen piep meer. Alleen in gedachten.' }],
     eindvier: ['neutraal', 'Dat is waar. Zij wacht al op mij sinds 1949. Dank u wel. U staat er heel geruststellend bij.',
@@ -44,20 +47,22 @@ export default [
      'En wat zei hij?': 'agent', 'Waar racet je heen?': 'weg' }],
     vaak: ['neutraal', 'Het ergst is als ze over me heen praten. Tegen mijn vriend: wil zij ook koffie?',
       'En hij kan geen koffie zetten én hij weet het niet, dus wat moet hij zeggen?', {
-     'Wat zegt hij dan?': 'koffie', 'Dat zou mij gek maken.': 'koffie' }],
+     'Wat zegt hij dan?': 'koffie',
+      'Dat zou mij gek maken.': ['koffie', 'Mij ook. Maar hij is zo beleefd in de war, dat maakt veel goed.'] }],
     koffie: ['blij', 'Hij zegt: ik ken deze vrouw niet. En dan kijken ze allebei naar mij, en dan bestel ik.', {
      'Die houd je erin.': 'eindvriend', 'Dan heb je een goeie.': 'eindvriend' }],
     weg: ['neutraal', 'Naar een concert.',
       'Dat betekent: van tevoren hulp aanvragen voor de plank, uitzoeken of de lift het doet, en een plan voor als het niet zo is.',
-      'Wat regel jij van tevoren?', { 'Eerlijk? Niks.': 'niks', 'Mijn oplader, soms.': 'niks' }],
+      'Wat regel jij van tevoren?', {
+     'Eerlijk? Niks.': 'niks', 'Mijn oplader, soms.': ['niks', 'Je oplader. Dat had ik in mijn hoofd ook willen hebben, die plek.'] }],
     niks: ['neutraal', 'Dat bedoel ik niet lullig. Maar daar ben ik dus jaloers op. Niet op lopen. Op zomaar gaan.', {
-     'Zo had ik het nooit bekeken.': 'zomaar', 'Ging het ooit wel zomaar?': 'zomaar' }],
+     'Zo had ik het nooit bekeken.': ['zomaar', 'Geeft niet. Ik zeg het ook niet elke dag.'], 'Ging het ooit wel zomaar?': 'zomaar' }],
     zomaar: ['blij',
       'Eén keer! De bus kwam, de plank ging uit, en er was plek. Ik ben gewoon meegegaan. Naar Kijkduin. Zonder jas. Het was februari.', {
      'Hoe was Kijkduin?': 'eindkijk', 'Dat moet vaker kunnen.': 'eindvaker' }],
     agent: ['neutraal', 'Hij zei: mevrouw, dit is een winkelstraat.',
       'Ik zei: dan moet u de winkels ook iets langzamer zetten. Daar moest hij over nadenken.', {
-     'Ik ook, eigenlijk.': 'eindboete', 'Geen boete dus?': 'eindboete' }],
+     'Ik ook, eigenlijk.': ['eindboete', 'Mooi. Dan zijn we met zijn drieën.'], 'Geen boete dus?': 'eindboete' }],
     eindvriend: ['blij', 'Ja, die mag blijven. Al zet hij nog steeds vreselijke koffie.',
       { weerzien: 'Hé. Mijn vriend heeft een cursus koffiezetten gedaan. Nu kent hij me weer wél, zegt hij.' }],
     eindkijk: ['blij', 'IJskoud. Fantastisch. Ik heb een oliebol gegeten met mijn wanten aan en ik heb met niemand iets afgesproken.',
@@ -85,7 +90,8 @@ export default [
      'Of ik je iets mag vragen.': 'vragen', 'Over deze schoenen.': 'eindschoen' }],
     koffer: ['blij', 'Een man. Hij lag te slapen, met zijn hoofd op zijn rugzak, precies op de lijn.',
       'Ik tikte tegen zijn been en hij zei: vijf minuten nog, mam.', {
-     'En gaf je hem die?': 'eindmam', 'Zeg dat het niet waar is.': 'eindmam' }],
+     'En gaf je hem die?': 'eindmam',
+      'Zeg dat het niet waar is.': ['eindmam', 'Zo waar als ik hier sta. Ik moest zelf ook even slikken.'] }],
     vragen: ['neutraal', 'Alles mag. Behalve: hoeveel vingers steek ik op.', {
      'Hoe help ik iemand als jij goed?': 'helpen', 'Droom je in beelden?': 'droom' }],
     helpen: ['neutraal', 'Vraag het eerst. En pak me niet vast, bied je arm aan.',
@@ -93,7 +99,7 @@ export default [
      'Nee! Waar kwam je terecht?': 'eindzwolle', 'Eerst vragen. Onthouden.': 'eindarm' }],
     droom: ['neutraal',
       'Vroeger wel, ik zag tot mijn negende. Nu vaker in stemmen. En in geuren. Mijn moeder is in mijn dromen altijd een gebakken ui.', {
-     'Dat klinkt warm.': 'eindui', 'Weet ze dat?': 'eindui' }],
+     'Dat klinkt warm.': ['eindui', 'Warm en een beetje aangebrand.'], 'Weet ze dat?': 'eindui' }],
     eindschoen: ['blij', 'Terugbrengen. Je kunt nog. Een schoen die je na een dag hoort, die hoor je over een jaar nog.',
       { weerzien: 'Hé, andere schoenen. Dit klinkt veel beter. Goed gedaan.' }],
     eindmam: ['neutraal', 'Ik zei: goed, maar dan opstaan. En hij zei: ja mam. Ik ben omgelopen.',
@@ -115,7 +121,8 @@ export default [
       'Dan heb ik jou gehoord. Dat klinkt raar, maar ik zit met mijn rug naar iedereen toe. Een bus vol stemmen zonder gezicht.', {
      'Rij je al lang?': 'lang', 'Hoeveel zeggen er gedag?': 'tel' }],
     voorin: ['neutraal', 'Dat hoor ik vaker. Vanaf achterin moet je roepen, en dan kijkt iedereen.',
-      'Er was een jongen die deed het toch. DOEI BUS. Elke dag, om tien voor vier.', { 'Held.': 'jongen', 'Mis je dat?': 'jongen' }],
+      'Er was een jongen die deed het toch. DOEI BUS. Elke dag, om tien voor vier.', {
+     'Held.': 'jongen', 'Mis je dat?': ['jongen', 'Toen het ophield wel. Op een dag zijn ze veertien en dan zeggen ze niks.'] }],
     eerlijk: ['neutraal', 'Dank je dat je niet liegt. Iedereen zegt altijd: ja hoor. Dan heb ik een vreemde telling, want ik hou het bij.',
       { 'Je houdt het bij?': 'tel', 'Ik ga het vaker doen.': 'eindgedag' }],
     lang: ['neutraal', 'Achttien jaar, meest dezelfde lijn.',
@@ -123,17 +130,20 @@ export default [
      'Herkennen ze jou ook?': 'wagen', 'Wat was je mooiste rit?': 'rit' }],
     tel: ['neutraal', 'In mijn hoofd. Op maandag vier van de tien. Vrijdag acht.',
       'En als het regent en ik heb gewacht terwijl ze kwamen aanrennen: tien. Met een duim.', {
-     'Wacht je vaak op renners?': 'wachten', 'Dan moet je altijd wachten.': 'wachten' }],
+     'Wacht je vaak op renners?': ['wachten', 'Als ik ze zie. Er zijn er ook die gaan rennen áls ik al rij.'],
+      'Dan moet je altijd wachten.': 'wachten' }],
     wachten: ['neutraal', 'Als het kan. Je hebt mensen die achter je zuchten en er is een dienstregeling.',
       'Dus je kijkt in je spiegel en je beslist. Wat zou jij doen: iemand op vijftig meter, met tassen?', {
      'Wachten.': 'eindwacht', 'Rijden. De rest wacht ook.': 'eindrij' }],
     jongen: ['blij', 'Hij is nu een man van twee meter. Laatst stapte hij in met zijn vriendin, heel stoer.',
       'En bij het uitstappen, heel zacht: doei bus.', { 'Prachtig.': 'einddoei', 'Zei je iets terug?': 'einddoei' }],
     wagen: ['neutraal', 'Er is een vrouw die zei: u heeft mij naar mijn eindexamen gebracht.',
-      'Ik wist het niet meer. Dat vond ik erg. Dus ik zei: en, gehaald?', { 'En?': 'eindexamen', 'Mooi geantwoord.': 'eindexamen' }],
+      'Ik wist het niet meer. Dat vond ik erg. Dus ik zei: en, gehaald?', {
+     'En?': 'eindexamen', 'Mooi geantwoord.': ['eindexamen', 'Gokken. Meer was het niet.'] }],
     rit: ['neutraal', 'Oudejaarsavond, laatste rit, één passagier. Een oude heer.',
       'Hij ging voorin zitten en had twee appelflappen bij zich. Hij had op mij gerekend, zei hij.', {
-     'Hebben jullie gepraat?': 'eindflap', 'Dat je dat mag meemaken.': 'eindflap' }],
+     'Hebben jullie gepraat?': 'eindflap',
+      'Dat je dat mag meemaken.': ['eindflap', 'Ja. Op papier was het de slechtste dienst van het jaar.'] }],
     eindgedag: ['neutraal', 'Je hoeft het niet hard te zeggen. Een hand omhoog zie ik ook, in de spiegel.',
       { weerzien: 'En? Zeg je gedag? Ik kan het navragen, hoor. Wij chauffeurs praten met elkaar.' }],
     eindwacht: ['blij', 'Goed zo. Die mensen met tassen vergeten dat nooit. En de zuchters zijn het bij de volgende halte kwijt.',
@@ -150,22 +160,25 @@ export default [
       { weerzien: 'Ik neem nu met oud en nieuw altijd twee appelflappen mee. Je weet nooit wie er voorin komt zitten.' }],
   }),
 
-  gesprek('alle-stations', {
-    over: 'treinen', titel: 'Op elk station geweest zijn', leeftijd: ['jong', 'volwassen'], aard: ['uitbundig', 'nuchter', 'verlegen'],
-  }, {
+  gesprek('alle-stations',
+    { over: 'treinen', titel: 'Op elk station geweest zijn', leeftijd: ['jong',
+      'volwassen'], aard: ['uitbundig', 'nuchter', 'verlegen'] }, {
     begin: ['blij', 'Wacht even, ik moet dit bord aanraken. … Zo. Die telt.', {
-     'Wat telt er?': 'telt', 'Doe je dit vaker?': 'telt', 'Het bord vond het goed.': 'telt' }],
+     'Wat telt er?': 'telt', 'Doe je dit vaker?': ['telt', 'Bijna elke zaterdag. Het bord is het bewijs.'],
+      'Het bord vond het goed.': ['telt', 'Gelukkig. Er zijn er ook die dan heel koud terugdoen.'] }],
     telt: ['neutraal',
       'Ik wil op elk station van Nederland geweest zijn. Echt uitstappen, met twee voeten. Het zijn er ongeveer vierhonderd.', {
      'Hoeveel heb je er al?': 'aantal', 'Waarom?': 'waarom', 'Wie zegt dat uitstappen moet?': 'regels' }],
     regels: ['boos', 'Ik! Doorrijden is geen bezoek. Je hebt ook niet in een restaurant gegeten als je erlangs gelopen bent.', {
-     'Daar zit wat in.': 'aantal', 'En als je alleen de menukaart leest?': 'aantal' }],
+     'Daar zit wat in.': 'aantal',
+      'En als je alleen de menukaart leest?': ['aantal', 'Dan ben je dus een doorreiziger. Er is geen plek voor jou in mijn schrift.'] }],
     aantal: ['neutraal', 'Tweehonderdachtentachtig. De makkelijke zijn op.',
       'Nu komen die waar één keer per half uur iets stopt en je dan dus een half uur naar een sloot kijkt.', {
      'Wat doe je in dat halfuur?': 'halfuur', 'Welke vond je de mooiste?': 'mooiste' }],
     waarom: ['neutraal', 'Ik zat thuis. Lang. Ik durfde een tijd niet zo goed naar buiten.',
       'Mijn therapeut zei: kies één plek. Ik koos het station. En toen het volgende.', {
-     'En nu tweehonderd plekken verder.': 'thuis', 'Dat is knap.': 'thuis' }],
+     'En nu tweehonderd plekken verder.': 'thuis',
+      'Dat is knap.': ['thuis', 'Knap weet ik niet. Je zet je voeten op de grond en dan wacht je tot het zakt.'] }],
     halfuur: ['blij', 'Een rondje lopen, en dan zoek ik één ding dat ik nergens anders heb gezien.',
       'Een brievenbus als molen. Een geit op een trampoline.', { 'Een géít op een trampoline?': 'geit', 'Schrijf je dat op?': 'boek' }],
     mooiste: ['neutraal', 'De grote zijn mooi, dat weet iedereen. Haarlem, met al dat hout.',
@@ -180,7 +193,8 @@ export default [
      'Heel graag.': 'eindboek', 'Wat schrijf je dan?': 'eindboek' }],
     eigen: ['neutraal',
       'Ken je het echt? Ben je weleens aan de andere kant uitgegaan? De kant waar je nooit moet zijn. Daar begint het pas.', {
-     'Nee. Dat ga ik doen.': 'eindkant', 'Daar staan de vuilcontainers.': 'eindkant' }],
+     'Nee. Dat ga ik doen.': 'eindkant',
+      'Daar staan de vuilcontainers.': ['eindkant', 'Precies! Een containerkant is een eerlijke kant.'] }],
     geen: ['neutraal', "Dan heb je er nog vierhonderd om uit te kiezen. Daar kan ik dan weer jaloers op zijn, op zo'n begin.", {
      'Welke raad je aan als eerste?': 'eindkant', 'Ik begin bij het bankje in het weiland.': 'eindlaatste' }],
     eindtrein: ['neutraal', 'Ja. Je hoeft nooit ergens te blijven. En dan durf je het dus juist.',
@@ -195,10 +209,9 @@ export default [
       { weerzien: 'En, ben je de achterkant uitgegaan? Je kijkt alsof je iets gevonden hebt.' }],
   }),
 
-  gesprek('bang-voor-roltrap', {
-    over: 'ov', titel: 'Bang voor de roltrap', leeftijd: ['volwassen', 'jong', 'oud'], aard: ['verlegen', 'nuchter', 'vriendelijk'],
-    als: { plek: ['hal', 'perron'] },
-  }, {
+  gesprek('bang-voor-roltrap',
+    { over: 'ov', titel: 'Bang voor de roltrap', leeftijd: ['volwassen',
+      'jong', 'oud'], aard: ['verlegen', 'nuchter', 'vriendelijk'], als: { plek: ['hal', 'perron'] } }, {
     begin: ['neutraal/kijken', 'Ik sta niet te treuzelen, hoor. Ik kijk naar de treden. Ik wacht op een goeie.', {
      'Voor de roltrap?': 'trap', 'Zijn er slechte dan?': 'slecht', 'Neem je tijd.': 'tijd' }],
     tijd: ['blij', 'Dat zegt niemand. De meesten zeggen: gewoon doen. Als ik wist hoe gewoon moest, stond ik hier niet.', {
@@ -216,7 +229,7 @@ export default [
     ook: ['neutraal', 'Ach, dat ook hè. Fijn. Niet voor jou natuurlijk. Maar dan staan we hier dus allebei ergens voor.', {
      'Dan ga ik eerst, en jij kijkt mee.': 'samen', 'We mogen ook gewoon de trap nemen.': 'eindtrap' }],
     samen: ['neutraal', 'Samen. Oké. Niet duwen. Niet praten bij de stap zelf. En niet zeggen dat het meevalt.', {
-     'Nu. Deze.': 'stap', 'Ik zeg niks. Knik maar.': 'stap' }],
+     'Nu. Deze.': 'stap', 'Ik zeg niks. Knik maar.': ['stap', 'Goed zo. Knikken mag. Eén. Twee. Hup.'] }],
     stap: ['verbaasd', '… Ik sta. Ik sta erop! Mijn hand plakt aan de leuning maar ik sta.', {
      'Je staat er goed op.': 'eindsta', 'Nu het eind nog.': 'eindeind' }],
     eindtrap: ['blij', 'De trap! Die blijft tenminste waar hij is. Kom, wie het eerst beneden is.',
@@ -227,10 +240,9 @@ export default [
       { weerzien: 'Weet je nog: hop? Dat zeg ik nu altijd. Hardop. Mensen gaan er soms van meedoen.' }],
   }),
 
-  gesprek('wat-moet-ik-zien', {
-    over: 'reisadvies', titel: 'Een toerist met één dag', leeftijd: ['volwassen', 'jong', 'oud'],
-    aard: ['vriendelijk', 'uitbundig', 'dromerig'],
-  }, {
+  gesprek('wat-moet-ik-zien',
+    { over: 'reisadvies', titel: 'Een toerist met één dag', leeftijd: ['volwassen',
+      'jong', 'oud'], aard: ['vriendelijk', 'uitbundig', 'dromerig'] }, {
     begin: ['blij', 'Hallo! Ik kom uit Slovenië en ik heb één dag over. Eén! Waar moet ik heen? Maar niet wat in het boekje staat.', {
      'Wat vind je leuk?': 'leuk', 'Wat staat er in het boekje?': 'boekje', 'Blijf gewoon hier zitten.': 'hier' }],
     boekje: ['neutraal',
@@ -240,7 +252,8 @@ export default [
       'Ik stond gisteren bij een weiland en ik heb een half uur gekeken. Er was niks! Zo veel niks!', {
      'Dan weet ik er nog wel een paar.': 'rust', 'Wij vinden bergen juist bijzonder.': 'ruilen' }],
     hier: ['verbaasd', 'Hier? Op een station? … Hm. Wat kan ik hier zien dan?', {
-     'Wie er op wie staat te wachten.': 'wachten', 'Iedereen, eigenlijk.': 'wachten' }],
+     'Wie er op wie staat te wachten.': 'wachten',
+      'Iedereen, eigenlijk.': ['wachten', 'Iedereen. Bij ons kom je naar een station en dan ga je weg. Jullie blijven staan.'] }],
     rust: ['neutraal', 'Ja, rust met water erbij. En iets warms te eten. Dat is hier moeilijk, heb ik gemerkt, warm eten voor zes uur.', {
      'Een veerpontje over een rivier.': 'pont', 'De duinen, en dan soep.': 'duin' }],
     gek: ['blij', 'Ja! Iets waarvan ze thuis zeggen: dat heb je verzonnen.', {
@@ -248,22 +261,26 @@ export default [
     ruilen: ['blij', 'Dan moet jij bij ons komen. Dan zet ik jou op een berg, en jij zet mij in een weiland. En dan bellen we.', {
      'Afgesproken.': 'eindruil', 'Wie belt wie?': 'eindruil' }],
     wachten: ['neutraal', '… O ja. Kijk, die vrouw met die bloemen. Ze heeft ze al drie keer recht gelegd. Voor wie is dat, denk jij?', {
-     'Haar dochter, na een lange reis.': 'eindbloem', 'Iemand die ze niet goed kent. Nog niet.': 'eindbloem' }],
+     'Haar dochter, na een lange reis.': 'eindbloem',
+      'Iemand die ze niet goed kent. Nog niet.': ['eindbloem', 'Nog niet. Dat is een spannend woord, nog niet.'] }],
     pont: ['neutraal',
       'Een pontje! Met een man die de hele dag van de ene kant naar de andere kant gaat? En wat doet hij als er niemand komt?', {
-     'Dan drinkt hij koffie.': 'eindpont', 'Dan ga je hem dat vragen.': 'eindpont' }],
+     'Dan drinkt hij koffie.': 'eindpont',
+      'Dan ga je hem dat vragen.': ['eindpont', 'In het Nederlands? Dan ga ik oefenen. Me-neer, bent u een-zaam?'] }],
     duin: ['blij', 'Duinen, dat zijn jullie bergen! Ik zal beleefd zijn als ik boven ben. Ik zal hijgen.', {
-     'Dat waarderen we.': 'eindduin', 'Neem een trui mee.': 'eindduin' }],
+     'Dat waarderen we.': 'eindduin',
+      'Neem een trui mee.': ['eindduin', 'In de zomer? Boven op een berg van dertig meter? Goed. Een trui.'] }],
     giet: ['verbaasd', 'Dan komt de post met een boot? En als je ruzie hebt met de buren, dan moet je eerst varen? Dat is wijs geregeld.', {
-     'Maar er zijn ook veel ruggen, in de zomer.': 'eindzee', 'Ga vroeg.': 'eindzee' }],
+     'Maar er zijn ook veel ruggen, in de zomer.': ['eindzee', 'Dan kijk ik naar ruggen. Ik ben niet moeilijk.'], 'Ga vroeg.': 'eindzee' }],
     zee: ['verbaasd', 'Onder de zee, maar dan droog? En jullie slapen gewoon? Mijn moeder zou met een zwemvest naar bed gaan.', {
-     'We hebben goede pompen.': 'eindzee', 'We denken er niet te veel aan.': 'eindzee' }],
+     'We hebben goede pompen.': 'eindzee',
+      'We denken er niet te veel aan.': ['eindzee', 'Niet aan denken. Dat ga ik thuis ook invoeren, met de belasting.'] }],
     eindruil: ['blij', 'Jij, want jullie vinden bellen gezellig. Mijn berg heet Nanos. Je vindt hem wel, hij is de hoge.',
       { weerzien: 'Ik ben terug! Met mijn zus. Ik heb haar in een weiland gezet. Ze is er nu nog.' }],
     eindbloem: ['neutraal', 'Ik ga dat nu afwachten. Ik hoef nergens meer heen. Dit is een heel goede tip, weet je dat?',
-      { weerzien: 'De bloemen waren voor een man met een heel kleine koffer. Ze huilden allebei. Beste plek van mijn vakantie.' }],
+      { weerzien: 'De bloemen waren voor een man met een heel kleine koffer. Ze huilden allebei. Ik ben er drie uur gebleven.' }],
     eindpont: ['blij', 'Dan breng ik koek mee. En dan vaar ik de hele dag heen en weer. Thuis ga ik zeggen: ik heb gevaren in Nederland.',
-      { weerzien: 'De pontman heet Cor. Ik ben elf keer overgevaren. Bij de zevende keer mocht ik de bel doen!' }],
+      { weerzien: 'De pontman heet Cor. Ik ben zes keer overgevaren. Bij de zevende keer mocht ik de bel doen!' }],
     eindduin: ['blij', 'Trui, soep, hijgen. Ik heb een plan. Dank je, mens van het platte land!',
       { weerzien: 'Boven op het duin stond een bankje voor een prachtig uitzicht. Ik heb daar echt gehijgd. Van de wind.' }],
     eindzee: ['blij', 'Dit gelooft thuis dus niemand. Perfect. Dank je wel!',

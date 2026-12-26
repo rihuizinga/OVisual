@@ -10,11 +10,15 @@ export default [
     adem: ['blij', 'Dat zegt de verloskundige tegen háár. … Hff. Hff. Oké. Het helpt wel.', {
      'Wordt het je eerste kleinkind?': 'baby', 'Heb je alles bij je?': 'tas' }],
     baby: ['blij', 'Mijn eerste! Ik word opa. Ik ben nog helemaal geen opa, ik heb net een nieuwe spijkerbroek gekocht.',
-      'Moet je daar iets voor kunnen?', { 'Pannenkoeken bakken.': 'kunnen', 'Ja zeggen als de ouders nee zeggen.': 'kunnen' }],
+      'Moet je daar iets voor kunnen?', {
+     'Pannenkoeken bakken.': 'kunnen',
+      'Ja zeggen als de ouders nee zeggen.': ['kunnen', 'Dat ligt me. Dat heb ik dertig jaar opgespaard.'] }],
     tas: ['verdrietig', 'Ik heb… een kruiswoordboekje, een banaan en één want. Eén. Het is niet eens mijn want.', {
      'Dat is precies genoeg.': 'eindwant', 'Koop daar iets zachts.': 'eindbeer' }],
     kunnen: ['neutraal', 'Dat kan ik. Dat kan ik allebei. O jee, ik geloof dat ik ga huilen. Ik huil nooit. Alleen bij schaatsen.', {
-     'Dit is nog groter dan schaatsen.': 'eindhuil', 'Bewaar er een beetje voor straks.': 'eindhuil' }],
+     'Dit is nog groter dan schaatsen.': 'eindhuil',
+      'Bewaar er een beetje voor straks.': ['eindhuil',
+        'Een beetje? Er komt vandaag geen druppel meer bij. Die is allemaal voor straks.'] }],
     eindwant: ['blij', 'Goed. Dan ga ik. Met de want. Dag! Dag! Ik moet die kant op. Nee, die!',
       { weerzien: 'Een meisje! Ze heet Roos! Die ene want past om haar hele hoofd, we hebben een foto!' }],
     eindbeer: ['blij', 'Iets zachts. Een beer! Ja! Een kleine, geen grote, grote beren zijn eng. Dag! Bedankt!',
@@ -34,11 +38,13 @@ export default [
      'Kun je iets knutselen?': 'knutsel', 'Bel het bruidspaar.': 'weten' }],
     brengen: ['verbaasd',
       'De buurjongen! Die heeft een sleutel. En een scooter. En hij is me nog iets schuldig, van dat ene met de vissenkom.', {
-     'Bel hem. Nu.': 'eindscoot', 'Wat was er met die vissenkom?': 'eindscoot' }],
+     'Bel hem. Nu.': 'eindscoot',
+      'Wat was er met die vissenkom?': ['eindscoot', 'Leeg. Dat was er mee. Het hele verhaal komt in zijn speech, ben ik bang.'] }],
     weten: ['verdrietig', 'De bruid wel. Die zei: ik ken jou al twintig jaar, ik had een plan B. Zij hád een plan B! Voor míj!', {
-     'Dat is ook liefde.': 'eindplan', 'Wat was plan B?': 'eindplan' }],
+     'Dat is ook liefde.': ['eindplan', 'Dat is het. En ook een belediging. Maar vooral liefde.'], 'Wat was plan B?': 'eindplan' }],
     knutsel: ['neutraal', 'Van wat? Ik heb een sleutelbos, een paperclip en een zakje suiker.', {
-     'Een sleutelring!': 'eindsleutel', 'Twee paperclips waren beter geweest.': 'eindsleutel' }],
+     'Een sleutelring!': 'eindsleutel',
+      'Twee paperclips waren beter geweest.': ['eindsleutel', 'Ja, sorry, ik heb thuis een hele doos! Wacht. Die bos zelf. Die ringen.'] }],
     eindscoot: ['blij', 'Hij neemt op! … Jayden? Jayden, luister. Wasmachine. Nee, niet repareren! Dag, bedankt, ik moet door!',
       { weerzien: 'Jayden was er eerder dan ik! In een helm, voor in de kerk, met die ringen. Ze klapten voor hém.' }],
     eindplan: ['neutraal', 'Ringen van winegums. Ze had ze gisteren al gekocht. Ik ga nu heel hard lopen, uit schaamte. Dag!',
@@ -58,9 +64,12 @@ export default [
     stuk: ['neutraal', 'Over een uur doek op. Ik ben de bode. Ik kom op, ik zeg één zin, ik ga af. En ik moet nog een snor.', {
      'Eén zin?': 'zinnen', 'Een snor?': 'snor' }],
     zinnen: ['neutraal', 'Eén. Dat is erger dan honderd. Bij honderd zinnen mag je er een missen.',
-      'Bij één ben je dan gewoon een man die verkeerd binnenkwam.', { 'Oefen hem op mij.': 'oefen', 'Zeg hem langzaam.': 'oefen' }],
+      'Bij één ben je dan gewoon een man die verkeerd binnenkwam.', {
+     'Oefen hem op mij.': 'oefen',
+      'Zeg hem langzaam.': ['oefen', 'Langzaam. Goed. Met een pauze. In die pauze zit mijn hele opleiding.'] }],
     snor: ['verdrietig', 'In mijn tas. Hij viel er gisteren af in de soep van de graaf. En die graaf at door. Vakman.', {
-     'Doe hem er nu alvast op.': 'eindsnor', 'Neem een tube lijm mee.': 'eindsnor' }],
+     'Doe hem er nu alvast op.': 'eindsnor',
+      'Neem een tube lijm mee.': ['eindsnor', 'Lijm! Ik wist dat ik iets vergat. Dan maar met jam. Er is altijd jam, bij een graaf.'] }],
     oefen: ['neutraal', '"Mevrouw. Uw paard is terug. … Maar uw man niet."', {
      'O nee! Mijn man!': 'eindraak', 'Kippenvel. Zo houden.': 'eindraak' }],
     eindsnor: ['blij', 'Goed idee, dan went hij. Zit hij recht? Laat maar, geen tijd! Ik ga!',
@@ -94,10 +103,12 @@ export default [
      'Uitdelen, daar ter plekke.': 'meer', 'Invriezen.': 'blij' }],
     meer: ['verbaasd',
       'Er wonen er daar veertien. Veertien! Dan heb ik er ineens te weinig. Maar er was ook nog brood. En ik heb vijf pakken stoofpeer.', {
-     'Dan is het gewoon een diner.': 'eindveertien', 'Jij hebt dit onbewust gepland.': 'eindveertien' }],
+     'Dan is het gewoon een diner.': 'eindveertien',
+      'Jij hebt dit onbewust gepland.': ['eindveertien', 'Mijn zus zegt dat ik ook onbewust drie kinderen heb gekregen.'] }],
     blij: ['neutraal', 'Hij gaat zeggen dat hij droog is. Dat zegt hij elk jaar, van de kalkoen.',
       'Ik heb er dit keer extra jus bij. Laat hem het maar zeggen.', {
-     'Dan weet je dat hij er is.': 'eindjus', 'En dan krijgt hij de jus.': 'eindjus' }],
+     'Dan weet je dat hij er is.': 'eindjus',
+      'En dan krijgt hij de jus.': ['eindjus', 'Dan zegt hij: zie je wel. Dat is zijn manier van dank je.'] }],
     eindlucht: ['blij', 'Proost dan maar, met een lucht van kalkoen. Pas goed op jezelf.',
       { weerzien: 'Jij was er met kerst! Ik had toen een kalkoen op schoot. Nu alleen een krant. Veel minder warm.' }],
     eindpoot: ['blij', '… Vooruit. Nee, echt. Het is kerst. Hier, in een servetje. Ik zeg wel dat hij mank liep.',
@@ -117,18 +128,22 @@ export default [
     prijs: ['neutraal', 'Eén euro. Of vijftig cent als je ook zegt dat mijn kleedje mooi ligt.', {
      'Je kleedje ligt heel mooi.': 'mooi', 'Ik geef je twee euro.': 'twee' }],
     meer: ['blij', "Drie auto's, een jurk van toen ik klein was, en mijn blokfluit.",
-      'Die moet echt weg, zei mijn vader. Hij wil er zelfs geld bij geven.', { 'Speel eens iets.': 'fluit', 'Hoeveel geld?': 'fluit' }],
+      'Die moet echt weg, zei mijn vader. Hij wil er zelfs geld bij geven.', {
+     'Speel eens iets.': 'fluit',
+      'Hoeveel geld?': ['fluit', 'Twee euro. Maar dan mag ik nooit meer een andere kopen. Luister eerst even.'] }],
     knipoog: ['blij', 'O ja! Een knipoogpaard! Dan is hij meer waard. Dan is hij nu één euro vijftig. Sorry, dat komt door jou.', {
-     'Dat is mijn eigen schuld.': 'eindpaard', 'Zo hoort handel te gaan.': 'eindpaard' }],
-    mooi: ['blij', 'Dank je! Dat zeg ik tegen iedereen, en ze doen het allemaal. Ik heb al elf complimenten en maar vier euro.', {
-     'Wat ga je kopen van dat geld?': 'sparen', 'Complimenten kun je niet uitgeven.': 'sparen' }],
+     'Dat is mijn eigen schuld.': ['eindpaard', 'Ja. Je moet niet knipogen in een winkel.'], 'Zo hoort handel te gaan.': 'eindpaard' }],
+    mooi: ['blij', 'Dank je! Dat zeg ik tegen iedereen, en ze doen het allemaal. Ik heb al zestien complimenten en maar vier euro.', {
+     'Wat ga je kopen van dat geld?': 'sparen',
+      'Complimenten kun je niet uitgeven.': ['sparen',
+        'Dat zei ik ook tegen die mevrouw! Toen gaf ze er nog een. Ik spaar eigenlijk ergens voor.'] }],
     twee: ['verbaasd', 'Dat is meer! Dat is de verkeerde kant op! Je moet afdingen, anders is het geen Koningsdag.', {
      'Oké. Vijfenzeventig cent.': 'eindpaard', 'En als ik gul wil zijn?': 'sparen' }],
     fluit: ['neutraal', 'Goed. … Tuut. Tuuuut. Tut. Dat was het Wilhelmus. Mijn vader is even naar de overkant gelopen.', {
      'Ik herkende het. Bijna.': 'eindfluit', 'Hier heb je een euro. Hou hem.': 'eindfluit' }],
     sparen: ['neutraal',
       'Voor een plek voor egels. Een echt huisje. Er zit er een bij ons onder de heg en die heeft alleen maar een bloempot.', {
-     'Dan doe ik er een euro bij.': 'eindegel', 'Hoe heet de egel?': 'eindegel' }],
+     'Dan doe ik er een euro bij.': ['eindegel', 'Echt?! Dan krijgt hij ook een raam.'], 'Hoe heet de egel?': 'eindegel' }],
     eindpaard: ['blij', 'Verkocht! Wil je een tasje? Dat kost twintig cent. Grapje. Tien.',
       { weerzien: 'Heb je het knipoogpaard al gemaakt? Ik heb het oog gevonden! Het zat in de blokfluit.' }],
     eindfluit: ['blij', 'Zie je, papa! Iemand wil dat ik hem hou! Ik ga door. Het volgende heet ook Tuut.',
@@ -137,10 +152,9 @@ export default [
       { weerzien: 'Prik woont in het huisje! Ik heb de hele nacht gewacht, tot half negen, en toen ging hij erin.' }],
   }),
 
-  gesprek('laatste-dienst', {
-    over: 'werk', titel: 'Na sluitingstijd van het café', leeftijd: ['jong', 'volwassen'], aard: ['nuchter', 'dromerig', 'grappig'],
-    als: { uur: [23, 5] },
-  }, {
+  gesprek('laatste-dienst',
+    { over: 'werk', titel: 'Na sluitingstijd van het café', leeftijd: ['jong',
+      'volwassen'], aard: ['nuchter', 'dromerig', 'grappig'], als: { uur: [23, 5] } }, {
     begin: ['neutraal', 'Mijn oren piepen nog. Hoor jij dat ook, of is dat van mij?', {
      'Dat is van jou.': 'cafe', 'Kom je van een feest?': 'cafe', 'Ik hoor alleen de nacht.': 'nacht' }],
     nacht: ['blij', 'Mooi. Daar wacht ik dus de hele avond op. Op iets wat niks zegt.', {
@@ -155,14 +169,15 @@ export default [
      'Lelystad?': 'lelystad', 'Aan wie vertel jij zelf dingen?': 'zelf' }],
     vertel: ['blij', 'Er kwam een man binnen met een taart. Zijn vaste tafel was bezet door een meisje dat zat te leren.',
       'Hij zei: blijf zitten, snij jij? Hij was jarig, hij was alleen gekomen.', {
-     'En toen?': 'taart', 'Je was erbij, hij was niet alleen.': 'taart' }],
+     'En toen?': 'taart', 'Je was erbij, hij was niet alleen.': ['taart', 'Dat zei dat meisje ook. En toen begon er iemand achterin.'] }],
     taart: ['blij',
       'Het hele café heeft gezongen. Met twee stemmen, zelfs. En dat meisje heeft hem scheikunde uitgelegd tot sluitingstijd.', {
      "Zo'n café moet nooit dicht.": 'eindcafe', 'Dat wil ik ook, op mijn verjaardag.': 'eindjarig' }],
     lelystad: ['neutraal', 'Op een parkeerplaats. Ze vroegen de weg. Hij heeft ze naar Almere gestuurd, zei hij, want daar zijn ze ruimer.',
-      { 'Beleefde buitenaardsen.': 'eindruimte', 'En jij zei hm?': 'eindruimte' }],
+      { 'Beleefde buitenaardsen.': 'eindruimte', 'En jij zei hm?': ['eindruimte', 'Natuurlijk. Het is een vol beroep, hm zeggen.'] }],
     zelf: ['neutraal', 'Goeie. … Aan de afwasmachine, denk ik. En nu dus aan jou. Vind je dat vervelend?', {
-     'Helemaal niet. Hm.': 'eindhm', 'Ik heb geen glas om te poetsen.': 'eindhm' }],
+     'Helemaal niet. Hm.': 'eindhm',
+      'Ik heb geen glas om te poetsen.': ['eindhm', 'Een glas is alleen voor je handen. Het zit in je wenkbrauwen.'] }],
     eindcafe: ['neutraal', 'Nee hè. Volgende maand praten we over de huur. Ik ga dit verhaal vertellen, als ze over cijfers beginnen.',
       { weerzien: 'Het café blijft open! De huisbaas kwam zelf kijken, op een dinsdag. Hij is nu ook vast.' }],
     eindjarig: ['blij', 'Dan kom je maar. Neem taart mee en ga aan een bezette tafel zitten. Dan komt het vanzelf goed.',
@@ -173,10 +188,9 @@ export default [
       { weerzien: 'Hm. Ken je me nog? Ik ben een keer naar een ander café gegaan, na het werk. Aan de goede kant van de bar.' }],
   }),
 
-  gesprek('vouwfiets', {
-    over: 'dagelijks', titel: 'De man met de vouwfiets', leeftijd: ['volwassen'], aard: ['kortaf', 'nuchter'],
-    als: { plek: ['trein', 'perron'] },
-  }, {
+  gesprek('vouwfiets',
+    { over: 'dagelijks', titel: 'De man met de vouwfiets', leeftijd: ['volwassen'], aard: ['kortaf',
+      'nuchter'], als: { plek: ['trein', 'perron'] } }, {
     begin: ['boos', 'Hij staat niet in de weg. Hij is opgevouwen. Kijk, je kunt erlangs.', {
      'Ik zei niks.': 'niks', 'Mijn been zit er anders wel klem.': 'klem', 'Handig ding.': 'handig' }],
     niks: ['neutraal', 'Je keek.', { 'Ik kijk overal naar.': 'kijken', 'Oké, een beetje.': 'klem' }],
@@ -186,22 +200,23 @@ export default [
       'Negentien tellen, open of dicht. Mijn record is dertien. Toen zat mijn duim ertussen, dus dat telt eigenlijk niet.', {
      'Laat zien!': 'zien', 'Doe je dat elke dag?': 'dag' }],
     kijken: ['neutraal', 'Hm. Dat zegt mijn zoon ook als ik iets vraag. Heb jij kinderen? Laat maar. Gaat me niks aan.', {
-     'Hoe oud is je zoon?': 'zoon', 'Vraag gerust.': 'zoon' }],
+     'Hoe oud is je zoon?': 'zoon', 'Vraag gerust.': ['zoon', 'Vragen! Ik vroeg niks. Nou. Ik heb er dus eentje.'] }],
     ruzie: ['neutraal', 'Dagelijks. Een vrouw noemde hem een wandelend wasrek. Ze had wel gevoel voor taal, moet ik zeggen.', {
-     'Dat had ik willen horen.': 'wasrek', 'En wat zei jij?': 'wasrek' }],
+     'Dat had ik willen horen.': 'wasrek',
+      'En wat zei jij?': ['wasrek', 'Daar heb ik in bed nog over liggen denken. Maar toen, op dat moment?'] }],
     dag: ['neutraal', 'Al negen jaar. Vier kilometer trappen, trein, zes kilometer trappen.',
       'En dan ben ik op kantoor en dan heb ik al iets gedaan vandaag.', {
      'Waarom niet met de auto?': 'zoon', 'Ook in de sneeuw?': 'eindsneeuw' }],
     zien: ['blij', 'Hier? Ga dan achteruit. Verder. … Klik, klak, zadel. Ha! Zeventien. En een half.', {
-     'Bravo!': 'eindrecord', 'Dat halfje kan eraf.': 'eindrecord' }],
+     'Bravo!': 'eindrecord', 'Dat halfje kan eraf.': ['eindrecord', 'Daar wordt aan gewerkt.'] }],
     zoon: ['neutraal', 'Tweeëntwintig. Wil niks van mij aannemen.',
       'En gisteren vroeg hij ineens of hij die oude vouwfiets mocht lenen. Ik zei: moet je zelf weten. Stom.', {
-     'Je was blij.': 'blij', 'Zeg het hem nog.': 'blij' }],
+     'Je was blij.': 'blij', 'Zeg het hem nog.': ['blij', 'Zeggen, zeggen. Ik heb zijn banden opgepompt. Dat is ook zeggen.'] }],
     blij: ['neutraal', 'Ja. Natuurlijk was ik blij. Dat zeg je dan toch niet? Zeg jij dat?', {
      'Ik probeer het wel.': 'eindzoon', 'Leer hem de negentien tellen.': 'eindleer' }],
     wasrek: ['blij',
       'Ik zei: mevrouw, dit is een fiets. En toen zei ze: dat zeggen ze allemaal. Ze zit nu elke dinsdag tegenover me. We knikken.', {
-     'Dat wordt nog wat.': 'eindknik', 'Knikken is een begin.': 'eindknik' }],
+     'Dat wordt nog wat.': ['eindknik', 'Wat bedoel je, wat? Niks wordt wat. … Denk je?'], 'Knikken is een begin.': 'eindknik' }],
     eindsneeuw: ['neutraal', 'Ook in de sneeuw. Dan loop ik ernaast. Dan is hij inderdaad een wasrek.',
       { weerzien: 'Hij staat niet in de… o, jij bent het. Ga zitten.' }],
     eindrecord: ['neutraal', 'Dat halfje is de zadelpen. Die moet in de olie. … Aardig dat je keek. Meen ik.',

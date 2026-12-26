@@ -2,7 +2,7 @@ import { gesprek } from '@/lib/gesprek/schrijf';
 
 /** Vragen en meningen die bij iedereen passen: niemand vertelt hier wie hij is, dus het kan ook na een ander gesprek. */
 export default [
-  gesprek('raam-of-gangpad', { over: 'treinen', titel: 'Raam of gangpad', los: true }, {
+  gesprek('raam-of-gangpad', { over: 'treinen', titel: 'Raam of gangpad', los: true, leeftijd: ['jong', 'volwassen', 'oud'] }, {
     begin: ['neutraal', 'Raam of gangpad? Denk er niet over na, zeg het gewoon.', {
      'Raam.': 'raam', 'Gangpad.': 'gangpad', 'Staan.': 'staan' }],
     raam: ['blij', 'Voor het uitzicht of om tegenaan te slapen? Dat zijn twee heel verschillende mensen.', {
@@ -15,9 +15,9 @@ export default [
       'Van de voorkant is iedereen netjes, maar vanuit de trein zie je de trampoline.', {
      'Ook achtertuinen.': 'eindtuin', 'Water.': 'eindwater' }],
     slapen: ['blij', 'Met je jas als kussen. En dan met een ribbel op je wang uitstappen, alsof je een brief bent geweest.', {
-     'En toch nét wakker worden op tijd.': 'eindslaap', 'Ik kwijl ook.': 'eindslaap' }],
+     'En toch nét wakker worden op tijd.': 'eindslaap', 'Ik kwijl ook.': ['eindslaap', 'Dat hoort. Droog slapen is oefenen.'] }],
     weg: ['neutraal', 'Snap ik. En dan zit er iemand aan het raam die eruit wil, en die zegt niks, maar gaat heel hard zijn tas inpakken.',
-      { 'Dat geritsel!': 'eindtas', 'Dat ben ik weleens.': 'eindtas' }],
+      { 'Dat geritsel!': 'eindtas', 'Dat ben ik weleens.': ['eindtas', 'O. Sorry. Je doet het vast heel ingetogen.'] }],
     benen: ['neutraal', 'Dan heb je recht op een klapstoeltje. Daar kun je ze uitstrekken tot er een kinderwagen komt.', {
      'Dan vouw ik ze weer op.': 'eindben', 'Voor kinderwagens ga ik altijd opzij.': 'eindben' }],
     eindtuin: ['blij', 'Eén keer zag ik een man in een opblaasbadje de krant lezen. In oktober. Daar denk ik nog steeds aan.',
@@ -79,7 +79,8 @@ export default [
     kwispel: ['blij', 'Dat woord doet het zelf! Als je het zegt, gaat er iets heen en weer. Ik weet niet wat, maar er gaat iets.', {
      'Bij mij ook.': 'eindkwis', 'En een lelijk woord?': 'lelijk' }],
     nooit: ['neutraal', 'Dan moet je er één dag op letten. Er zit er altijd een tussen die zomaar in je zak blijft zitten.', {
-     'Nu zit desalniettemin erin.': 'eindzak', 'Ik zal het proberen.': 'eindzak' }],
+     'Nu zit desalniettemin erin.': ['eindzak', 'En die gaat er niet meer uit ook. Vijf lettergrepen, met een deur erin.'],
+      'Ik zal het proberen.': 'eindzak' }],
     raar: ['blij',
       'Dat gebeurt altijd bij de derde keer! Dan valt de betekenis eruit en hou je alleen het geluid over. Net een sok zonder voet.', {
      'Pantoffel zonder voet.': 'eindpan', 'Maak het weer heel, alsjeblieft.': 'eindpan' }],
@@ -102,9 +103,9 @@ export default [
       'Maar als je nou een heel kleine superkracht mocht? Bijvoorbeeld dat je brood altijd goed valt.', {
      'Altijd de snelste rij kiezen.': 'rij', 'Nooit meer iets kwijt zijn.': 'kwijt', 'Wat is die van jou?': 'jij' }],
     jij: ['neutraal', 'Dat ik één tel lang weet wat een hond denkt. Eén tel. Meer kan ik denk ik niet aan.', {
-     'Hij denkt: worst.': 'hond', 'Dat zou alles veranderen.': 'hond' }],
+     'Hij denkt: worst.': 'hond', 'Dat zou alles veranderen.': ['hond', 'Het zou in elk geval het uitlaten langer maken.'] }],
     rij: ['verbaasd', 'Dat is niet klein! Dan win je per jaar een week. Wat ga je doen met die week?', {
-     'In een andere rij staan.': 'week', 'Slapen.': 'week' }],
+     'In een andere rij staan.': ['week', 'Vrijwillig! Er zijn dus mensen zoals jij. Dan sta je dus uit te rusten.'], 'Slapen.': 'week' }],
     kwijt: ['neutraal', 'Maar dan ook nooit meer die blijdschap van: ha, daar ben je! Is dat het waard?', {
      'Ja. Absoluut.': 'waard', 'Hm. Nee, eigenlijk niet.': 'waardniet' }],
     hond: ['blij', 'En stel dat het geen worst is. Stel dat hij denkt: jij ziet er moe uit. Dan sta je daar.', {
@@ -112,7 +113,7 @@ export default [
     week: ['blij', 'Dan krijg je dus een superkracht en je gebruikt hem om uit te rusten. Daar wordt nooit een film van gemaakt.', {
      'Ik zou die film kijken.': 'eindfilm', 'Half slapend.': 'eindfilm' }],
     waard: ['neutraal', 'Jij hebt vandaag nog iets gezocht. Dat hoor ik. Wat was het?', {
-     'Mijn oplader.': 'eindzoek', 'Dat zeg ik niet.': 'eindzoek' }],
+     'Mijn oplader.': 'eindzoek', 'Dat zeg ik niet.': ['eindzoek', 'Geheim. Oké. Dan is het iets met een sleutel, of een mens.'] }],
     waardniet: ['blij', 'Zie je! Ik vond laatst een tientje in een winterjas. Ik was rijker dan toen ik het verloor.', {
      'Dat is de beste winst die er is.': 'eindtien', 'Je moet expres geld verstoppen.': 'eindtien' }],
     eindhond: ['neutraal', 'Laten we aannemen dat het toch worst was. Dat is voor iedereen rustiger.',
@@ -136,13 +137,14 @@ export default [
     mij: ['blij', 'Jij? Jij bent iemand die doet alsof het toeval is. Maar er zit een plan achter. Klopt dat?', {
      'Er is geen plan.': 'geenplan', 'Hoe wist je dat?!': 'plan' }],
     oma: ['blij', "Meer naar links, jongen! En dan steekt er zo'n hand uit de rits, met een pepermuntje.", {
-     'Voor de moed.': 'eindoma', "Ik wil ook zo'n tas.": 'eindoma' }],
+     'Voor de moed.': 'eindoma', "Ik wil ook zo'n tas.": ['eindoma', 'Eerst een oma. De tas komt dan later vanzelf.'] }],
     was: ['blij', 'Naar zijn moeder dus. Schoon terug, en een bakje eten erbovenop. Dat is geen tas, dat is een regeling.', {
      'De beste regeling van Nederland.': 'eindwas', 'Tot zij ermee stopt.': 'eindwas' }],
     lief: ['neutraal', 'Dan staat er straks iemand op hem te wachten die doet alsof ze net aankomt. Terwijl ze er al een half uur is.', {
      'En allebei zeggen ze: jij ook net?': 'eindlief', 'Ik hoop het voor ze.': 'eindlief' }],
     oven: ['verbaasd', 'Met een lasagne erin! O nee. Nu wil ik achter hem aan. Zullen we iets roepen?', {
-     'TWEEHONDERD GRADEN!': 'eindoven', 'Laat hem rennen. Hij redt het.': 'eindoven' }],
+     'TWEEHONDERD GRADEN!': 'eindoven',
+      'Laat hem rennen. Hij redt het.': ['eindoven', 'Je hebt gelijk. Als wij gaan roepen, zoekt hij eerst naar wie er riep.'] }],
     geenplan: ['neutraal',
       'Dat zegt iemand met een plan. Maar goed. Dan geef ik je er een: je gaat ergens koffiedrinken waar je nog nooit bent geweest.', {
      'Aangenomen.': 'eindplan', 'En jij dan?': 'eindplan' }],
@@ -162,10 +164,9 @@ export default [
       { weerzien: 'Is het gelukt, het plan? Niet vertellen. Alleen knikken. … Mooi.' }],
   }),
 
-  gesprek('twee-waar-een-gelogen', {
-    over: 'ontmoeting', titel: 'Twee keer waar, één keer gelogen', los: true, leeftijd: ['jong', 'volwassen', 'oud'],
-    aard: ['uitbundig', 'grappig', 'vriendelijk', 'nuchter'],
-  }, {
+  gesprek('twee-waar-een-gelogen',
+    { over: 'ontmoeting', titel: 'Twee keer waar, één keer gelogen', los: true, leeftijd: ['jong',
+      'volwassen', 'oud'], aard: ['uitbundig', 'grappig', 'vriendelijk', 'nuchter'] }, {
     begin: ['blij', 'Drie zinnen, één is gelogen. Eén: een octopus heeft drie harten.',
       'Twee: een struisvogel steekt zijn kop in het zand. Drie: honing kan heel oud worden.', {
      'Eén is gelogen.': 'octopus', 'Twee is gelogen.': 'struis', 'Drie is gelogen.': 'honing' }],
@@ -176,10 +177,11 @@ export default [
     honing: ['neutraal', 'Nee hoor. Ze hebben potten gevonden in oude graven, duizenden jaren oud. Goed afgesloten bederft het bijna niet.',
       { 'Wie durfde die te proeven?': 'proef', 'Dan was het de struisvogel!': 'struis' }],
     hart: ['neutraal', 'Dan is een gebroken hart wel minder erg. Je hebt er nog twee.', {
-     'Of het is drie keer zo erg.': 'eindhart', 'Reservehart. Goed idee.': 'eindhart' }],
+     'Of het is drie keer zo erg.': 'eindhart', 'Reservehart. Goed idee.': ['eindhart', 'Voor zondags.'] }],
     naam: ['neutraal',
       'En hij weet het zelf niet. Er is ergens een vogel die gewoon zijn eieren keert, en wij zeggen: kijk, die durft niet.', {
-     'Voortaan neem ik het voor hem op.': 'eindstruis', 'Ik ken mensen bij wie dat ook zo is.': 'eindstruis' }],
+     'Voortaan neem ik het voor hem op.': 'eindstruis',
+      'Ik ken mensen bij wie dat ook zo is.': ['eindstruis', 'Ja. Die staan ook heel stil, en ondertussen ligt er van alles onder.'] }],
     jouw: ['blij', 'Ja! Kom op. Drie zinnen. En kijk me aan, want dan zie ik het.', {
      'Ik lust geen kaas, ik kan jongleren, ik ben ooit gebeten door een gans.': 'gans', 'Ik weet er zo snel geen.': 'geen' }],
     proef: ['neutraal', 'Dat vraag ik me dus ook altijd af. Er is altijd iemand die zegt: ik hou het lepeltje wel even vast.', {
@@ -213,13 +215,16 @@ export default [
     ander: ['blij', 'Kom maar op. Alles mag. Het mag ook overbodig zijn, juist graag.', {
      'Een vork die zegt dat het nog te heet is.': 'vork', 'Sokken die elkaar terugvinden.': 'sok' }],
     vork: ['blij', 'HEET! Zegt hij dan, hardop, in een restaurant. En dan kijkt iedereen naar jou. Kan hij ook fluisteren?', {
-     'In de luxe uitvoering.': 'eindvork', 'Hij blaast zelf.': 'eindvork' }],
+     'In de luxe uitvoering.': 'eindvork',
+      'Hij blaast zelf.': ['eindvork', 'Kijk, dan kun je dus ook gewoon zelf blazen. Maar nee. We gaan door.'] }],
     sok: ['neutraal', 'Met een piepje? Of dat ze in de nacht naar elkaar toe kruipen? Dat laatste vind ik eng en mooi.', {
-     'Kruipen.': 'eindsok', 'Een piepje, alsjeblieft.': 'eindsok' }],
+     'Kruipen.': 'eindsok',
+      'Een piepje, alsjeblieft.': ['eindsok', 'Dan ligt er straks een la vol te piepen. Dat lijkt me het ergste geluid van de wereld.'] }],
     geld: ['neutraal', 'Niks, denk ik. De beste uitvindingen zijn niet eens van iemand. De knoop. De emmer. Wie heeft de emmer bedacht?', {
      'Iemand met natte handen.': 'emmer', 'Daar moet een standbeeld van komen.': 'emmer' }],
     nicht: ['blij', 'Elke familie heeft er een. Zij maakt ook altijd de printer. En niemand vraagt ooit of ze daar zin in heeft.', {
-     'Die nicht ben ik.': 'eindnicht', 'Op alle nichten.': 'eindnicht' }],
+     'Die nicht ben ik.': 'eindnicht',
+      'Op alle nichten.': ['eindnicht', 'Er is er in elke familie een. Meestal zit ze onder een bureau.'] }],
     emmer: ['neutraal', 'En de dag erna liep iedereen ermee en zei: hoe deden we dit hiervoor? En iemand zei: heel vaak lopen.', {
      'Vooruitgang.': 'eindemmer', 'Misschien ontbreekt er nu ook zoiets.': 'eindemmer' }],
     eindvork: ['blij', 'Met een klein ventilatortje in het steeltje. Ik zie het voor me. Niemand heeft het nodig en iedereen wil het.',

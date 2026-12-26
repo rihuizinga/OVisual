@@ -1,7 +1,7 @@
 import type { Gesprek, LosseZin, Uitwisseling } from '@/lib/gesprek';
 
 /** Inhoud van de gesprekken. Elk bestand in `verhalen/` is een eigen pakketje dat pas geladen wordt als het nodig is. */
-const BESTANDEN = import.meta.glob<Gesprek[]>('./verhalen/*.ts', { import: 'default' });
+const BESTANDEN = import.meta.glob<Gesprek[]>('./verhalen/**/*.ts', { import: 'default' });
 
 const naam = (pad: string) => pad.replace(/^.*\/(.+)\.ts$/, '$1');
 

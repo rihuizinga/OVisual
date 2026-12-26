@@ -1,11 +1,16 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { bezwaren, eindes, geenVariaties, kortste, langste, zinnenVan } from './keuring';
 import { laadGesprekken, laadLosseZinnen, laadUitwisselingen } from '.';
-import { past, type Gesprek, type LosseZin, type Uitwisseling, type Voorwaarden } from '@/lib/gesprek';
+import {
+  ONDERWERPEN, antwoord, begin, leegGeheugen, maakPersoon, onderbreek, onthoud, past, kiesGesprek, stop,
+  type Gesprek, type LosseZin, type Stand, type Uitwisseling, type Voorwaarden,
+} from '@/lib/gesprek';
 import { voorbeeld } from './voorbeeld';
 
-const HOOGSTENS_GELIJK = 0.05;
-const MINSTENS = 29;
+const HOOGSTENS_GELIJK = 0.02;
+const MINSTENS = 100;
+/** Hoogstens dit deel van de keuzes mag er niets toe doen: elk antwoord dezelfde reactie. */
+const HOOGSTENS_ZONDER_GEVOLG = 0.1;
 
 let gesprekken: Gesprek[];
 let uitwisselingen: readonly Uitwisseling[];
@@ -17,6 +22,17 @@ beforeAll(async () => {
 /** Een plek, tijd en weer waarbij aan alles is voldaan; bewijst dat een voorwaarde kan. */
 const kan = (als?: Voorwaarden) => past(als, voorbeeld(als), als?.na ? [als.na] : []);
 
+/** Elke knoop die je met echte antwoorden kunt bereiken, op de eindes na. */
+function alleStanden(start: Stand): Stand[] {
+  const gezien = new Map([[start.knoop, start]]);
+  for (const stand of gezien.values()) {
+    stand.keuzes.map((_, nummer) => antwoord(stand, nummer)).forEach((naar) => {
+      if (!naar.klaar && !gezien.has(naar.knoop)) gezien.set(naar.knoop, naar);
+    });
+  }
+  return [...gezien.values()];
+}
+
 describe('gesprekken', () => {
   it('zijn er genoeg, met een eigen id en titel', () => {
     expect(gesprekken.length).toBeGreaterThanOrEqual(MINSTENS);
@@ -25,7 +41,7 @@ describe('gesprekken', () => {
   });
 
   it('gaan samen over alle onderwerpen', () => {
-    expect(new Set(gesprekken.map(({ over }) => over))).not.toContain(undefined);
+    expect(new Set(gesprekken.map(({ over }) => over))).toEqual(new Set(ONDERWERPEN));
   });
 
   it('hebben geen losse eindjes, onbekende gegevens of te lange zinnen', () => {
@@ -47,6 +63,30 @@ describe('gesprekken', () => {
   it('zijn geen variaties op elkaar', () => {
     const paren = geenVariaties(gesprekken);
     expect(paren[0]!.gelijk, `${paren[0]!.a} en ${paren[0]!.b}`).toBeLessThan(HOOGSTENS_GELIJK);
+  });
+
+  it('reageren op wat je zegt', () => {
+    const keuzes = gesprekken.flatMap(({ knopen }) => Object.values(knopen)).map((knoop) => knoop.keuzes)
+      .filter(({ length }) => length > 0);
+    const zonder = keuzes.filter((lijst) => new Set(lijst.map(({ naar, reactie }) => `${naar}|${reactie}`)).size === 1);
+    expect(zonder.length / keuzes.length).toBeLessThan(HOOGSTENS_ZONDER_GEVOLG);
+  });
+
+  it('kun je overal afbreken en daarna hervatten', () => {
+    for (const deel of gesprekken) {
+      const nu = voorbeeld(deel.als);
+      const persoon = maakPersoon(1);
+      const vorige = { gesprek: deel.als?.na ?? '', knoop: 'begin', klaar: true, gezegd: [], afgerond: [deel.als?.na ?? ''], wanneer: 0 };
+      const eerder = { ...leegGeheugen(), mensen: { [persoon.id]: vorige } };
+      for (const stand of alleStanden(begin({ soort: 'gesprek', gesprek: deel, vanaf: 'begin', inleiding: [] }, nu, persoon))) {
+        for (const klaar of [onderbreek(stand), stop(stand)]) {
+          expect(klaar).toMatchObject({ knoop: stand.knoop, keuzes: [] });
+          expect(klaar.bellen).toHaveLength(1);
+        }
+        const verder = kiesGesprek([deel], nu, persoon, onthoud(eerder, onderbreek(stand)));
+        expect(verder, `${deel.id}/${stand.knoop}`).toMatchObject({ soort: 'gesprek', gesprek: { id: deel.id }, vanaf: stand.knoop });
+      }
+    }
   });
 
   it('zeggen geen zin twee keer', () => {

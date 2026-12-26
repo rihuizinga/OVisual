@@ -19,17 +19,17 @@ export default [
      'Dan moet je delen met de hond.': 'eindhond', 'En zonder pet en hond?': 'verzoek' }],
     verzoek: ['neutraal',
       'Altijd dezelfde vijf liedjes. Maar soms speel ik er stiekem een van mezelf tussendoor. Dan kijk ik wie er blijft staan.', {
-     'En wie blijft er staan?': 'blijft', 'Mag ik dat horen?': 'blijft' }],
+     'En wie blijft er staan?': 'blijft', 'Mag ik dat horen?': ['blijft', 'Straks. Eerst moet mijn hand warm worden.'] }],
     blijft: ['neutraal', 'Peuters. Die weten nog niet wat ze mooi moeten vinden.',
       'En één keer een postbode. Die is er te laat door gekomen, een hele wijk lang.', {
      'Dat is beter dan zes euro veertig.': 'eindpost', 'Waarom speel je dat niet vaker?': 'vaker' }],
     vaker: ['verdrietig',
       'Als ze doorlopen bij Parijs, dan lopen ze door bij Parijs. Als ze doorlopen bij dat ene, dan lopen ze door bij mij.', {
-     'Ik zou blijven staan.': 'eindspeel', 'Peuters liegen niet.': 'eindspeel' }],
+     'Ik zou blijven staan.': 'eindspeel', 'Peuters liegen niet.': ['eindspeel', 'Dat is waar. Een peuter klapt nooit uit beleefdheid.'] }],
     kies: ['neutraal', 'Ik durf niet. Voor vierduizend man spelen: prima. Eén man met een lampje: nee.', {
      'Neem de accordeon mee.': 'eindtand', 'Vierduizend man?': 'vaker' }],
     jas: ['blij', 'Allemaal op één jas. Eenenzestig nu. Mijn dochter zegt dat ik eruitzie als een lift.', {
-     'Ik vind dat een compliment.': 'eindjas', 'Heb je er plek voor nog een?': 'eindjas' }],
+     'Ik vind dat een compliment.': 'eindjas', 'Heb je er plek voor nog een?': ['eindjas', 'Altijd. Desnoods neem ik een langere jas.'] }],
     eindhond: ['blij', 'Heb ik gedaan. Worst. Hij vond het een eerlijke verdeling.',
       { weerzien: 'Ik heb nu zelf een hond! Hij jankt bij alles in mineur. We zijn samen een duo.' }],
     eindpost: ['blij', 'Zo heb ik het ook in mijn hoofd opgeslagen. Zes veertig plus een postbode.',
@@ -51,11 +51,14 @@ export default [
      'Kan dat, zomaar tenor worden?': 'tenor', 'Hoe is dat, in je eentje laag?': 'alleen' }],
     stuk: ['neutraal',
       'Mijn partij. Zonder de rest is het vooral: mmm. Achttien maten één noot. Mijn vrouw dacht dat de koelkast stuk was.', {
-     'En met de rest erbij?': 'alleen', 'Achttien maten! Verveelt dat niet?': 'alleen' }],
+     'En met de rest erbij?': 'alleen',
+      'Achttien maten! Verveelt dat niet?': ['alleen', 'Nee joh. Je hoort de rest op jou steunen. Al merken ze dat zelf niet.'] }],
     tenor: ['boos', 'Hij kon het nooit goed laag. Hij deed alsof. Hij bewoog zijn mond! Ik stond ernaast, ik hoor zoiets.', {
      'Heb je het verklapt?': 'verklapt', 'Dus eigenlijk zong jij al die tijd alleen.': 'alleen' }],
     alleen: ['neutraal', 'Niemand komt na afloop zeggen: wat een mooie bas. Maar ik was een keer ziek.',
-      'Toen zei de dirigent: het was alsof de vloer weg was.', { 'Jij bent de vloer.': 'vloer', 'Zei ze dat tegen je?': 'vloer' }],
+      'Toen zei de dirigent: het was alsof de vloer weg was.', {
+     'Jij bent de vloer.': 'vloer',
+      'Zei ze dat tegen je?': ['vloer', 'Tegen iedereen. Met mij erbij. Ik wist niet waar ik kijken moest.'] }],
     verklapt: ['neutraal', 'Nee. Ik heb harder gezongen. Dat is ook een manier om iemand te helpen.', {
      'Dat is netjes van je.': 'vloer', 'Weet hij dat?': 'eindtenor' }],
     vloer: ['verdrietig', 'Volgende week hebben we een uitvoering, en er is een stukje solo. Vier maten. Nooit gehad, in negentien jaar.', {
@@ -64,7 +67,8 @@ export default [
       'Ik sta altijd achteraan. Daar zie je niemand en niemand ziet jou. Nu moet ik een stap naar voren. Letterlijk, één stap.', {
      'De stap is het moeilijkste.': 'eindstap', 'Zing het naar één iemand.': 'eindiemand' }],
     horen: ['verbaasd', 'Hier? Nu? Nou. Heel zacht dan. Mmm — en de nacht was stil… Zo ongeveer.', {
-     'Kippenvel. Echt.': 'eindkip', 'Eén keer nog, iets harder.': 'eindkip' }],
+     'Kippenvel. Echt.': 'eindkip',
+      'Eén keer nog, iets harder.': ['eindkip', 'Harder? Dan gaat die koffieautomaat meetrillen. Dat gebeurt, hoor.'] }],
     eindtenor: ['neutraal', 'Hij stuurt me elk jaar een fles wijn. Zonder kaartje. Dus ja, ik denk het wel.',
       { weerzien: 'Hij wil terug naar de bassen! Ik heb gezegd: alleen als je echt zingt.' }],
     eindstap: ['blij', 'Eén stap. Ik ga thuis oefenen in de gang. Mijn vrouw moet dan maar even denken dat de koelkast loopt.',
@@ -85,18 +89,20 @@ export default [
       'En één man vroeg of het een heel grote gitaar was of dat ik zo klein ben.', {
      'Goede vraag, eigenlijk.': 'klein', 'Heeft hij een eigen naam?': 'naam' }],
     klein: ['blij', 'Een meter zesenvijftig. Als ik erachter sta, zie je twee handen en een kapsel. Mijn moeder klapt voor het kapsel.', {
-     'Waarom koos je dan dit?': 'waarom', 'Zit er een krukje bij?': 'waarom' }],
+     'Waarom koos je dan dit?': 'waarom',
+      'Zit er een krukje bij?': ['waarom', 'Een kruk, ja. Dan zie je ook een kin. Maar het begon dus ooit staand.'] }],
     fluit: ['boos', 'Zie je! Je kon het niet laten.', { 'Sorry. Hij keek me aan.': 'naam', 'Waarom dan geen fluit?': 'waarom' }],
     naam: ['blij', 'Rob. Je moet Rob vastzetten in de trein, anders valt hij op mensen. Hij heeft al eens een wethouder geraakt.', {
      'Was die boos?': 'wethouder', 'Waarom juist Rob?': 'eindrob' }],
     waarom: ['neutraal', 'Op de muziekschool mocht je alles proberen.',
       'Ik streek één keer over die dikke snaar en ik voelde het in mijn knieën. Dat doet een fluit niet.', {
-     'In je knieën!': 'knieen', 'Voel je dat nog steeds?': 'knieen' }],
+     'In je knieën!': 'knieen', 'Voel je dat nog steeds?': ['knieen', 'Voel je het jouwe weleens, bij muziek? Dan weet je het.'] }],
     wethouder: ['blij',
       'Hij zei: is dit van cultuur of van verkeer? We hebben daarna een optreden gekregen. Op een parkeergarage. In maart.', {
      'Rob is een netwerker.': 'eindrob', 'In maart, buiten?': 'eindmaart' }],
     knieen: ['neutraal', 'Elke keer. Je kunt je hand op de kast leggen, als je wilt, en dan tik ik een noot aan. Hier.', {
-     'O! Dat zoemt tot in mijn schouder.': 'eindvoel', 'Dat is gek. En fijn.': 'eindvoel' }],
+     'O! Dat zoemt tot in mijn schouder.': 'eindvoel',
+      'Dat is gek. En fijn.': ['eindvoel', 'Hè? Fijn, hè? Zeg het tegen niemand, anders wil iedereen.'] }],
     eindrob: ['blij', 'Omdat hij breed is, weinig zegt en altijd mee wil. Als je een Rob kent, snap je het.',
       { weerzien: 'Rob zegt hoi. Nou ja, hij zegt een lage e, maar ik vertaal.' }],
     eindmaart: ['neutraal', 'Met handschoenen zonder toppen. Eén bezoeker, en die zocht zijn auto. Hij is gebleven tot de toegift.',
@@ -116,7 +122,8 @@ export default [
      'Wat is er toen gebeurd?': 'jaar', 'Waar ben je bang voor?': 'nerveus' }],
     nerveus: ['neutraal', 'Dat ik de laatste ben.',
       "Dat ze de hekken al aan het opruimen zijn, en dat er dan zo'n jongen met een bezem zegt: goed bezig, mevrouw.", {
-     'Maar je bént dan goed bezig.': 'laatste', 'Er is altijd iemand de laatste.': 'laatste' }],
+     'Maar je bént dan goed bezig.': 'laatste',
+      'Er is altijd iemand de laatste.': ['laatste', 'Ja, en daar stelt iedereen zich wel iemand bij voor. En dan ben ik het.'] }],
     jaar: ['neutraal',
       'De huisarts tekende een grafiekje op een servet. Hier bent u, en hier wilt u niet heen. Dat servet hangt op mijn koelkast.', {
      'En toen ben je gaan rennen.': 'begin2', 'Heb je hem nog gesproken?': 'arts' }],
@@ -125,10 +132,11 @@ export default [
      'Wat vond de hond?': 'hond', 'Dan ben je nu ver gekomen.': 'laatste' }],
     arts: ['blij',
       'Hij loopt vandaag ook mee! En weet je wat het is? Hij is langzamer dan ik. Dat heb ik uitgezocht, stiekem, in de uitslagen.', {
-     'Haal hem in.': 'eindarts', 'Zwaai als je voorbijgaat.': 'eindarts' }],
+     'Haal hem in.': 'eindarts', 'Zwaai als je voorbijgaat.': ['eindarts', 'Zwaaien kost adem. Ik knik.'] }],
     hond: ['neutraal',
       'De eerste weken blafte hij. In mei stopte hij daarmee. In juli liep hij een stukje mee, achter het hek. Hij is mijn trainer.', {
-     'Neem hem mee op de medaille.': 'eindhond', 'Loop voor de hond.': 'eindhond' }],
+     'Neem hem mee op de medaille.': 'eindhond',
+      'Loop voor de hond.': ['eindhond', 'Voor de hond. Dat is ook een stuk beter dan voor je bloeddruk.'] }],
     laatste: ['neutraal',
       'Dat zegt mijn zoon ook. Die staat bij acht kilometer, met een sinaasappel. Want daar wordt het zwaar, heeft hij gelezen.', {
      'Dan moet je alleen tot aan je zoon.': 'eindzoon', 'Lief. Vergeet hem niet te knuffelen.': 'eindzoon' }],
@@ -143,7 +151,8 @@ export default [
   gesprek('keeper',
     { over: 'sport', titel: 'Een keeper na 11-0', leeftijd: ['jong', 'volwassen'], aard: ['kortaf', 'nuchter', 'grappig'] }, {
     begin: ['boos', 'Elf.', { 'Elf wat?': 'elf', 'Dat klinkt niet als elf goede dingen.': 'elf', 'Wil je erover praten?': 'praten' }],
-    praten: ['boos', 'Nee.', '… Elf nul. Zaalvoetbal. Raad eens wie er op doel stond.', { 'Jij?': 'elf', 'Een heel moe iemand.': 'elf' }],
+    praten: ['boos', 'Nee.', '… Elf nul. Zaalvoetbal. Raad eens wie er op doel stond.', {
+     'Jij?': ['elf', 'Zie je dat? Is het zo erg?'], 'Een heel moe iemand.': 'elf' }],
     elf: ['neutraal', 'Elf ballen erin. De twaalfde kreeg ik in mijn gezicht. Dat was mijn beste redding.', {
      'Waar was je verdediging?': 'verdediging', 'Doet het nog pijn?': 'gezicht' }],
     gezicht: ['neutraal', 'Alleen als ik lach. Dat kwam dus goed uit.', {
@@ -170,9 +179,9 @@ export default [
       { weerzien: 'Mo en ik trainen op dinsdag. We laten er nog steeds veel door, maar nu met techniek.' }],
   }),
 
-  gesprek('scheidsrechter', {
-    over: 'sport', titel: 'De scheidsrechter van zaterdag', leeftijd: ['volwassen', 'oud'], aard: ['kortaf', 'nuchter', 'vriendelijk'],
-  }, {
+  gesprek('scheidsrechter',
+    { over: 'sport', titel: 'De scheidsrechter van zaterdag', leeftijd: ['volwassen',
+      'oud'], aard: ['kortaf', 'nuchter', 'vriendelijk'] }, {
     begin: ['neutraal', 'Vraag maar niks. Ik heb vandaag al genoeg gehoord dat ik een bril nodig heb.', {
      'Van wie?': 'wie', 'Heb je er een nodig dan?': 'bril', 'Scheidsrechter?': 'wie' }],
     bril: ['blij', 'Ik draag lenzen! Dat heb ik ook gezegd. Toen vroeg een vader of ze er wel in zaten.', {
@@ -181,11 +190,11 @@ export default [
       'De ouders kunnen het je per minuut vertellen.', { 'Wat riepen ze?': 'ouders', 'Waarom blijf je dit doen?': 'waarom' }],
     ouders: ['neutraal',
       'Een man riep: weet jij wel wie ik ben? En toen zei zijn dochtertje, midden op het veld: dat is mijn papa, die is altijd zo.', {
-     'En toen?': 'stil', 'Goed kind.': 'stil' }],
+     'En toen?': 'stil', 'Goed kind.': ['stil', 'Ze is zes. Ik neem haar voortaan elke week mee, als versterking.'] }],
     stil: ['blij', 'Doodstil. Je hoorde een ouder zijn klapstoel inklappen. Dat meisje pakte de bal en vroeg: mag ik nu ingooien?', {
      'Zij moet scheidsrechter worden.': 'eindmeis', 'Heb je de vader nog gesproken?': 'eindvader' }],
     fout: ['verdrietig', 'Eerlijk? Nee. Ik zat fout. Ik zag het een seconde later. En dan heb je al gefloten.', {
-     'Wat doe je dan?': 'toegeven', 'Dat gebeurt iedereen.': 'toegeven' }],
+     'Wat doe je dan?': 'toegeven', 'Dat gebeurt iedereen.': ['toegeven', 'Dat zeggen ze niet, langs de lijn. Die zeggen iets anders.'] }],
     toegeven: ['neutraal', 'Ik heb het in de rust tegen dat jochie gezegd. Sorry, die was goed, ik zat ernaast.',
       'Hij dacht na en zei: ik mis er ook weleens een.', { 'Dat is groter dan die goal.': 'eindjoch', 'En de zijlijn?': 'eindvader' }],
     waarom: ['neutraal', 'Omdat er anders niet gespeeld wordt. Zo simpel is het.',
@@ -217,14 +226,17 @@ export default [
      'Dat is een goede reden.': 'partner', 'En hoe voelde de eerste les?': 'eerste' }],
     eerste: ['verdrietig', 'Eng. Er legt een vreemde een hand op je rug, en je vergeet hoe je moet ademen.',
       'En na tien minuten denk je alleen nog: links, links!', {
-     'En toen was het gewoon dansen.': 'partner', 'Ging je de week erna weer?': 'partner' }],
+     'En toen was het gewoon dansen.': 'partner',
+      'Ging je de week erna weer?': ['partner', 'Ja. En de week daarna. Ik heb zelfs schoenen.'] }],
     partner: ['neutraal',
       'Je wisselt steeds. Er is een meneer, Gerard, die leidt heel zacht. Je merkt pas dat je draait als je al om bent.', {
      'Je kijkt er blij bij.': 'gerard', 'En wie leidt er slecht?': 'slecht' }],
     slecht: ['blij', 'Ik. Ik mocht het proberen en ik heb een notaris in een klimrek gedanst.', {
-     'Lekker doen, met die notaris.': 'eindrek', 'Bood hij een schikking aan?': 'eindrek' }],
+     'Lekker doen, met die notaris.': 'eindrek',
+      'Bood hij een schikking aan?': ['eindrek', 'Een schikking! Nee. Hij pakte zijn bril van de grond.'] }],
     gerard: ['verbaasd', 'Doe ik dat? Nee joh. Het is gewoon een heel goede leider. Hij heeft ook nette schoenen.', {
-     'Nette schoenen, ja.': 'eindger', 'Vraag hem voor een kop thee.': 'eindger' }],
+     'Nette schoenen, ja.': 'eindger',
+      'Vraag hem voor een kop thee.': ['eindger', 'Zomaar? En als hij nou nee zegt? Dan moet ik nog wel met hem dansen, volgende week.'] }],
     stap: ['blij', '… en sluit! Hé! Dat was hem! Zag je dat? Dat was een hele echte.', { 'Nog een keer.': 'eindstap', 'Olé.': 'eindstap' }],
     eindrek: ['blij', "Hij zei dat hij in dertig jaar niet zo'n avontuurlijke dinsdag had gehad. Dat is een compliment, bij notarissen.",
       { weerzien: 'De notaris wil alleen nog met mij dansen. Het klimrek is verplaatst, voor de zekerheid.' }],
@@ -248,14 +260,16 @@ export default [
       'Tussen vier en vijf. En op een oefenset met rubber. Maar de bastrom gaat door de vloer, die trekt zich nergens iets van aan.', {
      'Leg er iets onder.': 'mat', 'En de buren?': 'briefje' }],
     briefje: ['neutraal', 'Mevrouw De Wit, van beneden. Achtentachtig. Ik durf al een week niet met de lift, want zij gebruikt de lift.', {
-     'Ga gewoon bij haar langs.': 'langs', 'Een week lang de trap?': 'langs' }],
+     'Ga gewoon bij haar langs.': 'langs',
+      'Een week lang de trap?': ['langs', 'Vijf hoog. Ik krijg er goede kuiten van. Maar langsgaan…'] }],
     mat: ['blij', 'Tennisballen! Die leg je onder een plank, en daar zet je alles op. Ik heb er al zestig. Van de tennisclub, ze zijn op.',
       { 'Dat is geniaal.': 'eindbal', 'Vertel dat aan je buurvrouw.': 'langs' }],
     langs: ['neutraal', 'En dan? Sorry dat ik besta, maar dan met een ritme?', {
      'Vraag wat haar het meest stoort.': 'vraag', 'Neem een plant mee.': 'eindplant' }],
     vraag: ['verbaasd',
       'Daar had ik nog helemaal niet aan gedacht. Misschien is het alleen dat ene stuk. Dat stuk stoort mij ook, eigenlijk.', {
-     'Laat haar kiezen wat je oefent.': 'eindkies', 'Misschien houdt ze van jazz.': 'eindkies' }],
+     'Laat haar kiezen wat je oefent.': 'eindkies',
+      'Misschien houdt ze van jazz.': ['eindkies', 'Jazz, ja. En ik speel dus geen jazz. Ik speel waar jazz voor vlucht.'] }],
     eindbal: ['blij', 'Als het werkt, bouw ik er een voor iedereen. Een heel land op tennisballen. Stel je voor.',
       { weerzien: 'De tennisballen werken! Alleen stuitert mijn kruk nu mee. Ik drum een beetje op zee.' }],
     eindplant: ['blij', 'Een rustige plant. Een varen. Een varen zegt: ik kom in vrede.',

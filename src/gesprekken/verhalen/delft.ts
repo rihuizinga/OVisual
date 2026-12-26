@@ -2,10 +2,9 @@ import { gesprek } from '@/lib/gesprek/schrijf';
 
 /** Mensen in en over Delft. Wat hier over de stad staat, klopt. */
 export default [
-  gesprek('molen-op-tunnel', {
-    over: 'delft', titel: 'De molen boven de tunnel', leeftijd: ['oud', 'volwassen'], aard: ['nuchter', 'uitbundig', 'grappig'],
-    als: { station: ['DT'] },
-  }, {
+  gesprek('molen-op-tunnel',
+    { over: 'delft', titel: 'De molen boven de tunnel', leeftijd: ['oud',
+      'volwassen'], aard: ['nuchter', 'uitbundig', 'grappig'], als: { station: ['DT'] } }, {
     begin: ['blij', 'Wist je dat er vlak bij dit station een molen staat die ze een meter hebben opgetild? Met alles erop en eraan.', {
      'Een hele molen? Waarom?': 'waarom', 'Dat geloof ik niet.': 'geloof', 'Waaide het niet genoeg?': 'waait' }],
     geloof: ['neutraal', 'Molen De Roos. Zoek maar op. Ik heb het met eigen ogen gezien, en ik was mijn bril niet vergeten.', {
@@ -20,14 +19,16 @@ export default [
      'En, nog barsten?': 'barst', 'Heb je er lang staan kijken?': 'kijken' }],
     viaduct: ['neutraal',
       'Dertig jaar. Elke trein, en de kopjes in de kast rinkelden. Je ging praten in stukjes. Tussen twee treinen door.', {
-     'Wat deed je toen het stopte?': 'stil', 'Werd je er gek van?': 'stil' }],
+     'Wat deed je toen het stopte?': 'stil',
+      'Werd je er gek van?': ['stil', 'Gek niet. Je werd er kort van. Korte zinnen, kort lontje.'] }],
     stil: ['verbaasd', 'De eerste nacht werd ik wakker. Van niks! Mijn man ook. Lagen we daar, om half een, te luisteren naar geen trein.',
       { 'Mis je hem?': 'eindstil', 'Dan kun je eindelijk een zin afmaken.': 'eindzin' }],
     kijken: ['blij',
       'Iedere dag een uur. Er stond een heel groepje mannen met de handen op de rug. Ik ben er de enige vrouw geworden. Erelid.', {
-     "Wat deed zo'n club?": 'eindclub', 'Handen ook op de rug?': 'eindclub' }],
+     "Wat deed zo'n club?": 'eindclub',
+      'Handen ook op de rug?': ['eindclub', 'Op de rug, ja. Er was er één die ze in zijn zakken had, maar die kwam uit Rotterdam.'] }],
     barst: ['blij', 'Geen barst. Hij maalt nog gewoon. Je kunt er meel kopen, en als je brood mislukt, ligt het dus aan jou.', {
-     'Ik ga erheen.': 'eindmeel', 'Dat risico neem ik.': 'eindmeel' }],
+     'Ik ga erheen.': 'eindmeel', 'Dat risico neem ik.': ['eindmeel', 'Dat zei mijn man ook. Wij hebben toen drie weken pap gegeten.'] }],
     eindstil: ['neutraal', 'Soms. Dan zet ik een kopje tegen een ander kopje aan. Even maar.',
       { weerzien: 'Mijn kleinzoon heeft een oude treinopname gevonden. Kopjes in de kast en al. Ik sliep als een roos.' }],
     eindzin: ['blij', 'Precies, en toen bleek dat hij al die jaren niks te zeggen had. Grapje. Hij kan er wel om lachen.',
@@ -54,7 +55,9 @@ export default [
      'Dan is het toch juist mooi?': 'fout', 'Wat was je mooiste storm?': 'liever' }],
     fout: ['neutraal',
       'Mijn eerste molen had vijf wieken. Ik zag het pas toen hij eruit kwam. Mijn baas zei niks. Hij zette hem in de kast.', {
-     'In welke kast?': 'kast', 'Vijf wieken. Dan maalt hij wel sneller.': 'kast' }],
+     'In welke kast?': 'kast',
+      'Vijf wieken. Dan maalt hij wel sneller.': ['kast',
+        'Dat zei ik ook! Hij vond het niet grappig. Pas in de auto, toen hoorde ik hem lachen.'] }],
     kast: ['blij',
       'De kast met fouten van iedereen. Een koe met de poten aan één kant. Een bruidspaar met de verkeerde naam. Daar gaan we lunchen.', {
      'Die kast wil ik zien.': 'eindkast', 'Heeft je baas er ook iets in staan?': 'eindbaas' }],
@@ -71,10 +74,9 @@ export default [
       { weerzien: 'Ik heb onze tegel gebakken. Je bent heel mooi blauw geworden. Alleen je neus is uitgelopen.' }],
   }),
 
-  gesprek('gids-verdwaald', {
-    over: 'delft', titel: 'Een gids zonder groep', leeftijd: ['jong', 'volwassen', 'oud'], aard: ['uitbundig', 'grappig', 'vriendelijk'],
-    als: { station: ['DT'], uur: [9, 18] },
-  }, {
+  gesprek('gids-verdwaald',
+    { over: 'delft', titel: 'Een gids zonder groep', leeftijd: ['jong',
+      'volwassen', 'oud'], aard: ['uitbundig', 'grappig', 'vriendelijk'], als: { station: ['DT'], uur: [9, 18] } }, {
     begin: ['verbaasd', 'Heb jij toevallig achttien mensen gezien met een sticker op hun jas? Nee? Echt niet één?', {
      'Ben je ze kwijt?': 'kwijt', 'Hoe raak je achttien mensen kwijt?': 'hoe', 'Eentje misschien.': 'eentje' }],
     eentje: ['blij', 'Die eentje is Ruben. Ruben raakt altijd kwijt. Hij is wel altijd het blijst van allemaal.', {
@@ -104,10 +106,9 @@ export default [
       { weerzien: 'Het onderdeel ijs zit nu vast in de rondleiding. Mijn baas denkt dat het geschiedenis is.' }],
   }),
 
-  gesprek('vermeer-zoeker', {
-    over: 'delft', titel: 'Zoeken naar een plek van Vermeer', leeftijd: ['volwassen', 'oud', 'jong'],
-    aard: ['dromerig', 'vriendelijk', 'verlegen'],
-  }, {
+  gesprek('vermeer-zoeker',
+    { over: 'delft', titel: 'Zoeken naar een plek van Vermeer', leeftijd: ['volwassen',
+      'oud', 'jong'], aard: ['dromerig', 'vriendelijk', 'verlegen'] }, {
     begin: ['neutraal/kijken', 'Ik ben op zoek naar een lichtvlek. Geel, op een dak, in Delft. Wel van ongeveer 1660.', {
      'Bedoel je een schilderij?': 'schilderij', 'Dan ben je wat laat.': 'laat', 'Waarom zoek je die?': 'waarom' }],
     laat: ['blij', 'Ruim driehonderdzestig jaar. Mijn vrouw zegt dat ik altijd al wat traag van start ga.', {
@@ -120,7 +121,8 @@ export default [
      'Is ze beter geworden?': 'beter', 'En nu ga jij kijken.': 'plek' }],
     beter: ['blij',
       'Ja. Ze is thuis, ze moppert op de tuin. Ze mag nog niet zo ver lopen. Dus ik ga vast vooruit en ik bel haar vanaf daar.', {
-     'Laat haar het licht horen.': 'eindbel', 'Wat ga je haar zeggen?': 'eindbel' }],
+     'Laat haar het licht horen.': ['eindbel', 'Horen? Hoe klinkt licht dan? … Nou ja, zij zou het wel weten.'],
+      'Wat ga je haar zeggen?': 'eindbel' }],
     plek: ['neutraal',
       'De kade is er nog, aan de zuidkant van de stad. De poorten zijn weg, het water ligt anders. Maar de torens kloppen. Eén vooral.', {
      'En het licht?': 'licht', 'Hoe lang ga je er staan?': 'lang' }],
@@ -147,7 +149,8 @@ export default [
      'Vertel op.': 'gaag', 'Ik ben slecht in nee zeggen.': 'zelf' }],
     gaag: ['neutraal',
       'Van der Gaag, bij Delft, rond 1845. Ze legden de spoorlijn naar Rotterdam aan en die moest precies over zijn laantje.', {
-     'En hij wilde niet?': 'laantje', 'Een laantje, meer niet?': 'laantje' }],
+     'En hij wilde niet?': 'laantje',
+      'Een laantje, meer niet?': ['laantje', 'Meer niet. Wat zand en twee sloten. Maar het was zijn zand.'] }],
     laantje: ['blij',
       'Hij vroeg er zo veel voor dat de spoorwegmaatschappij dacht: weet je wat, wij gaan er wel omheen. Met een hele trein.', {
      'Dat meen je niet.': 'bocht', 'En reden ze er echt omheen?': 'bocht' }],
@@ -157,7 +160,7 @@ export default [
     winnaar: ['neutraal', 'De bocht, vind ik. Een mens die op zijn laantje blijft staan, en een ander die zegt: dan rijden wij om.',
       'Niemand dood, iedereen boos.', { 'Zo zou je alles moeten oplossen.': 'eindoplos', "Heb jij ook zo'n laantje?": 'zelf' }],
     zelf: ['neutraal', 'Ik heb een zwager. Die wil al jaren mijn schuur gebruiken voor zijn boot. En ik zeg elke keer: misschien.', {
-     'Misschien is geen laantje.': 'bod', 'Zeg gewoon nee.': 'bod' }],
+     'Misschien is geen laantje.': 'bod', 'Zeg gewoon nee.': ['bod', 'Nee is zo kort. Daar kun je niet aan verdienen.'] }],
     bod: ['verbaasd', 'Ik kan natuurlijk een bedrag noemen. Een absurd bedrag. Een Van der Gaag-bedrag.', {
      'Doen. En hou je gezicht strak.': 'eindbod', 'En als hij ja zegt?': 'eindja' }],
     eindoplos: ['neutraal', 'Schrijf dat maar op een tegel. Dan rij ik er wel omheen.',

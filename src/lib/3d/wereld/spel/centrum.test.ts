@@ -113,3 +113,18 @@ test.each(doelen.map(({ naam, plekken }) => [naam, plekken[0]!] as const))(
     }
   },
 );
+
+test('over de treden naar het water en terug, maar er nooit in', { timeout: 60_000 }, async () => {
+  const laag = { x: -39.2, y: -1.4, z: -249.4 };
+  expect(navigatie.vloerBij(laag)?.id).toMatch(/^kade-1/);
+  for (const { fout, los, nat } of [await loop(begin, laag), await loop(laag, begin)]) {
+    expect({ fout, los, nat }).toEqual({ fout: '', los: 0, nat: 0 });
+  }
+  const speler = maakSpeler({ ...laag, hoek: 0 });
+  for (let hoek = 0; hoek < Math.PI * 2; hoek += Math.PI / 8) {
+    let plek: Plaats = speler.stand();
+    for (let i = 0; i < 100; i++) plek = navigatie.stap(plek, Math.sin(hoek) * 0.12, Math.cos(hoek) * 0.12);
+    expect(op(water, plek) && !op(bruggen, plek)).toBe(false);
+    expect(navigatie.vloerBij(plek)).not.toBeNull();
+  }
+});

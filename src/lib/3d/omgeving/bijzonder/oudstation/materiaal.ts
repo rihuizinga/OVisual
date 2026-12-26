@@ -53,9 +53,8 @@ const KLEUR = `#include <color_fragment>
     kleur = vec3(0.058, 0.063, 0.072) * (1.0 + (toeval(vec2(floor(p.x / 0.25 + mod(rij, 2.0) * 0.5), rij)) - 0.5) * 0.7 * zicht);
     ruw = 0.55;
   } else if (soort < 3.5) {
-    kleur = vec3(0.265, 0.300, 0.330) * (1.0 - 0.35 * lijnen(p.x, 0.6, 0.03, pix.x));
-    ruw = 0.5;
-    metaal = 0.25;
+    kleur = vec3(0.225, 0.258, 0.290) * (1.0 - 0.35 * lijnen(p.x, 0.6, 0.03, pix.x));
+    ruw = 0.75;
   } else if (soort < 4.5) {
     vec2 maat = vec2(floor(mod(vStof.w, 10000.0) / 100.0) / 10.0, mod(vStof.w, 100.0));
     raam(p, maat, max(pix.x, pix.y), kleur, spiegel);
@@ -81,8 +80,12 @@ const KLEUR = `#include <color_fragment>
     kleur = vec3(0.090, 0.095, 0.100);
     ruw = 0.5;
   } else if (soort < 9.5) kleur = vec3(0.035, 0.115, 0.420);
+  else if (soort < 10.5) kleur = mix(vec3(0.075), vec3(0.025), lijnen(p.y, 0.14, 0.05, pix.y));
+  else if (soort < 11.5) kleur = vec3(0.085, 0.088, 0.094) * (0.9 + 0.2 * toeval(floor(p * vec2(1.2, 3.0))));
   else {
-    kleur = mix(vec3(0.075), vec3(0.025), lijnen(p.y, 0.14, 0.05, pix.y));
+    // Licht geribbeld metaal, met smalle ribbels.
+    kleur = vec3(0.330, 0.350, 0.365) * (1.0 - 0.4 * lijnen(p.x, 0.2, 0.05, pix.x));
+    ruw = 0.6;
   }
   float wit = sneeuw * smoothstep(0.45, 0.85, vOp);
   diffuseColor.rgb = mix(kleur, vec3(0.80, 0.83, 0.89), wit);

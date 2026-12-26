@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { prioSleutel } from '../logica/prio.ts';
-import type { Prio, Priotaak } from '../typen.ts';
+import type { Eigenaarswens, Prio, Priotaak, Wensstand } from '../typen.ts';
 
 const MAX_TAKEN = 60;
 const STANDEN = ['open', 'bezig', 'klaar'];
@@ -30,4 +30,19 @@ export function leesPrio(hoofdmap: string, rollen: string[]): Prio[] {
         return [];
       }
     });
+}
+
+const ALS_TAAK: Record<Wensstand, Priotaak['stand']> = {
+  ...{ gepland: 'open', bezig: 'bezig' },
+  ...{ getest: 'klaar', samenvoegen: 'klaar', online: 'klaar' },
+};
+
+/** Wie zelf nog geen lijstje heeft, begint met wat de eigenaar aan die agent vroeg. */
+export function metWensen(prio: Prio[], rollen: string[], wensen: Eigenaarswens[]): Prio[] {
+  const zonder = rollen.filter((rol) => !prio.some((een) => een.rol === rol && een.taken.length > 0));
+  const uitWensen = zonder.flatMap((rol): Prio[] => {
+    const eigen = wensen.filter(({ rollen: wie }) => wie.includes(rol));
+    return eigen.length ? [{ rol, taken: eigen.map(({ id, tekst, stand }) => ({ id, tekst, stand: ALS_TAAK[stand] })) }] : [];
+  });
+  return [...prio.filter(({ rol }) => !uitWensen.some((een) => een.rol === rol)), ...uitWensen];
 }

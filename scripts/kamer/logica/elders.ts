@@ -1,4 +1,4 @@
-import type { Gebeurtenis, Taak, Verhuisd, Verslag } from '../typen.ts';
+import type { Eigenaarswens, Gebeurtenis, Taak, Verhuisd, Verslag } from '../typen.ts';
 
 /** Hoort niemand zo lang iets van een eigen computer, dan weten we niet meer of daar nog gewerkt wordt. */
 export const LANG_STIL = 2 * 60 * 60_000;
@@ -43,4 +43,25 @@ export function taakUitVerslag(rol: string, verslagen: Verslag[]): Taak {
     ...{ id: `verslag:${rol}`, rol, omschrijving: ELDERS, begonnen: tijden[0]!, laatsteTeken: tijden.at(-1)! },
     ...{ klaar: false, samengevoegd: null, eigenCommits: 0, wijzigingen: [] },
   };
+}
+
+const NIEUW = 'Begint net';
+/** Genoemd bij een wens, maar er is nog geen enkel teken van deze agent zelf. Het id kan niet: dat wordt voor het delen vervangen. */
+export const isNieuw = ({ omschrijving }: Taak): boolean => omschrijving === NIEUW;
+
+/**
+ * Een agent die bij een open wens genoemd staat, krijgt meteen een plek. `gezien` onthoudt wanneer wij die naam
+ * voor het eerst lazen; dat is de enige tijd die we echt weten.
+ */
+export function nieuwelingen(wensen: Eigenaarswens[], bekend: Set<string>, gezien: Record<string, string>, nu: string): Taak[] {
+  const namen = new Set(wensen.filter(({ stand }) => stand !== 'online').flatMap(({ rollen }) => rollen));
+  return [...namen]
+    .filter((rol) => !bekend.has(rol))
+    .map((rol) => {
+      const sinds = (gezien[rol] ??= nu);
+      return {
+        ...{ id: `wens:${rol}`, rol, omschrijving: NIEUW, begonnen: sinds, laatsteTeken: sinds },
+        ...{ klaar: false, samengevoegd: null, eigenCommits: 0, wijzigingen: [] },
+      };
+    });
 }

@@ -12,6 +12,9 @@ export const maakAnker = () => ({
   stond: [false, false],
   van: new Float32Array(2),
   schuif: new Float32Array(2),
+  fase: 0,
+  /** Er kwam dit beeld een voet neer. */
+  landt: false,
 });
 export type Anker = ReturnType<typeof maakAnker>;
 
@@ -24,6 +27,10 @@ export const volgTempo = (tempo: number, echt: number, sec: number) =>
  * Met `los` vergeet hij waar de voeten stonden, zoals op een trap of na stilstaan.
  */
 export function volgAnker(a: Anker, fase: number, tempo: number, pas: number, stap: number, los = false) {
+  // Een sprong in de pas, zoals bij het beginnen, is geen stap.
+  const verder = (fase - a.fase + 1) % 1;
+  a.landt = verder < 0.25 && Math.floor(fase * 2) !== Math.floor(a.fase * 2);
+  a.fase = fase;
   if (los) {
     a.schuif.fill(0);
     a.stond.fill(false);

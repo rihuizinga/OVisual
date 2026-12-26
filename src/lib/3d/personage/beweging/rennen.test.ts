@@ -68,3 +68,23 @@ test.each([
     expect(laagst, deel).toBeGreaterThan(-0.01);
   }
 });
+
+test.each([
+  [1.5, 0.74],
+  [4.2, 1.49],
+])('bij %s m/s meldt iemand elke stap van ongeveer %s meter', (snelheid, stap) => {
+  const beweger = maakBeweger(0.3);
+  const drager = { schaal: 1, hoofd: 1, oud: false, koffer: false, stok: false, inHand: 'niets' as const };
+  const h = { x: 0, y: 0, z: 0, hoek: 0, gebaar: 'lopen' as const, snelheid };
+  let stappen = 0;
+  for (let i = 0; i < 1200; i++) {
+    h.z -= snelheid * SEC;
+    beweger.beweeg(h, SEC, drager, uit, 0);
+    if (beweger.landt()) stappen++;
+  }
+  // Iedereen heeft een eigen pas, tot tien procent korter of langer.
+  expect((snelheid * 20) / stappen / stap).toBeGreaterThan(0.88);
+  expect((snelheid * 20) / stappen / stap).toBeLessThan(1.12);
+  beweger.beweeg({ ...h, gebaar: 'staan', snelheid: 0 } as never, SEC, drager, uit, 0);
+  expect(beweger.landt()).toBe(false);
+});

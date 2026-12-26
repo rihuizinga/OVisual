@@ -160,6 +160,8 @@ export function maakPersonages(uiterlijken: readonly Uiterlijk[], { detail = 1 }
      * Iets hoogs hangt aan zijn bovenkant, zoals een tas. Met `null` laat iemand los en blijft het ding van de aanroeper.
      */
     houd: (i: number, ding: THREE.Object3D | null, wijze?: Draagwijze) => geefInHand(personen[i]!, groep, ding, wijze),
+    /** Kwam bij de laatste `zet` een voet neer? Dan klinkt daar een stap, ook op een trap precies op tijd. */
+    landt: (i: number): boolean => personen[i]!.beweger.landt(),
     zetUiterlijk(i: number, uiterlijk: Uiterlijk) {
       const p = personen[i]!;
       const vast = p.masker & IN_HAND;

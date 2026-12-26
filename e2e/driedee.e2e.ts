@@ -1,5 +1,5 @@
 import type { Page } from 'playwright/test';
-import { antwoord, expect, openReis, OPNAME, test } from './spelen';
+import { antwoord, bijTrein, expect, openReis, OPNAME, test } from './spelen';
 
 // Zonder grafische kaart is een klein beeld veel sneller; wat we meten verandert er niet door.
 test.use({ viewport: { width: 320, height: 480 } });
@@ -57,7 +57,7 @@ test.fail('QA-03: meerijden vertrekt niet voordat de trein op je station is gewe
   await app.route('**/api/treinposities**', (route) =>
     antwoord(route, [{ ritnummer: '2134', lat: 52.00002, lng: 4.359891, snelheid: 85, bijgewerkt: OPNAME.toISOString() }]));
   await openReis(app, 'Den Haag HS');
-  await app.getByRole('button', { name: 'Rijd mee' }).first().tap();
+  await bijTrein(app, 'Rijd mee');
   await app.getByText(/Volgende stop/).waitFor();
   await app.waitForTimeout(4000);
   await expect(app.getByText(/Nu op Delft/)).toBeVisible({ timeout: 1000 });

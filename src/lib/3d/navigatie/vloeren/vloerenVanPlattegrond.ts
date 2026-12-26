@@ -13,6 +13,8 @@ const STRAAT_M = 3;
 export const TRAP_M = 2.4;
 const LIFT_M = 1.8;
 const BIJ_PERRON_M = 1.4;
+/** Steiler dan 45 graden loopt niemand. */
+const STEILST = 1;
 const TREDE_M = 0.12;
 const ONDER_VLOER_M = 2.2;
 /** Zoveel ruimte is er onder en boven het spoor nodig om er te kunnen lopen. */
@@ -83,6 +85,12 @@ function totPerron([x, y, z]: Punt3, perrons: Punt[][]): Punt3[] {
   return rand ? [[x, y, z], [rand[0], y, rand[1]]] : [];
 }
 
+/** De bron kent streepjes van een halve meter die een hele verdieping overbruggen; dat zijn geen trappen. */
+function isBeloopbaar({ lijn }: Stationstrap): boolean {
+  const lengte = lijn.slice(1).reduce((som, [x, , z], i) => som + Math.hypot(x - lijn[i]![0], z - lijn[i]![2]), 0);
+  return Math.abs(lijn.at(-1)![1] - lijn[0]![1]) <= lengte * STEILST;
+}
+
 function maakTrappen(paden: Looppad[], naar: Projectie, { niveau, perrons }: Kaart): Stationstrap[] {
   return paden.map((pad) => {
     const [begin, eind] = [pad.punten[0]!, pad.punten.at(-1)!];
@@ -96,7 +104,7 @@ function maakTrappen(paden: Looppad[], naar: Projectie, { niveau, perrons }: Kaa
     const [lijn] = naarLijnen([pad], naar, (n) => (bijPerron ? hoogteOpTrap(n, niveau) : hoogteVanNiveau(n)));
     const heel = bijPerron ? [...voor.slice(0, -1), ...lijn!, ...na.slice(1)] : lijn!;
     return { lijn: heel[0]![1] > heel.at(-1)![1] ? heel.reverse() : heel, breedte: TRAP_M };
-  });
+  }).filter(isBeloopbaar);
 }
 
 const vlak = ({ punten }: Looppad) => punten.every(([, , niveau]) => gelijk(niveau, punten[0]![2]));

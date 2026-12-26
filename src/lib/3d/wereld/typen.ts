@@ -27,6 +27,8 @@ export interface Vloer {
   hoogte: (x: number, z: number) => number;
   /** Bij een deur: alleen beloopbaar als dit waar is. Zonder functie altijd. */
   open?: () => boolean;
+  /** Gaat open als je wacht, zoals een liftdeur. Een route mag erdoor; lopen kan pas als hij open is. */
+  wachtbaar?: true;
   /** Meters per seconde die je op een roltrap vanzelf meegaat. */
   stroom?: Punt;
 }

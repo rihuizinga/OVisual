@@ -34,9 +34,13 @@ function toonSoorten(canvas: HTMLCanvasElement) {
   Object.assign(window, { proef: { toneel, fietsen, kijk } });
 }
 
-/** `toon=soorten` of `toon=rijden` (de gewone stand: rondfietsen door Delft). */
+/** `toon=soorten`, `toon=stalling` of `toon=rijden` (de gewone stand: rondfietsen door Delft). */
 export async function toon(canvas: HTMLCanvasElement) {
   if (vraag.get('toon') === 'soorten') return toonSoorten(canvas);
+  if (vraag.get('toon') === 'stalling') {
+    const { toonStalling } = await import('@/lib/3d/fiets/proef/stalling');
+    return toonStalling(canvas);
+  }
   const { toonRijden } = await import('@/lib/3d/fiets/proef/rijden');
   toonRijden(canvas);
 }

@@ -3,6 +3,7 @@ import type { Stuur } from '../../wereld/bediening';
 import { maakProjectie } from '../../spoor/wereld';
 import { maakFietser } from '../rijden/fietser';
 import { wielen, type Pose } from '../rijden/plaats';
+import { maakToeval } from '../toeval';
 import type { Rijdbaar } from '../typen';
 import { maakRijvlak } from '../wegen/rijvlak';
 import type { Wegvlak } from '../../../wegen/wegdelen';
@@ -12,14 +13,6 @@ const SEC = 1 / 30;
 const straat: Rijdbaar = () => ({ soort: 'straat', hoogte: 0 });
 const stuur = (vooruit: number, opzij = 0, rennen = false): Stuur => ({ vooruit, opzij, rennen });
 const begin: Pose = { x: 0, y: 0, z: 0, hoek: 0 };
-
-/** Toeval dat elke keer hetzelfde is. */
-function maakToeval(zaad: number) {
-  return () => {
-    zaad = (zaad * 1664525 + 1013904223) >>> 0;
-    return zaad / 2 ** 32;
-  };
-}
 
 function rijd(fietser: ReturnType<typeof maakFietser>, sec: number, met: Stuur, rijdbaar = straat) {
   for (let t = 0; t < sec; t += SEC) fietser.ververs(SEC, met, rijdbaar);

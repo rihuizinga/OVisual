@@ -51,6 +51,16 @@ BAG-pand 0503100000036823, Houttuinen 6. De vorm van het Kadaster is een platte 
 - **Gewicht**: 3.300 driehoeken in 3 tekenopdrachten, verder dan 420 meter 166 in 2. Eén tegelbeeld van 512 bij 512; samen ongeveer
   2,5 MB, waarvan 1,4 op de grafische kaart. Verder dan 3 kilometer bestaat het niet.
 
+### Stationsplein
+
+`src/lib/3d/omgeving/bijzonder/stationsplein/` legt het plein voor het Huis van Delft over de gewone straat heen.
+
+- **Gemeten** (BGT): de omtrek van de bestrating, de zeven plantvakken met hun muurtjes, de stalen plaat en de plek van de bomen.
+- **Geschat**: de verdeling in velden en hun kleuren (het soort patroon klopt, niet elk veld), de hoogte van de muurtjes (36 cm), en
+  welke planten waar staan. In de winter zijn ze vooral bruin, van april tot en met september groen met gele bloemen.
+- Je loopt om de plantvakken heen; ze gaan als hindernis mee met de bankjes en lantaarns.
+- Twee tekenopdrachten: het plein zelf heeft ongeveer 500 driehoeken, de planten ongeveer 46.000. Samen ruim 0,3 MB, zonder afbeeldingen.
+
 ## Straten
 
 `maakBuitengrond` uit `src/lib/3d/omgeving/straat` legt echte grond in een cirkel van 150 meter rond de wandelaar. Daarbuiten ligt de

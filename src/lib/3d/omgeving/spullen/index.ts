@@ -21,10 +21,12 @@ interface Opzet {
   bijInleg: (inleg: Inleg[]) => void;
   /** Voor het blad aan de bomen: 0 is januari. */
   maand?: number;
+  /** Plein met eigen plantvakken: daar staan jonge bomen en loop je om de vakken heen. */
+  plein?: { opPlein: (plek: Punt) => boolean; hindernissen: Hindernis[] } | null;
 }
 
 /** Wat er op straat staat. De plekken mogen later komen dan de straat; zonder plekken blijft de straat leeg. */
-export function maakSpullen({ midden, zoek, openingen, bijInleg, maand }: Opzet) {
+export function maakSpullen({ midden, zoek, openingen, bijInleg, maand, plein }: Opzet) {
   const groep = new THREE.Group();
   let beeld: ReturnType<typeof maakStraatspullen> | null = null;
   let lampen = 0;
@@ -34,12 +36,12 @@ export function maakSpullen({ midden, zoek, openingen, bijInleg, maand }: Opzet)
     /** Zet bomen, lantaarns en bankjes neer en geeft terug waar je omheen moet lopen. Werkt één keer. */
     zet(plekken: Buitenspullen): Hindernis[] {
       if (beeld || gestopt) return [];
-      const dingen = zetNeer(plekken, midden, zoek, (plek) => !openingen.some((ring) => ligtIn(plek, ring)));
+      const dingen = zetNeer(plekken, midden, zoek, (plek) => !openingen.some((ring) => ligtIn(plek, ring)), plein?.opPlein);
       beeld = maakStraatspullen(dingen, zoek, maand);
       beeld.zetLampen(lampen);
       groep.add(beeld.groep);
       bijInleg(naarInleg(plekken, midden));
-      return maakHindernissen(dingen, zoek);
+      return [...maakHindernissen(dingen, zoek), ...(plein?.hindernissen ?? [])];
     },
     /** Elk beeld, met de plek van de camera: kiest per boom en bank hoe fijn hij getekend wordt. */
     ververs: (camera: Plaats) => beeld?.ververs(camera),

@@ -16,6 +16,8 @@ export interface Ding {
   hoek: number;
   /** Staat hij in de bestrating? Een boom in het gras wordt groter. */
   hard: boolean;
+  /** Pas geplant, dus nog klein en slank. */
+  jong?: true;
 }
 
 /** Zo dicht op elkaar passen ze niet; de kaart zet soms een punt per beugel en ons rek heeft er zeven. */
@@ -50,7 +52,9 @@ function inMeters(spullen: Buitenspullen, midden: Coordinaat): [Spulsoort, Punt]
 }
 
 /** Wat rechtop staat. In water, onder een gebouw en waar `vrij` nee zegt komt niets. */
-export function zetNeer(spullen: Buitenspullen, midden: Coordinaat, zoek: Zoeker, vrij: (plek: Punt) => boolean): Ding[] {
+export function zetNeer(
+  spullen: Buitenspullen, midden: Coordinaat, zoek: Zoeker, vrij: (plek: Punt) => boolean, isJong?: (plek: Punt) => boolean,
+): Ding[] {
   const dingen: Ding[] = [];
   for (const [soort, plek] of inMeters(spullen, midden)) {
     if (soort === 'kolk' || soort === 'putdeksel' || !vrij(plek)) continue;
@@ -60,7 +64,8 @@ export function zetNeer(spullen: Buitenspullen, midden: Coordinaat, zoek: Zoeker
     const ruimte = MINSTENS[soort];
     if (ruimte && dingen.some((ding) => ding.soort === soort && Math.hypot(ding.x - x, ding.z - z) < ruimte)) continue;
     const y = PEILHOOGTE[deel.peil] + (deel.brug ? BRUG_HOGER : 0);
-    dingen.push({ soort, x, y, z, hoek: kijkrichting(soort, plek, deel, zoek), hard: isHard(deel.soort) });
+    const jong = isJong?.(plek) && { jong: true as const };
+    dingen.push({ soort, x, y, z, hoek: kijkrichting(soort, plek, deel, zoek), hard: isHard(deel.soort), ...jong });
   }
   return dingen;
 }

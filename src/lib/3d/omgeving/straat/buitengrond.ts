@@ -3,6 +3,7 @@ import type { Coordinaat } from '@/services/ov/types';
 import type { Verte } from '../../materiaal';
 import type { Punt } from '../../spoor/spoorpad';
 import { STRAAL_M } from '../../spoor/wereld';
+import { maakStationsplein } from '../bijzonder/stationsplein';
 import type { maakGrond } from '../grond';
 import { fotoIsEr } from '../luchtfoto';
 import { maakSpullen } from '../spullen';
@@ -42,7 +43,9 @@ export function maakBuitengrond({ grond, midden, kaart, openingen, begin = [0, 0
   const vorm = maakStraatvorm(verte);
   const onder = maakOndergrond(grond.foto, delen.some(({ peil }) => peil === 'water'), openingen);
   onder.visible = false;
+  const plein = maakStationsplein({ delen, midden, cirkel: grond.cirkel, maand });
   const groep = new THREE.Group().add(onder, vorm.groep);
+  if (plein) groep.add(plein.groep);
   const zoek = maakZoeker(delen.filter(({ ringen }) => ringen[0]));
   let gemeld = () => {};
   const klaar = new Promise<void>((af) => (gemeld = af));
@@ -54,7 +57,7 @@ export function maakBuitengrond({ grond, midden, kaart, openingen, begin = [0, 0
     gemeld();
     vraagBeeld();
   });
-  const spullen = maakSpullen({ midden, zoek, openingen, bijInleg: rekenaar.zetInleg, maand });
+  const spullen = maakSpullen({ midden, zoek, openingen, bijInleg: rekenaar.zetInleg, maand, plein });
   groep.add(spullen.groep);
   if (!beeld()) void fotoKlaar?.then(() => rekenaar.zetFoto(beeld()));
   let laatste = begin;
@@ -82,6 +85,7 @@ export function maakBuitengrond({ grond, midden, kaart, openingen, begin = [0, 0
       rekenaar.stop();
       spullen.opruimen();
       vorm.opruimen();
+      plein?.opruimen();
       onder.geometry.dispose();
       onder.material.dispose();
       groep.clear();

@@ -12,11 +12,14 @@ import { stadsdoelen } from './stadsdoelen';
 import { maakWandeling } from './wandeling';
 import type { Plaats } from '../typen';
 import { marktHindernissen } from '../../omgeving/bijzonder/markt/hindernissen';
+import { kadezitjes, kiesKades } from '../../omgeving/bijzonder/stationsplein/kade';
+import { naarHoek } from '../../omgeving/bijzonder/stationsplein/kies';
 import { maakHindernissen } from '../../omgeving/spullen/hindernissen';
 import { zetNeer } from '../../omgeving/spullen/plaats';
 import type { Buitenspullen } from '../../omgeving/spullen/typen';
 import { leesKaart } from '../../omgeving/straat/kaart/leesKaart';
-import { maakZoeker } from '../../omgeving/straat/kaart/zoekGrond';
+import { ligtOp, maakZoeker } from '../../omgeving/straat/kaart/zoekGrond';
+import type { Punt } from '../../spoor/spoorpad';
 import { maakProjectie, ligtIn } from '../../spoor/wereld';
 import { bouwStationsplaats } from '../plaats/stationsplaats';
 
@@ -32,9 +35,13 @@ const delft = bouwStationsplaats({ code: 'DT', naam: 'Delft', plattegrond, voorz
 const { navigatie, straat, wereld, begin } = delft;
 delft.straat.leg(kaart);
 // Alle bomen, lantaarns, bankjes en paaltjes staan er ook, zoals in de app.
-const zoekGrond = maakZoeker(leesKaart([...kaart.wegdelen, ...kaart.terrein], plattegrond.station));
+const delen = leesKaart([...kaart.wegdelen, ...kaart.terrein], plattegrond.station);
+const zoekGrond = maakZoeker(delen);
+const { kades } = kiesKades(delen, naarHoek(plattegrond.station));
+/** Op de treden staan onze eigen ligstoelen al, en niet die van de kaart. */
+const vrij = (plek: Punt) => !kades.some(({ treden }) => treden.some(({ ringen }) => ligtOp(plek, ringen)));
 for (const { spullen } of [station, verder] as unknown as { spullen: Buitenspullen }[]) {
-  straat.zetSpullen(maakHindernissen(zetNeer(spullen, plattegrond.station, zoekGrond, () => true), zoekGrond));
+  straat.zetSpullen(maakHindernissen(zetNeer(spullen, plattegrond.station, zoekGrond, vrij), zoekGrond));
 }
 // En de terrassen, het standbeeld en de trappen op de Markt, midden in de zomer als alles buiten staat.
 straat.zetSpullen(marktHindernissen(plattegrond.station, new Date(2026, 6, 4, 13).getTime()));
@@ -113,3 +120,19 @@ test.each(doelen.map(({ naam, plekken }) => [naam, plekken[0]!] as const))(
     }
   },
 );
+
+test('je loopt over de treden naar het water, voor elke plek om te zitten, en weer terug', { timeout: 60_000 }, async () => {
+  const zitjes = kadezitjes(kades);
+  const voor = zitjes.map(({ x, y, z, hoek }) => ({ x: x + Math.sin(hoek) * 0.6, y, z: z - Math.cos(hoek) * 0.6 }));
+  // De laagste trede ligt het diepst; daar moet je ook weer vandaan kunnen.
+  const laagst = voor.reduce((een, twee) => (twee.y < een.y ? twee : een));
+  expect(laagst.y).toBeLessThan(-1);
+  const goed = { fout: '', los: 0, nat: 0 };
+  expect(await loop(begin, laagst)).toMatchObject(goed);
+  // De straat ligt hier nu; dan is er vanaf de ene plek ook een weg naar elke andere.
+  for (const plek of voor.filter(({ x, z }) => Math.hypot(x - laagst.x, z - laagst.z) < 60)) {
+    expect(navigatie.vloerBij(plek)?.hoogte(plek.x, plek.z)).toBeCloseTo(plek.y, 1);
+    expect(navigatie.route(laagst, plek)).not.toBeNull();
+  }
+  expect(await loop(laagst, begin)).toMatchObject(goed);
+});

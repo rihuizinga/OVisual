@@ -1,6 +1,7 @@
 import type { Plattegrond } from '@/services/ov/types';
 import type { Grond } from '../../../wegen/grond';
 import { voegRustigToe, werkStraatVloeren, type RustigeNavigatie, type Werk } from '../../navigatie';
+import { pleinvloeren } from '../../omgeving/bijzonder/stationsplein/pleinvloeren';
 import type { Punt } from '../../spoor/spoorpad';
 import { maakProjectie } from '../../spoor/wereld';
 import type { Speler } from '../speler';
@@ -118,10 +119,14 @@ function gebiedVan(terrein: Grond['terrein'], naar: ReturnType<typeof maakProjec
 }
 
 /** In hapjes: wat er op de kaart aan straat en gebouwen ligt. */
-function* leesKaart({ plattegrond, openingen, vervangt }: Opzet, { wegdelen, terrein, paden }: Grond) {
+function* leesKaart({ plattegrond, vervangt, ...opzet }: Opzet, { wegdelen, terrein, paden }: Grond) {
   const naar = maakProjectie(plattegrond.station);
+  // De treden aan het water en de tuin van het oude station hebben hun eigen vloer.
+  const plein = pleinvloeren({ wegdelen, terrein, paden }, plattegrond.station);
+  yield;
+  const openingen = [...opzet.openingen, ...(plein?.openingen ?? [])];
   const kaart = { wegdelen, terrein, plattegrond, paden, naar, openingen, straal: STRAAT_M };
-  const vloeren = yield* werkStraatVloeren(kaart);
+  const vloeren = [...(yield* werkStraatVloeren(kaart)), ...(plein?.vloeren ?? [])];
   const gebied = gebiedVan(terrein, naar);
   return { kaart, vloeren, gebied, huizen: yield* werkPanden(terrein, naar, vervangt, gebied) };
 }

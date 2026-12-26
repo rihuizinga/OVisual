@@ -7,6 +7,7 @@ import { leesKaart } from '../../straat/kaart/leesKaart';
 import { maakVorm, type Bak } from '../stationsplein/bak';
 import { strooi } from '../stationsplein/planten';
 import { legTuin } from './legTuin';
+import { maakOpgangen, opgangvloeren, tuinbolling } from './opgang';
 import { kiesTuin, PARASOLS, spanten, tuinhindernissen, TUINPLANTEN } from './tuin';
 
 const bestand = kaart as unknown as Kaartbestand;
@@ -43,4 +44,35 @@ test('op een lichtkoepel groeit niets, en de tuin blijft licht', () => {
   legTuin(bak, tuin);
   const aantal = maakVorm(bak).getAttribute('position').count / 3;
   expect(aantal).toBeLessThan(6000);
+});
+
+test('een verhoogde tuin is overal even hoog, en de opgangen sluiten boven en onder aan', () => {
+  const HOOG = 1.1;
+  const bolling = tuinbolling(tuin, HOOG);
+  const zoek = maakZoeker(delen.filter(({ ringen }) => ringen[0]));
+  expect(bolling(tuin.hoek[0] - 40, tuin.hoek[1])).toBe(0);
+  expect(tuinbolling(tuin, 0)(...tuin.hoek)).toBe(0);
+  const opgangen = maakOpgangen(tuin, HOOG);
+  const vloeren = opgangvloeren(opgangen);
+  expect(vloeren.map(({ soort }) => soort)).toEqual(['trap', 'trap', 'straat']);
+  opgangen.forEach(({ plek, breed, loop }, i) => {
+    const lengte = loop.at(-1)![0];
+    const { hoogte, id } = vloeren[i]!;
+    for (const deel of [0.2, 0.5, 0.8]) {
+      const [boven, net, onder, straat] = [0.02, -0.25, lengte - 0.02, lengte + 0.3].map((weg) => plek(breed * deel, weg));
+      expect(hoogte(...boven!), id).toBeCloseTo(HOOG, 1);
+      expect(bolling(...net!), id).toBe(HOOG);
+      expect(bolling(...boven!), id).toBe(0);
+      expect(hoogte(...onder!), id).toBeCloseTo(0, 1);
+      expect(zoek(straat!)?.soort, id).toMatch(/klinker|stoeptegel/);
+    }
+  });
+});
+
+test('elke trede is een gewone stap', () => {
+  const [trap] = opgangvloeren(maakOpgangen(tuin, 1.1));
+  const [opgang] = maakOpgangen(tuin, 1.1);
+  const { optrede, aantrede } = trap!.trede!(...opgang!.plek(1, 1));
+  expect(optrede).toBeLessThan(0.2);
+  expect(aantrede).toBeGreaterThan(0.28);
 });

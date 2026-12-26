@@ -12,7 +12,7 @@ import { maakAankleder } from './pand/aankleden';
 import { maakLigging } from './pand/ligging';
 import { maakPandmateriaal } from './pand/materiaal';
 import { beperkGeheugen, maakBlik } from './kijkbereik';
-import { splitsOverSpoor } from './gebouwtegel';
+import { splitsOverSpoor, terugNaarBegin } from './gebouwtegel';
 import { haalOpnieuwNaUitval, vergeetTegels } from './loslaten';
 import { maakVakkiezer } from './schaduwbereik';
 import { isVak, knipInVakken } from './vakken';
@@ -118,14 +118,17 @@ export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij 
   const stand = { lampen: { value: 0 }, vrij: { value: vrij } };
   const gevels = [false, true].map((hal) => maakPandmateriaal(hal, stand));
   const plek = maakPlek(tegels, midden, maakTorengroep(tegels.group, TORENS, gevels[0]!, stand));
-  const geefMateriaal = (deel: THREE.Mesh, matrix: THREE.Matrix4) => {
+  // Het spoor en de perrons blijven waar ze zijn, ook als het middelpunt opschuift; anders staat een station er na terugkomst dubbel.
+  let naarBegin = new THREE.Matrix4();
+  const geefMateriaal = (deel: THREE.Mesh) => {
+    const matrix = naarBegin.clone().multiply(plek.wereldNaarStation()).multiply(deel.matrixWorld);
     deel.material = splitsOverSpoor(deel, matrix, spoorpunten(), perrons) ? gevels : gevels[0]!;
     knipInVakken(deel);
   };
   const aankleder = maakAankleder({
     wereldNaarStation: plek.wereldNaarStation, zetNeer: plek.zet, camera: () => camera.position,
     bijNieuweVorm(deel) {
-      geefMateriaal(deel, new THREE.Matrix4());
+      geefMateriaal(deel);
       plek.plaats();
       vraagBeeld();
     },
@@ -135,10 +138,7 @@ export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij 
 
   const verwerk = (scene: THREE.Object3D) => {
     scene.updateMatrixWorld(true);
-    for (const deel of meshesIn(scene)) {
-      const matrix = new THREE.Matrix4().multiplyMatrices(plek.wereldNaarStation(), deel.matrixWorld);
-      geefMateriaal(deel, matrix);
-    }
+    meshesIn(scene).forEach(geefMateriaal);
     plek.plaats();
     vraagBeeld();
   };
@@ -155,6 +155,7 @@ export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij 
       if (plek.ververs(camera.position)) vraagBeeld();
     },
     verplaats(nieuwMidden, foto) {
+      naarBegin = terugNaarBegin(midden, nieuwMidden);
       plek.verplaats(nieuwMidden);
       aankleder.zetPlek(nieuwMidden, foto, fotomaat);
     },

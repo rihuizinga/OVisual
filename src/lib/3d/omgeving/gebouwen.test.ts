@@ -1,20 +1,64 @@
 import { TilesRenderer } from '3d-tiles-renderer';
 import * as THREE from 'three';
 import { expect, test, vi } from 'vitest';
+import type { Coordinaat } from '@/services/ov/types';
+import type { Punt } from '../spoor/spoorpad';
 import { laadGebouwen } from './gebouwen';
+import { isVak } from './vakken';
 
-test('een laatste beeld na het opruimen haalt geen gebouwen meer op', () => {
+const MIDDEN = { lat: 52, lng: 4.36 };
+
+function zetKlaar(spoorpunten: Punt[]) {
   const haalOp = vi.spyOn(TilesRenderer.prototype, 'update').mockImplementation(() => {});
   vi.spyOn(TilesRenderer.prototype, 'setResolutionFromRenderer').mockReturnValue(true);
   const toneel = {
     camera: new THREE.PerspectiveCamera(), renderer: { domElement: new EventTarget() }, vraagBeeld: vi.fn(),
   } as unknown as Parameters<typeof laadGebouwen>[0]['toneel'];
-  const gebouwen = laadGebouwen({
-    midden: { lat: 52, lng: 4.36 }, luchtfoto: new THREE.Texture(), spoorpunten: () => [], perrons: [], toneel,
-  });
+  const gebouwen = laadGebouwen({ midden: MIDDEN, luchtfoto: new THREE.Texture(), spoorpunten: () => spoorpunten, perrons: [], toneel });
+  return { haalOp, gebouwen };
+}
+
+/** Een driehoek van twintig meter om een plek, vastgezet op de aardbol zoals het Kadaster dat doet. */
+function tegelRond({ lat, lng }: Coordinaat, tegels: TilesRenderer) {
+  const [breedte, lengte] = [THREE.MathUtils.degToRad(lat), THREE.MathUtils.degToRad(lng)];
+  const vorm = new THREE.BufferGeometry()
+    .setAttribute('position', new THREE.Float32BufferAttribute([-10, -10, 5, 10, -10, 5, 0, 10, 5], 3))
+    .setAttribute('_feature_id_0', new THREE.Float32BufferAttribute([0, 0, 0], 1));
+  const tegel = new THREE.Mesh(vorm);
+  tegels.ellipsoid.getEastNorthUpFrame(breedte, lengte, 0, tegel.matrix);
+  tegel.matrixAutoUpdate = false;
+  return new THREE.Group().add(tegel);
+}
+
+const zichtbaar = (scene: THREE.Object3D) => {
+  const uit: boolean[] = [];
+  scene.traverse((deel) => isVak(deel) && uit.push(((deel as THREE.Mesh).material as THREE.Material).visible));
+  return uit;
+};
+
+test('een laatste beeld na het opruimen haalt geen gebouwen meer op', () => {
+  const { haalOp, gebouwen } = zetKlaar([]);
   gebouwen.ververs();
   expect(haalOp).toHaveBeenCalledTimes(1);
   gebouwen.opruimen();
   gebouwen.ververs();
   expect(haalOp).toHaveBeenCalledTimes(1);
+});
+
+test('het gebouw dat een station zelf tekent blijft weg, ook als het middelpunt is opgeschoven', () => {
+  const { gebouwen } = zetKlaar([[0, 0]]);
+  gebouwen.toonHal(false);
+  const laad = (plek: Coordinaat) => {
+    const scene = tegelRond(plek, gebouwen.tegels);
+    gebouwen.tegels.dispatchEvent({ type: 'load-model', scene } as unknown as Parameters<TilesRenderer['dispatchEvent']>[0]);
+    return zichtbaar(scene);
+  };
+  const buurman = { lat: 52.001, lng: 4.36 };
+  expect(laad(MIDDEN)).toEqual([false]);
+  expect(laad(buurman)).toEqual([true]);
+  const verderop = { lat: 52, lng: 4.376 };
+  gebouwen.verplaats(verderop, new THREE.Texture());
+  expect(laad(MIDDEN)).toEqual([false]);
+  expect(laad(verderop)).toEqual([true]);
+  gebouwen.opruimen();
 });

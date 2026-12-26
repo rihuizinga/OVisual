@@ -29,7 +29,8 @@ void main() {
   vec2 midden = lijf ? 0.25 * (hielL.xz + teenL.xz + hielR.xz + teenR.xz) : 0.5 * (hiel.xz + teen.xz);
   float vloer = lijf ? min(grond.y, grond.z) : rechts ? grond.z : grond.y;
   float til = lijf ? min(tilL, tilR) : rechts ? tilR : tilL;
-  vVlek = vec3(position.xz, (lijf ? 0.3 : 0.55) * (1.0 - smoothstep(0.0, lijf ? 0.5 : 0.16, til)));
+  vVlek = vec3(position.xz, (lijf ? 0.3 : 0.55) * (1.0 - smoothstep(0.0, lijf ? 0.5 : 0.16, til))
+    * smoothstep(-0.3, -0.12, til));
   vec2 opzij = vec2(-langs.y, langs.x) * (lijf ? 1.0 : 0.72);
 `;
 
@@ -38,7 +39,7 @@ const TEKEN = /* glsl */ `
 diffuseColor.a = vVlek.z * (1.0 - smoothstep(0.3, 1.0, length(vVlek.xy)));
 `;
 
-/** Zachte donkere vlek waar iemand de vloer raakt; hij verdwijnt zodra een voet loskomt. */
+/** Zachte donkere vlek waar iemand de vloer raakt; hij verdwijnt zodra een voet loskomt of over een rand hangt. */
 export function maakContactmateriaal(botten: THREE.IUniform): THREE.MeshBasicMaterial {
   const materiaal = new THREE.MeshBasicMaterial({ color: '#0d0b12', transparent: true, depthWrite: false, side: THREE.DoubleSide });
   materiaal.polygonOffset = true;

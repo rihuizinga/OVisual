@@ -75,6 +75,7 @@ export function metKenmerk(stijl: Pandstijl, kenmerk: Pandkenmerk | undefined): 
     muur: muur ? uitHex(muur) : stijl.muur,
     muurmateriaal: muurmateriaal ?? stijl.muurmateriaal,
     raam: raam ?? stijl.raam,
+    raamBekend: raam !== undefined,
     kozijn: kozijn ?? stijl.kozijn,
     plint: plint ?? stijl.plint,
     zaad: banden === undefined ? stijl.zaad : banden ? 60 : 180,

@@ -3,7 +3,8 @@ import type { Plattegrond } from '@/services/ov/types';
 import type { Terreindeel, Wegdeel } from '../../../wegen/grond';
 import { maakProjectie, maakTerugprojectie } from '../../spoor/wereld';
 import type { Vloer } from '../../wereld/typen';
-import { maakNavigatie, straatVloeren, TRAMOVERSTEEK, voegRustigToe } from '../index';
+import { maakNavigatie, straatStukken, straatVloeren, TRAMOVERSTEEK, voegRustigToe } from '../index';
+import { voltooi } from '../werk';
 import { maakToeval, vierkant } from './hulp';
 
 const station = { lat: 52, lng: 4.35 };
@@ -110,4 +111,18 @@ it('komt er in stukjes bij, ook onder iemand die nog op een ouder pad staat, en 
   expect(na.y).toBeCloseTo(-0.08);
   haalWeg();
   expect(navigatie.vloerBij(straat(-5, 20))).toBeNull();
+});
+
+it('knipt een lange stoep ver van het station in tegels waar je zonder kier overheen loopt', () => {
+  const lang = [weg('voetpad', 100, -4, 420, 4), weg('voetpad', 0, -40, 20, 40), weg('rijbaan lokale weg', 300, 4, 306, 90)];
+  const stukken = voltooi(straatStukken({ ...kaart, wegdelen: lang, terrein: [], straal: 180 }));
+  // De stoep bij het station ligt er altijd al; verderop is geen tegel groter dan vijftig meter.
+  expect(stukken.every(({ kader: [x1, x2, z1, z2] }) => x2 > 180 && x2 - x1 < 51 && z2 - z1 < 51)).toBe(true);
+  const vloeren = stukken.flatMap(({ maak }) => maak());
+  expect(new Set(vloeren.map(({ id }) => id)).size).toBe(vloeren.length);
+  const navigatie = maakNavigatie({ vloeren });
+  let plek = straat(200, 0);
+  for (let i = 0; i < 1200 && plek.x < 410; i++) plek = navigatie.stap(plek, 0.2, 0);
+  expect(plek.x).toBeGreaterThan(409);
+  expect(navigatie.route(straat(200, 0), straat(303, 80))).not.toBeNull();
 });

@@ -1,8 +1,12 @@
 import * as THREE from 'three';
-import { describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import type { Plaats } from '../../wereld/typen';
 import { bouwStationswereld, werkStationswereld } from '../bouwStationswereld';
 import { laad, laadKaart, type Proefcode } from './proef/laad';
+
+// Maandagochtend: dan zijn de winkels open. Anders is een winkel 's avonds dicht en dus niet te bereiken.
+beforeAll(() => void vi.useFakeTimers({ now: new Date('2026-12-28T11:00:00Z'), toFake: ['Date'] }));
+afterAll(() => void vi.useRealTimers());
 
 interface Verwacht {
   /** Perrons waar de kaart geen weg naartoe kent, of alleen naar een ander deel van hetzelfde perron. */

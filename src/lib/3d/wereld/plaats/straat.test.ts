@@ -153,11 +153,16 @@ test('vraag je de weg terwijl de straat nog wordt neergelegd, dan gaat jouw vraa
   const [perron] = vers.wereld.plekken.filter(({ soort }) => soort === 'wachtplek');
   const weg = vi.fn();
   const leg = vi.spyOn(vers.navigatie, 'voegToe');
-  void vers.straat.zoekWeg(vers.begin, perron!, { metKaart: true }).then(weg);
-  for (let i = 0; i < 3000 && weg.mock.calls.length === 0; i++) await beelden(vers, wie, 1);
-  expect(weg.mock.lastCall?.[0]).toBeInstanceOf(Array);
+  void vers.straat.zoekTocht(vers.begin, perron!, { metKaart: true }).then(weg);
+  // In het beeld waarin de weg gevonden is, mag het leggen al weer verder.
+  let gelegd = 0;
+  for (let i = 0; i < 3000 && weg.mock.calls.length === 0; i++) {
+    gelegd = leg.mock.calls.length;
+    await beelden(vers, wie, 1);
+  }
+  expect(weg.mock.lastCall?.[0].route).toBeInstanceOf(Array);
   // Elk nieuw stuk vloer laat het zoeken opnieuw beginnen.
-  expect(leg).not.toHaveBeenCalled();
+  expect(gelegd).toBe(0);
   await beelden(vers, wie, 1500);
   expect(vers.navigatie.vloerBij(vers.straat.landing({ x: -60, y: 0, z: -60 })!)?.id).toMatch(/^stoep/);
 });
@@ -171,8 +176,9 @@ test('bomen en bankjes staan er in één keer, nooit op jouw plek, en je kunt no
   const wie = sta(plein);
   delft.straat.zetSpullen([paal(plein.x, plein.z), paal(plein.x + 3, plein.z), paal(400, 0)]);
   await beelden(delft, wie, 600);
-  expect(leg).toHaveBeenCalledOnce();
-  expect(leg.mock.calls[0]![0].hindernissen).toHaveLength(1);
+  // Verder van het station komt er intussen gewoon straat bij.
+  const spullen = leg.mock.calls.flatMap(([{ hindernissen }]) => (hindernissen ? [hindernissen] : []));
+  expect(spullen).toEqual([[expect.anything()]]);
   expect(delft.navigatie.vloerBij(plein)).not.toBeNull();
   const landing = delft.straat.landing({ x: plein.x + 3, y: 0, z: plein.z })!;
   expect(Math.hypot(landing.x - plein.x - 3, landing.z - plein.z)).toBeGreaterThan(0.3);

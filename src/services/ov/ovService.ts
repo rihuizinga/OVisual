@@ -1,5 +1,5 @@
 import type { Grond } from '@/lib/wegen/grond';
-import { vasteKaart } from '../omgeving/vasteKaart';
+import { vasteKaart, verreGrond } from '../omgeving/vasteKaart';
 import { serverAdres } from './api/adres';
 import { haalJson } from './api/haalJson';
 import { haalWeer } from './api/haalWeer';
@@ -72,7 +72,11 @@ export const ovService = {
   /** Straten, stoepen, water en gebouwen rond een station, om over te lopen en te tekenen. */
   async grond(station: string, signal?: AbortSignal): Promise<Grond> {
     const vast = await vasteKaart(station);
-    if (vast) return vast.grond;
+    if (vast) {
+      const ver = await verreGrond(station);
+      if (!ver) return vast.grond;
+      return { wegdelen: [...vast.grond.wegdelen, ...ver.wegdelen], terrein: [...vast.grond.terrein, ...ver.terrein] };
+    }
     const [wegdelen, terrein] = await Promise.all([
       haalJson<Grond['wegdelen']>('wegdelen', { station }, signal),
       haalJson<Grond['terrein']>('terrein', { station }, signal),

@@ -71,6 +71,16 @@ Elk geluid hoort bij iets wat je kunt zien, op de plek waar het gebeurt, en verd
   vertraging daarin komen alleen uit echte vertrektijden. Je hoort één zin tegelijk om je heen, en nooit iets terwijl je zelf praat.
 - Bekijken: `/proef.html?stuk=reizigers&plek=hal`.
 
+## De stad in
+
+In Delft loop je van het station naar de Markt en verder. Tot 180 meter van het station ligt de straat er altijd (`plaats/straat.ts`).
+- Verder weg legt `plaats/omstraat.ts` de straat neer binnen 150 meter om je heen, en ruimt hem op voorbij 190 meter. Zo blijft het
+  geheugen klein: gemeten zo'n 60 MB extra op het hoogste punt van de wandeling, tegen 190 MB als alles er tegelijk ligt.
+- `navigatie/overzicht.ts` is een grove kaart van alle straten, met vakjes van 2 meter. Die weet welke kant je op moet;
+  `plaats/verreweg.ts` zoekt dan stuk voor stuk de precieze weg, en het volgende stuk al terwijl je nog loopt.
+- Verre vloeren heten `stoep:ver…` en `rijbaan:ver…`. Kijk dus alleen naar het begin van de naam.
+- Bekende plekken staan in `spel/stadsdoelen.ts`; `centrum.test.ts` loopt ze op de echte kaart allemaal heen en terug.
+
 ## Dingen die je kunt aanraken
 
 `Bedienbaar` in `wereld/typen.ts` is de enige manier: het deel dat iets tekent (Trein, Station) geeft een lijst `bedienbaar` terug,

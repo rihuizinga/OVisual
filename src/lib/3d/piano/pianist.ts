@@ -12,7 +12,7 @@ export type Speelwijze = 'voor' | 'mee';
 
 /** Zoveel vooruit gaan tonen naar het geluid, zodat de maat klopt als het beeld hapert. */
 const VOORUIT_S = 0.12;
-const KRACHT = { melodie: 0.62, begeleiding: 0.36 } as const;
+const KRACHT = { melodie: 0.7, begeleiding: 0.42 } as const;
 /** Een toon stopt net voor de volgende, anders hoor je bij herhaling geen nieuwe aanslag. */
 const LOS_S = 0.03;
 

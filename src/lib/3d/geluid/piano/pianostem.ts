@@ -9,7 +9,7 @@ import { hertz, snaarVan, toonVan } from './snaar';
 const BEREIK = { dichtbij: 2.2, ver: 38 };
 export const MAX_TONEN = 16;
 /** Harder dan dit mag één toon niet: met tien vingers tegelijk moet het nog zuiver zijn. */
-const VOLUME = 0.34;
+const VOLUME = 0.55;
 /** Hoe vlug de demper een toon stopt. De hoogste snaren hebben geen demper, net als bij een echte piano. */
 const [DEMP_S, KAP_S, ZONDER_DEMPER] = [0.075, 0.018, 90];
 

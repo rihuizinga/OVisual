@@ -141,6 +141,17 @@ export interface Verslag {
   straks: string;
 }
 
+/** Het lijstje dat een agent zelf bijhoudt, op volgorde van de agent. */
+export interface Priotaak {
+  id: string;
+  tekst: string;
+  stand: 'open' | 'bezig' | 'klaar';
+}
+export interface Prio {
+  rol: string;
+  taken: Priotaak[];
+}
+
 export interface Stand {
   gemaakt: string;
   bron: 'live' | 'momentopname';
@@ -148,6 +159,7 @@ export interface Stand {
   gebeurtenissen: Gebeurtenis[];
   taken: Taak[];
   verslagen: Verslag[];
+  prio: Prio[];
   laatjes: Laatje[];
   problemen: Probleem[];
   controle: Controle | null;

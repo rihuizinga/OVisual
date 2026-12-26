@@ -8,6 +8,9 @@ import { vertelling } from './vertelling.ts';
 export interface Paneel {
   kop: string;
   inhoud: string;
+  /** Komt na het deel dat de aanroeper er zelf tussen zet, zoals de prioriteiten. */
+  onder?: string;
+  midden?: HTMLElement;
 }
 /** `agent`: bekijk diens eigen versie in plaats van de hoofdversie. */
 export type Knoppen = (bestand: string, agent?: string) => string;
@@ -59,6 +62,7 @@ export function agentPaneel(stand: Stand, werk: Werkstand, [moment, gelezen]: [n
     .slice(-8)
     .reverse()
     .map(({ tijd, omschrijving }) => `${klokTijd(tijd)} ${veilig(omschrijving)}`);
+  const verteld = vertelling(stand, rol, moment, gelezen);
   const rommellijst = lijst(eigenRommel.slice(0, MAX).map(probleemKort), 'Geen gemeten.') + meer(eigenRommel.length, MAX);
   const kern: [string, string][] = [
     ['Taak', taak.omschrijving],
@@ -69,7 +73,8 @@ export function agentPaneel(stand: Stand, werk: Werkstand, [moment, gelezen]: [n
   return {
     kop: naambord(rol),
     inhoud: `<p class="taak"><i style="background:${uiterlijkVan(rol).kleur}"></i>${veilig(uiterlijkVan(rol).vak)}</p>
-      ${vertelling(stand, rol, moment, gelezen)}
+      ${verteld.nu}`,
+    onder: `${verteld.rest}
       <details class="techniek"><summary>Voor ontwikkelaars</summary>${feiten(kern)}${werkblokken(taak, eigen, moment, knoppen)}
       ${blok('Controles', lijst(toetsregels(stand, taak, moment), 'Nog geen controle gezien.'))}
       ${blok('Rommel in het eigen werk', rommellijst)}

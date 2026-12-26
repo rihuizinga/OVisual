@@ -2,7 +2,7 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import type { Stand } from '../../typen.ts';
 import { balktekst } from '../onderdelen.ts';
-import { leesMee } from './meelezen.ts';
+import { type Database, leesMee, zoekDatabase } from './meelezen.ts';
 import { maakVenster } from './venster.ts';
 
 const stand = { bron: 'momentopname', gemaakt: '2026-12-26T10:08:00Z' } as Stand;
@@ -53,8 +53,9 @@ test('zonder database gebeurt er niets, en een storing maakt niets stuk', async 
   const nieuw = vi.fn();
   for (const claude of [undefined, {}, { use: async () => null }, { use: async () => Promise.reject(new Error('weg')) }]) {
     window.claude = claude;
-    await leesMee(nieuw);
+    expect(await zoekDatabase()).toBeNull();
   }
+  leesMee({} as Database, nieuw);
   expect(nieuw).not.toHaveBeenCalled();
 });
 
@@ -66,7 +67,7 @@ test('de pagina luistert één keer en leest alleen een document dat bestaat', a
   });
   const doc = vi.fn(() => ({ onSnapshot }));
   window.claude = { use: async () => ({ doc }) };
-  await leesMee(nieuw);
+  leesMee((await zoekDatabase())!, nieuw);
   expect(doc).toHaveBeenCalledWith('kamer/nu');
   expect(onSnapshot).toHaveBeenCalledTimes(1);
   expect(nieuw.mock.calls).toEqual([['stand']]);

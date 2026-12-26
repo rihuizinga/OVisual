@@ -43,6 +43,6 @@ export function leesVerslagen(hoofdmap: string, rollen: string[], nu = Date.now(
 const PAD = /(^|\s)[~.]{0,2}\/[\w.-]|[\w-]+\/[\w.-]+\/|[\w-]+\.(ts|tsx|js|json|css|md|env)\b/;
 const SLEUTEL = /\b(?=[\w-]*\d)(?=[\w-]*[a-z])[\w-]{20,}\b/i;
 
-/** Mag dit verslag in een bestand dat gedeeld wordt? Bij twijfel niet. */
-export const isDeelbaar = ({ doe, gelukt, lastig, nodig, straks }: Verslag) =>
-  [doe, gelukt, lastig, nodig, straks].every((tekst) => !PAD.test(tekst) && !SLEUTEL.test(tekst) && vindGevoelig(tekst).length === 0);
+/** Mag deze tekst in een bestand dat gedeeld wordt? Bij twijfel niet. */
+export const magGedeeld = (tekst: string) => !PAD.test(tekst) && !SLEUTEL.test(tekst) && vindGevoelig(tekst).length === 0;
+export const isDeelbaar = ({ doe, gelukt, lastig, nodig, straks }: Verslag) => [doe, gelukt, lastig, nodig, straks].every(magGedeeld);

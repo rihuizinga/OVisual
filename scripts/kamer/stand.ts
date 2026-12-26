@@ -4,6 +4,7 @@ import { type Geheugen, maakGeheugen } from './bron/geheugen.ts';
 import { type Commit, commits, git, HOOFDTAK, werkmappen } from './bron/git.ts';
 import { type AgentLog, maakLezer, vindLogboeken } from './bron/logboeken.ts';
 import { schoneTekst } from './bron/schoon.ts';
+import { leesPrio } from './bron/prio.ts';
 import { leesVerslagen } from './bron/verslagen.ts';
 import { maakTaken } from './bron/taken.ts';
 import { GEEN_CONTROLE } from './kwaliteit/controle.ts';
@@ -94,6 +95,7 @@ export function maakVerzamelaar(project: string, bron = process.env.HUISKAMER_LO
     const bijAgents = await meetAgents(taken, new Set(vondsten.map(({ id }) => id)));
     const { controle, vondsten: gecontroleerd } = geheugen.lees('controle', GEEN_CONTROLE);
     const nu = new Date().toISOString();
+    const rollen = [...new Set(taken.map(({ rol }) => rol))];
     const alles = [...vondsten, ...bijAgents.vondsten, ...meetBotsingen(taken), ...gecontroleerd];
     // De eigen tak van een agent komt als laatste: die weet wie een commit maakte.
     const gebeurtenissen = [...uitHoofdversie(geschiedenis), ...uitLogs, ...onthoud(geheugen, extra)];
@@ -103,7 +105,8 @@ export function maakVerzamelaar(project: string, bron = process.env.HUISKAMER_LO
       versie: git(project, 'rev-parse', '--short', HOOFDTAK).trim(),
       gebeurtenissen: [...new Map(gebeurtenissen.map((g) => [g.id, g])).values()].sort((a, b) => a.tijd.localeCompare(b.tijd)),
       taken,
-      verslagen: leesVerslagen(hoofdmap, [...new Set(taken.map(({ rol }) => rol))]),
+      verslagen: leesVerslagen(hoofdmap, rollen),
+      prio: leesPrio(hoofdmap, rollen),
       laatjes: verdeel(maakBoeken(inhouden, graaf, geschiedenis)),
       controle,
       ...werkBij(project, meetmap, alles, controle, geheugen, bijAgents.gemeten, nu),

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { isDeelbaar } from './bron/verslagen.ts';
+import { isDeelbaar, magGedeeld } from './bron/verslagen.ts';
 import { schoneTekst, vindGevoelig } from './bron/schoon.ts';
 import type { Gebeurtenis, Stand } from './typen.ts';
 
@@ -42,6 +42,7 @@ export function maakDeelbaar(stand: Stand): Stand {
     problemen,
     taken,
     verslagen: stand.verslagen.filter(isDeelbaar),
+    prio: stand.prio.map(({ rol, taken: lijst }) => ({ rol, taken: lijst.filter(({ tekst }) => magGedeeld(tekst)) })),
   };
   const gevoelig = vindGevoelig(JSON.stringify(deelbaar));
   if (gevoelig.length > 0) throw new Error(`Niet deelbaar: er staan nog ${gevoelig.length} gevoelige stukjes tekst in.`);

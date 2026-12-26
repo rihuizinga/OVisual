@@ -16,7 +16,7 @@ const zeg = (delen: Partial<Verslag>): Verslag => ({
   ...delen,
 });
 const stand = (...verslagen: Verslag[]) => ({ verslagen }) as Stand;
-const lees = (s: Stand, moment = Date.now()) => vertelling(s, 'Trein', moment, moment);
+const lees = (s: Stand, moment = Date.now()) => Object.values(vertelling(s, 'Trein', moment, moment)).join('');
 
 test('wie niets vertelde, krijgt geen verzonnen woorden', () => {
   expect(lees(stand())).toContain('Heeft nog niets verteld.');

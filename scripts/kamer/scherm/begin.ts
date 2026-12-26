@@ -1,14 +1,18 @@
 import './stijl.css';
+import { uiterlijkVan } from '../tekening/rollen.ts';
 import { type Hoop } from '../tekening/rommel.ts';
 import type { Stand } from '../typen.ts';
 import { keur } from '../logica/keuring.ts';
+import { prioSleutel } from '../logica/prio.ts';
 import { voegSamen } from '../logica/vers.ts';
 import { codeblok, dagboekregels } from './dagboek.ts';
 import { maakGrafiek } from './grafiek.ts';
 import { balktekst, veilig } from './onderdelen.ts';
 import { agentPaneel, bordPaneel, laatjePaneel, type Paneel, rommelPaneel } from './panelen.ts';
-import { leesMee } from './live/meelezen.ts';
+import { leesMee, zoekDatabase } from './live/meelezen.ts';
 import { maakVenster } from './live/venster.ts';
+import { maakPriolijst } from './prio/lijst.ts';
+import { maakOpslag } from './prio/opslag.ts';
 import { type Beeld, maakToneel } from './toneel.ts';
 import { maakVerbinding } from './verbinding.ts';
 import { maakWandklok } from './wandklok.ts';
@@ -91,6 +95,16 @@ function teken(): void {
   grafiek(stand);
 }
 
+const lijsten = new Map<string, ReturnType<typeof maakPriolijst>>();
+const opslag = maakOpslag(() => lijsten.forEach(({ teken: tekenLijst }) => tekenLijst()));
+/** Elke agent houdt één lijst zolang de pagina open is; zo stoort nieuws nooit tijdens het slepen of typen. */
+function priolijst(rol: string): HTMLElement {
+  if (!lijsten.has(rol)) lijsten.set(rol, maakPriolijst(prioSleutel(rol), uiterlijkVan(rol).naam, opslag));
+  const lijst = lijsten.get(rol)!;
+  lijst.zetTaken(stand.prio.find((deze) => deze.rol === rol)?.taken ?? []);
+  return lijst.vak;
+}
+
 function kies(doel: Element): void {
   const knoop = doel.closest<SVGElement>('[data-agent],[data-laatje],[data-hoop],[data-soort],[data-bord]');
   if (!knoop) return;
@@ -98,7 +112,10 @@ function kies(doel: Element): void {
   const werk = () => beeld.standen.find(({ rol }) => rol === agent);
   const problemen = () => beeld.hopen.find(({ sleutel }: Hoop) => sleutel === hoop)?.problemen ?? [];
   if (agent) {
-    if (werk()) paneel.open(() => (werk() ? agentPaneel(stand, werk()!, [moment(), terugblik() ?? Date.now()], knoppen) : NIEMAND));
+    if (werk())
+      paneel.open(() =>
+        werk() ? { ...agentPaneel(stand, werk()!, [moment(), terugblik() ?? Date.now()], knoppen), midden: priolijst(agent) } : NIEMAND,
+      );
   } else if (laatje) paneel.open(() => laatjePaneel(stand, laatje, moment(), knoppen));
   else if (hoop) paneel.open(() => rommelPaneel(problemen(), knoppen));
   else if (soort)
@@ -165,9 +182,14 @@ schuif.max = String(laatste());
 schuif.value = schuif.max;
 teken();
 klok.begin();
-if (stand.bron === 'live')
+if (stand.bron === 'live') {
+  opslag.verbind(null);
   setInterval(() => {
     if (isNu()) teken();
   }, 15_000);
-else void leesMee(lees);
+} else
+  void zoekDatabase().then((db) => {
+    opslag.verbind(db);
+    if (db) leesMee(db, lees);
+  });
 document.documentElement.dataset.klaar = 'ja';

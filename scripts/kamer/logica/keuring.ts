@@ -1,4 +1,4 @@
-import type { Boek, Ernst, Gebeurtenis, Rommelsoort, Soort, Wijziging } from '../typen.ts';
+import type { Boek, Ernst, Gebeurtenis, Priotaak, Rommelsoort, Soort, Wijziging } from '../typen.ts';
 import { MAX_BYTES, type Vers } from './vers.ts';
 
 /**
@@ -84,14 +84,20 @@ const meting = vorm(
 const boek = vast(tekst(300), een<Boek['soort']>({ code: 1, toets: 1, stijl: 1, gegevens: 1 }), getal, getal, getal);
 const vertelt = tekst(500);
 
-const vers = vorm({
-  ...{ vorm: (waarde) => waarde === 1, gemaakt: tijd, versie: kenmerk, taken: rij(taak, 200), problemen: rij(probleem, 3000) },
-  ...{ adviezen: rij(tekst(), 500), laatjes: rij(vorm({ naam: tekst(60), volste: getal, boeken: rij(boek, 2000) }), 80) },
-  verslagen: rij(vorm({ rol: tekst(60), tijd, doe: vertelt, gelukt: vertelt, lastig: vertelt, nodig: vertelt, straks: vertelt }), 500),
-  commits: rij(vorm({ hash: kenmerk, tijd, onderwerp: tekst() }), 2000),
-  controle: leegOf(vorm({ tijd, versie: kenmerk, typefouten: leegOf(getal), lintfouten: leegOf(getal), toetsen: leegOf(uitslag) })),
-  ...{ geschiedenis: rij(meting, 500), gebeurtenissen: rij(gebeurtenis, 1000) },
-});
+const priotaak = vorm({ id: tekst(80), tekst: tekst(200), stand: een<Priotaak['stand']>({ open: 1, bezig: 1, klaar: 1 }) });
+const prio = rij(vorm({ rol: tekst(60), taken: rij(priotaak, 60) }), 60);
+
+const vers = vorm(
+  {
+    ...{ vorm: (waarde) => waarde === 1, gemaakt: tijd, versie: kenmerk, taken: rij(taak, 200), problemen: rij(probleem, 3000) },
+    ...{ adviezen: rij(tekst(), 500), laatjes: rij(vorm({ naam: tekst(60), volste: getal, boeken: rij(boek, 2000) }), 80) },
+    verslagen: rij(vorm({ rol: tekst(60), tijd, doe: vertelt, gelukt: vertelt, lastig: vertelt, nodig: vertelt, straks: vertelt }), 500),
+    commits: rij(vorm({ hash: kenmerk, tijd, onderwerp: tekst() }), 2000),
+    controle: leegOf(vorm({ tijd, versie: kenmerk, typefouten: leegOf(getal), lintfouten: leegOf(getal), toetsen: leegOf(uitslag) })),
+    ...{ geschiedenis: rij(meting, 500), gebeurtenissen: rij(gebeurtenis, 1000) },
+  },
+  { prio },
+);
 
 /** Zo ver mag de klok van een ander apparaat voorlopen. */
 const SPELING = 5 * 60_000;

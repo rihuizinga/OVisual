@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Punt } from '../../spoor/spoorpad';
 import type { Bouwplaats, Laag } from '../basis/bouwplaats';
-import { doos, stang, voegSamen, type Verf, type Vorm } from '../basis/vormen';
+import { doos, stang, verf, voegSamen, type Verf, type Vorm } from '../basis/vormen';
 import { DONKERSTAAL, GEEL, licht, STAAL, ZWART } from '../onderdelen/verven';
 import { hoogteOp, kast, maakBegaanbaar, meet, schuin, zetNeer, type Helling, type Loop } from './helling';
 import { glasOpzij } from './trap';
@@ -67,14 +67,16 @@ function romp(loop: Loop, omhoog: boolean): Vorm[] {
   return [...zijkanten, ...uiteinden, ...schuin(loop, 0, ROLTRAP_BREED, 0.05, -0.44, romp)];
 }
 
+/** Platte streep op een trede, in de rijrichting. */
+const streep = (breed: number, x: number, stijl: Verf): Vorm =>
+  verf(new THREE.PlaneGeometry(breed, TREDE_M - 0.02).rotateX(-Math.PI / 2).translate(x, -0.004, 0), stijl);
+
 /** Eén trede met groeven en gele randen. */
 function trede(): Vorm {
   return voegSamen([
     doos([TREDE_BREED, 0.22, TREDE_M], [0, -0.23, 0], DONKERSTAAL),
-    ...Array.from({ length: 12 }, (_, i) =>
-      doos([0.04, 0.012, TREDE_M - 0.02], [(i - 5.5) * 0.08, -0.011, 0], { kleur: '#8b9196', ruw: 0.4, metaal: 0.7 }),
-    ),
-    ...[-0.485, 0.485].map((x) => doos([0.03, 0.013, TREDE_M], [x, -0.011, 0], GEEL)),
+    ...Array.from({ length: 12 }, (_, i) => streep(0.04, (i - 5.5) * 0.08, { kleur: '#8b9196', ruw: 0.4, metaal: 0.7 })),
+    ...[-0.485, 0.485].map((x) => streep(0.03, x, GEEL)),
   ]);
 }
 

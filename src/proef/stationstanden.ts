@@ -41,6 +41,18 @@ const DELFT: Record<string, [readonly [number, number, number], readonly [number
     [-13.6, 1.7, -14],
     [-22, 1.9, 6],
   ],
+  winkelah: [
+    [-11.5, 1.7, -27],
+    [-22, 1.7, -34],
+  ],
+  winkelnoord: [
+    [-3, 1.7, -29],
+    [-7, 1.9, -42],
+  ],
+  kiosk: [
+    [-14.6, 1.7, -15],
+    [-24, 1.5, -18.5],
+  ],
   gewelf: [[2, 1.7, -19], [-3, 7, 6], 75],
   vide: [
     [14.5, 1.7, -1],

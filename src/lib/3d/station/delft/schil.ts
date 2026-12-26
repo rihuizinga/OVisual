@@ -96,10 +96,10 @@ function vloerrand(plaats: Bouwplaats, omtrek: readonly Punt[], boven: number, o
   }
 }
 
-function halvloer(plaats: Bouwplaats) {
+function halvloer(plaats: Bouwplaats, panden: readonly Punt[][]) {
   plaats.vlak('hal').vlak(HAL, HAL_Y + 0.025, [VIDE]);
   vloerrand(plaats, VIDE, HAL_Y + 0.02, VLOERDIK_Y);
-  plaats.vloer({ id: 'hal', soort: 'hal', vlak: HAL, gaten: [VIDE], hoogte: () => HAL_Y });
+  plaats.vloer({ id: 'hal', soort: 'hal', vlak: HAL, gaten: [VIDE, ...panden], hoogte: () => HAL_Y });
 }
 
 function tussenvloer(plaats: Bouwplaats) {
@@ -126,7 +126,7 @@ function schachtwanden(plaats: Bouwplaats) {
       VLOERDIK_Y,
     );
     plaats.lak(balk([NOORD_U, ZUID_U], () => kant * (SCHACHT_V - 0.05), [0.1, 0.3], onder, RAND));
-    plaats.vlak('wand').wand(
+    tegel.wand(
       [
         [kant * 7.4, ZUID_U],
         [kant * SCHACHT_V, ZUID_U],
@@ -142,7 +142,7 @@ function schachtwanden(plaats: Bouwplaats) {
       .vlak(rechthoek(Math.min(kant * 12.2, kant * SCHACHT_V), NOORD_U, Math.max(kant * 12.2, kant * SCHACHT_V), 11), VLOERDIK_Y, [], 1.2);
     for (const u of [14, 17, 20]) plaats.lak(doos([4.6, 0.05, 0.14], [kant * 10.2, VLOERDIK_Y - 0.05, u], licht('#fff1da', 1)));
   }
-  plaats.vlak('wand').wand(
+  tegel.wand(
     [
       [-SCHACHT_V, NOORD_U],
       [SCHACHT_V, NOORD_U],
@@ -206,8 +206,8 @@ function stalling(plaats: Bouwplaats) {
 }
 
 /** Hal, tussenverdieping en alles wat ze scheidt. */
-export function bouwSchil(plaats: Bouwplaats) {
-  halvloer(plaats);
+export function bouwSchil(plaats: Bouwplaats, panden: readonly Punt[][]) {
+  halvloer(plaats, panden);
   hekken(plaats);
   plaats.laag = 'onder';
   tussenvloer(plaats);

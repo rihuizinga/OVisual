@@ -8,6 +8,8 @@ export type Pleksoort =
   | 'poortje'
   | 'kaartautomaat'
   | 'winkel'
+  | 'toilet'
+  | 'kluis'
   | 'bank'
   | 'wachtplek'
   | 'vertrekbord'
@@ -27,6 +29,10 @@ export interface Stationsplek extends Stand {
   eind?: 'boven' | 'onder' | 'midden';
   /** Vloer waar je op staat. */
   vloer: string;
+  /** Naam van een winkel. */
+  naam?: string;
+  /** De zaak bestaat echt, maar de bron zegt niet waar: deze plek is gekozen. */
+  geschat?: boolean;
 }
 
 export interface Geluidsbron extends Plaats {
@@ -57,6 +63,14 @@ export interface Stationsperron {
   y: number;
 }
 
+/** Echte winkel op het station, met de tijden van de bron. */
+export interface Stationswinkel {
+  id: string;
+  naam: string;
+  geschat: boolean;
+  open: () => boolean;
+}
+
 /** Eén regel op de vertrekborden. */
 export interface Vertrekregel {
   spoor: string;
@@ -78,6 +92,7 @@ export interface Stationswereld {
   geluidsbronnen: Geluidsbron[];
   liften: Lift[];
   perrons: Stationsperron[];
+  winkels: Stationswinkel[];
   /** Openingen in de straat; de grond moet daar ook open zijn. */
   gaten: Punt[][];
   /** Gebouwen op de kaart die dit station zelf tekent; laat de versie van het Kadaster hier weg. */

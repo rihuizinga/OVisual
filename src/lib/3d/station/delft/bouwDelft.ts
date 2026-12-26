@@ -1,10 +1,11 @@
-import type { Plattegrond } from '@/services/ov/types';
+import type { Plattegrond, Voorziening } from '@/services/ov/types';
 import type { Punt } from '../../spoor/spoorpad';
 import { Bordenvel } from '../basis/bordenvel';
 import { Bouwplaats } from '../basis/bouwplaats';
 import type { Stationsmaterialen } from '../basis/materialen';
 import { rechthoek } from '../basis/stelsel';
 import * as THREE from 'three';
+import { spoorBinnen } from '../basis/materialen';
 import { bouwSporen } from '../../spoor/bouwSporen';
 import type { Materialen } from '../../spoor/materialen';
 import { maakDeuren } from '../bewegend/deuren';
@@ -35,7 +36,9 @@ import {
 import { bouwSchil } from './schil';
 import { bouwTunnelwerk } from './tunnelwerk';
 import { bouwVoorplein } from './voorplein';
-import { bouwWinkels } from './winkels';
+import { bouwWinkels, PANDEN } from './winkels';
+import { pandgat } from '../winkels/bouwWinkel';
+import { maakRolluiken } from '../winkels/rolluiken';
 
 /** Trappen, roltrappen en liften; geeft per perron terug welk stuk vloer er dicht is. */
 function bouwVerbindingen(plaats: Bouwplaats): Map<string, Punt[][]> {
@@ -60,13 +63,20 @@ function legSporen(plaats: Bouwplaats, plan: Sporenplan, spoorstof: Materialen) 
       return [plan.spoor(i)(u), u];
     }),
   );
-  const groep = new THREE.Group().add(...bouwSporen(lijnen, spoorstof));
+  const groep = new THREE.Group().add(...bouwSporen(lijnen, spoorBinnen(spoorstof, plaats.materialen.licht)));
   groep.position.y = SPOORVLOER_Y;
   plaats.los(groep);
 }
 
+interface Bouwstof {
+  plattegrond: Plattegrond;
+  materialen: Stationsmaterialen;
+  spoorstof: Materialen;
+  voorzieningen: readonly Voorziening[];
+}
+
 /** Bouwt station Delft. Geeft null als de kaart niet de verwachte twee perrons en vier sporen heeft. */
-export function bouwDelft(plattegrond: Plattegrond, materialen: Stationsmaterialen, spoorstof: Materialen) {
+export function bouwDelft({ plattegrond, materialen, spoorstof, voorzieningen }: Bouwstof) {
   const plan = meetSporen(plattegrond);
   if (!plan) return null;
   const plaats = new Bouwplaats(plan.stelsel, materialen, catalogus, new Bordenvel());
@@ -75,13 +85,18 @@ export function bouwDelft(plattegrond: Plattegrond, materialen: Stationsmaterial
   licht.halMin.value.set(-28, 0, -46.5);
   licht.halMax.value.set(23.3, 9.3, 18);
   licht.verlicht.value.set(-92, 253);
+  licht.spiegelTot.value = PERRONVLOER_Y + 0.5;
   licht.lamplijn.value.set(PLAFOND_Y - PERRONVLOER_Y, 3.7, 1);
 
   const [schermen, klokken, deurwerk] = [maakSchermen(plaats, 4), maakKlokken(plaats), maakDeuren(plaats)];
-  bouwSchil(plaats);
+  const rolluiken = maakRolluiken(plaats);
+  bouwSchil(
+    plaats,
+    PANDEN.map((pand) => pandgat(plaats, pand)),
+  );
   bouwGewelf(plaats);
   bouwGevel(plaats, deurwerk);
-  bouwWinkels(plaats);
+  bouwWinkels(plaats, rolluiken, voorzieningen);
   richtHalIn(plaats, schermen, klokken, deurwerk);
   bouwVoorplein(plaats);
   const dicht = bouwVerbindingen(plaats);
@@ -104,6 +119,7 @@ export function bouwDelft(plattegrond: Plattegrond, materialen: Stationsmaterial
   schermen.bouw();
   klokken.bouw();
   deurwerk.bouw();
+  rolluiken.bouw();
   return {
     plaats,
     schermen,

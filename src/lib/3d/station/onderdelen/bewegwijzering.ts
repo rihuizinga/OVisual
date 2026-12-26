@@ -1,10 +1,11 @@
 import type { Bouwplaats, Laag } from '../basis/bouwplaats';
-import { doos } from '../basis/vormen';
+import { rechthoek } from '../basis/stelsel';
+import { buis, doos, stang } from '../basis/vormen';
 import { tekenReclame, AANTAL_POSTERS } from '../../borden/tekenReclame';
 import { tekenSpoorbord } from '../../borden/tekenSpoorbord';
 import { tekenNooduitgang, tekenWegwijzer, type Bordstuk } from '../../borden/tekenWegwijzer';
 import type { Pijlrichting } from '../../borden/tekenPijl';
-import { BLAUW, DONKERSTAAL } from './verven';
+import { BLAUW, DONKERSTAAL, STAAL } from './verven';
 
 /** Plek van een bord: midden, hoogte en de kant waar het naartoe kijkt in graden. */
 export interface Hangplek {
@@ -13,6 +14,10 @@ export interface Hangplek {
   y: number;
   u: number;
   graden: number;
+  /** Hoogte van het plafond waar het bord aan hangt; anders vlak erboven. */
+  tot?: number;
+  /** Vloerhoogte: het bord staat dan op twee poten. */
+  voet?: number;
 }
 
 const DIK = 0.1;
@@ -23,7 +28,7 @@ const FIJN = 0.72;
 /** Hangt een blauw bord op; met `achter` staat er op de andere kant een eigen tekst. */
 export function hangWegwijzer(
   plaats: Bouwplaats,
-  { laag, v, y, u, graden }: Hangplek,
+  { laag, v, y, u, graden, tot, voet }: Hangplek,
   breed: number,
   voor: readonly Bordstuk[],
   achter?: readonly Bordstuk[],
@@ -33,7 +38,20 @@ export function hangWegwijzer(
   const [nv, nu] = [Math.sin(hoek), -Math.cos(hoek)];
   const px = Math.min(1900, Math.round((breed / HOOG) * 128));
   plaats.lak(doos([breed + 0.03, HOOG + 0.03, DIK], [v, y, u], BLAUW, { draai: [0, 180 - graden, 0] }));
-  plaats.plaats('plafondbord', v, y + HOOG / 2, u, graden);
+  const [lv, lu] = [-Math.cos(hoek), -Math.sin(hoek)];
+  const opzij = breed / 2 - (voet === undefined ? 0.4 : 0.06);
+  if (voet !== undefined) {
+    for (const kant of [-1, 1]) {
+      const [pv, pu] = [v + lv * opzij * kant, u + lu * opzij * kant];
+      plaats.lak(buis(0.045, y - voet - HOOG / 2, [pv, voet, pu], DONKERSTAAL, 10), buis(0.11, 0.02, [pv, voet, pu], DONKERSTAAL, 14));
+      plaats.hindernis(rechthoek(pv - 0.06, pu - 0.06, pv + 0.06, pu + 0.06), voet, y);
+    }
+  } else if (tot !== undefined) {
+    for (const kant of [-1, 1]) {
+      const [pv, pu] = [v + lv * opzij * kant, u + lu * opzij * kant];
+      plaats.lak(stang([pv, y + HOOG / 2, pu], [pv, tot, pu], 0.012, STAAL, 5));
+    }
+  } else plaats.plaats('plafondbord', v, y + HOOG / 2, u, graden);
   for (const [stukken, kant] of [
     [voor, 1],
     [achter, -1],

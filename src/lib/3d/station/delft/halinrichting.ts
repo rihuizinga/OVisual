@@ -6,6 +6,7 @@ import type { Klokken } from '../bewegend/klokken';
 import type { Schermen } from '../bewegend/schermen';
 import type { Bordstuk } from '../../borden/tekenWegwijzer';
 import { hangNooduitgang, hangWegwijzer, zetReclame } from '../onderdelen/bewegwijzering';
+import { gewelfhoogte } from './gewelf';
 import { HAL_Y, NOORD_U, POORTEN, TUSSEN_Y } from './plan';
 import { balustrade } from './schil';
 
@@ -96,9 +97,9 @@ function meubels(plaats: Bouwplaats) {
     [21.9, 0, 270],
     [21.9, 9, 270],
     [19.6, -21.5, 270],
-    [0.6, -38.5, 0],
-    [-4.6, -38.5, 0],
-    [10.4, -38, 0],
+    [-1.6, -31, 0],
+    [1.6, -31, 180],
+    [14.6, -31.5, 270],
   ];
   for (const [v, u, graden] of banken) {
     plaats.plaats('steenbank', v, HAL_Y, u, graden);
@@ -109,7 +110,7 @@ function meubels(plaats: Bouwplaats) {
     [21.9, 2.3],
     [21.9, 6.6],
     [19.9, -18.6],
-    [2.9, -38.5],
+    [0, -31],
   ] as const)
     plaats.plaats('afvaleiland', v, HAL_Y, u, v > 15 ? 270 : 0);
   for (const [v, u, graden] of [
@@ -120,11 +121,13 @@ function meubels(plaats: Bouwplaats) {
     [9, 12.6, 0],
   ] as const)
     plaats.plaats('plantenbak', v, HAL_Y, u, graden);
-  for (const u of [10.2, 7.8, 5.4]) plaats.plaats('cafetafel', -18.3, HAL_Y, u, 90);
   zetReclame(plaats, { laag: 'boven', v: 13.4, y: HAL_Y, u: -30.5, graden: 90 }, 1);
-  zetReclame(plaats, { laag: 'boven', v: -16.9, y: HAL_Y, u: -40.5, graden: 90 }, 5);
+  zetReclame(plaats, { laag: 'boven', v: -17.4, y: HAL_Y, u: -23.1, graden: 90 }, 5);
   plaats.plaats('brandkast', -19.9, HAL_Y, 13.6, 90);
 }
+
+/** Tot hier lopen de stangen van een bord: net tussen de lamellen. */
+const dak = (v: number, u: number) => gewelfhoogte(v, u) + 0.3;
 
 const SPOREN12: Bordstuk[] = [{ spoor: '1' }, { spoor: '2' }];
 const SPOREN34: Bordstuk[] = [{ spoor: '3' }, { spoor: '4' }];
@@ -140,7 +143,7 @@ function borden(plaats: Bouwplaats) {
     { ruimte: true },
     { pijl: 'rechtdoor' },
   ];
-  hangWegwijzer(plaats, { laag: 'boven', v: -0.8, y: 3.3, u: -24.1, graden: 0 }, 5.4, treinen, [
+  hangWegwijzer(plaats, { laag: 'boven', v: -0.8, y: 3.3, u: -24.1, graden: 0, tot: dak(-0.8, -24.1) }, 5.4, treinen, [
     { pijl: 'links' },
     ...UIT,
     { ruimte: true },
@@ -158,17 +161,17 @@ function borden(plaats: Bouwplaats) {
     { beeld: 'kaartje' },
   ];
   const naarBuiten: Bordstuk[] = [{ pijl: 'rechtdoor' }, ...UIT, { ruimte: true }, { beeld: 'bus' }];
-  hangWegwijzer(plaats, { laag: 'boven', v: 17.2, y: 3.3, u: 0, graden: 180 }, 3.6, naarTrein, naarBuiten);
-  hangWegwijzer(plaats, { laag: 'boven', v: -16.4, y: 3.3, u: 0, graden: 180 }, 3.6, naarTrein, naarBuiten);
+  hangWegwijzer(plaats, { laag: 'boven', v: 17.2, y: 3.3, u: 0, graden: 180, tot: dak(17.2, 0) }, 3.6, naarTrein, naarBuiten);
+  hangWegwijzer(plaats, { laag: 'boven', v: -16.4, y: 3.3, u: 0, graden: 180, tot: dak(-16.4, 0) }, 3.6, naarTrein, naarBuiten);
   hangWegwijzer(
     plaats,
-    { laag: 'boven', v: 17.2, y: 3.3, u: -23, graden: 0 },
+    { laag: 'boven', v: 17.2, y: 3.3, u: -23, graden: 0, tot: dak(17.2, -23) },
     3.4,
     [{ pijl: 'links' }, { beeld: 'tram' }, { tekst: 'Tram' }, { ruimte: true }, { tekst: 'Bus' }, { beeld: 'bus' }, { pijl: 'rechtdoor' }],
     [{ pijl: 'links' }, { beeld: 'trein' }, { tekst: 'Treinen', sub: 'Trains' }],
   );
   for (const kant of [-1, 1]) {
-    hangWegwijzer(plaats, { laag: 'boven', v: kant * 15.4, y: 2.95, u: 4.2, graden: kant < 0 ? 270 : 90 }, 2, [
+    hangWegwijzer(plaats, { laag: 'boven', v: kant * 15.4, y: 2.95, u: 4.2, graden: kant < 0 ? 270 : 90, tot: dak(kant * 15.4, 4.2) }, 2, [
       { pijl: 'rechtdoor' },
       { beeld: 'lift' },
       ...(kant < 0 ? SPOREN34 : SPOREN12),
@@ -192,7 +195,7 @@ function tussenborden(plaats: Bouwplaats, klokken: Klokken) {
     ...SPOREN34,
     { pijl: 'rechts' },
   ];
-  hangWegwijzer(plaats, { laag: 'onder', v: 0, y, u: 0.6, graden: 0 }, 4.6, splitsing, [
+  hangWegwijzer(plaats, { laag: 'onder', v: 0, y, u: 0.6, graden: 0, voet: TUSSEN_Y }, 4.6, splitsing, [
     { ruimte: true },
     { pijl: 'rechtdoor' },
     ...UIT,
@@ -207,24 +210,30 @@ function tussenborden(plaats: Bouwplaats, klokken: Klokken) {
     const terug = kant > 0 ? 'links' : 'rechts';
     hangWegwijzer(
       plaats,
-      { laag: 'onder', v: kant * 10.2, y, u: 0.6, graden: 0 },
+      { laag: 'onder', v: kant * 10.2, y, u: 0.6, graden: 0, voet: TUSSEN_Y },
       3.4,
       [{ pijl }, ...UIT, { ruimte: true }, ...ander],
       [{ pijl: 'rechtdoor' }, ...eigen, { ruimte: true }],
     );
     hangWegwijzer(
       plaats,
-      { laag: 'onder', v: kant * 10.2, y, u: 8.4, graden: 180 },
+      { laag: 'onder', v: kant * 10.2, y, u: 8.4, graden: 180, voet: TUSSEN_Y },
       3.4,
       [{ pijl: terug }, ...UIT, { ruimte: true }, ...ander],
       [{ pijl: 'rechtdoor' }, ...eigen, { ruimte: true }],
     );
   }
-  klokken.hang('onder', [0, TUSSEN_Y + 2.6, 8], 0);
+  klokken.hang('onder', [0, -1.42, 13.4], 0, -0.7);
   plaats.laag = 'onder';
   plaats.plaats('infozuil', -5.6, TUSSEN_Y, 13.9, 0);
   plaats.plaats('afvaleiland', 5.4, TUSSEN_Y, 14.2, 0);
   plaats.plaats('leunbeugel', 0, TUSSEN_Y, 14.3, 0);
+  for (const kant of [-1, 1]) {
+    plaats.plaats('steenbank', kant * 3.4, TUSSEN_Y, 7.2, 0);
+    plaats.plaats('steenbank', kant * 3.4, TUSSEN_Y, 8.1, 180);
+    plaats.plaats('plantenbak', kant * 5.9, TUSSEN_Y, 7.65, 90);
+    plaats.plaats('leunbeugel', kant * 12.4, TUSSEN_Y, 8.2, kant < 0 ? 90 : 270);
+  }
   for (const v of [-6, 6]) plaats.plaats('plafondoog', v, -0.72, 13.4, 0);
 }
 
@@ -243,9 +252,12 @@ export function richtHalIn(plaats: Bouwplaats, schermen: Schermen, klokken: Klok
   schermen.halbord('boven', [16.9, HAL_Y, -15.5], 0);
   plaats.hindernis(rechthoek(15.3, -15.7, 18.5, -15.3), HAL_Y, 4.2);
   plaats.plek({ id: 'vertrekbord-oost', soort: 'vertrekbord', v: 16.9, u: -12, y: HAL_Y, graden: 0, vloer: 'hal' });
-  klokken.hang('boven', [6, 4.1, -27.5], 0);
-  klokken.hang('boven', [-17, 4.1, 2], 0);
+  klokken.hang('boven', [6, 4.1, -27.5], 0, dak(6, -27.5));
+  klokken.hang('boven', [-17, 4.1, 2], 0, dak(-17, 2));
   plaats.geluid('hal', 0, 4, -10, 40);
+  schermen.halbord('onder', [0, TUSSEN_Y, 7.65], 0);
+  plaats.hindernis(rechthoek(-1.6, 7.45, 1.6, 7.85), TUSSEN_Y, TUSSEN_Y + 4.2);
+  plaats.plek({ id: 'vertrekbord-tussen', soort: 'vertrekbord', v: 0, u: 5, y: TUSSEN_Y, graden: 180, vloer: 'tussen' });
   tussenborden(plaats, klokken);
   plaats.laag = 'boven';
 }

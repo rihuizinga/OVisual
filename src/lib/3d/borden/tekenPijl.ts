@@ -1,6 +1,4 @@
-import { lijn } from './pictogrammen';
-
-type Stift = CanvasRenderingContext2D;
+import { lijn, type Stift } from './penseel';
 
 export type Pijlrichting = 'links' | 'rechts' | 'rechtdoor' | 'omlaag' | 'linksomhoog' | 'rechtsomhoog' | 'linksomlaag' | 'rechtsomlaag';
 

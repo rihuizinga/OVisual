@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import type { Plaats } from '../../wereld/typen';
 import type { Bouwplaats, Laag } from '../basis/bouwplaats';
+import { doos, voegSamen, type Vorm } from '../basis/vormen';
+import { DONKERSTAAL, STAAL, WIT } from '../onderdelen/verven';
 
 /** Glazen paneel dat opengaat als er iemand in de buurt komt. */
 interface Paneel {
@@ -16,75 +18,94 @@ interface Paneel {
   bereik: number;
 }
 
-const S_OPEN = 0.45;
+interface Bezoek {
+  v: number;
+  u: number;
+  /** Tijdstip in milliseconden tot wanneer de deur openblijft. */
+  tot: number;
+}
 
-/** Schuifdeuren en klapdeurtjes van poortjes: samen één tekenopdracht per laag. */
+const OPEN_S = 0.45;
+const eenheid = new THREE.Matrix4();
+
+/** Smal kozijn met handgreep en een witte streep op ooghoogte, zodat je het glas ziet. */
+function kozijn([b, h]: readonly [number, number]): Vorm {
+  return voegSamen([
+    doos([b, 0.1, 0.045], [0, -h / 2, 0], DONKERSTAAL),
+    doos([b, 0.07, 0.045], [0, h / 2 - 0.07, 0], DONKERSTAAL),
+    ...[-1, 1].map((kant) => doos([0.055, h, 0.045], [kant * (b / 2 - 0.028), -h / 2, 0], DONKERSTAAL)),
+    ...[-1, 1].map((kant) => doos([0.03, 0.5, 0.09], [kant * (b / 2 - 0.12), -0.4, 0], STAAL)),
+    ...[-0.1, 0.28].map((y) => doos([b - 0.12, 0.05, 0.03], [0, y, 0], WIT)),
+  ]);
+}
+
+/** Stand van een paneel als het voor een deel open is. */
+function zetPaneel({ v, y, u, maat: [b, h], graden, soort, kant }: Paneel, stand: number, matrix: THREE.Matrix4) {
+  const hoek = Math.PI - THREE.MathUtils.degToRad(graden);
+  const open = stand ** 2 * (3 - 2 * stand);
+  if (soort === 'schuif') {
+    const opzij = kant * (b / 2 + open * (b - 0.08));
+    return matrix.makeRotationY(hoek).setPosition(v + Math.cos(hoek) * opzij, y + h / 2, u - Math.sin(hoek) * opzij);
+  }
+  matrix.makeRotationY(hoek).setPosition(v, y + h / 2, u);
+  return matrix.multiply(eenheid.makeRotationY(kant * open * 1.45)).multiply(eenheid.makeTranslation((kant * b) / 2, 0, 0));
+}
+
+/** Schuifdeuren en klapdeurtjes van poortjes; per soort en laag één tekenopdracht voor het glas. */
 export function maakDeuren(plaats: Bouwplaats) {
-  const panelen: Record<Laag, Paneel[]> = { boven: [], onder: [] };
-  /** Plekken waar een ander dan de speler langs wil, met hoe lang de deur nog openblijft. */
-  const bezoek: { v: number; u: number; rest: number }[] = [];
+  const panelen = new Map<string, Paneel[]>();
+  /** Plekken waar een ander dan de speler langs wil, met tot wanneer de deur openblijft. */
+  const bezoek: Bezoek[] = [];
   return {
-    voeg: (laag: Laag, paneel: Paneel) => panelen[laag].push(paneel),
+    voeg(laag: Laag, paneel: Paneel) {
+      const sleutel = `${laag} ${paneel.soort}`;
+      panelen.set(sleutel, [...(panelen.get(sleutel) ?? []), paneel]);
+    },
     /** Opent de deur of het poortje bij deze plek in de wereld, bijvoorbeeld voor een reiziger. */
     open(x: number, z: number) {
       const [v, u] = plaats.stelsel.naarLokaal([x, z]);
-      bezoek.push({ v, u, rest: 1.6 });
+      bezoek.push({ v, u, tot: performance.now() + 1600 });
     },
     bouw() {
-      for (const laag of ['boven', 'onder'] as const) if (panelen[laag].length > 0) bouwPanelen(plaats, laag, panelen[laag], bezoek);
+      for (const [sleutel, lijst] of panelen) bouwPanelen(plaats, sleutel.split(' ')[0] as Laag, lijst, bezoek);
     },
   };
 }
 
-function bouwPanelen(plaats: Bouwplaats, laag: Laag, panelen: Paneel[], bezoek: { v: number; u: number; rest: number }[]) {
-  const reeks = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 0.025), plaats.materialen.matglas, panelen.length);
-  reeks.frustumCulled = false;
-  reeks.renderOrder = 4;
+function bouwPanelen(plaats: Bouwplaats, laag: Laag, panelen: readonly Paneel[], bezoek: Bezoek[]) {
+  const { soort, maat } = panelen[0]!;
+  const schuif = soort === 'schuif';
+  const { glas, matglas, lak } = plaats.materialen;
+  const ruit = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 0.025), schuif ? glas : matglas, panelen.length);
+  ruit.renderOrder = 4;
+  const reeksen: THREE.InstancedMesh[] = [ruit];
+  if (schuif) reeksen.push(new THREE.InstancedMesh(kozijn(maat), lak, panelen.length));
+  for (const reeks of reeksen) reeks.frustumCulled = false;
   const standen = new Float32Array(panelen.length);
-  const [matrix, maat] = [new THREE.Matrix4(), new THREE.Matrix4()];
+  const [matrix, schaal] = [new THREE.Matrix4(), new THREE.Matrix4()];
   const zet = (i: number) => {
-    const {
-      v,
-      y,
-      u,
-      maat: [b, h],
-      graden,
-      soort,
-      kant,
-    } = panelen[i]!;
-    const hoek = Math.PI - THREE.MathUtils.degToRad(graden);
-    const open = standen[i]! ** 2 * (3 - 2 * standen[i]!);
-    if (soort === 'schuif') {
-      const opzij = kant * (b / 2 + open * (b - 0.08));
-      matrix.makeRotationY(hoek).setPosition(v + Math.cos(hoek) * opzij, y + h / 2, u - Math.sin(hoek) * opzij);
-      matrix.multiply(maat.makeScale(b, h, 1));
-    } else {
-      matrix.makeRotationY(hoek).setPosition(v, y + h / 2, u);
-      matrix
-        .multiply(maat.makeRotationY(kant * open * 1.45))
-        .multiply(maat.makeTranslation((kant * b) / 2, 0, 0))
-        .multiply(maat.makeScale(b, h, 1));
-    }
-    reeks.setMatrixAt(i, matrix);
+    const paneel = panelen[i]!;
+    zetPaneel(paneel, standen[i]!, matrix);
+    reeksen[1]?.setMatrixAt(i, matrix);
+    ruit.setMatrixAt(i, matrix.multiply(schaal.makeScale(...paneel.maat, 1)));
   };
   panelen.forEach((_, i) => zet(i));
   const dichtbij = ({ v, u, y, bereik }: Paneel, ik: Plaats) =>
     (Math.abs(ik.y - y) < 2 && Math.hypot(ik.x - v, ik.z - u) < bereik) || bezoek.some((b) => Math.hypot(b.v - v, b.u - u) < bereik);
   plaats.bewegers.push({
     laag,
-    groep: reeks,
+    groep: new THREE.Group().add(...reeksen),
     ververs(sec, ik) {
       let anders = false;
       panelen.forEach((paneel, i) => {
-        const nieuw = THREE.MathUtils.clamp(standen[i]! + (dichtbij(paneel, ik) ? sec : -sec) / S_OPEN, 0, 1);
+        const nieuw = THREE.MathUtils.clamp(standen[i]! + (dichtbij(paneel, ik) ? sec : -sec) / OPEN_S, 0, 1);
         if (nieuw === standen[i]) return;
         standen[i] = nieuw;
         zet(i);
         anders = true;
       });
-      if (anders) reeks.instanceMatrix.needsUpdate = true;
-      for (const b of bezoek) b.rest -= sec;
-      while (bezoek[0] && bezoek[0].rest <= 0) bezoek.shift();
+      if (anders) for (const reeks of reeksen) reeks.instanceMatrix.needsUpdate = true;
+      while (bezoek[0] && bezoek[0].tot < performance.now()) bezoek.shift();
     },
   });
 }

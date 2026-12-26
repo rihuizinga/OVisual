@@ -13,6 +13,8 @@ export interface Lichtstand {
   verlicht: { value: THREE.Vector2 };
   /** Hoogte van de lampen boven een glanzende vloer en hun afstand tot het midden van het perron. */
   lamplijn: { value: THREE.Vector3 };
+  /** Alleen vloeren onder deze hoogte spiegelen de lichtlijnen. */
+  spiegelTot: { value: number };
   hal: { value: number };
 }
 
@@ -23,6 +25,7 @@ export function maakLichtstand(): Lichtstand {
     halMax: { value: new THREE.Vector3(0, 0, 0) },
     verlicht: { value: new THREE.Vector2(-1e4, 1e4) },
     lamplijn: { value: new THREE.Vector3(0, 0, 0) },
+    spiegelTot: { value: 1000 },
     hal: { value: 0.55 },
   };
 }
@@ -52,7 +55,7 @@ const VERTEX = `
 const FRAGMENT_KOP = `
   varying vec3 vPlek;
   varying vec3 vOog;
-  uniform float bOnderY, bHal;
+  uniform float bOnderY, bHal, bSpiegelTot;
   uniform vec3 bHalMin, bHalMax, bLamplijn;
   uniform vec2 bVerlicht;
   uniform mat4 modelMatrix;
@@ -69,7 +72,7 @@ const FRAGMENT_KOP = `
 /** De weerspiegeling van de lichtlijnen in de vloer: het verschil tussen een vloer en een grijs vlak. */
 const SPIEGEL = `
   #ifdef SPIEGELVLOER
-    if (diep > 0.0 && bLamplijn.x > 0.0) {
+    if (diep > 0.0 && bLamplijn.x > 0.0 && vPlek.y < bSpiegelTot) {
       vec3 straal = reflect(normalize(vPlek - vOog), vec3(0.0, 1.0, 0.0));
       float weg = bLamplijn.x / max(straal.y, 0.02);
       float opzij = abs(vMapUv.x * SPIEGELVLOER + straal.x * weg);
@@ -129,6 +132,7 @@ export function metBinnenlicht<T extends THREE.MeshStandardMaterial>(materiaal: 
       bVerlicht: stand.verlicht,
       bLamplijn: stand.lamplijn,
       bHal: stand.hal,
+      bSpiegelTot: stand.spiegelTot,
     });
     programma.vertexShader = programma.vertexShader
       .replace('#include <common>', `#include <common>\n${VERTEX_KOP}`)

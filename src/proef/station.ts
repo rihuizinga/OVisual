@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { haalPlattegrond } from './plattegrondbron';
+import { haalPlattegrond, haalVoorzieningen } from './plattegrondbron';
 import { filmischeSfeer } from '@/lib/3d/licht/sfeer';
 import { zetGloed } from '@/lib/3d/licht/lampen';
 import { laadGebouwen } from '@/lib/3d/omgeving/gebouwen';
@@ -18,7 +18,7 @@ export async function toon(canvas: HTMLCanvasElement) {
   const vraag = new URLSearchParams(location.search);
   const code = vraag.get('code') ?? 'DT';
   const kaart = await haalPlattegrond(code);
-  const station = bouwStationswereld(kaart, code);
+  const station = bouwStationswereld(kaart, code, { voorzieningen: await haalVoorzieningen(code) });
   let vorige = performance.now();
   const ik: Plaats = { x: 0, y: 0, z: 0 };
   const toneel = maakToneel(canvas, {

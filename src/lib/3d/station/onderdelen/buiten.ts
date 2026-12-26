@@ -69,6 +69,7 @@ function tweelaagsrek(): Meubel {
       ),
       ...staanders.map((deel) => deel.clone()),
     ]),
+    fijnTot: 13,
     voet: [2.7, 1.9],
     hoogte: 2.4,
     zicht: 60,

@@ -2,7 +2,7 @@ import type { Punt } from '../../spoor/spoorpad';
 import type { Bouwplaats } from '../basis/bouwplaats';
 import { balk, lint } from '../basis/lijnwerk';
 import { reeks } from '../basis/stelsel';
-import type { Verf } from '../basis/vormen';
+import { doos, type Verf } from '../basis/vormen';
 import { licht, STAAL } from '../onderdelen/verven';
 import { liftgat, NOORD_U, PERRONVLOER_Y, PLAFOND_Y, SPOORVLOER_Y, TUNNELDAK_Y, ZUID_U, type Perronplan, type Sporenplan } from './plan';
 
@@ -24,7 +24,7 @@ function randwerk(plaats: Bouwplaats, { us, rand }: Perronplan) {
       balk(us, vanaf(0.12), [0.34, 0.09], Y - 0.085, RAND, true),
       lint(us, vanaf(0.92), 0.12, Y + 0.004, WITTE_LIJN),
       lint(us, vanaf(1.42), 0.3, Y + 0.003, { kleur: '#8f8c85', ruw: 0.7 }),
-      ...[-0.1, -0.035, 0.035, 0.1].map((x) => balk(us, vanaf(1.42 + x), [0.032, 0.007], Y + 0.002, GELEIDE, true)),
+      ...[-0.1, -0.035, 0.035, 0.1].map((x) => lint(us, vanaf(1.42 + x), 0.032, Y + 0.008, GELEIDE)),
     );
     plaats.vlak('beton').wand(
       us.map((u): Punt => [vanaf(0.18)(u), u]),
@@ -58,6 +58,9 @@ function plafond(plaats: Bouwplaats, { van, tot, rand, midden }: Perronplan, hoe
       () => 0,
       0.32,
     );
+    // Een lijst aan de kop, zodat de lamellen netjes eindigen.
+    const kop = us[0] === van ? us.at(-1)! : us[0]!;
+    plaats.lak(doos([hoeveel * tussen + 0.3, 0.42, 0.12], [midden(kop), PLAFOND_Y - 0.08, kop], RAND));
   }
 }
 

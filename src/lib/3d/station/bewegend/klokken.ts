@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { klok } from '@/lib/nederlandseTijd';
 import { tekenWijzerplaat } from '../../borden/tekenVertrekscherm';
+import { STAAL } from '../onderdelen/verven';
+import { stang } from '../basis/vormen';
 import type { Bouwplaats, Laag } from '../basis/bouwplaats';
 
 /** Lengte, dikte, afstand voor de plaat en kleur van de drie wijzers. */
@@ -19,8 +21,9 @@ export function maakKlokken(plaats: Bouwplaats) {
   const platen: Record<Laag, Plaat[]> = { boven: [], onder: [] };
   return {
     /** Tweezijdige hangklok; `y` is het midden. */
-    hang(laag: Laag, [v, y, u]: readonly [number, number, number], graden: number) {
+    hang(laag: Laag, [v, y, u]: readonly [number, number, number], graden: number, tot = y + 0.6) {
       plaats.laag = laag;
+      plaats.lak(stang([v, y + 0.4, u], [v, tot, u], 0.02, STAAL, 6));
       plaats.plaats('klokkast', v, y, u, graden);
       const plaat = plaats.borden.beeld('wijzerplaat', 192, 192, (stift) => tekenWijzerplaat(stift, 192));
       for (const kant of [0, 180]) {

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Materialen } from '../../spoor/materialen';
 import type { Identiteit } from '../identiteit';
 import { maakLichtstand, metBinnenlicht, type Lichtstand } from './binnenlicht';
 import { beton, latten, scherven, terrazzo, vloertegels, wandpanelen } from './patronen';
@@ -65,6 +66,19 @@ export function maakStationsmaterialen(identiteit: Identiteit) {
     matglas,
     ...maakVloeren(identiteit, licht),
     ...maakWanden(identiteit, licht),
+  };
+}
+
+/** Rails, bielzen en grind die onder lampen liggen in plaats van onder de hemel. */
+export function spoorBinnen(spoorstof: Materialen, licht: Lichtstand): Materialen {
+  const { grind, biels, rail } = spoorstof;
+  const warm = grind.clone();
+  warm.color.set('#ffe9cc');
+  return {
+    ...spoorstof,
+    grind: metBinnenlicht(warm, licht),
+    biels: metBinnenlicht(biels.clone(), licht),
+    rail: metBinnenlicht(rail.clone(), licht),
   };
 }
 

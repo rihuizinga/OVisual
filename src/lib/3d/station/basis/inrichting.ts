@@ -20,6 +20,8 @@ export interface Meubel {
   voet?: readonly [breed: number, diep: number];
   hoogte: number;
   zitjes?: readonly Zitje[];
+  /** Tot deze afstand staat de fijne vorm er; standaard 26 meter. */
+  fijnTot?: number;
   /** Zo ver is het nog te zien, in meters. */
   zicht?: number;
 }
@@ -126,8 +128,8 @@ export function bouwInrichting(
       vorige = { ...ik };
       for (const lid of leden) {
         const afstand = Math.hypot(lid.plek.x - ik.x, (lid.plek.y - ik.y) * 2, lid.plek.z - ik.z);
-        const fijn = afstand < DICHTBIJ_M;
-        const { zicht = 170 } = catalogus[lid.plek.naam]!;
+        const { zicht = 170, fijnTot = DICHTBIJ_M } = catalogus[lid.plek.naam]!;
+        const fijn = afstand < fijnTot;
         const zichtbaar = afstand < zicht;
         if (fijn !== lid.fijn) reeks.setGeometryIdAt(lid.id, fijn ? ids.get(lid.plek.naam)!.fijn : ids.get(lid.plek.naam)!.grof);
         if (zichtbaar !== lid.zichtbaar) reeks.setVisibleAt(lid.id, zichtbaar);

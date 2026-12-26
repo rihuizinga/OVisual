@@ -1,6 +1,6 @@
 import type { Meubel } from '../basis/inrichting';
 import { maakToeval } from '../basis/tekenvel';
-import { buis, doos, voegSamen, zacht, type Verf, type Vorm } from '../basis/vormen';
+import { buis, doos, draaivorm, stang, voegSamen, zacht, type Verf, type Vorm } from '../basis/vormen';
 import { DONKERSTAAL, HOUT, licht, STAAL, WIT, ZWART } from './verven';
 
 const WAREN = ['#c8553d', '#f2b134', '#4c8c6b', '#e8e2d0', '#35618f', '#b9466b', '#6a4a3a', '#8bb174', '#e07a3f'];
@@ -79,13 +79,13 @@ function koeling(): Meubel {
   return {
     dichtbij: voegSamen([
       zacht([1.15, 2, 0.6], [0, 0, -0.12], { kleur: '#23282c', ruw: 0.5 }, 0.02),
-      doos([1.04, 1.7, 0.02], [0, 0.22, 0.185], licht('#dff1ff', 0.3)),
+      doos([1.04, 1.7, 0.02], [0, 0.22, 0.185], licht('#c4d9e6', 0.1)),
       ...[0, 1, 2, 3].map((i) => doos([1.04, 0.02, 0.16], [0, 0.3 + i * 0.42, 0.24], STAAL)),
       ...flessen.map((fles) => fles.translate(0, 0, 0.14)),
     ]),
     ver: voegSamen([
       doos([1.15, 2, 0.6], [0, 0, -0.12], { kleur: '#23282c', ruw: 0.5 }),
-      doos([1.04, 1.7, 0.02], [0, 0.22, 0.19], licht('#b9d4e4', 0.3)),
+      doos([1.04, 1.7, 0.02], [0, 0.22, 0.19], licht('#9db8c8', 0.12)),
     ]),
     voet: [1.15, 0.74],
     hoogte: 2,
@@ -120,7 +120,98 @@ function bloemen(): Meubel {
   };
 }
 
-export const WINKELWAAR = { schap: schap(), toonbank: toonbank(), koeling: koeling(), bloemen: bloemen() } satisfies Record<
-  string,
-  Meubel
->;
+/** Rij hanglampen boven een toonbank; y = 0 is het plafond. */
+function hanglampen(): Meubel {
+  const lamp = (x: number) => [
+    stang([x, 0, 0], [x, -0.72, 0], 0.008, ZWART, 4),
+    draaivorm(
+      [
+        [0.03, -0.68],
+        [0.09, -0.74],
+        [0.2, -0.94],
+      ],
+      [x, 0, 0],
+      { kleur: '#22262a', ruw: 0.4 },
+      14,
+    ),
+    draaivorm(
+      [
+        [0, -0.96],
+        [0.07, -0.91],
+        [0.06, -0.84],
+      ],
+      [x, 0, 0],
+      licht('#ffdca6', 1.3),
+      10,
+    ),
+  ];
+  return { dichtbij: voegSamen([-0.95, 0, 0.95].flatMap(lamp)), hoogte: 0, zicht: 60 };
+}
+
+/** Lage tafel in het midden van een winkel met stapels erop. */
+function presentatietafel(): Meubel {
+  const toeval = maakToeval(51);
+  const stapels = Array.from({ length: 15 }, (_, i) => {
+    const h = 0.05 + toeval() * 0.16;
+    const stijl: Verf = { kleur: WAREN[Math.floor(toeval() * WAREN.length)]!, ruw: 0.6 };
+    return doos([0.2, h, 0.15], [-0.62 + (i % 5) * 0.31, 0.79, -0.26 + Math.floor(i / 5) * 0.26], stijl);
+  });
+  return {
+    dichtbij: voegSamen([
+      zacht([1.6, 0.05, 0.85], [0, 0.74, 0], HOUT, 0.015),
+      zacht([1.5, 0.04, 0.75], [0, 0.22, 0], HOUT, 0.015),
+      ...[-0.72, 0.72].flatMap((x) => [-0.35, 0.35].map((z) => doos([0.05, 0.74, 0.05], [x, 0, z], DONKERSTAAL))),
+      ...stapels,
+    ]),
+    ver: voegSamen([doos([1.6, 0.05, 0.85], [0, 0.74, 0], HOUT), doos([1.4, 0.14, 0.7], [0, 0.79, 0], { kleur: WAREN[1]!, ruw: 0.7 })]),
+    voet: [1.6, 0.85],
+    hoogte: 1,
+    zicht: 60,
+  };
+}
+
+/** Paal waar je zelf afrekent, met scherm en mandje. */
+function zelfscan(): Meubel {
+  return {
+    dichtbij: voegSamen([
+      zacht([0.5, 0.86, 0.42], [0, 0, 0], { kleur: '#e7e9e8', ruw: 0.5 }, 0.03),
+      doos([0.46, 0.03, 0.4], [0, 0.86, 0], DONKERSTAAL),
+      doos([0.05, 0.4, 0.05], [0, 0.88, -0.14], DONKERSTAAL),
+      doos([0.36, 0.28, 0.03], [0, 1.24, -0.1], ZWART, { draai: [-14, 0, 0] }),
+      doos([0.32, 0.24, 0.004], [0, 1.243, -0.082], licht('#cfe9ff', 0.6), { draai: [-14, 0, 0] }),
+    ]),
+    voet: [0.5, 0.42],
+    hoogte: 1.4,
+    zicht: 50,
+  };
+}
+
+/** Wand met verlichte luikjes met snacks. */
+function automatiekwand(): Meubel {
+  const luikjes = Array.from({ length: 24 }, (_, i) => {
+    const [x, y] = [-0.48 + (i % 4) * 0.32, 0.62 + Math.floor(i / 4) * 0.25];
+    return [
+      doos([0.27, 0.2, 0.01], [x, y, 0.2], licht('#ffd9a0', 0.55)),
+      zacht([0.16, 0.05, 0.03], [x, y + 0.035, 0.212], { kleur: i % 3 ? '#8a5226' : '#b9772f', ruw: 0.8 }, 0.012),
+      doos([0.02, 0.05, 0.03], [x + 0.115, y + 0.07, 0.215], STAAL),
+    ];
+  });
+  return {
+    dichtbij: voegSamen([zacht([1.3, 2.35, 0.4], [0, 0, 0], { kleur: '#c9ccca', ruw: 0.35, metaal: 0.5 }, 0.02), ...luikjes.flat()]),
+    ver: voegSamen([doos([1.3, 2.35, 0.4], [0, 0, 0], STAAL), doos([1.2, 1.45, 0.01], [0, 0.62, 0.205], licht('#d9a866', 0.4))]),
+    voet: [1.3, 0.4],
+    hoogte: 2.35,
+    zicht: 70,
+  };
+}
+
+export const WINKELWAAR = {
+  schap: schap(),
+  toonbank: toonbank(),
+  koeling: koeling(),
+  bloemen: bloemen(),
+  hanglampen: hanglampen(),
+  presentatietafel: presentatietafel(),
+  zelfscan: zelfscan(),
+  automatiekwand: automatiekwand(),
+} satisfies Record<string, Meubel>;

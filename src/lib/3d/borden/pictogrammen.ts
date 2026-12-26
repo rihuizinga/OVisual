@@ -1,4 +1,4 @@
-type Stift = CanvasRenderingContext2D;
+import { balken, gat, lijn, rond, type Stift } from './penseel';
 
 export type Pictogram =
   | 'trein'
@@ -18,38 +18,10 @@ export type Pictogram =
   | 'nietroken'
   | 'glas'
   | 'papier'
-  | 'restafval';
-
-/** Rechte balken: x, y, breed, hoog, ronding, in een vak van 100 bij 100. */
-type Balk = readonly [number, number, number, number, number?];
-
-const balken = (stift: Stift, lijst: readonly Balk[]) => {
-  for (const [x, y, b, h, r = 0] of lijst) {
-    stift.beginPath();
-    stift.roundRect(x, y, b, h, r);
-    stift.fill();
-  }
-};
-export const lijn = (stift: Stift, dikte: number, punten: readonly (readonly [number, number])[]) => {
-  stift.lineWidth = dikte;
-  stift.beginPath();
-  for (const [x, y] of punten) stift.lineTo(x, y);
-  stift.stroke();
-};
-const rond = (stift: Stift, x: number, y: number, r: number, vol = true) => {
-  stift.beginPath();
-  stift.arc(x, y, r, 0, Math.PI * 2);
-  if (vol) stift.fill();
-  else stift.stroke();
-};
-
-/** Uitsparing in de achtergrondkleur. */
-function gat(stift: Stift, achter: string, teken: () => void) {
-  const voor = stift.fillStyle;
-  stift.fillStyle = stift.strokeStyle = achter;
-  teken();
-  stift.fillStyle = stift.strokeStyle = voor;
-}
+  | 'restafval'
+  | 'toilet'
+  | 'kluis'
+  | 'water';
 
 function voertuig(stift: Stift, achter: string, soort: 'trein' | 'bus' | 'tram') {
   balken(stift, [[22, soort === 'tram' ? 22 : 14, 56, 62, 10]]);
@@ -270,6 +242,32 @@ const TEKENAARS: Record<Pictogram, (stift: Stift, achter: string) => void> = {
       [40, 14, 20, 8, 2],
       [30, 36, 40, 50, 5],
     ]),
+  toilet(stift) {
+    mens(stift, 26, 24, 1.45);
+    mens(stift, 74, 24, 1.45);
+    balken(stift, [[48, 14, 4, 72]]);
+  },
+  kluis(stift, achter) {
+    balken(stift, [[16, 34, 68, 48, 8]]);
+    lijn(stift, 7, [
+      [36, 34],
+      [36, 20],
+      [64, 20],
+      [64, 34],
+    ]);
+    gat(stift, achter, () => {
+      rond(stift, 50, 54, 7);
+      balken(stift, [[47, 56, 6, 16]]);
+    });
+  },
+  water(stift) {
+    stift.beginPath();
+    stift.moveTo(50, 12);
+    stift.quadraticCurveTo(82, 54, 76, 68);
+    stift.arc(50, 64, 26, 0.15, Math.PI - 0.15);
+    stift.quadraticCurveTo(18, 54, 50, 12);
+    stift.fill();
+  },
 };
 
 /** Tekent een pictogram in een vierkant vak; `achter` is de kleur van de uitsparingen. */

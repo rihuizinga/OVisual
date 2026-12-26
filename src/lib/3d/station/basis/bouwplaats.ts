@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Punt } from '../../spoor/spoorpad';
 import type { Hindernis, Vloer, Zitplek } from '../../wereld/typen';
-import type { Geluidsbron, Lift, Stationsperron, Stationsplek } from '../typen';
+import type { Geluidsbron, Lift, Stationsperron, Stationsplek, Stationswinkel } from '../typen';
 import { bouwInrichting, type Meubel, type Plaatsing } from './inrichting';
 import type { Stationsmaterialen, Vlaksoort } from './materialen';
 import { Oppervlak } from './oppervlak';
@@ -30,6 +30,7 @@ export class Bouwplaats {
   readonly geluidsbronnen: Geluidsbron[] = [];
   readonly liften: Lift[] = [];
   readonly perrons: Stationsperron[] = [];
+  readonly winkels: Stationswinkel[] = [];
   readonly bewegers: Beweger[] = [];
   readonly gaten: Punt[][] = [];
   readonly plaatsingen: Record<Laag, Plaatsing[]> = { boven: [], onder: [] };
@@ -136,6 +137,8 @@ export class Bouwplaats {
         lagen[laag].add(deel);
       }
       const inrichting = bouwInrichting(this.catalogus, this.plaatsingen[laag], this.materialen.lak, this.materialen.glas);
+      // Onder de grond komt geen zon, dus ook geen schaduw.
+      if (laag === 'onder') inrichting.groep.traverse((deel) => (deel.castShadow = false));
       lagen[laag].add(inrichting.groep, ...this.borden.bouw(laag));
       ververs.push(inrichting.ververs);
     }

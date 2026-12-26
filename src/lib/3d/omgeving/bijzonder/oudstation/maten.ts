@@ -99,5 +99,23 @@ export const DAKKAPELLEN: readonly Dakkapel[] = [
 /** Lage glazen aanbouw aan de tuin met een plat dak dat ver oversteekt. */
 export const AANBOUW = { u: [21.1, 58.7], v: -2.8, dakU: [9, 60], dakV: -5.6, dak: [4.75, 5.15], paal: 6.1 } as const;
 /** Schuine luifel boven de treden; de plek komt van de luchtfoto. */
-export const LUIFEL = { u: [33, 40.6], v: [15.7, 20.2], hoog: [4.9, 3.9], naam: 'PAVAROTTI' } as const;
+export const LUIFEL = { u: [33, 40.6], v: [15.7, 20.2], hoog: [4.9, 3.9] } as const;
 export const TREDEN = { u: [33, 40.6], v: [15.6, 18], aantal: 5, hoog: 0.8 } as const;
+
+/** De naam op de rand van de luifel en op het dak aan de tuinkant. `plek` is hoe ver voor de gevel, `uit` naar welke kant je hem leest. */
+export const NAAM = 'Pavarotti';
+export const NAMEN = [
+  { midden: 36.8, plek: LUIFEL.v[1] + 0.06, onder: LUIFEL.hoog[1] + 0.12, maat: 0.22, uit: 1 },
+  { midden: 36.8, plek: AANBOUW.dakV - 0.06, onder: AANBOUW.dak[1] + 0.05, maat: 0.24, uit: -1 },
+] as const;
+
+/** Dakramen aan de zuidkant van twee daken; aantal en plek langs het dak komen van de luchtfoto. */
+export const DAKRAMEN = [{ deel: 'noord', midden: [3.6, 5.75, 7.9] }, { deel: 'midden', midden: [5.4, 8.6] }] as const;
+
+const PINAKEL_V = VOORSPRONG.v - 0.15;
+/** Zuiltjes op de topgevel; plek en maat zijn geschat. */
+export const PINAKELS = [
+  { u: 33, v: PINAKEL_V, y: 12, hoog: 1.7, half: 0.22 }, { u: 40.6, v: PINAKEL_V, y: 12, hoog: 1.7, half: 0.22 },
+  { u: 34.1, v: PINAKEL_V, y: 13.2, hoog: 1.3, half: 0.17 }, { u: 39.5, v: PINAKEL_V, y: 13.2, hoog: 1.3, half: 0.17 },
+  { u: 36.8, v: PINAKEL_V, y: 16.9, hoog: 1.5, half: 0.2 },
+] as const;

@@ -78,12 +78,13 @@ BAG-pand 0503100000036823, Houttuinen 6. De vorm van het Kadaster is een platte 
 BAG-pand 0503100000029905, in `src/lib/3d/omgeving/bijzonder/oudstation/`, met de tuin erachter. De vorm van het Kadaster is verborgen.
 
 - **Gemeten**: de omtrek (BAG), goten, nokken en torentje (AHN), de plantvakken, lichtkoepels en zitranden (BGT), en van de luchtfoto
-  de luifel, de pergola en de tafels op het terras. De rand van een plantvak steekt 42 centimeter boven het pad uit (AHN).
+  de luifel, de dakramen, de pergola en de tafels op het terras. De rand van een plantvak steekt 42 centimeter boven het pad uit (AHN).
 - **Naar een beschrijving van foto's**: de verdeling van ramen, dakkapellen, banden en topgevel. Hun maten zijn geschat, net als de
-  spits van het torentje, de hoogte van de pergola, de planten en de meubels.
-- **Anders dan in het echt**: de tuin ligt 1,1 meter boven de straat (AHN), bij ons nog gelijk. De twee trappen komen als de loopvloer
+  spits van het torentje, de zuiltjes op de topgevel, de hoogte van de pergola, de planten en de meubels.
+- **Anders dan in het echt**: de tuin ligt 1,1 meter boven de straat aan de voorkant (AHN), bij ons nog gelijk. De naam van het
+  restaurant staat er in eigen schrijfletters, niet in het echte logo. De twee trappen komen als de loopvloer
   daar omhoog kan. Naar binnen kan niet; om de treden bij de ingang loop je heen.
-- **Gewicht**: het gebouw is 1.164 driehoeken in één tekenopdracht, 136 kB en zonder afbeeldingen. De tuin zit in de vorm van het plein;
+- **Gewicht**: het gebouw is 1.506 driehoeken in één tekenopdracht, 176 kB en zonder afbeeldingen. De tuin zit in de vorm van het plein;
   de planten erin zijn 63.000 kleine driehoeken in één opdracht, 361 kB.
 
 ## Straten

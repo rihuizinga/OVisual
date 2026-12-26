@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { STREPEN } from '../letters';
 import { tekenDak, tekenDakkapel, tekenRaam } from './dak';
 import { AANBOUW, DAKKAPELLEN, DELEN, LUIFEL, RAMEN, TOPGEVEL, TOREN, TREDEN, VOORSPRONG, type Deel } from './maten';
 import { Tekenblad, type Lokaal, type Stof } from './teken';
+import { tekenVersiering } from './versiering';
 
 function tekenMuren(blad: Tekenblad, { u, v, goot }: Deel) {
   blad.doos(u, v, [0, goot - 0.45], 'baksteen');
@@ -72,25 +72,7 @@ function tekenAanbouw(blad: Tekenblad) {
   }
 }
 
-function tekenNaam(blad: Tekenblad) {
-  const { u, v, hoog, naam } = LUIFEL;
-  const maat = 0.15;
-  const begin = (u[0] + u[1]) / 2 + ((naam.length * 4 - 1) * maat) / 2;
-  const plek = v[1] + 0.06;
-  [...naam].forEach((letter, i) => {
-    for (const [x1, y1, x2, y2] of STREPEN[letter] ?? []) {
-      // Wie voor het gebouw staat, leest van zuid naar noord.
-      const punt = (x: number, y: number) => [begin - (i * 4 + x) * maat, hoog[1] + 0.12 + y * maat] as const;
-      const [[a, b], [c, d]] = [punt(x1, y1), punt(x2, y2)];
-      const ver = Math.hypot(c - a, d - b);
-      const [nu, ny] = [(-(d - b) / ver) * 0.045, ((c - a) / ver) * 0.045];
-      const hoek = (langs: number, y: number, kant: number): Lokaal => [langs + nu * kant, plek, y + ny * kant];
-      blad.vlak([hoek(a, b, -1), hoek(c, d, -1), hoek(c, d, 1), hoek(a, b, 1)], 'blauw', [0, 1, 0]);
-    }
-  });
-}
-
-/** Schuine luifel op dunne palen boven de brede treden, met de naam van het restaurant op de rand. */
+/** Schuine luifel op dunne palen boven de brede treden. */
 function tekenIngang(blad: Tekenblad) {
   const { u, v, hoog } = LUIFEL;
   for (const [stof, dik, uit] of [['glas', 0.1, 1], ['metaal', 0, -1]] as const) {
@@ -101,7 +83,6 @@ function tekenIngang(blad: Tekenblad) {
   for (const plek of [u[0] + 0.1, (u[0] + u[1]) / 2, u[1] - 0.1]) {
     blad.doos([plek - 0.06, plek + 0.06], [v[1] - 0.35, v[1] - 0.23], [0, hoog[1]], 'metaal');
   }
-  tekenNaam(blad);
   const { aantal, hoog: trap, v: diep, u: breed } = TREDEN;
   for (let i = 0; i < aantal; i++) {
     const voorkant = diep[1] - ((diep[1] - diep[0]) * i) / (aantal + 1);
@@ -120,6 +101,7 @@ export function bouwOudStation(materiaal: THREE.Material): THREE.Mesh {
   tekenToren(blad);
   tekenAanbouw(blad);
   tekenIngang(blad);
+  tekenVersiering(blad);
   for (const kapel of DAKKAPELLEN) tekenDakkapel(blad, kapel);
   for (const { kant, gevel, ...raam } of RAMEN) {
     const uit = kant === 'voor' || kant === 'zuid' ? 1 : -1;

@@ -129,6 +129,7 @@ export function bouwLift(plaats: Bouwplaats, plan: Liftplan) {
   plaats.bewegers.push({
     laag: 'onder',
     altijd: true,
+    vanBuiten: 24,
     groep: new THREE.Group().add(bak, deuren),
     ververs(sec, ik) {
       // Wie voor de deur gaat staan, roept de lift vanzelf.

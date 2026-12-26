@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Werk } from '../../navigatie/werk';
+import { maakGelaagd, type Gelaagd } from '../zicht/gelaagd';
 import type { Laag } from './bouwplaats';
 import { Oppervlak } from './oppervlak';
 import { tekenvel, type Stift } from './tekenvel';
@@ -93,13 +94,12 @@ function zetOpVel(stift: Stift, { plek, teken }: Tekening) {
   stift.restore();
 }
 
-/** Alle vaste borden en posters van een station op één vel: per laag één tekenopdracht. */
+/** Alle vaste borden en posters van een station op één vel, in één tekenopdracht. */
 export class Bordenvel {
   private readonly vel = new Vel(2048, 3072);
   private readonly tekeningen: Tekening[] = [];
   private readonly bekend = new Map<string, Uitsnede>();
   private readonly lagen: Record<Laag, Oppervlak> = { boven: new Oppervlak(), onder: new Oppervlak() };
-  private materiaal: THREE.MeshStandardMaterial | null = null;
 
   /** Een beeld met dezelfde sleutel staat maar één keer op het vel. */
   beeld(sleutel: string, b: number, h: number, teken: (stift: Stift) => void): Uitsnede {
@@ -132,9 +132,9 @@ export class Bordenvel {
     return schermmateriaal(map, 0.6, 1);
   }
 
-  * bouw(laag: Laag): Werk<THREE.Mesh[]> {
-    if (this.lagen[laag].leeg) return [];
-    this.materiaal ??= yield* this.maakMateriaal();
-    return [new THREE.Mesh(this.lagen[laag].bouw(), this.materiaal)];
+  * bouw(diepGrens: number): Werk<Gelaagd[]> {
+    const [boven, onder] = [this.lagen.boven, this.lagen.onder].map((vlak) => (vlak.leeg ? [] : [vlak.bouw()]));
+    if (boven!.length + onder!.length === 0) return [];
+    return [yield* maakGelaagd({ boven: boven!, onder: onder! }, yield* this.maakMateriaal(), diepGrens)];
   }
 }

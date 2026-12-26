@@ -118,7 +118,7 @@ export function maakSchermen(plaats: Bouwplaats, aantalSporen: number) {
       ververs();
       for (const laag of ['boven', 'onder'] as const) {
         if (vlakken[laag].leeg) continue;
-        plaats.bewegers.push({ laag, groep: new THREE.Mesh(vlakken[laag].bouw(), materiaal), ververs });
+        plaats.bewegers.push({ laag, groep: new THREE.Mesh(vlakken[laag].bouw(), materiaal), vanBuiten: 24, ververs });
       }
     },
   };

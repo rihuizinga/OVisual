@@ -69,6 +69,16 @@ describe('randcellen', () => {
     for (const [y, bedoeld] of rijen) verwachtKleur(data.slice((y * breed + 40) * 4, (y * breed + 40) * 4 + 3), bedoeld);
   });
 
+  it('bewaart kleuren op nummer: links en rechts van een staande lijn, en één kleur daarbuiten', () => {
+    const vlakken = maakKleurvlakken(teken(80, 40, (x) => (x < 40 ? BLAUW : GEEL)), ...geenWeg);
+    const { vakjes, kleuren, breed } = maakRandcellen(vlakken, vindRandlijnen(vlakken));
+    const bij = (x: number) => [0, 1].map((k) => kleuren[vakjes[(20 * breed + x) * 4 + k]!]);
+    expect(vakjes).toHaveLength(80 * 40 * 2 * 2 * 4);
+    expect(bij(20)).toEqual([BLAUW, BLAUW]);
+    expect(bij(140)).toEqual([GEEL, GEEL]);
+    expect(new Set(bij(79))).toEqual(new Set([BLAUW, GEEL]));
+  });
+
   it('houdt doorzichtig doorzichtig, zonder dat die kleur in de rand lekt', () => {
     const vlakken = maakKleurvlakken(teken(80, 40, (_, y) => (y < 20 ? [...LEEG] : BLAUW)));
     const { data, breed } = maakVerteBeeld(maakRandcellen(vlakken, vindRandlijnen(vlakken)));

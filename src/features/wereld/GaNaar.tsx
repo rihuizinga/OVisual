@@ -19,13 +19,19 @@ const BEWAAR = 'ovisual.lift';
 /** Eén knop met twee rollen: zo houd je met het toetsenbord je plek als je aankomt of stopt. */
 function Loopknop({ loopt, onKlik }: { loopt: boolean; onKlik: () => void }) {
   return (
-    <button type="button" className={styles.open} aria-haspopup={loopt ? undefined : 'dialog'} onClick={onKlik}>
+    <button
+      type="button"
+      className={styles.open}
+      aria-haspopup={loopt ? undefined : 'dialog'}
+      aria-label={loopt ? 'Stop met lopen' : undefined}
+      onClick={onKlik}
+    >
       <svg viewBox="0 0 24 24" aria-hidden="true">
         {loopt
           ? <path d="M6.5 6.5h11v11h-11z" fill="currentcolor" />
           : <path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11zM12 7.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4z" />}
       </svg>
-      {loopt ? 'Stop met lopen' : 'Loop naar'}
+      {loopt ? 'Stop' : 'Loop naar'}
     </button>
   );
 }

@@ -1,4 +1,5 @@
 import type { Plattegrond, Voorziening } from '@/services/ov/types';
+import type { Werk } from '../../navigatie/werk';
 import type { Punt } from '../../spoor/spoorpad';
 import { Bordenvel } from '../basis/bordenvel';
 import { Bouwplaats } from '../basis/bouwplaats';
@@ -7,8 +8,8 @@ import { rechthoek } from '../basis/stelsel';
 import { maakLiftknoppen } from '../bediening/liftknoppen';
 import { maakBediening } from '../bediening/maakBediening';
 import { maakDeuren } from '../bewegend/deuren';
-import { maakKlokken } from '../bewegend/klokken';
-import { maakSchermen } from '../bewegend/schermen';
+import { maakKlokken, type Klokken } from '../bewegend/klokken';
+import { maakSchermen, type Schermen } from '../bewegend/schermen';
 import { catalogus } from '../onderdelen/catalogus';
 import { richtPerronIn } from '../onderdelen/perroninrichting';
 import { bouwLift } from '../verticaal/lift';
@@ -40,15 +41,19 @@ import { pandgat, type Pandkeuze } from '../winkels/bouwPand';
 import { maakRolluiken } from '../winkels/rolluiken';
 
 /** Trappen, roltrappen en liften; geeft per perron terug welk stuk vloer er dicht is. */
-function bouwVerbindingen(plaats: Bouwplaats): Map<string, Punt[][]> {
+function* bouwVerbindingen(plaats: Bouwplaats): Werk<Map<string, Punt[][]>> {
   const { boven, onder } = maakRoltrappen();
   const dicht = new Map<string, Punt[][]>();
   const meld = (id: string, vlak: Punt[]) => dicht.set(id, [...(dicht.get(id) ?? []), vlak]);
   plaats.laag = 'onder';
   const banden = [...boven, ...onder];
   bouwRoltrappen(plaats, banden).forEach((vlak, i) => meld(banden[i]!.vloerOnder, vlak));
-  for (const trap of maakTrappen()) meld(trap.vloerOnder, bouwTrap(plaats, trap));
+  for (const trap of maakTrappen()) {
+    yield;
+    meld(trap.vloerOnder, bouwTrap(plaats, trap));
+  }
   for (const lift of maakLiften()) {
+    yield;
     bouwLift(plaats, lift);
     maakLiftknoppen(plaats, lift);
   }
@@ -68,6 +73,30 @@ function legSporen(plaats: Bouwplaats, plan: Sporenplan) {
   plaats.los(bouwSpoorwerk(plaats, lijnen));
 }
 
+/** Beide perrons met hun inrichting; `dicht` is de vloer onder trappen en liften. */
+function* legPerrons(
+  plaats: Bouwplaats,
+  plan: Sporenplan,
+  dicht: ReadonlyMap<string, Punt[][]>,
+  schermen: Schermen,
+  klokken: Klokken,
+): Werk<void> {
+  for (const perron of plan.perrons) {
+    yield;
+    const k = perron.kant;
+    bouwPerron(plaats, perron, dicht.get(perron.id) ?? []);
+    // Vrij: de trappen zelf, de aanloop ernaartoe en de ruimte rond de lift.
+    const vrijhouden = [rechthoek(Math.min(k * 7.4, k * 12.4), -19.5, Math.max(k * 7.4, k * 12.4), 27.5)];
+    const [west, oost] = k < 0 ? ['4', '3'] : ['2', '1'];
+    richtPerronIn(
+      plaats,
+      { ...perron, laag: 'onder', y: PERRONVLOER_Y, plafond: PLAFOND_Y, sporen: [west!, oost!], vrijhouden, uitgang: 4 },
+      schermen,
+      klokken,
+    );
+  }
+}
+
 interface Bouwstof {
   plattegrond: Plattegrond;
   materialen: Stationsmaterialen;
@@ -76,7 +105,7 @@ interface Bouwstof {
 }
 
 /** Bouwt station Delft. Geeft null als de kaart niet de verwachte twee perrons en vier sporen heeft. */
-export function bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrichting }: Bouwstof) {
+export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrichting }: Bouwstof) {
   const plan = meetSporen(plattegrond);
   if (!plan) return null;
   const plaats = new Bouwplaats(plan.stelsel, materialen, catalogus, new Bordenvel());
@@ -94,29 +123,28 @@ export function bouwDelft({ plattegrond, materialen, voorzieningen, eigenInricht
     plaats,
     [...PANDEN.map((pand) => pandgat(plaats, pand)), ...vloergaten(voorzieningen)],
   );
+  yield;
   const stalling = bouwFietsplaats(plaats, voorzieningen.some(({ naam }) => /ov-fiets/i.test(naam)));
-  bouwGewelf(plaats);
+  yield;
+  yield* bouwGewelf(plaats);
+  yield;
   bouwGevel(plaats, deurwerk);
+  yield;
   bouwWinkels(plaats, voorzieningen, { rolluiken, eigenInrichting, deurwerk });
+  yield;
   richtHalIn(plaats, schermen, klokken, deurwerk);
+  yield;
   bouwVoorplein(plaats);
-  const dicht = bouwVerbindingen(plaats);
+  yield;
+  const dicht = yield* bouwVerbindingen(plaats);
+  yield;
   bouwTunnel(plaats, plan);
+  yield;
   bouwTunnelwerk(plaats, plan);
+  yield;
   legSporen(plaats, plan);
-  for (const perron of plan.perrons) {
-    const k = perron.kant;
-    bouwPerron(plaats, perron, dicht.get(perron.id) ?? []);
-    // Vrij: de trappen zelf, de aanloop ernaartoe en de ruimte rond de lift.
-    const vrijhouden = [rechthoek(Math.min(k * 7.4, k * 12.4), -19.5, Math.max(k * 7.4, k * 12.4), 27.5)];
-    const [west, oost] = k < 0 ? ['4', '3'] : ['2', '1'];
-    richtPerronIn(
-      plaats,
-      { ...perron, laag: 'onder', y: PERRONVLOER_Y, plafond: PLAFOND_Y, sporen: [west!, oost!], vrijhouden, uitgang: 4 },
-      schermen,
-      klokken,
-    );
-  }
+  yield* legPerrons(plaats, plan, dicht, schermen, klokken);
+  yield;
   maakBediening(plaats);
   schermen.bouw();
   klokken.bouw();

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Punt } from '../../spoor/spoorpad';
-import { ligtIn } from '../../spoor/wereld';
+import { ligtBinnen } from '../basis/vlakzoeker';
 import type { Vloer } from '../../wereld/typen';
 import type { Bouwplaats } from '../basis/bouwplaats';
 import { lengteas } from '../vorm';
@@ -24,7 +24,7 @@ function wachtplekken(plaats: Bouwplaats, { id, vloer, sporen }: Kaartperron) {
   const aantal = Math.floor(half / WACHT_M);
   for (let i = -aantal; i <= aantal; i++) {
     const [v, u]: Punt = [midden[0] + richting[0] * i * WACHT_M, midden[1] + richting[1] * i * WACHT_M];
-    if (!ligtIn([v, u], vlak) || gaten.some((gat) => ligtIn([v, u], gat))) continue;
+    if (!ligtBinnen([v, u], vlak) || gaten.some((gat) => ligtBinnen([v, u], gat))) continue;
     const y = vloer.hoogte(...plaats.stelsel.naarWereld(v, u));
     plaats.plek({ id: `wacht-${id}-${i}`, soort: 'wachtplek', v, u, y, graden: i % 2 === 0 ? 90 : 270, sporen, vloer: id });
   }

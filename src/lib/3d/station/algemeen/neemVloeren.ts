@@ -1,5 +1,6 @@
+import type { Werk } from '../../navigatie/werk';
 import type { Punt } from '../../spoor/spoorpad';
-import { ligtIn } from '../../spoor/wereld';
+import { ligtBinnen } from '../basis/vlakzoeker';
 import type { Vloer } from '../../wereld/typen';
 import type { Bouwplaats } from '../basis/bouwplaats';
 import type { Stationskaart } from './meetKaart';
@@ -34,7 +35,7 @@ function zonderDrempels(vloeren: readonly Vloer[]): Vloer[] {
     if (vloer.soort !== 'gang' || stukken.length < 2) return { ...vloer };
     const hoogte = (x: number, z: number) => {
       if (helt(vloer, [x, z])) return vloer.hoogte(x, z);
-      const ander = stukken.find((stuk) => stuk !== vloer && ligtIn([x, z], stuk.vlak) && helt(stuk, [x, z]));
+      const ander = stukken.find((stuk) => stuk !== vloer && ligtBinnen([x, z], stuk.vlak) && helt(stuk, [x, z]));
       return (ander ?? vloer).hoogte(x, z);
     };
     return { ...vloer, hoogte };
@@ -54,19 +55,21 @@ function maakGat(trap: Kaarttrap, { stelsel, perronY }: Stationskaart, vloeren: 
  * Neemt de vloeren van de kaart over: met echte treden, zonder stukken die nergens heen gaan, en met een geschatte trap naar een
  * perron dat anders niet te bereiken is. De liften van de kaart gaan eruit, want die maken we zelf.
  */
-export function neemVloeren(plaats: Bouwplaats, kaart: Stationskaart, liften: readonly Punt[]): Genomen {
+export function* neemVloeren(plaats: Bouwplaats, kaart: Stationskaart, liften: readonly Punt[]): Werk<Genomen> {
   const { stelsel } = kaart;
   const alle = zonderDrempels(kaart.vloeren.filter(({ soort }) => soort !== 'lift'));
   const vraag = maakVlakvraag(alle);
-  const buren = vindBuren(alle, vraag);
+  const buren = yield* vindBuren(alle, vraag);
   const weg = vindDoodlopend(alle, buren, liften, vraag);
+  yield;
   const over = alle.filter((vloer) => !weg.has(vloer));
   const blijft = (vloer: Vloer) => !weg.has(vloer);
   const groep = grootsteGroep(metLiften(buren, liften, vraag, blijft), blijft);
   const gebruikt = new Set(over.filter(({ soort }) => soort === 'trap').map(trapVan));
   const bekend = kaart.trappen.map((trap, i) => naarKaarttrap(trap, `trap:${i}`, stelsel)).filter(({ id }) => gebruikt.has(id));
 
-  const { trappen: nieuw, los } = schatTrappen(kaart, over, groep);
+  yield;
+  const { trappen: nieuw, los } = yield* schatTrappen(kaart, over, groep);
   const geschat = nieuw.map((trap, i) => naarKaarttrap(trap, `trap:geschat${i}`, stelsel, true));
   for (const trap of geschat) maakGat(trap, kaart, over);
   const trappen = [...bekend, ...geschat];

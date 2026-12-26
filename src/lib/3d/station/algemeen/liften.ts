@@ -1,3 +1,4 @@
+import type { Werk } from '../../navigatie/werk';
 import type { Punt } from '../../spoor/spoorpad';
 import type { Bouwplaats } from '../basis/bouwplaats';
 import { rechthoek } from '../basis/stelsel';
@@ -48,9 +49,10 @@ function staatVrij(plaats: Bouwplaats, vraag: Vlakvraag, v: number, u: number, s
   });
 }
 
-function zoekPlek(plaats: Bouwplaats, vraag: Vlakvraag, { id, plek }: Liftwens): Liftplan | null {
+function* zoekPlek(plaats: Bouwplaats, vraag: Vlakvraag, { id, plek }: Liftwens): Werk<Liftplan | null> {
   const [v0, u0] = plaats.stelsel.naarLokaal(plek);
   for (const du of SCHUIF_LANGS) {
+    yield;
     for (const dv of SCHUIF_DWARS) {
       const [v, u] = [v0 + dv, u0 + du];
       const keuzes = ([1, -1] as const).map((kant) => verdiepingen(plaats, vraag, v, u, kant)).filter((stops) => stops.length > 1);
@@ -65,10 +67,11 @@ function zoekPlek(plaats: Bouwplaats, vraag: Vlakvraag, { id, plek }: Liftwens):
  * Zet werkende liften op de plekken uit de bron. Welke verdiepingen een lift aandoet staat daar niet bij: dat zijn de vloeren die
  * er boven elkaar liggen. Past een lift nergens, dan staat hij er niet. Geeft de schachten terug, in het stelsel van het station.
  */
-export function zetLiften(plaats: Bouwplaats, vraag: Vlakvraag, wensen: readonly Liftwens[], naam: Verdiepingsnaam) {
+export function* zetLiften(plaats: Bouwplaats, vraag: Vlakvraag, wensen: readonly Liftwens[], naam: Verdiepingsnaam) {
   const [schachten, gemist]: [Punt[][], string[]] = [[], []];
   for (const wens of wensen) {
-    const gevonden = zoekPlek(plaats, vraag, wens);
+    const gevonden = yield* zoekPlek(plaats, vraag, wens);
+    yield;
     if (!gevonden) {
       gemist.push(wens.id);
       continue;

@@ -3,7 +3,7 @@ import { gesprek } from '@/lib/gesprek/schrijf';
 /** Mensen met haast, mensen in de nacht en mensen op een feestdag. */
 export default [
   gesprek('bijna-opa', { over: 'dagelijks', titel: 'Op weg naar een geboorte', leeftijd: ['volwassen', 'oud'], haast: true }, {
-    begin: ['verbaasd/telefoon', 'Ze zijn begonnen! Mijn dochter! Ze zijn begonnen en ik sta hier!', {
+    begin: ['verbaasd/telefoon', 'Ze zijn begonnen! Mijn dochter! Ze zijn begonnen en ik ben nog hier!', {
      'Waarmee?': 'waarmee', 'Een baby?': 'baby', 'Adem eerst even.': 'adem' }],
     waarmee: ['verbaasd', 'Met bevallen! Het had nog tien dagen moeten duren! Ik had een schema!', {
      "Baby's lezen geen schema's.": 'baby', 'Adem. In en uit.': 'adem' }],
@@ -64,7 +64,8 @@ export default [
   }),
 
   gesprek('acteur-te-laat',
-    { over: 'werk', titel: 'Over een uur op het toneel', leeftijd: ['volwassen', 'jong', 'oud'], haast: true, als: { uur: [16, 21] } }, {
+    { over: 'werk', titel: 'Over een uur op het toneel', leeftijd: ['volwassen',
+      'jong', 'oud'], haast: true, als: { uur: [16, 21], heeft: 'tas' } }, {
     begin: ['neutraal', '"Mevrouw, uw paard is terug, maar uw man niet." Nee. "Uw man is terug…" Verdorie!', {
      'Dat verandert het verhaal wel.': 'verhaal', 'Is dat een toneelstuk?': 'stuk', 'Mijn paard?': 'paard' }],
     paard: ['blij', "Ha! Goed gespeeld. Kon je dat vanavond maar doen, met zo'n gezicht, dan was ik gered.", {
@@ -106,8 +107,9 @@ export default [
   }),
 
   gesprek('kerst-voor-twee',
-    { over: 'dagelijks', titel: 'Een kerstdiner in een boodschappentas', leeftijd: ['volwassen', 'oud'], als: { feest: 'kerst' } }, {
-    begin: ['neutraal', 'Ruik je het al? Ik heb een complete kalkoen op schoot en hij is nog warm.', {
+    { over: 'dagelijks', titel: 'Een kerstdiner in een boodschappentas', leeftijd: ['volwassen',
+      'oud'], als: { feest: 'kerst', heeft: 'tas' } }, {
+    begin: ['neutraal', 'Ruik je het al? Er zit een complete kalkoen in deze tas en hij is nog warm.', {
      'Voor hoeveel mensen?': 'hoeveel', 'In een boodschappentas?': 'tas', 'Fijne kerst!': 'fijn' }],
     fijn: ['blij', 'Jij ook! Waar ga jij naartoe, of zit je er al middenin?', {
      'Ik ga naar familie.': 'hoeveel', 'Ik ben even ontsnapt.': 'ontsnapt', 'Ik vier het niet zo.': 'niet' }],
@@ -137,7 +139,7 @@ export default [
      'Dan weet je dat hij er is.': 'eindjus',
       'En dan krijgt hij de jus.': ['eindjus', 'Dan zegt hij: zie je wel. Dat is zijn manier van dank je.'] }],
     eindlucht: ['blij', 'Proost dan maar, met een lucht van kalkoen. Pas goed op jezelf.',
-      { weerzien: 'Jij was er met kerst! Ik had toen een kalkoen op schoot. Nu alleen een krant. Veel minder warm.' }],
+      { weerzien: 'Jij was er met kerst! Toen had ik een kalkoen in mijn tas. Nu alleen een krant. Veel minder warm.' }],
     eindpoot: ['blij', '… Vooruit. Nee, echt. Het is kerst. Hier, in een servetje. Ik zeg wel dat hij mank liep.',
       { weerzien: 'Mijn broer telde de poten. Ik heb alles moeten opbiechten. Je krijgt de groeten.' }],
     eindveertien: ['blij', 'Veertien borden. Ik hoop dat ze veertien borden hebben. O, dit wordt leuk.',
@@ -149,13 +151,15 @@ export default [
   }),
 
   gesprek('kleedje-koningsdag',
-    { over: 'dagelijks', titel: 'Spullen verkopen op Koningsdag', leeftijd: ['kind', 'jong'], als: { feest: 'koningsdag' } }, {
-    begin: ['blij', 'Wil je een puzzel kopen? Er missen maar twee stukjes, en ik weet precies welke.', {
+    { over: 'dagelijks', titel: 'Spullen verkopen op Koningsdag', leeftijd: ['kind',
+      'jong'], als: { feest: 'koningsdag', heeft: 'tas' } }, {
+    begin: ['blij', 'Wil je een puzzel kopen? Mijn kleedje is al opgerold, maar ik verkoop nog door.',
+      'Er missen maar twee stukjes, en ik weet precies welke.', {
      'Welke dan?': 'stukjes', 'Wat kost hij?': 'prijs', 'Wat heb je nog meer?': 'meer' }],
     stukjes: ['neutraal', 'Het oog van het paard en een stuk lucht. Die lucht kun je zelf bedenken. Dat oog is wel een beetje raar.', {
      'Dan knipoogt het paard.': 'knipoog', 'Wat kost een paard zonder oog?': 'prijs' }],
-    prijs: ['neutraal', 'Eén euro. Of vijftig cent als je ook zegt dat mijn kleedje mooi ligt.', {
-     'Je kleedje ligt heel mooi.': 'mooi', 'Ik geef je twee euro.': 'twee' }],
+    prijs: ['neutraal', 'Eén euro. Of vijftig cent als je ook zegt dat mijn jas mooi is.', {
+     'Je jas is heel mooi.': 'mooi', 'Ik geef je twee euro.': 'twee' }],
     meer: ['blij', "Drie auto's, een jurk van toen ik klein was, en mijn blokfluit.",
       'Die moet echt weg, zei mijn vader. Hij wil er zelfs geld bij geven.', {
      'Speel eens iets.': 'fluit',
@@ -192,7 +196,7 @@ export default [
      'Dat is van jou.': 'cafe', 'Kom je van een feest?': 'cafe', 'Ik hoor alleen de nacht.': 'nacht' }],
     nacht: ['blij', 'Mooi. Daar wacht ik dus de hele avond op. Op iets wat niks zegt.', {
      'Je had een drukke avond?': 'cafe', 'Dan zwijg ik.': 'zwijg' }],
-    cafe: ['neutraal', 'Ik sta achter de bar in een buurtcafé. Om twaalf uur stoelen op tafel, om half één zit ik hier.',
+    cafe: ['neutraal', 'Ik sta achter de bar in een buurtcafé. Om twaalf uur stoelen op tafel, en dan ga ik hierheen.',
       'Al mijn vrienden slapen als ik iets te vertellen heb.', {
      'Vertel het mij.': 'vertel', 'Wat hoor je zoal, achter een bar?': 'hoort' }],
     zwijg: ['blij', '…', '… Nee, nu mis ik het toch. Zeg maar iets.', {
@@ -223,17 +227,15 @@ export default [
       { weerzien: 'Die van de buitenaardsen was er weer. Hij vroeg hoe het met míj ging. Daar had ik niet van terug. Hm, zei ik.' }],
   }),
 
-  gesprek('vouwfiets',
-    { over: 'dagelijks', titel: 'De man met de vouwfiets', leeftijd: ['volwassen'], aard: ['kortaf',
-      'nuchter'], als: { plek: ['trein', 'perron'] } }, {
-    begin: ['boos', 'Hij staat niet in de weg. Hij is opgevouwen. Kijk, je kunt erlangs.', {
-     'Ik zei niks.': 'niks', 'Mijn been zit er anders wel klem.': 'klem', 'Handig ding.': 'handig' }],
-    niks: ['neutraal', 'Je keek.', { 'Ik kijk overal naar.': 'kijken', 'Oké, een beetje.': 'klem' }],
-    klem: ['neutraal', '… O. Ja. Wacht. Zo. Pardon. Normaal is het onzin als ze dat zeggen.', {
+  gesprek('vouwfiets', { over: 'dagelijks', titel: 'De man met de vouwfiets', leeftijd: ['volwassen'], aard: ['kortaf', 'nuchter'] }, {
+    begin: ['boos', 'Mijn vouwfiets is bij de fietsenmaker. Kijk me nou. Ik weet niet waar ik mijn handen moet laten.', {
+     'Ik zei niks.': 'niks', 'Dan stoot vandaag niemand zijn been.': 'klem', 'Handig ding.': 'handig' }],
+    niks: ['neutraal', 'Je dacht iets.', { 'Ik denk altijd wel iets.': 'kijken', 'Oké, een beetje.': 'klem' }],
+    klem: ['neutraal', '… O. Ja. Eerlijk is eerlijk. Pardon, namens de fiets. Normaal is het onzin als ze dat zeggen.', {
      'Geeft niet.': 'handig', 'Krijg je er vaak ruzie over?': 'ruzie' }],
     handig: ['neutraal',
       'Negentien tellen, open of dicht. Mijn record is dertien. Toen zat mijn duim ertussen, dus dat telt eigenlijk niet.', {
-     'Laat zien!': 'zien', 'Doe je dat elke dag?': 'dag' }],
+     'Laat zien, zonder fiets!': 'zien', 'Doe je dat elke dag?': 'dag' }],
     kijken: ['neutraal', 'Hm. Dat zegt mijn zoon ook als ik iets vraag. Heb jij kinderen? Laat maar. Gaat me niks aan.', {
      'Hoe oud is je zoon?': 'zoon', 'Vraag gerust.': ['zoon', 'Vragen! Ik vroeg niks. Nou. Ik heb er dus eentje.'] }],
     ruzie: ['neutraal', 'Dagelijks. Een vrouw noemde hem een wandelend wasrek. Ze had wel gevoel voor taal, moet ik zeggen.', {
@@ -242,7 +244,7 @@ export default [
     dag: ['neutraal', 'Al negen jaar. Vier kilometer trappen, trein, zes kilometer trappen.',
       'En dan ben ik op kantoor en dan heb ik al iets gedaan vandaag.', {
      'Waarom niet met de auto?': 'zoon', 'Ook in de sneeuw?': 'eindsneeuw' }],
-    zien: ['blij', 'Hier? Ga dan achteruit. Verder. … Klik, klak, zadel. Ha! Zeventien. En een half.', {
+    zien: ['blij', 'In de lucht? Ga dan achteruit. Verder. … Klik, klak, zadel. Ha! Zeventien. En een half.', {
      'Bravo!': 'eindrecord', 'Dat halfje kan eraf.': 'eindhalf' }],
     zoon: ['neutraal', 'Tweeëntwintig. Wil niks van mij aannemen.',
       'En gisteren vroeg hij ineens of hij die oude vouwfiets mocht lenen. Ik zei: moet je zelf weten. Stom.', {
@@ -253,7 +255,7 @@ export default [
       'Ik zei: mevrouw, dit is een fiets. En toen zei ze: dat zeggen ze allemaal. Ze zit nu elke dinsdag tegenover me. We knikken.', {
      'Dat wordt nog wat.': 'eindmens', 'Knikken is een begin.': 'eindknik' }],
     eindsneeuw: ['neutraal', 'Ook in de sneeuw. Dan loop ik ernaast. Dan is hij inderdaad een wasrek.',
-      { weerzien: 'Hij staat niet in de… o, jij bent het. Ga zitten.' }],
+      { weerzien: 'Hij is gemaakt. Er zat een kiezel in. Eén kiezel, veertig euro. Zeg maar niks.' }],
     eindrecord: ['neutraal', 'Dat halfje is de zadelpen. Die moet in de olie. … Aardig dat je keek. Meen ik.',
       { weerzien: 'Zestien. Vanmorgen, bij de voordeur. Er was niemand bij. Nu weet jij het.' }],
     eindzoon: ['neutraal', 'Hm. Ik stuur hem wel een bericht. Dat de banden hard moeten. Dat snapt hij wel.',

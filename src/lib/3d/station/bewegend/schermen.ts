@@ -5,6 +5,8 @@ import type { Bouwplaats, Laag } from '../basis/bouwplaats';
 import { Oppervlak } from '../basis/oppervlak';
 import { rechthoek } from '../basis/stelsel';
 import type { Stift } from '../basis/tekenvel';
+import { doos } from '../basis/vormen';
+import { STAAL, ZWART } from '../onderdelen/verven';
 import { laatSneeuwen } from '../winter/schermsneeuw';
 
 const PERRON_PX = [960, 288] as const;
@@ -121,6 +123,18 @@ export function maakSchermen(plaats: Bouwplaats, aantalSporen: number) {
           : rechthoek(v - diep, u + langs - half, v + diep, u + langs + half));
       for (const poot of [-1.35, 1.35]) plaats.hindernis(vlak(poot, 0.15, 0.2), y, y + 2.1);
       plaats.hindernis(vlak(0, 1.75, 0.15), y + 2.05, y + 4.12);
+    },
+    /** Twee kleinere schermen naast elkaar aan twee grijze stangen uit het plafond, schuin naar je toe; `y` is het plafond. */
+    plafondschermen(laag: Laag, [v, y, u]: Plek, graden: number) {
+      plaats.laag = laag;
+      const [breed, hoog, onder] = [1.52, 0.887, y - 1.5];
+      const hoek = THREE.MathUtils.degToRad(graden);
+      for (const kant of [-1, 1]) {
+        const [mv, mu] = [v + Math.cos(hoek) * kant * 0.8, u + Math.sin(hoek) * kant * 0.8];
+        plaats.lak(doos([0.07, 1.1, 0.07], [mv, y - 0.55, mu], STAAL));
+        plaats.lak(doos([breed + 0.05, hoog + 0.05, 0.14], [mv, onder, mu], ZWART, { draai: [0, 180 - graden, 0] }));
+        tweezijdig(laag, null, [mv, onder, mu], graden, 0.078, [breed, hoog]);
+      }
     },
     zetVertrekken: (regels: readonly Schermregel[]) => blad.zet(regels),
     /** Maakt de vlakken en houdt de klok op de schermen bij. In de winter valt er sneeuw over. */

@@ -1,10 +1,11 @@
 import type { Punt } from '../../spoor/spoorpad';
 import type { Winkelsoort } from '../../winkel/indeling/typen';
 import type { Bouwplaats } from '../basis/bouwplaats';
-import { DONKERSTAAL, licht } from '../onderdelen/verven';
+import { DONKERSTAAL, licht, WIT } from '../onderdelen/verven';
 import type { Stationswinkel } from '../typen';
 import { tekenGevelnaam } from './gevelnaam';
 import { richtZaakIn } from './inrichting';
+import { hangLetterwand } from './letterwand';
 import { isOpen } from './openingstijd';
 import { maakPandmaat, type Pandmaat, type Winkelpand } from './pand';
 import type { Rolluiken } from './rolluiken';
@@ -40,14 +41,14 @@ const WINKELSOORT: Partial<Record<Inrichting, Winkelsoort>> = {
 };
 
 /** Wanden, stijlen en plafond, voor een zaak die een ander van binnen inricht. */
-function casco(plaats: Bouwplaats, { breed, diep, hoog, y }: Winkelpand, { blok, vlak }: Pandmaat, wand: string) {
+function casco(plaats: Bouwplaats, { breed, diep, hoog, y, letterwand }: Winkelpand, { blok, vlak }: Pandmaat, wand: string) {
   const [half, verf] = [breed / 2, { kleur: wand, ruw: 0.85 }];
   plaats.lak(blok([breed, hoog, 0.06], [diep + 0.04, 0, 0], verf));
   for (const kant of [-1, 1]) {
     plaats.hindernis(vlak(0, diep, kant * half - 0.08, kant * half + 0.08), y, y + hoog);
     plaats.lak(
       blok([0.05, hoog, diep], [diep / 2, 0, kant * (half - 0.03)], verf),
-      blok([0.24, hoog, 0.24], [0, 0, kant * half], DONKERSTAAL),
+      blok([0.24, hoog, 0.24], [0, 0, kant * half], letterwand ? WIT : DONKERSTAAL),
     );
   }
   plaats.hindernis(vlak(diep, diep + 0.08, -half, half), y, y + hoog);
@@ -149,7 +150,8 @@ export function bouwPand(plaats: Bouwplaats, pand: Winkelpand, zaak: Zaak | null
   const { breed, y, graden, vloer } = pand;
   const open = perMinuut((nu) => zaak !== null && isOpen(zaak.uren.length > 0 ? zaak.uren : GEWOON, nu) === true);
   casco(plaats, pand, maat, zaak ? WAND[zaak.inrichting] : '#8d9092');
-  luifel(plaats, pand, maat, zaak);
+  if (pand.letterwand) hangLetterwand(plaats, pand, maat, zaak, pand.letterwand);
+  else luifel(plaats, pand, maat, zaak);
   if (!zaak) {
     rolluiken.voeg(pand, open);
     aankleding(plaats, pand, maat);

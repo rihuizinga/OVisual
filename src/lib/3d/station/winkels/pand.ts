@@ -15,6 +15,8 @@ export interface Winkelpand {
   hoog: number;
   /** Vloer waar je vandaan komt. */
   vloer: string;
+  /** Losse letters op een witte wand in plaats van een luifel: tot hier loopt die wand door. */
+  letterwand?: number;
 }
 
 /** Rekent van "zo diep in de winkel, zo ver opzij" naar een plek in het station. */

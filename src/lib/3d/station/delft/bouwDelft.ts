@@ -18,7 +18,7 @@ import { bouwLift } from '../verticaal/lift';
 import { bouwRoltrappen } from '../verticaal/roltrap';
 import { bouwTrap } from '../verticaal/trap';
 import { bouwGevel } from './gevel';
-import { bouwGang } from './ingang/gang';
+import { bouwNoordhal } from './noordhal/noordhal';
 import { bouwGewelf } from './gewelf';
 import { richtHalIn } from './halinrichting';
 import { bouwPerron, bouwTunnel } from './perrons';
@@ -123,7 +123,7 @@ interface Bouwstof {
   rustig: boolean;
 }
 
-/** Waar binnen het licht brandt: de hal tot en met de gang naar de noordingang, en de perrons. */
+/** Waar binnen het licht brandt: de hal tot en met de noordhal, en de perrons. */
 function zetLicht({ licht }: Stationsmaterialen) {
   licht.onderY.value = -0.15;
   licht.halMin.value.set(-28, 0, -91.1);
@@ -150,7 +150,7 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
   yield* bouwGewelf(plaats);
   yield;
   bouwGevel(plaats, deurwerk);
-  bouwGang(plaats);
+  bouwNoordhal(plaats, schermen);
   yield;
   bouwWinkels(plaats, voorzieningen, { rolluiken, eigenInrichting, deurwerk });
   yield;

@@ -12,10 +12,10 @@ import { DAK, DAKGAT, dakhoogte, DAKRAND, PATIO_Y, verdeelRand } from './dakplan
 const STROOK_M = 1.2;
 const VOUW_M = 0.16;
 
-/** Smalle staande stroken donker glas: groen, blauw en bijna zwart. */
+/** Smalle staande stroken donker glas: bijna zwart met een groene zweem. */
 const stroken = () => patroon([512, 256], [9.6, 4], (stift) => {
   const toeval = maakToeval(41);
-  const tinten = ['#12181c', '#1b2a30', '#20383a', '#2a4a48', '#1c3144', '#294659', '#3c5f62', '#0e1316', '#50757a'];
+  const tinten = ['#0d1412', '#141e1b', '#182622', '#1f322c', '#121a19', '#23382f', '#2c463c', '#0a0f0e', '#38564a'];
   for (let x = 0; x < 512; x += 32) {
     for (const [y, h] of [[0, 128], [128, 128]] as const) {
       const verloop = stift.createLinearGradient(x, y, x + 32, y + h);
@@ -25,7 +25,7 @@ const stroken = () => patroon([512, 256], [9.6, 4], (stift) => {
       stift.fillStyle = verloop;
       stift.fillRect(x, y, 32, h);
     }
-    stift.fillStyle = 'rgba(190, 214, 216, 0.28)';
+    stift.fillStyle = 'rgba(214, 226, 220, 0.55)';
     stift.fillRect(x, 0, 2, 256);
     stift.fillStyle = 'rgba(4, 7, 9, 0.8)';
     stift.fillRect(x + 30, 0, 2, 256);

@@ -13,7 +13,7 @@ import { bouwLuifel } from './buiten/luifel';
 import { legStoep, zetIngang } from './ingang/deur';
 import { DEUR_HOOG, DEUREN, SCHUIN, stoepdeuren, type Deur } from './ingang/deuren';
 import { openingHalf } from './ingang/draaideur/maten';
-import { KANTOORDELEN } from './ingang/gangplan';
+import { KANTOORDELEN, NOORDHAL, WAND_HOOG } from './noordhal/plan';
 import { GEVEL_Y, HAL } from './plan';
 
 /** Hoogste punt van het dak. */
@@ -41,7 +41,11 @@ function kantoor(plaats: Bouwplaats) {
   const wand = (lijn: readonly Punt[], onder = 0) => glas.wand(lijn, onder, GEVEL_Y, { onder: 0.9 });
   wand([[15.6, -46], SCHUIN[0]]);
   gevelMetDeuren(wand, SCHUIN, DEUREN.filter(({ id }) => id.startsWith('zij')));
-  gevelMetDeuren(wand, [SCHUIN[1], [-19.7, -91.2]], DEUREN.filter(({ id }) => id.startsWith('noord')));
+  // Bij de noordhal kijk je op de begane grond door het glas naar binnen.
+  const { west, oost, noord } = NOORDHAL;
+  wand([SCHUIN[1], [oost, noord]]);
+  wand([[oost, noord], [west, noord]], WAND_HOOG);
+  wand([[west, noord], [-19.7, noord]]);
   wand([[-19.7, -91.2], [-35.6, -84.7], [-53.2, -9.9], [-49.4, 6.7], [-45, 25.5], [-27, 18]]);
   const muur = new THREE.Mesh(glas.bouw(), stof);
   muur.castShadow = muur.receiveShadow = true;
@@ -109,6 +113,6 @@ export function bouwGevel(plaats: Bouwplaats, deurwerk: Deurwerk) {
   for (const deur of DEUREN) zetIngang(plaats, deur, deurwerk);
   for (const deuren of stoepdeuren()) legStoep(plaats, deuren);
   plaats.lak(doos([0.12, 0.12, 0.12], [HAL[3]![0], 0, HAL[3]![1]], STAAL));
-  // De rest van het gebouw is kantoor: daar kun je niet in, behalve door de gang naar het noorden.
+  // De rest van het gebouw is kantoor: daar kun je niet in, behalve in de noordhal.
   for (const deel of KANTOORDELEN) plaats.hindernis(deel, 0, DAK_Y);
 }

@@ -3,10 +3,11 @@ import type { Voorziening } from '@/services/ov/types';
 import type { Bouwplaats } from '../basis/bouwplaats';
 import { rechthoek } from '../basis/stelsel';
 import { doos, verf } from '../basis/vormen';
-import { hangWegwijzer } from '../onderdelen/bewegwijzering';
+import { hangWegwijzer, zetReclame } from '../onderdelen/bewegwijzering';
 import { DONKERSTAAL, HOUT, WIT } from '../onderdelen/verven';
 import { bouwPand, type Pandkeuze } from '../winkels/bouwPand';
 import type { Deurwerk } from '../bewegend/deuren';
+import { BOCHT_Y, NOORDHAL, NOORDPANDEN } from './noordhal/plan';
 import { bouwToilet, DEUR, DEURGAT } from './toilet';
 import type { Winkelpand } from '../winkels/pand';
 import { maakZaak, type Zaak } from '../winkels/zaak';
@@ -31,6 +32,19 @@ const west = (midden: number, breed: number, diep = 6.6): Winkelpand => ({
   hoog: HOOG,
   vloer: 'hal',
 });
+/** Winkel in de lage noordhal, met losse letters op een witte wand. */
+const lagehal = (kant: 'west' | 'oost', [van, tot, diep]: readonly [number, number, number]): Winkelpand => ({
+  laag: 'boven',
+  v: NOORDHAL[kant],
+  u: (van + tot) / 2,
+  y: 0,
+  graden: kant === 'west' ? 90 : 270,
+  breed: tot - van,
+  diep,
+  hoog: 2.85,
+  vloer: 'gang-noord',
+  letterwand: BOCHT_Y,
+});
 const noord = (midden: number, breed: number): Winkelpand => ({
   laag: 'boven',
   v: midden,
@@ -44,17 +58,18 @@ const noord = (midden: number, breed: number): Winkelpand => ({
 });
 
 /**
- * Welke zaak in welk pand zit. De volgorde volgt de huisnummers en de plekken van NS; de precieze puien zijn een schatting.
+ * Welke zaak in welk pand zit. De drie in de noordhal volgen een foto van de eigenaar, de rest de huisnummers en de plekken van NS;
+ * de precieze puien zijn een schatting.
  * Zie `docs/stations/delft.md`.
  */
 const PLEKKEN: readonly Plek[] = [
-  { past: /D.ner/, pand: west(7.8, 8.4) },
   { past: /Servicemedewerkers/, pand: west(-9, 8.4) },
   { past: /^Kiosk/, pand: west(-17.05, 7.7) },
   { past: /Smullers/, pand: west(-23.1, 4.4, 1.5) },
-  { past: /AH to go/, pand: west(-32.35, 14.1) },
-  { past: /Starbucks/, pand: noord(-13.15, 11.9) },
   { past: /GWK/, pand: noord(2.25, 7.3) },
+  { past: /Starbucks/, pand: lagehal('west', NOORDPANDEN.starbucks) },
+  { past: /AH to go/, pand: lagehal('west', NOORDPANDEN.ah) },
+  { past: /D.ner/, pand: lagehal('oost', NOORDPANDEN.grill) },
 ];
 /** Hier zitten toiletten en kluisjes. */
 const DIENST = { van: -4.8, tot: 3.6 };
@@ -100,16 +115,12 @@ export function bouwWinkels(
     boven,
     half,
   );
-  hout.wand(
-    [
-      [VOOR_V, NOORD_WAND + 0.4],
-      [VOOR_V, NOORD_WAND],
-      [-19.1, NOORD_WAND],
-    ],
-    0,
-    boven,
-    half,
-  );
+  // Zonder winkel is de wand dicht, met een paar reclames erop.
+  for (const [van, tot] of [[NOORD_WAND, -25.3], [DIENST.tot, 12]] as const) {
+    hout.wand([[VOOR_V, tot], [VOOR_V, van]], 0, boven, half);
+    plaats.hindernis(rechthoek(-27, van, VOOR_V + 0.05, tot), 0, 9);
+  }
+  [-36.5, -32.5, -28.5, 7.8].forEach((u, i) => zetReclame(plaats, { laag: 'boven', v: VOOR_V + 0.4, y: 0, u, graden: 90 }, i));
   plaats.hindernis(rechthoek(-27, 12, VOOR_V + 0.1, 18), 0, 9);
   plaats.lak(
     doos([0.1, 0.12, 57.8], [VOOR_V + 0.06, boven + 0.02, -10.9], HOUT),

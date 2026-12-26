@@ -104,8 +104,8 @@ function* legPerrons(
   }
 }
 
-/** Met de rug tegen het glas van het stadskantoor: uit de loop, en je hoort hem door de hele hal. */
-const PIANO = { v: 7.8, y: 0, u: -39.34, graden: 0 };
+/** Vrij in de hal, naast de looproutes. Wie speelt kijkt naar AH to go en Starbucks, en je hoort hem door de hele hal. */
+const PIANO = { v: 1.2, y: 0, u: -36, graden: 300 };
 
 interface Bouwstof {
   plattegrond: Plattegrond;

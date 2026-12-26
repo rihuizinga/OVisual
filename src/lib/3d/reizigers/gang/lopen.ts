@@ -113,8 +113,10 @@ function zonderEigen(drukte: Drukte, { leden }: Gezelschap): Drukte {
 
 function loop(r: Reiziger, stap: Stap, sec: number, wereld: Loopwereld) {
   const { navigatie } = wereld;
-  const drukte = r.gezelschap ? zonderEigen(wereld.drukte, r.gezelschap) : wereld.drukte;
-  r.loper.tempo = tempoOp(r, navigatie) * (r.gezelschap ? wachtOpAnderen(r, r.gezelschap) : 1);
+  // Door de deur van een trein gaat ieder voor zich.
+  const samen = r.rit ? null : r.gezelschap;
+  const drukte = samen ? zonderEigen(wereld.drukte, samen) : wereld.drukte;
+  r.loper.tempo = tempoOp(r, navigatie) * (samen ? wachtOpAnderen(r, samen) : 1);
   if (navigatie.vloerBij(r.loper.plek)?.stroom) r.loper.terug = false;
   if (!r.loper.lift && vindTrapTerug(r, navigatie) === 'verdwaald') return vraagWeg(r, stap, wereld);
   const eraf = r.loper.lift || r.omweg ? null : wegVanTrap(r.loper, navigatie);

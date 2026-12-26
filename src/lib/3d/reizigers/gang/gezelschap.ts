@@ -144,7 +144,7 @@ export function volgEerste({ leden }: Gezelschap, sec: number, wereld: Loopwerel
   const eerste = leden[0]!;
   laatKruimel(eerste);
   leden.forEach((lid, nummer) => {
-    if (nummer === 0 || haalIn(lid, eerste, sec, wereld)) return;
+    if (nummer === 0 || lid.rit || haalIn(lid, eerste, sec, wereld)) return;
     loopMee(lid, doelVan(eerste, lid, nummer, leden.length, wereld.navigatie), sec, wereld.navigatie);
     if (lid.fase === 'loopt') return;
     const { plek } = eerste.loper;

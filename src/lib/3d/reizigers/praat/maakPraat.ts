@@ -44,6 +44,7 @@ const [RONDOM_M, BEREIK_M, VOOR_M] = [7, 1.7, 1.1];
 const KIJKT_AAN = 0.85;
 /** Loop je weg, dan gaat de camera weer gewoon achter je hangen. */
 const LOOPT_WEG_MS = 0.5;
+const DAAR_IS_HIJ = ['Daar is mijn trein. Tot ziens!', 'O, ik moet mee met deze trein. Dag!', 'Mijn trein is er. Fijne dag nog!'];
 const LUKT_NIET = 'Het gesprek laden lukt nu niet. Probeer het zo nog eens.';
 
 /** Laadt alles één keer; lukt dat niet, dan mag het later nog een keer. */
@@ -140,6 +141,11 @@ export function maakPraat({ mensen, navigatie, speler, camera, teksten, omgeving
     antwoord: gesprekken.antwoord,
     ietsAnders: () => void lader.lang().then(gesprekken.ietsAnders, () => scherm?.bijBericht(LUKT_NIET)),
     stop: gesprekken.stop,
+    /** De trein van deze persoon is er. Een gesprek met jou houdt dan op. */
+    treinIsEr(r: Reiziger) {
+      if (gesprekken.met() === r) gesprekken.breekAf(DAAR_IS_HIJ[Math.floor(toeval() * DAAR_IS_HIJ.length)]!);
+      laatGaan(groepVan(r));
+    },
     /** Met wie je nu praat. */
     met: gesprekken.met,
     /** Schuift het beeld naast je schouder; roep dit na de gewone camera aan. */

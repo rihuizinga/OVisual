@@ -143,7 +143,7 @@ function zetNeer(
   const piano = wereld.piano ? bewaar(maakPiano({ piano: wereld.piano, speler, geluid: klank.piano, bijBericht })) : null;
   const { poorten } = poortgang;
   const reizigers = bewaar(maakReizigers({
-    station: wereld, navigatie, poorten, ik: begin, camera: toneel.camera, rustig: !magBewegen(),
+    station: wereld, navigatie, poorten, treinen: halte.treinen, ik: begin, camera: toneel.camera, rustig: !magBewegen(),
     plaats: { code: gegevens.code, naam: gegevens.naam }, teksten,
   }));
   klank.volgReizigers(reizigers.mensen);

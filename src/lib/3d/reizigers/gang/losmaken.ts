@@ -40,15 +40,18 @@ export function loopRoute(loper: Loper, sec: number, { navigatie, drukte, liften
 }
 
 /** Ieder checkt zelf in: zou iemand zo door een poortje gaan dat voor een ander openstaat? */
-export function glipt({ poort }: Loper, van: Plaats, naar: Plaats, navigatie: RustigeNavigatie): boolean {
+function glipt({ poort }: Loper, van: Plaats, naar: Plaats, navigatie: RustigeNavigatie): boolean {
   return poort?.fase !== 'door' && Boolean(navigatie.vloerBij(naar)?.poort) && !navigatie.vloerBij(van)?.poort;
 }
 
-/** Een lift of een open poortje dat voor een ander is, stapt niemand per ongeluk in: dan gaat de deur achter hem dicht. */
+/** Komt iemand zo per ongeluk ergens waar een deur achter hem dichtgaat: in een lift, of een poortje dat voor een ander openstaat? */
+export function dwaaltAf(loper: Loper, van: Plaats, naar: Plaats, navigatie: RustigeNavigatie): boolean {
+  const inLift = !loper.lift && navigatie.vloerBij(naar)?.soort === 'lift' && navigatie.vloerBij(van)?.soort !== 'lift';
+  // Gaat een poortje in ditzelfde beeld achter een ander dicht, dan is de vloer daar ineens weg.
+  const vloerWeg = !loper.lift && !navigatie.vloerBij(naar) && navigatie.vloerBij(van) !== null;
+  return inLift || vloerWeg || glipt(loper, van, naar, navigatie);
+}
+
 export function blijfErbuiten(loper: Loper, van: Plaats, navigatie: RustigeNavigatie) {
-  const [was, nu] = [navigatie.vloerBij(van), navigatie.vloerBij(loper.plek)];
-  const inLift = !loper.lift && nu?.soort === 'lift' && was?.soort !== 'lift';
-  // Ging het poortje in ditzelfde beeld dicht, dan is er opeens geen vloer meer waar iemand net op stapte.
-  const inDicht = !loper.lift && loper.poort?.fase !== 'door' && was !== null && nu === null;
-  if (inLift || inDicht || glipt(loper, van, loper.plek, navigatie)) loper.plek = van;
+  if (dwaaltAf(loper, van, loper.plek, navigatie)) loper.plek = van;
 }

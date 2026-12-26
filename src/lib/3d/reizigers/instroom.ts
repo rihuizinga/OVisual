@@ -25,6 +25,8 @@ interface Opzet {
   toeval: Toeval;
   kleerkast: Kleerkast;
   sporen: () => readonly string[];
+  /** Komen aankomende reizigers uit echte treinen? Dan verschijnen ze niet zomaar op het perron. */
+  metTreinen: boolean;
   /** Is de speler beneden bij de treinen? */
   opPerron: () => boolean;
   kies: Stappenkiezer;
@@ -60,7 +62,7 @@ function plekNaast(plek: Stand, al: readonly Reiziger[], navigatie: RustigeNavig
 
 /** Brengt mensen het station in: vanaf de straat, of vanaf een perron waar net een trein was. Nooit voor je neus. */
 export function maakInstroom(opzet: Opzet) {
-  const { reizigers, plekken, navigatie, zicht, toeval, kleerkast, sporen, opPerron, kies, bijNieuw } = opzet;
+  const { reizigers, plekken, navigatie, zicht, toeval, kleerkast, sporen, opPerron, kies, bijNieuw, metTreinen } = opzet;
   /** Zet iemand met zijn gezelschap neer. */
   function zetNeer(plek: Stand, reisdoel: Reisdoel, spoor: string, ruimte: number): Reiziger | null {
     const vrij = reizigers.filter(({ aanwezig }) => !aanwezig);
@@ -80,6 +82,7 @@ export function maakInstroom(opzet: Opzet) {
 
   function kiesBegin(reisdoel: Reisdoel, spoor: string, nr: number): Stand | null {
     if (reisdoel !== 'komt aan') return plekken.buiten(zicht);
+    if (metTreinen) return null;
     const perron = plekken.perronVan(spoor);
     const plek = perron && plekken.staan(nr, perron, spoor);
     plekken.laatLos(nr);
@@ -106,6 +109,7 @@ export function maakInstroom(opzet: Opzet) {
   }
 
   return {
+    zetNeer,
     /** Laat buiten beeld iemand binnenkomen; lukt dat nu niet, dan later. */
     brengBinnen(ruimte: number) {
       const nieuw = reizigers.find(({ aanwezig }) => !aanwezig);

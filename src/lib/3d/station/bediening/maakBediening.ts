@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Bouwplaats } from '../basis/bouwplaats';
 import { bakkenVan } from './bakken';
+import { maakPoortbediening } from '../poortjes/bediening';
 import { maakBeeldschermen } from './beeldschermen';
 import { maakIncheckpaal } from './incheckpaal';
 import { maakKaartautomaat } from './kaartautomaat';
@@ -40,4 +41,5 @@ export function maakBediening(plaats: Bouwplaats) {
     });
     plaats.bewegers.push({ laag, altijd: true, groep, ververs: (sec) => voorwerpen.forEach((deel) => deel.ververs?.(sec)) });
   }
+  return { poorten: maakPoortbediening(plaats, gedeeld.reis) };
 }

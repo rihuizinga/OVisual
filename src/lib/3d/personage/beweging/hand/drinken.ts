@@ -22,8 +22,17 @@ export interface Slok {
 /** De beker uit `kleding/spullen.ts`. */
 export const BEKER: Slok = { af: 0.022, langs: 0.093, top: 0.074, rand: 0.03, kantel: 1.0, echt: false };
 
-/** Een fles gaat verder achterover dan een beker, en heeft een smalle hals. */
-export function slokUit({ x, y }: { x: number; y: number }, { af, langs }: Pick<Slok, 'af' | 'langs'>): Slok {
+/** Zo ver verdwijnt eten bij een hap tussen de lippen. */
+const HAP = 0.008;
+
+/**
+ * Hoe iets van deze maat naar de mond gaat. Uit iets hoogs en ronds drink je: een fles gaat verder achterover dan een
+ * beker, en heeft een smalle hals. Al het andere is eten, en dat gaat met het eind (`op` is hoe lang het in de hand
+ * omhoog steekt) naar de lippen.
+ */
+export function slokUit({ x, y, z }: { x: number; y: number; z: number }, op: number, { af, langs }: Pick<Slok, 'af' | 'langs'>): Slok {
+  const drinken = y > Math.max(x, z) * 1.15 && Math.min(x, z) > Math.max(x, z) * 0.7;
+  if (!drinken) return { af, langs, top: op / 2 - HAP, rand: 0, kantel: 1.25, echt: true };
   const fles = y > x * 2.45;
   return { af, langs, top: y / 2, rand: x * (fles ? 0.12 : 0.42), kantel: fles ? 1.6 : 1.05, echt: true };
 }

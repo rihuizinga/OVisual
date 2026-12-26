@@ -54,7 +54,7 @@ const zonder = (...soorten: Vloersoort[]) =>
 const soortenOp = (navigatie: Navigatie, route: readonly Plaats[]) => new Set(route.map((punt) => navigatie.vloerBij(punt)?.soort));
 
 test('van elke ingang loop je naar beide perrons, via trappen en via roltrappen', () => {
-  expect(plekken('ingang')).toHaveLength(5);
+  expect(plekken('ingang')).toHaveLength(8);
   for (const weg of ['trap', 'roltrap'] as const) {
     const navigatie = zonder('lift', weg === 'trap' ? 'roltrap' : 'trap');
     for (const ingang of plekken('ingang')) {
@@ -152,7 +152,7 @@ test('je koopt een kaartje in stappen, en wie wegloopt laat een schone automaat 
   expect(ding('Kaartautomaat').handelingen().map(({ naam }) => naam)).toEqual(['Kaartje kopen']);
 });
 
-test('kluisje en kraan onthouden hun stand, en elke incheckpaal weet of je bent ingecheckt', () => {
+test('kluisje en kraan onthouden hun stand', () => {
   expect(kies('Kluisje', 'Kluisje openen')).toEqual(['Tas erin zetten', 'Kluisje sluiten']);
   kies('Kluisje', 'Tas erin zetten');
   kies('Kluisje', 'Kluisje op slot');
@@ -161,9 +161,6 @@ test('kluisje en kraan onthouden hun stand, en elke incheckpaal weet of je bent 
   expect(kies('Watertap', 'Kraan aan')).toEqual(['Kraan uit']);
   wacht(10);
   expect(ding('Watertap').handelingen()[0]!.naam).toBe('Kraan aan');
-  const palen = station.bedienbaar.filter(({ id }) => id.startsWith('incheckpaal'));
-  palen[0]!.handelingen()[0]!.doe();
-  expect(palen[1]!.handelingen()[0]!.naam).toBe('Uitchecken');
 });
 
 test('de liftknop roept de lift, en in de cabine kies je een verdieping', () => {
@@ -212,7 +209,7 @@ test('wat je gebruikt meldt zich voor het geluid, op de plek waar het staat', ()
     return gehoord.map(({ wat }) => wat);
   };
   expect(klinkt('Kaartautomaat')).toEqual(['knop']);
-  expect(klinkt('Incheckpaal')).toEqual(['kaartpiep']);
+  expect(klinkt('Poortje')).toEqual(['kaartpiep']);
   expect(klinkt('Wastafel')).toEqual(['zeep', 'kraan']);
   expect(gehoord[1]!.sec).toBeGreaterThan(0);
   gehoord.length = 0;

@@ -5,6 +5,8 @@ import { STIL } from '../bediening';
 import { maakWandeling } from '../spel/wandeling';
 import type { Bedienbaar, Stand } from '../typen';
 import { stationsdingen } from './dingen';
+import { dingenRondom } from './kiesDing';
+import { maakZitten } from './zitten';
 import { maakGebruik, NIETS, type Gebruik, type Gebruiksstand } from './maakGebruik';
 
 const RUIM = 60_000;
@@ -18,7 +20,9 @@ beforeEach(() => {
   const { speler, navigatie, winkels, station } = delft;
   const bijBericht = (tekst: string) => void berichten.push(tekst);
   const vast = stationsdingen({ station, navigatie, afval: maakAfval(), ik: speler.stand, neemAfval: () => {} });
-  dingen = () => [...vast, ...winkels.bedienbaar()];
+  const stoelen = () => [...station.zitplekken, ...winkels.zitplekken()];
+  const zitten = maakZitten({ stoelen, mensen: winkels.mensen, speler, navigatie });
+  dingen = () => [...vast, ...winkels.bedienbaar(), ...zitten.dingen()];
   const wandeling = maakWandeling(speler, bijBericht, () => {});
   gebruik = maakGebruik({
     dingen, speler, navigatie, bijBericht, tas: winkels.tashandelingen, bijGebruik: (nieuw) => void (stand = nieuw),
@@ -92,7 +96,7 @@ test('je koopt een kaartje met steeds dezelfde knop', { timeout: RUIM }, () => {
 
 test('in de AH to go koop je iets, eet je het op en gooi je het afval weg', { timeout: RUIM }, () => {
   const { winkels, loop, tas } = delft;
-  loop(winkels.winkels.find(({ naam }) => naam === 'AH to go')!.plekken.binnen);
+  loop(winkels.winkels.find(({ naam }) => naam === 'AH to go')!.plekken!.binnen);
   verder(1);
   const iets = gebruik.rondom().find(({ naam }) => /appel|banaan|chips|reep|koek|krant|mueslireep/i.test(naam));
   expect(iets, gebruik.rondom().map(({ naam }) => naam).join(', ')).toBeDefined();
@@ -123,4 +127,36 @@ test('ren je ergens voorbij, dan springt er niets in beeld', () => {
   expect(stand.ding).toBeNull();
   gebruik.ververs(1, 0);
   expect(stand.ding).not.toBeNull();
+});
+
+test('op elke bank en stoel die je aangeboden krijgt kun je zitten, en je kunt daarna altijd weer weg', { timeout: 3 * RUIM }, () => {
+  const { speler, navigatie, station, winkels } = delft;
+  const [hal] = station.plekken.filter(({ soort }) => soort === 'kaartautomaat');
+  const mis: string[] = [];
+  let gezeten = 0;
+  for (const stoel of [...station.zitplekken, ...winkels.zitplekken()]) {
+    const voor = { x: stoel.x + Math.sin(stoel.hoek) * 0.6, y: stoel.y, z: stoel.z - Math.cos(stoel.hoek) * 0.6, hoek: stoel.hoek };
+    if (!navigatie.vloerBij(voor)) continue;
+    delft.zetNeer(voor);
+    const ding = dingen().find(({ id }) => id === `zit-${stoel.id}`);
+    if (!ding) continue;
+    ding.handelingen()[0]!.doe();
+    verder(0.4);
+    const kanOp = stand.ding?.handelingen[0]?.naam === 'Sta op';
+    if (speler.bezig() !== 'zitten' || !kanOp) mis.push(`${stoel.id}: ${JSON.stringify(stand.ding)}`);
+    gebruik.doe('opstaan');
+    if (speler.bezig() !== 'lopen' || !navigatie.route(speler.stand(), hal!)) mis.push(`${stoel.id}: komt niet weg`);
+    gezeten++;
+  }
+  expect(mis).toEqual([]);
+  expect(gezeten).toBeGreaterThan(15);
+});
+
+test('wat nu belangrijk is staat bovenaan in de lijst, ook van verder weg', () => {
+  const ding = (id: string, x: number, eerst = false): Bedienbaar => ({
+    id, naam: id, bereik: 1, plek: () => ({ x, y: 1, z: 0 }), sta: () => ({ x, y: 0, z: 0, hoek: 0 }),
+    handelingen: () => [{ id: 'doe', naam: 'Doe', doe: () => {} }], eerst: () => eerst,
+  });
+  const lijst = [ding('koek', 1), ding('ver', 12), ding('kassa', 18, true), ding('te ver', 40, true)];
+  expect(dingenRondom(lijst, { x: 0, y: 0, z: 0 }, null).map(({ id }) => id)).toEqual(['kassa', 'koek']);
 });

@@ -3,12 +3,13 @@ import type { Punt } from '../../spoor/spoorpad';
 import type { Bak } from '../../wereld/afval/afval';
 import type { Bedienbaar, Hindernis, Plaats, Vloer, Zitplek } from '../../wereld/typen';
 import type { Luisteraar, Stationsgebeurtenis, Geluidsbron, Lift, Stationsperron, Stationsplek, Stationswinkel } from '../typen';
-import { bouwInrichting, type Meubel, type Plaatsing } from './inrichting';
+import { bouwInrichting, type Inrichting, type Meubel, type Plaatsing } from './inrichting';
 import type { Stationsmaterialen, Vlaksoort } from './materialen';
 import { Oppervlak } from './oppervlak';
 import type { Stelsel } from './stelsel';
-import { voegInHapjes } from './samenvoegen';
+import { maakGelaagd, type Gelaagd } from '../zicht/gelaagd';
 import type { Vorm } from './vormen';
+import type { Poortplan } from '../poortjes/rij';
 import type { Bordenvel } from './bordenvel';
 
 export type Laag = 'boven' | 'onder';
@@ -19,12 +20,20 @@ export interface Beweger {
   groep?: THREE.Object3D;
   /** Gaat ook door als deze laag niet te zien is, zoals een lift met reizigers erin. */
   altijd?: boolean;
+  /** Klein ding diep in het gebouw: van buiten hoeven we het niet te tekenen als je hier verder vandaan bent. */
+  vanBuiten?: number;
   ververs: (sec: number, ik: { x: number; y: number; z: number }) => void;
 }
 
 const INSPRING_M = 0.02;
 /** Zo ver loopt de schaduw onder een groot meubel door; onder iets smals is hij kleiner. */
 const SCHADUWRAND_M = 0.22;
+
+/** Een vloer geeft geen schaduw die iemand ziet; alles wat erboven uitsteekt wel. */
+const steektUit = (vorm: Vorm) => {
+  vorm.computeBoundingBox();
+  return vorm.boundingBox!.max.y > 0.3;
+};
 
 /** Verzamelt alles van een station in het eigen stelsel en maakt er zo min mogelijk losse vormen van. */
 export class Bouwplaats {
@@ -39,6 +48,9 @@ export class Bouwplaats {
   readonly winkels: Stationswinkel[] = [];
   readonly bedienbaar: Bedienbaar[] = [];
   readonly bakken: Bak[] = [];
+  readonly poorten: Poortplan[] = [];
+  /** Moet je eerst inchecken voor een poortje opengaat? */
+  poortjesDicht = false;
   readonly bewegers: Beweger[] = [];
   readonly gaten: Punt[][] = [];
   readonly plaatsingen: Record<Laag, Plaatsing[]> = { boven: [], onder: [] };
@@ -121,14 +133,19 @@ export class Bouwplaats {
     this.hindernissen.push({ vlak: vlak.map(([v, u]) => this.stelsel.naarWereld(v, u)), van: van + INSPRING_M, tot });
   }
 
-  vloer({ vlak, gaten, hoogte, trede, stroom, ...rest }: Vloer) {
+  vloer({ vlak, gaten, hoogte, trede, stroom, poort, ...rest }: Vloer) {
     const naar = (punten: readonly Punt[]) => punten.map(([v, u]) => this.stelsel.naarWereld(v, u));
-    const [nul, eind] = [this.stelsel.naarWereld(0, 0), stroom && this.stelsel.naarWereld(...stroom)];
+    const nul = this.stelsel.naarWereld(0, 0);
+    const draai = (richting: Punt): Punt => {
+      const [x, z] = this.stelsel.naarWereld(...richting);
+      return [x - nul[0], z - nul[1]];
+    };
     this.vloeren.push({
       ...rest,
       vlak: naar(vlak),
       ...(gaten && { gaten: gaten.map(naar) }),
-      ...(eind && { stroom: [eind[0] - nul[0], eind[1] - nul[1]] as const }),
+      ...(stroom && { stroom: draai(stroom) }),
+      ...(poort && { poort: { ...poort, richting: draai(poort.richting) } }),
       hoogte: (x, z) => hoogte(...this.stelsel.naarLokaal([x, z])),
       ...(trede && { trede: (x: number, z: number) => trede(...this.stelsel.naarLokaal([x, z])) }),
     });
@@ -150,38 +167,44 @@ export class Bouwplaats {
     this.geluidsbronnen.push({ soort, x, y, z, bereik });
   }
 
-  /** Maakt van alles wat verzameld is één groep per laag. */
-  * bouw() {
+  /** Maakt van alles wat verzameld is één groep per laag. Wat onder `diepGrens` staat, kan apart uit beeld. */
+  * bouw(diepGrens = -Infinity) {
     const lagen = { boven: new THREE.Group(), onder: new THREE.Group() };
-    for (const [sleutel, vlak] of this.vlakken) {
-      const [laag, soort] = sleutel.split(' ') as [Laag, Vlaksoort];
-      if (vlak.leeg) continue;
-      const deel = new THREE.Mesh(vlak.bouw(), this.materialen[soort]);
+    const gelaagd: Gelaagd[] = [];
+    for (const soort of new Set([...this.vlakken.keys()].map((sleutel) => sleutel.split(' ')[1] as Vlaksoort))) {
+      const van = (laag: Laag) => [this.vlakken.get(`${laag} ${soort}`)].flatMap((vlak) => (vlak && !vlak.leeg ? [vlak.bouw()] : []));
+      const vormen = { boven: van('boven'), onder: van('onder') };
+      if (vormen.boven.length + vormen.onder.length === 0) continue;
+      const deel = yield* maakGelaagd(vormen, this.materialen[soort], diepGrens);
       const glas = soort === 'glas' || soort === 'matglas';
-      deel.receiveShadow = true;
-      deel.castShadow = laag === 'boven' && !glas;
-      if (glas) deel.renderOrder = 3;
-      if (soort === 'schaduw') [deel.castShadow, deel.receiveShadow, deel.renderOrder] = [false, false, 1];
-      lagen[laag].add(deel);
+      deel.mesh.receiveShadow = true;
+      deel.mesh.castShadow = !glas && vormen.boven.some(steektUit);
+      if (glas) deel.mesh.renderOrder = 3;
+      if (soort === 'schaduw') [deel.mesh.castShadow, deel.mesh.receiveShadow, deel.mesh.renderOrder] = [false, false, 1];
+      gelaagd.push(deel);
       yield;
     }
-    const ververs: ((ik: { x: number; y: number; z: number }) => void)[] = [];
+    if (this.lakwerk.boven.length + this.lakwerk.onder.length > 0) {
+      const lak = yield* maakGelaagd(this.lakwerk, this.materialen.lak, diepGrens);
+      [lak.mesh.receiveShadow, lak.mesh.castShadow] = [true, this.lakwerk.boven.length > 0];
+      gelaagd.push(lak);
+    }
+    gelaagd.push(...(yield* this.borden.bouw(diepGrens)));
+    const ververs: Inrichting['ververs'][] = [];
     for (const laag of ['boven', 'onder'] as const) {
-      if (this.lakwerk[laag].length > 0) {
-        const deel = new THREE.Mesh(yield* voegInHapjes(this.lakwerk[laag]), this.materialen.lak);
-        deel.receiveShadow = true;
-        deel.castShadow = laag === 'boven';
-        lagen[laag].add(deel);
-      }
       yield;
-      const inrichting = yield* bouwInrichting(this.catalogus, this.plaatsingen[laag], this.materialen.lak, this.materialen.glas);
+      const { lak, glas } = this.materialen;
+      const inrichting = yield* bouwInrichting(this.catalogus, this.plaatsingen[laag], lak, glas, diepGrens);
       // Onder de grond komt geen zon, dus ook geen schaduw.
       if (laag === 'onder') inrichting.groep.traverse((deel) => (deel.castShadow = false));
-      lagen[laag].add(inrichting.groep, ...(yield* this.borden.bouw(laag)));
+      lagen[laag].add(inrichting.groep);
       ververs.push(inrichting.ververs);
     }
     for (const { laag, groep } of this.bewegers) if (groep) lagen[laag].add(groep);
-    for (const { laag, deel } of this.losseDelen) lagen[laag].add(deel);
-    return { lagen, ververs };
+    for (const { laag, deel } of this.losseDelen) {
+      deel.userData.vast = true;
+      lagen[laag].add(deel);
+    }
+    return { lagen: { ...lagen, gelaagd }, ververs };
   }
 }

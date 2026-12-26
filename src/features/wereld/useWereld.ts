@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { REN_PX } from '@/lib/3d/wereld/bediening';
 import { NIETS, type Gebruiksstand } from '@/lib/3d/wereld/gebruik/maakGebruik';
+import type { Praatstand } from '@/lib/3d/reizigers';
 import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
+import type { Buitenspullen } from '@/lib/3d/omgeving/spullen';
 import type { Grond } from '@/lib/wegen/grond';
+import { ovService } from '@/services/ov/ovService';
 import type { Vertrek, Weer } from '@/services/ov/types';
+import { zetWolk } from './zetWolk';
 import { BEGINMELDING, maakWereld, type Luisteraars, type Wereld, type Wereldmelding } from '@/lib/3d/wereld/spel/maakWereld';
 
 /** `weg`: het toestel heeft het beeld afgepakt, bijvoorbeeld omdat het geheugen vol was. */
@@ -14,6 +18,8 @@ export interface Wereldinvoer {
   weer: Weer | null;
   /** De straten rond het station; die komen vaak wat later. */
   kaart: Grond | null;
+  /** Bomen, lantaarns en bankjes; zonder is de straat gewoon leeg. */
+  spullen: Buitenspullen | null;
   /** Null zolang de vertrektijden niet bekend zijn; dan blijven de borden leeg. */
   vertrekken: Vertrek[] | null;
 }
@@ -25,7 +31,7 @@ function toonDuim(ring: HTMLElement | null, duim: Parameters<Luisteraars['bijDui
   if (!ring) return;
   ring.hidden = duim === null;
   if (!duim) return;
-  // De knop loopt met je duim mee tot de ring waar het rennen begint.
+  // De knop loopt met je duim mee tot de buitenste ring, waar je harder vliegt.
   const ver = Math.max(1, Math.hypot(duim.dx, duim.dy) / REN_PX);
   ring.toggleAttribute('data-rent', duim.rent);
   const maten = { '--x': duim.x, '--y': duim.y, '--dx': duim.dx / ver, '--dy': duim.dy / ver };
@@ -44,20 +50,46 @@ function maakCanvas(houder: HTMLElement): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.tabIndex = 0;
   canvas.setAttribute('role', 'application');
-  canvas.setAttribute('aria-label', 'Loop rond met de pijltjes, ren met Shift. Draai met Q en E, zoom met plus en min.');
+  canvas.setAttribute('aria-label', 'Ren rond met de pijltjes. Draai met Q en E, zoom met plus en min.');
   houder.append(canvas);
   return canvas;
 }
 
 type Vak = RefObject<HTMLDivElement | null>;
 
+/** Delen van de pagina die elk beeld kunnen veranderen. */
+export interface Vakken {
+  houder: Vak;
+  ring: Vak;
+  wolk: RefObject<HTMLParagraphElement | null>;
+}
+
+/** Geeft door wat er later binnenkomt of verandert terwijl je rondloopt. */
+function useNieuws(wereld: Wereld | null, { weer, kaart, spullen, vertrekken }: Wereldinvoer) {
+  useEffect(() => wereld?.zetWeer(weer), [wereld, weer]);
+
+  useEffect(() => {
+    if (kaart) wereld?.zetKaart(kaart);
+  }, [wereld, kaart]);
+
+  useEffect(() => {
+    if (spullen) wereld?.zetSpullen(spullen);
+  }, [wereld, spullen]);
+
+  useEffect(() => {
+    if (vertrekken) wereld?.zetVertrekken(vertrekken);
+  }, [wereld, vertrekken]);
+}
+
 /** Laat de wereld leven zolang dit scherm open is, en houdt bij wat het scherm moet weten. */
-export function useWereld(houder: Vak, ring: Vak, { gegevens, weer, kaart, vertrekken }: Wereldinvoer) {
+export function useWereld({ houder, ring, wolk }: Vakken, invoer: Wereldinvoer) {
+  const { gegevens } = invoer;
   const [wereld, setWereld] = useState<Wereld | null>(null);
   const [stand, setStand] = useState<Laadstand>('laden');
   const [melding, setMelding] = useState<Wereldmelding>(BEGINMELDING);
   const [bericht, setBericht] = useState('');
   const [gebruik, setGebruik] = useState<Gebruiksstand>(NIETS);
+  const [gesprek, setGesprek] = useState<Praatstand | null>(null);
   const [sprong, setSprong] = useState(0);
   const [poging, setPoging] = useState(0);
   const wis = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -76,8 +108,11 @@ export function useWereld(houder: Vak, ring: Vak, { gegevens, weer, kaart, vertr
     const begin = setTimeout(() => {
       try {
         nieuw = maakWereld(canvas, gegevens, {
+          haalTrein: ({ rit, gepland }) => ovService.treinOpPerron(rit, gegevens.code, gepland),
           bijMelding: setMelding,
           bijGebruik: setGebruik,
+          bijGesprek: setGesprek,
+          bijWolk: (nu) => zetWolk(wolk.current, nu),
           bijBericht(tekst) {
             clearTimeout(wis.current);
             setBericht(tekst);
@@ -99,20 +134,13 @@ export function useWereld(houder: Vak, ring: Vak, { gegevens, weer, kaart, vertr
       clearTimeout(wis.current);
       nieuw?.opruimen();
       canvas.remove();
+      setGesprek(null);
       setWereld(null);
       setStand('laden');
     };
-  }, [houder, ring, gegevens, poging]);
+  }, [houder, ring, wolk, gegevens, poging]);
 
-  useEffect(() => wereld?.zetWeer(weer), [wereld, weer]);
+  useNieuws(wereld, invoer);
 
-  useEffect(() => {
-    if (kaart) wereld?.zetKaart(kaart);
-  }, [wereld, kaart]);
-
-  useEffect(() => {
-    if (vertrekken) wereld?.zetVertrekken(vertrekken);
-  }, [wereld, vertrekken]);
-
-  return { wereld, stand, melding, bericht, gebruik, sprong, opnieuw: () => setPoging((keer) => keer + 1) };
+  return { wereld, stand, melding, bericht, gebruik, gesprek, sprong, opnieuw: () => setPoging((keer) => keer + 1) };
 }

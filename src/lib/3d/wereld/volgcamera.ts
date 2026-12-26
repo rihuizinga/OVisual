@@ -7,6 +7,8 @@ const HOOFD_M = 1.62;
 const VOETSTAP_M = 0.25;
 const MARGE_M = 0.3;
 const RUIMTE_BOVEN_GROND_M = 0.35;
+/** Zit de camera dichterbij, dan kijk je door je eigen ogen. */
+const EIGEN_OGEN_AFSTAND_M = 0.75;
 
 export interface Kijkrichting {
   /** Waar de camera heen kijkt; 0 is noord. */
@@ -18,19 +20,30 @@ export interface Kijkrichting {
 /** Waar de camera niet mag komen. */
 export interface Omgeving {
   dicht: readonly Hindernis[];
+  /** Waar hij overheen kan kijken, maar wat je personage wel verstopt, zoals een plantenbak. */
+  laag?: readonly Hindernis[];
   /** Laagste en hoogste punt op deze plek, bijvoorbeeld vloer en plafond. */
   hoogtes: (plek: Plaats) => [laag: number, hoog: number];
 }
 
-const inHindernis = (x: number, y: number, z: number, { vlak, van, tot }: Hindernis) => y > van && y < tot && ligtIn([x, z], vlak);
+/** Zoveel boven een kast blijft de camera, anders zie je de bovenkant van binnen. */
+const BOVEN_KAST_M = 0.12;
+
+const inHindernis = (x: number, y: number, z: number, { vlak, van, tot }: Hindernis) =>
+  y > van && y < tot + BOVEN_KAST_M && ligtIn([x, z], vlak);
+
+const langs = (van: Plaats, richting: Plaats, ver: number): Plaats =>
+  ({ x: van.x + richting.x * ver, y: van.y + richting.y * ver, z: van.z + richting.z * ver });
+
+function isVast({ x, y, z }: Plaats, { dicht, hoogtes }: Omgeving): boolean {
+  const [laag, hoog] = hoogtes({ x, y, z });
+  return y < laag + RUIMTE_BOVEN_GROND_M || y > hoog - MARGE_M || dicht.some((deel) => inHindernis(x, y, z, deel));
+}
 
 /** Loopt van het hoofd naar de camera en stopt voor de eerste muur, trein of het plafond. */
-export function vrijeAfstand(hoofd: Plaats, richting: Plaats, gewenst: number, { dicht, hoogtes }: Omgeving): number {
+export function vrijeAfstand(hoofd: Plaats, richting: Plaats, gewenst: number, omgeving: Omgeving): number {
   for (let ver = VOETSTAP_M; ver < gewenst + MARGE_M; ver += VOETSTAP_M) {
-    const [x, y, z] = [hoofd.x + richting.x * ver, hoofd.y + richting.y * ver, hoofd.z + richting.z * ver];
-    const [laag, hoog] = hoogtes({ x, y, z });
-    const vast = y < laag + RUIMTE_BOVEN_GROND_M || y > hoog - MARGE_M || dicht.some((deel) => inHindernis(x, y, z, deel));
-    if (vast) return Math.max(0, ver - VOETSTAP_M - MARGE_M);
+    if (isVast(langs(hoofd, richting, ver), omgeving)) return Math.max(0, ver - VOETSTAP_M - MARGE_M);
   }
   return gewenst;
 }
@@ -39,18 +52,81 @@ const UITWIJKEN = [0, 0.3, 0.6, 0.9];
 /** Dichterbij dan dit kijk je tegen je eigen achterhoofd aan; dan kan de camera beter omhoog. */
 const RUIM_M = 2.6;
 
+/** Zover opzij kijken we of er een paal hangt of een muur staat. */
+const OPZIJ_M = 0.7;
+/** Is er zoveel lager wel vrij zicht, dan hangt het boven je, zoals een bord of een deurkozijn. */
+const ONDERDOOR_M = 0.5;
+/** Muren zijn op een halve meter nauwkeurig: loop je er rakelings langs, dan lijkt je hoofd er even in te zitten. */
+const RAKELINGS_M = 1;
+
+/**
+ * Hoe ver de camera achter je mag staan. Een paal of bord waar je links en rechts langs of onderdoor kunt
+ * kijken, of waar je rakelings langs loopt, mag even voorbijkomen: anders schiet het beeld tegen je achterhoofd.
+ */
+export function ruimteAchter(hoofd: Plaats, richting: Plaats, gewenst: number, omgeving: Omgeving): number {
+  const recht = vrijeAfstand(hoofd, richting, gewenst, omgeving);
+  const genoeg = Math.min(gewenst, RUIM_M);
+  if (recht >= genoeg) return recht;
+  const plat = Math.hypot(richting.x, richting.z) || 1;
+  const kanten = [-OPZIJ_M, OPZIJ_M].map((kant) => {
+    const van = { x: hoofd.x - (richting.z / plat) * kant, y: hoofd.y, z: hoofd.z + (richting.x / plat) * kant };
+    return isVast(van, omgeving) ? 0 : vrijeAfstand(van, richting, gewenst, omgeving);
+  });
+  const onderdoor = vrijeAfstand({ ...hoofd, y: hoofd.y - ONDERDOOR_M }, richting, gewenst, omgeving);
+  const smal = Math.max(Math.min(...kanten), onderdoor);
+  if (smal >= genoeg && !isVast(langs(hoofd, richting, smal + MARGE_M), omgeving)) return smal;
+  if (recht > RAKELINGS_M || Math.max(...kanten) < genoeg) return recht;
+  const voorbij = recht + RAKELINGS_M;
+  const erlangs = voorbij + vrijeAfstand(langs(hoofd, richting, voorbij), richting, gewenst - voorbij, omgeving);
+  return erlangs >= genoeg ? erlangs : recht;
+}
+
 const richtingVan = ({ hoek }: Kijkrichting, helling: number): Plaats =>
   ({ x: -Math.sin(hoek) * Math.cos(helling), y: Math.sin(helling), z: Math.cos(hoek) * Math.cos(helling) });
 
-/** Hoeveel de camera omhoog moet om genoeg ruimte te hebben, zoals op een trap met een muur achter je. */
+/** Je heupen moet je kunnen zien; blad steekt nog wat boven een plantenbak uit. */
+const [HEUP_ONDER_HOOFD_M, BLAD_M] = [0.8, 0.2];
+
+/** Staat er vanaf de camera gezien iets laags voor je personage? */
+function staatErvoor(hoofd: Plaats, richting: Plaats, ver: number, laag: readonly Hindernis[]): boolean {
+  if (laag.length === 0) return false;
+  const heup = { ...hoofd, y: hoofd.y - HEUP_ONDER_HOOFD_M };
+  const schuin = { ...richting, y: richting.y + HEUP_ONDER_HOOFD_M / Math.max(ver, 1) };
+  for (let m = VOETSTAP_M; m < ver; m += VOETSTAP_M) {
+    const { x, y, z } = langs(heup, schuin, m);
+    if (laag.some(({ vlak, van, tot }) => y > van && y < tot + BLAD_M && ligtIn([x, z], vlak))) return true;
+  }
+  return false;
+}
+
+/** Hoeveel de camera omhoog moet om genoeg ruimte te hebben, zoals op een trap met een muur of een plantenbak achter je. */
 export function zoekUitwijk(hoofd: Plaats, kijk: Kijkrichting, helling: number, gewenst: number, omgeving: Omgeving): number {
   let [beste, meest] = [0, -1];
   for (const extra of UITWIJKEN) {
-    const vrij = vrijeAfstand(hoofd, richtingVan(kijk, helling + extra), gewenst, omgeving);
+    const richting = richtingVan(kijk, helling + extra);
+    const vrij = ruimteAchter(hoofd, richting, gewenst, omgeving);
+    if (omgeving.laag && staatErvoor(hoofd, richting, vrij, omgeving.laag)) continue;
     if (vrij >= Math.min(gewenst, RUIM_M)) return extra;
     if (vrij > meest + 0.2) [beste, meest] = [extra, vrij];
   }
   return beste;
+}
+
+/** In een smalle ruimte, zoals een trein, vult je rug het beeld. Dan kijkt de camera over je schouder: zo ver opzij en omhoog. */
+const [SCHOUDER_M, SCHOUDER_OMHOOG] = [0.42, 0.4];
+/** Dichterbij dan het eerste is hij helemaal opzij, verder dan het tweede gewoon recht achter je. */
+const [KRAP_M, RUIMER_M] = [1.4, 2.2];
+
+/** Hoe ver de camera opzij moet; negatief is links, als rechts een muur zit. */
+export function zoekSchouder(camera: Plaats, hoek: number, afstand: number, omgeving: Omgeving): number {
+  const krap = Math.min(1, Math.max(0, (RUIMER_M - afstand) / (RUIMER_M - KRAP_M)));
+  if (krap === 0 || afstand < EIGEN_OGEN_AFSTAND_M) return 0;
+  const { x, y, z } = camera;
+  for (const kant of [SCHOUDER_M, -SCHOUDER_M, SCHOUDER_M / 2, -SCHOUDER_M / 2]) {
+    const plek = { x: x + Math.cos(hoek) * kant, y: y + Math.abs(kant) * SCHOUDER_OMHOOG, z: z + Math.sin(hoek) * kant };
+    if (!isVast(plek, omgeving)) return kant * krap;
+  }
+  return 0;
 }
 
 /** Camera die soepel achter je aan komt en dichterbij kruipt als er iets in de weg staat. */
@@ -59,12 +135,14 @@ export function maakVolgcamera(camera: THREE.PerspectiveCamera) {
   let afstand = 0;
   let uitwijk = 0;
   let eerste = true;
+  /** Hoe ver de camera nu naast je hoofd zit, in meters naar rechts. */
+  let opzij = 0;
 
   return {
     /** Spring meteen naar de nieuwe plek, bijvoorbeeld na het laden. */
     las: () => void (eerste = true),
     /** Zit de camera zo dichtbij dat je eigen personage in de weg staat? */
-    doorEigenOgen: () => afstand < 0.75,
+    doorEigenOgen: () => afstand < EIGEN_OGEN_AFSTAND_M,
     ververs(sec: number, ik: Plaats, zoom: number, kijk: Kijkrichting, omgeving: Omgeving, ooghoogte = HOOFD_M) {
       const doel = { x: ik.x, y: ik.y + ooghoogte, z: ik.z };
       // Hoogte volgt trager dan de plek: zo stuitert het beeld niet op een trap.
@@ -76,11 +154,16 @@ export function maakVolgcamera(camera: THREE.PerspectiveCamera) {
       uitwijk = eerste ? omhoog : uitwijk + (omhoog - uitwijk) * (1 - Math.exp(-sec * 4));
       const helling = eigen + uitwijk;
       const richting = richtingVan(kijk, helling);
-      const vrij = vrijeAfstand(hoofd, richting, gewenst, omgeving);
+      const vrij = ruimteAchter(hoofd, richting, gewenst, omgeving);
       // Naar voren gaat direct, anders zie je even door de muur.
       afstand = eerste || vrij < afstand ? vrij : afstand + (vrij - afstand) * (1 - Math.exp(-sec * 5));
       camera.position.set(hoofd.x + richting.x * afstand, hoofd.y + richting.y * afstand, hoofd.z + richting.z * afstand);
       camera.rotation.set(-helling, -kijk.hoek, 0, 'YXZ');
+      const naast = zoekSchouder(camera.position, kijk.hoek, afstand, omgeving);
+      opzij = eerste ? naast : opzij + (naast - opzij) * (1 - Math.exp(-sec * 5));
+      camera.position.x += Math.cos(kijk.hoek) * opzij;
+      camera.position.y += Math.abs(opzij) * SCHOUDER_OMHOOG;
+      camera.position.z += Math.sin(kijk.hoek) * opzij;
       eerste = false;
     },
   };

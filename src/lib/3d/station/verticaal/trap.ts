@@ -30,6 +30,12 @@ export function trapLoop({ yBoven, yOnder, bordes }: Pick<Trap, 'yBoven' | 'yOnd
   ];
 }
 
+/** Houdt van een blok alleen de zijden over die je ziet: `boven`, of ook de kant naar beneden toe (`voor`). De rest zit in de trap. */
+function zijden(vorm: Vorm, welke: readonly ('boven' | 'voor')[]): Vorm {
+  const index = [...vorm.index!.array];
+  return vorm.setIndex(welke.flatMap((kant) => (kant === 'boven' ? index.slice(12, 18) : index.slice(24, 30))));
+}
+
 function treden(loop: Loop, breed: number, trede: Verf): Vorm[] {
   const vormen: Vorm[] = [];
   const stootbord: Verf = { ...trede, kleur: '#8f8c85' };
@@ -42,14 +48,14 @@ function treden(loop: Loop, breed: number, trede: Verf): Vorm[] {
     const { aantal, diep, hoog } = verdeel([w0, y0], [w1, y1]);
     for (let k = 0; k < aantal; k++) {
       const [z, y] = [w0 + k * diep, y0 - (k + 1) * hoog];
-      vormen.push(doos([breed, 0.045, diep + 0.03], [0, y - 0.045, z + diep / 2 + 0.01], trede));
-      vormen.push(doos([breed, hoog, 0.02], [0, y, z + 0.005], stootbord));
+      vormen.push(zijden(doos([breed, 0.045, diep + 0.03], [0, y - 0.045, z + diep / 2 + 0.01], trede), ['boven', 'voor']));
+      vormen.push(zijden(doos([breed, hoog, 0.02], [0, y, z + 0.005], stootbord), ['voor']));
       // Contraststreep op de rand, voor wie slecht ziet.
       vormen.push(
-        doos([breed, 0.006, 0.05], [0, y - 0.001, z + diep - 0.01], {
+        zijden(doos([breed, 0.006, 0.05], [0, y - 0.001, z + diep - 0.01], {
           kleur: k === aantal - 1 || k === 0 ? '#f3c21b' : '#2f3134',
           ruw: 0.7,
-        }),
+        }), ['boven', 'voor']),
       );
     }
   });

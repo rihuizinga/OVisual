@@ -2,6 +2,7 @@ import type * as THREE from 'three';
 import type { Punt } from '../spoor/spoorpad';
 import type { Soortnaam } from '../geluid/soorten/alle';
 import type { GeplaatsteStalling } from '../fiets';
+import type { Stationspiano } from '../piano/zetPiano';
 import type { Bak } from '../wereld/afval/afval';
 import type { Winkelsoort } from '../winkel/indeling/typen';
 import type { Bedienbaar, Hindernis, Plaats, Stand, Vloer, Zitplek } from '../wereld/typen';
@@ -34,7 +35,7 @@ export interface Stationsplek extends Stand {
   eind?: 'boven' | 'onder' | 'midden';
   /** Vloer waar je op staat. */
   vloer: string;
-  /** Naam van een winkel. */
+  /** Naam van een winkel of uitgang. */
   naam?: string;
   /** De zaak bestaat echt, maar de bron zegt niet waar: deze plek is gekozen. */
   geschat?: boolean;
@@ -97,6 +98,21 @@ export type Stationsgebeurtenis = Extract<
 /** `sec` staat er alleen bij wat een tijdje doorloopt, zoals een kraan. */
 export type Luisteraar = (wat: Stationsgebeurtenis, plek: Plaats, sec?: number) => void;
 
+/** Iemand haalde een poortje open, of mocht er van die kant niet door. `ik` is de speler. */
+export type Poortluisteraar = (wat: 'in' | 'uit' | 'geweigerd', poort: string, ik: boolean) => void;
+
+/** De poortjes: dicht tot iemand incheckt. `gaDoor` en `isDoor` passen zo in `maakPoorten`; geef voor de speler `ik` mee. */
+export interface Stationspoorten {
+  /** Is de speler ingecheckt? */
+  ingecheckt: () => boolean;
+  /** De speler is weg zonder poortje, bijvoorbeeld weggevlogen: stil uitgecheckt en nergens meer aan de beurt. */
+  vergeetReis: () => void;
+  /** Kaart ervoor, piep, scherm en deurtjes. De kant volgt uit waar iemand nu staat. */
+  gaDoor: (poort: Vloer, wie: { plek: Plaats }, ik?: boolean) => void;
+  isDoor: (poort: Vloer, wie: { plek: Plaats }, ik?: boolean) => void;
+  luister: (luister: Poortluisteraar) => () => void;
+}
+
 /** Eén regel op de vertrekborden. */
 export interface Vertrekregel {
   spoor: string;
@@ -121,10 +137,14 @@ export interface Stationswereld {
   winkels: Stationswinkel[];
   /** Alles wat je kunt aanraken: automaten, paaltjes, liftknoppen, kluisje en watertap. */
   bedienbaar?: Bedienbaar[];
+  /** Poortjes om in en uit te checken. Een route erdoor heeft `metKaart` nodig. */
+  poorten?: Stationspoorten;
   /** Prullenbakken; meld ze bij de afvalboekhouding aan met `zetBak`. */
   bakken?: Bak[];
   /** Fietsenstalling, om door te geven aan `maakFietsen`; `rijdbaar` geldt ook voor de helling naar de straat. */
   stalling?: GeplaatsteStalling;
+  /** Een piano waar je zelf op kunt spelen; geef hem aan `maakPiano`. */
+  piano?: Stationspiano;
   /** Open vloer waar een schoonmaker kan dweilen, op volgorde van een ronde; geef dit aan `volgendeKlus`. */
   vloerplekken?: Plaats[];
   /** Alleen bij een station dat uit de kaart is gebouwd. */
@@ -139,7 +159,7 @@ export interface Stationswereld {
   basis: number;
   /** Rijlijnen van de treinsporen, in meters rond het station. */
   sporen: Punt[][];
-  /** Opent de deur of het poortje op deze plek, voor een reiziger; voor de speler gaat dat vanzelf. */
+  /** Opent de deur op deze plek, voor een reiziger; voor de speler gaat dat vanzelf. Een poortje opent met `poorten.gaDoor`. */
   openDeur: (x: number, z: number) => void;
   /** Zet echte vertrektijden op de borden. Tot die tijd staat er dat ze niet bekend zijn; bij een lege lijst dat er geen trein gaat. */
   zetVertrekken: (regels: readonly Vertrekregel[]) => void;
@@ -158,7 +178,7 @@ export interface Gemist {
   winkels: readonly string[];
 }
 
-type Altijd = 'bedienbaar' | 'bakken' | 'bijGebeurtenis' | 'vloerplekken';
+type Altijd = 'bedienbaar' | 'poorten' | 'bakken' | 'bijGebeurtenis' | 'vloerplekken';
 
 /** Een station dat we zelf hebben uitgewerkt, met dingen om te gebruiken; het gewone station heeft die niet. */
 export type UitgewerktStation = Stationswereld & Required<Pick<Stationswereld, Altijd>>;

@@ -10,18 +10,19 @@ import { maakBediening } from '../bediening/maakBediening';
 import { maakDeuren } from '../bewegend/deuren';
 import { maakKlokken, type Klokken } from '../bewegend/klokken';
 import { maakSchermen, type Schermen } from '../bewegend/schermen';
+import { zetPiano } from '../../piano/zetPiano';
 import { catalogus } from '../onderdelen/catalogus';
 import { richtPerronIn } from '../onderdelen/perroninrichting';
 import { bouwLift } from '../verticaal/lift';
 import { bouwRoltrappen } from '../verticaal/roltrap';
 import { bouwTrap } from '../verticaal/trap';
 import { bouwGevel } from './gevel';
+import { bouwGang } from './ingang/gang';
 import { bouwGewelf } from './gewelf';
 import { richtHalIn } from './halinrichting';
 import { bouwPerron, bouwTunnel } from './perrons';
 import {
   GEBOUW,
-  HAL_Y,
   maakLiften,
   maakRoltrappen,
   maakTrappen,
@@ -30,6 +31,7 @@ import {
   PLAFOND_Y,
   VIDE,
   type Sporenplan,
+  TUSSEN_Y,
 } from './plan';
 import { bouwSchil } from './schil';
 import { bouwSpoorwerk } from './spoorwerk';
@@ -73,6 +75,9 @@ function legSporen(plaats: Bouwplaats, plan: Sporenplan) {
   plaats.los(bouwSpoorwerk(plaats, lijnen));
 }
 
+/** In de hal en vlak voor de deuren kijk je door de vide naar beneden, en bij de helling van de stalling ook. */
+const bijOpening = (v: number, u: number) => (v > -31 && v < 27 && u > -50 && u < 22) || (v > -18 && v < 6 && u > 15 && u < 46);
+
 /** Beide perrons met hun inrichting; `dicht` is de vloer onder trappen en liften. */
 function* legPerrons(
   plaats: Bouwplaats,
@@ -97,21 +102,27 @@ function* legPerrons(
   }
 }
 
+/** Met de rug tegen het glas van het stadskantoor: uit de loop, en je hoort hem door de hele hal. */
+const PIANO = { v: 7.8, y: 0, u: -39.34, graden: 0 };
+
 interface Bouwstof {
   plattegrond: Plattegrond;
   materialen: Stationsmaterialen;
   voorzieningen: readonly Voorziening[];
   eigenInrichting?: Pandkeuze['eigenInrichting'];
+  poortjesDicht: boolean;
 }
 
 /** Bouwt station Delft. Geeft null als de kaart niet de verwachte twee perrons en vier sporen heeft. */
-export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrichting }: Bouwstof) {
+export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrichting, poortjesDicht }: Bouwstof) {
   const plan = meetSporen(plattegrond);
   if (!plan) return null;
   const plaats = new Bouwplaats(plan.stelsel, materialen, catalogus, new Bordenvel());
+  plaats.poortjesDicht = poortjesDicht;
   const { licht } = materialen;
   licht.onderY.value = -0.15;
-  licht.halMin.value.set(-28, 0, -46.5);
+  // Tot en met de gang naar de noordingang.
+  licht.halMin.value.set(-28, 0, -91.1);
   licht.halMax.value.set(23.3, 9.3, 18);
   licht.verlicht.value.set(-92, 253);
   licht.spiegelTot.value = PERRONVLOER_Y + 0.5;
@@ -119,20 +130,19 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
 
   const [schermen, klokken, deurwerk] = [maakSchermen(plaats, 4), maakKlokken(plaats), maakDeuren(plaats)];
   const rolluiken = maakRolluiken(plaats);
-  bouwSchil(
-    plaats,
-    [...PANDEN.map((pand) => pandgat(plaats, pand)), ...vloergaten(voorzieningen)],
-  );
+  bouwSchil(plaats, [...PANDEN.map((pand) => pandgat(plaats, pand)), ...vloergaten(voorzieningen)]);
   yield;
   const stalling = bouwFietsplaats(plaats, voorzieningen.some(({ naam }) => /ov-fiets/i.test(naam)));
   yield;
   yield* bouwGewelf(plaats);
   yield;
   bouwGevel(plaats, deurwerk);
+  bouwGang(plaats);
   yield;
   bouwWinkels(plaats, voorzieningen, { rolluiken, eigenInrichting, deurwerk });
   yield;
   richtHalIn(plaats, schermen, klokken, deurwerk);
+  const piano = zetPiano(plaats, PIANO);
   yield;
   bouwVoorplein(plaats);
   yield;
@@ -145,7 +155,7 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
   legSporen(plaats, plan);
   yield* legPerrons(plaats, plan, dicht, schermen, klokken);
   yield;
-  maakBediening(plaats);
+  const { poorten } = maakBediening(plaats);
   schermen.bouw();
   klokken.bouw();
   deurwerk.bouw();
@@ -154,12 +164,14 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
     plaats,
     schermen,
     deurwerk,
+    poorten,
     stalling,
+    piano,
     y: PERRONVLOER_Y,
     gaten: [VIDE, HELLINGGAT],
     vervangt: [GEBOUW],
     sporen: plan.lijnen,
     /** Wie hierbinnen is ziet de hal en de verdieping eronder tegelijk. */
-    zicht: { v: 0, u: 0, straal: 62, hal: HAL_Y },
+    zicht: { v: 0, u: 0, straal: 62, diep: { grens: TUSSEN_Y + 0.1, bijOpening } },
   };
 }

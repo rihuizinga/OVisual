@@ -3,7 +3,8 @@ import { laadGebouwen, type Gebouwen } from '../../omgeving/gebouwen';
 import type { Toneel } from '../../omgeving/toneel';
 import type { Punt } from '../../spoor/spoorpad';
 import { maakProjectie, maakTerugprojectie } from '../../spoor/wereld';
-import type { Plaats } from '../typen';
+import type { Buitenspullen } from '../../omgeving/spullen';
+import type { Hindernis, Plaats } from '../typen';
 import type { Grond } from '../../../wegen/grond';
 import { maakStratenlegger } from './straten';
 import { laadGrondlaag, WIJD_M, type Grondlaag } from './grondlaag';
@@ -53,17 +54,18 @@ function ruimLaagOp({ grond, gebouwen }: Laag) {
 }
 
 /** Hoe de gebouwen eruitzien, ook voor de gebouwen die later nog komen. */
-function maakGebouwknoppen(hoe: Weergave, gebouwen: () => Gebouwen) {
+function maakGebouwknoppen(hoe: Weergave, laag: () => Laag, zetStraatlampen: (sterkte: number) => void) {
   return {
-    /** Diep onder de grond zie je geen gebouwen; dan hoeven ze ook niet getekend te worden. */
+    /** Diep onder de grond zie je geen gebouwen en bomen; dan hoeven ze ook niet getekend te worden. */
     toonGebouwen(aan: boolean) {
-      gebouwen().tegels.group.visible = aan;
+      laag().gebouwen.tegels.group.visible = laag().grond.groep.visible = aan;
     },
     zetGrofheid(punten: number) {
-      gebouwen().tegels.errorTarget = hoe.grof = punten;
+      laag().gebouwen.tegels.errorTarget = hoe.grof = punten;
     },
     zetLampen(sterkte: number) {
-      gebouwen().zetLampen((hoe.lampen = sterkte));
+      laag().gebouwen.zetLampen((hoe.lampen = sterkte));
+      zetStraatlampen(sterkte);
     },
   };
 }
@@ -98,8 +100,8 @@ export function maakAarde(toneel: Toneel, begin: Coordinaat | Stationsplek, bijV
     midden: () => nu.grond.midden,
     /** Eerste foto binnen? Dan is er iets te zien. */
     klaar: () => nu.grond.klaar,
-    ververs(waar: Plaats) {
-      straten.volg(nu.grond, [waar.x, waar.z]);
+    ververs(waar: Plaats, camera: Plaats) {
+      straten.volg(nu.grond, [waar.x, waar.z], camera);
       if (nu.gebouwen.tegels.group.visible) nu.gebouwen.ververs();
     },
     /** Echte straten rond dit station, nu en elke keer dat je er terugkomt. */
@@ -107,7 +109,10 @@ export function maakAarde(toneel: Toneel, begin: Coordinaat | Stationsplek, bijV
       straten.zetKaart(kaart);
       if (nu.grond.midden === station.midden) straten.leg(nu.grond, station);
     },
-    ...maakGebouwknoppen(hoe, () => nu.gebouwen),
+    ...maakGebouwknoppen(hoe, () => nu, (sterkte) => straten.zetLampen(nu.grond, sterkte)),
+    /** Bomen en straatmeubilair; `bijHindernissen` hoort één keer waar je omheen moet. */
+    zetSpullen: (plekken: Buitenspullen, bijHindernissen: (hindernissen: Hindernis[]) => void) =>
+      straten.zetSpullen(nu.grond, plekken, bijHindernissen),
     /** Schuift het midden mee als je ver weg vliegt; eerst de foto, dan pas de sprong, zodat je er niets van ziet. */
     volg(x: number, z: number) {
       if (onderweg || Math.hypot(x, z) < VERSCHUIF_NA_M) return;

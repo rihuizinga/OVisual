@@ -41,7 +41,7 @@ function kiesGreep({ x, y, z }: THREE.Vector3, schaal: boolean) {
   if (diep !== 'x') as[diep].negate();
   const derde = as[diep].clone().cross(as[op]);
   kolommen.makeBasis(as[diep], as[op], derde).transpose();
-  return { van: new THREE.Quaternion().setFromRotationMatrix(kolommen), diep: maat[diep] / 2, breed: maat[breed] / 2 };
+  return { van: new THREE.Quaternion().setFromRotationMatrix(kolommen), diep: maat[diep] / 2, breed: maat[breed] / 2, op: maat[op] };
 }
 
 /** Meet het ding op en hangt het in `groep`, op de plek waar het nu in de wereld is. */
@@ -65,7 +65,7 @@ export function neemVast(ding: THREE.Object3D, groep: THREE.Object3D, wens?: Dra
   const greep = kiesGreep(maat, wijze === 'schaal');
   const [diep, breed, y] = wijze === 'hangt' ? [HENGSEL, HENGSEL, IN_DE_VINGERS] : [greep.diep, greep.breed, IN_DE_PALM];
   const vingers: Vingers = sluitOm({ x: HUID + diep, y, diep, breed });
-  const slok = slokUit(maat, { af: diep, langs: y });
+  const slok = slokUit(maat, greep.op, { af: diep, langs: y });
   return { ding, wijze, diep, y, vingers, slok, draaiing: greep.van, midden, van, vanStand, sinds: lagErgens ? 0 : PAKTIJD_S };
 }
 export type Greepding = ReturnType<typeof neemVast>;

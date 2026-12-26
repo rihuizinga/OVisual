@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { STIL } from '../bediening';
+import { maakPoortgang } from '../gebruik/poortgang';
 import { leesDelft } from '../plaats/delftseStraat';
 import { bouwStationsplaats } from '../plaats/stationsplaats';
 import { maakSpeler } from '../speler';
@@ -22,14 +23,18 @@ for (let i = 0; i < 1500; i++) {
 /** Loopt zoals in de app naar de dichtstbijzijnde plek; geeft terug wat er misging. */
 function loop(van: Stand, { naam, plekken }: Bestemming, zonderTrappen: boolean): string[] {
   const speler = maakSpeler(van);
+  const wensen = { zonderTrappen, metKaart: true };
+  const { poorten, magStap } = maakPoortgang({ station: wereld, speler, bijBericht: () => {} });
   const plek = opAfstand(plekken, van).find((deze) => {
-    const route = navigatie.route(van, deze, { zonderTrappen });
-    if (route) speler.volg(route, { zonderTrappen });
+    const route = navigatie.route(van, deze, wensen);
+    if (route) speler.volg(route, wensen);
     return route !== null;
   });
   if (!plek) return [`${naam}: geen weg`];
   for (let t = 0; t < 600 && speler.onderweg(); t += STAP_S) {
-    speler.ververs(STAP_S, STIL, 0, 5, { navigatie, liften: wereld.liften, landing: () => null, zweefhoogte: 45 });
+    speler.ververs(STAP_S, STIL, 0, 5, {
+      navigatie, liften: wereld.liften, landing: () => null, zweefhoogte: 45, poorten, magStap,
+    });
     wereld.ververs(STAP_S, speler.stand());
   }
   const { x, y, z } = speler.stand();
@@ -42,7 +47,8 @@ const stoep = straat.landing({ x: -60, y: 0, z: -60 })!;
 const OVERKANT: Bestemming = { id: 'overkant', naam: 'overkant', plekken: [{ ...stoep, hoek: 0 }] };
 
 test('Delft heeft een straat, een stalling en sporen om heen te lopen', () => {
-  expect(bestemmingen.map(({ naam }) => naam)).toEqual(expect.arrayContaining(['Spoor 1', 'Spoor 4', 'Uitgang', 'Fietsenstalling']));
+  const verwacht = ['Spoor 1', 'Spoor 4', 'Hoofdingang Stationsplein', 'Fietsenstalling'];
+  expect(bestemmingen.map(({ naam }) => naam)).toEqual(expect.arrayContaining(verwacht));
   expect(navigatie.vloerBij(OVERKANT.plekken[0]!)?.id).toMatch(/^stoep:/);
 });
 

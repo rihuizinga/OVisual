@@ -3,7 +3,8 @@ import type { Gebaar, Handeling, Plaats } from '../3d/wereld/typen';
 import { product } from './producten';
 import { deelOver, hapnaam, type Tas } from './tas';
 
-const GEBAAR: Record<'eten' | 'drinken', Gebaar> = { eten: 'pakken', drinken: 'koffie' };
+/** Met de hand naar je mond; je personage weet zelf of het een hap of een slok is. */
+const GEBAAR: Gebaar = 'koffie';
 
 interface Opzet {
   tas: Tas;
@@ -49,7 +50,7 @@ export function maakOpeten({ tas, afval, wie, plek }: Opzet) {
       const eetbaar = tas.inhoud().dingen.filter((ding) => product(ding.product).manier !== 'bewaren');
       return [...eetbaar].sort((a, b) => Number(b.id === bezig) - Number(a.id === bezig)).map((ding) => ({
         id: `hap-${ding.id}`, naam: hapnaam(ding), doe: () => hap(ding.id),
-        gebaar: GEBAAR[product(ding.product).manier === 'drinken' ? 'drinken' : 'eten'],
+        gebaar: GEBAAR,
       }));
     },
     /** Bij de plek met suiker: voor elk warm drankje waar nog geen suiker in zit. */

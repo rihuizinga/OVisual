@@ -43,8 +43,46 @@ De plek van Smullers, Starbucks, het toilet en het watertappunt volgt ongeveer d
   maar geen maten (alleen gelezen via een zoekresultaat).
 - Of en waar de naam op de gevel hangt, en hoe groot die is.
 
+## Ingangen
+
+De voetpaden in OpenStreetMap kruisen de gevel op acht plekken waar reizigers binnenkomen, en die hebben we allemaal:
+
+| Naam in de app | Waar |
+| --- | --- |
+| Hoofdingang Stationsplein | drie deuren in de oostgevel; hier begin je |
+| Zuidingang | twee deuren in de zuidgevel |
+| Noordingang Stadskantoor | aan het eind van een gang van ongeveer 45 meter die tussen Starbucks en GWK begint |
+| Zijingang Stadskantoor | twee deuren in de schuine gevel aan de oostkant van die gang |
+
+- Geen bron zegt welke de hoofdingang is. We leiden het af uit de drie deuren naast elkaar aan het Stationsplein.
+- De loop van de gang en de plek van de deuren komen van de kaart. Breedte (5,2 meter), hoogte, wanden, licht en borden zijn een
+  schatting, en ook dat Starbucks en GWK er precies naast liggen.
+- Aan de westkant ligt nog een deur waar binnen geen pad op aansluit. Die houden we voor een kantoordeur: hij is dicht.
+- Of de gang 's avonds open is, weten we niet. Hier is hij altijd open.
+
 ## Aansluiting op de omgeving
 
 `vervangt` is de omtrek van het gebouw dat dit station zelf tekent: laat dat pand weg uit de 3D-gebouwen van het Kadaster.
 `gaten` zijn de openingen die in de grond open moeten blijven: de vide in de hal en de helling naar de fietsenstalling.
 Die tweede ligt buiten het gebouw, dus ook de loopvloer van de straat moet daar open zijn.
+
+## Tekenwerk
+
+Per materiaal is er één vorm voor alle verdiepingen (`station/zicht/gelaagd.ts`). Daarvan tekenen we alleen het stuk dat in beeld kan
+zijn. Op het plein valt alles onder de tussenverdieping weg, behalve vlak bij de deuren en de helling van de stalling. Klemmen op de
+dwarsliggers staan er tot 35 meter, en liftcabines, klokwijzers en schermen binnen zie je van buiten tot 24 meter.
+
+Gemeten in de proefbank op 1280 bij 720, met winkels, omgeving, schaduw en nabewerking, zonder treinen en mensen:
+
+| Plek | Driehoeken eerst | nu | Opdrachten eerst | nu |
+| --- | --- | --- | --- | --- |
+| Plein, `plek=straat` | 317.000 | 134.000 | 105 | 69 |
+| Voor de deuren, `plek=oost` | 330.000 | 147.000 | 104 | 67 |
+| Hal, `plek=hal` | 336.000 | 251.000 | 103 | 81 |
+| Perron | 263.000 | 189.000 | 70 | 54 |
+
+## Piano
+
+De piano tegen het glas van het stadskantoor hebben wij erbij gezet; we weten niet of er in het echt een staat. De klank is helemaal
+uitgerekend (`src/lib/3d/geluid/piano`), dus geen opname. De liedjes zijn vrij van rechten en de zetting is van onszelf.
+Laat een reiziger spelen met `piano.laatSpelen(id)` (`src/lib/3d/piano/maakPiano.ts`); dat geeft `handen`, `klaar` en `stop`.

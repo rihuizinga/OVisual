@@ -1,6 +1,7 @@
 import type { Speler } from '../speler';
+import { OPSTAAN } from './zitten';
 import type { Bedienbaar, Gebaar, Handeling, Navigatie, Plaats, Stand } from '../typen';
-import { dingenRondom, getikt, kiesDing, plat, staErbij } from './kiesDing';
+import { dingenRondom, getikt, kiesDing, plat, staErbij, type Kijklijn } from './kiesDing';
 
 export interface Keuze {
   id: string;
@@ -29,6 +30,8 @@ interface Opzet {
   navigatie: Navigatie;
   /** Loopt over een veilige weg naar een plek, en doet daar `na`. */
   loop: (plek: Stand, naam: string, na: () => void) => void;
+  /** Tik je iets aan dat niet kan, dan bedoel je soms wat ernaast staat. */
+  bedoelt?: (ding: Bedienbaar) => Bedienbaar;
   bijGebruik: (stand: Gebruiksstand) => void;
   bijBericht: (tekst: string) => void;
 }
@@ -59,10 +62,12 @@ function maakMelder(bijGebruik: Opzet['bijGebruik']) {
 
 /** De beweging die je personage maakt als je iets doet. */
 function maakGebaren() {
-  let [nu, nog]: [Gebaar | null, number] = [null, 0];
+  let [nu, nog, reik]: [Gebaar | null, number, Plaats | undefined] = [null, 0, undefined];
   return {
     nu: () => nu,
-    begin: (gebaar: Gebaar | undefined) => void (gebaar && ([nu, nog] = [gebaar, GEBAAR_S])),
+    /** Waar je hand naartoe gaat; zonder plek blijft die voor je. */
+    reik: () => (nu ? reik : undefined),
+    begin: (gebaar: Gebaar | undefined, naar?: Plaats) => void (gebaar && ([nu, nog, reik] = [gebaar, GEBAAR_S, naar])),
     ververs(sec: number, snelheid: number) {
       nog -= sec;
       if (nog <= 0 || snelheid > 0.1) nu = null;
@@ -79,6 +84,7 @@ function maakKeuze({ dingen, speler, navigatie }: Pick<Opzet, 'dingen' | 'speler
     ding: () => ding,
     wijsAan: (wat: Bedienbaar) => void ([ding, gekozen] = [wat, true]),
     ververs(snelheid: number) {
+      if (speler.bezig() === 'zitten') return void ([ding, gekozen] = [dingen().find(({ id }) => id === OPSTAAN) ?? null, false]);
       const loopt = speler.bezig() === 'lopen';
       if (loopt && gekozen && ding && (speler.onderweg() || plat(speler.stand(), ding.plek()) < LOS_M)) return;
       gekozen = false;
@@ -89,13 +95,13 @@ function maakKeuze({ dingen, speler, navigatie }: Pick<Opzet, 'dingen' | 'speler
 }
 
 /** Eén knop voor alles wat je kunt gebruiken: van kaartautomaat tot schap in de winkel. */
-export function maakGebruik({ dingen, tas, speler, navigatie, loop, bijGebruik, bijBericht }: Opzet) {
+export function maakGebruik({ dingen, tas, speler, navigatie, loop, bijGebruik, bijBericht, bedoelt = (ding) => ding }: Opzet) {
   const [keuze, gebaren, melder] = [maakKeuze({ dingen, speler, navigatie }), maakGebaren(), maakMelder(bijGebruik)];
   const meld = () => melder(keuze.ding(), tas());
   let sinds = ELKE_S;
 
-  function voer(handeling: Handeling) {
-    gebaren.begin(handeling.gebaar);
+  function voer(handeling: Handeling, plek?: Plaats) {
+    gebaren.begin(handeling.gebaar, plek);
     handeling.doe();
     meld();
   }
@@ -125,12 +131,13 @@ export function maakGebruik({ dingen, tas, speler, navigatie, loop, bijGebruik, 
     },
     /** Hoe je personage er nu bij staat, zolang het iets doet. */
     gebaar: gebaren.nu,
+    reik: gebaren.reik,
     doe(id: string) {
       const wat = keuze.ding();
       if (!wat) return;
       erheen(wat, () => {
         const handeling = wat.handelingen().find((een) => een.id === id);
-        if (handeling) voer(handeling);
+        if (handeling) voer(handeling, wat.plek());
         else bijBericht(wat.reden?.() ?? KAN_NIET);
       });
     },
@@ -145,10 +152,10 @@ export function maakGebruik({ dingen, tas, speler, navigatie, loop, bijGebruik, 
       const handeling = tas().find((een) => een.id === id);
       if (handeling) voer(handeling);
     },
-    /** Geeft terug of je iets raakte; `tot` is hoe ver de vloer in die richting is. */
-    tik(oog: Plaats, richting: Plaats, tot: number): boolean {
-      const wat = speler.bezig() === 'lopen' ? getikt(dingen(), speler.stand(), oog, richting, tot) : null;
-      if (wat) erheen(wat, meld);
+    /** Geeft terug of je iets raakte. */
+    tik(lijn: Kijklijn): boolean {
+      const wat = speler.bezig() === 'lopen' ? getikt(dingen(), speler.stand(), lijn) : null;
+      if (wat) erheen(bedoelt(wat), meld);
       return wat !== null;
     },
   };

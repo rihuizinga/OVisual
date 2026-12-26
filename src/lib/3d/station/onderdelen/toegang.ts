@@ -30,15 +30,34 @@ function poortkast(): Meubel {
       doos([0.16, 0.06, 1.65], [0, 0, 0], ZWART),
       zacht([0.18, 0.04, 1.7], [0, 0.98, 0], { kleur: '#20262c', ruw: 0.2 }, 0.018),
       ...[1, -1].flatMap((kant) => [
-        zacht([0.16, 0.03, 0.2], [0, 1.012, kant * 0.62], GEEL, 0.012),
-        buis(0.045, 0.004, [0, 1.043, kant * 0.62], licht('#ffffff', 0.4), 18),
-        doos([0.11, 0.07, 0.006], [0, 0.78, kant * 0.876], licht('#38d27a', 0.9)),
+        doos([0.2, 0.24, 0.02], [0, 0.68, kant * 0.872], ZWART),
         doos([0.205, 0.05, 0.3], [0, 0.55, kant * 0.4], BLAUW),
       ]),
     ]),
     ver: voegSamen([doos([0.2, 1, 1.75], [0, 0, 0], KAST), doos([0.18, 0.03, 1.7], [0, 1, 0], ZWART)]),
     voet: [0.2, 1.75],
     hoogte: 1.05,
+  };
+}
+
+/**
+ * Lezer met scherm op de kop van een poortkast: het midden van het scherm (hoogte en afstand tot de deurtjes), de halve maat,
+ * hoe dik het is en hoe ver het achterover helt. Groot genoeg om ook van achter je schouder te lezen.
+ */
+export const LEZER = { midden: [1.27, 0.66], half: [0.17, 0.1275], dik: 0.022, kantel: (32 * Math.PI) / 180 } as const;
+
+function poortlezer(): Meubel {
+  const { midden: [y, z], half: [b, h], kantel } = LEZER;
+  const helt = { draai: [(-kantel * 180) / Math.PI, 0, 0] } as const;
+  return {
+    dichtbij: voegSamen([
+      zacht([0.16, 0.035, 0.24], [0, 1.012, 0.72], GEEL, 0.012),
+      buis(0.05, 0.004, [0, 1.05, 0.76], licht('#ffffff', 0.5), 18),
+      doos([0.06, 0.2, 0.04], [0, 1.0, z - 0.05], STAAL),
+      zacht([b * 2 + 0.03, h * 2 + 0.03, 0.04], [0, y, z], ZWART, 0.012, helt),
+    ]),
+    ver: voegSamen([doos([b * 2 + 0.03, h * 2 + 0.03, 0.04], [0, y, z], ZWART, helt), doos([0.16, 0.035, 0.24], [0, 1.012, 0.72], GEEL)]),
+    hoogte: 1.42,
   };
 }
 
@@ -96,6 +115,7 @@ function servicebalie(): Meubel {
 export const TOEGANG = {
   incheckpaal: incheckpaal(),
   poortkast: poortkast(),
+  poortlezer: poortlezer(),
   kaartautomaat: kaartautomaat(),
   servicebalie: servicebalie(),
 } satisfies Record<string, Meubel>;

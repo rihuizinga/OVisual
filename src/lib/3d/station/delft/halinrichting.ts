@@ -1,13 +1,13 @@
 import type { Bouwplaats } from '../basis/bouwplaats';
-import { rechthoek } from '../basis/stelsel';
 import type { Deurwerk } from '../bewegend/deuren';
 import type { Klokken } from '../bewegend/klokken';
 import type { Schermen } from '../bewegend/schermen';
 import type { Bordstuk } from '../../borden/tekenWegwijzer';
 import { hangNooduitgang, hangWegwijzer, zetReclame } from '../onderdelen/bewegwijzering';
 import { legGeleidelijn } from '../onderdelen/geleiding';
+import { bouwPoortrij } from '../poortjes/rij';
 import { gewelfhoogte } from './gewelf';
-import { DOORGANGEN, POORTEN, POORTVLOEREN } from './doorgangen';
+import { DOORGANGEN, LIFTPOORT, POORTEN } from './doorgangen';
 import { HAL_Y, NOORD_U, TUSSEN_Y } from './plan';
 import { balustrade } from '../onderdelen/hek';
 
@@ -15,25 +15,7 @@ import { balustrade } from '../onderdelen/hek';
 function poortjes(plaats: Bouwplaats, deurwerk: Deurwerk) {
   const { u, van } = POORTEN;
   const breedTot = DOORGANGEN.at(-1)![1];
-  for (const v of [van, ...DOORGANGEN.map(([, eind]) => eind)]) plaats.plaats('poortkast', v, HAL_Y, u, 0);
-  DOORGANGEN.forEach(([a, b], i) => {
-    const half = (b - a) / 2 - 0.12;
-    for (const kant of [-1, 1] as const) {
-      deurwerk.voeg('boven', {
-        v: kant > 0 ? a + 0.1 : b - 0.1,
-        y: 0.22,
-        u,
-        maat: [half - 0.02, 0.92],
-        graden: 180,
-        soort: 'klap',
-        kant,
-        bereik: 1.15,
-      });
-    }
-    const midden = (a + b) / 2;
-    plaats.vloer({ id: `poortje-${i + 1}`, soort: 'deur', laag: 'steen', vlak: POORTVLOEREN[i]!, hoogte: () => HAL_Y });
-    plaats.plek({ id: `poortje-${i + 1}`, soort: 'poortje', v: midden, u: u - 1.6, y: HAL_Y, graden: 180, vloer: 'hal' });
-  });
+  bouwPoortrij(plaats, deurwerk, { id: 'poortje', v: 0, u, y: HAL_Y, graden: 0, doorgangen: DOORGANGEN, vloer: 'hal' });
   for (const [a, b] of [
     [-12.2, van - 0.1],
     [breedTot + 0.1, 12.2],
@@ -58,6 +40,19 @@ function poortjes(plaats: Bouwplaats, deurwerk: Deurwerk) {
   plaats.geluid('poortje', -0.8, 1, u, 14);
 }
 
+/** Eén breed poortje voor elke lift, met glas eromheen. */
+function liftpoortjes(plaats: Bouwplaats, deurwerk: Deurwerk) {
+  const { v, u, half, hok, begin } = LIFTPOORT;
+  for (const kant of [-1, 1]) {
+    bouwPoortrij(plaats, deurwerk, {
+      id: `liftpoortje-${kant < 0 ? 'west' : 'oost'}`,
+      v: kant * v, u, y: HAL_Y, graden: kant < 0 ? 270 : 90, doorgangen: [[-half, half]], vloer: 'hal',
+    });
+    for (const zij of [-1, 1])
+      balustrade(plaats, [[kant * begin, u + zij * hok], [kant * v, u + zij * hok], [kant * v, u + zij * (half + 0.1)]], HAL_Y);
+  }
+}
+
 function meubels(plaats: Bouwplaats) {
   for (const v of [8.6, 9.75, 10.9]) {
     plaats.plaats('kaartautomaat', v, HAL_Y, -24.62, 0);
@@ -66,18 +61,6 @@ function meubels(plaats: Bouwplaats) {
   plaats.plaats('infozuil', -11.4, HAL_Y, -24.75, 0);
   plaats.plek({ id: 'infozuil-hal', soort: 'infozuil', v: -11.4, u: -26, y: HAL_Y, graden: 180, vloer: 'hal' });
   plaats.plaats('kaartkast', -9.6, HAL_Y, -24.7, 0);
-  for (const kant of [-1, 1]) {
-    plaats.plaats('incheckpaal', kant * 13.1, HAL_Y, 6.6, kant < 0 ? 270 : 90);
-    plaats.plek({
-      id: `incheckpaal-${kant < 0 ? 'west' : 'oost'}`,
-      soort: 'incheckpaal',
-      v: kant * 14,
-      u: 6.6,
-      y: HAL_Y,
-      graden: kant < 0 ? 90 : 270,
-      vloer: 'hal',
-    });
-  }
   const banken: [number, number, number][] = [
     [21.9, 0, 270],
     [21.9, 9, 270],
@@ -224,6 +207,7 @@ function tussenborden(plaats: Bouwplaats, klokken: Klokken) {
 export function richtHalIn(plaats: Bouwplaats, schermen: Schermen, klokken: Klokken, deurwerk: Deurwerk) {
   plaats.laag = 'boven';
   poortjes(plaats, deurwerk);
+  liftpoortjes(plaats, deurwerk);
   meubels(plaats);
   const vloer = HAL_Y + 0.025;
   legGeleidelijn(plaats, vloer, [
@@ -241,16 +225,13 @@ export function richtHalIn(plaats: Bouwplaats, schermen: Schermen, klokken: Klok
   ]);
   borden(plaats);
   schermen.halbord('boven', [-9.4, HAL_Y, -31], 0);
-  plaats.hindernis(rechthoek(-11, -31.2, -7.8, -30.8), HAL_Y, 4.2);
   plaats.plek({ id: 'vertrekbord-hal', soort: 'vertrekbord', v: -9.4, u: -34.5, y: HAL_Y, graden: 180, vloer: 'hal' });
   schermen.halbord('boven', [16.9, HAL_Y, -15.5], 0);
-  plaats.hindernis(rechthoek(15.3, -15.7, 18.5, -15.3), HAL_Y, 4.2);
   plaats.plek({ id: 'vertrekbord-oost', soort: 'vertrekbord', v: 16.9, u: -12, y: HAL_Y, graden: 0, vloer: 'hal' });
   klokken.hang('boven', [6, 4.1, -27.5], 0, dak(6, -27.5));
   klokken.hang('boven', [-17, 4.1, 2], 0, dak(-17, 2));
   plaats.geluid('hal', 0, 4, -10, 40);
   schermen.halbord('onder', [0, TUSSEN_Y, 7.65], 0);
-  plaats.hindernis(rechthoek(-1.6, 7.45, 1.6, 7.85), TUSSEN_Y, TUSSEN_Y + 4.2);
   plaats.plek({ id: 'vertrekbord-tussen', soort: 'vertrekbord', v: 0, u: 5, y: TUSSEN_Y, graden: 180, vloer: 'tussen' });
   tussenborden(plaats, klokken);
   plaats.laag = 'boven';

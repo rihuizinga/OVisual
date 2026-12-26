@@ -43,6 +43,8 @@ export interface Vloer {
   open?: () => boolean;
   /** Gaat open als je wacht, zoals een liftdeur. Een route mag erdoor; lopen kan pas als hij open is. */
   wachtbaar?: true;
+  /** Een poortje: `richting` is de kant die je op mag, met `beide` ook terug. Dicht is het alleen begaanbaar voor wie `metKaart` loopt. */
+  poort?: { richting: Punt; beide?: true };
   /** Bij een trap met echte treden; `hoogte` blijft de schuine lijn over de voorranden. */
   trede?: (x: number, z: number) => Trede;
   /** Meters per seconde die je op een roltrap vanzelf meegaat. */
@@ -59,6 +61,8 @@ export interface Hindernis {
 export interface Loopwensen {
   /** Liften in plaats van trappen en roltrappen. */
   zonderTrappen?: boolean;
+  /** Kan inchecken: een dicht poortje gaat voor diegene open. */
+  metKaart?: boolean;
 }
 
 export interface Navigatie {
@@ -126,4 +130,6 @@ export interface Bedienbaar {
   handelingen: () => readonly Handeling[];
   /** Waarom er nu niets kan, bijvoorbeeld "Bezet". */
   reden?: () => string | null;
+  /** Is dit nu belangrijker dan de rest, zoals de kassa als je nog moet betalen? */
+  eerst?: () => boolean;
 }

@@ -18,10 +18,12 @@ interface Opzet {
   aarde: Aarde;
   station: Stationsplaats;
   plattegrond: Plattegrond;
+  /** Lampen die niet van het station zelf zijn, zoals die in de treinen. */
+  zetLampen: (sterkte: number) => void;
 }
 
 /** Het echte licht en weer van nu, passend bij waar je bent: buiten, onder een dak, onder de grond of hoog in de lucht. */
-export function maakHemel({ toneel, aarde, station, plattegrond }: Opzet) {
+export function maakHemel({ toneel, aarde, station, plattegrond, zetLampen }: Opzet) {
   /** Een nagemaakt station onder de grond heeft geen eigen lampen; dan zorgt het beeld voor licht. */
   const zonderLampen = station.wereld.vervangt.length === 0 && isOndergronds(plattegrond);
   let weer: Weer | null = null;
@@ -45,6 +47,8 @@ export function maakHemel({ toneel, aarde, station, plattegrond }: Opzet) {
       toneel.zetLicht(sfeer, onder);
       aarde.zetLampen(sfeer.lampen);
       station.wereld.zetLampen(sfeer.lampen);
+      // Onder de grond brandt het licht in de trein altijd.
+      zetLampen(isOndergronds(plattegrond) ? 1 : sfeer.lampen);
       zetGloed(toneel.scene, onder ? 1 : sfeer.lampen);
     },
   };

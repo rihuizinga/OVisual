@@ -26,6 +26,13 @@ const BETAALKNOPPEN: readonly Schermknop[] = [
   { id: 'pas', naam: 'Betalen met pas', hoofd: true }, { id: 'telefoon', naam: 'Betalen met telefoon' },
 ];
 
+/** Zegt na het betalen of ophalen waar je spullen zijn. */
+export function meldGekocht(producten: readonly string[], bon: Bon | null): string {
+  const inTas = producten.length === 1 ? `${metHoofdletter(product(producten[0]!).naam)} zit in je tas.` : 'Alles zit in je tas.';
+  if (!bon) return inTas;
+  return `Betaald met speelgeld. ${producten.length > 0 ? inTas : 'Je bestelling wordt gemaakt.'}`;
+}
+
 /** Gelijke dingen op één regel, met statiegeld en tasje eronder. */
 export function bonregels(producten: readonly string[], { statiegeld, tas }: Bon['bedrag']): Schermbeeld['regels'] {
   const soorten = [...new Set(producten)].map((id) => {
@@ -71,8 +78,9 @@ export function schermbeeld(staat: Winkelstaat, kassa: Kassa, wie: string): Sche
     case 'welkom': {
       if (staat.betaalt(wie)) return { ...LEEG, titel: 'Even wachten', uitleg: 'Je betaalt al bij een andere kassa' };
       const kan = staat.dingen(wie).length > 0;
+      const klaar = staat.heeftPoort ? 'Klaar! Met je bonnetje gaat het poortje open.' : 'Klaar! Eet smakelijk.';
       return {
-        ...LEEG, titel: 'Zelf scannen', uitleg: kan ? SPEELGELD : 'Pak eerst iets lekkers',
+        ...LEEG, titel: 'Zelf scannen', uitleg: kan ? SPEELGELD : staat.bon(wie) ? klaar : 'Pak eerst iets lekkers',
         knoppen: kan ? [{ id: 'begin', naam: 'Begin met scannen', hoofd: true }] : [],
       };
     }
@@ -81,7 +89,7 @@ export function schermbeeld(staat: Winkelstaat, kassa: Kassa, wie: string): Sche
     case 'tasje':
       return {
         ...LEEG, titel: 'Wil je een tasje?', uitleg: `Van papier, ${euro(TASPRIJS)}`, totaal: euro(bedrag.totaal),
-        knoppen: [{ id: 'tas-nee', naam: 'Nee, dank je', hoofd: true }, { id: 'tas-ja', naam: 'Ja, graag' }],
+        knoppen: [{ id: 'tas-nee', naam: 'Zonder tasje', hoofd: true }, { id: 'tas-ja', naam: `Met tasje, ${euro(TASPRIJS)}` }],
       };
     case 'betaalkeuze': {
       const past = staat.past(wie, regels.length);

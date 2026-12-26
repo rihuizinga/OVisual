@@ -100,7 +100,7 @@ export function maakReis(toneel: Toneel, eigenSpoor: string) {
       if (onderweg?.ververs(sec, nu, ik.houding(), vooruit.halte() !== null)) komAan();
       if (!onderweg) bezoek(halte, ik, sec, nu, !vertrokken);
       ik.stap(sec);
-      aarde?.ververs(ik.houding());
+      aarde?.ververs(ik.houding(), toneel.camera.position);
     },
     nu: () => nu,
     ik: () => ik!,

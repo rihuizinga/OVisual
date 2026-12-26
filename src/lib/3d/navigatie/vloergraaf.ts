@@ -2,11 +2,14 @@ import type { Plaats } from '../wereld/typen';
 import type { Cellen, Vloerdeel } from './cellen';
 import type { Buur, Looppunt, Looppunten } from './looppunten';
 import { maakRij } from './rij';
+import { tegenPoort } from './vloeren/poort';
 import type { Werk } from './werk';
 
 /** Plek waar je van de ene vloer op de andere komt. */
 export interface Overgang extends Plaats {
   naar: Vloerdeel;
+  /** Waar je vandaan stapt. */
+  van: Plaats;
   extra: number;
   /** Deur waar je onderweg langs komt; is die dicht, dan telt deze overgang niet. */
   deur: Vloerdeel | null;
@@ -32,9 +35,10 @@ function* overgangenVan(cellen: Cellen<Looppunt>, punten: Looppunten, deel: Vloe
   return gevonden;
 }
 
-/** Een roltrap brengt je maar naar één kant. */
-const tegenStroom = ({ vloer: { stroom } }: Vloerdeel, van: Plaats, naar: Plaats) =>
-  stroom !== undefined && (naar.x - van.x) * stroom[0] + (naar.z - van.z) * stroom[1] < 0;
+/** Een roltrap brengt je maar naar één kant, en door de meeste poortjes mag je er maar één op. */
+const verkeerdeKant = ({ vloer }: Vloerdeel, van: Plaats, naar: Overgang) =>
+  (vloer.stroom !== undefined && (naar.x - van.x) * vloer.stroom[0] + (naar.z - van.z) * vloer.stroom[1] < 0)
+  || tegenPoort(vloer, van, naar) || tegenPoort(naar.deur?.vloer, naar.van, naar);
 
 export type Kosten = (deel: Vloerdeel) => number;
 
@@ -53,7 +57,7 @@ function* kiesOvergangen(tros: Kans[], kan: Looppunten['kan']): Werk<Overgang[]>
     yield;
     if (!kan(punt, buur)) continue;
     const { naar, extra, deur } = buur;
-    const overgang = { naar: naar.deel, extra, deur, x: naar.x, y: naar.y, z: naar.z };
+    const overgang = { naar: naar.deel, van: punt, extra, deur, x: naar.x, y: naar.y, z: naar.z };
     if (!deur) return [overgang];
     if (!perDeur.has(deur)) perDeur.set(deur, overgang);
   }
@@ -115,7 +119,7 @@ export function maakVloergraaf(cellen: Cellen<Looppunt>, punten: Looppunten) {
       for (const overgang of overgangen) {
         const totaal = meters + lopen(overgang) + overgang.extra;
         if (totaal >= (besteBij.get(overgang) ?? Infinity) || kosten(overgang.naar) === Infinity) continue;
-        if ((overgang.deur && kosten(overgang.deur) === Infinity) || tegenStroom(deel, plek, overgang)) continue;
+        if ((overgang.deur && kosten(overgang.deur) === Infinity) || verkeerdeKant(deel, plek, overgang)) continue;
         besteBij.set(overgang, totaal);
         zet({ deel: overgang.naar, plek: overgang, meters: totaal, vorige: stand });
       }

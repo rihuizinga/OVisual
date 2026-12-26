@@ -3,6 +3,7 @@ import { tekenHalbord, tekenPerronscherm, type Schermregel } from '../../borden/
 import { plak, schermmateriaal, Vel, type Uitsnede } from '../basis/bordenvel';
 import type { Bouwplaats, Laag } from '../basis/bouwplaats';
 import { Oppervlak } from '../basis/oppervlak';
+import { rechthoek } from '../basis/stelsel';
 import type { Stift } from '../basis/tekenvel';
 
 const PERRON_PX = [960, 288] as const;
@@ -25,7 +26,7 @@ class Schermvel {
 
   constructor(aantalSporen: number) {
     // Bij veel sporen krijgt elk scherm minder beeldpunten, zodat het vel even groot blijft.
-    this.fijn = aantalSporen <= 10 ? 1 : 0.7;
+    this.fijn = aantalSporen <= 10 ? 1 : aantalSporen <= 12 ? 0.7 : 0.5;
     const [breed, hoog] = [PERRON_PX[0] * this.fijn + 4, PERRON_PX[1] * this.fijn + 4];
     const rijen = Math.ceil((aantalSporen + 1) / Math.floor(2048 / breed));
     this.vel = new Vel(2048, Math.min(4096, THREE.MathUtils.ceilPowerOfTwo(HAL_PX[1] + 8 + rijen * hoog)));
@@ -97,6 +98,12 @@ export function maakSchermen(plaats: Bouwplaats, aantalSporen: number) {
       plaats.laag = laag;
       plaats.plaats('halbordkast', v, y, u, graden);
       tweezijdig(laag, null, [v, y + 3.08, u], graden, 0.156, [3.36, 1.96]);
+      // Onder het bord loop je door; alleen de poten staan in de weg.
+      const vlak = (langs: number, half: number, diep: number) =>
+        (graden % 180 === 0 ? rechthoek(v + langs - half, u - diep, v + langs + half, u + diep)
+          : rechthoek(v - diep, u + langs - half, v + diep, u + langs + half));
+      for (const poot of [-1.35, 1.35]) plaats.hindernis(vlak(poot, 0.15, 0.2), y, y + 2.1);
+      plaats.hindernis(vlak(0, 1.75, 0.15), y + 2.05, y + 4.12);
     },
     zetVertrekken: (regels: readonly Schermregel[]) => blad.zet(regels),
     /** Maakt de vlakken en houdt de klok op de schermen bij. */
@@ -111,7 +118,7 @@ export function maakSchermen(plaats: Bouwplaats, aantalSporen: number) {
       ververs();
       for (const laag of ['boven', 'onder'] as const) {
         if (vlakken[laag].leeg) continue;
-        plaats.bewegers.push({ laag, groep: new THREE.Mesh(vlakken[laag].bouw(), materiaal), ververs });
+        plaats.bewegers.push({ laag, groep: new THREE.Mesh(vlakken[laag].bouw(), materiaal), vanBuiten: 24, ververs });
       }
     },
   };

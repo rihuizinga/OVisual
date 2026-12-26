@@ -10,7 +10,7 @@ const LEI: Kleur = [82, 90, 98];
 export const dt: Bijzonder = {
   panden: {
     '0503100000029905': {
-      naam: 'Oude station (1885)', muur: '#955b48', muurmateriaal: 'baksteen', raam: 'statig', kozijn: 'wit', plint: 'muur',
+      naam: 'Oude station (1885)', muur: '#8c6552', muurmateriaal: 'baksteen', raam: 'statig', kozijn: 'wit', plint: 'muur',
       dak: '#59616b', dakmateriaal: 'lei', banden: true, herkomst: 'geschat',
     },
     '0503100000034152': {

@@ -4,7 +4,8 @@ import type { Looppunt, Looppunten } from './looppunten';
 import { isDoorgang, isTrap, MAX_STAP_M } from './staan';
 import { vakVan } from './vakken';
 import type { Werk } from './werk';
-import { isOpen, isRijbaan, maakZoektocht, vloerfactor, type Plekvraag, type Zoekwijze } from './zoektocht';
+import { poortmaat } from './vloeren/poort';
+import { isOpen, isRijbaan, maakZoektocht, vloerfactor, type Deurvraag, type Plekvraag, type Zoekwijze } from './zoektocht';
 import type { Etappe, Kosten, maakVloergraaf } from './vloergraaf';
 
 /** Zo dicht bij begin, eind of een open deur mag je op de perronrand komen. */
@@ -12,36 +13,55 @@ const BIJ_EIND_M = 2.5;
 const BIJ_DEUR_M = 1.6;
 /** Verder dan dit van een vloer af weten we niet waar je bedoelt. */
 const ZOEK_VAKKEN = 2;
+/** Minder plekken dan dit bij elkaar is een hoekje waar je niet uit komt. */
+const EILAND = 12;
+/** Zo smal kun je je even maken. */
+const SMAL_M = 0.15;
 
 const afstand2 = (a: Plaats, x: number, z: number) => (a.x - x) ** 2 + (a.z - z) ** 2;
 
 type Vloervraag = (deel: Vloerdeel) => boolean;
 
+/** Kom je vanaf hier ergens, of zijn het maar een paar plekken bij elkaar? */
+function gaatVerder(punten: Looppunten, begin: Looppunt, mag: Vloervraag): boolean {
+  const gezien = new Set([begin]);
+  for (const punt of gezien) {
+    if (gezien.size >= EILAND) return true;
+    for (const buur of punten.buren(punt)) {
+      if (!gezien.has(buur.naar) && isOpen(buur.naar, mag) && punten.kan(punt, buur) && isOpen(buur, mag)) gezien.add(buur.naar);
+    }
+  }
+  return false;
+}
+
 /** Het dichtstbijzijnde looppunt waar je vanaf deze plek recht naartoe kunt. */
-function dichtstbij(punten: Looppunten, plek: Looppunt, mag: Vloervraag): Looppunt | null {
+function dichtstbij(punten: Looppunten, plek: Looppunt, mag: Vloervraag, metKaart: boolean): Looppunt | null {
   const [ix, iz] = [vakVan(plek.x), vakVan(plek.z)];
   const kansen: { punt: Looppunt; ver: number }[] = [];
   for (let dx = -ZOEK_VAKKEN; dx <= ZOEK_VAKKEN; dx++) {
     for (let dz = -ZOEK_VAKKEN; dz <= ZOEK_VAKKEN; dz++) {
       for (const punt of punten.bij(ix + dx, iz + dz)) {
-        if (Math.abs(punt.y - plek.y) > MAX_STAP_M * 2 || !isOpen(punt)) continue;
+        if (Math.abs(punt.y - plek.y) > MAX_STAP_M * 2 || !isOpen(punt, mag)) continue;
         kansen.push({ punt, ver: afstand2(plek, punt.x, punt.z) });
       }
     }
   }
   kansen.sort((a, b) => a.ver - b.ver);
-  // Wie tegen een rand aan staat, stapt eerst weg op dezelfde vloer.
-  const recht = kansen.find(({ punt }) => punten.vrij(plek, punt, () => true, mag));
-  return (recht ?? kansen.find(({ punt }) => punt.deel === plek.deel))?.punt ?? null;
+  const deuren = metKaart ? 'kaart' : 'route';
+  const kanHeen = ({ punt }: { punt: Looppunt }, straal?: number) => punten.vrij(plek, punt, () => true, mag, deuren, straal);
+  // Wie klem staat of in een hoekje is geduwd waar het niet verder gaat, maakt zich smal en stapt eerst weg.
+  const goed = kansen.find((kans) => kanHeen(kans) && gaatVerder(punten, kans.punt, mag))
+    ?? kansen.find((kans) => kanHeen(kans, SMAL_M) && gaatVerder(punten, kans.punt, mag));
+  return (goed ?? kansen.find((kans) => kanHeen(kans)) ?? kansen.find(({ punt }) => punt.deel === plek.deel))?.punt ?? null;
 }
 
 /** Op de perronrand kom je alleen bij het begin, het eind of een open deur. */
-function magKrap(punten: Looppunten, van: Plaats, naar: Plaats): Plekvraag {
+function magKrap(punten: Looppunten, van: Plaats, naar: Plaats, mag: Vloervraag): Plekvraag {
   const bijDeur = (x: number, z: number) => {
     for (let dx = -2; dx <= 2; dx++) {
       for (let dz = -2; dz <= 2; dz++) {
         for (const punt of punten.bij(vakVan(x) + dx, vakVan(z) + dz)) {
-          if (punt.deel.isDeur && isOpen(punt) && afstand2(punt, x, z) < BIJ_DEUR_M ** 2) return true;
+          if (punt.deel.isDeur && isOpen(punt, mag) && afstand2(punt, x, z) < BIJ_DEUR_M ** 2) return true;
         }
       }
     }
@@ -50,15 +70,23 @@ function magKrap(punten: Looppunten, van: Plaats, naar: Plaats): Plekvraag {
   return (x, z) => afstand2(van, x, z) < BIJ_EIND_M ** 2 || afstand2(naar, x, z) < BIJ_EIND_M ** 2 || bijDeur(x, z);
 }
 
+/** Een rechte lijn door een poortje mag alleen met de pijl mee. */
+function tegenPijl({ vloer }: Vloerdeel, van: Plaats, naar: Plaats): boolean {
+  if (!vloer.poort || vloer.poort.beide) return false;
+  const { rx, rz } = poortmaat(vloer);
+  return (naar.x - van.x) * rx + (naar.z - van.z) * rz < 0;
+}
+
 /** Slaat tussenpunten over zolang je er in een rechte lijn langs kunt: zo loopt niemand langs een raster. */
-function* trekRecht(punten: Looppunten, weg: Looppunt[], krapMag: Plekvraag, mag: Vloervraag): Werk<Looppunt[]> {
+function* trekRecht(punten: Looppunten, weg: Looppunt[], krapMag: Plekvraag, mag: Vloervraag, metKaart: boolean): Werk<Looppunt[]> {
   const kan = (i: number, j: number) => {
     if (j === i + 1) return true;
     if (Math.hypot(weg[i]!.x - weg[j]!.x, weg[i]!.z - weg[j]!.z) <= 0.01) return false;
     // Recht oversteken: een rechte lijn mag geen extra stuk over de rijbaan gaan.
     const rijdt = isRijbaan(weg[i]!.deel);
     if (weg.slice(i, j + 1).some(({ deel }) => isRijbaan(deel) !== rijdt)) return false;
-    return punten.vrij(weg[i]!, weg[j]!, krapMag, (deel) => isRijbaan(deel) === rijdt && mag(deel));
+    const magHier = (deel: Vloerdeel) => isRijbaan(deel) === rijdt && mag(deel) && !tegenPijl(deel, weg[i]!, weg[j]!);
+    return punten.vrij(weg[i]!, weg[j]!, krapMag, magHier, metKaart ? 'kaart' : 'route');
   };
   const uit = [weg[0]!];
   let i = 0;
@@ -83,11 +111,12 @@ function* trekRecht(punten: Looppunten, weg: Looppunt[], krapMag: Plekvraag, mag
 /** `zonderLiften`: voor wie te lang op de lift stond te wachten. */
 export type Wensen = Loopwensen & { zonderLiften?: boolean };
 
-export function maakRoutezoeker(punten: Looppunten, zoekVloeren: ReturnType<typeof maakVloergraaf>) {
+export function maakRoutezoeker(punten: Looppunten, zoekVloeren: ReturnType<typeof maakVloergraaf>, zonderKaart: () => void) {
   const zoek = maakZoektocht(punten);
 
   /** Eerst grof over de vloeren, dan precies over de looppunten. Blijkt een overgang te smal, dan zoeken we over alle vloeren. */
   function* zoekWeg(begin: Looppunt, eind: Looppunt, krapMag: Plekvraag, kosten: Kosten, wijze: Zoekwijze): Werk<boolean> {
+    const mag: Deurvraag = (deur) => kosten(deur) < Infinity;
     const etappes = yield* zoekVloeren(begin, begin.deel, eind, eind.deel, kosten);
     if (!etappes) return false;
     const perDeel = new Map<Vloerdeel, Etappe[]>();
@@ -100,26 +129,31 @@ export function maakRoutezoeker(punten: Looppunten, zoekVloeren: ReturnType<type
       return laagst;
     };
     const hemelsbreed = (punt: Looppunt) => (kosten(punt.deel) === Infinity ? Infinity : Math.hypot(punt.x - eind.x, punt.z - eind.z));
-    return (yield* zoek(begin, eind, krapMag, viaEtappes, wijze)) || (yield* zoek(begin, eind, krapMag, hemelsbreed, wijze));
+    return (yield* zoek(begin, eind, krapMag, viaEtappes, mag, wijze)) || (yield* zoek(begin, eind, krapMag, hemelsbreed, mag, wijze));
   }
 
   return function* zoekRoute(
-    van: Plaats, naar: Plaats, { zonderTrappen = false, zonderLiften = false }: Wensen, wijze: Zoekwijze,
+    van: Plaats, naar: Plaats, { zonderTrappen = false, zonderLiften = false, metKaart = false }: Wensen, wijze: Zoekwijze,
   ): Werk<Plaats[] | null> {
     const [hier, daar] = [punten.opPlek(van), punten.opPlek(naar)];
+    let dichtePoort = false;
     const kosten: Kosten = (deel) => {
-      const dicht = !isDoorgang(deel);
+      const dicht = !isDoorgang(deel, metKaart);
+      if (dicht && deel.vloer.poort) dichtePoort = true;
       const verboden = (zonderTrappen && isTrap(deel)) || (zonderLiften && deel.vloer.soort === 'lift');
       return dicht || verboden ? Infinity : vloerfactor(deel);
     };
     const mag = (deel: Vloerdeel) => kosten(deel) < Infinity;
-    const [begin, eind] = [hier && dichtstbij(punten, hier, mag), daar && dichtstbij(punten, daar, mag)];
+    const [begin, eind] = [hier && dichtstbij(punten, hier, mag, metKaart), daar && dichtstbij(punten, daar, mag, metKaart)];
     if (!hier || !daar || !begin || !eind) return null;
-    const krapMag = magKrap(punten, van, naar);
-    if (!(yield* zoekWeg(begin, eind, krapMag, kosten, wijze))) return null;
+    const krapMag = magKrap(punten, van, naar, mag);
+    if (!(yield* zoekWeg(begin, eind, krapMag, kosten, wijze))) {
+      if (dichtePoort) zonderKaart();
+      return null;
+    }
     const weg: Looppunt[] = [daar];
     for (let punt: Looppunt | null = eind; punt; punt = punt[wijze].via) weg.unshift(punt);
     weg.unshift(hier);
-    return (yield* trekRecht(punten, weg, krapMag, mag)).map(({ x, y, z }): Plaats => ({ x, y, z }));
+    return (yield* trekRecht(punten, weg, krapMag, mag, metKaart)).map(({ x, y, z }): Plaats => ({ x, y, z }));
   };
 }

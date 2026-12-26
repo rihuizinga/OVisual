@@ -5,17 +5,27 @@ import type { Blad } from './seizoen';
 const MAAT = 512;
 /** Links op het beeld ligt een strook schors, rechts een tak met twijgen en blad. */
 export const SCHORS_DEEL = 0.125;
-const TAKKLEUR = '#5b5147';
+const TAKKLEUR = '#6a6054';
 
 type Penseel = CanvasRenderingContext2D;
 
 function tekenSchors(pen: Penseel, toeval: () => number) {
   const breed = MAAT * SCHORS_DEEL;
-  pen.fillStyle = '#6a5f53';
+  pen.fillStyle = '#74695c';
   pen.fillRect(0, 0, breed, MAAT);
-  for (let i = 0; i < 260; i++) {
-    pen.fillStyle = toeval() < 0.5 ? 'rgba(35,29,24,.35)' : 'rgba(160,148,130,.25)';
-    pen.fillRect(toeval() * breed, toeval() * MAAT, 1 + toeval() * 3, 12 + toeval() * 46);
+  // Eerst grote zachte vlekken, dan veel fijne groeven: met een paar dikke strepen lijkt de stam een zebra.
+  for (let i = 0; i < 40; i++) {
+    const [x, y, straal] = [toeval() * breed, toeval() * MAAT, 14 + toeval() * 26];
+    const vlek = pen.createRadialGradient(x, y, 0, x, y, straal);
+    const kleur = toeval() < 0.5 ? '58,52,42' : '128,126,104';
+    vlek.addColorStop(0, `rgba(${kleur},.22)`);
+    vlek.addColorStop(1, `rgba(${kleur},0)`);
+    pen.fillStyle = vlek;
+    pen.fillRect(0, y - straal, breed, straal * 2);
+  }
+  for (let i = 0; i < 1500; i++) {
+    pen.fillStyle = toeval() < 0.6 ? 'rgba(35,29,24,.2)' : 'rgba(168,156,138,.14)';
+    pen.fillRect(Math.floor(toeval() * breed), toeval() * MAAT, 1, 5 + toeval() * 16);
   }
 }
 
@@ -58,15 +68,30 @@ function tekenBlad(pen: Penseel, toeval: () => number, toppen: readonly [number,
   }
 }
 
+/**
+ * Geeft doorzichtige punten de kleur van een tak. Van veraf lopen ze over in de twijgen ernaast, en een tekenvel bewaart
+ * van een doorzichtig punt alleen zwart: daar werden de kronen donker van.
+ */
+function metRandkleur({ data, width, height }: ImageData): THREE.DataTexture {
+  const tak = new THREE.Color(TAKKLEUR).getRGB({ r: 0, g: 0, b: 0 }, THREE.SRGBColorSpace);
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] === 0) data.set([tak.r * 255, tak.g * 255, tak.b * 255], i);
+  }
+  const beeld = new THREE.DataTexture(new Uint8Array(data.buffer), width, height);
+  beeld.flipY = true;
+  beeld.generateMipmaps = true;
+  beeld.minFilter = THREE.LinearMipmapLinearFilter;
+  beeld.magFilter = THREE.LinearFilter;
+  beeld.needsUpdate = true;
+  return beeld;
+}
+
 /** Eén beeld voor de hele boom, zodat stam en kroon samen één tekenopdracht zijn. */
-export function maakKroonbeeld(blad: Blad): THREE.CanvasTexture {
+export function maakKroonbeeld(blad: Blad): THREE.DataTexture {
   const doek = document.createElement('canvas');
   doek.width = doek.height = MAAT;
   const pen = doek.getContext('2d')!;
   const toeval = maakToeval(11);
-  // Doorzichtige punten houden de kleur van de tak, anders krijgt elke twijg een witte rand.
-  pen.fillStyle = 'rgba(91,81,71,.004)';
-  pen.fillRect(0, 0, MAAT, MAAT);
   tekenSchors(pen, toeval);
   pen.save();
   pen.beginPath();
@@ -80,7 +105,7 @@ export function maakKroonbeeld(blad: Blad): THREE.CanvasTexture {
   }
   tekenBlad(pen, toeval, toppen, blad);
   pen.restore();
-  const beeld = new THREE.CanvasTexture(doek);
+  const beeld = metRandkleur(pen.getImageData(0, 0, MAAT, MAAT));
   beeld.colorSpace = THREE.SRGBColorSpace;
   beeld.anisotropy = 4;
   return beeld;

@@ -35,7 +35,7 @@ export function maakStraatrekenaar(
   let laatste: Punt | null = null;
   let inleg: readonly Inleg[] = [];
   let gestopt = false;
-  const rekenHier = (midden: Punt) => bijStraat((hier ??= bereidStraatVoor(vraag, null))(midden, inleg));
+  const rekenHier = (midden: Punt) => bijStraat((hier ??= bereidStraatVoor(vraag, null)).rond(midden, inleg));
   const stuur = (opdracht: Straatopdracht, overdracht: Transferable[] = []) => werker?.postMessage(opdracht, overdracht);
   const klaar = werker && verklein(beeld, vraag.straal * 2).then((foto) => {
     if (gestopt) foto?.beeld.close();
@@ -62,6 +62,15 @@ export function maakStraatrekenaar(
   };
   return {
     legRond,
+    /** Komt de luchtfoto pas na de straat, dan krijgt de straat alsnog de kleuren ervan. */
+    async zetFoto(nieuw: HTMLImageElement | null) {
+      const foto = werker && await verklein(nieuw, vraag.straal * 2);
+      await klaar;
+      if (!foto) return;
+      if (gestopt || !werker) return foto.beeld.close();
+      stuur({ soort: 'foto', foto }, [foto.beeld]);
+      if (laatste) legRond(laatste);
+    },
     /** Putten, kolken en boomspiegels. Mag later komen dan de straat. */
     zetInleg(nieuw: readonly Inleg[]) {
       inleg = nieuw;

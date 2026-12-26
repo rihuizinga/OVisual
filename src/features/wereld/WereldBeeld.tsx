@@ -1,14 +1,17 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Laden } from '@/components/Laden';
 import { Melding } from '@/components/Melding';
 import type { Gebruiksstand } from '@/lib/3d/wereld/gebruik/maakGebruik';
 import type { Wereld } from '@/lib/3d/wereld/spel/maakWereld';
+import { PianoScherm, usePiano } from './piano';
 import { bewaarKeuze, leesKeuze } from '@/lib/keuze';
 import { GaNaar } from './GaNaar';
 import { Gebruiken } from './Gebruiken';
 import { Tas } from './Tas';
+import { Incheckbericht } from './Incheckstand';
 import { Geluidknop } from './Geluidknop';
-import { Loopstand } from './Loopstand';
+import { Praten } from './Praten';
+import praatstijl from './Praten.module.css';
 import { Omkleden, type Personagevenster } from './Omkleden';
 import { Stuurknoppen } from './Stuurknoppen';
 import { useWereld, type Laadstand, type Wereldinvoer } from './useWereld';
@@ -26,13 +29,13 @@ interface Grondknoppen {
   gebruik: Gebruiksstand;
   bericht: string;
   metKnoppen: boolean;
+  onVliegen: () => void;
 }
 
 /** Wat je alleen kunt als je niet vliegt. */
-function OpDeGrond({ wereld, doel, gebruik, bericht, metKnoppen }: Grondknoppen) {
+function OpDeGrond({ wereld, doel, gebruik, bericht, metKnoppen, onVliegen }: Grondknoppen) {
   return (
     <>
-      <Loopstand wereld={wereld} metKnoppen={metKnoppen} />
       <Tas inhoud={gebruik.tas} onNeem={wereld.gebruik.neemUitTas} metKnoppen={metKnoppen} />
       <Gebruiken gebruik={wereld.gebruik} ding={gebruik.ding} metKnoppen={metKnoppen} />
       <GaNaar
@@ -42,17 +45,30 @@ function OpDeGrond({ wereld, doel, gebruik, bericht, metKnoppen }: Grondknoppen)
         doel={doel}
         toonDoel={!bericht}
         onStop={wereld.stop}
+        onVliegen={onVliegen}
       />
     </>
   );
 }
 
+type Props = Wereldinvoer & {
+  personage: Personagevenster;
+  onVliegen: () => void;
+  /** Je bent in- of uitgecheckt; dat staat ook bij de naam van het station. */
+  onIncheck: (ingecheckt: boolean) => void;
+};
+
 /** Het levende beeld, met alleen de knoppen die je nu nodig hebt. */
-export function WereldBeeld({ personage, ...invoer }: Wereldinvoer & { personage: Personagevenster }) {
+export function WereldBeeld({ personage, onVliegen, onIncheck, ...invoer }: Props) {
   const houder = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
-  const { wereld, stand, melding, bericht, gebruik, sprong, opnieuw } = useWereld(houder, ring, invoer);
+  const wolk = useRef<HTMLParagraphElement>(null);
+  const { wereld, stand, melding, bericht, gebruik, gesprek, sprong, opnieuw } = useWereld({ houder, ring, wolk }, invoer);
   const [metKnoppen, setMetKnoppen] = useState(() => leesKeuze(BEWAAR) === 'knoppen');
+
+  const aanPiano = usePiano(wereld?.piano, houder);
+
+  useEffect(() => onIncheck(melding.ingecheckt), [onIncheck, melding.ingecheckt]);
 
   function wissel() {
     bewaarKeuze(BEWAAR, metKnoppen ? 'vegen' : 'knoppen');
@@ -65,7 +81,8 @@ export function WereldBeeld({ personage, ...invoer }: Wereldinvoer & { personage
   return (
     <>
       <div ref={houder} className={styles.beeld} />
-      <div ref={ring} className={styles.duim} hidden aria-hidden="true" />
+      <div ref={ring} className={styles.duim} data-vliegt={melding.vliegt || undefined} hidden aria-hidden="true" />
+      <p ref={wolk} className={praatstijl.wolk} />
       {sprong > 0 && <div key={sprong} className={styles.sprong} aria-hidden="true" />}
       {stand === 'laden' && (
         <div className={styles.midden}><Laden wat={wereld ? 'Straten en gebouwen ophalen' : `Station ${naam} opbouwen`} /></div>
@@ -77,7 +94,13 @@ export function WereldBeeld({ personage, ...invoer }: Wereldinvoer & { personage
       )}
       <p className="alleen-voorlezen" role="status">{melding.waar}</p>
       <p className={bericht ? styles.bericht : 'alleen-voorlezen'} role="status">{bericht}</p>
-      {wereld && stand === 'klaar' && (
+      <Incheckbericht ingecheckt={melding.ingecheckt} />
+      {wereld?.praat && gesprek && (
+        <Praten stand={gesprek} praat={wereld.praat} terug={() => houder.current?.querySelector('canvas')} />
+      )}
+      {wereld && stand === 'klaar' && !gesprek && (aanPiano && wereld.piano ? (
+        <PianoScherm piano={wereld.piano} stand={aanPiano} geluid={wereld.geluid} />
+      ) : (
         <>
           <button type="button" className={styles.wissel} aria-pressed={metKnoppen} aria-label="Loopknoppen tonen" onClick={wissel}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -86,7 +109,7 @@ export function WereldBeeld({ personage, ...invoer }: Wereldinvoer & { personage
           </button>
           <Omkleden wereld={wereld} venster={personage} />
           <Geluidknop geluid={wereld.geluid} />
-          {!metKnoppen && <p className={styles.tip}>Houd je duim onderin en schuif om te lopen</p>}
+          {!metKnoppen && !gebruik.ding && <p className={styles.tip}>Houd je duim onderin en schuif om te rennen</p>}
           {metKnoppen && <Stuurknoppen onStuur={wereld.stuur} onZoom={wereld.zoom} />}
           {melding.kanNietLanden && (
             <div className={styles.landen}>
@@ -94,9 +117,9 @@ export function WereldBeeld({ personage, ...invoer }: Wereldinvoer & { personage
               <button type="button" onClick={() => void wereld.naarStation()}>Land bij station {invoer.gegevens.naam}</button>
             </div>
           )}
-          {!melding.vliegt && <OpDeGrond wereld={wereld} doel={melding.doel} gebruik={gebruik} bericht={bericht} metKnoppen={metKnoppen} />}
+          {!melding.vliegt && <OpDeGrond doel={melding.doel} {...{ wereld, gebruik, bericht, metKnoppen, onVliegen }} />}
         </>
-      )}
+      ))}
     </>
   );
 }

@@ -1,3 +1,7 @@
+import type { Houding, Plaats } from '../../../wereld/typen';
+import type { MetFiets } from '../fietsen';
+import type { Trap } from '../trap';
+import type { Handplekken } from './klavier';
 import type { Gereedschap } from '../../uiterlijk';
 
 /** Wat de bewegingen van iemands lijf en spullen moeten weten. */
@@ -15,4 +19,19 @@ export interface Drager {
   bol?: number;
   inHand: 'niets' | 'telefoon' | 'koffie';
   gereedschap?: Gereedschap;
+}
+
+/** Een houding, met eventueel zitten terwijl iemand praat, belt of koffie drinkt. */
+export interface Personagehouding extends Houding {
+  zit?: boolean;
+  /** Waar de hand heen gaat bij drukken, pakken, weggooien, handen wassen en schoonmaken: een plek in de wereld. */
+  reik?: Plaats;
+  /** Beide handen vlak voor je, zoals op de toetsen van een piano. */
+  handen?: Handplekken;
+  /** Waar iemand zijn telefoon houdt om in te checken: vlak boven de lezer, in de wereld. Kan stilstaand en in het voorbijgaan. */
+  lezer?: Plaats;
+  /** Op de fiets, of met de fiets aan de hand. Wie rijdt, zit waar het zadel is; x en z tellen dan niet. */
+  fiets?: MetFiets;
+  /** Geef mee zolang iemand op een trap is of er vlak voor of achter: dan komen de voeten op de treden. */
+  trap?: Trap;
 }

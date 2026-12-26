@@ -2,6 +2,8 @@ import type { Bedienbaar, Navigatie, Plaats, Stand } from '../typen';
 
 /** Zo ver buiten je bereik bieden we iets al aan; je loopt er dan zelf even naartoe. */
 const RUIMER_M = 0.6;
+/** Twee poortjes naast elkaar hebben hun lezers even ver weg; dan telt voor welk van de twee je staat. */
+const NAAST_PLEK = 0.5;
 /** Wat achter je ligt, telt als zoveel meter verder weg. */
 const ACHTER_M = 0.8;
 /** Iets waar nu niets mee kan, komt pas als er verder niets is. */
@@ -10,6 +12,8 @@ const KAN_NIET_M = 1.5;
 const VASTHOUDEND_M = 0.35;
 const VERDIEPING_M = 2.4;
 const [ER_BIJ_M, OPZIJ_M, LIJST_M] = [0.35, 0.22, 7];
+/** Wat nu belangrijk is, zoals de kassa als je iets wilt betalen, krijgt voorrang en zie je van verder in de lijst. */
+const [VOORRANG_M, EERST_M] = [0.8, 25];
 const LANGSTE_LIJST = 40;
 
 export const plat = (a: Plaats, b: Plaats) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -39,26 +43,39 @@ export function kiesDing(dingen: readonly Bedienbaar[], ik: Stand, navigatie: Na
     const nuKan = kan(ding);
     if (!nuKan && !ding.reden?.()) return [];
     const voor = Math.cos(Math.atan2(plek.x - ik.x, ik.z - plek.z) - ik.hoek);
-    const score = ver + (1 - voor) * ACHTER_M + (nuKan ? 0 : KAN_NIET_M) - (ding.id === vorige ? VASTHOUDEND_M : 0);
+    const sta = ding.sta?.();
+    const naast = sta ? plat(ik, sta) * NAAST_PLEK : 0;
+    const score = ver + naast + (1 - voor) * ACHTER_M + (nuKan ? 0 : KAN_NIET_M) - (ding.eerst?.() ? VOORRANG_M : 0)
+      - (ding.id === vorige ? VASTHOUDEND_M : 0);
     return [{ ding, score }];
   });
   return kandidaten.sort((a, b) => a.score - b.score).find(({ ding }) => rechtErheen(ding, ik, navigatie))?.ding ?? null;
 }
 
-/** Alles om je heen waar je iets mee kunt, van dichtbij naar ver, en elke naam één keer. */
+/** Alles om je heen waar je iets mee kunt: eerst wat nu belangrijk is, dan van dichtbij naar ver, en elke naam één keer. */
 export function dingenRondom(dingen: readonly Bedienbaar[], ik: Plaats, behalve: string | null): Bedienbaar[] {
   const namen = new Set<string>();
   return dingen
-    .map((ding) => ({ ding, plek: ding.plek() }))
-    .filter(({ ding, plek }) => ding.id !== behalve && plat(ik, plek) < (ding.sta ? LIJST_M : ding.bereik) && zelfdeVerdieping(ik, plek))
-    .sort((a, b) => plat(ik, a.plek) - plat(ik, b.plek))
+    .map((ding) => ({ ding, ver: plat(ik, ding.plek()), eerst: ding.eerst?.() ?? false }))
+    .filter(({ ding, ver, eerst }) => ding.id !== behalve && ver < (ding.sta ? (eerst ? EERST_M : LIJST_M) : ding.bereik))
+    .filter(({ ding }) => zelfdeVerdieping(ik, ding.plek()))
+    .sort((a, b) => Number(b.eerst) - Number(a.eerst) || a.ver - b.ver)
     .filter(({ ding }) => !namen.has(ding.naam) && kan(ding) && Boolean(namen.add(ding.naam)))
     .slice(0, LANGSTE_LIJST)
     .map(({ ding }) => ding);
 }
 
+/** Waar je tikte: vanaf de camera in een richting, tot waar je de vloer raakt. */
+export interface Kijklijn {
+  oog: Plaats;
+  richting: Plaats;
+  tot: number;
+  /** Zit er geen muur tussen de camera en deze plek? */
+  zichtbaar: (plek: Plaats) => boolean;
+}
+
 /** Het ding waar je op tikte: vlak langs de kijklijn, en dichterbij dan `tot`, waar die lijn de vloer raakt. */
-export function getikt(dingen: readonly Bedienbaar[], ik: Plaats, oog: Plaats, richting: Plaats, tot: number): Bedienbaar | null {
+export function getikt(dingen: readonly Bedienbaar[], ik: Plaats, { oog, richting, tot, zichtbaar }: Kijklijn): Bedienbaar | null {
   let beste: { ding: Bedienbaar; naast: number } | null = null;
   for (const ding of dingen) {
     const plek = ding.plek();
@@ -67,7 +84,8 @@ export function getikt(dingen: readonly Bedienbaar[], ik: Plaats, oog: Plaats, r
     const langs = dx * richting.x + dy * richting.y + dz * richting.z;
     if (langs <= 0 || langs > tot) continue;
     const naast = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - langs * langs));
-    if (naast < OPZIJ_M && naast < (beste?.naast ?? Infinity) && (kan(ding) || ding.reden?.())) beste = { ding, naast };
+    if (naast >= Math.min(OPZIJ_M, beste?.naast ?? Infinity) || !zichtbaar(plek)) continue;
+    if (kan(ding) || ding.reden?.()) beste = { ding, naast };
   }
   return beste?.ding ?? null;
 }

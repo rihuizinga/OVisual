@@ -10,6 +10,8 @@ const [OP_M, NEER_M] = [2.2, 1.1];
 const MIDDEN = 0.05;
 const WAND = 1.2;
 const UITLOOP = 0.15;
+/** Smal rek boven de ramen, laag genoeg voor een dek van nog geen twee meter. */
+const REK = { boven: 1.62, diep: 0.2 };
 
 export interface Bakdeel {
   van: number;
@@ -53,7 +55,7 @@ function trappenhuis(uit: Treinplan, omtrek: Omtrek, begin: number, r: 1 | -1, b
   );
   uit.dwarswanden.push(
     { langs: bij(0), onder: deurtop, boven: top, links: -1.4, rechts: 1.4 },
-    { langs: bij(NEER_M), onder: BOVEN - DIKTE, boven: top, links: -1.4, rechts: MIDDEN },
+    { langs: bij(NEER_M), onder: BOVEN - DIKTE, boven: top, links: -1.4, rechts: MIDDEN, zwevend: true },
     { langs: bij(OP_M + 0.02), onder: ONDER, boven: BOVEN - 0.01, links: MIDDEN, rechts: 1.4 },
   );
   uit.dekken.push(
@@ -88,7 +90,7 @@ function hoogDek(uit: Treinplan, omtrek: Omtrek, deel: Bakdeel, hoog: Raam[], de
   uit.dekken.push({ van: a, tot: b, links: -1.4, rechts: 1.4, vloer, plafond, soort: 'zit' });
   uit.vloeren.push({ soort: 'gang', van: a, tot: b, links: -GANG, rechts: GANG, begin: vloer, eind: vloer });
   vulVak(uit, omtrek, {
-    van: a + 0.35, tot: b - 0.35, vloer, plafond, ramen: hoog, bagage: false, klasse: (langs) => deel.klasse(langs, 'boven'),
+    van: a + 0.35, tot: b - 0.35, vloer, plafond, ramen: hoog, bagage: false, klasse: (langs) => deel.klasse(langs, 'boven'), rek: REK,
   }, soort);
 }
 
@@ -114,7 +116,8 @@ export function bouwDubbeldek(uit: Treinplan, omtrek: Omtrek, deel: Bakdeel, deu
     const vrij = 0.85;
     const zitramen = ramen.filter((raam) => raam.van > van + vrij - 0.3 && raam.tot < tot - vrij + 0.3);
     vulVak(uit, omtrek, {
-      van: van + vrij, tot: tot - vrij, vloer, plafond, ramen: zitramen, bagage: false, klasse: (langs) => deel.klasse(langs, dek),
+      van: van + vrij, tot: tot - vrij, vloer, plafond, ramen: zitramen, bagage: false, rek: REK,
+      klasse: (langs) => deel.klasse(langs, dek),
     }, soort);
   }
 }

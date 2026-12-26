@@ -60,8 +60,8 @@ export default [
     rug: ['neutraal',
       'Een rug. Zeshonderd kilometer lang één rug. Ik ken elk pluisje van die trui. Zou jij blind achter iemand aan durven?', {
      'Hangt van de rug af.': 'eindrug', 'Nooit, ik wil sturen.': 'eindruil' }],
-    route: ['neutraal', 'Langs de kust naar boven, en dan over de Afsluitdijk terug.',
-      'Tweeëndertig kilometer rechtdoor met wind tegen. Daar leer je elkaar kennen.', {
+    route: ['neutraal',
+      'Langs de kust naar boven, en dan over een dijk terug. Eindeloos rechtdoor met wind tegen. Daar leer je elkaar kennen.', {
      'Wat zeg je dan tegen elkaar?': 'dijk',
       'Dat klinkt als straf.': ['dijk', 'Voor de knieën wel. Voor de rest is het best fijn, zo achter iemand.'] }],
     trapte: ['blij',
@@ -99,20 +99,17 @@ export default [
     waarom: ['neutraal', 'Alle andere mensen zijn onderweg naar iets.',
       'Op een eindpunt zijn alleen mensen die er echt moeten zijn. Dat voelt anders. Rustiger.', {
      'Waar bijvoorbeeld?': 'waar', 'En jij, moet jij er zijn?': 'moet' }],
-    waar: ['blij', 'Den Helder. Enkhuizen, daar loopt het spoor zowat het water in.',
-      'Vlissingen, daar kun je vanaf het perron de zee ruiken. Welke zou jij nemen?', {
-     'Enkhuizen.': 'enk', 'Vlissingen.': 'vlis', 'Den Helder.': 'held' }],
+    waar: ['blij', 'Ik heb er drie waar ik steeds weer heen ga.',
+      'Eén bij een haven, één waar je de zee ruikt en één waar het altijd waait. Welke wil jij?', {
+     'De haven.': 'enk', 'De zee.': 'vlis', 'De wind.': 'held' }],
     endan: ['neutraal', 'Dan loop ik naar het stootblok. Ik leg er even mijn hand op. En dan zoek ik koffie.', {
      'Je hand op het stootblok?': 'moet', 'Welk eindpunt is je favoriet?': 'waar' }],
-    enk: ['blij', 'Mooie keus. Je loopt eruit en er liggen schepen, meteen, alsof je kunt overstappen.',
-      'Vroeger was dat ook zo: de boot naar Stavoren sloot aan op de trein.', {
+    enk: ['blij', 'Mooie keus. Je loopt het station uit en er liggen schepen. Ik denk altijd dat ze op mij staan te wachten.', {
      'Dat wil ik doen.': 'eindboot',
-      'De boot als overstap. Prachtig.': ['eindenk', 'Ja, hè? Je loopt over een kade in plaats van een perron. Zelfde haast.'] }],
-    vlis: ['blij', 'De grote zeeschepen komen daar zo dicht langs de boulevard dat je de mensen aan boord kunt zien.',
-      'Ik heb eens gezwaaid naar een kok.', {
+      'Alsof je kunt overstappen.': ['eindenk', 'Ja, hè? Je loopt over een kade in plaats van een perron. Zelfde haast.'] }],
+    vlis: ['blij', 'Ik zat daar op een bankje en er kwam een schip langs, zo groot als mijn straat. Toen heb ik gezwaaid naar een kok.', {
      'Zwaaide hij terug?': 'eindkok', 'Waar ging hij naartoe?': ['eindkok', 'Dat riep ik ook. Hij riep iets terug met een A.'] }],
-    held: ['neutraal',
-      'Voor de rauwe wind. En als je dan nog verder wilt, is er de boot naar Texel. Maar dat vind ik een beetje valsspelen.', {
+    held: ['neutraal', 'Voor de rauwe wind. En als je dan nog verder wilt, neem je een boot. Maar dat vind ik een beetje valsspelen.', {
      'Omdat het dan niet het eind is?': 'moet', 'Ik zou de boot nemen.': 'eindtexel' }],
     moet: ['neutraal', 'Goede vraag. Ik was lang iemand die nergens aankwam.',
       'Banen, huizen, steeds halverwege weg. Dit is begonnen als oefening, denk ik.', {
@@ -121,16 +118,17 @@ export default [
     aankomen: ['blij', 'Ik woon nu zes jaar in hetzelfde huis. Er is een plant die ik nog ken van toen hij klein was.', {
      'Dan ben je er dus.': 'eindblij', 'Hoe heet de plant?': 'eindplant' }],
     eindenk: ['blij', 'Neem het laatste stuk een plek aan het raam. Het maakt eigenlijk niet uit welke kant, het wordt vanzelf water.',
-      { weerzien: 'Al in Enkhuizen geweest? Leg je hand even op het stootblok. Niemand kijkt.' }],
-    eindkok: ['blij', 'Hij zwaaide met een pollepel. Hij ging naar Antwerpen, en daarna wie weet. Ik ging naar de snackbar.',
-      { weerzien: 'Ik was weer in Vlissingen. Geen kok. Wel een loods die op zijn dooie gemak een boterham zat te eten.' }],
+      { weerzien: 'Al bij de haven geweest? Leg je hand even op het stootblok. Niemand kijkt.' }],
+    eindkok: ['blij',
+      'Hij zwaaide met een pollepel. Hij ging naar Amerika, of naar achteren. Dat verstond ik niet. Ik ging naar de snackbar.',
+      { weerzien: 'Ik was weer bij de zee. Geen kok. Wel een man in een heel klein bootje die op zijn dooie gemak een boterham at.' }],
     eindtexel: ['blij', 'Ja. Jij bent er zo een. Doe de schapen de groeten.',
       { weerzien: 'En, heb je de boot genomen? Dat dacht ik wel. Jij houdt niet van een eind.' }],
     eindplant: ['blij', 'Hij heet Halte. Nee, ik bedenk het nu pas. Maar zo heet hij vanaf vandaag.',
       { weerzien: 'Halte doet het goed. Hij heeft een nieuw blad. En ik heb mijn huurcontract verlengd.' }],
     eindboot: ['blij',
       'Dan nog een geheim: ga als het grijs is. Dan heb je het dek voor jezelf, en lijkt het of je ergens heel ver heen gaat.',
-      { weerzien: 'Ik was weer op die boot. Tachtig minuten grijs, met een krentenbol. Ik heb heel aandachtig naar niks gekeken.' }],
+      { weerzien: 'Ik was weer op die boot. Uren grijs, met een krentenbol. Ik heb heel aandachtig naar niks gekeken.' }],
     eindblij: ['neutraal', 'Ik ben er dus. … Dat zeg jij zo, op een perron. Dan moet ik dat thuis eens gaan zeggen, tegen die plant.',
       { weerzien: 'Ik heb het gezegd tegen de plant. Hij kreeg een nieuwe pot. Dat is bij mij: ik blijf.' }],
   }),
@@ -177,11 +175,12 @@ export default [
      'Waarvoor?': 'wad',
       'Klinkt als een geheim genootschap.': ['wad',
         'Met modder. Wij groeten elkaar aan de kuiten. Je kunt zo van de kust naar een eiland lopen.'] }],
-    wad: ['neutraal', 'Wadlopen. Als het eb is, loop je van Friesland of Groningen zo naar een eiland.',
-      'Over de bodem van de zee. Altijd met een gids, dat zeg ik er meteen bij.', {
+    wad: ['neutraal',
+      'Wadlopen. Als het eb is, loop ik met een groep van de dijk naar een eiland. Over de bodem van de zee. Doe het nooit zonder gids.', {
      'Waarom met een gids?': 'gids', 'Hoe voelt dat, over de zeebodem?': 'slik' }],
-    gids: ['neutraal', 'Omdat het water niet van voren terugkomt. Het komt door de geulen, achter je langs.',
-      'Je merkt niks en dan sta je op een eilandje dat steeds kleiner wordt.', { 'Ben jij gids?': 'jijgids', 'Oké. Met gids.': 'slik' }],
+    gids: ['neutraal', 'Omdat je het water niet altijd ziet komen.',
+      'Mijn eerste keer kwam het achter ons langs, heel stil. Ik keek alleen maar naar voren.', {
+     'Ben jij gids?': 'jijgids', 'Oké. Met gids.': 'slik' }],
     slik: ['neutraal', 'Eerst is het pudding, tot je knieën. En dan ineens hard zand, met ribbels, en in de verte ligt een streep.',
       'Dat is dan je bestemming, een streep.', {
      'En hoelang loop je?': 'lang',

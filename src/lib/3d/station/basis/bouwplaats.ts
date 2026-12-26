@@ -15,6 +15,8 @@ export type Laag = 'boven' | 'onder';
 export interface Beweger {
   laag: Laag;
   groep?: THREE.Object3D;
+  /** Gaat ook door als deze laag niet te zien is, zoals een lift met reizigers erin. */
+  altijd?: boolean;
   ververs: (sec: number, ik: { x: number; y: number; z: number }) => void;
 }
 

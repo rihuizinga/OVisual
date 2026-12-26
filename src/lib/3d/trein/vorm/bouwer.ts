@@ -25,15 +25,31 @@ export class Bouwer {
   private readonly metAlfa: boolean;
   /** Verschuiving van het treindeel binnen de hele trein. */
   begin = 0;
-  /** Hoe de volgende vlakken met een deur meebewegen: opzij van de trein, naar buiten, en welke kant. */
+  /** Zoveel deuren hebben de treindelen hiervoor samen. */
+  eersteDeur = 0;
+  /** Hoe de volgende vlakken met een deur meebewegen: langs de trein, naar buiten, en welke deur (zie `bijDeur`). */
   beweeg: readonly [number, number, number] = [0, 0, 0];
+
+  /** Deel van de textuur voor de volgende vlakken: links, onder, rechts, boven. */
+  uitsnede: readonly [number, number, number, number] = [0, 0, 1, 1];
+
+  /** Zoveel punten staan erin. */
+  get aantal(): number {
+    return this.posities.length / 3;
+  }
+
+  /** Kant en nummer van een deur in één getal, voor het derde getal van `beweeg`. */
+  bijDeur(nummer: number, kant: number): number {
+    return kant * (1 + this.eersteDeur + nummer);
+  }
 
   constructor(metAlfa = false) {
     this.metAlfa = metAlfa;
   }
 
-  /** Vierhoek; `a`-`b` en `d`-`c` lopen langs de trein. */
-  vlak(a: Punt3, b: Punt3, c: Punt3, d: Punt3, tint: Kleur) {
+  /** Vierhoek; `a`-`b` en `d`-`c` lopen langs de trein. Met `tint2` verloopt de kleur naar de kant van `d`-`c`. */
+  vlak(a: Punt3, b: Punt3, c: Punt3, d: Punt3, tint: Kleur, tint2 = tint) {
+    const [u0, v0, u1, v1] = this.uitsnede;
     const stukken = Math.max(1, Math.ceil(Math.abs(b[0] - a[0]) / STUK_M));
     const min = (p: Punt3, q: Punt3) => new THREE.Vector3(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
     const n = min(b, a).cross(min(d, a)).normalize();
@@ -43,9 +59,10 @@ export class Bouwer {
       for (const [punt, w] of [[tussen(a, b, t), 0], [tussen(d, c, t), 1]] as const) {
         this.posities.push(punt[0] + this.begin, punt[1], punt[2]);
         this.normalen.push(n.x, n.y, n.z);
-        this.kleuren.push(tint[0], tint[1], tint[2]);
-        if (this.metAlfa) this.kleuren.push(tint[3] ?? 1);
-        this.uv.push(t, w);
+        const verf = w ? tint2 : tint;
+        this.kleuren.push(verf[0], verf[1], verf[2]);
+        if (this.metAlfa) this.kleuren.push(verf[3] ?? 1);
+        this.uv.push(u0 + (u1 - u0) * t, v0 + (v1 - v0) * w);
         this.bewegingen.push(...this.beweeg);
       }
       if (i < stukken) this.index.push(eerste, eerste + 2, eerste + 1, eerste + 2, eerste + 3, eerste + 1);
@@ -63,12 +80,21 @@ export class Bouwer {
     this.vlak([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], tint);
   }
 
-  /** Staande buis, als zeskant. */
+  /** Buis van `a` naar `b`, als zeskant. */
+  buis(a: Punt3, b: Punt3, tint: Kleur, straal = 0.018) {
+    const as = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize();
+    const u = new THREE.Vector3(0, 0, 1);
+    if (Math.abs(as.z) > 0.9) u.set(0, 1, 0);
+    const v = u.clone().cross(as).normalize();
+    const rand = ([langs, hoogte, opzij]: Punt3, k: number): Punt3 => {
+      const [p, q] = [Math.cos((k * Math.PI) / 3) * straal, Math.sin((k * Math.PI) / 3) * straal];
+      return [langs + u.x * p + v.x * q, hoogte + u.y * p + v.y * q, opzij + u.z * p + v.z * q];
+    };
+    for (let i = 0; i < 6; i++) this.vlak(rand(a, i), rand(b, i), rand(b, i + 1), rand(a, i + 1), tint);
+  }
+
   paal(langs: number, opzij: number, van: number, tot: number, tint: Kleur, straal = 0.018) {
-    for (let i = 0; i < 6; i++) {
-      const [p, q] = [i, i + 1].map((k) => [langs + Math.cos((k * Math.PI) / 3) * straal, opzij + Math.sin((k * Math.PI) / 3) * straal]);
-      this.vlak([p![0]!, tot, p![1]!], [q![0]!, tot, q![1]!], [q![0]!, van, q![1]!], [p![0]!, van, p![1]!], tint);
-    }
+    this.buis([langs, van, opzij], [langs, tot, opzij], tint, straal);
   }
 
   /** Neemt een los gemaakte vorm over in één kleur. */

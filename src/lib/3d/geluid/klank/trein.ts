@@ -72,24 +72,27 @@ export function rempiep(rate: number): Golf {
   }), rate, 0.4), rate), 0.055);
 }
 
-/** Waarschuwing dat de deuren dichtgaan; eigen toon en ritme. */
+/** Zo lang knippert het licht en zo lang bewegen de deuren; gelijk aan `trein/deurdienst.ts`. */
+export const [WAARSCHUW_S, DEUR_S] = [1.8, 2.6];
+
+/** Waarschuwing dat de deuren dichtgaan; eigen toon en ritme, precies zo lang als het licht knippert. */
 export function deurpiep(rate: number): Golf {
-  const [PAS_S, AAN_S, KEER] = [0.3, 0.13, 7];
-  return opPiek(maakGolf(PAS_S * KEER, rate, (t) => {
+  const [PAS_S, AAN_S] = [0.3, 0.13];
+  return opPiek(maakGolf(WAARSCHUW_S, rate, (t) => {
     const u = t % PAS_S;
     return (sinus(1050, t) + 0.2 * sinus(2100, t)) * zacht(0, 0.008, u) * zacht(AAN_S, AAN_S - 0.03, u);
   }), rate, 0.3);
 }
 
-/** Schuivende deur: eerst lucht uit het slot. Open eindigt zacht, dicht met een doffe klap. */
-export function schuifdeur(rate: number, dicht: boolean): Golf {
-  const SEC = 1.7;
-  const ruis = witteRuis(maakToeval(dicht ? 107 : 106));
-  const [zoef, rail, klap] = [band(1100, rate, 0.7), band(320, rate, 1), band(120, rate, 1.2)];
-  const eind = SEC - 0.35;
-  return opPiek(maakGolf(SEC, rate, (t) => {
-    const beweging = zacht(0, 0.25, t) * zacht(eind, eind - 0.3, t);
-    const u = t - eind;
+/** Schuivende deur: eerst lucht uit het slot. Open eindigt zacht, dicht met een doffe klap op het moment dat hij raakt. */
+export function schuifdeur(rate: number, dicht: boolean, zaad = 0): Golf {
+  const toeval = maakToeval((dicht ? 107 : 106) + zaad * 13);
+  const ruis = witteRuis(toeval);
+  const kleur = 0.92 + toeval() * 0.16;
+  const [zoef, rail, klap] = [band(1100 * kleur, rate, 0.7), band(320 * kleur, rate, 1), band(120, rate, 1.2)];
+  return opPiek(maakGolf(DEUR_S + 0.4, rate, (t) => {
+    const beweging = zacht(0, 0.35, t) * zacht(DEUR_S, DEUR_S - 0.4, t) * (0.9 + 0.1 * sinus(5.3 * kleur, t));
+    const u = t - DEUR_S;
     const lucht = zoef(ruis()) * Math.exp(-t / 0.09) * zacht(0, 0.01, t) * 0.5;
     const stoot = u > 0 ? klap(ruis()) * Math.exp(-u / 0.04) * (dicht ? 3.4 : 1.1) : 0;
     return lucht + (rail(ruis()) * 0.5 + zoef(ruis()) * 0.14) * beweging + stoot;

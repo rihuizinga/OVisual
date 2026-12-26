@@ -174,7 +174,7 @@ export default [
     rook: ['blij', 'Heerlijk toch? Er zouden kaarsen van moeten zijn. Ik ben vrijwilliger bij een stoomtrein, elk vrij weekend.', {
      'Wat doe je daar precies?': 'stoom', 'Wat vindt je vriendin ervan?': 'vriendin' }],
     stoom: ['neutraal',
-      "Leerling-stoker. Dan sta je om vijf uur 's ochtends een vuur te maken in een ding van tachtig ton, want water koken duurt uren.", {
+      "Leerling-stoker. Dan sta je om vijf uur 's ochtends een vuur te maken in een ding zo groot als een huis. En dan maar wachten.", {
      'Uren? Voordat je kunt rijden?': 'uren', 'Waarom doe je dat jezelf aan?': 'waarom' }],
     uren: ['neutraal', "Ja, je kunt zo'n ketel niet haasten. Als je hem te snel opstookt, gaat het metaal werken.",
       'Dus je wacht, en je bakt een ei op de schop.', { 'Op de schop?!': 'ei', 'Dat wachten lijkt me het mooiste.': 'waarom' }],

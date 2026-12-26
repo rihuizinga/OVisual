@@ -1,19 +1,27 @@
-import { lazy } from 'react';
+import { useEffect } from 'react';
 import { InstaphulpScherm } from '@/features/instaphulp';
 import { ReisadviesScherm } from '@/features/reisadvies';
 import { ReisdetailsScherm } from '@/features/reisdetails';
 import { WijzerScherm } from '@/features/wijzer';
 import type { Etappe, Reis, Zoekvraag } from '@/services/ov/types';
 import type { Overstap } from '@/services/ov/useLooproute';
+import { laadLater } from './laadLater';
 import { overstapTussen, treinIn3d, type TreinInStation } from './treinIn3d';
 
 // De kaart- en 3D-bibliotheken zijn groot en pas nodig als iemand zo'n scherm opent.
-const LivekaartScherm = lazy(() => import('@/features/livekaart').then((m) => ({ default: m.LivekaartScherm })));
-const MeerijdenScherm = lazy(() => import('@/features/meerijden').then((m) => ({ default: m.MeerijdenScherm })));
-const Station3dScherm = lazy(() => import('@/features/station3d').then((m) => ({ default: m.Station3dScherm })));
-const VliegenScherm = lazy(() => import('@/features/vliegen').then((m) => ({ default: m.VliegenScherm })));
-const WereldScherm = lazy(() => import('@/features/wereld').then((m) => ({ default: m.WereldScherm })));
-const PlattegrondScherm = lazy(() => import('@/features/plattegrond').then((m) => ({ default: m.PlattegrondScherm })));
+const LivekaartScherm = laadLater(() => import('@/features/livekaart').then((m) => m.LivekaartScherm));
+const MeerijdenScherm = laadLater(() => import('@/features/meerijden').then((m) => m.MeerijdenScherm));
+const Station3dScherm = laadLater(() => import('@/features/station3d').then((m) => m.Station3dScherm));
+const VliegenScherm = laadLater(() => import('@/features/vliegen').then((m) => m.VliegenScherm));
+const WereldScherm = laadLater(() => import('@/features/wereld').then((m) => m.WereldScherm));
+const PlattegrondScherm = laadLater(() => import('@/features/plattegrond').then((m) => m.PlattegrondScherm));
+
+/** Onderweg valt het bereik weg. Zet daarom klaar wat bij je reis hoort; kaarten eerst, die zijn klein. */
+async function zetSchermenKlaar() {
+  await Promise.all([PlattegrondScherm.alvast(), LivekaartScherm.alvast()]);
+  await Station3dScherm.alvast();
+  await MeerijdenScherm.alvast();
+}
 
 interface Station {
   id: string;
@@ -24,7 +32,7 @@ export type Scherm =
   | { soort: 'vliegen' }
   | { soort: 'wereld'; station: Station }
   | { soort: 'advies'; zoekvraag: Zoekvraag }
-  | { soort: 'details'; zoekvraag: Zoekvraag; reis: Reis }
+  | { soort: 'details'; zoekvraag: Zoekvraag; reis: Reis; moment: number }
   | { soort: 'instaphulp'; etappe: Etappe; zonderTrappen: boolean }
   | { soort: 'livekaart'; etappes: Etappe[]; gevolgd: Etappe }
   | { soort: 'meerijden'; etappe: Etappe }
@@ -34,6 +42,8 @@ export type Scherm =
 
 interface Navigatie {
   open: (scherm: Scherm) => void;
+  /** Zelfde scherm met nieuwere gegevens, zodat die er ook na herladen nog zijn. */
+  werkBij: (scherm: Scherm) => void;
   terug: () => void;
 }
 
@@ -41,11 +51,15 @@ interface Props<Soort extends Scherm['soort']> extends Navigatie {
   scherm: Extract<Scherm, { soort: Soort }>;
 }
 
-function Details({ scherm: { reis, zoekvraag }, open, terug }: Props<'details'>) {
+function Details({ scherm, open, werkBij, terug }: Props<'details'>) {
+  const { reis, zoekvraag, moment } = scherm;
   const { zonderTrappen } = zoekvraag.opties;
+  useEffect(() => void zetSchermenKlaar(), []);
   return (
     <ReisdetailsScherm
       reis={reis}
+      moment={moment}
+      onVers={(vers) => werkBij({ ...scherm, ...vers })}
       zoekvraag={zoekvraag}
       onTerug={terug}
       onInstaphulp={(etappe) => open({ soort: 'instaphulp', etappe, zonderTrappen })}
@@ -68,14 +82,14 @@ function Details({ scherm: { reis, zoekvraag }, open, terug }: Props<'details'>)
 }
 
 /** Kiest het scherm en verbindt het met de schermen waar je vandaar heen kunt. */
-export function SchermInhoud({ scherm, open, terug }: Navigatie & { scherm: Scherm }) {
+export function SchermInhoud({ scherm, open, werkBij, terug }: Navigatie & { scherm: Scherm }) {
   switch (scherm.soort) {
     case 'advies': {
       const { zoekvraag } = scherm;
-      return <ReisadviesScherm zoekvraag={zoekvraag} onTerug={terug} onKies={(reis) => open({ soort: 'details', zoekvraag, reis })} />;
+      return <ReisadviesScherm zoekvraag={zoekvraag} onTerug={terug} onKies={(keuze) => open({ soort: 'details', zoekvraag, ...keuze })} />;
     }
     case 'details':
-      return <Details scherm={scherm} open={open} terug={terug} />;
+      return <Details scherm={scherm} open={open} werkBij={werkBij} terug={terug} />;
     case 'instaphulp':
       return <InstaphulpScherm etappe={scherm.etappe} zonderTrappen={scherm.zonderTrappen} onTerug={terug} />;
     case 'livekaart':

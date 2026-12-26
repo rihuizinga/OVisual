@@ -101,6 +101,29 @@ test('elke lift stopt op straat, op de tussenverdieping en op het perron', () =>
   }
 });
 
+test('de lift rijdt door voor wie wacht, ook als de speler ver weg is of voor een andere deur staat', () => {
+  const [lift] = station.liften;
+  const deur = plekken('lift').find(({ id }) => id === `lift-${lift!.id}-boven`)!;
+  for (const speler of [{ x: 400, y: 0, z: 400 }, deur]) {
+    for (const niveau of [0, 2]) {
+      lift!.roep(niveau);
+      let t = 0;
+      for (; t < 60 && !lift!.open(niveau); t += 0.1) station.ververs(0.1, speler);
+      expect(lift!.open(niveau), `niveau ${niveau}`).toBe(true);
+    }
+  }
+});
+
+test('opruimen laat geleende materialen van het spoor heel', () => {
+  const grind = new THREE.MeshStandardMaterial({ map: new THREE.Texture() });
+  const geleend = new Proxy({ grind }, { get: (doel, naam) => (naam === 'grind' ? doel.grind : stof()) });
+  const weg: string[] = [];
+  grind.addEventListener('dispose', () => weg.push('materiaal'));
+  grind.map!.addEventListener('dispose', () => weg.push('textuur'));
+  bouwStationswereld(kaart as unknown as Plattegrond, 'DT', { spoorstof: geleend as unknown as typeof spoorstof })!.opruimen();
+  expect(weg).toEqual([]);
+});
+
 test('alles op een perron staat minstens anderhalve meter van de rand', () => {
   const meubels = station.hindernissen.filter(({ van, tot }) => van > -9.1 && van < -8.5 && tot < -5.5);
   let geteld = 0;

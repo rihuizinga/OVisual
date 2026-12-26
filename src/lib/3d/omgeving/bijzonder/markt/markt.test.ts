@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { expect, test } from 'vitest';
+import * as gevels from './gevels';
 import * as kerk from './kerk';
 import { bouwHugo } from './kerk/hugo';
 import { maakMarkt } from '.';
@@ -9,7 +10,7 @@ import { maakMetselaar } from './vorm/metselaar';
 
 const stand = () => ({ lampen: { value: 0 }, vrij: { value: 0 } });
 
-function bouw({ STAPPEN }: typeof kerk | typeof stadhuis, fijn: boolean) {
+function bouw({ STAPPEN }: typeof kerk | typeof stadhuis | typeof gevels, fijn: boolean) {
   const m = maakMetselaar();
   for (const stap of STAPPEN) stap(m, fijn);
   return m;
@@ -33,7 +34,8 @@ function binnenstebuiten(vorm: THREE.BufferGeometry): number {
   return fout;
 }
 
-test.each([['stadhuis', stadhuis], ['kerk', kerk]] as const)('%s staat nergens binnenstebuiten, van ver en van dichtbij', (_, gebouw) => {
+const GEBOUWEN = [['stadhuis', stadhuis], ['kerk', kerk], ['gevels', gevels]] as const;
+test.each(GEBOUWEN)('%s staat nergens binnenstebuiten, van ver en van dichtbij', (_, gebouw) => {
   for (const fijn of [false, true]) expect(binnenstebuiten(bouw(gebouw, fijn).klaar())).toBe(0);
 });
 
@@ -48,7 +50,7 @@ test('de hoogten kloppen met de meting', () => {
 });
 
 test('samen blijven ze klein genoeg voor een telefoon', () => {
-  const bytes = (fijn: boolean) => [kerk, stadhuis].reduce((som, gebouw) => {
+  const bytes = (fijn: boolean) => [kerk, stadhuis, gevels].reduce((som, gebouw) => {
     const vorm = bouw(gebouw, fijn).klaar();
     const rijen = [...Object.values(vorm.attributes), vorm.index!] as THREE.BufferAttribute[];
     return som + rijen.reduce((deel, { array }) => deel + array.byteLength, 0);
@@ -68,18 +70,18 @@ test('de fijne versie komt dichtbij en gaat ver weg weer weg', () => {
   const markt = maakMarkt(stand());
   const groep = markt.verplaats(stadhuis.PLEK)!;
   const vormen = () => groep.children.map(({ children }) => children.length);
-  expect(vormen()).toEqual([1, 1]);
+  expect(vormen()).toEqual([1, 1, 1, 0]);
   markt.ververs({ x: 900, z: 0 });
-  expect(vormen()).toEqual([1, 1]);
+  expect(vormen()).toEqual([1, 1, 1, 0]);
   for (let i = 0; i < 400 && markt.ververs({ x: 40, z: 0 }); i++);
-  expect(vormen()).toEqual([2, 2]);
+  expect(vormen()).toEqual([2, 2, 2, 2]);
   markt.ververs({ x: 900, z: 0 });
-  expect(vormen()).toEqual([1, 1]);
+  expect(vormen()).toEqual([1, 1, 1, 0]);
   expect(markt.verplaats({ lat: 52.37, lng: 4.9 })).toBeNull();
 });
 
 test('elke stap is klein, zodat het beeld niet hapert terwijl je dichterbij komt', () => {
-  for (const { STAPPEN } of [kerk, stadhuis]) {
+  for (const { STAPPEN } of [kerk, stadhuis, gevels]) {
     const m = maakMetselaar();
     for (const stap of STAPPEN) {
       const eerst = m.driehoeken();

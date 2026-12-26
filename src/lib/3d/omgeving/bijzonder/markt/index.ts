@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import type { Coordinaat } from '@/services/ov/types';
 import { afstandKm } from '@/lib/afstand';
-import { maakProjectie } from '../../../spoor/wereld';
 import type { Gevelstand } from '../../pand/materiaal';
+import * as gevels from './gevels';
 import * as kerk from './kerk';
 import { maakMarktmateriaal } from './materiaal';
+import { maakStandplaats, type Standplaats, type Werkstuk } from './neerzetten';
 import * as stadhuis from './stadhuis';
+import { maakTerras } from './terras';
 import { maakMetselaar, type Metselaar } from './vorm/metselaar';
 
 /** Verder dan dit staat er niets: dan ligt de stad achter de horizon. */
@@ -16,46 +18,31 @@ const WEG_M = 290;
 /** Zoveel tijd per beeld mag het bouwen kosten. */
 const TIJD_MS = 3;
 
-interface Gebouw {
-  PLEK: Coordinaat;
-  KIJKT_NAAR: number;
+interface Gebouw extends Standplaats {
   STAPPEN: readonly ((m: Metselaar, fijn: boolean) => void)[];
 }
 
 /** Eén gebouw: van ver een eenvoudige vorm, van dichtbij een fijne die in stukjes ontstaat. */
-function maakBouwwerk({ PLEK, KIJKT_NAAR, STAPPEN }: Gebouw, materiaal: THREE.Material) {
-  const groep = new THREE.Group();
-  const ver = maakMetselaar();
-  for (const stap of STAPPEN) stap(ver, false);
-  const eenvoudig = zetNeer(ver);
+function maakBouwwerk({ STAPPEN, ...plaats }: Gebouw, materiaal: THREE.Material): Werkstuk {
+  const { groep, zet, ver, voegToe } = maakStandplaats(plaats);
+  const zetNeer = (m: Metselaar) => voegToe(new THREE.Mesh(m.klaar(), materiaal));
+  const grof = maakMetselaar();
+  for (const stap of STAPPEN) stap(grof, false);
+  const eenvoudig = zetNeer(grof);
   let fijn: THREE.Mesh | null = null;
   let bezig: { m: Metselaar; stap: number } | null = null;
-  function zetNeer(m: Metselaar) {
-    const vorm = new THREE.Mesh(m.klaar(), materiaal);
-    vorm.castShadow = vorm.receiveShadow = true;
-    groep.add(vorm);
-    // De tegelbibliotheek geeft een nieuwe plek niet vanzelf door aan wat er later bij komt.
-    vorm.updateWorldMatrix(true, false);
-    return vorm;
-  }
   function ruimFijnOp() {
     fijn?.removeFromParent();
     fijn?.geometry.dispose();
     fijn = bezig = null;
     eenvoudig.visible = true;
   }
-  groep.rotation.y = Math.PI - THREE.MathUtils.degToRad(KIJKT_NAAR);
   return {
-    groep,
-    zet(midden: Coordinaat) {
-      const [x, z] = maakProjectie(midden)([PLEK.lat, PLEK.lng]);
-      groep.position.set(x, 0, z);
-    },
-    /** Geeft terug of er nog iets te bouwen is. */
-    ververs({ x, z }: { x: number; z: number }, tot: number): boolean {
-      const ver = Math.hypot(groep.position.x - x, groep.position.z - z);
-      if (ver > WEG_M && (fijn || bezig)) ruimFijnOp();
-      if (fijn || (ver > FIJN_M && !bezig)) return false;
+    groep, zet,
+    ververs(camera, tot) {
+      const afstand = ver(camera);
+      if (afstand > WEG_M && (fijn || bezig)) ruimFijnOp();
+      if (fijn || (afstand > FIJN_M && !bezig)) return false;
       bezig ??= { m: maakMetselaar(), stap: 0 };
       while (bezig.stap < STAPPEN.length && performance.now() < tot) STAPPEN[bezig.stap++]!(bezig.m, true);
       if (bezig.stap < STAPPEN.length || performance.now() >= tot) return true;
@@ -72,9 +59,9 @@ function maakBouwwerk({ PLEK, KIJKT_NAAR, STAPPEN }: Gebouw, materiaal: THREE.Ma
   };
 }
 
-/** Stadhuis en Nieuwe Kerk op de Markt in Delft; ze bestaan alleen als je in de buurt bent. */
+/** Stadhuis, Nieuwe Kerk en terrassen op de Markt in Delft; ze bestaan alleen als je in de buurt bent. */
 export function maakMarkt(stand: Gevelstand) {
-  let geheel: { groep: THREE.Group; steen: ReturnType<typeof maakMarktmateriaal>; werken: ReturnType<typeof maakBouwwerk>[] } | null = null;
+  let geheel: { groep: THREE.Group; steen: ReturnType<typeof maakMarktmateriaal>; werken: Werkstuk[] } | null = null;
   function opruimen() {
     geheel?.werken.forEach((werk) => werk.opruimen());
     geheel?.steen.opruimen();
@@ -84,7 +71,7 @@ export function maakMarkt(stand: Gevelstand) {
   function bouw() {
     const steen = maakMarktmateriaal(stand);
     const groep = new THREE.Group();
-    const werken = [stadhuis, kerk].map((gebouw) => maakBouwwerk(gebouw, steen.materiaal));
+    const werken = [...[stadhuis, kerk, gevels].map((gebouw) => maakBouwwerk(gebouw, steen.materiaal)), maakTerras(steen.materiaal)];
     for (const werk of werken) groep.add(werk.groep);
     return { groep, steen, werken };
   }
@@ -106,7 +93,7 @@ export function maakMarkt(stand: Gevelstand) {
       geheel.steen.zetTijd(nu);
       const tot = performance.now() + TIJD_MS;
       let meer = false;
-      for (const werk of geheel.werken) meer = werk.ververs(camera, tot) || meer;
+      for (const werk of geheel.werken) meer = werk.ververs(camera, tot, nu) || meer;
       return meer;
     },
   };

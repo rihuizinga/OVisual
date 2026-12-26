@@ -91,9 +91,17 @@ straat.opruimen();
 | Bouwtijd 1618-1620, Hendrick de Keyser, beeld van Vrouwe Justitia, rode luiken | <https://en.wikipedia.org/wiki/Delft_City_Hall> (via een zoekmachine gelezen) |
 | Standbeeld van Hugo de Groot: brons, Frans Stracké, 1886, sinds 2004 dichter bij de kerk | <https://delft.kunstwacht.nl/kunstwerken/pdf/359-hugo-de-groot> (via een zoekmachine gelezen) |
 | Plek van het standbeeld (BGT); ruim vijf meter hoog met een lage trede eromheen (AHN) | Gemeten |
+| Luifels en vakken met tafels aan de noordkant | Gemeten in de luchtfoto van PDOK (8 cm) |
+| Breedte van elk huis (BAG), hoogte van goot en top aan het plein (AHN) | Gemeten |
+| Waar een winkel of horeca zit | Gebruiksdoel in de BAG (`winkelfunctie`, `bijeenkomstfunctie`) |
+| Trap-, klok- of tuitgevel, gevelkleuren, meubels, parasols, plantenbakken, plek en grootte van de kerstboom | Geschat |
 | Verdeling over sokkel en beeld, houding, beelden op het stadhuis, wapens, schelpen, krullen en maaswerk | Geschat |
 | Maat en indeling van ramen, deuren, nissen, balkon en topstuk; alle kleuren | Geschat, naar een beschrijving van foto's van de eigenaar |
 
+- `gevels/huizen.ts` heeft de maten van alle huizen; `dt.ts` geeft de gewone gebouwen dezelfde kleur. Er staan bewust geen zaaknamen.
+- Van november tot en met maart staan er minder tafels en zijn de parasols dicht. De kerstboom staat er van 6 december tot en met
+  6 januari. Regen telt nog niet mee.
+- Terrassen bestaan alleen binnen 130 meter.
 - Van ver staat er een eenvoudige vorm. Binnen 230 meter ontstaat de fijne, in stukjes van ongeveer 3 ms per beeld (een telefoon doet er langer over); voorbij 290 meter gaat hij weg.
 - Alles deelt één materiaal zonder plaatjes. Muren en daken gebruiken dezelfde tekening als de huizen eromheen (`teken.ts`).
 - De klokken wijzen de Nederlandse tijd aan; de wijzers tekent de grafische kaart.

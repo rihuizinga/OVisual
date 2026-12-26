@@ -1,4 +1,5 @@
 import type { Kleur } from '../pand/typen';
+import { MARKTPANDEN } from './markt/gevels/huizen';
 import type { Bijzonder } from './typen';
 
 const BAKSTEEN: Kleur = [150, 122, 92];
@@ -6,6 +7,7 @@ const BAKSTEEN: Kleur = [150, 122, 92];
 /** Delft. De gebouwen zijn herkenbaar op kleur en materiaal, niet steen voor steen nagebouwd. */
 export const dt: Bijzonder = {
   panden: {
+    ...MARKTPANDEN,
     '0503100000029905': {
       naam: 'Oude station (1885)', muur: '#8c6552', muurmateriaal: 'baksteen', raam: 'statig', kozijn: 'wit', plint: 'muur',
       dak: '#59616b', dakmateriaal: 'lei', banden: true, herkomst: 'geschat',

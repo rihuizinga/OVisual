@@ -13,8 +13,12 @@ export const PUNT_KOP = `
 export const PUNT = `
   vVerf = verf;
   vPlek = vlak / ${PER_M}.0;
-  vStand = normalize(mat3(modelMatrix) * objectNormal);
-  vWereld = (modelMatrix * vec4(transformed, 1.0)).xyz;`;
+  mat4 naarWereld = modelMatrix;
+  #ifdef USE_INSTANCING
+    naarWereld = modelMatrix * instanceMatrix;
+  #endif
+  vStand = normalize(mat3(naarWereld) * objectNormal);
+  vWereld = (naarWereld * vec4(transformed, 1.0)).xyz;`;
 
 /** Glas met roeden. `ruit` is de maat van een ruitje; `lood` is donker, een houten roede licht. */
 const GLAS = `
@@ -43,6 +47,16 @@ const KLOK = `
     return mix(kleur, vec3(0.78, 0.52, 0.14), goud);
   }`;
 
+/** Regels krijt zonder letters: van een paar meter lijkt het een menu. */
+const KRIJT = `
+  vec3 krijt(vec3 kleur, vec2 p, float pix) {
+    float rij = floor(p.y / 0.095);
+    float breed = 0.09 + 0.1 * hash(vec2(rij, 4.0));
+    float golf = 0.012 * sin(p.x * 95.0 + rij * 3.0) + 0.008 * sin(p.x * 41.0 + rij);
+    float streep = dek(max(abs(fract(p.y / 0.095) - 0.5) * 0.095 - abs(golf) - 0.004, abs(p.x) - breed), pix);
+    return mix(kleur, vec3(0.72, 0.7, 0.62), 0.75 * streep);
+  }`;
+
 /** Muur- en daktekening vragen naar gegevens van een gewoon gebouw; hier is er maar één, zonder randen. */
 export const KOP = `
   flat varying vec4 vVerf;
@@ -56,7 +70,8 @@ export const KOP = `
   ${MUUR}
   ${DAK}
   ${GLAS}
-  ${KLOK}`;
+  ${KLOK}
+  ${KRIJT}`;
 
 /** Regen trekt donkere strepen over oude natuursteen, het meest op de plekken die nooit droog waaien. */
 const VERWEER = `
@@ -92,6 +107,9 @@ export const TEKEN = `
     metaal = 0.35;
     kleur *= 0.75 + 0.6 * ruis(vWereld.xz * 6.0 + vWereld.y * 2.0);
   }
+  else if (stof == ${STOF.blad}) kleur *= 0.45 + 1.1 * mix(ruis(vWereld.xz * 11.0 + vWereld.y * 9.0), 0.5, smoothstep(0.05, 0.3, pix));
+  else if (stof == ${STOF.lamp}) gloed = kleur * (0.35 + 2.2 * lampen);
+  else if (stof == ${STOF.krijt}) kleur = krijt(kleur, vPlek, pix);
   // Achter een paar ramen brandt 's avonds licht.
   if (stof == ${STOF.ruitjes} || stof == ${STOF.lood}) {
     float aan = step(0.45, hash(floor(vWereld.xz / 2.5) + floor(vWereld.y / 5.0)));

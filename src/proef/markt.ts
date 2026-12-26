@@ -6,8 +6,9 @@ import { maakToneel } from '@/lib/3d/omgeving/toneel';
 import { zonnestand } from '@/lib/tijd/zon';
 
 /**
- * /proef.html?stuk=markt: alleen het stadhuis en de Nieuwe Kerk, zonder internet nodig. Midden op de Markt is 0, 0.
- * `van=x,y,z&naar=x,y,z` in meters (x oost, z zuid), `uur=14` op 21 juni, `sneeuw=ja`.
+ * /proef.html?stuk=markt: het stadhuis, de Nieuwe Kerk en de terrassen, zonder internet nodig. Midden op de Markt is 0, 0.
+ * `van=x,y,z&naar=x,y,z` in meters (x oost, z zuid), `uur=14` op 21 juni, `sneeuw=ja`,
+ * `dag=2026-07-01` voor de terrassen van die dag.
  */
 const MIDDEN = { lat: 52.0117, lng: 4.3594 };
 const vraag = new URLSearchParams(location.search);
@@ -21,8 +22,9 @@ export function toon(canvas: HTMLCanvasElement) {
   const grond = new THREE.Mesh(new THREE.CircleGeometry(400).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#6f6a60' }));
   grond.receiveShadow = true;
   toneel.scene.add(grond, markt.verplaats(MIDDEN)!);
+  const dag = vraag.get('dag');
   ververs = () => {
-    if (markt.ververs(toneel.camera.position)) toneel.vraagBeeld();
+    if (markt.ververs(toneel.camera.position, dag ? Date.parse(`${dag}T12:00:00Z`) : undefined)) toneel.vraagBeeld();
   };
   const uur = Number(vraag.get('uur') ?? 14);
   const weer = { omschrijving: '', neerslag: 'geen', sterkte: 0, temperatuur: 15, bewolking: 0.2, mist: false, wind: 3 } as const;

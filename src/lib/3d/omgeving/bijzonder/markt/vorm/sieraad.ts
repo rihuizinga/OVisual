@@ -78,8 +78,25 @@ export function wapen(m: Metselaar, breed: number, veld: Verf, rand: Verf, leeuw
 export function staaf(m: Metselaar, van: THREE.Vector3Tuple, tot: THREE.Vector3Tuple, dik: number, eind: number, verf: Verf, zijden = 6) {
   const begin = new THREE.Vector3(...van);
   const richting = new THREE.Vector3(...tot).sub(begin);
-  const lang = richting.length();
-  const draai = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), richting.divideScalar(lang));
+  const recht = richting.length();
+  // De ronde kapjes steken over de punten heen, zodat een elleboog dicht is.
+  const lang = recht + (dik + eind) * 0.8;
+  richting.divideScalar(recht);
+  begin.addScaledVector(richting, -dik * 0.8);
+  const draai = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), richting);
   const matrix = new THREE.Matrix4().compose(begin, draai, new THREE.Vector3(1, 1, 1));
-  m.in(matrix, () => m.rond([[0.001, 0], [dik, dik * 0.4], [eind, lang - eind * 0.4], [0.001, lang]], zijden, verf));
+  const [voet, kop]: Punt2[][] = [
+    [[0.001, 0], [dik * 0.8, dik * 0.3], [dik, dik * 0.9]],
+    [[eind, lang - eind * 0.9], [eind * 0.8, lang - eind * 0.3], [0.001, lang]],
+  ];
+  m.in(matrix, () => m.rond([...voet!, ...kop!], zijden, verf));
+}
+
+/** Vijfpuntige ster die je van twee kanten ziet. */
+export function schijfster(m: Metselaar, straal: number, verf: Verf) {
+  const omtrek = Array.from({ length: 10 }, (_, i): Punt2 => {
+    const [h, r] = [(i * Math.PI) / 5, i % 2 ? straal * 0.42 : straal];
+    return [Math.sin(h) * r, straal * 0.8 + Math.cos(h) * r];
+  });
+  plaat(m, tegenDeKlok(omtrek), -0.05, 0.05, verf, true);
 }

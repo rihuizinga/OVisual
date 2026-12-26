@@ -9,6 +9,11 @@
   pointer-events: none;
 }
 
+/* Staan de loopknoppen rechtsonder in beeld, dan blijft het gesprek daar links van. */
+[data-loopknoppen] ~ .gesprek {
+  right: 10.75rem;
+}
+
 .regel {
   margin: 0;
   padding: 0.625rem 1rem;

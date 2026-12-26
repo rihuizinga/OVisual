@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest';
+import type { Stuur } from '../../wereld/bediening';
+import { maakProjectie } from '../../spoor/wereld';
+import { maakFietser } from '../rijden/fietser';
+import { wielen, type Pose } from '../rijden/plaats';
+import type { Rijdbaar } from '../typen';
+import { maakRijvlak } from '../wegen/rijvlak';
+import type { Wegvlak } from '../wegen/wegdelen';
+import kaart from './delft.json';
+
+const SEC = 1 / 30;
+const straat: Rijdbaar = () => ({ soort: 'straat', hoogte: 0 });
+const stuur = (vooruit: number, opzij = 0, rennen = false): Stuur => ({ vooruit, opzij, rennen });
+const begin: Pose = { x: 0, y: 0, z: 0, hoek: 0 };
+
+/** Toeval dat elke keer hetzelfde is. */
+function maakToeval(zaad: number) {
+  return () => {
+    zaad = (zaad * 1664525 + 1013904223) >>> 0;
+    return zaad / 2 ** 32;
+  };
+}
+
+function rijd(fietser: ReturnType<typeof maakFietser>, sec: number, met: Stuur, rijdbaar = straat) {
+  for (let t = 0; t < sec; t += SEC) fietser.ververs(SEC, met, rijdbaar);
+  return fietser.stand();
+}
+
+const delft = maakRijvlak({ wegen: kaart.wegen as unknown as Wegvlak[], naarMeters: maakProjectie(kaart.station), straal: 340 });
+
+describe('rijden', () => {
+  it('haalt zo’n 16 kilometer per uur, en 24 als je haast hebt', () => {
+    expect(rijd(maakFietser(begin), 12, stuur(1)).snelheid * 3.6).toBeCloseTo(16, 0);
+    expect(rijd(maakFietser(begin), 15, stuur(1, 0, true)).snelheid * 3.6).toBeCloseTo(24, 0);
+  });
+
+  it('rolt uit als je stopt met trappen en remt een stuk korter', () => {
+    const weg = (met: Stuur) => {
+      const fietser = maakFietser(begin);
+      const van = rijd(fietser, 12, stuur(1)).z;
+      for (let t = 0; t < 60 && fietser.stand().snelheid > 0.01; t += SEC) fietser.ververs(SEC, met, straat);
+      return van - fietser.stand().z;
+    };
+    expect(weg(stuur(-1))).toBeGreaterThan(2.5);
+    expect(weg(stuur(-1))).toBeLessThan(4);
+    expect(weg(stuur(0))).toBeGreaterThan(20);
+  });
+
+  it('stuurt stapvoets krap en op snelheid ruim, en helt dan over', () => {
+    const straal = (rennen: boolean) => {
+      const fietser = maakFietser(begin);
+      rijd(fietser, 12, stuur(rennen ? 1 : 0.3, 0, rennen));
+      const { hoek } = rijd(fietser, 1, stuur(rennen ? 1 : 0.3, 1, rennen));
+      const { hoek: na, snelheid, helling } = rijd(fietser, 0.5, stuur(rennen ? 1 : 0.3, 1, rennen));
+      return { straal: (snelheid * 0.5) / (na - hoek), helling };
+    };
+    expect(straal(false).straal).toBeLessThan(2);
+    expect(straal(true).straal).toBeGreaterThan(10);
+    expect(straal(true).helling).toBeGreaterThan(0.2);
+  });
+
+  it('gaat bergop trager, bergaf harder en blijft op een helling staan', () => {
+    const berg = (kant: number): Rijdbaar => ({ z }) => ({ soort: 'straat', hoogte: -z * 0.06 * kant });
+    expect(rijd(maakFietser(begin), 10, stuur(1), berg(1)).snelheid).toBeLessThan(4.44);
+    expect(rijd(maakFietser(begin), 10, stuur(1), berg(1)).snelheid).toBeGreaterThan(2);
+    expect(rijd(maakFietser(begin), 10, stuur(1), berg(-1)).snelheid).toBeGreaterThan(4.44);
+    expect(rijd(maakFietser(begin), 5, stuur(0), berg(-1)).snelheid).toBe(0);
+  });
+
+  it('loopt met de fiets aan de hand door een voetgebied en stapt daarna weer op', () => {
+    const plein: Rijdbaar = ({ z }) => ({ soort: z < -20 && z > -40 ? 'voetgebied' : 'fietspad', hoogte: 0 });
+    const fietser = maakFietser(begin);
+    while (fietser.stand().z > -30) fietser.ververs(SEC, stuur(1), plein);
+    expect(fietser.stand()).toMatchObject({ modus: 'aan de hand' });
+    expect(fietser.stand().snelheid).toBeLessThanOrEqual(1.4);
+    while (fietser.stand().z > -50) fietser.ververs(SEC, stuur(1), plein);
+    expect(fietser.modus()).toBe('rijden');
+  });
+});
+
+describe('veilig', () => {
+  it('blijft tienduizend willekeurige stappen in Delft op de weg en komt vooruit', () => {
+    for (const zaad of [1, 2, 3]) {
+      const toeval = maakToeval(zaad);
+      const fietser = maakFietser({ x: 77, y: 0, z: -40, hoek: 0 });
+      let met = stuur(1);
+      const bezocht = new Set<string>();
+      for (let i = 0; i < 10_000; i++) {
+        if (i % 20 === 0) met = stuur(toeval() * 2.4 - 0.8, toeval() * 2 - 1, toeval() < 0.3);
+        const na = fietser.ververs(SEC, met, delft.rijdbaar);
+        if (!wielen(na, delft.rijdbaar)) throw new Error(`Van de weg bij stap ${i}`);
+        bezocht.add(`${Math.round(na.x / 5)},${Math.round(na.z / 5)}`);
+      }
+      expect(bezocht.size).toBeGreaterThan(20);
+    }
+  });
+
+  it('komt uit elke hoek van een doodlopend pad, ook als je vooruit blijft duwen', () => {
+    const steeg: Rijdbaar = ({ x, z }) =>
+      (Math.abs(x) < 0.9 && z > -10 && z < 40) || (z >= 40 && z < 60 && Math.abs(x) < 20) ? { soort: 'straat', hoogte: 0 } : null;
+    for (const opzij of [0, 0.4, -1]) {
+      const fietser = maakFietser(begin);
+      rijd(fietser, 6, stuur(1, opzij), steeg);
+      for (let t = 0; t < 40 && fietser.stand().z < 20; t += SEC) fietser.ververs(SEC, stuur(1), steeg);
+      expect(fietser.stand().z).toBeGreaterThan(20);
+    }
+  });
+
+  it('stopt niet voor een schuine muur maar glijdt erlangs', () => {
+    const muur: Rijdbaar = ({ x, z }) => (x < 6 - z * -0.3 && x > -5 ? { soort: 'straat', hoogte: 0 } : null);
+    expect(rijd(maakFietser(begin), 20, stuur(1), muur).z).toBeLessThan(-14);
+  });
+
+  it('laat je altijd veilig afstappen', () => {
+    const fietser = maakFietser({ x: 77, y: 0, z: -40, hoek: 0 });
+    const toeval = maakToeval(9);
+    for (let i = 0; i < 200; i++) {
+      rijd(fietser, 1, stuur(1, toeval() * 2 - 1), delft.rijdbaar);
+      const plek = fietser.afstap((p) => (delft.rijdbaar(p) ? { ...p, y: 0 } : null));
+      expect(plek && delft.rijdbaar(plek)).toBeTruthy();
+    }
+    expect(fietser.afstap(() => null)).toBeNull();
+  });
+});

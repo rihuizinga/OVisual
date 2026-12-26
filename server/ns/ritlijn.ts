@@ -8,10 +8,12 @@ import { nummersBij } from '../osm/spoornummers.ts';
 import { haalTreinsporen, STRAAL } from '../pdok/plattegrond.ts';
 import { strijkGlad } from './gladstrijken.ts';
 import { legPerronspoor } from './perronspoor.ts';
-import { haalSpoornet, zoekBaan } from './spoorkaart.ts';
+import { haalSpoornet, zoekAanloop, zoekBaan } from './spoorkaart.ts';
 import { haalStations } from './stations.ts';
 
 const BEWAAR_MS = 30 * 60 * 1000;
+/** Spoor voor de eerste stop, zodat je de trein ziet aankomen. */
+const AANLOOP_KM = 0.6;
 
 const alsPunt = ({ lat, lng }: Coordinaat): [number, number] => [lat, lng];
 
@@ -53,7 +55,8 @@ export const haalRitlijn = metCache(async (sleutel): Promise<Ritlijn | null> => 
   const banen = codes.slice(1).map((code, i) => zoekBaan(net, codes[i]!, code));
   if (banen.includes(null) || stops.includes(null)) return null;
 
-  let lijn = banen.flatMap((baan) => baan!);
+  const route = banen.flatMap((baan) => baan!);
+  let lijn = [...zoekAanloop(net, codes[0]!, route, AANLOOP_KM), ...route];
   for (const stop of stops) {
     const { plek, perronspoor } = stop!;
     if (!perronspoor) continue;

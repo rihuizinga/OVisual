@@ -47,6 +47,8 @@ function verstopt(groep: THREE.Object3D, camera: THREE.PerspectiveCamera, ik: Pl
 
 /** Hier staan de schuifdeuren en hangen de borden; verderop kijken we alleen naar de afstand. */
 const BIJ_DE_DEUR_M = 7;
+/** Een dunne lantaarnpaal mag voorbijkomen, zie `ruimteAchter`: hooguit één beeld lang. Twee beelden achter elkaar is al fout. */
+const VOORBIJ_BEELDEN = 1;
 
 test.each(['stalling-onder', 'automaat-8.6', 'wacht-perron-1-2-2-7'])(
   'van buiten naar %s blijf je in beeld', { timeout: 60_000 }, (naar) => {
@@ -58,6 +60,7 @@ test.each(['stalling-onder', 'automaat-8.6', 'wacht-perron-1-2-2-7'])(
   speler.volg(navigatie.route(begin, wereld.plekken.find(({ id }) => id === naar)!, { metKaart: true })!, { metKaart: true });
   const { poorten, magStap } = maakPoortgang({ station: wereld, speler, bijBericht: () => {} });
   const mis: string[] = [];
+  let ervoor = 0;
   const opties = { navigatie, landing: () => null, zweefhoogte: 45, liften: wereld.liften, poorten, magStap };
   const volgKasten = maakKasten(kijker, () => wereld.hindernissen);
   for (let beeld = 0; speler.onderweg() && beeld < 6000; beeld++) {
@@ -71,7 +74,8 @@ test.each(['stalling-onder', 'automaat-8.6', 'wacht-perron-1-2-2-7'])(
     const inLift = zoekLift(houding) !== null;
     if (kijker.doorEigenOgen() && !inLift) mis.push(`${waar}: te dichtbij`);
     const bijDeur = Math.abs(Math.hypot(houding.x - begin.x, houding.z - begin.z) - DEUR_M) < BIJ_DE_DEUR_M;
-    if (bijDeur && verstopt(wereld.groep, camera, houding)) mis.push(`${waar}: iets ervoor`);
+    ervoor = bijDeur && verstopt(wereld.groep, camera, houding) ? ervoor + 1 : 0;
+    if (ervoor > VOORBIJ_BEELDEN) mis.push(`${waar}: iets ervoor`);
   }
   expect(speler.onderweg()).toBe(false);
   expect(mis).toEqual([]);

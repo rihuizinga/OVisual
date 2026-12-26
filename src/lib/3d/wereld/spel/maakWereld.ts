@@ -9,7 +9,7 @@ import { OPSTIJG_M } from '@/lib/3d/wereld/zoom';
 import type { Buitenspullen } from '@/lib/3d/omgeving/spullen';
 import type { Grond } from '@/lib/wegen/grond';
 import type { Vertrek, Weer } from '@/services/ov/types';
-import { stadsdoelenInLijst } from './stadsdoelen';
+import { stadsdoelen } from './stadsdoelen';
 import { KAART_OP, maakStraatmelding, STRATEN_LADEN } from './straatmelding';
 import { kijkNaarIngang, maakActies, type Acties } from './acties';
 import { fietsgroep, maakBestemmingen } from './bestemmingen';
@@ -207,7 +207,7 @@ function maakLijst({ station, halte, speler, zitten, fiets }: Wereldbouw) {
   const vast = maakBestemmingen(station.wereld);
   return () => [
     ...halte.bestemmingen(speler.stand(), zitten.zitHier), ...fietsgroep(fiets.bestemmingen()), ...vast,
-    ...stadsdoelenInLijst(station.midden, station.code, station.straat.kent),
+    ...stadsdoelen(station.midden, station.code, station.straat.kent),
   ];
 }
 

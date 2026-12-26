@@ -82,9 +82,12 @@ const haal = metCache(async (sleutel) => {
   }
 }, 60_000);
 
+const MINUUT_MS = 60_000;
 /** Ritten na middernacht horen bij NS nog bij de vorige dienstdag. */
 const NACHT_MS = 4 * 60 * 60 * 1000;
-export const dienstdagMoment = (moment: string) => new Date(Date.parse(moment) - NACHT_MS).toISOString();
+/** Op de minuut, zodat bijna gelijke vragen hetzelfde antwoord delen. */
+export const dienstdagMoment = (moment: string) =>
+  new Date(Math.floor((Date.parse(moment) - NACHT_MS) / MINUUT_MS) * MINUUT_MS).toISOString();
 
 export const haalTreinOpPerron = (rit: string, station: string, moment: string) =>
   haal([rit, station, dienstdagMoment(moment)].join('|'));

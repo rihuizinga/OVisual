@@ -117,9 +117,9 @@ export function midden(): Bouwsel {
 /** Voorbij 60 meter: een mens van een paar honderd driehoeken. */
 export function verweg(): Bouwsel {
   const bouw = new Bouwsel();
-  hoofd(bouw, false, [7, 6]);
+  hoofd(bouw, false, [6, 5]);
   romp(bouw, { ...BUITEN, dik: 0.024 }, STOF.jas, { rond: 7, hoog: 5 });
-  mouwen(bouw, { wijd: 0.018 }, STOF.jas, { rond: 9, hoog: 6 });
+  mouwen(bouw, { wijd: 0.018 }, STOF.jas, { rond: 6, hoog: 4 });
   benen(bouw, 4, 4);
   blok(bouw, { midden: [0.09, 0.045, -0.06], maat: [0.045, 0.045, 0.13], rond: 0.03, stof: STOF.schoen, weeg: vast(BOT.voetR), fijn: 4 });
   blok(bouw, {

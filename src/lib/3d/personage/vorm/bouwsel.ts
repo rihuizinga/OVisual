@@ -28,8 +28,11 @@ interface Afwerking {
   wapper?: (p: V3) => number;
 }
 
-/** Schouderbanden zoeken zonder jas het lijf op; knopen en dassen schuiven naar voren in plaats van op te zwellen. */
-export const AANLIGGEN = { band: -1, voorop: -2 } as const;
+/**
+ * Hoe iets los op de kleren ligt: schouderbanden zoeken zonder jas het lijf op, knopen en dassen schuiven naar voren in
+ * plaats van op te zwellen, en een capuchon zit onder een jas weg.
+ */
+export const AANLIGGEN = { band: -1, voorop: -2, onderJas: -3 } as const;
 
 const min3 = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const kruis = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -73,6 +76,26 @@ function heleDelen(gewicht: Gewicht): number[] {
   return delen;
 }
 
+/** Welke rijen of kolommen een grovere lap overhoudt; `rand` telt vanaf het eind en blijft heel, zodat zomen dicht blijven. */
+function grover(aantal: number, rand: number): number[] {
+  const stap = aantal < 6 ? 1 : aantal < 16 ? 2 : 3;
+  return Array.from({ length: aantal + 1 }, (_, i) => i).filter((i) => i % stap === 0 || i > aantal - rand);
+}
+
+/** Driehoeken tussen de gekozen rijen en kolommen van een rooster. */
+function weefsel(rijen: number[], kolommen: number[], breed: number, keer: boolean): number[] {
+  const index: number[] = [];
+  for (let j = 1; j < rijen.length; j++) {
+    for (let i = 1; i < kolommen.length; i++) {
+      const [boven, onder] = [rijen[j - 1]! * breed, rijen[j]! * breed];
+      const [links, rechts] = [kolommen[i - 1]!, kolommen[i]!];
+      const [a, b, c, d] = [boven + links, boven + rechts, onder + links, onder + rechts];
+      index.push(...(keer ? [b, a, c, d, b, c] : [a, b, c, b, d, c]));
+    }
+  }
+  return index;
+}
+
 /** Verzamelt lappen tot één vorm, met per hoek de stof, de botten en de zachte schaduw. */
 export class Bouwsel {
   private plek: number[] = [];
@@ -83,6 +106,7 @@ export class Bouwsel {
   private soort: number[] = [];
   private rek: number[] = [];
   private index: number[] = [];
+  private grof: number[] = [];
 
   lap(lap: Lap, afwerking: Afwerking): this {
     this.naai(lap, afwerking, 1);
@@ -91,7 +115,7 @@ export class Bouwsel {
   }
 
   private naai({ kolommen, rijen, punt, plat, keer = false }: Lap, afwerking: Afwerking, kant: 1 | -1) {
-    const [plekken, uvs, index]: [V3[], [number, number][], number[]] = [[], [], []];
+    const [plekken, uvs]: [V3[], [number, number][]] = [[], []];
     for (let j = 0; j <= rijen; j++) {
       for (let i = 0; i <= kolommen; i++) {
         const [u, v] = [i / kolommen, j / rijen];
@@ -100,16 +124,12 @@ export class Bouwsel {
         uvs.push([u, v]);
       }
     }
-    const rij = kolommen + 1;
-    for (let j = 0; j < rijen; j++) {
-      for (let i = 0; i < kolommen; i++) {
-        const [a, b] = [j * rij + i, (j + 1) * rij + i];
-        index.push(a, a + 1, b, a + 1, b + 1, b);
-      }
-    }
-    if (buitenom(plekken, index, plat ?? false) === keer) {
-      for (let i = 0; i < index.length; i += 3) [index[i], index[i + 1]] = [index[i + 1]!, index[i]!];
-    }
+    const alle = (aantal: number) => Array.from({ length: aantal + 1 }, (_, i) => i);
+    const los = weefsel(alle(rijen), alle(kolommen), kolommen + 1, false);
+    const omgekeerd = buitenom(plekken, los, plat ?? false) === keer;
+    const index = omgekeerd ? weefsel(alle(rijen), alle(kolommen), kolommen + 1, true) : los;
+    const begin = this.plek.length / 3;
+    for (const i of weefsel(grover(rijen, 2), grover(kolommen, 1), kolommen + 1, omgekeerd)) this.grof.push(begin + i);
     this.werkAf(plekken, uvs, index, afwerking);
   }
 
@@ -149,6 +169,8 @@ export class Bouwsel {
     vorm.setAttribute('bot', new THREE.BufferAttribute(new Uint8Array(this.bot), 4));
     vorm.setAttribute('gewicht', new THREE.BufferAttribute(new Uint8Array(this.deel), 4, true));
     vorm.setIndex(this.index);
+    // Dezelfde hoeken met veel minder driehoeken, voor een paar meter verderop.
+    vorm.userData.grof = new Uint32Array(this.grof);
     return vorm;
   }
 }

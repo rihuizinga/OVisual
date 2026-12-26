@@ -29,7 +29,8 @@ function staandeVoet(deel: number, weg: number, nadruk: number) {
   const plek = (deel - 0.5) * weg;
   const kantel = deel < 0.5 ? HIEL_OMHOOG * nadruk * (1 - zacht(0, 0.2, deel)) : HIEL_LOS * nadruk * zacht(0.55, 1.08, deel);
   const draaipunt = kantel > 0 ? HIEL_Z : BAL_Z;
-  const [c, s] = [Math.cos(kantel), Math.sin(kantel)];
+  const c = Math.cos(kantel);
+  const s = Math.sin(kantel);
   enkel.y = ENKEL_Y * c + draaipunt * s;
   enkel.z = plek + draaipunt + ENKEL_Y * s - draaipunt * c;
   enkel.kantel = kantel;
@@ -48,10 +49,13 @@ function zetVoet(p: Pose, voet: number, fase: number, snelheid: number, helling:
     staandeVoet(1, weg, nadruk);
     const { y: y1, z: z1, kantel: k1, plek: plek1 } = enkel;
     staandeVoet(0, weg, nadruk);
-    const [w2, w3] = [w * w, w * w * w];
+    const w2 = w * w;
+    const w3 = w * w * w;
     // Begint en eindigt met de snelheid van de grond, dus zonder schok bij het neerzetten.
     const mee = schrede(snelheid) * (1 - grond);
-    const [oud, nieuw, duw] = [2 * w3 - 3 * w2 + 1, 3 * w2 - 2 * w3, (2 * w3 - 3 * w2 + w) * mee];
+    const oud = 2 * w3 - 3 * w2 + 1;
+    const nieuw = 3 * w2 - 2 * w3;
+    const duw = (2 * w3 - 3 * w2 + w) * mee;
     enkel.z = oud * z1 + nieuw * enkel.z + duw;
     enkel.plek = oud * plek1 + nieuw * enkel.plek + duw;
     const boog = Math.sin(Math.PI * Math.min(1, w * (1.15 - 0.15 * w)));

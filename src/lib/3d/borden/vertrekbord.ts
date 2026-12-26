@@ -11,6 +11,8 @@ export interface Vertrekinfo {
   /** Tussenstops waar deze reiziger langs komt. */
   via: string[];
   treinsoort: string;
+  /** Komt in plaats van de tussenstops, bijvoorbeeld "Rijdt niet". */
+  melding?: string;
 }
 
 const [BREED, HOOG] = [1536, 512];
@@ -64,7 +66,7 @@ function regels(stift: CanvasRenderingContext2D, tekst: string, breedte: number,
 }
 
 function tekenBord(stift: CanvasRenderingContext2D, info: Vertrekinfo, nu: number) {
-  const { spoor, gepland, verwacht, bestemming, via, treinsoort } = info;
+  const { spoor, gepland, verwacht, bestemming, via, treinsoort, melding } = info;
   stift.fillStyle = '#1450b4';
   stift.fillRect(0, 0, BREED, HOOG);
   stift.fillStyle = '#d5d8dc';
@@ -91,7 +93,8 @@ function tekenBord(stift: CanvasRenderingContext2D, info: Vertrekinfo, nu: numbe
   stift.font = `700 88px ${BORDLETTER}`;
   stift.fillText(alleenTekst(bestemming), 312, 232, 792);
   stift.font = `500 46px ${BORDLETTER}`;
-  const tekst = via.length > 0 ? `via ${via.map(alleenTekst).join(', ')}` : '';
+  if (melding) stift.fillStyle = '#ff8a80';
+  const tekst = melding ?? (via.length > 0 ? `via ${via.map(alleenTekst).join(', ')}` : '');
   regels(stift, tekst, 792, 3).forEach((regel, i) => stift.fillText(regel, 312, 306 + i * 58));
   tekenKlok(stift, nu);
 }

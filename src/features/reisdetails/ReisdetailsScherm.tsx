@@ -10,6 +10,7 @@ import { EtappeKaart } from './EtappeKaart';
 import { NuKaart } from './NuKaart';
 import { reisfase } from './nuLogica';
 import { OverstapKaart } from './OverstapKaart';
+import { Reismelding } from './Reismelding';
 import styles from './ReisdetailsScherm.module.css';
 
 interface Props {
@@ -45,7 +46,7 @@ export function ReisdetailsScherm({
         <p className={styles.samenvatting}>{`${klok(begin.verwacht)} – ${klok(eind.verwacht)}, ${duur(reis.duurMinuten)}`}</p>
       </Schermkop>
       <div className={styles.lijst}>
-        {reis.melding && <Melding soort="fout">{reis.melding}</Melding>}
+        <Reismelding reis={reis} onAndere={onTerug} />
         {fout && <Melding soort="fout">Verversen lukt nu niet. Tijden kunnen verouderd zijn.</Melding>}
         {fase && (
           <NuKaart

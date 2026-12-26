@@ -39,8 +39,12 @@ export function perSpoor(vertrekken: readonly Vertrek[], eigenSpoor: string | nu
   });
 }
 
-const sleutel = ({ rit, spoor, verwacht, opStation, reden, vervalt }: Vertrek) =>
-  [rit, spoor, verwacht, opStation, reden, vervalt].join('|');
+/** Wat reizigers op het perron moeten weten: de trein rijdt niet, of niet helemaal. */
+const bordmelding = ({ vervalt, meldingen }: Vertrek) =>
+  meldingen.find((melding) => melding.startsWith('Rijdt niet')) ?? (vervalt ? 'Rijdt niet' : undefined);
+
+const sleutel = (vertrek: Vertrek) =>
+  [vertrek.rit, vertrek.spoor, vertrek.verwacht, vertrek.opStation, vertrek.reden, bordmelding(vertrek)].join('|');
 
 /** Het vertrekbord van een spoor, met monteurs erbij als NS werk of een storing meldt. */
 function plaats(vertrek: Vertrek, { plattegrond, beeld }: Opzet): THREE.Group {
@@ -49,9 +53,9 @@ function plaats(vertrek: Vertrek, { plattegrond, beeld }: Opzet): THREE.Group {
   const { begin, gevonden } = zoekSpoor(plattegrond, vertrek.spoor, beeld.station.treinsporen, beeld.naar);
   if (!gevonden) return deel;
   const plek = maakPlekBijTrein(begin, beeld.station.perrons);
-  const { bestemming, via, naam, gepland, verwacht, spoor, vervalt } = vertrek;
-  const regel = vervalt ? ['Rijdt niet'] : via;
-  const bord = maakVertrekbord({ spoor: spoor!, gepland, verwacht, bestemming, via: regel, treinsoort: naam }, 0.5);
+  const { bestemming, via, naam, gepland, verwacht, spoor } = vertrek;
+  const info = { spoor: spoor!, gepland, verwacht, bestemming, via, treinsoort: naam, melding: bordmelding(vertrek) };
+  const bord = maakVertrekbord(info, 0.5);
   bord.zetTijd(Date.now());
   bord.groep.position.copy(plek(14, BORD_OPZIJ_M, 0));
   bord.groep.lookAt(plek(13, BORD_OPZIJ_M, 0));

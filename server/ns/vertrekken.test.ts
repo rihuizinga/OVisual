@@ -26,3 +26,8 @@ test('beeldt alleen werk en storingen uit, en verzint geen reden', () => {
   expect(bepaalReden(['Rijdt niet door een aanrijding'])).toBeNull();
   expect(bepaalReden([])).toBeNull();
 });
+
+test('laat tips over andere treinen weg', () => {
+  const messages = [{ message: "08:24 IC31 Venlo spoor 18 eerder in 's-Hertogenbosch" }, { message: 'Stopt niet in Zaandam' }];
+  expect(leesVertrek({ ...ns, messages }, () => null).meldingen).toEqual(['Stopt niet in Zaandam']);
+});

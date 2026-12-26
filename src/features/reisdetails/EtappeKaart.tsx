@@ -18,7 +18,8 @@ interface Props {
 export function EtappeKaart({ etappe, nu, onInstaphulp, onVolg, on3d, onRijdMee }: Props) {
   const { vertrek, aankomst, tussenstops, ritnummer } = etappe;
   const isTrein = etappe.soort === 'trein' && ritnummer !== null;
-  const live = isTrein && isLive(vertrek.verwacht, nu);
+  const rijdt = isTrein && !etappe.vervalt;
+  const live = rijdt && isLive(vertrek.verwacht, nu);
 
   return (
     <article className={styles.kaart}>
@@ -30,7 +31,7 @@ export function EtappeKaart({ etappe, nu, onInstaphulp, onVolg, on3d, onRijdMee 
         </p>
         {etappe.vervalt && <strong className={styles.gewijzigd}>Deze rit vervalt</strong>}
         {live && <TreinstatusRegel rit={ritnummer} station={vertrek.halteId} vertrek={vertrek.verwacht} />}
-        {isTrein && <DrukteIndicator drukte={etappe.drukte} />}
+        {rijdt && <DrukteIndicator drukte={etappe.drukte} />}
         {tussenstops.length > 0 && (
           <details>
             <summary>{tussenstops.length} tussenstop{tussenstops.length > 1 && 's'}</summary>
@@ -41,7 +42,7 @@ export function EtappeKaart({ etappe, nu, onInstaphulp, onVolg, on3d, onRijdMee 
             </ul>
           </details>
         )}
-        {isTrein && (
+        {rijdt && (
           <div className={styles.acties}>
             <button type="button" onClick={onInstaphulp}>Trein en perron</button>
             <button type="button" onClick={on3d}>Bekijk in 3D</button>

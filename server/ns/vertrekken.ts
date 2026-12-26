@@ -29,13 +29,16 @@ const REDENEN: [Vertrekreden, RegExp][] = [
   ['storing', /storing|defect/i],
 ];
 
+/** "08:24 IC31 Venlo spoor 18 eerder in 's-Hertogenbosch" gaat over een andere trein, niet over deze. */
+const OVERSTAPTIP = /^\d\d:\d\d .* eerder in /;
+
 /** Alleen redenen die NS zelf noemt. Aanrijdingen en andere ernstige zaken beelden we bewust niet uit. */
 export function bepaalReden(meldingen: string[]): Vertrekreden | null {
   return REDENEN.find(([, woord]) => meldingen.some((melding) => woord.test(melding)))?.[0] ?? null;
 }
 
 export function leesVertrek(ns: NsVertrek, plekVan: (uic: string) => Coordinaat | null): Vertrek {
-  const meldingen = (ns.messages ?? []).map(({ message }) => message);
+  const meldingen = (ns.messages ?? []).map(({ message }) => message).filter((melding) => !OVERSTAPTIP.test(melding));
   const via = ns.routeStations ?? [];
   const spoor = ns.actualTrack ?? ns.plannedTrack ?? null;
   return {

@@ -40,7 +40,11 @@ test('vertaalt tijden, spoorwijziging, drukte en uitstapzijde', () => {
 });
 
 test('markeert een vervallen reis als niet haalbaar', () => {
-  expect(vertaalTrip({ ...trip, status: 'CANCELLED' })).toMatchObject({ haalbaar: false, melding: 'Deze reis vervalt' });
+  const oorzaak = 'Door een stroomstoring: tussen Utrecht Centraal en Den Haag Centraal rijden er geen Intercity\'s.';
+  const primaryMessage = { title: 'Dit reisadvies vervalt', message: { head: oorzaak } };
+  expect(vertaalTrip({ ...trip, status: 'CANCELLED', primaryMessage })).toMatchObject({
+    haalbaar: false, melding: 'Deze reis vervalt', oorzaak,
+  });
 });
 
 test('geeft tussenstops dezelfde stationscode als de rest van de app', () => {

@@ -66,6 +66,8 @@ export interface Reis {
   id: string;
   haalbaar: boolean;
   melding: string | null;
+  /** Waarom de reis anders loopt, in de woorden van de vervoerder. */
+  oorzaak: string | null;
   overstappen: number;
   duurMinuten: number;
   drukte: Drukte;

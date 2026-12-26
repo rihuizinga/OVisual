@@ -47,7 +47,7 @@ export interface NsTrip {
   plannedDurationInMinutes: number;
   actualDurationInMinutes?: number;
   crowdForecast?: string;
-  primaryMessage?: { title?: string };
+  primaryMessage?: { title?: string; message?: { head?: string } };
   legs: NsLeg[];
 }
 
@@ -131,6 +131,7 @@ export function vertaalTrip(trip: NsTrip): Reis {
     id: trip.uid,
     haalbaar: !NIET_HAALBAAR.includes(trip.status),
     melding: MELDINGEN[trip.status] ?? trip.primaryMessage?.title ?? null,
+    oorzaak: trip.primaryMessage?.message?.head ?? null,
     overstappen: trip.transfers,
     duurMinuten: trip.actualDurationInMinutes ?? trip.plannedDurationInMinutes,
     drukte: drukte(trip.crowdForecast),

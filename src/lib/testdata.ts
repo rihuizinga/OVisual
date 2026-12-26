@@ -16,5 +16,5 @@ export function maakEtappe(vertrek: Stopmoment, aankomst: Stopmoment, extra: Par
 
 export function maakReis(etappes: Etappe[], extra: Partial<Reis> = {}): Reis {
   const overstappen = etappes.length - 1;
-  return { id: 'reis', haalbaar: true, melding: null, overstappen, duurMinuten: 60, drukte: 'rustig', etappes, ...extra };
+  return { id: 'reis', haalbaar: true, melding: null, oorzaak: null, overstappen, duurMinuten: 60, drukte: 'rustig', etappes, ...extra };
 }

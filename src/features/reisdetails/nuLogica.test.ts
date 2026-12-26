@@ -8,6 +8,7 @@ const etappe = (vertrek: Etappe['vertrek'], aankomst: Etappe['aankomst']) =>
   ({ vertrek, aankomst, vervalt: false, uitstapzijde: 'links' }) as Etappe;
 const reis = {
   haalbaar: true,
+  oorzaak: null,
   etappes: [
     etappe(stop('Delft', '2026-12-26T10:00:00Z', '1'), stop('Rotterdam', '2026-12-26T10:15:00Z', '8')),
     etappe(stop('Rotterdam', '2026-12-26T10:25:00Z', '9'), stop('Breda', '2026-12-26T11:00:00Z', '3')),

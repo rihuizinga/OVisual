@@ -14,7 +14,9 @@ const etappe: Etappe = {
   vertrek: stop('Delft', 10, '1'), aankomst: stop('Breda', 50, '3'),
   tussenstops: [stop('Rotterdam Centraal', 25, '8')], uitstapzijde: 'links',
 };
-const reis: Reis = { id: 'r1', haalbaar: true, melding: null, overstappen: 0, duurMinuten: 40, drukte: 'rustig', etappes: [etappe] };
+const reis: Reis = {
+  id: 'r1', haalbaar: true, melding: null, oorzaak: null, overstappen: 0, duurMinuten: 40, drukte: 'rustig', etappes: [etappe],
+};
 
 vi.mock('@/services/ov/ovService', () => ({
   ovService: {

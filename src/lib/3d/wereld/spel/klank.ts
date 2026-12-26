@@ -81,8 +81,24 @@ const maakRuimtezoeker = (eigenGebouw: boolean, binnen: (plek: Plaats) => boolea
   return eigenGebouw && binnen(plek) ? 'hal' : 'buiten';
 };
 
+/** Verder weg hoor je iemand anders niet meer lopen. */
+const STAP_HOORBAAR_M = 12;
+
+/** De stappen van mensen om je heen, op de vloer waar hun voet neerkomt. */
+const maakStappen = (geluid: Geluid, navigatie: Stationsplaats['navigatie'], ik: () => Plaats) =>
+  (lopers: readonly { houding: Houding }[]) => {
+    for (const { houding } of lopers) {
+      if (Math.hypot(houding.x - ik().x, houding.z - ik().z) > STAP_HOORBAAR_M) continue;
+      const vloer = navigatie.vloerBij(houding);
+      if (vloer) geluid.voetstap({ plek: houding, snelheid: houding.snelheid, vloer: vloer.soort, laag: vloer.laag });
+    }
+  };
+
+/** Hoe hard je gaat, en of er in dit beeld een voet neerkwam. */
+type Loopt = Pick<Houding, 'snelheid'> & { landt?: boolean };
+
 /** Alles wat je op een station hoort: je stappen, het station, het weer en de sirene op de eerste maandag. Niemand praat nog. */
-export function maakKlank({ wereld, binnen, midden }: Stationsplaats, inTrein: () => boolean, geluid: Geluid) {
+export function maakKlank({ wereld, navigatie, binnen, midden }: Stationsplaats, inTrein: () => boolean, geluid: Geluid) {
   let hier: Plaats = { x: 0, y: 0, z: 0 };
   let weer: Weer | null = null;
   let [koffer, gemeten, sindsRuimte] = [heeftKoffer(), -Infinity, ELKE_S];
@@ -117,13 +133,14 @@ export function maakKlank({ wereld, binnen, midden }: Stationsplaats, inTrein: (
       if (wat === 'fluitje' || Math.hypot(plek.x - hier.x, plek.z - hier.z) < DEUR_M) geluid.speel(wat, plek);
     },
     trein: geluid.voegTreinToe,
+    stappen: maakStappen(geluid, navigatie, () => hier),
     /** Na het samenstellen van je personage: misschien heb je nu een koffer. */
     kleed: () => void (koffer = heeftKoffer()),
     zetWeer(nieuw: Weer | null) {
       [weer, gemeten] = [nieuw, -Infinity];
     },
     /** `ik` is de plek zoals het station die kent; `vloer` is null als je vliegt. */
-    ververs(sec: number, ik: Plaats, { snelheid }: Pick<Houding, 'snelheid'>, vloer: Vloer | null, kijkhoek: number) {
+    ververs(sec: number, ik: Plaats, { snelheid, landt }: Loopt, vloer: Vloer | null, kijkhoek: number) {
       hier = ik;
       sindsRuimte += sec;
       if (sindsRuimte >= ELKE_S) {
@@ -135,7 +152,7 @@ export function maakKlank({ wereld, binnen, midden }: Stationsplaats, inTrein: (
       vast.machines.ververs(sec);
       gebruik.ververs(sec);
       vast.momenten.ververs(sec);
-      loop.loop({ snelheid, vloer, koffer });
+      loop.loop({ snelheid, vloer, koffer, landt });
       geluid.ververs(sec, ik, kijkhoek);
     },
     opruimen() {

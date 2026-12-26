@@ -135,7 +135,9 @@ export function maakStap(bouw: Wereldbouw, invoer: Invoer, doen: Doen, luister: 
         doorEigenOgen: kijker.doorEigenOgen(), inHand: winkels.inHand(),
       },
     );
-    klank.ververs(sec, inStation, houding, loopt ? station.navigatie.vloerBij(houding) : null, kijker.kijk.hoek);
+    if (!halte.rit()) klank.stappen(winkels.stappers());
+    const vloer = loopt ? station.navigatie.vloerBij(houding) : null;
+    klank.ververs(sec, inStation, { snelheid: houding.snelheid, landt: ik.landt() }, vloer, kijker.kijk.hoek);
     meld(houding);
     if (speler.bezig() === 'vliegen') ligging.ververs(houding);
   };

@@ -38,10 +38,10 @@ type Gelezen = ReturnType<typeof lees>;
 function bouwHuiddelen({ plan, vorm, romp, omtrek, pixels }: Gelezen, plekken: number[], buiging: Buiging): THREE.Mesh[] {
   const { lak, masker, onderstel } = maakHuidtexturen(pixels, vorm, plan);
   const zet = (geometrie: THREE.BufferGeometry) => herhaal(geometrie, plekken);
-  const huid = new THREE.MeshStandardMaterial({ map: lak, roughnessMap: masker, metalness: 0.12, side: THREE.DoubleSide });
+  const huid = new THREE.MeshStandardMaterial({ map: lak, roughnessMap: masker, metalness: 0, envMapIntensity: 0.7, side: THREE.DoubleSide });
   const wielen = new THREE.MeshStandardMaterial({ map: onderstel, alphaTest: 0.5, roughness: 0.9, side: THREE.DoubleSide });
   return [
-    maakDeel(zet(bouwHuid(romp, vorm, plan)), huid, buiging, { masker, deuren: true, schaduw: true }),
+    maakDeel(zet(bouwHuid(romp, vorm, plan)), huid, buiging, { masker, deuren: true, schaduw: true, lak: true }),
     maakDeel(zet(bouwBekleding(vorm, romp, omtrek, plan)), binnenmateriaal(0.7), buiging, { masker, eigenKleur: true }),
     maakDeel(zet(bouwOnderstel(vorm, romp, plan)), wielen, buiging, { schaduw: true }),
   ];

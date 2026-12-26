@@ -68,6 +68,20 @@ function maakLinkerkant(bron: ImageData): ImageData {
   return uit;
 }
 
+/** De deurknoppen zijn in de tekening bijna wit en schitteren in de zon; als grijze knop blijven ze leesbaar. */
+function dempKnoppen({ width, height, data }: ImageData, { deuren }: Treinplan) {
+  for (const deur of deuren.filter(({ bladen }) => bladen === 2)) {
+    const { x0, x1, y0, y1 } = naarPixels({ ...deur, onder: deur.onder + 0.5, boven: deur.boven - 0.5 }, height);
+    const naad = Math.round((x0 + x1) / 2);
+    for (let y = y0; y < y1; y++) {
+      for (let x = naad - 5; x <= naad + 5; x++) {
+        const i = (y * width + x) * 4;
+        if (Math.min(data[i]!, data[i + 1]!, data[i + 2]!) > 60) for (let k = 0; k < 3; k++) data[i + k] = data[i + k]! * 0.5;
+      }
+    }
+  }
+}
+
 /** Buiten de omtrek loopt de randkleur door, zodat er geen gaten in de lak komen. */
 function vulRanden({ width, height, data }: ImageData, vorm: Treinvorm): ImageData {
   const lak = new ImageData(width, height);
@@ -140,6 +154,7 @@ function stapel(helften: ImageData[], kleur: boolean): THREE.Texture {
 
 export function maakHuidtexturen(pixels: ImageData, vorm: Treinvorm, plan: Treinplan): Huidtexturen {
   const lak = vulRanden(pixels, vorm);
+  dempKnoppen(lak, plan);
   const zijkanten = stapel([lak, maakLinkerkant(lak)], true);
   zijkanten.channel = 1;
   return { lak: zijkanten, masker: stapel([maakMasker(pixels, plan)], false), onderstel: stapel([pixels], true) };

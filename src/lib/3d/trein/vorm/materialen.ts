@@ -14,6 +14,7 @@ const BUIG = `
   #ifdef MASKER
     varying vec2 vMasker;
     varying float vBlad;
+    varying float vOpen;
   #endif
   vec4 plekOpSpoor(float langs) {
     float deel = clamp(langs / stap, 0.0, ${(PUNTEN - 1.001).toFixed(3)});
@@ -47,8 +48,10 @@ const BEGIN = `void main() {
   #ifdef MASKER
     vMasker = uv;
     vBlad = 0.0;
+    vOpen = 0.0;
     #ifdef DEUREN
       vBlad = abs(beweeg.z);
+      vOpen = vBlad * open;
     #endif
   #endif
   vec4 opSpoor = plekOpSpoor(recht.x);`;
@@ -73,6 +76,12 @@ const DIEPTE = `
     varying float vIsPerspective;
   #endif`;
 
+/** In volle zon bleekt de filmkleur alles uit; met een diepere lak blijft NS-geel geel en NS-blauw blauw. */
+const LAK = `
+  float grijs = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+  diffuseColor.rgb = max(vec3(0.0), mix(vec3(grijs), diffuseColor.rgb, 1.12)) * 0.62;
+  if (donkereRuit) diffuseColor.rgb = vec3(0.012, 0.016, 0.02);`;
+
 export interface Buiging {
   bocht: Spoorbocht;
   /** Hoe ver de deuren rechts en links open zijn; daarna hetzelfde voor de deur van de conducteur. */
@@ -89,11 +98,13 @@ interface Opties {
   masker?: THREE.Texture;
   /** Laat licht de eigen kleur houden, voor een verlichte ruimte. */
   eigenKleur?: boolean;
+  /** Buitenkant met de tekening erop. */
+  lak?: boolean;
   /** Glas spiegelt sterker als je er schuin op kijkt. */
   glas?: boolean;
 }
 
-function pasFragmentAan(shader: THREE.WebGLProgramParametersWithUniforms, { eigenKleur, glas, masker }: Opties) {
+function pasFragmentAan(shader: THREE.WebGLProgramParametersWithUniforms, { eigenKleur, glas, masker, lak }: Opties) {
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <logdepthbuf_pars_fragment>', `${DIEPTE}
       #ifdef USE_LOGARITHMIC_DEPTH_BUFFER
@@ -104,18 +115,27 @@ function pasFragmentAan(shader: THREE.WebGLProgramParametersWithUniforms, { eige
         uniform sampler2D masker;
         varying vec2 vMasker;
         varying float vBlad;
+        varying float vOpen;
       #endif
       ${SCHERP}`)
     .replace('void main() {', `void main() {
       #ifdef MASKER
         vec4 gat = scherp(masker, vMasker);
-        if (gat.r > 0.5 || (vBlad < 0.5 && gat.b > 0.5)) discard;
+        // Achter een opengeschoven deur zit de wand van de trein: dan is de ruit donker in plaats van doorzichtig.
+        bool donkereRuit = gat.r > 0.5 && vOpen > 0.12;
+        if ((gat.r > 0.5 && !donkereRuit) || (vBlad < 0.5 && gat.b > 0.5)) discard;
       #endif`);
   if (masker) {
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
       #ifdef USE_MAP
         diffuseColor *= scherp(map, vMapUv);
-      #endif`);
+      #endif
+      ${lak ? LAK : ''}`);
+  }
+  if (lak) {
+    // Lak glanst, maar kaatst de zon niet zo fel dat de kleur verdwijnt.
+    shader.fragmentShader = shader.fragmentShader.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+      material.specularColor *= 0.45;`);
   }
   if (eigenKleur) {
     shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `

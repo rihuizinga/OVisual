@@ -1,0 +1,77 @@
+import { maakOverzicht, straatStukken, type RustigeNavigatie, type Straatkaart, type Straatstuk } from '../../navigatie';
+import type { Speler } from '../speler';
+import type { Loopwensen, Plaats, Vloer } from '../typen';
+import { zoekPlekRond } from './landing';
+import { maakOmstraat, ROND_M } from './omstraat';
+import type { Gebied } from './panden';
+import { maakVerreWeg } from './verreweg';
+
+/** Binnen dit vierkant ligt de straat er altijd. */
+const THUIS_M = 170;
+/** Tot zo ver van het midden van de gelegde straat zoeken we een weg; daarbuiten is misschien nog niet alles er. */
+const ZOEK_M = ROND_M - 30;
+/** Zo dicht bij de rand van de kaart zeggen we dat hij hier ophoudt. */
+const RAND_M = 30;
+/** Hoger vlieg je zo hard dat straat leggen voor niets is. */
+const LAAG_M = 60;
+
+interface Opzet {
+  kaart: Straatkaart;
+  /** De straat rond het station. */
+  vloeren: readonly Vloer[];
+  navigatie: RustigeNavigatie;
+  zoekWeg: RustigeNavigatie['vraagRoute'];
+  begin: Plaats;
+  gebied: Gebied;
+}
+
+const thuis = ({ x, z }: Pick<Plaats, 'x' | 'z'>) => Math.max(Math.abs(x), Math.abs(z)) < THUIS_M;
+
+/** Alles voorbij het station: de straat die met je meekomt, en de weg naar plekken die nog niet geladen zijn. */
+export function maakStad({ kaart, vloeren, navigatie, zoekWeg, begin, gebied }: Opzet) {
+  const lezen = straatStukken(kaart);
+  let gelezen = false;
+  const stukken: Straatstuk[] = [];
+  const omstraat = maakOmstraat(navigatie, stukken);
+  const overzicht = maakOverzicht(gebied, function* vlakken() {
+    for (const { id, vlak, gaten = [] } of vloeren) yield { ringen: [vlak, ...gaten], stoep: !id.startsWith('rijbaan') };
+    for (const { maak, stoep } of stukken) for (const { vlak, gaten = [] } of maak()) yield { ringen: [vlak, ...gaten], stoep };
+  });
+  const wachtend: (() => void)[] = [];
+  const landing = zoekPlekRond(navigatie);
+  const zoek = maakVerreWeg({
+    zoekWeg, overzicht, vloerBij: navigatie.vloerBij, begin, thuis,
+    ligt: () => new Promise((klaar) => wachtend.push(klaar)),
+    bereikbaar: (plek) => thuis(plek) || omstraat.ver(plek) < ZOEK_M,
+  });
+
+  /** Leest de kaart in hapjes; geeft waar zodra dat klaar is. */
+  function lees(ms: number): boolean {
+    const tot = performance.now() + ms;
+    while (!gelezen && performance.now() < tot) {
+      const { done, value } = lezen.next();
+      if (!done) continue;
+      gelezen = true;
+      for (const stuk of value) stukken.push(stuk);
+    }
+    return gelezen;
+  }
+
+  return {
+    zoekTocht: (van: Plaats, naar: Plaats, wensen?: Loopwensen) => zoek(van, naar, wensen),
+    landing: (plek: Plaats) => (thuis(plek) ? null : landing(plek)),
+    bijRand: ({ x, z }: Plaats) => Math.min(x - gebied[0], z - gebied[1], gebied[2] - x, gebied[3] - z) < RAND_M,
+    /** Staat deze plek op de kaart? */
+    kent: ({ x, z }: Pick<Plaats, 'x' | 'z'>) => x > gebied[0] && z > gebied[1] && x < gebied[2] && z < gebied[3],
+    /** Elk beeld, behalve terwijl er een weg gezocht wordt. */
+    ververs(wie: Pick<Speler, 'stand' | 'bezig'>, ms: number) {
+      if (!lees(ms)) return;
+      const ik = wie.stand();
+      if (wie.bezig() !== 'vliegen' || ik.y < LAAG_M) omstraat.werk(ik, ms);
+      if (omstraat.klaar()) for (const klaar of wachtend.splice(0)) klaar();
+      overzicht.werk(ms);
+    },
+  };
+}
+
+export type Stad = ReturnType<typeof maakStad>;

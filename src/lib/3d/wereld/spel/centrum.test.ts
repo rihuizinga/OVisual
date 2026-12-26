@@ -1,0 +1,95 @@
+import { expect, test } from 'vitest';
+import type { Grond } from '@/lib/wegen/grond';
+import { pakUit, type IngepakteGrond } from '@/lib/wegen/inpakken';
+import type { Centrumbestand } from '@/services/omgeving/centrum';
+import type { Plattegrond } from '@/services/ov/types';
+import station from '@/services/omgeving/kaarten/DT.json';
+import centrum from '@/services/omgeving/kaarten/DT-centrum.json';
+import verder from '@/services/omgeving/centrum/DT.json';
+import { STIL } from '../bediening';
+import { maakSpeler } from '../speler';
+import { stadsdoelen } from './stadsdoelen';
+import { maakWandeling } from './wandeling';
+import type { Plaats } from '../typen';
+import { maakHindernissen } from '../../omgeving/spullen/hindernissen';
+import { zetNeer } from '../../omgeving/spullen/plaats';
+import type { Buitenspullen } from '../../omgeving/spullen/typen';
+import { leesKaart } from '../../omgeving/straat/kaart/leesKaart';
+import { maakZoeker } from '../../omgeving/straat/kaart/zoekGrond';
+import { maakProjectie, ligtIn } from '../../spoor/wereld';
+import { bouwStationsplaats } from '../plaats/stationsplaats';
+
+const plattegrond = station.plattegrond as unknown as Plattegrond;
+const [dichtbij, ver] = [station, centrum].map(({ grond }) => pakUit(grond as unknown as IngepakteGrond)) as [Grond, Grond];
+const kaart: Grond = {
+  wegdelen: [...dichtbij.wegdelen, ...ver.wegdelen],
+  terrein: [...dichtbij.terrein, ...ver.terrein],
+  paden: (verder as unknown as Centrumbestand).paden,
+};
+const naar = maakProjectie(plattegrond.station);
+const delft = bouwStationsplaats({ code: 'DT', naam: 'Delft', plattegrond, voorzieningen: [] });
+const { navigatie, straat, wereld, begin } = delft;
+delft.straat.leg(kaart);
+// Alle bomen, lantaarns, bankjes en paaltjes staan er ook, zoals in de app.
+const zoekGrond = maakZoeker(leesKaart([...kaart.wegdelen, ...kaart.terrein], plattegrond.station));
+for (const { spullen } of [station, verder] as unknown as { spullen: Buitenspullen }[]) {
+  straat.zetSpullen(maakHindernissen(zetNeer(spullen, plattegrond.station, zoekGrond, () => true), zoekGrond));
+}
+
+const inMeters = (delen: readonly Pick<Grond['terrein'][number], 'randen'>[]) =>
+  delen.map(({ randen }) => randen.map((rand) => rand.map(([lat, lng]) => naar([lat, lng]))));
+const op = (vlakken: ReturnType<typeof inMeters>, { x, z }: Plaats) =>
+  vlakken.some(([buiten, ...gaten]) => ligtIn([x, z], buiten!) && !gaten.some((gat) => ligtIn([x, z], gat)));
+const water = inMeters(kaart.terrein.filter(({ laag, hoogte }) => laag === 'water' && hoogte === 0));
+const bruggen = inMeters(kaart.wegdelen.filter(({ hoogte }) => hoogte > 0));
+
+const STAP_S = 0.1;
+/** Loopt zoals in de app, beeld voor beeld, en geeft terug waar het misging. */
+async function loop(van: Plaats, doel: Plaats) {
+  const speler = maakSpeler({ ...van, hoek: 0 });
+  const wandeling = maakWandeling(speler, () => {}, () => {});
+  const wacht = async (klaar: () => boolean, beelden: number) => {
+    for (let i = 0; i < beelden && !klaar(); i++) {
+      straat.ververs(speler);
+      await Promise.resolve();
+    }
+  };
+  let tocht: Awaited<ReturnType<typeof straat.zoekTocht>> | undefined;
+  await wacht(() => straat.ligt(), 5000);
+  void straat.zoekTocht(van, doel, { metKaart: true }).then((uit) => (tocht = uit));
+  await wacht(() => tocht !== undefined, 5000);
+  if (!tocht) return { fout: 'geen weg', meters: 0, nat: 0, los: 0 };
+  wandeling.begin(tocht, { plek: { ...doel, hoek: 0 }, doel: { naam: 'doel' }, zonderTrappen: false });
+  let [meters, nat, los] = [0, 0, 0];
+  for (let sec = 0; sec < 400 && wandeling.doel() !== null; sec += STAP_S) {
+    const was = speler.stand();
+    straat.ververs(speler);
+    speler.ververs(STAP_S, STIL, 0, 5, { navigatie, landing: () => null, zweefhoogte: 45, liften: wereld.liften });
+    wandeling.ververs(STIL);
+    await Promise.resolve();
+    const nu = speler.stand();
+    meters += Math.hypot(nu.x - was.x, nu.z - was.z);
+    if (!navigatie.vloerBij(nu)) los++;
+    if (op(water, nu) && !op(bruggen, nu)) nat++;
+  }
+  const over = Math.hypot(speler.stand().x - doel.x, speler.stand().z - doel.z);
+  return { fout: over < 1.5 ? '' : `nog ${over.toFixed(0)} m`, meters, nat, los };
+}
+
+const doelen = stadsdoelen(plattegrond.station, 'DT', () => true).flatMap(({ bestemmingen }) => bestemmingen);
+
+test('zolang de kaart van de stad er niet is, staan die plekken niet in de lijst', () => {
+  expect(stadsdoelen(plattegrond.station, 'DT', () => false)).toEqual([]);
+  expect(stadsdoelen(plattegrond.station, 'UT', () => true)).toEqual([]);
+});
+
+test.each(doelen.map(({ naam, plekken }) => [naam, plekken[0]!] as const))(
+  'van het station naar de %s en terug: nooit door water of van de straat af', { timeout: 60_000 }, async (_, plek) => {
+    const heen = await loop(begin, plek);
+    const terug = await loop(plek, begin);
+    for (const { fout, los, nat, meters } of [heen, terug]) {
+      expect({ fout, los, nat }).toEqual({ fout: '', los: 0, nat: 0 });
+      expect(meters).toBeLessThan(1000);
+    }
+  },
+);

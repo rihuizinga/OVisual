@@ -1,0 +1,115 @@
+import type { Punt } from '../spoor/spoorpad';
+import { maakRaster, vulVlak, type Raster } from '../spoor/vulVlak';
+import { maakRij } from './rij';
+import { maakWerkrij, type Werk } from './werk';
+
+/** Zo groot is een vakje; vier meetpunten per vakje. */
+const VAK_M = 2;
+const MEET_M = VAK_M / 2;
+/** Zoveel keer zo ver mag je omlopen om op de stoep te blijven. */
+const RIJBAAN_KOST = 4;
+/** Een vakje dat maar half begaanbaar is, sluit misschien niet aan. */
+const HALF_KOST = 1.5;
+/** Zo ver van een begin of doel zoeken we een vakje op straat. */
+const DICHTBIJ = 6;
+/** Na zoveel vakjes mag het volgende beeld. */
+const HAP = 400;
+const BUREN = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.42], [1, -1, 1.42], [-1, 1, 1.42], [-1, -1, 1.42]] as const;
+
+export interface Overzichtsvlak {
+  ringen: readonly (readonly Punt[])[];
+  stoep: boolean;
+}
+
+/** Per vakje hoeveel van de vier meetpunten op de stoep en op de rijbaan liggen. */
+function* vulKaart(vlakken: Iterable<Overzichtsvlak>, meet: Raster, breed: number, tel: Uint8Array): Werk<void> {
+  for (const { ringen, stoep } of vlakken) {
+    vulVlak(ringen, meet, (i, k) => {
+      const plek = (k >> 1) * breed + (i >> 1);
+      const nu = tel[plek]!;
+      if (stoep && (nu & 15) < 4) tel[plek] = nu + 1;
+      else if (!stoep && nu >> 4 < 4) tel[plek] = nu + 16;
+    });
+    yield;
+  }
+}
+
+function kost(tel: number): number {
+  const [stoep, rijbaan] = [tel & 15, tel >> 4];
+  if (stoep + rijbaan === 0) return Infinity;
+  return (stoep >= 2 ? 1 : RIJBAAN_KOST) + (stoep + rijbaan < 4 ? HALF_KOST : 0);
+}
+
+/** Het vakje op straat waar je begint of eindigt; liefst op de stoep. */
+function dichtstbij(tel: Uint8Array, { breed, hoog }: Raster, [i, k]: readonly [number, number]): number {
+  let [beste, ver] = [-1, Infinity];
+  for (let dk = Math.max(-DICHTBIJ, -k); dk <= Math.min(DICHTBIJ, hoog - 1 - k); dk++) {
+    for (let di = Math.max(-DICHTBIJ, -i); di <= Math.min(DICHTBIJ, breed - 1 - i); di++) {
+      const n = (k + dk) * breed + i + di;
+      const nu = Math.hypot(di, dk) + kost(tel[n]!);
+      if (nu < ver) [beste, ver] = [n, nu];
+    }
+  }
+  return beste;
+}
+
+/**
+ * Een grove kaart van alle straten, om te weten welke kant je op moet als het doel ver weg is. Klein genoeg om altijd te bewaren.
+ * Of je er echt kunt lopen, bepaalt de gewone navigatie; klopt het ergens niet, meld dat dan met `blokkeer`.
+ */
+export function maakOverzicht(gebied: Parameters<typeof maakRaster>[0], vlakken: () => Iterable<Overzichtsvlak>) {
+  const raster = maakRaster(gebied, VAK_M);
+  const { breed, hoog } = raster;
+  let tel: Uint8Array | null = null;
+  const rij = maakWerkrij<Punt[]>({ anders: 0, erbij: 0 });
+  const vakje = ([x, z]: Punt) => [Math.floor((x - raster.x) / VAK_M), Math.floor((z - raster.z) / VAK_M)] as const;
+  const midden = (n: number): Punt => [raster.x + ((n % breed) + 0.5) * VAK_M, raster.z + (Math.floor(n / breed) + 0.5) * VAK_M];
+
+  function* zoek(van: Punt, naar: Punt): Werk<Punt[] | null> {
+    if (!tel) {
+      const nieuw = new Uint8Array(breed * hoog);
+      yield* vulKaart(vlakken(), maakRaster(gebied, MEET_M), breed, nieuw);
+      tel = nieuw;
+    }
+    const [begin, eind] = [dichtstbij(tel, raster, vakje(van)), dichtstbij(tel, raster, vakje(naar))];
+    if (begin < 0 || eind < 0) return null;
+    const [ei, ek] = [eind % breed, Math.floor(eind / breed)];
+    const meters = new Float32Array(tel.length).fill(Infinity);
+    const vorige = new Int32Array(tel.length).fill(-1);
+    const wacht = maakRij<number>();
+    meters[begin] = 0;
+    wacht.voegToe(begin, 0);
+    for (let keer = 1; !wacht.leeg(); keer++) {
+      const nu = wacht.neem();
+      if (nu === eind) break;
+      const [i, k] = [nu % breed, Math.floor(nu / breed)];
+      for (const [di, dk, ver] of BUREN) {
+        if (i + di < 0 || k + dk < 0 || i + di >= breed || k + dk >= hoog) continue;
+        const n = (k + dk) * breed + i + di;
+        const totaal = meters[nu]! + ver * kost(tel[n]!);
+        if (totaal >= meters[n]!) continue;
+        [meters[n], vorige[n]] = [totaal, nu];
+        wacht.voegToe(n, totaal + Math.hypot(ei - i - di, ek - k - dk));
+      }
+      if (keer % HAP === 0) yield;
+    }
+    if (meters[eind] === Infinity) return null;
+    const uit: Punt[] = [];
+    for (let n = eind; n >= 0; n = vorige[n]!) uit.unshift(midden(n));
+    return uit;
+  }
+
+  return {
+    /** Punten van 2 tot 3 meter uit elkaar; ze liggen soms net naast de stoep. */
+    zoek: (van: Punt, naar: Punt) => rij.vraag(() => zoek(van, naar)),
+    werk: rij.werk,
+    /** Hier bleek je toch niet te kunnen lopen; een volgende weg gaat eromheen. */
+    blokkeer(punten: readonly Punt[]) {
+      for (const [i, k] of punten.map(vakje)) {
+        for (let rij = k - 1; rij <= k + 1; rij++) tel?.fill(0, Math.max(0, rij * breed + i - 1), Math.max(0, rij * breed + i + 2));
+      }
+    },
+  };
+}
+
+export type Overzicht = ReturnType<typeof maakOverzicht>;

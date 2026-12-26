@@ -1,0 +1,173 @@
+import { laatjeVan } from '../laatjes.ts';
+import { klokTijd, rommelOp, type Werkstand } from '../logica/status.ts';
+import { naambord, uiterlijkVan } from '../tekening/rollen.ts';
+import { type Boek, ONBEKEND, type Probleem, type Stand, type Taak } from '../typen.ts';
+import { blok, datum, feiten, lijst, meer, pad, probleemKort, ROMMELNAAM, veilig, wie } from './onderdelen.ts';
+
+export interface Paneel {
+  kop: string;
+  inhoud: string;
+}
+const MAX = 12;
+
+const uitslag = ({ geslaagd, mislukt }: { geslaagd: number; mislukt: number }) => `${geslaagd} geslaagd, ${mislukt} mislukt`;
+
+function toetsregels(stand: Stand, taak: Taak, moment: number): string[] {
+  return stand.gebeurtenissen
+    .filter(({ agent, soort, tijd }) => agent === taak.id && soort === 'toets' && Date.parse(tijd) <= moment)
+    .slice(-6)
+    .reverse()
+    .map(({ tijd, toetsuitslag, status }) => {
+      const tekst = toetsuitslag
+        ? uitslag(toetsuitslag)
+        : status === 'fout'
+          ? 'gaf een fout'
+          : status === 'loopt'
+            ? 'loopt nog'
+            : 'uitslag onbekend';
+      return `${klokTijd(tijd)}: ${tekst}`;
+    });
+}
+
+export function agentPaneel(stand: Stand, werk: Werkstand, moment: number): Paneel {
+  const { taak, rol } = werk;
+  const eigen = stand.gebeurtenissen.filter(({ agent, tijd }) => agent === taak.id && Date.parse(tijd) <= moment);
+  const rommel = rommelOp(stand, moment);
+  const samen = rommel.filter(({ soort, bestand }) => soort === 'botsing' && taak.wijzigingen.some((w) => w.pad === bestand));
+  const bestanden = taak.wijzigingen.filter(({ tijd }) => Date.parse(tijd) <= moment).sort((a, b) => b.tijd.localeCompare(a.tijd));
+  const commits = eigen.filter(({ soort }) => soort === 'commit').reverse();
+  const klaar = stand.taken.filter((t) => t.rol === rol && t.klaar);
+  const eigenRommel = rommel.filter((p) => p.rol === rol);
+  return {
+    kop: naambord(rol),
+    inhoud: `<p class="taak"><i style="background:${uiterlijkVan(rol).kleur}"></i>${veilig(uiterlijkVan(rol).vak)}</p>
+      ${feiten([
+        ['Taak', taak.omschrijving],
+        ['Nu', werk.zin],
+        ['Laatste teken', datum(werk.laatst)],
+        ['Op het bord', werk.bord],
+      ])}
+      ${blok(
+        'Veranderde bestanden',
+        lijst(
+          bestanden
+            .slice(0, MAX)
+            .map((w) => `${pad(w.pad)} <small>${w.soort}, ${w.regels} regels${w.bewaard ? '' : ', nog niet bewaard'}</small>`),
+          'Nog geen.',
+        ) + meer(bestanden.length, MAX),
+      )}
+      ${blok(
+        'Bewaard werk',
+        lijst(
+          commits.slice(0, 8).map((c) => `${klokTijd(c.tijd)} ${veilig(c.omschrijving.replace('Werk bewaard: ', ''))}`),
+          'Nog niets bewaard.',
+        ),
+      )}
+      ${blok('Controles', lijst(toetsregels(stand, taak, moment), 'Nog geen controle gezien.'))}
+      ${blok('Rommel in het eigen werk', lijst(eigenRommel.slice(0, MAX).map(probleemKort), 'Geen gemeten.') +
+        meer(eigenRommel.length, MAX))}
+      ${blok('Let op bij samenvoegen', lijst(samen.map(probleemKort), 'Niemand anders werkt in dezelfde bestanden.'))}
+      ${blok(
+        'Afgeronde taken',
+        lijst(
+          klaar.map((t) => veilig(t.omschrijving)),
+          'Nog geen.',
+        ),
+      )}
+      ${blok(
+        'Laatste handelingen',
+        lijst(
+          eigen
+            .slice(-8)
+            .reverse()
+            .map((g) => `${klokTijd(g.tijd)} ${veilig(g.omschrijving)}`),
+          'Geen.',
+        ),
+      )}`,
+  };
+}
+
+function boekregel(boek: Boek, stand: Stand, rommel: Probleem[], extra: string): string {
+  const bezig = stand.taken.filter(({ samengevoegd, wijzigingen }) => !samengevoegd && wijzigingen.some((w) => w.pad === boek.pad));
+  const eigen = rommel.filter(({ bestand }) => bestand === boek.pad);
+  const naam = boek.pad.split('/').slice(-2).join('/');
+  const merk = [
+    bezig.length ? `<b class="bezig">${veilig(bezig.map(({ rol }) => rol).join(' en '))}</b>` : '',
+    eigen.length ? `${eigen.length} ⚠` : '',
+  ];
+  return `<details><summary>${veilig(naam)} <small>${boek.regels} regels ${merk.filter(Boolean).join(' ')}</small></summary>
+    ${feiten([
+      ['Plek', boek.pad],
+      ['Laatste wijziging', boek.commit ? `${datum(boek.commit.tijd)}: ${boek.commit.onderwerp}` : 'onbekend'],
+      ['Keer veranderd', String(boek.commits)],
+      ['Wordt nu bewerkt door', bezig.map(({ rol }) => rol).join(', ') || 'niemand'],
+      ['Eigen test', boek.toets ?? (boek.soort === 'code' ? 'nee' : 'niet nodig')],
+      ['Gebruikt', boek.importeert.map(kort).join(', ') || 'geen andere bestanden'],
+      ['Gebruikt door', boek.gebruiktDoor.map(kort).join(', ') || 'niemand'],
+    ])}
+    ${eigen.length ? lijst(eigen.map(probleemKort), '') : ''}${extra}</details>`;
+}
+const kort = (bestand: string) => bestand.split('/').at(-1)!;
+
+export function laatjePaneel(stand: Stand, naam: string, moment: number, knoppen: (bestand: string) => string): Paneel {
+  const laatje = stand.laatjes.find((l) => l.naam === naam)!;
+  const rommel = rommelOp(stand, moment).filter(({ bestand }) => laatjeVan(bestand) === naam);
+  const [code, rest] = [laatje.boeken.filter(({ soort }) => soort === 'code'), laatje.boeken.filter(({ soort }) => soort !== 'code')];
+  const nieuw = stand.taken
+    .filter(({ samengevoegd }) => !samengevoegd)
+    .flatMap(({ rol, wijzigingen }) =>
+      wijzigingen
+        .filter((w) => w.soort === 'nieuw' && laatjeVan(w.pad) === naam && Date.parse(w.tijd) <= moment)
+        .map((w) => `${pad(w.pad)} <small>${w.regels} regels, door ${veilig(rol)}</small> ${knoppen(w.pad)}`),
+    );
+  const teken = (boeken: Boek[]) =>
+    boeken.map((boek) => boekregel(boek, stand, rommel, knoppen(boek.pad))).join('') || '<p class="leeg">Leeg.</p>';
+  return {
+    kop: `Laatje ${naam}`,
+    inhoud: `<p>${veilig(laatje.uitleg)}. ${laatje.volste} bestanden in de volste map; tot 15 is overzichtelijk.</p>
+      ${blok('Nieuw, nog niet in de hoofdversie', lijst(nieuw.slice(0, 30), 'Niets nieuws.') + meer(nieuw.length, 30))}
+      ${blok('Boeken', teken(code))}${rest.length ? blok('Tests, stijl en gegevens', teken(rest)) : ''}`,
+  };
+}
+
+export function rommelPaneel(problemen: Probleem[], knoppen: (bestand: string) => string): Paneel {
+  const [eerste] = problemen;
+  const kop = eerste ? ROMMELNAAM[eerste.soort] : 'Opgeruimd';
+  return {
+    kop,
+    inhoud:
+      problemen
+        .slice(0, 40)
+        .map(
+          (p) => `<article>${probleemKort(p)}
+      ${feiten([
+        ['Sinds', datum(p.eerstGezien)],
+        ['Agent', wie(p.rol)],
+        ['Laatste wijziging hier', p.commit ?? 'onbekend'],
+        ['Wat helpt', p.advies],
+        ['Stand', p.opgelostOp ? `opgelost op ${datum(p.opgelostOp)}` : 'nog open'],
+        ['Zit in', p.rol === ONBEKEND ? 'de hoofdversie' : 'werk dat nog niet is samengevoegd'],
+      ])}${knoppen(p.bestand)}</article>`,
+        )
+        .join('') + meer(problemen.length, 40),
+  };
+}
+
+export function bordPaneel(stand: Stand, standen: Werkstand[]): Paneel {
+  const nu = standen.map(
+    ({ rol, taak, bord, laatst }) => `<b>${veilig(rol)}</b>: ${veilig(taak.omschrijving)}
+    <span class="status">${bord}</span><br><small>Laatste teken ${datum(laatst)}</small>`,
+  );
+  const eerder = stand.taken
+    .filter((taak) => taak.klaar && !standen.some((s) => s.taak.id === taak.id))
+    .map(
+      ({ rol, omschrijving, laatsteTeken }) =>
+        `<b>${veilig(rol)}</b>: ${veilig(omschrijving)} <small>klaar op ${datum(laatsteTeken)}</small>`,
+    );
+  const uitleg = `<p class="leeg">"Vertrokken" betekent: klaar en overgenomen in de hoofdversie. 
+    "Onbekend": meer dan tien minuten niets gehoord.</p>`;
+  return {
+    kop: 'Vertrekbord',
+    inhoud: blok('Taken', lijst(nu, 'Nog geen taken.')) + uitleg + blok('Eerder afgerond', lijst(eerder, 'Nog geen.')),
+  };
+}

@@ -1,0 +1,385 @@
+:root {
+  --blauw: #003082;
+  --geel: #ffc917;
+  --inkt: #0b1b4d;
+  --papier: #fffaf0;
+  --zacht: #56607c;
+  color-scheme: light;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #6b4526;
+  color: var(--inkt);
+  font:
+    16px/1.5 Inter,
+    system-ui,
+    sans-serif;
+  padding-bottom: 96px;
+}
+#kamer {
+  display: block;
+  width: 100%;
+  max-width: 1680px;
+  height: auto;
+  margin: 0 auto;
+  font-family: inherit;
+  fill: var(--inkt);
+}
+#kamer [role='button'] {
+  cursor: pointer;
+  outline: none;
+}
+#kamer [role='button']:focus-visible {
+  filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 7px #0050ff) drop-shadow(0 0 3px #0050ff);
+}
+#kamer .laatje:hover .front {
+  fill: #fff;
+}
+.uur {
+  transform: rotate(var(--uur));
+}
+.minuut {
+  transform: rotate(var(--minuut));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .trein {
+    animation: rijden 34s linear infinite;
+  }
+  .wolk {
+    animation: drijven 90s ease-in-out infinite alternate;
+  }
+  .seconde {
+    animation: draaien 60s linear infinite;
+  }
+  .kat {
+    animation: ademen 4s ease-in-out infinite;
+  }
+  .gloeit {
+    animation: gloeien 1.6s ease-in-out infinite alternate;
+  }
+  .stoom,
+  .damp {
+    animation: dampen 3s ease-in-out infinite;
+  }
+  .scherm.aan {
+    animation: gloeien 1s steps(2) infinite;
+  }
+  .typt .arm {
+    animation: tikken 0.36s ease-in-out infinite alternate;
+  }
+  .typt .arm.rechts {
+    animation-delay: -0.18s;
+  }
+  .sleutelt .arm.rechts,
+  .sleutelt .vast {
+    animation: draaiSleutel 0.8s ease-in-out infinite alternate;
+  }
+  .leest .vast,
+  .toetst .vast {
+    animation: tikken 1.8s ease-in-out infinite alternate;
+  }
+  .ogen {
+    animation: knipperen 5s infinite;
+    transform-origin: 0 -151px;
+  }
+  .loopt .been.links {
+    animation: lopen 0.28s linear infinite alternate;
+    transform-origin: -14px -62px;
+  }
+  .loopt .been.rechts {
+    animation: lopen 0.28s linear infinite alternate-reverse;
+    transform-origin: 14px -62px;
+  }
+  .loopt .lijf {
+    animation: tikken 0.28s ease-in-out infinite alternate;
+  }
+}
+@keyframes rijden {
+  0%,
+  6% {
+    transform: translateX(2300px);
+  }
+  34%,
+  60% {
+    transform: none;
+  }
+  92%,
+  100% {
+    transform: translateX(-1300px);
+  }
+}
+@keyframes drijven {
+  to {
+    transform: translateX(120px);
+  }
+}
+@keyframes draaien {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ademen {
+  50% {
+    transform: scale(1.02, 0.97);
+  }
+}
+@keyframes gloeien {
+  from {
+    opacity: 0.62;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes dampen {
+  50% {
+    transform: translateY(-6px);
+    opacity: 0.4;
+  }
+}
+@keyframes tikken {
+  to {
+    transform: translateY(-4px);
+  }
+}
+@keyframes draaiSleutel {
+  to {
+    transform: rotate(-7deg);
+  }
+}
+@keyframes knipperen {
+  0%,
+  95%,
+  100% {
+    transform: none;
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes lopen {
+  from {
+    transform: rotate(16deg);
+  }
+  to {
+    transform: rotate(-16deg);
+  }
+}
+
+[data-licht='avond'] .lucht {
+  fill: #f6b98a;
+}
+[data-licht='avond'] .heuvels {
+  fill: #7a9a78;
+}
+[data-licht='nacht'] .lucht {
+  fill: #14204a;
+}
+[data-licht='nacht'] .heuvels {
+  fill: #24404a;
+}
+[data-licht='nacht'] .sterren {
+  opacity: 0.9;
+}
+[data-licht='nacht'] .wolk {
+  opacity: 0.12;
+}
+
+.kaart {
+  max-width: 900px;
+  margin: 16px auto;
+  padding: 16px 20px;
+  background: var(--papier);
+  border-radius: 14px;
+}
+.kaart h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+#dagboek {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 420px;
+  overflow: auto;
+}
+#dagboek li {
+  padding: 6px 0;
+  border-top: 1px solid #ecdfc8;
+  overflow-wrap: anywhere;
+}
+time {
+  color: var(--zacht);
+  font-variant-numeric: tabular-nums;
+}
+em {
+  color: #b3260a;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.balk {
+  position: fixed;
+  inset: auto 0 0;
+  background: var(--blauw);
+  color: #fff;
+  padding: 8px 14px calc(10px + env(safe-area-inset-bottom));
+}
+.balk > div {
+  max-width: 900px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 4px 8px;
+  align-items: center;
+}
+#moment {
+  font-weight: 600;
+  font-size: 15px;
+}
+#schuif {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  accent-color: var(--geel);
+}
+button {
+  font: inherit;
+  font-weight: 600;
+  min-height: 36px;
+  padding: 4px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--geel);
+  color: var(--inkt);
+  cursor: pointer;
+}
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible {
+  outline: 3px solid #5aa2ff;
+  outline-offset: 2px;
+}
+
+#paneel {
+  width: min(560px, 100%);
+  max-width: none;
+  max-height: 82dvh;
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  border-radius: 18px 18px 0 0;
+  background: var(--papier);
+  color: inherit;
+  overflow: auto;
+}
+#paneel::backdrop {
+  background: rgb(11 27 77 / 45%);
+}
+#paneel header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 18px;
+  background: var(--blauw);
+  color: #fff;
+}
+#paneel h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.25;
+}
+.inhoud {
+  padding: 6px 18px 28px;
+  overflow-wrap: anywhere;
+}
+.inhoud h3 {
+  margin: 20px 0 4px;
+  font-size: 16px;
+}
+.inhoud ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.inhoud li,
+.inhoud article,
+.inhoud details {
+  padding: 8px 0;
+  border-top: 1px solid #ecdfc8;
+}
+.inhoud summary {
+  cursor: pointer;
+  min-height: 28px;
+  font-weight: 600;
+}
+.inhoud code {
+  font:
+    14px/1.4 ui-monospace,
+    monospace;
+}
+.inhoud small,
+.leeg {
+  color: var(--zacht);
+  font-size: 14px;
+  font-weight: 400;
+}
+.leeg {
+  margin: 6px 0;
+}
+.taak i {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-right: 8px;
+  border-radius: 50%;
+  vertical-align: -2px;
+}
+dl {
+  margin: 8px 0;
+}
+dl div {
+  display: grid;
+  grid-template-columns: 128px 1fr;
+  gap: 10px;
+  padding: 3px 0;
+}
+dt {
+  color: var(--zacht);
+}
+dd {
+  margin: 0;
+}
+.ernst,
+.status,
+.bezig {
+  display: inline-block;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: #ffeeb8;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ernst.kritiek,
+.ernst.functioneel {
+  background: #ffd9cf;
+}
+.ernst.mogelijk {
+  background: #e6ebf5;
+}
+
+@media (min-width: 900px) {
+  #paneel {
+    margin: auto 24px 24px auto;
+    border-radius: 18px;
+  }
+}

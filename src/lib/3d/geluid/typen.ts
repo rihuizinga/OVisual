@@ -5,7 +5,7 @@ export type { Kortsoort };
 export type { Stemkleur } from './stem/bezetting';
 export type Ruimte = 'buiten' | 'hal' | 'ondergronds' | 'trein';
 /** Waar een voet op neerkomt: de vloer zelf, of wat erop ligt. */
-export type Ondergrond = Looplaag | 'sneeuw';
+export type Ondergrond = Looplaag | 'klinker' | 'sneeuw';
 export type Kanaal = 'omroepen' | 'omgeving' | 'gesprekken';
 /** Waar een geluid vandaan komt. In de trein klinkt het perron gedempt, onder de grond hoor je geen vogels. */
 export type Zone = 'lucht' | 'station' | 'trein';
@@ -37,6 +37,8 @@ export interface Lusbron {
    */
   sterkte: number | (() => number);
   zone?: Zone;
+  /** Zachter dan gewoon, van 0 tot 1; bijvoorbeeld voor de fiets van een ander. */
+  volume?: number | (() => number);
   /** Van wie of wat het is. Zo klinkt elke koffer anders, en dezelfde koffer steeds gelijk. */
   wie?: string | number;
   /** Waarop iemand loopt; alleen bij stappen. */

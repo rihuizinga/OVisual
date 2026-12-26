@@ -1,4 +1,5 @@
 import { bladeren, bootmotor, bouw, gracht, kauw, meeuw, stadsruis } from '../klank/buiten';
+import { koeren, opvliegen, servies } from '../klank/straat/markt';
 import { kort, LAAG, lus, rijdend, soms, type Soort } from './soort';
 
 export const BUITEN = {
@@ -13,6 +14,10 @@ export const BUITEN = {
     { zone: 'lucht', stilte: [3, 14], varianten: 5 }),
   kauwen: soms('Kauwen roepen kort en hees', 'er zitten kauwen op een toren of dak', [10, 110, 0.36], kauw,
     { zone: 'lucht', stilte: [2, 10], varianten: 5 }),
+  duiven: soms('Duiven koeren', 'er scharrelen duiven rond', [2.5, 26, 0.36], koeren, { zone: 'lucht', stilte: [1.5, 8], varianten: 5 }),
+  duifvlucht: kort('Klapperende vleugels', 'duiven vliegen op', [3, 28, 0.42], opvliegen, { zone: 'lucht' }),
+  servies: soms('Glazen, kopjes en lepeltjes', 'er zitten mensen op een terras', [2.5, 26, 0.3], servies,
+    { stilte: [0.6, 5], varianten: 6 }),
   bouwplaats: soms('Hameren, boren en een plank die valt', 'er wordt overdag gebouwd', [12, 170, 0.46], bouw,
     { zone: 'lucht', stilte: [2, 9], varianten: 6 }),
   meeuw: kort('Eén meeuw roept', 'een meeuw vliegt op', [10, 130, 0.42], meeuw, { zone: 'lucht' }),

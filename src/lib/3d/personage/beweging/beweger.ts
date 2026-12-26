@@ -1,4 +1,4 @@
-import { kortsteDraai, vloeiend } from '@/lib/rekenen/getal';
+import { klem, kortsteDraai, vloeiend } from '@/lib/rekenen/getal';
 import type { Gebaar, Houding, Plaats } from '../../wereld/typen';
 import { AANTAL_BOTTEN, BOT } from '../vorm/skelet';
 import { reikMetHand, schrijfBotten, zetBotten, zetVoorwerp } from './botten';
@@ -6,7 +6,7 @@ import { BOTMAAT } from './gewrichten';
 import { maakAard, matig } from './aard';
 import { houdFiets, maakRit, volgRit, zetFietsen, zwaaiBeen, type MetFiets } from './fietsen';
 import { dempBekken, maakTraploop, onthoudTreden, volgTraploop, staOpTreden, vloerOnder, zoekTreden, type Trap } from './trap';
-import { maakAnker, volgAnker, volgTempo } from './anker';
+import { maakAnker, opzij, volgAnker, volgTempo } from './anker';
 import { naastElkaar, staandeel, zetGang } from './gang';
 import { armOmhoog, fluitBijMond, GEBAREN, seinen, slokdeel } from './gebaren';
 import { zetFluit } from './hand/fluit';
@@ -121,18 +121,18 @@ function volg(s: Toestand, h: Personagehouding, sec: number, schaal: number) {
     s.lagen[i] = schuif(s.lagen[i]!, LAGEN[i] === h.gebaar ? 1 : 0);
   }
   const traag = s.nieuw ? 1 : 1 - Math.exp(-sec * 9);
+  const draai = kortsteDraai(h.hoek - s.hoek);
   if (sec > 0 && !s.nieuw) {
-    const vooruit = Math.max(h.snelheid * sec, Math.hypot(h.x - s.x, h.z - s.z));
-    const schuin = loopt && vooruit > 1e-4 ? Math.min(0.8, Math.max(-0.8, (h.y - s.y) / vooruit)) : 0;
-    s.helling += (schuin - s.helling) * traag;
-    const draai = kortsteDraai(h.hoek - s.hoek) / sec;
-    s.bocht += (Math.min(4, Math.max(-4, draai)) - s.bocht) * traag;
+    const vooruit = Math.max(h.snelheid * sec, Math.hypot(h.x - s.x, h.z - s.z), 1e-4);
+    s.helling += ((loopt ? klem((h.y - s.y) / vooruit, -0.8, 0.8) : 0) - s.helling) * traag;
+    s.bocht += (klem(draai / sec, -4, 4) - s.bocht) * traag;
   }
   s.om = Math.min(1, Math.max(0, Math.abs(s.bocht) - 0.5)) * (1 - s.loop) * (1 - s.zit) * (1 - s.vlieg) * (1 - s.rit.rijdt);
   s.blik += ((h.blik ?? 0) - s.blik) * (s.nieuw ? 1 : 1 - Math.exp(-sec * 6));
   if (loopt) {
     s.fase = volgTraploop(s.traploop, h, s.fase, echt, s.helling, schaal, sec, s.aard, s.snelheid);
-    volgAnker(s.anker, s.fase, s.snelheid, s.traploop.pas, s.stap, s.traploop.trap !== null || begint);
+    const los = s.nieuw || begint || s.traploop.trap !== null;
+    volgAnker(s.anker, s.fase, s.snelheid, s.traploop.pas, s.stap, draai, opzij(h, s) / schaal, los);
   } else s.fase = (s.fase + s.om * sec * 1.5) % 1;
   s.tijd += sec;
   s.sinds = s.gebaar === h.gebaar ? s.sinds + sec : 0;
@@ -150,7 +150,7 @@ function zetStand(s: Toestand, h: Personagehouding, drager: Drager, sec: number)
   staOpTreden(s.traploop, pose, h, drager.schaal, sec);
   if (s.loop > 0) {
     const treden = zoekTreden(s.traploop, h, s.fase, s.snelheid, drager.schaal, s.loopt ? s.stap : 0);
-    zetGang(extra, s.fase, s.snelheid, s.helling, treden, matig(s.aard, s.traploop.vrij), s.anker.schuif);
+    zetGang(extra, s.fase, s.snelheid, s.helling, treden, matig(s.aard, s.traploop.vrij), s.anker);
     dempBekken(s.traploop, extra, sec);
     if (treden) onthoudTreden(s.traploop, h, drager.schaal);
     if (drager.oud) extra[POSE.rugBuig]! -= 0.2;

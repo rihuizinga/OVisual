@@ -53,8 +53,8 @@ const PLEKKEN: readonly Plek[] = [
   { past: /^Kiosk/, pand: west(-17.05, 7.7) },
   { past: /Smullers/, pand: west(-23.1, 4.4, 1.5) },
   { past: /AH to go/, pand: west(-32.35, 14.1) },
-  { past: /Starbucks/, pand: noord(-12.1, 14) },
-  { past: /GWK/, pand: noord(0.4, 11) },
+  { past: /Starbucks/, pand: noord(-13.15, 11.9) },
+  { past: /GWK/, pand: noord(2.25, 7.3) },
 ];
 /** Hier zitten toiletten en kluisjes. */
 const DIENST = { van: -4.8, tot: 3.6 };

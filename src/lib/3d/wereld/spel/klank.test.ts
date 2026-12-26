@@ -23,7 +23,7 @@ beforeEach(() => {
   localStorage.clear();
   const nep = maakNepAudio();
   geluid = maakGeluid({ maakContext: () => nep.ctx, spreker: { zeg: () => false, stop: () => {} } });
-  for (const naam of ['speel', 'zetRuimte', 'zetSpeler', 'zetWeer', 'voegToe', 'roepOm', 'babbel', 'spreek'] as const) {
+  for (const naam of ['speel', 'zetRuimte', 'zetSpeler', 'zetWeer', 'voegToe', 'roepOm', 'babbel', 'spreek', 'voetstap'] as const) {
     if (naam in geluid) vi.spyOn(geluid, naam as 'speel');
   }
   klank = maakKlank(station, undefined, geluid);
@@ -101,4 +101,15 @@ test('ook als de browser niets mag bewaren, gaat het geluid aan en uit', () => {
   zonder.knop.zetStil(true);
   expect(zonder.knop.stand().stil).toBe(true);
   zonder.opruimen();
+});
+
+test('je hoort je voet precies als hij neerkomt, en anderen alleen vlakbij en op hun eigen vloer', () => {
+  const hier = { ...begin, ...spoor1.plekken[0]! };
+  const vloer = navigatie.vloerBij(hier)!;
+  klank.ververs(STAP_S, hier, { snelheid: 7, landt: true }, vloer, 0);
+  expect(geluid.zetSpeler).toHaveBeenLastCalledWith(expect.objectContaining({ snelheid: 7, landt: true }));
+  const ander = (x: number) => ({ houding: { ...hier, x: hier.x + x, gebaar: 'lopen' as const, snelheid: 1.3 } });
+  klank.stappen([ander(0), ander(30)]);
+  expect(geluid.voetstap).toHaveBeenCalledTimes(1);
+  expect(geluid.voetstap).toHaveBeenCalledWith(expect.objectContaining({ vloer: vloer.soort, snelheid: 1.3 }));
 });

@@ -1,4 +1,5 @@
 import type { Plattegrond, Voorziening } from '@/services/ov/types';
+import { maakSpoorruimte } from '../../navigatie/vloeren/spoorruimte';
 import type { Punt } from '../../spoor/spoorpad';
 import { Bordenvel } from '../basis/bordenvel';
 import { Bouwplaats } from '../basis/bouwplaats';
@@ -19,7 +20,9 @@ import { bouwKoker } from './koker';
 import { zetLiften } from './liften';
 import { meetKaart, type Stationskaart } from './meetKaart';
 import { neemVloeren, type Genomen } from './neemVloeren';
+import { zetPalen } from './palen';
 import { bouwKap } from './perron/kap';
+import { bouwHallendak, zoekHallendaken } from './perron/hallendak';
 import { maakStrook } from './perron/strook';
 import { looptDood, zetPlekken } from './plekken';
 import { bouwLichtSpoor } from './sporen';
@@ -94,9 +97,11 @@ function* legVloeren(werk: Halwerk, trappen: readonly Kaarttrap[], voorzieningen
 function* richtPerronsIn(werk: Halwerk, { trappen, los, hal }: Pick<Genomen, 'trappen' | 'los'> & { hal: Halplan | null }) {
   const { plaats, kaart, schermen, identiteit } = werk;
   const klokken = maakKlokken(plaats);
+  const [ruimte, daken] = [maakSpoorruimte(kaart.treinsporen), zoekHallendaken(kaart, hal, identiteit.dak)];
+  for (const dak of daken) yield* bouwHallendak(plaats, dak, ruimte.tot, identiteit);
   const ingericht = new Set<string>();
   for (const perron of kaart.perrons) {
-    const strook = perron.klein || los.includes(perron.id) ? null : maakStrook(plaats, kaart, perron, trappen, hal);
+    const strook = perron.klein || los.includes(perron.id) ? null : maakStrook(plaats, kaart, perron, trappen, hal, daken);
     if (!strook) continue;
     bouwKap(plaats, strook, identiteit);
     yield;
@@ -147,6 +152,8 @@ export function* bouwAlgemeen(stof: Bouwstof) {
   yield;
   const ingericht = yield* richtPerronsIn(werk, { trappen, los, hal });
   zetPlekken(plaats, vraag, kaart, genomen, ingericht);
+  yield;
+  zetPalen(plaats, vraag, kaart.perrons.filter(({ id, klein }) => !klein && !los.includes(id)));
   yield;
   const { poorten } = maakBediening(plaats);
   yield;

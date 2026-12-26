@@ -18,6 +18,8 @@ const EILAND = 12;
 /** Zo smal kun je je even maken. */
 const SMAL_M = 0.15;
 const KLEM_M = 0.05;
+/** Sta je al op een trap die je liever mijdt, dan loop je er langs de kortste kant af. */
+const VAN_TRAP_AF_FACTOR = 20;
 /** Sta je in een dicht poortje, dan mag de andere kant hoogstens zoveel verder zijn dan de dichtstbijzijnde. */
 const OVERKANT_M = 0.8;
 /** Zo vaak proberen we andere vloeren voor we over alles tegelijk zoeken. */
@@ -217,8 +219,9 @@ export function maakRoutezoeker(punten: Looppunten, { zoekVloeren, verdeel }: Vl
     const kosten: Kosten = (deel) => {
       const dicht = !isDoorgang(deel, metKaart);
       if (dicht && deel.vloer.poort) dichtePoort = true;
-      const verboden = (zonderTrappen && isTrap(deel)) || (zonderLiften && deel.vloer.soort === 'lift');
-      return dicht || verboden ? Infinity : vloerfactor(deel);
+      if (dicht || (zonderLiften && deel.vloer.soort === 'lift')) return Infinity;
+      if (!zonderTrappen || !isTrap(deel)) return vloerfactor(deel);
+      return deel === hier?.deel ? VAN_TRAP_AF_FACTOR : Infinity;
     };
     const mag = (deel: Vloerdeel) => kosten(deel) < Infinity;
     const eind = daar && dichtstbij(punten, daar, mag, metKaart);

@@ -5,7 +5,7 @@ import type { Loper, Voortgang } from './loper';
 import { draaiNaar, loopNaar } from './lopen';
 
 const ROEP_SEC = 1;
-/** Na zo lang wachten zoekt iemand een andere weg. Is die er niet, dan geeft hij het pas op als de lift twee keer zo lang niet komt. */
+/** Na zo lang wachten zoekt iemand een andere weg. Geeft hij het op, dan pas als de lift twee keer zo lang niet komt. */
 const MAX_WACHT_SEC = 75;
 const MAX_IN_CABINE = 4;
 const GELIJK_M = 0.03;
@@ -15,6 +15,7 @@ const KIJK_M = 6;
 const INSTAP_M = 4.5;
 const NAAR_BINNEN_SEC = 3;
 const HAAK_SEC = 0.8;
+const KIJK_POORT_M = 0.4;
 /** Naast de deur wachten: opzij en naar achteren, in meters. */
 const WACHTPLEKKEN = [
   [0.9, 0.1], [-0.9, 0.1], [0.9, 0.9], [-0.9, 0.9], [1.6, 0.3], [-1.6, 0.3], [0, 1.6], [0.8, 1.7], [-0.8, 1.7],
@@ -72,13 +73,31 @@ function sta({ loper, sec }: Beeld, richting: Plaats | undefined) {
   }
 }
 
-/** Duurt het te lang, dan een andere weg zonder lift; is die er niet, dan nog één keer wachten. */
+/** Ook een poortje dat net voor iemand anders openstaat, telt mee. */
+function langsPoort(navigatie: Navigatie, route: readonly Plaats[]): boolean {
+  return route.slice(1).some((naar, i) => {
+    const van = route[i]!;
+    const stukjes = Math.ceil(ver(van, naar) / KIJK_POORT_M);
+    return Array.from({ length: stukjes + 1 }, (_, n) => n / Math.max(1, stukjes)).some((deel) => navigatie.vloerBij({
+      x: van.x + (naar.x - van.x) * deel, y: van.y + (naar.y - van.y) * deel, z: van.z + (naar.z - van.z) * deel,
+    })?.poort);
+  });
+}
+
+/**
+ * Duurt het te lang, dan een andere weg zonder lift. Is het alleen druk, dan ga je daarvoor niet door een poortje: uitchecken en
+ * verderop weer inchecken doet niemand. Komt de lift helemaal niet, dan wel.
+ */
 function wachtTeLang({ navigatie, loper, rit, sec }: Beeld): Voortgang {
-  const nu = rit.gewacht;
-  if (nu >= MAX_WACHT_SEC && nu - sec < MAX_WACHT_SEC) {
-    const wensen: Loopwensen & { zonderLiften: boolean } = { zonderTrappen: false, ...loper.wensen, zonderLiften: true };
+  const nu = (sinds: number) => sinds >= MAX_WACHT_SEC && sinds - sec < MAX_WACHT_SEC;
+  const komtNiet = nu(rit.dicht);
+  if (nu(rit.gewacht) || komtNiet) {
+    const metKaart = komtNiet && loper.wensen?.metKaart === true;
+    const wensen: Loopwensen & { zonderLiften: boolean } = { ...loper.wensen, metKaart, zonderLiften: true };
     const anders = navigatie.route(loper.plek, loper.route.at(-1)!, wensen);
-    if (anders) Object.assign(loper, { route: anders, volgende: 1, stil: 0, terug: false, lift: null });
+    if (anders && (komtNiet || !langsPoort(navigatie, anders))) {
+      Object.assign(loper, { route: anders, volgende: 1, stil: 0, terug: false, lift: null });
+    }
   }
   if (rit.dicht < 2 * MAX_WACHT_SEC) return 'onderweg';
   loper.lift = null;

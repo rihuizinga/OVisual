@@ -1,0 +1,113 @@
+import type * as THREE from 'three';
+import type { Punt } from '../spoor/spoorpad';
+import type { Hindernis, Plaats, Stand, Vloer, Zitplek } from '../wereld/typen';
+
+export type Pleksoort =
+  | 'ingang'
+  | 'incheckpaal'
+  | 'poortje'
+  | 'kaartautomaat'
+  | 'winkel'
+  | 'toilet'
+  | 'kluis'
+  | 'bank'
+  | 'wachtplek'
+  | 'vertrekbord'
+  | 'infozuil'
+  | 'trap'
+  | 'roltrap'
+  | 'lift'
+  | 'instap';
+
+/** Vaste plek waar reizigers iets doen of waar een looproute langs komt. De hoek is de kant die je op kijkt. */
+export interface Stationsplek extends Stand {
+  id: string;
+  soort: Pleksoort;
+  /** Sporen waar deze plek bij hoort; leeg voor de hal. */
+  sporen: readonly string[];
+  /** Bij trap, roltrap en lift: welk uiteinde dit is. */
+  eind?: 'boven' | 'onder' | 'midden';
+  /** Vloer waar je op staat. */
+  vloer: string;
+  /** Naam van een winkel. */
+  naam?: string;
+  /** De zaak bestaat echt, maar de bron zegt niet waar: deze plek is gekozen. */
+  geschat?: boolean;
+}
+
+export interface Geluidsbron extends Plaats {
+  soort: 'roltrap' | 'poortje' | 'hal' | 'omroep' | 'lift' | 'ventilatie' | 'winkel' | 'spoor';
+  /** Tot hoe ver je dit hoort, in meters. */
+  bereik: number;
+}
+
+export interface Liftstop {
+  y: number;
+  /** Is de deur op deze verdieping open? */
+  open: () => boolean;
+}
+
+export interface Lift extends Plaats {
+  id: string;
+  stops: readonly Liftstop[];
+  /** Laat de lift naar deze hoogte komen; zonder oproep rijdt hij zelf op en neer. */
+  roep: (y: number) => void;
+  /** Hoogte van de vloer in de cabine. */
+  hoogte: () => number;
+}
+
+export interface Stationsperron {
+  id: string;
+  sporen: readonly string[];
+  vlak: readonly Punt[];
+  y: number;
+}
+
+/** Echte winkel op het station, met de tijden van de bron. */
+export interface Stationswinkel {
+  id: string;
+  naam: string;
+  geschat: boolean;
+  open: () => boolean;
+}
+
+/** Eén regel op de vertrekborden. */
+export interface Vertrekregel {
+  spoor: string;
+  /** ISO-tijd. */
+  gepland: string;
+  verwacht: string;
+  bestemming: string;
+  via: readonly string[];
+  treinsoort: string;
+  melding?: string;
+}
+
+export interface Stationswereld {
+  groep: THREE.Group;
+  vloeren: Vloer[];
+  hindernissen: Hindernis[];
+  zitplekken: Zitplek[];
+  plekken: Stationsplek[];
+  geluidsbronnen: Geluidsbron[];
+  liften: Lift[];
+  perrons: Stationsperron[];
+  winkels: Stationswinkel[];
+  /** Openingen in de straat; de grond moet daar ook open zijn. */
+  gaten: Punt[][];
+  /** Gebouwen op de kaart die dit station zelf tekent; laat de versie van het Kadaster hier weg. */
+  vervangt: Punt[][];
+  /** Hoogte van de groep waar het perron op `PERRON_Y` ligt. */
+  basis: number;
+  /** Rijlijnen van de treinsporen, in meters rond het station. */
+  sporen: Punt[][];
+  /** Opent de deur of het poortje op deze plek, voor een reiziger; voor de speler gaat dat vanzelf. */
+  openDeur: (x: number, z: number) => void;
+  /** Zet echte vertrektijden op de borden. Zonder gegevens blijven de borden leeg, met de klok aan. */
+  zetVertrekken: (regels: readonly Vertrekregel[]) => void;
+  /** Hoe ver de lampen aan zijn: 0 overdag, 1 in de nacht. */
+  zetLampen: (sterkte: number) => void;
+  ververs: (sec: number, ik: Plaats) => void;
+  beweegt: () => boolean;
+  opruimen: () => void;
+}

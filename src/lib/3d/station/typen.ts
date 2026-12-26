@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import type { Punt } from '../spoor/spoorpad';
 import type { Soortnaam } from '../geluid/soorten/alle';
+import type { GeplaatsteStalling } from '../fiets';
 import type { Bak } from '../wereld/afval/afval';
 import type { Winkelsoort } from '../winkel/indeling/typen';
 import type { Bedienbaar, Hindernis, Plaats, Stand, Vloer, Zitplek } from '../wereld/typen';
@@ -120,6 +121,8 @@ export interface Stationswereld {
   bedienbaar?: Bedienbaar[];
   /** Prullenbakken; meld ze bij de afvalboekhouding aan met `zetBak`. */
   bakken?: Bak[];
+  /** Fietsenstalling, om door te geven aan `maakFietsen`; `rijdbaar` geldt ook voor de helling naar de straat. */
+  stalling?: GeplaatsteStalling;
   /** Open vloer waar een schoonmaker kan dweilen, op volgorde van een ronde; geef dit aan `volgendeKlus`. */
   vloerplekken?: Plaats[];
   /** Hoor wat er gebruikt wordt en waar, voor het geluid. Geeft terug hoe je stopt met luisteren. */

@@ -161,7 +161,7 @@ test('kluisje en kraan onthouden hun stand, en elke incheckpaal weet of je bent 
   expect(kies('Watertap', 'Kraan aan')).toEqual(['Kraan uit']);
   wacht(10);
   expect(ding('Watertap').handelingen()[0]!.naam).toBe('Kraan aan');
-  const palen = station.bedienbaar.filter(({ naam }) => naam === 'Incheckpaal');
+  const palen = station.bedienbaar.filter(({ id }) => id.startsWith('incheckpaal'));
   palen[0]!.handelingen()[0]!.doe();
   expect(palen[1]!.handelingen()[0]!.naam).toBe('Uitchecken');
 });
@@ -201,7 +201,8 @@ test('de wc is een echt hokje: op slot komt er niemand in, en wie wegvliegt laat
 test('wat je gebruikt meldt zich voor het geluid, op de plek waar het staat', () => {
   const gehoord: { wat: string; plek: Plaats; sec?: number }[] = [];
   const stop = station.bijGebeurtenis((wat, plek, sec) => gehoord.push({ wat, plek, sec }));
-  const vind = (naam: string) => station.bedienbaar.find((ding) => ding.naam === naam)!;
+  // De paal in de fietsenstalling hoort bij de fietsen en meldt zich niet hier.
+  const vind = (naam: string) => station.bedienbaar.find((ding) => ding.naam === naam && !ding.id.startsWith('stalling'))!;
   const klinkt = (naam: string) => {
     gehoord.length = 0;
     const ding = vind(naam);

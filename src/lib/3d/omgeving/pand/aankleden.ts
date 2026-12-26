@@ -2,12 +2,13 @@ import * as THREE from 'three';
 import { omgevingService } from '@/services/omgeving/omgevingService';
 import type { Coordinaat } from '@/services/ov/types';
 import { maakProjectie } from '../../spoor/wereld';
-import { BEKENDE_PANDEN } from '../bijzonder';
+import { BEKENDE_PANDEN, INGANGEN } from '../bijzonder';
 import { naarKaartkleuren } from './uiterlijk/kaart';
 import { middenVan } from './hoogte';
 import { leesTegel, maakVormVan, zetVormOver } from './leesTegel';
 import type { Tegelplek } from './ligging';
 import { maakPandrekenaar, type Pandrekenaar } from './rekenaar/rekenaar';
+import type { Doorgang } from './typen';
 import { wachtOpFoto } from './rekenaar/wachtOpFoto';
 
 const KAART_GEDULD_MS = 20_000;
@@ -29,6 +30,15 @@ function leesGevallen(scene: THREE.Object3D): Geval[] {
     gevallen.push({ deel, kaal: deel.geometry, opBol: deel.matrixWorld.clone(), ouder });
   });
   return gevallen;
+}
+
+/** Alle bekende ingangen, in meters rond dit midden. */
+function doorgangenRond(midden: Coordinaat): Doorgang[] {
+  const naar = maakProjectie(midden);
+  return INGANGEN.map(({ lat, lng, ...maten }) => {
+    const [x, z] = naar([lat, lng]);
+    return { ...maten, x, z };
+  });
 }
 
 interface Opzet {
@@ -86,7 +96,7 @@ export function maakAankleder({ wereldNaarStation, zetNeer, bijNieuweVorm, reken
       const deze = ++plek;
       const nogNodig = () => deze === plek;
       wachtOpKleur = true;
-      rekenaar.zetBuurt({ kaart: [], foto: null });
+      rekenaar.zetBuurt({ kaart: [], foto: null, doorgangen: doorgangenRond(midden) });
       void Promise.all([haalFoto(foto, maat, nogNodig), haalKaart(midden, nogNodig)]).then(() => {
         if (!nogNodig()) return;
         wachtOpKleur = false;

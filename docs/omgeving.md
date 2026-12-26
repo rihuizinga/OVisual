@@ -149,3 +149,10 @@ Wat met water of muur aan twee kanten de weg zou afsluiten, wordt wel getekend m
   waar een fietsenstalling onder ligt, zoals bij Rotterdam Centraal.
 - Den Haag Centraal heeft in de bron geen stationshal. Die moet van de stationsbouwer komen.
 - Op de proefpagina legt `straat=ja` dezelfde straten en bomen neer als de app.
+- Stukken muur in hetzelfde vlak die elkaar niet raken, zijn aparte muren met een eigen raamverdeling (`pand/muur/voegMuren.ts`).
+
+## Door een bekend gebouw naar binnen
+
+`ingangen` in `bijzonder/` snijdt een echt gat in de gevel, met een lijst van natuursteen. De plekken
+spreken we af met de stationsbouwer. De naad: tot en met de buitenmuur is het omgeving, alles daarbinnen is van de stationsbouwer.
+Nu alleen bij Den Haag HS: drie deuren aan het plein, met de breedte uit de BGT, en één opening naar de sporen.

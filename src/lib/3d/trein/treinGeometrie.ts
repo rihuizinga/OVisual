@@ -42,16 +42,19 @@ export class Romp {
     this.grenzen = grenzen.map((deel) => deel * this.lengte);
   }
 
-  private kolom(langs: number): number {
-    return Math.max(0, Math.min(this.vorm.breedte - 1, Math.round(langs * PIXELS_PER_METER)));
+  /** Rand op deze plek, vloeiend tussen de punten van de tekening. */
+  private rand(waarden: number[], langs: number): number {
+    const kolom = Math.max(0, Math.min(this.vorm.breedte - 1, langs * PIXELS_PER_METER));
+    const [a, b] = [waarden[Math.floor(kolom)]!, waarden[Math.ceil(kolom)]!];
+    return a + (b - a) * (kolom % 1);
   }
 
   dak(langs: number): number {
-    return (this.vorm.hoogte - this.vorm.boven[this.kolom(langs)]!) / PIXELS_PER_METER;
+    return (this.vorm.hoogte - this.rand(this.vorm.boven, langs)) / PIXELS_PER_METER;
   }
 
   vloer(langs: number): number {
-    return (this.vorm.hoogte - 1 - this.vorm.onder[this.kolom(langs)]!) / PIXELS_PER_METER;
+    return (this.vorm.hoogte - 1 - this.rand(this.vorm.onder, langs)) / PIXELS_PER_METER;
   }
 
   /** Rond van voren en smaller bij de balgen tussen de bakken. */
@@ -77,14 +80,20 @@ export class Romp {
 
   /** Waar het front op deze hoogte en breedte begint, gemeten vanaf het uiteinde. */
   front(hoogte: number, opzij: number, achter: boolean): number {
-    for (let d = 0; d < 6; d += 0.02) {
-      const langs = achter ? this.lengte - d : d;
-      const [vloer, dak] = [this.vloer(langs), this.dak(langs)];
-      const h = (hoogte - vloer) / (dak - vloer);
-      if (h < 0 || h > 1) continue;
-      if (breedteBij(h) * this.halveBreedte(langs) >= Math.abs(opzij)) return langs;
+    const plek = (d: number) => (achter ? this.lengte - d : d);
+    const binnen = (d: number) => {
+      const breed = this.breedteOp(plek(d), hoogte);
+      return breed > 0 && breed >= Math.abs(opzij);
+    };
+    const eerste = Array.from({ length: 300 }, (_, i) => i * 0.02).find(binnen) ?? 0;
+    // Tussen twee stappen zoeken we verder, zodat het vlak niet in trapjes loopt.
+    let [buiten, erin] = [Math.max(0, eerste - 0.02), eerste];
+    for (let i = 0; i < 6; i++) {
+      const half = (buiten + erin) / 2;
+      if (binnen(half)) erin = half;
+      else buiten = half;
     }
-    return achter ? this.lengte : 0;
+    return plek(erin);
   }
 
   /** Plekken waar we de bak doorsnijden, dichter op elkaar bij de neus en de balgen. */

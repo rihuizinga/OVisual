@@ -2,7 +2,7 @@ import { klem } from '@/lib/rekenen/getal';
 import type { Reiziger } from '../typen';
 
 /** Zo lang duurt het om weg te vervagen, en daarna om weer te verschijnen. */
-export const VERVAAG_SEC = 0.7;
+export const VERVAAG_SEC = 0.45;
 
 interface Wissel {
   r: Reiziger;

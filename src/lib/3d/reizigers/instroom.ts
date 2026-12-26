@@ -27,6 +27,8 @@ interface Opzet {
   sporen: () => readonly string[];
   /** Komen aankomende reizigers uit echte treinen? Dan verschijnen ze niet zomaar op het perron. */
   metTreinen: boolean;
+  /** Niemand loopt: wie vertrekt, wacht meteen op zijn perron. */
+  rustig: boolean;
   /** Is de speler beneden bij de treinen? */
   opPerron: () => boolean;
   kies: Stappenkiezer;
@@ -62,7 +64,7 @@ function plekNaast(plek: Stand, al: readonly Reiziger[], navigatie: RustigeNavig
 
 /** Brengt mensen het station in: vanaf de straat, of vanaf een perron waar net een trein was. Nooit voor je neus. */
 export function maakInstroom(opzet: Opzet) {
-  const { reizigers, plekken, navigatie, zicht, toeval, kleerkast, sporen, opPerron, kies, bijNieuw, metTreinen } = opzet;
+  const { reizigers, plekken, navigatie, zicht, toeval, kleerkast, sporen, opPerron, kies, bijNieuw, metTreinen, rustig } = opzet;
   /** Zet iemand met zijn gezelschap neer. */
   function zetNeer(plek: Stand, reisdoel: Reisdoel, spoor: string, ruimte: number): Reiziger | null {
     const vrij = reizigers.filter(({ aanwezig }) => !aanwezig);
@@ -97,6 +99,7 @@ export function maakInstroom(opzet: Opzet) {
     // Eerst een plek zoeken voor iemand die er nog niet is; pas dan komt die er.
     wordReiziger(nieuw, { x: 0, y: 0, z: 0, hoek: 0 }, { reisdoel, spoor, metAnderen: false }, kleerkast, toeval);
     for (let i = Math.floor(toeval() * (opPerron() ? 4 : 2.5)); i > 0 && nieuw.plan.length > 1; i--) nieuw.plan.shift();
+    if (rustig && reisdoel === 'vertrekt') nieuw.plan = nieuw.plan.slice(-1);
     if (nieuw.plan[0] === 'naar buiten') nieuw.plan.unshift(toeval() < 0.3 ? 'perron' : 'staan');
     const [stap, plan] = [kies(nieuw), nieuw.plan];
     nieuw.aanwezig = false;

@@ -136,7 +136,7 @@ export function maakReizigers(opzet: Opzet) {
   const instroom = maakInstroom({
     reizigers, plekken, navigatie, zicht: zicht.ziet, toeval, kies, kleerkast,
     opPerron: () => speler.plek.y < PERRON_Y,
-    sporen: () => vertrekken.map(({ spoor }) => spoor), bijNieuw: beeld.kleed, metTreinen: Boolean(opzet.treinen),
+    sporen: () => vertrekken.map(({ spoor }) => spoor), bijNieuw: beeld.kleed, metTreinen: Boolean(opzet.treinen), rustig,
   });
   const aanwezig = () => reizigers.filter((r) => r.aanwezig);
   const tel = () => (gewenst = Math.min(meeste - (opzet.treinen ? VOOR_DE_TREIN : 0), schatReizigers(nu(), vertrekken)));

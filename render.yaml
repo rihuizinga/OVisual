@@ -13,8 +13,8 @@ services:
         value: "22"
       - key: WEBSITE
         value: https://rihuizinga.github.io
-      # De treintekeningen zijn van NS; pas op "ja" zetten als NS dat goedvindt.
+      # De treintekeningen zijn van NS; zet op "nee" als NS bezwaar maakt.
       - key: TREINBEELDEN
-        value: "nee"
+        value: "ja"
       - key: NS_API_KEY
         sync: false

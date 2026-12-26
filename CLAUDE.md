@@ -122,7 +122,8 @@ NS (`https://gateway.apiportal.ns.nl/`, header `Ocp-Apim-Subscription-Key`):
 - Website: GitHub Pages, met de hand te starten via `.github/workflows/pages.yml`. De GitHub-variabele `SERVER_ADRES`
   is het openbare adres van de server en komt als `VITE_SERVER` in de website. Dat is geen geheim.
 - Server: Render, ingesteld in `render.yaml`. `NS_API_KEY` staat alleen in het dashboard van Render.
-- Treintekeningen zijn van NS en staan online uit (`TREINBEELDEN=nee`) tot NS toestemming geeft.
+- Treintekeningen zijn van NS en staan online aan, op verzoek van de eigenaar van de app. Toestemming van NS is niet
+  gevonden; met `TREINBEELDEN=nee` in `render.yaml` gaan ze uit.
 - `server/toegang.ts` laat alleen onze eigen site toe en remt af; `server/ns/dagbudget.ts` begrenst het aantal
   NS-verzoeken per dag (`NS_MAX_PER_DAG`, standaard 5000).
 

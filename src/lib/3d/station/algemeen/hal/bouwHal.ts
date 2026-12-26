@@ -99,7 +99,8 @@ export function* richtHalIn(werk: Halwerk, stof: Halstof, voorzieningen: readonl
 }
 
 /** Gevels, dak en kolommen, met de naam boven elke ingang. */
-function* bouwSchil({ plaats, identiteit }: Halwerk, { hal, vloer, vraag }: Halstof, ingangen: readonly Ingang[], bezet: readonly Vak[]) {
+function* bouwSchil(werk: Halwerk, { hal, vloer, vraag }: Halstof, ingangen: readonly Ingang[], bezet: readonly Vak[]) {
+  const { plaats, kaart, identiteit } = werk;
   const dak = maakDakvorm(hal, identiteit.dak);
   bouwGevels(plaats, hal, vloer, vraag, dak);
   for (const ingang of ingangen) if (identiteit.naam) hangGevelnaam(plaats, ingang, identiteit.naam, dak);
@@ -107,9 +108,9 @@ function* bouwSchil({ plaats, identiteit }: Halwerk, { hal, vloer, vraag }: Hals
   yield* legDak(plaats, hal, dak, identiteit);
   zetKolommen(plaats, hal, dak, identiteit, bezet);
   const { halMin, halMax } = plaats.materialen.licht;
-  // De buitenste rand van het dak hoort bij buiten en is 's nachts donker.
+  // Ook onder de hal branden de lampen. De buitenste rand van het dak hoort bij buiten en is 's nachts donker.
   const rand = OVERSTEK_M - 0.05;
-  halMin.value.set(hal.v[0] - rand, hal.y - 0.1, hal.u[0] - rand);
+  halMin.value.set(hal.v[0] - rand, kaart.perronY - 1, hal.u[0] - rand);
   halMax.value.set(hal.v[1] + rand, hal.y + 14, hal.u[1] + rand);
   yield;
 }

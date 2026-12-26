@@ -4,7 +4,7 @@ import { weegPand, weegRomp } from '../vorm/skelet';
 import { STOF } from '../vorm/stof';
 import { glij, meng, type V3, type Veld } from '../vorm/veld';
 import type { Uiterlijk } from '../uiterlijk';
-import { knopen, kraag } from './boven';
+import { kapOpRug, knopen, kraag } from './boven';
 import { biesOpMouw, uniform } from './uniform';
 import { revers, zakken } from './revers';
 import { FIJN, halshoogte, halsring, mouwen, opStof, romp, zuil, type Opening, type Snit } from './snit';
@@ -16,6 +16,10 @@ const LANG: Snit['wijd'] = (y) => {
   const val = glij(1.05, 0.5, y);
   return [0.152 + 0.04 * val, 0.108 + 0.042 * val];
 };
+const RUIM: Snit['wijd'] = (y) => {
+  const val = glij(1.15, 0.66, y);
+  return [0.168 + 0.035 * val, 0.12 + 0.036 * val];
+};
 /** Ronde banen van een gewatteerde jas. */
 const baan = (y: number) => 0.015 * Math.sqrt(Math.abs(Math.sin((y - 0.86) * (Math.PI / 0.078))));
 
@@ -25,6 +29,8 @@ const SNITTEN: Record<Exclude<Soort, 'schort'>, Snit> = {
   mantel: { dik: 0.021, zoom: 0.52, wijd: LANG, plooien: 0.5, bobbel: (y, u) => 0.007 * Math.sin(u * 7 + 0.6) * glij(0.95, 0.55, y) },
   blazer: { dik: 0.024, zoom: 0.83, wijd: KORT, plooien: 0.5 },
   uniform: { dik: 0.024, zoom: 0.85, wijd: KORT, plooien: 0.35 },
+  regenjas: { dik: 0.027, zoom: 0.66, wijd: RUIM, plooien: 0.35 },
+  bodywarmer: { dik: 0.028, zoom: 0.87, wijd: KORT, plooien: 0.2, bobbel: (y) => baan(y) * glij(1.36, 1.28, y), mouwloos: true },
   hesje: { dik: 0.028, zoom: 0.86, wijd: KORT, plooien: 0.6, mouwloos: true },
 };
 
@@ -103,8 +109,8 @@ export function jas(soort: Soort): Bouwsel {
   }
   const opening = OPEN[soort];
   const veld = romp(bouw, SNITTEN[soort], STOF.jas, FIJN, { opening });
-  if (soort !== 'hesje') {
-    const wijd = { jack: 0.022, winterjas: 0.022, mantel: 0.022, blazer: 0.018, uniform: 0.016 }[soort];
+  if (soort !== 'hesje' && soort !== 'bodywarmer') {
+    const wijd = { jack: 0.022, regenjas: 0.021, winterjas: 0.022, mantel: 0.022, blazer: 0.018, uniform: 0.016 }[soort];
     const bobbel =
       soort === 'winterjas' ? (langs: number) => 0.012 * Math.sqrt(Math.abs(Math.sin(langs * (Math.PI / 0.078)))) : undefined;
     mouwen(bouw, { wijd, boord: soort === 'jack', bobbel, tot: 0.555 }, soort === 'uniform' ? biesOpMouw : STOF.jas, FIJN);
@@ -112,6 +118,16 @@ export function jas(soort: Soort): Bouwsel {
   if (soort === 'jack') {
     staandeKraag(bouw, veld, 0.03, 0.084, 0.085);
     zakken(bouw, veld, 1.06, 0.96);
+  }
+  if (soort === 'regenjas') {
+    staandeKraag(bouw, veld, 0.034, 0.084, 0.02);
+    kapOpRug(bouw, STOF.jas);
+    rits(bouw, veld, 1.43, 0.7);
+    zakken(bouw, veld, 1.0, 0.88);
+  }
+  if (soort === 'bodywarmer') {
+    staandeKraag(bouw, veld, 0.046, 0.084, 0.006);
+    rits(bouw, veld, 1.43, 0.89);
   }
   if (soort === 'winterjas') {
     staandeKraag(bouw, veld, 0.056, 0.084, 0.006);

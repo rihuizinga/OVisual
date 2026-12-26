@@ -63,6 +63,13 @@ straat.opruimen();
 - Ook de voet van gebouwen en muren doet mee, anders vallen er gaten waar het 3D-gebouw smaller is dan op de kaart.
 - Plekken van putten, kolken en bomen zijn echt; de maat van een boomspiegel is een gewone maat. Wegmarkering staat niet in de kaart.
 
+## Ramen die passen
+
+De ramen liggen als raster op de gevel. `pand/muur/dichteVakken.ts` rekent per raam uit of het met wat muur eromheen helemaal past.
+Past het niet, bijvoorbeeld onder een schuine dakrand, dan komt er geen raam. Dat gebeurt tot 300 meter van het station.
+`voegMuren.ts` maakt eerst één muur van de stukjes waarin de bron een gevel knipt. Dit kost ongeveer 5% extra driehoeken in Delft.
+De maten van de ramen staan op één plek, in `raammaat.ts`, voor het rekenwerk en het beeld samen.
+
 ## Vakken
 
 `vakken.ts` knipt elke gebouwtegel in vakken van ongeveer 5000 driehoeken, zodat alleen wordt getekend wat in beeld valt.

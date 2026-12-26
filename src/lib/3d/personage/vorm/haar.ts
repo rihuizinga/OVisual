@@ -4,7 +4,8 @@ import { Bouwsel } from './bouwsel';
 import { HOOFD, SCHEDELVELD } from './hoofd';
 import { omhul, rondom, verloop } from './mantel';
 import { hoofddoek } from './hoofddoek';
-import { streng, weegHaar } from './streng';
+import { losHaar } from './losHaar';
+import { weegHaar } from './streng';
 import { BOT, vast } from './skelet';
 import { STOF } from './stof';
 import { ellips, glij, heuvel, meng, smelt, tast, type V3, type Veld } from './veld';
@@ -133,6 +134,13 @@ export const KAPPEN = {
   },
   staart: { voorhoofd: 0.063, nek: -0.055, pluk: 0.0012, dikte: (h, y) => 0.0065 + 0.0025 * lokken(h, y, 40) * glij(0.1, 0.04, y) },
   knot: { voorhoofd: 0.06, nek: -0.05, pluk: 0.0012, dikte: (h, y) => 0.0075 + 0.0025 * lokken(h, y, 36) * glij(0.1, 0.04, y) },
+  dubbeleknot: {
+    voorhoofd: 0.062,
+    nek: -0.05,
+    pluk: 0.0012,
+    dikte: (h, y, p) => (0.0075 + 0.0025 * lokken(h, y, 36) * glij(0.1, 0.04, y)) * (0.45 + 0.55 * glij(0, 0.009, Math.abs(p[0]))),
+  },
+  dreads: { voorhoofd: 0.062, nek: -0.055, pluk: 0.0015, dikte: (h, y) => 0.008 + 0.006 * lokken(h, y, 26) },
   vlechten: {
     voorhoofd: 0.06,
     nek: -0.06,
@@ -145,7 +153,11 @@ const KROES: readonly Haarsoort[] = ['afro', 'krullen'];
 const FIJNE_KAP: Partial<Record<Haarsoort, readonly [number, number]>> = { krullen: [72, 34], afro: [64, 30], kort: [68, 26] };
 
 /** Vallend haar: een gordijn van oor tot oor, met een pony of scheiding aan de voorkant. */
-export function gordijn(bouw: Bouwsel, tot: number, { fijn = true, deel = 0, vakken = [12, 7] as readonly [number, number] } = {}) {
+export function gordijn(
+  bouw: Bouwsel,
+  tot: number,
+  { fijn = true, golf = 0, deel = 0, vakken = [12, 7] as readonly [number, number] } = {},
+) {
   const lang = tot < 1.45;
   const veld: Veld = smelt(
     0.05,
@@ -175,7 +187,8 @@ export function gordijn(bouw: Bouwsel, tot: number, { fijn = true, deel = 0, vak
     const [h, y] = [Math.atan2(p[0], -p[2]), p[1] - HOOFD[1]];
     const kant = open > 0.004 ? Math.min(u, 1 - u) * kolommen : 9;
     const krul = lang ? 0 : -0.016 * glij(tot + 0.04, tot, p[1]);
-    const slag = lang ? 0.007 * Math.sin(y * 30 + h * 3) * glij(0, -0.2, y) : 0;
+    const golven = golf * (0.7 + Math.sin(y * 58 + h * 2.5)) * glij(0.03, -0.05, y);
+    const slag = lang ? 0.007 * Math.sin(y * 30 + h * 3) * glij(0, -0.2, y) + golven : 0;
     const strook = 0.0085 * lokken(h, y, 26, 5) * glij(0.12, 0.05, y);
     const r = Math.hypot(p[0], p[2] - as(y)) || 1;
     // De rand ligt tegen het gezicht aan; zo is het haar en geen kap.
@@ -196,59 +209,10 @@ export function gordijn(bouw: Bouwsel, tot: number, { fijn = true, deel = 0, vak
   );
 }
 
-const spits = (t: number, vanaf = 0.75) =>
-  Math.sqrt(Math.max(0.002, 1 - Math.max(0, (t - vanaf) / (1 - vanaf)) ** 2)) * glij(-0.03, 0.05, t);
-
-function losHaar(bouw: Bouwsel, soort: Haarsoort) {
-  if (soort === 'staart') {
-    streng(
-      bouw,
-      (t) => [
-        0.006 * Math.sin(t * 5),
-        1.715 + 0.03 * Math.sin(t * 2.6) - 0.3 * t ** 1.35,
-        0.108 + 0.075 * Math.sin(Math.min(1, t * 1.5) * 1.7) - 0.018 * t,
-      ],
-      (t, h) => (0.019 + 0.013 * Math.sin(Math.min(1, t * 1.25) * Math.PI)) * spits(t, 0.55) + 0.0014 * Math.sin(h * 7),
-      [18, 22],
-    );
-    streng(
-      bouw,
-      (t) => [0, 1.722 - t * 0.012, 0.106 + t * 0.016],
-      () => 0.0215,
-      [14, 3],
-      { stof: STOF.donker },
-    );
-  }
-  if (soort === 'knot') {
-    const bolletje = (u: number, v: number): V3 => {
-      const [a, b] = [u * Math.PI * 2, v * Math.PI];
-      const r = 0.036 + 0.0032 * Math.sin(a * 3 + b * 6);
-      return [Math.sin(b) * Math.cos(a) * r, 1.742 + Math.sin(b) * Math.sin(a) * r * 0.95, 0.105 + Math.cos(b) * r * 0.86];
-    };
-    bouw.lap({ kolommen: 22, rijen: 16, punt: bolletje }, { stof: STOF.haar, weeg: vast(BOT.hoofd), groei: 0 });
-  }
-  if (soort === 'vlechten') {
-    const lijn = (t: number): V3 => [0.075 + 0.018 * Math.sin(t * 2.2) + 0.004 * t, 1.625 - 0.29 * t, 0.05 - 0.135 * glij(0.22, 0.75, t)];
-    streng(
-      bouw,
-      lijn,
-      (t, h) => (0.0155 - 0.0045 * t) * spits(t, 0.93) * (0.82 + 0.26 * Math.abs(Math.sin(t * 30 + Math.sin(h) * 1.1))),
-      [12, 44],
-      { beide: true },
-    );
-    streng(
-      bouw,
-      (t) => lijn(0.9 + t * 0.03),
-      () => 0.0125,
-      [10, 3],
-      { stof: STOF.band, beide: true },
-    );
-  }
-}
-
 export function haar(soort: Exclude<Haarsoort, 'kaal'>): Bouwsel {
   const bouw = new Bouwsel();
   if (soort === 'hoofddoek') hoofddoek(bouw);
+  else if (soort === 'golvend') gordijn(bouw, 1.4, { golf: 0.0105 });
   else if (soort === 'bob' || soort === 'lang') gordijn(bouw, soort === 'bob' ? 1.545 : 1.3);
   else kap(bouw, KAPPEN[soort], FIJNE_KAP[soort] ?? [56, 28], KROES.includes(soort) ? STOF.kroes : STOF.haar);
   losHaar(bouw, soort);

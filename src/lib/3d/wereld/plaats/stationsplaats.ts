@@ -6,6 +6,7 @@ import { ligtIn, maakProjectie } from '../../spoor/wereld';
 import { bouwStationswereld } from '../../station/bouwStationswereld';
 import { meetSporen } from '../../station/delft/plan';
 import { isOndergronds } from '../../station/lagen';
+import { isWerkendeWinkel } from '../../winkel/station/richtWinkelsIn';
 import type { Stationswereld } from '../../station/typen';
 import type { Navigatie, Plaats, Stand, Vloer } from '../typen';
 import { bouwGewoonStation } from './gewoonStation';
@@ -87,7 +88,7 @@ function kaderVan(vloeren: readonly Vloer[], eigen: boolean): THREE.Box3 {
 
 export function bouwStationsplaats({ code, naam, plattegrond, voorzieningen }: Stationsgegevens): Stationsplaats {
   // Zonder eigen gebouw komt alles rechtstreeks van de kaart.
-  const gebouw = bouwStationswereld(plattegrond, code, { voorzieningen });
+  const gebouw = bouwStationswereld(plattegrond, code, { voorzieningen, eigenInrichting: isWerkendeWinkel });
   const eigen = gebouw !== null;
   const wereld = gebouw ?? bouwGewoonStation(plattegrond);
   const openingen = [...wereld.vervangt, ...wereld.gaten];

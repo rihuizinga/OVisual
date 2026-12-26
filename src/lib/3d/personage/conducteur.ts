@@ -10,7 +10,7 @@ export function conducteurUiterlijk(toeval: Toeval): Uiterlijk {
   const leeftijd = toeval() < 0.16 ? 'oud' : 'volwassen';
   const mens = willekeurigUiterlijk(toeval, { feest: null, leeftijd });
   const bedekt = mens.haar.soort === 'hoofddoek';
-  const plat = !['afro', 'krullen', 'knot'].includes(mens.haar.soort);
+  const plat = !['afro', 'krullen', 'knot', 'dubbeleknot', 'dreads'].includes(mens.haar.soort);
   const { bril } = kiesAccessoires(toeval, mens.lijf, { koud: false }, PALETTEN[0]!);
   return {
     ...mens,

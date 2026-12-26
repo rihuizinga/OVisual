@@ -1,0 +1,54 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeAll, expect, test, vi } from 'vitest';
+import type { Aanbod } from '@/lib/3d/wereld/gebruik/maakGebruik';
+import { Gebruiken } from './Gebruiken';
+import { Tas } from './Tas';
+
+// jsdom kent geen vensters.
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function open() {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function sluit() {
+    this.open = false;
+    this.dispatchEvent(new Event('close'));
+  };
+});
+afterEach(cleanup);
+
+const automaat = (reden: string | null, ...namen: string[]): Aanbod =>
+  ({ id: 'a', naam: 'Kaartautomaat', reden, handelingen: namen.map((naam) => ({ id: naam, naam })) });
+const maakGebruik = () => ({ doe: vi.fn(), kies: vi.fn(), rondom: () => [{ id: 'bak', naam: 'Prullenbak' }] });
+
+test('het toetsenbord blijft bij het ding, ook als er even niets te kiezen is', () => {
+  const gebruik = maakGebruik();
+  const toon = (ding: Aanbod | null) => <Gebruiken gebruik={gebruik} ding={ding} metKnoppen={false} />;
+  const { rerender } = render(toon(automaat(null, 'Betalen')));
+  const knop = screen.getByRole('button', { name: 'Betalen' });
+  knop.focus();
+  fireEvent.click(knop);
+  expect(gebruik.doe).toHaveBeenCalledWith('Betalen');
+  rerender(toon(automaat('Je kaartje wordt gemaakt')));
+  expect(screen.getByRole('status').textContent).toBe('Je kaartje wordt gemaakt');
+  expect(screen.getByRole('group', { name: 'Kaartautomaat' }).contains(document.activeElement)).toBe(true);
+});
+
+test('zonder precies te tikken kies je iets anders uit een lijst', () => {
+  const gebruik = maakGebruik();
+  render(<Gebruiken gebruik={gebruik} ding={automaat(null, 'Betalen')} metKnoppen={false} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Iets anders' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Prullenbak' }));
+  expect(gebruik.kies).toHaveBeenCalledWith('bak');
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+test('de tas is er alleen als er iets in zit', () => {
+  const onNeem = vi.fn();
+  const toon = (inhoud: { id: string; naam: string }[]) => <Tas inhoud={inhoud} onNeem={onNeem} metKnoppen={false} />;
+  const { rerender } = render(toon([]));
+  expect(screen.queryByRole('button')).toBeNull();
+  rerender(toon([{ id: 'hap-1', naam: 'Hap appel' }]));
+  fireEvent.click(screen.getByRole('button', { name: 'Eten uit je tas' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Hap appel' }));
+  expect(onNeem).toHaveBeenCalledWith('hap-1');
+});

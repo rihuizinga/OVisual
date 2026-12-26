@@ -1,10 +1,15 @@
-import { STRAAL_M } from '../../spoor/wereld';
 import type { Buurt, Tegelvorm } from './typen';
 
 /** Wat meer dan drie meter boven de straat begint, staat echt hoger, zoals een huisje op een perron. Lager komt bijna niet voor. */
 const [HOOGSTENS_HOGER_M, HOOGSTENS_LAGER_M] = [3, 6];
-/** Uit minder gebouwen is de hoogte van de straat niet betrouwbaar af te leiden. */
-const MINSTENS = 8;
+/** Vakken waarin we de straat bij een gebouw zoeken, in meters. Met te weinig buren telt de hele tegel. */
+const [BUURT_M, MINSTENS] = [100, 8];
+
+export interface Voet {
+  x: number;
+  y: number;
+  z: number;
+}
 
 /** Zet gebouwen die van de bron te hoog werden terug naar hun echte hoogte. */
 export function verlaag({ plek, gebouw, panden }: Tegelvorm, kenmerken: Buurt['kenmerken']) {
@@ -17,29 +22,61 @@ export function verlaag({ plek, gebouw, panden }: Tegelvorm, kenmerken: Buurt['k
   });
 }
 
-/** Het laagste punt van elk gebouw in de tegel; `binnen` meter van het midden, of overal. */
-function voetenVan({ plek, gebouw }: Tegelvorm, binnen = Infinity): Map<number, number> {
-  const voeten = new Map<number, number>();
+/** Waar elk gebouw in de tegel staat: zijn laagste punt, en een hoek om te weten waar dat is. */
+function voetenVan({ plek, gebouw }: Tegelvorm): Map<number, Voet> {
+  const voeten = new Map<number, Voet>();
   gebouw.forEach((nummer, i) => {
-    if (Math.hypot(plek[i * 3]!, plek[i * 3 + 2]!) > binnen) return;
-    voeten.set(nummer, Math.min(voeten.get(nummer) ?? Infinity, plek[i * 3 + 1]!));
+    const y = plek[i * 3 + 1]!;
+    const voet = voeten.get(nummer);
+    if (!voet) voeten.set(nummer, { x: plek[i * 3]!, y, z: plek[i * 3 + 2]! });
+    else voet.y = Math.min(voet.y, y);
   });
   return voeten;
 }
 
-/** Hoogte van de straat rond het midden: daar staat de middelste van alle gebouwen op. `null` als er te weinig gebouwen zijn. */
-export function meetStraat(tegel: Tegelvorm): number | null {
-  const voeten = [...voetenVan(tegel, STRAAL_M).values()].sort((a, b) => a - b);
-  return voeten.length < MINSTENS ? null : voeten[Math.floor(voeten.length / 2)]!;
+const middelste = (voeten: readonly Voet[]) => voeten.map(({ y }) => y).sort((a, b) => a - b)[Math.floor(voeten.length / 2)]!;
+
+/** Ongeveer het midden van een tegel, op de hoogte waar de middelste van zijn gebouwen staat. `null` zonder gebouwen. */
+export function middenVan(tegel: Tegelvorm): Voet | null {
+  const voeten = [...voetenVan(tegel).values()];
+  if (voeten.length === 0) return null;
+  const som = voeten.reduce((tot, { x, z }) => ({ x: tot.x + x, z: tot.z + z }), { x: 0, z: 0 });
+  return { x: som.x / voeten.length, y: middelste(voeten), z: som.z / voeten.length };
 }
 
-/** Onze straat is overal even hoog. Zet elk gewoon gebouw daar precies op, zodat niets zweeft of wegzakt. */
+/** Geeft bij elk gebouw de hoogte van de straat, uit de voeten in zijn eigen vak van de kaart en de vakken eromheen. */
+function maakStraatzoeker(alle: readonly Voet[]) {
+  const vakken = new Map<string, Voet[]>();
+  const bekend = new Map<string, number>();
+  const vak = ({ x, z }: Voet) => [Math.floor(x / BUURT_M), Math.floor(z / BUURT_M)] as const;
+  for (const voet of alle) {
+    const sleutel = vak(voet).join();
+    vakken.set(sleutel, [...vakken.get(sleutel) ?? [], voet]);
+  }
+  return (voet: Voet): number => {
+    const [i, j] = vak(voet);
+    let straat = bekend.get(`${i},${j}`);
+    if (straat === undefined) {
+      const buren = [-1, 0, 1].flatMap((di) => [-1, 0, 1].flatMap((dj) => vakken.get(`${i + di},${j + dj}`) ?? []));
+      bekend.set(`${i},${j}`, (straat = middelste(buren.length < MINSTENS ? alle : buren)));
+    }
+    return straat;
+  };
+}
+
+/**
+ * Onze straat is overal vlak. Zet elk gebouw daar precies op, op hoogte nul, zodat niets zweeft of wegzakt. De straat bij een
+ * gebouw volgt uit zijn eigen buren: een verkeerde hoogte van elders, of een heuvel, kan nooit een hele wijk optillen.
+ */
 export function zetOpStraat(tegel: Tegelvorm) {
-  const { straat, plek, gebouw } = tegel;
-  if (straat === undefined) return;
+  const { plek, gebouw } = tegel;
   const voeten = voetenVan(tegel);
-  gebouw.forEach((nummer, i) => {
-    const verschil = straat - voeten.get(nummer)!;
-    if (verschil > -HOOGSTENS_HOGER_M && verschil < HOOGSTENS_LAGER_M) plek[i * 3 + 1]! += verschil;
-  });
+  const straatBij = maakStraatzoeker([...voeten.values()]);
+  const omlaag = new Map<number, number>();
+  for (const [nummer, voet] of voeten) {
+    const straat = straatBij(voet);
+    const hoger = voet.y - straat;
+    omlaag.set(nummer, hoger > HOOGSTENS_HOGER_M || hoger < -HOOGSTENS_LAGER_M ? straat : voet.y);
+  }
+  gebouw.forEach((nummer, i) => (plek[i * 3 + 1]! -= omlaag.get(nummer)!));
 }

@@ -1,4 +1,5 @@
 import { Hono, type Context } from 'hono';
+import { compress } from 'hono/compress';
 import { VERVOERSOORTEN } from '../src/services/ov/types.ts';
 import { plekVanHalte } from './haltes/zoekHaltes.ts';
 import { metTijdzone } from './nederlandseTijd.ts';
@@ -13,6 +14,7 @@ import { pandkleurenBij } from './osm/pandkleuren.ts';
 import { haalVoorzieningen } from './ns/voorzieningen.ts';
 import { haalLooproute } from './pdok/looproute.ts';
 import { haalPlattegrond } from './pdok/plattegrond.ts';
+import { haalTerrein, haalWegdelen } from './pdok/wegdelen.ts';
 import { planReis, zoekAlles } from './planReis.ts';
 import { alleenEigenSite, begrens } from './toegang.ts';
 import { haalWeer } from './weer/weer.ts';
@@ -125,6 +127,17 @@ app.get('/api/pandkleuren', (c) => {
   c.header('Cache-Control', 'public, max-age=86400');
   return c.json(pandkleurenBij({ lat: Number(lat), lng: Number(lng) }));
 });
+
+for (const [pad, haal] of [['wegdelen', haalWegdelen], ['terrein', haalTerrein]] as const) {
+  app.get(`/api/${pad}`, compress(), async (c) => {
+    const station = c.req.query('station') ?? '';
+    if (!STATION.test(station)) return ongeldig(c);
+    const delen = await haal(station.toUpperCase());
+    if (delen === 'onbekend') return c.json({ fout: 'Onbekend station' }, 404);
+    if (delen === 'later') return c.json({ fout: 'De wegenkaart laadt nog' }, 503, { 'Retry-After': '20' });
+    return c.json(delen);
+  });
+}
 
 app.get('/api/voorzieningen', async (c) => {
   const station = c.req.query('station') ?? '';

@@ -69,11 +69,13 @@ export function kiesGesprek(
   return { soort: 'gesprek', gesprek, vanaf: 'begin', inleiding: eerder ? [terugzien(lijst, eerder, toeval)] : [] };
 }
 
-/** Kiest een uitwisseling of losse zin die nu klopt, liefst niet een van de laatste keren. */
+/** Kiest een uitwisseling of losse zin die nu klopt: liefst over wat er net gebeurt, en niet een van de laatste keren. */
 export function kiesPassend<T extends { als?: Voorwaarden }>(
   lijst: readonly T[], nu: Omgeving, laatst: readonly T[] = [], toeval: Toeval = Math.random,
 ): T | null {
   const kan = lijst.filter(({ als }) => past(als, nu));
   const vers = kan.filter((deel) => !laatst.includes(deel));
+  const hierover = vers.filter(({ als }) => als?.gebeurt);
+  if (hierover.length > 0) return kiesUit(hierover, toeval);
   return kiesUit(vers.length > 0 ? vers : kan, toeval) ?? null;
 }

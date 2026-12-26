@@ -172,8 +172,8 @@ export default [
       'Een grap. Bij een bruiloft morgen. De bruidegom maakt een woordgrap en ik moet zorgen dat zijn dove schoonvader ook lacht.', {
      'Hoe vertaal je een woordgrap?': 'grap',
       'En als hij niet grappig is?': ['grap', 'Dan ben ik er nog. Ik heb weleens een bruiloft gered, dat weet niemand.'] }],
-    overal: ['neutraal', 'Nee, dat denkt iedereen! Elk land zijn eigen gebarentaal. En ook nog dialecten.',
-      'In Groningen gingen sommige gebaren anders dan in het zuiden.', {
+    overal: ['neutraal',
+      'Nee, dat denkt iedereen! Ik was een keer op een congres in het buitenland en ik heb vooral veel gezwaaid. Naar koffie, meestal.', {
      'Dus je kunt ook met een accent gebaren?': 'accent', 'Hoe ben je erbij gekomen?': 'zus' }],
     hallo: ['blij/zwaaien', 'Gewoon zwaaien. Zie je, je kon het al. Nu je naam nog, met je handen, letter voor letter.', {
      'Dat duurt bij mij wel even.': ['naam', 'Het hoeft ook niet snel. Als je er maar bij kijkt. En later gaat het korter.'],

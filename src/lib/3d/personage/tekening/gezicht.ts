@@ -111,8 +111,10 @@ void tekenGezicht(inout vec3 kleur, inout float ruw, vec3 huid) {
   kleur *= 1.0 - 0.6 * neusgat;
   Oog oog = tekenOog(q.xy, mimiek.x, doen.yz);
   kleur *= 1.0 - 0.3 * oog.plooi;
+  // Oogwit is nooit witter dan het gezicht eromheen toelaat.
+  float licht = dot(huid, vec3(0.3, 0.6, 0.1));
   vec3 iris = oogkleur.rgb * mix(1.5, 0.7, oog.schaduw);
-  vec3 bal = mix(vec3(0.8, 0.76, 0.72) * mix(1.0, 0.55, oog.schaduw), iris, oog.iris);
+  vec3 bal = mix(vec3(0.55, 0.525, 0.5) * mix(1.0, 0.5, oog.schaduw) * mix(0.62, 1.0, smoothstep(0.02, 0.3, licht)), iris, oog.iris);
   bal = mix(bal, vec3(0.008), oog.pupil);
   bal = mix(bal, vec3(1.0), clamp(oog.glans, 0.0, 1.0) * 0.9);
   kleur = mix(kleur, bal, oog.wit);

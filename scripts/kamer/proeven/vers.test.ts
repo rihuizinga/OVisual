@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { maakDeelbaar } from '../deelbaar.ts';
+import { meetBotsingen } from '../kwaliteit/meet.ts';
+import { aantalBestanden, aantalCode, aantalVan } from '../logica/inkorten.ts';
 import { keur } from '../logica/keuring.ts';
 import { bytes, MAX_BYTES, maakVers, type Vers, voegSamen } from '../logica/vers.ts';
 import type { Gebeurtenis, Probleem, Stand } from '../typen.ts';
@@ -10,12 +12,14 @@ const BAK = 'src/lib/3d/trein/bak.ts';
 const proef = maakProefproject();
 let eerst: Stand;
 let later: Stand;
+let oeroud: Stand;
 
 beforeAll(async () => {
   const kamer = proef.kamer();
   proef.handeling('Edit', { file_path: `${proef.werkmap}/${BAK}` });
   proef.schrijf(BAK, LANGE_REGEL);
   eerst = maakDeelbaar(await kamer.verzamel('momentopname'));
+  oeroud = { ...eerst, gemaakt: '2020-01-01T00:00:00.000Z' };
   proef.handeling('Bash', { command: 'cat /home/iemand/.env', description: 'geheim' });
   proef.schrijf(BAK, 'export const bak = 5;\n');
   proef.schrijf('src/lib/3d/trein/nieuw.ts', 'export const nieuw = 1;\n');
@@ -82,15 +86,64 @@ test('het pakketje blijft klein genoeg; oude informatie gaat er het eerst uit', 
   druk.problemen = Array.from({ length: 450 }, (_, i) => ({ ...probleem, id: `p${i}`, opgelostOp: undefined }));
   const vers = maakVers(druk);
   expect(bytes(vers)).toBeLessThanOrEqual(MAX_BYTES);
-  expect(vers.problemen).toHaveLength(450);
+  expect(aantalVan(voegSamen(oeroud, vers).problemen.filter(({ opgelostOp }) => !opgelostOp))).toBe(450);
   expect(vers.gebeurtenissen.at(-1)!.id).toBe('n4999');
   expect(keur(uitDatabase(vers), Date.now())).toBeDefined();
-  expect(() => maakVers(druk, 1000)).toThrow('past niet');
+});
+
+/** Zo groot als de kamer op 26 december was, keer `maal`: 24 taken, 139 problemen en een volle kast. */
+function groteStand(maal: number): Stand {
+  const groot = structuredClone(later);
+  const [taak, probleem, boek] = [groot.taken[0]!, groot.problemen[0]!, groot.laatjes.flatMap(({ boeken }) => boeken)[0]!];
+  const reeks = <T>(aantal: number, maak: (i: number) => T) => Array.from({ length: aantal }, (_, i) => maak(i));
+  const zin = 'Ik werk aan iets moois en vertel er kort over. '.repeat(3);
+  const tijd = (i: number) => new Date(Date.parse(groot.gemaakt) - i * 1000).toISOString();
+  const wijziging = (t: number) => (i: number) =>
+    ({ pad: `src/lib/3d/trein/deel-${t}/bestand-${i}.ts`, soort: 'nieuw', tijd: tijd(i), regels: 90, bewaard: true }) as const;
+  groot.taken = reeks(24 * maal, (t) => ({
+    ...{ ...taak, id: `taak-${t}`, rol: `Rol${t % 24}`, eigenCommits: 2, klaar: t % 4 === 0, samengevoegd: false },
+    wijzigingen: reeks(30 * maal, wijziging(t)),
+  }));
+  groot.problemen = reeks(139 * maal, (i) => ({ ...probleem, id: `p${i}`, rol: `Rol${i % 24}`, titel: zin, opgelostOp: undefined }));
+  groot.laatjes[0]!.boeken = reeks(450 * maal, (i) => ({ ...boek, soort: 'code', pad: `src/lib/3d/trein/boek-${i}.ts` }));
+  const verslag = (rol: string) => ({ rol, tijd: tijd(1), doe: zin, gelukt: zin, lastig: '', nodig: '', straks: zin });
+  const rollen = groot.taken.slice(0, 24).map(({ rol }) => rol);
+  groot.verslagen = rollen.flatMap((rol) => reeks(5, () => verslag(rol)));
+  const lijstje = (rol: string) => reeks(6, (i) => ({ id: `${rol}-${i}`, tekst: 'Iets om te maken', stand: 'open' as const }));
+  groot.prio = rollen.map((rol) => ({ rol, taken: lijstje(rol) }));
+  return groot;
+}
+
+test.each([1, 3, 12])('ook een stand die %i keer zo groot is, komt aan met de echte aantallen', (maal) => {
+  const groot = groteStand(maal);
+  const vers = maakVers(groot);
+  expect(bytes(vers)).toBeLessThanOrEqual(MAX_BYTES);
+  expect(keur(uitDatabase(vers), Date.now())).toBeDefined();
+  expect(new Set(vers.taken.map(({ rol }) => rol)).size).toBe(24);
+  expect(vers.prio).toEqual(groot.prio);
+  expect(new Set(vers.verslagen.map(({ rol }) => rol)).size).toBe(24);
+  if (maal > 3) return;
+  const samen = voegSamen(oeroud, vers);
+  expect(samen.taken.map(aantalBestanden)).toEqual(groot.taken.map(aantalBestanden));
+  expect(aantalVan(samen.problemen.filter(({ opgelostOp }) => !opgelostOp))).toBe(139 * maal);
+  if (samen.laatjes[0]!.boeken.length) expect(aantalCode(samen.laatjes[0]!)).toBe(450 * maal);
+  expect(vers.taken.filter(({ klaar }) => klaar).flatMap(({ wijzigingen }) => wijzigingen)).toEqual([]);
+});
+
+test('botsingen staan per tweetal, en niet met wie elders werkt', () => {
+  const wijzigingen = ['a.ts', 'b.ts'].map((pad) => ({ pad, soort: 'nieuw', tijd: later.gemaakt, regels: 1, bewaard: true }) as const);
+  const taken = ['Weer', 'Geluid', 'Winkel'].map((rol) => ({
+    ...later.taken[0]!,
+    rol,
+    samengevoegd: false,
+    wijzigingen: [...wijzigingen],
+  }));
+  expect(meetBotsingen(taken)).toMatchObject([{ id: 'botsing:Geluid+Weer', titel: 'Geluid en Weer werken in 2 dezelfde bestanden' }]);
 });
 
 test('er gaat niets persoonlijks of geheims mee', () => {
   const tekst = JSON.stringify(maakVers(later));
-  expect(tekst).toContain('Trein');
+  expect(tekst).toContain('Geluid');
   for (const verboden of [proef.project, TREIN, '/home/', '.env', 'geheim', 'toolu_', 'example.nl', 'export const'])
     expect(tekst).not.toContain(verboden);
 });

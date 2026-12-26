@@ -55,9 +55,8 @@ export default [
      'Indrukwekkend.': 'naam', 'Je bent dus nooit alleen.': 'alleen' }],
     naam: ['blij', 'Pudding. Ja. Dat krijg je als een gezin hem grootbrengt. Zij mochten kiezen, en de jongste was vier.', {
      'Een gezin?': 'gezin', 'Pudding! Zit hij daarmee?': 'zit' }],
-    gezin: ['neutraal',
-      'Als pup wonen ze ruim een jaar bij gewone mensen. Die leren hem alles. Trappen, markten, de tram. En dan moeten ze hem weggeven.', {
-     'Dat moet vreselijk zijn.': 'geven', 'Ken je dat gezin?': 'geven' }],
+    gezin: ['neutraal', 'Als pup heeft hij een hele tijd bij gewone mensen gewoond. Die leerden hem alles.',
+      'Trappen, markten, de tram. En toen moesten ze hem weggeven.', { 'Dat moet vreselijk zijn.': 'geven', 'Ken je dat gezin?': 'geven' }],
     zit: ['blij',
       'Hij niet. Ik wel. Sta je op een druk kruispunt keurig in pak: PUDDING, VOORUIT. Er is geen waardige manier om dat te roepen.', {
      'Probeer het eens zacht.': 'eindzacht', 'Vertrouw je hem blind?': 'vertrouw' }],
@@ -85,7 +84,7 @@ export default [
       { weerzien:
         'Hij heeft me laatst om een plas geleid. Keurig. En ik dacht: het is droog, waarom doe je dat? Mijn vrouw had natte voeten.' }],
     eindsorry: ['blij', 'Met een heel stuk leverworst. En ik heb het nog gemeend ook. Hij nam het aan zoals een heer dat doet.',
-      { weerzien: 'Pudding heeft zijn eerste grijze haren. Mijn zus zei het. Ik voelde er niks van. Hij loopt nog als een jonge god.' }],
+      { weerzien: 'Pudding heeft zijn eerste grijze haren. Mijn zus zei het. Ik voelde er niks van. Grijs aait precies hetzelfde.' }],
     eindduif: ['neutraal', 'Vandaag wordt het: iemand ontmoet die mij niet heeft geaaid. Heel knap. Dat ben jij.',
       { weerzien: 'Je hebt in een bericht gestaan! Aan het meisje. Ze wilde weten of je aardige schoenen had. Ik zei: ja.' }],
     eindschrijft: ['blij',

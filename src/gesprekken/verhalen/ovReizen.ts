@@ -96,21 +96,21 @@ export default [
      'Wat telt er?': 'telt', 'Doe je dit vaker?': ['telt', 'Bijna elke zaterdag. Het bord is het bewijs.'],
       'Het bord vond het goed.': ['telt', 'Gelukkig. Er zijn er ook die dan heel koud terugdoen.'] }],
     telt: ['neutraal',
-      'Ik wil op elk station van Nederland geweest zijn. Echt uitstappen, met twee voeten. Het zijn er ongeveer vierhonderd.', {
+      'Ik wil op elk station van het land geweest zijn. Echt uitstappen, met twee voeten. De lijst past niet op mijn koelkast.', {
      'Hoeveel heb je er al?': 'aantal', 'Waarom?': 'waarom', 'Wie zegt dat uitstappen moet?': 'regels' }],
     regels: ['boos', 'Ik! Doorrijden is geen bezoek. Je hebt ook niet in een restaurant gegeten als je erlangs gelopen bent.', {
      'Daar zit wat in.': 'aantal',
       'En als je alleen de menukaart leest?': ['aantal', 'Dan ben je dus een doorreiziger. Er is geen plek voor jou in mijn schrift.'] }],
-    aantal: ['neutraal', 'Tweehonderdachtentachtig. De makkelijke zijn op.',
-      'Nu komen die waar één keer per half uur iets stopt en je dan dus een half uur naar een sloot kijkt.', {
-     'Wat doe je in dat halfuur?': 'halfuur', 'Welke vond je de mooiste?': 'mooiste' }],
+    aantal: ['neutraal',
+      'Tweehonderdnegen. De makkelijke zijn op. Nu komen die waar je na het uitstappen een hele tijd naar een sloot kijkt.', {
+     'Wat doe je dan, al die tijd?': 'halfuur', 'Welke vond je de mooiste?': 'mooiste' }],
     waarom: ['neutraal', 'Ik zat thuis. Lang. Ik durfde een tijd niet zo goed naar buiten.',
       'Mijn therapeut zei: kies één plek. Ik koos het station. En toen het volgende.', {
      'En nu tweehonderd plekken verder.': 'thuis', 'Dat is knap.': 'eindknap' }],
     halfuur: ['blij', 'Een rondje lopen, en dan zoek ik één ding dat ik nergens anders heb gezien.',
       'Een brievenbus als molen. Een geit op een trampoline.', { 'Een géít op een trampoline?': 'geit', 'Schrijf je dat op?': 'boek' }],
-    mooiste: ['neutraal', 'De grote zijn mooi, dat weet iedereen. Haarlem, met al dat hout.',
-      'Maar ik hou van een perron in een weiland. Met alleen een bankje. Wat is jouw station?', {
+    mooiste: ['neutraal',
+      'De grote zijn mooi, dat weet iedereen. Maar ik hou van een perron in een weiland. Met alleen een bankje. Wat is jouw station?', {
      'Waar ik elke dag opstap.': 'eigen', 'Delft.': 'eigen', 'Ik heb er geen.': 'geen' }],
     thuis: ['blij', 'Soms gaat het nog mis. Dan sta ik ergens en dan wil ik weg. En dan kan dat!',
       'Er komt altijd een trein. Dat is eigenlijk het hele trucje.', {
@@ -123,12 +123,12 @@ export default [
       'Ken je het echt? Ben je weleens aan de andere kant uitgegaan? De kant waar je nooit moet zijn. Daar begint het pas.', {
      'Nee. Dat ga ik doen.': 'eindkant',
       'Daar staan de vuilcontainers.': ['eindkant', 'Precies! Een containerkant is een eerlijke kant.'] }],
-    geen: ['neutraal', "Dan heb je er nog vierhonderd om uit te kiezen. Daar kan ik dan weer jaloers op zijn, op zo'n begin.", {
+    geen: ['neutraal', "Dan heb je ze allemaal nog. Daar kan ik dan weer jaloers op zijn, op zo'n begin.", {
      'Welke raad je aan als eerste?': 'eindkant', 'Ik begin bij het bankje in het weiland.': 'eindlaatste' }],
     eindtrein: ['neutraal', 'Ja. Je hoeft nooit ergens te blijven. En dan durf je het dus juist.',
-      { weerzien: 'Tweehonderdnegenennegentig! De volgende bewaar ik voor een mooie dag.' }],
+      { weerzien: 'Tweehonderdveertig! De volgende bewaar ik voor een mooie dag.' }],
     eindlaatste: ['blij', 'De laatste ga ik pas doen als er weer een nieuwe geopend is. Dan ben ik nooit klaar.',
-      { weerzien: 'Ze gaan ergens een nieuw station bouwen! Ik werd gebeld door mijn moeder. Alsof er iemand geboren was.' }],
+      { weerzien: 'Mijn moeder belde: misschien bouwen ze er ergens een bij! Ze klonk alsof er iemand geboren was.' }],
     eindgeit: ['blij', 'Alleen als Epke een nieuwe oefening heeft. Dag! Ik moet het andere bord ook nog.',
       { weerzien: 'Ik ben weer bij de geit geweest. Hij kan nu een halve draai. De regel in mijn schrift was te kort.' }],
     eindboek: ['blij', 'Er stond iemand die niet raar keek. Zo. Dat is er één die ik nog niet had.',
@@ -139,8 +139,7 @@ export default [
       'Nee. Als je teruggaat, dan staat hij daar gewoon als een geit. Dit is de enige keer dat ik iets niet over wil doen.',
       { weerzien: 'Ik ben toch teruggegaan. De geit stond er gewoon als een geit. En dat vond ik ook goed.' }],
     eindknap: ['neutraal', 'Dat zegt niemand. Ze zeggen: wat een leuke hobby. En dan zeg ik ja, want de rest duurt langer dan een halte.',
-      { weerzien:
-        "Ik heb het aan mijn collega's verteld, waarom ik het doe. Eentje zei: ik heb dat ook. We gaan zondag samen, naar Kropswolde." }],
+      { weerzien: "Ik heb het aan mijn collega's verteld, waarom ik het doe. Eentje zei: ik heb dat ook. We gaan zondag samen." }],
   }),
 
   gesprek('bang-voor-roltrap',

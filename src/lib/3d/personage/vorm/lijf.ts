@@ -121,7 +121,7 @@ export function hand(bouw: Bouwsel, fijn: boolean) {
     const [rx, rz] = rondom(u);
     return [x + rx * verloop(dik, langs) * s * dicht, y, z + rz * verloop(breed, langs) * dicht];
   };
-  const doe = { stof: STOF.huid, beide: true, groei: 0.2 };
+  const doe = { stof: STOF.hand, beide: true, groei: 0.2 };
   bouw.lap({ kolommen: fijn ? 12 : 6, rijen: fijn ? 6 : 2, punt: palm }, { ...doe, weeg: weegArm });
   const vinger = (p: V3) => {
     const b = p[0] < 0 ? BOT.handL : BOT.handR;

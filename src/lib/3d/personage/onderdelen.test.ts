@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { onderdeel } from './onderdelen';
-import { BOVENSOORTEN, HAARSOORTEN, HOEDEN, JASSOORTEN, ONDERSOORTEN, SCHOENSOORTEN } from './uiterlijk';
+import { BOVENSOORTEN, GEREEDSCHAP, HAARSOORTEN, HOEDEN, JASSOORTEN, ONDERSOORTEN, SCHOENSOORTEN } from './uiterlijk';
 
 const namen = [
   'huid',
@@ -18,6 +18,7 @@ const namen = [
   ...SCHOENSOORTEN.map((s) => `schoen:${s}`),
   ...HAARSOORTEN.filter((s) => s !== 'kaal').map((s) => `haar:${s}`),
   ...JASSOORTEN.filter((s) => s !== 'geen').map((s) => `jas:${s}`),
+  ...GEREEDSCHAP.filter((s) => s !== 'geen').map((s) => `gereedschap:${s}`),
   ...HOEDEN.filter((s) => s !== 'geen').map((s) => `hoed:${s}`),
 ];
 const driehoeken = (naam: string) => onderdeel(naam).index!.count / 3;

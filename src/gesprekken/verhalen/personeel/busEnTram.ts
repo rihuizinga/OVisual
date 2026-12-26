@@ -80,8 +80,9 @@ export default [
     wie: ['blij',
       'Oordopjes, bakfietsen, verliefde mensen. Die laatste zijn het ergst. Die hebben niks in hun oren, die horen gewoon niks.', {
      'En dan rem je?': 'rem', 'Krijg je ooit iets terug?': 'terug' }],
-    rem: ['neutraal', 'Tuurlijk. Maar bij dertig kilometer per uur sta ik pas na een meter of veertig stil.',
-      'En ik kan niet even opzij. Er is geen opzij.', { 'Dat vergeet je, op de fiets.': 'opzij', 'Ben je weleens geschrokken?': 'schrik' }],
+    rem: ['neutraal',
+      'Tuurlijk. Maar dan sta ik niet meteen stil. Dat gaat over tijd, en over mijn hart. En ik kan niet even opzij. Er is geen opzij.', {
+     'Dat vergeet je, op de fiets.': 'opzij', 'Ben je weleens geschrokken?': 'schrik' }],
     opzij: ['neutraal', 'Mijn broer zegt: dat past bij je. Ik ben nooit een man van omwegen geweest. Rechtdoor, en bellen als er iets is.',
       { 'Is dat lastig, thuis?': 'thuis', 'En als er écht iets is?': 'schrik' }],
     schrik: ['verdrietig',
@@ -106,7 +107,7 @@ export default [
       { weerzien: 'Ting! … Jij hebt geen bel, hè. Neem er eens een. Je mist een hoop gesprekken.' }],
     eindrollator: ['neutraal', 'Nee, we hebben elkaar nog nooit gesproken. Ik weet alleen dat ze op woensdag vis haalt.',
       { weerzien: 'De dame met de bel heeft de tram genomen! Binnen belde ze ook. Ik belde terug. Niemand begreep iets.' }],
-    eindviool: ['blij', 'Op veertig meter. Net op tijd. Ze speelt nu bas, in een band, met de deur dicht. En heel eerlijk: beter.',
+    eindviool: ['blij', 'Net op tijd. Ze speelt nu bas, in een band, met de deur dicht. En heel eerlijk: beter.',
       { weerzien: 'Mijn dochter had een optreden. Ik mocht komen, achterin. Ik heb niet gebeld.' }],
     eindviool2: ['neutraal',
       'Heel moeilijk. Je hebt zelf alle stroom en dan moet je hem loslaten. Zo, daar is mijn collega, die wil zitten.',

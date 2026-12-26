@@ -1,0 +1,39 @@
+import { expect, it } from 'vitest';
+import type { Plaats } from '../../wereld/typen';
+import { beginRoute, maakNavigatie, volgRoute } from '../index';
+import { vloer } from './hulp';
+
+/** Twee hallen met een rij poortjes ertussen, gedraaid en verschoven ten opzichte van het raster. */
+function poortjes(breedte: number, verschuiving: number, draai: number, open: () => boolean) {
+  const [cos, sin] = [Math.cos(draai), Math.sin(draai)];
+  const plek = (x: number, z: number) => [(x + verschuiving) * cos - z * sin, (x + verschuiving) * sin + z * cos] as const;
+  const vlak = (x1: number, z1: number, x2: number, z2: number) => [plek(x1, z1), plek(x2, z1), plek(x2, z2), plek(x1, z2)];
+  const navigatie = maakNavigatie({
+    vloeren: [
+      vloer('buiten', 'hal', vlak(-6, -8, 6, -0.9)), vloer('binnen', 'hal', vlak(-6, 0.9, 6, 8)),
+      vloer('poort', 'deur', vlak(-breedte / 2, -0.95, breedte / 2, 0.95), 0, { open }),
+    ],
+    hindernissen: [-1, 1].map((kant) => ({ vlak: vlak(kant * (breedte / 2), -0.9, kant * (breedte / 2 + 0.25), 0.9), van: 0, tot: 1 })),
+  });
+  const op = (x: number, z: number): Plaats => ({ x: plek(x, z)[0], y: 0, z: plek(x, z)[1] });
+  return { navigatie, van: op(-3, -5), naar: op(3, 5) };
+}
+
+it.each([0.8, 1.1])('een poortje van %s meter wordt altijd gevonden en je past erdoor', (breedte) => {
+  for (let verschuiving = 0; verschuiving < 1; verschuiving += 0.13) {
+    for (const draai of [0, 0.3, 0.79, 1.2]) {
+      const { navigatie, van, naar } = poortjes(breedte, verschuiving, draai, () => true);
+      const route = navigatie.route(van, naar);
+      expect(route, `verschoven ${verschuiving}, gedraaid ${draai}`).not.toBeNull();
+      const loper = beginRoute(van, route!);
+      let stand = 'onderweg';
+      for (let i = 0; i < 60 * 20 && stand === 'onderweg'; i++) stand = volgRoute(navigatie, loper, 1 / 60);
+      expect(stand, `verschoven ${verschuiving}, gedraaid ${draai}`).toBe('klaar');
+    }
+  }
+});
+
+it('een dicht poortje laat niemand door', () => {
+  const { navigatie, van, naar } = poortjes(1.1, 0, 0, () => false);
+  expect(navigatie.route(van, naar)).toBeNull();
+});

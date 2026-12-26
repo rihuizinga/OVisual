@@ -10,11 +10,20 @@ export interface Kandidaat<T> {
   volume: number;
   /** Rond 1; hoger gaat voor. */
   belang: number;
+  /** Van sommige soorten klinken er hoogstens een paar tegelijk. */
+  groep?: { naam: string; hoogstens: number };
 }
 
 /** Kiest wat je hoort: het hardste en belangrijkste eerst, onhoorbaar nooit. */
 export function kiesStemmen<T>(kandidaten: readonly Kandidaat<T>[], speelt: (bron: T) => boolean, max = MAX_LUSSEN): Set<T> {
   const score = ({ bron, volume, belang }: Kandidaat<T>) => volume * belang * (speelt(bron) ? VOORSPRONG : 1);
   const hoorbaar = kandidaten.filter(({ volume }) => volume > HOORBAAR);
-  return new Set(hoorbaar.sort((a, b) => score(b) - score(a)).slice(0, max).map(({ bron }) => bron));
+  const perGroep = new Map<string, number>();
+  const past = ({ groep }: Kandidaat<T>) => {
+    if (!groep) return true;
+    const aantal = (perGroep.get(groep.naam) ?? 0) + 1;
+    perGroep.set(groep.naam, aantal);
+    return aantal <= groep.hoogstens;
+  };
+  return new Set(hoorbaar.sort((a, b) => score(b) - score(a)).filter(past).slice(0, max).map(({ bron }) => bron));
 }

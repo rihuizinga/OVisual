@@ -65,17 +65,34 @@ export function voetstap(rate: number, ondergrond: Ondergrond, zaad: number): Go
   }), rate, 0.5);
 }
 
-/** Wieltjes van een koffer over tegels, bij wandeltempo. De naden komen regelmatig langs. */
+/** Wieltjes van een koffer op de vloer. De tegelnaden komen er los bij, want die volgen de afstand. */
 export function rolkoffer(rate: number): Golf {
-  const toeval = maakToeval(88);
-  const ruis = witteRuis(toeval);
-  const [laag, midden, naad] = [band(240, rate, 0.8), band(950, rate, 0.9), band(1500, rate, 2)];
-  const PAS_S = 0.2;
-  return opSterkte(maakLus(maakGolf(4.2, rate, (t) => {
-    const sindsNaad = Math.min(t % PAS_S, (t + PAS_S - 0.05) % PAS_S);
-    const bibber = 0.75 + 0.25 * sinus(11, t);
-    return (laag(ruis()) * 1.3 + midden(ruis()) * 0.5) * bibber + naad(ruis()) * Math.exp(-sindsNaad / 0.012) * 1.6;
-  }), rate, 0.2), 0.1);
+  const ruis = witteRuis(maakToeval(88));
+  const [laag, midden] = [band(240, rate, 0.8), band(950, rate, 0.9)];
+  return opSterkte(maakLus(maakGolf(4.2, rate, (t) =>
+    (laag(ruis()) * 1.3 + midden(ruis()) * 0.5) * (0.75 + 0.25 * sinus(11, t))), rate, 0.2), 0.1);
+}
+
+/** Twee wieltjes vlak na elkaar over een tegelnaad. */
+export function koffertik(rate: number): Golf {
+  const ruis = witteRuis(maakToeval(89));
+  const [hoog, bak] = [band(1500, rate, 1.6), band(330, rate, 2)];
+  const slag = (u: number) => (u < 0 ? 0 : Math.exp(-u / 0.009) * zacht(0, 0.0015, u));
+  return opPiek(maakGolf(0.12, rate, (t) => {
+    const samen = slag(t) + slag(t - 0.028) * 0.7;
+    return hoog(ruis()) * samen + bak(ruis()) * samen * 1.2;
+  }), rate, 0.5);
+}
+
+/** Iemand gaat zitten: kleren, een plof en hout dat even kraakt. */
+export function bank(rate: number): Golf {
+  const ruis = witteRuis(maakToeval(90));
+  const [stof, plof, hout] = [band(1400, rate, 0.7), band(140, rate, 1.2), band(610, rate, 14)];
+  return opPiek(maakGolf(0.9, rate, (t) => {
+    const [u, k] = [t - 0.25, t - 0.42];
+    const kraak = k > 0 ? hout(ruis()) * Math.exp(-k / 0.12) * (0.5 + 0.5 * sinus(31 - 14 * k, k)) * 2 : 0;
+    return stof(ruis()) * zacht(0, 0.2, t) * zacht(0.4, 0.25, t) * 0.35 + (u > 0 ? plof(ruis()) * Math.exp(-u / 0.05) * 2.2 : 0) + kraak;
+  }), rate, 0.4);
 }
 
 /** Zachte lettergreep voor een spreekwolkje. Klinkt vriendelijk, zegt niets. */

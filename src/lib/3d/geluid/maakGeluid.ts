@@ -8,7 +8,8 @@ import { maakKlankwereld, type Klankwereld } from './motor/motor';
 import { maakOmroeper, maakSpreker, type Omroepregel, type Spreker } from './omroep/omroeper';
 import type { Omroep, Omroepplek } from './omroep/stationsomroep';
 import { maakWachtrij } from './omroep/wachtrij';
-import type { Kortsoort, Loopklank, Lusbron, Plek, Ruimte, Stemkleur, Treinbron, Weerklank, Zone } from './typen';
+import { volg, volgMensen } from './volgen';
+import type { Klankmens, Kortsoort, Loopklank, Lusbron, Plek, Ruimte, Stemkleur, Treinbron, Weerklank, Zone } from './typen';
 
 /** Buiten dit gebied hoor en lees je de omroep van het station niet. */
 const [OMROEP_TOT_M, OMROEP_TOT_HOOGTE_M] = [320, 45];
@@ -28,9 +29,15 @@ function omroepbereik(plek: Omroepplek, ruimte: Ruimte, ik: Plaats): number {
   return begrens((OMROEP_TOT_M - Math.hypot(ik.x, ik.z)) / 120, 0, 1) * begrens(1 - ik.y / OMROEP_TOT_HOOGTE_M, 0, 1);
 }
 
+type DropEerste<T extends unknown[]> = T extends [unknown, ...infer Rest] ? Rest : never;
+
 /** Wat er klinkt; dit mag je al vullen voordat het geluid aan is. */
 function wereldknoppen(wereld: Klankwereld) {
   return {
+    /** Laat een geluid bij een bewegend ding blijven, zoals `volg('koffer', figuur)`. */
+    volg: (...ding: DropEerste<Parameters<typeof volg>>) => volg(wereld, ...ding),
+    /** Geef alle mensen in de wereld; wie dichtbij is, krijgt stappen, een koffer en geroezemoes. */
+    volgMensen: (wie: () => Iterable<Klankmens>) => volgMensen(wereld, wie),
     /** Regen van 0 tot 1, wind in meters per seconde, daglicht van 0 tot 1. */
     zetWeer: (weer: Weerklank) => void (wereld.weer = weer),
     /** Hoe jij loopt; daaruit komen je voetstappen. */
@@ -80,7 +87,9 @@ export function maakGeluid({
       motor?.zetVolumes(instellingen.stand().volumes, false, omroeper.bezig());
       motor?.ververs(Math.min(sec, MAX_STAP_S), plek, kijkhoek);
     },
-    zetRuimte(ruimte: Ruimte) {
+    /** In de trein hoor je het perron als de deuren open zijn. */
+    zetRuimte(ruimte: Ruimte, deurenOpen = false) {
+      wereld.deurenOpen = deurenOpen;
       const [was, wordt] = [wereld.ruimte === 'trein', ruimte === 'trein'];
       wereld.ruimte = ruimte;
       if (was === wordt) return;

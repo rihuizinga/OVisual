@@ -2,7 +2,9 @@ import { AANTAL_FLUITEN } from '../klank/weer';
 import type { Klanknaam } from '../klank/voorraad';
 import type { Bereik } from '../mix/plaatsing';
 import { richt } from '../mix/richten';
-import type { Lussoort, Zone } from '../typen';
+import type { Lusbron, Lussoort, Zone } from '../typen';
+import { staplengte, stapnaam } from './kort';
+import { eigenschap, maakOpMeters } from './opmeters';
 import { bundel, speelKort, speelLus, type Kist, type Speler } from './speler';
 
 export interface Lusrecept {
@@ -12,7 +14,9 @@ export interface Lusrecept {
   belang: number;
   /** Hoe hard het van dichtbij is, van 0 tot 1. */
   luid: (sterkte: number) => number;
-  maak: (kist: Kist) => Speler;
+  maak: (kist: Kist, bron: Lusbron) => Speler;
+  /** Hoogstens zoveel tegelijk, zodat drukte de rest niet verdringt. */
+  hoogstens?: number;
 }
 
 const deel = (x: number) => Math.min(1, Math.max(0, x));
@@ -76,21 +80,57 @@ function maakVogels(kist: Kist): Speler {
   };
 }
 
+/** Elke koffer heeft eigen wieltjes. Je hoort elke tegelnaad, dus het ritme volgt vanzelf hoe hard iemand loopt. */
+function maakKoffer(kist: Kist, { wie = 'koffer' }: Lusbron): Speler {
+  const [toon, licht, hard] = [0.75 + eigenschap(wie) * 0.6, 0.8 + eigenschap(wie, 1) * 0.5, 0.5 + eigenschap(wie, 2) * 0.5];
+  const uit = kist.ctx.createGain();
+  const rol = speelLus(kist, 'koffer', uit);
+  const TEGEL_M = 0.6;
+  const tik = maakOpMeters(() => TEGEL_M, (begin) => {
+    speelKort(kist, 'koffertik', uit, { begin, tempo: licht * (0.97 + Math.random() * 0.06), volume: hard });
+  }, eigenschap(wie, 3) * TEGEL_M);
+  return {
+    uit,
+    zet(stand) {
+      const tempo = deel(stand.sterkte / 1.6);
+      richt(rol.volume, tempo, stand.nu, 0.08);
+      richt(rol.tempo, toon * (0.8 + 0.25 * tempo), stand.nu, 0.1);
+      tik(stand);
+    },
+    stop: rol.stop,
+  };
+}
+
+/** Voetstappen van iemand anders; iedereen heeft eigen schoenen. */
+function maakStappen(kist: Kist, { wie = 'iemand', vloer = 'perron' }: Lusbron): Speler {
+  const uit = kist.ctx.createGain();
+  const [toon, pas] = [0.85 + eigenschap(wie, 4) * 0.35, 0.92 + eigenschap(wie, 5) * 0.16];
+  const stap = maakOpMeters((v) => staplengte(v) * pas, (begin) => {
+    speelKort(kist, stapnaam(vloer), uit, { begin, tempo: toon * (0.96 + Math.random() * 0.08), volume: 0.8 + Math.random() * 0.2 });
+  }, eigenschap(wie, 6) * 0.7);
+  return { uit, zet: stap, stop() {} };
+}
+
 const VERWEG: Bereik = { dichtbij: 1, ver: 2 };
 
 export const LUSSEN: Record<Lussoort, Lusrecept> = {
   geroezemoes: {
-    nodig: ['mensenWeinig', 'mensenVeel'], maak: maakGeroezemoes, zone: 'station', belang: 1, bereik: { dichtbij: 4, ver: 60 },
+    nodig: ['mensenWeinig', 'mensenVeel'], maak: maakGeroezemoes, zone: 'station', belang: 1, hoogstens: 3,
+    bereik: { dichtbij: 4, ver: 60 },
     luid: (mensen) => 0.62 * Math.sqrt(deel(mensen / 60)),
   },
   roltrap: { ...effen('roltrap'), zone: 'station', belang: 1, bereik: { dichtbij: 2.5, ver: 28 }, luid: (aan) => 0.42 * deel(aan) },
   liftmotor: { ...effen('liftmotor'), zone: 'station', belang: 1, bereik: { dichtbij: 2, ver: 20 }, luid: (aan) => 0.36 * deel(aan) },
   ventilatie: { ...effen('ventilatie'), zone: 'station', belang: 0.7, bereik: { dichtbij: 5, ver: 45 }, luid: (aan) => 0.32 * deel(aan) },
   koffer: {
-    nodig: ['koffer'], zone: 'station', belang: 1.2, bereik: { dichtbij: 1.5, ver: 22 }, luid: (ms) => 0.42 * deel(ms / 1.6),
-    maak: (kist) => bundel(kist.ctx, (uit) => [speelLus(kist, 'koffer', uit, 1)], ({ sterkte, nu }, [rol]) =>
-      richt(rol!.tempo, Math.min(1.8, Math.max(0.5, sterkte / 1.4)), nu, 0.1)),
+    nodig: ['koffer', 'koffertik'], maak: maakKoffer, zone: 'station', belang: 1.5, hoogstens: 3, bereik: { dichtbij: 1.5, ver: 26 },
+    luid: (ms) => 0.42 * deel(ms / 0.6),
   },
+  stappen: {
+    nodig: [], maak: maakStappen, zone: 'station', belang: 1.1, hoogstens: 3, bereik: { dichtbij: 1.5, ver: 16 },
+    luid: (ms) => (ms > 0.15 ? 0.26 : 0),
+  },
+  rails: { ...effen('railzang'), zone: 'station', belang: 1.4, bereik: { dichtbij: 9, ver: 40 }, luid: (hoe) => 0.12 * deel(hoe) },
   interieur: {
     nodig: ['gerommel', 'ventilatie'], maak: maakInterieur, zone: 'trein', belang: 2, bereik: VERWEG,
     luid: (ms) => 0.4 + 0.25 * deel(ms / 39),

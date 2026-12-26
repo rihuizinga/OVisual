@@ -221,6 +221,19 @@ describe('Delft', () => {
     stil.forEach((stop) => stop());
   });
 
+  test('wie met de trein aankomt, neemt stil mee dat hij al was ingecheckt', () => {
+    const { station, namen, doe, wacht } = proef;
+    const gehoord: string[] = [];
+    const stil = [station.poorten.luister((wat) => void gehoord.push(wat)), station.bijGebeurtenis((wat) => void gehoord.push(wat))];
+    station.poorten.neemReisOver(true);
+    expect([station.poorten.ingecheckt(), gehoord, namen('poortje-13-uit')]).toEqual([true, [], ['Uitchecken']]);
+    doe('poortje-13-uit', 'Uitchecken');
+    expect(station.poorten.ingecheckt()).toBe(false);
+    station.poorten.vergeetReis();
+    wacht(2);
+    stil.forEach((stop) => stop());
+  });
+
   test('twintig mensen lopen in en uit, allemaal op hun eigen beurt door een poortje', () => {
     const { station } = proef;
     const ingangen = station.plekken.filter(({ soort }) => soort === 'ingang');

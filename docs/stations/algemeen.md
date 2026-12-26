@@ -42,6 +42,13 @@ die lezen de kaart zelf en niet deze wereld.
 
 De trap loopt mee met een krom perron en is op een smal perron 1,40 of 1,80 breed in plaats van 2,40.
 
+## Herstelde trappen
+
+De verdieping van zes meter is een schatting. Op de kaart is een trap daar soms te kort voor, zoals alle trappen van Den Haag HS. Heeft een
+perron geen enkele trap die klopt, dan laten we zo'n trap verder doorlopen over het perron (`bron/trapherstel.ts`). Waar hij begint en welke
+kant hij op gaat komt uit de bron; de lengte is een schatting, dus ook daar staat `geschat: true`. Een schuin pad dat op de kaart halverwege
+twee verdiepingen ophoudt, laten we weg.
+
 ## Aangevulde perrons
 
 De kaart laat perron weg waar een kiosk, trap of lift staat. Blijft er minder dan twee meter over, dan vullen we het aan tot de breedte
@@ -66,6 +73,9 @@ Gemeten met de echte navigatie, zie `algemeen.test.ts`. "Zonder trap" geldt tuss
 | 's-Hertogenbosch | alle | ja, ook van en naar de straat, over drie geschatte bordessen | geen | |
 | Schiphol | alle | ja, over drie geschatte bordessen; van en naar de ingangen nog niet | geen | |
 | Houten | alle | ja | geen | |
+| Den Haag HS | alle | alleen naar `perron:3` en `perron:4` (spoor 3 tot en met 6) | geen, wel zes verlengde trappen | |
+| Delft Campus | alle | nee, twee van de vier liften passen nog niet | geen | |
+| Schiedam Centrum | alle met een spoor | alleen tussen `perron:2` en `perron:3` (spoor 2, 3 en 5) en de straat | één, op `perron:2` (spoor 5) | `perron:1`, een strook zonder spoor |
 | Culemborg | alle | alleen `perron:0`, vanaf de straat; `perron:1` heeft in de bron geen lift | één, op `perron:0` (spoor 2) | |
 
 ## Bouwen zonder dat het beeld stilvalt

@@ -6,7 +6,8 @@ import { baard, hoed } from './kleding/hoofdtooi';
 import { jas } from './kleding/jas';
 import { benen, onderstuk } from './kleding/onder';
 import { schoen } from './kleding/schoen';
-import { rugzak, schoudertas, spullen } from './kleding/spullen';
+import { spullen } from './kleding/spullen';
+import { draagtas, heuptas, rugzak, schoudertas } from './kleding/tassen';
 import type { Gereedschap, Uiterlijk } from './uiterlijk';
 import { Bouwsel } from './vorm/bouwsel';
 import { haar } from './vorm/haar';
@@ -36,6 +37,8 @@ const MAKERS: Record<string, (soort: string) => Bouwsel> = {
   spullen,
   rugzak,
   schoudertas,
+  draagtas,
+  heuptas,
   midden,
   verweg,
   sjaal: losseSjaal,
@@ -66,6 +69,12 @@ export function onderdeel(naam: string): THREE.BufferGeometry {
 export const bloteBenen = ({ boven, onder }: Uiterlijk['kleding']) =>
   boven.soort === 'jurk' || ['rok', 'langerok', 'kort'].includes(onder.soort);
 
+/** Twee knotjes passen niet onder een hoed: dan zit het haar in één knot in de nek. */
+const onderHoed = (soort: Uiterlijk['haar']['soort'], hoedOp: boolean) => (hoedOp && soort === 'dubbeleknot' ? 'knot' : soort);
+
+/** Jassen waar de mouwen van de trui uit komen. */
+const ZONDER_MOUW: readonly Uiterlijk['kleding']['jas']['soort'][] = ['geen', 'hesje', 'schort', 'bodywarmer'];
+
 /** Wat iemand van dichtbij draagt. Een jurk heeft geen broek of rok nodig. */
 export function kiesOnderdelen({ haar: h, kleding: k, accessoires: a }: Uiterlijk): string[] {
   return [
@@ -74,7 +83,7 @@ export function kiesOnderdelen({ haar: h, kleding: k, accessoires: a }: Uiterlij
     `schoen:${k.schoenen.soort}`,
     k.boven.soort !== 'jurk' && `onder:${k.onder.soort}`,
     bloteBenen(k) && 'benen',
-    h.soort !== 'kaal' && `haar:${h.soort}`,
+    h.soort !== 'kaal' && `haar:${onderHoed(h.soort, a.hoed.soort !== 'geen')}`,
     h.baard !== 'geen' && h.baard !== 'stoppels' && `baard:${h.baard}`,
     k.jas.soort !== 'geen' && `jas:${k.jas.soort}`,
     a.hoed.soort !== 'geen' && h.soort !== 'hoofddoek' && `hoed:${a.hoed.soort}`,
@@ -93,7 +102,7 @@ export const SPULLEN = [DEEL.brilRond, DEEL.brilRecht, DEEL.koptelefoon, DEEL.st
 
 /** Bits van de onderdelen die in gedeelde vormen zitten; telefoon en beker komen erbij zodra iemand ze vasthoudt. */
 export function maakMasker({ haar: { soort }, kleding, accessoires: a }: Uiterlijk): number {
-  const los = soort === 'bob' || soort === 'lang';
+  const los = ['bob', 'lang', 'golvend', 'dreads'].includes(soort);
   const bol = soort === 'afro' || soort === 'krullen';
   return (
     bit(DEEL.brilRond, a.bril === 'rond') |
@@ -104,15 +113,15 @@ export function maakMasker({ haar: { soort }, kleding, accessoires: a }: Uiterli
     bit(DEEL.haarLang, los) |
     bit(DEEL.haarBol, bol) |
     bit(DEEL.haarKort, !los && !bol && soort !== 'kaal' && soort !== 'hoofddoek') |
-    bit(DEEL.knot, soort === 'knot' || soort === 'staart') |
+    bit(DEEL.knot, ['knot', 'dubbeleknot', 'staart'].includes(soort)) |
     bit(DEEL.hoofddoek, soort === 'hoofddoek') |
     bit(DEEL.muts, a.hoed.soort !== 'geen' && soort !== 'hoofddoek') |
-    bit(DEEL.mouw, kleding.jas.soort === 'geen' || kleding.jas.soort === 'hesje' || kleding.jas.soort === 'schort') |
-    bit(DEEL.pand, kleding.jas.soort === 'mantel') |
+    bit(DEEL.mouw, ZONDER_MOUW.includes(kleding.jas.soort)) |
+    bit(DEEL.pand, ['mantel', 'regenjas'].includes(kleding.jas.soort)) |
     bit(DEEL.rok, kleding.boven.soort === 'jurk' || kleding.onder.soort === 'rok' || kleding.onder.soort === 'langerok') |
     bit(DEEL.uniform, kleding.jas.soort === 'uniform') |
     bit(DEEL.dienstpet, a.hoed.soort === 'dienstpet' && soort !== 'hoofddoek') |
     bit(DEEL.rugzak, a.tas.soort === 'rugzak') |
-    bit(DEEL.tas, a.tas.soort === 'schoudertas')
+    bit(DEEL.tas, ['schoudertas', 'draagtas'].includes(a.tas.soort))
   );
 }

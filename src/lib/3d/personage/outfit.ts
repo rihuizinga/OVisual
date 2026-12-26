@@ -45,7 +45,7 @@ const NAAR_KANTOOR: Stijl = {
 };
 const OP_JE_GEMAK: Stijl = {
   boven: { trui: 5, shirt: 3, overhemd: 2, hoodie: 2 },
-  jas: { jack: 5, winterjas: 3, mantel: 1, geen: 3 },
+  jas: { jack: 5, winterjas: 3, regenjas: 2, bodywarmer: 1.5, mantel: 1, geen: 3 },
   onder: { jeans: 7, recht: 3, wijd: 1 },
   schoenen: { sneakers: 6, enkellaarsjes: 2, laarzen: 1 },
 };
@@ -100,9 +100,16 @@ export function kiesKleding(toeval: Toeval, lijf: Lijf, bedekt: boolean, { koud 
 export function kiesAccessoires(toeval: Toeval, lijf: Lijf, { koud }: Weer, palet: Palet): Uiterlijk['accessoires'] {
   const oud = lijf.leeftijd === 'oud';
   const kind = lijf.leeftijd === 'kind';
+  const jong = lijf.leeftijd === 'tiener';
   const opvallend = () => uit(toeval, kleuren(STOFKLEUREN, ...palet.extra));
   const hoed = weeg(toeval, { geen: koud ? 60 : 88, muts: koud ? 28 : 5, pet: oud ? 1 : 5, hoed: oud ? 14 : 1 });
-  const tas = weeg(toeval, { geen: 44, rugzak: oud ? 8 : 38, schoudertas: kind ? 0 : lijf.vorm > 0.5 ? 26 : 8 });
+  const tas = weeg(toeval, {
+    geen: 44,
+    rugzak: oud ? 8 : 38,
+    schoudertas: kind ? 0 : lijf.vorm > 0.5 ? 20 : 8,
+    draagtas: kind || oud ? 0 : 7,
+    heuptas: jong ? 6 : 1,
+  });
   const koffer = !kind && toeval() < 0.1;
   return {
     hoed: { soort: hoed, kleur: opvallend() },

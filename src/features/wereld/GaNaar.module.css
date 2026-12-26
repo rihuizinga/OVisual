@@ -26,7 +26,7 @@
 
 .onderweg {
   position: absolute;
-  top: calc(4.25rem + env(safe-area-inset-top));
+  top: calc(6.5rem + env(safe-area-inset-top));
   left: 50%;
   width: max-content;
   max-width: calc(100% - 2rem);

@@ -1,4 +1,5 @@
 import type { Drukte, Lift, Poorten } from '../navigatie';
+import { maakMeeschuif, schuifStoel, type Meeschuif } from './meeschuif';
 import { maakBenen } from './benen';
 import type { Stuur } from './bediening';
 import type { Gebaar, Houding, Loopwensen, Navigatie, Plaats, Stand, Zitplek } from './typen';
@@ -32,6 +33,8 @@ export function maakSpeler(begin: Stand) {
   const benen = maakBenen(begin);
   let bezig: Bezigheid = 'lopen';
   let stoel: Zitplek | null = null;
+  /** Waar je opstaat. */
+  let naast: Plaats | null = null;
 
   return {
     stand: (): Stand => benen.stand(),
@@ -54,14 +57,23 @@ export function maakSpeler(begin: Stand) {
       [stoel, bezig] = [null, bezig === 'vliegen' ? 'vliegen' : 'lopen'];
     },
     gaZitten(plek: Zitplek) {
+      naast = { ...benen.stand() };
       benen.zet(benen.stand());
       [stoel, bezig] = [plek, 'zitten'];
     },
-    /** Staat op naast de stoel. */
-    staOp(naast: Plaats) {
-      if (!stoel) return;
-      benen.zet({ ...naast, hoek: benen.stand().hoek });
+    /** Staat op naast de stoel; zonder plek waar je vandaan kwam. */
+    staOp(waar: Plaats | null = naast) {
+      if (!stoel || !waar) return;
+      benen.zet({ x: waar.x, y: waar.y, z: waar.z, hoek: benen.stand().hoek });
       [stoel, bezig] = [null, 'lopen'];
+    },
+    /** De trein neemt je mee, zittend, lopend of staand: je staat nu op `plaats` en bent `draai` gedraaid. */
+    gaMee(plaats: Plaats, draai: number): Meeschuif {
+      const mee = maakMeeschuif(benen.stand(), plaats, draai);
+      stoel = stoel && schuifStoel(stoel, mee);
+      naast = naast && mee({ x: naast.x, y: naast.y, z: naast.z });
+      benen.schuif(mee, draai);
+      return mee;
     },
     stoel: () => stoel,
     ververs(sec: number, stuur: Stuur, kijkhoek: number, zoom: number, wereld: Spelerwereld): Houding {

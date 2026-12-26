@@ -37,6 +37,13 @@ interface Beeldvak {
   data: Uint8Array;
 }
 
+/** De grafische kaart heeft het beeld: onze eigen kopie kan weg. De maten blijven staan, want three.js leest die nog. */
+function laatBeeldLos(textuur: THREE.Texture) {
+  const { width, height } = textuur.image as { width: number; height: number };
+  textuur.image = { data: null, width, height };
+  textuur.onUpdate = null;
+}
+
 /** Beelden boven elkaar in één textuur, het laatste onderaan; `omlaag` als hun eerste rij de bovenste is. */
 function stapelBeelden(beelden: Beeldvak[], omlaag: boolean): THREE.DataTexture {
   const breed = Math.max(...beelden.map((een) => een.breed));
@@ -49,6 +56,7 @@ function stapelBeelden(beelden: Beeldvak[], omlaag: boolean): THREE.DataTexture 
     }
   }
   const textuur = new THREE.DataTexture(data, breed, rij);
+  textuur.onUpdate = laatBeeldLos;
   textuur.needsUpdate = true;
   return textuur;
 }

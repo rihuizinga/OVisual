@@ -13,6 +13,8 @@ export interface Torendeel {
   kleur: Kleur;
   materiaal: Materiaal;
   raam?: Raam;
+  /** Zet dit deel vier keer neer, op de hoeken van een vierkant met deze zijde: steunberen en pinakels. */
+  hoekpunten?: number;
 }
 
 /** Iets hoogs dat in de vormen van het Kadaster ontbreekt of is afgekapt. */

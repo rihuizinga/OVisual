@@ -13,9 +13,19 @@ function tekenSchors(pen: Penseel, toeval: () => number) {
   const breed = MAAT * SCHORS_DEEL;
   pen.fillStyle = '#6a5f53';
   pen.fillRect(0, 0, breed, MAAT);
-  for (let i = 0; i < 260; i++) {
-    pen.fillStyle = toeval() < 0.5 ? 'rgba(35,29,24,.35)' : 'rgba(160,148,130,.25)';
-    pen.fillRect(toeval() * breed, toeval() * MAAT, 1 + toeval() * 3, 12 + toeval() * 46);
+  // Eerst grote zachte vlekken, dan veel fijne groeven: met een paar dikke strepen lijkt de stam een zebra.
+  for (let i = 0; i < 40; i++) {
+    const [x, y, straal] = [toeval() * breed, toeval() * MAAT, 14 + toeval() * 26];
+    const vlek = pen.createRadialGradient(x, y, 0, x, y, straal);
+    const kleur = toeval() < 0.5 ? '58,52,42' : '128,126,104';
+    vlek.addColorStop(0, `rgba(${kleur},.22)`);
+    vlek.addColorStop(1, `rgba(${kleur},0)`);
+    pen.fillStyle = vlek;
+    pen.fillRect(0, y - straal, breed, straal * 2);
+  }
+  for (let i = 0; i < 1500; i++) {
+    pen.fillStyle = toeval() < 0.6 ? 'rgba(35,29,24,.2)' : 'rgba(168,156,138,.14)';
+    pen.fillRect(Math.floor(toeval() * breed), toeval() * MAAT, 1, 5 + toeval() * 16);
   }
 }
 

@@ -99,10 +99,22 @@ function zetVlakken(bouwer: Bouwer, pand: Pand, stijl: Pandstijl, { plek, index 
   });
 }
 
+/** Zet gebouwen die van de bron te hoog werden terug naar hun echte hoogte. */
+function verlaag({ plek, gebouw, panden }: Tegelvorm, kenmerken: Buurt['kenmerken']) {
+  panden.forEach(({ bag }, nummer) => {
+    const hoogstens = kenmerken[bag]?.hoogstens;
+    if (hoogstens === undefined) return;
+    const hoogten = Array.from(gebouw.keys()).filter((i) => gebouw[i] === nummer).map((i) => i * 3 + 1);
+    const top = hoogten.reduce((laagst, i) => Math.min(laagst, plek[i]!), Infinity) + hoogstens;
+    for (const i of hoogten) plek[i] = Math.min(plek[i]!, top);
+  });
+}
+
 /** Maakt van kale driehoeken gebouwen met gevels en daken. Zuiver rekenwerk, zodat het op de achtergrond kan. */
 export function verwerkTegel(tegel: Tegelvorm, { kenmerken, kaart, foto }: Buurt): Tegeluitkomst {
   const { plek, index } = tegel;
   const bouwer = maakBouwer(Math.ceil(index.length / 3) + 100);
+  verlaag(tegel, kenmerken);
   const panden = meetPanden(tegel);
   const rijen = vindRijen(panden.map(({ gegevens }) => gegevens));
   panden.forEach((pand, i) => {

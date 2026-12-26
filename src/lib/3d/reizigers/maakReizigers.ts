@@ -45,6 +45,8 @@ interface Extra {
 
 /** Dichtbij beweegt iedereen elk beeld; verder weg om de vier beelden. */
 const [DICHTBIJ_M, OM_DE] = [32, 4];
+/** Lager dan dit ben je bij de treinen. */
+const PERRON_Y = -6;
 const KOUD = [10, 11, 0, 1, 2];
 
 const alsOmstander = ({ x, y, z, hoek, snelheid }: Houding): Omstander =>
@@ -106,6 +108,7 @@ export function maakReizigers(opzet: Opzet) {
   const kiesBeurten = maakBeurten();
   const instroom = maakInstroom({
     reizigers, plekken, navigatie, zicht: zicht.ziet, toeval, kies, kleerkast,
+    opPerron: () => speler.plek.y < PERRON_Y,
     sporen: () => vertrekken.map(({ spoor }) => spoor), bijNieuw: beeld.kleed,
   });
   const aanwezig = () => reizigers.filter((r) => r.aanwezig);

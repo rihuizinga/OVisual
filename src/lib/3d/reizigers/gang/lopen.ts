@@ -1,10 +1,10 @@
 import { klem, kortsteDraai, vloeiend, meng } from '@/lib/rekenen/getal';
 import type { Toeval } from '@/lib/rekenen/toeval';
-import { beginRoute, volgRoute, type Drukte, type Lift, type Omstander, type RustigeNavigatie } from '../../navigatie';
+import { beginRoute, type Drukte, type Lift, type Omstander, type RustigeNavigatie } from '../../navigatie';
 import { DUUR } from '../../personage/beweging/overgang';
 import type { Plaats } from '../../wereld/typen';
 import { kiesGebaar } from './gebaren';
-import { schuifLangs } from './losmaken';
+import { loopRoute } from './losmaken';
 import type { Plekken } from '../plek/plekken';
 import type { Gezelschap, Reiziger, Stap } from '../typen';
 import { vindTrapTerug, wegVanTrap } from './trapfout';
@@ -25,12 +25,11 @@ const BIJ_EIND_M = 0.25;
 const [DRAAI_PER_SEC, GEDRAAID] = [3.4, 0.12];
 /** Zo ver opzijgeduwd loopt iemand weer terug, als er plaats is. */
 const WEGGEDUWD_M = 0.45;
+const RUIMTE_BIJ_BANK_M = 1;
 /** Ieder loopt net iets anders dan de kortste lijn. */
 const [EIGEN_LIJN_M, KORT_M] = [0.45, 25];
 const ACHTER_M = 3.2;
 const MEESTE_MISLUKT = 3;
-/** Zo lang achter hetzelfde blijven haken, dan een nieuwe weg vragen. */
-const NIEUWE_WEG_SEC = 6;
 /** Een omweg zoeken we zelf, verdeeld over beelden; `volgRoute` zou dat in één keer doen. */
 const GEEN_EIGEN_OMWEG = 99;
 
@@ -119,11 +118,7 @@ function loop(r: Reiziger, stap: Stap, sec: number, wereld: Loopwereld) {
     volg(r, [r.loper.plek, eraf]);
     r.omweg = true;
   }
-  const van = r.loper.plek;
-  const verder = volgRoute(navigatie, r.loper, sec, drukte, liften);
-  const [doel, haakt] = [r.loper.route[r.loper.volgende], r.loper.hapert.sec];
-  if (doel && verder === 'onderweg') schuifLangs(r.loper, van, doel, haakt, r.tempo * 0.6 * sec, navigatie);
-  const voortgang = haakt > NIEUWE_WEG_SEC && verder === 'onderweg' && !r.loper.lift ? 'vast' : verder;
+  const voortgang = loopRoute(navigatie, r.loper, sec, drukte, liften);
   if (r.omweg && voortgang !== 'onderweg') {
     r.omweg = false;
     return vraagWeg(r, stap, wereld);
@@ -157,6 +152,14 @@ function houdPlek(r: Reiziger, stap: Stap, { plekken }: Loopwereld, ik: Plaats):
   return false;
 }
 
+/** Gaat zitten, en staat aan het eind weer op. Loop je er net langs, dan wacht iemand daar even mee. */
+function zitOfSta(r: Reiziger, doel: Plaats, gedraaid: boolean, sec: number, ik: Plaats) {
+  const halverwege = r.zit > 0 && r.zit < 1;
+  if (!halverwege && ver(ik, doel) < RUIMTE_BIJ_BANK_M && Math.abs(ik.y - doel.y) < 1) return;
+  if (r.nog <= 0) r.zit = Math.max(0, r.zit - sec / DUUR.opstaan);
+  else if (gedraaid || r.zit > 0) r.zit = Math.min(1, r.zit + sec / DUUR.zitten);
+}
+
 /** Staat, zit of wacht op zijn beurt. Geeft waar als iemand hier klaar is. */
 function wees(r: Reiziger, stap: Stap, sec: number, wereld: Loopwereld, ik: Plaats): boolean {
   if (r.zit === 0 && !houdPlek(r, stap, wereld, ik)) return false;
@@ -164,10 +167,7 @@ function wees(r: Reiziger, stap: Stap, sec: number, wereld: Loopwereld, ik: Plaa
   const gedraaid = draai(r, stap.doel.hoek + (stap.naarSpoor && r.gezelschap ? Math.PI : 0), sec);
   const aanDeBeurt = stap.automaat === undefined || wereld.plekken.rij.plaats(r.nr, stap.automaat).nummer === 0;
   if (aanDeBeurt) r.nog -= sec;
-  if (stap.zitje) {
-    if (r.nog <= 0) r.zit = Math.max(0, r.zit - sec / DUUR.opstaan);
-    else if (gedraaid || r.zit > 0) r.zit = Math.min(1, r.zit + sec / DUUR.zitten);
-  }
+  if (stap.zitje) zitOfSta(r, stap.doel, gedraaid, sec, ik);
   kiesGebaar(r, stap, aanDeBeurt, sec, wereld.toeval);
   return r.nog <= 0 && r.zit === 0;
 }

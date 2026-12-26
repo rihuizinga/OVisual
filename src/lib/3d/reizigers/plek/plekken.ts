@@ -5,9 +5,9 @@ import type { Plaats, Stand } from '../../wereld/typen';
 import { maakRij } from './rij';
 import { kiesGewogen, stap, ver } from './meten';
 import { maakVoorkeur } from './voorkeur';
-import { maakStraatplek } from './straatplek';
+import { maakStraatplek, voorIngang } from './straatplek';
 import { kiesZitje, zoekZitjes, type Zitje } from './zitjes';
-import type { Gebied } from '../typen';
+import { BUITEN, type Gebied } from '../typen';
 
 /** Zo ver uit elkaar staan mensen die elkaar niet kennen, en zo ver van een deur of trap: daar loopt iedereen. */
 const [ELKAAR_M, DOORGANG_M] = [0.95, 2.3];
@@ -23,15 +23,16 @@ interface Opzet {
   toeval: Toeval;
 }
 
+const inGebied = (lijst: readonly Stationsplek[], gebied: Gebied) => lijst.filter(({ vloer }) => vloer === gebied);
+
 /** Zoekt vrije plekken om te staan, te zitten en te wachten, en onthoudt wie waar heen gaat. */
 export function maakPlekken({ station, navigatie, gebiedVan, ik, toeval }: Opzet) {
-  const { plekken } = station;
   const bezet = new Map<number, Plaats>();
-  const doorgangen = plekken.filter(({ soort }) => DOORGANGEN.includes(soort));
-  const van = (soort: Pleksoort) => plekken.filter((plek) => plek.soort === soort);
-  const [borden, wachtplekken] = [van('vertrekbord'), van('wachtplek')];
+  const doorgangen = station.plekken.filter(({ soort }) => DOORGANGEN.includes(soort));
+  const van = (soort: Pleksoort) => station.plekken.filter((plek) => plek.soort === soort);
+  const [borden, wachtplekken, ingangen] = [van('vertrekbord'), van('wachtplek'), van('ingang')];
   const rij = maakRij(van('kaartautomaat'), toeval);
-  const { gewicht, omJeHeen } = maakVoorkeur(plekken, ik);
+  const { gewicht, omJeHeen } = maakVoorkeur(station.plekken, ik);
   const zitjes = zoekZitjes(station.zitplekken, navigatie, gebiedVan);
   const kies = <T>(lijst: readonly T[]): T | undefined => lijst[Math.floor(toeval() * lijst.length)];
 
@@ -53,8 +54,6 @@ export function maakPlekken({ station, navigatie, gebiedVan, ik, toeval }: Opzet
     return plek;
   }
 
-  const inGebied = (lijst: readonly Stationsplek[], gebied: Gebied) => lijst.filter(({ vloer }) => vloer === gebied);
-
   return {
     /** Een spoor waar iemand vandaan kan vertrekken of aankomen. */
     spoor: (sporen: readonly string[]) => kies(sporen.length > 0 ? sporen : wachtplekken.flatMap((plek) => plek.sporen)) ?? '',
@@ -69,6 +68,12 @@ export function maakPlekken({ station, navigatie, gebiedVan, ik, toeval }: Opzet
       const plek = kiesGewogen(open, omJeHeen, toeval);
       return plek ? neem(nr, rond({ ...plek, hoek: toeval() * 2 * Math.PI }, 1.5, 1.5)) : this.bord(nr, gebied);
     },
+    /** Buiten, een paar meter van de ingang. */
+    voorDeur(nr: number): Stand | null {
+      const buiten = voorIngang(kiesGewogen(ingangen, omJeHeen, toeval), toeval);
+      const plek = buiten && gebiedVan(buiten) === BUITEN ? rond(buiten, 3.5, 3.5) : null;
+      return neem(nr, plek && gebiedVan(plek) === BUITEN ? plek : null);
+    },
     /** Een stoel met het plekje ervoor. */
     zitje(nr: number, gebied: Gebied, bij?: Plaats): Zitje | null {
       const kansen = zitjes.filter((een) => een.gebied === gebied && (!bij || ver(een.zitje, bij) < 45));
@@ -82,7 +87,7 @@ export function maakPlekken({ station, navigatie, gebiedVan, ik, toeval }: Opzet
       if (wacht.length === 0) return this.rustigePlek(nr, gebied);
       return neem(nr, rond(kiesGewogen(wacht, gewicht, toeval)!, 9, 1.2));
     },
-    buiten: maakStraatplek(van('ingang'), gebiedVan, toeval),
+    buiten: maakStraatplek(ingangen, gebiedVan, toeval),
     /** Hier staat of gaat nu iemand heen. */
     neem,
     rij,

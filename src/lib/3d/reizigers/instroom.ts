@@ -8,8 +8,8 @@ import { wordReiziger } from './reiziger';
 import type { Gezelschap, Reisdoel, Reiziger } from './typen';
 import type { Zicht } from './plek/zicht';
 
-/** Zoveel van de mensen vertrekken, komen aan, of zijn er even. */
-const [VERTREKT, KOMT_AAN] = [0.52, 0.78];
+/** Zoveel van de mensen vertrekken, komen aan, of zijn er even. Ben jij boven, dan is het daar levendiger. */
+const VERDELING = { perron: [0.55, 0.8], hal: [0.32, 0.5] } as const;
 const [MET_KIND, MET_VRIENDEN] = [0.07, 0.2];
 
 /** Zoveel van de nieuwe mensen staan al ergens, om de hoek; de rest loopt binnen. */
@@ -25,15 +25,17 @@ interface Opzet {
   toeval: Toeval;
   kleerkast: Kleerkast;
   sporen: () => readonly string[];
+  /** Is de speler beneden bij de treinen? */
+  opPerron: () => boolean;
   kies: Stappenkiezer;
   /** Iemand ziet er vanaf nu anders uit. */
   bijNieuw: (r: Reiziger) => void;
 }
 
-function kiesDoel(toeval: Toeval): Reisdoel {
-  const worp = toeval();
-  if (worp < VERTREKT) return 'vertrekt';
-  return worp < KOMT_AAN ? 'komt aan' : 'is er even';
+function kiesDoel(toeval: Toeval, opPerron: boolean): Reisdoel {
+  const [worp, [vertrekt, komtAan]] = [toeval(), VERDELING[opPerron ? 'perron' : 'hal']];
+  if (worp < vertrekt) return 'vertrekt';
+  return worp < komtAan ? 'komt aan' : 'is er even';
 }
 
 /** Wie er met iemand meekomt; meestal niemand. */
@@ -58,7 +60,7 @@ function plekNaast(plek: Stand, al: readonly Reiziger[], navigatie: RustigeNavig
 
 /** Brengt mensen het station in: vanaf de straat, of vanaf een perron waar net een trein was. Nooit voor je neus. */
 export function maakInstroom(opzet: Opzet) {
-  const { reizigers, plekken, navigatie, zicht, toeval, kleerkast, sporen, kies, bijNieuw } = opzet;
+  const { reizigers, plekken, navigatie, zicht, toeval, kleerkast, sporen, opPerron, kies, bijNieuw } = opzet;
   /** Zet iemand met zijn gezelschap neer. */
   function zetNeer(plek: Stand, reisdoel: Reisdoel, spoor: string, ruimte: number): Reiziger | null {
     const vrij = reizigers.filter(({ aanwezig }) => !aanwezig);
@@ -88,10 +90,10 @@ export function maakInstroom(opzet: Opzet) {
   function zetBezig(ruimte: number, ziet: Zicht = zicht) {
     const nieuw = reizigers.find(({ aanwezig }) => !aanwezig);
     if (!nieuw) return;
-    const [reisdoel, spoor] = [kiesDoel(toeval), plekken.spoor(sporen())];
+    const [reisdoel, spoor] = [kiesDoel(toeval, opPerron()), plekken.spoor(sporen())];
     // Eerst een plek zoeken voor iemand die er nog niet is; pas dan komt die er.
     wordReiziger(nieuw, { x: 0, y: 0, z: 0, hoek: 0 }, { reisdoel, spoor, metAnderen: false }, kleerkast, toeval);
-    for (let i = Math.floor(toeval() * 4); i > 0 && nieuw.plan.length > 1; i--) nieuw.plan.shift();
+    for (let i = Math.floor(toeval() * (opPerron() ? 4 : 2.5)); i > 0 && nieuw.plan.length > 1; i--) nieuw.plan.shift();
     if (nieuw.plan[0] === 'naar buiten') nieuw.plan.unshift(toeval() < 0.3 ? 'perron' : 'staan');
     const [stap, plan] = [kies(nieuw), nieuw.plan];
     nieuw.aanwezig = false;
@@ -108,7 +110,7 @@ export function maakInstroom(opzet: Opzet) {
     brengBinnen(ruimte: number) {
       const nieuw = reizigers.find(({ aanwezig }) => !aanwezig);
       if (!nieuw) return;
-      const [reisdoel, spoor] = [kiesDoel(toeval), plekken.spoor(sporen())];
+      const [reisdoel, spoor] = [kiesDoel(toeval, opPerron()), plekken.spoor(sporen())];
       const plek = kiesBegin(reisdoel, spoor, nieuw.nr);
       if (plek) zetNeer(plek, reisdoel, spoor, ruimte);
     },

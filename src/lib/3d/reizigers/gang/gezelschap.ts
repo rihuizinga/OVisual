@@ -1,6 +1,6 @@
-import { volgRoute, type RustigeNavigatie } from '../../navigatie';
+import type { RustigeNavigatie } from '../../navigatie';
 import type { Plaats } from '../../wereld/typen';
-import { schuifLangs } from './losmaken';
+import { loopRoute, schuifLangs } from './losmaken';
 import { draai, tempoOp, volg, type Loopwereld } from './lopen';
 import { vindTrapTerug } from './trapfout';
 import type { Gezelschap, Reiziger } from '../typen';
@@ -12,7 +12,7 @@ const [KRUIMEL_M, KRUIMELS] = [0.15, 50];
 /** Zo groot is de kring waarin ze staan te praten. */
 const KRING_M = 0.52;
 /** Pas gaan lopen als het de moeite is; zo schuifelt niemand. */
-const BEZET_SEC = 0.8;
+const [BEZET_SEC, OPGESCHOTEN_M] = [1, 0.25];
 const [BIJ_M, LOS_M, ACHTERAAN_M] = [0.12, 0.4, 1.3];
 
 /** Zo ver achterop, of zo lang geen meter dichterbij: dan zoekt iemand zelf de weg. */
@@ -65,9 +65,9 @@ function loopMee(lid: Reiziger, doel: Plaats, sec: number, navigatie: RustigeNav
   const { loper } = lid;
   const [mx, mz] = navigatie.vloerBij(loper.plek)?.stroom ?? [0, 0];
   const weg = ver(loper.plek, doel);
-  // Meet wat iemand echt opschoot: wie steeds wordt teruggeduwd, loopt anders op de plaats.
-  const verder = ver(loper.plek, lid.vorige) > 0.15 * sec;
-  lid.vorige = loper.plek;
+  // Meet wat iemand echt opschoot: wie steeds wordt teruggeduwd, loopt anders op de plaats of in een rondje.
+  const verder = ver(loper.plek, lid.vorige) > OPGESCHOTEN_M;
+  if (verder || lid.fase === 'is er') lid.vorige = loper.plek;
   if (lid.fase === 'loopt') loper.stil = verder ? 0 : loper.stil + sec;
   // Is het plekje al bezet, dan is hier ook goed.
   if (loper.stil > BEZET_SEC && weg < ACHTERAAN_M) lid.fase = 'is er';
@@ -99,7 +99,7 @@ function haalIn(lid: Reiziger, eerste: Reiziger, sec: number, wereld: Loopwereld
     lid.loper.tempo = tempoOp(lid, navigatie) * 1.25;
     lid.fase = 'loopt';
     const kwijt = vindTrapTerug(lid, navigatie) === 'verdwaald';
-    const klaar = kwijt || isWeerBij(lid, eerste, navigatie) || volgRoute(navigatie, lid.loper, sec, drukte, liften) !== 'onderweg';
+    const klaar = kwijt || isWeerBij(lid, eerste, navigatie) || loopRoute(navigatie, lid.loper, sec, drukte, liften) !== 'onderweg';
     if (klaar) [lid.haaltIn, lid.kwijt] = [false, 0];
     return !klaar;
   }

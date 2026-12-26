@@ -10,6 +10,7 @@ const ZITTEN: readonly Gebaar[] = ['zitten', 'telefoon', 'telefoon', 'koffie', '
 /** Een klein kastje op armhoogte, vlak voor je. */
 const AUTOMAAT = { ver: 0.55, hoog: 1.15 };
 
+const kiesUit = (toeval: Toeval, lijst: readonly Doen[]): Doen => lijst[Math.floor(toeval() * lijst.length)]!;
 const kans = (toeval: Toeval, deel: number, doen: Doen): Doen[] => (toeval() < deel ? [doen] : []);
 
 /** Wat iemand op dit station komt doen, van binnenkomen tot weggaan. */
@@ -19,7 +20,7 @@ export function maakPlan(reisdoel: Reisdoel, haast: boolean, toeval: Toeval): Do
     return [...even, 'naar buiten'];
   }
   if (reisdoel === 'is er even') {
-    return [...kans(toeval, 0.5, 'bord'), toeval() < 0.5 ? 'zitten' : 'staan', 'naar buiten'];
+    return [...kans(toeval, 0.5, 'bord'), kiesUit(toeval, ['zitten', 'staan', 'voor de deur']), 'naar buiten'];
   }
   if (haast) return ['perron', 'vertrek'];
   return [
@@ -73,6 +74,7 @@ export function maakStappen({ plekken, hal, zicht, toeval }: Kiezer) {
       case 'automaat': return automaat(r);
       case 'zitten': return zit(r, hal);
       case 'staan': return sta('wacht op iemand', hal, plekken.rustigePlek(r.nr, hal), tussen(45, 140));
+      case 'voor de deur': return sta('wacht buiten op iemand', BUITEN, plekken.voorDeur(r.nr), tussen(45, 140));
       case 'perron': return perron(r, opPerron);
       case 'vertrek': {
         const stap = perron(r, opPerron);

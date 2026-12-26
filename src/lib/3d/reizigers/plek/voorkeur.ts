@@ -5,7 +5,7 @@ import { ver } from './meten';
 /** Op een lang perron staat bijna iedereen in de buurt van de trap. */
 const [BIJ_TRAP_M, VER_VAN_TRAP_M] = [22, 90];
 /** Zo ver om je heen is het drukst; verderop is altijd nog een enkeling. */
-const [OM_JE_HEEN_M, VERDEROP] = [38, 0.08];
+const [OM_JE_HEEN_M, VERDEROP] = [28, 0.08];
 
 /** Over de grond gemeten: het perron onder je telt mee, want daar kom je misschien zo. */
 export const verOverDeGrond = (a: Plaats, b: Plaats) => Math.hypot(a.x - b.x, a.z - b.z);

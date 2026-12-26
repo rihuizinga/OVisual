@@ -11,7 +11,7 @@ export const BUITEN: Gebied = 'buiten';
 export type Reisdoel = 'vertrekt' | 'komt aan' | 'is er even';
 
 /** Wat iemand van plan kan zijn; `plannen.ts` zoekt er een echte plek bij. */
-export type Doen = 'bord' | 'automaat' | 'zitten' | 'staan' | 'perronbord' | 'perron' | 'vertrek' | 'naar buiten';
+export type Doen = 'bord' | 'automaat' | 'zitten' | 'staan' | 'voor de deur' | 'perronbord' | 'perron' | 'vertrek' | 'naar buiten';
 
 /** Eén ding dat iemand doet, met de plek waar dat gebeurt. */
 export interface Stap {
@@ -78,7 +78,7 @@ export interface Reiziger {
   gezelschap: Gezelschap | null;
   /** De laatste meters van wie voorop loopt; het gezelschap loopt daar overheen. */
   kruimels: Plaats[];
-  /** Waar iemand die meeloopt een beeld eerder stond. */
+  /** Waar iemand die meeloopt voor het laatst echt opschoot. */
   vorige: Plaats;
   /** Loopt langs een eigen route naar zijn gezelschap, en seconden dat die ze al kwijt is. */
   haaltIn: boolean;

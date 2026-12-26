@@ -31,6 +31,8 @@ export function wegVanTrap({ plek, route, volgende }: Loper, navigatie: RustigeN
   const [begin, eind] = [route[volgende - 1], route[volgende]];
   if (!begin || !eind || Math.abs(begin.y - eind.y) > 0.5 || Math.abs(plek.y - begin.y) < OPGESTAPT_M) return null;
   const opTrap = (punt: Plaats) => ['trap', 'roltrap'].includes(navigatie.vloerBij(punt)?.soort ?? '');
+  // Begon de route op deze trap, dan loopt iemand er juist af.
+  if (opTrap(begin)) return null;
   let hier = plek;
   for (let i = 0; i < STAPJES && opTrap(hier); i++) {
     const kansen = RONDOM.map(([x, z]) => navigatie.stap(hier, x * STAPJE_M, z * STAPJE_M));

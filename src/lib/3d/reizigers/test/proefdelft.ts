@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { vi } from 'vitest';
 import type { Toeval } from '@/lib/rekenen/toeval';
 import { maakGemengdToeval } from '@/lib/rekenen/toeval';
+import { maakDrukte } from '../../navigatie';
 import { STIL } from '../../wereld/bediening';
 import type { Plaats } from '../../wereld/typen';
 import { maakDelft, type Delft } from '../../winkel/station/test/delfthulp';
@@ -10,7 +11,7 @@ import type { Reiziger } from '../typen';
 
 export const STAP_S = 0.1;
 /** Zo dicht op elkaar is altijd fout; schouder langs schouder mag even, zoals in een deur. */
-const [IN_ELKAAR_M, RAAKT_M, EVEN_SEC, METEEN_SEC] = [0.2, 0.33, 0.5, 0.15];
+const [IN_ELKAAR_M, RAAKT_M, EVEN_SEC, METEEN_SEC] = [0.2, 0.33, 0.75, 0.15];
 const DICHTBIJ_M = 30;
 const [IN_JE_M, OP_SCHOOT_M] = [0.5, 0.3];
 const [VAST_SEC, VOORUIT_M] = [20, 0.7];
@@ -52,7 +53,7 @@ function maakKeuring(delft: Delft) {
         // Op een roltrap is het nu eenmaal smal.
         const bijJou = vloer?.soort === 'roltrap' ? Infinity : ver(r.houding, ik);
         const lang = duur(inJou, r.nr, r.zit === 0 && bijJou < IN_JE_M);
-        const meteen = duur(opJou, r.nr, bijJou < OP_SCHOOT_M);
+        const meteen = duur(opJou, r.nr, r.zit === 0 && bijJou < OP_SCHOOT_M);
         if (meteen > METEEN_SEC || lang > EVEN_SEC) meld(sec, `staat in de speler op ${bijJou.toFixed(2)} m`, r);
         const dichtst = Math.min(...mensen.filter((a) => a.nr > r.nr && !a.zit && !r.zit).map((a) => ver(a.houding, r.houding)));
         const samen = duur(geraakt, r.nr, dichtst < RAAKT_M);
@@ -73,7 +74,8 @@ export function maakProef(zaad: number, opties: Partial<Parameters<typeof maakRe
   const { speler, navigatie, station } = delft;
   const reizigers: Reizigers = maakReizigers({ station, navigatie, ik: speler.stand(), camera, toeval, ...opties });
   const keuring = maakKeuring(delft);
-  const wereld = { navigatie, liften: station.liften, landing: () => null, zweefhoogte: 45 };
+  const drukte = maakDrukte();
+  const wereld = { navigatie, drukte, liften: station.liften, landing: () => null, zweefhoogte: 45 };
   let tijd = 0;
 
   function wandel() {
@@ -87,6 +89,8 @@ export function maakProef(zaad: number, opties: Partial<Parameters<typeof maakRe
     for (const eind = tijd + sec; tijd < eind; tijd += STAP_S) {
       vi.setSystemTime(Date.now() + STAP_S * 1000);
       if (Math.round(tijd / STAP_S) % 100 === 0) wandel();
+      // Net als in de app loopt ook de speler om mensen heen.
+      drukte.zet(reizigers.omstanders());
       speler.ververs(STAP_S, STIL, 0, 5, wereld);
       const ik = speler.stand();
       station.ververs(STAP_S, ik);

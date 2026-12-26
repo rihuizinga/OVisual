@@ -1,9 +1,11 @@
-import type { Loper, RustigeNavigatie } from '../../navigatie';
+import { volgRoute, type Drukte, type Lift, type Loper, type RustigeNavigatie, type Voortgang } from '../../navigatie';
 import type { Plaats } from '../../wereld/typen';
 
 /** Zo lang niet vooruit, dan zoekt iemand de vrije kant; lukt het zo lang niet, dan de andere kant. */
 const [HAAKT_SEC, ZELFDE_KANT_SEC] = [1, 3];
 const [PROEF_M, VRIJ_M] = [0.3, 0.27];
+/** Zo lang achter hetzelfde blijven haken, dan een nieuwe weg vragen. */
+const NIEUWE_WEG_SEC = 6;
 /** Eerst bijna rechtuit, dan steeds verder opzij, steeds aan dezelfde kant: anders schuift iemand heen en weer. */
 const KANTEN = [0.4, 0.8, 1.2, 1.6, 2.1, 2.6];
 
@@ -16,9 +18,20 @@ export function schuifLangs(loper: Loper, van: Plaats, doel: Plaats, haakt: numb
     const [x, z] = [Math.cos(recht + kant * zijde), Math.sin(recht + kant * zijde)];
     const proef = navigatie.stap(van, x * PROEF_M, z * PROEF_M);
     if (Math.hypot(proef.x - van.x, proef.z - van.z) < VRIJ_M || Math.abs(proef.y - van.y) > 0.05) continue;
+    if (navigatie.vloerBij(proef)?.soort === 'lift') continue;
     loper.plek = navigatie.stap(van, x * stapje, z * stapje);
     return;
   }
+}
+
+/** Loopt verder op de route, en schuift langs wat in de weg staat. Lang blijven haken is vastzitten: vraag dan een nieuwe weg. */
+export function loopRoute(navigatie: RustigeNavigatie, loper: Loper, sec: number, drukte: Drukte, liften: readonly Lift[]): Voortgang {
+  const van = loper.plek;
+  const voortgang = volgRoute(navigatie, loper, sec, drukte, liften);
+  const [doel, haakt] = [loper.route[loper.volgende], loper.hapert.sec];
+  if (!doel || voortgang !== 'onderweg' || loper.lift) return voortgang;
+  schuifLangs(loper, van, doel, haakt, loper.tempo * 0.6 * sec, navigatie);
+  return haakt > NIEUWE_WEG_SEC ? 'vast' : voortgang;
 }
 
 /** Wie niet met de lift gaat, stapt er ook niet per ongeluk in: dan gaat de deur achter hem dicht. */

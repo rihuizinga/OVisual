@@ -54,6 +54,8 @@ function maakDecor() {
 
 export function toon(canvas: HTMLCanvasElement) {
   const toneel = maakToneel(canvas, { bijBeeld: () => {}, beweegt: () => false });
+  // Anders duwt de bediening de camera omhoog zodra je naar boven kijkt, en is ooghoogte geen ooghoogte meer.
+  toneel.bediening.maxPolarAngle = Math.PI;
   const { lamp, delen } = maakDecor();
   const groep = new THREE.Group();
   groep.rotateX(-Math.PI / 2);

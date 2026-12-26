@@ -1,33 +1,29 @@
-import type { Leeftijd } from '@/lib/gesprek/typen';
-import { eigenschap } from '../bron/opmeters';
 import { leesPak, type Pak } from './pak';
 
 /** De ingesproken stemmen; zie `scripts/stemmen/banken.ts`. */
 export type Bank = 'laag' | 'hoog';
 
-export interface Stem {
+interface Stem {
   bank: Bank;
-  /** Sneller afspelen: hoger en vlotter. Kinderen iets hoger, ouderen iets lager en trager. */
+  /** Sneller afspelen: hoger en vlotter. */
   tempo: number;
 }
 
-const LEEFTIJD: Record<Leeftijd, readonly [van: number, tot: number]> = {
-  kind: [1.14, 1.22], jong: [1, 1.09], volwassen: [0.94, 1.04], oud: [0.88, 0.96],
-};
+/**
+ * Er is één vrije stem, dus hoogstens drie sprekers die je echt uit elkaar houdt. Ze horen bij niemand in het bijzonder en doen geen
+ * bestaand mens na. Alle anderen praten met tekst en zachte, onverstaanbare klanken.
+ */
+export const STEMMEN = {
+  man: { bank: 'laag', tempo: 1.02 }, vrouw: { bank: 'hoog', tempo: 1 }, oudere: { bank: 'laag', tempo: 0.88 },
+} as const satisfies Record<string, Stem>;
 
 export interface Spreker {
   id: string | number;
-  leeftijd?: Leeftijd;
-  /** Hoort bij hoe iemand eruitziet. Zonder keuze ligt het vast per persoon; kinderen zijn altijd hoog. */
-  bank?: Bank;
+  /** Alleen voor wie je verstaanbaar wilt laten praten. */
+  stem?: keyof typeof STEMMEN;
 }
 
-/** Iedereen houdt altijd dezelfde stem. */
-export function stemVan({ id, leeftijd = 'volwassen', bank }: Spreker): Stem {
-  const [van, tot] = LEEFTIJD[leeftijd];
-  const keuze = bank ?? (leeftijd === 'kind' || eigenschap(id, 21) < 0.5 ? 'hoog' : 'laag');
-  return { bank: keuze, tempo: van + (tot - van) * eigenschap(id, 22) };
-}
+export const stemVan = ({ stem }: Spreker): Stem | null => (stem ? STEMMEN[stem] : null);
 
 /** Zoveel gesprekken en zinnen blijven bewaard. */
 const [MAX_PAKKEN, MAX_ZINNEN] = [6, 12];

@@ -142,8 +142,8 @@ function omroepknoppen(geluid: Geluid) {
   omroep('aankomst (in trein)', () => geluid.roepOm({ ...zoAankomst(etappe, etappe.aankomst), tot: undefined }));
   omroep('gesprek met stemmen', () => {
     const praters = [
-      { id: 'Bas', bank: 'laag', mond: { x: -1, y: 1.6, z: -1.5 } },
-      { id: 'Anna', bank: 'hoog', mond: { x: 1, y: 1.6, z: -1.5 } },
+      { id: 'Bas', stem: 'man', mond: { x: -1, y: 1.6, z: -1.5 } },
+      { id: 'Anna', stem: 'vrouw', mond: { x: 1, y: 1.6, z: -1.5 } },
     ] as const;
     const praat = maakSamenspraak(geluid, UITWISSELINGEN[0]!, praters, (regel) => console.info('zegt', regel?.tekst));
     const klok = setInterval(() => praat.ververs(0.05) || clearInterval(klok), 50);

@@ -4,13 +4,13 @@ import { maakNepAudio } from '../nepAudio';
 import { leesPak, schrijfPak } from './pak';
 import { maakSamenspraak } from './samenspraak';
 import { plaatsStem } from './sprekers';
-import { maakStemmen, stemVan } from './stemmen';
+import { maakStemmen, STEMMEN } from './stemmen';
 
 const HIER = { x: 0, y: 0, z: 0 };
 const MOND = { x: 1, y: 1.6, z: -1 };
 const [EEN, TWEE] = ['Hoeveel verdiepingen?', 'Vier. Met de wasmachine.'];
 const pak = () => schrijfPak([{ tekst: EEN, duur: 2, klank: Uint8Array.of(1, 2, 3) }, { tekst: TWEE, duur: 3, klank: Uint8Array.of(9) }]);
-const [ANNA, BAS] = [{ id: 'Anna', bank: 'hoog' }, { id: 'Bas', bank: 'laag' }] as const;
+const [ANNA, BAS] = [{ id: 'Anna', stem: 'vrouw' }, { id: 'Bas', stem: 'oudere' }] as const;
 
 let nep: ReturnType<typeof maakNepAudio>;
 let geluid: Geluid;
@@ -39,11 +39,12 @@ test('een pak geeft precies de zinnen terug die erin gingen', () => {
   expect(leesPak(new TextEncoder().encode('<!doctype html><title>404</title>').buffer)).toBeNull();
 });
 
-test('iedereen heeft een vaste stem die bij de leeftijd past', () => {
-  expect(stemVan({ id: 7 })).toEqual(stemVan({ id: 7 }));
-  expect(stemVan({ id: 7, leeftijd: 'kind' }).bank).toBe('hoog');
-  expect(stemVan({ id: 7, leeftijd: 'kind' }).tempo).toBeGreaterThan(stemVan({ id: 7, leeftijd: 'oud' }).tempo);
-  expect(new Set(Array.from({ length: 30 }, (_, id) => stemVan({ id }).tempo.toFixed(3))).size).toBeGreaterThan(20);
+test('wie geen eigen stem kreeg, praat met onverstaanbare klanken', async () => {
+  const cees = { id: 'Cees' };
+  expect(await geluid.laadGesprek('trap', cees)).toBe(false);
+  expect(geluid.zeg(EEN, cees, MOND, 'trap').duur).toBeNull();
+  speel(0.9);
+  expect(geluid.bezig()).toMatchObject({ stemmen: 0, kort: 1 });
 });
 
 test('een stem wordt met de afstand onverstaanbaar en dan stil', () => {
@@ -57,7 +58,7 @@ test('een stem wordt met de afstand onverstaanbaar en dan stil', () => {
 test('zegt een ingesproken zin, met de duur voor het spreekwolkje, en stopt meteen', async () => {
   expect(await geluid.laadGesprek('trap', ANNA)).toBe(true);
   const gezegd = geluid.zeg(EEN, ANNA, MOND, 'trap');
-  expect(gezegd.duur).toBeCloseTo(2 / stemVan(ANNA).tempo);
+  expect(gezegd.duur).toBeCloseTo(2 / STEMMEN.vrouw.tempo);
   await evenWachten();
   speel(0.5);
   expect(geluid.bezig()).toMatchObject({ stemmen: 1, kort: 0 });
@@ -88,5 +89,5 @@ test('twee praters wisselen elkaar af in het tempo van hun stem', async () => {
   let sec = 0;
   while (praat.ververs(0.05)) sec += 0.05;
   expect(regels).toEqual([`0: ${EEN}`, `1: ${TWEE}`, null]);
-  expect(sec).toBeCloseTo(2 / stemVan(ANNA).tempo + 3 / stemVan(BAS).tempo + 0.9, 0);
+  expect(sec).toBeCloseTo(2 / STEMMEN.vrouw.tempo + 3 / STEMMEN.oudere.tempo + 0.9, 0);
 });

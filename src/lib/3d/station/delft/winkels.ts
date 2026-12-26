@@ -1,10 +1,10 @@
+import * as THREE from 'three';
 import type { Voorziening } from '@/services/ov/types';
 import type { Bouwplaats } from '../basis/bouwplaats';
 import { rechthoek } from '../basis/stelsel';
-import { doos } from '../basis/vormen';
-import { BORDLETTER } from '../../borden/tekenSpoorbord';
+import { doos, verf } from '../basis/vormen';
 import { hangWegwijzer } from '../onderdelen/bewegwijzering';
-import { DONKERSTAAL, HOUT } from '../onderdelen/verven';
+import { DONKERSTAAL, HOUT, WIT } from '../onderdelen/verven';
 import { bouwPand, type Pandkeuze } from '../winkels/bouwPand';
 import type { Deurwerk } from '../bewegend/deuren';
 import { bouwToilet, DEUR, DEURGAT } from './toilet';
@@ -149,6 +149,23 @@ function diensten(plaats: Bouwplaats, voorzieningen: readonly Voorziening[], deu
   if (is(/^AED/)) plaats.plaats('aed', VOOR_V + 0.12, 0, 0.28, 90);
 }
 
+/** Donker glas in een vlakke boog boven de pui. Zoals op een foto van de eigenaar; de maat is geschat. */
+function glasboog(plaats: Bouwplaats, van: number, tot: number, u: number) {
+  const [onder, half] = [HOOG + 0.55, (tot - van) / 2 - 0.15];
+  const boog = (extra: number) => {
+    const vorm = new THREE.Shape().moveTo(-half - extra, 0);
+    for (let i = 0; i <= 24; i++) {
+      const x = (i / 12 - 1) * (half + extra);
+      vorm.lineTo(x, (1.35 + extra) * Math.sqrt(Math.max(0, 1 - (x / (half + extra)) ** 2)));
+    }
+    return new THREE.ShapeGeometry(vorm);
+  };
+  plaats.lak(
+    verf(boog(0.12).translate((van + tot) / 2, onder, u + 0.03), WIT),
+    verf(boog(0).translate((van + tot) / 2, onder, u + 0.045), { kleur: '#14181b', ruw: 0.12, metaal: 0.4 }),
+  );
+}
+
 /** Naast de winkels ligt achter glas de publiekshal van het stadskantoor; die is niet open voor reizigers. */
 function stadskantoor(plaats: Bouwplaats) {
   const [van, tot, u] = [5.9, 17.2, NOORD_WAND];
@@ -174,15 +191,6 @@ function stadskantoor(plaats: Bouwplaats) {
   for (let v = van; v < tot; v += 1.88) plaats.lak(doos([0.07, HOOG + 0.6, 0.14], [v, 0, u], DONKERSTAAL));
   plaats.plaats('servicebalie', 10, 0, -43, 180);
   plaats.plaats('plantenbak', 14, 0, -43.6, 0);
-  const naam = plaats.borden.beeld('stadskantoor', 420, 72, (stift) => {
-    stift.fillStyle = '#e9edee';
-    stift.fillRect(0, 0, 420, 72);
-    stift.fillStyle = '#1d3f8f';
-    stift.textAlign = 'center';
-    stift.textBaseline = 'middle';
-    stift.font = `600 46px ${BORDLETTER}`;
-    stift.fillText('Stadskantoor', 210, 38);
-  });
-  plaats.borden.hang('boven', naam, [3.8, 0.65], { x: 11.5, y: HOOG + 0.2, z: u + 0.12, graden: 180 });
+  glasboog(plaats, van, tot, u);
   plaats.hindernis(rechthoek(van, -46, tot, u + 0.08), 0, 9);
 }

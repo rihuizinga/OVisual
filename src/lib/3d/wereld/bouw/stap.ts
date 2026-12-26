@@ -136,7 +136,7 @@ export function maakStap(bouw: Wereldbouw, invoer: Invoer, doen: Doen, luister: 
         doorEigenOgen: kijker.doorEigenOgen(), inHand: winkels.inHand(),
       },
     );
-    if (!halte.rit()) klank.stappen(winkels.stappers());
+    if (!halte.rit()) klank.stappen([...winkels.stappers(), ...reizigers.stappers()]);
     const vloer = loopt ? station.navigatie.vloerBij(houding) : null;
     klank.ververs(sec, inStation, { snelheid: houding.snelheid, landt: ik.landt() }, vloer, kijker.kijk.hoek);
     meld(houding);

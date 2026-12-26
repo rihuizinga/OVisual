@@ -7,7 +7,6 @@ import { inTrein } from '@/lib/3d/trein/halte/binnen';
 import type { Haltetrein } from '@/lib/3d/trein/halte/haltetrein';
 import { maakTreinen } from '@/lib/3d/trein/halte/maakTreinen';
 import { maakToeval } from '@/lib/rekenen/toeval';
-import type { Vertrek } from '@/services/ov/types';
 import type { Bestemmingsgroep } from '../spel/bestemmingen';
 import type { Houding, Plaats, Stand } from '../typen';
 import { maakInstapmelder } from './berichten';
@@ -67,8 +66,7 @@ export function maakHalte(opzet: Opzet & { bijBericht: (tekst: string) => void; 
 
   return {
     groep,
-    zetVertrekken: (nieuw: readonly Vertrek[]) => treinen.zetVertrekken(nieuw),
-    zetLampen: treinen.zetLampen,
+    zetVertrekken: treinen.zetVertrekken, zetLampen: treinen.zetLampen,
     treinen: treinen.treinen,
     /** Kan op dit spoor een trein aankomen? Vraag het voor `magMee`. */
     kent: treinen.kent,
@@ -97,6 +95,8 @@ export function maakHalte(opzet: Opzet & { bijBericht: (tekst: string) => void; 
     /** De conducteurs op het perron, om niet doorheen te lopen. */
     mensen: () => conducteurs.map((houding) => ({ houding })),
     binnen: () => treinen.mijn() !== null,
+    /** De trein waar je in bent; null op het perron. */
+    mijn: treinen.mijn,
     dicht: (x: number, y: number, z: number): boolean =>
       treinen.ruimte.dicht(x, y, z) || naast.some(({ trein }) => inTrein(trein, { x, y, z }) !== null),
     /**

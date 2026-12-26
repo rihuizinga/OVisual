@@ -17,6 +17,8 @@ export const MAAT = {
   breed: 1.5,
   hoog: 1.22,
   achter: -0.3,
+  /** Diepte van de kast zelf, zonder het toetsendeel. */
+  kastDiep: 0.34,
   voor: 0.34,
   /** Bovenkant van een witte toets. */
   toets: 0.735,

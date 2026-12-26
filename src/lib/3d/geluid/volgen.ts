@@ -65,19 +65,28 @@ function mensbronnen(mens: Klankmens, zelf: Bekend, laag?: Ondergrond): Lusbron[
     plek: () => zelf.plek, sterkte: () => zelf.snelheid, wie: mens.id, vloer: mens.vloer, laag, schoen: mens.schoen,
     zone: mens.inTrein ? 'trein' as const : undefined,
   };
-  return [{ ...basis, soort: 'stappen' }, ...(mens.koffer ? [{ ...basis, soort: 'koffer' as const }] : [])];
+  return [
+    ...(mens.eigenVoeten ? [] : [{ ...basis, soort: 'stappen' as const }]),
+    ...(mens.koffer ? [{ ...basis, soort: 'koffer' as const }] : []),
+  ];
+}
+
+interface Prater {
+  plek: Plaats;
+  inTrein?: boolean;
+  hoeveel: number;
 }
 
 /** Geroezemoes op de plek waar echt mensen staan te praten. Loopt iedereen weg, dan wordt het stil. */
 function maakVakken(wereld: Klankwereld) {
   const vakken = new Map<string, { bron: Lusbron; aantal: number; plek: Plaats }>();
-  return (praters: { plek: Plaats; inTrein?: boolean }[]) => {
+  return (praters: Prater[]) => {
     const telling = new Map<string, { plek: Plaats; aantal: number; inTrein: boolean }>();
-    for (const { plek, inTrein = false } of praters) {
+    for (const { plek, inTrein = false, hoeveel } of praters) {
       const sleutel = `${Math.round(plek.x / VAK_M)}|${Math.round(plek.y / 5)}|${Math.round(plek.z / VAK_M)}|${inTrein}`;
       const vak = telling.get(sleutel) ?? { plek: { x: 0, y: 0, z: 0 }, aantal: 0, inTrein };
-      vak.aantal++;
-      for (const as of ['x', 'y', 'z'] as const) vak.plek[as] += (plek[as] - vak.plek[as]) / vak.aantal;
+      vak.aantal += hoeveel;
+      for (const as of ['x', 'y', 'z'] as const) vak.plek[as] += ((plek[as] - vak.plek[as]) * hoeveel) / vak.aantal;
       telling.set(sleutel, vak);
     }
     for (const [sleutel, { bron }] of vakken) if (!telling.has(sleutel)) {
@@ -108,16 +117,16 @@ export function volgMensen(wereld: Klankwereld, wie: () => Iterable<Klankmens>) 
   }
 
   const tik = (sec: number, ik: Plaats) => {
-    const [gezien, praters] = [new Set<string | number>(), [] as { plek: Plaats; inTrein?: boolean }[]];
+    const [gezien, praters] = [new Set<string | number>(), [] as Prater[]];
     for (const mens of wie()) {
       const plek = plekVan(mens.plek);
       // Net zo ver als je geroezemoes hoort.
       if (!(Math.hypot(plek.x - ik.x, plek.y - ik.y, plek.z - ik.z) < DICHTBIJ_M * 2)) continue;
-      if (mens.praat) praters.push({ plek, inTrein: mens.inTrein });
+      if (mens.praat) praters.push({ plek, inTrein: mens.inTrein, hoeveel: Number(mens.praat) });
       if (!(Math.hypot(plek.x - ik.x, plek.y - ik.y, plek.z - ik.z) < DICHTBIJ_M)) continue;
       gezien.add(mens.id);
       const laag = opSneeuw(mens.vloer, mens.laag, wereld.weer);
-      const soort = `${mens.koffer}|${mens.vloer}|${laag}|${mens.schoen}|${mens.inTrein}`;
+      const soort = `${mens.koffer}|${mens.eigenVoeten}|${mens.vloer}|${laag}|${mens.schoen}|${mens.inTrein}`;
       let zelf = bekend.get(mens.id);
       if (zelf && zelf.soort !== soort) {
         vergeet(mens.id, zelf);

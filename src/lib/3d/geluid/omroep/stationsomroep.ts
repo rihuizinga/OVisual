@@ -73,9 +73,10 @@ export function rijdtBinnen(vertrek: Vertrek): Omroep {
   });
 }
 
-export function staatKlaar(vertrek: Vertrek): Omroep {
+/** Zonder tijd is het korter; dat past als je al naast de trein staat. */
+export function staatKlaar(vertrek: Vertrek, metTijd = true): Omroep {
   return maak(vertrek, KLAAR, (taal) =>
-    `De trein${opSpoor(vertrek, taal)} is de ${kop(vertrek, taal)}${viaZin(vertrek, taal)}.`);
+    `De trein${opSpoor(vertrek, taal)} is de ${kop(vertrek, taal, metTijd)}${viaZin(vertrek, taal)}.`);
 }
 
 export function vertrekt(vertrek: Vertrek): Omroep {

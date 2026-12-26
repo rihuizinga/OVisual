@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { maakStaat, sta, vastToeval } from '@/lib/winkel/test/hulp';
+import { schermbeeld } from '@/lib/winkel/scherm';
 import { BALIE } from '@/lib/winkel/winkelstaat';
 import { maakIndeling } from '../indeling';
 import { maakBedienbaar } from './bedienbaar';
@@ -118,4 +119,47 @@ it('in een lange rij blijft de toonbank binnen bereik, op elke plek', () => {
     staat.rij.sluitAan(`ander-${i}`);
   });
   expect(rij.length).toBeGreaterThan(2);
+});
+
+describe('de rij bij de zelfscankassa', () => {
+  function begin() {
+    const indeling = maakIndeling({ soort: 'supermarkt', breed: 8, diep: 6, hoog: 3 }, vastToeval());
+    const kassas = indeling.plekken.kassa.map((_, i) => `kassa-${i}`);
+    const staat = maakStaat({ kassas, rijplekken: indeling.plekken.rij.length });
+    const beurt = maakBeurt(indeling.plekken, staat, IK, false);
+    const kassa = maakBedienbaar(indeling, staat, IK, beurt).find(({ naam }) => naam === 'Zelfscankassa')!;
+    const bezet = () => staat.kassas.forEach((een, i) => een.reserveer(`klant-${i}`));
+    return { indeling, staat, beurt, kassa, bezet };
+  }
+
+  it('wijst je met iets onbetaalds de weg naar de rij als alle kassas bezet zijn', () => {
+    const { indeling, staat, kassa, bezet } = begin();
+    bezet();
+    expect([kassa.eerst!(), kassa.handelingen()]).toEqual([false, []]);
+    staat.neemAan(IK, 'melk', 'schap');
+    expect(kassa.eerst!()).toBe(true);
+    expect(kassa.sta!()).toBe(indeling.plekken.rij[0]);
+    expect(kassa.reden!()).toBe('Nog 1 klant voor je');
+    kassa.handelingen().find(({ naam }) => naam === 'In de rij staan')!.doe();
+    expect(staat.rij.voorste()).toBe(IK);
+    expect(staat.rij.sluitAan('later')).toBe(1);
+    // Ook als juist de andere kassa vrijkomt, is dat de kassa van jouw knop.
+    // Loopt er al iemand naar de ene kassa, dan kun je daar niet beginnen.
+    expect(schermbeeld(staat, staat.kassas[0]!, IK).knoppen).toEqual([]);
+    staat.kassas[1]!.stop('klant-1');
+    kassa.handelingen().find(({ id }) => id === 'begin')!.doe();
+    expect(staat.kassas[1]!.stand()).toMatchObject({ wie: IK, fase: 'scannen' });
+    expect(kassa.handelingen().map(({ id }) => id)).toContain('scan');
+  });
+
+  it('zet je niet ongemerkt in de rij als je erlangs loopt, zodat de kassa in je lijst blijft staan', () => {
+    const { indeling, staat, beurt, kassa, bezet } = begin();
+    bezet();
+    beurt.volg(indeling.plekken.rij[0]!, 0.1);
+    expect(staat.rij.lengte()).toBe(0);
+    staat.neemAan(IK, 'melk', 'schap');
+    beurt.volg(indeling.plekken.rij[0]!, 0.1);
+    expect(staat.rij.lengte()).toBe(0);
+    expect(kassa.handelingen().map(({ id }) => id)).toEqual(['aansluiten']);
+  });
 });

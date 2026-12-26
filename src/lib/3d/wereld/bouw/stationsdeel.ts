@@ -122,7 +122,9 @@ export function maakStationsdeel(
     zweefhoogte: ZWEEF_M,
     liften: wereld.liften,
   };
-  const klank = bewaar(maakKlank(station, () => halte.binnen(), geluid));
+  const klank = bewaar(maakKlank(station, geluid, {
+    mijn: () => halte.mijn(), treinen: () => (halte.rit() ? [] : halte.treinen()), onderweg: () => halte.rit() !== null,
+  }));
   const afval = maakAfval();
   const halte: Vervoer = bewaar(zetHalte(station, gegevens, klank, afval, toneel, opties));
   const hemel = maakHemel({ toneel, aarde, station, plattegrond: gegevens.plattegrond, zetLampen: halte.zetLampen });
@@ -131,6 +133,7 @@ export function maakStationsdeel(
     station: wereld, navigatie, poorten, treinen: halte.treinen, ik: begin, camera: toneel.camera, rustig: !magBewegen(),
     plaats: { code: gegevens.code, naam: gegevens.naam }, teksten,
   }));
+  klank.volgReizigers(reizigers.mensen, reizigers.praat);
   const inrichting = zetInrichting(station, {
     aarde, kijker, speler, klank, afval, halte, piano, reizigers, poorten, bijMelding: bijBericht,
   });

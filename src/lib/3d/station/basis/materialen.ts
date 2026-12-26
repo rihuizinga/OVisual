@@ -1,14 +1,9 @@
 import * as THREE from 'three';
 import type { Identiteit } from '../identiteit';
 import { maakLichtstand, metBinnenlicht, type Lichtstand } from './binnenlicht';
+import { maakScherfstof } from './scherven';
 import { maakVloerstof } from './vloerstof';
-import { beton, contactschaduw, latten, scherven, schoonloopmat, vloertegels, wandpanelen } from './patronen';
-
-/** Wit en lichtgrijs met zwarte, donkergrijze en een enkele marineblauwe scherf, zoals op beelden van de eigenaar. */
-const GEBROKEN_WIT = [
-  '#f4f3ee', '#efeee9', '#e4e4e2', '#d3d5d7', '#f1f1ec', '#e9e9e6', '#c3c7ca', '#f4f3ee', '#dcdedf', '#efeee9', '#e4e4e2', '#1a1c20',
-  '#4a4e54', '#1b2a55',
-];
+import { beton, contactschaduw, latten, schoonloopmat, vloertegels, wandpanelen } from './patronen';
 
 /** Terrazzo is warm beige en gepolijst: de lampen glanzen erin. */
 const GEPOLIJST = { slijtage: 0.45, ruw: 0.5, tint: new THREE.Color(0.66, 0.625, 0.56) };
@@ -44,12 +39,7 @@ function maakWanden({ wand, accentwand }: Identiteit, licht: Lichtstand) {
     metBinnenlicht(standaard({ map, roughness, metalness, vertexColors: true, side: THREE.DoubleSide }), licht);
   return {
     wand: met(wandpanelen(wand, 'rgba(0,0,0,0.55)', [2.4, 4.2]), 0.42),
-    accentwand: met(
-      accentwand === 'delftsblauw'
-        ? scherven(GEBROKEN_WIT, '#b4b6b8')
-        : vloertegels(accentwand, 'rgba(80,78,72,0.5)', 0.3),
-      0.22,
-    ),
+    accentwand: accentwand === 'mozaiek' ? maakScherfstof(licht) : met(vloertegels(accentwand, 'rgba(80,78,72,0.5)', 0.3), 0.22),
     beton: met(beton('#8f8c86'), 0.9),
     hout: met(latten(['#a8794a', '#9b6d40', '#b1834f']), 0.6),
   };

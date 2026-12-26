@@ -12,7 +12,7 @@ export interface Identiteit {
   halplaten?: { maat: number; ruw: number };
   /** Kleur van de grote wanden. */
   wand: string;
-  /** Tegelkleur van accentwanden, of het blauwe tegelmozaïek van Delft. */
+  /** Tegelkleur van accentwanden, of het mozaïek van gebroken tegels in Delft. */
   accentwand: string;
   /** Kleur van kolommen en staal. */
   staal: string;
@@ -43,7 +43,7 @@ const BEKEND: Record<string, Partial<Identiteit>> = {
     halvloer: '#45484c',
     halplaten: { maat: 1.6, ruw: 0.5 },
     wand: '#2d3136',
-    accentwand: 'delftsblauw',
+    accentwand: 'mozaiek',
     staal: '#c9ced2',
     kolom: 'rond',
     dak: 'lamellen',

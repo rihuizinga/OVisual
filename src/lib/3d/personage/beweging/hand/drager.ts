@@ -11,6 +11,7 @@ export interface Drager {
   oud: boolean;
   koffer: boolean;
   stok: boolean;
+  rugzak?: boolean;
   /** Heeft een fluit aan een koord, zoals een conducteur. */
   fluit?: boolean;
   /** Hoeveel verder de armen van het lijf hangen, om een buik of dikke jas heen, in radialen. */

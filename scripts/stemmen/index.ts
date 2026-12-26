@@ -2,18 +2,19 @@
  * Spreekt de gesprekken in met Piper. Alleen zinnen die veranderd zijn, worden opnieuw gemaakt.
  *
  *   STEMMEN_MODELLEN=<map met nl_BE-rdh/ enz.> STEMMEN_PYTHON=<python met piper-tts> \
- *     node scripts/stemmen/index.ts [--schat] [--banken laag,hoog] [--uit map] [gesprek ...]
+ *     node scripts/stemmen/index.ts [--schat] [--uit map] [gesprek ...]
  *
- * `--schat` maakt niets en zegt hoe groot alles wordt. De uitvoer staat niet in git.
+ * Elke zin komt er alleen in de stem die hem zegt, met één bestand per gesprek. Welke gesprekken, staat in
+ * `src/lib/3d/geluid/stem/bezetting.ts`. `--schat` maakt niets en zegt hoe groot alles wordt. De uitvoer staat niet in git.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { kenmerk, schrijfPak } from '../../src/lib/3d/geluid/stem/pak.ts';
+import { kenmerk, regelnaam, schrijfPak } from '../../src/lib/3d/geluid/stem/pak.ts';
 import type { Gezicht } from '../../src/lib/3d/wereld/typen.ts';
-import { BANKEN, ALLE_BANKEN, type Banknaam } from './banken.ts';
-import { laadTeksten, type Tekst, type Teksten } from './teksten.ts';
+import { BANKEN } from './banken.ts';
+import { laadTeksten, type Regel, type Teksten } from './teksten.ts';
 
 /** Verhoog dit als het inspreken zelf verandert. */
 const VERSIE = 1;
@@ -31,10 +32,10 @@ const UITSPRAAK: readonly [RegExp, string][] = [[/\bOV\b/g, 'oo-vee'], [/\bNS\b/
 
 const { values: keuze, positionals: gevraagd } = parseArgs({
   allowPositionals: true,
-  options: { schat: { type: 'boolean' }, banken: { type: 'string' }, uit: { type: 'string', default: APPMAP } },
+  options: { schat: { type: 'boolean' }, uit: { type: 'string', default: APPMAP } },
 });
 
-function opdracht({ tekst, gezicht }: Tekst, bank: Banknaam, voorraad: string) {
+function opdracht({ tekst, gezicht, bank }: Regel, voorraad: string) {
   const { model, toon, hoofd, tempo } = BANKEN[bank];
   const stemming = STEMMING[gezicht];
   const gesproken = UITSPRAAK.reduce((zin, [wat, wordt]) => zin.replace(wat, wordt), tekst).trim();
@@ -46,16 +47,16 @@ function schat(teksten: Teksten) {
   const regels = [...teksten.values()].flat();
   const sec = regels.reduce((som, { tekst }) => som + tekst.length, 0) / LETTERS_PER_S;
   const mb = (sec * BYTES_PER_S) / 1e6;
-  console.log(`${teksten.size} gesprekken, ${regels.length} zinnen, ${Math.round(sec / 60)} minuten: ${mb.toFixed(1)} MB per stem`);
+  console.log(`${teksten.size} bestanden, ${regels.length} zinnen, ${Math.round(sec / 60)} minuten: ${mb.toFixed(1)} MB`);
 }
 
-function spreek(teksten: Teksten, banken: readonly Banknaam[], uit: string) {
+function spreek(teksten: Teksten, uit: string) {
   const voorraad = resolve('node_modules/.cache/stemmen');
   [voorraad, uit].forEach((map) => mkdirSync(map, { recursive: true }));
   const boek = join(voorraad, 'duren.json');
   const duren = (existsSync(boek) ? JSON.parse(readFileSync(boek, 'utf8')) : {}) as Record<string, number>;
-  const alles = [...teksten].flatMap(([id, regels]) => banken.map((bank) => (
-    { id, bank, zinnen: regels.map((regel) => ({ tekst: regel.tekst, werk: opdracht(regel, bank, voorraad) })) })));
+  const alles = [...teksten].map(([id, regels]) => (
+    { id, zinnen: regels.map((regel) => ({ tekst: regelnaam(regel.bank, regel.tekst), werk: opdracht(regel, voorraad) })) }));
   const nieuw = [...new Map(alles.flatMap(({ zinnen }) => zinnen).map(({ werk }) => [werk.naar, werk])).values()]
     .filter(({ naar }) => !existsSync(naar) || !duren[naar]);
   console.log(`${nieuw.length} zinnen in te spreken`);
@@ -72,16 +73,15 @@ function spreek(teksten: Teksten, banken: readonly Banknaam[], uit: string) {
     }
     writeFileSync(boek, JSON.stringify(duren));
   }
-  for (const { id, bank, zinnen } of alles) {
+  for (const { id, zinnen } of alles) {
     const pak = schrijfPak(zinnen.map(({ tekst, werk }) => ({ tekst, duur: duren[werk.naar]!, klank: readFileSync(werk.naar) })));
-    writeFileSync(join(uit, `${id}.${bank}.stem`), pak);
+    writeFileSync(join(uit, `${id}.stem`), pak);
   }
 }
 
-const banken = (keuze.banken?.split(',') ?? ALLE_BANKEN) as Banknaam[];
-const onbekend = banken.filter((bank) => !(bank in BANKEN));
-if (onbekend.length > 0) throw new Error(`Onbekende stem: ${onbekend.join(', ')}`);
 const alle = await laadTeksten();
+const onbekend = gevraagd.filter((id) => !alle.has(id));
+if (onbekend.length > 0) throw new Error(`Niet in de set: ${onbekend.join(', ')}`);
 const teksten = gevraagd.length > 0 ? new Map([...alle].filter(([id]) => gevraagd.includes(id))) : alle;
 if (keuze.schat) schat(teksten);
-else spreek(teksten, banken, keuze.uit);
+else spreek(teksten, keuze.uit);

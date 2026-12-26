@@ -1,5 +1,6 @@
 import type { Etappe, Reis, Stopmoment, Vervoersoort } from '../../src/services/ov/types.ts';
 import { minutenTussen } from '../../src/lib/nederlandseTijd.ts';
+import { leesbareHalte } from '../haltes/leesbaar.ts';
 import { halteId } from '../haltes/zoekHaltes.ts';
 import { dunUit, leesPolylijn } from './pad.ts';
 
@@ -57,7 +58,7 @@ const TREINNAMEN: [RegExp, string][] = [[/^ICD/, 'Intercity direct'], [/^IC/, 'I
 const VLAKBIJ_M = 150;
 
 /** "Rotterdam, Rotterdam Centraal" noemt de plaats dubbel. */
-export const haltenaam = (naam: string) => naam.replace(/^(.+), (?=\1\b)/, '');
+export const haltenaam = (naam: string) => leesbareHalte(naam).naam.replace(/^(.+), (?=\1\b)/, '');
 
 const iso = (tijd: string) => new Date(tijd).toISOString();
 const treinnaam = (lijn = '') => TREINNAMEN.find(([patroon]) => patroon.test(lijn))?.[1] ?? 'Trein';

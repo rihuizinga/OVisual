@@ -47,9 +47,11 @@ const VERTALING: [RegExp, string][] = [
 /** Zegt niets over welk station iemand zoekt. */
 const OVERBODIG = new Set(['station', 'train', 'trein', 'treinstation']);
 
+export const vertaal = (tekst: string) =>
+  VERTALING.reduce((zin, [engels, nederlands]) => zin.replace(engels, nederlands), woorden(tekst).join(' '));
+
 function zoekwoorden(tekst: string): string[] {
-  const vertaald = VERTALING.reduce((zin, [engels, nederlands]) => zin.replace(engels, nederlands), woorden(tekst).join(' '));
-  return vertaald.split(' ').filter((woord) => woord && !OVERBODIG.has(woord));
+  return vertaal(tekst).split(' ').filter((woord) => woord && !OVERBODIG.has(woord));
 }
 
 /** Vindt stations waarbij elk getypt woord het begin is van een woord in de naam of een synoniem. */

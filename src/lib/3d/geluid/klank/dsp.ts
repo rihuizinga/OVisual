@@ -1,17 +1,9 @@
+import type { Toeval } from '@/lib/rekenen/toeval';
+
+export { maakGemengdToeval as maakToeval, type Toeval } from '@/lib/rekenen/toeval';
+
 /** Bouwstenen om klanken uit te rekenen. Alles is zelfgemaakt: geen opnames, en geen geluid van NS. */
 export type Golf = Float32Array<ArrayBuffer>;
-export type Toeval = () => number;
-
-/** Vaste reeks toeval, zodat een klank elke keer gelijk is en te testen valt. */
-export function maakToeval(zaad: number): Toeval {
-  let a = zaad >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 export function maakGolf(sec: number, rate: number, waarde: (t: number, i: number) => number): Golf {
   const golf = new Float32Array(Math.max(1, Math.round(sec * rate)));

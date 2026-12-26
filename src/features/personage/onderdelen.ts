@@ -51,6 +51,13 @@ const BAARDEN = { geen: 'Geen', stoppels: 'Stoppels', snor: 'Snor', kort: 'Korte
 const HAAR = [
   vorm('Kapsel', KAPSELS, (u) => u.haar.soort, (u, w) => (u.haar.soort = w)),
   kleur('Haarkleur', HAARKLEUREN, (u) => u.haar.kleur, (u, w) => (u.haar.kleur = w), metHaar),
+  kleur(
+    'Kleur hoofddoek',
+    STOFKLEUREN,
+    (u) => u.accessoires.hoed.kleur,
+    (u, w) => (u.accessoires.hoed.kleur = w),
+    (u) => !bloot(u),
+  ),
   vorm('Baard of snor', BAARDEN, (u) => u.haar.baard, (u, w) => (u.haar.baard = w)),
 ];
 

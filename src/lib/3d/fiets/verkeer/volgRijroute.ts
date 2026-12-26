@@ -1,3 +1,4 @@
+import { kortsteDraai } from '@/lib/rekenen/getal';
 import { STIL, type Stuur } from '../../wereld/bediening';
 import type { Plaats, Stand } from '../../wereld/typen';
 import type { Punt } from '../../spoor/spoorpad';
@@ -58,7 +59,7 @@ function veiligTempo(ik: Fietsbeeld, wens: number, anderen: readonly Weggebruike
 }
 
 type Padzoeker = ReturnType<typeof maakPadzoeker>;
-const hoekVerschil = (naar: number, van: number) => Math.atan2(Math.sin(naar - van), Math.cos(naar - van));
+const hoekVerschil = (naar: number, van: number) => kortsteDraai(naar - van);
 
 /** Stuurt naar een punt verderop, een stukje rechts van het midden. */
 function stuurNaar(ik: Fietsbeeld, padplek: Padzoeker, langs: number, rijdbaar: Rijdbaar): { opzij: number; bocht: number } {

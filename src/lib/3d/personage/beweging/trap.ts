@@ -1,6 +1,7 @@
 import type { Stand } from '../../wereld/typen';
 import { HEUP } from '../vorm/skelet';
 import { POSE, VOET, type Pose } from './pose';
+import { matig, type Aard } from './aard';
 import { schrede, staandeel, type Treden } from './gang';
 
 /** De trap waar iemand op loopt of vlakbij is. */
@@ -21,6 +22,8 @@ const STEIL = 0.12;
 export function maakTraploop() {
   return {
     pas: 0,
+    /** Hoe ver iemand zijn eigen gang gaat; op een trap 0. */
+    vrij: 1,
     trap: null as Trap | null,
     /** Wereldhoogte van de voeten, en of ze al bekend zijn. */
     staat: new Float64Array([NaN, NaN]),
@@ -50,9 +53,12 @@ export function volgTraploop(
   helling: number,
   schaal: number,
   sec: number,
+  aard: Aard,
 ) {
   t.trap = h.trap ?? null;
-  const gewoon = schrede(snelheid);
+  const los = t.trap || Math.abs(helling) > STEIL ? 0 : 1;
+  t.vrij += (los - t.vrij) * (1 - Math.exp(-sec * 6));
+  const gewoon = schrede(snelheid) * matig(aard, t.vrij).pas;
   if (!t.trap) {
     t.pas = gewoon;
     t.staat.fill(NaN);

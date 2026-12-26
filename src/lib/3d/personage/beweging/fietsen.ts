@@ -1,7 +1,8 @@
+import { kortsteDraai } from '@/lib/rekenen/getal';
 import type { Plaats, Stand } from '../../wereld/typen';
 import { BAL_Z, BOVENBEEN, ENKEL_Y, HEUP, ONDERBEEN, SCHOUDER } from '../vorm/skelet';
 import { glij } from '../vorm/veld';
-import { grijp } from './grijpen';
+import { grijp } from './hand/grijpen';
 import { naar, POSE, VOET, zetArm, type Pose } from './pose';
 
 /** Waar een fiets handen, voeten en zitvlak wil hebben: links eerst, in de wereld. `grepen()` van een fiets geeft dit. */
@@ -55,7 +56,6 @@ export function maakRit() {
 }
 export type Rit = ReturnType<typeof maakRit>;
 
-const richting = (hoek: number) => Math.atan2(Math.sin(hoek), Math.cos(hoek));
 
 /** Zet het lijf op het zadel of op de eigen plek, en laat dat bij op- en afstappen vloeiend gaan. */
 function volgPlek(r: Rit, h: Stand, fiets: Fietsgreep | null, sec: number, meteen: boolean) {
@@ -67,7 +67,7 @@ function volgPlek(r: Rit, h: Stand, fiets: Fietsgreep | null, sec: number, metee
     r.over[0] = r.x - x;
     r.over[1] = r.y - h.y;
     r.over[2] = r.z - z;
-    r.over[3] = richting(r.hoek - hoek);
+    r.over[3] = kortsteDraai(r.hoek - hoek);
     // Wie ineens ergens anders staat, is verplaatst en stapt niet op.
     r.rest = meteen || Math.hypot(r.over[0], r.over[1], r.over[2]) > 2 ? 0 : 1;
   }

@@ -1,4 +1,4 @@
-import { naar, POSE, type Pose } from './pose';
+import { naar, POSE, type Pose } from '../pose';
 
 /** Hoe ver de hand dicht is: kneukels, vingertoppen en duim, in radialen. */
 export interface Vingers {

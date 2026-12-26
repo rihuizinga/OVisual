@@ -81,3 +81,19 @@ test('waar je in de bus ook komt, je kunt er altijd uit', () => {
   const mis = plekken.filter((plek) => loop(bus, plek, buiten(deur(1))) > 0.4).map((plek) => naarBus(BUS, plek));
   expect(mis).toEqual([]);
 });
+
+test.each([0, 1])('ligt er straat onder de bus, dan stap je nog steeds niet door de wand (kniel %s)', (kniel) => {
+  const { navigatie, zitplekken } = opzet(false, kniel);
+  const grond = ([[-6, -6], [6, -6], [6, 18], [-6, 18]] as Punt[]).map((punt) => puntNaarWereld(BUS, punt));
+  navigatie.voegToe({ vloeren: [{ id: 'grond', soort: 'straat', hoogte: () => 0, vlak: grond }], hindernissen: [] });
+  const mis: string[] = [];
+  for (let hoek = 0; hoek < 2 * Math.PI; hoek += 0.4) {
+    for (const { id, gang } of zitplekken) {
+      let plek = gang;
+      for (let i = 0; i < 120; i++) plek = navigatie.stap(plek, Math.sin(hoek) * 0.1, Math.cos(hoek) * 0.1);
+      const hier = naarBus(BUS, plek);
+      if (!isInBus(hier) || hier.y < 0.2) mis.push(`${id} ${hoek.toFixed(1)}: ${JSON.stringify(hier)}`);
+    }
+  }
+  expect(mis).toEqual([]);
+});

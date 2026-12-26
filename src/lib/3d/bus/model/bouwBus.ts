@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { maakLichtstand, metBinnenlicht } from '../../station/basis/binnenlicht';
+import { voltooi, type Werk } from '../../navigatie/werk';
+import { maakLichtstand, metBinnenlicht, type Lichtstand } from '../../station/basis/binnenlicht';
 import { voegSamen } from '../../station/basis/vormen';
 import type { Stand } from '../../wereld/typen';
 import { bouwCabine } from './cabine';
@@ -17,11 +18,37 @@ import { bouwWiel, maakWielen } from './wielen';
 const BINNEN_ZICHT_M = 45;
 const GLOED = 2.2;
 
-/** Vormen en stoffen die alle bussen delen; die maken we één keer. */
-export function maakBusvormen() {
+type Vormen = ReturnType<typeof werkVormen> extends Generator<unknown, infer T> ? T : never;
+export interface Busvormen extends Vormen {
+  lak: THREE.MeshStandardMaterial;
+  glas: THREE.MeshStandardMaterial;
+  licht: Lichtstand;
+  opruimen: () => void;
+}
+
+/** Het licht binnen reikt iets voorbij de wanden; eindigt het er precies op, dan krijgen ze stippels. */
+const RUIM_M = 0.03;
+
+/** De vormen een voor een, zodat het beeld intussen doorloopt. */
+function* werkVormen() {
+  const romp = bouwRomp();
+  yield;
+  const delen = bouwInterieur();
+  yield;
+  delen.push(...bouwStoelen(), ...bouwCabine());
+  yield;
+  const binnen = voegSamen(delen);
+  yield;
+  const [ruiten, wiel] = [bouwRuiten(), bouwWiel()];
+  yield;
+  return { romp, binnen, ruiten, wiel, deuren: bouwDeurvormen(), lampen: bouwLampvormen() };
+}
+
+/** Vormen en stoffen die alle bussen delen; die maken we één keer, in kleine hapjes. */
+export function* werkBusvormen(): Werk<Busvormen> {
   const licht = maakLichtstand();
-  licht.halMin.value.set(-BINNEN, 0.2, 0.3);
-  licht.halMax.value.set(BINNEN, HOOG.plafond + 0.02, LANG - 0.1);
+  licht.halMin.value.set(-BINNEN - RUIM_M, 0.2, 0.3);
+  licht.halMax.value.set(BINNEN + RUIM_M, HOOG.plafond + 0.02, LANG - 0.1);
   const lak = metBinnenlicht(
     new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#ffffff', emissiveIntensity: GLOED, side: THREE.DoubleSide }),
     licht, { lak: true },
@@ -30,10 +57,7 @@ export function maakBusvormen() {
     color: '#46545a', roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.32, side: THREE.DoubleSide, forceSinglePass: true,
     depthWrite: false,
   });
-  const vormen = {
-    romp: bouwRomp(), binnen: voegSamen([...bouwInterieur(), ...bouwStoelen(), ...bouwCabine()]), ruiten: bouwRuiten(),
-    wiel: bouwWiel(), deuren: bouwDeurvormen(), lampen: bouwLampvormen(),
-  };
+  const vormen: Vormen = yield* werkVormen();
   return {
     ...vormen, lak, glas, licht,
     opruimen() {
@@ -45,7 +69,9 @@ export function maakBusvormen() {
     },
   };
 }
-export type Busvormen = ReturnType<typeof maakBusvormen>;
+
+/** Hetzelfde in één keer, voor de proefbank en de tests. */
+export const maakBusvormen = (): Busvormen => voltooi(werkBusvormen());
 
 /** Eén bus: wielen op de weg, en daarboven een bak die door de knieën kan. */
 export function bouwBus(vormen: Busvormen) {

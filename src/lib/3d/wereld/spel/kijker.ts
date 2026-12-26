@@ -15,6 +15,8 @@ const HELLINGEN: [number, number] = [-0.45, 1.3];
 /** Zo ver moet je lopen voordat het zonlicht opnieuw wordt gericht. */
 const LICHT_M = 6;
 const FOV = 58;
+/** Zittend zijn je ogen lager; sta je achter jezelf, dan blijft de camera op hoofdhoogte van wie staat. */
+const OOG_ZITTEND_M = 1.2;
 const WISSEL_S = 0.6;
 
 /** Schuift het beeld in een halve seconde van achter je naar een hoek van de lift, en terug. */
@@ -86,10 +88,10 @@ export function maakKijker(
     },
     doorEigenOgen: () => volg.doorEigenOgen() && !liftbeeld.binnen() && !vast.actief(),
     /** `gang` is hoe je loopt, zodat de camera achter je blijft; null als je vliegt of zit. */
-    ververs(sec: number, ik: Plaats, gang: Gang | null) {
+    ververs(sec: number, ik: Plaats, gang: Gang | null, zit = false) {
       opStraat = ik.y > -0.5;
       mee.ververs(sec, gang);
-      volg.ververs(sec, ik, zoom, kijk, omgeving);
+      volg.ververs(sec, ik, zoom, kijk, omgeving, zit && zoom < EIGEN_OGEN_M ? OOG_ZITTEND_M : undefined);
       // Wie zelf door zijn eigen ogen wil kijken, mag dat ook in de lift.
       liftbeeld.ververs(sec, ik, kijk.hoek, zoom < EIGEN_OGEN_M ? null : inLift(ik));
       vast.ververs(sec);

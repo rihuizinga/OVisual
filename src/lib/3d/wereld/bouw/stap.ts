@@ -21,7 +21,7 @@ export interface Invoer {
 
 /** Zegt waar je bent, alleen als dat verandert. */
 function maakMelder(bouw: Wereldbouw, { wandeling }: Acties, bijMelding: Luisteraars['bijMelding']) {
-  const { station, speler, ligging, kijker, omgeving, poortgang, halte } = bouw;
+  const { station, speler, ligging, kijker, omgeving, poortgang, halte, bussen } = bouw;
   let melding = BEGINMELDING;
 
   function waarVlieg(ik: Plaats): string {
@@ -33,6 +33,8 @@ function maakMelder(bouw: Wereldbouw, { wandeling }: Acties, bijMelding: Luister
   function waarNu(ik: Plaats, vliegt: boolean): string {
     const rit = halte.rit();
     if (rit) return `Je zit in de trein. De volgende halte is ${rit.volgende.naam}.`;
+    const inBus = bussen?.waar(speler.bezig() === 'zitten');
+    if (inBus) return inBus;
     return vliegt ? waarVlieg(ik) : (waarBenIk(station, ik) ?? melding.waar);
   }
 
@@ -85,15 +87,15 @@ function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, d
     const spelend = piano?.ververs(sec);
     kijker.zetVast(piano?.camera() ?? null);
     volgKasten(sec, houding);
-    kijker.ververs(sec, houding, loopt ? { ...houding, opRoute: speler.onderweg() } : null);
+    kijker.ververs(sec, houding, loopt ? { ...houding, opRoute: speler.onderweg() } : null, speler.bezig() === 'zitten');
     reizigers.praat?.kader(sec, houding);
     return { houding, loopt, spelend };
   };
 }
 
 /** Wat er om je heen leeft op het station; in een rijdende trein staat dat stil. */
-function maakLeefstap({ station, toneel, winkels, reizigers, bussen, halte, houdDeur, hemel }: Wereldbouw) {
-  return (sec: number, nu: number, houding: Plaats, inStation: Plaats, loopt: boolean) => {
+function maakLeefstap({ station, toneel, winkels, reizigers, halte, houdDeur, hemel }: Wereldbouw) {
+  return (sec: number, houding: Plaats, inStation: Plaats, loopt: boolean) => {
     const rit = halte.rit();
     if (rit) return hemel.verversOnderweg(rit.midden());
     const oog = toneel.camera.position;
@@ -101,21 +103,21 @@ function maakLeefstap({ station, toneel, winkels, reizigers, bussen, halte, houd
     reizigers.ververs(sec, inStation, { oog, anderen: [...winkels.mensen(), ...halte.mensen()].map((mens) => mens.houding) });
     if (loopt) houdDeur(sec, houding, oog);
     station.wereld.ververs(sec, inStation);
-    bussen?.ververs(sec, nu, inStation);
     hemel.ververs(inStation);
   };
 }
 
 /** Zet alles een klein stukje verder in de tijd en meldt waar je bent; het tekenen gebeurt daarna. */
 export function maakStap(bouw: Wereldbouw, invoer: Invoer, doen: Doen, luister: Luisteraars) {
-  const { station, speler, kijker, ligging, ik, toneel, klank, winkels, omstanders, halte, poortgang } = bouw;
+  const { station, speler, kijker, ligging, ik, toneel, klank, winkels, omstanders, halte, bussen, poortgang } = bouw;
   const { gebruik } = doen;
   const meld = maakMelder(bouw, doen.acties, luister.bijMelding);
   const [doeIk, leef] = [maakIkstap(bouw, invoer, doen, luister), maakLeefstap(bouw)];
-  /** De trein rijdt, en jij en je camera rijden mee. */
+  /** De trein of bus rijdt, en jij en je camera rijden mee. */
   function rijMee(sec: number, nu: number) {
     const van = speler.stand();
-    const mee = halte.ververs(sec, nu, ligging.inStation(van), toneel.camera.position);
+    const [ik, oog] = [ligging.inStation(van), toneel.camera.position];
+    const mee = halte.ververs(sec, nu, ik, oog) ?? (halte.rit() ? null : bussen?.ververs(sec, nu, ik, oog));
     if (!mee) return;
     doen.acties.wandeling.schuif(speler.gaMee(mee.plaats, mee.draai));
     kijker.gaMee(mee.draai, mee.plaats.y - van.y);
@@ -126,7 +128,7 @@ export function maakStap(bouw: Wereldbouw, invoer: Invoer, doen: Doen, luister: 
     omstanders.ververs(speler.stand());
     const { houding, loopt, spelend } = doeIk(sec);
     const [oog, inStation] = [toneel.camera.position, ligging.inStation(houding)];
-    leef(sec, nu, houding, inStation, loopt);
+    leef(sec, houding, inStation, loopt);
     gebruik.ververs(sec, houding.snelheid);
     ik.toon(
       { ...houding, ...spelend, gebaar: (loopt && gebruik.gebaar()) || houding.gebaar }, sec,

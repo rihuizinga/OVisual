@@ -29,13 +29,15 @@ export function kijkNaarIngang({ station, speler }: Pick<Wereldbouw, 'station' |
 
 /** Wat je doet met een knop, een kneep of een tik. */
 export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Luisteraars, 'bijBericht' | 'bijSprong'>) {
-  const { station, kijker, speler, toneel, ligging, zitten, halte } = bouw;
+  const { station, kijker, speler, toneel, ligging, zitten, halte, bussen } = bouw;
   const { navigatie, ruimte, begin, straat } = station;
   const wandeling = maakWandeling(speler, bijBericht, ({ kijkafstand }, { hoek }) => {
     speler.kijkNaar(hoek);
     if (kijkafstand) kijker.zetZoom(Math.max(kijker.zoom(), kijkafstand));
   });
 
+  /** In een voertuig is de weg kort; meteen zoeken, want over een tel kan het rijden. */
+  const inVoertuig = () => halte.binnen() || (bussen?.binnen() ?? false);
   let vraag = 0;
 
   /** Zoekt de eerste plek waar een veilige weg naartoe is, in stukjes zodat het beeld blijft lopen. */
@@ -48,8 +50,7 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
     const traag = setTimeout(() => nummer === vraag && bijBericht(ZOEKT), TRAAG_MS);
     for (const plek of plekken) {
       const wensen = { zonderTrappen, metKaart: true };
-      // In een trein is de weg kort; meteen zoeken, want over een tel kan hij rijden.
-      const route = halte.binnen() ? navigatie.route(van, plek, wensen) : await straat.zoekWeg(van, plek, wensen);
+      const route = inVoertuig() ? navigatie.route(van, plek, wensen) : await straat.zoekWeg(van, plek, wensen);
       // Koos je iets anders, of ben je zelf gaan lopen? Dan hoeft deze weg niet meer.
       if (nummer !== vraag || speler.bezig() !== 'lopen' || afstand(van, speler.stand()) > ZELF_M) return clearTimeout(traag);
       if (!route) continue;
@@ -80,8 +81,8 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
       const nieuw = kijker.zoomMet(factor);
       const stand = speler.stand();
       const vliegt = speler.bezig() === 'vliegen';
-      // Uit een rijdende trein kun je niet opstijgen.
-      if (halte.rit() && nieuw > OPSTIJG_M) return kijker.zetZoom(OPSTIJG_M);
+      // Uit een trein of bus kun je niet opstijgen.
+      if ((halte.rit() || bussen?.binnen()) && nieuw > OPSTIJG_M) return kijker.zetZoom(OPSTIJG_M);
       // Bij het landen blijf je jezelf zien; pas daarna kun je door je eigen ogen kijken.
       if (vliegt && nieuw < BEGIN_M) return kijker.zetZoom(BEGIN_M);
       if (vliegt || nieuw <= OPSTIJG_M || !station.binnen(stand)) return;

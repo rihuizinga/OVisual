@@ -56,6 +56,7 @@ function maakDoen(bouw: Wereldbouw, { loopEnDoe }: Acties, luister: Luisteraars)
 function maakLijst({ station, halte, bussen, speler, zitten }: Wereldbouw) {
   const vast = maakBestemmingen(station.wereld);
   return () => {
+    if (bussen?.binnen()) return bussen.plekkenBinnen(speler.stand(), zitten.zitHier);
     const nu = halte.bestemmingen(speler.stand(), zitten.zitHier);
     return halte.rit() ? nu : [...nu, ...vast, ...(bussen?.bestemmingen() ?? [])];
   };
@@ -73,6 +74,7 @@ function stapInOfUit({ halte, speler }: Wereldbouw, { loopEnDoe }: Acties, doel:
 /** Alles wat je op dit station kunt doen. Kom je met de trein ergens anders aan, dan begint er een nieuw spel. */
 export function maakSpel(bouw: Wereldbouw, invoer: Invoer, luister: Luisteraars) {
   const acties = maakActies(bouw, luister);
+  bouw.bussen?.zetLoper(acties.loopEnDoe);
   const gebruik = maakDoen(bouw, acties, luister);
   const draai = maakDraai(bouw);
   return {

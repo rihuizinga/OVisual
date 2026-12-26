@@ -105,6 +105,8 @@ export type Poortluisteraar = (wat: 'in' | 'uit' | 'geweigerd', poort: string, i
 export interface Stationspoorten {
   /** Is de speler ingecheckt? */
   ingecheckt: () => boolean;
+  /** De speler is weg zonder poortje, bijvoorbeeld weggevlogen: stil uitgecheckt en nergens meer aan de beurt. */
+  vergeetReis: () => void;
   /** Kaart ervoor, piep, scherm en deurtjes. De kant volgt uit waar iemand nu staat. */
   gaDoor: (poort: Vloer, wie: { plek: Plaats }, ik?: boolean) => void;
   isDoor: (poort: Vloer, wie: { plek: Plaats }, ik?: boolean) => void;

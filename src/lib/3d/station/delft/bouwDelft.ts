@@ -130,10 +130,7 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
 
   const [schermen, klokken, deurwerk] = [maakSchermen(plaats, 4), maakKlokken(plaats), maakDeuren(plaats)];
   const rolluiken = maakRolluiken(plaats);
-  bouwSchil(
-    plaats,
-    [...PANDEN.map((pand) => pandgat(plaats, pand)), ...vloergaten(voorzieningen)],
-  );
+  bouwSchil(plaats, [...PANDEN.map((pand) => pandgat(plaats, pand)), ...vloergaten(voorzieningen)]);
   yield;
   const stalling = bouwFietsplaats(plaats, voorzieningen.some(({ naam }) => /ov-fiets/i.test(naam)));
   yield;

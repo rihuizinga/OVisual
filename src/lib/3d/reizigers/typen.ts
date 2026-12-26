@@ -1,7 +1,7 @@
 import type { Loper } from '../navigatie';
 import type { Personagehouding } from '../personage/beweging/beweger';
 import type { Uiterlijk } from '../personage/uiterlijk';
-import type { Gebaar, Plaats, Stand, Zitplek } from '../wereld/typen';
+import type { Gebaar, Gezicht, Plaats, Stand, Zitplek } from '../wereld/typen';
 
 /** Deel van het station: een verdieping of perron, of `BUITEN`. Heet naar de vloer waar de trappen op uitkomen. */
 export type Gebied = string;
@@ -41,12 +41,24 @@ export interface Gezelschap {
   beurt: number;
 }
 
+/** Iemand staat stil omdat die wordt aangesproken: waar die naar kijkt, en hoe. */
+export interface Aandacht {
+  voor: Plaats;
+  gebaar: Gebaar;
+  gezicht: Gezicht;
+}
+
 export type Loopfase = 'zoekt weg' | 'loopt' | 'is er';
 
 export interface Reiziger {
   readonly nr: number;
   aanwezig: boolean;
+  /** Wie dit is; een ander op deze plaats krijgt een ander nummer. */
+  wie: number;
   reisdoel: Reisdoel;
+  haast: boolean;
+  /** Zolang iemand met jou praat. */
+  aandacht: Aandacht | null;
   uiterlijk: Uiterlijk;
   loper: Loper;
   /** Gewone loopsnelheid; op een trap gaat het rustiger. */

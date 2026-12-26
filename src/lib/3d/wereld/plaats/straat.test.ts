@@ -153,7 +153,7 @@ test('vraag je de weg terwijl de straat nog wordt neergelegd, dan gaat jouw vraa
   const [perron] = vers.wereld.plekken.filter(({ soort }) => soort === 'wachtplek');
   const weg = vi.fn();
   const leg = vi.spyOn(vers.navigatie, 'voegToe');
-  void vers.straat.zoekWeg(vers.begin, perron!).then(weg);
+  void vers.straat.zoekWeg(vers.begin, perron!, { metKaart: true }).then(weg);
   for (let i = 0; i < 3000 && weg.mock.calls.length === 0; i++) await beelden(vers, wie, 1);
   expect(weg.mock.lastCall?.[0]).toBeInstanceOf(Array);
   // Elk nieuw stuk vloer laat het zoeken opnieuw beginnen.

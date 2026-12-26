@@ -67,6 +67,8 @@ Elk geluid hoort bij iets wat je kunt zien, op de plek waar het gebeurt, en verd
 - Kleding komt uit een vaste kast: nieuwe vormen maken kost te veel tijd midden in beeld.
 - Reizigers hebben samen hooguit één vraag tegelijk bij de navigatie open; de speler gaat zo nooit achter een rij staan.
 - `test/tienMinuten.ts` speelt tien minuten op Delft. Verander je iets aan het lopen, probeer dan ook andere reeksen.
+- Praten (`praat/`): wie je aanspreekt met de knop "Praat", blijft staan tot je weggaat. De verhalen staan in `src/gesprekken`; bestemming en
+  vertraging daarin komen alleen uit echte vertrektijden. Je hoort één zin tegelijk om je heen, en nooit iets terwijl je zelf praat.
 - Bekijken: `/proef.html?stuk=reizigers&plek=hal`.
 
 ## Dingen die je kunt aanraken

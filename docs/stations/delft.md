@@ -83,7 +83,10 @@ De voetpaden in OpenStreetMap kruisen de gevel op acht plekken waar reizigers bi
 
 - Dakvorm, hoogtes, overstek en uitsparingen: gemeten in de 3D Basisvoorziening van het Kadaster (pand 0503100000034152), met twaalf vlakken
   die gemiddeld 14 centimeter afwijken. De uitsparingen zijn wat rechter getekend en liggen overal op tien meter; in het echt deels op zeven.
-- Donkere smalle glasstroken, licht geribd dak, zonnepanelen, de letters, de groene glazen luifel en de ronde stenen: naar dronefoto's van
+- De gevel boven: stroken blauwgroen glas en donkere panelen met ronde lenzen, om en om in wisselende breedtes, drie verdiepingen hoog, op
+  een warme lichte onderkant. Naast "Delft" staat een klok met de echte tijd. Dat komt van foto's van de eigenaar; de verdeling van de
+  stroken, de maten en waar binnen licht brandt zijn geschat. De blauwe zuil bij de NS-ingang is niet nagemaakt: wat erop staat is onbekend.
+- Licht geribd dak, zonnepanelen, de letters, de groene glazen luifel en de ronde stenen: naar dronefoto's van
   de eigenaar, die niet in de repo staan. Kleuren, maten en de precieze plek van letters, luifel, palen en stenen zijn geschat.
 - "Gemeente Delft" hangt aan de gevel bij het oude station, dat volgens de BAG ten zuidwesten van het gebouw staat.
 

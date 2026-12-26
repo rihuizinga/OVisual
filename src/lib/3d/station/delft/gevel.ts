@@ -7,7 +7,8 @@ import { doos } from '../basis/vormen';
 import type { Deurwerk } from '../bewegend/deuren';
 import { DONKERSTAAL, STAAL } from '../onderdelen/verven';
 import { bouwDak } from './buiten/dak';
-import { bouwKantoorglas, maakGlasstof } from './buiten/glas';
+import { maakPuistof } from './buiten/gevelstof';
+import { bouwKantoorglas } from './buiten/glas';
 import { hangLetters } from './buiten/letters';
 import { bouwLuifel } from './buiten/luifel';
 import { legStoep, zetIngang } from './ingang/deur';
@@ -36,7 +37,6 @@ function gevelMetDeuren(wand: (lijn: readonly Punt[], onder?: number) => void, [
 
 /** Kantoor boven de hal, en de gevel eronder om de rest van het gebouw; de hal heeft een eigen glaswand. */
 function kantoor(plaats: Bouwplaats) {
-  const stof = maakGlasstof();
   const glas = new Oppervlak();
   const wand = (lijn: readonly Punt[], onder = 0) => glas.wand(lijn, onder, GEVEL_Y, { onder: 0.9 });
   wand([[15.6, -46], SCHUIN[0]]);
@@ -47,10 +47,10 @@ function kantoor(plaats: Bouwplaats) {
   wand([[oost, noord], [west, noord]], WAND_HOOG);
   wand([[west, noord], [-19.7, noord]]);
   wand([[-19.7, -91.2], [-35.6, -84.7], [-53.2, -9.9], [-49.4, 6.7], [-45, 25.5], [-27, 18]]);
-  const muur = new THREE.Mesh(glas.bouw(), stof);
+  const muur = new THREE.Mesh(glas.bouw(), maakPuistof());
   muur.castShadow = muur.receiveShadow = true;
   plaats.los(muur);
-  bouwKantoorglas(plaats, stof);
+  bouwKantoorglas(plaats);
   bouwDak(plaats);
 }
 

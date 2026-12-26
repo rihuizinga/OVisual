@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Gesprek } from '@/components/Gesprek';
 import { Loopknoppen } from '@/components/Loopknoppen';
+import { Sirenetest } from '@/components/Sirenetest';
 import type { Vertrek, Weer } from '@/services/ov/types';
 import type { Kijkpunt } from './camerastanden';
 import type { Opdracht } from './maakStation3d';
@@ -45,6 +46,12 @@ export function Station3dCanvas({ naam, weer, vertrekken, ...opdracht }: Props) 
     beeld.current?.kijkNaar(punt);
   }
 
+  function stapIn(vertrek: Vertrek | null) {
+    sluitKeuze();
+    setKijkpunt('coupe');
+    beeld.current?.stapIn(vertrek);
+  }
+
   const zichtbaar = KIJKPUNTEN.filter(({ punt }) => {
     if (punt === 'route' || punt === 'loop') return looproute !== null;
     if (punt === 'binnen') return plattegrond.perrons.some(({ soort }) => soort === 'trein');
@@ -57,15 +64,20 @@ export function Station3dCanvas({ naam, weer, vertrekken, ...opdracht }: Props) 
       <div className={styles.kader}>
         <div ref={houder} className={styles.beeld} role="img" aria-label={`${naam} in 3D`} />
         {stand === 'laden' && <p className={styles.laden} role="status">Station opbouwen…</p>}
-        {keuze && <Vertrekkaart vertrek={keuze} onSluit={sluitKeuze} />}
-        {kijkpunt === 'binnen' && (
+        <Sirenetest />
+        {keuze && <Vertrekkaart {...keuze} onSluit={sluitKeuze} onStapIn={() => stapIn(keuze.vertrek)} />}
+        {kijkpunt === 'trein' && stand === 'klaar' && (
+          <button type="button" className={styles.stap} onClick={() => stapIn(null)}>Stap in</button>
+        )}
+        {(kijkpunt === 'binnen' || kijkpunt === 'coupe') && (
           <>
             <Loopknoppen onStuur={(invoer) => beeld.current?.stuur(invoer)} />
             <Gesprek stand={gesprek} onVraag={(vraag) => beeld.current?.praat(vraag)} />
           </>
         )}
         <div className={styles.knoppen} role="group" aria-label="Kijk naar">
-          {zichtbaar.map(({ punt, label }) => (
+          {kijkpunt === 'coupe' && <button type="button" onClick={() => kies('binnen')}>Stap uit</button>}
+          {kijkpunt !== 'coupe' && zichtbaar.map(({ punt, label }) => (
             <button key={punt} type="button" aria-pressed={kijkpunt === punt} onClick={() => kies(punt)}>{label}</button>
           ))}
         </div>

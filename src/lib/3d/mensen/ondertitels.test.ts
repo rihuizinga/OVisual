@@ -4,7 +4,7 @@ import { maakOndertitels, type Gesprekstand } from './ondertitels';
 test('laat een gesprek regel voor regel horen, en onderbreekt het als iemand jou aanspreekt', () => {
   const gezien: (string | undefined)[] = [];
   const meld = ({ regel }: Gesprekstand) => gezien.push(regel?.tekst);
-  const ondertitels = maakOndertitels(meld, () => ['Een', 'Twee', 'Drie']);
+  const ondertitels = maakOndertitels(meld, (<T,>() => ['Een', 'Twee', 'Drie'] as T));
   const wacht = (sec: number) => {
     for (let i = 0; i < sec * 10; i++) ondertitels.ververs(0.1, () => true);
   };

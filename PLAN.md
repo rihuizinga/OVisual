@@ -19,12 +19,12 @@ Wensen van de eigenaar, in volgorde van bouwen. Vink af wat getest en online is.
 - [x] Andere reizigers op het perron, naar verwachte drukte (schatting, NS meet dit niet openbaar)
 - [x] In 3D op alle sporen het vertrekbord en de treinen die er staan; aantikken geeft informatie
 - [x] Lopen door te vegen; loopknoppen als keuze (WCAG 2.5.7), voorkeur wordt onthouden
-- [ ] Voorvallen in de wereld
+- [x] Voorvallen in de wereld
 - [x] Levende wereld: reactie bij botsen, praatjes, gesprekken meeluisteren, vriendelijke en onbeschofte reizigers
-- [ ] In elke trein kunnen rondlopen, ook als het niet jouw trein is
+- [x] In elke trein kunnen rondlopen, ook als het niet jouw trein is
 - [ ] Senior kwaliteit: ontwikkelaars, product designers en UX designers moeten er niets op aan te merken hebben
 - [x] Reden van een vertraging zichtbaar in de wereld (werkzaamheden, storing); is de reden onbekend, dan niets verzinnen
-- [ ] Easter eggs, zoals de sirenetest op de eerste maandag van de maand om 12:00, herkenbaar als test
+- [x] Easter eggs, zoals de sirenetest op de eerste maandag van de maand om 12:00, herkenbaar als test
 - [ ] Als er tijd over is: heel Nederland in 3D, niet alleen rond stations en spoor
 
 Grens: minstens 20% van het weektegoed van de eigenaar overhouden. Het verbruik is hier niet te zien, dus zuinig werken en elke ronde online zetten.

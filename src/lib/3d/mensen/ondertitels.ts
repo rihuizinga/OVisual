@@ -9,9 +9,13 @@ export interface Gesprekstand {
 const LEESTIJD_S = 3.6;
 const LEESTIJD_PER_TEKEN_S = 0.035;
 const STILTE_S = 9;
+const VOORVAL_S = 25;
 
 /** Eén regel tegelijk, lang genoeg om te lezen. Aangesproken worden gaat voor meeluisteren. */
-export function maakOndertitels(meld: (stand: Gesprekstand) => void, kies: (lijst: string[][]) => string[]) {
+export function maakOndertitels(
+  meld: (stand: Gesprekstand) => void, kies: <T>(lijst: readonly T[]) => T, voorvallen: readonly string[] = [],
+) {
+  let totVoorval = VOORVAL_S;
   let stand: Gesprekstand = { regel: null, kanPraten: false };
   let gesprek: string[] = [];
   let rest = 0;
@@ -46,6 +50,11 @@ export function maakOndertitels(meld: (stand: Gesprekstand) => void, kies: (lijs
         zet({ regel: null });
       }
       stilte -= sec;
+      totVoorval -= sec;
+      if (totVoorval <= 0 && voorvallen.length > 0) {
+        totVoorval = VOORVAL_S * 2;
+        return toon('Om je heen', kies(voorvallen));
+      }
       if (stilte <= 0 && praters()) gesprek = [...kies(AFGELUISTERD)];
     },
   };

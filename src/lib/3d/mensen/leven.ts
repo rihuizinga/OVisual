@@ -1,10 +1,9 @@
 import { magBewegen } from '@/lib/beweging';
 import type { Loopgebied } from '../lopen/loper';
-import type { Punt } from '../spoor/spoorpad';
 import { PERRON_Y } from '../spoor/wereld';
-import { kiesUit, maakToeval, maakUiterlijk } from './bezetting';
-import { beweegMensen, plaatsMensen } from './gedrag';
-import { ANTWOORD, BOTSING, type Vraag } from './gesprekken';
+import { maakToeval, maakUiterlijk } from './bezetting';
+import { beweegMensen, type Mens } from './gedrag';
+import { ANTWOORD, BOTSING, VOORVALLEN, type Plaats, type Vraag } from './gesprekken';
 import { maakFiguren } from './mensvorm';
 import { maakOndertitels, type Gesprekstand } from './ondertitels';
 
@@ -13,20 +12,19 @@ const LUISTER_M = 5;
 
 interface Opzet {
   gebied: Loopgebied;
-  aantal: number;
-  /** Hier kom je binnen; daar is het levendigst. */
-  bij: Punt;
+  mensen: Mens[];
+  waar: Plaats;
+  kies: <T>(lijst: readonly T[]) => T;
   meld: (stand: Gesprekstand) => void;
 }
 
 type Plek = { x: number; z: number };
 
 /** Reizigers die wachten, rondlopen, met elkaar praten en op jou reageren. */
-export function maakLeven({ gebied, aantal, bij, meld }: Opzet) {
+export function maakLeven({ gebied, mensen, waar, kies, meld }: Opzet) {
   const toeval = maakToeval(1234);
-  const mensen = plaatsMensen(aantal, gebied, toeval, bij);
   const figuren = maakFiguren(mensen.map(() => maakUiterlijk(toeval)));
-  const ondertitels = maakOndertitels(meld, (lijst) => kiesUit(lijst, toeval));
+  const ondertitels = maakOndertitels(meld, kies, VOORVALLEN[waar]);
   let dichtstbij: number | null = null;
 
   function zoekDichtstbij(speler: Plek, binnen: number, mag: (i: number) => boolean = () => true): number | null {
@@ -51,7 +49,7 @@ export function maakLeven({ gebied, aantal, bij, meld }: Opzet) {
       const geraakt = beweegMensen(mensen, magBewegen() ? sec : 0, gebied, speler, toeval);
       teken();
       if (!speler) return;
-      if (geraakt !== null) ondertitels.zeg(kiesUit(BOTSING[mensen[geraakt]!.karakter], toeval));
+      if (geraakt !== null) ondertitels.zeg(kies(BOTSING[mensen[geraakt]!.karakter]));
       else ondertitels.ververs(sec, () => zoekDichtstbij(speler, LUISTER_M, (i) => mensen[i]!.maatje !== null) !== null);
       dichtstbij = zoekDichtstbij(speler, PRAAT_M);
       ondertitels.zetKanPraten(dichtstbij !== null);
@@ -59,8 +57,11 @@ export function maakLeven({ gebied, aantal, bij, meld }: Opzet) {
     praat(vraag: Vraag, speler: Plek | null) {
       if (dichtstbij === null || !speler) return;
       const mens = mensen[dichtstbij]!;
-      Object.assign(mens, { doel: null, tempo: 0, geschrokken: 5, hoek: Math.atan2(speler.x - mens.x, -(speler.z - mens.z)) });
+      const hoek = Math.atan2(speler.x - mens.x, -(speler.z - mens.z));
+      if (!mens.zit) Object.assign(mens, { doel: null, tempo: 0, geschrokken: 5, hoek });
       ondertitels.zeg(ANTWOORD[mens.karakter][vraag]);
     },
   };
 }
+
+export type Leven = ReturnType<typeof maakLeven>;

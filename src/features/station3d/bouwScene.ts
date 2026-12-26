@@ -45,7 +45,7 @@ export function bouwScene(toneel: Toneel, plattegrond: Plattegrond, spoor: strin
   function zetKijkpunt(punt: Kijkpunt, sfeer: Sfeer) {
     laatste = { punt, sfeer };
     const vanBoven = isVanBoven(punt);
-    const opOoghoogte = punt === 'binnen' || punt === 'loop';
+    const opOoghoogte = punt === 'binnen' || punt === 'loop' || punt === 'coupe';
     const onder = diep !== null && !vanBoven;
     if (diep) diep.groep.visible = onder;
     for (const deel of [grond.groep, straat.groep, gebouwen.tegels.group]) deel.visible = !onder;

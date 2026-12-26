@@ -52,3 +52,25 @@
   background: var(--kleur-merk);
   color: var(--kleur-op-merk);
 }
+
+.stap {
+  position: absolute;
+  bottom: 4.75rem;
+  left: 50%;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: 1.375rem;
+  background: #ffffff;
+  color: #0d1b4c;
+  font-weight: 700;
+  box-shadow: var(--schaduw);
+  translate: -50%;
+}
+
+@media (width <= 23rem) {
+  .knoppen button {
+    padding: 0 0.3125rem;
+    font-size: 0.875rem;
+  }
+}

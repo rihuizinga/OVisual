@@ -22,6 +22,8 @@ export interface Mens {
   loper: boolean;
   /** Net gebotst: even niet nog een keer. */
   geschrokken: number;
+  /** Zit op een vaste plek en staat niet op. */
+  zit: boolean;
 }
 
 const STAP_PER_M = 4.4;
@@ -60,12 +62,30 @@ function zoekPlek(gebied: Loopgebied, toeval: () => number, perron?: Punt[]): { 
   return null;
 }
 
+function maakMens([x, z]: Punt, hoek: number, toeval: () => number, eigen: Partial<Mens> = {}): Mens {
+  return {
+    x, z, hoek, pas: toeval() * 6, tempo: 0, karakter: kiesKarakter(toeval), doel: null, wacht: toeval() * 6,
+    maatje: null, loper: toeval() < 0.45, geschrokken: 0, zit: false, ...eigen,
+  };
+}
+
+/** Verdeelt reizigers over stoelen; wie naast elkaar zit, praat soms met elkaar. */
+export function zetOpStoelen(stoelen: readonly { x: number; z: number; hoek: number }[], aantal: number, toeval: () => number): Mens[] {
+  const vrij = [...stoelen];
+  const mensen = Array.from({ length: Math.min(aantal, vrij.length) }, () => {
+    const { x, z, hoek } = vrij.splice(Math.floor(toeval() * vrij.length), 1)[0]!;
+    return maakMens([x, z], hoek, toeval, { loper: false, zit: true });
+  });
+  mensen.forEach((mens, i) => {
+    const naast = mensen.findIndex((ander, j) => j > i && ander.maatje === null && Math.hypot(ander.x - mens.x, ander.z - mens.z) < 0.6);
+    if (mens.maatje === null && naast >= 0) [mens.maatje, mensen[naast]!.maatje] = [naast, i];
+  });
+  return mensen;
+}
+
 export function plaatsMensen(aantal: number, gebied: Loopgebied, toeval: () => number, bij?: Punt): Mens[] {
   const mensen: Mens[] = [];
-  const maak = ([x, z]: Punt, hoek: number, eigen: Partial<Mens> = {}): Mens => ({
-    x, z, hoek, pas: toeval() * 6, tempo: 0, karakter: kiesKarakter(toeval), doel: null, wacht: toeval() * 6,
-    maatje: null, loper: toeval() < 0.45, geschrokken: 0, ...eigen,
-  });
+  const maak = (plek: Punt, hoek: number, eigen?: Partial<Mens>) => maakMens(plek, hoek, toeval, eigen);
   while (mensen.length < aantal) {
     const dichtbij = bij && toeval() < DEEL_DICHTBIJ ? zoekPlekBij(bij, gebied, toeval) : null;
     const gevonden = dichtbij ?? zoekPlek(gebied, toeval);
@@ -113,7 +133,7 @@ export function beweegMensen(
   mensen.forEach((mens, i) => {
     mens.geschrokken = Math.max(0, mens.geschrokken - sec);
     if (mens.geschrokken === 0) loopVerder(mens, sec, gebied, toeval);
-    if (!speler) return;
+    if (!speler || mens.zit) return;
     const [dx, dz] = [mens.x - speler.x, mens.z - speler.z];
     const afstand = Math.hypot(dx, dz);
     if (afstand >= BOTS_M) return;

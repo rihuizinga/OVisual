@@ -85,3 +85,14 @@
 .lijst small {
   display: block;
 }
+
+.kaart .stap {
+  width: 100%;
+  min-height: 2.75rem;
+  margin-top: 0.75rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: var(--kleur-merk);
+  color: var(--kleur-op-merk);
+  font-weight: 700;
+}

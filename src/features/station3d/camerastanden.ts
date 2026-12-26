@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { PadPlek, Punt } from '@/lib/3d/spoor/spoorpad';
 import { ligtIn } from '@/lib/3d/spoor/wereld';
 
-export type Kijkpunt = 'route' | 'loop' | 'trein' | 'binnen' | 'station';
+export type Kijkpunt = 'route' | 'loop' | 'trein' | 'binnen' | 'coupe' | 'station';
 
 export const isVanBoven = (punt: Kijkpunt) => punt === 'station' || punt === 'route';
 

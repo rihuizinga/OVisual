@@ -24,6 +24,8 @@ export interface Loopgebied {
 const LOOPSNELHEID = 2.4;
 const DRAAISNELHEID = 1.5;
 const NAAR_RAND_M = 0.6;
+/** Eerst rechtdoor, dan steeds schuiner langs de rand. */
+const SCHUIVEN = [0, 0.25, -0.25, 0.5, -0.5, 0.8, -0.8, 1.1, -1.1, 1.4, -1.4];
 
 export function magStaan(x: number, z: number, { perrons, gaten }: Loopgebied): boolean {
   const rondom: Punt[] = [[x + NAAR_RAND_M, z], [x - NAAR_RAND_M, z], [x, z + NAAR_RAND_M], [x, z - NAAR_RAND_M]];
@@ -35,9 +37,11 @@ export function magStaan(x: number, z: number, { perrons, gaten }: Loopgebied): 
 export function zetStap({ x, z, hoek }: Loopstand, { vooruit, draai }: Loopinvoer, sec: number, gebied: Loopgebied): Loopstand {
   const nieuweHoek = hoek + draai * DRAAISNELHEID * sec;
   const meters = vooruit * LOOPSNELHEID * sec;
-  const [dx, dz] = [Math.sin(nieuweHoek) * meters, -Math.cos(nieuweHoek) * meters];
-  const kan = ([a, b]: Punt) => magStaan(a, b, gebied);
-  const doel = ([[x + dx, z + dz], [x + dx, z], [x, z + dz]] as Punt[]).find(kan);
+  const schuin = (bij: number): Punt => {
+    const stap = meters * Math.cos(bij);
+    return [x + Math.sin(nieuweHoek + bij) * stap, z - Math.cos(nieuweHoek + bij) * stap];
+  };
+  const doel = SCHUIVEN.map(schuin).find(([a, b]) => magStaan(a, b, gebied));
   return { x: doel?.[0] ?? x, z: doel?.[1] ?? z, hoek: nieuweHoek };
 }
 

@@ -2,11 +2,11 @@ import { maakVertrekbord, type Vertrekinfo } from '@/lib/3d/borden/vertrekbord';
 import { maakPadzoeker, maakSpoorpad, type Punt, type Spoorpad } from '@/lib/3d/spoor/spoorpad';
 import type { Projectie } from '@/lib/3d/spoor/wereld';
 import { laadTrein } from '@/lib/3d/trein/bouwTrein';
-import { zetOpPad } from '@/lib/3d/trein/zetOpPad';
+import { zetOpPad, type TreinOpPad } from '@/lib/3d/trein/zetOpPad';
 import { zelfdeSpoor } from '@/lib/spoor';
 import type { Coordinaat, Plattegrond, TreinOpPerron } from '@/services/ov/types';
 import type { bouwScene } from './bouwScene';
-import { maakPlekBijTrein } from './camerastanden';
+import { maakPlekBijTrein, type PlekBijTrein } from './camerastanden';
 
 const HALVE_TREIN_M = 40;
 const BORD_OPZIJ_M = 4.1;
@@ -32,7 +32,9 @@ export function maakTreinplek({ beeld, plattegrond, spoor, vertrek }: Opzet) {
   const { pad, begin } = zoekSpoor(plattegrond, spoor, station.treinsporen, naar);
   const bord = vertrek && maakVertrekbord(vertrek);
   if (bord) station.groep.add(bord.groep);
-  const stand = { plek: maakPlekBijTrein(begin, station.perrons), half: HALVE_TREIN_M };
+  const stand: { plek: PlekBijTrein; half: number; trein: TreinOpPad | null } = {
+    plek: maakPlekBijTrein(begin, station.perrons), half: HALVE_TREIN_M, trein: null,
+  };
 
   /** Het bord hangt dwars over het perron, zodat je het leest als je langs de trein loopt. */
   function richtIn() {
@@ -47,7 +49,9 @@ export function maakTreinplek({ beeld, plattegrond, spoor, vertrek }: Opzet) {
   async function zetTrein(trein: TreinOpPerron, spoorpad: Spoorpad, richting: Coordinaat | null, gestopt: () => boolean) {
     const geladen = await laadTrein(trein);
     if (!geladen || gestopt()) return false;
-    const { groep, plekOp, midden } = zetOpPad(geladen, spoorpad, richting && naar([richting.lat, richting.lng]));
+    const opPad = zetOpPad(geladen, spoorpad, richting && naar([richting.lat, richting.lng]));
+    const { groep, plekOp, midden } = opPad;
+    stand.trein = opPad;
     station.groep.add(groep);
     stand.half = geladen.lengte / 2;
     stand.plek = maakPlekBijTrein(plekOp(midden), station.perrons);

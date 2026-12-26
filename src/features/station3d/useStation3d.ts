@@ -6,6 +6,11 @@ import { maakStation3d, type Opdracht } from './maakStation3d';
 
 export type Stand = 'laden' | 'klaar' | 'zonder-trein' | 'geen-3d';
 
+export interface Keuze {
+  vertrek: Vertrek;
+  binnenkijken: boolean;
+}
+
 /** Houdt het 3D-beeld gelijk met de opdracht, de klok en het weer. */
 export function useStation3d(
   houder: RefObject<HTMLDivElement | null>, opdracht: Opdracht, weer: Weer | null, vertrekken: Vertrek[] | null,
@@ -13,7 +18,7 @@ export function useStation3d(
   const { station, plattegrond, trein, spoor, richting, vertrek, looproute, drukte } = opdracht;
   const beeld = useRef<ReturnType<typeof maakStation3d> | null>(null);
   const [stand, setStand] = useState<Stand>('laden');
-  const [keuze, setKeuze] = useState<Vertrek | null>(null);
+  const [keuze, setKeuze] = useState<Keuze | null>(null);
   const [gesprek, setGesprek] = useState<Gesprekstand>({ regel: null, kanPraten: false });
 
   useEffect(() => {
@@ -24,7 +29,7 @@ export function useStation3d(
       beeld.current = maakStation3d(canvas, { station, plattegrond, trein, spoor, richting, vertrek, looproute, drukte }, {
         bijTrein: (gelukt) => setStand(gelukt ? 'klaar' : 'zonder-trein'),
         bijGesprek: setGesprek,
-        bijKies: setKeuze,
+        bijKies: (gekozen, binnenkijken) => setKeuze({ vertrek: gekozen, binnenkijken }),
       });
     } catch {
       queueMicrotask(() => setStand('geen-3d'));

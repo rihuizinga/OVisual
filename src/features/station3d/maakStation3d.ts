@@ -4,16 +4,19 @@ import type { Vertrekinfo } from '@/lib/3d/borden/vertrekbord';
 import { bepaalSfeer, filmischeSfeer } from '@/lib/3d/licht/sfeer';
 import { beginVanWandeling } from '@/lib/3d/lopen/loper';
 import { maakWandelaar } from '@/lib/3d/lopen/wandelaar';
-import { schatMensen } from '@/lib/3d/mensen/bezetting';
+import { kiesUit, maakToeval, schatMensen } from '@/lib/3d/mensen/bezetting';
 import type { Vraag } from '@/lib/3d/mensen/gesprekken';
-import { maakLeven } from '@/lib/3d/mensen/leven';
+import { plaatsMensen } from '@/lib/3d/mensen/gedrag';
+import { maakLeven, type Leven } from '@/lib/3d/mensen/leven';
 import type { Gesprekstand } from '@/lib/3d/mensen/ondertitels';
 import { maakToneel } from '@/lib/3d/omgeving/toneel';
+import type { TreinOpPad } from '@/lib/3d/trein/zetOpPad';
 import { lengteas } from '@/lib/3d/station/vorm';
 import { zonnestand } from '@/lib/zon';
 import type { Coordinaat, Drukte, Plattegrond, TreinOpPerron, Vertrek, Weer } from '@/services/ov/types';
 import { bouwLooproute } from './bouwLooproute';
 import { bouwScene } from './bouwScene';
+import { maakCoupe } from './coupe';
 import { camerastand, isVanBoven, standBijRoute, type Kijkpunt } from './camerastanden';
 import { maakMeeloper } from './meeloper';
 import type { Routestap } from './routestappen';
@@ -36,7 +39,7 @@ export interface Opdracht {
 interface Luisteraars {
   bijTrein: (gelukt: boolean) => void;
   bijGesprek: (stand: Gesprekstand) => void;
-  bijKies: (vertrek: Vertrek) => void;
+  bijKies: (vertrek: Vertrek, binnenkijken: boolean) => void;
 }
 
 /** Alles wat elk beeld een stukje verder gaat. */
@@ -69,21 +72,27 @@ function zetOpToneel(canvas: HTMLCanvasElement, opdracht: Opdracht, luisteraars:
   const meeloper = wandeling && maakMeeloper(wandeling, toneel);
   const perronmeters = station.perrons.reduce((som, perron) => som + lengteas(perron).half * 2, 0);
   const aantal = schatMensen({ drukte, moment: new Date(), perronmeters });
-  const leven = maakLeven({ gebied, aantal, bij: treinplek.begin, meld: luisteraars.bijGesprek });
+  const toeval = maakToeval(1234);
+  const mensen = plaatsMensen(aantal, gebied, toeval, treinplek.begin);
+  const leven = maakLeven({
+    gebied, mensen, waar: 'station', meld: luisteraars.bijGesprek, kies: (lijst) => kiesUit(lijst, toeval),
+  });
   station.groep.add(leven.groep);
   const verkeer = maakVerkeer({
     toneel, beeld, plattegrond, station: opdracht.station, eigenSpoor: trein ? spoor : null, bijKies: luisteraars.bijKies,
   });
   if (wandeling && meeloper) toneel.scene.add(wandeling.groep, meeloper.groep);
+  const coupe = maakCoupe(station.groep, drukte, luisteraars.bijGesprek);
+  const actief: { leven: Leven } = { leven };
   let inGang = false;
 
   verloop = {
     beweegt: () =>
-      (magBewegen() && Boolean(wandeling?.groep.visible)) || loper.beweegt() || Boolean(meeloper?.groep.visible) || leven.beweegt(),
+      (magBewegen() && Boolean(wandeling?.groep.visible)) || loper.beweegt() || Boolean(meeloper?.groep.visible) || actief.leven.beweegt(),
     ververs(sec) {
       beeld.gebouwen.ververs();
       loper.ververs();
-      leven.ververs(sec, loper.plek());
+      actief.leven.ververs(sec, loper.plek());
       wandeling?.zetTijd(performance.now() / 1000);
       if (!meeloper?.groep.visible) return;
       const gang = meeloper.ververs(sec);
@@ -91,7 +100,16 @@ function zetOpToneel(canvas: HTMLCanvasElement, opdracht: Opdracht, luisteraars:
     },
   };
   return {
-    toneel, beeld, treinplek, wandeling, meeloper, loper, leven, verkeer, gebied,
+    toneel, beeld, treinplek, wandeling, meeloper, loper, actief, verkeer, gebied,
+    stapIn(doel: TreinOpPad) {
+      const binnen = coupe.stapIn(doel);
+      actief.leven = binnen.leven;
+      loper.zet(binnen.begin, binnen.gebied);
+    },
+    stapUit() {
+      coupe.stapUit();
+      actief.leven = leven;
+    },
     opruimen() {
       verloop = { beweegt: () => false, ververs: () => {} };
       loper.opruimen();
@@ -118,11 +136,17 @@ function kijkNaarPlek({ toneel, treinplek }: Delen, punt: 'trein' | 'station') {
   toneel.kijk(van, naar);
 }
 
+/** Bij je eigen trein, of anders bij de eerstvolgende. */
+function beginBinnen({ gebied, treinplek, verkeer }: ReturnType<typeof zetOpToneel>, eigenTrein: boolean) {
+  const eerste = eigenTrein ? null : verkeer.begin();
+  return beginVanWandeling(gebied, eerste?.plek ?? treinplek.begin, eerste?.bord);
+}
+
 /** Bouwt het station op en geeft de knoppen terug waarmee het scherm het bedient. */
 export function maakStation3d(canvas: HTMLCanvasElement, opdracht: Opdracht, luisteraars: Luisteraars) {
   const { plattegrond, trein, richting } = opdracht;
   const delen = zetOpToneel(canvas, opdracht, luisteraars);
-  const { toneel, beeld, treinplek, wandeling, meeloper, loper, leven, verkeer, gebied, opruimen } = delen;
+  const { toneel, beeld, treinplek, wandeling, meeloper, loper, actief, verkeer, opruimen } = delen;
   let kijkpunt: Kijkpunt = wandeling ? 'route' : trein ? 'trein' : 'station';
   let gestopt = false;
   let [moment, weer]: [number, Weer | null] = [Date.now(), null];
@@ -135,23 +159,17 @@ export function maakStation3d(canvas: HTMLCanvasElement, opdracht: Opdracht, lui
     beeld.zetKijkpunt(kijkpunt, sfeer);
   }
 
-  /** Bij je eigen trein, of anders bij de eerstvolgende. */
-  function beginBinnen() {
-    const eerste = trein ? null : verkeer.begin();
-    return beginVanWandeling(gebied, eerste?.plek ?? treinplek.begin, eerste?.bord);
-  }
-
   function kijkNaar(punt: Kijkpunt) {
     kijkpunt = punt;
     zetSfeer();
     if (wandeling) wandeling.groep.visible = isVanBoven(punt);
     treinplek.toonBord(!isVanBoven(punt));
-    loper.zet(punt === 'binnen' ? beginBinnen() : null);
+    loper.zet(punt === 'binnen' ? beginBinnen(delen, trein !== null) : null);
     meeloper?.zet(punt === 'loop');
+    delen.stapUit();
     verkeer.groep.visible = !isVanBoven(punt) || punt === 'station';
-    if (punt === 'binnen' || punt === 'loop') return;
-    if (punt === 'route') return wandeling && kijkNaarRoute(delen, wandeling.stappen.flat(), 30);
-    kijkNaarPlek(delen, punt);
+    if (punt === 'route' && wandeling) kijkNaarRoute(delen, wandeling.stappen.flat(), 30);
+    if (punt === 'trein' || punt === 'station') kijkNaarPlek(delen, punt);
   }
 
   async function laadTrein() {
@@ -166,9 +184,16 @@ export function maakStation3d(canvas: HTMLCanvasElement, opdracht: Opdracht, lui
 
   return {
     kijkNaar,
+    /** Loop rond in een trein op dit station; zonder vertrek in je eigen trein. */
+    stapIn(vertrek: Vertrek | null) {
+      const doel = vertrek ? verkeer.treinVan(vertrek) : treinplek.stand.trein;
+      if (!doel) return;
+      kijkNaar('coupe');
+      delen.stapIn(doel);
+    },
     stuur: loper.stuur,
     zetVertrekken: verkeer.zet,
-    praat: (vraag: Vraag) => leven.praat(vraag, loper.plek()),
+    praat: (vraag: Vraag) => actief.leven.praat(vraag, loper.plek()),
     /** Zoomt in op één stap van de looproute. */
     kijkNaarStap(nummer: number) {
       kijkNaar('route');

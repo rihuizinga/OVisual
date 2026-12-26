@@ -9,6 +9,7 @@ export interface TreinOpPad {
   /** Loopt van voor naar achter langs de trein. */
   plekOp: (langs: number) => PadPlek;
   midden: number;
+  lengte: number;
 }
 
 /** Zet de trein op de stopplek, met de neus richting het doel. */
@@ -19,5 +20,6 @@ export function zetOpPad(trein: GeladenTrein, pad: Spoorpad, doel: Punt | null):
   const omkeren = doel !== null && (doel[0] - x) * dx + (doel[1] - z) * dz > 0;
   const plekOp = maakPadzoeker(omkeren ? [...pad.punten].reverse() : pad.punten);
   const langs = omkeren ? pad.lengte - midden : midden;
-  return { groep: plaatsTrein(trein, maakBochtlegger(plekOp, SPOOR_Y), langs - trein.lengte / 2), plekOp, midden: langs };
+  const groep = plaatsTrein(trein, maakBochtlegger(plekOp, SPOOR_Y), langs - trein.lengte / 2);
+  return { groep, plekOp, midden: langs, lengte: trein.lengte };
 }

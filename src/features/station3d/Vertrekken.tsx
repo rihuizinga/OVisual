@@ -5,8 +5,16 @@ import styles from './Vertrekken.module.css';
 
 const treinnaam = ({ naam, bestemming }: Vertrek) => `${naam} naar ${bestemming}`;
 
+interface Kaartgegevens {
+  vertrek: Vertrek;
+  /** De trein staat er, dus je kunt binnen rondlopen. */
+  binnenkijken: boolean;
+  onSluit: () => void;
+  onStapIn: () => void;
+}
+
 /** Wat je ziet als je in 3D op een trein of bord tikt. */
-export function Vertrekkaart({ vertrek, onSluit }: { vertrek: Vertrek; onSluit: () => void }) {
+export function Vertrekkaart({ vertrek, binnenkijken, onSluit, onStapIn }: Kaartgegevens) {
   const { via, spoor, spoorGewijzigd, vervalt, meldingen, opStation } = vertrek;
   return (
     <section className={styles.kaart} role="status" aria-label="Gekozen trein">
@@ -20,6 +28,7 @@ export function Vertrekkaart({ vertrek, onSluit }: { vertrek: Vertrek; onSluit: 
       <p><Tijd moment={vertrek} />{opStation && ' · staat klaar'}</p>
       {via.length > 0 && <p className={styles.zacht}>via {via.join(', ')}</p>}
       {(vervalt || meldingen.length > 0) && <p className={styles.fout}>{meldingen.join('. ') || 'Rijdt niet'}</p>}
+      {binnenkijken && <button type="button" className={styles.stap} onClick={onStapIn}>Kijk binnen</button>}
     </section>
   );
 }

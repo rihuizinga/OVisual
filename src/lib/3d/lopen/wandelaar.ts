@@ -11,7 +11,8 @@ const DODE_ZONE_PX = 10;
 const STIL: Loopinvoer = { vooruit: 0, draai: 0 };
 
 /** Lopen op ooghoogte: veeg omhoog of omlaag en houd vast om te lopen, veeg opzij om te draaien. */
-export function maakWandelaar(canvas: HTMLCanvasElement, { camera, bediening, vraagBeeld }: Toneel, gebied: Loopgebied) {
+export function maakWandelaar(canvas: HTMLCanvasElement, { camera, bediening, vraagBeeld }: Toneel, buiten: Loopgebied) {
+  let gebied = buiten;
   let stand: Loopstand | null = null;
   let invoer = STIL;
   let vorige = 0;
@@ -56,7 +57,8 @@ export function maakWandelaar(canvas: HTMLCanvasElement, { camera, bediening, vr
 
   return {
     /** Begin met lopen op deze plek, of stop met null. */
-    zet(nieuw: Loopstand | null) {
+    zet(nieuw: Loopstand | null, waar: Loopgebied = buiten) {
+      gebied = waar;
       stand = nieuw;
       veegBegin = null;
       invoer = STIL;

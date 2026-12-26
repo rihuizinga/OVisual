@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { zetStap, zoekBegin, type Loopgebied } from './loper';
+import { magStaan, zetStap, zoekBegin, type Loopgebied, type Loopstand } from './loper';
 
 const gebied: Loopgebied = {
   perrons: [[[0, 0], [10, 0], [10, 100], [0, 100]]],
@@ -13,15 +13,23 @@ test('loopt in de kijkrichting', () => {
   expect(stand.x).toBeCloseTo(5);
 });
 
+/** Loopt tien seconden door, in kleine stapjes zoals op het scherm. */
+function loopDoor(begin: Loopstand): Loopstand[] {
+  const weg = [begin];
+  for (let i = 0; i < 100; i++) weg.push(zetStap(weg.at(-1)!, loop, 0.1, gebied));
+  return weg;
+}
+
 test('stapt niet van het perron af en niet in een trapgat', () => {
-  expect(zetStap({ x: 9, z: 20, hoek: Math.PI / 2 }, loop, 1, gebied)).toMatchObject({ x: 9, z: 20 });
-  expect(zetStap({ x: 5, z: 38, hoek: Math.PI }, loop, 1, gebied)).toMatchObject({ x: 5, z: 38 });
+  for (const begin of [{ x: 9, z: 20, hoek: Math.PI / 2 }, { x: 5, z: 38, hoek: Math.PI }]) {
+    expect(loopDoor(begin).every(({ x, z }) => magStaan(x, z, gebied))).toBe(true);
+  }
 });
 
 test('schuift langs de rand als je er schuin tegenaan loopt', () => {
-  const stand = zetStap({ x: 9, z: 20, hoek: Math.PI / 4 }, loop, 1, gebied);
-  expect(stand.x).toBe(9);
-  expect(stand.z).toBeLessThan(20);
+  const stand = loopDoor({ x: 9, z: 20, hoek: Math.PI / 4 }).at(-1)!;
+  expect(stand.x).toBeGreaterThan(8.5);
+  expect(stand.z).toBeLessThan(10);
 });
 
 test('begint naast een trapgat, niet erin', () => {

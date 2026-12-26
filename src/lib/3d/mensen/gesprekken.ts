@@ -34,6 +34,26 @@ export const ANTWOORD: Record<Karakter, Record<Vraag, string>> = {
   },
 };
 
+export type Plaats = 'station' | 'trein';
+
+/** Kleine dingen die af en toe gebeuren. Verzonnen, en nooit iets over de dienstregeling. */
+export const VOORVALLEN: Record<Plaats, string[]> = {
+  station: [
+    'Een duif loopt netjes in de rij voor de trap.',
+    'Iemand laat een zak pepernoten vallen. Drie mensen bukken tegelijk.',
+    'Een koffer rolt er in zijn eentje vandoor. Zijn eigenaar ook.',
+    'Een kind telt hardop alle lampen. Het is bij zevenenveertig.',
+    'Iemand rent, kijkt op de klok, en loopt dan heel nonchalant verder.',
+  ],
+  trein: [
+    'Iemand maakt een zakje chips open. De hele coupé hoort het.',
+    'Een telefoon speelt keihard een kippenlied. Niemand kijkt op.',
+    'Iemand legt een voet op de bank, ziet jou, en haalt hem weer weg.',
+    'Iemand biedt zijn zitplaats aan. Er ontstaat een beleefde patstelling.',
+    'Een hondje loopt het gangpad door alsof het de conducteur is.',
+  ],
+};
+
 /** Gesprekken tussen twee mensen; om en om gezegd. */
 export const AFGELUISTERD: string[][] = [
   ['En toen zei hij: ik neem de trap wel.', 'Nee!', 'Vier verdiepingen. Met de wasmachine.', 'Is hij er al?'],

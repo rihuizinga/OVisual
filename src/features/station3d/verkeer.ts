@@ -6,7 +6,7 @@ import type { Toneel } from '@/lib/3d/omgeving/toneel';
 import type { Punt } from '@/lib/3d/spoor/spoorpad';
 import { PERRON_Y } from '@/lib/3d/spoor/wereld';
 import { laadTrein } from '@/lib/3d/trein/bouwTrein';
-import { zetOpPad } from '@/lib/3d/trein/zetOpPad';
+import { zetOpPad, type TreinOpPad } from '@/lib/3d/trein/zetOpPad';
 import { zelfdeSpoor } from '@/lib/spoor';
 import { ovService } from '@/services/ov/ovService';
 import type { Plattegrond, Vertrek } from '@/services/ov/types';
@@ -24,7 +24,8 @@ interface Opzet {
   plattegrond: Plattegrond;
   station: string;
   eigenSpoor: string | null;
-  bijKies: (vertrek: Vertrek) => void;
+  /** `binnenkijken` als de trein er echt staat en je kunt instappen. */
+  bijKies: (vertrek: Vertrek, binnenkijken: boolean) => void;
 }
 
 /** Eerstvolgende vertrek per spoor; je eigen spoor heeft al een bord en een trein. */
@@ -74,18 +75,24 @@ export function maakVerkeer(opzet: Opzet) {
     const trein = samenstelling && (await laadTrein(samenstelling).catch(() => null));
     if (!trein || gestopt || !deel.parent) return;
     const doel = vertrek.richting && beeld.naar([vertrek.richting.lat, vertrek.richting.lng]);
-    deel.add(zetOpPad(trein, pad, doel).groep);
+    const opPad = zetOpPad(trein, pad, doel);
+    deel.userData.trein = opPad;
+    deel.add(opPad.groep);
     toneel.vraagBeeld();
   }
 
   const stopLuisteren = luisterNaarTik(toneel, groep, (geraakt) => {
     let deel: THREE.Object3D | null = geraakt;
     while (deel && !deel.userData.vertrek) deel = deel.parent;
-    if (deel) bijKies(deel.userData.vertrek as Vertrek);
+    if (deel) bijKies(deel.userData.vertrek as Vertrek, Boolean(deel.userData.trein));
   });
 
   return {
     groep,
+    treinVan({ rit }: Vertrek): TreinOpPad | null {
+      const deel = groep.children.find(({ userData }) => (userData.vertrek as Vertrek).rit === rit);
+      return (deel?.userData.trein as TreinOpPad | undefined) ?? null;
+    },
     /** Naast de eerstvolgende trein, met het vertrekbord voor je. */
     begin(): { plek: Punt; bord: Punt } | null {
       const bord = groep.children.find(({ children }) => children.length > 0)?.children[0];

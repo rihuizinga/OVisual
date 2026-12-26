@@ -6,7 +6,7 @@ import type { Bordstuk } from '../../borden/tekenWegwijzer';
 import { hangNooduitgang, hangWegwijzer, zetReclame } from '../onderdelen/bewegwijzering';
 import { legGeleidelijn } from '../onderdelen/geleiding';
 import { bouwPoortrij } from '../poortjes/rij';
-import { gewelfhoogte } from './gewelf';
+import { gewelfhoogte } from './plafond/vorm';
 import { DOORGANGEN, LIFTPOORT, POORTEN } from './doorgangen';
 import { HAL_Y, NOORD_U, TUSSEN_Y } from './plan';
 import { balustrade } from '../onderdelen/hek';

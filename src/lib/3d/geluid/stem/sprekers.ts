@@ -8,15 +8,19 @@ import type { Plek, Zone } from '../typen';
 import { plekVan } from '../motor/doorlopend';
 
 const BEREIK = { dichtbij: 1.6, ver: 16 };
+/** Wie roept, komt boven de hal uit. */
+const ROEPBEREIK = { dichtbij: 3, ver: 28 };
 const [VOLUME, UITDOOF_S] = [0.9, 0.05];
 /** Tot hier versta je alles; vanaf `ONVERSTAANBAAR_M` hoor je alleen nog dat iemand praat. */
 const [VERSTAANBAAR_M, ONVERSTAANBAAR_M] = [3.5, 8];
+const ROEP_VERDER = 3;
 const [HELDER_HZ, MOMPEL_HZ] = [11_000, 420];
 
 /** Een stem wordt met de afstand sneller dof dan andere geluiden: je luistert mensen niet vanaf de overkant af. */
-export function plaatsStem(oor: Oor, plek: Plaats): Plaatsing {
-  const ver = Math.min(1, Math.max(0, (afstandTot(oor, plek) - VERSTAANBAAR_M) / (ONVERSTAANBAAR_M - VERSTAANBAAR_M)));
-  const basis = plaats(oor, plek, BEREIK);
+export function plaatsStem(oor: Oor, plek: Plaats, roept = false): Plaatsing {
+  const afstand = afstandTot(oor, plek) / (roept ? ROEP_VERDER : 1);
+  const ver = Math.min(1, Math.max(0, (afstand - VERSTAANBAAR_M) / (ONVERSTAANBAAR_M - VERSTAANBAAR_M)));
+  const basis = plaats(oor, plek, roept ? ROEPBEREIK : BEREIK);
   return { ...basis, helderHz: Math.min(basis.helderHz, HELDER_HZ * (MOMPEL_HZ / HELDER_HZ) ** ver) };
 }
 
@@ -24,6 +28,7 @@ interface Klinkend {
   strook: Strook;
   bron: AudioBufferSourceNode;
   plek: Plek;
+  roept?: boolean;
   tot: number;
 }
 
@@ -32,6 +37,7 @@ export interface Gesproken {
   tempo: number;
   plek: Plek;
   zone: Zone;
+  roept?: boolean;
 }
 
 /** Speelt gesproken zinnen op de plek van de mond, en loopt mee als iemand beweegt. */
@@ -55,9 +61,9 @@ export function maakSprekers(ctx: BaseAudioContext, tafel: Mengtafel) {
 
   return {
     /** Geeft terug hoe je de zin meteen afbreekt; null als niemand hem hoort. */
-    spreek({ buffer, tempo, plek, zone }: Gesproken, oor: Oor): (() => void) | null {
+    spreek({ buffer, tempo, plek, zone, roept }: Gesproken, oor: Oor): (() => void) | null {
       const nu = ctx.currentTime;
-      const plaatsing = plaatsStem(oor, plekVan(plek));
+      const plaatsing = plaatsStem(oor, plekVan(plek), roept);
       if (plaatsing.volume <= 0) return null;
       let baan = vrij.findIndex(({ vanaf }) => vanaf <= nu);
       if (baan < 0) {
@@ -74,7 +80,7 @@ export function maakSprekers(ctx: BaseAudioContext, tafel: Mengtafel) {
       bron.connect(strook.in);
       strook.begin(plaatsing, volumeVan(plaatsing), tafel.ingang('gesprekken', zone), begin);
       bron.start(begin);
-      const stem = { strook, bron, plek, tot: begin + buffer.duration / tempo };
+      const stem = { strook, bron, plek, roept, tot: begin + buffer.duration / tempo };
       klinkend.add(stem);
       return () => stop(stem);
     },
@@ -83,7 +89,7 @@ export function maakSprekers(ctx: BaseAudioContext, tafel: Mengtafel) {
       for (const stem of klinkend) {
         if (nu > stem.tot) stop(stem);
         else {
-          const plaatsing = plaatsStem(oor, plekVan(stem.plek));
+          const plaatsing = plaatsStem(oor, plekVan(stem.plek), stem.roept);
           stem.strook.volg(plaatsing, volumeVan(plaatsing), nu);
         }
       }

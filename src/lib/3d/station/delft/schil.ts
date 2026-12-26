@@ -8,7 +8,7 @@ import { legGeleidelijn } from '../onderdelen/geleiding';
 import { balustrade } from '../onderdelen/hek';
 import { POORTVLOEREN } from './doorgangen';
 import { DRAAIGATEN } from './ingang/draaideur/maten';
-import { HAL, HAL_Y, liftgat, NOORD_U, PLAFOND_Y, SCHACHT_V, TUSSEN_Y, TUSSENVLOER, VIDE, VLOERDIK_Y, ZUID_U } from './plan';
+import { HAL, HAL_Y, HALTRAP, liftgat, NOORD_U, PLAFOND_Y, SCHACHT_V, TUSSEN_Y, TUSSENVLOER, VIDE, VLOERDIK_Y, ZUID_U } from './plan';
 
 const RAND: Verf = { kleur: '#97948c', ruw: 0.6 };
 
@@ -16,13 +16,13 @@ const paren = (lijn: readonly Punt[]) => [lijn, lijn.map(([v, u]): Punt => [-v, 
 /** Hekken rond de vide; open bij de roltrappen, de trappen en de liften. */
 export const VIDEHEKKEN: readonly (readonly Punt[])[] = ([
   [
-    [2.35, NOORD_U],
-    [3.6, NOORD_U],
-    [3.6, -12.1],
+    [3.13, NOORD_U],
+    [HALTRAP[0], NOORD_U],
+    [HALTRAP[0], -12.1],
   ],
   [
-    [6.4, -12.1],
-    [6.4, NOORD_U],
+    [HALTRAP[1], -12.1],
+    [HALTRAP[1], NOORD_U],
     [12.2, NOORD_U],
     [12.2, 3.05],
   ],
@@ -38,15 +38,13 @@ function hekken(plaats: Bouwplaats) {
   plaats.laag = 'onder';
   const tussen: Punt[][] = [
     [
-      [2.35, -2.7],
-      [3.6, -2.7],
-      [3.6, -6],
+      [3.13, -2.7],
+      [HALTRAP[0], -2.7],
+      [HALTRAP[0], -6],
     ],
     [
-      [6.4, -6],
-      [6.4, -2.7],
-      [7.7, -2.7],
-      [7.7, -4.6],
+      [HALTRAP[1], -6],
+      [HALTRAP[1], -4.6],
     ],
     [
       [12.1, -2.7],

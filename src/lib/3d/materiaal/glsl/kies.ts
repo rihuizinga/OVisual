@@ -26,7 +26,7 @@ export const VLOERFUNCTIES = `
     if (soort == 14) return hout(p, pix);
     if (soort == 15) return tegels(p, vec2(0.21, 0.105), 0.5, vec3(0.185, 0.175, 0.165), 0.002, pix);
     if (soort == 16) return beplanting(p, pix);
-    if (soort == 17) return tegels(p, vec2(1.0, 0.4), 0.0, vec3(0.290, 0.286, 0.275), 0.003, pix);
+    if (soort == 17) return tegels(p, vec2(1.0, 0.4), 0.0, vec3(0.196, 0.190, 0.178), 0.003, pix);
     if (soort == 18) return natuursteen(p, vec3(0.046, 0.044, 0.041), vec3(0.078, 0.074, 0.068), 0.42, pix);
     if (soort == 19) return deurmat(p, pix);
     if (soort == 20) return stenen(p, 0.021, vec3(0.270, 0.232, 0.180), pix);

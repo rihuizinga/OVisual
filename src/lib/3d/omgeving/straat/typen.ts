@@ -8,6 +8,8 @@ export interface Gronddeel {
   peil: Peil;
   /** Eerst de buitenrand, daarna de gaten. */
   ringen: Punt[][];
+  /** Kleur in lineair licht, als we die precies kennen; anders komt de tint van de luchtfoto. */
+  kleur?: readonly [rood: number, groen: number, blauw: number];
   /** Ligt boven een ander stuk grond, zoals een brug over de gracht. */
   brug?: true;
 }

@@ -2,6 +2,7 @@ import type { Coordinaat } from '@/services/ov/types';
 import { oppervlak } from '@/lib/wegen/grenzen';
 import type { Punt } from '../../../spoor/spoorpad';
 import { maakProjectie } from '../../../spoor/wereld';
+import { kleurPleinen } from './pleinen';
 import { grondsoort, type Kaartkenmerken } from './grondsoort';
 import type { Gronddeel } from '../typen';
 import { ligtOp } from './zoekGrond';
@@ -49,7 +50,7 @@ export function leesKaart(stukken: readonly Kaartstuk[], midden: Coordinaat): Gr
     return groep && ringen[0] && stuk.hoogte >= 0 && stuk.functie !== GEEN_GROND ? [{ stuk, groep, ringen }] : [];
   });
   const water = vlakken.filter(({ groep, stuk }) => groep === 'water' && stuk.hoogte === 0);
-  return vlakken.flatMap(({ stuk, groep, ringen }): Gronddeel[] => {
+  const delen = vlakken.flatMap(({ stuk, groep, ringen }): Gronddeel[] => {
     const boven = stuk.hoogte > 0;
     const isWeg = groep === 'weg' || groep === 'eiland';
     if (boven && !(isWeg && water.some((vlak) => ligtOp(middelpunt(ringen[0]!), vlak.ringen)))) return [];
@@ -58,4 +59,5 @@ export function leesKaart(stukken: readonly Kaartstuk[], midden: Coordinaat): Gr
     const vloer = grondsoort({ ...kenmerken, oppervlak: Math.abs(oppervlak(ringen[0]!)) });
     return [{ ...vloer, ringen, ...(boven && { brug: true as const }) }];
   });
+  return kleurPleinen(delen, midden);
 }

@@ -1,8 +1,9 @@
 /** Klinkers en keien in de verbanden die je in Nederlandse straten ziet. */
 export const STRAAT = `
   vec3 bakkleur(float n, float n2) {
-    vec3 rood = mix(vec3(0.125, 0.052, 0.036), vec3(0.205, 0.088, 0.058), n);
-    return mix(rood, n2 < 0.5 ? vec3(0.085, 0.054, 0.050) : vec3(0.225, 0.130, 0.082), 0.6 * abs(n2 - 0.5) * 2.0);
+    // Verweerd: een oude straat is bruin en grijs, niet zo rood als een nieuwe steen.
+    vec3 rood = mix(vec3(0.128, 0.076, 0.058), vec3(0.208, 0.128, 0.095), n);
+    return mix(rood, n2 < 0.5 ? vec3(0.100, 0.080, 0.075) : vec3(0.225, 0.158, 0.110), 0.6 * abs(n2 - 0.5) * 2.0);
   }
   Vloer klinker(vec2 q, vec2 maat, vec2 cel, vec2 p, bool grijs, vec2 pix) {
     float z = zicht(maat.y * 1.5, pix), n = mix(0.5, vhash(cel), z), n2 = mix(0.5, vhash(cel + 17.0), z);
@@ -12,6 +13,10 @@ export const STRAAT = `
     v.helling += (vec2(n2, n) - 0.5) * 0.05 * z;
     v.kleur *= 0.76 + 0.2 * korrel(p, 0.004, pix) + 0.16 * korrel(p + 3.0, 0.03, pix) + 0.12 * korrel(p + 8.0, 0.012, pix);
     v.kleur = mix(v.kleur, vec3(0.085, 0.072, 0.056), v.voeg * 0.85);
+    // Elke pallet stenen is iets anders, en waar veel gelopen wordt slijt het lichter. Dat zie je ook van ver.
+    float partij = korrel(p + 60.0, 1.9, pix) - 0.5, streek = korrel(p * vec2(1.0, 0.45) + 15.0, 7.0, pix) - 0.5;
+    v.kleur *= 1.0 + 0.28 * partij + 0.18 * streek;
+    v.kleur = mix(v.kleur, vec3(dot(v.kleur, vec3(0.3, 0.59, 0.11))) * vec3(1.05, 1.0, 0.93), clamp(0.2 - 0.4 * partij, 0.0, 0.4));
     v.ruw = mix(v.ruw, 0.98, v.voeg);
     v.diep = v.voeg * 0.7 + 0.3 * n;
     return v;

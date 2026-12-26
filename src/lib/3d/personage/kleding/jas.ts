@@ -6,6 +6,7 @@ import { glij, meng, type V3, type Veld } from '../vorm/veld';
 import type { Uiterlijk } from '../uiterlijk';
 import { kapOpRug, knopen, kraag } from './boven';
 import { biesOpMouw, uniform } from './uniform';
+import { revers, zakken } from './revers';
 import { FIJN, halshoogte, halsring, mouwen, opStof, romp, zuil, type Opening, type Snit } from './snit';
 
 type Soort = Exclude<Uiterlijk['kleding']['jas']['soort'], 'geen'>;
@@ -66,18 +67,6 @@ const OPEN: Partial<Record<Soort, Opening>> = {
   mantel: (y) => 0.004 + 0.062 * glij(1.2, 1.45, y) + 0.012 * glij(0.75, 0.52, y),
 };
 
-/** Revers: slaat om vanaf de knoop en loopt breed uit naar de schouder. */
-export function revers(bouw: Bouwsel, veld: ReturnType<typeof romp>, opening: Opening, knoop: number, breed: number) {
-  const punt = (u: number, v: number): V3 => {
-    const y = meng(1.462, knoop, v);
-    const inkeping = v > 0.2 && v < 0.27 ? 0.72 : 1;
-    const wijdte = breed * Math.sin(Math.PI * Math.min(1, (1 - v) * 0.62)) * inkeping;
-    const los = u === 0 ? 0.003 : u > 0.95 ? 0.0015 : 0.0075;
-    return opStof(veld, opening(y) - 0.002 + wijdte * u, y - 0.012 * u * (1 - v), los);
-  };
-  bouw.lap({ kolommen: 7, rijen: 26, punt, plat: true }, { stof: STOF.jas, weeg: weegRomp, beide: true });
-}
-
 /** Opstaande kraag op de stof, voor open zodra er een opening is. */
 function staandeKraag(bouw: Bouwsel, veld: Veld, hoog: number, straal: number, gat: number) {
   const N = 30;
@@ -92,15 +81,6 @@ function staandeKraag(bouw: Bouwsel, veld: Veld, hoog: number, straal: number, g
     return [rx * uit, y, 0.022 - (y - 1.45) * 0.1 + rz * uit];
   };
   bouw.lap({ kolommen: N, rijen: 12, punt, plat: true }, { stof: STOF.jas, weeg: weegRomp, groei: 0.3 });
-}
-
-/** Schuine steekzak. */
-export function zakken(bouw: Bouwsel, veld: ReturnType<typeof romp>, boven: number, onder: number) {
-  const punt = (u: number, v: number): V3 => {
-    const rand = u < 0.01 || u > 0.99;
-    return opStof(veld, 0.125 + 0.02 * v + u * 0.013, meng(boven, onder, v), rand ? -0.002 : 0.0035);
-  };
-  bouw.lap({ kolommen: 4, rijen: 14, punt, plat: true }, { stof: STOF.jas, weeg: weegPand, beide: true });
 }
 
 /** Strepen die licht terugkaatsen op een werkhesje. */

@@ -2,11 +2,13 @@ import { Suspense, useEffect } from 'react';
 import { InstaphulpScherm } from '@/features/instaphulp';
 import { ReisadviesScherm } from '@/features/reisadvies';
 import { ReisdetailsScherm } from '@/features/reisdetails';
+import type { Personagevenster } from '@/features/wereld';
 import { WijzerScherm } from '@/features/wijzer';
 import type { Etappe, Reis, Zoekvraag } from '@/services/ov/types';
 import type { Overstap } from '@/services/ov/useLooproute';
 import { laadLater } from './laadLater';
 import { overstapTussen, treinIn3d, type TreinInStation } from './treinIn3d';
+import { Venstervangnet } from './Venstervangnet';
 
 // De kaart- en 3D-bibliotheken zijn groot en pas nodig als iemand zo'n scherm opent.
 const LivekaartScherm = laadLater(() => import('@/features/livekaart').then((m) => m.LivekaartScherm));
@@ -83,8 +85,10 @@ function Details({ scherm, open, werkBij, terug }: Props<'details'>) {
 }
 
 /** Apart geladen, zodat de wereld in beeld blijft terwijl het venster komt. */
-const personagevenster = (onKlaar: () => void) => (
-  <Suspense fallback={null}><PersonageScherm onKlaar={onKlaar} /></Suspense>
+const personagevenster: Personagevenster = (onKlaar, onMislukt) => (
+  <Venstervangnet onMislukt={onMislukt}>
+    <Suspense fallback={null}><PersonageScherm onKlaar={onKlaar} /></Suspense>
+  </Venstervangnet>
 );
 
 /** Kiest het scherm en verbindt het met de schermen waar je vandaar heen kunt. */

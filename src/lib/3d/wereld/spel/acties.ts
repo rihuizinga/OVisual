@@ -30,12 +30,11 @@ export function kijkNaarIngang({ station, kijker }: Pick<Wereldbouw, 'station' |
 /** Wat je doet met een knop, een kneep of een tik. */
 export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Luisteraars, 'bijBericht' | 'bijSprong'>) {
   const { station, kijker, speler, toneel, ligging } = bouw;
-  const { navigatie, ruimte, begin } = station;
+  const { navigatie, ruimte, begin, straat } = station;
   const wandeling = maakWandeling(speler, bijBericht, ({ kijkafstand }, { hoek }) => {
     speler.kijkNaar(hoek);
-    if (!kijkafstand) return;
-    kijker.zetZoom(Math.max(kijker.zoom(), kijkafstand));
     kijker.kijkNaar(hoek);
+    if (kijkafstand) kijker.zetZoom(Math.max(kijker.zoom(), kijkafstand));
   });
 
   let vraag = 0;
@@ -47,7 +46,7 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
     const van = speler.stand();
     const traag = setTimeout(() => nummer === vraag && bijBericht(ZOEKT), TRAAG_MS);
     for (const plek of plekken) {
-      const route = await navigatie.vraagRoute(van, plek, { zonderTrappen });
+      const route = await straat.zoekWeg(van, plek, { zonderTrappen });
       // Koos je iets anders, of ben je zelf gaan lopen? Dan hoeft deze weg niet meer.
       if (nummer !== vraag || speler.bezig() !== 'lopen' || afstand(van, speler.stand()) > ZELF_M) return clearTimeout(traag);
       if (!route) continue;
@@ -62,6 +61,8 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
     wandeling,
     loopNaar: (bestemming: Bestemming, zonderTrappen: boolean) =>
       void loop(opAfstand(bestemming.plekken, speler.stand()), bestemming, zonderTrappen),
+    /** De camera meteen achter je personage; in de lucht kijkt hij gewoon rond. */
+    achterMij: () => speler.bezig() !== 'vliegen' && kijker.achter(speler.stand().hoek),
     /** Vanuit de lucht in één keer terug, om voor de ingang te landen. */
     async naarStation() {
       bijSprong();

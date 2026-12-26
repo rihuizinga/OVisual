@@ -51,6 +51,8 @@ function maakZaak(ik: { x: number; y: number; z: number }) {
     bijGekocht: (wie, producten) => wie === IK && tas.stop(...producten),
     tasruimte: tas.ruimte,
     bijMelding: (tekst) => berichten.push(tekst),
+    bijDienst: (actie, wie) => wie === IK && berichten.push(`personeel: ${actie}`),
+    ...(vraag.has('tint') && { tint: `#${vraag.get('tint')}` }),
   });
   const opeten = maakOpeten({ tas, afval, wie: IK, plek: () => ik });
   const winkel = plaatsWinkel(gebouwd, { x: 0, y: 0, z: 0, hoek: 0 }, 'proef', {

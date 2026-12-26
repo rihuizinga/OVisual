@@ -1,0 +1,66 @@
+import type { Plattegrond } from '@/services/ov/types';
+import { zelfdeSpoor } from '@/lib/spoor';
+import { hoogteVanPerron, vloerenVanPlattegrond, type Stationsvloeren } from '../../navigatie';
+import { dichtstOpLijn, type Punt } from '../../spoor/spoorpad';
+import { ligtIn, maakProjectie, PERRON_Y, type Projectie } from '../../spoor/wereld';
+import type { Vloer } from '../../wereld/typen';
+import { maakStelsel, type Stelsel } from '../basis/stelsel';
+import { lengteas } from '../vorm';
+
+const BIJ_SPOOR_M = 6;
+/** Kleinere vlakken op de kaart zijn randjes en losse stukjes, geen perron waar een trein stopt. */
+const PERRON_M2 = 300;
+
+export interface Kaartperron {
+  id: string;
+  vloer: Vloer;
+  sporen: string[];
+  /** Klein vlak: wel vloer, maar geen perron waar iemand op een trein wacht. */
+  klein: boolean;
+}
+
+export interface Stationskaart extends Stationsvloeren {
+  naar: Projectie;
+  stelsel: Stelsel;
+  perronY: number;
+  perrons: Kaartperron[];
+}
+
+export function oppervlakte(vlak: readonly Punt[]): number {
+  return Math.abs(vlak.reduce((som, a, i) => {
+    const b = vlak[(i + 1) % vlak.length]!;
+    return som + a[0] * b[1] - b[0] * a[1];
+  }, 0) / 2);
+}
+
+/** Welke sporen langs een perron liggen, uit de stopplekken op de kaart. */
+function sporenBij(vlak: readonly Punt[], stopplekken: { nummer: string; plek: Punt }[]): string[] {
+  const rand = [...vlak, vlak[0]!];
+  return stopplekken
+    .filter(({ plek }) => ligtIn(plek, vlak) || dichtstOpLijn(rand, plek).afstand < BIJ_SPOOR_M)
+    .map(({ nummer }) => nummer)
+    .filter((nummer, i, alle) => alle.findIndex((ander) => zelfdeSpoor(ander, nummer)) === i);
+}
+
+/** Meet een station uit de kaart: loopvloeren, perrons met hun sporen en een stelsel dat met de sporen meeloopt. */
+export function meetKaart(plattegrond: Plattegrond): Stationskaart | null {
+  const naar = maakProjectie(plattegrond.station);
+  const alles = vloerenVanPlattegrond(plattegrond, naar);
+  const stopplekken = plattegrond.nummers
+    .filter(({ soort }) => soort === 'trein')
+    .map(({ nummer, plek }) => ({ nummer, plek: naar([plek.lat, plek.lng]) }));
+  const perrons = alles.vloeren.filter(({ soort }) => soort === 'perron').map((vloer): Kaartperron => {
+    return { id: vloer.id, vloer, sporen: sporenBij(vloer.vlak, stopplekken), klein: oppervlakte(vloer.vlak) < PERRON_M2 };
+  });
+  const grootste = perrons.toSorted((a, b) => oppervlakte(b.vloer.vlak) - oppervlakte(a.vloer.vlak))[0];
+  // Zonder perron of zonder weg ernaartoe is er geen samenhangend station te maken.
+  if (!grootste || grootste.klein || alles.vloeren.length === perrons.length) return null;
+  const { richting: [x, z] } = lengteas(grootste.vloer.vlak);
+  return {
+    ...alles,
+    naar,
+    stelsel: maakStelsel([0, 0], z < 0 ? [-x, -z] : [x, z]),
+    perronY: alles.basis === 0 ? hoogteVanPerron(0) : alles.basis + PERRON_Y,
+    perrons,
+  };
+}

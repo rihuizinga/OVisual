@@ -34,6 +34,15 @@ export function verf(vorm: Vorm, { kleur: naam, ruw = 0.6, metaal = 0, gloed = 0
   return vorm;
 }
 
+/** Plat vierkantje op een vloer, zoals een streep. */
+export function platVlak(hoeken: readonly (readonly [number, number])[], y: number, stijl: Verf): Vorm {
+  const vorm = new THREE.BufferGeometry();
+  vorm.setAttribute('position', new THREE.Float32BufferAttribute(hoeken.flatMap(([x, z]) => [x, y, z]), 3));
+  vorm.setAttribute('normal', new THREE.Float32BufferAttribute(hoeken.flatMap(() => [0, 1, 0]), 3));
+  vorm.setIndex([0, 1, 2, 0, 2, 3]);
+  return verf(vorm, stijl);
+}
+
 interface Draai {
   /** Kanteling in graden, in de volgorde om x, om y en om z. */
   draai?: Drie;

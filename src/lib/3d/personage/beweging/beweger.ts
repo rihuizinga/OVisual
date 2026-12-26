@@ -1,3 +1,4 @@
+import { kortsteDraai, vloeiend } from '@/lib/rekenen/getal';
 import type { Gebaar, Houding, Plaats } from '../../wereld/typen';
 import { AANTAL_BOTTEN, BOT } from '../vorm/skelet';
 import { reikMetHand, schrijfBotten, zetBotten, zetVoorwerp } from './botten';
@@ -45,8 +46,6 @@ const ZWAAIEN = LAGEN.indexOf('zwaaien');
 const pose = new Float32Array(POSE_MAAT);
 const extra = new Float32Array(POSE_MAAT);
 const lijf = { x: 0, y: 0, z: 0, hoek: 0, schaal: 1, hoofd: 1 };
-const zacht = (w: number) => w * w * (3 - 2 * w);
-const richting = (hoek: number) => Math.atan2(Math.sin(hoek), Math.cos(hoek));
 
 /** Waar iemand nu mee bezig is; alles loopt van beeld naar beeld door. */
 function maakToestand(eigen: number) {
@@ -113,7 +112,7 @@ function volg(s: Toestand, h: Personagehouding, sec: number, schaal: number) {
     const vooruit = Math.max(h.snelheid * sec, Math.hypot(h.x - s.x, h.z - s.z));
     const schuin = loopt && vooruit > 1e-4 ? Math.min(0.8, Math.max(-0.8, (h.y - s.y) / vooruit)) : 0;
     s.helling += (schuin - s.helling) * traag;
-    const draai = richting(h.hoek - s.hoek) / sec;
+    const draai = kortsteDraai(h.hoek - s.hoek) / sec;
     s.bocht += (Math.min(4, Math.max(-4, draai)) - s.bocht) * traag;
   }
   s.om = Math.min(1, Math.max(0, Math.abs(s.bocht) - 0.5)) * (1 - s.loop) * (1 - s.zit) * (1 - s.vlieg) * (1 - s.rit.rijdt);
@@ -142,7 +141,7 @@ function zetStand(s: Toestand, h: Personagehouding, drager: Drager, sec: number)
     zetGang(extra, s.fase, s.snelheid, s.helling, treden, matig(s.aard, s.traploop.vrij));
     if (treden) onthoudTreden(s.traploop, h, drager.schaal);
     if (drager.oud) extra[POSE.rugBuig]! -= 0.2;
-    if (s.loopt) mengPose(pose, extra, zacht(s.loop));
+    if (s.loopt) mengPose(pose, extra, vloeiend(s.loop));
     else {
       // Wie links in de lucht heeft, zet links neer.
       const links = s.fase >= staandeel(s.snelheid);
@@ -156,11 +155,11 @@ function zetStand(s: Toestand, h: Personagehouding, drager: Drager, sec: number)
   }
   if (s.vlieg > 0) {
     zetVliegen(extra, s.tijd, s.eigen, s.snelheid);
-    mengPose(pose, extra, zacht(s.vlieg));
+    mengPose(pose, extra, vloeiend(s.vlieg));
   }
   if (s.rit.rijdt > 0) {
     zetFietsen(extra, s.rit);
-    mengPose(pose, extra, zacht(s.rit.rijdt));
+    mengPose(pose, extra, vloeiend(s.rit.rijdt));
     if (s.rit.rijdt < 1) zwaaiBeen(pose, s.rit.rijdt);
   }
   // Omdraaien op de plek gaat met kleine pasjes.
@@ -172,7 +171,7 @@ function zetStand(s: Toestand, h: Personagehouding, drager: Drager, sec: number)
 
 function zetLagen(s: Toestand, drager: Drager) {
   maakRuimte(pose, drager.ruim);
-  zetDraagarm(pose, s.wijze, draagtLinks(drager), zacht(s.draagt) * (1 - s.vlieg));
+  zetDraagarm(pose, s.wijze, draagtLinks(drager), vloeiend(s.draagt) * (1 - s.vlieg));
   if (drager.inHand !== 'niets' && s.vlieg < 0.5 && s.rit.rijdt + s.rit.duwt + s.draagt < 0.1) {
     const nr = VASTHOUDEN[drager.inHand];
     let vrij = 1;
@@ -180,10 +179,10 @@ function zetLagen(s: Toestand, drager: Drager) {
     s.lagen[nr] = Math.max(s.lagen[nr]!, vrij);
   }
   for (let i = 0; i < s.lagen.length; i++) {
-    if (s.lagen[i]! > 0) GEBAREN[LAGEN[i]!]!(pose, zacht(s.lagen[i]!), s.tijd, s.eigen, s.sinds, drager.fluit === true);
+    if (s.lagen[i]! > 0) GEBAREN[LAGEN[i]!]!(pose, vloeiend(s.lagen[i]!), s.tijd, s.eigen, s.sinds, drager.fluit === true);
   }
-  if (drager.fluit && s.sein > 0) seinen(pose, zacht(s.sein), s.tijd);
-  if (s.draagt > 0) zetVingers(pose, draagtLinks(drager), s.vingers, zacht(s.draagt));
+  if (drager.fluit && s.sein > 0) seinen(pose, vloeiend(s.sein), s.tijd);
+  if (s.draagt > 0) zetVingers(pose, draagtLinks(drager), s.vingers, vloeiend(s.draagt));
   adem(pose, s.tijd, s.eigen, 1 + s.loop * s.snelheid * 0.4);
   // Leunt in de bocht, en kijkt met eerst de ogen, dan het hoofd, dan het lijf.
   const vaart = Math.min(1, s.snelheid / 4) * Math.max(s.loop, s.vlieg);
@@ -217,9 +216,9 @@ function zetBagage(s: Toestand, drager: Drager) {
   zetWerk(pose, s.plan, drager.gereedschap ?? 'geen', s.poetst, w);
   if (drager.fluit) zetFluit(pose, s.fluit, drager.bol);
   else if (drager.koffer) {
-    const kantel = 0.6 * zacht(s.loop);
+    const kantel = 0.6 * vloeiend(s.loop);
     const hy = 0.93 * Math.cos(kantel);
-    const hz = 0.05 + 0.26 * zacht(s.loop);
+    const hz = 0.05 + 0.26 * vloeiend(s.loop);
     const opzij = -0.3 - 0.08 * s.zit;
     reikMetHand(pose, true, opzij, hy, hz, w);
     zetVoorwerp(BOT.koffer, opzij, 0, hz + 0.93 * Math.sin(kantel), -kantel, 0, thuis);
@@ -280,8 +279,8 @@ export function maakBeweger(eigen: number) {
       lijf.hoofd = drager.hoofd;
       zetBotten(pose, lijf);
       zetBagage(s, drager);
-      if (!draagtLinks(drager) || s.draagt === 0) zetSlok(pose, zacht(s.lagen[VASTHOUDEN.koffie]!) * slokdeel(s.tijd, s.eigen), s.slok);
-      houdFiets(pose, s.rit, zacht(Math.max(s.lagen[ZWAAIEN]!, s.fluit)));
+      if (!draagtLinks(drager) || s.draagt === 0) zetSlok(pose, vloeiend(s.lagen[VASTHOUDEN.koffie]!) * slokdeel(s.tijd, s.eigen), s.slok);
+      houdFiets(pose, s.rit, vloeiend(Math.max(s.lagen[ZWAAIEN]!, s.fluit)));
       schrijfBotten(uit, begin);
       zetGezicht(s, h, uit, begin + AANTAL_BOTTEN * BOTMAAT, sec);
     },

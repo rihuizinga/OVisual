@@ -6,13 +6,15 @@ import type { Winkelsoort } from '../indeling/typen';
 import { maakPlaatser } from '../plaatsWinkel';
 import { maakBedienbaar } from './bedienbaar';
 
-function open(soort: Winkelsoort, breed: number, diep: number) {
+function open(soort: Winkelsoort, breed: number, diep: number, past = Infinity) {
   const indeling = maakIndeling({ soort, breed, diep, hoog: 3 }, vastToeval());
   const gekregen: string[] = [];
+  const gezegd: string[] = [];
   const staat = new Winkelstaat({
     vakken: indeling.vakken, deuren: indeling.deuren.map(({ id }) => id), kassas: indeling.plekken.kassa.map((_, i) => `kassa-${i}`),
     poort: indeling.sluis !== null, rijplekken: 4,
     bijGekocht: (_, __, mee) => gekregen.push(...mee), bijOpgehaald: (_, product) => gekregen.push(product),
+    tasruimte: () => past, bediend: true, bijDienst: (actie) => gezegd.push(actie),
   });
   const dingen = maakBedienbaar(indeling, staat, 'ik');
   const zoek = (id: string) => dingen.find((ding) => ding.id === id)!;
@@ -21,7 +23,7 @@ function open(soort: Winkelsoort, breed: number, diep: number) {
     zoek(id).handelingen().find((een) => een.id === handeling)!.doe();
     for (let i = 0; i < sec * 10; i++) staat.tik(0.1);
   };
-  return { indeling, staat, dingen, zoek, kan, doe, gekregen };
+  return { indeling, staat, dingen, zoek, kan, doe, gekregen, gezegd };
 }
 
 describe('dingen aanraken in de winkel', () => {
@@ -63,6 +65,15 @@ describe('dingen aanraken in de winkel', () => {
     expect(gekregen).toEqual([]);
     doe('ophalen', 'pak');
     expect(gekregen).toEqual(['cappuccino']);
+  });
+
+  it('past het niet in je tas, dan zegt het personeel dat en betaal je niets', () => {
+    const { staat, doe, gekregen, gezegd } = open('koffie', 14, 6, 0);
+    doe('kassa-0', 'bestel-cappuccino');
+    doe('kassa-0', 'afrekenen');
+    expect(gezegd).toEqual(['bestellen', 'tasVol']);
+    expect(staat.kassas[0]!.stand().fase).not.toBe('betalen');
+    expect(gekregen).toEqual([]);
   });
 
   it('uit de muur: betalen en pakken in één keer', () => {

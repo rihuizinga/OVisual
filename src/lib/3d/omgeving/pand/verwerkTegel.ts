@@ -7,7 +7,7 @@ import { zetMuur } from './muur/zetMuur';
 import { vindRijen } from './uiterlijk/rijen';
 import { kiesPandstijl, metKenmerk } from './uiterlijk/stijl';
 import {
-  KOZIJN, MATERIAAL, PLAT_VANAF, PLINT, RAAM, type Buurt, type Kleur, type Pandgegevens, type Pandstijl, type Raam,
+  KOZIJN, MATERIAAL, PLAT_VANAF, PLINT, RAAM, type Buurt, type Doorgang, type Kleur, type Pandgegevens, type Pandstijl, type Raam,
   type Tegeluitkomst, type Tegelvorm,
 } from './typen';
 import { toeval } from './uiterlijk/toeval';
@@ -74,7 +74,7 @@ function raamBij(m: Muurvlak, { gegevens }: Pand, stijl: Pandstijl, nummer: numb
   return { raam: blind ? 'geen' : stijl.raam, goot: m.goot, kapel: false };
 }
 
-function zetVlakken(bouwer: Bouwer, pand: Pand, stijl: Pandstijl, { plek, index }: Tegelvorm) {
+function zetVlakken(bouwer: Bouwer, pand: Pand, stijl: Pandstijl, { plek, index }: Tegelvorm, doorgangen: readonly Doorgang[]) {
   const { nummer, vorm } = pand;
   const kozijn = 16 * KOZIJN[stijl.kozijn];
   const muurverf = (raam: Raam, onder: number, kapel: boolean): Verf => ({
@@ -93,7 +93,7 @@ function zetVlakken(bouwer: Bouwer, pand: Pand, stijl: Pandstijl, { plek, index 
   vorm.muren.forEach((m, i) => {
     const { raam, goot, kapel } = gevels[i]!;
     const verf = muurverf(raam, m.onder, kapel);
-    zetMuur({ bouwer, vorm, plek, index, nummer: i, delen: delen[i]!, goot, verf, raam, plint: stijl.plint, dichtbij });
+    zetMuur({ bouwer, vorm, plek, index, nummer: i, delen: delen[i]!, goot, verf, raam, plint: stijl.plint, dichtbij, doorgangen });
   });
   vorm.driehoeken.forEach((d, i) => {
     if (vorm.soort[i] !== SOORT.dak) return;
@@ -109,11 +109,11 @@ function zetVlakken(bouwer: Bouwer, pand: Pand, stijl: Pandstijl, { plek, index 
 }
 
 /** Maakt van kale driehoeken gebouwen met gevels en daken. Zuiver rekenwerk, zodat het op de achtergrond kan. */
-export function verwerkTegel(tegel: Tegelvorm, { kenmerken, kaart, foto }: Buurt): Tegeluitkomst {
+export function verwerkTegel(tegel: Tegelvorm, { kenmerken, kaart, foto, doorgangen = [] }: Buurt): Tegeluitkomst {
   const { plek, index } = tegel;
   const bouwer = maakBouwer(Math.ceil(index.length / 3) + 100);
   verlaag(tegel, kenmerken);
-  zetOpStraat(tegel);
+  if (tegel.opStraat) zetOpStraat(tegel);
   const panden = meetPanden(tegel);
   const rijen = vindRijen(panden.map(({ gegevens }) => gegevens));
   panden.forEach((pand, i) => {
@@ -125,7 +125,7 @@ export function verwerkTegel(tegel: Tegelvorm, { kenmerken, kaart, foto }: Buurt
     }
     // Van zwak naar sterk bewijs: schatting, luchtfoto, kaart, en als laatste wat met de hand is vastgelegd.
     stijl = metKenmerk(metKaart(rustigDak(stijl, gegevens), zoekKaartkleur(kaart, gegevens)), kenmerken[gegevens.bag]);
-    zetVlakken(bouwer, pand, stijl, tegel);
+    zetVlakken(bouwer, pand, stijl, tegel, doorgangen.filter(({ bag }) => bag === gegevens.bag));
     if (Math.hypot(vorm.x, vorm.z) < DETAIL_M) zetDakdetail({ bouwer, gebouw: nummer, pand: gegevens, stijl, vorm, plek, index });
   });
   return bouwer.klaar();

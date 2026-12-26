@@ -54,6 +54,7 @@ export function maakDrager({ lijf, kleding: k, accessoires: a }: Uiterlijk): Dra
     oud: lijf.leeftijd === 'oud',
     koffer: a.koffer !== null,
     stok: a.stok,
+    zijtas: a.tas.soort === 'schoudertas' || a.tas.soort === 'draagtas',
     rugzak: a.tas.soort === 'rugzak',
     inHand: a.inHand,
     gereedschap: a.gereedschap,

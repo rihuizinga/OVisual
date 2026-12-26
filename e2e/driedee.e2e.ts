@@ -18,13 +18,14 @@ const camera = (page: Page) => page.evaluate(() => (window as Kijkgat).toneel!.c
 /** Zo vaak is het beeld getekend. */
 const beelden = (page: Page) => page.evaluate(() => (window as Kijkgat).toneel?.renderer.info.render.frame ?? 0);
 
-/** Vliegen staat onderaan bij "Loop naar" in de wereld; hier openen we het meteen, zoals na herladen. */
+/** Vliegen staat onderaan bij "Loop naar" in de wereld; hier openen we het meteen, zoals na herladen, en kiezen een plaats. */
 async function openVliegen(page: Page) {
   await page.evaluate(() => {
     localStorage.setItem('ovisual.open', JSON.stringify({ versie: 1, stapel: [{ soort: 'vliegen' }], zwaarHersteld: null }));
     sessionStorage.setItem('ovisual.verder', 'ja');
   });
   await page.reload();
+  await page.getByRole('button', { name: 'Eindhoven' }).tap();
 }
 
 async function openStation(page: Page) {

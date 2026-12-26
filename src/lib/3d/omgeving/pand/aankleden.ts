@@ -2,11 +2,13 @@ import * as THREE from 'three';
 import { omgevingService } from '@/services/omgeving/omgevingService';
 import type { Coordinaat } from '@/services/ov/types';
 import { maakProjectie } from '../../spoor/wereld';
-import { BEKENDE_PANDEN } from '../bijzonder';
+import { BEKENDE_PANDEN, INGANGEN } from '../bijzonder';
 import { naarKaartkleuren } from './uiterlijk/kaart';
+import { middenVan } from './hoogte';
 import { leesTegel, maakVormVan, zetVormOver } from './leesTegel';
+import type { Tegelplek } from './ligging';
 import { maakPandrekenaar, type Pandrekenaar } from './rekenaar/rekenaar';
-import type { Tegelvorm } from './typen';
+import type { Doorgang } from './typen';
 import { wachtOpFoto } from './rekenaar/wachtOpFoto';
 
 const KAART_GEDULD_MS = 20_000;
@@ -30,10 +32,19 @@ function leesGevallen(scene: THREE.Object3D): Geval[] {
   return gevallen;
 }
 
+/** Alle bekende ingangen, in meters rond dit midden. */
+function doorgangenRond(midden: Coordinaat): Doorgang[] {
+  const naar = maakProjectie(midden);
+  return INGANGEN.map(({ lat, lng, ...maten }) => {
+    const [x, z] = naar([lat, lng]);
+    return { ...maten, x, z };
+  });
+}
+
 interface Opzet {
   wereldNaarStation: () => THREE.Matrix4;
-  /** Hoogte van de straat; leert die zo nodig van deze tegel. */
-  straathoogte?: (tegel: Tegelvorm) => number | null;
+  /** Zet een tegel met een nieuwe vorm op zijn plek. */
+  zetNeer: (deel: THREE.Object3D, plek: Tegelplek) => void;
   /** Een tegel in beeld kreeg betere kleuren; zijn vorm staat in meters rond het station. */
   bijNieuweVorm: (deel: THREE.Mesh) => void;
   rekenaar?: Pandrekenaar;
@@ -43,7 +54,7 @@ interface Opzet {
  * Kleedt elke tegel aan voordat die in beeld komt, dus niemand ziet kale gebouwen. Op de luchtfoto en de kaart wachten
  * we niet: tot die er zijn, staan er geschatte kleuren.
  */
-export function maakAankleder({ wereldNaarStation, straathoogte, bijNieuweVorm, rekenaar = maakPandrekenaar() }: Opzet) {
+export function maakAankleder({ wereldNaarStation, zetNeer, bijNieuweVorm, rekenaar = maakPandrekenaar() }: Opzet) {
   rekenaar.zetBuurt({ kenmerken: BEKENDE_PANDEN });
   let plek = 0;
   let wachtOpKleur = false;
@@ -53,13 +64,12 @@ export function maakAankleder({ wereldNaarStation, straathoogte, bijNieuweVorm, 
     const { deel, kaal, opBol, ouder } = geval;
     const naarStation = wereldNaarStation().clone();
     const tegel = leesTegel({ geometry: kaal, userData: deel.userData }, new THREE.Matrix4().multiplyMatrices(naarStation, opBol));
-    if (tegel) tegel.straat = straathoogte?.(tegel) ?? undefined;
-    const uit = tegel && await rekenaar.verwerk(tegel);
-    if (!uit) return false;
+    const midden = tegel && middenVan(tegel);
+    const uit = tegel && await rekenaar.verwerk({ ...tegel, opStraat: true });
+    if (!uit || !midden) return false;
     if (deel.geometry === kaal) deel.geometry = maakVormVan(uit);
     else zetVormOver(maakVormVan(uit), deel.geometry);
-    deel.matrixAutoUpdate = false;
-    deel.matrix.multiplyMatrices(naarStation, ouder).invert();
+    zetNeer(deel, { naarStation, ouder, midden });
     return true;
   }
 
@@ -86,7 +96,7 @@ export function maakAankleder({ wereldNaarStation, straathoogte, bijNieuweVorm, 
       const deze = ++plek;
       const nogNodig = () => deze === plek;
       wachtOpKleur = true;
-      rekenaar.zetBuurt({ kaart: [], foto: null });
+      rekenaar.zetBuurt({ kaart: [], foto: null, doorgangen: doorgangenRond(midden) });
       void Promise.all([haalFoto(foto, maat, nogNodig), haalKaart(midden, nogNodig)]).then(() => {
         if (!nogNodig()) return;
         wachtOpKleur = false;

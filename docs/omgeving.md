@@ -46,7 +46,7 @@ const grond = maakGrond(midden, trapgaten, vraagBeeld);          // wacht tot gr
 const straat = maakBuitengrond({
   grond, midden, vraagBeeld, begin: [x, z],
   kaart: [...wegdelen, ...terrein],                               // zoals /api/wegdelen en /api/terrein ze geven
-  openingen: [...trapgaten, randVanStationsvloer],                // elke vorm mag, in meters rond het midden
+  openingen: [...station.gaten, ...station.vervangt],             // elke vorm mag, ook over elkaar heen
 });
 scene.add(grond.groep, straat.groep);
 straat.volg([x, z]);                                              // elk beeld; rekent pas opnieuw na 25 meter

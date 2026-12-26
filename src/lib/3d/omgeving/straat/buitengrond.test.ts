@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { describe, expect, test, vi } from 'vitest';
+import type { Punt } from '../../spoor/spoorpad';
 import { maakTerugprojectie } from '../../spoor/wereld';
 import { maakBuitengrond } from './buitengrond';
-import { leesKaart, type Kaartstuk } from './leesKaart';
+import { leesKaart, type Kaartstuk } from './kaart/leesKaart';
+import { maakOndergrond } from './ondergrond';
 import { maakStraatrekenaar } from './rekenaar';
 
 const DELFT = { lat: 52.0067, lng: 4.3564 };
@@ -99,4 +101,20 @@ test('de foto ligt onder het water als dat er is, en anders vlak onder de straat
   };
   expect(hoogte([WEG, GRACHT])).toBeLessThan(-1.1);
   expect(hoogte([WEG])).toBeCloseTo(-0.13, 6);
+});
+
+test('de ondergrond is open waar je naar beneden kunt, ook als twee openingen over elkaar liggen', () => {
+  const trap: Punt[] = [[2, 2], [8, 2], [8, 12], [2, 12]];
+  // De eigen vloer van het station ligt om de trap heen en is niet bol.
+  const vloer: Punt[] = [[0, 0], [30, 0], [30, 10], [12, 10], [12, 30], [0, 30]];
+  const vlak = maakOndergrond(new THREE.Texture(), true, [trap, vloer, [[100, 100], [110, 100], [110, 130], [100, 130]]]);
+  const straal = new THREE.Raycaster();
+  vlak.updateMatrixWorld();
+  const geraakt = (x: number, z: number) => {
+    straal.set(new THREE.Vector3(x, 50, z), new THREE.Vector3(0, -1, 0));
+    return straal.intersectObject(vlak).length;
+  };
+  // Van boven gezien, dus het vlak kijkt ook echt omhoog.
+  expect([geraakt(5, 5), geraakt(20, 5), geraakt(5, 25), geraakt(105, 115)]).toEqual([0, 0, 0, 0]);
+  expect([geraakt(20.3, 17.1), geraakt(-5.7, 5.2), geraakt(105.3, 141.9), geraakt(400, -390)]).toEqual([1, 1, 1, 1]);
 });

@@ -1,9 +1,9 @@
 import type { Coordinaat } from '@/services/ov/types';
 import { oppervlak } from '@/lib/wegen/grenzen';
-import type { Punt } from '../../spoor/spoorpad';
-import { maakProjectie } from '../../spoor/wereld';
+import type { Punt } from '../../../spoor/spoorpad';
+import { maakProjectie } from '../../../spoor/wereld';
 import { grondsoort, type Kaartkenmerken } from './grondsoort';
-import type { Gronddeel } from './typen';
+import type { Gronddeel } from '../typen';
 import { ligtOp } from './zoekGrond';
 
 /** Stuk grond zoals `/api/wegdelen` en `/api/terrein` het geven. */

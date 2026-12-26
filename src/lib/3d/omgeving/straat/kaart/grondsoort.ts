@@ -1,5 +1,5 @@
-import type { Vloersteen } from '../../materiaal/soorten';
-import type { Peil } from './typen';
+import type { Vloersteen } from '../../../materiaal/soorten';
+import type { Peil } from '../typen';
 
 /** Kenmerken zoals de kaart ze noemt; wat ontbreekt is onbekend. */
 export interface Kaartkenmerken {

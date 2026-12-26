@@ -1,4 +1,5 @@
 import type { Terreindeel } from '../../../wegen/grond';
+import type { Werk } from '../../navigatie';
 import type { Punt } from '../../spoor/spoorpad';
 import { maakRaster, vulVlak } from '../../spoor/vulVlak';
 import { ligtIn, type Projectie } from '../../spoor/wereld';
@@ -11,15 +12,19 @@ const HOOG_M = 9;
 /** Rechthoek in meters: links, boven, rechts en onder op de kaart. */
 export type Gebied = readonly [x1: number, z1: number, x2: number, z2: number];
 
-/** Waar gebouwen op de kaart staan, zodat de camera op straat niet door een gevel gaat. `eigen` tekent het station zelf. */
-export function maakPanden(terrein: readonly Terreindeel[], naar: Projectie, eigen: readonly Punt[][], gebied: Gebied): Ruimte {
+/** Zoveel stukken kaart per hapje. */
+const HAP = 100;
+
+/** In hapjes: waar gebouwen op de kaart staan, zodat de camera op straat niet door een gevel gaat. `eigen` tekent het station zelf. */
+export function* werkPanden(terrein: readonly Terreindeel[], naar: Projectie, eigen: readonly Punt[][], gebied: Gebied): Werk<Ruimte> {
   const raster = maakRaster(gebied, CEL_M);
   const vol = new Uint8Array(Math.ceil((raster.breed * raster.hoog) / 8));
-  for (const { laag, functie, hoogte, randen } of terrein) {
+  for (const [n, { laag, functie, hoogte, randen }] of terrein.entries()) {
+    if (n % HAP === 0) yield;
     if (laag !== 'pand' || functie === 'overkapping' || hoogte !== 0) continue;
     vulVlak(randen.map((rand) => rand.map(([lat, lng]) => naar([lat, lng]))), raster, (i, k) => {
-      const n = k * raster.breed + i;
-      vol[n >> 3]! |= 1 << (n & 7);
+      const bit = k * raster.breed + i;
+      vol[bit >> 3]! |= 1 << (bit & 7);
     });
   }
   return {

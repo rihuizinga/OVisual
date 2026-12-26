@@ -126,3 +126,20 @@ it('knipt een lange stoep ver van het station in tegels waar je zonder kier over
   expect(plek.x).toBeGreaterThan(409);
   expect(navigatie.route(straat(200, 0), straat(303, 80))).not.toBeNull();
 });
+
+it('laat je over een bolle brug lopen op de hoogte van het dek, en sluit aan beide kanten aan', () => {
+  // De brug is veertig meter lang en in het midden een halve meter hoger; hij gaat over het water in het westen.
+  const bolling = (x: number) => (x > -60 && x < -20 ? 0.5 * (1 - ((x + 40) / 20) ** 2) : 0);
+  const delen = [...wegdelen, weg('voetpad', -61, 4, -19.9, 8, 1), weg('voetpad', -80, -30, -60, 30)];
+  const navigatie = maakNavigatie({ vloeren: straatVloeren({ ...kaart, wegdelen: delen, bolling }) });
+  expect(navigatie.route(straat(-10, 0), straat(-70, 0))).not.toBeNull();
+  let plek = straat(-10, 6);
+  let hoogst = 0;
+  for (let i = 0; i < 400 && plek.x > -70; i++) {
+    plek = navigatie.stap(plek, -0.2, 0);
+    hoogst = Math.max(hoogst, plek.y);
+    expect(plek.y).toBeCloseTo(bolling(plek.x), 5);
+  }
+  expect(plek.x).toBeLessThan(-69);
+  expect(hoogst).toBeGreaterThan(0.49);
+});

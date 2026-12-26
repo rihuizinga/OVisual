@@ -1,12 +1,12 @@
 import type { Plattegrond } from '@/services/ov/types';
 import type { Grond } from '../../../wegen/grond';
-import { straatVloeren, voegRustigToe, type RustigeNavigatie } from '../../navigatie';
+import { voegRustigToe, werkStraatVloeren, type RustigeNavigatie, type Werk } from '../../navigatie';
 import type { Punt } from '../../spoor/spoorpad';
 import { maakProjectie } from '../../spoor/wereld';
 import type { Speler } from '../speler';
 import type { Hindernis, Plaats, Vloer } from '../typen';
 import { dichtstbij, zoekLandingRustig } from './landing';
-import { maakPanden, type Gebied } from './panden';
+import { werkPanden, type Gebied } from './panden';
 import { OPEN_LUCHT, type Ruimte } from './ruimte';
 import { maakStad, type Stad } from './stad';
 
@@ -103,9 +103,24 @@ function gebiedVan(terrein: Grond['terrein'], naar: ReturnType<typeof maakProjec
   return [x1, z1, x2, z2];
 }
 
+/** In hapjes: wat er op de kaart aan straat en gebouwen ligt. */
+function* leesKaart({ plattegrond, openingen, vervangt }: Opzet, { wegdelen, terrein }: Grond) {
+  const naar = maakProjectie(plattegrond.station);
+  const kaart = { wegdelen, terrein, plattegrond, naar, openingen, straal: STRAAT_M };
+  const vloeren = yield* werkStraatVloeren(kaart);
+  const gebied = gebiedVan(terrein, naar);
+  return { kaart, vloeren, gebied, huizen: yield* werkPanden(terrein, naar, vervangt, gebied) };
+}
+
+/** Werkt een beeld lang door. */
+function doe(werk: Werk<void>) {
+  const tot = performance.now() + WERK_MS;
+  while (performance.now() < tot) if (werk.next().done) return;
+}
+
 /** De straat rond een station: eerst smalle paden, en zodra de kaart er is echte stoepen, pleinen en oversteekplaatsen. */
 export function maakStraat(opzet: Opzet) {
-  const { plattegrond, navigatie, vervangt, openingen, binnen, begin } = opzet;
+  const { navigatie, binnen, begin } = opzet;
   const wissel = maakWissel(opzet);
   let { landingsplekken } = opzet;
   let panden: Ruimte = OPEN_LUCHT;
@@ -126,6 +141,18 @@ export function maakStraat(opzet: Opzet) {
     };
   }
 
+  /** Leest de kaart, en legt dan de straat neer. */
+  function* bereid(grond: Grond): Werk<void> {
+    const { kaart, vloeren, gebied, huizen } = yield* leesKaart(opzet, grond);
+    if (vloeren.length === 0) return void (stap = null);
+    panden = huizen;
+    stad = maakStad({ kaart, vloeren, navigatie, zoekWeg, begin, gebied });
+    const toevoeging = voegRustigToe(navigatie, vloeren);
+    stap = () => {
+      if (toevoeging.werk(WERK_MS)) [ligt, stap] = [true, zoekLanding()];
+    };
+  }
+
   return {
     /** Gebouwen langs de straat. */
     dicht: (x: number, y: number, z: number) => panden.dicht(x, y, z),
@@ -135,20 +162,10 @@ export function maakStraat(opzet: Opzet) {
     /** Staat deze plek op de kaart, en ben je aan de rand ervan? Daarna houdt de straat op. */
     kent: (plek: Plaats) => (ligt && stad?.kent(plek)) || false,
     bijRand: (plek: Plaats) => stad?.bijRand(plek) ?? false,
-    leg({ wegdelen, terrein }: Grond) {
+    leg(grond: Grond) {
       if (stap) return;
-      const naar = maakProjectie(plattegrond.station);
-      const kaart = { wegdelen, terrein, plattegrond, naar, openingen, straal: STRAAT_M };
-      const vloeren = straatVloeren(kaart);
-      if (vloeren.length === 0) return;
-      const gebied = gebiedVan(terrein, naar);
-      panden = maakPanden(terrein, naar, vervangt, gebied);
-      stad = maakStad({ kaart, vloeren, navigatie, zoekWeg, begin, gebied });
-      const toevoeging = voegRustigToe(navigatie, vloeren);
-      stap = () => {
-        if (!toevoeging.werk(WERK_MS)) return;
-        [ligt, stap] = [true, zoekLanding()];
-      };
+      const werk = bereid(grond);
+      stap = () => doe(werk);
     },
     /** Bomen, lantaarns en bankjes; ze staan er pas als de straat ligt. */
     zetSpullen: (nieuw: readonly Hindernis[]) => void (spullen = nieuw),

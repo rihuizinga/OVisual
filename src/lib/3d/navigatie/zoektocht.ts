@@ -16,6 +16,8 @@ export type Schatting = (punt: Looppunt) => number;
 /** Zo begint de naam van een vloer waar auto's of fietsen rijden: daar loopt een route alleen als het niet anders kan. */
 export const RIJBAAN = 'rijbaan:';
 const RIJBAAN_FACTOR = 6;
+/** Een draaideur loopt met je mee; wie geen trap kan nemen, gaat liever door de gewone deur ernaast. */
+export const isDraaideur = ({ vloer: { id } }: Vloerdeel): boolean => id.startsWith('draaideur:');
 export const isRijbaan = ({ vloer: { id } }: Vloerdeel): boolean => id.startsWith(RIJBAAN);
 
 const FACTOREN: Partial<Record<Vloersoort, number>> = { trap: TRAP_FACTOR, roltrap: ROLTRAP_FACTOR };

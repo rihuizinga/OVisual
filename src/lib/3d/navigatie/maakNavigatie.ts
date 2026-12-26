@@ -40,14 +40,14 @@ export function maakNavigatie(deel: Parameters<Navigatie['voegToe']>[0] = { vloe
     const alleenStraat = hindernissen.length === 0 && vloeren.every(({ soort, open }) => soort === 'straat' && !open);
     stand[alleenStraat ? 'erbij' : 'anders']++;
     const inTrein = vloeren.some(({ soort }) => soort === 'trein');
-    const weghalen = [
+    const weghalen = cellen.bundel(() => [
       ...vloeren.map((vloer) => cellen.voegVloerToe(vloer, inTrein)),
       ...hindernissen.map(cellen.voegHindernisToe),
       treden.voegToe(vloeren),
-    ];
+    ]);
     return () => {
       stand.anders++;
-      for (const haalWeg of weghalen.splice(0)) haalWeg();
+      cellen.bundel(() => weghalen.splice(0).forEach((haalWeg) => haalWeg()));
     };
   };
   voegToe(deel);

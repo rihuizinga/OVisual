@@ -5,7 +5,9 @@ import { isDoorgang, isTrap, MAX_STAP_M } from './staan';
 import { sleutel, vakVan } from './vakken';
 import type { Werk } from './werk';
 import { poortmaat, tegenPoort, voorbij } from './vloeren/poort';
-import { isOpen, isRijbaan, maakZoektocht, vloerfactor, type Deurvraag, type Plekvraag, type Schatting, type Zoekwijze } from './zoektocht';
+import {
+  isDraaideur, isOpen, isRijbaan, maakZoektocht, vloerfactor, type Deurvraag, type Plekvraag, type Schatting, type Zoekwijze,
+} from './zoektocht';
 import type { Etappe, Kosten, maakVloergraaf } from './vloergraaf';
 
 /** Zo dicht bij begin, eind of een open deur mag je op de perronrand komen. */
@@ -220,7 +222,7 @@ export function maakRoutezoeker(punten: Looppunten, { zoekVloeren, verdeel }: Vl
       const dicht = !isDoorgang(deel, metKaart);
       if (dicht && deel.vloer.poort) dichtePoort = true;
       if (dicht || (zonderLiften && deel.vloer.soort === 'lift')) return Infinity;
-      if (!zonderTrappen || !isTrap(deel)) return vloerfactor(deel);
+      if (!zonderTrappen || (!isTrap(deel) && !isDraaideur(deel))) return vloerfactor(deel);
       return deel === hier?.deel ? VAN_TRAP_AF_FACTOR : Infinity;
     };
     const mag = (deel: Vloerdeel) => kosten(deel) < Infinity;

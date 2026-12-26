@@ -176,7 +176,7 @@ export function gordijn(bouw: Bouwsel, tot: number, { fijn = true, deel = 0, vak
     // De rand ligt tegen het gezicht aan; zo is het haar en geen kap.
     const huid = y > -0.09 ? tast(SCHEDELVELD, [0, p[1], as(y)], [p[0] / r, 0, (p[2] - as(y)) / r], 0.2) : r - 0.02;
     const vol = r + krul + slag + strook;
-    const straal = kant < 0.5 ? huid - 0.006 : meng(Math.min(huid + 0.005, vol), vol, glij(0.8, 5, kant));
+    const straal = kant < 0.5 ? huid - 0.006 : meng(Math.min(huid + 0.005, vol), vol, glij(0.8, 8, kant));
     const k = Math.max(0.05, straal / r) * (v > 0.97 ? 0.62 : 1);
     const punten = v > 0.97 ? 0 : 0.01 * Math.sin(h * 19) * glij(tot + 0.03, tot, p[1]);
     return [p[0] * k, p[1] - punten, as(y) + (p[2] - as(y)) * k];

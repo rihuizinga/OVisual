@@ -1,11 +1,14 @@
 import * as THREE from 'three';
 import type { Drager } from './beweging/beweger';
+import { NS_GEEL } from '../merken/ns';
 import { maakMasker } from './onderdelen';
 import { PATRONEN } from './tekening/stoffen';
 import { BLAD } from './tekening/bladen';
 import type { Uiterlijk } from './uiterlijk';
 import { STOF } from './vorm/stof';
 
+/** Gele biezen op het uniform. */
+const ACCENT = NS_GEEL;
 const kleur = new THREE.Color();
 const WIT = 0.7;
 
@@ -22,7 +25,7 @@ const HOOFDMAAT: Record<Uiterlijk['lijf']['leeftijd'], number> = { kind: 1.26, t
 /** Kruin in de rusthouding: van de nek tot boven op het hoofd. */
 const [NEK, KRUIN] = [1.575, 0.206];
 
-export function maakDrager({ lijf, accessoires: a }: Uiterlijk): Drager {
+export function maakDrager({ lijf, kleding: k, accessoires: a }: Uiterlijk): Drager {
   const hoofd = HOOFDMAAT[lijf.leeftijd];
   return {
     hoofd,
@@ -31,6 +34,7 @@ export function maakDrager({ lijf, accessoires: a }: Uiterlijk): Drager {
     koffer: a.koffer !== null,
     stok: a.stok,
     inHand: a.inHand,
+    fluit: k.jas.soort === 'uniform',
   };
 }
 
@@ -59,7 +63,7 @@ function kleuren({ gezicht, haar, kleding: k, accessoires: a }: Uiterlijk): [sto
     [STOF.schoen, k.schoenen.kleur, leer],
     [STOF.zool, k.schoenen.soort === 'sneakers' ? '#dcd7cb' : '#17161a', 0.8],
     [STOF.hoed, a.hoed.kleur, a.hoed.soort === 'helm' ? 0.3 : 0.92],
-    [STOF.sjaal, a.sjaal ?? '#000000', 0.95],
+    [STOF.sjaal, a.sjaal ?? a.das.kleur, 0.95],
     [STOF.tas, a.tas.kleur, 0.72],
     [STOF.bril, '#1b191c', 0.25],
     [STOF.metaal, '#b9bdc4', 0.28],
@@ -69,10 +73,15 @@ function kleuren({ gezicht, haar, kleding: k, accessoires: a }: Uiterlijk): [sto
     [STOF.beker, '#e9dfcf', 0.7],
     [STOF.hout, '#6b4426', 0.45],
     [STOF.donker, '#232127', 0.5],
-    [STOF.band, k.boven.kleur, 0.7],
+    [STOF.merk, ACCENT, 0.7],
+    [STOF.merkje, k.jas.kleur, 0.84],
+    [STOF.band, k.jas.soort === 'uniform' ? ACCENT : k.boven.kleur, 0.6],
   ];
 }
 
+/** Een overhemd onder een nette jas zit in de broek. */
+const ingestopt = ({ boven, jas }: Uiterlijk['kleding']) =>
+  boven.soort === 'overhemd' && (jas.soort === 'mantel' || jas.soort === 'blazer' || jas.soort === 'uniform');
 const inLaars = ({ schoenen, onder }: Uiterlijk['kleding']) => schoenen.soort === 'laarzen' && onder.soort !== 'wijd';
 
 const STOPPELS: Record<Uiterlijk['haar']['baard'], number> = { geen: 0, stoppels: 0.6, snor: 0.35, kort: 0.75, vol: 0.9 };
@@ -115,7 +124,7 @@ export function schrijfUiterlijk(getallen: Float32Array, i: number, u: Uiterlijk
   zet(
     BLAD.overig,
     maakMasker(u) | extraMasker,
-    (u.kleding.jas.soort === 'geen' ? 0 : 1) + (inLaars(u.kleding) ? 2 : 0),
+    (u.kleding.jas.soort === 'geen' ? 0 : 1) + (inLaars(u.kleding) ? 2 : 0) + (ingestopt(u.kleding) ? 4 : 0),
     STOPPELS[u.haar.baard],
     1 - vrouwelijk,
   );

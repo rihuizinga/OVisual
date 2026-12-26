@@ -20,8 +20,10 @@ export const POSE = {
   kantel: 41,
   til: 42,
   wapper: 43,
+  /** Bolle wangen, met getuite lippen. */
+  wangen: 44,
 } as const;
-export const POSE_MAAT = 44;
+export const POSE_MAAT = 45;
 
 /** Plek binnen een arm. Positief is naar voren, naar buiten, of buigen. */
 export const ARM = { heffen: 0, zij: 1, draai: 2, elleboog: 3, onderarm: 4, pols: 5, polsZij: 6, vingers: 7 } as const;

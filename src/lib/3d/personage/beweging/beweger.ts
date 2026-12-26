@@ -1,6 +1,7 @@
 import type { Gebaar, Houding } from '../../wereld/typen';
 import { AANTAL_BOTTEN, BOT } from '../vorm/skelet';
-import { BOTMAAT, reikMetHand, schrijfBotten, zetBotten, zetVoorwerp } from './botten';
+import { reikMetHand, schrijfBotten, zetBotten, zetFluit, zetVoorwerp } from './botten';
+import { BOTMAAT } from './gewrichten';
 import { schrede, zetGang } from './gang';
 import { GEBAREN } from './gebaren';
 import { knipper, MIMIEK, spraak } from './mimiek';
@@ -23,6 +24,8 @@ export interface Drager {
   oud: boolean;
   koffer: boolean;
   stok: boolean;
+  /** Heeft een fluit aan een koord, zoals een conducteur. */
+  fluit?: boolean;
   inHand: 'niets' | 'telefoon' | 'koffie';
 }
 
@@ -42,6 +45,10 @@ function maakToestand(eigen: number) {
     tijd: eigen * 60,
     fase: eigen,
     nieuw: true,
+    gebaar: 'staan' as Gebaar,
+    /** Seconden sinds dit gebaar begon. */
+    sinds: 0,
+    fluit: 0,
     loop: 0,
     zit: 0,
     vlieg: 0,
@@ -84,6 +91,11 @@ function volg(s: Toestand, h: Personagehouding, sec: number, schaal: number) {
   s.blik += ((h.blik ?? 0) - s.blik) * (s.nieuw ? 1 : 1 - Math.exp(-sec * 6));
   s.fase = (s.fase + (loopt || s.loop > 0 ? (s.snelheid / schrede(s.snelheid)) * sec : s.om * sec * 1.5)) % 1;
   s.tijd += sec;
+  s.sinds = s.gebaar === h.gebaar ? s.sinds + sec : 0;
+  s.gebaar = h.gebaar;
+  // Tijdens het vertreksein ligt de fluit al klaar bij de mond, zodat hij meteen klinkt.
+  const fluit = (h.gebaar === 'fluiten' && s.sinds < 1.8) || (h.gebaar === 'zwaaien' && s.sinds > 0.8);
+  s.fluit = Math.min(1, Math.max(0, s.fluit + (fluit ? sec : -sec) * 2.2));
   [s.x, s.y, s.z, s.hoek, s.nieuw] = [h.x, h.y, h.z, h.hoek, false];
 }
 
@@ -118,7 +130,7 @@ function zetLagen(s: Toestand, drager: Drager) {
     s.lagen[nr] = Math.max(s.lagen[nr]!, vrij);
   }
   for (let i = 0; i < s.lagen.length; i++) {
-    if (s.lagen[i]! > 0) GEBAREN[LAGEN[i]!]!(pose, zacht(s.lagen[i]!), s.tijd, s.eigen);
+    if (s.lagen[i]! > 0) GEBAREN[LAGEN[i]!]!(pose, zacht(s.lagen[i]!), s.tijd, s.eigen, s.sinds, drager.fluit === true);
   }
   adem(pose, s.tijd, s.eigen, 1 + s.loop * s.snelheid * 0.4);
   // Leunt in de bocht, en kijkt met eerst de ogen, dan het hoofd, dan het lijf.
@@ -133,7 +145,8 @@ function zetLagen(s: Toestand, drager: Drager) {
 
 function zetBagage(s: Toestand, drager: Drager) {
   const w = 1 - s.vlieg;
-  if (drager.koffer) {
+  if (drager.fluit) zetFluit(pose, s.fluit);
+  else if (drager.koffer) {
     const kantel = 0.6 * zacht(s.loop);
     const [hy, hz] = [0.93 * Math.cos(kantel), 0.05 + 0.26 * zacht(s.loop)];
     const opzij = -0.3 - 0.08 * s.zit;
@@ -162,6 +175,7 @@ function zetGezicht(s: Toestand, h: Personagehouding, uit: Float32Array, begin: 
   uit[begin + 5] = Math.min(1, Math.max(-1, ((h.blik ?? 0) - s.blik) * 1.6 + zoek * (1 - s.lagen[0]!)));
   uit[begin + 6] = -s.lagen[VASTHOUDEN.telefoon]! * 0.9;
   uit[begin + 7] = pose[POSE.wapper]!;
+  uit[begin + 8] = pose[POSE.wangen]!;
 }
 
 /** Onthoudt per persoon waar die mee bezig is en maakt er elk beeld een skelet van. `eigen` (0 tot 1) houdt mensen uit de maat. */

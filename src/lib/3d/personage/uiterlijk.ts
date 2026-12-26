@@ -18,10 +18,11 @@ export const HAARSOORTEN = [
 ] as const;
 export const BAARDEN = ['geen', 'stoppels', 'snor', 'kort', 'vol'] as const;
 export const BOVENSOORTEN = ['shirt', 'overhemd', 'trui', 'coltrui', 'hoodie', 'jurk'] as const;
-export const JASSOORTEN = ['geen', 'jack', 'winterjas', 'mantel', 'blazer', 'hesje'] as const;
+export const JASSOORTEN = ['geen', 'jack', 'winterjas', 'mantel', 'blazer', 'hesje', 'uniform'] as const;
 export const ONDERSOORTEN = ['jeans', 'recht', 'wijd', 'kort', 'rok', 'langerok'] as const;
 export const SCHOENSOORTEN = ['sneakers', 'nette', 'laarzen', 'enkellaarsjes'] as const;
-export const HOEDEN = ['geen', 'muts', 'pet', 'hoed', 'kerstmuts', 'helm'] as const;
+export const HOEDEN = ['geen', 'muts', 'pet', 'hoed', 'kerstmuts', 'helm', 'dienstpet'] as const;
+export const DASSEN = ['geen', 'stropdas', 'sjaaltje'] as const;
 export const BRILLEN = ['geen', 'rond', 'recht'] as const;
 export const TASSEN = ['geen', 'rugzak', 'schoudertas'] as const;
 export const INHAND = ['niets', 'telefoon', 'koffie'] as const;
@@ -58,6 +59,7 @@ export interface Uiterlijk {
     tas: Stuk<Uit<typeof TASSEN>>;
     /** Kleur van de sjaal, of geen sjaal. */
     sjaal: string | null;
+    das: Stuk<Uit<typeof DASSEN>>;
     koptelefoon: boolean;
     /** Kleur van de rolkoffer, of geen koffer. */
     koffer: string | null;
@@ -82,6 +84,7 @@ export const STANDAARD: Uiterlijk = {
     bril: 'geen',
     tas: { soort: 'rugzak', kleur: '#d99a2b' },
     sjaal: null,
+    das: { soort: 'geen', kleur: '#d99a2b' },
     koptelefoon: false,
     koffer: null,
     stok: false,
@@ -116,12 +119,13 @@ function leesKleding(waarde: unknown): Uiterlijk['kleding'] {
 
 function leesAccessoires(waarde: unknown): Uiterlijk['accessoires'] {
   const a = los(waarde);
-  const [hoed, tas] = [los(a.hoed), los(a.tas)];
+  const [hoed, tas, das] = [los(a.hoed), los(a.tas), los(a.das)];
   return {
     hoed: { soort: uit(HOEDEN, hoed.soort, 'geen'), kleur: kleur(hoed.kleur, STANDAARD.accessoires.hoed.kleur) },
     bril: uit(BRILLEN, a.bril, 'geen'),
     tas: { soort: uit(TASSEN, tas.soort, 'geen'), kleur: kleur(tas.kleur, STANDAARD.accessoires.tas.kleur) },
     sjaal: kleurOfNiets(a.sjaal),
+    das: { soort: uit(DASSEN, das.soort, 'geen'), kleur: kleur(das.kleur, STANDAARD.accessoires.das.kleur) },
     koptelefoon: a.koptelefoon === true,
     koffer: kleurOfNiets(a.koffer),
     stok: a.stok === true,

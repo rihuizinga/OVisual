@@ -109,6 +109,7 @@ export function kiesAccessoires(toeval: Toeval, lijf: Lijf, { koud }: Weer, pale
     bril: weeg(toeval, { geen: oud ? 40 : 74, rond: 13, recht: 13 }),
     tas: { soort: tas, kleur: opvallend() },
     sjaal: toeval() < (koud ? 0.4 : 0.12) ? opvallend() : null,
+    das: { soort: 'geen', kleur: '#d99a2b' },
     koptelefoon: !oud && !kind && hoed === 'geen' && toeval() < 0.1,
     koffer: koffer ? opvallend() : null,
     stok: oud && !koffer && toeval() < 0.35,

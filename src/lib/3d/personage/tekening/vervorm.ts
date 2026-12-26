@@ -1,7 +1,23 @@
 import { HOOFD } from '../vorm/hoofd';
 import { BOT } from '../vorm/skelet';
-import { STOF } from '../vorm/stof';
+import { DEEL, STOF } from '../vorm/stof';
 import { BLAD, BOTBLAD } from './bladen';
+
+/** Wat over iets anders heen gaat, tekent iets dichterbij: zo prikt er nooit een trui door een jas. */
+const STAPEL: readonly (readonly [stoffen: readonly number[], hoog: number])[] = [
+  [[STOF.huid, STOF.hoofd, STOF.kous], 0],
+  [[STOF.schoen, STOF.zool, STOF.haar, STOF.kroes, STOF.baard, STOF.bril], 0.4],
+  [[STOF.broek, STOF.rok, STOF.onderbeen], 1],
+  [[STOF.boven], 2],
+  [[STOF.hoed], 2.3],
+  [[STOF.kraag], 2.6],
+  [[STOF.jas], 3.4],
+  [[STOF.tas, STOF.sjaal], 4.6],
+];
+const LAAG = STAPEL.reduce(
+  (rest, [stoffen, hoog]) => `(${stoffen.map((s) => `vStof == ${s}`).join(' || ')}) ? ${hoog.toFixed(1)} : ${rest}`,
+  '4.0',
+);
 
 const y0 = HOOFD[1].toFixed(4);
 
@@ -22,6 +38,7 @@ varying vec2 vDraad;
 varying float vOpen;
 vec3 mensPlek;
 vec3 mensRichting;
+float mensLaag;
 
 vec4 blad(int kolom, int nr) { return texelFetch(uBlad, ivec2(kolom, nr), 0); }
 
@@ -54,6 +71,9 @@ vec3 gezichtsvorm(vec3 p, int nr, vec4 mimiek) {
   float bol = exp(-pow((abs(p.x) - 0.042) / 0.02, 2.0) - pow((y + 0.032) / 0.018, 2.0)) * smoothstep(-0.04, -0.07, p.z);
   p.z -= bol * max(0.0, mimiek.z) * 0.005;
   p.y += bol * max(0.0, mimiek.z) * 0.004;
+  float wangen = texelFetch(uBotten, ivec2(${BOTBLAD.blaas}, nr), 0).x;
+  float zak = exp(-pow((abs(p.x) - 0.043) / 0.02, 2.0) - pow((y + 0.06) / 0.022, 2.0)) * smoothstep(0.0, -0.04, p.z);
+  p += vec3(sign(p.x) * 0.0085, 0.0, -0.006) * zak * wangen;
   return p;
 }
 
@@ -64,6 +84,7 @@ void vervormMens(bool schaduw) {
   vRust = position;
   vDraad = uv;
   vOpen = soort.z;
+  mensLaag = ${LAAG};
   int masker = int(blad(${BLAD.overig}, nr).x + 0.5);
   int deel = int(soort.y + 0.5);
   bool weg = deel > 0 && ((masker >> deel) & 1) == 0;
@@ -75,15 +96,25 @@ void vervormMens(bool schaduw) {
   vec4 vorm = blad(${BLAD.lijf}, nr);
   vec4 mimiek = texelFetch(uBotten, ivec2(${BOTBLAD.mimiek}, nr), 0);
   vec4 doen = texelFetch(uBotten, ivec2(${BOTBLAD.doen}, nr), 0);
-  vec3 p = position + normal * (rek.x * vorm.x + rek.y * vorm.y + rek.z * vorm.z + rek.w * vorm.w);
+  vec3 buiten = soort.w < -1.5 ? vec3(0.0, 0.0, -1.0) : normal;
+  vec3 p = position + buiten * (rek.x * vorm.x + rek.y * vorm.y + rek.z * vorm.z + rek.w * vorm.w);
   // Onder een jas zit de trui strakker, en een broek past in de laarzen.
   int onder = int(blad(${BLAD.overig}, nr).y + 0.5);
-  if (vStof == ${STOF.broek} && onder >= 2) p -= normal * 0.02 * smoothstep(0.37, 0.33, p.y);
-  if (vStof == ${STOF.boven} && (onder & 1) == 1) p -= normal * 0.0065 * (smoothstep(1.43, 1.38, p.y) + 1.3 * smoothstep(1.0, 0.9, p.y));
-  if (vStof == ${STOF.hoed} && p.y < 1.5 && (onder & 1) == 1) p -= normal * 0.035 * smoothstep(1.5, 1.45, p.y);
+  if (vStof == ${STOF.broek} && (onder & 2) == 2) p -= normal * 0.02 * smoothstep(0.37, 0.33, p.y);
+  bool ingestopt = (onder & 4) == 4;
+  bool rok = ((masker >> ${DEEL.rok}) & 1) == 1;
+  if (vStof == ${STOF.broek} && !ingestopt && !rok) p.xz *= 1.0 - 0.1 * smoothstep(0.87, 0.94, p.y);
+  if (vStof == ${STOF.boven} && (onder & 1) == 1) p -= normal * 0.0065 * smoothstep(1.43, 1.38, p.y);
+  // De onderkant schuift naar binnen, ook de omgeslagen zoom.
+  float smal = 0.12 * smoothstep(1.02, 0.94, p.y) + (ingestopt ? 0.25 * smoothstep(0.96, 0.92, p.y) : 0.0);
+  if (vStof == ${STOF.boven} && (onder & 1) == 1) p.xz *= 1.0 - smal;
+  if (vStof == ${STOF.hoed} && p.y < 1.5 && (onder & 1) == 1) p -= normal * 0.05 * smoothstep(1.52, 1.45, p.y);
   if (bot.x == ${BOT.hoofd}.0 && gewicht.x > 0.5) p = gezichtsvorm(p, nr, mimiek);
   float golf = uTijd * 14.0 + float(nr) * 2.1;
-  p += (normal * sin(golf + p.y * 17.0 + p.x * 9.0) * 0.022 + vec3(0.0, 0.0, sin(golf * 0.7 + p.y * 9.0) * 0.02)) * soort.w * doen.w;
+  vec3 bolling = normal * sin(golf + p.y * 17.0 + p.x * 9.0) * 0.022;
+  p += (bolling + vec3(0.0, 0.0, sin(golf * 0.7 + p.y * 9.0) * 0.02)) * max(0.0, soort.w) * doen.w;
+  // Een band over de schouder ligt zonder jas dichter op het lijf.
+  if (soort.w < 0.0 && soort.w > -1.5 && (onder & 1) == 0) p -= normal * 0.021;
   vec4 a = vec4(0.0), b = vec4(0.0), c = vec4(0.0);
   draaiMee(bot.x, gewicht.x, nr, a, b, c);
   draaiMee(bot.y, gewicht.y, nr, a, b, c);

@@ -1,16 +1,16 @@
 import { gordijn, KAPPEN, kap } from './haar';
 import { hoofddoek } from './hoofddoek';
-import { groveHoed } from '../kleding/hoofdtooi';
+import { dienstpet, groveHoed } from '../kleding/hoofdtooi';
 import { groveSchoen } from '../kleding/schoen';
-import { mouwen, romp, zuil, type Fijnheid, type Snit } from '../kleding/snit';
+import { mouwen, opStof, romp, zuil, type Fijnheid, type Snit } from '../kleding/snit';
 import { blok, groveKoffer } from '../kleding/spullen';
 import { Bouwsel } from './bouwsel';
 import { hoofd } from './hoofd';
 import { beenpunt, hals, hand } from './lijf';
-import { omhul } from './mantel';
-import { BOT, vast, weegBeen, weegPand } from './skelet';
+import { armkoker, omhul } from './mantel';
+import { BOT, vast, weegArm, weegBeen, weegPand, weegRomp } from './skelet';
 import { DEEL, STOF } from './stof';
-import { glij, type Veld } from './veld';
+import { glij, meng, type Veld } from './veld';
 
 const BUITEN: Snit = {
   dik: 0.02,
@@ -62,6 +62,25 @@ function bagage(bouw: Bouwsel) {
   groveKoffer(bouw, 6);
 }
 
+/** Gele banden, wit hemd en das: genoeg om de conducteur op dertig meter te herkennen. */
+function uniform(bouw: Bouwsel, veld: Veld) {
+  const deel = DEEL.uniform;
+  for (const [van, tot, dik] of [
+    [0.08, 0.125, 0.068],
+    [0.44, 0.49, 0.054],
+  ] as const) {
+    bouw.lap(
+      { kolommen: 6, rijen: 1, punt: armkoker(van, tot, () => dik) },
+      { stof: STOF.band, deel, weeg: weegArm, beide: true, groei: 0.7 },
+    );
+  }
+  const strook = (breed: number, los: number) => (u: number, v: number) =>
+    opStof(veld, (u - 0.5) * 2 * breed * (1 - v * 0.85), meng(1.42, 1.14, v), los);
+  bouw.lap({ kolommen: 2, rijen: 3, punt: strook(0.06, 0.006), plat: true }, { stof: STOF.boven, deel, weeg: weegRomp });
+  bouw.lap({ kolommen: 1, rijen: 3, punt: strook(0.02, 0.014), plat: true }, { stof: STOF.sjaal, deel, weeg: weegRomp });
+  dienstpet(bouw, [9, DEEL.dienstpet]);
+}
+
 /** Voor 18 tot 60 meter, en voor alle schaduwen: één vorm waarin iedereen zijn eigen onderdelen laat zien. */
 export function midden(): Bouwsel {
   const bouw = new Bouwsel();
@@ -70,11 +89,11 @@ export function midden(): Bouwsel {
   hals(bouw, 7, 2);
   hand(bouw, false);
   const veld = romp(bouw, BUITEN, STOF.jas, grof);
-  mouwen(bouw, { veld, wijd: 0.016 }, STOF.jas, { rond: 14, hoog: 9 });
+  mouwen(bouw, { wijd: 0.016 }, STOF.jas, { rond: 14, hoog: 9 });
   benen(bouw, 7, 7);
   groveSchoen(bouw);
-  klok(bouw, DEEL.pand, STOF.jas, 0.52, 0.045, [11, 4]);
-  klok(bouw, DEEL.rok, STOF.rok, 0.5, 0.085, [11, 4]);
+  klok(bouw, DEEL.pand, STOF.jas, 0.52, 0.045, [11, 3]);
+  klok(bouw, DEEL.rok, STOF.rok, 0.5, 0.085, [11, 3]);
   // Een kap van 12 bij 7 volgt nog net de haarlijn.
   kap(bouw, KAPPEN.kort, [12, 6], STOF.haar, DEEL.haarKort);
   kap(bouw, KAPPEN.afro, [11, 6], STOF.kroes, DEEL.haarBol);
@@ -90,6 +109,7 @@ export function midden(): Bouwsel {
   });
   hoofddoek(bouw, false, DEEL.hoofddoek);
   groveHoed(bouw, DEEL.muts);
+  uniform(bouw, veld);
   bagage(bouw);
   return bouw;
 }
@@ -98,8 +118,8 @@ export function midden(): Bouwsel {
 export function verweg(): Bouwsel {
   const bouw = new Bouwsel();
   hoofd(bouw, false, [7, 6]);
-  const veld = romp(bouw, { ...BUITEN, dik: 0.024 }, STOF.jas, { rond: 7, hoog: 5 });
-  mouwen(bouw, { veld, wijd: 0.018 }, STOF.jas, { rond: 9, hoog: 6 });
+  romp(bouw, { ...BUITEN, dik: 0.024 }, STOF.jas, { rond: 7, hoog: 5 });
+  mouwen(bouw, { wijd: 0.018 }, STOF.jas, { rond: 9, hoog: 6 });
   benen(bouw, 4, 4);
   blok(bouw, { midden: [0.09, 0.045, -0.06], maat: [0.045, 0.045, 0.13], rond: 0.03, stof: STOF.schoen, weeg: vast(BOT.voetR), fijn: 4 });
   blok(bouw, {

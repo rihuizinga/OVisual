@@ -1,8 +1,9 @@
 import type { Gebaar } from '../../wereld/typen';
+import { glij } from '../vorm/veld';
 import { naar, POSE, zetArm, type Pose } from './pose';
 
 /** Een gebaar legt zijn bewegingen over staan, lopen of zitten heen; `w` is hoe ver het al begonnen is. */
-type Beweging = (p: Pose, w: number, tijd: number, eigen: number) => void;
+type Beweging = (p: Pose, w: number, tijd: number, eigen: number, sinds: number, dienst: boolean) => void;
 
 const golf = (tijd: number, traag: number, eigen: number) => Math.sin(tijd / traag + eigen * 6.283);
 const puls = (x: number) => Math.max(0, x) ** 3;
@@ -30,7 +31,35 @@ const luisteren: Beweging = (p, w, tijd, eigen) => {
   p[POSE.rugBuig]! += w * -0.035;
 };
 
-const zwaaien: Beweging = (p, w, tijd, eigen) => {
+/** Vertreksein: de linkerarm recht omhoog, hand open, zodat de machinist het langs de trein ziet. */
+const seinen = (p: Pose, w: number, tijd: number) => {
+  const deint = 0.03 * Math.sin(tijd * 2.6);
+  zetArm(p, POSE.armL, w, 2.75 + deint, 0.05, 0.2, 0.16, 1.2, 0.05, 0.02);
+  p[POSE.schouders]! += w * 0.012;
+  p[POSE.rugRol]! += w * -0.05;
+  p[POSE.rugBuig]! += w * 0.03;
+};
+
+/** Wanneer de fluit klinkt, in seconden na het begin van het gebaar: lang en dan kort, gelijk met het geluid. */
+export const FLUITSTOTEN = [
+  [0, 0.95],
+  [1.12, 1.45],
+] as const;
+
+/** Blaast lang en kort, met de andere hand nog omhoog. De hand met de fluit gaat vanzelf naar de mond. */
+const fluiten: Beweging = (p, w, tijd, _eigen, sinds) => {
+  seinen(p, w * (1 - glij(1.7, 2.1, sinds)), tijd);
+  let blaast = 0;
+  for (const [van, tot] of FLUITSTOTEN) blaast = Math.max(blaast, glij(van - 0.1, van + 0.04, sinds) * glij(tot + 0.12, tot, sinds));
+  const hap = glij(-0.05, 0.1, sinds) * glij(0.3, 0.12, sinds);
+  p[POSE.wangen]! += w * blaast;
+  p[POSE.rugBuig]! += w * (0.05 * hap - 0.035 * blaast + 0.03);
+  p[POSE.schouders]! += w * (0.012 * hap + 0.006 * blaast);
+  p[POSE.hoofdKnik]! += w * (0.05 * hap - 0.03 * blaast);
+};
+
+const zwaaien: Beweging = (p, w, tijd, eigen, _sinds, dienst) => {
+  if (dienst) return seinen(p, w, tijd);
   const heen = Math.sin(tijd * 9 + eigen * 6);
   zetArm(p, POSE.armR, w, 0.35, 1.12, -1.25, 1.72 + 0.26 * heen, 0.1, 0.05, 0.08);
   naar(p, POSE.armR + 6, 0.22 * heen, w);
@@ -52,7 +81,15 @@ const koffie: Beweging = (p, w, tijd, eigen) => {
   p[POSE.hoofdKnik]! += w * 0.13 * slok;
 };
 
-const kijken: Beweging = (p, w, tijd, eigen) => {
+const kijken: Beweging = (p, w, tijd, eigen, sinds, dienst) => {
+  if (dienst) {
+    // Langs de hele trein: eerst links, dan rechts, telkens even stil.
+    const langs = Math.tanh(3.2 * Math.sin(sinds * 1.35 + 0.5));
+    p[POSE.hoofdDraai]! += w * 0.98 * langs;
+    p[POSE.rugDraai]! += w * 0.4 * langs;
+    p[POSE.rugBuig]! += w * -0.04;
+    return;
+  }
   const om = Math.tanh(2.2 * golf(tijd, 1.6, eigen));
   p[POSE.hoofdDraai]! += w * 0.55 * om;
   p[POSE.rugDraai]! += w * 0.22 * om;
@@ -71,4 +108,4 @@ const wachten: Beweging = (p, w, tijd, eigen) => {
   p[POSE.hoofdDraai]! += w * 0.45 * puls(golf(tijd, 2.1, eigen));
 };
 
-export const GEBAREN: Partial<Record<Gebaar, Beweging>> = { praten, luisteren, zwaaien, telefoon, koffie, kijken, wachten };
+export const GEBAREN: Partial<Record<Gebaar, Beweging>> = { praten, luisteren, zwaaien, telefoon, koffie, kijken, wachten, fluiten };

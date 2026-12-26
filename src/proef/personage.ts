@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { filmischeSfeer } from '@/lib/3d/licht/sfeer';
 import { maakToneel } from '@/lib/3d/omgeving/toneel';
 import type { Personagehouding } from '@/lib/3d/personage/beweging/beweger';
+import { conducteurUiterlijk } from '@/lib/3d/personage/conducteur';
 import { maakPersonages } from '@/lib/3d/personage/personages';
 import { willekeurigUiterlijk } from '@/lib/3d/personage/willekeurig';
 import { leesUiterlijk, STANDAARD, type Uiterlijk } from '@/lib/3d/personage/uiterlijk';
@@ -140,12 +141,15 @@ const ROL: [Uiterlijk, Partial<Personagehouding>][] = [
     ),
     { gebaar: 'vliegen', snelheid: 6 },
   ],
+  [conducteurUiterlijk(maakToeval(4)), { gebaar: 'fluiten' }],
+  [conducteurUiterlijk(maakToeval(9)), { gebaar: 'kijken' }],
+  [conducteurUiterlijk(maakToeval(12)), { gebaar: 'zwaaien' }],
 ];
 
 const AFSTAND = 1.25;
 const FEESTEN = [null, 'kerst', 'koningsdag'] as const;
 
-/** Twaalf mensen op een rij; `?wie=2` zoomt in, `?stel=1` laat willekeurige mensen zien. */
+/** Vijftien mensen op een rij, met drie conducteurs; `?wie=2` zoomt in, `?stel=1` laat willekeurige mensen zien. */
 export function toon(canvas: HTMLCanvasElement) {
   const vraag = new URLSearchParams(location.search);
   const stel = Number(vraag.get('stel') ?? 0);
@@ -191,6 +195,10 @@ export function toon(canvas: HTMLCanvasElement) {
   toneel.kijk(new THREE.Vector3(0, 1.9, 12), new THREE.Vector3(0, 0.95, 0));
   // Voor schermfoto's: camera op een plek ten opzichte van persoon `wie`, en de tijd met de hand vooruit.
   Object.assign(window, {
+    /** Laat persoon `wie` iets anders doen. */
+    doe: (wie: number, houding: Partial<Personagehouding>) => {
+      ROL[wie]![1] = houding;
+    },
     proef: (wie: number, van: [number, number, number], naar: number, sec = 0) => {
       const x = (wie - 5.5) * AFSTAND;
       for (let t = 0; t < sec; t += 0.02) stap(0.02);

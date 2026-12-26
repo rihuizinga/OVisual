@@ -18,8 +18,9 @@ const PIJPEN: Record<'jeans' | 'recht' | 'wijd' | 'kort', Pijp> = {
     [0.42, 0.061],
     [0.51, 0.062],
     [0.65, 0.074],
-    [0.8, 0.09],
-    [0.93, 0.093],
+    [0.8, 0.0905],
+    [0.88, 0.094],
+    [0.93, 0.086],
   ],
   recht: [
     [0.045, 0.069],
@@ -29,7 +30,8 @@ const PIJPEN: Record<'jeans' | 'recht' | 'wijd' | 'kort', Pijp> = {
     [0.51, 0.067],
     [0.65, 0.077],
     [0.8, 0.091],
-    [0.93, 0.094],
+    [0.88, 0.0945],
+    [0.93, 0.086],
   ],
   wijd: [
     [0.03, 0.102],
@@ -39,34 +41,36 @@ const PIJPEN: Record<'jeans' | 'recht' | 'wijd' | 'kort', Pijp> = {
     [0.51, 0.084],
     [0.65, 0.086],
     [0.8, 0.094],
-    [0.93, 0.095],
+    [0.88, 0.0955],
+    [0.93, 0.086],
   ],
   kort: [
     [0.5, 0.083],
     [0.55, 0.083],
     [0.65, 0.085],
     [0.8, 0.093],
-    [0.93, 0.095],
+    [0.88, 0.0955],
+    [0.93, 0.086],
   ],
 };
 
 const HEUPEN: Veld = smelt(
-  0.03,
+  0.014,
   (x, y, z) => ROMP(x, y, z) - 0.006,
-  spiegel(staaf([HEUP[0], 0.93, 0.004], [HEUP[0], 0.78, 0], 0.096, 0.0935)),
+  spiegel(staaf([HEUP[0], 0.93, 0.004], [HEUP[0], 0.78, 0], 0.096, 0.08)),
 );
 
 /** Van middel tot kruis; de onderkant sluit tussen de benen. */
 function heupstuk(bouw: Bouwsel, { rond, hoog }: Fijnheid) {
   const rijen = Math.round(hoog * 0.6);
-  const strak = omhul({ veld: HEUPEN, midden: [0, 1.08, 0.008], tot: 0.85, koepel: 0.001, ver: 0.4 });
+  const strak = omhul({ veld: HEUPEN, midden: [0, 1.08, 0.008], tot: 0.8, koepel: 0.001, ver: 0.4 });
   const punt = (u: number, v: number): V3 => {
-    if (v <= 0.8) return strak(u, 0.002 + (v / 0.8) * 0.998);
+    if (v <= 0.85) return strak(u, 0.002 + (v / 0.85) * 0.998);
     const [x, y, z] = strak(u, 1);
-    const dicht = 1 - (v - 0.8) / 0.2;
+    const dicht = 1 - (v - 0.85) / 0.15;
     return [x * (0.35 + 0.65 * dicht), y - 0.03 * Math.sqrt(1 - dicht * dicht), z * dicht];
   };
-  bouw.lap({ kolommen: rond, rijen, punt }, { stof: STOF.broek, weeg: weegPand, buurt: LIJF });
+  bouw.lap({ kolommen: rond, rijen, punt }, { stof: STOF.broek, weeg: weegPand });
 }
 
 /** Kreukels bij knie en enkel, zoals stof die op de schoen valt. */

@@ -21,7 +21,8 @@ export function schrede(snelheid: number): number {
 /** Deel van de schrede dat een voet op de grond staat. */
 export const staandeel = (snelheid: number) => 0.62 - 0.26 * rendeel(snelheid);
 
-const enkel = { y: 0, z: 0, kantel: 0 };
+/** `plek` is waar de voet op de grond hoort; op een trap bepaalt die de hoogte, niet de enkel die eroverheen rolt. */
+const enkel = { y: 0, z: 0, kantel: 0, plek: 0 };
 
 /** Voet op de grond: rolt over hiel, zool en bal. Het punt dat de grond raakt, blijft precies liggen. */
 function staandeVoet(deel: number, weg: number, nadruk: number) {
@@ -32,30 +33,33 @@ function staandeVoet(deel: number, weg: number, nadruk: number) {
   enkel.y = ENKEL_Y * c + draaipunt * s;
   enkel.z = plek + draaipunt + ENKEL_Y * s - draaipunt * c;
   enkel.kantel = kantel;
+  enkel.plek = plek;
 }
 
 function zetVoet(p: Pose, voet: number, fase: number, snelheid: number, helling: number) {
   const ren = rendeel(snelheid);
   const weg = schrede(snelheid) * staandeel(snelheid);
   const grond = staandeel(snelheid);
-  const nadruk = Math.min(1, 0.25 + snelheid * 0.62) * (1 - 0.7 * Math.min(1, Math.abs(helling) * 2));
+  const nadruk = Math.min(1, 0.25 + snelheid * 0.62) * (1 - 0.7 * Math.min(1, Math.max(0, -helling) * 2));
   if (fase < grond) {
     staandeVoet(fase / grond, weg, nadruk);
   } else {
     const w = (fase - grond) / (1 - grond);
     staandeVoet(1, weg, nadruk);
-    const [y1, z1, k1] = [enkel.y, enkel.z, enkel.kantel];
+    const { y: y1, z: z1, kantel: k1, plek: plek1 } = enkel;
     staandeVoet(0, weg, nadruk);
     const [w2, w3] = [w * w, w * w * w];
     // Begint en eindigt met de snelheid van de grond, dus zonder schok bij het neerzetten.
     const mee = schrede(snelheid) * (1 - grond);
-    enkel.z = (2 * w3 - 3 * w2 + 1) * z1 + (w3 - 2 * w2 + w) * mee + (3 * w2 - 2 * w3) * enkel.z + (w3 - w2) * mee;
+    const [oud, nieuw, duw] = [2 * w3 - 3 * w2 + 1, 3 * w2 - 2 * w3, (2 * w3 - 3 * w2 + w) * mee];
+    enkel.z = oud * z1 + nieuw * enkel.z + duw;
+    enkel.plek = oud * plek1 + nieuw * enkel.plek + duw;
     const boog = Math.sin(Math.PI * Math.min(1, w * (1.15 - 0.15 * w)));
     enkel.y = y1 + (enkel.y - y1) * w + boog * (0.035 + 0.17 * ren + Math.abs(helling) * 0.22);
     enkel.kantel = k1 + (enkel.kantel - k1) * zacht(0.15, 0.85, w) - ren * 0.35 * boog;
   }
   p[voet + VOET.x] = (voet === POSE.voetL ? 1 : -1) * (0.022 + 0.022 * ren);
-  p[voet + VOET.y] = enkel.y - enkel.z * helling;
+  p[voet + VOET.y] = enkel.y - enkel.plek * helling;
   p[voet + VOET.z] = enkel.z;
   p[voet + VOET.kantel] = enkel.kantel;
   p[voet + VOET.draai] = 0.07;
@@ -67,6 +71,12 @@ function tekort(p: Pose, voet: number): number {
   const dz = p[voet + VOET.z]! - p[POSE.bekkenZ]!;
   const hoog = Math.sqrt(Math.max(0.05, BEEN * BEEN - dz * dz)) + p[voet + VOET.y]!;
   return HEUP[1] + p[POSE.bekkenY]! - hoog;
+}
+
+/** Hoeveel het lijf zich naar een been voegt: helemaal als het staat, en vloeiend los en weer vast in de lucht. */
+function belast(fase: number, snelheid: number): number {
+  const w = (fase - staandeel(snelheid)) / (1 - staandeel(snelheid));
+  return w < 0 ? 1 : 1 - zacht(0, 0.45, w) + zacht(0.6, 1, w);
 }
 
 function zetArmen(p: Pose, fase: number, snelheid: number, ren: number) {
@@ -99,8 +109,9 @@ export function zetGang(p: Pose, fase: number, snelheid: number, helling: number
   p[POSE.bekkenX] = -0.02 * Math.cos(TAU * (fase - midden)) * (1 - 0.6 * ren);
   p[POSE.bekkenY] = (-0.014 + 0.014 * wieg * kracht) * (1 - ren) + (-0.055 - 0.032 * wieg) * ren - Math.abs(helling) * 0.05;
   p[POSE.bekkenZ] = -0.03 * ren - Math.max(0, helling) * 0.06;
-  if (fase < staandeel(snelheid)) p[POSE.bekkenY]! -= Math.max(0, tekort(p, POSE.voetL));
-  if ((fase + 0.5) % 1 < staandeel(snelheid)) p[POSE.bekkenY]! -= Math.max(0, tekort(p, POSE.voetR));
+  const links = tekort(p, POSE.voetL) * belast(fase, snelheid);
+  const rechts = tekort(p, POSE.voetR) * belast((fase + 0.5) % 1, snelheid);
+  p[POSE.bekkenY]! -= Math.max(0, links, rechts);
   p[POSE.bekkenKantel] = -0.05 - 0.12 * ren;
   p[POSE.bekkenDraai] = -0.09 * kracht * Math.cos(TAU * fase);
   p[POSE.bekkenRol] = -0.035 * kracht * Math.cos(TAU * (fase - midden));

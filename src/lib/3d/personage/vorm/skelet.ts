@@ -51,6 +51,9 @@ export const SCHOUDER: V3 = [0.158, 1.41, 0.012];
 export const BAL_Z = -0.12;
 export const HIEL_Z = 0.055;
 
+/** Bovenkant van de fluit als die op de borst hangt. */
+export const FLUITPLEK: V3 = [0, 1.235, -0.168];
+
 const langsArm = (ver: number): V3 => [SCHOUDER[0] + Math.sin(ARMHOEK) * ver, SCHOUDER[1] - Math.cos(ARMHOEK) * ver, SCHOUDER[2]];
 export const ELLEBOOG = langsArm(BOVENARM);
 export const POLS = langsArm(BOVENARM + ONDERARM);
@@ -130,7 +133,8 @@ const langsDeArm = ([x, y]: V3) => (Math.abs(x) - SCHOUDER[0]) * Math.sin(ARMHOE
 export const metSchouders =
   (weeg: Weger): Weger =>
   (p) => {
-    const mee = glij(0.1, 0.165, Math.abs(p[0])) * glij(1.31, 1.4, p[1]);
+    const mee =
+      glij(0.1, 0.165, Math.abs(p[0])) * Math.max(glij(1.31, 1.4, p[1]), glij(0.158, 0.185, Math.abs(p[0])) * glij(1.29, 1.35, p[1]));
     if (mee <= 0) return weeg(p);
     return [
       [BOT.borst, 1 - mee],
@@ -176,7 +180,7 @@ export function weegBeen(p: V3): Gewicht {
 export function weegPand(p: V3): Gewicht {
   const [x, y, z] = p;
   if (y > 0.98) return weegRomp(p);
-  const mee = glij(0.98, 0.78, y) * meng(1, meng(0.72, 1, glij(0.72, 0.57, y)), glij(-0.03, 0.09, z));
+  const mee = glij(0.96, 0.74, y) * meng(1, meng(0.72, 1, glij(0.72, 0.57, y)), glij(-0.03, 0.09, z));
   const rechts = glij(-0.11, 0.11, x);
   const [l, r] = [mee * (1 - rechts), mee * rechts];
   const scheen = glij(0.56, 0.4, y) * 0.75;

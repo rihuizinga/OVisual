@@ -26,8 +26,11 @@ export const STOF = {
   baard: 23,
   rok: 24,
   kroes: 25,
+  /** Lapje met het logo van de vervoerder, en het logo los op de stof. */
+  merk: 26,
+  merkje: 27,
 } as const;
-export const AANTAL_STOFFEN = 26;
+export const AANTAL_STOFFEN = 28;
 
 /** Onderdelen die iemand wel of niet draagt; nummers zijn bits in het masker van een persoon. */
 export const DEEL = {
@@ -52,4 +55,6 @@ export const DEEL = {
   rugzak: 18,
   pet: 19,
   mouw: 20,
+  uniform: 21,
+  dienstpet: 22,
 } as const;

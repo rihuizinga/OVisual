@@ -12,6 +12,7 @@ varying vec2 vDraad;
 varying float vOpen;
 uniform highp sampler2D uBotten;
 uniform highp sampler2D uBlad;
+uniform sampler2D uMerk;
 `;
 
 const KLEUR = /* glsl */ `
@@ -20,7 +21,10 @@ vec3 stofkleur = eigen.rgb;
 float ruw = eigen.a;
 gRelief = 0.0;
 if (vStof == ${STOF.hoofd}) tekenGezicht(stofkleur, ruw, eigen.rgb);
-else tekenStof(stofkleur, ruw);
+else if (vStof >= ${STOF.merk}) {
+  float logo = texture2D(uMerk, vec2(vDraad.x, 1.0 - vDraad.y)).a;
+  stofkleur = mix(stofkleur, texelFetch(uBlad, ivec2(vStof == ${STOF.merk} ? ${STOF.jas} : ${STOF.merk}, vWie), 0).rgb, logo);
+} else tekenStof(stofkleur, ruw);
 diffuseColor.rgb = stofkleur * mix(0.42, 1.0, vOpen);
 `;
 
@@ -49,7 +53,17 @@ if (vStof <= ${STOF.hoofd}) {
 `;
 
 type Schilder = Parameters<THREE.Material['onBeforeCompile']>[0];
-type Gedeeld = Record<'uBotten' | 'uBlad' | 'uTijd', THREE.IUniform>;
+type Gedeeld = Record<'uBotten' | 'uBlad' | 'uTijd' | 'uMerk', THREE.IUniform>;
+
+/** Schuift alleen de diepte op, per laag kleding een paar millimeter naar de camera. */
+const NAAR_VOREN = /* glsl */ `
+#include <logdepthbuf_vertex>
+vec4 dichter = projectionMatrix * vec4(mvPosition.xyz * (1.0 - mensLaag * 0.0045 / max(0.2, length(mvPosition.xyz))), 1.0);
+gl_Position.z = dichter.z / dichter.w * gl_Position.w;
+#ifdef USE_LOGARITHMIC_DEPTH_BUFFER
+vFragDepth = 1.0 + dichter.w;
+#endif
+`;
 
 const begin = (schaduw: boolean) => `void main() {\nvervormMens(${schaduw});`;
 const zetPlek = '#include <begin_vertex>\ntransformed = mensPlek;';
@@ -62,7 +76,8 @@ export function maakMateriaal(gedeeld: Gedeeld): THREE.MeshStandardMaterial {
     schilder.vertexShader = schilder.vertexShader
       .replace('void main() {', `${VERVORM}\n${begin(false)}`)
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = mensRichting;')
-      .replace('#include <begin_vertex>', zetPlek);
+      .replace('#include <begin_vertex>', zetPlek)
+      .replace('#include <logdepthbuf_vertex>', NAAR_VOREN);
     schilder.fragmentShader = schilder.fragmentShader
       .replace('void main() {', `${KOP}${STOFFEN}${GEZICHT}\nvoid main() {`)
       .replace('#include <color_fragment>', KLEUR)

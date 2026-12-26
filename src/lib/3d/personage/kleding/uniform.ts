@@ -1,0 +1,44 @@
+import type { Bouwsel } from '../vorm/bouwsel';
+import { armkoker } from '../vorm/mantel';
+import { weegArm, weegRomp } from '../vorm/skelet';
+import { STOF } from '../vorm/stof';
+import { meng, type V3, type Veld } from '../vorm/veld';
+import { knopen, kraag } from './boven';
+import { fluit } from './das';
+import { revers, zakken } from './jas';
+import { opStof, type Opening } from './snit';
+
+/** Gele bies om elke mouw. */
+export const biesOpMouw = (langs: number) => (langs > 0.46 && langs < 0.495 ? STOF.band : STOF.jas);
+
+/** Vierkant lapje op de stof, van u0 tot u1 en van boven naar onder. */
+function lapje(bouw: Bouwsel, veld: Veld, [u0, u1]: readonly [number, number], [boven, onder]: readonly [number, number], stof: number) {
+  const punt = (u: number, v: number) => opStof(veld, meng(u0, u1, u), meng(boven, onder, v), u === 0 || u === 1 ? 0.0005 : 0.0035);
+  bouw.lap({ kolommen: 6, rijen: 3, punt, plat: true }, { stof, weeg: weegRomp });
+}
+
+/** Geel lapje met het logo op allebei de bovenarmen, leesbaar van opzij. */
+function mouwlogo(bouw: Bouwsel) {
+  for (const kant of [1, -1]) {
+    const punt = (u: number, v: number): V3 => {
+      const om = 0.25 - kant * (u - 0.5) * 0.2;
+      const rand = u === 0 || u === 1 ? -0.001 : 0.003;
+      const [x, y, z] = armkoker(0.085 + v * 0.034, 0.12, () => 0.0665 + rand)(om, 0);
+      return [x * kant, y, z];
+    };
+    bouw.lap({ kolommen: 8, rijen: 2, punt, plat: true }, { stof: STOF.merk, weeg: weegArm, groei: 0.7 });
+  }
+}
+
+/** Afwerking van de uniformjas: revers, metalen knopen, logo's, een naamplaatje en een fluit aan een koord. */
+export function uniform(bouw: Bouwsel, veld: Veld, opening: Opening) {
+  revers(bouw, veld, opening, 1.16, 0.05);
+  kraag(bouw, STOF.jas, { veld, hoog: 0.03, breed: 0.028, straal: 0.081, punt: 0, gat: 0.085 });
+  zakken(bouw, veld, 1.0, 0.91);
+  knopen(bouw, veld, [1.13, 1.05], STOF.metaal, 0.0105, 0.014);
+  // Van de drager uit gezien loopt `u` naar rechts; andersom staat het logo leesbaar voor wie ervoor staat.
+  lapje(bouw, veld, [0.936, 0.876], [1.305, 1.275], STOF.merkje);
+  lapje(bouw, veld, [0.118, 0.082], [1.296, 1.28], STOF.wit);
+  mouwlogo(bouw);
+  fluit(bouw, veld);
+}

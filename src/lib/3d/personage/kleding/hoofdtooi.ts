@@ -58,10 +58,15 @@ const bolletje = (bouw: Bouwsel, stof: number, [x, y, z]: V3, r: number, deel = 
 function pet(bouw: Bouwsel) {
   const rand = (rz: number) => 0.056 + 0.006 * rz;
   stolp(bouw, STOF.hoed, rand, (v, u) => 0.0235 + 0.004 * heuvel(v, 0.3, 0.3) - 0.0012 * Math.abs(Math.cos(u * Math.PI * 6)) ** 12);
+  klepje(bouw, STOF.hoed);
+  bolletje(bouw, STOF.hoed, [0, HOOFD[1] + 0.153, 0.013], 0.006, 0, 8);
+}
+
+function klepje(bouw: Bouwsel, stof: number, lengte = 0.074) {
   for (const kant of [1, -1]) {
     const klep = (u: number, v: number): V3 => {
       const a = (u - 0.5) * 2.1;
-      const lang = 0.074 * Math.cos(a * 0.72) ** 0.8 * v;
+      const lang = lengte * Math.cos(a * 0.72) ** 0.8 * v;
       const [rx, rz] = [Math.sin(a), -Math.cos(a)];
       const t = tast(SCHEDELVELD, [0, HOOFD[1] + 0.052, 0], [rx, 0, rz], 0.17) + 0.018;
       const y =
@@ -70,10 +75,32 @@ function pet(bouw: Bouwsel) {
     };
     bouw.lap(
       { kolommen: 18, rijen: 6, punt: kant === 1 ? klep : (u, v) => klep(1 - u, v), plat: true, keer: kant === -1 },
-      { stof: STOF.hoed, ...OP_HOOFD },
+      { stof, ...OP_HOOFD },
     );
   }
-  bolletje(bouw, STOF.hoed, [0, HOOFD[1] + 0.153, 0.013], 0.006, 0, 8);
+}
+
+/** Hoge pet met een plat deksel, een gele band en een zwarte klep. */
+export function dienstpet(bouw: Bouwsel, [rond, deel]: readonly [number, number] = [36, 0]) {
+  const kant = (u: number, v: number): V3 => {
+    const [rx, rz] = rondom(u);
+    const rij = Math.round(v * 9);
+    const op = [0.034, 0.041, 0.054, 0.07, 0.082, 0.112, 0.134, 0.141, 0.143, 0.1435][rij]!;
+    const uit = [-0.004, 0.016, 0.018, 0.018, 0.0175, 0.029, 0.034, 0.031, 0.02, -0.12][rij]!;
+    const t = Math.max(0.001, tast(SCHEDELVELD, [0, HOOFD[1] + 0.05, 0.006], [rx, 0, rz], 0.17) + uit);
+    return [rx * t, HOOFD[1] + op - 0.016 * Math.max(0, -rz) * glij(0.08, 0.15, op), 0.006 + rz * t];
+  };
+  bouw.lap(
+    { kolommen: rond, rijen: 9, punt: kant },
+    { stof: (_, v) => ([2].includes(Math.round(v * 9)) ? STOF.band : STOF.hoed), ...OP_HOOFD, deel },
+  );
+  if (deel) return;
+  const embleem = (u: number, v: number): V3 => {
+    const [rx, rz] = rondom((0.5 - u) * 0.13);
+    const t = tast(SCHEDELVELD, [0, HOOFD[1] + 0.05, 0.006], [rx, 0, rz], 0.17) + 0.031;
+    return [rx * t, HOOFD[1] + meng(0.112, 0.077, v), 0.006 + rz * t + v * 0.007];
+  };
+  bouw.lap({ kolommen: 6, rijen: 2, punt: embleem, plat: true }, { stof: STOF.merkje, ...OP_HOOFD });
 }
 
 function kerstmuts(bouw: Bouwsel) {
@@ -136,6 +163,10 @@ export function hoed(soort: Hoed): Bouwsel {
   if (soort === 'kerstmuts') kerstmuts(bouw);
   if (soort === 'hoed') vilthoed(bouw);
   if (soort === 'helm') helm(bouw);
+  if (soort === 'dienstpet') {
+    dienstpet(bouw);
+    klepje(bouw, STOF.donker, 0.062);
+  }
   if (soort === 'muts') {
     const rand = (rz: number) => 0.045 - 0.018 * rz;
     stolp(bouw, STOF.hoed, rand, (v) => 0.021 + 0.013 * heuvel(v, 0.12, 0.3));
@@ -170,7 +201,11 @@ export function baard(soort: 'kort' | 'vol'): Bouwsel {
     const vlak = glij(wanglijn + 0.005, wanglijn - 0.007, y) * glij(0.95, 1.2, mond) * glij(0.034, 0.018, z) * glij(-0.18, -0.13, y);
     const kin = heuvel(kant, 0, 0.035) * glij(-0.075, -0.105, y);
     const haren = 0.0014 * Math.sin(u * 260) + 0.001 * Math.sin(v * 60 + u * 90);
-    const d = meng(vlak < 0.02 ? -0.03 : -0.007, (vol ? 0.008 + 0.024 * kin : 0.005 + 0.004 * kin) + haren, vlak);
+    const d = meng(
+      vlak < 0.02 ? -0.03 : -0.007,
+      (vol ? 0.005 + 0.003 * glij(0.0, -0.04, z) + 0.024 * kin : 0.005 + 0.004 * kin) + haren,
+      vlak,
+    );
     return [HOOFD[0] + r[0] * (t + d), HOOFD[1] + r[1] * (t + d) - (vol ? 0.014 * kin * vlak : 0), HOOFD[2] + r[2] * (t + d)];
   };
   bouw.lap({ kolommen: 64, rijen: 26, punt }, { stof: STOF.baard, ...OP_HOOFD, buurt: SCHEDELVELD });

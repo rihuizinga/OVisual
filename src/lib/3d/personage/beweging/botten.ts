@@ -1,132 +1,7 @@
-import { AANTAL_BOTTEN, ARMHOEK, BOT, BOVENARM, BOVENBEEN, HEUP, ONDERARM, ONDERBEEN, RUST } from '../vorm/skelet';
-import { meng } from '../vorm/veld';
+import { AANTAL_BOTTEN, ARMHOEK, BOT, BOVENARM, BOVENBEEN, FLUITPLEK, HEUP, ONDERARM, ONDERBEEN } from '../vorm/skelet';
+import { glij, meng, type V3 } from '../vorm/veld';
+import { B, BOTMAAT, draai, hang, helft, hoeken, knoop, maat, R, reik, rust, zetMaat } from './gewrichten';
 import { POSE, VOET, type Pose } from './pose';
-
-/** Per bot twaalf getallen: draaiing (rij voor rij) met op plek 3, 7 en 11 waar het draaipunt staat. */
-export const BOTMAAT = 12;
-const B = new Float64Array(AANTAL_BOTTEN * BOTMAAT);
-const R = new Float64Array(9);
-const rust = new Float64Array(RUST.flat());
-
-/** R = Rx(a) · Rz(c) · Ry(b): eerst om de eigen as, dan opzij, dan naar voren. */
-function hoeken(a: number, b: number, c: number) {
-  const [ca, sa, cb, sb, cc, sc] = [Math.cos(a), Math.sin(a), Math.cos(b), Math.sin(b), Math.cos(c), Math.sin(c)];
-  R[0] = cc * cb;
-  R[1] = -sc;
-  R[2] = cc * sb;
-  R[3] = ca * sc * cb + sa * sb;
-  R[4] = ca * cc;
-  R[5] = ca * sc * sb - sa * cb;
-  R[6] = sa * sc * cb - ca * sb;
-  R[7] = sa * cc;
-  R[8] = sa * sc * sb + ca * cb;
-}
-
-/** Zet het draaipunt van een bot, vast aan zijn ouder. */
-function hang(bot: number, ouder: number) {
-  const [o, b] = [ouder * BOTMAAT, bot * BOTMAAT];
-  const dx = rust[bot * 3]! - rust[ouder * 3]!;
-  const dy = rust[bot * 3 + 1]! - rust[ouder * 3 + 1]!;
-  const dz = rust[bot * 3 + 2]! - rust[ouder * 3 + 2]!;
-  for (let r = 0; r < 12; r += 4) B[b + r + 3] = B[o + r + 3]! + B[o + r]! * dx + B[o + r + 1]! * dy + B[o + r + 2]! * dz;
-}
-
-function draai(bot: number, ouder: number) {
-  const [o, b] = [ouder * BOTMAAT, bot * BOTMAAT];
-  for (let r = 0; r < 3; r++) {
-    const [x, y, z] = [B[o + r * 4]!, B[o + r * 4 + 1]!, B[o + r * 4 + 2]!];
-    B[b + r * 4] = x * R[0]! + y * R[3]! + z * R[6]!;
-    B[b + r * 4 + 1] = x * R[1]! + y * R[4]! + z * R[7]!;
-    B[b + r * 4 + 2] = x * R[2]! + y * R[5]! + z * R[8]!;
-  }
-}
-
-function knoop(bot: number, ouder: number, a: number, b: number, c: number) {
-  hang(bot, ouder);
-  hoeken(a, b, c);
-  draai(bot, ouder);
-}
-
-/** Hulpbot tussen twee botten: draait precies half mee. */
-function helft(bot: number, een: number, twee: number) {
-  const [b, p, q] = [bot * BOTMAAT, een * BOTMAAT, twee * BOTMAAT];
-  let [xx, xy, xz] = [B[p]! + B[q]!, B[p + 4]! + B[q + 4]!, B[p + 8]! + B[q + 8]!];
-  let [yx, yy, yz] = [B[p + 1]! + B[q + 1]!, B[p + 5]! + B[q + 5]!, B[p + 9]! + B[q + 9]!];
-  const lx = (maat * 1) / Math.sqrt(xx * xx + xy * xy + xz * xz || 1);
-  xx *= lx;
-  xy *= lx;
-  xz *= lx;
-  const langs = (xx * yx + xy * yy + xz * yz) / (maat * maat);
-  yx -= xx * langs;
-  yy -= xy * langs;
-  yz -= xz * langs;
-  const ly = maat / Math.sqrt(yx * yx + yy * yy + yz * yz || 1);
-  yx *= ly;
-  yy *= ly;
-  yz *= ly;
-  schrijf(b, xx, xy, xz, yx, yy, yz);
-}
-
-/** Schrijft x- en y-as; de z-as volgt daaruit. Assen zijn `maat` lang. */
-function schrijf(b: number, xx: number, xy: number, xz: number, yx: number, yy: number, yz: number) {
-  B[b] = xx;
-  B[b + 4] = xy;
-  B[b + 8] = xz;
-  B[b + 1] = yx;
-  B[b + 5] = yy;
-  B[b + 9] = yz;
-  B[b + 2] = (xy * yz - xz * yy) / maat;
-  B[b + 6] = (xz * yx - xx * yz) / maat;
-  B[b + 10] = (xx * yy - xy * yx) / maat;
-}
-
-let maat = 1;
-
-/**
- * Buigt twee botten zodat het eind op `t` uitkomt. `pool` is de kant waar knie of elleboog heen wijst.
- * Alles in de wereld; onbereikbare plekken krijgen een bijna gestrekt been.
- */
-function reik(
-  boven: number,
-  onder: number,
-  l1: number,
-  l2: number,
-  tx: number,
-  ty: number,
-  tz: number,
-  px: number,
-  py: number,
-  pz: number,
-  buig: 1 | -1,
-) {
-  const [a, b] = [boven * BOTMAAT, onder * BOTMAAT];
-  const [sx, sy, sz] = [B[a + 3]!, B[a + 7]!, B[a + 11]!];
-  let [dx, dy, dz] = [tx - sx, ty - sy, tz - sz];
-  const ver = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6;
-  dx /= ver;
-  dy /= ver;
-  dz /= ver;
-  const [k1, k2] = [l1 * maat, l2 * maat];
-  const d = Math.min(Math.max(ver, Math.abs(k1 - k2) + 0.02), (k1 + k2) * 0.9995);
-  const langs = (k1 * k1 - k2 * k2 + d * d) / (2 * d);
-  const uit = Math.sqrt(Math.max(0, k1 * k1 - langs * langs));
-  const mee = px * dx + py * dy + pz * dz;
-  let [ux, uy, uz] = [px - dx * mee, py - dy * mee, pz - dz * mee];
-  const lu = 1 / (Math.sqrt(ux * ux + uy * uy + uz * uz) || 1e-6);
-  ux *= lu;
-  uy *= lu;
-  uz *= lu;
-  const [kx, ky, kz] = [dx * langs + ux * uit, dy * langs + uy * uit, dz * langs + uz * uit];
-  // De buigas staat haaks op het vlak van het been.
-  const [ax, ay, az] = [(dy * uz - dz * uy) * buig * maat, (dz * ux - dx * uz) * buig * maat, (dx * uy - dy * ux) * buig * maat];
-  const f1 = -maat / k1;
-  schrijf(a, ax, ay, az, kx * f1, ky * f1, kz * f1);
-  B[b + 3] = sx + kx;
-  B[b + 7] = sy + ky;
-  B[b + 11] = sz + kz;
-  const f2 = -maat / k2;
-  schrijf(b, ax, ay, az, (dx * d - kx) * f2, (dy * d - ky) * f2, (dz * d - kz) * f2);
-}
 
 const plek = new Float64Array(3);
 /** Van lijf naar wereld. */
@@ -146,7 +21,7 @@ export interface Lijfplek {
 
 /** Staan of vliegen: draait het hele lijf om de heupen. */
 function zetWereld(p: Pose, { x, y, z, hoek, schaal }: Lijfplek) {
-  maat = schaal;
+  zetMaat(schaal);
   const [c, s, ck, sk] = [Math.cos(hoek), Math.sin(hoek), Math.cos(p[POSE.kantel]!), Math.sin(p[POSE.kantel]!)];
   W[0] = c * schaal;
   W[1] = -s * sk * schaal;
@@ -231,17 +106,57 @@ function zetBeen(p: Pose, voet: number, eerste: number, kant: 1 | -1) {
 /** Hand op een vaste plek in het lijf, zoals het handvat van een koffer. */
 export function reikMetHand(p: Pose, links: boolean, x: number, y: number, z: number, w: number) {
   if (w <= 0) return;
+  naarWereld(x, y, z);
+  reikNaarPlek(p, links, w);
+}
+
+/** `pool` is de kant waar de elleboog heen wijst. */
+function reikNaarPlek(p: Pose, links: boolean, w: number, pool: V3 = [0.35, -0.3, 1]) {
   const [eerste, arm, kant] = links ? [BOT.schouderL, POSE.armL, -1 as const] : [BOT.schouderR, POSE.armR, 1 as const];
   const hand = (eerste + 4) * BOTMAAT;
-  naarWereld(x, y, z);
   const tx = meng(B[hand + 3]!, plek[0]!, w);
   const ty = meng(B[hand + 7]!, plek[1]!, w);
   const tz = meng(B[hand + 11]!, plek[2]!, w);
-  const [px, pz] = [kant * 0.35, 1];
-  reik(eerste + 1, eerste + 3, BOVENARM, ONDERARM, tx, ty, tz, W[0]! * px + W[2]! * pz, -0.3, W[8]! * px + W[10]! * pz, -1);
+  const [px, pz] = [kant * pool[0], pool[2]];
+  reik(eerste + 1, eerste + 3, BOVENARM, ONDERARM, tx, ty, tz, W[0]! * px + W[2]! * pz, pool[1], W[8]! * px + W[10]! * pz, -1);
   zetArmrust((eerste + 1) * BOTMAAT, kant * ARMHOEK);
   zetArmrust((eerste + 3) * BOTMAAT, kant * ARMHOEK);
   werkArmAf(p, arm, eerste, kant);
+}
+
+const Q = new Float64Array(12);
+/** Waar het mondstuk van de fluit tussen de lippen zit. */
+const LIPPEN: V3 = [0, 1.5875, -0.1];
+
+/**
+ * De fluit hangt aan de borst; van 0 tot 0,5 pakt de rechterhand hem, en van 0,5 tot 1 gaan ze samen naar de mond.
+ * Het bot van de fluit rekent vanaf de rusthouding, zodat het koord er vloeiend naartoe loopt.
+ */
+export function zetFluit(p: Pose, w: number) {
+  const [borst, hoofd, uit] = [BOT.borst, BOT.hoofd, BOT.stok * BOTMAAT];
+  const op = glij(0.4, 1, w);
+  for (let r = 0; r < 12; r += 4) {
+    const [b, h] = [borst * BOTMAAT + r, hoofd * BOTMAAT + r];
+    let hier = B[b + 3]!;
+    let daar = B[h + 3]!;
+    for (let k = 0; k < 3; k++) {
+      hier += B[b + k]! * (FLUITPLEK[k]! - rust[borst * 3 + k]!);
+      daar += B[h + k]! * (LIPPEN[k]! - rust[hoofd * 3 + k]!);
+      Q[r + k] = B[b + k]!;
+    }
+    // Draaipunt is het mondstuk; aan de mond kantelt de fluit van omhoog naar achteren.
+    const [y, z] = [B[h + 1]!, B[h + 2]!];
+    B[uit + r] = Q[r]!;
+    B[uit + r + 1] = meng(Q[r + 1]!, z, op);
+    B[uit + r + 2] = meng(Q[r + 2]!, -y, op);
+    Q[r + 3] = meng(hier, daar, op);
+    B[uit + r + 3] = Q[r + 3]! - B[uit + r]! * FLUITPLEK[0] - B[uit + r + 1]! * FLUITPLEK[1] - B[uit + r + 2]! * FLUITPLEK[2];
+  }
+  if (w <= 0) return;
+  // Vingertoppen op het klankhuis; de pols blijft rechts eronder.
+  const [vx, vy, vz] = [meng(0.085, 0.074, op), meng(-0.06, -0.07, op), meng(-0.02, -0.04, op)];
+  for (let r = 0; r < 3; r++) plek[r] = Q[r * 4 + 3]! + W[r * 4]! * vx + W[r * 4 + 1]! * vy + W[r * 4 + 2]! * vz;
+  reikNaarPlek(p, false, glij(0, 0.45, w), [0.9, -0.75, 0.05]);
 }
 
 /** De arm hangt in rust al iets opzij; dat halen we van de gevonden stand af. */

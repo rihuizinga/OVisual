@@ -4,7 +4,7 @@ import { maakBeweger, VASTHOUDEN, type Beweger, type Drager, type Personagehoudi
 import { maakDetailkeuze, type Detail } from './detail';
 import { maakDrager, schrijfUiterlijk } from './kleurenblad';
 import { kiesOnderdelen, maakMasker, SPULLEN } from './onderdelen';
-import { BLAD, BOTBLAD, maakBlad } from './tekening/bladen';
+import { BLAD, BOTBLAD, maakBlad, maakMerkbeeld } from './tekening/bladen';
 import { maakMateriaal, maakSchaduwmateriaal } from './tekening/materiaal';
 import type { Uiterlijk } from './uiterlijk';
 import { maakVellen, voeg, type Vel } from './vellen';
@@ -33,7 +33,8 @@ const watInHand = ({ houdt }: Beweger) =>
 function maakTekening(mensen: number) {
   const groep = new THREE.Group();
   const [botten, blad] = [maakBlad(BOTBLAD.breedte, mensen), maakBlad(BLAD.breedte, mensen)];
-  const gedeeld = { uBotten: { value: botten.beeld }, uBlad: { value: blad.beeld }, uTijd: { value: 0 } };
+  const merk = maakMerkbeeld();
+  const gedeeld = { uBotten: { value: botten.beeld }, uBlad: { value: blad.beeld }, uTijd: { value: 0 }, uMerk: { value: merk } };
   const [materiaal, schaduw] = [maakMateriaal(gedeeld), maakSchaduwmateriaal(gedeeld)];
   const vellen = maakVellen(groep, mensen, materiaal);
   // Eén vorm maakt de schaduw van iedereen dichtbij en halverwege.
@@ -52,7 +53,7 @@ function maakTekening(mensen: number) {
     opruimen() {
       groep.removeFromParent();
       for (const { mesh } of vellen.lijst) mesh.geometry.dispose();
-      for (const deel of [materiaal, schaduw, botten.beeld, blad.beeld]) deel.dispose();
+      for (const deel of [materiaal, schaduw, botten.beeld, blad.beeld, merk]) deel.dispose();
     },
   };
 }

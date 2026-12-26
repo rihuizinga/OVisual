@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import { bovenstuk, sjaal } from './kleding/boven';
+import { das } from './kleding/das';
 import { baard, hoed } from './kleding/hoofdtooi';
 import { jas } from './kleding/jas';
 import { benen, onderstuk } from './kleding/onder';
@@ -37,6 +38,7 @@ const MAKERS: Record<string, (soort: string) => Bouwsel> = {
   midden,
   verweg,
   sjaal: losseSjaal,
+  das: (s) => das(s as 'stropdas' | 'sjaaltje'),
   haar: (s) => haar(s as Exclude<Soort<Uiterlijk['haar']>, 'kaal'>),
   baard: (s) => baard(s as 'kort' | 'vol'),
   boven: (s) => bovenstuk(s as Soort<Uiterlijk['kleding']['boven']>),
@@ -76,6 +78,7 @@ export function kiesOnderdelen({ haar: h, kleding: k, accessoires: a }: Uiterlij
     a.hoed.soort !== 'geen' && h.soort !== 'hoofddoek' && `hoed:${a.hoed.soort}`,
     a.tas.soort !== 'geen' && a.tas.soort,
     a.sjaal && h.soort !== 'hoofddoek' && 'sjaal',
+    a.das.soort !== 'geen' && !a.sjaal && h.soort !== 'hoofddoek' && `das:${a.das.soort}`,
   ].filter((naam): naam is string => typeof naam === 'string');
 }
 
@@ -104,6 +107,8 @@ export function maakMasker({ haar: { soort }, kleding, accessoires: a }: Uiterli
     bit(DEEL.mouw, kleding.jas.soort === 'geen' || kleding.jas.soort === 'hesje') |
     bit(DEEL.pand, kleding.jas.soort === 'mantel') |
     bit(DEEL.rok, kleding.boven.soort === 'jurk' || kleding.onder.soort === 'rok' || kleding.onder.soort === 'langerok') |
+    bit(DEEL.uniform, kleding.jas.soort === 'uniform') |
+    bit(DEEL.dienstpet, a.hoed.soort === 'dienstpet' && soort !== 'hoofddoek') |
     bit(DEEL.rugzak, a.tas.soort === 'rugzak') |
     bit(DEEL.tas, a.tas.soort === 'schoudertas')
   );

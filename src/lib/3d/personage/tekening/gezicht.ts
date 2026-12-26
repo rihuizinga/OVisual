@@ -46,8 +46,8 @@ float wenkbrauw(vec2 q, vec4 mimiek, float schuin, float dik) {
 }
 
 /** x: lip, y: donker in de mond, z: tanden, w: lijn tussen de lippen. */
-vec4 tekenMond(vec2 q, float open, float krul) {
-  float breed = 0.0235 + krul * 0.0045 - open * 0.003;
+vec4 tekenMond(vec2 q, float open, float krul, float tuit) {
+  float breed = 0.0235 + krul * 0.0045 - open * 0.003 - tuit * 0.0105;
   float t = clamp(abs(q.x) / breed, 0.0, 1.0);
   float lijn = -0.0655 + krul * 0.0075 * (t * t - 0.25) - 0.0006 * cos(t * 9.0);
   float zij = abs(q.x) - breed;
@@ -100,7 +100,8 @@ void tekenGezicht(inout vec3 kleur, inout float ruw, vec3 huid) {
   float korrel = 0.75 + 0.25 * sin(q.x * 3100.0) * sin(q.y * 2900.0 + q.z * 2000.0);
   kleur = mix(kleur, baard.rgb, overig.z * baardvlak(q.xy, q.z) * korrel * 0.62);
   if (q.z > -0.03) return;
-  vec4 mond = tekenMond(q.xy, mimiek.y, mimiek.z);
+  float blaas = texelFetch(uBotten, ivec2(${BOTBLAD.blaas}, vWie), 0).x;
+  vec4 mond = tekenMond(q.xy, mimiek.y * (1.0 - blaas), mimiek.z * (1.0 - blaas), blaas);
   kleur = mix(kleur, huid * vec3(0.84, 0.47, 0.5) * mix(1.0, 0.82, overig.w), mond.x * 0.72);
   ruw = mix(ruw, 0.38, mond.x);
   kleur = mix(kleur, vec3(0.07, 0.012, 0.012), mond.y);

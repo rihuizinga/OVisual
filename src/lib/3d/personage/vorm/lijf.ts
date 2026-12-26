@@ -73,14 +73,14 @@ export function beenpunt(dikte: readonly (readonly [number, number])[], boven: n
 /** Benen onder een rok, jurk of korte broek: bloot of met een panty. */
 export function blotBenen(bouw: Bouwsel, hoeken: number, rijen: number) {
   bouw.lap(
-    { kolommen: hoeken, rijen, punt: beenpunt(BEENDIKTE, 0.88, 0.07) },
+    { kolommen: hoeken, rijen, punt: beenpunt(BEENDIKTE, 0.8, 0.07) },
     { stof: STOF.kous, weeg: weegBeen, buurt: LIJF, beide: true, groei: 0.7 },
   );
 }
 
 /** Hals tot in de trui; de bovenkant zit in het hoofd. */
 export function hals(bouw: Bouwsel, hoeken: number, rijen: number) {
-  const vorm = omhul({ veld: smelt(0.05, HALS, ROMP), midden: [0, 1.62, 0.006], tot: 1.425, helling: 0.11, koepel: 0.05, ver: 0.105 });
+  const vorm = omhul({ veld: HALS, midden: [0, 1.62, 0.006], tot: 1.425, helling: 0.11, koepel: 0.05, ver: 0.105 });
   bouw.lap({ kolommen: hoeken, rijen, punt: vorm }, { stof: STOF.huid, weeg: weegRomp, buurt: LIJF });
 }
 
@@ -111,7 +111,7 @@ export function hand(bouw: Bouwsel, fijn: boolean) {
     [0, 0.0225],
     [0.03, 0.0205],
     [0.07, 0.0165],
-    [0.106, 0.0125],
+    [0.106, 0.0098],
   ] as const;
   const s = 0.976;
   const palm = (u: number, v: number): V3 => {
@@ -148,14 +148,15 @@ export function hand(bouw: Bouwsel, fijn: boolean) {
     );
     bouw.lap({ kolommen: 7, rijen: 7, punt }, { ...doe, weeg: vinger });
   }
-  const [voet, top] = [plekOpArm(pols + 0.025), plekOpArm(pols + 0.098)];
+  // De duim begint breed bij de pols en buigt naar de wijsvinger toe.
+  const [voet, top] = [plekOpArm(pols + 0.018), plekOpArm(pols + 0.1)];
   const duim = staafpunt(
-    [voet[0] - 0.004, voet[1], voet[2] - 0.022],
-    [top[0] - 0.014, top[1], top[2] - 0.056],
-    (t) => 0.0135 - 0.0035 * t,
+    [voet[0] - 0.003, voet[1], voet[2] - 0.019],
+    [top[0] - 0.013, top[1], top[2] - 0.054],
+    (t) => 0.0165 - 0.0068 * t + 0.0012 * Math.sin(t * 8),
     0.012,
   );
-  bouw.lap({ kolommen: 7, rijen: 6, punt: duim }, { ...doe, weeg: weegArm });
+  bouw.lap({ kolommen: 9, rijen: 8, punt: duim }, { ...doe, weeg: weegArm });
 }
 
 /** Staaf met ronde uiteinden van a naar b; `breed` rekt hem naar voren en achteren uit. */

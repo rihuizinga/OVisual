@@ -2,7 +2,7 @@ import { Bouwsel } from '../vorm/bouwsel';
 import { LIJF, ROMP } from '../vorm/lijf';
 import { armkoker, omhul, rondom, verloop } from '../vorm/mantel';
 import { BOVENARM, metSchouders, ONDERARM, plekOpArm, weegArm, weegPand, weegRomp } from '../vorm/skelet';
-import { glij, heuvel, klem, meng, smelt, spiegel, staaf, tast, type V3, type Veld } from '../vorm/veld';
+import { glij, heuvel, meng, smelt, spiegel, staaf, tast, type V3, type Veld } from '../vorm/veld';
 
 /** Hoeveel vakjes een vorm krijgt: dichtbij fijn, verderop grof. */
 export interface Fijnheid {
@@ -41,8 +41,8 @@ export interface Snit {
   mouwloos?: boolean;
 }
 
-/** Begin van de mouw: romp en mouw volgen hier hetzelfde veld, dus er is geen naad te zien. */
-const schouders = (dik: number) => spiegel(staaf(plekOpArm(-0.005), plekOpArm(0.09), 0.0475 + dik, 0.034 + dik * 0.6));
+/** Begin van de mouw: romp en mouw lopen hier door elkaar, dus er is geen naad te zien. */
+const schouders = (dik: number) => spiegel(staaf(plekOpArm(-0.005), plekOpArm(0.03), 0.044 + dik, 0.03 + dik * 0.6));
 
 export const rompveld = ({ dik, wijd, plooien = 1, bobbel, mouwloos }: Snit): Veld => {
   const lijf = smelt(0.04, (x, y, z) => ROMP(x, y, z) - dik, zuil(wijd, 1.24));
@@ -119,15 +119,13 @@ export interface Mouw {
   wijd: number;
   tot?: number;
   boord?: boolean;
-  /** Romp waar de mouw aan vastzit. */
-  veld: Veld;
   deel?: number;
   bobbel?: (langs: number) => number;
 }
 
 const ARMMAAT = [
-  [-0.05, 0.02],
-  [0.0, 0.049],
+  [-0.05, 0.049],
+  [0.0, 0.05],
   [0.05, 0.05],
   [0.12, 0.049],
   [0.28, 0.043],
@@ -138,12 +136,13 @@ const ARMMAAT = [
 
 export function mouwen(
   bouw: Bouwsel,
-  { veld, wijd, deel = 0, tot = BOVENARM + ONDERARM + 0.012, boord = false, bobbel }: Mouw,
-  stof: number,
+  { wijd, deel = 0, tot = BOVENARM + ONDERARM + 0.012, boord = false, bobbel }: Mouw,
+  stof: number | ((langs: number) => number),
   fijn: Fijnheid,
 ) {
-  const van = -0.04;
-  const rijen = Math.round(fijn.hoog * 0.85);
+  const hoogte = 0.042 + wijd * 0.9;
+  const van = 0.012 - hoogte;
+  const rijen = Math.round(fijn.hoog * 0.95);
   const kort = tot < 0.4;
   const straal = (langs: number, u: number) => {
     const kreukel = Math.sin(langs * 118 + Math.sin(u * Math.PI * 2) * 1.8);
@@ -152,7 +151,7 @@ export function mouwen(
     const klok = kort ? 0.007 * glij(0.05, tot, langs) : 0;
     return (
       verloop(ARMMAAT, langs) +
-      wijd * glij(-0.05, 0, langs) * (1 - 0.45 * glij(0.3, tot, langs) * (kort ? 0 : 1)) +
+      wijd * (1 - 0.62 * glij(0.3, tot, langs) * (kort ? 0 : 1)) +
       kreuk +
       boordje +
       klok +
@@ -160,21 +159,26 @@ export function mouwen(
     );
   };
   const recht = rijen - 2;
+  const langsBij = (rij: number) => (rij <= recht ? meng(van, tot, (rij / recht) ** 1.3) : rij === rijen - 1 ? tot + 0.002 : tot - 0.03);
   const punt = (u: number, v: number): V3 => {
     const rij = Math.round(v * rijen);
-    const langs = rij <= recht ? meng(van, tot, (rij / recht) ** 1.05) : rij === rijen - 1 ? tot + 0.002 : tot - 0.03;
+    const langs = langsBij(rij);
     const smal = rij <= recht ? 0 : rij === rijen - 1 ? 0.004 : 0.009;
-    const zelf = armkoker(langs, langs, (l, h) => (rij === 0 ? 0.004 : straal(l, h) - smal))(u, 0);
-    if (langs > 0.055 || rij === 0) return zelf;
-    // Bij de schouder zoekt de mouw het oppervlak van de romp op.
-    const as = plekOpArm(langs);
-    const r: V3 = [zelf[0] - as[0], zelf[1] - as[1], zelf[2] - as[2]];
-    const l = Math.hypot(...r);
-    const t = tast(veld, as, [r[0] / l, r[1] / l, r[2] / l], 0.1);
-    const k = meng(klem(t, 0, l + 0.03), l, glij(0.0, 0.055, langs)) / l;
-    return [as[0] + r[0] * k, as[1] + r[1] * k, as[2] + r[2] * k];
+    // Een ronde kop over de schouder; de romp verdwijnt daar vloeiend in.
+    const kop = Math.sqrt(Math.max(0.002, 1 - (Math.max(0, 0.012 - langs) / hoogte) ** 2));
+    return armkoker(langs, langs, (l, h) => (straal(l, h) - smal) * kop)(u, 0);
   };
-  bouw.lap({ kolommen: Math.round(fijn.rond * 0.45), rijen, punt }, { stof, deel, weeg: weegArm, buurt: LIJF, beide: true, groei: 0.7 });
+  bouw.lap(
+    { kolommen: Math.round(fijn.rond * 0.45), rijen, punt },
+    {
+      stof: typeof stof === 'number' ? stof : (_, v) => stof(langsBij(Math.round(v * rijen))),
+      deel,
+      weeg: weegArm,
+      buurt: LIJF,
+      beide: true,
+      groei: 0.7,
+    },
+  );
 }
 
 /** Hoogte van de stof op `uit` meter van de hals: daar begint een kraag. */
@@ -198,7 +202,7 @@ export function halsring(bouw: Bouwsel, stof: number, { veld, straal, dik, hoog 
     const a = v * Math.PI * 2;
     const op = Math.sin(a) * 0.5 + 0.5;
     const uit = straal + Math.cos(a) * dik - op * hoog * 0.12;
-    const y = voet[Math.round(u * rond)]! - dik * 0.7 + op * (dik * 1.9 + hoog);
+    const y = voet[Math.round(u * rond)]! - dik * 0.7 + 0.004 * rx * rx + op * (dik * 1.9 + hoog);
     return [rx * uit, y, 0.022 - op * hoog * 0.14 + rz * uit];
   };
   bouw.lap({ kolommen: rond, rijen: 10, punt }, { stof, weeg: weegRomp, groei: 0.3 });

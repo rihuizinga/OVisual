@@ -1,4 +1,4 @@
-import { Bouwsel } from '../vorm/bouwsel';
+import { AANLIGGEN, Bouwsel } from '../vorm/bouwsel';
 import { blotArm } from '../vorm/lijf';
 import { rondom } from '../vorm/mantel';
 import { BOT, weegPand, weegRomp } from '../vorm/skelet';
@@ -65,7 +65,7 @@ export function knopen(bouw: Bouwsel, veld: ReturnType<typeof romp>, hoogtes: re
       const r = v < 0.5 ? dik * v * 2 : dik;
       return [mx + Math.sin(a) * r, my + Math.cos(a) * r, mz - (v < 0.5 ? 0.0028 : 0.0028 * (2 - v * 2))];
     };
-    bouw.lap({ kolommen: 10, rijen: 4, punt }, { stof, weeg: weegPand });
+    bouw.lap({ kolommen: 10, rijen: 4, punt }, { stof, weeg: weegPand, wapper: () => AANLIGGEN.voorop });
   }
 }
 
@@ -90,7 +90,7 @@ function capuchon(bouw: Bouwsel, veld: ReturnType<typeof romp>) {
       const r = v > 0.9 ? 0.0042 : 0.0028;
       return [x + Math.sin(a) * r, y, z - Math.cos(a) * r];
     };
-    bouw.lap({ kolommen: 6, rijen: 10, punt: koord }, { stof: STOF.kraag, weeg: weegRomp });
+    bouw.lap({ kolommen: 6, rijen: 10, punt: koord }, { stof: STOF.kraag, weeg: weegRomp, wapper: () => AANLIGGEN.voorop });
   }
   const buidel = (u: number, v: number): V3 => {
     const breed = 0.085 + 0.03 * glij(0, 0.75, v);
@@ -103,7 +103,7 @@ function capuchon(bouw: Bouwsel, veld: ReturnType<typeof romp>) {
 export function bovenstuk(soort: Soort): Bouwsel {
   const bouw = new Bouwsel();
   const veld = romp(bouw, SNITTEN[soort], STOF.boven, FIJN);
-  const mouw = { veld, deel: DEEL.mouw };
+  const mouw = { deel: DEEL.mouw };
   if (soort === 'shirt' || soort === 'jurk') {
     blotArm(bouw, 14, 16);
     mouwen(bouw, { ...mouw, wijd: 0.008, tot: soort === 'jurk' ? 0.16 : 0.2 }, STOF.boven, FIJN);
@@ -148,6 +148,6 @@ export function sjaal(bouw: Bouwsel, deel = 0) {
   };
   bouw.lap(
     { kolommen: 14, rijen: 16, punt: slip },
-    { stof: STOF.sjaal, weeg: () => [[BOT.borst, 1]], deel, groei: 1.6, wapper: ([, y]) => glij(1.42, 1.15, y) },
+    { stof: STOF.sjaal, weeg: () => [[BOT.borst, 1]], deel, groei: 0.7, wapper: ([, y]) => glij(1.42, 1.15, y) },
   );
 }

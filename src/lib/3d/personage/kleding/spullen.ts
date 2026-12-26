@@ -1,10 +1,11 @@
-import { Bouwsel } from '../vorm/bouwsel';
+import { AANLIGGEN, Bouwsel } from '../vorm/bouwsel';
 import { streng } from '../vorm/streng';
+import { zuil } from './snit';
 import { HOOFD } from '../vorm/hoofd';
 import { ROMP } from '../vorm/lijf';
 import { BOT, BOVENARM, ONDERARM, plekOpArm, vast, weegRomp, type Weger } from '../vorm/skelet';
 import { DEEL, STOF } from '../vorm/stof';
-import { glij, tast, type V3 } from '../vorm/veld';
+import { glij, smelt, tast, type V3, type Veld } from '../vorm/veld';
 
 interface Blok {
   midden: V3;
@@ -205,6 +206,12 @@ export function spullen(): Bouwsel {
   return bouw;
 }
 
+const OVER_JAS: Veld = smelt(
+  0.04,
+  (x, y, z) => ROMP(x, y, z) - 0.031,
+  zuil(() => [0.172, 0.123], 1.24),
+);
+
 /** Band over de schouder, strak langs borst en rug. */
 function schouderband(bouw: Bouwsel, x: number, voor: number, achter: number, deel: number, dwars = 0) {
   const lijn = (u: number, v: number): V3 => {
@@ -215,11 +222,14 @@ function schouderband(bouw: Bouwsel, x: number, voor: number, achter: number, de
       v > 0.3 && v < 0.7 ? [0, Math.sin(((v - 0.3) / 0.4) * Math.PI), -Math.cos(((v - 0.3) / 0.4) * Math.PI)] : [0, 0, v < 0.5 ? -1 : 1];
     const laag = v < 0.5 ? glij(1.4, voor, y) : glij(1.4, achter, y);
     const breeduit = x + breed + (dwars || 0.045 * laag) * (dwars ? laag : 1);
-    const px = Math.min(0.14 + breed, Math.max(-0.16, breeduit));
-    const t = tast(ROMP, [px, Math.min(y, 1.36), 0.01], r, 0.4) + 0.041 + (u === 0 || u === 1 ? -0.006 : 0.002);
+    const px = Math.min(0.175 + breed, Math.max(-0.16, breeduit));
+    const t = tast(OVER_JAS, [px, Math.min(y, 1.36), 0.01], r, 0.4) + 0.009 + (u === 0 || u === 1 ? -0.006 : 0.002);
     return [px, Math.min(y, 1.36) + r[1] * t, 0.01 + r[2] * t];
   };
-  bouw.lap({ kolommen: 4, rijen: 30, punt: lijn, plat: true }, { stof: STOF.tas, weeg: weegRomp, deel, beide: dwars === 0 });
+  bouw.lap(
+    { kolommen: 4, rijen: 30, punt: lijn, plat: true },
+    { stof: STOF.tas, weeg: weegRomp, deel, beide: dwars === 0, wapper: () => AANLIGGEN.band },
+  );
 }
 
 export function rugzak(): Bouwsel {
@@ -242,9 +252,9 @@ export function rugzak(): Bouwsel {
 export function schoudertas(): Bouwsel {
   const bouw = new Bouwsel();
   const weeg: Weger = () => [[BOT.bekken, 1]];
-  blok(bouw, { midden: [0.232, 0.93, 0.03], maat: [0.042, 0.105, 0.135], rond: 0.03, stof: STOF.tas, weeg, fijn: 20 });
-  blok(bouw, { midden: [0.262, 0.965, 0.03], maat: [0.022, 0.072, 0.138], rond: 0.016, stof: STOF.tas, weeg, fijn: 18 });
-  blok(bouw, { midden: [0.285, 0.91, 0.03], maat: [0.005, 0.013, 0.013], rond: 0.004, stof: STOF.metaal, weeg, fijn: 8 });
+  blok(bouw, { midden: [0.254, 0.93, 0.03], maat: [0.042, 0.105, 0.135], rond: 0.03, stof: STOF.tas, weeg, fijn: 20 });
+  blok(bouw, { midden: [0.284, 0.965, 0.03], maat: [0.022, 0.072, 0.138], rond: 0.016, stof: STOF.tas, weeg, fijn: 18 });
+  blok(bouw, { midden: [0.307, 0.91, 0.03], maat: [0.005, 0.013, 0.013], rond: 0.004, stof: STOF.metaal, weeg, fijn: 8 });
   schouderband(bouw, -0.1, 1.0, 1.0, DEEL.altijd, 0.31);
   return bouw;
 }

@@ -5,6 +5,7 @@ import { STOF } from '../vorm/stof';
 import { glij, meng, type V3, type Veld } from '../vorm/veld';
 import type { Uiterlijk } from '../uiterlijk';
 import { knopen, kraag } from './boven';
+import { biesOpMouw, uniform } from './uniform';
 import { FIJN, halshoogte, halsring, mouwen, opStof, romp, type Opening, type Snit } from './snit';
 
 type Soort = Exclude<Uiterlijk['kleding']['jas']['soort'], 'geen'>;
@@ -18,21 +19,23 @@ const LANG: Snit['wijd'] = (y) => {
 const baan = (y: number) => 0.015 * Math.sqrt(Math.abs(Math.sin((y - 0.86) * (Math.PI / 0.078))));
 
 const SNITTEN: Record<Soort, Snit> = {
-  jack: { dik: 0.029, zoom: 0.885, wijd: KORT, bobbel: (y) => -0.006 * glij(0.945, 0.93, y) },
+  jack: { dik: 0.029, zoom: 0.885, wijd: KORT },
   winterjas: { dik: 0.029, zoom: 0.82, wijd: KORT, plooien: 0.2, bobbel: baan },
   mantel: { dik: 0.027, zoom: 0.52, wijd: LANG, plooien: 0.5, bobbel: (y, u) => 0.007 * Math.sin(u * 7 + 0.6) * glij(0.95, 0.55, y) },
   blazer: { dik: 0.024, zoom: 0.83, wijd: KORT, plooien: 0.5 },
+  uniform: { dik: 0.024, zoom: 0.85, wijd: KORT, plooien: 0.35 },
   hesje: { dik: 0.028, zoom: 0.86, wijd: KORT, plooien: 0.6, mouwloos: true },
 };
 
 const OPEN: Partial<Record<Soort, Opening>> = {
   jack: (y) => 0.05 + 0.03 * glij(1.2, 1.45, y),
   blazer: (y) => 0.022 + 0.052 * glij(1.12, 1.44, y) + 0.03 * glij(0.98, 0.84, y),
+  uniform: (y) => 0.008 + 0.06 * glij(1.16, 1.44, y) + 0.012 * glij(0.95, 0.85, y),
   mantel: (y) => 0.004 + 0.062 * glij(1.2, 1.45, y) + 0.012 * glij(0.75, 0.52, y),
 };
 
 /** Revers: slaat om vanaf de knoop en loopt breed uit naar de schouder. */
-function revers(bouw: Bouwsel, veld: ReturnType<typeof romp>, opening: Opening, knoop: number, breed: number) {
+export function revers(bouw: Bouwsel, veld: ReturnType<typeof romp>, opening: Opening, knoop: number, breed: number) {
   const punt = (u: number, v: number): V3 => {
     const y = meng(1.462, knoop, v);
     const inkeping = v > 0.2 && v < 0.27 ? 0.72 : 1;
@@ -60,12 +63,12 @@ function staandeKraag(bouw: Bouwsel, veld: Veld, hoog: number, straal: number, g
 }
 
 /** Schuine steekzak. */
-function zakken(bouw: Bouwsel, veld: ReturnType<typeof romp>, boven: number, onder: number) {
+export function zakken(bouw: Bouwsel, veld: ReturnType<typeof romp>, boven: number, onder: number) {
   const punt = (u: number, v: number): V3 => {
-    const rand = u < 0.01 || u > 0.99 || v < 0.01 || v > 0.99;
-    return opStof(veld, 0.135 + 0.02 * (1 - v) * -1 + u * 0.02, meng(boven, onder, v), rand ? -0.001 : 0.0045);
+    const rand = u < 0.01 || u > 0.99;
+    return opStof(veld, 0.125 + 0.02 * v + u * 0.013, meng(boven, onder, v), rand ? -0.002 : 0.0035);
   };
-  bouw.lap({ kolommen: 5, rijen: 8, punt, plat: true }, { stof: STOF.jas, weeg: weegPand, beide: true });
+  bouw.lap({ kolommen: 4, rijen: 14, punt, plat: true }, { stof: STOF.jas, weeg: weegPand, beide: true });
 }
 
 /** Strepen die licht terugkaatsen op een werkhesje. */
@@ -91,10 +94,10 @@ export function jas(soort: Soort): Bouwsel {
   const opening = OPEN[soort];
   const veld = romp(bouw, SNITTEN[soort], STOF.jas, FIJN, { opening });
   if (soort !== 'hesje') {
-    const wijd = { jack: 0.022, winterjas: 0.022, mantel: 0.022, blazer: 0.018 }[soort];
+    const wijd = { jack: 0.022, winterjas: 0.022, mantel: 0.022, blazer: 0.018, uniform: 0.016 }[soort];
     const bobbel =
       soort === 'winterjas' ? (langs: number) => 0.012 * Math.sqrt(Math.abs(Math.sin(langs * (Math.PI / 0.078)))) : undefined;
-    mouwen(bouw, { veld, wijd, boord: soort === 'jack', bobbel, tot: 0.555 }, STOF.jas, FIJN);
+    mouwen(bouw, { wijd, boord: soort === 'jack', bobbel, tot: 0.555 }, soort === 'uniform' ? biesOpMouw : STOF.jas, FIJN);
   }
   if (soort === 'jack') {
     staandeKraag(bouw, veld, 0.03, 0.084, 0.085);
@@ -108,8 +111,9 @@ export function jas(soort: Soort): Bouwsel {
     revers(bouw, veld, opening!, soort === 'mantel' ? 1.2 : 1.12, soort === 'mantel' ? 0.075 : 0.06);
     kraag(bouw, STOF.jas, { veld, hoog: 0.03, breed: 0.032, straal: 0.081, punt: 0.0, gat: 0.075 });
     zakken(bouw, veld, 1.0, 0.9);
-    knopen(bouw, veld, soort === 'mantel' ? [1.17, 1.04, 0.91] : [1.07], STOF.donker, 0.011, 0.012);
+    knopen(bouw, veld, soort === 'mantel' ? [1.17, 1.05] : [1.07], STOF.donker, 0.011, 0.012);
   }
+  if (soort === 'uniform') uniform(bouw, veld, opening!);
   if (soort === 'hesje') {
     halsring(bouw, STOF.jas, { veld, straal: 0.088, dik: 0.006 });
     banden(bouw, veld);

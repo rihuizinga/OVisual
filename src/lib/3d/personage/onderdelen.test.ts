@@ -11,6 +11,7 @@ const namen = [
   'sjaal',
   'midden',
   'verweg',
+  'baard:snor',
   'baard:kort',
   'baard:vol',
   ...BOVENSOORTEN.map((s) => `boven:${s}`),

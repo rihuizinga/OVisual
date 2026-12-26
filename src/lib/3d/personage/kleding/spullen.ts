@@ -1,11 +1,11 @@
 import { AANLIGGEN, Bouwsel } from '../vorm/bouwsel';
 import { streng } from '../vorm/streng';
-import { zuil } from './snit';
+import { opStof, zuil } from './snit';
 import { HOOFD } from '../vorm/hoofd';
 import { ROMP } from '../vorm/lijf';
 import { BOT, BOVENARM, ONDERARM, plekOpArm, vast, weegRomp, type Weger } from '../vorm/skelet';
 import { DEEL, STOF } from '../vorm/stof';
-import { glij, smelt, tast, type V3, type Veld } from '../vorm/veld';
+import { glij, meng, smelt, tast, type V3, type Veld } from '../vorm/veld';
 
 interface Blok {
   midden: V3;
@@ -74,11 +74,12 @@ function bril(bouw: Bouwsel, rondGlas: boolean, deel: number) {
 
 function koptelefoon(bouw: Bouwsel) {
   const deel = DEEL.koptelefoon;
-  const boog = (t: number): V3 => {
-    const a = (t - 0.5) * 3.0;
-    return [Math.sin(a) * 0.106, HOOFD[1] + 0.006 + Math.cos(a) * 0.148, 0.012];
+  const beugel = (u: number, v: number): V3 => {
+    const [a, rond] = [(v - 0.5) * 3.0, u * Math.PI * 2];
+    const dik = Math.cos(rond) * 0.0055;
+    return [Math.sin(a) * (0.108 + dik), HOOFD[1] + 0.006 + Math.cos(a) * (0.145 + dik), 0.012 + Math.sin(rond) * 0.0105];
   };
-  streng(bouw, boog, () => 0.0075, [8, 22], { stof: STOF.donker, weeg: HOOFDVAST, deel });
+  bouw.lap({ kolommen: 10, rijen: 22, punt: beugel }, { stof: STOF.donker, weeg: HOOFDVAST, deel, groei: 0 });
   const schelp = (u: number, v: number): V3 => {
     const a = u * Math.PI * 2;
     const [r, x] =
@@ -224,7 +225,11 @@ function schouderband(bouw: Bouwsel, x: number, voor: number, achter: number, de
     const breeduit = x + breed + (dwars || 0.045 * laag) * (dwars ? laag : 1);
     const px = Math.min(0.175 + breed, Math.max(-0.16, breeduit));
     const t = tast(OVER_JAS, [px, Math.min(y, 1.36), 0.01], r, 0.4) + 0.009 + (u === 0 || u === 1 ? -0.006 : 0.002);
-    return [px, Math.min(y, 1.36) + r[1] * t, 0.01 + r[2] * t];
+    const plek: V3 = [px, Math.min(y, 1.36) + r[1] * t, 0.01 + r[2] * t];
+    // Een schoudertas hangt er echt aan: de uiteinden lopen door tot op de tas.
+    const naarTas = dwars ? glij(0.13, 0, Math.min(v, 1 - v)) : 0;
+    const eind: V3 = [0.24 + breed * 0.7, 1.01, v < 0.5 ? -0.075 : 0.135];
+    return [meng(plek[0], eind[0], naarTas), meng(plek[1], eind[1], naarTas), meng(plek[2], eind[2], naarTas)];
   };
   bouw.lap(
     { kolommen: 4, rijen: 30, punt: lijn, plat: true },
@@ -246,6 +251,13 @@ export function rugzak(): Bouwsel {
     { stof: STOF.donker, weeg },
   );
   schouderband(bouw, 0.108, 1.12, 1.1, DEEL.altijd);
+  // Onder de arm door terug naar de rugzak.
+  const onderdoor = (u: number, v: number): V3 =>
+    opStof(OVER_JAS, meng(0.15, 0.4, v), meng(1.14, 1.08, v) + (u - 0.5) * meng(0.04, 0.026, glij(0, 0.2, v)), 0.009);
+  bouw.lap(
+    { kolommen: 2, rijen: 12, punt: onderdoor, plat: true },
+    { stof: STOF.tas, weeg: weegRomp, beide: true, wapper: () => AANLIGGEN.band },
+  );
   return bouw;
 }
 

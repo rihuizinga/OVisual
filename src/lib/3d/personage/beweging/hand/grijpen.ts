@@ -1,8 +1,8 @@
-import { BOT, BOVENARM, ONDERARM, plekOpArm } from '../vorm/skelet';
-import type { V3 } from '../vorm/veld';
-import { naarWereld, plek, reikNaarPlek } from './botten';
-import { B, BOTMAAT, rust } from './gewrichten';
-import type { Pose } from './pose';
+import { BOT, BOVENARM, ONDERARM, plekOpArm } from '../../vorm/skelet';
+import type { V3 } from '../../vorm/veld';
+import { naarWereld, plek, reikNaarPlek } from '../botten';
+import { B, BOTMAAT, rust } from '../gewrichten';
+import type { Pose } from '../pose';
 
 const POLS = BOVENARM + ONDERARM;
 /** Waar een hand iets raakt: met de vingertoppen, of met de palm om een steel. */

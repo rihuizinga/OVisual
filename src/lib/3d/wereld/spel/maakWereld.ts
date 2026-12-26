@@ -6,6 +6,7 @@ import type { Praatstand, Wolk } from '@/lib/3d/reizigers';
 import { maakRoer } from '@/lib/3d/wereld/roer';
 import type { Plaats, Stand } from '@/lib/3d/wereld/typen';
 import { OPSTIJG_M } from '@/lib/3d/wereld/zoom';
+import { marktHindernissen } from '@/lib/3d/omgeving/bijzonder/markt/hindernissen';
 import type { Buitenspullen } from '@/lib/3d/omgeving/spullen';
 import type { Grond } from '@/lib/wegen/grond';
 import type { Vertrek, Weer } from '@/services/ov/types';
@@ -250,6 +251,7 @@ export function maakWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens
     // Een station zonder eigen gebouw komt helemaal van de plattegrond.
     if (station.wereld.vervangt.length === 0) return;
     station.straat.leg(kaart);
+    station.straat.zetSpullen(marktHindernissen(opKaart.midden));
     aarde.zetKaart(kaart, opKaart);
   }
   if (import.meta.env.DEV) zetProefknoppen({ ...bouw, ...acties, gebruik, navigatie: station.navigatie, zetKaart }, stap);

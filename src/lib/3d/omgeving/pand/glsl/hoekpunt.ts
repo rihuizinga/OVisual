@@ -32,10 +32,8 @@ export const HOEKPUNT = `
   vDetail = detail * 255.0;
   vGebouw = _feature_id_0;`;
 
-/** Gedeelde hulpjes. Alles wordt zacht naarmate een beeldpunt meer meters beslaat (`pix`), zodat niets flikkert. */
-export const HULP = `
-  ${DOORGEVEN}
-  uniform float sneeuw, lampen, vrij;
+/** Rekenhulp zonder gegevens per hoekpunt. Alles wordt zacht naarmate een beeldpunt meer meters beslaat (`pix`), zodat niets flikkert. */
+export const REKENHULP = `
   float hash(vec2 p) {
     vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
     q += dot(q, q.yzx + 33.33);
@@ -57,7 +55,13 @@ export const HULP = `
   float lijn(float p, float stap, float dik, float pix) {
     float d = abs(fract(p / stap - 0.5) - 0.5) * stap - dik * 0.5;
     return mix(dek(d, pix), dik / stap, smoothstep(0.25, 0.7, pix / stap));
-  }
+  }`;
+
+/** Rekenhulp met alles wat een gebouw per hoekpunt weet. */
+export const HULP = `
+  ${DOORGEVEN}
+  uniform float sneeuw, lampen, vrij;
+  ${REKENHULP}
   /** Afstand tot de dichtstbijzijnde rand van deze soort. */
   float totRand(float soort) {
     vec3 s = floor(vRand / 64.0);

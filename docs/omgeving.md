@@ -132,6 +132,7 @@ straat.opruimen();
 | Luifels en vakken met tafels aan de noordkant | Gemeten in de luchtfoto van PDOK (8 cm) |
 | Breedte van elk huis (BAG), hoogte van goot en top aan het plein (AHN) | Gemeten |
 | Waar een winkel of horeca zit | Gebruiksdoel in de BAG (`winkelfunctie`, `bijeenkomstfunctie`) |
+| Nieuwe Kerk: blinde nis met lichte rand, twee raampjes, portaal met drie bogen, hoekstroken en kleuren; vorm van de sokkel en het opschrift van Hugo | Naar foto's van de eigenaar |
 | Oude Kerk: nokken, goten, hoektorens en de spits die bijna twee meter naar de gracht helt | Gemeten (BAG en AHN) |
 | Oude Kerk: ramen, nissen, galmgaten en klokken; de kapellen zijn vereenvoudigd | Geschat |
 | Waag: breedte, goot en luifel | Gemeten (BAG en AHN) |
@@ -144,7 +145,7 @@ straat.opruimen();
 | Maat en indeling van ramen, deuren, nissen, balkon en topstuk; alle kleuren | Geschat, naar een beschrijving van foto's van de eigenaar |
 
 - `gevels/huizen.ts` heeft de maten van alle huizen; `dt.ts` geeft de gewone gebouwen dezelfde kleur. Er staan bewust geen zaaknamen.
-- Van november tot en met maart staan er minder tafels en zijn de parasols dicht; bij regen klappen ze ook dicht. De kerstboom
+- Van november tot en met maart staan er minder tafels. De parasols staan het hele jaar open en klappen dicht als het regent. De kerstboom
   staat er van 6 december tot en met 6 januari.
 - Terrassen bestaan alleen binnen 130 meter, fietsen binnen 90 en duiven binnen 70. Duiven vliegen op als je dichtbij komt, en
   zijn er 's nachts niet. Dat er fietsen tegen de lantaarns staan is geschat; de plek van die lantaarns komt uit de BGT.

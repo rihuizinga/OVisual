@@ -105,7 +105,7 @@ export const KOP = `
 /** Regen trekt donkere strepen over oude natuursteen, het meest op de plekken die nooit droog waaien. */
 const VERWEER = `
   float streep = ruis(vec2(vPlek.x * 1.9, vPlek.y * 0.22) + 5.0), wolk = ruis(vPlek * 0.55 + 31.0);
-  kleur *= mix(1.0, 0.62, smoothstep(0.5, 0.85, 0.55 * streep + 0.45 * wolk));`;
+  kleur *= mix(1.0, 0.78, smoothstep(0.5, 0.9, 0.35 * streep + 0.65 * wolk));`;
 
 /**
  * Oude steen die nooit is schoongemaakt: zwart onder de lijsten en waar water loopt, licht waar de regen hem schoonspoelt.
@@ -120,7 +120,9 @@ const VERWEERD = `
   float loop = ruis(vec2((vWereld.x + vWereld.z) * 2.6, vWereld.y * 0.35) + 5.0);
   float wolkje = ruis(vec2(vWereld.x + vWereld.z, vWereld.y) * 1.1 + 31.0);
   float korst = ruis(vec2(vWereld.x - vWereld.z, vWereld.y) * 4.5 + 11.0);
-  float vuil = 0.55 * loop + 0.35 * wolkje + 0.25 * mix(korst, 0.5, 1.0 - dicht) + 0.2 * onderLijst;
+  float vuil = 0.4 * loop + 0.5 * wolkje + 0.25 * mix(korst, 0.5, 1.0 - dicht) + 0.2 * onderLijst;
+  // De lichte steen onderaan wordt schoongespoeld en is dus veel minder vlekkerig.
+  vuil -= 0.16 * smoothstep(0.35, 0.65, kleur.g);
   kleur = muurmateriaal(${STOF.steen}, kleur, vPlek, vec2(3.0), pix) * mix(1.0, 0.82 + 0.36 * steen, dicht);
   kleur *= mix(vec3(1.0), vec3(0.27, 0.28, 0.27), smoothstep(0.54, 1.0, vuil));`;
 
@@ -165,6 +167,9 @@ export const TEKEN = `
   else if (stof == ${STOF.brons}) {
     metaal = 0.35;
     kleur *= 0.75 + 0.6 * ruis(vWereld.xz * 6.0 + vWereld.y * 2.0);
+    // Groene aanslag waar regen blijft liggen, en in strepen naar beneden.
+    float aanslag = 0.35 * max(vStand.y, 0.0) + 0.5 * smoothstep(0.45, 0.8, ruis(vec2((vWereld.x + vWereld.z) * 9.0, vWereld.y * 0.9)));
+    kleur = mix(kleur, vec3(0.107, 0.178, 0.13), 0.12 + aanslag * 0.6);
   }
   else if (stof == ${STOF.blad}) kleur *= 0.45 + 1.1 * mix(ruis(vWereld.xz * 11.0 + vWereld.y * 9.0), 0.5, smoothstep(0.05, 0.3, pix));
   else if (stof == ${STOF.lamp}) gloed = kleur * (0.35 + 2.2 * lampen);

@@ -5,11 +5,10 @@ const verf = (kleur: Verf['kleur'], stof: Verf['stof']): Verf => ({ kleur, stof 
 
 export const GRIJZE_STEEN = verf([182, 173, 154], STOF.steen);
 export const LICHTE_STEEN = verf([204, 196, 176], STOF.steen);
-export const TORENSTEEN = verf([178, 176, 166], STOF.steen);
 /** Stadhuis, naar kleuren gemeten op een foto bij bewolkt weer: onder licht en warm, boven donker verweerd. */
-export const STEEN_ONDER = verf([220, 217, 210], STOF.verweerd);
-export const STEEN_BOVEN = verf([146, 148, 147], STOF.verweerd);
-export const LIJSTSTEEN = verf([126, 127, 125], STOF.verweerd);
+export const STEEN_ONDER = verf([226, 218, 203], STOF.verweerd);
+export const STEEN_BOVEN = verf([152, 149, 141], STOF.verweerd);
+export const LIJSTSTEEN = verf([134, 131, 124], STOF.verweerd);
 export const KRUISSTEEN = verf([222, 219, 212], STOF.verf);
 export const TOREN_RUW = verf([214, 214, 210], STOF.ruw);
 export const TORENVOET = verf([134, 122, 104], STOF.ruw);
@@ -23,12 +22,14 @@ export const LICHTE_KLOK = verf([214, 208, 190], STOF.lichteklok);
 export const OPSCHRIFT = verf([92, 92, 90], STOF.opschrift);
 export const DOF_GOUD = verf([230, 196, 118], STOF.goud);
 export const ZANDSTEEN = verf([190, 180, 152], STOF.steen);
-export const ZWARTE_STEEN = verf([62, 58, 53], STOF.steen);
-/** Hoekblokken tussen de baksteen: lichter dan de muur, maar rustiger dan de banden. */
-export const HOEKBLOK = verf([170, 146, 124], STOF.steen);
-export const GRANIET = verf([134, 128, 122], STOF.verf);
-export const BRONS = verf([58, 66, 58], STOF.brons);
-export const BAKSTEEN = verf([142, 100, 80], STOF.baksteen);
+export const ZWARTE_STEEN = verf([44, 44, 42], STOF.steen);
+/** Hugo de Groot: gepolijst roodbruin graniet en donkerbruin brons, naar de foto's van de eigenaar. */
+export const GRANIET = verf([124, 104, 104], STOF.verf);
+export const BRONS = verf([86, 75, 64], STOF.brons);
+/** Nieuwe Kerk, naar de foto's: warm bruine baksteen en zandgrijze natuursteen. */
+export const BAKSTEEN = verf([128, 97, 70], STOF.baksteen);
+export const KERKSTEEN = verf([150, 139, 117], STOF.steen);
+export const NISRAND = verf([201, 197, 188], STOF.steen);
 /** Lichte, geelbruine steen van de Oude Kerk. */
 export const OUDE_STEEN = verf([150, 117, 92], STOF.baksteen);
 export const LEI = verf([104, 107, 110], STOF.lei);
@@ -44,7 +45,7 @@ export const GROEN_LUIK = verf([44, 66, 50], STOF.verf);
 export const HOUT = verf([150, 108, 70], STOF.hout);
 export const DONKER_HOUT = verf([104, 70, 46], STOF.hout);
 export const BEIGE = verf([214, 198, 166], STOF.verf);
-export const CORTEN = verf([124, 82, 54], STOF.brons);
+export const CORTEN = verf([124, 82, 54], STOF.verf);
 export const BLAD = verf([48, 74, 40], STOF.blad);
 export const LAMP = verf([255, 206, 130], STOF.lamp);
 export const KRIJTBORD = verf([34, 38, 38], STOF.krijt);

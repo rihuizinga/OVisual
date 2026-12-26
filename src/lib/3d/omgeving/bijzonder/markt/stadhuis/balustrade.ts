@@ -32,7 +32,7 @@ export function bouwBalustrade(m: Metselaar, fijn: boolean) {
     blok(m, [van, GOOT, 0], [tot, GOOT + 0.12, 0.34], LIJSTSTEEN);
     blok(m, [van, 12.55, 0], [tot, 12.72, 0.34], LIJSTSTEEN);
     for (let x = van + 0.2; x < tot; x += 0.32) {
-      m.in(opPlek(x, GOOT + 0.1, 0.16), () => m.rond([[0.1, 0], [0.06, 0.08], [0.11, 0.33], [0.05, 0.7], [0.09, 0.8]], 5, STEEN_BOVEN));
+      m.in(opPlek(x, GOOT + 0.1, 0.16), () => m.rond([[0.08, 0], [0.11, 0.33], [0.05, 0.7], [0.09, 0.8]], 5, STEEN_BOVEN));
     }
   }
 }

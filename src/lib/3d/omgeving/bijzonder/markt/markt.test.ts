@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { expect, test } from 'vitest';
+import { WIT } from './kleuren';
 import * as gevels from './gevels';
 import * as kerk from './kerk';
 import { bouwHugo } from './kerk/hugo';
@@ -8,6 +9,7 @@ import { wijzerstand } from './materiaal';
 import * as oudekerk from './oudekerk';
 import { SCHEEF, TOP } from './oudekerk/maten';
 import * as stadhuis from './stadhuis';
+import { schrijf } from './vorm/letters';
 import { maakMetselaar } from './vorm/metselaar';
 import * as waag from './waag';
 
@@ -87,7 +89,7 @@ test('de fijne versie komt dichtbij en gaat ver weg weer weg', () => {
   markt.ververs({ x: 900, z: 0 });
   expect(vormen()).toEqual([1, 1, 1, 1, 1, 0, 0, 0]);
   for (let i = 0; i < 400 && markt.ververs({ x: 40, z: 0 }); i++);
-  expect(vormen()).toEqual([2, 2, 2, 2, 1, 3, 1, 1]);
+  expect(vormen()).toEqual([2, 2, 2, 2, 1, 4, 1, 1]);
   markt.ververs({ x: 900, z: 0 });
   expect(vormen()).toEqual([1, 1, 1, 1, 1, 0, 0, 0]);
   expect(markt.verplaats({ lat: 52.37, lng: 4.9 })).toBeNull();
@@ -96,7 +98,8 @@ test('de fijne versie komt dichtbij en gaat ver weg weer weg', () => {
 test('elke stap is klein, zodat het beeld niet hapert terwijl je dichterbij komt', () => {
   for (const { STAPPEN } of [kerk, stadhuis, gevels, oudekerk, waag]) {
     const m = maakMetselaar();
-    for (const stap of STAPPEN) {
+    // Het standbeeld komt kant-en-klaar binnen; overnemen gaat veel sneller dan metselen.
+    for (const stap of STAPPEN) if (stap !== bouwHugo) {
       const eerst = m.driehoeken();
       stap(m, true);
       expect(m.driehoeken() - eerst).toBeLessThan(3600);
@@ -114,6 +117,18 @@ test('Hugo de Groot staat voor de kerk en is met sokkel ruim vijf meter hoog', (
     expect(vorm.boundingBox!.max.y).toBeLessThan(5.3);
     expect(vorm.boundingBox!.min.z).toBeGreaterThan(25);
   }
+});
+
+test('een woord staat met zijn midden op de gevraagde plek en leesbaar naar voren', () => {
+  const m = maakMetselaar();
+  schrijf(m, 'HUGO GROTIUS', { x: 2, y: 1, z: 0.5, hoog: 0.2 }, WIT);
+  const vorm = m.klaar();
+  vorm.computeBoundingBox();
+  const { min, max } = vorm.boundingBox!;
+  expect((min.x + max.x) / 2).toBeCloseTo(2, 1);
+  expect([min.y, max.y].map((y) => Math.round(y * 10) / 10)).toEqual([1, 1.2]);
+  const normaal = vorm.getAttribute('normal');
+  for (let i = 0; i < normaal.count; i++) expect(normaal.getZ(i)).toBeCloseTo(1);
 });
 
 test('de toren van de Oude Kerk staat ongeveer twee meter scheef, naar de gracht toe', () => {

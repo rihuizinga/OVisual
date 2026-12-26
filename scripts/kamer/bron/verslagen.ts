@@ -22,6 +22,8 @@ export function leesVerslag(rol: string, regel: string, nu: number): Verslag | u
   }
 }
 
+const zonderTeken = (naam: string) => naam.toLowerCase().replace(/[\s_-]/g, '');
+
 /** Wat agents zelf vertellen, letterlijk. Het bestand heet naar de rol in kleine letters. */
 export function leesVerslagen(hoofdmap: string, rollen: string[], nu = Date.now()): Verslag[] {
   const map = join(hoofdmap, '.huiskamer', 'verslag');
@@ -30,7 +32,7 @@ export function leesVerslagen(hoofdmap: string, rollen: string[], nu = Date.now(
     .filter((naam) => naam.endsWith('.jsonl'))
     .flatMap((naam) => {
       const klein = basename(naam, '.jsonl');
-      const rol = rollen.find((bekend) => bekend.toLowerCase() === klein) ?? klein[0]!.toUpperCase() + klein.slice(1);
+      const rol = rollen.find((bekend) => zonderTeken(bekend) === zonderTeken(klein)) ?? klein[0]!.toUpperCase() + klein.slice(1);
       return readFileSync(join(map, naam), 'utf8')
         .split('\n')
         .flatMap((regel) => leesVerslag(rol, regel, nu) ?? []);

@@ -1,8 +1,8 @@
 import { spawn } from 'node:child_process';
-import { readFileSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import type { Geheugen } from '../bron/geheugen.ts';
-import { git } from '../bron/git.ts';
+import { git, SCHOON } from '../bron/git.ts';
 import { schoneTekst } from '../bron/schoon.ts';
 import { type Controle, ONBEKEND, type Vondst } from '../typen.ts';
 import { kenmerk } from './regels.ts';
@@ -11,7 +11,13 @@ const plek = { rol: ONBEKEND };
 
 function draai(project: string, programma: string, ...opties: string[]): Promise<string> {
   return new Promise((klaar) => {
-    const proces = spawn(join(vindPakketten(project), '.bin', programma), opties, { cwd: project, stdio: ['ignore', 'pipe', 'ignore'] });
+    // Het bouwen van de pagina zet NODE_ENV op productie; daarmee zouden goede tests mislukken.
+    const env = { ...SCHOON, NODE_ENV: undefined };
+    const proces = spawn(join(vindPakketten(project), '.bin', programma), opties, {
+      cwd: project,
+      env,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
     let uitvoer = '';
     proces.stdout.setEncoding('utf8').on('data', (deel: string) => (uitvoer += deel));
     proces.on('error', () => klaar(''));
@@ -104,10 +110,10 @@ export async function draaiControle(project: string, geheugen: Geheugen, alleenT
   let types: Vondst[] | null = vorige.vondsten.filter(({ soort }) => soort === 'type');
   let lint: Vondst[] | null = vorige.vondsten.filter(({ soort }) => soort === 'lint');
   if (!alleenToetsen) {
-    const uitvoer = await Promise.all([
-      draai(project, 'tsc', '-p', 'tsconfig.json', '--pretty', 'false'),
-      draai(project, 'tsc', '-p', 'tsconfig.node.json', '--pretty', 'false'),
-    ]);
+    const instellingen = ['tsconfig.json', 'tsconfig.node.json', 'scripts/kamer/scherm/tsconfig.json'].filter((naam) =>
+      existsSync(join(project, naam)),
+    );
+    const uitvoer = await Promise.all(instellingen.map((naam) => draai(project, 'tsc', '-p', naam, '--pretty', 'false')));
     types = leesTypefouten(uitvoer.join('\n'));
     lint = leesLint(await draai(project, 'eslint', '.', '--format', 'json'), project);
   }

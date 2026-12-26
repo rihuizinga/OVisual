@@ -60,11 +60,11 @@ function onthoud(geheugen: Geheugen, extra: Gebeurtenis[]): Gebeurtenis[] {
 }
 
 /** Verzamelt steeds opnieuw de echte stand: logboeken, git, werkmappen en metingen. */
-export function maakVerzamelaar(project: string, bron = process.env.HUISKAMER_LOGS) {
+export function maakVerzamelaar(project: string, bron = process.env.HUISKAMER_LOGS, meten = process.env.HUISKAMER_MAP) {
   const geheugen = maakGeheugen(project);
   const hoofdmap = werkmappen(project)[0]?.pad ?? project;
   /** Hier staat de hoofdversie, met werk van de hoofdarchitect dat nog niet bewaard is. */
-  const meetmap = process.env.HUISKAMER_MAP ?? hoofdmap;
+  const meetmap = meten ?? hoofdmap;
   const wortels = [project, hoofdmap];
   const leesLogs = maakLezer(wortels);
   const meter = maakMeter(project);

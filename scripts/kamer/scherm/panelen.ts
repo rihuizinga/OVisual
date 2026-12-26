@@ -113,9 +113,10 @@ export function laatjePaneel(stand: Stand, naam: string, moment: number, knoppen
     );
   const teken = (boeken: Boek[]) =>
     boeken.map((boek) => boekregel(boek, stand, rommel, knoppen(boek.pad))).join('') || '<p class="leeg">Leeg.</p>';
+  const aantal = laatje.volste === 1 ? '1 bestand' : `${laatje.volste} bestanden`;
   return {
     kop: `Laatje ${naam}`,
-    inhoud: `<p>${veilig(laatje.uitleg)}. ${laatje.volste} bestanden in de volste map; tot 15 is overzichtelijk.</p>
+    inhoud: `<p>${veilig(laatje.uitleg)}. ${aantal} in de volste map; tot 15 is overzichtelijk.</p>
       ${blok('Nieuw, nog niet in de hoofdversie', lijst(nieuw.slice(0, 30), 'Niets nieuws.') + meer(nieuw.length, 30))}
       ${blok('Boeken', teken(code))}${rest.length ? blok('Tests, stijl en gegevens', teken(rest)) : ''}`,
   };

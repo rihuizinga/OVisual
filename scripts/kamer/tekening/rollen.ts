@@ -6,10 +6,24 @@ export interface Uiterlijk {
   huid: string;
   haar: string;
   kapsel: 'kort' | 'lang' | 'knot' | 'krul' | 'kaal';
-  hoofddeksel?: 'pet' | 'helm' | 'baret' | 'koptelefoon' | 'doek' | 'vliegbril';
+  hoofddeksel?: 'pet' | 'helm' | 'baret' | 'koptelefoon' | 'doek' | 'vliegbril' | 'zonnehoed';
   extra?: 'bril' | 'hesje' | 'schort' | 'jas' | 'das';
   gereedschap:
-    'rol' | 'bol' | 'kompas' | 'meetlint' | 'sleutel' | 'troffel' | 'koffer' | 'ballon' | 'noot' | 'hamer' | 'bezem' | 'klembord' | 'tas';
+    | 'rol'
+    | 'bol'
+    | 'kompas'
+    | 'meetlint'
+    | 'sleutel'
+    | 'troffel'
+    | 'koffer'
+    | 'ballon'
+    | 'noot'
+    | 'hamer'
+    | 'bezem'
+    | 'klembord'
+    | 'tas'
+    | 'huisje'
+    | 'potlood';
   vak: string;
 }
 
@@ -124,6 +138,28 @@ const ROLLEN: Record<string, Uiterlijk> = {
     gereedschap: 'hamer',
     vak: 'Timmert aan deze kamer',
   },
+  Omgeving: {
+    naam: 'Bram',
+    kleur: '#7fa32b',
+    broek: '#4b3a2a',
+    huid: '#6f452c',
+    haar: '#1f1512',
+    kapsel: 'kort',
+    hoofddeksel: 'zonnehoed',
+    gereedschap: 'huisje',
+    vak: 'Bouwt de huizen en straten rond het station',
+  },
+  UX: {
+    naam: 'Uma',
+    kleur: '#5257c9',
+    broek: '#2b2d4a',
+    huid: '#e0a878',
+    haar: '#a8432a',
+    kapsel: 'krul',
+    extra: 'bril',
+    gereedschap: 'potlood',
+    vak: 'Maakt de app prettig in gebruik',
+  },
   Schoonmaak: {
     naam: 'Saar',
     kleur: '#59a5d8',
@@ -156,12 +192,14 @@ const ANDERS: [RegExp, string][] = [
   [/personage|character/i, 'Personage'],
   [/trein|train/i, 'Trein'],
   [/station/i, 'Station'],
+  [/omgeving|gebouw|stad/i, 'Omgeving'],
+  [/^ux\b|gebruiker|ontwerp/i, 'UX'],
   [/reiziger|npc|mensen/i, 'Reizigers'],
   [/gesprek|dialo/i, 'Gesprekken'],
   [/geluid|audio/i, 'Geluid'],
   [/kamer/i, 'Huiskamer'],
   [/schoon|opruim|clean/i, 'Schoonmaak'],
-  [/qa|controle|kwaliteit|toets|review/i, 'Controle'],
+  [/^qa\b|controle|kwaliteit|toets|review/i, 'Controle'],
 ];
 
 const RESERVE = ['#5b7a3a', '#7a4e8f', '#a14b5b', '#3f6fa3', '#8a6d1f'];

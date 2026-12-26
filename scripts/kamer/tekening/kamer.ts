@@ -24,9 +24,11 @@ const VOLGORDE = [
 ];
 const rang = (rol: string) => VOLGORDE.indexOf(rol) + 1 || 99;
 
-/** Iedereen die ooit een taak had, houdt een eigen bureau. */
-export const bureaurollen = ({ taken }: Stand) =>
-  [...new Set(taken.map(({ rol }) => rol))].filter((rol) => rol !== 'Hulpje').sort((a, b) => rang(a) - rang(b) || a.localeCompare(b));
+/** Iedereen die ooit een taak had, houdt een eigen bureau. Wie nieuw is schuift achteraan aan, zodat niemand verhuist. */
+export function bureaurollen({ taken }: Stand): string[] {
+  const opVolgorde = taken.toSorted((a, b) => rang(a.rol) - rang(b.rol) || a.begonnen.localeCompare(b.begonnen));
+  return [...new Set(opVolgorde.map(({ rol }) => rol))].filter((rol) => rol !== 'Hulpje');
+}
 
 const telling = (aantal: number, een: string, meer: string) => `${aantal} ${aantal === 1 ? een : meer}`;
 

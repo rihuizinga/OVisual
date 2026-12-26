@@ -97,20 +97,23 @@ function liggend(rollen: string[], laatjes: number): Indeling {
   const kast = { x: 40, y: 236, ...kastMaat(laatjes, 5, 204, 90) };
   const bord = { x: 1130, y: 226, b: 860, h: BORDKOP + Math.max(4, rollen.length) * bordregel('liggend') };
   const vloer = Math.max(kast.y + kast.rijen * kast.hoog + KAST_RAND * 2 + 30, bord.y + bord.h + 44);
-  const rijen = Math.ceil(rollen.length / 4);
+  // Met een groot team wordt de zaal breder; dan blijven twee rijen bureaus samen in beeld.
+  const kolommen = rollen.length > 8 ? 5 : 4;
+  const breedte = 2400 + (kolommen - 4) * 316;
+  const rijen = Math.ceil(rollen.length / kolommen);
   const hoogte = Math.max(vloer + 620, vloer + rijen * 290 - 40);
   return {
     vorm: 'liggend',
-    breedte: 2400,
+    breedte,
     hoogte,
     letter: { groot: 26, klein: 24 },
     raam: 196,
     bord,
-    klok: { x: 2160, y: 310 },
-    deur: { x: 2330, y: vloer },
+    klok: { x: breedte - 240, y: 310 },
+    deur: { x: breedte - 70, y: vloer },
     verdiepingen: [{ wand: 196, vloer, einde: hoogte }],
     kast,
-    bureaus: zetBureaus(rollen, { x: 1244, y: vloer + 196 }, 4, { x: 316, y: 290 }),
+    bureaus: zetBureaus(rollen, { x: 1244, y: vloer + 196 }, kolommen, { x: 316, y: 290 }),
     bureaubreedte: 226,
     kleed: { x: 600, y: vloer + 440, rx: 470, ry: 160 },
     tafel: { x: 600, y: vloer + 480 },

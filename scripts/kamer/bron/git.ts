@@ -2,11 +2,15 @@ import { execFileSync } from 'node:child_process';
 
 export const HOOFDTAK = 'main';
 
+/** Tijdens een commit wijst git zelf met `GIT_DIR` naar één map. Dan zou elke vraag over die map gaan. */
+export const SCHOON = Object.fromEntries(Object.entries(process.env).filter(([naam]) => !naam.startsWith('GIT_')));
+
 /** Vraagt iets aan git, altijd vanuit de eigen projectmap en zonder iets te veranderen. */
 export function git(map: string, ...opdracht: string[]): string {
   try {
     return execFileSync('git', ['--no-optional-locks', '-c', 'core.quotepath=off', ...opdracht], {
       cwd: map,
+      env: SCHOON,
       encoding: 'utf8',
       maxBuffer: 256 * 1024 * 1024,
       stdio: ['ignore', 'pipe', 'ignore'],

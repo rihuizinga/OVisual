@@ -72,7 +72,7 @@ function tekenLaatje(laatje: Laatje, inhoud: Kastinhoud, breed: number, hoog: nu
     .join(', ');
   const stofjes = eigen.filter(({ soort }) => soort === 'ongebruikt').length;
   // De naam wordt iets kleiner als hij anders tegen het aantal botst.
-  const past = (breed - 30 - aantal.length * inhoud.letter * 0.58) / (laatje.naam.length * 0.57);
+  const past = (breed - 30 - aantal.length * inhoud.letter * 0.58) / (laatje.naam.length * 0.62);
   const letter = Math.min(inhoud.letter, past);
   const basislijn = opening + (hoog - opening) / 2 + letter * 0.3;
   const stand = `text-anchor="end" fill="${vol ? '#b3260a' : '#56607c'}" font-weight="${vol ? 700 : 500}"`;

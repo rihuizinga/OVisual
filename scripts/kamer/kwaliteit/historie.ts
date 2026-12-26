@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Geheugen } from '../bron/geheugen.ts';
-import { commits, HOOFDTAK } from '../bron/git.ts';
+import { commits, HOOFDTAK, SCHOON } from '../bron/git.ts';
 import type { Meting } from '../typen.ts';
 import { leesInhouden, maakMeter, meetProject } from './meet.ts';
 import { tel } from './register.ts';
@@ -24,7 +24,7 @@ export async function meetHistorie(project: string, geheugen: Geheugen, aantal =
     for (const { hash, tijd } of nieuw) {
       const map = join(tijdelijk, hash);
       mkdirSync(map);
-      const pak = execFileSync('git', ['archive', hash], { cwd: project, maxBuffer: 512 * 1024 * 1024 });
+      const pak = execFileSync('git', ['archive', hash], { cwd: project, env: SCHOON, maxBuffer: 512 * 1024 * 1024 });
       execFileSync('tar', ['-x', '-C', map], { input: pak });
       const { vondsten } = await meetProject(leesInhouden(map), meter);
       bekend[hash] = { tijd, aantallen: tel(vondsten), bijAgents: 0, versie: hash };

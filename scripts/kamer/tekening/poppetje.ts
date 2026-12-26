@@ -34,6 +34,8 @@ const HOOFDDEKSELS: Record<NonNullable<Uiterlijk['hoofddeksel']>, string> = {
     `<rect x="-42" y="-166" width="14" height="26" rx="7" fill="#e4572e"/>
     <rect x="28" y="-166" width="14" height="26" rx="7" fill="#e4572e"/>`,
   doek: '<path d="M-33-162 Q-32-198 0-198 T33-162 Q0-178-33-162Z" fill="#ffd84d"/><path d="M30-166 l18-6 -8 14Z" fill="#ffd84d"/>',
+  zonnehoed: `<ellipse cy="-168" rx="52" ry="9" fill="#e6c777" stroke="#a9853b" stroke-width="2"/>
+    <path d="M-28-170 Q-28-204 0-204 T28-170Z" fill="#f0d68c"/><path d="M-28-174 h56" stroke="#7fa32b" stroke-width="7"/>`,
   vliegbril:
     `<rect x="-34" y="-184" width="68" height="8" fill="#5b3a22"/>
     <circle cx="-13" cy="-180" r="12" fill="#bfe0f6" stroke="#5b3a22" stroke-width="4"/>` +
@@ -73,6 +75,11 @@ export const GEREEDSCHAP: Record<Uiterlijk['gereedschap'], string> = {
   hamer: `<path d="M0 16 V-8" stroke="#8a5d38" stroke-width="7" stroke-linecap="round"/>
     <rect x="-15" y="-18" width="30" height="12" rx="3" fill="#6d7688"/>`,
   bezem: '<path d="M0-40 V6" stroke="#8a5d38" stroke-width="6"/><path d="M-14 6 H14 L18 24 H-18Z" fill="#e6b84a"/>',
+  huisje: `<path d="M-15 14 V-4 L0-18 L15-4 V14Z" fill="#fffdf7" stroke="#5b3a22" stroke-width="2"/>
+    <path d="M-19-2 L0-20 L19-2" fill="none" stroke="#c2452d" stroke-width="6" stroke-linejoin="round"/><path d="M-4 14 V3 h8 v11Z"
+      fill="#003082"/>`,
+  potlood:
+    '<path d="M-20 10 L10-14 L18-5 L-12 19 L-24 20Z" fill="#ffc917" stroke="#7a5b00" stroke-width="2"/><path d="M-24 20 l3-7 5 6Z"/>',
   klembord: `<rect x="-15" y="-19" width="30" height="38" rx="3" fill="#8a5d38"/>
     <rect x="-11" y="-13" width="22" height="28" fill="#fff"/><rect x="-7" y="-22" width="14" height="8" rx="2" fill="#8c95a8"/>`,
   tas: '<path d="M-14-8 H14 V14 H-14Z" fill="#5b7a3a"/><path d="M-8-8 q8-14 16 0" fill="none" stroke="#3d5226" stroke-width="4"/>',

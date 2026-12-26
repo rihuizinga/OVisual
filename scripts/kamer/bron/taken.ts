@@ -1,3 +1,4 @@
+import { STIL_NA } from '../logica/status.ts';
 import type { Gebeurtenis, Taak } from '../typen.ts';
 import type { Geheugen } from './geheugen.ts';
 import { git, HOOFDTAK, regelsVan } from './git.ts';
@@ -42,6 +43,12 @@ function gebeurtenissenVan(werk: Werk, { agent, rol, taak }: AgentLog): Gebeurte
   ];
 }
 
+/** Wie na het inleveren van het verslag weer iets doet, is opnieuw begonnen en dus niet klaar. */
+function isKlaar({ klaar }: AgentLog, eigen: Gebeurtenis[]): boolean {
+  const { soort, tijd } = eigen.reduce((a, b) => (a.tijd > b.tijd ? a : b));
+  return soort === 'klaar' || (klaar && (soort === 'beurt-om' || Date.now() - Date.parse(tijd) > STIL_NA));
+}
+
 /** Per agent de taak met wat er aantoonbaar gebeurd is, plus de gebeurtenissen die uit git en bestanden blijken. */
 export function maakTaken(project: string, logs: AgentLog[], uitLogs: Gebeurtenis[], geheugen: Geheugen) {
   const takken = geheugen.lees<Takken>('takken', {});
@@ -61,7 +68,7 @@ export function maakTaken(project: string, logs: AgentLog[], uitLogs: Gebeurteni
       omschrijving: log.taak,
       begonnen: tijden[0]!,
       laatsteTeken: tijden.at(-1)!,
-      klaar: log.klaar,
+      klaar: isKlaar(log, eigen),
       samengevoegd: log.tak && log.agent !== 'hoofd' ? isSamengevoegd(project, log.agent, log.tak, werk.commits.length, takken) : null,
       eigenCommits: werk.commits.length || (takken[log.agent]?.commits ?? 0),
       wijzigingen: werk.wijzigingen,

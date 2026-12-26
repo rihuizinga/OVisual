@@ -139,3 +139,24 @@ export function latten(kleuren: readonly string[], meters = 1.2): THREE.CanvasTe
     }
   });
 }
+
+/** Schoonloopmat: stroken borstelige stof tussen smalle metalen profielen, dwars op de looprichting. */
+export function schoonloopmat(meters = 0.48): THREE.CanvasTexture {
+  return patroon([512, 512], [meters, meters], (stift) => {
+    const [toeval, strook] = [maakToeval(23), 32];
+    stift.fillStyle = '#3b3d40';
+    stift.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 26000; i++) {
+      stift.fillStyle = ['rgba(120,122,126,0.35)', 'rgba(14,15,17,0.45)', 'rgba(150,138,116,0.22)'][Math.floor(toeval() * 3)]!;
+      stift.fillRect(toeval() * 512, toeval() * 512, 1.5, 3 + toeval() * 5);
+    }
+    for (let y = 0; y < 512; y += strook) {
+      stift.fillStyle = 'rgba(0,0,0,0.6)';
+      stift.fillRect(0, y, 512, 9);
+      stift.fillStyle = '#8d9094';
+      stift.fillRect(0, y + 2, 512, 5);
+      stift.fillStyle = 'rgba(255,255,255,0.35)';
+      stift.fillRect(0, y + 2, 512, 1.5);
+    }
+  });
+}

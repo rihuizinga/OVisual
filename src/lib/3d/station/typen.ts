@@ -106,7 +106,7 @@ export interface Stationswereld {
   sporen: Punt[][];
   /** Opent de deur of het poortje op deze plek, voor een reiziger; voor de speler gaat dat vanzelf. */
   openDeur: (x: number, z: number) => void;
-  /** Zet echte vertrektijden op de borden. Zonder gegevens blijven de borden leeg, met de klok aan. */
+  /** Zet echte vertrektijden op de borden. Tot die tijd staat er dat ze niet bekend zijn; bij een lege lijst dat er geen trein gaat. */
   zetVertrekken: (regels: readonly Vertrekregel[]) => void;
   /** Hoe ver de lampen aan zijn: 0 overdag, 1 in de nacht. */
   zetLampen: (sterkte: number) => void;

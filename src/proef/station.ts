@@ -61,7 +61,10 @@ export async function toon(canvas: HTMLCanvasElement) {
   toneel.bediening.minDistance = 0.01;
   toneel.belicht(new THREE.Vector3(van[0], 0, van[2]));
   toneel.kijk(new THREE.Vector3(...(van as [number, number, number])), new THREE.Vector3(...(naar as [number, number, number])));
-  zetVoorbeeldtijden(station);
+  // `borden=onbekend` laat de borden zien voordat er gegevens zijn, `borden=leeg` zonder treinen.
+  const borden = vraag.get('borden');
+  if (borden === 'leeg') station.zetVertrekken([]);
+  else if (borden !== 'onbekend') zetVoorbeeldtijden(station);
   Object.assign(window, { station, ligtIn, eigen, THREE });
 }
 

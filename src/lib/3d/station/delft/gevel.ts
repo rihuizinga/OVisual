@@ -6,7 +6,7 @@ import type { Bouwplaats } from '../basis/bouwplaats';
 import { opLijn } from '../basis/lijnwerk';
 import { Oppervlak } from '../basis/oppervlak';
 import { maakToeval, patroon } from '../basis/tekenvel';
-import { doos } from '../basis/vormen';
+import { doos, type Drie } from '../basis/vormen';
 import type { Deurwerk } from '../bewegend/deuren';
 import { BORDLETTER } from '../../borden/tekenSpoorbord';
 import { WEGWIJZERBLAUW } from '../../borden/tekenWegwijzer';
@@ -16,6 +16,8 @@ import { DEUR_HALF, DEUREN, GEBOUW, GEVEL_Y, HAL, type Deur } from './plan';
 /** Hoogte van het kantoor; een schatting, zie de documentatie. */
 export const DAK_Y = 21.5;
 const DEUR_HOOG = 2.7;
+/** Net boven de tegels van plein en hal, zodat niets flikkert. */
+const MAT_Y = 0.036;
 
 /** Gevelpanelen van gesmolten glas: ramen, dichte stroken en ronde lenzen in het glas. */
 function gevelglas(): THREE.CanvasTexture {
@@ -160,6 +162,35 @@ function glasgevel(plaats: Bouwplaats, a: Punt, b: Punt, deuren: readonly Deur[]
   );
 }
 
+/** Schoonloopmat in een metalen lijst, vlak in de vloer: een klein stuk buiten, de rest binnen. */
+function deurmat(plaats: Bouwplaats, op: (opzij: number, naarBuiten: number) => Punt) {
+  const [half, buiten, binnen] = [1.2, 0.45, -1.35];
+  const hoek = (opzij: number, weg: number): Drie => {
+    const [v, u] = op(opzij, weg);
+    return [v, MAT_Y, u];
+  };
+  plaats.vlak('mat').vierhoek(
+    [hoek(-half, buiten), hoek(half, buiten), hoek(half, binnen), hoek(-half, binnen)],
+    [
+      [-half, buiten],
+      [half, buiten],
+      [half, binnen],
+      [-half, binnen],
+    ],
+    // Aan de straatkant is de mat het vuilst.
+    [0.72, 0.72, 1, 1],
+  );
+  const lijst: [Punt, Punt][] = [
+    [op(-half, buiten), op(half, buiten)],
+    [op(-half, binnen), op(half, binnen)],
+    [op(-half, buiten), op(-half, binnen)],
+    [op(half, buiten), op(half, binnen)],
+  ];
+  for (const [[av, au], [bv, bu]] of lijst) {
+    plaats.lak(doos([Math.abs(bv - av) + 0.035, 0.008, Math.abs(bu - au) + 0.035], [(av + bv) / 2, MAT_Y - 0.005, (au + bu) / 2], STAAL));
+  }
+}
+
 /** Schuifdeuren met een blauw portaal en de naam van het station erboven. */
 function ingang(plaats: Bouwplaats, { id, v, u, uit }: Deur, deurwerk: Deurwerk) {
   const hoek = THREE.MathUtils.degToRad(uit);
@@ -185,10 +216,7 @@ function ingang(plaats: Bouwplaats, { id, v, u, uit }: Deur, deurwerk: Deurwerk)
       bereik: 3.4,
     });
   }
-  const [mv, mu] = op(0, 0);
-  plaats.lak(
-    doos(breed < diep ? [2.6, 0.012, DEUR_HALF * 2] : [DEUR_HALF * 2, 0.012, 2.6], [mv, 0.024, mu], { kleur: '#2d3033', ruw: 1 }),
-  );
+  deurmat(plaats, op);
   const naam = plaats.borden.beeld('naam gevel', 512, 80, (stift) => {
     stift.fillStyle = WEGWIJZERBLAUW;
     stift.fillRect(0, 0, 512, 80);

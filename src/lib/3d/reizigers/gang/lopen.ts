@@ -187,7 +187,7 @@ export function leef(r: Reiziger, sec: number, wereld: Loopwereld, ik: Plaats): 
 }
 
 /** Zet om hoe iemand beweegt naar hoe die eruitziet. `van` is waar iemand net nog was. */
-export function werkHoudingBij(r: Reiziger, van: Plaats, sec: number, navigatie: RustigeNavigatie) {
+export function werkHoudingBij(r: Reiziger, van: Plaats, sec: number, { navigatie, poortjes }: Loopwereld) {
   const { loper: { plek, hoek }, stap, houding, zit } = r;
   const vloer = navigatie.vloerBij(plek);
   const [mx, mz] = vloer?.stroom ?? [0, 0];
@@ -200,9 +200,10 @@ export function werkHoudingBij(r: Reiziger, van: Plaats, sec: number, navigatie:
     x: meng(plek.x, stoel.x, deel), y: plek.y, z: meng(plek.z, stoel.z, deel), hoek,
     snelheid: loopt ? Math.min(tempo, r.tempo * 1.3) : 0,
     zit: zit > 0 && r.nog > 0,
-    gebaar: loopt ? 'lopen' : r.gebaar === 'lopen' ? 'staan' : r.gebaar,
+    gebaar: loopt ? 'lopen' : r.gebaar === 'lopen' || r.loper.poort ? 'staan' : r.gebaar,
     blik: loopt ? 0 : houding.blik,
     reik: r.fase === 'is er' ? stap?.reik : undefined,
+    lezer: poortjes.lezer(r.loper),
     trap: trap ?? undefined,
   });
 }

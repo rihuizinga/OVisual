@@ -24,7 +24,9 @@ import { BUITEN, type Reiziger } from './typen';
 import { maakWegwijzer } from './plek/wegwijzer';
 import { maakZicht, opZelfdeLaag } from './plek/zicht';
 
-type Station = Pick<Stationswereld, 'plekken' | 'zitplekken' | 'vloeren' | 'liften' | 'openDeur' | 'vloerplekken' | 'poorten'>;
+type Station = Pick<
+  Stationswereld, 'plekken' | 'zitplekken' | 'vloeren' | 'liften' | 'openDeur' | 'vloerplekken' | 'poorten' | 'bedienbaar'
+>;
 
 export interface Opzet {
   station: Station;
@@ -104,7 +106,7 @@ function maakOmgeving({ station, navigatie, camera, ik, poorten, rustig = false 
   const hal = (ingang && wegwijzer.gebiedVan(schuif(ingang, 3))) ?? BUITEN;
   const kies = maakStappen({ plekken, hal, zicht: zicht.ziet, toeval });
   const leven = maakLeven({ wereld, kies, zicht: zicht.ziet, hal, speler, rustig, bijWeg: ({ uiterlijk }) => geefTerug(uiterlijk) });
-  return { speler, volg, drukte, zicht, plekken, kies, leven, portier: maakPortier(station) };
+  return { speler, volg, wereld, zicht, plekken, kies, leven, portier: maakPortier(station) };
 }
 
 /** Mensen op het station die ergens voor komen: binnenlopen, wachten, vertrekken en weer weggaan. */
@@ -114,7 +116,8 @@ export function maakReizigers(opzet: Opzet) {
   const reizigers = Array.from({ length: meeste }, (_, nr) => maakReiziger(nr));
   const kleerkast = maakKleerkast(meeste, KOUD.includes(new Date(nu()).getMonth()), toeval);
   const beeld = maakBeeld(reizigers, kleerkast);
-  const { speler, volg, drukte, zicht, plekken, kies, leven, portier } = maakOmgeving(opzet, toeval, kleerkast);
+  const { speler, volg, wereld, zicht, plekken, kies, leven, portier } = maakOmgeving(opzet, toeval, kleerkast);
+  const { drukte } = wereld;
   let vertrekken: readonly Vertrektijd[] = [];
   let gewenst = 0;
   let weer: Weer | null = null;
@@ -158,7 +161,7 @@ export function maakReizigers(opzet: Opzet) {
       for (let keer = 0; keer < 2; keer++) for (const r of aanZet) if (r.aanwezig) houdAfstand(r, drukte, speler, navigatie);
       aanZet.forEach((r, i) => {
         blijfErbuiten(r.loper, van[i]!, navigatie);
-        if (r.aanwezig) werkHoudingBij(r, van[i]!, r.achterstand, navigatie);
+        if (r.aanwezig) werkHoudingBij(r, van[i]!, r.achterstand, wereld);
         [r.stapSec, r.achterstand] = [r.achterstand, 0];
       });
       for (const r of er) {

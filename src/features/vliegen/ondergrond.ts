@@ -62,11 +62,6 @@ export function maakOndergrond(toneel: Toneel, begin: Coordinaat) {
       });
       onderweg = nieuw;
     },
-    /** Meteen ergens anders beginnen. */
-    springNaar(plek: Coordinaat) {
-      onderweg?.opruimen();
-      wissel(laadGrond(plek, vraagBeeld));
-    },
     opruimen() {
       onderweg?.opruimen();
       onderweg = null;

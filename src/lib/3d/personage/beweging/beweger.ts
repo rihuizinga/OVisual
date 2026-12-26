@@ -7,7 +7,7 @@ import { maakAard, matig } from './aard';
 import { houdFiets, maakRit, volgRit, zetFietsen, zwaaiBeen } from './fietsen';
 import { dempBekken, maakTraploop, onthoudTreden, volgTraploop, staOpTreden, vloerOnder, zoekTreden } from './trap';
 import { maakAnker, opzij, volgAnker, volgTempo } from './anker';
-import { naastElkaar, staandeel, zetGang } from './gang';
+import { rendeel, naastElkaar, staandeel, zetGang } from './gang';
 import { armOmhoog, fluitBijMond, GEBAREN, seinen, slokdeel } from './gebaren';
 import { zetFluit } from './hand/fluit';
 import { MIMIEK, schrijfGezicht } from './mimiek';
@@ -154,7 +154,7 @@ function zetStand(s: Toestand, h: Personagehouding, drager: Drager, sec: number)
   if (s.loop > 0) {
     const treden = zoekTreden(s.traploop, h, s.fase, s.snelheid, drager.schaal, s.loopt ? s.stap : 0);
     zetGang(extra, s.fase, s.snelheid, s.helling, treden, matig(s.aard, s.traploop.vrij), s.anker);
-    dempBekken(s.traploop, extra, sec);
+    dempBekken(s.traploop, extra, sec, rendeel(s.snelheid));
     if (treden) onthoudTreden(s.traploop, h, drager.schaal);
     if (drager.oud) extra[POSE.rugBuig]! -= 0.2;
     if (s.loopt) mengPose(pose, extra, vloeiend(s.loop));
@@ -189,7 +189,7 @@ function zetStand(s: Toestand, h: Personagehouding, drager: Drager, sec: number)
 const incheckLinks = (s: Toestand, { inHand, koffer, stok }: Drager) => (s.draagt > 0 || inHand === 'koffie') && !koffer && !stok;
 
 function zetLagen(s: Toestand, drager: Drager) {
-  maakRuimte(pose, drager.ruim);
+  maakRuimte(pose, drager.ruim, drager.zijtas);
   zetDraagarm(pose, s.wijze, draagtLinks(drager), vloeiend(s.draagt) * (1 - s.vlieg));
   if (drager.inHand !== 'niets' && s.vlieg < 0.5 && s.rit.rijdt + s.rit.duwt + s.draagt < 0.1) {
     const nr = VASTHOUDEN[drager.inHand];
@@ -223,7 +223,7 @@ function zetBagage(s: Toestand, h: Personagehouding, drager: Drager) {
   // Met een fiets in de hand blijven koffer, stok en dweil even weg.
   const thuis = 1 - Math.min(1, s.rit.rijdt + s.rit.duwt);
   const w = (1 - s.vlieg) * thuis;
-  legWachthanden(pose, vloeiend(s.lagen[WACHTEN]!) * w * (1 - s.loop) * (1 - s.zit), s.eigen, (drager.ruim ?? 0) * 0.3);
+  legWachthanden(pose, vloeiend(s.lagen[WACHTEN]!) * w * (1 - s.loop) * (1 - s.zit), s.eigen, drager);
   zetRugzak(pose, s.zit, s.handen.ligt(), drager, vrijeHanden(s.lagen, s.draagt, VASTHOUDEN));
   zetWerk(pose, s.plan, drager.gereedschap ?? 'geen', s.poetst, w);
   if (drager.fluit) zetFluit(pose, s.fluit, drager.bol);
@@ -237,7 +237,7 @@ function zetGezicht(s: Toestand, h: Personagehouding, uit: Float32Array, begin: 
   uit[begin + 8] = pose[POSE.wangen]!;
   uit[begin + 9] = vloerOnder(s.traploop, h, 0, s.loopt);
   uit[begin + 10] = vloerOnder(s.traploop, h, 1, s.loopt);
-  uit[begin + 11] = s.zit > AF ? 1 : 0;
+  uit[begin + 11] = s.zit > AF ? 0.5 + s.zit / 2 : 0;
   uit.set(s.handen.vingers, begin + 12);
 }
 

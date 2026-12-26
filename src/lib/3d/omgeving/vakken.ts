@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { laatLos } from './loslaten';
+import { aantalHoeken, hoekVan } from './pand/hoeken';
+import { PER_RAND } from './pand/pakIn';
 
 /** Zoveel driehoeken zitten er ongeveer in een vak. Minder per vak tekent minder, maar kost meer losse opdrachten. */
 const PER_VAK = 5000;
@@ -15,34 +18,33 @@ interface Vak {
 }
 
 /** Los dakwerk heeft geen echte rand; de bouwer zet er overal dezelfde kleine maat neer. */
-const LOS = 0.02;
+const LOS = Math.round(0.02 * PER_RAND);
 const isLosDakwerk = (zijden: THREE.BufferAttribute | undefined, hoek: number) =>
-  !!zijden && Math.abs(zijden.getX(hoek) - LOS) < 1e-6 && Math.abs(zijden.getY(hoek) - LOS) < 1e-6;
+  zijden?.getX(hoek) === LOS && zijden.getY(hoek) === LOS;
 
 /** Verdeelt de driehoeken van een tegel over vierkante vakken. Elke driehoek hoort bij precies één vak, met één materiaal. */
 export function verdeelInVakken(vorm: THREE.BufferGeometry, perVak = PER_VAK): Vak[] {
-  const { index } = vorm;
-  if (!index) return [];
   const plek = vorm.getAttribute('position');
+  const aantal = aantalHoeken(vorm);
   const zijden = vorm.getAttribute('zijden') as THREE.BufferAttribute | undefined;
   vorm.computeBoundingSphere();
   const { radius: straal, center } = vorm.boundingSphere!;
-  const naastElkaar = Math.max(1, Math.round(Math.sqrt(index.count / 3 / perVak)));
+  const naastElkaar = Math.max(1, Math.round(Math.sqrt(aantal / 3 / perVak)));
   const maat = Math.max(1, (straal * 2) / naastElkaar);
   const [beginX, beginZ] = [center.x - straal, center.z - straal];
-  const groepen = vorm.groups.length > 0 ? vorm.groups : [{ start: 0, count: index.count, materialIndex: 0 }];
+  const groepen = vorm.groups.length > 0 ? vorm.groups : [{ start: 0, count: aantal, materialIndex: 0 }];
   const vakken = new Map<string, Vak>();
   const punt = new THREE.Vector3();
   for (const { start, count, materialIndex: materiaal = 0 } of groepen) {
     for (let i = start; i < start + count; i += 3) {
-      const eerste = index.getX(i);
+      const eerste = hoekVan(vorm, i);
       const fijn = isLosDakwerk(zijden, eerste);
       const [rij, kolom] = [(plek.getX(eerste) - beginX) / maat, (plek.getZ(eerste) - beginZ) / maat];
       const naam = [materiaal, fijn, Math.floor(rij), Math.floor(kolom)].join('/');
       let vak = vakken.get(naam);
       if (!vak) vakken.set(naam, vak = { materiaal, fijn, hoeken: [], doos: new THREE.Box3() });
       for (let k = 0; k < 3; k++) {
-        const hoek = index.getX(i + k);
+        const hoek = hoekVan(vorm, i + k);
         vak.hoeken.push(hoek);
         vak.doos.expandByPoint(punt.fromBufferAttribute(plek, hoek));
       }
@@ -77,6 +79,7 @@ export function knipInVakken(tegel: THREE.Mesh, perVak = PER_VAK) {
   }
   const vakken = verdeelInVakken(tegel.geometry, perVak).map((vak) => maakVak(tegel, vak));
   if (vakken.length === 0) return;
+  [tegel, ...vakken].forEach(({ geometry }) => laatLos(geometry));
   tegel.add(...vakken);
   // De tegelgroep geeft zijn plek alleen door als hij zelf verschuift. Zonder dit staan nieuwe vakken op hun ruwe hoogte in de lucht.
   tegel.updateMatrixWorld(true);

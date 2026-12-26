@@ -93,12 +93,6 @@ export function maakVlucht(canvas: HTMLCanvasElement, begin: Coordinaat, bijPlek
       vorige = performance.now();
       toneel.vraagBeeld();
     },
-    springNaar(plek: Coordinaat) {
-      ondergrond.springNaar(plek);
-      stand = { ...boven(stand.hoogte), hoogte: stand.hoogte };
-      totMelding = 0;
-      toneel.vraagBeeld();
-    },
     opruimen() {
       stopLicht();
       [veeg, ondergrond, toneel].forEach((deel) => deel.opruimen());

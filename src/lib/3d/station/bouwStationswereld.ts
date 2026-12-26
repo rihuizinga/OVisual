@@ -7,10 +7,12 @@ import type { Materialen } from '../spoor/materialen';
 import type { Punt } from '../spoor/spoorpad';
 import { PERRON_Y } from '../spoor/wereld';
 import { bouwAlgemeen } from './algemeen/bouwAlgemeen';
+import { VOORHALLEN } from './algemeen/voorhal/voorhallen';
 import { maakStationsmaterialen } from './basis/materialen';
 import type { Stelsel } from './basis/stelsel';
 import { bouwDelft } from './delft/bouwDelft';
 import { kiesIdentiteit } from './identiteit';
+import type { Deurwerk } from './bewegend/deuren';
 import type { Stationswinkel, UitgewerktStation } from './typen';
 import { maakZicht, type Lagen, type Zicht } from './zicht/maakZicht';
 
@@ -42,6 +44,9 @@ function zetOpPlek({ boven, onder, gelaagd }: Lagen, { draai, oorsprong: [x, z] 
   return groep;
 }
 
+/** Zo weten de deuren wie eraan komt, behalve de speler: die volgen ze zelf. */
+const voorMensen = ({ open, zetMensen }: Deurwerk) => ({ openDeur: open, zetMensen });
+
 /**
  * Bouwt een heel station als onderdeel van de wereld: straat, hal en perrons in één doorlopende ruimte.
  * Geeft null voor een station dat nog niet is uitgewerkt; met `algemeen` alleen als de kaart te weinig weet. Toon dan het gewone station.
@@ -63,7 +68,7 @@ export function* werkStationswereld(
   const identiteit = kiesIdentiteit(code, plattegrond);
   const materialen = maakStationsmaterialen(identiteit);
   const stof = { plattegrond, identiteit, materialen, voorzieningen, eigenInrichting, poortjesDicht };
-  const deel = code === 'DT' ? yield* bouwDelft(stof) : yield* bouwAlgemeen({ ...stof, meldReden });
+  const deel = code === 'DT' ? yield* bouwDelft(stof) : yield* bouwAlgemeen({ ...stof, meldReden, voorhal: VOORHALLEN[code] });
   if (!deel) {
     for (const materiaal of Object.values(materialen)) if (materiaal instanceof THREE.Material) materiaal.dispose();
     return null;
@@ -98,7 +103,7 @@ export function* werkStationswereld(
     },
     ...inWereld(stelsel, { gaten, vervangt, sporen }),
     basis: deel.y - PERRON_Y,
-    openDeur: deurwerk.open,
+    ...voorMensen(deurwerk),
     zetVertrekken: schermen.zetVertrekken,
     zetLampen(sterkte) {
       materialen.licht.hal.value = 0.42 + 0.3 * sterkte;

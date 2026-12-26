@@ -14,6 +14,7 @@ import { WEGWIJZERBLAUW } from '../../borden/tekenWegwijzer';
 import { DONKERSTAAL, STAAL } from '../onderdelen/verven';
 import { zetIngang } from './ingang/deur';
 import { DEUR_HALF, DEUR_HOOG, DEUREN, SCHUIN, type Deur } from './ingang/deuren';
+import { openingHalf } from './ingang/draaideur/maten';
 import { KANTOORDELEN } from './ingang/gangplan';
 import { GEBOUW, GEVEL_Y, HAL } from './plan';
 
@@ -128,9 +129,9 @@ function glasgevel(plaats: Bouwplaats, a: Punt, b: Punt, deuren: readonly Deur[]
   const op = (weg: number): Punt => [a[0] + ((b[0] - a[0]) * weg) / lengte, a[1] + ((b[1] - a[1]) * weg) / lengte];
   const graden = (Math.atan2(b[0] - a[0], b[1] - a[1]) * 180) / Math.PI;
   const openingen = deuren
-    .map(({ v, u }) => ((v - a[0]) * (b[0] - a[0]) + (u - a[1]) * (b[1] - a[1])) / lengte)
-    .sort((x, y) => x - y)
-    .map((midden) => [midden - DEUR_HALF, midden + DEUR_HALF] as const);
+    .map((deur) => [((deur.v - a[0]) * (b[0] - a[0]) + (deur.u - a[1]) * (b[1] - a[1])) / lengte, openingHalf(deur)] as const)
+    .sort(([x], [y]) => x - y)
+    .map(([midden, half]) => [midden - half, midden + half] as const);
   const glas = plaats.vlak('glas');
   glas.wand([a, b], DEUR_HOOG, GEVEL_Y, { onder: 1 });
   let vanaf = 0;

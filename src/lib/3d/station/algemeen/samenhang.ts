@@ -1,6 +1,7 @@
 import type { Werk } from '../../navigatie/werk';
 import type { Vloer } from '../../wereld/typen';
 import type { Punt } from '../../spoor/spoorpad';
+import { oppervlakte, PERRON_M2 } from './meetKaart';
 import type { Vlakvraag } from './vlakvraag';
 
 const STAP_M = 1.2;
@@ -66,9 +67,10 @@ export function maakGroepen(buren: Buren, mee: (vloer: Vloer) => boolean = () =>
   return groepen.toSorted((a, b) => b.size - a.size);
 }
 
-/** De groep met de meeste perrons: daar hoort alles op aan te sluiten. */
+/** De groep met de meeste echte perrons, en bij gelijk aantal de meeste vloeren: daar hoort alles op aan te sluiten. */
 export function grootsteGroep(buren: Buren, mee: (vloer: Vloer) => boolean): Set<Vloer> {
-  const waarde = (groep: Set<Vloer>) => [...groep].filter(({ soort }) => soort === 'perron').length * 1000 + groep.size;
+  const echt = ({ soort, vlak }: Vloer) => soort === 'perron' && oppervlakte(vlak) >= PERRON_M2;
+  const waarde = (groep: Set<Vloer>) => [...groep].filter(echt).length * 1000 + groep.size;
   return maakGroepen(buren, mee).toSorted((a, b) => waarde(b) - waarde(a))[0]!;
 }
 

@@ -65,8 +65,8 @@ export function maakMotor(ctx: BaseAudioContext, wereld: Klankwereld, aanvoer: A
   let over = STAP_S;
   const weer = weerbronnen(wereld, () => Math.max(0, oor.plek.y));
 
-  function voetstap(vloer = wereld.loop.vloer, snelheid = wereld.loop.snelheid, laag = wereld.loop.laag) {
-    if (vloer) kort.speel(voetstapVan(vloer, snelheid, laag), oor, oor.plek);
+  function voetstap(vloer = wereld.loop.vloer, snelheid = wereld.loop.snelheid, laag = wereld.loop.laag, schoen = wereld.loop.schoen) {
+    if (vloer) kort.speel(voetstapVan(vloer, snelheid, laag, schoen), oor, oor.plek);
   }
   const eigenKoffer: Lusbron = {
     soort: 'koffer', plek: () => oor.plek, sterkte: () => (wereld.loop.koffer && wereld.loop.vloer ? wereld.loop.snelheid : 0),

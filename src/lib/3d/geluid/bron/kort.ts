@@ -3,7 +3,7 @@ import { AANTAL_BABBELS, type Ondergrond } from '../klank/mensen';
 import { soortklank, type Klanknaam } from '../klank/voorraad';
 import type { Bereik } from '../mix/plaatsing';
 import { SOORTEN } from '../soorten/alle';
-import type { Kanaal, Kortsoort, Stemkleur, Zone } from '../typen';
+import type { Kanaal, Kortsoort, Schoen, Stemkleur, Zone } from '../typen';
 import { speelKort, type Kist } from './speler';
 
 /** Een korte klank die zichzelf afmaakt. `speel` geeft de duur in seconden. */
@@ -59,14 +59,21 @@ export const ALLE_STAPKLANKEN: readonly Klanknaam[] = [
 /** `laag` is waar de vloer echt van is; zonder laag gaan we af op het soort vloer. */
 export const stapnaam = (vloer: Vloersoort, laag: Looplaag = ONDERGROND[vloer]) => stappenOp(laag)[Math.floor(Math.random() * 3)]!;
 
-export function voetstapVan(vloer: Vloersoort, snelheid: number, laag?: Looplaag): Kortrecept {
+/** Hoger klinkt kleiner en harder, lager klinkt zwaarder. */
+export const SCHOENKLANK: Record<Schoen, { tempo: number; volume: number }> = {
+  zool: { tempo: 1, volume: 0.85 }, sneaker: { tempo: 0.88, volume: 0.5 }, hak: { tempo: 1.42, volume: 1 },
+  laars: { tempo: 0.74, volume: 1 },
+};
+
+export function voetstapVan(vloer: Vloersoort, snelheid: number, laag?: Looplaag, schoen: Schoen = 'zool'): Kortrecept {
   const naam = stapnaam(vloer, laag);
-  const hard = Math.min(1, 0.55 + snelheid * 0.12);
+  const zool = SCHOENKLANK[schoen];
+  const hard = Math.min(1, 0.55 + snelheid * 0.12) * (zool.volume / SCHOENKLANK.zool.volume);
   return {
     kanaal: 'omgeving', zone: vloer === 'trein' ? 'trein' : 'station', belang: 1.5, bereik: { dichtbij: 2, ver: 20 },
     volume: 0.4 * hard, nodig: [naam],
     speel: (kist, naar, begin) =>
-      speelKort(kist, naam, naar, { begin, tempo: 0.93 + Math.random() * 0.14, volume: 0.85 + Math.random() * 0.15 }),
+      speelKort(kist, naam, naar, { begin, tempo: zool.tempo * (0.93 + Math.random() * 0.14), volume: 0.85 + Math.random() * 0.15 }),
   };
 }
 

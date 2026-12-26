@@ -1,11 +1,12 @@
 import { AANRAKEN } from './aanraken';
 import { BUITEN } from './buiten';
+import { MENSEN } from './mensen';
 import { STATION } from './station';
 import { VERVOER } from './vervoer';
 import { WINKEL } from './winkel';
 import type { Soort } from './soort';
 
-const ALLE = { ...STATION, ...WINKEL, ...VERVOER, ...BUITEN, ...AANRAKEN };
+const ALLE = { ...STATION, ...WINKEL, ...VERVOER, ...BUITEN, ...AANRAKEN, ...MENSEN };
 
 type Kortnaam = {
   [Naam in keyof typeof ALLE]: (typeof ALLE)[Naam]['aard'] extends 'kort' ? Naam : never
@@ -18,4 +19,4 @@ export type Kortsoort = Kortnaam;
 export type Doorlopendsoort = Exclude<Soortnaam, Kortnaam>;
 
 export const SOORTEN: Record<Soortnaam, Soort> = ALLE;
-export const GROEPEN = { Station: STATION, Winkels: WINKEL, Vervoer: VERVOER, Buiten: BUITEN, Aanraken: AANRAKEN };
+export const GROEPEN = { Station: STATION, Winkels: WINKEL, Vervoer: VERVOER, Buiten: BUITEN, Aanraken: AANRAKEN, Mensen: MENSEN };

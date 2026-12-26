@@ -2,6 +2,7 @@ import type { Gebeurtenis } from '../trein/bediening/toiletstand';
 import type { Plaats, Vloer } from '../wereld/typen';
 import type { Geluid } from './maakGeluid';
 import type { Doorlopendsoort, Kortsoort } from './soorten/alle';
+import type { Schoen } from './typen';
 
 /** Een korte klank, of een geluid dat een paar seconden doorloopt. */
 type Klinkt = Kortsoort | { lus: Doorlopendsoort; sec: number };
@@ -30,6 +31,7 @@ export interface Loper {
   snelheid: number;
   /** Uit `navigatie.vloerBij`; null als je vliegt, zit of nergens op staat. */
   vloer: Vloer | null;
+  schoen?: Schoen;
   koffer?: boolean;
 }
 
@@ -75,7 +77,7 @@ export function verbindWereld(geluid: Klinker, ik: () => Plaats) {
       if (plek) geluid.speel(WINKEL[klank], plek);
     },
     /** Elk beeld: daaruit komen je voetstappen, met de klank van de vloer. */
-    loop: ({ snelheid, vloer, koffer }: Loper) => geluid.zetSpeler({ snelheid, vloer: vloer?.soort ?? null, laag: vloer?.laag, koffer }),
+    loop: ({ vloer, ...rest }: Loper) => geluid.zetSpeler({ ...rest, vloer: vloer?.soort ?? null, laag: vloer?.laag }),
     opruimen: () => [...los].forEach((stop) => stop()),
   };
 }

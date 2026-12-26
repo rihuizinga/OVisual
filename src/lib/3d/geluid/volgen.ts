@@ -61,7 +61,7 @@ interface Bekend {
 
 function mensbronnen(mens: Klankmens, zelf: Bekend): Lusbron[] {
   const basis = {
-    plek: () => zelf.plek, sterkte: () => zelf.snelheid, wie: mens.id, vloer: mens.vloer, laag: mens.laag,
+    plek: () => zelf.plek, sterkte: () => zelf.snelheid, wie: mens.id, vloer: mens.vloer, laag: mens.laag, schoen: mens.schoen,
     zone: mens.inTrein ? 'trein' as const : undefined,
   };
   return [{ ...basis, soort: 'stappen' }, ...(mens.koffer ? [{ ...basis, soort: 'koffer' as const }] : [])];
@@ -115,7 +115,7 @@ export function volgMensen(wereld: Klankwereld, wie: () => Iterable<Klankmens>) 
       if (mens.praat) praters.push({ plek, inTrein: mens.inTrein });
       if (!(Math.hypot(plek.x - ik.x, plek.y - ik.y, plek.z - ik.z) < DICHTBIJ_M)) continue;
       gezien.add(mens.id);
-      const soort = `${mens.koffer}|${mens.vloer}|${mens.laag}|${mens.inTrein}`;
+      const soort = `${mens.koffer}|${mens.vloer}|${mens.laag}|${mens.schoen}|${mens.inTrein}`;
       let zelf = bekend.get(mens.id);
       if (zelf && zelf.soort !== soort) {
         vergeet(mens.id, zelf);

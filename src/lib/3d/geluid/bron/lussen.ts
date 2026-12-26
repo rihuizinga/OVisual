@@ -3,9 +3,9 @@ import type { Klanknaam } from '../klank/voorraad';
 import type { Bereik } from '../mix/plaatsing';
 import { richt } from '../mix/richten';
 import { SOORTEN, type Doorlopendsoort, type Soortnaam } from '../soorten/alle';
-import type { Bijzonder, Lusbron, Lussoort } from '../typen';
+import type { Bijzonder, Lusbron, Lussoort, Schoen } from '../typen';
 import { maakAlgemeen, type Lusrecept } from './algemeen';
-import { STAPKLANKEN, staplengte, stapnaam } from './kort';
+import { SCHOENKLANK, STAPKLANKEN, staplengte, stapnaam } from './kort';
 import { eigenschap, maakOpMeters } from './opmeters';
 import { maakToren, TOREN_NODIG } from './toren';
 import { bundel, speelKort, speelLus, type Kist, type Speler } from './speler';
@@ -92,12 +92,18 @@ function maakKoffer(kist: Kist, { wie = 'koffer' }: Lusbron): Speler {
   };
 }
 
+const KEUZE: readonly Schoen[] = ['sneaker', 'sneaker', 'sneaker', 'zool', 'zool', 'hak', 'laars'];
+const schoenVan = (wie: string | number) => KEUZE[Math.floor(eigenschap(wie, 7) * KEUZE.length)]!;
+
 /** Voetstappen van iemand anders; iedereen heeft eigen schoenen. */
-function maakStappen(kist: Kist, { wie = 'iemand', vloer = 'perron', laag }: Lusbron): Speler {
+function maakStappen(kist: Kist, { wie = 'iemand', vloer = 'perron', laag, schoen = schoenVan(wie) }: Lusbron): Speler {
   const uit = kist.ctx.createGain();
-  const [toon, pas] = [0.85 + eigenschap(wie, 4) * 0.35, 0.92 + eigenschap(wie, 5) * 0.16];
+  const zool = SCHOENKLANK[schoen];
+  const [toon, pas] = [zool.tempo * (0.9 + eigenschap(wie, 4) * 0.2), 0.92 + eigenschap(wie, 5) * 0.16];
   const stap = maakOpMeters((v) => staplengte(v) * pas, (begin) => {
-    speelKort(kist, stapnaam(vloer, laag), uit, { begin, tempo: toon * (0.96 + Math.random() * 0.08), volume: 0.8 + Math.random() * 0.2 });
+    speelKort(kist, stapnaam(vloer, laag), uit, {
+      begin, tempo: toon * (0.96 + Math.random() * 0.08), volume: zool.volume * (0.8 + Math.random() * 0.2),
+    });
   }, eigenschap(wie, 6) * 0.7);
   return { uit, zet: stap, stop() {} };
 }

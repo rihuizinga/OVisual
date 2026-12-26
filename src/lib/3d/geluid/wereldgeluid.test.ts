@@ -56,5 +56,5 @@ test('de winkel en de vloer klinken zoals ze zijn', () => {
   klink('deur', 'onbekend');
   expect(geluid.speel.mock.calls).toEqual([['scanner', PLEK]]);
   wereld.loop({ snelheid: 1.4, vloer: { soort: 'straat', laag: 'grind' } as Vloer });
-  expect(geluid.zetSpeler).toHaveBeenCalledWith({ snelheid: 1.4, vloer: 'straat', laag: 'grind', koffer: undefined });
+  expect(geluid.zetSpeler).toHaveBeenCalledWith({ snelheid: 1.4, vloer: 'straat', laag: 'grind' });
 });

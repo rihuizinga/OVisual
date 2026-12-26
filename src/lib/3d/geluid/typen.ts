@@ -21,6 +21,9 @@ export type Bijzonder =
 /** Speelt door zolang het ding er is. */
 export type Lussoort = Bijzonder | Doorlopendsoort;
 
+/** Waarop iemand loopt; zonder opgave ligt het per persoon vast. */
+export type Schoen = 'zool' | 'sneaker' | 'hak' | 'laars';
+
 export interface Lusbron {
   soort: Lussoort;
   /** Zonder plek klinkt het overal om je heen. */
@@ -36,6 +39,7 @@ export interface Lusbron {
   /** Waarop iemand loopt; alleen bij stappen. */
   vloer?: Vloersoort;
   laag?: Looplaag;
+  schoen?: Schoen;
   /** Hoe laat het is, in milliseconden; alleen bij een toren. */
   klok?: () => number;
 }
@@ -59,6 +63,7 @@ export interface Klankmens {
   snelheid?: number;
   vloer?: Vloersoort;
   laag?: Looplaag;
+  schoen?: Schoen;
   koffer?: boolean;
   /** Staat te praten, dus telt mee in het geroezemoes. */
   praat?: boolean;
@@ -81,6 +86,7 @@ export interface Loopklank {
   vloer: Vloersoort | null;
   /** Waar de vloer van is; zonder opgave past het bij de soort. */
   laag?: Looplaag;
+  schoen?: Schoen;
   koffer?: boolean;
 }
 

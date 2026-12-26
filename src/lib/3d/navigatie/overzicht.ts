@@ -53,6 +53,63 @@ function dichtstbij(tel: Uint8Array, { breed, hoog }: Raster, [i, k]: readonly [
   return beste;
 }
 
+/** De buren van een vakje waar straat ligt, met de afstand in vakjes. */
+function bezoekBuren(tel: Uint8Array, { breed, hoog }: Raster, nu: number, bezoek: (n: number, ver: number) => void) {
+  const [i, k] = [nu % breed, Math.floor(nu / breed)];
+  for (const [di, dk, ver] of BUREN) {
+    if (i + di < 0 || k + dk < 0 || i + di >= breed || k + dk >= hoog) continue;
+    const n = nu + dk * breed + di;
+    if (tel[n] !== 0) bezoek(n, ver);
+  }
+}
+
+/** Alle vakjes die aan elkaar vastzitten met het begin. */
+function* zoekVast(tel: Uint8Array, raster: Raster, begin: number): Werk<Uint8Array> {
+  const vast = new Uint8Array(tel.length);
+  const wacht = begin < 0 ? [] : [begin];
+  for (const n of wacht) vast[n] = 1;
+  for (let keer = 1; wacht.length > 0; keer++) {
+    bezoekBuren(tel, raster, wacht.pop()!, (n) => {
+      if (vast[n]) return;
+      vast[n] = 1;
+      wacht.push(n);
+    });
+    if (keer % HAP === 0) yield;
+  }
+  return vast;
+}
+
+/** De kortste reeks vakjes (A*), of null als er geen weg is. */
+function* zoekVakjes(tel: Uint8Array, raster: Raster, begin: number, eind: number): Werk<number[] | null> {
+  if (begin < 0 || eind < 0) return null;
+  const { breed } = raster;
+  const [ei, ek] = [eind % breed, Math.floor(eind / breed)];
+  const meters = new Float32Array(tel.length).fill(Infinity);
+  const vorige = new Int32Array(tel.length).fill(-1);
+  const klaar = new Uint8Array(tel.length);
+  const wacht = maakRij<number>();
+  meters[begin] = 0;
+  wacht.voegToe(begin, 0);
+  for (let keer = 1; !wacht.leeg(); keer++) {
+    const nu = wacht.neem();
+    if (nu === eind) break;
+    if (klaar[nu]) continue;
+    klaar[nu] = 1;
+    bezoekBuren(tel, raster, nu, (n, ver) => {
+      // Even grof afgerond als `meters`: anders lijkt dezelfde weg telkens een fractie korter, en blijven we rekenen.
+      const totaal = Math.fround(meters[nu]! + ver * kost(tel[n]!));
+      if (totaal >= meters[n]!) return;
+      [meters[n], vorige[n]] = [totaal, nu];
+      wacht.voegToe(n, totaal + Math.hypot(ei - (n % breed), ek - Math.floor(n / breed)));
+    });
+    if (keer % HAP === 0) yield;
+  }
+  if (meters[eind] === Infinity) return null;
+  const uit: number[] = [];
+  for (let n = eind; n >= 0; n = vorige[n]!) uit.unshift(n);
+  return uit;
+}
+
 /**
  * Een grove kaart van alle straten, om te weten welke kant je op moet als het doel ver weg is. Klein genoeg om altijd te bewaren.
  * Of je er echt kunt lopen, bepaalt de gewone navigatie; klopt het ergens niet, meld dat dan met `blokkeer`.
@@ -61,48 +118,40 @@ export function maakOverzicht(gebied: Parameters<typeof maakRaster>[0], vlakken:
   const raster = maakRaster(gebied, VAK_M);
   const { breed, hoog } = raster;
   let tel: Uint8Array | null = null;
+  let vast: Uint8Array | null = null;
   const rij = maakWerkrij<Punt[]>({ anders: 0, erbij: 0 });
   const vakje = ([x, z]: Punt) => [Math.floor((x - raster.x) / VAK_M), Math.floor((z - raster.z) / VAK_M)] as const;
   const midden = (n: number): Punt => [raster.x + ((n % breed) + 0.5) * VAK_M, raster.z + (Math.floor(n / breed) + 0.5) * VAK_M];
+  const opStraat = (kaart: Uint8Array, plek: Punt) => dichtstbij(kaart, raster, vakje(plek));
 
+  function* leesKaart(): Werk<Uint8Array> {
+    if (tel) return tel;
+    const nieuw = new Uint8Array(breed * hoog);
+    yield* vulKaart(vlakken(), maakRaster(gebied, MEET_M), breed, nieuw);
+    return (tel = nieuw);
+  }
   function* zoek(van: Punt, naar: Punt): Werk<Punt[] | null> {
-    if (!tel) {
-      const nieuw = new Uint8Array(breed * hoog);
-      yield* vulKaart(vlakken(), maakRaster(gebied, MEET_M), breed, nieuw);
-      tel = nieuw;
-    }
-    const [begin, eind] = [dichtstbij(tel, raster, vakje(van)), dichtstbij(tel, raster, vakje(naar))];
-    if (begin < 0 || eind < 0) return null;
-    const [ei, ek] = [eind % breed, Math.floor(eind / breed)];
-    const meters = new Float32Array(tel.length).fill(Infinity);
-    const vorige = new Int32Array(tel.length).fill(-1);
-    const wacht = maakRij<number>();
-    meters[begin] = 0;
-    wacht.voegToe(begin, 0);
-    for (let keer = 1; !wacht.leeg(); keer++) {
-      const nu = wacht.neem();
-      if (nu === eind) break;
-      const [i, k] = [nu % breed, Math.floor(nu / breed)];
-      for (const [di, dk, ver] of BUREN) {
-        if (i + di < 0 || k + dk < 0 || i + di >= breed || k + dk >= hoog) continue;
-        const n = (k + dk) * breed + i + di;
-        const totaal = meters[nu]! + ver * kost(tel[n]!);
-        if (totaal >= meters[n]!) continue;
-        [meters[n], vorige[n]] = [totaal, nu];
-        wacht.voegToe(n, totaal + Math.hypot(ei - i - di, ek - k - dk));
-      }
-      if (keer % HAP === 0) yield;
-    }
-    if (meters[eind] === Infinity) return null;
-    const uit: Punt[] = [];
-    for (let n = eind; n >= 0; n = vorige[n]!) uit.unshift(midden(n));
-    return uit;
+    const kaart = yield* leesKaart();
+    const vakjes = yield* zoekVakjes(kaart, raster, opStraat(kaart, van), opStraat(kaart, naar));
+    return vakjes && vakjes.map(midden);
+  }
+  function* meetVast(van: Punt): Werk<null> {
+    const kaart = yield* leesKaart();
+    vast = yield* zoekVast(kaart, raster, opStraat(kaart, van));
+    return null;
   }
 
   return {
     /** Punten van 2 tot 3 meter uit elkaar; ze liggen soms net naast de stoep. */
     zoek: (van: Punt, naar: Punt) => rij.vraag(() => zoek(van, naar)),
     werk: rij.werk,
+    /** Zoek vast uit waar je vanaf deze plek kunt komen; daarna weet `zitVast` het. */
+    meetVast: (van: Punt) => rij.vraag(() => meetVast(van)),
+    /** Zit deze plek met straat vast aan de plek van `meetVast`? Null zolang we dat niet weten. */
+    zitVast(plek: Punt): boolean | null {
+      const [i, k] = vakje(plek);
+      return vast && i >= 0 && k >= 0 && i < breed && k < hoog && vast[k * breed + i] === 1;
+    },
     /** Hier bleek je toch niet te kunnen lopen; een volgende weg gaat eromheen. */
     blokkeer(punten: readonly Punt[]) {
       for (const [i, k] of punten.map(vakje)) {

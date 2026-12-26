@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import type { Bouwplaats } from '../station/basis/bouwplaats';
-import type { Drie } from '../station/basis/vormen';
+import { voegSamen, type Drie } from '../station/basis/vormen';
 import type { Punt } from '../spoor/spoorpad';
 import type { Plaats, Stand, Zitplek } from '../wereld/typen';
 import { maakKast } from './kast';
 import { maakKlavier, type Klavier } from './klavier';
 import { MAAT, vingerplek } from './maten';
+import { maakOpdrukstof, opdrukvormen } from './opdruk';
 
 /** Een piano die ergens in een station staat, met alle plekken in de wereld. Weet niets van geluid of van wie er speelt. */
 export interface Stationspiano {
@@ -35,7 +36,7 @@ const [KRUK_BREED, KRUK_DIEP, STA_Z] = [0.64, 0.36, MAAT.kruk + 0.75];
 
 const vlak = (x0: number, z0: number, x1: number, z1: number): [Punt, Punt, Punt, Punt] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 
-/** Zet een piano met kruk neer. De kast gaat mee met het lakwerk van het station; alleen de toetsen kosten tekenopdrachten. */
+/** Zet een piano met kruk neer. De kast gaat mee met het lakwerk van het station; alleen de toetsen en de opdruk kosten tekenopdrachten. */
 export function zetPiano(plaats: Bouwplaats, { v, y, u, graden }: Plek): Stationspiano {
   const hoek = THREE.MathUtils.degToRad(graden);
   const [cos, sin] = [Math.cos(hoek), Math.sin(hoek)];
@@ -48,6 +49,9 @@ export function zetPiano(plaats: Bouwplaats, { v, y, u, graden }: Plek): Station
   const schaduw = (hoeken: [Punt, Punt, Punt, Punt]) => plaats.contact(hoeken.map(punt) as [Punt, Punt, Punt, Punt], y);
 
   plaats.lak(maakKast().rotateY(-hoek).translate(v, y, u));
+  const opdruk = new THREE.Mesh(voegSamen(opdrukvormen()).rotateY(-hoek).translate(v, y, u), maakOpdrukstof(plaats));
+  opdruk.receiveShadow = true;
+  plaats.los(opdruk);
   const klavier = maakKlavier(plaats.materialen.lak);
   klavier.groep.position.set(v, y, u);
   klavier.groep.rotation.y = -hoek;

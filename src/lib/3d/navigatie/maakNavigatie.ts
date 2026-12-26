@@ -34,21 +34,22 @@ export function maakNavigatie(deel: Parameters<Navigatie['voegToe']>[0] = { vloe
   const treden = maakTreden(staan);
   const punten = maakLooppunten(cellen, staan);
   let vergeten = 0;
-  const zoek = maakRoutezoeker(punten, maakVloergraaf(cellen, punten), () => void vergeten++);
+  const graaf = maakVloergraaf(cellen, punten);
+  const zoek = maakRoutezoeker(punten, graaf, () => void vergeten++);
   const stand: Wereldstand = { anders: 0, erbij: 0 };
-  const rij = maakWerkrij<Plaats[]>(stand, () => zoekVooruit(cellen, punten));
+  const rij = maakWerkrij<Plaats[]>(stand, () => zoekVooruit(cellen, punten, graaf.stukVan));
   const voegToe: Navigatie['voegToe'] = ({ vloeren, hindernissen = [] }) => {
     const alleenStraat = hindernissen.length === 0 && vloeren.every(({ soort, open }) => soort === 'straat' && !open);
     stand[alleenStraat ? 'erbij' : 'anders']++;
     const inTrein = vloeren.some(({ soort }) => soort === 'trein');
-    const weghalen = [
+    const weghalen = cellen.bundel(() => [
       ...vloeren.map((vloer) => cellen.voegVloerToe(vloer, inTrein)),
       ...hindernissen.map(cellen.voegHindernisToe),
       treden.voegToe(vloeren),
-    ];
+    ]);
     return () => {
       stand.anders++;
-      for (const haalWeg of weghalen.splice(0)) haalWeg();
+      cellen.bundel(() => weghalen.splice(0).forEach((haalWeg) => haalWeg()));
     };
   };
   voegToe(deel);

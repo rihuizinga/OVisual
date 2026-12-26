@@ -7,7 +7,7 @@ import { leesToetsen } from '../kwaliteit/controle.ts';
 import { heeftBureau, rommelOp, werkstanden } from '../logica/status.ts';
 import { maakIndeling, type Plek } from '../logica/indeling.ts';
 import { bureaurollen } from '../tekening/kamer.ts';
-import { ROLLEN } from '../tekening/bekenden.ts';
+import { ROLLEN } from '../tekening/ploeg/bekenden.ts';
 import { naambord, uiterlijkVan } from '../tekening/rollen.ts';
 import { tekenKamer } from '../tekening/teken.ts';
 import { ONBEKEND, type Stand } from '../typen.ts';

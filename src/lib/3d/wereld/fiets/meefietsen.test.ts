@@ -146,6 +146,31 @@ test('na het neerzetten blijf je kijken waar je keek, en je eigen fiets is terug
   fiets.opruimen();
 });
 
+test('van de verhuur naar buiten kom je langs geen enkele deur, en met de fiets kun je geen draaideur in', async () => {
+  const delft = await maakDelft();
+  const { grond, station: { wereld, navigatie } } = delft;
+  const deuren = wereld.vloeren.filter(({ id, soort }) => soort === 'deur' || id.startsWith('draaideur:'));
+  expect(deuren.filter(({ id }) => id.startsWith('draaideur:')).length).toBeGreaterThan(4);
+  for (const { id, vlak, hoogte } of deuren) {
+    for (const [i, [x1, z1]] of vlak.entries()) {
+      const [x2, z2] = vlak[(i + Math.floor(vlak.length / 2)) % vlak.length]!;
+      for (const deel of [0.25, 0.5, 0.75]) {
+        const [x, z] = [x1 + (x2 - x1) * deel, z1 + (z2 - z1) * deel];
+        const plek = { x, y: hoogte(x, z), z };
+        if (navigatie.vloerBij(plek)?.id === id) expect(grond.rijdbaar(plek), id).toBeNull();
+      }
+    }
+  }
+  const route = navigatie.route(huurding(delft).sta!(), zoekWeg(delft).van)!;
+  for (const [i, tot] of route.slice(1).entries()) {
+    const van = route[i]!;
+    for (let deel = 0; deel <= 1; deel += 0.05) {
+      const plek = { x: van.x + (tot.x - van.x) * deel, y: van.y + (tot.y - van.y) * deel, z: van.z + (tot.z - van.z) * deel };
+      expect(navigatie.vloerBij(plek)?.soort).not.toBe('deur');
+    }
+  }
+});
+
 test('je fietst nergens in het station, op een trap of op het spoor', async () => {
   const { grond, station } = await maakDelft();
   for (const plek of station.wereld.plekken) {

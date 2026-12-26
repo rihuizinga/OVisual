@@ -47,7 +47,8 @@ const telling = (groep: THREE.Object3D) => {
   const uit = { lichtjes: 0, kringen: 0 };
   groep.traverse((deel) => {
     if (deel instanceof THREE.Points) uit.lichtjes++;
-    if (deel instanceof THREE.InstancedMesh && deel.count === KRINGEN.length && deel.geometry.getAttribute('color')) uit.kringen++;
+    const isKring = deel instanceof THREE.InstancedMesh && deel.count === KRINGEN.length;
+    if (isKring && deel.geometry.getAttribute('position').count === VLOKKEN * 4) uit.kringen++;
   });
   return uit;
 };

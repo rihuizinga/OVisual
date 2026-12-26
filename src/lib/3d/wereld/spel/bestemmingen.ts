@@ -57,13 +57,14 @@ const uitgangen = (plekken: readonly Stationsplek[]) =>
   verzamel(plekken, ({ soort, naam }) => (soort === 'ingang' ? [naam ?? 'Uitgang'] : [])).sort(opNummer);
 
 /** Waar je je personage in één keer heen kunt laten lopen: eerst de sporen, dan de uitgang, dan de rest. */
-export function maakBestemmingen({ plekken }: Pick<Stationswereld, 'plekken'>): Bestemmingsgroep[] {
+export function maakBestemmingen({ plekken, piano }: Pick<Stationswereld, 'plekken' | 'piano'>): Bestemmingsgroep[] {
   const wacht = plekken.filter(({ soort }) => soort === 'wachtplek' || soort === 'instap');
+  const spelen = piano ? [{ id: 'Piano', naam: 'Piano', plekken: [piano.sta] }] : [];
   return [
     { kop: 'Sporen', bestemmingen: verzamel(wacht, ({ sporen }) => sporen.map((spoor) => `Spoor ${spoor}`)).sort(opNummer) },
     { kop: 'Naar buiten', bestemmingen: uitgangen(plekken) },
     { kop: 'Winkels', bestemmingen: verzamel(plekken, ({ soort, naam }) => (soort === 'winkel' && naam ? [naam] : [])).sort(opNummer) },
-    { kop: 'Voorzieningen', bestemmingen: verzamel(plekken.filter(isEindpunt), voorziening) },
+    { kop: 'Voorzieningen', bestemmingen: [...verzamel(plekken.filter(isEindpunt), voorziening), ...spelen] },
   ].filter(({ bestemmingen }) => bestemmingen.length > 0);
 }
 

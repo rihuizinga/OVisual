@@ -4,6 +4,7 @@ import { maakActies, type Acties } from '../spel/acties';
 import { maakBestemmingen } from '../spel/bestemmingen';
 import { bordregels } from '../spel/bordregels';
 import type { Wereldbouw } from '../spel/bouwWereld';
+import { stadsdoelenInLijst } from '../spel/stadsdoelen';
 import type { Luisteraars } from './luisteraars';
 import { maakDoen } from './maakDoen';
 import { maakDraai, maakStap, type Invoer } from './stap';
@@ -39,8 +40,8 @@ function maakNieuws({ station, ik, klank, hemel, halte, piano, reizigers }: Were
 /** Waar je nu heen kunt lopen. */
 function maakLijst({ station, halte, speler, zitten }: Wereldbouw) {
   const vast = maakBestemmingen(station.wereld);
-  // De Markt en de kerken (`stadsdoelen`) komen hierbij zodra de weg daarheen vlug genoeg gevonden wordt.
-  return () => [...halte.bestemmingen(speler.stand(), zitten.zitHier), ...(halte.rit() ? [] : vast)];
+  const opStation = () => [...vast, ...stadsdoelenInLijst(station.midden, station.code, station.straat.kent)];
+  return () => [...halte.bestemmingen(speler.stand(), zitten.zitHier), ...(halte.rit() ? [] : opStation())];
 }
 
 /** Door de treindeur. Bij de deur is het krap; daarom loop je binnen meteen door naar de stoelen. */

@@ -1,5 +1,5 @@
 import { isKeurmeester } from '../logica/status.ts';
-import { ROLLEN, type Uiterlijk } from './bekenden.ts';
+import { ROLLEN, type Uiterlijk } from './ploeg/bekenden.ts';
 
 export type { Uiterlijk };
 

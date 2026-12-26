@@ -32,5 +32,8 @@ test('aan de andere kant van de trein loop je ook van de rand af', () => {
 test('is er aan een kant geen perron, dan ga je de andere kant op, en zonder plek blijf je bij de deur', () => {
   expect(opPerron(trein, buiten, kaart(({ x }) => x < 1), [trap(40)]).x).toBe(-3.5);
   expect(opPerron(trein, buiten, kaart(({ x }) => Math.abs(x) < 3), []).x).toBe(2.5);
-  expect(opPerron(trein, buiten, kaart(() => false), [])).toEqual(buiten);
+  const bijDeur = opPerron(trein, buiten, kaart(() => false), []);
+  expect(bijDeur).toMatchObject({ x: buiten.x, z: buiten.z });
+  // Ook dan kijk je langs de trein, en er niet tegenaan.
+  expect(Math.abs(Math.sin(bijDeur.hoek))).toBeCloseTo(1);
 });

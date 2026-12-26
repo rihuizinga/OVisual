@@ -58,7 +58,6 @@ test.each(['stalling-onder', 'automaat-8.6', 'wacht-perron-1-2-2-7'])(
   speler.volg(navigatie.route(begin, wereld.plekken.find(({ id }) => id === naar)!, { metKaart: true })!, { metKaart: true });
   const { poorten, magStap } = maakPoortgang({ station: wereld, speler, bijBericht: () => {} });
   const mis: string[] = [];
-  let ervoor = 0;
   const opties = { navigatie, landing: () => null, zweefhoogte: 45, liften: wereld.liften, poorten, magStap };
   const volgKasten = maakKasten(kijker, () => wereld.hindernissen);
   for (let beeld = 0; speler.onderweg() && beeld < 6000; beeld++) {
@@ -72,9 +71,7 @@ test.each(['stalling-onder', 'automaat-8.6', 'wacht-perron-1-2-2-7'])(
     const inLift = zoekLift(houding) !== null;
     if (kijker.doorEigenOgen() && !inLift) mis.push(`${waar}: te dichtbij`);
     const bijDeur = Math.abs(Math.hypot(houding.x - begin.x, houding.z - begin.z) - DEUR_M) < BIJ_DE_DEUR_M;
-    // Een kolom of deurpost die één beeld lang voorbijkomt, zie je amper; blijft hij staan, dan is het mis.
-    ervoor = bijDeur && verstopt(wereld.groep, camera, houding) ? ervoor + 1 : 0;
-    if (ervoor > 1) mis.push(`${waar}: iets ervoor`);
+    if (bijDeur && verstopt(wereld.groep, camera, houding)) mis.push(`${waar}: iets ervoor`);
   }
   expect(speler.onderweg()).toBe(false);
   expect(mis).toEqual([]);

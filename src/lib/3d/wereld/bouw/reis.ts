@@ -1,7 +1,7 @@
 import type { Landschapsdoek } from '@/lib/3d/rit/verte';
 import type { Overdracht } from '@/lib/3d/trein/halte/sporen';
 import type { Volgende } from '@/lib/3d/trein/meerijden/meereis';
-import type { Navigatie, Stand } from '@/lib/3d/wereld/typen';
+import type { Navigatie } from '@/lib/3d/wereld/typen';
 import { werkVolgende, zetInBeeld, type Volgendstation, type Wereldbouw } from '../spel/bouwWereld';
 import type { Doek } from './doek';
 import type { Luisteraars } from './luisteraars';
@@ -23,7 +23,6 @@ export interface Ritopzet {
   basis: number;
   ondergronds: { van: boolean; naar: boolean };
   bijBericht: (tekst: string) => void;
-  loop: (doel: Stand) => void;
 }
 
 /** Maakt van een vertrokken trein de rit naar het volgende station. */
@@ -61,10 +60,10 @@ export function maakReis({ bron, bijBericht }: Pick<Luisteraars, 'bron' | 'bijBe
 
   /** De trein is het station uit: vanaf nu schuift het land onder je door en is het station uit beeld. */
   function vertrek(overdracht: Overdracht) {
-    const { bouw, acties, stapInOfUit } = spel();
+    const { bouw, acties } = spel();
     const { station, anker, halte, klank } = bouw;
     const rit = maakRit!({
-      overdracht, toneel: doek.toneel, navigatie: station.navigatie, basis: station.wereld.basis, bijBericht, loop: stapInOfUit,
+      overdracht, toneel: doek.toneel, navigatie: station.navigatie, basis: station.wereld.basis, bijBericht,
       ondergronds: { van: bouw.ondergronds, naar: vooruit?.klaar()?.bouw.ondergronds ?? false },
     });
     acties.vergeet();

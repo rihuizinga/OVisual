@@ -4,6 +4,7 @@ import type { Houding, Plaats } from '../../wereld/typen';
 import { vertrekstand } from '../../wereld/vertrek';
 import type { Aanwezige } from '../bediening/bediening';
 import type { Treinwereld } from '../treinwereld';
+import type { Meestand } from '../meerijden/meereis';
 import { inTrein } from './binnen';
 import { maakConducteur } from './conducteur';
 import type { Dienststand, maakHaltedienst } from './haltedienst';
@@ -24,6 +25,10 @@ export interface Haltetrein extends Dienststand, Treinbron {
   instappen: boolean;
   /** Zit of staat de speler in deze trein? Dan blijft hij bestaan. */
   ikBinnen: boolean;
+  /** Kan deze trein jou meenemen? Alleen bekend zolang je erin bent. */
+  mee: Meestand | null;
+  /** Is de vertrektijd voorbij terwijl de trein nog op jou wacht? */
+  overtijd: boolean;
   /** Waar de conducteur is en wat hij doet; null als de trein rijdt of er geen perron is. */
   conducteur: Houding | null;
 }
@@ -54,6 +59,8 @@ interface Opzet extends Pick<Haltetrein, 'rit' | 'spoor' | 'naam'> {
   dienst: ReturnType<typeof maakHaltedienst>;
   /** Mag de trein vertrekken met de speler erin? */
   magMee: () => boolean;
+  /** Waarom wel of niet. */
+  meestand?: () => Meestand;
 }
 
 /** Het type zoals het geluid het kent. */
@@ -76,14 +83,14 @@ function maakRijder(trein: Treinwereld, baan: Baanplek) {
 }
 
 /** Eén trein aan het perron: rijdt binnen, laat mensen in en uit, en neemt wie binnen is mee als hij vertrekt. */
-export function maakHaltetrein({ rit, spoor, naam, type, trein, baan, dienst, magMee }: Opzet) {
+export function maakHaltetrein({ rit, spoor, naam, type, trein, baan, dienst, magMee, meestand }: Opzet) {
   const rijd = maakRijder(trein, baan);
   const eind = (langs: number) => () => trein.naarWereld({ langs, opzij: 0, hoogte: 1.5 });
   let conducteur = maakConducteur();
   let snelheid = 0;
   const stand: Haltetrein = {
     rit, spoor, naam, trein, fase: 'komt', langs: 0, nog: Infinity,
-    instappen: false, ikBinnen: false, conducteur: null,
+    instappen: false, ikBinnen: false, conducteur: null, mee: null, overtijd: false,
     familie: familieVan(type), kop: eind(0), staart: eind(trein.lengte), snelheid: () => snelheid,
   };
 
@@ -110,6 +117,8 @@ export function maakHaltetrein({ rit, spoor, naam, type, trein, baan, dienst, ma
       const verplaatst = new Map(mee.map(({ wie, plaats }) => [wie, plaats]));
       const hier = verplaatst.get(null) ?? ik;
       stand.ikBinnen = inTrein(trein, hier) !== null;
+      stand.mee = stand.ikBinnen ? meestand?.() ?? null : null;
+      stand.overtijd = fase === 'staat' && nu > verwacht;
       trein.groep.visible = stand.ikBinnen || langs > -IN_BEELD_M;
       trein.ververs(sec, hier, mensen.map((mens) => ({ ...mens, ...verplaatst.get(mens.wie) })));
       return mee;

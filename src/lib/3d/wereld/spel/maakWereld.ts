@@ -4,6 +4,7 @@ import type { Stand } from '@/lib/3d/wereld/typen';
 import type { Buitenspullen } from '@/lib/3d/omgeving/spullen';
 import type { Grond } from '@/lib/wegen/grond';
 import type { Weer } from '@/services/ov/types';
+import { maakMeerijden } from '@/lib/3d/wereld/halte/meerijden';
 import type { Doek } from '../bouw/doek';
 import type { Luisteraars } from '../bouw/luisteraars';
 import { maakSpel, type Spel } from '../bouw/maakSpel';
@@ -74,7 +75,7 @@ export function maakWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens
   const [tijd, invoer]: [ReturnType<typeof maakTijd>, Invoer] = [maakTijd(), { stuur: STIL, draaien: 0 }];
   let [gestopt, pauze] = [false, false];
   let weer: Weer | null = null;
-  const reis = maakReis(luister, () => spel);
+  const reis = maakReis(luister, () => spel, maakMeerijden);
   const opties = {
     ...luister, ...reis.opties, bijBeeld: () => beeld(), beweegt: () => !gestopt && !pauze,
     loop: (doel: Stand) => spel.stapInOfUit(doel),

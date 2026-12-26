@@ -7,10 +7,9 @@ import { schatReizigers, MEESTE as VOLSTE } from '../../reizigers/bezetting';
 import { garderobe } from '../../trein/reizigers/garderobe';
 import { kiesZitters, type Zitter } from '../../trein/reizigers/kiesZitters';
 import { zitgedrag } from '../../trein/reizigers/zitgedrag';
-import type { Houding, Plaats, Stand } from '../../wereld/typen';
-import { CHAUFFEUR } from '../model/cabine';
-import { STOELEN } from '../model/stoelen';
-import { naarWereld } from './ligging';
+import type { Houding, Plaats } from '../../wereld/typen';
+import type { Voertuigsoort } from '../soort/typen';
+import { hoekIn, naarWereld, type Rijstand } from './ligging';
 
 /** Zoveel medereizigers tekenen we hooguit, en alleen in de dichtstbijzijnde bus. */
 const MEDEREIZIGERS = 6;
@@ -20,14 +19,14 @@ const ZIT_M = 0.44;
 const WEG: Houding = { x: 0, y: -500, z: 0, hoek: 0, gebaar: 'zitten', snelheid: 0 };
 
 /** De stoelen zoals de trein ze telt: van voor naar achter, en opzij gezien met je gezicht naar achter. */
-const PLEKKEN = STOELEN.map(({ x, z, vloer }) => ({
-  langs: z, opzij: -x, hoogte: vloer, kijk: [-1, 0] as [number, number], klasse: 2 as const,
+const plekkenIn = ({ stoelen }: Voertuigsoort) => stoelen.map(({ x, z, vloer, terug }) => ({
+  langs: z, opzij: -x, hoogte: vloer, kijk: [terug ? 1 : -1, 0] as [number, number], klasse: 2 as const,
 }));
 
 /** Wie er al in deze bus zitten. Een schatting naar uur en dag; dezelfde rit heeft steeds dezelfde mensen. */
-export function zittersIn(rit: string, nu: number): Zitter[] {
+export function zittersIn(rit: string, nu: number, soort: Voertuigsoort): Zitter[] {
   const zaad = [...rit].reduce((som, teken) => (som * 31 + teken.charCodeAt(0)) % 100_003, 7);
-  return kiesZitters(PLEKKEN, schatReizigers(nu, []) / VOLSTE, maakToeval(zaad)).slice(0, MEDEREIZIGERS);
+  return kiesZitters(plekkenIn(soort), schatReizigers(nu, []) / VOLSTE, maakToeval(zaad)).slice(0, MEDEREIZIGERS);
 }
 
 /** Een chauffeur in een donkere jas; eigen ontwerp, het echte uniform kennen we niet. */
@@ -47,7 +46,8 @@ function chauffeurUiterlijk(): Uiterlijk {
 }
 
 export interface Bezetting {
-  stand: Stand;
+  stand: Rijstand;
+  soort: Voertuigsoort;
   zitters: readonly Zitter[];
 }
 
@@ -66,9 +66,8 @@ export function maakBusmensen(nu: number) {
   }
   function zet(wie: Personages, bus: Bezetting, sec: number) {
     const op = (x: number, y: number, z: number) => naarWereld(bus.stand, { x, y, z });
-    const { hoek } = bus.stand;
-    const achterStuur = op(CHAUFFEUR.x, CHAUFFEUR.zit - ZIT_M, CHAUFFEUR.z - 0.07);
-    wie.zet(0, { ...achterStuur, hoek, gebaar: 'zitten', zit: true, snelheid: 0 }, sec);
+    const { x, z, zit } = bus.soort.bestuurder;
+    wie.zet(0, { ...op(x, zit - ZIT_M, z - 0.07), hoek: bus.stand.hoek, gebaar: 'zitten', zit: true, snelheid: 0 }, sec);
     for (let i = 0; i < MEDEREIZIGERS; i++) {
       const zitter = bus.zitters[i];
       if (!zitter) {
@@ -76,8 +75,11 @@ export function maakBusmensen(nu: number) {
         continue;
       }
       const { gebaar, kijkt } = zitgedrag(zitter, tijd);
-      const blik = kijkt === 'raam' ? Math.sign(-zitter.opzij) * 1.1 : 0;
-      wie.zet(i + 1, { ...op(-zitter.opzij, zitter.hoogte, zitter.langs - 0.07), hoek, gebaar, zit: true, snelheid: 0, blik }, sec);
+      // Kijkt hij naar achteren, dan is alles andersom.
+      const voor = zitter.kijk[0] < 0 ? 1 : -1;
+      const blik = kijkt === 'raam' ? Math.sign(-zitter.opzij) * voor * 1.1 : 0;
+      const hoek = hoekIn(bus.stand, zitter.langs) + (voor < 0 ? Math.PI : 0);
+      wie.zet(i + 1, { ...op(-zitter.opzij, zitter.hoogte, zitter.langs - 0.07 * voor), hoek, gebaar, zit: true, snelheid: 0, blik }, sec);
     }
   }
   return {

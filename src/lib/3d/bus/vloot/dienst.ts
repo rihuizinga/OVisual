@@ -1,25 +1,28 @@
 import type { Haltevertrek } from '@/services/ov/types';
 import type { RustigeNavigatie } from '../../navigatie';
-import type { Vloer } from '../../wereld/typen';
 import type { Busstationskaart } from '../halte/delft';
-import { werkBusvormen, type Busvormen } from '../model/bouwBus';
-import { BEGIN_M } from '../rit/busrit';
-import { lijnweg } from '../rit/lijnen';
+import { lijnweg, type Lijnweg } from '../rit/lijnen';
 import { kiesBus } from '../rit/planning';
+import { BOUWPLAATSEN, type Bouwplaats } from '../soort/beeld';
+import { STADSBUS } from '../soort/stadsbus';
+import type { Voertuigsoort } from '../soort/typen';
 import type { Busstelsel } from '../stelsel';
+import { TRAM } from '../tram/soort';
+import { maakTramweg, spoorkruisingen } from '../tram/weg';
 import { maakRitweg } from '../weg/delft';
 import { maakSnelheidskaart } from '../weg/snelheid';
 import { maakBus, type RijdendeBus, type Rijweg } from './bus';
-import { zoekKruisingen } from './oversteken';
+import { zoekKruisingen, type Zone } from './oversteken';
 import type { Buslink } from './passagier';
 
+const SOORTEN: Record<Voertuigsoort['naam'], Voertuigsoort> = { bus: STADSBUS, tram: TRAM };
 /** Zo vaak kijken we of er een bus bij moet komen. */
 const KIJK_S = 1;
 
 export interface Dienstopzet extends Pick<Buslink, 'speel'> {
   kaart: Busstationskaart;
   stelsel: Busstelsel;
-  oversteken: readonly Vloer[];
+  oversteken: readonly Zone[];
   navigatie: RustigeNavigatie;
   /** Een bus komt erbij of gaat weg, voor het beeld en het geluid. */
   bijBus: (bus: RijdendeBus, komt: boolean) => void;
@@ -28,18 +31,45 @@ export interface Dienstopzet extends Pick<Buslink, 'speel'> {
 /** Wegen rekenen we één keer uit, en pas als er een bus over gaat. */
 function maakWegen({ kaart, stelsel, oversteken }: Pick<Dienstopzet, 'kaart' | 'stelsel' | 'oversteken'>) {
   const wegen = new Map<string, Rijweg | null>();
+  // Waar een bus vandaan komt, zegt de dienstregeling hier niet. We laten hem komen van de kant waar hij ook heen gaat.
+  const busweg = (letter: string, { kant, mee }: Lijnweg) =>
+    maakRitweg(kaart, stelsel, letter, { van: kant, naar: kant, bolwerk: mee });
   return (vertrek: Haltevertrek): Rijweg | null => {
     const [lijn, letter] = [lijnweg(vertrek), vertrek.perron];
     if (!lijn || !letter) return null;
-    const sleutel = `${letter} ${lijn.kant} ${lijn.bolwerk}`;
+    const sleutel = `${letter} ${lijn.kant} ${lijn.mee}`;
     if (!wegen.has(sleutel)) {
-      // Waar een bus vandaan komt, zegt de dienstregeling hier niet. We laten hem komen van de kant waar hij ook heen gaat.
-      const rit = maakRitweg(kaart, stelsel, letter, { van: lijn.kant, naar: lijn.kant, bolwerk: lijn.bolwerk });
+      const soort = SOORTEN[lijn.soort];
+      const rit = lijn.soort === 'tram' ? maakTramweg(letter) : busweg(letter, lijn);
       wegen.set(sleutel, rit && {
-        weg: rit.weg, verder: rit.verder, kaart: maakSnelheidskaart(rit.weg), kruisingen: zoekKruisingen(rit.weg, oversteken),
+        soort, weg: rit.weg, kanten: rit.kanten, verder: rit.verder, kaart: maakSnelheidskaart(rit.weg),
+        // Een tram komt niet op het busplein, maar een bus rijdt wel over het spoor.
+        kruisingen: [...(lijn.soort === 'bus' ? zoekKruisingen(rit.weg, oversteken, soort) : []), ...spoorkruisingen(rit.weg, soort)],
       });
     }
     return wegen.get(sleutel)!;
+  };
+}
+
+type Naam = Voertuigsoort['naam'];
+
+/** Alle bussen delen hun vormen, en alle trams ook. We maken ze pas als de eerste eraan komt, een hapje per beeld. */
+function maakPlaatsen() {
+  const klaar = new Map<Naam, Bouwplaats>();
+  const bezig = new Map<Naam, ReturnType<(typeof BOUWPLAATSEN)[Naam]>>();
+  return {
+    vraag(naam: Naam): Bouwplaats | null {
+      if (!klaar.has(naam) && !bezig.has(naam)) bezig.set(naam, BOUWPLAATSEN[naam]());
+      return klaar.get(naam) ?? null;
+    },
+    werkVerder() {
+      const [eerste] = bezig;
+      const stap = eerste?.[1].next();
+      if (!eerste || !stap?.done) return;
+      bezig.delete(eerste[0]);
+      klaar.set(eerste[0], stap.value);
+    },
+    opruimen: () => klaar.forEach((plaats) => plaats.opruimen()),
   };
 }
 
@@ -48,8 +78,7 @@ export function maakDienst(opzet: Dienstopzet) {
   const { navigatie, speel, bijBus } = opzet;
   const wegVan = maakWegen(opzet);
   const geweest = new Set<string>();
-  let vormen: Busvormen | null = null;
-  let werk: ReturnType<typeof werkBusvormen> | null = null;
+  const plaatsen = maakPlaatsen();
   let [bussen, vertrekken, wacht]: [RijdendeBus[], readonly Haltevertrek[] | null, number] = [[], null, 0];
 
   function voegBusToe(nu: number) {
@@ -57,22 +86,17 @@ export function maakDienst(opzet: Dienstopzet) {
       ({ rit, perron: perron ?? '', weg: fase === 'rijdt' && stop > 0 }));
     const vertrek = kiesBus(vertrekken, bezig, geweest, nu, (een) => {
       const rijweg = wegVan(een);
-      return rijweg && rijweg.kaart.duurt(BEGIN_M, rijweg.weg.stops[0]!);
+      return rijweg && rijweg.kaart.duurt(rijweg.soort.begin, rijweg.weg.stops[0]!);
     });
     const [rijweg, lijn] = vertrek ? [wegVan(vertrek), lijnweg(vertrek)] : [null, null];
     if (!vertrek || !rijweg || !lijn) return;
-    // Alle bussen delen deze vormen. De eerste keer maken we ze, en de bus zelf komt daarna.
-    if (!vormen) return void (werk ??= werkBusvormen());
+    const plaats = plaatsen.vraag(lijn.soort);
+    if (!plaats) return;
     geweest.add(vertrek.rit);
     const bij = (wat: 'deur' | 'knielt', plek: Parameters<typeof speel>[1]) => speel(wat === 'deur' ? 'busdeur' : 'busknielt', plek);
-    const bus = maakBus({ vertrek, rijweg, lijn, vormen, navigatie, bij }, nu);
+    const bus = maakBus({ vertrek, rijweg, lijn, bouw: plaats.bouw, navigatie, bij }, nu);
     bussen.push(bus);
     bijBus(bus, true);
-  }
-
-  function werkVerder() {
-    const stap = werk?.next();
-    if (stap?.done) [vormen, werk] = [stap.value, null];
   }
 
   function haalWeg(weg: readonly RijdendeBus[]) {
@@ -92,7 +116,7 @@ export function maakDienst(opzet: Dienstopzet) {
       Date.parse(vertrekken?.find(({ rit }) => rit === vertrek.rit)?.verwacht ?? vertrek.verwacht),
     ververs(sec: number, nu: number) {
       haalWeg(bussen.filter(({ rit }) => rit.fase === 'klaar'));
-      werkVerder();
+      plaatsen.werkVerder();
       wacht -= sec;
       if (wacht > 0) return;
       wacht = KIJK_S;
@@ -100,7 +124,7 @@ export function maakDienst(opzet: Dienstopzet) {
     },
     opruimen() {
       haalWeg(bussen);
-      vormen?.opruimen();
+      plaatsen.opruimen();
     },
   };
 }

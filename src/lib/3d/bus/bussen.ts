@@ -6,20 +6,23 @@ import type { Stationsplaats } from '../wereld/plaats/stationsplaats';
 import type { Plaats, Stand } from '../wereld/typen';
 import { BUSSTATIONS } from './halte/delft';
 import { bouwBusstation } from './halte/bouwBusstation';
-import { maakHaltestraat } from './halte/haltestraat';
+import { BOLWERKBUURT, haalPrinsenhof, maakHaltestraat, PRINSENHOFBUURT } from './halte/haltestraat';
 import type { Bushalte } from './halte/indeling';
 import { metOversteekwacht } from './halte/oversteekwacht';
+import { tramhaltes } from './tram/halte';
+import { SPOORSTUKKEN } from './tram/weg';
 import { maakVloot, type Vlootopzet } from './vloot/vloot';
 
 const opsomming = (lijnen: readonly string[]) => new Intl.ListFormat('nl').format(lijnen);
 
-/** De perrons waar je een bus kunt nemen, voor de lijst met plekken waar je heen kunt lopen. */
+/** De perrons waar je een bus of tram kunt nemen, voor de lijst met plekken waar je heen kunt lopen. */
 function maakBestemmingen(haltes: readonly Bushalte[]) {
-  const bestemmingen = haltes.filter(({ lijnen }) => lijnen.length > 0).map(({ letter, lijnen, wacht }) => {
-    const plekken: Stand[] = [wacht];
-    return { id: `busperron-${letter}`, naam: `Bus ${opsomming(lijnen)} (perron ${letter})`, plekken };
-  });
-  return [{ kop: 'Bussen', bestemmingen }];
+  const van = (wat: Bushalte['soort'], naam: string) => haltes.filter(({ soort, lijnen }) => soort === wat && lijnen.length > 0)
+    .map(({ letter, lijnen, wacht }) => {
+      const plekken: Stand[] = [wacht];
+      return { id: `busperron-${letter}`, naam: `${naam} ${opsomming(lijnen)} (perron ${letter})`, plekken };
+    });
+  return [{ kop: 'Bussen', bestemmingen: van('bus', 'Bus') }, { kop: 'Trams', bestemmingen: van('tram', 'Tram') }];
 }
 
 interface Busopties extends Pick<Vlootopzet, 'mensen' | 'speel' | 'bijBericht' | 'bijBus'> {
@@ -27,25 +30,29 @@ interface Busopties extends Pick<Vlootopzet, 'mensen' | 'speel' | 'bijBericht' |
   plattegrond: Plattegrond;
 }
 
-/** Alles van de bus bij dit station; null als we er geen busstation van kennen. */
+/** Alles van de bus en de tram bij dit station; null als we er geen busstation van kennen. */
 export function maakBussen(
   { midden, navigatie }: Pick<Stationsplaats, 'midden' | 'navigatie'>, { code, plattegrond, ...opties }: Busopties,
 ) {
   const kaart = BUSSTATIONS[code];
   if (!kaart) return null;
-  const station = bouwBusstation(kaart, midden, (letter) => vloot.vrij(letter));
-  const oversteken = station.vloeren.filter(({ wachtbaar }) => wachtbaar);
+  const station = bouwBusstation(kaart, midden, (oversteek) => vloot.vrij(oversteek), tramhaltes(kaart, midden));
+  const opPlein = station.vloeren.filter(({ wachtbaar }) => wachtbaar);
+  const oversteken = [...opPlein, ...SPOORSTUKKEN];
   const haalWeg = navigatie.voegToe({ vloeren: station.vloeren, hindernissen: station.hindernissen });
-  const straat = maakHaltestraat(navigatie, plattegrond);
-  const vloot = maakVloot({ ...opties, kaart, stelsel: station.stelsel, oversteken, navigatie, straat });
+  const straten = {
+    Bolwerk: maakHaltestraat(navigatie, plattegrond, BOLWERKBUURT),
+    Prinsenhof: maakHaltestraat(navigatie, plattegrond, PRINSENHOFBUURT, haalPrinsenhof),
+  };
+  const vloot = maakVloot({ ...opties, kaart, stelsel: station.stelsel, oversteken: opPlein, navigatie, straten });
   const bestemmingen = maakBestemmingen(station.haltes);
   return {
     ...vloot,
     groep: new THREE.Group().add(station.groep, vloot.groep),
     haltes: station.haltes,
-    zetKaart: (grond: Grond) => straat.zetKaart(grond),
+    zetKaart: (grond: Grond) => Object.values(straten).forEach((straat) => straat.zetKaart(grond)),
     /** Laat wie een route loopt, wachten voor een bus. */
-    poorten: (poorten: Poorten) => metOversteekwacht(poorten, oversteken),
+    poorten: (poorten: Poorten) => metOversteekwacht(poorten, oversteken, { vrij: vloot.vrij, meerijden: vloot.binnen }),
     zitplekken: () => [...station.zitplekken, ...vloot.zitplekken()],
     bestemmingen: () => bestemmingen,
     /** Null als de tijden niet bekend zijn. */
@@ -63,7 +70,7 @@ export function maakBussen(
     },
     opruimen() {
       vloot.opruimen();
-      straat.opruimen();
+      Object.values(straten).forEach((straat) => straat.opruimen());
       haalWeg();
       station.opruimen();
     },

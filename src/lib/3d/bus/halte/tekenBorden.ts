@@ -85,14 +85,27 @@ function busje(stift: Stift, x: number, y: number) {
   for (const wx of [5, 24]) stift.fillRect(x + wx, y + 27, 5, 6);
 }
 
-/** Bord op de haltepaal: een bus, de perronletter en de lijnen die hier volgens de dienstregeling vertrekken. */
-export function tekenHaltebord(stift: Stift, naam: string, perron: string, lijnen: readonly string[]) {
+/** Met een beugel op het dak is het een tram. */
+function beugel(stift: Stift, x: number, y: number) {
+  stift.strokeStyle = WIT;
+  stift.lineWidth = 2;
+  stift.beginPath();
+  for (const [i, [bx, by]] of ([[17, 0], [11, -5], [17, -10], [8, -10], [26, -10]] as const).entries()) {
+    if (i === 0) stift.moveTo(x + bx, y + by);
+    else stift.lineTo(x + bx, y + by);
+  }
+  stift.stroke();
+}
+
+/** Bord op de haltepaal: een bus of tram, de perronletter en de lijnen die hier volgens de dienstregeling vertrekken. */
+export function tekenHaltebord(stift: Stift, naam: string, perron: string, lijnen: readonly string[], soort: 'bus' | 'tram') {
   const { b, h } = HALTEBORD;
   stift.fillStyle = '#e8eaee';
   stift.fillRect(0, 0, b, h);
   stift.fillStyle = '#123a7c';
   stift.fillRect(0, 0, b, 78);
   busje(stift, 12, 20);
+  if (soort === 'tram') beugel(stift, 12, 20);
   stift.textBaseline = 'alphabetic';
   stift.textAlign = 'center';
   stift.fillStyle = WIT;

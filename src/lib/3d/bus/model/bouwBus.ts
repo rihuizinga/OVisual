@@ -6,11 +6,11 @@ import type { Stand } from '../../wereld/typen';
 import { bouwCabine } from './cabine';
 import { bouwDeurvormen, maakDeuren } from './deuren';
 import { bouwInterieur } from './interieur';
-import { bouwLampvormen, maakLampen, type Lampnaam } from './lampen';
+import { bouwLampvormen, GLOED as GLOED_LAMP, maakLampen, type Lampnaam } from './lampen';
 import { BINNEN, HOOG, KNIEL_M, LANG } from './maten';
 import { bouwRomp } from './romp';
 import { bouwRuiten } from './ruiten';
-import { maakSchermen, type Bustekst } from './schermen';
+import { BUSSCHERMEN, maakSchermen, type Bustekst } from './schermen';
 import { bouwStoelen } from './stoelen';
 import { bouwWiel, maakWielen } from './wielen';
 
@@ -77,14 +77,14 @@ export const maakBusvormen = (): Busvormen => voltooi(werkBusvormen());
 export function bouwBus(vormen: Busvormen) {
   const { romp, binnen, ruiten, lak, glas } = vormen;
   const [wielen, deuren, lampen, schermen] = [
-    maakWielen(vormen.wiel, lak), maakDeuren(vormen.deuren, lak, glas), maakLampen(vormen.lampen), maakSchermen(),
+    maakWielen(vormen.wiel, lak), maakDeuren(vormen.deuren, lak, glas), maakLampen(vormen.lampen, GLOED_LAMP), maakSchermen([BUSSCHERMEN]),
   ];
   const interieur = new THREE.Mesh(binnen, lak);
   const buiten = new THREE.Mesh(romp, lak);
   buiten.castShadow = true;
   const glaswerk = new THREE.Mesh(ruiten, glas);
   glaswerk.renderOrder = 2;
-  const bak = new THREE.Group().add(buiten, interieur, glaswerk, schermen.beeld, ...deuren.beelden, ...lampen.beelden);
+  const bak = new THREE.Group().add(buiten, interieur, glaswerk, ...schermen.beelden, ...deuren.beelden, ...lampen.beelden);
   const groep = new THREE.Group().add(wielen.beeld, bak);
   return {
     groep,

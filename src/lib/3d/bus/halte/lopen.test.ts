@@ -4,20 +4,29 @@ import { maakPoortgang } from '../../wereld/gebruik/poortgang';
 import { leesDelft } from '../../wereld/plaats/delftseStraat';
 import { bouwStationsplaats } from '../../wereld/plaats/stationsplaats';
 import { maakSpeler } from '../../wereld/speler';
+import { ligtIn } from '../../spoor/wereld';
 import type { Stand } from '../../wereld/typen';
 import { BUSSTATION_DELFT } from './delft';
 import { bushaltes, bushindernissen, busvloeren, buszitplekken } from './indeling';
 import { metOversteekwacht } from './oversteekwacht';
 import { maakBusstelsel } from '../stelsel';
+import { tramhaltes } from '../tram/halte';
+import { SPOORSTUKKEN } from '../tram/weg';
 
 const { plattegrond, ...kaart } = await leesDelft();
 const station = bouwStationsplaats({ code: 'DT', naam: 'Delft', plattegrond, voorzieningen: [] });
 const { wereld, navigatie, straat, begin } = station;
 const stelsel = maakBusstelsel(BUSSTATION_DELFT.midden, BUSSTATION_DELFT.vooruit, station.midden);
 const dicht = new Set<string>();
-const vloeren = busvloeren(BUSSTATION_DELFT, stelsel, (letter) => !dicht.has(letter));
-navigatie.voegToe({ vloeren, hindernissen: bushindernissen(BUSSTATION_DELFT, stelsel) });
+const vloeren = busvloeren(BUSSTATION_DELFT, stelsel, (id) => !dicht.has(id.slice(-1)));
+const trams = tramhaltes(BUSSTATION_DELFT, station.midden);
+const tramvloeren = trams.flatMap((een) => busvloeren(een.kaart, een.stelsel));
+navigatie.voegToe({
+  vloeren: [...vloeren, ...tramvloeren],
+  hindernissen: [{ kaart: BUSSTATION_DELFT, stelsel }, ...trams].flatMap((een) => bushindernissen(een.kaart, een.stelsel)),
+});
 const haltes = bushaltes(BUSSTATION_DELFT, stelsel);
+const tramperrons = trams.flatMap((een) => bushaltes(een.kaart, een.stelsel));
 
 straat.leg(kaart);
 const toeschouwer = maakSpeler(begin);
@@ -37,7 +46,9 @@ function loop(van: Stand, naar: Stand, elke: (stand: Stand, t: number) => void =
   const route = navigatie.route(van, naar, WENSEN);
   if (!route) return ['geen weg'];
   speler.volg(route, WENSEN);
-  const poorten = metOversteekwacht(gang.poorten, vloeren.filter(({ wachtbaar }) => wachtbaar));
+  const poorten = metOversteekwacht(gang.poorten, [...vloeren.filter(({ wachtbaar }) => wachtbaar), ...SPOORSTUKKEN], {
+    vrij: (id) => !dicht.has(id.startsWith('spoor') ? 'spoor' : id.slice(-1)), meerijden: () => false,
+  });
   for (let t = 0; t < 400 && speler.onderweg(); t += STAP_S) {
     speler.ververs(STAP_S, STIL, 0, 5, {
       navigatie, liften: wereld.liften, landing: () => null, zweefhoogte: 45, poorten, magStap: gang.magStap,
@@ -63,7 +74,7 @@ test('van elk busperron naar elk ander, en je kunt van het perron af vanaf elke 
   const mis = haltes.flatMap((van) => haltes.filter((naar) => naar !== van)
     .flatMap((naar) => loop(van.wacht, naar.wacht).map((fout) => `${van.letter}-${naar.letter}: ${fout}`)));
   expect(mis).toEqual([]);
-  for (const { vlak, id } of vloeren.filter(({ wachtbaar }) => !wachtbaar)) {
+  for (const { vlak, id } of [...vloeren, ...tramvloeren].filter(({ wachtbaar }) => !wachtbaar)) {
     const [xs, zs] = [vlak.map(([x]) => x), vlak.map(([, z]) => z)];
     for (let x = Math.min(...xs); x < Math.max(...xs); x += 1.3) {
       for (let z = Math.min(...zs); z < Math.max(...zs); z += 1.3) {
@@ -74,6 +85,22 @@ test('van elk busperron naar elk ander, en je kunt van het perron af vanaf elke 
     }
   }
   expect(mis).toEqual([]);
+});
+
+test('naar elk tramperron en terug, en je wacht naast het spoor zolang er een tram komt', { timeout: 120_000 }, () => {
+  const mis = tramperrons.flatMap(({ letter, wacht }) => [begin, haltes[4]!.wacht].flatMap((van, i) => [
+    ...loop(van, wacht).map((fout) => `${i} heen ${letter}: ${fout}`),
+    ...loop(wacht, van).map((fout) => `${i} terug ${letter}: ${fout}`),
+  ]));
+  expect(mis).toEqual([]);
+  dicht.add('spoor');
+  let ooitOpSpoor = false;
+  const fouten = loop(begin, tramperrons[0]!.wacht, ({ x, z }, t) => {
+    if (t < 150) ooitOpSpoor ||= SPOORSTUKKEN.some(({ vlak }) => ligtIn([x, z], vlak));
+    else dicht.clear();
+  });
+  expect(ooitOpSpoor).toBe(false);
+  expect(fouten).toEqual([]);
 });
 
 test('je komt nergens op de rijbaan, behalve op de oversteek voor de bus langs', () => {

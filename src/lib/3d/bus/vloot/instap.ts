@@ -1,8 +1,6 @@
 import type { Bedienbaar, Handeling, Plaats, Stand } from '../../wereld/typen';
-import { naarBus, naarWereld } from '../binnen/ligging';
-import { vloerIn } from '../binnen/loopdeel';
-import { LEZERS, LEZER_Y, STOPKNOPPEN } from '../model/interieur';
-import { DEUREN, HALF, VLOER } from '../model/maten';
+import { hoekIn, naarBus, naarWereld } from '../binnen/ligging';
+import { deurenAan } from '../soort/typen';
 import type { RijdendeBus } from './bus';
 
 /** Zo dichtbij moet je zijn voor de deur, en voor een paal of knop in de bus. */
@@ -11,7 +9,8 @@ const [DEUR_M, PAAL_M] = [2.4, 1.1];
 const BUITEN_M = 0.95;
 
 const plat = (a: Plaats, b: Plaats) => Math.hypot(a.x - b.x, a.z - b.z);
-export const busnaam = ({ vertrek }: Pick<RijdendeBus, 'vertrek'>) => `Bus ${vertrek.lijn} naar ${vertrek.bestemming}`;
+export const busnaam = ({ vertrek, soort }: Pick<RijdendeBus, 'vertrek' | 'soort'>) =>
+  `${soort.naam === 'tram' ? 'Tram' : 'Bus'} ${vertrek.lijn} naar ${vertrek.bestemming}`;
 
 export interface Instapknoppen {
   binnen: boolean;
@@ -32,29 +31,33 @@ function dichtstbij<T>(lijst: readonly T[], ver: (een: T) => number): { een: T; 
 /** "Instappen" op de stoep en "Uitstappen" binnen, bij de dichtstbijzijnde open deur. */
 function deurknop(bus: RijdendeBus, ik: Plaats, { binnen, stapIn, stapUit }: Instapknoppen): Bedienbaar | null {
   if (!bus.open()) return null;
+  const [{ half, vloer, lezers, lezerY }, kant] = [bus.soort, bus.kant()];
   const [stand, hier] = [bus.stand(), naarBus(bus.stand(), ik)];
-  const { een: deur } = dichtstbij(DEUREN.map(({ van, tot }, i) => ({ i, z: (van + tot) / 2 })), ({ z }) => Math.abs(z - hier.z));
-  const [erin, eruit] = [{ x: 0.35, y: VLOER, z: deur.z }, { x: HALF + BUITEN_M, y: -stand.y, z: deur.z }];
+  const { een: deur } = dichtstbij(
+    deurenAan(bus.soort, kant).map(({ van, tot, i }) => ({ i, z: (van + tot) / 2 })), ({ z }) => Math.abs(z - hier.z),
+  );
+  const [erin, eruit] = [{ x: kant * 0.35, y: vloer, z: deur.z }, { x: kant * (half + BUITEN_M), y: -stand.y, z: deur.z }];
   const staat = binnen ? erin : eruit;
   if (Math.hypot(staat.x - hier.x, staat.z - hier.z) > DEUR_M || Math.abs(hier.y) > 1) return null;
-  const paal = LEZERS.find((een) => een.deur === deur.i)!;
-  const lezer = naarWereld(stand, { x: paal.x, y: LEZER_Y, z: paal.z });
+  const paal = lezers.find((een) => een.deur === deur.i)!;
+  const lezer = naarWereld(stand, { x: paal.x, y: lezerY, z: paal.z });
+  const hoek = hoekIn(stand, deur.z);
   const doe = binnen
-    ? () => stapUit({ ...naarWereld(stand, eruit), hoek: stand.hoek + Math.PI / 2 }, lezer)
-    : () => stapIn({ ...naarWereld(stand, erin), hoek: stand.hoek - Math.PI / 2 }, lezer);
+    ? () => stapUit({ ...naarWereld(stand, eruit), hoek: hoek + (kant * Math.PI) / 2 }, lezer)
+    : () => stapIn({ ...naarWereld(stand, erin), hoek: hoek - (kant * Math.PI) / 2 }, lezer);
   const wat: Handeling = binnen ? { id: 'uitstappen', naam: 'Uitstappen', doe } : { id: 'instappen', naam: 'Instappen', doe };
   return {
     id: `bus-${bus.vertrek.rit}-${wat.id}`, naam: busnaam(bus), bereik: DEUR_M, handelingen: () => [wat],
-    plek: () => naarWereld(bus.stand(), { x: HALF, y: 1.3, z: deur.z }),
+    plek: () => naarWereld(bus.stand(), { x: kant * half, y: 1.3, z: deur.z }),
   };
 }
 
 /** De paal bij de deur om in of uit te checken. */
 function lezerknop(bus: RijdendeBus, ik: Plaats, { ingecheckt, checkIn, checkUit }: Instapknoppen): Bedienbaar | null {
   const hier = naarBus(bus.stand(), ik);
-  const { een: paal, ver } = dichtstbij(LEZERS, (een) => plat({ ...een, y: 0 }, hier));
+  const { een: paal, ver } = dichtstbij(bus.soort.lezers, (een) => plat({ ...een, y: 0 }, hier));
   if (ver > PAAL_M || (ingecheckt && !bus.open())) return null;
-  const plek = () => naarWereld(bus.stand(), { x: paal.x, y: LEZER_Y, z: paal.z });
+  const plek = () => naarWereld(bus.stand(), { x: paal.x, y: bus.soort.lezerY, z: paal.z });
   const wat: Handeling = ingecheckt
     ? { id: 'uitchecken', naam: 'Check uit', gebaar: 'drukken', doe: () => checkUit(plek()) }
     : { id: 'inchecken', naam: 'Check in', gebaar: 'drukken', doe: () => checkIn(plek()) };
@@ -67,8 +70,8 @@ function lezerknop(bus: RijdendeBus, ik: Plaats, { ingecheckt, checkIn, checkUit
 function stopknop(bus: RijdendeBus, ik: Plaats, { kanStoppen, drukStop }: Instapknoppen): Bedienbaar | null {
   if (!kanStoppen || bus.stopt() || !bus.los()) return null;
   const hier = naarBus(bus.stand(), ik);
-  const { een: [x, y, z], ver } = dichtstbij(STOPKNOPPEN, ([kx, , kz]) => Math.hypot(kx - hier.x, kz - hier.z));
-  if (ver > PAAL_M || Math.abs(vloerIn(z) - hier.y) > 0.6) return null;
+  const { een: [x, y, z], ver } = dichtstbij(bus.soort.stopknoppen, ([kx, , kz]) => Math.hypot(kx - hier.x, kz - hier.z));
+  if (ver > PAAL_M || Math.abs(bus.soort.vloerIn(z) - hier.y) > 0.6) return null;
   return {
     id: `bus-${bus.vertrek.rit}-stop`, naam: 'Stopknop', bereik: PAAL_M, plek: () => naarWereld(bus.stand(), { x, y, z }),
     handelingen: () => [{ id: 'stop', naam: 'Druk op stop', gebaar: 'drukken', doe: drukStop }],

@@ -6,8 +6,9 @@ import { maakLichtstand, metBinnenlicht } from '../../station/basis/binnenlicht'
 import { bouwInrichting, type Plaatsing } from '../../station/basis/inrichting';
 import type { Hindernis, Plaats, Vloer, Zitplek } from '../../wereld/typen';
 import { maakBusstelsel, type Busstelsel } from '../stelsel';
+import type { Halteplaats } from '../tram/halte';
 import type { Busstationskaart } from './delft';
-import { bushaltes, bushindernissen, busvloeren, buszitplekken, MATEN, type Bushalte, type Oversteekvraag } from './indeling';
+import { bushaltes, bushindernissen, busvloeren, buszitplekken, matenVan, type Bushalte, type Oversteekvraag } from './indeling';
 import { maakBorden } from './maakBorden';
 import { HALTEMEUBELS } from './meubels';
 
@@ -32,19 +33,25 @@ export interface Busstation {
   opruimen: () => void;
 }
 
-function plaatsingen({ perrons }: Busstationskaart, { naar, hoek }: Busstelsel): Plaatsing[] {
+function plaatsingen({ perrons, tram }: Busstationskaart, { naar, hoek }: Busstelsel): Plaatsing[] {
+  const { abri, paal, scherm } = matenVan({ tram });
   return perrons.flatMap(({ langs, rand }) => {
     const zet = (naam: string, plek: { langs: number; opzij: number }): Plaatsing => {
       const [x, z] = naar(langs + plek.langs, rand + plek.opzij);
       return { naam, x, y: 0, z, hoek: hoek - Math.PI / 2 };
     };
-    return [zet('abri', MATEN.abri), zet('haltepaal', MATEN.paal), zet('schermpaal', MATEN.scherm)];
+    return [...(tram?.links ? [] : [zet('abri', abri)]), zet('haltepaal', paal), zet('schermpaal', scherm)];
   });
 }
 
-/** Het busstation: abri's, haltepalen en schermen op de echte perrons. Bakken en lantaarns staan al bij de straat. */
-export function bouwBusstation(kaart: Busstationskaart, station: Coordinaat, vrij?: Oversteekvraag): Busstation {
+/** Het busstation met de tramhalte: abri's, haltepalen en schermen op de echte perrons. Bakken en lantaarns staan al bij de straat. */
+export function bouwBusstation(
+  kaart: Busstationskaart, station: Coordinaat, vrij?: Oversteekvraag, trams: readonly Halteplaats[] = [],
+): Busstation {
   const stelsel = maakBusstelsel(kaart.midden, kaart.vooruit, station);
+  const delen: readonly Halteplaats[] = [{ kaart, stelsel }, ...trams];
+  const overal = <T>(maak: (kaart: Busstationskaart, stelsel: Busstelsel) => readonly T[]) =>
+    delen.flatMap((deel) => maak(deel.kaart, deel.stelsel));
   const stand = maakLichtstand();
   const lak = metBinnenlicht(
     new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#ffffff', emissiveIntensity: 0, side: THREE.DoubleSide }),
@@ -53,18 +60,18 @@ export function bouwBusstation(kaart: Busstationskaart, station: Coordinaat, vri
   const glas = new THREE.MeshStandardMaterial({
     color: '#cfe0e4', roughness: 0.06, transparent: true, opacity: 0.2, forceSinglePass: true, side: THREE.DoubleSide, depthWrite: false,
   });
-  const meubels = voltooi(bouwInrichting(HALTEMEUBELS, plaatsingen(kaart, stelsel), lak, glas));
-  const borden = maakBorden(kaart, stelsel);
+  const meubels = voltooi(bouwInrichting(HALTEMEUBELS, overal(plaatsingen), lak, glas));
+  const borden = maakBorden(delen);
   const groep = new THREE.Group().add(meubels.groep, borden.beeld);
   const [mx, mz] = stelsel.naar(0, kaart.perrons[0]!.rand);
   let vertrekken: readonly Haltevertrek[] | null = null;
   let sinds: number | null = null;
   return {
     groep, stelsel,
-    haltes: bushaltes(kaart, stelsel),
-    vloeren: busvloeren(kaart, stelsel, vrij),
-    hindernissen: bushindernissen(kaart, stelsel),
-    zitplekken: buszitplekken(kaart, stelsel),
+    haltes: overal(bushaltes),
+    vloeren: overal((een, plek) => busvloeren(een, plek, vrij)),
+    hindernissen: overal(bushindernissen),
+    zitplekken: overal(buszitplekken),
     zetVertrekken: (nieuw) => void ([vertrekken, sinds] = [nieuw, null]),
     zetLampen: (sterkte) => void (lak.emissiveIntensity = sterkte * LAMP_AAN),
     ververs(ik, nu) {

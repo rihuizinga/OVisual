@@ -1,114 +1,8 @@
-import { beforeAll, expect, test } from 'vitest';
-import type { Haltevertrek, Plattegrond } from '@/services/ov/types';
-import type { Wegdeel } from '../../../wegen/grond';
-import { maakTerugprojectie } from '../../spoor/wereld';
-import { STIL, type Stuur } from '../../wereld/bediening';
-import { leesDelft } from '../../wereld/plaats/delftseStraat';
-import { bouwStationsplaats, type Stationsplaats } from '../../wereld/plaats/stationsplaats';
-import { maakSpeler } from '../../wereld/speler';
-import type { Plaats, Stand } from '../../wereld/typen';
+import { expect, test } from 'vitest';
+import type { Plaats } from '../../wereld/typen';
 import { naarBus, naarWereld } from '../binnen/ligging';
-import { BUSSTATION_DELFT } from '../halte/delft';
-import { maakHaltestraat } from '../halte/haltestraat';
-import { bushaltes, bushindernissen, busvloeren } from '../halte/indeling';
-import { ASSEN, HALF, LANG } from '../model/maten';
-import { maakBusstelsel } from '../stelsel';
-import { maakVloot } from './vloot';
-
-const NU = Date.parse('2026-12-28T10:00:00Z');
-const SEC = 1 / 20;
-let station: Stationsplaats;
-let plattegrond: Plattegrond;
-
-/** Een stukje stoep naast de bus bij halte Bolwerk, zoals de kaart het geeft. */
-function stoepBijBolwerk(): Wegdeel {
-  const terug = maakTerugprojectie(station.midden);
-  const bus = { x: -262.9, y: 0, z: -285.4, hoek: -2.206 };
-  const rand = ([[1.5, -5], [5, -5], [5, 14], [1.5, 14], [1.5, -5]] as const).map(([x, z]): [number, number] => {
-    const plek = naarWereld(bus, { x, y: 0, z });
-    const { lat, lng } = terug([plek.x, plek.z]);
-    return [lat, lng];
-  });
-  return { soort: 'straat', verharding: null, hoogte: 0, functie: 'voetpad', oppervlak: 'tegels', randen: [rand] };
-}
-
-beforeAll(async () => {
-  const kaart = await leesDelft();
-  plattegrond = kaart.plattegrond;
-  station = bouwStationsplaats({ code: 'DT', naam: 'Delft', plattegrond, voorzieningen: [] });
-  station.straat.leg(kaart);
-}, 60_000);
-
-const vertrek = (over: number, meer: Partial<Haltevertrek> = {}): Haltevertrek => {
-  const tijd = new Date(NU + over * 1000).toISOString();
-  return {
-    rit: `rit-${over}`, lijn: '61', soort: 'bus', bestemming: 'Rijswijk', vervoerder: 'EBS', kleur: null, perron: 'H',
-    gepland: tijd, verwacht: tijd, live: true, vervalt: false, plek: null, ...meer,
-  };
-};
-
-/** Een stad met bussen en één speler, zonder beeld. `elke` ziet elk beeld. */
-function speel(vertrekken: Haltevertrek[], letter = 'H', metStoep = true, mensen: { houding: Plaats }[] = []) {
-  const stelsel = maakBusstelsel(BUSSTATION_DELFT.midden, BUSSTATION_DELFT.vooruit, station.midden);
-  const vloeren = busvloeren(BUSSTATION_DELFT, stelsel, (een) => vloot.vrij(een));
-  const { navigatie } = station;
-  const haalWeg = navigatie.voegToe({ vloeren, hindernissen: bushindernissen(BUSSTATION_DELFT, stelsel) });
-  const berichten: string[] = [];
-  const straat = maakHaltestraat(navigatie, plattegrond);
-  straat.zetKaart({ wegdelen: metStoep ? [stoepBijBolwerk()] : [], terrein: [] });
-  const vloot = maakVloot({
-    kaart: BUSSTATION_DELFT, stelsel, navigatie, straat, oversteken: vloeren.filter(({ wachtbaar }) => wachtbaar),
-    mensen: () => mensen, bijBus: () => {}, speel: () => {}, bijBericht: (tekst) => berichten.push(tekst),
-  });
-  vloot.zetVertrekken(vertrekken);
-  const { wacht } = bushaltes(BUSSTATION_DELFT, stelsel).find((een) => een.letter === letter)!;
-  const speler = maakSpeler(wacht);
-  let [t, na]: [number, (() => void) | null] = [0, null];
-  vloot.zetLoper((plek, naam, klaar) => {
-    if (speler.bezig() === 'zitten') speler.staOp();
-    const route = vloot.navigatie.route(speler.stand(), plek);
-    if (!route) return void berichten.push(`geen weg naar ${naam}`);
-    speler.volg(route);
-    na = klaar;
-  });
-  function beeld(stuur: Stuur = STIL, kijk = 0) {
-    const mee = vloot.ververs(SEC, NU + t * 1000, speler.stand(), { x: 0, y: -900, z: 0 });
-    if (mee) speler.gaMee(mee.plaats, mee.draai);
-    speler.ververs(SEC, stuur, kijk, 5, { navigatie: vloot.navigatie, liften: [], landing: () => null, zweefhoogte: 45 });
-    if (na && !speler.onderweg()) {
-      const klaar = na;
-      na = null;
-      klaar();
-    }
-    t += SEC;
-  }
-  return {
-    vloot, speler, berichten, beeld, tijd: () => t,
-    tot(klaar: () => boolean, hoogstens: number, elke: () => void = () => {}) {
-      const eind = t + hoogstens;
-      while (!klaar() && t < eind) {
-        beeld();
-        elke();
-      }
-      return klaar();
-    },
-    doe(id: string) {
-      const kan = vloot.bedienbaar(speler.stand()).flatMap((ding) => ding.handelingen());
-      const wat = kan.find((een) => een.id === id);
-      wat?.doe();
-      return wat !== undefined;
-    },
-    stop() {
-      vloot.opruimen();
-      straat.opruimen();
-      haalWeg();
-    },
-  };
-}
-const inBak = (bus: Stand, plek: Plaats) => {
-  const { x, y, z } = naarBus(bus, plek);
-  return Math.abs(x) < HALF && z > 0 && z < LANG && y > -0.5 && y < 2.5;
-};
+import { ASSEN } from '../model/maten';
+import { haltes, inBak, speel, vertrek } from './speelproef';
 
 test('wachten, instappen, inchecken, meerijden naar Bolwerk en weer uitstappen', { timeout: 60_000 }, () => {
   const spel = speel([vertrek(80)]);
@@ -129,7 +23,7 @@ test('wachten, instappen, inchecken, meerijden naar Bolwerk en weer uitstappen',
   expect(spel.tijd()).toBeGreaterThanOrEqual(80);
   expect(vloot.waar(true)).toBe('Je zit in bus 61 naar Rijswijk. De volgende halte is Bolwerk.');
   const buiten: number[] = [];
-  const kijkMee = () => void (inBak(bus.stand(), speler.stand()) || buiten.push(spel.tijd()));
+  const kijkMee = () => void (inBak(bus, speler.stand()) || buiten.push(spel.tijd()));
   spel.tot(() => false, 12, kijkMee);
   speler.staOp();
   for (let i = 0; i < 400; i++) {
@@ -166,14 +60,11 @@ test('een andere lijn neemt je niet mee, maar wacht tot je weer buiten staat', {
   const bus = vloot.bussen()[0]!;
   expect(bus.rit.fase).toBe('staat');
   expect(berichten.some((tekst) => tekst.includes('nog niet meerijden'))).toBe(true);
-  speler.volg(vloot.navigatie.route(speler.stand(), bushaltesVan('F'))!);
+  speler.volg(vloot.navigatie.route(speler.stand(), haltes().find((een) => een.letter === 'F')!.wacht)!);
   expect(spel.tot(() => bus.rit.fase === 'rijdt', 40)).toBe(true);
   expect(vloot.binnen()).toBe(false);
   spel.stop();
 });
-const bushaltesVan = (letter: string) =>
-  bushaltes(BUSSTATION_DELFT, maakBusstelsel(BUSSTATION_DELFT.midden, BUSSTATION_DELFT.vooruit, station.midden))
-    .find((een) => een.letter === letter)!.wacht;
 
 test('zonder stoep bij Bolwerk rijdt de bus niet met je weg, en zegt hij waarom', { timeout: 60_000 }, () => {
   const spel = speel([vertrek(20)], 'H', false);
@@ -205,7 +96,7 @@ test('waar je ook staat, een bus rijdt nooit door je heen', { timeout: 60_000 },
     spel.beeld({ opzij: 0, vooruit: i % 160 > 60 ? 1 : 0, rennen: false }, i / 90);
     for (const een of vloot.bussen()) {
       // Door een open deur mag je er natuurlijk in.
-      if (inBak(een.stand(), speler.stand()) && !vloot.binnen() && !een.open()) {
+      if (inBak(een, speler.stand()) && !vloot.binnen() && !een.open()) {
         raak.push(`${spel.tijd().toFixed(1)} ${een.vertrek.lijn} ${een.rit.snel.toFixed(1)}`);
       }
     }

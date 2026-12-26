@@ -1,4 +1,5 @@
 import { klem } from '@/lib/rekenen/getal';
+import type { Voertuigsoort } from '../soort/typen';
 import type { Busweg } from '../weg/busweg';
 import { volgSnelheid, type Snelheidskaart } from '../weg/snelheid';
 
@@ -10,8 +11,6 @@ const [KNIEL_S, DEUR_S] = [1.1, 1.5];
 /** Zo ver blijft hij af van wie er voor hem staat, en zoveel ruimte wil hij om weg te rijden. */
 const [AFSTAND_M, WEGRIJDEN_M] = [3, 6];
 const HARD_REMMEN = 3;
-/** Hier komt de bus in beeld. */
-export const BEGIN_M = 9;
 
 export type Busfase = 'rijdt' | 'staat' | 'klaar';
 
@@ -45,8 +44,8 @@ export interface Omstandigheid {
 export type Busgebeurtenis = 'deur' | 'knielt';
 
 /** Waar een bus nu hoort te zijn als hij over zoveel seconden bij de halte moet staan. */
-function beginplek(kaart: Snelheidskaart, stop: number, over: number): number {
-  let [laag, hoog] = [BEGIN_M, stop];
+function beginplek(kaart: Snelheidskaart, begin: number, stop: number, over: number): number {
+  let [laag, hoog] = [begin, stop];
   if (over <= 0) return stop;
   while (hoog - laag > 0.5) {
     const midden = (laag + hoog) / 2;
@@ -57,9 +56,13 @@ function beginplek(kaart: Snelheidskaart, stop: number, over: number): number {
 }
 
 /** Eén bus: aankomen, knielen, deuren open, wachten op de vertrektijd en verder rijden. Weet niets van beeld. */
-export function maakBusrit(weg: Busweg, kaart: Snelheidskaart, vertrek: number, nu: number, bij: (wat: Busgebeurtenis) => void) {
+export function maakBusrit(
+  weg: Busweg, kaart: Snelheidskaart, { kniel, begin }: Pick<Voertuigsoort, 'kniel' | 'begin'>, vertrek: number, nu: number,
+  bij: (wat: Busgebeurtenis) => void,
+) {
+  const knielt = kniel > 0;
   const eerste = weg.stops[0]!;
-  const langs = beginplek(kaart, eerste, (vertrek - nu) / 1000 - VOORAF_S);
+  const langs = beginplek(kaart, begin, eerste, (vertrek - nu) / 1000 - VOORAF_S);
   const staatAl = langs >= eerste;
   const stand: Busstand = {
     fase: staatAl ? 'staat' : 'rijdt', langs, snel: staatAl ? 0 : kaart.mag(langs, eerste), stop: 0,
@@ -77,7 +80,7 @@ export function maakBusrit(weg: Busweg, kaart: Snelheidskaart, vertrek: number, 
     if (stop !== undefined && stand.langs >= stop - 0.03) {
       Object.assign(stand, { fase: 'staat', langs: stop, snel: 0, vertrekt: false });
       [staatSinds, wilOpen] = [0, true];
-      bij('knielt');
+      if (knielt) bij('knielt');
     } else if (stand.langs >= weg.lengte - 1) stand.fase = 'klaar';
   }
 
@@ -87,7 +90,7 @@ export function maakBusrit(weg: Busweg, kaart: Snelheidskaart, vertrek: number, 
     wilOpen = open;
     const [was, richting] = [stand.deuren, open ? 1 : -1];
     if (!open || stand.kniel >= 1) stand.deuren = klem(stand.deuren + (richting * sec) / DEUR_S);
-    if (open ? true : stand.deuren === 0) stand.kniel = klem(stand.kniel + (richting * sec) / KNIEL_S);
+    if (open ? true : stand.deuren === 0) stand.kniel = klem(stand.kniel + (richting * sec) / (knielt ? KNIEL_S : sec));
     if (open && was === 0 && stand.deuren > 0) bij('deur');
   }
 

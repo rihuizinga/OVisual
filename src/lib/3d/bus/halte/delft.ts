@@ -18,6 +18,8 @@ export interface Busstationskaart {
   midden: Coordinaat;
   vooruit: Punt;
   perrons: readonly Perronkaart[];
+  /** Een tramhalte: geen oversteken voor de neus langs, en zo ver zit de voorste deur van de voorkant. */
+  tram?: { naarDeur: number; links?: boolean };
 }
 
 /**

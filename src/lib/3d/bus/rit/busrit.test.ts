@@ -1,17 +1,18 @@
 import { expect, test } from 'vitest';
+import { STADSBUS } from '../soort/stadsbus';
 import { maakBusweg } from '../weg/busweg';
 import { maakSnelheidskaart } from '../weg/snelheid';
-import { BEGIN_M, maakBusrit, type Omstandigheid } from './busrit';
+import { maakBusrit, type Omstandigheid } from './busrit';
 
-const weg = maakBusweg([[0, 0], [0, -200], [0, -400]], [[0, -150], [0, -300]], 0);
+const weg = maakBusweg([[0, 0], [0, -200], [0, -400]], [[0, -150], [0, -300]], 0, STADSBUS.neus);
 const kaart = maakSnelheidskaart(weg);
 const NU = Date.parse('2026-12-28T10:00:00Z');
 const SEC = 0.1;
 
-function rijd(vertrekOver: number, duur: number, om: (t: number, langs: number) => Partial<Omstandigheid> = () => ({})) {
+function rijd(vertrekOver: number, duur: number, om: (t: number, langs: number) => Partial<Omstandigheid> = () => ({}), soort = STADSBUS) {
   const vertrek = NU + vertrekOver * 1000;
   const [gehoord, spoor]: [string[], { t: number; langs: number; snel: number; deuren: number; kniel: number; fase: string }[]] = [[], []];
-  const rit = maakBusrit(weg, kaart, vertrek, NU, (wat) => gehoord.push(wat));
+  const rit = maakBusrit(weg, kaart, soort, vertrek, NU, (wat) => gehoord.push(wat));
   for (let t = 0; t < duur; t += SEC) {
     rit.stap(SEC, NU + t * 1000, { vertrek, ruimte: Infinity, inDeur: false, wacht: false, ...om(t, rit.stand.langs) });
     spoor.push({ t, ...rit.stand });
@@ -21,7 +22,7 @@ function rijd(vertrekOver: number, duur: number, om: (t: number, langs: number) 
 
 test('hij komt aanrijden, opent, en gaat niet te vroeg weg', () => {
   const { spoor, gehoord } = rijd(75, 90);
-  expect(spoor[0]!.langs).toBeGreaterThanOrEqual(BEGIN_M);
+  expect(spoor[0]!.langs).toBeGreaterThanOrEqual(STADSBUS.begin);
   const open = spoor.find(({ deuren }) => deuren === 1)!;
   expect(open.t).toBeLessThan(45);
   expect(open.langs).toBeCloseTo(weg.stops[0]!, 1);

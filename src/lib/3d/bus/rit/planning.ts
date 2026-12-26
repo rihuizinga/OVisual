@@ -1,8 +1,8 @@
 import type { Haltevertrek } from '@/services/ov/types';
 import { VOORAF_S } from './busrit';
 
-/** Van deze vervoerder kennen we de bus. Een andere tekenen we niet na: dan zou hij de verkeerde kleuren hebben. */
-const VERVOERDER = 'EBS';
+/** Van deze vervoerders kennen we het voertuig. Een ander tekenen we niet na: dan zou het de verkeerde kleuren hebben. */
+const VERVOERDER: Record<Haltevertrek['soort'], string> = { bus: 'EBS', tram: 'HTM' };
 /** Zoveel bussen zijn er hooguit tegelijk. */
 export const MEESTE_BUSSEN = 3;
 /** Een bus die net weg had moeten zijn, laten we niet meer uit het niets verschijnen. */
@@ -26,7 +26,7 @@ export function kiesBus(
   if (bezig.length >= MEESTE_BUSSEN) return null;
   const kan = (vertrekken ?? []).filter((vertrek) => {
     const { rit, soort, vervoerder, perron, vervalt, verwacht } = vertrek;
-    if (vervalt || !perron || soort !== 'bus' || vervoerder !== VERVOERDER || geweest.has(rit)) return false;
+    if (vervalt || !perron || vervoerder !== VERVOERDER[soort] || geweest.has(rit)) return false;
     if (bezig.some((een) => een.rit === rit || (een.perron === perron && !een.weg))) return false;
     const [over, rijdt] = [(Date.parse(verwacht) - nu) / 1000, duurt(vertrek)];
     return rijdt !== null && over > -TE_LAAT_S && over < rijdt + VOORAF_S;

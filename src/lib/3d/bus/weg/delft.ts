@@ -1,6 +1,8 @@
 import type { Punt } from '../../spoor/spoorpad';
 import type { Busstationskaart } from '../halte/delft';
 import { bushaltes, type Bushalte } from '../halte/indeling';
+import { ASSEN } from '../model/maten';
+import type { Kant } from '../soort/typen';
 import type { Busstelsel } from '../stelsel';
 import { kruising, rondAf, type Wegpunt } from './bochten';
 import { maakBusweg, type Busweg } from './busweg';
@@ -67,6 +69,8 @@ function pleinhoeken({ neus, hoek }: Bushalte): Wegpunt[] {
 /** Een rit langs een perron: aankomst over de trambaan, stoppen, en weer weg. Naar Rijswijk stopt hij ook bij Bolwerk. */
 export interface Ritweg {
   weg: Busweg;
+  /** Aan welke kant de stoep ligt, voor elke stop. */
+  kanten: readonly Kant[];
   /** Naam van de halte bij elke stop na de eerste. */
   verder: readonly string[];
 }
@@ -83,5 +87,6 @@ export function maakRitweg(
     { op: weer.hoek, straal: naar === 'zuid' ? KRAP_M : RUIM_M }, ...rest,
   ]);
   const neus: Punt = [halte.neus.x, halte.neus.z];
-  return { weg: maakBusweg(lijn, bolwerk ? [neus, BOLWERK] : [neus], halte.neus.y), verder: bolwerk ? ['Bolwerk'] : [] };
+  const weg = maakBusweg(lijn, bolwerk ? [neus, BOLWERK] : [neus], halte.neus.y, ASSEN.voor);
+  return { weg, kanten: [1, 1], verder: bolwerk ? ['Bolwerk'] : [] };
 }

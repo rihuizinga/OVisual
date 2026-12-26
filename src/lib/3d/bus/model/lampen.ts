@@ -33,22 +33,24 @@ export const bouwLampvormen = () => ({
 export type Lampvormen = ReturnType<typeof bouwLampvormen>;
 export type Lampnaam = keyof Lampvormen;
 
-const GLOED: Record<Lampnaam, string> = { rijden: '#ffffff', remmen: '#ff1a12', links: '#ff8a00', rechts: '#ff8a00' };
+export const GLOED: Record<Lampnaam, string> = { rijden: '#ffffff', remmen: '#ff1a12', links: '#ff8a00', rechts: '#ff8a00' };
 /** Hoe fel een lamp is die aanstaat, en als hij uit is. */
 const [AAN, UIT] = [2.6, 0.04];
 
-export function maakLampen(vormen: Lampvormen) {
-  const namen = Object.keys(vormen) as Lampnaam[];
+const metHoekkleur: THREE.Material['onBeforeCompile'] = (programma) => {
+  programma.fragmentShader = programma.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= vColor.rgb;');
+};
+
+export function maakLampen<N extends string>(vormen: Record<N, Vorm>, gloed: Record<N, string>) {
+  const namen = Object.keys(vormen) as N[];
   const stoffen = Object.fromEntries(namen.map((naam) => [naam, new THREE.MeshStandardMaterial({
-    vertexColors: true, roughness: 0.3, emissive: GLOED[naam], emissiveIntensity: UIT,
-  })])) as Record<Lampnaam, THREE.MeshStandardMaterial>;
-  // Voorlamp en achterlicht delen één stof: de kleur komt uit de hoekpunten.
-  stoffen.rijden.onBeforeCompile = (programma) => {
-    programma.fragmentShader = programma.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= vColor.rgb;');
-  };
+    vertexColors: true, roughness: 0.3, emissive: gloed[naam], emissiveIntensity: UIT,
+  })])) as Record<N, THREE.MeshStandardMaterial>;
+  // Voorlamp en achterlicht delen soms één stof: de kleur komt uit de hoekpunten.
+  for (const naam of namen) stoffen[naam].onBeforeCompile = metHoekkleur;
   return {
     beelden: namen.map((naam) => new THREE.Mesh(vormen[naam], stoffen[naam])),
-    zet: (naam: Lampnaam, sterkte: number) => void (stoffen[naam].emissiveIntensity = UIT + sterkte * AAN),
+    zet: (naam: N, sterkte: number) => void (stoffen[naam].emissiveIntensity = UIT + sterkte * AAN),
     opruimen: () => namen.forEach((naam) => stoffen[naam].dispose()),
   };
 }

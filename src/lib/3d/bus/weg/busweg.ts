@@ -1,8 +1,7 @@
 import { dichtstOpLijn, maakPadzoeker, type PadPlek, type Punt } from '../../spoor/spoorpad';
-import type { Stand } from '../../wereld/typen';
-import { ASSEN } from '../model/maten';
+import type { Rijstand } from '../binnen/ligging';
 
-/** De weg van één bus, met de afstand langs de weg als maat. Die hoort bij de vooras. */
+/** De weg van één bus, met de afstand langs de weg als maat. Die hoort bij de vooras, en bij een tram bij de neus. */
 export interface Busweg {
   punten: readonly Punt[];
   lengte: number;
@@ -13,21 +12,19 @@ export interface Busweg {
   plekOp: (langs: number) => PadPlek;
 }
 
-export function maakBusweg(punten: readonly Punt[], neuzen: readonly Punt[], y: number): Busweg {
+export function maakBusweg(punten: readonly Punt[], neuzen: readonly Punt[], y: number, neusM: number): Busweg {
   const zoek = maakPadzoeker([...punten]);
   const lengte = punten.reduce((som, [x, z], i) => (i ? som + Math.hypot(x - punten[i - 1]![0], z - punten[i - 1]![1]) : 0), 0);
-  return { punten, lengte, y, plekOp: zoek, stops: neuzen.map((neus) => dichtstOpLijn(punten, neus).langs - ASSEN.voor) };
+  return { punten, lengte, y, plekOp: zoek, stops: neuzen.map((neus) => dichtstOpLijn(punten, neus).langs - neusM) };
 }
 
-const WIELBASIS = ASSEN.achter - ASSEN.voor;
-
 /** Zo ligt de bus op de weg: allebei de assen op de lijn, met de voorkant als plek. `stuur` is hoe ver de voorwielen naar rechts staan. */
-export function standOp(weg: Busweg, langs: number): Stand & { stuur: number } {
-  const [voor, achter] = [weg.plekOp(langs), weg.plekOp(langs - WIELBASIS)];
+export const opAssen = (assen: { voor: number; achter: number }) => (weg: Busweg, langs: number): Rijstand & { stuur: number } => {
+  const [voor, achter] = [weg.plekOp(langs), weg.plekOp(langs - assen.achter + assen.voor)];
   const hoek = Math.atan2(voor.x - achter.x, achter.z - voor.z);
   const wiel = Math.atan2(voor.dx, -voor.dz) - hoek;
   return {
-    x: voor.x + Math.sin(hoek) * ASSEN.voor, y: weg.y, z: voor.z - Math.cos(hoek) * ASSEN.voor, hoek,
+    x: voor.x + Math.sin(hoek) * assen.voor, y: weg.y, z: voor.z - Math.cos(hoek) * assen.voor, hoek,
     stuur: Math.atan2(Math.sin(wiel), Math.cos(wiel)),
   };
-}
+};

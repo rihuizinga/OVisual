@@ -69,7 +69,7 @@ function zetBussen(
     bijBus(bus, komt) {
       stil.get(bus)?.();
       stil.delete(bus);
-      if (komt) stil.set(bus, klank.bus(bus.stand, () => bus.rit.snel));
+      if (komt) stil.set(bus, klank.bus(bus.soort.naam, bus.stand, () => bus.rit.snel));
     },
   });
 }

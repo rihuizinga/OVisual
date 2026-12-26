@@ -133,8 +133,9 @@ export function maakKlank({ wereld, navigatie, binnen, midden }: Stationsplaats,
       if (wat === 'fluitje' || Math.hypot(plek.x - hier.x, plek.z - hier.z) < DEUR_M) geluid.speel(wat, plek);
     },
     trein: geluid.voegTreinToe,
-    /** Een elektrische bus, zolang hij er is. Geeft hoe je het geluid weer weghaalt. */
-    bus: (plek: () => Plaats, snelheid: () => number) => geluid.voegToe({ soort: 'busElektrisch', plek, sterkte: snelheid }),
+    /** Een elektrische bus of een tram, zolang hij er is. Geeft hoe je het geluid weer weghaalt. */
+    bus: (wat: 'bus' | 'tram', plek: () => Plaats, snelheid: () => number) =>
+      geluid.voegToe({ soort: wat === 'tram' ? 'tram' : 'busElektrisch', plek, sterkte: snelheid }),
     /** Een kort geluid van de bus op zijn eigen plek. */
     bijBus: (wat: 'kaartpiep' | 'busdeur' | 'busknielt', plek: Plaats) => geluid.speel(wat, plek),
     stappen: maakStappen(geluid, navigatie, () => hier),

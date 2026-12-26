@@ -1,27 +1,32 @@
 import type { RustigeNavigatie } from '../../navigatie';
-import type { Plaats, Stand } from '../../wereld/typen';
-import { HALF, LANG } from '../model/maten';
-import { naarBus, naarWereld } from './ligging';
+import type { Plaats } from '../../wereld/typen';
+import type { Voertuigsoort } from '../soort/typen';
+import { hoekIn, naarBus, naarWereld, type Rijstand } from './ligging';
 
 /** Zo ver blijf je van de buitenkant af. */
 const LUCHT_M = 0.25;
 
+export interface Rijdend {
+  stand: Rijstand;
+  /** De vloer van deze soort, die op nul stilstaat. */
+  vloer: RustigeNavigatie;
+}
 export interface Bussen {
   /** De rijdende bus waar deze plek in is; null als dat er geen is. */
-  rijdendeBij: (plek: Plaats) => Stand | null;
+  rijdendeBij: (plek: Plaats) => Rijdend | null;
   /** Alle bussen; `binnen` zegt of je op deze plek in de bus of in zijn deur staat. */
-  alle: () => readonly { stand: Stand; binnen: (plek: Plaats) => boolean }[];
+  alle: () => readonly { stand: Rijstand; soort: Voertuigsoort; binnen: (plek: Plaats) => boolean }[];
 }
 
 /** Botst iemand buiten tegen een bus? Dan blijft hij staan, en staat hij erin, dan komt hij er aan de dichtste kant weer uit. */
 function houdBuiten(bussen: Bussen, van: Plaats, na: Plaats): Plaats {
-  for (const { stand, binnen } of bussen.alle()) {
-    if (Math.abs(na.x - stand.x) + Math.abs(na.z - stand.z) > LANG * 2 || binnen(na) || binnen(van)) continue;
-    const erin = ({ x, y, z }: Plaats) => Math.abs(x) < HALF + LUCHT_M && z > -LUCHT_M && z < LANG + LUCHT_M && y > -1 && y < 2.5;
+  for (const { stand, soort: { half, lang }, binnen } of bussen.alle()) {
+    if (Math.abs(na.x - stand.x) + Math.abs(na.z - stand.z) > lang * 2 || binnen(na) || binnen(van)) continue;
+    const erin = ({ x, y, z }: Plaats) => Math.abs(x) < half + LUCHT_M && z > -LUCHT_M && z < lang + LUCHT_M && y > -1 && y < 2.5;
     const [voor, plek] = [naarBus(stand, van), naarBus(stand, na)];
     if (!erin(plek)) continue;
     if (!erin(voor)) return van;
-    const uit = HALF + LUCHT_M + 0.02;
+    const uit = half + LUCHT_M + 0.02;
     return naarWereld(stand, { ...plek, x: plek.x < 0 ? -uit : uit });
   }
   return na;
@@ -31,26 +36,30 @@ function houdBuiten(bussen: Bussen, van: Plaats, na: Plaats): Plaats {
  * De navigatie voor de speler, met een rijdende bus erbij. In een bus die rijdt lopen we over de vloer van de bus zelf, die op nul
  * stilstaat: zo hoeft de wereld niet elk beeld een vloer te verschuiven.
  */
-export function maakBusnavigatie(buiten: RustigeNavigatie, bus: RustigeNavigatie, bussen: Bussen): RustigeNavigatie {
-  const weg = (stand: Stand, route: Plaats[] | null) => route && route.map((punt) => naarWereld(stand, punt));
+export function maakBusnavigatie(buiten: RustigeNavigatie, bussen: Bussen): RustigeNavigatie {
+  const weg = (stand: Rijstand, route: Plaats[] | null) => route && route.map((punt) => naarWereld(stand, punt));
   return {
     ...buiten,
     vloerBij(plek) {
-      const stand = bussen.rijdendeBij(plek);
-      if (!stand) return buiten.vloerBij(plek);
-      const vloer = bus.vloerBij(naarBus(stand, plek));
+      const rijdt = bussen.rijdendeBij(plek);
+      if (!rijdt) return buiten.vloerBij(plek);
+      const vloer = rijdt.vloer.vloerBij(naarBus(rijdt.stand, plek));
       return vloer && { ...vloer, hoogte: () => plek.y };
     },
     stap(van, dx, dz, straal) {
-      const stand = bussen.rijdendeBij(van);
-      if (!stand) return houdBuiten(bussen, van, buiten.stap(van, dx, dz, straal));
-      const [s, c] = [Math.sin(stand.hoek), Math.cos(stand.hoek)];
-      return naarWereld(stand, bus.stap(naarBus(stand, van), c * dx + s * dz, c * dz - s * dx, straal));
+      const rijdt = bussen.rijdendeBij(van);
+      if (!rijdt) return houdBuiten(bussen, van, buiten.stap(van, dx, dz, straal));
+      const { stand, vloer } = rijdt;
+      const hier = naarBus(stand, van);
+      const hoek = hoekIn(stand, hier.z);
+      const [s, c] = [Math.sin(hoek), Math.cos(hoek)];
+      return naarWereld(stand, vloer.stap(hier, c * dx + s * dz, c * dz - s * dx, straal));
     },
     route(van, naar, wensen) {
-      const stand = bussen.rijdendeBij(van);
-      if (!stand) return buiten.route(van, naar, wensen);
-      return bussen.rijdendeBij(naar) ? weg(stand, bus.route(naarBus(stand, van), naarBus(stand, naar), wensen)) : null;
+      const rijdt = bussen.rijdendeBij(van);
+      if (!rijdt) return buiten.route(van, naar, wensen);
+      const { stand, vloer } = rijdt;
+      return bussen.rijdendeBij(naar) ? weg(stand, vloer.route(naarBus(stand, van), naarBus(stand, naar), wensen)) : null;
     },
     async vraagRoute(van, naar, wensen) {
       return bussen.rijdendeBij(van) ? this.route(van, naar, wensen) : buiten.vraagRoute(van, naar, wensen);

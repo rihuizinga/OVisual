@@ -5,8 +5,8 @@ import { puntNaarWereld } from '../binnen/ligging';
 import { BUSSTATION_DELFT } from '../halte/delft';
 import { bushaltes, bushindernissen, busvloeren } from '../halte/indeling';
 import { HALF, LANG } from '../model/maten';
+import { STADSBUS } from '../soort/stadsbus';
 import { maakBusstelsel } from '../stelsel';
-import { standOp } from './busweg';
 import { maakRitweg, type Windkant } from './delft';
 import { maakSnelheidskaart, volgSnelheid } from './snelheid';
 
@@ -15,6 +15,7 @@ const stelsel = maakBusstelsel(BUSSTATION_DELFT.midden, BUSSTATION_DELFT.vooruit
 const haltes = bushaltes(BUSSTATION_DELFT, stelsel);
 const perrons = busvloeren(BUSSTATION_DELFT, stelsel).filter(({ wachtbaar }) => !wachtbaar);
 const palen = bushindernissen(BUSSTATION_DELFT, stelsel);
+const { standOp } = STADSBUS;
 const KANTEN: Windkant[] = ['noord', 'zuid'];
 /** De omtrek van de bus; de hoeken zijn rond. */
 const RAND = [[0.35, 0], [0, 0.35], [0, LANG / 4], [0, LANG / 2], [0, LANG * 0.75], [0, LANG - 0.35], [0.35, LANG]]

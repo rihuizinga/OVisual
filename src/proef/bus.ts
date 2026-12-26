@@ -1,13 +1,16 @@
 import * as THREE from 'three';
-import { bouwBus, maakBusvormen } from '@/lib/3d/bus/model/bouwBus';
+import { BOUWPLAATSEN } from '@/lib/3d/bus/soort/beeld';
+import { TRAM } from '@/lib/3d/bus/tram/soort';
+import { maakBusweg } from '@/lib/3d/bus/weg/busweg';
 import { bepaalSfeer } from '@/lib/3d/licht/sfeer';
+import { voltooi } from '@/lib/3d/navigatie/werk';
 import { maakToneel } from '@/lib/3d/omgeving/toneel';
 
 const vraag = new URLSearchParams(location.search);
 const getallen = (naam: string, anders: number[]) =>
   new THREE.Vector3(...((vraag.get(naam)?.split(',').map(Number) ?? anders) as [number, number, number]));
 
-/** `/proef.html?stuk=bus`: de stadsbus los, met `van`, `naar`, `zon`, `deur` en `lamp`. */
+/** `/proef.html?stuk=bus`: de stadsbus los, of de tram met `&tram`, met `van`, `naar`, `zon`, `deur` en `lamp`. */
 export function toon(canvas: HTMLCanvasElement) {
   const toneel = maakToneel(canvas, { bijBeeld: () => undefined, beweegt: () => false });
   const steen = new THREE.Mesh(
@@ -15,10 +18,12 @@ export function toon(canvas: HTMLCanvasElement) {
   );
   steen.receiveShadow = true;
   toneel.scene.add(steen);
-  const vormen = maakBusvormen();
-  const bus = bouwBus(vormen);
-  bus.zetOp({ x: 0, y: 0, z: 0, hoek: 0 });
-  bus.toon({ lijn: '61', bestemming: 'Rijswijk', volgende: 'Bolwerk', stopt: true });
+  const isTram = vraag.has('tram');
+  const vormen = voltooi(BOUWPLAATSEN[isTram ? 'tram' : 'bus']());
+  const bus = vormen.bouw();
+  bus.zetOp(isTram ? TRAM.standOp(maakBusweg([[0, 60], [0, 0], [0, -20]], [], 0, 0), 60) : { x: 0, y: 0, z: 0, hoek: 0 });
+  bus.toon(isTram ? { lijn: '19', bestemming: 'Leidschendam', volgende: 'Prinsenhof', stopt: true }
+    : { lijn: '61', bestemming: 'Rijswijk', volgende: 'Bolwerk', stopt: true });
   toneel.scene.add(bus.groep);
   const sfeer = bepaalSfeer({ hoogte: Number(vraag.get('zon') ?? 35), azimut: 110 }, null);
   toneel.zetHemel(sfeer);

@@ -4,25 +4,29 @@ import { plak, schermmateriaal, Vel, type Uitsnede } from '../../station/basis/b
 import { Oppervlak } from '../../station/basis/oppervlak';
 import { tekenvel, type Stift } from '../../station/basis/tekenvel';
 import type { Busstelsel } from '../stelsel';
-import type { Busstationskaart } from './delft';
-import { MATEN } from './indeling';
+import type { Halteplaats } from '../tram/halte';
+import { matenVan } from './indeling';
 import { bijPerron, HALTEBORD, leegScherm, SCHERM, tekenHaltebord, tekenScherm, wachttijd } from './tekenBorden';
 
-/** Eén vel voor alle borden en schermen: twee schermen naast elkaar, daaronder de haltebordjes. */
-const VEL = { breed: 768, hoog: 736 } as const;
+const VEL_BREED = 768;
+/** Zo hoog wordt het vel met alle borden en schermen: rijen van schermen, daaronder rijen van haltebordjes. */
+const velhoogte = (palen: number) => [SCHERM, HALTEBORD]
+  .reduce((hoog, { b, h }) => hoog + Math.ceil(palen / Math.floor((VEL_BREED + 4) / (b + 4))) * (h + 4), 0);
 const [SCHERM_M, BORD_M] = [[1.15, 0.52], [0.46, 0.742]] as const;
 const [SCHERM_Y, BORD_Y] = [2.62, 2.6];
 /** De voor- en achterkant hangen zo ver van de paal af. */
 const DIK_M = 0.05;
 
 /** De borden op de palen. De schermen tekenen we alleen opnieuw als er iets anders op moet staan. */
-export function maakBorden({ perrons, naam }: Busstationskaart, { naar, hoek }: Busstelsel) {
-  const vel = new Vel(VEL.breed, VEL.hoog);
+export function maakBorden(plaatsen: readonly Halteplaats[]) {
+  const palen = plaatsen.flatMap(({ kaart: { naam, perrons, tram }, stelsel }) =>
+    perrons.map((perron) => ({ ...perron, naam, stelsel, maten: matenVan({ tram }), soort: tram ? 'tram' as const : 'bus' as const })));
+  const vel = new Vel(VEL_BREED, velhoogte(palen.length));
   const vlak = new Oppervlak();
   let stift: Stift | null = null;
-  const canvas = tekenvel(VEL.breed, VEL.hoog, (pen) => (stift = pen));
+  const canvas = tekenvel(vel.breed, vel.hoog, (pen) => (stift = pen));
 
-  const hang = (uit: Uitsnede, maat: readonly [number, number], y: number, langs: number, opzij: number) => {
+  const hang = ({ naar, hoek }: Busstelsel, uit: Uitsnede, maat: readonly [number, number], y: number, langs: number, opzij: number) => {
     for (const kant of [-1, 1]) {
       const [x, z] = naar(langs + kant * DIK_M, opzij);
       plak(vlak, vel, uit, [...maat], { x, y, z, graden: THREE.MathUtils.radToDeg(hoek) + (kant < 0 ? 180 : 0) });
@@ -38,15 +42,15 @@ export function maakBorden({ perrons, naam }: Busstationskaart, { naar, hoek }: 
     doe(stift);
     stift.restore();
   };
-  const schermen = perrons.map(({ letter, langs, rand }) => {
+  const schermen = palen.map(({ letter, langs, rand, stelsel, maten: { scherm } }) => {
     const plek = vel.leg(SCHERM.b, SCHERM.h);
-    hang(plek, SCHERM_M, SCHERM_Y, langs + MATEN.scherm.langs, rand + MATEN.scherm.opzij);
+    hang(stelsel, plek, SCHERM_M, SCHERM_Y, langs + scherm.langs, rand + scherm.opzij);
     return { letter, plek, stond: '' };
   });
-  for (const { letter, langs, rand, lijnen } of perrons) {
+  for (const { letter, langs, rand, lijnen, naam, stelsel, soort, maten: { paal } } of palen) {
     const plek = vel.leg(HALTEBORD.b, HALTEBORD.h);
-    hang(plek, BORD_M, BORD_Y, langs + MATEN.paal.langs, rand + MATEN.paal.opzij);
-    teken(plek, (pen) => tekenHaltebord(pen, naam.replace(/^.*, /, ''), letter, lijnen));
+    hang(stelsel, plek, BORD_M, BORD_Y, langs + paal.langs, rand + paal.opzij);
+    teken(plek, (pen) => tekenHaltebord(pen, naam.replace(/^.*, /, ''), letter, lijnen, soort));
   }
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;

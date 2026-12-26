@@ -1,6 +1,6 @@
 import type { Bedienbaar, Plaats, Stand } from '../../wereld/typen';
 import { naarBus } from '../binnen/ligging';
-import { LANG } from '../model/maten';
+import { afstandTot } from './binnenin';
 import { busdingen } from './instap';
 import type { RijdendeBus } from './bus';
 
@@ -9,8 +9,7 @@ const [HERINNER_S, IN_DEUR_S] = [4, 3];
 /** Zo lang wacht de chauffeur hooguit op wie "Instappen" koos. */
 const WACHT_S = 12;
 /** Alleen bij een bus die zo dichtbij is, kijken we of je erin kunt. */
-const DICHTBIJ_M = 14;
-const EERSTE_RIJ_M = 3.4;
+const DICHTBIJ_M = 5;
 /** Zo lang na de vertrektijd zeggen we waarom de bus nog wacht. */
 const LAADT_MS = 4000;
 
@@ -39,14 +38,18 @@ function maakMelder(bijBericht: Buslink['bijBericht']) {
 }
 type Melder = ReturnType<typeof maakMelder>;
 
+/** Hiermee kun je wel een halte mee. */
+const WEL_MEE = { bus: 'lijn 61', tram: 'lijn 19 naar Leidschendam' } as const;
+
 /** Vertelt onderweg alleen wat je moet weten. */
-function vertelRit({ rit, rijweg: { verder, weg }, vertrek }: RijdendeBus, nu: number, kanEruit: boolean, { meld }: Melder) {
+function vertelRit(bus: RijdendeBus, nu: number, kanEruit: boolean, { meld }: Melder) {
+  const { rit, rijweg: { verder, weg }, vertrek, soort: { naam } } = bus;
   const teLaat = nu - Date.parse(vertrek.verwacht);
-  if (!kanEruit && teLaat > LAADT_MS) meld('laadt', `De bus wacht nog: de straat bij ${verder.at(-1)} laadt nog.`);
-  if (rit.fase === 'rijdt' && rit.stop > 0) meld('rijdt', `De bus vertrekt. De volgende halte is ${verder[rit.stop - 1]}.`);
+  if (!kanEruit && teLaat > LAADT_MS) meld('laadt', `De ${naam} wacht nog: de straat bij ${verder.at(-1)} laadt nog.`);
+  if (rit.fase === 'rijdt' && rit.stop > 0) meld('rijdt', `De ${naam} vertrekt. De volgende halte is ${verder[rit.stop - 1]}.`);
   if (rit.fase !== 'staat' || rit.stop < weg.stops.length - 1) return;
   if (verder.length > 0) meld('eind', `Halte ${verder.at(-1)}. Verder rijden kan nog niet: stap hier uit.`);
-  else if (teLaat >= 0) meld('eind', 'Met deze bus kun je nog niet meerijden. Stap weer uit, of neem lijn 61.');
+  else if (teLaat >= 0) meld('eind', `Met deze ${naam} kun je nog niet meerijden. Stap weer uit, of neem ${WEL_MEE[naam]}.`);
 }
 
 /** Je kaart: ingecheckt of niet. */
@@ -75,15 +78,16 @@ function maakKaart({ bijBericht, speel }: Buslink, melder: Melder) {
 
 /** Een vrije stoel vlak bij deze plek, liever niet vlak achter de wand van de chauffeur: daar zie je weinig. */
 function vrijeStoel(bus: RijdendeBus, ik: Plaats): Stand | null {
+  const { achterWand, lang } = bus.soort;
   const ver = (plek: Plaats) =>
-    Math.hypot(plek.x - ik.x, plek.z - ik.z) + (naarBus(bus.stand(), plek).z < EERSTE_RIJ_M ? LANG : 0);
+    Math.hypot(plek.x - ik.x, plek.z - ik.z) + (naarBus(bus.stand(), plek).z < achterWand ? lang : 0);
   const stoel = [...bus.zitplekken()].sort((a, b) => ver(a) - ver(b))[0];
   return stoel ? { ...stoel.gang, hoek: stoel.hoek } : null;
 }
 
 /** Waar je bent, in één zin. */
-function zegWaar({ rit, rijweg: { verder }, vertrek }: RijdendeBus, zit: boolean): string {
-  const hier = `Je ${zit ? 'zit' : 'staat'} in bus ${vertrek.lijn} naar ${vertrek.bestemming}.`;
+function zegWaar({ rit, rijweg: { verder }, vertrek, soort }: RijdendeBus, zit: boolean): string {
+  const hier = `Je ${zit ? 'zit' : 'staat'} in ${soort.naam} ${vertrek.lijn} naar ${vertrek.bestemming}.`;
   return rit.fase === 'rijdt' && rit.stop > 0 ? `${hier} De volgende halte is ${verder[rit.stop - 1]}.` : hier;
 }
 
@@ -98,7 +102,7 @@ function maakInstap({ checkIn, checkUit, ingecheckt }: ReturnType<typeof maakKaa
     ververs: (sec: number) => void (nogEven = Math.max(0, nogEven - sec)),
     stapIn(bus: RijdendeBus, binnen: Stand, lezer: Plaats) {
       nogEven = WACHT_S;
-      loop(binnen, `bus ${bus.vertrek.lijn}`, () => {
+      loop(binnen, `${bus.soort.naam} ${bus.vertrek.lijn}`, () => {
         klaar();
         checkIn(lezer);
         const stoel = vrijeStoel(bus, binnen);
@@ -127,7 +131,7 @@ export function maakPassagier(link: Buslink) {
     stapIn: (binnen: Stand, lezer: Plaats) => instap.stapIn(hier, binnen, lezer),
     drukStop() {
       hier.drukStop();
-      link.bijBericht('De chauffeur weet dat je eruit wilt.');
+      link.bijBericht(`De ${hier.soort.naam === 'tram' ? 'bestuurder' : 'chauffeur'} weet dat je eruit wilt.`);
     },
   });
   function wissel(nieuw: RijdendeBus | null) {
@@ -141,7 +145,7 @@ export function maakPassagier(link: Buslink) {
     bus: () => bus,
     zetLoper: instap.zetLoper,
     dingen: (bussen: readonly RijdendeBus[], ik: Plaats): Bedienbaar[] => bussen
-      .filter((een) => (bus ? een === bus : Math.hypot(een.stand().x - ik.x, een.stand().z - ik.z) < DICHTBIJ_M))
+      .filter((een) => (bus ? een === bus : afstandTot(een, ik) < DICHTBIJ_M))
       .flatMap((een) => busdingen(een, ik, knoppenVan(een))),
     /** Moet deze bus nog even op jou wachten? Verder dan de laatste halte in onze wereld kan hij je niet meenemen. */
     wachtOpJou: (een: RijdendeBus) =>
@@ -156,7 +160,7 @@ export function maakPassagier(link: Buslink) {
         melder.meld('incheck', 'Je bent nog niet ingecheckt. Dat doe je bij de paal naast de deur.');
       }
       if (inDeur > IN_DEUR_S && bus.rit.fase === 'staat' && nu >= Date.parse(bus.vertrek.verwacht)) {
-        melder.meld('deur', 'Stap iets verder de bus in, dan kunnen de deuren dicht.');
+        melder.meld('deur', `Stap iets verder de ${bus.soort.naam} in, dan kunnen de deuren dicht.`);
       }
       vertelRit(bus, nu, link.kanEruit(bus), melder);
     },

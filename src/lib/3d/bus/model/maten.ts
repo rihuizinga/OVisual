@@ -1,3 +1,5 @@
+import type { Deurmaat } from '../soort/typen';
+
 /**
  * Maten van een VDL Citea LLE-99 Electric, in meters. Lengte, breedte, hoogte en twee deuren komen van de fabrikant; waar de
  * assen, deuren en stoelen precies zitten, is geschat van foto's en tekeningen en dus niet exact.
@@ -18,7 +20,6 @@ export const VLOER = 0.33;
 export const ACHTERVLOER = 0.73;
 export const TREDEN = { van: 5.95, tot: 6.55 } as const;
 
-export interface Deurmaat { van: number; tot: number }
 /** Twee dubbele deuren, allebei rechts. */
 export const DEUREN: readonly Deurmaat[] = [{ van: 0.72, tot: 1.98 }, { van: 4.35, tot: 5.65 }];
 export const DEUR_ONDER = 0.3;

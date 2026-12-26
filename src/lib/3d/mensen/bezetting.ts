@@ -1,7 +1,9 @@
 import type { Drukte } from '@/services/ov/types';
-import { feestdag } from '@/lib/feestdagen';
+import { feestdag } from '@/lib/tijd/feestdagen';
 import type { Karakter } from './gesprekken';
 import type { Uiterlijk } from './mensvorm';
+
+export { maakToeval } from '@/lib/rekenen/toeval';
 
 const FACTOR: Record<Drukte, number> = { onbekend: 1, rustig: 0.5, gemiddeld: 1, druk: 1.6 };
 const HOOGSTENS = 150;
@@ -32,15 +34,6 @@ const BROEKEN = ['#1d2433', '#2f3f5c', '#24211f', '#4a4338', '#3a3d45'];
 const HUIDEN = ['#f0c9a8', '#d9a57c', '#a86f47', '#7a4a2e', '#4f2f1f', '#e6b893'];
 const HAREN = ['#1a1412', '#3a2618', '#6b4525', '#b98a4a', '#8d8a86', '#a8472a', '#e6e2da'];
 const KARAKTERS: Karakter[] = ['vriendelijk', 'vriendelijk', 'dromerig', 'gehaast', 'onbeschoft'];
-
-/** Toeval dat elke keer hetzelfde is, zodat iemand niet van jas wisselt als je terugkomt. */
-export function maakToeval(begin: number): () => number {
-  let stand = begin;
-  return () => {
-    stand = (stand * 1_664_525 + 1_013_904_223) % 4_294_967_296;
-    return stand / 4_294_967_296;
-  };
-}
 
 export const kiesUit = <T>(lijst: readonly T[], toeval: () => number): T => lijst[Math.floor(toeval() * lijst.length)]!;
 

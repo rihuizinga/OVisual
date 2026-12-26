@@ -1,12 +1,10 @@
 import { randpunten } from '../plan/ramen';
 import type { Omtrek, Raam, Treinplan } from '../plan/typen';
 import type { Romp } from '../treinGeometrie';
-import type { Front } from '../treinvorm';
 import { kleur, type Bouwer, type Kleur } from './bouwer';
 
 const RUIT: Kleur = [0.05, 0.075, 0.085, 0.3];
 const SCHERM: Kleur = [0.45, 0.55, 0.58, 0.13];
-const VOORRUIT: Kleur = [0.01, 0.014, 0.018, 0.97];
 const LIJST = kleur('#23282e');
 /** Zo ver steekt het rubber buiten de wand; anders kijk je er schuin achterlangs naar binnen. */
 const LIP = 0.004;
@@ -22,8 +20,8 @@ function ruit(uit: Bouwer, romp: Romp, { van, tot, onder, boven }: Raam, kant: n
   }
 }
 
-/** Alle ruiten: ramen, deurruiten, windschermen en de voorruiten van de cabine. */
-export function bouwGlas(uit: Bouwer, romp: Romp, omtrek: Omtrek, plan: Treinplan, front: Front) {
+/** Ramen, deurruiten en windschermen. */
+export function bouwGlas(uit: Bouwer, romp: Romp, omtrek: Omtrek, plan: Treinplan) {
   for (const kant of [-1, 1]) {
     for (const raam of plan.ramen) ruit(uit, romp, raam, kant, 0.035);
     for (const [nummer, deur] of plan.deuren.entries()) {
@@ -48,10 +46,6 @@ export function bouwGlas(uit: Bouwer, romp: Romp, omtrek: Omtrek, plan: Treinpla
   }
   for (const { van, tot, opzij, onder, boven } of plan.langswanden.filter(({ glas }) => glas)) {
     uit.vlak([van, onder[0], opzij], [tot, onder[1], opzij], [tot, boven[1], opzij], [van, boven[0], opzij], SCHERM);
-  }
-  const breed = front.ruitBreedte * 1.42;
-  for (const achter of [false, true]) {
-    uit.neemOver(romp.frontvlak((langs, opzij, hoogte) => [langs, hoogte, opzij], 0, achter, -breed, breed, ...front.ruit), VOORRUIT);
   }
 }
 

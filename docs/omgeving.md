@@ -46,7 +46,7 @@ const grond = maakGrond(midden, trapgaten, vraagBeeld);          // wacht tot gr
 const straat = maakBuitengrond({
   grond, midden, vraagBeeld, begin: [x, z],
   kaart: [...wegdelen, ...terrein],                               // zoals /api/wegdelen en /api/terrein ze geven
-  openingen: [...trapgaten, randVanStationsvloer],                // elke vorm mag, in meters rond het midden
+  openingen: [...station.gaten, ...station.vervangt],             // elke vorm mag, ook over elkaar heen
 });
 scene.add(grond.groep, straat.groep);
 straat.volg([x, z]);                                              // elk beeld; rekent pas opnieuw na 25 meter
@@ -62,3 +62,32 @@ straat.opruimen();
 - De rijbaan ligt 8 centimeter onder de stoep. Die ligt op nul, want daar lopen mensen. De hoogte van de stoeprand en het water zijn geschat.
 - Ook de voet van gebouwen en muren doet mee, anders vallen er gaten waar het 3D-gebouw smaller is dan op de kaart.
 - Plekken van putten, kolken en bomen zijn echt; de maat van een boomspiegel is een gewone maat. Wegmarkering staat niet in de kaart.
+
+## Vakken
+
+`vakken.ts` knipt elke gebouwtegel in vakken van ongeveer 5000 driehoeken, zodat alleen wordt getekend wat in beeld valt.
+`schaduwbereik.ts` kiest per beeld wat er nodig is:
+- Een vak doet alleen mee aan de schaduw als die kan vallen op de straat die je ziet, gezien de zonhoogte.
+- Los dakwerk (schoorstenen, installaties) geeft vanaf de straat geen schaduw en is na 220 meter weg. Vanuit de lucht blijft het staan.
+
+Gemeten in Delft op 390 bij 844, met station, straat en schaduw, zonder mensen en straatmeubilair (duizenden driehoeken / tekenopdrachten):
+
+| Plek | Hele tegels | 8000 per vak | 5000 (gekozen) | 3000 | Waarvan zonder gebouwen |
+| --- | --- | --- | --- | --- | --- |
+| Stationsplein | 1095 / 153 | 716 / 188 | 686 / 210 | 633 / 245 | 329 / 101 |
+| Gracht | 893 / 111 | 528 / 155 | 505 / 168 | 466 / 215 | 101 / 62 |
+
+Kleinere vakken geven minder driehoeken maar meer tekenopdrachten; 5000 laat ruimte over voor mensen en treinen.
+Grovere tegels ophalen helpt ook, maar dan verdwijnen er hele gebouwen in de verte.
+
+## Straatspullen
+
+Bomen, lantaarns, bankjes, fietsenrekken, bakken en paaltjes staan op hun echte plek uit de BGT (`/api/buitenspullen`).
+Hoe ze eruitzien en hoe ze gedraaid staan weet de kaart niet:
+- `plaats.ts` draait een bank of lantaarn naar het water of de rijbaan, en anders van de gevel af.
+- Hoogte van een boom is een schatting: kleiner in de bestrating, groter in het gras. Het blad volgt de maand (`seizoen.ts`).
+- Het meubilair gebruikt de modellen van het station en is samen één tekenopdracht. Bomen zijn er drie: vol, eenvoudig en plat.
+
+Gebruik: `straat.spullen.zet(plekken)` geeft de obstakels voor de navigatie terug. Roep daarna elk beeld `straat.spullen.ververs(camera)` aan.
+Mag later komen dan de straat. Zonder bron is het antwoord leeg en blijft de straat zoals hij is.
+Wat met water of muur aan twee kanten de weg zou afsluiten, wordt wel getekend maar houdt je niet tegen.

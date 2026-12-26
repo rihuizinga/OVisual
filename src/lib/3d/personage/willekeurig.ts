@@ -1,4 +1,4 @@
-import { feestdag } from '../../feestdagen';
+import { feestdag } from '@/lib/tijd/feestdagen';
 import { HAARKLEUREN, HUIDEN, kleuren, OOGKLEUREN } from './kleuren';
 import { kiesAccessoires, kiesKleding, PALETTEN, uit, weeg, type Toeval } from './outfit';
 import { GEZICHTSVORMEN, type Uiterlijk } from './uiterlijk';
@@ -18,16 +18,16 @@ export interface Wensen {
 const tussen = (toeval: Toeval, [van, tot]: readonly [number, number]) => van + toeval() * (tot - van);
 
 const LENGTE: Record<Leeftijd, readonly [number, number]> = {
-  kind: [1.12, 1.42],
-  tiener: [1.58, 1.78],
-  volwassen: [1.64, 1.86],
-  oud: [1.58, 1.76],
+  kind: [1.08, 1.45],
+  tiener: [1.52, 1.84],
+  volwassen: [1.58, 1.93],
+  oud: [1.52, 1.82],
 };
 const BOUW: Record<Leeftijd, readonly [number, number]> = {
-  kind: [0.15, 0.45],
-  tiener: [0.05, 0.5],
-  volwassen: [0.12, 0.6],
-  oud: [0.2, 0.65],
+  kind: [0.1, 0.55],
+  tiener: [0, 0.6],
+  volwassen: [0, 0.7],
+  oud: [0.1, 0.8],
 };
 
 function kiesLijf(toeval: Toeval, wens?: Leeftijd): Lijf {
@@ -37,8 +37,9 @@ function kiesLijf(toeval: Toeval, wens?: Leeftijd): Lijf {
   return {
     leeftijd,
     vorm,
-    lengte: tussen(toeval, LENGTE[leeftijd]) + (leeftijd === 'kind' ? 0 : (0.5 - vorm) * 0.12),
-    bouw: tussen(toeval, BOUW[leeftijd]) + (volwassen && toeval() < 0.2 ? 0.3 : 0),
+    // Twee keer gooien: de meesten zijn ongeveer gemiddeld, en af en toe is iemand echt lang of klein.
+    lengte: (tussen(toeval, LENGTE[leeftijd]) + tussen(toeval, LENGTE[leeftijd])) / 2 + (leeftijd === 'kind' ? 0 : (0.5 - vorm) * 0.12),
+    bouw: Math.min(1, tussen(toeval, BOUW[leeftijd]) + (volwassen && toeval() < 0.22 ? 0.35 : 0)),
   };
 }
 

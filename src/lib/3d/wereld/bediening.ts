@@ -13,16 +13,20 @@ export interface Opzet {
   /** Radialen: rechtsom en omlaag. */
   bijKijk: (hoek: number, helling: number) => void;
   bijZoom: (factor: number) => void;
+  /** Camera meteen achter je. */
+  bijAchter?: () => void;
   /** Korte tik, in schermdelen van -1 tot 1 zoals three.js ze wil. */
   bijTik: (x: number, y: number) => void;
   /** Waar de duim stuurt, om er een ring te tonen; null als hij los is. */
-  bijDuim: (duim: { x: number; y: number; dx: number; dy: number } | null) => void;
+  bijDuim: (duim: { x: number; y: number; dx: number; dy: number; rent: boolean } | null) => void;
 }
 
 const TIK_PX = 9;
 const TIK_MS = 350;
 const RADIAAL_PER_PX = 0.0052;
 export const DUIM_PX = 56;
+/** Voorbij deze afstand ga je rennen; daar staat een tweede ring. */
+export const REN_PX = DUIM_PX * 1.5;
 /** Onderste deel van het scherm: daar loopt je duim, erboven kijk je rond. */
 const LOOPDEEL = 0.55;
 
@@ -42,11 +46,11 @@ export function stuurVan(dx: number, dy: number): Stuur {
   const ver = Math.hypot(dx, dy);
   if (ver < TIK_PX) return STIL;
   const kracht = Math.min(1, ver / DUIM_PX);
-  return { opzij: (dx / ver) * kracht, vooruit: (-dy / ver) * kracht, rennen: ver > DUIM_PX * 1.5 };
+  return { opzij: (dx / ver) * kracht, vooruit: (-dy / ver) * kracht, rennen: ver > REN_PX };
 }
 
 /** Duim onderin loopt, slepen kijkt rond, knijpen of wiel zoomt en een tik loopt ergens heen. */
-export function maakBediening(canvas: HTMLCanvasElement, { bijStuur, bijKijk, bijZoom, bijTik, bijDuim }: Opzet) {
+export function maakBediening(canvas: HTMLCanvasElement, { bijStuur, bijKijk, bijZoom, bijTik, bijDuim, bijAchter }: Opzet) {
   const vingers = new Map<number, Vinger>();
   const stop = new AbortController();
   const luister = <K extends keyof HTMLElementEventMap>(naam: K, doe: (event: HTMLElementEventMap[K]) => void) =>
@@ -84,8 +88,9 @@ export function maakBediening(canvas: HTMLCanvasElement, { bijStuur, bijKijk, bi
     if (!vinger.bewogen || ander) return;
     if (vinger.soort === 'kijk') return bijKijk(dx * RADIAAL_PER_PX, dy * RADIAAL_PER_PX);
     const vak = canvas.getBoundingClientRect();
-    bijDuim({ x: vinger.beginX - vak.left, y: vinger.beginY - vak.top, dx: totX, dy: totY });
-    bijStuur(stuurVan(totX, totY));
+    const stuur = stuurVan(totX, totY);
+    bijDuim({ x: vinger.beginX - vak.left, y: vinger.beginY - vak.top, dx: totX, dy: totY, rent: stuur.rennen });
+    bijStuur(stuur);
   });
 
   function laatLos(event: PointerEvent) {
@@ -106,7 +111,7 @@ export function maakBediening(canvas: HTMLCanvasElement, { bijStuur, bijKijk, bi
     bijZoom(Math.exp(Math.max(-60, Math.min(60, event.deltaY)) * 0.0022));
   });
 
-  luisterNaarToetsen(canvas, { bijStuur, bijKijk, bijZoom }, stop.signal);
+  luisterNaarToetsen(canvas, { bijStuur, bijKijk, bijZoom, bijAchter }, stop.signal);
 
   return { opruimen: () => stop.abort() };
 }

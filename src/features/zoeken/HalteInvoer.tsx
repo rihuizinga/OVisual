@@ -1,8 +1,9 @@
 import { useId, useState, type KeyboardEvent } from 'react';
+import { Laden } from '@/components/Laden';
 import type { Halte } from '@/services/ov/types';
 import styles from './HalteInvoer.module.css';
 import { Suggestielijst } from './Suggestielijst';
-import { useHalteSuggesties } from './useHalteSuggesties';
+import { useHalteSuggesties, type Zoekstatus } from './useHalteSuggesties';
 import type { HalteVeld } from './zoekLogica';
 
 interface Props {
@@ -21,6 +22,18 @@ function Verwijderknop({ label, onKlik }: { label: string; onKlik: () => void })
         <path d="M6 6l12 12M18 6 6 18" />
       </svg>
     </button>
+  );
+}
+
+/** Vertelt wat het zoeken oplevert, ook aan een schermlezer. */
+function Zoekstand({ status, aantal, metFout }: { status: Zoekstatus; aantal: number; metFout: boolean }) {
+  if (status === 'bezig') return <div className={styles.melding}><Laden wat="Haltes zoeken" /></div>;
+  return (
+    <p role="status" className={styles.melding}>
+      {status === 'klaar' && aantal > 0 && <span className="alleen-voorlezen">{aantal} {aantal === 1 ? 'halte' : 'haltes'} gevonden</span>}
+      {status === 'klaar' && aantal === 0 && !metFout && 'Geen haltes gevonden.'}
+      {status === 'fout' && 'Haltes zoeken lukt nu niet. Probeer het opnieuw.'}
+    </p>
   );
 }
 
@@ -81,11 +94,7 @@ export function HalteInvoer({ label, veld, fout, onWijzig, onVerwijder }: Props)
       {onVerwijder && <Verwijderknop label={label} onKlik={onVerwijder} />}
       {fout && <p id={`${id}-fout`} className={styles.fout}>{fout}</p>}
       <Suggestielijst id={id} label={label} haltes={haltes} actieveHalte={actieveHalte} open={lijstOpen} onKies={kies} />
-      <p role="status" className={styles.melding}>
-        {lijstOpen && <span className="alleen-voorlezen">{haltes.length} {haltes.length === 1 ? 'halte' : 'haltes'} gevonden</span>}
-        {status === 'klaar' && haltes.length === 0 && !fout && 'Geen haltes gevonden.'}
-        {status === 'fout' && 'Haltes zoeken lukt nu niet. Probeer het opnieuw.'}
-      </p>
+      <Zoekstand status={status} aantal={haltes.length} metFout={Boolean(fout)} />
     </div>
   );
 }

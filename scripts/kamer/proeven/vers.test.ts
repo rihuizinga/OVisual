@@ -146,7 +146,9 @@ test('botsingen staan per tweetal, en niet met wie elders werkt', () => {
     samengevoegd: false,
     wijzigingen: [...wijzigingen],
   }));
-  expect(meetBotsingen(taken)).toMatchObject([{ id: 'botsing:Geluid+Weer', titel: 'Geluid en Weer werken in 2 dezelfde bestanden' }]);
+  expect(meetBotsingen(taken, new Set(['Winkel']))).toMatchObject([
+    { id: 'botsing:Geluid+Weer', titel: 'Geluid en Weer werken in 2 dezelfde bestanden' },
+  ]);
 });
 
 test('is de meettijd op, dan verdwijnt er niets en gaat de volgende ronde verder', async () => {

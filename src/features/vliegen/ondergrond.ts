@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { laadGebouwen } from '@/lib/3d/omgeving/gebouwen';
 import { bouwGrondfoto } from '@/lib/3d/omgeving/grondfoto';
+import { ruimOp } from '@/lib/3d/omgeving/ruimOp';
 import type { Toneel } from '@/lib/3d/omgeving/toneel';
 import { maakProjectie, maakTerugprojectie } from '@/lib/3d/spoor/wereld';
 import type { Coordinaat } from '@/services/ov/types';
@@ -21,7 +22,8 @@ function laadGrond(midden: Coordinaat, vraagBeeld: () => void, klaar?: () => voi
     groep: new THREE.Group().add(verweg.vlak, dichtbij.vlak),
     opruimen: () => [verweg, dichtbij].forEach(({ foto, vlak }) => {
       foto.dispose();
-      vlak.removeFromParent();
+      vlak.material.dispose();
+      ruimOp(vlak);
     }),
   };
 }

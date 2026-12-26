@@ -1,5 +1,7 @@
+import type { Grond } from '@/lib/wegen/grond';
 import { serverAdres } from './api/adres';
 import { haalJson } from './api/haalJson';
+import { haalWeer } from './api/haalWeer';
 import type {
   Halte,
   Looproute,
@@ -11,7 +13,6 @@ import type {
   TreinOpPerron,
   Vertrek,
   Voorziening,
-  Weer,
   Zoekvraag,
 } from './types';
 
@@ -57,9 +58,18 @@ export const ovService = {
 
   vertrekken: (station: string, signal?: AbortSignal) => haalJson<Vertrek[]>('vertrekken', { station }, signal),
 
-  weer: (station: string, signal?: AbortSignal) => haalJson<Weer | null>('weer', { station }, signal),
+  weer: haalWeer,
 
   plattegrond: (station: string, signal?: AbortSignal) => haalJson<Plattegrond | null>('plattegrond', { station }, signal),
+
+  /** Straten, stoepen, water en gebouwen rond een station, om over te lopen en te tekenen. */
+  async grond(station: string, signal?: AbortSignal): Promise<Grond> {
+    const [wegdelen, terrein] = await Promise.all([
+      haalJson<Grond['wegdelen']>('wegdelen', { station }, signal),
+      haalJson<Grond['terrein']>('terrein', { station }, signal),
+    ]);
+    return { wegdelen, terrein };
+  },
 
   /** Winkels en diensten op het station. */
   voorzieningen: (station: string, signal?: AbortSignal) => haalJson<Voorziening[]>('voorzieningen', { station }, signal),

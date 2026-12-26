@@ -20,3 +20,10 @@ test('geeft een stuk spoor in meters rond een middelpunt', () => {
   expect(z).toBeLessThan(-80);
   expect(dz).toBeCloseTo(-1);
 });
+
+test('een trein die nog moet komen, meet onder nul', () => {
+  expect(baan.meet({ lat: 51.96, lng: 5 })).toBeCloseTo(-0.04 * 111_200, -2);
+  expect(baan.meet({ lat: 51.999, lng: 5 })).toBeLessThan(-100);
+  expect(baan.meet({ lat: 52.01, lng: 5 })).toBeCloseTo(0.01 * 111_200, -1);
+  expect(baan.meet({ lat: 52.1, lng: 5 })).toBeNull();
+});

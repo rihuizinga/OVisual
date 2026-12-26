@@ -23,8 +23,6 @@ export function overhellen(snelheid: number, uitslag: number): number {
   return Math.atan((snelheid * snelheid * Math.tan(uitslag)) / (WIELBASIS_M * G));
 }
 
-export const remweg = (snelheid: number) => (snelheid * snelheid) / (2 * REMMEN);
-
 /** Hoe hard je trapt, van 0 tot 1. Alleen opzij duwen brengt je stapvoets de bocht door. */
 export function trapkracht({ opzij, vooruit }: Stuur, snelheid: number): number {
   if (vooruit > 0.05) return Math.min(1, vooruit);

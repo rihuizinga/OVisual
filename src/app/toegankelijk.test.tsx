@@ -1,8 +1,11 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import axe from 'axe-core';
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterAll, afterEach, expect, test, vi } from 'vitest';
 import type { Etappe, Halte, Reis } from '@/services/ov/types';
 import { App } from './App';
+
+// Vaste klok: vlak voor middernacht vertrekt de trein pas morgen, en dan staat dat terecht vooraan op de kaart.
+vi.hoisted(() => vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-12-26T11:00:00Z') }));
 
 const halte = (id: string, naam: string): Halte => ({ id, naam, toelichting: null, soorten: ['trein'] });
 const stop = (naam: string, minuten: number, spoor: string) => {
@@ -30,6 +33,7 @@ vi.mock('@/services/ov/ovService', () => ({
 }));
 
 afterEach(cleanup);
+afterAll(() => void vi.useRealTimers());
 
 /** Automatische regels vinden niet alles; contrast en bediening testen we in een echte browser. */
 async function verwachtToegankelijk() {
@@ -55,7 +59,8 @@ test('zoeken, reisadvies en reisdetails volgen de WCAG-regels', async () => {
   const kaart = await screen.findByRole('button', { name: /^Vertrek/ });
   await verwachtToegankelijk();
 
-  fireEvent.click(kaart);
+  // Een andere plek dan de zoekknop, anders is het een dubbeltik.
+  fireEvent.click(kaart, { clientY: 200 });
   await screen.findByRole('region', { name: 'Nu' });
   expect(document.activeElement?.textContent).toBe('Delft naar Breda');
   await verwachtToegankelijk();

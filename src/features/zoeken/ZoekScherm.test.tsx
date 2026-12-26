@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { ovService } from '@/services/ov/ovService';
 import type { Halte } from '@/services/ov/types';
 import { ZoekScherm } from './ZoekScherm';
 
@@ -16,7 +17,10 @@ vi.mock('@/services/ov/ovService', () => {
   };
 });
 
+// Vaste dag: een datum in het verleden weigert het formulier terecht.
+beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-12-26T11:00:00Z') }));
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   localStorage.clear();
 });
@@ -170,4 +174,12 @@ test('zegt het als niemand de naam kent, en zet je bij het foute veld', async ()
   fireEvent.click(screen.getByRole('button', { name: 'Zoek reis' }));
   expect(await screen.findByText('Deze naam kennen we niet. Kijk of hij klopt.')).toBeTruthy();
   expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Van' }));
+});
+
+test('zegt dat het even duurt als de server nog wakker moet worden', async () => {
+  vi.spyOn(ovService, 'zoekHaltes').mockReturnValue(new Promise(() => {}));
+  render(<ZoekScherm onZoek={vi.fn()} />);
+  typ('Van', 'delft');
+  expect(screen.queryByText(/Haltes zoeken/)).toBeNull();
+  expect(await screen.findByText(/Haltes zoeken…/, {}, { timeout: 3000 })).toBeTruthy();
 });

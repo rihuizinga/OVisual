@@ -1,9 +1,9 @@
 import { AANLIGGEN, Bouwsel } from '../vorm/bouwsel';
-import { blotArm } from '../vorm/lijf';
+import { blotArm, ROMP } from '../vorm/lijf';
 import { rondom } from '../vorm/mantel';
 import { weegPand, weegRomp } from '../vorm/skelet';
 import { DEEL, STOF } from '../vorm/stof';
-import { glij, heuvel, meng, type V3, type Veld } from '../vorm/veld';
+import { glij, heuvel, meng, tast, type V3, type Veld } from '../vorm/veld';
 import type { Uiterlijk } from '../uiterlijk';
 import { FIJN, halshoogte, halsring, mouwen, opStof, romp, type Snit } from './snit';
 
@@ -100,7 +100,7 @@ function capuchon(bouw: Bouwsel, veld: ReturnType<typeof romp>) {
     const rand = Math.min(u, 1 - u, v, 1 - v) < 0.01 ? -0.004 : 0.0085;
     return opStof(veld, (u - 0.5) * 2 * breed, meng(1.09, 0.945, v), rand);
   };
-  bouw.lap({ kolommen: 14, rijen: 8, punt: buidel, plat: true }, { stof: STOF.boven, weeg: weegPand });
+  bouw.lap({ kolommen: 14, rijen: 8, punt: buidel, plat: true }, { stof: STOF.boven, weeg: weegPand, wapper: () => AANLIGGEN.onderJas });
 }
 
 export function bovenstuk(soort: Soort): Bouwsel {
@@ -140,17 +140,18 @@ export function sjaal(bouw: Bouwsel, deel = 0) {
   bouw.lap({ kolommen: 34, rijen: 12, punt: lus }, { stof: STOF.sjaal, weeg: weegRomp, deel, groei: 0 });
   const slip = (u: number, v: number): V3 => {
     const a = u * Math.PI * 2;
-    const y = meng(1.47, 1.12, v);
-    const borst = 0.15 - 0.02 * glij(1.32, 1.46, y) - 0.012 * glij(1.24, 1.12, y);
-    const rand = v > 0.985 ? 0.5 : 1;
-    return [
-      0.045 + 0.012 * v + Math.sin(a) * 0.037 * (0.8 + 0.2 * glij(0, 0.3, v)),
-      y,
-      -borst - Math.cos(a) * 0.0095 * rand + 0.003 * Math.sin(v * 14),
-    ];
+    const y = meng(1.475, 1.12, v);
+    // Volgt de borst en de buik; boven komt hij uit de lus.
+    const borst = meng(tast(ROMP, [0.045, Math.min(y, 1.4), 0], [0, 0, -1], 0.3) + 0.038, 0.094, glij(1.37, 1.45, y));
+    const zij = Math.sin(a);
+    // Smal waar de stof uit de lus komt, met een lange plooi in het midden en randen die om het lijf vallen.
+    const breed = 0.026 + 0.013 * glij(0, 0.45, v);
+    const plooi = 0.006 * Math.cos(zij * 5 + v * 2) - 0.014 * zij * zij;
+    const dik = (0.0085 - 0.002 * v) * (v > 0.985 ? 0.5 : 1);
+    return [0.04 + 0.016 * v + 0.004 * Math.sin(v * 9) + zij * breed, y, -borst - Math.cos(a) * dik - plooi];
   };
   bouw.lap(
-    { kolommen: 14, rijen: 16, punt: slip },
-    { stof: STOF.sjaal, weeg: weegRomp, deel, groei: 0.7, wapper: ([, y]) => glij(1.42, 1.15, y) },
+    { kolommen: 18, rijen: 16, punt: slip },
+    { stof: STOF.sjaal, weeg: weegRomp, deel, wapper: () => AANLIGGEN.slip },
   );
 }

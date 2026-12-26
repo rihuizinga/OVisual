@@ -1,7 +1,9 @@
 import './computers.css';
 import type { Computer } from '../../typen.ts';
-import { drukte, type Drukte, DRUKTEWOORD, SAMEN } from '../../logica/drukte.ts';
+import type { Computervak } from '../../logica/computers.ts';
+import { type Drukte, DRUKTEWOORD, SAMEN } from '../../logica/drukte.ts';
 import { geleden } from '../../logica/klok.ts';
+import { rolnaam } from '../../tekening/rollen.ts';
 import { blok, datum, lijst, veilig } from '../onderdelen.ts';
 import type { Paneel } from '../panelen.ts';
 import { uurlijn } from './uurlijn.ts';
@@ -14,6 +16,7 @@ const UITLEG: Record<Drukte, string> = {
   druk: 'Bijna alles is in gebruik.',
   overvol: 'Er is meer werk dan de computer aankan. Alles duurt daardoor langer.',
   stil: 'We weten nu niet hoe druk het is.',
+  uit: 'Hij staat uit, of meldt zich al zo lang niet meer dat we dat denken.',
   leeg: '',
 };
 
@@ -49,13 +52,14 @@ function wachtrij(rij: number | undefined): string {
 }
 
 /** Alles in dit paneel is gemeten. Is er geen meting, dan staat dat er. */
-export function computerPaneel(naam: string, computer: Computer | undefined, wie: string[], nu: number): Paneel {
-  const kop = naam === SAMEN ? 'Gezamenlijke computer' : `Computer van ${naam}`;
+export function computerPaneel({ naam, soort }: Computervak, computer: Computer | undefined, wie: string[], nu: number): Paneel {
+  const kop = naam === SAMEN ? 'Gezamenlijke computer' : `Computer van ${rolnaam(naam)}`;
   const mensen = blok('Wie werkt hierop', `<p>${wie.map(veilig).join(', ') || 'Nu niemand.'}</p>`);
   if (!computer) return { kop, inhoud: `<p>Van deze computer is nog geen meting binnen.</p>${mensen}` };
-  const soort = drukte(computer, nu);
   const stil =
-    soort === 'stil' ? `<p class="let-op">Niets gehoord sinds ${datum(computer.tijd)}. Hieronder staat de laatste meting.</p>` : '';
+    soort === 'stil' || soort === 'uit'
+      ? `<p class="let-op">Niets gehoord sinds ${datum(computer.tijd)}. Hieronder staat de laatste meting.</p>`
+      : '';
   return {
     kop,
     inhoud: `${stil}<p><b>${DRUKTEWOORD[soort]}.</b> ${UITLEG[soort]}</p>

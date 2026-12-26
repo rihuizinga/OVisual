@@ -43,6 +43,11 @@ export class Bouwer {
     return this;
   }
 
+  /** Zoveel hoekpunten van driehoeken zijn er nu; daarmee kun je later een deel overslaan. */
+  get lengte() {
+    return this.index.length;
+  }
+
   /** Vierhoek linksom gezien van voren: linksonder, rechtsonder, rechtsboven, linksboven. */
   vlak(punten: readonly [Punt3, Punt3, Punt3, Punt3], tint: Kleur | readonly Kleur[], beeld: Beeld = this.vel.effen) {
     const eerste = this.plekken.length / 3;

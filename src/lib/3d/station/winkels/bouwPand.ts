@@ -150,8 +150,8 @@ export function bouwPand(plaats: Bouwplaats, pand: Winkelpand, zaak: Zaak | null
   const open = perMinuut((nu) => zaak !== null && isOpen(zaak.uren.length > 0 ? zaak.uren : GEWOON, nu) === true);
   casco(plaats, pand, maat, zaak ? WAND[zaak.inrichting] : '#8d9092');
   luifel(plaats, pand, maat, zaak);
-  rolluiken.voeg(pand, open);
   if (!zaak) {
+    rolluiken.voeg(pand, open);
     aankleding(plaats, pand, maat);
     plaats.hindernis(maat.vlak(-0.1, 0.1, -breed / 2, breed / 2), y, y + pand.hoog);
     return;
@@ -161,6 +161,7 @@ export function bouwPand(plaats: Bouwplaats, pand: Winkelpand, zaak: Zaak | null
     id: `winkel-${zaak.id}`, naam, geschat, tijdGeschat: zaak.uren.length === 0, open,
     soort: WINKELSOORT[inrichting] ?? null, tint: zaak.vlak, pand: binnenmaat(plaats, pand, maat),
   };
+  rolluiken.voeg(pand, () => open() || Boolean(winkel.nogBinnen?.()));
   const leeg = eigenInrichting?.(winkel) ?? false;
   if (!leeg) {
     aankleding(plaats, pand, maat);

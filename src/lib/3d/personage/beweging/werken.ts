@@ -1,7 +1,7 @@
 import type { Gereedschap } from '../uiterlijk';
 import { BOT } from '../vorm/skelet';
 import { zetVoorwerp } from './botten';
-import { grijp } from './grijpen';
+import { grijp } from './hand/grijpen';
 import { naar, POSE, type Pose } from './pose';
 import { PLAN, type Plan } from './werk';
 

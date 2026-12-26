@@ -2,7 +2,7 @@ import type { Vloervlak } from '../plan/typen';
 import type { Spoorbocht } from '../vorm/spoorbocht';
 import { binnenmateriaal, maakDeel, type Buiging } from '../vorm/materialen';
 import type { Plaats } from '../../wereld/typen';
-import { maakBediening } from './bediening';
+import { maakBediening, type Aanwezige } from './bediening';
 import type { Deurvrijgave } from './bijCoupe';
 import type { Cabine } from './cabine';
 import type { Coupeplekken } from './coupe';
@@ -40,8 +40,8 @@ export function bouwBediening({ naam, bocht, buiging, cabines, coupe, vloeren, d
   const beeld = maakDeel(onderdelen.vorm, verf, buiging, { eigenKleur: true, aard: true });
   return {
     ...bediening, beeld, water: water.beeld,
-    stap(sec: number, ik: Plaats) {
-      bediening.stap(sec, ik);
+    stap(sec: number, ik: Plaats, mensen: readonly Aanwezige[]) {
+      bediening.stap(sec, ik, mensen);
       const wijzigingen = bediening.standen.neemWijzigingen();
       onderdelen.werkBij(wijzigingen);
       water.werkBij(wijzigingen, beeld.visible);

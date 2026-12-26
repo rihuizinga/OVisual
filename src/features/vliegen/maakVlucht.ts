@@ -3,7 +3,7 @@ import { filmischeSfeer } from '@/lib/3d/licht/sfeer';
 import type { Loopinvoer } from '@/lib/3d/lopen/loper';
 import { maakVeegbesturing } from '@/lib/3d/lopen/veeg';
 import { maakToneel, type Toneel } from '@/lib/3d/omgeving/toneel';
-import { zonnestand } from '@/lib/zon';
+import { zonnestand } from '@/lib/tijd/zon';
 import type { Coordinaat } from '@/services/ov/types';
 import { maakOndergrond } from './ondergrond';
 import { HOOGST_M, LAAGST_M, vlieg, type Vliegstand } from './vlieger';
@@ -29,6 +29,13 @@ function zetCamera({ camera, belicht }: Toneel, { x, z, hoek, hoogte }: Vliegsta
   camera.position.set(x, hoogte, z);
   camera.rotation.set(KIJKHOEK, -hoek, 0, 'YXZ');
   belicht(new THREE.Vector3(x + Math.sin(hoek) * hoogte, 0, z - Math.cos(hoek) * hoogte));
+}
+
+/** Viel de grafische kaart even weg, dan is het licht ook weg. Opnieuw zetten tekent meteen een nieuw beeld. */
+function houdVerlicht(canvas: HTMLCanvasElement, verlicht: () => void): () => void {
+  verlicht();
+  canvas.addEventListener('webglcontextrestored', verlicht);
+  return () => canvas.removeEventListener('webglcontextrestored', verlicht);
 }
 
 /** Vrij rondvliegen boven Nederland. `bijPlek` meldt af en toe waar je bent. */
@@ -76,7 +83,7 @@ export function maakVlucht(canvas: HTMLCanvasElement, begin: Coordinaat, bijPlek
     },
   });
 
-  ondergrond.zetLampen(zetLicht(toneel, begin));
+  const stopLicht = houdVerlicht(canvas, () => ondergrond.zetLampen(zetLicht(toneel, begin)));
 
   return {
     stuur,
@@ -93,9 +100,8 @@ export function maakVlucht(canvas: HTMLCanvasElement, begin: Coordinaat, bijPlek
       toneel.vraagBeeld();
     },
     opruimen() {
-      veeg.opruimen();
-      ondergrond.opruimen();
-      toneel.opruimen();
+      stopLicht();
+      [veeg, ondergrond, toneel].forEach((deel) => deel.opruimen());
     },
   };
 }

@@ -1,5 +1,5 @@
 import type { Instellingen } from './instellingen';
-import { maakRekenaar, type Rekenaar } from './klank/rekenaar';
+import { maakRekenaar, type Rekenaar } from './klank/werk/rekenaar';
 import { maakMotor, type Klankwereld, type Motor } from './motor/motor';
 
 /** Browsers staan geluid pas toe na een tik of toets. */

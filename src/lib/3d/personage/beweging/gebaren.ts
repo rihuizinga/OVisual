@@ -1,6 +1,6 @@
 import type { Gebaar } from '../../wereld/typen';
 import { glij } from '../vorm/veld';
-import { sluitOm, zetVingers } from './vingers';
+import { sluitOm, zetVingers } from './hand/vingers';
 import { naar, POSE, zetArm, type Pose } from './pose';
 
 /** Een gebaar legt zijn bewegingen over staan, lopen of zitten heen; `w` is hoe ver het al begonnen is. */
@@ -33,7 +33,7 @@ const luisteren: Beweging = (p, w, tijd, eigen) => {
 };
 
 /** Vertreksein: de linkerarm recht omhoog, hand open, zodat de machinist het langs de trein ziet. */
-const seinen = (p: Pose, w: number, tijd: number) => {
+export const seinen = (p: Pose, w: number, tijd: number) => {
   const deint = 0.03 * Math.sin(tijd * 2.6);
   zetArm(p, POSE.armL, w, 2.75 + deint, 0.05, 0.2, 0.16, 1.2, 0.05, 0.02);
   p[POSE.schouders]! += w * 0.012;
@@ -47,9 +47,8 @@ export const FLUITSTOTEN = [
   [1.12, 1.45],
 ] as const;
 
-/** Blaast lang en kort, met de andere hand nog omhoog. De hand met de fluit gaat vanzelf naar de mond. */
-const fluiten: Beweging = (p, w, tijd, _eigen, sinds) => {
-  seinen(p, w * (1 - glij(1.7, 2.1, sinds)), tijd);
+/** Blaast lang en kort. De ene hand is dan nog omhoog en de andere houdt de fluit vast; dat regelt `beweger.ts`. */
+const fluiten: Beweging = (p, w, _tijd, _eigen, sinds) => {
   let blaast = 0;
   for (const [van, tot] of FLUITSTOTEN) blaast = Math.max(blaast, glij(van - 0.1, van + 0.04, sinds) * glij(tot + 0.12, tot, sinds));
   const hap = glij(-0.05, 0.1, sinds) * glij(0.3, 0.12, sinds);
@@ -60,7 +59,8 @@ const fluiten: Beweging = (p, w, tijd, _eigen, sinds) => {
 };
 
 const zwaaien: Beweging = (p, w, tijd, eigen, _sinds, dienst) => {
-  if (dienst) return seinen(p, w, tijd);
+  // Een conducteur zwaait niet, maar geeft het vertreksein.
+  if (dienst) return;
   const heen = Math.sin(tijd * 9 + eigen * 6);
   zetArm(p, POSE.armR, w, 0.35, 1.12, -1.25, 1.72 + 0.26 * heen, 0.1, 0.05, 0.08);
   naar(p, POSE.armR + 6, 0.22 * heen, w);
@@ -79,8 +79,11 @@ const telefoon: Beweging = (p, w, tijd, eigen) => {
 /** Maat van de koffiebeker in `kleding/spullen.ts`. */
 const BEKER = sluitOm({ x: 0.036, y: 0.085, diep: 0.033, breed: 0.033 });
 
+/** Hoe ver iemand met een slok bezig is, van 0 tot 1. */
+export const slokdeel = (tijd: number, eigen: number) => Math.min(1, puls(golf(tijd, 1.7, eigen)) * 1.6);
+
 const koffie: Beweging = (p, w, tijd, eigen) => {
-  const slok = Math.min(1, puls(golf(tijd, 1.7, eigen)) * 1.6);
+  const slok = slokdeel(tijd, eigen);
   zetArm(p, POSE.armR, w, 0.3 + 0.52 * slok, -0.02 + 0.12 * slok, 0.4 + 0.22 * slok, 1.36 + 0.74 * slok, 0, 0.05 + 0.12 * slok, 0.95);
   zetVingers(p, false, BEKER, w);
   p[POSE.hoofdKnik]! += w * 0.13 * slok;

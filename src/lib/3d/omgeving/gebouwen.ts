@@ -11,6 +11,8 @@ import { maakTorengroep, TORENNAAM } from './bijzonder/torengroep';
 import { maakAankleder } from './pand/aankleden';
 import { maakPandmateriaal } from './pand/materiaal';
 import { splitsOverSpoor, zoekMaaiveld } from './gebouwtegel';
+import { maakVakkiezer } from './schaduwbereik';
+import { isVak, knipInVakken } from './vakken';
 
 /** Hoogte van de straat boven de ellipsoïde zolang we die niet gemeten hebben; past bij het westen van Nederland. */
 const GEWOON_MAAIVELD_M = 46;
@@ -18,6 +20,7 @@ const BRON = 'https://api.pdok.nl/kadaster/3d-basisvoorziening/ogc/v1/collection
 
 export interface Gebouwen {
   tegels: TilesRenderer;
+  /** Voor elk beeld. Na het opruimen doet dit niets: anders haalt een laatste beeld alle tegels opnieuw op. */
   ververs: () => void;
   /** De hal ligt over het spoor en staat bij je trein of je route in de weg. */
   toonHal: (aan: boolean) => void;
@@ -106,15 +109,23 @@ function maakPlek(tegels: TilesRenderer, midden: Coordinaat, torens: ReturnType<
   };
 }
 
+/** Vooraf verzameld, want tijdens het verwerken komen er vakken bij. */
+function meshesIn(scene: THREE.Object3D): THREE.Mesh[] {
+  const delen: THREE.Mesh[] = [];
+  scene.traverse((deel) => deel instanceof THREE.Mesh && delen.push(deel));
+  return delen;
+}
+
 /** Echte gebouwvormen van het Kadaster, met het station als middelpunt. */
 export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij = 0, spoorpunten, perrons, toneel }: Opzet): Gebouwen {
   const { camera, renderer, vraagBeeld } = toneel;
   const tegels = maakTegels(camera);
-  const stand = { lampen: { value: 0 }, vrij: { value: vrij } };
-  const gevels = [maakPandmateriaal(false, stand), maakPandmateriaal(true, stand)];
+  const lampen = { value: 0 };
+  const gevels = [false, true].map((hal) => maakPandmateriaal(hal, { lampen, vrij: { value: vrij } }));
   const plek = maakPlek(tegels, midden, maakTorengroep(tegels.group, TORENS, gevels[0]!));
   const geefMateriaal = (deel: THREE.Mesh, matrix: THREE.Matrix4) => {
     deel.material = splitsOverSpoor(deel, matrix, spoorpunten(), perrons) ? gevels : gevels[0]!;
+    knipInVakken(deel);
   };
   const aankleder = maakAankleder({
     wereldNaarStation: plek.wereldNaarStation,
@@ -129,23 +140,25 @@ export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij 
 
   const verwerk = (scene: THREE.Object3D) => {
     scene.updateMatrixWorld(true);
-    scene.traverse((deel) => {
-      if (!(deel instanceof THREE.Mesh)) return;
+    for (const deel of meshesIn(scene)) {
       const matrix = new THREE.Matrix4().multiplyMatrices(plek.wereldNaarStation(), deel.matrixWorld);
       plek.meet(deel, matrix);
       geefMateriaal(deel, matrix);
-      deel.castShadow = deel.receiveShadow = true;
-    });
+    }
     plek.plaats();
     vraagBeeld();
   };
   luisterNaarTegels(tegels, vraagBeeld, verwerk);
+  const kiesVakken = maakVakkiezer(tegels.group, isVak);
+  let gestopt = false;
 
   return {
     tegels,
     ververs() {
+      if (gestopt) return;
       tegels.setResolutionFromRenderer(camera, renderer);
       tegels.update();
+      kiesVakken(camera.position);
     },
     verplaats(nieuwMidden, foto) {
       plek.verplaats(nieuwMidden);
@@ -155,9 +168,10 @@ export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij 
       gevels[1]!.visible = aan;
     },
     zetLampen(sterkte) {
-      stand.lampen.value = sterkte;
+      lampen.value = sterkte;
     },
     opruimen() {
+      gestopt = true;
       aankleder.stop();
       plek.opruimen();
       tegels.dispose();

@@ -16,6 +16,9 @@ const UITSLAG = 0.085;
 /** Zo ver vanaf elk uiteinde sluiten we de inham tussen koppeling en neus. */
 const NEUS_M = 2.5;
 
+/** Zo lang is het schort onder de neus. */
+const SCHORT_M = 1.7;
+
 /** Vult inhammen in de onderrand bij de neus: van opzij zie je daar lucht, maar van voren zou er een gat in de trein zitten. */
 function dichteNeus(onder: number[], diep: number): number[] {
   const laagste = (van: number, tot: number) => Math.max(...onder.slice(van, tot));
@@ -34,7 +37,10 @@ export function verdiep(vorm: Treinvorm, { verdiept, instap, binnen }: Treinplan
   const isBinnen = (langs: number) => langs > binnen[0] && langs < binnen[1];
   const isDiep = (langs: number) => verdiept.some(([van, tot]) => langs > van && langs < tot);
   const onder = vorm.onder.map((y, x) => (isDiep(x / PIXELS_PER_METER) ? laag : isBinnen(x / PIXELS_PER_METER) ? Math.max(y, gewoon) : y));
-  return { ...vorm, onder: dichteNeus(onder, Math.round(NEUS_M * PIXELS_PER_METER)) };
+  // Voor de eerste wielen loopt de neus door tot vlak boven het spoor.
+  const isSchort = (langs: number) => Math.min(langs, vorm.breedte / PIXELS_PER_METER - langs) < SCHORT_M;
+  const metSchort = dichteNeus(onder, Math.round(NEUS_M * PIXELS_PER_METER)).map((y, x) => (isSchort(x / PIXELS_PER_METER) ? laag : y));
+  return { ...vorm, onder: metSchort };
 }
 
 /** Zoveel meter kijken we om ons heen om het dak zelf te vinden. */
@@ -46,7 +52,12 @@ const DAKVENSTER = 4;
  */
 export function vlakDak(vorm: Treinvorm, van: number, tot: number): Treinvorm {
   const venster = Math.round(DAKVENSTER * PIXELS_PER_METER);
-  const [begin, eind] = [Math.round(van * PIXELS_PER_METER), Math.round(tot * PIXELS_PER_METER)];
+  const gewoon = [...vorm.boven].sort((a, b) => a - b)[Math.floor(vorm.breedte / 2)]!;
+  // Een cabine die hoger is en vloeiend afloopt, zoals bij de oudste intercity, hoort bij het dak; een kast begint met een sprong.
+  const isBult = (x: number, stap: 1 | -1) => vorm.boven[x]! < gewoon - 1 && Math.abs(vorm.boven[x]! - vorm.boven[x - stap]!) <= 2;
+  let [begin, eind] = [Math.round(van * PIXELS_PER_METER), Math.round(tot * PIXELS_PER_METER)];
+  while (begin < eind && isBult(begin, 1)) begin++;
+  while (eind > begin && isBult(eind - 1, -1)) eind--;
   const boven = vorm.boven.map((y, x) => {
     if (x < begin || x >= eind) return y;
     const buurt = vorm.boven.slice(Math.max(begin, x - venster), Math.min(eind, x + venster)).sort((a, b) => a - b);
@@ -55,11 +66,10 @@ export function vlakDak(vorm: Treinvorm, van: number, tot: number): Treinvorm {
   return { ...vorm, boven };
 }
 
-/** Verzamelt punten met de tekening als bekleding: `uv` voor het masker, `uv1` voor de lak per kant. */
+/** Verzamelt punten met de tekening als bekleding: `uv` is de plek in lak en masker. */
 class Huidvorm {
   private readonly posities: number[] = [];
   private readonly uv: number[] = [];
-  private readonly uv1: number[] = [];
   private readonly bewegingen: number[] = [];
   private readonly index: number[] = [];
   private readonly kleuren: number[] = [];
@@ -75,11 +85,9 @@ class Huidvorm {
     return this.posities.length / 3;
   }
 
-  punt(langs: number, opzij: number, hoogte: number, links: boolean, beweeg: readonly number[] = [0, 0, 0]) {
+  punt(langs: number, opzij: number, hoogte: number, beweeg: readonly number[] = [0, 0, 0]) {
     this.posities.push(langs, hoogte, opzij);
-    const [u, v] = [Math.max(0.3, Math.min(this.lengte - 0.3, langs)) / this.lengte, hoogte / this.hoogte];
-    this.uv.push(u, v);
-    this.uv1.push(u, v / 2 + (links ? 0 : 0.5));
+    this.uv.push(Math.max(0.3, Math.min(this.lengte - 0.3, langs)) / this.lengte, hoogte / this.hoogte);
     this.bewegingen.push(...beweeg);
   }
 
@@ -105,7 +113,7 @@ class Huidvorm {
   maak(): THREE.BufferGeometry {
     const vorm = new THREE.BufferGeometry();
     for (const [naam, waarden, maat] of [
-      ['position', this.posities, 3], ['uv', this.uv, 2], ['uv1', this.uv1, 2], ['beweeg', this.bewegingen, 3],
+      ['position', this.posities, 3], ['uv', this.uv, 2], ['beweeg', this.bewegingen, 3],
     ] as const) vorm.setAttribute(naam, new THREE.Float32BufferAttribute(waarden, maat));
     if (this.kleuren.length) vorm.setAttribute('color', new THREE.Float32BufferAttribute(this.kleuren, 3));
     vorm.setIndex(this.index);
@@ -123,7 +131,7 @@ const verdeel = (van: number, tot: number, stap: number) => {
 /** Eén deurblad: buitenvlak, binnenvlak en de twee staande randen. */
 function deurblad(huid: Huidvorm, romp: Romp, [van, tot]: [number, number], rijen: number[], kant: number, beweeg: readonly number[]) {
   const punt = (langs: number, hoogte: number, diep: number) =>
-    huid.punt(langs, kant * (romp.breedteOp(langs, hoogte) + diep), hoogte, kant < 0, beweeg);
+    huid.punt(langs, kant * (romp.breedteOp(langs, hoogte) + diep), hoogte, beweeg);
   for (const diep of [BLAD.buiten, BLAD.binnen]) {
     const eerste = huid.aantal;
     for (const hoogte of rijen) for (const langs of [van, tot]) punt(langs, hoogte, diep);
@@ -157,11 +165,11 @@ export function bouwHuid(romp: Romp, vorm: Treinvorm, plan: Treinplan): THREE.Bu
   const huid = new Huidvorm(vorm);
   const sneden = romp.sneden();
   const breed = romp.ring(0).length;
-  for (const langs of sneden) romp.ring(langs).forEach(({ opzij, hoogte }, i) => huid.punt(langs, opzij, hoogte, i >= breed / 2));
+  for (const langs of sneden) for (const { opzij, hoogte } of romp.ring(langs)) huid.punt(langs, opzij, hoogte);
   huid.raster(0, sneden.length, breed);
   for (const langs of [0, romp.lengte]) {
     const [eerste, ring] = [huid.aantal, romp.ring(langs)];
-    for (const { opzij, hoogte } of ring) huid.punt(langs, opzij, hoogte, false);
+    for (const { opzij, hoogte } of ring) huid.punt(langs, opzij, hoogte);
     for (let i = 0; i < breed / 2 - 1; i++) {
       const [a, b, c, d] = [eerste + i, eerste + i + 1, eerste + breed - 1 - i, eerste + breed - 2 - i];
       huid.hoekpunten(a, b, c, b, d, c);
@@ -171,8 +179,8 @@ export function bouwHuid(romp: Romp, vorm: Treinvorm, plan: Treinplan): THREE.Bu
   return huid.maak();
 }
 
-export const PLINT = kleur('#4a4b4d');
-export const PANEEL = kleur('#b3b9bd');
+export const PLINT = kleur('#4c4a47');
+export const PANEEL = kleur('#bbb8b0');
 const WAND = kleur('#dcd9d0');
 const SIERLIJST = kleur('#878d92');
 /** Boven de vloer: een donkere plint, een grijs paneel tot de ramen en daarboven licht. */
@@ -199,7 +207,7 @@ function wandstuk(huid: Huidvorm, romp: Romp, omtrek: Omtrek, plan: Treinplan, [
     const eerste = huid.aantal;
     for (const langs of sneden) {
       for (const [hoogte, tint] of banen) {
-        huid.punt(langs, kant * omtrek.breedte(langs, hoogte), hoogte, kant < 0);
+        huid.punt(langs, kant * omtrek.breedte(langs, hoogte), hoogte);
         huid.verf(vloeren.length || laagste === plan.instap ? tint : WAND);
       }
     }
@@ -224,13 +232,13 @@ export function bouwBekleding(vorm: Treinvorm, romp: Romp, omtrek: Omtrek, plan:
 /** Wielen en draaistellen: vlakken met de tekening, twee achter elkaar voor diepte. Onder een verlaagd dek zijn er geen. */
 export function bouwOnderstel(vorm: Treinvorm, romp: Romp, plan: Treinplan): THREE.BufferGeometry {
   const huid = new Huidvorm(vorm);
-  const randen = [0, ...plan.verdiept.flat(), romp.lengte];
+  const randen = [SCHORT_M, ...plan.verdiept.flat(), romp.lengte - SCHORT_M];
   for (let i = 0; i < randen.length; i += 2) {
     const sneden = verdeel(randen[i]!, randen[i + 1]!, 1.5);
     for (const opzij of [-1.12, -0.7, 0.7, 1.12]) {
       const eerste = huid.aantal;
       const top = (vorm.hoogte - vorm.vloer) / PIXELS_PER_METER + 0.08;
-      for (const langs of sneden) for (const hoogte of [0, top]) huid.punt(langs, opzij, hoogte, false);
+      for (const langs of sneden) for (const hoogte of [0, top]) huid.punt(langs, opzij, hoogte);
       huid.raster(eerste, sneden.length, 2);
     }
   }
@@ -245,7 +253,7 @@ function bouwDakspullen(huid: Huidvorm, vorm: Treinvorm, romp: Romp) {
     const eerste = huid.aantal;
     for (const langs of sneden) {
       // De tekening houdt een rand boven zich vrij, dus de bovenste pixels slaan we over.
-      for (const hoogte of [romp.dak(langs) - 0.12, (vorm.hoogte - 1) / PIXELS_PER_METER]) huid.punt(langs, opzij, hoogte, false);
+      for (const hoogte of [romp.dak(langs) - 0.12, (vorm.hoogte - 1) / PIXELS_PER_METER]) huid.punt(langs, opzij, hoogte);
     }
     huid.raster(eerste, sneden.length, 2);
   }

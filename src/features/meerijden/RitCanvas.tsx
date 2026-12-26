@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNu } from '@/lib/useNu';
-import type { Treinpositie, Weer } from '@/services/ov/types';
+import type { Etappe, Treinpositie, Weer } from '@/services/ov/types';
+import { nieuweTijden } from './dienstregeling';
 import { maakRit3d, type Rit } from './maakRit3d';
 import { UITZICHTEN, type Uitzicht } from './meekijken';
 import styles from './MeerijdenScherm.module.css';
@@ -10,10 +11,12 @@ import type { Ritmelding } from './ritverloop';
 interface Props {
   rit: Rit;
   positie: Treinpositie | null;
+  /** Dezelfde etappe met nieuwere tijden. */
+  vers: Etappe | null;
   weer: Weer | null;
 }
 
-export function RitCanvas({ rit, positie, weer }: Props) {
+export function RitCanvas({ rit, positie, vers, weer }: Props) {
   const houder = useRef<HTMLDivElement>(null);
   const beeld = useRef<ReturnType<typeof maakRit3d> | null>(null);
   const [uitzicht, setUitzicht] = useState<Uitzicht>('naast');
@@ -36,10 +39,15 @@ export function RitCanvas({ rit, positie, weer }: Props) {
   }, [rit]);
 
   useEffect(() => {
-    const langs = positie && rit.baan.zoek(positie);
+    const langs = positie && rit.baan.meet(positie);
     if (positie === null || langs === null) return;
     beeld.current?.zetMeting({ langs, snelheid: (positie.snelheid ?? 0) / 3.6, moment: Date.now() });
   }, [positie, rit]);
+
+  useEffect(() => {
+    const tijden = vers && nieuweTijden(rit.stopmomenten, vers);
+    if (tijden) beeld.current?.zetTijden(tijden);
+  }, [vers, rit]);
 
   const nu = useNu(60_000);
   useEffect(() => beeld.current?.zetMoment(nu, weer), [nu, weer, rit]);

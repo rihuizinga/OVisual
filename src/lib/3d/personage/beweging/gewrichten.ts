@@ -6,8 +6,26 @@ export const B = new Float64Array(AANTAL_BOTTEN * BOTMAAT);
 export const R = new Float64Array(9);
 export const rust = new Float64Array(RUST.flat());
 
+/**
+ * Losse kommagetallen als argument kosten bij elke aanroep geheugen, en dat gebeurt hier duizenden keren per beeld.
+ * Daarom leggen kleine functies ze in deze vaste lijsten, en leest het rekenwerk ze daaruit.
+ */
+const om = new Float64Array(3);
+const assen = new Float64Array(6);
+const naar = new Float64Array(8);
+
 /** R = Rx(a) · Rz(c) · Ry(b): eerst om de eigen as, dan opzij, dan naar voren. */
 export function hoeken(a: number, b: number, c: number) {
+  om[0] = a;
+  om[1] = b;
+  om[2] = c;
+  zetR();
+}
+
+function zetR() {
+  const a = om[0]!;
+  const b = om[1]!;
+  const c = om[2]!;
   const ca = Math.cos(a);
   const sa = Math.sin(a);
   const cb = Math.cos(b);
@@ -49,8 +67,15 @@ export function draai(bot: number, ouder: number) {
 }
 
 export function knoop(bot: number, ouder: number, a: number, b: number, c: number) {
+  om[0] = a;
+  om[1] = b;
+  om[2] = c;
+  hangGedraaid(bot, ouder);
+}
+
+function hangGedraaid(bot: number, ouder: number) {
   hang(bot, ouder);
-  hoeken(a, b, c);
+  zetR();
   draai(bot, ouder);
 }
 
@@ -82,6 +107,22 @@ export function helft(bot: number, een: number, twee: number) {
 
 /** Schrijft x- en y-as; de z-as volgt daaruit. Assen zijn `maat` lang. */
 function schrijf(b: number, xx: number, xy: number, xz: number, yx: number, yy: number, yz: number) {
+  assen[0] = xx;
+  assen[1] = xy;
+  assen[2] = xz;
+  assen[3] = yx;
+  assen[4] = yy;
+  assen[5] = yz;
+  schrijfAssen(b);
+}
+
+function schrijfAssen(b: number) {
+  const xx = assen[0]!;
+  const xy = assen[1]!;
+  const xz = assen[2]!;
+  const yx = assen[3]!;
+  const yy = assen[4]!;
+  const yz = assen[5]!;
   B[b] = xx;
   B[b + 4] = xy;
   B[b + 8] = xz;
@@ -91,6 +132,28 @@ function schrijf(b: number, xx: number, xy: number, xz: number, yx: number, yy: 
   B[b + 2] = (xy * yz - xz * yy) / maat;
   B[b + 6] = (xz * yx - xx * yz) / maat;
   B[b + 10] = (xx * yy - xy * yx) / maat;
+}
+
+/** Draait een bot een deel `w` naar de stand `doel`: negen getallen, rij voor rij. Het draaipunt blijft staan. */
+export function draaiNaar(bot: number, doel: Float64Array, w: number) {
+  const b = bot * BOTMAAT;
+  const deel = (r: number, k: number) => (B[b + r * 4 + k]! / maat) * (1 - w) + doel[r * 3 + k]! * w;
+  let xx = deel(0, 0);
+  let xy = deel(1, 0);
+  let xz = deel(2, 0);
+  let yx = deel(0, 1);
+  let yy = deel(1, 1);
+  let yz = deel(2, 1);
+  const lx = 1 / Math.sqrt(xx * xx + xy * xy + xz * xz || 1);
+  xx *= lx;
+  xy *= lx;
+  xz *= lx;
+  const langs = xx * yx + xy * yy + xz * yz;
+  yx -= xx * langs;
+  yy -= xy * langs;
+  yz -= xz * langs;
+  const ly = maat / Math.sqrt(yx * yx + yy * yy + yz * yz || 1);
+  schrijf(b, xx * maat, xy * maat, xz * maat, yx * ly, yy * ly, yz * ly);
 }
 
 /** Hoe groot deze persoon is; alle assen zijn zo lang. */
@@ -116,23 +179,38 @@ export function reik(
   pz: number,
   buig: 1 | -1,
 ) {
+  naar[0] = tx;
+  naar[1] = ty;
+  naar[2] = tz;
+  naar[3] = px;
+  naar[4] = py;
+  naar[5] = pz;
+  naar[6] = l1;
+  naar[7] = l2;
+  buigNaar(boven, onder, buig);
+}
+
+function buigNaar(boven: number, onder: number, buig: 1 | -1) {
   const a = boven * BOTMAAT;
   const b = onder * BOTMAAT;
   const sx = B[a + 3]!;
   const sy = B[a + 7]!;
   const sz = B[a + 11]!;
-  let dx = tx - sx;
-  let dy = ty - sy;
-  let dz = tz - sz;
+  let dx = naar[0]! - sx;
+  let dy = naar[1]! - sy;
+  let dz = naar[2]! - sz;
   const ver = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6;
   dx /= ver;
   dy /= ver;
   dz /= ver;
-  const k1 = l1 * maat;
-  const k2 = l2 * maat;
+  const k1 = naar[6]! * maat;
+  const k2 = naar[7]! * maat;
   const d = Math.min(Math.max(ver, Math.abs(k1 - k2) + 0.02), (k1 + k2) * 0.9995);
   const langs = (k1 * k1 - k2 * k2 + d * d) / (2 * d);
   const uit = Math.sqrt(Math.max(0, k1 * k1 - langs * langs));
+  const px = naar[3]!;
+  const py = naar[4]!;
+  const pz = naar[5]!;
   const mee = px * dx + py * dy + pz * dz;
   let ux = px - dx * mee;
   let uy = py - dy * mee;

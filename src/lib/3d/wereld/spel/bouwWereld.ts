@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import { maakToneel } from '@/lib/3d/omgeving/toneel';
 import { maakAarde } from '@/lib/3d/wereld/aarde/aarde';
-import { dichtstbij } from '@/lib/3d/wereld/plaats/landing';
+import { maakLiftzoeker } from '@/lib/3d/wereld/liftcamera';
 import { OPEN_LUCHT, type Ruimte } from '@/lib/3d/wereld/plaats/ruimte';
 import { bouwStationsplaats, type Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
 import { maakSpeler, type Spelerwereld } from '@/lib/3d/wereld/speler';
 import { maakHemel } from './hemel';
 import { maakIk } from './ik';
 import { maakKijker } from './kijker';
+import { maakKlank } from './klank';
 import { maakLigging, type Ligging } from './ligging';
 
 const ZWEEF_M = 45;
@@ -33,7 +34,7 @@ function zetNeer(canvas: HTMLCanvasElement, gegevens: Stationsgegevens, opties: 
   toneel.bediening.enabled = false;
   toneel.zetOndergronds(true);
   const station = bouwStationsplaats(gegevens);
-  const { wereld, navigatie, ruimte, landingsplekken, midden, begin } = station;
+  const { wereld, navigatie, ruimte, straat, midden, begin } = station;
   bewaar(wereld);
   const opKaart = { midden, gaten: wereld.gaten, vervangt: wereld.vervangt };
   // Verschuiven kan pas als er al gevlogen wordt; dan bestaat de ligging.
@@ -45,16 +46,22 @@ function zetNeer(canvas: HTMLCanvasElement, gegevens: Stationsgegevens, opties: 
   toneel.scene.add(anker);
   const speler = maakSpeler(begin);
   const ligging: Ligging = maakLigging({ aarde, station: opKaart, speler, anker });
-  const kijker = maakKijker(toneel, (): Ruimte => (ligging.thuis() ? ruimte : OPEN_LUCHT));
+  const zoekLift = maakLiftzoeker(navigatie);
+  const kijker = maakKijker(
+    toneel,
+    (): Ruimte => (ligging.thuis() ? ruimte : OPEN_LUCHT),
+    (ik) => (ligging.thuis() && speler.bezig() === 'lopen' ? zoekLift(ik) : null),
+  );
   kijker.kijk.hoek = begin.hoek;
   const omgeving: Spelerwereld = {
     navigatie,
-    landing: (plek) => (ligging.thuis() ? dichtstbij(landingsplekken, plek) : null),
+    landing: (plek) => (ligging.thuis() ? straat.landing(plek) : null),
     zweefhoogte: ZWEEF_M,
     liften: wereld.liften,
   };
   const hemel = maakHemel({ toneel, aarde, station, plattegrond: gegevens.plattegrond });
-  return { station, toneel, aarde, kijker, omgeving, ligging, speler, hemel, ik: bewaar(maakIk(toneel.scene)) };
+  const ik = bewaar(maakIk(toneel.scene));
+  return { station, opKaart, toneel, aarde, kijker, omgeving, ligging, speler, hemel, ik, klank: bewaar(maakKlank(station)) };
 }
 
 /** Alles wat er in de wereld staat, nog zonder tijd en bediening. Lukt het niet, dan blijft er niets achter. */

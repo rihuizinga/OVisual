@@ -61,12 +61,14 @@ test('klaarzetten dat mislukt, staat een latere poging niet in de weg', async ()
 
 test('kijkt zelf of er weer verbinding is als de telefoon niets meldt', async () => {
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-  const bereik = vi.fn().mockRejectedValueOnce(new TypeError('weg')).mockResolvedValue(new Response('ok'));
+  const bereik = vi.fn().mockRejectedValue(new TypeError('weg'));
   vi.stubGlobal('fetch', bereik);
   const haal = vi.fn().mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValue(Kaart);
   await toon(laadLater(haal));
   await act(async () => void vi.advanceTimersByTime(10_000));
   expect(haal).toHaveBeenCalledOnce();
+  bereik.mockImplementation(async () => new Response('<!doctype html><script type="module" src="/a.js"></script>'));
+  document.head.innerHTML = '<script type="module" src="/a.js"></script>';
   await act(async () => void vi.advanceTimersByTime(10_000));
   expect(await screen.findByText('De kaart')).toBeTruthy();
   vi.useRealTimers();

@@ -2,11 +2,14 @@ import { useRef, useState } from 'react';
 import { ovService } from '@/services/ov/ovService';
 import type { Halte } from '@/services/ov/types';
 
-type Status = 'dicht' | 'klaar' | 'fout';
+export type Zoekstatus = 'dicht' | 'bezig' | 'klaar' | 'fout';
+
+/** Zo snel is het antwoord meestal al; eerder melden geeft alleen geflikker. */
+const GEDULD_MS = 800;
 
 export function useHalteSuggesties() {
   const [haltes, setHaltes] = useState<Halte[]>([]);
-  const [status, setStatus] = useState<Status>('dicht');
+  const [status, setStatus] = useState<Zoekstatus>('dicht');
   const laatsteVraag = useRef(0);
 
   function sluit() {
@@ -21,6 +24,7 @@ export function useHalteSuggesties() {
     }
     // Een traag antwoord op een oudere zoektekst mag een nieuwer niet overschrijven.
     const vraag = ++laatsteVraag.current;
+    const klok = setTimeout(() => vraag === laatsteVraag.current && setStatus('bezig'), GEDULD_MS);
     try {
       const gevonden = await ovService.zoekHaltes(tekst);
       if (vraag !== laatsteVraag.current) return;
@@ -28,6 +32,8 @@ export function useHalteSuggesties() {
       setStatus('klaar');
     } catch {
       if (vraag === laatsteVraag.current) setStatus('fout');
+    } finally {
+      clearTimeout(klok);
     }
   }
 

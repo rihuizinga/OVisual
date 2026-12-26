@@ -1,6 +1,7 @@
+import type { Computervak } from '../logica/computers.ts';
 import { type Indeling, type Plek, route } from '../logica/indeling.ts';
 import { type Figuur, figuurSvg } from '../tekening/figuur.ts';
-import { type Meetstand, vloerdingen } from '../tekening/kamer.ts';
+import { vloerdingen } from '../tekening/kamer.ts';
 import type { Hoop } from '../tekening/rommel.ts';
 import { maakLopers } from './lopen.ts';
 import { vul } from './vul.ts';
@@ -39,7 +40,7 @@ export function maakVloer(laag: SVGGElement) {
     figuren: Figuur[],
     hopen: Hoop[],
     rollen: string[],
-    computers: Meetstand,
+    computers: Computervak[],
     meteen: boolean,
   ): void {
     const gezien = new Set<string>();

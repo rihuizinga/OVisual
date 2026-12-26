@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { describe, expect, test } from 'vitest';
+import { afterAll, describe, expect, test, vi } from 'vitest';
 import type { Plaats } from '../../wereld/typen';
 import { bouwStationswereld, werkStationswereld } from '../bouwStationswereld';
 import { laad, laadKaart, type Proefcode } from './proef/laad';
@@ -12,6 +12,10 @@ interface Verwacht {
   /** Zijn alle bereikbare perrons ook zonder trap te bereiken, met liften uit de bron? */
   trapvrij?: true;
 }
+
+// Een gesloten winkel heeft geen ingang: zet de klok op een middag dat alles open is, anders zakt dit elke avond.
+vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-23T13:00:00Z') });
+afterAll(() => void vi.useRealTimers());
 
 const STATIONS: Record<Proefcode, Verwacht> = {
   UT: { trapvrij: true },

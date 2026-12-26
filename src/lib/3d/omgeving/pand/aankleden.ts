@@ -6,6 +6,7 @@ import { BEKENDE_PANDEN } from '../bijzonder';
 import { naarKaartkleuren } from './uiterlijk/kaart';
 import { leesTegel, maakVormVan, zetVormOver } from './leesTegel';
 import { maakPandrekenaar, type Pandrekenaar } from './rekenaar/rekenaar';
+import type { Tegelvorm } from './typen';
 import { wachtOpFoto } from './rekenaar/wachtOpFoto';
 
 const KAART_GEDULD_MS = 20_000;
@@ -31,6 +32,8 @@ function leesGevallen(scene: THREE.Object3D): Geval[] {
 
 interface Opzet {
   wereldNaarStation: () => THREE.Matrix4;
+  /** Hoogte van de straat; leert die zo nodig van deze tegel. */
+  straathoogte?: (tegel: Tegelvorm) => number | null;
   /** Een tegel in beeld kreeg betere kleuren; zijn vorm staat in meters rond het station. */
   bijNieuweVorm: (deel: THREE.Mesh) => void;
   rekenaar?: Pandrekenaar;
@@ -40,7 +43,7 @@ interface Opzet {
  * Kleedt elke tegel aan voordat die in beeld komt, dus niemand ziet kale gebouwen. Op de luchtfoto en de kaart wachten
  * we niet: tot die er zijn, staan er geschatte kleuren.
  */
-export function maakAankleder({ wereldNaarStation, bijNieuweVorm, rekenaar = maakPandrekenaar() }: Opzet) {
+export function maakAankleder({ wereldNaarStation, straathoogte, bijNieuweVorm, rekenaar = maakPandrekenaar() }: Opzet) {
   rekenaar.zetBuurt({ kenmerken: BEKENDE_PANDEN });
   let plek = 0;
   let wachtOpKleur = false;
@@ -50,6 +53,7 @@ export function maakAankleder({ wereldNaarStation, bijNieuweVorm, rekenaar = maa
     const { deel, kaal, opBol, ouder } = geval;
     const naarStation = wereldNaarStation().clone();
     const tegel = leesTegel({ geometry: kaal, userData: deel.userData }, new THREE.Matrix4().multiplyMatrices(naarStation, opBol));
+    if (tegel) tegel.straat = straathoogte?.(tegel) ?? undefined;
     const uit = tegel && await rekenaar.verwerk(tegel);
     if (!uit) return false;
     if (deel.geometry === kaal) deel.geometry = maakVormVan(uit);

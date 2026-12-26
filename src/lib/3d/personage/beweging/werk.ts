@@ -182,3 +182,19 @@ export function vanuitLijf(h: Stand, plek: Plaats, schaal: number, uit: Float32A
   uit[1] = (plek.y - h.y) / schaal;
   uit[2] = Math.cos(h.hoek) * dz - Math.sin(h.hoek) * dx;
 }
+
+/** Zoekt uit waar het ding zit, gezien vanuit het lijf, en laat handen en gereedschap erheen gaan. */
+export function volgWerk(
+  s: { plan: Plan; doel: Float32Array; sinds: number },
+  h: Stand & { gebaar: Gebaar; reik?: Plaats },
+  sec: number,
+  { schaal, gereedschap = 'geen' }: { schaal: number; gereedschap?: Gereedschap },
+  meteen: boolean,
+) {
+  if (reikt(h.gebaar)) {
+    if (h.reik) vanuitLijf(h, h.reik, schaal, s.doel);
+    else s.doel.set(zonderDoel(h.gebaar, gereedschap));
+  }
+  maakPlan(h.gebaar, s.sinds, gereedschap, s.doel);
+  volgPlan(s.plan, sec, meteen);
+}

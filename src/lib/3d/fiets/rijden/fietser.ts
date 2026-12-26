@@ -13,6 +13,9 @@ const STUUR_PER_S = 2.6;
 const OPSTAPPEN_S = 0.5;
 /** Aan de hand draai je een fiets bijna op de plek. */
 const LOOPUITSLAG = 1.05;
+/** Maar nooit sneller dan je te voet draait, in radialen per seconde. */
+const LOOPDRAAI = 1.7;
+const loopuitslag = (snelheid: number) => Math.min(LOOPUITSLAG, Math.atan((LOOPDRAAI * WIELBASIS_M) / Math.max(0.01, Math.abs(snelheid))));
 
 export type Fietsmodus = 'rijden' | 'aan de hand';
 
@@ -97,7 +100,7 @@ function ververs(nu: Toestand, rijdt: boolean, situatie: Rijsituatie, { stuurtZe
   const { sec, stuur } = situatie;
   const vorige = nu.snelheid;
   nu.snelheid = nieuweSnelheid(vorige, rijdt, situatie);
-  const uiterst = rijdt ? grootsteUitslag(nu.snelheid) : LOOPUITSLAG;
+  const uiterst = rijdt ? grootsteUitslag(nu.snelheid) : loopuitslag(nu.snelheid);
   const wens = stuur.opzij * uiterst;
   const hulp = nu.snelheid > 0.3 && !(stuurtZelf && Math.abs(stuur.opzij) > ZELF);
   const gewenst = hulp ? meesturen(nu.pose, nu.snelheid, wens, uiterst, rijdbaar) : wens;

@@ -1,3 +1,4 @@
+import { kortsteDraai } from '@/lib/rekenen/getal';
 import type { Stuur } from './bediening';
 import type { Spelerwereld } from './speler';
 import type { Stand } from './typen';
@@ -12,7 +13,7 @@ const LANDEN_M = 70;
 
 /** Draait vloeiend mee, langs de kortste kant. */
 export function draaiNaar(van: number, naar: number, sec: number): number {
-  return van + Math.atan2(Math.sin(naar - van), Math.cos(naar - van)) * (1 - Math.exp(-sec * DRAAI_PER_S));
+  return van + kortsteDraai(naar - van) * (1 - Math.exp(-sec * DRAAI_PER_S));
 }
 
 interface Vlucht {

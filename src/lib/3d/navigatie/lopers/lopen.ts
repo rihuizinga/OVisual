@@ -1,3 +1,4 @@
+import { klem, kortsteDraai } from '@/lib/rekenen/getal';
 import type { Navigatie, Plaats } from '../../wereld/typen';
 import { isTrap, MAX_STAP_M } from '../staan';
 import type { Drukte } from './drukte';
@@ -48,8 +49,7 @@ function ontwijk(loper: Loper, wx: number, wz: number, drukte: Drukte): [vx: num
 }
 
 export function draaiNaar(hoek: number, doel: number, hoogstens: number): number {
-  const verschil = Math.atan2(Math.sin(doel - hoek), Math.cos(doel - hoek));
-  return hoek + Math.max(-hoogstens, Math.min(hoogstens, verschil));
+  return hoek + klem(kortsteDraai(doel - hoek), -hoogstens, hoogstens);
 }
 
 const opTrap = (navigatie: Navigatie, plek: Plaats): boolean => {

@@ -1,3 +1,4 @@
+import { vloeiend } from '@/lib/rekenen/getal';
 import type { Etappe, Stopmoment } from '@/services/ov/types';
 
 export interface RitStop {
@@ -18,8 +19,6 @@ const STILSTAND_S = 40;
 export function stopsVanEtappe({ vertrek, tussenstops, aankomst }: Etappe): Stopmoment[] {
   return [vertrek, ...tussenstops, aankomst];
 }
-
-const vloeiend = (t: number) => t * t * (3 - 2 * t);
 
 /** Plek volgens de dienstregeling, met optrekken en remmen tussen twee stops. */
 export function volgensDienstregeling(stops: readonly RitStop[], nu: number): number {

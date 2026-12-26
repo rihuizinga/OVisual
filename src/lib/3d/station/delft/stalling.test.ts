@@ -1,0 +1,61 @@
+import * as THREE from 'three';
+import { afterAll, beforeAll, expect, test, vi } from 'vitest';
+import type { Plattegrond } from '@/services/ov/types';
+import { maakNavigatie } from '../../navigatie';
+import type { maakMaterialen } from '../../spoor/materialen';
+import { ligtIn } from '../../spoor/wereld';
+import { bouwStationswereld } from '../bouwStationswereld';
+import type { UitgewerktStation } from '../typen';
+import kaart from './testkaart.json';
+
+const spoorstof = new Proxy({}, { get: () => new THREE.MeshStandardMaterial() }) as ReturnType<typeof maakMaterialen>;
+let station: UitgewerktStation;
+
+beforeAll(() => {
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  station = bouwStationswereld(kaart as unknown as Plattegrond, 'DT', { spoorstof })!;
+});
+afterAll(() => {
+  station.opruimen();
+  vi.restoreAllMocks();
+});
+
+const plek = (id: string) => station.plekken.find((deze) => deze.id === id)!;
+
+test('van een ingang en van beide perrons loop je over de helling naar de straat', () => {
+  const navigatie = maakNavigatie(station);
+  const straat = plek('stalling-boven');
+  expect(straat.y).toBe(0);
+  const begin = [station.plekken.find(({ soort }) => soort === 'ingang')!, ...station.plekken.filter(({ soort }) => soort === 'wachtplek')];
+  for (const van of [begin[0]!, ...['perron-1-2', 'perron-3-4'].map((id) => begin.find(({ vloer }) => vloer === id)!)]) {
+    const route = navigatie.route(van, straat);
+    expect(route, van.id).not.toBeNull();
+    expect(route!.some((punt) => navigatie.vloerBij(punt)?.id === 'stallinghelling')).toBe(true);
+  }
+});
+
+test('stap voor stap naar beneden, zonder sprong en niet harder dan een op vier', () => {
+  const navigatie = maakNavigatie(station);
+  const [boven, onder] = [plek('stalling-boven'), plek('stalling-onder')];
+  const ver = Math.hypot(onder.x - boven.x, onder.z - boven.z);
+  let hier = { x: boven.x, y: boven.y, z: boven.z };
+  const stap = 0.1;
+  for (let weg = 0; weg < ver - 0.2; weg += stap) {
+    const na = navigatie.stap(hier, ((onder.x - boven.x) / ver) * stap, ((onder.z - boven.z) / ver) * stap);
+    expect(Math.abs(na.y - hier.y)).toBeLessThan(stap / 4);
+    hier = na;
+  }
+  expect(hier.y).toBeCloseTo(onder.y, 2);
+});
+
+test('de straat is open waar je anders je hoofd stoot, en nergens anders', () => {
+  const helling = station.vloeren.find(({ id }) => id === 'stallinghelling')!;
+  const [boven, onder] = [plek('stalling-boven'), plek('stalling-onder')];
+  for (let deel = 0.02; deel < 1; deel += 0.02) {
+    const [x, z] = [onder.x + (boven.x - onder.x) * deel, onder.z + (boven.z - onder.z) * deel];
+    const open = station.gaten.some((gat) => ligtIn([x, z], gat));
+    // De onderkant van de straat ligt op 0,7 meter diep.
+    if (!open && ligtIn([x, z], helling.vlak)) expect(-0.7 - helling.hoogte(x, z)).toBeGreaterThan(2.2);
+  }
+  expect(station.gaten).toHaveLength(2);
+});

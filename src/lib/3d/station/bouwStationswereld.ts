@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { GeplaatsteStalling } from '../fiets';
 import { maakDweilplekken } from './basis/dweilplekken';
 import type { Plattegrond, Voorziening } from '@/services/ov/types';
 import type { Materialen } from '../spoor/materialen';
@@ -63,6 +64,7 @@ export function bouwStationswereld(
     winkels: plaats.winkels,
     bedienbaar: plaats.bedienbaar,
     bakken: plaats.bakken,
+    stalling: deel.stalling,
     vloerplekken: maakDweilplekken(stelsel, plaats.vloeren, plaats.hindernissen),
     bijGebeurtenis(luister) {
       plaats.luisteraars.add(luister);
@@ -85,10 +87,7 @@ export function bouwStationswereld(
       for (const beweger of plaats.bewegers) if (beweger.altijd || lagen[beweger.laag].visible) beweger.ververs(sec, hier);
     },
     beweegt: () => plaats.bewegers.length > 0,
-    opruimen() {
-      groep.removeFromParent();
-      ruimAllesOp(groep);
-    },
+    opruimen: () => ruimAllesOp(groep, deel.stalling),
   };
 }
 
@@ -111,7 +110,9 @@ function maakZicht(lagen: Lagen, zicht: { v: number; u: number; straal: number }
 }
 
 /** Geeft vormen, texturen en materialen vrij, behalve wat gedeeld wordt. */
-function ruimAllesOp(groep: THREE.Object3D) {
+function ruimAllesOp(groep: THREE.Object3D, { stalling }: GeplaatsteStalling) {
+  groep.removeFromParent();
+  stalling.opruimen();
   groep.traverse((deel) => {
     if (!(deel instanceof THREE.Mesh)) return;
     if (deel instanceof THREE.InstancedMesh || deel instanceof THREE.BatchedMesh) deel.dispose();

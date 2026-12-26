@@ -4,6 +4,8 @@ import { vloermateriaal } from '../../materiaal';
 import { Oppervlak } from '../basis/oppervlak';
 import { doos } from '../basis/vormen';
 import type { Bouwplaats } from '../basis/bouwplaats';
+import { rechthoek } from '../basis/stelsel';
+import { HELLING, HELLINGGAT } from './stalling';
 
 const STRAAT_Y = 0.03;
 /** Buitenrand eerst, daarna terug langs de gevels. */
@@ -15,6 +17,9 @@ const PLEIN: Punt[] = [
   [23.25, 13.75],
   [-16.6, 13.85],
 ];
+
+/** Het stuk van de helling naar de fietsenstalling dat onder deze tegels valt. */
+const PLEINGAT = rechthoek(HELLING.links, HELLINGGAT[0]![1], HELLING.rechts, 21.39);
 
 /** Stenen band die twee hoekpunten verbindt. */
 function balkTussen([av, au]: Punt, [bv, bu]: Punt) {
@@ -33,7 +38,7 @@ export function bouwVoorplein(plaats: Bouwplaats) {
   plaats.laag = 'boven';
   // Een strook tegels langs de twee ingangsgevels; verder naar buiten ligt de gewone grond.
   const tegels = new Oppervlak();
-  tegels.vlak(PLEIN, STRAAT_Y);
+  tegels.vlak(PLEIN, STRAAT_Y, [PLEINGAT]);
   const plein = new THREE.Mesh(tegels.bouw(), vloermateriaal('stoeptegel', { buiten: true, plek: 'uv' }));
   plein.receiveShadow = true;
   plaats.los(plein);

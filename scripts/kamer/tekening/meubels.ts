@@ -1,15 +1,17 @@
+import type { Klokstand } from '../logica/klok.ts';
 import { plaats } from './figuren.ts';
 import { reeks } from './maten.ts';
 import { GEREEDSCHAP } from './poppetje.ts';
 import { uiterlijkVan } from './rollen.ts';
 
-export const klok = (uren: number, minuten: number) => `<g class="klok">
+export const klok = ({ uren, minuten, seconden }: Omit<Klokstand, 'licht'>) => `<g class="klok" role="img" aria-label="Klok">
   <circle r="66" fill="#003082"/><circle r="56" fill="#ffffff"/>
   ${reeks(12, (i) => `<path d="M0-51 V-41" stroke="#0b1b4d" stroke-width="6" transform="rotate(${i * 30})"/>`)}
   <path class="uur" d="M0 6 V-28" stroke="#0b1b4d" stroke-width="9" stroke-linecap="round"
       transform="rotate(${uren * 30 + minuten / 2})"/>
   <path class="minuut" d="M0 8 V-42" stroke="#0b1b4d" stroke-width="6" stroke-linecap="round" transform="rotate(${minuten * 6})"/>
-  <g class="seconde"><path d="M0 12 V-34" stroke="#e4572e" stroke-width="3"/><circle cy="-34" r="6" fill="#e4572e"/></g>
+  <g class="seconde" transform="rotate(${seconden * 6})"><path d="M0 12 V-34" stroke="#e4572e" stroke-width="3"/><circle cy="-34" r="6"
+      fill="#e4572e"/></g>
   <circle r="6" fill="#0b1b4d"/></g>`;
 
 /** Mislukte tests maken lampen kapot. */

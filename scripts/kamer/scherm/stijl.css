@@ -44,6 +44,14 @@ body {
 .minuut {
   transform: rotate(var(--minuut));
 }
+.seconde {
+  transform: rotate(var(--seconde));
+}
+@media (prefers-reduced-motion: reduce) {
+  .seconde {
+    display: none;
+  }
+}
 
 @media (prefers-reduced-motion: no-preference) {
   .trein {
@@ -51,9 +59,6 @@ body {
   }
   .wolk {
     animation: drijven 90s ease-in-out infinite alternate;
-  }
-  .seconde {
-    animation: draaien 60s linear infinite;
   }
   .kat {
     animation: ademen 4s ease-in-out infinite;
@@ -115,11 +120,6 @@ body {
 @keyframes drijven {
   to {
     transform: translateX(120px);
-  }
-}
-@keyframes draaien {
-  to {
-    transform: rotate(360deg);
   }
 }
 @keyframes ademen {
@@ -239,10 +239,8 @@ em {
 }
 #moment {
   font-weight: 600;
-  font-size: 15px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 14px;
+  line-height: 1.15;
 }
 .balk button {
   min-height: 32px;

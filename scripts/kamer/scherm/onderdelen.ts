@@ -1,6 +1,7 @@
+import { geleden } from '../logica/klok.ts';
 import { klokTijd } from '../logica/status.ts';
 import { veilig } from '../tekening/maten.ts';
-import { ONBEKEND, type Probleem, type Rommelsoort } from '../typen.ts';
+import { ONBEKEND, type Probleem, type Rommelsoort, type Stand } from '../typen.ts';
 
 export { veilig };
 
@@ -12,6 +13,15 @@ export const datumKort = (tijd: string) => {
   const dag = new Date(tijd).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', timeZone: 'Europe/Amsterdam' });
   return `${dag} ${klokTijd(tijd)}`;
 };
+const dagVan = (moment: number) => new Date(moment).toLocaleDateString('nl-NL', { timeZone: 'Europe/Amsterdam' });
+
+/** Wat er onderin staat: nu, een foto van toen, of een moment waar je naar terugkijkt. */
+export function balktekst({ bron, gemaakt }: Stand, terugblik: number | undefined, nu: number): string {
+  if (terugblik !== undefined) return `Terug naar ${datumKort(new Date(terugblik).toISOString())}`;
+  if (bron === 'live') return `Nu ${klokTijd(new Date(nu).toISOString())}`;
+  const vandaag = dagVan(Date.parse(gemaakt)) === dagVan(nu);
+  return `Foto van ${vandaag ? klokTijd(gemaakt) : datumKort(gemaakt)}, ${geleden(gemaakt, nu)}`;
+}
 export const lijst = (regels: string[], leeg: string) =>
   regels.length ? `<ul>${regels.map((regel) => `<li>${regel}</li>`).join('')}</ul>` : `<p class="leeg">${leeg}</p>`;
 export const blok = (kop: string, inhoud: string) => `<section><h3>${kop}</h3>${inhoud}</section>`;

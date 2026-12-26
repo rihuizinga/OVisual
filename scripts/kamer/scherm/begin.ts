@@ -3,10 +3,11 @@ import { type Hoop } from '../tekening/rommel.ts';
 import type { Stand } from '../typen.ts';
 import { codeblok, dagboekregels } from './dagboek.ts';
 import { maakGrafiek } from './grafiek.ts';
-import { datumKort, veilig } from './onderdelen.ts';
+import { balktekst, veilig } from './onderdelen.ts';
 import { agentPaneel, bordPaneel, laatjePaneel, type Paneel, rommelPaneel } from './panelen.ts';
 import { type Beeld, maakToneel } from './toneel.ts';
 import { maakVerbinding } from './verbinding.ts';
+import { maakWandklok } from './wandklok.ts';
 
 const vind = <T extends Element>(kiezer: string) => document.querySelector<T>(kiezer)!;
 const [svg, venster, schuif, uitvoer, dagboek] = [
@@ -27,6 +28,8 @@ const isNu = () => Number(schuif.value) >= laatste();
 const echtNu = () => (stand.bron === 'live' ? Date.now() : Date.parse(stand.gemaakt));
 const moment = () => (isNu() ? echtNu() : Date.parse(stand.gebeurtenissen[Number(schuif.value)]!.tijd));
 
+const terugblik = () => (isNu() ? undefined : moment());
+
 /** Knoppen om code te bekijken; die zijn er alleen in de levende kamer. */
 const knoppen = (pad: string, agent = '') => {
   if (!verbinding?.magKijken) return '';
@@ -46,13 +49,20 @@ function wissel(nieuw: Stand): void {
 const verbinding = stand.bron === 'live' ? maakVerbinding(wissel) : undefined;
 const grafiek = maakGrafiek(vind('#grafiek'));
 
+/** De balk zegt eerlijk van wanneer de standen zijn, ook als de klok gewoon doorloopt. */
+function toonBalk(): void {
+  const tekst = balktekst(stand, terugblik(), Date.now());
+  if (uitvoer.textContent === tekst) return;
+  uitvoer.textContent = tekst;
+  schuif.setAttribute('aria-valuetext', tekst);
+}
+const klok = maakWandklok(svg, terugblik, toonBalk);
+
 function teken(): void {
   const nu = moment();
   beeld = toon(stand, nu, isNu());
-  const tijd = datumKort(new Date(nu).toISOString());
-  const kopNu = stand.bron === 'live' ? 'Nu' : 'Foto';
-  uitvoer.textContent = `${isNu() ? kopNu : 'Terug naar'} ${tijd}`;
-  schuif.setAttribute('aria-valuetext', uitvoer.textContent);
+  klok.zet();
+  toonBalk();
   dagboek.innerHTML = dagboekregels(stand.gebeurtenissen.slice(0, isNu() ? undefined : Number(schuif.value) + 1));
   grafiek(stand);
 }
@@ -69,7 +79,7 @@ function kies(doel: Element): void {
   if (!knoop) return;
   const { agent, laatje, hoop, soort } = knoop.dataset;
   const werk = beeld.standen.find(({ rol }) => rol === agent);
-  if (werk) open(agentPaneel(stand, werk, moment(), knoppen));
+  if (werk) open(agentPaneel(stand, werk, [moment(), terugblik() ?? Date.now()], knoppen));
   else if (laatje) open(laatjePaneel(stand, laatje, moment(), knoppen));
   else if (hoop) open(rommelPaneel(beeld.hopen.find(({ sleutel }: Hoop) => sleutel === hoop)?.problemen ?? [], knoppen));
   else if (soort)
@@ -132,6 +142,7 @@ addEventListener('resize', teken);
 schuif.max = String(laatste());
 schuif.value = schuif.max;
 teken();
+klok.begin();
 if (stand.bron === 'live')
   setInterval(() => {
     if (isNu()) teken();

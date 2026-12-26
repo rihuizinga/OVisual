@@ -5,11 +5,12 @@ import { zetNeer } from '../tekening/figuur.ts';
 import { bureaurollen, oordeel, openBoeken, tekenAchtergrond } from '../tekening/kamer.ts';
 import { tekenKast } from '../tekening/kast.ts';
 import { type Hoop, maakHopen } from '../tekening/rommel.ts';
-import { FILTERS, klokstand } from '../tekening/teken.ts';
+import { FILTERS } from '../tekening/teken.ts';
 import type { Probleem, Stand } from '../typen.ts';
 import { vul } from './vul.ts';
 import { maakVloer } from './vloer.ts';
 
+const STILSTAAND = { uren: 0, minuten: 0, seconden: 0 };
 const LAGEN = ['achter', 'kast', 'bord', 'vloer'] as const;
 
 export interface Beeld {
@@ -17,8 +18,6 @@ export interface Beeld {
   hopen: Hoop[];
   problemen: Probleem[];
 }
-
-const lichtVan = (uur: number) => (uur >= 8 && uur < 17 ? 'dag' : uur >= 6 && uur < 21 ? 'avond' : 'nacht');
 
 export function maakToneel(svg: SVGSVGElement) {
   svg.innerHTML = `${FILTERS}${LAGEN.map((laag) => `<g data-laag="${laag}"></g>`).join('')}`;
@@ -36,12 +35,8 @@ export function maakToneel(svg: SVGSVGElement) {
     const standen = werkstanden(stand, moment, isNu);
     const hopen = maakHopen(indeling, problemen);
     const aandacht = new Set(rollen.filter((rol) => vraagtAandacht(stand, rol, moment)));
-    const [uren, minuten] = klokstand(moment);
-    svg.dataset.licht = lichtVan(uren);
-    // De wijzers draaien via de stijl; de tekening zelf blijft gelijk zolang de rommel gelijk blijft.
-    vul(lagen.achter!, tekenAchtergrond(indeling, problemen, 0, 0));
-    svg.style.setProperty('--uur', `${uren * 30 + minuten / 2}deg`);
-    svg.style.setProperty('--minuut', `${minuten * 6}deg`);
+    // De wijzers draaien via de stijl (zie wandklok); de tekening zelf blijft gelijk zolang de rommel gelijk blijft.
+    vul(lagen.achter!, tekenAchtergrond(indeling, problemen, STILSTAAND));
     vul(
       lagen.kast!,
       tekenKast(indeling, { laatjes: stand.laatjes, rommel: problemen, open: openBoeken(stand, moment), letter: indeling.letter.groot }),

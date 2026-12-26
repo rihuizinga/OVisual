@@ -1,3 +1,4 @@
+import { klokstand } from '../logica/klok.ts';
 import { type Indeling, maakIndeling } from '../logica/indeling.ts';
 import { rommelOp, vraagtAandacht, werkstanden } from '../logica/status.ts';
 import type { Stand } from '../typen.ts';
@@ -8,13 +9,6 @@ import { tekenKast } from './kast.ts';
 import { maakHopen } from './rommel.ts';
 
 export const FILTERS = '<defs><filter id="grijs"><feColorMatrix type="saturate" values="0.15"/></filter></defs>';
-
-/** Uren en minuten in Nederland. */
-export function klokstand(moment: number): [number, number] {
-  const tijd = new Date(moment).toLocaleTimeString('nl-NL', { timeZone: 'Europe/Amsterdam', hourCycle: 'h23' });
-  const [uren, minuten] = tijd.split(':').map(Number);
-  return [uren!, minuten!];
-}
 
 /** De hele kamer als stilstaande tekening, met dezelfde onderdelen als de levende kamer. */
 export function tekenKamer(stand: Stand, vorm: Indeling['vorm'] = 'staand'): string {
@@ -34,7 +28,7 @@ export function tekenKamer(stand: Stand, vorm: Indeling['vorm'] = 'staand'): str
   ].sort((a, b) => a.plek.y - b.plek.y);
   const maat = `viewBox="0 0 ${indeling.breedte} ${indeling.hoogte}" width="${indeling.breedte}" height="${indeling.hoogte}"`;
   return `<svg xmlns="http://www.w3.org/2000/svg" ${maat} font-family="Inter, system-ui, sans-serif" fill="#0b1b4d">${FILTERS}
-    ${tekenAchtergrond(indeling, problemen, ...klokstand(moment))}
+    ${tekenAchtergrond(indeling, problemen, klokstand(moment))}
     ${tekenKast(indeling, { laatjes: stand.laatjes, rommel: problemen, open: openBoeken(stand, moment), letter: indeling.letter.groot })}
     ${tekenBord(indeling, standen, oordeel(problemen))}
     ${dingen.map(({ plek, svg }) => `<g transform="translate(${plek.x.toFixed(1)} ${plek.y.toFixed(1)})">${svg}</g>`).join('')}</svg>`;

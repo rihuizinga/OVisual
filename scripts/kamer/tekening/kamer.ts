@@ -1,3 +1,4 @@
+import type { Klokstand } from '../logica/klok.ts';
 import type { Indeling, Plek } from '../logica/indeling.ts';
 import { ONBEKEND, type Probleem, type Stand } from '../typen.ts';
 import { kat, plaats, plant } from './figuren.ts';
@@ -68,11 +69,11 @@ const knop = (aan: boolean, soort: string, label: string) =>
   aan ? `data-soort="${soort}" role="button" tabindex="0" aria-label="${label}"` : '';
 
 /** Alles wat stilstaat. Lampen gaan stuk van mislukte tests; de deur blokkeert als twee agents hetzelfde bestand bewerken. */
-export function tekenAchtergrond(indeling: Indeling, problemen: Probleem[], uren: number, minuten: number): string {
+export function tekenAchtergrond(indeling: Indeling, problemen: Probleem[], tijd: Omit<Klokstand, 'licht'>): string {
   const kapot = problemen.filter(({ soort }) => soort === 'toets').length;
   const botsing = problemen.some(({ soort }) => soort === 'botsing');
   const lampen = LAMPEN.map(([deel, kleur], i) => plaats(hanglamp(kleur, 40 + (i % 2) * 34, i < kapot), indeling.breedte * deel, 0));
-  return `${tekenUitzicht(indeling)}${tekenRuimte(indeling)}${plaats(klok(uren, minuten), indeling.klok.x, indeling.klok.y)}
+  return `${tekenUitzicht(indeling)}${tekenRuimte(indeling)}${plaats(klok(tijd), indeling.klok.x, indeling.klok.y)}
     <g ${knop(botsing, 'botsing', 'De deur zit dicht: agents werken in hetzelfde bestand')}>
       ${plaats(deur(botsing), indeling.deur.x, indeling.deur.y)}</g>
     <g ${knop(kapot > 0, 'toets', `Kapotte lampen: ${kapot} mislukte tests`)}>${lampen.join('')}</g>`;

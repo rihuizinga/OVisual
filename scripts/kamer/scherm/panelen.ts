@@ -48,7 +48,7 @@ function werkblokken(taak: Taak, eigen: Gebeurtenis[], moment: number, knoppen: 
   );
 }
 
-export function agentPaneel(stand: Stand, werk: Werkstand, moment: number, knoppen: Knoppen): Paneel {
+export function agentPaneel(stand: Stand, werk: Werkstand, [moment, gelezen]: [number, number], knoppen: Knoppen): Paneel {
   const { taak, rol } = werk;
   const eigen = stand.gebeurtenissen.filter(({ agent, tijd }) => agent === taak.id && Date.parse(tijd) <= moment);
   const rommel = rommelOp(stand, moment);
@@ -69,7 +69,7 @@ export function agentPaneel(stand: Stand, werk: Werkstand, moment: number, knopp
   return {
     kop: naambord(rol),
     inhoud: `<p class="taak"><i style="background:${uiterlijkVan(rol).kleur}"></i>${veilig(uiterlijkVan(rol).vak)}</p>
-      ${vertelling(stand, rol, moment)}
+      ${vertelling(stand, rol, moment, gelezen)}
       <details class="techniek"><summary>Voor ontwikkelaars</summary>${feiten(kern)}${werkblokken(taak, eigen, moment, knoppen)}
       ${blok('Controles', lijst(toetsregels(stand, taak, moment), 'Nog geen controle gezien.'))}
       ${blok('Rommel in het eigen werk', rommellijst)}

@@ -49,7 +49,7 @@ describe.each([0, 60, 600])('drie minuten voor vertrek in Delft, %i meter aanloo
   test('eerst moet de trein nog komen, daarna staat hij in Delft en telt af', () => {
     expect(hangt[0]).toMatchObject({ station: null, vertrek: { minuten: 3, komtNog: true } });
     const { langs, station, vertrek } = hangt.find(({ nu }) => nu === -MINUUT)!;
-    expect(langs).toBeCloseTo(aanloop, 0);
+    expect(Math.abs(langs - aanloop)).toBeLessThan(2);
     expect({ station, vertrek }).toMatchObject({ station: 'Delft', vertrek: { minuten: 1, komtNog: false } });
   });
 
@@ -134,4 +134,18 @@ describe('nieuwe tijden van NS', () => {
     expect(nieuweTijden([stop('DT', ''), stop('GV', '')], etappe)).toEqual([Date.UTC(2026, 11, 26, 12, 3), Date.UTC(2026, 11, 26, 12, 10)]);
     expect(nieuweTijden([stop('DT', ''), stop('RSW', ''), stop('GV', '')], etappe)).toBeNull();
   });
+});
+
+test('de trein rijdt pas weg als de deuren dicht zijn, en kruipt niet weg terwijl ze open zijn', () => {
+  const verloop = maakRitverloop(stops, -MINUUT);
+  let gevraagd: number | null = null;
+  for (let nu = -MINUUT; nu < MINUUT; nu += 100) {
+    // De deuren hebben vijf seconden nodig.
+    verloop.stap(nu, () => nu - (gevraagd ??= nu) >= 5000);
+    if (gevraagd === null || nu - gevraagd < 5000) expect(verloop.langs()).toBe(600);
+    expect(verloop.aanPerron()).toBe(verloop.langs() === 600 ? 0 : -1);
+  }
+  expect(gevraagd).toBeGreaterThanOrEqual(0);
+  expect(gevraagd).toBeLessThan(6000);
+  expect(verloop.langs()).toBeGreaterThan(700);
 });

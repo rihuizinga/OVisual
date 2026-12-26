@@ -8,6 +8,10 @@ const MAX_STAP_S = 3;
 const LIVE_BINNEN_M = 1000;
 /** Zo ver voor het beginstation is een gemeten trein er echt nog niet; dichterbij kan het meetfout zijn. */
 const KOMT_NOG_M = 600;
+/** Zo dichtbij staat de trein echt op zijn stopplek, en kunnen de deuren open. */
+const BIJ_STOPPLEK_M = 3;
+/** Zou de trein al zo ver weg zijn, dan moet hij vertrekken. */
+const WIL_WEG_M = 4;
 
 export interface Ritmelding extends Ritinfo {
   /** Rijdt de trein op zijn gemeten positie, of volgens de dienstregeling? */
@@ -21,6 +25,9 @@ export function maakRitverloop(beginstops: RitStop[], begin: number) {
   let vorig = begin;
   let begonnen = false;
   let stand = volgendeStand(null, stops, null, begin, 0);
+  /** Waar een trein die aan een perron stilstaat zou zijn als hij meteen wegreed; zo merken we dat hij weg moet. */
+  let schaduw: typeof stand | null = null;
+  let vertrekt = false;
   const volgende = (vanaf: typeof stand | null, nu: number, dt: number) =>
     volgendeStand(vanaf, stops, metingen.laatste, nu, dt, metingen.vertraging);
 
@@ -33,13 +40,27 @@ export function maakRitverloop(beginstops: RitStop[], begin: number) {
     return langs >= 0 && Math.abs(langs - stand.langs) < LIVE_BINNEN_M;
   }
 
+  const bijStop = () => stops.findIndex(({ langs }) => Math.abs(langs - stand.langs) < BIJ_STOPPLEK_M);
+  const aanPerron = () => (stand.snelheid < 0.1 && !vertrekt ? bijStop() : -1);
+
   return {
     langs: () => stand.langs,
-    stap(nu: number) {
+    /** Nummer van de stop waar de trein nu stilstaat; -1 onderweg. */
+    aanPerron,
+    /** `magWeg` zegt of de deuren dicht zijn. We vragen het pas als de trein weg wil. */
+    stap(nu: number, magWeg: () => boolean = () => true) {
       begonnen = true;
       const dt = (nu - vorig) / 1000;
       vorig = nu;
-      const nieuw = volgende(dt > MAX_STAP_S ? null : stand, nu, dt);
+      const pauze = dt > MAX_STAP_S;
+      if (!pauze && aanPerron() >= 0) {
+        schaduw = volgende(schaduw ?? stand, nu, dt);
+        if (schaduw.langs - stand.langs < WIL_WEG_M || !magWeg()) return void (stand = { langs: stand.langs, snelheid: 0 });
+        vertrekt = true;
+      }
+      schaduw = null;
+      if (bijStop() < 0) vertrekt = false;
+      const nieuw = volgende(pauze ? null : stand, nu, dt);
       // Ook na een pauze rijdt de trein nooit terug.
       stand = nieuw.langs < stand.langs ? { langs: stand.langs, snelheid: 0 } : nieuw;
     },

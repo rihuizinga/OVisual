@@ -13,3 +13,5 @@ De pagina tekent alleen als er iets verandert; verander je zelf een stand, roep 
 
 `node vertrek.cjs <uitmap> <vast|nadert|geen> [seconden tot vertrek] [seconden kijken]` speelt in het echte scherm van Meerijden
 een vertrek uit Delft na, met nagemaakte posities, en schrijft op wat het paneel zegt.
+
+`node deuren.cjs <type> <uitmap> UT:7,HT:3,EHV:1` maakt foto's van een tussenstop: aankomen, deuren open, deuren dicht en wegrijden.

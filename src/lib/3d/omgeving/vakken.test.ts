@@ -13,9 +13,15 @@ function maakTegel(plekken: readonly (readonly [number, number])[]) {
 const VERSPREID = [[0, 0], [2, 2], [200, 0], [0, 200], [200, 200]] as const;
 const vakkenVan = (tegel: THREE.Mesh) => tegel.children as THREE.Mesh[];
 
+test('een lichte tegel blijft heel, want elk vak kost een tekenopdracht', () => {
+  const tegel = maakTegel(VERSPREID);
+  expect(verdeelInVakken(tegel.geometry)).toHaveLength(1);
+  expect(verdeelInVakken(tegel.geometry, 1).length).toBeGreaterThan(1);
+});
+
 test('elke driehoek zit in precies één vak, binnen de grens van dat vak', () => {
   const tegel = maakTegel(VERSPREID);
-  const vakken = verdeelInVakken(tegel.geometry);
+  const vakken = verdeelInVakken(tegel.geometry, 1);
   expect(vakken.length).toBeGreaterThan(3);
   expect(vakken.flatMap(({ hoeken }) => hoeken).sort((a, b) => a - b)).toEqual(Array.from({ length: 15 }, (_, i) => i));
   knipInVakken(tegel);

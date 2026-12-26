@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Plaats } from '../../wereld/typen';
 import { BOOM_M, bouwBoom, bouwPlatteBoom, bouwVerreBoom } from './boom';
-import { maakKroonbeeld } from './kroonbeeld';
+import { maakKroonbeeld, SCHORS_DEEL } from './kroonbeeld';
 import type { Ding } from './plaats';
 import { bladIn } from './seizoen';
 
@@ -19,11 +19,15 @@ function maakMateriaal(maand: number): THREE.MeshStandardMaterial {
   const materiaal = new THREE.MeshStandardMaterial({
     map: maakKroonbeeld(bladIn(maand)), alphaTest: 0.4, roughness: 0.95, side: THREE.DoubleSide,
   });
+  // Een vel dat je bijna van opzij ziet, wordt een streep in de lucht; dan liever niets.
   // De normalen staan al goed voor een ronde kroon; omdraaien aan de achterkant maakt de helft van de vellen zwart.
   materiaal.onBeforeCompile = (vorm) => {
-    vorm.fragmentShader = vorm.fragmentShader.replace(
-      '#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;',
-    );
+    vorm.fragmentShader = vorm.fragmentShader
+      .replace('#include <alphatest_fragment>', `
+        vec3 vel = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
+        if (vMapUv.x > ${SCHORS_DEEL} && abs(dot(vel, normalize(vViewPosition))) < 0.2) discard;
+        #include <alphatest_fragment>`)
+      .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
   };
   return materiaal;
 }

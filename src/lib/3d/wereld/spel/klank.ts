@@ -9,6 +9,7 @@ import { leesPersonage } from '@/lib/3d/personage/opslag';
 import { maakHalteomroep } from '@/lib/3d/wereld/klank/omroep';
 import { maakMensenklank } from '@/lib/3d/wereld/klank/mensen';
 import { maakSpoorEnWater } from '@/lib/3d/wereld/klank/spoorEnWater';
+import { zetMarktklank } from '@/lib/3d/wereld/klank/markt';
 import { maakStraatklank } from '@/lib/3d/wereld/klank/straat';
 import { maakTreinklank } from '@/lib/3d/wereld/klank/treinen';
 import { maakWeerklank } from '@/lib/3d/wereld/klank/weer';
@@ -97,6 +98,7 @@ export function maakKlank(
   const loop = verbindWereld(geluid, () => hier);
   const momenten = maakMomenten(geluid, () => hier);
   const ruimteBij = maakRuimtezoeker(wereld.vervangt.length > 0, binnen, mijn);
+  const stopMarkt = zetMarktklank(geluid, midden);
   let ruimte: Ruimte = 'buiten';
   const treinen = maakTreinklank({
     geluid, bediening: loop.trein, ik: () => hier, ruimte: () => ruimte, inTunnel: wereld.basis < 0, mijn,
@@ -142,6 +144,7 @@ export function maakKlank(
       geluid.ververs(sec, ik, kijkhoek);
     },
     opruimen() {
+      stopMarkt();
       momenten.opruimen();
       treinen.opruimen();
       loop.opruimen();

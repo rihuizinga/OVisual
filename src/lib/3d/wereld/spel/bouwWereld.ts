@@ -126,7 +126,7 @@ function zetNeer(
     liften: wereld.liften,
   };
   const ik = bewaar(maakIk(toneel.scene));
-  const klank = bewaar(maakKlank(station, () => halte.binnen()));
+  const klank = bewaar(maakKlank(station, () => halte.mijn()));
   const afval = maakAfval();
   const halte: Halte = bewaar(zetHalte(station, gegevens, klank, afval, { bijBericht, haalTrein, loop }));
   anker.add(halte.groep);

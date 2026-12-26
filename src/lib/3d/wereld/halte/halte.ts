@@ -94,6 +94,8 @@ export function maakHalte(opzet: Opzet & { bijBericht: (tekst: string) => void }
     /** De conducteurs op het perron, om niet doorheen te lopen. */
     mensen: () => conducteurs.map((houding) => ({ houding })),
     binnen: () => treinen.mijn() !== null,
+    /** De trein waar je in bent; null op het perron. */
+    mijn: treinen.mijn,
     dicht: (x: number, y: number, z: number): boolean =>
       treinen.ruimte.dicht(x, y, z) || naast.some(({ trein }) => inTrein(trein, { x, y, z }) !== null),
     ververs(sec: number, nu: number, ik: Plaats, oog: Plaats) {

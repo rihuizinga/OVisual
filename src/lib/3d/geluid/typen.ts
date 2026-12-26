@@ -55,6 +55,8 @@ export interface Treinbron {
   staart: () => Plaats;
   /** Echte snelheid in meters per seconde. */
   snelheid: () => number;
+  /** Hoeveel er bij jou aankomt, van 0 tot 1: op straat hoor je een trein in de tunnel bijna niet. */
+  doorlaat?: () => number;
 }
 
 /** Een mens in de wereld. Hieruit komen stappen, een koffer en geroezemoes, zolang die dichtbij genoeg is. */

@@ -4,12 +4,10 @@ import type { Houding, Plaats } from '../../wereld/typen';
 import { vertrekstand } from '../../wereld/vertrek';
 import type { Aanwezige } from '../bediening/bediening';
 import type { Treinwereld } from '../treinwereld';
+import { inTrein } from './binnen';
 import { maakConducteur } from './conducteur';
 import type { Dienststand, maakHaltedienst } from './haltedienst';
-import type { Komend } from './kiesTreinen';
 
-/** Zo hoog kun je in een trein staan, vanaf het spoor. */
-const [VLOER_M, DAK_M, HALF_BREED_M] = [0.2, 4.6, 1.4];
 /** Verder weg wacht hij onzichtbaar tot hij aan de beurt is. */
 const IN_BEELD_M = 520;
 const FAMILIES: readonly Treinfamilie[] = ['sng', 'slt', 'flirt', 'icng', 'icm', 'virm', 'ddz'];
@@ -44,25 +42,18 @@ export interface Baanplek {
   stop: number;
 }
 
-interface Opzet {
-  komend: Komend;
+interface Opzet extends Pick<Haltetrein, 'rit' | 'spoor' | 'naam'> {
   /** Type zoals NS het noemt, voor het geluid. */
   type: string;
   trein: Treinwereld;
   baan: Baanplek;
   dienst: ReturnType<typeof maakHaltedienst>;
   /** Mag de trein vertrekken met de speler erin? */
-  magMee: boolean;
+  magMee: () => boolean;
 }
 
-/** Plek in de trein, of null voor wie erbuiten is. */
-export function inTrein({ lengte, naarTrein }: Treinwereld, plek: Plaats) {
-  const lokaal = naarTrein(plek);
-  const { langs, opzij, hoogte } = lokaal;
-  return langs > 0 && langs < lengte && Math.abs(opzij) < HALF_BREED_M && hoogte > VLOER_M && hoogte < DAK_M ? lokaal : null;
-}
-
-const familieVan = (type: string) => FAMILIES.find((familie) => type.toLowerCase().includes(familie)) ?? 'onbekend';
+/** Het type zoals het geluid het kent. */
+export const familieVan = (type: string) => FAMILIES.find((familie) => type.toLowerCase().includes(familie)) ?? 'onbekend';
 
 /** Verschuift de trein en rekent uit waar iedereen die binnen is nu staat. */
 function maakRijder(trein: Treinwereld, baan: Baanplek) {
@@ -81,14 +72,13 @@ function maakRijder(trein: Treinwereld, baan: Baanplek) {
 }
 
 /** Eén trein aan het perron: rijdt binnen, laat mensen in en uit, en neemt wie binnen is mee als hij vertrekt. */
-export function maakHaltetrein({ komend, type, trein, baan, dienst, magMee }: Opzet) {
-  const { rit, naam, bestemming } = komend.vertrek;
+export function maakHaltetrein({ rit, spoor, naam, type, trein, baan, dienst, magMee }: Opzet) {
   const rijd = maakRijder(trein, baan);
   const eind = (langs: number) => () => trein.naarWereld({ langs, opzij: 0, hoogte: 1.5 });
   let conducteur = maakConducteur();
   let snelheid = 0;
   const stand: Haltetrein = {
-    rit, spoor: komend.spoor, naam: `${naam} naar ${bestemming}`, trein, fase: 'komt', langs: 0, nog: Infinity,
+    rit, spoor, naam, trein, fase: 'komt', langs: 0, nog: Infinity,
     instappen: false, ikBinnen: false, conducteur: null,
     familie: familieVan(type), kop: eind(0), staart: eind(trein.lengte), snelheid: () => snelheid,
   };
@@ -101,12 +91,13 @@ export function maakHaltetrein({ komend, type, trein, baan, dienst, magMee }: Op
 
   return {
     stand,
+    /** Legt de trein alvast neer op zijn plek van nu, voordat hij in beeld komt. */
+    leg: (nu: number) => void rijd(dienst.stap(nu, 0, true).langs, []),
     stap(sec: number, nu: number, verwacht: number, ik: Plaats, mensen: readonly Aanwezige[]): Meerijder[] {
       const { langs: was, fase: vorige } = stand;
-      Object.assign(stand, dienst.stap(nu, verwacht, trein.deuren.dicht, stand.ikBinnen && !magMee));
+      Object.assign(stand, dienst.stap(nu, verwacht, trein.deuren.dicht, stand.ikBinnen && !magMee()));
       const { fase, langs, nog } = stand;
       snelheid = fase === 'staat' || fase !== vorige || sec <= 0 ? 0 : (langs - was) / sec;
-      trein.groep.visible = langs > -IN_BEELD_M;
       const mee = rijd(langs, fase === 'staat' ? [] : [{ wie: null, plek: ik }, ...mensen.map((plek) => ({ wie: plek.wie, plek }))]);
       if (fase === 'staat') trein.volgVertrek(nog, [ik, ...mensen]);
       volgConducteur(sec);
@@ -115,6 +106,7 @@ export function maakHaltetrein({ komend, type, trein, baan, dienst, magMee }: Op
       const verplaatst = new Map(mee.map(({ wie, plaats }) => [wie, plaats]));
       const hier = verplaatst.get(null) ?? ik;
       stand.ikBinnen = inTrein(trein, hier) !== null;
+      trein.groep.visible = stand.ikBinnen || langs > -IN_BEELD_M;
       trein.ververs(sec, hier, mensen.map((mens) => ({ ...mens, ...verplaatst.get(mens.wie) })));
       return mee;
     },

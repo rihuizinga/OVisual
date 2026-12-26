@@ -9,7 +9,7 @@ import type { GeladenTrein } from './bouwTrein';
 import { maakDetail } from './dichtbij';
 import type { Deurdienst } from './deurdienst';
 import { kiesConducteursdeur, maakDeuren, type Conducteursdeur, type Deurstaat } from './deurplekken';
-import { maakLoopdeel, TREINSTELSEL, wereldstelsel, type Loopdeel } from './loopvlakken';
+import { maakLoopdeel, TREINSTELSEL, wereldstelsel, type Loopdeel, type Stelsel } from './loopvlakken';
 import { bouwDelen } from './vorm/bouwDelen';
 import { MAX_DEUREN } from './vorm/shaders';
 import { Spoorbocht, type TreinPlek } from './vorm/spoorbocht';
@@ -40,6 +40,15 @@ export interface Treinwereld extends Werelddeel, Loopdeel {
   rijdt: () => boolean;
   /** Zet de trein ergens op de baan; elk beeld aan te roepen. `neus` is de voorkant, de trein staat daarachter. */
   zetOp: (plekOp: (langs: number) => PadPlek, neus: number) => void;
+  /**
+   * Als `zetOp`, maar voor een trein die op zijn plek blijft terwijl de wereld eronderdoor schuift: hij rijdt dan altijd.
+   * `plekOp` loopt van de neus naar achter.
+   */
+  zetOnderweg: (plekOp: (langs: number) => PadPlek) => void;
+  /** Hoogte van de verdieping; verandert als de trein een ander station in rijdt. */
+  zetBasis: (basis: number) => void;
+  /** Vloeren, hindernissen en stoelen in eigen maten, bijvoorbeeld recht. */
+  loopdeelIn: (stelsel: Stelsel) => Loopdeel;
   /** Zet de trein stil op de stopplek van een spoor, met de neus naar het doel. */
   parkeer: (pad: Spoorpad, doel: Punt | null) => { plekOp: (langs: number) => PadPlek; midden: number };
   /** Welke kant hij op rijdt: 1 is met de neus voorop. Volgt uit `zetOp`; hiermee wissel je de lampen alvast bij het keren. */
@@ -74,7 +83,8 @@ export interface Treinwereld extends Werelddeel, Loopdeel {
 }
 
 /** Bouwt alle onderdelen en houdt ze samen op hun plek langs het spoor. */
-function maakLichaam(trein: GeladenTrein, naam: string, basis: number) {
+function maakLichaam(trein: GeladenTrein, naam: string, begin: number) {
+  let basis = begin;
   const { lengte } = trein;
   const bocht = new Spoorbocht(lengte);
   const buiging = {
@@ -102,6 +112,7 @@ function maakLichaam(trein: GeladenTrein, naam: string, basis: number) {
     deurbeeld: { deuren: buiging.deuren, lampen: delen.deurlampen, perron: buiging.perronkant },
     richting: buiging.richting,
     detail: maakDetail(bocht, lengte, [delen.klein, delen.schermen], stoelen.verdeel),
+    zetBasis: (nieuw: number) => void (basis = nieuw),
     /** `plekOp` loopt van de neus naar achter. */
     leg(plekOp: (langs: number) => PadPlek) {
       bocht.leg(plekOp, basis + SPOOR_Y);
@@ -143,6 +154,11 @@ function maakLigging({ bocht, leg, richting }: ReturnType<typeof maakLichaam>, l
         const plek = plekOp(neus - langs);
         return { ...plek, dx: -plek.dx, dz: -plek.dz };
       });
+    },
+    zetOnderweg(plekOp: (langs: number) => PadPlek) {
+      legNeer(plekOp);
+      rijdt = true;
+      richting.value = 1;
     },
     parkeer(pad: Spoorpad, doel: Punt | null) {
       const { plekOp, midden } = stopplek(pad, doel, lengte);
@@ -188,7 +204,7 @@ export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, n
   );
   const deuren = deurdeel.dienst;
   const bediening = voegBedieningToe(lichaam, naam, deuren, ligging.rijdt, () => zijde);
-  const loopdeel = (stelsel: Parameters<typeof maakLoopdeel>[0]) =>
+  const loopdeel = (stelsel: Stelsel) =>
     maakLoopdeel(stelsel, indeling, { kant: zijde, naam, open: deurdeel.open, toiletOpen: bediening.toiletOpen });
   const inWereld = () => (wereld ??= loopdeel(wereldstelsel(bocht)));
   let lokaal = loopdeel(TREINSTELSEL);
@@ -208,6 +224,9 @@ export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, n
     rijdt: ligging.rijdt,
     zetRichting: (richting) => void (lichaam.richting.value = richting),
     zetOp: ligging.zetOp,
+    zetOnderweg: ligging.zetOnderweg,
+    zetBasis: lichaam.zetBasis,
+    loopdeelIn: loopdeel,
     parkeer: ligging.parkeer,
     zetKant(nieuw) {
       zijde = nieuw;

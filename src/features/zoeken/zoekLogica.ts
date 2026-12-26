@@ -1,4 +1,5 @@
 import { korteDatum } from '@/lib/nederlandseTijd';
+import { woorden } from '@/lib/woorden';
 import { VERVOERSOORTEN, type Halte, type Moment, type Reisopties, type Vervoersoort, type Zoekvraag } from '@/services/ov/types';
 
 export interface HalteVeld {
@@ -52,6 +53,15 @@ export function vatTijdSamen({ datum, tijd, moment }: Formulier): string {
 
 export function wisselHaltes(formulier: Formulier): Formulier {
   return { ...formulier, van: formulier.naar, naar: formulier.van };
+}
+
+/** De halte die precies zo heet als getypt. Heten er meer zo, dan gaat een station voor; anders moet de reiziger kiezen. */
+export function preciesDeze(tekst: string, haltes: Halte[]): Halte | null {
+  const getypt = woorden(tekst).join(' ');
+  const zelfde = haltes.filter(({ naam }) => woorden(naam).join(' ') === getypt);
+  const stations = zelfde.filter(({ soorten }) => soorten.includes('trein'));
+  const over = stations.length > 0 ? stations : zelfde;
+  return over.length === 1 ? over[0]! : null;
 }
 
 function halteFout({ tekst, halte }: HalteVeld, leeg: string): string | undefined {

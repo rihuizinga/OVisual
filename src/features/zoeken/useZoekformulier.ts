@@ -1,47 +1,24 @@
 import { useState } from 'react';
-import { nederlandseTijd } from '@/lib/nederlandseTijd';
 import type { Halte, Zoekvraag } from '@/services/ov/types';
 import { bewaarRecent, type RecenteReis } from './recent';
-import { bewaarVoorkeur, leesVoorkeur } from './voorkeur';
-import { controleer, LEEG_VELD, STANDAARD_OPTIES, wisselHaltes, type Formulier, type Fouten } from './zoekLogica';
+import { opDitMoment, useInvoer } from './useInvoer';
+import { bewaarVoorkeur } from './voorkeur';
+import { isCompleet, vulAan } from './vulAan';
+import { controleer, type Formulier, type Fouten } from './zoekLogica';
 
 export function useZoekformulier(onZoek: (zoekvraag: Zoekvraag) => void) {
-  const [formulier, setFormulier] = useState<Formulier>(() => ({
-    van: LEEG_VELD,
-    via: null,
-    naar: LEEG_VELD,
-    ...nederlandseTijd(new Date()),
-    moment: 'vertrek',
-    opties: { ...STANDAARD_OPTIES, ...leesVoorkeur() },
-  }));
-  /** Zolang je geen tijd kiest, zoeken we vanaf het moment van zoeken. */
-  const [vanafNu, setVanafNu] = useState(true);
   const [fouten, setFouten] = useState<Fouten>({});
-
-  function wijzig(wijziging: Partial<Formulier>) {
-    setFormulier((huidig) => ({ ...huidig, ...wijziging }));
+  const [bezig, setBezig] = useState(false);
+  const { ronde, ...invoer } = useInvoer(() => {
     setFouten({});
-  }
+    setBezig(false);
+  });
+  const { formulier, vanafNu, wijzig, zetOpNu } = invoer;
 
-  function kiesTijd(wijziging: Partial<Formulier>) {
-    setVanafNu(false);
-    wijzig(wijziging);
-  }
-
-  function zetOpNu() {
-    setVanafNu(true);
-    wijzig({ ...nederlandseTijd(new Date()), moment: 'vertrek' });
-  }
-
-  function wissel() {
-    setFormulier(wisselHaltes);
-    setFouten({});
-  }
-
-  function verwerk(keuze: Formulier) {
+  function verwerk(keuze: Formulier, gevonden: Fouten = {}) {
     const uitkomst = controleer(keuze);
     if ('fouten' in uitkomst) {
-      setFouten(uitkomst.fouten);
+      setFouten({ ...uitkomst.fouten, ...gevonden });
       return;
     }
     setFouten({});
@@ -50,26 +27,26 @@ export function useZoekformulier(onZoek: (zoekvraag: Zoekvraag) => void) {
     onZoek(uitkomst.zoekvraag);
   }
 
-  const opDitMoment = (keuze: Formulier): Formulier => ({ ...keuze, ...nederlandseTijd(new Date()), moment: 'vertrek' });
+  async function zoek() {
+    if (bezig) return;
+    const keuze = vanafNu ? opDitMoment(formulier) : formulier;
+    if (isCompleet(keuze)) return verwerk(keuze);
+    const dezeRonde = ronde.current;
+    setBezig(true);
+    const aangevuld = await vulAan(keuze);
+    if (dezeRonde !== ronde.current) return;
+    wijzig(aangevuld.formulier);
+    verwerk(aangevuld.formulier, aangevuld.fouten);
+  }
 
   /** Een eerdere reis, vanaf nu en met de opties die nu gekozen zijn. */
   function zoekOpnieuw({ van, naar }: RecenteReis) {
     const veld = (halte: Halte) => ({ tekst: halte.naam, halte });
     const keuze = opDitMoment({ ...formulier, van: veld(van), via: null, naar: veld(naar) });
-    setVanafNu(true);
-    setFormulier(keuze);
+    zetOpNu();
+    wijzig(keuze);
     verwerk(keuze);
   }
 
-  return {
-    formulier,
-    fouten,
-    wijzig,
-    wissel,
-    vanafNu,
-    kiesTijd,
-    zetOpNu,
-    zoek: () => verwerk(vanafNu ? opDitMoment(formulier) : formulier),
-    zoekOpnieuw,
-  };
+  return { ...invoer, fouten, bezig, zoek, zoekOpnieuw };
 }

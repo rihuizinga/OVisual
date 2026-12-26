@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest';
 import type { Halte } from '@/services/ov/types';
-import { controleer, LEEG_VELD, STANDAARD_OPTIES, vatOptiesSamen, wisselHaltes, wisselVervoer, type Formulier } from './zoekLogica';
+import {
+  controleer, LEEG_VELD, preciesDeze, STANDAARD_OPTIES, vatOptiesSamen, wisselHaltes, wisselVervoer, type Formulier,
+} from './zoekLogica';
 
 const halte = (id: string): Halte => ({ id, naam: id, toelichting: null, soorten: ['trein'] });
 const veld = (id: string) => ({ tekst: id, halte: halte(id) });
@@ -73,4 +75,11 @@ test('vat alleen afwijkende opties samen', () => {
     'alleen trein, extra overstaptijd',
   );
   expect(vatOptiesSamen({ ...STANDAARD_OPTIES, vervoer: ['trein', 'metro'] })).toBe('zonder tram en bus');
+});
+
+test('herkent een precies getypte naam, ook zonder hoofdletters en leestekens', () => {
+  const [station, bus] = [halte('Den Haag Centraal'), { ...halte('Den Haag, Centraal'), soorten: ['bus' as const] }];
+  expect(preciesDeze(' den haag centraal', [bus, station])).toBe(station);
+  expect(preciesDeze('den haag', [bus, station])).toBeNull();
+  expect(preciesDeze('Dam', [{ ...bus, naam: 'Dam', id: '1' }, { ...bus, naam: 'Dam', id: '2' }])).toBeNull();
 });

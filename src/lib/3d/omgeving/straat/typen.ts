@@ -30,3 +30,9 @@ export interface Grondvorm {
 
 /** Bruggen liggen een haar hoger, zodat ze niet door de oever heen flikkeren. */
 export const BRUG_HOGER = 0.006;
+
+/** Iets kleins dat in de straat ligt, op een plek uit de kaart. */
+export interface Inleg {
+  soort: 'kolk' | 'putdeksel' | 'boomspiegel';
+  plek: Punt;
+}

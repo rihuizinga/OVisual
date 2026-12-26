@@ -114,6 +114,18 @@ export const ZACHT = `
     v.diep = v.voeg;
     return v;
   }
+  /** Rooster van 40 bij 30 centimeter waar regenwater in loopt, midden op nul. */
+  Vloer kolk(vec2 p, vec2 pix) {
+    Vloer v = Vloer(vec3(0.085, 0.080, 0.074), vec2(0.0), 0.55, 0.0, 0.0);
+    v.kleur *= 0.75 + 0.5 * korrel(p, 0.012, pix);
+    vec2 q = vec2(mod(p.x + 0.0225, 0.045) - 0.0225, p.y), w = max(pix, vec2(1e-4));
+    float gat = lijn(vec2(q.x), 0.011, pix).x * clamp((0.105 - abs(p.y)) / w.y + 0.5, 0.0, 1.0);
+    gat *= clamp((0.158 - abs(p.x)) / w.x + 0.5, 0.0, 1.0);
+    v.kleur = mix(v.kleur, vec3(0.006), gat);
+    v.ruw = mix(v.ruw, 1.0, gat);
+    v.diep = gat;
+    return v;
+  }
   /** Rond gietijzeren deksel van 60 centimeter, midden op nul, in een betonnen rand. */
   Vloer putdeksel(vec2 p, vec2 pix) {
     float r = length(p), w = max(pix.x, pix.y);

@@ -34,7 +34,7 @@ function randGeometrie({ plekken, normalen, uv }: Randvorm): THREE.BufferGeometr
 
 /** Straten, stoepen, groen en water rond het midden: één vorm per soort vloer, plus stoepranden en kademuren. De foto moet er al zijn. */
 export async function bouwStraat({ foto, ...vraag }: Straatopzet) {
-  const { vloeren, stoeprand, kademuur } = await berekenStraat(vraag, foto.image as HTMLImageElement | null);
+  const { vloeren, stoeprand, kademuur, inleg } = await berekenStraat(vraag, foto.image as HTMLImageElement | null);
   const verte: Verte = {
     foto: { value: foto }, maat: { value: vraag.straal * 2 }, overgang: { value: new THREE.Vector2(...OVERGANG_M) },
   };
@@ -50,6 +50,9 @@ export async function bouwStraat({ foto, ...vraag }: Straatopzet) {
   }
   leg(randGeometrie(stoeprand), vloermateriaal('stoeprand', { ...buiten, plek: 'uv' }));
   leg(randGeometrie(kademuur), vloermateriaal('klinkerHalfsteens', { ...buiten, plek: 'uv' }));
+  for (const [soort, vorm] of inleg) {
+    leg(randGeometrie(vorm), vloermateriaal(soort === 'boomspiegel' ? 'beplanting' : soort, { ...buiten, plek: 'uv' }));
+  }
 
   return {
     groep,

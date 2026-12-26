@@ -3,7 +3,7 @@ import { bepaalSfeer } from '@/lib/3d/licht/sfeer';
 import { laadGebouwen } from '@/lib/3d/omgeving/gebouwen';
 import { maakGrond } from '@/lib/3d/omgeving/grond';
 import { bouwStraat } from '@/lib/3d/omgeving/straat/bouwStraat';
-import type { Gronddeel } from '@/lib/3d/omgeving/straat/typen';
+import type { Gronddeel, Inleg } from '@/lib/3d/omgeving/straat/typen';
 import { maakToneel } from '@/lib/3d/omgeving/toneel';
 import type { Punt } from '@/lib/3d/spoor/spoorpad';
 import { maakProjectie, STRAAL_M } from '@/lib/3d/spoor/wereld';
@@ -14,7 +14,7 @@ import type { Weer } from '@/services/ov/types';
 /**
  * /proef.html?stuk=omgeving&code=DT. Verder: `uur=12` (zomertijd, 21 juni), `weer=droog|regen|sneeuw|mist|bewolkt`,
  * `kijk=plein|laag|hoog` of precies: `van=x,y,z&naar=x,y,z` in meters rond het station.
- * `grond=<adres>` legt straten uit een los bestand met `Gronddeel[]`, om te proeven zonder de server.
+ * `grond=<adres>` legt straten uit een los bestand met `{ delen, inleg }`, om te proeven zonder de server.
  */
 const vraag = new URLSearchParams(location.search);
 const tekst = (naam: string, anders: string) => vraag.get(naam) ?? anders;
@@ -44,10 +44,10 @@ function stand(): [THREE.Vector3, THREE.Vector3] {
 async function legStraat(grond: ReturnType<typeof maakGrond>) {
   const adres = vraag.get('grond');
   if (!adres) return null;
-  const delen = (await (await fetch(adres)).json()) as Gronddeel[];
+  const { delen, inleg } = (await (await fetch(adres)).json()) as { delen: Gronddeel[]; inleg: Inleg[] };
   while (!(grond.foto.image as HTMLImageElement | null)?.width) await new Promise((klaar) => setTimeout(klaar, 50));
   const begin = performance.now();
-  const straat = await bouwStraat({ delen, openingen: [], foto: grond.foto, straal: STRAAL_M });
+  const straat = await bouwStraat({ delen, inleg, openingen: [], foto: grond.foto, straal: STRAAL_M });
   console.info(`straat gebouwd in ${Math.round(performance.now() - begin)} ms`);
   grond.zetOnderStraat(true);
   return straat;

@@ -35,3 +35,16 @@ Alle kleuren in deze tabel staan daarom in de code als `geschat`, tot ze met fot
 Google Street View en Google 3D gebruiken we niet: hun voorwaarden staan niet toe dat je er een 3D-model van maakt.
 
 Vloeren staan in `docs/vloeren.md`.
+
+## Straten
+
+`bouwStraat` uit `src/lib/3d/omgeving/straat` legt echte grond om het station: `Gronddeel[]` erin, een groep vlakken eruit. Dit draait nog alleen op de
+proefpagina (`/proef.html?stuk=omgeving&grond=<adres>`), want de server levert deze gegevens nog niet.
+
+- Bron: BGT van het Kadaster. `grondsoort.ts` kiest de vloer bij wat de kaart weet; is de bestrating onbekend, dan komt er een gewone tegel.
+- De tint per stuk komt uit de luchtfoto, behalve waar die in de schaduw ligt. Van 140 tot 320 meter loopt de vloer over in de foto.
+- Stoepranden en kademuren staan waar twee buren op een ander peil precies dezelfde zijde delen. Dun grenzen daarom altijd samen uit
+  met `vereenvoudig`; doe je dat per vlak, dan ontstaan er kieren en verdwijnen de randen.
+- De rijbaan ligt 8 centimeter onder de stoep. Die ligt op nul, want daar lopen mensen. De hoogte van de stoeprand en het water zijn geschat.
+- Ook de voet van gebouwen en muren doet mee, anders vallen er gaten waar het 3D-gebouw smaller is dan op de kaart.
+- Plekken van putten, kolken en bomen zijn echt; de maat van een boomspiegel is een gewone maat. Wegmarkering staat niet in de kaart.

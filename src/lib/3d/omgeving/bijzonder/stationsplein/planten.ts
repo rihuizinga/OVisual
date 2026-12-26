@@ -4,10 +4,16 @@ import { maakGemengdToeval } from '@/lib/rekenen/toeval';
 import type { Punt } from '../../../spoor/spoorpad';
 import { driehoeken } from '../../straat/vormen';
 import { ligtOp } from '../../straat/kaart/zoekGrond';
-import { HOOGTE } from './vorm';
 
-/** Zoveel pollen per vierkante meter, en hoe groot ze zijn: laag groen met hier en daar een struikje. */
-const PER_M2 = 5;
+export interface Beplanting {
+  /** Pollen per vierkante meter, en hoeveel hoger en breder ze zijn dan op het plein. */
+  perM2: number;
+  hoger: number;
+  breder: number;
+  /** Kleuren in de winter. */
+  winter: readonly string[];
+}
+
 const SPRIETEN = 13;
 
 export interface Pol {
@@ -19,23 +25,27 @@ export interface Pol {
 }
 
 const WINTER = ['#6e5a3c', '#7d6a48', '#5a4a34', '#59603a', '#48532f', '#66683f'];
+/** Laag groen met hier en daar een struikje. */
+const PLEINPLANTEN: Beplanting = { perM2: 5, hoger: 1, breder: 1, winter: WINTER };
 const ZOMER = ['#5a6b35', '#6c7b40', '#4a5a2e', '#7c8450', '#56663c', '#80743e'];
 const BLOEI = ['#d9b52e', '#c9a227'];
 
 /** In de zomer groen met gele bloemen; in de winter vooral bruin, met een enkele late bloem. `maand` is 0 voor januari. */
-function kleuren(maand: number): { gewoon: readonly string[]; bloei: number } {
+function kleuren(maand: number, winter: readonly string[]): { gewoon: readonly string[]; bloei: number } {
   if (maand >= 3 && maand <= 8) return { gewoon: ZOMER, bloei: 0.2 };
-  return maand === 9 ? { gewoon: [...ZOMER, ...WINTER], bloei: 0.1 } : { gewoon: WINTER, bloei: 0.03 };
+  return maand === 9 ? { gewoon: [...ZOMER, ...winter], bloei: 0.1 } : { gewoon: winter, bloei: 0.03 };
 }
 
-/** Verdeelt pollen gelijkmatig over de plantvakken, elke keer op dezelfde plek. Op de stalen plaat groeit niets. */
-export function strooi(bedden: readonly Punt[][][], platen: readonly Punt[][][], maand: number): Pol[] {
+/** Verdeelt pollen gelijkmatig over de plantvakken, elke keer op dezelfde plek. Op `platen` groeit niets. */
+export function strooi(
+  bedden: readonly Punt[][][], platen: readonly Punt[][][], maand: number, { perM2, hoger, breder, winter } = PLEINPLANTEN,
+): Pol[] {
   const toeval = maakGemengdToeval(2611);
-  const { gewoon, bloei } = kleuren(maand);
+  const { gewoon, bloei } = kleuren(maand, winter);
   const pollen: Pol[] = [];
   for (const vlak of bedden.flatMap((ringen) => driehoeken(ringen))) {
     const [a, b, c] = vlak;
-    const aantal = Math.floor(Math.abs(oppervlak(vlak)) * PER_M2 + toeval());
+    const aantal = Math.floor(Math.abs(oppervlak(vlak)) * perM2 + toeval());
     for (let i = 0; i < aantal; i++) {
       let [u, v] = [toeval(), toeval()];
       if (u + v > 1) [u, v] = [1 - u, 1 - v];
@@ -46,7 +56,8 @@ export function strooi(bedden: readonly Punt[][][], platen: readonly Punt[][][],
       const tinten = !struik && worp < bloei ? BLOEI : gewoon;
       pollen.push({
         plek, draai: draai * Math.PI * 2, kleur: tinten[Math.floor(keus * tinten.length)]!,
-        hoog: struik ? 0.8 + hoog * 0.5 : 0.22 + hoog * 0.33, breed: struik ? 0.9 + breed * 0.5 : 0.4 + breed * 0.4,
+        hoog: (struik ? 0.8 + hoog * 0.5 : 0.22 + hoog * 0.33) * hoger,
+        breed: (struik ? 0.9 + breed * 0.5 : 0.4 + breed * 0.4) * breder,
       });
     }
   }
@@ -71,12 +82,12 @@ function bouwPol(): THREE.BufferGeometry {
   return vorm;
 }
 
-/** Alle planten in één tekenopdracht. */
-export function bouwPlanten(pollen: readonly Pol[], materiaal: THREE.Material): THREE.InstancedMesh {
+/** Alle planten in één tekenopdracht, met hun voet op deze hoogte. */
+export function bouwPlanten(pollen: readonly Pol[], materiaal: THREE.Material, y: number): THREE.InstancedMesh {
   const reeks = new THREE.InstancedMesh(bouwPol(), materiaal, pollen.length);
   const [stand, op, as, tint] = [new THREE.Matrix4(), new THREE.Quaternion(), new THREE.Vector3(0, 1, 0), new THREE.Color()];
   pollen.forEach(({ plek: [x, z], breed, hoog, draai, kleur }, i) => {
-    stand.compose(new THREE.Vector3(x, HOOGTE.grond, z), op.setFromAxisAngle(as, draai), new THREE.Vector3(breed, hoog, breed));
+    stand.compose(new THREE.Vector3(x, y, z), op.setFromAxisAngle(as, draai), new THREE.Vector3(breed, hoog, breed));
     reeks.setMatrixAt(i, stand);
     reeks.setColorAt(i, tint.set(kleur));
   });

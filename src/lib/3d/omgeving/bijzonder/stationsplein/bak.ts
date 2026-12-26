@@ -4,7 +4,9 @@ import type { Punt } from '../../../spoor/spoorpad';
 import { driehoeken } from '../../straat/vormen';
 
 /** Wat de grafische kaart op een vlak tekent; dezelfde nummers staan in `materiaal.ts`. */
-export const VLAK = { lappen: 0, baksteen: 1, grond: 2, staal: 3, beton: 4, hout: 5, dek: 6, asfalt: 7 } as const;
+export const VLAK = {
+  lappen: 0, baksteen: 1, grond: 2, staal: 3, beton: 4, hout: 5, dek: 6, asfalt: 7, roest: 8, melkglas: 9, grijs: 10, riet: 11, doek: 12,
+} as const;
 export type Vlak = keyof typeof VLAK;
 export type Plek = readonly [x: number, y: number, z: number];
 
@@ -29,14 +31,20 @@ const min = (a: Plek, b: Plek): Plek => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const inproduct = (a: Plek, b: Plek) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const kruis = (a: Plek, b: Plek): Plek => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
+/** In welke volgorde vier hoeken twee driehoeken maken die je ziet vanaf de kant waar `naar` heen wijst, en de loodlijn daarbij. */
+export function kijkkant([a, b, c, d]: readonly [Plek, Plek, Plek, Plek], naar: Plek): { volgorde: readonly number[]; loodlijn: Plek } {
+  // Met de diagonalen klopt het ook als twee hoeken samenvallen, zoals bij een punt van een dak.
+  const n = kruis(min(c, a), min(d, b));
+  const kant = (Math.sign(inproduct(n, naar)) || 1) / (Math.hypot(...n) || 1);
+  return { volgorde: kant > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2], loodlijn: [n[0] * kant, n[1] * kant, n[2] * kant] };
+}
+
 /** Vier hoeken op rij rondom, zichtbaar vanaf de kant waar `naar` heen wijst. `langs` is de afstand bij hoek 1 en 4, en bij 2 en 3. */
 export function legVierhoek(bak: Bak, hoeken: readonly [Plek, Plek, Plek, Plek], soort: Vlak, naar: Plek, langs = [0, 0]) {
-  const [a, b, , d] = hoeken;
-  const n = kruis(min(b, a), min(d, a));
-  const kant = Math.sign(inproduct(n, naar)) / (Math.hypot(...n) || 1);
-  for (const i of kant > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) {
+  const { volgorde, loodlijn } = kijkkant(hoeken, naar);
+  for (const i of volgorde) {
     bak.plek.push(...hoeken[i]!);
-    bak.normaal.push(n[0] * kant, n[1] * kant, n[2] * kant);
+    bak.normaal.push(...loodlijn);
     bak.vlak.push(VLAK[soort], langs[i === 1 || i === 2 ? 1 : 0]!);
   }
 }

@@ -53,11 +53,12 @@ function inMeters(spullen: Buitenspullen, midden: Coordinaat): [Spulsoort, Punt]
 
 /** Wat rechtop staat. In water, onder een gebouw en waar `vrij` nee zegt komt niets. */
 export function zetNeer(
-  spullen: Buitenspullen, midden: Coordinaat, zoek: Zoeker, vrij: (plek: Punt) => boolean, isJong?: (plek: Punt) => boolean,
+  spullen: Buitenspullen, midden: Coordinaat, zoek: Zoeker,
+  vrij: (plek: Punt, soort: Spulsoort) => boolean, isJong?: (plek: Punt) => boolean,
 ): Ding[] {
   const dingen: Ding[] = [];
   for (const [soort, plek] of inMeters(spullen, midden)) {
-    if (soort === 'kolk' || soort === 'putdeksel' || !vrij(plek)) continue;
+    if (soort === 'kolk' || soort === 'putdeksel' || !vrij(plek, soort)) continue;
     const deel = zoek(plek);
     if (!isBegaanbaar(deel)) continue;
     const [x, z] = plek;

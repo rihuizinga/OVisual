@@ -40,8 +40,8 @@ test('de straat laat precies de treden en het brugdek weg, en een bank daar komt
   const plein = maakStationsplein({ delen, midden, cirkel: { value: new THREE.Vector3(0, 0, 150) }, maand: 0 })!;
   expect(plein.weg.size).toBe(21);
   expect([...plein.weg].filter(({ brug }) => brug)).toHaveLength(1);
-  expect(plein.bezet([-26.8, -228.6])).toBe(true);
-  expect(plein.bezet([-20, -190])).toBe(false);
+  expect(plein.bezet([-26.8, -228.6], 'bank')).toBe(true);
+  expect(plein.bezet([-20, -190], 'bank')).toBe(false);
   plein.opruimen();
 });
 

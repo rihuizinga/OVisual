@@ -70,8 +70,9 @@ const KLEUR = `#include <color_fragment>
     float muurpix = plat ? pix : max(fwidth(vVlak.y), fwidth(vPlek.y));
     diffuseColor.rgb = stenen(vec3(0.205, 0.092, 0.064), langsMuur, plat ? vec2(0.1, 0.21) : vec2(0.21, 0.06), max(muurpix, 1e-4));
   } else if (vVlak.x < 2.5) {
-    float vlek = toeval(floor(p * 9.0)), groot = toeval(floor(p * 1.3));
-    diffuseColor.rgb = mix(vec3(0.052, 0.040, 0.026), vec3(0.060, 0.070, 0.030), 0.3 + 0.5 * groot) * (0.7 + 0.6 * vlek);
+    float vlek = mix(0.5, toeval(floor(p * 34.0)), clamp(1.4 - pix * 34.0, 0.0, 1.0));
+    float groot = 0.5 + 0.5 * sin(p.x * 1.7) * sin(p.y * 2.1);
+    diffuseColor.rgb = mix(vec3(0.078, 0.056, 0.034), vec3(0.066, 0.070, 0.032), 0.15 + 0.5 * groot) * (0.7 + 0.6 * vlek);
   } else if (vVlak.x < 3.5) {
     diffuseColor.rgb = vec3(0.040, 0.041, 0.044);
     ruw = 0.42;
@@ -85,6 +86,11 @@ const KLEUR = `#include <color_fragment>
     float plank = vVlak.y / 0.145, wijd = max(fwidth(plank), 1e-4);
     float kier = smoothstep(0.44, 0.47, abs(fract(plank) - 0.5)) * clamp(1.5 - wijd * 3.0, 0.0, 1.0);
     diffuseColor.rgb = vec3(0.265, 0.250, 0.228) * (0.88 + 0.24 * toeval(vec2(floor(plank), 3.0))) * (1.0 - 0.65 * kier);
+  } else if (vVlak.x > 7.5) {
+    diffuseColor.rgb = vVlak.x < 8.5 ? vec3(0.150, 0.062, 0.030) * (0.85 + 0.3 * toeval(floor(vPlek.xz * 6.0)))
+      : vVlak.x < 9.5 ? vec3(0.560, 0.600, 0.590) : vVlak.x < 10.5 ? vec3(0.235, 0.245, 0.250)
+      : vVlak.x < 11.5 ? vec3(0.290, 0.190, 0.105) : vec3(0.085, 0.088, 0.092);
+    ruw = vVlak.x > 8.5 && vVlak.x < 9.5 ? 0.25 : 0.8;
   } else {
     diffuseColor.rgb = vec3(0.185, 0.092, 0.068) * (0.93 + 0.14 * toeval(floor(p * 40.0)));
   }

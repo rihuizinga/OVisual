@@ -10,7 +10,7 @@ export const TEGEL_M = { staand: 0.25, liggend: 0.2 } as const;
 type Tint = readonly [number, number, number];
 /** Grijsblauw van donker naar licht, afgesteld op kleuren die op een foto bij daglicht gemeten zijn. Buren verschillen maar weinig. */
 const TINTEN: readonly (readonly [Tint, number])[] = [
-  [[68, 97, 130], 0.1], [[91, 128, 162], 0.25], [[102, 141, 175], 0.33], [[119, 156, 187], 0.22], [[139, 172, 200], 0.1],
+  [[93, 127, 157], 0.1], [[99, 136, 167], 0.25], [[103, 141, 172], 0.33], [[108, 146, 176], 0.22], [[114, 151, 180], 0.1],
 ];
 const VOEG: Tint = [84, 104, 122];
 
@@ -28,7 +28,7 @@ export function maakTegelbeeld(): THREE.DataTexture {
   for (let rij = 0; rij < HOOG; rij++) {
     for (let kolom = 0; kolom < BREED; kolom++) {
       const tint = kiesTint(toeval());
-      const sterkte = 0.96 + toeval() * 0.08;
+      const sterkte = 0.98 + toeval() * 0.04;
       for (let y = 0; y < PUNTEN_H; y++) {
         for (let x = 0; x < PUNTEN_B; x++) {
           const voeg = x === 0 || y === 0;

@@ -8,7 +8,7 @@ import { maakHindernissen } from './hindernissen';
 import type { Zoeker } from '../straat/kaart/zoekGrond';
 import { naarInleg, zetNeer } from './plaats';
 import { maakStraatspullen } from './straatspullen';
-import type { Buitenspullen } from './typen';
+import type { Buitenspullen, Spulsoort } from './typen';
 
 export type { Buitenspullen } from './typen';
 
@@ -22,7 +22,7 @@ interface Opzet {
   /** Voor het blad aan de bomen: 0 is januari. */
   maand?: number;
   /** Plein met eigen plantvakken en ligstoelen: daar staan jonge bomen en loop je om de vakken heen. */
-  plein?: { opPlein: (plek: Punt) => boolean; bezet: (plek: Punt) => boolean; hindernissen: Hindernis[] } | null;
+  plein?: { opPlein: (plek: Punt) => boolean; bezet: (plek: Punt, soort: Spulsoort) => boolean; hindernissen: Hindernis[] } | null;
 }
 
 /** Wat er op straat staat. De plekken mogen later komen dan de straat; zonder plekken blijft de straat leeg. */
@@ -36,7 +36,7 @@ export function maakSpullen({ midden, zoek, openingen, bijInleg, maand, plein }:
     /** Zet bomen, lantaarns en bankjes neer en geeft terug waar je omheen moet lopen. Werkt één keer. */
     zet(plekken: Buitenspullen): Hindernis[] {
       if (beeld || gestopt) return [];
-      const vrij = (plek: Punt) => !openingen.some((ring) => ligtIn(plek, ring)) && !plein?.bezet(plek);
+      const vrij = (plek: Punt, soort: Spulsoort) => !openingen.some((ring) => ligtIn(plek, ring)) && !plein?.bezet(plek, soort);
       const dingen = zetNeer(plekken, midden, zoek, vrij, plein?.opPlein);
       beeld = maakStraatspullen(dingen, zoek, maand);
       beeld.zetLampen(lampen);

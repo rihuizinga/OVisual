@@ -162,9 +162,9 @@ export class Bouwplaats {
     for (const luister of this.luisteraars) luister(wat, plek, sec);
   }
 
-  geluid(soort: Geluidsbron['soort'], v: number, y: number, u: number, bereik: number) {
+  geluid(soort: Geluidsbron['soort'], v: number, y: number, u: number, bereik: number, tempo?: () => number) {
     const [x, z] = this.stelsel.naarWereld(v, u);
-    this.geluidsbronnen.push({ soort, x, y, z, bereik });
+    this.geluidsbronnen.push({ soort, x, y, z, bereik, ...(tempo && { tempo }) });
   }
 
   /** Maakt van alles wat verzameld is één groep per laag. Wat onder `diepGrens` staat, kan apart uit beeld. */

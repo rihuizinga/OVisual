@@ -36,6 +36,9 @@ const STOEP = new Set(['voetpad', 'voetgangersgebied', 'inrit', 'woonerf']);
 /** Hier loop je alleen als het niet anders kan. Snelweg en spoor staan er niet bij, en over de trambaan ga je alleen bij een oversteek. */
 const RIJDEN = /^(rijbaan (lokale|regionale) weg|fietspad|parkeervlak|ruiterpad)$/;
 
+/** Mag je hier te voet komen? Snelweg, spoor en trambaan niet. */
+export const magTeVoet = (functie: string | null): boolean => STOEP.has(functie ?? '') || RIJDEN.test(functie ?? '');
+
 const LAGEN: readonly [RegExp, Looplaag][] = [
   [/tegel/, 'tegel'], [/asfalt|gesloten verharding|kunststof/, 'asfalt'], [/grind|gravel|schelpen|puin|half verhard/, 'grind'],
   [/zand|onverhard|boomschors/, 'zand'], [/gras/, 'gras'],
@@ -91,10 +94,25 @@ function* leesVlakken({ wegdelen, terrein, naar, straal = 180 }: Straatkaart): W
   return uit;
 }
 
+/** Een stad heeft duizenden vlakken: per vak onthouden we welke er in de buurt liggen. */
+const VAK_M = 40;
+
 /** Ligt een plek op een van deze vlakken, en niet in een gat ervan? Een halte ligt vaak als eiland in de trambaan. */
 function vraag(vlakken: readonly { ringen: Punt[][] }[]): (x: number, z: number) => boolean {
-  const delen = vlakken.map(({ ringen: [buiten, ...gaten] }) => ({ op: maakVlakvraag([buiten!]), gat: maakVlakvraag(gaten) }));
-  return (x, z) => delen.some(({ op, gat }) => op(x, z) && !gat(x, z));
+  const vakken = new Map<string, ((x: number, z: number) => boolean)[]>();
+  for (const { ringen: [buiten, ...gaten] } of vlakken) {
+    const [op, gat] = [maakVlakvraag([buiten!]), maakVlakvraag(gaten)];
+    const erop = (x: number, z: number) => op(x, z) && !gat(x, z);
+    const [x1, x2, z1, z2] = kader(buiten!).map((maat) => Math.floor(maat / VAK_M)) as [number, number, number, number];
+    for (let i = x1; i <= x2; i++) {
+      for (let k = z1; k <= z2; k++) {
+        const vak = vakken.get(`${i}/${k}`);
+        if (vak) vak.push(erop);
+        else vakken.set(`${i}/${k}`, [erop]);
+      }
+    }
+  }
+  return (x, z) => vakken.get(`${Math.floor(x / VAK_M)}/${Math.floor(z / VAK_M)}`)?.some((erop) => erop(x, z)) ?? false;
 }
 
 function* oversteken({ plattegrond, terrein, naar, straal = 180 }: Straatkaart, vlakken: Vlak[], rijbanen: Vlak[]): Werk<Vloer[]> {

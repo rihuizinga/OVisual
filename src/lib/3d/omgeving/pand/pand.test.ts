@@ -4,7 +4,7 @@ import { metKaart, zoekKaartkleur } from './uiterlijk/kaart';
 import { vindRijen } from './uiterlijk/rijen';
 import { kiesGevelsoort, kiesPandstijl } from './uiterlijk/stijl';
 import type { Kleur, Pandgegevens, Tegelvorm } from './typen';
-import { MATERIAAL } from './typen';
+import { MATERIAAL, RAAM } from './typen';
 import { verwerkTegel } from './verwerkTegel';
 import { meetPand, RAND, RANDSTAP } from './vlakken';
 
@@ -57,6 +57,25 @@ test('een tegel krijgt dakpannen op het dak en stenen op de muur', () => {
   expect(materialen).toContain(MATERIAAL.baksteen);
   expect(materialen).toContain(MATERIAAL.dakpan);
   expect([...uit.verf.subarray(0, 3)]).toEqual([0x9a, 0x53, 0x40]);
+});
+
+test('een spitse gevel waarvan we de ramen kennen, blijft nooit blind', () => {
+  const blind = (raam?: 'jarenDertig') => {
+    // Over veel huizen gemeten, want welke gevel blind is hangt van het nummer af.
+    let zonder = 0;
+    for (let i = 0; i < 12; i++) {
+      const [tegel, bag] = [maakHuis(), `05031000000000${i + 10}`];
+      tegel.panden[0] = { ...tegel.panden[0]!, bag };
+      const kenmerk = { raam, muurmateriaal: 'baksteen', herkomst: 'bron' } as const;
+      const uit = verwerkTegel(tegel, { kenmerken: { [bag]: kenmerk }, kaart: [], foto: null });
+      for (let k = 0; k < uit.gebouw.length; k++) {
+        if (uit.verf[k * 4 + 3] === MATERIAAL.baksteen && uit.detail[k * 4]! % 16 === RAAM.geen) zonder++;
+      }
+    }
+    return zonder;
+  };
+  // Ook een gewone gevel heeft wat dichte stukken, onder de schuine dakrand. Die blijven.
+  expect(blind()).toBeGreaterThan(blind('jarenDertig'));
 });
 
 test.each([[1700, 12, 90, 'binnenstad'], [1888, 12, 90, 'statig'], [1932, 9, 60, 'jarenDertig'], [1965, 9, 60, 'naoorlogs'],

@@ -52,6 +52,8 @@ export interface Pandstijl {
   muur: Kleur;
   muurmateriaal: Materiaal;
   raam: Raam;
+  /** Met de hand vastgelegd: dan blijft ook een spitse gevel nooit blind. */
+  raamBekend?: boolean;
   kozijn: Kozijn;
   plint: Plint;
   /** Vast toevalsgetal van 0 tot 255; huizen uit dezelfde rij delen het. */

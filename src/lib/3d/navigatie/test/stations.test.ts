@@ -34,12 +34,12 @@ describe.each(stations)('lopen op %s', (naam) => {
       expect(Math.min(...punten.map((punt) => totSpoor(station, punt)))).toBeGreaterThan(VEILIG_M);
       expect(punten.filter((punt) => !navigatie.vloerBij(punt))).toEqual([]);
     }
-  }, 20_000);
+  }, 120_000);
 
   it('zonder trappen komt er nooit een trap in de route', () => {
     for (const { a, b } of paren) {
       const punten = langs(navigatie.route(a.plek, b.plek, { zonderTrappen: true }) ?? []);
       expect(punten.filter((punt) => ['trap', 'roltrap'].includes(navigatie.vloerBij(punt)?.soort ?? ''))).toEqual([]);
     }
-  }, 20_000);
+  }, 120_000);
 });

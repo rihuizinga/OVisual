@@ -1,3 +1,4 @@
+import { computervakken } from '../logica/computers.ts';
 import { SAMEN } from '../logica/drukte.ts';
 import { klokstand } from '../logica/klok.ts';
 import { type Indeling, maakIndeling } from '../logica/indeling.ts';
@@ -15,13 +16,13 @@ export const FILTERS = '<defs><filter id="grijs"><feColorMatrix type="saturate" 
 export function tekenKamer(stand: Stand, vorm: Indeling['vorm'] = 'staand'): string {
   const moment = Date.parse(stand.gemaakt);
   const rollen = bureaurollen(stand);
-  const indeling = maakIndeling(vorm, rollen, stand.laatjes.length);
-  const problemen = rommelOp(stand, moment);
   const standen = werkstanden(stand, moment, true);
+  const computers = computervakken(stand, new Map(stand.computer && [[SAMEN, stand.computer]]), standen, moment);
+  const indeling = maakIndeling(vorm, rollen, stand.laatjes.length, computers.length);
+  const problemen = rommelOp(stand, moment);
   const figuren = zetNeer(indeling, standen);
-  const metingen = new Map(stand.computer && [[SAMEN, stand.computer]]);
   const dingen: Ding[] = [
-    ...vloerdingen(indeling, figuren, maakHopen(indeling, problemen), rollen, { metingen, gelezen: moment }),
+    ...vloerdingen(indeling, figuren, maakHopen(indeling, problemen), rollen, computers),
     ...figuren.map((figuur) => ({
       sleutel: figuur.rol,
       plek: figuur.plek,

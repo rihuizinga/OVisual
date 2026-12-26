@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { leesPersonage } from '@/lib/3d/personage/opslag';
 import { maakPersonages } from '@/lib/3d/personage/personages';
+import type { Traptreden } from '@/lib/3d/navigatie';
 import type { Houding, Plaats } from '@/lib/3d/wereld/typen';
 
 const RING_M = 0.42;
@@ -30,18 +31,29 @@ function maakDoelring() {
   };
 }
 
+interface Omgeving {
+  /** De treden onder je voeten. */
+  trap: Traptreden | null;
+  /** Wat je nog moet lopen. */
+  route: readonly Plaats[];
+  oog: Plaats;
+  doorEigenOgen: boolean;
+}
+
 /** Jouw eigen personage in beeld, met de plek waar het heen loopt. */
 export function maakIk(scene: THREE.Scene) {
   const figuur = maakPersonages([leesPersonage()]);
   const doel = maakDoelring();
   scene.add(figuur.groep, doel.ring);
   return {
-    toon(houding: Houding, sec: number, route: readonly Plaats[], oog: Plaats, doorEigenOgen: boolean) {
-      figuur.zet(0, houding, sec);
+    toon(houding: Houding, sec: number, { trap, route, oog, doorEigenOgen }: Omgeving) {
+      figuur.zet(0, { ...houding, trap: trap ?? undefined }, sec);
       figuur.klaar(oog);
       figuur.groep.visible = !doorEigenOgen;
       doel.zet(route.at(-1), houding);
     },
+    /** Na het samenstellen: hetzelfde personage op dezelfde plek, met andere kleren. */
+    kleed: () => figuur.zetUiterlijk(0, leesPersonage()),
     opruimen() {
       figuur.opruimen();
       doel.opruimen();

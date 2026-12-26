@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react';
+import { Suspense, useCallback, useEffect } from 'react';
 import { InstaphulpScherm } from '@/features/instaphulp';
 import { ReisadviesScherm } from '@/features/reisadvies';
 import { ReisdetailsScherm } from '@/features/reisdetails';
@@ -15,6 +15,7 @@ const MeerijdenScherm = laadLater(() => import('@/features/meerijden').then((m) 
 const Station3dScherm = laadLater(() => import('@/features/station3d').then((m) => m.Station3dScherm));
 const VliegenScherm = laadLater(() => import('@/features/vliegen').then((m) => m.VliegenScherm));
 const WereldScherm = laadLater(() => import('@/features/wereld').then((m) => m.WereldScherm));
+const PersonageScherm = laadLater(() => import('@/features/personage').then((m) => m.PersonageScherm));
 const PlattegrondScherm = laadLater(() => import('@/features/plattegrond').then((m) => m.PlattegrondScherm));
 
 /** Onderweg valt het bereik weg. Zet daarom klaar wat bij je reis hoort; kaarten eerst, die zijn klein. */
@@ -94,6 +95,11 @@ function Meerijden({ scherm, terug }: Pick<Props<'meerijden'>, 'scherm' | 'terug
   return <MeerijdenScherm etappe={etappe} haalVers={haalVers} onTerug={terug} />;
 }
 
+/** Apart geladen, zodat de wereld in beeld blijft terwijl het venster komt. */
+const personagevenster = (onKlaar: () => void) => (
+  <Suspense fallback={null}><PersonageScherm onKlaar={onKlaar} /></Suspense>
+);
+
 /** Kiest het scherm en verbindt het met de schermen waar je vandaar heen kunt. */
 export function SchermInhoud({ scherm, open, werkBij, terug }: Navigatie & { scherm: Scherm }) {
   switch (scherm.soort) {
@@ -115,7 +121,7 @@ export function SchermInhoud({ scherm, open, werkBij, terug }: Navigatie & { sch
       return <PlattegrondScherm station={station} sporen={sporen} overstap={overstap} on3d={on3d} onTerug={terug} />;
     }
     case 'wereld':
-      return <WereldScherm station={scherm.station} onTerug={terug} />;
+      return <WereldScherm station={scherm.station} onTerug={terug} personage={personagevenster} />;
     case 'vliegen':
       return <VliegenScherm onTerug={terug} />;
     case 'wijzer':

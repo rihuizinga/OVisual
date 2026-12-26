@@ -3,6 +3,7 @@ import { Laden } from '@/components/Laden';
 import { Melding } from '@/components/Melding';
 import { Schermkop } from '@/components/Schermkop';
 import { Uitleg } from '@/components/Uitleg';
+import { Weerzin } from '@/components/Weerzin';
 import { BRON } from '@/lib/bronnen';
 import { useOphalen } from '@/lib/useOphalen';
 import { ovService } from '@/services/ov/ovService';
@@ -54,7 +55,7 @@ export function MeerijdenScherm({ etappe, haalVers, onTerug }: Props) {
         Bij Live volgt de trein zijn echte plek, op een paar honderd meter na. Meldt NS geen nieuwe plek, dan rijdt hij volgens de
         dienstregeling.
       </p>
-      {weer && <p>In {aankomst.halte} is het {weer.temperatuur}° en {weer.omschrijving}.</p>}
+      {weer && <p><Weerzin weer={weer} plaats={aankomst.halte} /></p>}
     </Uitleg>
   );
 

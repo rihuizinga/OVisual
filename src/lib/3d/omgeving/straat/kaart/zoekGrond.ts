@@ -1,6 +1,6 @@
-import type { Punt } from '../../spoor/spoorpad';
-import { ligtIn } from '../../spoor/wereld';
-import type { Gronddeel } from './typen';
+import type { Punt } from '../../../spoor/spoorpad';
+import { ligtIn } from '../../../spoor/wereld';
+import type { Gronddeel } from '../typen';
 
 const VAK_M = 20;
 

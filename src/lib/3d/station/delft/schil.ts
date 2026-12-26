@@ -3,7 +3,7 @@ import type { Bouwplaats } from '../basis/bouwplaats';
 import { balk, opLijn } from '../basis/lijnwerk';
 import { rechthoek } from '../basis/stelsel';
 import { doos, stang, type Verf } from '../basis/vormen';
-import { DONKERSTAAL, licht, STAAL } from '../onderdelen/verven';
+import { licht, STAAL } from '../onderdelen/verven';
 import { legGeleidelijn } from '../onderdelen/geleiding';
 import { POORTVLOEREN } from './doorgangen';
 import { HAL, HAL_Y, liftgat, NOORD_U, PLAFOND_Y, SCHACHT_V, TUSSEN_Y, TUSSENVLOER, VIDE, VLOERDIK_Y, ZUID_U } from './plan';
@@ -159,54 +159,6 @@ function schachtwanden(plaats: Bouwplaats) {
   plaats.vlak('beton').vlak(rechthoek(-7.4, 11, 7.4, 24), VLOERDIK_Y, [], 1.2);
 }
 
-/** Fietsenstalling achter glas, naast de tussenverdieping. */
-function stalling(plaats: Bouwplaats) {
-  const glas = plaats.vlak('glas');
-  glas.wand(
-    [
-      [-7.4, 12.7],
-      [-7.4, 24],
-    ],
-    TUSSEN_Y,
-    VLOERDIK_Y,
-  );
-  glas.wand(
-    [
-      [7.4, 12.7],
-      [7.4, 24],
-    ],
-    TUSSEN_Y,
-    VLOERDIK_Y,
-  );
-  glas.wand(
-    [
-      [-7.4, 15],
-      [7.4, 15],
-    ],
-    TUSSEN_Y,
-    VLOERDIK_Y,
-  );
-  plaats.vlak('accent').vlak(rechthoek(-7.4, 15, 7.4, 24), TUSSEN_Y);
-  plaats.vlak('beton').vlak(rechthoek(-7.4, 15, 7.4, 24), TUSSEN_Y - 0.5);
-  plaats.vlak('beton').wand(
-    [
-      [-7.4, 24],
-      [7.4, 24],
-    ],
-    PLAFOND_Y - 0.12,
-    VLOERDIK_Y,
-  );
-  for (const v of [-7.4, -4.9, -2.5, 0, 2.5, 4.9, 7.4])
-    plaats.lak(doos([0.06, VLOERDIK_Y - TUSSEN_Y, 0.08], [v, TUSSEN_Y, 15], DONKERSTAAL));
-  for (const kant of [-1, 1])
-    for (const u of [12.7, 15, 18, 21, 24]) plaats.lak(doos([0.08, VLOERDIK_Y - TUSSEN_Y, 0.06], [kant * 7.4, TUSSEN_Y, u], DONKERSTAAL));
-  for (const v of [-5, -1.7, 1.7, 5]) {
-    plaats.plaats('tweelaagsrek', v, TUSSEN_Y, 17.2, 0);
-    plaats.plaats('tweelaagsrek', v, TUSSEN_Y, 21.6, 180);
-  }
-  plaats.hindernis(rechthoek(-7.4, 14.9, 7.4, 24), TUSSEN_Y, VLOERDIK_Y);
-}
-
 /** Hal, tussenverdieping en alles wat ze scheidt. */
 export function bouwSchil(plaats: Bouwplaats, panden: readonly Punt[][]) {
   halvloer(plaats, panden);
@@ -214,7 +166,6 @@ export function bouwSchil(plaats: Bouwplaats, panden: readonly Punt[][]) {
   plaats.laag = 'onder';
   tussenvloer(plaats);
   schachtwanden(plaats);
-  stalling(plaats);
   // Geleidelijnen van de poortjes naar de roltrappen en van de roltrappen naar de perrontrappen.
   legGeleidelijn(plaats, TUSSEN_Y, [
     [-9.3, 0.4],

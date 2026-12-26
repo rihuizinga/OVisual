@@ -1,5 +1,5 @@
 import { AANLIGGEN, type Bouwsel } from './bouwsel';
-import { BOT, type Gewicht } from './skelet';
+import { BOT, type Gewicht, type Weger } from './skelet';
 import { STOF } from './stof';
 import { glij, type V3 } from './veld';
 
@@ -11,13 +11,22 @@ export const weegHaar = ([, y]: V3): Gewicht => {
     [BOT.borst, los],
   ];
 };
+interface Garen {
+  stof?: number;
+  beide?: boolean;
+  weeg?: Weger;
+  deel?: number;
+  voorop?: boolean;
+  groei?: (p: V3) => number;
+}
+
 /** Streng haar langs een lijn; `dik` kan golven voor een vlecht. */
 export function streng(
   bouw: Bouwsel,
   lijn: (t: number) => V3,
   dik: (t: number, hoek: number) => number,
   [rond, rijen]: readonly [number, number],
-  { stof = STOF.haar as number, beide = false, weeg = weegHaar as (p: V3) => Gewicht, deel = 0, voorop = false } = {},
+  { stof = STOF.haar, beide = false, weeg = weegHaar, deel = 0, voorop = false, groei }: Garen = {},
 ) {
   const punt = (u: number, v: number): V3 => {
     const [a, b] = [lijn(Math.max(0, v - 0.02)), lijn(Math.min(1, v + 0.02))];
@@ -34,5 +43,5 @@ export function streng(
     return [x + (ex / e) * c + fx * s, y + (ey / e) * c + fy * s, z + (ez / e) * c + fz * s];
   };
   const wapper = voorop ? () => AANLIGGEN.voorop : ([, y]: V3) => glij(1.6, 1.4, y) * 0.6;
-  bouw.lap({ kolommen: rond, rijen, punt }, { stof, weeg, groei: voorop ? 1 : 0, beide, deel, wapper });
+  bouw.lap({ kolommen: rond, rijen, punt }, { stof, weeg, groei: groei ?? (voorop ? 1 : 0), beide, deel, wapper });
 }

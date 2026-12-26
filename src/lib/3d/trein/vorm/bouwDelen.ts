@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { GeladenTrein } from '../bouwTrein';
 import { PERRON_HOOGTE, type Treinindeling } from '../loopvlakken';
+import { maakBinnenruimte, type Binnendeel } from '../plan/binnenruimte';
 import { toiletwanden } from '../plan/toilet';
+import { kiesUitzicht, type Uitzicht } from '../plan/uitzicht';
 import type { Scherm, Stoelplek } from '../plan/typen';
 import { bouwCabine, bouwCabinewanden, bouwSpiegel, maakCabine, type Cabine } from '../bediening/cabine';
 import { LEEG, vindCoupeplekken, voegSamen } from '../bediening/coupe';
@@ -127,8 +129,10 @@ export function bouwDelen(trein: GeladenTrein, buiging: Buiging) {
     [new Bouwer(), new Bouwer(), new Bouwer(), new Bouwer(), new Bouwer(), new Bouwer(), new Bouwer(true), new Bouwer()] as const;
   const indeling: Treinindeling = { vloeren: [], deuren: [], stoelen: [], bakken: [] };
   const stoelen: Stoelplek[] = [];
+  const uitzicht: (Uitzicht | null)[] = [];
   const schermen: Scherm[] = [];
   const cabines: Cabine[] = [];
+  const binnendelen: Binnendeel[] = [];
   let coupe = LEEG;
   trein.rompen.forEach((romp, i) => {
     const deel = gelezen.get(romp.beeld) ?? { ...(trein.voorwerk?.get(romp.beeld) ?? leesDeel(romp)), plekken: [] };
@@ -140,6 +144,7 @@ export function bouwDelen(trein: GeladenTrein, buiging: Buiging) {
       Object.assign(bouwer, { begin, eersteDeur });
     }
     const { plan, omtrek, front } = deel;
+    binnendelen.push({ begin, plan, omtrek });
     bouwBinnen(vast, deel.romp, omtrek, plan);
     bouwDagkanten(vast, deel.romp, omtrek, plan);
     bouwAankleding(klein, omtrek, plan);
@@ -160,12 +165,13 @@ export function bouwDelen(trein: GeladenTrein, buiging: Buiging) {
     indeling.deuren.push(...stuk(plan.deuren));
     indeling.bakken.push(...schuif([...plan.prullenbakken, ...toiletwanden(plan)]));
     stoelen.push(...schuif(plan.stoelen));
+    uitzicht.push(...plan.stoelen.map((stoel) => schuif([kiesUitzicht(stoel, plan, omtrek)].filter((plek) => plek !== null))[0] ?? null));
     schermen.push(...schuif(plan.schermen));
     cabines.push(...plan.toiletten.map((wc) => maakCabine(wc, omtrek, begin)));
     const buitenkant = (langs: number, hoogte: number) => deel.romp.breedteOp(langs, hoogte);
     coupe = voegSamen(coupe, vindCoupeplekken(romp.beeld, plan, omtrek, buitenkant), begin, eersteDeur);
   });
-  indeling.stoelen = stoelen;
+  Object.assign(indeling, { stoelen, uitzicht });
   for (const bouwer of [vast, klein, glas, beeldschermen]) bouwer.begin = 0;
   for (const cabine of cabines) {
     bouwCabinewanden(vast, cabine);
@@ -175,5 +181,6 @@ export function bouwDelen(trein: GeladenTrein, buiging: Buiging) {
   bouwSchermen(beeldschermen, schermen);
 
   const bouwers = { vast, klein, lampen, deurlampen, treden, perronlicht, glas, beeldschermen };
-  return { ...maakLosseDelen(bouwers, buiging, [...gelezen.values()]), indeling, cabines, coupe };
+  const vrijBinnen = maakBinnenruimte(binnendelen);
+  return { ...maakLosseDelen(bouwers, buiging, [...gelezen.values()]), indeling, cabines, coupe, vrijBinnen };
 }

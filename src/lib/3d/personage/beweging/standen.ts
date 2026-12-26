@@ -1,3 +1,4 @@
+import { vloeiend } from '@/lib/rekenen/getal';
 import { ENKEL_Y } from '../vorm/skelet';
 import { glij, meng } from '../vorm/veld';
 import type { Aard } from './aard';
@@ -85,4 +86,26 @@ export function zetVliegen(p: Pose, tijd: number, eigen: number, snelheid: numbe
     zetArm(p, arm, 1, -0.1 - 0.3 * vaart, 0.85 + 0.12 * vaart + vleugel, 0.1, 0.3 - 0.12 * vaart, 0.4, -0.05, 0.12);
     p[arm + ARM.polsZij] = 0.12 + vleugel;
   }
+}
+
+interface Blikstand {
+  bocht: number;
+  blik: number;
+  incheck: { uit: number; buigt: number; links: boolean };
+}
+
+/** Leunt in de bocht, en kijkt met eerst de ogen, dan het hoofd, dan het lijf. `vaart` is hoe hard het leunen telt. */
+export function leunEnKijk(p: Pose, { bocht, blik, incheck }: Blikstand, vaart: number) {
+  p[POSE.bekkenRol]! -= bocht * 0.07 * vaart;
+  p[POSE.rugRol]! -= bocht * 0.05 * vaart;
+  p[POSE.hoofdDraai]! -= Math.min(0.8, Math.max(-0.8, blik * 0.85 + bocht * 0.1));
+  // Even een blik op de lezer.
+  const lees = vloeiend(incheck.uit);
+  p[POSE.hoofdKnik]! -= 0.24 * lees;
+  p[POSE.rugBuig]! -= incheck.buigt * lees;
+  p[POSE.hoofdDraai]! -= 0.26 * lees;
+  if (incheck.links) p[POSE.rugDraai]! -= 0.75 * lees;
+  // Wat de nek niet haalt, draait het lijf mee.
+  const nek = Math.min(0.8, Math.max(-0.8, blik * 0.85));
+  p[POSE.rugDraai]! -= Math.min(0.7, Math.max(-0.7, blik - nek));
 }

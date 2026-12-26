@@ -26,11 +26,16 @@ const deel = (x: number) => Math.min(1, Math.max(0, x));
 /** Twee dezelfde dingen naast elkaar klinken net verschillend. */
 const eigenToon = ({ wie }: Lusbron) => 0.94 + (wie === undefined ? Math.random() : eigenschap(wie, 9)) * 0.12;
 
-const maakEffen = (naam: Soortnaam) => (kist: Kist, bron: Lusbron) => bundel(kist.ctx, (uit) => {
-  const lus = speelLus(kist, soortklank(naam), uit, 1);
-  lus.tempo.value = eigenToon(bron);
-  return [lus];
-}, () => {});
+const maakEffen = (naam: Soortnaam, { toeren }: Soort) => (kist: Kist, bron: Lusbron) => {
+  const toon = eigenToon(bron);
+  return bundel(kist.ctx, (uit) => {
+    const lus = speelLus(kist, soortklank(naam), uit, 1);
+    lus.tempo.value = toon;
+    return [lus];
+  }, ({ sterkte, nu }, [lus]) => {
+    if (toeren !== undefined) richt(lus!.tempo, toon * (1 - toeren / 2 + toeren * deel(sterkte)), nu, 0.12);
+  });
+};
 
 const maakSoms = (naam: Soortnaam, { stilte = [2, 8], varianten }: Soort) => (kist: Kist): Speler => {
   const uit = kist.ctx.createGain();
@@ -91,6 +96,6 @@ export function maakAlgemeen(naam: Soortnaam): Lusrecept {
   return {
     nodig: klankenVan(naam), bereik, zone, belang, hoogstens: HOOGSTENS, rijdt,
     luid: rijdt ? (v) => volume * (stil + (1 - stil) * deel(v / top)) : (hoe) => volume * deel(hoe),
-    maak: rijdt ? maakRijdend(naam, soort) : aard === 'soms' ? maakSoms(naam, soort) : maakEffen(naam),
+    maak: rijdt ? maakRijdend(naam, soort) : aard === 'soms' ? maakSoms(naam, soort) : maakEffen(naam, soort),
   };
 }

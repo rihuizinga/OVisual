@@ -10,11 +10,12 @@ import { SPOOR_Y } from '../../spoor/wereld';
 import type { Bedienbaar, Navigatie, Plaats } from '../../wereld/typen';
 import type { Aanwezige } from '../bediening/bediening';
 import type { Loopdeel, TreinZitplek } from '../loopvlakken';
-import { isBuiten, spullenBij, stoelenBij } from './binnen';
-import { OVERNAME_M, remtijd, TOP_MS } from './haltedienst';
-import { familieVan } from './haltetrein';
+import { isBuiten, spullenBij, stoelenBij } from '../halte/binnen';
+import { OVERNAME_M, remtijd, TOP_MS } from '../halte/haltedienst';
+import { familieVan } from '../halte/haltetrein';
 import { recht, richtingBij, schuifOnder } from './schuif';
-import type { Overdracht } from './sporen';
+import type { Overdracht } from '../halte/sporen';
+import { spiegelstand } from './uitrit';
 
 /** Zo ver loopt een tunnel door aan weerskanten van een ondergronds station; een schatting. */
 const TUNNEL_M = 1000;
@@ -45,8 +46,8 @@ function maakBuiten({ overdracht: { plan: { baan, stops } }, toneel, ondergronds
   const buiten = new THREE.Group();
   const [van, naar] = [baan.stops[0]!, baan.stops[1]!];
   const tunnels = [
-    ...(ondergronds.van ? [{ van: Math.max(0, van - 200), tot: van + TUNNEL_M }] : []),
-    ...(ondergronds.naar ? [{ van: naar - TUNNEL_M, tot: Math.min(baan.lengte, naar + 200) }] : []),
+    ...(ondergronds.van ? [{ van: Math.max(0, van - 200), tot: van + TUNNEL_M, open: 'tot' as const }] : []),
+    ...(ondergronds.naar ? [{ van: naar - TUNNEL_M, tot: Math.min(baan.lengte, naar + 200), open: 'van' as const }] : []),
   ];
   // Een station onder de grond bouwt de wereld zelf; hier zou het bovenop de tunnel staan.
   const zichtbaar = stops.slice(0, 2).map((stop, i) => ({ stop, langs: baan.stops[i]! }))
@@ -65,7 +66,7 @@ function maakBuiten({ overdracht: { plan: { baan, stops } }, toneel, ondergronds
  * aankomsttijd, niet op een gemeten plek.
  */
 export function maakOnderweg(opzet: Opzet) {
-  const { overdracht, navigatie, basis, bijOmroep = () => {} } = opzet;
+  const { overdracht, toneel, navigatie, basis, bijOmroep = () => {} } = opzet;
   const { trein, plan: { baan, stops, volgende } } = overdracht;
   const { langs: hier } = trein.naarTrein(overdracht.ik);
   const stelsel = recht({ ...overdracht.ik, y: basis + SPOOR_Y }, trein, hier);
@@ -99,7 +100,7 @@ export function maakOnderweg(opzet: Opzet) {
   };
 
   return {
-    groep, bron, trein, volgende, naam: overdracht.naam,
+    groep, bron, trein, volgende, naam: overdracht.naam, stoelen: loopdeel.zitplekken,
     /**
      * Elk beeld, met de tijd in milliseconden. `klaar` zegt of het volgende station er staat; anders wacht de trein ervoor. Geeft terug of
      * het volgende station de trein nu moet overnemen met `ontvang`.
@@ -110,6 +111,7 @@ export function maakOnderweg(opzet: Opzet) {
       landschap.zorgVoor(rit.langs());
       leg();
       landschap.ververs();
+      trein.ruiten.stap(sec, toneel, spiegelstand(trein, ik, landschap.donker(rit.langs() + trein.lengte / 2 - lokaal(ik).langs)));
       roepOm((aankomst - nu) / 1000);
       trein.ververs(sec, ik, mensen);
       return rit.isEr();
@@ -120,7 +122,7 @@ export function maakOnderweg(opzet: Opzet) {
     toon: (plek: Plaats): Plaats => trein.naarWereld(lokaal(plek)),
     bedienbaar: (): Bedienbaar[] => spullenBij(trein, ik),
     zitplekken: (): TreinZitplek[] => stoelenBij(loopdeel.zitplekken, ik),
-    ruimte: { dicht: (x: number, y: number, z: number): boolean => isBuiten(trein, ik, { x, y, z }) },
+    ruimte: { dicht: (x: number, y: number, z: number): boolean => isBuiten(trein, { x, y, z }) },
     /** Voor de zon en het weer: waar je nu ongeveer bent. */
     midden: landschap.midden,
     /** Meters tot het volgende station. */
@@ -129,6 +131,7 @@ export function maakOnderweg(opzet: Opzet) {
     /** Ruimt het landschap op en geeft de trein door aan het volgende station; of helemaal weg, met `trein.opruimen()`. */
     stop() {
       haalVloerWeg();
+      trein.ruiten.uit();
       groep.remove(trein.groep);
       landschap.opruimen();
       return { ...overdracht, ik, lokaal: lokaal(ik), hoek: stelsel.hoek(0, [0, -1]) };

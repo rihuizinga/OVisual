@@ -11,6 +11,7 @@ import { maakSpeler } from '../speler';
 import { stadsdoelen } from './stadsdoelen';
 import { maakWandeling } from './wandeling';
 import type { Plaats } from '../typen';
+import { marktHindernissen } from '../../omgeving/bijzonder/markt/hindernissen';
 import { maakHindernissen } from '../../omgeving/spullen/hindernissen';
 import { zetNeer } from '../../omgeving/spullen/plaats';
 import type { Buitenspullen } from '../../omgeving/spullen/typen';
@@ -35,6 +36,8 @@ const zoekGrond = maakZoeker(leesKaart([...kaart.wegdelen, ...kaart.terrein], pl
 for (const { spullen } of [station, verder] as unknown as { spullen: Buitenspullen }[]) {
   straat.zetSpullen(maakHindernissen(zetNeer(spullen, plattegrond.station, zoekGrond, () => true), zoekGrond));
 }
+// En de terrassen, het standbeeld en de trappen op de Markt, midden in de zomer als alles buiten staat.
+straat.zetSpullen(marktHindernissen(plattegrond.station, new Date(2026, 6, 4, 13).getTime()));
 
 const inMeters = (delen: readonly Pick<Grond['terrein'][number], 'randen'>[]) =>
   delen.map(({ randen }) => randen.map((rand) => rand.map(([lat, lng]) => naar([lat, lng]))));

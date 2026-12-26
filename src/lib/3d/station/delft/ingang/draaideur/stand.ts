@@ -28,9 +28,11 @@ const meet = (stand: number, { hoek, straal }: Loper) => ({ achter: rest(hoek - 
  * iemand zich omdraait. Botsen de wensen van twee mensen, dan blijft hij midden tussen hen in.
  */
 export function maakDraaistand(begin = 0) {
-  let stand = begin;
+  let [stand, snelheid] = [begin, 0];
   return {
     stand: () => stand,
+    /** Hoe snel hij nu draait, in radialen per seconde. */
+    snelheid: () => snelheid,
     stap(sec: number, lopers: readonly Loper[], bezoek = false) {
       let [min, max] = [-Infinity, Infinity];
       let tempo = lopers.length > 0 || bezoek ? LOOP : RUST;
@@ -46,7 +48,9 @@ export function maakDraaistand(begin = 0) {
         tempo = Math.max(tempo, (achter - VAK / 2) * TREK);
       }
       const weg = min > max ? (min + max) / 2 : klem(tempo * sec, min, max);
-      stand = rest(stand + klem(weg, -SNEL * sec, SNEL * sec));
+      const draai = klem(weg, -SNEL * sec, SNEL * sec);
+      if (sec > 0) snelheid = Math.abs(draai) / sec;
+      stand = rest(stand + draai);
       return stand;
     },
   };

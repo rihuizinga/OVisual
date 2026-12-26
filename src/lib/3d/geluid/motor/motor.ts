@@ -48,6 +48,8 @@ function weerbronnen(wereld: Klankwereld, hoogte: () => number): Lusbron[] {
   return [
     { soort: 'wind', sterkte: () => begrens(wereld.weer.wind / 16 + begrens(hoogte() / 250, 0, 0.45), 0, 1) },
     { soort: 'regen', sterkte: () => begrens(wereld.weer.regen, 0, 1) },
+    { soort: 'dakregen', sterkte: () => (wereld.ruimte === 'hal' ? begrens(wereld.weer.regen, 0, 1) : 0) },
+    { soort: 'straatregen', sterkte: () => (wereld.ruimte === 'buiten' ? begrens(wereld.weer.regen, 0, 1) * laagbij(hoogte() * 6) : 0) },
     { soort: 'hagel', sterkte: () => begrens(wereld.weer.hagel ?? 0, 0, 1) },
     {
       soort: 'vogels',

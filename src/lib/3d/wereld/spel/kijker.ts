@@ -3,10 +3,11 @@ import type { Toneel } from '@/lib/3d/omgeving/toneel';
 import type { Punt } from '@/lib/3d/spoor/spoorpad';
 import { LIFT_FOV, maakLiftcamera } from '@/lib/3d/wereld/liftcamera';
 import type { Ruimte } from '@/lib/3d/wereld/plaats/ruimte';
-import type { Hindernis, Plaats } from '@/lib/3d/wereld/typen';
+import type { Hindernis, Plaats, Stand } from '@/lib/3d/wereld/typen';
 import { HELLING, maakMeekijker, type Gang } from '@/lib/3d/wereld/meekijken';
 import { maakVolgcamera, type Kijkrichting, type Omgeving } from '@/lib/3d/wereld/volgcamera';
 import { maakVastbeeld, type Vaststand } from './vastbeeld';
+import { kijkNaarRaam, OOGHOOGTE_ZITTEND_M } from '../bouw/raamblik';
 import { BEGIN_M, begrens, EIGEN_OGEN_M, zoomMet } from '@/lib/3d/wereld/zoom';
 
 type Hoogtes = [laag: number, hoog: number];
@@ -40,6 +41,16 @@ function maakLiftbeeld(camera: THREE.PerspectiveCamera) {
   };
 }
 
+/** De richting waarin je tikte, vanaf de camera. */
+function maakRichting(camera: THREE.PerspectiveCamera) {
+  const straal = new THREE.Raycaster();
+  return (x: number, y: number): Plaats => {
+    camera.updateMatrixWorld();
+    straal.setFromCamera(new THREE.Vector2(x, y), camera);
+    return straal.ray.direction;
+  };
+}
+
 /** Camera achter je personage, met alles wat je met kijken en zoomen doet. */
 export function maakKijker(
   { camera, belicht }: Pick<Toneel, 'camera' | 'belicht'>, ruimte: () => Ruimte, inLift: (ik: Plaats) => readonly Punt[] | null,
@@ -54,13 +65,16 @@ export function maakKijker(
   const kijk: Kijkrichting = { hoek: 0, helling: HELLING };
   const mee = maakMeekijker(kijk);
   const licht = new THREE.Vector3(Infinity, 0, 0);
-  const straal = new THREE.Raycaster();
+  const richting = maakRichting(camera);
   const [dicht, laag]: [Hindernis[], Hindernis[]] = [[], []];
   let zoom = BEGIN_M;
   let opStraat = true;
+  /** Je zit in de trein: je kijkt door je eigen ogen naar buiten. */
+  let bijRaam = false;
   const omgeving: Omgeving = {
     dicht,
     laag,
+    precies: () => ruimte().precies?.() ?? false,
     hoogtes: ({ x, y, z }) => (ruimte().dicht(x, y, z) ? MUUR : opStraat ? STRAAT : LUCHT),
   };
   return {
@@ -79,22 +93,29 @@ export function maakKijker(
     /** Het licht richt zich opnieuw, bijvoorbeeld omdat de wereld is verschoven. */
     richtLicht: () => void licht.setX(Infinity),
     las: volg.las,
+    /** De trein neemt je mee: je kijkt binnen precies dezelfde kant op. */
+    gaMee(draai: number, dy: number) {
+      kijk.hoek += draai;
+      volg.schuifHoogte(dy);
+    },
+    /** Waar je zit, of null. Alleen een stoel in de trein heeft een gangpad. */
+    zit(stoel: (Stand & { gang?: Plaats; raam?: Plaats }) | null) {
+      const was = bijRaam;
+      bijRaam = stoel?.gang !== undefined;
+      if (bijRaam && !was) [kijk.hoek, kijk.helling] = [kijkNaarRaam(stoel!, stoel!.gang!, stoel!.raam), 0];
+    },
     doorEigenOgen: () => volg.doorEigenOgen() && !liftbeeld.binnen() && !vast.actief(),
     /** `gang` is hoe je loopt, zodat de camera achter je blijft; null als je vliegt of zit. */
     ververs(sec: number, ik: Plaats, gang: Gang | null) {
       opStraat = ik.y > -0.5;
       mee.ververs(sec, gang);
-      volg.ververs(sec, ik, zoom, kijk, omgeving);
+      if (bijRaam) volg.ververs(sec, ik, 0, kijk, omgeving, OOGHOOGTE_ZITTEND_M);
+      else volg.ververs(sec, ik, zoom, kijk, omgeving);
       // Wie zelf door zijn eigen ogen wil kijken, mag dat ook in de lift.
       liftbeeld.ververs(sec, ik, kijk.hoek, zoom < EIGEN_OGEN_M ? null : inLift(ik));
       vast.ververs(sec);
       if (Math.hypot(licht.x - ik.x, licht.z - ik.z) > LICHT_M + Math.max(0, ik.y)) belicht(licht.set(ik.x, 0, ik.z));
     },
-    /** De richting waarin je tikte, vanaf de camera. */
-    richting(x: number, y: number): Plaats {
-      camera.updateMatrixWorld();
-      straal.setFromCamera(new THREE.Vector2(x, y), camera);
-      return straal.ray.direction;
-    },
+    richting,
   };
 }

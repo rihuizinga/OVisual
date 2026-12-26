@@ -9,6 +9,7 @@ import { fotoIsEr } from '../luchtfoto';
 import { maakSpullen } from '../spullen';
 import { isBegaanbaar } from '../spullen/plaats';
 import { maakBruggen } from './bruggen';
+import { zoekGevelranden } from './kaart/gevelranden';
 import { zoekBrugranden } from './kaart/brugranden';
 import { leesKaart, type Kaartstuk } from './kaart/leesKaart';
 import { maakOndergrond } from './ondergrond';
@@ -68,7 +69,8 @@ export function maakBuitengrond(opzet: Opzet) {
     gemeld();
     vraagBeeld();
   });
-  const spullen = maakSpullen({ midden, zoek, openingen, brugranden, bijInleg: rekenaar.zetInleg, maand, plein });
+  const gevels = () => zoekGevelranden(delen, zoek);
+  const spullen = maakSpullen({ midden, zoek, openingen, brugranden, gevels, bijInleg: rekenaar.zetInleg, maand, plein });
   groep.add(spullen.groep);
   if (!beeld()) void fotoKlaar?.then(() => rekenaar.zetFoto(beeld()));
   let laatste = begin;

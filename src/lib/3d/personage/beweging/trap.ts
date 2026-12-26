@@ -4,7 +4,7 @@ import { BAL_Z, BOT, HEUP, HIEL_Z } from '../vorm/skelet';
 import { POSE, VOET, type Pose } from './pose';
 import { matig, type Aard } from './aard';
 import { B, BOTMAAT } from './gewrichten';
-import { gangtempo, opTenen, schrede, steun, rendeel, staandeel, standplek, type Treden } from './gang';
+import { opTenen, schrede, steun, rendeel, staandeel, standplek, type Treden } from './gang';
 
 /** De trap waar iemand op loopt of vlakbij is. */
 export interface Trap {
@@ -69,8 +69,7 @@ export type Traploop = ReturnType<typeof maakTraploop>;
 const hier = { x: 0, y: 0, z: 0, hoek: 0, schaal: 1, trap: null as Trap | null };
 const hoogte = (x: number, z: number) => {
   const { schaal, hoek } = hier;
-  const c = Math.cos(hoek);
-  const s = Math.sin(hoek);
+  const [c, s] = [Math.cos(hoek), Math.sin(hoek)];
   return (hier.trap!.hoogte(hier.x + (c * x - s * z) * schaal, hier.z + (s * x + c * z) * schaal) - hier.y) / schaal;
 };
 /** Hiel en bal, met een vingerbreed speling. */
@@ -132,8 +131,9 @@ export function volgTraploop(
   schaal: number,
   sec: number,
   aard: Aard,
-  /** De snelheid waar pas en houding nu bij horen. */
-  tempo = snelheid,
+  /** De snelheid waar pas en houding nu bij horen, en waar ze heen gaan. */
+  tempo: number,
+  straks: number,
 ) {
   t.trap = h.trap ?? null;
   t.sec = sec;
@@ -148,7 +148,7 @@ export function volgTraploop(
     t.schuift.fill(0);
     t.mik.fill(NaN);
     // Het ritme hoort meteen bij de echte snelheid; de lengte van de pas volgt.
-    return (fase + (snelheid / (schrede(gangtempo(snelheid * schaal, schaal)) * eigen)) * sec) % 1;
+    return (fase + (snelheid / (schrede(straks) * eigen)) * sec) % 1;
   }
   const { aantrede } = t.trap;
   const opTrap = Math.abs(helling) > STEIL;

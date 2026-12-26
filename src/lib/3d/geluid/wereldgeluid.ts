@@ -17,9 +17,19 @@ const TREIN: Record<Gebeurtenis, Klinkt> = {
 };
 
 /** Wat een winkel meldt met `bijKlank`. */
-export type Winkelklank = 'piep' | 'deur' | 'poort' | 'fout' | 'betaald' | 'pak' | 'koffie';
+export type Winkelklank = 'piep' | 'deur' | 'poort' | 'fout' | 'betaald' | 'pak' | 'koffie'
+  /** Het bonnetje komt uit de zelfscankassa en wordt afgescheurd. */
+  | 'bon'
+  /** Het bonnetje wordt gescand bij de uitgang. */
+  | 'bonscan'
+  /** Iets te drinken in plaats van `pak`, dat ritselt. */
+  | 'fles'
+  | 'mandje'
+  /** Een pincode wordt getoetst. */
+  | 'pin';
 const WINKEL: Record<Winkelklank, Kortsoort> = {
   piep: 'scanner', deur: 'koeldeur', poort: 'poortje', fout: 'mislukt', betaald: 'betaald', pak: 'ritsel', koffie: 'koffie',
+  bon: 'bonnetje', bonscan: 'bonscan', fles: 'flesje', mandje: 'mandje', pin: 'pinnen',
 };
 
 interface Meldt {

@@ -68,11 +68,11 @@ export const ZACHT = `
     float struik = korrel(p, 0.6, pix), bos = korrel(p + 11.0, 0.17, pix), tak = korrel(p + 21.0, 0.05, pix);
     vec3 groen = mix(vec3(0.020, 0.036, 0.012), vec3(0.046, 0.074, 0.020), struik);
     Vloer v = Vloer(groen * (0.30 + 0.70 * bos + 0.60 * tak), vec2(0.0), 0.9, 0.6, 0.0);
-    float z = zicht(0.05, pix);
+    float z = zicht(0.022, pix);
     if (z > 0.0) {
-      vec3 blad = groen * 0.18;
+      vec3 blad = groen * 0.42;
       for (int i = 0; i < 5; i++) {
-        vec3 b = blaadje(p, 0.075, vec2(0.46, 0.24), float(i), pix);
+        vec3 b = blaadje(p + 0.05 * vruis(p * 9.0), 0.075, vec2(0.46, 0.24), float(i), pix);
         float nerf = 1.0 - 0.35 * (1.0 - smoothstep(0.0, 0.14, abs(b.z)));
         vec3 tint = groen * mix(0.7, 1.9, b.y) * (0.40 + 0.20 * float(i)) * nerf * (0.85 + 0.3 * step(0.0, b.z));
         blad = mix(blad, tint, b.x * step(0.18, b.y));

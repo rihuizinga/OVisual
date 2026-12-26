@@ -17,8 +17,11 @@ import UT from './UT.json';
 const kaarten = { UT, ASD, RTD, GVC, AMF, HT, SHL, HTN, CL };
 export type Proefcode = keyof typeof kaarten;
 
+export const laadKaart = (code: Proefcode) =>
+  kaarten[code] as unknown as { plattegrond: Plattegrond; voorzieningen: Voorziening[] };
+
 export function laad(code: Proefcode) {
-  const { plattegrond, voorzieningen } = kaarten[code] as unknown as { plattegrond: Plattegrond; voorzieningen: Voorziening[] };
+  const { plattegrond, voorzieningen } = laadKaart(code);
   const station = bouwStationswereld(plattegrond, code, { algemeen: true, voorzieningen })!;
   const navigatie = maakNavigatie(station);
   const wacht = (id: string) => station.plekken.find(({ soort, vloer }) => soort === 'wachtplek' && vloer === id);

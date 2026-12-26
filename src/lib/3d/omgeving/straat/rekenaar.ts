@@ -1,5 +1,6 @@
 import type { Punt } from '../../spoor/spoorpad';
 import { bereidStraatVoor, type Straatuitkomst, type Straatvraag } from './rekenStraat';
+import type { Inleg } from './typen';
 import type { Straatopdracht } from './werker';
 
 /** Een pixel is dan zo'n 40 centimeter: genoeg voor de kleur van een straat. */
@@ -32,8 +33,9 @@ export function maakStraatrekenaar(
   let werker = start();
   let hier: ReturnType<typeof bereidStraatVoor> | null = null;
   let laatste: Punt | null = null;
+  let inleg: readonly Inleg[] = [];
   let gestopt = false;
-  const rekenHier = (midden: Punt) => bijStraat((hier ??= bereidStraatVoor(vraag, null))(midden));
+  const rekenHier = (midden: Punt) => bijStraat((hier ??= bereidStraatVoor(vraag, null))(midden, inleg));
   const stuur = (opdracht: Straatopdracht, overdracht: Transferable[] = []) => werker?.postMessage(opdracht, overdracht);
   const klaar = werker && verklein(beeld, vraag.straal * 2).then((foto) => {
     if (gestopt) foto?.beeld.close();
@@ -49,15 +51,21 @@ export function maakStraatrekenaar(
       if (laatste && !gestopt) rekenHier(laatste);
     };
   }
+  const legRond = (midden: Punt) => {
+    laatste = midden;
+    if (!klaar) return rekenHier(midden);
+    void klaar.then(() => {
+      if (gestopt) return;
+      if (werker) stuur({ soort: 'plek', midden, inleg });
+      else rekenHier(midden);
+    });
+  };
   return {
-    legRond(midden: Punt) {
-      laatste = midden;
-      if (!klaar) return rekenHier(midden);
-      void klaar.then(() => {
-        if (gestopt) return;
-        if (werker) stuur({ soort: 'plek', midden });
-        else rekenHier(midden);
-      });
+    legRond,
+    /** Putten, kolken en boomspiegels. Mag later komen dan de straat. */
+    zetInleg(nieuw: readonly Inleg[]) {
+      inleg = nieuw;
+      if (laatste) legRond(laatste);
     },
     stop() {
       gestopt = true;

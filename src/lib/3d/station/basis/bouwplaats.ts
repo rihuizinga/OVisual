@@ -7,7 +7,8 @@ import { bouwInrichting, type Meubel, type Plaatsing } from './inrichting';
 import type { Stationsmaterialen, Vlaksoort } from './materialen';
 import { Oppervlak } from './oppervlak';
 import type { Stelsel } from './stelsel';
-import { voegSamen, type Vorm } from './vormen';
+import { voegInHapjes } from './samenvoegen';
+import type { Vorm } from './vormen';
 import type { Bordenvel } from './bordenvel';
 
 export type Laag = 'boven' | 'onder';
@@ -150,7 +151,7 @@ export class Bouwplaats {
   }
 
   /** Maakt van alles wat verzameld is één groep per laag. */
-  bouw() {
+  * bouw() {
     const lagen = { boven: new THREE.Group(), onder: new THREE.Group() };
     for (const [sleutel, vlak] of this.vlakken) {
       const [laag, soort] = sleutel.split(' ') as [Laag, Vlaksoort];
@@ -162,19 +163,21 @@ export class Bouwplaats {
       if (glas) deel.renderOrder = 3;
       if (soort === 'schaduw') [deel.castShadow, deel.receiveShadow, deel.renderOrder] = [false, false, 1];
       lagen[laag].add(deel);
+      yield;
     }
     const ververs: ((ik: { x: number; y: number; z: number }) => void)[] = [];
     for (const laag of ['boven', 'onder'] as const) {
       if (this.lakwerk[laag].length > 0) {
-        const deel = new THREE.Mesh(voegSamen(this.lakwerk[laag]), this.materialen.lak);
+        const deel = new THREE.Mesh(yield* voegInHapjes(this.lakwerk[laag]), this.materialen.lak);
         deel.receiveShadow = true;
         deel.castShadow = laag === 'boven';
         lagen[laag].add(deel);
       }
-      const inrichting = bouwInrichting(this.catalogus, this.plaatsingen[laag], this.materialen.lak, this.materialen.glas);
+      yield;
+      const inrichting = yield* bouwInrichting(this.catalogus, this.plaatsingen[laag], this.materialen.lak, this.materialen.glas);
       // Onder de grond komt geen zon, dus ook geen schaduw.
       if (laag === 'onder') inrichting.groep.traverse((deel) => (deel.castShadow = false));
-      lagen[laag].add(inrichting.groep, ...this.borden.bouw(laag));
+      lagen[laag].add(inrichting.groep, ...(yield* this.borden.bouw(laag)));
       ververs.push(inrichting.ververs);
     }
     for (const { laag, groep } of this.bewegers) if (groep) lagen[laag].add(groep);

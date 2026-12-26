@@ -66,14 +66,17 @@ export function fluit(bouw: Bouwsel, veld: Veld) {
     const stof = tast(veld, [x, Math.min(y, 1.41), 0.01], [0, 0, -1], 0.35) - 0.01 + 0.006;
     return [x, y, meng(meng(-0.05, -stof, glij(0, 0.3, t)), fz, glij(0.75, 1, t))];
   };
-  const mee = ([, y]: V3): Gewicht => {
-    const t = Math.min(1, Math.max(0, (1.47 - y) / (1.466 - fy)));
+  const langs = ([, y]: V3) => Math.min(1, Math.max(0, (1.47 - y) / (1.466 - fy)));
+  const mee = (p: V3): Gewicht => {
+    const t = langs(p);
     return [
       [BOT.borst, 1 - t],
       [BOT.stok, t],
     ];
   };
-  streng(bouw, koord, () => 0.0026, [5, 18], { stof: STOF.band, weeg: mee, beide: true, voorop: true });
+  // Boven groeit het koord mee met de borst; onderaan schuift het bot van de fluit zelf naar voren.
+  const groei = (p: V3) => 1 - langs(p);
+  streng(bouw, koord, () => 0.0026, [5, 18], { stof: STOF.band, weeg: mee, beide: true, voorop: true, groei });
   const aanFluit = (): Gewicht => [[BOT.stok, 1]];
   // Rond klankhuis met een plat mondstuk; het mondstuk wijst in rust omhoog, naar de mond toe.
   streng(

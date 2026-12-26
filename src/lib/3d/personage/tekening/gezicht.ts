@@ -25,6 +25,8 @@ Oog tekenOog(vec2 q, float open, vec2 blik) {
   o.pupil = rand(r - 0.0038);
   vec2 g = i - vec2(-0.0024 * kant, 0.0027);
   o.glans = rand(length(g) - 0.0015) + 0.5 * rand(length(i - vec2(0.0024 * kant, -0.0026)) - 0.0008);
+  // Van ver is een glimlicht kleiner dan een beeldpunt; zonder dit zou het hele oog oplichten.
+  o.glans *= 1.0 - smoothstep(0.0006, 0.0022, fwidth(q.y) + fwidth(q.x) * 0.5);
   float dik = 0.00105 + 0.0007 * smoothstep(-0.4, 1.0, t);
   float vleugel = abs(e.x) - breed - 0.0012;
   o.lijn = rand(max(abs(e.y - boven - dik * 0.6) - dik, vleugel));
@@ -114,11 +116,12 @@ void tekenGezicht(inout vec3 kleur, inout float ruw, vec3 huid) {
   // Oogwit is nooit witter dan het gezicht eromheen toelaat.
   float licht = dot(huid, vec3(0.3, 0.6, 0.1));
   vec3 iris = oogkleur.rgb * mix(1.5, 0.7, oog.schaduw);
-  vec3 bal = mix(vec3(0.55, 0.525, 0.5) * mix(1.0, 0.5, oog.schaduw) * mix(0.62, 1.0, smoothstep(0.02, 0.3, licht)), iris, oog.iris);
+  vec3 bal = mix(vec3(0.55, 0.525, 0.5) * mix(1.0, 0.5, oog.schaduw) * mix(0.52, 1.0, smoothstep(0.02, 0.3, licht)), iris, oog.iris);
   bal = mix(bal, vec3(0.008), oog.pupil);
   bal = mix(bal, vec3(1.0), clamp(oog.glans, 0.0, 1.0) * 0.9);
   kleur = mix(kleur, bal, oog.wit);
-  ruw = mix(ruw, 0.12, oog.wit);
+  // Het glimlicht is getekend; een echt spiegelend oog flitst wit op in de zon.
+  ruw = mix(ruw, 0.55, oog.wit);
   kleur = mix(kleur, brauw.rgb * 0.35, clamp(oog.lijn, 0.0, 1.0) * 0.92);
   kleur = mix(kleur, brauw.rgb, wenkbrauw(q.xy, mimiek, doen.x, brauw.a) * 0.88);
 }

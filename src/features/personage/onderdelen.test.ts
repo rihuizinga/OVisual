@@ -27,7 +27,7 @@ test('wat niet past, komt niet in beeld', () => {
   doek.haar.soort = 'hoofddoek';
   doek.kleding.boven.soort = 'jurk';
   const titels = GROEPEN.filter(({ telt }) => telt(doek)).map(({ titel }) => titel);
-  expect(titels).toContain('Kapsel');
+  for (const wel of ['Kapsel', 'Kleur hoofddoek']) expect(titels).toContain(wel);
   for (const weg of ['Haarkleur', 'Op je hoofd', 'Sjaal', 'Broek of rok']) expect(titels).not.toContain(weg);
 });
 
@@ -40,4 +40,8 @@ test('bij een verrassing is op elke vraag een antwoord gekozen', () => {
       if (!metKleuren && telt(u)) expect(opties.some(({ gekozen }) => gekozen(u)), titel).toBe(true);
     }
   }
+});
+
+test('het eerste personage heeft op elke vraag al een antwoord, ook bij de kleuren', () => {
+  for (const { titel, opties } of GROEPEN) expect(opties.some(({ gekozen }) => gekozen(STANDAARD)), titel).toBe(true);
 });

@@ -2,7 +2,7 @@ import { kortsteDraai } from '@/lib/rekenen/getal';
 import type { Plaats, Stand } from '../../wereld/typen';
 import { BAL_Z, BOVENBEEN, ENKEL_Y, HEUP, ONDERBEEN, SCHOUDER } from '../vorm/skelet';
 import { glij } from '../vorm/veld';
-import { grijp } from './grijpen';
+import { grijp } from './hand/grijpen';
 import { naar, POSE, VOET, zetArm, type Pose } from './pose';
 
 /** Waar een fiets handen, voeten en zitvlak wil hebben: links eerst, in de wereld. `grepen()` van een fiets geeft dit. */

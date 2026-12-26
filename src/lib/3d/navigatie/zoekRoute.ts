@@ -106,7 +106,7 @@ export function maakRoutezoeker(punten: Looppunten, zoekVloeren: ReturnType<type
   ): Werk<Plaats[] | null> {
     const [hier, daar] = [punten.opPlek(van), punten.opPlek(naar)];
     const kosten: Kosten = (deel) => {
-      const dicht = deel.isDeur && !isDoorgang(deel);
+      const dicht = !isDoorgang(deel);
       const verboden = (zonderTrappen && isTrap(deel)) || (zonderLiften && deel.vloer.soort === 'lift');
       return dicht || verboden ? Infinity : vloerfactor(deel);
     };

@@ -49,6 +49,21 @@ describe('weglopen', () => {
   });
 });
 
+it('met iets onbetaalds bij de uitgang zegt personeel er één keer iets van', () => {
+  const bijDienst = vi.fn();
+  const staat = maakStaat({ bijDienst });
+  const bezoek = maakBezoek({ ...MAAT, sluis: SLUIS }, staat, IK, {});
+  staat.pak(IK, 'v-chips');
+  bezoek.volg(op(0, -4));
+  expect(bijDienst).not.toHaveBeenCalled();
+  bezoek.volg(op(1, -1.8));
+  bezoek.volg(op(1, -1.7));
+  expect(bijDienst.mock.calls).toEqual([['nietBetaald', IK]]);
+  bezoek.volg(op(0, -4));
+  bezoek.volg(op(1, -1.8));
+  expect(bijDienst).toHaveBeenCalledTimes(2);
+});
+
 describe('het poortje bij de ingang', () => {
   it('is alleen dicht voor wie onbetaalde spullen heeft', () => {
     let onbetaald = true;

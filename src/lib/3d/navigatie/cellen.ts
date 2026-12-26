@@ -10,6 +10,8 @@ export interface Vloerdeel {
   vlak: Rand;
   gaten: Rand[];
   isTrein: boolean;
+  /** Hoort bij een trein, ook als het een deur is. */
+  inTrein: boolean;
   isDeur: boolean;
   vakken: readonly { ix: number; iz: number }[];
   /** Waar deze vloer aan andere grenst; null zolang niemand erom vroeg. */
@@ -119,7 +121,7 @@ export function maakCellen<K extends { buren: unknown }>(): Cellen<K> {
       const [vlak, gaten] = [naarRand(vloer.vlak), (vloer.gaten ?? []).map(naarRand)];
       const vakken = vakkenVan(vlak, gaten);
       const isDeur = vloer.soort === 'deur';
-      const soort = { isTrein: inTrein && !isDeur, isDeur };
+      const soort = { isTrein: inTrein && !isDeur, inTrein, isDeur };
       const deel: Vloerdeel = { vloer, vlak, gaten, ...soort, vakken, overgangen: null };
       for (const { ix, iz, rand } of vakken) {
         const cel = celVoor(ix, iz);

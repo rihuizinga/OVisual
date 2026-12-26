@@ -8,6 +8,8 @@ import type { Werk } from './werk';
 export interface Overgang extends Plaats {
   naar: Vloerdeel;
   extra: number;
+  /** Deur waar je onderweg langs komt; is die dicht, dan telt deze overgang niet. */
+  deur: Vloerdeel | null;
 }
 
 export interface Etappe {
@@ -36,18 +38,18 @@ export function maakVloergraaf(cellen: Cellen<Looppunt>, punten: Looppunten) {
       yield;
       for (const punt of punten.bij(ix, iz)) {
         if (punt.deel !== deel) continue;
-        for (const { naar, extra } of punten.buren(punt)) {
+        for (const { naar, extra, deur } of punten.buren(punt)) {
           if (naar.deel === deel) continue;
           const perPlek = trossen.get(naar.deel) ?? new Map<string, Overgang & { aantal: number }>();
           trossen.set(naar.deel, perPlek);
-          const plek = `${Math.floor(ix / TROS_M)}/${Math.floor(iz / TROS_M)}`;
-          const tros = perPlek.get(plek) ?? { naar: naar.deel, extra, x: 0, y: 0, z: 0, aantal: 0 };
+          const plek = `${Math.floor(ix / TROS_M)}/${Math.floor(iz / TROS_M)}/${deur?.vloer.id ?? ''}`;
+          const tros = perPlek.get(plek) ?? { naar: naar.deel, extra, deur, x: 0, y: 0, z: 0, aantal: 0 };
           perPlek.set(plek, { ...tros, x: tros.x + naar.x, y: tros.y + naar.y, z: tros.z + naar.z, aantal: tros.aantal + 1 });
         }
       }
     }
     return [...trossen.values()].flatMap((perPlek) =>
-      [...perPlek.values()].map(({ naar, extra, x, y, z, aantal }) => ({ naar, extra, x: x / aantal, y: y / aantal, z: z / aantal })));
+      [...perPlek.values()].map(({ aantal, ...tros }) => ({ ...tros, x: tros.x / aantal, y: tros.y / aantal, z: tros.z / aantal })));
   }
 
   /** Kortste reeks vloeren van begin naar eind (Dijkstra over de overgangen). `kosten`: Infinity is verboden. */
@@ -76,6 +78,7 @@ export function maakVloergraaf(cellen: Cellen<Looppunt>, punten: Looppunten) {
       for (const overgang of deel.overgangen as Overgang[]) {
         const totaal = meters + lopen(overgang) + overgang.extra;
         if (totaal >= (besteBij.get(overgang) ?? Infinity) || kosten(overgang.naar) === Infinity) continue;
+        if (overgang.deur && kosten(overgang.deur) === Infinity) continue;
         besteBij.set(overgang, totaal);
         zet({ deel: overgang.naar, plek: overgang, meters: totaal, vorige: stand });
       }

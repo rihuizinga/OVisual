@@ -1,4 +1,4 @@
-import type { Vloersoort } from '../wereld/typen';
+import type { Plaats, Vloersoort } from '../wereld/typen';
 import type { Cel, Cellen, Vloerdeel } from './cellen';
 import { ligtOp } from './cellen';
 import { inRand, totRand2 } from './rand';
@@ -17,6 +17,7 @@ const SPELING_M = 0.1;
 const ZIJKANT_M = 0.28;
 /** Twee stukken perron sluiten in de bron soms net niet aan; over zo'n naad loop je gewoon heen. */
 const NAAD_M = 0.1;
+const PEIL_M = 0.01;
 
 const cirkel = (aantal: number) =>
   Array.from({ length: aantal }, (_, i) => [Math.cos((i * 2 * Math.PI) / aantal), Math.sin((i * 2 * Math.PI) / aantal)] as const);
@@ -28,12 +29,13 @@ export interface Ondergrond {
   deel: Vloerdeel;
   y: number;
 }
+type Staplek = Ondergrond & { x: number; z: number };
 
 /**
  * `open`: deuren zoals ze nu zijn. `route`: ook zo, maar een liftdeur (`wachtbaar`) gaat straks open.
- * `alles`: alsof elke deur open is. `geen`: alsof er geen deuren zijn.
+ * `alles`: alsof elke deur open is. `geen`: alsof elke deur dicht is. Een vloer: alsof alleen die deur open is.
  */
-export type Deuren = 'open' | 'route' | 'alles' | 'geen';
+export type Deuren = 'open' | 'route' | 'alles' | 'geen' | Vloerdeel;
 
 /** Een trein in of uit kan alleen via een deur, ook als de wand vlak langs het perron staat. */
 export const sluitAan = (a: Vloerdeel, b: Vloerdeel): boolean => a.isTrein === b.isTrein || a.isDeur || b.isDeur;
@@ -49,8 +51,12 @@ export interface Staan {
   ondergrond: (x: number, z: number, y: number, vanaf?: Vloerdeel | null, deuren?: Deuren) => Ondergrond | null;
   /** Of iemand met deze straal hier past: overal vloer onder de voeten en niets in de weg. */
   pas: (x: number, z: number, grond: Ondergrond, straal: number, deuren?: Deuren, fijn?: boolean) => boolean;
-  /** Ligt hier een liftdeur die nu dicht is? De vloeren aan weerskanten raken elkaar bijna, dus alleen de deur houdt je tegen. */
-  dichteLift: (x: number, z: number, y: number) => boolean;
+  inDichteDeur: (plek: Plaats) => boolean;
+  /**
+   * Zit er iets tussen als je van de ene op de andere vloer stapt: een dichte deur, of een kier zo breed als een wand?
+   * Vloeren aan weerskanten van een deur raken elkaar soms, dus dat er vloer ligt zegt niet genoeg.
+   */
+  gescheiden: (van: Staplek, naar: Staplek, deuren?: Deuren) => boolean;
   /** Of een open rand dichterbij is dan `ver`; een trapgat telt niet mee. */
   bijRand: (x: number, z: number, grond: Ondergrond, ver: number) => boolean;
 }
@@ -58,9 +64,13 @@ export interface Staan {
 /** Kom je hier nu door, of bij een lift: straks? */
 export const isDoorgang = ({ vloer: { open, wachtbaar } }: Vloerdeel): boolean => wachtbaar === true || open === undefined || open();
 
+/** Een deur, of een vloer die zelf dicht kan, zoals de wc in de trein. */
+export const kanDicht = ({ isDeur, vloer }: Vloerdeel): boolean => isDeur || vloer.open !== undefined;
+
 function telt(deel: Vloerdeel, deuren: Deuren): boolean {
-  if (deuren === 'alles') return true;
-  if (deuren === 'geen') return !deel.isDeur;
+  if (deuren === 'alles' || !kanDicht(deel)) return true;
+  if (deuren === 'geen') return false;
+  if (typeof deuren === 'object') return deel === deuren;
   return deuren === 'route' ? isDoorgang(deel) : deel.vloer.open === undefined || deel.vloer.open();
 }
 
@@ -87,9 +97,27 @@ function middenOp<K>(cellen: Cellen<K>, x: number, z: number, ver: number, deel:
   return true;
 }
 
-const ligtDichteLift = <K>(cel: Cel<K> | undefined, x: number, z: number, y: number): boolean =>
+const ligtDicht = <K>(cel: Cel<K> | undefined, x: number, z: number, y: number, deuren: Deuren): boolean =>
   cel?.delen.some((deel, i) =>
-    deel.vloer.wachtbaar && !telt(deel, 'open') && ligtOp(cel, i, x, z) && Math.abs(deel.vloer.hoogte(x, z) - y) < MAX_STAP_M) ?? false;
+    deel.isDeur && !telt(deel, deuren) && ligtOp(cel, i, x, z) && Math.abs(deel.vloer.hoogte(x, z) - y) < MAX_STAP_M) ?? false;
+
+type Ligt = (x: number, z: number, grond: Ondergrond, deuren: Deuren) => boolean;
+
+function maakScheiding<K>(celBij: (x: number, z: number) => Cel<K> | undefined, ligtVloer: Ligt): Staan['gescheiden'] {
+  return (van, naar, deuren = 'open') => {
+    if (van.deel === naar.deel) return false;
+    const [dx, dz] = [naar.x - van.x, naar.z - van.z];
+    const delen = Math.max(1, Math.ceil(Math.hypot(dx, dz) / PEIL_M));
+    let leeg = 0;
+    for (let i = 0; i <= delen; i++) {
+      const [x, z] = [van.x + (dx * i) / delen, van.z + (dz * i) / delen];
+      if (ligtDicht(celBij(x, z), x, z, naar.y, deuren)) return true;
+      leeg = ligtVloer(x, z, van, deuren) || ligtVloer(x, z, naar, deuren) ? 0 : leeg + 1;
+      if (leeg * PEIL_M > NAAD_M) return true;
+    }
+    return false;
+  };
+}
 
 export function maakStaan<K>(cellen: Cellen<K>): Staan {
   const celBij = (x: number, z: number): Cel<K> | undefined => cellen.bij(vakVan(x), vakVan(z));
@@ -132,12 +160,13 @@ export function maakStaan<K>(cellen: Cellen<K>): Staan {
 
   return {
     ondergrond,
-    dichteLift: (x, z, y) => ligtDichteLift(celBij(x, z), x, z, y),
+    inDichteDeur: ({ x, y, z }) => ligtDicht(celBij(x, z), x, z, y, 'open'),
+    gescheiden: maakScheiding(celBij, ligtVloer),
     pas(x, z, grond, straal, deuren = 'open', fijn = false) {
       const cel = celBij(x, z);
       if (cel && straal < VAK_M && cellen.isRuim(cel)) return true;
-      const { isTrein, isDeur } = grond.deel;
-      const r = Math.min(straal, isTrein ? STRAAL_TREIN_M : isDeur ? STRAAL_DEUR_M : Infinity);
+      const { inTrein, isDeur } = grond.deel;
+      const r = Math.min(straal, inTrein ? STRAAL_TREIN_M : isDeur ? STRAAL_DEUR_M : Infinity);
       return (middenOp(cellen, x, z, r, grond.deel) || vloerRondom(x, z, r, grond, deuren, fijn)) && !botst(cellen, x, z, grond.y, r);
     },
     bijRand(x, z, grond, ver) {

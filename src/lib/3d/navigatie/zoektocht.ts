@@ -28,7 +28,7 @@ const tegenStroom = (van: Looppunt, { deel, x, z }: Looppunt) => {
   return stroom !== undefined && deel === van.deel && (x - van.x) * stroom[0] + (z - van.z) * stroom[1] < -1e-6;
 };
 
-export const isOpen = ({ deur }: Looppunt) => deur === null || isDoorgang(deur);
+export const isOpen = ({ deur }: Pick<Looppunt, 'deur'>) => deur === null || isDoorgang(deur);
 
 /** Na zoveel punten mag een rustige zoektocht even pauzeren. */
 const HAP = 24;
@@ -56,11 +56,12 @@ export function maakZoektocht(punten: Looppunten) {
       if (!punt.buren || gedaan % HAP === 0) yield;
       hier.klaar = true;
       if (punt === eind) return true;
-      for (const { naar, meters, extra } of punten.buren(punt)) {
+      for (const buur of punten.buren(punt)) {
+        const { naar, meters, extra } = buur;
         const daar = naar[wijze];
         const kosten = hier.kosten + meters * factor(naar) + extra;
         if (daar.beurt === dit && (daar.klaar || daar.kosten <= kosten)) continue;
-        if (!isOpen(naar) || tegenStroom(punt, naar) || (naar.krap && !krapMag(naar.x, naar.z))) continue;
+        if (!isOpen(naar) || !isOpen(buur) || tegenStroom(punt, naar) || (naar.krap && !krapMag(naar.x, naar.z))) continue;
         zet(naar, kosten, punt);
       }
     }

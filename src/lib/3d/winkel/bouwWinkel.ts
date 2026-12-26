@@ -170,11 +170,11 @@ export function* bouwWinkelRustig(opties: Winkelopties) {
   const { plekken, vloeren, hindernissen, zitplekken, zelfscan, kaart, vakken, sluis } = indeling;
   const beeld = yield* tekenZaak(zaak, opties.naam, opties.tint ?? TINTEN[opties.soort]);
   const bezoek = maakBezoek(indeling, staat, IK, opties);
-  const beurt = zelfscan ? null : maakBeurt(plekken, staat, IK);
+  const beurt = maakBeurt(plekken, staat, IK, !zelfscan);
   let beweegt = true;
   return {
     groep: beeld.groep, staat, indeling, vloeren, hindernissen, zitplekken, plekken,
-    bedienbaar: maakBedienbaar(indeling, staat, IK, beurt ?? undefined, opties.bijMelding),
+    bedienbaar: maakBedienbaar(indeling, staat, IK, beurt, opties.bijMelding),
     /** Voor klanten en personeel: geef dit aan `volgendeWinkelstap` en `volgendePersoneelsstap`. */
     ruimte: { staat, plekken, zelfscan, kaart, vakken: vakken.filter(({ achterBalie }) => !achterBalie) },
     lampen: maakLampplekken(indeling),
@@ -184,7 +184,7 @@ export function* bouwWinkelRustig(opties: Winkelopties) {
     ververs(sec: number, ik: Plaats, mensen: readonly Plaats[] = []) {
       ingang.zet(ik, mensen);
       bezoek.volg(ik);
-      beurt?.volg(ik, sec);
+      beurt.volg(ik, sec);
       if (sluis && [ik, ...mensen].some((wie) => inUitgang(sluis, wie))) staat.houdPoortOpen();
       const loopt = staat.tik(sec);
       beweegt = beeld.ververs(sec, ik, mensen) || loopt;

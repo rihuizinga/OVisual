@@ -152,6 +152,8 @@ export interface Stationswereld {
 export interface Gemist {
   perrons: readonly string[];
   liften: readonly string[];
+  /** Zaken in de buurt van de hal die er niet in passen zonder ze te verplaatsen. */
+  winkels: readonly string[];
 }
 
 type Altijd = 'bedienbaar' | 'bakken' | 'bijGebeurtenis' | 'vloerplekken';

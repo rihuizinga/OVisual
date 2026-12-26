@@ -98,15 +98,16 @@ export function tekenGangen(plaats: Bouwplaats, gangen: readonly Vloer[], vraag:
 interface Halgaten {
   trapgaten: readonly Vak[];
   schachten: readonly Vak[];
+  /** Hier legt de winkel zijn eigen vloer. */
+  panden: readonly Vak[];
 }
 
 /** Vloer van de hal, met de onderkant die je vanaf het perron ziet en een rand rond elke opening. */
-export function tekenHal(plaats: Bouwplaats, hal: Halplan, { trapgaten, schachten }: Halgaten, vloer: Vloer, vraag: Vlakvraag) {
-  for (const [v0, u0, v1, u1] of verdeelVak([hal.v[0], hal.u[0], hal.v[1], hal.u[1]], [...trapgaten, ...schachten])) {
-    const hoeken = (y: number): Drie[] => [[v0, y, u0], [v0, y, u1], [v1, y, u1], [v1, y, u0]];
-    leg(plaats, 'hal', hoeken(hal.y));
-    leg(plaats, 'beton', hoeken(hal.y - DIKTE_M), 0.7);
-  }
+export function tekenHal(plaats: Bouwplaats, hal: Halplan, { trapgaten, schachten, panden }: Halgaten, vloer: Vloer, vraag: Vlakvraag) {
+  const heel: Vak = [hal.v[0], hal.u[0], hal.v[1], hal.u[1]];
+  const hoeken = ([v0, u0, v1, u1]: Vak, y: number): Drie[] => [[v0, y, u0], [v0, y, u1], [v1, y, u1], [v1, y, u0]];
+  for (const stuk of verdeelVak(heel, [...trapgaten, ...schachten, ...panden])) leg(plaats, 'hal', hoeken(stuk, hal.y));
+  for (const stuk of verdeelVak(heel, [...trapgaten, ...schachten])) leg(plaats, 'beton', hoeken(stuk, hal.y - DIKTE_M), 0.7);
   for (const [v0, u0, v1, u1] of trapgaten) {
     plaats.vlak('beton').wand([[v0, u0], [v1, u0], [v1, u1], [v0, u1], [v0, u0]], hal.y - DIKTE_M, hal.y);
     // Een hek langs het gat, behalve waar je de trap op stapt.

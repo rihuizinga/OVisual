@@ -90,6 +90,26 @@ test('looppaden van een kantoor hoog boven Utrecht horen niet bij het station', 
   expect(hoogste).toBeLessThan(13);
 });
 
+test('winkels in Utrecht staan op hun plek, los van elkaar, en bij elke ingang staan poortjes', () => {
+  const { station } = laad('UT');
+  const namen = station.winkels.map(({ naam }) => naam);
+  expect(namen).toEqual(expect.arrayContaining(['AH to go', 'HEMA', 'Bruna', 'Starbucks', 'Rituals', 'Burger King']));
+  // Wat verder dan een paar meter moest schuiven, heet geschat.
+  expect(station.winkels.filter(({ geschat }) => !geschat).length).toBeGreaterThan(7);
+  expect(station.gemist?.winkels).toContain('Lebkov');
+  const soorten = station.plekken.map(({ soort }) => soort);
+  for (const soort of ['poortje', 'kaartautomaat', 'bank', 'vertrekbord'] as const) expect(soorten).toContain(soort);
+});
+
+test('elke winkel in Utrecht en Amersfoort is vanaf een perron te bereiken', () => {
+  for (const code of ['UT', 'AMF'] as const) {
+    const { station, navigatie, perrons } = laad(code);
+    for (const plek of station.plekken.filter(({ soort }) => ['winkel', 'bank', 'kaartautomaat', 'vertrekbord'].includes(soort))) {
+      expect(navigatie.route(perrons[0]!.plek, plek), `${code} ${plek.naam ?? plek.id}`).not.toBeNull();
+    }
+  }
+}, 30_000);
+
 test('zonder de keuze voor algemeen, of met een lege kaart, blijft het gewone station staan', () => {
   const leeg = { station: { lat: 52, lng: 5 }, sporen: [], perrons: [], trappen: [], opgangen: [], kappen: [], nummers: [], paden: [] };
   expect(bouwStationswereld(leeg, 'XX')).toBeNull();

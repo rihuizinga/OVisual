@@ -11,9 +11,14 @@ Zonder `algemeen` blijft het antwoord null voor alles behalve Delft. De code sta
 | Trappen | plek en van welke naar welke verdieping (OpenStreetMap) | breedte, treden, en of het een roltrap is |
 | Gangen, bruggen en tunnels | hartlijn en verdieping (OpenStreetMap) | breedte, en 6 meter per verdieping |
 | Hal boven de sporen | dat er een is: trappen, paden en minstens vijf winkels bij elkaar | de omtrek |
+| Winkels | naam, openingstijden en een punt (NS) | maat, kijkrichting en de laatste meters; schuift hij meer dan zo'n vier meter, dan staat er `geschat` |
+| Poortjes, automaten, banken en borden | welke sporen bij een trap horen | dat ze er staan en waar |
 | Liften | plek (NS) | welke verdiepingen: de vloeren die er boven elkaar liggen. De schacht schuift soms een paar meter |
 
 Een lift die nergens past, staat er niet. Een brug of trap waarvan de kaart het vervolg niet kent, laten we weg.
+
+Een winkel die niet binnen acht meter van zijn echte plek in de hal past, laten we weg. `gemist.winkels` noemt ze; in Utrecht zijn dat
+vooral kiosken op de perrons en zaken in de gang naar de stad.
 
 ## Geschatte trappen
 

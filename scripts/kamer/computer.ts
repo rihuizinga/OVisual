@@ -1,29 +1,20 @@
 // Meet hoe vol deze computer is en waarmee: node scripts/kamer/computer.ts
 // Toont alleen aantallen en vaste namen, nooit opdrachten, paden of namen van programma's.
-import { existsSync, readdirSync, readFileSync, renameSync, statfsSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statfsSync, statSync, writeFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
-import { basename, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { setTimeout as wacht } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
+import type { Computer, Werksoort } from './typen.ts';
 
-export const SOORTEN = ['controles', "schermfoto's maken", 'app bouwen', 'looproutes doorrekenen', 'stemmen maken', 'overig'] as const;
-export type Werksoort = (typeof SOORTEN)[number];
-
-export interface Computer {
-  tijd: string;
-  kernen: number;
-  /** Zoveel programma's wilden gemiddeld tegelijk rekenen, in de laatste minuut. */
-  belasting: number;
-  /** In bytes. */
-  geheugen: { gebruikt: number; totaal: number };
-  schijf: { gebruikt: number; totaal: number };
-  /** Deel van alle rekenkracht, van 0 tot 1. Wat ontbreekt, was vrij. */
-  soorten: { naam: Werksoort; deel: number }[];
-  /** Zoveel controles wachten op hun beurt. */
-  rij: number;
-  /** Metingen van het laatste uur: tijd en belasting. */
-  uur: [string, number][];
-}
+export const SOORTEN: Werksoort[] = [
+  'controles',
+  "schermfoto's maken",
+  'app bouwen',
+  'looproutes doorrekenen',
+  'stemmen maken',
+  'overig',
+];
 
 const SLOT = '/tmp/ovisual-check.lock';
 const UUR = 60 * 60_000;
@@ -131,6 +122,7 @@ export function voegMetingToe(bestand: string, punt: [string, number]): [string,
   }
   const grens = Date.parse(punt[0]) - UUR;
   const uur = [...eerder.filter(([tijd]) => Date.parse(tijd) > grens && tijd < punt[0]), punt].slice(-MAX_PUNTEN);
+  mkdirSync(dirname(bestand), { recursive: true });
   writeFileSync(`${bestand}.${process.pid}`, JSON.stringify(uur));
   renameSync(`${bestand}.${process.pid}`, bestand);
   return uur;

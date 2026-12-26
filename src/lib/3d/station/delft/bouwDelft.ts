@@ -4,10 +4,8 @@ import { Bordenvel } from '../basis/bordenvel';
 import { Bouwplaats } from '../basis/bouwplaats';
 import type { Stationsmaterialen } from '../basis/materialen';
 import { rechthoek } from '../basis/stelsel';
-import * as THREE from 'three';
-import { spoorBinnen } from '../basis/materialen';
-import { bouwSporen } from '../../spoor/bouwSporen';
-import type { Materialen } from '../../spoor/materialen';
+import { maakLiftknoppen } from '../bediening/liftknoppen';
+import { maakBediening } from '../bediening/maakBediening';
 import { maakDeuren } from '../bewegend/deuren';
 import { maakKlokken } from '../bewegend/klokken';
 import { maakSchermen } from '../bewegend/schermen';
@@ -29,15 +27,15 @@ import {
   meetSporen,
   PERRONVLOER_Y,
   PLAFOND_Y,
-  SPOORVLOER_Y,
   VIDE,
   type Sporenplan,
 } from './plan';
 import { bouwSchil } from './schil';
+import { bouwSpoorwerk } from './spoorwerk';
 import { bouwTunnelwerk } from './tunnelwerk';
 import { bouwVoorplein } from './voorplein';
-import { bouwWinkels, PANDEN } from './winkels';
-import { pandgat } from '../winkels/bouwWinkel';
+import { bouwWinkels, PANDEN, vloergaten } from './winkels';
+import { pandgat, type Pandkeuze } from '../winkels/bouwPand';
 import { maakRolluiken } from '../winkels/rolluiken';
 
 /** Trappen, roltrappen en liften; geeft per perron terug welk stuk vloer er dicht is. */
@@ -49,12 +47,15 @@ function bouwVerbindingen(plaats: Bouwplaats): Map<string, Punt[][]> {
   const banden = [...boven, ...onder];
   bouwRoltrappen(plaats, banden).forEach((vlak, i) => meld(banden[i]!.vloerOnder, vlak));
   for (const trap of maakTrappen()) meld(trap.vloerOnder, bouwTrap(plaats, trap));
-  for (const lift of maakLiften()) bouwLift(plaats, lift);
+  for (const lift of maakLiften()) {
+    bouwLift(plaats, lift);
+    maakLiftknoppen(plaats, lift);
+  }
   return dicht;
 }
 
 /** Sporen in de tunnel, met het grindbed op de tunnelvloer. */
-function legSporen(plaats: Bouwplaats, plan: Sporenplan, spoorstof: Materialen) {
+function legSporen(plaats: Bouwplaats, plan: Sporenplan) {
   plaats.laag = 'onder';
   const [van, tot] = plan.bereik;
   const lijnen = plan.lijnen.map((_, i) =>
@@ -63,20 +64,18 @@ function legSporen(plaats: Bouwplaats, plan: Sporenplan, spoorstof: Materialen) 
       return [plan.spoor(i)(u), u];
     }),
   );
-  const groep = new THREE.Group().add(...bouwSporen(lijnen, spoorBinnen(spoorstof, plaats.materialen.licht)));
-  groep.position.y = SPOORVLOER_Y;
-  plaats.los(groep);
+  plaats.los(bouwSpoorwerk(plaats, lijnen));
 }
 
 interface Bouwstof {
   plattegrond: Plattegrond;
   materialen: Stationsmaterialen;
-  spoorstof: Materialen;
   voorzieningen: readonly Voorziening[];
+  eigenInrichting?: Pandkeuze['eigenInrichting'];
 }
 
 /** Bouwt station Delft. Geeft null als de kaart niet de verwachte twee perrons en vier sporen heeft. */
-export function bouwDelft({ plattegrond, materialen, spoorstof, voorzieningen }: Bouwstof) {
+export function bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrichting }: Bouwstof) {
   const plan = meetSporen(plattegrond);
   if (!plan) return null;
   const plaats = new Bouwplaats(plan.stelsel, materialen, catalogus, new Bordenvel());
@@ -92,17 +91,17 @@ export function bouwDelft({ plattegrond, materialen, spoorstof, voorzieningen }:
   const rolluiken = maakRolluiken(plaats);
   bouwSchil(
     plaats,
-    PANDEN.map((pand) => pandgat(plaats, pand)),
+    [...PANDEN.map((pand) => pandgat(plaats, pand)), ...vloergaten(voorzieningen)],
   );
   bouwGewelf(plaats);
   bouwGevel(plaats, deurwerk);
-  bouwWinkels(plaats, rolluiken, voorzieningen);
+  bouwWinkels(plaats, voorzieningen, { rolluiken, eigenInrichting, deurwerk });
   richtHalIn(plaats, schermen, klokken, deurwerk);
   bouwVoorplein(plaats);
   const dicht = bouwVerbindingen(plaats);
   bouwTunnel(plaats, plan);
   bouwTunnelwerk(plaats, plan);
-  legSporen(plaats, plan, spoorstof);
+  legSporen(plaats, plan);
   for (const perron of plan.perrons) {
     const k = perron.kant;
     bouwPerron(plaats, perron, dicht.get(perron.id) ?? []);
@@ -116,6 +115,7 @@ export function bouwDelft({ plattegrond, materialen, spoorstof, voorzieningen }:
       klokken,
     );
   }
+  maakBediening(plaats);
   schermen.bouw();
   klokken.bouw();
   deurwerk.bouw();

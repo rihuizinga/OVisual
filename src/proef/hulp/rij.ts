@@ -50,6 +50,13 @@ export function toonRij(canvas: HTMLCanvasElement, rol: Rol[], afstand = 1.25) {
     doe: (wie: number, houding: Partial<Personagehouding>) => {
       rol[wie]![1] = houding;
     },
+    /** Camera op een vrije plek in de wereld. */
+    kijk: (van: [number, number, number], naar: [number, number, number]) => {
+      figuren.klaar(new THREE.Vector3(...naar));
+      toneel.camera.near = 0.05;
+      toneel.camera.updateProjectionMatrix();
+      toneel.kijk(new THREE.Vector3(...van), new THREE.Vector3(...naar));
+    },
     /** Camera op een plek ten opzichte van persoon `wie`, en de tijd met de hand vooruit. */
     proef: (wie: number, van: [number, number, number], naar: number, sec = 0) => {
       const x = plek(wie);
@@ -61,4 +68,5 @@ export function toonRij(canvas: HTMLCanvasElement, rol: Rol[], afstand = 1.25) {
       return toneel.renderer.info.render.calls;
     },
   });
+  return figuren;
 }

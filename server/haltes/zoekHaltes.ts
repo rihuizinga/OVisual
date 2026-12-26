@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { Coordinaat, Halte, Vervoersoort } from '../../src/services/ov/types.ts';
+import { leesbareHalte } from './leesbaar.ts';
 import { woorden } from '../woorden.ts';
 
 /** Naam, breedtegraad, lengtegraad en de eerste letters van de vervoersoorten; drukste halte eerst. */
@@ -24,7 +25,32 @@ export function plekVanHalte(id: string): Coordinaat | null {
   return lat && lng ? { lat: Number(lat), lng: Number(lng) } : null;
 }
 
-export const naamVanHalte = (id: string) => alles().find(({ rij: [, lat, lng] }) => halteId({ lat, lng }) === id)?.rij[0] ?? null;
+export function naamVanHalte(id: string): string | null {
+  const halte = alles().find(({ rij: [, lat, lng] }) => halteId({ lat, lng }) === id);
+  return halte ? leesbareHalte(halte.rij[0]).naam : null;
+}
+
+/** Hoe vaak elk woord voorkomt in de namen van haltes en deze stations. */
+export function halteWoorden(stations: string[]): Map<string, number> {
+  const aantallen = new Map<string, number>();
+  for (const namen of [...alles().map((halte) => halte.woorden), ...stations.map(woorden)]) {
+    for (const woord of namen) aantallen.set(woord, (aantallen.get(woord) ?? 0) + 1);
+  }
+  return aantallen;
+}
+
+function maakHalte([ruw, lat, lng, soorten]: HalteRij): Halte {
+  const { naam, richting } = leesbareHalte(ruw);
+  return { id: halteId({ lat, lng }), naam, toelichting: richting, soorten: [...soorten].flatMap((letter) => SOORTEN[letter] ?? []) };
+}
+
+/** Haltes waarvan de plek voldoet; bekendste eerst. */
+export function haltesBij(past: (plek: Coordinaat) => boolean, aantal: number): { halte: Halte; plek: Coordinaat }[] {
+  return alles()
+    .filter(({ rij: [, lat, lng] }) => past({ lat, lng }))
+    .slice(0, aantal)
+    .map(({ rij }) => ({ halte: maakHalte(rij), plek: { lat: rij[1], lng: rij[2] } }));
+}
 
 /** Eén letter is nog geen woord: bij "amsterdam c" is iemand nog aan het typen. */
 export const noemtHeleWoorden = (gezocht: string[], naam: string[]) =>
@@ -38,7 +64,5 @@ export function zoekHaltes(tekst: string, aantal: number, haltes = alles()): Hal
   const heel = (halte: (typeof haltes)[number]) => noemtHeleWoorden(gezocht, halte.woorden);
   return [...gevonden.filter(heel), ...gevonden.filter((halte) => !heel(halte))]
     .slice(0, aantal)
-    .map(({ rij: [naam, lat, lng, soorten] }) => ({
-      id: halteId({ lat, lng }), naam, toelichting: null, soorten: [...soorten].flatMap((letter) => SOORTEN[letter] ?? []),
-    }));
+    .map(({ rij }) => maakHalte(rij));
 }

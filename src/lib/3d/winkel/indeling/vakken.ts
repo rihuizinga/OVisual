@@ -90,6 +90,8 @@ interface Plankdeel {
 function stapelhoogte({ soort }: Meubel, { maat: [, ph], vorm }: Product, ruimte: number): number {
   if (ph > 0.09 || soort === 'luikwand') return 1;
   const rond = vorm === 'bol' || vorm === 'broodje' || vorm === 'banaan';
+  // Zacht gebak plet je niet: hooguit twee op elkaar.
+  if (vorm === 'croissant' || vorm === 'donut' || vorm === 'flap') return Math.max(1, Math.min(2, Math.floor(ruimte / ph)));
   return Math.max(1, Math.min(rond ? 3 : 5, Math.floor(ruimte / ph)));
 }
 

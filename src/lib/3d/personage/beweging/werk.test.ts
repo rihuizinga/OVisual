@@ -17,7 +17,7 @@ const uit = new Float32Array(600);
 const TOP = plekOpArm(BOVENARM + ONDERARM + 0.168);
 
 /** Vingertoppen in de wereld. */
-const vingertop = (kant: 1 | -1) => plekVan(kant > 0 ? BOT.vingersR : BOT.vingersL, TOP[0] * kant, TOP[1], TOP[2]);
+const vingertop = (kant: 1 | -1) => plekVan(kant > 0 ? BOT.vingertopR : BOT.vingertopL, TOP[0] * kant, TOP[1], TOP[2]);
 const ver = (a: readonly number[], { x, y, z }: { x: number; y: number; z: number }) => Math.hypot(a[0]! - x, a[1]! - y, a[2]! - z);
 
 /** Hoe dicht de rechterhand bij een ding komt terwijl iemand ernaar reikt. */

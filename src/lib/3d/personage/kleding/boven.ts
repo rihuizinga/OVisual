@@ -1,7 +1,7 @@
 import { AANLIGGEN, Bouwsel } from '../vorm/bouwsel';
 import { blotArm } from '../vorm/lijf';
 import { rondom } from '../vorm/mantel';
-import { BOT, weegPand, weegRomp } from '../vorm/skelet';
+import { weegPand, weegRomp } from '../vorm/skelet';
 import { DEEL, STOF } from '../vorm/stof';
 import { glij, heuvel, meng, type V3, type Veld } from '../vorm/veld';
 import type { Uiterlijk } from '../uiterlijk';
@@ -151,6 +151,6 @@ export function sjaal(bouw: Bouwsel, deel = 0) {
   };
   bouw.lap(
     { kolommen: 14, rijen: 16, punt: slip },
-    { stof: STOF.sjaal, weeg: () => [[BOT.borst, 1]], deel, groei: 0.7, wapper: ([, y]) => glij(1.42, 1.15, y) },
+    { stof: STOF.sjaal, weeg: weegRomp, deel, groei: 0.7, wapper: ([, y]) => glij(1.42, 1.15, y) },
   );
 }

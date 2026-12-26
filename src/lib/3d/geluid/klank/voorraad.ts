@@ -1,8 +1,9 @@
 import { SOORTEN, type Soortnaam } from '../soorten/alle';
 import { bronsklok, carillonklok } from './buiten';
+import type { Ondergrond } from '../typen';
 import type { Golf } from './dsp';
 import { luchtstoot } from './ding';
-import { babbel, geroezemoes, koffertik, rolkoffer, voetstap, type Ondergrond } from './mensen';
+import { babbel, geroezemoes, koffertik, rolkoffer, voetstap } from './mensen';
 import { liftmotor, roltrap, stationsgong, treingong, ventilatie } from './station';
 import { gerommel, lasklap, railzang, rempiep, rollen, stationair } from './trein';
 import { druppels, regenruis, vogel, wind } from './weer';
@@ -33,6 +34,12 @@ const RECEPTEN = {
   steen1: stap('steen', 1), steen2: stap('steen', 2), steen3: stap('steen', 3),
   tegel1: stap('tegel', 1), tegel2: stap('tegel', 2), tegel3: stap('tegel', 3),
   metaal1: stap('metaal', 1), metaal2: stap('metaal', 2), metaal3: stap('metaal', 3),
+  asfalt1: stap('asfalt', 1), asfalt2: stap('asfalt', 2), asfalt3: stap('asfalt', 3),
+  hout1: stap('hout', 1), hout2: stap('hout', 2), hout3: stap('hout', 3),
+  gras1: stap('gras', 1), gras2: stap('gras', 2), gras3: stap('gras', 3),
+  grind1: stap('grind', 1), grind2: stap('grind', 2), grind3: stap('grind', 3),
+  sneeuw1: stap('sneeuw', 1), sneeuw2: stap('sneeuw', 2), sneeuw3: stap('sneeuw', 3),
+  zand1: stap('zand', 1), zand2: stap('zand', 2), zand3: stap('zand', 3),
   tapijt1: stap('tapijt', 1), tapijt2: stap('tapijt', 2), tapijt3: stap('tapijt', 3),
   babbel0: lettergreep(0), babbel1: lettergreep(1), babbel2: lettergreep(2), babbel3: lettergreep(3), babbel4: lettergreep(4),
   vogel0: fluit(0), vogel1: fluit(1), vogel2: fluit(2), vogel3: fluit(3),

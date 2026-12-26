@@ -2,7 +2,8 @@ import type { Afvalsoort } from '../3d/wereld/afval/afval';
 
 /** Waar iets in de winkel ligt. */
 export type Schapsoort = 'drinken' | 'vers' | 'brood' | 'fruit' | 'snack' | 'lezen' | 'heet' | 'luik' | 'cadeau';
-export type Vorm = 'fles' | 'blik' | 'beker' | 'driehoek' | 'broodje' | 'bak' | 'zak' | 'doos' | 'bol' | 'banaan';
+export type Vorm = 'fles' | 'blik' | 'beker' | 'driehoek' | 'broodje' | 'bak' | 'zak' | 'doos' | 'bol' | 'banaan'
+  | 'croissant' | 'donut' | 'flap';
 
 export interface Product {
   id: string;
@@ -99,12 +100,12 @@ const LOS: Rij[] = [
 ];
 
 const BROOD: Rij[] = [
-  ['croissant', 'croissant', 189, 'Ochtendspits', 'broodje', [0.15, 0.07, 0.085], '#d9923f', '#a95f1e', 'zakje'],
+  ['croissant', 'croissant', 189, 'Ochtendspits', 'croissant', [0.16, 0.065, 0.11], '#d9923f', '#a95f1e', 'zakje'],
   ['chocobroodje', 'chocoladebroodje', 239, 'Ochtendspits', 'broodje', [0.13, 0.055, 0.08], '#cf8a3c', '#4a2716', 'zakje'],
   ['kaasbroodje', 'warm kaasbroodje', 285, 'Ochtendspits', 'broodje', [0.15, 0.05, 0.095], '#e3a548', '#f6cf65', 'zakje'],
   ['worstenbroodje', 'worstenbroodje', 275, 'Ochtendspits', 'broodje', [0.17, 0.055, 0.065], '#d08a41', '#8c4a2a', 'zakje'],
-  ['donut', 'donut', 195, 'Ochtendspits', 'broodje', [0.095, 0.04, 0.095], '#f191b5', '#c98a4b', 'zakje'],
-  ['appelflap', 'appelflap', 235, 'Ochtendspits', 'broodje', [0.14, 0.05, 0.1], '#dca14f', '#fff4dc', 'zakje'],
+  ['donut', 'donut', 195, 'Ochtendspits', 'donut', [0.1, 0.038, 0.1], '#f191b5', '#c98a4b', 'zakje'],
+  ['appelflap', 'appelflap', 235, 'Ochtendspits', 'flap', [0.14, 0.05, 0.11], '#dca14f', '#fff4dc', 'zakje'],
 ];
 
 const LEZEN: Rij[] = [

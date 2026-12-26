@@ -1,8 +1,9 @@
 import type { Plaats } from '../wereld/typen';
+import { opSneeuw } from './bron/kort';
 import { LUSSEN } from './bron/lussen';
 import type { Klankwereld } from './motor/motor';
 import { plekVan } from './motor/doorlopend';
-import type { Klankmens, Lusbron, Lussoort, Plek } from './typen';
+import type { Klankmens, Lusbron, Lussoort, Ondergrond, Plek } from './typen';
 
 /** Sneller loopt niemand: dan is iemand verplaatst, of rijdt hij mee in een trein. Voertuigen mogen harder. */
 const [MAX_LOOP_MS, MAX_RIJ_MS] = [9, 45];
@@ -59,9 +60,10 @@ interface Bekend {
   soort: string;
 }
 
-function mensbronnen(mens: Klankmens, zelf: Bekend): Lusbron[] {
+function mensbronnen(mens: Klankmens, zelf: Bekend, laag?: Ondergrond): Lusbron[] {
   const basis = {
-    plek: () => zelf.plek, sterkte: () => zelf.snelheid, wie: mens.id, vloer: mens.vloer, zone: mens.inTrein ? 'trein' as const : undefined,
+    plek: () => zelf.plek, sterkte: () => zelf.snelheid, wie: mens.id, vloer: mens.vloer, laag, schoen: mens.schoen,
+    zone: mens.inTrein ? 'trein' as const : undefined,
   };
   return [{ ...basis, soort: 'stappen' }, ...(mens.koffer ? [{ ...basis, soort: 'koffer' as const }] : [])];
 }
@@ -114,7 +116,8 @@ export function volgMensen(wereld: Klankwereld, wie: () => Iterable<Klankmens>) 
       if (mens.praat) praters.push({ plek, inTrein: mens.inTrein });
       if (!(Math.hypot(plek.x - ik.x, plek.y - ik.y, plek.z - ik.z) < DICHTBIJ_M)) continue;
       gezien.add(mens.id);
-      const soort = `${mens.koffer}|${mens.vloer}|${mens.inTrein}`;
+      const laag = opSneeuw(mens.vloer, mens.laag, wereld.weer);
+      const soort = `${mens.koffer}|${mens.vloer}|${laag}|${mens.schoen}|${mens.inTrein}`;
       let zelf = bekend.get(mens.id);
       if (zelf && zelf.soort !== soort) {
         vergeet(mens.id, zelf);
@@ -122,7 +125,7 @@ export function volgMensen(wereld: Klankwereld, wie: () => Iterable<Klankmens>) 
       }
       if (!zelf) {
         zelf = { meter: maakSnelheidsmeter(), plek, snelheid: 0, bronnen: [], soort };
-        zelf.bronnen = mensbronnen(mens, zelf);
+        zelf.bronnen = mensbronnen(mens, zelf, laag);
         zelf.bronnen.forEach((bron) => wereld.lussen.add(bron));
         bekend.set(mens.id, zelf);
       }

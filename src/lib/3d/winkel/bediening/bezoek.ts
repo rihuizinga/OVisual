@@ -25,11 +25,18 @@ export function maakBezoek({ breed, diep }: Winkelmaat, staat: Winkelstaat, wie:
     const betaalde = staat.betaalt(wie) !== null;
     if (staat.vertrek(wie) > 0) bijMelding?.(betaalde ? AFGEBROKEN : NIET_BETAALD);
   }
-  return ({ x, y, z }: Plaats) => {
-    const ernaast = Math.abs(x) > breed / 2 + 0.4 || z < -diep - 0.4 || Math.abs(y) > 2;
-    const nu = !ernaast && z < (binnen ? DREMPEL_BUITEN : DREMPEL_BINNEN);
-    if (binnen && !nu) gaWeg();
-    binnen = nu;
+  return {
+    volg({ x, y, z }: Plaats) {
+      const ernaast = Math.abs(x) > breed / 2 + 0.4 || z < -diep - 0.4 || Math.abs(y) > 2;
+      const nu = !ernaast && z < (binnen ? DREMPEL_BUITEN : DREMPEL_BINNEN);
+      if (binnen && !nu) gaWeg();
+      binnen = nu;
+    },
+    /** De wereld gaat dicht: wat je al betaald had, krijg je nog mee. */
+    sluit() {
+      if (binnen) gaWeg();
+      binnen = false;
+    },
   };
 }
 

@@ -1,0 +1,55 @@
+.pauze {
+  display: grid;
+  gap: 0.75rem;
+  padding: var(--ruimte-l) 1.25rem 1.25rem;
+  border-radius: var(--hoek);
+  background: var(--kleur-vlak);
+  text-align: center;
+}
+
+.pauze svg {
+  width: 10rem;
+  max-width: 100%;
+  margin: 0 auto;
+  fill: none;
+  stroke: var(--kleur-accent);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.pauze .rail {
+  stroke: var(--kleur-lijn);
+  stroke-dasharray: 10 12;
+}
+
+.pauze .wimpers {
+  stroke-width: 4;
+}
+
+.pauze .stip {
+  fill: var(--kleur-merk);
+  stroke: none;
+}
+
+.pauze p {
+  margin: 0 0 var(--ruimte-s);
+  font-size: 1.0625rem;
+  text-wrap: balance;
+}
+
+.pauze button {
+  min-height: 3.25rem;
+  border: 0;
+  border-radius: var(--hoek);
+  font-weight: 700;
+}
+
+.terug {
+  background: var(--kleur-merk);
+  color: var(--kleur-op-merk);
+}
+
+.opnieuw {
+  background: none;
+  color: var(--kleur-accent);
+}

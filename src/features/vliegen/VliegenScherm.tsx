@@ -40,7 +40,7 @@ export function VliegenScherm({ onTerug }: { onTerug: () => void }) {
   }, [meldPlek]);
 
   const uitleg = (
-    <Uitleg titel="Rondvliegen" bronnen={[BRON.kadaster, BRON.luchtfoto]}>
+    <Uitleg titel="Rondvliegen" bronnen={[BRON.kadaster, BRON.luchtfoto, BRON.osm]}>
       <p>Veeg omhoog en houd vast om te vliegen. Veeg opzij om te draaien. Liever knoppen? Die zet je rechtsboven aan.</p>
       <p>Gebouwen en luchtfoto zijn echt. Gevels zijn nagemaakt en de grond is vlak, ook in Limburg.</p>
     </Uitleg>

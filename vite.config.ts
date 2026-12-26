@@ -3,13 +3,14 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
+import { offline } from './scripts/offline/plugin.ts';
 
 /** In een git-worktree staan de pakketten in de hoofdmap. */
 const pakketten = join(dirname(createRequire(import.meta.url).resolve('vite/package.json')), '..');
 
 export default defineConfig({
   base: process.env.BASISPAD ?? '/',
-  plugins: [react()],
+  plugins: [react(), offline(process.env.VITE_OFFLINE !== 'nee')],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

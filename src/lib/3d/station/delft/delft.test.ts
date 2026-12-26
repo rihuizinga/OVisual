@@ -6,7 +6,7 @@ import { ligtIn } from '../../spoor/wereld';
 import { bouwStationswereld } from '../bouwStationswereld';
 import { maakNavigatie } from '../../navigatie';
 import type { Navigatie, Plaats, Vloersoort } from '../../wereld/typen';
-import type { Pleksoort, Stationswereld } from '../typen';
+import type { Pleksoort, UitgewerktStation } from '../typen';
 import kaart from './testkaart.json';
 
 const altijd = [1, 2, 3, 4, 5, 6, 7].map((dag) => ({ dag, van: '06:00', tot: '22:00', volgendeDag: false }));
@@ -33,7 +33,7 @@ const voorzieningen: Voorziening[] = NAMEN.map((naam) => ({
 const stof = () => new THREE.MeshStandardMaterial();
 /** De tests hebben geen tekenvel, dus krijgt elk materiaal een effen versie. */
 const spoorstof = new Proxy({}, { get: () => stof() }) as ReturnType<typeof maakMaterialen>;
-let station: Stationswereld;
+let station: UitgewerktStation;
 
 beforeAll(() => {
   vi.useFakeTimers({ now: new Date('2026-12-28T11:00:00Z') });
@@ -87,6 +87,10 @@ test('elke plek in het station is te bereiken', () => {
   expect(station.plekken.filter((plek) => !navigatie.route(begin, plek)).map(({ id }) => id)).toEqual([]);
 }, 60_000);
 
+test('elke vloer weet hoe je voetstap erop klinkt', () => {
+  expect(station.vloeren.filter(({ laag }) => !laag).map(({ id }) => id)).toEqual([]);
+});
+
 test('elke lift stopt op straat, op de tussenverdieping en op het perron', () => {
   expect(station.liften).toHaveLength(2);
   for (const lift of station.liften) {
@@ -123,6 +127,134 @@ test('opruimen laat geleende materialen van het spoor heel', () => {
   bouwStationswereld(kaart as unknown as Plattegrond, 'DT', { spoorstof: geleend as unknown as typeof spoorstof })!.opruimen();
   expect(weg).toEqual([]);
 });
+
+const ding = (naam: string) => station.bedienbaar.find((deel) => deel.naam === naam)!;
+const wacht = (sec: number) => {
+  for (let t = 0; t < sec; t += 0.1) station.ververs(0.1, { x: 400, y: 0, z: 400 });
+};
+/** Kiest een handeling zoals de speler hem ziet; geeft terug wat daarna kan. */
+function kies(naam: string, handeling: string) {
+  const keuze = ding(naam).handelingen().find((deel) => deel.naam === handeling);
+  expect(keuze, `${naam}: ${handeling}`).toBeDefined();
+  keuze!.doe();
+  return ding(naam).handelingen().map((deel) => deel.naam);
+}
+
+test('je koopt een kaartje in stappen, en wie wegloopt laat een schone automaat achter', () => {
+  expect(kies('Kaartautomaat', 'Kaartje kopen')).toEqual(['Enkele reis', 'Retour', 'Stoppen']);
+  kies('Kaartautomaat', 'Retour');
+  expect(kies('Kaartautomaat', 'Betalen met je pas')).toEqual([]);
+  expect(ding('Kaartautomaat').reden!()).toBe('Je kaartje wordt gemaakt');
+  wacht(3);
+  expect(kies('Kaartautomaat', 'Kaartje pakken')).toEqual(['Kaartje kopen']);
+  kies('Kaartautomaat', 'Kaartje kopen');
+  wacht(45);
+  expect(ding('Kaartautomaat').handelingen().map(({ naam }) => naam)).toEqual(['Kaartje kopen']);
+});
+
+test('kluisje en kraan onthouden hun stand, en elke incheckpaal weet of je bent ingecheckt', () => {
+  expect(kies('Kluisje', 'Kluisje openen')).toEqual(['Tas erin zetten', 'Kluisje sluiten']);
+  kies('Kluisje', 'Tas erin zetten');
+  kies('Kluisje', 'Kluisje op slot');
+  wacht(2);
+  expect(kies('Kluisje', 'Kluisje openen')).toContain('Tas pakken');
+  expect(kies('Watertap', 'Kraan aan')).toEqual(['Kraan uit']);
+  wacht(10);
+  expect(ding('Watertap').handelingen()[0]!.naam).toBe('Kraan aan');
+  const palen = station.bedienbaar.filter(({ naam }) => naam === 'Incheckpaal');
+  palen[0]!.handelingen()[0]!.doe();
+  expect(palen[1]!.handelingen()[0]!.naam).toBe('Uitchecken');
+});
+
+test('de liftknop roept de lift, en in de cabine kies je een verdieping', () => {
+  const knop = station.bedienbaar.find(({ id }) => id === `liftknop-${station.liften[0]!.id}-2`)!;
+  for (let t = 0; t < 60 && !station.liften[0]!.open(0); t++) wacht(1);
+  knop.handelingen()[0]!.doe();
+  expect(knop.reden!()).toBe('De lift komt eraan');
+  for (let t = 0; t < 60 && !station.liften[0]!.open(2); t++) wacht(1);
+  expect(knop.reden!()).toBe('De lift staat er');
+  expect(ding('Knoppen in de lift').handelingen()[0]!.naam).toBe('Naar de uitgang');
+});
+
+test('de wc is een echt hokje: op slot komt er niemand in, en wie wegvliegt laat hem open achter', () => {
+  const navigatie = zonder();
+  const vind = (naam: string) => station.bedienbaar.find((ding) => ding.naam === naam)!;
+  const [slot, wc] = [vind('Slot van de wc'), vind('Wc')];
+  const [voor, binnen] = [plekken('toilet')[0]!, wc.sta!()];
+  expect(navigatie.route(voor, binnen)).not.toBeNull();
+  slot.handelingen()[0]!.doe();
+  station.ververs(0.1, binnen);
+  expect(navigatie.route(voor, binnen)).toBeNull();
+  station.ververs(0.1, { x: 400, y: 0, z: 400 });
+  expect(navigatie.route(voor, binnen)).not.toBeNull();
+  for (const [naam, id] of [['Wc', 'spoel'], ['Wastafel', 'was'], ['Handdroger', 'droog']] as const) {
+    const ding = vind(naam);
+    expect(ding.handelingen().map((keuze) => keuze.id)).toEqual([id]);
+    ding.handelingen()[0]!.doe();
+    expect(ding.handelingen()).toEqual([]);
+    expect(ding.reden!()).not.toBeNull();
+    for (let t = 0; t < 7; t += 0.25) station.ververs(0.25, binnen);
+    expect(ding.handelingen()).toHaveLength(1);
+  }
+});
+
+test('wat je gebruikt meldt zich voor het geluid, op de plek waar het staat', () => {
+  const gehoord: { wat: string; plek: Plaats; sec?: number }[] = [];
+  const stop = station.bijGebeurtenis((wat, plek, sec) => gehoord.push({ wat, plek, sec }));
+  const vind = (naam: string) => station.bedienbaar.find((ding) => ding.naam === naam)!;
+  const klinkt = (naam: string) => {
+    gehoord.length = 0;
+    const ding = vind(naam);
+    ding.handelingen()[0]!.doe();
+    const [hier, daar] = [ding.plek(), gehoord[0]!.plek];
+    expect(Math.hypot(hier.x - daar.x, hier.z - daar.z), naam).toBeLessThan(0.7);
+    return gehoord.map(({ wat }) => wat);
+  };
+  expect(klinkt('Kaartautomaat')).toEqual(['knop']);
+  expect(klinkt('Incheckpaal')).toEqual(['kaartpiep']);
+  expect(klinkt('Wastafel')).toEqual(['zeep', 'kraan']);
+  expect(gehoord[1]!.sec).toBeGreaterThan(0);
+  gehoord.length = 0;
+  const ver = { x: 400, y: 0, z: 400 };
+  for (let t = 0; t < 60; t += 0.25) station.ververs(0.25, ver);
+  // De liften rijden vanzelf en bellen bij elke verdieping.
+  expect(gehoord.some(({ wat }) => wat === 'liftbel')).toBe(true);
+  stop();
+  gehoord.length = 0;
+  vind('Liftknop').handelingen()[0]?.doe();
+  vind('Wastafel').handelingen()[0]!.doe();
+  expect(gehoord).toEqual([]);
+});
+
+test('een schoonmaker kan bij elke dweilplek komen, op elke verdieping', () => {
+  const navigatie = zonder();
+  const { vloerplekken } = station;
+  const begin = plekken('ingang')[0]!;
+  const hoogtes = new Set(vloerplekken.map(({ y }) => Math.round(y)));
+  expect([...hoogtes].sort((a, b) => b - a)).toEqual([0, -4, -9]);
+  expect(vloerplekken.length).toBeGreaterThan(40);
+  expect(vloerplekken.length).toBeLessThan(250);
+  for (const plek of vloerplekken.filter((_, i) => i % 5 === 0)) {
+    expect(navigatie.vloerBij(plek), JSON.stringify(plek)).not.toBeNull();
+    expect(navigatie.route(begin, plek), JSON.stringify(plek)).not.toBeNull();
+  }
+}, 60_000);
+
+test('bij alles wat je kunt bedienen kun je staan en erbij, en bij elke prullenbak kun je komen', () => {
+  const navigatie = zonder();
+  const begin = plekken('ingang')[0]!;
+  for (const { id, plek, sta, bereik } of station.bedienbaar) {
+    if (!sta) continue;
+    const [hier, doel] = [sta(), plek()];
+    expect(Math.hypot(hier.x - doel.x, hier.z - doel.z), id).toBeLessThanOrEqual(bereik);
+    expect(navigatie.route(begin, hier), id).not.toBeNull();
+    // Je kijkt naar het ding: noord is hoek nul, rechtsom.
+    expect(Math.sin(hier.hoek) * (doel.x - hier.x) - Math.cos(hier.hoek) * (doel.z - hier.z), id).toBeGreaterThan(0);
+  }
+  expect(new Set(station.bedienbaar.map(({ id }) => id)).size).toBe(station.bedienbaar.length);
+  expect(station.bakken.length).toBeGreaterThan(20);
+  expect(new Set(station.bakken.map(({ id }) => id)).size).toBe(station.bakken.length);
+}, 60_000);
 
 test('alles op een perron staat minstens anderhalve meter van de rand', () => {
   const meubels = station.hindernissen.filter(({ van, tot }) => van > -9.1 && van < -8.5 && tot < -5.5);

@@ -5,7 +5,7 @@ import { HEUP, weegBeen, weegPand } from '../vorm/skelet';
 import { STOF } from '../vorm/stof';
 import { glij, heuvel, meng, smelt, spiegel, staaf, type V3, type Veld } from '../vorm/veld';
 import type { Uiterlijk } from '../uiterlijk';
-import { FIJN, zuil, type Fijnheid } from './snit';
+import { FIJN, zuil, type Fijnheid, voering } from './snit';
 
 type Soort = Uiterlijk['kleding']['onder']['soort'];
 type Pijp = readonly (readonly [number, number])[];
@@ -97,7 +97,8 @@ function pijpen(bouw: Bouwsel, soort: keyof typeof PIJPEN, { rond, hoog }: Fijnh
       y,
       kreuk(y, u, soort === 'kort' ? 0 : 1) - smal,
     )(u, 0);
-    return [x, py, z - voor * Math.max(0, -rondom(u)[1])];
+    // De ene pijp blijft uit de helft van de andere, anders trekt het verkeerde been eraan.
+    return [Math.max(0.003, x), py, z - voor * Math.max(0, -rondom(u)[1])];
   };
   bouw.lap(
     { kolommen: Math.round(rond * 0.55), rijen, punt },
@@ -129,6 +130,7 @@ function rok(bouw: Bouwsel, zoom: number, { rond, hoog }: Fijnheid) {
     { kolommen: Math.round(rond * 1.5), rijen, punt },
     { stof: STOF.broek, weeg: weegPand, buurt: LIJF, wapper: ([, y]) => glij(1.0, zoom, y) },
   );
+  voering(bouw, strak, STOF.broek, zoom, rond);
 }
 
 export function onderstuk(soort: Soort): Bouwsel {

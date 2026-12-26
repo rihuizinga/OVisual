@@ -1,8 +1,10 @@
-import type { Plaats, Vloersoort } from '../wereld/typen';
+import type { Looplaag, Plaats, Vloersoort } from '../wereld/typen';
 import type { Doorlopendsoort, Kortsoort } from './soorten/alle';
 
 export type { Kortsoort };
 export type Ruimte = 'buiten' | 'hal' | 'ondergronds' | 'trein';
+/** Waar een voet op neerkomt: de vloer zelf, of wat erop ligt. */
+export type Ondergrond = Looplaag | 'sneeuw';
 export type Kanaal = 'omroepen' | 'omgeving' | 'gesprekken';
 /** Waar een geluid vandaan komt. In de trein klinkt het perron gedempt, onder de grond hoor je geen vogels. */
 export type Zone = 'lucht' | 'station' | 'trein';
@@ -21,6 +23,9 @@ export type Bijzonder =
 /** Speelt door zolang het ding er is. */
 export type Lussoort = Bijzonder | Doorlopendsoort;
 
+/** Waarop iemand loopt; zonder opgave ligt het per persoon vast. */
+export type Schoen = 'zool' | 'sneaker' | 'hak' | 'laars';
+
 export interface Lusbron {
   soort: Lussoort;
   /** Zonder plek klinkt het overal om je heen. */
@@ -35,11 +40,13 @@ export interface Lusbron {
   wie?: string | number;
   /** Waarop iemand loopt; alleen bij stappen. */
   vloer?: Vloersoort;
+  laag?: Ondergrond;
+  schoen?: Schoen;
   /** Hoe laat het is, in milliseconden; alleen bij een toren. */
   klok?: () => number;
 }
 
-export type Treinfamilie = 'sng' | 'slt' | 'flirt' | 'icng' | 'icm' | 'virm' | 'ddz' | 'onbekend';
+export type Treinfamilie = 'sng' | 'slt' | 'flirt' | 'icng' | 'icm' | 'virm' | 'ddz' | 'goederen' | 'onbekend';
 
 export interface Treinbron {
   familie: Treinfamilie;
@@ -57,6 +64,8 @@ export interface Klankmens {
   /** Echte snelheid; laat weg om die uit de beweging te meten. */
   snelheid?: number;
   vloer?: Vloersoort;
+  laag?: Looplaag;
+  schoen?: Schoen;
   koffer?: boolean;
   /** Staat te praten, dus telt mee in het geroezemoes. */
   praat?: boolean;
@@ -70,6 +79,10 @@ export interface Weerklank {
   wind: number;
   /** 0 is nacht, 1 is overdag. */
   daglicht: number;
+  /** Van 0 tot 1. */
+  hagel?: number;
+  /** Hoeveel sneeuw er ligt, van 0 tot 1; dan klinken stappen buiten dof. */
+  sneeuw?: number;
 }
 
 /** Hoe jij nu beweegt; hieruit komen je voetstappen. */
@@ -77,6 +90,9 @@ export interface Loopklank {
   snelheid: number;
   /** Null als je vliegt, zit of staat waar geen vloer is. */
   vloer: Vloersoort | null;
+  /** Waar de vloer van is; zonder opgave past het bij de soort. */
+  laag?: Looplaag;
+  schoen?: Schoen;
   koffer?: boolean;
 }
 

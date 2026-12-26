@@ -1,4 +1,5 @@
 import type { Plaats } from '../../wereld/typen';
+import type { Liftrit } from './liftrit';
 
 /** Iemand om rekening mee te houden: een andere reiziger of de speler. */
 export interface Omstander {
@@ -7,6 +8,8 @@ export interface Omstander {
   vx: number;
   vz: number;
   straal?: number;
+  /** Bezig met een lift: zo laten anderen eerst uitstappen. */
+  lift?: Liftrit | null;
 }
 
 const VAK_M = 2.5;

@@ -4,3 +4,11 @@ export type { Fietsstand, Fietstype, Ondergrond, Rijdbaar, Wegsoort } from './ty
 export { bouwFiets, type Fiets, type Grepen } from './vorm/bouwFiets';
 export { FIETSSOORTEN } from './vorm/soorten';
 export { maakRijvlak, type Rijvlak } from './wegen/rijvlak';
+export { maakFietsen, type Fietsen } from './bezit/fietsen';
+export type { Fietsgeluid } from './bezit/kern';
+export type { MijnFiets } from './bezit/mijnFiets';
+export { bouwStalling, type Stalling, type Stallingplek } from './stalling/bouwStalling';
+export { plaatsStalling, type GeplaatsteStalling } from './stalling/plaatsStalling';
+export { maakToeval } from './toeval';
+export { volgRijroute, type Routefietser } from './verkeer/volgRijroute';
+export { zoekRijroute } from './wegen/zoekRijroute';

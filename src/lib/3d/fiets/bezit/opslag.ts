@@ -1,0 +1,65 @@
+import type { Stand } from '../../wereld/typen';
+import type { Fietstype } from '../typen';
+import { FIETSSOORTEN } from '../vorm/soorten';
+
+const SLEUTEL = 'ovisual.fiets';
+const VERSIE = 1;
+
+/** Waar een fiets staat: in een rek, of ergens op straat. Meters gelden rond dit station. */
+export type Fietsplaats = { station: string; rek: string } | { station: string; stand: Stand };
+
+export interface Fietsgeheugen {
+  type: Fietstype;
+  kleur: string;
+  opSlot: boolean;
+  plaats: Fietsplaats;
+}
+
+export type Opslag = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
+const isTekst = (waarde: unknown): waarde is string => typeof waarde === 'string' && waarde.length > 0 && waarde.length < 60;
+const isObject = (waarde: unknown): waarde is Record<string, unknown> => typeof waarde === 'object' && waarde !== null;
+
+function leesStand(waarde: unknown): Stand | null {
+  if (!isObject(waarde)) return null;
+  const [x, y, z, hoek] = [waarde.x, waarde.y, waarde.z, waarde.hoek].map(Number) as [number, number, number, number];
+  return [x, y, z, hoek].every((getal) => Number.isFinite(getal) && Math.abs(getal) < 20_000) ? { x, y, z, hoek } : null;
+}
+
+function leesPlaats(waarde: unknown): Fietsplaats | null {
+  if (!isObject(waarde) || !isTekst(waarde.station)) return null;
+  if (isTekst(waarde.rek)) return { station: waarde.station, rek: waarde.rek };
+  const stand = leesStand(waarde.stand);
+  return stand && { station: waarde.station, stand };
+}
+
+/** Leest waar je fiets staat. Is het geheugen kapot of van een andere versie, dan is het antwoord `null` en begin je opnieuw. */
+export function leesFiets(opslag: Opslag | null = veiligeOpslag()): Fietsgeheugen | null {
+  try {
+    const ruw: unknown = JSON.parse(opslag?.getItem(SLEUTEL) ?? 'null');
+    if (!isObject(ruw) || ruw.versie !== VERSIE) return null;
+    const plaats = leesPlaats(ruw.plaats);
+    if (!plaats || !isTekst(ruw.type) || !Object.hasOwn(FIETSSOORTEN, ruw.type)) return null;
+    if (typeof ruw.kleur !== 'string' || !/^#[0-9a-f]{6}$/i.test(ruw.kleur)) return null;
+    return { type: ruw.type as Fietstype, kleur: ruw.kleur, opSlot: ruw.opSlot === true, plaats };
+  } catch {
+    return null;
+  }
+}
+
+export function bewaarFiets(fiets: Fietsgeheugen, opslag: Opslag | null = veiligeOpslag()) {
+  try {
+    opslag?.setItem(SLEUTEL, JSON.stringify({ versie: VERSIE, ...fiets }));
+  } catch {
+    // Vol of geblokkeerd geheugen: dan onthouden we het alleen tot je de pagina sluit.
+  }
+}
+
+/** In een privévenster kan alleen al het opvragen van het geheugen misgaan. */
+function veiligeOpslag(): Opslag | null {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}

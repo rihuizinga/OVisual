@@ -130,4 +130,6 @@ export interface Bedienbaar {
   handelingen: () => readonly Handeling[];
   /** Waarom er nu niets kan, bijvoorbeeld "Bezet". */
   reden?: () => string | null;
+  /** Is dit nu belangrijker dan de rest, zoals de kassa als je nog moet betalen? */
+  eerst?: () => boolean;
 }

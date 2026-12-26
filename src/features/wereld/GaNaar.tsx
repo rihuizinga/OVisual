@@ -4,7 +4,8 @@ import { bewaarKeuze, leesKeuze } from '@/lib/keuze';
 import styles from './GaNaar.module.css';
 
 interface Props {
-  groepen: readonly Bestemmingsgroep[];
+  /** Opnieuw gevraagd bij het openen, want treinen komen en gaan. */
+  groepen: () => readonly Bestemmingsgroep[];
   metLift: boolean;
   onKies: (bestemming: Bestemming, zonderTrappen: boolean) => void;
   /** Waar je nu vanzelf heen loopt. */
@@ -43,12 +44,17 @@ export function GaNaar({ groepen, metLift, onKies, doel, toonDoel, onStop, onVli
   const venster = useRef<HTMLDialogElement>(null);
   const id = useId();
   const [zonderTrappen, setZonderTrappen] = useState(() => leesKeuze(BEWAAR) === 'ja');
+  const [lijst, setLijst] = useState<readonly Bestemmingsgroep[]>([]);
+  function open() {
+    setLijst(groepen());
+    venster.current?.showModal();
+  }
   const sluit = () => venster.current?.close();
 
   return (
     <>
       {doel !== null && toonDoel && <p className={styles.onderweg}>Onderweg naar {doel}</p>}
-      <Loopknop loopt={doel !== null} onKlik={doel === null ? () => venster.current?.showModal() : onStop} />
+      <Loopknop loopt={doel !== null} onKlik={doel === null ? open : onStop} />
       <dialog ref={venster} className={styles.lijst} aria-labelledby={id} onClick={(event) => event.target === venster.current && sluit()}>
         <div className={styles.kop}>
           <h2 id={id}>Loop naar</h2>
@@ -67,7 +73,7 @@ export function GaNaar({ groepen, metLift, onKies, doel, toonDoel, onStop, onVli
             Zonder trappen, met de lift
           </label>
         )}
-        {groepen.map(({ kop, bestemmingen }) => (
+        {lijst.map(({ kop, bestemmingen }) => (
           <section key={kop} aria-label={kop}>
             <h3>{kop}</h3>
             <ul>

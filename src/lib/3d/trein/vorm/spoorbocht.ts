@@ -49,7 +49,10 @@ export class Spoorbocht {
     const [a, b, t] = [this.punten[i]!, this.punten[i + 1]!, deel - i];
     const [dx, dz] = [a.z + (b.z - a.z) * t, a.w + (b.w - a.w) * t];
     const lang = Math.hypot(dx, dz) || 1;
-    return { x: a.x + (b.x - a.x) * t, z: a.y + (b.y - a.y) * t, dx: dx / lang, dz: dz / lang };
+    // Voorbij neus of staart gaat het spoor rechtdoor.
+    const over = (langs / this.stap - deel) * this.stap;
+    const [vx, vz] = Math.abs(over) > 0.002 * this.stap ? [(dx / lang) * over, (dz / lang) * over] : [0, 0];
+    return { x: a.x + (b.x - a.x) * t + vx, z: a.y + (b.y - a.y) * t + vz, dx: dx / lang, dz: dz / lang };
   }
 
   naarWereld({ langs, opzij, hoogte }: TreinPlek): { x: number; y: number; z: number } {

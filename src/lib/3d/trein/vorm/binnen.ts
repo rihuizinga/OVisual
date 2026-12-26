@@ -5,15 +5,15 @@ import { PANEEL, PLINT } from './huid';
 
 const WAND = kleur('#dcdad2');
 const PLAFOND = kleur('#e9e8e3');
-export const VLOER = kleur('#53534f');
-const GANGPAD = kleur('#6b6a64');
+export const VLOER = kleur('#56524c');
+const GANGPAD = kleur('#6f6a62');
 const BALG = kleur('#3b4047');
 const VOUW = kleur('#6a6660');
 const ONDERKANT = kleur('#1b1c1e');
 const TREDE = kleur('#605f5b');
 const TREDERAND = kleur('#e8c21c');
 const RAND = kleur('#3c434b');
-const LAMP = kleur('#fff3dd', 2.2);
+const LAMP = kleur('#ffefd8', 2.2);
 
 /** Vloer en plafond, op maat van de bak. In het gangpad ligt een lichtere loper. */
 function bouwDek(uit: Bouwer, omtrek: Omtrek, dek: Dek) {

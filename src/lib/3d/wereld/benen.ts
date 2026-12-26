@@ -1,6 +1,7 @@
 import { beginRoute, volgRoute, type Loper } from '../navigatie';
 import type { Stuur } from './bediening';
 import { maakCabine } from './cabine';
+import type { Meeschuif } from './meeschuif';
 import { maakOmheen } from './omheen';
 import type { Loopwensen, Navigatie, Plaats, Stand, Vloersoort } from './typen';
 import type { Spelerwereld } from './speler';
@@ -95,6 +96,16 @@ export function maakBenen(begin: Stand) {
     zet(nieuw: Stand, vaart = 0) {
       cabine.vergeet();
       [stand, loper, blik, snelheid] = [{ ...nieuw }, null, null, vaart];
+    },
+    /** Je staat in een rijdende trein: die neemt je mee, en je loopt binnen gewoon door. */
+    schuif(mee: Meeschuif, draai: number) {
+      stand = mee(stand);
+      if (blik !== null) blik += draai;
+      if (!loper) return;
+      const [s, c, { vx, vz }] = [Math.sin(draai), Math.cos(draai), loper];
+      loper.plek = mee(loper.plek);
+      loper.route = loper.route.map((punt) => mee(punt));
+      [loper.hoek, loper.vx, loper.vz] = [loper.hoek + draai, vx * c - vz * s, vx * s + vz * c];
     },
     loop(sec: number, stuur: Stuur, kijkhoek: number, wereld: Spelerwereld) {
       const { navigatie, liften = [] } = wereld;

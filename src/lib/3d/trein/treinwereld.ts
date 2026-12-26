@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { laatLos } from '../omgeving/loslaten';
 import { ruimHelemaalOp } from '../omgeving/ruimOp';
 import { maakPadzoeker, middenVanTrein, type PadPlek, type Punt, type Spoorpad } from '../spoor/spoorpad';
 import { SPOOR_Y } from '../spoor/wereld';
@@ -9,7 +10,9 @@ import type { GeladenTrein } from './bouwTrein';
 import { maakDetail } from './dichtbij';
 import type { Deurdienst } from './deurdienst';
 import { kiesConducteursdeur, maakDeuren, type Conducteursdeur, type Deurstaat } from './deurplekken';
+import { maakZitters, type Zittersopzet } from './reizigers/maakZitters';
 import { maakLoopdeel, TREINSTELSEL, wereldstelsel, type Loopdeel, type Stelsel } from './loopvlakken';
+import { maakRuitspiegel, type Ruitspiegel } from './ruitspiegel';
 import { bouwDelen } from './vorm/bouwDelen';
 import { MAX_DEUREN } from './vorm/shaders';
 import { Spoorbocht, type TreinPlek } from './vorm/spoorbocht';
@@ -24,6 +27,8 @@ interface Opzet {
   basis?: number;
   /** Komt voor de namen van vloeren en stoelen, uniek per trein. */
   naam?: string;
+  /** Zet mensen op een deel van de stoelen; die stoelen zijn dan bezet. Zonder dit is de trein leeg. */
+  zitters?: Zittersopzet;
 }
 
 export interface Treinwereld extends Werelddeel, Loopdeel {
@@ -36,6 +41,8 @@ export interface Treinwereld extends Werelddeel, Loopdeel {
   lengte: number;
   kant: Kant;
   zetKant: (kant: Kant) => void;
+  /** Het spiegelbeeld van de coupé, voor in een donkere tunnel. */
+  ruiten: Pick<Ruitspiegel, 'stap' | 'uit'>;
   /** Rijdt de trein nu? Dan zijn de deuren dicht. Volgt vanzelf uit `zetOp`. */
   rijdt: () => boolean;
   /** Zet de trein ergens op de baan; elk beeld aan te roepen. `neus` is de voorkant, de trein staat daarachter. */
@@ -89,8 +96,10 @@ function maakLichaam(trein: GeladenTrein, naam: string, begin: number) {
   let basis = begin;
   const { lengte } = trein;
   const bocht = new Spoorbocht(lengte);
+  const spiegel: Ruitspiegel = maakRuitspiegel(() => delen.glas);
   const buiging = {
     bocht, deuren: Array.from({ length: MAX_DEUREN }, () => new THREE.Vector2()), perronkant: new THREE.Vector2(), richting: { value: 1 },
+    spiegel: spiegel.uniforms,
   };
   const { delen, indeling, zetScherm, cabines, coupe, vrijBinnen } = bouwDelen(trein, buiging);
   const eigenDeur = kiesConducteursdeur(indeling.deuren, lengte);
@@ -108,9 +117,11 @@ function maakLichaam(trein: GeladenTrein, naam: string, begin: number) {
   for (const deel of [...huid, ...Object.values(los), ...stoelen.delen]) {
     if (deel instanceof THREE.InstancedMesh) deel.boundingSphere = bol;
     deel.geometry.boundingSphere = bol;
+    // Een trein is zo'n vijftien megabyte aan vormen, en die verandert daarna niet meer.
+    laatLos(deel.geometry);
   }
   return {
-    groep, bocht, indeling, zetScherm, eigenDeur, buiging, cabines, coupe, bol, vrijBinnen,
+    groep, bocht, indeling, zetScherm, spiegel, eigenDeur, buiging, cabines, coupe, bol, vrijBinnen,
     deurbeeld: { deuren: buiging.deuren, lampen: delen.deurlampen, perron: buiging.perronkant },
     richting: buiging.richting,
     detail: maakDetail(bocht, lengte, [delen.klein, delen.schermen], stoelen.verdeel),
@@ -186,6 +197,12 @@ function voegBedieningToe(
   return bediening;
 }
 
+function voegZittersToe({ groep, bocht, indeling }: ReturnType<typeof maakLichaam>, opzet: Zittersopzet) {
+  const zitters = maakZitters(bocht, indeling.stoelen, opzet);
+  groep.add(zitters.groep);
+  return zitters;
+}
+
 /** Het deel van de bediening dat de wereld zelf gebruikt. */
 const voorWereld = ({ bedienbaar, toiletten, koppelAfval, bijGebeurtenis, bijZitten }: Bediening) =>
   ({ bedienbaar, toiletten, koppelAfval, bijGebeurtenis, bijZitten });
@@ -194,10 +211,11 @@ const voorWereld = ({ bedienbaar, toiletten, koppelAfval, bijGebeurtenis, bijZit
  * De trein als één ding: buitenkant, deuren en binnenkant, stilstaand of rijdend. Plek van deuren, ramen en klassen komt
  * uit de tekening van NS; de inrichting is nagemaakt naar het type.
  */
-export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, naam = 'trein' }: Opzet = {}): Treinwereld {
+export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, naam = 'trein', zitters }: Opzet = {}): Treinwereld {
   const { lengte } = trein;
   const lichaam = maakLichaam(trein, naam, basis);
   const { groep, bocht, indeling, zetScherm } = lichaam;
+  const mensen = zitters && voegZittersToe(lichaam, zitters);
   let zijde: Kant = kant;
   let wereld: Loopdeel | null = null;
   const ligging = maakLigging(lichaam, lengte, () => (wereld = null));
@@ -207,12 +225,12 @@ export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, n
   const deuren = deurdeel.dienst;
   const bediening = voegBedieningToe(lichaam, naam, deuren, ligging.rijdt, () => zijde);
   const loopdeel = (stelsel: Stelsel) =>
-    maakLoopdeel(stelsel, indeling, { kant: zijde, naam, open: deurdeel.open, toiletOpen: bediening.toiletOpen });
+    maakLoopdeel(stelsel, indeling, { kant: zijde, naam, open: deurdeel.open, toiletOpen: bediening.toiletOpen, bezet: mensen?.bezet });
   const inWereld = () => (wereld ??= loopdeel(wereldstelsel(bocht)));
   let lokaal = loopdeel(TREINSTELSEL);
 
   return {
-    groep, lengte, deuren, zetScherm,
+    groep, lengte, deuren, zetScherm, ruiten: lichaam.spiegel, vrijBinnen: lichaam.vrijBinnen,
     get kant() { return zijde; },
     get vloeren() { return inWereld().vloeren; },
     get hindernissen() { return inWereld().hindernissen; },
@@ -238,16 +256,18 @@ export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, n
     },
     naarWereld: (plek) => bocht.naarWereld(plek),
     naarTrein: (plek) => bocht.naarTrein(plek),
-    vrijBinnen: lichaam.vrijBinnen,
     hoekInWereld: (langs, hoek) => bocht.hoek(langs, [Math.sin(hoek), -Math.cos(hoek)]),
     beweegt: () => ligging.rijdt() || deuren.bezig() || bediening.bezig(),
-    ververs(sec, ik, mensen = []) {
-      deurdeel.stap(sec, [ik, ...mensen]);
-      bediening.stap(sec, ik, mensen);
+    ververs(sec, ik, anderen = []) {
+      deurdeel.stap(sec, [ik, ...anderen]);
+      bediening.stap(sec, ik, anderen);
       lichaam.detail.toon(ik);
+      mensen?.ververs(sec, ik);
     },
     opruimen() {
+      lichaam.spiegel.opruimen();
       bediening.opruimen();
+      mensen?.opruimen();
       ruimHelemaalOp(groep);
     },
   };

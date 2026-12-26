@@ -5,17 +5,21 @@ import type { Praatstand } from '@/lib/3d/reizigers';
 import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
 import type { Buitenspullen } from '@/lib/3d/omgeving/spullen';
 import type { Grond } from '@/lib/wegen/grond';
-import { ovService } from '@/services/ov/ovService';
 import type { Vertrek, Weer } from '@/services/ov/types';
 import { zetPlekken } from './dingen/zetPlekken';
 import { zetWolk } from './zetWolk';
-import { BEGINMELDING, maakWereld, type Luisteraars, type Wereld, type Wereldmelding } from '@/lib/3d/wereld/spel/maakWereld';
+import { BEGINMELDING, type Luisteraars, type Wereldmelding } from '@/lib/3d/wereld/bouw/luisteraars';
+import { maakWereld, type Wereld } from '@/lib/3d/wereld/spel/maakWereld';
+import { WERELDBRON } from './wereldbron';
 
 /** `weg`: het toestel heeft het beeld afgepakt, bijvoorbeeld omdat het geheugen vol was. */
 export type Laadstand = 'laden' | 'klaar' | 'geen-3d' | 'mislukt' | 'weg';
 
 export interface Wereldinvoer {
+  /** Het station waar je begint. */
   gegevens: Stationsgegevens;
+  /** Je bent nu op dit station, bij het begin en na een treinreis. */
+  onStation: Luisteraars['bijStation'];
   weer: Weer | null;
   /** De straten rond het station; die komen vaak wat later. */
   kaart: Grond | null;
@@ -86,7 +90,7 @@ function useNieuws(wereld: Wereld | null, { weer, kaart, spullen, vertrekken }: 
 
 /** Laat de wereld leven zolang dit scherm open is, en houdt bij wat het scherm moet weten. */
 export function useWereld({ houder, ring, plekken, wolk }: Vakken, invoer: Wereldinvoer) {
-  const { gegevens } = invoer;
+  const { gegevens, onStation } = invoer;
   const [wereld, setWereld] = useState<Wereld | null>(null);
   const [stand, setStand] = useState<Laadstand>('laden');
   const [melding, setMelding] = useState<Wereldmelding>(BEGINMELDING);
@@ -99,8 +103,8 @@ export function useWereld({ houder, ring, plekken, wolk }: Vakken, invoer: Werel
 
   useEffect(() => {
     const canvas = maakCanvas(houder.current!);
-    let open = true;
-    let nieuw: Wereld | null = null;
+    let [open, nieuw]: [boolean, Wereld | null] = [true, null];
+    onStation(gegevens);
     canvas.addEventListener('webglcontextlost', () => {
       if (!open) return;
       setStand('weg');
@@ -111,7 +115,8 @@ export function useWereld({ houder, ring, plekken, wolk }: Vakken, invoer: Werel
     const begin = setTimeout(() => {
       try {
         nieuw = maakWereld(canvas, gegevens, {
-          haalTrein: ({ rit, gepland }) => ovService.treinOpPerron(rit, gegevens.code, gepland),
+          bron: WERELDBRON,
+          bijStation: onStation,
           bijMelding: setMelding,
           bijGebruik: setGebruik,
           bijPlekken: (nu) => zetPlekken(plekken.current, nu),
@@ -142,7 +147,7 @@ export function useWereld({ houder, ring, plekken, wolk }: Vakken, invoer: Werel
       setWereld(null);
       setStand('laden');
     };
-  }, [houder, ring, plekken, wolk, gegevens, poging]);
+  }, [houder, ring, plekken, wolk, gegevens, onStation, poging]);
 
   useNieuws(wereld, invoer);
 

@@ -1,9 +1,10 @@
 import type { Stuur } from '@/lib/3d/wereld/bediening';
+import type { Meeschuif } from '@/lib/3d/wereld/meeschuif';
 import type { Tocht } from '@/lib/3d/wereld/plaats/verreweg';
 import type { Speler } from '@/lib/3d/wereld/speler';
 import type { Plaats, Stand } from '@/lib/3d/wereld/typen';
 import type { Doel } from './bestemmingen';
-import type { Luisteraars } from './maakWereld';
+import type { Luisteraars } from '../bouw/luisteraars';
 
 const AANGEKOMEN_M = 1.5;
 /** Is er nog zoveel van dit stuk over, dan zoeken we het volgende alvast; zo loop je door zonder te stoppen. */
@@ -63,6 +64,13 @@ export function maakWandeling(speler: Speler, bijBericht: Luisteraars['bijBerich
       speler.stop();
       bijBericht(speler.onderweg() ? IN_LIFT : STAAT_STIL);
     },
+    /** Je koos iets anders: blijf hier staan tot de nieuwe weg bekend is. */
+    laatLos() {
+      bezig = null;
+      speler.stop();
+    },
+    /** Je bent in een rijdende trein: waar je heen loopt, rijdt met je mee. */
+    schuif: (mee: Meeschuif) => void (bezig &&= { ...bezig, plek: mee(bezig.plek) }),
     /** Na elke stap: ben je er, of ben je zelf gaan sturen? */
     ververs({ opzij, vooruit }: Stuur) {
       if (!bezig) return;

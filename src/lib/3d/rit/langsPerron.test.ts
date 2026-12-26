@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { PadPlek, Punt } from '../spoor/spoorpad';
-import { schuifLangsPerron } from './langsPerron';
+import { schuifLangsPerron, voorbijPerron } from './langsPerron';
 
 /** Recht spoor naar het oosten; rechts is dan het zuiden, dus z is positief. */
 const plekOp = (langs: number): PadPlek => ({ x: langs, z: 0, dx: 1, dz: 0 });
@@ -20,4 +20,9 @@ test('is het perron te kort of ligt er geen, dan komt hij er zo goed mogelijk la
   expect(kort).toBeGreaterThanOrEqual(50);
   expect(kort).toBeLessThanOrEqual(112);
   expect(schuifLangsPerron({ plekOp, stop: 130 }, 100, 1, [])).toBe(130);
+});
+
+test('het station houdt op kort na het laatste stuk perron', () => {
+  expect(voorbijPerron({ plekOp, stop: 100 }, 1, [perron(0, 130), perron(140, 200)], 80)).toBe(276);
+  expect(voorbijPerron({ plekOp, stop: 100 }, 1, [], 80)).toBe(180);
 });

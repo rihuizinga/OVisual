@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { laatTekeningLos } from '../../licht/zuinig';
 import { maakCanvas } from '../treinTextuur';
 import type { Bouwer, Punt3 } from '../vorm/bouwer';
 import { kleur } from '../vorm/bouwer';
@@ -149,6 +150,7 @@ export function maakEtikettenblad(): THREE.Texture {
   const textuur = new THREE.CanvasTexture(canvas);
   textuur.colorSpace = THREE.SRGBColorSpace;
   textuur.anisotropy = 4;
+  laatTekeningLos(textuur);
   return textuur;
 }
 

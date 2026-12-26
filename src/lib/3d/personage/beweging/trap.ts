@@ -32,6 +32,10 @@ export function maakTraploop() {
     schuif: new Float32Array(2),
     schuift: new Float32Array(2),
     mik: new Float32Array(2),
+    /** Hoeveel een trede van een roltrap per beeld stijgt of daalt. */
+    mee: 0,
+    /** Hoe ver de voeten van wie stilstaat verschoven zijn. */
+    rust: new Float32Array(2),
     /** Waar links en rechts in de pas staan, gezien vanuit het lijf. */
     plek: new Float64Array(2),
     stond: [true, true],
@@ -151,7 +155,12 @@ export function zoekTreden(t: Traploop, h: Stand, fase: number, snelheid: number
       // Past de pas zich aan de treden aan, dan blijft de voet die staat toch precies liggen.
       const vast = t.schuif[kant]! + snelheid * sec - (plek - t.plek[kant]!);
       t.schuif[kant] = Math.min(0.2, Math.max(-0.2, vast));
-    }
+      // Op een roltrap gaat het blad onder de voet omhoog of omlaag; een sprong is een andere trede en telt niet.
+      const blad = h.y + hoogte((kant === 0 ? -1 : 1) * 0.09, plek + t.schuif[kant]!) * schaal;
+      const verschil = blad - t.staat[kant]!;
+      t.mee = Math.abs(verschil) < t.trap.optrede * 0.3 ? verschil : 0;
+      t.staat[kant]! += t.mee;
+    } else t.staat[kant]! += t.mee;
     t.plek[kant] = plek;
     t.stond[kant] = staat;
     treden.staat[kant] = (t.staat[kant]! - h.y) / schaal;
@@ -160,9 +169,16 @@ export function zoekTreden(t: Traploop, h: Stand, fase: number, snelheid: number
 }
 
 /** Wie op een trap stilstaat, zet de voeten op de trede in plaats van op de schuine lijn. */
-export function staOpTreden(p: Pose, h: Stand & { trap?: Trap }, schaal: number) {
-  if (!h.trap) return;
+export function staOpTreden(t: Traploop, p: Pose, h: Stand & { trap?: Trap }, schaal: number, sec: number) {
+  if (!h.trap) return void t.rust.fill(0);
   Object.assign(hier, { x: h.x, y: h.y, z: h.z, hoek: h.hoek, schaal, trap: h.trap });
+  const hooguit = sec * 0.5;
+  for (let kant = 0; kant < 2; kant++) {
+    const z = (kant === 0 ? POSE.voetL : POSE.voetR) + VOET.z;
+    const nodig = ruimte((kant === 0 ? -1 : 1) * HEUP[0], p[z]!, t.rust[kant]!) - t.rust[kant]!;
+    t.rust[kant]! += Math.min(hooguit, Math.max(-hooguit, nodig));
+    p[z]! += t.rust[kant]!;
+  }
   const links = hoogte(-HEUP[0], p[POSE.voetL + VOET.z]!);
   const rechts = hoogte(HEUP[0], p[POSE.voetR + VOET.z]!);
   p[POSE.voetL + VOET.y]! += links;

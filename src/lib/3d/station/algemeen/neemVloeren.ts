@@ -4,7 +4,7 @@ import { ligtBinnen } from '../basis/vlakzoeker';
 import type { Vloer } from '../../wereld/typen';
 import type { Bouwplaats } from '../basis/bouwplaats';
 import type { Stationskaart } from './meetKaart';
-import { grootsteGroep, metLiften, trapVan, vindBuren, vindDoodlopend } from './samenhang';
+import { grootsteGroep, maakGroepen, metLiften, trapVan, vindBuren, vindDoodlopend } from './samenhang';
 import { schatTrappen } from './schatTrap';
 import { metTreden, naarKaarttrap, stukOnder, trapvloer, type Kaarttrap } from './trappen';
 import { maakVlakvraag } from './vlakvraag';
@@ -13,7 +13,7 @@ export interface Genomen {
   trappen: Kaarttrap[];
   /** Perrons waar geen weg naartoe is. */
   los: string[];
-  /** Namen van alle vloeren die met de meeste perrons verbonden zijn. */
+  /** Namen van alle vloeren die met een perron verbonden zijn. */
   bereikbaar: ReadonlySet<string>;
 }
 
@@ -64,7 +64,8 @@ export function* neemVloeren(plaats: Bouwplaats, kaart: Stationskaart, liften: r
   yield;
   const over = alle.filter((vloer) => !weg.has(vloer));
   const blijft = (vloer: Vloer) => !weg.has(vloer);
-  const groep = grootsteGroep(metLiften(buren, liften, vraag, blijft), blijft);
+  const verbonden = metLiften(buren, liften, vraag, blijft);
+  const groep = grootsteGroep(verbonden, blijft);
   const gebruikt = new Set(over.filter(({ soort }) => soort === 'trap').map(trapVan));
   const bekend = kaart.trappen.map((trap, i) => naarKaarttrap(trap, `trap:${i}`, stelsel)).filter(({ id }) => gebruikt.has(id));
 
@@ -78,5 +79,8 @@ export function* neemVloeren(plaats: Bouwplaats, kaart: Stationskaart, liften: r
     const trap = vloer.soort === 'trap' && bij.get(trapVan(vloer));
     plaats.vloeren.push(trap ? metTreden(vloer, trap, stelsel) : vloer);
   }
-  return { trappen, los, bereikbaar: new Set([...groep].map(({ id }) => id)) };
+  // Een geschatte trap maakt ook alles bereikbaar wat al aan dat perron vastzat, zoals het pad naar de straat.
+  const perrons = new Set(kaart.perrons.filter(({ id, klein }) => !klein && !los.includes(id)).map(({ id }) => id));
+  const erbij = maakGroepen(verbonden, blijft).filter((lid) => [...lid].some(({ id }) => perrons.has(id)));
+  return { trappen, los, bereikbaar: new Set([groep, ...erbij].flatMap((lid) => [...lid].map(({ id }) => id))) };
 }

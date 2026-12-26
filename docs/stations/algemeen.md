@@ -26,6 +26,18 @@ Heeft een perron geen bekende trap, maar gaat er wel een brug of tunnel overheen
 De plekken bij zo'n trap hebben `geschat: true`. Ze zijn er alleen om rond te lopen. Reisadvies en instaphulp gebruiken ze nooit:
 die lezen de kaart zelf en niet deze wereld.
 
+De trap loopt mee met een krom perron en is op een smal perron 1,40 of 1,80 breed in plaats van 2,40.
+
+## Aangevulde perrons
+
+De kaart laat perron weg waar een kiosk, trap of lift staat. Blijft er minder dan twee meter over, dan vullen we het aan tot de breedte
+ernaast, hoogstens twintig meter lang en nooit over een spoor of trap. Komt een trap net naast het perron uit, dan ligt daar een bordes.
+Dat zijn schattingen; de namen van die vloeren beginnen met `perron:aan` of `perron:bordes`.
+
+## Nog niet te lopen
+
+Kent de kaart geen weg tussen de perrons of geen weg naar buiten, dan geeft `bouwStationswereld` null. `meldReden` hoort waarom.
+
 ## Stand per station
 
 Gemeten met de echte navigatie, zie `algemeen.test.ts`. "Zonder trap" geldt tussen de perrons onderling.
@@ -33,14 +45,14 @@ Gemeten met de echte navigatie, zie `algemeen.test.ts`. "Zonder trap" geldt tuss
 | Station | Perrons verbonden | Zonder trap | Geschatte trap | Niet te bereiken |
 | --- | --- | --- | --- | --- |
 | Utrecht Centraal | alle | ja | geen | |
-| Amsterdam Centraal | op twee na | ja | geen | `perron:10` (14a, 15a) en `perron:15` (14b, 15b): een spoor snijdt het vlak op de kaart in stukken |
+| Amsterdam Centraal | alle | alleen niet naar `perron:10` (14a en 15a): de lift past daar niet | geen | |
 | Rotterdam Centraal | alle | ja | geen | |
 | Den Haag Centraal | alle | nee, de bron kent één lift | één, op `perron:1` (spoor 1 en 2) | |
 | Amersfoort Centraal | alle | ja | geen | |
 | 's-Hertogenbosch | alle | nee, drie van de vijf liften passen niet | geen | |
 | Schiphol | alle | nee, de liften passen nog niet | geen | |
 | Houten | alle | ja | geen | |
-| Culemborg | nee | nee | geen: het perron is te smal | beide perrons van elkaar |
+| Culemborg | alle | nee, de twee liften passen nog niet | één, op `perron:0` (spoor 2) | |
 
 ## Bouwen zonder dat het beeld stilvalt
 

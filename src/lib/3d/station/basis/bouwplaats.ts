@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Punt } from '../../spoor/spoorpad';
-import type { Hindernis, Vloer, Zitplek } from '../../wereld/typen';
+import type { Bak } from '../../wereld/afval/afval';
+import type { Bedienbaar, Hindernis, Vloer, Zitplek } from '../../wereld/typen';
 import type { Geluidsbron, Lift, Stationsperron, Stationsplek, Stationswinkel } from '../typen';
 import { bouwInrichting, type Meubel, type Plaatsing } from './inrichting';
 import type { Stationsmaterialen, Vlaksoort } from './materialen';
@@ -35,6 +36,8 @@ export class Bouwplaats {
   readonly liften: Lift[] = [];
   readonly perrons: Stationsperron[] = [];
   readonly winkels: Stationswinkel[] = [];
+  readonly bedienbaar: Bedienbaar[] = [];
+  readonly bakken: Bak[] = [];
   readonly bewegers: Beweger[] = [];
   readonly gaten: Punt[][] = [];
   readonly plaatsingen: Record<Laag, Plaatsing[]> = { boven: [], onder: [] };

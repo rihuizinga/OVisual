@@ -1,6 +1,7 @@
 import type { Bouwer, Plek3, Verf } from '../bouwer';
-import type { Plint, Raam } from '../typen';
+import type { Doorgang, Plint, Raam } from '../typen';
 import type { Pandvorm } from '../vlakken';
+import { gatenIn, zetLijst } from './doorgang';
 import { zoekDichteVakken } from './dichteVakken';
 import { snijBlok, type Hoek } from './knip';
 
@@ -21,13 +22,16 @@ interface Muur {
   plint: Plint;
   /** Van dichtbij te zien. Ver weg valt een afgesneden raam niet op, en snijden kost driehoeken. */
   dichtbij: boolean;
+  /** Van dit gebouw. */
+  doorgangen: readonly Doorgang[];
 }
 
 /** Zet één gevel neer. Waar een raam niet helemaal past, wordt de muur opgedeeld en blijft dat stuk dicht. */
-export function zetMuur({ bouwer, vorm, plek, index, nummer, delen, goot, verf, raam, plint, dichtbij }: Muur) {
+export function zetMuur({ bouwer, vorm, plek, index, nummer, delen, goot, verf, raam, plint, dichtbij, doorgangen }: Muur) {
   const m = vorm.muren[nummer]!;
   const breed = m.tot - m.van;
-  const stukken = delen.map((i) => {
+  const gaten = gatenIn(m, doorgangen);
+  const stukken = delen.flatMap((i) => {
     const d = vorm.driehoeken[i]!;
     // Per hoek: plek op de muur, plek in de wereld en afstand tot de drie zijden.
     const hoeken = [0, 1, 2].map((k): Hoek => {
@@ -35,8 +39,14 @@ export function zetMuur({ bouwer, vorm, plek, index, nummer, delen, goot, verf, 
       const [x, y, z] = [plek[p]!, plek[p + 1]!, plek[p + 2]!];
       return [x * m.nz - z * m.nx - m.van, y - vorm.grond, x, y, z, ...vorm.rand.subarray(i * 9 + k * 3, i * 9 + k * 3 + 3)];
     });
-    return { normaal: [...vorm.normaal.subarray(i * 3, i * 3 + 3)] as unknown as Plek3, hoeken };
+    const normaal = [...vorm.normaal.subarray(i * 3, i * 3 + 3)] as unknown as Plek3;
+    const heel = gaten.reduce<(readonly Hoek[])[]>((over, gat) => over.flatMap((stuk) => {
+      const { binnen, buiten } = snijBlok(stuk, gat);
+      return binnen.length === 0 ? [stuk] : buiten;
+    }), [hoeken]);
+    return heel.map((stuk) => ({ normaal, hoeken: stuk }));
   });
+  for (const gat of gaten) zetLijst(bouwer, m, gat, vorm.grond, verf);
   const dicht = dichtbij ? zoekDichteVakken({ breed, goot, onder: m.onder, raam, plint }, stukken.map(({ hoeken }) => hoeken)) : [];
   const zonderRaam: Verf = { ...verf, detail: [verf.detail[0], verf.detail[1] + GEEN_RAAM, verf.detail[2], verf.detail[3]] };
 

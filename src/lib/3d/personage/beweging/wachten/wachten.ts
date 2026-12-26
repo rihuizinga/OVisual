@@ -1,4 +1,5 @@
 import { glij, type V3 } from '../../vorm/veld';
+import type { Drager } from '../hand/drager';
 import { reikMetHand } from '../botten';
 import { naar, POSE, VOET, zetArm, type Pose } from '../pose';
 
@@ -68,6 +69,7 @@ function tikt(p: Pose, w: number, tijd: number) {
 }
 
 const MANIEREN: readonly Manier[] = [overElkaar, inDeZakken, opDeRug, voorHetLijf, inDeZij, opHetHorloge];
+const [OP_DE_RUG, VOOR_HET_LIJF] = [2, 3];
 
 const NAAR_BUITEN: V3 = [0.8, -0.7, -0.1];
 /** Waar de polsen precies komen, links en rechts, zodat handen elkaar of een zak echt raken; daarna waar de ellebogen heen wijzen. */
@@ -80,9 +82,11 @@ const POLSEN: readonly (readonly [links: V3 | null, rechts: V3, elleboog?: V3] |
   [null, [0.155, 1.03, -0.045], [1, -0.1, 0.35]],
 ];
 
-/** Pas nadat het skelet staat. `dik` houdt de handen voor een buik in plaats van erin. */
-export function legWachthanden(p: Pose, w: number, eigen: number, dik: number) {
-  const polsen = w > 0 ? POLSEN[manierVan(eigen)] : null;
+/** Pas nadat het skelet staat. Bij een buik liggen de handen verder naar voren, en met een tas op de heup nooit op de rug. */
+export function legWachthanden(p: Pose, w: number, eigen: number, { ruim = 0, zijtas = false }: Drager) {
+  const manier = manierVan(eigen);
+  const polsen = w > 0 ? POLSEN[zijtas && manier === OP_DE_RUG ? VOOR_HET_LIJF : manier] : null;
+  const dik = ruim * 0.3;
   if (!polsen) return;
   const [links, rechts, elleboog] = polsen;
   if (links) reikMetHand(p, true, links[0], links[1], links[2] - (links[2] < -0.1 ? dik : 0), w, elleboog);

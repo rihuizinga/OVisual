@@ -1,5 +1,5 @@
 import type { KeyboardEvent, PointerEvent } from 'react';
-import styles from './Wereld.module.css';
+import styles from './Stuurknoppen.module.css';
 
 type Invoer = { vooruit: number; draai: number };
 

@@ -15,13 +15,15 @@ export interface Trap {
   aantrede: number;
 }
 
-/** Vanaf hier neemt iemand twee treden tegelijk, in meters per seconde. */
-const TWEE_TEGELIJK = 1.15;
+/** Zoveel stappen per seconde zet iemand hooguit, van zoveel meter; wie harder gaat, slaat treden over. */
+const [VLUGST, VERST] = [6, 0.9];
+const tredenPerStap = (snelheid: number, aantrede: number, schaal: number) =>
+  Math.max(1, Math.min(Math.floor((VERST * schaal) / aantrede), Math.ceil(snelheid / aantrede / VLUGST)));
 /** Plek van het lijf op een trede in de looprichting, van rand (0) tot rand (1), als de voet eronder midden op het blad staat. */
 const MIDDEN = { omhoog: 0.3, omlaag: 0.32 } as const;
 const STEIL = 0.12;
 /** Zo snel schuifelt een voet van een rand af, zakt hij daarna naar de trede, en stapt hij op een hogere, in meters per seconde. */
-const [SCHUIFEL, ZAKT, STAPT] = [0.5, 0.8, 2.4];
+const [SCHUIFEL, ZAKT, STAPT] = [0.25, 0.8, 2.4];
 /** Zo ver staat een voet op een trap hooguit van zijn gewone plek. */
 const UITERST = 0.28;
 /** Zo vlug komt het lijf mee omhoog als de voeten van wie stilstaat een trede hoger komen. */
@@ -33,10 +35,10 @@ export function maakTraploop() {
     /** Hoe ver iemand zijn eigen gang gaat; op een trap 0. */
     vrij: 1,
     trap: null as Trap | null,
-    /** Wereldhoogte van de voeten, en of ze al bekend zijn. */
+    /** Wereldhoogte van de voeten. */
     staat: new Float64Array([NaN, NaN]),
     komt: new Float64Array(2),
-    /** Hoogte van het blad onder elke voet, het vorige beeld. */
+    /** Het blad onder elke voet, het vorige beeld. */
     onder: new Float64Array(2),
     schuif: new Float32Array(2),
     schuift: new Float32Array(2),
@@ -52,7 +54,7 @@ export function maakTraploop() {
     over: 0,
     /** Hoe ver de voeten van wie stilstaat verschoven zijn. */
     rust: new Float32Array(2),
-    /** Hoogte in de wereld waarop die voeten staan, en het blad er het vorige beeld onder. */
+    /** Wereldhoogte van die voeten, en van het blad eronder het vorige beeld. */
     rustHoogte: new Float64Array([NaN, NaN]),
     blad: new Float64Array(2),
     lijf: 0,
@@ -88,15 +90,14 @@ function ruimte(x: number, z: number, was: number): number {
   }
   return 0;
 }
-const leeg = new Float32Array(2);
 const treden: Treden = {
   pas: 1,
   hoogte: hoogsteBlad,
   staat: new Float32Array(2),
   komt: new Float32Array(2),
-  schuif: leeg,
-  schuift: leeg,
-  mik: leeg,
+  schuif: new Float32Array(2),
+  schuift: new Float32Array(2),
+  mik: new Float32Array(2),
   stap: 0,
   ruimte,
 };
@@ -151,10 +152,10 @@ export function volgTraploop(
   }
   const { aantrede } = t.trap;
   const opTrap = Math.abs(helling) > STEIL;
-  const tegelijk = snelheid * schaal > TWEE_TEGELIJK ? 2 : 1;
+  const tegelijk = tredenPerStap(snelheid * schaal, aantrede, schaal);
   const doel = opTrap ? (2 * tegelijk * aantrede) / schaal : gewoon;
   if (t.pas === 0) t.pas = gewoon;
-  t.pas += (doel - t.pas) * (1 - Math.exp(-sec * 7));
+  t.pas += (doel - t.pas) * (1 - Math.exp(-sec * 20));
   const nieuw = fase + (snelheid / t.pas) * sec;
   if (!opTrap) return nieuw % 1;
   // Waar het lijf op de trede is, zegt waar in de pas je hoort te zijn.
@@ -212,26 +213,26 @@ export function zoekTreden(t: Traploop, h: Stand, fase: number, tempo: number, s
   return treden;
 }
 
-/** Zo stevig veert het lijf mee met de treden: hoger volgt vlugger. */
+/** Zo stevig veert het lijf mee met de treden: hoger volgt vlugger. Wie rent, houdt het hoofd rustig en veert half zo stevig. */
 const VEERT = 30;
 /** Zo vlug went het lijf aan de hoogte van een trap, en weer aan die van de vloer. */
 const WENT = 9;
 /** Laat het lijf op een trap geleidelijk zakken en stijgen, in plaats van bij elke trede een schok. */
-export function dempBekken(t: Traploop, p: Pose, sec: number) {
+export function dempBekken(t: Traploop, p: Pose, sec: number, ren: number) {
   // Bij een trap hoort een andere hoogte dan op de vloer; dat verschil loopt weg in plaats van te springen.
   if ((t.trap !== null) !== t.was) t.over = Number.isNaN(t.hing) ? 0 : t.hing - p[POSE.bekkenY]!;
   t.was = t.trap !== null;
   t.over *= Math.exp(-sec * WENT);
-  dempOpTrap(t, p, sec);
+  dempOpTrap(t, p, sec, ren);
   t.hing = p[POSE.bekkenY]! += t.over;
   opTenen(p);
 }
 
-function dempOpTrap(t: Traploop, p: Pose, sec: number) {
+function dempOpTrap(t: Traploop, p: Pose, sec: number, ren: number) {
   const hoog = p[POSE.bekkenY]!;
   if (!t.trap || Number.isNaN(t.bekken[0]!)) t.bekken.fill(t.trap ? hoog : NaN);
   if (!t.trap) return;
-  const deel = 1 - Math.exp(-sec * VEERT);
+  const deel = 1 - Math.exp(-sec * (VEERT * (1 - 0.5 * ren)));
   t.bekken[0]! += (hoog - t.bekken[0]!) * deel;
   t.bekken[1]! += (t.bekken[0]! - t.bekken[1]!) * deel;
   t.bekken[1] = Math.min(t.bekken[1]!, steun.hoogst);

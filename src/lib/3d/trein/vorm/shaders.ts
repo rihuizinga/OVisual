@@ -1,4 +1,4 @@
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import { PUNTEN } from './spoorbocht';
 
 /** Zoveel deuren kan de langste trein hebben: drie delen van twaalf, met wat ruimte. */
@@ -20,6 +20,8 @@ export interface Opties {
   stof?: boolean;
   /** Buitenkant met de tekening erop. */
   lak?: boolean;
+  /** Metaal, gladheid en beschutting per punt, uit de Bouwer. */
+  aard?: boolean;
   /** Glas spiegelt sterker als je er schuin op kijkt. */
   glas?: boolean;
 }
@@ -46,6 +48,10 @@ export const BUIG = `
   #ifdef PATROON
     varying vec3 vPlek;
     varying vec3 vVlak;
+  #endif
+  #ifdef AARD
+    attribute vec3 aard;
+    varying vec3 vAard;
   #endif
   vec4 plekOpSpoor(float langs) {
     float deel = clamp(langs / stap, 0.0, ${(PUNTEN - 1.001).toFixed(3)});
@@ -95,6 +101,9 @@ export const BEGIN = `void main() {
       vBlad = min(1.0, abs(beweeg.z));
       vOpen = vBlad * open;
     #endif
+  #endif
+  #ifdef AARD
+    vAard = aard;
   #endif
   #ifdef PATROON
     vVlak = normal;
@@ -195,9 +204,29 @@ function pasBasisAan(shader: THREE.WebGLProgramParametersWithUniforms, { masker,
   }
 }
 
+/** In een ruimte zonder ramen lekt de zon anders langs de rand van de schaduw naar binnen. */
+const ZON = THREE.ShaderChunk.lights_fragment_begin.replace(
+  'getDirectionalLightInfo( directionalLight, directLight );', '$& directLight.color *= 1.0 - vAard.x;',
+);
+
+/** Staal spiegelt de omgeving en gloeit minder mee dan een verlichte wand. */
+function pasAardToe(shader: THREE.WebGLProgramParametersWithUniforms) {
+  shader.fragmentShader = shader.fragmentShader
+    .replace('void main() {', 'varying vec3 vAard;\nvoid main() {')
+    .replace('#include <roughnessmap_fragment>', '$&\nroughnessFactor = mix(roughnessFactor, 0.16, vAard.z);')
+    .replace('#include <metalnessmap_fragment>', '$&\nmetalnessFactor = max(metalnessFactor, vAard.y);')
+    .replace('#include <emissivemap_fragment>', '$&\ntotalEmissiveRadiance *= 1.0 - 0.55 * vAard.y;')
+    .replace('#include <lights_fragment_begin>', ZON)
+    .replace('#include <lights_fragment_maps>', `$&
+      // Binnen spiegelt staal lichte wanden, geen blauwe hemel.
+      float hemel = dot(radiance, vec3(0.2126, 0.7152, 0.0722));
+      radiance = mix(radiance, vec3(0.93, 0.98, 1.04) * (hemel * 1.35 + 0.05), vAard.x * vAard.y) * (1.0 + 0.9 * vAard.y);`);
+}
+
 export function pasFragmentAan(shader: THREE.WebGLProgramParametersWithUniforms, opties: Opties) {
   const { eigenKleur, glas, wand, stof, kop, vlek } = opties;
   pasBasisAan(shader, opties);
+  if (opties.aard) pasAardToe(shader);
   if (eigenKleur) {
     shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `
       totalEmissiveRadiance *= diffuseColor.rgb;`);

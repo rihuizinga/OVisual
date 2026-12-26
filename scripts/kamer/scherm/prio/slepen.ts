@@ -1,4 +1,6 @@
 const RAND = 84;
+/** Minder bewogen dan dit is een tik, geen sleep. */
+const TIK = 6;
 const MAX_VAART = 14;
 export const LANDEN = 180;
 
@@ -45,8 +47,28 @@ export function binnenLijst(blokjes: Blokje[], van: number, afstand: number): nu
 
 const rustig = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** Schuift het venster mee zolang de vinger bij de rand is. Geeft een functie om te stoppen. */
+function schuifVenster(rol: Element, y: () => number, mag: (stap: number) => boolean, daarna: () => void): () => void {
+  let beeld = requestAnimationFrame(schuif);
+  function schuif(): void {
+    const { top, bottom } = rol.getBoundingClientRect();
+    const stap = vaart(y(), Math.max(0, top), Math.min(innerHeight, bottom));
+    if (stap && mag(stap)) {
+      rol.scrollTop += stap;
+      daarna();
+    }
+    beeld = requestAnimationFrame(schuif);
+  }
+  return () => cancelAnimationFrame(beeld);
+}
+
 /** Laat één regel met de vinger meebewegen tot hij wordt losgelaten. Geeft de nieuwe plek door na een zachte landing. */
-export function sleep(start: PointerEvent, greep: HTMLElement, regel: HTMLElement, klaar: (naar: number) => void): void {
+export function sleep(
+  start: PointerEvent,
+  greep: HTMLElement,
+  regel: HTMLElement,
+  klaar: (naar: number, bewogen: boolean) => void,
+): void {
   const lijst = regel.parentElement!;
   const regels = [...lijst.children] as HTMLElement[];
   const rol = regel.closest('dialog') ?? document.documentElement;
@@ -54,8 +76,8 @@ export function sleep(start: PointerEvent, greep: HTMLElement, regel: HTMLElemen
   const blokjes = regels.map((deel) => ({ boven: deel.offsetTop, hoogte: deel.offsetHeight }));
   const beginRol = rol.scrollTop;
   let y = start.clientY;
+  let [bewogen, afgebroken] = [false, false];
   let plek = berekenPlek(blokjes, van, 0);
-  let beeld = requestAnimationFrame(schuifMee);
 
   const gewenst = () => y - start.clientY + rol.scrollTop - beginRol;
   function zet(): void {
@@ -65,37 +87,36 @@ export function sleep(start: PointerEvent, greep: HTMLElement, regel: HTMLElemen
       (deel, i) => (deel.style.transform = i === van ? `translateY(${afstand}px) scale(1.02)` : `translateY(${plek.opzij[i]}px)`),
     );
   }
-  function schuifMee(): void {
-    const { top, bottom } = rol.getBoundingClientRect();
-    const stap = vaart(y, Math.max(0, top), Math.min(innerHeight, bottom));
-    const teVer = gewenst() - binnenLijst(blokjes, van, gewenst());
-    if (stap && stap * teVer <= 0) {
-      rol.scrollTop += stap;
-      zet();
-    }
-    beeld = requestAnimationFrame(schuifMee);
-  }
+  const teVer = () => gewenst() - binnenLijst(blokjes, van, gewenst());
+  const stopVenster = schuifVenster(
+    rol,
+    () => y,
+    (stap) => bewogen && stap * teVer() <= 0,
+    zet,
+  );
   function beweeg(gebeurtenis: PointerEvent): void {
     y = gebeurtenis.clientY;
-    zet();
+    bewogen ||= Math.abs(y - start.clientY) > TIK;
+    if (bewogen) zet();
   }
   function stop(gebeurtenis: PointerEvent): void {
-    cancelAnimationFrame(beeld);
+    stopVenster();
     greep.removeEventListener('pointermove', beweeg);
     for (const naam of ['pointerup', 'pointercancel'] as const) greep.removeEventListener(naam, stop);
     if (gebeurtenis.type === 'pointercancel') {
+      afgebroken = true;
       plek = berekenPlek(blokjes, van, 0);
       regels.forEach((deel) => (deel.style.transform = ''));
     }
     regel.classList.replace('sleept', 'landt');
     regel.style.transform = `translateY(${plek.landing}px)`;
-    setTimeout(land, rustig() ? 0 : LANDEN);
+    setTimeout(land, rustig() || !bewogen ? 0 : LANDEN);
   }
   function land(): void {
     lijst.classList.remove('schuift');
     regel.classList.remove('landt');
     regels.forEach((deel) => (deel.style.transform = ''));
-    klaar(plek.naar);
+    klaar(plek.naar, bewogen || afgebroken);
   }
 
   lijst.classList.add('schuift');

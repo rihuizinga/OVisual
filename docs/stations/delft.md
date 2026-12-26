@@ -29,6 +29,9 @@ De plek van Smullers, Starbucks, het toilet en het watertappunt volgt ongeveer d
 - De inrichting van de winkels, alle meubels, borden, reclames, klokken en lampen.
 - De zuidelijke trappen naar de perrons zijn een spiegelbeeld van de noordelijke.
 - De stadskaart op het plafond is een eigen tekening, geen kopie van de kaart uit 1877.
+- Latten van het plafond: 7 bij 20 centimeter, 30 centimeter uit elkaar. Die maten komen uit een beoordeling zonder vindbare bron.
+  [Mecanoo](https://www.mecanoo.nl/News/ID/73/Historical-city-map-graces-the-vaulted-ceiling-of-Delfts-new-train-station) noemt 1929 latten,
+  maar geen maten (alleen gelezen via een zoekresultaat).
 - Of en waar de naam op de gevel hangt, en hoe groot die is.
 
 ## Aansluiting op de omgeving

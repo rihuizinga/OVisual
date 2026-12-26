@@ -1,7 +1,7 @@
 import type { Stationswereld } from '@/lib/3d/station/typen';
 import * as THREE from 'three';
 import { haalPlattegrond, haalVoorzieningen } from './plattegrondbron';
-import { filmischeSfeer } from '@/lib/3d/licht/sfeer';
+import { bepaalSfeer, filmischeSfeer } from '@/lib/3d/licht/sfeer';
 import { zetGloed } from '@/lib/3d/licht/lampen';
 import { laadGebouwen } from '@/lib/3d/omgeving/gebouwen';
 import { maakGrond } from '@/lib/3d/omgeving/grond';
@@ -45,10 +45,13 @@ export async function toon(canvas: HTMLCanvasElement) {
   toneel.scene.add(grond.groep, station.groep);
   if (gebouwen) toneel.scene.add(gebouwen.tegels.group);
   toneel.zetOndergronds(true);
-  const sfeer = filmischeSfeer({ hoogte: Number(vraag.get('zon') ?? 18), azimut: Number(vraag.get('azimut') ?? 215) }, null);
+  const zon = { hoogte: Number(vraag.get('zon') ?? 18), azimut: Number(vraag.get('azimut') ?? 215) };
+  // Een lage zon of nacht zie je alleen in het echte licht; de filmische sfeer laat de zon nooit zo laag staan.
+  const sfeer = zon.hoogte < 10 ? bepaalSfeer(zon, null) : filmischeSfeer(zon, null);
   toneel.zetHemel(sfeer);
   toneel.zetLicht(sfeer, false);
   zetGloed(toneel.scene, 1);
+  station.zetLampen(sfeer.lampen);
   const eigenPlek = vraag.get('kijk')?.split(',').map(Number);
   const {
     van,
@@ -59,6 +62,8 @@ export async function toon(canvas: HTMLCanvasElement) {
   toneel.camera.near = 0.1;
   toneel.camera.updateProjectionMatrix();
   toneel.bediening.minDistance = 0.01;
+  // Omhoog kijken mag: anders schuift de camera stiekem boven ooghoogte.
+  toneel.bediening.maxPolarAngle = Math.PI - 0.02;
   toneel.belicht(new THREE.Vector3(van[0], 0, van[2]));
   toneel.kijk(new THREE.Vector3(...(van as [number, number, number])), new THREE.Vector3(...(naar as [number, number, number])));
   // `borden=onbekend` laat de borden zien voordat er gegevens zijn, `borden=leeg` zonder treinen.

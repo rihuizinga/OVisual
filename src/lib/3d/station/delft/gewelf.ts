@@ -23,8 +23,10 @@ export const KOLOMMEN: Punt[] = [
 ];
 const VOET_R = 0.42;
 export const KOLOM_HALF = 0.55;
-const LAMEL_HOOG = 0.42;
-const TUSSEN = 0.5;
+/** Latten van 7 bij 20 centimeter, 30 centimeter uit elkaar; ertussen zie je het donkere dak. */
+const LAMEL_HOOG = 0.2;
+const HALF_DIK = 0.035;
+const TUSSEN = 0.3;
 /** Uithoeken van de kaart in de hal: links, noord, breed en lang. */
 const KAART = { v: -27, u: -46, b: 50.4, l: 64.2 };
 
@@ -47,7 +49,7 @@ function lamellen(): THREE.BufferGeometry {
     for (let i = 1; i < vs.length; i++) {
       const [a, b] = [vs[i - 1]!, vs[i]!];
       const [ya, yb, uva, uvb] = [gewelfhoogte(a, u), gewelfhoogte(b, u), op(a, u), op(b, u)];
-      for (const z of [u - 0.03, u + 0.03]) {
+      for (const z of [u - HALF_DIK, u + HALF_DIK]) {
         vlak.vierhoek(
           [
             [a, ya, z],
@@ -61,10 +63,10 @@ function lamellen(): THREE.BufferGeometry {
       }
       vlak.vierhoek(
         [
-          [a, ya, u - 0.03],
-          [b, yb, u - 0.03],
-          [b, yb, u + 0.03],
-          [a, ya, u + 0.03],
+          [a, ya, u - HALF_DIK],
+          [b, yb, u - HALF_DIK],
+          [b, yb, u + HALF_DIK],
+          [a, ya, u + HALF_DIK],
         ],
         [uva, uvb, uvb, uva],
       );
@@ -84,6 +86,16 @@ function kolommen(plaats: Bouwplaats) {
       return [VOET_R + 1.75 * waaier ** 2.6, y];
     });
     tegel.rond(plek, profiel, 24);
+    const [v, u, r] = [plek[0], plek[1], profiel[0]![0] + 0.25];
+    plaats.contact(
+      [
+        [v - r, u - r],
+        [v + r, u - r],
+        [v + r, u + r],
+        [v - r, u + r],
+      ],
+      0,
+    );
     plaats.hindernis(rechthoek(plek[0] - 0.42, plek[1] - 0.42, plek[0] + 0.42, plek[1] + 0.42), 0, 5);
   }
 }
@@ -100,7 +112,7 @@ export function bouwGewelf(plaats: Bouwplaats) {
       vertexColors: true,
       emissive: '#ffffff',
       emissiveMap: map,
-      emissiveIntensity: 0.16,
+      emissiveIntensity: 0.08,
     }),
     plaats.materialen.licht,
   );

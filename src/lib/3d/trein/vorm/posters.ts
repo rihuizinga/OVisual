@@ -153,7 +153,7 @@ export function bouwPosters(uit: Bouwer, omtrek: Omtrek, plan: Treinplan) {
       opzij - half > Math.max(links, -breed) && opzij + half < Math.min(rechts, breed) && Math.abs(opzij) - half > (gat?.half ?? 0);
     for (const kant of [-1, 1]) {
       uit.uitsnede = kaartvak;
-      if (past(kant * 0.93, 0.29)) opDwarswand(uit, langs, kant, kant * 0.93, hoogte, [0.58, 0.464]);
+      if (past(kant * 0.93, 0.25)) opDwarswand(uit, langs, kant, kant * 0.93, hoogte, [0.5, 0.4]);
       for (const [i, nummer] of [2, 3].entries()) {
         uit.uitsnede = bordvak(nummer);
         const opzij = kant * (-0.86 - i * 0.18);

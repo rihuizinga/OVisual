@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import type { Plaats } from '../../wereld/typen';
 import type { Fietsstand, Fietstype } from '../typen';
-import { maakBouwsel, maakFietsmateriaal, type Bouwsel, type Fietsmateriaal, type Fietspunt } from './bouwsel';
+import { maakBouwsel, type Bouwsel, type Fietspunt } from './bouwsel';
 import { achteras, bouwFrame, vooras } from './frame';
+import { maakFietsmateriaal, type Fietsmateriaal } from './materiaal';
 import { FIETSSOORTEN, type Fietssoort } from './soorten';
 import { bouwVoorkant, handvat, stuuras } from './stuur';
 import { bouwCranks, bouwPedaal, PEDAAL_OPZIJ_M } from './trappers';
@@ -35,7 +36,7 @@ interface Opties {
 function mesh(materiaal: THREE.Material, bouw: (b: Bouwsel) => void, kleur?: string): THREE.Mesh {
   const bouwsel = maakBouwsel(kleur);
   bouw(bouwsel);
-  const deel = new THREE.Mesh(bouwsel.klaar()!, materiaal);
+  const deel = new THREE.Mesh(bouwsel.klaar(), materiaal);
   deel.castShadow = deel.receiveShadow = true;
   return deel;
 }
@@ -121,11 +122,11 @@ export function bouwFiets(type: Fietstype, { kleur, materiaal = maakFietsmateria
       delen.cranks.rotation.x = -stand.trapper;
       for (const pedaal of delen.pedalen) pedaal.rotation.x = stand.trapper;
     },
-    /** Op de standaard, en op slot met een ketting. */
-    parkeer(aan: boolean, opSlot = aan) {
-      geparkeerd = delen.standaard.visible = aan;
-      delen.slot.visible = opSlot;
-      this.zetStand(aan ? { ...nu, helling: 0, snelheid: 0, stuur: soort.standaard === 'opzij' ? -0.28 : 0 } : nu);
+    /** Neergezet, op slot met een ketting en op de standaard. In een rek is die niet nodig. */
+    parkeer(aan: boolean, opSlot = aan, standaard = aan) {
+      geparkeerd = delen.standaard.visible = aan && standaard;
+      delen.slot.visible = aan && opSlot;
+      this.zetStand(aan ? { ...nu, helling: 0, snelheid: 0, stuur: geparkeerd && soort.standaard === 'opzij' ? -0.28 : 0 } : nu);
     },
     /** 0 is uit, 1 is helemaal donker buiten. */
     zetLicht: materiaal.zetLicht,

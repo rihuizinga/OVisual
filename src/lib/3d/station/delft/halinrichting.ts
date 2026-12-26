@@ -82,8 +82,8 @@ function meubels(plaats: Bouwplaats) {
     [21.9, 0, 270],
     [21.9, 9, 270],
     [19.6, -21.5, 270],
-    [-1.6, -31, 0],
-    [1.6, -31, 180],
+    [-2.65, -31, 0],
+    [2.65, -31, 180],
     [14.6, -31.5, 270],
   ];
   for (const [v, u, graden] of banken) {
@@ -92,20 +92,20 @@ function meubels(plaats: Bouwplaats) {
     plaats.plek({ id: `bank-${v}-${u}`, soort: 'bank', v: v + nv * 0.7, u: u + nu * 0.7, y: HAL_Y, graden, vloer: 'hal' });
   }
   for (const [v, u] of [
-    [21.9, 2.3],
-    [21.9, 6.6],
+    [21.9, 2.65],
+    [21.9, 6.35],
     [19.9, -18.6],
     [0, -31],
   ] as const)
     plaats.plaats('afvaleiland', v, HAL_Y, u, v > 15 ? 270 : 0);
-  for (const [v, u, graden] of [
-    [21.7, -7.8, 90],
-    [20.4, -16, 90],
-    [-9, 12.6, 0],
-    [0, 12.6, 0],
-    [9, 12.6, 0],
+  for (const [bak, v, u, graden] of [
+    ['varenbak', 21.7, -7.8, 90],
+    ['grasbak', 20.4, -16, 90],
+    ['plantenbak', -9, 12.6, 0],
+    ['grasbak', 0, 12.6, 0],
+    ['varenbak', 9, 12.6, 0],
   ] as const)
-    plaats.plaats('plantenbak', v, HAL_Y, u, graden);
+    plaats.plaats(bak, v, HAL_Y, u, graden);
   zetReclame(plaats, { laag: 'boven', v: 13.4, y: HAL_Y, u: -30.5, graden: 90 }, 1);
   zetReclame(plaats, { laag: 'boven', v: -17.4, y: HAL_Y, u: -23.1, graden: 90 }, 5);
   plaats.plaats('brandkast', -19.9, HAL_Y, 13.6, 90);
@@ -216,7 +216,7 @@ function tussenborden(plaats: Bouwplaats, klokken: Klokken) {
   for (const kant of [-1, 1]) {
     plaats.plaats('steenbank', kant * 3.4, TUSSEN_Y, 7.2, 0);
     plaats.plaats('steenbank', kant * 3.4, TUSSEN_Y, 8.1, 180);
-    plaats.plaats('plantenbak', kant * 5.9, TUSSEN_Y, 7.65, 90);
+    plaats.plaats(kant < 0 ? 'varenbak' : 'plantenbak', kant * 5.9, TUSSEN_Y, 7.65, 90);
     plaats.plaats('leunbeugel', kant * 12.4, TUSSEN_Y, 8.2, kant < 0 ? 90 : 270);
   }
   for (const v of [-6, 6]) plaats.plaats('plafondoog', v, -0.72, 13.4, 0);

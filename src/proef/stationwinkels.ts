@@ -7,7 +7,8 @@ import { plaatsWinkel } from '@/lib/3d/winkel/plaatsWinkel';
 /** Zet op de proefbank werkende winkels in de lege panden, zoals de wereld dat doet. */
 export function zetProefwinkels(station: Stationswereld) {
   const winkels = station.winkels.flatMap(({ id, naam, soort, tint, pand: { plek, ...maat } }, i) =>
-    soort ? [plaatsWinkel(bouwWinkel({ ...maat, soort, naam, tint, toeval: maakToeval(i + 1) }), plek, id)] : [],
+    // Op de proefbank is er geen tas, dus er past altijd iets bij.
+    soort ? [plaatsWinkel(bouwWinkel({ ...maat, soort, naam, tint, toeval: maakToeval(i + 1), tasruimte: () => 1 }), plek, id)] : [],
   );
   for (const { groep } of winkels) station.groep.parent?.add(groep);
   return {

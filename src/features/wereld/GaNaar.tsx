@@ -1,5 +1,5 @@
 import { useId, useRef } from 'react';
-import type { Bestemming, Bestemmingsgroep } from './bestemmingen';
+import type { Bestemming, Bestemmingsgroep } from '@/lib/3d/wereld/spel/bestemmingen';
 import styles from './GaNaar.module.css';
 
 interface Props {

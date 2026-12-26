@@ -5,15 +5,12 @@ import { naambord, rolnaam, uiterlijkVan } from './rollen.ts';
 
 const BORDKLEUR: Record<Bordstatus, string> = {
   'Aan het werk': '#8dffb4',
-  'In reparatie': '#ffb066',
   'Wacht op aansluiting': '#ffe27a',
-  'Wacht op controle': '#ffe27a',
-  Vertrokken: '#bcd4ff',
-  Afgerond: '#bcd4ff',
+  Klaar: '#bcd4ff',
   Beschikbaar: '#ffffff',
   Onbekend: '#ff9d8a',
   'Op eigen computer': '#8dffb4',
-  'Heeft hulp nodig': '#ffb3a3',
+  'Vraag aan jou': '#ffb3a3',
 };
 
 /** Het vertrekbord aan de muur: per agent de tijd van de laatste echte handeling en de status. */
@@ -22,7 +19,7 @@ export function tekenBord({ bord, letter, vorm }: Indeling, standen: Werkstand[]
   const maat = letter.klein;
   const regel = bordregel(vorm);
   const [tijdX, rolX, statusX] = vorm === 'staand' ? [18, 152, 526] : [24, 130, 380];
-  const rang = ({ rol, bord: status }: Werkstand) => (status === 'Heeft hulp nodig' ? 0 : heeftBureau(rol) ? 1 : 2);
+  const rang = ({ rol, bord: status }: Werkstand) => (status === 'Vraag aan jou' ? 0 : heeftBureau(rol) ? 1 : 2);
   const opBord = standen.toSorted((a, b) => rang(a) - rang(b));
   const regels = opBord.slice(0, Math.round((h - BORDKOP) / regel)).map(({ rol, bord: status, laatst }, i) => {
     const hoogte = y + BORDKOP + 14 + i * regel;

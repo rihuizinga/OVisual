@@ -6,6 +6,7 @@ import { STRAAL_M } from '../spoor/wereld';
 import { laadLuchtfoto } from './luchtfoto';
 import { metSneeuw } from './sneeuw';
 
+const DIEPTE_ONDER_STRAAT = -1.25;
 const vierkant = (r: number): Punt[] => [[-r, -r], [r, -r], [r, r], [-r, r]];
 
 /** Grond uit de luchtfoto, met openingen waar trappen naar beneden gaan. */
@@ -23,5 +24,13 @@ export function maakGrond(plek: Coordinaat, gaten: Punt[][], vraagBeeld: () => v
   binnen.receiveShadow = true;
   const groep = new THREE.Group().add(binnen, buiten);
   groep.children.forEach((deel) => deel.rotateX(-Math.PI / 2));
-  return { groep, foto, opruimen: () => foto.dispose() };
+  return {
+    groep,
+    foto,
+    /** Liggen er echte straten op, dan zakt de foto tot onder het grachtwater; je ziet hem alleen nog door een gat in de kaart. */
+    zetOnderStraat(aan: boolean) {
+      binnen.position.y = aan ? DIEPTE_ONDER_STRAAT : 0;
+    },
+    opruimen: () => foto.dispose(),
+  };
 }

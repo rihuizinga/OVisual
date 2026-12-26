@@ -1,0 +1,119 @@
+/**
+ * Zet ramen, deuren, winkels en lijsten op een muur. Ramen worden over de gevelbreedte verdeeld, dus er is er nooit een
+ * doorgesneden. Ver weg gaat alles over in de gemiddelde kleur van de gevel.
+ */
+export const GEVEL = `
+  struct Opening { float afstand; vec2 q; vec2 midden; vec2 maat; float soort; };
+  const float RAAM_ = 0.0, DEUR = 1.0, WINKEL = 2.0, HAL = 3.0, POORT = 4.0;
+
+  /** Welke opening zit er in dit vak? Meestal een raam; op straat soms een deur, winkelpui of poort. */
+  Opening kiesOpening(vec2 q, vec2 vak, vec2 id, float aantal, vec4 maat, float borst, int plint, float toeval) {
+    vec2 midden = vec2(vak.x * 0.5, borst + min(maat.w, vak.y - borst - 0.3) * 0.5);
+    vec2 grootte = vec2(min(maat.z, vak.x - 0.25), min(maat.w, vak.y - borst - 0.3));
+    Opening o = Opening(blok(q, midden, grootte * 0.5), q, midden, grootte, RAAM_);
+    if (id.y > 0.5 || vDetail.w > 5.0) return o;
+    if (plint == 1 && id.x == floor(toeval * aantal)) {
+      grootte = vec2(1.0, min(2.35, vak.y - 0.3));
+      midden = vec2(vak.x * 0.5, grootte.y * 0.5 + 0.08);
+      o = Opening(blok(q, midden, grootte * 0.5), q, midden, grootte, DEUR);
+    } else if (plint == 2 || plint == 3) {
+      float laag = plint == 2 ? 0.42 : 0.12;
+      float hoog = min(vak.y - 0.62, 3.0);
+      midden = vec2(vak.x * 0.5, (laag + hoog) * 0.5);
+      grootte = vec2(vak.x - (plint == 2 ? 0.16 : 0.3), hoog - laag);
+      o = Opening(blok(q, midden, grootte * 0.5), q, midden, grootte, plint == 2 ? WINKEL : HAL);
+    } else if (plint == 4 && mod(id.x + floor(toeval * 3.0), 3.0) < 0.5) {
+      grootte = vec2(min(3.4, vak.x - 0.3), min(3.3, vak.y - 0.3));
+      midden = vec2(vak.x * 0.5, grootte.y * 0.5);
+      o = Opening(blok(q, midden, grootte * 0.5), q, midden, grootte, POORT);
+    }
+    return o;
+  }
+
+  /** Glas met roeden, gordijn, kamer en licht. Geeft de kleur; \`glans\` en \`gloed\` gaan mee terug. */
+  vec3 vulOpening(Opening o, vec4 deling, vec3 kozijn, vec2 id, vec2 vak, vec3 kijk, float pix, float ver,
+    inout float glans, inout vec3 gloed) {
+    float n = hash(id + vGebouw * 0.37), n2 = hash(id * 1.7 + vGebouw + 11.0);
+    // Het glas ligt dieper dan de muur: van opzij zie je de zijkant van de opening.
+    float diep = o.soort == WINKEL || o.soort == HAL ? 0.16 : 0.11;
+    vec2 schuif = kijk.xy / max(kijk.z, 0.25) * diep * (1.0 - ver);
+    vec2 g = o.q + schuif;
+    float binnen = blok(g, o.midden, o.maat * 0.5);
+    vec3 dag = vec3(0.30, 0.28, 0.26);
+    if (o.soort == POORT) {
+      vec3 poort = mix(vec3(0.45, 0.46, 0.46), vec3(0.10, 0.17, 0.25), step(0.6, n2)) * (1.0 - 0.3 * lijn(g.y, 0.5, 0.03, pix));
+      return mix(dag, poort, dek(binnen, pix));
+    }
+    vec2 r = (g - o.midden) / o.maat + 0.5;
+    float lat = o.soort == RAAM_ ? 0.045 : 0.06;
+    float ruit = dek(binnen + lat, pix);
+    if (o.soort == DEUR) {
+      vec3 deur = deurkleur(hash(vec2(vGebouw, 13.0)));
+      float paneel = abs(blok(g, o.midden - vec2(0.0, 0.2), o.maat * vec2(0.28, 0.3))) - 0.02;
+      deur *= 1.0 - 0.35 * dek(paneel, pix);
+      float boven = step(0.84, r.y);
+      glans = max(glans, boven * ruit * 0.8);
+      gloed += vec3(1.0, 0.62, 0.3) * boven * ruit * step(0.4, n) * lampen * 0.8;
+      return mix(dag, mix(kozijn, mix(deur, vec3(0.05, 0.06, 0.07), boven), ruit), dek(binnen, pix));
+    }
+    vec2 delen = o.soort == RAAM_ ? deling.yz : vec2(max(1.0, floor(o.maat.x / 1.6)), 1.0);
+    vec2 roede = abs(fract(r * delen - 0.5) - 0.5) / delen * o.maat;
+    float dun = delen.y > 2.0 ? 0.014 : 0.026;
+    if (delen.x > 1.5) ruit *= 1.0 - dek(roede.x - dun, pix) * step(0.02, min(r.x, 1.0 - r.x));
+    if (delen.y > 1.5) ruit *= 1.0 - dek(roede.y - dun, pix) * step(0.02, min(r.y, 1.0 - r.y));
+    if (deling.w > 0.0 && o.soort == RAAM_) ruit *= 1.0 - dek(abs(r.y - 1.0 + deling.w) * o.maat.y - 0.035, pix);
+    vec3 achter = vec3(0.035, 0.045, 0.055);
+    if (ver < 1.0) achter = mix(kamer(g, vak, kijk, n) * (0.16 + 0.1 * n2), achter, ver);
+    float gordijn = 0.0;
+    if (o.soort == RAAM_ && deling.x > 0.5) {
+      gordijn = step(0.35, n2) * smoothstep(0.30, 0.34, abs(r.x - 0.5)) + step(0.86, n) * step(0.45, r.y);
+      vec3 stof = mix(vec3(0.52, 0.49, 0.43), vec3(0.30, 0.31, 0.33), step(0.6, n)) * (0.8 + 0.2 * sin(g.x * 60.0) * (1.0 - ver));
+      achter = mix(achter, stof * 0.6, min(gordijn, 1.0));
+    }
+    float open_ = o.soort == RAAM_ ? step(1.0 - 0.42 * lampen, n) : step(0.25, n) * (0.03 + 0.97 * lampen);
+    vec3 warm = o.soort == RAAM_ ? mix(vec3(1.0, 0.58, 0.24), vec3(1.0, 0.78, 0.5), n2) : vec3(1.0, 0.80, 0.56);
+    vec3 licht_ = warm * open_ * (ver < 1.0 ? mix(0.35 + 1.6 * kamer(g, vak, kijk, n), vec3(0.8), ver) : vec3(0.8));
+    gloed += licht_ * ruit * (o.soort == RAAM_ ? 0.95 : 0.8);
+    glans = max(glans, ruit * (1.0 - 0.6 * min(gordijn, 1.0)));
+    return mix(dag, mix(kozijn, achter, ruit), dek(binnen, pix));
+  }
+
+  /** Lateien, dorpels en banden rond een raam, passend bij de bouwtijd. */
+  vec3 omlijst(vec3 kleur, vec3 muur, Opening o, int r, float zaad, float pix) {
+    if (o.soort != RAAM_ || r == 0 || r > 6) return kleur;
+    vec2 onder = o.midden - vec2(0.0, o.maat.y * 0.5 + 0.045), boven = o.midden + vec2(0.0, o.maat.y * 0.5 + 0.1);
+    vec3 steen = r <= 2 ? vec3(0.56, 0.52, 0.43) : r == 6 ? muur * 0.7 : vec3(0.30, 0.29, 0.28);
+    kleur = mix(kleur, steen, dek(blok(o.q, onder, vec2(o.maat.x * 0.5 + 0.07, 0.045)), pix));
+    float latei = dek(blok(o.q, boven, vec2(o.maat.x * 0.5 + 0.1, 0.1)), pix);
+    if (r == 2 && zaad > 0.45) kleur = mix(kleur, vec3(0.60, 0.56, 0.47), latei);
+    else kleur = mix(kleur, muur * vec3(1.02, 0.84, 0.74) * (1.0 - 0.3 * lijn(o.q.x, 0.065, 0.012, pix)), latei * 0.8);
+    // Speklagen: lichte banden steen in de rode baksteen van rond 1900.
+    if (r == 2 && zaad < 0.45) {
+      float band = min(abs(o.q.y - o.midden.y + o.maat.y * 0.28), abs(o.q.y - o.midden.y - o.maat.y * 0.28)) - 0.06;
+      kleur = mix(kleur, vec3(0.62, 0.56, 0.44), 0.85 * mix(dek(band, pix), 0.1, smoothstep(0.15, 0.5, pix)));
+    }
+    return kleur;
+  }
+
+  /** Dakrand of kroonlijst bovenaan, plint onderaan. */
+  vec3 randen(vec3 kleur, vec2 p, int r, int plint, float zaad, float pix) {
+    float goot = totRand(1.0);
+    if (r == 1 || r == 2) {
+      vec3 lijst = zaad < 0.8 ? vec3(0.72, 0.70, 0.63) : vec3(0.02, 0.05, 0.035);
+      float klos = 1.0 - 0.35 * step(0.5, fract(p.x / 0.6)) * step(0.2, goot) * (1.0 - smoothstep(0.1, 0.3, pix));
+      kleur = mix(kleur, lijst * klos, dek(goot - 0.42, pix));
+      kleur *= 1.0 - 0.4 * smoothstep(0.85, 0.42, goot) * step(0.42, goot);
+    } else kleur *= 1.0 - 0.32 * smoothstep(0.55, 0.0, goot);
+    if (vDetail.w > 5.0) return kleur;
+    if (r != 9 && plint != 2) kleur = mix(kleur, r <= 2 ? vec3(0.13, 0.125, 0.12) : kleur * 0.62, dek(p.y - 0.35, pix));
+    return kleur * (0.80 + 0.20 * smoothstep(0.0, 2.2, p.y));
+  }
+  vec3 balkons(vec3 kleur, vec2 q, vec2 vak, vec2 id, float zaad, float ver, float pix) {
+    if (id.y < 0.5 || mod(id.x, 2.0) > 0.5) return kleur;
+    float vloer = dek(blok(q, vec2(vak.x * 0.5, 0.06), vec2(vak.x * 0.5, 0.1)), pix);
+    float hek = dek(blok(q, vec2(vak.x * 0.5, 0.62), vec2(vak.x * 0.5 - 0.05, 0.46)), pix);
+    vec3 paneel = zaad < 0.3 ? vec3(0.45, 0.50, 0.50) : zaad < 0.55 ? vec3(0.13, 0.23, 0.32) : vec3(0.55, 0.53, 0.48);
+    kleur *= 1.0 - 0.35 * smoothstep(1.2, 2.7, q.y);
+    kleur = mix(kleur, paneel * (1.0 - 0.25 * lijn(q.x, 0.11, 0.03, pix)), hek * 0.92);
+    return mix(kleur, vec3(0.52, 0.51, 0.48), vloer);
+  }`;

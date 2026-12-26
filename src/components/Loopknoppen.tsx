@@ -1,6 +1,7 @@
 import { useState, type KeyboardEvent, type PointerEvent } from 'react';
 import styles from './Loopknoppen.module.css';
 import type { Loopinvoer } from '@/lib/3d/lopen/loper';
+import { bewaarKeuze, leesKeuze } from '@/lib/keuze';
 
 interface Props {
   onStuur: (invoer: Loopinvoer) => void;
@@ -18,7 +19,7 @@ const STIL: Loopinvoer = { vooruit: 0, draai: 0 };
 const isDruk = ({ key }: KeyboardEvent) => key === 'Enter' || key === ' ';
 
 function lees(): boolean {
-  return localStorage.getItem(BEWAAR) === 'knoppen';
+  return leesKeuze(BEWAAR) === 'knoppen';
 }
 
 /** Vegen is de standaard; wie dat niet kan of wil, kiest knoppen die je vasthoudt. */
@@ -27,7 +28,7 @@ export function Loopknoppen({ onStuur, doen = 'lopen' }: Props) {
   const stop = () => onStuur(STIL);
 
   function wissel() {
-    localStorage.setItem(BEWAAR, metKnoppen ? 'vegen' : 'knoppen');
+    bewaarKeuze(BEWAAR, metKnoppen ? 'vegen' : 'knoppen');
     setMetKnoppen(!metKnoppen);
   }
 

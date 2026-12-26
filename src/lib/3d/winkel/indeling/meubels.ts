@@ -10,6 +10,8 @@ const ZELFSCAN_M = 0.92;
 const HOEK_M = 0.06;
 const BAK = { diep: 0.36, hoog: 1.05 };
 const BAK_M = 0.42;
+const BAR = { diep: 0.4, hoog: 1.02 };
+const SERVIES = { diep: 0.45, hoog: 0.95 };
 export const SLUIS_DIEP = 1.3;
 
 interface Opstelling {
@@ -153,6 +155,28 @@ function buurtwinkel(maat: Winkelmaat, { wand, midden, deuren }: Assortiment): O
   return { meubels: zetter.meubels, sluis: null };
 }
 
+interface Tafelruimte {
+  /** Zo ver achter het raam staat links de eerste rij. */
+  links: number;
+  /** Afstand van de rechterwand tot het midden van de eerste tafel. */
+  rechts: number;
+  /** Vanaf hier staat links de koeling. */
+  koelte: number;
+}
+
+/** Rijen tafeltjes links en rechts; in het midden loop je door naar de toonbank. */
+function zetTafels(zetter: Zetter, { breed, diep }: Winkelmaat, { links, rechts, koelte }: Tafelruimte) {
+  const achterste = diep - 3;
+  for (const kant of [-1, 1]) {
+    for (let z = kant < 0 ? links : 1.35; z <= achterste; z += 1.5) {
+      const wand = kant > 0 ? rechts : z + 0.6 > koelte ? 1.95 : 1;
+      for (let x = breed / 2 - wand; x > 0.95; x -= 1.9) {
+        zetter.zet('tafel', { x: kant * x, z: -z, hoek: NAAR_VOREN, breed: 0.65, diep: 0.65, hoog: 0.74 });
+      }
+    }
+  }
+}
+
 /** Koffiezaak en bakker: toonbank achterin, tafeltjes ervoor. */
 function bediening(maat: Winkelmaat): Opstelling {
   const { breed, diep, soort } = maat;
@@ -167,13 +191,12 @@ function bediening(maat: Winkelmaat): Opstelling {
   const deuren = Math.min(2, Math.floor((diep - 2.6) / DEUR_M));
   if (deuren > 0) zetter.opzij(-1, 'koeling', diep - 2 - deuren * DEUR_M, diep - 2, KOELING, ['drinken']);
   zetter.opzij(1, 'bak', 0.1, 0.1 + BAK_M, BAK);
-  const tafels = Math.floor((diep - 3.4) / 1.5);
-  for (let rij = 0; rij < tafels; rij++) {
-    for (let x = -half + 1; x <= half - 0.9; x += 1.9) {
-      // In het midden loop je door naar de toonbank.
-      if (Math.abs(x) > 0.95) zetter.zet('tafel', { x, z: -1.35 - rij * 1.5, hoek: NAAR_VOREN, breed: 0.65, diep: 0.65, hoog: 0.74 });
-    }
-  }
+  // Links een lange bar aan het raam met krukken, rechts een plek voor suiker en deksels.
+  const bar = half >= 3.4;
+  if (bar) zetter.voor('bar', -half + 0.25, -Math.max(1.6, half - 4.4), BAR);
+  const servies = breed >= 5.6 && diep >= 5;
+  if (servies) zetter.opzij(1, 'servies', 0.72, 1.62, SERVIES);
+  zetTafels(zetter, maat, { links: bar ? 2.3 : 1.35, rechts: servies ? 1.65 : 1, koelte: diep - 2 - deuren * DEUR_M });
   return { meubels: zetter.meubels, sluis: null };
 }
 

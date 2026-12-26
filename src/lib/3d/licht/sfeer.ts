@@ -22,8 +22,8 @@ const TIJDEN: [number, string, string, string, number, number, number][] = [
   [-12, '#0b1433', '#26335c', '#9db2ff', 0.7, 1, 1],
   [-5, '#1c2c62', '#8d6480', '#9db2ff', 0.5, 1.1, 1],
   [0, '#3f5796', '#f0955c', '#ff9d5c', 1, 1.3, 0.9],
-  [8, '#5b90d0', '#f3d3ab', '#ffc890', 2.6, 1.3, 0.25],
-  [25, '#3f86d8', '#cfe4f5', '#fff3dd', 3.2, 1.3, 0],
+  [8, '#5b90d0', '#f3d3ab', '#ffd0a0', 2.5, 1.25, 0.25],
+  [25, '#3f86d8', '#cfe4f5', '#fff3e2', 2.7, 1.25, 0],
 ];
 const MAANLICHT = new THREE.Vector3(-0.55, 0.6, 0.58).normalize();
 

@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+const B='https://api.pdok.nl/kadaster/3d-basisvoorziening/ogc/v1/collections/gebouwen/';
+const [lat,lng]=[+process.argv[2],+process.argv[3]].map(d=>d*Math.PI/180); const uit=process.argv[4];
+const j=async u=>(await fetch(u)).json();
+let url=B+'3dtiles', node=(await j(url)).root, base=B+'3dtiles/', n=0;
+base = (await fetch(url)).url; 
+const inb=r=>lng>=r[0]&&lng<=r[2]&&lat>=r[1]&&lat<=r[3];
+const loop=async(node,base)=>{ if(!inb(node.boundingVolume.region))return;
+ if(node.content){const u=new URL(node.content.uri,base).href; console.log(node.geometricError,u.slice(-50));
+  if(u.includes('.json')) await loop((await j(u)).root,u); else if(!node.children?.length){const b=Buffer.from(await (await fetch(u)).arrayBuffer()); fs.writeFileSync(uit,b); console.log('opgeslagen',b.length)} }
+ for(const c of node.children??[]) await loop(c,base)};
+await loop(node,url+'/');

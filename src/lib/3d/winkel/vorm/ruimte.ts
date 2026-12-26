@@ -1,34 +1,16 @@
-import type { Indeling } from '../indeling/typen';
+import { isGezellig, type Indeling } from '../indeling/typen';
 import type { Productvel } from '../product/productvel';
-import { AANBIEDINGEN, affiche, hout, planken, tegel } from './bordjes';
+import { AANBIEDINGEN, affiche, hout } from './bordjes';
 import { kleur, type Bouwer } from './bouwer';
 import type { Werk } from './koeling';
 
-const TEGEL_M = 0.6;
 const LAMP = kleur('#fff4e2', 1.5);
 
-export function legVloer(bouw: Bouwer, { vel }: Pick<Werk, 'vel'>, { breed, diep, soort }: Indeling) {
+/** De vloer is één vlak; het patroon en de deurmat komen uit de verf. */
+export function legVloer(bouw: Bouwer, { breed, diep, soort }: Indeling) {
   bouw.zet();
-  const warm = soort === 'koffie' || soort === 'bakker';
-  const diepte = soort === 'snacks' ? 0.33 : diep;
-  const [nx, nz] = [Math.max(1, Math.round(breed / TEGEL_M)), Math.max(1, Math.round(diepte / TEGEL_M))];
-  const [bx, bz] = [breed / nx, diepte / nz];
-  for (let i = 0; i < nx; i++) {
-    for (let j = 0; j < nz; j++) {
-      const [x, z] = [-breed / 2 + i * bx, -j * bz];
-      const wit = 0.98 + ((i * 7 + j * 13) % 5) * 0.012;
-      const beeld = warm ? planken(vel, (i * 5 + j * 3) % 2) : tegel(vel, (i * 5 + j * 3) % 3);
-      bouw.vlak([[x, 0.004, z], [x + bx, 0.004, z], [x + bx, 0.004, z - bz], [x, 0.004, z - bz]], [wit, wit, wit], beeld);
-    }
-  }
-}
-
-/** Donkere schoonloopmat in de hal; dof, dus niet bij de glanzende vloer. */
-export function legMat({ bouw }: Pick<Werk, 'bouw'>, { sluis }: Indeling) {
-  if (!sluis) return;
-  bouw.zet();
-  const [half, mat] = [sluis.half - 0.12, kleur('#3a3c3f')];
-  bouw.vlak([[-half, 0.012, -0.08], [half, 0.012, -0.08], [half, 0.012, sluis.z + 0.12], [-half, 0.012, sluis.z + 0.12]], mat);
+  const [half, diepte] = [breed / 2, soort === 'snacks' ? 0.33 : diep];
+  bouw.vlak([[-half, 0.004, 0], [half, 0.004, 0], [half, 0.004, -diepte], [-half, 0.004, -diepte]], kleur('#ffffff'));
 }
 
 /** Wanden met een houten lambrisering, een donker plafond en lange lampen. */
@@ -52,7 +34,7 @@ export function bouwRuimte({ bouw, gloed, vel }: Werk, { breed, diep, hoog, lijn
       bouw.vlak([[x, band[0], van], [x, band[0], tot], [x, band[1], tot], [x, band[1], van]], wit, nerf);
     }
   }
-  const dak = kleur(soort === 'koffie' ? '#3b3430' : '#45494d');
+  const dak = kleur(isGezellig(soort) ? '#3b3430' : '#45494d');
   bouw.vlak([[-half, y1, achter], [half, y1, achter], [half, y1, 0], [-half, y1, 0]], dak);
   for (const op of soort === 'snacks' ? [] : lijnen.op) {
     const langs = lijnen.langs === 'x';

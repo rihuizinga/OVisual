@@ -80,14 +80,14 @@ async function meetAgents(taken: Taak[], logs: AgentLog[], meetmap: string, mete
 }
 
 /** Verzamelt steeds opnieuw de echte stand: logboeken, git, werkmappen en metingen. */
-export function maakVerzamelaar(project: string, bron = process.env.HUISKAMER_LOGS, meten = process.env.HUISKAMER_MAP) {
+export function maakVerzamelaar(project: string, bron = process.env.HUISKAMER_LOGS, meten = process.env.HUISKAMER_MAP, budget?: number) {
   const geheugen = maakGeheugen(project);
   const hoofdmap = werkmappen(project)[0]?.pad ?? project;
   /** Hier staat de hoofdversie, met werk van de hoofdarchitect dat nog niet bewaard is. */
   const meetmap = meten ?? hoofdmap;
   const wortels = [project, hoofdmap];
   const lezer = maakLezer(wortels, geheugen);
-  const meter = maakMeter(project, geheugen);
+  const meter = maakMeter(project, geheugen, budget);
   let logs: AgentLog[] = [];
 
   async function verzamel(soort: Stand['bron'] = 'live'): Promise<Stand> {
@@ -97,6 +97,7 @@ export function maakVerzamelaar(project: string, bron = process.env.HUISKAMER_LO
     const uitLogs = lezer.lees(logs);
     const { taken, extra } = maakTaken(project, logs, uitLogs, geheugen);
     const geschiedenis = commits(project, HOOFDTAK);
+    meter.begin();
     const inhouden = leesInhouden(meetmap);
     const { vondsten, graaf } = await meetProject(inhouden, meter);
     const bijAgents = await meetAgents(taken, logs, meetmap, meter, new Set(vondsten.map(({ id }) => id)));
@@ -125,7 +126,7 @@ export function maakVerzamelaar(project: string, bron = process.env.HUISKAMER_LO
       overzicht: leesOverzicht(hoofdmap),
       laatjes: verdeel(maakBoeken(inhouden, graaf, geschiedenis)),
       controle,
-      ...werkBij(project, meetmap, alles, controle, geheugen, bijAgents.gemeten, nu),
+      ...werkBij(project, meetmap, alles, controle, geheugen, { ...bijAgents, overgeslagen: meter.overgeslagen }, nu),
     };
   }
   /** Voor wie steeds opnieuw start, zoals `live.ts`: dan hoeft de volgende keer alleen het nieuwe. */
@@ -133,5 +134,5 @@ export function maakVerzamelaar(project: string, bron = process.env.HUISKAMER_LO
     lezer.bewaar();
     meter.bewaar();
   }
-  return { verzamel, onthoud: onthoudWerk, geheugen, meetmap, logs: () => logs };
+  return { verzamel, nogTeMeten: () => meter.overgeslagen.size, onthoud: onthoudWerk, geheugen, meetmap, logs: () => logs };
 }

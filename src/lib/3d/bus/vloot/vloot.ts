@@ -65,7 +65,7 @@ function maakVerkeer(
     const anderen = dienst.bussen().flatMap((een, j) => (j === i ? [] : [{ stand: een.stand(), gaatVoor: j < i }]));
     const mee = bus.ververs(sec, nu, {
       vertrek: dienst.vertrektijd(bus),
-      ruimte: vrijeRuimte(bus.rijweg.weg, bus.rit.langs - ASSEN.voor, bus.stand(), opWeg, anderen),
+      ruimte: vrijeRuimte(bus.rijweg.weg, bus.rit.langs + ASSEN.voor, bus.stand(), opWeg, anderen),
       inDeur: bus.inDeur(ik), wacht: passagier.wachtOpJou(bus),
     });
     return bus === passagier.bus() ? mee(ik) : null;

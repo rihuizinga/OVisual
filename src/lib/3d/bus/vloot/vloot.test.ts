@@ -11,7 +11,7 @@ import { naarBus, naarWereld } from '../binnen/ligging';
 import { BUSSTATION_DELFT } from '../halte/delft';
 import { maakHaltestraat } from '../halte/haltestraat';
 import { bushaltes, bushindernissen, busvloeren } from '../halte/indeling';
-import { HALF, LANG } from '../model/maten';
+import { ASSEN, HALF, LANG } from '../model/maten';
 import { maakBusstelsel } from '../stelsel';
 import { maakVloot } from './vloot';
 
@@ -48,7 +48,7 @@ const vertrek = (over: number, meer: Partial<Haltevertrek> = {}): Haltevertrek =
 };
 
 /** Een stad met bussen en één speler, zonder beeld. `elke` ziet elk beeld. */
-function speel(vertrekken: Haltevertrek[], letter = 'H', metStoep = true) {
+function speel(vertrekken: Haltevertrek[], letter = 'H', metStoep = true, mensen: { houding: Plaats }[] = []) {
   const stelsel = maakBusstelsel(BUSSTATION_DELFT.midden, BUSSTATION_DELFT.vooruit, station.midden);
   const vloeren = busvloeren(BUSSTATION_DELFT, stelsel, (een) => vloot.vrij(een));
   const { navigatie } = station;
@@ -58,7 +58,7 @@ function speel(vertrekken: Haltevertrek[], letter = 'H', metStoep = true) {
   straat.zetKaart({ wegdelen: metStoep ? [stoepBijBolwerk()] : [], terrein: [] });
   const vloot = maakVloot({
     kaart: BUSSTATION_DELFT, stelsel, navigatie, straat, oversteken: vloeren.filter(({ wachtbaar }) => wachtbaar),
-    mensen: () => [], bijBus: () => {}, speel: () => {}, bijBericht: (tekst) => berichten.push(tekst),
+    mensen: () => mensen, bijBus: () => {}, speel: () => {}, bijBericht: (tekst) => berichten.push(tekst),
   });
   vloot.zetVertrekken(vertrekken);
   const { wacht } = bushaltes(BUSSTATION_DELFT, stelsel).find((een) => een.letter === letter)!;
@@ -229,5 +229,27 @@ test('de camera komt in de bus niet in de cabine van de chauffeur, en overal eld
   expect(dicht(-0.7, 1.2)).toBe(true);
   expect(dicht(0.4, 1.2)).toBe(false);
   expect(dicht(0, 4)).toBe(false);
+  spel.stop();
+});
+
+test('staat er iemand op de weg, dan stopt de bus er op tijd voor en rijdt daarna door', { timeout: 60_000 }, () => {
+  const mensen: { houding: Plaats }[] = [];
+  const spel = speel([vertrek(5)], 'H', true, mensen);
+  const { vloot } = spel;
+  expect(spel.tot(() => (vloot.bussen()[0]?.rit.stop ?? 0) > 0, 60)).toBe(true);
+  const bus = vloot.bussen()[0]!;
+  spel.tot(() => bus.rit.snel > 6, 40);
+  const { weg } = bus.rijweg;
+  const { x, z } = weg.plekOp(bus.rit.langs + ASSEN.voor + 20);
+  mensen.push({ houding: { x, y: weg.y, z } });
+  let dichtst = Infinity;
+  const neus = () => void (dichtst = Math.min(dichtst, -naarBus(bus.stand(), { x, y: 0, z }).z));
+  spel.tot(() => bus.rit.snel < 0.02, 20, neus);
+  expect(bus.rit.snel).toBeLessThan(0.02);
+  spel.tot(() => false, 5, neus);
+  expect(dichtst).toBeGreaterThan(1.5);
+  expect(dichtst).toBeLessThan(6);
+  mensen.length = 0;
+  expect(spel.tot(() => bus.rit.snel > 3, 20)).toBe(true);
   spel.stop();
 });

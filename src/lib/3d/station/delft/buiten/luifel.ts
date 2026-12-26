@@ -7,8 +7,8 @@ import { DONKERSTAAL, licht } from '../../onderdelen/verven';
 /** Groene glazen luifel voor de draaideuren. Dat hij er is, komt van een foto van de eigenaar; de maten zijn geschat. */
 export const LUIFEL = { v: [23.5, 29.3], u: [-15.2, 8.2], y: 5.3 } as const;
 const [VAK_V, VAK_U] = [1.45, 1.56];
-/** Palen buiten de looplijnen van de deuren. */
-const PALEN_U = [-14.6, -7.8, 1.9, 7.7];
+/** Palen buiten de looplijnen van de deuren, ook schuin van de ene naar de andere deur. */
+const PALEN_U = [-14.6, 1.9, 7.7];
 const BOLDER = [[0.2, 0], [0.33, 0.12], [0.38, 0.3], [0.33, 0.48], [0.18, 0.6], [0, 0.63]] as const;
 const BOLDERS_U = [-13, -9.6, -6.2, -2, 6, 10];
 

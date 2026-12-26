@@ -16,17 +16,22 @@ export type Schatting = (punt: Looppunt) => number;
 /** Zo begint de naam van een vloer waar auto's of fietsen rijden: daar loopt een route alleen als het niet anders kan. */
 export const RIJBAAN = 'rijbaan:';
 const RIJBAAN_FACTOR = 6;
+/** Een draaideur loopt met je mee; wie geen trap kan nemen, gaat liever door de gewone deur ernaast. */
+export const isDraaideur = ({ vloer: { id } }: Vloerdeel): boolean => id.startsWith('draaideur:');
 export const isRijbaan = ({ vloer: { id } }: Vloerdeel): boolean => id.startsWith(RIJBAAN);
 
 const FACTOREN: Partial<Record<Vloersoort, number>> = { trap: TRAP_FACTOR, roltrap: ROLTRAP_FACTOR };
 export const vloerfactor = (deel: Vloerdeel) => FACTOREN[deel.vloer.soort] ?? (isRijbaan(deel) ? RIJBAAN_FACTOR : 1);
 const factor = ({ deel, krap }: Looppunt) => (krap ? RAND_FACTOR : vloerfactor(deel));
 
-/** Tegen een roltrap in lopen kan niet. */
+/** Tegen een roltrap in lopen kan niet. In een draaideur gaat het om het midden, net als bij een poortje. */
 const tegenStroom = (van: Looppunt, { deel, x, z }: Looppunt) => {
   const stroom = deel.vloer.stroom;
-  return stroom !== undefined && deel === van.deel && (x - van.x) * stroom[0] + (z - van.z) * stroom[1] < -1e-6;
+  return stroom !== undefined && !deel.isDeur && deel === van.deel && (x - van.x) * stroom[0] + (z - van.z) * stroom[1] < -1e-6;
 };
+
+/** Zoveel meter loop je om, om niet van opzij een trap op of af te stappen. */
+export const OPZIJ_EXTRA_M = 8;
 
 /** Mag je langs deze deur? */
 export type Deurvraag = (deur: Vloerdeel) => boolean;
@@ -77,7 +82,9 @@ export function maakZoektocht(punten: Looppunten) {
         if (!isOpen(naar, magDeur) || tegenStroom(punt, naar) || (naar.krap && !krapMag(naar.x, naar.z))) continue;
         // Meten is het echte werk; wat al bekend is gaat in een zucht.
         if (buur.kan === null) yield;
-        if (punten.kan(punt, buur) && isOpen(buur, magDeur) && !tegenKruis(punt, buur)) zet(naar, kosten, punt);
+        if (!punten.kan(punt, buur) || !isOpen(buur, magDeur) || tegenKruis(punt, buur)) continue;
+        const samen = kosten + (buur.opzij ? OPZIJ_EXTRA_M : 0);
+        if (daar.beurt !== dit || daar.kosten > samen) zet(naar, samen, punt);
       }
     }
     return false;

@@ -43,7 +43,7 @@ test('een gevel wordt precies bij een vouw in het dak gedeeld', () => {
 
 test('het kantoor steekt over de hele hal en de luifel hangt boven alle draaideuren', () => {
   for (const punt of HAL.filter(([, u]) => u < 17)) expect(ligtIn(punt, DAKRAND), punt.join()).toBe(true);
-  for (const { u } of DEUREN.filter(({ soort }) => soort)) expect(u > LUIFEL.u[0] + 1.9 && u < LUIFEL.u[1] - 1.9).toBe(true);
+  for (const { u } of DEUREN.filter(({ uit }) => uit === 90)) expect(u > LUIFEL.u[0] + 1.9 && u < LUIFEL.u[1] - 1.9).toBe(true);
 });
 
 test('de letters liggen vlak voor de gevel en kijken naar buiten', () => {

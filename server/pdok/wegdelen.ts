@@ -8,7 +8,7 @@ const WACHT_MS = 25_000;
 const DAG_MS = 24 * 60 * 60 * 1000;
 
 /** Lagen van de kaart naast de wegen, en hoe ze bij ons heten. */
-const LAGEN: readonly [Grondlaag, string][] = [
+export const LAGEN: readonly [Grondlaag, string][] = [
   ['begroeid', 'begroeidterreindeel'],
   ['onbegroeid', 'onbegroeidterreindeel'],
   ['water', 'waterdeel'],

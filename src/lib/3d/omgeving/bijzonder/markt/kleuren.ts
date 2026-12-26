@@ -44,7 +44,11 @@ export const DEUR = verf([92, 58, 36], STOF.hout);
 export const GROEN_LUIK = verf([44, 66, 50], STOF.verf);
 export const HOUT = verf([150, 108, 70], STOF.hout);
 export const DONKER_HOUT = verf([104, 70, 46], STOF.hout);
-export const BEIGE = verf([214, 198, 166], STOF.verf);
+/** Doek van luifels en parasols: veel wit, en een paar felle kleuren. */
+export const DOEK_WIT = verf([228, 224, 214], STOF.verf);
+export const DOEK_BLAUW = verf([38, 92, 176], STOF.verf);
+export const DOEK_GEEL = verf([236, 186, 44], STOF.verf);
+export const METAAL = verf([150, 154, 156], STOF.verf);
 export const CORTEN = verf([124, 82, 54], STOF.verf);
 export const BLAD = verf([48, 74, 40], STOF.blad);
 export const LAMP = verf([255, 206, 130], STOF.lamp);

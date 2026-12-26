@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { maakToneel } from '@/lib/3d/omgeving/toneel';
 import { IK } from '@/lib/3d/winkel/bouwWinkel';
 import { maakAfval, type Afval } from '@/lib/3d/wereld/afval/afval';
+import { maakPoortgang } from '@/lib/3d/wereld/gebruik/poortgang';
 import { maakZitten } from '@/lib/3d/wereld/gebruik/zitten';
 import { maakHalte, type Halte } from '@/lib/3d/wereld/halte/halte';
 import { maakAarde } from '@/lib/3d/wereld/aarde/aarde';
@@ -19,7 +20,7 @@ import { maakLigging, type Ligging } from './ligging';
 import { maakDeurhouder } from './deurhouder';
 import { maakKasten, maakOmstanders } from './omstanders';
 import type { TreinOpPerron, Vertrek } from '@/services/ov/types';
-import type { Stand } from '@/lib/3d/wereld/typen';
+import type { Plaats, Stand } from '@/lib/3d/wereld/typen';
 
 const ZWEEF_M = 45;
 
@@ -29,6 +30,8 @@ type Bouwopties = NonNullable<Parameters<typeof maakToneel>[1]> & {
   haalTrein: (vertrek: Vertrek) => Promise<TreinOpPerron | null>;
   /** Laat je de trein in of uit lopen. */
   loop: (doel: Stand) => void;
+  /** Je houdt je kaart voor een lezer. */
+  bijKaart: (lezer: Plaats | undefined) => void;
 };
 
 /** Onthoudt wat er straks weer weg moet, ook als het bouwen halverwege misgaat. */
@@ -85,7 +88,8 @@ function zetInrichting({ wereld, navigatie, begin }: Stationsplaats, { speler, k
 }
 
 function zetNeer(
-  canvas: HTMLCanvasElement, gegevens: Stationsgegevens, { bijBericht, haalTrein, loop, ...opties }: Bouwopties, { bewaar }: Opruimlijst,
+  canvas: HTMLCanvasElement, gegevens: Stationsgegevens,
+  { bijBericht, haalTrein, loop, bijKaart, ...opties }: Bouwopties, { bewaar }: Opruimlijst,
 ) {
   const toneel = bewaar(maakToneel(canvas, opties));
   toneel.bediening.enabled = false;
@@ -111,12 +115,15 @@ function zetNeer(
   );
   kijker.kijk.hoek = begin.hoek;
   const omstanders = maakOmstanders(() => inrichting.mensen());
+  const poortgang = bewaar(maakPoortgang({ station: wereld, speler, bijBericht, bijKaart }));
   const omgeving: Spelerwereld = {
     navigatie,
     drukte: omstanders.drukte,
     landing: (plek) => (ligging.thuis() ? straat.landing(plek) : null),
     zweefhoogte: ZWEEF_M,
     liften: wereld.liften,
+    poorten: poortgang.poorten,
+    magStap: poortgang.magStap,
   };
   const ik = bewaar(maakIk(toneel.scene));
   const klank = bewaar(maakKlank(station, () => halte.binnen()));
@@ -130,7 +137,8 @@ function zetNeer(
   const volgKasten = maakKasten(kijker, () => [...wereld.hindernissen, ...inrichting.winkels.hindernissen()]);
   const houdDeur = maakDeurhouder(wereld.openDeur, station.binnen);
   return {
-    station, opKaart, toneel, aarde, kijker, omgeving, omstanders, volgKasten, houdDeur, ligging, speler, hemel, ik, klank, ...inrichting,
+    station, opKaart, toneel, aarde, kijker, omgeving, omstanders, volgKasten, houdDeur, ligging, speler, hemel, ik, klank,
+    poortgang, ...inrichting,
   };
 }
 

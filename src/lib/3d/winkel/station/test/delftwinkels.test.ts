@@ -25,7 +25,7 @@ const AH = 'winkel-AH to go';
 const nogBinnen = (id: string) => delft.station.winkels.find((een) => een.id === id)!.nogBinnen!();
 /** Hoe ver het rolluik van deze winkel naar beneden is, van 0 tot 1. */
 function luik(id: string): number {
-  const { pand: { plek } } = delft.station.winkels.find((een) => een.id === id)!;
+  const { pand: { plek, hoog: open } } = delft.station.winkels.find((een) => een.id === id)!;
   let dichtst = { ver: Infinity, hoog: 0 };
   delft.station.groep.updateMatrixWorld(true);
   delft.station.groep.traverse((deel) => {
@@ -33,7 +33,7 @@ function luik(id: string): number {
     for (let i = 0; i < deel.count; i++) {
       const [op, stand] = [new THREE.Matrix4(), new THREE.Vector3()];
       deel.getMatrixAt(i, op);
-      const hoog = new THREE.Vector3().setFromMatrixScale(op).y / 3.08;
+      const hoog = new THREE.Vector3().setFromMatrixScale(op).y / (open - 0.02);
       stand.setFromMatrixPosition(op.premultiply(deel.matrixWorld));
       const ver = Math.hypot(stand.x - plek.x, stand.z - plek.z);
       if (ver < dichtst.ver) dichtst = { ver, hoog };
@@ -118,6 +118,25 @@ test('laat je je bonnetje hangen, dan zit je niet vast: terug kan, en langs de i
   expect(winkels.bedienbaar().some(({ naam, handelingen }) => naam === 'Bonnetje' && handelingen().length > 0)).toBe(true);
   expect(loop(buiten)).toBeLessThan(1.3);
   expect(tas.inhoud().dingen).toHaveLength(2);
+});
+
+test('vertrek je met de trein, dan gaan de winkels weg en houd je wat je in je hand hebt', { timeout: RUIM }, () => {
+  const { winkels, loop, wacht, tas, navigatie, buiten } = open(MIDDAG);
+  const heen = winkel('AH to go').plekken.binnen;
+  loop(heen);
+  expect(koopBroodje(false)).toEqual([]);
+  winkels.tashandelingen()[0]!.doe();
+  wacht(1);
+  expect(winkels.inHand()).not.toBeNull();
+  winkels.ontruim();
+  const { mensen, hindernissen, zitplekken, bedienbaar, vloeren, inHand } = winkels;
+  expect([mensen, hindernissen, zitplekken, bedienbaar, vloeren].flatMap((lijst): unknown[] => [...lijst()])).toEqual([]);
+  expect(navigatie.route(buiten, heen, { metKaart: true })).toBeNull();
+  expect(winkels.beweegt()).toBe(false);
+  expect(inHand()).not.toBeNull();
+  while (winkels.tashandelingen().length > 0) winkels.tashandelingen()[0]!.doe();
+  expect(tas.inhoud().dingen).toEqual([]);
+  winkels.opruimen();
 });
 
 test('wat je binnen opeet gooi je daar weg, en het personeel ziet dat', { timeout: RUIM }, () => {

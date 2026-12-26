@@ -43,6 +43,11 @@ export function maakBouwploeg(klussen: readonly Klus[]) {
       } while (performance.now() < tot);
     },
     rondAf,
+    /** Er komt niets meer bij. */
+    stop() {
+      rondAf();
+      over.length = 0;
+    },
     /** Alles nu, ook wat ver weg is. */
     maakAf() {
       rondAf();

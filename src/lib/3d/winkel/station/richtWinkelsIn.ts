@@ -10,11 +10,11 @@ import { IK } from '../bouwWinkel';
 import type { Wegennet } from '../mensen/wegzoeker';
 import type { Winkelmens } from '../mensen/winkelmensen';
 import { maakHandproducten, type Handproducten } from '../product/inHand';
-import type { Werk } from '../werk';
+import { maakAf, type Werk } from '../werk';
 import { maakAanloop } from './aanloop';
 import { maakBouwploeg } from './bouwploeg';
 import { maakHand, type Hand, type Handkeuze } from './hand';
-import { klanthand, spelerhand } from './handen';
+import { alsKoopplek, klanthand, onthoudTas, spelerhand, type Koopplek } from './handen';
 import { maakMensenbeeld, type Mensenbeeld } from './mensenbeeld';
 import { bezetting, maakZaak, type Winkelnieuws, type Zaak } from './zaak';
 
@@ -60,6 +60,7 @@ const eigenPoorten = ({ vloeren, poorten }: Opzet['station']) =>
 function maakBouw({ station, navigatie, toeval, drukte, opeten, waar, poorten = eigenPoorten(station), ...rest }: Regels) {
   const panden = station.winkels.filter(isWerkendeWinkel);
   const zaken = new Map<string, Zaak>();
+  let bewaard: Koopplek[] = [];
   const groep = new THREE.Group();
   const weghalen: (() => void)[] = [];
   const aanloop = maakAanloop(navigatie, toeval);
@@ -84,7 +85,7 @@ function maakBouw({ station, navigatie, toeval, drukte, opeten, waar, poorten = 
   function* bouwHand(): Werk<void> {
     const los = yield* maakHandproducten();
     beeld.los = los;
-    beeld.hand = maakHand(() => spelerhand(los, opeten, rest.tas, () => [...zaken.values()]));
+    beeld.hand = maakHand(() => spelerhand(los, opeten, rest.tas, () => [...bewaard, ...[...zaken.values()].map(alsKoopplek)]));
   }
   function* bouwZaak(winkel: Stationswinkel): Werk<void> {
     const zaak = yield* maakZaak(winkel, { ...rest, navigatie, toeval, drukte, opeten, poorten, aanloop: () => aanloop.kies(waar()) });
@@ -104,7 +105,20 @@ function maakBouw({ station, navigatie, toeval, drukte, opeten, waar, poorten = 
     { rang: 2, ver: dichtst, werk: bouwMensen() },
     ...(deur ? [{ rang: 3, ver: dichtst, werk: aanloop.zoek(station, deur) }] : []),
   ]);
-  return { panden, zaken, groep, beeld, ploeg, haalWeg: () => weghalen.splice(0).forEach((weg) => weg()) };
+
+  /** Winkels en mensen weg; wat je in je hand en je tas hebt blijft. */
+  function ontruim() {
+    ploeg.stop();
+    // Vertrek je terwijl er nog gebouwd wordt, dan is er misschien nog geen hand.
+    if (!beeld.hand) maakAf(bouwHand());
+    bewaard = [...bewaard, ...onthoudTas([...zaken.values()])].slice(0, 1);
+    weghalen.splice(0).forEach((weg) => weg());
+    for (const deel of [...zaken.values(), beeld.mensen]) deel?.opruimen();
+    zaken.clear();
+    beeld.mensen = null;
+    groep.removeFromParent();
+  }
+  return { panden, zaken, groep, beeld, ploeg, ontruim };
 }
 
 /**
@@ -115,7 +129,7 @@ export function richtWinkelsIn({ ik: begin, tas = maakEigenTas(), drukte = 1, ..
   let ik = begin;
   const waar = () => ik;
   const opeten = maakOpeten({ tas, afval: opzet.afval, wie: IK, plek: waar });
-  const { panden, zaken, groep, beeld, ploeg, haalWeg } = maakBouw({ ...opzet, ik, tas, drukte, opeten, waar });
+  const { panden, zaken, groep, beeld, ploeg, ontruim } = maakBouw({ ...opzet, ik, tas, drukte, opeten, waar });
   const lijst = () => [...zaken.values()];
 
   return {
@@ -165,11 +179,14 @@ export function richtWinkelsIn({ ik: begin, tas = maakEigenTas(), drukte = 1, ..
     /** Bouwt alles nu meteen, bijvoorbeeld achter een laadscherm. Duurt al gauw een seconde. */
     maakAf: ploeg.maakAf,
     beweegt: () => ploeg.bezig() || lijst().some((zaak) => zaak.leeft()),
+    /**
+     * Je bent met de trein vertrokken: winkels, mensen en wat nog gebouwd moest worden gaan weg. Wat je in je hand en je tas hebt
+     * blijft, en eten en weggooien werken door. Roep `ververs` dan nog aan als je iets eet, zodat je ziet dat het kleiner wordt.
+     */
+    ontruim,
     opruimen() {
-      ploeg.rondAf();
-      haalWeg();
-      groep.removeFromParent();
-      for (const deel of [...lijst(), beeld.mensen, beeld.hand, beeld.los]) deel?.opruimen();
+      ontruim();
+      for (const deel of [beeld.hand, beeld.los]) deel?.opruimen();
     },
   };
 }

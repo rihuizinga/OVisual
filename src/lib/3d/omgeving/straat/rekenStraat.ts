@@ -42,7 +42,7 @@ export function bereidStraatVoor({ delen, openingen, straal }: Straatvraag, foto
     { deel, vlakken: snijUit(vol[i]!, bol), richting: legrichting(deel.ringen[0]!), tint: null }
   ));
   const verf = (nieuw: Fotobeeld | null) =>
-    zoekTinten(nieuw, heel.map(({ soort }) => soort), vol).forEach((tint, i) => (alle[i]!.tint = tint));
+    zoekTinten(nieuw, heel, vol).forEach((tint, i) => (alle[i]!.tint = tint));
   verf(foto);
   const legdelen = alle.filter(({ vlakken }) => vlakken.length);
   const inOpening = (punt: Punt) => bol.some((vlak) => ligtIn(punt, vlak));

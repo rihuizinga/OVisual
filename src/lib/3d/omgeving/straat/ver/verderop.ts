@@ -18,7 +18,7 @@ interface Opzet {
   /** Bomen en bankjes daar; `null` zolang ze er niet zijn. */
   spullen: () => Buitenspullen | null;
   /** De wijde luchtfoto, die voor de straten plaatsmaakt, en de halve breedte ervan. */
-  grond: Parameters<typeof maakBuitengrond>[0]['grond'];
+  grond: Parameters<typeof maakBuitengrond>[0]['grond'] & { fotoKlaar?: Promise<void> };
   straal: number;
   vraagBeeld: () => void;
   /** Waar je omheen moet lopen. */
@@ -46,7 +46,9 @@ export function maakVerderop({ midden, stukken, spullen, grond, straal, vraagBee
   let gezet = false;
 
   function bouw(begin: Punt) {
-    straat = maakBuitengrond({ grond, midden, kaart: stukken, openingen: [], bodemOpen: [station], straal, begin, vraagBeeld });
+    straat = maakBuitengrond({
+      grond, midden, kaart: stukken, openingen: [], bodemOpen: [station], straal, begin, vraagBeeld, fotoKlaar: grond.fotoKlaar,
+    });
     straat.spullen.zetLampen(lampen);
     groep.add(straat.groep);
     gezet = false;

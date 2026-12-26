@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Vorm } from '@/lib/winkel/producten';
-import type { Indeling } from '../indeling/typen';
+import { VLOERKOP, vloerkleur, type Vloerkeuze } from './vloerverf';
+import { isGezellig, type Indeling } from '../indeling/typen';
 
 const MEEST_LIJNEN = 4;
 
@@ -10,14 +11,19 @@ export interface Winkellicht {
   aantal: { value: number };
   langsX: { value: number };
   plafond: { value: number };
+  /** Kleur van de lampen, en hoeveel licht er ook buiten hun bereik is: minder geeft meer contrast. */
+  lampkleur: { value: THREE.Color };
+  rondom: { value: number };
   oog: { value: THREE.Vector3 };
 }
 
-export const maakWinkellicht = ({ lijnen, hoog }: Pick<Indeling, 'lijnen' | 'hoog'>): Winkellicht => ({
+export const maakWinkellicht = ({ lijnen, hoog, soort }: Pick<Indeling, 'lijnen' | 'hoog' | 'soort'>): Winkellicht => ({
   lampen: { value: [...lijnen.op, 0, 0, 0, 0].slice(0, MEEST_LIJNEN) },
   aantal: { value: lijnen.op.length },
   langsX: { value: lijnen.langs === 'x' ? 1 : 0 },
   plafond: { value: hoog },
+  lampkleur: { value: isGezellig(soort) ? new THREE.Color(1.04, 0.93, 0.76) : new THREE.Color(1, 0.965, 0.9) },
+  rondom: { value: isGezellig(soort) ? 0.62 : 0.84 },
   oog: { value: new THREE.Vector3() },
 });
 
@@ -29,7 +35,9 @@ export function volgOog(licht: Winkellicht, deel: THREE.Mesh, groep: THREE.Objec
 }
 
 /** Hoe een plat plaatje van een product wordt uitgeknipt. */
-export const SNIT: Partial<Record<Vorm, number>> = { fles: 1, bol: 2, broodje: 3, banaan: 4, beker: 5, bak: 5 };
+export const SNIT: Partial<Record<Vorm, number>> = {
+  fles: 1, bol: 2, broodje: 3, croissant: 2, donut: 3, flap: 2, banaan: 4, beker: 5, bak: 5,
+};
 
 const KNIP = /* glsl */ `
   #ifdef MET_SNIT
@@ -96,6 +104,8 @@ const LICHT = /* glsl */ `
   uniform float aantal;
   uniform float langsX;
   uniform float plafond;
+  uniform vec3 lampkleur;
+  uniform float rondom;
   uniform vec3 oog;
   uniform float glans;
   #ifdef MET_SNIT
@@ -110,13 +120,13 @@ const LICHT = /* glsl */ `
     float dwars = mix(p.x, p.z, langsX);
     float nDwars = mix(n.x, n.z, langsX);
     float nLangs = mix(n.z, n.x, langsX);
-    vec3 som = vec3(0.30, 0.31, 0.33) * (0.8 + 0.2 * n.y);
+    vec3 som = vec3(0.30, 0.31, 0.33) * rondom * (0.8 + 0.2 * n.y);
     for (int i = 0; i < ${MEEST_LIJNEN}; i++) {
       if (float(i) >= aantal) break;
       vec2 naar = vec2(lampen[i] - dwars, plafond - 0.08 - p.y);
       float ver = length(naar);
       float recht = max(0.0, (nDwars * naar.x + n.y * naar.y) / ver);
-      som += vec3(1.0, 0.965, 0.9) * (recht * 0.95 + abs(nLangs) * 0.34) * 0.92 / (ver + 0.45);
+      som += lampkleur * (recht * 0.95 + abs(nLangs) * 0.34) * 0.92 / (ver + 0.45);
     }
     return som;
   }
@@ -136,7 +146,7 @@ const LICHT = /* glsl */ `
   }
 `;
 
-const KLEUR_EIND = /* glsl */ `
+const kleurEind = (spiegel: string) => /* glsl */ `
   vec3 n = normalize(vStand);
   if (!gl_FrontFacing) n = -n;
   #ifdef MET_DAMP
@@ -147,7 +157,7 @@ const KLEUR_EIND = /* glsl */ `
     diffuseColor.a = clamp(0.04 + kaal * (0.12 + 0.2 * vDamp) + mist + weerschijn(vPlek, n, 0.12) * 0.25, 0.0, 0.9);
   #else
     outgoingLight *= lamplicht(vPlek, n);
-    outgoingLight += vec3(1.0, 0.97, 0.92) * weerschijn(vPlek, n, 0.5) * glans;
+    outgoingLight += vec3(1.0, 0.97, 0.92) * weerschijn(vPlek, n, 0.5) * glans * ${spiegel};
   #endif
 `;
 
@@ -160,27 +170,30 @@ interface Verfkeuze {
   /** Plat plaatje, uitgeknipt in de vorm van het product. */
   uitgeknipt?: boolean;
   glas?: boolean;
+  vloer?: Vloerkeuze;
 }
 
 export function maakVerf(
-  licht: Winkellicht, { kaart, glans = 0.05, cel, uitgeknipt = false, glas = false }: Verfkeuze,
+  licht: Winkellicht, { kaart, glans = 0.05, cel, uitgeknipt = false, glas = false, vloer }: Verfkeuze,
 ): THREE.MeshBasicMaterial {
   const verf = new THREE.MeshBasicMaterial({
     map: kaart ?? null, vertexColors: !glas && !cel, transparent: glas, depthWrite: !glas, side: glas ? THREE.DoubleSide : THREE.FrontSide,
   });
   if (cel) verf.defines = { PER_VAK: '', CEL: cel.toFixed(8), ...(uitgeknipt && { MET_SNIT: '' }) };
   if (glas) verf.defines = { MET_DAMP: '' };
+  const kleur = vloer ? vloerkleur(vloer) + kleurEind('spiegel') : kleurEind('1.0');
   verf.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, licht, { glans: { value: glans } });
+    if (vloer) Object.assign(shader.uniforms, { matvak: { value: vloer.mat }, helder: { value: vloer.helder } });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${HOEKPUNT}`)
       .replace('#include <project_vertex>', `${HOEKPUNT_EIND}\n#include <project_vertex>`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${LICHT}`)
+      .replace('#include <common>', `#include <common>\n${LICHT}\n${vloer ? VLOERKOP : ''}`)
       .replace('#include <map_fragment>', `${KNIP}\n#include <map_fragment>`)
-      .replace('#include <opaque_fragment>', `${KLEUR_EIND}\n#include <opaque_fragment>`);
+      .replace('#include <opaque_fragment>', `${kleur}\n#include <opaque_fragment>`);
   };
-  verf.customProgramCacheKey = () => `winkel-${glas}-${cel ?? 0}-${uitgeknipt}`;
+  verf.customProgramCacheKey = () => `winkel-${glas}-${cel ?? 0}-${uitgeknipt}-${vloer?.soort}`;
   return verf;
 }
 

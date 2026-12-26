@@ -52,6 +52,11 @@ export function maakOpeten({ tas, afval, wie, plek }: Opzet) {
         gebaar: GEBAAR[product(ding.product).manier === 'drinken' ? 'drinken' : 'eten'],
       }));
     },
+    /** Bij de plek met suiker: voor elk warm drankje waar nog geen suiker in zit. */
+    suikeren: (): Handeling[] => tas.inhoud().dingen.filter((ding) => product(ding.product).schap === 'heet' && !ding.suiker)
+      .map(({ id, product: soort }) => ({
+        id: `suiker-${id}`, naam: `Suiker in je ${product(soort).naam.replace('kop ', '')}`, gebaar: 'koffie', doe: () => tas.zoet(id),
+      })),
     /** Na het weggooien: het volgende stuk afval uit je tas in je hand. */
     neemAfval,
     /** Stop het weer weg, om je handen vrij te hebben. */

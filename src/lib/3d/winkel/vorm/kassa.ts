@@ -1,7 +1,7 @@
 import { draaiing } from '../indeling/stelsel';
 import type { Meubel, Sluis } from '../indeling/typen';
 import { hekjes } from '../indeling/vloer';
-import { hout, wijsbord } from './bordjes';
+import { eigenHout, wijsbord } from './bordjes';
 import { kleur } from './bouwer';
 import type { Werk } from './koeling';
 
@@ -15,7 +15,7 @@ export const BALIESCHERM = { y: 1.13, z: 0.5, breed: 0.2, hoog: 0.25, helling: 0
 /** Zelfscankassa: tafeltje, scherm op een zuil, scanner, pinapparaat en een plankje voor je spullen. */
 export function bouwZelfscan({ bouw, gloed, vel, tint }: Werk, { breed, diep, x, z, hoek }: Meubel) {
   for (const een of [bouw, gloed]) een.zet(x, 0, z, draaiing(hoek));
-  const nerf = hout(vel);
+  const nerf = eigenHout(vel, { x, z });
   const kast = breed - 0.14;
   const rondom = { voor: nerf, achter: nerf, links: nerf, rechts: nerf };
   bouw.doos({ op: [0, 0, diep / 2], maat: [kast, 0.08, diep - 0.08], kleur: DONKER, zonder: ['onder'] });
@@ -39,12 +39,12 @@ export function bouwZelfscan({ bouw, gloed, vel, tint }: Werk, { breed, diep, x,
   // Lampje bovenop dat laat zien dat hij vrij is.
   bouw.buis([0, 1.53, 0.12], 0.012, 0.16, STAAL, 6);
   gloed.buis([0, 1.69, 0.12], 0.032, 0.07, kleur('#59d98c', 1.1), 10);
-  bouwInpakhoek({ bouw, gloed, vel, tint }, kast, diep);
+  bouwInpakhoek({ bouw, gloed, vel, tint }, kast, diep, { x, z });
 }
 
 /** Wat een kassa af maakt: een schot naar de buren, een bonnetje uit de gleuf en papieren tasjes aan een haak. */
-function bouwInpakhoek({ bouw, gloed, vel, tint }: Werk, kast: number, diep: number) {
-  const [overeind, papier] = [hout(vel, true), kleur('#c9a06a')];
+function bouwInpakhoek({ bouw, gloed, vel, tint }: Werk, kast: number, diep: number, plek: { x: number; z: number }) {
+  const [overeind, papier] = [eigenHout(vel, plek, true), kleur('#c9a06a')];
   const kant = -kast / 2 - 0.02;
   bouw.doos({
     op: [kant, 0, diep / 2 - 0.02], maat: [0.024, 1.3, diep - 0.06], kleur: WIT, zonder: ['onder'],

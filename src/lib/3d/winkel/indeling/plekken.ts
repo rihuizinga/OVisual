@@ -1,7 +1,7 @@
 import type { Winkelplekken } from '@/lib/winkel/mensen/stap';
 import type { Punt } from '../../spoor/spoorpad';
 import type { Hindernis, Stand } from '../../wereld/typen';
-import { inWinkel, staVoor } from './stelsel';
+import { inWinkel, NAAR_VOREN, staVoor } from './stelsel';
 import type { Meubel, Sluis, Vakplek, Winkelmaat } from './typen';
 
 const STAP_M = 0.1;
@@ -119,7 +119,9 @@ export function zoekPlekken(opzet: Opzet): Winkelplekken & { zelfscan: boolean }
 
   const vast = [...kassa, ...(poort ? [poort] : []), binnen].map(punt);
   const schappen = vakken.map(({ sta }) => punt(sta));
-  const vrij = vrijeVloer(opzet).filter((p) => vast.every((een) => ver(een, p) >= 0.72));
+  // Naast een toonbank achterin wacht niemand; dat is van het personeel.
+  const tot = balie?.hoek === NAAR_VOREN ? balie.z + balie.diep + 0.15 : -Infinity;
+  const vrij = vrijeVloer(opzet).filter((p) => p[1] > tot && vast.every((een) => ver(een, p) >= 0.72));
   const rustig = vrij.filter((p) => schappen.every((sta) => ver(sta, p) >= VAN_SCHAP_M));
   const eerste = kassa[0] ?? binnen;
   const [dx, dz] = [-Math.sin(eerste.hoek), Math.cos(eerste.hoek)];

@@ -13,6 +13,10 @@ export function zetDraagarm(p: Pose, wijze: Draagwijze, links: boolean, w: numbe
     zetArm(p, arm, w, 0.2, -0.05, 0.34, 1.32, 0, 0.05, 0.6);
     return;
   }
+  if (wijze === 'schaal') {
+    zetArm(p, arm, w, 0.16, -0.05, 0.3, 1.45, -1.5, 0.05, 0.2);
+    return;
+  }
   p[arm]! *= 1 - 0.55 * w;
   naar(p, arm + 1, -0.02, w);
   naar(p, arm + 3, 0.12, w);

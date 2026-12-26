@@ -1,6 +1,7 @@
 import type { Romp } from '../treinGeometrie';
 import { PIXELS_PER_METER } from '../treinvorm';
 import { bouwDubbeldek, dekramen } from './dubbeldek';
+import { maakDoorloop } from './doorloop';
 import type { Zijkant } from './lees';
 import { bijzonderhedenVan, type Treinsoort } from './soorten';
 import type { Klasse, Omtrek, Treinplan } from './typen';
@@ -131,5 +132,6 @@ export function maakPlan(opzet: Opzet): Treinplan {
     }
   }
   uit.balgen.forEach((grens) => balg(uit, grens));
+  maakDoorloop(uit);
   return uit;
 }

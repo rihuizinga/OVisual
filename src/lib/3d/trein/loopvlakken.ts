@@ -65,7 +65,7 @@ function omtrek({ naar }: Stelsel, van: number, tot: number, links: number, rech
 }
 
 const SOORT = {
-  balkon: 'trein', gang: 'trein', doorgang: 'trein', deur: 'deur', trap: 'trap', toilet: 'trein', toiletdeur: 'deur',
+  balkon: 'trein', gang: 'trein', doorgang: 'trein', deur: 'deur', trap: 'trap', toilet: 'trein', toiletdeur: 'deur', looplijn: 'trein',
 } as const;
 
 /** De drempel: binnen de vloer van de trein, buiten het perron, met een kleine opstap ertussen. */

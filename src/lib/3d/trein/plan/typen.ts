@@ -39,7 +39,7 @@ export interface Stoelplek {
   klasse: Klasse;
 }
 
-export type Vloernaam = 'balkon' | 'gang' | 'trap' | 'doorgang' | 'deur' | 'toilet' | 'toiletdeur';
+export type Vloernaam = 'balkon' | 'gang' | 'trap' | 'doorgang' | 'deur' | 'toilet' | 'toiletdeur' | 'looplijn';
 
 /** Rechthoek waarop je loopt; de hoogte loopt recht van `begin` naar `eind`. */
 export interface Vloervlak {
@@ -127,8 +127,8 @@ export interface Toilet {
   wand: number;
   /** Groot genoeg voor een rolstoel, met een verschoontafel. */
   ruim: boolean;
-  /** Opening van de schuifdeur; hij schuift naar achteren weg, langs de wand. */
-  deur: { van: number; tot: number };
+  /** De deuropening. De deur schuift naar achteren weg langs de wand, of vouwt naar binnen als daar te weinig wand is. */
+  deur: { van: number; tot: number; vouwt: boolean };
 }
 
 export interface Rek {

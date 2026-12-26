@@ -15,6 +15,9 @@ export interface Beweegdeel {
   kleur?: (stand: number) => Kleur;
 }
 
+/** Net geen kwartslag, zodat de helften niet in elkaar zitten. */
+const VOUWHOEK = (Math.PI / 2) * 0.96;
+
 const hulp = new THREE.Matrix4();
 const rond = (zetting: THREE.Matrix4, [x, y, z]: Punt3) =>
   zetting.premultiply(hulp.makeTranslation(x, y, z)).multiply(hulp.makeTranslation(-x, -y, -z));
@@ -28,6 +31,20 @@ export const draai = (scharnier: Punt3, as: 'langs' | 'hoogte' | 'opzij', hoek: 
   else if (as === 'hoogte') zetting.makeRotationY(hoek * s);
   else zetting.makeRotationZ(hoek * s);
   rond(zetting, scharnier);
+};
+
+/**
+ * Eén helft van een vouwdeur die naar binnen vouwt. `scharnier` is de vaste kant, `breed` de breedte van één helft, `tweede` de helft
+ * die aan de eerste hangt en met zijn eind langs de opening blijft lopen.
+ */
+export const vouw = ([x, y, z]: Punt3, breed: number, tweede: boolean): Stand => {
+  const eerste = draai([x, y, z], 'hoogte', VOUWHOEK);
+  const terug = draai([x - breed, y, z], 'hoogte', -VOUWHOEK);
+  return (s, zetting) => {
+    if (!tweede) return eerste(s, zetting);
+    terug(s, zetting);
+    zetting.premultiply(hulp.makeTranslation(breed * (1 - Math.cos(VOUWHOEK * s)), 0, breed * Math.sin(VOUWHOEK * s)));
+  };
 };
 
 /** Groeit vanuit een punt in één richting; bij stand 0 is er niets te zien. */

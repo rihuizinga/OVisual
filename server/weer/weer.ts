@@ -1,51 +1,44 @@
-import type { Weer } from '../../src/services/ov/types.ts';
+import { naarWeer, weeradres, type OpenMeteo } from '../../src/lib/weer.ts';
+import type { Coordinaat, Weer } from '../../src/services/ov/types.ts';
 import { metCache } from '../cache.ts';
 import { haalStations } from '../ns/stations.ts';
 
-const BRON = 'https://api.open-meteo.com/v1/forecast';
-const VELDEN = 'temperature_2m,precipitation,cloud_cover,weather_code,wind_speed_10m';
-/** Vanaf zoveel millimeter per uur tonen we de zwaarste neerslag. */
-const ZWAAR_MM = 5;
+const VERS_MS = 10 * 60 * 1000;
+/** Ouder weer is geen weer van nu meer. */
+const BRUIKBAAR_MS = 3 * 60 * 60 * 1000;
+/** We delen ons adres met andere servers. Weigert de bron, dan laten we hem even met rust. */
+const RUST_MS = 5 * 60 * 1000;
 
-export interface OpenMeteo {
-  current: {
-    /** Lengte van de meting in seconden; neerslag is de som daarover. */
-    interval: number;
-    temperature_2m: number;
-    precipitation: number;
-    cloud_cover: number;
-    weather_code: number;
-    wind_speed_10m: number;
-  };
-}
+const laatste = new Map<string, Weer & { gemeten: string }>();
+let rustTot = 0;
 
-/** WMO-weercodes: eerste code van elke groep, oplopend. */
-const CODES: [number, string, Weer['neerslag']][] = [
-  [0, 'helder', 'geen'], [1, 'licht bewolkt', 'geen'], [2, 'half bewolkt', 'geen'], [3, 'bewolkt', 'geen'], [45, 'mist', 'geen'],
-  [51, 'motregen', 'regen'], [61, 'regen', 'regen'], [71, 'sneeuw', 'sneeuw'], [80, 'buien', 'regen'], [85, 'sneeuwbuien', 'sneeuw'],
-  [95, 'onweer', 'regen'],
-];
-
-export function naarWeer({ current }: OpenMeteo): Weer {
-  const [, omschrijving, neerslag] = CODES.findLast(([code]) => current.weather_code >= code) ?? CODES[0]!;
-  const perUur = (current.precipitation * 3600) / current.interval;
-  return {
-    omschrijving,
-    neerslag,
-    sterkte: neerslag === 'geen' ? 0 : Math.min(1, Math.max(0.2, perUur / ZWAAR_MM)),
-    temperatuur: Math.round(current.temperature_2m),
-    bewolking: current.cloud_cover / 100,
-    mist: omschrijving === 'mist',
-    wind: current.wind_speed_10m / 3.6,
-  };
-}
-
-/** Actueel weer bij een station. */
-export const haalWeer = metCache(async (code): Promise<Weer | null> => {
+export async function plekVanStation(code: string): Promise<Coordinaat | null> {
   const station = (await haalStations()).find((kandidaat) => kandidaat.code === code);
-  if (!station) return null;
-  const vraag = new URLSearchParams({ latitude: station.lat.toFixed(2), longitude: station.lng.toFixed(2), current: VELDEN });
-  const antwoord = await fetch(`${BRON}?${vraag}`, { signal: AbortSignal.timeout(8_000) });
+  return station ? { lat: station.lat, lng: station.lng } : null;
+}
+
+const vraagWeer = metCache(async (adres) => {
+  const antwoord = await fetch(adres, { signal: AbortSignal.timeout(8_000) });
   if (!antwoord.ok) throw new Error(`Weer gaf status ${antwoord.status}`);
   return naarWeer((await antwoord.json()) as OpenMeteo);
-}, 10 * 60 * 1000);
+}, VERS_MS);
+
+function bewaard(code: string): Weer | null {
+  const weer = laatste.get(code);
+  return weer && Date.now() - Date.parse(weer.gemeten) < BRUIKBAAR_MS ? weer : null;
+}
+
+/** Weer bij een station, met het moment van de meting. Null als we het niet weten; de app vraagt het dan zelf. */
+export async function haalWeer(code: string): Promise<Weer | null> {
+  const plek = await plekVanStation(code);
+  if (!plek || Date.now() < rustTot) return bewaard(code);
+  try {
+    const weer = await vraagWeer(weeradres(plek));
+    laatste.set(code, weer);
+    return weer;
+  } catch (fout) {
+    console.error((fout as Error).message);
+    rustTot = Date.now() + RUST_MS;
+    return bewaard(code);
+  }
+}

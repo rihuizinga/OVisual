@@ -93,3 +93,7 @@
 .lijst small {
   color: var(--kleur-tekst-zacht);
 }
+
+.melding p {
+  margin: 0;
+}

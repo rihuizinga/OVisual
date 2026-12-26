@@ -82,3 +82,21 @@ test('staat er iemand tussen, dan gaat alleen die deur weer open en sluit pas al
   wacht(5);
   expect(deuren.dicht).toBe(true);
 });
+
+test('rijdt de trein al, dan blijft de deur waar iemand in staat open tot die vrij is', () => {
+  const { trein, standen, deuren } = opzet();
+  deuren.zet(1);
+  trein.rijdt = true;
+  const rijd = (sec: number, bezet: number | null) => {
+    for (let t = 0; t < sec; t += 0.05) deuren.stap(0.05, (deur) => deur === bezet);
+  };
+  rijd(3, 0);
+  expect(standen().slice(0, 3)).toEqual([1, 0, 0]);
+  expect(deuren.dicht).toBe(false);
+  rijd(2.5, null);
+  expect(standen()[0]).toBeGreaterThan(0);
+  rijd(3, null);
+  expect(deuren.dicht).toBe(true);
+  rijd(1, 0);
+  expect(deuren.dicht).toBe(true);
+});

@@ -4,6 +4,7 @@ import type { Scherm } from './schermen';
 
 const SLEUTEL = 'ovisual.open';
 /** Ophogen als de vorm van een scherm verandert; oude reizen gaan dan weg in plaats van stuk. */
+const VERDER = 'ovisual.verder';
 const VERSIE = 1;
 const MINUUT_MS = 60_000;
 /** Zo lang na aankomst of na het gezochte vertrek is een reis nog nuttig. */
@@ -44,6 +45,18 @@ function isVoorbij(stapel: Scherm[], nu: number): boolean {
   return !advies || `${advies.zoekvraag.datum} ${advies.zoekvraag.tijd}` < `${grens.datum} ${grens.tijd}`;
 }
 
+/** Herlaadt de app zichzelf, dan komt elk scherm terug, ook als er geen reis open is. */
+export function zetVerderNaHerladen() {
+  sessionStorage.setItem(VERDER, 'ja');
+}
+
+function neemVerder(): boolean {
+  const verder = sessionStorage.getItem(VERDER) === 'ja';
+  // Pas na deze keer tekenen: React leest in de ontwikkelstand twee keer.
+  if (verder) setTimeout(() => sessionStorage.removeItem(VERDER));
+  return verder;
+}
+
 export function wisOpenReis() {
   try {
     localStorage.removeItem(SLEUTEL);
@@ -56,8 +69,8 @@ export function wisOpenReis() {
 export function leesOpenReis(nu = Date.now()): Scherm[] {
   try {
     const bewaard = JSON.parse(localStorage.getItem(SLEUTEL) ?? 'null') as Bewaard | null;
-    if (bewaard?.versie !== VERSIE || bewaard.stapel[0]?.soort !== 'advies') return [];
-    if (!bewaard.stapel.every(isBruikbaar) || isVoorbij(bewaard.stapel, nu)) return [];
+    if (bewaard?.versie !== VERSIE || !bewaard.stapel.every(isBruikbaar)) return [];
+    if (!neemVerder() && isVoorbij(bewaard.stapel, nu)) return [];
     const netHersteld = bewaard.zwaarHersteld !== null && nu - bewaard.zwaarHersteld < MINUUT_MS;
     const eersteZwaar = bewaard.stapel.findIndex(isZwaar);
     const stapel = netHersteld && eersteZwaar > 0 ? bewaard.stapel.slice(0, eersteZwaar) : bewaard.stapel;
@@ -69,7 +82,7 @@ export function leesOpenReis(nu = Date.now()): Scherm[] {
 }
 
 export function bewaarOpenReis(stapel: Scherm[]) {
-  if (stapel[0]?.soort !== 'advies') return wisOpenReis();
+  if (stapel.length === 0) return wisOpenReis();
   try {
     localStorage.setItem(SLEUTEL, JSON.stringify({ versie: VERSIE, stapel, zwaarHersteld } satisfies Bewaard));
   } catch {

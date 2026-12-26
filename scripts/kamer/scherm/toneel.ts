@@ -1,3 +1,4 @@
+import { type Computervak, computervakken } from '../logica/computers.ts';
 import { maakIndeling } from '../logica/indeling.ts';
 import { rommelOp, type Werkstand, werkstanden } from '../logica/status.ts';
 import { tekenBord } from '../tekening/bord.ts';
@@ -17,6 +18,7 @@ export interface Beeld {
   standen: Werkstand[];
   hopen: Hoop[];
   problemen: Probleem[];
+  computers: Computervak[];
 }
 
 export function maakToneel(svg: SVGSVGElement) {
@@ -26,13 +28,14 @@ export function maakToneel(svg: SVGSVGElement) {
 
   const vulVloer = maakVloer(lagen.vloer!);
 
-  return function toon(stand: Stand, moment: number, isNu: boolean, computers: Meetstand): Beeld {
+  return function toon(stand: Stand, moment: number, isNu: boolean, { metingen, gelezen }: Meetstand): Beeld {
     const nieuweVorm = innerWidth < 900 ? 'staand' : 'liggend';
     const rollen = bureaurollen(stand);
-    const indeling = maakIndeling(nieuweVorm, rollen, stand.laatjes.length);
+    const standen = werkstanden(stand, moment, isNu);
+    const computers = computervakken(stand, metingen, standen, gelezen);
+    const indeling = maakIndeling(nieuweVorm, rollen, stand.laatjes.length, computers.length);
     svg.setAttribute('viewBox', `0 0 ${indeling.breedte} ${indeling.hoogte}`);
     const problemen = rommelOp(stand, moment);
-    const standen = werkstanden(stand, moment, isNu);
     const hopen = maakHopen(indeling, problemen);
     // De wijzers draaien via de stijl (zie wandklok); de tekening zelf blijft gelijk zolang de rommel gelijk blijft.
     vul(lagen.achter!, tekenAchtergrond(indeling, problemen, STILSTAAND));
@@ -43,6 +46,6 @@ export function maakToneel(svg: SVGSVGElement) {
     vul(lagen.bord!, tekenBord(indeling, standen, oordeel(problemen)));
     vulVloer(indeling, zetNeer(indeling, standen), hopen, rollen, computers, vorm !== nieuweVorm);
     vorm = nieuweVorm;
-    return { standen, hopen, problemen };
+    return { standen, hopen, problemen, computers };
   };
 }

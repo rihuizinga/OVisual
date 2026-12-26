@@ -55,7 +55,8 @@ test('zoeken, reisadvies en reisdetails volgen de WCAG-regels', async () => {
   const kaart = await screen.findByRole('button', { name: /^Vertrek/ });
   await verwachtToegankelijk();
 
-  fireEvent.click(kaart);
+  // Een andere plek dan de zoekknop, anders is het een dubbeltik.
+  fireEvent.click(kaart, { clientY: 200 });
   await screen.findByRole('region', { name: 'Nu' });
   expect(document.activeElement?.textContent).toBe('Delft naar Breda');
   await verwachtToegankelijk();

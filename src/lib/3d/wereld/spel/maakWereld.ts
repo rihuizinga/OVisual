@@ -1,0 +1,145 @@
+import type { maakToneel } from '@/lib/3d/omgeving/toneel';
+import { maakBediening, STIL, type Opzet as Bediening, type Stuur } from '@/lib/3d/wereld/bediening';
+import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
+import type { Plaats } from '@/lib/3d/wereld/typen';
+import { OPSTIJG_M } from '@/lib/3d/wereld/zoom';
+import type { Vertrek } from '@/services/ov/types';
+import { kijkNaarIngang, maakActies, type Acties } from './acties';
+import { maakBestemmingen } from './bestemmingen';
+import { bordregels } from './bordregels';
+import { bouwWereld, type Wereldbouw } from './bouwWereld';
+import { waarBenIk } from './waarBenIk';
+
+export interface Wereldmelding {
+  /** Waar je bent, in één zin. */
+  waar: string;
+  vliegt: boolean;
+  /** Je wilt landen, maar hier is geen plek die we kennen. */
+  kanNietLanden: boolean;
+}
+
+export const BEGINMELDING: Wereldmelding = { waar: '', vliegt: false, kanNietLanden: false };
+
+export interface Luisteraars {
+  bijMelding: (melding: Wereldmelding) => void;
+  /** Kort bericht, bijvoorbeeld als er geen weg is. */
+  bijBericht: (tekst: string) => void;
+  bijDuim: Bediening['bijDuim'];
+  /** Even een zacht scherm bij een sprong, zoals door het dak naar buiten. */
+  bijSprong: () => void;
+}
+
+/** Tot hier vlieg je nog boven het station zelf. */
+const BIJ_STATION_M = 1500;
+
+interface Invoer {
+  stuur: Stuur;
+  /** Draaien met de knoppen, in radialen per seconde. */
+  draaien: number;
+}
+
+function maakKlok() {
+  let vorige = performance.now();
+  return () => {
+    const nu = performance.now();
+    const sec = Math.min(0.1, (nu - vorige) / 1000);
+    vorige = nu;
+    return sec;
+  };
+}
+
+/** Zegt waar je bent, alleen als dat verandert. */
+function maakMelder({ station, speler, ligging, kijker, omgeving }: Wereldbouw, bijMelding: Luisteraars['bijMelding']) {
+  let melding = BEGINMELDING;
+
+  function waarVlieg(ik: Plaats): string {
+    const ver = ligging.verStation(ik);
+    if (ver < BIJ_STATION_M) return `Je vliegt boven station ${station.naam}.`;
+    return `Je vliegt op ${Math.round(ver / 1000)} kilometer van station ${station.naam}.`;
+  }
+
+  return (ik: Plaats) => {
+    const vliegt = speler.bezig() === 'vliegen';
+    const waar = vliegt ? waarVlieg(ik) : (waarBenIk(station, ik) ?? melding.waar);
+    const kanNietLanden = vliegt && kijker.zoom() <= OPSTIJG_M && omgeving.landing(ik) === null;
+    if (waar === melding.waar && vliegt === melding.vliegt && kanNietLanden === melding.kanNietLanden) return;
+    bijMelding((melding = { waar, vliegt, kanNietLanden }));
+  };
+}
+
+/** Zet alles een klein stukje verder in de tijd en meldt waar je bent; het tekenen gebeurt daarna. */
+function maakStap(bouw: Wereldbouw, invoer: Invoer, { wandeling }: Acties, bijMelding: Luisteraars['bijMelding']) {
+  const { station, speler, kijker, omgeving, ligging, ik, hemel, toneel } = bouw;
+  const meld = maakMelder(bouw, bijMelding);
+  return (sec: number) => {
+    if (invoer.draaien) kijker.draai(invoer.draaien * sec, 0);
+    const vloog = speler.bezig() === 'vliegen';
+    const houding = speler.ververs(sec, invoer.stuur, kijker.kijk.hoek, kijker.zoom(), omgeving);
+    if (vloog && speler.bezig() === 'lopen') kijkNaarIngang(bouw, houding);
+    if (speler.onderweg()) kijker.kijkMee(sec, houding.hoek);
+    wandeling.ververs(invoer.stuur);
+    kijker.ververs(sec, houding);
+    ik.toon(houding, sec, speler.route(), toneel.camera.position, kijker.doorEigenOgen());
+    const inStation = ligging.inStation(houding);
+    station.wereld.ververs(sec, inStation);
+    hemel.ververs(inStation);
+    meld(houding);
+    if (speler.bezig() === 'vliegen') ligging.ververs(houding);
+  };
+}
+
+/** Eén doorlopende wereld met jouw personage erin. */
+export function maakWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens, luister: Luisteraars) {
+  const klok = maakKlok();
+  const invoer: Invoer = { stuur: STIL, draaien: 0 };
+  let gestopt = false;
+  const opties: Parameters<typeof maakToneel>[1] = { bijBeeld: () => beeld(), beweegt: () => !gestopt };
+  const bouw = bouwWereld(canvas, gegevens, opties);
+  const { station, toneel, aarde } = bouw;
+  const acties = maakActies(bouw, luister);
+  const stap = maakStap(bouw, invoer, acties, luister.bijMelding);
+
+  function beeld() {
+    stap(klok());
+    aarde.ververs();
+    if (!gestopt) toneel.vraagBeeld();
+  }
+
+  const bediening = maakBediening(canvas, {
+    bijStuur: (nieuw) => void (invoer.stuur = nieuw),
+    bijKijk: bouw.kijker.draai,
+    bijZoom: acties.zoom,
+    bijDuim: luister.bijDuim,
+    bijTik: acties.tik,
+  });
+  if (import.meta.env.DEV) {
+    // Voor speelproeven op een trage computer: de tijd vooruitzetten zonder elk beeld te tekenen.
+    const speel = (sec: number) => {
+      for (let t = 0; t < sec; t += 0.05) stap(0.05);
+    };
+    Object.assign(window, { wereld: { ...bouw, ...acties, navigatie: station.navigatie, speel } });
+  }
+
+  return {
+    klaar: aarde.klaar(),
+    metLift: station.wereld.liften.length > 0,
+    bestemmingen: maakBestemmingen(station.wereld),
+    zoom: acties.zoom,
+    loopNaar: acties.loopNaar,
+    naarStation: acties.naarStation,
+    /** Voor wie knoppen gebruikt: vooruit en achteruit, en draaien. */
+    stuur({ vooruit, draai }: { vooruit: number; draai: number }) {
+      invoer.stuur = { opzij: 0, vooruit, rennen: false };
+      invoer.draaien = draai * 1.4;
+    },
+    zetWeer: bouw.hemel.zetWeer,
+    zetVertrekken: (vertrekken: readonly Vertrek[]) => station.wereld.zetVertrekken(bordregels(vertrekken)),
+    opruimen() {
+      gestopt = true;
+      bediening.opruimen();
+      bouw.opruimen();
+    },
+  };
+}
+
+export type Wereld = ReturnType<typeof maakWereld>;

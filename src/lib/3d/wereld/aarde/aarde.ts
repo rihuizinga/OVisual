@@ -19,13 +19,19 @@ export interface Stationsplek {
 const middenVan = (vlak: readonly Punt[]): Punt =>
   [vlak.reduce((som, [x]) => som + x, 0) / vlak.length, vlak.reduce((som, [, z]) => som + z, 0) / vlak.length];
 
+interface Weergave {
+  lampen: number;
+  /** Hoe grof ver weg mag zijn, in beeldpunten; hoger tekent minder. */
+  grof: number;
+}
+
 interface Laag {
   grond: Grondlaag;
   gebouwen: Gebouwen;
 }
 
 /** Haalt grond en gebouwen rond een plek; bij een station staat het eigen gebouw er al. */
-function laadLaag(toneel: Toneel, plek: Coordinaat | Stationsplek, lampen: number): Laag {
+function laadLaag(toneel: Toneel, plek: Coordinaat | Stationsplek, { lampen, grof }: Weergave): Laag {
   const station = 'midden' in plek ? plek : null;
   const midden = station?.midden ?? (plek as Coordinaat);
   const grond = laadGrondlaag(midden, station?.gaten ?? null, toneel.vraagBeeld);
@@ -33,6 +39,7 @@ function laadLaag(toneel: Toneel, plek: Coordinaat | Stationsplek, lampen: numbe
   const gebouwen = laadGebouwen({ midden, luchtfoto: grond.foto, fotomaat: WIJD_M * 2, spoorpunten: () => eigen, perrons: [], toneel });
   gebouwen.toonHal(eigen.length === 0);
   gebouwen.zetLampen(lampen);
+  gebouwen.tegels.errorTarget = grof;
   return { grond, gebouwen };
 }
 
@@ -50,8 +57,9 @@ const verschuiving = (oud: Coordinaat, nieuw: Coordinaat): Punt => maakProjectie
  */
 export function maakAarde(toneel: Toneel, begin: Coordinaat | Stationsplek, bijVerschuiving: (dx: number, dz: number) => void) {
   const { scene, vraagBeeld } = toneel;
-  let [gestopt, lampen] = [false, 0];
-  const laad = (plek: Coordinaat | Stationsplek) => laadLaag(toneel, plek, lampen);
+  let gestopt = false;
+  const hoe: Weergave = { lampen: 0, grof: 24 };
+  const laad = (plek: Coordinaat | Stationsplek) => laadLaag(toneel, plek, hoe);
 
   let nu = laad(begin);
   let onderweg: Grondlaag | null = null;
@@ -71,20 +79,16 @@ export function maakAarde(toneel: Toneel, begin: Coordinaat | Stationsplek, bijV
     midden: () => nu.grond.midden,
     /** Eerste foto binnen? Dan is er iets te zien. */
     klaar: () => nu.grond.klaar,
-    ververs: () => {
-      if (nu.gebouwen.tegels.group.visible) nu.gebouwen.ververs();
-    },
+    ververs: () => void (nu.gebouwen.tegels.group.visible && nu.gebouwen.ververs()),
     /** Diep onder de grond zie je geen gebouwen; dan hoeven ze ook niet getekend te worden. */
     toonGebouwen(aan: boolean) {
       nu.gebouwen.tegels.group.visible = aan;
     },
-    /** Hoe grof ver weg mag zijn, in beeldpunten; hoger tekent minder. */
     zetGrofheid(punten: number) {
-      nu.gebouwen.tegels.errorTarget = punten;
+      nu.gebouwen.tegels.errorTarget = hoe.grof = punten;
     },
     zetLampen(sterkte: number) {
-      lampen = sterkte;
-      nu.gebouwen.zetLampen(sterkte);
+      nu.gebouwen.zetLampen((hoe.lampen = sterkte));
     },
     /** Schuift het midden mee als je ver weg vliegt; eerst de foto, dan pas de sprong, zodat je er niets van ziet. */
     volg(x: number, z: number) {

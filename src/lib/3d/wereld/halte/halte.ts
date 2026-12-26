@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { conducteurUiterlijk } from '@/lib/3d/personage/conducteur';
 import { maakPersonages, type Personages } from '@/lib/3d/personage/personages';
 import { dichtsteDeur } from '@/lib/3d/trein/halte/instapdeur';
-import { inTrein } from '@/lib/3d/trein/halte/haltetrein';
+import { inTrein, type Haltetrein } from '@/lib/3d/trein/halte/haltetrein';
 import { maakTreinen } from '@/lib/3d/trein/halte/maakTreinen';
 import { maakToeval } from '@/lib/rekenen/toeval';
 import type { Vertrek } from '@/services/ov/types';
@@ -22,6 +22,19 @@ const STOELEN = 6;
 
 /** Wat je hoort en leest als je in een trein stapt. Meerijden komt nog; dat zeggen we eerlijk. */
 export const ingestapt = (naam: string) => `Je bent in de ${naam}. Meerijden kan nog niet: de trein wacht tot je uitstapt.`;
+
+export const uitgestapt = (spoor: string) => `Je staat weer op spoor ${spoor}.`;
+
+/** Zegt het één keer als je een trein in of uit bent gestapt. */
+function maakInstapmelder(bijBericht: (tekst: string) => void) {
+  let vorige: { rit: string; spoor: string; y: number } | null = null;
+  return (mijn: Haltetrein | null, { y }: Plaats) => {
+    if (mijn && mijn.rit !== vorige?.rit) bijBericht(ingestapt(mijn.naam));
+    // Wie wegvliegt, staat niet op het perron.
+    if (!mijn && vorige && Math.abs(y - vorige.y) < 1) bijBericht(uitgestapt(vorige.spoor));
+    vorige = mijn && { rit: mijn.rit, spoor: mijn.spoor, y };
+  };
+}
 
 function tekenConducteurs(groep: THREE.Group) {
   let mensen: Personages | null = null;
@@ -47,17 +60,11 @@ export function maakHalte(opzet: Opzet & { bijBericht: (tekst: string) => void }
   const beeld = tekenConducteurs(groep);
   let conducteurs: Houding[] = [];
   /** Treinen waar je naast staat; daar kijkt de camera niet doorheen. */
-  let naast: ReturnType<typeof treinen.treinen> = [];
-  let vorige: string | null = null;
+  let naast: Haltetrein[] = [];
+  const meldInstappen = maakInstapmelder(opzet.bijBericht);
 
   const stoelen = (ik: Plaats): Stand[] =>
     opAfstand(treinen.mijn()?.trein.zitplekken ?? [], ik).slice(0, STOELEN).map(({ gang, hoek }) => ({ ...gang, hoek }));
-
-  function meldInstappen() {
-    const mijn = treinen.mijn();
-    if (mijn && mijn.rit !== vorige) opzet.bijBericht(ingestapt(mijn.naam));
-    vorige = mijn?.rit ?? null;
-  }
 
   return {
     groep,
@@ -74,7 +81,7 @@ export function maakHalte(opzet: Opzet & { bijBericht: (tekst: string) => void }
       const mijn = treinen.mijn();
       if (mijn) {
         const deur = dichtsteDeur(mijn.trein, ik);
-        const eruit = deur ? [{ id: 'perron', naam: 'Perron', plekken: [deur.buiten] }] : [];
+        const eruit = deur ? [{ id: 'perron', naam: 'Perron', plekken: [deur.buiten], na: () => {} }] : [];
         const zitplaats = { id: 'zitplaats', naam: 'Zitplaats', plekken: stoelen(ik), na: gaZitten };
         return [{ kop: 'Vanuit de trein', bestemmingen: [zitplaats, ...eruit] }];
       }
@@ -98,7 +105,7 @@ export function maakHalte(opzet: Opzet & { bijBericht: (tekst: string) => void }
         const { langs } = trein.naarTrein(ik);
         return !ikBinnen && langs > -NAAST_M && langs < trein.lengte + NAAST_M;
       });
-      meldInstappen();
+      meldInstappen(treinen.mijn(), ik);
       beeld.toon(groep.visible && treinen.groep.visible ? conducteurs : [], sec, oog);
     },
     opruimen() {

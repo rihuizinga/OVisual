@@ -1,5 +1,6 @@
 import type { Houding, Plaats } from '../../../wereld/typen';
 import type { MetFiets } from '../fietsen';
+import type { Sprong } from '../springen/springen';
 import type { Trap } from '../trap';
 import type { Handplekken } from './klavier';
 import type { Gereedschap } from '../../uiterlijk';
@@ -37,4 +38,6 @@ export interface Personagehouding extends Houding {
   fiets?: MetFiets;
   /** Geef mee zolang iemand op een trap is of er vlak voor of achter: dan komen de voeten op de treden. */
   trap?: Trap;
+  /** Springt over een dicht poortje; `springOver` zegt waar iemand dan is. */
+  sprong?: Sprong;
 }

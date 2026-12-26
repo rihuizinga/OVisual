@@ -3,6 +3,7 @@ import * as teksten from '@/gesprekken';
 import { maakToneel } from '@/lib/3d/omgeving/toneel';
 import { IK } from '@/lib/3d/winkel/bouwWinkel';
 import { maakAfval, type Afval } from '@/lib/3d/wereld/afval/afval';
+import type { Poorten } from '@/lib/3d/navigatie';
 import { maakPoortgang } from '@/lib/3d/wereld/gebruik/poortgang';
 import { maakZitten } from '@/lib/3d/wereld/gebruik/zitten';
 import { maakHalte, type Halte } from '@/lib/3d/wereld/halte/halte';
@@ -77,15 +78,17 @@ interface Bewoners {
   piano: Piano | null;
   reizigers: Reizigers;
   fiets: Meefietsen;
+  poortgang: { poorten: Poorten };
   bijMelding: (tekst: string) => void;
 }
 
 /** Winkels die echt werken, en alles in het station dat je kunt gebruiken. */
 function zetInrichting(
-  { wereld, navigatie, begin }: Stationsplaats, { speler, klank, afval, halte, piano, reizigers, fiets, bijMelding }: Bewoners,
+  { wereld, navigatie, begin }: Stationsplaats,
+  { speler, klank, afval, halte, piano, reizigers, fiets, poortgang: { poorten }, bijMelding }: Bewoners,
 ) {
   const winkels = richtWinkelsIn({
-    station: wereld, navigatie, afval, ik: begin, toeval: Math.random, bijMelding, bijKlank: klank.winkel,
+    station: wereld, navigatie, poorten, afval, ik: begin, toeval: Math.random, bijMelding, bijKlank: klank.winkel,
   });
   const vast = stationsdingen({ station: wereld, navigatie, afval, ik: speler.stand, neemAfval: winkels.neemAfval });
   const mensen = () => [...winkels.mensen(), ...halte.mensen(), ...reizigers.mensen()];
@@ -146,11 +149,11 @@ function zetNeer(
   const hemel = maakHemel({ toneel, aarde, station, plattegrond: gegevens.plattegrond, zetLampen });
   const piano = wereld.piano ? bewaar(maakPiano({ piano: wereld.piano, speler, geluid: klank.piano, bijBericht })) : null;
   const reizigers = bewaar(maakReizigers({
-    station: wereld, navigatie, poorten: poortgang.poorten, treinen: halte.treinen, ik: begin, camera: toneel.camera, rustig: !magBewegen(),
+    station: wereld, navigatie, poorten: poortgang.poorten, ik: begin, camera: toneel.camera, rustig: !magBewegen(),
     plaats: { code: gegevens.code, naam: gegevens.naam }, teksten,
   }));
   const fiets = bewaar(maakMeefietsen({ code: gegevens.code, station, speler, kijker, speel: klank.speel, drukte: omstanders.drukte }));
-  const inrichting = zetInrichting(station, { speler, klank, afval, halte, piano, reizigers, fiets, bijMelding: bijBericht });
+  const inrichting = zetInrichting(station, { speler, klank, afval, halte, piano, reizigers, fiets, poortgang, bijMelding: bijBericht });
   anker.add(bewaar(inrichting.winkels).groep, fiets.groep, reizigers.groep);
   const volgKasten = maakKasten(kijker, () => [...wereld.hindernissen, ...inrichting.winkels.hindernissen()]);
   const houdDeur = maakDeurhouder(wereld.openDeur, station.binnen);

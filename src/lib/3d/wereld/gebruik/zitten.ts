@@ -11,7 +11,7 @@ const ZIT_M = 0.3;
 const BEZET_M = 0.45;
 export const OPSTAAN = 'opstaan';
 
-export type Stoel = Zitplek & { gang?: Plaats };
+export type Stoel = Zitplek & { gang?: Plaats; raam?: Plaats };
 
 interface Opzet {
   stoelen: () => readonly Stoel[];

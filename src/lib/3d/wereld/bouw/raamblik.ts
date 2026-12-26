@@ -1,5 +1,6 @@
 import { kortsteDraai } from '@/lib/rekenen/getal';
 import type { Plaats, Stand } from '../typen';
+import { begrens } from '../zoom';
 
 /** Zittend zijn je ogen zo hoog boven de vloer. */
 export const ZITHOOGTE_M = 1.18;
@@ -11,8 +12,15 @@ const [NAAST, VOOR_M, OMLAAG_M] = [0.2, 1, 0.05];
 
 const naarRaam = ({ x, z, hoek }: Stand, gang: Plaats) => kortsteDraai(Math.atan2(x - gang.x, gang.z - z) - hoek);
 
-/** Waar je heen kijkt als je in de trein gaat zitten. Het raam is aan de andere kant dan het gangpad. */
-export function kijkNaarRaam(stoel: Stand, gang: Plaats): number {
+/** Je draait nooit verder dan dit van recht vooruit; anders kijk je over je schouder. */
+const HOOGSTENS = 1.2;
+
+/** Waar je heen kijkt als je in de trein gaat zitten: naar het midden van je raam. Is dat niet bekend, dan schuin van het gangpad af. */
+export function kijkNaarRaam(stoel: Stand, gang: Plaats, raam?: Plaats): number {
+  if (raam) {
+    const opzij = kortsteDraai(Math.atan2(raam.x - stoel.x, stoel.z - raam.z) - stoel.hoek);
+    return stoel.hoek + begrens(opzij, -HOOGSTENS, HOOGSTENS);
+  }
   return stoel.hoek + naarRaam(stoel, gang) * NAAR_RAAM;
 }
 

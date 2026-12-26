@@ -98,10 +98,10 @@ export function maakKijker(
       volg.schuifHoogte(dy);
     },
     /** Waar je zit, of null. Alleen een stoel in de trein heeft een gangpad. */
-    zit(stoel: (Stand & { gang?: Plaats }) | null) {
+    zit(stoel: (Stand & { gang?: Plaats; raam?: Plaats }) | null) {
       const was = bijRaam;
       bijRaam = stoel?.gang !== undefined;
-      if (bijRaam && !was) [kijk.hoek, kijk.helling] = [kijkNaarRaam(stoel!, stoel!.gang!), 0];
+      if (bijRaam && !was) [kijk.hoek, kijk.helling] = [kijkNaarRaam(stoel!, stoel!.gang!, stoel!.raam), 0];
     },
     doorEigenOgen: () => volg.doorEigenOgen() && !liftbeeld.binnen() && !vast.actief(),
     /** `gang` is hoe je loopt, zodat de camera achter je blijft; null als je vliegt of zit. */

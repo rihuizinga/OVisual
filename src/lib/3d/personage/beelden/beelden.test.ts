@@ -4,10 +4,11 @@ import { maakBeeld } from './index';
 const as = (plek: Float32Array, k: 0 | 1 | 2) => Array.from({ length: plek.length / 3 }, (_, i) => plek[i * 3 + k]!);
 
 describe.each([
-  ['van dichtbij', false, 11_000],
-  ['van verder weg', true, 1000],
-])('Hugo de Groot %s', (_, licht, hooguit) => {
-  const { plek, normaal, index, sier } = maakBeeld('hugo', licht);
+  ['dichtbij', 12_000],
+  ['midden', 5000],
+  ['ver', 1000],
+] as const)('Hugo de Groot, maat %s', (maat, hooguit) => {
+  const { plek, normaal, index, sier } = maakBeeld('hugo', maat);
 
   test('staat met zijn voeten op de grond en is zo groot als een mens', () => {
     const y = as(plek, 1);

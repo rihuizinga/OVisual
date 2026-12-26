@@ -1,0 +1,163 @@
+import type { Dienst, Klank } from '@/lib/winkel/winkelstaat';
+import type { Opeten } from '@/lib/winkel/opeten';
+import type { Tas } from '@/lib/winkel/tas';
+import type { Omstander } from '../../navigatie';
+import type { Stationswinkel } from '../../station/typen';
+import type { Afval } from '../../wereld/afval/afval';
+import type { Navigatie, Plaats, Vloer } from '../../wereld/typen';
+import { bouwWinkel, IK, verVan } from '../bouwWinkel';
+import type { Winkelsoort } from '../indeling/typen';
+import { maakWinkelmensen } from '../mensen/winkelmensen';
+import { maakPlaatser, plaatsWinkel } from '../plaatsWinkel';
+
+export interface Dienstmoment {
+  actie: Dienst;
+  /** Id van de winkel. */
+  winkel: string;
+  /** Wie het zegt, en waar diegene staat. */
+  van: string;
+  plek: Plaats;
+}
+
+export interface Winkelnieuws {
+  /** Eén zin voor de speler. */
+  bijMelding?: (tekst: string) => void;
+  /** Personeel zegt nu iets tegen de speler; kies de zin met `kiesDienstzin`. */
+  bijDienst?: (moment: Dienstmoment) => void;
+  bijKlank?: (klank: Klank, plek: Plaats) => void;
+}
+
+export interface Zaakopzet extends Winkelnieuws {
+  navigatie: Navigatie;
+  toeval: () => number;
+  tas: Tas;
+  afval: Afval;
+  opeten: Opeten;
+  /** Hoe druk het is: 1 is gewoon, 0 is alleen personeel. */
+  drukte: number;
+  /** Waar klanten in het station vandaan komen. */
+  aanloop?: () => Plaats | null;
+}
+
+const BEZETTING: Record<Winkelsoort, { klanten: number; personeel: number }> = {
+  supermarkt: { klanten: 5, personeel: 1 }, koffie: { klanten: 4, personeel: 2 }, bakker: { klanten: 3, personeel: 1 },
+  kiosk: { klanten: 2, personeel: 1 }, snacks: { klanten: 2, personeel: 0 }, winkel: { klanten: 2, personeel: 1 },
+};
+/** Binnen deze afstand leeft een winkel; pas iets verder weg staat hij weer stil. */
+const [LEEFT_M, STIL_M] = [22, 26];
+/** Zo ver voor de deur hoor je nog bij de winkel. */
+const DREMPEL_M = 0.45;
+const BIJ_POORT_M = 1.4;
+/** Het rolluik is dan helemaal beneden. */
+const LUIK_SEC = 6;
+/** Seconden winkelen die al voorbij zijn als je aankomt, zodat een open winkel nooit leeg begint. */
+const VOORAF_SEC = 40;
+const VOORAF_STAP = 0.1;
+const [GAAT_DICHT, UITGELATEN] = [
+  'De winkel gaat dicht. Wat je hebt, mag je nog afrekenen.', 'De winkel is dicht. Het personeel legt je spullen terug en laat je eruit.',
+];
+
+/** De speler nog binnen na sluitingstijd: betaald gaat het poortje vanzelf open, en anders helpt het personeel. */
+function maakUitlater({ staat, plekken: { poort } }: ReturnType<typeof plaatsWinkel>, bijMelding?: (tekst: string) => void) {
+  let geholpen = false;
+  return (ik: Plaats) => {
+    if (!poort || Math.hypot(ik.x - poort.x, ik.z - poort.z) > BIJ_POORT_M) return void (geholpen = false);
+    if (staat.dingen(IK).length === 0) {
+      if (!staat.poortOpen()) staat.scanBon(IK);
+    } else if (!geholpen) {
+      geholpen = true;
+      staat.vraagHulp(IK);
+      bijMelding?.(UITGELATEN);
+    }
+  };
+}
+
+/** De winkel zelf, op zijn plek in het station. */
+function zetWinkelNeer(winkelpand: Stationswinkel, opzet: Zaakopzet, vanPersoneel: (actie: Dienst) => void) {
+  const { id, naam, soort, tint, pand: { plek, ...maat } } = winkelpand;
+  const { toeval, tas, afval, opeten, bijMelding, bijKlank } = opzet;
+  const gebouwd = bouwWinkel({
+    ...maat, soort: soort!, naam, tint, toeval, tasruimte: tas.ruimte,
+    bijGekocht: (wie, producten) => wie === IK && tas.stop(...producten),
+    bijDienst: (actie, wie) => wie === IK && vanPersoneel(actie),
+    ...(bijMelding && { bijMelding }),
+    ...(bijKlank && { bijKlank: (klank, bron) => bijKlank(klank, plekVan(bron)) }),
+  });
+  const winkel = plaatsWinkel(gebouwd, plek, id, { afval, naWeggooien: opeten.neemAfval, suikeren: opeten.suikeren });
+  const bronnen = new Map(winkel.bedienbaar.map((ding) => [ding.id, ding.plek]));
+  const schappen = new Map(winkel.ruimte.vakken.map((vak) => [vak.id, vak.sta]));
+  const midden = winkel.plekken.kassa[0] ?? plek;
+  const plekVan = (bron: string): Plaats => bronnen.get(`${id}-${bron}`)?.() ?? schappen.get(bron) ?? midden;
+  return winkel;
+}
+
+/** Eén echte winkel in een station: open en dicht op zijn eigen tijden, met mensen erin zolang jij in de buurt bent. */
+export function maakZaak(winkel: Stationswinkel, opzet: Zaakopzet) {
+  const { id, naam, open, pand } = winkel;
+  const { naarBinnen } = maakPlaatser(pand.plek);
+  const bijKlank: Winkelnieuws['bijKlank'] = (klank, plek) => begonnen && opzet.bijKlank?.(klank, plek);
+  const binnen = zetWinkelNeer(winkel, { ...opzet, bijKlank }, zeg);
+  const { klanten: gewoon, personeel } = BEZETTING[winkel.soort!];
+  const klanten = Math.round(gewoon * opzet.drukte);
+  const mensen = maakWinkelmensen({ ...opzet, ruimte: binnen.ruimte, klanten, personeel, naam: id, open });
+  const laatUit = maakUitlater(binnen, opzet.bijMelding);
+  /** Wat er gebeurt voordat je er was, hoor je niet. */
+  let [begonnen, klantBinnen] = [false, false];
+  let [jijBinnen, leeft, wasOpen, dichtSec] = [false, false, open(), open() ? 0 : LUIK_SEC];
+
+  function zeg(actie: Dienst) {
+    const wie = mensen.mensen.find(({ soort, aanwezig }) => soort === 'personeel' && aanwezig);
+    if (!wie) return;
+    const { x, y, z } = wie.houding;
+    opzet.bijDienst?.({ actie, winkel: id, van: wie.id, plek: { x, y, z } });
+  }
+
+  winkel.nogBinnen = () => jijBinnen || klantBinnen;
+  /** Zolang er nog iemand binnen is, kan die er ook na sluitingstijd uit. */
+  const toegang = () => open() || jijBinnen || klantBinnen;
+  const isBinnen = ({ x, y, z }: Plaats) =>
+    Math.abs(y) < 2 && Math.abs(x) < pand.breed / 2 + 0.3 && z < DREMPEL_M && z > -pand.diep - 0.3;
+
+  function volgTijd(sec: number) {
+    const nu = open();
+    if (wasOpen && !nu && jijBinnen) opzet.bijMelding?.(GAAT_DICHT);
+    wasOpen = nu;
+    dichtSec = toegang() ? 0 : dichtSec + sec;
+  }
+
+  function volgAfstand(ver: number) {
+    const was = leeft;
+    leeft = ver < (leeft ? STIL_M : LEEFT_M);
+    if (!leeft && !open()) mensen.stuurWeg();
+    return was || leeft;
+  }
+
+  return {
+    id, naam, open, binnen, mensen: mensen.mensen,
+    vloeren: binnen.vloeren.map((vloer): Vloer => ({ ...vloer, open: () => toegang() && (vloer.open?.() ?? true) })),
+    ver: (ik: Plaats) => verVan(pand, naarBinnen(ik)),
+    leeft: () => leeft,
+    /** Achter een dicht rolluik is niets te zien, en ook niemand meer aan het werk. */
+    zichtbaar: () => dichtSec < LUIK_SEC,
+    /** Laat de winkel vast een tijdje draaien; doe dit nadat de vloeren in de navigatie staan. */
+    begin() {
+      for (let sec = 0; open() && sec < VOORAF_SEC; sec += VOORAF_STAP) {
+        mensen.stap(VOORAF_STAP);
+        binnen.staat.tik(VOORAF_STAP);
+      }
+      begonnen = true;
+    },
+    ververs(sec: number, ik: Plaats, anderen: readonly Omstander[]) {
+      jijBinnen = isBinnen(naarBinnen(ik));
+      klantBinnen = mensen.plekken('klant').some((plek) => isBinnen(naarBinnen(plek)));
+      volgTijd(sec);
+      if (!volgAfstand(verVan(pand, naarBinnen(ik)))) return;
+      if (dichtSec < LUIK_SEC) mensen.stap(sec, anderen);
+      if (jijBinnen && !open()) laatUit(ik);
+      binnen.ververs(sec, ik, mensen.plekken());
+    },
+    opruimen: binnen.opruimen,
+  };
+}
+
+export type Zaak = ReturnType<typeof maakZaak>;

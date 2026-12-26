@@ -53,9 +53,8 @@ const KLEUR = `#include <color_fragment>
     kleur = vec3(0.058, 0.063, 0.072) * (1.0 + (toeval(vec2(floor(p.x / 0.25 + mod(rij, 2.0) * 0.5), rij)) - 0.5) * 0.7 * zicht);
     ruw = 0.55;
   } else if (soort < 3.5) {
-    kleur = vec3(0.265, 0.300, 0.330) * (1.0 - 0.35 * lijnen(p.x, 0.6, 0.03, pix.x));
-    ruw = 0.5;
-    metaal = 0.25;
+    kleur = vec3(0.112, 0.124, 0.138) * (1.0 - 0.3 * lijnen(p.x, 0.6, 0.03, pix.x));
+    ruw = 0.75;
   } else if (soort < 4.5) {
     vec2 maat = vec2(floor(mod(vStof.w, 10000.0) / 100.0) / 10.0, mod(vStof.w, 100.0));
     raam(p, maat, max(pix.x, pix.y), kleur, spiegel);

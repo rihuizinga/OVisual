@@ -119,3 +119,11 @@ export const PINAKELS = [
   { u: 34.1, v: PINAKEL_V, y: 13.2, hoog: 1.3, half: 0.17 }, { u: 39.5, v: PINAKEL_V, y: 13.2, hoog: 1.3, half: 0.17 },
   { u: 36.8, v: PINAKEL_V, y: 16.9, hoog: 1.5, half: 0.2 },
 ] as const;
+export const MEDAILLON = { u: 36.8, v: VOORSPRONG.v + 0.12, y: 15.55, straal: 0.5 } as const;
+
+/** Hoeken met blokken natuursteen, met de kant waar ze heen kijken en hoe hoog de muur is. */
+export const HOEKEN = ([
+  [0, 11.5, -1, 1, 8.1], [10, 11.5, 1, 1, 8.1], [0, 0, -1, -1, 8.1],
+  [29.6, 0, -1, -1, 11.5], [44, 0, 1, -1, 11.5], [44, 15, 1, 1, 11.5], [32.8, 15.6, -1, 1, 11.5], [40.8, 15.6, 1, 1, 11.5],
+  [62.7, 12.6, 1, 1, 5.5], [54.1, 12.6, -1, 1, 5.5], [62.7, 0, 1, -1, 5.5],
+] as const).map(([u, v, uitU, uitV, tot]) => ({ u, v, uitU, uitV, tot }));

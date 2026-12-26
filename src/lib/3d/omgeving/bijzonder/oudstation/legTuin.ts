@@ -39,15 +39,16 @@ function legPergola(bak: Bak, hoek: Punt) {
   });
 }
 
-/** Vierkante parasol met een punt, twee tafels en rieten stoelen eromheen. */
-function legParasol(bak: Bak, hoek: Punt, plek: Punt) {
+/** Vierkante parasol met een punt, twee tafels en rieten stoelen eromheen. Dicht hangt het doek smal om de paal. */
+function legParasol(bak: Bak, hoek: Punt, plek: Punt, dicht: boolean) {
   const [x, z] = [hoek[0] + plek[0], hoek[1] + plek[1]];
   const wijs = (langs: number, dwars: number, y: number) => op(langsGebouw([x, z], langs, dwars), y);
   legBalk(bak, [x, 0, z], [x, 2.9, z], [0.07, 0.07], 'grijs');
   const top: Plek = [x, 3, z];
+  const [half, rand] = dicht ? [0.17, 1.15] : [1.75, 2.45];
   for (const [a, b] of [[[-1, -1], [1, -1]], [[1, -1], [1, 1]], [[1, 1], [-1, 1]], [[-1, 1], [-1, -1]]] as const) {
-    const [van, naar] = [wijs(a[0] * 1.75, a[1] * 1.75, 2.45), wijs(b[0] * 1.75, b[1] * 1.75, 2.45)];
-    for (const kant of [1, -1]) legVierhoek(bak, [van, naar, top, top], 'doek', [0, kant, 0]);
+    const [van, naar] = [wijs(a[0] * half, a[1] * half, rand), wijs(b[0] * half, b[1] * half, rand)];
+    for (const kant of [1, -1]) legVierhoek(bak, [van, naar, top, top], 'doek', [(a[0] + b[0]) * kant, kant, (a[1] + b[1]) * kant]);
   }
   for (const [tx, tz] of tafels(hoek, plek)) {
     legBalk(bak, [tx, 0, tz], [tx, 0.72, tz], [0.08, 0.08], 'staal');
@@ -60,8 +61,8 @@ function legParasol(bak: Bak, hoek: Punt, plek: Punt) {
   }
 }
 
-/** Plantvakken, lichtkoepels, pergola en terras achter het oude station. */
-export function legTuin(bak: Bak, tuin: Tuin) {
+/** Plantvakken, lichtkoepels, pergola en terras achter het oude station. Van november tot en met februari zijn de parasols dicht. */
+export function legTuin(bak: Bak, tuin: Tuin, maand: number) {
   tuin.bedden.forEach((ringen, nummer) => {
     legVlak(bak, ringen, 'grond', TUINHOOGTE.grond);
     legRand(bak, tuin, nummer);
@@ -71,5 +72,5 @@ export function legTuin(bak: Bak, tuin: Tuin) {
     legZijkant(bak, koepel, 'staal', 0, TUINHOOGTE.koepel);
   }
   legPergola(bak, tuin.hoek);
-  for (const plek of PARASOLS) legParasol(bak, tuin.hoek, plek);
+  for (const plek of PARASOLS) legParasol(bak, tuin.hoek, plek, maand >= 10 || maand <= 1);
 }

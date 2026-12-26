@@ -38,14 +38,14 @@ interface Opzet {
 }
 
 /** Alles wat geen losse plant is, in één vorm. */
-function bouwVloer(delen: readonly Gronddeel[], plein: Plein, tuin: Tuin | null, hoek: Punt) {
+function bouwVloer(delen: readonly Gronddeel[], plein: Plein, tuin: Tuin | null, hoek: Punt, maand: number) {
   const bak: Bak = { plek: [], normaal: [], vlak: [] };
   const { kades, weg } = kiesKades(delen, hoek);
   const zoek = maakZoeker(delen.filter(({ ringen }) => ringen[0]));
   legPlein(bak, plein);
   kades.forEach((kade, nummer) => legKade(bak, kade, nummer, (plek) => zoek(plek)?.peil === 'water'));
   legBruggen(bak, hoek);
-  if (tuin) legTuin(bak, tuin);
+  if (tuin) legTuin(bak, tuin, maand);
   const dek = zoek([hoek[0] + BRUGMIDDEN[0], hoek[1] + BRUGMIDDEN[1]]);
   if (dek?.brug) weg.add(dek);
   return { vorm: maakVorm(bak), weg };
@@ -56,7 +56,7 @@ export function maakStationsplein({ delen, midden, cirkel, maand = new Date().ge
   const plein = kiesPlein(delen, midden);
   if (!plein) return null;
   const tuin = kiesTuin(delen, midden);
-  const { vorm, weg } = bouwVloer(delen, plein, tuin, naarHoek(midden));
+  const { vorm, weg } = bouwVloer(delen, plein, tuin, naarHoek(midden), maand);
   const vloer = new THREE.Mesh(vorm, maakPleinmateriaal(cirkel));
   vloer.receiveShadow = true;
   const plantstof = maakPlantmateriaal(cirkel);

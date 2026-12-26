@@ -1,5 +1,5 @@
 import { schrijf } from './letters';
-import { DAKRAMEN, DELEN, NAAM, NAMEN, PINAKELS } from './maten';
+import { DAKRAMEN, DELEN, HOEKEN, MEDAILLON, NAAM, NAMEN, PINAKELS } from './maten';
 import type { Lokaal, Tekenblad } from './teken';
 
 /** De naam van het restaurant in blauwe schrijfletters, aan de voorkant en aan de tuin. */
@@ -56,7 +56,31 @@ function tekenPinakels(blad: Tekenblad) {
   }
 }
 
+/** Blokken natuursteen op de hoeken, om en om lang en kort. */
+function tekenHoekblokken(blad: Tekenblad) {
+  for (const { u, v, uitU, uitV, tot } of HOEKEN) {
+    const [gu, gv] = [u + uitU * 0.04, v + uitV * 0.04];
+    for (let y = 0.8, i = 0; y + 0.45 < tot; y += 0.475, i++) {
+      const [langs, dwars] = i % 2 ? [0.62, 0.36] : [0.36, 0.62];
+      const [eu, ev] = [gu - uitU * langs, gv - uitV * dwars];
+      blad.vlak([[gu, gv, y], [eu, gv, y], [eu, gv, y + 0.44], [gu, gv, y + 0.44]], 'steen', [0, uitV, 0]);
+      blad.vlak([[gu, gv, y], [gu, ev, y], [gu, ev, y + 0.44], [gu, gv, y + 0.44]], 'steen', [uitU, 0, 0]);
+    }
+  }
+}
+
+/** Rond stenen schild boven in de topgevel, met een kleinere schijf erop. */
+function tekenMedaillon(blad: Tekenblad) {
+  const { u, v, y, straal } = MEDAILLON;
+  for (const [maat, voor, stof] of [[straal, 0, 'steen'], [straal * 0.68, 0.03, 'baksteen'], [straal * 0.4, 0.06, 'steen']] as const) {
+    const punt = (i: number): Lokaal => [u + Math.cos((i * Math.PI) / 6) * maat, v + voor, y + Math.sin((i * Math.PI) / 6) * maat];
+    for (let i = 0; i < 12; i++) blad.vlak([[u, v + voor, y], punt(i), punt(i + 1), [u, v + voor, y]], stof, [0, 1, 0]);
+  }
+}
+
 export function tekenVersiering(blad: Tekenblad) {
+  tekenHoekblokken(blad);
+  tekenMedaillon(blad);
   tekenNamen(blad);
   tekenDakramen(blad);
   tekenPinakels(blad);

@@ -83,8 +83,9 @@ BAG-pand 0503100000029905, in `src/lib/3d/omgeving/bijzonder/oudstation/`, met d
   spits van het torentje, de zuiltjes op de topgevel, de hoogte van de pergola, de planten en de meubels.
 - **Anders dan in het echt**: de tuin ligt 1,1 meter boven de straat aan de voorkant (AHN), bij ons nog gelijk. De naam van het
   restaurant staat er in eigen schrijfletters, niet in het echte logo. De twee trappen komen als de loopvloer
-  daar omhoog kan. Naar binnen kan niet; om de treden bij de ingang loop je heen.
-- **Gewicht**: het gebouw is 1.506 driehoeken in één tekenopdracht, 176 kB en zonder afbeeldingen. De tuin zit in de vorm van het plein;
+  daar omhoog kan. Het zink boven op de daken is donkerder dan in het echt,
+  zodat het van bovenaf bij de leien past. Van november tot en met februari zijn de parasols dicht. Naar binnen kan niet; om de treden bij de ingang loop je heen.
+- **Gewicht**: het gebouw is 2.306 driehoeken in één tekenopdracht, 270 kB en zonder afbeeldingen. De tuin zit in de vorm van het plein;
   de planten erin zijn 63.000 kleine driehoeken in één opdracht, 361 kB.
 
 ## Straten

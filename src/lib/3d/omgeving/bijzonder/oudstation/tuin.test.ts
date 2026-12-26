@@ -40,7 +40,7 @@ test('op een lichtkoepel groeit niets, en de tuin blijft licht', () => {
   expect(pollen.every(({ plek }) => !tuin.koepels.some((koepel) => ligtOp(plek, koepel)))).toBe(true);
   expect(pollen.length).toBeLessThan(5000);
   const bak: Bak = { plek: [], normaal: [], vlak: [] };
-  legTuin(bak, tuin);
+  legTuin(bak, tuin, 0);
   const aantal = maakVorm(bak).getAttribute('position').count / 3;
   expect(aantal).toBeLessThan(6000);
 });

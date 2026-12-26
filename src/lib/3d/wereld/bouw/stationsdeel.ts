@@ -99,7 +99,7 @@ function maakBeweging({ aarde, speler }: Doek, station: Stationsplaats, anker: T
 
 /** Een station met alles wat erin leeft: treinen, reizigers, winkels en poortjes. Het staat pas in beeld als `anker` in de scène hangt. */
 export function maakStationsdeel(
-  doek: Doek, station: Stationsplaats, gegevens: Stationsgegevens, opties: Deelopties, { bewaar }: Opruimlijst,
+  doek: Doek, station: Stationsplaats, gegevens: Stationsgegevens, opties: Deelopties, { bewaar, eerder }: Opruimlijst,
 ) {
   const { bijBericht } = opties;
   const { toneel, aarde, speler, kijker, geluid } = doek;
@@ -131,6 +131,15 @@ export function maakStationsdeel(
     station, anker, omgeving, omstanders, ligging, hemel, klank, piano, poortgang, reizigers, ...inrichting,
     volgKasten: maakKasten(kijker, () => [...wereld.hindernissen, ...inrichting.winkels.hindernissen()]),
     houdDeur: maakDeurhouder(wereld.openDeur, station.binnen),
+    /**
+     * Je bent met de trein weg: wat je niet meer ziet, kan het geheugen uit. De navigatie, het geluid, het poortje en wat je in je
+     * hand hebt blijven, want die gebruikt de rit nog. `opruimen` doet straks de rest. Mag elk beeld.
+     */
+    ontruim() {
+      eerder(wereld);
+      eerder(reizigers);
+      halte.ontruim();
+    },
     hier: hier({ dicht: (x, y, z) => (!halte.rit() && ruimte.dicht(x, y, z)) || halte.dicht(x, y, z) }),
   };
 }

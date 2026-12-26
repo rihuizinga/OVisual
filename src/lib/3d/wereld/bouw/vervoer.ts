@@ -22,12 +22,21 @@ export interface Rijdend extends Pick<Halte, 'groep' | 'opruimen' | Overal> {
 /** De treinen van dit station, en vanaf het vertrek de trein waarin jij verder rijdt. */
 export function maakVervoer(halte: Halte) {
   let rit: Rijdend | null = null;
+  let ontruimd = false;
   const nu = () => rit ?? halte;
+  function ontruim() {
+    if (!ontruimd) halte.opruimen();
+    ontruimd = true;
+  }
   return {
     ...halte,
     rit: () => rit,
     /** Je bent het station uit. */
     stapOver: (nieuw: Rijdend) => void (rit = nieuw),
+    /** Je bent weg: de andere treinen kunnen het geheugen uit. Niet tijdens `ververs`, want daarin vertrek je. */
+    ontruim,
+    /** Ben je weg, dan komen en gaan hier geen treinen meer. */
+    ververs: (...stap: Parameters<Halte['ververs']>) => (rit ? null : halte.ververs(...stap)),
     mensen: () => nu().mensen(),
     bedienbaar: () => nu().bedienbaar(),
     zitplekken: () => nu().zitplekken(),
@@ -38,7 +47,7 @@ export function maakVervoer(halte: Halte) {
     zetLampen: (sterkte: number) => nu().zetLampen(sterkte),
     opruimen() {
       rit?.opruimen();
-      halte.opruimen();
+      ontruim();
     },
   };
 }

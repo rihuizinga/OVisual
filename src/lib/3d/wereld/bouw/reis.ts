@@ -103,8 +103,10 @@ export function maakReis({ bron, bijBericht }: Pick<Luisteraars, 'bron' | 'bijBe
     },
     /** Elk beeld. Geeft het nieuwe station op het moment dat je er aankomt. */
     ververs(sec: number, nu: number): Wereldbouw | null {
-      vooruit?.ververs();
-      const rit = spel().bouw.halte.rit();
+      const { halte, ontruim } = spel().bouw;
+      const rit = halte.rit();
+      if (rit) ontruim();
+      vooruit?.ververs(rit !== null);
       const isEr = rit?.ververs(sec, nu, doek.speler.stand(), doek.toneel.camera.position, vooruit?.klaar() != null);
       return isEr ? komAan(nu) : null;
     },

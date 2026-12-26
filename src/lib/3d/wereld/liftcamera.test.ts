@@ -51,8 +51,8 @@ test('de hele rit blijft de camera in de cabine en zie je je eigen hoofd', () =>
   expect(speler.onderweg()).toBe(false);
   expect(beelden).toBeGreaterThan(100);
   expect(buiten).toBe(0);
-  // Het eerste kwart van een seconde kijk je nog van achter jezelf mee.
-  expect(mist.filter((sec) => sec > 0.25)).toEqual([]);
+  // Alleen heel even: als je instapt, en als de camera vlak langs je naar een andere hoek schuift.
+  expect(mist.length * STAP_S).toBeLessThan(0.3);
   expect(sprong).toBeLessThan(0.35);
 });
 

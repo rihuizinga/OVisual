@@ -1,6 +1,11 @@
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
+
+/** In een git-worktree staan de pakketten in de hoofdmap. */
+const pakketten = join(dirname(createRequire(import.meta.url).resolve('vite/package.json')), '..');
 
 export default defineConfig({
   base: process.env.BASISPAD ?? '/',
@@ -9,7 +14,10 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   server: {
-    proxy: { '/api': 'http://localhost:3001' },
+    port: Number(process.env.WEB_PORT ?? 5173),
+    proxy: { '/api': `http://localhost:${process.env.PORT ?? 3001}` },
+    fs: { allow: ['.', pakketten] },
+    watch: { ignored: ['**/.claude/**', '**/.huiskamer/**'] },
   },
-  test: { environment: 'jsdom' },
+  test: { environment: 'jsdom', exclude: ['node_modules/**', '.claude/**'] },
 });

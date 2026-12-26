@@ -54,6 +54,9 @@ export function maakToneel(canvas: HTMLCanvasElement, { bijBeeld, beweegt }: Bew
     if (bediening.enabled) camera.lookAt(bediening.target);
   }
 
+  // Voor metingen en tests; zit niet in de app die online staat.
+  if (import.meta.env.DEV) Object.assign(window, { toneel: { renderer, scene, camera } });
+
   return {
     scene,
     camera,

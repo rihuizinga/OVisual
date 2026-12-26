@@ -13,7 +13,7 @@ const geenServer = {
 };
 
 export default tseslint.config(
-  { ignores: ['dist', 'coverage'] },
+  { ignores: ['dist', 'coverage', '.claude', '.huiskamer'] },
   js.configs.recommended,
   tseslint.configs.recommended,
   {

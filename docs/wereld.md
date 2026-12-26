@@ -1,0 +1,52 @@
+# De wereld van OVisual
+
+Eén doorlopende wereld: vliegen, landen, lopen, instappen en meereizen zonder knoppen ertussen. Je ziet altijd je eigen personage.
+De gedeelde types staan in `src/lib/3d/wereld/typen.ts`. Wijzig die alleen in overleg met de hoofdarchitect.
+
+## Afspraken
+
+- **Plek**: meters rond het station. x oost, y omhoog, z zuid. Straat is y = 0. Hoek 0 is noord, rechtsom.
+- **Verdiepingen**: 6 meter per niveau. Bestaande stationsbouwers werken lokaal met het perron op `PERRON_Y`; hun groep staat op een
+  `basis`-hoogte. In Delft liggen de perrons onder de grond, dus is de basis daar negatief. Navigatie rekent altijd in wereldhoogte.
+- **Lopen**: alleen op een `Vloer`. Sporen zijn geen vloer. De speler en alle reizigers gebruiken dezelfde `Navigatie`.
+  Is er geen route bekend, dan is het antwoord `null` en zegt de app dat.
+- **Trein**: heeft vloeren in zijn gangpad en een vloer van soort `deur` per deuropening, die alleen open is als de trein stilstaat en
+  de deuren open zijn. Een rijdende trein is een eigen groep; wie erin zit, beweegt mee.
+- **Overgangen**: hoogte en plek van het personage bepalen wat je ziet. Geen standen die je zelf kiest.
+- **Echt en nagemaakt**: plekken van sporen, perrons, treinen en gebouwen komen uit bronnen. Inrichting en mensen zijn nagemaakt;
+  dat staat achter het vraagteken en nergens beweren we iets anders.
+
+## Wie bezit wat
+
+| Rol | Mappen |
+| --- | --- |
+| Hoofdarchitect en wereld | `src/features/wereld`, `src/lib/3d/wereld`, `src/app`, `src/lib/3d/{omgeving,licht}`, documentatie |
+| Navigatie | `src/lib/3d/navigatie`, `server/{osm,pdok}`, `Plattegrond.paden` in `types.ts` |
+| Personage | `src/lib/3d/personage`, `src/features/personage` |
+| Trein | `src/lib/3d/trein`, `src/lib/3d/spoor` |
+| Station | `src/lib/3d/station`, `src/lib/3d/borden` |
+| Reizigers | `src/lib/3d/mensen` |
+| Gesprekken | `src/lib/gesprek`, `src/gesprekken` |
+| Geluid | `src/lib/3d/geluid` |
+| Huiskamer | `scripts/kamer` |
+
+Moet je buiten je eigen map iets veranderen, meld het dan in je verslag in plaats van het te doen.
+
+## Werkwijze voor elke agent
+
+1. Werk in je eigen worktree en branch. Zet kleine, werkende stappen in commits.
+2. Regels uit `CLAUDE.md` gelden: Nederlands in code, bestanden tot 300 regels, functies tot 60, regels tot 140 tekens, hoogstens 15 bestanden per map.
+3. Bekijk je werk echt: maak `src/proef/<naam>.ts` met `export function toon(canvas)` en open `/proef.html?stuk=<naam>`.
+   Kies eigen poorten met `WEB_PORT` en `PORT`. Beoordeel schermfoto's streng voordat je zegt dat het klaar is.
+4. Sluit af met `npm run check`. Meld eerlijk wat werkt, wat half is en wat je niet hebt getest.
+
+## Nulmeting (26 december 2026, Delft, zonder grafische kaart)
+
+| Beeld | Tekenopdrachten | Driehoeken | Vormen | Texturen |
+| --- | --- | --- | --- | --- |
+| Trein | 88 | 139.000 | 89 | 31 |
+| Binnen | 75 | 139.000 | 89 | 31 |
+| Station van boven | 20 | 285.000 | 118 | 36 |
+
+Streef naar minder dan 250 tekenopdrachten en 600.000 driehoeken in het drukste beeld. Milliseconden meten we op een echte telefoon;
+een computer zonder grafische kaart zegt daar niets over.

@@ -1,0 +1,85 @@
+import type * as THREE from 'three';
+import type { Punt } from '../spoor/spoorpad';
+
+/**
+ * Gedeelde afspraken van de wereld; uitleg in `docs/wereld.md`.
+ * Meters rond het station: x oost, y omhoog (0 is de straat), z zuid. Hoek 0 kijkt naar het noorden, rechtsom.
+ */
+export interface Plaats {
+  x: number;
+  y: number;
+  z: number;
+}
+
+export interface Stand extends Plaats {
+  hoek: number;
+}
+
+export type Vloersoort = 'straat' | 'hal' | 'perron' | 'gang' | 'trap' | 'roltrap' | 'lift' | 'deur' | 'trein';
+
+/** Vlak waarop je kunt lopen. Alles wat geen vloer is, is verboden: zo komt niemand op het spoor. */
+export interface Vloer {
+  id: string;
+  soort: Vloersoort;
+  vlak: readonly Punt[];
+  gaten?: readonly (readonly Punt[])[];
+  /** Hoogte van de vloer op deze plek; een trap loopt schuin. */
+  hoogte: (x: number, z: number) => number;
+  /** Bij een deur: alleen beloopbaar als dit waar is. Zonder functie altijd. */
+  open?: () => boolean;
+  /** Meters per seconde die je op een roltrap vanzelf meegaat. */
+  stroom?: Punt;
+}
+
+/** Iets wat in de weg staat, zoals een bank of een poortje. */
+export interface Hindernis {
+  vlak: readonly Punt[];
+  van: number;
+  tot: number;
+}
+
+export interface Loopwensen {
+  /** Liften in plaats van trappen en roltrappen. */
+  zonderTrappen?: boolean;
+}
+
+export interface Navigatie {
+  /** Voegt een deel van de wereld toe, zoals een binnenkomende trein. Geeft terug hoe je het weghaalt. */
+  voegToe: (deel: { vloeren: readonly Vloer[]; hindernissen?: readonly Hindernis[] }) => () => void;
+  /** De vloer onder deze plek, binnen een stap hoogteverschil. */
+  vloerBij: (plek: Plaats) => Vloer | null;
+  /** Verplaatst iemand; schuift langs randen en obstakels en volgt de hoogte van de vloer. */
+  stap: (van: Plaats, dx: number, dz: number, straal?: number) => Plaats;
+  /** Veilige weg over vloeren, of null als die niet bekend is. Verzin nooit een route. */
+  route: (van: Plaats, naar: Plaats, wensen?: Loopwensen) => Plaats[] | null;
+}
+
+export type Gebaar =
+  | 'staan' | 'lopen' | 'rennen' | 'vliegen' | 'zitten' | 'praten' | 'luisteren' | 'zwaaien'
+  | 'telefoon' | 'koffie' | 'kijken' | 'wachten';
+
+export type Gezicht = 'neutraal' | 'blij' | 'verbaasd' | 'boos' | 'verdrietig';
+
+/** Hoe iemand er nu bij staat; het personage maakt er zelf een vloeiende beweging van. */
+export interface Houding extends Stand {
+  gebaar: Gebaar;
+  /** Echte snelheid in meters per seconde: zo blijven voeten staan waar ze staan. */
+  snelheid: number;
+  gezicht?: Gezicht;
+  /** Waar iemand naar kijkt, ten opzichte van het lijf, in radialen. */
+  blik?: number;
+}
+
+/** Iets dat bij de wereld hoort en meedraait. */
+export interface Werelddeel {
+  groep: THREE.Object3D;
+  /** `ik` is waar de speler staat, voor detail dichtbij en rust veraf. */
+  ververs?: (sec: number, ik: Plaats) => void;
+  beweegt?: () => boolean;
+  opruimen: () => void;
+}
+
+/** Zitplaats, bank of stoel. */
+export interface Zitplek extends Stand {
+  id: string;
+}

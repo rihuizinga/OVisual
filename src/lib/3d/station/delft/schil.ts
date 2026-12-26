@@ -7,6 +7,7 @@ import { licht } from '../onderdelen/verven';
 import { legGeleidelijn } from '../onderdelen/geleiding';
 import { balustrade } from '../onderdelen/hek';
 import { POORTVLOEREN } from './doorgangen';
+import { DRAAIGATEN } from './ingang/draaideur/maten';
 import { HAL, HAL_Y, liftgat, NOORD_U, PLAFOND_Y, SCHACHT_V, TUSSEN_Y, TUSSENVLOER, VIDE, VLOERDIK_Y, ZUID_U } from './plan';
 
 const RAND: Verf = { kleur: '#e6e7e4', ruw: 0.5 };
@@ -77,7 +78,8 @@ function vloerrand(plaats: Bouwplaats, omtrek: readonly Punt[], boven: number, o
 function halvloer(plaats: Bouwplaats, panden: readonly Punt[][]) {
   plaats.vlak('hal').vlak(HAL, HAL_Y + 0.025, [VIDE]);
   vloerrand(plaats, VIDE, HAL_Y + 0.02, VLOERDIK_Y);
-  plaats.vloer({ id: 'hal', soort: 'hal', laag: 'steen', vlak: HAL, gaten: [VIDE, ...POORTVLOEREN, ...panden], hoogte: () => HAL_Y });
+  const gaten = [VIDE, ...POORTVLOEREN, ...DRAAIGATEN, ...panden];
+  plaats.vloer({ id: 'hal', soort: 'hal', laag: 'steen', vlak: HAL, gaten, hoogte: () => HAL_Y });
 }
 
 function tussenvloer(plaats: Bouwplaats) {

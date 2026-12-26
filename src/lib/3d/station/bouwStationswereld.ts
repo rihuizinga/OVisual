@@ -12,6 +12,7 @@ import { maakStationsmaterialen } from './basis/materialen';
 import type { Stelsel } from './basis/stelsel';
 import { bouwDelft } from './delft/bouwDelft';
 import { kiesIdentiteit } from './identiteit';
+import type { Deurwerk } from './bewegend/deuren';
 import type { Stationswinkel, UitgewerktStation } from './typen';
 import { maakZicht, type Lagen, type Zicht } from './zicht/maakZicht';
 
@@ -42,6 +43,9 @@ function zetOpPlek({ boven, onder, gelaagd }: Lagen, { draai, oorsprong: [x, z] 
   groep.position.set(x, 0, z);
   return groep;
 }
+
+/** Zo weten de deuren wie eraan komt, behalve de speler: die volgen ze zelf. */
+const voorMensen = ({ open, zetMensen }: Deurwerk) => ({ openDeur: open, zetMensen });
 
 /**
  * Bouwt een heel station als onderdeel van de wereld: straat, hal en perrons in één doorlopende ruimte.
@@ -99,7 +103,7 @@ export function* werkStationswereld(
     },
     ...inWereld(stelsel, { gaten, vervangt, sporen }),
     basis: deel.y - PERRON_Y,
-    openDeur: deurwerk.open,
+    ...voorMensen(deurwerk),
     zetVertrekken: schermen.zetVertrekken,
     zetLampen(sterkte) {
       materialen.licht.hal.value = 0.42 + 0.3 * sterkte;

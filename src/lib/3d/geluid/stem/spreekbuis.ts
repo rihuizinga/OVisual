@@ -39,7 +39,7 @@ export function maakSpreekbuis({ motor, stemmen, zone, babbel }: Omgeving) {
       let breekAf: (() => void) | null = null;
       void stemmen.pakUit(kaart.ctx, gesprek, bank, tekst).then((buffer) => {
         if (gestopt) return;
-        if (buffer) breekAf = kaart.spreek({ buffer, tempo, plek, zone: zone() });
+        if (buffer) breekAf = kaart.spreek({ buffer, tempo, plek, zone: zone(), roept: wie.roept });
         else babbel(tekst, wie, plek);
       });
       return {

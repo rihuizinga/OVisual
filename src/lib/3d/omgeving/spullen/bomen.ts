@@ -43,7 +43,7 @@ function maakMateriaal(maand: number): THREE.MeshStandardMaterial {
 }
 
 /** Een straatboom krijgt weinig grond en blijft kleiner dan een boom in het gras. */
-const hoogteVan = (boom: Ding) => (boom.hard ? 7 + loot(boom, 1) * 3 : 8.5 + loot(boom, 1) * 5.5);
+const hoogteVan = (boom: Ding) => (boom.jong ? 4.6 + loot(boom, 1) * 1.6 : boom.hard ? 7 + loot(boom, 1) * 3 : 8.5 + loot(boom, 1) * 5.5);
 
 /** Alle bomen in drie tekenopdrachten: vol, eenvoudig en plat. */
 export function maakBomen(bomen: readonly Ding[], maand: number) {

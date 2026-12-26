@@ -78,6 +78,7 @@ function maakBeurt({ wolkjes, meld }: Pick<Gespreksopzet, 'wolkjes' | 'meld'>, b
       Object.assign(nu, { stand, praat: stand.bellen.reduce((som, tekst) => som + leestijd(tekst), 0) });
       Object.assign(nu.r.aandacht!, { gebaar: stand.gebaar, gezicht: stand.gezicht });
       bewaar(stand);
+      wolkjes.klink(nu.r, stand.bellen.join(' '));
       meld(toonStand(stand, nu.r));
     },
     /** De ander zegt nog iets boven zijn hoofd, en dan gaat ieder zijn eigen weg. */

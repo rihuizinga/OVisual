@@ -91,6 +91,16 @@ export const ZACHT = `
       + (vec2(brok, korrel(p + 29.0, 0.035, pix)) - 0.5) * 0.35;
     return v;
   }
+  /** Donker grachtwater met kleine rimpels; de lucht erin komt van de spiegeling. */
+  Vloer water(vec2 p, vec2 pix) {
+    Vloer v = Vloer(vec3(0.020, 0.027, 0.020), vec2(0.0), 0.07, 0.0, 0.0);
+    float a = korrel(p * vec2(1.0, 1.7), 0.9, pix), b = korrel(p * vec2(1.6, 1.0) + 31.0, 0.35, pix), c = korrel(p + 57.0, 0.13, pix);
+    v.helling = (vec2(a, b) - 0.5) * 0.07 + (vec2(b, c) - 0.5) * 0.05;
+    v.kleur *= 0.8 + 0.4 * korrel(p, 5.0, pix);
+    // Ver weg zie je de rimpels niet meer, wel dat ze de spiegeling vager maken.
+    v.ruw += 0.12 * (1.0 - zicht(0.35, pix));
+    return v;
+  }
   Vloer hout(vec2 p, vec2 pix) {
     const vec2 PLANK = vec2(2.4, 0.145);
     float rij = floor(p.y / PLANK.y);
@@ -102,6 +112,18 @@ export const ZACHT = `
     v.voeg = voegen(s - cel * PLANK, PLANK, 0.002, pix, v.helling);
     v.kleur *= 1.0 - 0.8 * v.voeg;
     v.diep = v.voeg;
+    return v;
+  }
+  /** Rooster van 40 bij 30 centimeter waar regenwater in loopt, midden op nul. */
+  Vloer kolk(vec2 p, vec2 pix) {
+    Vloer v = Vloer(vec3(0.085, 0.080, 0.074), vec2(0.0), 0.55, 0.0, 0.0);
+    v.kleur *= 0.75 + 0.5 * korrel(p, 0.012, pix);
+    vec2 q = vec2(mod(p.x + 0.0225, 0.045) - 0.0225, p.y), w = max(pix, vec2(1e-4));
+    float gat = lijn(vec2(q.x), 0.011, pix).x * clamp((0.105 - abs(p.y)) / w.y + 0.5, 0.0, 1.0);
+    gat *= clamp((0.158 - abs(p.x)) / w.x + 0.5, 0.0, 1.0);
+    v.kleur = mix(v.kleur, vec3(0.006), gat);
+    v.ruw = mix(v.ruw, 1.0, gat);
+    v.diep = gat;
     return v;
   }
   /** Rond gietijzeren deksel van 60 centimeter, midden op nul, in een betonnen rand. */

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Plaats } from '../../wereld/typen';
+import type { Plaats, Stand } from '../../wereld/typen';
 import type { Grepen } from '../vorm/bouwFiets';
 
 /** Eenvoudig oefenpopje voor de proefbank. In de app zet het echte personage zijn handen en voeten op `grepen()`. */
@@ -80,5 +80,16 @@ export function maakPop() {
         arm.hand.position.copy(hand);
       });
     },
+  };
+}
+
+/** Grepen voor wie staat of loopt; met een fiets aan de hand liggen de handen op het stuur. */
+export function staandeGrepen({ x, y, z, hoek }: Stand, stuur: readonly [Plaats, Plaats] | null): Grepen {
+  const naast = (rechts: number, hoog: number, vooruit: number): Plaats => ({
+    x: x + Math.cos(hoek) * rechts + Math.sin(hoek) * vooruit, y: y + hoog, z: z + Math.sin(hoek) * rechts - Math.cos(hoek) * vooruit,
+  });
+  return {
+    handen: stuur ?? [naast(-0.27, 0.82, 0.05), naast(0.27, 0.82, 0.05)], voeten: [naast(-0.1, 0, 0.05), naast(0.1, 0, 0.02)],
+    zadel: naast(0, 0.86, 0), hoek, helling: 0, stijging: 0,
   };
 }

@@ -4,7 +4,7 @@ import { isDeelbaar, leesVerslag } from '../bron/verslagen.ts';
 import { maakDeelbaar } from '../deelbaar.ts';
 import { schoneTekst, vindGevoelig } from '../bron/schoon.ts';
 import { taakUitVerslag } from '../logica/elders.ts';
-import { heeftHulpNodig, werkstanden } from '../logica/status.ts';
+import { vraagtEigenaar, werkstanden } from '../logica/status.ts';
 import { vertelling } from '../scherm/vertelling.ts';
 import type { Stand, Taak, Verslag } from '../typen.ts';
 import { maakProefproject, minuten, TREIN } from './proefproject.ts';
@@ -30,28 +30,40 @@ test('lege velden blijven weg en geen probleem wordt gewoon gezegd', () => {
   const tekst = lees(stand(zeg({})));
   expect(tekst).toContain('Op dit moment loop ik nergens tegenaan.');
   expect(tekst).toContain('5 min geleden');
-  expect(tekst).not.toMatch(/Wat is gelukt|Wat ik nodig heb|verouderd/);
+  expect(tekst).not.toMatch(/Wat is gelukt|Wil graag|Vraag aan jou|verouderd/);
 });
 
 test('terugkijken toont het verslag van toen, en oude verslagen staan onder Eerder', () => {
-  const s = stand(zeg({ tijd: minuten(50), doe: 'Eerst dit.', lastig: 'De deur klemt.', nodig: 'Een foto.' }), zeg({ doe: 'Nu dat.' }));
+  const s = stand(zeg({ tijd: minuten(50), doe: 'Eerst dit.', nodig: 'Een foto.', voor: 'eigenaar' }), zeg({ doe: 'Nu dat.' }));
   expect(lees(s)).toMatch(/Nu dat\.[\s\S]*Eerder \(1\)[\s\S]*Eerst dit\./);
   expect(lees(s, Date.now() - 10 * 60_000)).not.toContain('Nu dat.');
   expect(lees(s, Date.now() - 10 * 60_000)).toContain('Dit kan verouderd zijn');
-  expect(heeftHulpNodig(s, 'Geluid', Date.now())).toBe(false);
-  expect(heeftHulpNodig(s, 'Geluid', Date.now() - 10 * 60_000)).toBe(true);
+  expect(vraagtEigenaar(s, 'Geluid', Date.now())).toBe(false);
+  expect(vraagtEigenaar(s, 'Geluid', Date.now() - 10 * 60_000)).toBe(true);
 });
 
-test('het uitroepteken komt alleen bij wie echt vastzit', () => {
-  const aandacht = (delen: object) => heeftHulpNodig({ ...stand(), ...delen } as Stand, 'Geluid', Date.now());
-  expect(aandacht({ verslagen: [zeg({ lastig: 'Het is veel werk.' })] })).toBe(false);
-  expect(aandacht({ verslagen: [zeg({ lastig: 'De deur klemt.', nodig: 'Een foto.' })] })).toBe(true);
+test('alleen een vraag aan de eigenaar vraagt aandacht; een wens is gewoon te lezen', () => {
+  const aandacht = (delen: object) => vraagtEigenaar({ ...stand(), ...delen } as Stand, 'Geluid', Date.now());
+  const wens = { lastig: 'De deur klemt.', nodig: 'Een foto.' };
+  expect(aandacht({ verslagen: [zeg({ lastig: 'Het is veel werk.', voor: 'eigenaar' })] })).toBe(false);
+  expect(aandacht({ verslagen: [zeg(wens)] })).toBe(false);
+  expect(aandacht({ verslagen: [zeg({ ...wens, voor: 'eigenaar' })] })).toBe(true);
+  expect(lees(stand(zeg(wens)))).toMatch(/Wil graag<\/h3><p>Een foto/);
+  expect(lees(stand(zeg({ ...wens, voor: 'eigenaar' })))).toMatch(/Vraag aan jou<\/h3><p>Een foto/);
+  const regel = (voor: unknown) =>
+    leesVerslag('Geluid', JSON.stringify({ tijd: minuten(1), nodig: 'Een foto.', voor }), Date.now())?.voor;
+  expect([regel('eigenaar'), regel('collega'), regel(undefined), regel('<b>')]).toEqual(['eigenaar', undefined, undefined, undefined]);
   const toets = (status: string, min: number) => ({ agent: 't', soort: 'toets', status, tijd: minuten(min), bestanden: [] });
-  const bord = (...gebeurtenissen: object[]) =>
-    werkstanden({ ...stand(), taken: [WERK.taak], gebeurtenissen } as unknown as Stand, Date.now(), true)[0]!.bord;
-  expect(bord(toets('fout', 9))).toBe('In reparatie');
-  expect(bord(toets('fout', 9), toets('loopt', 1))).toBe('In reparatie');
-  expect(bord(toets('fout', 9), toets('gelukt', 2))).toBe('Aan het werk');
+  const verder = { agent: 't', soort: 'schrijft', status: 'gelukt', tijd: minuten(0.5), bestanden: [] };
+  const bord = (...toetsen: object[]) => {
+    const kamer = { ...stand(), taken: [WERK.taak], gebeurtenissen: [...toetsen, verder] } as unknown as Stand;
+    const { zin, bord: status } = werkstanden(kamer, Date.now(), true)[0]!;
+    expect(status).toBe('Aan het werk');
+    return zin;
+  };
+  expect(bord(toets('fout', 9))).toBe('Herstelt een fout');
+  expect(bord(toets('fout', 9), toets('loopt', 1))).toBe('Herstelt een fout');
+  expect(bord(toets('fout', 9), toets('gelukt', 2))).toBe('Schrijft code');
 });
 
 test('een keurmeester laat de laatste uitslag zien, ook als die nu iets anders doet', () => {
@@ -88,13 +100,13 @@ test('wie op een eigen computer werkt, staat nooit stil omdat hier geen logboek 
   const gebeurtenissen = [{ agent: 't', soort: 'klaar', status: 'gelukt', tijd: minuten(29), bestanden: [] }];
   const kijk = (...verslagen: Verslag[]) =>
     werkstanden({ ...stand(...verslagen), taken: [taak], gebeurtenissen } as unknown as Stand, Date.now(), true)[0];
-  expect(kijk()).toMatchObject({ bord: 'Wacht op controle' });
-  expect(kijk(zeg({ rol: 'Weer', tijd: minuten(25) }))).toMatchObject({
-    bord: 'Op eigen computer',
-    houding: 'typt',
-    laatst: minuten(25),
+  expect(kijk()).toMatchObject({ bord: 'Klaar' });
+  const tijd = minuten(25);
+  expect(kijk(zeg({ rol: 'Weer', tijd }))).toMatchObject({ bord: 'Op eigen computer', houding: 'typt', laatst: tijd });
+  expect(kijk(zeg({ rol: 'Weer', lastig: 'Vast.', nodig: 'Hulp.', voor: 'eigenaar' }))).toMatchObject({
+    bord: 'Vraag aan jou',
+    elders: true,
   });
-  expect(kijk(zeg({ rol: 'Weer', lastig: 'Vast.', nodig: 'Hulp.' }))).toMatchObject({ bord: 'Heeft hulp nodig', elders: true });
   const nieuw = taakUitVerslag('Weer', [zeg({ rol: 'Weer', tijd: minuten(9) })]);
   const zonderLog = { ...stand(zeg({ rol: 'Weer', tijd: minuten(9) })), taken: [nieuw] } as Stand;
   expect(werkstanden(zonderLog, Date.now(), true)[0]).toMatchObject({ rol: 'Weer', bord: 'Op eigen computer' });

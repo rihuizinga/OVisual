@@ -145,6 +145,8 @@ export interface Verslag {
   lastig: string;
   nodig: string;
   straks: string;
+  /** Voor wie `nodig` bedoeld is. Ontbreekt het, dan is het een wens aan een collega. */
+  voor?: 'eigenaar' | 'collega';
 }
 
 /** Het lijstje dat een agent zelf bijhoudt, op volgorde van de agent. */

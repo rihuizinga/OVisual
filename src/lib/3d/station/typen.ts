@@ -106,9 +106,9 @@ export interface Stationswereld {
   perrons: Stationsperron[];
   winkels: Stationswinkel[];
   /** Alles wat je kunt aanraken: automaten, paaltjes, liftknoppen, kluisje en watertap. */
-  bedienbaar: Bedienbaar[];
+  bedienbaar?: Bedienbaar[];
   /** Prullenbakken; meld ze bij de afvalboekhouding aan met `zetBak`. */
-  bakken: Bak[];
+  bakken?: Bak[];
   /** Openingen in de straat; de grond moet daar ook open zijn. */
   gaten: Punt[][];
   /** Gebouwen op de kaart die dit station zelf tekent; laat de versie van het Kadaster hier weg. */
@@ -127,3 +127,6 @@ export interface Stationswereld {
   beweegt: () => boolean;
   opruimen: () => void;
 }
+
+/** Een station dat we zelf hebben uitgewerkt, met dingen om te gebruiken; het gewone station heeft die niet. */
+export type UitgewerktStation = Stationswereld & Required<Pick<Stationswereld, 'bedienbaar' | 'bakken'>>;

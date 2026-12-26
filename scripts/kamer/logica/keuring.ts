@@ -111,7 +111,13 @@ const vers = vorm(
       adviezen: rij(tekst(), 500),
       laatjes: rij(vorm({ naam: tekst(60), volste: getal, boeken: rij(boek, 2000) }, { meer: getal }), 80),
     },
-    verslagen: rij(vorm({ rol: tekst(60), tijd, doe: vertelt, gelukt: vertelt, lastig: vertelt, nodig: vertelt, straks: vertelt }), 500),
+    verslagen: rij(
+      vorm(
+        { rol: tekst(60), tijd, doe: vertelt, gelukt: vertelt, lastig: vertelt, nodig: vertelt, straks: vertelt },
+        { voor: een({ eigenaar: 1, collega: 1 }) },
+      ),
+      500,
+    ),
     commits: rij(vorm({ hash: kenmerk, tijd, onderwerp: tekst() }), 2000),
     controle: leegOf(vorm({ tijd, versie: kenmerk, typefouten: leegOf(getal), lintfouten: leegOf(getal), toetsen: leegOf(uitslag) })),
     ...{ geschiedenis: rij(meting, 500), gebeurtenissen: rij(gebeurtenis, 1000) },

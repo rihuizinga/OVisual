@@ -116,15 +116,18 @@ const DELFT: Record<string, [readonly [number, number, number], readonly [number
   ],
 };
 
-export function standenVoor(kaart: Plattegrond): Record<string, Stand> {
+/** `eigen` is een stand in stationsmaten: dwars, hoogte en langs het spoor, eerst waar je staat en dan waar je naar kijkt. */
+export function standenVoor(kaart: Plattegrond, eigen?: string | null): Record<string, Stand> {
   const plan = meetSporen(kaart);
   if (plan) {
     const naar = ([v, y, u]: readonly [number, number, number]) => {
       const [x, z] = plan.stelsel.naarWereld(v, u);
       return [x, y, z];
     };
+    const [v = 0, y = 0, u = 0, w = 0, h = 0, s = 0] = eigen?.split(',').map(Number) ?? [];
+    const standen: typeof DELFT = { ...DELFT, ...(eigen && { eigen: [[v, y, u], [w, h, s]] as const }) };
     return Object.fromEntries(
-      Object.entries(DELFT).map(([naam, [van, op, hoek]]) => [naam, { van: naar(van), naar: naar(op), ...(hoek && { hoek }) }]),
+      Object.entries(standen).map(([naam, [van, op, hoek]]) => [naam, { van: naar(van), naar: naar(op), ...(hoek && { hoek }) }]),
     );
   }
   return {};

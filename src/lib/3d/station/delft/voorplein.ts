@@ -41,7 +41,12 @@ export function bouwVoorplein(plaats: Bouwplaats) {
     const [a, b] = [PLEIN[i - 1]!, PLEIN[i]!];
     plaats.lak(balkTussen(a, b));
   }
-  for (const u of [-9.2, -1.4, 7.6]) plaats.plaats('plantenbak', 25.6, 0, u + 0.6, 90);
+  for (const [bak, u] of [
+    ['grasbak', -8.6],
+    ['plantenbak', -0.8],
+    ['varenbak', 8.2],
+  ] as const)
+    plaats.plaats(bak, 25.6, 0, u, 90);
   for (const v of [-4.5, 1, 6.5]) plaats.plaats('fietsenrek', v, 0, 17.6, 180);
   for (const v of [-10, 10.8]) plaats.plaats('lantaarn', v, 0, 20.4, 180);
   for (const u of [-13.5, 0.2, 11.5]) plaats.plaats('lantaarn', 27.4, 0, u, 90);

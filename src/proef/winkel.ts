@@ -53,7 +53,9 @@ function maakZaak(ik: { x: number; y: number; z: number }) {
     bijMelding: (tekst) => berichten.push(tekst),
   });
   const opeten = maakOpeten({ tas, afval, wie: IK, plek: () => ik });
-  const winkel = plaatsWinkel(gebouwd, { x: 0, y: 0, z: 0, hoek: 0 }, 'proef', { afval, naWeggooien: opeten.neemAfval });
+  const winkel = plaatsWinkel(gebouwd, { x: 0, y: 0, z: 0, hoek: 0 }, 'proef', {
+    afval, naWeggooien: opeten.neemAfval, suikeren: opeten.suikeren,
+  });
   const navigatie = maakNavigatie();
   navigatie.voegToe({ vloeren: [...winkel.vloeren, HAL], hindernissen: winkel.hindernissen });
   const aantal = Number(vraag.get('klanten') ?? 0);
@@ -70,15 +72,17 @@ type Zaak = ReturnType<typeof maakZaak>;
 function maakHanden({ winkel, opeten }: Zaak) {
   const [groep, los] = [new THREE.Group(), maakHandproducten()];
   groep.position.set(0.16, -0.27, -0.55);
-  let vast = '';
+  let vast: string | null = null;
   return {
     groep,
     ververs() {
       const mijn = opeten.vast();
       const lijst: [string, number][] = winkel.staat.dingen(IK).map(({ product }) => [product, 1]);
       if (mijn && 'product' in mijn) lijst.push([mijn.product, mijn.deel]);
-      if (vast === (vast = lijst.join())) return;
+      const afval = mijn && 'afval' in mijn ? mijn.afval : null;
+      if (vast === (vast = `${afval} ${lijst.join()}`)) return;
       groep.clear();
+      if (afval) groep.add(los.maakAfval(afval));
       lijst.forEach(([id, deel], i) => groep.add(los.maak(id, deel).translateX((i - (lijst.length - 1) / 2) * 0.22)));
     },
   };

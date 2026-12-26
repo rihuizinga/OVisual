@@ -17,7 +17,6 @@ function bouwKrat(b: Bouwsel, [, hoog, vooruit]: Fietspunt, [breed, hoogte, lang
       b.doos([0, h, vooruit + (kant * lang) / 2], [breed, hoogLat, dik], stof);
     }
   }
-  if (fijn === 0) return;
   for (const kant of [-1, 1]) for (const eind of [-1, 1]) {
     b.doos([(kant * breed) / 2, hoog + hoogte / 2, vooruit + (eind * lang) / 2], [dik * 2, hoogte, dik * 2], stof);
   }
@@ -42,7 +41,6 @@ function bouwKinderzitje(b: Bouwsel, soort: Fietssoort, fijn: Fijnheid) {
   const achter = v - 0.2;
   b.doos([0, zit - 0.05, v - 0.02], [0.05, 0.08, 0.2], 'zwart');
   b.doos([0, zit, v - 0.03], [0.28, 0.04, 0.27], 'kunststof');
-  if (fijn === 0) return b.doos([0, zit + 0.23, achter], [0.29, 0.46, 0.035], 'kunststof', 0.16);
   b.vorm(kuip(0.32, 0.27, 0.17, fijn).translate(0, zit - 0.015, -achter), 'kunststof');
   b.vorm(kuip(0.3, 0.11, 0.33, fijn).rotateX(0.16).translate(0, zit + 0.13, -achter - 0.012), 'kunststof');
   b.vorm(kuip(0.27, 0.15, 0.13, fijn).rotateX(0.16).translate(0, zit + 0.43, -achter + 0.036), 'kunststof');
@@ -55,7 +53,7 @@ function bouwKinderzitje(b: Bouwsel, soort: Fietssoort, fijn: Fijnheid) {
   b.doos([0, zit + 0.26, achter - 0.005], [0.2, 0.36, 0.035], 'rood', 0.16);
 }
 
-function bouwLaadbak(b: Bouwsel, soort: Fietssoort, fijn: Fijnheid) {
+function bouwLaadbak(b: Bouwsel, soort: Fietssoort) {
   const [voor, achter] = [vooras(soort)[2] - soort.voorwiel - 0.03, soort.balhoofd[0][2] + 0.1];
   const [onder, boven] = [0.31, 0.74];
   const lang = voor - achter;
@@ -71,7 +69,6 @@ function bouwLaadbak(b: Bouwsel, soort: Fietssoort, fijn: Fijnheid) {
   wand(1);
   b.doos([0, (onder + boven) / 2, achter - 0.02], [0.52, boven - onder, 0.014], 'hout', 0.1);
   b.doos([0, (onder + boven) / 2 - 0.04, voor + 0.02], [0.52, boven - onder - 0.08, 0.014], 'hout', -0.1);
-  if (fijn === 0) return;
   b.doos([0, onder + 0.17, achter + 0.14], [0.42, 0.02, 0.2], 'hout');
   b.doos([0, onder + 0.2, achter + 0.14], [0.4, 0.035, 0.19], 'kunststof');
   for (const kant of [-1, 1]) b.buis([kant * 0.28, boven, achter - 0.03], [kant * 0.28, boven - 0.08, voor + 0.05], 0.011, 'zwart', 6);
@@ -80,7 +77,7 @@ function bouwLaadbak(b: Bouwsel, soort: Fietssoort, fijn: Fijnheid) {
 /** Uitrusting die aan het frame vastzit. */
 export function bouwAchterop(b: Bouwsel, soort: Fietssoort, fijn: Fijnheid) {
   if (soort.extra.includes('kinderzitje')) bouwKinderzitje(b, soort, fijn);
-  if (soort.extra.includes('bak')) bouwLaadbak(b, soort, fijn);
+  if (soort.extra.includes('bak')) bouwLaadbak(b, soort);
   if (soort.extra.includes('tassen')) {
     const [, h, v] = achteras(soort);
     for (const kant of [-1, 1]) b.doos([kant * 0.14, h + 0.18, v - 0.06], [0.11, 0.3, 0.32], 'kunststof');

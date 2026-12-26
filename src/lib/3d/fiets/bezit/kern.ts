@@ -1,0 +1,103 @@
+import type { Plaats, Stand } from '../../wereld/typen';
+import { maakFietser } from '../rijden/fietser';
+import { zoekPose, type Loopbaar } from '../rijden/plaats';
+import type { Stallingplek } from '../stalling/bouwStalling';
+import { voorPlek } from '../stalling/opstelling';
+import type { GeplaatsteStalling } from '../stalling/plaatsStalling';
+import type { Rijdbaar } from '../typen';
+import { bouwFiets } from '../vorm/bouwFiets';
+import type { Fietsgeheugen, Fietsplaats } from './opslag';
+
+export type Fietsgeluid = 'bel' | 'slot' | 'standaard' | 'rek';
+
+export interface Fietswereld {
+  station: string;
+  stalling: GeplaatsteStalling | null;
+  /** Straten rond het station én de vloer van de stalling samen. */
+  rijdbaar: Rijdbaar;
+  /** Waar je veilig te voet kunt staan. */
+  loopbaar: Loopbaar;
+  bijGeluid?: (geluid: Fietsgeluid, plek: Plaats) => void;
+}
+
+export interface Fietsopzet extends Fietswereld {
+  id: string;
+  naam: string;
+  begin: Fietsgeheugen;
+  /** Elke keer als de fiets ergens anders staat of het slot verandert. */
+  bewaar?: (geheugen: Fietsgeheugen) => void;
+}
+
+const STIL = { snelheid: 0, helling: 0, stuur: 0, trapper: 0.6, gereden: 0 };
+
+/** Waar een fiets staat als niemand hem vasthoudt. */
+function standVan(plaats: Fietsplaats, plek: Stallingplek | null, stalling: GeplaatsteStalling | null): Stand & { stijging: number } {
+  if (plek && stalling) {
+    const { stijging, ...stand } = stalling.stalling.houding(plek);
+    return { ...stalling.naarWereld(stand), stijging };
+  }
+  return { ...('stand' in plaats ? plaats.stand : { x: 0, y: 0, z: 0, hoek: 0 }), stijging: 0 };
+}
+
+/** Waar de fiets is en wat ermee kan gebeuren; de knoppen en het rijden zitten hier bovenop. */
+export function maakKern(opzet: Fietsopzet) {
+  const { station, stalling, rijdbaar, begin: { type, kleur } } = opzet;
+  const fiets = bouwFiets(type, { kleur });
+  const fietser = maakFietser({ x: 0, y: 0, z: 0, hoek: 0 }, fiets.soort.basis);
+  const nu = { plaats: opzet.begin.plaats, opSlot: opzet.begin.opSlot, mee: false, ik: { x: Infinity, y: 0, z: Infinity } as Plaats };
+  const hier = () => nu.mee || nu.plaats.station === station;
+  const klink = (geluid: Fietsgeluid) => opzet.bijGeluid?.(geluid, fiets.groep.position);
+  const geheugen = (): Fietsgeheugen => ({ type, kleur, opSlot: nu.opSlot, plaats: nu.plaats });
+
+  function rek(): Stallingplek | null {
+    const { plaats } = nu;
+    if (!stalling || nu.mee || !hier() || !('rek' in plaats)) return null;
+    return stalling.stalling.plekken.find(({ id }) => id === plaats.rek) ?? null;
+  }
+  const ruststand = () => standVan(nu.plaats, rek(), stalling);
+  function toonRust() {
+    fiets.groep.visible = hier();
+    fiets.zetStand({ ...ruststand(), ...STIL });
+    fiets.parkeer(true, nu.opSlot, !rek());
+  }
+  function zetNeer(plaats: Fietsplaats) {
+    Object.assign(nu, { plaats, mee: false, opSlot: false });
+    toonRust();
+    opzet.bewaar?.(geheugen());
+  }
+  function pak() {
+    const plek = rek();
+    if (plek && stalling) {
+      // Achteruit het rek uit, tot hij dwars in het gangpad staat met zijn neus naar het hoofdpad.
+      const hoek = plek.stand.x < 0 ? Math.PI / 2 : -Math.PI / 2;
+      fietser.verplaats(stalling.naarWereld({ ...voorPlek(plek, 2.05), hoek }));
+      stalling.stalling.reserveer(plek.id, false);
+      stalling.stalling.trekGoot(plek.id, false);
+    } else {
+      const { x, y, z, hoek } = ruststand();
+      fietser.verplaats(zoekPose({ x, y, z, hoek }, rijdbaar) ?? { x, y, z, hoek });
+    }
+    fietser.neemAanDeHand();
+    fiets.parkeer(false);
+    nu.mee = true;
+    klink('standaard');
+  }
+  return {
+    opzet, nu, fiets, fietser, hier, rek, klink, geheugen, ruststand, toonRust, zetNeer, pak,
+    volgGoot: () => fiets.zetStand({ ...ruststand(), ...STIL }),
+    zetSlot(dicht: boolean) {
+      nu.opSlot = dicht;
+      toonRust();
+      opzet.bewaar?.(geheugen());
+      klink('slot');
+    },
+    zetInRek(id: string) {
+      stalling?.stalling.reserveer(id, true);
+      zetNeer({ station, rek: id });
+      stalling?.stalling.trekGoot(id, false);
+      klink('rek');
+    },
+  };
+}
+
+export type Kern = ReturnType<typeof maakKern>;

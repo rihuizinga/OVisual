@@ -89,9 +89,9 @@ function rekentijden(): Map<string, number> {
 }
 
 /** Meet kort wie er rekent. Wat niet aan een programma toe te wijzen is, zoals iets dat net stopte, heet overig. */
-async function verdeling(): Promise<Computer['soorten']> {
+async function verdeling(duur: number): Promise<Computer['soorten']> {
   const [eerst, alles] = [rekentijden(), kerntijd(readFileSync('/proc/stat', 'utf8'))];
-  await wacht(MEETDUUR);
+  await wacht(duur);
   const [daarna, nu] = [rekentijden(), kerntijd(readFileSync('/proc/stat', 'utf8'))];
   const totaal = Math.max(1, nu.totaal - alles.totaal);
   const bezig = Math.max(0, totaal - (nu.vrij - alles.vrij));
@@ -129,9 +129,12 @@ export function voegMetingToe(bestand: string, punt: [string, number]): [string,
 }
 
 /** Meet deze computer. Alles komt van het systeem zelf; zonder `/proc` (zoals op een Mac) is er geen meting. */
-export async function meetComputer(bestand = join(tmpdir(), 'ovisual-computer.json')): Promise<Computer | undefined> {
+export async function meetComputer(
+  bestand = join(tmpdir(), 'ovisual-computer.json'),
+  duur = MEETDUUR,
+): Promise<Computer | undefined> {
   if (!existsSync('/proc/loadavg')) return undefined;
-  const soorten = await verdeling();
+  const soorten = await verdeling(duur);
   const tijd = new Date().toISOString();
   const belasting = Number(readFileSync('/proc/loadavg', 'utf8').split(' ')[0]);
   const rij = existsSync(SLOT) ? telWachtrij(readFileSync('/proc/locks', 'utf8'), statSync(SLOT).ino) : 0;

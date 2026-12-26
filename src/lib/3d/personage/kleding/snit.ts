@@ -46,7 +46,7 @@ const schouders = (dik: number) => spiegel(staaf(plekOpArm(-0.005), plekOpArm(0.
 
 export const rompveld = ({ dik, wijd, plooien = 1, bobbel, mouwloos }: Snit): Veld => {
   const lijf = smelt(0.04, (x, y, z) => ROMP(x, y, z) - dik, zuil(wijd, 1.24));
-  const vorm = smelt(0.035, lijf, mouwloos ? spiegel(staaf(plekOpArm(-0.01), plekOpArm(0.012), 0.05 + dik)) : schouders(dik * 0.8));
+  const vorm = smelt(0.035, lijf, mouwloos ? spiegel(staaf(plekOpArm(-0.01), plekOpArm(0.006), 0.054 + dik * 0.3)) : schouders(dik * 0.8));
   return (x, y, z) => vorm(x, y, z) - plooi(x, y, z, plooien) - (bobbel?.(y, Math.atan2(x, -z)) ?? 0);
 };
 

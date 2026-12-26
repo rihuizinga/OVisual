@@ -1,12 +1,22 @@
 import { AANTAL_BOTTEN, ARMHOEK, BOT, BOVENARM, BOVENBEEN, HEUP, ONDERARM, ONDERBEEN } from '../vorm/skelet';
 import { meng, type V3 } from '../vorm/veld';
-import { B, BOTMAAT, draai, hang, helft, hoeken, knoop, maat, R, reik, rust, zetMaat } from './gewrichten';
+import { B, BOTMAAT, draai, draaiNaar, hang, helft, hoeken, knoop, maat, R, reik, rust, zetMaat } from './gewrichten';
 import { POSE, VOET, type Pose } from './pose';
 import { VERDEEL } from './hand/vingers';
 
 export const plek = new Float64Array(3);
 /** Van lijf naar wereld. */
 export function naarWereld(x: number, y: number, z: number) {
+  punt[0] = x;
+  punt[1] = y;
+  punt[2] = z;
+  puntNaarWereld();
+}
+const punt = new Float64Array(3);
+function puntNaarWereld() {
+  const x = punt[0]!;
+  const y = punt[1]!;
+  const z = punt[2]!;
   for (let r = 0; r < 3; r++) plek[r] = W[r * 4]! * x + W[r * 4 + 1]! * y + W[r * 4 + 2]! * z + W[r * 4 + 3]!;
 }
 const W = new Float64Array(12);
@@ -132,6 +142,25 @@ export function reikMetHand(p: Pose, links: boolean, x: number, y: number, z: nu
   reikNaarPlek(p, links, w);
 }
 
+const handWas = new Float64Array(9);
+const [pool3, plek3] = [new Float64Array(3), new Float64Array(3)];
+
+/** Kant van de elleboog: van hoe hij nu staat geleidelijk naar `pool`, anders klapt hij om zodra iemand begint te reiken. */
+function kiesElleboog(eerste: number, kant: 1 | -1, pool: V3, w: number) {
+  const [schouder, elleboog, hand] = [(eerste + 1) * BOTMAAT, (eerste + 3) * BOTMAAT, (eerste + 4) * BOTMAAT];
+  let [nu, straks] = [0, 0];
+  for (let r = 0; r < 3; r++) {
+    const doel = r === 1 ? pool[1] : (W[r * 4]! * kant * pool[0] + W[r * 4 + 2]! * pool[2]) / maat;
+    const hier = B[elleboog + r * 4 + 3]! - (B[schouder + r * 4 + 3]! + B[hand + r * 4 + 3]!) / 2;
+    plek3[r] = hier;
+    pool3[r] = doel;
+    nu += hier * hier;
+    straks += doel * doel;
+  }
+  const [a, b] = [(1 - w) / Math.sqrt(nu || 1), w / Math.sqrt(straks || 1)];
+  for (let r = 0; r < 3; r++) pool3[r] = plek3[r]! * a + pool3[r]! * b;
+}
+
 /** `pool` is de kant waar de elleboog heen wijst. */
 export function reikNaarPlek(p: Pose, links: boolean, w: number, pool: V3 = [0.35, -0.3, 1]) {
   const [eerste, arm, kant] = links ? [BOT.schouderL, POSE.armL, -1 as const] : [BOT.schouderR, POSE.armR, 1 as const];
@@ -139,12 +168,15 @@ export function reikNaarPlek(p: Pose, links: boolean, w: number, pool: V3 = [0.3
   const tx = meng(B[hand + 3]!, plek[0]!, w);
   const ty = meng(B[hand + 7]!, plek[1]!, w);
   const tz = meng(B[hand + 11]!, plek[2]!, w);
-  const px = kant * pool[0];
-  const pz = pool[2];
-  reik(eerste + 1, eerste + 3, BOVENARM, ONDERARM, tx, ty, tz, W[0]! * px + W[2]! * pz, pool[1], W[8]! * px + W[10]! * pz, -1);
+  for (let r = 0; r < 3; r++) for (let k = 0; k < 3; k++) handWas[r * 3 + k] = B[hand + r * 4 + k]! / maat;
+  kiesElleboog(eerste, kant, pool, w);
+  reik(eerste + 1, eerste + 3, BOVENARM, ONDERARM, tx, ty, tz, pool3[0]!, pool3[1]!, pool3[2]!, -1);
   zetArmrust((eerste + 1) * BOTMAAT, kant * ARMHOEK);
   zetArmrust((eerste + 3) * BOTMAAT, kant * ARMHOEK);
   werkArmAf(p, arm, eerste, kant);
+  if (w >= 1) return;
+  draaiNaar(eerste + 4, handWas, 1 - w);
+  zetVingerbotten(p, arm, eerste, kant);
 }
 
 /** De arm hangt in rust al iets opzij; dat halen we van de gevonden stand af. */

@@ -142,7 +142,7 @@ export function maakHuidtexturen(tekeningen: readonly Tekening[]): Huidtexturen 
     return { breed: width / breedste, hoog: height / totaal, onder };
   });
   return {
-    lak: bundel(lakken), onderstel: bundel(beelden.map(maakOnderstelbeeld)), vakken,
+    lak: bundel(lakken), onderstel: bundel(tekeningen.map(({ pixels, vorm }) => maakOnderstelbeeld(pixels, vorm))), vakken,
     masker: vervloei(stapelBeelden(tekeningen.map(({ pixels, plan }) => maakMasker(pixels, plan)), false)),
     tekens: lakken.map(({ tekens }) => tekens),
     stickers: maakStickerblad(),

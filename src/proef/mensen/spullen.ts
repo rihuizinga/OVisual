@@ -3,7 +3,7 @@ import { maakToeval } from '@/lib/3d/mensen/bezetting';
 import { willekeurigUiterlijk } from '@/lib/3d/personage/willekeurig';
 import { maakHandproducten } from '@/lib/3d/winkel/product/inHand';
 import { maakAf } from '@/lib/3d/winkel/werk';
-import { toonRij, type Rol } from './hulp/rij';
+import { toonRij, type Rol } from '../hulp/rij';
 
 const PRODUCTEN = ['colablik', 'water', 'broodje-kaas', 'stokbrood-gezond', 'ijskoffie', 'reep-melk', 'chips', 'appel'];
 

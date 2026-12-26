@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { BOT } from '../vorm/skelet';
+import { AANTAL_BOTTEN, BOT } from '../vorm/skelet';
 import { maakBeweger, type Personagehouding } from './beweger';
 import { plekVan } from './botten';
 
@@ -58,4 +58,20 @@ test.each([
   expect(zweeft).toBeLessThan(0.004);
   expect(glijdt).toBeLessThan(0.003);
   expect(sprong).toBeLessThan(0.12);
+});
+
+test('de schaduw van een voet ligt op de trede eronder, ook als die voet in de lucht is', () => {
+  const beweger = maakBeweger(0.3);
+  const h: Personagehouding = { x: 0, y: 0, z: 0, hoek: 0, gebaar: 'lopen', snelheid: 0.6 };
+  h.trap = { hoogte: blad, optrede: HOOG, aantrede: DIEP };
+  const gezicht = AANTAL_BOTTEN * 12;
+  for (let i = 0; i < 400; i++) {
+    h.z -= h.snelheid * SEC;
+    h.y = lijn(h.z);
+    beweger.beweeg(h, SEC, drager, uit, 0);
+    [BOT.voetL, BOT.voetR].forEach((bot, kant) => {
+      const enkel = plekVan(bot, (kant === 0 ? -1 : 1) * 0.09, 0.08, 0);
+      expect(uit[gezicht + 9 + kant]!).toBeLessThan(enkel[1]);
+    });
+  }
 });

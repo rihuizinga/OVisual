@@ -237,6 +237,10 @@ const WARM = `
   #if defined( RE_IndirectDiffuse )
     irradiance = dot(irradiance, vec3(0.2126, 0.7152, 0.0722)) * vec3(1.04, 1.0, 0.94);
   #endif
+  // De zon komt binnen door de ramen, dus nooit op een vlak dat naar beneden kijkt; de grove schaduw lekt daar bij het dak.
+  float omlaag = smoothstep(-0.26, -0.12, inverseTransformDirection(geometryNormal, viewMatrix).y);
+  reflectedLight.directDiffuse *= omlaag;
+  reflectedLight.directSpecular *= omlaag;
   #include <lights_fragment_end>`;
 
 export function pasFragmentAan(shader: THREE.WebGLProgramParametersWithUniforms, opties: Opties) {

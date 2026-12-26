@@ -7,7 +7,7 @@ p.on('pageerror',e=>console.log('FOUT',e.message));
 const lijn=await(await fetch('http://localhost:3311/api/ritlijn?stops=DT:1,GV:4')).json();const t0=Date.now()+tot*1000,iso=t=>new Date(t).toISOString();
 const punt=i=>lijn.punten[Math.max(0,Math.min(lijn.punten.length-1,Math.round(i)))],[van,naar]=lijn.stops;
 function plek(nu){const s=(nu-t0)/1000;if(soort==='vast')return{lat:punt(0)[0]-.0105,lng:punt(0)[1]-.002,snelheid:100};
- if(s<-60)return{lat:punt(0)[0]+(s+60)*.0001,lng:punt(0)[1],snelheid:60};if(s<0)return{lat:punt(van)[0],lng:punt(van)[1],snelheid:0};
+ if(s<-60){const m=(s+60)*17,i=van*(1+m/600);return i>0?{lat:punt(i)[0],lng:punt(i)[1],snelheid:60}:{lat:punt(0)[0]+(m+600)*.000009,lng:punt(0)[1],snelheid:60}};if(s<0)return{lat:punt(van)[0],lng:punt(van)[1],snelheid:0};
  const[lat,lng]=punt(van+(naar-van)*Math.min(1,s/420));return{lat,lng,snelheid:70}}
 await p.route(/api\/treinposities/,r=>r.fulfill({json:soort==='geen'?[]:[{ritnummer:'1',bijgewerkt:iso(Date.now()),...plek(Date.now())}]}));
 await p.route(/api\/trein\?/,r=>r.fulfill({json:{delen:[{beeld:'https://vt.ns-mlab.nl/virm_4.png',rijtuigen:4}],voorkant:'links'}}));

@@ -11,7 +11,7 @@ import type { Plaats } from '@/lib/3d/wereld/typen';
 import { maakPlaatser } from '@/lib/3d/winkel/plaatsWinkel';
 import { isWerkendeWinkel, richtWinkelsIn } from '@/lib/3d/winkel/station/richtWinkelsIn';
 import { maakTas } from '@/lib/winkel/tas';
-import { haalPlattegrond, haalVoorzieningen } from './plattegrondbron';
+import { haalPlattegrond, haalVoorzieningen } from './hulp/plattegrondbron';
 
 /**
  * Station Delft met de werkende winkels: /proef.html?stuk=winkelstation&zaak=AH%20to%20go&van=0,1.7,5&naar=0,1.3,-3

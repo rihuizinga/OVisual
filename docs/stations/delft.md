@@ -21,8 +21,13 @@ De plek van Smullers, Starbucks, het toilet en het watertappunt volgt ongeveer d
 
 ## Geschat
 
-- Kleur en maat van de halvloer: donkere natuursteen van 90 bij 45 centimeter. [Architectural Record](https://www.architecturalrecord.com/articles/11548-municipal-offices-and-train-station)
-  noemt zwart basalt ("Olivian black"), een andere beschrijving licht graniet. Beide alleen gelezen via een zoekresultaat, niet met foto's vergeleken.
+- Maat van de vloerplaten in de hal: 144 bij 72 centimeter. Dat ze groot, donkergrijs en licht glanzend zijn, laat een foto van de
+  eigenaar zien. [Architectural Record](https://www.architecturalrecord.com/articles/11548-municipal-offices-and-train-station) noemt
+  zwart basalt ("Olivian black").
+- Zuilen: dat ze onderaan wit mozaïek met losse blauwe en zwarte scherven hebben, daarboven glad wit zijn en in een gloeiende schijf
+  uitlopen, met een lichtring in de vloer, komt van dezelfde foto. De maten zijn geschat: mozaïek tot 2,15 meter, schijf 4,3 meter breed.
+- De inbouwlampen in het plafond: rond, zoals op de foto; hun plek en aantal zijn geschat. De lichtvlekken op de vloer zijn plaatjes, geen
+  echte lampen: dat scheelt een telefoon veel werk.
 - Plek van geleidelijnen en noppentegels, slijtage van alle vloeren, en de stoeptegels op het voorplein.
 - De schoonloopmat bij elke ingang.
 - Hoogtes: tussenverdieping 4,2 meter en perrons 9 meter onder de straat, hal en gevel 9,3 meter, kantoor 21,5 meter.
@@ -45,11 +50,12 @@ De plek van Smullers, Starbucks, het toilet en het watertappunt volgt ongeveer d
 
 ## Ingangen
 
-De voetpaden in OpenStreetMap kruisen de gevel op acht plekken waar reizigers binnenkomen, en die hebben we allemaal:
+De voetpaden in OpenStreetMap kruisen de gevel op acht plekken waar reizigers binnenkomen, en die hebben we allemaal. Daar komt één gewone deur bij:
 
 | Naam in de app | Waar |
 | --- | --- |
-| Hoofdingang Stationsplein | drie deuren in de oostgevel; hier begin je |
+| Hoofdingang Stationsplein | drie draaideuren in de oostgevel; hier begin je |
+| Gewone deur Stationsplein | tussen twee draaideuren in; deze staat niet op de kaart |
 | Zuidingang | twee deuren in de zuidgevel |
 | Noordingang Stadskantoor | aan het eind van een gang van ongeveer 45 meter die tussen Starbucks en GWK begint |
 | Zijingang Stadskantoor | twee deuren in de schuine gevel aan de oostkant van die gang |
@@ -59,6 +65,29 @@ De voetpaden in OpenStreetMap kruisen de gevel op acht plekken waar reizigers bi
   schatting, en ook dat Starbucks en GWK er precies naast liggen.
 - Aan de westkant ligt nog een deur waar binnen geen pad op aansluit. Die houden we voor een kantoordeur: hij is dicht.
 - Of de gang 's avonds open is, weten we niet. Hier is hij altijd open.
+
+### Winter
+
+Gemaakt naar een foto en video van de eigenaar; die staan niet in de repo. `src/lib/tijd/seizoen.ts` bepaalt met de Nederlandse datum
+wat er hangt: kerstlichtjes van 1 december tot en met 6 januari, vlokken op de vloer en sneeuw op de schermen tot en met februari.
+Die periodes zijn onze keuze, net als het aantal kringen (zes) en hun precieze plek op de tussenverdieping.
+- De sneeuw is versiering en zegt niets over het weer.
+- Vraagt het toestel om minder beweging, dan staat alles stil.
+- De scherven op de wand van de tussenverdieping zijn wit en lichtgrijs met zwart, donkergrijs en wat marineblauw, zoals op die beelden.
+  Mosa noemt de tegels Delfts blauw; waar de beelden iets anders laten zien, volgen we de beelden.
+
+### Draaideuren
+
+- **Zeker**: de hal heeft automatische draaideuren. [Treinreiziger.nl](https://www.treinreiziger.nl/treinen-moeten-langzamer-door-nieuwe-spoortunnel-delft/)
+  schreef in 2015 dat ze door de luchtdruk uit de tunnel te snel draaiden. Een foto van de eigenaar laat er minstens drie op een rij zien.
+- **Afgeleid**: dat het de drie ingangen aan het Stationsplein zijn. Alleen daar liggen er drie naast elkaar. Of de andere ingangen ook
+  draaideuren hebben, weten we niet; die houden schuifdeuren.
+- **Geschat**: doorsnee 3,8 meter, 2,5 meter hoog, een kap van 40 centimeter, drie vleugels, en de plek van de gewone deur met het vluchtbord.
+- Je loopt rechts langs de as. De doorgang is altijd open: elke helft is een eigen vloer (`draaideur:...`) met een zachte `stroom` mee.
+  De vleugels volgen de mensen (`draaideur/stand.ts`): ze wachten op wie stilstaat en gaan terug als iemand zich omdraait.
+- De speler wordt vanzelf gevolgd. Voor reizigers geeft de wereld elk beeld hun plekken door met `zetMensen`; zonder dat draait de deur
+  op looptempo zodra iemand hem met `openDeur` opent, en kan een vleugel iemand raken in beeld. Vastlopen kan niet.
+- Wie niet door een draaideur kan, neemt de gewone deur. Een route slaat daarvoor vloeren over waarvan de naam met `draaideur:` begint.
 
 ## Aansluiting op de omgeving
 

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { conducteurUiterlijk } from '@/lib/3d/personage/conducteur';
 import { maakPersonages, type Personages } from '@/lib/3d/personage/personages';
+import type { Aanwezige } from '@/lib/3d/trein/bediening/bediening';
 import { dichtsteDeur } from '@/lib/3d/trein/halte/instapdeur';
 import { inTrein } from '@/lib/3d/trein/halte/binnen';
 import type { Haltetrein } from '@/lib/3d/trein/halte/haltetrein';
@@ -97,8 +98,9 @@ export function maakHalte(opzet: Opzet & { bijBericht: (tekst: string) => void }
     binnen: () => treinen.mijn() !== null,
     dicht: (x: number, y: number, z: number): boolean =>
       treinen.ruimte.dicht(x, y, z) || naast.some(({ trein }) => inTrein(trein, { x, y, z }) !== null),
-    ververs(sec: number, nu: number, ik: Plaats, oog: Plaats) {
-      const mensen = conducteurs.map((houding, i) => ({ ...houding, wie: `conducteur-${i}` }));
+    /** `reizigers` zijn de mensen in en bij de treinen: een deur gaat niet dicht als er iemand in staat. */
+    ververs(sec: number, nu: number, ik: Plaats, oog: Plaats, reizigers: readonly Aanwezige[] = []) {
+      const mensen = [...conducteurs.map((houding, i) => ({ ...houding, wie: `conducteur-${i}` })), ...reizigers];
       treinen.ververs(sec, nu, ik, { oog, mensen });
       const alle = treinen.treinen();
       conducteurs = alle.flatMap(({ conducteur }) => (conducteur ? [conducteur] : []));

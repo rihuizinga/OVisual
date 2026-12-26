@@ -143,6 +143,8 @@ Wat met water of muur aan twee kanten de weg zou afsluiten, wordt wel getekend m
   geen enkel gebouw: de groep zakt evenveel als de tegels stijgen.
 - De tegelbibliotheek geeft een nieuwe plek alleen door als de hele groep verschuift. Geef zelf `updateMatrixWorld` aan elk stuk dat er
   later bij komt, anders staat het 43 meter te hoog. Zo zweefde heel Delft als de luchtfoto later kwam dan de gebouwen.
+- Een aangeklede tegel is ongeveer zes keer zo groot als zijn bron en staat dubbel in het geheugen. `pand/pakIn.ts` geeft elk getal daarom
+  niet meer precisie dan je ziet: 40 bytes per hoekpunt. Rond Delft scheelt dat 95 van de 231 MB, gemeten op de proefpagina.
 - De bron levert elk gebouw twee keer: als echte vorm en als plat vlak op de grond. Dat platte vlak tekenen we niet: het dekte pleinen af
   waar een fietsenstalling onder ligt, zoals bij Rotterdam Centraal.
 - Den Haag Centraal heeft in de bron geen stationshal. Die moet van de stationsbouwer komen.

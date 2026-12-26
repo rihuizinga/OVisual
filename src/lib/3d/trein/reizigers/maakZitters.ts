@@ -15,8 +15,6 @@ const ZICHT_M = 22;
 /** Een andere verdieping telt als verder weg. */
 const VERDIEPING = 4;
 const VERBORGEN_Y = -500;
-/** Mensen in een trein krijgen eerder een eenvoudige vorm dan op straat: je ziet vooral hoofden boven de banken. */
-const DETAIL = 0.6;
 /** Zo ver zitten ze van de rugleuning, anders steken een capuchon of een staart erdoorheen. */
 const VOORUIT_M = 0.07;
 /** Je draait je hoofd niet helemaal naar het raam. */
@@ -53,7 +51,7 @@ function maakStoelbeeld(figuren: Personages, bocht: Spoorbocht, stoelen: readonl
 /** Een klein aantal figuren dat steeds op de stoelen het dichtst bij de speler zit. */
 function maakFiguren(bocht: Spoorbocht, stoelen: readonly Stoelplek[], zitters: readonly Zitter[], kleren: readonly Uiterlijk[]) {
   const plekken: (Zitter | null)[] = Array.from({ length: Math.min(MEESTE, zitters.length) }, () => null);
-  const figuren = maakPersonages(plekken.map((_, i) => kleren[i % kleren.length]!), { detail: DETAIL });
+  const figuren = maakPersonages(plekken.map((_, i) => kleren[i % kleren.length]!), { zuinig: true });
   // Alles één keer aantrekken, zodat er onderweg niets gemaakt hoeft te worden.
   for (const uiterlijk of kleren) figuren.zetUiterlijk(0, uiterlijk);
   // Een tik op iemand is een tik op de trein.

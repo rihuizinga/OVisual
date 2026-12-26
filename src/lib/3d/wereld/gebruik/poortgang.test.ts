@@ -118,3 +118,18 @@ test('de knop hoort bij het poortje waar je voor staat, ook als je iets naast he
   });
   expect(mis).toEqual([]);
 });
+
+test('wie ingecheckt wegvliegt, is stil uitgecheckt en kan later gewoon weer inchecken', () => {
+  const { naarBinnen, voor, zet, doe, berichten, ding, wereld } = proef;
+  const { speler, gang, speel } = zet(voor(naarBinnen, 'in'));
+  doe(`${naarBinnen.id}-in`, 'Inchecken');
+  speel(0.2);
+  expect(gang.ingecheckt()).toBe(true);
+  speler.ververs(0.05, STIL, 0, 60, { navigatie: proef.navigatie, landing: () => null, zweefhoogte: 45 });
+  expect(speler.bezig()).toBe('vliegen');
+  gang.ververs(0.05, 0, false);
+  wereld.ververs(0.05, speler.stand());
+  expect(gang.ingecheckt()).toBe(false);
+  expect(berichten).toEqual([]);
+  expect(ding(`${naarBinnen.id}-in`).handelingen().map(({ naam }) => naam)).toContain('Inchecken');
+});

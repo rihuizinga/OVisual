@@ -21,7 +21,7 @@ const NAAST_M = 8;
 
 interface Opzet {
   station: Pick<Stationswereld, 'vloeren' | 'poorten' | 'bedienbaar'>;
-  speler: Pick<Speler, 'stand' | 'isLoper'>;
+  speler: Pick<Speler, 'stand' | 'isLoper' | 'bezig'>;
   bijBericht: (tekst: string) => void;
   /** Je houdt je kaart voor de lezer op deze plek. */
   bijKaart?: (lezer: Plaats | undefined) => void;
@@ -115,6 +115,11 @@ export function maakPoortgang({ station, speler, bijBericht, bijKaart }: Opzet) 
       return naast.sort((a, b) => ver(a) - ver(b))[0] ?? ding;
     },
     ververs(sec: number, snelheid: number, stuurt: boolean) {
+      // Wie wegvliegt, is stil uitgecheckt; zo kun je overal weer landen en opnieuw beginnen.
+      if (speler.bezig() === 'vliegen') {
+        if (ingecheckt()) poorten?.vergeetReis();
+        netUit = false;
+      }
       was = ingecheckt();
       beurt.ververs(sec);
       duw(sec, speler.stand(), snelheid, stuurt);

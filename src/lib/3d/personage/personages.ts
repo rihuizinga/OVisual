@@ -19,7 +19,7 @@ interface Persoon {
   beweger: Beweger;
   vellen: Vel[];
   licht: Vel[];
-  /** Wat ook van verder weg nog opvalt, zoals een schoonmaakkar. */
+  /** Wat ook van verder weg nog opvalt, zoals een schoonmaakkar of een rolstoel. */
   groot: Vel | null;
   masker: number;
   inHand: Greepding | null;
@@ -72,13 +72,13 @@ type Tekening = ReturnType<typeof maakTekening>;
 /** Verdeelt iedereen over de vellen, naar hoe dichtbij ze zijn. */
 function deelIn({ vellen, schim, contact, midden, verweg, spullen }: Tekening, personen: readonly Persoon[]) {
   vellen.leeg();
-  personen.forEach(({ detail, schaduw, vellen: eigen, licht, groot, masker }, i) => {
+  personen.forEach(({ detail, drager, schaduw, vellen: eigen, licht, groot, masker }, i) => {
     if (detail <= 1) {
       for (const deel of detail === 0 ? eigen : licht) voeg(deel, i);
       if (masker & SPULLEN) voeg(spullen[detail]!, i);
     } else {
       voeg(detail === 2 ? midden : verweg, i);
-      if (groot && detail === 2) voeg(groot, i);
+      if (groot && (detail === 2 || drager.rolstoel)) voeg(groot, i);
     }
     if (detail <= 2) voeg(contact, i);
     if (schaduw) voeg(schim, i);
@@ -123,12 +123,13 @@ export function maakPersonages(uiterlijken: readonly Uiterlijk[], { detail = 1, 
   let herindelen = true;
 
   const kleed = (uiterlijk: Uiterlijk) => {
-    const { gereedschap } = uiterlijk.accessoires;
+    const { gereedschap, rolstoel } = uiterlijk.accessoires;
+    const groot = rolstoel ? 'rolstoel' : gereedschap !== 'geen' && `gereedschap:${gereedschap}`;
     return {
       drager: maakDrager(uiterlijk),
       vellen: kiesOnderdelen(uiterlijk).map(vellen.vel),
       licht: kiesOnderdelen(uiterlijk).map((naam) => vellen.vel(naam + LICHT)),
-      groot: gereedschap === 'geen' ? null : vellen.vel(`gereedschap:${gereedschap}${LICHT}`),
+      groot: groot ? vellen.vel(groot + LICHT) : null,
       masker: maakMasker(uiterlijk),
     };
   };

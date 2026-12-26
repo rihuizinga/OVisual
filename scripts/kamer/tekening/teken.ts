@@ -1,6 +1,6 @@
 import { klokstand } from '../logica/klok.ts';
 import { type Indeling, maakIndeling } from '../logica/indeling.ts';
-import { rommelOp, vraagtAandacht, werkstanden } from '../logica/status.ts';
+import { rommelOp, werkstanden } from '../logica/status.ts';
 import type { Stand } from '../typen.ts';
 import { tekenBord } from './bord.ts';
 import { figuurSvg, zetNeer } from './figuur.ts';
@@ -23,7 +23,7 @@ export function tekenKamer(stand: Stand, vorm: Indeling['vorm'] = 'staand'): str
     ...figuren.map((figuur) => ({
       sleutel: figuur.rol,
       plek: figuur.plek,
-      svg: figuurSvg(figuur, indeling.letter.klein, vraagtAandacht(stand, figuur.rol, moment)),
+      svg: figuurSvg(figuur, indeling.letter.klein),
     })),
   ].sort((a, b) => a.plek.y - b.plek.y);
   const maat = `viewBox="0 0 ${indeling.breedte} ${indeling.hoogte}" width="${indeling.breedte}" height="${indeling.hoogte}"`;

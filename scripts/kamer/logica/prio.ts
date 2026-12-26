@@ -21,10 +21,11 @@ export interface Regel extends Priotaak {
 
 export const GEEN_KEUZE: Keuze = { volgorde: [], wensen: [], gewijzigd: '' };
 
-/** Zo heet de rol in bestandsnamen en in de database. */
+/** Zo heet de rol in bestandsnamen en in de database. De Code Keurmeester heet daar kortweg `code`. */
 export const prioSleutel = (rol: string) =>
   rol
     .toLowerCase()
+    .replace(/[ -]?keurmeester$/, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
@@ -43,6 +44,10 @@ export function ordenen({ taken }: Pick<Prio, 'taken'>, { volgorde, wensen }: Ke
     klaar: alles.filter(({ stand }) => stand === 'klaar'),
   };
 }
+
+/** Wat de agent al overnam, staat in diens eigen lijst; de wens zelf is dan niet meer nodig. */
+export const openWensen = ({ taken }: Pick<Prio, 'taken'>, { wensen }: Keuze): Wens[] =>
+  wensen.filter(({ id }) => !taken.some((taak) => taak.id === id));
 
 export function verplaats(ids: string[], id: string, naar: number): string[] {
   const rest = ids.filter((ander) => ander !== id);

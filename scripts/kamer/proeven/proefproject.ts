@@ -45,7 +45,7 @@ export function maakProefproject() {
   const meta = (finished: boolean) =>
     schrijf(
       logboek.replace('.jsonl', '.meta.json'),
-      JSON.stringify({ description: 'Trein Agent: deuren die opengaan', finished, worktreePath: werkmap, worktreeBranch: 'trein' }),
+      JSON.stringify({ description: 'Geluid Agent: deuren die opengaan', finished, worktreePath: werkmap, worktreeBranch: 'trein' }),
     );
   meta(false);
 

@@ -4,16 +4,20 @@ import { maakMaterialen, type Materialen } from '../spoor/materialen';
 import type { Punt } from '../spoor/spoorpad';
 import { PERRON_Y } from '../spoor/wereld';
 import type { Plaats } from '../wereld/typen';
+import type { Bouwplaats } from './basis/bouwplaats';
 import { maakStationsmaterialen } from './basis/materialen';
 import { bouwDelft } from './delft/bouwDelft';
 import { kiesIdentiteit } from './identiteit';
 import type { Stationswereld } from './typen';
+import type { Winkelregels } from './winkels/zetWinkelIn';
 
 interface Opties {
   /** Hergebruikt de materialen van het spoor, zodat rails overal hetzelfde zijn. */
   spoorstof?: Materialen;
   /** Echte winkels en diensten; zonder deze lijst blijven de panden dicht en zonder naam. */
   voorzieningen?: readonly Voorziening[];
+  /** Tas, geluid en meldingen van de speler, voor de winkels. */
+  winkelregels?: Winkelregels;
 }
 
 /** Hoger dan dit onder de straat zie je alleen de hal, lager alleen de perrons, tenzij je bij de vide staat. */
@@ -26,12 +30,12 @@ const DIEP_Y = -6;
 export function bouwStationswereld(
   plattegrond: Plattegrond,
   code: string,
-  { spoorstof: geleend, voorzieningen = [] }: Opties = {},
+  { spoorstof: geleend, voorzieningen = [], winkelregels = {} }: Opties = {},
 ): Stationswereld | null {
   if (code !== 'DT') return null;
   const spoorstof = geleend ?? maakMaterialen();
   const materialen = maakStationsmaterialen(kiesIdentiteit(code, plattegrond));
-  const deel = bouwDelft({ plattegrond, materialen, spoorstof, voorzieningen });
+  const deel = bouwDelft({ plattegrond, materialen, spoorstof, voorzieningen, winkelregels });
   if (!deel) {
     for (const stof of Object.values(materialen)) if (stof instanceof THREE.Material) stof.dispose();
     return null;
@@ -39,9 +43,7 @@ export function bouwStationswereld(
   const { plaats, schermen, deurwerk, zicht, gaten, vervangt, sporen } = deel;
   const { stelsel } = plaats;
   const { lagen, ververs } = plaats.bouw();
-  const groep = new THREE.Group().add(lagen.boven, lagen.onder);
-  groep.rotation.y = stelsel.draai;
-  groep.position.set(stelsel.oorsprong[0], 0, stelsel.oorsprong[1]);
+  const { groep, winkels, winkelgroep } = zetSamen(lagen, plaats);
   const naarWereld = (lijn: readonly Punt[]) => lijn.map(([v, u]) => stelsel.naarWereld(v, u));
 
   const kies = maakZicht(lagen, zicht);
@@ -67,19 +69,32 @@ export function bouwStationswereld(
     zetLampen(sterkte) {
       materialen.licht.hal.value = 0.42 + 0.3 * sterkte;
     },
-    ververs(sec, ik) {
+    ververs(sec, ik, mensen) {
       const [x, z] = stelsel.naarLokaal([ik.x, ik.z]);
       const hier = { x, y: ik.y, z };
       kies(hier);
+      winkelgroep.visible = lagen.boven.visible;
+      for (const winkel of winkels) winkel.ververs(sec, ik, mensen);
       for (const doe of ververs) doe(hier);
       for (const beweger of plaats.bewegers) if (beweger.altijd || lagen[beweger.laag].visible) beweger.ververs(sec, hier);
     },
     beweegt: () => plaats.bewegers.length > 0,
     opruimen() {
       groep.removeFromParent();
+      for (const winkel of winkels) winkel.opruimen();
       ruimAllesOp(groep, stoffenVan(geleend));
     },
   };
+}
+
+/** Winkels staan al in wereldmaten en draaien dus niet mee met het gebouw. */
+function zetSamen(lagen: Lagen, { stelsel, winkels: panden }: Bouwplaats) {
+  const gebouw = new THREE.Group().add(lagen.boven, lagen.onder);
+  gebouw.rotation.y = stelsel.draai;
+  gebouw.position.set(stelsel.oorsprong[0], 0, stelsel.oorsprong[1]);
+  const winkels = panden.flatMap(({ ruimte }) => ruimte ?? []);
+  const winkelgroep = new THREE.Group().add(...winkels.map((winkel) => winkel.groep));
+  return { groep: new THREE.Group().add(gebouw, winkelgroep), winkels, winkelgroep };
 }
 
 type Lagen = Record<'boven' | 'onder', THREE.Group>;

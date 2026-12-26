@@ -39,7 +39,8 @@ import { bouwSchil } from './schil';
 import { bouwTunnelwerk } from './tunnelwerk';
 import { bouwVoorplein } from './voorplein';
 import { bouwWinkels, PANDEN } from './winkels';
-import { pandgat } from '../winkels/bouwWinkel';
+import type { Winkelregels } from '../winkels/zetWinkelIn';
+import { pandgat } from '../winkels/bouwPand';
 import { maakRolluiken } from '../winkels/rolluiken';
 
 /** Trappen, roltrappen en liften; geeft per perron terug welk stuk vloer er dicht is. */
@@ -78,13 +79,14 @@ interface Bouwstof {
   materialen: Stationsmaterialen;
   spoorstof: Materialen;
   voorzieningen: readonly Voorziening[];
+  winkelregels: Winkelregels;
 }
 
 /** Bouwt station Delft. Geeft null als de kaart niet de verwachte twee perrons en vier sporen heeft. */
-export function bouwDelft({ plattegrond, materialen, spoorstof, voorzieningen }: Bouwstof) {
+export function bouwDelft({ plattegrond, materialen, spoorstof, voorzieningen, winkelregels }: Bouwstof) {
   const plan = meetSporen(plattegrond);
   if (!plan) return null;
-  const plaats = new Bouwplaats(plan.stelsel, materialen, catalogus, new Bordenvel());
+  const plaats = new Bouwplaats(plan.stelsel, materialen, catalogus, new Bordenvel(), winkelregels);
   const { licht } = materialen;
   licht.onderY.value = -0.15;
   licht.halMin.value.set(-28, 0, -46.5);

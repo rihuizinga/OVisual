@@ -9,6 +9,7 @@ import { Oppervlak } from './oppervlak';
 import type { Stelsel } from './stelsel';
 import { voegSamen, type Vorm } from './vormen';
 import type { Bordenvel } from './bordenvel';
+import type { Winkelregels } from '../winkels/zetWinkelIn';
 
 export type Laag = 'boven' | 'onder';
 
@@ -45,15 +46,23 @@ export class Bouwplaats {
   readonly materialen: Stationsmaterialen;
   readonly catalogus: Record<string, Meubel>;
   readonly borden: Bordenvel;
+  readonly winkelregels: Winkelregels;
   private readonly losseDelen: { laag: Laag; deel: THREE.Object3D }[] = [];
   private readonly vlakken = new Map<string, Oppervlak>();
   private readonly lakwerk: Record<Laag, Vorm[]> = { boven: [], onder: [] };
 
-  constructor(stelsel: Stelsel, materialen: Stationsmaterialen, catalogus: Record<string, Meubel>, borden: Bordenvel) {
+  constructor(
+    stelsel: Stelsel,
+    materialen: Stationsmaterialen,
+    catalogus: Record<string, Meubel>,
+    borden: Bordenvel,
+    winkelregels: Winkelregels = {},
+  ) {
     this.stelsel = stelsel;
     this.materialen = materialen;
     this.catalogus = catalogus;
     this.borden = borden;
+    this.winkelregels = winkelregels;
   }
 
   /** Het verzamelvlak voor een materiaal in de huidige laag. */

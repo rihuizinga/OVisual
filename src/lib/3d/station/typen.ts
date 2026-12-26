@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import type { Punt } from '../spoor/spoorpad';
+import type { GeplaatsteWinkel } from './winkels/zetWinkelIn';
 import type { Bak } from '../wereld/afval/afval';
 import type { Bedienbaar, Hindernis, Plaats, Stand, Vloer, Zitplek } from '../wereld/typen';
 
@@ -73,6 +74,8 @@ export interface Stationswinkel {
   /** De bron geeft geen tijden: we houden de gewone tijden van een stationswinkel aan. */
   tijdGeschat: boolean;
   open: () => boolean;
+  /** De werkende winkel: geef `ruimte.ruimte` aan klanten en personeel. Ontbreekt bij een zaak waar je alleen naar binnen kunt. */
+  ruimte?: GeplaatsteWinkel;
 }
 
 /** Eén regel op de vertrekborden. */
@@ -115,7 +118,8 @@ export interface Stationswereld {
   zetVertrekken: (regels: readonly Vertrekregel[]) => void;
   /** Hoe ver de lampen aan zijn: 0 overdag, 1 in de nacht. */
   zetLampen: (sterkte: number) => void;
-  ververs: (sec: number, ik: Plaats) => void;
+  /** `mensen` zijn anderen in de buurt, voor de poortjes van winkels. */
+  ververs: (sec: number, ik: Plaats, mensen?: readonly Plaats[]) => void;
   beweegt: () => boolean;
   opruimen: () => void;
 }

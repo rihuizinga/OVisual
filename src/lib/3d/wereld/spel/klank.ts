@@ -4,7 +4,7 @@ import { maakGeluid, type Geluid } from '@/lib/3d/geluid/maakGeluid';
 import { maakMomenten } from '@/lib/3d/geluid/moment/momenten';
 import { SOORTEN, type Doorlopendsoort, type Kortsoort, type Soortnaam } from '@/lib/3d/geluid/soorten/alle';
 import type { Ruimte } from '@/lib/3d/geluid/typen';
-import { verbindWereld } from '@/lib/3d/geluid/wereldgeluid';
+import { verbindWereld, type Winkelklank } from '@/lib/3d/geluid/wereldgeluid';
 import { leesPersonage } from '@/lib/3d/personage/opslag';
 import { sfeerOp } from '@/lib/3d/wereld/aarde/dagdeel';
 import type { Stationsplaats } from '@/lib/3d/wereld/plaats/stationsplaats';
@@ -92,6 +92,8 @@ export function maakKlank({ wereld, binnen, midden }: Stationsplaats, geluid: Ge
 
   return {
     knop: geluid.instellingen,
+    /** Wat er in een winkel gebeurt, op de plek zelf. */
+    winkel: (klank: Winkelklank, plek: Plaats) => loop.winkel(() => plek)(klank, ''),
     /** Na het samenstellen van je personage: misschien heb je nu een koffer. */
     kleed,
     zetWeer(nieuw: Weer | null) {

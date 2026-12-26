@@ -20,7 +20,8 @@ export type Pleksoort =
   | 'trap'
   | 'roltrap'
   | 'lift'
-  | 'instap';
+  | 'instap'
+  | 'stalling';
 
 /** Vaste plek waar reizigers iets doen of waar een looproute langs komt. De hoek is de kant die je op kijkt. */
 export interface Stationsplek extends Stand {

@@ -32,6 +32,7 @@ import {
 } from './plan';
 import { bouwSchil } from './schil';
 import { bouwSpoorwerk } from './spoorwerk';
+import { bouwStalling, HELLINGGAT } from './stalling';
 import { bouwTunnelwerk } from './tunnelwerk';
 import { bouwVoorplein } from './voorplein';
 import { bouwWinkels, PANDEN, vloergaten } from './winkels';
@@ -93,6 +94,7 @@ export function bouwDelft({ plattegrond, materialen, voorzieningen, eigenInricht
     plaats,
     [...PANDEN.map((pand) => pandgat(plaats, pand)), ...vloergaten(voorzieningen)],
   );
+  bouwStalling(plaats);
   bouwGewelf(plaats);
   bouwGevel(plaats, deurwerk);
   bouwWinkels(plaats, voorzieningen, { rolluiken, eigenInrichting, deurwerk });
@@ -125,7 +127,7 @@ export function bouwDelft({ plattegrond, materialen, voorzieningen, eigenInricht
     schermen,
     deurwerk,
     y: PERRONVLOER_Y,
-    gaten: [VIDE],
+    gaten: [VIDE, HELLINGGAT],
     vervangt: [GEBOUW],
     sporen: plan.lijnen,
     /** Wie hierbinnen is ziet de hal en de verdieping eronder tegelijk. */

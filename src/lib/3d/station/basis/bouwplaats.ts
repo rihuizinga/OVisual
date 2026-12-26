@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { Punt } from '../../spoor/spoorpad';
 import type { Bak } from '../../wereld/afval/afval';
-import type { Bedienbaar, Hindernis, Vloer, Zitplek } from '../../wereld/typen';
+import type { Bedienbaar, Hindernis, Zitplek } from '../../wereld/typen';
+import type { Stationsvloer } from '../verticaal/trede';
 import type { Geluidsbron, Lift, Stationsperron, Stationsplek, Stationswinkel } from '../typen';
 import { bouwInrichting, type Meubel, type Plaatsing } from './inrichting';
 import type { Stationsmaterialen, Vlaksoort } from './materialen';
@@ -28,7 +29,7 @@ const SCHADUWRAND_M = 0.22;
 /** Verzamelt alles van een station in het eigen stelsel en maakt er zo min mogelijk losse vormen van. */
 export class Bouwplaats {
   laag: Laag = 'boven';
-  readonly vloeren: Vloer[] = [];
+  readonly vloeren: Stationsvloer[] = [];
   readonly hindernissen: Hindernis[] = [];
   readonly zitplekken: Zitplek[] = [];
   readonly plekken: Stationsplek[] = [];
@@ -119,7 +120,7 @@ export class Bouwplaats {
     this.hindernissen.push({ vlak: vlak.map(([v, u]) => this.stelsel.naarWereld(v, u)), van: van + INSPRING_M, tot });
   }
 
-  vloer({ vlak, gaten, hoogte, stroom, ...rest }: Vloer) {
+  vloer({ vlak, gaten, hoogte, trede, stroom, ...rest }: Stationsvloer) {
     const naar = (punten: readonly Punt[]) => punten.map(([v, u]) => this.stelsel.naarWereld(v, u));
     const [nul, eind] = [this.stelsel.naarWereld(0, 0), stroom && this.stelsel.naarWereld(...stroom)];
     this.vloeren.push({
@@ -128,6 +129,7 @@ export class Bouwplaats {
       ...(gaten && { gaten: gaten.map(naar) }),
       ...(eind && { stroom: [eind[0] - nul[0], eind[1] - nul[1]] as const }),
       hoogte: (x, z) => hoogte(...this.stelsel.naarLokaal([x, z])),
+      ...(trede && { trede: (x: number, z: number) => trede(...this.stelsel.naarLokaal([x, z])) }),
     });
   }
 

@@ -49,3 +49,18 @@ test('iets van de plank glijdt naar de hand zonder te verspringen', () => {
   expect(flesje.position.distanceTo(plank.position)).toBeLessThan(0.05);
   expect(palm.distanceTo(plank.position)).toBeGreaterThan(0.1);
 });
+
+test('een bakje salade staat rechtop op de open hand', () => {
+  const { vast, omhoog, palm } = draag(blok(0.15, 0.072, 0.15));
+  expect(vast.wijze).toBe('schaal');
+  expect(omhoog.y).toBeGreaterThan(0.85);
+  expect(vast.ding.position.y).toBeGreaterThan(palm.y);
+});
+
+test('iets breeds steekt van de hand af: de vingers gaan om de smalle kant', () => {
+  for (const [b, h, d] of [[0.15, 0.2, 0.06], [0.082, 0.135, 0.135], [0.3, 0.4, 0.014]] as const) {
+    const { vast } = draag(blok(b, h, d));
+    expect(vast.wijze).toBe('vast');
+    expect(vast.diep).toBeCloseTo(Math.max(b, d) / 2, 5);
+  }
+});

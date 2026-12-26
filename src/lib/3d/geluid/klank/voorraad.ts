@@ -7,6 +7,7 @@ import { babbel, geroezemoes, koffertik, rolkoffer, voetstap } from './mensen';
 import { liftmotor, roltrap, stationsgong, treingong, ventilatie } from './station';
 import { gerommel, lasklap, railzang, rempiep, rollen, stationair } from './trein';
 import { druppels, regenruis, vogel, wind } from './weer';
+import { isPijp, pijpklank, slagklank, type Register } from '../orgel/pijp';
 import { pianotoon } from '../piano/snaar';
 
 /** Lager dan de geluidskaart: dit scheelt geheugen en rekentijd, en boven 8 of 12 kHz zit er toch niets. */
@@ -48,9 +49,11 @@ const RECEPTEN = {
 
 type Vast = keyof typeof RECEPTEN;
 /** Een vaste klank, of een uitvoering van een soort: naam, welke klank ervan en welke variant. */
-export type Klanknaam = Vast | Pianoklank | `${Soortnaam}/${number}/${number}`;
+export type Klanknaam = Vast | Pianoklank | Orgelklank | `${Soortnaam}/${number}/${number}`;
 /** Eén snaar van de piano; zie `piano/snaar.ts`. */
 type Pianoklank = `piano/${number}`;
+/** Eén pijp, trom of bel van het draaiorgel; zie `orgel/pijp.ts`. */
+type Orgelklank = `orgel/${Register}/${number}`;
 
 export const soortklank = (soort: Soortnaam, klank = 0, variant = 0): Klanknaam => `${soort}/${klank}/${variant}`;
 
@@ -64,9 +67,16 @@ export const KLANKNAMEN: readonly Klanknaam[] = [
   ...(Object.keys(RECEPTEN) as Vast[]), ...(Object.keys(SOORTEN) as Soortnaam[]).flatMap(klankenVan),
 ];
 
+function orgelrecept(naam: string): Recept {
+  const [, register, nr] = naam.split('/') as [string, Register, string];
+  if (!isPijp(register)) return kort(NORMAAL, (rate) => slagklank(rate, register, Number(nr)));
+  return kort(register === 'zang' ? NORMAAL : LAAG, (rate) => pijpklank(rate, register, Number(nr)));
+}
+
 export function recept(naam: Klanknaam): Recept {
   if (naam in RECEPTEN) return RECEPTEN[naam as Vast];
   if (naam.startsWith('piano/')) return kort(NORMAAL, (rate) => pianotoon(rate, Number(naam.slice(6))));
+  if (naam.startsWith('orgel/')) return orgelrecept(naam);
   const [soort, klank, variant] = naam.split('/') as [Soortnaam, string, string];
   const { klanken, rate, aard } = SOORTEN[soort];
   return { rate, lus: aard === 'lus' || aard === 'rijdend', maak: (hz) => klanken[Number(klank)]!(hz, Number(variant)) };

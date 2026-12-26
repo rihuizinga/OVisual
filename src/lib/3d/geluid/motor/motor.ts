@@ -4,9 +4,10 @@ import { speelKort, type Kist } from '../bron/speler';
 import { klankenVan, maakVoorraad, type Aanvoer, type Klanknaam } from '../klank/voorraad';
 import { maakMengtafel } from '../mix/mengtafel';
 import { begrens, type Oor } from '../mix/plaatsing';
-import type { Kanaal, Kortsoort, Loopklank, Lusbron, Ruimte, Stemkleur, Treinbron, Voetstap, Weerklank, Zone } from '../typen';
+import type { Kanaal, Kortsoort, Loopklank, Lusbron, Orgelbron, Ruimte, Stemkleur, Treinbron, Voetstap, Weerklank, Zone } from '../typen';
 import { maakDoorlopend, meetLus, meetTrein } from './doorlopend';
 import { maakLuidspreker } from '../omroep/luidspreker';
+import { maakOrgelstemmen } from '../orgel/orgelstem';
 import { maakPianostem } from '../piano/pianostem';
 import { maakRails } from './rails';
 import { maakSprekers, type Gesproken } from '../stem/sprekers';
@@ -16,6 +17,7 @@ import { maakKorteKlanken } from './korteklanken';
 export interface Klankwereld {
   lussen: Set<Lusbron>;
   treinen: Set<Treinbron>;
+  orgels: Set<Orgelbron>;
   weer: Weerklank;
   loop: Loopklank;
   ruimte: Ruimte;
@@ -27,8 +29,8 @@ export interface Klankwereld {
 
 export function maakKlankwereld(): Klankwereld {
   return {
-    lussen: new Set(), treinen: new Set(), weer: { regen: 0, wind: 0, daglicht: 0 }, loop: { snelheid: 0, vloer: null }, ruimte: 'buiten',
-    deurenOpen: false, tikken: new Set(),
+    lussen: new Set(), treinen: new Set(), orgels: new Set(), weer: { regen: 0, wind: 0, daglicht: 0 },
+    loop: { snelheid: 0, vloer: null }, ruimte: 'buiten', deurenOpen: false, tikken: new Set(),
   };
 }
 
@@ -63,10 +65,9 @@ export function maakMotor(ctx: BaseAudioContext, wereld: Klankwereld, aanvoer: A
   const kort = maakKorteKlanken(kist, tafel);
   const lussen = maakDoorlopend(kist, (zone) => tafel.ingang('omgeving', zone));
   const sprekers = maakSprekers(ctx, tafel);
-  const piano = maakPianostem(kist, tafel);
   const omroep = maakLuidspreker(ctx, tafel);
-  const pas = maakPassen();
-  const rails = maakRails(wereld);
+  const [piano, orgels] = [maakPianostem(kist, tafel), maakOrgelstemmen(kist, tafel, wereld.orgels)];
+  const [pas, rails] = [maakPassen(), maakRails(wereld)];
   let oor: Oor = { plek: { x: 0, y: 0, z: 0 }, hoek: 0 };
   let over = STAP_S;
   const weer = weerbronnen(wereld, () => Math.max(0, oor.plek.y));
@@ -88,6 +89,7 @@ export function maakMotor(ctx: BaseAudioContext, wereld: Klankwereld, aanvoer: A
       kort.ververs(oor);
       sprekers.ververs(oor);
       piano.ververs(oor);
+      orgels(oor);
       tafel.zetPraten(sprekers.dichtbij(oor));
       eigenStap(sec);
       over += sec;

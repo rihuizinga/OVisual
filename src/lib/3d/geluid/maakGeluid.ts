@@ -14,7 +14,9 @@ import { maakWachtrij } from './omroep/wachtrij';
 import { maakSpreekbuis } from './stem/spreekbuis';
 import { maakStemmen, type Stemmen } from './stem/stemmen';
 import { volg, volgMensen } from './volgen';
-import type { Klankmens, Kortsoort, Loopklank, Lusbron, Plek, Ruimte, Stemkleur, Treinbron, Voetstap, Weerklank, Zone } from './typen';
+import type {
+  Klankmens, Kortsoort, Loopklank, Lusbron, Orgelbron, Plek, Ruimte, Stemkleur, Treinbron, Voetstap, Weerklank, Zone,
+} from './typen';
 
 /** Buiten dit gebied hoor en lees je de omroep van het station niet. */
 const [OMROEP_TOT_M, OMROEP_TOT_HOOGTE_M] = [320, 45];
@@ -58,6 +60,11 @@ function wereldknoppen(wereld: Klankwereld) {
       const toren: Lusbron = { soort: 'toren', plek, klok, sterkte: () => Number(slaatNu(klok())) };
       wereld.lussen.add(toren);
       return () => void wereld.lussen.delete(toren);
+    },
+    /** Een draaiorgel dat speelt zolang `speelt()` waar is. Geeft terug hoe je het weghaalt. */
+    voegOrgelToe(orgel: Orgelbron) {
+      wereld.orgels.add(orgel);
+      return () => void wereld.orgels.delete(orgel);
     },
     voegTreinToe(trein: Treinbron) {
       wereld.treinen.add(trein);

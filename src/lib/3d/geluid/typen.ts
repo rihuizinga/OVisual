@@ -48,6 +48,19 @@ export interface Lusbron {
 
 export type Treinfamilie = 'sng' | 'slt' | 'flirt' | 'icng' | 'icm' | 'virm' | 'ddz' | 'goederen' | 'onbekend';
 
+/** Een draaiorgel in de wereld. Het orgel bepaalt de maat, zodat de poppen en de muziek gelijk lopen; zie `orgel/orgelstand.ts`. */
+export interface Orgelbron {
+  /** Midden van het orgel, op de grond. */
+  plek: Plek;
+  /** Waar de voorkant heen kijkt; 0 is noord, rechtsom, in radialen. */
+  hoek?: number;
+  speelt: () => boolean;
+  /** Tellen sinds het begin van dit wijsje. */
+  maat: () => number;
+  /** Welk wijsje van `WIJSJES`; laat weg om ze op volgorde te spelen. */
+  wijsje?: () => number;
+}
+
 export interface Treinbron {
   familie: Treinfamilie;
   /** Voor- en achterkant; het geluid komt van het dichtstbijzijnde stuk trein. */

@@ -41,6 +41,12 @@ test('volgt een route, en stopt daarmee zodra je zelf stuurt', () => {
   expect(speler.onderweg()).toBe(false);
 });
 
+test('draait zich in stilstand naar een bord', () => {
+  const speler = maakSpeler(begin);
+  speler.kijkNaar(1.5);
+  expect(speel(speler, 2).hoek).toBeCloseTo(1.5);
+});
+
 test('geeft een route op als er een muur staat', () => {
   const speler = maakSpeler(begin);
   speler.volg([{ x: 0, y: 1, z: 40 }, { x: 5, y: 1, z: 40 }]);

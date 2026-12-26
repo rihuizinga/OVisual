@@ -25,7 +25,7 @@ De gedeelde types staan in `src/lib/3d/wereld/typen.ts`. Wijzig die alleen in ov
 | Personage | `src/lib/3d/personage`, `src/features/personage` |
 | Trein | `src/lib/3d/trein`, `src/lib/3d/spoor` |
 | Station | `src/lib/3d/station`, `src/lib/3d/borden` |
-| Reizigers | `src/lib/3d/mensen` |
+| Reizigers | `src/lib/3d/reizigers` (in de wereld), `src/lib/3d/mensen` (perron van bovenaf) |
 | Gesprekken | `src/lib/gesprek`, `src/gesprekken` |
 | Geluid | `src/lib/3d/geluid` |
 | Huiskamer | `scripts/kamer` |
@@ -58,6 +58,16 @@ deuren dicht, eigen deur als laatste dicht, rijden. Trein (deuren, met één apa
 gebaar `fluiten`), Geluid (`fluitje`) en Reizigers (niet meer instappen na het fluitje) volgen allemaal deze stand.
 
 Elk geluid hoort bij iets wat je kunt zien, op de plek waar het gebeurt, en verdwijnt met de afstand.
+
+## Reizigers
+
+`maakReizigers` uit `src/lib/3d/reizigers` laat mensen binnenlopen, wachten, zitten en weer weggaan.
+- Het aantal is een schatting naar uur, dag en echte vertrektijden (`bezetting.ts`). Noem het in beeld nooit een feit.
+- Mensen verschijnen en verdwijnen alleen waar de speler het niet ziet (`plek/zicht.ts`).
+- Kleding komt uit een vaste kast: nieuwe vormen maken kost te veel tijd midden in beeld.
+- Reizigers hebben samen hooguit één vraag tegelijk bij de navigatie open; de speler gaat zo nooit achter een rij staan.
+- `test/tienMinuten.ts` speelt tien minuten op Delft. Verander je iets aan het lopen, probeer dan ook andere reeksen.
+- Bekijken: `/proef.html?stuk=reizigers&plek=hal`.
 
 ## Dingen die je kunt aanraken
 

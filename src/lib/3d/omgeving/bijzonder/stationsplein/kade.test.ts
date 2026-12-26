@@ -4,7 +4,8 @@ import kaart from '@/services/omgeving/kaarten/DT.json';
 import type { Kaartbestand } from '@/services/omgeving/vasteKaart';
 import { pakUit } from '@/lib/wegen/inpakken';
 import { leesKaart } from '../../straat/kaart/leesKaart';
-import { PEILHOOGTE } from '../../straat/typen';
+import { maakZoeker } from '../../straat/kaart/zoekGrond';
+import { hoogteVan } from '../../straat/typen';
 import { maakStationsplein } from '.';
 import { legBalk, maakVorm, type Bak } from './bak';
 import { BOOGBRUG, BRUGMIDDEN, brugbolling } from './brug';
@@ -25,7 +26,9 @@ test('beide zitkades dalen trede voor trede en blijven boven het water', () => {
     expect(treden).toHaveLength(10);
     for (let i = 1; i < treden.length; i++) expect(treden[i]!.y).toBeLessThanOrEqual(treden[i - 1]!.y);
     expect(treden[0]!.y).toBeLessThan(0);
-    expect(treden.at(-1)!.y).toBeGreaterThan(PEILHOOGTE.water + 0.1);
+    expect(treden.at(-1)!.y).toBeCloseTo(-1.57, 5);
+    const [x, z] = kades[0]!.naar(5, 2);
+    expect(hoogteVan(maakZoeker(delen)([x, z])!)).toBeCloseTo(-2.25, 5);
   }
 });
 
@@ -36,9 +39,11 @@ test('de brug bolt in het midden en sluit aan beide kanten vlak aan', () => {
   expect(bolling(0, 0)).toBe(0);
 });
 
-test('de straat laat precies de treden en het brugdek weg, en een bank daar komt niet dubbel', () => {
+test('de straat laat precies de treden, het brugdek en de tuinpaden weg, en een bank daar komt niet dubbel', () => {
   const plein = maakStationsplein({ delen, midden, cirkel: { value: new THREE.Vector3(0, 0, 150) }, maand: 0 })!;
-  expect(plein.weg.size).toBe(21);
+  const tuinpaden = [...plein.weg].filter(({ soort }) => soort === 'grind' || soort === 'natuursteen').length;
+  expect(tuinpaden).toBeGreaterThan(1);
+  expect(plein.weg.size).toBe(21 + tuinpaden);
   expect([...plein.weg].filter(({ brug }) => brug)).toHaveLength(1);
   expect(plein.bezet([-26.8, -228.6], 'bank')).toBe(true);
   expect(plein.bezet([-20, -190], 'bank')).toBe(false);

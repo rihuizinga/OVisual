@@ -41,9 +41,17 @@ test('volgt een route, en stopt daarmee zodra je zelf stuurt', () => {
   expect(speler.onderweg()).toBe(false);
 });
 
+test('geeft een route op als er een muur staat', () => {
+  const speler = maakSpeler(begin);
+  speler.volg([{ x: 0, y: 1, z: 40 }, { x: 5, y: 1, z: 40 }]);
+  speel(speler, 20);
+  expect(speler.onderweg()).toBe(false);
+});
+
 test('neemt de lift op een route zonder trappen', () => {
   const vlak = (x: number): Vloer['vlak'] => [[x, 0], [x + 6, 0], [x + 6, 6], [x, 6]];
-  const vloer = (id: string, soort: Vloer['soort'], hoogte: number, x: number): Vloer => ({ id, soort, hoogte: () => hoogte, vlak: vlak(x) });
+  const vloer = (id: string, soort: Vloer['soort'], hoogte: number, x: number): Vloer =>
+    ({ id, soort, hoogte: () => hoogte, vlak: vlak(x) });
   const cabine: Vloer['vlak'] = [[6, 2], [8, 2], [8, 4], [6, 4]];
   const metLift = maakNavigatie({
     vloeren: [

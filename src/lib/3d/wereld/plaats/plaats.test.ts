@@ -23,7 +23,7 @@ test('landen doe je op de vloer, met ruimte om je heen, en niet kilometers verde
   const vloeren = [vloer('plein', 0)];
   const plekken = zoekLandingsplekken(vloeren, maakNavigatie({ vloeren }), () => true);
   expect(plekken.length).toBeGreaterThan(20);
-  for (const { x, z } of plekken) expect(Math.max(Math.abs(x), Math.abs(z))).toBeLessThan(9.3);
-  expect(dichtstbij(plekken, { x: 40, y: 30, z: 0 })!.x).toBeGreaterThan(8);
+  for (const { x, z } of plekken) expect(Math.max(Math.abs(x), Math.abs(z))).toBeLessThan(8.1);
+  expect(dichtstbij(plekken, { x: 40, y: 30, z: 0 })!.x).toBeGreaterThan(6);
   expect(dichtstbij(plekken, { x: 4000, y: 30, z: 0 })).toBeNull();
 });

@@ -7,6 +7,10 @@ import type { Stationsplaats } from '@/lib/3d/wereld/plaats/stationsplaats';
 import type { Plaats } from '@/lib/3d/wereld/typen';
 import type { Plattegrond, Weer } from '@/services/ov/types';
 
+/** Dieper dan dit zie je alleen nog het station. */
+const DIEP_M = -7;
+/** Op straat zitten gebouwen elkaar in de weg en mag ver weg grover; uit de lucht zie je alles. */
+const [GROF_STRAAT, GROF_LUCHT] = [80, 30];
 const ELKE_MS = 60_000;
 
 interface Opzet {
@@ -29,11 +33,13 @@ export function maakHemel({ toneel, aarde, station, plattegrond }: Opzet) {
     },
     ververs(ik: Plaats) {
       const nu = Date.now();
+      aarde.toonGebouwen(ik.y > DIEP_M);
       const nuBinnen = station.binnen(ik);
       if (nuBinnen !== binnen) toneel.zetOnderKap((binnen = nuBinnen));
       const [nuStap, nuOnder] = [lichtstap(ik.y), zonderLampen && ik.y < -2];
       if (nuStap === stap && nuOnder === onder && nu - vorige < ELKE_MS) return;
       [vorige, stap, onder] = [nu, nuStap, nuOnder];
+      aarde.zetGrofheid(stap === 0 ? GROF_STRAAT : GROF_LUCHT);
       const sfeer = sfeerOp(nu, aarde.midden(), weer, stap);
       toneel.zetHemel(sfeer);
       toneel.zetLicht(sfeer, onder);

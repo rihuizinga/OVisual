@@ -3,11 +3,13 @@ import { maakAarde } from '@/lib/3d/wereld/aarde/aarde';
 import { maakBediening, STIL, type Opzet as Bediening, type Stuur } from '@/lib/3d/wereld/bediening';
 import { dichtstbij } from '@/lib/3d/wereld/plaats/landing';
 import { bouwStationsplaats, type Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
-import { zoekTikplek } from '@/lib/3d/wereld/plaats/tikplek';
+import { maakLiftdienst } from '@/lib/3d/wereld/plaats/liftdienst';
 import { maakSpeler, type Spelerwereld } from '@/lib/3d/wereld/speler';
 import type { Plaats } from '@/lib/3d/wereld/typen';
-import { OPSTIJG_M } from '@/lib/3d/wereld/zoom';
+import { kijkNaarIngang, maakActies } from './acties';
+import type { Vertrek } from '@/services/ov/types';
 import { maakBestemmingen, opAfstand } from './bestemmingen';
+import { bordregels } from './bordregels';
 import { maakHemel } from './hemel';
 import { maakIk } from './ik';
 import { maakKijker } from './kijker';
@@ -29,9 +31,19 @@ export interface Luisteraars {
 }
 
 const ZWEEF_M = 45;
-/** Hoe hoog je boven het dak uitkomt als je binnen uitzoomt. */
-const BOVEN_DAK_M = 34;
-const GEEN_WEG = 'Daar weet ik geen veilige weg naartoe.';
+const AANGEKOMEN_M = 1.5;
+const KOMT_NIET_VERDER = 'Hier kom ik niet verder. Loop zelf een stukje, of kies opnieuw.';
+
+const isStil = ({ opzij, vooruit }: Stuur) => opzij === 0 && vooruit === 0;
+const ver = (a: Plaats, b: Plaats) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+
+interface Invoer {
+  stuur: Stuur;
+  /** Draaien met de knoppen, in radialen per seconde. */
+  draaien: number;
+}
+
+type Toneelopties = Parameters<typeof maakToneel>[1];
 
 function maakKlok() {
   let vorige = performance.now();
@@ -43,44 +55,71 @@ function maakKlok() {
   };
 }
 
-/** Eén doorlopende wereld met jouw personage erin. */
-export function maakWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens, luister: Luisteraars) {
+/** Alles wat er in de wereld staat, nog zonder tijd en bediening. */
+function bouwWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens, opties: Toneelopties) {
   const station = bouwStationsplaats(gegevens);
-  const { navigatie, wereld, ruimte } = station;
-  const klok = maakKlok();
-  let gestopt = false;
-  let stuur: Stuur = STIL;
-  let draaien = 0;
-  let melding: Wereldmelding = { waar: '', vliegt: false };
-
-  const toneel = maakToneel(canvas, { bijBeeld: () => beeld(), beweegt: () => !gestopt });
+  const { wereld, navigatie, ruimte, landingsplekken, midden, begin } = station;
+  const toneel = maakToneel(canvas, opties);
   toneel.bediening.enabled = false;
   toneel.zetOndergronds(true);
-  const aarde = maakAarde(toneel, { midden: station.midden, gaten: wereld.gaten, vervangt: wereld.vervangt }, () => {});
+  const aarde = maakAarde(toneel, { midden, gaten: wereld.gaten, vervangt: wereld.vervangt }, () => {});
   toneel.scene.add(wereld.groep);
-  const hemel = maakHemel({ toneel, aarde, station, plattegrond: gegevens.plattegrond });
-  const ik = maakIk(toneel.scene);
-  const speler = maakSpeler(station.begin);
   const kijker = maakKijker(toneel, () => ruimte);
-  kijker.kijk.hoek = station.begin.hoek;
-  const omgeving: Spelerwereld = { navigatie, landing: (plek) => dichtstbij(station.landingsplekken, plek), zweefhoogte: ZWEEF_M };
+  kijker.kijk.hoek = begin.hoek;
+  const omgeving: Spelerwereld = {
+    navigatie, landing: (plek) => dichtstbij(landingsplekken, plek), zweefhoogte: ZWEEF_M, liften: maakLiftdienst(wereld.liften),
+  };
+  return {
+    station, toneel, aarde, kijker, omgeving,
+    hemel: maakHemel({ toneel, aarde, station, plattegrond: gegevens.plattegrond }),
+    ik: maakIk(toneel.scene),
+    speler: maakSpeler(begin),
+    opruimen() {
+      wereld.opruimen();
+      aarde.opruimen();
+      toneel.opruimen();
+    },
+  };
+}
+
+export type Wereldbouw = ReturnType<typeof bouwWereld>;
+
+/** Zet alles een klein stukje verder in de tijd en meldt waar je bent; het tekenen gebeurt daarna. */
+function maakStap(bouw: Wereldbouw, invoer: Invoer, { bijMelding, bijBericht }: Luisteraars) {
+  const { station, speler, kijker, omgeving, ik, hemel, toneel } = bouw;
+  let melding: Wereldmelding = { waar: '', vliegt: false };
 
   function meld(plek: Plaats) {
     const vliegt = speler.bezig() === 'vliegen';
     const waar = vliegt ? `Je vliegt boven ${station.naam}.` : (waarBenIk(station, plek) ?? melding.waar);
-    if (waar !== melding.waar || vliegt !== melding.vliegt) luister.bijMelding((melding = { waar, vliegt }));
+    if (waar !== melding.waar || vliegt !== melding.vliegt) bijMelding((melding = { waar, vliegt }));
   }
 
-  /** Alles een klein stukje verder in de tijd; het tekenen gebeurt daarna. */
-  function stap(sec: number) {
-    if (draaien) kijker.draai(draaien * sec, 0);
-    const houding = speler.ververs(sec, stuur, kijker.kijk.hoek, kijker.zoom(), omgeving);
+  return (sec: number) => {
+    if (invoer.draaien) kijker.draai(invoer.draaien * sec, 0);
+    const vloog = speler.bezig() === 'vliegen';
+    const doel = speler.route().at(-1);
+    const houding = speler.ververs(sec, invoer.stuur, kijker.kijk.hoek, kijker.zoom(), omgeving);
+    if (doel && !speler.onderweg() && isStil(invoer.stuur) && ver(doel, houding) > AANGEKOMEN_M) bijBericht(KOMT_NIET_VERDER);
+    if (vloog && speler.bezig() === 'lopen') kijkNaarIngang(bouw, houding);
+    if (speler.onderweg()) kijker.kijkMee(sec, houding.hoek);
     kijker.ververs(sec, houding);
     ik.toon(houding, sec, speler.route(), toneel.camera.position, kijker.doorEigenOgen());
-    wereld.ververs(sec, houding);
+    station.wereld.ververs(sec, houding);
     hemel.ververs(houding);
     meld(houding);
-  }
+  };
+}
+
+/** Eén doorlopende wereld met jouw personage erin. */
+export function maakWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens, luister: Luisteraars) {
+  const klok = maakKlok();
+  const invoer: Invoer = { stuur: STIL, draaien: 0 };
+  let gestopt = false;
+  const bouw = bouwWereld(canvas, gegevens, { bijBeeld: () => beeld(), beweegt: () => !gestopt });
+  const { station, toneel, aarde, kijker, speler, hemel } = bouw;
+  const stap = maakStap(bouw, invoer, luister);
+  const { zoom, loopNaar, tik } = maakActies(bouw, luister);
 
   function beeld() {
     stap(klok());
@@ -88,66 +127,39 @@ export function maakWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens
     if (!gestopt) toneel.vraagBeeld();
   }
 
-  function zoom(factor: number) {
-    const nieuw = kijker.zoomMet(factor);
-    const stand = speler.stand();
-    if (nieuw <= OPSTIJG_M || speler.bezig() === 'vliegen' || !station.binnen(stand)) return;
-    // Onder een dak kun je niet opstijgen; dan sta je ineens erboven.
-    luister.bijSprong();
-    speler.verplaats({ ...stand, y: BOVEN_DAK_M });
-    kijker.zetZoom(OPSTIJG_M + BOVEN_DAK_M);
-    kijker.las();
-  }
-
-  /** Loopt naar de eerste plek waar een veilige weg naartoe is. */
-  function loopNaar(plekken: readonly Plaats[]): boolean {
-    if (speler.bezig() !== 'lopen') return false;
-    for (const plek of plekken) {
-      const route = navigatie.route(speler.stand(), plek);
-      if (!route) continue;
-      speler.volg(route);
-      return true;
-    }
-    luister.bijBericht(GEEN_WEG);
-    return false;
-  }
-
   const bediening = maakBediening(canvas, {
-    bijStuur: (nieuw) => void (stuur = nieuw),
+    bijStuur: (nieuw) => void (invoer.stuur = nieuw),
     bijKijk: kijker.draai,
     bijZoom: zoom,
     bijDuim: luister.bijDuim,
-    bijTik(x, y) {
-      const plek = speler.bezig() === 'lopen' && zoekTikplek(toneel.camera.position, kijker.richting(x, y), navigatie, ruimte);
-      if (plek) loopNaar([plek]);
-    },
+    bijTik: tik,
   });
   if (import.meta.env.DEV) {
     // Voor speelproeven op een trage computer: de tijd vooruitzetten zonder elk beeld te tekenen.
     const speel = (sec: number) => {
       for (let t = 0; t < sec; t += 0.05) stap(0.05);
     };
-    Object.assign(window, { wereld: { speler, kijker, station, toneel, loopNaar, zoom, navigatie, speel } });
+    Object.assign(window, { wereld: { ...bouw, navigatie: station.navigatie, loopNaar, zoom, speel } });
   }
 
   return {
     klaar: aarde.klaar(),
-    bestemmingen: maakBestemmingen(wereld),
+    metLift: station.wereld.liften.length > 0,
+    bestemmingen: maakBestemmingen(station.wereld),
     zoom,
     /** Voor wie knoppen gebruikt: vooruit en achteruit, en draaien. */
     stuur({ vooruit, draai }: { vooruit: number; draai: number }) {
-      stuur = { opzij: 0, vooruit, rennen: false };
-      draaien = draai * 1.4;
+      invoer.stuur = { opzij: 0, vooruit, rennen: false };
+      invoer.draaien = draai * 1.4;
     },
     loopNaar: (plekken: readonly Plaats[]) => loopNaar(opAfstand(plekken, speler.stand())),
     zetWeer: hemel.zetWeer,
+    zetVertrekken: (vertrekken: readonly Vertrek[]) => station.wereld.zetVertrekken(bordregels(vertrekken)),
     opruimen() {
       gestopt = true;
       bediening.opruimen();
-      ik.opruimen();
-      wereld.opruimen();
-      aarde.opruimen();
-      toneel.opruimen();
+      bouw.ik.opruimen();
+      bouw.opruimen();
     },
   };
 }

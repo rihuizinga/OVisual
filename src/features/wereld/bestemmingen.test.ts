@@ -10,11 +10,14 @@ const plek = (id: string, soort: Stationsplek['soort'], x: number, sporen: strin
 
 test('sporen staan vooraan op volgorde, en gelijke plekken worden er één', () => {
   const plekken = [
-    plek('u1', 'ingang', 0), plek('w', 'wachtplek', 5, ['10', '2']), plek('u2', 'ingang', 90), plek('k', 'winkel', 3, [], 'Kiosk'), plek('l', 'lift', 1),
+    plek('u1', 'ingang', 0), plek('w', 'wachtplek', 5, ['10', '2']),
+    plek('u2', 'ingang', 90), plek('k', 'winkel', 3, [], 'Kiosk'), plek('l', 'lift', 1),
   ];
   const lijst = maakBestemmingen({ plekken });
-  expect(lijst.map(({ naam }) => naam)).toEqual(['Spoor 2', 'Spoor 10', 'Uitgang', 'Kiosk']);
-  expect(opAfstand(lijst[2]!.plekken, { x: 80, y: 0, z: 0 })[0]!.x).toBe(90);
+  expect(lijst.map(({ kop, bestemmingen }) => [kop, ...bestemmingen.map(({ naam }) => naam)])).toEqual([
+    ['Sporen', 'Spoor 2', 'Spoor 10'], ['Naar buiten', 'Uitgang'], ['Winkels', 'Kiosk'],
+  ]);
+  expect(opAfstand(lijst[1]!.bestemmingen[0]!.plekken, { x: 80, y: 0, z: 0 })[0]!.x).toBe(90);
 });
 
 test('je hoort waar je bent, met het spoor erbij', () => {

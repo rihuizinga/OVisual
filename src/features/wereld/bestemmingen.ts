@@ -1,4 +1,4 @@
-import type { Pleksoort, Stationswereld } from '@/lib/3d/station/typen';
+import type { Pleksoort, Stationsplek, Stationswereld } from '@/lib/3d/station/typen';
 import type { Plaats } from '@/lib/3d/wereld/typen';
 
 export interface Bestemming {
@@ -8,35 +8,43 @@ export interface Bestemming {
   plekken: Plaats[];
 }
 
-const NAMEN: Partial<Record<Pleksoort, string>> = {
+export interface Bestemmingsgroep {
+  kop: string;
+  bestemmingen: Bestemming[];
+}
+
+const VOORZIENINGEN: Partial<Record<Pleksoort, string>> = {
   toilet: 'Toilet',
   kluis: 'Kluisjes',
   kaartautomaat: 'Kaartautomaat',
   vertrekbord: 'Vertrekbord',
-  ingang: 'Uitgang',
 };
 
-const op = ({ x, y, z }: Plaats): Plaats => ({ x, y, z });
+const opNummer = (a: Bestemming, b: Bestemming) => a.naam.localeCompare(b.naam, 'nl', { numeric: true });
 
-/** Waar je je personage in één keer heen kunt laten lopen: eerst de sporen, dan de rest. */
-export function maakBestemmingen({ plekken }: Pick<Stationswereld, 'plekken'>): Bestemming[] {
+/** Voegt plekken met dezelfde naam samen. */
+function verzamel(plekken: readonly Stationsplek[], namen: (plek: Stationsplek) => readonly string[]): Bestemming[] {
   const lijst = new Map<string, Bestemming>();
-  const voeg = (id: string, naam: string, plek: Plaats) => {
-    const al = lijst.get(id);
-    if (al) al.plekken.push(op(plek));
-    else lijst.set(id, { id, naam, plekken: [op(plek)] });
-  };
-  const perSpoor = plekken.filter(({ soort }) => soort === 'wachtplek' || soort === 'instap');
-  const sporen = [...new Set(perSpoor.flatMap(({ sporen: bij }) => bij))].sort((a, b) => a.localeCompare(b, 'nl', { numeric: true }));
-  for (const spoor of sporen) {
-    for (const plek of perSpoor) if (plek.sporen.includes(spoor)) voeg(`spoor-${spoor}`, `Spoor ${spoor}`, plek);
-  }
   for (const plek of plekken) {
-    if (plek.soort === 'winkel' && plek.naam) voeg(`winkel-${plek.naam}`, plek.naam, plek);
-    const naam = NAMEN[plek.soort];
-    if (naam) voeg(plek.soort, naam, plek);
+    for (const naam of namen(plek)) {
+      const { x, y, z } = plek;
+      const al = lijst.get(naam) ?? { id: naam, naam, plekken: [] };
+      al.plekken.push({ x, y, z });
+      lijst.set(naam, al);
+    }
   }
   return [...lijst.values()];
+}
+
+/** Waar je je personage in één keer heen kunt laten lopen: eerst de sporen, dan de uitgang, dan de rest. */
+export function maakBestemmingen({ plekken }: Pick<Stationswereld, 'plekken'>): Bestemmingsgroep[] {
+  const wacht = plekken.filter(({ soort }) => soort === 'wachtplek' || soort === 'instap');
+  return [
+    { kop: 'Sporen', bestemmingen: verzamel(wacht, ({ sporen }) => sporen.map((spoor) => `Spoor ${spoor}`)).sort(opNummer) },
+    { kop: 'Naar buiten', bestemmingen: verzamel(plekken, ({ soort }) => (soort === 'ingang' ? ['Uitgang'] : [])) },
+    { kop: 'Winkels', bestemmingen: verzamel(plekken, ({ soort, naam }) => (soort === 'winkel' && naam ? [naam] : [])).sort(opNummer) },
+    { kop: 'Voorzieningen', bestemmingen: verzamel(plekken, ({ soort }) => [VOORZIENINGEN[soort]].filter((naam) => naam !== undefined)) },
+  ].filter(({ bestemmingen }) => bestemmingen.length > 0);
 }
 
 /** Van dichtbij naar ver; een andere verdieping telt als een stuk verder lopen. */

@@ -16,6 +16,8 @@ interface Props {
   onTerug: () => void;
 }
 
+const VERVERS_MS = 30_000;
+
 async function haalStation({ id, naam }: Props['station'], signal: AbortSignal): Promise<Stationsgegevens | null> {
   const [plattegrond, voorzieningen] = await Promise.all([
     ovService.plattegrond(id, signal),
@@ -29,6 +31,7 @@ async function haalStation({ id, naam }: Props['station'], signal: AbortSignal):
 export function WereldScherm({ station, onTerug }: Props) {
   const { id, naam } = station;
   const { data, fout, bezig, vernieuw } = useOphalen(useCallback((signal: AbortSignal) => haalStation({ id, naam }, signal), [id, naam]));
+  const { data: vertrekken } = useOphalen(useCallback((signal: AbortSignal) => ovService.vertrekken(id, signal), [id]), VERVERS_MS);
   const weer = useWeer(id);
 
   const uitleg = (
@@ -43,7 +46,7 @@ export function WereldScherm({ station, onTerug }: Props) {
 
   return (
     <section className={styles.wereld}>
-      {data && <WereldBeeld gegevens={data} weer={weer} />}
+      {data && <WereldBeeld gegevens={data} weer={weer} vertrekken={vertrekken} />}
       <div className={styles.kop}><Schermkop titel={naam} onTerug={onTerug} uitleg={uitleg} /></div>
       <div className={styles.midden}>
         {bezig && !data && <Laden wat="Station laden" />}

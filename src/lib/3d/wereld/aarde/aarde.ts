@@ -24,34 +24,38 @@ interface Laag {
   gebouwen: Gebouwen;
 }
 
+/** Haalt grond en gebouwen rond een plek; bij een station staat het eigen gebouw er al. */
+function laadLaag(toneel: Toneel, plek: Coordinaat | Stationsplek, lampen: number): Laag {
+  const station = 'midden' in plek ? plek : null;
+  const midden = station?.midden ?? (plek as Coordinaat);
+  const grond = laadGrondlaag(midden, station?.gaten ?? null, toneel.vraagBeeld);
+  const eigen = station?.vervangt.map(middenVan) ?? [];
+  const gebouwen = laadGebouwen({ midden, luchtfoto: grond.foto, fotomaat: WIJD_M * 2, spoorpunten: () => eigen, perrons: [], toneel });
+  gebouwen.toonHal(eigen.length === 0);
+  gebouwen.zetLampen(lampen);
+  return { grond, gebouwen };
+}
+
+function ruimLaagOp({ grond, gebouwen }: Laag) {
+  grond.opruimen();
+  gebouwen.tegels.group.removeFromParent();
+  gebouwen.opruimen();
+}
+
+const verschuiving = (oud: Coordinaat, nieuw: Coordinaat): Punt => maakProjectie(nieuw)([oud.lat, oud.lng]);
+
 /**
  * Grond en gebouwen, overal in Nederland. Alles staat in meters rond een midden dat meeschuift, want ver van nul
  * worden getallen onnauwkeurig en gaat het beeld trillen. Is er een station, dan ligt het midden precies daar.
  */
 export function maakAarde(toneel: Toneel, begin: Coordinaat | Stationsplek, bijVerschuiving: (dx: number, dz: number) => void) {
   const { scene, vraagBeeld } = toneel;
-  let gestopt = false;
-  let lampen = 0;
-
-  function laad(plek: Coordinaat | Stationsplek): Laag {
-    const station = 'midden' in plek ? plek : null;
-    const midden = station?.midden ?? (plek as Coordinaat);
-    const grond = laadGrondlaag(midden, station?.gaten ?? null, vraagBeeld);
-    const eigen = station?.vervangt.map(middenVan) ?? [];
-    const gebouwen = laadGebouwen({ midden, luchtfoto: grond.foto, fotomaat: WIJD_M * 2, spoorpunten: () => eigen, perrons: [], toneel });
-    gebouwen.toonHal(eigen.length === 0);
-    gebouwen.zetLampen(lampen);
-    return { grond, gebouwen };
-  }
+  let [gestopt, lampen] = [false, 0];
+  const laad = (plek: Coordinaat | Stationsplek) => laadLaag(toneel, plek, lampen);
 
   let nu = laad(begin);
   let onderweg: Grondlaag | null = null;
   scene.add(nu.grond.groep, nu.gebouwen.tegels.group);
-
-  function meldVerschuiving(oud: Coordinaat, nieuw: Coordinaat) {
-    const [dx, dz] = maakProjectie(nieuw)([oud.lat, oud.lng]);
-    if (dx || dz) bijVerschuiving(dx, dz);
-  }
 
   function wisselGrond(grond: Grondlaag) {
     const oud = nu.grond;
@@ -60,22 +64,23 @@ export function maakAarde(toneel: Toneel, begin: Coordinaat | Stationsplek, bijV
     scene.add(grond.groep);
     nu.gebouwen.verplaats(grond.midden, grond.foto);
     oud.opruimen();
-    meldVerschuiving(oud.midden, grond.midden);
-  }
-
-  function ruimLaagOp({ grond, gebouwen }: Laag) {
-    grond.opruimen();
-    gebouwen.tegels.group.removeFromParent();
-    gebouwen.opruimen();
+    bijVerschuiving(...verschuiving(oud.midden, grond.midden));
   }
 
   return {
     midden: () => nu.grond.midden,
     /** Eerste foto binnen? Dan is er iets te zien. */
     klaar: () => nu.grond.klaar,
-    ververs: () => nu.gebouwen.ververs(),
-    toon(aan: boolean) {
-      nu.grond.groep.visible = nu.gebouwen.tegels.group.visible = aan;
+    ververs: () => {
+      if (nu.gebouwen.tegels.group.visible) nu.gebouwen.ververs();
+    },
+    /** Diep onder de grond zie je geen gebouwen; dan hoeven ze ook niet getekend te worden. */
+    toonGebouwen(aan: boolean) {
+      nu.gebouwen.tegels.group.visible = aan;
+    },
+    /** Hoe grof ver weg mag zijn, in beeldpunten; hoger tekent minder. */
+    zetGrofheid(punten: number) {
+      nu.gebouwen.tegels.errorTarget = punten;
     },
     zetLampen(sterkte: number) {
       lampen = sterkte;
@@ -101,7 +106,7 @@ export function maakAarde(toneel: Toneel, begin: Coordinaat | Stationsplek, bijV
       nu = nieuw;
       scene.add(nieuw.grond.groep, nieuw.gebouwen.tegels.group);
       ruimLaagOp(oud);
-      meldVerschuiving(oud.grond.midden, nieuw.grond.midden);
+      bijVerschuiving(...verschuiving(oud.grond.midden, nieuw.grond.midden));
       vraagBeeld();
     },
     opruimen() {

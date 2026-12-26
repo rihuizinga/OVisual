@@ -34,9 +34,6 @@ export interface Stationsgegevens {
   voorzieningen: readonly Voorziening[];
 }
 
-/** Voor deze stations is een eigen gebouw gemaakt; de rest komt rechtstreeks van de kaart. */
-const EIGEN_GEBOUW: Record<string, (kaart: Plattegrond) => boolean> = { DT: (kaart) => meetSporen(kaart) !== null };
-
 /** Plein voor de ingangen van Delft, in het stelsel van het station. */
 const PLEIN_DELFT: Punt[] = [[-17, 21.4], [29.4, 21.4], [29.6, -14.6], [23.35, -13.4], [23.25, 13.75], [-16.6, 13.85]];
 
@@ -75,8 +72,10 @@ function kiesBegin({ plekken, perrons }: Stationswereld, navigatie: Navigatie): 
 }
 
 export function bouwStationsplaats({ code, naam, plattegrond, voorzieningen }: Stationsgegevens): Stationsplaats {
-  const eigen = EIGEN_GEBOUW[code]?.(plattegrond) ?? false;
-  const wereld = eigen ? bouwStationswereld(plattegrond, code, { voorzieningen }) : bouwGewoonStation(plattegrond);
+  // Zonder eigen gebouw komt alles rechtstreeks van de kaart.
+  const gebouw = bouwStationswereld(plattegrond, code, { voorzieningen });
+  const eigen = gebouw !== null;
+  const wereld = gebouw ?? bouwGewoonStation(plattegrond);
   if (eigen) wereld.vloeren.push(...straatVan(plattegrond, wereld.vervangt));
   const navigatie = maakNavigatie(wereld);
   const kader = new THREE.Box3();

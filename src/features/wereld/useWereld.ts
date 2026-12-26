@@ -1,10 +1,17 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { DUIM_PX } from '@/lib/3d/wereld/bediening';
 import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
-import type { Weer } from '@/services/ov/types';
+import type { Vertrek, Weer } from '@/services/ov/types';
 import { maakWereld, type Luisteraars, type Wereld, type Wereldmelding } from './maakWereld';
 
 export type Laadstand = 'laden' | 'klaar' | 'geen-3d';
+
+export interface Wereldinvoer {
+  gegevens: Stationsgegevens;
+  weer: Weer | null;
+  /** Null zolang de vertrektijden niet bekend zijn; dan blijven de borden leeg. */
+  vertrekken: Vertrek[] | null;
+}
 
 const BERICHT_MS = 4000;
 
@@ -18,8 +25,10 @@ function toonDuim(ring: HTMLElement | null, duim: Parameters<Luisteraars['bijDui
   for (const [naam, px] of Object.entries(maten)) ring.style.setProperty(naam, `${px}px`);
 }
 
+type Vak = RefObject<HTMLDivElement | null>;
+
 /** Laat de wereld leven zolang dit scherm open is, en houdt bij wat het scherm moet weten. */
-export function useWereld(houder: RefObject<HTMLDivElement | null>, ring: RefObject<HTMLDivElement | null>, gegevens: Stationsgegevens, weer: Weer | null) {
+export function useWereld(houder: Vak, ring: Vak, { gegevens, weer, vertrekken }: Wereldinvoer) {
   const [wereld, setWereld] = useState<Wereld | null>(null);
   const [stand, setStand] = useState<Laadstand>('laden');
   const [melding, setMelding] = useState<Wereldmelding>({ waar: '', vliegt: false });
@@ -68,6 +77,10 @@ export function useWereld(houder: RefObject<HTMLDivElement | null>, ring: RefObj
   }, [houder, ring, gegevens]);
 
   useEffect(() => wereld?.zetWeer(weer), [wereld, weer]);
+
+  useEffect(() => {
+    if (vertrekken) wereld?.zetVertrekken(vertrekken);
+  }, [wereld, vertrekken]);
 
   return { wereld, stand, melding, bericht, sprong };
 }

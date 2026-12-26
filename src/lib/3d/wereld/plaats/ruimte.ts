@@ -49,7 +49,8 @@ function perDriehoek(groep: THREE.Object3D, kader: THREE.Box3, doe: (a: THREE.Ve
 /** Verdeelt een gebouw in blokjes van een halve meter en onthoudt welke gevuld zijn. */
 export function meetRuimte(groep: THREE.Object3D, kader: THREE.Box3): Ruimte {
   const { min, max } = kader.clone().expandByScalar(RAND_M);
-  const [breed, hoog, diep] = [max.x - min.x, max.y - min.y, max.z - min.z].map((maat) => Math.ceil(maat / CEL_M) + 1) as [number, number, number];
+  const cellen = (maat: number) => Math.ceil(maat / CEL_M) + 1;
+  const [breed, hoog, diep] = [cellen(max.x - min.x), cellen(max.y - min.y), cellen(max.z - min.z)];
   const vol = new Uint8Array(Math.ceil((breed * hoog * diep) / 8));
   const nummer = (x: number, y: number, z: number) => {
     const [i, j, k] = [Math.floor((x - min.x) / CEL_M), Math.floor((y - min.y) / CEL_M), Math.floor((z - min.z) / CEL_M)];

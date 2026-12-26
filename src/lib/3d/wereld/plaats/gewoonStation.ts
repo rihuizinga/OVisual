@@ -55,7 +55,9 @@ export function bouwGewoonStation(plattegrond: Plattegrond): Stationswereld {
   const stopplekken = plattegrond.nummers.filter(({ soort }) => soort === 'trein')
     .map(({ nummer, plek }) => ({ nummer, plek: naar([plek.lat, plek.lng]) }));
   const perronvloeren = vloeren.filter(({ soort }) => soort === 'perron');
-  const perrons = perronvloeren.map(({ id, vlak, hoogte }): Stationsperron => ({ id, vlak, y: hoogte(...vlak[0]!), sporen: sporenBij(vlak, stopplekken) }));
+  const perrons = perronvloeren.map(({ id, vlak, hoogte }): Stationsperron => {
+    return { id, vlak, y: hoogte(...vlak[0]!), sporen: sporenBij(vlak, stopplekken) };
+  });
   return {
     groep, vloeren, basis, perrons,
     hindernissen: [],

@@ -10,6 +10,11 @@
   pointer-events: none;
 }
 
+/* Anders wordt een lange omroep breder dan het scherm. */
+.berichten > * {
+  max-width: 100%;
+}
+
 .berichten[data-lager] {
   top: calc(7.25rem + env(safe-area-inset-top));
 }

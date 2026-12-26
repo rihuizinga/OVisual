@@ -1,3 +1,4 @@
+import type { Seizoen } from '@/lib/tijd/seizoen';
 import type { Plattegrond, Voorziening } from '@/services/ov/types';
 import type { Werk } from '../../navigatie/werk';
 import type { Punt } from '../../spoor/spoorpad';
@@ -32,10 +33,11 @@ import {
   type Sporenplan,
   TUSSEN_Y,
 } from './plan';
-import { bouwSchil } from './schil';
+import { bouwSchil, VIDEHEKKEN } from './schil';
 import { bouwSpoorwerk } from './spoorwerk';
 import { bouwFietsplaats, HELLINGGAT } from './stalling';
 import { bouwTunnelwerk } from './tunnelwerk';
+import { versierWinter } from './versiering/winter';
 import { bouwVoorplein } from './voorplein';
 import { bouwWinkels, PANDEN, vloergaten } from './winkels';
 import { pandgat, type Pandkeuze } from '../winkels/bouwPand';
@@ -107,10 +109,13 @@ interface Bouwstof {
   voorzieningen: readonly Voorziening[];
   eigenInrichting?: Pandkeuze['eigenInrichting'];
   poortjesDicht: boolean;
+  seizoen: Seizoen;
+  /** Alles staat stil, voor wie om minder beweging vraagt. */
+  rustig: boolean;
 }
 
 /** Bouwt station Delft. Geeft null als de kaart niet de verwachte twee perrons en vier sporen heeft. */
-export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrichting, poortjesDicht }: Bouwstof) {
+export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrichting, poortjesDicht, seizoen, rustig }: Bouwstof) {
   const plan = meetSporen(plattegrond);
   if (!plan) return null;
   const plaats = new Bouwplaats(plan.stelsel, materialen, catalogus, new Bordenvel());
@@ -154,7 +159,8 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
   yield* legPerrons(plaats, plan, dicht, schermen, klokken);
   yield;
   const { poorten } = maakBediening(plaats);
-  schermen.bouw();
+  versierWinter(plaats, VIDEHEKKEN, seizoen, rustig);
+  schermen.bouw(seizoen.winter ? { rustig } : null);
   klokken.bouw();
   deurwerk.bouw();
   rolluiken.bouw();

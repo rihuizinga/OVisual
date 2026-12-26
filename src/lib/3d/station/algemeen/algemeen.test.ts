@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import type { Plaats } from '../../wereld/typen';
 import { bouwStationswereld, werkStationswereld } from '../bouwStationswereld';
 import { laad, laadKaart, type Proefcode } from './proef/laad';
@@ -141,7 +141,10 @@ test('winkels in Utrecht staan op hun plek, los van elkaar, en bij elke ingang s
   for (const soort of ['poortje', 'kaartautomaat', 'bank', 'vertrekbord'] as const) expect(soorten).toContain(soort);
 });
 
-test('elke winkel in Utrecht en Amersfoort is vanaf een perron te bereiken', () => {
+test('elke winkel in Utrecht en Amersfoort is vanaf een perron te bereiken als hij open is', () => {
+  // Een gesloten winkel heeft een rolluik voor de deur; dinsdagmiddag is alles open.
+  vi.useFakeTimers({ now: new Date('2026-12-15T13:00:00+01:00'), toFake: ['Date'] });
+  onTestFinished(() => void vi.useRealTimers());
   for (const code of ['UT', 'AMF'] as const) {
     const { station, navigatie, perrons } = laad(code);
     for (const plek of station.plekken.filter(({ soort }) => ['winkel', 'bank', 'kaartautomaat', 'vertrekbord'].includes(soort))) {

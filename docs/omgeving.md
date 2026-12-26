@@ -44,7 +44,7 @@ proefpagina (`/proef.html?stuk=omgeving&grond=<adres>`), want de server levert d
 - Bron: BGT van het Kadaster. `grondsoort.ts` kiest de vloer bij wat de kaart weet; is de bestrating onbekend, dan komt er een gewone tegel.
 - De tint per stuk komt uit de luchtfoto, behalve waar die in de schaduw ligt. Van 140 tot 320 meter loopt de vloer over in de foto.
 - Stoepranden en kademuren staan waar twee buren op een ander peil precies dezelfde zijde delen. Dun grenzen daarom altijd samen uit
-  met `vereenvoudig`; doe je dat per vlak, dan ontstaan er kieren en verdwijnen de randen.
+  met `vereenvoudig` uit `src/lib/wegen/grenzen.ts`; doe je dat per vlak, dan ontstaan er kieren en verdwijnen de randen.
 - De rijbaan ligt 8 centimeter onder de stoep. Die ligt op nul, want daar lopen mensen. De hoogte van de stoeprand en het water zijn geschat.
 - Ook de voet van gebouwen en muren doet mee, anders vallen er gaten waar het 3D-gebouw smaller is dan op de kaart.
 - Plekken van putten, kolken en bomen zijn echt; de maat van een boomspiegel is een gewone maat. Wegmarkering staat niet in de kaart.

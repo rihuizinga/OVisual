@@ -1,7 +1,7 @@
 import { ShapeUtils, Vector2 } from 'three';
 import type { Punt } from '../../spoor/spoorpad';
 import { snijBij, snijUit } from './snijUit';
-import { oppervlak } from './topologie';
+import { oppervlak } from '@/lib/wegen/grenzen';
 import { verfVan, type Tint } from './tint';
 import { BRUG_HOGER, PEILHOOGTE, type Gronddeel, type Grondvorm } from './typen';
 

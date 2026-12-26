@@ -1,5 +1,5 @@
 import type { Punt } from '../../spoor/spoorpad';
-import { oppervlak } from './topologie';
+import { oppervlak } from '@/lib/wegen/grenzen';
 
 type Driehoek = [Punt, Punt, Punt];
 

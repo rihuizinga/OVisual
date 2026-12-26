@@ -4,7 +4,7 @@ import { maakRandvorm, zoekRanden } from './randen';
 import { buffersVan, rekenStraat } from './rekenStraat';
 import { snijBij, snijUit } from './snijUit';
 import { tintBij, verfVan } from './tint';
-import { oppervlak } from './topologie';
+import { oppervlak } from '@/lib/wegen/grenzen';
 import type { Gronddeel, Grondvorm, Peil } from './typen';
 import { legrichting } from './vormen';
 

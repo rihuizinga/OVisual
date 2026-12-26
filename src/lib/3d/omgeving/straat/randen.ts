@@ -1,5 +1,5 @@
 import type { Punt } from '../../spoor/spoorpad';
-import { oppervlak, zijde } from './topologie';
+import { oppervlak, zijde } from '@/lib/wegen/grenzen';
 import { PEILHOOGTE, type Gronddeel, type Peil } from './typen';
 
 /** Zijde waar hoge en lage grond elkaar raken. Van a naar b ligt de lage kant links. */

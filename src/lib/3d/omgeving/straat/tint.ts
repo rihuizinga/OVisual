@@ -3,7 +3,7 @@ import type { Punt } from '../../spoor/spoorpad';
 import { fotoproef, type Fotobeeld } from '../fotobeeld';
 import { middelsteKleur } from '../pand/dakkleur';
 import { toeval } from '../pand/toeval';
-import { oppervlak } from './topologie';
+import { oppervlak } from '@/lib/wegen/grenzen';
 
 /** Vermenigvuldiging van de gewone kleur, in lineair licht. */
 export type Tint = readonly [number, number, number];

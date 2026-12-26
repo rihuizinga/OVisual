@@ -1,4 +1,5 @@
-import type { Punt } from '../../spoor/spoorpad';
+/** Meters rond het midden: x naar oost, z naar zuid. */
+type Punt = readonly [x: number, z: number];
 
 /** Punten op een halve centimeter: buren op de kaart delen zo precies dezelfde hoekpunten. */
 const STAP = 0.005;

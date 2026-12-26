@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import type { Punt } from '../../spoor/spoorpad';
 import { legInleg } from './inleg';
-import { oppervlak } from './topologie';
+import { oppervlak } from '@/lib/wegen/grenzen';
 import type { Gronddeel } from './typen';
 
 const ring: Punt[] = [[0, 0], [30, 0], [30, 30], [0, 30]];

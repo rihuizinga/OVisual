@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import type { Punt } from '../../spoor/spoorpad';
-import { dunUit, oppervlak, vereenvoudig, zijde } from './topologie';
+/** Meters rond het midden: x naar oost, z naar zuid. */
+type Punt = readonly [x: number, z: number];
+import { dunUit, oppervlak, vereenvoudig, zijde } from './grenzen';
 
 /** Grens van z=0 naar z=10 die een centimeter heen en weer wiebelt. */
 const GRENS: Punt[] = Array.from({ length: 11 }, (_, i) => [i % 2 ? 5.01 : 5, i]);

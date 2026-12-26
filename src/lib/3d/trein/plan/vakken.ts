@@ -17,7 +17,9 @@ export interface Zitvak {
   plafond: number;
   ramen: Raam[];
   klasse: (langs: number) => Klasse;
-  /** Bagagerek boven de ramen, en klapstoelen tegen de blinde stukken wand; niet op de dekken van een dubbeldekker. */
+  /** Bagagerek boven de ramen: hoogte boven de vloer en diepte. */
+  rek: { boven: number; diep: number };
+  /** Klapstoelen tegen de blinde stukken wand; niet op de dekken van een dubbeldekker. */
   bagage: boolean;
 }
 
@@ -85,10 +87,21 @@ export function klapstoelen(omtrek: Omtrek, van: number, tot: number, hoogte: nu
   });
 }
 
+/** Bagagerek over het hele vak, met een onderbreking bij het toilet. */
+function hangRekken(uit: Treinplan, { van, tot, vloer, rek }: Zitvak) {
+  for (const kant of [-1, 1] as const) {
+    const wc = uit.toiletten.find((plek) => plek.kant === kant && plek.vloer === vloer && plek.tot > van && plek.van < tot);
+    for (const [a, b] of wc ? [[van, wc.van], [wc.tot, tot]] as const : [[van, tot]] as const) {
+      if (b - a > 0.8) uit.rekken.push({ van: a + 0.05, tot: b - 0.05, kant, hoogte: vloer + rek.boven, diep: rek.diep });
+    }
+  }
+}
+
 /** Vult een stuk trein op één hoogte: banken bij de ramen, klapstoelen waar geen raam zit. */
 export function vulVak(uit: Treinplan, omtrek: Omtrek, vak: Zitvak, soort: Treinsoort) {
   const banken = bankenBij(vak.ramen, vak.van, vak.tot);
   banken.forEach((bank, i) => vulBank(uit, omtrek, vak, bank, i, soort));
+  if (banken.length) hangRekken(uit, vak);
   if (!vak.bagage) return;
   let begin = vak.van;
   for (const { van, tot } of [...banken, { van: vak.tot, tot: vak.tot }]) {
@@ -100,7 +113,4 @@ export function vulVak(uit: Treinplan, omtrek: Omtrek, vak: Zitvak, soort: Trein
     }
     begin = Math.max(begin, tot);
   }
-  const [eerste, laatste] = [banken[0], banken.at(-1)];
-  if (!eerste || !laatste) return;
-  for (const kant of [-1, 1] as const) uit.rekken.push({ van: eerste.van, tot: laatste.tot, kant, hoogte: vak.vloer + 1.88 });
 }

@@ -11,6 +11,7 @@ export const WAND_M = 0.07;
 const BALG_HALF = 0.5;
 /** Ruimte naast de deuropening, voor het windscherm. */
 const NAAST_DEUR = 0.16;
+const REK = { boven: 1.88, diep: 0.32 };
 
 export function omtrekVan(romp: Romp): Omtrek {
   return {
@@ -82,7 +83,7 @@ function gelijkvloers(opzet: Opzet, uit: Treinplan, omtrek: Omtrek, [van, tot]: 
   const ramen = uit.ramen.filter((raam) =>
     raam.van > van - 0.05 && raam.tot < tot + 0.05 && !(wc && raam.van < wc.tot && raam.tot > wc.van));
   const klasse = klasseVan(beeld);
-  vulVak(uit, omtrek, { van: van + 0.06, tot: tot - 0.06, vloer: instap, plafond, ramen, bagage: true, klasse }, soort);
+  vulVak(uit, omtrek, { van: van + 0.06, tot: tot - 0.06, vloer: instap, plafond, ramen, bagage: true, klasse, rek: REK }, soort);
 }
 
 /** Eén bak van een treinstel: balkons bij de deuren met daartussen zitplaatsen, op één of twee dekken. */

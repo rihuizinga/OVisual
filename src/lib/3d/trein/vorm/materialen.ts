@@ -16,6 +16,10 @@ const BUIG = `
     varying float vBlad;
     varying float vOpen;
   #endif
+  #ifdef PATROON
+    varying vec3 vPlek;
+    varying vec3 vVlak;
+  #endif
   vec4 plekOpSpoor(float langs) {
     float deel = clamp(langs / stap, 0.0, ${(PUNTEN - 1.001).toFixed(3)});
     int i = int(deel);
@@ -54,6 +58,14 @@ const BEGIN = `void main() {
       vOpen = vBlad * open;
     #endif
   #endif
+  #ifdef PATROON
+    vVlak = normal;
+    vPlek = recht;
+    #ifdef STOF
+      vPlek = position;
+      vVlak = zetting[3].xyz;
+    #endif
+  #endif
   vec4 opSpoor = plekOpSpoor(recht.x);`;
 
 /** Leest een kleine tekening zonder vaagheid: elk vlakje egaal, met een zachte rand van een half vlakje. */
@@ -82,6 +94,34 @@ const LAK = `
   diffuseColor.rgb = max(vec3(0.0), mix(vec3(grijs), diffuseColor.rgb, 1.12)) * 0.62;
   if (donkereRuit) diffuseColor.rgb = vec3(0.012, 0.016, 0.02);`;
 
+const RUIS = `
+  float ruis(vec2 p) { return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); }
+  float zachteRuis(vec2 p) {
+    vec2 d = smoothstep(0.0, 1.0, fract(p));
+    return mix(mix(ruis(p), ruis(p + vec2(1.0, 0.0)), d.x), mix(ruis(p + vec2(0.0, 1.0)), ruis(p + vec2(1.0)), d.x), d.y);
+  }
+  float naad(float plek, float om) {
+    float weg = abs(fract(plek / om + 0.5) - 0.5) * om;
+    return 1.0 - smoothstep(0.004, 0.004 + max(0.004, fwidth(plek)), weg);
+  }`;
+
+/** Patronen die uit de plek in de trein volgen, zodat er geen extra beeld nodig is. Fijn patroon vervaagt in de verte. */
+const PATROON = {
+  wand: `
+    if (abs(vVlak.y) > 0.9) diffuseColor.rgb *= 0.94 + 0.12 * ruis(vPlek.xz * 90.0) * step(fwidth(vPlek.x) * 90.0, 1.5);
+    else if (diffuseColor.g > 0.3) {
+      float lijn = abs(vVlak.x) > 0.7 ? naad(vPlek.z - 0.35, 0.7) : naad(vPlek.x, 1.2);
+      diffuseColor.rgb *= (1.0 - 0.4 * lijn) * (0.95 + 0.07 * zachteRuis(vPlek.xy * 1.7 + vPlek.z));
+    }`,
+  stof: `
+    vec2 draad = vec2(vPlek.x + vPlek.y, vPlek.z) * 110.0;
+    float fijn = 1.0 - smoothstep(0.3, 1.2, max(fwidth(draad.x), fwidth(draad.y)));
+    float ruit = step(0.72, fract(draad.x * 0.5 + floor(draad.y) * 0.5)) * step(0.35, fract(draad.y));
+    float slijtage = zachteRuis(vec2(vPlek.x * 9.0 + vVlak.x * 3.0, vPlek.z * 7.0 + vPlek.y * 5.0));
+    diffuseColor.rgb *= 0.9 + 0.22 * slijtage;
+    diffuseColor.rgb += vec3(0.02, 0.023, 0.027) * ruit * fijn;`,
+};
+
 export interface Buiging {
   bocht: Spoorbocht;
   /** Hoe ver de deuren rechts en links open zijn; daarna hetzelfde voor de deur van de conducteur. */
@@ -98,13 +138,17 @@ interface Opties {
   masker?: THREE.Texture;
   /** Laat licht de eigen kleur houden, voor een verlichte ruimte. */
   eigenKleur?: boolean;
+  /** Naden tussen wandpanelen en spikkels in de vloer. */
+  wand?: boolean;
+  /** Stof met een weefpatroon en slijtage. */
+  stof?: boolean;
   /** Buitenkant met de tekening erop. */
   lak?: boolean;
   /** Glas spiegelt sterker als je er schuin op kijkt. */
   glas?: boolean;
 }
 
-function pasFragmentAan(shader: THREE.WebGLProgramParametersWithUniforms, { eigenKleur, glas, masker, lak }: Opties) {
+function pasFragmentAan(shader: THREE.WebGLProgramParametersWithUniforms, { eigenKleur, glas, masker, lak, wand, stof }: Opties) {
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <logdepthbuf_pars_fragment>', `${DIEPTE}
       #ifdef USE_LOGARITHMIC_DEPTH_BUFFER
@@ -141,6 +185,12 @@ function pasFragmentAan(shader: THREE.WebGLProgramParametersWithUniforms, { eige
     shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `
       totalEmissiveRadiance *= diffuseColor.rgb;`);
   }
+  if (wand || stof) {
+    shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', `varying vec3 vPlek; varying vec3 vVlak; ${RUIS}
+        void main() {`)
+      .replace('#include <color_fragment>', `#include <color_fragment>${wand ? PATROON.wand : PATROON.stof}`);
+  }
   if (glas) {
     shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
       float schuin = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 3.0);
@@ -153,6 +203,7 @@ function buig<T extends THREE.Material>(materiaal: T, { bocht, deurstand, deurli
   const soort = Object.entries(opties).filter(([, aan]) => aan).map(([naam]) => naam).join('-');
   materiaal.defines = {
     ...materiaal.defines, ...(opties.deuren && { DEUREN: '' }), ...(opties.masker && { MASKER: '' }),
+    ...((opties.wand || opties.stof) && { PATROON: '' }), ...(opties.stof && { STOF: '' }),
   };
   materiaal.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
@@ -184,7 +235,7 @@ export function maakDeel(
 }
 
 export function maakReeks(vorm: THREE.BufferGeometry, materiaal: THREE.Material, aantal: number, buiging: Buiging): THREE.InstancedMesh {
-  const deel = new THREE.InstancedMesh(vorm, buig(materiaal, buiging, { eigenKleur: true }), Math.max(1, aantal));
+  const deel = new THREE.InstancedMesh(vorm, buig(materiaal, buiging, { eigenKleur: true, stof: true }), Math.max(1, aantal));
   zetSchaduw(deel, buiging, {}, false);
   return deel;
 }

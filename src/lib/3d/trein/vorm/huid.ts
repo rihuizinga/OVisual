@@ -156,9 +156,9 @@ export function bouwHuid(romp: Romp, vorm: Treinvorm, plan: Treinplan): THREE.Bu
   return huid.maak();
 }
 
-const PLINT = kleur('#4a4b4d');
-const PANEEL = kleur('#b3b9bd');
-const WAND = kleur('#e2e0d9');
+export const PLINT = kleur('#4a4b4d');
+export const PANEEL = kleur('#b3b9bd');
+const WAND = kleur('#dcd9d0');
 /** Boven de vloer: een donkere plint, een grijs paneel tot de ramen en daarboven licht. */
 const BANEN = [[0, PLINT], [0.1, PLINT], [0.1, PANEEL], [0.62, PANEEL], [0.62, WAND], [1.1, WAND], [1.5, WAND]] as const;
 
@@ -183,7 +183,7 @@ function wandstuk(huid: Huidvorm, romp: Romp, omtrek: Omtrek, plan: Treinplan, [
     for (const langs of sneden) {
       for (const [hoogte, tint] of banen) {
         huid.punt(langs, kant * omtrek.breedte(langs, hoogte), hoogte, kant < 0);
-        huid.verf(vloeren.length ? tint : WAND);
+        huid.verf(vloeren.length || laagste === plan.instap ? tint : WAND);
       }
     }
     huid.raster(eerste, sneden.length, banen.length);

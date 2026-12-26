@@ -88,6 +88,8 @@ export interface Dwarswand {
   gat?: { half: number; boven: number };
   /** Windscherm waar je doorheen kijkt. */
   glas?: boolean;
+  /** Hangt vrij boven een trap: krijgt dikte en een afgewerkte onderrand. */
+  zwevend?: boolean;
 }
 
 /** Wand in de lengterichting; de onderkant kan schuin lopen. */
@@ -121,6 +123,7 @@ export interface Rek {
   tot: number;
   kant: 1 | -1;
   hoogte: number;
+  diep: number;
 }
 
 export interface Scherm {

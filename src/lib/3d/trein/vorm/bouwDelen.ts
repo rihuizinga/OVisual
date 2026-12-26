@@ -14,6 +14,7 @@ import { bouwDagkanten, bouwGlas } from './glas';
 import { bouwBekleding, bouwHuid, bouwOnderstel, verdiep, vlakDak } from './huid';
 import { bouwDeurlampen, bouwFrontlampen, bouwTreden } from './lichten';
 import { binnenmateriaal, maakDeel, type Buiging } from './materialen';
+import { bouwPosters } from './posters';
 import { bouwSchermen, maakSchermbeeld } from './schermen';
 import { maakHuidtexturen } from './texturen';
 
@@ -38,11 +39,14 @@ type Gelezen = ReturnType<typeof lees>;
 function bouwHuiddelen({ plan, vorm, romp, omtrek, pixels }: Gelezen, plekken: number[], buiging: Buiging): THREE.Mesh[] {
   const { lak, masker, onderstel } = maakHuidtexturen(pixels, vorm, plan);
   const zet = (geometrie: THREE.BufferGeometry) => herhaal(geometrie, plekken);
-  const huid = new THREE.MeshStandardMaterial({ map: lak, roughnessMap: masker, metalness: 0, envMapIntensity: 0.7, side: THREE.DoubleSide });
+  const verf = new THREE.MeshStandardMaterial({
+    map: lak, roughnessMap: masker, metalness: 0, envMapIntensity: 0.7, side: THREE.DoubleSide,
+  });
   const wielen = new THREE.MeshStandardMaterial({ map: onderstel, alphaTest: 0.5, roughness: 0.9, side: THREE.DoubleSide });
+  const wand = zet(bouwBekleding(vorm, romp, omtrek, plan));
   return [
-    maakDeel(zet(bouwHuid(romp, vorm, plan)), huid, buiging, { masker, deuren: true, schaduw: true, lak: true }),
-    maakDeel(zet(bouwBekleding(vorm, romp, omtrek, plan)), binnenmateriaal(0.7), buiging, { masker, eigenKleur: true }),
+    maakDeel(zet(bouwHuid(romp, vorm, plan)), verf, buiging, { masker, deuren: true, schaduw: true, lak: true }),
+    maakDeel(wand, binnenmateriaal(0.7), buiging, { masker, eigenKleur: true, wand: true }),
     maakDeel(zet(bouwOnderstel(vorm, romp, plan)), wielen, buiging, { schaduw: true }),
   ];
 }
@@ -81,7 +85,7 @@ function maakLosseDelen(bouwers: Bouwers, buiging: Buiging, huiddelen: (Gelezen 
     maakDeel(bouwer.maak(), materiaal, buiging, opties);
   const delen = {
     huid: huiddelen.flatMap((deel) => bouwHuiddelen(deel, deel.plekken, buiging)),
-    vast: maak(vast, binnenmateriaal(), { eigenKleur: true }),
+    vast: maak(vast, binnenmateriaal(), { eigenKleur: true, wand: true }),
     klein: maak(klein, binnenmateriaal(0.45), { eigenKleur: true }),
     treden: maak(treden, binnenmateriaal(0.5), { eigenKleur: true, deuren: true }),
     lampen: maak(lampen, gloed(1.1), { eigenKleur: true }),
@@ -106,11 +110,12 @@ export function bouwDelen(trein: GeladenTrein, buiging: Buiging) {
     gelezen.set(romp.beeld, deel);
     const { begin } = romp;
     deel.plekken.push(begin);
-    for (const bouwer of [vast, klein, lampen, deurlampen, treden, glas]) bouwer.begin = begin;
+    for (const bouwer of [vast, klein, lampen, deurlampen, treden, glas, beeldschermen]) bouwer.begin = begin;
     const { plan, omtrek, front } = deel;
     bouwBinnen(vast, deel.romp, omtrek, plan);
     bouwDagkanten(vast, deel.romp, omtrek, plan);
     bouwAankleding(klein, omtrek, plan);
+    bouwPosters(beeldschermen, omtrek, plan);
     bouwLampen(lampen, plan);
     bouwFrontlampen(lampen, deel.romp, front, i === 0, i === trein.rompen.length - 1);
     bouwDeurlampen(deurlampen, deel.romp, plan);
@@ -126,6 +131,7 @@ export function bouwDelen(trein: GeladenTrein, buiging: Buiging) {
     schermen.push(...schuif(plan.schermen));
   });
   indeling.stoelen = stoelen;
+  beeldschermen.begin = 0;
   bouwSchermen(beeldschermen, schermen);
 
   const bouwers = { vast, klein, lampen, deurlampen, treden, glas, beeldschermen };

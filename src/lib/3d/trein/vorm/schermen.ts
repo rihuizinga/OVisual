@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import type { Scherm } from '../plan/typen';
 import type { Bouwer } from './bouwer';
+import { BLAD, SCHERMVAK, tekenPosters } from './posters';
 import { maakCanvas } from '../treinTextuur';
 
-const [BREED, HOOG] = [768, 192];
+const [BREED, HOOG] = [768, BLAD.scherm];
 
 /** Beeldscherm in de trein, met de volgende halte of bestemming. Eén beeld voor alle schermen. */
 export function maakSchermbeeld() {
-  const { canvas, stift } = maakCanvas(BREED, HOOG);
+  const { canvas, stift } = maakCanvas(BLAD.breed, BLAD.hoog);
   const textuur = new THREE.CanvasTexture(canvas);
   textuur.colorSpace = THREE.SRGBColorSpace;
   textuur.anisotropy = 4;
@@ -31,12 +32,14 @@ export function maakSchermbeeld() {
     } else regel(kop!, 92, 84);
     textuur.needsUpdate = true;
   }
+  tekenPosters(stift);
   teken('Welkom in deze trein');
   return { textuur, teken };
 }
 
 /** Beide kanten van elk kastje tonen het beeld, zodat je het vanuit de hele coupé leest. */
 export function bouwSchermen(uit: Bouwer, schermen: readonly Scherm[]) {
+  uit.uitsnede = SCHERMVAK;
   for (const { langs, hoogte, opzij } of schermen) {
     for (const kant of [-1, 1]) {
       const x = langs + kant * 0.028;

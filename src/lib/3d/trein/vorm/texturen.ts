@@ -76,7 +76,8 @@ function dempKnoppen({ width, height, data }: ImageData, { deuren }: Treinplan) 
     for (let y = y0; y < y1; y++) {
       for (let x = naad - 5; x <= naad + 5; x++) {
         const i = (y * width + x) * 4;
-        if (Math.min(data[i]!, data[i + 1]!, data[i + 2]!) > 60) for (let k = 0; k < 3; k++) data[i + k] = data[i + k]! * 0.5;
+        const licht = Math.min(data[i]!, data[i + 1]!) > 60 && data[i + 2]! > 120;
+        if (licht) for (let k = 0; k < 3; k++) data[i + k] = data[i + k]! * 0.5;
       }
     }
   }

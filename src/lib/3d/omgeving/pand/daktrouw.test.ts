@@ -34,8 +34,8 @@ function helling(stijging: number): Tegelvorm {
 test('een dak dat nauwelijks helt krijgt geen dakpannen, een gewone kap wel', () => {
   const kleurVan = (stijging: number) =>
     [...verwerkTegel(helling(stijging), { kenmerken: {}, kaart: [], foto: null }).verf.subarray(0, 3)];
-  expect(kleurVan(1.5)).toEqual(kleurVan(0));
-  expect(kleurVan(8)).not.toEqual(kleurVan(0));
+  expect(kleurVan(1.5)).toEqual(kleurVan(0.7));
+  expect(kleurVan(8)).not.toEqual(kleurVan(0.7));
 });
 
 test('het dak van een gebouw is één geheel', () => {

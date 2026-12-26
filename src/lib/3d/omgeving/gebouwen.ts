@@ -9,8 +9,10 @@ import { STRAAL_M } from '../spoor/wereld';
 import { TORENS } from './bijzonder';
 import { maakTorengroep, TORENNAAM } from './bijzonder/torengroep';
 import { maakAankleder } from './pand/aankleden';
+import { meetStraat } from './pand/hoogte';
 import { maakPandmateriaal } from './pand/materiaal';
 import { beperkGeheugen, maakKiescamera } from './kijkbereik';
+import type { Tegelvorm } from './pand/typen';
 import { splitsOverSpoor, zoekMaaiveld } from './gebouwtegel';
 import { maakVakkiezer } from './schaduwbereik';
 import { isVak, knipInVakken } from './vakken';
@@ -112,9 +114,7 @@ function maakPlek(tegels: TilesRenderer, midden: Coordinaat, torens: ReturnType<
   return {
     plaats,
     wereldNaarStation: () => naarMidden,
-    meet(deel: THREE.Mesh, matrix: THREE.Matrix4) {
-      maaiveld ??= zoekMaaiveld(deel, matrix);
-    },
+    straathoogte: (tegel: Tegelvorm) => maaiveld ??= meetStraat(tegel),
     verplaats(nieuwMidden: Coordinaat) {
       naarMidden = naarStation(tegels, nieuwMidden);
       maaiveld = maaiveldVan(group, naarMidden) ?? maaiveld;
@@ -146,6 +146,7 @@ export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij 
   };
   const aankleder = maakAankleder({
     wereldNaarStation: plek.wereldNaarStation,
+    straathoogte: plek.straathoogte,
     bijNieuweVorm(deel) {
       geefMateriaal(deel, new THREE.Matrix4());
       plek.plaats();
@@ -159,7 +160,6 @@ export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij 
     scene.updateMatrixWorld(true);
     for (const deel of meshesIn(scene)) {
       const matrix = new THREE.Matrix4().multiplyMatrices(plek.wereldNaarStation(), deel.matrixWorld);
-      plek.meet(deel, matrix);
       geefMateriaal(deel, matrix);
     }
     plek.plaats();

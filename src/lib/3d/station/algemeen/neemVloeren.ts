@@ -1,4 +1,5 @@
 import type { Werk } from '../../navigatie/werk';
+import type { Stationstrap } from '../../navigatie';
 import type { Punt } from '../../spoor/spoorpad';
 import { ligtBinnen } from '../basis/vlakzoeker';
 import type { Vloer } from '../../wereld/typen';
@@ -69,7 +70,9 @@ export function* neemVloeren(plaats: Bouwplaats, kaart: Stationskaart, liften: r
   const verbonden = metLiften(buren, liften, vraag, blijft);
   const groep = grootsteGroep(verbonden, blijft);
   const gebruikt = new Set(over.filter(({ soort }) => soort === 'trap').map(trapVan));
-  const bekend = kaart.trappen.map((trap, i) => naarKaarttrap(trap, `trap:${i}`, stelsel)).filter(({ id }) => gebruikt.has(id));
+  const isVerlengd = ({ lijn: [voet] }: Stationstrap) => kaart.verlengd.some(([x, z]) => Math.hypot(x - voet![0], z - voet![2]) < 0.1);
+  const bekend = kaart.trappen.map((trap, i) => naarKaarttrap(trap, `trap:${i}`, stelsel, isVerlengd(trap)))
+    .filter(({ id }) => gebruikt.has(id));
 
   yield;
   const { trappen: nieuw, los } = yield* schatTrappen(kaart, over, groep);

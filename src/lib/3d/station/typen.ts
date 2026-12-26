@@ -106,6 +106,8 @@ export interface Stationspoorten {
   ingecheckt: () => boolean;
   /** De speler is weg zonder poortje, bijvoorbeeld weggevlogen: stil uitgecheckt en nergens meer aan de beurt. */
   vergeetReis: () => void;
+  /** Wie met de trein aankomt, is misschien op een ander station ingecheckt. Stil: zonder piep, scherm of melding aan `luister`. */
+  neemReisOver: (ingecheckt: boolean) => void;
   /** Kaart ervoor, piep, scherm en deurtjes. De kant volgt uit waar iemand nu staat. */
   gaDoor: (poort: Vloer, wie: { plek: Plaats }, ik?: boolean) => void;
   isDoor: (poort: Vloer, wie: { plek: Plaats }, ik?: boolean) => void;

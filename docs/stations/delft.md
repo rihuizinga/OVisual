@@ -27,7 +27,7 @@ The Döner Company in de noordhal zitten, en in welke volgorde, komt van een fot
 - Maat van de vloerplaten in de hal: 144 bij 72 centimeter. Dat ze groot, donker grijsbruin en mat zijn, laat een foto van de
   eigenaar zien. [Architectural Record](https://www.architecturalrecord.com/articles/11548-municipal-offices-and-train-station) noemt
   zwart basalt ("Olivian black").
-- Zuilen en schuine wanden: gebroken tegels, ongeveer 70 procent wit, 20 procent lichtgrijs en 10 procent donkerblauw, zonder zwart. De
+- Zuilen en schuine wanden: gebroken tegels, ongeveer 64 procent wit, 20 procent lichtgrijs, 9 procent middenblauw en 7 procent donkerblauw, zonder zwart. De
   kleur is gemeten op foto's van de eigenaar en door de eigenaar bevestigd. Mozaïek tot 3,2 meter, daarboven een lichtrand, glad wit en
   een brede verlichte schotel van 5,2 meter; die maten zijn geschat.
 - De inbouwlampen in het plafond: rond, zoals op de foto; hun plek en aantal zijn geschat. De lichtvlekken op de vloer zijn plaatjes, geen
@@ -38,6 +38,13 @@ The Döner Company in de noordhal zitten, en in welke volgorde, komt van een fot
 - Vorm van het gewelf en de plek van de zuilen.
 - Het pand van elke winkel. NS geeft voor de meeste zaken geen bruikbare plek; ze staan in de volgorde van de huisnummers.
   In de gegevens hebben die `geschat: true`. Op de oude plekken in de grote hal is nu een dichte wand. Een pand zonder zaak bij NS blijft dicht en krijgt geen naam.
+- De balie Reisinformatie: een los eiland bij de oostgevel, net buiten de poortjes. Vorm, tekst en plek volgen foto's van de eigenaar, de
+  maten (2,6 bij 1,5 meter, 2,9 hoog) zijn geschat. Wanneer er iemand zit, zegt geen bron: we houden 7 tot 20 uur aan.
+- De wanden van de hal: mozaïek tot 2,8 meter en daarboven glad wit met een bocht naar het plafond, van foto's van de eigenaar. De houten
+  wand die hier eerst stond was een aanname zonder bron en is weg.
+- De ingang van de gemeente in de westwand: een boog van 8 bij 3,3 meter met een glazen pui, een draaideur en een gewone deur. Vorm en
+  volgorde komen van foto's van de eigenaar. De BAG zet het kantoor (Stationsplein 1) aan de westkant van het gebouw. Maten en plek zijn
+  geschat, en de deur is hier altijd open: openingstijden hebben we niet.
 - Het wc-hokje achter de deur: maat, indeling en dat het zonder betalen opengaat. De bron zegt alleen dat er een toilet is.
 - De snoepautomaten op het perron: aantal, plek en uiterlijk. Ze zijn nu alleen om te zien.
 - De helling naar de fietsenstalling: plek, breedte (3 meter) en steilte (ongeveer 1 op 4). Er is geen bron gevonden voor de echte

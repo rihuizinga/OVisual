@@ -1,9 +1,7 @@
-import * as THREE from 'three';
-import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Punt } from '../../../spoor/spoorpad';
 import { ligtIn } from '../../../spoor/wereld';
 import type { Bouwplaats } from '../../basis/bouwplaats';
-import { Oppervlak } from '../../basis/oppervlak';
+import { glad, Oppervlak } from '../../basis/oppervlak';
 import { verf } from '../../basis/vormen';
 import { cirkel } from '../plafond/vorm';
 import { BOCHT_M, BOCHT_Y, NOORDHAL, NOORDHAL_Y, NOORDZUILEN, RAND, schuif, ZIJ_HOOG, zijplafonds } from './plan';
@@ -72,14 +70,6 @@ export function noordlampen(): Punt[] {
 }
 
 const WIT = { kleur: '#f3f0e8', ruw: 0.6 };
-/** Naast elkaar liggende vlakken delen hun hoeken, zodat het licht vloeiend over de bocht loopt. */
-function glad(vorm: THREE.BufferGeometry): THREE.BufferGeometry {
-  for (const naam of ['uv', 'normal', 'color']) vorm.deleteAttribute(naam);
-  const heel = mergeVertices(vorm, 0.001);
-  heel.computeVertexNormals();
-  return heel;
-}
-
 /** Witte bocht van de wand naar het plafond, de vlakke rand eromheen en het donker boven de latten. */
 export function bouwNoordplafond(plaats: Bouwplaats) {
   const wit = new Oppervlak();

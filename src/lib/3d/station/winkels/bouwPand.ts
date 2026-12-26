@@ -120,6 +120,9 @@ function perMinuut(vraag: (nu: Date) => boolean): () => boolean {
   };
 }
 
+/** Of een zaak nu open is; zonder bekende tijden geldt de gewone openingstijd van een stationswinkel. */
+export const maakOpen = (uren: Zaak['uren']) => perMinuut((nu) => isOpen(uren.length > 0 ? uren : GEWOON, nu) === true);
+
 /** De vrije ruimte in wereldmaten; `plek` past direct in `plaatsWinkel`. */
 function binnenmaat({ stelsel }: Bouwplaats, { breed, diep, hoog, y, graden }: Winkelpand, { op }: Pandmaat): Stationswinkel['pand'] {
   const [x, z] = stelsel.naarWereld(...op(0, 0));
@@ -148,7 +151,7 @@ export function bouwPand(plaats: Bouwplaats, pand: Winkelpand, zaak: Zaak | null
   plaats.laag = pand.laag;
   const maat = maakPandmaat(plaats, pand);
   const { breed, y, graden, vloer } = pand;
-  const open = perMinuut((nu) => zaak !== null && isOpen(zaak.uren.length > 0 ? zaak.uren : GEWOON, nu) === true);
+  const open = zaak ? maakOpen(zaak.uren) : () => false;
   casco(plaats, pand, maat, zaak ? WAND[zaak.inrichting] : '#8d9092');
   if (pand.letterwand) hangLetterwand(plaats, pand, maat, zaak, pand.letterwand);
   else luifel(plaats, pand, maat, zaak);

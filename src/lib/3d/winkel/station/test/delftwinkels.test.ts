@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { Plaats } from '../../../wereld/typen';
+import { PANDEN } from '../../../station/delft/winkels';
 import { maakWegzoeker } from '../../mensen/wegzoeker';
 import { maakPlaatser } from '../../plaatsWinkel';
 import { BIJNA_DICHT, DICHT, maakDelft, MIDDAG, zetKlok, type Delft } from './delfthulp';
@@ -8,7 +9,7 @@ import { BIJNA_DICHT, DICHT, maakDelft, MIDDAG, zetKlok, type Delft } from './de
 let delft: Delft;
 const RUIM = 60_000;
 /** Zoveel winkelruimtes heeft de hal, elk met een rolluik. */
-const RUIMTES = 7;
+const RUIMTES = PANDEN.length;
 
 function open(tijd: string, zaad?: number, drukte?: number) {
   zetKlok(tijd);

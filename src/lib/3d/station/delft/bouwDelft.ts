@@ -17,6 +17,8 @@ import { richtPerronIn } from '../onderdelen/perroninrichting';
 import { bouwLift } from '../verticaal/lift';
 import { bouwRoltrappen } from '../verticaal/roltrap';
 import { bouwTrap } from '../verticaal/trap';
+import { zetBalie } from './balie/balie';
+import { bouwGemeentepui } from './gemeentepui/pui';
 import { bouwGevel } from './gevel';
 import { bouwNoordhal } from './noordhal/noordhal';
 import { bouwGewelf } from './gewelf';
@@ -43,7 +45,7 @@ import { zetSchoren } from './versiering/schoren';
 import { versierWinter } from './versiering/winter';
 import { bouwVoorplein } from './voorplein';
 import { bouwWinkels, PANDEN, vloergaten } from './winkels';
-import { pandgat, type Pandkeuze } from '../winkels/bouwPand';
+import { maakOpen, pandgat, type Pandkeuze } from '../winkels/bouwPand';
 import { maakRolluiken } from '../winkels/rolluiken';
 
 /** Trappen, roltrappen en liften; geeft per perron terug welk stuk vloer er dicht is. */
@@ -151,10 +153,12 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
   yield;
   bouwGevel(plaats, deurwerk);
   bouwNoordhal(plaats, schermen);
+  bouwGemeentepui(plaats, deurwerk);
   yield;
   bouwWinkels(plaats, voorzieningen, { rolluiken, eigenInrichting, deurwerk });
   yield;
   richtHalIn(plaats, schermen, klokken, deurwerk);
+  const informatie = zetBalie(plaats, maakOpen([]));
   const piano = zetPiano(plaats, PIANO);
   yield;
   bouwVoorplein(plaats);
@@ -181,6 +185,7 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
     poorten,
     stalling,
     piano,
+    informatie,
     y: PERRONVLOER_Y,
     gaten: [VIDE, HELLINGGAT],
     vervangt: [GEBOUW],

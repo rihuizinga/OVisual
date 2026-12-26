@@ -141,6 +141,8 @@ void vervormMens() {
   if (vStof == ${STOF.boven} && (onder & 1) == 1) {
     // Een hoodie is zo dik als een jas en moet ook op de schouders inschikken.
     p -= normal * ((onder & 32) == 32 ? 0.0135 * smoothstep(1.49, 1.45, p.y) : 0.0065 * smoothstep(1.43, 1.38, p.y));
+    // Op de schouders ligt een jas het strakst; de hals blijft waar die is.
+    if ((onder & 32) == 0) p -= normal * 0.016 * smoothstep(0.085, 0.12, abs(p.x)) * smoothstep(1.36, 1.41, p.y);
   }
   // De onderkant schuift naar binnen, ook de omgeslagen zoom.
   float smal = 0.12 * smoothstep(1.02, 0.94, p.y) + (ingestopt ? 0.25 * smoothstep(0.96, 0.92, p.y) : 0.0);

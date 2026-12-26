@@ -184,6 +184,9 @@ function zetStand(s: Toestand, h: Personagehouding, drager: Drager, sec: number)
   }
 }
 
+/** Wie rechts iets draagt, checkt in met links; is die hand ook bezet, dan gaat de koffie even weg. */
+const incheckLinks = (s: Toestand, { inHand, koffer, stok }: Drager) => (s.draagt > 0 || inHand === 'koffie') && !koffer && !stok;
+
 function zetLagen(s: Toestand, drager: Drager) {
   maakRuimte(pose, drager.ruim);
   zetDraagarm(pose, s.wijze, draagtLinks(drager), vloeiend(s.draagt) * (1 - s.vlieg));
@@ -192,6 +195,7 @@ function zetLagen(s: Toestand, drager: Drager) {
     let vrij = 1;
     for (let i = 0; i < s.lagen.length; i++) if (i !== nr) vrij = Math.min(vrij, 1 - s.lagen[i]!);
     s.lagen[nr] = Math.max(s.lagen[nr]!, vrij);
+    if (!incheckLinks(s, drager)) s.lagen[nr] = Math.min(s.lagen[nr]!, 1 - s.incheck.uit);
   }
   for (let i = 0; i < s.lagen.length; i++) {
     if (s.lagen[i]! > 0) GEBAREN[LAGEN[i]!]!(pose, vloeiend(s.lagen[i]!), s.tijd, s.eigen, s.duur[i]!, drager.fluit === true);
@@ -208,6 +212,7 @@ function zetLagen(s: Toestand, drager: Drager) {
   const lees = vloeiend(s.incheck.uit);
   pose[POSE.hoofdKnik]! -= 0.24 * lees;
   pose[POSE.hoofdDraai]! -= 0.26 * lees;
+  if (incheckLinks(s, drager)) pose[POSE.rugDraai]! -= 0.75 * lees;
   // Wat de nek niet haalt, draait het lijf mee.
   const nek = Math.min(0.8, Math.max(-0.8, s.blik * 0.85));
   pose[POSE.rugDraai]! -= Math.min(0.7, Math.max(-0.7, s.blik - nek));
@@ -231,8 +236,7 @@ function zetBagage(s: Toestand, h: Personagehouding, drager: Drager) {
   zetWerk(pose, s.plan, drager.gereedschap ?? 'geen', s.poetst, w);
   if (drager.fluit) zetFluit(pose, s.fluit, drager.bol);
   else zetReisgoed(pose, drager, vloeiend(s.loop), s.zit, w, thuis);
-  // Wie rechts iets draagt, checkt in met links.
-  s.incheck.zet(pose, h.hoek, s.draagt > 0 && !drager.koffer && !drager.stok, w * (1 - s.rit.rijdt));
+  s.incheck.zet(pose, h.hoek, incheckLinks(s, drager), w * (1 - s.rit.rijdt));
 }
 
 function zetGezicht(s: Toestand, h: Personagehouding, uit: Float32Array, begin: number, sec: number) {
@@ -249,7 +253,10 @@ export function maakBeweger(eigen: number) {
   const s = maakToestand(eigen);
   return {
     /** Hoe ver een voorwerp al in de hand ligt. */
-    houdt: (nr: number) => Math.max(s.lagen[nr]!, nr === VASTHOUDEN.telefoon ? s.incheck.uit : 0) * (1 - s.draagt),
+    houdt(nr: number) {
+      const leest = nr === VASTHOUDEN.telefoon ? s.incheck.uit * (1 - s.lagen[VASTHOUDEN.koffie]!) : 0;
+      return Math.max(s.lagen[nr]!, leest) * (1 - s.draagt);
+    },
     /** Vertelt wat er in de hand ligt; `null` is niets. */
     landt: () => s.anker.landt,
     draag(wijze: Draagwijze | null, vingers = s.vingers, slok = BEKER) {

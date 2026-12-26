@@ -1,9 +1,16 @@
 import { createServer } from 'vite';
+import { EERSTE_SET, OM_EN_OM, STEMMEN, type Bank } from '../../src/lib/3d/geluid/stem/bezetting.ts';
+import { losseZin } from '../../src/lib/3d/geluid/stem/pak.ts';
 import type { Gezicht } from '../../src/lib/3d/wereld/typen.ts';
 
 export interface Tekst {
   tekst: string;
   gezicht: Gezicht;
+}
+
+/** Een zin met de stem die hem zegt. */
+export interface Regel extends Tekst {
+  bank: Bank;
 }
 
 /** Alleen wat hier nodig is van de types in `src/lib/gesprek`. */
@@ -18,8 +25,8 @@ interface Gesprek {
   knopen: Readonly<Record<string, Knoop>>;
 }
 
-/** Per gesprek wat de ander zegt. */
-export type Teksten = Map<string, Tekst[]>;
+/** Per bestand welke zinnen erin komen. */
+export type Teksten = Map<string, Regel[]>;
 
 interface Inhoud {
   laadGesprekken: () => Promise<Gesprek[]>;
@@ -29,6 +36,7 @@ interface Inhoud {
 
 /** Zinnen met een invulplek veranderen steeds; die blijven tekst met babbelklanken. */
 const vast = ({ tekst }: Tekst) => !tekst.includes('{');
+const inStem = (bank: Bank) => (regel: Tekst): Regel => ({ ...regel, bank });
 const neutraal = (tekst: string): Tekst => ({ tekst, gezicht: 'neutraal' });
 
 export function uitGesprek({ knopen }: Gesprek): Tekst[] {
@@ -41,7 +49,13 @@ export function uitGesprek({ knopen }: Gesprek): Tekst[] {
   return [...new Map(alles.filter(vast).map((regel) => [regel.tekst, regel])).values()];
 }
 
-/** Leest de gesprekken zoals de app dat doet, dus met dezelfde bestanden en verwijzingen. */
+/** Wie een losse zin zegt, weten we niet vooraf; die zijn er dus in allebei de stemmen. */
+const alsLosseZin = (tekst: string) =>
+  [losseZin(tekst), (['laag', 'hoog'] as const).map((bank) => ({ ...neutraal(tekst), bank }))] as const;
+
+/**
+ * Alleen de gesprekken uit `EERSTE_SET`, alles tussen twee voorbijgangers, en losse zinnen.
+ * Leest de gesprekken zoals de app dat doet, dus met dezelfde bestanden en verwijzingen. */
 export async function laadTeksten(): Promise<Teksten> {
   const vite = await createServer({ server: { middlewareMode: true, watch: null, hmr: false, ws: false }, logLevel: 'error' });
   try {
@@ -53,10 +67,14 @@ export async function laadTeksten(): Promise<Teksten> {
       zinnen.NIETS_ANDERS as string,
     ];
     return new Map([
-      ...(await bron.laadGesprekken()).map((deel) => [deel.id, uitGesprek(deel)] as const),
-      ...(await bron.laadUitwisselingen()).map(({ id, regels }) => [`samen-${id}`, regels.map(neutraal).filter(vast)] as const),
-      ['los', (await bron.laadLosseZinnen()).map(({ tekst }) => neutraal(tekst)).filter(vast)],
-      ['vast', vasteZinnen.map(neutraal).filter(vast)],
+      ...(await bron.laadGesprekken()).flatMap((deel) => {
+        const stem = EERSTE_SET[deel.id];
+        return stem ? [[deel.id, uitGesprek(deel).map(inStem(STEMMEN[stem].bank))] as const] : [];
+      }),
+      ...(await bron.laadUitwisselingen()).map(({ id, regels }) => [`samen-${id}`, regels.map((tekst, nr) => (
+        { ...neutraal(tekst), bank: STEMMEN[OM_EN_OM[nr % 2]!].bank })).filter(vast)] as const),
+      ...[...(await bron.laadLosseZinnen()).map(({ tekst }) => tekst), ...vasteZinnen]
+        .filter((tekst) => vast(neutraal(tekst))).map(alsLosseZin),
     ]);
   } finally {
     await vite.close();

@@ -12,7 +12,7 @@ import { maakWachtrij } from './omroep/wachtrij';
 import { maakSpreekbuis } from './stem/spreekbuis';
 import { maakStemmen, type Stemmen } from './stem/stemmen';
 import { volg, volgMensen } from './volgen';
-import type { Klankmens, Kortsoort, Loopklank, Lusbron, Plek, Ruimte, Stemkleur, Treinbron, Weerklank, Zone } from './typen';
+import type { Klankmens, Kortsoort, Loopklank, Lusbron, Plek, Ruimte, Schoen, Stemkleur, Treinbron, Weerklank, Zone } from './typen';
 
 /** Buiten dit gebied hoor en lees je de omroep van het station niet. */
 const [OMROEP_TOT_M, OMROEP_TOT_HOOGTE_M] = [320, 45];
@@ -117,7 +117,8 @@ export function maakGeluid({
     /** Korte klank op een plek. */
     speel: (soort: Kortsoort, plek?: Plek, zone?: Zone) => void kaart.motor()?.speel(soort, plek && plekVan(plek), zone),
     /** Als het personage zelf weet wanneer zijn voet neerkomt. Geef `zetSpeler` dan vloer null, anders hoor je twee stappen. */
-    voetstap: (vloer: Vloersoort, snelheid: number, laag?: Looplaag) => kaart.motor()?.voetstap(vloer, snelheid, laag),
+    voetstap: (vloer: Vloersoort, snelheid: number, laag?: Looplaag, schoen?: Schoen) =>
+      kaart.motor()?.voetstap(vloer, snelheid, laag, schoen),
     /** Zet berichten in de rij. Dubbele, verlopen en hier niet te horen berichten vallen vanzelf weg. */
     roepOm(...berichten: readonly Omroep[]) {
       berichten.filter(({ plek }) => bereik(plek) > 0.02).forEach((bericht) => rij.meld(bericht, klok()));

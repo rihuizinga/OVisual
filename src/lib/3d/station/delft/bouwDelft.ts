@@ -34,7 +34,7 @@ import { bouwSchil } from './schil';
 import { bouwSpoorwerk } from './spoorwerk';
 import { bouwTunnelwerk } from './tunnelwerk';
 import { bouwVoorplein } from './voorplein';
-import { bouwWinkels, PANDEN } from './winkels';
+import { bouwWinkels, PANDEN, vloergaten } from './winkels';
 import { pandgat, type Pandkeuze } from '../winkels/bouwPand';
 import { maakRolluiken } from '../winkels/rolluiken';
 
@@ -91,11 +91,11 @@ export function bouwDelft({ plattegrond, materialen, voorzieningen, eigenInricht
   const rolluiken = maakRolluiken(plaats);
   bouwSchil(
     plaats,
-    PANDEN.map((pand) => pandgat(plaats, pand)),
+    [...PANDEN.map((pand) => pandgat(plaats, pand)), ...vloergaten(voorzieningen)],
   );
   bouwGewelf(plaats);
   bouwGevel(plaats, deurwerk);
-  bouwWinkels(plaats, voorzieningen, { rolluiken, eigenInrichting });
+  bouwWinkels(plaats, voorzieningen, { rolluiken, eigenInrichting, deurwerk });
   richtHalIn(plaats, schermen, klokken, deurwerk);
   bouwVoorplein(plaats);
   const dicht = bouwVerbindingen(plaats);

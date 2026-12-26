@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Plaats } from '../../wereld/typen';
 import type { Bouwplaats } from '../basis/bouwplaats';
 import { doos } from '../basis/vormen';
 import { licht } from '../onderdelen/verven';
@@ -22,21 +23,27 @@ export function maakLiftknoppen(plaats: Bouwplaats, plan: Liftplan) {
     return { x, y, z };
   };
   const lampen = stops.map(({ y, kant }) => {
-    const vorm = doos([0.012, 0.075, 0.075], [v + kant * (HALF_V + 0.088), y + 1.0425, u + 0.78], licht('#ff9a1f', 0.45));
+    const vorm = doos([0.012, 0.075, 0.075], [v + kant * (HALF_V + 0.088), y + 1.0425, u + 0.78], licht('#ff6a00', 0.3));
     const lamp = new THREE.Mesh(vorm, plaats.materialen.lak);
     lamp.visible = false;
     return lamp;
   });
-  const naar = stops.map((_, i) => doe(`naar-${i}`, verdieping(plan, i), 'drukken', () => lift.roep(i)));
+  const druk = (i: number, plek: Plaats) => {
+    lift.roep(i);
+    plaats.meld('knop', plek);
+  };
+  const paneel = () => wereld(0.3, lift.hoogte() + 1.2, HALF_U - 0.22);
+  const naar = stops.map((_, i) => doe(`naar-${i}`, verdieping(plan, i), 'drukken', () => druk(i, paneel())));
   stops.forEach(({ y, kant }, i) => {
+    const knop = () => wereld(kant * (HALF_V + 0.08), y + 1.08, 0.78);
     const roep = doe('roep', 'Lift roepen', 'drukken', () => {
-      lift.roep(i);
+      druk(i, knop());
       lampen[i]!.visible = true;
     });
     plaats.bedienbaar.push({
       id: `liftknop-${id}-${i}`,
       naam: 'Liftknop',
-      plek: () => wereld(kant * (HALF_V + 0.08), y + 1.08, 0.78),
+      plek: knop,
       sta: () => ({ ...wereld(kant * (HALF_V + 0.7), y, 0.78), hoek: plaats.stelsel.hoek((kant * -Math.PI) / 2) }),
       bereik: 1.1,
       handelingen: () => (lift.open(i) || lampen[i]!.visible ? [] : [roep]),
@@ -46,7 +53,7 @@ export function maakLiftknoppen(plaats: Bouwplaats, plan: Liftplan) {
   plaats.bedienbaar.push({
     id: `cabine-${id}`,
     naam: 'Knoppen in de lift',
-    plek: () => wereld(0.3, lift.hoogte() + 1.2, HALF_U - 0.22),
+    plek: paneel,
     // Krap genoeg dat je er buiten de glazen schacht niet bij kunt.
     bereik: 1.5,
     handelingen: () => naar.filter((_, i) => !lift.open(i)),

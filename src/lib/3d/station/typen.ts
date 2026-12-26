@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import type { Punt } from '../spoor/spoorpad';
+import type { Soortnaam } from '../geluid/soorten/alle';
 import type { Bak } from '../wereld/afval/afval';
 import type { Winkelsoort } from '../winkel/indeling/typen';
 import type { Bedienbaar, Hindernis, Plaats, Stand, Vloer, Zitplek } from '../wereld/typen';
@@ -83,6 +84,15 @@ export interface Stationswinkel {
   pand: { plek: Stand; breed: number; diep: number; hoog: number };
 }
 
+/** Wat er in het station gebruikt wordt, met de naam van de klank die erbij hoort in `geluid/soorten`. */
+export type Stationsgebeurtenis = Extract<
+  Soortnaam,
+  | 'knop' | 'kaartje' | 'kaartpiep' | 'kluis' | 'watertap' | 'poortje' | 'winkeldeur' | 'liftbel'
+  | 'wcDeur' | 'slot' | 'spoelen' | 'zeep' | 'kraan' | 'droger'
+>;
+/** `sec` staat er alleen bij wat een tijdje doorloopt, zoals een kraan. */
+export type Luisteraar = (wat: Stationsgebeurtenis, plek: Plaats, sec?: number) => void;
+
 /** Eén regel op de vertrekborden. */
 export interface Vertrekregel {
   spoor: string;
@@ -109,6 +119,10 @@ export interface Stationswereld {
   bedienbaar?: Bedienbaar[];
   /** Prullenbakken; meld ze bij de afvalboekhouding aan met `zetBak`. */
   bakken?: Bak[];
+  /** Open vloer waar een schoonmaker kan dweilen, op volgorde van een ronde; geef dit aan `volgendeKlus`. */
+  vloerplekken?: Plaats[];
+  /** Hoor wat er gebruikt wordt en waar, voor het geluid. Geeft terug hoe je stopt met luisteren. */
+  bijGebeurtenis?: (luister: Luisteraar) => () => void;
   /** Openingen in de straat; de grond moet daar ook open zijn. */
   gaten: Punt[][];
   /** Gebouwen op de kaart die dit station zelf tekent; laat de versie van het Kadaster hier weg. */
@@ -128,5 +142,7 @@ export interface Stationswereld {
   opruimen: () => void;
 }
 
+type Altijd = 'bedienbaar' | 'bakken' | 'bijGebeurtenis' | 'vloerplekken';
+
 /** Een station dat we zelf hebben uitgewerkt, met dingen om te gebruiken; het gewone station heeft die niet. */
-export type UitgewerktStation = Stationswereld & Required<Pick<Stationswereld, 'bedienbaar' | 'bakken'>>;
+export type UitgewerktStation = Stationswereld & Required<Pick<Stationswereld, Altijd>>;

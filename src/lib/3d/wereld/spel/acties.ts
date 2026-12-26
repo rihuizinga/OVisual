@@ -9,6 +9,7 @@ import type { Luisteraars } from './maakWereld';
 /** Hoe hoog je boven het dak uitkomt als je binnen uitzoomt. */
 const BOVEN_DAK_M = 34;
 const GEEN_WEG = 'Daar weet ik geen veilige weg naartoe.';
+const GEEN_WEG_ZONDER_TRAP = 'Daar weet ik geen weg zonder trappen naartoe.';
 /** Tot hier draait je blik na het landen naar de ingang. */
 const INGANG_M = 80;
 
@@ -23,24 +24,26 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
   const { station, kijker, speler, toneel, ligging } = bouw;
   const { navigatie, ruimte, begin } = station;
   const wandeling = maakWandeling(speler, bijBericht, ({ kijkafstand }, { hoek }) => {
+    speler.kijkNaar(hoek);
     if (!kijkafstand) return;
     kijker.zetZoom(Math.max(kijker.zoom(), kijkafstand));
     kijker.kijkNaar(hoek);
   });
 
   /** Loopt naar de eerste plek waar een veilige weg naartoe is. */
-  function loop(plekken: readonly Stand[], doel: Doel | null) {
+  function loop(plekken: readonly Stand[], doel: Doel | null, zonderTrappen = false) {
     if (speler.bezig() !== 'lopen') return;
     for (const plek of plekken) {
-      const route = navigatie.route(speler.stand(), plek);
-      if (route) return wandeling.begin(route, plek, doel);
+      const route = navigatie.route(speler.stand(), plek, { zonderTrappen });
+      if (route) return wandeling.begin(route, { plek, doel, zonderTrappen });
     }
-    bijBericht(GEEN_WEG);
+    bijBericht(zonderTrappen ? GEEN_WEG_ZONDER_TRAP : GEEN_WEG);
   }
 
   return {
     wandeling,
-    loopNaar: (bestemming: Bestemming) => loop(opAfstand(bestemming.plekken, speler.stand()), bestemming),
+    loopNaar: (bestemming: Bestemming, zonderTrappen: boolean) =>
+      loop(opAfstand(bestemming.plekken, speler.stand()), bestemming, zonderTrappen),
     /** Vanuit de lucht in één keer terug, om voor de ingang te landen. */
     async naarStation() {
       bijSprong();

@@ -14,6 +14,7 @@ const LAMEL: Verf = { kleur: '#c4cacf', ruw: 0.3, metaal: 0.7 };
 export const LAMP_V = 3.7;
 /** Hier staan banken en bakken; de wachtzone heeft donkerder steen. */
 const ACCENT_HALF = 1.35;
+const SCHEMER = 0.66;
 
 /** Randen, strepen en geleidelijn; gemeten vanaf de rand van het perron. */
 function randwerk(plaats: Bouwplaats, { us, rand }: Perronplan) {
@@ -92,8 +93,13 @@ export function bouwPerron(plaats: Bouwplaats, plan: Perronplan, gaten: readonly
   const { id, sporen, us, omtrek, rand, midden } = plan;
   plaats.laag = 'onder';
   const rond = (u: number): readonly [number, number] => [midden(u) - ACCENT_HALF, midden(u) + ACCENT_HALF];
-  plaats.vlak('perron').strook(us, (u) => [rand(u)[0], rond(u)[0]], Y, midden);
-  plaats.vlak('perron').strook(us, (u) => [rond(u)[1], rand(u)[1]], Y, midden);
+  // Onder de lichtlijnen is de vloer het lichtst; naar de rand en naar het midden loopt het licht weg.
+  const vloer = plaats.vlak('perron');
+  const lamp = (u: number, kant: 0 | 1) => (rand(u)[kant] + 2 * rond(u)[kant]) / 3;
+  vloer.strook(us, (u) => [rand(u)[0], lamp(u, 0)], Y, midden, [SCHEMER, 1]);
+  vloer.strook(us, (u) => [lamp(u, 0), rond(u)[0]], Y, midden, [1, SCHEMER]);
+  vloer.strook(us, (u) => [rond(u)[1], lamp(u, 1)], Y, midden, [SCHEMER, 1]);
+  vloer.strook(us, (u) => [lamp(u, 1), rand(u)[1]], Y, midden, [1, SCHEMER]);
   plaats.vlak('accent').strook(us, rond, Y, midden);
   randwerk(plaats, plan);
   plafond(plaats, plan, 35);

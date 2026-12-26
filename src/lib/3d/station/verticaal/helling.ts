@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Punt } from '../../spoor/spoorpad';
 import type { Bouwplaats } from '../basis/bouwplaats';
 import { doos, type Verf, type Vorm } from '../basis/vormen';
+import type { Trede } from './trede';
 
 /** Schuine verbinding tussen twee vloeren, van boven naar beneden beschreven, in het stelsel van het station. */
 export interface Helling {
@@ -72,17 +73,24 @@ export function schuin(loop: Loop, x: number, dik: number, hoog: number, boven: 
 }
 
 /** Loopvloer, zijkanten en routepunten; geeft terug welk stuk van de onderste vloer dicht is. */
-export function maakBegaanbaar(plaats: Bouwplaats, helling: Helling, loop: Loop, soort: 'trap' | 'roltrap', stroom = 0): Punt[] {
+export function maakBegaanbaar(
+  plaats: Bouwplaats,
+  helling: Helling,
+  loop: Loop,
+  { soort, trede, stroom = 0 }: { soort: 'trap' | 'roltrap'; trede: (weg: number) => Trede; stroom?: number },
+): Punt[] {
   const { id, yBoven, yOnder, breed, sporen = [], vloerBoven, vloerOnder } = helling;
   const { lengte, naar, strook, omlaag } = meet(helling);
   const [nul, een] = [naar(0, 0), naar(0, 1)];
   const richting: Punt = [een[0] - nul[0], een[1] - nul[1]];
+  const wegOp = (v: number, u: number) => (v - nul[0]) * richting[0] + (u - nul[1]) * richting[1];
   plaats.vloer({
     id,
     soort,
     laag: soort === 'trap' ? 'steen' : 'metaal',
     vlak: strook(-OVERLAP_M, lengte + OVERLAP_M, breed / 2 - 0.12),
-    hoogte: (v, u) => hoogteOp(loop, (v - nul[0]) * richting[0] + (u - nul[1]) * richting[1]),
+    hoogte: (v, u) => hoogteOp(loop, wegOp(v, u)),
+    trede: (v, u) => trede(wegOp(v, u)),
     ...(stroom && { stroom: [richting[0] * stroom, richting[1] * stroom] as const }),
   });
   for (const kant of [-1, 1]) {

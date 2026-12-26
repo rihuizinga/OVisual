@@ -1,3 +1,4 @@
+import type { Vloersoort } from '../wereld/typen';
 import type { Vloerdeel } from './cellen';
 import type { Looppunt, Looppunten } from './looppunten';
 import { maakRij } from './rij';
@@ -12,7 +13,13 @@ export type Plekvraag = (x: number, z: number) => boolean;
 /** Meters die nog te gaan zijn, of Infinity als je hier niet mag komen. */
 export type Schatting = (punt: Looppunt) => number;
 
-export const vloerfactor = ({ vloer: { soort } }: Vloerdeel) => (soort === 'trap' ? TRAP_FACTOR : soort === 'roltrap' ? ROLTRAP_FACTOR : 1);
+/** Zo begint de naam van een vloer waar auto's of fietsen rijden: daar loopt een route alleen als het niet anders kan. */
+export const RIJBAAN = 'rijbaan:';
+const RIJBAAN_FACTOR = 6;
+export const isRijbaan = ({ vloer: { id } }: Vloerdeel): boolean => id.startsWith(RIJBAAN);
+
+const FACTOREN: Partial<Record<Vloersoort, number>> = { trap: TRAP_FACTOR, roltrap: ROLTRAP_FACTOR };
+export const vloerfactor = (deel: Vloerdeel) => FACTOREN[deel.vloer.soort] ?? (isRijbaan(deel) ? RIJBAAN_FACTOR : 1);
 const factor = ({ deel, krap }: Looppunt) => (krap ? RAND_FACTOR : vloerfactor(deel));
 
 /** Tegen een roltrap in lopen kan niet. */

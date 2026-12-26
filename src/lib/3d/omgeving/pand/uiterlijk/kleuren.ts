@@ -1,4 +1,4 @@
-import type { Kleur, Kozijn, Materiaal } from './typen';
+import type { Kleur, Kozijn, Materiaal } from '../typen';
 
 type Keuze = readonly [gewicht: number, waarde: { kleur: Kleur; materiaal: Materiaal; kozijnen: readonly Kozijn[] }];
 

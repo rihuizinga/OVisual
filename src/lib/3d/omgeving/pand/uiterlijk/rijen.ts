@@ -1,4 +1,4 @@
-import type { Pandgegevens } from './typen';
+import type { Pandgegevens } from '../typen';
 
 const NAAST_M = 11;
 const VAK_M = 12;

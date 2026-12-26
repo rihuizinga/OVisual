@@ -1,0 +1,63 @@
+import { kiesOnderdelen, onderdeel } from '../../personage/onderdelen';
+import { maakPersonages } from '../../personage/personages';
+import { willekeurigUiterlijk } from '../../personage/willekeurig';
+import type { Plaats } from '../../wereld/typen';
+import type { Winkelmens } from '../mensen/winkelmensen';
+import type { Werk } from '../werk';
+import { maakHand, type Handkeuze } from './hand';
+import { staatVoorHetBeeld } from './voorHetBeeld';
+
+const VER_WEG = { x: 0, y: -500, z: 0, hoek: 0, gebaar: 'staan', snelheid: 0 } as const;
+
+/** In een winkel staan veel mensen bij elkaar: vanaf een meter of zeven zijn ze eenvoudiger getekend. */
+const DETAIL = 0.4;
+
+interface Opzet {
+  aantal: number;
+  toeval: () => number;
+  /** Wie er op deze plek in de lijst nu te zien is. */
+  wie: (nummer: number) => Winkelmens | null;
+  /** Wat diegene bij zich heeft. */
+  draagt: (nummer: number) => Handkeuze;
+}
+
+/** Tekent personeel en klanten van alle winkels samen, met wat ze vasthouden. */
+export function* maakMensenbeeld({ aantal, toeval, wie, draagt }: Opzet) {
+  const uiterlijken = Array.from({ length: aantal }, () => willekeurigUiterlijk(toeval));
+  // Kleren en haar worden bewaard. Zo zijn ze er al als we iedereen aankleden.
+  for (const naam of new Set(uiterlijken.flatMap(kiesOnderdelen))) {
+    yield;
+    onderdeel(naam);
+  }
+  yield;
+  const figuren = maakPersonages(uiterlijken, { detail: DETAIL });
+  const erWas = uiterlijken.map(() => true);
+  const handen = uiterlijken.map((_, i) => maakHand(() => draagt(i)));
+  yield;
+  return {
+    groep: figuren.groep,
+    ververs(sec: number, oog: Plaats, speler: Plaats) {
+      let iemand = false;
+      erWas.forEach((was, i) => {
+        const mens = wie(i);
+        iemand ||= mens !== null;
+        if (mens || was) {
+          // Wie weg is laat alles meteen los.
+          handen[i]!.ververs(mens ? sec : Infinity);
+          figuren.houd(i, handen[i]!.ding());
+          const toon = mens && !staatVoorHetBeeld(oog, speler, mens.houding);
+          figuren.zet(i, toon ? mens.houding : VER_WEG, sec);
+        }
+        erWas[i] = mens !== null;
+      });
+      figuren.groep.visible = iemand;
+      if (iemand) figuren.klaar(oog);
+    },
+    opruimen() {
+      for (const hand of handen) hand.opruimen();
+      figuren.opruimen();
+    },
+  };
+}
+
+export type Mensenbeeld = ReturnType<typeof maakMensenbeeld> extends Werk<infer T> ? T : never;

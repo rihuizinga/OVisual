@@ -15,28 +15,31 @@ const KORT = 3;
 /** De rij houdt de deur vrij voor wie erin of eruit wil. */
 const VAN_DEUR_M = 1.6;
 
-const ver = ([ax, az]: Punt, [bx, bz]: Punt) => Math.hypot(ax - bx, az - bz);
+type Blok = readonly [x0: number, x1: number, z0: number, z1: number];
+
+const ver = ([ax, az]: Punt, [bx, bz]: Punt) => Math.sqrt((ax - bx) ** 2 + (az - bz) ** 2);
 const punt = ({ x, z }: Stand): Punt => [x, z];
 const stand = ([x, z]: Punt, hoek: number): Stand => ({ x, y: 0, z, hoek });
 const naar = ([ax, az]: Punt, [bx, bz]: Punt) => Math.atan2(bx - ax, -(bz - az));
 
 /** Van een blokje dat recht staat naar jou toe; alles in een winkel staat recht. */
-function vanHindernis({ vlak }: Hindernis, [x, z]: Punt): Punt {
-  const [xs, zs] = [vlak.map(([a]) => a), vlak.map(([, b]) => b)];
-  const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
-  return [x - Math.max(x0, Math.min(x1, x)), z - Math.max(z0, Math.min(z1, z))];
-}
+const vanBlok = ([x0, x1, z0, z1]: Blok, [x, z]: Punt): Punt =>
+  [x - Math.max(x0, Math.min(x1, x)), z - Math.max(z0, Math.min(z1, z))];
 
-const totHindernis = (hindernis: Hindernis, plek: Punt) => Math.hypot(...vanHindernis(hindernis, plek));
+function maakBlok({ vlak }: Hindernis): Blok {
+  const [xs, zs] = [vlak.map(([a]) => a), vlak.map(([, b]) => b)];
+  return [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+}
 
 /** Schuift een staplek net zover op dat je er echt past, bijvoorbeeld in een hoek tussen twee schappen. */
 export function maakVrij({ breed, diep }: Winkelmaat, hindernissen: readonly Hindernis[]) {
   const rand = breed / 2 - VRIJ_M;
+  const blokken = hindernissen.map(maakBlok);
   return (sta: Stand): Stand => {
     let [x, z] = punt(sta);
     for (let keer = 0; keer < 6; keer++) {
-      for (const hindernis of hindernissen) {
-        const [dx, dz] = vanHindernis(hindernis, [x, z]);
+      for (const blok of blokken) {
+        const [dx, dz] = vanBlok(blok, [x, z]);
         const lengte = Math.hypot(dx, dz);
         if (lengte < 0.01 || lengte >= VRIJ_M) continue;
         [x, z] = [x + dx * (VRIJ_M / lengte - 1), z + dz * (VRIJ_M / lengte - 1)];
@@ -59,16 +62,27 @@ interface Opzet {
 function vrijeVloer({ maat: { breed, diep }, sluis, hindernissen }: Opzet): Punt[] {
   const vrij: Punt[] = [];
   const voor = sluis ? sluis.z - 0.6 : -0.5;
+  const blokken = hindernissen.map(maakBlok);
+  const past = (plek: Punt) => blokken.every((blok) => {
+    const [dx, dz] = vanBlok(blok, plek);
+    return dx * dx + dz * dz >= RUIM_M * RUIM_M;
+  });
   for (let x = -breed / 2 + RUIM_M; x <= breed / 2 - RUIM_M; x += STAP_M) {
     for (let z = voor; z >= -diep + RUIM_M; z -= STAP_M) {
-      if (hindernissen.every((hindernis) => totHindernis(hindernis, [x, z]) >= RUIM_M)) vrij.push([x, z]);
+      if (past([x, z])) vrij.push([x, z]);
     }
   }
   return vrij;
 }
 
-const dichtst = (lijst: readonly Punt[], bij: Punt) =>
-  lijst.reduce<Punt | null>((beste, p) => (!beste || ver(p, bij) < ver(beste, bij) ? p : beste), null);
+function dichtst(lijst: readonly Punt[], bij: Punt): Punt | null {
+  let [beste, kleinst]: [Punt | null, number] = [null, Infinity];
+  for (const p of lijst) {
+    const nu = ver(p, bij);
+    if (nu < kleinst) [beste, kleinst] = [p, nu];
+  }
+  return beste;
+}
 
 /** Een slang van plekken achter elkaar, zo recht als het kan. */
 function maakRij(vrij: readonly Punt[], begin: Punt, van: Punt): Punt[] {
@@ -120,7 +134,8 @@ export function zoekPlekken(opzet: Opzet): Winkelplekken & { zelfscan: boolean }
   }
 
   const vast = [...kassa, ...(poort ? [poort] : []), binnen].map(punt);
-  const schappen = vakken.map(({ sta }) => punt(sta));
+  // Veel vakken deel je vanaf dezelfde plek; die hoeft maar één keer mee te tellen.
+  const schappen = [...new Map(vakken.map(({ sta }) => [`${sta.x.toFixed(2)}/${sta.z.toFixed(2)}`, punt(sta)])).values()];
   // Naast een toonbank achterin wacht niemand; dat is van het personeel.
   const tot = balie?.hoek === NAAR_VOREN ? balie.z + balie.diep + 0.15 : -Infinity;
   const vrij = vrijeVloer(opzet).filter((p) => p[1] > tot && vast.every((een) => ver(een, p) >= 0.72));

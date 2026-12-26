@@ -4,6 +4,7 @@ import type { Vloer } from '../../../wereld/typen';
 import type { Bouwplaats } from '../../basis/bouwplaats';
 import { rechthoek } from '../../basis/stelsel';
 import type { Deurwerk } from '../../bewegend/deuren';
+import type { Identiteit } from '../../identiteit';
 import type { Schermen } from '../../bewegend/schermen';
 import { bouwPand, type Pandkeuze } from '../../winkels/bouwPand';
 import { maakZaak } from '../../winkels/zaak';
@@ -13,21 +14,27 @@ import { tekenHal } from '../tekenVloeren';
 import { stukOnder, type Kaarttrap } from '../trappen';
 import type { Vlakvraag } from '../vlakvraag';
 import { hangTrapborden } from './borden';
-import { bouwIngang, pandvak, raakt, ruimer, zoekIngangen } from './ingangen';
+import { bouwIngang, pandvak, raakt, ruimer, zoekIngangen, type Ingang } from './ingangen';
 import { richtLoopstraatIn, zoekLoopstraat } from './loopstraat';
 import { kleedAchterkantAan } from './achterkant';
+import { legDak, OVERSTEK_M, zetKolommen } from './dak';
+import { maakDakvorm } from './dakvorm';
+import { bouwGevels, hangGevelnaam } from './gevel';
 import { plaatsZaken } from './winkelplan';
 
 /** Vrije ruimte naast en voor een trap, en rond een lift. */
 const NAAST_TRAP_M = 1.8;
 const VOOR_TRAP_M = 4;
 const BIJ_LIFT_M = 2.4;
+/** Zo ver aan weerszijden van het midden van de loopstraat staan geen kolommen. */
+const LOOPSTRAAT_M = 4;
 
 export interface Halwerk extends Pandkeuze {
   plaats: Bouwplaats;
   kaart: Stationskaart;
   schermen: Schermen;
   deurwerk: Deurwerk;
+  identiteit: Identiteit;
 }
 
 interface Halstof {
@@ -86,5 +93,24 @@ export function* richtHalIn(werk: Halwerk, stof: Halstof, voorzieningen: readonl
   hangTrapborden(plaats, kaart, hal, trapgaten, trappen);
   yield;
   yield* tekenHal(plaats, hal, { trapgaten, schachten, panden }, vloer, vraag);
+  const straat: Vak = [hal.v[0], loopstraat - LOOPSTRAAT_M, hal.v[1], loopstraat + LOOPSTRAAT_M];
+  yield* bouwSchil(werk, stof, ingangen, [...bezet, ...vakken, straat]);
   return over;
+}
+
+/** Gevels, dak en kolommen, met de naam boven elke ingang. */
+function* bouwSchil(werk: Halwerk, { hal, vloer, vraag }: Halstof, ingangen: readonly Ingang[], bezet: readonly Vak[]) {
+  const { plaats, kaart, identiteit } = werk;
+  const dak = maakDakvorm(hal, identiteit.dak);
+  bouwGevels(plaats, hal, vloer, vraag, dak);
+  for (const ingang of ingangen) if (identiteit.naam) hangGevelnaam(plaats, ingang, identiteit.naam, dak);
+  yield;
+  yield* legDak(plaats, hal, dak, identiteit);
+  zetKolommen(plaats, hal, dak, identiteit, bezet);
+  const { halMin, halMax } = plaats.materialen.licht;
+  // Ook onder de hal branden de lampen. De buitenste rand van het dak hoort bij buiten en is 's nachts donker.
+  const rand = OVERSTEK_M - 0.05;
+  halMin.value.set(hal.v[0] - rand, kaart.perronY - 1, hal.u[0] - rand);
+  halMax.value.set(hal.v[1] + rand, hal.y + 14, hal.u[1] + rand);
+  yield;
 }

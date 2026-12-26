@@ -12,12 +12,24 @@ export const ZACHT = `
     }
     v.helling = (vec2(a, b) - 0.5) * 0.30 * zicht(0.012, pix);
     float vlak = korrel(p, 2.6, pix), veeg = korrel(p * vec2(0.25, 1.0) + 60.0, 0.5, pix);
-    v.kleur *= 0.86 + 0.16 * vlak + 0.12 * veeg;
+    v.kleur *= 0.80 + 0.26 * vlak + 0.14 * veeg;
+    // Hier en daar is de straat open geweest: een rechthoek nieuwer, donkerder asfalt met een naad eromheen.
+    const vec2 LAP = vec2(13.0, 11.0);
+    vec2 lap = floor(p / LAP);
+    if (vhash(lap + 3.0) > 0.72) {
+      vec2 half_ = vec2(0.7 + 2.4 * vhash(lap + 5.0), 0.5 + 0.9 * vhash(lap + 7.0));
+      vec2 bij = abs(p - (lap + 0.3 + 0.4 * vec2(vhash(lap + 9.0), vhash(lap + 11.0))) * LAP) - half_;
+      float rand_ = max(bij.x, bij.y), zacht = max(pix.x, pix.y);
+      v.kleur *= 1.0 - 0.26 * (1.0 - smoothstep(-zacht, zacht, rand_));
+      v.kleur *= 1.0 - 0.3 * (1.0 - smoothstep(0.012, 0.012 + 1.5 * zacht, abs(rand_))) * 0.012 / (0.012 + zacht);
+    }
     // Een enkele haarscheur, die ver weg verdwijnt.
     float zs = zicht(0.05, pix);
     if (zs > 0.0) {
       float baan = vruis(p * 0.55 + 2.0 * vruis(p * 1.3) + 0.35 * vruis(p * 9.0)) - 0.5;
-      float scheur = 1.0 - smoothstep(0.0, 0.004, abs(baan));
+      // Nooit smaller dan een beeldpunt, anders valt hij uiteen in stippels; dan wel evenveel lichter.
+      float dik = 0.004 + 1.2 * max(pix.x, pix.y);
+      float scheur = (1.0 - smoothstep(0.0, dik, abs(baan))) * 0.004 / dik;
       v.kleur *= 1.0 - 0.5 * scheur * smoothstep(0.55, 0.65, vruis(p * 0.13 + 5.0)) * zs;
     }
     v.diep = 1.0 - vlak;
@@ -94,8 +106,8 @@ export const ZACHT = `
   /** Donker grachtwater met kleine rimpels; de lucht erin komt van de spiegeling. */
   Vloer water(vec2 p, vec2 pix) {
     Vloer v = Vloer(vec3(0.020, 0.027, 0.020), vec2(0.0), 0.07, 0.0, 0.0);
-    float a = korrel(p * vec2(1.0, 1.7), 0.9, pix), b = korrel(p * vec2(1.6, 1.0) + 31.0, 0.35, pix), c = korrel(p + 57.0, 0.13, pix);
-    v.helling = (vec2(a, b) - 0.5) * 0.07 + (vec2(b, c) - 0.5) * 0.05;
+    float a = korrel(p * vec2(0.6, 2.2), 0.9, pix), b = korrel(p * vec2(1.6, 1.0) + 31.0, 0.35, pix), c = korrel(p + 57.0, 0.13, pix);
+    v.helling = (vec2(a, b) - 0.5) * 0.07 + (vec2(b, c) - 0.5) * 0.04;
     v.kleur *= 0.8 + 0.4 * korrel(p, 5.0, pix);
     // Ver weg zie je de rimpels niet meer, wel dat ze de spiegeling vager maken.
     v.ruw += 0.12 * (1.0 - zicht(0.35, pix));

@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 import { maakPandrekenaar } from './rekenaar';
-import type { Tegelvorm } from './typen';
+import type { Tegelvorm } from '../typen';
 
 const goed: Tegelvorm = {
   plek: Float32Array.from([0, 0, 0, 4, 0, 0, 4, 3, 0]), index: Uint32Array.from([0, 1, 2]), gebouw: new Uint16Array(3),

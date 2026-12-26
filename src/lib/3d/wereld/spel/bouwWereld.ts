@@ -14,6 +14,8 @@ import { maakIk } from './ik';
 import { maakKijker } from './kijker';
 import { maakKlank, type Klank } from './klank';
 import { maakLigging, type Ligging } from './ligging';
+import { maakDeurhouder } from './deurhouder';
+import { maakKasten, maakOmstanders } from './omstanders';
 
 const ZWEEF_M = 45;
 
@@ -75,8 +77,10 @@ function zetNeer(canvas: HTMLCanvasElement, gegevens: Stationsgegevens, { bijBer
     (ik) => (ligging.thuis() && speler.bezig() === 'lopen' ? zoekLift(ik) : null),
   );
   kijker.kijk.hoek = begin.hoek;
+  const omstanders = maakOmstanders(() => inrichting.winkels.mensen());
   const omgeving: Spelerwereld = {
     navigatie,
+    drukte: omstanders.drukte,
     landing: (plek) => (ligging.thuis() ? straat.landing(plek) : null),
     zweefhoogte: ZWEEF_M,
     liften: wereld.liften,
@@ -87,7 +91,12 @@ function zetNeer(canvas: HTMLCanvasElement, gegevens: Stationsgegevens, { bijBer
   const piano = wereld.piano ? bewaar(maakPiano({ piano: wereld.piano, speler, geluid: klank.piano, bijBericht })) : null;
   const inrichting = zetInrichting(station, { speler, klank, piano }, bijBericht);
   anker.add(bewaar(inrichting.winkels).groep);
-  return { station, opKaart, toneel, aarde, kijker, omgeving, ligging, speler, hemel, ik, klank, piano, ...inrichting };
+  const volgKasten = maakKasten(kijker.dicht, () => [...wereld.hindernissen, ...inrichting.winkels.hindernissen()]);
+  const houdDeur = maakDeurhouder(wereld.openDeur, station.binnen);
+  return {
+    station, opKaart, toneel, aarde, kijker, omgeving, omstanders, volgKasten, houdDeur, ligging, speler, hemel, ik, klank, piano,
+    ...inrichting,
+  };
 }
 
 /** Alles wat er in de wereld staat, nog zonder tijd en bediening. Lukt het niet, dan blijft er niets achter. */

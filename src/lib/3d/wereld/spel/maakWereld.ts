@@ -1,10 +1,11 @@
 import { maakBediening, STIL, type Opzet as Bediening, type Stuur } from '@/lib/3d/wereld/bediening';
 import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
 import { maakGebruik, type Gebruik, type Gebruiksstand } from '@/lib/3d/wereld/gebruik/maakGebruik';
-import { zoekTikplek } from '@/lib/3d/wereld/plaats/tikplek';
+import { isTeZien, zoekTikplek } from '@/lib/3d/wereld/plaats/tikplek';
 import { maakRoer } from '@/lib/3d/wereld/roer';
 import type { Plaats } from '@/lib/3d/wereld/typen';
 import { OPSTIJG_M } from '@/lib/3d/wereld/zoom';
+import type { Buitenspullen } from '@/lib/3d/omgeving/spullen';
 import type { Grond } from '@/lib/wegen/grond';
 import type { Vertrek, Weer } from '@/services/ov/types';
 import { kijkNaarIngang, maakActies, type Acties } from './acties';
@@ -93,12 +94,14 @@ interface Doen {
 /** Zet alles een klein stukje verder in de tijd en meldt waar je bent; het tekenen gebeurt daarna. */
 function maakStap(bouw: Wereldbouw, invoer: Invoer, { acties, gebruik, draai }: Doen, bijMelding: Luisteraars['bijMelding']) {
   const { station, speler, kijker, omgeving, ligging, ik, hemel, toneel, klank, winkels, piano } = bouw;
+  const { omstanders, volgKasten, houdDeur } = bouw;
   const { wandeling } = acties;
   const meld = maakMelder(bouw, acties, bijMelding);
   const roer = maakRoer();
   return (sec: number) => {
     station.straat.ververs(speler);
     if (invoer.draaien) draai(invoer.draaien * sec, 0);
+    omstanders.ververs(speler.stand());
     const vloog = speler.bezig() === 'vliegen';
     const { draai: bocht, stuur } = roer(sec, invoer.stuur);
     kijker.kijk.hoek += bocht;
@@ -108,6 +111,7 @@ function maakStap(bouw: Wereldbouw, invoer: Invoer, { acties, gebruik, draai }: 
     const loopt = speler.bezig() === 'lopen';
     const spelend = piano?.ververs(sec);
     kijker.zetVast(piano?.camera() ?? null);
+    volgKasten(sec, houding);
     kijker.ververs(sec, houding, loopt ? { ...houding, opRoute: speler.onderweg() } : null);
     const trap = loopt ? station.navigatie.trapBij(houding) : null;
     const [oog, inStation] = [toneel.camera.position, ligging.inStation(houding)];
@@ -117,6 +121,7 @@ function maakStap(bouw: Wereldbouw, invoer: Invoer, { acties, gebruik, draai }: 
       { ...houding, ...spelend, gebaar: (loopt && gebruik.gebaar()) || houding.gebaar }, sec,
       { trap, route: speler.route(), oog, doorEigenOgen: kijker.doorEigenOgen(), inHand: winkels.inHand() },
     );
+    if (loopt) houdDeur(sec, houding, oog);
     station.wereld.ververs(sec, inStation);
     hemel.ververs(inStation);
     klank.ververs(sec, inStation, houding, loopt ? station.navigatie.vloerBij(houding) : null, kijker.kijk.hoek);
@@ -157,7 +162,8 @@ function maakDoen({ dingen, winkels, speler, station, kijker, toneel }: Wereldbo
   function tikOp(x: number, y: number): boolean {
     const [oog, richting] = [toneel.camera.position, kijker.richting(x, y)];
     const vloer = zoekTikplek(oog, richting, navigatie, ruimte);
-    return gebruik.tik(oog, richting, vloer ? Math.hypot(vloer.x - oog.x, vloer.y - oog.y, vloer.z - oog.z) : Infinity);
+    const tot = vloer ? Math.hypot(vloer.x - oog.x, vloer.y - oog.y, vloer.z - oog.z) : Infinity;
+    return gebruik.tik({ oog, richting, tot, zichtbaar: (plek) => isTeZien(oog, plek, ruimte) });
   }
   return { ...gebruik, tikOp };
 }
@@ -178,7 +184,7 @@ export function maakWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens
   function beeld() {
     if (pauze) return;
     stap(klok());
-    aarde.ververs(bouw.speler.stand());
+    aarde.ververs(bouw.speler.stand(), toneel.camera.position);
     if (!gestopt) toneel.vraagBeeld();
   }
 
@@ -215,6 +221,8 @@ export function maakWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens
     },
     /** Echte straten rond het station; tot die er zijn, loop je over smalle paden. */
     zetKaart,
+    /** Bomen, lantaarns en bankjes op straat; je loopt er omheen. */
+    zetSpullen: (spullen: Buitenspullen) => aarde.zetSpullen(spullen, station.straat.zetSpullen),
     /** Even stil, bijvoorbeeld als er iets anders over het hele scherm staat. */
     pauzeer(aan: boolean) {
       pauze = aan;

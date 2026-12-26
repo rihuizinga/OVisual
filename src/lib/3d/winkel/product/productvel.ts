@@ -1,5 +1,6 @@
 import { PRODUCTEN } from '@/lib/winkel/producten';
 import { Vel, type Beeld } from '../vorm/vel';
+import type { Werk } from '../werk';
 import { tekenProduct } from './etiket';
 
 const VAK_PX = 224;
@@ -13,18 +14,19 @@ export interface Productvel {
   plek: ReadonlyMap<string, Beeld>;
 }
 
-let gedeeld: (Productvel & { gebruikers: number }) | null = null;
+let gedeeld: { vel: Vel; plek: Map<string, Beeld>; gebruikers: number } | null = null;
 
 /** Alle etiketten samen op één vel. Elke winkel gebruikt hetzelfde; de laatste ruimt op. */
-export function leenProductvel(): Productvel & { opruimen: () => void } {
-  if (!gedeeld) {
-    const vel = new Vel(VEL_PX, VEL_PX);
-    const plek = new Map(PRODUCTEN.map((product) =>
-      [product.id, vel.beeld(product.id, VAK_PX, VAK_PX, (stift) => tekenProduct(stift, product, VAK_PX))]));
-    gedeeld = { vel, plek, gebruikers: 0 };
-  }
+export function* leenProductvel(): Werk<Productvel & { opruimen: () => void }> {
+  gedeeld ??= { vel: new Vel(VEL_PX, VEL_PX), plek: new Map(), gebruikers: 0 };
   const mijn = gedeeld;
   mijn.gebruikers++;
+  // Is een andere winkel nog aan het tekenen, dan gaan we samen verder waar hij was.
+  for (const product of PRODUCTEN) {
+    if (mijn.plek.has(product.id)) continue;
+    mijn.plek.set(product.id, mijn.vel.beeld(product.id, VAK_PX, VAK_PX, (stift) => tekenProduct(stift, product, VAK_PX)));
+    yield;
+  }
   let klaar = false;
   return {
     ...mijn,

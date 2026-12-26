@@ -11,9 +11,18 @@ Zonder `algemeen` blijft het antwoord null voor alles behalve Delft. De code sta
 | Trappen | plek en van welke naar welke verdieping (OpenStreetMap) | breedte, treden, en of het een roltrap is |
 | Gangen, bruggen en tunnels | hartlijn en verdieping (OpenStreetMap) | breedte, en 6 meter per verdieping |
 | Hal boven de sporen | dat er een is: trappen, paden en minstens vijf winkels bij elkaar | de omtrek |
+| Gevels, dak, kolommen en de naam boven de ingang | waar paden naar binnen gaan | hoogte, vorm van het dak, indeling van glas en kolommen |
 | Winkels | naam, openingstijden en een punt (NS) | maat, kijkrichting en de laatste meters; schuift hij meer dan zo'n vier meter, dan staat er `geschat` |
 | Poortjes, automaten, banken en borden | welke sporen bij een trap horen | dat ze er staan en waar |
+| Perronkappen | de omtrek (PDOK) | hoogte, vorm, lampen en kolommen |
+| Banken, borden en klokken op het perron | spoornummers, en waar 5a overgaat in 5b | dat ze er staan en waar |
 | Liften | plek (NS) | welke verdiepingen: de vloeren die er boven elkaar liggen. De schacht schuift soms een paar meter |
+
+De vorm van dak en kolommen en de naam op de gevel staan per station in `identiteit.ts`. Zonder naam daar blijft de gevel leeg.
+Het golvende dak van Utrecht is gemaakt naar wat algemeen bekend is over het gebouw, niet naar tekeningen of maten.
+
+Een kap die over meer perrons tegelijk ligt, zoals in Rotterdam en Amsterdam, is het dak van een hele hal. Die tekenen we nog niet,
+en daar hangen dus ook nog geen borden boven het perron.
 
 Een lift die nergens past, staat er niet. Een brug of trap waarvan de kaart het vervolg niet kent, laten we weg.
 

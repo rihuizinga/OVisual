@@ -79,7 +79,7 @@ const kleurdeel = (soort: Vloersteen, buiten: boolean, verte: boolean) => `#incl
     slijt(vloer, vloerPlek, vloerPix, slijtage, ${isHard(soort)}, ${buiten});
     vloer.kleur *= vVerf;
   }
-  ${verte ? `vec3 foto = fotokleur(texture2D(verteFoto, vec2(vGrond.x, -vGrond.y) / verteMaat + 0.5).rgb);
+  ${verte ? `vec3 foto = grondkleur(texture2D(verteFoto, vec2(vGrond.x, -vGrond.y) / verteMaat + 0.5).rgb);
   vloer.kleur = mix(vloer.kleur, foto, ver);
   vloer.helling *= 1.0 - ver;
   vloer.ruw = mix(vloer.ruw, ${soort === 'water' ? '0.25' : '0.9'}, ver);` : ''}
@@ -91,6 +91,15 @@ const reliefdeel = (plek: Vloerwens['plek']) => (plek === 'uv' ? '#include <norm
   vec3 vloerDwars = vec3(vloerHelling.x, 0.0, vloerHelling.y) * step(0.5, abs(vOmhoog.y));
   normal = normalize(normal + (viewMatrix * vec4(vloerDwars, 0.0)).xyz);`);
 
+/**
+ * Laag over water of een plas zie je de kade, bomen en gevels aan de overkant weerspiegeld, niet de lege lucht. Die spiegeling
+ * rekenen we niet uit: we maken de lucht daar donkerder en grijzer. Kijk je steiler omlaag, dan zie je haar wel helder.
+ */
+const waterspiegel = (soort: Vloersteen) => `#include <aomap_fragment>
+  float vanBoven = smoothstep(0.12, 0.6, dot(normalize(vViewPosition), (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
+  float stil = ${soort === 'water' ? '1.0' : '1.0 - smoothstep(0.28, 0.5, vloer.ruw)'};
+  reflectedLight.indirectSpecular *= mix(vec3(1.0), mix(vec3(0.47, 0.46, 0.44) + 2.5 * vloer.helling.y, vec3(0.85), vanBoven), stil);`;
+
 const voorraad = new Map<string, THREE.MeshStandardMaterial>();
 
 function bouw(soort: Vloersteen, wens: Vloerwens): THREE.MeshStandardMaterial {
@@ -101,6 +110,7 @@ function bouw(soort: Vloersteen, wens: Vloerwens): THREE.MeshStandardMaterial {
     ...(verte && { verteFoto: verte.foto, verteMaat: verte.maat, verteCirkel: verte.cirkel }),
   };
   const vast = `vec2(${Math.cos(hoek).toFixed(5)}, ${(-Math.sin(hoek)).toFixed(5)})`;
+  const spiegelt = soort === 'water' || (buiten && isHard(soort));
   materiaal.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
@@ -110,7 +120,8 @@ function bouw(soort: Vloersteen, wens: Vloerwens): THREE.MeshStandardMaterial {
       .replace('#include <common>', beeldpuntKop(!!verte))
       .replace('#include <color_fragment>', kleurdeel(soort, buiten, !!verte))
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vloer.ruw;')
-      .replace('#include <normal_fragment_maps>', reliefdeel(plek));
+      .replace('#include <normal_fragment_maps>', reliefdeel(plek))
+      .replace('#include <aomap_fragment>', spiegelt ? waterspiegel(soort) : '#include <aomap_fragment>');
   };
   materiaal.customProgramCacheKey = () => ['vloer', soort, plek, buiten, !!verte, vast].join('-');
   materiaal.userData.gedeeld = !verte;

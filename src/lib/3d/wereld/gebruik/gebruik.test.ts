@@ -135,7 +135,7 @@ test('op elke bank en stoel die je aangeboden krijgt kun je zitten, en je kunt d
   const mis: string[] = [];
   let gezeten = 0;
   for (const stoel of [...station.zitplekken, ...winkels.zitplekken()]) {
-    const voor = { x: stoel.x + Math.sin(stoel.hoek) * 0.6, y: stoel.y, z: stoel.z - Math.cos(stoel.hoek) * 0.6, hoek: stoel.hoek };
+    const voor = { x: stoel.x + Math.sin(stoel.hoek) * 0.6, y: stoel.y - 0.3, z: stoel.z - Math.cos(stoel.hoek) * 0.6, hoek: stoel.hoek };
     if (!navigatie.vloerBij(voor)) continue;
     delft.zetNeer(voor);
     const ding = dingen().find(({ id }) => id === `zit-${stoel.id}`);
@@ -149,7 +149,8 @@ test('op elke bank en stoel die je aangeboden krijgt kun je zitten, en je kunt d
     gezeten++;
   }
   expect(mis).toEqual([]);
-  expect(gezeten).toBeGreaterThan(15);
+  // Bijna alle plaatsen: ooit sloeg deze test stil bijna alles over.
+  expect(gezeten).toBeGreaterThan(300);
 });
 
 test('wat nu belangrijk is staat bovenaan in de lijst, ook van verder weg', () => {

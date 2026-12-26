@@ -34,11 +34,15 @@ function zelfscanDing(meubel: Meubel, kassa: Kassa, staat: Winkelstaat, wie: str
   };
 }
 
+/** Of je nu geholpen wordt; anders zijn er nog mensen voor je. */
+export type Beurt = () => boolean;
+
 /** Toonbank: bestellen van de kaart, en alles in één keer afrekenen bij het personeel. */
-function balieDing(meubel: Meubel, kassa: Kassa, { kaart }: Indeling, staat: Winkelstaat, wie: string): Bedienbaar {
+function balieDing(meubel: Meubel, kassa: Kassa, { kaart }: Indeling, staat: Winkelstaat, wie: string, beurt: Beurt): Bedienbaar {
+  const opBeurt = (doe: () => void) => () => (beurt() ? doe() : staat.dienst('voordringen', wie));
   const bestel = (id: string): Handeling => ({
     id: `bestel-${id}`, naam: `${metHoofdletter(product(id).naam)} bestellen, ${euro(product(id).prijs)}`, gebaar: 'praten',
-    doe: () => void staat.neemAan(wie, id, BALIE),
+    doe: opBeurt(() => void staat.neemAan(wie, id, BALIE)),
   });
   function handelingen(): Handeling[] {
     const { fase, wie: van } = kassa.stand();
@@ -46,7 +50,7 @@ function balieDing(meubel: Meubel, kassa: Kassa, { kaart }: Indeling, staat: Win
     if (van === wie && fase !== 'welkom' && fase !== 'bon') return knoppen(staat, kassa, wie);
     const dingen = staat.dingen(wie);
     const betaal: Handeling[] = dingen.length > 0
-      ? [{ id: 'afrekenen', naam: 'Afrekenen', gebaar: 'praten', doe: () => void rekenAfBijPersoneel(staat, kassa, wie) }] : [];
+      ? [{ id: 'afrekenen', naam: 'Afrekenen', gebaar: 'praten', doe: opBeurt(() => void rekenAfBijPersoneel(staat, kassa, wie)) }] : [];
     return [...betaal, ...(dingen.length < staat.ruimte(wie) ? kaart.map(bestel) : [])];
   }
   return {
@@ -88,13 +92,13 @@ function ophaalDing(id: string, naam: string, plek: Meubel, rechts: number, staa
   };
 }
 
-export function kassaBediening(indeling: Indeling, staat: Winkelstaat, wie: string): Bedienbaar[] {
+export function kassaBediening(indeling: Indeling, staat: Winkelstaat, wie: string, beurt: Beurt): Bedienbaar[] {
   const { meubels, zelfscan, plekken } = indeling;
   const van = (soort: Meubel['soort']) => meubels.filter((meubel) => meubel.soort === soort);
   const balie = van('toonbank')[0];
   const lijst = zelfscan
     ? van('zelfscan').map((meubel, i) => zelfscanDing(meubel, staat.kassas[i]!, staat, wie))
-    : balie ? [balieDing(balie, staat.kassas[0]!, indeling, staat, wie)] : [];
+    : balie ? [balieDing(balie, staat.kassas[0]!, indeling, staat, wie, beurt)] : [];
   if (balie && plekken.ophalen) lijst.push(ophaalDing('ophalen', 'Afhalen', balie, ophaalRechts(balie), staat, wie, false));
   const automaat = van('koffie')[0];
   if (automaat) lijst.push(ophaalDing('automaat', 'Koffieapparaat', automaat, -automaat.breed / 2 + 0.44, staat, wie, true));

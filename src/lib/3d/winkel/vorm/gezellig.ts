@@ -19,8 +19,11 @@ function hanglamp({ bouw, gloed }: Werk, [x, y, z]: readonly [number, number, nu
   gloed.neem(new THREE.CylinderGeometry(0.15, 0.15, 0.004, 18).translate(0, y + 0.012, 0), LAMP);
 }
 
+/** Waar de menuborden hangen, van links naar rechts. */
+type Bordvlak = readonly [van: number, tot: number];
+
 /** Tegels over de hele achterwand, met erboven een of twee grote menuborden. */
-function achterwand({ bouw, gloed, vel, tint }: Werk, { diep, breed, hoog, meubels, kaart, soort }: Indeling) {
+function achterwand({ bouw, gloed, vel, tint }: Werk, { diep, breed, hoog, meubels, kaart, soort }: Indeling): Bordvlak | null {
   for (const een of [bouw, gloed]) een.zet();
   const [z, half, boven] = [-diep + 0.045, breed / 2 - 0.03, hoog - 0.04 - BAND_M];
   const tegels = wandtegels(vel, soort === 'koffie' ? '#3f6b5c' : '#d5c5ab');
@@ -32,7 +35,7 @@ function achterwand({ bouw, gloed, vel, tint }: Werk, { diep, breed, hoog, meube
     }
   }
   const wand = meubels.find((meubel) => meubel.soort === 'achterwand');
-  if (!wand) return;
+  if (!wand) return null;
   const y = wand.inhoud ? wand.hoog + 0.02 : 1.98;
   const h = Math.min(0.78, hoog - 0.12 - y);
   const kaarten = [kaart.slice(0, 6), kaart.slice(6, 12)].filter((lijst) => lijst.length > 0);
@@ -45,6 +48,8 @@ function achterwand({ bouw, gloed, vel, tint }: Werk, { diep, breed, hoog, meube
     const beeld = menubord(vel, heet ? 'Warm' : 'Uit de oven', lijst, tint);
     gloed.paneel([x - b / 2, x + b / 2], [y, y + h], z + 0.088, kleur('#ffffff', 0.9), beeld);
   });
+  const bordhelft = (passen.length * (h / 0.375 + 0.08)) / 2;
+  return [wand.x - bordhelft, wand.x + bordhelft];
 }
 
 /** Houten lambrisering en ingelijste prenten langs de zijwanden. */
@@ -90,7 +95,7 @@ function plant({ bouw }: Werk, x: number, z: number, maat: number) {
 /** Maakt van een kale ruimte een zaak waar je even wilt zitten. */
 export function maakGezellig(werk: Werk, indeling: Indeling) {
   const { meubels, hoog, breed, diep, soort } = indeling;
-  achterwand(werk, indeling);
+  const borden = achterwand(werk, indeling);
   zijwanden(werk, indeling);
   const kap = soort === 'koffie' ? '#2f3a35' : '#a9835c';
   for (const meubel of meubels) {
@@ -98,7 +103,9 @@ export function maakGezellig(werk: Werk, indeling: Indeling) {
     const aantal = meubel.soort === 'tafel' ? 1 : Math.max(1, Math.round(meubel.breed / 1.1));
     for (let i = 0; i < aantal; i++) {
       const [x, z] = inWinkel(meubel, ((i + 0.5) / aantal - 0.5) * meubel.breed, meubel.diep / 2);
-      hanglamp(werk, [x, Math.max(1.95, hoog - 0.66), z], hoog - 0.04, kap);
+      // Niet voor een menubord: dat moet je kunnen lezen.
+      const voorBord = borden && ['toonbank', 'vitrine'].includes(meubel.soort) && x > borden[0] - 0.4 && x < borden[1] + 0.4;
+      if (!voorBord) hanglamp(werk, [x, Math.max(1.95, hoog - 0.66), z], hoog - 0.04, kap);
     }
   }
   // Achterin is naast de balie altijd een hoek over.

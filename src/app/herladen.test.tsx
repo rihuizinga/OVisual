@@ -29,7 +29,7 @@ async function openReis() {
   plan.mockResolvedValue([reisMetSpoor('5')]);
   const app = render(<App />);
   fireEvent.click(screen.getByRole('button', { name: 'Breda vanaf Delft' }));
-  fireEvent.click(await screen.findByRole('button', { name: /^Vertrek/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /^Vertrek/ }), { clientY: 200 });
   await screen.findByText('Vertrek van spoor 5');
   return app;
 }
@@ -56,4 +56,13 @@ test('zegt het eerlijk als de reis niet meer in de nieuwe gegevens zit', async (
   plan.mockResolvedValue([]);
   render(<App />);
   expect((await screen.findByRole('alert')).textContent).toContain('geen nieuwe tijden voor deze reis');
+});
+
+test('twee snelle tikken op Terug gaan één scherm terug', async () => {
+  await openReis();
+  const terug = vi.spyOn(history, 'back');
+  const knop = screen.getByRole('button', { name: 'Terug' });
+  fireEvent.click(knop);
+  fireEvent.click(knop);
+  expect(terug).toHaveBeenCalledOnce();
 });

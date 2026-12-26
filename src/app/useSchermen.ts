@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useDubbeltik } from './dubbeltik';
 
 const huidigeDiepte = () => Number((history.state as { diepte?: number } | null)?.diepte ?? 0);
 
@@ -27,17 +28,23 @@ export function useSchermen<T>(opslag: Opslag<T>) {
 
   useEffect(() => opslag.bewaar(stapel), [opslag, stapel]);
 
+  const isDubbeltik = useDubbeltik();
   const open = useCallback(
     (scherm: T) => {
+      if (isDubbeltik()) return;
       history.pushState({ diepte: stapel.length + 1 }, '');
       setStapel([...stapel, scherm]);
       scrollTo(0, 0);
     },
-    [stapel],
+    [stapel, isDubbeltik],
   );
+
+  const terug = useCallback(() => {
+    if (!isDubbeltik()) history.back();
+  }, [isDubbeltik]);
 
   /** Zelfde scherm met nieuwere gegevens. */
   const werkBij = (plek: number, scherm: T) => setStapel((huidig) => huidig.map((oud, i) => (i === plek ? scherm : oud)));
 
-  return { stapel, open, werkBij, terug: () => history.back() };
+  return { stapel, open, werkBij, terug };
 }

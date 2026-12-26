@@ -36,7 +36,7 @@ export function RitCanvas({ rit, positie, weer }: Props) {
   }, [rit]);
 
   useEffect(() => {
-    const langs = positie && rit.baan.zoek(positie);
+    const langs = positie && rit.baan.meet(positie);
     if (positie === null || langs === null) return;
     beeld.current?.zetMeting({ langs, snelheid: (positie.snelheid ?? 0) / 3.6, moment: Date.now() });
   }, [positie, rit]);

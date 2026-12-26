@@ -3,7 +3,6 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Geheugen } from '../bron/geheugen.ts';
 import { bestandenOnder } from '../bron/werkmap.ts';
-import { EIGEN_COMPUTER } from '../logica/elders.ts';
 import { LAATJE_VOL, laatjeVan, LAATJES, volsteMap } from '../laatjes.ts';
 import { type Boek, ONBEKEND, type Taak, type Vondst } from '../typen.ts';
 import { meetDubbel } from './dubbel.ts';
@@ -121,11 +120,11 @@ export async function meetWerkmap(taak: Taak, wortel: string, meter: Meter, alBe
 }
 
 /** Per tweetal agents: in hoeveel bestanden ze allebei bezig zijn. Daar kan het samenvoegen vastlopen. */
-export function meetBotsingen(taken: Taak[]): Vondst[] {
+export function meetBotsingen(taken: Taak[], elders: Set<string>): Vondst[] {
   const perBestand = new Map<string, Set<string>>();
   for (const { rol, wijzigingen, samengevoegd } of taken) {
     // Wie verhuisd is, werkt niet meer in de map die hier staat; botsingen daarmee zijn oud nieuws.
-    if (samengevoegd || EIGEN_COMPUTER.includes(rol)) continue;
+    if (samengevoegd || elders.has(rol)) continue;
     for (const { pad } of wijzigingen) perBestand.set(pad, (perBestand.get(pad) ?? new Set()).add(rol));
   }
   const paren = [...perBestand].flatMap(([bestand, rollen]) => {

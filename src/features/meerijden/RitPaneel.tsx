@@ -7,16 +7,23 @@ function afstandTekst(km: number): string {
   return `${km.toLocaleString('nl-NL', { maximumFractionDigits: km < 10 ? 1 : 0 })} km`;
 }
 
-/** Snelheid, volgende stop en of de plek gemeten is. */
-export function RitPaneel({ melding: { kmPerUur, volgende, station, live } }: { melding: Ritmelding }) {
+/** Zolang de rit nog moet beginnen. */
+function vertrekTekst({ minuten, komtNog }: NonNullable<Ritmelding['vertrek']>, live: boolean): string {
+  if (komtNog) return live ? 'Je trein komt eraan' : 'Je trein moet nog komen';
+  return minuten > 0 ? `Vertrekt over ${minuten} min` : 'Vertrekt zo';
+}
+
+/** Snelheid of vertrektijd, volgende stop en of de plek gemeten is. */
+export function RitPaneel({ melding: { kmPerUur, volgende, station, vertrek, live } }: { melding: Ritmelding }) {
   return (
     <div className={styles.paneel}>
       <p className={styles.snelheid}>
-        <strong>{kmPerUur}</strong> km/u
+        {vertrek ? <strong>{vertrekTekst(vertrek, live)}</strong> : <><strong>{kmPerUur}</strong> km/u</>}
         <span className={live ? styles.live : styles.gepland}>{live ? 'Live' : 'Volgens dienstregeling'}</span>
       </p>
       <p>
-        {station && `Nu op ${station}. `}
+        {vertrek && `Om ${klok(new Date(vertrek.tijd).toISOString())} uit ${vertrek.naam}. `}
+        {station && !vertrek && `Nu op ${station}. `}
         {volgende
           ? `Volgende stop ${volgende.naam}, ${afstandTekst(volgende.km)}, ${klok(new Date(volgende.tijd).toISOString())}`
           : 'Eindpunt van je rit'}

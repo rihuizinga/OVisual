@@ -3,7 +3,7 @@ import { ruimHelemaalOp } from '../omgeving/ruimOp';
 import { maakPadzoeker, middenVanTrein, type PadPlek, type Punt, type Spoorpad } from '../spoor/spoorpad';
 import { SPOOR_Y } from '../spoor/wereld';
 import type { Plaats, Werelddeel } from '../wereld/typen';
-import type { Bediening } from './bediening/bediening';
+import type { Aanwezige, Bediening } from './bediening/bediening';
 import { bouwBediening } from './bediening/bouwBediening';
 import type { GeladenTrein } from './bouwTrein';
 import { maakDetail } from './dichtbij';
@@ -27,7 +27,11 @@ interface Opzet {
 }
 
 export interface Treinwereld extends Werelddeel, Loopdeel {
-  ververs: (sec: number, ik: Plaats) => void;
+  /**
+   * Elk beeld aan te roepen, met iedereen in of bij de trein. De lijst geldt alleen voor dit beeld: wie weg is, houdt geen deur
+   * of toilet meer bezet. Geef een toiletbezoeker dezelfde `wie` als bij `bezoek`.
+   */
+  ververs: (sec: number, ik: Plaats, mensen?: readonly Aanwezige[]) => void;
   beweegt: () => boolean;
   lengte: number;
   kant: Kant;
@@ -199,10 +203,7 @@ export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, n
     get conducteursdeur() { return deurdeel.conducteursdeur(); },
     deurstaten: deurdeel.deurstaten,
     inDeuropening: deurdeel.inDeuropening,
-    volgVertrek(nog, mensen) {
-      if (mensen) bediening.zetMensen(mensen);
-      deurdeel.volgVertrek(nog, mensen);
-    },
+    volgVertrek: deurdeel.volgVertrek,
     ...voorWereld(bediening),
     rijdt: ligging.rijdt,
     zetRichting: (richting) => void (lichaam.richting.value = richting),
@@ -218,9 +219,9 @@ export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, n
     naarTrein: (plek) => bocht.naarTrein(plek),
     hoekInWereld: (langs, hoek) => bocht.hoek(langs, [Math.sin(hoek), -Math.cos(hoek)]),
     beweegt: () => ligging.rijdt() || deuren.bezig() || bediening.bezig(),
-    ververs(sec, ik) {
-      deuren.stap(sec);
-      bediening.stap(sec, ik);
+    ververs(sec, ik, mensen = []) {
+      deurdeel.stap(sec, [ik, ...mensen]);
+      bediening.stap(sec, ik, mensen);
       lichaam.detail.toon(ik);
     },
     opruimen() {

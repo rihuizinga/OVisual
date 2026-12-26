@@ -10,3 +10,6 @@ De pagina tekent alleen als er iets verandert; verander je zelf een stand, roep 
 - `plak.py uit.png <kolommen> <foto's…>`: legt foto's naast elkaar.
 - `tel.js`: plak in de pagina; telt tekenopdrachten en driehoeken.
 - `rit.cjs`: Meerijden met een echte rijlijn en een gekozen trein, vanuit elk uitzicht.
+
+`node vertrek.cjs <uitmap> <vast|nadert|geen> [seconden tot vertrek] [seconden kijken]` speelt in het echte scherm van Meerijden
+een vertrek uit Delft na, met nagemaakte posities, en schrijft op wat het paneel zegt.

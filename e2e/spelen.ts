@@ -26,7 +26,7 @@ const ANTWOORDEN: Record<string, Antwoord> = {
 
 export const antwoord = (route: Route, gegevens: unknown) => route.fulfill({ json: gegevens });
 
-async function vangVerkeer(page: Page) {
+export async function vangVerkeer(page: Page) {
   await page.route(/^https?:\/\/(?!localhost)/, (route) => route.abort());
   await page.route('**/api/**', (route) => {
     const { pathname, searchParams } = new URL(route.request().url());
@@ -68,6 +68,12 @@ export async function openReis(page: Page, naar?: string) {
   await zoekReis(page, naar);
   await page.getByRole('button').filter({ hasText: /reistijd/ }).filter({ hasNotText: 'vervalt' }).first().tap();
   await page.getByRole('button', { name: 'Plattegrond Delft' }).waitFor();
+}
+
+/** Kiest iets bij de eerste trein van de reis; die knoppen staan achter "Bekijk je trein". */
+export async function bijTrein(page: Page, knop: 'Trein en perron' | 'Bekijk in 3D' | 'Rijd mee' | 'Volg op kaart') {
+  await page.getByText('Bekijk je trein').first().tap();
+  await page.getByRole('button', { name: knop }).first().tap();
 }
 
 export const zijwaarts = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);

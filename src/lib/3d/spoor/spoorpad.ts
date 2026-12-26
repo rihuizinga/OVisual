@@ -25,7 +25,8 @@ export function padLengte(punten: readonly Punt[]): number {
   return punten.reduce((som, punt, i) => (i ? som + afstand(punten[i - 1]!, punt) : 0), 0);
 }
 
-function dichtstOpLijn(lijn: readonly Punt[], punt: Punt): { afstand: number; langs: number } {
+/** Afstand tot de lijn, en hoe ver langs de lijn dat punt ligt. */
+export function dichtstOpLijn(lijn: readonly Punt[], punt: Punt): { afstand: number; langs: number } {
   let beste = { afstand: Infinity, langs: 0 };
   let langs = 0;
   for (let i = 1; i < lijn.length; i++) {
@@ -95,8 +96,12 @@ export function maakPadzoeker(punten: readonly Punt[]): (langs: number) => PadPl
   const afstanden = [0];
   for (let i = 1; i < punten.length; i++) afstanden.push(afstanden[i - 1]! + afstand(punten[i - 1]!, punten[i]!));
   return (langs) => {
-    let i = 1;
-    while (i < punten.length - 1 && afstanden[i]! < langs) i++;
+    let [i, tot] = [1, punten.length - 1];
+    while (i < tot) {
+      const midden = (i + tot) >> 1;
+      if (afstanden[midden]! < langs) i = midden + 1;
+      else tot = midden;
+    }
     const [a, b] = [punten[i - 1]!, punten[i]!];
     const [dx, dz] = richtingVan(a, b);
     const rest = langs - afstanden[i - 1]!;

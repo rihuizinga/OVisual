@@ -4,6 +4,7 @@ import { haalNs } from './nsClient.ts';
 
 export interface NsStation {
   code: string;
+  UICCode: string;
   land: string;
   lat: number;
   lng: number;
@@ -23,6 +24,11 @@ export const haalStations = metCache(
   async () => (await haalNs<{ payload: NsStation[] }>('/reisinformatie-api/api/v2/stations')).payload,
   24 * 60 * 60 * 1000,
 );
+
+/** Van internationaal stationsnummer naar stationscode. */
+export async function haalStationscodes(): Promise<Map<string, string>> {
+  return new Map((await haalStations()).map(({ UICCode, code }) => [UICCode, code]));
+}
 
 function woorden(tekst: string): string[] {
   return tekst

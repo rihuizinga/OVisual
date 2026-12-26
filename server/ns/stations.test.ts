@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { zoekStations, type NsStation } from './stations.ts';
 
 const station = (code: string, lang: string, stationType = 'STOPTREIN_STATION', land = 'NL', synoniemen: string[] = []): NsStation => ({
-  code, land, lat: 52, lng: 5, namen: { lang, middel: lang, kort: lang }, synoniemen, stationType,
+  UICCode: '', code, land, lat: 52, lng: 5, namen: { lang, middel: lang, kort: lang }, synoniemen, stationType,
 });
 const stations = [
   station('UTO', 'Utrecht Overvecht'),

@@ -136,6 +136,12 @@ export function treinsporen({ sporen }: Pick<Plattegrond, 'sporen'>): Coordinaat
   return sporen.filter(({ soort }) => soort === 'trein').map(({ lijn }) => lijn.map(([lat, lng]) => ({ lat, lng })));
 }
 
+/** Alleen de treinsporen bij een station, voor als de rest van de plattegrond niet nodig is. */
+export async function haalTreinsporen(plek: Coordinaat): Promise<Coordinaat[][]> {
+  const kaart = maakPlattegrond(plek, { spoor: await haalObjecten('spoor', plek), kunstwerk: [], weg: [], installatie: [], bouwwerk: [] });
+  return treinsporen({ sporen: kaart.sporen.filter(({ hoogte }) => hoogte >= 0) });
+}
+
 export function maakPadnet(kaart: Pick<Plattegrond, 'station' | 'sporen' | 'perrons' | 'nummers'>): Padnet {
   const perrons = kaart.perrons.filter(({ soort }) => soort === 'trein').map(({ vlak }) => vlak);
   return bepaalVerdiepingen(maakLijnstukken(rijenBij(kaart.station, STRAAL)), treinsporen(kaart), perrons, perronniveau(kaart.nummers));

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { expect, test } from 'vitest';
-import { vertaalTrip, type NsTrip } from './reizen.ts';
+import { metStationscodes, vertaalTrip, type NsTrip } from './reizen.ts';
 
 const trip: NsTrip = {
   uid: 'x', status: 'NORMAL', transfers: 0, plannedDurationInMinutes: 37, crowdForecast: 'LOW',
@@ -41,4 +41,12 @@ test('vertaalt tijden, spoorwijziging, drukte en uitstapzijde', () => {
 
 test('markeert een vervallen reis als niet haalbaar', () => {
   expect(vertaalTrip({ ...trip, status: 'CANCELLED' })).toMatchObject({ haalbaar: false, melding: 'Deze reis vervalt' });
+});
+
+test('geeft tussenstops dezelfde stationscode als de rest van de app', () => {
+  const reis = vertaalTrip(trip);
+  const nummers = reis.etappes.flatMap(({ tussenstops }) => tussenstops.map(({ halteId }) => halteId));
+  expect(nummers.length).toBeGreaterThan(0);
+  const uit = metStationscodes(reis, new Map([[nummers[0]!, 'ASD']]));
+  expect(uit.etappes.flatMap(({ tussenstops }) => tussenstops)[0]!.halteId).toBe('ASD');
 });

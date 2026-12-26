@@ -1,5 +1,5 @@
 import { haalJson } from './api/haalJson';
-import type { Halte, Looproute, Plattegrond, Reis, Treinpositie, Treinstatus, TreinOpPerron, Weer, Zoekvraag } from './types';
+import type { Halte, Looproute, Plattegrond, Reis, Ritlijn, Treinpositie, Treinstatus, TreinOpPerron, Weer, Zoekvraag } from './types';
 
 /** Enige toegang tot OV-data. Schermen weten niet welke bron erachter zit. */
 export const ovService = {
@@ -32,6 +32,10 @@ export const ovService = {
 
   treinposities: (ritten: string[], signal?: AbortSignal) =>
     haalJson<Treinpositie[]>('treinposities', { ritten: ritten.join(',') }, signal),
+
+  /** Stops als stationscode met spoor; de lijn loopt dan langs het juiste perron. */
+  ritlijn: (stops: { station: string; spoor: string | null }[], signal?: AbortSignal) =>
+    haalJson<Ritlijn | null>('ritlijn', { stops: stops.map(({ station, spoor }) => `${station}:${spoor ?? ''}`).join(',') }, signal),
 
   looproute: (station: string, van: string, naar: string, zonderTrappen: boolean, signal?: AbortSignal) =>
     haalJson<Looproute | null>('looproute', { station, van, naar, zonderTrappen }, signal),

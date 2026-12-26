@@ -1,0 +1,1 @@
+export { MeerijdenScherm } from './MeerijdenScherm';

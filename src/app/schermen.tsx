@@ -8,6 +8,7 @@ import { overstapTussen, treinIn3d, type TreinInStation } from './treinIn3d';
 
 // De kaart- en 3D-bibliotheken zijn groot en pas nodig als iemand zo'n scherm opent.
 const LivekaartScherm = lazy(() => import('@/features/livekaart').then((m) => ({ default: m.LivekaartScherm })));
+const MeerijdenScherm = lazy(() => import('@/features/meerijden').then((m) => ({ default: m.MeerijdenScherm })));
 const Station3dScherm = lazy(() => import('@/features/station3d').then((m) => ({ default: m.Station3dScherm })));
 const PlattegrondScherm = lazy(() => import('@/features/plattegrond').then((m) => ({ default: m.PlattegrondScherm })));
 
@@ -21,6 +22,7 @@ export type Scherm =
   | { soort: 'details'; zoekvraag: Zoekvraag; reis: Reis }
   | { soort: 'instaphulp'; etappe: Etappe; zonderTrappen: boolean }
   | { soort: 'livekaart'; etappes: Etappe[]; gevolgd: Etappe }
+  | { soort: 'meerijden'; etappe: Etappe }
   | { soort: 'plattegrond'; station: Station; sporen: string[]; overstap: Overstap | null }
   | { soort: 'station3d'; station: Station; trein: TreinInStation | null; overstap: Overstap | null };
 
@@ -41,6 +43,7 @@ function Details({ scherm: { reis, zoekvraag }, open, terug }: Props<'details'>)
       zoekvraag={zoekvraag}
       onTerug={terug}
       onInstaphulp={(etappe) => open({ soort: 'instaphulp', etappe, zonderTrappen })}
+      onRijdMee={(etappe) => open({ soort: 'meerijden', etappe })}
       onVolg={(gevolgd, etappes) => open({ soort: 'livekaart', etappes, gevolgd })}
       on3d={(etappe, vorige) =>
         open({ soort: 'station3d', ...treinIn3d(etappe), overstap: overstapTussen(vorige?.aankomst, etappe.vertrek, zonderTrappen) })
@@ -70,6 +73,8 @@ export function SchermInhoud({ scherm, open, terug }: Navigatie & { scherm: Sche
       return <InstaphulpScherm etappe={scherm.etappe} zonderTrappen={scherm.zonderTrappen} onTerug={terug} />;
     case 'livekaart':
       return <LivekaartScherm etappes={scherm.etappes} gevolgd={scherm.gevolgd} onTerug={terug} />;
+    case 'meerijden':
+      return <MeerijdenScherm etappe={scherm.etappe} onTerug={terug} />;
     case 'plattegrond': {
       const { station, sporen, overstap } = scherm;
       const on3d = () => open({ soort: 'station3d', station, trein: null, overstap });

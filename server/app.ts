@@ -2,6 +2,7 @@ import { Hono, type Context } from 'hono';
 import { metTijdzone } from './nederlandseTijd.ts';
 import { planReizen } from './ns/reizen.ts';
 import { haalStations, zoekStations } from './ns/stations.ts';
+import { haalRitlijn } from './ns/ritlijn.ts';
 import { haalTreinbeeld } from './ns/treinbeeld.ts';
 import { haalTreinOpPerron } from './ns/treinOpPerron.ts';
 import { haalTreinposities } from './ns/treinposities.ts';
@@ -15,6 +16,8 @@ export const app = new Hono();
 const STATION = /^[A-Za-z]{1,8}$/;
 const BEELD = /^[a-z0-9_]{1,40}$/;
 const SPOOR = /^[A-Za-z0-9-]{1,5}$/;
+const STOP = /^([A-Za-z]{1,8}):([A-Za-z0-9-]{0,5})$/;
+const MAX_STOPS = 60;
 const RIT = /^\d{1,7}$/;
 const DATUM = /^\d{4}-\d{2}-\d{2}$/;
 const TIJD = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -90,6 +93,12 @@ app.get('/api/looproute', async (c) => {
   const { station = '', van = '', naar = '', zonderTrappen } = c.req.query();
   if (!STATION.test(station) || !SPOOR.test(van) || !SPOOR.test(naar)) return ongeldig(c);
   return c.json(await haalLooproute(station.toUpperCase(), van, naar, zonderTrappen === 'true'));
+});
+
+app.get('/api/ritlijn', async (c) => {
+  const stops = (c.req.query('stops') ?? '').split(',').map((stop) => STOP.exec(stop));
+  if (stops.length < 2 || stops.length > MAX_STOPS || stops.includes(null)) return ongeldig(c);
+  return c.json(await haalRitlijn(stops.map((stop) => `${stop![1]!.toUpperCase()}:${stop![2]}`).join(',')));
 });
 
 /** Alleen de treinen uit de reis; de rest gaat de reiziger niet aan. */

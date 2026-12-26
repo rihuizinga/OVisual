@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { STRAAL_M } from '../spoor/wereld';
 
 /** Tot deze hoogte halen we gebouwen boven het spoor weg: daar rijden de treinen onderdoor. */
 const DOORRIJHOOGTE = 7;
@@ -24,9 +23,10 @@ const KLEUREN = `
 /** Kleurt daken uit de luchtfoto en tekent kozijnen en ramen op de muren. */
 const gevelpatroon = (glas: boolean) => `
   ${glas ? `if (vWereld.y < ${DOORRIJHOOGTE.toFixed(1)}) discard;` : ''}
+  if (length(vViewPosition) < vrij) discard;
   vec3 gloed = vec3(0.0);
   if (abs(vNormaal.y) > 0.35) {
-    vec2 foto = vec2(vWereld.x, -vWereld.z) / ${(STRAAL_M * 2).toFixed(1)} + 0.5;
+    vec2 foto = vec2(vWereld.x, -vWereld.z) / fotomaat + 0.5;
     bool binnenFoto = foto.x > 0.0 && foto.x < 1.0 && foto.y > 0.0 && foto.y < 1.0;
     diffuseColor.rgb = binnenFoto ? texture2D(luchtfoto, foto).rgb : vec3(0.2, 0.17, 0.17);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.84, 0.95), kaart);
@@ -56,15 +56,20 @@ export interface Gevelstand {
   kaart: { value: number };
   /** Hoeveel ramen er verlicht zijn. */
   lampen: { value: number };
+  luchtfoto: { value: THREE.Texture };
+  /** Breedte van de luchtfoto in meters, met het midden op nul. */
+  fotomaat: { value: number };
+  /** Gebouwen binnen deze afstand van de camera vallen weg, in meters. */
+  vrij: { value: number };
 }
 
 /** Gevel met kozijnen, bij donker deels verlichte ramen, en daken uit de luchtfoto. */
-export function maakGevel(luchtfoto: THREE.Texture, glas: boolean, stand: Gevelstand): THREE.MeshStandardMaterial {
+export function maakGevel(glas: boolean, stand: Gevelstand): THREE.MeshStandardMaterial {
   const materiaal = new THREE.MeshStandardMaterial({
     color: '#ffffff', roughness: 0.75, side: THREE.DoubleSide, transparent: glas, opacity: glas ? 0.22 : 1, depthWrite: !glas,
   });
   materiaal.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, stand, { luchtfoto: { value: luchtfoto } });
+    Object.assign(shader.uniforms, stand);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
         attribute float _feature_id_0;
@@ -81,7 +86,7 @@ export function maakGevel(luchtfoto: THREE.Texture, glas: boolean, stand: Gevels
         varying vec3 vNormaal;
         varying float vGebouw;
         uniform sampler2D luchtfoto;
-        uniform float kaart, lampen;
+        uniform float kaart, lampen, fotomaat, vrij;
         float inVak(vec2 cel, vec2 van, vec2 tot) {
           return step(van.x, cel.x) * step(cel.x, tot.x) * step(van.y, cel.y) * step(cel.y, tot.y);
         }

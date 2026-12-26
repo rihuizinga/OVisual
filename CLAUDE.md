@@ -21,6 +21,15 @@ Vite + React + TypeScript, met een kleine Hono-server.
 - `server/`: haalt externe data op (`ns/`, `pdok/`, `osm/`), bewaart die kort en houdt sleutels geheim.
   Mag types en pure functies uit `src/services/ov/types.ts` en `src/lib/` gebruiken
 
+## Meerijden
+
+`src/features/meerijden`: rijd in 3D mee met je eigen trein.
+- `server/ns/ritlijn.ts` maakt de rijlijn: kortste weg over de spoorkaart van NS, bij stops over het echte perronspoor.
+- `ritmodel.ts` (puur, getest) bepaalt plek en snelheid. Gemeten posities zijn op zo'n 200 tot 500 meter nauwkeurig: we
+  sturen rustig bij, nooit achteruit. Zonder recente meting volgt de trein de dienstregeling, en dat staat er dan bij.
+- `verte.ts` schuift het middelpunt van de wereld mee; `landschap.ts` bouwt en ruimt blokken spoor van 300 meter.
+- `src/lib/3d/trein/rijdendeTrein.ts` buigt de trein op de grafische kaart langs het spoor.
+
 ## Borden
 
 Borden lijken op de echte borden op Nederlandse stations:
@@ -30,7 +39,7 @@ Borden lijken op de echte borden op Nederlandse stations:
   wachttijd in minuten; een kloktijd als er geen actuele informatie is.
 
 De looproute in 3D noemt elk spoor maar één keer: het beginspoor bij het begin, het eindspoor bij het eind.
-Roze is perronhoogte, blauw is een andere verdieping. De pijlen lopen altijd van begin naar eind.
+Cijfers in beeld zijn altijd sporen; stappen krijgen woorden, geen nummers. Roze is perronhoogte, blauw is een andere verdieping. De pijlen lopen altijd van begin naar eind.
 
 ## Kamerfoto
 `node scripts/kamer/index.ts kamer.svg` tekent hoe opgeruimd de code is: elke map is

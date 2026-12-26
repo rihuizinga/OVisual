@@ -19,7 +19,7 @@ export function bouwScene(toneel: Toneel, plattegrond: Plattegrond, spoor: strin
   const grond = maakGrond(midden, station.gaten, vraagBeeld);
   const lampen = maakLampen(scene);
   const spoorpunten = [...station.perrons, ...station.treinsporen].flat();
-  const gebouwen = laadGebouwen({ midden, luchtfoto: grond.foto, spoorpunten, perrons: station.perrons, toneel });
+  const gebouwen = laadGebouwen({ midden, luchtfoto: grond.foto, spoorpunten: () => spoorpunten, perrons: station.perrons, toneel });
   scene.add(grond.groep, station.groep, gebouwen.tegels.group);
 
   return {

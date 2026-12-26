@@ -12,7 +12,7 @@ function rgb(hex: string): number[] {
 }
 
 /** Adres van een vierkant kaartbeeld van PDOK rond een punt. */
-function wmsAdres(dienst: string, laag: string, formaat: string, { lat, lng }: Coordinaat, straal: number): string {
+function wmsAdres(dienst: string, laag: string, formaat: string, { lat, lng }: Coordinaat, straal: number, pixels = BEELD_PX): string {
   const breedte = straal / 111_320;
   const lengte = breedte / Math.cos((lat * Math.PI) / 180);
   const vraag = new URLSearchParams({
@@ -23,8 +23,8 @@ function wmsAdres(dienst: string, laag: string, formaat: string, { lat, lng }: C
     styles: '',
     crs: 'EPSG:4326',
     bbox: [lat - breedte, lng - lengte, lat + breedte, lng + lengte].join(','),
-    width: String(BEELD_PX),
-    height: String(BEELD_PX),
+    width: String(pixels),
+    height: String(pixels),
     format: formaat,
   });
   if (formaat === 'image/png') vraag.set('transparent', 'true');
@@ -37,8 +37,8 @@ function alsKleurbeeld<T extends THREE.Texture>(textuur: T): T {
   return textuur;
 }
 
-export function laadLuchtfoto(plek: Coordinaat, straal: number, klaar: () => void): THREE.Texture {
-  const adres = wmsAdres('hwh/luchtfotorgb', 'Actueel_orthoHR', 'image/jpeg', plek, straal);
+export function laadLuchtfoto(plek: Coordinaat, straal: number, klaar: () => void, pixels?: number): THREE.Texture {
+  const adres = wmsAdres('hwh/luchtfotorgb', 'Actueel_orthoHR', 'image/jpeg', plek, straal, pixels);
   return alsKleurbeeld(new THREE.TextureLoader().setCrossOrigin('anonymous').load(adres, klaar));
 }
 

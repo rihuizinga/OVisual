@@ -85,6 +85,13 @@ export interface Treinpositie extends Coordinaat {
   bijgewerkt: string;
 }
 
+/** De weg die een trein over het spoor aflegt. */
+export interface Ritlijn {
+  punten: [lat: number, lng: number][];
+  /** Per stop het nummer van het dichtstbijzijnde punt. */
+  stops: number[];
+}
+
 export type Treinstand = 'op-station' | 'dichtbij' | 'onderweg' | 'vertrokken' | 'onbekend';
 
 export interface Treinstatus {

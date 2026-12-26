@@ -1,0 +1,60 @@
+import { useCallback } from 'react';
+import { Melding } from '@/components/Melding';
+import { Schermkop } from '@/components/Schermkop';
+import { useOphalen } from '@/lib/useOphalen';
+import { ovService } from '@/services/ov/ovService';
+import type { Etappe } from '@/services/ov/types';
+import { useWeer } from '@/services/ov/useWeer';
+import { maakBaan } from './baan';
+import type { Rit } from './maakRit3d';
+import styles from './MeerijdenScherm.module.css';
+import { RitCanvas } from './RitCanvas';
+import { stopsVanEtappe } from './ritmodel';
+
+interface Props {
+  etappe: Etappe;
+  onTerug: () => void;
+}
+
+const VERVERS_MS = 10_000;
+
+async function haalRit(etappe: Etappe, signal: AbortSignal): Promise<Rit | null> {
+  const stopmomenten = stopsVanEtappe(etappe);
+  const { halteId, gepland } = etappe.vertrek;
+  const [lijn, trein] = await Promise.all([
+    ovService.ritlijn(stopmomenten.map((stop) => ({ station: stop.halteId, spoor: stop.spoor })), signal),
+    ovService.treinOpPerron(etappe.ritnummer!, halteId, gepland, signal).catch(() => null),
+  ]);
+  return lijn && { baan: maakBaan(lijn), stopmomenten, trein };
+}
+
+export function MeerijdenScherm({ etappe, onTerug }: Props) {
+  const { ritnummer, aankomst } = etappe;
+  const { data: rit, fout, bezig, vernieuw } = useOphalen(useCallback((signal) => haalRit(etappe, signal), [etappe]));
+  const haalPositie = useCallback(
+    async (signal: AbortSignal) => (await ovService.treinposities([ritnummer!], signal))[0] ?? null,
+    [ritnummer],
+  );
+  const { data: positie } = useOphalen(haalPositie, VERVERS_MS);
+  const weer = useWeer(aankomst.halteId);
+
+  return (
+    <section>
+      <Schermkop titel={`Meerijden met ${etappe.naam} ${ritnummer}`} onTerug={onTerug} />
+      {bezig && !rit && <p role="status">Rit laden…</p>}
+      {fout && <Melding soort="fout" actie={{ label: 'Opnieuw', onKlik: vernieuw }}>De rit laden lukt nu niet.</Melding>}
+      {!bezig && !fout && !rit && <Melding>Van deze rit is de weg over het spoor niet bekend.</Melding>}
+      {rit && (
+        <>
+          <RitCanvas rit={rit} positie={positie} weer={weer} />
+          {!rit.trein && <Melding>NS meldt nog niet welke trein dit is. Je ziet daarom alleen het spoor.</Melding>}
+          <p className={styles.uitleg}>
+            De plek van de trein is bij benadering. Sleep om rond te kijken, knijp om te zoomen.
+            {weer && ` In ${aankomst.halte} is het ${weer.temperatuur}°, ${weer.omschrijving}.`} Bronnen: NS, Kadaster, Beeldmateriaal.nl,
+            Open-Meteo en © OpenStreetMap-bijdragers.
+          </p>
+        </>
+      )}
+    </section>
+  );
+}

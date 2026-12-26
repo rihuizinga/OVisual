@@ -1,5 +1,6 @@
 import type { Drukte, Etappe, Reis, Stopmoment, Vervoersoort } from '../../src/services/ov/types.ts';
 import { haalNs, NsFout } from './nsClient.ts';
+import { haalStationscodes } from './stations.ts';
 
 interface NsPunt {
   name: string;
@@ -137,6 +138,12 @@ export function vertaalTrip(trip: NsTrip): Reis {
   };
 }
 
+/** NS noemt tussenstops alleen met hun internationale nummer; de rest van de app werkt met stationscodes. */
+export function metStationscodes(reis: Reis, codes: ReadonlyMap<string, string>): Reis {
+  const metCode = (stop: Stopmoment) => ({ ...stop, halteId: codes.get(stop.halteId) ?? stop.halteId });
+  return { ...reis, etappes: reis.etappes.map((etappe) => ({ ...etappe, tussenstops: etappe.tussenstops.map(metCode) })) };
+}
+
 export async function planReizen(verzoek: Reisverzoek): Promise<Reis[]> {
   try {
     const { trips } = await haalNs<{ trips: NsTrip[] }>('/reisinformatie-api/api/v3/trips', {
@@ -148,7 +155,9 @@ export async function planReizen(verzoek: Reisverzoek): Promise<Reis[]> {
       searchForAccessibleTrip: String(verzoek.zonderTrappen),
       addChangeTime: verzoek.extraOverstaptijd ? EXTRA_MINUTEN : undefined,
     });
-    return trips.map(vertaalTrip);
+    // Lukt dit niet, dan blijft de reis gewoon bruikbaar; alleen meerijden kan dan niet.
+    const codes = await haalStationscodes().catch(() => new Map<string, string>());
+    return trips.map((trip) => metStationscodes(vertaalTrip(trip), codes));
   } catch (fout) {
     if (fout instanceof NsFout && fout.status === 404) return [];
     throw fout;

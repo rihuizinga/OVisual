@@ -16,6 +16,7 @@ interface Props {
   onTerug: () => void;
   onInstaphulp: (etappe: Etappe) => void;
   onVolg: (etappe: Etappe, etappes: Etappe[]) => void;
+  onRijdMee: (etappe: Etappe) => void;
   /** Met de vorige etappe erbij toont 3D de looproute van de overstap. */
   on3d: (etappe: Etappe, vorige?: Etappe) => void;
   onPlattegrond: (stop: Stopmoment, vorige?: Stopmoment) => void;
@@ -23,7 +24,7 @@ interface Props {
 
 const VERVERS_MS = 60_000;
 
-export function ReisdetailsScherm({ reis: gekozen, zoekvraag, onTerug, onInstaphulp, onVolg, on3d, onPlattegrond }: Props) {
+export function ReisdetailsScherm({ reis: gekozen, zoekvraag, onTerug, onInstaphulp, onVolg, onRijdMee, on3d, onPlattegrond }: Props) {
   const nu = useNu(30_000);
   const haal = useCallback((signal: AbortSignal) => ovService.planReis(zoekvraag, signal), [zoekvraag]);
   const { data, fout } = useOphalen(haal, VERVERS_MS);
@@ -58,6 +59,7 @@ export function ReisdetailsScherm({ reis: gekozen, zoekvraag, onTerug, onInstaph
               onInstaphulp={() => onInstaphulp(etappe)}
               onVolg={() => onVolg(etappe, etappes)}
               on3d={() => on3d(etappe)}
+              onRijdMee={() => onRijdMee(etappe)}
             />
           </Fragment>
         ))}

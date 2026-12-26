@@ -133,7 +133,7 @@ function richtZelfIn(plaats: Bouwplaats, pand: Winkelpand, maat: Pandmaat, zaak:
   else glaspui(plaats, pand, maat);
   richtZaakIn(plaats, pand, maat, zaak);
   const half = breed / 2 - 0.12;
-  plaats.vloer({ id, soort: 'hal', vlak: maat.vlak(-DORPEL_M, diep, -half, half), hoogte: () => y, open });
+  plaats.vloer({ id, soort: 'hal', laag: 'tegel', vlak: maat.vlak(-DORPEL_M, diep, -half, half), hoogte: () => y, open });
 }
 
 export interface Pandkeuze {

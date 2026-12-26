@@ -9,7 +9,6 @@ import { liftgat, NOORD_U, PERRONVLOER_Y, PLAFOND_Y, SPOORVLOER_Y, TUNNELDAK_Y, 
 const Y = PERRONVLOER_Y;
 const RAND: Verf = { kleur: '#d9d7d0', ruw: 0.5 };
 const WITTE_LIJN: Verf = { kleur: '#f6f5ef', ruw: 0.6 };
-const GELEIDE: Verf = { kleur: '#efede6', ruw: 0.7 };
 const LAMEL: Verf = { kleur: '#c4cacf', ruw: 0.3, metaal: 0.7 };
 /** Afstand van de lichtlijnen tot het midden van het perron. */
 export const LAMP_V = 3.7;
@@ -23,9 +22,9 @@ function randwerk(plaats: Bouwplaats, { us, rand }: Perronplan) {
     plaats.lak(
       balk(us, vanaf(0.12), [0.34, 0.09], Y - 0.085, RAND, true),
       lint(us, vanaf(0.92), 0.12, Y + 0.004, WITTE_LIJN),
-      lint(us, vanaf(1.42), 0.3, Y + 0.003, { kleur: '#8f8c85', ruw: 0.7 }),
-      ...[-0.1, -0.035, 0.035, 0.1].map((x) => lint(us, vanaf(1.42 + x), 0.032, Y + 0.008, GELEIDE)),
     );
+    // Twee ribbeltegels breed, zoals op echte perrons.
+    plaats.vlak('geleide').strook(us, (u) => [vanaf(1.45)(u) - 0.3, vanaf(1.45)(u) + 0.3], Y + 0.004, vanaf(1.45));
     plaats.vlak('beton').wand(
       us.map((u): Punt => [vanaf(0.18)(u), u]),
       SPOORVLOER_Y,
@@ -100,7 +99,7 @@ export function bouwPerron(plaats: Bouwplaats, plan: Perronplan, gaten: readonly
   plafond(plaats, plan, 35);
   koppen(plaats, plan);
   const dicht = [...gaten, liftgat(plan.kant)];
-  plaats.vloer({ id, soort: 'perron', vlak: omtrek, gaten: dicht, hoogte: () => Y });
+  plaats.vloer({ id, soort: 'perron', laag: 'steen', vlak: omtrek, gaten: dicht, hoogte: () => Y });
   plaats.perrons.push({ id, sporen, vlak: omtrek.map(([v, u]) => plaats.stelsel.naarWereld(v, u)), y: Y });
 }
 

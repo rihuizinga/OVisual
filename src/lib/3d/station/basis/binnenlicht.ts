@@ -81,7 +81,7 @@ const SPIEGEL = `
     if (diep > 0.0 && bLamplijn.x > 0.0 && vPlek.y < bSpiegelTot) {
       vec3 straal = reflect(normalize(vPlek - vOog), vec3(0.0, 1.0, 0.0));
       float weg = bLamplijn.x / max(straal.y, 0.02);
-      float opzij = abs(vMapUv.x * SPIEGELVLOER + straal.x * weg);
+      float opzij = abs(vVloer.x + straal.x * weg);
       float uitloop = 0.10 + weg * 0.035;
       float lijn = exp(-pow((opzij - bLamplijn.y) / uitloop, 2.0)) * bLamplijn.z / (1.0 + weg * 0.05);
       float schuin = pow(1.0 - clamp(straal.y, 0.0, 1.0), 4.0);
@@ -123,15 +123,15 @@ const LICHT = `
 interface Opties {
   /** Kleur, ruwheid en gloed komen uit de hoekpunten. */
   lak?: boolean;
-  /** Glanzende perronvloer: meters per herhaling van de textuur, met het midden van het perron op nul. */
-  spiegelvloer?: number;
+  /** Glanzende perronvloer uit `vloerstof.ts`, met het midden van het perron op nul. */
+  spiegelvloer?: boolean;
 }
 
 /** Laat een materiaal binnen op kunstlicht reageren en buiten op zon en hemel. */
 export function metBinnenlicht<T extends THREE.MeshStandardMaterial>(materiaal: T, stand: Lichtstand, opties: Opties = {}): T {
   materiaal.defines = { ...materiaal.defines };
   if (opties.lak) materiaal.defines.LAK = 1;
-  if (opties.spiegelvloer) materiaal.defines.SPIEGELVLOER = opties.spiegelvloer.toFixed(3);
+  if (opties.spiegelvloer) materiaal.defines.SPIEGELVLOER = 1;
   materiaal.onBeforeCompile = (programma) => {
     Object.assign(programma.uniforms, {
       bOnderY: stand.onderY,
@@ -156,6 +156,6 @@ export function metBinnenlicht<T extends THREE.MeshStandardMaterial>(materiaal: 
     }
     programma.fragmentShader = fragment;
   };
-  materiaal.customProgramCacheKey = () => `binnenlicht-${opties.lak ? 1 : 0}-${opties.spiegelvloer ?? 0}`;
+  materiaal.customProgramCacheKey = () => `binnenlicht-${opties.lak ? 1 : 0}-${opties.spiegelvloer ? 1 : 0}`;
   return materiaal;
 }

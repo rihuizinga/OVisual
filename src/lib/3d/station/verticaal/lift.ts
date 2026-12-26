@@ -164,10 +164,12 @@ function maakBereikbaar(plaats: Bouwplaats, { id, v, u, stops, sporen = [], top 
   const [bv, bu] = [HALF_V - 0.05, HALF_U - 0.02];
   stops.forEach(({ y, kant, vloer }, i) => {
     const [a, b] = [v + kant * (HALF_V - 0.4), v + kant * (HALF_V + 0.4)];
-    plaats.vloer({ id: `lift:${id}:${i}`, soort: 'lift', vlak: rechthoek(v - bv, u - bu, v + bv, u + bu), hoogte: () => y });
+    const cabine = rechthoek(v - bv, u - bu, v + bv, u + bu);
+    plaats.vloer({ id: `lift:${id}:${i}`, soort: 'lift', laag: 'metaal', vlak: cabine, hoogte: () => y });
     plaats.vloer({
       id: `lift-${id}-deur-${i}`,
       soort: 'deur',
+      laag: 'metaal',
       vlak: rechthoek(Math.min(a, b), u - DEUR_HALF - 0.1, Math.max(a, b), u + DEUR_HALF + 0.1),
       hoogte: () => y,
     });

@@ -2,6 +2,7 @@ import type { Punt } from '../../spoor/spoorpad';
 import type { Bouwplaats } from '../basis/bouwplaats';
 import { doos, stang, type Verf, type Vorm } from '../basis/vormen';
 import { STAAL } from '../onderdelen/verven';
+import { legNoppen } from '../onderdelen/geleiding';
 import { hoogteOp, kast, maakBegaanbaar, meet, schuin, zetNeer, type Helling, type Loop } from './helling';
 
 export interface Trap extends Helling {
@@ -87,6 +88,9 @@ export function bouwTrap(plaats: Bouwplaats, trap: Trap): Punt[] {
     ...schuin(loop, 0, breed - 0.05, 0.05, -0.29, wang),
   ]);
   glasOpzij(plaats, loop, breed / 2, naar);
+  const [half, eind] = [breed / 2 - 0.08, lengte + 0.3];
+  legNoppen(plaats, trap.yBoven, [naar(-half, -0.9), naar(half, -0.9), naar(half, -0.3), naar(-half, -0.3)]);
+  legNoppen(plaats, trap.yOnder, [naar(-half, eind), naar(half, eind), naar(half, eind + 0.6), naar(-half, eind + 0.6)]);
   kast(plaats, trap, loop, { ...wang, kleur: '#9aa0a5' });
   return maakBegaanbaar(plaats, trap, loop, 'trap');
 }

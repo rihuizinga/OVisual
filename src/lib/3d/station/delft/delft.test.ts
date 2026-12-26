@@ -87,6 +87,10 @@ test('elke plek in het station is te bereiken', () => {
   expect(station.plekken.filter((plek) => !navigatie.route(begin, plek)).map(({ id }) => id)).toEqual([]);
 }, 60_000);
 
+test('elke vloer weet hoe je voetstap erop klinkt', () => {
+  expect(station.vloeren.filter(({ laag }) => !laag).map(({ id }) => id)).toEqual([]);
+});
+
 test('elke lift stopt op straat, op de tussenverdieping en op het perron', () => {
   expect(station.liften).toHaveLength(2);
   for (const lift of station.liften) {

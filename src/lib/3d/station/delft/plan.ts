@@ -111,26 +111,6 @@ export const TUSSENVLOER: Punt[] = [
   [-13.2, TUSSEN_ZUID_U],
 ];
 
-export interface Deur {
-  id: string;
-  /** Zo heet de kant van het station in de lijst met uitgangen. */
-  naam: string;
-  v: number;
-  u: number;
-  /** Kant naar buiten, in graden. */
-  uit: number;
-}
-
-/** Ingangen op de plekken waar de voetpaden de gevel kruisen. */
-export const DEUREN: Deur[] = [
-  { naam: 'Uitgang oost', id: 'oost-noord', v: 23.2, u: -11.6, uit: 90 },
-  { naam: 'Uitgang oost', id: 'oost-midden', v: 23.15, u: -4.1, uit: 90 },
-  { naam: 'Uitgang oost', id: 'oost-zuid', v: 23.12, u: 4.1, uit: 90 },
-  { naam: 'Uitgang zuid', id: 'zuid-oost', v: 16.5, u: 13.62, uit: 180 },
-  { naam: 'Uitgang zuid', id: 'zuid-west', v: -14.6, u: 13.7, uit: 180 },
-];
-export const DEUR_HALF = 1.4;
-
 const HALROLTRAPPEN = [
   { v: -1.55, richting: 'omhoog' },
   { v: 0, richting: 'omhoog' },

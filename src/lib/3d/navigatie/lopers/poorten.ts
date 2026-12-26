@@ -87,7 +87,10 @@ function volgendePoort(poorten: readonly Poort[], { plek, route, volgende }: Lop
       const hier = { x: van.x + ((naar.x - van.x) * m) / (lang || 1), y: van.y, z: van.z + ((naar.z - van.z) * m) / (lang || 1) };
       const poort = dichtbij.find(({ maat }) => erin(maat, hier));
       if (!poort) continue;
-      const kant = voorbij(poort.maat, plek) < 0 ? 1 : -1;
+      // De kant volgt uit de route: op weg erheen loop je er soms eerst langs.
+      const kant = voorbij(poort.maat, van) < voorbij(poort.maat, naar) ? 1 : -1;
+      // Nog naast het poortje? Loop dan eerst de route af tot je ervoor staat; rechtdoor zit er glas tussen.
+      if (voorbij(poort.maat, plek) * kant > -poort.maat.diep) return null;
       return { poort, kant, rest: naPoort(poort.maat, kant, route.slice(i - 1)) };
     }
     [van, over] = [naar, over - lang];

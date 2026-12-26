@@ -97,6 +97,22 @@ describe('poortjes die dicht zijn', () => {
   });
 });
 
+it('nog naast het poortje: eerst eromheen tot je ervoor staat, niet recht tegen het glas', () => {
+  let [open, keren] = [false, 0];
+  const poort = vloer('poortje', 'deur', vierkant(5.1, 8.9, 5.9, 11.1), 0, { open: () => open, poort: { richting: [0, 1], beide: true } });
+  const navigatie = maakNavigatie({
+    vloeren: [vloer('hal', 'hal', vierkant(0, 0, 20, 11.1), 0, { gaten: [vierkant(5.1, 8.9, 5.9, 11.1)] }),
+      vloer('achter', 'hal', vierkant(5, 11.1, 6, 13)), poort],
+    hindernissen: [kastje(5), kastje(6), { vlak: vierkant(6, 11, 20, 11.2), van: 0, tot: 1.1 }],
+  });
+  const regel = maakPoorten([poort], () => void ([open, keren] = [true, keren + 1]), () => void (open = false));
+  const loper = loperVan(navigatie, p(6.8, 10.3), p(5.5, 12.6));
+  let stand = 'onderweg';
+  for (let i = 0; stand === 'onderweg' && i < 900; i++) stand = volgRoute(navigatie, loper, SEC, undefined, undefined, regel);
+  expect([stand, keren]).toEqual(['klaar', 1]);
+  expect(loper.plek.z).toBeGreaterThan(12);
+});
+
 describe('drukte bij de poortjes', () => {
   const groep = ({ navigatie }: Station, aantal: number, naarBinnen: boolean, zaad: number) => {
     const toeval = maakToeval(zaad);

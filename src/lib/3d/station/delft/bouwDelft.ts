@@ -16,6 +16,7 @@ import { bouwLift } from '../verticaal/lift';
 import { bouwRoltrappen } from '../verticaal/roltrap';
 import { bouwTrap } from '../verticaal/trap';
 import { bouwGevel } from './gevel';
+import { bouwGang } from './ingang/gang';
 import { bouwGewelf } from './gewelf';
 import { richtHalIn } from './halinrichting';
 import { bouwPerron, bouwTunnel } from './perrons';
@@ -116,7 +117,8 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
   plaats.poortjesDicht = poortjesDicht;
   const { licht } = materialen;
   licht.onderY.value = -0.15;
-  licht.halMin.value.set(-28, 0, -46.5);
+  // Tot en met de gang naar de noordingang.
+  licht.halMin.value.set(-28, 0, -91.1);
   licht.halMax.value.set(23.3, 9.3, 18);
   licht.verlicht.value.set(-92, 253);
   licht.spiegelTot.value = PERRONVLOER_Y + 0.5;
@@ -134,6 +136,7 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
   yield* bouwGewelf(plaats);
   yield;
   bouwGevel(plaats, deurwerk);
+  bouwGang(plaats);
   yield;
   bouwWinkels(plaats, voorzieningen, { rolluiken, eigenInrichting, deurwerk });
   yield;

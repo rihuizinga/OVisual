@@ -50,7 +50,7 @@ export function maakAard(eigen: number): Aard {
     pas: tussen(1, 0.93, 1.06),
     rug: tussen(2, -0.11, 0.05),
     schouders: tussen(3, -0.012, 0.012),
-    zwaai: tussen(4, 0.55, 1.4),
+    zwaai: tussen(4, 0.6, 1.2),
     veer: tussen(5, 0.6, 1.5),
     wieg: tussen(6, 0.5, 1.7),
     tenen: tussen(7, -0.05, 0.17),

@@ -111,8 +111,7 @@ function meshesIn(scene: THREE.Object3D): THREE.Mesh[] {
 export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij = 0, spoorpunten, perrons, toneel }: Opzet): Gebouwen {
   const { camera, vraagBeeld } = toneel;
   const { tegels, haalOp } = maakTegels(toneel);
-  const lampen = { value: 0 };
-  const stand = { lampen, vrij: { value: vrij } };
+  const stand = { lampen: { value: 0 }, vrij: { value: vrij } };
   const gevels = [false, true].map((hal) => maakPandmateriaal(hal, stand));
   const plek = maakPlek(tegels, midden, maakTorengroep(tegels.group, TORENS, gevels[0]!, stand));
   const geefMateriaal = (deel: THREE.Mesh, matrix: THREE.Matrix4) => {
@@ -157,7 +156,7 @@ export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij 
       aankleder.zetPlek(nieuwMidden, foto, fotomaat);
     },
     toonHal: (aan) => (gevels[1]!.visible = aan),
-    zetLampen: (sterkte) => (lampen.value = sterkte),
+    zetLampen: (sterkte) => (stand.lampen.value = sterkte),
     opruimen() {
       gestopt = true;
       stopLuisteren();

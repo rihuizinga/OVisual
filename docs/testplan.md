@@ -32,6 +32,7 @@ Twee grote proeven van de eigenaar, plus alles wat mis kan gaan. Een stap is pas
 | 18 | Vertrek afwachten, binnen en buiten; ook instappen op de laatste seconde | Fluit, deuren dicht, rijden. Je bent binnen of buiten, nooit ertussen | Spelen en meten |
 | 19 | Onderweg naar buiten kijken | Landschap klopt met de plek en loopt door | Spelen |
 | 20 | Omroep in de trein | Noemt de echte volgende halte | Meten |
+| 21 | Van station Delft naar de Markt, de Nieuwe Kerk en de Oude Kerk lopen, en terug | Je komt aan; nooit door water, een muur of over het spoor | Automatisch |
 | 21 | Uitstappen op het volgende station; ook expres blijven zitten | Je staat op het juiste perron, of rijdt gewoon mee | Meten |
 | 22 | Uitzoomen tot het hele land | Zonder sprong of knop, personage blijft | Spelen |
 

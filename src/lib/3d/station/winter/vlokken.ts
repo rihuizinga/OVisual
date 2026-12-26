@@ -79,7 +79,7 @@ export function strooiVlokken(aantal: number, straal: number): Vlok[] {
   const toeval = maakToeval(77);
   const vlokken: Vlok[] = [];
   for (let poging = 0; vlokken.length < aantal && poging < 4000; poging++) {
-    const maat = 0.9 - 0.65 * (vlokken.length / (aantal - 1)) ** 0.8;
+    const maat = 0.9 - 0.65 * (vlokken.length / (aantal - 1)) ** 1.15;
     const [hoek, ver] = [toeval() * Math.PI * 2, Math.sqrt(toeval()) * (straal - maat / 2)];
     const [x, z] = [Math.cos(hoek) * ver, Math.sin(hoek) * ver];
     if (vlokken.some((ander) => Math.hypot(ander.x - x, ander.z - z) < (ander.maat + maat) * 0.46)) continue;

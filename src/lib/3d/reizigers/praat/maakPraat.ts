@@ -131,6 +131,8 @@ export function maakPraat({ mensen, navigatie, speler, camera, teksten, omgeving
   });
 
   return {
+    /** Voor het geluid: elke zin die iemand zegt. */
+    bijZeg: wolkjes.bijZeg,
     zetScherm: (nieuw: Praatscherm) => void (scherm = nieuw),
     dingen(ik: Stand) {
       const bij = punten(ik);

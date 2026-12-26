@@ -4,6 +4,7 @@ import type { Gevelstand } from '../pand/materiaal';
 import { bouwTorens } from './bouwTorens';
 import { maakHuisVanDelft } from './huisvandelft';
 import { maakMarkt } from './markt';
+import { maakOudStation } from './oudstation';
 import type { Toren } from './typen';
 
 const TORENNAAM = 'torens';
@@ -11,8 +12,8 @@ const TORENNAAM = 'torens';
 /** Torens en nagebouwde gebouwen tussen de tegels van het Kadaster; ze staan op straathoogte en schuiven mee met het middelpunt. */
 export function maakTorengroep(tegelgroep: THREE.Group, torens: readonly Toren[], materiaal: THREE.Material, stand: Gevelstand) {
   const groep = new THREE.Group();
-  const huisVanDelft = maakHuisVanDelft(stand);
   const markt = maakMarkt(stand);
+  const nagebouwd = [maakHuisVanDelft(stand), maakOudStation(stand), markt];
   let vorm: THREE.Mesh | null = null;
   groep.name = TORENNAAM;
   groep.visible = groep.matrixAutoUpdate = false;
@@ -25,14 +26,13 @@ export function maakTorengroep(tegelgroep: THREE.Group, torens: readonly Toren[]
   return {
     opruimen() {
       ruimTorensOp();
-      huisVanDelft.opruimen();
-      markt.opruimen();
+      nagebouwd.forEach((gebouw) => gebouw.opruimen());
       groep.removeFromParent();
     },
     verplaats(midden: Coordinaat) {
       ruimTorensOp();
       vorm = bouwTorens(torens, midden, materiaal);
-      for (const deel of [vorm, huisVanDelft.verplaats(midden), markt.verplaats(midden)]) if (deel) groep.add(deel);
+      for (const deel of [vorm, ...nagebouwd.map((gebouw) => gebouw.verplaats(midden))]) if (deel) groep.add(deel);
       groep.traverse((deel) => (deel.name = TORENNAAM));
     },
     /** Voor elk beeld, met de plek van de camera. Geeft terug of er nog iets te bouwen is. */

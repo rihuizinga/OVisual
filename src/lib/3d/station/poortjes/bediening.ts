@@ -1,7 +1,7 @@
 import type { Bedienbaar, Handeling, Plaats, Vloer } from '../../wereld/typen';
 import type { Beweger, Bouwplaats } from '../basis/bouwplaats';
 import { doe, type Reisstand } from '../bediening/opstelling';
-import type { Poortluisteraar, Stationspoorten } from '../typen';
+import type { Poortluisteraar, Stationsgebeurtenis, Stationspoorten } from '../typen';
 import { maakPoortbeelden, type Poortbeelden, type Schermbeeld } from './beeld';
 import type { Poortkant, Poortplan } from './rij';
 import type { Ganger, Kant } from './stand';
@@ -21,6 +21,8 @@ export function check(reis: Reisstand, kant: Kant): Schermbeeld {
   [reis.ingecheckt, reis.netUit] = [false, goed];
   return goed ? 'uit' : 'nietIn';
 }
+
+const KLANK: Partial<Record<Schermbeeld, Stationsgebeurtenis>> = { in: 'incheck', uit: 'uitcheck', nietIn: 'geweigerd' };
 
 interface Zijde {
   groet: (beeld: Schermbeeld) => void;
@@ -64,6 +66,11 @@ function maakBeweger(poorten: Poorten, beelden: Poortbeelden, volgIk: (x: number
   };
 }
 
+const naarWereld = ({ stelsel }: Bouwplaats) => ([v, u]: Poortkant['lezer'], y: number): Plaats => {
+  const [x, z] = stelsel.naarWereld(v, u);
+  return { x, y, z };
+};
+
 /** De reis van de speler, zonder dat er een poortje aan te pas komt. Alles stil: geen piep en geen scherm. */
 const maakReisbeheer = (reis: Reisstand, laatLos: () => void): Pick<Stationspoorten, 'ingecheckt' | 'vergeetReis' | 'neemReisOver'> => ({
   ingecheckt: () => reis.ingecheckt,
@@ -84,17 +91,20 @@ export function maakPoortbediening(plaats: Bouwplaats, reis: Reisstand): Station
     const zijden = Object.fromEntries(plan.kanten.map((kant) => [kant.kant, maakZijde(beelden, plan, kant)])) as Record<Kant, Zijde>;
     return [plan.id, { plan, zijden }] as const;
   }));
-  const wereld = ([v, u]: Poortkant['lezer'], y: number): Plaats => {
-    const [x, z] = plaats.stelsel.naarWereld(v, u);
-    return { x, y, z };
-  };
+  const wereld = naarWereld(plaats);
+  const klink = (wat: Stationsgebeurtenis, { y }: Poortplan, { lezer }: Poortkant) => plaats.meld(wat, wereld(lezer, y + 1.1));
 
-  /** Kaart voor de lezer: piep, scherm, en het poortje gaat open zodra je aan de beurt bent. */
+  /** Kaart voor de lezer: klank, scherm, en het poortje gaat open zodra je aan de beurt bent. */
   function gaDoor({ plan, zijden }: Poortdeel, wie: Ganger, kant: Kant) {
-    const { lezer } = plan.kanten.find((een) => een.kant === kant)!;
-    if (!plan.stand.vraag(wie, kant)) return meld('geweigerd', plan.id, wie === ik);
-    plaats.meld('kaartpiep', wereld(lezer, plan.y + 1.1));
-    zijden[kant].groet(wie === ik ? check(reis, kant) : kant);
+    const zijkant = plan.kanten.find((een) => een.kant === kant)!;
+    if (!plan.stand.vraag(wie, kant)) {
+      // Van een ander die even moet wachten hoor je niets; die probeert het zo weer.
+      if (wie === ik) klink('geweigerd', plan, zijkant);
+      return meld('geweigerd', plan.id, wie === ik);
+    }
+    const beeld = wie === ik ? check(reis, kant) : kant;
+    klink(KLANK[beeld] ?? 'incheck', plan, zijkant);
+    zijden[kant].groet(beeld);
     meld(kant, plan.id, wie === ik);
   }
 
@@ -104,7 +114,7 @@ export function maakPoortbediening(plaats: Bouwplaats, reis: Reisstand): Station
         [reis.ingecheckt, reis.netUit] = [false, false];
         deel.plan.stand.klaar(ik);
         deel.zijden.in.groet('uit');
-        plaats.meld('kaartpiep', wereld(zijkant.lezer, deel.plan.y + 1.1));
+        klink('uitcheck', deel.plan, zijkant);
         meld('uit', deel.plan.id, true);
       };
       const ding = maakDing(deel.plan, zijkant, { reis, ik, door: () => gaDoor(deel, ik, zijkant.kant), uit });

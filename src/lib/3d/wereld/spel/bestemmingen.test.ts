@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { maakNavigatie } from '@/lib/3d/navigatie';
+import type { Stationspiano } from '@/lib/3d/piano/zetPiano';
 import type { Stationsplek } from '@/lib/3d/station/typen';
 import type { Stationsplaats } from '@/lib/3d/wereld/plaats/stationsplaats';
 import { maakBestemmingen, opAfstand } from './bestemmingen';
@@ -13,9 +14,10 @@ test('sporen staan vooraan op volgorde, en gelijke plekken worden er één', () 
     plek('u1', 'ingang', 0), plek('w', 'wachtplek', 5, ['10', '2']),
     plek('u2', 'ingang', 90), plek('k', 'winkel', 3, [], 'Kiosk'), plek('l', 'lift', 1),
   ];
-  const lijst = maakBestemmingen({ plekken });
+  const piano = { sta: { x: 7, y: 0, z: 0, hoek: 0 } } as Stationspiano;
+  const lijst = maakBestemmingen({ plekken, piano });
   expect(lijst.map(({ kop, bestemmingen }) => [kop, ...bestemmingen.map(({ naam }) => naam)])).toEqual([
-    ['Sporen', 'Spoor 2', 'Spoor 10'], ['Naar buiten', 'Uitgang'], ['Winkels', 'Kiosk'],
+    ['Sporen', 'Spoor 2', 'Spoor 10'], ['Naar buiten', 'Uitgang'], ['Winkels', 'Kiosk'], ['Voorzieningen', 'Piano'],
   ]);
   expect(opAfstand(lijst[1]!.bestemmingen[0]!.plekken, { x: 80, y: 0, z: 0 })[0]!.x).toBe(90);
 });

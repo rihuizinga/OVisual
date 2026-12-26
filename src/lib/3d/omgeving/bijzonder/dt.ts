@@ -5,10 +5,7 @@ import type { Bijzonder } from './typen';
 export const dt: Bijzonder = {
   panden: {
     ...MARKTPANDEN,
-    '0503100000029905': {
-      naam: 'Oude station (1885)', muur: '#8c6552', muurmateriaal: 'baksteen', raam: 'statig', kozijn: 'wit', plint: 'muur',
-      dak: '#59616b', dakmateriaal: 'lei', banden: true, herkomst: 'geschat',
-    },
+    '0503100000029905': { naam: 'Oude station (1885)', weg: true, herkomst: 'bron' },
     '0503100000034152': {
       naam: 'Station en stadskantoor', muur: '#8d9ba4', muurmateriaal: 'lensglas', raam: 'kantoor', kozijn: 'antraciet', plint: 'kantoor',
       dak: '#8f979c', dakmateriaal: 'trapdak', herkomst: 'geschat',
@@ -17,6 +14,9 @@ export const dt: Bijzonder = {
     '0503100000014169': { naam: 'Stadhuis', weg: true, herkomst: 'bron' },
     '0503100000022523': { naam: 'Oude Kerk', weg: true, herkomst: 'bron' },
     '0503100000036823': { naam: 'Huis van Delft', weg: true, herkomst: 'bron' },
+    '0503100000009501': {
+      naam: 'Buitenwatersloot 3', muur: '#e4d9bd', muurmateriaal: 'stuc', raam: 'statig', kozijn: 'wit', plint: 'muur', herkomst: 'geschat',
+    },
     '0503100000009662': { naam: 'Molen de Roos', weg: true, herkomst: 'geschat' },
   },
   torens: [

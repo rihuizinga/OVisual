@@ -8,7 +8,8 @@ Wat in de 3D-versie van station Delft echt is, en wat een schatting is.
 | --- | --- |
 | Ligging van sporen en perrons, omtrek van het gebouw | BGT en BAG (Kadaster/PDOK), pand 0503100000034152 |
 | Spoornummers, plek van deuren, poortjes, trappen, roltrappen en liften | OpenStreetMap, via Overture Maps |
-| Gewelfd plafond van lamellen met een blauw-witte oude stadskaart | [Mecanoo](https://www.mecanoo.nl/Projects/project/52/Delft-City-Hall-and-Train-Station), [ArchDaily](https://www.archdaily.com/604109/) |
+| Gewelfd plafond van 1.929 of 1.931 latten met een kaart van Delft uit 1877 in stippen op beide zijkanten | [Mecanoo](https://www.mecanoo.nl/Projects/project/52/Delft-City-Hall-and-Train-Station), [ArchDaily](https://www.archdaily.com/604109/), [SEGD](https://segd.org/?p=3752) |
+| Plek, maat (5,4 meter) en hoogte van het ronde dakraam | 3D Basisvoorziening (Kadaster), pand 0503100000034152 |
 | Zuilen en wanden met gebroken Delfts blauwe tegels | [Mosa](https://www.mosa.com/en/inspiration/case-studies/station-with-pillars-in-delft-blue) |
 | Glazen gevel, hal van 2.450 m² | [Aasarchitecture](https://aasarchitecture.com/2018/09/delft-city-hall-and-train-station-by-mecanoo.html/) |
 | Fietsenstalling voor 5.000 fietsen onder het Stationsplein | [Wikiwand](https://www.wikiwand.com/nl/Station_Delft) |
@@ -24,13 +25,14 @@ De plek van Smullers, Starbucks, het toilet en het watertappunt volgt ongeveer d
 - Maat van de vloerplaten in de hal: 144 bij 72 centimeter. Dat ze groot, donkergrijs en licht glanzend zijn, laat een foto van de
   eigenaar zien. [Architectural Record](https://www.architecturalrecord.com/articles/11548-municipal-offices-and-train-station) noemt
   zwart basalt ("Olivian black").
-- Zuilen: dat ze onderaan wit mozaïek met losse blauwe en zwarte scherven hebben, daarboven glad wit zijn en in een gloeiende schijf
-  uitlopen, met een lichtring in de vloer, komt van dezelfde foto. De maten zijn geschat: mozaïek tot 2,15 meter, schijf 4,3 meter breed.
+- Zuilen: een stalen plint, crème, wit en grijs mozaïek met verspreid donkere scherven, daarboven glad wit en een gloeiende schijf, met
+  een lichtring in de vloer. Dat komt van foto's van de eigenaar; de maten zijn geschat: mozaïek tot 3,75 meter, schijf 4,3 meter breed.
+  Mosa noemt de tegels Delfts blauw; op de foto's is vrijwel geen helder blauw te zien, dus daar volgen we de foto's.
 - De inbouwlampen in het plafond: rond, zoals op de foto; hun plek en aantal zijn geschat. De lichtvlekken op de vloer zijn plaatjes, geen
   echte lampen: dat scheelt een telefoon veel werk.
 - Plek van geleidelijnen en noppentegels, slijtage van alle vloeren, en de stoeptegels op het voorplein.
 - De schoonloopmat bij elke ingang.
-- Hoogtes: tussenverdieping 4,2 meter en perrons 9 meter onder de straat, hal en gevel 9,3 meter, kantoor 21,5 meter.
+- Hoogtes: tussenverdieping 4,2 meter en perrons 9 meter onder de straat, hal en gevel 9,3 meter, kantoor tot 21 meter (gemeten).
 - Vorm van het gewelf en de plek van de zuilen.
 - Het pand van elke winkel. NS geeft voor de meeste zaken geen bruikbare plek; ze staan in de volgorde van de huisnummers.
   In de gegevens hebben die `geschat: true`. Een pand zonder zaak bij NS blijft dicht en krijgt geen naam.
@@ -42,7 +44,12 @@ De plek van Smullers, Starbucks, het toilet en het watertappunt volgt ongeveer d
   Huurfietsen staan er alleen als NS bij dit station OV-fiets noemt.
 - De inrichting van de winkels, alle meubels, borden, reclames, klokken en lampen.
 - De zuidelijke trappen naar de perrons zijn een spiegelbeeld van de noordelijke.
-- De stadskaart op het plafond is een eigen tekening, geen kopie van de kaart uit 1877.
+- De stadskaart op het plafond is een eigen tekening in gravurestijl, geen kopie van de kaart uit 1877. Grachten (BGT) en huizen (BAG)
+  liggen waar ze nu liggen; de polderlijnen eromheen zijn verzonnen. De schaal en de ligging op het plafond zijn geschat: hij is goed te
+  lezen voor wie vanaf de tussenverdieping omhoog kijkt. Een echte kaart kan erin met `KAARTBEELD` in `delft/plafond/kaart.ts`.
+- Vier roltrappen met aan weerszijden een brede donkergrijze trap met lichte strepen en bruine leuningen, en palen met een bordje ervoor:
+  aantal en uiterlijk komen van foto's van de eigenaar, de breedte (4 meter per trap) en de rijrichting per roltrap zijn geschat.
+- Waar de latten ophouden en het gladde witte gewelf begint, en de witte rand om het dakraam.
 - Latten van het plafond: 7 bij 20 centimeter, 30 centimeter uit elkaar. Die maten komen uit een beoordeling zonder vindbare bron.
   [Mecanoo](https://www.mecanoo.nl/News/ID/73/Historical-city-map-graces-the-vaulted-ceiling-of-Delfts-new-train-station) noemt 1929 latten,
   maar geen maten (alleen gelezen via een zoekresultaat).
@@ -50,21 +57,29 @@ De plek van Smullers, Starbucks, het toilet en het watertappunt volgt ongeveer d
 
 ## Ingangen
 
-De voetpaden in OpenStreetMap kruisen de gevel op acht plekken waar reizigers binnenkomen, en die hebben we allemaal. Daar komt één gewone deur bij:
+De voetpaden in OpenStreetMap kruisen de gevel op acht plekken waar reizigers binnenkomen, en die hebben we allemaal. Daar komt een gewone deur per ingang bij:
 
 | Naam in de app | Waar |
 | --- | --- |
 | Hoofdingang Stationsplein | drie draaideuren in de oostgevel; hier begin je |
 | Gewone deur Stationsplein | tussen twee draaideuren in; deze staat niet op de kaart |
-| Zuidingang | twee deuren in de zuidgevel |
-| Noordingang Stadskantoor | aan het eind van een gang van ongeveer 45 meter die tussen Starbucks en GWK begint |
-| Zijingang Stadskantoor | twee deuren in de schuine gevel aan de oostkant van die gang |
+| Zuidingang | twee draaideuren in de zuidgevel, elk met een gewone deur ernaast |
+| Noordingang Stadskantoor | draaideur en gewone deur aan het eind van een gang van ongeveer 45 meter die tussen Starbucks en GWK begint |
+| Zijingang Stadskantoor | twee draaideuren, elk met een gewone deur, in de schuine gevel aan de oostkant van die gang |
 
 - Geen bron zegt welke de hoofdingang is. We leiden het af uit de drie deuren naast elkaar aan het Stationsplein.
 - De loop van de gang en de plek van de deuren komen van de kaart. Breedte (5,2 meter), hoogte, wanden, licht en borden zijn een
   schatting, en ook dat Starbucks en GWK er precies naast liggen.
 - Aan de westkant ligt nog een deur waar binnen geen pad op aansluit. Die houden we voor een kantoordeur: hij is dicht.
 - Of de gang 's avonds open is, weten we niet. Hier is hij altijd open.
+
+### Buitenkant
+
+- Dakvorm, hoogtes, overstek en uitsparingen: gemeten in de 3D Basisvoorziening van het Kadaster (pand 0503100000034152), met twaalf vlakken
+  die gemiddeld 14 centimeter afwijken. De uitsparingen zijn wat rechter getekend en liggen overal op tien meter; in het echt deels op zeven.
+- Donkere smalle glasstroken, licht geribd dak, zonnepanelen, de letters, de groene glazen luifel en de ronde stenen: naar dronefoto's van
+  de eigenaar, die niet in de repo staan. Kleuren, maten en de precieze plek van letters, luifel, palen en stenen zijn geschat.
+- "Gemeente Delft" hangt aan de gevel bij het oude station, dat volgens de BAG ten zuidwesten van het gebouw staat.
 
 ### Winter
 
@@ -73,17 +88,17 @@ wat er hangt: kerstlichtjes van 1 december tot en met 6 januari, vlokken op de v
 Die periodes zijn onze keuze, net als het aantal kringen (zes) en hun precieze plek op de tussenverdieping.
 - De sneeuw is versiering en zegt niets over het weer.
 - Vraagt het toestel om minder beweging, dan staat alles stil.
-- De scherven op de wand van de tussenverdieping zijn wit en lichtgrijs met zwart, donkergrijs en wat marineblauw, zoals op die beelden.
-  Mosa noemt de tegels Delfts blauw; waar de beelden iets anders laten zien, volgen we de beelden.
 
 ### Draaideuren
 
 - **Zeker**: de hal heeft automatische draaideuren. [Treinreiziger.nl](https://www.treinreiziger.nl/treinen-moeten-langzamer-door-nieuwe-spoortunnel-delft/)
   schreef in 2015 dat ze door de luchtdruk uit de tunnel te snel draaiden. Een foto van de eigenaar laat er minstens drie op een rij zien.
-- **Afgeleid**: dat het de drie ingangen aan het Stationsplein zijn. Alleen daar liggen er drie naast elkaar. Of de andere ingangen ook
-  draaideuren hebben, weten we niet; die houden schuifdeuren.
-- **Geschat**: doorsnee 3,8 meter, 2,5 meter hoog, een kap van 40 centimeter, drie vleugels, en de plek van de gewone deur met het vluchtbord.
-- Je loopt rechts langs de as. De doorgang is altijd open: elke helft is een eigen vloer (`draaideur:...`) met een zachte `stroom` mee.
+- **Van de eigenaar**: alle ingangen hebben draaideuren, niet alleen die aan het Stationsplein.
+- **Geschat**: doorsnee 3,8 meter en 3 meter waar minder ruimte is, 2,5 meter hoog, een kap van 40 centimeter, drie vleugels, en de plek van de gewone deur met het vluchtbord.
+- Bij elke ingang is ook een gewone deur, voor rolstoel, kinderwagen en fiets; aan het Stationsplein één voor de drie draaideuren samen.
+- Je loopt rechts langs de as. De doorgang is altijd open: elke helft bestaat uit drie vloeren (`draaideur:...`) met een zachte `stroom`
+  in de draairichting. Wie aan de verkeerde kant instapt of stilstaat, wordt meegenomen tot die eruit is; een proef begint op elke plek.
+- Buiten verbindt een strook vloer per gevel de draaideur met de gewone deur. Elke ingang staat één keer in de lijst met bestemmingen.
   De vleugels volgen de mensen (`draaideur/stand.ts`): ze wachten op wie stilstaat en gaan terug als iemand zich omdraait.
 - De speler wordt vanzelf gevolgd. Voor reizigers geeft de wereld elk beeld hun plekken door met `zetMensen`; zonder dat draait de deur
   op looptempo zodra iemand hem met `openDeur` opent, en kan een vleugel iemand raken in beeld. Vastlopen kan niet.

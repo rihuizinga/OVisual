@@ -16,9 +16,11 @@ test('elk bestand is klein genoeg voor onderweg en noemt zijn bron', () => {
 test('er staan alleen openbare kaartgegevens in: geen sleutels, adressen van mensen of tijden die verouderen', () => {
   for (const naam of readdirSync(MAP)) {
     const inhoud = readFileSync(`${MAP}/${naam}`, 'utf8');
-    const kaart = JSON.parse(inhoud) as { voorzieningen: Voorziening[] };
-    expect(Object.keys(kaart).sort(), naam).toEqual(['bron', 'grond', 'opgehaald', 'plattegrond', 'spullen', 'voorzieningen']);
-    for (const zaak of kaart.voorzieningen) {
+    const kaart = JSON.parse(inhoud) as { voorzieningen?: Voorziening[] };
+    // Van een centrum staan er alleen straten in, geen station.
+    const station = naam.endsWith('-centrum.json') ? [] : ['plattegrond', 'spullen', 'voorzieningen'];
+    expect(Object.keys(kaart).sort(), naam).toEqual(['bron', 'grond', 'opgehaald', ...station]);
+    for (const zaak of kaart.voorzieningen ?? []) {
       expect(Object.keys(zaak).sort(), naam).toEqual(['id', 'kleur', 'naam', 'omschrijving', 'plek', 'soort', 'uren']);
       expect(zaak.uren, naam).toEqual([]);
     }

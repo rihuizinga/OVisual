@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import type { Plattegrond } from '@/services/ov/types';
 import { beginRoute, maakDrukte, maakNavigatie, maakPoorten, volgRoute, type Loper } from '../../navigatie';
+import { delftseStoep } from '../../navigatie/test/delftseStoep';
 import { opzij, poortmaat, voorbij } from '../../navigatie/vloeren/poort';
 import type { Plaats, Stand } from '../../wereld/typen';
 import { laadKaart } from '../algemeen/proef/laad';
@@ -130,6 +131,7 @@ describe('Delft', () => {
 
   test('zonder inchecken kom je vanaf geen enkele ingang op een perron, ook niet met de lift', () => {
     const { station, navigatie, plek } = proef;
+    navigatie.voegToe(delftseStoep(station));
     const ingangen = station.plekken.filter(({ soort }) => soort === 'ingang');
     for (const { id } of station.perrons) {
       const perron = station.plekken.find(({ soort, vloer }) => soort === 'wachtplek' && vloer === id)!;
@@ -158,7 +160,7 @@ describe('Delft', () => {
     doe('poortje-1-in', 'Inchecken');
     wacht(1, sta);
     expect([poort.open!(), station.poorten.ingecheckt()]).toEqual([true, true]);
-    expect(klanken).toEqual(['kaartpiep', 'poortje']);
+    expect(klanken).toEqual(['incheck', 'poortje']);
     const [x, z] = poort.poort!.richting;
     wacht(1, { x: sta.x + x * 1.45, y: sta.y, z: sta.z + z * 1.45 });
     wacht(1, { x: sta.x + x * 3.2, y: sta.y, z: sta.z + z * 3.2 });
@@ -169,10 +171,13 @@ describe('Delft', () => {
   test('je checkt uit bij een ander poortje, en bij omkeren zonder door te lopen ook', () => {
     const { station, namen, wacht, doe, ding } = proef;
     expect(namen('poortje-13-uit')).toEqual(['Uitchecken']);
+    const klanken: string[] = [];
+    const stil = station.bijGebeurtenis((wat) => void klanken.push(wat));
     doe('poortje-13-uit', 'Uitchecken');
     expect(station.poorten.ingecheckt()).toBe(false);
     wacht(9);
     expect(namen('poortje-13-uit')).toEqual(['Poortje openen']);
+    expect(klanken[0]).toBe('uitcheck');
     doe('poortje-2-in', 'Inchecken');
     expect([namen('poortje-2-in'), ding('poortje-2-in').reden!()]).toEqual([[], 'Loop maar door']);
     wacht(9);
@@ -181,6 +186,12 @@ describe('Delft', () => {
     expect([station.poorten.ingecheckt(), ding('poortje-2-in').reden!()]).toEqual([false, null]);
     wacht(2);
     expect(namen('poortje-2-in')).toEqual(['Inchecken']);
+    // Zonder reis mag je er wel uit, maar je hoort dat er iets niet klopt.
+    klanken.length = 0;
+    doe('poortje-13-uit', 'Poortje openen');
+    wacht(9);
+    expect(klanken[0]).toBe('geweigerd');
+    stil();
   });
 
   test('tegen een rood kruis in gaat niemand, en bij het brede poortje wacht je op elkaar', () => {

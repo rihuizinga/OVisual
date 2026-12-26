@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { expect, test } from 'vitest';
 import { maakHuisVanDelft } from '.';
 import { GEVELS, HOEK, krimp, LAATSTE_RIJ, LANGS, OMTREK, OPENINGEN, RIJHOOGTE, TOPPEN } from './maten';
+import { openingshoogte, regelstukken } from './opening';
 import { maakRaster } from './raster';
-import { SOORT } from './typen';
 
 const stand = { lampen: { value: 0 }, vrij: { value: 0 } };
 const vlak = (omtrek: readonly (readonly [number, number])[]) =>
@@ -31,16 +31,23 @@ test('elke top rust op de gevel of op een lagere top, en past op zijn gevel', ()
   }
 });
 
-test('in een grote opening staat geen stijl of regel voor het glas', () => {
-  const { balken, ruiten } = maakRaster();
-  expect(ruiten.filter(({ soort }) => soort === SOORT.opening)).toHaveLength(OPENINGEN.reduce((n, { rijen: [a, b] }) => n + b - a + 1, 0));
+test('een opening houdt zijn eigen bovenrand: daaronder staat geen stijl en loopt geen regel', () => {
+  for (const { gevel, profiel } of OPENINGEN) {
+    const [eerste, laatste] = [profiel[0]![0], profiel.at(-1)![0]];
+    expect(laatste - eerste).toBe(6);
+    for (let i = 1; i < profiel.length; i++) expect(profiel[i]![0]).toBeGreaterThanOrEqual(profiel[i - 1]![0]);
+    expect(openingshoogte(gevel, eerste + 3.1)).toBeGreaterThan(RIJHOOGTE[3]!);
+    const stukken = regelstukken(gevel, RIJHOOGTE[1]!, [0, 32]);
+    expect(stukken.some(([van, tot]) => tot > eerste + 0.01 && van < laatste - 0.01)).toBe(false);
+  }
+  expect(regelstukken('oost', RIJHOOGTE[5]!, [0, 32])).toEqual([[0, 32]]);
   const plein = GEVELS[0]!;
-  const langs = 6 / plein.vakken;
-  const [x, z] = [plein.b[0] * langs, plein.b[1] * langs];
-  const ervoor = balken.filter(({ midden, maat, richting }) =>
-    richting[0] * LANGS[0] + richting[1] * LANGS[1] > 0.999
-    && Math.hypot(midden[0] - x, midden[2] - z) < 2 + maat[0] / 2 && midden[1] - maat[1] / 2 < RIJHOOGTE[2]! - 0.5);
-  expect(ervoor).toEqual([]);
+  const stijlen = maakRaster().balken.filter(({ richting, maat }) =>
+    richting[0] * LANGS[0] + richting[1] * LANGS[1] > 0.999 && maat[1] > 3 && maat[0] < 1);
+  const deel = 6 / plein.vakken;
+  const erin = stijlen.filter(({ midden }) => Math.hypot(midden[0] - plein.b[0] * deel, midden[2] - plein.b[1] * deel) < 0.8);
+  expect(erin.length).toBeGreaterThan(0);
+  for (const { midden, maat } of erin) expect(midden[1] - maat[1] / 2).toBeGreaterThan(10);
 });
 
 test('het gebouw bestaat alleen in de buurt, blijft licht en ruimt zichzelf op', () => {

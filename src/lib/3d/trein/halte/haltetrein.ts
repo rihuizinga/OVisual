@@ -8,6 +8,8 @@ import { inTrein } from './binnen';
 import { maakConducteur } from './conducteur';
 import type { Dienststand, maakHaltedienst } from './haltedienst';
 
+export { inTrein };
+
 /** Verder weg wacht hij onzichtbaar tot hij aan de beurt is. */
 const IN_BEELD_M = 520;
 const FAMILIES: readonly Treinfamilie[] = ['sng', 'slt', 'flirt', 'icng', 'icm', 'virm', 'ddz'];
@@ -40,6 +42,8 @@ export interface Baanplek {
   plekOp: (langs: number) => PadPlek;
   /** Waar de neus stilstaat. */
   stop: number;
+  /** Tot ongeveer hier tekent een ondergronds station zijn eigen tunnel. */
+  eind: number;
 }
 
 interface Opzet extends Pick<Haltetrein, 'rit' | 'spoor' | 'naam'> {
@@ -90,7 +94,7 @@ export function maakHaltetrein({ rit, spoor, naam, type, trein, baan, dienst, ma
   }
 
   return {
-    stand,
+    stand, baan,
     /** Legt de trein alvast neer op zijn plek van nu, voordat hij in beeld komt. */
     leg: (nu: number) => void rijd(dienst.stap(nu, 0, true).langs, []),
     stap(sec: number, nu: number, verwacht: number, ik: Plaats, mensen: readonly Aanwezige[]): Meerijder[] {

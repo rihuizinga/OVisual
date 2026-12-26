@@ -1,4 +1,5 @@
 import type { Coordinaat, Plattegrond, Stopmoment, TreinOpPerron, Vertrek } from '@/services/ov/types';
+import type { Landschapsdoek } from '../../rit/verte';
 import type { maakAfval } from '../../wereld/afval/afval';
 import type { Navigatie, Plaats, Stand } from '../../wereld/typen';
 import type { Treinwereld } from '../treinwereld';
@@ -8,8 +9,8 @@ import { maakBezetting, type Bezet } from './bezetting';
 import { maakHaltedienst, OVERNAME_M } from './haltedienst';
 import type { Haltetrein } from './haltetrein';
 import type { Komend } from './kiesTreinen';
-import type { Reisplan, Ritbron, Volgende } from './meereis';
-import type { Aankomst } from './onderweg';
+import type { Reisplan, Ritbron, Volgende } from '../meerijden/meereis';
+import type { Aankomst } from '../meerijden/onderweg';
 
 /** Lukt een trein niet, dan proberen we diezelfde rit zo lang niet opnieuw. */
 const OPNIEUW_MS = 60_000;
@@ -46,6 +47,8 @@ export interface Treinopzet {
   /** Kan de wereld dit station bouwen? Alleen dan vertrekt een trein met de speler erin. */
   magMee?: (volgende: Volgende) => boolean;
   /** De speler is met deze trein het station uit; hierna is de trein van `maakOnderweg`. */
+  /** Waar de wereld getekend wordt; nodig voor het spiegelbeeld in de ruiten als de trein door de tunnel vertrekt. */
+  toneel?: Landschapsdoek;
   bijMeerijden?: (overdracht: Overdracht) => void;
   /** Nieuwe trein in de wereld of juist weg, bijvoorbeeld voor het geluid (`voegTreinToe`). */
   bijTrein?: (trein: Haltetrein, komt: boolean) => void;

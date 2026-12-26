@@ -1,7 +1,7 @@
 import type { Toneel } from '@/lib/3d/omgeving/toneel';
-import { maakOnderweg, type Onderweg } from '@/lib/3d/trein/halte/onderweg';
-import type { Volgende } from '@/lib/3d/trein/halte/meereis';
-import type { Overdracht } from '@/lib/3d/trein/halte/sporen';
+import { maakOnderweg, type Onderweg } from '@/lib/3d/trein/meerijden/onderweg';
+import type { Volgende } from '@/lib/3d/trein/meerijden/meereis';
+import type { Overdracht, Treinopzet } from '@/lib/3d/trein/halte/sporen';
 import { maakAarde, type Aarde } from '@/lib/3d/wereld/aarde/aarde';
 import { ovService } from '@/services/ov/ovService';
 import { maakHalte, type Halte } from './halte';
@@ -47,14 +47,14 @@ function maakBezoek(toneel: Toneel, eigenSpoor: string) {
 
 /** Houdt bij in welk station of op welke rit de reiziger is, en wisselt daartussen. */
 export function maakReis(toneel: Toneel, eigenSpoor: string) {
-  let nu = 0;
   let halte: Halte | null = null;
   let onderweg: Onderweg | null = null;
   let ik: Reiziger | null = null;
   let aarde: Aarde | null = null;
-  let vertrokken = false;
-  const loop = (doel: Parameters<Reiziger['loopNaar']>[0]) => void ik?.loopNaar(doel, null);
-  const vooruit = maakVooruit((code) => maakHalte(code, { magMee: (volgende) => vooruit.vraag(volgende), bijMeerijden: begin, loop }));
+  let [nu, vertrokken] = [0, false];
+  const loop: Treinopzet['loop'] = (doel) => void ik?.loopNaar(doel, null);
+  const bouw = (code: string) => maakHalte(code, { magMee: (naar) => vooruit.vraag(naar), bijMeerijden: begin, loop, toneel });
+  const vooruit = maakVooruit(bouw);
   const bezoek = maakBezoek(toneel, eigenSpoor);
 
   function begin(overdracht: Overdracht) {
@@ -87,9 +87,9 @@ export function maakReis(toneel: Toneel, eigenSpoor: string) {
 
   return {
     async start(code: string, over: number) {
-      halte = await maakHalte(code, { magMee: (volgende) => vooruit.vraag(volgende), bijMeerijden: begin, loop });
-      const eerste = (await ovService.vertrekken(code)).find(({ spoor, vervalt }) => spoor === eigenSpoor && !vervalt)!;
-      nu = Date.parse(eerste.verwacht) - over * 1000;
+      halte = await bouw(code);
+      const vertrekken = await ovService.vertrekken(code);
+      nu = Date.parse(vertrekken.find(({ spoor, vervalt }) => spoor === eigenSpoor && !vervalt)!.verwacht) - over * 1000;
       const wacht = halte.station.plekken.find(({ soort, sporen }) => soort === 'wachtplek' && sporen.includes(eigenSpoor))!;
       ik = maakReiziger(halte.navigatie, wacht);
       toneel.scene.add(halte.station.groep, halte.treinen.groep);

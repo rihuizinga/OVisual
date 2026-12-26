@@ -6,7 +6,7 @@ import type { Treinwereld } from '../treinwereld';
 import type { maakHaltedienst } from './haltedienst';
 import { maakHaltewacht } from './haltegeluid';
 import { maakHaltetrein, type Baanplek, type Haltetrein } from './haltetrein';
-import { maakMeereis, type Ritbron, type Volgende } from './meereis';
+import { maakMeereis, type Ritbron, type Volgende } from '../meerijden/meereis';
 
 /** Een trein die op een spoor staat, komt of net weg is; `halte` is null zolang hij nog laadt. */
 export interface Bezet {

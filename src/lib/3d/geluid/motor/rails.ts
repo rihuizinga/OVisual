@@ -16,18 +16,23 @@ export function railsterkte(afstand: number, nadert: number, ondergronds: boolea
 
 /** Geeft elke trein zijn eigen zingende rails, een paar meter van je af in de richting waar hij vandaan komt. */
 export function maakRails(wereld: Klankwereld) {
-  const bekend = new WeakMap<Treinbron, { bron: Lusbron; afstand: number; plek: Plaats; sterkte: number }>();
+  const bekend = new WeakMap<Treinbron, { bronnen: Lusbron[]; afstand: number; plek: Plaats; sterkte: number }>();
 
   function bij(trein: Treinbron) {
     const er = bekend.get(trein);
     if (er) return er;
-    const nieuw = { bron: null as unknown as Lusbron, afstand: NaN, plek: { x: 0, y: 0, z: 0 }, sterkte: 0 };
-    nieuw.bron = { soort: 'rails', plek: () => nieuw.plek, sterkte: () => nieuw.sterkte };
+    const nieuw = { bronnen: [] as Lusbron[], afstand: NaN, plek: { x: 0, y: 0, z: 0 }, sterkte: 0 };
+    const plek = () => nieuw.plek;
+    nieuw.bronnen = [
+      { soort: 'rails', plek, sterkte: () => nieuw.sterkte },
+      // Een trein duwt de lucht in de tunnel voor zich uit.
+      { soort: 'tunnelwind', plek, sterkte: () => (wereld.ruimte === 'ondergronds' ? nieuw.sterkte : 0) },
+    ];
     bekend.set(trein, nieuw);
     return nieuw;
   }
 
-  return (oor: Oor, sec: number): Lusbron[] => [...wereld.treinen].map((trein) => {
+  return (oor: Oor, sec: number): Lusbron[] => [...wereld.treinen].flatMap((trein) => {
     const rail = bij(trein);
     const punt = dichtstbij(oor, trein.kop(), trein.staart());
     const afstand = afstandTot(oor, punt);
@@ -36,6 +41,6 @@ export function maakRails(wereld: Klankwereld) {
     const deel = Math.min(1, BIJ_JE_M / Math.max(afstand, 0.1));
     const { x, y, z } = oor.plek;
     rail.plek = { x: x + (punt.x - x) * deel, y: y + OORHOOGTE_M, z: z + (punt.z - z) * deel };
-    return rail.bron;
+    return rail.bronnen;
   });
 }

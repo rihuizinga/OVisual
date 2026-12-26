@@ -1,4 +1,4 @@
-import type { Looplaag } from '../../wereld/typen';
+import type { Ondergrond } from '../typen';
 import {
   band, drukPlat, laagdoor, maakGolf, maakLus, maakToeval, opPiek, opSterkte, sinus, witteRuis, zacht, type Golf, type Toeval,
 } from './dsp';
@@ -40,8 +40,6 @@ export function geroezemoes(rate: number, praters: number, sec = 9): Golf {
   return opSterkte(drukPlat(maakLus(golf, rate, 0.5)), 0.1);
 }
 
-export type Ondergrond = Looplaag;
-
 const LOOPKLANK: Record<Ondergrond, { hak: number; tik: number; tikHz: number; bonk: number; na: number; korrel?: number }> = {
   steen: { hak: 900, tik: 0.5, tikHz: 2100, bonk: 0.7, na: 0.014 },
   tegel: { hak: 1300, tik: 0.7, tikHz: 2700, bonk: 0.5, na: 0.018 },
@@ -51,6 +49,7 @@ const LOOPKLANK: Record<Ondergrond, { hak: number; tik: number; tikHz: number; b
   hout: { hak: 520, tik: 0.5, tikHz: 1300, bonk: 1.5, na: 0.026 },
   gras: { hak: 700, tik: 0.3, tikHz: 2600, bonk: 0.5, na: 0.03, korrel: 0.35 },
   grind: { hak: 1500, tik: 0.7, tikHz: 2900, bonk: 0.4, na: 0.035, korrel: 1.5 },
+  sneeuw: { hak: 420, tik: 0.15, tikHz: 1400, bonk: 0.6, na: 0.05, korrel: 0.7 },
   zand: { hak: 900, tik: 0.25, tikHz: 1800, bonk: 0.45, na: 0.04, korrel: 0.5 },
 };
 

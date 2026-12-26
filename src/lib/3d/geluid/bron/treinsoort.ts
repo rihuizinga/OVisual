@@ -30,11 +30,13 @@ export const AANDRIJVING: Record<Treinfamilie, Aandrijving> = {
   icm: { stijging: 17, boventoon: 2, golf: 'sawtooth', fluit: 400, trap: 0, motor: 0.42, fluiten: 0.22, piep: 0.9, rol: 1.1 },
   virm: { stijging: 20, boventoon: 1.5, golf: 'sawtooth', fluit: 520, trap: 3, motor: 0.4, fluiten: 0.18, piep: 0.8, rol: 1.05 },
   ddz: { stijging: 14, boventoon: 3, golf: 'triangle', fluit: 610, trap: 0, motor: 0.45, fluiten: 0.12, piep: 0.7, rol: 1.1 },
+  goederen: { stijging: 9, boventoon: 2, golf: 'sawtooth', fluit: 300, trap: 5, motor: 0.6, fluiten: 0.08, piep: 1, rol: 1.6 },
   onbekend: { stijging: 24, boventoon: 2, golf: 'triangle', fluit: 0, trap: 0, motor: 0.4, fluiten: 0, piep: 0.4, rol: 1 },
 };
 
 const FAMILIES: [RegExp, Treinfamilie][] = [
   [/sng/i, 'sng'], [/slt/i, 'slt'], [/flirt/i, 'flirt'], [/icng/i, 'icng'], [/icm/i, 'icm'], [/virm|v-?irm/i, 'virm'], [/ddz/i, 'ddz'],
+  [/goederen|cargo/i, 'goederen'],
 ];
 
 /** "SNG III" of "nsr_flirt_3" hoort bij een familie; de rest is onbekend. */

@@ -3,6 +3,8 @@ import type { Doorlopendsoort, Kortsoort } from './soorten/alle';
 
 export type { Kortsoort };
 export type Ruimte = 'buiten' | 'hal' | 'ondergronds' | 'trein';
+/** Waar een voet op neerkomt: de vloer zelf, of wat erop ligt. */
+export type Ondergrond = Looplaag | 'sneeuw';
 export type Kanaal = 'omroepen' | 'omgeving' | 'gesprekken';
 /** Waar een geluid vandaan komt. In de trein klinkt het perron gedempt, onder de grond hoor je geen vogels. */
 export type Zone = 'lucht' | 'station' | 'trein';
@@ -38,13 +40,13 @@ export interface Lusbron {
   wie?: string | number;
   /** Waarop iemand loopt; alleen bij stappen. */
   vloer?: Vloersoort;
-  laag?: Looplaag;
+  laag?: Ondergrond;
   schoen?: Schoen;
   /** Hoe laat het is, in milliseconden; alleen bij een toren. */
   klok?: () => number;
 }
 
-export type Treinfamilie = 'sng' | 'slt' | 'flirt' | 'icng' | 'icm' | 'virm' | 'ddz' | 'onbekend';
+export type Treinfamilie = 'sng' | 'slt' | 'flirt' | 'icng' | 'icm' | 'virm' | 'ddz' | 'goederen' | 'onbekend';
 
 export interface Treinbron {
   familie: Treinfamilie;
@@ -77,6 +79,10 @@ export interface Weerklank {
   wind: number;
   /** 0 is nacht, 1 is overdag. */
   daglicht: number;
+  /** Van 0 tot 1. */
+  hagel?: number;
+  /** Hoeveel sneeuw er ligt, van 0 tot 1; dan klinken stappen buiten dof. */
+  sneeuw?: number;
 }
 
 /** Hoe jij nu beweegt; hieruit komen je voetstappen. */

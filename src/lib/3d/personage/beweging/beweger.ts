@@ -3,6 +3,7 @@ import type { Gereedschap } from '../uiterlijk';
 import { AANTAL_BOTTEN, BOT } from '../vorm/skelet';
 import { reikMetHand, schrijfBotten, zetBotten, zetVoorwerp } from './botten';
 import { BOTMAAT } from './gewrichten';
+import { maakAard, matig } from './aard';
 import { houdFiets, maakRit, volgRit, zetFietsen, zwaaiBeen, type MetFiets } from './fietsen';
 import { maakTraploop, onthoudTreden, volgTraploop, staOpTreden, vloerOnder, zoekTreden, type Trap } from './trap';
 import { staandeel, zetGang } from './gang';
@@ -62,6 +63,7 @@ const richting = (hoek: number) => Math.atan2(Math.sin(hoek), Math.cos(hoek));
 function maakToestand(eigen: number) {
   return {
     eigen,
+    aard: maakAard(eigen),
     tijd: eigen * 60,
     fase: eigen,
     nieuw: true,
@@ -126,7 +128,7 @@ function volg(s: Toestand, h: Personagehouding, sec: number, schaal: number) {
   }
   s.om = Math.min(1, Math.max(0, Math.abs(s.bocht) - 0.5)) * (1 - s.loop) * (1 - s.zit) * (1 - s.vlieg) * (1 - s.rit.rijdt);
   s.blik += ((h.blik ?? 0) - s.blik) * (s.nieuw ? 1 : 1 - Math.exp(-sec * 6));
-  if (loopt) s.fase = volgTraploop(s.traploop, h, s.fase, s.snelheid, s.helling, schaal, sec);
+  if (loopt) s.fase = volgTraploop(s.traploop, h, s.fase, s.snelheid, s.helling, schaal, sec, s.aard);
   else s.fase = (s.fase + s.om * sec * 1.5) % 1;
   s.tijd += sec;
   s.sinds = s.gebaar === h.gebaar ? s.sinds + sec : 0;
@@ -143,11 +145,11 @@ function volg(s: Toestand, h: Personagehouding, sec: number, schaal: number) {
 
 /** Staan, lopen, zitten en vliegen lopen in elkaar over. */
 function zetStand(s: Toestand, h: Personagehouding, drager: Drager) {
-  zetStaan(pose, s.tijd, s.eigen, drager.oud);
+  zetStaan(pose, s.tijd, s.eigen, drager.oud, s.aard);
   staOpTreden(pose, h, drager.schaal);
   if (s.loop > 0) {
     const treden = zoekTreden(s.traploop, h, s.fase, s.snelheid, drager.schaal);
-    zetGang(extra, s.fase, s.snelheid, s.helling, treden);
+    zetGang(extra, s.fase, s.snelheid, s.helling, treden, matig(s.aard, s.traploop.vrij));
     if (treden) onthoudTreden(s.traploop, h, drager.schaal);
     if (drager.oud) extra[POSE.rugBuig]! -= 0.2;
     if (s.loopt) mengPose(pose, extra, zacht(s.loop));

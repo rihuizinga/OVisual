@@ -10,7 +10,9 @@ export const BOTBLAD = {
   mimiek: AANTAL_BOTTEN * 3,
   doen: AANTAL_BOTTEN * 3 + 1,
   blaas: AANTAL_BOTTEN * 3 + 2,
-  breedte: AANTAL_BOTTEN * 3 + 3,
+  vingersL: AANTAL_BOTTEN * 3 + 3,
+  vingersR: AANTAL_BOTTEN * 3 + 4,
+  breedte: AANTAL_BOTTEN * 3 + 5,
 } as const;
 
 if (AANTAL_STOFFEN > BLAD.lijf) throw new Error('Te veel stoffen voor het kleurenblad.');

@@ -4,6 +4,7 @@ import type { Coordinaat } from '@/services/ov/types';
 import { maakProjectie } from '../../spoor/wereld';
 import { doos, maakBouwer, type Bouwer, type Plek3, type Verf } from '../pand/bouwer';
 import { maakVormVan } from '../pand/leesTegel';
+import { pakIn } from '../pand/pakIn';
 import { MATERIAAL, RAAM } from '../pand/typen';
 import type { Toren, Torendeel } from './typen';
 
@@ -75,7 +76,7 @@ export function bouwTorens(torens: readonly Toren[], midden: Coordinaat, materia
     for (const deel of delen) for (const plaats of plaatsen(plek, draai, deel)) bouwDeel(bouwer, plaats, draai, deel);
     if (wieken) bouwWieken(bouwer, plek, draai, wieken);
   }
-  const vorm = new THREE.Mesh(maakVormVan(bouwer.klaar()), materiaal);
+  const vorm = new THREE.Mesh(maakVormVan(pakIn(bouwer.klaar())), materiaal);
   vorm.castShadow = vorm.receiveShadow = true;
   return vorm;
 }

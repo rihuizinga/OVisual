@@ -20,4 +20,12 @@ export const zh: Bijzonder = {
       plint: 'muur', dak: '#8a9195', dakmateriaal: 'zink', herkomst: 'geschat',
     },
   },
+  // Den Haag HS: drie deuren aan het plein, met de breedte uit de BGT, en één opening naar de sporen.
+  // De hoogte en de plek van die laatste zijn geschat.
+  ingangen: [
+    { bag: '0518100000352766', lat: 52.070210, lng: 4.322247, breed: 2.9, hoog: 3.6 },
+    { bag: '0518100000352766', lat: 52.070191, lng: 4.322204, breed: 2.8, hoog: 3.6 },
+    { bag: '0518100000352766', lat: 52.070171, lng: 4.322159, breed: 2.9, hoog: 3.6 },
+    { bag: '0518100000352766', lat: 52.069974, lng: 4.322142, breed: 3.5, hoog: 3.6 },
+  ],
 };

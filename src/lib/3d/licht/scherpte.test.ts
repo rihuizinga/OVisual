@@ -1,35 +1,45 @@
 import { expect, test } from 'vitest';
 import { maakScherpte } from './scherpte';
 
-function speel(begin: number, tempo: number | ((scherpte: number) => number), beelden: number, vlot = false) {
+type Tempo = number | ((scherpte: number, beeld: number) => number);
+
+function speel(begin: number, tempo: Tempo, beelden: number, vlot = true) {
   const meet = maakScherpte(begin);
   const uit: number[] = [];
   let nu = 0;
   for (let i = 1; i <= beelden; i++) {
-    nu += typeof tempo === 'number' ? tempo : tempo(uit.at(-1) ?? begin);
+    nu += typeof tempo === 'number' ? tempo : tempo(uit.at(-1) ?? begin, i);
     const nieuw = meet(nu, vlot);
     if (nieuw !== null) uit.push(nieuw);
   }
   return uit;
 }
 
-test('een snel toestel houdt het scherpste beeld', () => expect(speel(2, 34, 200)).toEqual([]));
+test('een snel toestel houdt het scherpste beeld', () => expect(speel(2, 17, 200)).toEqual([]));
 
-test('een traag toestel krijgt stap voor stap minder pixels, tot een ondergrens', () => {
-  const stappen = speel(2, 80, 200);
+test('een traag toestel krijgt minder pixels, maar nooit zo weinig dat borden wazig worden', () => {
+  const stappen = speel(2, (scherpte) => scherpte ** 2 * 20, 400);
   expect(stappen[0]).toBeCloseTo(1.6);
-  expect(stappen.at(-1)).toBe(1);
+  expect(Math.min(...stappen)).toBe(1.5);
 });
 
-test('tijdens het rennen telt 30 beelden per seconde al als haperen', () => {
-  expect(speel(2, (scherpte) => 5 + scherpte ** 2 * 8, 200, true)).toEqual([1.6]);
-  expect(speel(2, 17, 200, true)).toEqual([]);
+test('maakt minder scherp het niet sneller, dan krijg je de scherpte terug en blijft dat zo', () => {
+  for (const tempo of [33.4, 80]) expect(speel(2, tempo, 600)).toEqual([1.6, 2]);
 });
 
-test('maakt minder scherp het niet sneller, dan krijg je de scherpte terug', () => {
-  const stappen = speel(2, 33.4, 400, true);
-  expect(stappen).toHaveLength(2);
-  expect(stappen.at(-1)).toBeCloseTo(2);
+test('was het alleen druk bij het laden, dan wordt het daarna weer scherp', () => {
+  const stappen = speel(2, (scherpte, beeld) => (beeld < 30 ? scherpte ** 2 * 15 : 16), 200);
+  expect(stappen.length).toBeGreaterThan(1);
+  expect(stappen.at(-1)).toBe(2);
 });
 
-test('stilstaan telt niet als traag', () => expect(speel(2, 2000, 50)).toEqual([]));
+test('het beeld blijft niet heen en weer springen', () => {
+  expect(speel(2, (scherpte) => (scherpte > 1.9 ? 30 : 16), 5000).length).toBeLessThanOrEqual(5);
+});
+
+test('stilstaan telt nooit als traag, ook niet als er elke 60 ms iets beweegt', () => {
+  expect(speel(2, 60, 500, false)).toEqual([]);
+  expect(speel(2, 2000, 50)).toEqual([]);
+});
+
+test('een gewoon scherm wordt niet scherper gemaakt dan het is', () => expect(speel(1, 80, 200)).toEqual([]));

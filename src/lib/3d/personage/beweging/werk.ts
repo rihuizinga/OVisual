@@ -1,4 +1,4 @@
-import type { Gebaar } from '../../wereld/typen';
+import type { Gebaar, Plaats, Stand } from '../../wereld/typen';
 import type { Gereedschap } from '../uiterlijk';
 import { glij, meng } from '../vorm/veld';
 import type { V3 } from '../vorm/veld';
@@ -172,4 +172,13 @@ export function volgPlan(nu: Plan, sec: number, meteen: boolean) {
     else if (nu[h + 3]! < 0.02) for (let k = 0; k < 3; k++) nu[h + k] = wil[h + k]!;
   }
   for (let i = 0; i < PLAN.maat; i++) nu[i]! += (wil[i]! - nu[i]!) * deel;
+}
+
+/** Een plek in de wereld, gezien vanuit het lijf en in de maat van het lijf. */
+export function vanuitLijf(h: Stand, plek: Plaats, schaal: number, uit: Float32Array) {
+  const dx = (plek.x - h.x) / schaal;
+  const dz = (plek.z - h.z) / schaal;
+  uit[0] = Math.cos(h.hoek) * dx + Math.sin(h.hoek) * dz;
+  uit[1] = (plek.y - h.y) / schaal;
+  uit[2] = Math.cos(h.hoek) * dz - Math.sin(h.hoek) * dx;
 }

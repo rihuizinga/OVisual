@@ -5,8 +5,9 @@ import { reikMetHand, schrijfBotten, zetBotten, zetVoorwerp } from './botten';
 import { BOTMAAT } from './gewrichten';
 import { maakAard, matig } from './aard';
 import { houdFiets, maakRit, volgRit, zetFietsen, zwaaiBeen, type MetFiets } from './fietsen';
-import { maakTraploop, onthoudTreden, volgTraploop, staOpTreden, vloerOnder, zoekTreden, type Trap } from './trap';
-import { staandeel, zetGang } from './gang';
+import { dempBekken, maakTraploop, onthoudTreden, volgTraploop, staOpTreden, vloerOnder, zoekTreden, type Trap } from './trap';
+import { maakAnker, volgAnker, volgTempo } from './anker';
+import { naastElkaar, staandeel, zetGang } from './gang';
 import { GEBAREN, seinen, slokdeel } from './gebaren';
 import { zetFluit } from './hand/fluit';
 import { knipper, MIMIEK, spraak } from './mimiek';
@@ -17,14 +18,13 @@ import type { Drager } from './hand/drager';
 import { BEKER, zetSlok } from './hand/drinken';
 import type { Draagwijze } from './hand/vasthouden';
 import { zetVingers, type Vingers } from './hand/vingers';
-import { maakPlan, PLAN, reikt, volgPlan, zonderDoel } from './werk';
+import { maakPlan, PLAN, reikt, volgPlan, vanuitLijf, zonderDoel } from './werk';
 import { buigErheen, zetWerk } from './werken';
 import { adem, maakRuimte, zetStaan, zetVliegen, zetZitten } from './standen';
 
 /** Een gebaar begint en eindigt in een kwart seconde. */
 const OVERGANG = 1 / 0.25;
 const OPEN: Vingers = { knokkels: 0.3, toppen: 0.4, duim: 0 };
-const LOOPT_VANAF = 0.05;
 const NEK_MAX = 0.8;
 
 /** Een houding, met eventueel zitten terwijl iemand praat, belt of koffie drinkt. */
@@ -72,12 +72,16 @@ function maakToestand(eigen: number) {
     y: 0,
     z: 0,
     hoek: 0,
+    /** De snelheid waar pas en houding nu bij horen; loopt vloeiend mee met de echte. */
     snelheid: 0,
+    /** Hoe ver het lijf sinds het vorige beeld vooruitging, in de maat van het lijf. */
+    stap: 0,
     om: 0,
     /** Hoe ver iemand in de houding van het poetsen staat. */
     poetst: 0,
     rit: maakRit(),
     traploop: maakTraploop(),
+    anker: maakAnker(),
     /** Wat iemand draagt, hoe ver de arm al zo staat, en hoe krom de vingers zijn. */
     last: null as Draagwijze | null,
     draagt: 0,
@@ -99,13 +103,18 @@ function volg(s: Toestand, h: Personagehouding, sec: number, schaal: number) {
   const rijdt = s.rit.opFiets;
   const vliegt = !rijdt && h.gebaar === 'vliegen';
   const zit = !vliegt && !rijdt && (h.zit ?? h.gebaar === 'zitten');
-  const loopt = !vliegt && !zit && !rijdt && h.snelheid > LOOPT_VANAF;
+  const loopt = !vliegt && !zit && !rijdt && h.snelheid > 0.05;
+  const begint = !s.nieuw && loopt && s.loop === 0;
   s.loopt = loopt;
   s.loop = schuif(s.loop, loopt ? 1 : 0, loopt || vliegt || zit || rijdt ? 1 : duurt(DUUR.stoppen));
   s.zit = schuif(s.zit, zit ? 1 : 0, duurt(zit ? DUUR.zitten : DUUR.opstaan));
   s.vlieg = schuif(s.vlieg, vliegt ? 1 : 0);
   // Tijdens het uitlopen de laatste echte snelheid, anders klapt de pas in elkaar.
-  if (loopt || vliegt) s.snelheid = h.snelheid / schaal;
+  const echt = h.snelheid / schaal;
+  s.stap = echt * sec;
+  if (loopt || vliegt) s.snelheid = vliegt || begint || s.nieuw ? echt : volgTempo(s.snelheid, echt, sec);
+  // Uit stilstand staat één voet al goed en zwaait de andere er vlak langs.
+  if (begint) s.fase = naastElkaar(echt) + (s.eigen < 0.5 ? 0 : 0.5);
   for (let i = 0; i < s.lagen.length; i++) s.lagen[i] = schuif(s.lagen[i]!, LAGEN[i] === h.gebaar ? 1 : 0);
   const traag = s.nieuw ? 1 : 1 - Math.exp(-sec * 9);
   if (sec > 0 && !s.nieuw) {
@@ -117,8 +126,10 @@ function volg(s: Toestand, h: Personagehouding, sec: number, schaal: number) {
   }
   s.om = Math.min(1, Math.max(0, Math.abs(s.bocht) - 0.5)) * (1 - s.loop) * (1 - s.zit) * (1 - s.vlieg) * (1 - s.rit.rijdt);
   s.blik += ((h.blik ?? 0) - s.blik) * (s.nieuw ? 1 : 1 - Math.exp(-sec * 6));
-  if (loopt) s.fase = volgTraploop(s.traploop, h, s.fase, s.snelheid, s.helling, schaal, sec, s.aard);
-  else s.fase = (s.fase + s.om * sec * 1.5) % 1;
+  if (loopt) {
+    s.fase = volgTraploop(s.traploop, h, s.fase, echt, s.helling, schaal, sec, s.aard, s.snelheid);
+    volgAnker(s.anker, s.fase, s.snelheid, s.traploop.pas, s.stap, s.traploop.trap !== null || begint);
+  } else s.fase = (s.fase + s.om * sec * 1.5) % 1;
   s.tijd += sec;
   s.sinds = s.gebaar === h.gebaar ? s.sinds + sec : 0;
   s.gebaar = h.gebaar;
@@ -137,8 +148,9 @@ function zetStand(s: Toestand, h: Personagehouding, drager: Drager, sec: number)
   zetStaan(pose, s.tijd, s.eigen, drager.oud, s.aard);
   staOpTreden(s.traploop, pose, h, drager.schaal, sec);
   if (s.loop > 0) {
-    const treden = zoekTreden(s.traploop, h, s.fase, s.snelheid, drager.schaal, sec);
-    zetGang(extra, s.fase, s.snelheid, s.helling, treden, matig(s.aard, s.traploop.vrij));
+    const treden = zoekTreden(s.traploop, h, s.fase, s.snelheid, drager.schaal, s.loopt ? s.stap : 0);
+    zetGang(extra, s.fase, s.snelheid, s.helling, treden, matig(s.aard, s.traploop.vrij), s.anker.schuif);
+    dempBekken(s.traploop, extra, sec);
     if (treden) onthoudTreden(s.traploop, h, drager.schaal);
     if (drager.oud) extra[POSE.rugBuig]! -= 0.2;
     if (s.loopt) mengPose(pose, extra, vloeiend(s.loop));
@@ -197,13 +209,8 @@ function zetLagen(s: Toestand, drager: Drager) {
 /** Zoekt uit waar het ding zit, gezien vanuit het lijf, en laat handen en gereedschap erheen gaan. */
 function volgWerk(s: Toestand, h: Personagehouding, sec: number, { schaal, gereedschap = 'geen' }: Drager, meteen: boolean) {
   if (reikt(h.gebaar)) {
-    if (h.reik) {
-      const dx = (h.reik.x - h.x) / schaal;
-      const dz = (h.reik.z - h.z) / schaal;
-      s.doel[0] = Math.cos(h.hoek) * dx + Math.sin(h.hoek) * dz;
-      s.doel[1] = (h.reik.y - h.y) / schaal;
-      s.doel[2] = Math.cos(h.hoek) * dz - Math.sin(h.hoek) * dx;
-    } else s.doel.set(zonderDoel(h.gebaar, gereedschap));
+    if (h.reik) vanuitLijf(h, h.reik, schaal, s.doel);
+    else s.doel.set(zonderDoel(h.gebaar, gereedschap));
   }
   maakPlan(h.gebaar, s.sinds, gereedschap, s.doel);
   volgPlan(s.plan, sec, meteen);

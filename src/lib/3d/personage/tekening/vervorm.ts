@@ -102,6 +102,10 @@ void vervormMens() {
   // Een sjaal ligt over de kraag; een das juist eronder.
   bool slip = soort.w < -3.5;
   if (vStof == ${STOF.sjaal} && (soort.w >= 0.0 || slip)) mensLaag = 8.0;
+  // Haar dat tot op de schouders hangt, ligt over de kraag heen.
+  if (vStof == ${STOF.haar} && position.y < 1.56) mensLaag = 6.0;
+  // Een hoofddoek valt over de kraag, en verdwijnt daaronder in de jas.
+  if (vStof == ${STOF.hoed}) mensLaag += 6.7 * smoothstep(1.44, 1.475, position.y) * smoothstep(1.55, 1.505, position.y);
   // Een draagband ligt ook over de dikke banen van een winterjas.
   if (vStof == ${STOF.tas} && soort.w < -0.5) mensLaag = 7.0;
   int masker = int(blad(${BLAD.overig}, nr).x + 0.5);

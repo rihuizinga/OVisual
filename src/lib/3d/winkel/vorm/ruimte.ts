@@ -1,6 +1,6 @@
 import type { Indeling } from '../indeling/typen';
 import type { Productvel } from '../product/productvel';
-import { AANBIEDINGEN, affiche, hout, tegel } from './bordjes';
+import { AANBIEDINGEN, affiche, hout, planken, tegel } from './bordjes';
 import { kleur, type Bouwer } from './bouwer';
 import type { Werk } from './koeling';
 
@@ -9,6 +9,7 @@ const LAMP = kleur('#fff4e2', 1.5);
 
 export function legVloer(bouw: Bouwer, { vel }: Pick<Werk, 'vel'>, { breed, diep, soort }: Indeling) {
   bouw.zet();
+  const warm = soort === 'koffie' || soort === 'bakker';
   const diepte = soort === 'snacks' ? 0.33 : diep;
   const [nx, nz] = [Math.max(1, Math.round(breed / TEGEL_M)), Math.max(1, Math.round(diepte / TEGEL_M))];
   const [bx, bz] = [breed / nx, diepte / nz];
@@ -16,7 +17,7 @@ export function legVloer(bouw: Bouwer, { vel }: Pick<Werk, 'vel'>, { breed, diep
     for (let j = 0; j < nz; j++) {
       const [x, z] = [-breed / 2 + i * bx, -j * bz];
       const wit = 0.98 + ((i * 7 + j * 13) % 5) * 0.012;
-      const beeld = tegel(vel, (i * 5 + j * 3) % 3);
+      const beeld = warm ? planken(vel, (i * 5 + j * 3) % 2) : tegel(vel, (i * 5 + j * 3) % 3);
       bouw.vlak([[x, 0.004, z], [x + bx, 0.004, z], [x + bx, 0.004, z - bz], [x, 0.004, z - bz]], [wit, wit, wit], beeld);
     }
   }
@@ -65,13 +66,11 @@ export function bouwRuimte({ bouw, gloed, vel }: Werk, { breed, diep, hoog, lijn
 
 /** Drie affiches boven de zijwanden of aan het plafond bij de ingang. */
 export function hangAffiches({ bouw, gloed, vel }: Werk, { breed, hoog, sluis, soort }: Indeling, producten: Productvel) {
-  // In een smalle winkel hangt zo'n affiche alleen maar in de weg.
-  if (soort === 'snacks' || breed < 5) return;
+  // Alleen waar een affiche niets bedekt: in een brede winkel met een hal.
+  if (soort === 'snacks' || breed <= 9 || !sluis) return;
   const bron = producten.vel.kaart.image as CanvasImageSource;
   const [b, h] = [0.56, 0.77];
-  const plekken: [number, number][] = breed > 9 && sluis
-    ? [[-sluis.half - 1.5, -1.9], [sluis.half + 1.6, -2.5]]
-    : [[-breed / 2 + 0.75, -1.2]];
+  const plekken: [number, number][] = [[-sluis.half - 1.5, -1.9], [sluis.half + 1.6, -2.5]];
   plekken.forEach(([x, z], i) => {
     const y = Math.min(hoog - h - 0.12, 2.1);
     const beeld = affiche(vel, i, bron, producten.plek.get(AANBIEDINGEN[i]!.id)!);

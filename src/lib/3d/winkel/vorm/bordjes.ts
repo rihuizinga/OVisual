@@ -68,11 +68,15 @@ export const menubord = (vel: Vel, naam: string, kaart: readonly string[], vlak:
   vel.beeld(`menu ${naam}`, 768, 288, (stift, b, h) => {
     vak(stift, '#1c1d20', 0, 0, b, h);
     schrijf(stift, naam, [24, 14, b * 0.5, h * 0.17], { kleur: meng(vlak, 0.35), dikte: 800, kant: 'left' });
+    // Een korte kaart krijgt grote letters over de hele breedte.
+    const kort = kaart.length <= 6;
+    const [lang, regel] = [kort ? b - 48 : b * 0.43, kort ? (h * 0.7) / kaart.length : h * 0.118];
     kaart.slice(0, 12).forEach((id, i) => {
-      const [x, y] = [24 + Math.floor(i / 6) * (b / 2), h * 0.26 + (i % 6) * h * 0.118];
+      const [x, y] = [24 + Math.floor(i / 6) * (b / 2), h * 0.26 + (i % 6) * regel];
       const { naam: wat, prijs } = product(id);
-      schrijf(stift, metHoofdletter(wat), [x, y, b * 0.32, h * 0.1], { kleur: '#f4efe6', dikte: 600, kant: 'left' });
-      schrijf(stift, euro(prijs).slice(2), [x + b * 0.33, y, b * 0.1, h * 0.1], { kleur: '#f4efe6', dikte: 700, kant: 'right' });
+      const inkt = { kleur: '#f4efe6', dikte: 700 };
+      schrijf(stift, metHoofdletter(wat), [x, y, lang * 0.76, regel * 0.85], { ...inkt, dikte: 600, kant: 'left' });
+      schrijf(stift, euro(prijs).slice(2), [x + lang * 0.78, y, lang * 0.22, regel * 0.85], { ...inkt, kant: 'right' });
     });
   });
 
@@ -87,6 +91,20 @@ export const hout = (vel: Vel, overeind = false): Beeld => vel.beeld(`hout ${ove
     stift.beginPath();
     for (let x = 0; x <= b; x += 16) stift.lineTo(x, y + Math.sin(x * 0.013 + i) * 1.8);
     stift.stroke();
+  }
+});
+
+/** Donkere houten vloer, drie planken per vak. */
+export const planken = (vel: Vel, soort: number): Beeld => vel.beeld(`planken ${soort}`, 192, 192, (stift, b, h) => {
+  for (let i = 0; i < 3; i++) {
+    const y = (i * h) / 3;
+    vak(stift, ['#a07a54', '#94704c', '#a9835c', '#8c6946'][(i + soort * 2) % 4]!, 0, y, b, h / 3);
+    for (let k = 0; k < 14; k++) {
+      const op = y + ((k * 29 + soort * 13 + i * 7) % 62) + 1;
+      vak(stift, k % 3 ? 'rgba(70,40,18,0.12)' : 'rgba(255,225,185,0.1)', 0, op, b, 1 + (k % 2));
+    }
+    vak(stift, 'rgba(40,24,12,0.55)', 0, y, b, 1.5);
+    vak(stift, 'rgba(40,24,12,0.45)', ((i * 2 + soort) % 3) * (b / 3) + 6, y, 1.5, h / 3);
   }
 });
 

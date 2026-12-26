@@ -1,7 +1,7 @@
 import { draaiing } from '../indeling/stelsel';
 import type { Meubel } from '../indeling/typen';
 import { plankenVan } from '../indeling/vakken';
-import { hout, wandbord } from './bordjes';
+import { hout, wandbord, wijsbord } from './bordjes';
 import { kleur } from './bouwer';
 import type { Werk } from './koeling';
 
@@ -69,6 +69,20 @@ export function bouwFruit({ bouw, vel }: Werk, { breed, diep, x, z, hoek }: Meub
       bouw.doos({ op: [(kant * breed) / 2, y - 0.06, midden], maat: [0.02, 0.09, lang], kleur: wit, beeld: rondom });
     }
   }
+}
+
+/** Prullenbak in een houten kastje, met een donkere opening. */
+export function bouwBak({ bouw, vel }: Werk, { breed, diep, hoog, x, z, hoek }: Meubel) {
+  const nerf = hout(vel, true);
+  bouw.zet(x, 0, z, draaiing(hoek));
+  const rondom = { voor: nerf, links: nerf, rechts: nerf };
+  bouw.doos({ op: [0, 0, diep / 2], maat: [breed - 0.03, 0.07, diep - 0.04], kleur: METAAL, zonder: ['onder'] });
+  bouw.doos({ op: [0, 0.07, diep / 2], maat: [breed, hoog - 0.07, diep], kleur: kleur('#ffffff'), beeld: rondom, zonder: ['onder'] });
+  bouw.paneel([-breed / 2 + 0.06, breed / 2 - 0.06], [hoog - 0.3, hoog - 0.12], diep + 0.003, kleur('#141517'));
+  bouw.doos({ op: [0, hoog - 0.12, diep + 0.004], maat: [breed - 0.1, 0.014, 0.012], kleur: kleur('#b9bec2') });
+  bouw.doos({ op: [0, hoog - 0.314, diep + 0.004], maat: [breed - 0.1, 0.014, 0.012], kleur: kleur('#b9bec2') });
+  const bord = wijsbord(vel, 'Afval', '#4a5057');
+  bouw.paneel([-breed / 2 + 0.06, breed / 2 - 0.06], [hoog - 0.46, hoog - 0.36], diep + 0.003, kleur('#ffffff'), bord);
 }
 
 /** Stapel mandjes bij de ingang. */

@@ -3,6 +3,7 @@ import type { Bon } from '@/lib/winkel/kassa';
 import { Winkelstaat, type Klank } from '@/lib/winkel/winkelstaat';
 import type { Plaats } from '../wereld/typen';
 import { maakBedienbaar } from './bediening/bedienbaar';
+import { maakBereidbeeld } from './beweging/bereidbeeld';
 import { maakDeurbeeld } from './beweging/deuren';
 import { maakPoortjes } from './beweging/poortjes';
 import { maakSchermen } from './beweging/schermen';
@@ -90,14 +91,15 @@ function tekenZaak({ indeling, staat, ingang }: Zaak, naam: string, tint: string
   const deuren = maakDeurbeeld(soort === 'snacks' ? 'luik' : 'koel', indeling.deuren, staat.deuren, vast.vel, licht);
   const poortjes = sluis && maakPoortjes(sluis, () => staat.poortOpen(), vast.vel, licht);
   const schermen = maakSchermen({ indeling, staat, tint, naam, wie: IK });
+  const bereid = maakBereidbeeld(indeling, staat.bereiding, (id) => maakLosProduct(id, producten, licht));
   const dichtbij = new THREE.Group().add(deuren.groep);
+  if (bereid) dichtbij.add(bereid.groep);
   if (poortjes) dichtbij.add(poortjes.groep);
   if (schermen) dichtbij.add(schermen.mesh);
   groep.add(vast.groep, schappen.groep, dichtbij);
 
   return {
     groep,
-    losProduct: (id: string) => maakLosProduct(id, producten, licht),
     /** Geeft terug of er iets bewoog. */
     ververs(sec: number, ik: Plaats, mensen: readonly Plaats[], ver: boolean): boolean {
       dichtbij.visible = !ver;
@@ -105,12 +107,13 @@ function tekenZaak({ indeling, staat, ingang }: Zaak, naam: string, tint: string
       if (ver) return anders;
       deuren.ververs();
       schermen?.ververs();
-      return (poortjes?.ververs(sec, ingang() ? [ik, ...mensen] : mensen) ?? false) || anders;
+      const [poort, maakt] = [poortjes?.ververs(sec, ingang() ? [ik, ...mensen] : mensen), bereid?.ververs(sec)];
+      return Boolean(poort || maakt) || anders;
     },
     opruimen() {
       groep.removeFromParent();
       groep.traverse((deel) => {
-        if (!(deel instanceof THREE.Mesh)) return;
+        if (!(deel instanceof THREE.Mesh || deel instanceof THREE.Points)) return;
         const verf = deel.material as THREE.MeshBasicMaterial;
         if (verf.map && verf.map !== producten.vel.kaart) verf.map.dispose();
         verf.dispose();
@@ -138,8 +141,8 @@ export function bouwWinkel(opties: Winkelopties) {
     bedienbaar: maakBedienbaar(indeling, staat, IK),
     /** Voor klanten en personeel: geef dit aan `volgendeWinkelstap` en `volgendePersoneelsstap`. */
     ruimte: { staat, plekken, zelfscan, kaart, vakken: vakken.filter(({ achterBalie }) => !achterBalie) },
-    /** Een los product op ware grootte, om in iemands hand te doen. */
-    losProduct: beeld.losProduct,
+    /** Prullenbakken; `plaatsWinkel` meldt ze aan. */
+    bakken: indeling.meubels.filter(({ soort }) => soort === 'bak'),
     /** `mensen` zijn anderen in de buurt, voor de poortjes. */
     ververs(sec: number, ik: Plaats, mensen: readonly Plaats[] = []) {
       wacht.bijIngang = sluis !== null && Math.hypot(ik.x - sluis.ingang[0], ik.z - sluis.z) < 1.1;

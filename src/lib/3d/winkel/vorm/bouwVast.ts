@@ -7,7 +7,7 @@ import { bouwHekjes, bouwZelfscan } from './kassa';
 import { bouwKoeling, hangPrijzen, type Werk } from './koeling';
 import { bouwRuimte, hangAffiches, legMat, legVloer } from './ruimte';
 import { maakRuiten } from './ruiten';
-import { bouwFruit, bouwMandjes, bouwRek, bouwSchap } from './schap';
+import { bouwBak, bouwFruit, bouwMandjes, bouwRek, bouwSchap } from './schap';
 import { Vel } from './vel';
 import { maakVloerschaduw } from './vloerschaduw';
 import { maakGloed, maakVerf, type Winkellicht } from './verf';
@@ -18,6 +18,7 @@ function bouwMeubel(werk: Werk, meubel: Meubel, { soort, kaart }: Indeling, naam
     case 'schap': return bouwSchap(werk, meubel);
     case 'rek': return bouwRek(werk, meubel);
     case 'fruit': return bouwFruit(werk, meubel);
+    case 'bak': return bouwBak(werk, meubel);
     case 'mandjes': return bouwMandjes(werk, meubel);
     case 'zelfscan': return bouwZelfscan(werk, meubel);
     case 'koffie': return bouwKoffiehoek(werk, meubel);

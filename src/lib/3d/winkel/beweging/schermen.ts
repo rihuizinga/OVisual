@@ -66,6 +66,9 @@ function hoeken(meubel: Meubel, { y, z, breed, hoog, helling }: typeof SCHERM, m
   });
 }
 
+/** Achter een toonbank scant het personeel; daar vraagt het scherm je niets. */
+const BALIEBEELD: Schermbeeld = { titel: 'Welkom', uitleg: 'Zeg het maar', regels: [], totaal: null, knoppen: [] };
+
 function maakVlakken({ meubels, zelfscan }: Indeling) {
   const van = (welke: Meubel['soort']) => meubels.filter(({ soort }) => soort === welke);
   const kassas = zelfscan ? van('zelfscan') : van('toonbank').slice(0, 1);
@@ -109,7 +112,8 @@ export function maakSchermen({ indeling, staat, tint, naam, wie }: Opzet) {
     mesh,
     ververs() {
       staat.kassas.slice(0, aantal).forEach((kassa, i) => {
-        const beeld = schermbeeld(staat, kassa, kijker(kassa));
+        const rust = !indeling.zelfscan && kassa.stand().fase === 'welkom';
+        const beeld = rust ? BALIEBEELD : schermbeeld(staat, kassa, kijker(kassa));
         const nu = JSON.stringify(beeld);
         if (getoond[i] === nu) return;
         getoond[i] = nu;

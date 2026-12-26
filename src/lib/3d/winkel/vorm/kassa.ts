@@ -59,16 +59,18 @@ export function bouwHekjes({ bouw, gloed, vel, tint }: Werk, sluis: Sluis, hoog:
   bouw.doos({ op: [paal, 1.0, sluis.z - 0.03], maat: [0.13, 0.2, 0.09], kleur: DONKER });
   const [ol, or, oz] = [paal + 0.045, paal - 0.045, sluis.z - 0.077];
   gloed.vlak([[ol, 1.05, oz], [or, 1.05, oz], [or, 1.15, oz], [ol, 1.15, oz]], kleur(tint, 1));
-  hangWijzer({ bouw, gloed, vel, tint }, 'Ingang', sluis.ingang[0], sluis.z, hoog, 1);
-  hangWijzer({ bouw, gloed, vel, tint: '#2f8f5b' }, 'Uitgang', ux, sluis.z, hoog, -1);
+  hangWijzer({ bouw, gloed, vel, tint }, ['Ingang', 'Geen uitgang'], sluis.ingang[0], sluis.z, hoog, 1);
+  hangWijzer({ bouw, gloed, vel, tint: '#2f8f5b' }, ['Uitgang', 'Alleen uitgang'], ux, sluis.z, hoog, -1);
 }
 
 /** Verlicht bordje aan twee draden; `kant` 1 is te lezen vanaf de straat, -1 vanuit de winkel. */
-export function hangWijzer({ bouw, gloed, vel, tint }: Werk, tekst: string, x: number, z: number, hoog: number, kant: 1 | -1) {
+export function hangWijzer(werk: Werk, [voor, achter]: [string, string], x: number, z: number, hoog: number, kant: 1 | -1) {
+  const { bouw, gloed, vel, tint } = werk;
   const [b, h, y] = [0.72, 0.18, Math.min(hoog - 0.35, 2.32)];
   for (const een of [bouw, gloed]) een.zet(x, 0, z, kant > 0 ? 0 : Math.PI);
-  gloed.paneel([-b / 2, b / 2], [y, y + h], 0.022, kleur('#ffffff', 0.9), wijsbord(vel, tekst, tint));
-  gloed.vlak([[b / 2, y, -0.022], [-b / 2, y, -0.022], [-b / 2, y + h, -0.022], [b / 2, y + h, -0.022]], kleur(tint, 0.8));
+  gloed.paneel([-b / 2, b / 2], [y, y + h], 0.022, kleur('#ffffff', 0.9), wijsbord(vel, voor, tint));
+  gloed.zet(x, 0, z, kant > 0 ? Math.PI : 0);
+  gloed.paneel([-b / 2, b / 2], [y, y + h], 0.022, kleur('#ffffff', 0.8), wijsbord(vel, achter, tint));
   bouw.doos({ op: [0, y - 0.01, 0], maat: [b + 0.02, h + 0.02, 0.04], kleur: DONKER });
   for (const dx of [-b * 0.4, b * 0.4]) {
     bouw.doos({ op: [dx, y + h, 0], maat: [0.006, hoog - y - h, 0.006], kleur: DONKER, zonder: ['onder', 'boven'] });

@@ -149,7 +149,7 @@ export function maakSchappen(vakken: readonly Vakplek[], voorraad: Voorraad, vel
   };
 }
 
-/** Eén los product op ware grootte, om in iemands hand te doen. `deel` is wat er nog over is. */
+/** Eén los product op ware grootte in het licht van de winkel, voor op de toonbank. */
 export function maakLosProduct(id: string, vel: Productvel, licht: Winkellicht): THREE.Mesh {
   const { vorm, maat } = product(id);
   const vormpje = maakProductvorm(vorm);

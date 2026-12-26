@@ -10,6 +10,11 @@ import type { Werk } from './koeling';
 
 const [DONKER, STAAL, STEEN, WIT] = [kleur('#24272b'), kleur('#b4babe'), kleur('#e8e5df'), kleur('#ffffff')];
 
+/** Waar het koffieapparaat staat: op zijn eigen kastje, of op de toonbank naast het dienblad. */
+export const machinePlek = (meubel: Meubel) => (meubel.soort === 'koffie'
+  ? { rechts: -meubel.breed / 2 + 0.44, y: 0.915, voor: meubel.diep / 2 + 0.06 }
+  : { rechts: ophaalRechts(meubel) - 0.62, y: meubel.hoog, voor: meubel.diep / 2 });
+
 /** Espressomachine van staal met zetgroepen; onder de linker groep komt je beker te staan. */
 export function bouwMachine({ bouw, gloed, tint }: Werk, x: number, y: number, z: number) {
   bouw.doos({ op: [x, y, z - 0.08], maat: [0.72, 0.08, 0.46], kleur: DONKER, zonder: ['onder'] });
@@ -25,14 +30,16 @@ export function bouwMachine({ bouw, gloed, tint }: Werk, x: number, y: number, z
 }
 
 /** Koffieautomaat waar je zelf een beker tapt. */
-export function bouwKoffiehoek({ bouw, gloed, vel, tint }: Werk, { breed, diep, x, z, hoek }: Meubel) {
+export function bouwKoffiehoek({ bouw, gloed, vel, tint }: Werk, meubel: Meubel) {
+  const { breed, diep, x, z, hoek } = meubel;
+  const machine = machinePlek(meubel);
   const nerf = hout(vel);
   for (const een of [bouw, gloed]) een.zet(x, 0, z, draaiing(hoek));
   const hal = { voor: nerf, links: nerf, rechts: nerf };
   bouw.doos({ op: [0, 0, diep / 2], maat: [breed, 0.88, diep], kleur: WIT, beeld: hal, zonder: ['onder'] });
   bouw.doos({ op: [0, 0.88, diep / 2 + 0.01], maat: [breed + 0.02, 0.035, diep + 0.02], kleur: STEEN });
   bouw.doos({ op: [0, 0.915, 0.02], maat: [breed, 1.2, 0.04], kleur: kleur(tint, 0.55) });
-  bouwMachine({ bouw, gloed, vel, tint }, -breed / 2 + 0.44, 0.915, diep / 2 + 0.06);
+  bouwMachine({ bouw, gloed, vel, tint }, machine.rechts, machine.y, machine.voor);
   // Stapels bekers en deksels.
   for (let i = 0; i < 2; i++) {
     const stapel = new THREE.CylinderGeometry(0.043, 0.036, 0.34, 10).translate(breed / 2 - 0.16 + i * 0.1, 1.085, 0.2);
@@ -73,7 +80,8 @@ export function bouwToonbank(werk: Werk, meubel: Meubel, metMachine: boolean) {
   const [pl, pr, py, pv, pa] = [kx + 0.21, kx + 0.27, hoog + 0.052, diep - 0.11, diep - 0.17];
   gloed.vlak([[pl, py, pv], [pr, py, pv], [pr, py, pa], [pl, py, pa]], kleur('#8fd6b4', 0.9));
   if (metMachine && breed > 1.9) {
-    bouwMachine(werk, ophaalRechts(meubel) - 0.62, hoog, diep / 2);
+    const machine = machinePlek(meubel);
+    bouwMachine(werk, machine.rechts, machine.y, machine.voor);
     // Dienblad waar je bestelling klaar komt te staan.
     bouw.doos({ op: [ophaalRechts(meubel), hoog + 0.005, diep / 2 + 0.08], maat: [0.42, 0.014, 0.32], kleur: kleur('#8a6a4a') });
   }
@@ -112,7 +120,7 @@ export function bouwAchterwand({ bouw, gloed, vel, tint }: Werk, meubel: Meubel,
     gloed.doos({ op: [0, y + 0.3, 0.06], maat: [breed - 0.1, 0.012, 0.02], kleur: kleur('#ffe2ae', 1.1), zonder: ['achter'] });
   }
   if (kaart.length === 0) return;
-  const b = Math.min(breed - 0.1, 2.9);
+  const b = Math.min(breed - 0.1, 2.2);
   const h = b * 0.375;
   const y = inhoud ? hoog + 0.02 : 1.35;
   if (inhoud) return;
@@ -143,11 +151,12 @@ export function bouwLuikwand({ bouw, gloed, tint, vel }: Werk, meubel: Meubel, n
   const aantal = Math.floor(breed / vak + 0.01);
   const [links, onder, boven] = [(-aantal * vak) / 2, hoogtes[0]! - 0.05, hoogtes.at(-1)! + 0.27];
   bouw.doos({ op: [0, 0, diep / 2], maat: [breed, onder, diep], kleur: STAAL, zonder: ['onder'] });
+  bouw.paneel([-breed / 2 + 0.06, breed / 2 - 0.06], [0.12, onder - 0.12], diep + 0.006, kleur(tint, 0.6));
   bouw.doos({ op: [0, onder - 0.02, diep + 0.05], maat: [breed, 0.025, 0.14], kleur: STAAL });
   bouw.doos({ op: [0, boven, diep / 2], maat: [breed, hoog - boven, diep], kleur: DONKER, zonder: ['onder'] });
   gloed.paneel([-breed / 2, breed / 2], [boven + 0.02, hoog], diep + 0.006, kleur(tint, 0.9));
-  const b = Math.min(breed * 0.8, 2.4);
-  const h = Math.min(b * 0.375, hoog - boven - 0.06);
+  const h = Math.min(0.9, hoog - boven - 0.06);
+  const b = Math.min(breed * 0.9, h / 0.375);
   const menu = menubord(vel, naam, ['kroket', 'frikandel', 'kaassouffle', 'hamburger'], tint);
   gloed.paneel([-b / 2, b / 2], [boven + 0.04, boven + 0.04 + h], diep + 0.012, kleur('#ffffff', 0.95), menu);
   bouw.doos({ op: [0, onder, diep - 0.32], maat: [breed, boven - onder, 0.02], kleur: kleur('#ffdf9e', 1.15) });

@@ -36,6 +36,8 @@ export interface Winkelstap {
   gebaar: Gebaar;
   duur: number;
   doe?: () => void;
+  /** Kan de stap onderweg vervallen, zoals bij een kassa die intussen van een ander is? Vraag dan een nieuwe. */
+  geldig?: () => boolean;
   /** Laatste stap: daarna is deze persoon weer van de wereld. */
   klaar?: true;
 }

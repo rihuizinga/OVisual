@@ -14,7 +14,7 @@ export interface Winkelmaat {
 
 export type Meubelsoort =
   | 'koeling' | 'schap' | 'fruit' | 'rek' | 'zelfscan' | 'koffie' | 'toonbank' | 'vitrine' | 'achterwand'
-  | 'mandjes' | 'tassen' | 'tafel' | 'luikwand' | 'hek';
+  | 'mandjes' | 'tassen' | 'tafel' | 'luikwand' | 'bak';
 
 export interface Meubel {
   id: string;

@@ -8,6 +8,8 @@ const LAGE_KASSA = { diep: 0.5, hoog: 1.5 };
 const GONDEL = { diep: 0.36, hoog: 1.35 };
 const ZELFSCAN_M = 0.92;
 const HOEK_M = 0.06;
+const BAK = { diep: 0.36, hoog: 1.05 };
+const BAK_M = 0.42;
 export const SLUIS_DIEP = 1.3;
 
 interface Opstelling {
@@ -100,11 +102,16 @@ function supermarkt(maat: Winkelmaat): Opstelling {
     for (let i = 0; i < aantal; i++) zetter.voor('zelfscan', half + 0.15 + i * ZELFSCAN_M, half + 0.09 + (i + 1) * ZELFSCAN_M, LAGE_KASSA);
   } else {
     const aantal = diep > 5 ? 2 : 1;
-    const begin = past && naast < 0.9 ? SLUIS_DIEP + 0.1 : 0.4;
+    // Naast de poortjes alleen als er achter de voorste klant nog iemand langs kan.
+    const begin = past && naast < 1.7 ? SLUIS_DIEP + 0.1 : 0.4;
     for (let i = 0; i < aantal; i++) {
       zetter.opzij(1, 'zelfscan', begin + i * ZELFSCAN_M, begin + (i + 1) * ZELFSCAN_M - 0.06, LAGE_KASSA);
     }
     rechtsVrij = begin + aantal * ZELFSCAN_M + 0.1;
+  }
+  if (achter - rechtsVrij > 1.4) {
+    zetter.opzij(1, 'bak', rechtsVrij, rechtsVrij + BAK_M, BAK);
+    rechtsVrij += BAK_M + 0.06;
   }
   const rek = achter - rechtsVrij > 2 ? 1.2 : 0;
   if (achter - rechtsVrij > 0.8) zetter.opzij(1, 'schap', rechtsVrij + rek, achter, SCHAP, ['snack']);
@@ -137,6 +144,7 @@ function buurtwinkel(maat: Winkelmaat, { wand, midden, deuren }: Assortiment): O
   koelwand(zetter, maat, Math.min(deuren, Math.floor((breed - 1.6) / DEUR_M)), ['drinken']);
   const achter = diep - KOELING.diep - 0.35;
   zetter.opzij(-1, maat.soort === 'kiosk' ? 'rek' : 'schap', 0.5, achter, SCHAP, wand);
+  zetter.opzij(-1, 'bak', 0.05, 0.05 + BAK_M, BAK);
   const lang = Math.min(3, diep - 2.6);
   const toonbank = { x: breed / 2 - 1.45, z: -(0.75 + lang / 2), hoek: NAAR_LINKS, breed: lang, diep: 0.6, hoog: 1 };
   zetter.zet('toonbank', toonbank, ['snack']);
@@ -158,6 +166,7 @@ function bediening(maat: Winkelmaat): Opstelling {
   zetter.achter('achterwand', -balie / 2, balie / 2, { diep: 0.36, hoog: 2.2 }, soort === 'bakker' ? ['brood'] : undefined);
   const deuren = Math.min(2, Math.floor((diep - 2.6) / DEUR_M));
   if (deuren > 0) zetter.opzij(-1, 'koeling', diep - 2 - deuren * DEUR_M, diep - 2, KOELING, ['drinken']);
+  zetter.opzij(1, 'bak', 0.1, 0.1 + BAK_M, BAK);
   const tafels = Math.floor((diep - 3.4) / 1.5);
   for (let rij = 0; rij < tafels; rij++) {
     for (let x = -half + 1; x <= half - 0.9; x += 1.9) {

@@ -144,7 +144,7 @@ const KLEUR_EIND = /* glsl */ `
     float wolk = smoothstep(0.0, 0.35, vDamp - 0.25 * sin(vGlas.x * 9.0 + 2.0) * sin(vGlas.y * 5.0) - 0.3 * (1.0 - vDamp));
     float mist = wolk * vDamp * (0.34 + 0.05 * sin(vGlas.x * 31.0) * sin(vGlas.y * 17.0));
     outgoingLight = mix(vec3(0.62, 0.75, 0.82) * (0.35 + 0.5 * kaal), vec3(0.86, 0.92, 0.95), mist) + weerschijn(vPlek, n, 0.12) * 0.7;
-    diffuseColor.a = clamp(0.05 + kaal * 0.32 + mist + weerschijn(vPlek, n, 0.12) * 0.35, 0.0, 0.9);
+    diffuseColor.a = clamp(0.04 + kaal * (0.12 + 0.2 * vDamp) + mist + weerschijn(vPlek, n, 0.12) * 0.25, 0.0, 0.9);
   #else
     outgoingLight *= lamplicht(vPlek, n);
     outgoingLight += vec3(1.0, 0.97, 0.92) * weerschijn(vPlek, n, 0.5) * glans;

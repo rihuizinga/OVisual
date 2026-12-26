@@ -6,20 +6,43 @@ import type { Meubel, Sluis, Vakplek, Winkelmaat } from './typen';
 
 const STAP_M = 0.1;
 const RUIM_M = 0.34;
+/** Iets ruimer dan iemand breed is, zodat je de plek ook echt haalt. */
+const VRIJ_M = 0.38;
 const [IN_DE_RIJ_M, VAN_SCHAP_M] = [0.68, 0.5];
 const MEEST_IN_DE_RIJ = 6;
+/** De rij houdt de deur vrij voor wie erin of eruit wil. */
+const VAN_DEUR_M = 1.6;
 
 const ver = ([ax, az]: Punt, [bx, bz]: Punt) => Math.hypot(ax - bx, az - bz);
 const punt = ({ x, z }: Stand): Punt => [x, z];
 const stand = ([x, z]: Punt, hoek: number): Stand => ({ x, y: 0, z, hoek });
 const naar = ([ax, az]: Punt, [bx, bz]: Punt) => Math.atan2(bx - ax, -(bz - az));
 
-/** Afstand tot een blokje dat recht staat; alles in een winkel staat recht. */
-function totHindernis({ vlak }: Hindernis, [x, z]: Punt): number {
+/** Van een blokje dat recht staat naar jou toe; alles in een winkel staat recht. */
+function vanHindernis({ vlak }: Hindernis, [x, z]: Punt): Punt {
   const [xs, zs] = [vlak.map(([a]) => a), vlak.map(([, b]) => b)];
-  const dx = Math.max(Math.min(...xs) - x, 0, x - Math.max(...xs));
-  const dz = Math.max(Math.min(...zs) - z, 0, z - Math.max(...zs));
-  return Math.hypot(dx, dz);
+  const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+  return [x - Math.max(x0, Math.min(x1, x)), z - Math.max(z0, Math.min(z1, z))];
+}
+
+const totHindernis = (hindernis: Hindernis, plek: Punt) => Math.hypot(...vanHindernis(hindernis, plek));
+
+/** Schuift een staplek net zover op dat je er echt past, bijvoorbeeld in een hoek tussen twee schappen. */
+export function maakVrij({ breed, diep }: Winkelmaat, hindernissen: readonly Hindernis[]) {
+  const rand = breed / 2 - VRIJ_M;
+  return (sta: Stand): Stand => {
+    let [x, z] = punt(sta);
+    for (let keer = 0; keer < 6; keer++) {
+      for (const hindernis of hindernissen) {
+        const [dx, dz] = vanHindernis(hindernis, [x, z]);
+        const lengte = Math.hypot(dx, dz);
+        if (lengte < 0.01 || lengte >= VRIJ_M) continue;
+        [x, z] = [x + dx * (VRIJ_M / lengte - 1), z + dz * (VRIJ_M / lengte - 1)];
+      }
+      [x, z] = [Math.max(-rand, Math.min(rand, x)), Math.max(-diep + VRIJ_M, z)];
+    }
+    return { ...sta, x, z };
+  };
 }
 
 interface Opzet {
@@ -102,7 +125,8 @@ export function zoekPlekken(opzet: Opzet): Winkelplekken & { zelfscan: boolean }
   const [dx, dz] = [-Math.sin(eerste.hoek), Math.cos(eerste.hoek)];
   const begin: Punt = [eerste.x + dx * 1.05, eerste.z + dz * 1.05];
   // In een piepklein winkeltje sta je onvermijdelijk voor een schap te wachten.
-  const rij = maakRij(rustig.length > 0 ? rustig : vrij, begin, punt(eerste));
+  const ruim = rustig.filter(([, z]) => sluis || z <= -VAN_DEUR_M);
+  const rij = maakRij([ruim, rustig].find((lijst) => lijst.length > 0) ?? vrij, begin, punt(eerste));
   const naastRij = (lijst: readonly Punt[]) => lijst.filter((p) => rij.every((een) => ver(een, p) >= 0.6));
   const buitenRij = naastRij(rustig).length > 0 ? naastRij(rustig) : naastRij(vrij);
   const kies = (bij: Punt, aantal: number) => {

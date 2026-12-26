@@ -1,7 +1,18 @@
 import type { Punt } from '../spoor/spoorpad';
 import type { Bedienbaar, Hindernis, Plaats, Stand, Vloer, Werelddeel, Zitplek } from '../wereld/typen';
 import type { Winkelplekken } from '@/lib/winkel/mensen/stap';
-import type { Winkel } from './bouwWinkel';
+import type { Afval } from '../wereld/afval/afval';
+import { bakDing } from './bediening/bak';
+import { IK, type Winkel } from './bouwWinkel';
+import { inWinkel, staVoor } from './indeling/stelsel';
+
+const IN_DE_BAK = 24;
+
+interface Afvalregels {
+  afval: Afval;
+  /** Nadat jij iets hebt weggegooid. */
+  naWeggooien?: () => void;
+}
 
 /** Van de maten van een winkel naar de wereld en terug. `hoek` is de kant die je op kijkt als je naar binnen loopt. */
 export function maakPlaatser({ x, y, z, hoek }: Stand) {
@@ -28,7 +39,7 @@ export function maakPlaatser({ x, y, z, hoek }: Stand) {
 }
 
 /** Zet een winkel in de wereld: `plek` is het midden van de open voorkant op de vloer. `naam` maakt de id's uniek. */
-export function plaatsWinkel(winkel: Winkel, plek: Stand, naam: string) {
+export function plaatsWinkel(winkel: Winkel, plek: Stand, naam: string, regels?: Afvalregels) {
   const op = maakPlaatser(plek);
   const { groep, plekken } = winkel;
   groep.position.set(plek.x, plek.y, plek.z);
@@ -41,8 +52,18 @@ export function plaatsWinkel(winkel: Winkel, plek: Stand, naam: string) {
     kassa: plekken.kassa.map(op.stand), rij: plekken.rij.map(op.stand), personeel: plekken.personeel.map(op.stand),
     wacht: plekken.wacht.map(op.stand),
   };
+  const bakken = winkel.bakken.map((meubel) => {
+    const [x, z] = inWinkel(meubel, 0, meubel.diep / 2);
+    const bak = { id: id(meubel.id), plek: op.plaats({ x, y: 0, z }), ruimte: IN_DE_BAK };
+    return { bak, sta: op.stand(staVoor(meubel, 0, meubel.diep + 0.45)) };
+  });
+  const afmelden = regels ? bakken.map(({ bak }) => regels.afval.zetBak(bak)) : [];
+  const dingen = winkel.bedienbaar.map((ding): Bedienbaar => ({
+    ...ding, id: id(ding.id), plek: () => op.plaats(ding.plek()), ...(ding.sta && { sta: () => op.stand(ding.sta!()) }),
+  }));
   return {
     ...winkel,
+    bakken: bakken.map(({ bak }) => bak),
     vloeren: winkel.vloeren.map((vloer) => ({ ...op.vloer(vloer), id: id(vloer.id) })),
     hindernissen: winkel.hindernissen.map(op.hindernis),
     zitplekken: winkel.zitplekken.map((zit): Zitplek => ({ ...op.stand(zit), id: id(zit.id) })),
@@ -50,10 +71,12 @@ export function plaatsWinkel(winkel: Winkel, plek: Stand, naam: string) {
     ruimte: {
       ...winkel.ruimte, plekken: inWereld, vakken: winkel.ruimte.vakken.map((vak) => ({ ...vak, sta: op.stand(vak.sta) })),
     },
-    bedienbaar: winkel.bedienbaar.map((ding): Bedienbaar => ({
-      ...ding, id: id(ding.id), plek: () => op.plaats(ding.plek()), ...(ding.sta && { sta: () => op.stand(ding.sta!()) }),
-    })),
+    bedienbaar: [...dingen, ...(regels ? bakken.map(({ bak, sta }) => bakDing(bak, sta, regels.afval, IK, regels.naWeggooien)) : [])],
     ververs: (sec: number, ik: Plaats, mensen: readonly Plaats[] = []) =>
       winkel.ververs(sec, op.naarBinnen(ik), mensen.map(op.naarBinnen)),
+    opruimen() {
+      afmelden.forEach((af) => af());
+      winkel.opruimen();
+    },
   } satisfies Werelddeel & Record<string, unknown>;
 }

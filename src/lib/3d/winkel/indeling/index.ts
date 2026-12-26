@@ -1,7 +1,7 @@
 import { uitSchap } from '@/lib/winkel/producten';
 import type { Zitplek } from '../../wereld/typen';
 import { zetMeubels } from './meubels';
-import { zoekPlekken } from './plekken';
+import { maakVrij, zoekPlekken } from './plekken';
 import { inWinkel } from './stelsel';
 import type { Indeling, Meubel, Winkelmaat } from './typen';
 import { hangDeuren, maakVoorraadlijst, vulMeubel } from './vakken';
@@ -34,8 +34,10 @@ export function maakIndeling(
   const { meubels, sluis } = zetMeubels(maat);
   const kies = maakVoorraadlijst(toeval);
   const gevuld = meubels.map((meubel) => hangDeuren(meubel, vulMeubel(meubel, kies)));
-  const [vakken, deuren] = [gevuld.flatMap((een) => een.vakken), gevuld.flatMap((een) => een.deuren)];
   const hindernissen = maakHindernissen({ meubels, sluis });
+  const vrij = maakVrij(maat, hindernissen);
+  const vakken = gevuld.flatMap((een) => een.vakken).map((vak) => (vak.achterBalie ? vak : { ...vak, sta: vrij(vak.sta) }));
+  const deuren = gevuld.flatMap((een) => een.deuren).map((deur) => ({ ...deur, sta: vrij(deur.sta) }));
   const { zelfscan, ...plekken } = zoekPlekken({ maat, meubels, sluis, vakken, hindernissen });
   const { soort } = maat;
   const kaart = soort === 'koffie' ? uitSchap('heet', 'brood') : soort === 'bakker' ? uitSchap('brood', 'heet') : [];

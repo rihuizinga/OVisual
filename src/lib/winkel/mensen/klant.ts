@@ -111,6 +111,7 @@ function afrekenen(klant: Klant, winkel: Winkelruimte): Winkelstap {
   const doel = plekken.kassa[klant.kassa] ?? null;
   const druk = (knop: string) => () => void drukOp(staat, kassa, klant.id, knop);
   const { fase, wie } = kassa.stand();
+  const geldig = () => kassa.stand().wie === klant.id;
   if (wie !== klant.id) {
     // Te lang getreuzeld of weggestuurd: opnieuw aansluiten.
     klant.fase = 'rij';
@@ -123,7 +124,7 @@ function afrekenen(klant: Klant, winkel: Winkelruimte): Winkelstap {
   if (fase === 'betalen') return { naam: 'betalen', doel, gebaar: 'telefoon', duur: BETAALTIJD_SEC / 2 };
   if (!zelfscan && fase === 'welkom') {
     return {
-      naam: 'bestellen', doel, gebaar: 'praten', duur: tussen(klant, 2, 4.5),
+      naam: 'bestellen', doel, geldig, gebaar: 'praten', duur: tussen(klant, 2, 4.5),
       doe() {
         if (staat.dingen(klant.id).length === 0 && kaart.length > 0) staat.neemAan(klant.id, kies(kaart, klant.toeval)!, BALIE);
         if (!rekenAfBijPersoneel(staat, kassa, klant.id)) klant.fase = 'uit';
@@ -132,7 +133,7 @@ function afrekenen(klant: Klant, winkel: Winkelruimte): Winkelstap {
   }
   switch (fase) {
     case 'welkom':
-      return { naam: 'beginnen', doel, gebaar: 'drukken', duur: 1, doe: druk('begin') };
+      return { naam: 'beginnen', doel, gebaar: 'drukken', duur: 1, doe: druk('begin'), geldig };
     case 'scannen':
       return nogTeScannen(staat, kassa, klant.id).length > 0
         ? { naam: 'scannen', doel, gebaar: 'pakken', duur: tussen(klant, 1.2, 2.6), doe: druk('scan') }

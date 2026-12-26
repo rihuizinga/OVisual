@@ -17,6 +17,7 @@ export interface Zitvak {
   plafond: number;
   ramen: Raam[];
   klasse: (langs: number) => Klasse;
+  /** Bagagerek boven de ramen, en klapstoelen tegen de blinde stukken wand; niet op de dekken van een dubbeldekker. */
   bagage: boolean;
 }
 
@@ -69,7 +70,9 @@ function vulBank(uit: Treinplan, omtrek: Omtrek, vak: Zitvak, bank: Bank, nummer
     const breed = soort.intercity ? 0.72 : 0.3;
     const midden = (a.langs + b.langs) / 2;
     const wand = omtrek.breedte(midden, vak.vloer + 0.7) - 0.01;
-    uit.tafels.push({ langs: midden, opzij: kant * (wand - breed / 2), hoogte: vak.vloer + 0.7, maat: [soort.intercity ? 0.46 : 0.26, breed, 0.03] });
+    uit.tafels.push({
+      langs: midden, opzij: kant * (wand - breed / 2), hoogte: vak.vloer + 0.7, maat: [soort.intercity ? 0.46 : 0.26, breed, 0.03],
+    });
   }
 }
 
@@ -86,6 +89,7 @@ export function klapstoelen(omtrek: Omtrek, van: number, tot: number, hoogte: nu
 export function vulVak(uit: Treinplan, omtrek: Omtrek, vak: Zitvak, soort: Treinsoort) {
   const banken = bankenBij(vak.ramen, vak.van, vak.tot);
   banken.forEach((bank, i) => vulBank(uit, omtrek, vak, bank, i, soort));
+  if (!vak.bagage) return;
   let begin = vak.van;
   for (const { van, tot } of [...banken, { van: vak.tot, tot: vak.tot }]) {
     if (van - begin > 0.7) {
@@ -96,7 +100,7 @@ export function vulVak(uit: Treinplan, omtrek: Omtrek, vak: Zitvak, soort: Trein
     }
     begin = Math.max(begin, tot);
   }
-  if (!vak.bagage) return;
   const [eerste, laatste] = [banken[0], banken.at(-1)];
-  if (eerste && laatste) for (const kant of [-1, 1] as const) uit.rekken.push({ van: eerste.van, tot: laatste.tot, kant, hoogte: vak.vloer + 1.88 });
+  if (!eerste || !laatste) return;
+  for (const kant of [-1, 1] as const) uit.rekken.push({ van: eerste.van, tot: laatste.tot, kant, hoogte: vak.vloer + 1.88 });
 }

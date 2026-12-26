@@ -79,7 +79,8 @@ function gelijkvloers(opzet: Opzet, uit: Treinplan, omtrek: Omtrek, [van, tot]: 
     .map(([a, b]) => ({ van: Math.max(van, a / PIXELS_PER_METER), tot: Math.min(tot, b / PIXELS_PER_METER) }))
     .find((plek) => plek.tot - plek.van > 0.8);
   if (wc) uit.toiletten.push({ ...wc, kant: 1, vloer: instap, boven: plafond });
-  const ramen = uit.ramen.filter((raam) => raam.van > van - 0.05 && raam.tot < tot + 0.05 && !(wc && raam.van < wc.tot && raam.tot > wc.van));
+  const ramen = uit.ramen.filter((raam) =>
+    raam.van > van - 0.05 && raam.tot < tot + 0.05 && !(wc && raam.van < wc.tot && raam.tot > wc.van));
   const klasse = klasseVan(beeld);
   vulVak(uit, omtrek, { van: van + 0.06, tot: tot - 0.06, vloer: instap, plafond, ramen, bagage: true, klasse }, soort);
 }

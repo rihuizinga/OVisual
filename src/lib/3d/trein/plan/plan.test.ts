@@ -48,7 +48,7 @@ describe.each(PROEFTREINEN)('%s', (beeld) => {
         const opLoop = stoel.langs + diep > vloer.van && stoel.langs - diep < vloer.tot
           && stoel.opzij + half > vloer.links + 0.005 && stoel.opzij - half < vloer.rechts - 0.005;
         const verschil = Math.abs(vloerhoogte(vloer, stoel.langs) - stoel.hoogte);
-        if (opLoop && verschil < 1.8) throw new Error(`stoel op ${stoel.langs.toFixed(1)}/${stoel.opzij.toFixed(2)} staat op ${vloer.soort}`);
+        if (opLoop && verschil < 1.8) throw new Error(`stoel op ${stoel.langs.toFixed(1)} staat op ${vloer.soort}`);
       }
       const buiten = Math.abs(stoel.opzij) + half;
       expect(buiten).toBeLessThanOrEqual(omtrek.breedte(stoel.langs, stoel.hoogte + 1.2) + 0.001);

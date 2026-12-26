@@ -55,7 +55,8 @@ export function vindRuiten({ width, height, data }: Pixels): Rechthoek[] {
     const { aantal, ...vlek } = vulVlek(glas, width, i);
     const [breed, hoog] = [vlek.x1 - vlek.x0, vlek.y1 - vlek.y0];
     if (breed < 5 || hoog < 3 || aantal < 0.7 * breed * hoog) continue;
-    const boven = vlekken.find(({ x0, x1, y1 }) => Math.abs(x0 - vlek.x0) < 3 && Math.abs(x1 - vlek.x1) < 3 && vlek.y0 - y1 >= 0 && vlek.y0 - y1 < 5);
+    const boven = vlekken.find(({ x0, x1, y1 }) =>
+      Math.abs(x0 - vlek.x0) < 3 && Math.abs(x1 - vlek.x1) < 3 && vlek.y0 - y1 >= 0 && vlek.y0 - y1 < 5);
     if (boven) boven.y1 = vlek.y1;
     else vlekken.push(vlek);
   }

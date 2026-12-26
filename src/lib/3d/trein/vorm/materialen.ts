@@ -45,6 +45,26 @@ const BEGIN = `void main() {
   #endif
   vec4 opSpoor = plekOpSpoor(recht.x);`;
 
+/** Leest een kleine tekening zonder vaagheid: elk vlakje egaal, met een zachte rand van een half vlakje. */
+const SCHERP = `
+  vec4 scherp(sampler2D beeld, vec2 plek) {
+    vec2 maat = vec2(textureSize(beeld, 0));
+    vec2 p = plek * maat - 0.5;
+    vec2 hoek = floor(p);
+    vec2 deel = smoothstep(0.25, 0.75, p - hoek);
+    return textureGrad(beeld, (hoek + deel + 0.5) / maat, dFdx(plek), dFdy(plek));
+  }`;
+
+/**
+ * Vlakken die je precies van opzij ziet, zoals een plafond op ooghoogte, prikten bij de rand als stipjes door de wand:
+ * de diepte werd buiten het vlak berekend. `centroid` houdt dat meetpunt erbinnen.
+ */
+const DIEPTE = `
+  #ifdef USE_LOGARITHMIC_DEPTH_BUFFER
+    centroid varying float vFragDepth;
+    varying float vIsPerspective;
+  #endif`;
+
 export interface Buiging {
   bocht: Spoorbocht;
   /** Hoe ver de deuren rechts en links open zijn. */
@@ -61,19 +81,30 @@ interface Opties {
   glas?: boolean;
 }
 
-function pasFragmentAan(shader: THREE.WebGLProgramParametersWithUniforms, { eigenKleur, glas }: Opties) {
+function pasFragmentAan(shader: THREE.WebGLProgramParametersWithUniforms, { eigenKleur, glas, masker }: Opties) {
   shader.fragmentShader = shader.fragmentShader
+    .replace('#include <logdepthbuf_pars_fragment>', `${DIEPTE}
+      #ifdef USE_LOGARITHMIC_DEPTH_BUFFER
+        uniform float logDepthBufFC;
+      #endif`)
     .replace('#include <common>', `#include <common>
       #ifdef MASKER
         uniform sampler2D masker;
         varying vec2 vMasker;
         varying float vBlad;
-      #endif`)
+      #endif
+      ${SCHERP}`)
     .replace('void main() {', `void main() {
       #ifdef MASKER
-        vec4 gat = texture2D(masker, vMasker);
+        vec4 gat = scherp(masker, vMasker);
         if (gat.r > 0.5 || (vBlad < 0.5 && gat.b > 0.5)) discard;
       #endif`);
+  if (masker) {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
+      #ifdef USE_MAP
+        diffuseColor *= scherp(map, vMapUv);
+      #endif`);
+  }
   if (eigenKleur) {
     shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `
       totalEmissiveRadiance *= diffuseColor.rgb;`);
@@ -97,6 +128,7 @@ function buig<T extends THREE.Material>(materiaal: T, { bocht, deurstand }: Buig
     });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>${BUIG}`)
+      .replace('#include <logdepthbuf_pars_vertex>', DIEPTE)
       .replace('void main() {', BEGIN)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
         objectNormal = draai(mat3(zetting) * objectNormal, opSpoor.zw);`)
@@ -138,7 +170,7 @@ function zetSchaduw(deel: THREE.Mesh, buiging: Buiging, opties: Opties, schaduw 
 /** Verlichte binnenkant: kleur per punt, en een eigen gloed die `zetGloed` bij donker opvoert. */
 export function binnenmateriaal(ruw = 0.75): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({
-    vertexColors: true, roughness: ruw, emissive: '#fff1da', emissiveIntensity: 0.55, envMapIntensity: 0.55, side: THREE.DoubleSide,
-    userData: { gloed: 0.55 },
+    vertexColors: true, roughness: ruw, emissive: '#fff1da', emissiveIntensity: 0.6, envMapIntensity: 0.25, side: THREE.DoubleSide,
+    userData: { gloed: 0.6 },
   });
 }

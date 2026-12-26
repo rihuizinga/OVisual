@@ -34,8 +34,8 @@ function trappenhuis(uit: Treinplan, omtrek: Omtrek, begin: number, r: 1 | -1, b
   const helling = (laag: number, hoog: number) => (r > 0 ? { begin: laag, eind: hoog } : { begin: hoog, eind: laag });
   const top = omtrek.plafond(bij(1.5));
   uit.trappen.push(
-    { begin, richting: r, links: MIDDEN, rechts: 1.36, lengte: OP_M, van: balkon, naar: BOVEN },
-    { begin, richting: r, links: -1.36, rechts: MIDDEN, lengte: NEER_M, van: balkon, naar: ONDER },
+    { begin, richting: r, links: MIDDEN + 0.015, rechts: 1.36, lengte: OP_M, van: balkon, naar: BOVEN },
+    { begin, richting: r, links: -1.36, rechts: MIDDEN - 0.015, lengte: NEER_M, van: balkon, naar: ONDER },
   );
   uit.vloeren.push(
     { soort: 'trap', uitloop: UITLOOP, ...stuk(-UITLOOP, OP_M + UITLOOP), links: 0.14, rechts: WAND, ...helling(balkon, BOVEN) },
@@ -78,7 +78,8 @@ function hoogDek(uit: Treinplan, omtrek: Omtrek, deel: Bakdeel, hoog: Raam[], de
     });
     const top = omtrek.plafond((van + tot) / 2);
     for (const opzij of [-0.6, 0.6]) uit.langswanden.push({ van, tot, opzij, onder: [deel.balkon, deel.balkon], boven: [top, top] });
-    uit.dwarswanden.push({ langs: begin, onder: deel.balkon, boven: top, links: -1.4, rechts: 1.4, gat: { half: 0.6, boven: deurtop - 0.05 } });
+    const gat = { half: 0.6, boven: deurtop - 0.05 };
+    uit.dwarswanden.push({ langs: begin, onder: deel.balkon, boven: top, links: -1.4, rechts: 1.4, gat });
     uit.dekken.push({ van, tot, links: -0.6, rechts: 0.6, vloer, plafond: top, soort: 'balkon', alleen: 'plafond' });
     const eind = richting > 0 ? a : b;
     uit.dwarswanden.push({ langs: eind, onder: vloer, boven: top, links: -1.4, rechts: 1.4, gat: { half: 0.6, boven: top - 0.02 } });

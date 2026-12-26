@@ -52,7 +52,10 @@ const BIJZONDER: Record<string, Bijzonderheden> = {
   icng_8: { eerste: [[1006, 1324], [2118, 2437]], toilet: [[606, 672]] },
   virm_4: { eerste: [[822, 1004, 'onder'], [1262, 1444]], toilet: [[1148, 1186], [1642, 1678]] },
   virm_6: { eerste: [[816, 998], [1940, 2122], [2380, 2562]], toilet: [[1078, 1112], [1696, 1736]] },
-  ddz_4: { eerste: [[121, 279, 'boven'], [147, 211, 'onder'], [1356, 1549, 'onder'], [1444, 1549, 'boven']], toilet: [[517, 547], [1070, 1099]] },
+  ddz_4: {
+    eerste: [[121, 279, 'boven'], [147, 211, 'onder'], [1356, 1549, 'onder'], [1444, 1549, 'boven']],
+    toilet: [[517, 547], [1070, 1099]],
+  },
   ddz_6: {
     eerste: [
       [121, 279, 'boven'], [147, 211, 'onder'], [1356, 1549, 'onder'], [1444, 1549, 'boven'],

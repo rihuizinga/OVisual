@@ -11,7 +11,8 @@ export const kleur = (naam: string, maal = 1): Kleur => {
   return [r * maal, g * maal, b * maal];
 };
 
-const tussen = (a: Punt3, b: Punt3, t: number): Punt3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const tussen = (a: Punt3, b: Punt3, t: number): Punt3 =>
+  [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
 /** Verzamelt vlakken en dozen in de rechte trein tot één vorm: één tekenopdracht voor alles samen. */
 export class Bouwer {
@@ -34,8 +35,8 @@ export class Bouwer {
   /** Vierhoek; `a`-`b` en `d`-`c` lopen langs de trein. */
   vlak(a: Punt3, b: Punt3, c: Punt3, d: Punt3, tint: Kleur) {
     const stukken = Math.max(1, Math.ceil(Math.abs(b[0] - a[0]) / STUK_M));
-    const [u, v] = [[b[0] - a[0], b[1] - a[1], b[2] - a[2]], [d[0] - a[0], d[1] - a[1], d[2] - a[2]]] as [number[], number[]];
-    const n = new THREE.Vector3(...(u as [number, number, number])).cross(new THREE.Vector3(...(v as [number, number, number]))).normalize();
+    const min = (p: Punt3, q: Punt3) => new THREE.Vector3(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+    const n = min(b, a).cross(min(d, a)).normalize();
     for (let i = 0; i <= stukken; i++) {
       const t = i / stukken;
       const eerste = this.posities.length / 3;
@@ -52,7 +53,8 @@ export class Bouwer {
   }
 
   doos([langs, hoogte, opzij]: Punt3, [lang, breed, hoog]: readonly [number, number, number], tint: Kleur) {
-    const [x0, x1, y0, y1, z0, z1] = [langs - lang / 2, langs + lang / 2, hoogte - hoog / 2, hoogte + hoog / 2, opzij - breed / 2, opzij + breed / 2];
+    const [x0, x1, y0, y1] = [langs - lang / 2, langs + lang / 2, hoogte - hoog / 2, hoogte + hoog / 2];
+    const [z0, z1] = [opzij - breed / 2, opzij + breed / 2];
     this.vlak([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], tint);
     this.vlak([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], tint);
     this.vlak([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], tint);

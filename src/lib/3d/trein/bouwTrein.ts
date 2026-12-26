@@ -3,7 +3,7 @@ import { ovService } from '@/services/ov/ovService';
 import type { TreinOpPerron } from '@/services/ov/types';
 import { laadPixels, maakTreintexturen } from './treinTextuur';
 import { Romp, type Bochtlegger } from './treinGeometrie';
-import { bakgrenzen, frontVan, leesTreinvorm } from './treinvorm';
+import { bakgrenzen, frontVan, leesTreinvorm, type Treinvorm } from './treinvorm';
 
 const KOPPELING_M = 0.7;
 
@@ -16,16 +16,26 @@ const ruit = new THREE.MeshStandardMaterial({ color: '#10181f', roughness: 0.08,
 const wit = gloeiend({ color: '#ffffff', emissive: '#fff6dc', emissiveIntensity: 6 });
 const rood = gloeiend({ color: '#8a0d0d', emissive: '#ff1a1a', emissiveIntensity: 3 });
 
+interface Treindeelvorm {
+  beeld: string;
+  pixels: ImageData;
+  vorm: Treinvorm;
+  rijtuigen: number;
+}
+
 export interface GeladenTrein {
-  rompen: { romp: Romp; beeld: string; maak: (leg: Bochtlegger, begin: number, eerste: boolean, laatste: boolean) => THREE.Group }[];
+  rompen: (Treindeelvorm & {
+    romp: Romp;
+    /** Meters vanaf de voorkant van de hele trein. */
+    begin: number;
+    maak: (leg: Bochtlegger, begin: number, eerste: boolean, laatste: boolean) => THREE.Group;
+  })[];
   lengte: number;
 }
 
-async function laadDeel(beeld: string, rijtuigen: number) {
-  const pixels = await laadPixels(ovService.treinbeeld(beeld));
-  const vorm = leesTreinvorm(pixels);
+/** Materialen van de losse buitenkant; pas gemaakt als iemand die gebruikt. */
+function maakMaterialen(pixels: ImageData, vorm: Treinvorm) {
   const texturen = maakTreintexturen(pixels, vorm);
-  const romp = new Romp(vorm, bakgrenzen(beeld, rijtuigen));
   const lak = gloeiend({
     map: texturen.bak,
     roughnessMap: texturen.ruwheid,
@@ -35,12 +45,21 @@ async function laadDeel(beeld: string, rijtuigen: number) {
     emissiveIntensity: 0.75,
   });
   const wielen = new THREE.MeshStandardMaterial({ map: texturen.onderstel, alphaTest: 0.5, roughness: 0.9, side: THREE.DoubleSide });
+  return { lak, wielen };
+}
+
+async function laadDeel(beeld: string, rijtuigen: number) {
+  const pixels = await laadPixels(ovService.treinbeeld(beeld));
+  const vorm = leesTreinvorm(pixels);
+  const romp = new Romp(vorm, bakgrenzen(beeld, rijtuigen));
+  let materialen: ReturnType<typeof maakMaterialen> | null = null;
   const { ruit: hoogtes, ruitBreedte, lampen } = frontVan(beeld);
 
   return {
-    romp,
-    beeld,
+    romp, beeld, pixels, vorm, rijtuigen,
     maak(leg: Bochtlegger, begin: number, eerste: boolean, laatste: boolean) {
+      materialen ??= maakMaterialen(pixels, vorm);
+      const { lak, wielen } = materialen;
       const groep = new THREE.Group();
       const voegToe = (geometrie: THREE.BufferGeometry, materiaal: THREE.Material) => {
         const deel = new THREE.Mesh(geometrie, materiaal);
@@ -69,18 +88,19 @@ async function laadDeel(beeld: string, rijtuigen: number) {
 export async function laadTrein(trein: TreinOpPerron): Promise<GeladenTrein | null> {
   const delen = trein.voorkant === 'rechts' ? [...trein.delen].reverse() : trein.delen;
   if (delen.length === 0 || delen.some(({ beeld }) => !beeld)) return null;
-  const rompen = await Promise.all(delen.map(({ beeld, rijtuigen }) => laadDeel(beeld!, rijtuigen)));
-  const lengte = rompen.reduce((som, { romp }) => som + romp.lengte, 0) + KOPPELING_M * (rompen.length - 1);
+  const geladen = await Promise.all(delen.map(({ beeld, rijtuigen }) => laadDeel(beeld!, rijtuigen)));
+  let lengte = -KOPPELING_M;
+  const rompen = geladen.map((deel) => {
+    const begin = lengte + KOPPELING_M;
+    lengte = begin + deel.romp.lengte;
+    return { ...deel, begin };
+  });
   return { rompen, lengte };
 }
 
 /** Zet de trein neer vanaf de voorkant; het pad loopt van voor naar achter. */
 export function plaatsTrein({ rompen }: GeladenTrein, leg: Bochtlegger, voorkant: number): THREE.Group {
   const groep = new THREE.Group();
-  let begin = voorkant;
-  rompen.forEach(({ romp, maak }, i) => {
-    groep.add(maak(leg, begin, i === 0, i === rompen.length - 1));
-    begin += romp.lengte + KOPPELING_M;
-  });
+  rompen.forEach(({ begin, maak }, i) => groep.add(maak(leg, voorkant + begin, i === 0, i === rompen.length - 1)));
   return groep;
 }

@@ -82,11 +82,15 @@ Elke agent vertelt zelf wat hij doet, voor iemand die niet programmeert. Voeg ee
 `/home/user/ov-planner/.huiskamer/verslag/<rol>.jsonl` (staat niet in git) bij de start, bij elke nieuwe stap,
 zodra iets tegenzit of is opgelost, en aan het einde. Nooit oude regels wijzigen.
 
-`{"tijd": "<UTC, ISO>", "doe": "…", "gelukt": "…", "lastig": "…", "nodig": "…", "straks": "…"}`
+`{"tijd": "<UTC, ISO>", "doe": "…", "gelukt": "…", "lastig": "…", "nodig": "…", "straks": "…", "voor": "collega"}`
 
 - Eén of twee korte zinnen per veld, ik-vorm, gewoon Nederlands. Geen bestandsnamen, code of vaktermen.
 - `lastig`: waar je nu echt tegenaan loopt en wat de reiziger daarvan merkt. Leeg als er niets is; niets verzinnen of mooier maken.
 - `nodig`: alleen als je op iemand anders wacht of een keuze van de eigenaar nodig hebt.
+- `voor`: voor wie `nodig` bedoeld is, `"eigenaar"` of `"collega"`. Ontbreekt het veld, dan is het `"collega"`.
+  - `"eigenaar"`: alleen voor een vraag die niemand anders kan beantwoorden en waar je op wacht. De huiskamer toont
+    dan "Vraag aan jou" met een uitroepteken. Schrijf `nodig` als één duidelijke vraag. Is hij beantwoord, laat het veld weg.
+  - `"collega"`: al het andere. Je staat gewoon als "Aan het werk"; de wens is te lezen onder "Wil graag".
 - Geen persoonsgegevens, sleutels of paden.
 - Een keurmeester zet bevindingen in `gelukt`; de huiskamer toont die als "Wat ik het laatst vond".
 

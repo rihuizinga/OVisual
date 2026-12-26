@@ -16,7 +16,16 @@ export function leesVerslag(rol: string, regel: string, nu: number): Verslag | u
     const tekst = (veld: string) => (typeof ruw[veld] === 'string' ? ruw[veld].replace(/\s+/g, ' ').trim().slice(0, MAX_TEKENS) : '');
     const [doe, gelukt, lastig, nodig, straks] = VELDEN.map(tekst) as [string, string, string, string, string];
     return doe || gelukt || lastig || nodig || straks
-      ? { rol, tijd: new Date(moment).toISOString(), doe, gelukt, lastig, nodig, straks }
+      ? {
+          rol,
+          tijd: new Date(moment).toISOString(),
+          doe,
+          gelukt,
+          lastig,
+          nodig,
+          straks,
+          ...(ruw.voor === 'eigenaar' && { voor: ruw.voor }),
+        }
       : undefined;
   } catch {
     return undefined;

@@ -39,7 +39,7 @@ export function werkBij(
   vondsten: Vondst[],
   controle: Controle | null,
   geheugen: Geheugen,
-  gemeten: Set<string>,
+  { gemeten, overgeslagen }: { gemeten: Set<string>; overgeslagen: Set<string> },
   nu: string,
 ) {
   const oud = geheugen.lees<Probleem[]>('problemen', []);
@@ -49,8 +49,13 @@ export function werkBij(
     const eerder = open.get(vondst.id);
     return eerder ? { ...eerder, ...vondst } : { ...vondst, eerstGezien: nu, commit: herkomst(project, meetmap, vondst) };
   });
+  // Nog niet opnieuw bekeken: dan blijft staan wat we wisten.
+  const wacht = [...open.values()].filter(({ id, bestand }) => overgeslagen.has(bestand) && !gevonden.has(id));
+  actueel.push(...wacht);
   const netOpgelost = [...open.values()]
-    .filter(({ id, soort }) => {
+    .filter((probleem) => {
+      const { id, soort } = probleem;
+      if (wacht.includes(probleem)) return false;
       // Een botsing gaat voorbij door samenvoegen of verhuizen; dat is geen opgelost probleem.
       if (soort === 'botsing') return false;
       const taak = taakVan(id);

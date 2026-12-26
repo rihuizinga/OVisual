@@ -193,7 +193,7 @@ export function bordPaneel(stand: Stand, standen: Werkstand[], [moment, gelezen]
   const kort = stand.ingekort
     ? '<p class="leeg">Er is veel nieuws. Daarom zijn sommige lijsten ingekort; de aantallen kloppen wel.</p>'
     : '';
-  const uitleg = `${kort}<p class="leeg">"Vertrokken" betekent: klaar en overgenomen in de hoofdversie. 
+  const uitleg = `${kort}<p class="leeg">"Klaar" betekent: werk ingeleverd. "Vraag aan jou": alleen jij kunt dit beslissen.
     "Onbekend": meer dan tien minuten niets gehoord.</p>`;
   return {
     kop: 'Vertrekbord',

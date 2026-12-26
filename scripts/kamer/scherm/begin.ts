@@ -4,6 +4,7 @@ import { naambord, uiterlijkVan } from '../tekening/rollen.ts';
 import { type Hoop } from '../tekening/rommel.ts';
 import type { Computer, Stand } from '../typen.ts';
 import { keur } from '../logica/keuring.ts';
+import { isNieuw } from '../logica/elders.ts';
 import { prioSleutel } from '../logica/prio.ts';
 import { voegSamen } from '../logica/vers.ts';
 import { codeblok, dagboekregels } from './dagboek.ts';
@@ -87,7 +88,9 @@ const computers = maakComputers(() => {
 const metingen = () => (isNu() ? computers.lees(stand) : new Map<string, Computer>());
 /** Wie op een computer werkt: verhuisde agents elk op hun eigen, de rest samen. */
 const wieOp = (naam: string) =>
-  beeld.standen.filter(({ rol, elders }) => (naam === SAMEN ? !elders : elders && rol === naam)).map(({ rol }) => naambord(rol));
+  beeld.standen
+    .filter(({ rol, elders, taak }) => (elders || isNieuw(taak) ? rol === naam : naam === SAMEN))
+    .map(({ rol }) => naambord(rol));
 const verbinding = stand.bron === 'live' ? maakVerbinding(wissel) : undefined;
 const grafiek = maakGrafiek(vind('#grafiek'));
 

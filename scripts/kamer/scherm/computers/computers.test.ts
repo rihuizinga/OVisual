@@ -72,7 +72,7 @@ test('ook twaalf computers passen op een telefoon, met even grote letters en zon
 
 test('een computer die uit is, staat achteraan als Uit en verdwijnt later', () => {
   const stand = { eigen: eigen('Art', 'Trein', 'Winkel') } as Stand;
-  const standen = [{ rol: 'Art', bord: 'Klaar' }] as unknown as Werkstand[];
+  const standen = [{ rol: 'Art', taak: { id: 'x' }, bord: 'Klaar' }] as unknown as Werkstand[];
   const kijk = (minuten: number, delen: Partial<Computer> = {}) =>
     Object.fromEntries(
       computervakken(

@@ -32,11 +32,24 @@ test('elke rol die naar een eigen computer verhuist telt mee, zonder dat hij erg
     ['verslag-geluid', { regels: [verslag] }],
     ['lijst-geluid', { taken: [] }],
   );
-  expect(haalOp(proef.project, alles)).toEqual(['computer-geluid', 'verslag-geluid', 'lijst-geluid']);
+  expect(haalOp(proef.project, alles)).toEqual(['verslag-geluid', 'lijst-geluid']);
   expect(await bord()).toBe('Op eigen computer');
   // Een tweede keer is er niets nieuws, en komt er dus ook niets dubbel.
   expect(haalOp(proef.project, alles)).toEqual([]);
   expect(readFileSync(join(proef.project, '.huiskamer/verslag/geluid.jsonl'), 'utf8').trim().split('\n')).toHaveLength(1);
+});
+
+test('wie al vertelt maar nog niets meet, werkt ook op een eigen computer; wie terug is, niet meer', async () => {
+  const verslag = (tijd: string) => lijst(NU, ['verslag-geluid', { regels: [{ tijd, doe: 'Ik begin op mijn eigen computer.' }] }]);
+  const kijk = async () => {
+    const stand = await proef.kamer().verzamel();
+    return { eigen: stand.eigen, bord: werkstanden(stand, Date.now(), true).find(({ rol }) => rol === 'Geluid')?.bord };
+  };
+  proef.handeling('SubagentHandback', { message: 'af' }, minuten(9));
+  haalOp(proef.project, verslag(minuten(8)));
+  expect(await kijk()).toMatchObject({ bord: 'Op eigen computer', eigen: [{ rol: 'Geluid', kaal: true }] });
+  proef.handeling('SubagentHandback', { message: 'weer af' }, minuten(1));
+  expect((await kijk()).bord).toBe('Klaar');
 });
 
 test('een verdwenen computer wordt vergeten, maar alleen als de lijst volledig was', () => {

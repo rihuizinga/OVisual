@@ -22,7 +22,8 @@ export function werktElders(
   if (!laatste) return verhuisd;
   const hier = Date.parse(laatste.tijd);
   if (verslag && Date.parse(verslag.tijd) - hier > VERSCHIL) return true;
-  return verhuisd && (laatste.soort === 'klaar' || taak.klaar || moment - hier > stilNa);
+  // Is het logboek hier het nieuwste teken, dan is deze agent terug.
+  return verhuisd && Date.parse(plek.laatst) >= hier && (laatste.soort === 'klaar' || taak.klaar || moment - hier > stilNa);
 }
 
 const KLAAR = /(^|[.!?]\s+)(ik ben|mijn werk is|alles is) (nu |helemaal )?klaar([.!]|$)/i;

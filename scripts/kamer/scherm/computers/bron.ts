@@ -29,7 +29,8 @@ export function maakComputers(bijNieuws: () => void) {
         const rol = rolBij(sleutel, namen);
         return verhuisdUit(rol, meting, bekend.get(rol));
       });
-      const eigen = volledig ? nieuw : [...new Map([...bekend.values(), ...nieuw].map((een) => [een.rol, een])).values()];
+      const eerder = [...bekend.values()].map((een) => (volledig ? { ...een, kaal: true } : een));
+      const eigen = [...new Map([...eerder, ...nieuw].map((een) => [een.rol, een])).values()];
       return { ...stand, eigen };
     },
     luister(db: Database): void {

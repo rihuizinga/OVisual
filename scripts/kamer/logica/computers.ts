@@ -27,7 +27,8 @@ export interface Computervak {
 
 /** Welke computers in de kast staan: eerst de gezamenlijke, dan ieders eigen, en wat uit staat achteraan. */
 export function computervakken(stand: Stand, metingen: Map<string, Computer>, standen: Werkstand[], nu: number): Computervak[] {
-  const vakken = (stand.eigen ?? []).flatMap(({ rol, laatst, uit }): Computervak[] => {
+  const vakken = (stand.eigen ?? []).flatMap(({ rol, laatst, uit, kaal }): Computervak[] => {
+    if (kaal) return [];
     const meting = metingen.get(rol);
     if (nu - Date.parse(meting?.tijd ?? laatst) > WEG_NA) return [];
     const klaar = standen.some((werk) => werk.rol === rol && werk.bord === 'Klaar');

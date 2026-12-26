@@ -200,6 +200,8 @@ export interface Verhuisd {
   sinds: string;
   laatst: string;
   uit?: boolean;
+  /** Alleen bekend uit verslagen: van de computer zelf is er (nog) geen meting, of die is weggehaald. */
+  kaal?: boolean;
 }
 
 /** Waar een computer zijn rekenkracht aan besteedt, in vaste namen. */

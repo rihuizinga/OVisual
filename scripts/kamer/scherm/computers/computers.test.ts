@@ -132,7 +132,10 @@ test('metingen van andere computers tellen alleen als ze kloppen', () => {
   stuur({ docs: [doc('computer-winkel', meting()), doc('computer-raar', 'onzin'), doc('nu', meting())], metadata: { fromCache: true } });
   expect(wie()).toEqual(['Trein', 'Winkel']);
   stuur({ docs: [doc('computer-winkel', 'nu kapot'), doc('computer-weer', meting())] });
-  expect(wie()).toEqual(['Winkel', 'Weer']);
+  expect(wie()).toEqual(['Trein', 'Winkel', 'Weer']);
+  // De trein meet niet meer: die staat niet in de kast, maar het verslag kan nog wel van elders komen.
+  const kast = computervakken(computers.metEigen(stand), computers.lees(stand), [], NU);
+  expect(kast.map(({ naam }) => naam)).toEqual(['Samen', 'Weer', 'Winkel']);
   expect(computers.lees(stand).get('Winkel')?.tijd).toBe(geleden(1));
 });
 

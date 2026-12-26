@@ -125,7 +125,7 @@ const vers = vorm(
   {
     prio,
     computer,
-    eigen: rij(vorm({ rol: tekst(60), sinds: tijd, laatst: tijd }, { uit: vlag }), 60),
+    eigen: rij(vorm({ rol: tekst(60), sinds: tijd, laatst: tijd }, { uit: vlag, kaal: vlag }), 60),
     nagekeken: rij(vorm({ tijd, onderwerp: tekst() }), 60),
     ingekort: vlag,
     overzicht: vorm({ tijd, regels: rij(tekst(400), 60) }),

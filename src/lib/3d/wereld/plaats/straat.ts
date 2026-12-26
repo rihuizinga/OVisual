@@ -1,6 +1,8 @@
 import type { Plattegrond } from '@/services/ov/types';
 import type { Grond } from '../../../wegen/grond';
 import { voegRustigToe, werkStraatVloeren, type RustigeNavigatie, type Werk } from '../../navigatie';
+import { brugbolling } from '../../omgeving/bijzonder/stationsplein/brug';
+import { naarHoek } from '../../omgeving/bijzonder/stationsplein/kies';
 import { pleinvloeren } from '../../omgeving/bijzonder/stationsplein/pleinvloeren';
 import type { Punt } from '../../spoor/spoorpad';
 import { maakProjectie } from '../../spoor/wereld';
@@ -118,14 +120,27 @@ function gebiedVan(terrein: Grond['terrein'], naar: ReturnType<typeof maakProjec
   return [x1, z1, x2, z2];
 }
 
+/** Het plein met de treden en de tuin ligt binnen dit bereik; de rest van de stad lezen zou je merken. */
+const PLEIN_M = 260;
+function bijPlein({ wegdelen, terrein }: Grond, naar: ReturnType<typeof maakProjectie>): Grond {
+  const dichtbij = ({ randen }: Pick<Grond['terrein'][number], 'randen'>) => randen[0]!.some(([lat, lng]) => {
+    const [x, z] = naar([lat, lng]);
+    return Math.max(Math.abs(x), Math.abs(z)) < PLEIN_M;
+  });
+  return { wegdelen: wegdelen.filter(dichtbij), terrein: terrein.filter(dichtbij) };
+}
+
 /** In hapjes: wat er op de kaart aan straat en gebouwen ligt. */
-function* leesKaart({ plattegrond, vervangt, ...opzet }: Opzet, { wegdelen, terrein, paden }: Grond) {
+function* leesKaart({ plattegrond, openingen: eigen, vervangt }: Opzet, grond: Grond) {
+  const { wegdelen, terrein, paden } = grond;
   const naar = maakProjectie(plattegrond.station);
-  // De treden aan het water en de tuin van het oude station hebben hun eigen vloer.
-  const plein = pleinvloeren({ wegdelen, terrein, paden }, plattegrond.station);
   yield;
-  const openingen = [...opzet.openingen, ...(plein?.openingen ?? [])];
-  const kaart = { wegdelen, terrein, plattegrond, paden, naar, openingen, straal: STRAAT_M };
+  // Treden, tuinpaden en een bolle brug hebben een eigen hoogte; daar gaat de vlakke stoep weg.
+  const plein = pleinvloeren(bijPlein(grond, naar), plattegrond.station);
+  yield;
+  const openingen = [...eigen, ...(plein?.openingen ?? [])];
+  const bolling = plein ? brugbolling(naarHoek(plattegrond.station)) : undefined;
+  const kaart = { wegdelen, terrein, plattegrond, paden, naar, openingen, bolling, straal: STRAAT_M };
   const vloeren = [...(yield* werkStraatVloeren(kaart)), ...(plein?.vloeren ?? [])];
   const gebied = gebiedVan(terrein, naar);
   return { kaart, vloeren, gebied, huizen: yield* werkPanden(terrein, naar, vervangt, gebied) };

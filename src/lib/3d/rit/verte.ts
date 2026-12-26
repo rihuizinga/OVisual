@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { laadGebouwen, type Gebouwen } from '@/lib/3d/omgeving/gebouwen';
-import { bouwGrondfoto } from '@/lib/3d/omgeving/grondfoto';
-import type { Toneel } from '@/lib/3d/omgeving/toneel';
-import { maakProjectie } from '@/lib/3d/spoor/wereld';
+import { laadGebouwen, type Gebouwen } from '../omgeving/gebouwen';
+import { bouwGrondfoto } from '../omgeving/grondfoto';
+import type { Toneel } from '../omgeving/toneel';
+import { maakProjectie } from '../spoor/wereld';
 import type { Coordinaat } from '@/services/ov/types';
-import type { Baan, Stuk } from '@/lib/3d/rit/baan';
+import type { Baan, Stuk } from './baan';
 
 const STRAAL_M = 1500;
 const VRIJ_M = 28;
@@ -19,6 +19,9 @@ interface Anker {
   midden: Coordinaat;
 }
 
+/** Waar het landschap in komt; `scene` mag ook een groep zijn die zelf beweegt. */
+export type Landschapsdoek = Pick<Toneel, 'camera' | 'renderer' | 'vraagBeeld'> & { scene: THREE.Object3D };
+
 export interface Verte {
   gebouwen: Gebouwen;
   midden: () => Coordinaat;
@@ -29,7 +32,7 @@ export interface Verte {
 }
 
 /** Gebouwen en luchtfoto tot aan de horizon, rond een middelpunt dat met de trein mee opschuift. */
-export function maakVerte(toneel: Toneel, baan: Baan, begin: number, bijVerschuiving: (verschil: THREE.Vector3) => void): Verte {
+export function maakVerte(toneel: Landschapsdoek, baan: Baan, begin: number, bijVerschuiving: (verschil: THREE.Vector3) => void): Verte {
   const { scene, vraagBeeld } = toneel;
   const maakStuk = ({ langs, midden }: Anker) => baan.stuk(langs - BEKEND_M - 500, langs + BEKEND_M + 500, midden);
   let anker: Anker = { langs: begin, midden: baan.plek(begin) };

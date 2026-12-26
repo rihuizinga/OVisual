@@ -162,6 +162,8 @@ function maakNieuws({ station, ik, klank, hemel, halte, piano, reizigers }: Were
     },
     /** Of er geluid is; die keuze blijft bewaard. */
     geluid: klank.knop,
+    /** Wat er wordt omgeroepen, voor wie het niet hoort; null als het voorbij is. */
+    bijOmroep: klank.bijOmroep,
     zetWeer(weer: Weer | null) {
       hemel.zetWeer(weer);
       klank.zetWeer(weer);
@@ -170,6 +172,7 @@ function maakNieuws({ station, ik, klank, hemel, halte, piano, reizigers }: Were
       const regels = bordregels(vertrekken);
       station.wereld.zetVertrekken(regels);
       halte.zetVertrekken(vertrekken);
+      klank.zetVertrekken(vertrekken);
       // Een trein die niet rijdt, trekt geen reizigers.
       reizigers.zetVertrekken(regels.filter(({ melding }) => !melding));
     },

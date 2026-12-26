@@ -6,6 +6,7 @@ import { SOORTEN, type Doorlopendsoort, type Kortsoort, type Soortnaam } from '@
 import type { Ruimte } from '@/lib/3d/geluid/typen';
 import { verbindWereld, type Winkelklank } from '@/lib/3d/geluid/wereldgeluid';
 import { leesPersonage } from '@/lib/3d/personage/opslag';
+import { maakHalteomroep } from '@/lib/3d/wereld/klank/omroep';
 import { maakTreinklank } from '@/lib/3d/wereld/klank/treinen';
 import { maakWeerklank } from '@/lib/3d/wereld/klank/weer';
 import type { Halte } from '@/lib/3d/wereld/halte/halte';
@@ -83,9 +84,12 @@ const maakRuimtezoeker = (eigenGebouw: boolean, binnen: (plek: Plaats) => boolea
   return eigenGebouw && binnen(plek) ? 'hal' : 'buiten';
 };
 
+type Treinen = Pick<Halte, 'mijn' | 'treinen'>;
+const ZONDER: Treinen = { mijn: () => null, treinen: () => [] };
+
 /** Alles wat je hoort: je stappen, het station, het weer en de sirene op de eerste maandag. Niemand praat nog. */
 export function maakKlank(
-  { wereld, navigatie, binnen, midden }: Stationsplaats, mijn: Halte['mijn'] = () => null, geluid: Geluid = maakWereldgeluid(),
+  { wereld, navigatie, binnen, midden }: Stationsplaats, { mijn, treinen: erZijn }: Treinen = ZONDER, geluid: Geluid = maakWereldgeluid(),
 ) {
   let hier: Plaats = { x: 0, y: 0, z: 0 };
   let [koffer, sindsRuimte] = [heeftKoffer(), ELKE_S];
@@ -99,6 +103,7 @@ export function maakKlank(
   const treinen = maakTreinklank({
     geluid, bediening: loop.trein, ik: () => hier, ruimte: () => ruimte, inTunnel: wereld.basis < 0, mijn,
   });
+  const omroep = maakHalteomroep(geluid.roepOm, erZijn);
 
   // De tik waarmee je de wereld opent telt al; anders gaat het geluid aan bij de eerste tik hier.
   if (navigator.userActivation?.hasBeenActive) geluid.start();
@@ -110,6 +115,9 @@ export function maakKlank(
     winkel: (klank: Winkelklank, plek: Plaats) => loop.winkel(() => plek)(klank, ''),
     stappen: maakStappen(geluid, navigatie, () => hier),
     halte: treinen.halte,
+    /** Tekst van de omroep, ook als het geluid uit staat; null als het bericht voorbij is. */
+    bijOmroep: geluid.bijOmroep,
+    zetVertrekken: omroep.zetVertrekken,
     trein: treinen.trein,
     /** Na het samenstellen van je personage: misschien heb je nu een koffer. */
     kleed: () => void (koffer = heeftKoffer()),
@@ -125,6 +133,7 @@ export function maakKlank(
         weer.ververs();
       }
       treinen.ververs();
+      omroep.ververs(sec, ik);
       volgMachines(sec);
       volgGebruik(sec);
       momenten.ververs(sec);

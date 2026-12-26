@@ -7,6 +7,7 @@ import { begrens } from './mix/plaatsing';
 import { plekVan } from './motor/doorlopend';
 import { maakKlankwereld, type Klankwereld, type Motor } from './motor/motor';
 import { maakOmroeper, maakSpreker, type Omroepregel, type Spreker } from './omroep/omroeper';
+import { maakOmroepstem } from './omroep/omroepstem';
 import type { Omroep, Omroepplek } from './omroep/stationsomroep';
 import { maakWachtrij } from './omroep/wachtrij';
 import { maakSpreekbuis } from './stem/spreekbuis';
@@ -75,20 +76,37 @@ function pianoknoppen(motor: () => Motor | null) {
   };
 }
 
+type Omroeplezer = (regel: Omroepregel | null) => void;
+
+function omroepknoppen(lezers: Set<Omroeplezer>, meld: (bericht: Omroep) => void) {
+  return {
+    /** Zet berichten in de rij. Dubbele, verlopen en hier niet te horen berichten vallen vanzelf weg. */
+    roepOm: (...berichten: readonly Omroep[]) => berichten.forEach(meld),
+    /** Tekst voor in beeld, ook als het geluid uit staat; null als het bericht voorbij is. */
+    bijOmroep(lees: Omroeplezer) {
+      lezers.add(lees);
+      return () => void lezers.delete(lees);
+    },
+  };
+}
+
 /** Het geluid van de wereld. Alles is berekend: geen opnames en geen gongen, piepjes of teksten van NS. */
 export function maakGeluid({
   maakContext, instellingen = maakInstellingen(), spreker = maakSpreker(), stemmen = maakStemmen(), klok = Date.now,
 }: Omgeving = {}) {
   const wereld = maakKlankwereld();
   const rij = maakWachtrij();
-  const lezers = new Set<(regel: Omroepregel | null) => void>();
+  const lezers = new Set<Omroeplezer>();
   let ik: Plaats = { x: 0, y: 0, z: 0 };
   const bereik = (plek: Omroepplek) => omroepbereik(plek, wereld.ruimte, ik);
 
+  const stem = maakOmroepstem({
+    motor: () => kaart.motor(), stemmen, toestel: spreker, schuif: () => instellingen.stand().volumes.omroepen,
+  });
   const omroeper = maakOmroeper(rij, {
-    spreker,
+    spreker: stem,
     gong: (plek) => kaart.motor()?.gong(plek, bereik(plek)),
-    volume: (plek) => (kaart.actief() ? bereik(plek) * instellingen.stand().volumes.omroepen : 0),
+    volume: (plek) => (kaart.actief() ? bereik(plek) : 0),
     toon: (regel) => lezers.forEach((lees) => lees(regel)),
   });
   const kaart = maakGeluidskaart({ maakContext, instellingen, wereld, omroep: omroeper.bezig, zwijg: omroeper.zwijg });
@@ -102,6 +120,11 @@ export function maakGeluid({
   return {
     ...wereldknoppen(wereld),
     ...maakSpreekbuis({ motor: kaart.motor, stemmen, zone, babbel: (tekst, { id }, plek) => babbel(tekst, id, plek) }),
+    ...omroepknoppen(lezers, (bericht) => {
+      if (bereik(bericht.plek) <= 0.02) return;
+      void stem.laad();
+      rij.meld(bericht, klok());
+    }),
     babbel,
     piano: pianoknoppen(kaart.motor),
     instellingen,
@@ -124,21 +147,13 @@ export function maakGeluid({
       wereld.ruimte = ruimte;
       if (was === wordt) return;
       rij.wis();
-      omroeper.stop(klok());
+      // De stem van het station praat gewoon door; binnen klinkt hij dof. De stem van het toestel kan dat niet.
+      if (!stem.praat()) omroeper.stop(klok());
     },
     /** Korte klank op een plek. */
     speel: (soort: Kortsoort, plek?: Plek, zone?: Zone) => void kaart.motor()?.speel(soort, plek && plekVan(plek), zone),
     /** De voet van iemand anders komt neer. Niet samen met `volgMensen` voor dezelfde mens: dan hoor je twee stappen. */
     voetstap: (stap: Voetstap) => void kaart.motor()?.voetstap(stap),
-    /** Zet berichten in de rij. Dubbele, verlopen en hier niet te horen berichten vallen vanzelf weg. */
-    roepOm(...berichten: readonly Omroep[]) {
-      berichten.filter(({ plek }) => bereik(plek) > 0.02).forEach((bericht) => rij.meld(bericht, klok()));
-    },
-    /** Tekst voor in beeld, ook als het geluid uit staat; null als het bericht voorbij is. */
-    bijOmroep(lees: (regel: Omroepregel | null) => void) {
-      lezers.add(lees);
-      return () => void lezers.delete(lees);
-    },
     /** Hoeveel geluiden er nu klinken; voor de proefbank. */
     bezig: () => kaart.motor()?.bezig() ?? { lussen: 0, kort: 0, stemmen: 0, bytes: 0 },
     opruimen() {

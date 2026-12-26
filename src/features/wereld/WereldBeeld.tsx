@@ -9,6 +9,7 @@ import { GaNaar } from './GaNaar';
 import { Gebruiken } from './Gebruiken';
 import { Tas } from './Tas';
 import { Geluidknop } from './Geluidknop';
+import { Omroep } from './Omroep';
 import { Omkleden, type Personagevenster } from './Omkleden';
 import { Stuurknoppen } from './Stuurknoppen';
 import { useWereld, type Laadstand, type Wereldinvoer } from './useWereld';
@@ -80,6 +81,7 @@ export function WereldBeeld({ personage, onVliegen, ...invoer }: Wereldinvoer & 
       )}
       <p className="alleen-voorlezen" role="status">{melding.waar}</p>
       <p className={bericht ? styles.bericht : 'alleen-voorlezen'} role="status">{bericht}</p>
+      <Omroep wereld={wereld} onderBericht={Boolean(bericht)} />
       {wereld && stand === 'klaar' && (aanPiano && wereld.piano ? (
         <PianoScherm piano={wereld.piano} stand={aanPiano} geluid={wereld.geluid} />
       ) : (

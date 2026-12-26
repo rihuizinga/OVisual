@@ -6,6 +6,7 @@ import { maakMengtafel } from '../mix/mengtafel';
 import { begrens, type Oor } from '../mix/plaatsing';
 import type { Kanaal, Kortsoort, Loopklank, Lusbron, Ruimte, Stemkleur, Treinbron, Voetstap, Weerklank, Zone } from '../typen';
 import { maakDoorlopend, meetLus, meetTrein } from './doorlopend';
+import { maakLuidspreker } from '../omroep/luidspreker';
 import { maakPianostem } from '../piano/pianostem';
 import { maakRails } from './rails';
 import { maakSprekers, type Gesproken } from '../stem/sprekers';
@@ -63,6 +64,7 @@ export function maakMotor(ctx: BaseAudioContext, wereld: Klankwereld, aanvoer: A
   const lussen = maakDoorlopend(kist, (zone) => tafel.ingang('omgeving', zone));
   const sprekers = maakSprekers(ctx, tafel);
   const piano = maakPianostem(kist, tafel);
+  const omroep = maakLuidspreker(ctx, tafel);
   const pas = maakPassen();
   const rails = maakRails(wereld);
   let oor: Oor = { plek: { x: 0, y: 0, z: 0 }, hoek: 0 };
@@ -112,6 +114,8 @@ export function maakMotor(ctx: BaseAudioContext, wereld: Klankwereld, aanvoer: A
     },
     ctx,
     piano: { ...piano, aan: (toets: number, kracht: number, plek: Plaats, over?: number) => piano.aan(toets, kracht, plek, oor, over) },
+    /** Ingesproken stukjes achter elkaar door de luidsprekers; geeft terug hoe je ze afbreekt. */
+    omroep,
     /** Een ingesproken zin; geeft terug hoe je hem afbreekt. */
     spreek: (zin: Gesproken) => sprekers.spreek(zin, oor),
     /** Voor de proefbank en tests. */

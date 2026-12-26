@@ -1,2 +1,4 @@
 # Ingesproken gesprekken; maak ze met scripts/stemmen/index.ts
 *.stem
+# De omroep is klein en hoort bij de app.
+!omroep.stem

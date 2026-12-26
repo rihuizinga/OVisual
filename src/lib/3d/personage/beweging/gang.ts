@@ -25,8 +25,15 @@ const zacht = (van: number, tot: number, x: number) => {
  */
 export const gangtempo = (snelheid: number, schaal: number) => snelheid / Math.sqrt(schaal);
 
+const [LOOPT_TOT, RENT_VAN] = [2.2, 2.5];
 /** Van wandelen (0) naar rennen (1). */
-export const rendeel = (snelheid: number) => zacht(2.2, 2.5, snelheid);
+export const rendeel = (snelheid: number) => zacht(LOOPT_TOT, RENT_VAN, snelheid);
+/**
+ * De snelheid waar pas en houding heen gaan. Half lopen en half rennen is door je knieën zakken, dus daar blijft niemand
+ * hangen: wie loopt, blijft lopen tot 2,4 m/s, en wie rent, gaat pas onder 2,25 m/s weer lopen.
+ */
+export const kiesGang = (tempo: number, nu: number) =>
+  tempo > (nu > (LOOPT_TOT + RENT_VAN) / 2 ? 2.25 : 2.4) ? Math.max(tempo, RENT_VAN) : Math.min(tempo, LOOPT_TOT);
 /** Van rustig rennen (0) naar hard rennen (1): hielen, knieën, armen en schouders doen dan veel meer mee. */
 const sprint = (snelheid: number) => zacht(3, 7, snelheid);
 /** Meters per twee stappen: wie harder gaat, neemt grotere én snellere stappen, en bij heel vlug lopen vooral snellere. */

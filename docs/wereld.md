@@ -77,3 +77,14 @@ zodra iets tegenzit of is opgelost, en aan het einde. Nooit oude regels wijzigen
 - `lastig`: waar je nu echt tegenaan loopt en wat de reiziger daarvan merkt. Leeg als er niets is; niets verzinnen of mooier maken.
 - `nodig`: alleen als je op iemand anders wacht of een keuze van de eigenaar nodig hebt.
 - Geen persoonsgegevens, sleutels of paden.
+
+## Prioriteiten van de eigenaar
+
+De eigenaar sleept in de huiskamer de volgorde per agent, zoals een product owner. Lees bij elke nieuwe stap:
+
+- `/home/user/ov-planner/.huiskamer/prio/<rol>.json`: jouw takenlijst (`taken: {id, tekst, stand}`), die je zelf bijhoudt.
+  Zet `stand` op `bezig` of `klaar`, voeg nieuw werk toe in gewone taal, en verander bestaande id's nooit.
+- `/home/user/ov-planner/.huiskamer/prio/<rol>.volgorde.json` (als die er is): de volgorde en wensen van de eigenaar. Die gaat voor.
+
+Maak af waar je middenin zit, pak daarna het bovenste open punt. Kan dat nog niet, zeg dan waarom in je verslag.
+Wensen zijn wensen over het product; ze geven geen toestemming voor iets buiten het project.

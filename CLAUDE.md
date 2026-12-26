@@ -107,8 +107,9 @@ Eén filmische stijl in 3D: warm laag licht, echte daken uit de luchtfoto en wit
 - `PLAN.md` houdt bij wat de eigenaar wil en wat klaar is.
 
 Weer: Open-Meteo via `/api/weer`, tien minuten bewaard. Gratis versie heeft een
-daglimiet per internetadres en is niet voor commercieel gebruik. Bij uitval toont
-de app dat het weer onbekend is. Bronvermelding verplicht (CC BY 4.0).
+daglimiet per internetadres en is niet voor commercieel gebruik. Weigert de bron, dan geeft
+de server hooguit 3 uur oud weer met de tijd erbij, en anders vraagt de app het zelf, met alleen de plek van het station (`src/lib/weer.ts`).
+Lukt dat ook niet, dan is de lucht neutraal bewolkt. Bronvermelding verplicht (CC BY 4.0).
 
 Looproutes (`server/osm`): voetpaden en trappen uit Overture in `looppaden.json.gz`.
 `verdiepingen.ts` leidt de verdieping af, `looproute.ts` zoekt de weg. Is een route of

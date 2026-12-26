@@ -55,6 +55,9 @@ export function filmischeSfeer(stand: Zonnestand, weer: Weer | null): Sfeer {
   return sfeer;
 }
 
+/** Weten we het weer niet, dan een gewone Nederlandse lucht: wolken, geen regen. */
+const ONBEKEND_BEWOLKT = 0.5;
+
 /** Zet zonnestand en weer om in licht, lucht en nevel. */
 export function bepaalSfeer(stand: Zonnestand, weer: Weer | null): Sfeer {
   const na = Math.max(1, TIJDEN.findIndex(([hoogte]) => hoogte >= stand.hoogte));
@@ -63,7 +66,7 @@ export function bepaalSfeer(stand: Zonnestand, weer: Weer | null): Sfeer {
   const kleur = (i: 1 | 2 | 3) => new THREE.Color(a[i]).lerp(new THREE.Color(b[i]), t);
   const getal = (i: 4 | 5 | 6) => THREE.MathUtils.lerp(a[i], b[i], t);
 
-  const bewolking = weer?.mist ? 1 : (weer?.bewolking ?? 0.2);
+  const bewolking = weer?.mist ? 1 : (weer?.bewolking ?? ONBEKEND_BEWOLKT);
   const dicht = bewolking ** 2;
   const nevel: Sfeer['nevel'] = weer?.mist ? [15, 260] : weer && weer.sterkte > 0 ? [80, 1300 - 700 * weer.sterkte] : [250, 1600];
   return {

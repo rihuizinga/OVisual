@@ -20,6 +20,12 @@ test('geeft bij bewolking minder zonlicht en geen sterren', () => {
   expect(bepaalSfeer({ hoogte: -50, azimut: 0 }, weer).sterren).toBe(0);
 });
 
+test('kiest zonder weerbericht een neutrale bewolkte lucht, zonder te doen alsof die gemeten is', () => {
+  const sfeer = bepaalSfeer({ hoogte: 40, azimut: 180 }, null);
+  expect(sfeer.bewolking).toBeCloseTo(0.5);
+  expect(sfeer.weer).toBeNull();
+});
+
 test('houdt het overzicht ook midden in de nacht licht', () => {
   const nacht = filmischeSfeer({ hoogte: -40, azimut: 10 }, null);
   expect(nacht.lampen).toBeLessThan(0.3);

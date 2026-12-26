@@ -16,7 +16,7 @@ import { haalPlattegrond } from './pdok/plattegrond.ts';
 import { haalTerrein, haalWegdelen } from './pdok/wegdelen.ts';
 import { planReis, zoekAlles } from './planReis.ts';
 import { alleenEigenSite, begrens } from './toegang.ts';
-import { haalWeer } from './weer/weer.ts';
+import { haalWeer, plekVanStation } from './weer/weer.ts';
 
 export const app = new Hono();
 
@@ -132,6 +132,13 @@ app.get('/api/voorzieningen', async (c) => {
   const station = c.req.query('station') ?? '';
   if (!STATION.test(station)) return ongeldig(c);
   return c.json(await haalVoorzieningen(station.toUpperCase()));
+});
+
+/** Waar een station ligt, zodat de app zelf het weer kan vragen zonder de plek van de reiziger te noemen. */
+app.get('/api/plek', async (c) => {
+  const station = c.req.query('station') ?? '';
+  if (!STATION.test(station)) return ongeldig(c);
+  return c.json(await plekVanStation(station.toUpperCase()));
 });
 
 app.get('/api/weer', async (c) => {

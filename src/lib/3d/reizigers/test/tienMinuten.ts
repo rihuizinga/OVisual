@@ -34,6 +34,8 @@ export async function speelTienMinuten(zaad: number) {
   });
   expect(proef.klachten).toEqual([]);
   expect(plotseling).toEqual([]);
+  // Er moet echt iemand in- en uitchecken, ook met meer tegelijk.
+  expect(proef.door.size).toBeGreaterThan(15);
   for (const wat of GEZIEN) expect(gezien).toContain(wat);
   const { nu, gewenst } = proef.reizigers.aantal();
   expect(nu).toBeGreaterThan(gewenst * 0.75);

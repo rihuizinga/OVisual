@@ -58,7 +58,7 @@ export async function toon(canvas: HTMLCanvasElement) {
   const vraag = new URLSearchParams(location.search);
   await document.fonts.ready;
   const [kaart, voorzieningen] = await Promise.all([haalPlattegrond('DT'), haalVoorzieningen('DT')]);
-  const station = bouwStationswereld(kaart, 'DT', { voorzieningen })!;
+  const station = bouwStationswereld(kaart, 'DT', { voorzieningen, poortjesDicht: true })!;
   const navigatie = maakNavigatie(station);
   navigatie.voegToe({ vloeren: stoepen(station.plekken) });
   // Op de kijkplek beginnen, zodat de mensen om je heen staan.

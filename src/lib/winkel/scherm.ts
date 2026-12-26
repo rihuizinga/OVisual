@@ -21,6 +21,11 @@ export interface Schermbeeld {
 
 const LEEG: Omit<Schermbeeld, 'titel' | 'uitleg'> = { regels: [], totaal: null, knoppen: [] };
 
+export const TAS_VOL = 'Eet eerst iets op of leg iets terug.';
+const BETAALKNOPPEN: readonly Schermknop[] = [
+  { id: 'pas', naam: 'Betalen met pas', hoofd: true }, { id: 'telefoon', naam: 'Betalen met telefoon' },
+];
+
 /** Gelijke dingen op één regel, met statiegeld en tasje eronder. */
 export function bonregels(producten: readonly string[], { statiegeld, tas }: Bon['bedrag']): Schermbeeld['regels'] {
   const soorten = [...new Set(producten)].map((id) => {
@@ -58,12 +63,13 @@ function scannen(staat: Winkelstaat, kassa: Kassa, wie: string): Schermbeeld {
 }
 
 export function schermbeeld(staat: Winkelstaat, kassa: Kassa, wie: string): Schermbeeld {
-  const { fase, regels, bedrag, bon, wie: van } = kassa.stand();
+  const { fase, regels, bedrag, bon, wijze, wie: van } = kassa.stand();
   if (van !== null && van !== wie && fase !== 'bon') {
     return { ...LEEG, titel: 'Even wachten', uitleg: 'Iemand anders is aan het afrekenen' };
   }
   switch (fase) {
     case 'welkom': {
+      if (staat.betaalt(wie)) return { ...LEEG, titel: 'Even wachten', uitleg: 'Je betaalt al bij een andere kassa' };
       const kan = staat.dingen(wie).length > 0;
       return {
         ...LEEG, titel: 'Zelf scannen', uitleg: kan ? SPEELGELD : 'Pak eerst iets lekkers',
@@ -77,17 +83,16 @@ export function schermbeeld(staat: Winkelstaat, kassa: Kassa, wie: string): Sche
         ...LEEG, titel: 'Wil je een tasje?', uitleg: `Van papier, ${euro(TASPRIJS)}`, totaal: euro(bedrag.totaal),
         knoppen: [{ id: 'tas-nee', naam: 'Nee, dank je', hoofd: true }, { id: 'tas-ja', naam: 'Ja, graag' }],
       };
-    case 'betaalkeuze':
+    case 'betaalkeuze': {
+      const past = staat.past(wie, regels.length);
       return {
-        titel: 'Hoe wil je betalen?', uitleg: SPEELGELD, totaal: euro(bedrag.totaal),
+        titel: past ? 'Hoe wil je betalen?' : 'Je tas is vol', uitleg: past ? SPEELGELD : TAS_VOL, totaal: euro(bedrag.totaal),
         regels: bonregels(regels.map((regel) => regel.product), bedrag),
-        knoppen: [
-          { id: 'pas', naam: 'Betalen met pas', hoofd: true }, { id: 'telefoon', naam: 'Betalen met telefoon' },
-          { id: 'terug', naam: 'Terug' },
-        ],
+        knoppen: [...(past ? BETAALKNOPPEN : []), { id: 'terug', naam: 'Terug' }],
       };
+    }
     case 'betalen':
-      return { ...LEEG, titel: 'Een moment', uitleg: 'Houd je pas of telefoon bij de lezer', totaal: euro(bedrag.totaal) };
+      return { ...LEEG, titel: `Houd je ${wijze} bij de lezer`, uitleg: SPEELGELD, totaal: euro(bedrag.totaal) };
     case 'bon':
       return {
         titel: 'Gelukt!', uitleg: `Neem je bonnetje mee (${String(bon?.nummer ?? 0).padStart(4, '0')})`, knoppen: [],
@@ -100,7 +105,7 @@ export function schermbeeld(staat: Winkelstaat, kassa: Kassa, wie: string): Sche
 export function drukOp(staat: Winkelstaat, kassa: Kassa, wie: string, knop: string): boolean {
   switch (knop) {
     case 'begin':
-      return kassa.reserveer(wie) && kassa.begin(wie);
+      return staat.beginAan(kassa, wie);
     case 'scan': {
       const ding = nogTeScannen(staat, kassa, wie)[0];
       const gelukt = Boolean(ding && kassa.scan(wie, ding.id, ding.product));
@@ -114,7 +119,7 @@ export function drukOp(staat: Winkelstaat, kassa: Kassa, wie: string, knop: stri
       return kassa.kiesTas(wie, knop === 'tas-ja');
     case 'pas':
     case 'telefoon':
-      return kassa.betaal(wie, knop);
+      return staat.past(wie, kassa.stand().regels.length) && kassa.betaal(wie, knop);
     case 'terug':
       return kassa.terug(wie);
     case 'stop':

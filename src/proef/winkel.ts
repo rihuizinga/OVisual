@@ -49,6 +49,7 @@ function maakZaak(ik: { x: number; y: number; z: number }) {
   const gebouwd = bouwWinkel({
     breed, diep, hoog, soort, naam: NAMEN[soort], toeval,
     bijGekocht: (wie, producten) => wie === IK && tas.stop(...producten),
+    tasruimte: tas.ruimte,
     bijMelding: (tekst) => berichten.push(tekst),
   });
   const opeten = maakOpeten({ tas, afval, wie: IK, plek: () => ik });

@@ -53,6 +53,7 @@ export function maakBereiding() {
     klaar: () => klaar,
     voor: (wie: string) => klaar.filter((bestelling) => bestelling.wie === wie),
     wacht: (wie: string) => wachtrij.some((bestelling) => bestelling.wie === wie),
+    aantal: (wie: string, van: string) => [...klaar, ...wachtrij].filter((een) => een.wie === wie && een.van === van).length,
     /** Neemt een klare bestelling mee; geeft het product terug. */
     haalOp(id: number, wie: string): string | null {
       const bestelling = klaar.find((een) => een.id === id && een.wie === wie);

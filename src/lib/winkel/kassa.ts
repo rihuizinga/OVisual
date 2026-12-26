@@ -49,8 +49,8 @@ export class Kassa {
   }
 
   stand() {
-    const { fase, wie, regels, tas, bon } = this;
-    return { fase, wie, regels, tas, bon, bedrag: rekenUit(regels.map(({ product }) => product), tas) };
+    const { fase, wie, regels, tas, bon, wijze } = this;
+    return { fase, wie, regels, tas, bon, wijze, bedrag: rekenUit(regels.map(({ product }) => product), tas) };
   }
 
   vrij(voor: string): boolean {
@@ -113,6 +113,11 @@ export class Kassa {
     if (this.wie !== persoon || this.fase === 'betalen') return false;
     this.wis();
     return true;
+  }
+
+  /** Iemand is de winkel uit: ook een betaling die nog liep gaat niet door. */
+  breekAf(persoon: string) {
+    if (this.wie === persoon) this.wis();
   }
 
   /** Laat de tijd lopen. Geeft iets terug op het moment dat er betaald is. */

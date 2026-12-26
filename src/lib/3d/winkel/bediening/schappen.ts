@@ -1,5 +1,6 @@
 import { euro } from '@/lib/winkel/geld';
 import { metHoofdletter, product } from '@/lib/winkel/producten';
+import { TAS_VOL } from '@/lib/winkel/scherm';
 import type { Winkelstaat } from '@/lib/winkel/winkelstaat';
 import type { Bedienbaar, Handeling } from '../../wereld/typen';
 import { inWinkel } from '../indeling/stelsel';
@@ -28,13 +29,13 @@ function vakDing(vak: Vakplek, staat: Winkelstaat, wie: string): Bedienbaar {
   const plek = { x, y: y + maat[1] / 2, z };
   const prijsje = euro(prijs);
   const dicht = () => vak.deur !== null && !vak.luik && !staat.deuren.isOpen(vak.deur);
-  const vol = () => !vak.luik && staat.dingen(wie).length >= staat.ruimte(wie);
+  const vol = () => (vak.luik ? !staat.past(wie, 1) : staat.dingen(wie).length >= staat.ruimte(wie));
 
   function handelingen(): Handeling[] {
     if (dicht()) return [];
     const mijn = staat.dingen(wie).find((ding) => ding.vak === vak.id);
     const lijst: Handeling[] = [];
-    if (vak.luik && staat.voorraad.aantal(vak.id) > 0) {
+    if (vak.luik && !vol() && staat.voorraad.aantal(vak.id) > 0) {
       const doe = () => {
         staat.openDeur(vak.deur!);
         staat.pak(wie, vak.id);
@@ -53,7 +54,8 @@ function vakDing(vak: Vakplek, staat: Winkelstaat, wie: string): Bedienbaar {
     reden() {
       if (dicht()) return 'De deur van de koeling is dicht';
       if (staat.voorraad.aantal(vak.id) === 0) return 'Uitverkocht';
-      return vol() ? HANDEN_VOL : null;
+      if (!vol()) return null;
+      return vak.luik ? `Je tas is vol. ${TAS_VOL}` : HANDEN_VOL;
     },
   };
 }

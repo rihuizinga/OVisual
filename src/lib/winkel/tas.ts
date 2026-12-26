@@ -35,7 +35,7 @@ export function leesTas(waarde: unknown): Tasinhoud {
   const goed = (Array.isArray(dingen) ? dingen : []).map(leesDing)
     .filter((ding): ding is Tasding => ding !== null && !gezien.has(ding.id) && Boolean(gezien.add(ding.id)));
   const rest = (Array.isArray(afval) ? afval : []).filter((soort): soort is Afvalsoort => AFVALSOORTEN.includes(soort));
-  return { dingen: goed.slice(0, MEESTE_DINGEN), afval: rest.slice(0, MEESTE_AFVAL) };
+  return { dingen: goed.slice(0, MEESTE_DINGEN * 2), afval: rest.slice(0, MEESTE_AFVAL) };
 }
 
 export const schrijfTas = (tas: Tasinhoud) => ({ versie: 1, ...tas });
@@ -54,10 +54,12 @@ export function maakTas(begin: Tasinhoud = LEGE_TAS, bijWijziging?: (tas: Tasinh
   return {
     inhoud: () => tas,
     vol: () => tas.dingen.length >= MEESTE_DINGEN,
-    /** Stopt aankopen in je tas; bij een volle tas maakt het oudste plaats. */
+    /** Hoeveel er nog bij past; vraag dit voordat iemand betaalt. */
+    ruimte: () => Math.max(0, MEESTE_DINGEN - tas.dingen.length),
+    /** Stopt aankopen in je tas. Wat betaald is gaat er altijd in: er verdwijnt nooit iets. */
     stop(...producten: string[]) {
       const nieuw = producten.map((id) => ({ id: volgend++, product: id, over: product(id).happen }));
-      zet({ ...tas, dingen: [...tas.dingen, ...nieuw].slice(-MEESTE_DINGEN) });
+      zet({ ...tas, dingen: [...tas.dingen, ...nieuw] });
     },
     /** Eén hap of slok. Is het op, dan komt het afval vrij. */
     neemHap(id: number): { op: boolean; afval: Afvalsoort | null } | null {

@@ -46,6 +46,8 @@ export interface Winkelopzet {
   poort: boolean;
   /** Zoveel mensen passen er in de rij. */
   rijplekken: number;
+  /** Hoeveel er nog in iemands tas past. Zonder dit past alles. */
+  tasruimte?: (wie: string) => number;
   /** Er is betaald. `mee` heb je al in handen; de rest komt later van de balie. */
   bijGekocht?: (wie: string, bon: Bon, mee: readonly string[]) => void;
   /** Wat aan de balie betaald is, is nu opgehaald. */
@@ -98,6 +100,23 @@ export class Winkelstaat {
     return this.heeftMandje(wie) ? IN_MANDJE : IN_DE_HAND;
   }
 
+  /** Past dit nog in de tas, samen met wat al betaald is en nog klaarstaat? Vraag het voor het betalen. */
+  past(wie: string, aantal: number): boolean {
+    return aantal + this.bereiding.aantal(wie, BALIE) <= (this.opzet.tasruimte?.(wie) ?? Infinity);
+  }
+
+  /** Er loopt een betaling; bij deze kassa of een andere. */
+  betaalt(wie: string): Kassa | null {
+    return this.kassas.find((kassa) => kassa.stand().wie === wie && kassa.stand().fase === 'betalen') ?? null;
+  }
+
+  /** Begin met scannen. Je staat aan één kassa tegelijk: wat je ergens anders had openstaan vervalt. */
+  beginAan(kassa: Kassa, wie: string): boolean {
+    if (this.betaalt(wie) || !kassa.vrij(wie)) return false;
+    this.kassas.filter((een) => een !== kassa && een.stand().fase !== 'bon').forEach((een) => een.stop(wie));
+    return kassa.reserveer(wie) && kassa.begin(wie);
+  }
+
   klink(klank: Klank, bron: string) {
     this.opzet.bijKlank?.(klank, bron);
   }
@@ -132,6 +151,7 @@ export class Winkelstaat {
     if (!vak || this.voorraad.aantal(vakId) === 0) return 'leeg';
     if (vak.deur && !this.deuren.isOpen(vak.deur)) return 'deur dicht';
     if (vak.luik) {
+      if (!this.past(wie, 1)) return 'vol';
       const bon: Bon = { nummer: this.volgend++, producten: [vak.product], bedrag: rekenUit([vak.product]), betaald: 'pas' };
       this.opzet.bijGekocht?.(wie, bon, bon.producten);
     } else if (!this.neemAan(wie, vak.product, vakId)) return 'vol';
@@ -202,8 +222,9 @@ export class Winkelstaat {
     return terug.length;
   }
 
-  /** Iemand is de winkel uit. Geeft terug hoeveel er nog niet betaald was; dat ligt weer op zijn plek. */
+  /** Iemand is de winkel uit; een lopende betaling vervalt. Geeft terug hoeveel er nog niet betaald was; dat ligt weer op zijn plek. */
   vertrek(wie: string): number {
+    this.kassas.forEach((kassa) => kassa.breekAf(wie));
     const terug = this.help(wie);
     this.rij.verlaat(wie);
     this.bereiding.vergeet(wie);

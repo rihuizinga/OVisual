@@ -3,6 +3,7 @@ import { useNu } from '@/lib/useNu';
 import type { Weer } from '@/services/ov/types';
 import type { Kijkpunt } from './camerastanden';
 import { maakStation3d, type Opdracht } from './maakStation3d';
+import { Routeprofiel } from './Routeprofiel';
 import styles from './Station3dScherm.module.css';
 
 interface Props extends Opdracht {
@@ -17,10 +18,11 @@ const KIJKPUNTEN: { punt: Kijkpunt; label: string }[] = [
   { punt: 'station', label: 'Station' },
 ];
 
-export function Station3dCanvas({ naam, weer, plattegrond, trein, spoor, richting, looproute }: Props) {
+export function Station3dCanvas({ naam, weer, plattegrond, trein, spoor, richting, vertrek, looproute }: Props) {
   const houder = useRef<HTMLDivElement>(null);
   const beeld = useRef<ReturnType<typeof maakStation3d> | null>(null);
   const [kijkpunt, setKijkpunt] = useState<Kijkpunt>(looproute ? 'route' : trein ? 'trein' : 'station');
+  const [stap, setStap] = useState<number | null>(null);
   const [stand, setStand] = useState<'laden' | 'klaar' | 'zonder-trein' | 'geen-3d'>('laden');
 
   useEffect(() => {
@@ -28,7 +30,7 @@ export function Station3dCanvas({ naam, weer, plattegrond, trein, spoor, richtin
     const canvas = document.createElement('canvas');
     houder.current!.append(canvas);
     try {
-      beeld.current = maakStation3d(canvas, { plattegrond, trein, spoor, richting, looproute }, (gelukt) => {
+      beeld.current = maakStation3d(canvas, { plattegrond, trein, spoor, richting, vertrek, looproute }, (gelukt) => {
         setStand(gelukt ? 'klaar' : 'zonder-trein');
         if (!gelukt && !looproute) setKijkpunt('station');
       });
@@ -40,16 +42,24 @@ export function Station3dCanvas({ naam, weer, plattegrond, trein, spoor, richtin
       beeld.current = null;
       canvas.remove();
     };
-  }, [plattegrond, trein, spoor, richting, looproute]);
+  }, [plattegrond, trein, spoor, richting, vertrek, looproute]);
 
   const nu = useNu(60_000);
   useEffect(() => {
     beeld.current?.zetMoment(nu, weer);
     // Ook opnieuw na het herbouwen van het beeld.
-  }, [nu, weer, plattegrond, trein, spoor, richting, looproute]);
+  }, [nu, weer, plattegrond, trein, spoor, richting, vertrek, looproute]);
+
+  function kiesStap(nummer: number | null) {
+    setKijkpunt('route');
+    setStap(nummer);
+    if (nummer === null) beeld.current?.kijkNaar('route');
+    else beeld.current?.kijkNaarStap(nummer);
+  }
 
   function kies(punt: Kijkpunt) {
     setKijkpunt(punt);
+    setStap(null);
     beeld.current?.kijkNaar(punt);
   }
 
@@ -60,14 +70,17 @@ export function Station3dCanvas({ naam, weer, plattegrond, trein, spoor, richtin
 
   if (stand === 'geen-3d') return <p>Je toestel kan geen 3D tonen. Gebruik de plattegrond.</p>;
   return (
-    <div className={styles.kader}>
-      <div ref={houder} className={styles.beeld} role="img" aria-label={`${naam} in 3D`} />
-      {stand === 'laden' && <p className={styles.laden} role="status">Station opbouwen…</p>}
-      <div className={styles.knoppen} role="group" aria-label="Kijk naar">
-        {zichtbaar.map(({ punt, label }) => (
-          <button key={punt} type="button" aria-pressed={kijkpunt === punt} onClick={() => kies(punt)}>{label}</button>
-        ))}
+    <>
+      <div className={styles.kader}>
+        <div ref={houder} className={styles.beeld} role="img" aria-label={`${naam} in 3D`} />
+        {stand === 'laden' && <p className={styles.laden} role="status">Station opbouwen…</p>}
+        <div className={styles.knoppen} role="group" aria-label="Kijk naar">
+          {zichtbaar.map(({ punt, label }) => (
+            <button key={punt} type="button" aria-pressed={kijkpunt === punt} onClick={() => kies(punt)}>{label}</button>
+          ))}
+        </div>
       </div>
-    </div>
+      {looproute && <Routeprofiel {...looproute} gekozen={stap} onKies={kiesStap} />}
+    </>
   );
 }

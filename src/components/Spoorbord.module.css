@@ -1,0 +1,29 @@
+/* Het bord heeft in licht en donker dezelfde kleuren, net als op het station. */
+.bord {
+  display: inline-grid;
+  flex: none;
+  justify-items: center;
+  min-width: 2.75rem;
+  padding: 0 0.375rem 0.1875rem;
+  border: 0.0625rem solid var(--kleur-rand);
+  border-radius: 0.125rem;
+  background: linear-gradient(#1d4fae, #1d4fae) 0 0 / 0.5rem 0.5rem no-repeat #ffffff;
+  color: #1d4fae;
+  line-height: 1.1;
+}
+
+.bord small {
+  padding-left: 0.375rem;
+  font-size: 0.625rem;
+  font-weight: 700;
+}
+
+.bord b {
+  font-size: 1.25rem;
+}
+
+.gewijzigd {
+  border-color: #b3261e;
+  background-image: linear-gradient(#b3261e, #b3261e);
+  color: #b3261e;
+}

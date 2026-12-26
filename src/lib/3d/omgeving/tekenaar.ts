@@ -4,7 +4,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 
-const NEERSLAG_MS = 33;
+const BEWEGING_MS = 33;
 
 interface Opzet {
   renderer: THREE.WebGLRenderer;
@@ -12,7 +12,7 @@ interface Opzet {
   camera: THREE.PerspectiveCamera;
   /** Loopt vlak voor elk beeld. */
   vooraf: () => void;
-  /** Is er iets dat vanzelf beweegt, zoals regen? */
+  /** Is er iets dat vanzelf beweegt, zoals regen of lopende pijlen? */
   beweegt: () => boolean;
 }
 
@@ -32,7 +32,7 @@ export function maakTekenaar({ renderer, scene, camera, vooraf, beweegt }: Opzet
     vooraf();
     beeld.render();
     clearTimeout(volgende);
-    if (beweegt() && !stil) volgende = setTimeout(vraagBeeld, NEERSLAG_MS);
+    if (beweegt() && !stil) volgende = setTimeout(vraagBeeld, BEWEGING_MS);
   };
   function vraagBeeld() {
     gevraagd ||= requestAnimationFrame(teken);

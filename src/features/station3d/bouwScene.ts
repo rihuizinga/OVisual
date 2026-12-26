@@ -7,6 +7,7 @@ import { maakMaterialen, zetKaartkleuren } from '@/lib/3d/spoor/materialen';
 import { maakProjectie } from '@/lib/3d/spoor/wereld';
 import { bouwStation } from '@/lib/3d/station/bouwStation';
 import type { Plattegrond } from '@/services/ov/types';
+import type { Kijkpunt } from './camerastanden';
 
 /** Zet station, grond, gebouwen en lampen op het toneel. */
 export function bouwScene(toneel: Toneel, plattegrond: Plattegrond, spoor: string | null) {
@@ -22,17 +23,24 @@ export function bouwScene(toneel: Toneel, plattegrond: Plattegrond, spoor: strin
   scene.add(grond.groep, station.groep, gebouwen.tegels.group);
 
   return {
+    scene,
     naar,
     station,
     gebouwen,
     lampen,
-    /** Lichte kaart, of het echte licht en weer. */
-    zetStijl(sfeer: Sfeer, alsKaart: boolean) {
+    /** Overzicht en looproute zijn een lichte kaart; bij de trein zie je het echte licht en weer. */
+    zetKijkpunt(punt: Kijkpunt, sfeer: Sfeer) {
+      const alsKaart = punt === 'station' || punt === 'route';
       toneel.zetLicht(sfeer, alsKaart);
+      toneel.zetOnderKap(punt === 'perron');
       grond.alsKaart(alsKaart);
       zetKaartkleuren(materialen, alsKaart);
       gebouwen.zetStijl(alsKaart, sfeer.lampen);
+      gebouwen.toonHal(punt === 'route' ? 'trein' : punt);
       lampen.zetSterkte(alsKaart ? 0 : sfeer.lampen);
+      // Bij de route telt alleen je eigen weg; andere borden leiden af.
+      station.borden.visible = punt !== 'route';
+      for (const kap of station.kappen) kap.visible = punt === 'perron' || punt === 'station';
     },
     opruimen() {
       gebouwen.opruimen();

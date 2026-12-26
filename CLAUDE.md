@@ -21,6 +21,17 @@ Vite + React + TypeScript, met een kleine Hono-server.
 - `server/`: haalt externe data op (`ns/`, `pdok/`, `osm/`), bewaart die kort en houdt sleutels geheim.
   Mag types en pure functies uit `src/services/ov/types.ts` en `src/lib/` gebruiken
 
+## Borden
+
+Borden lijken op de echte borden op Nederlandse stations:
+- Spoor: wit vierkant, blauwe hoek, "spoor" en het nummer (`src/components/Spoorbord.tsx`, in 3D `src/lib/3d/borden/`).
+- Vertrekbord op het perron: blauw met donker scherm en klok, alleen met de eigen trein.
+- Bus, tram en metro (nog te bouwen): lijnnummer in een gekleurd vlak, richting met "via" eronder, en rechts de
+  wachttijd in minuten; een kloktijd als er geen actuele informatie is.
+
+De looproute in 3D noemt elk spoor maar één keer: het beginspoor bij het begin, het eindspoor bij het eind.
+Roze is perronhoogte, blauw is een andere verdieping. De pijlen lopen altijd van begin naar eind.
+
 ## Kamerfoto
 `node scripts/kamer/index.ts kamer.svg` tekent hoe opgeruimd de code is: elke map is
 een laatje, te lange functies en regels liggen op de vloer. De gebruiker wil deze foto

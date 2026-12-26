@@ -1,16 +1,14 @@
+import type * as THREE from 'three';
+import type { Vertrekinfo } from '@/lib/3d/borden/vertrekbord';
 import { bepaalSfeer } from '@/lib/3d/omgeving/sfeer';
 import { maakToneel } from '@/lib/3d/omgeving/toneel';
-import { maakPadzoeker, maakSpoorpad, type Punt } from '@/lib/3d/spoor/spoorpad';
-import { laadTrein } from '@/lib/3d/trein/bouwTrein';
-import { zetOpPad } from '@/lib/3d/trein/zetOpPad';
-import { zelfdeSpoor } from '@/lib/spoor';
 import { zonnestand } from '@/lib/zon';
-import type { Coordinaat, Looproute, Plattegrond, TreinOpPerron, Weer } from '@/services/ov/types';
-import { bouwLooproute } from './bouwLooproute';
+import type { Coordinaat, Plattegrond, TreinOpPerron, Weer } from '@/services/ov/types';
+import { bouwLooproute, type Wandeling } from './bouwLooproute';
 import { bouwScene } from './bouwScene';
-import { camerastand, maakPlekBijTrein, type Kijkpunt } from './camerastanden';
-
-const HALVE_TREIN_M = 40;
+import { camerastand, standBijRoute, type Kijkpunt } from './camerastanden';
+import type { Routestap } from './routestappen';
+import { maakTreinplek } from './treinplek';
 
 export interface Opdracht {
   plattegrond: Plattegrond;
@@ -18,79 +16,94 @@ export interface Opdracht {
   spoor: string | null;
   /** Volgende stop, om te bepalen welke kant de trein op rijdt. */
   richting: Coordinaat | null;
-  looproute: { route: Looproute; naar: string } | null;
+  vertrek: Vertrekinfo | null;
+  looproute: { stappen: Routestap[]; van: string; naar: string } | null;
 }
 
-function zoekStopplek({ nummers }: Plattegrond, spoor: string | null): Coordinaat | null {
-  return nummers.find(({ soort, nummer }) => soort === 'trein' && spoor && zelfdeSpoor(spoor, nummer))?.plek ?? null;
+function zetOpToneel(canvas: HTMLCanvasElement, { plattegrond, spoor, looproute }: Opdracht) {
+  let wandeling: Wandeling | null = null;
+  let ververs = () => {};
+  const toneel = maakToneel(canvas, {
+    beweegt: () => Boolean(wandeling?.groep.visible),
+    bijBeeld() {
+      ververs();
+      wandeling?.zetTijd(performance.now() / 1000);
+    },
+  });
+  const beeld = bouwScene(toneel, plattegrond, spoor);
+  ververs = beeld.gebouwen.ververs;
+  if (looproute) {
+    wandeling = bouwLooproute(looproute.stappen, beeld.naar, looproute);
+    toneel.scene.add(wandeling.groep);
+  }
+  return {
+    toneel,
+    beeld,
+    wandeling,
+    opruimen() {
+      ververs = () => {};
+      beeld.opruimen();
+      toneel.opruimen();
+    },
+  };
 }
 
 /** Bouwt het station op en geeft de knoppen terug waarmee het scherm het bedient. */
 export function maakStation3d(canvas: HTMLCanvasElement, opdracht: Opdracht, bijTrein: (gelukt: boolean) => void) {
-  const { plattegrond, trein, spoor, richting, looproute } = opdracht;
-  let ververs = () => {};
-  const toneel = maakToneel(canvas, () => ververs());
-  const beeld = bouwScene(toneel, plattegrond, spoor);
-  const { naar, station, gebouwen, lampen } = beeld;
-  ververs = gebouwen.ververs;
-  const wandeling = looproute && bouwLooproute(looproute.route, naar, looproute.naar);
-  if (wandeling) toneel.scene.add(wandeling.groep);
-
-  const bord = zoekStopplek(plattegrond, spoor);
-  const stopplek: Punt = bord ? naar([bord.lat, bord.lng]) : [0, 0];
-  const pad = maakSpoorpad(station.treinsporen, stopplek);
-  const beginplek = pad ? maakPadzoeker(pad.punten)(pad.stop) : { x: stopplek[0], z: stopplek[1], dx: -1, dz: 0 };
-  let plek = maakPlekBijTrein(beginplek, station.perrons);
-  let half = HALVE_TREIN_M;
+  const { plattegrond, trein, richting } = opdracht;
+  const { toneel, beeld, wandeling, opruimen } = zetOpToneel(canvas, opdracht);
+  const treinplek = maakTreinplek({ beeld, ...opdracht });
   let kijkpunt: Kijkpunt = wandeling ? 'route' : trein ? 'trein' : 'station';
   let gestopt = false;
   let sfeer = bepaalSfeer(zonnestand(Date.now(), plattegrond.station), null);
 
-  /** Overzicht en looproute zijn een kaart; bij de trein zie je het echte licht en weer. */
-  const pasStijlToe = () => beeld.zetStijl(sfeer, kijkpunt === 'station' || kijkpunt === 'route');
+  function kijkNaarRoute(punten: THREE.Vector3[], minstens: number) {
+    const { van, naar } = standBijRoute(punten, minstens, canvas.clientWidth / canvas.clientHeight || 1);
+    toneel.belicht(naar);
+    toneel.kijk(van, naar);
+  }
 
   function kijkNaar(punt: Kijkpunt) {
     kijkpunt = punt;
-    pasStijlToe();
-    toneel.zetOnderKap(punt === 'perron');
-    gebouwen.toonHal(punt === 'route' ? 'trein' : punt);
-    for (const kap of station.kappen) kap.visible = punt === 'perron' || punt === 'station';
-    lampen.plaats((langs) => plek(langs, 4, 5), half);
-    const { van, naar: doel } = camerastand(punt, plek, half, wandeling?.punten ?? []);
-    toneel.belicht(punt === 'route' ? doel : plek(half * 0.4, 0, 0));
-    toneel.kijk(van, doel);
+    beeld.zetKijkpunt(punt, sfeer);
+    treinplek.toonBord(punt === 'trein' || punt === 'perron');
+    if (wandeling) wandeling.groep.visible = punt === 'route' || punt === 'station';
+    if (punt === 'route') return wandeling && kijkNaarRoute(wandeling.stappen.flat(), 30);
+    const { plek, half } = treinplek.stand;
+    const { van, naar } = camerastand(punt, plek, half);
+    toneel.belicht(plek(half * 0.4, 0, 0));
+    toneel.kijk(van, naar);
   }
 
-  async function zetTrein() {
-    const geladen = trein && pad ? await laadTrein(trein) : null;
+  async function laadTrein() {
+    const gelukt = await treinplek.zetTrein(trein, richting, () => gestopt);
     if (gestopt) return;
-    if (geladen && pad) {
-      const { groep, plekOp, midden } = zetOpPad(geladen, pad, richting && naar([richting.lat, richting.lng]));
-      toneel.scene.add(groep);
-      half = geladen.lengte / 2;
-      plek = maakPlekBijTrein(plekOp(midden), station.perrons);
-    }
-    kijkNaar(geladen || kijkpunt === 'route' ? kijkpunt : 'station');
-    bijTrein(Boolean(geladen));
+    kijkNaar(gelukt || kijkpunt === 'route' ? kijkpunt : 'station');
+    bijTrein(gelukt);
   }
 
   toneel.zetHemel(sfeer);
   kijkNaar(kijkpunt);
-  zetTrein().catch(() => !gestopt && bijTrein(false));
+  laadTrein().catch(() => !gestopt && bijTrein(false));
 
   return {
     kijkNaar,
-    /** Zet zon en weer op dit moment. */
+    /** Zoomt in op één stap van de looproute. */
+    kijkNaarStap(nummer: number) {
+      kijkNaar('route');
+      const punten = wandeling?.stappen[nummer - 1];
+      if (punten && punten.length > 1) kijkNaarRoute(punten, 48);
+    },
+    /** Zet zon, weer en stationsklok op dit moment. */
     zetMoment(moment: number, weer: Weer | null) {
       sfeer = bepaalSfeer(zonnestand(moment, plattegrond.station), weer);
       toneel.zetHemel(sfeer);
-      pasStijlToe();
+      treinplek.zetTijd(moment);
+      beeld.zetKijkpunt(kijkpunt, sfeer);
     },
     opruimen() {
       gestopt = true;
-      ververs = () => {};
-      beeld.opruimen();
-      toneel.opruimen();
+      opruimen();
     },
   };
 }

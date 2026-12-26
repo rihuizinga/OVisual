@@ -12,15 +12,22 @@ function maakRenderer(canvas: HTMLCanvasElement): THREE.WebGLRenderer {
   return renderer;
 }
 
+interface Beweging {
+  /** Loopt voor elk beeld. */
+  bijBeeld: () => void;
+  /** Beweegt er iets in de scène? Dan blijven de beelden komen. */
+  beweegt: () => boolean;
+}
+
 /** Scène met camera, bediening en licht; de basis van elk 3D-beeld. */
-export function maakToneel(canvas: HTMLCanvasElement, bijBeeld: () => void) {
+export function maakToneel(canvas: HTMLCanvasElement, { bijBeeld, beweegt }: Beweging) {
   const renderer = maakRenderer(canvas);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(50, 1, 0.3, 4000);
   const licht = maakLicht(scene, renderer);
   const { vraagBeeld, zetGloed, opruimen } = maakTekenaar({
     renderer, scene, camera,
-    beweegt: licht.beweegt,
+    beweegt: () => licht.beweegt() || beweegt(),
     vooraf() {
       bijBeeld();
       licht.volgCamera(camera);

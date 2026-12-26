@@ -13,7 +13,8 @@ export function RouteLaag({ route }: { route: Looproute }) {
     const laag = L.layerGroup().addTo(kaart);
     const punten = route.stappen.flatMap((stap) => stap.punten);
     L.polyline(punten, { color: '#ffffff', weight: 9, interactive: false }).addTo(laag);
-    L.polyline(punten, { color: '#d6006d', weight: 5, interactive: false }).addTo(laag);
+    L.polyline(punten, { color: '#d6006d', weight: 6, interactive: false }).addTo(laag);
+    L.polyline(punten, { color: '#ffffff', weight: 2.5, interactive: false, className: styles.stroom }).addTo(laag);
     for (const stap of route.stappen) {
       if (!stap.richting) continue;
       const icon = L.divIcon({ className: styles.pijl, html: PIJL[stap.richting], iconSize: undefined });

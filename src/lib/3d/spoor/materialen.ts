@@ -74,39 +74,3 @@ export function zetKaartkleuren({ perron, grind, biels }: Materialen, alsKaart: 
     materiaal.needsUpdate = true;
   }
 }
-
-const BORDEN = {
-  gewoon: { vlak: '#003082', tekst: '#ffffff', hoogte: 1.3 },
-  eigen: { vlak: '#ffc917', tekst: '#003082', hoogte: 2.6 },
-  /** Even groot op het scherm, hoe ver je ook kijkt. */
-  route: { vlak: '#ffc917', tekst: '#003082', hoogte: 0.055 },
-};
-
-/** Bord dat altijd naar de kijker wijst; belangrijke borden schijnen overal doorheen. */
-export function maakBord(tekst: string, soort: keyof typeof BORDEN): THREE.Sprite {
-  const { vlak, tekst: kleur, hoogte } = BORDEN[soort];
-  const canvas = document.createElement('canvas');
-  const stift = canvas.getContext('2d')!;
-  const letter = '700 84px system-ui, sans-serif';
-  canvas.height = 128;
-  stift.font = letter;
-  canvas.width = Math.max(128, Math.ceil(stift.measureText(tekst).width) + 48);
-  stift.fillStyle = vlak;
-  stift.beginPath();
-  stift.roundRect(3, 3, canvas.width - 6, 122, 16);
-  stift.fill();
-  stift.fillStyle = kleur;
-  stift.font = letter;
-  stift.textAlign = 'center';
-  stift.textBaseline = 'middle';
-  stift.fillText(tekst, canvas.width / 2, 70);
-  const textuur = new THREE.CanvasTexture(canvas);
-  textuur.colorSpace = THREE.SRGBColorSpace;
-  const bovenop = soort !== 'gewoon';
-  const bord = new THREE.Sprite(
-    new THREE.SpriteMaterial({ map: textuur, depthTest: !bovenop, toneMapped: false, fog: false, sizeAttenuation: soort !== 'route' }),
-  );
-  bord.scale.set((hoogte * canvas.width) / canvas.height, hoogte, 1);
-  bord.renderOrder = soort === 'route' ? 14 : bovenop ? 12 : 0;
-  return bord;
-}

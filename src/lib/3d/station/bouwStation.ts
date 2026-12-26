@@ -2,12 +2,13 @@ import * as THREE from 'three';
 import { zelfdeSpoor } from '@/lib/spoor';
 import type { Plattegrond } from '@/services/ov/types';
 import { bouwSporen } from '../spoor/bouwSporen';
-import { maakBord, type Materialen } from '../spoor/materialen';
+import { maakSpoorbord } from '../borden/maakBord';
+import type { Materialen } from '../spoor/materialen';
 import type { Punt } from '../spoor/spoorpad';
 import { herhaal, plaat } from '../spoor/vlakken';
 import { ligtIn, PERRON_Y, VERDIEPING_M, type Projectie } from '../spoor/wereld';
 import { bouwKappen } from './bouwKappen';
-import { bouwTrappen, maakTrappen, trapgat } from './bouwTrappen';
+import { bouwPijlborden, bouwTrappen, maakTrappen, trapgat } from './bouwTrappen';
 import { binnenkant, lengteas } from './vorm';
 
 const VEILIGE_RAND_M = 0.9;
@@ -55,7 +56,7 @@ function bouwSchacht(gat: Punt[], { onzichtbaar, schacht }: Materialen): THREE.M
 function bouwBorden(nummers: Plattegrond['nummers'], naar: Projectie, eigen: string[]): THREE.Object3D[] {
   return nummers.filter(({ soort }) => soort !== 'metro').map(({ nummer, plek, soort }) => {
     const isEigen = soort === 'trein' && eigen.some((spoor) => zelfdeSpoor(spoor, nummer));
-    const bord = maakBord(nummer, isEigen ? 'eigen' : 'gewoon');
+    const bord = maakSpoorbord(nummer, isEigen ? 'eigen' : 'gewoon', soort === 'tram' ? 'tram' : 'spoor');
     const [x, z] = naar([plek.lat, plek.lng]);
     bord.position.set(x, BORD_Y, z);
     return bord;
@@ -69,6 +70,8 @@ export interface Stationsdelen {
   /** Openingen voor trappen naar beneden; de grond moet daar ook open zijn. */
   gaten: Punt[][];
   kappen: THREE.Object3D[];
+  /** Spoornummers en pijlen bij trappen. */
+  borden: THREE.Object3D;
 }
 
 const bovengronds = <T extends { hoogte: number }>(lijst: T[]) => lijst.filter(({ hoogte }) => hoogte >= 0);
@@ -90,6 +93,9 @@ export function bouwStation(plattegrond: Plattegrond, naar: Projectie, eigen: st
     .filter(({ opPerron }) => !opPerron || opgangen.length === 0);
   const kappen = bouwKappen(plattegrond.kappen.map(({ vlak }) => vlak.map(naar)), materialen);
 
+  const borden = new THREE.Group();
+  borden.add(...bouwPijlborden(opgangen), ...bouwBorden(plattegrond.nummers, naar, eigen));
+
   const groep = new THREE.Group();
   groep.add(
     bouwTrappen(opgangen, materialen),
@@ -98,7 +104,8 @@ export function bouwStation(plattegrond: Plattegrond, naar: Projectie, eigen: st
     ...bouwPerrons(vlakken, gaten, materialen),
     ...bouwVlakkeTrappen(vlakkeTrappen, materialen),
     ...kappen,
-    ...bouwBorden(plattegrond.nummers, naar, eigen),
+    borden,
   );
-  return { groep, perrons, treinsporen: lijnen.filter(({ soort }) => soort === 'trein').map(({ lijn }) => lijn), gaten, kappen };
+  const treinsporen = lijnen.filter(({ soort }) => soort === 'trein').map(({ lijn }) => lijn);
+  return { groep, perrons, treinsporen, gaten, kappen, borden };
 }

@@ -8,6 +8,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0 0.75rem;
+  align-items: center;
   margin: 0;
 }
 
@@ -15,12 +16,8 @@
   flex: 1;
 }
 
-.spoor,
 .gewijzigd {
   font-weight: 600;
-}
-
-.gewijzigd {
   color: var(--kleur-fout);
 }
 

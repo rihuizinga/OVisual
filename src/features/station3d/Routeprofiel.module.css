@@ -1,0 +1,106 @@
+.kaart {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border-radius: var(--hoek);
+  background: var(--kleur-vlak);
+}
+
+.zijaanzicht {
+  --kleur-anders: light-dark(#0a63ff, #6fa4ff);
+
+  display: block;
+  width: 100%;
+}
+
+.vloer {
+  stroke: var(--kleur-rand);
+  stroke-dasharray: 2 4;
+}
+
+.label {
+  fill: var(--kleur-tekst-zacht);
+  font-size: 0.6875rem;
+}
+
+.perron,
+.anders {
+  stroke-linecap: round;
+  stroke-width: 5;
+}
+
+.perron {
+  stroke: #f0197d;
+}
+
+.anders {
+  stroke: var(--kleur-anders);
+}
+
+.stroom {
+  animation: lopen 1.2s linear infinite;
+  fill: none;
+  stroke: #ffffff;
+  stroke-dasharray: 5 13;
+  stroke-linecap: round;
+  stroke-width: 2.5;
+}
+
+@keyframes lopen {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stroom {
+    animation: none;
+  }
+}
+
+.stip {
+  fill: var(--kleur-merk);
+}
+
+.nummer {
+  fill: var(--kleur-op-merk);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.spoor {
+  fill: var(--kleur-tekst);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.stappen {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stappen button {
+  display: flex;
+  gap: 0.625rem;
+  align-items: center;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: 0.625rem;
+  background: none;
+  text-align: start;
+}
+
+.stappen button[aria-pressed='true'] {
+  background: var(--kleur-accent-zacht);
+}
+
+.stappen b {
+  flex: none;
+  width: 1.5rem;
+  border-radius: 50%;
+  background: var(--kleur-merk);
+  color: var(--kleur-op-merk);
+  text-align: center;
+}

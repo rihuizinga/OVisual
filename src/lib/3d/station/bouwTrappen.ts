@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { Opgang } from '@/services/ov/types';
 import { PIJL } from '@/lib/looptekst';
-import { maakBord, type Materialen } from '../spoor/materialen';
+import { maakBord } from '../borden/maakBord';
+import type { Materialen } from '../spoor/materialen';
 import type { Punt } from '../spoor/spoorpad';
 import { PERRON_Y, VERDIEPING_M, type Projectie } from '../spoor/wereld';
 
@@ -13,6 +14,15 @@ export interface Trap {
   begin: Punt;
   eind: Punt;
   richting: Opgang['richting'];
+}
+
+/** Pijl boven elke trap: omhoog of omlaag. */
+export function bouwPijlborden(trappen: Trap[]): THREE.Sprite[] {
+  return trappen.map(({ begin, richting }) => {
+    const bord = maakBord(PIJL[richting], 'gewoon');
+    bord.position.set(begin[0], PERRON_Y + 2.6, begin[1]);
+    return bord;
+  });
 }
 
 export function maakTrappen(opgangen: Opgang[], naar: Projectie): Trap[] {
@@ -29,7 +39,7 @@ export function trapgat({ begin, eind }: Trap): Punt[] {
   return [[begin[0] + nx, begin[1] + nz], [eind[0] + nx, eind[1] + nz], [eind[0] - nx, eind[1] - nz], [begin[0] - nx, begin[1] - nz]];
 }
 
-/** Echte treden die zichtbaar stijgen of dalen, met leuningen en een pijlbord. */
+/** Echte treden die zichtbaar stijgen of dalen, met leuningen. */
 export function bouwTrappen(trappen: Trap[], materialen: Materialen): THREE.Group {
   const groep = new THREE.Group();
   for (const { begin, eind, richting } of trappen) {
@@ -59,9 +69,6 @@ export function bouwTrappen(trappen: Trap[], materialen: Materialen): THREE.Grou
       leuning.translateZ((kant * BREEDTE) / 2);
       groep.add(leuning);
     }
-    const bord = maakBord(PIJL[richting], 'gewoon');
-    bord.position.set(begin[0], PERRON_Y + 2.6, begin[1]);
-    groep.add(bord);
   }
   return groep;
 }

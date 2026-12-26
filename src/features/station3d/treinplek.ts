@@ -1,0 +1,68 @@
+import { maakVertrekbord, type Vertrekinfo } from '@/lib/3d/borden/vertrekbord';
+import { maakPadzoeker, maakSpoorpad, type Punt, type Spoorpad } from '@/lib/3d/spoor/spoorpad';
+import type { Projectie } from '@/lib/3d/spoor/wereld';
+import { laadTrein } from '@/lib/3d/trein/bouwTrein';
+import { zetOpPad } from '@/lib/3d/trein/zetOpPad';
+import { zelfdeSpoor } from '@/lib/spoor';
+import type { Coordinaat, Plattegrond, TreinOpPerron } from '@/services/ov/types';
+import type { bouwScene } from './bouwScene';
+import { maakPlekBijTrein } from './camerastanden';
+
+const HALVE_TREIN_M = 40;
+const BORD_OPZIJ_M = 4.1;
+
+interface Opzet {
+  beeld: ReturnType<typeof bouwScene>;
+  plattegrond: Plattegrond;
+  spoor: string | null;
+  vertrek: Vertrekinfo | null;
+}
+
+function zoekSpoor({ nummers }: Plattegrond, spoor: string | null, sporen: Punt[][], naar: Projectie) {
+  const bord = nummers.find(({ soort, nummer }) => soort === 'trein' && spoor && zelfdeSpoor(spoor, nummer))?.plek;
+  const stopplek: Punt = bord ? naar([bord.lat, bord.lng]) : [0, 0];
+  const pad = maakSpoorpad(sporen, stopplek);
+  return { pad, begin: pad ? maakPadzoeker(pad.punten)(pad.stop) : { x: stopplek[0], z: stopplek[1], dx: -1, dz: 0 } };
+}
+
+/** De plek van je trein, met de lampen en het vertrekbord die daar op het perron bij horen. */
+export function maakTreinplek({ beeld, plattegrond, spoor, vertrek }: Opzet) {
+  const { station, naar, lampen, scene } = beeld;
+  const { pad, begin } = zoekSpoor(plattegrond, spoor, station.treinsporen, naar);
+  const bord = vertrek && maakVertrekbord(vertrek);
+  if (bord) scene.add(bord.groep);
+  const stand = { plek: maakPlekBijTrein(begin, station.perrons), half: HALVE_TREIN_M };
+
+  /** Het bord hangt dwars over het perron, zodat je het leest als je langs de trein loopt. */
+  function richtIn() {
+    const { plek, half } = stand;
+    lampen.plaats((langs) => plek(langs, 4, 5), half);
+    if (!bord) return;
+    const hier = half * 0.35 + 11;
+    bord.groep.position.copy(plek(hier, BORD_OPZIJ_M, 0));
+    bord.groep.lookAt(plek(hier - 1, BORD_OPZIJ_M, 0));
+  }
+
+  async function zetTrein(trein: TreinOpPerron, spoorpad: Spoorpad, richting: Coordinaat | null, gestopt: () => boolean) {
+    const geladen = await laadTrein(trein);
+    if (!geladen || gestopt()) return false;
+    const { groep, plekOp, midden } = zetOpPad(geladen, spoorpad, richting && naar([richting.lat, richting.lng]));
+    scene.add(groep);
+    stand.half = geladen.lengte / 2;
+    stand.plek = maakPlekBijTrein(plekOp(midden), station.perrons);
+    richtIn();
+    return true;
+  }
+
+  richtIn();
+  return {
+    stand,
+    /** Laadt de trein en zet hem op het spoor; false als dat niet kan. */
+    zetTrein: async (trein: TreinOpPerron | null, richting: Coordinaat | null, gestopt: () => boolean) =>
+      trein && pad ? zetTrein(trein, pad, richting, gestopt) : false,
+    toonBord(aan: boolean) {
+      if (bord) bord.groep.visible = aan;
+    },
+    zetTijd: (nu: number) => bord?.zetTijd(nu),
+  };
+}

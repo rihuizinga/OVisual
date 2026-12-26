@@ -92,7 +92,7 @@ export interface Stationswinkel {
 /** Wat er in het station gebruikt wordt, met de naam van de klank die erbij hoort in `geluid/soorten`. */
 export type Stationsgebeurtenis = Extract<
   Soortnaam,
-  | 'knop' | 'kaartje' | 'kaartpiep' | 'kluis' | 'watertap' | 'poortje' | 'winkeldeur' | 'liftbel'
+  | 'knop' | 'kaartje' | 'kaartpiep' | 'incheck' | 'uitcheck' | 'geweigerd' | 'kluis' | 'watertap' | 'poortje' | 'winkeldeur' | 'liftbel'
   | 'wcDeur' | 'slot' | 'spoelen' | 'zeep' | 'kraan' | 'droger'
 >;
 /** `sec` staat er alleen bij wat een tijdje doorloopt, zoals een kraan. */

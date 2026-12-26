@@ -73,6 +73,28 @@ export function kaartpiep(rate: number): Golf {
     (sinus(1180, t) + 0.15 * sinus(2360, t)) * zacht(0, 0.006, t) * zacht(0.16, 0.11, t)), rate, 0.35);
 }
 
+/** Twee tonen omhoog: je bent ingecheckt. Een eigen wijsje, bewust anders dan bij NS. */
+export function incheck(rate: number): Golf {
+  return opPiek(klokjes(rate, 0.42, [{ hz: 784, begin: 0, uit: 0.09 }, { hz: 1174.7, begin: 0.11, uit: 0.13 }]), rate, 0.36);
+}
+
+/** Dezelfde tonen omlaag, met een staartje: je reis is klaar. */
+export function uitcheck(rate: number): Golf {
+  return opPiek(klokjes(rate, 0.6, [
+    { hz: 1174.7, begin: 0, uit: 0.08 }, { hz: 784, begin: 0.11, uit: 0.09 }, { hz: 587.3, begin: 0.22, uit: 0.18 },
+  ]), rate, 0.36);
+}
+
+/** Twee keer laag en schor: dit ging niet goed. Ook zonder te kijken meteen anders. */
+export function geweigerd(rate: number): Golf {
+  return opPiek(maakGolf(0.5, rate, (t) => [0, 0.23].reduce((som, begin) => {
+    const u = t - begin;
+    if (u < 0 || u > 0.17) return som;
+    const schor = sinus(196, u) + 0.5 * sinus(392, u) + 0.35 * sinus(588, u) + 0.2 * sinus(980, u);
+    return som + schor * zacht(0, 0.008, u) * zacht(0.17, 0.13, u);
+  }, 0)), rate, 0.36);
+}
+
 /** De deurtjes van een poortje: lucht, beweging en een doffe stop. */
 export function poortje(rate: number, zaad = 0): Golf {
   const toeval = maakToeval(44 + zaad * 17);

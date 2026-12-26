@@ -36,7 +36,7 @@ const STAP_S = 0.04;
 /** Deze mogen nooit te laat zijn, dus die rekenen we als eerste uit. De rest volgt pas als hij nodig is. */
 const METEEN: readonly Klanknaam[] = [
   ...STAPKLANKEN, 'stationsgong', 'treingong',
-  ...(['fluitje', 'deurpiep', 'deurOpen', 'deurDicht', 'kaartpiep'] as const).flatMap(klankenVan),
+  ...(['fluitje', 'deurpiep', 'deurOpen', 'deurDicht', 'incheck', 'uitcheck', 'geweigerd'] as const).flatMap(klankenVan),
 ];
 
 const laagbij = (hoogte: number) => begrens(1 - hoogte / 60, 0, 1);

@@ -8,6 +8,7 @@ import { useOphalen } from '@/lib/useOphalen';
 import { omgevingService } from '@/services/omgeving/omgevingService';
 import { ovService } from '@/services/ov/ovService';
 import { useWeer } from '@/services/ov/useWeer';
+import { useHaltevertrekken } from './useHaltevertrekken';
 import { useStraat } from './useStraat';
 import { haalStation } from './wereldbron';
 import styles from './Wereld.module.css';
@@ -35,13 +36,14 @@ export function WereldScherm({ station, onTerug, onVliegen, personage }: Props) 
   /** Waar je nu bent: na een treinreis is dat een ander station dan waar je begon. */
   const [{ code: id, naam }, setHier] = useState({ code: begin, naam: beginnaam });
   const { data: vertrekken } = useOphalen(useCallback((signal: AbortSignal) => ovService.vertrekken(id, signal), [id]), VERVERS_MS);
+  const haltevertrekken = useHaltevertrekken(id);
   const kaart = useStraat(id);
   const { data: spullen } = useOphalen(useCallback((signal: AbortSignal) => omgevingService.buitenspullen(id, signal), [id]));
   const weer = useWeer(id);
   const [ingecheckt, setIngecheckt] = useState(false);
 
   const uitleg = (
-    <Uitleg titel="Rondlopen" bronnen={[BRON.kadaster, BRON.luchtfoto, BRON.ns, BRON.weer, BRON.osm]}>
+    <Uitleg titel="Rondlopen" bronnen={[BRON.kadaster, BRON.luchtfoto, BRON.ns, BRON.weer, BRON.osm, BRON.transitous]}>
       <p>Schuif met je duim onderin het beeld om te rennen. Schuif je opzij, dan maak je een bocht; naar beneden
         is omkeren.</p>
       <p>Sleep bovenin om je om te draaien of omhoog en omlaag te kijken. De camera blijft altijd achter je.</p>
@@ -51,6 +53,8 @@ export function WereldScherm({ station, onTerug, onVliegen, personage }: Props) 
         plus en min om te zoomen. Shift is harder vliegen.</p>
       <p>{weer ? `Het is nu ${weer.temperatuur}° en ${weer.omschrijving}; dat zie je ook buiten.` : 'Het weer is nu niet bekend.'}</p>
       <p>Sporen, perrons en gebouwen komen van echte kaarten. De inrichting is nagemaakt.</p>
+      <p>Tijden van bus en tram: minuten als de vervoerder ze volgt, anders de tijd uit de
+        dienstregeling. <a href="https://transitous.org/sources/">Met dank aan Transitous</a>. De abri's zijn nagemaakt.</p>
       <p>Inchecken en uitchecken is hier een spel: er wordt niets afgeschreven.</p>
     </Uitleg>
   );
@@ -60,7 +64,7 @@ export function WereldScherm({ station, onTerug, onVliegen, personage }: Props) 
       {data && (
         <WereldBeeld
           gegevens={data}
-          {...{ kaart, spullen, weer, vertrekken, personage, onVliegen }}
+          {...{ kaart, spullen, weer, vertrekken, haltevertrekken, personage, onVliegen }}
           onIncheck={setIngecheckt}
           onStation={setHier}
         />

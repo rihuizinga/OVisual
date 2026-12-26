@@ -92,8 +92,8 @@ function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, d
 }
 
 /** Wat er om je heen leeft op het station; in een rijdende trein staat dat stil. */
-function maakLeefstap({ station, toneel, winkels, reizigers, halte, houdDeur, hemel }: Wereldbouw) {
-  return (sec: number, houding: Plaats, inStation: Plaats, loopt: boolean) => {
+function maakLeefstap({ station, toneel, winkels, reizigers, bussen, halte, houdDeur, hemel }: Wereldbouw) {
+  return (sec: number, nu: number, houding: Plaats, inStation: Plaats, loopt: boolean) => {
     const rit = halte.rit();
     if (rit) return hemel.verversOnderweg(rit.midden());
     const oog = toneel.camera.position;
@@ -101,6 +101,7 @@ function maakLeefstap({ station, toneel, winkels, reizigers, halte, houdDeur, he
     reizigers.ververs(sec, inStation, { oog, anderen: [...winkels.mensen(), ...halte.mensen()].map((mens) => mens.houding) });
     if (loopt) houdDeur(sec, houding, oog);
     station.wereld.ververs(sec, inStation);
+    bussen?.ververs(sec, nu, inStation);
     hemel.ververs(inStation);
   };
 }
@@ -125,7 +126,7 @@ export function maakStap(bouw: Wereldbouw, invoer: Invoer, doen: Doen, luister: 
     omstanders.ververs(speler.stand());
     const { houding, loopt, spelend } = doeIk(sec);
     const [oog, inStation] = [toneel.camera.position, ligging.inStation(houding)];
-    leef(sec, houding, inStation, loopt);
+    leef(sec, nu, houding, inStation, loopt);
     gebruik.ververs(sec, houding.snelheid);
     ik.toon(
       { ...houding, ...spelend, gebaar: (loopt && gebruik.gebaar()) || houding.gebaar }, sec,

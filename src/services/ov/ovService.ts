@@ -5,6 +5,7 @@ import { haalJson } from './api/haalJson';
 import { haalWeer } from './api/haalWeer';
 import type {
   Halte,
+  Haltevertrek,
   Looproute,
   Plattegrond,
   Reis,
@@ -61,6 +62,10 @@ export const ovService = {
     haalJson<Looproute | null>('looproute', { station, van, naar, zonderTrappen }, signal),
 
   vertrekken: (station: string, signal?: AbortSignal) => haalJson<Vertrek[]>('vertrekken', { station }, signal),
+
+  /** Bussen en trams bij een station; null als de tijden nu niet bekend zijn. */
+  haltevertrekken: (station: string, signal?: AbortSignal) =>
+    haalJson<Haltevertrek[] | null>('haltevertrekken', { station }, signal),
 
   weer: haalWeer,
 

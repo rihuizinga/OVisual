@@ -64,6 +64,7 @@ function maakKnoppen(spel: () => Spel, { aarde }: Doek, invoer: Invoer) {
     },
     /** Bomen, lantaarns en bankjes op straat; je loopt er omheen. */
     zetSpullen: (spullen: Buitenspullen) => aarde.zetSpullen(spullen, spel().bouw.station.straat.zetSpullen),
+    zetHaltevertrekken: ((vertrekken) => spel().nieuws.zetHaltevertrekken(vertrekken)) as Spel['nieuws']['zetHaltevertrekken'],
     kleedOm: () => spel().nieuws.kleedOm(),
     zetVertrekken: ((vertrekken) => spel().nieuws.zetVertrekken(vertrekken)) as Spel['nieuws']['zetVertrekken'],
   };

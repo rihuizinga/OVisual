@@ -1,7 +1,7 @@
 import type { Stand } from '@/lib/3d/wereld/typen';
 import { maakGebruik } from '@/lib/3d/wereld/gebruik/maakGebruik';
 import { isTeZien, zoekTikplek } from '@/lib/3d/wereld/plaats/tikplek';
-import type { Vertrek, Weer } from '@/services/ov/types';
+import type { Haltevertrek, Vertrek, Weer } from '@/services/ov/types';
 import { maakActies, type Acties } from '../spel/acties';
 import { maakBestemmingen } from '../spel/bestemmingen';
 import { bordregels } from '../spel/bordregels';
@@ -10,7 +10,7 @@ import type { Luisteraars } from './luisteraars';
 import { maakDraai, maakStap, type Invoer } from './stap';
 
 /** Wat er van buiten binnenkomt terwijl je rondloopt, en de piano: weer, vertrektijden, andere kleren en geluid aan of uit. */
-function maakNieuws({ station, ik, klank, hemel, halte, piano, reizigers }: Wereldbouw) {
+function maakNieuws({ station, ik, klank, hemel, halte, bussen, piano, reizigers }: Wereldbouw) {
   return {
     /** De piano in de hal; null op een station zonder. */
     piano,
@@ -26,6 +26,7 @@ function maakNieuws({ station, ik, klank, hemel, halte, piano, reizigers }: Were
       klank.zetWeer(weer);
       reizigers.zetWeer(weer);
     },
+    zetHaltevertrekken: (vertrekken: readonly Haltevertrek[] | null) => bussen?.zetVertrekken(vertrekken),
     zetVertrekken(vertrekken: readonly Vertrek[]) {
       const regels = bordregels(vertrekken);
       station.wereld.zetVertrekken(regels);
@@ -52,9 +53,12 @@ function maakDoen(bouw: Wereldbouw, { loopEnDoe }: Acties, luister: Luisteraars)
 }
 
 /** Waar je nu heen kunt lopen. */
-function maakLijst({ station, halte, speler, zitten }: Wereldbouw) {
+function maakLijst({ station, halte, bussen, speler, zitten }: Wereldbouw) {
   const vast = maakBestemmingen(station.wereld);
-  return () => [...halte.bestemmingen(speler.stand(), zitten.zitHier), ...(halte.rit() ? [] : vast)];
+  return () => {
+    const nu = halte.bestemmingen(speler.stand(), zitten.zitHier);
+    return halte.rit() ? nu : [...nu, ...vast, ...(bussen?.bestemmingen() ?? [])];
+  };
 }
 
 /** Door de treindeur. Bij de deur is het krap; daarom loop je binnen meteen door naar de stoelen. */

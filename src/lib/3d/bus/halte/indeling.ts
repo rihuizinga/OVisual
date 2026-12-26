@@ -1,0 +1,114 @@
+import type { Punt } from '../../spoor/spoorpad';
+import type { Hindernis, Plaats, Stand, Vloer, Zitplek } from '../../wereld/typen';
+import type { Busstelsel } from '../stelsel';
+import type { Busstationskaart, Perronkaart } from './delft';
+
+/** De maten op elk perron, `langs` vanaf het perron en `opzij` vanaf de stoeprand. Gemeten op de kaart, behalve de maat van de abri. */
+export const MATEN = {
+  paal: { langs: 2.41, opzij: 1.83 },
+  scherm: { langs: -0.02, opzij: 1.83 },
+  abri: { langs: -3.75, opzij: 1.7, lang: 4.4, diep: 1.05 },
+  /** Hier ligt de tegel waar de voordeur van de bus hoort te stoppen. */
+  voordeur: 1.32,
+} as const;
+
+/** De oversteek loopt vlak voor de neus van de bus langs, van kop naar kop. De vorige kop ligt iets verder terug; daar is hij smaller. */
+const OVERSTEEK = { van: 2.9, tot: 4.6, totVorig: 5.2 } as const;
+/** Zo diep ligt de rijbaan onder de stoep, net als overal op straat. */
+const RIJBAAN_Y = -0.07;
+/** Zo ver loopt de oversteek onder de stoep door, zodat er geen kier is. */
+const OVER_STOEP_M = 0.6;
+/** De stoep ten westen van het busplein. */
+const WESTRAND = 30.4;
+const PERRON_BREED = 2.5;
+
+export type Oversteekvraag = (letter: string) => boolean;
+
+/** Rechthoekig ding op een perron, met `langs` en `opzij` als midden. */
+function blok({ naar }: Busstelsel, langs: number, opzij: number, lang: number, breed: number): Punt[] {
+  const [l, b] = [lang / 2, breed / 2];
+  return [naar(langs - l, opzij - b), naar(langs + l, opzij - b), naar(langs + l, opzij + b), naar(langs - l, opzij + b)];
+}
+
+function oversteekVan({ naar }: Busstelsel, perrons: readonly Perronkaart[], i: number): Punt[] {
+  const { langs, rand } = perrons[i]!;
+  const vorig = perrons[i - 1];
+  const west = (vorig ? vorig.rand + PERRON_BREED : WESTRAND) - OVER_STOEP_M;
+  const [van, tot, oost] = [langs + OVERSTEEK.van, langs + OVERSTEEK.tot, rand + OVER_STOEP_M];
+  return [naar(van, west), naar(vorig ? vorig.langs + OVERSTEEK.totVorig : tot, west), naar(tot, oost), naar(van, oost)];
+}
+
+/** Perrons en oversteken als vloer. Komt er een bus over een oversteek, dan is die even dicht en wacht je op de stoep. */
+export function busvloeren(kaart: Busstationskaart, stelsel: Busstelsel, vrij: Oversteekvraag = () => true): Vloer[] {
+  return kaart.perrons.flatMap(({ letter, vlak }, i): Vloer[] => [
+    { id: `busperron-${letter}`, soort: 'straat', laag: 'steen', hoogte: () => 0, vlak: vlak.map(([l, o]) => stelsel.naar(l, o)) },
+    {
+      id: `busoversteek-${letter}`, soort: 'straat', laag: 'asfalt', hoogte: () => RIJBAAN_Y, vlak: oversteekVan(stelsel, kaart.perrons, i),
+      open: () => vrij(letter), wachtbaar: true,
+    },
+  ]);
+}
+
+/** Een bus van twaalf meter, met wat ruimte. */
+const BAAN = { achter: 16, voor: 7 } as const;
+
+/** Hier staan en rijden bussen. De kaart kent er looppaden dwars overheen; die vervallen, want wij hebben eigen oversteken. */
+export const busbanen = ({ perrons }: Busstationskaart, { naar }: Busstelsel): Punt[][] =>
+  perrons.map(({ langs, rand }, i) => {
+    const west = i > 0 ? perrons[i - 1]!.rand + PERRON_BREED : WESTRAND;
+    const [achter, voor] = [langs - BAAN.achter, langs + BAAN.voor];
+    return [naar(achter, west), naar(voor, west), naar(voor, rand), naar(achter, rand)];
+  });
+
+/** Palen, schermen en abri's. De open kant van een abri blijft vrij, zodat je erin kunt schuilen. */
+export function bushindernissen(kaart: Busstationskaart, stelsel: Busstelsel): Hindernis[] {
+  const { paal, scherm, abri } = MATEN;
+  return kaart.perrons.flatMap(({ langs, rand }) => {
+    const [midden, achter] = [langs + abri.langs, rand + abri.opzij + abri.diep / 2];
+    return [
+      { vlak: blok(stelsel, langs + paal.langs, rand + paal.opzij, 0.14, 0.14), van: 0, tot: 3 },
+      { vlak: blok(stelsel, langs + scherm.langs, rand + scherm.opzij, 0.16, 0.16), van: 0, tot: 3 },
+      { vlak: blok(stelsel, midden, achter - 0.3, 2.2, 0.55), van: 0, tot: 1 },
+      { vlak: blok(stelsel, midden, achter, abri.lang, 0.08), van: 0, tot: 2.4 },
+      ...[-1, 1].map((kant) => ({
+        vlak: blok(stelsel, midden + (kant * abri.lang) / 2, achter - 0.35, 0.08, 0.7), van: 0, tot: 2.4,
+      })),
+    ];
+  });
+}
+
+export interface Bushalte {
+  letter: string;
+  lijnen: readonly string[];
+  /** Waar je wacht: naast de voordeur, met je gezicht naar het scherm en naar waar de bus vandaan komt. */
+  wacht: Stand;
+  /** Midden van de voorkant van een bus die hier staat, op de rijbaan. */
+  neus: Plaats;
+  /** Kijkrichting van die bus. */
+  hoek: number;
+}
+
+/** Vrije ruimte tussen de bus en de stoeprand, en de halve breedte van een bus. */
+const [KIER_M, HALF_M] = [0.12, 1.275];
+/** Van de voorkant tot het midden van de voordeur. */
+export const NEUS_TOT_DEUR = 1.35;
+
+export function bushaltes({ perrons }: Busstationskaart, { naar, hoek }: Busstelsel): Bushalte[] {
+  return perrons.map(({ letter, langs, rand, lijnen }) => {
+    const [wx, wz] = naar(langs + MATEN.voordeur + 0.75, rand + 1);
+    const [nx, nz] = naar(langs + MATEN.voordeur + NEUS_TOT_DEUR, rand - KIER_M - HALF_M);
+    return {
+      letter, lijnen, hoek,
+      wacht: { x: wx, y: 0, z: wz, hoek: hoek + Math.PI * 0.93 },
+      neus: { x: nx, y: RIJBAAN_Y, z: nz },
+    };
+  });
+}
+
+/** Drie plekken op het bankje in elke abri. */
+export function buszitplekken({ perrons }: Busstationskaart, { naar, hoek }: Busstelsel): Zitplek[] {
+  return perrons.flatMap(({ letter, langs, rand }) => [-0.7, 0, 0.7].map((opzij, i) => {
+    const [x, z] = naar(langs + MATEN.abri.langs + opzij, rand + MATEN.abri.opzij + 0.22);
+    return { id: `abri-${letter}-${i}`, x, y: 0.47, z, hoek: hoek - Math.PI / 2 };
+  }));
+}

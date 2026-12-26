@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import * as teksten from '@/gesprekken';
+import { maakBussen, type Bussen } from '@/lib/3d/bus/bussen';
 import { IK } from '@/lib/3d/winkel/bouwWinkel';
 import { maakAfval, type Afval } from '@/lib/3d/wereld/afval/afval';
 import { maakPoortgang } from '@/lib/3d/wereld/gebruik/poortgang';
@@ -61,6 +62,7 @@ interface Bewoners {
   klank: Klank;
   afval: Afval;
   halte: Vervoer;
+  bussen: Bussen | null;
   piano: Piano | null;
   reizigers: Reizigers;
   bijMelding: (tekst: string) => void;
@@ -68,14 +70,14 @@ interface Bewoners {
 
 /** Winkels die echt werken, en alles in het station dat je kunt gebruiken. */
 function zetInrichting(
-  { wereld, navigatie, begin }: Stationsplaats, { speler, klank, afval, halte, piano, reizigers, bijMelding }: Bewoners,
+  { wereld, navigatie, begin }: Stationsplaats, { speler, klank, afval, halte, bussen, piano, reizigers, bijMelding }: Bewoners,
 ) {
   const winkels = richtWinkelsIn({
     station: wereld, navigatie, afval, ik: begin, toeval: Math.random, bijMelding, bijKlank: klank.winkel,
   });
   const vast = stationsdingen({ station: wereld, navigatie, afval, ik: speler.stand, neemAfval: winkels.neemAfval });
   const mensen = () => [...winkels.mensen(), ...halte.mensen(), ...reizigers.mensen()];
-  const stoelen = () => [...wereld.zitplekken, ...winkels.zitplekken(), ...halte.zitplekken()];
+  const stoelen = () => [...wereld.zitplekken, ...winkels.zitplekken(), ...halte.zitplekken(), ...(bussen?.zitplekken() ?? [])];
   const zitten = maakZitten({ stoelen, mensen, speler, navigatie });
   const praters = () => reizigers.praat?.dingen(speler.stand()) ?? [];
   const dingen = () =>
@@ -106,7 +108,10 @@ export function maakStationsdeel(
   const { ligging, hier } = maakBeweging(doek, station, anker);
   const omstanders = maakOmstanders(() => inrichting.mensen());
   const poortgang = bewaar(maakPoortgang({ station: wereld, speler, bijBericht }));
-  const { poorten, magStap } = poortgang;
+  const bus = maakBussen(station, gegevens.code);
+  const bussen = bus && bewaar(bus);
+  const { magStap } = poortgang;
+  const poorten = bussen?.poorten(poortgang.poorten) ?? poortgang.poorten;
   const omgeving: Spelerwereld = {
     navigatie, poorten, magStap,
     drukte: omstanders.drukte,
@@ -117,16 +122,19 @@ export function maakStationsdeel(
   const klank = bewaar(maakKlank(station, () => halte.binnen(), geluid));
   const afval = maakAfval();
   const halte: Vervoer = bewaar(zetHalte(station, gegevens, klank, afval, toneel, opties));
-  const hemel = maakHemel({ toneel, aarde, station, plattegrond: gegevens.plattegrond, zetLampen: halte.zetLampen });
+  const hemel = maakHemel({
+    toneel, aarde, station, plattegrond: gegevens.plattegrond,
+    zetLampen: (trein, straat) => (halte.zetLampen(trein), bussen?.zetLampen(straat)),
+  });
   const piano = wereld.piano ? bewaar(maakPiano({ piano: wereld.piano, speler, geluid: klank.piano, bijBericht })) : null;
   const reizigers = bewaar(maakReizigers({
     station: wereld, navigatie, poorten, ik: begin, camera: toneel.camera, rustig: !magBewegen(),
     plaats: { code: gegevens.code, naam: gegevens.naam }, teksten,
   }));
-  const inrichting = zetInrichting(station, { speler, klank, afval, halte, piano, reizigers, bijMelding: bijBericht });
-  anker.add(halte.groep, bewaar(inrichting.winkels).groep, reizigers.groep);
+  const inrichting = zetInrichting(station, { speler, klank, afval, halte, bussen, piano, reizigers, bijMelding: bijBericht });
+  anker.add(halte.groep, bewaar(inrichting.winkels).groep, reizigers.groep, ...(bussen ? [bussen.groep] : []));
   return {
-    station, anker, omgeving, omstanders, ligging, hemel, klank, piano, poortgang, reizigers, ...inrichting,
+    station, anker, omgeving, omstanders, ligging, hemel, klank, bussen, piano, poortgang, reizigers, ...inrichting,
     volgKasten: maakKasten(kijker, () => [...wereld.hindernissen, ...inrichting.winkels.hindernissen()]),
     houdDeur: maakDeurhouder(wereld.openDeur, station.binnen),
     hier: hier({ dicht: (x, y, z) => (!halte.rit() && ruimte.dicht(x, y, z)) || halte.dicht(x, y, z) }),

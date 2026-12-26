@@ -138,6 +138,37 @@ export interface Vertrek {
   opStation: boolean;
 }
 
+/** Waar een bus of tram nu is, volgens de vervoerder. */
+export interface Voertuigplek extends Coordinaat {
+  moment: string;
+  /** Nummer op het voertuig. */
+  wagen: string | null;
+  /** Staat hij bij een halte? */
+  bijHalte: boolean;
+}
+
+/** Een bus of tram die van een halte vertrekt. */
+export interface Haltevertrek {
+  /** Nummer van de rit bij de planner. */
+  rit: string;
+  lijn: string;
+  /** Kleur van de lijn volgens de vervoerder, als #rrggbb; null als die niet bekend is. */
+  kleur: string | null;
+  bestemming: string;
+  vervoerder: string;
+  /** Letter van het perron; null als de bron die niet geeft. */
+  perron: string | null;
+  soort: 'bus' | 'tram';
+  gepland: string;
+  /** Gelijk aan `gepland` als er geen actuele informatie is. */
+  verwacht: string;
+  /** Komt de verwachte tijd uit actuele informatie? */
+  live: boolean;
+  vervalt: boolean;
+  /** Null als hij zijn plek niet doorgeeft. */
+  plek: Voertuigplek | null;
+}
+
 /** Posities op de trein en het perron: 0 is de linkerkant van de trein, 1 de rechterkant. */
 export interface Treindeel {
   nummer: string;

@@ -7,6 +7,7 @@ import { maakStationsplein } from '../bijzonder/stationsplein';
 import type { maakGrond } from '../grond';
 import { fotoIsEr } from '../luchtfoto';
 import { maakSpullen } from '../spullen';
+import { maakBuurt } from '../spullen/stationsbuurt';
 import { isBegaanbaar } from '../spullen/plaats';
 import { maakBruggen } from './bruggen';
 import { zoekGevelranden } from './kaart/gevelranden';
@@ -53,11 +54,13 @@ export function maakBuitengrond(opzet: Opzet) {
   onder.visible = false;
   // De straten verderop hebben een andere straal; het plein hoort alleen bij die van het station.
   const plein = straal === STRAAL_M ? maakStationsplein({ delen, midden, cirkel: grond.cirkel, maand }) : null;
+  const buurt = plein && maakBuurt({ delen, midden, cirkel: grond.cirkel, maand });
   const zoek = maakZoeker(delen.filter(({ ringen }) => ringen[0]));
   const brugranden = zoekBrugranden(delen, zoek);
   const bruggen = maakBruggen(brugranden, verte);
   const groep = new THREE.Group().add(onder, vorm.groep, bruggen.groep);
   if (plein) groep.add(plein.groep);
+  if (buurt) groep.add(buurt.groep);
   let gemeld = () => {};
   const klaar = new Promise<void>((af) => (gemeld = af));
   const beeld = () => (fotoIsEr(grond.foto) ? (grond.foto.image as HTMLImageElement) : null);
@@ -70,7 +73,7 @@ export function maakBuitengrond(opzet: Opzet) {
     vraagBeeld();
   });
   const gevels = () => zoekGevelranden(delen, zoek);
-  const spullen = maakSpullen({ midden, zoek, openingen, brugranden, gevels, bijInleg: rekenaar.zetInleg, maand, plein });
+  const spullen = maakSpullen({ midden, zoek, openingen, brugranden, gevels, bijInleg: rekenaar.zetInleg, maand, plein, buurt });
   groep.add(spullen.groep);
   if (!beeld()) void fotoKlaar?.then(() => rekenaar.zetFoto(beeld()));
   let laatste = begin;
@@ -100,6 +103,7 @@ export function maakBuitengrond(opzet: Opzet) {
       vorm.opruimen();
       bruggen.opruimen();
       plein?.opruimen();
+      buurt?.opruimen();
       onder.geometry.dispose();
       onder.material.dispose();
       groep.clear();

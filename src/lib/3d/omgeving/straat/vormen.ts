@@ -35,7 +35,7 @@ export function driehoeken(ringen: readonly Punt[][]): Driehoek[] {
 export interface Legdeel {
   deel: Gronddeel;
   vlakken: readonly Driehoek[];
-  richting: [number, number];
+  richting: readonly [number, number];
   tint: Tint | null;
 }
 

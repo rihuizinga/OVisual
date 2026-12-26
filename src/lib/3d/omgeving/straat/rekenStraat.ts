@@ -4,7 +4,7 @@ import { ligtIn } from '../../spoor/wereld';
 import type { Fotobeeld } from '../fotobeeld';
 import { legInleg } from './inleg';
 import { maakRandvorm, zoekRanden, type Rand, type Randvorm } from './randen';
-import { snijBij, snijUit } from './snijUit';
+import { snijBij, snijBinnen, snijUit, type Driehoek } from './snijUit';
 import { zoekTinten } from './tint';
 import type { Gronddeel, Grondvorm, Inleg } from './typen';
 import { driehoeken, inCirkel, legrichting, maakVormen, type Legdeel } from './vormen';
@@ -19,6 +19,7 @@ export interface Straatvraag {
 
 /** Tot zo ver liggen er echte straten rond de wandelaar; verder weg is er de luchtfoto. */
 export const ZICHT_M = 150;
+const DIEP_M = -2;
 /** Een stuk dat op de rand van de kaart begint, mag zo ver doorlopen: het volgende stuk kaart sluit daar pas op aan. */
 const DOORLOOP_M = 300;
 /** Stoepranden en putten zie je alleen van dichtbij. */
@@ -29,34 +30,46 @@ export interface Straatuitkomst {
   vloeren: [Vloersteen, Grondvorm][];
   stoeprand: Randvorm;
   kademuur: Randvorm;
+  /** Hoge kades van donkerrode baksteen, langs het diepe water bij station Delft. */
+  hogeKade: Randvorm;
   /** Putten, kolken en boomspiegels, elk als platte vorm net boven de straat. */
   inleg: [Inleg['soort'], Randvorm][];
+}
+
+/** Een stuk met zones wordt een paar losse vloeren naast elkaar. */
+function splits(deel: Gronddeel, vlakken: Driehoek[]): { deel: Gronddeel; vlakken: Driehoek[] }[] {
+  const { zones = [], ...gewoon } = deel;
+  return [
+    { deel: gewoon, vlakken: snijUit(vlakken, zones.map(({ vlak }) => [...vlak])) },
+    ...zones.map(({ vlak, ...vloer }) => ({ deel: { ...gewoon, ...vloer }, vlakken: snijBinnen(vlakken, vlak) })),
+  ];
 }
 
 /** Rekent alles één keer voor. Daarna geeft `rond` snel de straat rond een plek, met wat daar in de bestrating ligt. */
 export function bereidStraatVoor({ delen, openingen, straal }: Straatvraag, foto: Fotobeeld | null) {
   const heel = delen.filter(({ ringen }) => ringen[0]);
   const bol = openingen.flatMap((ring) => driehoeken([[...ring]]));
-  const vol = heel.map(({ ringen }) => snijBij(driehoeken(ringen), straal + DOORLOOP_M));
-  const alle = heel.map((deel, i): Legdeel => (
-    { deel, vlakken: snijUit(vol[i]!, bol), richting: legrichting(deel.ringen[0]!), tint: null }
+  const stukken = heel.flatMap((deel) => splits(deel, snijBij(driehoeken(deel.ringen), straal + DOORLOOP_M)));
+  const alle = stukken.map(({ deel, vlakken }): Legdeel => (
+    { deel, vlakken: snijUit(vlakken, bol), richting: deel.richting ?? legrichting(deel.ringen[0]!), tint: null }
   ));
   const verf = (nieuw: Fotobeeld | null) =>
-    zoekTinten(nieuw, heel, vol).forEach((tint, i) => (alle[i]!.tint = tint));
+    zoekTinten(nieuw, stukken.map(({ deel }) => deel), stukken.map(({ vlakken }) => vlakken)).forEach((tint, i) => (alle[i]!.tint = tint));
   verf(foto);
   const legdelen = alle.filter(({ vlakken }) => vlakken.length);
   const inOpening = (punt: Punt) => bol.some((vlak) => ligtIn(punt, vlak));
   const randen = zoekRanden(heel, straal + DOORLOOP_M).filter(({ a, b }) => !inOpening([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]));
 
   const rond = (midden: Punt, inleg: readonly Inleg[] = []): Straatuitkomst => {
-    const bij = (soort: Rand['laag'], ver: number) =>
-      maakRandvorm(randen.filter(({ a, b, laag }) => laag === soort && inCirkel([a, b], midden, ver)));
+    const bij = (past: (rand: Rand) => boolean, ver: number) =>
+      maakRandvorm(randen.filter((rand) => past(rand) && inCirkel([rand.a, rand.b], midden, ver)));
     const dichtbij = inleg.filter(({ plek }) => Math.hypot(plek[0] - midden[0], plek[1] - midden[1]) < FIJN_M && !inOpening(plek));
     return {
       midden,
       vloeren: [...maakVormen(legdelen, midden, ZICHT_M)],
-      stoeprand: bij('laag', FIJN_M),
-      kademuur: bij('water', ZICHT_M),
+      stoeprand: bij(({ laag }) => laag === 'laag', FIJN_M),
+      kademuur: bij(({ laag, onder }) => laag === 'water' && onder >= DIEP_M, ZICHT_M),
+      hogeKade: bij(({ laag, onder }) => laag === 'water' && onder < DIEP_M, ZICHT_M),
       inleg: [...legInleg(dichtbij, heel.filter(({ ringen }) => inCirkel(ringen[0]!, midden, FIJN_M)))],
     };
   };
@@ -67,7 +80,7 @@ export function bereidStraatVoor({ delen, openingen, straal }: Straatvraag, foto
   };
 }
 
-export const buffersVan = ({ vloeren, stoeprand, kademuur, inleg }: Straatuitkomst): ArrayBuffer[] =>
-  [...vloeren.map(([, vorm]) => vorm), stoeprand, kademuur, ...inleg.map(([, vorm]) => vorm)]
+export const buffersVan = ({ vloeren, stoeprand, kademuur, hogeKade, inleg }: Straatuitkomst): ArrayBuffer[] =>
+  [...vloeren.map(([, vorm]) => vorm), stoeprand, kademuur, hogeKade, ...inleg.map(([, vorm]) => vorm)]
     .flatMap((vorm) => Object.values(vorm) as Float32Array[])
     .map((rij) => rij.buffer as ArrayBuffer);

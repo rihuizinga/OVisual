@@ -1,8 +1,9 @@
 import { glij, meng } from '../vorm/veld';
 import { POSE, POSE_MAAT, VOET, type Pose } from './pose';
+import { houdVoeten, schuift, schuifVoeten } from './zitten/plaatsnemen';
 
 /** Hoe lang iemand erover doet, in seconden. */
-export const DUUR = { zitten: 1.1, opstaan: 1.2, stoppen: 0.5, arm: 0.6 } as const;
+export const DUUR = { zitten: 1.1, opstaan: 1.2, wegrennen: 0.45, stoppen: 0.5, arm: 0.6 } as const;
 /** Buiging bij het gaan zitten; verdeeld over heup en rug komt de romp zo uit op zo'n 35 graden. */
 const LEUNEN = 0.92;
 
@@ -17,9 +18,10 @@ const isArm = (i: number) => i >= POSE.armL && i < POSE.armR + 8;
 
 /**
  * Van staan (in `uit`) naar zitten: voeten naar voren, romp voorover, dan pas zakken en weer rechtop. Terug gaat het
- * dezelfde weg: eerst voorover, dan omhoog. `t` loopt van 0 tot 1.
+ * dezelfde weg: eerst voorover, dan omhoog. `t` loopt van 0 tot 1. Met `vooraan` staan de voeten al goed en schuift het lijf.
  */
-export function mengZitten(uit: Pose, zit: Pose, t: number) {
+export function mengZitten(uit: Pose, zit: Pose, t: number, vooraan = false) {
+  if (vooraan) houdVoeten(zit, uit);
   if (t >= 1) {
     uit.set(zit);
     return;
@@ -30,8 +32,11 @@ export function mengZitten(uit: Pose, zit: Pose, t: number) {
     if (!isVoet(i)) uit[i] = meng(uit[i]!, zit[i]!, isArm(i) ? glij(0.35, 0.9, t) : omlaag);
   }
   uit[POSE.bekkenZ] = meng(heupVooruit, zit[POSE.bekkenZ]!, glij(0.38, 0.95, t));
-  stapje(uit, zit, POSE.voetL, glij(0, 0.24, t), 0.05);
-  stapje(uit, zit, POSE.voetR, glij(0.18, 0.42, t), 0.05);
+  if (vooraan) schuifVoeten(uit, zit, schuift(t), omlaag);
+  else {
+    stapje(uit, zit, POSE.voetL, glij(0, 0.24, t), 0.05);
+    stapje(uit, zit, POSE.voetR, glij(0.18, 0.42, t), 0.05);
+  }
   const voorover = LEUNEN * glij(0.12, 0.5, t) * glij(1, 0.62, t);
   uit[POSE.bekkenKantel]! -= voorover * 0.4;
   uit[POSE.rugBuig]! -= voorover * 0.6;

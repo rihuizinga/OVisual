@@ -19,6 +19,8 @@ const WEEKEND = [
 export interface Vertrektijd {
   spoor: string;
   verwacht: string;
+  gepland?: string;
+  bestemming?: string;
 }
 
 function deelVanSpits(nu: number): number {

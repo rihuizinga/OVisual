@@ -12,5 +12,6 @@ test('de camera mijdt hoge kasten om je heen, niet een bankje, iets ver weg of e
   const volg = maakKasten({ dicht: dicht!, laag: laag! }, () => [kast, bak, blok(3, 0.9), blok(30, 2), blok(2, 2, -9)]);
   volg(0.1, { x: 0, y: 0, z: 0 });
   expect(dicht).toEqual([kast]);
-  expect(laag).toEqual([bak]);
+  // Ook op het dak van de kast kan hij van bovenaf neerkijken.
+  expect(laag).toEqual([kast, bak]);
 });

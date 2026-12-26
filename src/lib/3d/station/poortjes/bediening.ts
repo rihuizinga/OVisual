@@ -152,8 +152,8 @@ function maakDing({ id, stand }: Poortplan, { kant }: Poortkant, { reis, ik, doo
     naam: 'Poortje',
     bereik: BEREIK_M,
     handelingen() {
-      if (!mag || tegen() || (vanMij() && kant === 'uit')) return [];
-      if (vanMij()) return [keuzes.alIn[1]!];
+      // Terwijl het poortje voor jou open staat, is er maar één ding te doen: doorlopen.
+      if (!mag || tegen() || vanMij()) return [];
       if (kant === 'in') return reis.ingecheckt ? keuzes.alIn : keuzes.in;
       return reis.ingecheckt ? keuzes.uit : keuzes.nietIn;
     },

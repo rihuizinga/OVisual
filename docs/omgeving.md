@@ -80,10 +80,11 @@ bron en niet na onze bewerking. Het lag aan de kleur per vlakje. Nu geldt: tot 1
 geeft een plat stukje op een huis met kap dakleer en een schuin randje op een plat gebouw geen pannen. Platte daken zijn grijs, want in de
 volle zon worden ze anders wit. Vreemd gevouwen kappen komen uit de bron zelf; die laten we staan.
 
-## Meteen in Delft
+## Meteen op het station
 
-De server moet na een herstart alles eerst zelf ophalen, en dat duurt lang. Daarom komt Delft met de website mee:
-`src/services/omgeving/kaarten/DT.json`, zo'n 240 kB ingepakt, met de plattegrond, straten, water, groen, alles wat op straat staat (tot
+De server moet na een herstart alles eerst zelf ophalen, en dat duurt lang. Daarom komen Delft en de stations waar je vandaar met de trein komt
+(Delft Campus, Den Haag HS en Centraal, Schiedam Centrum en Rotterdam Centraal) met de website mee, elk als eigen bestand dat pas geladen wordt
+als je erheen gaat: `src/services/omgeving/kaarten/<code>.json`, 96 tot 240 kB ingepakt, met de plattegrond, straten, water, groen, alles wat op straat staat (tot
 420 meter van het station) en de namen van de zaken. `vasteKaart.ts` leest het; lukt dat niet, dan komt alles gewoon van de server.
 - Openingstijden zitten er niet in, want die veranderen. De server krijgt 0,8 seconde om ze te geven; daarna gaat de wereld open met
   gewone tijden, en dat staat er dan bij.

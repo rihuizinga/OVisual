@@ -18,6 +18,9 @@ const [BIJ_M, LOS_M, ACHTERAAN_M] = [0.12, 0.4, 1.3];
 /** Zo ver achterop, of zo lang geen meter dichterbij: dan zoekt iemand zelf de weg. */
 const [KWIJT_M, KWIJT_SEC, WEER_BIJ_M] = [2.2, 1.2, 1.5];
 
+/** Wie bij elkaar hoort; wie alleen is, hoort bij zichzelf. */
+export const groepVan = (r: Reiziger): readonly Reiziger[] => r.gezelschap?.leden ?? [r];
+
 const ver = (a: Plaats, b: Plaats) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /** Onthoudt waar de eerste net liep. */
@@ -94,12 +97,12 @@ function isWeerBij({ loper: { plek } }: Reiziger, { loper: { plek: daar } }: Rei
 
 /** Wie de anderen kwijt is, loopt er langs een eigen route heen. Geeft waar zolang dat bezig is. */
 function haalIn(lid: Reiziger, eerste: Reiziger, sec: number, wereld: Loopwereld): boolean {
-  const { navigatie, wegwijzer, drukte, liften } = wereld;
+  const { navigatie, wegwijzer } = wereld;
   if (lid.haaltIn) {
     lid.loper.tempo = tempoOp(lid, navigatie) * 1.25;
     lid.fase = 'loopt';
     const kwijt = vindTrapTerug(lid, navigatie) === 'verdwaald';
-    const klaar = kwijt || isWeerBij(lid, eerste, navigatie) || loopRoute(navigatie, lid.loper, sec, drukte, liften) !== 'onderweg';
+    const klaar = kwijt || (!lid.loper.poort && isWeerBij(lid, eerste, navigatie)) || loopRoute(wereld, lid.loper, sec) !== 'onderweg';
     if (klaar) [lid.haaltIn, lid.kwijt] = [false, 0];
     return !klaar;
   }

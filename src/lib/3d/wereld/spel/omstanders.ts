@@ -22,7 +22,7 @@ export function maakOmstanders(mensen: () => readonly { houding: Houding }[]) {
 
 /**
  * Houdt bij wat er om je heen staat: `dicht` zijn schappen, kasten en automaten waar de camera niet doorheen mag,
- * en over `laag` kijkt hij heen.
+ * en `laag` is alles waar hij van bovenaf op kan kijken, dus ook die hoge kasten.
  */
 export function maakKasten({ dicht, laag }: Record<'dicht' | 'laag', Hindernis[]>, alles: () => readonly Hindernis[]) {
   let wacht = 0;
@@ -34,6 +34,6 @@ export function maakKasten({ dicht, laag }: Record<'dicht' | 'laag', Hindernis[]
       tot - van >= LAAG_M && Math.abs(van - ik.y) < 1 && vlak.some(([x, z]) => Math.hypot(x - ik.x, z - ik.z) < DICHTBIJ_M));
     const isHoog = ({ van, tot }: Hindernis) => tot - van >= HOOG_M;
     dicht.splice(0, dicht.length, ...bij.filter(isHoog));
-    laag.splice(0, laag.length, ...bij.filter((deel) => !isHoog(deel)));
+    laag.splice(0, laag.length, ...bij);
   };
 }

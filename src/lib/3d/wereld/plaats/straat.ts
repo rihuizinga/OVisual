@@ -48,7 +48,7 @@ function maakWissel({ navigatie, paden, haalPadenWeg, begin }: Opzet) {
     const ik = wie.stand();
     const vloer = wie.bezig() === 'vliegen' ? null : navigatie.vloerBij(ik);
     if (wie.bezig() !== 'vliegen' && !vloer) return false;
-    return vloer?.soort !== 'straat' || (await navigatie.vraagRoute(ik, begin)) !== null;
+    return vloer?.soort !== 'straat' || (await navigatie.vraagRoute(ik, begin, { metKaart: true })) !== null;
   }
 
   /** Geeft waar zodra de paden weg zijn. */

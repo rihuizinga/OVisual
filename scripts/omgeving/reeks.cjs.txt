@@ -1,0 +1,18 @@
+// reeks.cjs code uitmap naam:uur:weer:kijk ... ; kijk = plein|laag|hoog|x,y,z>x,y,z   één browser, meerdere beelden
+const {chromium}=require('playwright');(async()=>{const[code,uit,...lijst]=process.argv.slice(2);
+const poort=process.env.POORT||5341, [w,h]=(process.env.MAAT||'900x600').split('x').map(Number);
+const b=await chromium.launch({proxy:{server:process.env.HTTPS_PROXY,bypass:'localhost'},args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const p=await(await b.newContext({viewport:{width:w,height:h},ignoreHTTPSErrors:true})).newPage();
+let f=0;p.on('pageerror',e=>console.log('FOUT',e.message));p.on('console',x=>x.type()==='error'&&f++<2&&console.log(x.text().slice(0,900)));
+await p.goto(`http://localhost:${poort}/proef.html?stuk=omgeving&code=${code}&kijk=hoog${process.env.EXTRA||''}`);
+await p.waitForFunction(()=>window.proef,null,{timeout:60000});
+const stil=async()=>{for(let i=0,k=0;i<60&&k<3;i++){await p.waitForTimeout(500);const s=await p.evaluate(()=>{const s=proef.gebouwen.tegels.stats;return s.downloading+s.parsing+(s.queued||0)+(proef.gebouwen.tegels.group.children.length?0:1)});k=s===0?k+1:0}};
+await p.waitForTimeout(3000);await stil();
+for(const x of lijst){const[n,uur,weer,kijk]=x.split(':');
+ await p.evaluate(([uur,weer,kijk])=>{proef.zetTijd(+uur,weer);const s=proef.STANDEN?.[kijk]??kijk.split('>').map(q=>q.split(',').map(Number));proef.kijk(...s)},[uur,weer,kijk]);
+ await stil();await p.waitForTimeout(700);
+ const m=await p.evaluate(()=>{const r=proef.toneel.renderer,i=r.info;i.autoReset=false;const gl=r.getContext(),px=new Uint8Array(4);const t=[];let c,d;
+  for(let k=0;k<3;k++){i.reset();r.shadowMap.needsUpdate=true;const a=performance.now();r.setRenderTarget(null);r.render(proef.toneel.scene,proef.toneel.camera);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);t.push(performance.now()-a);c=i.render.calls;d=i.render.triangles}
+  i.autoReset=true;proef.toneel.vraagBeeld();return{ms:Math.round(t.sort((a,b)=>a-b)[1]),calls:c,tri:d}});
+ console.log(n,JSON.stringify(m));await p.waitForTimeout(900);await p.screenshot({path:`${uit}/${n}.png`,timeout:60000})}
+await b.close()})().catch(e=>{console.log(e.message.slice(0,500));process.exit(1)})

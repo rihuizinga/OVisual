@@ -37,6 +37,7 @@ jobs:
         env:
           BASISPAD: /OVisual/
           VITE_SERVER: ${{ vars.SERVER_ADRES }}
+          VITE_OFFLINE: ${{ vars.OFFLINE }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

@@ -56,9 +56,7 @@ export default [
      'Dan is het toch juist mooi?': 'fout', 'Wat was je mooiste storm?': 'liever' }],
     fout: ['neutraal',
       'Mijn eerste molen had vijf wieken. Ik zag het pas toen hij eruit kwam. Mijn baas zei niks. Hij zette hem in de kast.', {
-     'In welke kast?': 'kast',
-      'Vijf wieken. Dan maalt hij wel sneller.': ['kast',
-        'Dat zei ik ook! Hij vond het niet grappig. Pas in de auto, toen hoorde ik hem lachen.'] }],
+     'In welke kast?': 'kast', 'Vijf wieken. Dan maalt hij wel sneller.': 'wiek' }],
     kast: ['blij',
       'De kast met fouten van iedereen. Een koe met de poten aan één kant. Een bruidspaar met de verkeerde naam. Daar gaan we lunchen.', {
      'Die kast wil ik zien.': 'eindkast', 'Heeft je baas er ook iets in staan?': 'eindbaas' }],
@@ -73,6 +71,15 @@ export default [
       { weerzien: 'Het tasje is verkocht! Aan iemand die dacht dat het een kwal was. Ik heb het zo gelaten.' }],
     eindmij: ['neutraal', 'Dit misschien. Twee mensen die staan te praten. Ik doe je wel een andere jas aan.',
       { weerzien: 'Ik heb onze tegel gebakken. Je bent heel mooi blauw geworden. Alleen je neus is uitgelopen.' }],
+    wiek: ['blij',
+      'Dat zei ik ook! Hij vond het niet grappig. Maar in de auto hoorde ik hem ineens lachen. In zijn eentje, met het raam dicht.', {
+     'Heb je hem betrapt?': 'auto', 'En waar is dat bord nu?': 'kast' }],
+    auto: ['blij',
+      'Ik heb gezwaaid. Hij zette de ruitenwissers aan, van schrik. Het was kurkdroog. Sindsdien vraagt hij bij elke molen: hoeveel?', {
+     'En wat zeg je dan?': 'eindvijf', 'Heeft hij zelf nooit een fout gemaakt?': 'kast' }],
+    eindvijf: ['blij', 'Vier. En dan zegt hij: jammer. Heel zacht. Volgens mij wil hij er stiekem nog een.',
+      { weerzien:
+        'Ik heb er een met vijf wieken gemaakt, voor zijn verjaardag. Hij telde ze twee keer. Toen moest hij even naar de auto.' }],
   }),
 
   gesprek('gids-verdwaald',
@@ -154,7 +161,7 @@ export default [
      'Laat dat topstuk maar zien.': 'gaag', 'Ben je zelf ook zo?': 'zelf' }],
     gaag: ['neutraal',
       'Van een herbergier, volgens opa. En die verkocht het. Niet aan het spoor, maar aan een rijke heer met een kwaaie kop.', {
-     'Wat moest die met een laantje?': 'heer', 'Verkeerde koper dus.': ['heer', 'Voor het spoor wel. Voor het verhaal de allerbeste.'] }],
+     'Wat moest die met een laantje?': 'heer', 'Verkeerde koper dus.': 'verkeerd' }],
     heer: ['blij', 'Niks! Hij was boos. Hij had een station gewild bij zijn landgoed en dat kreeg hij niet.',
       'Dus kocht hij het stukje grond dat zij nodig hadden.', {
      'Dat is kinderachtig.': 'bocht', 'Dat is geniaal.': 'bocht', 'Heeft hij gewonnen?': 'winnaar' }],
@@ -179,5 +186,16 @@ export default [
       { weerzien: 'Ik heb het gezegd, van die operatie. Hij werd vuurrood. Nu belt hij elke zondag. Best vermoeiend, eigenlijk.' }],
     eindgeef: ['neutraal', 'Verdraaid. En dan zou ik hem dus gratis moeten weggeven, als ik er klaar mee ben. … Bijna. Ik ben er bijna.',
       { weerzien: 'De boot staat in de schuur. Voor niks. Hij heeft er mijn naam op geschilderd, de slijmbal.' }],
+    verkeerd: ['blij', 'Voor het spoor wel! Opa deed het gezicht na van de man die dat moest gaan vertellen.',
+      'Met zijn pet in zijn handen: meneer, er is een laantje.', {
+     'Die arme man met die pet.': 'pet', 'En wat wilde die rijke heer ermee?': 'heer' }],
+    pet: ['neutraal',
+      'Ja, die vond ik als kind het zieligst. Iedereen heeft het altijd over de heer. Ik wilde weten of die man thuis nog eten kreeg.', {
+     'Had je opa daar een antwoord op?': 'aardappel', 'Wat moest die heer met dat laantje?': 'heer' }],
+    aardappel: ['blij', 'Hij schoof zijn eigen aardappel naar het randje van mijn bord. En hij zei: hier. Voor de man met de pet.', {
+     'Wat een opa.': 'eindopa', 'Die heer was slim. Of gemeen.': 'bocht' }],
+    eindopa: ['neutraal', 'Ja. Of het nou allemaal klopte, dat verhaal, dat weet ik niet. Maar die aardappel, die was echt.',
+      { weerzien:
+        'Ik heb het laantje aan mijn neefje verteld. Hij vroeg meteen naar de man met de pet. Ik had gelukkig een aardappel over.' }],
   }),
 ];

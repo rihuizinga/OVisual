@@ -66,6 +66,8 @@ export function bouwGewoonStation(plattegrond: Plattegrond): Stationswereld {
     geluidsbronnen: [],
     liften: [],
     winkels: [],
+    bedienbaar: [],
+    bakken: [],
     gaten: basis < 0 ? [] : straat.gaten,
     vervangt: [],
     sporen: laag.treinsporen,

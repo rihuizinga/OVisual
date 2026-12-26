@@ -74,54 +74,12 @@ export default [
       { weerzien: 'Kijk, uit mijn tas. Een briefje. Er staat: ik ben er nog. Dat was jij, hè? Het is mijn handschrift, maar jouw zin.' }],
   }),
 
-  gesprek('gamende-oma', { over: 'hobby', titel: 'Oma speelt online', leeftijd: ['oud'] }, {
-    begin: ['boos', 'Zeven dagen verbannen! Zeven! Voor één woord!', { 'Waarvan verbannen?': 'waarvan', 'Welk woord?': 'woord' }],
-    woord: ['neutraal', 'Dat zeg ik niet in het openbaar. Ik ben drieëntachtig, ik heb een naam hoog te houden. Bij de bridgeclub althans.',
-      { 'Waar zei je het dan wel?': 'waarvan', 'Nu wil ik het weten.': 'waarvan' }],
-    waarvan: ['blij', 'Een spelletje. Op de computer, met een koptelefoon.',
-      'Je bouwt een kasteel met zijn vijven en dan komen er ridders. Mijn kleinzoon heeft het erop gezet.', {
-     'En ben je goed?': 'goed', 'Wie zijn die andere vier?': 'vier' }],
-    goed: ['blij', 'Verdediging. Ik heb vier kinderen grootgebracht in een portiekwoning. Er komt niemand langs mij.', {
-     'Wie zijn je teamgenoten?': 'vier', 'Wat vindt je kleinzoon?': 'klein' }],
-    vier: ['blij',
-      'Een jongen uit Polen, twee zusjes uit Brabant en iemand die zich Sloopkogel noemt. Die moet altijd om negen uur naar bed.', {
-     'Weten ze hoe oud je bent?': 'weten', 'Schattig, Sloopkogel.': 'kogel' }],
-    klein: ['neutraal', 'Die speelde eerst mee. Maar hij is gestopt, hij heeft nu een vriendin.',
-      'En ik zat daar, met een half kasteel. Ik dacht: ik maak het wel af.', {
-     'En toen bleef je hangen.': 'vier', 'Mis je hem erbij?': 'eindmis' }],
-    weten: ['blij', 'Welnee. Ze denken dat ik van de rechtbank ben, omdat ik steeds zeg: orde!',
-      'Ik laat het zo. Je mag op internet wel een beetje jonger zijn.', {
-     'En dat ene woord?': 'waarom', 'Vertel het ze ooit.': 'eindooit' }],
-    kogel: ['verdrietig', 'Ja. Tot hij een keer zei dat hij niet naar school durfde.',
-      'Zomaar, tussen twee ridders in. Iedereen werd stil. Ik zei: leg je zwaard eens neer.', {
-     'Wat heb je hem gezegd?': 'zwaard', 'En dat verbannen?': 'waarom' }],
-    waarom: ['boos', 'Er was er een van een ander team die Sloopkogel een baby noemde.',
-      'En toen zei ik dus dat woord. In het Fries. Ze hebben het laten vertalen.', {
-     'Terecht!': 'eindterecht', 'In het Fries klinkt alles erger.': 'eindfries' }],
-    zwaard: ['neutraal', 'Dat ik vroeger ook niet durfde, en dat ik dan een knikker in mijn zak hield.',
-      'Een week later zei hij: ik had een knikker. Meer niet.', { 'En het hielp.': 'eindknikker', 'Jij bent goud waard.': 'eindgoud' }],
-    eindmis: ['neutraal', 'Op zondag. Maar dan zit hij hier naast me, met die vriendin, en dan mogen zij kijken.',
-      'Ik geef uitleg. Zij snapt het sneller dan hij.',
-      { weerzien: 'De vriendin van mijn kleinzoon speelt nu mee. Zij doet de aanval. Hij haalt de koffie.' }],
-    eindooit: ['neutraal',
-      'Als ik honderd word. Dan nodig ik ze uit. Dan staat er een Pool op de stoep met een taart en dan zegt hij: jij? Heerlijk.',
-      { weerzien: 'De Pool komt naar Nederland! Hij wil het hele team zien. Ik moet nu ofwel honderd worden, ofwel iets verzinnen.' }],
-    eindterecht: ['blij', 'Dat vond de rest ook. Ze staken alle vier hun vlag omhoog. Zeven dagen! Ik ga in die tijd de ramen zemen.',
-      { weerzien: 'Ik ben er weer op! Ze hadden mijn toren bewaakt, zeven dagen lang. Om de beurt. Tot negen uur.' }],
-    eindfries: ['blij', 'Daarom gebruik ik het ook. Mijn moeder kon er een paard mee laten omdraaien.',
-      { weerzien: 'Nieuw woord geleerd, in het Pools. Van die jongen. Ik mag het pas gebruiken als het echt nodig is, zei hij.' }],
-    eindknikker: ['neutraal', 'Hij heeft nu een zakje vol. Hij deelt ze uit, op school. Nou, dan zit je daar toch even voor je scherm.',
-      { weerzien: 'Sloopkogel mag nu tot half tien. Hij is elf geworden. We hebben een vuurwerk afgestoken, op het kasteel.' }],
-    eindgoud: ['blij', 'In dat spel wel. Achttienhonderd goudstukken. Ik mag er alleen geen brood van kopen.',
-      { weerzien: 'Tweeduizend goud! En nog steeds zelf de vuilnis buiten zetten. Het is me wat.' }],
-  }),
-
   gesprek('rekening-betaald',
     { over: 'dagelijks', titel: 'Schuldenvrij', leeftijd: ['volwassen'], aard: ['nuchter', 'vriendelijk', 'uitbundig', 'verlegen'] }, {
     begin: ['blij', 'Mag ik jou iets laten zien? Het is maar een brief. Maar ik heb hem nog aan niemand laten zien.', {
      'Laat zien.': 'brief', 'Waarom aan mij?': 'mij' }],
     mij: ['neutraal', 'Omdat jij niet weet hoe het was. De mensen die het weten, gaan huilen of vragen of ik nu wel oplet.', {
-     'Oké. Laat maar zien.': 'brief', 'Is het goed nieuws?': 'brief' }],
+     'Oké. Laat maar zien.': 'brief', 'Is het goed nieuws?': 'goed' }],
     brief: ['blij', 'Hier. Lees die onderste regel. Openstaand bedrag: nul euro. Nul! Ik heb vijf jaar op die nul gewacht.', {
      'Gefeliciteerd!': 'gefeli', 'Hoe is het ontstaan?': 'ontstaan' }],
     gefeli: ['neutraal', 'Dank je. Weet je dat er geen kaart voor bestaat? Voor een rijbewijs wel. Ik heb gezocht. Hoera, je hebt niks.', {
@@ -154,6 +112,11 @@ export default [
     einddaarna: ['neutraal',
       'Daarna sluit ik de gordijnen en koop ik niks. Een hele avond niks kopen, omdat ik dat zelf wil. Dat lijkt me ook heerlijk.',
       { weerzien: 'Er staat een bedrag op mijn spaarrekening. Een heel klein. Ik kijk er elke dag even naar, als naar een plantje.' }],
+    goed: ['blij',
+      'Ja. Nee, zeg ik dat nou zo? Ja. Goed nieuws! Dat heb ik in jaren niet gezegd over een envelop. Hoor je hoe raar mijn stem doet?', {
+     'Je stem moet nog wennen.': 'stem', 'Laat gauw zien.': 'brief' }],
+    stem: ['blij', 'Goed nieuws. Goed níéuws. Goed nieuws! … Die laatste was hem. Zo ga ik het straks ook zeggen, tegen mijn dochter.', {
+     'Wat is het nieuws dan?': 'brief', 'Hoe hield je het vol, al die tijd?': 'gedaan' }],
   }),
 
   gesprek('twee-tassen', { over: 'dagelijks', kenmerk: 'metOuder', leeftijd: ['kind'], titel: 'Een konijn met twee huizen' }, {

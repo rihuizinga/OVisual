@@ -32,7 +32,7 @@ export function grijp(p: Pose, links: boolean, x: number, y: number, z: number, 
   if (w <= 0.001) return;
   const hand = links ? BOT.handL : BOT.handR;
   const spiegel = links ? -1 : 1;
-  const bot = metTop ? hand + 1 : hand;
+  const bot = metTop ? (links ? BOT.vingertopL : BOT.vingertopR) : hand;
   const punt = metTop ? TOP : PALM;
   naarWereld(x, y, z);
   meetRaakpunt(bot, spiegel, punt);

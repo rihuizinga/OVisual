@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { maakAfval } from '../../3d/wereld/afval/afval';
 import { maakOpeten } from '../opeten';
-import { maakTas } from '../tas';
+import { leesTas, maakTas, schrijfTas } from '../tas';
 
 function begin(...producten: string[]) {
   const [tas, afval] = [maakTas(), maakAfval()];
@@ -22,6 +22,17 @@ describe('opeten', () => {
     expect(opeten.vast()).toEqual({ afval: 'zakje' });
     expect(afval.gooiWeg('ik', 'bak')).toBe('goed');
     expect(opeten.vast()).toBeNull();
+  });
+
+  it('doet één keer suiker in je koffie', () => {
+    const { tas, opeten } = begin('croissant', 'koffie');
+    const [een, ...rest] = opeten.suikeren();
+    expect(rest).toEqual([]);
+    expect(een!.naam).toBe('Suiker in je koffie');
+    een!.doe();
+    expect(opeten.suikeren()).toEqual([]);
+    expect(opeten.handelingen().map(({ naam }) => naam)).toContain('Slok kop koffie met suiker');
+    expect(leesTas(schrijfTas(tas.inhoud()))).toEqual(tas.inhoud());
   });
 
   it('houdt afval in de tas als je hand vol is', () => {

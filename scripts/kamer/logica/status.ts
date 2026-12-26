@@ -1,5 +1,5 @@
 import type { Gebeurtenis, Soort, Stand, Taak, Verslag } from '../typen.ts';
-import { werktElders } from './elders.ts';
+import { werktElders, zegtKlaar } from './elders.ts';
 import { aantalBestanden } from './inkorten.ts';
 
 /** Langer dan dit niets gehoord: dan weten we niet meer of een agent nog werkt. */
@@ -38,16 +38,7 @@ export interface Werkstand {
 }
 
 export type Bordstatus =
-  | 'Aan het werk'
-  | 'In reparatie'
-  | 'Wacht op aansluiting'
-  | 'Wacht op controle'
-  | 'Vertrokken'
-  | 'Afgerond'
-  | 'Beschikbaar'
-  | 'Onbekend'
-  | 'Op eigen computer'
-  | 'Heeft hulp nodig';
+  'Aan het werk' | 'Wacht op aansluiting' | 'Klaar' | 'Beschikbaar' | 'Onbekend' | 'Op eigen computer' | 'Vraag aan jou';
 
 const PER_SOORT: Record<Soort, [Houding, string]> = {
   start: ['typt', 'Begint'],
@@ -74,9 +65,9 @@ export const klokTijd = (tijd: string) =>
   new Date(tijd).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' });
 
 function klaarStatus(taak: Taak, isNu: boolean): Pick<Werkstand, 'houding' | 'zin' | 'bord'> {
-  if (isNu && taak.samengevoegd) return { houding: 'koffie', zin: 'Klaar en overgenomen', bord: 'Vertrokken' };
-  if (taak.eigenCommits + aantalBestanden(taak) > 0) return { houding: 'koffie', zin: 'Klaar', bord: 'Wacht op controle' };
-  return { houding: 'koffie', zin: 'Klaar', bord: 'Afgerond' };
+  if (isNu && taak.samengevoegd) return { houding: 'koffie', zin: 'Klaar en overgenomen', bord: 'Klaar' };
+  if (taak.eigenCommits + aantalBestanden(taak) > 0) return { houding: 'koffie', zin: 'Klaar, wacht op controle', bord: 'Klaar' };
+  return { houding: 'koffie', zin: 'Klaar', bord: 'Klaar' };
 }
 
 /** Hulpjes en de koerier hebben geen bureau. De koerier loopt binnen als er net iets bezorgd is. */
@@ -96,7 +87,7 @@ function bezigStatus(eigen: Gebeurtenis[], laatste: Gebeurtenis): Pick<Werkstand
   const toets = eigen.findLast(({ soort, status }) => soort === 'toets' && status !== 'loopt');
   const herstelt = toets !== undefined && mislukt(toets);
   if (herstelt && houding === 'typt') [houding, zin] = ['sleutelt', 'Herstelt een fout'];
-  return { houding, zin, bord: herstelt ? 'In reparatie' : 'Aan het werk' };
+  return { houding, zin, bord: 'Aan het werk' };
 }
 
 const laatsteVerslag = ({ verslagen }: Stand, rol: string, moment: number): Verslag | undefined =>
@@ -104,10 +95,20 @@ const laatsteVerslag = ({ verslagen }: Stand, rol: string, moment: number): Vers
 
 function eldersStatus(taak: Taak, laatste: Gebeurtenis | undefined, verslag: Verslag | undefined): Werkstand {
   const laatst = [laatste?.tijd ?? '', verslag?.tijd ?? ''].sort().at(-1) || taak.begonnen;
-  return {
-    ...{ rol: taak.rol, taak, laatst, bestanden: [], elders: true },
-    ...{ houding: 'typt', zin: 'Werkt op een eigen computer', bord: 'Op eigen computer' },
-  };
+  const basis = { rol: taak.rol, taak, laatst, bestanden: [], elders: true };
+  return zegtKlaar(verslag)
+    ? { ...basis, houding: 'koffie', zin: 'Zegt: ik ben klaar', bord: 'Klaar' }
+    : { ...basis, houding: 'typt', zin: 'Werkt op een eigen computer', bord: 'Op eigen computer' };
+}
+
+/** Oude handelingen gaan niet altijd mee met de verse stand. Dan telt wat de taak zelf nog weet. */
+function zonderHandeling(taak: Taak, moment: number, isNu: boolean): Werkstand | undefined {
+  const stil = moment - Date.parse(taak.laatsteTeken);
+  if (stil < 0) return undefined;
+  const basis = { rol: taak.rol, taak, laatst: taak.laatsteTeken, bestanden: [] };
+  if (taak.klaar) return { ...basis, ...klaarStatus(taak, isNu) };
+  if (stil > STIL_NA) return { ...basis, houding: 'onbekend', zin: `Stil sinds ${klokTijd(taak.laatsteTeken)}`, bord: 'Onbekend' };
+  return { ...basis, houding: 'typt', zin: 'Aan het werk', bord: 'Aan het werk' };
 }
 
 /** Wat een agent op een moment deed, uitsluitend uit echte gebeurtenissen. `undefined`: nog niet begonnen. */
@@ -117,7 +118,7 @@ function werkstandVan(stand: Stand, taak: Taak, moment: number, isNu: boolean, a
   const laatste = handelingen.at(-1);
   const verslag = laatsteVerslag(stand, taak.rol, moment);
   if (werktElders(taak, laatste, verslag, moment, STIL_NA)) return eldersStatus(taak, laatste, verslag);
-  if (!laatste) return undefined;
+  if (!laatste) return zonderHandeling(taak, moment, isNu);
   const basis = { rol: taak.rol, taak, laatst: laatste.tijd, bestanden: laatste.bestanden };
   if (laatste.soort === 'klaar' || (taak.klaar && moment >= Date.parse(taak.laatsteTeken)))
     return { ...basis, ...klaarStatus(taak, isNu) };
@@ -153,16 +154,13 @@ export function werkstanden(stand: Stand, moment: number, isNu: boolean): Werkst
   const hoofd = nieuwste.filter(({ id }) => id === 'hoofd').flatMap((taak) => werkstandVan(stand, taak, moment, isNu, bezig) ?? []);
   const iedereen = [...hoofd, ...anderen.filter(({ rol, houding }) => rol !== 'Hulpje' || !['koffie', 'onbekend'].includes(houding))];
   // Eén bron voor het bord én het uitroepteken, zodat die elkaar nooit tegenspreken.
-  return iedereen.map((werk) => (heeftHulpNodig(stand, werk.rol, moment) ? { ...werk, bord: 'Heeft hulp nodig' } : werk));
+  return iedereen.map((werk) => (vraagtEigenaar(stand, werk.rol, moment) ? { ...werk, bord: 'Vraag aan jou' } : werk));
 }
 
-/** Deze mensen krijgen een uitroepteken; het bord zegt met hetzelfde woord waarom. */
-export const AANDACHT: Bordstatus[] = ['Heeft hulp nodig', 'In reparatie'];
-
-/** Wacht deze agent op hulp? Alleen als het laatste verslag zegt dat iets lastig is én dat er iets nodig is. */
-export function heeftHulpNodig(stand: Stand, rol: string, moment: number): boolean {
+/** Heeft deze agent een vraag die alleen de eigenaar kan beantwoorden? Een wens aan een collega telt niet. */
+export function vraagtEigenaar(stand: Stand, rol: string, moment: number): boolean {
   const verslag = laatsteVerslag(stand, rol, moment);
-  return Boolean(verslag?.lastig && verslag.nodig);
+  return verslag?.voor === 'eigenaar' && verslag.nodig !== '';
 }
 
 /** Rommel die op dat moment al ontdekt en nog niet opgelost was. */

@@ -1,0 +1,67 @@
+import type { Punt } from '../../spoor/spoorpad';
+import { bereidStraatVoor, type Straatuitkomst, type Straatvraag } from './rekenStraat';
+import type { Straatopdracht } from './werker';
+
+/** Een pixel is dan zo'n 40 centimeter: genoeg voor de kleur van een straat. */
+const FOTO_PX = 2048;
+
+function startWerker(): Worker | null {
+  if (typeof Worker === 'undefined') return null;
+  try {
+    return new Worker(new URL('./werker.ts', import.meta.url), { type: 'module' });
+  } catch {
+    return null;
+  }
+}
+
+async function verklein(beeld: HTMLImageElement | null, maat: number) {
+  if (!beeld?.width || typeof OffscreenCanvas === 'undefined') return null;
+  try {
+    const klein = await createImageBitmap(beeld, { resizeWidth: FOTO_PX, resizeHeight: FOTO_PX, resizeQuality: 'medium' });
+    return { beeld: klein, maat };
+  } catch {
+    return null;
+  }
+}
+
+/** Rekent de straten uit op de achtergrond, zodat het beeld niet hapert. Lukt dat niet, dan hier en zonder tint uit de foto. */
+export function maakStraatrekenaar(
+  vraag: Straatvraag, beeld: HTMLImageElement | null, bijStraat: (uit: Straatuitkomst) => void,
+  start: () => Worker | null = startWerker,
+) {
+  let werker = start();
+  let hier: ReturnType<typeof bereidStraatVoor> | null = null;
+  let laatste: Punt | null = null;
+  let gestopt = false;
+  const rekenHier = (midden: Punt) => bijStraat((hier ??= bereidStraatVoor(vraag, null))(midden));
+  const stuur = (opdracht: Straatopdracht, overdracht: Transferable[] = []) => werker?.postMessage(opdracht, overdracht);
+  const klaar = werker && verklein(beeld, vraag.straal * 2).then((foto) => {
+    if (gestopt) foto?.beeld.close();
+    else stuur({ soort: 'buurt', vraag, foto }, foto ? [foto.beeld] : []);
+  });
+  if (werker) {
+    werker.onmessage = ({ data }: MessageEvent<Straatuitkomst>) => {
+      if (!gestopt) bijStraat(data);
+    };
+    werker.onerror = () => {
+      werker?.terminate();
+      werker = null;
+      if (laatste && !gestopt) rekenHier(laatste);
+    };
+  }
+  return {
+    legRond(midden: Punt) {
+      laatste = midden;
+      if (!klaar) return rekenHier(midden);
+      void klaar.then(() => {
+        if (gestopt) return;
+        if (werker) stuur({ soort: 'plek', midden });
+        else rekenHier(midden);
+      });
+    },
+    stop() {
+      gestopt = true;
+      werker?.terminate();
+    },
+  };
+}

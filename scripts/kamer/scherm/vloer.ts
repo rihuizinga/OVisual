@@ -1,6 +1,6 @@
 import { type Indeling, type Plek, route } from '../logica/indeling.ts';
 import { type Figuur, figuurSvg } from '../tekening/figuur.ts';
-import { vloerdingen } from '../tekening/kamer.ts';
+import { type Meetstand, vloerdingen } from '../tekening/kamer.ts';
 import type { Hoop } from '../tekening/rommel.ts';
 import { maakLopers } from './lopen.ts';
 import { vul } from './vul.ts';
@@ -34,9 +34,16 @@ export function maakVloer(laag: SVGGElement) {
     return ding.knoop;
   }
 
-  return function vulVloer(indeling: Indeling, figuren: Figuur[], hopen: Hoop[], rollen: string[], meteen: boolean): void {
+  return function vulVloer(
+    indeling: Indeling,
+    figuren: Figuur[],
+    hopen: Hoop[],
+    rollen: string[],
+    computers: Meetstand,
+    meteen: boolean,
+  ): void {
     const gezien = new Set<string>();
-    for (const { sleutel, plek, svg: tekening } of vloerdingen(indeling, figuren, hopen, rollen)) {
+    for (const { sleutel, plek, svg: tekening } of vloerdingen(indeling, figuren, hopen, rollen, computers)) {
       gezien.add(sleutel);
       zetDing(sleutel, plek, tekening).setAttribute('transform', `translate(${plek.x.toFixed(1)} ${plek.y.toFixed(1)})`);
     }

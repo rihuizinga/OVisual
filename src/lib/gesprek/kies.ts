@@ -1,6 +1,6 @@
 import { past, type Omgeving } from './omgeving';
 import type { Geheugen, Ontmoeting } from './geheugen';
-import type { Gesprek, Persoon, Voorwaarden } from './typen';
+import type { Dienstactie, Dienstzinnen, Gesprek, Persoon, Voorwaarden } from './typen';
 import { VERDER, WEERZIEN, WEERZIEN_ZONDER, WEIGERT } from './zinnen';
 
 export type Toeval = () => number;
@@ -78,4 +78,9 @@ export function kiesPassend<T extends { als?: Voorwaarden }>(
   const hierover = vers.filter(({ als }) => als?.gebeurt);
   if (hierover.length > 0) return kiesUit(hierover, toeval);
   return kiesUit(vers.length > 0 ? vers : kan, toeval) ?? null;
+}
+
+/** Wat personeel zegt als je iets doet; geef de vorige zin mee, dan hoor je niet twee keer hetzelfde achter elkaar. */
+export function kiesDienstzin(zinnen: Dienstzinnen, actie: Dienstactie, vorige?: string, toeval: Toeval = Math.random): string {
+  return kiesUit(zinnen[actie].filter((zin) => zin !== vorige), toeval);
 }

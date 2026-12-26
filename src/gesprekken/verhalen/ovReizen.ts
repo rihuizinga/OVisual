@@ -13,8 +13,7 @@ export default [
      'En nu doet u beide.': 'beide', 'Is hij er niet bij?': 'man' }],
     waar: ['neutraal', 'Naar mijn zus. Ik heb alles opgeschreven, kijk.',
       'Overstappen, dat woord heb ik onderstreept. Wat zou u doen als u de overstap mist?', {
-     'Rustig blijven en de volgende nemen.': 'mist',
-      'Het aan iemand vragen.': ['mist', 'Aan een vreemde. Zoals nu, eigenlijk. Dat valt me reuze mee.'] }],
+     'Rustig blijven en de volgende nemen.': 'mist', 'Het aan iemand vragen.': 'vragen' }],
     man: ['verdrietig', 'Hij is in het voorjaar overleden. Ik kwam zijn mapje met kaartjes tegen.',
       'Alles op datum. Er zat er ook een bij van onze eerste reis samen.', {
      'Heeft u dat bij u?': 'mapje', 'Dan is dit een grote dag.': 'beide' }],
@@ -36,6 +35,16 @@ export default [
     eindpotlood: ['verdrietig', 'Hij schreef het klein. Ik moest er een vergrootglas bij pakken.',
       'Ruim veertig jaar, en dan zie je dat pas als hij er niet meer is.',
       { weerzien: 'Ik heb zijn hele mapje nagekeken met mijn vergrootglas. Bij bijna elk kaartje staat iets. Zij lachte. Zij sliep.' }],
+    vragen: ['blij',
+      'Aan een vreemde. Zoals nu, eigenlijk. Dat valt me reuze mee. Ik dacht dat ze allemaal zouden zuchten. U zucht helemaal niet.', {
+     'Ik vind het gezellig.': 'gezellig', 'En als u de trein dan toch mist?': 'mist' }],
+    gezellig: ['blij', 'Mijn man zei vroeger altijd: niet iedereen aanspreken, Toos.',
+      'En dan deed ik het niet. Maar hij is er nu niet bij, dus ik praat er maar op los.', {
+     'Hij had het vast leuk gevonden.': 'man', 'Praat vooral door.': 'eindtoos' }],
+    eindtoos: ['blij', 'U bent al mijn derde vandaag. De eerste was een jongen met een skateboard.',
+      'Ik weet nu wat een kickflip is. Vraag het maar gerust.',
+      { weerzien:
+        'Daar bent u! Ik ben nu bij nummer zesentwintig. Van mensen die ik aanspreek. Mijn zus zegt dat ik nooit meer op tijd kom.' }],
   }),
 
   gesprek('buschauffeur',
@@ -93,7 +102,7 @@ export default [
     { over: 'treinen', titel: 'Op elk station geweest zijn', leeftijd: ['jong',
       'volwassen'], aard: ['uitbundig', 'nuchter', 'verlegen'] }, {
     begin: ['blij', 'Wacht even, ik moet dit bord aanraken. … Zo. Die telt.', {
-     'Wat telt er?': 'telt', 'Doe je dit vaker?': ['telt', 'Bijna elke zaterdag. Het bord is het bewijs.'],
+     'Wat telt er?': 'telt', 'Doe je dit vaker?': 'vaker',
       'Het bord vond het goed.': ['telt', 'Gelukkig. Er zijn er ook die dan heel koud terugdoen.'] }],
     telt: ['neutraal',
       'Ik wil op elk station van het land geweest zijn. Echt uitstappen, met twee voeten. De lijst past niet op mijn koelkast.', {
@@ -140,6 +149,10 @@ export default [
       { weerzien: 'Ik ben toch teruggegaan. De geit stond er gewoon als een geit. En dat vond ik ook goed.' }],
     eindknap: ['neutraal', 'Dat zegt niemand. Ze zeggen: wat een leuke hobby. En dan zeg ik ja, want de rest duurt langer dan een halte.',
       { weerzien: "Ik heb het aan mijn collega's verteld, waarom ik het doe. Eentje zei: ik heb dat ook. We gaan zondag samen." }],
+    vaker: ['blij', 'Bijna elke zaterdag. Vorige week tikte ik een bord aan en toen zei een jongetje: tikkie, jij bent hem.',
+      'Dus ik ben hem nog steeds.', { 'Dan geef je hem nu aan mij.': 'tikkie', 'Hoeveel borden heb je al gehad?': 'aantal' }],
+    tikkie: ['blij', 'Tik! Zo. Nu loop jij ermee. Het voelt meteen lichter. Ik kan weer verder met mijn lijst.', {
+     'Wat is dat voor lijst?': 'telt', 'Hoever ben je met je lijst?': 'aantal' }],
   }),
 
   gesprek('bang-voor-roltrap',
@@ -162,7 +175,7 @@ export default [
     ook: ['neutraal', 'Ach, dat ook hè. Fijn. Niet voor jou natuurlijk. Maar dan staan we hier dus allebei ergens voor.', {
      'Dan ga ik eerst, en jij kijkt mee.': 'samen', 'We mogen ook gewoon de trap nemen.': 'eindtrap' }],
     samen: ['neutraal', 'Samen. Oké. Niet duwen. Niet praten bij de stap zelf. En niet zeggen dat het meevalt.', {
-     'Nu. Deze.': 'stap', 'Ik zeg niks. Knik maar.': ['stap', 'Goed zo. Knikken mag. Eén. Twee. Hup.'] }],
+     'Nu. Deze.': 'stap', 'Ik zeg niks. Knik maar.': 'knik' }],
     stap: ['verbaasd', '… Ik sta. Ik sta erop! Mijn hand plakt aan de leuning maar ik sta.', {
      'Je staat er goed op.': 'eindsta', 'Nu het eind nog.': 'eindeind' }],
     eindtrap: ['blij', 'De trap! Die blijft tenminste waar hij is. Kom, wie het eerst beneden is.',
@@ -174,5 +187,9 @@ export default [
     eindbrug: ['verbaasd',
       'Een brug? Bij alles wat je hier doet, moet je over een brug! Je bent veel dapperder dan ik. Ik ga even naast je staan.',
       { weerzien: 'Ik dacht aan jou op de brug. Ik ben blijven staan, midden erop, om te kijken wat jij dan voelt. Pff. Ja.' }],
+    knik: ['neutraal', 'Goed. Alleen knikken. … Je knikt te snel. Zo knikt mijn tandarts ook. Doe eens alsof je alle tijd hebt.', {
+     'Heel langzaam knikken.': 'traag', 'Eén, twee, hup?': 'stap' }],
+    traag: ['blij', 'Ja. Zo. Als een koe in een wei. Er staan nu negen mensen achter ons te wachten, en die knikken allemaal mee.', {
+     'Dan gaan we met zijn elven.': 'stap', 'We kunnen ook de trap nemen.': 'eindtrap' }],
   }),
 ];

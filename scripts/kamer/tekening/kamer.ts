@@ -1,8 +1,9 @@
+import { tekenComputers } from './computers/kast.ts';
 import type { Klokstand } from '../logica/klok.ts';
 import { aantalVan } from '../logica/inkorten.ts';
 import { type Indeling, type Plek, SCRUMMASTER } from '../logica/indeling.ts';
 import { heeftBureau, isKeurmeester } from '../logica/status.ts';
-import { ONBEKEND, type Probleem, type Stand } from '../typen.ts';
+import { type Computer, ONBEKEND, type Probleem, type Stand } from '../typen.ts';
 import { kat, plaats, plant } from './figuren.ts';
 import type { Figuur } from './figuur.ts';
 import { veilig } from './maten.ts';
@@ -46,10 +47,7 @@ export function oordeel(problemen: Probleem[]): [string, string] {
       : hoofd.length
         ? `${telling(aantalVan(hoofd), 'ding', 'dingen')} op te ruimen`
         : 'opgeruimd';
-  return [
-    `Hoofdversie: ${eerste}`,
-    lopend ? `Werk dat nog loopt: ${telling(lopend, 'ding', 'dingen')} op te ruimen` : 'Werk dat nog loopt: opgeruimd',
-  ];
+  return [`Hoofdversie: ${eerste}`, lopend ? `Loopt nog: ${telling(lopend, 'ding', 'dingen')} op te ruimen` : 'Loopt nog: opgeruimd'];
 }
 
 const LIGT_OPEN = 5 * 60_000;
@@ -117,7 +115,13 @@ function tekenBureau(indeling: Indeling, rol: string, figuur: Figuur | undefined
   return { sleutel: `bureau:${rol}`, plek: indeling.bureaus[rol]!, svg: knopje };
 }
 
-export function vloerdingen(indeling: Indeling, figuren: Figuur[], hopen: Hoop[], rollen: string[]): Ding[] {
+/** Metingen van de computers, en het moment waarop de kijker ze ziet. */
+export interface Meetstand {
+  metingen: Map<string, Computer>;
+  gelezen: number;
+}
+
+export function vloerdingen(indeling: Indeling, figuren: Figuur[], hopen: Hoop[], rollen: string[], computers: Meetstand): Ding[] {
   const bureaus = rollen.map((rol) =>
     tekenBureau(
       indeling,
@@ -136,5 +140,6 @@ export function vloerdingen(indeling: Indeling, figuren: Figuur[], hopen: Hoop[]
     const links = Math.min(...rollen.filter(isKeurmeester).map((rol) => indeling.bureaus[rol]!.x));
     return { sleutel: `keurtafel:${i}`, plek: { x, y: y - 1 }, svg: keurtafel(2 * (x - links) + indeling.bureaubreedte) };
   });
-  return [...meubels(indeling), ...tafels, ...bureaus, ...rommel];
+  const kast = { sleutel: 'computers', plek: indeling.computers, svg: tekenComputers(computers.metingen, computers.gelezen) };
+  return [...meubels(indeling), kast, ...tafels, ...bureaus, ...rommel];
 }

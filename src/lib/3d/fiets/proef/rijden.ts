@@ -14,6 +14,7 @@ import { bouwFiets } from '../vorm/bouwFiets';
 import { maakRijvlak } from '../wegen/rijvlak';
 import type { Wegvlak } from '@/lib/wegen/wegdelen';
 import { maakPop } from './pop';
+import { maakVerkeer } from './verkeer';
 
 const vraag = new URLSearchParams(location.search);
 const getal = (naam: string, anders: number) => Number(vraag.get(naam) ?? anders);
@@ -41,14 +42,14 @@ function tekenRijvlak(rijvlak: ReturnType<typeof delftsRijvlak>) {
   return vlak;
 }
 
-/** `&toon=rijden`: fiets met pijltjes of duim door Delft. Verder `x`, `z`, `hoek` (graden), `type`, `zon`, `kaart=1`. */
+/** `&toon=rijden`: fiets met pijltjes of duim door Delft. Verder `x`, `z`, `hoek` (graden), `type`, `zon`, `kaart=1`, `verkeer=12`. */
 export function toonRijden(canvas: HTMLCanvasElement) {
   const rijvlak = delftsRijvlak();
   const type = (vraag.get('type') ?? 'stadsfiets') as Fietstype;
   const fiets = bouwFiets(type, { kleur: vraag.get('kleur') ?? undefined });
   const begin = { x: getal('x', 77), y: 0, z: getal('z', -40), hoek: (getal('hoek', -25) * Math.PI) / 180 };
   const fietser = maakFietser(begin, fiets.soort.basis);
-  const pop = maakPop();
+  const [pop, verkeer] = [maakPop(), maakVerkeer(rijvlak, getal('verkeer', 0))];
   let [stuur, zoom, vorige]: [Stuur, number, number] = [STIL, getal('zoom', 5), performance.now()];
   const kijk = { hoek: begin.hoek + (getal('kijk', 0) * Math.PI) / 180, helling: getal('helling', 0) };
   let los = vraag.has('kijk');
@@ -57,6 +58,7 @@ export function toonRijden(canvas: HTMLCanvasElement) {
     const nu = fietser.ververs(sec, stuur, rijvlak.rijdbaar);
     fiets.zetStand(nu);
     pop.ververs(fiets.grepen());
+    verkeer.ververs(sec, nu);
     if (!los) kijk.hoek = draaiNaar(kijk.hoek, nu.hoek, sec * 0.25);
     return nu;
   };
@@ -75,15 +77,14 @@ export function toonRijden(canvas: HTMLCanvasElement) {
   const camera = maakVolgcamera(toneel.camera);
   const grond = maakGrond(kaart.station, [], toneel.vraagBeeld);
   const gebouwen = laadGebouwen({ midden: kaart.station, luchtfoto: grond.foto, spoorpunten: () => [], perrons: [], toneel });
-  toneel.scene.add(grond.groep, gebouwen.tegels.group, fiets.groep, pop.groep);
+  toneel.scene.add(grond.groep, gebouwen.tegels.group, fiets.groep, pop.groep, verkeer.groep);
   if (vraag.has('kaart')) toneel.scene.add(tekenRijvlak(rijvlak));
   const sfeer = bepaalSfeer({ hoogte: getal('zon', 30), azimut: getal('azimut', 200) }, null);
   toneel.zetHemel(sfeer);
   toneel.zetLicht(sfeer, false);
   gebouwen.zetLampen(sfeer.lampen);
   fiets.zetLicht(sfeer.lampen);
-  canvas.tabIndex = 0;
-  canvas.focus();
+  Object.assign(canvas, { tabIndex: 0 }).focus();
   maakBediening(canvas, {
     bijStuur: (nieuw) => void (stuur = nieuw),
     bijKijk(hoek, helling) {
@@ -102,5 +103,5 @@ export function toonRijden(canvas: HTMLCanvasElement) {
     const { x, z, hoek, snelheid, modus, soort } = fietser.stand();
     return JSON.stringify({ x, z, hoek, kmu: snelheid * 3.6, modus, soort });
   };
-  Object.assign(window, { proef: { toneel, fietser, fiets, speel, kijk } });
+  Object.assign(window, { proef: { toneel, fietser, fiets, speel, kijk, verkeer } });
 }

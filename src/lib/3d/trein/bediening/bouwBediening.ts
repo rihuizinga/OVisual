@@ -33,7 +33,7 @@ export function bouwBediening({ naam, bocht, buiging, cabines, coupe, vloeren, d
     ...cabines.flatMap((cabine, i) => toiletdelen(cabine, (deel) => `${naamVan(i)}-${deel}`)),
     ...coupedelen(coupe, naam),
   ];
-  const onderdelen = maakOnderdelen(delen, bediening.standen);
+  const onderdelen = maakOnderdelen(delen, bediening.standen, bocht.lengte);
   const verf = binnenmateriaal(0.45);
   verf.map = maakEtikettenblad();
   const water = bouwWater(cabines, naamVan, bediening.standen, buiging);

@@ -229,7 +229,7 @@ export default [
       'Mijn moeder zegt: het is een belediging voor de vrienden.', { 'Je moeder heeft een punt.': 'moeder', 'En Wim?': 'wim' }],
     wim: ['neutraal', 'Ik kook nu elke zondag, en Wim komt. Hij vertelde het aan de galerij.',
       'Vorige week stonden er acht stoelen voor mijn deur. Alleen de stoelen. De mensen kwamen later.', {
-     'Ze reserveren.': 'stoelen', 'Kun je dat aan?': ['stoelen', 'Met één pan? Ik kookte in de emmer. Een schone emmer!'] }],
+     'Ze reserveren.': 'reserveer', 'Kun je dat aan?': ['stoelen', 'Met één pan? Ik kookte in de emmer. Een schone emmer!'] }],
     moeder: ['blij',
       'Zij heeft altijd een punt. Zij is verre vriend nummer één. Ik zet haar op zondag op de tafel, op het scherm, naast het brood.', {
      'Dan eet ze mee.': 'tafel', 'Praat ze met Wim?': 'tafel' }],
@@ -253,5 +253,14 @@ export default [
     eindbel: ['blij',
       'Goed! Ik zeg haar: Mama, bij ons eet de gast van de buur, en bij hen van zichzelf. Zij gaat bellen met al haar zussen.',
       { weerzien: 'De zussen van mijn moeder willen nu allemaal een foto van Wim met zijn bord. Hij heeft een overhemd gekocht.' }],
+    reserveer: ['blij',
+      'Reserveren! Met een stoel! Dat is heel Nederlands en niet Nederlands. Op één stoel lag een kussentje met een naam. Trudie.', {
+     'Wie is Trudie?': 'trudie', 'Red je dat, met al die stoelen?': 'stoelen' }],
+    trudie: ['neutraal',
+      'Nummer veertien. Zij komt nooit buiten, zei Wim. Zij heeft eerst haar kussen gestuurd om te kijken of het veilig was.', {
+     'En kwam ze zelf ook?': 'eindtrudie', 'Laat haar ook een bord sturen. Heel normaal hier.': 'bord' }],
+    eindtrudie: ['blij', 'De laatste zondag. Eén minuut. Zij nam een hap, stond op, en zei: volgende week weer.',
+      'Wim heeft gehuild. Hij zei dat het de ui was.',
+      { weerzien: 'Trudie bleef vandaag tot de afwas! Zij heeft gezegd dat ik te weinig zout gebruik. Wim zegt: nu ben je geslaagd.' }],
   }),
 ];

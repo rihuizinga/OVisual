@@ -28,7 +28,7 @@ const bouwStation = (eigenInrichting?: () => boolean) =>
 /** Ook een zaak zonder werkende winkel moet een gewone winkel kunnen worden. */
 function zetNeer({ id, naam, soort, pand }: Stationswinkel) {
   const { plek, ...maat } = pand;
-  return plaatsWinkel(bouwWinkel({ ...maat, soort: soort ?? 'winkel', naam, toeval: () => 0.5 }), plek, id);
+  return plaatsWinkel(bouwWinkel({ ...maat, soort: soort ?? 'winkel', naam, toeval: () => 0.5, tasruimte: () => 10 }), plek, id);
 }
 
 let leeg: Stationswereld;

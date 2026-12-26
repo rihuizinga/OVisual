@@ -83,7 +83,7 @@ test('een mislukte test is te zien als kapotte lamp', async () => {
 test('na een mislukte controle is de agent in reparatie', async () => {
   proef.handeling('Bash', { command: 'npx vitest run' }, minuten(2), ' Tests  2 failed | 5 passed (7)');
   proef.handeling('Edit', { file_path: `${proef.werkmap}/${BAK}` });
-  expect(nu(await kamer.verzamel())).toMatchObject({ bord: 'In reparatie', zin: 'Herstelt een fout' });
+  expect(nu(await kamer.verzamel())).toMatchObject({ bord: 'Aan het werk', zin: 'Herstelt een fout' });
 });
 
 test('een afgeronde taak staat op het bord, en is vertrokken na het samenvoegen', async () => {
@@ -91,14 +91,14 @@ test('een afgeronde taak staat op het bord, en is vertrokken na het samenvoegen'
   proef.schrijf(BAK, 'export const bak = 3;\n');
   proef.git(proef.werkmap, 'commit', '-qam', 'Deuren');
   proef.klaar();
-  expect(nu(await kamer.verzamel())?.bord).toBe('Wacht op controle');
+  expect(nu(await kamer.verzamel())?.bord).toBe('Klaar');
   proef.git(proef.project, 'merge', '-q', 'trein');
-  expect(nu(await kamer.verzamel())?.bord).toBe('Vertrokken');
+  expect(nu(await kamer.verzamel())?.zin).toBe('Klaar en overgenomen');
 });
 
 test('wie na het inleveren opnieuw begint, werkt weer gewoon', async () => {
   proef.handeling('SubagentHandback', { message: 'af' }, minuten(4));
-  expect(nu(await kamer.verzamel())?.bord).toBe('Afgerond');
+  expect(nu(await kamer.verzamel())?.bord).toBe('Klaar');
   proef.klaar();
   proef.handeling('Edit', { file_path: `${proef.werkmap}/${BAK}` });
   const stand = await kamer.verzamel();

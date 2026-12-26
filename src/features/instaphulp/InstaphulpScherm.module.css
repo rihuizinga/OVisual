@@ -10,7 +10,7 @@
 
 .tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
   gap: var(--ruimte-s);
 }
 
@@ -21,6 +21,7 @@
   border-radius: 0.75rem;
   background: var(--kleur-vlak);
   text-align: left;
+  overflow-wrap: anywhere;
 }
 
 .tabs button[aria-pressed='true'] {

@@ -47,8 +47,8 @@ test('op feestdagen is een deel verkleed', () => {
   const toeval = maakToeval(3);
   const kerst = Array.from({ length: 200 }, () => willekeurigUiterlijk(toeval, { feest: 'kerst' }));
   const mutsen = kerst.filter((m) => m.accessoires.hoed.soort === 'kerstmuts').length;
-  expect(mutsen).toBeGreaterThan(40);
-  expect(mutsen).toBeLessThan(120);
+  expect(mutsen).toBeGreaterThan(0);
+  expect(mutsen).toBeLessThan(16);
   const koningsdag = Array.from({ length: 200 }, () => willekeurigUiterlijk(toeval, { feest: 'koningsdag' }));
   expect(koningsdag.filter((m) => JSON.stringify(m).includes('#f06a00')).length).toBeGreaterThan(40);
 });

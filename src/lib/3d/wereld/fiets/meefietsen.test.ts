@@ -1,4 +1,6 @@
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
+import { maakToeval } from '../../fiets';
+import { maakDrukte, TRAMOVERSTEEK } from '../../navigatie';
 import { STIL, type Stuur } from '../bediening';
 import { leesDelft } from '../plaats/delftseStraat';
 import { bouwStationsplaats } from '../plaats/stationsplaats';
@@ -26,7 +28,7 @@ async function maakDelft() {
   let zoom = 5;
   const kijker = { zoom: () => zoom, zetZoom: (nieuw: number) => void (zoom = nieuw) };
   const geluid = vi.fn();
-  const fiets = maakMeefietsen({ code: 'DT', station, speler, kijker, speel: geluid });
+  const fiets = maakMeefietsen({ code: 'DT', station, speler, kijker, speel: geluid, drukte: maakDrukte() });
   const grond = maakOndergrond({ navigatie: station.navigatie, stalling: station.wereld.stalling! });
   return { station, speler, kijker, fiets, geluid, grond };
 }
@@ -151,6 +153,43 @@ test('je fietst nergens in het station, op een trap of op het spoor', async () =
     if (soort !== 'straat') expect(grond.rijdbaar(plek)?.soort ?? 'voetgebied', plek.id).toBe('voetgebied');
     if (soort === 'perron') expect(grond.rijdbaar(plek)).toBeNull();
   }
+});
+
+test('kriskras door Delft raak je nooit van de weg, en over de trambaan loop je', { timeout: 60_000 }, async () => {
+  const delft = await maakDelft();
+  const { fiets, speler, station: { navigatie } } = delft;
+  speler.verplaats(huurding(delft).sta!());
+  doe(delft, 'huur');
+  expect(langs(delft, zoekWeg(delft).van)).toBe(true);
+  for (let t = 0; t < 1; t += SEC) fiets.ververs(SEC, STIL, 0);
+  doe(delft, 'op');
+  const toeval = maakToeval(11);
+  const bezocht = new Set<string>();
+  let [stuur, gereden, koers]: [Stuur, number, number] = [STIL, 0, 0];
+  for (let i = 0; i < 12_000; i++) {
+    // Elke twintig seconden een andere kant op, en onderweg slingeren.
+    if (i % 400 === 0) koers = toeval() * 2 * Math.PI;
+    const over = koers - speler.stand().hoek;
+    const opzij = Math.atan2(Math.sin(over), Math.cos(over)) / 2 + (toeval() * 2 - 1) ** 3;
+    if (i % 30 === 0) stuur = { opzij: Math.max(-1, Math.min(1, opzij)), vooruit: toeval() < 0.06 ? -1 : 1, rennen: toeval() < 0.3 };
+    const voor = speler.stand();
+    const na = fiets.ververs(SEC, stuur, 0)!;
+    gereden += Math.hypot(na.x - voor.x, na.z - voor.z);
+    const vloer = navigatie.vloerBij(na);
+    // Nooit met je voeten over de rand van een brug of kade; in de hal en de stalling staan er muren.
+    if (vloer?.soort === 'straat') {
+      for (const [dx, dz] of [[0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2]] as const) {
+        const naast = { x: na.x + dx, y: na.y, z: na.z + dz };
+        expect(navigatie.vloerBij(naast) ?? navigatie.vloerBij({ ...naast, y: na.y - 0.5 }), `rand ${na.x} ${na.z}`).not.toBeNull();
+      }
+    }
+    if (na.gebaar !== 'fietsen') continue;
+    expect(vloer?.soort, `${na.x} ${na.z}`).toBe('straat');
+    expect(vloer!.id.startsWith(TRAMOVERSTEEK) && na.snelheid > 3, `${na.x} ${na.z}`).toBe(false);
+    bezocht.add(`${Math.round(na.x / 20)} ${Math.round(na.z / 20)}`);
+  }
+  expect(gereden).toBeGreaterThan(800);
+  expect(bezocht.size).toBeGreaterThan(12);
 });
 
 test('een beetje sturen is een flauwe bocht, en knoppen sturen ook', () => {

@@ -1,9 +1,13 @@
 import type { GeplaatsteStalling, Loopbaar, Rijdbaar } from '../../fiets';
 import { TRAMOVERSTEEK, type RustigeNavigatie } from '../../navigatie';
+import type { Plaats } from '../typen';
 
 const STOEP = 'stoep:';
 /** Zo breed is een fiets, en zoveel ruimte heb je naast je fiets nodig. */
 const [WIEL_M, LIJF_M] = [0.12, 0.25];
+/** Zover blijf je buiten van een rand, zoals die van een brug: daar staat niet altijd een leuning. */
+const RAND_M = 0.3;
+const RONDOM = [[RAND_M, 0], [-RAND_M, 0], [0, RAND_M], [0, -RAND_M]] as const;
 /** Door een poortje, over een trap of op een perron gaat je fiets niet mee. */
 const MET_FIETS = new Set(['straat', 'hal', 'gang']);
 /** Hier zet je geen voet neer vanaf een fiets. */
@@ -19,6 +23,10 @@ interface Opzet {
  * trambaan, in de hal en in de stalling loop je ermee aan de hand. Trappen, perrons en poortjes zijn verboden.
  */
 export function maakOndergrond({ navigatie, stalling }: Opzet): { rijdbaar: Rijdbaar; loopbaar: Loopbaar } {
+  const opGrond = ({ x, y, z }: Plaats) => RONDOM.every(([dx, dz]) => {
+    const naast = { x: x + dx, y, z: z + dz };
+    return navigatie.vloerBij(naast) !== null || Boolean(stalling?.rijdbaar(naast));
+  });
   return {
     rijdbaar(plek) {
       const binnen = stalling?.rijdbaar(plek);
@@ -27,6 +35,7 @@ export function maakOndergrond({ navigatie, stalling }: Opzet): { rijdbaar: Rijd
       if (!vloer || !MET_FIETS.has(vloer.soort) || vloer.open || vloer.poort) return null;
       const hoogte = vloer.hoogte(plek.x, plek.z);
       if (navigatie.botst({ x: plek.x, y: hoogte, z: plek.z }, WIEL_M)) return null;
+      if (vloer.soort === 'straat' && !opGrond(plek)) return null;
       const teVoet = vloer.soort !== 'straat' || vloer.id.startsWith(STOEP) || vloer.id.startsWith(TRAMOVERSTEEK);
       return { soort: teVoet ? 'voetgebied' : 'straat', hoogte };
     },

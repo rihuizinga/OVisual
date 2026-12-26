@@ -149,7 +149,7 @@ function zetNeer(
     station: wereld, navigatie, poorten: poortgang.poorten, ik: begin, camera: toneel.camera, rustig: !magBewegen(),
     plaats: { code: gegevens.code, naam: gegevens.naam }, teksten,
   }));
-  const fiets = bewaar(maakMeefietsen({ code: gegevens.code, station, speler, kijker, speel: klank.speel }));
+  const fiets = bewaar(maakMeefietsen({ code: gegevens.code, station, speler, kijker, speel: klank.speel, drukte: omstanders.drukte }));
   const inrichting = zetInrichting(station, { speler, klank, afval, halte, piano, reizigers, fiets, bijMelding: bijBericht });
   anker.add(bewaar(inrichting.winkels).groep, fiets.groep, reizigers.groep);
   const volgKasten = maakKasten(kijker, () => [...wereld.hindernissen, ...inrichting.winkels.hindernissen()]);

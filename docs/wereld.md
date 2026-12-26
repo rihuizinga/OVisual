@@ -132,3 +132,5 @@ Wensen zijn wensen over het product; ze geven geen toestemming voor iets buiten 
 `wereld/fiets/` verbindt `lib/3d/fiets` met de speler. `ondergrond.ts` leidt uit de gewone loopvloeren af waar je met de fiets mag:
 rijden op rijbaan en fietspad, ernaast lopen op stoep, tramoversteek, hal en stalling, en verder nergens. Er is dus geen aparte fietsvloer.
 Zolang `fiets.heeft()` waar is, volgt de speler de fiets en kun je alleen de fiets gebruiken. Huren kan alleen waar het station OV-fiets noemt.
+`voorzichtig.ts` remt op tijd voor mensen op je weg; gaat iemand niet opzij, dan kun je er stapvoets langs. Buiten blijf je 30 centimeter
+van elke rand zonder grond, zoals van een brug. `meefietsen.test.ts` rijdt kriskras door Delft en bewaakt dat je nergens van de weg raakt.

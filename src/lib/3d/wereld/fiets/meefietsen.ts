@@ -1,11 +1,13 @@
 import { maakFietsen, type Fietsgeluid } from '../../fiets';
 import type { Kortsoort } from '../../geluid/soorten/alle';
+import type { Drukte } from '../../navigatie';
 import type { Stuur } from '../bediening';
 import type { Stationsplaats } from '../plaats/stationsplaats';
 import type { Speler } from '../speler';
 import type { Bedienbaar, Handeling, Plaats } from '../typen';
 import { OPSTIJG_M } from '../zoom';
 import { maakOndergrond } from './ondergrond';
+import { maakVoorzichtig } from './voorzichtig';
 
 const KLANKEN: Record<Fietsgeluid, Kortsoort> = { bel: 'fietsbel', slot: 'slot', standaard: 'fietsenrek', rek: 'fietsenrek' };
 /** Draaien met de knoppen gaat met deze snelheid; op de fiets is dat het stuur helemaal om. */
@@ -17,6 +19,8 @@ interface Opzet {
   speler: Speler;
   kijker: { zoom: () => number; zetZoom: (zoom: number) => void };
   speel: (soort: Kortsoort, plek: Plaats) => void;
+  /** De mensen om je heen. */
+  drukte: Drukte;
 }
 
 /** Kleine bewegingen van je duim sturen heel licht: zo slinger je niet over de weg. */
@@ -26,7 +30,7 @@ export function fietsstuur({ opzij, vooruit, rennen }: Stuur, draaien: number): 
 }
 
 /** Fietsen in de wereld: huren, meenemen, rijden en weer neerzetten. Zolang je een fiets hebt, volgt je personage de fiets. */
-export function maakMeefietsen({ code, station, speler, kijker, speel }: Opzet) {
+export function maakMeefietsen({ code, station, speler, kijker, speel, drukte }: Opzet) {
   const stalling = station.wereld.stalling ?? null;
   const fietsen = maakFietsen({
     station: code, stalling, ...maakOndergrond({ navigatie: station.navigatie, stalling }),
@@ -39,6 +43,7 @@ export function maakMeefietsen({ code, station, speler, kijker, speel }: Opzet) 
       speler.verplaats(speler.stand());
     },
   });
+  const voorzichtig = maakVoorzichtig(drukte);
   const heeft = () => fietsen.actief() !== null;
 
   return {
@@ -67,7 +72,8 @@ export function maakMeefietsen({ code, station, speler, kijker, speel }: Opzet) 
     },
     /** Elk beeld. Geeft jouw houding met de fiets, of null als je gewoon loopt. */
     ververs(sec: number, stuur: Stuur, draaien: number) {
-      const houding = fietsen.ververs(sec, fietsstuur(stuur, draaien), speler.stand());
+      const [mijne, wens] = [fietsen.actief(), fietsstuur(stuur, draaien)];
+      const houding = fietsen.ververs(sec, mijne ? voorzichtig(sec, mijne.stand(), wens) : wens, speler.stand());
       if (!houding) return null;
       const { x, y, z, hoek } = houding;
       speler.verplaats({ x, y, z, hoek });

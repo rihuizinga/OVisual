@@ -1,0 +1,61 @@
+import type { Bouwer, Plek3, Verf } from '../bouwer';
+import type { Plint, Raam } from '../typen';
+import type { Pandvorm } from '../vlakken';
+import { zoekDichteVakken } from './dichteVakken';
+import { snijBlok, type Hoek } from './knip';
+
+/** Opgeteld bij de plint: in dit stuk muur komt geen raam. Zie `glsl/hoekpunt.ts`. */
+export const GEEN_RAAM = 8;
+
+interface Muur {
+  bouwer: Bouwer;
+  vorm: Pandvorm;
+  plek: Float32Array;
+  index: Uint32Array;
+  /** Welke muur van het gebouw. */
+  nummer: number;
+  goot: number;
+  verf: Verf;
+  raam: Raam;
+  plint: Plint;
+  /** Van dichtbij te zien. Ver weg valt een afgesneden raam niet op, en snijden kost driehoeken. */
+  dichtbij: boolean;
+}
+
+/** Zet één gevel neer. Waar een raam niet helemaal past, wordt de muur opgedeeld en blijft dat stuk dicht. */
+export function zetMuur({ bouwer, vorm, plek, index, nummer, goot, verf, raam, plint, dichtbij }: Muur) {
+  const m = vorm.muren[nummer]!;
+  const breed = m.tot - m.van;
+  const stukken = vorm.driehoeken.flatMap((d, i) => {
+    if (vorm.muur[i] !== nummer) return [];
+    // Per hoek: plek op de muur, plek in de wereld en afstand tot de drie zijden.
+    const hoeken = [0, 1, 2].map((k): Hoek => {
+      const p = index[d + k]! * 3;
+      const [x, y, z] = [plek[p]!, plek[p + 1]!, plek[p + 2]!];
+      return [x * m.nz - z * m.nx - m.van, y - vorm.grond, x, y, z, ...vorm.rand.subarray(i * 9 + k * 3, i * 9 + k * 3 + 3)];
+    });
+    return [{ normaal: [...vorm.normaal.subarray(i * 3, i * 3 + 3)] as unknown as Plek3, hoeken }];
+  });
+  const dicht = dichtbij ? zoekDichteVakken({ breed, goot, onder: m.onder, raam, plint }, stukken.map(({ hoeken }) => hoeken)) : [];
+  const zonderRaam: Verf = { ...verf, detail: [verf.detail[0], verf.detail[1] + GEEN_RAAM, verf.detail[2], verf.detail[3]] };
+
+  const zet = (hoeken: readonly Hoek[], normaal: Plek3, kleur: Verf) => {
+    for (let k = 1; k < hoeken.length - 1; k++) {
+      for (const h of [hoeken[0]!, hoeken[k]!, hoeken[k + 1]!]) {
+        bouwer.hoek([h[2]!, h[3]!, h[4]!], normaal, [h[0]!, h[1]!, breed, goot], h.slice(5), kleur);
+      }
+    }
+  };
+  for (const { normaal, hoeken } of stukken) {
+    let open: (readonly Hoek[])[] = [hoeken];
+    for (const blok of dicht) {
+      open = open.flatMap((stuk) => {
+        const { binnen, buiten } = snijBlok(stuk, blok);
+        if (binnen.length === 0) return [stuk];
+        zet(binnen, normaal, zonderRaam);
+        return buiten;
+      });
+    }
+    for (const stuk of open) zet(stuk, normaal, verf);
+  }
+}

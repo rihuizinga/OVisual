@@ -39,10 +39,13 @@ const KAPSELS = {
   krullen: 'Krullen',
   afro: 'Afro',
   bob: 'Bob',
+  golvend: 'Golvend',
   lang: 'Lang',
   staart: 'Staart',
   knot: 'Knot',
+  dubbeleknot: 'Twee knotjes',
   vlechten: 'Vlechten',
+  dreads: 'Dreadlocks',
   kaal: 'Kaal',
   hoofddoek: 'Hoofddoek',
 };
@@ -80,7 +83,15 @@ const LIJF = [
 
 const BOVEN = { shirt: 'T-shirt', overhemd: 'Overhemd', trui: 'Trui', coltrui: 'Coltrui', hoodie: 'Hoodie', jurk: 'Jurk' };
 const PATRONEN = { effen: 'Effen', strepen: 'Strepen', ruit: 'Ruit', brei: 'Gebreid', rib: 'Ribstof', denim: 'Spijkerstof' };
-const JASSEN = { geen: 'Geen', jack: 'Jack', winterjas: 'Winterjas', mantel: 'Lange jas', blazer: 'Colbert' };
+const JASSEN = {
+  geen: 'Geen',
+  jack: 'Jack',
+  winterjas: 'Winterjas',
+  regenjas: 'Regenjas',
+  bodywarmer: 'Bodywarmer',
+  mantel: 'Lange jas',
+  blazer: 'Colbert',
+};
 const ONDER = {
   jeans: 'Spijkerbroek',
   recht: 'Rechte broek',
@@ -105,7 +116,7 @@ const KLEDING = [
 
 type Accessoires = Uiterlijk['accessoires'];
 const HOEDEN = { geen: 'Niets', muts: 'Muts', pet: 'Pet', hoed: 'Hoed', kerstmuts: 'Kerstmuts' };
-const TASSEN = { geen: 'Geen', rugzak: 'Rugzak', schoudertas: 'Schoudertas' };
+const TASSEN = { geen: 'Geen', rugzak: 'Rugzak', schoudertas: 'Schoudertas', draagtas: 'Draagtas', heuptas: 'Heuptas' };
 
 const EXTRA = [
   vorm<Accessoires['hoed']['soort']>(

@@ -5,14 +5,17 @@ import { VLOERFUNCTIES } from './glsl/kies';
 import { isHard, VLOER, type Vloersteen } from './soorten';
 import { NAT } from './weerstand';
 
-/** Ver weg gaat de vloer over in de luchtfoto, zodat je van bovenaf de echte stad ziet. Eén voorwerp voor alle vloeren samen. */
+/** Buiten een cirkel ligt de luchtfoto; naar de rand toe gaat de vloer daarin over. Eén voorwerp voor alle vloeren samen. */
 export interface Verte {
   foto: { value: THREE.Texture | null };
   /** Breedte van de foto in meters, met het midden op nul. */
   maat: { value: number };
-  /** Op deze afstand in meters begint en eindigt de overgang. */
-  overgang: { value: THREE.Vector2 };
+  /** Midden (x, z) en straal van de cirkel met echte vloeren, in meters. */
+  cirkel: { value: THREE.Vector3 };
 }
+
+/** Zo breed is de overgang; het laatste stukje is al helemaal foto, zodat je de rand niet ziet. */
+const [OVERGANG_M, ALLEEN_FOTO_M] = [30, 6];
 
 export interface Vloerwens {
   /** Ligt de vloer buiten, dan wordt hij nat van regen en wit van sneeuw. Standaard is binnen. */
@@ -58,16 +61,19 @@ const beeldpuntKop = (verte: boolean) => `#include <common>
   varying vec2 vLeg;
   varying vec3 vVerf;
   uniform float nat, sneeuw, slijtage;
-  ${verte ? 'uniform sampler2D verteFoto; uniform float verteMaat; uniform vec2 verteOvergang;' : ''}
+  ${verte ? 'uniform sampler2D verteFoto; uniform float verteMaat; uniform vec3 verteCirkel;' : ''}
   ${FOTOKLEUR}
   ${VLOERFUNCTIES}`;
+
+const VERTE = `1.0 - smoothstep(
+    ${ALLEEN_FOTO_M.toFixed(1)}, ${OVERGANG_M.toFixed(1)}, verteCirkel.z - distance(vGrond, verteCirkel.xy))`;
 
 /** De vloer zelf wordt alleen uitgerekend waar je hem ziet; ver weg is de foto genoeg. */
 const kleurdeel = (soort: Vloersteen, buiten: boolean, verte: boolean) => `#include <color_fragment>
   vec2 vloerPlek = mat2(vLeg.x, -vLeg.y, vLeg.y, vLeg.x) * vVloer;
   vec2 vloerPix = max(fwidth(vloerPlek), vec2(1e-5));
   Vloer vloer = Vloer(vec3(0.0), vec2(0.0), 0.95, 0.0, 0.0);
-  float ver = ${verte ? 'smoothstep(verteOvergang.x, verteOvergang.y, length(vViewPosition))' : '0.0'};
+  float ver = ${verte ? VERTE : '0.0'};
   if (ver < 1.0) {
     vloer = kiesVloer(${VLOER[soort]}, vloerPlek, vloerPix);
     slijt(vloer, vloerPlek, vloerPix, slijtage, ${isHard(soort)}, ${buiten});
@@ -92,7 +98,7 @@ function bouw(soort: Vloersteen, wens: Vloerwens): THREE.MeshStandardMaterial {
   const materiaal = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9 });
   const uniforms = {
     nat: buiten ? NAT : { value: 0 }, sneeuw: buiten ? SNEEUW : { value: 0 }, slijtage: { value: slijtage },
-    ...(verte && { verteFoto: verte.foto, verteMaat: verte.maat, verteOvergang: verte.overgang }),
+    ...(verte && { verteFoto: verte.foto, verteMaat: verte.maat, verteCirkel: verte.cirkel }),
   };
   const vast = `vec2(${Math.cos(hoek).toFixed(5)}, ${(-Math.sin(hoek)).toFixed(5)})`;
   materiaal.onBeforeCompile = (shader) => {

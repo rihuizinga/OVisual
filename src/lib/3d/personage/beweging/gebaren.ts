@@ -1,5 +1,6 @@
 import type { Gebaar } from '../../wereld/typen';
 import { glij } from '../vorm/veld';
+import { sluitOm, zetVingers } from './vingers';
 import { naar, POSE, zetArm, type Pose } from './pose';
 
 /** Een gebaar legt zijn bewegingen over staan, lopen of zitten heen; `w` is hoe ver het al begonnen is. */
@@ -75,9 +76,13 @@ const telefoon: Beweging = (p, w, tijd, eigen) => {
   p[POSE.rugBuig]! += w * -0.06;
 };
 
+/** Maat van de koffiebeker in `kleding/spullen.ts`. */
+const BEKER = sluitOm({ x: 0.036, y: 0.085, diep: 0.033, breed: 0.033 });
+
 const koffie: Beweging = (p, w, tijd, eigen) => {
   const slok = Math.min(1, puls(golf(tijd, 1.7, eigen)) * 1.6);
   zetArm(p, POSE.armR, w, 0.3 + 0.52 * slok, -0.02 + 0.12 * slok, 0.4 + 0.22 * slok, 1.36 + 0.74 * slok, 0, 0.05 + 0.12 * slok, 0.95);
+  zetVingers(p, false, BEKER, w);
   p[POSE.hoofdKnik]! += w * 0.13 * slok;
 };
 

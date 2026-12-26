@@ -1,4 +1,6 @@
-export interface Bank {
+import type { Bank } from '../../src/lib/3d/geluid/stem/bezetting.ts';
+
+export interface Opname {
   /** Map en bestand van de Piper-stem. */
   model: string;
   /** Keer zo hoog als de stem zelf. */
@@ -16,7 +18,4 @@ export interface Bank {
 export const BANKEN = {
   laag: { model: 'nl_BE-rdh', toon: 1, hoofd: 1, tempo: 1 },
   hoog: { model: 'nl_BE-rdh', toon: 1.8, hoofd: 1.16, tempo: 1.02 },
-} as const satisfies Record<string, Bank>;
-
-export type Banknaam = keyof typeof BANKEN;
-export const ALLE_BANKEN = Object.keys(BANKEN) as Banknaam[];
+} as const satisfies Record<Bank, Opname>;

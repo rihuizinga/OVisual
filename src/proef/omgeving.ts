@@ -2,19 +2,18 @@ import * as THREE from 'three';
 import { bepaalSfeer } from '@/lib/3d/licht/sfeer';
 import { laadGebouwen } from '@/lib/3d/omgeving/gebouwen';
 import { maakGrond } from '@/lib/3d/omgeving/grond';
-import { bouwStraat } from '@/lib/3d/omgeving/straat/bouwStraat';
-import type { Gronddeel, Inleg } from '@/lib/3d/omgeving/straat/typen';
+import { maakBuitengrond, type Gronddeel, type Inleg, type Kaartstuk } from '@/lib/3d/omgeving/straat';
 import { maakToneel } from '@/lib/3d/omgeving/toneel';
 import type { Punt } from '@/lib/3d/spoor/spoorpad';
-import { maakProjectie, STRAAL_M } from '@/lib/3d/spoor/wereld';
+import { maakProjectie } from '@/lib/3d/spoor/wereld';
 import { zonnestand } from '@/lib/zon';
 import { ovService } from '@/services/ov/ovService';
-import type { Weer } from '@/services/ov/types';
+import type { Coordinaat, Weer } from '@/services/ov/types';
 
 /**
  * /proef.html?stuk=omgeving&code=DT. Verder: `uur=12` (zomertijd, 21 juni), `weer=droog|regen|sneeuw|mist|bewolkt`,
  * `kijk=plein|laag|hoog` of precies: `van=x,y,z&naar=x,y,z` in meters rond het station.
- * `grond=<adres>` legt straten uit een los bestand met `{ delen, inleg }`, om te proeven zonder de server.
+ * `grond=<adres>` legt straten uit een los bestand met `{ delen, inleg }` of `Kaartstuk[]`, om te proeven zonder de server.
  */
 const vraag = new URLSearchParams(location.search);
 const tekst = (naam: string, anders: string) => vraag.get(naam) ?? anders;
@@ -41,15 +40,17 @@ function stand(): [THREE.Vector3, THREE.Vector3] {
   return [punt('van', van), punt('naar', naar)];
 }
 
-async function legStraat(grond: ReturnType<typeof maakGrond>) {
+async function legStraat(grond: ReturnType<typeof maakGrond>, midden: Coordinaat, vraagBeeld: () => void) {
   const adres = vraag.get('grond');
   if (!adres) return null;
-  const { delen, inleg } = (await (await fetch(adres)).json()) as { delen: Gronddeel[]; inleg: Inleg[] };
+  const los = (await (await fetch(adres)).json()) as Kaartstuk[] | { delen: Gronddeel[]; inleg: Inleg[] };
+  const { inleg, kaart } = Array.isArray(los) ? { inleg: [], kaart: los } : { inleg: los.inleg, kaart: los };
   while (!(grond.foto.image as HTMLImageElement | null)?.width) await new Promise((klaar) => setTimeout(klaar, 50));
   const begin = performance.now();
-  const straat = await bouwStraat({ delen, inleg, openingen: [], foto: grond.foto, straal: STRAAL_M });
+  const { x, z } = stand()[0];
+  const straat = maakBuitengrond({ grond, midden, kaart, inleg, openingen: [], begin: [x, z], vraagBeeld });
+  await straat.klaar;
   console.info(`straat gebouwd in ${Math.round(performance.now() - begin)} ms`);
-  grond.zetOnderStraat(true);
   return straat;
 }
 
@@ -65,7 +66,7 @@ export async function toon(canvas: HTMLCanvasElement) {
   const grond = maakGrond(midden, [], toneel.vraagBeeld);
   const gebouwen = laadGebouwen({ midden, luchtfoto: grond.foto, spoorpunten: () => [], perrons, toneel });
   toneel.scene.add(grond.groep, gebouwen.tegels.group);
-  const straat = await legStraat(grond);
+  const straat = await legStraat(grond, midden, toneel.vraagBeeld);
   if (straat) toneel.scene.add(straat.groep);
   ververs = gebouwen.ververs;
 
@@ -80,6 +81,7 @@ export async function toon(canvas: HTMLCanvasElement) {
   const kijk = (van: THREE.Vector3, doel: THREE.Vector3) => {
     toneel.belicht(doel);
     toneel.kijk(van, doel);
+    straat?.volg([van.x, van.z]);
   };
   kijk(...stand());
   const vanaf = (van: number[], doel: number[]) => kijk(new THREE.Vector3().fromArray(van), new THREE.Vector3().fromArray(doel));

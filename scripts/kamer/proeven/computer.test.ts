@@ -46,7 +46,7 @@ test.runIf(process.platform === 'linux')('de echte meting klopt met zichzelf en 
   expect(meting.kernen).toBeGreaterThan(0);
   expect(meting.geheugen.gebruikt).toBeLessThan(meting.geheugen.totaal);
   expect(meting.schijf.gebruikt).toBeLessThanOrEqual(meting.schijf.totaal);
-  expect(meting.soorten.every(({ naam }) => SOORTEN.includes(naam))).toBe(true);
-  expect(meting.soorten.reduce((som, { deel }) => som + deel, 0)).toBeLessThan(1.2);
+  expect(meting.soorten!.every(({ naam }) => SOORTEN.includes(naam))).toBe(true);
+  expect(meting.soorten!.reduce((som, { deel }) => som + deel, 0)).toBeLessThan(1.2);
   expect(JSON.stringify(meting)).not.toMatch(/\/|node_modules|vitest/);
 });

@@ -3,46 +3,14 @@ import type { Punt } from '../../spoor/spoorpad';
 import type { Randvorm } from './randen';
 import { BRUG_HOGER, PEILHOOGTE, type Gronddeel, type Inleg } from './typen';
 import { legrichting } from './vormen';
+import { maakZoeker } from './zoekGrond';
 
 /** Breedte en diepte in meters. Een boomspiegel verschilt in het echt per boom; dit is een gewone maat. */
 const MAAT: Record<Inleg['soort'], [number, number]> = { kolk: [0.4, 0.3], putdeksel: [0.78, 0.78], boomspiegel: [1.3, 1.3] };
 /** Boven de brug uit, zodat een put op een brug niet flikkert. */
 const HOGER = 0.004;
-const VAK_M = 20;
 /** Zo ver van een rand draait een kolk nog met die rand mee. */
 const BIJ_RAND_M = 1.5;
-
-export function ligtIn([x, z]: Punt, ringen: readonly Punt[][]): boolean {
-  let binnen = false;
-  for (const ring of ringen) {
-    ring.forEach(([ax, az], i) => {
-      const [bx, bz] = ring[(i + 1) % ring.length]!;
-      if (az > z !== bz > z && x < ax + ((z - az) / (bz - az)) * (bx - ax)) binnen = !binnen;
-    });
-  }
-  return binnen;
-}
-
-/** Verdeelt de grond in vakken, zodat elke put maar een paar stukken hoeft te bekijken. */
-function maakZoeker(delen: readonly Gronddeel[]): (plek: Punt) => Gronddeel | null {
-  const vakken = new Map<string, Gronddeel[]>();
-  const vak = (waarde: number) => Math.floor(waarde / VAK_M);
-  for (const deel of delen) {
-    let [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity];
-    for (const [x, z] of deel.ringen[0]!) [x0, x1, z0, z1] = [Math.min(x0, x), Math.max(x1, x), Math.min(z0, z), Math.max(z1, z)];
-    for (let i = vak(x0); i <= vak(x1); i++) {
-      for (let j = vak(z0); j <= vak(z1); j++) {
-        const lijst = vakken.get(`${i}_${j}`);
-        if (lijst) lijst.push(deel);
-        else vakken.set(`${i}_${j}`, [deel]);
-      }
-    }
-  }
-  return (plek) => {
-    const hier = (vakken.get(`${vak(plek[0])}_${vak(plek[1])}`) ?? []).filter(({ ringen }) => ligtIn(plek, ringen));
-    return hier.find(({ brug }) => brug) ?? hier[0] ?? null;
-  };
-}
 
 /** Richting van de dichtstbijzijnde zijde, want een kolk ligt met zijn lange kant langs de stoeprand. */
 function langsRand([x, z]: Punt, ring: readonly Punt[]): [number, number] | null {

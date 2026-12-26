@@ -137,7 +137,11 @@ export function bouwLift(plaats: Bouwplaats, plan: Liftplan) {
           Math.abs(ik.y - y) < 1 && Math.abs(ik.z - u) < 1 && (ik.x - v) * kant > HALF_V && (ik.x - v) * kant < HALF_V + 1.4,
       );
       if (wacht >= 0) verkeer.roep(wacht);
-      if (verkeer.ververs(sec)) zet();
+      const was = stops.map((_, i) => verkeer.opening(i));
+      if (!verkeer.ververs(sec)) return;
+      zet();
+      const er = stops.findIndex((_, i) => was[i] === 0 && verkeer.opening(i) > 0);
+      if (er >= 0) plaats.meld('liftbel', { x, y: stops[er]!.y + 2, z });
     },
   });
   const open = (niveau: number) => verkeer.opening(niveau) > 0.8;

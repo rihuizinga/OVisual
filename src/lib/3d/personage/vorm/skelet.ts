@@ -36,8 +36,12 @@ export const BOT = {
   teenR: 28,
   koffer: 29,
   stok: 30,
+  vingertopL: 31,
+  vingertopR: 32,
+  duimL: 33,
+  duimR: 34,
 } as const;
-export const AANTAL_BOTTEN = 31;
+export const AANTAL_BOTTEN = 35;
 
 export const ARMHOEK = 0.22;
 export const BOVENARM = 0.285;
@@ -59,6 +63,9 @@ export const ELLEBOOG = langsArm(BOVENARM);
 export const POLS = langsArm(BOVENARM + ONDERARM);
 export const KNOKKELS = langsArm(BOVENARM + ONDERARM + 0.09);
 export const plekOpArm = langsArm;
+/** Middelste gewricht van de vingers en het begin van de duim. */
+const VINGERLID = langsArm(BOVENARM + ONDERARM + 0.132);
+const DUIM = langsArm(BOVENARM + ONDERARM + 0.02);
 
 const zij = ([x, y, z]: V3): V3 => [-x, y, z];
 const arm = (k: (p: V3) => V3): V3[] => [SCHOUDER, SCHOUDER, ELLEBOOG, ELLEBOOG, POLS, KNOKKELS].map(k);
@@ -88,6 +95,10 @@ export const RUST: readonly V3[] = [
   ...been(zelf),
   [0, 0, 0],
   [0, 0, 0],
+  zij(VINGERLID),
+  VINGERLID,
+  zij(DUIM),
+  DUIM,
 ];
 
 /** Tot vier botten met hun aandeel. */

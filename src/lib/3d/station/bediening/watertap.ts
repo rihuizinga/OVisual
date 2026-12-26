@@ -6,7 +6,7 @@ const WATER: Verf = { kleur: '#bfe3f5', ruw: 0.08, gloed: 0.12 };
 const LOOPT_S = 9;
 
 /** Kraan voor je eigen fles: de straal loopt echt, en stopt vanzelf als je hem open laat. */
-export function maakWatertap({ id, deel, plek, sta }: Opstelling): Voorwerp {
+export function maakWatertap({ id, deel, plek, sta, klink }: Opstelling): Voorwerp {
   let nog = 0;
   const plas = schijf(0.05, [0, 0, 0], WATER).rotateX(-Math.PI / 2).translate(0, 0.784, 0.18);
   const straal = deel(voegSamen([buis(0.008, 0.22, [0, 0.78, 0.17], WATER, 8), plas]));
@@ -14,7 +14,11 @@ export function maakWatertap({ id, deel, plek, sta }: Opstelling): Voorwerp {
     nog = sec;
     straal.visible = sec > 0;
   };
-  const [aan, uit] = [doe('aan', 'Kraan aan', 'drukken', () => zet(LOOPT_S)), doe('uit', 'Kraan uit', 'drukken', () => zet(0))];
+  const begin = () => {
+    zet(LOOPT_S);
+    klink('watertap');
+  };
+  const [aan, uit] = [doe('aan', 'Kraan aan', 'drukken', () => begin()), doe('uit', 'Kraan uit', 'drukken', () => zet(0))];
   return {
     bedienbaar: {
       id,

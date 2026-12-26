@@ -1,6 +1,7 @@
 import type { Motor } from '../motor/motor';
 import type { Plek, Zone } from '../typen';
-import { stemVan, type Spreker, type Stemmen } from './stemmen';
+import { stemVan, type Spreker } from './bezetting';
+import type { Stemmen } from './stemmen';
 
 export interface Gezegd {
   /** Seconden, om het spreekwolkje gelijk te laten lopen; null als er geen opname is, houd dan de leestijd aan. */
@@ -20,10 +21,7 @@ interface Omgeving {
 export function maakSpreekbuis({ motor, stemmen, zone, babbel }: Omgeving) {
   return {
     /** Doe dit zodra een gesprek begint of twee praters in de buurt komen. Onwaar als er geen opname van is. */
-    laadGesprek: async (gesprek: string, wie: Spreker): Promise<boolean> => {
-      const stem = stemVan(wie);
-      return stem !== null && (await stemmen.laad(gesprek, stem.bank)) !== null;
-    },
+    laadGesprek: async (gesprek: string, wie: Spreker): Promise<boolean> => stemVan(wie) !== null && (await stemmen.laad(gesprek)) !== null,
     /** Zet zinnen klaar die zo kunnen komen, zoals de reacties op elk antwoord dat je kunt kiezen. */
     bereidVoor(gesprek: string, wie: Spreker, teksten: readonly string[]) {
       const [kaart, stem] = [motor(), stemVan(wie)];

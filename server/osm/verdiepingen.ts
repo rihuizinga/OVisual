@@ -51,6 +51,13 @@ export function bepaalVerdiepingen(
     if (niveau !== null) for (const id of [van, naar]) bekend.set(id, [...(bekend.get(id) ?? []), niveau]);
   }
 
+  const opPerron = (plek: Coordinaat) => perrons.some((perron) => binnen(plek, perron));
+  const aanPad = new Set(paden.flatMap(({ van, naar }) => [van, naar]));
+  // Knopen met een trap die aan de andere kant los op een perron uitkomt: die liggen dus niet op perronhoogte.
+  const bovenPerron = new Set(trappen.flatMap(({ van, naar, punten }) => [
+    ...(!aanPad.has(van) && opPerron(punten[0]!) ? [naar] : []),
+    ...(!aanPad.has(naar) && opPerron(punten.at(-1)!) ? [van] : []),
+  ]));
   const niveaus = new Map<Lijnstuk, number>();
   for (const pad of paden) if (pad.niveau !== null) niveaus.set(pad, pad.niveau);
   for (const groep of groepeer(paden.filter(({ niveau }) => niveau === null))) {
@@ -58,12 +65,16 @@ export function bepaalVerdiepingen(
     const kruisend = groep.some(({ punten }) => sporen.some((spoor) => kruist(punten, spoor)));
     const buren = knopen.flatMap((id) => bekend.get(id) ?? []).filter((niveau) => niveau !== perronniveau);
     const viaTrap = knopen.filter((id) => aanTrap.has(id)).length >= 2;
-    const niveau = !kruisend ? 0 : (vaakst(buren) ?? (viaTrap ? perronniveau + 1 : 0));
+    // Boven de straat gelegen perrons: wat er los op ligt en geen spoor kruist, hoort bij het perron.
+    const opHoogPerron = perronniveau > 0 && !kruisend && buren.length === 0 && groep.every(({ punten }) => punten.every(opPerron));
+    const bovenHetPerron = buren.length > 0 && knopen.some((id) => bovenPerron.has(id));
+    const niveau = opHoogPerron ? perronniveau
+      : !kruisend && !bovenHetPerron ? 0
+        : (vaakst(buren) ?? (viaTrap ? perronniveau + 1 : 0));
     for (const pad of groep) niveaus.set(pad, niveau);
   }
 
   const knopen = new Map<number, Knoop>();
-  const opPerron = (plek: Coordinaat) => perrons.some((perron) => binnen(plek, perron));
   for (const pad of paden) {
     const uiteinden = [[pad.van, pad.punten[0]!], [pad.naar, pad.punten.at(-1)!]] as const;
     for (const [id, plek] of uiteinden) if (!knopen.has(id)) knopen.set(id, { ...plek, niveau: niveaus.get(pad)! });
@@ -75,5 +86,6 @@ export function bepaalVerdiepingen(
       if (!knopen.has(id)) knopen.set(id, { ...plek, niveau: opPerron(plek) ? perronniveau : (trap.niveau ?? 0) });
     }
   }
-  return { knopen, lijnstukken: [...trappen, ...paden.map((pad) => ({ ...pad, niveau: niveaus.get(pad)! }))] };
+  const metNiveau = paden.map((pad) => ({ ...pad, niveau: niveaus.get(pad)!, geschat: pad.niveau === null }));
+  return { knopen, lijnstukken: [...trappen, ...metNiveau] };
 }

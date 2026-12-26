@@ -17,9 +17,8 @@ export function maakFietsersbeeld(uiterlijken: readonly Uiterlijk[]) {
   const personages = maakPersonages(uiterlijken, { zuinig: true });
   const groep = new THREE.Group().add(personages.groep);
   const delen: { van: THREE.Mesh; naar: THREE.InstancedMesh }[] = [];
-  mal.groep.traverse((van) => {
-    if (!(van instanceof THREE.Mesh) || !van.visible) return;
-    const naar = new THREE.InstancedMesh(van.geometry, materiaal.materiaal, uiterlijken.length);
+  function giet(van: THREE.Mesh) {
+    const naar = new THREE.InstancedMesh(van.geometry, van.material, uiterlijken.length);
     uiterlijken.forEach((_, i) => naar.setColorAt(i, new THREE.Color(KLEUREN[i % KLEUREN.length])));
     naar.castShadow = van.castShadow;
     // De fietsers rijden overal; de grens van één plek klopt dus nooit.
@@ -27,11 +26,18 @@ export function maakFietsersbeeld(uiterlijken: readonly Uiterlijk[]) {
     naar.count = 0;
     delen.push({ van, naar });
     groep.add(naar);
-  });
+    return naar;
+  }
+  mal.groep.traverse((van) => void (van instanceof THREE.Mesh && van.visible && giet(van)));
+  const lichtvlekken = giet(mal.lichtvlek);
+  lichtvlekken.visible = false;
 
   return {
     groep,
-    zetLicht: materiaal.zetLicht,
+    zetLicht(sterkte: number) {
+      materiaal.zetLicht(sterkte);
+      lichtvlekken.visible = sterkte > 0;
+    },
     /** Zet fietser `i` neer en geeft de houding van wie erop zit. */
     zet(i: number, stand: Fietsbeeld, sec: number): Houding {
       mal.zetStand(stand);

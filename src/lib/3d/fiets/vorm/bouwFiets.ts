@@ -3,6 +3,7 @@ import type { Plaats } from '../../wereld/typen';
 import type { Fietsstand, Fietstype } from '../typen';
 import { maakBouwsel, type Bouwsel, type Fietspunt } from './bouwsel';
 import { achteras, bouwFrame, vooras } from './frame';
+import { maakLichtvlek } from './lichtvlek';
 import { maakFietsmateriaal, type Fietsmateriaal } from './materiaal';
 import { FIETSSOORTEN, type Fietssoort } from './soorten';
 import { bouwVoorkant, handvat, stuuras } from './stuur';
@@ -87,6 +88,18 @@ function maakDraaipunt(soort: Fietssoort, ...delen: THREE.Object3D[]) {
   return { draai, zet: (hoek: number) => void draai.quaternion.setFromAxisAngle(as, -hoek) };
 }
 
+/** De lampen en hun schijnsel op de weg gaan samen aan. */
+function maakLicht(materiaal: Fietsmateriaal) {
+  const lichtvlek = maakLichtvlek(materiaal.lampen);
+  return {
+    lichtvlek,
+    zetLicht(sterkte: number) {
+      materiaal.zetLicht(sterkte);
+      lichtvlek.visible = sterkte > 0;
+    },
+  };
+}
+
 /** Nederlandse fiets met alles wat hoort te bewegen: wielen, stuur, trappers, standaard en licht. */
 export function bouwFiets(type: Fietstype, { kleur, materiaal = maakFietsmateriaal(), fijn = 2 }: Opties = {}) {
   const soort = FIETSSOORTEN[type];
@@ -94,7 +107,8 @@ export function bouwFiets(type: Fietstype, { kleur, materiaal = maakFietsmateria
   const stuur = maakDraaipunt(soort, delen.voorkant, delen.voorwiel);
   const [groep, romp] = [new THREE.Group(), new THREE.Group()];
   romp.add(delen.frame, stuur.draai, delen.achterwiel, delen.cranks, delen.standaard, delen.slot);
-  groep.add(romp);
+  const licht = maakLicht(materiaal);
+  groep.add(romp, licht.lichtvlek);
   groep.name = type;
   delen.standaard.visible = delen.slot.visible = false;
   let nu: Fietsstand = { x: 0, y: 0, z: 0, hoek: 0, snelheid: 0, helling: 0, stijging: 0, stuur: 0, trapper: 0, gereden: 0 };
@@ -131,7 +145,7 @@ export function bouwFiets(type: Fietstype, { kleur, materiaal = maakFietsmateria
       this.zetStand(aan ? { ...nu, helling: 0, snelheid: 0, stuur: geparkeerd && soort.standaard === 'opzij' ? -0.28 : 0 } : nu);
     },
     /** 0 is uit, 1 is helemaal donker buiten. */
-    zetLicht: materiaal.zetLicht,
+    ...licht,
     grepen(): Grepen {
       groep.updateWorldMatrix(true, true);
       const stil = Math.abs(nu.snelheid) < 0.15;
@@ -146,6 +160,7 @@ export function bouwFiets(type: Fietstype, { kleur, materiaal = maakFietsmateria
       groep.removeFromParent();
       groep.traverse((deel) => deel instanceof THREE.Mesh && deel.geometry.dispose());
       materiaal.materiaal.dispose();
+      licht.lichtvlek.material.dispose();
     },
   };
 }

@@ -171,6 +171,22 @@ describe('onthouden', () => {
     expect(() => bewaarFiets(fiets, dicht)).not.toThrow();
   });
 
+  it('weet na herladen nog waar je huurfiets staat, tot je hem inlevert', () => {
+    const eerst = maakBezoek();
+    const aantal = eerst.stalling.stalling.huurfietsen().length;
+    eerst.doe('huur');
+    eerst.doe('standaard');
+    const { plaats } = eerst.fietsen.gehuurd()!.geheugen();
+    eerst.fietsen.opruimen();
+    const later = maakBezoek();
+    expect(later.fietsen.gehuurd()!.geheugen().plaats).toEqual(plaats);
+    expect(later.fietsen.actief()).toBeNull();
+    expect(later.stalling.stalling.huurfietsen()).toHaveLength(aantal - 1);
+    expect(later.fietsen.eigen()!.geheugen().type).not.toBe('huurfiets');
+    later.doe('inleveren');
+    expect(maakBezoek().fietsen.gehuurd()).toBeNull();
+  });
+
   it('zegt eerlijk dat je fiets bij een ander station staat', () => {
     bewaarFiets({ ...fiets, plaats: { station: 'LEDN', rek: 'A 3' } });
     const { fietsen } = maakBezoek();

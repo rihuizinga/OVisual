@@ -5,7 +5,7 @@ import type { Fietstype } from '../typen';
 import { FIETSSOORTEN } from '../vorm/soorten';
 import type { Fietswereld } from './kern';
 import { maakMijnFiets, type Fietshouding } from './mijnFiets';
-import { bewaarFiets, leesFiets, type Fietsgeheugen, type Opslag } from './opslag';
+import { bewaarFiets, leesFiets, vergeetFiets, type Fietsgeheugen, type Opslag } from './opslag';
 import { maakVerhuur } from './verhuur';
 
 interface Opzet extends Fietswereld {
@@ -41,7 +41,11 @@ export function maakFietsen(opzet: Opzet) {
     ...opzet, id: 'mijn-fiets', naam: 'Mijn fiets', begin, bewaar: (geheugen) => bewaarFiets(geheugen, opslag),
   });
   if (eigen) groep.add(eigen.groep);
-  const verhuur = maakVerhuur(opzet, groep, () => !eigen?.bestuurt());
+  const verhuur = maakVerhuur(opzet, groep, {
+    magHuren: () => !eigen?.bestuurt(),
+    begin: geldig(leesFiets(opslag, 'huur'), opzet),
+    bewaar: (geheugen) => (geheugen ? bewaarFiets(geheugen, opslag, 'huur') : vergeetFiets(opslag, 'huur')),
+  });
   const alle = () => [eigen, verhuur.fiets()].filter((fiets) => fiets !== null);
   const actief = () => alle().find((fiets) => fiets.bestuurt()) ?? null;
   let licht = 0;

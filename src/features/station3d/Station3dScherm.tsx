@@ -8,15 +8,20 @@ import { useOphalen } from '@/lib/useOphalen';
 import { ovService } from '@/services/ov/ovService';
 import { useLooproute, type Overstap } from '@/services/ov/useLooproute';
 import { useWeer } from '@/services/ov/useWeer';
-import type { Coordinaat } from '@/services/ov/types';
+import type { Coordinaat, Drukte } from '@/services/ov/types';
 import { maakRoutestappen } from './routestappen';
 import { Station3dCanvas } from './Station3dCanvas';
+import { Vertreklijst } from './Vertrekken';
+
+const VERVERS_MS = 30_000;
 
 export interface TreinInStation {
   rit: string;
   moment: string;
   spoor: string | null;
   richting: Coordinaat | null;
+  /** Verwacht, geen meting. */
+  drukte: Drukte;
   /** Voor het vertrekbord op het perron. */
   vertrek: Vertrekinfo | null;
 }
@@ -47,11 +52,14 @@ export function Station3dScherm({ station, trein, overstap, onTerug }: Props) {
     return { stappen: maakRoutestappen(route, van, naar), van, naar };
   }, [route, overstap]);
   const weer = useWeer(station.id);
+  const haalVertrekken = useCallback((signal: AbortSignal) => ovService.vertrekken(station.id, signal), [station.id]);
+  const { data: vertrekken } = useOphalen(haalVertrekken, VERVERS_MS);
   const types = [...new Set(data?.samenstelling?.delen.map(({ type }) => type))].join(' en ');
 
   const uitleg = (
     <Uitleg titel="Rondkijken in 3D" bronnen={[BRON.kadaster, BRON.luchtfoto, BRON.ns, BRON.weer, BRON.osm]}>
-      <p>Sleep om te draaien en knijp om te zoomen. Bij Binnen loop je zelf rond: veeg omhoog en houd vast.</p>
+      <p>Sleep om te draaien en knijp om te zoomen. Tik op een trein of bord voor meer.</p>
+      <p>Bij Binnen loop je zelf rond: veeg omhoog en houd vast. De mensen zijn verzonnen, de treinen niet.</p>
       {types && <p>Je trein is een {types}. Waar hij stopt is bij benadering.</p>}
       <p>{weer ? `Het is nu ${weer.temperatuur}° en ${weer.omschrijving}; dat zie je ook buiten.` : 'Het weer is nu niet bekend.'}</p>
       <p>Perrons, sporen en gebouwen komen van echte kaarten. Gevelkleuren en de binnenkant zijn nagemaakt.</p>
@@ -68,6 +76,8 @@ export function Station3dScherm({ station, trein, overstap, onTerug }: Props) {
         <>
           <Station3dCanvas
             naam={station.naam}
+            station={station.id}
+            vertrekken={vertrekken}
             weer={weer}
             plattegrond={data.plattegrond}
             trein={data.samenstelling}
@@ -75,7 +85,9 @@ export function Station3dScherm({ station, trein, overstap, onTerug }: Props) {
             richting={trein?.richting ?? null}
             vertrek={trein?.vertrek ?? null}
             looproute={looproute}
+            drukte={trein?.drukte ?? 'onbekend'}
           />
+          <Vertreklijst vertrekken={vertrekken ?? []} />
           {trein && !data.samenstelling && <Melding>De samenstelling van deze trein is nog niet bekend.</Melding>}
         </>
       )}

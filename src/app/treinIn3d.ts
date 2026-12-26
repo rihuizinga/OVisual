@@ -5,11 +5,12 @@ import type { Overstap } from '@/services/ov/useLooproute';
 export type { TreinInStation };
 
 /** De vertrekkende trein van een etappe, met de volgende stop als rijrichting. */
-export function treinIn3d({ naam, ritnummer, richting, vertrek, tussenstops, aankomst }: Etappe) {
+export function treinIn3d({ naam, ritnummer, richting, vertrek, tussenstops, aankomst, drukte }: Etappe) {
   const trein: TreinInStation | null = ritnummer === null ? null : {
     rit: ritnummer,
     moment: vertrek.gepland,
     spoor: vertrek.spoor,
+    drukte,
     richting: (tussenstops[0] ?? aankomst).plek,
     vertrek: vertrek.spoor === null ? null : {
       spoor: vertrek.spoor,

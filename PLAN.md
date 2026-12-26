@@ -14,14 +14,16 @@ Wensen van de eigenaar, in volgorde van bouwen. Vink af wat getest en online is.
 - [ ] Wijzer in het camerabeeld naar je spoor
 - [ ] Sneller op de telefoon
 - [x] Geen technische teksten, bronnen of legenda's in beeld; alleen achter het vraagteken
-- [ ] Loopanimatie: jezelf de route zien lopen, van spoor naar spoor of van trein naar tram
-- [ ] Andere reizigers op het perron, naar verwachte drukte (schatting, NS meet dit niet openbaar)
-- [ ] In 3D op alle sporen het vertrekbord en de treinen die er staan; aantikken geeft informatie
+- [x] Loopanimatie: jezelf de route zien lopen van spoor naar spoor
+- [ ] Loopanimatie van trein naar tram (kan pas als er looproutes naar tramhaltes zijn)
+- [x] Andere reizigers op het perron, naar verwachte drukte (schatting, NS meet dit niet openbaar)
+- [x] In 3D op alle sporen het vertrekbord en de treinen die er staan; aantikken geeft informatie
 - [x] Lopen door te vegen; loopknoppen als keuze (WCAG 2.5.7), voorkeur wordt onthouden
-- [ ] Levende wereld: reactie bij botsen, praatjes, gesprekken meeluisteren, vriendelijke en onbeschofte reizigers, voorvallen
+- [ ] Voorvallen in de wereld
+- [x] Levende wereld: reactie bij botsen, praatjes, gesprekken meeluisteren, vriendelijke en onbeschofte reizigers
 - [ ] In elke trein kunnen rondlopen, ook als het niet jouw trein is
 - [ ] Senior kwaliteit: ontwikkelaars, product designers en UX designers moeten er niets op aan te merken hebben
-- [ ] Reden van een vertraging zichtbaar in de wereld (werkzaamheden, storing); is de reden onbekend, dan niets verzinnen
+- [x] Reden van een vertraging zichtbaar in de wereld (werkzaamheden, storing); is de reden onbekend, dan niets verzinnen
 - [ ] Easter eggs, zoals de sirenetest op de eerste maandag van de maand om 12:00, herkenbaar als test
 - [ ] Als er tijd over is: heel Nederland in 3D, niet alleen rond stations en spoor
 

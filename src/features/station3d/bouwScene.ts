@@ -40,6 +40,28 @@ export function bouwScene(toneel: Toneel, plattegrond: Plattegrond, spoor: strin
   const gebouwen = laadGebouwen({ midden, luchtfoto: grond.foto, spoorpunten: () => spoorpunten, perrons: straat.perrons, toneel });
   scene.add(grond.groep, straat.groep, gebouwen.tegels.group);
   if (diep) scene.add(diep.groep);
+  let laatste: { punt: Kijkpunt; sfeer: Sfeer } | null = null;
+
+  function zetKijkpunt(punt: Kijkpunt, sfeer: Sfeer) {
+    laatste = { punt, sfeer };
+    const vanBoven = isVanBoven(punt);
+    const opOoghoogte = punt === 'binnen' || punt === 'loop';
+    const onder = diep !== null && !vanBoven;
+    if (diep) diep.groep.visible = onder;
+    for (const deel of [grond.groep, straat.groep, gebouwen.tegels.group]) deel.visible = !onder;
+    toneel.zetLicht(sfeer, onder);
+    toneel.zetOnderKap(opOoghoogte);
+    gebouwen.zetLampen(sfeer.lampen);
+    gebouwen.toonHal(punt !== 'route' && punt !== 'trein');
+    const sterkte = onder ? 1 : sfeer.lampen;
+    lampen.zetSterkte(sterkte);
+    zetGloed(scene, sterkte);
+    // Bij de route telt alleen je eigen weg; andere borden leiden af.
+    straat.borden.visible = punt !== 'route';
+    straat.pijlborden.visible = !vanBoven;
+    straat.spoorborden.children.forEach((bord) => zetVanBoven(bord, vanBoven));
+    for (const kap of straat.kappen) kap.visible = opOoghoogte;
+  }
 
   return {
     naar,
@@ -47,23 +69,14 @@ export function bouwScene(toneel: Toneel, plattegrond: Plattegrond, spoor: strin
     station: diep ?? straat,
     gebouwen,
     lampen,
-    zetKijkpunt(punt: Kijkpunt, sfeer: Sfeer) {
-      const vanBoven = isVanBoven(punt);
-      const onder = diep !== null && !vanBoven;
-      if (diep) diep.groep.visible = onder;
-      for (const deel of [grond.groep, straat.groep, gebouwen.tegels.group]) deel.visible = !onder;
-      toneel.zetLicht(sfeer, onder);
-      toneel.zetOnderKap(punt === 'perron' || punt === 'binnen');
-      gebouwen.zetLampen(sfeer.lampen);
-      gebouwen.toonHal(punt !== 'route' && punt !== 'trein');
-      const sterkte = onder ? 1 : sfeer.lampen;
-      lampen.zetSterkte(sterkte);
-      zetGloed(scene, sterkte);
-      // Bij de route telt alleen je eigen weg; andere borden leiden af.
-      straat.borden.visible = punt !== 'route';
-      straat.pijlborden.visible = !vanBoven;
-      straat.spoorborden.children.forEach((bord) => zetVanBoven(bord, vanBoven));
-      for (const kap of straat.kappen) kap.visible = punt === 'perron' || punt === 'binnen';
+    zetKijkpunt,
+    /** In een gang onder het spoor zie je alleen de trappen nog. */
+    zetInGang(aan: boolean) {
+      if (diep) return;
+      for (const deel of [grond.groep, gebouwen.tegels.group]) deel.visible = !aan;
+      for (const deel of straat.groep.children) deel.visible = !aan || deel === straat.trappen;
+      if (aan && laatste) toneel.zetLicht(laatste.sfeer, true);
+      else if (laatste) zetKijkpunt(laatste.punt, laatste.sfeer);
     },
     opruimen() {
       gebouwen.opruimen();

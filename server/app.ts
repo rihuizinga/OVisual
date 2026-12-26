@@ -7,6 +7,7 @@ import { haalTreinbeeld } from './ns/treinbeeld.ts';
 import { haalTreinOpPerron } from './ns/treinOpPerron.ts';
 import { haalTreinposities } from './ns/treinposities.ts';
 import { haalTreinstatus } from './ns/treinstatus.ts';
+import { haalVertrekken } from './ns/vertrekken.ts';
 import { haalLooproute } from './pdok/looproute.ts';
 import { haalPlattegrond } from './pdok/plattegrond.ts';
 import { alleenEigenSite, begrens } from './toegang.ts';
@@ -78,6 +79,12 @@ app.get('/api/treinbeeld/:naam', async (c) => {
   const beeld = process.env.TREINBEELDEN === 'nee' ? null : await haalTreinbeeld(naam);
   if (!beeld) return c.json({ fout: 'Onbekend treinbeeld' }, 404);
   return c.body(beeld, 200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=604800' });
+});
+
+app.get('/api/vertrekken', async (c) => {
+  const station = c.req.query('station') ?? '';
+  if (!STATION.test(station)) return ongeldig(c);
+  return c.json(await haalVertrekken(station.toUpperCase()));
 });
 
 app.get('/api/plattegrond', async (c) => {

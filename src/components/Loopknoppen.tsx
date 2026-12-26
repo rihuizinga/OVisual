@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent, type PointerEvent } from 'react';
 import styles from './Loopknoppen.module.css';
-import type { Loopinvoer } from './loper';
+import type { Loopinvoer } from '@/lib/3d/lopen/loper';
 
 interface Props {
   onStuur: (invoer: Loopinvoer) => void;

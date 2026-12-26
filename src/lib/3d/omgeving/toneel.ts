@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { magBewegen } from '../../beweging';
 import { maakLicht } from '../licht/licht';
 import type { Sfeer } from '../licht/sfeer';
 import { maakTekenaar } from '../licht/tekenaar';
@@ -30,7 +31,7 @@ export function maakToneel(canvas: HTMLCanvasElement, { bijBeeld, beweegt }: Bew
   const licht = maakLicht(scene, renderer);
   const { vraagBeeld, opruimen } = maakTekenaar({
     renderer, scene, camera,
-    beweegt: () => licht.beweegt() || beweegt(),
+    beweegt: () => (magBewegen() && licht.beweegt()) || beweegt(),
     vooraf() {
       bijBeeld();
       blijfBovenDeGrond();
@@ -46,8 +47,9 @@ export function maakToneel(canvas: HTMLCanvasElement, { bijBeeld, beweegt }: Bew
   bediening.maxDistance = 900;
   bediening.addEventListener('change', vraagBeeld);
 
+  let ondergronds = false;
   function blijfBovenDeGrond() {
-    if (camera.position.y >= LAAGSTE_CAMERA_Y) return;
+    if (ondergronds || camera.position.y >= LAAGSTE_CAMERA_Y) return;
     camera.position.y = LAAGSTE_CAMERA_Y;
     if (bediening.enabled) camera.lookAt(bediening.target);
   }
@@ -58,6 +60,10 @@ export function maakToneel(canvas: HTMLCanvasElement, { bijBeeld, beweegt }: Bew
     renderer,
     bediening,
     vraagBeeld,
+    /** Alleen voor wie echt door een gang onder het spoor loopt. */
+    zetOndergronds(aan: boolean) {
+      ondergronds = aan;
+    },
     belicht: licht.belicht,
     zetHemel: licht.zetHemel,
     zetOnderKap: licht.zetOnderKap,

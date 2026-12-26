@@ -100,6 +100,28 @@ export interface Treinstatus {
   bijgewerkt: string;
 }
 
+export type Vertrekreden = 'werk' | 'storing';
+
+/** Een regel van het vertrekbord op een station. */
+export interface Vertrek {
+  rit: string;
+  naam: string;
+  vervoerder: string | null;
+  bestemming: string;
+  via: string[];
+  /** Eerstvolgende grote stop; geeft de rijrichting aan. */
+  richting: Coordinaat | null;
+  gepland: string;
+  verwacht: string;
+  spoor: string | null;
+  spoorGewijzigd: boolean;
+  vervalt: boolean;
+  /** Zoals NS ze schrijft. */
+  meldingen: string[];
+  reden: Vertrekreden | null;
+  opStation: boolean;
+}
+
 /** Posities op de trein en het perron: 0 is de linkerkant van de trein, 1 de rechterkant. */
 export interface Treindeel {
   nummer: string;

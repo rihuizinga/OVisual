@@ -18,11 +18,12 @@ interface Opzet {
   vertrek: Vertrekinfo | null;
 }
 
-function zoekSpoor({ nummers }: Plattegrond, spoor: string | null, sporen: Punt[][], naar: Projectie) {
+export function zoekSpoor({ nummers }: Plattegrond, spoor: string | null, sporen: Punt[][], naar: Projectie) {
   const bord = nummers.find(({ soort, nummer }) => soort === 'trein' && spoor && zelfdeSpoor(spoor, nummer))?.plek;
   const stopplek: Punt = bord ? naar([bord.lat, bord.lng]) : [0, 0];
   const pad = maakSpoorpad(sporen, stopplek);
-  return { pad, begin: pad ? maakPadzoeker(pad.punten)(pad.stop) : { x: stopplek[0], z: stopplek[1], dx: -1, dz: 0 } };
+  const begin = pad ? maakPadzoeker(pad.punten)(pad.stop) : { x: stopplek[0], z: stopplek[1], dx: -1, dz: 0 };
+  return { pad, gevonden: Boolean(bord), begin };
 }
 
 /** De plek van je trein, met de lampen en het vertrekbord die daar op het perron bij horen. */

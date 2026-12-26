@@ -96,10 +96,10 @@ function tekenBord(stift: CanvasRenderingContext2D, info: Vertrekinfo, nu: numbe
   tekenKlok(stift, nu);
 }
 
-/** Blauw vertrekbord boven het perron, aan twee kanten leesbaar, met de gegevens van je eigen trein. */
-export function maakVertrekbord(info: Vertrekinfo) {
+/** Blauw vertrekbord boven het perron, aan twee kanten leesbaar, met `fijnheid` als deel van de volle scherpte. */
+export function maakVertrekbord(info: Vertrekinfo, fijnheid = 1) {
   const canvas = document.createElement('canvas');
-  [canvas.width, canvas.height] = [BREED, HOOG];
+  [canvas.width, canvas.height] = [BREED * fijnheid, HOOG * fijnheid];
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
@@ -125,7 +125,9 @@ export function maakVertrekbord(info: Vertrekinfo) {
     groep,
     /** Tekent het bord met de klok op dit moment. */
     zetTijd(nu: number) {
-      tekenBord(canvas.getContext('2d')!, info, nu);
+      const stift = canvas.getContext('2d')!;
+      stift.setTransform(fijnheid, 0, 0, fijnheid, 0, 0);
+      tekenBord(stift, info, nu);
       map.needsUpdate = true;
     },
   };

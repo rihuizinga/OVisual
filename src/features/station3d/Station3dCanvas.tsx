@@ -1,56 +1,36 @@
-import { useEffect, useRef, useState } from 'react';
-import { useNu } from '@/lib/useNu';
-import type { Weer } from '@/services/ov/types';
+import { useRef, useState } from 'react';
+import { Gesprek } from '@/components/Gesprek';
+import { Loopknoppen } from '@/components/Loopknoppen';
+import type { Vertrek, Weer } from '@/services/ov/types';
 import type { Kijkpunt } from './camerastanden';
-import { Loopknoppen } from './Loopknoppen';
-import { maakStation3d, type Opdracht } from './maakStation3d';
+import type { Opdracht } from './maakStation3d';
 import { Routeprofiel } from './Routeprofiel';
 import styles from './Station3dScherm.module.css';
+import { Vertrekkaart } from './Vertrekken';
+import { useStation3d } from './useStation3d';
 
 interface Props extends Opdracht {
   naam: string;
   weer: Weer | null;
+  vertrekken: Vertrek[] | null;
 }
 
 const KIJKPUNTEN: { punt: Kijkpunt; label: string }[] = [
   { punt: 'route', label: 'Route' },
+  { punt: 'loop', label: 'Loop mee' },
   { punt: 'trein', label: 'Trein' },
-  { punt: 'perron', label: 'Perron' },
   { punt: 'binnen', label: 'Binnen' },
   { punt: 'station', label: 'Station' },
 ];
 
-export function Station3dCanvas({ naam, weer, plattegrond, trein, spoor, richting, vertrek, looproute }: Props) {
+export function Station3dCanvas({ naam, weer, vertrekken, ...opdracht }: Props) {
+  const { plattegrond, trein, looproute } = opdracht;
   const houder = useRef<HTMLDivElement>(null);
-  const beeld = useRef<ReturnType<typeof maakStation3d> | null>(null);
-  const [kijkpunt, setKijkpunt] = useState<Kijkpunt>(looproute ? 'route' : trein ? 'trein' : 'station');
+  const { beeld, stand, gesprek, keuze, sluitKeuze } = useStation3d(houder, opdracht, weer, vertrekken);
+  const [gekozen, setKijkpunt] = useState<Kijkpunt>(looproute ? 'route' : trein ? 'trein' : 'station');
   const [stap, setStap] = useState<number | null>(null);
-  const [stand, setStand] = useState<'laden' | 'klaar' | 'zonder-trein' | 'geen-3d'>('laden');
-
-  useEffect(() => {
-    // Een vers canvas per keer: een opgeruimd canvas kan niet opnieuw 3D tonen.
-    const canvas = document.createElement('canvas');
-    houder.current!.append(canvas);
-    try {
-      beeld.current = maakStation3d(canvas, { plattegrond, trein, spoor, richting, vertrek, looproute }, (gelukt) => {
-        setStand(gelukt ? 'klaar' : 'zonder-trein');
-        if (!gelukt && !looproute) setKijkpunt('station');
-      });
-    } catch {
-      queueMicrotask(() => setStand('geen-3d'));
-    }
-    return () => {
-      beeld.current?.opruimen();
-      beeld.current = null;
-      canvas.remove();
-    };
-  }, [plattegrond, trein, spoor, richting, vertrek, looproute]);
-
-  const nu = useNu(60_000);
-  useEffect(() => {
-    beeld.current?.zetMoment(nu, weer);
-    // Ook opnieuw na het herbouwen van het beeld.
-  }, [nu, weer, plattegrond, trein, spoor, richting, vertrek, looproute]);
+  // Zonder trein valt het beeld zelf terug op het station.
+  const kijkpunt = gekozen === 'trein' && stand === 'zonder-trein' ? 'station' : gekozen;
 
   function kiesStap(nummer: number | null) {
     setKijkpunt('route');
@@ -66,7 +46,7 @@ export function Station3dCanvas({ naam, weer, plattegrond, trein, spoor, richtin
   }
 
   const zichtbaar = KIJKPUNTEN.filter(({ punt }) => {
-    if (punt === 'route') return looproute !== null;
+    if (punt === 'route' || punt === 'loop') return looproute !== null;
     if (punt === 'binnen') return plattegrond.perrons.some(({ soort }) => soort === 'trein');
     return punt === 'station' || stand !== 'zonder-trein';
   });
@@ -77,7 +57,13 @@ export function Station3dCanvas({ naam, weer, plattegrond, trein, spoor, richtin
       <div className={styles.kader}>
         <div ref={houder} className={styles.beeld} role="img" aria-label={`${naam} in 3D`} />
         {stand === 'laden' && <p className={styles.laden} role="status">Station opbouwen…</p>}
-        {kijkpunt === 'binnen' && <Loopknoppen onStuur={(invoer) => beeld.current?.stuur(invoer)} />}
+        {keuze && <Vertrekkaart vertrek={keuze} onSluit={sluitKeuze} />}
+        {kijkpunt === 'binnen' && (
+          <>
+            <Loopknoppen onStuur={(invoer) => beeld.current?.stuur(invoer)} />
+            <Gesprek stand={gesprek} onVraag={(vraag) => beeld.current?.praat(vraag)} />
+          </>
+        )}
         <div className={styles.knoppen} role="group" aria-label="Kijk naar">
           {zichtbaar.map(({ punt, label }) => (
             <button key={punt} type="button" aria-pressed={kijkpunt === punt} onClick={() => kies(punt)}>{label}</button>

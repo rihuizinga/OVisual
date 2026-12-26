@@ -1,27 +1,14 @@
 import { afstandKm } from '../../src/lib/afstand.ts';
 import type { Coordinaat, Treinstatus, Treinpositie } from '../../src/services/ov/types.ts';
-import { metCache } from '../cache.ts';
-import { haalNs } from './nsClient.ts';
 import { haalStations } from './stations.ts';
 import { haalTreinposities } from './treinposities.ts';
-
-interface NsVertrek {
-  product: { number: string };
-  departureStatus: string;
-}
+import { haalVertrekbord } from './vertrekken.ts';
 
 const OP_STATION_KM = 0.3;
 const STILSTAAND_KMU = 5;
 const DICHTBIJ_KM = 3;
 /** Verder weg in de tijd rijdt onder hetzelfde nummer nog de trein van een andere dag. */
 const GELDIG_MS = 6 * 60 * 60 * 1000;
-
-const haalVertrektijden = metCache(
-  async (station) =>
-    (await haalNs<{ payload: { departures: NsVertrek[] } }>('/reisinformatie-api/api/v2/departures', { station })).payload
-      .departures,
-  15_000,
-);
 
 interface Gegevens {
   /** Status op het vertrekbord van NS, zoals ON_STATION of INCOMING. */
@@ -51,7 +38,7 @@ export async function haalTreinstatus(rit: string, code: string, vertrek: string
   const [stations, treinen, vertrektijden] = await Promise.all([
     haalStations(),
     haalTreinposities(),
-    haalVertrektijden(code),
+    haalVertrekbord(code),
   ]);
   return bepaalStatus({
     melding: vertrektijden.find((v) => v.product.number === rit)?.departureStatus,

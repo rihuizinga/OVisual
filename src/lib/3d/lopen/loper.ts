@@ -1,6 +1,6 @@
-import type { Punt } from '@/lib/3d/spoor/spoorpad';
-import { ligtIn } from '@/lib/3d/spoor/wereld';
-import { lengteas } from '@/lib/3d/station/vorm';
+import type { Punt } from '../spoor/spoorpad';
+import { ligtIn } from '../spoor/wereld';
+import { lengteas } from '../station/vorm';
 
 /** Hoe hard je vooruit loopt en rechtsom draait, allebei van -1 tot 1. */
 export interface Loopinvoer {
@@ -25,7 +25,7 @@ const LOOPSNELHEID = 2.4;
 const DRAAISNELHEID = 1.5;
 const NAAR_RAND_M = 0.6;
 
-function magStaan(x: number, z: number, { perrons, gaten }: Loopgebied): boolean {
+export function magStaan(x: number, z: number, { perrons, gaten }: Loopgebied): boolean {
   const rondom: Punt[] = [[x + NAAR_RAND_M, z], [x - NAAR_RAND_M, z], [x, z + NAAR_RAND_M], [x, z - NAAR_RAND_M]];
   const opPerron = perrons.some((perron) => rondom.every((punt) => ligtIn(punt, perron)));
   return opPerron && !gaten.some((gat) => rondom.some((punt) => ligtIn(punt, gat)));
@@ -53,9 +53,11 @@ export function zoekBegin(perron: Punt[], doel: Punt, richting: Punt, gebied: Lo
   return null;
 }
 
-/** Begin op het perron dat het dichtst bij je trein ligt, of anders bij het midden van het station. */
-export function beginVanWandeling(gebied: Loopgebied, doel: Punt): Loopstand | null {
+/** Begin op het perron dat het dichtst bij het doel ligt, en kijk eventueel naar iets toe. */
+export function beginVanWandeling(gebied: Loopgebied, doel: Punt, naar?: Punt): Loopstand | null {
   const kansen = gebied.perrons.flatMap((perron) => zoekBegin(perron, doel, lengteas(perron).richting, gebied) ?? []);
   const afstand = ({ x, z }: Loopstand) => Math.hypot(x - doel[0], z - doel[1]);
-  return kansen.sort((a, b) => afstand(a) - afstand(b))[0] ?? null;
+  const begin = kansen.sort((a, b) => afstand(a) - afstand(b))[0];
+  if (!begin) return null;
+  return naar ? { ...begin, hoek: Math.atan2(naar[0] - begin.x, begin.z - naar[1]) } : begin;
 }

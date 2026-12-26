@@ -66,6 +66,7 @@ function bouwBorden(nummers: Plattegrond['nummers'], naar: Projectie, eigen: str
 
 export interface Stationsdelen {
   groep: THREE.Group;
+  trappen: THREE.Object3D;
   perrons: Punt[][];
   treinsporen: Punt[][];
   /** Openingen voor trappen naar beneden; de grond moet daar ook open zijn. */
@@ -110,8 +111,9 @@ export function bouwStation(kaart: Plattegrond, naar: Projectie, eigen: string[]
   borden.add(pijlborden, spoorborden);
 
   const groep = new THREE.Group();
+  const trappen = bouwTrappen(opgangen, materialen);
   groep.add(
-    bouwTrappen(opgangen, materialen),
+    trappen,
     ...gaten.map((gat) => bouwSchacht(gat, materialen)),
     ...bouwSporen(lijnen.map(({ lijn }) => lijn), materialen),
     ...bouwPerrons(vlakken, gaten, materialen),
@@ -120,5 +122,5 @@ export function bouwStation(kaart: Plattegrond, naar: Projectie, eigen: string[]
     borden,
   );
   const treinsporen = lijnen.filter(({ soort }) => soort === 'trein').map(({ lijn }) => lijn);
-  return { groep, perrons, treinsporen, gaten, kappen, borden, pijlborden, spoorborden };
+  return { groep, trappen, perrons, treinsporen, gaten, kappen, borden, pijlborden, spoorborden };
 }

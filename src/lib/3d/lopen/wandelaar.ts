@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import type { Toneel } from '@/lib/3d/omgeving/toneel';
-import { PERRON_Y } from '@/lib/3d/spoor/wereld';
+import type { Toneel } from '../omgeving/toneel';
+import { PERRON_Y } from '../spoor/wereld';
 import { zetStap, type Loopgebied, type Loopinvoer, type Loopstand } from './loper';
 
 const OOGHOOGTE = PERRON_Y + 1.68;
@@ -64,6 +64,7 @@ export function maakWandelaar(canvas: HTMLCanvasElement, { camera, bediening, vr
       vraagBeeld();
     },
     stuur,
+    plek: () => stand,
     beweegt: () => stand !== null && (invoer.vooruit !== 0 || invoer.draai !== 0),
     ververs() {
       const nu = performance.now();

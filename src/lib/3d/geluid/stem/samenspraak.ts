@@ -1,6 +1,6 @@
 import { leestijd } from '@/lib/gesprek/tempo';
 import type { Plek } from '../typen';
-import type { Spreker } from './stemmen';
+import type { Spreker } from './bezetting';
 
 /** Tussen twee zinnen: iemand moet even snappen wat de ander zei. */
 const PAUZE_S = 0.45;

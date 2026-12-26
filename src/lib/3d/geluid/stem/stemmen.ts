@@ -1,29 +1,5 @@
-import { leesPak, type Pak } from './pak';
-
-/** De ingesproken stemmen; zie `scripts/stemmen/banken.ts`. */
-export type Bank = 'laag' | 'hoog';
-
-interface Stem {
-  bank: Bank;
-  /** Sneller afspelen: hoger en vlotter. */
-  tempo: number;
-}
-
-/**
- * Er is één vrije stem, dus hoogstens drie sprekers die je echt uit elkaar houdt. Ze horen bij niemand in het bijzonder en doen geen
- * bestaand mens na. Alle anderen praten met tekst en zachte, onverstaanbare klanken.
- */
-export const STEMMEN = {
-  man: { bank: 'laag', tempo: 1.02 }, vrouw: { bank: 'hoog', tempo: 1 }, oudere: { bank: 'laag', tempo: 0.88 },
-} as const satisfies Record<string, Stem>;
-
-export interface Spreker {
-  id: string | number;
-  /** Alleen voor wie je verstaanbaar wilt laten praten. */
-  stem?: keyof typeof STEMMEN;
-}
-
-export const stemVan = ({ stem }: Spreker): Stem | null => (stem ? STEMMEN[stem] : null);
+import type { Bank } from './bezetting';
+import { leesPak, regelnaam, type Pak } from './pak';
 
 /** Zoveel gesprekken en zinnen blijven bewaard. */
 const [MAX_PAKKEN, MAX_ZINNEN] = [6, 12];
@@ -49,26 +25,25 @@ export function maakStemmen(haal: Haal = haalVanSite) {
   const pakken = new Map<string, Promise<Pak | null>>();
   const klaar = new Map<string, Pak | null>();
   const zinnen = new Map<string, Promise<AudioBuffer | null>>();
-  const sleutel = (gesprek: string, bank: Bank) => `${gesprek}.${bank}`;
 
-  function laad(gesprek: string, bank: Bank): Promise<Pak | null> {
-    const naam = sleutel(gesprek, bank);
-    const bezig = pakken.get(naam) ?? haal(`/stemmen/${naam}.stem`).then((data) => data && leesPak(data), () => null).then((pak) => {
-      bewaar(klaar, naam, pak, MAX_PAKKEN);
+  function laad(gesprek: string): Promise<Pak | null> {
+    const bezig = pakken.get(gesprek) ?? haal(`/stemmen/${gesprek}.stem`).then((data) => data && leesPak(data), () => null).then((pak) => {
+      bewaar(klaar, gesprek, pak, MAX_PAKKEN);
       return pak;
     });
-    bewaar(pakken, naam, bezig, MAX_PAKKEN);
+    bewaar(pakken, gesprek, bezig, MAX_PAKKEN);
     return bezig;
   }
 
   return {
+    /** Eén bestand per gesprek, met elke zin alleen in de stem die hem zegt. */
     laad,
-    /** Hoe lang een zin duurt op gewone snelheid; null als er (nog) geen opname is. */
-    duur: (gesprek: string, bank: Bank, tekst: string) => klaar.get(sleutel(gesprek, bank))?.zoek(tekst)?.duur ?? null,
+    /** Hoe lang een zin duurt op gewone snelheid; null als er (nog) geen opname in deze stem is. */
+    duur: (gesprek: string, bank: Bank, tekst: string) => klaar.get(gesprek)?.zoek(regelnaam(bank, tekst))?.duur ?? null,
     /** Pakt een zin uit; alvast aanroepen maakt dat hij straks meteen klinkt. */
     pakUit(ctx: BaseAudioContext, gesprek: string, bank: Bank, tekst: string): Promise<AudioBuffer | null> {
-      const naam = `${sleutel(gesprek, bank)}:${tekst}`;
-      const zin = klaar.get(sleutel(gesprek, bank))?.zoek(tekst);
+      const naam = `${gesprek}:${regelnaam(bank, tekst)}`;
+      const zin = klaar.get(gesprek)?.zoek(regelnaam(bank, tekst));
       if (!zin) return Promise.resolve(null);
       const bezig = zinnen.get(naam) ?? ctx.decodeAudioData(zin.klank).catch(() => null);
       bewaar(zinnen, naam, bezig, MAX_ZINNEN);

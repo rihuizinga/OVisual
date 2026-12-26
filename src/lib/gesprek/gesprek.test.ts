@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  antwoord, begin, bewaarGeheugen, getypt, ietsAnders, kiesGesprek, laadGeheugen, leegGeheugen, leestijd, maakPersoon, onderbreek, onthoud,
-  past, slotsVan, stop, typtijd, vulIn, weersoorten, type Aanbod, type Geheugen, type Omgeving, type Persoon, type Stand,
+  antwoord, begin, bewaarGeheugen, getypt, ietsAnders, kiesGesprek, kiesPassend, laadGeheugen, leegGeheugen, leestijd,
+  maakPersoon, onderbreek, onthoud,
+  past, slotsVan, stop, typtijd, vulIn, weersoorten, type Aanbod, type Geheugen, type LosseZin, type Omgeving, type Persoon, type Stand,
 } from '.';
 import { gesprek } from './schrijf';
 
@@ -65,6 +66,74 @@ describe('gesprek voeren', () => {
     const ander = ietsAnders(start(), LIJST, NU, leegGeheugen(), eerste);
     expect(ander).toMatchObject({ gesprek: { id: 'soep' }, bellen: ['Iets anders? Goed.', 'Soep of niet?'] });
     expect(ietsAnders(ander, LIJST, NU, leegGeheugen(), eerste).klaar).toBe('gestopt');
+  });
+});
+
+describe('wie en wanneer', () => {
+  const kort = { begin: ['blij', 'Ja?', { 'Ja.': 'eind', 'Nee.': 'mis' }], eind: ['blij', 'Goed.'], mis: ['boos', 'Dan niet.'] } as const;
+  const kies = (deel: ReturnType<typeof gesprek>, persoon = NOOR, geheugen = leegGeheugen()) =>
+    kiesGesprek([deel], NU, persoon, geheugen, eerste)?.soort ?? null;
+
+  it('laat personeel over het werk praten, ook na een eerder gesprek', () => {
+    const fluit = gesprek('fluit', { over: 'treinen', titel: 'Fluit', rol: 'conducteur' }, kort);
+    const conducteur = { ...NOOR, rol: 'conducteur' as const };
+    expect([kies(fluit), kies(FIETS, conducteur), kies(fluit, conducteur)]).toEqual([null, null, 'gesprek']);
+    const eerder = { ...start(leegGeheugen(), [fluit], conducteur), klaar: 'einde' as const };
+    const dienst = gesprek('dienst', { over: 'treinen', titel: 'Dienst', rol: 'conducteur' }, kort);
+    expect(kies(dienst, conducteur, onthoud(leegGeheugen(), eerder))).toBe('gesprek');
+    expect(Array.from({ length: 200 }, (_, i) => maakPersoon(i, undefined, { rol: 'bus' })).filter(({ afstand }) => afstand)).toEqual([]);
+  });
+
+  it('kiest een gesprek over een kenmerk alleen bij wie je dat ziet', () => {
+    const hond = gesprek('hond', { over: 'ov', titel: 'Hond', kenmerk: 'geleidehond' }, kort);
+    expect([kies(hond), kies(hond, { ...NOOR, kenmerk: 'geleidehond' })]).toEqual([null, 'gesprek']);
+  });
+
+  it('kan een vervolg aan één bepaald einde hangen', () => {
+    const later = gesprek('later', { over: 'ov', titel: 'Later', als: { na: 'kort/mis' } }, kort);
+    const eerst = start(leegGeheugen(), [gesprek('kort', { over: 'ov', titel: 'Kort' }, kort)]);
+    const na = (nummer: number) => kies(later, NOOR, onthoud(leegGeheugen(), antwoord(eerst, nummer)));
+    expect([na(0), na(1)]).toEqual([null, 'gesprek']);
+  });
+
+  it('kent storm, uitval, de sirene en de jaarwisseling', () => {
+    const op = (moment: string) => ({ ...NU, moment: new Date(moment) });
+    expect(past({ uitval: true }, NU)).toBe(false);
+    expect(past({ uitval: true }, { ...NU, uitval: true })).toBe(true);
+    expect(past({ sirene: true }, op('2026-02-02T11:10:00Z'))).toBe(true);
+    expect(past({ sirene: true }, op('2026-02-09T11:10:00Z'))).toBe(false);
+    expect(past({ sirene: true }, op('2026-02-02T13:00:00Z'))).toBe(false);
+    expect(past({ feest: 'oudjaar' }, op('2026-12-31T20:00:00Z'))).toBe(true);
+    expect(past({ feest: 'nieuwjaar' }, op('2026-12-31T23:30:00Z'))).toBe(true);
+    const wind = { omschrijving: 'Storm', neerslag: 'geen', sterkte: 0, temperatuur: 9, bewolking: 1, mist: false, wind: 20 } as const;
+    expect(weersoorten(wind)).toEqual(['wind', 'storm']);
+    expect(vulIn('Door {oorzaak}.', slotsVan({ ...NU, oorzaak: 'Een defecte trein' }))).toBe('Door een defecte trein.');
+  });
+});
+
+describe('wat er net gebeurt', () => {
+  const GEWOON: LosseZin = { tekst: 'Zo.' };
+  const RIJ: LosseZin = { tekst: 'Wat een rij.', als: { gebeurt: 'rij' } };
+
+  it('hoor je alleen als het echt te zien is', () => {
+    expect(kiesPassend([RIJ], NU)).toBeNull();
+    expect(kiesPassend([RIJ], { ...NU, gebeurt: ['bezet'] })).toBeNull();
+    expect(kiesPassend([RIJ], { ...NU, gebeurt: ['bezet', 'rij'] })).toBe(RIJ);
+  });
+
+  it('gaat voor op gewone praatjes, maar niet eindeloos', () => {
+    const nu = { ...NU, gebeurt: ['rij'] as const };
+    expect(kiesPassend([GEWOON, RIJ], nu, [], eerste)).toBe(RIJ);
+    expect(kiesPassend([GEWOON, RIJ], nu, [RIJ], eerste)).toBe(GEWOON);
+  });
+
+  it('laat elke winkelrol alleen over de eigen winkel praten', () => {
+    const koffie = gesprek('beker', { over: 'werk', titel: 'Beker', rol: 'koffie' },
+      { begin: ['blij', 'Koffie?', { 'Ja.': 'eind', 'Nee.': 'eind' }], eind: ['blij', 'Goed.'] });
+    const bij = (rol: 'koffie' | 'kiosk' | 'supermarkt') =>
+      kiesGesprek([koffie], NU, { ...NOOR, rol }, leegGeheugen(), eerste)
+      ?.soort ?? null;
+    expect([bij('koffie'), bij('kiosk'), bij('supermarkt')]).toEqual(['gesprek', null, null]);
   });
 });
 

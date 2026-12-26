@@ -54,6 +54,7 @@ interface Lopend {
 /** Voert de wachtrij uit: gong, dan de stem, met de hele tijd de tekst in beeld. */
 export function maakOmroeper(rij: Wachtrij, { spreker, gong, volume, toon }: Uitvoering) {
   let lopend: Lopend | null = null;
+  let laatst = 0;
 
   function rondAf(nu: number) {
     lopend = null;
@@ -70,13 +71,17 @@ export function maakOmroeper(rij: Wachtrij, { spreker, gong, volume, toon }: Uit
   }
 
   function spreek(bericht: Lopend) {
-    const klaar = () => (bericht.stand = 'klaar');
+    // Ook een afgebroken stem meldt dat hij klaar is; dan moet de tekst juist blijven staan.
+    const klaar = () => {
+      if (bericht.stand === 'stem') bericht.stand = 'klaar';
+    };
     bericht.stand = spreker.zeg(bericht.omroep.spraak, volume(bericht.omroep.plek), klaar) ? 'stem' : 'lezen';
   }
 
   return {
     bezig: () => lopend !== null,
     ververs(nu: number) {
+      laatst = nu;
       if (!lopend) return begin(nu);
       const sec = (nu - lopend.begin) / 1000;
       if (lopend.stand === 'gong' && sec >= GONG_S) spreek(lopend);
@@ -87,10 +92,11 @@ export function maakOmroeper(rij: Wachtrij, { spreker, gong, volume, toon }: Uit
       if (lopend.stand === 'stem') spreker.stop();
       rondAf(nu);
     },
-    /** Zet de stem uit; de tekst blijft staan om uit te lezen. */
+    /** Zet de stem uit; de tekst blijft vanaf nu nog een hele leestijd staan. */
     zwijg() {
       if (lopend?.stand !== 'stem') return;
       lopend.stand = 'lezen';
+      lopend.begin = laatst - GONG_S * 1000;
       spreker.stop();
     },
     stop(nu: number) {

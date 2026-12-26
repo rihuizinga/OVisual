@@ -167,21 +167,20 @@ export default [
   gesprek('twee-waar-een-gelogen',
     { over: 'ontmoeting', titel: 'Twee keer waar, één keer gelogen', los: true, leeftijd: ['jong',
       'volwassen', 'oud'], aard: ['uitbundig', 'grappig', 'vriendelijk', 'nuchter'] }, {
-    begin: ['blij', 'Drie zinnen, één is gelogen. Eén: een octopus heeft drie harten.',
-      'Twee: een struisvogel steekt zijn kop in het zand. Drie: honing kan heel oud worden.', {
+    begin: ['blij',
+      'Drie zinnen, één is gelogen. Eén: ik was op tv, als boom. Twee: ik ben bang voor struisvogels. Drie: ik heb honing uit 1994.', {
      'Eén is gelogen.': 'octopus', 'Twee is gelogen.': 'struis', 'Drie is gelogen.': 'honing' }],
-    octopus: ['blij', 'Nee! Drie harten, echt. En als hij zwemt, slaat er één even over. Daarom kruipt hij liever.', {
-     'Dan is het die struisvogel.': 'struis', 'Drie harten. En maar één liefdesleven.': 'hart' }],
-    struis: ['blij', 'Goed! Hij legt zijn eieren in een kuil en draait ze om met zijn snavel. Van ver lijkt het dan of zijn kop weg is.', {
-     "Arm beest. Al die jaren zo'n naam.": 'naam', 'Nu ik.': 'jouw' }],
-    honing: ['neutraal', 'Nee hoor. Ze hebben potten gevonden in oude graven, duizenden jaren oud. Goed afgesloten bederft het bijna niet.',
-      { 'Wie durfde die te proeven?': 'proef', 'Dan was het de struisvogel!': 'struis' }],
-    hart: ['neutraal', 'Dan is een gebroken hart wel minder erg. Je hebt er nog twee.', {
-     'Of het is drie keer zo erg.': 'eindhart', 'Reservehart. Goed idee.': ['eindhart', 'Voor zondags.'] }],
-    naam: ['neutraal',
-      'En hij weet het zelf niet. Er is ergens een vogel die gewoon zijn eieren keert, en wij zeggen: kijk, die durft niet.', {
-     'Voortaan neem ik het voor hem op.': 'eindstruis',
-      'Ik ken mensen bij wie dat ook zo is.': ['eindstruis', 'Ja. Die staan ook heel stil, en ondertussen ligt er van alles onder.'] }],
+    octopus: ['blij', 'Nee! Echt een boom. Achteraan, in een kerstspel. Je zag één tak. Mijn moeder heeft het opgenomen.', {
+     'Dan is het die struisvogel.': 'struis', 'Eén tak, en toch beroemd.': 'hart' }],
+    struis: ['blij', 'Goed! Ik vind ze prachtig. Er heeft er ooit een mijn pet gepakt en ik zei: hou maar, hij staat jou beter.', {
+     'En liep hij er echt mee weg?': 'naam', 'Nu ik.': 'jouw' }],
+    honing: ['neutraal', 'Nee hoor. Van mijn tante gekregen. Het is inmiddels meer een steen. De prijs staat er nog op, in guldens.', {
+     'Wie durft die te proeven?': 'proef', 'Dan was het de struisvogel!': 'struis' }],
+    hart: ['neutraal', 'Ik word nog weleens herkend. Door mijn moeder. Jij was die linker, zegt ze dan.', {
+     'Doe die tak eens voor?': 'eindhart', 'Linkerboom. Dat is een hoofdrol.': ['eindhart', 'Zo staat het ook op mijn cv.'] }],
+    naam: ['neutraal', 'Heel statig. Hij keek nog één keer om, alsof ík degene was die er raar uitzag zonder pet.', {
+     'Hij had gelijk, denk ik.': 'eindstruis',
+      'Heb je een nieuwe pet gekocht?': ['eindstruis', 'Dezelfde. Voor het geval hij hem wil ruilen.'] }],
     jouw: ['blij', 'Ja! Kom op. Drie zinnen. En kijk me aan, want dan zie ik het.', {
      'Ik lust geen kaas, ik kan jongleren, ik ben ooit gebeten door een gans.': 'gans', 'Ik weet er zo snel geen.': 'geen' }],
     proef: ['neutraal', 'Dat vraag ik me dus ook altijd af. Er is altijd iemand die zegt: ik hou het lepeltje wel even vast.', {
@@ -190,10 +189,10 @@ export default [
      'Klopt. Hoe zag je dat?': 'eindgans', 'Mis!': 'eindmis' }],
     geen: ['blij', 'Zie je, je bent te eerlijk. Dat was eigenlijk ook al een antwoord.', {
      'Ik ga oefenen.': 'eindgeen', 'Of was dat gelogen?': 'eindgeen' }],
-    eindhart: ['blij', 'Ik hoop dat het een beetje meevalt, onder water. Zwem ze.',
-      { weerzien: 'Drie harten, dat waren wij! Heb je er al iemand mee verrast? Op feestjes werkt het.' }],
-    eindstruis: ['neutraal', 'Goed. Dan is er weer iets rechtgezet vandaag. Klein, maar wel recht.',
-      { weerzien: 'Heb je het al voor de struisvogel opgenomen? Ik wel, bij de tandarts. Ik lag, maar ik zei het.' }],
+    eindhart: ['blij', 'Zo. … Zag je dat? Eén seconde, en je rook het bos.',
+      { weerzien: 'Ruis, ruis. … Weet je het weer? Ik ben nog steeds beschikbaar, voor bossen en parken.' }],
+    eindstruis: ['neutraal', 'Ik ben er nog eens langsgereden. Er stond er een met zijn kop omhoog. Zonder pet. Ik maak me nu zorgen.',
+      { weerzien: 'De pet is terecht! Er lag een ei in. Ik heb hem laten liggen, dat begrijp je.' }],
     eindlepel: ['blij', 'Op de mensen met het lepeltje dan. En op de mensen die erbij stonden en zeiden: en?',
       { weerzien: 'Lepeltje bij je? Ik heb iets in de koelkast staan waar ik niet zeker over ben.' }],
     eindgans: ['blij', 'Je handen. Iemand die jongleert, zegt dat niet, die pakt je mandarijnen.',

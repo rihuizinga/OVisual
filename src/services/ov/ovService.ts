@@ -1,7 +1,18 @@
 import { serverAdres } from './api/adres';
 import { haalJson } from './api/haalJson';
 import type {
-  Halte, Looproute, Plattegrond, Reis, Ritlijn, Treinpositie, Treinstatus, TreinOpPerron, Vertrek, Weer, Zoekvraag,
+  Halte,
+  Looproute,
+  Plattegrond,
+  Reis,
+  Ritlijn,
+  Treinpositie,
+  Treinstatus,
+  TreinOpPerron,
+  Vertrek,
+  Voorziening,
+  Weer,
+  Zoekvraag,
 } from './types';
 
 /** Enige toegang tot OV-data. Schermen weten niet welke bron erachter zit. */
@@ -48,6 +59,8 @@ export const ovService = {
 
   weer: (station: string, signal?: AbortSignal) => haalJson<Weer | null>('weer', { station }, signal),
 
-  plattegrond: (station: string, signal?: AbortSignal) =>
-    haalJson<Plattegrond | null>('plattegrond', { station }, signal),
+  plattegrond: (station: string, signal?: AbortSignal) => haalJson<Plattegrond | null>('plattegrond', { station }, signal),
+
+  /** Winkels en diensten op het station. */
+  voorzieningen: (station: string, signal?: AbortSignal) => haalJson<Voorziening[]>('voorzieningen', { station }, signal),
 };

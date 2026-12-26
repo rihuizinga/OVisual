@@ -23,10 +23,10 @@ function ruit(uit: Bouwer, romp: Romp, { van, tot, onder, boven }: Raam, kant: n
 export function bouwGlas(uit: Bouwer, romp: Romp, omtrek: Omtrek, plan: Treinplan, front: Front) {
   for (const kant of [-1, 1]) {
     for (const raam of plan.ramen) ruit(uit, romp, raam, kant, 0.035);
-    for (const deur of plan.deuren) {
+    for (const [nummer, deur] of plan.deuren.entries()) {
       const breed = (deur.tot - deur.van) / deur.bladen;
       for (let blad = 0; blad < deur.bladen; blad++) {
-        uit.beweeg = [(blad === 0 ? -1 : 1) * breed * 0.97, kant * 0.085, kant];
+        uit.beweeg = [(blad === 0 ? -1 : 1) * breed * 0.97, kant * 0.085, uit.bijDeur(nummer, kant)];
         const van = deur.van + blad * breed;
         ruit(uit, romp, { van: van + 0.05, tot: van + breed - 0.05, onder: deur.onder + 0.6, boven: deur.boven - 0.12 }, kant, 0.03);
       }

@@ -30,7 +30,7 @@ export default [
      'Boter?': 'eindboter', 'Waar ga je straks opdrogen?': 'waarheen' }],
     waarheen: ['neutraal', 'Mijn nieuwe werk. Tweede dag. Gisteren kwam ik binnen met één oorbel, en nu als een dweil.',
       'Wat zou jij zeggen als je zo binnenkomt?', {
-     'Goedemorgen, regent het hier ook?': 'eindbinnen', 'Niks. Rechtop lopen.': 'eindbinnen' }],
+     'Goedemorgen, regent het hier ook?': 'eindbinnen', 'Niks. Rechtop lopen.': 'eindniks2' }],
     eindrond: ['blij', 'Ja. Dan ben ik er niet een kwijt, dan doe ik mee. Zo, nu heb ik het een stuk minder koud.',
       { weerzien: 'Je raadt het nooit: er stond een paraplu bij ons in de gang. Niemand weet van wie. Hij gaat rond!' }],
     eindknoop: ['blij', 'Kijk, zo komen we er wel. Droog blijven, jij. Voor mij is het te laat.',
@@ -39,6 +39,8 @@ export default [
       { weerzien: 'Ik heb een regenpak gekocht. Knalgeel. Dus nu ben ik de badeend, en niet de eend.' }],
     eindbinnen: ['blij', 'Dat doe ik. En dan heel rustig een plas maken bij de receptie. Wens me sterkte!',
       { weerzien: 'Ze noemen me op het werk nu de zee. Er lag de derde dag een handdoek klaar, met mijn naam erop.' }],
+    eindniks2: ['neutraal', 'Rechtop en niks zeggen. Alsof het de bedoeling was. … Dat ga ik doen. Dan ben ik een vrouw met een geheim.',
+      { weerzien: 'Ik ben rechtop binnengekomen. Er zat een plas achter me. Ze vroegen of ik gezwommen had. Ik zei: vaak.' }],
   }),
 
   gesprek('hittegolf',
@@ -64,12 +66,12 @@ export default [
      'Omdat hij dan niet meer aangaat?': 'aangaan',
       'Koop een nieuwe.': ['aangaan', 'Een nieuwe! Die doet het dan, en dan? Dan heeft hij geen verhaal.'] }],
     aangaan: ['neutraal', 'Je hoort het. Hij was van mijn schoonmoeder. Zij zette hem altijd op haar man gericht als die te veel praatte.',
-      { 'Werkte dat?': 'eindfan', 'Praktische vrouw.': ['eindfan', 'Heel praktisch. En hij zat er goed bij, qua koelte.'] }],
+      { 'Werkte dat?': 'eindhard', 'Praktische vrouw.': ['eindfan', 'Heel praktisch. En hij zat er goed bij, qua koelte.'] }],
     buurvrouw: ['neutraal',
       'Dan staat ze voor de deur, op klompen, met een sleutel die ik haar nooit heb gegeven. Heb jij zo iemand in de buurt?', {
      'Ja, gelukkig wel.': 'eindklop', 'Nee, eigenlijk niet.': 'geenbuur' }],
     geenbuur: ['neutraal', 'Dan moet je er een maken. Beginnen met een kopje suiker lenen. Je hoeft het niet eens te gebruiken.', {
-     'Ik ga het proberen.': 'eindsuiker', 'En dan een fles tegen de muur.': 'eindsuiker' }],
+     'Ik ga het proberen.': 'eindsuiker', 'En dan een fles tegen de muur.': 'eindfles' }],
     eindokt: ['neutraal', 'Ik tel ze. Ik heb een kalender met alleen de goede maanden rood gemaakt. Ga jij ook maar gauw ergens zitten.',
       { weerzien: 'Nog steeds geen oktober. Maar we komen er, jij en ik.' }],
     eindfan: ['blij', 'Hij heeft tweeënveertig jaar tegen de wind in gepraat, die man. En nou stil, ik voel daar iets van een briesje.',
@@ -78,6 +80,10 @@ export default [
       { weerzien: 'De buurvrouw was zelf verkouden. Toen heb ik geklopt. Ze klopte terug in een ritme, de aanstelster.' }],
     eindsuiker: ['blij', 'Goed. En neem het kopje terug als het leeg is. Anders heb je een buurman, maar geen kopje.',
       { weerzien: 'Heb je al suiker geleend? Ja? Zie je, zo begint het. Straks heb je hun sleutel.' }],
+    eindhard: ['blij', 'Voor geen meter. Hij ging gewoon harder praten, en dan zette zij hem een stand hoger. Zo maakten ze samen wind.',
+      { weerzien: 'De ventilator is ermee gestopt. Het is zo stil nu. Ik zit soms hardop te praten, voor het evenwicht.' }],
+    eindfles: ['blij', 'Dat wordt een mooie taal, zo. Eén tik is: leef je. Twee tikken is: heb je thee. Drie moet je niet doen.',
+      { weerzien: 'Ik tikte laatst een fles leeg, per ongeluk. Iedereen kwam uit zijn huis. Heel de galerij. Het werd een feest.' }],
   }),
 
   gesprek('eerste-sneeuw',
@@ -132,7 +138,7 @@ export default [
     rustig: ['neutraal', 'En iedereen praat zachter, merk je dat? Er is geen reden voor. Doe jij dat ook, fluisteren als het mistig is?', {
      'Nu je het zegt: ja.': 'fluister', 'Nee hoor, IK NIET.': 'hard' }],
     hard: ['verbaasd', 'Ssst! … Zie je, nu schrok ik. En die meneer daar ook. Als het een meneer is.', {
-     'Misschien is het een paal.': 'eindpaal', 'Sorry, meneer.': ['eindpaal', 'Ja, sorry meneer! … Meneer? …'] }],
+     'Misschien is het een paal.': 'eindpaal2', 'Sorry, meneer.': ['eindpaal', 'Ja, sorry meneer! … Meneer? …'] }],
     hand: ['blij', 'Kijk nog eens. Je ziet hem wel, maar je ziet verder niks. Dus je hand is ineens het belangrijkste wat er is.', {
      'Zo had ik er nog niet naar gekeken.': 'fluister', 'Kom je hier speciaal voor?': 'rustig' }],
     varen: ['neutraal', 'Heel zacht. En aan de overkant stond mijn oma op de steiger, die sloeg op een pan. Hij voer op de pan af.', {
@@ -142,7 +148,7 @@ export default [
      'Slimme man.': 'eindkoe', 'Ging het ooit mis?': 'pan' }],
     pan: ['neutraal', 'Eén keer had zij ruzie met hem. Toen sloeg ze niet.',
       'Hij heeft een uur op de rivier gelegen, en toen riep hij: goed, je hebt gelijk!', {
-     'En toen sloeg ze.': 'eindpan',
+     'En toen sloeg ze.': 'eindpan2',
       'Dat vind ik een goede methode.': ['eindpan', 'Niet in een flat doen, hoor. Dan heb je de verkeerde binnen.'] }],
     fluister: ['neutraal',
       'Ik ga dan altijd een stukje om. Je loopt door je eigen straat en je kent hem niet. Dat is de goedkoopste vakantie die ik weet.', {
@@ -155,6 +161,11 @@ export default [
       { weerzien: 'Mijn vriend en ik hadden ruzie en ik heb de pan gepakt. Voor het geluid, hoor! Hij moest lachen.' }],
     eindhuis: ['neutraal', 'Eén keer stond ik mijn sleutel in de deur van de buren te proberen. Die deden open en zeiden: jij ook koffie?',
       { weerzien: 'Geen mist vandaag. Dan is alles er weer, hè. Ook de dingen die je niet hoeft te zien.' }],
+    eindpaal2: ['blij', 'Dan heb ik net een paal gegroet. Dat is ook niet erg. Ik zeg op de fiets ook altijd hoi tegen lantaarns.',
+      { weerzien: 'Weet je nog, die paal? Vandaag was het geen paal. Het was iemand die ook deed of hij een paal was.' }],
+    eindpan2: ['verdrietig',
+      'Ze sloeg. Tot het laatst. Toen hij er niet meer was, heeft ze de pan aan mij gegeven. Ze zei: jij moet hem ook kunnen horen.',
+      { weerzien: 'Ik heb de pan in de gang gehangen. Mijn dochter slaat erop als ze binnenkomt. Drie keer. Ik krijg er altijd wat van.' }],
   }),
 
   gesprek('hoed-in-de-wind',
@@ -217,14 +228,13 @@ export default [
     houvan: ['verbaasd', 'Echt? Dan moet je straks maar in de schaduw gaan staan, dan is er voor mij meer. Wat vind je er dan zo mooi aan?',
       { 'Dat je binnen mag blijven.': 'eindruil', 'De lucht na de vorst.': 'eindruil' }],
     ruik: ['blij', 'Ja! Natte aarde en iets van zeep. Ik weet nooit waar dat vandaan komt. Het ruikt naar buiten spelen met je jas open.', {
-     'En dan je moeder: jas dicht!': ['eindjas', 'En dat je dan zegt: ja mam, en hem pas opendoet om de hoek.'],
-      'Precies dat.': 'eindjas' }],
+     'En dan je moeder: jas dicht!': 'eindjas2', 'Precies dat.': 'eindjas' }],
     overleg: ['neutraal', 'Met mezelf. We zijn er nog niet uit, maar de sfeer is uitstekend.', {
      'Neem een actiepunt mee.': 'eindactie',
       'Wanneer is het vervolg?': ['eindactie', 'Bij de volgende zon. Zelfde plek, zelfde aanwezigen.'] }],
     trein: ['neutraal', 'Dan stap ik in en ga ik aan de goede kant zitten. Ik heb uitgezocht welke kant.',
       'Dat is het enige onderzoek waar ik echt trots op ben.', {
-     'Welke kant is dat?': 'eindkant', 'Dat onderzoek wil ik lezen.': ['eindkant', 'Het bestaat uit één servetje. Je mag een kopie.'] }],
+     'Welke kant is dat?': 'eindkant', 'Dat onderzoek wil ik lezen.': 'eindonderzoek' }],
     eindlamp: ['neutraal', 'Tot mei, dacht ik. En dan is het zomer en hang ik er citroenen bij.',
       { weerzien: 'De lampjes hangen nog! De buurman heeft er nu ook. Samen zijn we te zien vanuit de ruimte.' }],
     eindklaag: ['blij', 'Over het licht. Dat het nu te fel is op ons scherm. We hebben er écht zin in.',
@@ -237,5 +247,9 @@ export default [
       { weerzien: 'Mijn overleg met de zon is nu wekelijks. Je mag aanschuiven, maar neem geen agenda mee.' }],
     eindkant: ['blij', "Hangt af van het uur. Daar zit 'm de diepgang. Ga er eens op letten, dan word je er vanzelf ook gek mee.",
       { weerzien: 'Zat je aan de goede kant? Je hebt een warme wang. Links. Knap gedaan.' }],
+    eindjas2: ['blij', 'JAS DICHT. En dan doe je hem open zodra je de hoek om bent. En als je thuiskomt, ruik je zelf naar buiten.',
+      { weerzien: 'Mijn moeder belde. Ze zei: is het warm bij jou? Ik zei ja. En ze zei: jas open dan.' }],
+    eindonderzoek: ['blij', 'Het zit in een map. Er staan alleen pijltjes in. Op bladzijde vier een koffievlek, die was belangrijk.',
+      { weerzien: 'Er is een aanvulling op het onderzoek. In de lente klopt het niet meer. De zon is van plan veranderd.' }],
   }),
 ];

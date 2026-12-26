@@ -1,5 +1,6 @@
 import type { Plaats, Vloersoort } from '../wereld/typen';
 import { stemkleurVan } from './bron/kort';
+import { slaatNu } from './bron/toren';
 import { maakGeluidskaart } from './geluidskaart';
 import { maakInstellingen, type Instellingen } from './instellingen';
 import { begrens } from './mix/plaatsing';
@@ -46,6 +47,12 @@ function wereldknoppen(wereld: Klankwereld) {
     voegToe(bron: Lusbron) {
       wereld.lussen.add(bron);
       return () => void wereld.lussen.delete(bron);
+    },
+    /** Kerkklokken en carillon op de echte tijd. */
+    voegTorenToe(plek: Plek, klok: () => number = Date.now) {
+      const toren: Lusbron = { soort: 'toren', plek, klok, sterkte: () => Number(slaatNu(klok())) };
+      wereld.lussen.add(toren);
+      return () => void wereld.lussen.delete(toren);
     },
     voegTreinToe(trein: Treinbron) {
       wereld.treinen.add(trein);
@@ -115,7 +122,7 @@ export function maakGeluid({
       return () => void lezers.delete(lees);
     },
     /** Hoeveel geluiden er nu klinken; voor de proefbank. */
-    bezig: () => kaart.motor()?.bezig() ?? { lussen: 0, kort: 0 },
+    bezig: () => kaart.motor()?.bezig() ?? { lussen: 0, kort: 0, bytes: 0 },
     opruimen() {
       omroeper.stop(klok());
       lezers.clear();

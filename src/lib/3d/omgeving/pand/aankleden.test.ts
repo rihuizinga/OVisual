@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { omgevingService } from '@/services/omgeving/omgevingService';
 import { maakAankleder } from './aankleden';
-import { verwerkVeilig } from './verwerkVeilig';
+import { verwerkVeilig } from './rekenaar/verwerkVeilig';
 
 const DELFT = { lat: 52.0067, lng: 4.3564 };
 const LEIDEN = { lat: 52.1663, lng: 4.4817 };

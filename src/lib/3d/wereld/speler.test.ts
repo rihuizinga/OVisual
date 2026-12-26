@@ -1,0 +1,67 @@
+import { expect, test } from 'vitest';
+import { STIL } from './bediening';
+import { maakSpeler, type Spelerwereld } from './speler';
+import type { Navigatie, Plaats } from './typen';
+
+/** Een perron van 10 meter breed langs de x-as; ernaast ligt het spoor. */
+const navigatie: Navigatie = {
+  voegToe: () => () => undefined,
+  vloerBij: () => null,
+  stap: ({ x, y, z }, dx, dz) => ({ x: x + dx, y, z: Math.max(-5, Math.min(5, z + dz)) }),
+  route: () => null,
+};
+const wereld: Spelerwereld = { navigatie, landing: () => ({ x: 0, y: 1, z: 0 }), zweefhoogte: 12 };
+const vooruit = { opzij: 0, vooruit: 1, rennen: false };
+const begin = { x: 0, y: 1, z: 0, hoek: 0 };
+
+function speel(speler: ReturnType<typeof maakSpeler>, sec: number, stuur = STIL, zoom = 5, in_ = wereld) {
+  let houding = speler.ververs(0, stuur, 0, zoom, in_);
+  for (let t = 0; t < sec; t += 0.05) houding = speler.ververs(0.05, stuur, 0, zoom, in_);
+  return houding;
+}
+
+test('loopt in de kijkrichting en stopt aan de rand', () => {
+  const speler = maakSpeler(begin);
+  const onderweg = speel(speler, 1, vooruit);
+  expect(onderweg.gebaar).toBe('lopen');
+  expect(onderweg.snelheid).toBeCloseTo(1.5);
+  const { z, gebaar } = speel(speler, 5, vooruit);
+  expect(z).toBe(-5);
+  expect(gebaar).toBe('staan');
+});
+
+test('volgt een route, en stopt daarmee zodra je zelf stuurt', () => {
+  const speler = maakSpeler(begin);
+  speler.volg([{ x: 3, y: 1, z: 0 }]);
+  expect(speel(speler, 3).x).toBeCloseTo(3, 0);
+  expect(speler.onderweg()).toBe(false);
+  speler.volg([{ x: 30, y: 1, z: 0 }]);
+  speel(speler, 0.2, vooruit);
+  expect(speler.onderweg()).toBe(false);
+});
+
+test('uitzoomen laat je opstijgen, inzoomen zet je weer veilig neer', () => {
+  const speler = maakSpeler(begin);
+  expect(speel(speler, 4, STIL, 200)).toMatchObject({ gebaar: 'vliegen' });
+  expect(speler.stand().y).toBeGreaterThan(100);
+  speel(speler, 1, vooruit, 60);
+  const { x, y, z, gebaar } = speel(speler, 6, STIL, 5);
+  expect([x, y, z]).toEqual([0, 1, 0]);
+  expect(gebaar).toBe('staan');
+});
+
+test('zonder bekende landingsplek blijf je zweven', () => {
+  const speler = maakSpeler(begin);
+  const nergens = { ...wereld, landing: (): Plaats | null => null };
+  speel(speler, 3, STIL, 200, nergens);
+  expect(speel(speler, 6, STIL, 5, nergens)).toMatchObject({ gebaar: 'vliegen' });
+  expect(speler.stand().y).toBeCloseTo(12, 0);
+});
+
+test('zitten en weer opstaan', () => {
+  const speler = maakSpeler(begin);
+  speler.gaZitten({ id: 'bank', x: 2, y: 1, z: 1, hoek: 1 });
+  expect(speel(speler, 1, vooruit)).toMatchObject({ gebaar: 'zitten', x: 2 });
+  speler.staOp({ x: 2, y: 1, z: 0 });
+  expect(speel(speler, 0.1)).toMatchObject({ gebaar: 'staan', z: 0 });
+});

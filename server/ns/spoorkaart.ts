@@ -58,6 +58,44 @@ export function zoekBaan(net: Spoornet, van: string, naar: string): Coordinaat[]
   return vakken.flat();
 }
 
+/** Knipt een baan af op een afstand in kilometers, met een eigen punt op de knip. */
+function eersteStuk(punten: Coordinaat[], km: number): Coordinaat[] {
+  const uit = [punten[0]!];
+  let rest = km;
+  for (let i = 1; i < punten.length && rest > 0; i++) {
+    const [a, b] = [punten[i - 1]!, punten[i]!];
+    const stuk = afstandKm(a, b);
+    const deel = stuk > rest ? rest / stuk : 1;
+    uit.push({ lat: a.lat + (b.lat - a.lat) * deel, lng: a.lng + (b.lng - a.lng) * deel });
+    rest -= stuk;
+  }
+  return uit;
+}
+
+/** Zo ver kijken we om de richting te bepalen; vlak bij een station liggen de lijnen grillig. */
+const RICHTING_KM = 0.3;
+/** Meer knik dan zo'n 45 graden rijdt een trein niet; dan is dit een kopstation of een andere lijn. */
+const MIN_RECHTDOOR = 0.7;
+
+function richting(baan: Coordinaat[]): [number, number] {
+  const [begin, eind] = [baan[0]!, eersteStuk(baan, RICHTING_KM).at(-1)!];
+  const [dx, dy] = [(eind.lng - begin.lng) * Math.cos((begin.lat * Math.PI) / 180), eind.lat - begin.lat];
+  const lang = Math.hypot(dx, dy) || 1;
+  return [dx / lang, dy / lang];
+}
+
+/** Het echte spoor waarover een trein bij dit station aankomt om daarna `baan` te rijden; leeg als er geen spoor rechtdoor ligt. */
+export function zoekAanloop(net: Spoornet, station: string, baan: Coordinaat[], km: number): Coordinaat[] {
+  const [x, y] = richting(baan);
+  const keuzes = (net.get(station) ?? []).map(({ punten }) => {
+    const [dx, dy] = richting(punten);
+    return { punten, rechtdoor: -(dx * x + dy * y) };
+  });
+  const beste = keuzes.sort((a, b) => b.rechtdoor - a.rechtdoor)[0];
+  if (!beste || beste.rechtdoor < MIN_RECHTDOOR) return [];
+  return eersteStuk(beste.punten, km).slice(1).reverse();
+}
+
 export const haalSpoornet = metCache(
   async () => maakSpoornet(await haalNs<NsSpoorkaart>('/Spoorkaart-API/api/v1/spoorkaart')),
   24 * 60 * 60 * 1000,

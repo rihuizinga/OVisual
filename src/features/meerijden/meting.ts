@@ -39,10 +39,15 @@ export function verwerkMeting({ laatste, vertraging }: Metingen, gemeld: Omit<Me
     return { laatste: { ...gemeld, moment: laatste.moment, staat: 'stil' }, vertraging };
   }
   const nieuw: Meting = { ...gemeld, staat: laatste ? 'loopt' : 'eerste' };
+  return metNieuweTijden({ laatste: nieuw, vertraging }, stops);
+}
+
+/** Rekent de vertraging opnieuw uit ten opzichte van deze tijden. */
+export function metNieuweTijden({ laatste }: Metingen, stops: readonly RitStop[]): Metingen {
   // Pas voorbij het beginstation weten we hoeveel later de trein echt is.
-  if (nieuw.langs <= stops[0]!.langs) return { laatste: nieuw, vertraging: 0 };
-  const later = nieuw.moment - geplandeTijd(stops, nieuw.langs);
-  return { laatste: nieuw, vertraging: Math.max(0, Math.min(MAX_VERTRAGING_MS, later)) };
+  if (!laatste || laatste.langs <= stops[0]!.langs) return { laatste, vertraging: 0 };
+  const later = laatste.moment - geplandeTijd(stops, laatste.langs);
+  return { laatste, vertraging: Math.max(0, Math.min(MAX_VERTRAGING_MS, later)) };
 }
 
 /** Wanneer de trein hier volgens de dienstregeling is. */

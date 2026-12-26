@@ -26,6 +26,8 @@ export function Kaart({ midden, zoom, label, children }: Props) {
     L.tileLayer(TEGELS, { maxZoom: 19, attribution: 'Kaart © Kadaster' }).addTo(nieuw);
     setKaart(nieuw);
     return () => {
+      // Lagen mogen een opgeruimde kaart niet meer gebruiken als dit scherm terugkomt.
+      setKaart(null);
       nieuw.remove();
     };
   }, []);

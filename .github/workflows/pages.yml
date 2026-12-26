@@ -1,7 +1,10 @@
 name: Website op Pages
 
-# Start met de hand, zodat er niets ongemerkt online komt.
-on: workflow_dispatch
+# Elke wijziging op main komt online, maar alleen als alle controles slagen.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -10,6 +13,7 @@ permissions:
 
 concurrency:
   group: pages
+  cancel-in-progress: true
 
 jobs:
   publiceer:

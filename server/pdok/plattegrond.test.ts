@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { expect, test } from 'vitest';
-import { maakPlattegrond, type BgtObject } from './plattegrond.ts';
+import { betrouwbareOpgangen, maakPlattegrond, type BgtObject } from './plattegrond.ts';
 
 const eigenschappen = { relatieve_hoogteligging: 0, eind_registratie: null, termination_date: null };
 const lijn = (functie: string, lng: number, hoogte = 0): BgtObject => ({
@@ -29,4 +29,11 @@ test('herkent sporen, perrons per vervoersoort en trappen', () => {
   expect(kaart.perrons.map(({ soort }) => soort)).toEqual(['trein', 'tram']);
   expect(kaart.trappen).toHaveLength(2);
   expect(kaart.sporen[0]?.lijn[0]).toEqual([52, 5]);
+});
+
+test('toont geen trap omlaag vanaf een perron onder de grond', () => {
+  const plek = { lat: 52, lng: 5 };
+  const opgangen = [{ laag: plek, hoog: plek, richting: 'omlaag' as const }, { laag: plek, hoog: plek, richting: 'omhoog' as const }];
+  expect(betrouwbareOpgangen(opgangen, [{ hoogte: -2 }]).map(({ richting }) => richting)).toEqual(['omhoog']);
+  expect(betrouwbareOpgangen(opgangen, [{ hoogte: 0 }])).toHaveLength(2);
 });

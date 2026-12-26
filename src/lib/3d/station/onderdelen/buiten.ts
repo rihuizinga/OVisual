@@ -76,39 +76,6 @@ function tweelaagsrek(): Meubel {
   };
 }
 
-/** Bak met groen; een wolk van blaadjes in een paar tinten. */
-function plantenbak(): Meubel {
-  const toeval = maakToeval(21);
-  const groen = ['#4d6b3a', '#5f7f45', '#3f5a33', '#7b9450'];
-  const blad = (straal: number, i: number) => {
-    const vorm = new THREE.IcosahedronGeometry(straal, 1);
-    const plek = vorm.getAttribute('position');
-    for (let k = 0; k < plek.count; k++) {
-      const s = 0.82 + ((Math.sin(plek.getX(k) * 31 + plek.getY(k) * 17 + plek.getZ(k) * 23 + i) + 1) / 2) * 0.32;
-      plek.setXYZ(k, plek.getX(k) * s, plek.getY(k) * s, plek.getZ(k) * s);
-    }
-    vorm.computeVertexNormals();
-    return verf(vorm.translate((i - 2) * 0.36 + toeval() * 0.1, 0.78 + toeval() * 0.25, (toeval() - 0.5) * 0.3), {
-      kleur: groen[i % 4]!,
-      ruw: 0.9,
-    });
-  };
-  const bak: Verf = { kleur: '#6e6a63', ruw: 0.6 };
-  return {
-    dichtbij: voegSamen([
-      zacht([2.2, 0.56, 0.8], [0, 0, 0], bak, 0.04),
-      doos([2.05, 0.02, 0.66], [0, 0.55, 0], { kleur: '#3b2f25', ruw: 1 }),
-      ...[0, 1, 2, 3, 4].map((i) => blad(0.3 + toeval() * 0.12, i)),
-    ]),
-    ver: voegSamen([
-      doos([2.2, 0.56, 0.8], [0, 0, 0], bak),
-      verf(new THREE.IcosahedronGeometry(0.5, 0).scale(1.9, 0.8, 0.7).translate(0, 0.85, 0), { kleur: '#4d6b3a', ruw: 0.9 }),
-    ]),
-    voet: [2.2, 0.8],
-    hoogte: 1.2,
-  };
-}
-
 function lantaarn(): Meubel {
   return {
     dichtbij: voegSamen([
@@ -148,7 +115,6 @@ const paaltje = (): Meubel => ({
 export const BUITEN = {
   fietsenrek: fietsenrek(),
   tweelaagsrek: tweelaagsrek(),
-  plantenbak: plantenbak(),
   lantaarn: lantaarn(),
   paaltje: paaltje(),
 } satisfies Record<string, Meubel>;

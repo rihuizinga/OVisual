@@ -15,6 +15,7 @@ import { standenVoor } from './stationstanden';
 /**
  * Bekijk een station: /proef.html?stuk=station&code=DT&plek=hal
  * In de panden staan werkende winkels; `nagemaakt=1` toont onze eigen eenvoudige inrichting.
+ * `sta=dwars,hoogte,langs,dwars,hoogte,langs` is een eigen plek in stationsmaten.
  * Extra: `uur` voor de zonhoogte in graden, `kaal=1` zonder gebouwen eromheen, `x,y,z,naarx,naary,naarz` voor een eigen plek.
  */
 export async function toon(canvas: HTMLCanvasElement) {
@@ -59,12 +60,13 @@ export async function toon(canvas: HTMLCanvasElement) {
   toneel.zetLicht(sfeer, false);
   zetGloed(toneel.scene, 1);
   station.zetLampen(sfeer.lampen);
+  const plek = vraag.has('sta') ? 'eigen' : (vraag.get('plek') ?? 'hal');
   const eigenPlek = kijkNaarDing(station, vraag) ?? vraag.get('kijk')?.split(',').map(Number);
   const {
     van,
     naar,
     hoek = 62,
-  } = eigenPlek ? { van: eigenPlek.slice(0, 3), naar: eigenPlek.slice(3, 6) } : standenVoor(kaart)[vraag.get('plek') ?? 'hal']!;
+  } = eigenPlek ? { van: eigenPlek.slice(0, 3), naar: eigenPlek.slice(3, 6) } : standenVoor(kaart, vraag.get('sta'))[plek]!;
   toneel.camera.fov = hoek;
   toneel.camera.near = 0.1;
   toneel.camera.updateProjectionMatrix();

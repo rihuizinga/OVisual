@@ -65,13 +65,13 @@ export function plak(vlak: Oppervlak, vel: Vel, { x, y, b, h }: Uitsnede, [breed
   );
 }
 
-export function schermmateriaal(map: THREE.Texture, gloed: number): THREE.MeshStandardMaterial {
+export function schermmateriaal(map: THREE.Texture, gloed: number, ruw = 0.35): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({
     map,
     emissiveMap: map,
     emissive: '#ffffff',
     emissiveIntensity: gloed,
-    roughness: 0.35,
+    roughness: ruw,
     color: '#6f6f6f',
     userData: { gloed },
   });
@@ -115,7 +115,8 @@ export class Bordenvel {
     const map = new THREE.CanvasTexture(canvas);
     map.colorSpace = THREE.SRGBColorSpace;
     map.anisotropy = 8;
-    return schermmateriaal(map, 0.6);
+    // Mat, zoals een echt bord: met glans wordt de naam op de gevel in laag zonlicht wit.
+    return schermmateriaal(map, 0.6, 1);
   }
 
   bouw(laag: Laag): THREE.Mesh[] {

@@ -39,6 +39,12 @@ describe('de kaart lezen', () => {
   });
 });
 
+test('een afdak is geen grond, en in een droge greppel staat geen water', () => {
+  const afdak = stuk({ laag: 'pand', functie: 'overkapping' }, 0, 5);
+  const greppel = stuk({ laag: 'water', functie: 'greppel, droge sloot' }, 5, 5);
+  expect(leesKaart([afdak, greppel], DELFT).map(({ soort }) => soort)).toEqual(['gras']);
+});
+
 describe('grond rond een wandelaar', () => {
   const maak = () => {
     const grond = { foto: new THREE.Texture(), cirkel: { value: new THREE.Vector3() }, zetCirkel: vi.fn() };

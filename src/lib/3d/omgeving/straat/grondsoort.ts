@@ -65,6 +65,7 @@ export function grondsoort(kenmerken: Kaartkenmerken): { soort: Vloersteen; peil
   const { groep, functie, voorkomen, verfijnd } = kenmerken;
   if (groep === 'pand') return { soort: 'stoeptegel', peil: 'voet' };
   if (groep === 'muur') return { soort: 'stoeprand', peil: 'hoog' };
+  if (functie?.startsWith('greppel')) return { soort: 'gras', peil: 'hoog' };
   if (groep === 'water') return { soort: 'water', peil: 'water' };
   if (groep === 'oever') return { soort: 'gras', peil: 'hoog' };
   if (groep === 'groen' || voorkomen === 'groenvoorziening' || verfijnd === 'heesters') return { soort: groen(kenmerken), peil: 'hoog' };

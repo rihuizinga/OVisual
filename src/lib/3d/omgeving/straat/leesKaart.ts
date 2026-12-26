@@ -24,6 +24,9 @@ const GROEP: Record<string, Kaartkenmerken['groep']> = {
 /** Zo noemt de kaart een oppervlak als hij het niet precies weet. */
 const GROF = /verhard|^groenvoorziening$|^erf$/;
 
+/** Een afdak staat bij de gebouwen, maar de grond eronder staat al apart op de kaart. */
+const GEEN_GROND = 'overkapping';
+
 /** Een ring zonder het herhaalde eerste punt aan het eind. */
 function ringVan(rand: Kaartstuk['randen'][number], naar: ReturnType<typeof maakProjectie>): Punt[] {
   const ring = rand.map(([lat, lng]) => naar([lat, lng]));
@@ -43,7 +46,7 @@ export function leesKaart(stukken: readonly Kaartstuk[], midden: Coordinaat): Gr
   const vlakken = stukken.flatMap((stuk) => {
     const groep = GROEP[stuk.laag ?? 'weg'];
     const ringen = stuk.randen.map((rand) => ringVan(rand, naar)).filter((ring) => ring.length > 2);
-    return groep && ringen[0] && stuk.hoogte >= 0 ? [{ stuk, groep, ringen }] : [];
+    return groep && ringen[0] && stuk.hoogte >= 0 && stuk.functie !== GEEN_GROND ? [{ stuk, groep, ringen }] : [];
   });
   const water = vlakken.filter(({ groep, stuk }) => groep === 'water' && stuk.hoogte === 0);
   return vlakken.flatMap(({ stuk, groep, ringen }): Gronddeel[] => {

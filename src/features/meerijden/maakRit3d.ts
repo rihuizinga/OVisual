@@ -3,11 +3,11 @@ import { maakToneel } from '@/lib/3d/omgeving/toneel';
 import type { PadPlek } from '@/lib/3d/spoor/spoorpad';
 import { zonnestand } from '@/lib/tijd/zon';
 import type { Stopmoment, TreinOpPerron, Weer } from '@/services/ov/types';
-import type { Baan } from './baan';
+import type { Baan } from '@/lib/3d/rit/baan';
 import { maakEigenTrein } from './eigenTrein';
 import { maakLandschap } from './landschap';
 import { maakMeekijker, type Uitzicht } from './meekijken';
-import { maakRitverloop, type Ritmelding } from './ritverloop';
+import { maakRitverloop, type Ritmelding } from '@/lib/3d/rit/ritverloop';
 import { maakStations } from './stations';
 
 const MELD_ELKE_MS = 500;

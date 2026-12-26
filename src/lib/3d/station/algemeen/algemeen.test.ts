@@ -19,8 +19,8 @@ const STATIONS: Record<Proefcode, Verwacht> = {
   RTD: { trapvrij: true },
   GVC: { geschat: 1 },
   AMF: { trapvrij: true },
-  HT: {},
-  SHL: {},
+  HT: { trapvrij: true },
+  SHL: { trapvrij: true },
   HTN: { trapvrij: true },
   CL: { geschat: 1 },
 };
@@ -80,6 +80,14 @@ describe.each(Object.entries(STATIONS) as [Proefcode, Verwacht][])('station %s u
     for (const { plek, id } of rest) expect(navigatie.route(eerste!.plek, plek, { zonderTrappen: true }), id).not.toBeNull();
   });
 
+  test('een geschat bordes voor een liftdeur ligt nooit op het spoor en sluit aan op een vloer van de kaart', () => {
+    const bordessen = station.vloeren.filter(({ id }) => id.startsWith('gang:bordes'));
+    for (const { vlak, hoogte, id } of bordessen) {
+      const midden = [0, 1].map((k) => vlak.reduce((som, punt) => som + punt[k as 0 | 1], 0) / vlak.length) as [number, number];
+      for (const [x, z] of [...vlak, midden]) expect(totSpoor({ x, y: hoogte(x, z), z }), id).toBeGreaterThan(1.5);
+    }
+  });
+
   test('een geschatte trap staat er alleen waar de kaart er geen kent, en is als schatting te herkennen', () => {
     const trappen = station.plekken.filter((plek) => plek.geschat && plek.soort === 'trap');
     expect(new Set(trappen.map(({ id }) => id.replace(/-(boven|onder)$/, ''))).size).toBe(geschat);
@@ -99,6 +107,18 @@ describe.each(Object.entries(STATIONS) as [Proefcode, Verwacht][])('station %s u
       expect(namen.filter((naam, i) => namen.indexOf(naam) !== i)).toEqual([]);
     }
   });
+});
+
+test("in 's-Hertogenbosch kom je van de straat zonder trap op elk perron", () => {
+  const { station, navigatie, perrons } = laad('HT');
+  const ingangen = station.plekken.filter(({ soort }) => soort === 'ingang');
+  expect(ingangen).toHaveLength(2);
+  for (const ingang of ingangen) {
+    for (const { id, plek } of perrons) {
+      expect(navigatie.route(ingang, plek, { zonderTrappen: true }), id).not.toBeNull();
+      expect(navigatie.route(plek, ingang, { zonderTrappen: true }), id).not.toBeNull();
+    }
+  }
 });
 
 test('looppaden van een kantoor hoog boven Utrecht horen niet bij het station', () => {

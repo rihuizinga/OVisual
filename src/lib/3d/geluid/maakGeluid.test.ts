@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { maakInstellingen } from './instellingen';
+import { vanEenAnder, voetstapVan } from './bron/kort';
 import { maakGeluid } from './maakGeluid';
 import { maakNepAudio } from './nepAudio';
 import type { Lussoort } from './typen';
@@ -115,6 +116,33 @@ test('voetstappen volgen je tempo en stoppen als je vliegt', () => {
   geluid.zetSpeler({ snelheid: 20, vloer: null });
   speel(2);
   expect(nep.bronnen).toHaveLength(stappen);
+});
+
+test('weet het beeld wanneer een voet neerkomt, dan klinkt daar één stap en anders geen', () => {
+  tik();
+  geluid.zetWeer({ regen: 0, wind: 0, daglicht: 0 });
+  geluid.zetSpeler({ snelheid: 7, vloer: 'perron', landt: false });
+  speel(2);
+  expect(nep.bronnen).toHaveLength(0);
+  geluid.zetSpeler({ snelheid: 7, vloer: 'perron', landt: true });
+  geluid.ververs(0.05, HIER, 0);
+  expect(nep.bronnen).toHaveLength(1);
+});
+
+test('een stap van iemand anders is zachter dan die van jezelf en ver weg stil', () => {
+  tik();
+  geluid.zetWeer({ regen: 0, wind: 0, daglicht: 0 });
+  // Eerst alles laten uitrekenen.
+  speel(2);
+  const stap = (x: number) => geluid.voetstap({ vloer: 'perron', snelheid: 1.4, plek: { ...HIER, x: HIER.x + x } });
+  stap(13);
+  expect(nep.bronnen).toHaveLength(0);
+  stap(2);
+  speel(0.05);
+  expect(nep.bronnen).toHaveLength(1);
+  const eigen = voetstapVan('perron', 1.4);
+  expect(vanEenAnder(eigen).volume).toBeLessThan(eigen.volume * 0.6);
+  expect(vanEenAnder(eigen).belang).toBeLessThan(eigen.belang);
 });
 
 test('lasklappen komen op vaste meters, ook als het beeld hapert', () => {

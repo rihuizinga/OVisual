@@ -5,10 +5,10 @@ import { zonnestand } from '@/lib/tijd/zon';
 import type { Stopmoment, TreinOpPerron, Weer } from '@/services/ov/types';
 import type { Baan } from '@/lib/3d/rit/baan';
 import { maakEigenTrein } from './eigenTrein';
-import { maakLandschap } from './landschap';
+import { maakLandschap } from '@/lib/3d/rit/landschap';
 import { maakMeekijker, type Uitzicht } from './meekijken';
 import { maakRitverloop, type Ritmelding } from '@/lib/3d/rit/ritverloop';
-import { maakStations } from './stations';
+import { maakStations } from '@/lib/3d/rit/stations';
 
 const MELD_ELKE_MS = 500;
 

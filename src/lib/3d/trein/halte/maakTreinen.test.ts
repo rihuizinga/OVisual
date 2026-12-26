@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { beforeEach, expect, test, vi } from 'vitest';
-import type { Plattegrond, TreinOpPerron, Vertrek } from '@/services/ov/types';
+import type { Etappe, Plattegrond, TreinOpPerron, Vertrek } from '@/services/ov/types';
 import type { Plaats } from '../../wereld/typen';
 import { DOORLOOP, maakDeurdienst } from '../deurdienst';
 import type { Treinwereld } from '../treinwereld';
 import { laadTreinwereld } from '../voorwerk';
 import type { Haltegebeurtenis } from './haltegeluid';
 import { maakTreinen } from './maakTreinen';
+import type { Overdracht, Treinopzet } from './sporen';
 
 vi.mock('../voorwerk', () => ({ laadTreinwereld: vi.fn() }));
 
@@ -42,7 +43,7 @@ function nepTrein(naam: string) {
       const { x, dx } = plekOp(langs);
       [neus, richting] = [x, Math.sign(dx)];
     },
-    zetRichting: () => {}, hoekInWereld: () => 0, naarWereld: wereld,
+    zetRichting: () => {}, zetBasis: () => {}, hoekInWereld: () => 0, naarWereld: wereld,
     naarTrein: ({ x, y, z }: Plaats) => ({ langs: (neus - x) * richting, opzij: -z * richting, hoogte: y + 10 }),
     deurstaten: () => [20, 50, 80].map((langs, i) => ({
       id: `${naam}-deur-${i}`, groep: i === 1 ? 'eigen' : 'gewoon',
@@ -57,14 +58,25 @@ const vertrek = (rit: string, straks: number) => ({
   verwacht: new Date(START + straks * 1000).toISOString(),
 }) as Vertrek;
 
-function maakWereld(magMee = false) {
+/** Een rechte lijn naar het oosten: van station een naar twee, 5 kilometer verder op spoor 7. */
+const PER_GRAAD = 111_320 * Math.cos((52 * Math.PI) / 180);
+const stop = (halteId: string, spoor: string | null, straks: number) =>
+  ({ halteId, halte: halteId, spoor, gepland: '', verwacht: new Date(START + straks * 1000).toISOString() });
+const rit = (spoor: string | null) => ({
+  etappe: vi.fn(async () => ({
+    ritnummer: 'een', vervoerder: 'NS', vertrek: stop('A', '1', 130), tussenstops: [], aankomst: stop('B', spoor, 400),
+  }) as unknown as Etappe),
+  lijn: vi.fn(async () => ({ punten: [0, 5000, 5600].map((x): [number, number] => [52, 4 + x / PER_GRAAD]), stops: [0, 1] })),
+});
+
+function maakWereld(meer: Pick<Treinopzet, 'rit' | 'magMee' | 'bijMeerijden'> = {}) {
   const vloeren: string[] = [];
   const voegToe = vi.fn(({ vloeren: [vloer] }: { vloeren: readonly { id: string }[] }) => {
     vloeren.push(vloer!.id);
     return () => void vloeren.splice(vloeren.indexOf(vloer!.id), 1);
   });
   const [haalTrein, loop] = [vi.fn(async () => ({ delen: [{ type: 'SNG' }] }) as TreinOpPerron), vi.fn()];
-  const treinen = maakTreinen({ station, plattegrond, navigatie: { voegToe } as never, haalTrein, loop, magMee });
+  const treinen = maakTreinen({ station, plattegrond, navigatie: { voegToe } as never, haalTrein, loop, ...meer });
   const gehoord: [Haltegebeurtenis, number][] = [];
   let sec = 0;
   treinen.bijGebeurtenis((wat) => gehoord.push([wat, sec]));
@@ -131,20 +143,61 @@ test('je stapt in bij de dichtstbijzijnde deur, de trein wacht op je, en uitstap
   expect(treinen.treinen()[0]!.fase).toBe('weg');
 });
 
-test('mag je mee, dan neemt de trein je mee en blijf je bij je stoel', async () => {
-  const { treinen, tot } = maakWereld(true);
+/** Zet de speler in de trein en laat hem meebewegen; geeft terug waar hij uitkomt. */
+function reisMee({ treinen }: ReturnType<typeof maakWereld>, van: number, tot: number, ik: Plaats): Plaats {
+  for (let sec = van; sec < tot; sec += 0.1) {
+    for (const { plaats } of treinen.ververs(0.1, START + sec * 1000, ik, { oog: ik, mensen: [] })) ik = plaats;
+  }
+  return ik;
+}
+
+test('kent hij het volgende station, dan neemt de trein je mee, geeft hij zich door en rolt hij daar binnen', async () => {
+  const doorgegeven: Overdracht[] = [];
+  const magMee = vi.fn(() => true);
+  const wereld = maakWereld({ rit: rit('1'), magMee, bijMeerijden: (overdracht) => doorgegeven.push(overdracht) });
+  const { treinen, tot, vloeren } = wereld;
   treinen.zetVertrekken([vertrek('een', 130)]);
   await tot(75);
   const { trein } = treinen.treinen()[0]!;
-  let ik = trein.naarWereld({ langs: 30, opzij: 0, hoogte: 1 });
-  const begin = ik;
-  for (let sec = 75; sec < 150; sec += 0.1) {
-    for (const { plaats } of treinen.ververs(0.1, START + sec * 1000, ik, { oog: ik, mensen: [] })) ik = plaats;
+  const begin = trein.naarWereld({ langs: 30, opzij: 0, hoogte: 1 });
+  await tot(80, begin);
+  expect(magMee).toHaveBeenCalledWith({ code: 'B', naam: 'B', spoor: '1' });
+  const onderweg = reisMee(wereld, 80, 150, begin);
+  expect(onderweg.x - begin.x).toBeGreaterThan(80);
+  expect(trein.naarTrein(onderweg)).toMatchObject({ opzij: expect.closeTo(0, 5) as number, langs: expect.closeTo(30, 5) as number });
+  expect(treinen.ruimte.dicht(onderweg.x, onderweg.y + 1.5, onderweg.z)).toBe(false);
+  const ik = reisMee(wereld, 150, 200, onderweg);
+  expect(doorgegeven).toMatchObject([{ naam: 'Sprinter naar Dordrecht', type: 'SNG', plan: { volgende: { code: 'B' } } }]);
+  expect(doorgegeven[0]!.langs).toBeGreaterThan(620);
+  expect(treinen.treinen()).toEqual([]);
+  expect(trein.opruimen).not.toHaveBeenCalled();
+  expect(vloeren).toEqual([]);
+
+  const daar = maakWereld();
+  expect([daar.treinen.kent('1'), daar.treinen.kent('99')]).toEqual([true, false]);
+  const lokaal = trein.naarTrein(ik);
+  const { plaats } = daar.treinen.ontvang({ ...doorgegeven[0]!, lokaal, hoek: 0 }, START)!;
+  expect(trein.naarTrein(plaats).langs).toBeCloseTo(30, 5);
+  expect(plaats.x).toBeLessThan(-540);
+  expect(daar.treinen.treinen()).toMatchObject([{ rit: 'een', fase: 'komt' }]);
+  reisMee(daar, 0, 0.1, plaats);
+  expect(trein.groep.visible, 'je ziet je eigen trein ook als hij nog ver van het station is').toBe(true);
+  const binnen = reisMee(daar, 0.1, 60, plaats);
+  expect(daar.treinen.mijn()).toMatchObject({ rit: 'een', fase: 'staat' });
+  expect(trein.naarTrein(binnen).langs).toBeCloseTo(30, 1);
+  expect(daar.vloeren).toEqual(['trein-een']);
+});
+
+test('zonder bekend volgend station of zonder toestemming van de wereld blijft de trein op je wachten', async () => {
+  const [ja, nee] = [() => true, () => false];
+  for (const meer of [{ rit: rit(null), magMee: ja }, { rit: rit('7'), magMee: nee }, { rit: rit('7') }, { magMee: ja }]) {
+    const { treinen, tot } = maakWereld(meer);
+    treinen.zetVertrekken([vertrek('een', 130)]);
+    await tot(75);
+    const binnen = treinen.treinen()[0]!.trein.naarWereld({ langs: 30, opzij: 0, hoogte: 1 });
+    await tot(200, binnen);
+    expect(treinen.mijn()).toMatchObject({ fase: 'staat' });
   }
-  expect(ik.x - begin.x).toBeGreaterThan(80);
-  expect(trein.naarTrein(ik)).toMatchObject({ opzij: expect.closeTo(0, 5) as number, langs: expect.closeTo(30, 5) as number });
-  expect(treinen.mijn()).toMatchObject({ fase: 'weg' });
-  expect(treinen.ruimte.dicht(ik.x, ik.y + 1.5, ik.z)).toBe(false);
 });
 
 test('zonder tekening, spoor of richting komt er geen trein, en vanaf de straat zie je er geen', async () => {

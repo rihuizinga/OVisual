@@ -1,5 +1,4 @@
 import { expect, test, vi } from 'vitest';
-import type { Vertrek } from '@/services/ov/types';
 import type { Plaats } from '../../wereld/typen';
 import type { Treinwereld } from '../treinwereld';
 import { maakConducteur } from './conducteur';
@@ -31,9 +30,9 @@ function maak(standen: Dienststand[], stap = vi.fn(() => standen.shift()!)) {
   const { trein, ververs } = nepTrein();
   const halte = maakHaltetrein({
     trein,
-    komend: { vertrek: { rit: '1', naam: 'Intercity', bestemming: 'Venlo' } as Vertrek, spoor: '1', richting: { lat: 0, lng: 0 } },
+    rit: '1', spoor: '1', naam: 'Intercity naar Venlo',
     baan: { plekOp: () => ({ x: 0, z: 0, dx: 1, dz: 0 }), stop: 0 },
-    dienst: { stap }, type: 'VIRM', magMee: false,
+    dienst: { stap }, type: 'VIRM', magMee: () => false,
   });
   return { halte, ververs, stap };
 }

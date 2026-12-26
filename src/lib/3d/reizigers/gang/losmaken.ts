@@ -1,4 +1,4 @@
-import { volgRoute, type Drukte, type Lift, type Loper, type RustigeNavigatie, type Voortgang } from '../../navigatie';
+import { volgRoute, type Drukte, type Lift, type Loper, type Poorten, type RustigeNavigatie, type Voortgang } from '../../navigatie';
 import type { Plaats } from '../../wereld/typen';
 
 /** Zo lang niet vooruit, dan zoekt iemand de vrije kant; lukt het zo lang niet, dan de andere kant. */
@@ -24,12 +24,25 @@ export function schuifLangs(loper: Loper, van: Plaats, doel: Plaats, haakt: numb
   }
 }
 
-/** Loopt verder op de route, en schuift langs wat in de weg staat. Lang blijven haken is vastzitten: vraag dan een nieuwe weg. */
-export function loopRoute(navigatie: RustigeNavigatie, loper: Loper, sec: number, drukte: Drukte, liften: readonly Lift[]): Voortgang {
+/** Waar iedereen overheen loopt en rekening mee houdt. */
+interface Baan {
+  navigatie: RustigeNavigatie;
+  drukte: Drukte;
+  liften: readonly Lift[];
+  poorten?: Poorten | undefined;
+}
+
+/**
+ * Loopt verder op de route, en schuift langs wat in de weg staat; bij een poortje wacht je gewoon je beurt af.
+ * Lang blijven haken is vastzitten: vraag dan een nieuwe weg.
+ */
+export function loopRoute(
+  { navigatie, drukte, liften, poorten }: Baan, loper: Loper, sec: number, voor: Drukte = drukte,
+): Voortgang {
   const van = loper.plek;
-  const voortgang = volgRoute(navigatie, loper, sec, drukte, liften);
+  const voortgang = volgRoute(navigatie, loper, sec, voor, liften, poorten);
   const [doel, haakt] = [loper.route[loper.volgende], loper.hapert.sec];
-  if (!doel || voortgang !== 'onderweg' || loper.lift) return voortgang;
+  if (!doel || voortgang !== 'onderweg' || loper.lift || loper.poort) return voortgang;
   schuifLangs(loper, van, doel, haakt, loper.tempo * 0.6 * sec, navigatie);
   return haakt > NIEUWE_WEG_SEC ? 'vast' : voortgang;
 }
@@ -38,4 +51,9 @@ export function loopRoute(navigatie: RustigeNavigatie, loper: Loper, sec: number
 export function blijfUitLift(loper: Loper, van: Plaats, navigatie: RustigeNavigatie) {
   if (loper.lift || navigatie.vloerBij(loper.plek)?.soort !== 'lift' || navigatie.vloerBij(van)?.soort === 'lift') return;
   loper.plek = van;
+}
+
+/** Ieder checkt zelf in: zou iemand zo door een poortje gaan dat voor een ander openstaat? */
+export function glipt({ poort }: Loper, van: Plaats, naar: Plaats, navigatie: RustigeNavigatie): boolean {
+  return poort?.fase !== 'door' && Boolean(navigatie.vloerBij(naar)?.poort) && !navigatie.vloerBij(van)?.poort;
 }

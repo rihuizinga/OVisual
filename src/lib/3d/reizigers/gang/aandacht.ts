@@ -1,0 +1,32 @@
+import { klem, kortsteDraai } from '@/lib/rekenen/getal';
+import type { Plaats } from '../../wereld/typen';
+import type { Reiziger } from '../typen';
+import { draai } from './lopen';
+
+const HOOFD_DRAAIT = 1.1;
+const naar = (van: Plaats, tot: Plaats) => Math.atan2(tot.x - van.x, van.z - tot.z);
+
+/** Wie wordt aangesproken, blijft staan of zitten en kijkt je aan; wie erbij hoort, luistert mee. Waar zolang dat duurt. */
+export function letOp(leden: readonly Reiziger[], sec: number): boolean {
+  const wie = leden.find(({ aandacht }) => aandacht);
+  if (!wie?.aandacht) return false;
+  const { voor, gebaar, gezicht } = wie.aandacht;
+  for (const lid of leden) {
+    lid.loper.vx = lid.loper.vz = 0;
+    const hoek = naar(lid.loper.plek, lid === wie ? voor : wie.loper.plek);
+    if (lid.zit === 0) draai(lid, hoek, sec);
+    lid.houding.blik = klem(kortsteDraai(hoek - lid.loper.hoek), -HOOFD_DRAAIT, HOOFD_DRAAIT);
+    lid.gebaar = lid === wie ? gebaar : 'luisteren';
+    lid.houding.gezicht = lid === wie ? gezicht : 'neutraal';
+  }
+  return true;
+}
+
+export function laatGaan(leden: readonly Reiziger[]) {
+  for (const lid of leden) {
+    lid.aandacht = null;
+    lid.gebaarNog = 0;
+    lid.houding.gezicht = undefined;
+    lid.houding.blik = 0;
+  }
+}

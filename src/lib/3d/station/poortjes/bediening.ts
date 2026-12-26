@@ -116,6 +116,10 @@ export function maakPoortbediening(plaats: Bouwplaats, reis: Reisstand): Station
       if (deel) gaDoor(deel, isIk ? ik : wie, deel.plan.stand.kantVan(wie));
     },
     isDoor: (poort, wie, isIk = false) => vind(poort)?.plan.stand.klaar(isIk ? ik : wie),
+    vergeetReis() {
+      [reis.ingecheckt, reis.netUit] = [false, false];
+      for (const { plan } of poorten.values()) plan.stand.klaar(ik);
+    },
     luister(luister) {
       luisteraars.add(luister);
       return () => void luisteraars.delete(luister);
@@ -148,8 +152,8 @@ function maakDing({ id, stand }: Poortplan, { kant }: Poortkant, { reis, ik, doo
     naam: 'Poortje',
     bereik: BEREIK_M,
     handelingen() {
-      if (!mag || tegen() || (vanMij() && kant === 'uit')) return [];
-      if (vanMij()) return [keuzes.alIn[1]!];
+      // Terwijl het poortje voor jou open staat, is er maar één ding te doen: doorlopen.
+      if (!mag || tegen() || vanMij()) return [];
       if (kant === 'in') return reis.ingecheckt ? keuzes.alIn : keuzes.in;
       return reis.ingecheckt ? keuzes.uit : keuzes.nietIn;
     },

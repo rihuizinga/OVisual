@@ -39,7 +39,9 @@ function useBereik() {
   const vak = useRef<HTMLElement>(null);
   const [bereik, setBereik] = useState(() => pasOpBreedte(MIDDEN, window.innerWidth));
   useLayoutEffect(() => {
-    const meet = () => setBereik(({ begin }) => pasOpBreedte(begin, vak.current?.clientWidth || window.innerWidth));
+    // De toetsen zelf: op een liggende telefoon staan de knoppen ernaast.
+    const toetsen = () => vak.current?.querySelector('[role="group"]')?.clientWidth;
+    const meet = () => setBereik(({ begin }) => pasOpBreedte(begin, toetsen() || window.innerWidth));
     meet();
     window.addEventListener('resize', meet);
     return () => window.removeEventListener('resize', meet);

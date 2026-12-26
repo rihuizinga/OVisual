@@ -112,6 +112,9 @@ void vervormMens() {
   int deel = int(soort.y + 0.5);
   bool weg = deel > 0 && ((masker >> deel) & 1) == 0;
   int onder = int(blad(${BLAD.overig}, nr).y + 0.5);
+  // Ligt de rugzak op schoot, dan zitten er geen banden om de schouders.
+  bool metZak = ((masker >> ${DEEL.rugzak}) & 1) == 1;
+  weg = weg || (metZak && vStof == ${STOF.tas} && soort.w < -0.5 && texelFetch(uBotten, ivec2(${BOTBLAD.blaas}, nr), 0).w > 0.5);
   if (weg || (soort.w < -2.5 && !slip && (onder & 1) == 1)) {
     mensPlek = vec3(0.0, -1.0e4, 0.0);
     mensRichting = vec3(0.0, 1.0, 0.0);

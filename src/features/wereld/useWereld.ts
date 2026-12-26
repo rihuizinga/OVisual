@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { REN_PX } from '@/lib/3d/wereld/bediening';
 import { NIETS, type Gebruiksstand } from '@/lib/3d/wereld/gebruik/maakGebruik';
+import type { Praatstand } from '@/lib/3d/reizigers';
 import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
 import type { Buitenspullen } from '@/lib/3d/omgeving/spullen';
 import type { Grond } from '@/lib/wegen/grond';
 import { ovService } from '@/services/ov/ovService';
 import type { Vertrek, Weer } from '@/services/ov/types';
+import { zetWolk } from './zetWolk';
 import { BEGINMELDING, maakWereld, type Luisteraars, type Wereld, type Wereldmelding } from '@/lib/3d/wereld/spel/maakWereld';
 
 /** `weg`: het toestel heeft het beeld afgepakt, bijvoorbeeld omdat het geheugen vol was. */
@@ -55,6 +57,13 @@ function maakCanvas(houder: HTMLElement): HTMLCanvasElement {
 
 type Vak = RefObject<HTMLDivElement | null>;
 
+/** Delen van de pagina die elk beeld kunnen veranderen. */
+export interface Vakken {
+  houder: Vak;
+  ring: Vak;
+  wolk: RefObject<HTMLParagraphElement | null>;
+}
+
 /** Geeft door wat er later binnenkomt of verandert terwijl je rondloopt. */
 function useNieuws(wereld: Wereld | null, { weer, kaart, spullen, vertrekken }: Wereldinvoer) {
   useEffect(() => wereld?.zetWeer(weer), [wereld, weer]);
@@ -73,13 +82,14 @@ function useNieuws(wereld: Wereld | null, { weer, kaart, spullen, vertrekken }: 
 }
 
 /** Laat de wereld leven zolang dit scherm open is, en houdt bij wat het scherm moet weten. */
-export function useWereld(houder: Vak, ring: Vak, invoer: Wereldinvoer) {
+export function useWereld({ houder, ring, wolk }: Vakken, invoer: Wereldinvoer) {
   const { gegevens } = invoer;
   const [wereld, setWereld] = useState<Wereld | null>(null);
   const [stand, setStand] = useState<Laadstand>('laden');
   const [melding, setMelding] = useState<Wereldmelding>(BEGINMELDING);
   const [bericht, setBericht] = useState('');
   const [gebruik, setGebruik] = useState<Gebruiksstand>(NIETS);
+  const [gesprek, setGesprek] = useState<Praatstand | null>(null);
   const [sprong, setSprong] = useState(0);
   const [poging, setPoging] = useState(0);
   const wis = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -101,6 +111,8 @@ export function useWereld(houder: Vak, ring: Vak, invoer: Wereldinvoer) {
           haalTrein: ({ rit, gepland }) => ovService.treinOpPerron(rit, gegevens.code, gepland),
           bijMelding: setMelding,
           bijGebruik: setGebruik,
+          bijGesprek: setGesprek,
+          bijWolk: (nu) => zetWolk(wolk.current, nu),
           bijBericht(tekst) {
             clearTimeout(wis.current);
             setBericht(tekst);
@@ -122,12 +134,13 @@ export function useWereld(houder: Vak, ring: Vak, invoer: Wereldinvoer) {
       clearTimeout(wis.current);
       nieuw?.opruimen();
       canvas.remove();
+      setGesprek(null);
       setWereld(null);
       setStand('laden');
     };
-  }, [houder, ring, gegevens, poging]);
+  }, [houder, ring, wolk, gegevens, poging]);
 
   useNieuws(wereld, invoer);
 
-  return { wereld, stand, melding, bericht, gebruik, sprong, opnieuw: () => setPoging((keer) => keer + 1) };
+  return { wereld, stand, melding, bericht, gebruik, gesprek, sprong, opnieuw: () => setPoging((keer) => keer + 1) };
 }

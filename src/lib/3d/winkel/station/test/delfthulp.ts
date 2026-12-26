@@ -41,9 +41,9 @@ export function zetKlok(tijd: string) {
 }
 
 /** Het echte station Delft met onze winkels, en een speler die er loopt zoals in de app. */
-export function maakDelft(zaad = 4, drukte = 1, rustig = false) {
+export function maakDelft(zaad = 4, drukte = 1, rustig = false, poortjesDicht = false) {
   const plattegrond = kaart as unknown as Plattegrond;
-  const station = bouwStationswereld(plattegrond, 'DT', { voorzieningen, eigenInrichting: isWerkendeWinkel })!;
+  const station = bouwStationswereld(plattegrond, 'DT', { voorzieningen, eigenInrichting: isWerkendeWinkel, poortjesDicht })!;
   const { stelsel } = meetSporen(plattegrond)!;
   const navigatie = maakNavigatie(station);
   const stoep = STOEP.map(([v, u]) => stelsel.naarWereld(v, u));

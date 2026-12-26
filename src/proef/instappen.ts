@@ -81,7 +81,7 @@ function maakBeeld(canvas: HTMLCanvasElement, ik: Reiziger, { mensen, stap }: Re
 /**
  * Instappen: /proef.html?stuk=instappen&code=DT&spoor=1
  * Treinen komen op de echte vertrektijden van nu. Met `over=95` verschuiven die zo dat de eerste trein op jouw spoor over
- * zoveel seconden vertrekt. Met `wacht` vertrekt hij niet zolang je erin zit.
+ * zoveel seconden vertrekt. Zolang je erin zit, wacht hij; meerijden zie je met `stuk=meereis`.
  */
 export async function toon(canvas: HTMLCanvasElement) {
   const vraag = new URLSearchParams(location.search);
@@ -93,7 +93,7 @@ export async function toon(canvas: HTMLCanvasElement) {
   const wacht = station.plekken.find(({ soort, sporen }) => soort === 'wachtplek' && sporen.includes(eigenSpoor));
   const ik = maakReiziger(navigatie, wacht ?? { x: 0, y: station.basis, z: 0 });
   const halte = maakTreinen({
-    station, plattegrond, navigatie, magMee: !vraag.has('wacht'),
+    station, plattegrond, navigatie, 
     haalTrein: ({ rit, gepland }) => ovService.treinOpPerron(rit, code, gepland),
     loop: (doel) => void ik.loopNaar(doel, null),
   });

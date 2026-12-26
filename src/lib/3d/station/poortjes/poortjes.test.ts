@@ -174,7 +174,9 @@ describe('Delft', () => {
     wacht(9);
     expect(namen('poortje-13-uit')).toEqual(['Poortje openen']);
     doe('poortje-2-in', 'Inchecken');
-    expect(namen('poortje-2-in')).toEqual(['Uitchecken']);
+    expect([namen('poortje-2-in'), ding('poortje-2-in').reden!()]).toEqual([[], 'Loop maar door']);
+    wacht(9);
+    expect(namen('poortje-2-in')).toEqual(['Doorlopen', 'Uitchecken']);
     doe('poortje-2-in', 'Uitchecken');
     expect([station.poorten.ingecheckt(), ding('poortje-2-in').reden!()]).toEqual([false, null]);
     wacht(2);
@@ -200,6 +202,23 @@ describe('Delft', () => {
     expect(gehoord).toEqual(['geweigerd poortje-1 false', `uit ${breed.id} false`]);
     expect(station.poorten.ingecheckt()).toBe(false);
     stil();
+  });
+
+  test('wie wegvliegt is stil uitgecheckt en houdt geen poortje bezet', () => {
+    const { station, vloer, namen, wacht, doe } = proef;
+    const gehoord: string[] = [];
+    const stil = [station.poorten.luister((wat) => void gehoord.push(wat)), station.bijGebeurtenis((wat) => void gehoord.push(wat))];
+    doe('poortje-2-in', 'Inchecken');
+    station.poorten.gaDoor(vloer('poortje-1'), { plek: WEG }, true);
+    gehoord.length = 0;
+    station.poorten.vergeetReis();
+    expect([station.poorten.ingecheckt(), gehoord]).toEqual([false, []]);
+    wacht(2);
+    expect([vloer('poortje-1').open!(), vloer('poortje-2').open!()]).toEqual([false, false]);
+    expect(namen('poortje-2-in')).toEqual(['Inchecken']);
+    // Ook "net uitgecheckt" is vergeten: aan de binnenkant heet het weer gewoon openen.
+    expect(namen('poortje-13-uit')).toEqual(['Poortje openen']);
+    stil.forEach((stop) => stop());
   });
 
   test('twintig mensen lopen in en uit, allemaal op hun eigen beurt door een poortje', () => {

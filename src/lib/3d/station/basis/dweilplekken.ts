@@ -1,5 +1,6 @@
 import type { Punt } from '../../spoor/spoorpad';
-import { ligtIn } from '../../spoor/wereld';
+import { ligtBinnen } from './vlakzoeker';
+import type { Werk } from '../../navigatie/werk';
 import type { Hindernis, Plaats, Vloer, Vloersoort } from '../../wereld/typen';
 import type { Stelsel } from './stelsel';
 
@@ -15,20 +16,20 @@ function isVrij([x, z]: Punt, y: number, { vlak, hoogte, gaten = [] }: Vloer, hi
     const punt: Punt = [x + dx, z + dz];
     // Op een helling dweilt niemand.
     if (Math.abs(hoogte(...punt) - y) > 0.01) return false;
-    return ligtIn(punt, vlak) && !gaten.some((gat) => ligtIn(punt, gat)) && !inDeWeg.some((ding) => ligtIn(punt, ding.vlak));
+    return ligtBinnen(punt, vlak) && !gaten.some((gat) => ligtBinnen(punt, gat)) && !inDeWeg.some((ding) => ligtBinnen(punt, ding.vlak));
   });
 }
 
 /** Plekken op open vloer waar een schoonmaker kan dweilen, op volgorde van een ronde: heen en weer over elke vloer. */
-export function maakDweilplekken(stelsel: Stelsel, vloeren: readonly Vloer[], hindernissen: readonly Hindernis[]): Plaats[] {
-  return vloeren.flatMap((vloer) => {
+export function* maakDweilplekken(stelsel: Stelsel, vloeren: readonly Vloer[], hindernissen: readonly Hindernis[]): Werk<Plaats[]> {
+  const plekken: Plaats[] = [];
+  for (const vloer of vloeren) {
     const raster = RASTER[vloer.soort];
-    if (!raster) return [];
+    if (!raster) continue;
     const [dwars, langs] = raster;
     const hoeken = vloer.vlak.map((punt) => stelsel.naarLokaal(punt));
     const grens = (as: 0 | 1) => [Math.min(...hoeken.map((hoek) => hoek[as])), Math.max(...hoeken.map((hoek) => hoek[as]))] as const;
     const [[v0, v1], [u0, u1]] = [grens(0), grens(1)];
-    const plekken: Plaats[] = [];
     for (let u = u0 + langs / 2, rij = 0; u < u1; u += langs, rij++) {
       const aantal = Math.max(1, Math.floor((v1 - v0) / dwars));
       for (let i = 0; i < aantal; i++) {
@@ -37,7 +38,8 @@ export function maakDweilplekken(stelsel: Stelsel, vloeren: readonly Vloer[], hi
         const y = vloer.hoogte(x, z);
         if (isVrij([x, z], y, vloer, hindernissen)) plekken.push({ x, y, z });
       }
+      yield;
     }
-    return plekken;
-  });
+  }
+  return plekken;
 }

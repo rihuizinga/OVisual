@@ -9,7 +9,7 @@ import { legGeleidelijn } from '../onderdelen/geleiding';
 import { gewelfhoogte } from './gewelf';
 import { DOORGANGEN, POORTEN, POORTVLOEREN } from './doorgangen';
 import { HAL_Y, NOORD_U, TUSSEN_Y } from './plan';
-import { balustrade } from './schil';
+import { balustrade } from '../onderdelen/hek';
 
 /** Rij poortjes met klapdeurtjes, plus één brede doorgang, en glas eromheen. */
 function poortjes(plaats: Bouwplaats, deurwerk: Deurwerk) {

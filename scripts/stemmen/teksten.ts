@@ -1,6 +1,7 @@
 import { createServer } from 'vite';
-import { EERSTE_SET, OM_EN_OM, STEMMEN, type Bank } from '../../src/lib/3d/geluid/stem/bezetting.ts';
+import { EERSTE_SET, OM_EN_OM, ROEP, ROEPGESPREK, STEMMEN, type Bank } from '../../src/lib/3d/geluid/stem/bezetting.ts';
 import { losseZin } from '../../src/lib/3d/geluid/stem/pak.ts';
+import { OPNAMES } from '../../src/lib/3d/geluid/omroep/zinsdelen.ts';
 import type { Gezicht } from '../../src/lib/3d/wereld/typen.ts';
 
 export interface Tekst {
@@ -11,6 +12,8 @@ export interface Tekst {
 /** Een zin met de stem die hem zegt. */
 export interface Regel extends Tekst {
   bank: Bank;
+  /** Wat de stem leest, als dat anders is dan hoe de zin heet. */
+  zeg?: string;
 }
 
 /** Alleen wat hier nodig is van de types in `src/lib/gesprek`. */
@@ -67,6 +70,8 @@ export async function laadTeksten(): Promise<Teksten> {
       zinnen.NIETS_ANDERS as string,
     ];
     return new Map([
+      ['omroep', OPNAMES.map(({ naam, zeg }) => ({ ...neutraal(naam), bank: 'laag' as const, zeg }))] as const,
+      [ROEPGESPREK, [{ tekst: ROEP, gezicht: 'boos' as const, bank: 'laag' as const }]] as const,
       ...(await bron.laadGesprekken()).flatMap((deel) => {
         const stem = EERSTE_SET[deel.id];
         return stem ? [[deel.id, uitGesprek(deel).map(inStem(STEMMEN[stem].bank))] as const] : [];

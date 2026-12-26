@@ -165,6 +165,8 @@ export function maakReizigers(opzet: Opzet) {
     /** Wie er nu zijn; geef dit door aan anderen die mensen laten lopen. */
     omstanders: (): Omstander[] => aanwezig().map(alsLijf),
     mensen: (): readonly Reiziger[] => aanwezig(),
+    /** Bij wie er in dit beeld een voet neerkwam, voor hun voetstappen. */
+    stappers: (): readonly Reiziger[] => beeld.stappers,
     /** Wie er in of vlak bij een trein is, voor de deuren. */
     bijTreinen: () => perron?.bijTreinen() ?? [],
     /** Hoeveel er zijn, en hoeveel we er rond deze tijd verwachten. */

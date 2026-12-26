@@ -61,6 +61,7 @@ export function maakRonde({ wereld, leven, beeld, zicht, speler, zwart }: Opzet)
     zwart.ververs(sec, er);
     loop(kiesBeurten(er, sec, ik));
     zwart.kijkOm(sec, er);
+    beeld.stappers.length = 0;
     for (const r of er) {
       // Wie in een rijdende trein zit, is al verschoven.
       if (r.rit?.mee) {

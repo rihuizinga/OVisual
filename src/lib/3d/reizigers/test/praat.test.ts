@@ -28,7 +28,10 @@ afterEach(() => {
 });
 
 const speel = (sec: number, ik: Stand) => {
-  for (let t = 0; t < sec; t += 0.1) reizigers.ververs(0.1, ik);
+  for (let t = 0; t < sec; t += 0.1) {
+    delft.navigatie.werk(1000);
+    reizigers.ververs(0.1, ik);
+  }
 };
 const zoek = (past: (r: Reiziger) => boolean) =>
   reizigers.mensen().find((r) => r.fase === 'is er' && r.nog > 12 && !r.haast && r.uiterlijk.lijf.leeftijd !== 'kind'
@@ -46,8 +49,14 @@ async function spreekAan(r: Reiziger, ik: Stand) {
 /** Zoekt iemand die wil praten; niet iedereen heeft daar zin in. */
 async function gesprekMet(past: (r: Reiziger) => boolean): Promise<[Reiziger, Stand]> {
   const geprobeerd = new Set<Reiziger>();
+  const nieuw = () => zoek((een) => past(een) && !geprobeerd.has(een));
   for (;;) {
-    const r = zoek((een) => past(een) && !geprobeerd.has(een));
+    // Loopt iedereen net, wacht dan tot er iemand staat. Gevonden wegen komen als belofte binnen.
+    for (let i = 0; i < 1200 && !nieuw(); i++) {
+      speel(0.1, delft.speler.stand());
+      await Promise.resolve().then(() => {}).then(() => {});
+    }
+    const r = nieuw();
     geprobeerd.add(r);
     const ik = voor(r);
     speel(0.2, ik);
@@ -66,10 +75,13 @@ test('wie je aanspreekt, blijft staan, kijkt je aan en geeft echt antwoord', asy
   const naarMij = Math.atan2(ik.x - r.houding.x, r.houding.z - ik.z);
   expect(Math.abs(kortsteDraai(naarMij - r.houding.hoek))).toBeLessThan(0.3);
   const eerste = gesprek!;
+  const gehoord = vi.fn();
+  reizigers.praat!.bijZeg(gehoord);
   expect(eerste.keuzes.length).toBeGreaterThan(1);
   reizigers.praat!.antwoord(0);
   expect(gesprek).toMatchObject({ jij: eerste.keuzes[0] });
   expect(gesprek!.bellen).not.toEqual(eerste.bellen);
+  expect(gehoord).toHaveBeenCalledExactlyOnceWith(r, gesprek!.bellen.join(' '), true);
   speel(60, ik);
   expect(Math.hypot(r.loper.plek.x - plek.x, r.loper.plek.z - plek.z)).toBeLessThan(0.5);
   expect(r.gebaar).toBe('luisteren');
@@ -134,8 +146,11 @@ test('ren je tegen iemand op, dan zegt die er iets van', async () => {
   const ver = voor(r, 1.6);
   speel(0.2, ver);
   await vi.dynamicImportSettled();
+  const gehoord = vi.fn();
+  reizigers.praat!.bijZeg(gehoord);
   for (let weg = 1.5; weg > 0.4; weg -= 0.3) reizigers.ververs(0.1, voor(r, weg));
   expect(wolk).toMatchObject({ voorJou: true });
+  expect(gehoord).toHaveBeenCalledExactlyOnceWith(r, wolk!.tekst, true);
   reizigers.ververs(0.1, voor(r, 0.6));
   expect(r.houding.gezicht).toBe('verbaasd');
 });

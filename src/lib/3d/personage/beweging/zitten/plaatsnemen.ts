@@ -95,9 +95,9 @@ function volgPasjes(q: Zitplaats, sec: number) {
 
 /** Houdt bij waar het lijf is. Geeft terug of iemand kan zakken: eerst voor de stoel staan. `zitdeel` is hoe ver iemand al zit. */
 export function volgPlaats(
-  q: Zitplaats, h: Stand & { snelheid: number }, zit: boolean, sec: number, zitdeel: number, schaal: number, meteen: boolean,
+  q: Zitplaats, h: Stand & { snelheid: number }, zit: boolean, sec: number, zitdeel: number, schaal: number, meteen: boolean, voeten = VOOR,
 ): boolean {
-  const voor = VOOR * schaal;
+  const voor = voeten * schaal;
   if (meteen) Object.assign(q, maakPlaats(), { zat: zit });
   else if (zit !== q.zat) wissel(q, h, zit, h.hoek, voor, zitdeel);
   q.zat = zit;
@@ -164,18 +164,18 @@ export function zetPasjes(p: Pose, q: Zitplaats, hoek: number, schaal: number) {
 }
 
 /** Voeten die al goed staan, blijven bij het zitten waar ze zijn; bungelende benen gaan gewoon mee. */
-export function houdVoeten(zit: Pose, staan: Pose) {
+export function houdVoeten(zit: Pose, staan: Pose, voor: number) {
   for (const voet of [POSE.voetL, POSE.voetR]) {
     zit[voet + VOET.x] = staan[voet + VOET.x]!;
     zit[voet + VOET.draai] = staan[voet + VOET.draai]!;
-    zit[voet + VOET.z] = staan[voet + VOET.z]! - VOOR;
+    zit[voet + VOET.z] = staan[voet + VOET.z]! - voor;
   }
 }
 
 /** Het lijf gaat naar achteren en de voeten dus naar voren; wie klein is, laat ze daarna pas los van de vloer. */
-export function schuifVoeten(uit: Pose, zit: Pose, naarVoren: number, omlaag: number) {
+export function schuifVoeten(uit: Pose, zit: Pose, naarVoren: number, omlaag: number, voor: number) {
   for (const voet of [POSE.voetL, POSE.voetR]) {
-    uit[voet + VOET.z]! -= VOOR * naarVoren;
+    uit[voet + VOET.z]! -= voor * naarVoren;
     for (const k of [VOET.y, VOET.kantel, VOET.teen]) uit[voet + k] = meng(uit[voet + k]!, zit[voet + k]!, omlaag);
   }
 }

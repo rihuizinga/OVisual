@@ -33,11 +33,13 @@ export function maakPoortkeuring(delft: Delft, meld: (sec: number, wat: string, 
   const [checks, lopers] = [new Map<string, 'in' | 'uit'>(), maakNummers()];
   const gangen = { in: 0, uit: 0 };
   const zwart: Zwartgezien[] = [];
-  const { gaDoor, luister } = delft.station.poorten;
+  // Delft heeft altijd poortjes.
+  const poorten = delft.station.poorten!;
+  const { gaDoor, luister } = poorten;
   // Wat het poortje zelf zegt: ingecheckt of uitgecheckt.
   let laatst: 'in' | 'uit' = 'in';
   luister((wat) => void (laatst = wat === 'uit' ? 'uit' : 'in'));
-  delft.station.poorten.gaDoor = (poort, wie, ik) => {
+  poorten.gaDoor = (poort, wie, ik) => {
     gaDoor(poort, wie, ik);
     checks.set(`${poort.id} ${lopers.nummer(wie)}`, laatst);
   };

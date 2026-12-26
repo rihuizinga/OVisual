@@ -70,8 +70,10 @@ function scannen(staat: Winkelstaat, kassa: Kassa, wie: string): Schermbeeld {
 }
 
 export function schermbeeld(staat: Winkelstaat, kassa: Kassa, wie: string): Schermbeeld {
-  const { fase, regels, bedrag, bon, wijze, wie: van } = kassa.stand();
-  if (van !== null && van !== wie && fase !== 'bon') {
+  const { fase: nu, regels, bedrag, bon, wijze, wie: van } = kassa.stand();
+  // Het bonnetje van een ander staat er nog even; daarna kun jij meteen beginnen.
+  const fase = van === wie ? nu : 'welkom';
+  if (!kassa.vrij(wie)) {
     return { ...LEEG, titel: 'Even wachten', uitleg: 'Iemand anders is aan het afrekenen' };
   }
   switch (fase) {

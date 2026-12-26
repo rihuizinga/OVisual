@@ -49,7 +49,7 @@ const LOS: Record<Los, Omit<Geluidskaartje, 'groep' | 'aard'>> = {
   voetstap: { uitleg: 'Je eigen voetstappen', bij: 'je loopt', bereik: null, klanken: ALLE_STAPKLANKEN },
   babbel: {
     uitleg: 'Vriendelijke klanken bij een spreekwolkje', bij: 'iemand zegt iets', bereik: { dichtbij: 1.8, ver: 14 },
-    klanken: ['babbel0', 'babbel1', 'babbel2', 'babbel3', 'babbel4'],
+    klanken: ['babbel0', 'babbel1', 'babbel2', 'babbel3', 'babbel4', 'schrik0', 'schrik1'],
   },
   stationsgong: { uitleg: 'Gong van twee tonen', bij: 'er komt een omroep op het station', bereik: null, klanken: ['stationsgong'] },
   treingong: { uitleg: 'Gong van drie tonen', bij: 'er komt een omroep in de trein', bereik: null, klanken: ['treingong'] },

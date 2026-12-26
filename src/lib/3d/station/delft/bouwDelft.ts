@@ -38,6 +38,7 @@ import { bouwSchil, VIDEHEKKEN } from './schil';
 import { bouwSpoorwerk } from './spoorwerk';
 import { bouwFietsplaats, HELLINGGAT } from './stalling';
 import { bouwTunnelwerk } from './tunnelwerk';
+import { zetRoltrappalen } from './versiering/roltrappalen';
 import { versierWinter } from './versiering/winter';
 import { bouwVoorplein } from './voorplein';
 import { bouwWinkels, PANDEN, vloergaten } from './winkels';
@@ -51,6 +52,8 @@ function* bouwVerbindingen(plaats: Bouwplaats): Werk<Map<string, Punt[][]>> {
   const meld = (id: string, vlak: Punt[]) => dicht.set(id, [...(dicht.get(id) ?? []), vlak]);
   plaats.laag = 'onder';
   const banden = [...boven, ...onder];
+  zetRoltrappalen(plaats);
+  plaats.laag = 'onder';
   bouwRoltrappen(plaats, banden).forEach((vlak, i) => meld(banden[i]!.vloerOnder, vlak));
   for (const trap of maakTrappen()) {
     yield;
@@ -104,8 +107,8 @@ function* legPerrons(
   }
 }
 
-/** Met de rug tegen het glas van het stadskantoor: uit de loop, en je hoort hem door de hele hal. */
-const PIANO = { v: 7.8, y: 0, u: -39.34, graden: 0 };
+/** Vrij in de hal, naast de looproutes. Wie speelt kijkt naar AH to go en Starbucks, en je hoort hem door de hele hal. */
+const PIANO = { v: 1.2, y: 0, u: -36, graden: 300 };
 
 interface Bouwstof {
   plattegrond: Plattegrond;

@@ -31,8 +31,11 @@ export const ALTIJD_AAN_DE_BEURT: Beurt = {
 
 const ver = (a: Plaats, b: Plaats) => Math.hypot(a.x - b.x, a.z - b.z);
 
-/** Geeft de speler een plek in de rij voor de toonbank, net als iedere andere klant. */
-export function maakBeurt({ kassa, rij }: Pick<Winkelplekken, 'kassa' | 'rij'>, staat: Winkelstaat, wie: string) {
+/**
+ * Geeft de speler een plek in de rij, net als iedere andere klant. Aan de toonbank sluit je `vanzelf` aan door erbij te gaan staan. Bij
+ * de zelfscan loop je langs de rij naar de schappen: daar hoor je er pas bij als je dat kiest, en niet meer zonder iets om te betalen.
+ */
+export function maakBeurt({ kassa, rij }: Pick<Winkelplekken, 'kassa' | 'rij'>, staat: Winkelstaat, wie: string, vanzelf = true) {
   /** Klaar of te lang gewacht: eerst een stukje weglopen, of weer iets bestellen. */
   let [voorbij, stil] = [false, 0];
   let hier: Plaats | null = null;
@@ -54,12 +57,12 @@ export function maakBeurt({ kassa, rij }: Pick<Winkelplekken, 'kassa' | 'rij'>, 
     volg(ik: Plaats, sec: number) {
       hier = ik;
       const aanKassa = Math.min(...kassa.map((plek) => ver(plek, ik)));
-      staat.versperd = aanKassa < AAN_KASSA_M;
+      staat.versperd = kassa.length === 1 && aanKassa < AAN_KASSA_M;
       const achteraan = rij[Math.max(0, staat.rij.lengte() - 1)];
       const inRij = staat.rij.plek(wie);
       const eigen = inRij === null ? achteraan : rij[inRij];
       const afstand = Math.min(aanKassa, eigen && staat.rij.lengte() > 0 ? ver(eigen, ik) : Infinity);
-      if (afstand > ERUIT_M) {
+      if (afstand > ERUIT_M || (!vanzelf && staat.dingen(wie).length === 0)) {
         voorbij = false;
         return uit();
       }
@@ -67,7 +70,7 @@ export function maakBeurt({ kassa, rij }: Pick<Winkelplekken, 'kassa' | 'rij'>, 
         voorbij = true;
         return uit();
       }
-      if (inRij === null && !voorbij && afstand < ERBIJ_M) staat.rij.sluitAan(wie);
+      if (vanzelf && inRij === null && !voorbij && afstand < ERBIJ_M) staat.rij.sluitAan(wie);
       stil = inRij === 0 && aanKassa > KAART_M && staat.kassas.some((een) => een.vrij(wie)) ? stil + sec : 0;
       if (stil <= TREUZEL_SEC) return;
       voorbij = true;

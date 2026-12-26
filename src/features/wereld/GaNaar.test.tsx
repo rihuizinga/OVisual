@@ -7,7 +7,7 @@ afterEach(cleanup);
 test('onderweg zie je waarheen, en met dezelfde knop stop je; het toetsenbord blijft op zijn plek', () => {
   const onStop = vi.fn();
   const toon = (doel: string | null) => (
-    <GaNaar groepen={[]} metLift={false} onKies={vi.fn()} doel={doel} toonDoel onStop={onStop} onVliegen={vi.fn()} />
+    <GaNaar groepen={() => []} metLift={false} onKies={vi.fn()} doel={doel} toonDoel onStop={onStop} onVliegen={vi.fn()} />
   );
   const { rerender } = render(toon(null));
   const knop = screen.getByRole('button', { name: 'Loop naar' });
@@ -23,7 +23,7 @@ test('onderweg zie je waarheen, en met dezelfde knop stop je; het toetsenbord bl
 
 test('onderaan de lijst ga je naar een heel andere plaats', () => {
   const onVliegen = vi.fn();
-  render(<GaNaar groepen={[]} metLift={false} onKies={vi.fn()} doel={null} toonDoel onStop={vi.fn()} onVliegen={onVliegen} />);
+  render(<GaNaar groepen={() => []} metLift={false} onKies={vi.fn()} doel={null} toonDoel onStop={vi.fn()} onVliegen={onVliegen} />);
   fireEvent.click(screen.getByText('Vlieg naar een andere plaats'));
   expect(onVliegen).toHaveBeenCalledOnce();
 });

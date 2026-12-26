@@ -81,7 +81,7 @@ test('in een winkel komt de camera niet in een schap of kast', { timeout: 60_000
   const [mis, zonder] = [[] as string[], [] as string[]];
   // Wat je kunt doen is er pas als je in de winkel staat.
   const plekken = delft.winkels.winkels.flatMap(({ plekken: van }) => {
-    delft.zetNeer({ ...van()!.binnen, hoek: 0 });
+    delft.zetNeer({ ...van!.binnen, hoek: 0 });
     delft.wacht(1);
     return delft.winkels.bedienbaar().flatMap(({ id, sta }) => (sta ? [{ ...sta(), id }] : []));
   });

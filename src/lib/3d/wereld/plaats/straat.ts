@@ -82,10 +82,19 @@ function telVragen({ vraagRoute }: RustigeNavigatie) {
   return { zoekWeg, vragen: () => bezig };
 }
 
-/** Alles waar je op straat omheen loopt, in één keer: elke verandering laat het zoeken van een weg opnieuw beginnen. */
-function zetNeer(navigatie: RustigeNavigatie, spullen: readonly Hindernis[], ik: Plaats) {
-  const hindernissen = spullen.filter(({ vlak }) => vlak.every(([x, z]) => Math.hypot(x - ik.x, z - ik.z) > NIET_OP_JOU_M));
-  navigatie.voegToe({ vloeren: [], hindernissen });
+/** Zoveel bomen en bankjes gaan er tegelijk bij; het zijn er duizenden. */
+const TEGELIJK = 40;
+
+/** Zet een beeld lang dingen neer waar je op straat omheen loopt, en geeft terug wat er nog moet. */
+function zetNeer(navigatie: RustigeNavigatie, spullen: readonly Hindernis[], ik: Plaats): readonly Hindernis[] | null {
+  const tot = performance.now() + WERK_MS;
+  let klaar = 0;
+  while (klaar < spullen.length && performance.now() < tot) {
+    const nu = spullen.slice(klaar, (klaar += TEGELIJK));
+    const hindernissen = nu.filter(({ vlak }) => vlak.every(([x, z]) => Math.hypot(x - ik.x, z - ik.z) > NIET_OP_JOU_M));
+    navigatie.voegToe({ vloeren: [], hindernissen });
+  }
+  return klaar < spullen.length ? spullen.slice(klaar) : null;
 }
 
 /** Waar de kaart iets weet. Losse grote vlakken steken ver uit; huizen niet, dus die geven de rand aan. */
@@ -155,7 +164,7 @@ export function maakStraat(opzet: Opzet) {
     dicht: (x: number, y: number, z: number) => panden.dicht(x, y, z),
     /** Liggen de echte straten er al? Tot die tijd zijn er alleen smalle paden. */
     ligt: () => ligt,
-    landing: (plek: Plaats) => dichtstbij(landingsplekken, plek) ?? stad?.landing(plek) ?? null,
+    landing: (plek: Plaats) => dichtstbij(landingsplekken, plek, (waar) => stad?.zitVast(waar) ?? true) ?? stad?.landing(plek) ?? null,
     /** Staat deze plek op de kaart, en ben je aan de rand ervan? Daarna houdt de straat op. */
     kent: (plek: Plaats) => (ligt && stad?.kent(plek)) || false,
     bijRand: (plek: Plaats) => stad?.bijRand(plek) ?? false,
@@ -176,9 +185,9 @@ export function maakStraat(opzet: Opzet) {
     ververs(wie: Wie) {
       if (vragen() === 0) stap?.(wie);
       if (vragen() === 0 && ligt && spullen) {
-        zetNeer(navigatie, spullen, wie.stand());
+        spullen = zetNeer(navigatie, spullen, wie.stand());
         // Landen doe je niet in een boom of op een bankje.
-        [spullen, stap] = [null, zoekLanding()];
+        if (!spullen) stap = zoekLanding();
       }
       if (vragen() === 0 && ligt) stad?.ververs(wie, WERK_MS);
       navigatie.werk(vragen() > 0 ? VRAAG_MS : WERK_MS);

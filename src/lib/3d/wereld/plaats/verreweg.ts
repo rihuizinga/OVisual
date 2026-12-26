@@ -8,6 +8,7 @@ const ETAPPE_M = 70;
 const POGINGEN = 8;
 /** Loopt een stuk veel verder om dan dit, dan klopt de grove kaart hier niet. */
 const [OM_FACTOR, OM_M] = [2.2, 40];
+const KIJK_Y = 0.3;
 
 /** Een stuk weg, en hoe je aan het volgende komt. Null als je er dan bent. */
 export interface Tocht {
@@ -36,7 +37,8 @@ const punt = ({ x, z }: Plaats): Punt => [x, z];
 /** Zoekt een weg die verder gaat dan de straat die er ligt: eerst grof over de hele stad, dan stuk voor stuk precies. */
 export function maakVerreWeg({ zoekWeg, overzicht, vloerBij, begin, thuis, ligt, bereikbaar }: Opzet) {
   const opStraat = ([x, z]: Punt): Plaats | null => {
-    const vloer = vloerBij({ x, y: 0, z });
+    // Iets hoger kijken, want een bolle brug ligt in het midden een halve meter boven de straat.
+    const vloer = vloerBij({ x, y: KIJK_Y, z });
     return vloer?.soort === 'straat' ? { x, y: vloer.hoogte(x, z), z } : null;
   };
 

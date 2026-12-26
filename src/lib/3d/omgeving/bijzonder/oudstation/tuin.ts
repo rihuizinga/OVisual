@@ -2,9 +2,11 @@ import type { Coordinaat } from '@/services/ov/types';
 import { oppervlak } from '@/lib/wegen/grenzen';
 import type { Punt } from '../../../spoor/spoorpad';
 import { ligtIn, maakProjectie } from '../../../spoor/wereld';
-import type { Hindernis } from '../../../wereld/typen';
+import type { Hindernis, Zitplek } from '../../../wereld/typen';
+import { naasteRand } from '../../spullen/naasteRand';
 import type { Gronddeel } from '../../straat/typen';
 import type { Beplanting } from '../stationsplein/planten';
+import { ligtOp } from '../../straat/kaart/zoekGrond';
 import { AANBOUW, DWARS, HOEK, LANGS, LUIFEL, TREDEN } from './maten';
 
 /** Alle plekken hieronder in meters vanaf de noordwesthoek van het oude station, naar het oosten en het zuiden. */
@@ -19,17 +21,24 @@ export const PERGOLA = { punten: [[-26.6, 24.1], [-24.2, 46.9], [-14.2, 84.5]], 
 /** Van meters langs en voor het gebouw naar de kaart. */
 export const langsGebouw = ([hx, hz]: Punt, u: number, v: number): Punt =>
   [hx + u * LANGS[0] + v * DWARS[0], hz + u * LANGS[1] + v * DWARS[1]];
-/** Parasols op het terras achter het gebouw; plek van de tafels op de luchtfoto. */
-export const PARASOLS: readonly Punt[] = [31.5, 35.7, 39.9, 44.1].map((u) => langsGebouw([0, 0], u, -8));
+/** Parasols op het terras achter het gebouw, strak naast elkaar tegen de luifel; de plek komt van de luchtfoto. */
+export const PARASOLS: readonly Punt[] = [31.5, 35.7, 39.9, 44.1].map((u) => langsGebouw([0, 0], u, -7.7));
 /** Tafels naast een parasol: half zo ver langs het gebouw. */
 export const TAFEL_M = 1.15;
 
+/**
+ * Zo ver ligt de tuin boven de straat. In het echt is dat 1,1 meter aan de voorkant (AHN), maar hij blijft 0 tot de loopvloer
+ * hem volgt; anders zakken voeten door het pad.
+ */
+export const TUIN_HOOG_M: number = 0;
 /** Hoogten boven het pad. De rand is gemeten (AHN), koepel en grond zijn geschat. */
-export const TUINHOOGTE = { rand: 0.42, grond: 0.34, koepel: 0.8 } as const;
-/** Hoge oker siergrassen met bruin, groen en een beetje rood ertussen. */
+export const TUINHOOGTE = { rand: 0.42, grond: 0.34, koepel: 0.55 } as const;
+/** Bovenkant van het hout op een zitrand. */
+export const ZITHOOGTE_M = TUINHOOGTE.rand + 0.08;
+/** Roestbruine en strokleurige siergrassen met een enkele groene pol ertussen, het dichtst langs de randen. */
 export const TUINPLANTEN: Beplanting = {
-  perM2: 3, hoger: 1.35, breder: 1.25,
-  winter: ['#9c8656', '#a8956a', '#8d7345', '#7d6a48', '#6e5a3c', '#5a4a34', '#66683f', '#4d5a30', '#6b4636'],
+  perM2: 4, hoger: 1.35, breder: 1.25, rand: 1.6,
+  winter: ['#a8956a', '#9c8656', '#8d7345', '#70492f', '#5f3d29', '#6e5a3c', '#7d6a48', '#80603f', '#4d5a30'],
 };
 
 export interface Tuin {
@@ -38,6 +47,9 @@ export interface Tuin {
   /** Plantvakken met gaten voor de lichtkoepels. */
   bedden: Punt[][][];
   koepels: Punt[][][];
+  /** Grindpaden, en het natuursteen langs het gebouw. */
+  grind: Gronddeel[];
+  natuursteen: Gronddeel[];
   inTuin: (plek: Punt) => boolean;
 }
 
@@ -52,9 +64,12 @@ export function kiesTuin(delen: readonly Gronddeel[], kaartmidden: Coordinaat): 
     const maat = Math.abs(oppervlak(rand));
     const midden = rand.reduce(([a, b], [x, z]): Punt => [a + x / rand.length, b + z / rand.length], [0, 0]);
     return maat > min && maat < max && inTuin(midden);
-  }).map(({ ringen }) => ringen);
-  const bedden = van('beplanting', [20, 1000]);
-  return bedden.length ? { hoek, bedden, koepels: van('asfalt', [2, 5]), inTuin } : null;
+  });
+  const vormen = (gekozen: readonly Gronddeel[]) => gekozen.map(({ ringen }) => ringen);
+  const bedden = vormen(van('beplanting', [20, 1000]));
+  if (!bedden.length) return null;
+  const [grind, natuursteen] = [van('grind', [20, 2000]), van('natuursteen', [20, 1000])];
+  return { hoek, bedden, koepels: vormen(van('asfalt', [2, 5])), grind, natuursteen, inTuin };
 }
 
 export interface Spant { buiten: Punt; binnen: Punt }
@@ -79,22 +94,43 @@ export function spanten([hx, hz]: Punt): Spant[] {
 export const tafels = ([hx, hz]: Punt, [x, z]: Punt): Punt[] =>
   [-TAFEL_M, TAFEL_M].map((ver) => [hx + x + LANGS[0] * ver, hz + z + LANGS[1] * ver]);
 
+/** Twee plaatsen op elke houten zitrand, met je rug naar de planten. */
+export function tuinzitjes({ hoek: [hx, hz], bedden }: Tuin): Zitplek[] {
+  return ZITRANDEN.flatMap(([x, z], nummer) => {
+    const midden: Punt = [hx + x, hz + z];
+    return [-0.5, 0.5].flatMap((opzij): Zitplek[] => {
+      const bij = (plek: Punt) => bedden.flatMap((bed) => naasteRand(plek, bed[0]!, 1.6) ?? []).sort((a, b) => a.afstand - b.afstand)[0];
+      const eerst = bij(midden);
+      const rand = eerst && bij([eerst.plek[0] + eerst.langs[0] * opzij, eerst.plek[1] + eerst.langs[1] * opzij]);
+      if (!rand) return [];
+      const { langs: [lx, lz], plek: [px, pz] } = rand;
+      // Van het plantvak af kijken.
+      const kant = bedden.some((bed) => ligtOp([px - lz * 0.1, pz + lx * 0.1], bed)) ? -1 : 1;
+      const [nx, nz] = [-lz * kant, lx * kant];
+      return [{
+        id: `tuin-${nummer}-${opzij < 0 ? 'a' : 'b'}`, x: px - nx * 0.05, y: TUIN_HOOG_M + ZITHOOGTE_M, z: pz - nz * 0.05,
+        hoek: Math.atan2(nx, -nz), zitvlak: { hoog: ZITHOOGTE_M },
+      }];
+    });
+  });
+}
+
 const blok = ([x, z]: Punt, half: number, tot: number): Hindernis => ({
   vlak: [[x - half, z - half], [x + half, z - half], [x + half, z + half], [x - half, z + half]], van: 0, tot,
 });
 
 /** Waar je omheen loopt: plantvakken, pergolapalen, terras, luifel en de treden bij de ingang. */
-export function tuinhindernissen({ hoek, bedden }: Tuin): Hindernis[] {
+export function tuinhindernissen({ hoek, bedden }: Tuin, tuinhoog = TUIN_HOOG_M): Hindernis[] {
   const [u1, u2] = TREDEN.u;
   const luifelpalen = [LUIFEL.u[0] + 0.1, (LUIFEL.u[0] + LUIFEL.u[1]) / 2, LUIFEL.u[1] - 0.1];
   const dakpalen: number[] = [];
   for (let u = AANBOUW.dakU[0] + 1; u < AANBOUW.dakU[1]; u += AANBOUW.paal) dakpalen.push(u);
   const treden = ([[u1, 0], [u2, 0], [u2, 1], [u1, 1]] as const).map(([u, kant]) => langsGebouw(hoek, u, TREDEN.v[kant]));
   return [
-    ...bedden.map(([vlak]) => ({ vlak: vlak!, van: 0, tot: TUINHOOGTE.rand })),
-    ...spanten(hoek).flatMap(({ buiten, binnen }) => [blok(buiten, 0.1, PERGOLA.hoog), blok(binnen, 0.1, PERGOLA.hoog)]),
-    ...PARASOLS.flatMap((plek) => tafels(hoek, plek).map((tafel) => blok(tafel, 0.45, 0.75))),
-    ...PARASOLS.map(([x, z]) => blok([hoek[0] + x, hoek[1] + z], 0.08, 2.6)),
+    ...bedden.map(([vlak]) => ({ vlak: vlak!, van: 0, tot: tuinhoog + TUINHOOGTE.rand })),
+    ...spanten(hoek).flatMap(({ buiten, binnen }) => [buiten, binnen].map((voet) => blok(voet, 0.1, tuinhoog + PERGOLA.hoog))),
+    ...PARASOLS.flatMap((plek) => tafels(hoek, plek).map((tafel) => blok(tafel, 0.45, tuinhoog + 0.75))),
+    ...PARASOLS.map(([x, z]) => blok([hoek[0] + x, hoek[1] + z], 0.08, tuinhoog + 2.6)),
     ...luifelpalen.map((u) => blok(langsGebouw(hoek, u, LUIFEL.v[1] - 0.29), 0.08, LUIFEL.hoog[1])),
     ...dakpalen.map((u) => blok(langsGebouw(hoek, u + 0.07, AANBOUW.dakV + 0.47), 0.09, AANBOUW.dak[0])),
     { vlak: treden, van: 0, tot: TREDEN.hoog },

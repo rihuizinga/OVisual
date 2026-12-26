@@ -110,6 +110,8 @@ export const ZITHOOGTE_M = 0.46;
 /** Zitplaats, bank of stoel. `y` is waar je voeten staan, niet de zitting. */
 export interface Zitplek extends Stand {
   id: string;
+  /** Zonder leuning, zoals een trede of een brede rand: hoe hoog de zitting boven je voeten ligt. `y` is de zitting zelf. */
+  zitvlak?: { hoog: number };
 }
 
 /** Wat je met een ding kunt doen, in gewone taal: "Kraan aan", "Deur op slot". */

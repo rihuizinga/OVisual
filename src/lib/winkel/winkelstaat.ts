@@ -279,6 +279,8 @@ export class Winkelstaat {
     const gekocht = mijn.dingen.filter(({ id }) => dingen.includes(id));
     mijn.dingen = mijn.dingen.filter((ding) => !gekocht.includes(ding));
     mijn.bon = bon;
+    // Het lege mandje blijft bij de kassa.
+    mijn.mandje &&= mijn.dingen.length > 0;
     gekocht.filter(({ vak }) => vak === BALIE).forEach((ding) => this.bereiding.bestel(wie, ding.product, BALIE));
     this.klink('betaald', bron);
     this.opzet.bijGekocht?.(wie, bon, gekocht.filter(({ vak }) => vak !== BALIE).map((ding) => ding.product));

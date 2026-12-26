@@ -1,3 +1,4 @@
+import { maakDraagboek, type Draagboek } from '@/lib/winkel/draagsel';
 import type { Dienst, Klank } from '@/lib/winkel/winkelstaat';
 import type { Opeten } from '@/lib/winkel/opeten';
 import type { Tas } from '@/lib/winkel/tas';
@@ -81,12 +82,15 @@ function maakUitlater({ staat, plekken: { poort } }: ReturnType<typeof plaatsWin
 }
 
 /** De winkel zelf, op zijn plek in het station. */
-function* zetWinkelNeer(winkelpand: Stationswinkel, opzet: Zaakopzet, vanPersoneel: (actie: Dienst) => void) {
+function* zetWinkelNeer(winkelpand: Stationswinkel, opzet: Zaakopzet, draagboek: Draagboek, vanPersoneel: (actie: Dienst) => void) {
   const { id, naam, soort, tint, pand: { plek, ...maat } } = winkelpand;
   const { toeval, tas, afval, opeten, bijMelding, bijKlank } = opzet;
   const gebouwd = yield* bouwWinkelRustig({
     ...maat, soort: soort!, naam, tint, toeval, tasruimte: tas.ruimte,
-    bijGekocht: (wie, producten) => wie === IK && tas.stop(...producten),
+    bijGekocht(wie, producten, bon) {
+      draagboek.koop(wie, producten, bon);
+      if (wie === IK) tas.stop(...producten);
+    },
     bijDienst: (actie, wie) => wie === IK && vanPersoneel(actie),
     ...(bijMelding && { bijMelding }),
     ...(bijKlank && { bijKlank: (klank, bron) => bijKlank(klank, plekVan(bron)) }),
@@ -100,14 +104,17 @@ function* zetWinkelNeer(winkelpand: Stationswinkel, opzet: Zaakopzet, vanPersone
   return winkel;
 }
 
+const maakIsBinnen = ({ breed, diep }: Stationswinkel['pand']) => ({ x, y, z }: Plaats) =>
+  Math.abs(y) < 2 && Math.abs(x) < breed / 2 + 0.3 && z < DREMPEL_M && z > -diep - 0.3;
+
 /** Eén echte winkel in een station: open en dicht op zijn eigen tijden, met mensen erin zolang jij in de buurt bent. */
 export function* maakZaak(winkel: Stationswinkel, opzet: Zaakopzet) {
   const { id, naam, open, pand } = winkel;
   const { naarBinnen } = maakPlaatser(pand.plek);
   const bijKlank: Winkelnieuws['bijKlank'] = (klank, plek) => begonnen && opzet.bijKlank?.(klank, plek);
-  const binnen = yield* zetWinkelNeer(winkel, { ...opzet, bijKlank }, zeg);
-  const { klanten, personeel } = bezetting(winkel, opzet.drukte);
-  const mensen = maakWinkelmensen({ ...opzet, ruimte: binnen.ruimte, klanten, personeel, naam: id, open });
+  const draagboek: Draagboek = maakDraagboek(() => binnen.staat);
+  const binnen: ReturnType<typeof plaatsWinkel> = yield* zetWinkelNeer(winkel, { ...opzet, bijKlank }, draagboek, zeg);
+  const mensen = maakWinkelmensen({ ...opzet, ...bezetting(winkel, opzet.drukte), ruimte: binnen.ruimte, naam: id, open });
   const laatUit = maakUitlater(binnen, opzet.bijMelding);
   /** Wat er gebeurt voordat je er was, hoor je niet. */
   let [begonnen, klantBinnen] = [false, false];
@@ -123,8 +130,7 @@ export function* maakZaak(winkel: Stationswinkel, opzet: Zaakopzet) {
   winkel.nogBinnen = () => jijBinnen || klantBinnen;
   /** Zolang er nog iemand binnen is, kan die er ook na sluitingstijd uit. */
   const toegang = () => open() || jijBinnen || klantBinnen;
-  const isBinnen = ({ x, y, z }: Plaats) =>
-    Math.abs(y) < 2 && Math.abs(x) < pand.breed / 2 + 0.3 && z < DREMPEL_M && z > -pand.diep - 0.3;
+  const isBinnen = maakIsBinnen(pand);
 
   function volgTijd(sec: number) {
     const nu = open();
@@ -141,7 +147,7 @@ export function* maakZaak(winkel: Stationswinkel, opzet: Zaakopzet) {
   }
 
   return {
-    id, naam, open, binnen, mensen: mensen.mensen,
+    id, naam, tint: winkel.tint, open, binnen, draagboek, mensen: mensen.mensen,
     vloeren: binnen.vloeren.map((vloer): Vloer => ({ ...vloer, open: () => toegang() && (vloer.open?.() ?? true) })),
     ver: (ik: Plaats) => verVan(pand, naarBinnen(ik)),
     leeft: () => leeft,
@@ -164,6 +170,7 @@ export function* maakZaak(winkel: Stationswinkel, opzet: Zaakopzet) {
       volgTijd(sec);
       if (!volgAfstand(verVan(pand, naarBinnen(ik)))) return;
       if (dichtSec < LUIK_SEC) mensen.stap(sec, anderen);
+      for (const { id: wie, aanwezig } of mensen.mensen) if (!aanwezig) draagboek.vergeet(wie);
       if (jijBinnen && !open()) laatUit(ik);
       binnen.ververs(sec, ik, mensen.plekken());
     },

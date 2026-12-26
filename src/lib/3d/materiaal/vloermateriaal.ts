@@ -79,7 +79,7 @@ const kleurdeel = (soort: Vloersteen, buiten: boolean, verte: boolean) => `#incl
     slijt(vloer, vloerPlek, vloerPix, slijtage, ${isHard(soort)}, ${buiten});
     vloer.kleur *= vVerf;
   }
-  ${verte ? `vec3 foto = fotokleur(texture2D(verteFoto, vec2(vGrond.x, -vGrond.y) / verteMaat + 0.5).rgb);
+  ${verte ? `vec3 foto = grondkleur(texture2D(verteFoto, vec2(vGrond.x, -vGrond.y) / verteMaat + 0.5).rgb);
   vloer.kleur = mix(vloer.kleur, foto, ver);
   vloer.helling *= 1.0 - ver;
   vloer.ruw = mix(vloer.ruw, ${soort === 'water' ? '0.25' : '0.9'}, ver);` : ''}

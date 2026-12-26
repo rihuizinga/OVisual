@@ -105,7 +105,7 @@ export interface Werelddeel {
 /** Zitplaats, bank of stoel. */
 export interface Zitplek extends Stand {
   id: string;
-  /** Zonder leuning, zoals een trede of een brede rand: hoe hoog de zitting boven je voeten ligt. `y` is de zitting zelf. */
+  /** Zonder leuning, zoals een trede of een brede rand: hoe hoog de zitting boven je voeten ligt. */
   zitvlak?: { hoog: number };
 }
 

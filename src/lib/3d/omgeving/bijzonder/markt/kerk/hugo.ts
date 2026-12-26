@@ -10,7 +10,7 @@ import { blok, opPlek } from '../vorm/vormen';
  * ruim vijf meter (AHN). Geschat: hoe die hoogte over sokkel en beeld verdeeld is, en de houding.
  * De maten gelden vanaf de toren van de kerk, waar het beeld met zijn rug naartoe staat.
  */
-const PLEK = [-5, 32.6] as const;
+export const HUGO = { x: -5, z: 32.6, half: 2 } as const;
 const SOKKEL = 2.6;
 const BEELD = 2.55;
 
@@ -19,10 +19,10 @@ const vierkant = (m: Metselaar, half: number, van: number, tot: number) =>
   blok(m, [-half, van, -half], [half, tot, half], GRANIET);
 
 export function bouwHugo(m: Metselaar, fijn: boolean) {
-  m.in(opPlek(PLEK[0], 0, PLEK[1]), () => {
+  m.in(opPlek(HUGO.x, 0, HUGO.z), () => {
     vierkant(m, 0.7, 0, SOKKEL);
     if (!fijn) return m.in(opPlek(0, SOKKEL, 0), () => m.rond([[0.5, 0], [0.4, 1.9], [0.12, 2.1], [0.15, 2.4], [0.01, BEELD]], 6, BRONS));
-    vierkant(m, 2, 0, 0.15);
+    vierkant(m, HUGO.half, 0, 0.15);
     vierkant(m, 1.6, 0.15, 0.3);
     vierkant(m, 1.05, 0.3, 0.6);
     vierkant(m, 0.9, 0.6, 0.75);

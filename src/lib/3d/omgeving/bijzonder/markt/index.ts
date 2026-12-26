@@ -4,6 +4,8 @@ import { afstandKm } from '@/lib/afstand';
 import type { Gevelstand } from '../../pand/materiaal';
 import * as gevels from './gevels';
 import * as kerk from './kerk';
+import { maakDuiven } from './leven/duiven';
+import { maakMarktfietsen } from './leven/fietsen';
 import { maakMarktmateriaal } from './materiaal';
 import { maakStandplaats, type Standplaats, type Werkstuk } from './neerzetten';
 import * as stadhuis from './stadhuis';
@@ -71,7 +73,10 @@ export function maakMarkt(stand: Gevelstand) {
   function bouw() {
     const steen = maakMarktmateriaal(stand);
     const groep = new THREE.Group();
-    const werken = [...[stadhuis, kerk, gevels].map((gebouw) => maakBouwwerk(gebouw, steen.materiaal)), maakTerras(steen.materiaal)];
+    const werken = [
+      ...[stadhuis, kerk, gevels].map((gebouw) => maakBouwwerk(gebouw, steen.materiaal)),
+      maakTerras(steen.materiaal), maakMarktfietsen(), maakDuiven(steen.materiaal, stand.lampen),
+    ];
     for (const werk of werken) groep.add(werk.groep);
     return { groep, steen, werken };
   }

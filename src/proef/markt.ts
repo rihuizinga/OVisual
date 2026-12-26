@@ -4,10 +4,11 @@ import { maakMarkt } from '@/lib/3d/omgeving/bijzonder/markt';
 import { SNEEUW } from '@/lib/3d/omgeving/sneeuw';
 import { maakToneel } from '@/lib/3d/omgeving/toneel';
 import { zonnestand } from '@/lib/tijd/zon';
+import type { Weer } from '@/services/ov/types';
 
 /**
  * /proef.html?stuk=markt: het stadhuis, de Nieuwe Kerk en de terrassen, zonder internet nodig. Midden op de Markt is 0, 0.
- * `van=x,y,z&naar=x,y,z` in meters (x oost, z zuid), `uur=14` op 21 juni, `sneeuw=ja`,
+ * `van=x,y,z&naar=x,y,z` in meters (x oost, z zuid), `uur=14` op 21 juni, `sneeuw=ja`, `regen=ja`,
  * `dag=2026-07-01` voor de terrassen van die dag.
  */
 const MIDDEN = { lat: 52.0117, lng: 4.3594 };
@@ -27,7 +28,10 @@ export function toon(canvas: HTMLCanvasElement) {
     if (markt.ververs(toneel.camera.position, dag ? Date.parse(`${dag}T12:00:00Z`) : undefined)) toneel.vraagBeeld();
   };
   const uur = Number(vraag.get('uur') ?? 14);
-  const weer = { omschrijving: '', neerslag: 'geen', sterkte: 0, temperatuur: 15, bewolking: 0.2, mist: false, wind: 3 } as const;
+  const nat = vraag.has('regen');
+  const weer: Weer = {
+    omschrijving: '', neerslag: nat ? 'regen' : 'geen', sterkte: nat ? 0.6 : 0, temperatuur: 15, bewolking: 0.2, mist: false, wind: 3,
+  };
   const sfeer = bepaalSfeer(zonnestand(Date.UTC(2026, 5, 21, uur - 2), MIDDEN), weer);
   toneel.zetHemel(sfeer);
   toneel.zetLicht(sfeer, false);

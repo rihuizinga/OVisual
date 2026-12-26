@@ -1,10 +1,13 @@
+import * as THREE from 'three';
 import { expect, test } from 'vitest';
 import { maakMetselaar } from '../vorm/metselaar';
-import { zetTafels } from '.';
+import { NAT } from '../../../../materiaal';
+import { maakTerras } from '.';
 import { bouwKerstboom } from './kerstboom';
 import { LUIFELS, TERRASSEN } from './maten';
 import { bouwKrijtbord, bouwLuifel, bouwParasol, bouwPlantenbak, bouwSet } from './meubels';
 import { seizoenOp } from './seizoen';
+import { zetTafels } from './tafels';
 
 test('de kerstboom staat er tot en met 6 januari, in Nederlandse tijd', () => {
   const boom = (dag: string) => seizoenOp(Date.parse(dag)).kerstboom;
@@ -48,4 +51,23 @@ test('elk meubel is klein genoeg om er veel van neer te zetten', () => {
   expect(tel((m) => bouwPlantenbak(m, 2.2))).toBeLessThan(320);
   expect(tel(bouwKrijtbord)).toBeLessThan(80);
   expect(tel(bouwKerstboom)).toBeLessThan(4000);
+});
+
+test('parasols staan in de zomer open, en klappen dicht als het regent', () => {
+  const terras = maakTerras(new THREE.MeshBasicMaterial());
+  const beeld = () => terras.ververs({ x: 0, z: 0 }, Infinity, Date.parse('2026-07-01'));
+  const zichtbaar = () => terras.groep.children.filter(({ visible }) => visible).length;
+  beeld();
+  beeld();
+  // Tafels, parasols en de rest: van de twee soorten parasols is er steeds maar één te zien.
+  expect(terras.groep.children).toHaveLength(4);
+  expect(zichtbaar()).toBe(3);
+  const [, dicht, open] = terras.groep.children;
+  expect([dicht!.visible, open!.visible]).toEqual([false, true]);
+  NAT.value = 0.8;
+  beeld();
+  expect([dicht!.visible, open!.visible]).toEqual([true, false]);
+  NAT.value = 0;
+  terras.opruimen();
+  expect(terras.groep.children).toHaveLength(0);
 });

@@ -1,11 +1,23 @@
 import * as THREE from 'three';
 import type { Coordinaat } from '@/services/ov/types';
+import type { Punt } from '../../../spoor/spoorpad';
 import { maakProjectie } from '../../../spoor/wereld';
 
 /** Plek in de echte wereld, met de kompasrichting waarin de voorkant kijkt. */
 export interface Standplaats {
   PLEK: Coordinaat;
   KIJKT_NAAR: number;
+}
+
+/** Midden van de Markt; x loopt naar het oosten en z naar het zuiden. */
+export const MIDDEN_MARKT: Standplaats = { PLEK: { lat: 52.0117, lng: 4.3594 }, KIJKT_NAAR: 180 };
+
+/** Van de meters van een standplaats naar meters rond dit middelpunt. */
+export function naarMidden({ PLEK, KIJKT_NAAR }: Standplaats, midden: Coordinaat) {
+  const [px, pz] = maakProjectie(midden)([PLEK.lat, PLEK.lng]);
+  const draai = Math.PI - THREE.MathUtils.degToRad(KIJKT_NAAR);
+  const [cos, sin] = [Math.cos(draai), Math.sin(draai)];
+  return (x: number, z: number): Punt => [px + x * cos + z * sin, pz - x * sin + z * cos];
 }
 
 /** Groep waarin x naar rechts loopt en z naar voren, gezien vanaf het plein. */

@@ -115,7 +115,7 @@ export function maakStraat(opzet: Opzet) {
       };
     },
     /** Bomen, lantaarns en bankjes; ze staan er pas als de straat ligt. */
-    zetSpullen: (nieuw: readonly Hindernis[]) => void (spullen = nieuw),
+    zetSpullen: (nieuw: readonly Hindernis[]) => void (spullen = [...(spullen ?? []), ...nieuw]),
     /**
      * Een weg voor de speler. Zolang die gezocht wordt, ligt het leggen van de straat stil: elk nieuw stuk vloer
      * zou het zoeken opnieuw laten beginnen.

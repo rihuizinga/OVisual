@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import type { Tegeluitkomst, Tegelvorm } from './typen';
+import type { Ingepakt } from './pakIn';
+import type { Tegelvorm } from './typen';
 
 interface Tabel {
   count: number;
@@ -41,16 +42,16 @@ export function leesTegel(deel: Tegeldeel, matrix: THREE.Matrix4): Tegelvorm | n
 }
 
 /** Maakt van de uitkomst een vorm in meters rond het station. */
-export function maakVormVan(uit: Tegeluitkomst): THREE.BufferGeometry {
+export function maakVormVan({ plek, normaal, vlak, rand, verf, detail }: Ingepakt): THREE.BufferGeometry {
   const vorm = new THREE.BufferGeometry();
-  vorm.setAttribute('position', new THREE.BufferAttribute(uit.plek, 3));
-  vorm.setAttribute('normal', new THREE.BufferAttribute(uit.normaal, 3));
-  vorm.setAttribute('_feature_id_0', new THREE.BufferAttribute(uit.gebouw, 1));
-  vorm.setAttribute('vlak', new THREE.BufferAttribute(uit.vlak, 4));
-  vorm.setAttribute('zijden', new THREE.BufferAttribute(uit.rand, 3));
-  vorm.setAttribute('verf', new THREE.BufferAttribute(uit.verf, 4, true));
-  vorm.setAttribute('detail', new THREE.BufferAttribute(uit.detail, 4, true));
-  vorm.setIndex(new THREE.BufferAttribute(Uint32Array.from({ length: uit.gebouw.length }, (_, i) => i), 1));
+  const randen = new THREE.InterleavedBuffer(rand, 4);
+  vorm.setAttribute('position', new THREE.BufferAttribute(plek, 3));
+  vorm.setAttribute('normal', new THREE.BufferAttribute(normaal, 4, true));
+  vorm.setAttribute('_feature_id_0', new THREE.InterleavedBufferAttribute(randen, 1, 3));
+  vorm.setAttribute('vlak', new THREE.BufferAttribute(vlak, 4));
+  vorm.setAttribute('zijden', new THREE.InterleavedBufferAttribute(randen, 3, 0));
+  vorm.setAttribute('verf', new THREE.BufferAttribute(verf, 4, true));
+  vorm.setAttribute('detail', new THREE.BufferAttribute(detail, 4, true));
   return vorm;
 }
 

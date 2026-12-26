@@ -7,12 +7,37 @@ interface Props {
   groepen: readonly Bestemmingsgroep[];
   metLift: boolean;
   onKies: (bestemming: Bestemming, zonderTrappen: boolean) => void;
+  /** Waar je nu vanzelf heen loopt. */
+  doel: string | null;
+  /** Even niet als er op die plek een bericht staat. */
+  toonDoel: boolean;
+  onStop: () => void;
 }
 
 const BEWAAR = 'ovisual.lift';
 
+/** Eén knop met twee rollen: zo houd je met het toetsenbord je plek als je aankomt of stopt. */
+function Loopknop({ loopt, onKlik }: { loopt: boolean; onKlik: () => void }) {
+  return (
+    <button
+      type="button"
+      className={styles.open}
+      aria-haspopup={loopt ? undefined : 'dialog'}
+      aria-label={loopt ? 'Stop met lopen' : undefined}
+      onClick={onKlik}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        {loopt
+          ? <path d="M6.5 6.5h11v11h-11z" fill="currentcolor" />
+          : <path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11zM12 7.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4z" />}
+      </svg>
+      {loopt ? 'Stop' : 'Loop naar'}
+    </button>
+  );
+}
+
 /** Kies een plek en je personage loopt er zelf heen; ook handig als vegen niet gaat. */
-export function GaNaar({ groepen, metLift, onKies }: Props) {
+export function GaNaar({ groepen, metLift, onKies, doel, toonDoel, onStop }: Props) {
   const venster = useRef<HTMLDialogElement>(null);
   const id = useId();
   const [zonderTrappen, setZonderTrappen] = useState(() => leesKeuze(BEWAAR) === 'ja');
@@ -20,13 +45,8 @@ export function GaNaar({ groepen, metLift, onKies }: Props) {
 
   return (
     <>
-      <button type="button" className={styles.open} aria-haspopup="dialog" onClick={() => venster.current?.showModal()}>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z" />
-          <circle cx="12" cy="10" r="2.2" />
-        </svg>
-        Loop naar
-      </button>
+      {doel !== null && toonDoel && <p className={styles.onderweg}>Onderweg naar {doel}</p>}
+      <Loopknop loopt={doel !== null} onKlik={doel === null ? () => venster.current?.showModal() : onStop} />
       <dialog ref={venster} className={styles.lijst} aria-labelledby={id} onClick={(event) => event.target === venster.current && sluit()}>
         <div className={styles.kop}>
           <h2 id={id}>Loop naar</h2>

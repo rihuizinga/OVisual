@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, test } from 'vitest';
 import type { Plaats } from '../../wereld/typen';
-import { bouwStationswereld } from '../bouwStationswereld';
-import { laad, type Proefcode } from './proef/laad';
+import { bouwStationswereld, werkStationswereld } from '../bouwStationswereld';
+import { laad, laadKaart, type Proefcode } from './proef/laad';
 
 interface Verwacht {
   /** Perrons waar de kaart geen weg naartoe kent, of alleen naar een ander deel van hetzelfde perron. */
@@ -88,6 +88,34 @@ test('looppaden van een kantoor hoog boven Utrecht horen niet bij het station', 
   const { station } = laad('UT');
   const hoogste = Math.max(...station.vloeren.map(({ vlak, hoogte }) => hoogte(...vlak[0]!)));
   expect(hoogste).toBeLessThan(13);
+});
+
+test('winkels in Utrecht staan op hun plek, los van elkaar, en bij elke ingang staan poortjes', () => {
+  const { station } = laad('UT');
+  const namen = station.winkels.map(({ naam }) => naam);
+  expect(namen).toEqual(expect.arrayContaining(['AH to go', 'HEMA', 'Bruna', 'Starbucks', 'Rituals', 'Burger King']));
+  // Wat verder dan een paar meter moest schuiven, heet geschat.
+  expect(station.winkels.filter(({ geschat }) => !geschat).length).toBeGreaterThan(7);
+  expect(station.gemist?.winkels).toContain('Lebkov');
+  const soorten = station.plekken.map(({ soort }) => soort);
+  for (const soort of ['poortje', 'kaartautomaat', 'bank', 'vertrekbord'] as const) expect(soorten).toContain(soort);
+});
+
+test('elke winkel in Utrecht en Amersfoort is vanaf een perron te bereiken', () => {
+  for (const code of ['UT', 'AMF'] as const) {
+    const { station, navigatie, perrons } = laad(code);
+    for (const plek of station.plekken.filter(({ soort }) => ['winkel', 'bank', 'kaartautomaat', 'vertrekbord'].includes(soort))) {
+      expect(navigatie.route(perrons[0]!.plek, plek), `${code} ${plek.naam ?? plek.id}`).not.toBeNull();
+    }
+  }
+}, 30_000);
+
+test('het bouwen gaat in veel kleine hapjes, zodat het beeld niet stilvalt', () => {
+  const { plattegrond } = laadKaart('UT');
+  const werk = werkStationswereld(plattegrond, 'UT', { algemeen: true });
+  let hapjes = 0;
+  while (!werk.next().done) hapjes++;
+  expect(hapjes).toBeGreaterThan(1000);
 });
 
 test('zonder de keuze voor algemeen, of met een lege kaart, blijft het gewone station staan', () => {

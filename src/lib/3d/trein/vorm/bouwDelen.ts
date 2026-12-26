@@ -2,44 +2,23 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { GeladenTrein } from '../bouwTrein';
 import { PERRON_HOOGTE, type Treinindeling } from '../loopvlakken';
-import { leesZijkant, vindRuiten } from '../plan/lees';
-import { maakPlan, omtrekVan } from '../plan/maakPlan';
-import { soortVan } from '../plan/soorten';
 import type { Scherm, Stoelplek } from '../plan/typen';
-import { Romp } from '../treinGeometrie';
-import { bakgrenzen, frontVan, PIXELS_PER_METER } from '../treinvorm';
 import { bouwCabine, bouwCabinewanden, bouwSpiegel, maakCabine, type Cabine } from '../bediening/cabine';
 import { LEEG, vindCoupeplekken, voegSamen } from '../bediening/coupe';
-import { gladdeNeus } from '../kop/neus';
 import { bouwVoorruiten } from '../kop/voorruit';
+import { rekenHuid } from '../lak/huidbeelden';
 import { bouwStickers } from '../lak/stickers';
 import { bouwAankleding } from './aankleding';
 import { bouwBinnen, bouwLampen } from './binnen';
 import { Bouwer } from './bouwer';
 import { bouwDagkanten, bouwGlas } from './glas';
-import { bouwBekleding, bouwHuid, bouwOnderstel, verdiep, vlakDak } from './huid';
+import { bouwBekleding, bouwHuid, bouwOnderstel } from './huid';
 import { bouwDeurlampen, bouwFrontlampen, bouwPerronlicht, bouwTreden } from './lichten';
 import { binnenmateriaal, maakDeel, type Buiging } from './materialen';
+import { leesDeel, type Voorwerk } from './leesDeel';
 import { bouwPosters } from './posters';
 import { bouwSchermen, maakSchermbeeld } from './schermen';
 import { maakHuidtexturen, type Textuurvak } from './texturen';
-
-type Geladen = GeladenTrein['rompen'][number];
-
-/** Leest de tekening en maakt daar vorm en indeling van. */
-function lees({ beeld, pixels, vorm: omlijnd, rijtuigen }: Geladen) {
-  const soort = soortVan(beeld);
-  const lengte = omlijnd.breedte / PIXELS_PER_METER;
-  const vorm = soort.dubbeldek ? omlijnd : vlakDak(omlijnd, soort.cabine, lengte - soort.cabine);
-  const grenzen = bakgrenzen(beeld, rijtuigen);
-  const zijkant = leesZijkant(vindRuiten(pixels), vorm.breedte, vorm.hoogte, soort);
-  const plan = maakPlan({ romp: new Romp(vorm, grenzen), beeld, soort, zijkant });
-  const diep = gladdeNeus(verdiep(vorm, plan));
-  const romp = new Romp(diep, grenzen);
-  return { plan, vorm: diep, romp, omtrek: omtrekVan(romp), front: frontVan(beeld), pixels };
-}
-
-type Gelezen = ReturnType<typeof lees>;
 
 /** Waar een treindeel in de hele trein begint, in meters en in deuren. */
 interface Deelplek {
@@ -47,11 +26,11 @@ interface Deelplek {
   eersteDeur: number;
 }
 
-type Huiddeel = Gelezen & { plekken: Deelplek[] };
+type Huiddeel = Voorwerk & { plekken: Deelplek[] };
 
 /** Buitenkant, stickers, bekleding en wielen van de hele trein: vier tekenopdrachten, hoeveel soorten er ook gekoppeld zijn. */
 function bouwHuiddelen(delen: readonly Huiddeel[], buiging: Buiging): THREE.Mesh[] {
-  const { lak, masker, onderstel, vakken, stickers, tekens } = maakHuidtexturen(delen);
+  const { lak, masker, onderstel, vakken, stickers, tekens } = maakHuidtexturen(delen.map((deel) => deel.huid ?? rekenHuid(deel)));
   const samen = (bouw: (deel: Huiddeel) => THREE.BufferGeometry) =>
     mergeGeometries(delen.map((deel, i) => herhaal(inVak(bouw(deel), vakken[i]!), deel.plekken)));
   const verf = new THREE.MeshStandardMaterial({
@@ -151,7 +130,7 @@ export function bouwDelen(trein: GeladenTrein, buiging: Buiging) {
   const cabines: Cabine[] = [];
   let coupe = LEEG;
   trein.rompen.forEach((romp, i) => {
-    const deel = gelezen.get(romp.beeld) ?? { ...lees(romp), plekken: [] };
+    const deel = gelezen.get(romp.beeld) ?? { ...(trein.voorwerk?.get(romp.beeld) ?? leesDeel(romp)), plekken: [] };
     gelezen.set(romp.beeld, deel);
     const { begin } = romp;
     const eersteDeur = indeling.deuren.length;

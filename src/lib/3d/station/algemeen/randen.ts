@@ -1,6 +1,6 @@
 import type { Vloer } from '../../wereld/typen';
 import type { Punt } from '../../spoor/spoorpad';
-import { ligtIn } from '../../spoor/wereld';
+import { ligtBinnen } from '../basis/vlakzoeker';
 import type { Vlakvraag } from './vlakvraag';
 
 const STAP_M = 0.5;
@@ -21,7 +21,7 @@ export function openRanden({ vlak, hoogte }: Vloer, vraag: Vlakvraag, kant: 1 | 
       a[0] + ((b[0] - a[0]) * m - (b[1] - a[1]) * opzij) / lengte,
       a[1] + ((b[1] - a[1]) * m + (b[0] - a[0]) * opzij) / lengte,
     ];
-    const buiten = (ligtIn(op(lengte / 2, 0.02), vlak) ? -NAAST_M : NAAST_M) * kant;
+    const buiten = (ligtBinnen(op(lengte / 2, 0.02), vlak) ? -NAAST_M : NAAST_M) * kant;
     const delen = Math.max(1, Math.round(lengte / STAP_M));
     const randen: [Punt, Punt][] = [];
     let begin: number | null = null;

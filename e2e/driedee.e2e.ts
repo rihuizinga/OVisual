@@ -18,6 +18,15 @@ const camera = (page: Page) => page.evaluate(() => (window as Kijkgat).toneel!.c
 /** Zo vaak is het beeld getekend. */
 const beelden = (page: Page) => page.evaluate(() => (window as Kijkgat).toneel?.renderer.info.render.frame ?? 0);
 
+/** Vliegen zit in de uitleg van de wereld; hier openen we het meteen, zoals na herladen. */
+async function openVliegen(page: Page) {
+  await page.evaluate(() => {
+    localStorage.setItem('ovisual.open', JSON.stringify({ versie: 1, stapel: [{ soort: 'vliegen' }], zwaarHersteld: null }));
+    sessionStorage.setItem('ovisual.verder', 'ja');
+  });
+  await page.reload();
+}
+
 async function openStation(page: Page) {
   await openReis(page, 'Den Haag HS');
   await bijTrein(page, 'Bekijk in 3D');
@@ -43,10 +52,10 @@ test('in het station loop je met de knoppen rond, stap je in en weer uit', async
 });
 
 test('zonder grafische mogelijkheden zegt de app dat', async ({ app }) => {
-  await app.evaluate(() => {
+  await app.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
   });
-  await app.getByRole('button', { name: /Vlieg over/ }).tap();
+  await openVliegen(app);
   await expect(app.getByText('Je toestel kan geen 3D tonen.')).toBeVisible();
 });
 
@@ -82,7 +91,7 @@ test('QA-05: tijdens een gesprek blijven de loopknoppen vrij', async ({ app }) =
 });
 
 test('QA-06: na het wegvallen van de grafische kaart komt het beeld terug', async ({ app }) => {
-  await app.getByRole('button', { name: /Vlieg over/ }).tap();
+  await openVliegen(app);
   await expect.poll(() => beelden(app), { timeout: 30_000 }).toBeGreaterThan(0);
   await app.waitForTimeout(2000);
   const beeld = app.locator('canvas');

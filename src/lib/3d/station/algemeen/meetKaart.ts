@@ -2,7 +2,8 @@ import type { Plattegrond } from '@/services/ov/types';
 import { zelfdeSpoor } from '@/lib/spoor';
 import { hoogteVanPerron, vloerenVanPlattegrond, type Stationsvloeren } from '../../navigatie';
 import { dichtstOpLijn, type Punt } from '../../spoor/spoorpad';
-import { ligtIn, maakProjectie, PERRON_Y, type Projectie } from '../../spoor/wereld';
+import { maakProjectie, PERRON_Y, type Projectie } from '../../spoor/wereld';
+import { ligtBinnen } from '../basis/vlakzoeker';
 import type { Vloer } from '../../wereld/typen';
 import { maakStelsel, type Stelsel } from '../basis/stelsel';
 import { lengteas } from '../vorm';
@@ -37,7 +38,7 @@ export function oppervlakte(vlak: readonly Punt[]): number {
 function sporenBij(vlak: readonly Punt[], stopplekken: { nummer: string; plek: Punt }[]): string[] {
   const rand = [...vlak, vlak[0]!];
   return stopplekken
-    .filter(({ plek }) => ligtIn(plek, vlak) || dichtstOpLijn(rand, plek).afstand < BIJ_SPOOR_M)
+    .filter(({ plek }) => ligtBinnen(plek, vlak) || dichtstOpLijn(rand, plek).afstand < BIJ_SPOOR_M)
     .map(({ nummer }) => nummer)
     .filter((nummer, i, alle) => alle.findIndex((ander) => zelfdeSpoor(ander, nummer)) === i);
 }

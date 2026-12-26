@@ -1,7 +1,12 @@
 import { useRef, useState } from 'react';
+import { Laden } from '@/components/Laden';
 import { Melding } from '@/components/Melding';
+import type { Gebruiksstand } from '@/lib/3d/wereld/gebruik/maakGebruik';
+import type { Wereld } from '@/lib/3d/wereld/spel/maakWereld';
 import { bewaarKeuze, leesKeuze } from '@/lib/keuze';
 import { GaNaar } from './GaNaar';
+import { Gebruiken } from './Gebruiken';
+import { Tas } from './Tas';
 import { Geluidknop } from './Geluidknop';
 import { Loopstand } from './Loopstand';
 import { Omkleden, type Personagevenster } from './Omkleden';
@@ -15,11 +20,38 @@ const STORING: Partial<Record<Laadstand, string>> = {
   mislukt: 'Het opbouwen van dit station lukt nu niet.',
 };
 
+interface Grondknoppen {
+  wereld: Wereld;
+  doel: string | null;
+  gebruik: Gebruiksstand;
+  bericht: string;
+  metKnoppen: boolean;
+}
+
+/** Wat je alleen kunt als je niet vliegt. */
+function OpDeGrond({ wereld, doel, gebruik, bericht, metKnoppen }: Grondknoppen) {
+  return (
+    <>
+      <Loopstand wereld={wereld} metKnoppen={metKnoppen} />
+      <Tas inhoud={gebruik.tas} onNeem={wereld.gebruik.neemUitTas} metKnoppen={metKnoppen} />
+      <Gebruiken gebruik={wereld.gebruik} ding={gebruik.ding} metKnoppen={metKnoppen} />
+      <GaNaar
+        groepen={wereld.bestemmingen}
+        metLift={wereld.metLift}
+        onKies={wereld.loopNaar}
+        doel={doel}
+        toonDoel={!bericht}
+        onStop={wereld.stop}
+      />
+    </>
+  );
+}
+
 /** Het levende beeld, met alleen de knoppen die je nu nodig hebt. */
 export function WereldBeeld({ personage, ...invoer }: Wereldinvoer & { personage: Personagevenster }) {
   const houder = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
-  const { wereld, stand, melding, bericht, sprong, opnieuw } = useWereld(houder, ring, invoer);
+  const { wereld, stand, melding, bericht, gebruik, sprong, opnieuw } = useWereld(houder, ring, invoer);
   const [metKnoppen, setMetKnoppen] = useState(() => leesKeuze(BEWAAR) === 'knoppen');
 
   function wissel() {
@@ -28,13 +60,16 @@ export function WereldBeeld({ personage, ...invoer }: Wereldinvoer & { personage
   }
 
   if (stand === 'geen-3d') return <p className={styles.midden}>Je toestel kan geen 3D tonen. Gebruik de plattegrond.</p>;
+  const { naam } = invoer.gegevens;
   const storing = STORING[stand];
   return (
     <>
       <div ref={houder} className={styles.beeld} />
       <div ref={ring} className={styles.duim} hidden aria-hidden="true" />
       {sprong > 0 && <div key={sprong} className={styles.sprong} aria-hidden="true" />}
-      {stand === 'laden' && <p className={styles.midden} role="status">Station opbouwen…</p>}
+      {stand === 'laden' && (
+        <div className={styles.midden}><Laden wat={wereld ? 'Straten en gebouwen ophalen' : `Station ${naam} opbouwen`} /></div>
+      )}
       {storing && (
         <div className={styles.midden}>
           <Melding soort="fout" actie={{ label: 'Opnieuw opbouwen', onKlik: opnieuw }}>{storing}</Melding>
@@ -52,7 +87,6 @@ export function WereldBeeld({ personage, ...invoer }: Wereldinvoer & { personage
           <Omkleden wereld={wereld} venster={personage} />
           <Geluidknop geluid={wereld.geluid} />
           {!metKnoppen && <p className={styles.tip}>Houd je duim onderin en schuif om te lopen</p>}
-          {!melding.vliegt && <Loopstand wereld={wereld} metKnoppen={metKnoppen} />}
           {metKnoppen && <Stuurknoppen onStuur={wereld.stuur} onZoom={wereld.zoom} />}
           {melding.kanNietLanden && (
             <div className={styles.landen}>
@@ -60,11 +94,7 @@ export function WereldBeeld({ personage, ...invoer }: Wereldinvoer & { personage
               <button type="button" onClick={() => void wereld.naarStation()}>Land bij station {invoer.gegevens.naam}</button>
             </div>
           )}
-          {!melding.vliegt && <GaNaar
-            groepen={wereld.bestemmingen}
-            metLift={wereld.metLift}
-            onKies={wereld.loopNaar}
-          />}
+          {!melding.vliegt && <OpDeGrond wereld={wereld} doel={melding.doel} gebruik={gebruik} bericht={bericht} metKnoppen={metKnoppen} />}
         </>
       )}
     </>

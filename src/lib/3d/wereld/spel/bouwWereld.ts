@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import * as teksten from '@/gesprekken';
 import { maakToneel } from '@/lib/3d/omgeving/toneel';
 import { IK } from '@/lib/3d/winkel/bouwWinkel';
 import { maakAfval, type Afval } from '@/lib/3d/wereld/afval/afval';
@@ -90,7 +91,9 @@ function zetInrichting(
   const mensen = () => [...winkels.mensen(), ...halte.mensen(), ...reizigers.mensen()];
   const stoelen = () => [...wereld.zitplekken, ...winkels.zitplekken(), ...halte.zitplekken()];
   const zitten = maakZitten({ stoelen, mensen, speler, navigatie });
-  const dingen = () => [...vast, ...(piano?.dingen ?? []), ...winkels.bedienbaar(), ...halte.bedienbaar(), ...zitten.dingen()];
+  const praters = () => reizigers.praat?.dingen(speler.stand()) ?? [];
+  const dingen = () =>
+    [...vast, ...(piano?.dingen ?? []), ...winkels.bedienbaar(), ...halte.bedienbaar(), ...zitten.dingen(), ...praters()];
   return { winkels, halte, mensen, zitten, dingen };
 }
 
@@ -143,6 +146,7 @@ function zetNeer(
   const { poorten } = poortgang;
   const reizigers = bewaar(maakReizigers({
     station: wereld, navigatie, poorten, ik: begin, camera: toneel.camera, rustig: !magBewegen(),
+    plaats: { code: gegevens.code, naam: gegevens.naam }, teksten,
   }));
   const inrichting = zetInrichting(station, { speler, klank, afval, halte, piano, reizigers, bijMelding: bijBericht });
   anker.add(bewaar(inrichting.winkels).groep, reizigers.groep);

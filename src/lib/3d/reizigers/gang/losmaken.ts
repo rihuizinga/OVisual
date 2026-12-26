@@ -53,8 +53,7 @@ export function blijfUitLift(loper: Loper, van: Plaats, navigatie: RustigeNaviga
   loper.plek = van;
 }
 
-/** Ieder checkt zelf in: wie meeloopt of opzij wordt geduwd, glipt niet door een poortje dat voor een ander openstaat. */
-export function blijfUitPoort(loper: Loper, van: Plaats, navigatie: RustigeNavigatie) {
-  if (loper.poort?.fase === 'door' || !navigatie.vloerBij(loper.plek)?.poort || navigatie.vloerBij(van)?.poort) return;
-  loper.plek = van;
+/** Ieder checkt zelf in: zou iemand zo door een poortje gaan dat voor een ander openstaat? */
+export function glipt({ poort }: Loper, van: Plaats, naar: Plaats, navigatie: RustigeNavigatie): boolean {
+  return poort?.fase !== 'door' && Boolean(navigatie.vloerBij(naar)?.poort) && !navigatie.vloerBij(van)?.poort;
 }

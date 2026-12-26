@@ -7,7 +7,7 @@ import { maakAard, matig } from './aard';
 import { houdFiets, maakRit, volgRit, zetFietsen, zwaaiBeen } from './fietsen';
 import { dempBekken, maakTraploop, onthoudTreden, volgTraploop, staOpTreden, vloerOnder, zoekTreden } from './trap';
 import { maakAnker, opzij, volgAnker, volgTempo } from './anker';
-import { naastElkaar, staandeel, zetGang } from './gang';
+import { rendeel, naastElkaar, staandeel, zetGang } from './gang';
 import { armOmhoog, fluitBijMond, GEBAREN, seinen, slokdeel } from './gebaren';
 import { zetFluit } from './hand/fluit';
 import { MIMIEK, schrijfGezicht } from './mimiek';
@@ -154,7 +154,7 @@ function zetStand(s: Toestand, h: Personagehouding, drager: Drager, sec: number)
   if (s.loop > 0) {
     const treden = zoekTreden(s.traploop, h, s.fase, s.snelheid, drager.schaal, s.loopt ? s.stap : 0);
     zetGang(extra, s.fase, s.snelheid, s.helling, treden, matig(s.aard, s.traploop.vrij), s.anker);
-    dempBekken(s.traploop, extra, sec);
+    dempBekken(s.traploop, extra, sec, rendeel(s.snelheid));
     if (treden) onthoudTreden(s.traploop, h, drager.schaal);
     if (drager.oud) extra[POSE.rugBuig]! -= 0.2;
     if (s.loopt) mengPose(pose, extra, vloeiend(s.loop));

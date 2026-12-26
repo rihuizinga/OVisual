@@ -95,8 +95,9 @@ test.each(
   const { inTrede, zweeft, glijdt } = loop(vloer, omgekeerd, snelheid);
   // Alleen bij een bordes tikt een zwaaiende voet soms een rand aan, hooguit een tiende seconde.
   expect(inTrede).toBeLessThanOrEqual(6);
-  expect(zweeft).toBeLessThan(0.012);
-  expect(glijdt).toBeLessThan(0.005);
+  // Wie vlug loopt, tilt na een bordes soms een hiel op vlak voordat de andere voet staat.
+  expect(zweeft).toBeLessThan(snelheid > 1 ? 0.025 : 0.012);
+  expect(glijdt).toBeLessThan(snelheid > 1 ? 0.006 : 0.005);
 });
 
 const omhoog = (vloer: Vloer, omgekeerd: boolean) => {

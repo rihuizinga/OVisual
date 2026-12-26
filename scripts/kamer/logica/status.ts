@@ -38,16 +38,7 @@ export interface Werkstand {
 }
 
 export type Bordstatus =
-  | 'Aan het werk'
-  | 'In reparatie'
-  | 'Wacht op aansluiting'
-  | 'Wacht op controle'
-  | 'Vertrokken'
-  | 'Afgerond'
-  | 'Beschikbaar'
-  | 'Onbekend'
-  | 'Op eigen computer'
-  | 'Heeft hulp nodig';
+  'Aan het werk' | 'Wacht op aansluiting' | 'Klaar' | 'Beschikbaar' | 'Onbekend' | 'Op eigen computer' | 'Vraag aan jou';
 
 const PER_SOORT: Record<Soort, [Houding, string]> = {
   start: ['typt', 'Begint'],
@@ -74,9 +65,9 @@ export const klokTijd = (tijd: string) =>
   new Date(tijd).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' });
 
 function klaarStatus(taak: Taak, isNu: boolean): Pick<Werkstand, 'houding' | 'zin' | 'bord'> {
-  if (isNu && taak.samengevoegd) return { houding: 'koffie', zin: 'Klaar en overgenomen', bord: 'Vertrokken' };
-  if (taak.eigenCommits + aantalBestanden(taak) > 0) return { houding: 'koffie', zin: 'Klaar', bord: 'Wacht op controle' };
-  return { houding: 'koffie', zin: 'Klaar', bord: 'Afgerond' };
+  if (isNu && taak.samengevoegd) return { houding: 'koffie', zin: 'Klaar en overgenomen', bord: 'Klaar' };
+  if (taak.eigenCommits + aantalBestanden(taak) > 0) return { houding: 'koffie', zin: 'Klaar, wacht op controle', bord: 'Klaar' };
+  return { houding: 'koffie', zin: 'Klaar', bord: 'Klaar' };
 }
 
 /** Hulpjes en de koerier hebben geen bureau. De koerier loopt binnen als er net iets bezorgd is. */
@@ -96,7 +87,7 @@ function bezigStatus(eigen: Gebeurtenis[], laatste: Gebeurtenis): Pick<Werkstand
   const toets = eigen.findLast(({ soort, status }) => soort === 'toets' && status !== 'loopt');
   const herstelt = toets !== undefined && mislukt(toets);
   if (herstelt && houding === 'typt') [houding, zin] = ['sleutelt', 'Herstelt een fout'];
-  return { houding, zin, bord: herstelt ? 'In reparatie' : 'Aan het werk' };
+  return { houding, zin, bord: 'Aan het werk' };
 }
 
 const laatsteVerslag = ({ verslagen }: Stand, rol: string, moment: number): Verslag | undefined =>
@@ -153,16 +144,13 @@ export function werkstanden(stand: Stand, moment: number, isNu: boolean): Werkst
   const hoofd = nieuwste.filter(({ id }) => id === 'hoofd').flatMap((taak) => werkstandVan(stand, taak, moment, isNu, bezig) ?? []);
   const iedereen = [...hoofd, ...anderen.filter(({ rol, houding }) => rol !== 'Hulpje' || !['koffie', 'onbekend'].includes(houding))];
   // Eén bron voor het bord én het uitroepteken, zodat die elkaar nooit tegenspreken.
-  return iedereen.map((werk) => (heeftHulpNodig(stand, werk.rol, moment) ? { ...werk, bord: 'Heeft hulp nodig' } : werk));
+  return iedereen.map((werk) => (vraagtEigenaar(stand, werk.rol, moment) ? { ...werk, bord: 'Vraag aan jou' } : werk));
 }
 
-/** Deze mensen krijgen een uitroepteken; het bord zegt met hetzelfde woord waarom. */
-export const AANDACHT: Bordstatus[] = ['Heeft hulp nodig', 'In reparatie'];
-
-/** Wacht deze agent op hulp? Alleen als het laatste verslag zegt dat iets lastig is én dat er iets nodig is. */
-export function heeftHulpNodig(stand: Stand, rol: string, moment: number): boolean {
+/** Heeft deze agent een vraag die alleen de eigenaar kan beantwoorden? Een wens aan een collega telt niet. */
+export function vraagtEigenaar(stand: Stand, rol: string, moment: number): boolean {
   const verslag = laatsteVerslag(stand, rol, moment);
-  return Boolean(verslag?.lastig && verslag.nodig);
+  return verslag?.voor === 'eigenaar' && verslag.nodig !== '';
 }
 
 /** Rommel die op dat moment al ontdekt en nog niet opgelost was. */

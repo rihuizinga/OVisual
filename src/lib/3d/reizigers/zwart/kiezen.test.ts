@@ -15,7 +15,7 @@ function inDeRij(nr: number, uiterlijk: Uiterlijk, welke: 0 | 1): Reiziger {
   const [voor, zelf] = [maakReiziger(900 + nr), r].map(({ loper }) => ({ loper, kant: 1 as const, weg: 0 }));
   const rij = welke === 0 ? [zelf!] : [voor!, zelf!];
   const poort = { vloer: {} as never, maat: {} as never, rij };
-  r.loper = { ...r.loper, poort: { poort, beurt: zelf!, fase: 'rij', route: r.loper.route, gewacht: 0 } };
+  r.loper = { ...r.loper, poort: { poort, beurt: zelf!, fase: 'rij', route: r.loper.route, gewacht: 0, lengte: 3 } };
   return r;
 }
 

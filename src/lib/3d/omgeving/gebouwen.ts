@@ -10,6 +10,7 @@ import { TORENS } from './bijzonder';
 import { maakTorengroep, TORENNAAM } from './bijzonder/torengroep';
 import { maakAankleder } from './pand/aankleden';
 import { maakPandmateriaal } from './pand/materiaal';
+import { beperkGeheugen, maakKiescamera } from './kijkbereik';
 import { splitsOverSpoor, zoekMaaiveld } from './gebouwtegel';
 import { maakVakkiezer } from './schaduwbereik';
 import { isVak, knipInVakken } from './vakken';
@@ -64,13 +65,22 @@ function maaiveldVan(groep: THREE.Object3D, wereldNaarStation: THREE.Matrix4): n
   return hoogte;
 }
 
-function maakTegels(camera: THREE.Camera): TilesRenderer {
+function maakTegels({ camera, renderer }: Pick<Toneel, 'camera' | 'renderer'>) {
+  const kies = maakKiescamera(camera);
   const tegels = new TilesRenderer(BRON);
   tegels.registerPlugin(new GLTFExtensionsPlugin({ meshoptDecoder: MeshoptDecoder }));
-  tegels.setCamera(camera);
+  beperkGeheugen(tegels);
+  tegels.setCamera(kies.camera);
   // Hoger lijkt winst, maar dan verdwijnen hele gebouwen in de verte: bekeken met 40 en 64, van de straat en van bovenaf.
   tegels.errorTarget = 24;
-  return tegels;
+  return {
+    tegels,
+    haalOp() {
+      kies.volg();
+      tegels.setResolutionFromRenderer(kies.camera, renderer);
+      tegels.update();
+    },
+  };
 }
 
 /** Tegels komen druppelsgewijs binnen; blijf kijken tot alles er is. */
@@ -125,8 +135,8 @@ function meshesIn(scene: THREE.Object3D): THREE.Mesh[] {
 
 /** Echte gebouwvormen van het Kadaster, met het station als middelpunt. */
 export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij = 0, spoorpunten, perrons, toneel }: Opzet): Gebouwen {
-  const { camera, renderer, vraagBeeld } = toneel;
-  const tegels = maakTegels(camera);
+  const { camera, vraagBeeld } = toneel;
+  const { tegels, haalOp } = maakTegels(toneel);
   const lampen = { value: 0 };
   const gevels = [false, true].map((hal) => maakPandmateriaal(hal, { lampen, vrij: { value: vrij } }));
   const plek = maakPlek(tegels, midden, maakTorengroep(tegels.group, TORENS, gevels[0]!));
@@ -163,8 +173,7 @@ export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij 
     tegels,
     ververs() {
       if (gestopt) return;
-      tegels.setResolutionFromRenderer(camera, renderer);
-      tegels.update();
+      haalOp();
       kiesVakken(camera.position);
     },
     verplaats(nieuwMidden, foto) {

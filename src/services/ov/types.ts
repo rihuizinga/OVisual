@@ -219,6 +219,10 @@ export interface Plattegrond {
   kappen: { vlak: [number, number][] }[];
   /** Stopplek van elk spoor, met het nummer op de borden. */
   nummers: { soort: 'trein' | 'tram' | 'metro'; nummer: string; plek: Coordinaat }[];
+  /** Looppaden met de verdieping per punt; paden die aansluiten delen exact hetzelfde punt. Een lift heeft per verdieping een punt. */
+  paden?: { soort: 'pad' | 'trap' | 'lift'; punten: [lat: number, lng: number, niveau: number][] }[];
+  /** Verdieping van de treinperrons in dezelfde telling als `paden`; 0 is de straat. */
+  perronniveau?: number;
 }
 
 export interface Openingstijd {

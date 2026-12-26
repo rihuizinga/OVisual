@@ -59,6 +59,17 @@ gebaar `fluiten`), Geluid (`fluitje`) en Reizigers (niet meer instappen na het f
 
 Elk geluid hoort bij iets wat je kunt zien, op de plek waar het gebeurt, en verdwijnt met de afstand.
 
+## Dingen die je kunt aanraken
+
+`Bedienbaar` in `wereld/typen.ts` is de enige manier: het deel dat iets tekent (Trein, Station) geeft een lijst `bedienbaar` terug,
+de wereld toont dichtbij één kleine knop met de handeling en laat je personage het gebaar maken. Reizigers en schoonmakers gebruiken
+dezelfde dingen. Iets wat te bedienen lijkt, werkt ook echt: het beweegt, klinkt en onthoudt zijn stand.
+
+Zwerfafval en prullenbakken: `wereld/afval`. Eén boekhouding voor station en trein; wie iets eet of drinkt, houdt afval over.
+Trein en Station melden hun bakken aan met `zetBak`.
+
+Winkels: Station maakt de pui en de ruimte, Winkel (`src/lib/3d/winkel`) alles daarbinnen: `bouwWinkel({breed, diep, hoog, soort, naam})`.
+
 ## Logo's
 
 De eigenaar wil echte logo's op winkels, stations, treinen en uniformen. Ze staan alleen op dingen die ze in het echt

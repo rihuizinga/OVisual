@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest';
-import { omtrekVan } from '../plan/maakPlan';
-import { proefdeel, PROEFTREINEN } from '../plan/proeftrein';
+import { omtrekVan } from './maakPlan';
+import { proefdeel, PROEFTREINEN } from './proeftrein';
 import { Romp } from '../treinGeometrie';
-import { bouwAankleding } from './aankleding';
-import { bouwBinnen, bouwLampen } from './binnen';
-import { Bouwer } from './bouwer';
-import { bouwBekleding, verdiep } from './huid';
+import { bouwAankleding } from '../vorm/aankleding';
+import { bouwBinnen, bouwLampen } from '../vorm/binnen';
+import { Bouwer } from '../vorm/bouwer';
+import { bouwBekleding, verdiep } from '../vorm/huid';
 
 test.each(PROEFTREINEN)('de binnenkant van %s steekt nergens door de buitenkant', (beeld) => {
   const { vorm, romp: zijkant, plan } = proefdeel(beeld);

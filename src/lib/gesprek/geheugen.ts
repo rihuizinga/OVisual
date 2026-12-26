@@ -29,7 +29,7 @@ export function onthoud(geheugen: Geheugen, stand: Stand, nu = Date.now()): Gehe
   const { gesprek, persoon, knoop, klaar, gezegd } = stand;
   const eerder = geheugen.mensen[persoon.id];
   const af = klaar === 'einde';
-  const afgerond = [...new Set([...(eerder?.afgerond ?? []), ...(af ? [gesprek.id] : [])])];
+  const afgerond = [...new Set([...(eerder?.afgerond ?? []), ...(af ? [gesprek.id, `${gesprek.id}/${knoop}`] : [])])];
   const nieuw: Ontmoeting = { gesprek: gesprek.id, knoop, klaar: af, gezegd: gezegd.slice(-3), afgerond, wanneer: nu };
   const mensen = Object.entries({ ...geheugen.mensen, [persoon.id]: nieuw }).sort(([, a], [, b]) => b.wanneer - a.wanneer);
   return {

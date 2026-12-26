@@ -7,15 +7,19 @@ import { kiesOnderdelen, maakMasker, SPULLEN } from './onderdelen';
 import { BLAD, BOTBLAD, maakBlad, maakMerkbeeld } from './tekening/bladen';
 import { maakMateriaal, maakSchaduwmateriaal } from './tekening/materiaal';
 import type { Uiterlijk } from './uiterlijk';
-import { maakVellen, voeg, type Vel } from './vellen';
+import { LICHT, maakVellen, voeg, type Vel } from './vellen';
 import { DEEL } from './vorm/stof';
 
 interface Persoon {
   drager: Drager;
   beweger: Beweger;
   vellen: Vel[];
+  licht: Vel[];
+  /** Wat ook van verder weg nog opvalt, zoals een schoonmaakkar. */
+  groot: Vel | null;
   masker: number;
   detail: Detail;
+  schaduw: boolean;
   x: number;
   y: number;
   z: number;
@@ -37,18 +41,16 @@ function maakTekening(mensen: number) {
   const gedeeld = { uBotten: { value: botten.beeld }, uBlad: { value: blad.beeld }, uTijd: { value: 0 }, uMerk: { value: merk } };
   const [materiaal, schaduw] = [maakMateriaal(gedeeld), maakSchaduwmateriaal(gedeeld)];
   const vellen = maakVellen(groep, mensen, materiaal);
-  // Eén vorm maakt de schaduw van iedereen dichtbij en halverwege.
-  const midden = vellen.vel('midden');
-  midden.mesh.castShadow = true;
-  midden.mesh.customDepthMaterial = schaduw;
+  const schim = vellen.schim(schaduw);
   return {
     groep,
     botten,
     blad,
     vellen,
-    midden,
+    schim,
+    midden: vellen.vel('midden'),
     verweg: vellen.vel('verweg'),
-    spullen: vellen.vel('spullen'),
+    spullen: [vellen.vel('spullen'), vellen.vel(`spullen${LICHT}`)],
     tijd: gedeeld.uTijd,
     opruimen() {
       groep.removeFromParent();
@@ -60,16 +62,17 @@ function maakTekening(mensen: number) {
 type Tekening = ReturnType<typeof maakTekening>;
 
 /** Verdeelt iedereen over de vellen, naar hoe dichtbij ze zijn. */
-function deelIn({ vellen, midden, verweg, spullen }: Tekening, personen: readonly Persoon[]) {
+function deelIn({ vellen, schim, midden, verweg, spullen }: Tekening, personen: readonly Persoon[]) {
   vellen.leeg();
-  personen.forEach(({ detail, vellen: eigen, masker }, i) => {
-    if (detail === 0) {
-      for (const deel of eigen) voeg(deel, i);
-      if (masker & SPULLEN) voeg(spullen, i);
-      // Onder nul: alleen voor de schaduw.
-      voeg(midden, -i - 1);
-    } else if (detail === 1) voeg(midden, i);
-    else if (detail === 2) voeg(verweg, i);
+  personen.forEach(({ detail, schaduw, vellen: eigen, licht, groot, masker }, i) => {
+    if (detail <= 1) {
+      for (const deel of detail === 0 ? eigen : licht) voeg(deel, i);
+      if (masker & SPULLEN) voeg(spullen[detail]!, i);
+    } else {
+      voeg(detail === 2 ? midden : verweg, i);
+      if (groot && detail === 2) voeg(groot, i);
+    }
+    if (schaduw) voeg(schim, i);
   });
   vellen.klaar();
 }
@@ -78,17 +81,22 @@ function deelIn({ vellen, midden, verweg, spullen }: Tekening, personen: readonl
 export function maakPersonages(uiterlijken: readonly Uiterlijk[]) {
   const tekening = maakTekening(Math.max(1, uiterlijken.length));
   const { groep, botten, blad, vellen, tijd } = tekening;
-  const kiesDetail = maakDetailkeuze();
+  const kiesDetail = maakDetailkeuze(uiterlijken.length);
   let herindelen = true;
 
-  const kleed = (uiterlijk: Uiterlijk) => ({
-    drager: maakDrager(uiterlijk),
-    vellen: kiesOnderdelen(uiterlijk).map(vellen.vel),
-    masker: maakMasker(uiterlijk),
-  });
+  const kleed = (uiterlijk: Uiterlijk) => {
+    const { gereedschap } = uiterlijk.accessoires;
+    return {
+      drager: maakDrager(uiterlijk),
+      vellen: kiesOnderdelen(uiterlijk).map(vellen.vel),
+      licht: kiesOnderdelen(uiterlijk).map((naam) => vellen.vel(naam + LICHT)),
+      groot: gereedschap === 'geen' ? null : vellen.vel(`gereedschap:${gereedschap}${LICHT}`),
+      masker: maakMasker(uiterlijk),
+    };
+  };
   const personen = uiterlijken.map((uiterlijk, i): Persoon => {
     schrijfUiterlijk(blad.getallen, i, uiterlijk);
-    return { ...kleed(uiterlijk), beweger: maakBeweger((i * 0.618034 + 0.137) % 1), detail: 3, x: 0, y: 0, z: 0 };
+    return { ...kleed(uiterlijk), beweger: maakBeweger((i * 0.618034 + 0.137) % 1), detail: 4, schaduw: false, x: 0, y: 0, z: 0 };
   });
 
   return {

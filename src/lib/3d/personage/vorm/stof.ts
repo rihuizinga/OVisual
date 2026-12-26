@@ -29,8 +29,10 @@ export const STOF = {
   /** Lapje met het logo van de vervoerder, en het logo los op de stof. */
   merk: 26,
   merkje: 27,
+  /** Hand, met of zonder handschoen. */
+  hand: 28,
 } as const;
-export const AANTAL_STOFFEN = 28;
+export const AANTAL_STOFFEN = 29;
 
 /** Onderdelen die iemand wel of niet draagt; nummers zijn bits in het masker van een persoon. */
 export const DEEL = {

@@ -114,5 +114,7 @@ export function kiesAccessoires(toeval: Toeval, lijf: Lijf, { koud }: Weer, pale
     koffer: koffer ? opvallend() : null,
     stok: oud && !koffer && toeval() < 0.35,
     inHand: !kind && !koffer && toeval() < 0.1 ? 'koffie' : 'niets',
+    handschoenen: null,
+    gereedschap: 'geen',
   };
 }

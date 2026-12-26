@@ -124,3 +124,50 @@ test('de fluit komt bij de mond en gaat daarna weer omlaag', () => {
   h.gebaar = 'staan';
   expect(doe(1.5)).toBeGreaterThan(0.5);
 });
+
+test('gaan zitten duurt ruim een seconde, met de romp eerst naar voren en zonder te vallen', () => {
+  const beweger = maakBeweger(0.3);
+  const h: Houding = { x: 0, y: 0, z: 0, hoek: 0, gebaar: 'staan', snelheid: 0 };
+  beweger.beweeg(h, SEC, drager, uit, 0);
+  h.gebaar = 'zitten';
+  const heup = () => plekVan(BOT.bekken, 0, 0.97, 0);
+  const romp = () => {
+    const [onder, boven] = [heup(), plekVan(BOT.borst, 0, 1.4, 0.012)];
+    return Math.atan2(onder[2] - boven[2], boven[1] - onder[1]);
+  };
+  let [klaar, scheefst, snelst] = [0, 0, 0];
+  let vorige = heup()[1];
+  for (let i = 0; i < 240; i++) {
+    beweger.beweeg(h, SEC, drager, uit, 0);
+    const nu = heup()[1];
+    if (Math.abs(nu - vorige) > 1e-4) klaar = (i + 1) * SEC;
+    snelst = Math.max(snelst, (vorige - nu) / SEC);
+    scheefst = Math.max(scheefst, romp());
+    vorige = nu;
+  }
+  expect(klaar).toBeGreaterThan(0.9);
+  expect(klaar).toBeLessThan(1.2);
+  expect(scheefst).toBeGreaterThan(0.5);
+  expect(scheefst).toBeLessThan(0.8);
+  // Vallen zou op het eind bijna drie meter per seconde zijn.
+  expect(snelst).toBeLessThan(1.3);
+});
+
+test('stoppen gaat met een laatste stap: steeds één voet stil, en na een halve seconde sta je', () => {
+  for (let wanneer = 200; wanneer < 330; wanneer += 13) {
+    const beweger = maakBeweger(0.3);
+    const h: Houding = { x: 0, y: 0, z: 0, hoek: 0, gebaar: 'lopen', snelheid: 1.4 };
+    let vorige: Plek[] = [];
+    let ergste = 0;
+    for (let i = 0; i < wanneer + 72; i++) {
+      if (i === wanneer) [h.gebaar, h.snelheid] = ['staan', 0];
+      h.z -= h.snelheid * SEC;
+      beweger.beweeg(h, SEC, drager, uit, 0);
+      const nu = steunpunten();
+      if (i > wanneer) ergste = Math.max(ergste, Math.min(...nu.map((p, n) => Math.hypot(...p.map((v, k) => v - vorige[n]![k]!)))));
+      vorige = nu;
+    }
+    expect(ergste).toBeLessThan(0.002);
+    for (const voet of [vorige[0]!, vorige[2]!]) expect(Math.abs(voet[2] - h.z)).toBeLessThan(0.12);
+  }
+});

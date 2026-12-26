@@ -26,16 +26,13 @@ export default [
      'En wat is nu je nieuwe schuurtje?': 'eindschuur',
       'Heb je dat ooit aan iemand verteld?': ['eindschuur', 'Nee, dat snapt niemand. Mijn vrouw zei: het was een schuurtje.'] }],
     koffie: ['blij', 'Eén keer. Een conducteur. Witte blouse. Hij heeft er nooit iets over gezegd.',
-      'Maar met Sinterklaas kreeg ik van hem een slab.', {
-     'Terecht.': 'eindpan', 'Draag je die ook?': ['eindpan', 'Op verjaardagen. Dan weten ze meteen wie ik ben.'] }],
+      'Maar met Sinterklaas kreeg ik van hem een slab.', { 'Terecht.': 'eindpan', 'Draag je die ook?': 'eindslab' }],
     jongetje: ['blij', 'Altijd. En een kort fluitje, als het mag. Eén keer was ik ziek en toen reed een collega.',
       'Die belde me op: Er staat hier een kind heel boos naar mij te kijken.', {
      'Hij wilde jou.': 'eindzwaai',
       'Je moet je collega leren zwaaien.': ['eindzwaai', 'Hebben we geoefend, in de kantine. Hij kan het nu. Een beetje stijf.'] }],
     groot: ['verdrietig', 'Ja. Laatst stond hij er met een vriendje. Toen deed hij alsof hij alleen aan zijn haar zat.',
-      'Maar zijn hand ging wel omhoog.', {
-     'Dat telt als zwaaien.': 'eindzwaai',
-      'Au. Dat hoort erbij, denk ik.': ['eindzwaai', 'Au, ja. En toch heb ik de hele rit zitten glimmen.'] }],
+      'Maar zijn hand ging wel omhoog.', { 'Dat telt als zwaaien.': 'eindzwaai', 'Au. Dat hoort erbij, denk ik.': 'eindgroot' }],
     einddurf: ['verbaasd', 'Op drie. Oké. Ik kan een trein vol mensen naar het eind van het land rijden. Dan kan dit ook.',
       { weerzien: 'Ik ben gesprongen, hoor. Op drie. Zij ging op twee en stond me beneden uit te lachen.' }],
     eindklap: ['blij', 'Dat is laf en heel verstandig. Ik ga het haar zo voorstellen. Ze gaat nee zeggen.',
@@ -46,6 +43,10 @@ export default [
       { weerzien: 'De koe stond aan de verkeerde kant van het weiland vandaag. Ik heb toch gewoon op tijd geremd.' }],
     eindzwaai: ['blij/zwaaien', 'Ja. Zwaai jij ook eens naar een trein. Je hebt geen idee hoeveel dat uitmaakt daar voorin.',
       { weerzien: 'Heb je al gezwaaid? Naar een trein, bedoel ik. Wij zien dat echt, hoor.' }],
+    eindgroot: ['verdrietig', 'Ja. Straks staat hij er niet meer, en dan weet ik niet op welke dag het de laatste keer was.',
+      { weerzien: 'Hij stond er weer. Zonder vriendje. Hij zwaaide met twee armen, alsof hij ook iets in te halen had.' }],
+    eindslab: ['blij', 'Vanmiddag, in dat zwembad. Er staat een locomotief op. Mijn dochter weet nog van niks.',
+      { weerzien: 'Ik droeg mijn slab in het zwembad. Mijn dochter deed of ze bij een ander gezin hoorde. Wel een halfuur lang.' }],
   }),
 
   gesprek('halte-gemist',
@@ -62,7 +63,7 @@ export default [
      'Dan zit ze tenminste lekker.': 'bank', 'Heb je haar al gebeld?': 'bellen' }],
     wakker: ['blij', 'Alle hoofdsteden opnoemen. Ik bleef hangen bij Australië.', { 'Canberra.': 'canberra', 'Sydney, toch?': 'sydney' }],
     canberra: ['boos', 'CANBERRA! Daar heb ik dus twintig minuten voor doorgereden.', {
-     'Graag gedaan.': ['eindwakker', 'Zo makkelijk zeg je dat. Alsof je er woont.'], 'Volgende keer: provincies.': 'eindwakker' }],
+     'Graag gedaan.': ['eindwakker', 'Zo makkelijk zeg je dat. Alsof je er woont.'], 'Volgende keer: provincies.': 'eindprov' }],
     sydney: ['neutraal', 'Dat dacht ik dus ook, en toen dacht ik: nee. En toen reden we alweer.', {
      'Het is Canberra. Bedenk ik nu.': 'canberra', 'Zoek het straks op. Na het uitstappen.': 'eindwakker' }],
     wekker: ['neutraal', 'Heb ik. Hij gaat af in mijn tas, en mijn tas ligt bij mijn zus in de auto.', {
@@ -72,9 +73,7 @@ export default [
     bank: ['blij', 'Ze stuurde net een foto. Er zit nu ook een meneer naast haar. Die was moe van het winkelen.', {
      'Dan is het officieel een bushokje.': 'eindbank',
       'Vraag of hij helpt tillen.': ['eindbank', 'Hij heeft het aan zijn rug, stuurt ze. Dat hebben ze allemaal, op een bank.'] }],
-    bellen: ['verdrietig', 'Ze nam op met: Welke stad ben je nu?', {
-     'Ze kent je goed.': 'eindbank',
-      'Wat zei je?': ['eindbank', 'De verkeerde, zei ik. Toen hoorde ik haar gaan verzitten. Op míjn bank.'] }],
+    bellen: ['verdrietig', 'Ze nam op met: Welke stad ben je nu?', { 'Ze kent je goed.': 'eindbank', 'Wat zei je?': 'eindzus' }],
     eindwakker: ['blij', 'Zo. Nu ben ik klaarwakker. En ik ga staan. Bij de deur. Als een beer in een kooi.',
       { weerzien: 'Canberra! Zie je wel, ik weet het nog. En ik ben de goede halte uitgestapt, de derde keer.' }],
     eindhulp: ['blij', 'Zou je dat doen? Je hoeft me niet te slaan of zo. Hoesten is genoeg.',
@@ -83,6 +82,11 @@ export default [
       { weerzien: 'Ik heb die vis gegeten. Mijn zus praat weer tegen me. Er was kibbeling voor nodig.' }],
     eindbank: ['blij', 'Je hebt gelijk. Ik ga nu heel goed opletten. Kijk mij eens opletten. Jeetje, wat is dit saai.',
       { weerzien: 'De bank staat! Hij past niet door de deur, dus hij staat in de tuin. Maar hij staat.' }],
+    eindprov: ['verbaasd',
+      'Provincies! Twaalf. Groningen, Friesland, Drenthe… Overijssel… O nee. Nu ben ik wéér aan het nadenken. Waar zijn we?',
+      { weerzien: 'Flevoland! Die vergat ik steeds. Daardoor zat ik in Flevoland.' }],
+    eindzus: ['verdrietig', 'Ik zei: de verkeerde. En zij zei: geeft niet, ik zit goed. Ze is al mijn hele leven aan het wachten op mij.',
+      { weerzien: 'Ik was op tijd bij mijn zus! Een kwartier te vroeg zelfs. Ze deed niet open, ze geloofde niet dat ik het was.' }],
   }),
 
   gesprek('nachtdienst',
@@ -111,8 +115,7 @@ export default [
      'Was er iemand jarig dan?': ['eindtaart', 'Ja. Alleen niet ik. En dat hoorde ik pas toen de taart op was.'],
       'Je hebt hem opgegeten.': ['eindtaart', 'De helft! … Nou ja. De eerste helft, en toen de tweede.'] }],
     trots: ['verdrietig', 'Ah. Dank je. Zeg dat nog eens als ik uitgeslapen ben, want nu ga ik er bijna van huilen.', {
-     'Ga lekker slapen.': 'eindslaap',
-      'Huilen mag ook gewoon.': ['eindslaap', 'Dat zeg ik altijd tegen die kinderen. Nooit bedacht dat het ook voor mij was.'] }],
+     'Ga lekker slapen.': 'eindslaap', 'Huilen mag ook gewoon.': 'eindhuil' }],
     eindsla: ['blij', 'Ik. Er zit hier een krop sla in mijn tas. Dat is mijn ontbijt en mijn bewijs.',
       { weerzien: 'Die jongen van de dinosaurus is naar huis. Hij heeft de sla-eter bij ons achtergelaten. Voor de volgende.' }],
     eindbuur: ['blij', 'Ja. Dat doe ik vandaag. Eerst slapen en dan bel ik bij hem aan. Hij schrikt zich rot.',
@@ -122,6 +125,10 @@ export default [
       { weerzien: 'Die meneer van de taart en ik eten nu elke maand samen gebak. Per ongeluk vrienden geworden.' }],
     eindslaap: ['blij', 'Dat ga ik doen. Welterusten. Of nee, voor jou: goeiemorgen.',
       { weerzien: 'Ik heb nu wél geslapen! Kijk, dit is mijn echte gezicht.' }],
+    eindhuil: ['verdrietig',
+      '… Zo. Drie tranen, dat is ook meteen genoeg. Er was er vannacht ook een met wie het minder ging. Dat hou ik meestal voor me.',
+      { weerzien:
+        'Jij stond bij me toen ik even moest huilen. Dank je dat je niks probeerde op te lossen. Dat kind is weer thuis, trouwens.' }],
   }),
 
   gesprek('taart-reunie',
@@ -147,7 +154,7 @@ export default [
      'En wie heeft die kast nu?': 'eindkast',
       'Neem je hem mee, vandaag?': ['eindkast', 'In de trein? Kind, het is eikenhout. Mijn kleinzoon rijdt.'] }],
     bellen: ['blij', 'Ik. Ik dacht: ik ben zesenzeventig, waar wacht ik op? Drie keer overgaan en ze zei: Hè hè.', {
-     'Hè hè. Dat is alles?': 'eindbel', 'Moest je huilen?': ['eindbel', 'Bij haar niet. Dan had ze gewonnen.'] }],
+     'Hè hè. Dat is alles?': 'eindbel', 'Moest je huilen?': 'eindtrots' }],
     brandweer: ['blij', 'De benedenbuurman dacht dat het een alarm was! Zes mannen op de trap en wij in nachtpon.',
       'Een van die zes is later nog met Ria getrouwd.', {
      'Nee!': ['eindlach', 'Ja! In een geleende trouwjurk, en met een sirene.'], 'Dan komt hij vandaag ook?': 'eindlach' }],
@@ -165,6 +172,9 @@ export default [
       { weerzien: 'De taart is op. We hebben er alle drie een beetje van gezongen.' }],
     eindtuin: ['blij', 'Zo is het. Wie wat zegt, krijgt het stuk zonder roosje.',
       { weerzien: 'Ze vonden de tuin prachtig. Niemand geloofde dat het expres was.' }],
+    eindtrots: ['verdrietig',
+      'Ja. Om die twaalf jaar. Je denkt dat je gelijk bewaart, maar je bewaart alleen stilte. Bel jij maar gauw iemand.',
+      { weerzien: 'We zijn nu elke eerste zaterdag samen, wij drieën. En Joke haar stoel zetten we er gewoon bij.' }],
   }),
 
   gesprek('eerste-date',
@@ -181,8 +191,7 @@ export default [
     soep: ['blij', 'Het begon met de vraag of een gehaktbal in de soep moet drijven of zinken. En dat werd steeds persoonlijker.', {
      'Drijven, natuurlijk.': 'stilte', 'Zinken. Dan heb je iets om naar uit te kijken.': 'zinken' }],
     zinken: ['verbaasd', 'Dat is letterlijk wat ze antwoordde. Letterlijk. Daarom zit ik nu hier met schone tanden.', {
-     'Dan zit het wel goed, denk ik.': 'eindsoep',
-      'Ik ben het niet, hoor.': ['eindsoep', 'Jammer. Jij staat tenminste al hier, dat scheelt.'] }],
+     'Dan zit het wel goed, denk ik.': 'eindsoep', 'Ik ben het niet, hoor.': 'eindniet' }],
     stilte: ['verdrietig', 'Stilte. Dat ik niks weet te zeggen en dan over mijn printer begin. Dat doe ik namelijk. Bij stilte.', {
      'Wat is er met je printer?': 'printer', 'Stilte kan ook fijn zijn.': 'fijn' }],
     printer: ['boos', 'Hij print alleen als niemand kijkt. Ik druk op de knop, ga koffie zetten, en dan hoor ik hem.', {
@@ -204,6 +213,8 @@ export default [
       { weerzien: 'Ik heb over mijn opa verteld. Zij was toen even stil. Een goede stilte, met een deken.' }],
     eindhond: ['blij', 'Het moet zonder teckel. Prima. Veel mensen hebben het zonder teckel gered.',
       { weerzien: 'Er was geen hond te zien, het hele park niet. We hebben er zelf maar een nagedaan.' }],
+    eindniet: ['blij', 'Jammer! Of nee. Gelukkig. Dan heb ik vast geoefend met iemand die niets van me hoeft. En ik leef nog.',
+      { weerzien: 'Weet je nog, de generale? De echte ging bijna net zo goed. Zij stelde alleen meer vragen over soep.' }],
   }),
 
   gesprek('na-de-date', { over: 'ontmoeting', titel: 'Hoe het verder ging na de date', als: { na: 'eerste-date' } }, {
@@ -248,8 +259,7 @@ export default [
     vakje: ['blij', 'Ik wéét het! Ik heb er acht jaar over vergaderd. Twee vakjes erbij, dat is alles wat ik vroeg.', {
      'En is het gelukt?': 'gelukt', 'Je naam is zelf zeker lang?': 'naam' }],
     gelukt: ['blij', 'In 2009. Twee vakjes. Niemand heeft het gemerkt. Dat is het mooiste wat een formulier kan overkomen.', {
-     'Ik ga er voortaan op letten.': 'eindvakje',
-      'Namens alle lange namen: bedankt.': ['eindvakje', 'Graag gedaan. Dat heeft in al die jaren nog nooit iemand gezegd.'] }],
+     'Ik ga er voortaan op letten.': 'eindvakje', 'Namens alle lange namen: bedankt.': 'eindnaam' }],
     naam: ['neutraal', 'Ik heet Bos. Drie letters. Het was nooit voor mijzelf.', {
      'Dat maakt het nog mooier.': 'eindvakje', 'En kreeg je ze?': 'gelukt' }],
     trots: ['blij', 'Er belde ooit een vrouw. Ze kon niet goed lezen, maar mijn formulier had ze zelf ingevuld. Alleen. Voor het eerst.', {
@@ -257,9 +267,7 @@ export default [
     heerlijk: ['neutraal', 'Tot een uur of tien wel, denk ik. Daarna heb ik de vaatwasser al uitgeruimd en gaat het beginnen.', {
      'Wat gaat er beginnen?': 'agenda', 'Dan zit je met de kaft dicht.': 'eindzit' }],
     agenda: ['neutraal', 'Mijn dochter zegt: vrijwilligerswerk. Mijn vrouw zegt: de schuur. Ik dacht zelf aan een trompet.', {
-     'De trompet!': 'eindtrompet',
-      'De schuur, en daarna een trompet in de schuur.': ['eindtrompet',
-        'In de schuur! Dan krijgt iedereen zijn zin. Behalve de spinnen.'] }],
+     'De trompet!': 'eindtrompet', 'De schuur, en daarna een trompet in de schuur.': 'eindschuur' }],
     speech: ['verbaasd', 'Ik? Ik heb in die eenenveertig jaar nog nooit iets gezegd zonder bijlage.', {
      'Dan is het vandaag tijd.': 'eindtrots',
       'Drie zinnen is genoeg.': ['eindtrots', 'Drie. Dat is te doen. Dat is een half formulier.'] }],
@@ -271,5 +279,9 @@ export default [
       { weerzien: 'Ik heb gesproken! Drie zinnen. Bij de tweede ging het mis, maar op een mooie manier.' }],
     eindtrompet: ['blij', 'Mijn buren weten nog van niks. Dat is misschien het leukste eraan.',
       { weerzien: 'De trompet is er. Ik kan één toon. De buren zeggen dat het de verkeerde is.' }],
+    eindnaam: ['blij', 'Van iemand met een lange naam? Welke? Nee, zeg maar niet. Ik ga hem in gedachten voor je invullen. Hij past.',
+      { weerzien: 'Ik zag laatst een formulier zonder genoeg vakjes. Ik heb een brief gestuurd. Pensioen is niks voor mij.' }],
+    eindschuur: ['blij', 'Dan is het schoon én vals. Zo hou je een huwelijk veertig jaar in balans, denk ik.',
+      { weerzien: 'De schuur is leeg. De trompet is binnen. Mijn vrouw zit nu in de schuur, daar is het stil.' }],
   }),
 ];

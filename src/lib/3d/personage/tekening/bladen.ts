@@ -4,7 +4,7 @@ import { AANTAL_BOTTEN } from '../vorm/skelet';
 import { AANTAL_STOFFEN } from '../vorm/stof';
 
 /** Kolommen in het blad met vaste gegevens; de eerste zijn de kleuren per stof. */
-export const BLAD = { lijf: 28, gezicht: 29, ogen: 30, wenkbrauw: 31, overig: 32, patroon: 33, breedte: 34 } as const;
+export const BLAD = { lijf: 29, gezicht: 30, ogen: 31, wenkbrauw: 32, overig: 33, patroon: 34, breedte: 35 } as const;
 /** Kolommen in het blad dat elk beeld verandert: drie per bot, dan gezicht en houding. */
 export const BOTBLAD = {
   mimiek: AANTAL_BOTTEN * 3,

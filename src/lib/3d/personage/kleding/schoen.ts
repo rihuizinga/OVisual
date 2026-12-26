@@ -48,13 +48,14 @@ function zool(bouw: Bouwsel, { zool: dik, hak, dik: rand }: Schoen, kolommen: nu
   bouw.lap({ kolommen, rijen: 4, punt }, { stof: STOF.zool, weeg: weegVoet, beide: true, groei: 0 });
 }
 
-function schoenveld({ zool: dik, neus, dik: rand }: Schoen): Veld {
+function schoenveld({ zool: dik, neus, schacht, dik: rand }: Schoen): Veld {
+  const top = Math.min(ENKEL_Y + 0.06, Math.max(ENKEL_Y - 0.028, schacht - 0.03));
   return smelt(
     0.035,
     ellips([X, dik + 0.022, 0.018], [0.035 + rand, 0.052, 0.047 + rand]),
     ellips([X, dik + neus * 0.35, -0.128], [0.043 + rand, neus + rand, 0.07 + rand]),
     staaf([X, dik + 0.045, 0.004], [X, dik + 0.02, -0.12], 0.034 + rand, 0.026 + rand),
-    staaf([X, ENKEL_Y - 0.03, 0.01], [X, ENKEL_Y + 0.06, 0.008], 0.041 + rand, 0.043 + rand),
+    staaf([X, ENKEL_Y - 0.03, 0.01], [X, top, 0.008], 0.041 + rand, 0.043 + rand),
   );
 }
 
@@ -68,7 +69,9 @@ function leer(bouw: Bouwsel, schoen: Schoen, kolommen: number, rijen: number) {
     const r: V3 = [rx * Math.cos(hoek), Math.sin(hoek), rz * Math.cos(hoek)];
     const van: V3 = [X, schoen.zool + 0.018, -0.055];
     const t = tast(veld, van, r, 0.24);
-    return [van[0] + r[0] * t, Math.max(schoen.zool - 0.004, van[1] + r[1] * t), van[2] + r[2] * t];
+    // Een lage schoen houdt op onder de enkel; het been zelf steekt er los uit.
+    const boven = schoen.schacht < 0.1 ? schoen.schacht + 0.006 * rz : 1;
+    return [van[0] + r[0] * t, Math.min(boven, Math.max(schoen.zool - 0.004, van[1] + r[1] * t)), van[2] + r[2] * t];
   };
   bouw.lap({ kolommen, rijen, punt }, { stof: STOF.schoen, weeg: weegVoet, beide: true, groei: 0 });
   const hoog = schoen.schacht;

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { SNEEUW } from '../omgeving/sneeuw';
 import { VLOERFUNCTIES } from './glsl/kies';
-import { VLOER, type Vloersteen } from './soorten';
+import { isHard, VLOER, type Vloersteen } from './soorten';
 import { NAT } from './weerstand';
 
 export interface Vloerwens {
@@ -45,8 +45,8 @@ function bouw(soort: Vloersteen, { buiten = false, hoek = 0, plek = 'wereld', sl
         vec2 vloerPlek = mat2(${c}, ${s}, -(${s}), ${c}) * vVloer;
         vec2 vloerPix = max(fwidth(vloerPlek), vec2(1e-5));
         Vloer vloer = kiesVloer(${VLOER[soort]}, vloerPlek, vloerPix);
-        slijt(vloer, vloerPlek, vloerPix, slijtage);
-        weerOpVloer(vloer, vloerPlek, vloerPix, nat, sneeuw);
+        slijt(vloer, vloerPlek, vloerPix, slijtage, ${isHard(soort)}, ${buiten});
+        weerOpVloer(vloer, vloerPlek, vloerPix, nat, sneeuw, ${isHard(soort)});
         diffuseColor.rgb *= vloer.kleur;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vloer.ruw;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -54,7 +54,7 @@ function bouw(soort: Vloersteen, { buiten = false, hoek = 0, plek = 'wereld', sl
         vec3 vloerDwars = ${plek === 'uv' ? 'vec3(0.0)' : 'vec3(vloerHelling.x, 0.0, vloerHelling.y) * step(0.5, abs(vOmhoog.y))'};
         normal = normalize(normal + (viewMatrix * vec4(vloerDwars, 0.0)).xyz);`);
   };
-  materiaal.customProgramCacheKey = () => `vloer-${soort}-${plek}-${c}-${s}`;
+  materiaal.customProgramCacheKey = () => `vloer-${soort}-${plek}-${buiten}-${c}-${s}`;
   materiaal.userData.gedeeld = true;
   return materiaal;
 }

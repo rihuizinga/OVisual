@@ -93,11 +93,11 @@ function maakKoffer(kist: Kist, { wie = 'koffer' }: Lusbron): Speler {
 }
 
 /** Voetstappen van iemand anders; iedereen heeft eigen schoenen. */
-function maakStappen(kist: Kist, { wie = 'iemand', vloer = 'perron' }: Lusbron): Speler {
+function maakStappen(kist: Kist, { wie = 'iemand', vloer = 'perron', laag }: Lusbron): Speler {
   const uit = kist.ctx.createGain();
   const [toon, pas] = [0.85 + eigenschap(wie, 4) * 0.35, 0.92 + eigenschap(wie, 5) * 0.16];
   const stap = maakOpMeters((v) => staplengte(v) * pas, (begin) => {
-    speelKort(kist, stapnaam(vloer), uit, { begin, tempo: toon * (0.96 + Math.random() * 0.08), volume: 0.8 + Math.random() * 0.2 });
+    speelKort(kist, stapnaam(vloer, laag), uit, { begin, tempo: toon * (0.96 + Math.random() * 0.08), volume: 0.8 + Math.random() * 0.2 });
   }, eigenschap(wie, 6) * 0.7);
   return { uit, zet: stap, stop() {} };
 }

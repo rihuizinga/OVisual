@@ -4,7 +4,7 @@ import { gesprek } from '@/lib/gesprek/schrijf';
 export default [
   gesprek('kauwgom', { over: 'werk', rol: 'schoonmaak', titel: 'De schoonmaker en de kauwgom' }, {
     begin: ['neutraal', 'Til je linkervoet eens op? … Nee. De andere. … Ook niet. Dank je, jij bent schoon.', {
-     'Zoek je iets?': 'zoek', 'Waar was je bang voor?': 'zoek',
+     'Zoek je iets?': 'zoek', 'Waar was je bang voor?': 'bang',
       'Je maakt me nerveus.': ['zoek', 'Hoeft niet. Je bent goedgekeurd, van onderen.'] }],
     zoek: ['neutraal', 'Kauwgom. Ik volg een spoor, al vanaf de trap. Eén schoen, elke tweede stap. Hij wordt steeds kleiner.', {
      'Een detective dus.': 'spoor', 'Haat je het?': 'haat' }],
@@ -35,6 +35,12 @@ export default [
       { weerzien: 'Nog steeds niemand uitgegleden. Klop dat even af, daar, op dat hout. Niet op die paal, die is net gedaan.' }],
     eindjudo: ['blij', 'Acht. Witte band. Hij valt nu heel goed, en dat is dan weer jammer voor mijn vak.',
       { weerzien: 'Gele band! Hij heeft me in de keuken gevloerd. Op mijn eigen schone vloer. Hij zei: zie je, papa, je gleed niet.' }],
+    bang: ['neutraal',
+      'Dat jij het was. Dan had ik het moeten zeggen, en dat vind ik het vervelendste van dit werk. Niet het vuil. Het zeggen.', {
+     'Hoe zeg je zoiets?': 'zeggen', 'Wie zoek je dan?': 'zoek' }],
+    zeggen: ['neutraal', 'Ik zeg: u verliest iets. En dan kijken ze achterom en zien ze het hele spoor.',
+      'Sommigen worden rood. Eén man is op zijn sokken naar huis gegaan.', {
+     "Wat zie je nog meer, op zo'n vloer?": 'spoor', 'Haat je dat spul niet?': 'haat' }],
   }),
 
   gesprek('werk-in-de-nacht', { over: 'treinen', rol: 'spoor', titel: 'Aan het spoor werken als iedereen slaapt' }, {

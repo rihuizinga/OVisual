@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { sorteerLangs } from '../dichtbij';
 import { Bouwer, type Kleur, type Punt3 } from '../vorm/bouwer';
 import type { Standen } from './standen';
 
@@ -51,7 +52,7 @@ interface Stuk extends Beweegdeel {
  * Alle bewegende delen van een trein in één vorm, dus één tekenopdracht. Alleen wat beweegt rekenen we opnieuw uit; het
  * buigen langs het spoor doet de grafische kaart daarna, net als bij de rest van de trein.
  */
-export function maakOnderdelen(delen: readonly Beweegdeel[], standen: Standen) {
+export function maakOnderdelen(delen: readonly Beweegdeel[], standen: Standen, lengte = 0) {
   const bouwer = new Bouwer();
   // De hoek linksonder van het etikettenblad is wit: daar horen alle vlakken zonder etiket.
   bouwer.uitsnede = WIT;
@@ -64,6 +65,8 @@ export function maakOnderdelen(delen: readonly Beweegdeel[], standen: Standen) {
     perSleutel.set(deel.sleutel, [...(perSleutel.get(deel.sleutel) ?? []), stuk]);
   }
   const vorm = bouwer.maak();
+  // Nu staat alles nog op zijn plek; straks kan een deel tot niets krimpen en weet je niet meer waar het hoort.
+  if (lengte) sorteerLangs(vorm, lengte);
   const attribuut = (naam: string) => vorm.getAttribute(naam) as THREE.BufferAttribute;
   const [plek, normaal, kleuren] = delen.length ? [attribuut('position'), attribuut('normal'), attribuut('color')] : [];
   const rust = { plek: plek?.array.slice(), normaal: normaal?.array.slice() };

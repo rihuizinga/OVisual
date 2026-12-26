@@ -153,4 +153,45 @@ export default [
       'Dat is zo. De eerste keer u. De eerste keer een leesbril. En nu dit. Bij de leesbril heb ik ook een week geklaagd.',
       { weerzien: 'Er stond weer iemand voor me op. En ik zei gewoon dank je wel, en ging zitten. Een heel klein diploma was dat.' }],
   }),
+
+  gesprek('losse-tand', { over: 'grappig', titel: 'De tand die bijna los is', leeftijd: ['kind'] }, {
+    begin: ['blij', 'Wil je mijn tand zien? Hij kan helemaal plat. Kijk.', {
+     'Oei! Doet dat pijn?': 'pijn', 'Laat zien!': 'zien', 'Liever niet, ik heb net gegeten.': 'vies' }],
+    vies: ['blij', 'Er zit geen bloed aan. Nu niet.',
+      'Gisteren wel, op een boterham, en toen wilde mijn zus niet meer eten, en toen kreeg ik die van haar ook.', {
+     'Zo krijg je dus twee boterhammen.': 'slim', 'Oké, laat dan maar zien.': 'zien' }],
+    pijn: ['neutraal', 'Nee. Een beetje, maar op een leuke manier. Heb jij nog losse tanden?', {
+     'Ik hoop het niet.': ['groot', 'Hoop je het niet? Maar je krijgt er geld voor!'], 'Nee, alles zit vast.': 'groot' }],
+    zien: ['blij', 'Zie je! Hij hangt aan één draadje. Mijn opa wil hem eraf trekken met een deur.',
+      'Dat deden ze vroeger, toen ze nog geen internet hadden.', {
+     'Doe maar niet, met die deur.': 'deurtand', 'Wat vind je zelf?': 'deur' }],
+    groot: ['neutraal', 'Dan heb je dus geen geld meer te verdienen. Ik krijg twee euro per tand.',
+      'En ik heb er nog heel veel, ik heb geteld met mijn tong.', {
+     'Wat ga je kopen?': 'kopen', 'Je bent gewoon rijk, van binnen.': ['kopen', 'Van binnen! Haha! Ik ben een spaarpot met spuug.'] }],
+    slim: ['blij', 'Ja, maar het was niet expres! De tweede keer wel.', { 'Eerlijk van je.': 'kopen', 'Wat zei je zus?': 'deur' }],
+    deur: ['verdrietig',
+      'Ik wil eigenlijk dat hij er nog even in blijft. Want iedereen kijkt nu naar mij. En als hij eruit is, dan ben ik gewoon weer ik.', {
+     'Dan heb je een gat. Dat is ook bijzonder.': 'gat', 'Gewoon jij is best leuk.': 'eindgewoonik' }],
+    kopen: ['neutraal', 'Een slot. Voor op mijn kamer. En dan geef ik iedereen een sleutel, want ik vind het ook wel gezellig.', {
+     'Dan is het geen slot meer.': 'eindslot',
+      'Ik snap dat heel goed.': ['eindslot', 'Je mag er ook een. Maar dan moet je wel kloppen.'] }],
+    gat: ['verbaasd',
+      'O ja! Met een gat kan je fluiten! En een rietje erdoor! En water spuiten, kan Milan uit mijn klas, tot aan het bord!', {
+     'Waar was de juf?': 'eindgat', 'Dan is het opeens een voordeel.': ['eindgat', 'Een heel nat voordeel. Doei!'] }],
+    eindslot: ['neutraal', 'Jawel, een vriendelijk slot. Dag! Ik ga weer wiebelen.',
+      { weerzien: 'Hij is eruit! Hij zat in een appel. Ik heb hem ingeslikt, denk ik. Of de appel heeft hem.' }],
+    eindgat: ['blij', 'Achter Milan. Die was nat. Doei! Ik ga hem nu toch een beetje draaien, denk ik.',
+      { weerzien: 'Kijk! Fffiet! Hoor je dat? Door het gat! Nu mag ik niet meer aan tafel fluiten.' }],
+    eindgewoonik: ['blij', 'Echt? … Dan ga ik er morgen een dag naar kijken. Naar gewoon ik. Dag!',
+      { weerzien: "Hij is eruit! Ik was even gewoon ik, en toen was Milan z'n tand los. Nu is het zijn beurt." }],
+    deurtand: ['verbaasd',
+      'Nee, hè? Dan heb je een deur met een tand eraan. Dat wil niemand. En dan moet je hem elke keer aaien als je naar binnen gaat.', {
+     'Een deur die kan bijten.': 'bijt', 'Wat wil je zelf?': 'deur' }],
+    bijt: ['blij',
+      'JA! Een bijtdeur! Voor als mijn zus zonder kloppen binnenkomt! Hap! Dan moet er wel eerst nog een tand bij. Eén is meer prikken.', {
+     'Vraag opa om een tand.': 'eindbijt', 'En jouw tand dan?': 'deur' }],
+    eindbijt: ['blij', 'Opa heeft er een heleboel! Los! In een glas! OPAAA! MAG IK JE TANDEN VOOR DE DEUR?',
+      { weerzien:
+        'Opa zei nee van die tanden. Maar hij heeft er een getekend op de deur, met een heel grote mond. Mijn zus klopt nu. Echt waar.' }],
+  }),
 ];

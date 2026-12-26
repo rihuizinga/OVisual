@@ -76,7 +76,7 @@ export default [
 
   gesprek('nieuwjaarsduik', { over: 'sport', titel: 'Op nieuwjaarsdag de zee in', als: { feest: 'nieuwjaar', uur: [7, 22] } }, {
     begin: ['blij', 'Gelukkig nieuwjaar! Voel eens aan mijn hand. IJskoud, hè? En vanbinnen brandt alles!', {
-     'Heb je gedoken?': 'dook', 'Jij ook! Wat is er met jou?': 'dook' }],
+     'Heb je gedoken?': 'dook', 'Jij ook! Wat is er met jou?': 'rood' }],
     dook: ['blij',
       'Ik ben de zee in gerend! In mijn onderbroek! Met een rode muts, tussen honderden anderen met een rode muts! Ik kan alles!', {
      'Hoe koud was het?': 'koud', 'Waarom doe je zoiets?': 'waarom' }],
@@ -112,6 +112,10 @@ export default [
         'Wat was het koudste dat jij dit jaar gedaan hebt? Bij mij nog steeds de zee. Maar mijn vader bellen kwam in de buurt.' }],
     eindzwaar: ['neutraal', 'Dan doe ik open. Dat heb ik beloofd, aan haar. Ik hoef niet vrolijk te zijn. Alleen opendoen.',
       { weerzien: 'Het was een zware maand. Maar ik heb opengedaan. Elke keer. Dat wilde ik je even zeggen.' }],
+    rood: ['blij', 'Ik ben paars, hè? Dat trekt weg. Bij mijn oren duurt het het langst. Raad eens waar ik net in heb gelegen.', {
+     'De zee?': 'dook', 'Een vriezer?': 'vriezer' }],
+    vriezer: ['blij', 'Bijna! Een heel grote, met golven! En honderden mensen met een rode muts die er vrijwillig in rennen!', {
+     'Hoe hou je dat vol?': 'koud', 'Wie doet zoiets nou?': 'waarom' }],
   }),
 
   gesprek('jarig-op-koningsdag', { over: 'grappig', titel: 'Jarig op dezelfde dag als de koning', als: { feest: 'koningsdag' } }, {
@@ -207,7 +211,7 @@ export default [
       'O. Dan is het goed. Mijn vader had oordoppen in mijn jas gestopt. Met een briefje: doe het voor mij. Ik vond ze net pas.', {
      'Lieve vader.': 'vader', 'En het mooiste moment?': 'mooi' }],
     mooi: ['neutraal', 'Eén liedje deden ze zonder licht. Iedereen kende de woorden.',
-      'En naast mij stond iemand te huilen die ik niet kende, en die pakte mijn hand.', { 'En toen?': 'hand', 'Kippenvel.': 'hand' }],
+      'En naast mij stond iemand te huilen die ik niet kende, en die pakte mijn hand.', { 'En toen?': 'hand', 'Kippenvel.': 'kip' }],
     vader: ['blij',
       'Hij wilde eerst mee. Ik zei: pap, nee. Toen zei hij: ik ga wel in de buurt een broodje eten. Vier uur lang! In de buurt!', {
      'Zit hij er nog?': 'broodje', 'Hij was bezorgd.': 'broodje' }],
@@ -224,5 +228,12 @@ export default [
       { weerzien: 'Mijn vader heeft niks gevraagd. Hij keek en hij zei: ja, hè. En hij zette de band op. In de auto. Keihard.' }],
     eindschrijf: ['blij', 'BESTE AVOND OOIT, op zijn stuurhand. Dan heeft hij er morgen op zijn werk ook nog wat aan.',
       { weerzien: 'Hij heeft er twee dagen omheen gewassen, om die hand. Mijn moeder vond het niet hygiënisch.' }],
+    kip: ['blij', 'Hhh! Ik ook! Tot in mijn oren! Kijk, als ik het vertel, komt het terug. Voel maar aan mijn arm.', {
+     'Net een geplukte kip.': 'kipje', 'Wat gebeurde er met die hand?': 'hand' }],
+    kipje: ['blij', 'Hhhahaha. Au. Au! Niet doen. Alles boven een fluistering kost een week.',
+      'Dat zei de man bij de garderobe, en die heeft er verstand van.', {
+     'Dan praat ik wel.': 'eindstil', 'En zei die ander nog iets?': 'hand' }],
+    eindstil: ['blij', 'Hhhm. Vertel jij maar iets. Iets saais. Dan knik ik. Dat is precies wat ik nu nodig heb.',
+      { weerzien: 'Hallo! Hoor je dat? HALLO! Hij is terug! Je bent de eerste tegen wie ik schreeuw. Sorry. Dank je. SORRY!' }],
   }),
 ];

@@ -1,0 +1,64 @@
+import * as THREE from 'three';
+import { VLOER, type Vloersteen } from '../../materiaal';
+import { VLOERFUNCTIES } from '../../materiaal/glsl/kies';
+import { metBinnenlicht, type Lichtstand } from './binnenlicht';
+
+interface Vloerstijl {
+  /** Kleurt de steen; wit laat hem zoals hij in de gedeelde set is. */
+  tint?: THREE.ColorRepresentation;
+  /** 0 is net gelegd, 1 is een drukke stoep. */
+  slijtage?: number;
+  /** Onder 1 is de steen gladder dan buiten, omdat er elke dag wordt geschrobd. */
+  ruw?: number;
+  /** Laat de lichtlijnen boven het perron in de vloer zien. */
+  spiegel?: boolean;
+  /** Ligt net op een andere vloer, zoals een geleidelijn. */
+  bovenop?: boolean;
+}
+
+/**
+ * Vloer uit de gedeelde set (`src/lib/3d/materiaal`), maar dan onder het kunstlicht van het station. Het patroon volgt de
+ * uv van het vlak, in meters: zo ligt het recht op de gevel en buigt het op een perron met het spoor mee.
+ */
+export function maakVloerstof(soort: Vloersteen, licht: Lichtstand, stijl: Vloerstijl = {}): THREE.MeshStandardMaterial {
+  const { tint = '#ffffff', slijtage = 0.5, ruw = 1, spiegel = false, bovenop = false } = stijl;
+  const materiaal = metBinnenlicht(
+    new THREE.MeshStandardMaterial({
+      color: tint,
+      vertexColors: true,
+      side: THREE.DoubleSide,
+      polygonOffset: bovenop,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    }),
+    licht,
+    { spiegelvloer: spiegel },
+  );
+  const [verlicht, sleutel] = [materiaal.onBeforeCompile, materiaal.customProgramCacheKey()];
+  materiaal.onBeforeCompile = (programma, tekenaar) => {
+    verlicht.call(materiaal, programma, tekenaar);
+    programma.uniforms.vSlijtage = { value: slijtage };
+    programma.uniforms.vRuw = { value: ruw };
+    programma.vertexShader = programma.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vVloer;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvVloer = uv;');
+    programma.fragmentShader = programma.fragmentShader
+      .replace('#include <common>', `#include <common>\nvarying vec2 vVloer;\nuniform float vSlijtage, vRuw;\n${VLOERFUNCTIES}`)
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        vec2 vloerPix = max(fwidth(vVloer), vec2(1e-5));
+        Vloer vloer = kiesVloer(${VLOER[soort]}, vVloer, vloerPix);
+        slijt(vloer, vVloer, vloerPix, vSlijtage, true, false);
+        diffuseColor.rgb *= vloer.kleur;`,
+      )
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(vloer.ruw * vRuw, 0.08, 1.0);')
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+        normal = normalize(normal + (viewMatrix * modelMatrix * vec4(vloer.helling.x, 0.0, vloer.helling.y, 0.0)).xyz);`,
+      );
+  };
+  materiaal.customProgramCacheKey = () => `${sleutel}-vloer-${soort}`;
+  return materiaal;
+}

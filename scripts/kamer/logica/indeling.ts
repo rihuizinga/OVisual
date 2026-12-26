@@ -33,6 +33,8 @@ export interface Indeling {
   bureaubreedte: number;
   /** Het midden van elke keurtafel; leeg als er geen keurmeesters zijn. */
   keurtafels: Plek[];
+  /** De kast met computers, met het midden van de voet op deze plek. */
+  computers: Plek;
   kleed: Plek & { rx: number; ry: number };
   tafel: Plek;
   bank: Plek;
@@ -48,6 +50,7 @@ const KAST_RAND = 10;
 export const SCRUMMASTER = 'Scrummaster';
 /** Zoveel lager begint de vloer of het eerste bureau als er een lessenaar bij staat. */
 const LESSENAAR = 130;
+const COMPUTERKAST = 270;
 /** Hoogte van de kop van het vertrekbord, en van elke regel. */
 export const BORDKOP = 180;
 export const bordregel = (vorm: Indeling['vorm']) => (vorm === 'staand' ? 68 : 46);
@@ -87,17 +90,19 @@ const metLessenaar = (rollen: string[], bureaus: Record<string, Plek>, plek: Ple
   rollen.includes(SCRUMMASTER) ? { ...bureaus, [SCRUMMASTER]: plek } : bureaus;
 
 function staand(rollen: string[], laatjes: number): Indeling {
-  const bord = { x: 40, y: 282, b: 800, h: BORDKOP + Math.max(4, rollen.length) * bordregel('staand') };
+  const bord = { x: 40, y: 282, b: 1000, h: BORDKOP + Math.max(4, rollen.length) * bordregel('staand') };
   const extra = rollen.includes(SCRUMMASTER) ? LESSENAAR : 0;
-  const vloer = bord.y + bord.h + 40 + extra;
+  const start = extra + COMPUTERKAST;
+  // Onder het bord is ruimte voor de deur en de lessenaar.
+  const vloer = bord.y + bord.h + 255;
   const { hoog, keurtafels, bureaus } = verdeelPlekken(
     rollen,
-    { x: 182, y: vloer + 262 + extra },
+    { x: 182, y: vloer + 262 + start },
     2,
     { x: 530, y: 310 },
     { stap: 344, plaatsen: 3 },
   );
-  const einde = vloer + 60 + extra + hoog;
+  const einde = vloer + 60 + start + hoog;
   const kast = { x: 26, y: einde + 90, ...kastMaat(laatjes, 3, 296, 128) };
   const beneden = kast.y + kast.rijen * kast.hoog + KAST_RAND * 2 + 36;
   const hoogte = beneden + 960;
@@ -108,14 +113,15 @@ function staand(rollen: string[], laatjes: number): Indeling {
     letter: { groot: 34, klein: 41 },
     raam: 250,
     bord,
-    klok: { x: 960, y: 370 },
+    klok: { x: 750, y: vloer - 130 },
     deur: { x: 962, y: vloer },
-    post: extra ? { x: 190, y: vloer + 124 } : { x: 447, y: vloer + 210 },
+    post: extra ? { x: 190, y: vloer + 124 } : { x: 447, y: vloer + 210 + start },
     verdiepingen: [
       { wand: 250, vloer, einde },
       { wand: einde + 40, vloer: beneden, einde: hoogte },
     ],
     kast,
+    computers: { x: 540, y: vloer + 256 + extra },
     bureaus: metLessenaar(rollen, bureaus, { x: 540, y: vloer + 104 }),
     keurtafels,
     bureaubreedte: 322,
@@ -145,7 +151,7 @@ function liggend(rollen: string[], laatjes: number): Indeling {
     { x: 316, y: 290 },
     { stap: 316, plaatsen: 4 },
   );
-  const hoogte = Math.max(vloer + 620, vloer + extra + hoog - 40);
+  const hoogte = Math.max(vloer + 940, vloer + extra + hoog - 40);
   return {
     vorm: 'liggend',
     breedte,
@@ -158,6 +164,7 @@ function liggend(rollen: string[], laatjes: number): Indeling {
     post: { x: 1060, y: vloer + 340 },
     verdiepingen: [{ wand: 196, vloer, einde: hoogte }],
     kast,
+    computers: { x: 600, y: vloer + 890 },
     bureaus: metLessenaar(rollen, bureaus, { x: 2130, y: vloer + 44 }),
     keurtafels,
     bureaubreedte: 226,

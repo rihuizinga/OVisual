@@ -1,36 +1,77 @@
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { Stoelplek } from '../plan/typen';
 import { binnenmateriaal, maakReeks, type Buiging } from './materialen';
-import { Bouwer, kleur } from './bouwer';
+import { Bouwer, kleur, stof } from './bouwer';
 
 /** Tot hier zie je stoelen in detail; verderop alleen hun vorm. */
-export const DICHTBIJ_M = 25;
+const DETAIL_M = 9;
 /** NS-blauw in de tweede klas, rood in de eerste. */
 const BEKLEDING = { 1: new THREE.Color('#6d3239'), 2: new THREE.Color('#3a4765') };
 const VOL = kleur('#ffffff');
 const DONKER = kleur('#ffffff', 0.62);
-const STEUN = kleur('#ffffff', 0.42);
-const VOET = kleur('#ffffff', 0.2);
+/** Kunststof: `glad` bepaalt in het materiaal ook hoe licht het grijs is. */
+const SCHAAL = stof('#ffffff', 0, 0.55);
+const LEUNING = stof('#ffffff', 0, 0.2);
 
-/** Stoel die naar +x kijkt, met de vloer op 0. Kleurt mee met de klasse. */
+/** Doorsnede van een kussen: midden, halve breedte, halve dikte, en hoe ver de zijkanten naar voren krullen. */
+type Snede = readonly [x: number, y: number, half: number, dik: number, wang: number];
+const RONDOM = 12;
+
+/** Kussen dat vloeiend langs zijn doorsneden loopt; `voren` is de kant waar je tegenaan zit. */
+function kussen(sneden: readonly Snede[], [vx, vy]: readonly [number, number]): THREE.BufferGeometry {
+  const [plekken, index]: [number[], number[]] = [[], []];
+  const bol = (waarde: number) => Math.sign(waarde) * Math.sqrt(Math.abs(waarde));
+  const eind = sneden.length - 1;
+  sneden.forEach(([x, y, half, dik, wang], s) => {
+    for (let i = 0; i < RONDOM; i++) {
+      const hoek = ((i + 0.5) / RONDOM) * Math.PI * 2;
+      const [opzij, diep] = [bol(Math.cos(hoek)), bol(Math.sin(hoek))];
+      const uit = diep * dik + (diep > 0 ? wang * opzij ** 4 : 0);
+      plekken.push(x + vx * uit, y + vy * uit, opzij * half);
+      if (s === eind) continue;
+      const [a, b] = [s * RONDOM + i, s * RONDOM + ((i + 1) % RONDOM)];
+      index.push(a, b, a + RONDOM, b, b + RONDOM, a + RONDOM);
+    }
+  });
+  for (const s of [0, eind]) for (let i = 1; i < RONDOM - 1; i++) index.push(s * RONDOM, s * RONDOM + i, s * RONDOM + i + 1);
+  const vorm = new THREE.BufferGeometry();
+  vorm.setAttribute('position', new THREE.Float32BufferAttribute(plekken, 3));
+  vorm.setIndex(index);
+  vorm.computeVertexNormals();
+  return vorm;
+}
+
+/** Zitting, rug en hoofdsteun van een stoel die naar +x kijkt, met de vloer op 0. */
+const ZITTING: Snede[] = [
+  [-0.17, 0.42, 0.2, 0.03, 0], [-0.14, 0.425, 0.215, 0.055, 0.01], [0.05, 0.43, 0.222, 0.06, 0.022],
+  [0.21, 0.445, 0.222, 0.06, 0.018], [0.27, 0.435, 0.212, 0.045, 0.004], [0.29, 0.425, 0.195, 0.02, 0],
+];
+const RUG: Snede[] = [
+  [-0.145, 0.44, 0.19, 0.03, 0], [-0.15, 0.48, 0.212, 0.045, 0.03], [-0.165, 0.68, 0.218, 0.05, 0.05],
+  [-0.195, 0.9, 0.212, 0.045, 0.045], [-0.215, 1.02, 0.195, 0.036, 0.02], [-0.222, 1.05, 0.17, 0.016, 0],
+];
+const HOOFD: Snede[] = [
+  [-0.224, 1.055, 0.13, 0.016, 0], [-0.226, 1.08, 0.155, 0.038, 0.02], [-0.236, 1.17, 0.16, 0.042, 0.045],
+  [-0.246, 1.245, 0.148, 0.032, 0.03], [-0.25, 1.265, 0.12, 0.012, 0],
+];
+
 function mooieStoel(): THREE.BufferGeometry {
   const uit = new Bouwer();
-  const rond = (l: number, h: number, b: number, straal: number) => new RoundedBoxGeometry(l, h, b, 1, straal);
-  const rug = -0.12;
-  uit.neemOver(rond(0.46, 0.13, 0.42, 0.045).translate(0.05, 0.42, 0), VOL);
-  uit.neemOver(rond(0.09, 0.62, 0.42, 0.04).rotateZ(rug * -1).translate(-0.19, 0.76, 0), VOL);
-  // Zijwangen geven de rug zijn kuip; hoekig, want er staan er honderden.
+  const voor = [0.99, 0.13] as const;
+  uit.neemOver(kussen(ZITTING, [0, 1]), VOL);
+  uit.neemOver(kussen(RUG, voor), VOL);
+  uit.neemOver(kussen(HOOFD, voor), DONKER);
+  // Kunststof schaal achter de rug, armleuningen met een ronde kop, en een smalle voet.
+  uit.neemOver(kussen([[-0.2, 0.36, 0.2, 0.012, 0], [-0.215, 0.7, 0.225, 0.02, 0], [-0.262, 1.04, 0.19, 0.012, 0]], voor), SCHAAL);
   for (const kant of [-1, 1]) {
-    uit.neemOver(new THREE.BoxGeometry(0.13, 0.5, 0.045).rotateZ(-rug).translate(-0.165, 0.76, kant * 0.19), DONKER);
-    uit.neemOver(new THREE.BoxGeometry(0.12, 0.17, 0.045).rotateZ(-rug).translate(-0.205, 1.12, kant * 0.145), STEUN);
-    uit.doos([0.03, 0.62, kant * 0.215], [0.34, 0.035, 0.035], VOET);
-    uit.doos([-0.12, 0.54, kant * 0.215], [0.04, 0.025, 0.16], VOET);
+    const arm = kant * 0.235;
+    uit.neemOver(kussen([[-0.17, 0.6, 0.014, 0.012, 0], [-0.14, 0.62, 0.021, 0.02, 0], [0.16, 0.63, 0.021, 0.018, 0],
+      [0.19, 0.622, 0.012, 0.01, 0]], [0, 1]).translate(0, 0, arm), LEUNING);
+    uit.doos([-0.13, 0.52, arm], [0.04, 0.02, 0.18], LEUNING);
   }
-  uit.neemOver(rond(0.08, 0.2, 0.3, 0.035).rotateZ(-rug).translate(-0.235, 1.12, 0), DONKER);
-  uit.doos([-0.252, 0.74, 0], [0.03, 0.4, 0.62], VOET);
-  uit.doos([0, 0.33, 0], [0.36, 0.36, 0.05], VOET);
-  uit.doos([-0.02, 0.16, 0], [0.12, 0.3, 0.32], VOET);
+  uit.doos([0.03, 0.355, 0], [0.38, 0.36, 0.03], LEUNING);
+  uit.doos([-0.02, 0.17, 0], [0.09, 0.26, 0.34], SCHAAL);
+  uit.doos([-0.02, 0.012, 0], [0.3, 0.3, 0.02], LEUNING);
   return uit.maak();
 }
 
@@ -55,7 +96,7 @@ export function maakStoelen(stoelen: readonly Stoelplek[], buiging: Buiging) {
     let [a, b] = [0, 0];
     for (const stoel of stoelen) {
       const { kijk, klasse } = stoel;
-      const mooi = langs !== null && Math.abs(stoel.langs - langs) < DICHTBIJ_M;
+      const mooi = langs !== null && Math.abs(stoel.langs - langs) < DETAIL_M;
       const [reeks, plek] = mooi ? [dichtbij, a++] : [veraf, b++];
       matrix.makeRotationAxis(as, Math.atan2(-kijk[1], kijk[0])).setPosition(stoel.langs, stoel.hoogte, stoel.opzij);
       reeks.setMatrixAt(plek, matrix);

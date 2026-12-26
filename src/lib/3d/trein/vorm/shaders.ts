@@ -4,9 +4,12 @@ import { PUNTEN } from './spoorbocht';
 /** Zoveel deuren kan de langste trein hebben: drie delen van twaalf, met wat ruimte. */
 export const MAX_DEUREN = 40;
 
+/** Zo ver rond een opening, in meters, kent het masker de afstand tot de rand. */
+export const RANDBEREIK = 0.12;
+
 export interface Opties {
   deuren?: boolean;
-  /** Rood is glas, blauw is een deuropening. */
+  /** Afstand tot ruiten en deuren, uit `maakMasker`. */
   masker?: THREE.Texture;
   /** Laat licht de eigen kleur houden, voor een verlichte ruimte. */
   eigenKleur?: boolean;
@@ -18,6 +21,8 @@ export interface Opties {
   wand?: boolean;
   /** Stof met een weefpatroon en slijtage. */
   stof?: boolean;
+  /** Tafelbladen met een houtnerf. */
+  hout?: boolean;
   /** Buitenkant met de tekening erop. */
   lak?: boolean;
   /** Metaal, gladheid en beschutting per punt, uit de Bouwer. */
@@ -135,11 +140,23 @@ export const DIEPTE = `
     varying float vIsPerspective;
   #endif`;
 
+/** Meters langs de rand, als stap in het masker. */
+function deelVanBereik(meter: number) {
+  return (meter / RANDBEREIK / 2).toFixed(4);
+}
+
 /** In volle zon bleekt de filmkleur alles uit; met een diepere lak blijft NS-geel geel en NS-blauw blauw. */
 const LAK = `
   float grijs = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
   diffuseColor.rgb = max(vec3(0.0), mix(vec3(grijs), diffuseColor.rgb, 1.12)) * 0.62;
-  if (donkereRuit) diffuseColor.rgb = vec3(0.012, 0.016, 0.02);`;
+  // Zwart rubber om elke ruit, rond de deuropening en langs de randen van de deurbladen.
+  float zacht = max(fwidth(gat.r) + fwidth(gat.b), 0.03);
+  float rubber = smoothstep(0.5 - RUIT_RAND - zacht, 0.5 - RUIT_RAND, gat.r);
+  float deurrand = 1.0 - smoothstep(DEUR_RAND, DEUR_RAND + zacht, abs(gat.b - 0.5));
+  if (vBlad > 0.5) deurrand = max(deurrand, smoothstep(0.5 - DEUR_RAND - zacht, 0.5 - DEUR_RAND, gat.a));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.014, 0.016, 0.018), max(rubber, deurrand));
+  if (donkereRuit) diffuseColor.rgb = vec3(0.012, 0.016, 0.02);`
+  .replaceAll('RUIT_RAND', deelVanBereik(0.045)).replaceAll('DEUR_RAND', deelVanBereik(0.026));
 
 const RUIS = `
   float ruis(vec2 p) { return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); }
@@ -155,18 +172,39 @@ const RUIS = `
 /** Patronen die uit de plek in de trein volgen, zodat er geen extra beeld nodig is. Fijn patroon vervaagt in de verte. */
 const PATROON = {
   wand: `
-    if (abs(vVlak.y) > 0.9) diffuseColor.rgb *= 0.94 + 0.12 * ruis(vPlek.xz * 90.0) * step(fwidth(vPlek.x) * 90.0, 1.5);
-    else if (diffuseColor.g > 0.3) {
+    float licht = step(0.3, diffuseColor.g);
+    if (abs(vVlak.y) > 0.9) {
+      float fijn = step(fwidth(vPlek.x) * 90.0, 1.5);
+      diffuseColor.rgb *= 1.0 + (ruis(vPlek.xz * 90.0) - 0.5) * mix(0.14, 0.025, licht) * fijn;
+      // Plafondplaten met naden, en aan weerszijden van het midden een rij sleuven voor de lucht.
+      float baan = step(0.3, abs(vPlek.z)) * step(abs(vPlek.z), 0.4);
+      float sleuf = smoothstep(0.35, 0.5, abs(fract(vPlek.x * 28.0) - 0.5) * 2.0) * step(0.12, fract(vPlek.x / 1.2 + 0.5));
+      float dichtbij = 1.0 - smoothstep(0.1, 0.5, fwidth(vPlek.x) * 28.0);
+      diffuseColor.rgb *= 1.0 - licht * max(0.35 * naad(vPlek.x, 1.2), baan * mix(0.2, 0.62 * sleuf, dichtbij));
+    } else if (licht > 0.5) {
       float lijn = abs(vVlak.x) > 0.7 ? naad(vPlek.z - 0.35, 0.7) : naad(vPlek.x, 1.2);
-      diffuseColor.rgb *= (1.0 - 0.4 * lijn) * (0.95 + 0.07 * zachteRuis(vPlek.xy * 1.7 + vPlek.z));
+      float vegen = zachteRuis(vec2(vPlek.x * 1.3 + vPlek.z, vPlek.y * 26.0)) * zachteRuis(vPlek.xy * 2.3);
+      diffuseColor.rgb *= (1.0 - 0.4 * lijn) * (0.95 + 0.07 * zachteRuis(vPlek.xy * 1.7 + vPlek.z)) * (1.0 - 0.09 * vegen);
     }`,
   stof: `
-    vec2 draad = vec2(vPlek.x + vPlek.y, vPlek.z) * 110.0;
+    float zijkant = abs(normalize(cross(dFdx(vPlek), dFdy(vPlek))).z);
+    vec2 draad = (zijkant > 0.7 ? vPlek.xy : vec2(vPlek.x + vPlek.y, vPlek.z)) * 110.0;
     float fijn = 1.0 - smoothstep(0.3, 1.2, max(fwidth(draad.x), fwidth(draad.y)));
     float ruit = step(0.72, fract(draad.x * 0.5 + floor(draad.y) * 0.5)) * step(0.35, fract(draad.y));
     float slijtage = zachteRuis(vec2(vPlek.x * 9.0 + vVlak.x * 3.0, vPlek.z * 7.0 + vPlek.y * 5.0));
-    diffuseColor.rgb *= 0.9 + 0.22 * slijtage;
-    diffuseColor.rgb += vec3(0.02, 0.023, 0.027) * ruit * fijn;`,
+    // Stiknaden: twee in de lengte en een dwars over de rug.
+    float weg = min(abs(abs(vPlek.z) - 0.135), abs(vPlek.y - 0.8));
+    float stik = 1.0 - smoothstep(0.002, 0.002 + max(0.004, fwidth(weg)), weg);
+    diffuseColor.rgb *= (0.9 + 0.22 * slijtage) * (1.0 - 0.45 * stik);
+    diffuseColor.rgb += vec3(0.02, 0.023, 0.027) * ruit * fijn;
+    if (vAard.z > 0.0) diffuseColor.rgb = vec3(0.98, 1.0, 1.02) * vAard.z * 0.2;`,
+  hout: `
+    if (vAard.y < -0.5) {
+      float golf = zachteRuis(vec2(vPlek.x * 2.0, vPlek.z * 5.0)) * 0.05;
+      float nerf = zachteRuis(vec2(vPlek.x * 5.0, (vPlek.z + golf) * 70.0));
+      float grof = zachteRuis(vec2(vPlek.x * 1.5, (vPlek.z + golf) * 16.0));
+      diffuseColor.rgb *= 0.72 + 0.26 * nerf + 0.2 * grof;
+    }`,
 };
 
 function pasBasisAan(shader: THREE.WebGLProgramParametersWithUniforms, { masker, lak }: Opties) {
@@ -185,7 +223,7 @@ function pasBasisAan(shader: THREE.WebGLProgramParametersWithUniforms, { masker,
       ${SCHERP}`)
     .replace('void main() {', `void main() {
       #ifdef MASKER
-        vec4 gat = scherp(masker, vMasker);
+        vec4 gat = texture2D(masker, vMasker);
         // Achter een opengeschoven deur zit de wand van de trein: dan is de ruit donker in plaats van doorzichtig.
         bool donkereRuit = gat.r > 0.5 && vOpen > 0.12;
         if ((gat.r > 0.5 && !donkereRuit) || (vBlad < 0.5 && gat.b > 0.5)) discard;
@@ -215,16 +253,17 @@ function pasAardToe(shader: THREE.WebGLProgramParametersWithUniforms) {
     .replace('void main() {', 'varying vec3 vAard;\nvoid main() {')
     .replace('#include <roughnessmap_fragment>', '$&\nroughnessFactor = mix(roughnessFactor, 0.16, vAard.z);')
     .replace('#include <metalnessmap_fragment>', '$&\nmetalnessFactor = max(metalnessFactor, vAard.y);')
-    .replace('#include <emissivemap_fragment>', '$&\ntotalEmissiveRadiance *= 1.0 - 0.55 * vAard.y;')
+    .replace('#include <emissivemap_fragment>', '$&\ntotalEmissiveRadiance *= 1.0 - 0.55 * max(0.0, vAard.y);')
     .replace('#include <lights_fragment_begin>', ZON)
     .replace('#include <lights_fragment_maps>', `$&
       // Binnen spiegelt staal lichte wanden, geen blauwe hemel.
       float hemel = dot(radiance, vec3(0.2126, 0.7152, 0.0722));
-      radiance = mix(radiance, vec3(0.93, 0.98, 1.04) * (hemel * 1.35 + 0.05), vAard.x * vAard.y) * (1.0 + 0.9 * vAard.y);`);
+      float staal = max(0.0, vAard.y);
+      radiance = mix(radiance, vec3(0.93, 0.98, 1.04) * (hemel * 1.35 + 0.05), vAard.x * staal) * (1.0 + 0.9 * staal);`);
 }
 
 export function pasFragmentAan(shader: THREE.WebGLProgramParametersWithUniforms, opties: Opties) {
-  const { eigenKleur, glas, wand, stof, kop, vlek } = opties;
+  const { eigenKleur, glas, wand, stof, hout, kop, vlek } = opties;
   pasBasisAan(shader, opties);
   if (opties.aard) pasAardToe(shader);
   if (eigenKleur) {
@@ -246,11 +285,11 @@ export function pasFragmentAan(shader: THREE.WebGLProgramParametersWithUniforms,
         outgoingLight = emissive * vColor.r * avond * rand * vKracht;
         #include <opaque_fragment>`);
   }
-  if (wand || stof) {
+  if (wand || stof || hout) {
     shader.fragmentShader = shader.fragmentShader
       .replace('void main() {', `varying vec3 vPlek; varying vec3 vVlak; ${RUIS}
         void main() {`)
-      .replace('#include <color_fragment>', `#include <color_fragment>${wand ? PATROON.wand : PATROON.stof}`);
+      .replace('#include <color_fragment>', `#include <color_fragment>${wand ? PATROON.wand : stof ? PATROON.stof : PATROON.hout}`);
   }
   if (glas) {
     shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `

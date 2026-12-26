@@ -14,8 +14,7 @@ export default [
      'En wat zei hij?': 'agent', 'Waar racet je heen?': 'weg' }],
     vaak: ['neutraal', 'Het ergst is als ze over me heen praten. Tegen mijn vriend: wil zij ook koffie?',
       'En hij kan geen koffie zetten én hij weet het niet, dus wat moet hij zeggen?', {
-     'Wat zegt hij dan?': 'koffie',
-      'Dat zou mij gek maken.': ['koffie', 'Mij ook. Maar hij is zo beleefd in de war, dat maakt veel goed.'] }],
+     'Wat zegt hij dan?': 'koffie', 'Dat zou mij gek maken.': 'gek' }],
     koffie: ['blij', 'Hij zegt: ik ken deze vrouw niet. En dan kijken ze allebei naar mij, en dan bestel ik.', {
      'Die houd je erin.': 'eindfam', 'Dan heb je een goeie.': 'eindvriend' }],
     weg: ['neutraal', 'Naar een concert.',
@@ -45,6 +44,13 @@ export default [
     eindboete2: ['blij',
       'Nee. Hij zei: ik zou niet weten waar ik het moest invullen. Er is geen vakje voor. Dus heb ik hem gered, eigenlijk.',
       { weerzien: 'Er is nu een vakje. Nee hoor. Maar die agent zwaait nu altijd, en heel hard: langzaam, hè!' }],
+    gek: ['neutraal', 'Mij ook. Dus ik heb iets bedacht.',
+      'Als ze aan hem vragen wat ik wil, dan geef ik antwoord met een heel zware stem. Alsof hij buikspreekt.', {
+     'Doe eens voor.': 'buik', 'En wat doet hij dan?': 'koffie' }],
+    buik: ['blij', 'ZIJ WIL EEN CAPPUCCINO. … Zie je, die mevrouw daar kijkt nu naar jóú. Ze denkt dat jij het deed.', {
+     'Ik beweeg mijn lippen de volgende keer mee.': 'eindbuik', 'En wat zegt je vriend ervan?': 'koffie' }],
+    eindbuik: ['blij', 'Ja! Jij de lippen en ik de cappuccino! Daar kunnen we mee optreden. Mijn vriend mag de koffer dragen.',
+      { weerzien: 'Mijn buikspreker! We moeten nog oefenen. ZIJ VINDT VAN WEL. … Zie je, je lippen waren te laat.' }],
   }),
 
   gesprek('op-het-gehoor',
@@ -59,7 +65,7 @@ export default [
      'Dan hoor je mij vast de hele dag.': 'twijfel', 'Hoe vind je hier de weg?': 'ribbels' }],
     ribbels: ['neutraal', 'Die strepen op de grond. Dat is mijn stoep.',
       "Mensen zetten er hun koffer op, want het is zo'n mooie rechte lijn. Mijn stok vindt dan jouw koffer.", {
-     'Ik ga erop letten. Echt.': 'koffer', 'Wat was het gekste dat erop stond?': 'koffer' }],
+     'Ik ga erop letten. Echt.': 'letten', 'Wat was het gekste dat erop stond?': 'koffer' }],
     twijfel: ['blij', 'Jij schuift nu ook. Met links. Waar twijfel je over?', {
      'Of ik je iets mag vragen.': 'vragen', 'Over deze schoenen.': 'eindschoen' }],
     koffer: ['blij', 'Een man. Hij lag te slapen, met zijn hoofd op zijn rugzak, precies op de lijn.',
@@ -90,6 +96,14 @@ export default [
     eindmam2: ['neutraal',
       'Echt waar. Ik ben er zelf een beetje van geschrokken. Ik heb geen kinderen. En ik klonk precies als mijn eigen moeder.',
       { weerzien: 'Weet je nog, die jongen op de lijn? Hij heeft me herkend. Hij zei: hoi mam. Ik zei: jas dicht.' }],
+    letten: ['neutraal', 'Dank je. Echt, dat zeggen meer mensen, en dan zetten ze hun koffer neer en zeggen ze: o. En dan zeg ik: ja. O.', {
+     'Eén o te laat.': 'ozo', 'Wat was het gekste dat er lag?': 'koffer' }],
+    ozo: ['blij',
+      'Precies die! Ik verzamel ze. Een korte o is een rolkoffer. Een lange is een kinderwagen. En één keer was het: o god, mijn cello.', {
+     'En die cello?': 'eindcello', 'Vond je weleens iets anders dan een koffer?': 'koffer' }],
+    eindcello: ['blij', 'Ongedeerd. Hij heeft hem uitgepakt om het te laten horen.',
+      'Zomaar, midden op het perron, één lange toon. Daar mag je van mij voor op de ribbels staan.',
+      { weerzien: 'Ik heb een nieuwe o. Van een man met een taart. Heel hoog, heel kort, en daarna rook het naar mokka.' }],
   }),
 
   gesprek('wat-moet-ik-zien',

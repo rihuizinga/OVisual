@@ -1,6 +1,8 @@
 import type * as THREE from 'three';
 import type { Punt } from '../spoor/spoorpad';
-import type { Hindernis, Plaats, Stand, Vloer, Zitplek } from '../wereld/typen';
+import type { Bak } from '../wereld/afval/afval';
+import type { Winkelsoort } from '../winkel/indeling/typen';
+import type { Bedienbaar, Hindernis, Plaats, Stand, Vloer, Zitplek } from '../wereld/typen';
 
 export type Pleksoort =
   | 'ingang'
@@ -71,7 +73,14 @@ export interface Stationswinkel {
   geschat: boolean;
   /** De bron geeft geen tijden: we houden de gewone tijden van een stationswinkel aan. */
   tijdGeschat: boolean;
+  /** Dicht is het rolluik beneden. Wie zelf inricht, zet dit ook op de winkelvloer. */
   open: () => boolean;
+  /** Welke werkende winkel hier past, of null als die er niet is. */
+  soort: Winkelsoort | null;
+  /** Kleur van de luifel; geef die als `tint` aan `bouwWinkel`, dan past binnen bij buiten. */
+  tint: string;
+  /** Vrije ruimte binnen: `plek` is het midden van de open voorkant op de vloer, met `hoek` naar binnen. */
+  pand: { plek: Stand; breed: number; diep: number; hoog: number };
 }
 
 /** Eén regel op de vertrekborden. */
@@ -96,6 +105,10 @@ export interface Stationswereld {
   liften: Lift[];
   perrons: Stationsperron[];
   winkels: Stationswinkel[];
+  /** Alles wat je kunt aanraken: automaten, paaltjes, liftknoppen, kluisje en watertap. */
+  bedienbaar: Bedienbaar[];
+  /** Prullenbakken; meld ze bij de afvalboekhouding aan met `zetBak`. */
+  bakken: Bak[];
   /** Openingen in de straat; de grond moet daar ook open zijn. */
   gaten: Punt[][];
   /** Gebouwen op de kaart die dit station zelf tekent; laat de versie van het Kadaster hier weg. */

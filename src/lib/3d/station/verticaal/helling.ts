@@ -80,6 +80,7 @@ export function maakBegaanbaar(plaats: Bouwplaats, helling: Helling, loop: Loop,
   plaats.vloer({
     id,
     soort,
+    laag: soort === 'trap' ? 'steen' : 'metaal',
     vlak: strook(-OVERLAP_M, lengte + OVERLAP_M, breed / 2 - 0.12),
     hoogte: (v, u) => hoogteOp(loop, (v - nul[0]) * richting[0] + (u - nul[1]) * richting[1]),
     ...(stroom && { stroom: [richting[0] * stroom, richting[1] * stroom] as const }),

@@ -202,4 +202,54 @@ export default [
       'Ja. En weet je wat gek is, ik heb mijn eigen vader nooit gevraagd wat hij hoorde, op zijn werk. In de fabriek.',
       { weerzien: 'Ik ben met mijn vader naar zijn oude fabriek geweest. Er zitten nu appartementen in. Hij hoorde het nog, zei hij.' }],
   }),
+
+  gesprek('gamende-oma', { over: 'hobby', titel: 'Oma speelt online', leeftijd: ['oud'] }, {
+    begin: ['boos', 'Zeven dagen verbannen! Zeven! Voor één woord!', { 'Waarvan verbannen?': 'waarvan', 'Welk woord?': 'woord' }],
+    woord: ['neutraal', 'Dat zeg ik niet in het openbaar. Ik ben drieëntachtig, ik heb een naam hoog te houden. Bij de bridgeclub althans.',
+      { 'Waar zei je het dan wel?': 'waar', 'Nu wil ik het weten.': 'waarvan' }],
+    waarvan: ['blij', 'Een spelletje. Op de computer, met een koptelefoon.',
+      'Je bouwt een kasteel met zijn vijven en dan komen er ridders. Mijn kleinzoon heeft het erop gezet.', {
+     'En ben je goed?': 'goed', 'Wie zijn die andere vier?': 'vier' }],
+    goed: ['blij', 'Verdediging. Ik heb vier kinderen grootgebracht in een portiekwoning. Er komt niemand langs mij.', {
+     'Wie zijn je teamgenoten?': 'vier', 'Wat vindt je kleinzoon?': 'klein' }],
+    vier: ['blij',
+      'Een jongen uit Polen, twee zusjes uit Brabant en iemand die zich Sloopkogel noemt. Die moet altijd om negen uur naar bed.', {
+     'Weten ze hoe oud je bent?': 'weten', 'Schattig, Sloopkogel.': 'kogel' }],
+    klein: ['neutraal', 'Die speelde eerst mee. Maar hij is gestopt, hij heeft nu een vriendin.',
+      'En ik zat daar, met een half kasteel. Ik dacht: ik maak het wel af.', {
+     'En toen bleef je hangen.': 'vier', 'Mis je hem erbij?': 'eindmis' }],
+    weten: ['blij', 'Welnee. Ze denken dat ik van de rechtbank ben, omdat ik steeds zeg: orde!',
+      'Ik laat het zo. Je mag op internet wel een beetje jonger zijn.', {
+     'En dat ene woord?': 'waarom', 'Vertel het ze ooit.': 'eindooit' }],
+    kogel: ['verdrietig', 'Ja. Tot hij een keer zei dat hij niet naar school durfde.',
+      'Zomaar, tussen twee ridders in. Iedereen werd stil. Ik zei: leg je zwaard eens neer.', {
+     'Wat heb je hem gezegd?': 'zwaard', 'En dat verbannen?': 'waarom' }],
+    waarom: ['boos', 'Er was er een van een ander team die Sloopkogel een baby noemde.',
+      'En toen zei ik dus dat woord. In het Fries. Ze hebben het laten vertalen.', {
+     'Terecht!': 'eindterecht', 'In het Fries klinkt alles erger.': 'eindfries' }],
+    zwaard: ['neutraal', 'Dat ik vroeger ook niet durfde, en dat ik dan een knikker in mijn zak hield.',
+      'Een week later zei hij: ik had een knikker. Meer niet.', { 'En het hielp.': 'eindknikker', 'Jij bent goud waard.': 'eindgoud' }],
+    eindmis: ['neutraal', 'Op zondag. Maar dan zit hij hier naast me, met die vriendin, en dan mogen zij kijken.',
+      'Ik geef uitleg. Zij snapt het sneller dan hij.',
+      { weerzien: 'De vriendin van mijn kleinzoon speelt nu mee. Zij doet de aanval. Hij haalt de koffie.' }],
+    eindooit: ['neutraal',
+      'Als ik honderd word. Dan nodig ik ze uit. Dan staat er een Pool op de stoep met een taart en dan zegt hij: jij? Heerlijk.',
+      { weerzien: 'De Pool komt naar Nederland! Hij wil het hele team zien. Ik moet nu ofwel honderd worden, ofwel iets verzinnen.' }],
+    eindterecht: ['blij', 'Dat vond de rest ook. Ze staken alle vier hun vlag omhoog. Zeven dagen! Ik ga in die tijd de ramen zemen.',
+      { weerzien: 'Ik ben er weer op! Ze hadden mijn toren bewaakt, zeven dagen lang. Om de beurt. Tot negen uur.' }],
+    eindfries: ['blij', 'Daarom gebruik ik het ook. Mijn moeder kon er een paard mee laten omdraaien.',
+      { weerzien: 'Nieuw woord geleerd, in het Pools. Van die jongen. Ik mag het pas gebruiken als het echt nodig is, zei hij.' }],
+    eindknikker: ['neutraal', 'Hij heeft nu een zakje vol. Hij deelt ze uit, op school. Nou, dan zit je daar toch even voor je scherm.',
+      { weerzien: 'Sloopkogel mag nu tot half tien. Hij is elf geworden. We hebben een vuurwerk afgestoken, op het kasteel.' }],
+    eindgoud: ['blij', 'In dat spel wel. Achttienhonderd goudstukken. Ik mag er alleen geen brood van kopen.',
+      { weerzien: 'Tweeduizend goud! En nog steeds zelf de vuilnis buiten zetten. Het is me wat.' }],
+    waar: ['blij', 'Om kwart voor negen, in mijn eigen woonkamer! Met mijn koptelefoon op!',
+      'Mijn buurvrouw stond in de keuken. Die heeft het ook gehoord.', {
+     'Schrok ze?': 'buurvrouw', 'Wat had je op die koptelefoon?': 'waarvan' }],
+    buurvrouw: ['blij', 'Ze liet het suikerpotje vallen. Ze kende mij alleen van de kerk en de tuinclub.',
+      'Sindsdien komt ze vaker. Ze vraagt of ik het nog eens wil zeggen.', {
+     'En, doe je dat?': 'eindsuiker', 'Waar was je eigenlijk mee bezig?': 'waarvan' }],
+    eindsuiker: ['blij', 'Alleen op zondag. Na de koffie. Eén keer, en dan gaan we weer over tot de geraniums.',
+      { weerzien: 'Mijn buurvrouw heeft het nu zelf gezegd. Het woord. Tegen een merel. We hebben er een likeurtje op genomen.' }],
+  }),
 ];

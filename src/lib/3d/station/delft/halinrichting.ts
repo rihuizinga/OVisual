@@ -1,17 +1,15 @@
 import type { Bouwplaats } from '../basis/bouwplaats';
 import { rechthoek } from '../basis/stelsel';
-import { doos, type Verf } from '../basis/vormen';
 import type { Deurwerk } from '../bewegend/deuren';
 import type { Klokken } from '../bewegend/klokken';
 import type { Schermen } from '../bewegend/schermen';
 import type { Bordstuk } from '../../borden/tekenWegwijzer';
 import { hangNooduitgang, hangWegwijzer, zetReclame } from '../onderdelen/bewegwijzering';
+import { legGeleidelijn } from '../onderdelen/geleiding';
 import { gewelfhoogte } from './gewelf';
 import { DOORGANGEN, POORTEN, POORTVLOEREN } from './doorgangen';
 import { HAL_Y, NOORD_U, TUSSEN_Y } from './plan';
 import { balustrade } from './schil';
-
-const GELEIDE: Verf = { kleur: '#f4f2ea', ruw: 0.75 };
 
 /** Rij poortjes met klapdeurtjes, plus één brede doorgang, en glas eromheen. */
 function poortjes(plaats: Bouwplaats, deurwerk: Deurwerk) {
@@ -33,7 +31,7 @@ function poortjes(plaats: Bouwplaats, deurwerk: Deurwerk) {
       });
     }
     const midden = (a + b) / 2;
-    plaats.vloer({ id: `poortje-${i + 1}`, soort: 'deur', vlak: POORTVLOEREN[i]!, hoogte: () => HAL_Y });
+    plaats.vloer({ id: `poortje-${i + 1}`, soort: 'deur', laag: 'steen', vlak: POORTVLOEREN[i]!, hoogte: () => HAL_Y });
     plaats.plek({ id: `poortje-${i + 1}`, soort: 'poortje', v: midden, u: u - 1.6, y: HAL_Y, graden: 180, vloer: 'hal' });
   });
   for (const [a, b] of [
@@ -58,15 +56,6 @@ function poortjes(plaats: Bouwplaats, deurwerk: Deurwerk) {
       HAL_Y,
     );
   plaats.geluid('poortje', -0.8, 1, u, 14);
-}
-
-/** Geleidelijn over de vloer, als vier ribbels naast elkaar. */
-function geleidelijn(plaats: Bouwplaats, [av, au]: readonly [number, number], [bv, bu]: readonly [number, number]) {
-  const langs = Math.abs(bu - au) > Math.abs(bv - av);
-  for (const x of [-0.12, -0.04, 0.04, 0.12]) {
-    const [b, d] = langs ? [0.032, Math.abs(bu - au)] : [Math.abs(bv - av), 0.032];
-    plaats.lak(doos([b, 0.006, d], [(av + bv) / 2 + (langs ? x : 0), HAL_Y + 0.026, (au + bu) / 2 + (langs ? 0 : x)], GELEIDE));
-  }
 }
 
 function meubels(plaats: Bouwplaats) {
@@ -237,10 +226,20 @@ export function richtHalIn(plaats: Bouwplaats, schermen: Schermen, klokken: Klok
   plaats.laag = 'boven';
   poortjes(plaats, deurwerk);
   meubels(plaats);
-  geleidelijn(plaats, [17.8, 12.4], [17.8, -27.4]);
-  geleidelijn(plaats, [17.8, -27.4], [6.7, -27.4]);
-  geleidelijn(plaats, [6.7, -27.4], [6.7, -16.4]);
-  geleidelijn(plaats, [22.4, -4.1], [17.8, -4.1]);
+  const vloer = HAL_Y + 0.025;
+  legGeleidelijn(plaats, vloer, [
+    [16.5, 12.2],
+    [16.5, 10.2],
+    [17.8, 10.2],
+    [17.8, -4.1],
+    [17.8, -27.4],
+    [6.7, -27.4],
+    [6.7, -16.4],
+  ]);
+  legGeleidelijn(plaats, vloer, [
+    [21.7, -4.1],
+    [17.8, -4.1],
+  ]);
   borden(plaats);
   schermen.halbord('boven', [-9.4, HAL_Y, -31], 0);
   plaats.hindernis(rechthoek(-11, -31.2, -7.8, -30.8), HAL_Y, 4.2);

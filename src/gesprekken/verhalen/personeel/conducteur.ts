@@ -12,8 +12,7 @@ export default [
      'Dus het is geen startschot?': 'betekent', 'En als ik het toch haal?': 'toch' }],
     betekent: ['neutraal',
       'Voor mij betekent het: we gaan zo dicht en weg, niet meer instappen. Dan zit er nog heel even tussen, en die tijd heb ik nodig.', {
-     'Waarvoor?': 'kijken',
-      'Dat wist ik dus echt niet.': ['kijken', 'Bijna niemand. En dat is niet jouw schuld, het klinkt ook als een aanmoediging.'] }],
+     'Waarvoor?': 'kijken', 'Dat wist ik dus echt niet.': 'echt' }],
     toch: ['boos', 'Dan sta jij blij te hijgen en ik heb mijn hart in mijn keel. Ik zie een arm en een deur, jij ziet een trein.', {
      'Zo had ik het nooit bekeken.': 'kijken', 'Is het weleens misgegaan?': 'mis' }],
     kijken: ['neutraal/kijken', 'Kijken. Hele perron langs. Kinderwagens, jassen, een hond die nog buiten staat terwijl het baasje al zit.',
@@ -32,12 +31,21 @@ export default [
       { weerzien: 'De teckel was er weer. Hij stapte als eerste in. Hij leert sneller dan de meeste mensen.' }],
     eindander: ['blij', 'Dan spijt het me. Dan heeft hij door mij zijn afspraak gemist.',
       { weerzien: 'Ik heb het aan de teckel gevraagd, of hij verkeerd zat. Hij wilde er niks over kwijt.' }],
+    echt: ['blij',
+      "Bijna niemand! Mijn eigen moeder niet eens. Die dacht dat ik floot omdat ik er zin in had. Ze vond het zo'n vrolijk beroep.", {
+     'Heb je het haar uitgelegd?': 'moeder', 'Waar heb je die tijd dan voor nodig?': 'kijken' }],
+    moeder: ['blij',
+      'Ja. En toen zei ze: o, dan heb ik jarenlang voor niks gerend. Ze is vierenzeventig. Ze heeft nog nooit een trein gemist.', {
+     'Dan is ze hartstikke fit.': 'eindfit', 'Is er weleens iets misgegaan?': 'mis' }],
+    eindfit: ['blij', 'Door mij! Door dat fluitje! Ik heb haar er een gegeven, voor haar verjaardag. Mijn vader is er minder blij mee.',
+      { weerzien:
+        'Mijn moeder fluit nu voor het eten. Mijn vader blijft altijd zitten. Hij zegt: het betekent dat ik níét meer mag instappen.' }],
   }),
 
   gesprek('eindpunt-slapers',
     { over: 'treinen', rol: 'conducteur', titel: 'Wie er blijft liggen op het eindpunt', als: { plek: ['trein'], uur: [18, 3] } }, {
     begin: ['neutraal', 'Jij zit nog rechtop. Mooi. Dan hoef ik jou straks niet wakker te maken.', {
-     'Moet je dat vaak doen?': 'vaak', 'Ik was er bijna.': ['vaak', 'Zeg maar waar je eruit moet, dan hou ik je in de gaten.'] }],
+     'Moet je dat vaak doen?': 'vaak', 'Ik was er bijna.': 'bijna' }],
     vaak: ['neutraal', 'Elke avond wel. Op het eindpunt loop ik de hele trein door, en er blijft altijd iemand over.', {
      'Hoe doe je dat, wakker maken?': 'hoe', 'Worden ze weleens boos?': 'boos' }],
     hoe: ['blij',
@@ -48,7 +56,7 @@ export default [
     naam: ['blij', 'Dan zeg ik: we zijn er. Niet: eindpunt. We zijn er, dat zei mijn vader ook altijd, na de vakantie.', {
      'Dan word je wel fijn wakker.': 'eindvader', 'En die niet hoeven te zijn waar ze zijn?': 'zacht' }],
     zacht: ['verdrietig', 'Er was een vrouw die nergens naartoe moest. Ze had een kaartje gekocht omdat het in de trein warm was.', {
-     'Wat heb je gedaan?': 'gedaan', 'Dat is heftig.': ['gedaan', 'Zij vond van niet. Ze zei: het is hier netjes.'] }],
+     'Wat heb je gedaan?': 'gedaan', 'Dat is heftig.': 'heftig' }],
     gedaan: ['neutraal', 'Gebeld, met de opvang. En tot die er waren heb ik naast haar gezeten. Ze wilde alles weten van seinen.', {
      'Heb je haar nog gezien?': 'eindseinen', 'Dat hoort niet eens bij je werk.': 'eindwerk' }],
     eindvader: ['blij', 'Hij droeg me dan naar binnen, en ik deed of ik nog sliep. Dat doen ze in de trein ook, trouwens. Ik zie het heus.',
@@ -59,6 +67,18 @@ export default [
     eindwerk: ['neutraal',
       'Nee. Maar als ik doorloop, moet ik daar de hele terugweg aan denken. Zo ben ik er sneller vanaf, zeg ik altijd.',
       { weerzien: 'Jij zei dat het niet bij mijn werk hoorde. Ik heb het nagekeken. Er staat: zorg voor de reiziger. Dus.' }],
+    bijna: ['blij', 'Dat zag ik. Je hoofd ging al een beetje scheef. Bij de meesten begint het met de onderlip.', {
+     'Was mijn onderlip al weg?': 'lip', 'En als ik echt was gaan slapen?': 'hoe' }],
+    lip: ['blij', 'Op een haar na. Er was eens een man die sliep met zijn mond open en zijn kaartje erin.',
+      'Klaar voor controle. Zo keurig heb ik het nooit meer gezien.', {
+     'Wat zei je tegen hem?': 'naam', 'Worden ze weleens boos?': 'boos' }],
+    heftig: ['neutraal', 'Zij vond van niet. Ze zei: het is hier netjes, en er komt af en toe een station langs.',
+      'Zo had ik mijn eigen trein nog nooit bekeken.', { 'En jij, wat deed je?': 'gedaan', 'Wilde ze praten?': 'praat' }],
+    praat: ['neutraal', 'Over haar tuin. Die had ze al lang niet meer. Maar ze wist nog precies waar alles stond.',
+      'We hebben hem helemaal afgelopen, van hek tot schuur.', { 'En daarna?': 'gedaan', 'Wat stond er bij het hek?': 'eindhek' }],
+    eindhek: ['neutraal', 'Stokrozen. Donkerrood. Er staan er nu twee bij mij achter. Ik weet niet of ze dat weet. Ik hoop het een beetje.',
+      { weerzien:
+        'De stokrozen zijn uitgekomen, die donkerrode. Ik heb zaadjes in een zakje gedaan. Dat zit in mijn jas. Voor als ik haar zie.' }],
   }),
 
   gesprek('eerste-week-conducteur',

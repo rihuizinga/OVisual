@@ -54,8 +54,7 @@ export default [
      'Waarom zet je hem niet hoger?': 'waarom', 'Van wie is hij?': 'vanwie' }],
     weg: ['verdrietig', 'Sinds maart. De fiets stond in de schuur en ik miste het geluid.',
       'Zij kwam altijd bellend het pad op. Ook als ik gewoon thuis was.', {
-     'En toen ben jij gaan fietsen?': 'schuur',
-      'Dat is een stil pad geworden.': ['schuur', 'Heel stil. Een maand heb ik hem alleen maar gepoetst.'] }],
+     'En toen ben jij gaan fietsen?': 'schuur', 'Dat is een stil pad geworden.': 'pad' }],
     riet: ['blij', 'Op straat ook. Zij ging linksaf en ik zag maar. Zesenveertig jaar heb ik naar haar jaspanden gekeken.', {
      'En wat zie je nu?': 'voorop', 'Is ze er niet meer?': 'weg' }],
     bel: ['blij', 'TRING. … Drie mensen en een hond. Dat is een goede. Riet zei altijd: een bel is geen vraag.', {
@@ -76,5 +75,14 @@ export default [
       { weerzien: 'Hier. Een peer. Je bent de eerste vandaag. Niks zeggen, gewoon opeten.' }],
     eindlinks: ['verbaasd', 'Zomaar? Zonder dat zij… Links. Goed. Vandaag links. Dan hoor ik haar wel lachen.',
       { weerzien: 'Ik ben linksaf gegaan. Het liep dood. Bij een bakker! Zij moet dat hebben geweten.' }],
+    pad: ['neutraal',
+      'Heel stil. De buurman heeft het ook gemerkt. Die is nu zelf gaan bellen als hij thuiskomt. Hij doet het heel slecht. Te kort.', {
+     'Wat lief.': 'buurman', 'En toen heb jij die fiets gepakt?': 'schuur' }],
+    buurman: ['neutraal',
+      'We hebben het er niet over. Ik steek mijn hand op achter het raam, en hij kijkt naar de grond. Zo doen mannen dat hier.', {
+     'Bel eens terug.': 'eindbuur', 'En nu rijd je zelf.': 'schuur' }],
+    eindbuur: ['blij', 'Terugbellen. … Ja. Met die van haar. Dan schrikt hij zich een ongeluk, en dan weten we het allebei.',
+      { weerzien:
+        'Ik heb teruggebeld. TRING. De buurman liet zijn boodschappen vallen. Toen belde hij weer. Zo ging het een kwartier.' }],
   }),
 ];

@@ -3,6 +3,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { haalOp, leesVerhuisd } from '../bron/verhuisd.ts';
+import { maakDeelbaar } from '../deelbaar.ts';
+import { computervakken } from '../logica/computers.ts';
 import { werkstanden } from '../logica/status.ts';
 import { maakProefproject, minuten } from './proefproject.ts';
 
@@ -69,4 +71,30 @@ test('kapotte of vreemde documenten schrijven niets', () => {
   haalOp(proef.project, tekst);
   expect(leesVerhuisd(proef.project, [])).toEqual([]);
   expect(existsSync(join(proef.project, '.huiskamer/verslag/weer.jsonl'))).toBe(false);
+});
+
+test('een nieuwe agent bij een wens krijgt meteen een plek, een computer en een lijst, en zegt eerlijk dat hij net begint', async () => {
+  const wens = { id: 'met-de-boot', tekst: 'Met de boot', stand: 'gepland', rollen: ['Boot'] };
+  proef.schrijfHoofd(
+    '.huiskamer/wensen.json',
+    JSON.stringify({ wensen: [wens, { ...wens, id: 'oud', stand: 'online', rollen: ['Weg'] }] }),
+  );
+  proef.handeling('Read', { file_path: `${proef.werkmap}/src/main.tsx` });
+  const kijk = async (later = 0) => {
+    const stand = maakDeelbaar(await proef.kamer().verzamel());
+    const standen = werkstanden(stand, Date.now() + later, true);
+    const werk = standen.find(({ rol }) => rol === 'Boot');
+    const kast = computervakken(stand, new Map(), standen, Date.now()).find(({ naam }) => naam === 'Boot');
+    return { bord: werk?.bord, sinds: werk?.taak.begonnen, kast: kast?.soort, prio: stand.prio.find(({ rol }) => rol === 'Boot')?.taken };
+  };
+  const eerst = await kijk();
+  expect(eerst).toMatchObject({ bord: 'Begint net', kast: 'leeg', prio: [{ id: 'met-de-boot', stand: 'open' }] });
+  expect((await kijk()).sinds).toBe(eerst.sinds);
+  expect((await kijk(3 * 60 * 60_000)).bord).toBe('Onbekend');
+  expect((await proef.kamer().verzamel()).taken.some(({ rol }) => rol === 'Weg')).toBe(false);
+  // Zodra de agent zich zelf meldt, gelden de eigen gegevens.
+  const eigenlijst = { taken: [{ id: 'boot-1', tekst: 'De steiger', stand: 'bezig' }] };
+  const regels = [{ tijd: minuten(0), doe: 'Ik maak de steiger.' }];
+  haalOp(proef.project, lijst(NU, ['computer-boot', meting(minuten(0))], ['lijst-boot', eigenlijst], ['verslag-boot', { regels }]));
+  expect(await kijk(1000)).toMatchObject({ bord: 'Op eigen computer', prio: [{ id: 'boot-1' }] });
 });

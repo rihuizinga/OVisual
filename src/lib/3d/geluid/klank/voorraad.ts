@@ -3,10 +3,11 @@ import { bronsklok, carillonklok } from './buiten';
 import type { Ondergrond } from '../typen';
 import type { Golf } from './dsp';
 import { luchtstoot } from './ding';
-import { babbel, geroezemoes, koffertik, rolkoffer, voetstap } from './mensen';
+import { babbel, geroezemoes, koffertik, rolkoffer, schrik, voetstap } from './mensen';
 import { liftmotor, roltrap, stationsgong, treingong, ventilatie } from './station';
 import { gerommel, lasklap, railzang, rempiep, rollen, stationair } from './trein';
 import { druppels, regenruis, vogel, wind } from './weer';
+import { isPijp, pijpklank, slagklank, type Register } from '../orgel/pijp';
 import { pianotoon } from '../piano/snaar';
 
 /** Lager dan de geluidskaart: dit scheelt geheugen en rekentijd, en boven 8 of 12 kHz zit er toch niets. */
@@ -40,17 +41,21 @@ const RECEPTEN = {
   gras1: stap('gras', 1), gras2: stap('gras', 2), gras3: stap('gras', 3),
   grind1: stap('grind', 1), grind2: stap('grind', 2), grind3: stap('grind', 3),
   sneeuw1: stap('sneeuw', 1), sneeuw2: stap('sneeuw', 2), sneeuw3: stap('sneeuw', 3),
+  klinker1: stap('klinker', 1), klinker2: stap('klinker', 2), klinker3: stap('klinker', 3),
   zand1: stap('zand', 1), zand2: stap('zand', 2), zand3: stap('zand', 3),
   tapijt1: stap('tapijt', 1), tapijt2: stap('tapijt', 2), tapijt3: stap('tapijt', 3),
   babbel0: lettergreep(0), babbel1: lettergreep(1), babbel2: lettergreep(2), babbel3: lettergreep(3), babbel4: lettergreep(4),
+  schrik0: kort(LAAG, (rate) => schrik(rate, 0)), schrik1: kort(LAAG, (rate) => schrik(rate, 1)),
   vogel0: fluit(0), vogel1: fluit(1), vogel2: fluit(2), vogel3: fluit(3),
 } satisfies Record<string, Recept>;
 
 type Vast = keyof typeof RECEPTEN;
 /** Een vaste klank, of een uitvoering van een soort: naam, welke klank ervan en welke variant. */
-export type Klanknaam = Vast | Pianoklank | `${Soortnaam}/${number}/${number}`;
+export type Klanknaam = Vast | Pianoklank | Orgelklank | `${Soortnaam}/${number}/${number}`;
 /** Eén snaar van de piano; zie `piano/snaar.ts`. */
 type Pianoklank = `piano/${number}`;
+/** Eén pijp, trom of bel van het draaiorgel; zie `orgel/pijp.ts`. */
+type Orgelklank = `orgel/${Register}/${number}`;
 
 export const soortklank = (soort: Soortnaam, klank = 0, variant = 0): Klanknaam => `${soort}/${klank}/${variant}`;
 
@@ -64,9 +69,16 @@ export const KLANKNAMEN: readonly Klanknaam[] = [
   ...(Object.keys(RECEPTEN) as Vast[]), ...(Object.keys(SOORTEN) as Soortnaam[]).flatMap(klankenVan),
 ];
 
+function orgelrecept(naam: string): Recept {
+  const [, register, nr] = naam.split('/') as [string, Register, string];
+  if (!isPijp(register)) return kort(NORMAAL, (rate) => slagklank(rate, register, Number(nr)));
+  return kort(register === 'zang' ? NORMAAL : LAAG, (rate) => pijpklank(rate, register, Number(nr)));
+}
+
 export function recept(naam: Klanknaam): Recept {
   if (naam in RECEPTEN) return RECEPTEN[naam as Vast];
   if (naam.startsWith('piano/')) return kort(NORMAAL, (rate) => pianotoon(rate, Number(naam.slice(6))));
+  if (naam.startsWith('orgel/')) return orgelrecept(naam);
   const [soort, klank, variant] = naam.split('/') as [Soortnaam, string, string];
   const { klanken, rate, aard } = SOORTEN[soort];
   return { rate, lus: aard === 'lus' || aard === 'rijdend', maak: (hz) => klanken[Number(klank)]!(hz, Number(variant)) };

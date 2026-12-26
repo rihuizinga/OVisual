@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { omgevingService } from '@/services/omgeving/omgevingService';
 import { maakAankleder } from './aankleden';
 import { pakIn } from './pakIn';
+import { maakPloeg } from './rekenaar/ploeg';
 import { verwerkVeilig } from './rekenaar/verwerkVeilig';
 
 const DELFT = { lat: 52.0067, lng: 4.3564 };
@@ -26,7 +27,7 @@ function maakNeprekenaar() {
 
 const kleed = (rekenaar = maakNeprekenaar(), bijNieuweVorm = vi.fn()) => ({
   rekenaar, bijNieuweVorm,
-  aankleder: maakAankleder({ wereldNaarStation: () => new THREE.Matrix4(), zetNeer: vi.fn(), bijNieuweVorm, rekenaar }),
+  aankleder: maakAankleder({ wereldNaarStation: () => new THREE.Matrix4(), zetNeer: vi.fn(), bijNieuweVorm, ploeg: maakPloeg([rekenaar]) }),
 });
 
 const fotoKomt = (foto: THREE.Texture) => {

@@ -1,7 +1,7 @@
 import { isHard } from '../../materiaal/soorten';
 import { naasteRand } from '../spullen/naasteRand';
 import type { Randvorm } from './randen';
-import { BRUG_HOGER, PEILHOOGTE, type Gronddeel, type Inleg } from './typen';
+import { hoogteVan, type Gronddeel, type Inleg } from './typen';
 import { legrichting } from './vormen';
 import { maakZoeker } from './kaart/zoekGrond';
 
@@ -21,7 +21,7 @@ export function legInleg(inleg: readonly Inleg[], delen: readonly Gronddeel[]): 
     if (!deel || !isHard(deel.soort) || deel.peil === 'voet') continue;
     const ring = deel.ringen[0]!;
     const [c, s] = (soort === 'kolk' && naasteRand(plek, ring, BIJ_RAND_M)?.langs) || legrichting(ring);
-    const y = PEILHOOGTE[deel.peil] + (deel.brug ? BRUG_HOGER : 0) + HOGER;
+    const y = hoogteVan(deel) + HOGER;
     let bak = bakken.get(soort);
     if (!bak) bakken.set(soort, (bak = { plekken: [], uv: [] }));
     const [breed, diep] = MAAT[soort];

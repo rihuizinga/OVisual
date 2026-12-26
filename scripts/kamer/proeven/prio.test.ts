@@ -5,7 +5,10 @@ import { afterAll, expect, test } from 'vitest';
 import { leesPrio } from '../bron/prio.ts';
 import { maakDeelbaar } from '../deelbaar.ts';
 import { bewaarVolgordes } from '../prio.ts';
-import { overzichtBlok } from '../scherm/overzicht.ts';
+import { leesWensen } from '../bron/overzicht.ts';
+import { keur } from '../logica/keuring.ts';
+import { maakVers, voegSamen } from '../logica/vers.ts';
+import { overzichtBlok, wensenBlok } from '../scherm/overzicht.ts';
 import { maakProefproject, minuten } from './proefproject.ts';
 
 const proef = maakProefproject();
@@ -43,4 +46,26 @@ test('lijstjes van agents komen mee, zonder kapotte of te gevoelige regels', asy
   proef.handeling('Read', { file_path: `${proef.werkmap}/src/main.tsx` });
   expect(leesPrio(proef.project, ['Trein'])).toMatchObject([{ rol: 'Trein', taken: [{ id: 't1' }, { id: 't2' }] }]);
   expect(maakDeelbaar(await proef.kamer().verzamel()).prio).toEqual([{ rol: 'Trein', taken: [taken[0]] }]);
+});
+
+test('wat de eigenaar vroeg komt mee tot op de pagina, met een eerlijke stand', async () => {
+  const wensen = [
+    { id: 'orgel', tekst: 'Draaiorgel op de Markt', stand: 'gepland', rollen: ['Bouwmeester', 'Geluid'] },
+    { id: 'deur', tekst: 'Draaideuren', stand: 'bezig', rollen: ['Station'], uitleg: '<b>half</b>' },
+    { id: 'pad', tekst: 'Zie /home/iemand/map', stand: 'bezig', rollen: [] },
+    { id: 'raar', tekst: 'Bijna online', stand: 'bijna', rollen: [] },
+  ];
+  expect(leesWensen(proef.project)).toBeUndefined();
+  proef.schrijfHoofd('.huiskamer/wensen.json', JSON.stringify({ wensen }));
+  proef.handeling('Read', { file_path: `${proef.werkmap}/src/main.tsx` });
+  const stand = maakDeelbaar(await proef.kamer().verzamel());
+  const vers = keur(maakVers(stand), Date.now())!;
+  const lijst = voegSamen({ ...stand, gemaakt: minuten(9), wensen: undefined }, vers).wensen!;
+  expect(lijst.wensen.map(({ id }) => id)).toEqual(['orgel', 'deur']);
+  const nu = Date.now() + 1000;
+  const blok = wensenBlok(lijst, nu, nu);
+  expect(blok).toMatch(/Draaideuren[\s\S]*Bezig[\s\S]*Draaiorgel[\s\S]*Gepland[\s\S]*Bas · Bouwmeester en Guus · Geluid/);
+  expect(blok).not.toMatch(/<b>half|website/);
+  expect(wensenBlok(lijst, nu, nu, 'Station')).not.toContain('Draaiorgel');
+  expect(wensenBlok(lijst, nu, nu, 'Trein')).toBe('');
 });

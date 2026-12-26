@@ -3,9 +3,14 @@ import type { Hindernis } from '../../wereld/typen';
 import type { Zoeker } from '../straat/kaart/zoekGrond';
 import { isBegaanbaar, type Ding } from './plaats';
 
-/** Breedte, diepte en hoogte in meters van wat je tegenhoudt. Bij een boom telt alleen de stam. */
+/**
+ * Breedte, diepte en hoogte in meters van wat je tegenhoudt. Bij een boom telt alleen de stam. Een bank is precies
+ * zo diep als getekend, anders kun je er niet voor staan om te gaan zitten.
+ */
 const MAAT: Record<Ding['soort'], readonly [breed: number, diep: number, hoog: number]> = {
-  boom: [0.4, 0.4, 3], lantaarn: [0.28, 0.28, 5], bank: [2, 0.7, 0.9], fietsenrek: [3.5, 1.9, 1.1],
+  boom: [0.4, 0.4, 3], lantaarn: [0.28, 0.28, 5], pleinlantaarn: [0.68, 0.68, 6],
+  bank: [1.95, 0.62, 0.95], fietsenrek: [3.5, 1.9, 1.1],
+  brugfiets1: [0.6, 1.8, 1.1], brugfiets2: [0.6, 1.8, 1.1], brugfiets3: [0.6, 1.8, 1.1],
   afvalbak: [0.5, 0.5, 1.1], bloembak: [2.2, 0.8, 1.2], paaltje: [0.16, 0.16, 0.95],
 };
 /** Zoveel ruimte moet er ernaast zijn om erlangs te kunnen. */

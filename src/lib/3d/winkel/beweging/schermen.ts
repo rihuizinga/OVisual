@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Kassa } from '@/lib/winkel/kassa';
-import { schermbeeld, type Schermbeeld } from '@/lib/winkel/scherm';
+import { schermbeeld, VRAAG_BON, type Schermbeeld } from '@/lib/winkel/scherm';
 import type { Winkelstaat } from '@/lib/winkel/winkelstaat';
 import { kassaRechts } from '../indeling/plekken';
 import { inWinkel } from '../indeling/stelsel';
@@ -25,6 +25,17 @@ function tekenKnoppen(stift: CanvasRenderingContext2D, { knoppen }: Schermbeeld,
   return y;
 }
 
+/** Een papiertje met een pijl omlaag: de gleuf zit onder het scherm. */
+function tekenBonpijl(stift: CanvasRenderingContext2D, tint: string) {
+  vak(stift, '#d5dade', B / 2 - 41, 131, 82, 112, 6);
+  vak(stift, '#ffffff', B / 2 - 38, 134, 76, 106, 4);
+  for (const [i, breed] of [52, 40, 52, 30].entries()) vak(stift, '#9aa1a8', B / 2 - 26, 148 + i * 17, breed, 6, 3);
+  stift.fillStyle = tint;
+  stift.beginPath();
+  for (const [x, y] of [[-13, 218], [13, 218], [13, 236], [32, 236], [0, 266], [-32, 236], [-13, 236]] as const) stift.lineTo(B / 2 + x, y);
+  stift.fill();
+}
+
 /** Tekent wat er op de kassa staat; de knoppen zijn dezelfde als in de lijst met handelingen. */
 function teken(stift: CanvasRenderingContext2D, beeld: Schermbeeld, tint: string, naam: string) {
   vak(stift, '#fafbfb', 0, 0, B, H);
@@ -42,6 +53,7 @@ function teken(stift: CanvasRenderingContext2D, beeld: Schermbeeld, tint: string
     for (const [x, y] of [[-24, 2], [-7, 20], [26, -18]] as const) stift.lineTo(B / 2 + x, 202 + y);
     stift.stroke();
   }
+  if (beeld.titel === VRAAG_BON) tekenBonpijl(stift, tint);
   let y = 126;
   const past = Math.max(0, Math.floor((onder - y - 46) / 24));
   for (const { tekst, bedrag } of beeld.regels.slice(-past || beeld.regels.length)) {

@@ -14,10 +14,10 @@ const navigatie = {
 function opzet() {
   const speler = maakSpeler({ x: 0, y: 0, z: 0, hoek: 0 });
   const wachtend: (() => void)[] = [];
-  const zoekWeg = (_: Plaats, naar: Plaats) => new Promise((klaar) => wachtend.push(() => klaar([naar])));
+  const zoekTocht = (_: Plaats, naar: Plaats) => new Promise((klaar) => wachtend.push(() => klaar({ route: [naar], verder: null })));
   const bijBericht = vi.fn();
   const acties = maakActies({
-    speler, station: { navigatie, straat: { zoekWeg } }, halte: { binnen: () => false }, zitten: { staOp: () => {} }, kijker: {},
+    speler, station: { navigatie, straat: { zoekTocht } }, halte: { binnen: () => false }, zitten: { staOp: () => {} }, kijker: {},
   } as unknown as Wereldbouw, { bijBericht, bijSprong: () => {} });
   const speel = (sec: number) => {
     for (let t = 0; t < sec; t += 0.05) {

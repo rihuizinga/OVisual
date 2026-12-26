@@ -52,6 +52,16 @@ export function dwaaltAf(loper: Loper, van: Plaats, naar: Plaats, navigatie: Rus
   return inLift || vloerWeg || glipt(loper, van, naar, navigatie);
 }
 
+/** Gaat er niet in, maar loopt erlangs: wie blijft staan, staat voor de opening in de weg. */
 export function blijfErbuiten(loper: Loper, van: Plaats, navigatie: RustigeNavigatie) {
-  if (dwaaltAf(loper, van, loper.plek, navigatie)) loper.plek = van;
+  const { plek } = loper;
+  if (!dwaaltAf(loper, van, plek, navigatie)) return;
+  loper.plek = van;
+  const [recht, lang] = [Math.atan2(plek.z - van.z, plek.x - van.x), Math.hypot(plek.x - van.x, plek.z - van.z)];
+  for (const kant of KANTEN.flatMap((hoek) => [hoek, -hoek])) {
+    const kans = navigatie.stap(van, Math.cos(recht + kant) * lang, Math.sin(recht + kant) * lang);
+    if (Math.hypot(kans.x - van.x, kans.z - van.z) < lang * 0.7 || dwaaltAf(loper, van, kans, navigatie)) continue;
+    loper.plek = kans;
+    return;
+  }
 }

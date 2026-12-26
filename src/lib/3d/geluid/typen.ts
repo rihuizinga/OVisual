@@ -2,6 +2,7 @@ import type { Looplaag, Plaats, Vloersoort } from '../wereld/typen';
 import type { Doorlopendsoort, Kortsoort } from './soorten/alle';
 
 export type { Kortsoort };
+export type { Stemkleur } from './stem/bezetting';
 export type Ruimte = 'buiten' | 'hal' | 'ondergronds' | 'trein';
 /** Waar een voet op neerkomt: de vloer zelf, of wat erop ligt. */
 export type Ondergrond = Looplaag | 'sneeuw';
@@ -36,6 +37,8 @@ export interface Lusbron {
    */
   sterkte: number | (() => number);
   zone?: Zone;
+  /** Zachter dan gewoon, van 0 tot 1; bijvoorbeeld voor de fiets van een ander. */
+  volume?: number | (() => number);
   /** Van wie of wat het is. Zo klinkt elke koffer anders, en dezelfde koffer steeds gelijk. */
   wie?: string | number;
   /** Waarop iemand loopt; alleen bij stappen. */
@@ -48,6 +51,19 @@ export interface Lusbron {
 
 export type Treinfamilie = 'sng' | 'slt' | 'flirt' | 'icng' | 'icm' | 'virm' | 'ddz' | 'goederen' | 'onbekend';
 
+/** Een draaiorgel in de wereld. Het orgel bepaalt de maat, zodat de poppen en de muziek gelijk lopen; zie `orgel/orgelstand.ts`. */
+export interface Orgelbron {
+  /** Midden van het orgel, op de grond. */
+  plek: Plek;
+  /** Waar de voorkant heen kijkt; 0 is noord, rechtsom, in radialen. */
+  hoek?: number;
+  speelt: () => boolean;
+  /** Tellen sinds het begin van dit wijsje. */
+  maat: () => number;
+  /** Welk wijsje van `WIJSJES`; laat weg om ze op volgorde te spelen. */
+  wijsje?: () => number;
+}
+
 export interface Treinbron {
   familie: Treinfamilie;
   /** Voor- en achterkant; het geluid komt van het dichtstbijzijnde stuk trein. */
@@ -55,6 +71,8 @@ export interface Treinbron {
   staart: () => Plaats;
   /** Echte snelheid in meters per seconde. */
   snelheid: () => number;
+  /** Hoeveel er bij jou aankomt, van 0 tot 1: op straat hoor je een trein in de tunnel bijna niet. */
+  doorlaat?: () => number;
 }
 
 /** Een mens in de wereld. Hieruit komen stappen, een koffer en geroezemoes, zolang die dichtbij genoeg is. */
@@ -67,8 +85,10 @@ export interface Klankmens {
   laag?: Looplaag;
   schoen?: Schoen;
   koffer?: boolean;
-  /** Staat te praten, dus telt mee in het geroezemoes. */
-  praat?: boolean;
+  /** Telt mee in het geroezemoes: 1 of `true` is iemand die praat, minder is iemand die alleen wat schuifelt en kucht. */
+  praat?: boolean | number;
+  /** Zijn stappen komen al van zijn echte voeten, via `voetstap`. */
+  eigenVoeten?: boolean;
   inTrein?: boolean;
 }
 
@@ -102,14 +122,4 @@ export interface Loopklank {
 export interface Voetstap extends Pick<Loopklank, 'snelheid' | 'laag' | 'schoen'> {
   vloer: Vloersoort;
   plek: Plaats;
-}
-
-/** Hoe iemand praat; per personage steeds dezelfde. */
-export interface Stemkleur {
-  /** Rond 1; hoger is een hogere stem. */
-  hoogte: number;
-  /** Lettergrepen per seconde. */
-  tempo: number;
-  /** Hoe sterk de toon beweegt, van 0 tot 1. */
-  zang: number;
 }

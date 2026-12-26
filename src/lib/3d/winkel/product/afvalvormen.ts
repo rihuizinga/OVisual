@@ -52,7 +52,12 @@ const AFVALVORMEN: Record<Afvalsoort, () => Deel[]> = {
     [rol(0.015, 0.015, 0.016, 0.158), '#2f8fd0'],
   ],
   krant: () => [[kreukel(new THREE.BoxGeometry(0.22, 0.045, 0.15, 5, 1, 3).translate(0, 0.022, 0), 'krant', 0.012), '#dedbd0']],
-  bonnetje: () => [[kreukel(new THREE.PlaneGeometry(0.055, 0.13, 2, 6).translate(0, 0.065, 0), 'bon', 0.012), '#fbfbf7']],
+  bonnetje: () => [
+    [kreukel(new THREE.PlaneGeometry(0.06, 0.14, 2, 6).translate(0, 0.07, 0), 'bon', 0.003), '#fbfbf7'],
+    // De regels, aan beide kanten net voor het papier.
+    ...[0.034, 0.02, 0.034, 0.028, 0.034, 0.04].flatMap((breed, i): Deel[] => [0.0021, -0.0021].map((z) =>
+      [new THREE.PlaneGeometry(breed, i === 0 ? 0.008 : 0.0035).translate(0, 0.125 - i * 0.017, z), '#4a4f55'])),
+  ],
   zakje: () => [[kreukel(prop(0.13, 0.1, 0.09, 8), 'zakje', 0.003), '#c69c67']],
   wikkel: () => [[kreukel(prop(0.12, 0.06, 0.07, 10), 'wikkel', 0.003), '#8a52ad']],
 };

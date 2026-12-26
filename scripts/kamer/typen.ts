@@ -166,6 +166,23 @@ export interface Overzicht {
   regels: string[];
 }
 
+/** `online` pas als het echt op de website staat. */
+export type Wensstand = 'gepland' | 'bezig' | 'getest' | 'samenvoegen' | 'online';
+
+/** Iets wat de eigenaar vroeg, en hoe ver het is. De hoofdarchitect houdt dit bij. */
+export interface Eigenaarswens {
+  id: string;
+  tekst: string;
+  stand: Wensstand;
+  /** Wie eraan werken. */
+  rollen: string[];
+  uitleg?: string;
+}
+export interface Wensenlijst {
+  tijd: string;
+  wensen: Eigenaarswens[];
+}
+
 export interface Nakijkwerk {
   tijd: string;
   onderwerp: string;
@@ -180,6 +197,7 @@ export interface Stand {
   verslagen: Verslag[];
   prio: Prio[];
   overzicht?: Overzicht;
+  wensen?: Wensenlijst;
   /** Agents die naar een eigen computer verhuisden. */
   eigen?: Verhuisd[];
   /** De gezamenlijke computer, waarop deze stand gemaakt is. */

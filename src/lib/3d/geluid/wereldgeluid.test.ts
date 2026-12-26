@@ -26,7 +26,8 @@ test('wat je in de trein aanraakt klinkt op zijn plek, en de kraan stopt vanzelf
   const trein = maakTrein();
   const stop = verbindWereld(geluid, () => ik).trein(trein as never);
   trein.meld('slot');
-  expect(geluid.speel).toHaveBeenCalledWith('slot', PLEK);
+  // Door de treinwand heen klinkt het dof, en binnen gewoon.
+  expect(geluid.speel).toHaveBeenCalledWith('slot', PLEK, 'trein');
   trein.meld('kraan');
   vi.advanceTimersByTime(3900);
   expect(weg).not.toHaveBeenCalled();

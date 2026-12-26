@@ -13,14 +13,15 @@ import type {
   Taak,
   Verhuisd,
   Verslag,
+  Wensenlijst,
 } from '../typen.ts';
 import { kortLaatje, kortProblemen, kortTaak, laatsteTaken, laatsteVerslagen } from './inkorten.ts';
 
-/** Meer past er niet in één document van de database; dit houdt ruimte over. */
-export const MAX_BYTES = 200_000;
+/** Eén document in de database mag 256 KiB zijn (262.144 bytes); dit houdt daar een tiende van over. */
+export const MAX_BYTES = 235_000;
 /** Zo lang mag een stand oud zijn om nog "live" te heten. */
 export const LIVE_TOT = 4 * 60_000;
-const [MAX_GEBEURTENISSEN, MAX_ONTHOUDEN, OPGELOST, METINGEN, PER_ROL] = [150, 8000, 40, 20, 4];
+const [MAX_ONTHOUDEN, METINGEN] = [8000, 20];
 
 /** Pad, soort, regels, aantal commits en de plek van de laatste commit in de lijst (-1: geen). */
 export type KortBoek = [string, Boek['soort'], number, number, number];
@@ -36,6 +37,7 @@ export interface Vers {
   /** Ontbreekt in pakketjes van voor de prioriteiten. */
   prio?: Prio[];
   overzicht?: Overzicht;
+  wensen?: Wensenlijst;
   computer?: Computer;
   eigen?: Verhuisd[];
   nagekeken?: Nakijkwerk[];
@@ -64,18 +66,38 @@ function maakLijst<T>(sleutel: (waarde: T) => string) {
   return { waarden, plek };
 }
 
-/** Hoeveel er meegaat: gebeurtenissen, opgeloste problemen, en per rol, taak, laatje of soort: verslagen, bestanden, boeken, problemen. */
-type Maat = [number, number, number, number, number, number];
+/** Hoeveel er meegaat. `boeken`, `bestanden`, `verslagen` en `los` tellen per laatje, taak, rol en soort probleem. */
+interface Maat {
+  gebeurtenissen: number;
+  opgelost: number;
+  verslagen: number;
+  bestanden: number;
+  boeken: number;
+  los: number;
+}
 const ALLES = 100_000;
-/** Van ruim naar krap. Oude informatie gaat er het eerst uit; de aantallen blijven altijd kloppen. */
-const MATEN: Maat[] = [
-  [MAX_GEBEURTENISSEN, OPGELOST, PER_ROL, 60, ALLES, ALLES],
-  [MAX_GEBEURTENISSEN, 20, 3, 15, ALLES, ALLES],
-  [80, 10, 2, 15, ALLES, ALLES],
-  [40, 0, 1, 15, ALLES, 40],
-  [40, 0, 1, 10, 20, 10],
-  [20, 0, 1, 3, 8, 3],
-  [10, 0, 1, 0, 0, 0],
+const RUIM: Maat = { gebeurtenissen: 150, opgelost: 40, verslagen: 4, bestanden: 60, boeken: 2000, los: ALLES };
+/**
+ * Wat er weg mag, in deze volgorde en telkens tot deze ondergrens: eerst wat af is, dan lange bestandslijsten, dan
+ * ouder nieuws. Pas als het echt niet anders kan, worden problemen gebundeld; de aantallen blijven altijd kloppen.
+ */
+const INKORTEN: [keyof Maat, number][] = [
+  ['opgelost', 5],
+  ['boeken', 15],
+  ['bestanden', 15],
+  ['verslagen', 2],
+  ['gebeurtenissen', 60],
+  ['boeken', 5],
+  ['bestanden', 3],
+  ['opgelost', 0],
+  ['verslagen', 1],
+  ['los', 10],
+  ['gebeurtenissen', 20],
+  ['los', 3],
+  ['boeken', 0],
+  ['bestanden', 0],
+  ['los', 0],
+  ['gebeurtenissen', 10],
 ];
 
 /** De pagina keurt meer dan 200 taken af. */
@@ -83,7 +105,14 @@ const MAX_TAKEN = 190;
 const nieuwsteTaken = (taken: Taak[]) =>
   taken.length <= MAX_TAKEN ? taken : taken.toSorted((a, b) => a.laatsteTeken.localeCompare(b.laatsteTeken)).slice(-MAX_TAKEN);
 
-function pak(stand: Stand, [gebeurtenissen, opgelost, verslagen, bestanden, boeken, los]: Maat): Vers {
+/** Staat er ergens een lijst die korter is dan in het echt? Oud nieuws telt niet: dat kent de pagina meestal al. */
+const kortIn = ({ taken, laatjes, problemen }: Stand, { bestanden, boeken, los }: Pick<Maat, 'bestanden' | 'boeken' | 'los'>): boolean =>
+  laatjes.some((laatje) => laatje.boeken.length > boeken) ||
+  (bestanden < RUIM.bestanden &&
+    taken.some(({ klaar, samengevoegd, wijzigingen: w }) => !klaar && !samengevoegd && w.length > bestanden)) ||
+  kortProblemen(problemen, 0, los).some(({ id }) => id.startsWith('bundel:'));
+
+function pak(stand: Stand, { gebeurtenissen, opgelost, verslagen, bestanden, boeken, los }: Maat): Vers {
   const advies = maakLijst<string>((tekst) => tekst);
   const commit = maakLijst<NonNullable<Boek['commit']>>(({ hash }) => hash);
   return {
@@ -94,10 +123,11 @@ function pak(stand: Stand, [gebeurtenissen, opgelost, verslagen, bestanden, boek
     verslagen: laatsteVerslagen(stand.verslagen, verslagen),
     prio: stand.prio,
     ...(stand.overzicht && { overzicht: stand.overzicht }),
+    ...(stand.wensen && { wensen: stand.wensen }),
     ...(stand.nagekeken && { nagekeken: stand.nagekeken }),
     ...(stand.computer && { computer: stand.computer }),
     ...(stand.eigen && { eigen: stand.eigen }),
-    ...(boeken < ALLES && { ingekort: true }),
+    ...(kortIn(stand, { bestanden, boeken, los }) && { ingekort: true }),
     problemen: kortProblemen(stand.problemen, opgelost, los).map((p) => ({ ...p, advies: advies.plek(p.advies) })),
     adviezen: advies.waarden,
     laatjes: stand.laatjes
@@ -113,16 +143,30 @@ function pak(stand: Stand, [gebeurtenissen, opgelost, verslagen, bestanden, boek
   };
 }
 
+/** De grootste waarde waarbij het nog past. Zo gaat er nooit meer weg dan nodig is. */
+function ruimste(laag: number, hoog: number, past: (waarde: number) => boolean): number {
+  while (hoog - laag > 1) {
+    const midden = Math.floor((laag + hoog) / 2);
+    if (past(midden)) laag = midden;
+    else hoog = midden;
+  }
+  return laag;
+}
+
 /**
  * Maakt van een al opgeschoonde stand het kleine pakketje. Dit mislukt nooit, want dan staat de hele kamer stil.
- * Wie er werkt, de verslagen en de prioriteiten gaan altijd mee.
+ * Wie er werkt, het nieuwste verslag van iedereen, wensen, prioriteiten en computers gaan altijd mee.
  */
 export function maakVers(stand: Stand, max = MAX_BYTES): Vers {
-  for (const maat of MATEN) {
-    const vers = pak(stand, maat);
-    if (bytes(vers) <= max) return vers;
+  const past = (maat: Maat) => bytes(pak(stand, maat)) <= max;
+  let maat = RUIM;
+  if (past(maat)) return pak(stand, maat);
+  for (const [wat, minst] of INKORTEN) {
+    const krap = { ...maat, [wat]: minst };
+    if (past(krap)) return pak(stand, { ...maat, [wat]: ruimste(minst, maat[wat], (waarde) => past({ ...maat, [wat]: waarde })) });
+    maat = krap;
   }
-  return pak({ ...stand, taken: laatsteTaken(stand.taken), geschiedenis: stand.geschiedenis.slice(-1), laatjes: [] }, MATEN.at(-1)!);
+  return pak({ ...stand, taken: laatsteTaken(stand.taken), geschiedenis: stand.geschiedenis.slice(-1), laatjes: [] }, maat);
 }
 
 function maakLaatjes(oud: Laatje[], { laatjes, commits }: Vers): Laatje[] {
@@ -156,6 +200,7 @@ export function voegSamen(oud: Stand, vers: Vers): Stand {
     controle: vers.controle,
     prio: vers.prio ?? oud.prio,
     overzicht: vers.overzicht ?? oud.overzicht,
+    wensen: vers.wensen ?? oud.wensen,
     computer: vers.computer ?? oud.computer,
     eigen: vers.eigen ?? oud.eigen,
     nagekeken: vers.nagekeken ?? oud.nagekeken,

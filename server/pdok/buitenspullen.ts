@@ -8,7 +8,7 @@ const WACHT_MS = 25_000;
 const DAG_MS = 24 * 60 * 60 * 1000;
 
 /** Per laag van de kaart: wat we eruit halen, en hoe het bij ons heet. De rest tekenen we niet. */
-const LAGEN: Record<string, Record<string, Spulsoort>> = {
+export const LAGEN: Record<string, Record<string, Spulsoort>> = {
   vegetatieobject_punt: { boom: 'boom' },
   paal: { lichtmast: 'lantaarn', afsluitpaal: 'paaltje', poller: 'paaltje' },
   straatmeubilair: { bank: 'bank', fietsenrek: 'fietsenrek' },

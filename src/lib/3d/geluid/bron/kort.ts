@@ -53,7 +53,7 @@ const stappenOp = (grond: Ondergrond): Klanknaam[] => [1, 2, 3].map((nr) => `${g
 /** Wat bijna overal ligt; de andere ondergronden rekenen we pas uit als je erop loopt. */
 export const STAPKLANKEN: readonly Klanknaam[] = [...new Set(Object.values(ONDERGROND))].flatMap(stappenOp);
 export const ALLE_STAPKLANKEN: readonly Klanknaam[] = [
-  ...STAPKLANKEN, ...(['asfalt', 'hout', 'gras', 'grind', 'zand', 'sneeuw'] as const).flatMap(stappenOp),
+  ...STAPKLANKEN, ...(['asfalt', 'klinker', 'hout', 'gras', 'grind', 'zand', 'sneeuw'] as const).flatMap(stappenOp),
 ];
 
 /** `laag` is waar de vloer echt van is; zonder laag gaan we af op het soort vloer. */
@@ -140,8 +140,14 @@ export function lettergrepen(tekst: string, { hoogte, tempo, zang }: Stemkleur):
   return grepen;
 }
 
+/** Zo lang na de schrik zegt iemand er pas iets van. */
+const NA_SCHRIK_S = 0.42;
+const schrikVan = (tekst: string, { hoogte }: Stemkleur) =>
+  ({ na: 0, tempo: hoogte, volume: 2.2, naam: (tekst.length % 2 ? 'schrik0' : 'schrik1') as Klanknaam });
+
 export function babbelVan(tekst: string, stem: Stemkleur, zone: Zone): Kortrecept {
-  const grepen = lettergrepen(tekst, stem).map((greep) => ({ ...greep, naam: `babbel${greep.klinker}` as Klanknaam }));
+  const zin = lettergrepen(tekst, stem).map((greep) => ({ ...greep, naam: `babbel${greep.klinker}` as Klanknaam }));
+  const grepen = stem.schrikt ? [schrikVan(tekst, stem), ...zin.map((greep) => ({ ...greep, na: greep.na + NA_SCHRIK_S }))] : zin;
   return {
     kanaal: 'gesprekken', zone, belang: 1.8, bereik: { dichtbij: 1.8, ver: 14 }, volume: 0.3, nodig: grepen.map(({ naam }) => naam),
     speel: (kist, naar, begin) => grepen.reduce((eind, { na, naam, tempo, volume }) =>

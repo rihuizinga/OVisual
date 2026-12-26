@@ -6,7 +6,7 @@ const PLEK = { x: 0, y: 0, z: 0 };
 
 function opzet() {
   const halte = { ververs: vi.fn(() => ({ plaats: PLEK, draai: 0 })), opruimen: vi.fn(), binnen: () => false };
-  const rit = { opruimen: vi.fn(), binnen: () => true };
+  const rit = { bron: { snelheid: () => 0 }, opruimen: vi.fn(), binnen: () => true };
   return { halte, rit, vervoer: maakVervoer(halte as unknown as Halte), rijdend: rit as unknown as Rijdend };
 }
 

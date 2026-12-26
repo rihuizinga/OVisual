@@ -7,7 +7,7 @@ import type { Bedienbaar, Stand } from '../typen';
 import { stationsdingen } from './dingen';
 import { dingenRondom } from './kiesDing';
 import { maakZitten } from './zitten';
-import { maakGebruik, NIETS, type Gebruik, type Gebruiksstand } from './maakGebruik';
+import { maakGebruik, NIETS, STIPPEN, type Gebruik, type Gebruiksstand } from './maakGebruik';
 
 const RUIM = 60_000;
 let [delft, gebruik, stand, berichten, dingen]: [Delft, Gebruik, Gebruiksstand, string[], () => Bedienbaar[]] = [] as never;
@@ -28,7 +28,7 @@ beforeEach(() => {
     dingen, speler, navigatie, bijBericht, tas: winkels.tashandelingen, bijGebruik: (nieuw) => void (stand = nieuw),
     loop(plek, naam, na) {
       const route = navigatie.route(speler.stand(), plek);
-      if (route) wandeling.begin(route, { plek, doel: { naam, na }, zonderTrappen: false });
+      if (route) wandeling.begin({ route, verder: null }, { plek, doel: { naam, na }, zonderTrappen: false });
       else bijBericht(`geen weg naar ${naam}`);
     },
   });
@@ -117,6 +117,16 @@ test('in de AH to go koop je iets, eet je het op en gooi je het afval weg', { ti
   }
   wijs('Prullenbak');
   druk('');
+  // Je bonnetje heb je nog: dat scan je bij het poortje, en daarna mag het ook weg.
+  if (winkels.bedienbaar().some(({ naam, handelingen }) => naam === 'Bonnetje' && handelingen().length > 0)) {
+    wijs('Bonnetje');
+    druk('Pak je bonnetje');
+  }
+  expect(winkels.inHand()).not.toBeNull();
+  wijs('Uitgang');
+  druk('Bonnetje scannen');
+  wijs('Prullenbak');
+  druk('Bonnetje weggooien');
   expect(winkels.inHand()).toBeNull();
 });
 
@@ -144,12 +154,18 @@ test('op elke bank en stoel die je aangeboden krijgt kun je zitten, en je kunt d
     verder(0.4);
     const kanOp = stand.ding?.handelingen[0]?.naam === 'Sta op';
     if (speler.bezig() !== 'zitten' || !kanOp) mis.push(`${stoel.id}: ${JSON.stringify(stand.ding)}`);
+    if (Math.abs(stoel.y - navigatie.vloerBij(voor)!.hoogte(voor.x, voor.z)) > 0.3) mis.push(`${stoel.id}: zit niet op vloerhoogte`);
     gebruik.doe('opstaan');
+    gebruik.ververs(0.3, 0);
+    if (stand.ding?.naam === 'Je zit') mis.push(`${stoel.id}: staat, maar de knop zegt nog Sta op`);
     if (speler.bezig() !== 'lopen' || !navigatie.route(speler.stand(), hal!)) mis.push(`${stoel.id}: komt niet weg`);
+    verder(0.4);
+    if (stand.ding?.naam === 'Je zit') mis.push(`${stoel.id}: 'Je zit' blijft staan`);
     gezeten++;
   }
   expect(mis).toEqual([]);
-  expect(gezeten).toBeGreaterThan(15);
+  // Bijna alle plaatsen: ooit sloeg deze test stil bijna alles over.
+  expect(gezeten).toBeGreaterThan(300);
 });
 
 test('wat nu belangrijk is staat bovenaan in de lijst, ook van verder weg', () => {
@@ -159,4 +175,23 @@ test('wat nu belangrijk is staat bovenaan in de lijst, ook van verder weg', () =
   });
   const lijst = [ding('koek', 1), ding('ver', 12), ding('kassa', 18, true), ding('te ver', 40, true)];
   expect(dingenRondom(lijst, { x: 0, y: 0, z: 0 }, null).map(({ id }) => id)).toEqual(['kassa', 'koek']);
+});
+
+test('stippen wijzen alleen naar iets dat je echt kunt bereiken, en verdwijnen als je rent', { timeout: RUIM }, () => {
+  verder(0.6);
+  const { rondom } = gebruik.plekken();
+  expect(rondom.length).toBeLessThanOrEqual(STIPPEN);
+  const kan = dingenRondom(dingen(), delft.speler.stand(), stand.ding?.id ?? null).map((ding) => JSON.stringify(ding.plek()));
+  for (const plek of rondom) expect(kan).toContain(JSON.stringify(plek));
+  gebruik.ververs(0.3, 5);
+  expect(gebruik.plekken().rondom).toEqual([]);
+});
+
+test('sta je voor een poortje, dan wijst er geen stip naar het poortje ernaast', () => {
+  const poort = (id: string, x: number): Bedienbaar => ({
+    id, naam: 'Poortje', bereik: 1, plek: () => ({ x, y: 1, z: 0 }), handelingen: () => [{ id: 'in', naam: 'Inchecken', doe: () => {} }],
+  });
+  const lijst = [poort('links', -0.5), poort('rechts', 0.5)];
+  expect(dingenRondom(lijst, { x: 0, y: 0, z: 0 }, 'rechts')).toEqual([]);
+  expect(dingenRondom(lijst, { x: 0, y: 0, z: 0 }, null)).toHaveLength(1);
 });

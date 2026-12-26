@@ -6,6 +6,7 @@ import type { maakLeven } from './gang/leven';
 import { werkHoudingBij, type Loopwereld } from './gang/lopen';
 import { blijfErbuiten } from './gang/losmaken';
 import { houdAfstand } from './gang/ruimte';
+import { maakInDeWeg } from './plek/inDeWeg';
 import { opZelfdeLaag, type maakZicht } from './plek/zicht';
 import type { Reiziger } from './typen';
 
@@ -39,6 +40,7 @@ interface Opzet {
 export function maakRonde({ wereld, leven, beeld, zicht, speler }: Opzet) {
   const { drukte, navigatie } = wereld;
   const kiesBeurten = maakBeurten();
+  const inDeWeg = maakInDeWeg();
 
   function loop(aanZet: readonly Reiziger[]) {
     const van = aanZet.map(({ loper }) => loper.plek);
@@ -52,15 +54,17 @@ export function maakRonde({ wereld, leven, beeld, zicht, speler }: Opzet) {
     });
   }
 
-  return (sec: number, er: readonly Reiziger[], ik: Plaats) => {
+  return (sec: number, er: readonly Reiziger[], ik: Plaats, oog: Plaats) => {
     loop(kiesBeurten(er, sec, ik));
+    beeld.stappers.length = 0;
     for (const r of er) {
       // Wie in een rijdende trein zit, is al verschoven.
       if (r.rit?.mee) {
         werkHoudingBij(r, r.loper.plek, sec, wereld);
         [r.stapSec, r.achterstand] = [sec, 0];
       }
-      beeld.zet(r, r.stapSec, zicht.teken(r.houding));
+      r.inDeWeg = inDeWeg(r, sec, oog, ik);
+      beeld.zet(r, r.stapSec, !r.inDeWeg && zicht.teken(r.houding));
       r.stapSec = 0;
     }
   };

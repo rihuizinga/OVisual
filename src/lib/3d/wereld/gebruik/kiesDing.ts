@@ -27,7 +27,7 @@ export function staErbij(ding: Bedienbaar, ik: Plaats): boolean {
 }
 
 /** Zo werkt niets door een muur heen: er moet een rechte weg naartoe zijn. */
-function rechtErheen(ding: Bedienbaar, ik: Plaats, navigatie: Navigatie): boolean {
+export function rechtErheen(ding: Bedienbaar, ik: Plaats, navigatie: Navigatie): boolean {
   const sta = ding.sta?.();
   if (!sta || staErbij(ding, ik)) return true;
   return plat(navigatie.stap(ik, sta.x - ik.x, sta.z - ik.z), sta) <= ER_BIJ_M;
@@ -54,7 +54,8 @@ export function kiesDing(dingen: readonly Bedienbaar[], ik: Stand, navigatie: Na
 
 /** Alles om je heen waar je iets mee kunt: eerst wat nu belangrijk is, dan van dichtbij naar ver, en elke naam één keer. */
 export function dingenRondom(dingen: readonly Bedienbaar[], ik: Plaats, behalve: string | null): Bedienbaar[] {
-  const namen = new Set<string>();
+  // Heeft het poortje voor je al een knop, dan leidt een stip bij het poortje ernaast alleen maar af.
+  const namen = new Set(dingen.filter(({ id }) => id === behalve).map(({ naam }) => naam));
   return dingen
     .map((ding) => ({ ding, ver: plat(ik, ding.plek()), eerst: ding.eerst?.() ?? false }))
     .filter(({ ding, ver, eerst }) => ding.id !== behalve && ver < (ding.sta ? (eerst ? EERST_M : LIJST_M) : ding.bereik))

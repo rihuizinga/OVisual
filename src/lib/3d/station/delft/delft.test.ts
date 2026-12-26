@@ -5,6 +5,7 @@ import type { maakMaterialen } from '../../spoor/materialen';
 import { ligtIn } from '../../spoor/wereld';
 import { bouwStationswereld } from '../bouwStationswereld';
 import { maakNavigatie } from '../../navigatie';
+import { delftseStoep } from '../../navigatie/test/delftseStoep';
 import type { Navigatie, Plaats, Vloersoort } from '../../wereld/typen';
 import type { Pleksoort, UitgewerktStation } from '../typen';
 import kaart from './testkaart.json';
@@ -54,7 +55,7 @@ const zonder = (...soorten: Vloersoort[]) =>
 const soortenOp = (navigatie: Navigatie, route: readonly Plaats[]) => new Set(route.map((punt) => navigatie.vloerBij(punt)?.soort));
 
 test('van elke ingang loop je naar beide perrons, via trappen en via roltrappen', () => {
-  expect(plekken('ingang')).toHaveLength(8);
+  expect(plekken('ingang')).toHaveLength(9);
   for (const weg of ['trap', 'roltrap'] as const) {
     const navigatie = zonder('lift', weg === 'trap' ? 'roltrap' : 'trap');
     for (const ingang of plekken('ingang')) {
@@ -66,6 +67,7 @@ test('van elke ingang loop je naar beide perrons, via trappen en via roltrappen'
 
 test('zonder trappen ga je met de lift, van elke ingang naar beide perrons', () => {
   const navigatie = zonder();
+  navigatie.voegToe(delftseStoep(station));
   for (const ingang of plekken('ingang')) {
     for (const { id } of station.perrons) {
       const route = navigatie.route(ingang, wachtplek(id), { zonderTrappen: true });
@@ -209,7 +211,7 @@ test('wat je gebruikt meldt zich voor het geluid, op de plek waar het staat', ()
     return gehoord.map(({ wat }) => wat);
   };
   expect(klinkt('Kaartautomaat')).toEqual(['knop']);
-  expect(klinkt('Poortje')).toEqual(['kaartpiep']);
+  expect(klinkt('Poortje')).toEqual(['incheck']);
   expect(klinkt('Wastafel')).toEqual(['zeep', 'kraan']);
   expect(gehoord[1]!.sec).toBeGreaterThan(0);
   gehoord.length = 0;

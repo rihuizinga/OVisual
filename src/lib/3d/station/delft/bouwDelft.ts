@@ -1,3 +1,4 @@
+import type { Seizoen } from '@/lib/tijd/seizoen';
 import type { Plattegrond, Voorziening } from '@/services/ov/types';
 import type { Werk } from '../../navigatie/werk';
 import type { Punt } from '../../spoor/spoorpad';
@@ -33,10 +34,13 @@ import {
   type Sporenplan,
   TUSSEN_Y,
 } from './plan';
-import { bouwSchil } from './schil';
+import { bouwSchil, VIDEHEKKEN } from './schil';
 import { bouwSpoorwerk } from './spoorwerk';
 import { bouwFietsplaats, HELLINGGAT } from './stalling';
 import { bouwTunnelwerk } from './tunnelwerk';
+import { zetRoltrappalen } from './versiering/roltrappalen';
+import { zetSchoren } from './versiering/schoren';
+import { versierWinter } from './versiering/winter';
 import { bouwVoorplein } from './voorplein';
 import { bouwWinkels, PANDEN, vloergaten } from './winkels';
 import { pandgat, type Pandkeuze } from '../winkels/bouwPand';
@@ -49,6 +53,9 @@ function* bouwVerbindingen(plaats: Bouwplaats): Werk<Map<string, Punt[][]>> {
   const meld = (id: string, vlak: Punt[]) => dicht.set(id, [...(dicht.get(id) ?? []), vlak]);
   plaats.laag = 'onder';
   const banden = [...boven, ...onder];
+  zetRoltrappalen(plaats);
+  zetSchoren(plaats);
+  plaats.laag = 'onder';
   bouwRoltrappen(plaats, banden).forEach((vlak, i) => meld(banden[i]!.vloerOnder, vlak));
   for (const trap of maakTrappen()) {
     yield;
@@ -102,8 +109,8 @@ function* legPerrons(
   }
 }
 
-/** Met de rug tegen het glas van het stadskantoor: uit de loop, en je hoort hem door de hele hal. */
-const PIANO = { v: 7.8, y: 0, u: -39.34, graden: 0 };
+/** Vrij in de hal, naast de looproutes. Wie speelt kijkt naar AH to go en Starbucks, en je hoort hem door de hele hal. */
+const PIANO = { v: 1.2, y: 0, u: -36, graden: 300 };
 
 interface Bouwstof {
   plattegrond: Plattegrond;
@@ -111,6 +118,9 @@ interface Bouwstof {
   voorzieningen: readonly Voorziening[];
   eigenInrichting?: Pandkeuze['eigenInrichting'];
   poortjesDicht: boolean;
+  seizoen: Seizoen;
+  /** Alles staat stil, voor wie om minder beweging vraagt. */
+  rustig: boolean;
 }
 
 /** Waar binnen het licht brandt: de hal tot en met de gang naar de noordingang, en de perrons. */
@@ -124,7 +134,7 @@ function zetLicht({ licht }: Stationsmaterialen) {
 }
 
 /** Bouwt station Delft. Geeft null als de kaart niet de verwachte twee perrons en vier sporen heeft. */
-export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrichting, poortjesDicht }: Bouwstof) {
+export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrichting, poortjesDicht, seizoen, rustig }: Bouwstof) {
   const plan = meetSporen(plattegrond);
   if (!plan) return null;
   const plaats = new Bouwplaats(plan.stelsel, materialen, catalogus, new Bordenvel());
@@ -159,7 +169,8 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
   yield* legPerrons(plaats, plan, dicht, schermen, klokken);
   yield;
   const { poorten } = maakBediening(plaats);
-  schermen.bouw();
+  versierWinter(plaats, VIDEHEKKEN, seizoen, rustig);
+  schermen.bouw(seizoen.winter ? { rustig } : null);
   klokken.bouw();
   deurwerk.bouw();
   rolluiken.bouw();

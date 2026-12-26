@@ -36,6 +36,56 @@ Google Street View en Google 3D gebruiken we niet: hun voorwaarden staan niet to
 
 Vloeren staan in `docs/vloeren.md`.
 
+### Huis van Delft
+
+BAG-pand 0503100000036823, Houttuinen 6. De vorm van het Kadaster is een platte doos, dus die is verborgen; het gebouw staat in
+`src/lib/3d/omgeving/bijzonder/huisvandelft/`.
+
+- **Gemeten**: omtrek en plaats (BAG), een stijl om de drie meter en drie openingen van bijna 18 meter aan het plein (de omtrek in
+  de BAG volgt de stijlen), en het dak op 20,6 meter (3D Basisvoorziening).
+- **Afgelezen van de luchtfoto**: de getrapte daklijn aan het water, uit de schaduw. Ook de zonnepanelen en de verdieping die terug ligt.
+- **Afgesteld op een foto**: het grijsblauw van de tegels. In de zon ligt het beeld dicht bij de gemeten kleuren (midden `#43709b`), in de
+  schaduw is het nog iets blauwer. Ook het verloop van de daklijn aan het plein komt daarvandaan: een hoge trapgevel op de hoek, een
+  schuine betegelde rand en dan lage, dichte treden.
+- **Geschat**: welke treden waar precies staan, de bovenranden van de grote openingen, de hoogte van de begane grond, de maat van de
+  tegels, en welke ramen een middenregel of een loggia hebben. De bleke afdruk achter de grote ramen is verzonnen.
+- **Let op**: de landelijke hoogtekaart helpt hier niet; die is gemeten toen alleen de fundering er lag.
+- **Gewicht**: 3.500 driehoeken in 3 tekenopdrachten, verder dan 420 meter 150 in 2. Eén tegelbeeld van 512 bij 512; samen ongeveer
+  2,5 MB, waarvan 1,4 op de grafische kaart. Verder dan 3 kilometer bestaat het niet.
+
+### Stationsplein
+
+`src/lib/3d/omgeving/bijzonder/stationsplein/` legt het plein voor het Huis van Delft over de gewone straat heen.
+
+- **Gemeten** (BGT): de omtrek van de bestrating, de zeven plantvakken met hun muurtjes, de stalen plaat en de plek van de bomen.
+- **Geschat**: de verdeling in velden en hun kleuren (het soort patroon klopt, niet elk veld), de hoogte van de muurtjes (36 cm), en
+  welke planten waar staan. In de winter zijn ze vooral bruin, van april tot en met september groen met gele bloemen.
+- Je loopt om de plantvakken heen; ze gaan als hindernis mee met de bankjes en lantaarns.
+- Drie tekenopdrachten: planten op het plein, planten in de tuin, en al het andere (plein, kades, bruggen en de tuin van het oude station samen).
+
+**Kades en bruggen**, in dezelfde map:
+
+- **Gemeten**: de treden van de twee zitkades (BGT), hun diepte van 1,57 meter in negen treden en de bolling van een halve meter in de
+  brug (AHN), en de breedte van de houten stroken en het rode asfalt (luchtfoto).
+- **Geschat**: het hek, de vorm van de ligstoelen en de leuning bij de trap.
+- **Hoogtes**: het water ligt hier 2,25 meter onder de straat en het onderste pad 1,57 meter, allebei gemeten (AHN).
+  De brug is nog vlak, tot de loopvloer meebolt.
+- **De Bolk**: vermoedelijk het hoekpand Buitenwatersloot 3; in de adressenregistratie heeft het een bijeenkomstfunctie. We
+  vonden geen open bron, dus er staat geen naam op de gevel. De lichte kleur is geschat. Het dak is op de luchtfoto grijs, niet rood.
+
+### Oude station (1885)
+
+BAG-pand 0503100000029905, in `src/lib/3d/omgeving/bijzonder/oudstation/`, met de tuin erachter. De vorm van het Kadaster is verborgen.
+
+- **Gemeten**: de omtrek (BAG), goten, nokken en torentje (AHN), de plantvakken, lichtkoepels en zitranden (BGT), en van de luchtfoto
+  de luifel, de pergola en de tafels op het terras. De rand van een plantvak steekt 42 centimeter boven het pad uit (AHN).
+- **Naar een beschrijving van foto's**: de verdeling van ramen, dakkapellen, banden en topgevel. Hun maten zijn geschat, net als de
+  spits van het torentje, de hoogte van de pergola, de planten en de meubels.
+- **Anders dan in het echt**: de tuin ligt 1,1 meter boven de straat (AHN), bij ons nog gelijk. De twee trappen komen als de loopvloer
+  daar omhoog kan. Naar binnen kan niet; om de treden bij de ingang loop je heen.
+- **Gewicht**: het gebouw is 1.164 driehoeken in één tekenopdracht, 136 kB en zonder afbeeldingen. De tuin zit in de vorm van het plein;
+  de planten erin zijn 63.000 kleine driehoeken in één opdracht, 361 kB.
+
 ## Straten
 
 `maakBuitengrond` uit `src/lib/3d/omgeving/straat` legt echte grond in een cirkel van 150 meter rond de wandelaar. Daarbuiten ligt de
@@ -59,7 +109,10 @@ straat.opruimen();
   cirkel loopt de vloer over in de foto. Stoepranden en putten staan er alleen tot 60 meter.
 - Stoepranden en kademuren staan waar twee buren op een ander peil precies dezelfde zijde delen. Dun grenzen daarom altijd samen uit
   met `vereenvoudig` uit `src/lib/wegen/grenzen.ts`; doe je dat per vlak, dan ontstaan er kieren en verdwijnen de randen.
-- De rijbaan ligt 8 centimeter onder de stoep. Die ligt op nul, want daar lopen mensen. De hoogte van de stoeprand en het water zijn geschat.
+- De rijbaan ligt 8 centimeter onder de stoep. Die ligt op nul, want daar lopen mensen. De stoeprand is geschat; het water ligt 1,6 meter
+  onder de straat, gemeten met de hoogtekaart (AHN) langs de Oude Delft. Bij het Huis van Delft is dat in het echt 2,25 meter.
+- Ligt water ergens duidelijk dieper, dan staat dat in `straat/kaart/waterdiepte.ts`, gemeten met de hoogtekaart. Kies stukken die samen
+  bij bruggen ophouden: al het water hangt aan elkaar, en onder een brug valt het verschil niet op.
 - Ook de voet van gebouwen en muren doet mee, anders vallen er gaten waar het 3D-gebouw smaller is dan op de kaart.
 - Plekken van putten, kolken en bomen zijn echt; de maat van een boomspiegel is een gewone maat. Wegmarkering staat niet in de kaart.
 
@@ -89,6 +142,9 @@ als je erheen gaat: `src/services/omgeving/kaarten/<code>.json`, 96 tot 240 kB i
 - Openingstijden zitten er niet in, want die veranderen. De server krijgt 0,8 seconde om ze te geven; daarna gaat de wereld open met
   gewone tijden, en dat staat er dan bij.
 - Vernieuwen, of een station toevoegen: `node scripts/omgeving/vasteKaart.ts DT`. Doe dit een paar keer per jaar; de datum staat erin.
+- Het centrum, met de Markt en beide kerken, staat apart in `DT-centrum.json` (128 kB ingepakt). Het komt pas als de wereld al open is.
+  Er staat alleen in wat `DT.json` niet heeft. Vernieuw ze daarom altijd samen: eerst `vasteKaart.ts DT`, dan
+  `node scripts/omgeving/verreKaart.ts`.
 - Gebouwen passen hier niet in: de tegels rond het station zijn samen ruim 9 MB. Die komen rechtstreeks van het Kadaster.
 - De straat wacht niet op de luchtfoto. Eerst ligt hij er in gewone kleuren, daarna neemt hij de tint van de foto over.
 
@@ -158,3 +214,17 @@ Wat met water of muur aan twee kanten de weg zou afsluiten, wordt wel getekend m
 `ingangen` in `bijzonder/` snijdt een echt gat in de gevel, met een lijst van natuursteen. De plekken
 spreken we af met de stationsbouwer. De naad: tot en met de buitenmuur is het omgeving, alles daarbinnen is van de stationsbouwer.
 Nu alleen bij Den Haag HS: drie deuren aan het plein, met de breedte uit de BGT, en één opening naar de sporen.
+
+## Het centrum voorbij het station
+
+De kaart van een station reikt zo'n 350 meter ver. In Delft loop je verder, naar de Markt en de Oude Kerk.
+- `straat/ver/splits.ts` verdeelt de kaart: wat de stationskaart raakt hoort bij het station, de rest ligt verderop.
+- `straat/kaart/pleinen.ts` kent de Markt: zandkleurige visgraat, 21 donkere banen, een lichte cirkel en lichte tegels. De plekken komen uit
+  de kaart, de kleurverhouding uit de luchtfoto's van 2021 en 2024 (zonder kramen). De lantaarns met drie armen (`pleinlantaarn.ts`)
+  staan op de plek van de kaart; hun vorm is nagemaakt naar foto's.
+- `straat/bruggen.ts` geeft elke brug over water een gemetselde boog en een ijzeren leuning. Die vorm is geschat, net als de fietsen ertegenaan.
+- Het water spiegelt een verzonnen rij gevels (`WATERSPIEGEL` in `vloermateriaal.ts`), niet de echte huizen: dat scheelt een tweede tekening.
+- `straat/ver/verderop.ts` bouwt de straten daar pas als je er binnen 240 meter van bent, over de wijde luchtfoto, en ruimt ze
+  voorbij 340 meter weer op. Bij het station kost het centrum dus niets.
+- `services/omgeving/centrum/` heeft per station de bomen, lantaarns, bankjes en looppaden daar. Maken voor Delft:
+  `node scripts/omgeving/verreSpullen.ts DT 1`, en daarna `verrePaden.py` voor de paden (uit OpenStreetMap via Overture, ODbL).

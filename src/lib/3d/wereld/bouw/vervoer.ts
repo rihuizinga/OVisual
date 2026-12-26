@@ -2,6 +2,7 @@ import type { Treinbron } from '@/lib/3d/geluid/typen';
 import type { Aankomst } from '@/lib/3d/trein/meerijden/onderweg';
 import type { Volgende } from '@/lib/3d/trein/meerijden/meereis';
 import type { Coordinaat } from '@/services/ov/types';
+import type { Haltetrein } from '@/lib/3d/trein/halte/haltetrein';
 import type { Halte } from '../halte/halte';
 import type { Plaats } from '../typen';
 
@@ -11,6 +12,7 @@ type Overal = 'mensen' | 'bedienbaar' | 'zitplekken' | 'bijStoel' | 'bestemminge
 /** De trein waarin je tussen twee stations rijdt. */
 export interface Rijdend extends Pick<Halte, 'groep' | 'opruimen' | Overal> {
   bron: Treinbron;
+  trein: Haltetrein['trein'];
   volgende: Volgende;
   /** Waar op de kaart je nu ongeveer bent, voor de zon. */
   midden: () => Coordinaat;
@@ -19,10 +21,14 @@ export interface Rijdend extends Pick<Halte, 'groep' | 'opruimen' | Overal> {
   stop: () => Aankomst;
 }
 
+/** De trein waar je in bent, zoals het geluid hem kent. */
+type Mijn = Pick<Haltetrein, 'rit' | 'snelheid' | 'trein'>;
+
 /** De treinen van dit station, en vanaf het vertrek de trein waarin jij verder rijdt. */
 export function maakVervoer(halte: Halte) {
   let rit: Rijdend | null = null;
   let ontruimd = false;
+  let rijdt: Mijn | null = null;
   const nu = () => rit ?? halte;
   function ontruim() {
     if (!ontruimd) halte.opruimen();
@@ -31,12 +37,16 @@ export function maakVervoer(halte: Halte) {
   return {
     ...halte,
     rit: () => rit,
-    /** Je bent het station uit. */
-    stapOver: (nieuw: Rijdend) => void (rit = nieuw),
+    /** Rijd je, dan staat het oude station stil. Anders komt daar jouw trein nog eens langs en neemt die je weer mee. */
+    ververs: (...stap: Parameters<Halte['ververs']>) => (rit ? null : halte.ververs(...stap)),
     /** Je bent weg: de andere treinen kunnen het geheugen uit. Niet tijdens `ververs`, want daarin vertrek je. */
     ontruim,
-    /** Ben je weg, dan komen en gaan hier geen treinen meer. */
-    ververs: (...stap: Parameters<Halte['ververs']>) => (rit ? null : halte.ververs(...stap)),
+    /** Je bent het station uit. */
+    stapOver(nieuw: Rijdend) {
+      rit = nieuw;
+      rijdt = { rit: 'onderweg', snelheid: nieuw.bron.snelheid, trein: nieuw.trein };
+    },
+    mijn: (): Mijn | null => rijdt ?? halte.mijn(),
     mensen: () => nu().mensen(),
     bedienbaar: () => nu().bedienbaar(),
     zitplekken: () => nu().zitplekken(),

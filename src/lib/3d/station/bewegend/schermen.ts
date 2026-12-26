@@ -1,13 +1,31 @@
 import * as THREE from 'three';
 import { tekenHalbord, tekenPerronscherm, type Schermregel } from '../../borden/tekenVertrekscherm';
-import { plak, schermmateriaal, Vel, type Uitsnede } from '../basis/bordenvel';
+import { plak, schermmateriaal, type Uitsnede } from '../basis/bordenvel';
 import type { Bouwplaats, Laag } from '../basis/bouwplaats';
 import { Oppervlak } from '../basis/oppervlak';
 import { rechthoek } from '../basis/stelsel';
 import type { Stift } from '../basis/tekenvel';
+import { laatSneeuwen } from '../winter/schermsneeuw';
 
 const PERRON_PX = [960, 288] as const;
 const HAL_PX = [960, 560] as const;
+const [KOLOM_PX, TUSSEN_PX] = [964, 4];
+
+/** Legt het grote bord en de perronschermen in kolommen, zodat het vel niet groter is dan nodig. */
+export function verdeelSchermen(aantal: number, fijn: number): { breed: number; hoog: number; hal: Uitsnede; perrons: Uitsnede[] } {
+  const [b, h] = [Math.floor(PERRON_PX[0] * fijn), Math.floor(PERRON_PX[1] * fijn)];
+  const stap = b + TUSSEN_PX;
+  const kolommen = Array<number>(Math.floor((2 * KOLOM_PX) / stap)).fill(0);
+  // Het grote bord houdt zijn volle maat en ligt over de eerste kolommen heen.
+  kolommen.fill(HAL_PX[1] + TUSSEN_PX, 0, Math.ceil(HAL_PX[0] / stap));
+  const perrons = Array.from({ length: aantal }, () => {
+    const y = Math.min(...kolommen);
+    const kolom = kolommen.indexOf(y);
+    kolommen[kolom] = y + h + TUSSEN_PX;
+    return { x: kolom * stap, y, b, h };
+  });
+  return { breed: 2 * KOLOM_PX, hoog: Math.max(...kolommen), hal: { x: 0, y: 0, b: HAL_PX[0], h: HAL_PX[1] }, perrons };
+}
 
 interface Scherm {
   plek: Uitsnede;
@@ -16,7 +34,7 @@ interface Scherm {
 
 /** Het vel waar alle schermen op getekend worden. */
 class Schermvel {
-  readonly vel: Vel;
+  readonly vel: ReturnType<typeof verdeelSchermen>;
   readonly beeld: THREE.CanvasTexture;
   private readonly canvas = document.createElement('canvas');
   private readonly schermen = new Map<string, Scherm>();
@@ -27,9 +45,7 @@ class Schermvel {
   constructor(aantalSporen: number) {
     // Bij veel sporen krijgt elk scherm minder beeldpunten, zodat het vel even groot blijft.
     this.fijn = aantalSporen <= 10 ? 1 : aantalSporen <= 12 ? 0.7 : 0.5;
-    const [breed, hoog] = [PERRON_PX[0] * this.fijn + 4, PERRON_PX[1] * this.fijn + 4];
-    const rijen = Math.ceil((aantalSporen + 1) / Math.floor(2048 / breed));
-    this.vel = new Vel(2048, Math.min(4096, THREE.MathUtils.ceilPowerOfTwo(HAL_PX[1] + 8 + rijen * hoog)));
+    this.vel = verdeelSchermen(aantalSporen, this.fijn);
     [this.canvas.width, this.canvas.height] = [this.vel.breed, this.vel.hoog];
     this.beeld = new THREE.CanvasTexture(this.canvas);
     this.beeld.colorSpace = THREE.SRGBColorSpace;
@@ -41,8 +57,9 @@ class Schermvel {
     const sleutel = spoor ?? 'hal';
     let deel = this.schermen.get(sleutel);
     if (!deel) {
-      const [b, h] = spoor ? [PERRON_PX[0] * this.fijn, PERRON_PX[1] * this.fijn] : HAL_PX;
-      this.schermen.set(sleutel, (deel = { plek: this.vel.leg(Math.floor(b), Math.floor(h)), spoor }));
+      const plek = spoor ? this.vel.perrons.shift() : this.vel.hal;
+      if (!plek) throw new Error('Meer schermen dan sporen');
+      this.schermen.set(sleutel, (deel = { plek, spoor }));
     }
     return deel.plek;
   }
@@ -106,16 +123,18 @@ export function maakSchermen(plaats: Bouwplaats, aantalSporen: number) {
       plaats.hindernis(vlak(0, 1.75, 0.15), y + 2.05, y + 4.12);
     },
     zetVertrekken: (regels: readonly Schermregel[]) => blad.zet(regels),
-    /** Maakt de vlakken en houdt de klok op de schermen bij. */
-    bouw() {
+    /** Maakt de vlakken en houdt de klok op de schermen bij. In de winter valt er sneeuw over. */
+    bouw(sneeuw: { rustig: boolean } | null = null) {
       const materiaal = schermmateriaal(blad.beeld, 0.85);
-      const ververs = () => {
+      const val = sneeuw ? laatSneeuwen(materiaal, [blad.vel.breed, blad.vel.hoog]) : null;
+      const ververs = (sec: number) => {
+        if (val && !sneeuw?.rustig) val.value += sec;
         const nu = Math.floor(Date.now() / 60_000);
         if (nu !== minuut) blad.teken();
         minuut = nu;
       };
       // Meteen tekenen: anders is het bord zwart tot de wereld het station voor het eerst ververst.
-      ververs();
+      ververs(0);
       for (const laag of ['boven', 'onder'] as const) {
         if (vlakken[laag].leeg) continue;
         plaats.bewegers.push({ laag, groep: new THREE.Mesh(vlakken[laag].bouw(), materiaal), vanBuiten: 24, ververs });

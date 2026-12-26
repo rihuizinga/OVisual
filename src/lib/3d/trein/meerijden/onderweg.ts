@@ -122,7 +122,7 @@ export function maakOnderweg(opzet: Opzet) {
     toon: (plek: Plaats): Plaats => trein.naarWereld(lokaal(plek)),
     bedienbaar: (): Bedienbaar[] => spullenBij(trein, ik),
     zitplekken: (): TreinZitplek[] => stoelenBij(loopdeel.zitplekken, ik),
-    ruimte: { dicht: (x: number, y: number, z: number): boolean => isBuiten(trein, ik, { x, y, z }) },
+    ruimte: { dicht: (x: number, y: number, z: number): boolean => isBuiten(trein, { x, y, z }) },
     /** Voor de zon en het weer: waar je nu ongeveer bent. */
     midden: landschap.midden,
     /** Meters tot het volgende station. */

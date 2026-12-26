@@ -19,6 +19,8 @@ export interface Straatvraag {
 
 /** Tot zo ver liggen er echte straten rond de wandelaar; verder weg is er de luchtfoto. */
 export const ZICHT_M = 150;
+/** Een stuk dat op de rand van de kaart begint, mag zo ver doorlopen: het volgende stuk kaart sluit daar pas op aan. */
+const DOORLOOP_M = 300;
 /** Stoepranden en putten zie je alleen van dichtbij. */
 const FIJN_M = 60;
 
@@ -35,16 +37,16 @@ export interface Straatuitkomst {
 export function bereidStraatVoor({ delen, openingen, straal }: Straatvraag, foto: Fotobeeld | null) {
   const heel = delen.filter(({ ringen }) => ringen[0]);
   const bol = openingen.flatMap((ring) => driehoeken([[...ring]]));
-  const vol = heel.map(({ ringen }) => snijBij(driehoeken(ringen), straal));
+  const vol = heel.map(({ ringen }) => snijBij(driehoeken(ringen), straal + DOORLOOP_M));
   const alle = heel.map((deel, i): Legdeel => (
     { deel, vlakken: snijUit(vol[i]!, bol), richting: legrichting(deel.ringen[0]!), tint: null }
   ));
   const verf = (nieuw: Fotobeeld | null) =>
-    zoekTinten(nieuw, heel.map(({ soort }) => soort), vol).forEach((tint, i) => (alle[i]!.tint = tint));
+    zoekTinten(nieuw, heel, vol).forEach((tint, i) => (alle[i]!.tint = tint));
   verf(foto);
   const legdelen = alle.filter(({ vlakken }) => vlakken.length);
   const inOpening = (punt: Punt) => bol.some((vlak) => ligtIn(punt, vlak));
-  const randen = zoekRanden(heel, straal).filter(({ a, b }) => !inOpening([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]));
+  const randen = zoekRanden(heel, straal + DOORLOOP_M).filter(({ a, b }) => !inOpening([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]));
 
   const rond = (midden: Punt, inleg: readonly Inleg[] = []): Straatuitkomst => {
     const bij = (soort: Rand['laag'], ver: number) =>

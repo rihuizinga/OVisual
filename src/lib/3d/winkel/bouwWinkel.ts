@@ -6,6 +6,7 @@ import { maakBedienbaar } from './bediening/bedienbaar';
 import { maakBeurt } from './bediening/beurt';
 import { maakBezoek, maakIngang } from './bediening/bezoek';
 import { maakBereidbeeld } from './beweging/bereidbeeld';
+import { maakBonbeeld } from './beweging/bonbeeld';
 import { maakDeurbeeld, type Blad } from './beweging/deuren';
 import { inUitgang, maakPoortjes } from './beweging/poortjes';
 import { maakSchermen } from './beweging/schermen';
@@ -35,6 +36,8 @@ export interface Winkelopties extends Winkelmaat {
   tint?: string;
   /** Betaald en nu van diegene. Zonder bon gaat het om iets dat al betaald was en nu klaarstond. */
   bijGekocht?: (wie: string, producten: readonly string[], bon: Bon | null) => void;
+  /** Diegene stopt het bonnetje in de tas. */
+  bijBonnetje?: (wie: string) => void;
   /** Hoeveel er nog in de tas van de speler past; geef `tas.ruimte`. */
   tasruimte: () => number;
   bijKlank?: (klank: Klank, bron: string) => void;
@@ -57,7 +60,7 @@ export interface Winkellamp extends Plaats {
 
 /** De plattegrond en de boekhouding: alles wat een winkel weet, zonder beeld. */
 function* maakZaak(opties: Winkelopties) {
-  const { bijGekocht, bijKlank, bijDienst, tasruimte } = opties;
+  const { bijGekocht, bijBonnetje, bijKlank, bijDienst, tasruimte } = opties;
   const indeling = yield* maakIndelingRustig(opties, opties.toeval, { ingang: () => ingang.open(), uitgang: () => staat.poortOpen() });
   const staat: Winkelstaat = new Winkelstaat({
     vakken: indeling.vakken.map(({ id, product, ruimte, deur, luik }) => {
@@ -72,6 +75,7 @@ function* maakZaak(opties: Winkelopties) {
     bijOpgehaald: (wie, product) => bijGekocht?.(wie, [product], null),
     tasruimte: (wie) => (wie === IK ? tasruimte() : Infinity),
     bediend: !indeling.zelfscan,
+    ...(bijBonnetje && { bijBonnetje }),
     ...(bijKlank && { bijKlank }),
     ...(bijDienst && { bijDienst }),
   });
@@ -120,10 +124,12 @@ function* tekenZaak({ indeling, staat, ingang }: Zaak, naam: string, tint: strin
   const deuren = maakDeurbeeld([...maakBladen(indeling, staat), ...(poortjes?.bladen ?? [])], maakRuiten(indeling), vast.vel, licht);
   yield;
   const schermen = maakSchermen({ indeling, staat, tint, naam, wie: IK });
+  const bonnen = maakBonbeeld(indeling, staat, naam);
   const bereid = maakBereidbeeld(indeling, staat.bereiding, (id) => maakLosProduct(id, producten, licht));
   const dichtbij = new THREE.Group();
   if (deuren) dichtbij.add(deuren.groep);
   if (bereid) dichtbij.add(bereid.groep);
+  if (bonnen) dichtbij.add(bonnen.mesh);
   if (schermen) dichtbij.add(schermen.mesh);
   groep.add(vast.groep, schappen.groep, dichtbij);
 
@@ -139,7 +145,8 @@ function* tekenZaak({ indeling, staat, ingang }: Zaak, naam: string, tint: strin
       const [poort, maakt] = [poortjes?.ververs(sec, ingang.open() ? [ik, ...mensen] : mensen), bereid?.ververs(sec)];
       deuren?.ververs();
       schermen?.ververs();
-      return Boolean(poort || maakt) || anders;
+      const rolt = bonnen?.ververs(sec);
+      return Boolean(poort || maakt || rolt) || anders;
     },
     opruimen() {
       groep.removeFromParent();
@@ -170,11 +177,11 @@ export function* bouwWinkelRustig(opties: Winkelopties) {
   const { plekken, vloeren, hindernissen, zitplekken, zelfscan, kaart, vakken, sluis } = indeling;
   const beeld = yield* tekenZaak(zaak, opties.naam, opties.tint ?? TINTEN[opties.soort]);
   const bezoek = maakBezoek(indeling, staat, IK, opties);
-  const beurt = zelfscan ? null : maakBeurt(plekken, staat, IK);
+  const beurt = maakBeurt(plekken, staat, IK, !zelfscan);
   let beweegt = true;
   return {
     groep: beeld.groep, staat, indeling, vloeren, hindernissen, zitplekken, plekken,
-    bedienbaar: maakBedienbaar(indeling, staat, IK, beurt ?? undefined, opties.bijMelding),
+    bedienbaar: maakBedienbaar(indeling, staat, IK, beurt, opties.bijMelding),
     /** Voor klanten en personeel: geef dit aan `volgendeWinkelstap` en `volgendePersoneelsstap`. */
     ruimte: { staat, plekken, zelfscan, kaart, vakken: vakken.filter(({ achterBalie }) => !achterBalie) },
     lampen: maakLampplekken(indeling),
@@ -184,8 +191,8 @@ export function* bouwWinkelRustig(opties: Winkelopties) {
     ververs(sec: number, ik: Plaats, mensen: readonly Plaats[] = []) {
       ingang.zet(ik, mensen);
       bezoek.volg(ik);
-      beurt?.volg(ik, sec);
-      if (sluis && [ik, ...mensen].some((wie) => inUitgang(sluis, wie))) staat.houdPoortOpen();
+      beurt.volg(ik, sec);
+      if (sluis && [ik, ...mensen].some((wie) => inUitgang(sluis, wie))) staat.poortje.houdOpen();
       const loopt = staat.tik(sec);
       beweegt = beeld.ververs(sec, ik, mensen) || loopt;
     },

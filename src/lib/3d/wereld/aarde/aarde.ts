@@ -14,19 +14,23 @@ export type { Stationsplek } from './laag';
 
 const VERSCHUIF_NA_M = 700;
 
-/** Hoe de gebouwen eruitzien, ook voor de gebouwen die later nog komen. */
-function maakGebouwknoppen(hoe: Weergave, laag: () => Laag, zetStraatlampen: (sterkte: number) => void) {
+/** Hoe gebouwen en straten eruitzien, ook voor de gebouwen die later nog komen. */
+function maakGebouwknoppen(hoe: Weergave, laag: () => Laag, straten: ReturnType<typeof maakStratenlegger>) {
   return {
+    /** Plaatsen op de straatbanken vlak bij jou. */
+    zitplekken: (ik: Plaats) => straten.zitplekken(laag().grond, ik),
     /** Diep onder de grond zie je geen gebouwen en bomen; dan hoeven ze ook niet getekend te worden. */
     toonGebouwen(aan: boolean) {
       laag().gebouwen.tegels.group.visible = laag().grond.groep.visible = aan;
     },
+    /** Je bent hier weg: geef het geheugen van de gebouwen terug. Zet ze pas weer aan als er een ander station ligt. */
+    laatLos: () => laag().gebouwen.laatLos(),
     zetGrofheid(punten: number) {
       laag().gebouwen.tegels.errorTarget = hoe.grof = punten;
     },
     zetLampen(sterkte: number) {
       laag().gebouwen.zetLampen((hoe.lampen = sterkte));
-      zetStraatlampen(sterkte);
+      straten.zetLampen(laag().grond, sterkte);
     },
   };
 }
@@ -34,8 +38,8 @@ function maakGebouwknoppen(hoe: Weergave, laag: () => Laag, zetStraatlampen: (st
 const verschuiving = (oud: Coordinaat, nieuw: Coordinaat): Punt => maakProjectie(nieuw)([oud.lat, oud.lng]);
 
 /** Een laag die buiten beeld vast laadt. Roep elk beeld `ververs` aan; `neem` zet hem in één keer neer. */
-function bereidLaag(laag: Laag, toneel: Toneel, zetNeer: (laag: Laag) => void) {
-  const vooruit = maakVooruitkijker(laag, toneel);
+function bereidLaag(laag: Laag, zetNeer: (laag: Laag) => void) {
+  const vooruit = maakVooruitkijker(laag);
   let gebruikt = false;
   return {
     klaar: laag.grond.klaar,
@@ -105,7 +109,7 @@ function maakLagen(
       bijVerschuiving(...verschuiving(wissel(nieuw).midden, nieuw.grond.midden));
     },
     /** Laadt een ander station alvast, zonder dat je het ziet. */
-    bereid: (plek: Stationsplek) => bereidLaag(laad(plek), toneel, (laag) => {
+    bereid: (plek: Stationsplek) => bereidLaag(laad(plek), (laag) => {
       laatOnderweg();
       wissel(laag);
     }),
@@ -138,13 +142,13 @@ export function maakAarde(toneel: Toneel, begin: Coordinaat | Stationsplek, bijV
     },
     /** Echte straten rond dit station, nu en elke keer dat je er terugkomt. */
     zetKaart(kaart: Grond, station: Stationsplek) {
-      straten.zetKaart(kaart);
+      straten.zetKaart(kaart, station.midden);
       if (nu().grond.midden === station.midden) straten.leg(nu().grond, station);
     },
-    ...maakGebouwknoppen(hoe, nu, (sterkte) => straten.zetLampen(nu().grond, sterkte)),
+    ...maakGebouwknoppen(hoe, nu, straten),
     /** Bomen en straatmeubilair; `bijHindernissen` hoort één keer waar je omheen moet. */
-    zetSpullen: (plekken: Buitenspullen, bijHindernissen: (hindernissen: Hindernis[]) => void) =>
-      straten.zetSpullen(nu().grond, plekken, bijHindernissen),
+    zetSpullen: (plekken: Buitenspullen, bijHindernissen: (hindernissen: Hindernis[]) => void, station: Stationsplek) =>
+      straten.zetSpullen(nu().grond, plekken, bijHindernissen, station.midden),
   };
 }
 

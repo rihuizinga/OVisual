@@ -35,36 +35,6 @@ export function vloertegels(grond: string, voeg: string, tegel: number): THREE.C
   });
 }
 
-/** Scherven van blauwe en witte tegels, met de hand gelegd. */
-export function scherven(tinten: readonly string[], voeg: string, meters = 1.6): THREE.CanvasTexture {
-  return patroon([1024, 1024], [meters, meters], (stift) => {
-    const toeval = maakToeval(29);
-    stift.fillStyle = voeg;
-    stift.fillRect(0, 0, 1024, 1024);
-    const [rijen, stap] = [16, 64];
-    for (let i = 0; i < rijen * rijen; i++) {
-      const [x, y] = [(i % rijen) * stap, Math.floor(i / rijen) * stap];
-      // Elke tegel is in vier scherven gebroken rond een willekeurig punt.
-      const [mx, my] = [x + stap * (0.3 + toeval() * 0.4), y + stap * (0.3 + toeval() * 0.4)];
-      const hoeken = [
-        [x, y],
-        [x + stap, y],
-        [x + stap, y + stap],
-        [x, y + stap],
-      ] as const;
-      const eigen = Math.floor(toeval() * tinten.length);
-      hoeken.forEach((hoek, k) => {
-        const volgende = hoeken[(k + 1) % 4]!;
-        stift.fillStyle = tinten[toeval() < 0.65 ? eigen : Math.floor(toeval() * tinten.length)]!;
-        const [cx, cy] = [(hoek[0] + volgende[0] + mx) / 3, (hoek[1] + volgende[1] + my) / 3];
-        stift.beginPath();
-        for (const [px, py] of [hoek, volgende, [mx, my]] as const) stift.lineTo(px + (cx - px) * 0.07, py + (cy - py) * 0.07);
-        stift.fill();
-      });
-    }
-  });
-}
-
 /** Wand van panelen met naden, bevestigingen en vuil onderaan. */
 export function wandpanelen(kleur: string, naad: string, [b, h]: [number, number]): THREE.CanvasTexture {
   return patroon([1024, 512], [b * 2, h], (stift) => {

@@ -1,5 +1,5 @@
 import type { Drukte, Lift, Poorten } from '../navigatie';
-import { maakMeeschuif, type Meeschuif } from './meeschuif';
+import { maakMeeschuif, schuifStoel, type Meeschuif } from './meeschuif';
 import { maakBenen } from './benen';
 import type { Stuur } from './bediening';
 import type { Gebaar, Houding, Loopwensen, Navigatie, Plaats, Stand, Zitplek } from './typen';
@@ -70,7 +70,7 @@ export function maakSpeler(begin: Stand) {
     /** De trein neemt je mee, zittend, lopend of staand: je staat nu op `plaats` en bent `draai` gedraaid. */
     gaMee(plaats: Plaats, draai: number): Meeschuif {
       const mee = maakMeeschuif(benen.stand(), plaats, draai);
-      stoel = stoel && mee(stoel);
+      stoel = stoel && schuifStoel(stoel, mee);
       naast = naast && mee({ x: naast.x, y: naast.y, z: naast.z });
       benen.schuif(mee, draai);
       return mee;

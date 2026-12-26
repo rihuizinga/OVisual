@@ -42,9 +42,11 @@ export interface Stationsplek extends Stand {
 }
 
 export interface Geluidsbron extends Plaats {
-  soort: 'roltrap' | 'poortje' | 'hal' | 'omroep' | 'lift' | 'ventilatie' | 'winkel' | 'spoor';
+  soort: 'roltrap' | 'draaideur' | 'poortje' | 'hal' | 'omroep' | 'lift' | 'ventilatie' | 'winkel' | 'spoor';
   /** Tot hoe ver je dit hoort, in meters. */
   bereik: number;
+  /** Hoe snel het nu draait, in radialen per seconde. */
+  tempo?: () => number;
 }
 
 /**
@@ -92,7 +94,7 @@ export interface Stationswinkel {
 /** Wat er in het station gebruikt wordt, met de naam van de klank die erbij hoort in `geluid/soorten`. */
 export type Stationsgebeurtenis = Extract<
   Soortnaam,
-  | 'knop' | 'kaartje' | 'kaartpiep' | 'kluis' | 'watertap' | 'poortje' | 'winkeldeur' | 'liftbel'
+  | 'knop' | 'kaartje' | 'kaartpiep' | 'incheck' | 'uitcheck' | 'geweigerd' | 'kluis' | 'watertap' | 'poortje' | 'winkeldeur' | 'liftbel'
   | 'wcDeur' | 'slot' | 'spoelen' | 'zeep' | 'kraan' | 'droger'
 >;
 /** `sec` staat er alleen bij wat een tijdje doorloopt, zoals een kraan. */
@@ -163,6 +165,8 @@ export interface Stationswereld {
   sporen: Punt[][];
   /** Opent de deur op deze plek, voor een reiziger; voor de speler gaat dat vanzelf. Een poortje opent met `poorten.gaDoor`. */
   openDeur: (x: number, z: number) => void;
+  /** Waar iedereen behalve de speler nu is, elk beeld opnieuw. Een draaideur loopt met hen mee; zonder draait hij op looptempo. */
+  zetMensen?: (mensen: readonly Plaats[]) => void;
   /** Zet echte vertrektijden op de borden. Tot die tijd staat er dat ze niet bekend zijn; bij een lege lijst dat er geen trein gaat. */
   zetVertrekken: (regels: readonly Vertrekregel[]) => void;
   /** Hoe ver de lampen aan zijn: 0 overdag, 1 in de nacht. */

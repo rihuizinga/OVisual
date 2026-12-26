@@ -107,7 +107,7 @@ test('de ondergrond is open waar je naar beneden kunt, ook als twee openingen ov
   const trap: Punt[] = [[2, 2], [8, 2], [8, 12], [2, 12]];
   // De eigen vloer van het station ligt om de trap heen en is niet bol.
   const vloer: Punt[] = [[0, 0], [30, 0], [30, 10], [12, 10], [12, 30], [0, 30]];
-  const vlak = maakOndergrond(new THREE.Texture(), true, [trap, vloer, [[100, 100], [110, 100], [110, 130], [100, 130]]]);
+  const vlak = maakOndergrond(new THREE.Texture(), -1.6, [trap, vloer, [[100, 100], [110, 100], [110, 130], [100, 130]]], 420);
   const straal = new THREE.Raycaster();
   vlak.updateMatrixWorld();
   const geraakt = (x: number, z: number) => {

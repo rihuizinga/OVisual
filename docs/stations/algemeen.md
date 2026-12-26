@@ -49,6 +49,11 @@ perron geen enkele trap die klopt, dan laten we zo'n trap verder doorlopen over 
 kant hij op gaat komt uit de bron; de lengte is een schatting, dus ook daar staat `geschat: true`. Een schuin pad dat op de kaart halverwege
 twee verdiepingen ophoudt, laten we weg.
 
+## Welk spoor bij welk perron hoort
+
+`bron/spoornummers.ts` volgt elk spoor vanaf zijn bordje op de kaart. Een perron krijgt het nummer als dat spoor er minstens 15 meter
+binnen 3 meter langs ligt. Afstand tot het bordje alleen is niet genoeg: dan telt ook het spoor ernaast mee.
+
 ## Voorhal
 
 Bij Den Haag HS ligt de hal op straathoogte in een gebouw naast de perrons (`voorhal/`). Dat gebouw, met muren en dak, tekent de

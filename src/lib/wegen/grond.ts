@@ -1,3 +1,4 @@
+import type { Plattegrond } from '../../services/ov/types.ts';
 import type { Wegvlak } from './wegdelen';
 
 /** Zoals de kaart het zelf noemt, voor wie de grond wil tekenen; `null` als de kaart het niet weet. */
@@ -23,4 +24,6 @@ export interface Terreindeel extends Kaartwoorden, Pick<Wegvlak, 'hoogte' | 'ran
 export interface Grond {
   wegdelen: Wegdeel[];
   terrein: Terreindeel[];
+  /** Looppaden verder van het station, voor de oversteekplaatsen daar. Die bij het station staan in de plattegrond. */
+  paden?: Plattegrond['paden'];
 }

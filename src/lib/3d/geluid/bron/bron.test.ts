@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { lettergrepen, maakPassen, staplengte, stemkleurVan } from './kort';
+import { lettergrepen, maakPassen, staplengte, stemkleurVan, voetstapVan } from './kort';
 import { AANDRIJVING, treinfamilie, treinklank } from './treinsoort';
 
 test('je loopt ongeveer twee stappen per seconde en rent er drie', () => {
@@ -51,4 +51,9 @@ test('iedereen heeft een vaste stem; een vraag gaat omhoog', () => {
   expect(lettergrepen('Hallo, hoe is het', stem)).toHaveLength(5);
   expect(lettergrepen('a '.repeat(80), stem).length).toBeLessThanOrEqual(14);
   expect(lettergrepen('', stem)).toEqual([]);
+});
+
+test('klinkers klinken alleen waar ze liggen; een straat zonder opgave blijft steen', () => {
+  expect(voetstapVan('straat', 4, 'klinker').nodig[0]).toMatch(/^klinker/);
+  expect(voetstapVan('straat', 4).nodig[0]).toMatch(/^steen/);
 });

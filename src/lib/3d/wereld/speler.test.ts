@@ -113,6 +113,19 @@ test('rijdt de trein met je weg, dan blijf je op dezelfde stoel zitten en sta je
   expect([x, y, z].map((getal) => Math.round(getal * 100) / 100)).toEqual([599, 4.6, 20]);
 });
 
+test('het raam en het gangpad van je stoel rijden met je mee, anders kijk je na een bocht de verkeerde kant op', () => {
+  const speler = maakSpeler(begin);
+  const stoel = { id: 'stoel', x: 0, y: 1.4, z: -1, hoek: 1, gang: { x: 1, y: 1, z: -1 }, raam: { x: -1, y: 2, z: -2 } };
+  speler.gaZitten(stoel);
+  speel(speler, 1);
+  speler.gaMee({ x: 600, y: 5, z: 20 }, Math.PI / 2);
+  const na = speler.stoel() as typeof stoel;
+  const rond = ({ x, y, z }: Plaats) =>
+    [x - na.x, y - na.y, z - na.z].map((getal) => Math.round(getal * 10) / 10 + 0);
+  expect(rond(na.gang)).toEqual([0, -0.4, 1]);
+  expect(rond(na.raam)).toEqual([1, 0.6, -1]);
+});
+
 test('loop je door een trein die gaat rijden, dan loop je gewoon door naar je stoel', () => {
   const speler = maakSpeler(begin);
   speler.volg([{ x: 6, y: 1, z: 0 }]);

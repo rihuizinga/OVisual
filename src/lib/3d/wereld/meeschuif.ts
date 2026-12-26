@@ -13,3 +13,11 @@ export function maakMeeschuif(oud: Plaats, nieuw: Plaats, draai: number): Meesch
     return hoek === undefined ? na : { ...na, hoek: hoek + draai };
   };
 }
+
+type Treinstoel = Stand & { gang?: Plaats; raam?: Plaats };
+
+/** Een stoel met alles wat erbij hoort: het gangpad ernaast en het raam waar je door kijkt. */
+export function schuifStoel<T extends Stand>(stoel: T & Partial<Treinstoel>, mee: Meeschuif): T {
+  const { gang, raam } = stoel;
+  return { ...mee(stoel), ...(gang && { gang: mee(gang) }), ...(raam && { raam: mee(raam) }) };
+}

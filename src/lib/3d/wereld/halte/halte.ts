@@ -7,11 +7,11 @@ import { inTrein } from '@/lib/3d/trein/halte/binnen';
 import type { Haltetrein } from '@/lib/3d/trein/halte/haltetrein';
 import { maakTreinen } from '@/lib/3d/trein/halte/maakTreinen';
 import { maakToeval } from '@/lib/rekenen/toeval';
-import type { Vertrek } from '@/services/ov/types';
 import type { Bestemmingsgroep } from '../spel/bestemmingen';
 import type { Houding, Plaats, Stand } from '../typen';
 import { maakInstapmelder } from './berichten';
 import { naastStoelen, vanuitTrein } from './inTrein';
+import { maakUitstap } from './uitstap';
 
 type Opzet = Parameters<typeof maakTreinen>[0];
 
@@ -53,7 +53,7 @@ const metMelder = ({ bijMeerijden, ...opzet }: Opzet, vertrokken: () => void): O
  * De echte treinen langs de perrons, met hun conducteurs, en wat ze voor jou en de camera betekenen. Met `rit`, `magMee` en
  * `bijMeerijden` kun je meerijden; geef `toneel` mee voor het spiegelbeeld in de ruiten.
  */
-export function maakHalte(opzet: Opzet & { bijBericht: (tekst: string) => void }) {
+export function maakHalte(opzet: Opzet & { bijBericht: (tekst: string) => void; trappen?: readonly Plaats[] }) {
   const melder = maakInstapmelder(opzet.bijBericht);
   const treinen = maakTreinen(metMelder(opzet, melder.vertrokken));
   const groep = new THREE.Group().add(treinen.groep);
@@ -62,11 +62,11 @@ export function maakHalte(opzet: Opzet & { bijBericht: (tekst: string) => void }
   /** Treinen waar je naast staat; daar kijkt de camera niet doorheen. */
   let naast: Haltetrein[] = [];
   const stoelen = () => treinen.mijn()?.trein.zitplekken ?? [];
+  const uitstap = maakUitstap(() => treinen.mijn()?.trein, opzet);
 
   return {
     groep,
-    zetVertrekken: (nieuw: readonly Vertrek[]) => treinen.zetVertrekken(nieuw),
-    zetLampen: treinen.zetLampen,
+    zetVertrekken: treinen.zetVertrekken, zetLampen: treinen.zetLampen,
     treinen: treinen.treinen,
     /** Kan op dit spoor een trein aankomen? Vraag het voor `magMee`. */
     kent: treinen.kent,
@@ -75,6 +75,8 @@ export function maakHalte(opzet: Opzet & { bijBericht: (tekst: string) => void }
     bijGebeurtenis: treinen.bijGebeurtenis,
     bedienbaar: treinen.bedienbaar,
     zitplekken: treinen.zitplekken,
+    /** Waar je heen loopt als je bij deze deur uitstapt. */
+    uitstap,
     /** Het gangpad naast de dichtstbijzijnde stoel; daar loop je na het instappen heen. */
     bijStoel: (ik: Plaats): Stand | null => naastStoelen(stoelen(), ik)[0] ?? null,
     /** De treinen waar je nu in kunt, of een zitplaats als je er al in bent. `gaZitten` gebeurt als je bij de stoel bent. */
@@ -82,7 +84,7 @@ export function maakHalte(opzet: Opzet & { bijBericht: (tekst: string) => void }
       const mijn = treinen.mijn();
       if (mijn) {
         const deur = dichtsteDeur(mijn.trein, ik);
-        return vanuitTrein(stoelen(), ik, gaZitten, deur ? [{ id: 'perron', naam: 'Perron', plekken: [deur.buiten], na: () => {} }] : []);
+        return vanuitTrein(stoelen(), ik, gaZitten, deur && uitstap(deur.buiten));
       }
       const open = treinen.treinen().flatMap(({ rit, naam, trein, instappen }) => {
         const deur = instappen ? dichtsteDeur(trein, ik) : null;
@@ -93,6 +95,8 @@ export function maakHalte(opzet: Opzet & { bijBericht: (tekst: string) => void }
     /** De conducteurs op het perron, om niet doorheen te lopen. */
     mensen: () => conducteurs.map((houding) => ({ houding })),
     binnen: () => treinen.mijn() !== null,
+    /** De trein waar je in bent; null op het perron. */
+    mijn: treinen.mijn,
     dicht: (x: number, y: number, z: number): boolean =>
       treinen.ruimte.dicht(x, y, z) || naast.some(({ trein }) => inTrein(trein, { x, y, z }) !== null),
     /**

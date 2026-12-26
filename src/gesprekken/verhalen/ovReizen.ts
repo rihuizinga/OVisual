@@ -4,7 +4,7 @@ import { gesprek } from '@/lib/gesprek/schrijf';
 export default [
   gesprek('voor-het-eerst-alleen',
     { over: 'reisadvies', titel: 'Voor het eerst alleen met de trein', leeftijd: ['oud'], aard: ['verlegen', 'vriendelijk', 'nuchter'] }, {
-    begin: ['neutraal', 'Mag ik even bij u komen staan? U ziet eruit als iemand die weet waar hij heen gaat.', {
+    begin: ['neutraal', 'Mag ik even bij u komen staan? U ziet eruit als iemand die de weg weet.', {
      'Dat lijkt maar zo.': 'schijn', 'Natuurlijk. Kan ik helpen?': 'hulp', 'Waar moet u heen?': 'waar' }],
     schijn: ['blij', 'O, gelukkig. Dan doen we samen alsof. Dat scheelt de helft.', {
      'Is dit nieuw voor u?': 'hulp', 'Waar gaat de reis heen?': 'waar' }],

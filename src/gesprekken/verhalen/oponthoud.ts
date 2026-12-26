@@ -193,7 +193,7 @@ export default [
     eindplant: ['blij', 'Die staat nu bij mij. Hij heeft de hoogte van een lift nodig, zegt ze, anders voelt hij zich niet veilig.',
       { weerzien: 'De ficus doet de groeten. Hij is nu twee meter dertig. Hij neemt voortaan de trap.' }],
     eindkoek: ['neutraal', 'Soms heb je geen moed nodig maar gewoon een deur die even niet opengaat. Nou ja. En een eierkoek.',
-      { weerzien: 'Weet je wat ze zei, mijn vriendin, toen ik over jou vertelde? Heb je hem een eierkoek gegeven? Nee dus. Sorry!' }],
+      { weerzien: 'Weet je wat ze zei, mijn vriendin, toen ik over jou vertelde? Heb je wel een eierkoek gegeven? Nee dus. Sorry!' }],
   }),
 
   gesprek('telefoon-stuk',

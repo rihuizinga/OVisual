@@ -1,14 +1,17 @@
-import type { Werk } from '../../navigatie/werk';
-import type { Punt } from '../../spoor/spoorpad';
-import type { Bouwplaats } from '../basis/bouwplaats';
-import { rechthoek } from '../basis/stelsel';
-import { maakLiftknoppen } from '../bediening/liftknoppen';
-import { bouwLift, SCHACHT, type Liftplan } from '../verticaal/lift';
-import type { Vlakvraag } from './vlakvraag';
+import type { Werk } from '../../../navigatie/werk';
+import type { Punt } from '../../../spoor/spoorpad';
+import type { Bouwplaats } from '../../basis/bouwplaats';
+import { rechthoek } from '../../basis/stelsel';
+import { maakLiftknoppen } from '../../bediening/liftknoppen';
+import { bouwLift, SCHACHT, type Liftplan } from '../../verticaal/lift';
+import { legLiftbordes, type Omgeving } from './bordes';
+import { maakVlakvraag, type Vlakvraag } from '../vlakvraag';
 
 /** De bron geeft een punt; zo ver schuiven we de schacht om een trap of rand te ontwijken. */
 const SCHUIF_LANGS = [0, 1, -1, 2, -2, 3, -3, 4.5, -4.5, 6, -6, 8, -8];
 const SCHUIF_DWARS = [0, 0.6, -0.6, 1.2, -1.2, 2, -2];
+/** Met een bordes erbij mag hij verder opzij, om naast een brede trap uit te komen. */
+const SCHUIF_VERDER = [...SCHUIF_DWARS, 3.2, -3.2, 4.5, -4.5, 6, -6];
 /** Zoveel vrije vloer is er voor de deur nodig. */
 const VOOR_DEUR_M = 1.5;
 const DAK_M = 2.7;
@@ -63,14 +66,41 @@ function* zoekPlek(plaats: Bouwplaats, vraag: Vlakvraag, { id, plek }: Liftwens)
   return null;
 }
 
+/** Past hij nergens, dan ligt er meestal maar op één verdieping vloer. Dan leggen we op de andere een bordes. */
+function* zoekMetBordes(plaats: Bouwplaats, vraag: Vlakvraag, omgeving: Omgeving, { id, plek }: Liftwens): Werk<Liftplan | null> {
+  const [v0, u0] = plaats.stelsel.naarLokaal(plek);
+  for (const du of SCHUIF_LANGS) {
+    yield;
+    for (const dv of SCHUIF_VERDER) {
+      const [v, u] = [v0 + dv, u0 + du];
+      for (const stop of ([1, -1] as const).flatMap((kant) => verdiepingen(plaats, vraag, v, u, kant))) {
+        const erbij = staatVrij(plaats, vraag, v, u, [stop]) ? yield* legLiftbordes(plaats, vraag, omgeving, id, [v, u], stop) : null;
+        if (!erbij) continue;
+        // Tussen de twee verdiepingen mag ook niets in de weg zitten.
+        const eerst = maakVlakvraag([...vraag.rond(plek), ...erbij.vloeren]);
+        if (!staatVrij(plaats, eerst, v, u, erbij.stops)) continue;
+        for (const vloer of erbij.vloeren) {
+          plaats.vloeren.push(vloer);
+          vraag.zet(vloer);
+        }
+        return { id, v, u, stops: erbij.stops, top: erbij.stops[0]!.y + DAK_M };
+      }
+    }
+  }
+  return null;
+}
+
 /**
  * Zet werkende liften op de plekken uit de bron. Welke verdiepingen een lift aandoet staat daar niet bij: dat zijn de vloeren die
  * er boven elkaar liggen. Past een lift nergens, dan staat hij er niet. Geeft de schachten terug, in het stelsel van het station.
  */
-export function* zetLiften(plaats: Bouwplaats, vraag: Vlakvraag, wensen: readonly Liftwens[], naam: Verdiepingsnaam) {
+export function* zetLiften(
+  plaats: Bouwplaats, vraag: Vlakvraag, omgeving: Omgeving | null, wensen: readonly Liftwens[], naam: Verdiepingsnaam,
+) {
   const [schachten, gemist]: [Punt[][], string[]] = [[], []];
   for (const wens of wensen) {
-    const gevonden = yield* zoekPlek(plaats, vraag, wens);
+    const gevonden = (yield* zoekPlek(plaats, vraag, wens))
+      ?? (omgeving && (yield* zoekMetBordes(plaats, vraag, omgeving, wens)));
     yield;
     if (!gevonden) {
       gemist.push(wens.id);

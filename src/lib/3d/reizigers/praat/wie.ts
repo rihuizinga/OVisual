@@ -35,7 +35,7 @@ export function kruin({ houding: { x, y, z }, uiterlijk: { lijf }, zit }: Reizig
 export function kanPraten(r: Reiziger, navigatie: RustigeNavigatie): boolean {
   return groepVan(r).every(({ loper, zit, nog }) => {
     const soort = navigatie.vloerBij(loper.plek)?.soort;
-    return !loper.lift && (soort === 'hal' || soort === 'gang' || soort === 'perron' || soort === 'straat')
+    return !loper.lift && !loper.poort && (soort === 'hal' || soort === 'gang' || soort === 'perron' || soort === 'straat')
       && (zit === 0 || (zit === 1 && nog > 0));
   });
 }

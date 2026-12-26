@@ -3,7 +3,8 @@ import type { Coordinaat, Plattegrond, Voorziening } from '@/services/ov/types';
 import { maakNavigatie, vloerenVanPlattegrond, type RustigeNavigatie } from '../../navigatie';
 import type { Punt } from '../../spoor/spoorpad';
 import { ligtIn, maakProjectie } from '../../spoor/wereld';
-import { bouwStationswereld } from '../../station/bouwStationswereld';
+import { voltooi, type Werk } from '../../navigatie/werk';
+import { werkStationswereld } from '../../station/bouwStationswereld';
 import { meetSporen } from '../../station/delft/plan';
 import { isOndergronds } from '../../station/lagen';
 import { isWerkendeWinkel } from '../../winkel/station/richtWinkelsIn';
@@ -11,7 +12,7 @@ import type { Stationswereld } from '../../station/typen';
 import type { Navigatie, Plaats, Stand, Vloer } from '../typen';
 import { bouwGewoonStation } from './gewoonStation';
 import { zoekLandingsplekken } from './landing';
-import { meetRuimte, type Ruimte } from './ruimte';
+import { werkRuimte, type Ruimte } from './ruimte';
 import { maakStraat, type Straat } from './straat';
 
 /** Een station waar je echt kunt rondlopen: het beeld, de vloeren en waar de camera niet doorheen mag. */
@@ -86,22 +87,31 @@ function kaderVan(vloeren: readonly Vloer[], eigen: boolean): THREE.Box3 {
   return kader;
 }
 
-export function bouwStationsplaats({ code, naam, plattegrond, voorzieningen }: Stationsgegevens): Stationsplaats {
+export const bouwStationsplaats = (gegevens: Stationsgegevens): Stationsplaats => voltooi(werkStationsplaats(gegevens));
+
+/** Hetzelfde in kleine hapjes, zodat je kunt doorlopen terwijl het volgende station wordt gebouwd. */
+export function* werkStationsplaats({ code, naam, plattegrond, voorzieningen }: Stationsgegevens): Werk<Stationsplaats> {
   // Zonder eigen gebouw komt alles rechtstreeks van de kaart.
-  const gebouw = bouwStationswereld(plattegrond, code, { voorzieningen, eigenInrichting: isWerkendeWinkel, poortjesDicht: true });
+  const gebouw = yield* werkStationswereld(plattegrond, code, {
+    voorzieningen, eigenInrichting: isWerkendeWinkel, poortjesDicht: true, algemeen: true,
+  });
+  yield;
   const eigen = gebouw !== null;
   const wereld = gebouw ?? bouwGewoonStation(plattegrond);
   const openingen = [...wereld.vervangt, ...wereld.gaten];
   if (eigen) wereld.vloeren.push(...pleinVan(plattegrond, wereld.gaten));
   const paden = eigen ? padenVan(plattegrond, openingen) : [];
   const navigatie = maakNavigatie(wereld);
-  const eigenRuimte = meetRuimte(wereld.groep, kaderVan([...wereld.vloeren, ...paden], eigen));
+  yield;
+  const eigenRuimte = yield* werkRuimte(wereld.groep, kaderVan([...wereld.vloeren, ...paden], eigen));
   const binnen = maakBinnen(wereld, eigenRuimte);
   const haalPadenWeg = navigatie.voegToe({ vloeren: paden });
   const buiten = [...wereld.vloeren, ...paden]
     .filter(({ soort }) => soort === 'straat' || (soort === 'perron' && !isOndergronds(plattegrond)));
+  yield;
   const landingsplekken = zoekLandingsplekken(buiten, navigatie, (_, plek) => !binnen(plek));
   const begin = kiesBegin(wereld, navigatie);
+  yield;
   const straat = maakStraat({
     plattegrond, navigatie, paden, haalPadenWeg, begin, landingsplekken, binnen, openingen, vervangt: wereld.vervangt,
   });

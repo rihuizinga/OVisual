@@ -99,3 +99,29 @@ test('zitten en weer opstaan', () => {
   speler.staOp({ x: 2, y: 1, z: 0 });
   expect(speel(speler, 0.1)).toMatchObject({ gebaar: 'staan', z: 0 });
 });
+
+test('rijdt de trein met je weg, dan blijf je op dezelfde stoel zitten en sta je er ook weer naast op', () => {
+  const speler = maakSpeler(begin);
+  speler.gaZitten({ id: 'stoel', x: 0, y: 1.4, z: -1, hoek: 1 });
+  speel(speler, 1);
+  // Een kwartslag rechtsom: wat ten zuiden van je lag, ligt nu ten westen.
+  speler.gaMee({ x: 600, y: 5, z: 20 }, Math.PI / 2);
+  expect(speel(speler, 0.1)).toMatchObject({ gebaar: 'zitten', x: 600, y: 5, z: 20, hoek: 1 + Math.PI / 2 });
+  speler.staOp();
+  const { x, y, z } = speler.stand();
+  expect(speler.bezig()).toBe('lopen');
+  expect([x, y, z].map((getal) => Math.round(getal * 100) / 100)).toEqual([599, 4.6, 20]);
+});
+
+test('loop je door een trein die gaat rijden, dan loop je gewoon door naar je stoel', () => {
+  const speler = maakSpeler(begin);
+  speler.volg([{ x: 6, y: 1, z: 0 }]);
+  for (let t = 0; t < 3; t += 0.05) {
+    speler.ververs(0.05, STIL, 0, 5, wereld);
+    const { x, y, z } = speler.stand();
+    speler.gaMee({ x: x + 0.4, y, z }, 0);
+  }
+  expect(speler.onderweg()).toBe(false);
+  // 60 keer 0,4 meter met de trein mee, en 6 meter zelf gelopen.
+  expect(speler.stand().x).toBeCloseTo(30, 0);
+});

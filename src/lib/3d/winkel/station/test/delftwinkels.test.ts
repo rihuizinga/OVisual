@@ -46,9 +46,9 @@ function broodje() {
   const deuren = delft.winkels.bedienbaar().filter(({ id }) => id.includes('-deur-'));
   for (const deur of deuren) {
     deur.handelingen()[0]!.doe();
-    const vak = delft.winkels.bedienbaar().find(({ naam, handelingen }) => /^Broodje/.test(naam) && handelingen()[0]?.id === 'pak');
+    const keuze = deur.handelingen().find(({ naam }) => /^Broodje/.test(naam));
     deur.handelingen().at(-1)!.doe();
-    if (vak) return { deur: deur.id, vak: vak.id };
+    if (keuze) return { deur: deur.id, vak: `${AH}-${keuze.id}` };
   }
   throw new Error('geen broodje in de koeling');
 }
@@ -207,4 +207,15 @@ test('met iets onbetaalds legt het personeel het na sluitingstijd terug, en kun 
   wacht(1);
   expect(loop(buiten)).toBeLessThan(1.3);
   expect(tas.inhoud().dingen).toHaveLength(0);
+});
+
+test.each([5, 8])('nooit staat iemand buiten een vloer, ook niet als het poortje dichtgaat (toeval %i)', { timeout: RUIM }, (zaad) => {
+  const { winkels, navigatie, loop, wacht, station } = open(MIDDAG, zaad, 1);
+  loop(station.plekken.find(({ id }) => id === AH)!);
+  const mis: string[] = [];
+  for (let keer = 0; keer < 900; keer++) {
+    wacht(0.1);
+    for (const { id, bezigheid, houding } of winkels.mensen()) if (!navigatie.vloerBij(houding)) mis.push(`${id} ${bezigheid}`);
+  }
+  expect(mis).toEqual([]);
 });

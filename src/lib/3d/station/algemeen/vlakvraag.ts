@@ -40,6 +40,9 @@ export function maakVlakvraag(vloeren: readonly Vloer[]) {
     .filter(({ vlak, gaten = [] }) => ligtBinnen(punt, vlak) && !gaten.some((gat) => ligtBinnen(punt, gat)));
   return {
     zet,
+    /** Alle vloeren in de buurt van een plek. */
+    rond: ([x, z]: Punt): Vloer[] => [...new Set([-1, 0, 1].flatMap((i) => [-1, 0, 1].flatMap((k) =>
+      (vakken.get(sleutel(vak(x) + i, vak(z) + k)) ?? []).map(({ vloer }) => vloer))))],
     op,
     /** Elke vloer op ongeveer deze hoogte die een van de punten raakt, ook als daar al een opening zit. */
     opHoogte(punten: readonly Punt[], y: number): Vloer[] {

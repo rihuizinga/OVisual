@@ -1,12 +1,12 @@
 import { maakBouwer, type Bouwer, type Plek3, type Verf } from './bouwer';
 import { zetDakdetail } from './dakdetail';
-import { meetDakkleur, metLuchtfoto } from './uiterlijk/dakkleur';
+import { meetDakkleur, metLuchtfoto, rustigDak } from './uiterlijk/dakkleur';
 import { metKaart, zoekKaartkleur } from './uiterlijk/kaart';
 import { zetMuur } from './muur/zetMuur';
 import { vindRijen } from './uiterlijk/rijen';
 import { kiesPandstijl, metKenmerk } from './uiterlijk/stijl';
 import {
-  KOZIJN, MATERIAAL, PLINT, RAAM, type Buurt, type Kleur, type Pandgegevens, type Pandstijl, type Raam,
+  KOZIJN, MATERIAAL, PLAT_VANAF, PLINT, RAAM, type Buurt, type Kleur, type Pandgegevens, type Pandstijl, type Raam,
   type Tegeluitkomst, type Tegelvorm,
 } from './typen';
 import { toeval } from './uiterlijk/toeval';
@@ -47,7 +47,7 @@ function meetPanden(tegel: Tegelvorm): Pand[] {
 /** Plek op het dakvlak: langs de pannenrij en omhoog langs de helling, zodat pannen altijd goed liggen. */
 function dakplek([nx, ny, nz]: Plek3, [x, y, z]: Plek3, vorm: Pandvorm): [number, number] {
   const plat = Math.hypot(nx, nz);
-  if (ny > 0.985 || plat < 0.02) return [x - vorm.x, z - vorm.z];
+  if (ny > PLAT_VANAF || plat < 0.02) return [x - vorm.x, z - vorm.z];
   const [rx, rz] = [nx / plat, nz / plat];
   return [(x - vorm.x) * rz - (z - vorm.z) * rx, (y - vorm.grond) / plat];
 }
@@ -96,7 +96,7 @@ function zetVlakken(bouwer: Bouwer, pand: Pand, stijl: Pandstijl, { plek, index 
       const punt: Plek3 = [plek[p]!, plek[p + 1]!, plek[p + 2]!];
       const rand = vorm.rand.subarray(i * 9 + k * 3, i * 9 + k * 3 + 3) as unknown as number[];
       const [langs, omhoog] = dakplek(normaal, punt, vorm);
-      bouwer.hoek(punt, normaal, [langs, omhoog, normaal[1], vorm.grondvlak], rand, normaal[1] > 0.985 ? plat : schuin);
+      bouwer.hoek(punt, normaal, [langs, omhoog, normaal[1], vorm.grondvlak], rand, normaal[1] > PLAT_VANAF ? plat : schuin);
     }
   });
 }
@@ -127,7 +127,7 @@ export function verwerkTegel(tegel: Tegelvorm, { kenmerken, kaart, foto }: Buurt
       stijl = metLuchtfoto(stijl, gegevens, meetDakkleur(foto, vorm, tegel, true), meetDakkleur(foto, vorm, tegel, false));
     }
     // Van zwak naar sterk bewijs: schatting, luchtfoto, kaart, en als laatste wat met de hand is vastgelegd.
-    stijl = metKenmerk(metKaart(stijl, zoekKaartkleur(kaart, gegevens)), kenmerken[gegevens.bag]);
+    stijl = metKenmerk(metKaart(rustigDak(stijl, gegevens), zoekKaartkleur(kaart, gegevens)), kenmerken[gegevens.bag]);
     zetVlakken(bouwer, pand, stijl, tegel);
     if (Math.hypot(vorm.x, vorm.z) < DETAIL_M) zetDakdetail({ bouwer, gebouw: nummer, pand: gegevens, stijl, vorm, plek, index });
   });

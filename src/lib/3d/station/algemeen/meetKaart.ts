@@ -6,12 +6,13 @@ import { maakProjectie, PERRON_Y, type Projectie } from '../../spoor/wereld';
 import { ligtBinnen } from '../basis/vlakzoeker';
 import type { Vloer } from '../../wereld/typen';
 import { maakStelsel, type Stelsel } from '../basis/stelsel';
+import { herstelPaden, sluitTrappenAan } from './bron/trapherstel';
 import { legBordessen, vulPerronsAan } from './perron/aanvullen';
 import { lengteas } from '../vorm';
 
 const BIJ_SPOOR_M = 6;
 /** Kleinere vlakken op de kaart zijn randjes en losse stukjes, geen perron waar een trein stopt. */
-const PERRON_M2 = 300;
+export const PERRON_M2 = 300;
 
 export interface Kaartperron {
   id: string;
@@ -30,6 +31,8 @@ export interface Stationskaart extends Stationsvloeren {
   stopplekken: readonly Stopplek[];
   /** Omtrek van elke kap op de kaart, in het stelsel van het station. */
   kappen: readonly Punt[][];
+  /** Voeten van trappen die op de kaart te kort zijn en die we langer maakten. */
+  verlengd: readonly Punt[];
 }
 
 export interface Stopplek {
@@ -54,9 +57,11 @@ function sporenBij(vlak: readonly Punt[], stopplekken: readonly Stopplek[]): str
 }
 
 /** Meet een station uit de kaart: loopvloeren, perrons met hun sporen en een stelsel dat met de sporen meeloopt. */
-export function meetKaart(plattegrond: Plattegrond): Stationskaart | null {
-  const naar = maakProjectie(plattegrond.station);
+export function meetKaart(bron: Plattegrond): Stationskaart | null {
+  const naar = maakProjectie(bron.station);
+  const { plattegrond, verlengd } = herstelPaden(bron, naar);
   const alles = vloerenVanPlattegrond(plattegrond, naar);
+  sluitTrappenAan(alles);
   const stopplekken = plattegrond.nummers
     .filter(({ soort }) => soort === 'trein')
     .map(({ nummer, plek }) => ({ nummer, plek: naar([plek.lat, plek.lng]) }));
@@ -73,6 +78,7 @@ export function meetKaart(plattegrond: Plattegrond): Stationskaart | null {
     naar,
     stelsel,
     stopplekken,
+    verlengd,
     kappen: plattegrond.kappen.map(({ vlak }) => vlak.map((punt) => stelsel.naarLokaal(naar(punt)))),
     perronY: alles.basis === 0 ? hoogteVanPerron(0) : alles.basis + PERRON_Y,
     perrons,

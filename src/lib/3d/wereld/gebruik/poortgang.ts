@@ -92,6 +92,11 @@ export function maakPoortgang({ station, speler, bijBericht }: Opzet) {
 
   return {
     ingecheckt,
+    /** Je komt aan met de trein; je kaart weet nog of je was ingecheckt. */
+    neemOver(ja: boolean) {
+      poorten?.neemReisOver(ja);
+      was = ingecheckt();
+    },
     /** De kaartlezer waar je je telefoon voor houdt, tot je door het poortje bent. */
     lezer: beurt.lezer,
     /** Voor iedereen die een route loopt; ze delen dezelfde rij. */

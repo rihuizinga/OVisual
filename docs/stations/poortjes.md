@@ -20,8 +20,11 @@ Hoe dat in het echt is, weten we niet.
 `bouwStationswereld(..., { poortjesDicht: true })` zet ze op slot. Doe dat pas als lopers `metKaart` meekrijgen en `maakPoorten`
 de functies `gaDoor` en `isDoor` van `station.poorten` gebruikt; geef voor de speler als derde waarde `true` mee.
 Vliegt de speler weg zonder uit te checken, roep dan `station.poorten.vergeetReis()` aan: stil uitgecheckt, zonder piep of scherm.
+Komt de speler met de trein aan, geef dan met `neemReisOver(ingecheckt)` door of hij al was ingecheckt. Dat werkt ook op een station met
+alleen incheckpalen.
 Zonder die keuze gaan de poortjes open voor wie in de buurt komt.
 
 ## Nog niet
 - Is een poortje open voor een reiziger, dan kan de speler er vlak achteraan nog door.
-- Stations zonder hal boven het spoor, zoals Rotterdam en Amsterdam, hebben nog geen poortjes of palen.
+- Alleen Delft en Utrecht hebben poortjes. Op de andere stations staan incheckpalen op elk perron, meestal vlak na de trap; ook waar in
+  het echt poortjes staan. De plek van de palen is een schatting (`algemeen/palen.ts`). Je kunt er langs lopen zonder in te checken.

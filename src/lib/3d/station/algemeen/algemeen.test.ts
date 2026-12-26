@@ -19,10 +19,13 @@ const STATIONS: Record<Proefcode, Verwacht> = {
   RTD: { trapvrij: true },
   GVC: { geschat: 1 },
   AMF: { trapvrij: true },
-  HT: {},
-  SHL: {},
+  HT: { trapvrij: true },
+  SHL: { trapvrij: true },
   HTN: { trapvrij: true },
   CL: { geschat: 1 },
+  GV: { geschat: 6 },
+  DTCP: {},
+  SDM: { geschat: 1 },
 };
 
 /** Punten elke halve meter langs een route. */
@@ -65,6 +68,17 @@ describe.each(Object.entries(STATIONS) as [Proefcode, Verwacht][])('station %s u
     expect(vast.map(({ id }) => id)).toEqual([]);
   });
 
+  test('op elk perron kun je inchecken: door een poortje, of bij een paal waar je echt kunt komen', () => {
+    if (station.plekken.some(({ soort }) => soort === 'poortje')) return;
+    const palen = station.bedienbaar.filter(({ naam }) => naam === 'Incheckpaal').map((paal) => paal.sta!());
+    for (const { id, plek } of vast) {
+      const eigen = palen.filter((sta) => navigatie.vloerBij(sta)?.id === id);
+      expect(eigen.length, id).toBeGreaterThan(0);
+      for (const sta of eigen) expect(navigatie.route(plek, sta), id).not.toBeNull();
+    }
+    for (const sta of palen) expect(totSpoor(sta)).toBeGreaterThan(2);
+  });
+
   test.runIf(los.length > 0)('wat als onbereikbaar in de lijst staat, is dat ook echt', () => {
     const begin = eerste ?? perrons[0]!;
     for (const { id, plek } of perrons) if (los.includes(id) && id !== begin.id) expect(navigatie.route(begin.plek, plek), id).toBeNull();
@@ -72,6 +86,14 @@ describe.each(Object.entries(STATIONS) as [Proefcode, Verwacht][])('station %s u
 
   test.runIf(trapvrij)('met de lift kom je overal zonder trap', () => {
     for (const { plek, id } of rest) expect(navigatie.route(eerste!.plek, plek, { zonderTrappen: true }), id).not.toBeNull();
+  });
+
+  test('een geschat bordes voor een liftdeur ligt nooit op het spoor en sluit aan op een vloer van de kaart', () => {
+    const bordessen = station.vloeren.filter(({ id }) => id.startsWith('gang:bordes'));
+    for (const { vlak, hoogte, id } of bordessen) {
+      const midden = [0, 1].map((k) => vlak.reduce((som, punt) => som + punt[k as 0 | 1], 0) / vlak.length) as [number, number];
+      for (const [x, z] of [...vlak, midden]) expect(totSpoor({ x, y: hoogte(x, z), z }), id).toBeGreaterThan(1.5);
+    }
   });
 
   test('een geschatte trap staat er alleen waar de kaart er geen kent, en is als schatting te herkennen', () => {
@@ -93,6 +115,18 @@ describe.each(Object.entries(STATIONS) as [Proefcode, Verwacht][])('station %s u
       expect(namen.filter((naam, i) => namen.indexOf(naam) !== i)).toEqual([]);
     }
   });
+});
+
+test("in 's-Hertogenbosch kom je van de straat zonder trap op elk perron", () => {
+  const { station, navigatie, perrons } = laad('HT');
+  const ingangen = station.plekken.filter(({ soort }) => soort === 'ingang');
+  expect(ingangen).toHaveLength(2);
+  for (const ingang of ingangen) {
+    for (const { id, plek } of perrons) {
+      expect(navigatie.route(ingang, plek, { zonderTrappen: true }), id).not.toBeNull();
+      expect(navigatie.route(plek, ingang, { zonderTrappen: true }), id).not.toBeNull();
+    }
+  }
 });
 
 test('looppaden van een kantoor hoog boven Utrecht horen niet bij het station', () => {

@@ -108,6 +108,19 @@ test('wie op het perron landde zonder inchecken, mag er toch uit en hoort waarom
   expect(erin(naarBuiten, speler.stand())).toBe(true);
 });
 
+test('wie ingecheckt met de trein aankomt, checkt hier gewoon uit', () => {
+  const { naarBuiten, voor, zet, doe, berichten } = proef;
+  const { speler, speel, gang } = zet(voor(naarBuiten, 'uit'));
+  gang.neemOver(true);
+  speel(0.1, STIL);
+  expect(gang.ingecheckt()).toBe(true);
+  doe(`${naarBuiten.id}-uit`, 'Uitchecken');
+  speel(2.5, VOORUIT);
+  expect(berichten).toEqual([]);
+  expect(gang.ingecheckt()).toBe(false);
+  expect(erin(naarBuiten, speler.stand())).toBe(true);
+});
+
 test('de knop hoort bij het poortje waar je voor staat, ook als je iets naast het midden staat', () => {
   const { poortjes, ding, voor, navigatie, wereld } = proef;
   const mis = poortjes.flatMap((vloer) => {

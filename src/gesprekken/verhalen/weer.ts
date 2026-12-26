@@ -92,9 +92,10 @@ export default [
       { weerzien: 'Ik heb vanochtend per ongeluk niet geklopt. Ik sta al een kwartier klaar in de gang.' }],
   }),
 
-  gesprek('eerste-sneeuw',
-    { over: 'weer', titel: 'Voor het eerst sneeuw', leeftijd: ['jong',
-      'volwassen'], aard: ['uitbundig', 'dromerig', 'vriendelijk', 'verlegen'], als: { weer: ['sneeuw'] } }, {
+  gesprek('eerste-sneeuw', {
+    over: 'weer', titel: 'Voor het eerst sneeuw', leeftijd: ['jong', 'volwassen'],
+    aard: ['uitbundig', 'dromerig', 'vriendelijk', 'verlegen'], als: { weer: ['sneeuw'], plek: ['perron', 'buiten'], houding: ['staat'] },
+  }, {
     begin: ['verbaasd', 'Het maakt geen geluid! Niemand heeft mij verteld dat het geen geluid maakt.', {
      'Je eerste sneeuw?': 'eerste', 'Wat dacht je dan te horen?': 'geluid', 'Mooi hè.': 'eerste' }],
     geluid: ['blij',
@@ -135,7 +136,7 @@ export default [
 
   gesprek('mist-verdwaald',
     { over: 'weer', titel: 'In de mist', leeftijd: ['volwassen',
-      'oud', 'jong'], aard: ['dromerig', 'nuchter', 'verlegen'], als: { weer: ['mist'] } }, {
+      'oud', 'jong'], aard: ['dromerig', 'nuchter', 'verlegen'], als: { weer: ['mist'], plek: ['perron', 'buiten'] } }, {
     begin: ['neutraal/kijken', 'Fijn is dat, hè. Alsof iemand de rest van de wereld even heeft uitgegumd.', {
      'Ik vind het een beetje eng.': 'eng', 'Heerlijk rustig.': 'rustig', 'Ik zie geen hand voor ogen.': 'hand' }],
     eng: ['neutraal', 'Dat had ik als kind. Mijn opa was veerman, op de Lek. Bij mist luisterde hij.',
@@ -176,7 +177,7 @@ export default [
 
   gesprek('hoed-in-de-wind',
     { over: 'weer', titel: 'De hoed die ervandoor ging', leeftijd: ['oud',
-      'volwassen'], aard: ['uitbundig', 'grappig', 'vriendelijk'], als: { weer: ['wind'] } }, {
+      'volwassen'], aard: ['uitbundig', 'grappig', 'vriendelijk'], als: { weer: ['wind'], plek: ['perron', 'buiten'] } }, {
     begin: ['verbaasd', 'Heb jij een hoed zien langskomen? Bruin, met een veertje, tamelijk hard?', {
      'Welke kant ging hij op?': 'kant', 'Alleen of in gezelschap?': 'gezelschap', 'Was hij duur?': 'duur' }],
     gezelschap: ['blij', 'Er zat een plastic zak achteraan. Ze leken elkaar te kennen.', {
@@ -215,14 +216,17 @@ export default [
      'En toch ging ze zoeken?': 'vrouw', 'Die hoed mag dus nooit zoekraken.': 'terug' }],
   }),
 
-  gesprek('zon-na-de-winter',
-    { over: 'weer', titel: 'De eerste zon op je gezicht', leeftijd: ['volwassen',
-      'jong', 'oud'], aard: ['dromerig', 'vriendelijk', 'nuchter'], als: { weer: ['zon'], maand: [2, 5], uur: [9, 18] } }, {
+  gesprek('zon-na-de-winter', {
+    over: 'weer', titel: 'De eerste zon op je gezicht', leeftijd: ['volwassen', 'jong', 'oud'],
+    aard: ['dromerig', 'vriendelijk', 'nuchter'],
+    als: { weer: ['zon'], maand: [2, 5], uur: [9, 18], plek: ['perron', 'buiten'], houding: ['staat'] },
+  }, {
     begin: ['blij/staan', 'Kom hier staan. Nee, iets naar rechts. Ja. Voel je hem?', {
      'De zon!': 'zon', 'Sta je hier al lang?': 'lang', 'Moet ik mijn ogen dichtdoen?': 'ogen' }],
-    ogen: ['neutraal', 'Dat gaat vanzelf. Iedereen doet het. Als je hier een foto maakt, lijkt het of er een heel perron staat te bidden.',
-      { 'Bijna hetzelfde, toch?': 'zon', 'Ruik je dat ook?': 'ruik' }],
-    zon: ['neutraal', 'Het is maar één vierkante meter en hij schuift. Tien minuten geleden zat hij bij die afvalbak. Ik schuif mee.', {
+    ogen: ['neutraal', 'Dat gaat vanzelf. Iedereen doet het. Als je dan een foto maakt, lijkt het of iedereen staat te bidden.', {
+     'Bijna hetzelfde, toch?': 'zon', 'Ruik je dat ook?': 'ruik' }],
+    zon: ['neutraal',
+      'Het is maar één vierkante meter en hij schuift. Tien minuten geleden zat hij een paar stappen verderop. Ik schuif mee.', {
      'Je volgt de zon.': 'lang', 'En als je trein komt?': 'trein' }],
     lang: ['neutraal',
       'Twee treinen. Ik heb er al twee laten gaan. Mijn leidinggevende denkt dat ik in een overleg zit, en zo voelt het ook.', {
@@ -253,7 +257,7 @@ export default [
       { weerzien: 'Mijn collega en ik hebben een nieuw onderwerp: de zomertijd. Daar kunnen we maanden mee vooruit.' }],
     eindruil: ['blij', 'Goed. Dan ruilen we. Jij krijgt december van mij, dan neem ik jouw april.',
       { weerzien: 'Onze ruil staat nog, hè? April was prachtig, dank je wel.' }],
-    eindjas: ['neutraal', 'Zo. Hij is weg, die vierkante meter. Kijk, hij ligt nu bij die mevrouw. Laat haar maar.',
+    eindjas: ['neutraal', 'Zo. Hij is weg, die vierkante meter. Een stukje verder, voor iemand anders. Laat maar.',
       { weerzien: 'Ik heb een nieuw plekje zon gevonden. Ik wijs het je wel, maar niet doorvertellen.' }],
     eindactie: ['blij', 'Actiepunt: vaker overleggen. Unaniem aangenomen. Fijne dag nog.',
       { weerzien: 'Mijn overleg met de zon is nu wekelijks. Je mag aanschuiven, maar neem geen agenda mee.' }],

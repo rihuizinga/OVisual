@@ -38,7 +38,7 @@ export default [
   }),
 
   gesprek('wat-zit-er-in-je-tas',
-    { over: 'dagelijks', titel: 'Wat er onder in je tas zit', los: true, leeftijd: ['jong', 'volwassen', 'oud'] }, {
+    { over: 'dagelijks', titel: 'Wat er onder in je tas zit', los: true, leeftijd: ['jong', 'volwassen', 'oud'], als: { heeft: 'tas' } }, {
     begin: ['neutraal', 'Er zit iets onder in mijn tas en het is nat. Ik durf niet verder te voelen.', {
      'Een banaan.': 'banaan', 'Haal alles eruit.': 'uit', 'Hoe lang zit het er al?': 'lang' }],
     banaan: ['verdrietig', 'Dat je dat meteen zegt. … Ja. Het heeft de vorm van een banaan. Hád de vorm.', {

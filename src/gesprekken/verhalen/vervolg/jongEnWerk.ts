@@ -189,7 +189,8 @@ export default [
         'Ze vond de doos in elf tellen. Ze las er één, van die zus. Toen zei ze: dat was kast vijf. En toen moest ze gaan zitten.' }],
   }),
 
-  gesprek('tweehonderdste-trein', { over: 'treinen', titel: 'De tweehonderdste trein', als: { na: 'kind-telt-treinen' } }, {
+  gesprek('tweehonderdste-trein',
+    { over: 'treinen', titel: 'De tweehonderdste trein', als: { na: 'kind-telt-treinen', plek: ['perron'] } }, {
     begin: ['blij', 'Niks zeggen! Ik ben bij honderdnegenennegentig! De volgende is hem!', {
      'De tweehonderdste?': 'twee', 'Oei. En dan?': 'dan', '…': ['twee', 'Goed zo, jij luistert. Maar nu mag je wel weer praten.'] }],
     twee: ['blij',
@@ -226,7 +227,7 @@ export default [
       { weerzien: 'Hoi. Ik ben aan het kijken. Ik schrijf niks op. Kijk maar in mijn schriftje, er staat niks. Twee bladzijden al.' }],
   }),
 
-  gesprek('agent-op-pad', { over: 'grappig', titel: 'Agenten met walkietalkies', als: { na: 'geheim-agent' } }, {
+  gesprek('agent-op-pad', { over: 'grappig', titel: 'Agenten met walkietalkies', als: { na: 'geheim-agent', plek: ['perron'] } }, {
     begin: ['blij', 'Agent Paal, hoort u mij? Over.', {
      'Luid en duidelijk. Over.': 'over', 'Wie, ik?': 'wie', 'Jij hebt een walkietalkie!': 'wie' }],
     over: ['blij', 'Paal zegt over! TANTE ELS, PAAL ZEGT OVER! … Sorry. Discretie. Fluister voortaan. Over.', {

@@ -132,7 +132,7 @@ export function maakReizigers(opzet: Opzet) {
 
   const praat = opzet.teksten && maakPraat({
     mensen: aanwezig, navigatie, speler, camera: opzet.camera, teksten: opzet.teksten, toeval, rustig,
-    omgeving: (r) => omgevingVan(r, navigatie, { station: opzet.plaats, weer, vertrekken, moment: nu() }),
+    omgeving: (r) => omgevingVan(r, navigatie, { plekken: opzet.station.plekken, station: opzet.plaats, weer, vertrekken, moment: nu() }),
   });
   if (opzet.treinen && !rustig) {
     perron = maakPerrondienst({

@@ -1,7 +1,7 @@
 import { feestdag } from '@/lib/tijd/feestdagen';
 import { nederlandseTijd } from '@/lib/nederlandseTijd';
 import type { Drukte, Weer } from '@/services/ov/types';
-import type { Feest, Gebeurtenis, Plek, Slot, Slots, Voorwaarden, Weersoort } from './typen';
+import type { Feest, Gebeurtenis, Houding, Nabij, Plek, Slot, Slots, Spullen, Voorwaarden, Weersoort } from './typen';
 
 /** Echte gegevens van nu. Laat weg wat je niet zeker weet. */
 export interface Omgeving {
@@ -19,6 +19,10 @@ export interface Omgeving {
   uitval?: boolean;
   /** Wat er nu echt te zien is, binnen een paar meter. */
   gebeurt?: readonly Gebeurtenis[];
+  bij?: readonly Nabij[];
+  /** Van degene die praat. */
+  houding?: Houding;
+  heeft?: readonly Spullen[];
 }
 
 const STORM = 17.2;
@@ -69,6 +73,9 @@ export function past(als: Voorwaarden | undefined, nu: Omgeving, afgerond: reado
     als.uitval === undefined || als.uitval === nu.uitval,
     als.sirene === undefined || als.sirene === sirene,
     !als.gebeurt || (nu.gebeurt?.includes(als.gebeurt) ?? false),
+    !als.bij || (nu.bij?.includes(als.bij) ?? false),
+    !als.houding || (nu.houding !== undefined && als.houding.includes(nu.houding)),
+    !als.heeft || (nu.heeft?.includes(als.heeft) ?? false),
     !als.drukte || (nu.drukte !== undefined && nu.drukte !== 'onbekend' && als.drukte.includes(nu.drukte)),
     !als.feest || als.feest === feest,
     !als.na || afgerond.includes(als.na),

@@ -1,4 +1,5 @@
 import { useId, useRef, type ReactNode } from 'react';
+import { BRON } from '@/lib/bronnen';
 import styles from './Uitleg.module.css';
 
 interface Props {
@@ -31,6 +32,11 @@ export function Uitleg({ titel, children, bronnen = [] }: Props) {
           <h2 id={titelId}>{titel}</h2>
           {children}
           {bronnen.length > 0 && <p className={styles.bronnen}>Met gegevens van {bronnen.join(', ')}.</p>}
+          {bronnen.includes(BRON.weer) && (
+            <p className={styles.bronnen}>
+              Het weer vraagt je toestel soms zelf op bij Open-Meteo. Dan sturen we de plek van het station mee, niet die van jou.
+            </p>
+          )}
           <button type="button" className={styles.sluit} onClick={sluit}>Begrepen</button>
         </div>
       </dialog>

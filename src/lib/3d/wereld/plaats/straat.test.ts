@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { beforeAll, expect, test } from 'vitest';
 import { vloerenVanPlattegrond } from '../../navigatie';
 import { maakBuitengrond } from '../../omgeving/straat';
-import { maakProjectie } from '../../spoor/wereld';
+import { ligtIn, maakProjectie } from '../../spoor/wereld';
 import { STIL } from '../bediening';
 import { maakSpeler, type Speler } from '../speler';
 import type { Plaats, Stand } from '../typen';
@@ -93,6 +93,15 @@ test('de oude paden gaan pas weg als je daarna terug kunt naar het station', { t
   wie = sta(vers.begin);
   await beelden(vers, ik, 400);
   expect(los.filter((plek) => vers.navigatie.vloerBij(plek) && vers.navigatie.route(plek, vers.begin))).toEqual([]);
+});
+
+test('boven een trap of helling naar beneden ligt geen vloer op straathoogte', () => {
+  expect(delft.wereld.gaten).toHaveLength(2);
+  for (const gat of delft.wereld.gaten) {
+    const [x, z] = [0, 1].map((as) => gat.reduce((som, punt) => som + punt[as]!, 0) / gat.length) as [number, number];
+    expect(ligtIn([x, z], gat)).toBe(true);
+    expect(delft.navigatie.vloerBij({ x, y: 0.1, z })?.id ?? '').not.toMatch(/^(stoep|plein|rijbaan|oversteek)/);
+  }
 });
 
 test('je landt op de stoep, vlak bij waar je boven hangt', () => {

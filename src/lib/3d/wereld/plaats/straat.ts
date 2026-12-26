@@ -22,7 +22,10 @@ interface Opzet {
   /** Smalle paden die er liggen tot de echte straten er zijn. */
   paden: readonly Vloer[];
   haalPadenWeg: () => void;
+  /** Gebouwen die het station zelf tekent. */
   vervangt: Punt[][];
+  /** Hier ligt geen straat: het station zelf, en trappen en hellingen naar beneden. */
+  openingen: Punt[][];
   /** Van hieruit moet je overal kunnen komen. */
   begin: Plaats;
   landingsplekken: readonly Plaats[];
@@ -59,7 +62,7 @@ function maakWissel({ navigatie, paden, haalPadenWeg, begin }: Opzet) {
 
 /** De straat rond een station: eerst smalle paden, en zodra de kaart er is echte stoepen, pleinen en oversteekplaatsen. */
 export function maakStraat(opzet: Opzet) {
-  const { plattegrond, navigatie, vervangt, binnen } = opzet;
+  const { plattegrond, navigatie, vervangt, openingen, binnen } = opzet;
   const wissel = maakWissel(opzet);
   let { landingsplekken } = opzet;
   let panden: Ruimte = OPEN_LUCHT;
@@ -72,7 +75,7 @@ export function maakStraat(opzet: Opzet) {
     leg({ wegdelen, terrein }: Grond) {
       if (stap) return;
       const naar = maakProjectie(plattegrond.station);
-      const vloeren = straatVloeren({ wegdelen, terrein, plattegrond, naar, openingen: vervangt, straal: STRAAT_M });
+      const vloeren = straatVloeren({ wegdelen, terrein, plattegrond, naar, openingen, straal: STRAAT_M });
       if (vloeren.length === 0) return;
       panden = maakPanden(terrein, naar, vervangt, STRAAT_M);
       const toevoeging = voegRustigToe(navigatie, vloeren);

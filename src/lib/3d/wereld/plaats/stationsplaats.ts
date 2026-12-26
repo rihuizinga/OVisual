@@ -38,16 +38,16 @@ export interface Stationsgegevens {
 /** Plein voor de ingangen van Delft, in het stelsel van het station. */
 const PLEIN_DELFT: Punt[] = [[-17, 21.4], [29.4, 21.4], [29.6, -14.6], [23.35, -13.4], [23.25, 13.75], [-16.6, 13.85]];
 
-function pleinVan(kaart: Plattegrond): Vloer[] {
+function pleinVan(kaart: Plattegrond, gaten: Punt[][]): Vloer[] {
   const stelsel = meetSporen(kaart)?.stelsel;
   if (!stelsel) return [];
-  return [{ id: 'plein', soort: 'straat', hoogte: () => 0, vlak: PLEIN_DELFT.map(([v, u]) => stelsel.naarWereld(v, u)) }];
+  return [{ id: 'plein', soort: 'straat', hoogte: () => 0, gaten, vlak: PLEIN_DELFT.map(([v, u]) => stelsel.naarWereld(v, u)) }];
 }
 
-/** Smalle paden rond een station met een eigen gebouw; binnen de muren gelden alleen de vloeren van het gebouw zelf. */
-function padenVan(kaart: Plattegrond, vervangt: Punt[][]): Vloer[] {
+/** Smalle paden rond een station met een eigen gebouw; binnen de muren en op hellingen gelden alleen de vloeren van het gebouw zelf. */
+function padenVan(kaart: Plattegrond, openingen: Punt[][]): Vloer[] {
   const { vloeren } = vloerenVanPlattegrond(kaart, maakProjectie(kaart.station));
-  return vloeren.filter(({ soort }) => soort === 'straat').map((vloer) => ({ ...vloer, gaten: [...(vloer.gaten ?? []), ...vervangt] }));
+  return vloeren.filter(({ soort }) => soort === 'straat').map((vloer) => ({ ...vloer, gaten: [...(vloer.gaten ?? []), ...openingen] }));
 }
 
 const DAK_M = 14;
@@ -90,8 +90,9 @@ export function bouwStationsplaats({ code, naam, plattegrond, voorzieningen }: S
   const gebouw = bouwStationswereld(plattegrond, code, { voorzieningen });
   const eigen = gebouw !== null;
   const wereld = gebouw ?? bouwGewoonStation(plattegrond);
-  if (eigen) wereld.vloeren.push(...pleinVan(plattegrond));
-  const paden = eigen ? padenVan(plattegrond, wereld.vervangt) : [];
+  const openingen = [...wereld.vervangt, ...wereld.gaten];
+  if (eigen) wereld.vloeren.push(...pleinVan(plattegrond, wereld.gaten));
+  const paden = eigen ? padenVan(plattegrond, openingen) : [];
   const navigatie = maakNavigatie(wereld);
   const eigenRuimte = meetRuimte(wereld.groep, kaderVan([...wereld.vloeren, ...paden], eigen));
   const binnen = maakBinnen(wereld, eigenRuimte);
@@ -101,7 +102,7 @@ export function bouwStationsplaats({ code, naam, plattegrond, voorzieningen }: S
   const landingsplekken = zoekLandingsplekken(buiten, navigatie, (_, plek) => !binnen(plek));
   const begin = kiesBegin(wereld, navigatie);
   const straat = maakStraat({
-    plattegrond, navigatie, paden, haalPadenWeg, begin, landingsplekken, binnen, vervangt: wereld.vervangt,
+    plattegrond, navigatie, paden, haalPadenWeg, begin, landingsplekken, binnen, openingen, vervangt: wereld.vervangt,
   });
   return {
     code, naam, wereld, navigatie, binnen, straat, begin,

@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import type { Plattegrond } from '@/services/ov/types';
 import kaart from '../../station/delft/testkaart.json';
 import { STIL, type Stuur } from '../bediening';
+import { maakPoortgang } from '../gebruik/poortgang';
 import { bouwStationsplaats } from '../plaats/stationsplaats';
 import { maakSpeler } from '../speler';
 import type { Stand } from '../typen';
@@ -14,19 +15,27 @@ const NAAST_LIFT: Bestemming = { id: 'lift', naam: 'naast de lift', plekken: [{ 
 
 const { wereld, navigatie } = bouwStationsplaats({ code: 'DT', naam: 'Delft', plattegrond, voorzieningen: [] });
 const opties = { navigatie, liften: wereld.liften, landing: () => null, zweefhoogte: 45 };
+
+/** Een speler die net als in de app zijn kaart voor de poortjes houdt. */
+function zetNeer(van: Stand) {
+  const speler = maakSpeler(van);
+  const { poorten, magStap, opruimen } = maakPoortgang({ station: wereld, speler, bijBericht: () => {} });
+  return { speler, met: { ...opties, poorten, magStap }, opruimen };
+}
 const bestemmingen = maakBestemmingen(wereld).flatMap((groep) => groep.bestemmingen);
 
 /** Loopt zoals in de app, en geeft terug hoeveel meter er aan het eind overblijft; null als er geen weg is. */
 function loop(van: Stand, naar: Bestemming, zonderTrappen: boolean, stuur: Stuur): number | null {
-  const speler = maakSpeler(van);
+  const { speler, met, opruimen } = zetNeer(van);
   for (const plek of opAfstand(naar.plekken, van)) {
-    const route = navigatie.route(van, plek, { zonderTrappen });
+    const route = navigatie.route(van, plek, { zonderTrappen, metKaart: true });
     if (!route) continue;
-    speler.volg(route, { zonderTrappen });
+    speler.volg(route, { zonderTrappen, metKaart: true });
     for (let t = 0; t < 400 && speler.onderweg(); t += STAP_S) {
-      speler.ververs(STAP_S, stuur, 0, 5, opties);
+      speler.ververs(STAP_S, stuur, 0, 5, met);
       wereld.ververs(STAP_S, speler.stand());
     }
+    opruimen();
     const { x, y, z } = speler.stand();
     return Math.hypot(x - plek.x, y - plek.y, z - plek.z);
   }
@@ -77,11 +86,12 @@ test('stoppen kan altijd: meteen op de vloer, en in een rijdende lift zodra je e
   const zoek = (naam: string) => bestemmingen.find((een) => een.naam === naam)!.plekken;
   const van = zoek('Hoofdingang Stationsplein')[0]!;
   const vertrek = () => {
-    const speler = maakSpeler(van);
-    speler.volg(navigatie.route(van, opAfstand(zoek('Spoor 1'), van)[0]!, { zonderTrappen: true })!, { zonderTrappen: true });
+    const { speler, met } = zetNeer(van);
+    const wensen = { zonderTrappen: true, metKaart: true };
+    speler.volg(navigatie.route(van, opAfstand(zoek('Spoor 1'), van)[0]!, wensen)!, wensen);
     const loop = (tot: () => boolean) => {
       for (let t = 0; t < 200 && !tot(); t += STAP_S) {
-        speler.ververs(STAP_S, STIL, 0, 5, opties);
+        speler.ververs(STAP_S, STIL, 0, 5, met);
         wereld.ververs(STAP_S, speler.stand());
       }
     };

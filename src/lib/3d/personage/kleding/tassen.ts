@@ -1,6 +1,6 @@
 import { AANLIGGEN, Bouwsel } from '../vorm/bouwsel';
 import { LIJF, ROMP } from '../vorm/lijf';
-import { BOT, weegRomp, type Weger } from '../vorm/skelet';
+import { BOT, RUGZAKPLEK, weegRomp, type Weger } from '../vorm/skelet';
 import { DEEL, STOF } from '../vorm/stof';
 import { streng } from '../vorm/streng';
 import { glij, meng, smelt, tast, type V3, type Veld } from '../vorm/veld';
@@ -39,8 +39,8 @@ function schouderband(bouw: Bouwsel, x: number, voor: number, achter: number, de
 
 export function rugzak(): Bouwsel {
   const bouw = new Bouwsel();
-  const weeg: Weger = () => [[BOT.borst, 1]];
-  blok(bouw, { midden: [0, 1.2, 0.205], maat: [0.138, 0.205, 0.082], rond: 0.055, stof: STOF.tas, weeg, fijn: 24 });
+  const weeg: Weger = () => [[BOT.rugzak, 1]];
+  blok(bouw, { midden: RUGZAKPLEK, maat: [0.138, 0.205, 0.082], rond: 0.055, stof: STOF.tas, weeg, fijn: 24 });
   blok(bouw, { midden: [0, 1.125, 0.288], maat: [0.105, 0.1, 0.032], rond: 0.024, stof: STOF.tas, weeg, fijn: 18 });
   blok(bouw, { midden: [0, 1.232, 0.297], maat: [0.095, 0.004, 0.007], rond: 0.003, stof: STOF.donker, weeg, fijn: 8 });
   streng(

@@ -67,9 +67,9 @@ export function maakBenen(begin: Stand) {
   let snelheid = 0;
   const [cabine, omheen] = [maakCabine(), maakOmheen()];
 
-  function volgVerder(lopend: Loper, sec: number, { navigatie, liften, drukte }: Spelerwereld) {
+  function volgVerder(lopend: Loper, sec: number, { navigatie, liften, drukte, poorten }: Spelerwereld) {
     lopend.tempo = tempoOp(navigatie, stand, stand.hoek);
-    const voortgang = volgRoute(navigatie, lopend, sec, drukte, liften);
+    const voortgang = volgRoute(navigatie, lopend, sec, drukte, liften, poorten);
     snelheid = Math.hypot(lopend.vx, lopend.vz);
     stand = { ...lopend.plek, hoek: lopend.hoek };
     if (voortgang !== 'onderweg') loper = null;
@@ -80,6 +80,8 @@ export function maakBenen(begin: Stand) {
     snelheid: () => snelheid,
     route: (): readonly Plaats[] => loper?.route.slice(loper.volgende) ?? [],
     onderweg: () => loper !== null,
+    /** Ben jij dit, als iemand een route loopt? */
+    isLoper: (wie: unknown) => loper !== null && wie === loper,
     stop: () => void (loper = kapAf(loper)),
     volg(nieuw: readonly Plaats[], wensen?: Loopwensen) {
       cabine.vergeet();
@@ -107,8 +109,8 @@ export function maakBenen(begin: Stand) {
       if (hoogte !== null) return void ([stand, snelheid] = [{ ...stand, y: hoogte }, 0]);
       const wil = { hoek, tempo: (richting?.tempo ?? 0) * tempoOp(navigatie, stand, hoek) };
       const na = loopStap(stand, richting ? opGang(wil, snelheid, sec) : wil, sec, wereld, omheen);
-      // De deur van een lege schacht blijft dicht.
-      if (cabine.dicht(navigatie, liften, na.stand)) return void (snelheid = 0);
+      // De deur van een lege schacht blijft dicht, en een poortje dat voor een ander openstaat ook.
+      if (cabine.dicht(navigatie, liften, na.stand) || wereld.magStap?.(stand, na.stand) === false) return void (snelheid = 0);
       [stand, snelheid] = [{ ...na.stand, hoek }, na.snelheid];
     },
   };

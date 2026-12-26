@@ -54,10 +54,30 @@ test('rechtdoor is rechtdoor, opzij is een bocht die stopt als je loslaat', () =
   speel(3, { vooruit: 1 });
   expect(kijk.hoek).toBeCloseTo(0);
   speel(0.5, { opzij: 1 });
-  expect(kijk.hoek).toBeGreaterThan(0.9);
+  // Rustig genoeg om te richten, vlot genoeg om een hoek om te gaan.
+  expect(kijk.hoek).toBeGreaterThan(0.6);
+  expect(kijk.hoek).toBeLessThan(0.8);
   const na = kijk.hoek;
   speel(1);
   expect(kijk.hoek).toBe(na);
+});
+
+test('een duim die een beetje scheef staat, stuurt je niet van je lijn', () => {
+  const { kijk, speel } = maakProef();
+  speel(2, { opzij: 0.2, vooruit: 1 });
+  expect(Math.abs(kijk.hoek)).toBeLessThan(1e-6);
+  speel(1, { opzij: 0.5, vooruit: 1 });
+  expect(kijk.hoek).toBeGreaterThan(0.05);
+  expect(kijk.hoek).toBeLessThan(0.35);
+});
+
+test('een duim die even naar achteren schiet, keert je niet om', () => {
+  const { kijk, speel } = maakProef();
+  speel(1, { vooruit: 1 });
+  speel(0.15, { vooruit: -1 });
+  speel(1, { vooruit: 1 });
+  speel(2, { vooruit: -0.5 });
+  expect(kijk.hoek).toBeCloseTo(0);
 });
 
 test('achteruit is één keer omkeren en dan doorrennen, ook als je blijft vasthouden', () => {

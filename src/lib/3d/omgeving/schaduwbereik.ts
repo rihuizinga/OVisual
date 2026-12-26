@@ -8,6 +8,7 @@ const LANGSTE_SCHADUW_M = 300;
 
 const [plat, voet, midden] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
 const baan = new THREE.Line3();
+const grens = new THREE.Box3();
 
 /** Kan de schaduw van een blok vallen op de straat die je ziet? `zon` wijst naar de zon toe. */
 export function valtInZicht(blok: THREE.Box3, ik: THREE.Vector3, zon: THREE.Vector3): boolean {
@@ -34,7 +35,10 @@ export function zoekZon(deel: THREE.Object3D): THREE.DirectionalLight | null {
 const DAKWERK_M = 220;
 const IN_DE_LUCHT_M = 30;
 
-/** Bepaalt voor elk vak of het getekend wordt en of het meedoet aan de schaduw. */
+/**
+ * Bepaalt voor elk vak of het getekend wordt en of het meedoet aan de schaduw. `ik` staat in de meters van de scène; de vakken
+ * liggen in hun eigen meters, die tijdens een rit onder je door schuiven. Daarom telt waar een vak nu echt staat.
+ */
 export function maakVakkiezer(groep: THREE.Object3D, isVak: (deel: THREE.Object3D) => boolean) {
   let zon: THREE.DirectionalLight | null = null;
   const kant = new THREE.Vector3();
@@ -44,7 +48,7 @@ export function maakVakkiezer(groep: THREE.Object3D, isVak: (deel: THREE.Object3
     const vliegt = ik.y > IN_DE_LUCHT_M;
     groep.traverse((deel) => {
       if (!isVak(deel)) return;
-      const blok = (deel as THREE.Mesh).geometry.boundingBox!;
+      const blok = grens.copy((deel as THREE.Mesh).geometry.boundingBox!).applyMatrix4(deel.matrixWorld);
       const fijn = deel.userData.fijn === true;
       deel.visible = !fijn || vliegt || blok.distanceToPoint(ik) < DAKWERK_M;
       deel.castShadow = (!fijn || vliegt) && (!zon || valtInZicht(blok, ik, kant));

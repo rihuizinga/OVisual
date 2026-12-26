@@ -11,6 +11,7 @@ export interface Drager {
   oud: boolean;
   koffer: boolean;
   stok: boolean;
+  rugzak?: boolean;
   /** Heeft een fluit aan een koord, zoals een conducteur. */
   fluit?: boolean;
   /** Hoeveel verder de armen van het lijf hangen, om een buik of dikke jas heen, in radialen. */
@@ -28,6 +29,8 @@ export interface Personagehouding extends Houding {
   reik?: Plaats;
   /** Beide handen vlak voor je, zoals op de toetsen van een piano. */
   handen?: Handplekken;
+  /** Waar iemand zijn telefoon houdt om in te checken: vlak boven de lezer, in de wereld. Kan stilstaand en in het voorbijgaan. */
+  lezer?: Plaats;
   /** Op de fiets, of met de fiets aan de hand. Wie rijdt, zit waar het zadel is; x en z tellen dan niet. */
   fiets?: MetFiets;
   /** Geef mee zolang iemand op een trap is of er vlak voor of achter: dan komen de voeten op de treden. */

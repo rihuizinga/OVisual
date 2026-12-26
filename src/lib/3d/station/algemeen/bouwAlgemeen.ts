@@ -17,14 +17,14 @@ import { maakRolluiken } from '../winkels/rolluiken';
 import { legHal, richtHalIn, zoekTrapgaten, type Halwerk } from './hal/bouwHal';
 import { vakOm, zoekHal, type Halplan } from './halplan';
 import { bouwKoker } from './koker';
-import { zetLiften } from './liften';
+import { zetLiften } from './lift/liften';
 import { meetKaart, type Stationskaart } from './meetKaart';
 import { neemVloeren, type Genomen } from './neemVloeren';
 import { zetPalen } from './palen';
 import { bouwKap } from './perron/kap';
 import { bouwHallendak, zoekHallendaken } from './perron/hallendak';
 import { maakStrook } from './perron/strook';
-import { looptDood, zetPlekken } from './plekken';
+import { looptDood, vindBuiten, zetPlekken } from './plekken';
 import { bouwLichtSpoor } from './sporen';
 import { tekenGangen, tekenPerron } from './tekenVloeren';
 import { stukOnder, tekenTrap, type Kaarttrap } from './trappen';
@@ -79,7 +79,8 @@ function* tekenPerrons(plaats: Bouwplaats, { perrons, perronY }: Stationskaart) 
 }
 
 /** Hal, liften en vloeren op hun plek; daarna ligt vast waar je kunt lopen. */
-function* legVloeren(werk: Halwerk, trappen: readonly Kaarttrap[], voorzieningen: readonly Voorziening[]) {
+function* legVloeren(werk: Halwerk, genomen: Genomen, voorzieningen: readonly Voorziening[]) {
+  const { trappen } = genomen;
   const { plaats, kaart } = werk;
   const zaken = voorzieningen.flatMap(({ soort, plek }) => (plek && soort !== 'dienst' ? [kaart.naar([plek.lat, plek.lng])] : []));
   const hal = zoekHal({ ...kaart, vloeren: plaats.vloeren }, zaken);
@@ -87,7 +88,11 @@ function* legVloeren(werk: Halwerk, trappen: readonly Kaarttrap[], voorzieningen
   const vloer = hal && legHal(plaats, hal, trapgaten);
   const vraag: Vlakvraag = maakVlakvraag(plaats.vloeren);
   const wensen = vindLiften(kaart, voorzieningen).map((plek, i) => ({ id: `kaart${i}`, plek }));
-  const { schachten, gemist } = yield* zetLiften(plaats, vraag, wensen, (_, id) => verdiepingsnaam(kaart, id));
+  // Met een hal boven het spoor is de omtrek van die hal zelf al een schatting; daar leggen we niets meer naast.
+  const omgeving = hal ? null : {
+    totSpoor: maakSpoorruimte(kaart.treinsporen).tot, spoorY: kaart.basis, buiten: vindBuiten(plaats, genomen),
+  };
+  const { schachten, gemist } = yield* zetLiften(plaats, vraag, omgeving, wensen, (_, id) => verdiepingsnaam(kaart, id));
   const stof = hal && vloer && { hal, vloer, vraag, trapgaten, schachten: schachten.map((schacht) => vakOm(schacht)), trappen };
   const winkels = stof ? yield* richtHalIn(werk, stof, voorzieningen) : [];
   return { hal, vraag, gemist: { liften: gemist, winkels } };
@@ -139,7 +144,7 @@ export function* bouwAlgemeen(stof: Bouwstof) {
     return null;
   }
   const werk: Halwerk = { plaats, kaart, schermen, deurwerk, rolluiken, eigenInrichting, identiteit };
-  const { hal, vraag, gemist } = yield* legVloeren(werk, trappen, voorzieningen);
+  const { hal, vraag, gemist } = yield* legVloeren(werk, genomen, voorzieningen);
   yield* tekenGangen(plaats, plaats.vloeren.filter(({ soort }) => soort === 'gang'), vraag, hal, kaart.perronY);
   yield* tekenPerrons(plaats, kaart);
   for (const trap of trappen) {

@@ -4,12 +4,14 @@ import type { Toeval } from '@/lib/rekenen/toeval';
 import { maakGemengdToeval } from '@/lib/rekenen/toeval';
 import { maakDrukte } from '../../navigatie';
 import { STIL } from '../../wereld/bediening';
+import { maakPoortgang } from '../../wereld/gebruik/poortgang';
 import type { Plaats } from '../../wereld/typen';
 import { maakDelft, type Delft } from '../../winkel/station/test/delfthulp';
 import { maakReizigers, type Reizigers } from '../index';
 import type { Reiziger } from '../typen';
 
 export const STAP_S = 0.1;
+const METKAART = { metKaart: true };
 /** Zo dicht op elkaar is altijd fout; schouder langs schouder mag even, zoals in een deur. */
 const [IN_ELKAAR_M, RAAKT_M, EVEN_SEC, METEEN_SEC] = [0.2, 0.33, 0.75, 0.15];
 const DICHTBIJ_M = 30;
@@ -68,20 +70,22 @@ function maakKeuring(delft: Delft) {
 
 /** Station Delft met reizigers, en een speler die zelf ook rondloopt en om zich heen kijkt. */
 export function maakProef(zaad: number, opties: Partial<Parameters<typeof maakReizigers>[0]> = {}) {
-  const delft = maakDelft(zaad);
+  const delft = maakDelft(zaad, 1, false, true);
   const toeval: Toeval = maakGemengdToeval(zaad);
   const camera = new THREE.PerspectiveCamera(62, 390 / 844, 0.1, 400);
   const { speler, navigatie, station } = delft;
-  const reizigers: Reizigers = maakReizigers({ station, navigatie, ik: speler.stand(), camera, toeval, ...opties });
+  // Net als in de app: de poortjes zijn dicht en iedereen checkt in, ook de speler.
+  const { poorten, magStap } = maakPoortgang({ station, speler, bijBericht: () => {} });
+  const reizigers: Reizigers = maakReizigers({ station, navigatie, poorten, ik: speler.stand(), camera, toeval, ...opties });
   const keuring = maakKeuring(delft);
   const drukte = maakDrukte();
-  const wereld = { navigatie, drukte, liften: station.liften, landing: () => null, zweefhoogte: 45 };
+  const wereld = { navigatie, drukte, liften: station.liften, landing: () => null, zweefhoogte: 45, poorten, magStap };
   let tijd = 0;
 
   function wandel() {
     const doel = station.plekken[Math.floor(toeval() * station.plekken.length)]!;
-    const route = speler.onderweg() ? null : navigatie.route(speler.stand(), doel);
-    if (route) speler.volg(route);
+    const route = speler.onderweg() ? null : navigatie.route(speler.stand(), doel, METKAART);
+    if (route) speler.volg(route, METKAART);
   }
 
   /** Speelt zoveel seconden; `bij` kijkt na elke stap mee. */

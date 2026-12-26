@@ -1,4 +1,4 @@
-import type { Drukte, Lift } from '../navigatie';
+import type { Drukte, Lift, Poorten } from '../navigatie';
 import { maakBenen } from './benen';
 import type { Stuur } from './bediening';
 import type { Gebaar, Houding, Loopwensen, Navigatie, Plaats, Stand, Zitplek } from './typen';
@@ -16,6 +16,10 @@ export interface Spelerwereld {
   liften?: readonly Lift[];
   /** Mensen om je heen, om niet doorheen te lopen. */
   drukte?: Drukte;
+  /** Regelt inchecken op een route. */
+  poorten?: Poorten;
+  /** Mag je hier zelf naartoe stappen? Nee bij een poortje dat voor een ander openstaat. */
+  magStap?: (van: Plaats, naar: Plaats) => boolean;
 }
 
 function gebaarBij(bezig: Bezigheid, snelheid: number): Gebaar {
@@ -34,6 +38,7 @@ export function maakSpeler(begin: Stand) {
     bezig: () => bezig,
     route: benen.route,
     onderweg: benen.onderweg,
+    isLoper: benen.isLoper,
     stop: benen.stop,
     volg(nieuw: readonly Plaats[], wensen?: Loopwensen) {
       if (bezig === 'lopen') benen.volg(nieuw, wensen);

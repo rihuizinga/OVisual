@@ -60,3 +60,15 @@ test('opnieuw knippen vervangt de vakken, en opruimen neemt ze mee', () => {
   tegel.geometry.dispose();
   expect(nieuw).toHaveBeenCalledTimes(aantal);
 });
+
+test('nieuwe vakken na een late luchtfoto staan meteen op de plek van hun tegel, ook als de groep zelf niet verschuift', () => {
+  const tegel = maakTegel(VERSPREID);
+  const groep = new THREE.Group().add(tegel);
+  groep.matrixAutoUpdate = tegel.matrixAutoUpdate = false;
+  groep.matrix.makeTranslation(0, -43, 0);
+  knipInVakken(tegel);
+  groep.updateMatrixWorld(true);
+  knipInVakken(tegel);
+  expect(vakkenVan(tegel).length).toBeGreaterThan(0);
+  for (const { matrixWorld } of vakkenVan(tegel)) expect(matrixWorld.elements[13]).toBe(-43);
+});

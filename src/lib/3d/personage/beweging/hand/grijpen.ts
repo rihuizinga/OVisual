@@ -26,9 +26,9 @@ const doel = new Float64Array(3);
 const pols = new Float64Array(3);
 /**
  * Brengt vingertoppen of handpalm naar (x, y, z) in het lijf. Hoe de hand staat hangt af van de arm, dus we zetten de pols,
- * kijken hoeveel het scheelt en schuiven bij.
+ * kijken hoeveel het scheelt en schuiven bij. `pool` is de kant waar de elleboog heen wijst.
  */
-export function grijp(p: Pose, links: boolean, x: number, y: number, z: number, w: number, metTop: boolean) {
+export function grijp(p: Pose, links: boolean, x: number, y: number, z: number, w: number, metTop: boolean, pool = ELLEBOOG_OMLAAG) {
   if (w <= 0.001) return;
   const hand = links ? BOT.handL : BOT.handR;
   const spiegel = links ? -1 : 1;
@@ -45,7 +45,7 @@ export function grijp(p: Pose, links: boolean, x: number, y: number, z: number, 
       pols[r]! += doel[r]! - raakt[r]!;
       plek[r] = pols[r]!;
     }
-    reikNaarPlek(p, links, 1, ELLEBOOG_OMLAAG);
+    reikNaarPlek(p, links, 1, pool);
     meetRaakpunt(bot, spiegel, punt);
     if (Math.abs(doel[0]! - raakt[0]!) + Math.abs(doel[1]! - raakt[1]!) + Math.abs(doel[2]! - raakt[2]!) < 0.002) return;
   }

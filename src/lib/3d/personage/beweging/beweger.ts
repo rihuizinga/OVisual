@@ -25,6 +25,7 @@ import { PLAN, volgWerk } from './werk';
 import { buigErheen, zetWerk } from './werken';
 import { maakPlaats, volgPlaats, zetPasjes } from './zitten/plaatsnemen';
 import { AF, vrijeHanden, zetRugzak } from './zitten/rugzak';
+import { faseNa, maakSpringer, steunOpPoort, tempoNa, volgSprong, zetSprong } from './springen/springen';
 import { legWachthanden } from './wachten/wachten';
 import { adem, maakRuimte, zetStaan, zetVliegen, zetZitten } from './standen';
 
@@ -77,6 +78,7 @@ function maakToestand(eigen: number) {
     rit: maakRit(),
     handen: maakHanden(),
     traploop: maakTraploop(),
+    sprong: maakSpringer(),
     anker: maakAnker(),
     incheck: maakIncheck(),
     plaats: maakPlaats(),
@@ -133,7 +135,7 @@ function volg(s: Toestand, h: Personagehouding, sec: number, schaal: number) {
   s.blik += ((h.blik ?? 0) - s.blik) * (s.nieuw ? 1 : 1 - Math.exp(-sec * 6));
   if (loopt) {
     s.fase = volgTraploop(s.traploop, h, s.fase, echt, s.helling, schaal, sec, s.aard, s.snelheid);
-    const los = s.nieuw || begint || s.traploop.trap !== null;
+    const los = s.nieuw || begint || s.traploop.trap !== null || s.sprong.t >= 0;
     volgAnker(s.anker, s.fase, s.snelheid, s.traploop.pas, s.stap, draai, opzij(h, s) / schaal, los);
   } else s.fase = (s.fase + s.om * sec * 1.5) % 1;
   s.tijd += sec;
@@ -221,7 +223,7 @@ function zetLagen(s: Toestand, drager: Drager) {
 
 function zetBagage(s: Toestand, h: Personagehouding, drager: Drager) {
   // Met een fiets in de hand blijven koffer, stok en dweil even weg.
-  const thuis = 1 - Math.min(1, s.rit.rijdt + s.rit.duwt);
+  const thuis = s.sprong.t >= 0 ? 0 : 1 - Math.min(1, s.rit.rijdt + s.rit.duwt);
   const w = (1 - s.vlieg) * thuis;
   legWachthanden(pose, vloeiend(s.lagen[WACHTEN]!) * w * (1 - s.loop) * (1 - s.zit), s.eigen, drager);
   zetRugzak(pose, s.zit, s.handen.ligt(), drager, vrijeHanden(s.lagen, s.draagt, VASTHOUDEN));
@@ -261,7 +263,9 @@ export function maakBeweger(eigen: number) {
     beweeg(h: Personagehouding, sec: number, drager: Drager, uit: Float32Array, begin: number) {
       const meteen = s.nieuw;
       volgRit(s.rit, h, sec, drager.schaal, meteen);
+      volgSprong(s.sprong, h, drager.schaal, s.aard);
       volg(s, h, sec, drager.schaal);
+      if (s.sprong.t >= 0 && !s.sprong.nieuw) [s.fase, s.snelheid, s.loop] = [faseNa(s.sprong), tempoNa(s.sprong), 1];
       s.incheck.volg(h, sec, drager.schaal, meteen);
       volgWerk(s, h, sec, drager, meteen);
       // Eerst op de kruk, dan pas de handen naar de toetsen.
@@ -277,7 +281,9 @@ export function maakBeweger(eigen: number) {
       lijf.schaal = drager.schaal;
       lijf.hoofd = drager.hoofd;
       s.handen.wieg(pose);
+      zetSprong(s.sprong, pose, vloeiend(Math.max(s.draagt, s.lagen[VASTHOUDEN.telefoon]!, s.lagen[VASTHOUDEN.koffie]!)));
       zetBotten(pose, lijf);
+      steunOpPoort(s.sprong, pose);
       zetBagage(s, h, drager);
       const slok = vloeiend(s.lagen[VASTHOUDEN.koffie]!) * slokdeel(s.tijd, s.eigen, s.duur[VASTHOUDEN.koffie]!);
       if (!draagtLinks(drager) || s.draagt === 0) zetSlok(pose, slok, s.slok);

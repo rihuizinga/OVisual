@@ -33,6 +33,7 @@ interface Bouwstof {
   identiteit: Identiteit;
   voorzieningen: readonly Voorziening[];
   eigenInrichting?: Pandkeuze['eigenInrichting'];
+  poortjesDicht: boolean;
   meldReden?: (reden: string) => void;
 }
 
@@ -111,7 +112,8 @@ function* richtPerronsIn(werk: Halwerk, { trappen, los, hal }: Pick<Genomen, 'tr
  * Bouwt een station uit de kaart en de lijst van NS alleen. Perrons, trappen, gangen en de plek van liften komen uit de bron;
  * hoogtes, breedtes en de omtrek van de hal zijn een schatting. Geeft null als er te weinig bekend is.
  */
-export function* bouwAlgemeen({ plattegrond, materialen, identiteit, voorzieningen, eigenInrichting, meldReden }: Bouwstof) {
+export function* bouwAlgemeen(stof: Bouwstof) {
+  const { plattegrond, materialen, identiteit, voorzieningen, eigenInrichting, meldReden } = stof;
   const kaart = meetKaart(plattegrond);
   if (!kaart) {
     meldReden?.('De kaart kent hier geen perron, of geen weg ernaartoe.');
@@ -120,6 +122,7 @@ export function* bouwAlgemeen({ plattegrond, materialen, identiteit, voorziening
   yield;
   const { stelsel } = kaart;
   const plaats = new Bouwplaats(stelsel, materialen, catalogus, new Bordenvel());
+  plaats.poortjesDicht = stof.poortjesDicht;
   materialen.licht.onderY.value = -0.15;
   const aantalSporen = new Set(kaart.stopplekken.map(({ nummer }) => nummer)).size;
   const [schermen, deurwerk, rolluiken] = [maakSchermen(plaats, aantalSporen), maakDeuren(plaats), maakRolluiken(plaats)];
@@ -145,13 +148,13 @@ export function* bouwAlgemeen({ plattegrond, materialen, identiteit, voorziening
   const ingericht = yield* richtPerronsIn(werk, { trappen, los, hal });
   zetPlekken(plaats, vraag, kaart, genomen, ingericht);
   yield;
-  maakBediening(plaats);
+  const { poorten } = maakBediening(plaats);
   yield;
   schermen.bouw();
   deurwerk.bouw();
   rolluiken.bouw();
   return {
-    plaats, schermen, deurwerk, y: kaart.perronY,
+    plaats, schermen, deurwerk, poorten, y: kaart.perronY,
     gemist: { perrons: los, ...gemist },
     gaten: straatgaten(trappen),
     vervangt: hal ? [rechthoek(hal.v[0], hal.u[0], hal.v[1], hal.u[1])] : [],

@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 
 export type Punt3 = readonly [langs: number, hoogte: number, opzij: number];
-export type Kleur = readonly [r: number, g: number, b: number, a?: number];
+/** Kleur, soms met doorzicht. `metaal` van 0 tot 1 en `glad` zeggen hoe het materiaal zich gedraagt; zie `stof`. */
+export type Kleur = readonly [r: number, g: number, b: number, a?: number, metaal?: number, glad?: number];
 
 /** Lange vlakken knippen we in stukken, anders steken ze in een bocht uit de trein. */
 const STUK_M = 1.5;
@@ -11,15 +12,14 @@ export const kleur = (naam: string, maal = 1): Kleur => {
   return [r * maal, g * maal, b * maal];
 };
 
-/** Hoe een kleur zich als materiaal gedraagt: metaal van 0 tot 1, en hoe glad het is. */
-const aarden = new WeakMap<Kleur, readonly [metaal: number, glad: number]>();
-
 /** Kleur met een eigen materiaal: staal, keramiek of kunststof. Werkt alleen waar het materiaal `aard` aan heeft staan. */
 export function stof(naam: string, metaal: number, glad: number): Kleur {
-  const tint = kleur(naam);
-  aarden.set(tint, [metaal, glad]);
-  return tint;
+  const [r, g, b] = kleur(naam);
+  return [r, g, b, 1, metaal, glad];
 }
+
+/** Hergebruikt voor elk vlak: een trein heeft er tienduizenden. */
+const [haaks, zijde] = [new THREE.Vector3(), new THREE.Vector3()];
 
 const tussen = (a: Punt3, b: Punt3, t: number): Punt3 =>
   [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -61,17 +61,11 @@ export class Bouwer {
     this.metAlfa = metAlfa;
   }
 
-  private aardVan(tint: Kleur): readonly number[] {
-    return [this.beschut, ...(aarden.get(tint) ?? [0, 0])];
-  }
-
   /** Vierhoek; `a`-`b` en `d`-`c` lopen langs de trein. Met `tint2` verloopt de kleur naar de kant van `d`-`c`. */
   vlak(a: Punt3, b: Punt3, c: Punt3, d: Punt3, tint: Kleur, tint2 = tint) {
     const [u0, v0, u1, v1] = this.uitsnede;
     const stukken = Math.max(1, Math.ceil(Math.abs(b[0] - a[0]) / STUK_M));
-    const min = (p: Punt3, q: Punt3) => new THREE.Vector3(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
-    const aard = this.aardVan(tint);
-    const n = min(b, a).cross(min(d, a)).normalize();
+    const n = haaks.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).cross(zijde.set(d[0] - a[0], d[1] - a[1], d[2] - a[2])).normalize();
     for (let i = 0; i <= stukken; i++) {
       const t = i / stukken;
       const eerste = this.posities.length / 3;
@@ -82,8 +76,8 @@ export class Bouwer {
         this.kleuren.push(verf[0], verf[1], verf[2]);
         if (this.metAlfa) this.kleuren.push(verf[3] ?? 1);
         this.uv.push(u0 + (u1 - u0) * t, v0 + (v1 - v0) * w);
-        this.bewegingen.push(...this.beweeg);
-        this.aarden.push(...aard);
+        this.bewegingen.push(this.beweeg[0], this.beweeg[1], this.beweeg[2]);
+        this.aarden.push(this.beschut, tint[4] ?? 0, tint[5] ?? 0);
       }
       if (i < stukken) this.index.push(eerste, eerste + 2, eerste + 1, eerste + 2, eerste + 3, eerste + 1);
     }
@@ -120,7 +114,6 @@ export class Bouwer {
   /** Neemt een los gemaakte vorm over in één kleur. */
   neemOver(vorm: THREE.BufferGeometry, tint: Kleur) {
     const eerste = this.posities.length / 3;
-    const aard = this.aardVan(tint);
     const [plek, normaal] = [vorm.getAttribute('position'), vorm.getAttribute('normal')];
     for (let i = 0; i < plek.count; i++) {
       this.posities.push(plek.getX(i) + this.begin, plek.getY(i), plek.getZ(i));
@@ -128,8 +121,8 @@ export class Bouwer {
       this.kleuren.push(tint[0], tint[1], tint[2]);
       if (this.metAlfa) this.kleuren.push(tint[3] ?? 1);
       this.uv.push(this.uitsnede[0], this.uitsnede[1]);
-      this.bewegingen.push(...this.beweeg);
-      this.aarden.push(...aard);
+      this.bewegingen.push(this.beweeg[0], this.beweeg[1], this.beweeg[2]);
+      this.aarden.push(this.beschut, tint[4] ?? 0, tint[5] ?? 0);
     }
     const index = vorm.getIndex();
     for (let i = 0; i < (index?.count ?? plek.count); i++) this.index.push(eerste + (index ? index.getX(i) : i));

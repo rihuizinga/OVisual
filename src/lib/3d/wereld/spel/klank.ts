@@ -8,8 +8,11 @@ import { verbindWereld, type Winkelklank } from '@/lib/3d/geluid/wereldgeluid';
 import { leesPersonage } from '@/lib/3d/personage/opslag';
 import { maakHalteomroep, type Omroeptrein } from '@/lib/3d/wereld/klank/omroep';
 import { maakMensenklank } from '@/lib/3d/wereld/klank/mensen';
+import { maakSpoorEnWater } from '@/lib/3d/wereld/klank/spoorEnWater';
+import { maakStraatklank } from '@/lib/3d/wereld/klank/straat';
 import { maakTreinklank } from '@/lib/3d/wereld/klank/treinen';
 import { maakWeerklank } from '@/lib/3d/wereld/klank/weer';
+import { maakWinkelsfeer } from '@/lib/3d/wereld/klank/winkels';
 import type { Stationsplaats } from '@/lib/3d/wereld/plaats/stationsplaats';
 import type { Houding, Plaats, Vloer } from '@/lib/3d/wereld/typen';
 
@@ -26,10 +29,16 @@ export const maakWereldgeluid = () => maakGeluid({ instellingen: maakInstellinge
 
 const isKort = (soort: Soortnaam): soort is Kortsoort => SOORTEN[soort].aard === 'kort';
 
-/** Roltrappen en liften klinken op hun eigen plek; een lift alleen als hij rijdt. */
+/** Zo snel draait een draaideur als hij op zijn hardst klinkt, in radialen per seconde. */
+const DRAAI_SNEL = 2.5;
+
+/** Roltrappen, draaideuren en liften klinken op hun eigen plek; een lift alleen als hij rijdt. */
 function zetMachines(geluid: Geluid, { geluidsbronnen, liften }: Stationsplaats['wereld']) {
   const weg = geluidsbronnen.filter(({ soort }) => soort === 'roltrap')
     .map((plek) => geluid.voegToe({ soort: 'roltrap', plek, sterkte: 1 }));
+  for (const { soort, x, y, z, tempo } of geluidsbronnen) {
+    if (soort === 'draaideur') weg.push(geluid.voegToe({ soort, plek: { x, y, z }, sterkte: () => (tempo?.() ?? 0) / DRAAI_SNEL }));
+  }
   const cabines = liften.map(({ x, z, hoogte }) => {
     const cabine = { plek: { x, y: hoogte(), z }, rijdt: 0 };
     weg.push(geluid.voegToe({ soort: 'liftmotor', plek: cabine.plek, sterkte: () => cabine.rijdt }));
@@ -93,24 +102,33 @@ const maakRuimtezoeker = (eigenGebouw: boolean, binnen: (plek: Plaats) => boolea
 /** Hoe hard je gaat, en of er in dit beeld een voet neerkwam. */
 type Loopt = Pick<Houding, 'snelheid'> & { landt?: boolean };
 
-/** Wat er pas klinkt als je er bent: een station dat klaarstaat, hoor je nog niet. Rijd je weg, dan zwijgen de roltrappen en liften. */
+/** Wat er pas klinkt als je er bent: een station dat klaarstaat, hoor je nog niet. Rijd je weg, dan zwijgen de machines en winkels. */
 function maakStationsklank(geluid: Geluid, wereld: Stationsplaats['wereld'], ik: () => Plaats, onderweg: () => boolean) {
   const begin: (() => void)[] = [];
   let machines: ReturnType<typeof zetMachines> | null = null;
+  let winkels: ReturnType<typeof maakWinkelsfeer> | null = null;
+  let sindsWinkels = 0;
   let momenten: ReturnType<typeof maakMomenten> | null = null;
   const stop = () => {
     machines?.opruimen();
-    machines = null;
+    winkels?.opruimen();
+    [machines, winkels] = [null, null];
   };
   return {
     bijBegin: (doe: () => void) => void begin.push(doe),
     ververs(sec: number) {
       if (!momenten) {
         [machines, momenten] = [zetMachines(geluid, wereld), maakMomenten(geluid, ik)];
+        winkels = maakWinkelsfeer(geluid, wereld.winkels);
         for (const doe of begin.splice(0)) doe();
       }
       if (onderweg()) stop();
       machines?.ververs(sec);
+      sindsWinkels += sec;
+      if (sindsWinkels >= ELKE_S) {
+        sindsWinkels = 0;
+        winkels?.ververs();
+      }
       momenten.ververs(sec);
     },
     opruimen() {
@@ -146,10 +164,8 @@ export function maakKlank(
     /** Laat reizigers horen vanaf het moment dat je op dit station bent. */
     volgReizigers: (...[wie, praat]: Parameters<typeof volgReizigers>) =>
       vast.bijBegin(() => volgReizigers(() => (onderweg() ? [] : wie()), praat)),
-    /** Een draaiorgel dat speelt zolang het orgel dat zegt; zie `geluid/orgel/orgelstand.ts`. */
-    voegOrgelToe: geluid.voegOrgelToe,
-    /** Iemand kwam zonder inchecken door een poortje; geef `{ soort: 'poortalarm', plek }`. */
-    poortalarm: geluid.poortalarm,
+    ...maakStraatklank(geluid),
+    ...maakSpoorEnWater(geluid, () => hier),
     halte: treinen.halte,
     zetVertrekken: omroep.zetVertrekken,
     trein: treinen.trein,

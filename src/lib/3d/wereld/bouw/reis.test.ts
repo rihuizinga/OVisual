@@ -31,7 +31,8 @@ function maakBouw(toneel: Doek['toneel'], naam: string, ingecheckt = false) {
 function opzet({ uitgang = true, metRit = true } = {}) {
   const toneel = { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera() } as unknown as Doek['toneel'];
   const speler = maakSpeler({ ...IK, hoek: 0.5 });
-  const doek = { toneel, speler, kijker: { gaMee: vi.fn() } };
+  const aarde = { toonGebouwen: vi.fn(), laatLos: vi.fn() };
+  const doek = { toneel, speler, aarde, kijker: { gaMee: vi.fn() } };
   const [oud, nieuw] = [maakBouw(toneel, 'Delft', true), maakBouw(toneel, 'Delft Campus')];
   toneel.scene.add(oud.anker);
   const grond = { neem: vi.fn() };
@@ -68,6 +69,9 @@ test('je rijdt van Delft naar Delft Campus: zelfde houding, nieuw station, en je
   reis.opties.bijMeerijden({} as Overdracht);
   expect(maakRit.mock.calls[0]![0].ondergronds).toEqual({ van: true, naar: false });
   expect(oud.anker.visible).toBe(false);
+  // De gebouwen achter je geven hun geheugen terug, en komen niet stiekem opnieuw binnen.
+  expect(doek.aarde.toonGebouwen).toHaveBeenLastCalledWith(false);
+  expect(doek.aarde.laatLos).toHaveBeenCalledOnce();
   expect(oud.halte.rit()).toBe(rit);
   // De treinen van het oude station rijden niet door: anders neemt je eigen trein je nog een keer mee.
   oud.halte.ververs(0.1, 0, IK, IK);

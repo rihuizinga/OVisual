@@ -3,7 +3,7 @@ import type { Plaats, Stand } from '../typen';
 import { begrens } from '../zoom';
 
 /** Zittend zijn je ogen zo hoog boven de vloer. */
-export const ZITHOOGTE_M = 1.18;
+export const OOGHOOGTE_ZITTEND_M = 1.18;
 /** Zover draai je van recht vooruit naar het raam: je ziet buiten, en ook nog waar je zit. */
 const NAAR_RAAM = 0.62;
 
@@ -27,5 +27,5 @@ export function kijkNaarRaam(stoel: Stand, gang: Plaats, raam?: Plaats): number 
 /** Een plek die je altijd ziet als je zit, waar je ook heen kijkt. Je stoel zelf zie je niet door je eigen ogen. */
 export function plekOmOpTeStaan(stoel: Stand, gang: Plaats, kijkhoek: number): Plaats {
   const hoek = kijkhoek - Math.sign(naarRaam(stoel, gang)) * NAAST;
-  return { x: stoel.x + Math.sin(hoek) * VOOR_M, y: stoel.y + ZITHOOGTE_M - OMLAAG_M, z: stoel.z - Math.cos(hoek) * VOOR_M };
+  return { x: stoel.x + Math.sin(hoek) * VOOR_M, y: stoel.y + OOGHOOGTE_ZITTEND_M - OMLAAG_M, z: stoel.z - Math.cos(hoek) * VOOR_M };
 }

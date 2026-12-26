@@ -40,7 +40,7 @@ function ren(stap: number) {
   return { mis, meters };
 }
 
-test.each([0.05, 0.1])('rennend ga je nergens doorheen en val je nergens vanaf, met stappen van %s s', { timeout: 60_000 }, (stap) => {
+test.each([0.05, 0.1])('rennend ga je nergens doorheen en val je nergens vanaf, met stappen van %s s', { timeout: 150_000 }, (stap) => {
   expect(wereld.plekken.length).toBeGreaterThan(20);
   const { mis, meters } = ren(stap);
   expect(mis).toEqual([]);

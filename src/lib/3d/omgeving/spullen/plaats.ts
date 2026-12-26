@@ -2,14 +2,15 @@ import type { Coordinaat } from '@/services/ov/types';
 import { maakProjectie } from '../../spoor/wereld';
 import type { Punt } from '../../spoor/spoorpad';
 import { isHard } from '../../materiaal/soorten';
-import { BRUG_HOGER, PEILHOOGTE, type Gronddeel, type Inleg } from '../straat/typen';
+import { hoogteVan, type Gronddeel, type Inleg } from '../straat/typen';
 import type { Zoeker } from '../straat/kaart/zoekGrond';
+import type { Brugfiets } from './brugfietsen';
 import { naasteRand } from './naasteRand';
 import type { Buitenspullen, Spulsoort } from './typen';
 
 /** Iets dat rechtop staat. De voorkant kijkt naar `hoek`: 0 is noord, met de klok mee, in radialen. */
 export interface Ding {
-  soort: Exclude<Spulsoort, 'kolk' | 'putdeksel'>;
+  soort: Exclude<Spulsoort, 'kolk' | 'putdeksel'> | 'pleinlantaarn' | Brugfiets;
   x: number;
   y: number;
   z: number;
@@ -64,9 +65,11 @@ export function zetNeer(
     const [x, z] = plek;
     const ruimte = MINSTENS[soort];
     if (ruimte && dingen.some((ding) => ding.soort === soort && Math.hypot(ding.x - x, ding.z - z) < ruimte)) continue;
-    const y = PEILHOOGTE[deel.peil] + (deel.brug ? BRUG_HOGER : 0);
+    const y = hoogteVan(deel);
+    // Op een bekend plein staan de klassieke lantaarns met drie armen.
+    const model = soort === 'lantaarn' && deel.kleur ? 'pleinlantaarn' : soort;
     const jong = isJong?.(plek) && { jong: true as const };
-    dingen.push({ soort, x, y, z, hoek: kijkrichting(soort, plek, deel, zoek), hard: isHard(deel.soort), ...jong });
+    dingen.push({ soort: model, x, y, z, hoek: kijkrichting(soort, plek, deel, zoek), hard: isHard(deel.soort), ...jong });
   }
   return dingen;
 }

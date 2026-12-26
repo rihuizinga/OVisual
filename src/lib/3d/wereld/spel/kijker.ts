@@ -7,7 +7,7 @@ import type { Hindernis, Plaats, Stand } from '@/lib/3d/wereld/typen';
 import { HELLING, maakMeekijker, type Gang } from '@/lib/3d/wereld/meekijken';
 import { maakVolgcamera, type Kijkrichting, type Omgeving } from '@/lib/3d/wereld/volgcamera';
 import { maakVastbeeld, type Vaststand } from './vastbeeld';
-import { kijkNaarRaam, ZITHOOGTE_M } from '../bouw/raamblik';
+import { kijkNaarRaam, OOGHOOGTE_ZITTEND_M } from '../bouw/raamblik';
 import { BEGIN_M, begrens, EIGEN_OGEN_M, zoomMet } from '@/lib/3d/wereld/zoom';
 
 type Hoogtes = [laag: number, hoog: number];
@@ -74,6 +74,7 @@ export function maakKijker(
   const omgeving: Omgeving = {
     dicht,
     laag,
+    precies: () => ruimte().precies?.() ?? false,
     hoogtes: ({ x, y, z }) => (ruimte().dicht(x, y, z) ? MUUR : opStraat ? STRAAT : LUCHT),
   };
   return {
@@ -108,7 +109,7 @@ export function maakKijker(
     ververs(sec: number, ik: Plaats, gang: Gang | null) {
       opStraat = ik.y > -0.5;
       mee.ververs(sec, gang);
-      if (bijRaam) volg.ververs(sec, ik, 0, kijk, omgeving, ZITHOOGTE_M);
+      if (bijRaam) volg.ververs(sec, ik, 0, kijk, omgeving, OOGHOOGTE_ZITTEND_M);
       else volg.ververs(sec, ik, zoom, kijk, omgeving);
       // Wie zelf door zijn eigen ogen wil kijken, mag dat ook in de lift.
       liftbeeld.ververs(sec, ik, kijk.hoek, zoom < EIGEN_OGEN_M ? null : inLift(ik));

@@ -68,6 +68,8 @@ export function maakReis({ bron, bijBericht }: Pick<Luisteraars, 'bron' | 'bijBe
     });
     acties.vergeet();
     anker.visible = false;
+    doek.aarde.toonGebouwen(false);
+    doek.aarde.laatLos();
     doek.toneel.scene.add(rit.groep);
     halte.stapOver(rit);
     stil = klank.trein({ ...rit.bron, trein: rit.trein, ikBinnen: true });

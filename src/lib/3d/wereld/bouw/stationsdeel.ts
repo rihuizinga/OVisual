@@ -142,7 +142,11 @@ export function maakStationsdeel(
     station, anker, omgeving, omstanders, ligging, hemel, klank, piano, poortgang, reizigers, ...inrichting,
     volgKasten: maakKasten(kijker, () => [...wereld.hindernissen, ...inrichting.winkels.hindernissen()]),
     houdDeur: maakDeurhouder(wereld.openDeur, station.binnen),
-    hier: hier({ dicht: (x, y, z) => (!halte.rit() && ruimte.dicht(x, y, z)) || halte.dicht(x, y, z) }),
+    // Ook onderweg ben je binnen: dan houdt de camera zich precies aan de wanden van de trein.
+    hier: hier({
+      dicht: (x, y, z) => (!halte.rit() && ruimte.dicht(x, y, z)) || halte.dicht(x, y, z),
+      precies: () => halte.binnen(),
+    }),
   };
 }
 

@@ -23,6 +23,8 @@ function maakGebouwknoppen(hoe: Weergave, laag: () => Laag, straten: ReturnType<
     toonGebouwen(aan: boolean) {
       laag().gebouwen.tegels.group.visible = laag().grond.groep.visible = aan;
     },
+    /** Je bent hier weg: geef het geheugen van de gebouwen terug. Zet ze pas weer aan als er een ander station ligt. */
+    laatLos: () => laag().gebouwen.laatLos(),
     zetGrofheid(punten: number) {
       laag().gebouwen.tegels.errorTarget = hoe.grof = punten;
     },
@@ -36,8 +38,8 @@ function maakGebouwknoppen(hoe: Weergave, laag: () => Laag, straten: ReturnType<
 const verschuiving = (oud: Coordinaat, nieuw: Coordinaat): Punt => maakProjectie(nieuw)([oud.lat, oud.lng]);
 
 /** Een laag die buiten beeld vast laadt. Roep elk beeld `ververs` aan; `neem` zet hem in één keer neer. */
-function bereidLaag(laag: Laag, toneel: Toneel, zetNeer: (laag: Laag) => void) {
-  const vooruit = maakVooruitkijker(laag, toneel);
+function bereidLaag(laag: Laag, zetNeer: (laag: Laag) => void) {
+  const vooruit = maakVooruitkijker(laag);
   let gebruikt = false;
   return {
     klaar: laag.grond.klaar,
@@ -107,7 +109,7 @@ function maakLagen(
       bijVerschuiving(...verschuiving(wissel(nieuw).midden, nieuw.grond.midden));
     },
     /** Laadt een ander station alvast, zonder dat je het ziet. */
-    bereid: (plek: Stationsplek) => bereidLaag(laad(plek), toneel, (laag) => {
+    bereid: (plek: Stationsplek) => bereidLaag(laad(plek), (laag) => {
       laatOnderweg();
       wissel(laag);
     }),

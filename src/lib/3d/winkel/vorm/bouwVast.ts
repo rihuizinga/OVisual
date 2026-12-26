@@ -10,8 +10,8 @@ import { bouwRuimte, hangAffiches, legVloer } from './ruimte';
 import { maakRuiten } from './ruiten';
 import { bouwBak, bouwFruit, bouwMandjes, bouwRek, bouwSchap } from './schap';
 import { Vel } from './vel';
-import { kiesVloer } from './vloerverf';
-import { maakVloerschaduw } from './vloerschaduw';
+import { kiesVloer } from './grond/vloerverf';
+import { maakVloerschaduw } from './grond/vloerschaduw';
 import { bouwBar, bouwServies, bouwTafel } from './zithoek';
 import { maakGloed, maakVerf, type Winkellicht } from './verf';
 

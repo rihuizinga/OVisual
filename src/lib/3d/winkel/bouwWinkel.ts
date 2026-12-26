@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import type { Bon } from '@/lib/winkel/kassa';
-import { Winkelstaat, type Klank } from '@/lib/winkel/winkelstaat';
+import { Winkelstaat, type Dienst, type Klank } from '@/lib/winkel/winkelstaat';
 import type { Plaats } from '../wereld/typen';
 import { maakBedienbaar } from './bediening/bedienbaar';
+import { maakBeurt } from './bediening/beurt';
 import { maakBezoek, maakIngang } from './bediening/bezoek';
 import { maakBereidbeeld } from './beweging/bereidbeeld';
 import { maakDeurbeeld } from './beweging/deuren';
@@ -29,12 +30,15 @@ export interface Winkelopties extends Winkelmaat {
   /** De echte naam, zoals die ook op de pui staat. */
   naam: string;
   toeval: () => number;
+  /** De kleur van de luifel; binnen komt die terug op borden, schermen en banden. */
   tint?: string;
   /** Betaald en nu van diegene. Zonder bon gaat het om iets dat al betaald was en nu klaarstond. */
   bijGekocht?: (wie: string, producten: readonly string[], bon: Bon | null) => void;
   /** Hoeveel er nog in de tas van de speler past; geef `tas.ruimte`. */
   tasruimte: () => number;
   bijKlank?: (klank: Klank, bron: string) => void;
+  /** Personeel zegt nu iets tegen deze persoon; kies de zin met `kiesDienstzin`. */
+  bijDienst?: (actie: Dienst, wie: string) => void;
   /** Eén zin voor de speler, in gewone taal. */
   bijMelding?: (tekst: string) => void;
 }
@@ -52,7 +56,7 @@ export interface Winkellamp extends Plaats {
 
 /** De plattegrond en de boekhouding: alles wat een winkel weet, zonder beeld. */
 function maakZaak(opties: Winkelopties) {
-  const { bijGekocht, bijKlank, tasruimte } = opties;
+  const { bijGekocht, bijKlank, bijDienst, tasruimte } = opties;
   const indeling = maakIndeling(opties, opties.toeval, { ingang: () => ingang.open(), uitgang: () => staat.poortOpen() });
   const staat: Winkelstaat = new Winkelstaat({
     vakken: indeling.vakken.map(({ id, product, ruimte, deur, luik }) => {
@@ -66,7 +70,9 @@ function maakZaak(opties: Winkelopties) {
     bijGekocht: (wie, bon, mee) => bijGekocht?.(wie, mee, bon),
     bijOpgehaald: (wie, product) => bijGekocht?.(wie, [product], null),
     tasruimte: (wie) => (wie === IK ? tasruimte() : Infinity),
+    bediend: !indeling.zelfscan,
     ...(bijKlank && { bijKlank }),
+    ...(bijDienst && { bijDienst }),
   });
   const ingang = maakIngang(indeling.sluis, () => staat.dingen(IK).length > 0);
   return { indeling, staat, ingang };
@@ -144,10 +150,11 @@ export function bouwWinkel(opties: Winkelopties) {
   const { plekken, vloeren, hindernissen, zitplekken, zelfscan, kaart, vakken } = indeling;
   const beeld = tekenZaak(zaak, opties.naam, opties.tint ?? TINTEN[opties.soort]);
   const bezoek = maakBezoek(indeling, staat, IK, opties);
+  const beurt = zelfscan ? null : maakBeurt(plekken, staat, IK);
   let beweegt = true;
   return {
     groep: beeld.groep, staat, indeling, vloeren, hindernissen, zitplekken, plekken,
-    bedienbaar: maakBedienbaar(indeling, staat, IK),
+    bedienbaar: maakBedienbaar(indeling, staat, IK, beurt?.aanDeBeurt),
     /** Voor klanten en personeel: geef dit aan `volgendeWinkelstap` en `volgendePersoneelsstap`. */
     ruimte: { staat, plekken, zelfscan, kaart, vakken: vakken.filter(({ achterBalie }) => !achterBalie) },
     lampen: maakLampplekken(indeling),
@@ -157,6 +164,7 @@ export function bouwWinkel(opties: Winkelopties) {
     ververs(sec: number, ik: Plaats, mensen: readonly Plaats[] = []) {
       ingang.zet(ik, mensen);
       bezoek.volg(ik);
+      beurt?.volg(ik, sec);
       const loopt = staat.tik(sec);
       beweegt = beeld.ververs(sec, ik, mensen, verVan(indeling, ik) > VER_M) || loopt;
     },

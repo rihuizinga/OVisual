@@ -65,7 +65,11 @@ export function plaatsWinkel(winkel: Winkel, plek: Stand, naam: string, regels?:
   }));
   const suikeren = regels?.suikeren;
   const kastjes = suikeren ? winkel.indeling.meubels.filter(({ soort }) => soort === 'servies') : [];
-  const bakdingen = regels ? bakken.map(({ bak, sta }) => bakDing(bak, sta, regels.afval, IK, regels.naWeggooien)) : [];
+  const naWeggooien = () => {
+    regels?.naWeggooien?.();
+    winkel.staat.dienst('afvalWeg', IK);
+  };
+  const bakdingen = regels ? bakken.map(({ bak, sta }) => bakDing(bak, sta, regels.afval, IK, naWeggooien)) : [];
   const servies = kastjes.map((meubel): Bedienbaar => {
     const [x, z] = inWinkel(meubel, -0.25, meubel.diep / 2);
     const sta = op.stand(staVoor(meubel, 0, meubel.diep + 0.45));

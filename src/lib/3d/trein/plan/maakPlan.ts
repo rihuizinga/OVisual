@@ -4,6 +4,7 @@ import { bouwDubbeldek, dekramen } from './dubbeldek';
 import type { Zijkant } from './lees';
 import { bijzonderhedenVan, type Treinsoort } from './soorten';
 import type { Klasse, Omtrek, Treinplan } from './typen';
+import { bijToilet, legGang, legToiletvloer, maakToilet } from './toilet';
 import { GANG, vulVak } from './vakken';
 
 /** Dikte van de wand tussen buitenkant en bekleding. */
@@ -63,6 +64,8 @@ function balg(uit: Treinplan, grens: number) {
 /** Windscherm, paal, prullenbak en scherm op de grens tussen balkon en zitplaatsen. */
 function windscherm(uit: Treinplan, langs: number, naarBalkon: 1 | -1, plafond: number) {
   const { instap } = uit;
+  // Naast een ruim toilet loopt de gang langs de wand; daar zou een windscherm in de weg staan.
+  if (bijToilet(uit, -1, langs, langs, instap)) return;
   uit.dwarswanden.push({ langs, onder: instap, boven: instap + 2, links: -1.4, rechts: 1.4, gat: { half: 0.44, boven: 9 }, glas: true });
   for (const kant of [-1, 1]) uit.palen.push({ langs, opzij: kant * 0.44, hoogte: instap, hoog: plafond - instap });
   uit.prullenbakken.push({ langs: langs + naarBalkon * 0.08, opzij: 1.1, hoogte: instap + 0.45, maat: [0.12, 0.26, 0.42] });
@@ -75,13 +78,14 @@ function gelijkvloers(opzet: Opzet, uit: Treinplan, omtrek: Omtrek, [van, tot]: 
   const { soort, beeld } = opzet;
   const { instap } = uit;
   uit.dekken.push({ van, tot, links: -1.4, rechts: 1.4, vloer: instap, plafond, soort: 'zit' });
-  uit.vloeren.push({ soort: 'gang', van: van - 0.2, tot: tot + 0.2, links: -GANG, rechts: GANG, begin: instap, eind: instap });
-  const wc = bijzonderhedenVan(beeld).toilet
+  const { toilet, ruim = false } = bijzonderhedenVan(beeld);
+  const plek = toilet
     .map(([a, b]) => ({ van: Math.max(van, a / PIXELS_PER_METER), tot: Math.min(tot, b / PIXELS_PER_METER) }))
-    .find((plek) => plek.tot - plek.van > 0.8);
-  if (wc) uit.toiletten.push({ ...wc, kant: 1, vloer: instap, boven: plafond });
-  const ramen = uit.ramen.filter((raam) =>
-    raam.van > van - 0.05 && raam.tot < tot + 0.05 && !(wc && raam.van < wc.tot && raam.tot > wc.van));
+    .find((vak) => vak.tot - vak.van > 0.8);
+  const wc = plek ? maakToilet(plek, instap, plafond, ruim) : null;
+  legGang(uit, van, tot, wc);
+  if (wc) legToiletvloer(uit, uit.toiletten.push(wc) - 1);
+  const ramen = uit.ramen.filter((raam) => raam.van > van - 0.05 && raam.tot < tot + 0.05);
   const klasse = klasseVan(beeld);
   vulVak(uit, omtrek, { van: van + 0.06, tot: tot - 0.06, vloer: instap, plafond, ramen, bagage: true, klasse, rek: REK }, soort);
 }

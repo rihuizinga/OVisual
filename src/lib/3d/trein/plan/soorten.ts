@@ -32,24 +32,29 @@ export function soortVan(beeld: string): Treinsoort {
 export interface Bijzonderheden {
   /** Eerste klas in pixels van de tekening, waar NS een 1 en een streep tekent. Bij een dubbeldekker met het dek erbij. */
   eerste: [van: number, tot: number, dek?: 'onder' | 'boven'][];
-  /** Vakken zonder raam, of met een klein raampje, waar in dit type het toilet zit. De SLT heeft er in de tekening geen. */
+  /**
+   * Vakken zonder raam, of met een klein raampje, waar in dit type het toilet zit. De SLT kreeg zijn toilet pas later en de
+   * tekening is ouder; daar is de plek geschat.
+   */
   toilet: [van: number, tot: number][];
+  /** Rolstoeltoegankelijk toilet. */
+  ruim?: boolean;
 }
 
 /**
  * Per tekening gemeten. Stiltezones laten we weg: de icoontjes in de tekeningen zijn te klein om er zeker van te zijn.
  */
 const BIJZONDER: Record<string, Bijzonderheden> = {
-  sng_3: { eerste: [[80, 190]], toilet: [[574, 640]] },
-  sng_4: { eerste: [[80, 190], [1390, 1500]], toilet: [[574, 640]] },
-  slt_4: { eerste: [[88, 198], [1248, 1358]], toilet: [] },
-  slt_6: { eerste: [[88, 198], [1896, 2006]], toilet: [] },
-  nsr_flirt_3: { eerste: [[124, 200], [1118, 1193]], toilet: [[604, 642]] },
-  nsr_flirt_4: { eerste: [[124, 200], [1482, 1558]], toilet: [[604, 642]] },
-  icm_3: { eerste: [[790, 1044]], toilet: [[1077, 1097]] },
-  icm_4: { eerste: [[1173, 1600]], toilet: [[1077, 1097], [1632, 1652]] },
-  icng_5: { eerste: [[988, 1484]], toilet: [[606, 672], [1522, 1576]] },
-  icng_8: { eerste: [[1006, 1324], [2118, 2437]], toilet: [[606, 672]] },
+  sng_3: { eerste: [[80, 190]], toilet: [[574, 640]], ruim: true },
+  sng_4: { eerste: [[80, 190], [1390, 1500]], toilet: [[574, 640]], ruim: true },
+  slt_4: { eerste: [[88, 198], [1248, 1358]], toilet: [[522, 570]], ruim: true },
+  slt_6: { eerste: [[88, 198], [1896, 2006]], toilet: [[522, 570]], ruim: true },
+  nsr_flirt_3: { eerste: [[124, 200], [1118, 1193]], toilet: [[604, 642]], ruim: true },
+  nsr_flirt_4: { eerste: [[124, 200], [1482, 1558]], toilet: [[604, 642]], ruim: true },
+  icm_3: { eerste: [[790, 1044]], toilet: [[1070, 1104]] },
+  icm_4: { eerste: [[1173, 1600]], toilet: [[1070, 1104], [1626, 1658]] },
+  icng_5: { eerste: [[988, 1484]], toilet: [[606, 672], [1522, 1576]], ruim: true },
+  icng_8: { eerste: [[1006, 1324], [2118, 2437]], toilet: [[606, 672]], ruim: true },
   virm_4: { eerste: [[822, 1004, 'onder'], [1262, 1444]], toilet: [[1148, 1186], [1642, 1678]] },
   virm_6: { eerste: [[816, 998], [1940, 2122], [2380, 2562]], toilet: [[1078, 1112], [1696, 1736]] },
   ddz_4: {

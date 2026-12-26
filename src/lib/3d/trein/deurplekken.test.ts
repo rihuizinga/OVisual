@@ -63,8 +63,9 @@ describe.each(PROEFTREINEN.flatMap((beeld) => [[beeld, 1], [beeld, -1]] as [stri
     dienst.zet(1);
     dienst.sluit('gewoon');
     for (let i = 0; i < 25; i++) dienst.stap(0.1);
+    const treindeuren = loopdeel.vloeren.filter(({ id }) => id.startsWith('t-deur-'));
     const staten = deurstaten(stelsel, { deuren: plan.deuren, eigen, kant, naam: 't' }, dienst);
-    expect(staten.map(({ id }) => id)).toEqual(loopdeel.vloeren.filter(({ soort }) => soort === 'deur').map(({ id }) => id));
+    expect(staten.map(({ id }) => id)).toEqual(treindeuren.map(({ id }) => id));
     staten.forEach(({ plaats, groep, beweging, stand }, i) => {
       expect(deurIn(plaats)).toBe(i);
       expect([groep, beweging]).toEqual(i === eigen ? ['eigen', 'stil'] : ['gewoon', 'sluit']);

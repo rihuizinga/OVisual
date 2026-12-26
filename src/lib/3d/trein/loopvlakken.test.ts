@@ -32,7 +32,7 @@ test('heen en terug rekenen tussen trein en wereld klopt in een bocht', () => {
 test('een deurvloer loopt van het balkon tot een halve meter op het perron', () => {
   let open = false;
   const { bocht, deel } = opBocht(() => open);
-  const deuren = deel.vloeren.filter(({ soort }) => soort === 'deur');
+  const deuren = deel.vloeren.filter(({ id }) => id.startsWith('t-deur-'));
   expect(deuren).toHaveLength(plan.deuren.length);
   deuren.forEach((vloer, i) => {
     const midden = (plan.deuren[i]!.van + plan.deuren[i]!.tot) / 2;
@@ -50,7 +50,7 @@ test('een deurvloer loopt van het balkon tot een halve meter op het perron', () 
 test('stoelen kijken mee met de bocht, en in de trein zelf blijft alles recht', () => {
   const { deel } = opBocht(() => true);
   const recht = maakLoopdeel(TREINSTELSEL, indeling, { kant: null, naam: 't', open: () => true });
-  expect(recht.vloeren.some(({ soort }) => soort === 'deur')).toBe(false);
+  expect(recht.vloeren.some(({ id }) => id.startsWith('t-deur-'))).toBe(false);
   recht.zitplekken.forEach((stoel, i) => {
     const gebogen = deel.zitplekken[i]!;
     const draai = Math.atan2(Math.sin(gebogen.hoek - stoel.hoek), Math.cos(gebogen.hoek - stoel.hoek));

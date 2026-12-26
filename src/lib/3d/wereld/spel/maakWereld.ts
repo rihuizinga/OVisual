@@ -117,7 +117,7 @@ function maakStap(bouw: Wereldbouw, invoer: Invoer, { acties, gebruik, draai }: 
   return (sec: number) => {
     station.straat.ververs(speler);
     if (invoer.draaien) draai(invoer.draaien * sec, 0);
-    halte.ververs(sec, Date.now(), ligging.inStation(speler.stand()), toneel.camera.position);
+    halte.ververs(sec, Date.now(), ligging.inStation(speler.stand()), toneel.camera.position, reizigers.bijTreinen());
     omstanders.ververs(speler.stand());
     const vloog = speler.bezig() === 'vliegen';
     const { draai: bocht, stuur } = roer(sec, invoer.stuur);

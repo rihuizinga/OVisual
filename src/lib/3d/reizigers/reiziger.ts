@@ -14,7 +14,7 @@ export function maakReiziger(nr: number): Reiziger {
     nr, aanwezig: false, wie: -1, reisdoel: 'is er even', haast: false, aandacht: null,
     uiterlijk: STANDAARD, loper: beginRoute(plek, [plek]), tempo: 1.3,
     staatOpRoltrap: true, metLift: false, stap: null, fase: 'is er', nog: 0, zit: 0, gebaar: 'staan', gebaarNog: 0, blikNog: 0,
-    plan: [], spoor: '', mislukt: 0, omweg: false, thuis: plek,
+    plan: [], spoor: '', rit: null, mislukt: 0, omweg: false, thuis: plek,
     gezelschap: null, kruimels: [], vorige: plek, haaltIn: false, kwijt: 0, achterstand: 0, stapSec: 0,
     houding: { ...plek, hoek: 0, gebaar: 'staan', snelheid: 0 },
   };

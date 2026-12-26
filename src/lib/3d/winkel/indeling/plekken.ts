@@ -10,6 +10,8 @@ const RUIM_M = 0.34;
 const VRIJ_M = 0.38;
 const [IN_DE_RIJ_M, VAN_SCHAP_M] = [0.68, 0.5];
 const MEEST_IN_DE_RIJ = 6;
+/** Is de rij korter, dan mag hij ook langs een schap staan. */
+const KORT = 3;
 /** De rij houdt de deur vrij voor wie erin of eruit wil. */
 const VAN_DEUR_M = 1.6;
 
@@ -127,8 +129,10 @@ export function zoekPlekken(opzet: Opzet): Winkelplekken & { zelfscan: boolean }
   const [dx, dz] = [-Math.sin(eerste.hoek), Math.cos(eerste.hoek)];
   const begin: Punt = [eerste.x + dx * 1.05, eerste.z + dz * 1.05];
   // In een piepklein winkeltje sta je onvermijdelijk voor een schap te wachten.
-  const ruim = rustig.filter(([, z]) => sluis || z <= -VAN_DEUR_M);
-  const rij = maakRij([ruim, rustig].find((lijst) => lijst.length > 0) ?? vrij, begin, punt(eerste));
+  const vanDeur = (lijst: readonly Punt[]) => lijst.filter(([, z]) => sluis || z <= -VAN_DEUR_M);
+  const rijen = [vanDeur(rustig), rustig, vanDeur(vrij), vrij].map((lijst) => maakRij(lijst, begin, punt(eerste)));
+  const langst = Math.max(...rijen.map(({ length }) => length));
+  const rij = rijen.find(({ length }) => length >= Math.min(KORT, langst))!;
   const naastRij = (lijst: readonly Punt[]) => lijst.filter((p) => rij.every((een) => ver(een, p) >= 0.6));
   const buitenRij = naastRij(rustig).length > 0 ? naastRij(rustig) : naastRij(vrij);
   const kies = (bij: Punt, aantal: number) => {

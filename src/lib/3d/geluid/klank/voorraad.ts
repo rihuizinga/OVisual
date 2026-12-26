@@ -3,7 +3,7 @@ import { bronsklok, carillonklok } from './buiten';
 import type { Ondergrond } from '../typen';
 import type { Golf } from './dsp';
 import { luchtstoot } from './ding';
-import { babbel, geroezemoes, koffertik, rolkoffer, voetstap } from './mensen';
+import { babbel, geroezemoes, koffertik, rolkoffer, schrik, voetstap } from './mensen';
 import { liftmotor, roltrap, stationsgong, treingong, ventilatie } from './station';
 import { gerommel, lasklap, railzang, rempiep, rollen, stationair } from './trein';
 import { druppels, regenruis, vogel, wind } from './weer';
@@ -44,6 +44,7 @@ const RECEPTEN = {
   zand1: stap('zand', 1), zand2: stap('zand', 2), zand3: stap('zand', 3),
   tapijt1: stap('tapijt', 1), tapijt2: stap('tapijt', 2), tapijt3: stap('tapijt', 3),
   babbel0: lettergreep(0), babbel1: lettergreep(1), babbel2: lettergreep(2), babbel3: lettergreep(3), babbel4: lettergreep(4),
+  schrik0: kort(LAAG, (rate) => schrik(rate, 0)), schrik1: kort(LAAG, (rate) => schrik(rate, 1)),
   vogel0: fluit(0), vogel1: fluit(1), vogel2: fluit(2), vogel3: fluit(3),
 } satisfies Record<string, Recept>;
 

@@ -11,7 +11,7 @@ const mens = (nr: number, y = 0, extra: object = {}) => ({
 }) as unknown as Mens;
 
 function opzet() {
-  const geluid = { voetstap: vi.fn(), volgMensen: vi.fn<(wie: () => Iterable<Klankmens>) => () => void>(() => () => {}) };
+  const geluid = { voetstap: vi.fn(), volgMensen: vi.fn<(wie: () => Iterable<Klankmens>) => () => void>(() => () => {}), zeg: vi.fn() };
   const klank = maakMensenklank(geluid, { vloerBij: () => ({ soort: 'hal' }) as Vloer }, () => ({ x: 0, y: 0, z: 0 }));
   return { geluid, klank };
 }

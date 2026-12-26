@@ -102,6 +102,8 @@ export function maakKlank(
     /** Wat er in een winkel gebeurt, op de plek zelf. */
     winkel: (klank: Winkelklank, plek: Plaats) => loop.winkel(() => plek)(klank, ''),
     ...maakMensenklank(geluid, navigatie, () => hier),
+    /** Een draaiorgel dat speelt zolang het orgel dat zegt; zie `geluid/orgel/orgelstand.ts`. */
+    voegOrgelToe: geluid.voegOrgelToe,
     /** Iemand kwam zonder inchecken door een poortje; geef `{ soort: 'poortalarm', plek }`. */
     poortalarm: geluid.poortalarm,
     halte: treinen.halte,

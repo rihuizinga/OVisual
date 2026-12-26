@@ -133,7 +133,7 @@ export function maakGeluid({
 
   return {
     ...wereldknoppen(wereld),
-    ...spreekknoppen(wereld, { motor: kaart.motor, stemmen, zone, babbel: (tekst, { id }, plek) => babbel(tekst, id, plek) }),
+    ...spreekknoppen(wereld, { motor: kaart.motor, stemmen, zone, babbel: (zin, { id, kleur = id }, plek) => babbel(zin, kleur, plek) }),
     ...omroepknoppen(lezers, (bericht) => {
       if (bereik(bericht.plek) <= 0.02) return;
       void stem.laad();

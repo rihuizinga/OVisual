@@ -56,7 +56,6 @@ export function WereldScherm({ station, onTerug, onVliegen, personage }: Props) 
         plus en min om te zoomen. Shift is harder vliegen.</p>
       <p>{weer ? `Het is nu ${weer.temperatuur}° en ${weer.omschrijving}; dat zie je ook buiten.` : 'Het weer is nu niet bekend.'}</p>
       <p>Sporen, perrons en gebouwen komen van echte kaarten. De inrichting is nagemaakt.</p>
-      <p>De muziek van het draaiorgel in Delft is berekend. Het is geen opname van het echte orgel.</p>
       <p>Inchecken en uitchecken is hier een spel: er wordt niets afgeschreven.</p>
     </Uitleg>
   );

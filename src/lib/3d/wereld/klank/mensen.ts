@@ -3,6 +3,7 @@ import type { Klankmens } from '@/lib/3d/geluid/typen';
 import type { Reiziger } from '@/lib/3d/reizigers/typen';
 import type { Stationsplaats } from '@/lib/3d/wereld/plaats/stationsplaats';
 import type { Houding, Plaats } from '@/lib/3d/wereld/typen';
+import { laatPraten, type Prater } from './stemmen';
 
 /** Verder weg hoor je iemand anders niet meer lopen, en mensen op een andere verdieping ook niet. */
 const [STAP_HOORBAAR_M, VERDIEPING_M] = [12, 4];
@@ -19,7 +20,7 @@ const alsKlankmens = ({ nr, houding, gezelschap, uiterlijk }: Klankreiziger): Kl
 
 /** Laat de mensen om je heen horen: hun voeten, koffers en stemmen door elkaar. */
 export function maakMensenklank(
-  geluid: Pick<Geluid, 'voetstap' | 'volgMensen'>, navigatie: Pick<Stationsplaats['navigatie'], 'vloerBij'>, ik: () => Plaats,
+  geluid: Pick<Geluid, 'voetstap' | 'volgMensen' | 'zeg'>, navigatie: Pick<Stationsplaats['navigatie'], 'vloerBij'>, ik: () => Plaats,
 ) {
   const opMijnVerdieping = ({ houding }: { houding: Houding }) => Math.abs(houding.y - ik().y) < VERDIEPING_M;
   return {
@@ -32,6 +33,10 @@ export function maakMensenklank(
         if (vloer) geluid.voetstap({ plek: houding, snelheid: houding.snelheid, vloer: vloer.soort, laag: vloer.laag });
       }
     },
-    volgReizigers: (wie: () => readonly Klankreiziger[]) => geluid.volgMensen(() => wie().filter(opMijnVerdieping).map(alsKlankmens)),
+    /** Laat reizigers horen, en ook wat ze zeggen. */
+    volgReizigers(wie: () => readonly Klankreiziger[], praat?: Prater) {
+      geluid.volgMensen(() => wie().filter(opMijnVerdieping).map(alsKlankmens));
+      if (praat) laatPraten(geluid, praat);
+    },
   };
 }

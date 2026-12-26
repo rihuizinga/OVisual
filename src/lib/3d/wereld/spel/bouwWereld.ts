@@ -146,7 +146,7 @@ function zetNeer(
     station: wereld, navigatie, poorten, treinen: halte.treinen, ik: begin, camera: toneel.camera, rustig: !magBewegen(),
     plaats: { code: gegevens.code, naam: gegevens.naam }, teksten,
   }));
-  klank.volgReizigers(reizigers.mensen);
+  klank.volgReizigers(reizigers.mensen, reizigers.praat);
   const inrichting = zetInrichting(station, { speler, klank, afval, halte, piano, reizigers, bijMelding: bijBericht });
   anker.add(bewaar(inrichting.winkels).groep, reizigers.groep);
   const volgKasten = maakKasten(kijker, () => [...wereld.hindernissen, ...inrichting.winkels.hindernissen()]);

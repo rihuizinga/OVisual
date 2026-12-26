@@ -17,10 +17,24 @@ export const STEMMEN = {
 
 export type Stemnaam = keyof typeof STEMMEN;
 
+/** Hoe iemand praat; per personage steeds dezelfde. */
+export interface Stemkleur {
+  /** Rond 1; hoger is een hogere stem. */
+  hoogte: number;
+  /** Lettergrepen per seconde. */
+  tempo: number;
+  /** Hoe sterk de toon beweegt, van 0 tot 1. */
+  zang: number;
+  /** Je botst tegen iemand: dan komt er eerst een korte "oef" of "hé" uit. */
+  schrikt?: boolean;
+}
+
 export interface Spreker {
   id: string | number;
   /** Alleen voor wie je verstaanbaar wilt laten praten. */
   stem?: Stemnaam;
+  /** Hoe iemand mompelt zonder opname; anders volgt dat uit `id`. */
+  kleur?: Stemkleur;
   /** Roept door de hal: dan versta je het van veel verder. */
   roept?: boolean;
 }

@@ -2,6 +2,7 @@ import type { Looplaag, Plaats, Vloersoort } from '../wereld/typen';
 import type { Doorlopendsoort, Kortsoort } from './soorten/alle';
 
 export type { Kortsoort };
+export type { Stemkleur } from './stem/bezetting';
 export type Ruimte = 'buiten' | 'hal' | 'ondergronds' | 'trein';
 /** Waar een voet op neerkomt: de vloer zelf, of wat erop ligt. */
 export type Ondergrond = Looplaag | 'sneeuw';
@@ -119,14 +120,4 @@ export interface Loopklank {
 export interface Voetstap extends Pick<Loopklank, 'snelheid' | 'laag' | 'schoen'> {
   vloer: Vloersoort;
   plek: Plaats;
-}
-
-/** Hoe iemand praat; per personage steeds dezelfde. */
-export interface Stemkleur {
-  /** Rond 1; hoger is een hogere stem. */
-  hoogte: number;
-  /** Lettergrepen per seconde. */
-  tempo: number;
-  /** Hoe sterk de toon beweegt, van 0 tot 1. */
-  zang: number;
 }

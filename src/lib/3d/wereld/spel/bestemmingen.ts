@@ -22,9 +22,15 @@ export interface Bestemmingsgroep {
 const VOORZIENINGEN: Partial<Record<Pleksoort, string>> = {
   toilet: 'Toilet',
   kluis: 'Kluisjes',
+  stalling: 'Fietsenstalling',
   kaartautomaat: 'Kaartautomaat',
   vertrekbord: 'Vertrekbord',
 };
+
+/** Boven aan de helling ben je nog niet in de stalling. */
+const isEindpunt = ({ soort, eind }: Stationsplek) => !(soort === 'stalling' && eind === 'boven');
+
+const voorziening = ({ soort }: Stationsplek) => [VOORZIENINGEN[soort]].filter((naam) => naam !== undefined);
 
 const HEEL_BORD_M = 8.5;
 
@@ -51,7 +57,7 @@ export function maakBestemmingen({ plekken }: Pick<Stationswereld, 'plekken'>): 
     { kop: 'Sporen', bestemmingen: verzamel(wacht, ({ sporen }) => sporen.map((spoor) => `Spoor ${spoor}`)).sort(opNummer) },
     { kop: 'Naar buiten', bestemmingen: verzamel(plekken, ({ soort }) => (soort === 'ingang' ? ['Uitgang'] : [])) },
     { kop: 'Winkels', bestemmingen: verzamel(plekken, ({ soort, naam }) => (soort === 'winkel' && naam ? [naam] : [])).sort(opNummer) },
-    { kop: 'Voorzieningen', bestemmingen: verzamel(plekken, ({ soort }) => [VOORZIENINGEN[soort]].filter((naam) => naam !== undefined)) },
+    { kop: 'Voorzieningen', bestemmingen: verzamel(plekken.filter(isEindpunt), voorziening) },
   ].filter(({ bestemmingen }) => bestemmingen.length > 0);
 }
 

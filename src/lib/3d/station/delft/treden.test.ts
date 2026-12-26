@@ -4,7 +4,7 @@ import type { Plattegrond } from '@/services/ov/types';
 import type { maakMaterialen } from '../../spoor/materialen';
 import { bouwStationswereld } from '../bouwStationswereld';
 import type { UitgewerktStation } from '../typen';
-import type { Stationsvloer } from '../verticaal/trede';
+import type { Vloer } from '../../wereld/typen';
 import kaart from './testkaart.json';
 
 const spoorstof = new Proxy({}, { get: () => new THREE.MeshStandardMaterial() }) as ReturnType<typeof maakMaterialen>;
@@ -20,7 +20,7 @@ afterAll(() => {
 });
 
 /** Van de bovenrand naar de onderrand, over het midden van de trap. */
-function* langs(vloer: Stationsvloer, stap: number) {
+function* langs(vloer: Vloer, stap: number) {
   const rand = (eind: string) => station.plekken.find(({ id }) => id === `${vloer.id}-${eind}`)!;
   const [boven, onder] = [rand('boven'), rand('onder')];
   const ver = Math.hypot(onder.x - boven.x, onder.z - boven.z);
@@ -30,7 +30,7 @@ function* langs(vloer: Stationsvloer, stap: number) {
   }
 }
 
-const met = (soort: string) => (station.vloeren as Stationsvloer[]).filter((vloer) => vloer.soort === soort);
+const met = (soort: string) => station.vloeren.filter((vloer) => vloer.soort === soort);
 
 test('elke trap en roltrap zegt waar de treden liggen, van boven naar beneden zonder sprongen', () => {
   const alle = [...met('trap'), ...met('roltrap')];
@@ -41,6 +41,8 @@ test('elke trap en roltrap zegt waar de treden liggen, van boven naar beneden zo
       const { hoogte, optrede, aantrede } = vloer.trede!(x, z);
       expect(Math.abs(hoogte - vloer.hoogte(x, z)), vloer.id).toBeLessThan(0.21);
       expect(hoogte, vloer.id).toBeLessThanOrEqual(vorige + 1e-6);
+      // Ook op een plat stuk: zo weet een voet al hoe hoog de eerste trede is.
+      expect(optrede).toBeGreaterThan(0.1);
       expect(optrede).toBeLessThan(0.21);
       expect(aantrede).toBeGreaterThan(0.2);
       vorige = hoogte;

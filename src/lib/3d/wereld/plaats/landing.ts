@@ -29,6 +29,32 @@ export function zoekLandingsplekken(vloeren: readonly Vloer[], navigatie: Naviga
   return ruim.length > 0 ? ruim : vloeren.flatMap((vloer) => zoekOp(vloer, navigatie, magHier, KRAP_M));
 }
 
+/** Een stoep of het plein; op de rijbaan of een oversteekplaats land je niet. */
+const magLanden = ({ id, soort }: Vloer) => soort === 'straat' && (id === 'plein' || id.startsWith('stoep:'));
+const STRAATRASTER_M = 3;
+
+/** Zoekt plekken op straat in stukjes: roep elk beeld aan tot er een lijst komt. */
+export function zoekLandingRustig(navigatie: Navigatie, straal: number, magHier: (plek: Plaats) => boolean) {
+  const plekken: Plaats[] = [];
+  let [x, z] = [-straal, -straal];
+  const bekijk = () => {
+    const vloer = navigatie.vloerBij({ x, y: 0, z });
+    if (!vloer || !magLanden(vloer)) return;
+    const plek = { x, y: vloer.hoogte(x, z), z };
+    const past = RONDOM.every(([dx, dz]) => navigatie.vloerBij({ ...plek, x: x + dx * RUIM_M, z: z + dz * RUIM_M }));
+    if (past && magHier(plek)) plekken.push(plek);
+  };
+  return (ms: number): Plaats[] | null => {
+    const tot = performance.now() + ms;
+    while (x <= straal && performance.now() < tot) {
+      bekijk();
+      z += STRAATRASTER_M;
+      if (z > straal) [x, z] = [x + STRAATRASTER_M, -straal];
+    }
+    return x > straal ? plekken : null;
+  };
+}
+
 export function dichtstbij(plekken: readonly Plaats[], { x, z }: Plaats, bereik = BEREIK_M): Plaats | null {
   let [beste, ver]: [Plaats | null, number] = [null, bereik];
   for (const plek of plekken) {

@@ -49,7 +49,7 @@ export default [
      'Heeft Stoel geklaagd?': 'stoel', 'Wat was de ergste?': 'ergste' }],
     ergste: ['verdrietig',
       'Een man zei een naam en ik schreef hem op. Goed gespeld en alles. En hij keek ernaar en zei: zo heette mijn zoon.', {
-     'O nee.': 'zoon', 'Had hij zich versproken?': 'zoon' }],
+     'O nee.': 'oei', 'Had hij zich versproken?': 'zoon' }],
     stoel: ['blij',
       "Hij komt nog elke dag. Hij bestelt nu als Stoel. En zijn collega's doen mee. Ik heb een Tafel, een Kruk en een Bijzettafel.", {
      'Een hele zithoek.': 'eindhoek', 'Is het ooit écht misgegaan?': 'ergste' }],
@@ -65,6 +65,14 @@ export default [
     eindbeker: ['neutraal',
       'Op dinsdag. En dan zegt hij die naam, en dan roep ik hem, en dan zegt hij: hier. Verder niks. Meer hoeft niet.',
       { weerzien: 'Het is een dinsdagding gebleven, van die naam. De hele rij is dan even stil. Niemand heeft het afgesproken.' }],
+    oei: ['neutraal', 'Ja. En er staat een rij van negen, en die melk gaat over.',
+      'En jij hebt een stift in je hand waarmee je net een vrolijk gezichtje hebt getekend.', {
+     'Een gezichtje erbij, ook nog.': 'gezicht', 'Wat zei hij toen?': 'zoon' }],
+    gezicht: ['neutraal',
+      'Dat doe ik bij iedereen. Ik wilde het wegvegen. En hij hield mijn hand tegen. Hij zei: laat staan, hij lachte altijd.', {
+     'Dan klopte het.': 'eindlach', 'Waarom noemde hij die naam?': 'zoon' }],
+    eindlach: ['neutraal', 'Ja. Ik teken ze nog steeds, bij iedereen. Maar ik doe er sindsdien iets beter mijn best op.',
+      { weerzien: 'Ik heb een gezichtje op je beker gezet. Kijk. Deze heeft wenkbrauwen. Daar ben ik lang mee bezig geweest.' }],
   }),
 
   gesprek('hartje-in-het-schuim',

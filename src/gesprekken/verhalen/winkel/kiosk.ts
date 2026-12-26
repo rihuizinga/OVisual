@@ -8,7 +8,7 @@ export default [
      'Een oude heer?': 'heer', 'Jijzelf.': 'zelf',
       'Niemand.': ['heer', 'Dat dacht de bestellijn ook. Die belde of het een vergissing was.'] }],
     heer: ['blij', 'Een jongen van een jaar of twintig, met een koptelefoon. Elke ochtend, gepast geld, nooit een woord.', {
-     'En leest hij hem ook?': 'lezen', 'Dat kan toch?': ['lezen', 'Kan. Maar aan zijn leeftijd verkoop ik verder alleen opladers.'] }],
+     'En leest hij hem ook?': 'lezen', 'Dat kan toch?': 'kan' }],
     zelf: ['blij',
       'Een tijdje, ja. Ik had medelijden met het rek. En toen stond er ineens een jongen met een koptelefoon, met gepast geld.', {
      "Wat moet zo'n jongen met een krant?": 'lezen',
@@ -33,6 +33,11 @@ export default [
       { weerzien: 'Ze zijn nu met zijn zessen, rond die jongen. En ik bestel nog steeds één krant. Meer hoeft niet.' }],
     eindapart: ['blij', 'Nee. Maar ik leg hem nu apart. Onder de toonbank, met een elastiekje erom. Alsof het iets heel verbodens is.',
       { weerzien: 'De jongen had griep. Toen heb ik zelf die opa gebeld. Ik heb het voetbal voorgelezen. Ik snap niks van voetbal.' }],
+    kan: ['neutraal', 'Het kan. Maar toen keek ik naar zijn duimen. Schoon!',
+      'Iemand die elke dag een krant leest, heeft zwarte duimen. Dat weet ik van mijn eigen vader.', {
+     'Dus hij las hem niet.': 'duim', 'Wat deed hij er dan mee?': 'lezen' }],
+    duim: ['blij', 'Dat dacht ik! Ik ben er een week mee rondgelopen. Mijn vrouw zei: vraag het, of ga op de bank slapen.', {
+     'Een duidelijke vrouw.': 'vraag', 'Wat dacht je dat het was?': 'spion' }],
   }),
 
   gesprek('lot-of-dromen',

@@ -14,7 +14,7 @@ export default [
      'Streng.': 'streng', 'Hoor jij haar ook?': 'danst' }],
     danst: ['neutraal', 'Met haar handen. De benen willen niet meer.',
       'Ze zit in de stoel bij het raam en dan doen haar vingers alles. Als je kijkt, zie je de hele dans.', {
-     'Heb je dat gefilmd?': 'film', 'Dat moet je onthouden.': 'film' }],
+     'Heb je dat gefilmd?': 'film', 'Dat moet je onthouden.': 'onthoud' }],
     streng: ['neutraal',
       'Ja, maar ze is de enige die luistert. Mijn ouders zeggen: leuk hoor. Zij zegt: nog een keer. Dat is veel aardiger.', {
      'Ga je optreden?': 'optreden', 'Dat herken ik wel.': 'eindnog' }],
@@ -31,6 +31,14 @@ export default [
     eindverrassing: ['blij',
       'Nee! Donderdag. Ik kom daar binnen met zeven koffers en ze gaat zeggen dat ik te laat ben. Ik weet het zeker.',
       { weerzien: 'Ze zei: je bent te vroeg. Te vróég! En toen begonnen haar handen al.' }],
+    onthoud: ['neutraal', 'Dat probeer ik. Ik teken het. Kijk, op de achterkant van mijn bladmuziek.',
+      'Alleen handen. Dit is de draai, en dit is als haar partner te laat was.', {
+     'Laat haar dat zien.': 'teken', 'Kun je haar niet filmen?': 'film' }],
+    teken: ['neutraal', 'Heb ik gedaan. Ze keek heel lang.',
+      'Toen pakte ze mijn potlood en tekende er een ring bij, aan de linkerhand. Ze zei: die had ik toen nog om.', {
+     'En een filmpje erbij?': 'film', 'Laat haar meer tekenen.': 'eindteken' }],
+    eindteken: ['blij', 'Ja! Haar handen en mijn ritme, op één blad. Dan kan iedereen het later nog dansen. Tum, tss tss.',
+      { weerzien: 'We hebben elf bladen vol, mevrouw De Wit en ik. Met pijlen, en ringen, en kritiek in de kantlijn. Veel kritiek.' }],
   }),
 
   gesprek('annelies-in-de-trein', { over: 'ontmoeting', titel: 'Elke dinsdag tegenover Annelies', als: { na: 'vouwfiets/eindknik' } }, {
@@ -66,7 +74,7 @@ export default [
     pijn: ['blij', 'Best wel! Maar ik kijk er steeds naar, want het is een goeie. Mijn broertje wil er ook een.', {
      'Hoe kwam je eraan?': 'wedstrijd', 'Hoe is het thuis?': 'thuis' }],
     wedstrijd: ['blij', 'Skaten, op het plein. Ik werd elfde. Van de twaalf. Maar die twaalfde was echt goed, dus dat telt.', {
-     'En wie keek er?': 'mam', 'Elfde is niet laatste.': 'mam' }],
+     'En wie keek er?': 'mam', 'Elfde is niet laatste.': 'elf' }],
     thuis: ['neutraal', 'Op en neer. Vorige week drie dagen gordijnen dicht.',
       'En zaterdag stond ze ineens in de keuken met haar jas aan. Ze zei: waar moeten we heen?', {
      'Naar de wedstrijd!': 'mam', 'Dat had je niet verwacht.': 'mam' }],
@@ -89,13 +97,21 @@ export default [
       { weerzien: 'Mijn mentor moest huilen! Ik zei het toch. En toen wilde de hele klas de lucht zien.' }],
     eindfilm2: ['blij', 'Op drie plekken. En op een stickje, bij de verzekeringspapieren. Daar kijkt niemand anders in.',
       { weerzien: 'Tiende! Van de tien, maar toch. En mam had nu een statief.' }],
+    elf: ['blij', 'Dat zeg ik! En elf is een mooi getal, want het zijn twee enen. Dus eigenlijk was ik twee keer eerste.', {
+     'Zo moet je het thuis vertellen.': 'enen', 'En wie zat er te kijken?': 'mam' }],
+    enen: ['blij',
+      'Dat heb ik gedaan! Mijn broertje heeft een medaille gemaakt van een jampotdeksel. Er staat 1 1 op. Hij plakt nog een beetje.', {
+     'Hing je hem meteen om?': 'eindjam', 'Wat vond je moeder ervan?': 'mam' }],
+    eindjam: ['blij', 'Ja, en toen zat er jam op mijn schaafwond. Dat prikt! Maar je moet er iets voor overhebben, voor goud.',
+      { weerzien:
+        'Ik ben achtste geworden! Mijn broertje heeft geen goed deksel kunnen vinden. Nu heb ik een heel klein potje. Van mosterd.' }],
   }),
 
   gesprek('samen-soep', { over: 'ontmoeting', titel: 'Van soep naar samenwonen', als: { na: 'na-de-date' } }, {
     begin: ['verbaasd', 'Hoeveel pannen heeft een normaal mens? Zeg een getal. Snel.', {
      'Vier.': 'getal', 'Zeven.': 'getal', 'Gaan jullie samenwonen?': 'samen' }],
     getal: ['verbaasd', 'Zij heeft er negentien. Negentien! Ik heb een koekenpan en een steelpan zonder steel. Een pan dus.', {
-     'Die gaan allemaal in één keuken?': 'samen', 'Alles voor de soep.': 'samen' }],
+     'Die gaan allemaal in één keuken?': 'keuken', 'Alles voor de soep.': 'samen' }],
     samen: ['blij', 'Ja! Vanaf de eerste! Ik ben heel blij, en ik heb vannacht gedroomd dat ik bedolven werd onder deksels.', {
      'Waar ben je bang voor?': 'bang', 'Wat zegt haar vader?': 'vader' }],
     vader: ['blij', 'Die kwam de keuken opmeten. Voor het afzuigen, zei hij.',
@@ -103,7 +119,7 @@ export default [
      'Dat is zijn zegen.': 'eindzegen', 'En jij, geen twijfels?': 'bang' }],
     bang: ['neutraal',
       'Ze weet nog niet hoe stil ik ben. Als ik thuiskom, zeg ik soms een uur niks. Alleen de printer. En de printer gaat mee.', {
-     'Weet ze dat echt niet?': 'stil', 'Vertel het haar.': 'stil' }],
+     'Weet ze dat echt niet?': 'stil', 'Vertel het haar.': 'vertel' }],
     stil: ['neutraal', 'Ik heb het gisteren gezegd. Ik ben soms een uur stil. En ze zei: dat weet ik.',
       'In die wasserette heb je drie uur niks gezegd, en ik was nog nooit zo uitgerust.', {
      'Je opa zou trots zijn.': 'eindopa', 'Dan neem je haar.': 'eindneem' }],
@@ -113,6 +129,23 @@ export default [
       { weerzien: 'We zijn wezen vissen, op opa zijn plek. Niks gevangen. Niks gezegd. We willen er volgend jaar weer heen.' }],
     eindneem: ['blij', 'Dat was ik wel van plan. Zo. Nu nog negentien haken in de muur, en één spijkertje voor een sok.',
       { weerzien: 'De sok hangt! Midden in de keuken. Er is inmiddels een tweede naast komen hangen. Ook niet van ons.' }],
+    vertel: ['verbaasd', 'Dat heb ik geoefend. Voor de spiegel. Schat, ik ben straks heel stil.',
+      'En toen was het stil. Toen keek zelfs de spiegel een beetje bezorgd.', {
+     'Schrijf het op een briefje.': 'briefje', 'En heb je het haar toen gezegd?': 'stil' }],
+    briefje: ['blij',
+      'Met de printer! Die print alleen als niemand kijkt. Dan ligt daar ineens een vel: ik ben niet boos, ik ben gewoon Tijn.', {
+     'Hang dat boven de pannen.': 'eindvel', 'Of zeg het gewoon een keer.': 'stil' }],
+    eindvel: ['blij', 'Boven haak één tot negentien. Ik doe er plastic om, tegen de soep. Dit is het beste plan dat ik ooit heb gehad.',
+      { weerzien: 'Ze heeft een vel ernaast gehangen. Er staat: ik ook niet, ik ben gewoon hard. De keuken is nu heel duidelijk.' }],
+    keuken: ['verdrietig',
+      'Nee! Dat is het hem juist! Ik heb het opgemeten. Als alle pannen erin staan, kan er nog één van ons naar binnen. Zijdelings.', {
+     'Wie gaat er naar binnen?': 'zij', 'Dus jullie gaan samenwonen!': 'samen' }],
+    zij: ['blij',
+      'Zij. En ik geef dan dingen aan, door de deuropening. Een ui. Een lepel. Net een operatie. Daar ben ik eigenlijk best goed in.', {
+     'Dat klinkt als een goed team.': 'eindteam', 'Wat vindt haar vader ervan?': 'vader' }],
+    eindteam: ['blij', 'Lepel. Zout. Zoen. Ja, dat stond ook op de lijst. Dat ze van een afstandje kan.',
+      { weerzien:
+        'Ik sta nog steeds in de deuropening. Gisteren vroeg ze: wil jij eens binnen? Ik heb een hele ui gesneden. Alleen. Met publiek.' }],
   }),
 
   gesprek('ineke-neemt-afscheid', { over: 'werk', titel: 'Ineke gaat met pensioen', als: { na: 'nieuwe-baan' } }, {
@@ -127,7 +160,7 @@ export default [
      'Dat zei ze op je eerste dag ook.': 'eerste', 'En het afscheid?': 'plan' }],
     plan: ['blij', 'Ik maak een doos. Een gewone archiefdoos, met een nummer.',
       'Daarin zitten briefjes van iedereen die ze ooit geholpen heeft. En die zet ik op de verkeerde plek.', {
-     'Zodat zij hem moet vinden.': 'vinden', 'Dat merkt ze binnen een minuut.': 'vinden' }],
+     'Zodat zij hem moet vinden.': 'vinden', 'Dat merkt ze binnen een minuut.': 'snel' }],
     eerste: ['neutraal',
       'Ja. En ik vond een liefdesbrief. Ze wist dat hij er lag. Ze had hem laten liggen tot er iemand kwam die ernaar zou zoeken.', {
      'Tot jij kwam.': 'eindtot', "Zo'n doos moet jij ook maken.": 'vinden' }],
@@ -142,6 +175,18 @@ export default [
       { weerzien: 'Ze zag hem meteen. Ze zette hem recht en liep door. Maar maandag was hij weg. En er lag een bonnetje: uitgeleend.' }],
     eindbriefje: ['neutraal', 'Met één zin. Ik heb gezocht en ik heb je gevonden. Is dat te veel? Dat is te veel, hè. Ik laat het erin.',
       { weerzien: 'Ineke is weg. Op mijn bureau stond een krat met al haar potloden. Geslepen. Dat is bij haar een liefdesbrief.' }],
+    snel: ['blij', 'Een minuut? Eén keer had iemand een map omgekeerd teruggezet.',
+      'Ze stond in de gang en ze zei: er is hier iets gebeurd. In de gáng!', {
+     'Ze ruikt het.': 'ruik', 'Dan kijk jij hoe ze hem vindt.': 'vinden' }],
+    ruik: ['neutraal', 'Ja. Ik ben zo bang dat ze het donderdag al ruikt. Ik heb die doos nu thuis staan.',
+      'Onder mijn bed. Ik slaap boven achtendertig jaar bedankjes.', {
+     'Slaapt dat lekker?': 'slaap', 'Zet hem vrijdag pas neer.': 'vinden' }],
+    slaap: ['neutraal', 'Ik heb ze allemaal gelezen. Dat mocht niet, denk ik.',
+      'Er zit er een bij van een man die dankzij haar zijn zus terugvond. Zij heeft daar nooit iets over gezegd.', {
+     'Schrijf jij er ook een?': 'eindbriefje', 'Dat is precies Ineke.': 'eindineke' }],
+    eindineke: ['neutraal', 'Ja. Alleen: gevonden, kast vier. Dat had ze in haar boekje gezet. Drie woorden en een hele zus.',
+      { weerzien:
+        'Ze vond de doos in elf tellen. Ze las er één, van die zus. Toen zei ze: dat was kast vijf. En toen moest ze gaan zitten.' }],
   }),
 
   gesprek('tweehonderdste-trein', { over: 'treinen', titel: 'De tweehonderdste trein', als: { na: 'kind-telt-treinen' } }, {
@@ -196,7 +241,7 @@ export default [
      'Briljant. Wat is de missie?': 'missie', 'Eet ze vaak undercover?': 'zwak' }],
     missie: ['neutraal', 'Er zit een mevrouw op bankje twee en die is verdrietig. Tante Els zag het.',
       'Wij gaan zorgen dat ze lacht, zonder dat ze weet dat wij het waren.', {
-     'Dat is een zware. Hoe?': 'hoe', 'Goede missie, agent.': 'hoe' }],
+     'Dat is een zware. Hoe?': 'zwaar', 'Goede missie, agent.': 'hoe' }],
     zwak: ['neutraal', 'Dat ik het altijd wil vertellen. Alles. Ik heb het hele cadeau van mama al verteld. Aan mama.', {
      'Dat overkomt de besten.': 'eindzwak', 'Wat was de missie nou?': 'missie' }],
     hoe: ['blij', 'Plan A: ik loop heel gek voorbij. Plan B: tante Els loopt heel gek voorbij. Plan C is dropjes.', {
@@ -209,5 +254,13 @@ export default [
       { weerzien: 'Tante Els kreeg applaus. Van het hele perron. Ze zei: nooit meer. En toen boog ze nog een keer. Over.' }],
     eindc: ['neutraal', 'Verstandig. Ik leg er eentje naast haar neer, en dan loop ik door. Niet kijken, Paal. Nou goed, heel even.',
       { weerzien: 'Ze heeft het dropje opgegeten en er een briefje teruggelegd. Er stond: dank u wel, agent. Hoe wist ze dat?! Over.' }],
+    zwaar: ['neutraal', 'Ja. Ik heb al onderzoek gedaan. Ze heeft een zakdoek, een tas en natte schoenen. Eén van die drie is de oorzaak.',
+      { 'De schoenen.': 'schoen', 'Misschien weet zij het zelf ook niet.': 'hoe' }],
+    schoen: ['verbaasd',
+      'Natte voeten! Daar word ik ook verdrietig van! Tante Els heeft altijd reservesokken in haar tas. Met kersen erop.', {
+     'Dat is plan S. Van sokken.': 'eindsok', 'Eerst toch maar dropjes.': 'eindc' }],
+    eindsok: ['blij', 'Plan S! Ik leg ze naast haar en ik zeg: deze zijn van niemand. En dan ga ik heel hard weg. Over en uit!',
+      { weerzien:
+        'Plan S is gelukt! Ze heeft de kersensokken aangedaan! Nu heeft tante Els koude voeten. Dat hoort bij het vak, zegt ze.' }],
   }),
 ];

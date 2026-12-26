@@ -8,9 +8,9 @@ import {
 import { voorbeeld } from './voorbeeld';
 
 const HOOGSTENS_GELIJK = 0.02;
-const MINSTENS = 200;
+const MINSTENS = 210;
 /** Hoogstens dit deel van de keuzes mag er niets toe doen: elk antwoord dezelfde reactie. */
-const HOOGSTENS_ZONDER_GEVOLG = 0.08;
+const HOOGSTENS_ZONDER_GEVOLG = 0.04;
 
 let gesprekken: Gesprek[];
 let uitwisselingen: readonly Uitwisseling[];

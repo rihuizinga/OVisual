@@ -41,7 +41,7 @@ export default [
     wie: ['blij', 'Twee zusjes met dezelfde lach. Een heel lange jongen met een taart. En Sloopkogel had zijn moeder bij zich.', {
      'Wat vond die moeder ervan?': 'moeder', 'En herkenden ze jou?': 'keken' }],
     keken: ['blij', 'Langs me heen! Ze zochten iemand van de rechtbank, met een aktetas. Dus toen riep ik: ORDE!', {
-     'Door de hele hal?': 'orde',
+     'Door de hele hal?': 'hal',
       'En toen viel het kwartje.': ['orde', 'Meerdere. Er stopte ook een meneer die er niks mee te maken had.'] }],
     zenuw: ['neutraal', 'Ik heb drie keer mijn lippen gestift. Voor een stel ridders. Mijn kleinzoon zei: dit is een date met vier mensen.',
       { 'En toen zag je ze staan.': 'keken', 'Wat voor mensen waren het?': 'wie' }],
@@ -65,6 +65,15 @@ export default [
       { weerzien: 'Ik moest naar het ziekenhuis, voor een foto. Ik had de knikker in mijn hand. Alles goed, hoor. Met ons allebei.' }],
     eindtaart: ['blij', 'Zo lekker dat ik het er allemaal voor overhad. Zelfs de groepsfoto.',
       { weerzien: 'De lange heeft het recept gestuurd. In het Pools. Ik ben er nu achter dat ik een kilo maanzaad heb gekocht.' }],
+    hal: ['blij', 'Tot aan de overkant! Een conducteur deed zijn pet recht.',
+      'Een kind hield op met huilen. En er ging een meneer in de houding staan.', {
+     'Jij hebt echt een stem.': 'stem', 'En jouw ridders?': 'orde' }],
+    stem: ['blij',
+      'Van vier kinderen en een portiek met echo. Mijn dochter zegt dat ze er nu nog van rechtop gaat zitten, aan de telefoon.', {
+     'Wisten ze meteen dat jij het was?': 'orde', 'En je kleinzoon, was die er ook bij?': 'eindkleinzoon' }],
+    eindkleinzoon: ['blij', 'Achter een pilaar. Voor de zekerheid, zei hij.',
+      'Toen hij iedereen zag kijken, kwam hij tevoorschijn. Hij zei: oma, je bent beroemd.',
+      { weerzien: 'Mijn kleinzoon speelt weer mee, met zijn vriendin. Ik heb hem eerst een week laten wachten. Voor de vorm.' }],
   }),
 
   gesprek('brieven-in-bad', { over: 'ontmoeting', titel: 'Bij een ander aan tafel', als: { na: 'rekening-betaald/eindtwee' } }, {

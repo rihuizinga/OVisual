@@ -74,7 +74,8 @@ function meetHaperen({ hapert, route, volgende, plek }: Loper, sec: number): num
  */
 export function volgRoute(navigatie: Navigatie, loper: Loper, sec: number, drukte?: Drukte, liften?: readonly Lift[]): Voortgang {
   while (loper.volgende < loper.route.length && isBereikt(loper, loper.volgende)) loper.volgende++;
-  if (loper.terug && isBereikt(loper, loper.volgende - 1)) loper.terug = false;
+  // Wie het eind heeft gehaald, hoeft ook niet meer terug.
+  if (loper.terug && (loper.volgende >= loper.route.length || isBereikt(loper, loper.volgende - 1))) loper.terug = false;
   const metCabine = liften ? metLift(navigatie, loper, sec, liften, drukte) : null;
   if (metCabine) return metCabine;
   const { route, volgende, terug, plek } = loper;
@@ -88,7 +89,8 @@ export function volgRoute(navigatie: Navigatie, loper: Loper, sec: number, drukt
   const laatste = volgende === route.length - 1;
   const hapert = meetHaperen(loper, sec);
   loopNaar(navigatie, loper, doel, sec, { drukte: hapert > PARDON_SEC ? undefined : drukte, stop: laatste });
-  if (laatste && ver < NAAST_EIND_M && hapert > NAAST_EIND_SEC) {
+  // Ook wie even terugstapt, is er pas vlak bij het eind zelf, niet bij het vorige punt.
+  if (laatste && !terug && ver < NAAST_EIND_M && hapert > NAAST_EIND_SEC) {
     [loper.volgende, loper.vx, loper.vz] = [route.length, 0, 0];
     return 'klaar';
   }

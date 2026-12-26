@@ -37,3 +37,14 @@ it('een dicht poortje laat niemand door', () => {
   const { navigatie, van, naar } = poortjes(1.1, 0, 0, () => false);
   expect(navigatie.route(van, naar)).toBeNull();
 });
+
+it('wie even terugstapt, is er niet al bij het vorige punt', () => {
+  const { navigatie, van, naar } = poortjes(1.1, 0, 0, () => true);
+  const vorige = { ...van, z: van.z - 1 };
+  // Hij staat bij het vorige punt en schiet al een tijd niet op.
+  const loper = { ...beginRoute(van, [vorige, naar]), terug: true, hapert: { punt: 1, dichtst: 0, sec: 60 } };
+  const stand = volgRoute(navigatie, loper, 1 / 60);
+  expect(stand).not.toBe('klaar');
+  for (let i = 0; i < 60 * 30; i++) volgRoute(navigatie, loper, 1 / 60);
+  expect(Math.hypot(loper.plek.x - naar.x, loper.plek.z - naar.z)).toBeLessThan(0.5);
+});

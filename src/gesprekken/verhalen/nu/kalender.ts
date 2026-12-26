@@ -127,9 +127,8 @@ export default [
     pruik: ['blij',
       'Hij zei: dank je, hoe wist je dat? Hij was óók jarig! We hebben samen een tompouce gegeten. Rechtop, dus alles zat op onze kin.', {
      'Zien jullie elkaar nog?': 'eindpruik', 'Er zijn er dus meer.': 'club' }],
-    kind: ['blij', 'Vroeger was het nog op de dertigste, dus toen had ik mijn eigen dag.',
-      'En toen kwam er een koning, en kreeg ik er ineens een heel land bij. Niemand had het me gevraagd.', {
-     'Was je boos?': 'boos', 'Dat is toch prachtig?': 'oud' }],
+    kind: ['blij', 'Toen was het feest nog op een andere dag, dus had ik mijn eigen dag.',
+      'En ineens kreeg ik er een heel land bij. Niemand had het me gevraagd.', { 'Was je boos?': 'boos', 'Dat is toch prachtig?': 'oud' }],
     oud: ['neutraal', 'Vijftig. En ik wilde het klein houden. Ik keek uit het raam en er stond een fanfare. Dan heb je dus gewoon pech.', {
      'Geluk, bedoel je.': 'eindfanfare', 'Was dat voor jou?': 'eindfanfare2' }],
     boos: ['neutraal', 'Eventjes. Ik schreef een brief naar het paleis. Heel beleefd. Of we konden overleggen.', {

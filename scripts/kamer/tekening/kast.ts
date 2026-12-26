@@ -1,3 +1,4 @@
+import { aantalCode, aantalVan } from '../logica/inkorten.ts';
 import { LAATJE_VOL, laatjeVan } from '../laatjes.ts';
 import { type Indeling, laatjePlek } from '../logica/indeling.ts';
 import { type Laatje, ONBEKEND, type Probleem } from '../typen.ts';
@@ -61,12 +62,12 @@ function tekenLaatje(laatje: Laatje, inhoud: Kastinhoud, breed: number, hoog: nu
   const open = new Map([...inhoud.open].filter(([pad]) => laatjeVan(pad) === laatje.naam));
   const opening = hoog * 0.47;
   const vol = laatje.volste > LAATJE_VOL;
-  const code = laatje.boeken.filter(({ soort }) => soort === 'code').length;
+  const code = aantalCode(laatje);
   const aantal = code === 0 ? (open.size ? `+${open.size}` : 'leeg') : `${code}`;
   const label = [
     `Laatje ${laatje.naam}: ${code} bestanden`,
     open.size && `${open.size} in bewerking`,
-    eigen.length && `${eigen.length} aandachtspunten`,
+    eigen.length && `${aantalVan(eigen)} aandachtspunten`,
   ]
     .filter(Boolean)
     .join(', ');

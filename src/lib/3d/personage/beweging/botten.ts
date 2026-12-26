@@ -3,9 +3,9 @@ import { glij, meng, type V3 } from '../vorm/veld';
 import { B, BOTMAAT, draai, hang, helft, hoeken, knoop, maat, R, reik, rust, zetMaat } from './gewrichten';
 import { POSE, VOET, type Pose } from './pose';
 
-const plek = new Float64Array(3);
+export const plek = new Float64Array(3);
 /** Van lijf naar wereld. */
-function naarWereld(x: number, y: number, z: number) {
+export function naarWereld(x: number, y: number, z: number) {
   for (let r = 0; r < 3; r++) plek[r] = W[r * 4]! * x + W[r * 4 + 1]! * y + W[r * 4 + 2]! * z + W[r * 4 + 3]!;
 }
 const W = new Float64Array(12);
@@ -122,7 +122,7 @@ export function reikMetHand(p: Pose, links: boolean, x: number, y: number, z: nu
 }
 
 /** `pool` is de kant waar de elleboog heen wijst. */
-function reikNaarPlek(p: Pose, links: boolean, w: number, pool: V3 = [0.35, -0.3, 1]) {
+export function reikNaarPlek(p: Pose, links: boolean, w: number, pool: V3 = [0.35, -0.3, 1]) {
   const [eerste, arm, kant] = links ? [BOT.schouderL, POSE.armL, -1 as const] : [BOT.schouderR, POSE.armR, 1 as const];
   const hand = (eerste + 4) * BOTMAAT;
   const tx = meng(B[hand + 3]!, plek[0]!, w);
@@ -189,13 +189,13 @@ function zetArmrust(b: number, hoek: number) {
   }
 }
 
-/** Los voorwerp: draaipunt in het lijf, voorover gekanteld en opzij gekanteld. */
-export function zetVoorwerp(bot: number, x: number, y: number, z: number, kantel: number, zij: number) {
+/** Los voorwerp: draaipunt in het lijf, voorover gekanteld en opzij gekanteld. Met `groot` 0 is het weg. */
+export function zetVoorwerp(bot: number, x: number, y: number, z: number, kantel: number, zij: number, groot = 1) {
   naarWereld(x, y, z);
   hoeken(kantel, 0, zij);
   const b = bot * BOTMAAT;
   for (let r = 0; r < 3; r++) {
-    for (let k = 0; k < 3; k++) B[b + r * 4 + k] = W[r * 4]! * R[k]! + W[r * 4 + 1]! * R[3 + k]! + W[r * 4 + 2]! * R[6 + k]!;
+    for (let k = 0; k < 3; k++) B[b + r * 4 + k] = (W[r * 4]! * R[k]! + W[r * 4 + 1]! * R[3 + k]! + W[r * 4 + 2]! * R[6 + k]!) * groot;
     B[b + r * 4 + 3] = plek[r]!;
   }
 }

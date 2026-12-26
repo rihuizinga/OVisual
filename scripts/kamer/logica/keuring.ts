@@ -62,16 +62,19 @@ const gebeurtenis = vorm(
 const wijziging = vorm({
   ...{ pad: tekst(300), soort: een<Wijziging['soort']>({ nieuw: 1, gewijzigd: 1, verwijderd: 1 }), tijd, regels: getal, bewaard: vlag },
 });
-const taak = vorm({
-  ...{ id: tekst(80), rol: tekst(60), omschrijving: tekst(), begonnen: tijd, laatsteTeken: tijd, klaar: vlag },
-  ...{ samengevoegd: leegOf(vlag), eigenCommits: getal, wijzigingen: rij(wijziging, 2000) },
-});
+const taak = vorm(
+  {
+    ...{ id: tekst(80), rol: tekst(60), omschrijving: tekst(), begonnen: tijd, laatsteTeken: tijd, klaar: vlag },
+    ...{ samengevoegd: leegOf(vlag), eigenCommits: getal, wijzigingen: rij(wijziging, 2000) },
+  },
+  { meer: getal },
+);
 const probleem = vorm(
   {
     ...{ id: tekst(400), soort: een(ROMMEL), ernst, bestand: tekst(300), titel: tekst(), advies: getal, rol: tekst(60) },
     ...{ eerstGezien: tijd },
   },
-  { regel: getal, opgelostOp: tijd, commit: kenmerk },
+  { regel: getal, aantal: getal, opgelostOp: tijd, commit: kenmerk },
 );
 const meting = vorm(
   {
@@ -90,13 +93,16 @@ const prio = rij(vorm({ rol: tekst(60), taken: rij(priotaak, 60) }), 60);
 const vers = vorm(
   {
     ...{ vorm: (waarde) => waarde === 1, gemaakt: tijd, versie: kenmerk, taken: rij(taak, 200), problemen: rij(probleem, 3000) },
-    ...{ adviezen: rij(tekst(), 500), laatjes: rij(vorm({ naam: tekst(60), volste: getal, boeken: rij(boek, 2000) }), 80) },
+    ...{
+      adviezen: rij(tekst(), 500),
+      laatjes: rij(vorm({ naam: tekst(60), volste: getal, boeken: rij(boek, 2000) }, { meer: getal }), 80),
+    },
     verslagen: rij(vorm({ rol: tekst(60), tijd, doe: vertelt, gelukt: vertelt, lastig: vertelt, nodig: vertelt, straks: vertelt }), 500),
     commits: rij(vorm({ hash: kenmerk, tijd, onderwerp: tekst() }), 2000),
     controle: leegOf(vorm({ tijd, versie: kenmerk, typefouten: leegOf(getal), lintfouten: leegOf(getal), toetsen: leegOf(uitslag) })),
     ...{ geschiedenis: rij(meting, 500), gebeurtenissen: rij(gebeurtenis, 1000) },
   },
-  { prio },
+  { prio, ingekort: vlag, overzicht: vorm({ tijd, regels: rij(tekst(400), 60) }) },
 );
 
 /** Zo ver mag de klok van een ander apparaat voorlopen. */

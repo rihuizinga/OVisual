@@ -15,6 +15,8 @@ interface Persoon {
   beweger: Beweger;
   vellen: Vel[];
   licht: Vel[];
+  /** Wat ook van verder weg nog opvalt, zoals een schoonmaakkar. */
+  groot: Vel | null;
   masker: number;
   detail: Detail;
   schaduw: boolean;
@@ -62,11 +64,14 @@ type Tekening = ReturnType<typeof maakTekening>;
 /** Verdeelt iedereen over de vellen, naar hoe dichtbij ze zijn. */
 function deelIn({ vellen, schim, midden, verweg, spullen }: Tekening, personen: readonly Persoon[]) {
   vellen.leeg();
-  personen.forEach(({ detail, schaduw, vellen: eigen, licht, masker }, i) => {
+  personen.forEach(({ detail, schaduw, vellen: eigen, licht, groot, masker }, i) => {
     if (detail <= 1) {
       for (const deel of detail === 0 ? eigen : licht) voeg(deel, i);
       if (masker & SPULLEN) voeg(spullen[detail]!, i);
-    } else voeg(detail === 2 ? midden : verweg, i);
+    } else {
+      voeg(detail === 2 ? midden : verweg, i);
+      if (groot && detail === 2) voeg(groot, i);
+    }
     if (schaduw) voeg(schim, i);
   });
   vellen.klaar();
@@ -79,12 +84,16 @@ export function maakPersonages(uiterlijken: readonly Uiterlijk[]) {
   const kiesDetail = maakDetailkeuze(uiterlijken.length);
   let herindelen = true;
 
-  const kleed = (uiterlijk: Uiterlijk) => ({
-    drager: maakDrager(uiterlijk),
-    vellen: kiesOnderdelen(uiterlijk).map(vellen.vel),
-    licht: kiesOnderdelen(uiterlijk).map((naam) => vellen.vel(naam + LICHT)),
-    masker: maakMasker(uiterlijk),
-  });
+  const kleed = (uiterlijk: Uiterlijk) => {
+    const { gereedschap } = uiterlijk.accessoires;
+    return {
+      drager: maakDrager(uiterlijk),
+      vellen: kiesOnderdelen(uiterlijk).map(vellen.vel),
+      licht: kiesOnderdelen(uiterlijk).map((naam) => vellen.vel(naam + LICHT)),
+      groot: gereedschap === 'geen' ? null : vellen.vel(`gereedschap:${gereedschap}${LICHT}`),
+      masker: maakMasker(uiterlijk),
+    };
+  };
   const personen = uiterlijken.map((uiterlijk, i): Persoon => {
     schrijfUiterlijk(blad.getallen, i, uiterlijk);
     return { ...kleed(uiterlijk), beweger: maakBeweger((i * 0.618034 + 0.137) % 1), detail: 4, schaduw: false, x: 0, y: 0, z: 0 };

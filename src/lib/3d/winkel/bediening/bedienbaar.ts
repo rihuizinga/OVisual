@@ -1,0 +1,49 @@
+import { IN_DE_HAND, type Winkelstaat } from '@/lib/winkel/winkelstaat';
+import type { Bedienbaar } from '../../wereld/typen';
+import { inWinkel, staVoor } from '../indeling/stelsel';
+import type { Indeling } from '../indeling/typen';
+import { kassaBediening } from './kassas';
+import { schapBediening } from './schappen';
+
+function mandjesDing({ meubels }: Indeling, staat: Winkelstaat, wie: string): Bedienbaar[] {
+  return meubels.filter(({ soort }) => soort === 'mandjes').map((meubel) => {
+    const [x, z] = inWinkel(meubel, 0, meubel.diep / 2);
+    return {
+      id: meubel.id, naam: 'Mandjes', bereik: 1.3, plek: () => ({ x, y: 0.65, z }), sta: () => staVoor(meubel, 0, meubel.diep + 0.45),
+      handelingen() {
+        if (!staat.heeftMandje(wie)) return [{ id: 'pak', naam: 'Mandje pakken', gebaar: 'pakken', doe: () => staat.pakMandje(wie) }];
+        if (staat.dingen(wie).length > IN_DE_HAND) return [];
+        return [{ id: 'terug', naam: 'Mandje terugzetten', gebaar: 'pakken', doe: () => void staat.zetMandjeWeg(wie) }];
+      },
+      reden: () => (staat.heeftMandje(wie) && staat.dingen(wie).length > IN_DE_HAND ? 'Er zit nog te veel in je mandje' : null),
+    };
+  });
+}
+
+/** Bonscanner naast de uitgang. Met iets onbetaalds blijft het poortje dicht, maar je zit nooit vast. */
+function poortDing({ sluis, plekken }: Indeling, staat: Winkelstaat, wie: string): Bedienbaar[] {
+  const { poort } = plekken;
+  if (!sluis || !poort) return [];
+  const [x, breed] = sluis.uitgang;
+  return [{
+    id: 'poort', naam: 'Uitgang', bereik: 1.3, sta: () => poort,
+    plek: () => ({ x: x - breed / 2, y: 1.1, z: sluis.z - 0.08 }),
+    handelingen() {
+      if (staat.poortOpen()) return [];
+      if (staat.dingen(wie).length > 0) {
+        return [{ id: 'terug', naam: 'Toch niets kopen', gebaar: 'praten', doe: () => void staat.help(wie) }];
+      }
+      const naam = staat.bon(wie) ? 'Bonnetje scannen' : 'Poortje open';
+      return [{ id: 'scan', naam, gebaar: 'drukken', doe: () => void staat.scanBon(wie) }];
+    },
+    reden: () => (staat.dingen(wie).length > 0 ? 'Je hebt nog niet afgerekend' : null),
+  }];
+}
+
+/** Alles in de winkel waar je iets mee kunt. */
+export const maakBedienbaar = (indeling: Indeling, staat: Winkelstaat, wie: string): Bedienbaar[] => [
+  ...schapBediening(indeling, staat, wie),
+  ...kassaBediening(indeling, staat, wie),
+  ...mandjesDing(indeling, staat, wie),
+  ...poortDing(indeling, staat, wie),
+];

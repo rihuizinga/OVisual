@@ -85,8 +85,8 @@ export function koffertik(rate: number): Golf {
 }
 
 /** Iemand gaat zitten: kleren, een plof en hout dat even kraakt. */
-export function bank(rate: number): Golf {
-  const ruis = witteRuis(maakToeval(90));
+export function bank(rate: number, zaad = 0): Golf {
+  const ruis = witteRuis(maakToeval(90 + zaad * 17));
   const [stof, plof, hout] = [band(1400, rate, 0.7), band(140, rate, 1.2), band(610, rate, 14)];
   return opPiek(maakGolf(0.9, rate, (t) => {
     const [u, k] = [t - 0.25, t - 0.42];

@@ -96,6 +96,22 @@ test('met het toetsenbord verplaatsen: de volgorde, de aandacht en de gesproken 
   expect(nep.doc).toHaveBeenCalledWith('prio/trein');
 });
 
+test('zonder slepen: een tik op de greep toont knoppen die de regel verplaatsen', () => {
+  const { nep, opslag, volgorde, greep, zoek } = hangOp();
+  opslag.verbind(nep.db);
+  nep.stuur();
+  const stappen = zoek('li[data-id="c"] .stappen');
+  expect(stappen.hidden).toBe(true);
+  greep('c').click();
+  expect([stappen.hidden, greep('c').getAttribute('aria-expanded')]).toEqual([false, 'true']);
+  const [hoger, , eerst] = [...stappen.querySelectorAll('button')];
+  hoger!.click();
+  expect(volgorde()).toEqual(['a', 'c', 'b']);
+  eerst!.click();
+  expect(volgorde()).toEqual(['c', 'a', 'b']);
+  expect([stappen.hidden, hoger!.getAttribute('aria-disabled')]).toEqual([false, 'true']);
+});
+
 test('mislukt opslaan is eerlijk, houdt de keuze vast en kan opnieuw', async () => {
   let stuk = true;
   const { nep, opslag, volgorde, greep, melding, zoek } = hangOp(async () => (stuk ? Promise.reject(new Error('weg')) : undefined));
@@ -143,6 +159,21 @@ test('een wens toevoegen, weghalen en terugzetten', () => {
   expect(volgorde()).toEqual(['a', 'b', 'c']);
   zoek<HTMLButtonElement>('.melding button').click();
   expect(volgorde()).toHaveLength(4);
+});
+
+test('overgenomen wensen tellen niet mee, en een volle lijst legt uit waarom je niets kunt toevoegen', async () => {
+  const geschreven: Keuze[] = [];
+  const { nep, opslag, greep, zoek, zetTaken } = hangOp(async (gegevens) => geschreven.push(gegevens as Keuze));
+  const wensen = Array.from({ length: 40 }, (_, i) => ({ id: `w${i}`, tekst: `Wens ${i}`, tijd: TIJD }));
+  opslag.verbind(nep.db);
+  nep.stuur(keuze({ wensen }));
+  expect(zoek('form').hidden).toBe(true);
+  expect([...document.querySelectorAll<HTMLElement>('.leeg')].some((p) => !p.hidden && p.textContent!.includes('40 wensen'))).toBe(true);
+  zetTaken([...TAKEN, taak('w0')]);
+  expect(zoek('form').hidden).toBe(false);
+  druk(greep('a'), 'ArrowDown');
+  await vi.waitFor(() => expect(geschreven).toHaveLength(1));
+  expect(geschreven[0]!.wensen).toHaveLength(39);
 });
 
 test('zonder verbinding of voor het eerste echte antwoord is de lijst alleen te lezen', () => {

@@ -160,3 +160,15 @@ export function schoonloopmat(meters = 0.48): THREE.CanvasTexture {
     }
   });
 }
+
+/** Zachte schaduw onder een meubel: donker in het midden, aan de rand helemaal weg. */
+export function contactschaduw(): THREE.CanvasTexture {
+  return patroon([128, 128], [1, 1], (stift) => {
+    stift.fillStyle = 'rgba(8,9,12,0.02)';
+    for (let i = 1; i < 26; i++) {
+      stift.beginPath();
+      stift.roundRect(i, i, 128 - 2 * i, 128 - 2 * i, 26 - i * 0.7);
+      stift.fill();
+    }
+  });
+}

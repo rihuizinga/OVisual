@@ -1,11 +1,15 @@
-import type { Gebaar, Houding } from '../../wereld/typen';
+import type { Gebaar, Houding, Plaats } from '../../wereld/typen';
+import type { Gereedschap } from '../uiterlijk';
 import { AANTAL_BOTTEN, BOT } from '../vorm/skelet';
 import { reikMetHand, schrijfBotten, zetBotten, zetFluit, zetVoorwerp } from './botten';
 import { BOTMAAT } from './gewrichten';
-import { schrede, zetGang } from './gang';
+import { schrede, staandeel, zetGang } from './gang';
 import { GEBAREN } from './gebaren';
 import { knipper, MIMIEK, spraak } from './mimiek';
+import { DUUR, mengStoppen, mengZitten } from './overgang';
 import { mengPose, POSE, POSE_MAAT, VOET } from './pose';
+import { maakPlan, PLAN, reikt, volgPlan, zonderDoel } from './werk';
+import { buigErheen, zetWerk } from './werken';
 import { adem, zetStaan, zetVliegen, zetZitten } from './standen';
 
 /** Een gebaar begint en eindigt in een kwart seconde. */
@@ -16,6 +20,8 @@ const NEK_MAX = 0.8;
 /** Een houding, met eventueel zitten terwijl iemand praat, belt of koffie drinkt. */
 export interface Personagehouding extends Houding {
   zit?: boolean;
+  /** Waar de hand heen gaat bij drukken, pakken, weggooien, handen wassen en schoonmaken: een plek in de wereld. */
+  reik?: Plaats;
 }
 
 export interface Drager {
@@ -27,6 +33,7 @@ export interface Drager {
   /** Heeft een fluit aan een koord, zoals een conducteur. */
   fluit?: boolean;
   inHand: 'niets' | 'telefoon' | 'koffie';
+  gereedschap?: Gereedschap;
 }
 
 const LAGEN = Object.keys(GEBAREN) as Gebaar[];
@@ -50,6 +57,7 @@ function maakToestand(eigen: number) {
     sinds: 0,
     fluit: 0,
     loop: 0,
+    loopt: false,
     zit: 0,
     vlieg: 0,
     helling: 0,
@@ -61,6 +69,10 @@ function maakToestand(eigen: number) {
     hoek: 0,
     snelheid: 0,
     om: 0,
+    /** Hoe ver iemand in de houding van het poetsen staat. */
+    poetst: 0,
+    doel: new Float32Array(3),
+    plan: new Float32Array(PLAN.maat),
     lagen: new Float32Array(LAGEN.length),
     mimiek: new Float32Array(MIMIEK.neutraal),
   };
@@ -69,12 +81,14 @@ type Toestand = ReturnType<typeof maakToestand>;
 
 function volg(s: Toestand, h: Personagehouding, sec: number, schaal: number) {
   const stap = s.nieuw ? 1 : Math.min(1, sec * OVERGANG);
-  const schuif = (nu: number, doel: number) => nu + Math.min(stap, Math.max(-stap, doel - nu));
+  const schuif = (nu: number, doel: number, tempo = 1) => nu + Math.min(stap * tempo, Math.max(-stap * tempo, doel - nu));
+  const duurt = (seconden: number) => (s.nieuw ? 1 : 1 / OVERGANG / seconden);
   const vliegt = h.gebaar === 'vliegen';
   const zit = !vliegt && (h.zit ?? h.gebaar === 'zitten');
   const loopt = !vliegt && !zit && h.snelheid > LOOPT_VANAF;
-  s.loop = schuif(s.loop, loopt ? 1 : 0);
-  s.zit = schuif(s.zit, zit ? 1 : 0);
+  s.loopt = loopt;
+  s.loop = schuif(s.loop, loopt ? 1 : 0, loopt || vliegt || zit ? 1 : duurt(DUUR.stoppen));
+  s.zit = schuif(s.zit, zit ? 1 : 0, duurt(zit ? DUUR.zitten : DUUR.opstaan));
   s.vlieg = schuif(s.vlieg, vliegt ? 1 : 0);
   // Tijdens het uitlopen de laatste echte snelheid, anders klapt de pas in elkaar.
   if (loopt || vliegt) s.snelheid = h.snelheid / schaal;
@@ -89,10 +103,11 @@ function volg(s: Toestand, h: Personagehouding, sec: number, schaal: number) {
   }
   s.om = Math.min(1, Math.max(0, Math.abs(s.bocht) - 0.5)) * (1 - s.loop) * (1 - s.zit) * (1 - s.vlieg);
   s.blik += ((h.blik ?? 0) - s.blik) * (s.nieuw ? 1 : 1 - Math.exp(-sec * 6));
-  s.fase = (s.fase + (loopt || s.loop > 0 ? (s.snelheid / schrede(s.snelheid)) * sec : s.om * sec * 1.5)) % 1;
+  s.fase = (s.fase + (loopt ? (s.snelheid / schrede(s.snelheid)) * sec : s.om * sec * 1.5)) % 1;
   s.tijd += sec;
   s.sinds = s.gebaar === h.gebaar ? s.sinds + sec : 0;
   s.gebaar = h.gebaar;
+  s.poetst = schuif(s.poetst, h.gebaar === 'schoonmaken' ? 1 : 0);
   // Tijdens het vertreksein ligt de fluit al klaar bij de mond, zodat hij meteen klinkt.
   const fluit = (h.gebaar === 'fluiten' && s.sinds < 1.8) || (h.gebaar === 'zwaaien' && s.sinds > 0.8);
   s.fluit = Math.min(1, Math.max(0, s.fluit + (fluit ? sec : -sec) * 2.2));
@@ -105,11 +120,17 @@ function zetStand(s: Toestand, drager: Drager) {
   if (s.loop > 0) {
     zetGang(extra, s.fase, s.snelheid, s.helling);
     if (drager.oud) extra[POSE.rugBuig]! -= 0.2;
-    mengPose(pose, extra, zacht(s.loop));
+    if (s.loopt) mengPose(pose, extra, zacht(s.loop));
+    else {
+      // Wie links in de lucht heeft, zet links neer.
+      const links = s.fase >= staandeel(s.snelheid);
+      const [eerst, dan] = links ? [POSE.voetL, POSE.voetR] : [POSE.voetR, POSE.voetL];
+      mengStoppen(pose, extra, 1 - s.loop, eerst, dan);
+    }
   }
   if (s.zit > 0) {
     zetZitten(extra, s.tijd, s.eigen, drager.schaal);
-    mengPose(pose, extra, zacht(s.zit));
+    mengZitten(pose, extra, s.zit);
   }
   if (s.vlieg > 0) {
     zetVliegen(extra, s.tijd, s.eigen, s.snelheid);
@@ -143,8 +164,24 @@ function zetLagen(s: Toestand, drager: Drager) {
   pose[POSE.rugDraai]! -= Math.min(0.7, Math.max(-0.7, s.blik - nek));
 }
 
+/** Zoekt uit waar het ding zit, gezien vanuit het lijf, en laat handen en gereedschap erheen gaan. */
+function volgWerk(s: Toestand, h: Personagehouding, sec: number, { schaal, gereedschap = 'geen' }: Drager, meteen: boolean) {
+  if (reikt(h.gebaar)) {
+    if (h.reik) {
+      const dx = (h.reik.x - h.x) / schaal;
+      const dz = (h.reik.z - h.z) / schaal;
+      s.doel[0] = Math.cos(h.hoek) * dx + Math.sin(h.hoek) * dz;
+      s.doel[1] = (h.reik.y - h.y) / schaal;
+      s.doel[2] = Math.cos(h.hoek) * dz - Math.sin(h.hoek) * dx;
+    } else s.doel.set(zonderDoel(h.gebaar, gereedschap));
+  }
+  maakPlan(h.gebaar, s.sinds, gereedschap, s.doel);
+  volgPlan(s.plan, sec, meteen);
+}
+
 function zetBagage(s: Toestand, drager: Drager) {
   const w = 1 - s.vlieg;
+  zetWerk(pose, s.plan, drager.gereedschap ?? 'geen', s.poetst, w);
   if (drager.fluit) zetFluit(pose, s.fluit);
   else if (drager.koffer) {
     const kantel = 0.6 * zacht(s.loop);
@@ -186,9 +223,12 @@ export function maakBeweger(eigen: number) {
     /** Hoe ver een voorwerp al in de hand ligt. */
     houdt: (nr: number) => s.lagen[nr]!,
     beweeg(h: Personagehouding, sec: number, drager: Drager, uit: Float32Array, begin: number) {
+      const meteen = s.nieuw;
       volg(s, h, sec, drager.schaal);
+      volgWerk(s, h, sec, drager, meteen);
       zetStand(s, drager);
       zetLagen(s, drager);
+      buigErheen(pose, s.plan, s.zit, drager.gereedschap === 'dweil' || drager.gereedschap === 'grijper' ? s.poetst : 0);
       lijf.x = h.x;
       lijf.y = h.y;
       lijf.z = h.z;

@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import { vastToeval } from '@/lib/winkel/test/hulp';
+import { maakNavigatie } from '../../navigatie';
+import type { Stand } from '../../wereld/typen';
+import { maakIndeling } from './index';
+import type { Winkelsoort } from './typen';
+
+const MATEN: [Winkelsoort, number, number][] = [
+  ['supermarkt', 14.1, 6.6], ['supermarkt', 6, 9], ['supermarkt', 4, 4.5], ['supermarkt', 8.4, 6.6], ['supermarkt', 3, 3],
+  ['kiosk', 7.7, 6.6], ['kiosk', 4, 4], ['koffie', 14, 6], ['koffie', 5, 5], ['bakker', 6, 5], ['winkel', 8, 7], ['snacks', 4.4, 1.5],
+];
+
+const ver = (a: Stand, b: Stand) => Math.hypot(a.x - b.x, a.z - b.z);
+
+describe.each(MATEN)('%s van %f bij %f', (soort, breed, diep) => {
+  const winkel = maakIndeling({ soort, breed, diep, hoog: 3.1 }, vastToeval());
+  const { plekken, vakken, deuren, zitplekken } = winkel;
+
+  it('is gevuld', () => {
+    expect(vakken.length).toBeGreaterThan(8);
+    expect(new Set(vakken.map(({ id }) => id)).size).toBe(vakken.length);
+    if (soort === 'supermarkt') expect(deuren.length).toBeGreaterThan(2);
+    expect(vakken.every(({ deur }) => deur === null || deuren.some(({ id }) => id === deur))).toBe(true);
+  });
+
+  it('laat je overal bij, vanaf de straat en weer terug', () => {
+    const navigatie = maakNavigatie();
+    navigatie.voegToe({
+      vloeren: [...winkel.vloeren, { id: 'hal', soort: 'hal', vlak: [[-20, 0.4], [20, 0.4], [20, 5], [-20, 5]], hoogte: () => 0 }],
+      hindernissen: winkel.hindernissen,
+    });
+    const uniek = new Map<string, Stand>();
+    const zet = (naam: string, stand: Stand | null) => stand && uniek.set(`${stand.x.toFixed(1)} ${stand.z.toFixed(1)} ${naam}`, stand);
+    vakken.filter(({ achterBalie }) => !achterBalie).forEach(({ sta, id }) => zet(id.split('-')[0]!, sta));
+    deuren.forEach(({ sta }) => zet('deur', sta));
+    plekken.kassa.forEach((stand) => zet('kassa', stand));
+    plekken.rij.forEach((stand) => zet('rij', stand));
+    plekken.wacht.forEach((stand) => zet('wacht', stand));
+    [plekken.binnen, plekken.poort, plekken.ophalen].forEach((stand) => zet('vast', stand));
+    if (winkel.zelfscan) plekken.personeel.forEach((stand) => zet('personeel', stand));
+    const mis = [...uniek].filter(([, stand]) => !navigatie.route(plekken.buiten, stand)).map(([naam]) => naam);
+    expect(mis).toEqual([]);
+    expect(navigatie.route(plekken.kassa.at(-1) ?? plekken.binnen, plekken.buiten)).not.toBeNull();
+  });
+
+  it('heeft vaste plekken die elkaar niet raken', () => {
+    if (soort === 'snacks') return;
+    const vast = [...plekken.kassa, ...plekken.rij, ...(plekken.poort ? [plekken.poort] : [])];
+    vast.forEach((a, i) => vast.slice(i + 1).forEach((b) => expect(ver(a, b)).toBeGreaterThan(0.6)));
+    expect(plekken.kassa.length).toBeGreaterThan(0);
+    expect(plekken.rij.length).toBeGreaterThan(breed > 4.5 ? 1 : 0);
+    expect(plekken.personeel.length).toBeGreaterThan(0);
+    if (soort === 'koffie' && breed > 10) expect(zitplekken.length).toBeGreaterThan(8);
+  });
+});

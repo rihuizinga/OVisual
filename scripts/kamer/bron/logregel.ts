@@ -46,6 +46,8 @@ const GEREEDSCHAP: Record<string, Soort> = {
   SubagentHandback: 'klaar',
   Monitor: 'wacht',
   TaskOutput: 'wacht',
+  'mcp__claude-artifacts__db_write': 'bewaart',
+  'mcp__claude-artifacts__db_write_files': 'bewaart',
 };
 
 const ZINNEN: Record<Soort, string> = {
@@ -70,6 +72,8 @@ const BIJZONDER: Record<string, string> = {
   Agent: 'Geeft een agent een opdracht',
   SendMessage: 'Stuurt een bericht aan een agent',
   SendUserFile: 'Stuurt jou een bestand',
+  'mcp__claude-artifacts__db_write': 'Brengt nieuws naar de gedeelde kamer',
+  'mcp__claude-artifacts__db_write_files': 'Brengt nieuws naar de gedeelde kamer',
 };
 
 /** Maakt een pad kort en veilig. Buiten het project: `undefined`. */

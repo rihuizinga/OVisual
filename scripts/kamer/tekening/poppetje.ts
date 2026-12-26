@@ -34,6 +34,8 @@ const HOOFDDEKSELS: Record<NonNullable<Uiterlijk['hoofddeksel']>, string> = {
     `<rect x="-42" y="-166" width="14" height="26" rx="7" fill="#e4572e"/>
     <rect x="28" y="-166" width="14" height="26" rx="7" fill="#e4572e"/>`,
   doek: '<path d="M-33-162 Q-32-198 0-198 T33-162 Q0-178-33-162Z" fill="#ffd84d"/><path d="M30-166 l18-6 -8 14Z" fill="#ffd84d"/>',
+  fietshelm: `<path d="M-36-166 Q-36-206 0-206 T36-166Z" fill="#2c6fb5"/>
+    <path d="M-18-172 Q-16-194-6-202 M0-172 V-204 M18-172 Q16-194 6-202" fill="none" stroke="#ffffff" stroke-width="5"/>`,
   zonnehoed: `<ellipse cy="-168" rx="52" ry="9" fill="#e6c777" stroke="#a9853b" stroke-width="2"/>
     <path d="M-28-170 Q-28-204 0-204 T28-170Z" fill="#f0d68c"/><path d="M-28-174 h56" stroke="#7fa32b" stroke-width="7"/>`,
   vliegbril:
@@ -49,7 +51,8 @@ const EXTRAS: Record<NonNullable<Uiterlijk['extra']>, string> = {
     <rect x="-34" y="-86" width="68" height="9" fill="#f2f4f8"/>`,
   schort: `<path d="M-20-108 H20 V-58 H-20Z" fill="#ffffff" fill-opacity="0.85"/>
     <path d="M-20-108 L-14-124 M20-108 L14-124" stroke="#ffffff" stroke-width="4"/>`,
-  jas: '',
+  jas: `<path d="M-34-52 V-108 Q-34-126-16-126 L-6-84 L-12-49 Q-26-48-34-52Z M34-52 V-108 Q34-126 16-126 L6-84 L12-49 Q26-48 34-52Z"
+    fill="#ffffff" stroke="#9aa5bf" stroke-width="2"/><path d="M-28-74 h12 M16-74 h12" stroke="#9aa5bf" stroke-width="2.5"/>`,
   das: '<path d="M0-124 L-6-116 L0-80 L6-116Z" fill="#ffc917"/>',
 };
 
@@ -80,6 +83,12 @@ export const GEREEDSCHAP: Record<Uiterlijk['gereedschap'], string> = {
       fill="#003082"/>`,
   potlood:
     '<path d="M-20 10 L10-14 L18-5 L-12 19 L-24 20Z" fill="#ffc917" stroke="#7a5b00" stroke-width="2"/><path d="M-24 20 l3-7 5 6Z"/>',
+  mandje: `<path d="M-19-4 H19 L14 16 H-14Z" fill="#2c6fb5"/><path d="M-13-4 Q0-30 13-4" fill="none" stroke="#20242e" stroke-width="4"/>
+    <path d="M-7 0 V12 M0 0 V12 M7 0 V12" stroke="#ffffff" stroke-width="2.5"/>`,
+  fiets: `<g fill="none" stroke="#20242e" stroke-width="3"><circle cx="-17" cy="6" r="11"/><circle cx="17" cy="6" r="11"/></g>
+    <path d="M-17 6 L-7-10 H11 L0 6 H-17 M0 6 L-7-10 L-9-16 M17 6 L11-10 L9-18 H16" fill="none" stroke="#e8663c" stroke-width="3.5"/>`,
+  brief: `<rect x="-19" y="-13" width="38" height="26" rx="2" fill="#fffdf7" stroke="#003082" stroke-width="3"/>
+    <path d="M-18-11 L0 3 L18-11" fill="none" stroke="#003082" stroke-width="3"/>`,
   klembord: `<rect x="-15" y="-19" width="30" height="38" rx="3" fill="#8a5d38"/>
     <rect x="-11" y="-13" width="22" height="28" fill="#fff"/><rect x="-7" y="-22" width="14" height="8" rx="2" fill="#8c95a8"/>`,
   tas: '<path d="M-14-8 H14 V14 H-14Z" fill="#5b7a3a"/><path d="M-8-8 q8-14 16 0" fill="none" stroke="#3d5226" stroke-width="4"/>',
@@ -157,6 +166,7 @@ const benen = (broek: string, zit: boolean) =>
 export function tekenPoppetje(rol: string, houding: Houding, zit = false): string {
   const u = uiterlijkVan(rol);
   const { links, rechts, vast } = handen(houding, u);
+  const mouw = u.extra === 'jas' || u.kleur === '#f4f6fb' ? '#dfe4ef' : u.kleur;
   const jas = u.kleur === '#f4f6fb' ? '<path d="M0-122 V-52" stroke="#c3cadb" stroke-width="3"/>' : '';
   return `<g class="poppetje ${houding}"${houding === 'onbekend' ? ' opacity="0.5" filter="url(#grijs)"' : ''}>
     <ellipse cx="0" cy="0" rx="40" ry="9" fill="#2a1a08" opacity="0.2"/>
@@ -170,8 +180,8 @@ export function tekenPoppetje(rol: string, houding: Houding, zit = false): strin
         <g class="ogen"><circle cx="-11" cy="-151" r="3.6"/><circle cx="11" cy="-151" r="3.6"/></g>
         <path d="M-9-138 q9 8 18 0" fill="none" stroke="#7a3b22" stroke-width="3" stroke-linecap="round"/>
         ${KAPSELS[u.kapsel](u.haar)}${u.hoofddeksel ? HOOFDDEKSELS[u.hoofddeksel] : ''}${u.extra === 'bril' ? EXTRAS.bril : ''}</g>
-      ${arm(-1, links, u.kleur === '#f4f6fb' ? '#dfe4ef' : u.kleur, u.huid)}
-      ${arm(1, rechts, u.kleur === '#f4f6fb' ? '#dfe4ef' : u.kleur, u.huid)}
+      ${arm(-1, links, mouw, u.huid)}
+      ${arm(1, rechts, mouw, u.huid)}
       <g class="vast">${vast}</g>
     </g></g>`;
 }

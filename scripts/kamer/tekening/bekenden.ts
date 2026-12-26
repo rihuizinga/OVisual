@@ -23,6 +23,7 @@ export interface Uiterlijk {
     | 'klembord'
     | 'tas'
     | 'huisje'
+    | 'toren'
     | 'potlood'
     | 'mandje'
     | 'fiets'
@@ -152,6 +153,18 @@ export const ROLLEN: Record<string, Uiterlijk> = {
     hoofddeksel: 'zonnehoed',
     gereedschap: 'huisje',
     vak: 'Bouwt de huizen en straten rond het station',
+  },
+  Bouwmeester: {
+    naam: 'Bas',
+    kleur: '#2456c4',
+    broek: '#4b3a2a',
+    huid: '#e0a878',
+    haar: '#5b2f1a',
+    kapsel: 'kort',
+    hoofddeksel: 'helm',
+    extra: 'hesje',
+    gereedschap: 'toren',
+    vak: 'Maakt bekende gebouwen na, zoals het Huis van Delft',
   },
   UX: {
     naam: 'Uma',

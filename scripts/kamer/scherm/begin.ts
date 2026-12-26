@@ -17,6 +17,7 @@ import { computerPaneel } from './computers/paneel.ts';
 import { maakPriolijst } from './prio/lijst.ts';
 import { maakOpslag } from './prio/opslag.ts';
 import { type Beeld, maakToneel } from './toneel.ts';
+import { wensenBlok } from './overzicht.ts';
 import { verhalen } from './verhalen.ts';
 import { maakVerbinding } from './verbinding.ts';
 import { maakWandklok } from './wandklok.ts';
@@ -105,6 +106,7 @@ function teken(): void {
   klok.zet();
   toonBalk();
   vind('#verhalen').innerHTML = verhalen(stand.verslagen, nu);
+  vind('#wensen').innerHTML = wensenBlok(stand.wensen, nu, terugblik() ?? Date.now());
   dagboek.innerHTML = dagboekregels(stand.gebeurtenissen.slice(0, isNu() ? undefined : Number(schuif.value) + 1));
   grafiek(stand);
 }

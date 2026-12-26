@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { klem } from '@/lib/rekenen/getal';
 import { REN_MS } from '../../wereld/benen';
 import { maakSpeler, type Spelerwereld } from '../../wereld/speler';
 import { BAL_Z, BOT, HEUP, HIEL_Z } from '../vorm/skelet';
@@ -66,8 +67,7 @@ test.each([
   expect(rent.hoogst).toBeLessThan(0.2);
   for (const [deel, { hoofd, laagst }] of ergst) {
     // Van rennen terug naar wandelen sprong het hele lijf eerst 23 cm in één beeld.
-    // Een kind op 7 m/s zakt bij het wegsprinten nog iets door; dat mag niet meer worden.
-    expect(hoofd, deel).toBeLessThan(schaal < 1 ? 0.1 : 0.06);
+    expect(hoofd, deel).toBeLessThan(0.03);
     expect(laagst, deel).toBeGreaterThan(-0.01);
   }
 });
@@ -90,4 +90,75 @@ test.each([
   expect((snelheid * 20) / stappen / stap).toBeLessThan(1.12);
   beweger.beweeg({ ...h, gebaar: 'staan', snelheid: 0 } as never, SEC, drager, uit, 0);
   expect(beweger.landt()).toBe(false);
+});
+
+/** Loopt twee seconden rechtuit en dan een seconde door een bocht naar rechts, zoals de speler in de wereld. */
+function bocht(rennen: boolean, schaal: number) {
+  const drager = { schaal, hoofd: 1, oud: false, koffer: false, stok: false, inHand: 'niets' as const };
+  let [glijdt, som, beelden, binnen] = [0, 0, 0, 0];
+  for (let wie = 0; wie < 10; wie++) {
+    const [speler, beweger] = [maakSpeler({ x: 0, y: 0, z: 0, hoek: 0 }), maakBeweger(wie / 10)];
+    let vorige = steunpunten();
+    for (let i = 0; i < 180; i++) {
+      const kijk = (Math.max(0, i * SEC - 2) * Math.PI) / 2;
+      const h = speler.ververs(SEC, { opzij: 0, vooruit: 1, rennen } as never, kijk, 0, vlakte);
+      beweger.beweeg(h, SEC, drager, uit, 0);
+      const nu = steunpunten();
+      const raakt = nu.flatMap(([x, y, z], k) => {
+        const [vx, vy, vz] = vorige[k]!;
+        return y < 0.008 && vy < 0.008 ? [Math.hypot(x - vx, z - vz)] : [];
+      });
+      vorige = nu;
+      if (i < 120 || !raakt.length) continue;
+      const hoofd = plekVan(BOT.hoofd, 0, 1.6, 0);
+      binnen += Math.cos(h.hoek) * (hoofd[0] - h.x) + Math.sin(h.hoek) * (hoofd[2] - h.z);
+      glijdt = Math.max(glijdt, Math.min(...raakt));
+      som += Math.min(...raakt);
+      beelden++;
+    }
+  }
+  return { glijdt, gemiddeld: som / beelden, binnen: binnen / beelden };
+}
+
+test.each([
+  ['wandelend', false, 1],
+  ['rennend', true, 1],
+  ['rennend als kind', true, 0.72],
+])('in een bocht (%s) draaien de voeten niet mee met het lijf, en leunt iemand naar binnen', (_, rennen, schaal) => {
+  const { glijdt, gemiddeld, binnen } = bocht(rennen, schaal);
+  expect(gemiddeld).toBeLessThan(0.004);
+  expect(glijdt).toBeLessThan(0.025);
+  expect(binnen).toBeGreaterThan(0.02);
+});
+
+/** Rent weg uit stilstand en doet daarna iets lastigs; geeft de grootste schok van het hoofd en de hoogste sprong van beide voeten. */
+function lastig(kijkhoek: (t: number) => number, schaal: number) {
+  const drager = { schaal, hoofd: 1, oud: false, koffer: false, stok: false, inHand: 'niets' as const };
+  let [schok, zweeft] = [0, 0];
+  for (let wie = 0; wie < 20; wie++) {
+    const [speler, beweger] = [maakSpeler({ x: 0, y: 0, z: 0, hoek: 0 }), maakBeweger(wie / 20)];
+    let [vorig, daarvoor] = [NaN, NaN];
+    for (let i = 0; i < 180; i++) {
+      const vooruit = i > 18 + (wie % 7) ? 1 : 0;
+      const h = speler.ververs(SEC, { opzij: 0, vooruit, rennen: true } as never, kijkhoek(i * SEC - 1.5), 0, vlakte);
+      beweger.beweeg(h, SEC, drager, uit, 0);
+      const hoofd = plekVan(BOT.hoofd, 0, 1.6, 0)[1];
+      if (i > 2) schok = Math.max(schok, Math.abs(hoofd - 2 * vorig + daarvoor));
+      zweeft = Math.max(zweeft, Math.min(...steunpunten().map((p) => p[1])));
+      [daarvoor, vorig] = [vorig, hoofd];
+    }
+  }
+  return { schok, zweeft };
+}
+
+test.each([
+  ['wegsprinten', () => 0],
+  ['een scherpe bocht', (t: number) => Math.max(0, t) * 2.8],
+  ['omkeren', (t: number) => klem(t / 0.35, 0, 1) * Math.PI],
+])('op volle snelheid blijft het lijf rustig bij %s, ook bij een kind', (_, kijkhoek) => {
+  for (const schaal of [1, 0.72]) {
+    const { schok, zweeft } = lastig(kijkhoek, schaal);
+    expect(schok).toBeLessThan(0.025);
+    expect(zweeft).toBeLessThan(0.19);
+  }
 });

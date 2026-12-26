@@ -124,8 +124,9 @@ export function* tekenHal(plaats: Bouwplaats, hal: Halplan, { trapgaten, schacht
     const gat = { ...vloer, gaten: [], vlak: rechthoek(v0, u0, v1, u1).map(([v, u]) => plaats.stelsel.naarWereld(v, u)) };
     for (const rand of openRanden(gat, vraag, -1)) plaats.vlak('glas').wand(lokaal(plaats, rand), hal.y, hal.y + HEK_M);
   }
-  yield;
-  legRand(plaats, { ...vloer, gaten: [] }, vraag);
+  // De gevel staat hierop; van buiten zie je de rand van de vloer.
+  plaats.vlak('beton').wand([[hal.v[0], hal.u[0]], [hal.v[1], hal.u[0]], [hal.v[1], hal.u[1]], [hal.v[0], hal.u[1]], [hal.v[0], hal.u[0]]],
+    hal.y - DIKTE_M, hal.y);
 }
 
 /** Perron met een dichte rand, een witte streep en een geleidelijn. */

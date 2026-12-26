@@ -12,8 +12,9 @@ interface Muur {
   vorm: Pandvorm;
   plek: Float32Array;
   index: Uint32Array;
-  /** Welke muur van het gebouw. */
+  /** Welke muur van het gebouw, en welke driehoeken daarbij horen. */
   nummer: number;
+  delen: readonly number[];
   goot: number;
   verf: Verf;
   raam: Raam;
@@ -23,18 +24,18 @@ interface Muur {
 }
 
 /** Zet één gevel neer. Waar een raam niet helemaal past, wordt de muur opgedeeld en blijft dat stuk dicht. */
-export function zetMuur({ bouwer, vorm, plek, index, nummer, goot, verf, raam, plint, dichtbij }: Muur) {
+export function zetMuur({ bouwer, vorm, plek, index, nummer, delen, goot, verf, raam, plint, dichtbij }: Muur) {
   const m = vorm.muren[nummer]!;
   const breed = m.tot - m.van;
-  const stukken = vorm.driehoeken.flatMap((d, i) => {
-    if (vorm.muur[i] !== nummer) return [];
+  const stukken = delen.map((i) => {
+    const d = vorm.driehoeken[i]!;
     // Per hoek: plek op de muur, plek in de wereld en afstand tot de drie zijden.
     const hoeken = [0, 1, 2].map((k): Hoek => {
       const p = index[d + k]! * 3;
       const [x, y, z] = [plek[p]!, plek[p + 1]!, plek[p + 2]!];
       return [x * m.nz - z * m.nx - m.van, y - vorm.grond, x, y, z, ...vorm.rand.subarray(i * 9 + k * 3, i * 9 + k * 3 + 3)];
     });
-    return [{ normaal: [...vorm.normaal.subarray(i * 3, i * 3 + 3)] as unknown as Plek3, hoeken }];
+    return { normaal: [...vorm.normaal.subarray(i * 3, i * 3 + 3)] as unknown as Plek3, hoeken };
   });
   const dicht = dichtbij ? zoekDichteVakken({ breed, goot, onder: m.onder, raam, plint }, stukken.map(({ hoeken }) => hoeken)) : [];
   const zonderRaam: Verf = { ...verf, detail: [verf.detail[0], verf.detail[1] + GEEN_RAAM, verf.detail[2], verf.detail[3]] };

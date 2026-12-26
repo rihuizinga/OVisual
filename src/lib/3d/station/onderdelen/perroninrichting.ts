@@ -16,6 +16,10 @@ export interface Perronstrook {
   midden: (u: number) => number;
   /** Spoor aan de kant van lage v en aan de kant van hoge v; null als daar geen spoor ligt. */
   sporen: readonly [string | null, string | null];
+  /** Welke sporen dat op deze plek zijn, als dat langs het perron verandert, zoals van 5a naar 5b. */
+  sporenBij?: (u: number) => readonly [string | null, string | null];
+  /** Is hier iets om borden aan te hangen? Zonder dit overal. */
+  overdekt?: (u: number) => boolean;
   /** Trappen, liften en hun aanloop. */
   vrijhouden: readonly (readonly Punt[])[];
   /** Hoogte waar borden en klokken aan hangen. */
@@ -93,13 +97,14 @@ export function isVrij(
 
 /** Schermen, spoornummers, klokken en wegwijzers boven het perron. */
 function hangOp(plaats: Bouwplaats, strook: Perronstrook, schermen: Schermen, klokken: Klokken) {
-  const { laag, van, tot, midden, rand, sporen, plafond, uitgang, vrijhouden } = strook;
-  const [west, oost] = sporen;
+  const { laag, van, tot, midden, rand, sporen, plafond, uitgang, vrijhouden, overdekt } = strook;
   const boven = (v: number, u: number) => vrijhouden.some((vlak) => ligtIn([v, u], vlak));
   for (let u = van + 14, i = 0; u < tot - 10; u += VAK_M, i++) {
     const m = midden(u);
     const opzij = Math.min(2.6, (rand(u)[1] - rand(u)[0]) / 2 - 1.7);
     if (opzij < 0.6 || boven(m, u) || boven(m, u + 4)) continue;
+    if (overdekt && !(overdekt(u) && overdekt(u + 12))) continue;
+    const [west, oost] = strook.sporenBij?.(u) ?? sporen;
     for (const [spoor, kant] of [
       [west, -1],
       [oost, 1],
@@ -146,9 +151,10 @@ export function richtPerronIn(plaats: Bouwplaats, strook: Perronstrook, schermen
     const u = van + 4 + vak * VAK_M + 11;
     if (u > tot - 4) continue;
     const [a, b] = strook.rand(u);
+    const [west, oost] = strook.sporenBij?.(u) ?? sporen;
     for (const [kant, v, spoor] of [
-      [270, a + 2.1, sporen[0]],
-      [90, b - 2.1, sporen[1]],
+      [270, a + 2.1, west],
+      [90, b - 2.1, oost],
     ] as const) {
       if (spoor && isVrij(strook, v, u, [0.3, 0.5])) {
         plaats.plek({ id: `wacht-${id}-${spoor}-${vak}`, soort: 'wachtplek', v, u, y, graden: kant, sporen: [spoor], vloer: id });

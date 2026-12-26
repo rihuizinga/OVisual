@@ -16,6 +16,9 @@ export function spoorvolgorde(sporen: readonly string[]): string[] {
   return [...nummers].toSorted(([a], [b]) => a - b).map(([nummer, namen]) => (namen.size === 1 ? [...namen][0]! : String(nummer)));
 }
 
+/** Voor wie de trap op komt. Zonder pijl, want de hal heeft meer dan één uitgang. */
+const NAAR_BUITEN: readonly Bordstuk[] = [{ beeld: 'uitgang' }, { tekst: 'Uitgang', sub: 'Exit' }, { ruimte: true }];
+
 /** Boven elke trap naar beneden: naar welke sporen hij gaat. Alleen als de kaart de sporen kent. */
 export function hangTrapborden(
   plaats: Bouwplaats,
@@ -35,7 +38,7 @@ export function hangTrapborden(
     const zuid = Math.abs(boven - u1) < Math.abs(boven - u0);
     const [u, graden] = zuid ? [u1 + 0.1, 180] : [u0 - 0.1, 0];
     const stukken: Bordstuk[] = [{ beeld: 'trein' }, ...sporen.map((spoor) => ({ spoor })), { ruimte: true }, { pijl: 'omlaag' }];
-    hangWegwijzer(plaats, { laag: 'boven', v: (v0 + v1) / 2, y: y + 2.7, u, graden, voet: y }, v1 - v0 + 0.36, stukken);
+    hangWegwijzer(plaats, { laag: 'boven', v: (v0 + v1) / 2, y: y + 2.7, u, graden, voet: y }, v1 - v0 + 0.36, stukken, NAAR_BUITEN);
   }
 }
 

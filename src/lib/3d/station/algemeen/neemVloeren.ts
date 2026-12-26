@@ -15,6 +15,8 @@ export interface Genomen {
   los: string[];
   /** Namen van alle vloeren die met een perron verbonden zijn. */
   bereikbaar: ReadonlySet<string>;
+  /** Vloeren die zonder trap of lift in elkaar overlopen, bij hun naam. */
+  gelijkvloers: ReadonlySet<string>[];
 }
 
 /**
@@ -82,5 +84,7 @@ export function* neemVloeren(plaats: Bouwplaats, kaart: Stationskaart, liften: r
   // Een geschatte trap maakt ook alles bereikbaar wat al aan dat perron vastzat, zoals het pad naar de straat.
   const perrons = new Set(kaart.perrons.filter(({ id, klein }) => !klein && !los.includes(id)).map(({ id }) => id));
   const erbij = maakGroepen(verbonden, blijft).filter((lid) => [...lid].some(({ id }) => perrons.has(id)));
-  return { trappen, los, bereikbaar: new Set([groep, ...erbij].flatMap((lid) => [...lid].map(({ id }) => id))) };
+  const namen = (lid: ReadonlySet<Vloer>) => new Set([...lid].map(({ id }) => id));
+  const gelijkvloers = maakGroepen(buren, (vloer) => blijft(vloer) && vloer.soort !== 'trap').map(namen);
+  return { trappen, los, gelijkvloers, bereikbaar: new Set([groep, ...erbij].flatMap((lid) => [...lid].map(({ id }) => id))) };
 }

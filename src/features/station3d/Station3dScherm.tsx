@@ -1,6 +1,8 @@
 import { useCallback, useMemo } from 'react';
 import { Melding } from '@/components/Melding';
 import { Schermkop } from '@/components/Schermkop';
+import { Uitleg } from '@/components/Uitleg';
+import { BRON } from '@/lib/bronnen';
 import type { Vertrekinfo } from '@/lib/3d/borden/vertrekbord';
 import { useOphalen } from '@/lib/useOphalen';
 import { ovService } from '@/services/ov/ovService';
@@ -9,7 +11,6 @@ import { useWeer } from '@/services/ov/useWeer';
 import type { Coordinaat } from '@/services/ov/types';
 import { maakRoutestappen } from './routestappen';
 import { Station3dCanvas } from './Station3dCanvas';
-import styles from './Station3dScherm.module.css';
 
 export interface TreinInStation {
   rit: string;
@@ -48,9 +49,18 @@ export function Station3dScherm({ station, trein, overstap, onTerug }: Props) {
   const weer = useWeer(station.id);
   const types = [...new Set(data?.samenstelling?.delen.map(({ type }) => type))].join(' en ');
 
+  const uitleg = (
+    <Uitleg titel="Rondkijken in 3D" bronnen={[BRON.kadaster, BRON.luchtfoto, BRON.ns, BRON.weer, BRON.osm]}>
+      <p>Sleep om te draaien en knijp om te zoomen. Bij Binnen loop je zelf rond: veeg omhoog en houd vast.</p>
+      {types && <p>Je trein is een {types}. Waar hij stopt is bij benadering.</p>}
+      <p>{weer ? `Het is nu ${weer.temperatuur}° en ${weer.omschrijving}; dat zie je ook buiten.` : 'Het weer is nu niet bekend.'}</p>
+      <p>Perrons, sporen en gebouwen komen van echte kaarten. Gevelkleuren en de binnenkant zijn nagemaakt.</p>
+    </Uitleg>
+  );
+
   return (
     <section>
-      <Schermkop titel={`${station.naam} in 3D`} onTerug={onTerug} />
+      <Schermkop titel={station.naam} onTerug={onTerug} uitleg={uitleg} />
       {bezig && !data && <p role="status">Station laden…</p>}
       {fout && <Melding soort="fout" actie={{ label: 'Opnieuw', onKlik: vernieuw }}>Het station laden lukt nu niet.</Melding>}
       {!bezig && !fout && !data && <Melding>Voor dit station is geen 3D-beeld beschikbaar.</Melding>}
@@ -67,12 +77,6 @@ export function Station3dScherm({ station, trein, overstap, onTerug }: Props) {
             looproute={looproute}
           />
           {trein && !data.samenstelling && <Melding>De samenstelling van deze trein is nog niet bekend.</Melding>}
-          <p className={styles.uitleg}>
-            {route && `De looproute is ongeveer ${route.meters} meter. Tik op een stap om in te zoomen. `}
-            {types && `${types}${trein?.spoor ? ` op spoor ${trein.spoor}` : ''}. De stopplek is bij benadering. `}
-            {weer ? `Nu ${weer.temperatuur}°, ${weer.omschrijving}. ` : 'Het weer is nu niet bekend. '}
-            Sleep om te draaien, knijp om te zoomen. Bronnen: Kadaster, Beeldmateriaal.nl, NS, Open-Meteo en © OpenStreetMap-bijdragers.
-          </p>
         </>
       )}
     </section>

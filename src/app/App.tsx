@@ -1,4 +1,6 @@
 import { Activity, Suspense } from 'react';
+import { Logo } from '@/components/Logo';
+import { Uitleg } from '@/components/Uitleg';
 import { ZoekScherm } from '@/features/zoeken';
 import styles from './App.module.css';
 import { SchermInhoud, type Scherm } from './schermen';
@@ -10,10 +12,16 @@ export function App() {
 
   return (
     <main className={styles.scherm}>
-      <h1>OVisual</h1>
       <Vangnet>
         {/* Activity bewaart de staat van onderliggende schermen, maar stopt hun verversing. */}
         <Activity mode={stapel.length > 0 ? 'hidden' : 'visible'}>
+          <header className={styles.kop}>
+            <h1><Logo /></h1>
+            <Uitleg titel="Zo werkt OVisual">
+              <p>Kies waar je heen gaat. Daarna zie je steeds wat je op dat moment nodig hebt: je spoor, je overstap en je trein.</p>
+              <p>Voor nu alleen met de trein. Bus, tram en metro komen later. Je laatste reizen bewaren we alleen op dit toestel.</p>
+            </Uitleg>
+          </header>
           <ZoekScherm onZoek={(zoekvraag) => open({ soort: 'advies', zoekvraag })} />
         </Activity>
         <Suspense fallback={<p role="status">Laden…</p>}>

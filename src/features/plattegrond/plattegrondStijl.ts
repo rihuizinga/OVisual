@@ -2,11 +2,17 @@ import type { Plattegrond } from '@/services/ov/types';
 
 type Soort = Plattegrond['sporen'][number]['soort'];
 
-export const SPOOR_KLEUR: Record<Soort, string> = { trein: '#5b6785', tram: '#0a7d4b', metro: '#b3261e' };
-export const PERRON_KLEUR: Record<Soort, string> = { trein: '#ffc917', tram: '#7fd6ae', metro: '#f2a19b' };
-export const TRAP_KLEUR = '#7a3fc4';
-export const SPOOR_NAAM: Record<Soort, string> = { trein: 'Treinspoor', tram: 'Tramspoor', metro: 'Metrospoor' };
-export const NAAM: Record<Soort, string> = { trein: 'Treinperron', tram: 'Tramperron', metro: 'Metroperron' };
+/** De kaart blijft grijs; alleen wat bij jouw reis hoort krijgt kleur. */
+export const SPOOR_KLEUR: Record<Soort, string> = { trein: '#5b6785', tram: '#5f8a78', metro: '#a8766f' };
+export const PERRON_KLEUR: Record<Soort, string> = { trein: '#ffffff', tram: '#e3f1ea', metro: '#f6e6e3' };
+export const TRAP_KLEUR = '#0d1b4c';
+export const NAAM: Record<Soort, string> = { trein: 'Treinperron', tram: 'Tramhalte', metro: 'Metroperron' };
+
+/** Tekst op het bordje: treinsporen alleen een nummer, ander vervoer met zijn naam ervoor. */
+export function bordtekst({ nummer, soort }: Plattegrond['nummers'][number]): string {
+  if (soort === 'trein') return nummer;
+  return `${soort === 'tram' ? 'Tram' : 'Metro'} ${nummer}`;
+}
 
 /** De kaart kent alleen de ligging ten opzichte van de straat, geen verdiepingen. */
 export function hoogteTekst(hoogte: number): string {

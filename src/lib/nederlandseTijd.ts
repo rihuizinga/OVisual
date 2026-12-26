@@ -26,7 +26,8 @@ export function minutenTussen(begin: string, eind: string): number {
   return Math.round((Date.parse(eind) - Date.parse(begin)) / 60_000);
 }
 
-/** "0:37" voor 37 minuten. */
+/** "37 min" of "1 u 5 min". */
 export function duur(minuten: number): string {
-  return `${Math.floor(minuten / 60)}:${String(minuten % 60).padStart(2, '0')}`;
+  const [uren, rest] = [Math.floor(minuten / 60), minuten % 60];
+  return [uren > 0 && `${uren} u`, (rest > 0 || uren === 0) && `${rest} min`].filter(Boolean).join(' ');
 }

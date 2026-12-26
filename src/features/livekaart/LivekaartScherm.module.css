@@ -10,9 +10,3 @@
   background: var(--kleur-vlak);
   font-size: 0.8125rem;
 }
-
-.uitleg {
-  margin: 0.25rem 0 0;
-  color: var(--kleur-tekst-zacht);
-  font-size: 0.875rem;
-}

@@ -14,8 +14,8 @@ interface Props {
 }
 
 const VERVERS_MS = 10_000;
-const BLAUW = '#003082';
-const GEEL = '#ffc917';
+const BLAUW = '#0d1b4c';
+const GEEL = '#ffcc33';
 
 /** Route en stations van de reis, met de live positie van elke trein daarin. */
 export function ReisLaag({ etappes, gevolgd }: Props) {

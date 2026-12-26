@@ -43,6 +43,14 @@ export function vatOptiesSamen({ vervoer, zonderTrappen, extraOverstaptijd }: Re
     .join(', ');
 }
 
+const dagopmaak = new Intl.DateTimeFormat('nl-NL', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+/** Bijvoorbeeld "Aankomst zo 27 dec 09:30". */
+export function vatTijdSamen({ datum, tijd, moment }: Formulier): string {
+  const dag = datum && dagopmaak.format(new Date(`${datum}T12:00:00Z`));
+  return [moment === 'aankomst' ? 'Aankomst' : 'Vertrek', dag, tijd].filter(Boolean).join(' ');
+}
+
 export function wisselHaltes(formulier: Formulier): Formulier {
   return { ...formulier, van: formulier.naar, naar: formulier.van };
 }

@@ -1,0 +1,33 @@
+.recent {
+  margin-top: var(--ruimte-l);
+}
+
+.recent h2 {
+  margin: 0 0 0.25rem;
+  color: var(--kleur-tekst-zacht);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.recent ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recent li + li {
+  border-top: 1px solid var(--kleur-lijn);
+}
+
+.recent button {
+  display: grid;
+  width: 100%;
+  padding: 0.75rem 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.recent span {
+  color: var(--kleur-tekst-zacht);
+}

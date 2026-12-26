@@ -1,0 +1,37 @@
+.nu {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+  border-radius: var(--hoek);
+  background: #0d1b4c;
+  color: #ffffff;
+}
+
+.nu p {
+  margin: 0;
+}
+
+.kop {
+  font-size: 1.0625rem;
+}
+
+.actie {
+  color: var(--kleur-merk);
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.nu button {
+  min-height: 3rem;
+  border: 0;
+  border-radius: 0.875rem;
+  background: var(--kleur-merk);
+  color: var(--kleur-op-merk);
+  font-weight: 700;
+}
+
+.nu button:focus-visible {
+  outline-color: #ffffff;
+}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { nederlandseTijd } from '@/lib/nederlandseTijd';
-import type { Zoekvraag } from '@/services/ov/types';
+import type { Halte, Zoekvraag } from '@/services/ov/types';
+import { bewaarRecent, type RecenteReis } from './recent';
 import { controleer, LEEG_VELD, STANDAARD_OPTIES, wisselHaltes, type Formulier, type Fouten } from './zoekLogica';
 
 export function useZoekformulier(onZoek: (zoekvraag: Zoekvraag) => void) {
@@ -12,6 +13,8 @@ export function useZoekformulier(onZoek: (zoekvraag: Zoekvraag) => void) {
     moment: 'vertrek',
     opties: STANDAARD_OPTIES,
   }));
+  /** Zolang je geen tijd kiest, zoeken we vanaf het moment van zoeken. */
+  const [vanafNu, setVanafNu] = useState(true);
   const [fouten, setFouten] = useState<Fouten>({});
 
   function wijzig(wijziging: Partial<Formulier>) {
@@ -19,19 +22,41 @@ export function useZoekformulier(onZoek: (zoekvraag: Zoekvraag) => void) {
     setFouten({});
   }
 
+  function kiesTijd(wijziging: Partial<Formulier>) {
+    setVanafNu(false);
+    wijzig(wijziging);
+  }
+
+  function zetOpNu() {
+    setVanafNu(true);
+    wijzig({ ...nederlandseTijd(new Date()), moment: 'vertrek' });
+  }
+
   function wissel() {
     setFormulier(wisselHaltes);
     setFouten({});
   }
 
-  function zoek() {
-    const uitkomst = controleer(formulier);
+  function verwerk(keuze: Formulier) {
+    const uitkomst = controleer(keuze);
     if ('fouten' in uitkomst) {
       setFouten(uitkomst.fouten);
       return;
     }
     setFouten({});
+    bewaarRecent(uitkomst.zoekvraag);
     onZoek(uitkomst.zoekvraag);
+  }
+
+  const opDitMoment = (keuze: Formulier): Formulier => ({ ...keuze, ...nederlandseTijd(new Date()), moment: 'vertrek' });
+
+  /** Een eerdere reis, vanaf nu en met de opties die nu gekozen zijn. */
+  function zoekOpnieuw({ van, naar }: RecenteReis) {
+    const veld = (halte: Halte) => ({ tekst: halte.naam, halte });
+    const keuze = opDitMoment({ ...formulier, van: veld(van), via: null, naar: veld(naar) });
+    setVanafNu(true);
+    setFormulier(keuze);
+    verwerk(keuze);
   }
 
   return {
@@ -39,7 +64,10 @@ export function useZoekformulier(onZoek: (zoekvraag: Zoekvraag) => void) {
     fouten,
     wijzig,
     wissel,
-    zetOpNu: () => wijzig(nederlandseTijd(new Date())),
-    zoek,
+    vanafNu,
+    kiesTijd,
+    zetOpNu,
+    zoek: () => verwerk(vanafNu ? opDitMoment(formulier) : formulier),
+    zoekOpnieuw,
   };
 }

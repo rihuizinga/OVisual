@@ -1,4 +1,4 @@
-import { klok, minutenTussen } from '@/lib/nederlandseTijd';
+import { minutenTussen } from '@/lib/nederlandseTijd';
 import type { Etappe, Reis, Reisopties } from '@/services/ov/types';
 
 export interface Overstap {
@@ -15,14 +15,6 @@ export function overstappen(reis: Reis): Overstap[] {
       halte: volgende.vertrek.halte,
       minuten: minutenTussen(ritten(reis)[i]!.aankomst.verwacht, volgende.vertrek.verwacht),
     }));
-}
-
-/** Eén zin voor schermlezers, zodat een kaart niet als losse getallen klinkt. */
-export function beschrijf(reis: Reis): string {
-  const vertrek = reis.etappes[0]!.vertrek;
-  const aankomst = reis.etappes.at(-1)!.aankomst;
-  const keer = reis.overstappen === 0 ? 'zonder overstap' : `${reis.overstappen} keer overstappen`;
-  return `Vertrek ${klok(vertrek.gepland)}, aankomst ${klok(aankomst.gepland)}, ${reis.duurMinuten} minuten, ${keer}`;
 }
 
 /** Eerlijk melden welke wensen de huidige databron nog niet (helemaal) aankan. */

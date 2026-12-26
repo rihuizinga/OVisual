@@ -6,19 +6,37 @@
   height: 1.25rem;
   padding: 0 0.25rem;
   border-radius: 0.25rem;
-  background: #003082;
+  background: #0d1b4c;
   color: #ffffff;
   font-size: 0.75rem;
   font-weight: 700;
   translate: -50% -50%;
 }
 
+.tram,
+.metro {
+  background: #0a7044;
+}
+
+.metro {
+  background: #b3261e;
+}
+
+.trap {
+  background: #ffffff;
+  color: #0d1b4c;
+}
+
+.trap svg {
+  width: 0.875rem;
+}
+
 .eigen {
   min-width: 2rem;
   height: 2rem;
-  border: 0.125rem solid #003082;
-  background: #ffc917;
-  color: #003082;
+  border: 0.125rem solid #0d1b4c;
+  background: #ffcc33;
+  color: #0d1b4c;
   font-size: 1rem;
 }
 

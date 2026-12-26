@@ -7,6 +7,8 @@ import { useOphalen } from '@/lib/useOphalen';
 import { ovService } from '@/services/ov/ovService';
 import type { Etappe, Reis, Stopmoment, Zoekvraag } from '@/services/ov/types';
 import { EtappeKaart } from './EtappeKaart';
+import { NuKaart } from './NuKaart';
+import { reisfase } from './nuLogica';
 import { OverstapKaart } from './OverstapKaart';
 import styles from './ReisdetailsScherm.module.css';
 
@@ -30,18 +32,27 @@ export function ReisdetailsScherm({ reis: gekozen, zoekvraag, onTerug, onInstaph
   const { data, fout } = useOphalen(haal, VERVERS_MS);
   const reis = data?.find(({ id }) => id === gekozen.id) ?? gekozen;
   const { etappes } = reis;
+  const fase = reisfase(reis, nu);
   const [begin, eind] = [etappes[0]!.vertrek, etappes.at(-1)!.aankomst];
 
   return (
     <section>
       <Schermkop titel={`${begin.halte} naar ${eind.halte}`} onTerug={onTerug}>
         <p className={styles.samenvatting}>
-          {klok(begin.verwacht)} – {klok(eind.verwacht)}, {duur(reis.duurMinuten)} uur
+          {klok(begin.verwacht)} – {klok(eind.verwacht)}, {duur(reis.duurMinuten)}
         </p>
       </Schermkop>
       <div className={styles.lijst}>
         {reis.melding && <Melding soort="fout">{reis.melding}</Melding>}
         {fout && <Melding soort="fout">Verversen lukt nu niet. Tijden kunnen verouderd zijn.</Melding>}
+        {fase && (
+          <NuKaart
+            fase={fase}
+            onInstaphulp={() => onInstaphulp(fase.etappe)}
+            onRijdMee={() => onRijdMee(fase.etappe)}
+            onRoute={() => on3d(fase.etappe, fase.soort === 'overstap' ? fase.vorige : undefined)}
+          />
+        )}
         {etappes.map((etappe, i) => (
           <Fragment key={`${etappe.ritnummer}-${etappe.vertrek.halteId}`}>
             {i > 0 && (

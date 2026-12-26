@@ -10,6 +10,7 @@ interface Props {
   midden: Coordinaat;
   zoom: number;
   label: string;
+  /** Bronnen staan in de uitleg van het scherm; zet ze daar altijd bij. */
   children?: ReactNode;
 }
 
@@ -21,9 +22,10 @@ export function Kaart({ midden, zoom, label, children }: Props) {
   const [kaart, setKaart] = useState<L.Map | null>(null);
 
   useEffect(() => {
-    const nieuw = L.map(houder.current!, { preferCanvas: true, minZoom: 7, maxZoom: 19 });
+    const nieuw = L.map(houder.current!, { preferCanvas: true, minZoom: 7, maxZoom: 19, attributionControl: false, zoomControl: false });
+    L.control.zoom({ zoomInTitle: 'Inzoomen', zoomOutTitle: 'Uitzoomen' }).addTo(nieuw);
     nieuw.setView(begin.current.midden, begin.current.zoom);
-    L.tileLayer(TEGELS, { maxZoom: 19, attribution: 'Kaart © Kadaster' }).addTo(nieuw);
+    L.tileLayer(TEGELS, { maxZoom: 19 }).addTo(nieuw);
     setKaart(nieuw);
     return () => {
       // Lagen mogen een opgeruimde kaart niet meer gebruiken als dit scherm terugkomt.

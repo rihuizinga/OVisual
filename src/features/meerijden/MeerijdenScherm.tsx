@@ -1,13 +1,14 @@
 import { useCallback } from 'react';
 import { Melding } from '@/components/Melding';
 import { Schermkop } from '@/components/Schermkop';
+import { Uitleg } from '@/components/Uitleg';
+import { BRON } from '@/lib/bronnen';
 import { useOphalen } from '@/lib/useOphalen';
 import { ovService } from '@/services/ov/ovService';
 import type { Etappe } from '@/services/ov/types';
 import { useWeer } from '@/services/ov/useWeer';
 import { maakBaan } from './baan';
 import type { Rit } from './maakRit3d';
-import styles from './MeerijdenScherm.module.css';
 import { RitCanvas } from './RitCanvas';
 import { stopsVanEtappe } from './ritmodel';
 
@@ -38,9 +39,17 @@ export function MeerijdenScherm({ etappe, onTerug }: Props) {
   const { data: positie } = useOphalen(haalPositie, VERVERS_MS);
   const weer = useWeer(aankomst.halteId);
 
+  const uitleg = (
+    <Uitleg titel="Meerijden" bronnen={[BRON.ns, BRON.kadaster, BRON.luchtfoto, BRON.weer, BRON.osm]}>
+      <p>Je rijdt mee met {etappe.naam} {ritnummer}. Sleep om rond te kijken, knijp om te zoomen.</p>
+      <p>Bij Live volgt de trein zijn echte plek, op enkele tientallen meters na. Anders rijdt hij volgens de dienstregeling.</p>
+      {weer && <p>In {aankomst.halte} is het {weer.temperatuur}° en {weer.omschrijving}.</p>}
+    </Uitleg>
+  );
+
   return (
     <section>
-      <Schermkop titel={`Meerijden met ${etappe.naam} ${ritnummer}`} onTerug={onTerug} />
+      <Schermkop titel={`Meerijden naar ${aankomst.halte}`} onTerug={onTerug} uitleg={uitleg} />
       {bezig && !rit && <p role="status">Rit laden…</p>}
       {fout && <Melding soort="fout" actie={{ label: 'Opnieuw', onKlik: vernieuw }}>De rit laden lukt nu niet.</Melding>}
       {!bezig && !fout && !rit && <Melding>Van deze rit is de weg over het spoor niet bekend.</Melding>}
@@ -48,11 +57,6 @@ export function MeerijdenScherm({ etappe, onTerug }: Props) {
         <>
           <RitCanvas rit={rit} positie={positie} weer={weer} />
           {!rit.trein && <Melding>NS meldt nog niet welke trein dit is. Je ziet daarom alleen het spoor.</Melding>}
-          <p className={styles.uitleg}>
-            De plek van de trein is bij benadering. Sleep om rond te kijken, knijp om te zoomen.
-            {weer && ` In ${aankomst.halte} is het ${weer.temperatuur}°, ${weer.omschrijving}.`} Bronnen: NS, Kadaster, Beeldmateriaal.nl,
-            Open-Meteo en © OpenStreetMap-bijdragers.
-          </p>
         </>
       )}
     </section>

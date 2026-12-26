@@ -7,13 +7,13 @@ Wensen van de eigenaar, in volgorde van bouwen. Vink af wat getest en online is.
 - [x] Camera blijft boven de grond
 - [x] Station van binnen: rondlopen op ooghoogte, ook ondergronds
 - [x] Leesbare spoorborden in het overzicht
-- [ ] Eigen merk: logo, icoon, kleuren en letters; rustige, moderne schermen
+- [x] Eigen merk: logo, icoon, kleuren en letters; rustige, moderne schermen
 - [ ] Tonen wat nu telt: thuis, onderweg naar het station, op het perron, in de trein, bij een overstap
-- [ ] WCAG 2.2 AA, met automatische controle in de tests
+- [x] WCAG 2.2 AA, met automatische controle in de tests
 - [ ] Gebruikerstest met nagespeelde reizigers (geen echte mensen)
 - [ ] Wijzer in het camerabeeld naar je spoor
 - [ ] Sneller op de telefoon
-- [ ] Geen technische teksten, bronnen of legenda's in beeld; alleen achter het vraagteken
+- [x] Geen technische teksten, bronnen of legenda's in beeld; alleen achter het vraagteken
 - [ ] Loopanimatie: jezelf de route zien lopen, van spoor naar spoor of van trein naar tram
 - [ ] Andere reizigers op het perron, naar verwachte drukte (schatting, NS meet dit niet openbaar)
 - [ ] In 3D op alle sporen het vertrekbord en de treinen die er staan; aantikken geeft informatie

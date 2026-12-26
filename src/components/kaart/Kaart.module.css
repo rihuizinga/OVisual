@@ -6,7 +6,7 @@
 }
 
 .kaart {
-  height: min(65dvh, 36rem);
+  height: calc(var(--beeldhoogte) - 3.75rem);
   min-height: 20rem;
   font: inherit;
 }

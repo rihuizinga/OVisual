@@ -19,6 +19,7 @@
     "prepare": "husky"
   },
   "dependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-next": "^6.0.0",
     "@hono/node-server": "^2.2.0",
     "3d-tiles-renderer": "^0.5.5",
     "hono": "^5.0.5",
@@ -37,6 +38,7 @@
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.188.0",
     "@vitejs/plugin-react": "^6.4.0",
+    "axe-core": "^4.14.1",
     "concurrently": "^10.1.0",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",

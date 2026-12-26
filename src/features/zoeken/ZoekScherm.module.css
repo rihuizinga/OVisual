@@ -61,10 +61,10 @@
 /* Bewust rustig: de meeste reizigers hebben dit niet nodig. */
 .extra {
   display: flex;
-  gap: var(--ruimte-m);
-  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
   margin: -0.5rem 0;
-  padding: 0 var(--ruimte-m);
+  padding: 0 0.25rem;
 }
 
 .extra button {
@@ -73,19 +73,11 @@
   border: 0;
   background: none;
   color: var(--kleur-tekst-zacht);
-  font-size: 0.875rem;
+  font-weight: 600;
   text-align: left;
 }
 
-.extra button:first-child {
-  flex-shrink: 0;
-}
-
-.extra button[aria-expanded] {
-  flex-shrink: 1;
-}
-
-.extra button[aria-expanded]::after {
+.uitklap::after {
   content: '';
   display: inline-block;
   width: 0.375rem;
@@ -97,7 +89,7 @@
   translate: 0 -0.1875rem;
 }
 
-.extra button[aria-expanded='true']::after {
+.uitklap[aria-expanded='true']::after {
   rotate: 225deg;
   translate: 0 0;
 }
@@ -109,5 +101,5 @@
   background: var(--kleur-merk);
   color: var(--kleur-op-merk);
   font-size: 1.125rem;
-  font-weight: 600;
+  font-weight: 700;
 }

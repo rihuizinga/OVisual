@@ -3,13 +3,14 @@ import { EigenPlekLaag } from '@/components/kaart/EigenPlekLaag';
 import { Kaart } from '@/components/kaart/Kaart';
 import { Melding } from '@/components/Melding';
 import { Schermkop } from '@/components/Schermkop';
+import { Uitleg } from '@/components/Uitleg';
+import { BRON } from '@/lib/bronnen';
 import { useOphalen } from '@/lib/useOphalen';
 import { useLooproute, type Overstap } from '@/services/ov/useLooproute';
 import { ovService } from '@/services/ov/ovService';
 import { RouteLaag } from './RouteLaag';
 import { PlattegrondLaag } from './PlattegrondLaag';
 import styles from './PlattegrondScherm.module.css';
-import { NAAM, PERRON_KLEUR, SPOOR_KLEUR, SPOOR_NAAM, TRAP_KLEUR } from './plattegrondStijl';
 
 interface Props {
   station: { id: string; naam: string };
@@ -19,16 +20,23 @@ interface Props {
   onTerug: () => void;
 }
 
+const UITLEG = (
+  <Uitleg titel="Deze kaart" bronnen={[BRON.kadaster, BRON.osm]}>
+    <p>Geel is jouw spoor. De roze lijn is de weg die je loopt. Zoom in om trappen en meer sporen te zien.</p>
+    <p>Liften en sommige trappen staan niet op de kaart. Volg op het station altijd de borden.</p>
+  </Uitleg>
+);
+
 export function PlattegrondScherm({ station, sporen: eigen, overstap, on3d, onTerug }: Props) {
   const haal = useCallback((signal: AbortSignal) => ovService.plattegrond(station.id, signal), [station.id]);
   const { data, fout, bezig, vernieuw } = useOphalen(haal);
   const { route } = useLooproute(overstap);
-  const perrons = [...new Set(data?.perrons.map(({ soort }) => soort))];
-  const sporen = [...new Set(data?.sporen.map(({ soort }) => soort))];
 
   return (
     <section>
-      <Schermkop titel={`Plattegrond ${station.naam}`} onTerug={onTerug} />
+      <Schermkop titel={station.naam} onTerug={onTerug} uitleg={UITLEG}>
+        {route && <p className={styles.route}>Ongeveer {route.meters} meter lopen</p>}
+      </Schermkop>
       {bezig && !data && <p role="status">Plattegrond laden…</p>}
       {fout && <Melding soort="fout" actie={{ label: 'Opnieuw', onKlik: vernieuw }}>Plattegrond laden lukt nu niet.</Melding>}
       {!bezig && !fout && !data && <Melding>Voor dit station is geen plattegrond beschikbaar.</Melding>}
@@ -40,27 +48,8 @@ export function PlattegrondScherm({ station, sporen: eigen, overstap, on3d, onTe
             <EigenPlekLaag />
           </Kaart>
           <button type="button" className={styles.knop3d} onClick={on3d}>Bekijk station in 3D</button>
-          <ul className={styles.legenda}>
-            {perrons.map((soort) => (
-              <li key={soort}><Vlakje kleur={PERRON_KLEUR[soort]} />{NAAM[soort]}</li>
-            ))}
-            {sporen.map((soort) => (
-              <li key={soort}><Vlakje kleur={SPOOR_KLEUR[soort]} />{SPOOR_NAAM[soort]}</li>
-            ))}
-            <li><Vlakje kleur={TRAP_KLEUR} />Trap</li>
-          </ul>
-          <p className={styles.uitleg}>
-            {route && `De roze lijn is je looproute, ongeveer ${route.meters} meter. `}
-            {eigen.length > 0 && 'Jouw spoor is geel gemarkeerd. '}
-            Bronnen: overheidskaart, spoornummers © OpenStreetMap-bijdragers.
-            Zoom in voor meer nummers. Liften en sommige trappen ontbreken.
-          </p>
         </>
       )}
     </section>
   );
-}
-
-function Vlakje({ kleur }: { kleur: string }) {
-  return <svg viewBox="0 0 12 12" aria-hidden="true"><rect width="12" height="12" rx="3" fill={kleur} /></svg>;
 }

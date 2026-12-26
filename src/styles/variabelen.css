@@ -1,20 +1,24 @@
 :root {
   color-scheme: light dark;
-  --kleur-achtergrond: light-dark(#eef1f7, #070f22);
-  --kleur-vlak: light-dark(#ffffff, #12203f);
-  --kleur-tekst: light-dark(#07194a, #f1f4fb);
-  --kleur-tekst-zacht: light-dark(#50608a, #a9b6d6);
-  --kleur-rand: light-dark(#b5bfd6, #3b4c78);
-  --kleur-accent: light-dark(#003082, #ffc917);
-  --kleur-accent-zacht: light-dark(#dfe7f7, #24386b);
-  --kleur-merk: #ffc917;
-  --kleur-op-merk: #003082;
-  --kleur-goed: light-dark(#0a7d4b, #6fdca6);
+  --kleur-achtergrond: light-dark(#f5f6fa, #0a1128);
+  --kleur-vlak: light-dark(#ffffff, #141f42);
+  --kleur-tekst: light-dark(#0d1b4c, #f3f5fc);
+  --kleur-tekst-zacht: light-dark(#53608a, #aeb9d9);
+  /* Randen van velden: minstens 3:1 tegen het vlak. */
+  --kleur-rand: light-dark(#7a86ab, #7583b0);
+  --kleur-lijn: light-dark(#e1e5f0, #273561);
+  --kleur-accent: light-dark(#1f3fb8, #ffcc33);
+  --kleur-accent-zacht: light-dark(#e8ecfb, #223060);
+  --kleur-merk: #ffcc33;
+  --kleur-op-merk: #0d1b4c;
+  --kleur-goed: light-dark(#0a7044, #6fdca6);
   --kleur-fout: light-dark(#b3261e, #ffb4ab);
 
   --ruimte-s: 0.5rem;
   --ruimte-m: 1rem;
   --ruimte-l: 2rem;
-  --hoek: 1rem;
-  --schaduw: 0 0.5rem 1.5rem rgb(0 0 0 / 25%);
+  --hoek: 1.25rem;
+  --schaduw: 0 0.5rem 1.5rem rgb(13 27 76 / 18%);
+  /* Zo hoog mogelijk, met ruimte voor de kop. */
+  --beeldhoogte: max(24rem, calc(100dvh - 8.5rem));
 }

@@ -3,7 +3,7 @@ import { Tijd } from '@/components/Tijd';
 import { duur } from '@/lib/nederlandseTijd';
 import type { Reis } from '@/services/ov/types';
 import styles from './ReisKaart.module.css';
-import { beschrijf, overstappen } from './reisLogica';
+import { overstappen } from './reisLogica';
 
 interface Props {
   reis: Reis;
@@ -19,12 +19,14 @@ export function ReisKaart({ reis, onKies }: Props) {
       type="button"
       className={`${styles.kaart} ${reis.haalbaar ? '' : styles.vervalt}`}
       onClick={() => onKies(reis)}
-      aria-label={[beschrijf(reis), reis.melding].filter(Boolean).join('. ')}
     >
       <span className={styles.tijden}>
+        <span className="alleen-voorlezen">Vertrek </span>
         <Tijd moment={vertrek} />
         <span aria-hidden="true">→</span>
+        <span className="alleen-voorlezen">, aankomst </span>
         <Tijd moment={aankomst} />
+        <span className="alleen-voorlezen">, reistijd </span>
         <span className={styles.duur}>{duur(reis.duurMinuten)}</span>
       </span>
       {reis.melding && <strong className={styles.melding}>{reis.melding}</strong>}

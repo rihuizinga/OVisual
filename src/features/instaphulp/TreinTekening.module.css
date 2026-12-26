@@ -69,7 +69,7 @@
 }
 
 .rijtuig[aria-pressed='true'] {
-  background: #003082;
+  background: #0d1b4c;
   color: #ffffff;
   outline: 0.125rem solid var(--kleur-accent);
 }

@@ -83,10 +83,10 @@ export function maakStation3d(canvas: HTMLCanvasElement, opdracht: Opdracht, bij
   function kijkNaar(punt: Kijkpunt) {
     kijkpunt = punt;
     zetSfeer();
+    if (wandeling) wandeling.groep.visible = isVanBoven(punt);
     if (punt === 'binnen') return loper.zet(beginVanWandeling(gebied, treinplek.begin));
     loper.zet(null);
     treinplek.toonBord(punt === 'trein' || punt === 'perron');
-    if (wandeling) wandeling.groep.visible = punt === 'route' || punt === 'station';
     if (punt === 'route') return wandeling && kijkNaarRoute(wandeling.stappen.flat(), 30);
     const { plek, half } = treinplek.stand;
     const { van, naar } = camerastand(punt, plek, half);

@@ -2,17 +2,23 @@
   display: flex;
   gap: var(--ruimte-s);
   align-items: flex-start;
-  margin-bottom: var(--ruimte-m);
+  margin-bottom: 0.75rem;
+  padding-top: 0.75rem;
 }
 
-.kop h2 {
+.kop h1:focus {
+  outline: 0;
+}
+
+.kop h1 {
   margin: 0;
   padding-top: 0.5rem;
-  font-size: 1.25rem;
+  font-size: 1.375rem;
+  letter-spacing: -0.02em;
   line-height: 1.3;
 }
 
-.kop button {
+.kop > button:first-child {
   flex: none;
   width: 2.75rem;
   height: 2.75rem;
@@ -23,7 +29,7 @@
   color: var(--kleur-accent);
 }
 
-.kop svg {
+.kop > button svg {
   display: block;
   fill: none;
   stroke: currentColor;

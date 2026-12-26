@@ -117,6 +117,12 @@ NS (`https://gateway.apiportal.ns.nl/`, header `Ocp-Apim-Subscription-Key`):
 - Toilet is bekend per materieeldeel, niet per rijtuig. Drukte per rijtuig was
   leeg tijdens de meting; overdag opnieuw testen.
 
+## Schermen
+- Eén ding tegelijk: toon wat nu telt (`nuLogica.ts`), de rest een tik verder.
+- Geen legenda, bronnen of technische uitleg in beeld. Die staan achter het vraagteken (`Uitleg`); bronvermelding daar is verplicht.
+- WCAG 2.2 AA: `toegankelijk.test.tsx` controleert de regels met axe. Contrast, 320 pixels breed en bediening zonder slepen test je in de browser.
+- Kleuren staan in `variabelen.css`, het logo in `Logo.tsx` en `public/`.
+
 ## Werkwijze
 - Bouw één feature per keer en laat `npm run check` slagen voor je verdergaat.
 - Servercode draait direct in Node: importeer lokale bestanden met `.ts`-extensie.

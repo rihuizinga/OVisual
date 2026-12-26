@@ -47,13 +47,13 @@
 }
 
 .velden {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--ruimte-s);
 }
 
 .velden > * {
-  min-width: 0;
+  flex: 1 1 auto;
   min-height: 2.75rem;
   padding: 0 0.625rem;
   border: 1px solid var(--kleur-rand);

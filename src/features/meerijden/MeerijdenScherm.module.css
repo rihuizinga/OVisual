@@ -1,7 +1,7 @@
 .kader {
   position: relative;
   overflow: hidden;
-  height: min(70vh, 40rem);
+  height: var(--beeldhoogte);
   border-radius: var(--hoek);
   background: #c9d0ea;
 }
@@ -84,10 +84,4 @@
 .knoppen button[aria-pressed='true'] {
   background: var(--kleur-merk);
   color: var(--kleur-op-merk);
-}
-
-.uitleg {
-  margin: 0.75rem 0 0;
-  color: var(--kleur-tekst-zacht);
-  font-size: 0.875rem;
 }

@@ -1,17 +1,16 @@
 .scherm {
   max-width: 32rem;
   margin: 0 auto;
-  padding: 0 var(--ruimte-m) var(--ruimte-l);
+  padding: env(safe-area-inset-top) var(--ruimte-m) var(--ruimte-l);
 }
 
-.scherm h1 {
-  margin: 0 0 var(--ruimte-m);
-  padding: var(--ruimte-m) 0;
-  /* Gele balk over de volle schermbreedte. */
-  background: var(--kleur-merk);
-  box-shadow: 0 0 0 100vmax var(--kleur-merk);
-  clip-path: inset(0 -100vmax);
-  color: var(--kleur-op-merk);
-  font-size: 2rem;
-  letter-spacing: -0.02em;
+.kop {
+  display: flex;
+  align-items: center;
+  padding: 0.75rem 0;
+}
+
+.kop h1 {
+  margin: 0;
+  line-height: 1;
 }

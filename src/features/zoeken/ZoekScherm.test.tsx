@@ -16,7 +16,10 @@ vi.mock('@/services/ov/ovService', () => {
   };
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 async function kies(label: string, tekst: string, naam: string) {
   fireEvent.change(screen.getByRole('combobox', { name: label }), { target: { value: tekst } });
@@ -30,6 +33,7 @@ test('geeft een complete zoekvraag door', async () => {
   render(<ZoekScherm onZoek={onZoek} />);
   await kies('Van', 'delft', 'Delft');
   await kies('Naar', 'breda', 'Breda');
+  fireEvent.click(screen.getByRole('button', { name: 'Nu vertrekken' }));
   fireEvent.click(screen.getByRole('radio', { name: 'Aankomst' }));
   fireEvent.change(screen.getByLabelText('Datum'), { target: { value: '2027-01-02' } });
   fireEvent.change(screen.getByLabelText('Tijd'), { target: { value: '09:30' } });
@@ -105,4 +109,18 @@ test('verbergt de reisopties tot je ze opent', () => {
   expect(screen.queryByRole('checkbox', { name: 'Bus' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Reisopties' }));
   expect(screen.getByRole('checkbox', { name: 'Bus' })).toBeTruthy();
+});
+
+test('zoekt een eerdere reis met één tik opnieuw', async () => {
+  const onZoek = vi.fn();
+  const eerste = render(<ZoekScherm onZoek={onZoek} />);
+  await kies('Van', 'delft', 'Delft');
+  await kies('Naar', 'breda', 'Breda');
+  fireEvent.click(screen.getByRole('button', { name: 'Zoek reis' }));
+  eerste.unmount();
+
+  render(<ZoekScherm onZoek={onZoek} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Breda vanaf Delft' }));
+  expect(onZoek).toHaveBeenCalledTimes(2);
+  expect(onZoek).toHaveBeenLastCalledWith(expect.objectContaining({ van: expect.objectContaining({ id: 'dt' }), moment: 'vertrek' }));
 });

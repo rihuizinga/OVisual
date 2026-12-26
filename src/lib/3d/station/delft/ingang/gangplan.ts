@@ -1,9 +1,12 @@
 import type { Punt } from '../../../spoor/spoorpad';
 import { bijGevel, GANG_NOORD, gangHart, NAAR_BUITEN, SCHUIN, ZIJGANGEN } from './deuren';
 
-/** Halve breedte van de gang en van een zijgang; de kaart kent alleen het hart, dus dit is een schatting. */
+/**
+ * Halve breedte van de gang en de zijgangen: een draaideur en een gewone deur passen er naast elkaar.
+ * Geschat, want de kaart kent alleen het hart.
+ */
 export const GANG_HALF = 2.6;
-const ZIJ_HALF = 1.7;
+const ZIJ_HALF = GANG_HALF;
 /** Hier sluit de vloer aan op die van de hal, en hier beginnen de wanden: tussen de twee winkels. */
 export const [VLOER_ZUID, WAND_ZUID] = [-46, -39.8];
 export const GANG_HOOG = 3.4;

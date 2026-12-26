@@ -1,3 +1,5 @@
+import { NIEUW } from './nieuw.ts';
+
 /** Hoe elke rol eruitziet. Namen en kleding zijn versiering; wat iemand doet komt altijd uit echte gegevens. */
 export interface Uiterlijk {
   naam: string;
@@ -24,22 +26,18 @@ export interface Uiterlijk {
     | 'tas'
     | 'huisje'
     | 'toren'
-    | 'bus'
     | 'potlood'
     | 'mandje'
     | 'fiets'
     | 'brief';
+  /** Eigen tekening van het voorwerp, in plaats van een bekend `gereedschap`. */
+  voorwerp?: string;
   vak: string;
 }
 
-/** Een nieuw lid in één regel. Wat je niet noemt, krijgt een gewone waarde. */
-const lid = (naam: string, kleur: string, vak: string, anders: Partial<Uiterlijk> = {}): Uiterlijk => ({
-  ...{ naam, kleur, vak, broek: '#33405c', huid: '#e0a878', haar: '#5b2f1a', kapsel: 'kort', gereedschap: 'tas' },
-  ...anders,
-});
-
-/** De vaste ploeg. Wie hier niet in staat, krijgt vanzelf een eigen uiterlijk. Een nieuwe agent is één regel met `lid`. */
+/** De vaste ploeg. Wie hier niet in staat, krijgt vanzelf een eigen uiterlijk. Een nieuwe agent zet je in `nieuw.ts`. */
 export const ROLLEN: Record<string, Uiterlijk> = {
+  ...NIEUW,
   Hoofdarchitect: {
     naam: 'Otto',
     kleur: '#003082',
@@ -173,7 +171,6 @@ export const ROLLEN: Record<string, Uiterlijk> = {
     gereedschap: 'toren',
     vak: 'Maakt bekende gebouwen na, zoals het Huis van Delft',
   },
-  Bus: lid('Bo', '#d6246e', 'Maakt het busstation en de busrit', { hoofddeksel: 'pet', huid: '#8d5a3a', gereedschap: 'bus' }),
   UX: {
     naam: 'Uma',
     kleur: '#5257c9',

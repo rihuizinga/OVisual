@@ -39,6 +39,7 @@ import { bouwSpoorwerk } from './spoorwerk';
 import { bouwFietsplaats, HELLINGGAT } from './stalling';
 import { bouwTunnelwerk } from './tunnelwerk';
 import { zetRoltrappalen } from './versiering/roltrappalen';
+import { zetSchoren } from './versiering/schoren';
 import { versierWinter } from './versiering/winter';
 import { bouwVoorplein } from './voorplein';
 import { bouwWinkels, PANDEN, vloergaten } from './winkels';
@@ -53,6 +54,7 @@ function* bouwVerbindingen(plaats: Bouwplaats): Werk<Map<string, Punt[][]>> {
   plaats.laag = 'onder';
   const banden = [...boven, ...onder];
   zetRoltrappalen(plaats);
+  zetSchoren(plaats);
   plaats.laag = 'onder';
   bouwRoltrappen(plaats, banden).forEach((vlak, i) => meld(banden[i]!.vloerOnder, vlak));
   for (const trap of maakTrappen()) {

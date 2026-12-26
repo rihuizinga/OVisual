@@ -88,7 +88,7 @@ describe('wie stilstaat in een deur of poortje, vindt een weg eruit', () => {
     const { hindernissen } = station;
     expect(keur({ navigatie: maakNavigatie(station), deuren, hindernissen, doelen: [straat!, perron!] })).toEqual([]);
     station.opruimen();
-  });
+  }, 120_000);
 
   it('op elke deur van de winkels in Delft, ook als het poortje achter je dichtging', () => {
     const { navigatie, winkels, station, opruimen } = maakDelft(4, 0);

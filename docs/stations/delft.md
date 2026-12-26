@@ -57,15 +57,15 @@ De plek van Smullers, Starbucks, het toilet en het watertappunt volgt ongeveer d
 
 ## Ingangen
 
-De voetpaden in OpenStreetMap kruisen de gevel op acht plekken waar reizigers binnenkomen, en die hebben we allemaal. Daar komt één gewone deur bij:
+De voetpaden in OpenStreetMap kruisen de gevel op acht plekken waar reizigers binnenkomen, en die hebben we allemaal. Daar komt een gewone deur per ingang bij:
 
 | Naam in de app | Waar |
 | --- | --- |
 | Hoofdingang Stationsplein | drie draaideuren in de oostgevel; hier begin je |
 | Gewone deur Stationsplein | tussen twee draaideuren in; deze staat niet op de kaart |
-| Zuidingang | twee deuren in de zuidgevel |
-| Noordingang Stadskantoor | aan het eind van een gang van ongeveer 45 meter die tussen Starbucks en GWK begint |
-| Zijingang Stadskantoor | twee deuren in de schuine gevel aan de oostkant van die gang |
+| Zuidingang | twee draaideuren in de zuidgevel, elk met een gewone deur ernaast |
+| Noordingang Stadskantoor | draaideur en gewone deur aan het eind van een gang van ongeveer 45 meter die tussen Starbucks en GWK begint |
+| Zijingang Stadskantoor | twee draaideuren, elk met een gewone deur, in de schuine gevel aan de oostkant van die gang |
 
 - Geen bron zegt welke de hoofdingang is. We leiden het af uit de drie deuren naast elkaar aan het Stationsplein.
 - De loop van de gang en de plek van de deuren komen van de kaart. Breedte (5,2 meter), hoogte, wanden, licht en borden zijn een
@@ -93,10 +93,12 @@ Die periodes zijn onze keuze, net als het aantal kringen (zes) en hun precieze p
 
 - **Zeker**: de hal heeft automatische draaideuren. [Treinreiziger.nl](https://www.treinreiziger.nl/treinen-moeten-langzamer-door-nieuwe-spoortunnel-delft/)
   schreef in 2015 dat ze door de luchtdruk uit de tunnel te snel draaiden. Een foto van de eigenaar laat er minstens drie op een rij zien.
-- **Afgeleid**: dat het de drie ingangen aan het Stationsplein zijn. Alleen daar liggen er drie naast elkaar. Of de andere ingangen ook
-  draaideuren hebben, weten we niet; die houden schuifdeuren.
-- **Geschat**: doorsnee 3,8 meter, 2,5 meter hoog, een kap van 40 centimeter, drie vleugels, en de plek van de gewone deur met het vluchtbord.
-- Je loopt rechts langs de as. De doorgang is altijd open: elke helft is een eigen vloer (`draaideur:...`) met een zachte `stroom` mee.
+- **Van de eigenaar**: alle ingangen hebben draaideuren, niet alleen die aan het Stationsplein.
+- **Geschat**: doorsnee 3,8 meter en 3 meter waar minder ruimte is, 2,5 meter hoog, een kap van 40 centimeter, drie vleugels, en de plek van de gewone deur met het vluchtbord.
+- Bij elke ingang is ook een gewone deur, voor rolstoel, kinderwagen en fiets; aan het Stationsplein één voor de drie draaideuren samen.
+- Je loopt rechts langs de as. De doorgang is altijd open: elke helft bestaat uit drie vloeren (`draaideur:...`) met een zachte `stroom`
+  in de draairichting. Wie aan de verkeerde kant instapt of stilstaat, wordt meegenomen tot die eruit is; een proef begint op elke plek.
+- Buiten verbindt een strook vloer per gevel de draaideur met de gewone deur. Elke ingang staat één keer in de lijst met bestemmingen.
   De vleugels volgen de mensen (`draaideur/stand.ts`): ze wachten op wie stilstaat en gaan terug als iemand zich omdraait.
 - De speler wordt vanzelf gevolgd. Voor reizigers geeft de wereld elk beeld hun plekken door met `zetMensen`; zonder dat draait de deur
   op looptempo zodra iemand hem met `openDeur` opent, en kan een vleugel iemand raken in beeld. Vastlopen kan niet.

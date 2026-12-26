@@ -10,7 +10,7 @@ const stap = ({ v, u, uit }: (typeof DEUREN)[number], ver: number): [number, num
 };
 
 test('elke deur zit in de gevel: buiten ligt de straat, binnen de hal of de gang', () => {
-  expect(DEUREN).toHaveLength(9);
+  expect(DEUREN).toHaveLength(14);
   const gang = gangvlak(VLOER_ZUID);
   for (const deur of DEUREN) {
     const [buiten, binnen] = [stap(deur, 0.6), stap(deur, -0.6)];
@@ -21,7 +21,7 @@ test('elke deur zit in de gevel: buiten ligt de straat, binnen de hal of de gang
 
 test('je begint bij de hoofdingang, en elke kant heeft een eigen naam', () => {
   expect(DEUREN[0]!.naam).toBe('Hoofdingang Stationsplein');
-  expect(new Set(DEUREN.map(({ naam }) => naam)).size).toBe(5);
+  expect(new Set(DEUREN.map(({ naam }) => naam)).size).toBe(6);
 });
 
 test('de gang is over de hele breedte vrij, en ernaast kun je het kantoor niet in', () => {

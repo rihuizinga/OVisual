@@ -1,6 +1,6 @@
 import { zijde } from '@/lib/wegen/grenzen';
 import type { Punt } from '../../../spoor/spoorpad';
-import { PEILHOOGTE, type Gronddeel } from '../../straat/typen';
+import type { Gronddeel } from '../../straat/typen';
 import { ligtOp } from '../../straat/kaart/zoekGrond';
 import { legBalk, legVierhoek, legVlak, legZijkant, type Bak, type Plek } from './bak';
 
@@ -14,9 +14,11 @@ const WATERKANT: Punt = [0.8495, -0.5276];
 const KADES = [{ van: 0.4, tot: 15.7 }, { van: 30.6, tot: 47 }] as const;
 const DIEP: readonly [number, number] = [-3.3, 0];
 
-/** Negen treden, samen 1,57 meter (AHN). Onze gracht staat hoger dan in het echt; het onderste pad blijft er net boven. */
+/** Negen treden, samen 1,57 meter (AHN). Het water ligt nog een stuk lager. */
 const TREDEN = 9;
-const PAD_Y = PEILHOOGTE.water + 0.15;
+const PAD_Y = -1.57;
+/** Tot onder het water. */
+const VOET_Y = -2.3;
 const hoogteVan = (trede: number) => (PAD_Y * Math.min(trede, TREDEN)) / TREDEN;
 
 export interface Kade {
@@ -96,7 +98,7 @@ export function legKade(bak: Bak, kade: Kade, nummer: number, opWater: (plek: Pu
   for (const { ringen, y, steen } of kade.treden) {
     const soort = steen ? 'baksteen' : 'beton';
     legVlak(bak, ringen, soort, y);
-    legZijkant(bak, ringen, soort, PEILHOOGTE.water - 0.05, y);
+    legZijkant(bak, ringen, soort, VOET_Y, y);
   }
   legStraatkant(bak, kade.treden, opWater);
   const dwars = nummer === 0 ? 0 : -0.33;

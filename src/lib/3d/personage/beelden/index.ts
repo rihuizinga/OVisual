@@ -2,9 +2,11 @@ import { POSE, POSE_MAAT, VOET, zetArm, type Pose } from '../beweging/pose';
 import { onderdeelInStapjes } from '../onderdelen';
 import { rondAf } from '../vorm/bouwsel';
 import { ENKEL_Y } from '../vorm/skelet';
-import { bakBeeld, type Beeld, type Stuk } from './bakken';
+import { staf, weegschaal, zwaard } from './attributen';
+import { bakBeeld, vuist, type Beeld, type Stuk } from './bakken';
 import { gelaat } from './gelaat';
 import { boek, gewaad, silhouet } from './gewaad';
+import { vrouwe, wachter } from './stadhuis';
 
 export type { Beeld };
 
@@ -41,7 +43,36 @@ function* hugo(maat: Beeldmaat): Generator<void, Beeld> {
   return yield* bakBeeld(p, stukken);
 }
 
-const MAKERS = { hugo };
+/** Wachter met een lange staf in zijn buitenste hand; `kant` is waar hij staat voor wie ernaar kijkt. */
+function* wacht(kant: 'links' | 'rechts'): Generator<void, Beeld> {
+  const p = sta();
+  const [met, zonder] = kant === 'links' ? [POSE.armR, POSE.armL] : [POSE.armL, POSE.armR];
+  p[POSE.hoofdDraai] = kant === 'links' ? 0.2 : -0.2;
+  zetArm(p, met, 1, 0.35, 0.3, 0, 1.25, 0, 0, 1);
+  zetArm(p, zonder, 1, 0.05, 0.12, 0, 0.3, 0, 0, 0.6);
+  const wapen = { vorm: yield* staf(vuist(p, kant === 'links' ? 'rechts' : 'links')).inStapjes(), los: true, sier: true };
+  return yield* bakBeeld(p, [{ vorm: yield* wachter().inStapjes() }, wapen]);
+}
+
+/** Vrouwe Justitia: het zwaard omhoog in haar rechterhand en een weegschaal in haar linker. */
+function* justitia(): Generator<void, Beeld> {
+  const p = sta();
+  p[POSE.hoofdDraai] = 0;
+  zetArm(p, POSE.armR, 1, 0.75, 0.45, 0, 1.3, 0, 0, 1);
+  zetArm(p, POSE.armL, 1, 0.9, 0.5, 0, 0.5, 0, 0, 1);
+  const stukken: Stuk[] = [{ vorm: yield* vrouwe().inStapjes() }];
+  stukken.push({ vorm: yield* zwaard(vuist(p, 'rechts')).inStapjes(), los: true, sier: true });
+  stukken.push({ vorm: yield* weegschaal(vuist(p, 'links')).inStapjes(), los: true, sier: true });
+  return yield* bakBeeld(p, stukken);
+}
+
+/** De beelden van het stadhuis staan hoog en hebben één maat. */
+const MAKERS = {
+  hugo,
+  justitia,
+  wachterlinks: () => wacht('links'),
+  wachterrechts: () => wacht('rechts'),
+} satisfies Record<string, (maat: Beeldmaat) => Generator<void, Beeld>>;
 export type Beeldsoort = keyof typeof MAKERS;
 
 /** Maakt een standbeeld. Doe dit één keer per maat en deel het. */

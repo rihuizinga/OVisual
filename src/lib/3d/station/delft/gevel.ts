@@ -231,6 +231,8 @@ function ingang(plaats: Bouwplaats, { id, v, u, uit }: Deur, deurwerk: Deurwerk)
   plaats.vloer({
     id: `deur-${id}`,
     soort: 'deur',
+    // Hier ligt de schoonloopmat.
+    laag: 'tapijt',
     vlak: [op(-DEUR_HALF + 0.15, -0.8), op(DEUR_HALF - 0.15, -0.8), op(DEUR_HALF - 0.15, 1.6), op(-DEUR_HALF + 0.15, 1.6)],
     hoogte: () => 0,
   });

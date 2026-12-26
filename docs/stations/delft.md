@@ -11,7 +11,6 @@ Wat in de 3D-versie van station Delft echt is, en wat een schatting is.
 | Gewelfd plafond van lamellen met een blauw-witte oude stadskaart | [Mecanoo](https://www.mecanoo.nl/Projects/project/52/Delft-City-Hall-and-Train-Station), [ArchDaily](https://www.archdaily.com/604109/) |
 | Zuilen en wanden met gebroken Delfts blauwe tegels | [Mosa](https://www.mosa.com/en/inspiration/case-studies/station-with-pillars-in-delft-blue) |
 | Glazen gevel, hal van 2.450 m² | [Aasarchitecture](https://aasarchitecture.com/2018/09/delft-city-hall-and-train-station-by-mecanoo.html/) |
-| Donkere natuurstenen halvloer ("Olivian black", omschreven als zwart basalt); nog niet verwerkt | [Architectural Record](https://architecturalrecord.com/articles/11548-municipal-offices-and-train-station), alleen gelezen via een zoekresultaat |
 | Fietsenstalling voor 5.000 fietsen onder het Stationsplein; nog niet te betreden | [Wikiwand](https://www.wikiwand.com/nl/Station_Delft) |
 | Perrons van licht terrazzo, glanzend lamellenplafond, donkere wanden | [Mebest](https://mebest.nl/2015/05/station-delft-naadloos-aangesloten-op-de-ambitie-deel-i/), [De Architect](https://www.dearchitect.nl/106834/station-delft) |
 | Diepte van de tunnel, 8 tot 10 meter | [ProRail](https://www.prorail.nl/projecten/spoorzone-delft) |
@@ -22,6 +21,10 @@ De plek van Smullers, Starbucks, het toilet en het watertappunt volgt ongeveer d
 
 ## Geschat
 
+- Kleur en maat van de halvloer: donkere natuursteen van 90 bij 45 centimeter. [Architectural Record](https://www.architecturalrecord.com/articles/11548-municipal-offices-and-train-station)
+  noemt zwart basalt ("Olivian black"), een andere beschrijving licht graniet. Beide alleen gelezen via een zoekresultaat, niet met foto's vergeleken.
+- Plek van geleidelijnen en noppentegels, slijtage van alle vloeren, en de stoeptegels op het voorplein.
+- De schoonloopmat bij elke ingang.
 - Hoogtes: tussenverdieping 4,2 meter en perrons 9 meter onder de straat, hal en gevel 9,3 meter, kantoor 21,5 meter.
 - Vorm van het gewelf en de plek van de zuilen.
 - Het pand van elke winkel. NS geeft voor de meeste zaken geen bruikbare plek; ze staan in de volgorde van de huisnummers.
@@ -29,6 +32,9 @@ De plek van Smullers, Starbucks, het toilet en het watertappunt volgt ongeveer d
 - De inrichting van de winkels, alle meubels, borden, reclames, klokken en lampen.
 - De zuidelijke trappen naar de perrons zijn een spiegelbeeld van de noordelijke.
 - De stadskaart op het plafond is een eigen tekening, geen kopie van de kaart uit 1877.
+- Latten van het plafond: 7 bij 20 centimeter, 30 centimeter uit elkaar. Die maten komen uit een beoordeling zonder vindbare bron.
+  [Mecanoo](https://www.mecanoo.nl/News/ID/73/Historical-city-map-graces-the-vaulted-ceiling-of-Delfts-new-train-station) noemt 1929 latten,
+  maar geen maten (alleen gelezen via een zoekresultaat).
 - Of en waar de naam op de gevel hangt, en hoe groot die is.
 
 ## Aansluiting op de omgeving

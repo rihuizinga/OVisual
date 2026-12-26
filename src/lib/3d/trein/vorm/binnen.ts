@@ -8,6 +8,7 @@ const PLAFOND = kleur('#e9e8e3');
 export const VLOER = kleur('#53534f');
 const GANGPAD = kleur('#6b6a64');
 const BALG = kleur('#3b4047');
+const VOUW = kleur('#6a6660');
 const ONDERKANT = kleur('#1b1c1e');
 const TREDE = kleur('#605f5b');
 const TREDERAND = kleur('#e8c21c');
@@ -80,8 +81,18 @@ function bouwStootrand(uit: Bouwer, omtrek: Omtrek, { langs, onder, boven, links
   uit.doos([langs, (onder + boven) / 2, rechts], [0.08, 0.05, boven - onder], RAND);
 }
 
-const bouwLangswand = (uit: Bouwer, { van, tot, opzij, onder, boven }: Langswand, tint = WAND) =>
-  uit.vlak([van, onder[0], opzij], [tot, onder[1], opzij], [tot, boven[1], opzij], [van, boven[0], opzij], tint);
+const bouwLangswand = (uit: Bouwer, { van, tot, opzij, onder, boven }: Langswand) =>
+  uit.vlak([van, onder[0], opzij], [tot, onder[1], opzij], [tot, boven[1], opzij], [van, boven[0], opzij], WAND);
+
+/** De doorgang tussen twee bakken: een harmonica van rubber, met de vouwen naar binnen. */
+function bouwVouwbalg(uit: Bouwer, { van, tot, opzij, onder, boven }: Langswand) {
+  const vouwen = 2 * Math.max(3, Math.round((tot - van) / 0.13));
+  const punt = (i: number) => [van + ((tot - van) * i) / vouwen, opzij + (i % 2 ? Math.sign(opzij) * -0.04 : 0)] as const;
+  for (let i = 0; i < vouwen; i++) {
+    const [[a, za], [b, zb]] = [punt(i), punt(i + 1)];
+    uit.vlak([a, onder[0], za], [b, onder[1], zb], [b, boven[1], zb], [a, boven[0], za], i % 2 ? BALG : VOUW);
+  }
+}
 
 /** Treden met een gele rand, zoals op elk balkon van een dubbeldekker. */
 function bouwTrap(uit: Bouwer, omtrek: Omtrek, { begin, richting, links, rechts, lengte, van, naar }: Trap) {
@@ -120,7 +131,8 @@ export function bouwBinnen(uit: Bouwer, romp: Romp, omtrek: Omtrek, plan: Treinp
   });
   plan.langswanden.filter(({ glas }) => !glas).forEach((wand) => {
     const inBalg = plan.balgen.some((grens) => wand.van >= grens - 0.51 && wand.tot <= grens + 0.51);
-    bouwLangswand(uit, wand, inBalg ? BALG : WAND);
+    if (inBalg) bouwVouwbalg(uit, wand);
+    else bouwLangswand(uit, wand);
   });
   plan.trappen.forEach((trap) => bouwTrap(uit, omtrek, trap));
 }

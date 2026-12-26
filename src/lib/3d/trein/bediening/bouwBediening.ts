@@ -9,6 +9,7 @@ import type { Coupeplekken } from './coupe';
 import { coupedelen } from './coupedelen';
 import { maakEtikettenblad } from './etiketten';
 import { maakOnderdelen } from './onderdelen';
+import { bouwWater } from './water';
 import { toiletdelen } from './toiletdelen';
 
 interface Opzet {
@@ -27,19 +28,23 @@ export function bouwBediening({ naam, bocht, buiging, cabines, coupe, vloeren, d
     naam, cabines, coupe, vloeren, deuren, naarTrein: (plek) => bocht.naarTrein(plek),
     om: { plek: (plek) => bocht.naarWereld(plek), hoek: (langs, kijk) => bocht.hoek(langs, kijk) },
   });
+  const naamVan = (nummer: number) => `${naam}-toilet-${nummer}`;
   const delen = [
-    ...cabines.flatMap((cabine, i) => toiletdelen(cabine, (deel) => `${naam}-toilet-${i}-${deel}`)),
+    ...cabines.flatMap((cabine, i) => toiletdelen(cabine, (deel) => `${naamVan(i)}-${deel}`)),
     ...coupedelen(coupe, naam),
   ];
-  const onderdelen = maakOnderdelen(delen, bediening.standen);
+  const onderdelen = maakOnderdelen(delen, bediening.standen, bocht.lengte);
   const verf = binnenmateriaal(0.45);
   verf.map = maakEtikettenblad();
+  const water = bouwWater(cabines, naamVan, bediening.standen, buiging);
+  const beeld = maakDeel(onderdelen.vorm, verf, buiging, { eigenKleur: true, aard: true });
   return {
-    ...bediening,
-    beeld: maakDeel(onderdelen.vorm, verf, buiging, { eigenKleur: true }),
+    ...bediening, beeld, water: water.beeld,
     stap(sec: number, ik: Plaats) {
       bediening.stap(sec, ik);
-      onderdelen.werkBij(bediening.standen.neemWijzigingen());
+      const wijzigingen = bediening.standen.neemWijzigingen();
+      onderdelen.werkBij(wijzigingen);
+      water.werkBij(wijzigingen, beeld.visible);
     },
   };
 }

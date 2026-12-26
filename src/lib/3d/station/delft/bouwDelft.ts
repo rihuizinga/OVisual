@@ -8,6 +8,8 @@ import * as THREE from 'three';
 import { spoorBinnen } from '../basis/materialen';
 import { bouwSporen } from '../../spoor/bouwSporen';
 import type { Materialen } from '../../spoor/materialen';
+import { maakLiftknoppen } from '../bediening/liftknoppen';
+import { maakBediening } from '../bediening/maakBediening';
 import { maakDeuren } from '../bewegend/deuren';
 import { maakKlokken } from '../bewegend/klokken';
 import { maakSchermen } from '../bewegend/schermen';
@@ -37,7 +39,7 @@ import { bouwSchil } from './schil';
 import { bouwTunnelwerk } from './tunnelwerk';
 import { bouwVoorplein } from './voorplein';
 import { bouwWinkels, PANDEN } from './winkels';
-import { pandgat } from '../winkels/bouwWinkel';
+import { pandgat, type Pandkeuze } from '../winkels/bouwPand';
 import { maakRolluiken } from '../winkels/rolluiken';
 
 /** Trappen, roltrappen en liften; geeft per perron terug welk stuk vloer er dicht is. */
@@ -49,7 +51,10 @@ function bouwVerbindingen(plaats: Bouwplaats): Map<string, Punt[][]> {
   const banden = [...boven, ...onder];
   bouwRoltrappen(plaats, banden).forEach((vlak, i) => meld(banden[i]!.vloerOnder, vlak));
   for (const trap of maakTrappen()) meld(trap.vloerOnder, bouwTrap(plaats, trap));
-  for (const lift of maakLiften()) bouwLift(plaats, lift);
+  for (const lift of maakLiften()) {
+    bouwLift(plaats, lift);
+    maakLiftknoppen(plaats, lift);
+  }
   return dicht;
 }
 
@@ -73,10 +78,11 @@ interface Bouwstof {
   materialen: Stationsmaterialen;
   spoorstof: Materialen;
   voorzieningen: readonly Voorziening[];
+  eigenInrichting?: Pandkeuze['eigenInrichting'];
 }
 
 /** Bouwt station Delft. Geeft null als de kaart niet de verwachte twee perrons en vier sporen heeft. */
-export function bouwDelft({ plattegrond, materialen, spoorstof, voorzieningen }: Bouwstof) {
+export function bouwDelft({ plattegrond, materialen, spoorstof, voorzieningen, eigenInrichting }: Bouwstof) {
   const plan = meetSporen(plattegrond);
   if (!plan) return null;
   const plaats = new Bouwplaats(plan.stelsel, materialen, catalogus, new Bordenvel());
@@ -96,7 +102,7 @@ export function bouwDelft({ plattegrond, materialen, spoorstof, voorzieningen }:
   );
   bouwGewelf(plaats);
   bouwGevel(plaats, deurwerk);
-  bouwWinkels(plaats, rolluiken, voorzieningen);
+  bouwWinkels(plaats, voorzieningen, { rolluiken, eigenInrichting });
   richtHalIn(plaats, schermen, klokken, deurwerk);
   bouwVoorplein(plaats);
   const dicht = bouwVerbindingen(plaats);
@@ -116,6 +122,7 @@ export function bouwDelft({ plattegrond, materialen, spoorstof, voorzieningen }:
       klokken,
     );
   }
+  maakBediening(plaats);
   schermen.bouw();
   klokken.bouw();
   deurwerk.bouw();

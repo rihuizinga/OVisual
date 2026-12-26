@@ -1,4 +1,19 @@
-import type { Boek, Controle, Gebeurtenis, Laatje, Meting, Prio, Probleem, Stand, Taak, Verslag } from '../typen.ts';
+import type {
+  Boek,
+  Computer,
+  Controle,
+  Gebeurtenis,
+  Laatje,
+  Meting,
+  Nakijkwerk,
+  Overzicht,
+  Prio,
+  Probleem,
+  Stand,
+  Taak,
+  Verslag,
+} from '../typen.ts';
+import { kortLaatje, kortProblemen, kortTaak, laatsteTaken, laatsteVerslagen } from './inkorten.ts';
 
 /** Meer past er niet in één document van de database; dit houdt ruimte over. */
 export const MAX_BYTES = 200_000;
@@ -19,9 +34,14 @@ export interface Vers {
   verslagen: Verslag[];
   /** Ontbreekt in pakketjes van voor de prioriteiten. */
   prio?: Prio[];
+  overzicht?: Overzicht;
+  computer?: Computer;
+  nagekeken?: Nakijkwerk[];
+  /** Lijsten zijn ingekort; de aantallen niet. */
+  ingekort?: boolean;
   problemen: KortProbleem[];
   adviezen: string[];
-  laatjes: { naam: string; volste: number; boeken: KortBoek[] }[];
+  laatjes: { naam: string; volste: number; meer?: number; boeken: KortBoek[] }[];
   commits: NonNullable<Boek['commit']>[];
   controle: Controle | null;
   geschiedenis: Meting[];
@@ -42,48 +62,70 @@ function maakLijst<T>(sleutel: (waarde: T) => string) {
   return { waarden, plek };
 }
 
-function kiesProblemen(problemen: Probleem[], opgelost: number): Probleem[] {
-  const klaar = problemen.filter(({ opgelostOp }) => opgelostOp).sort((a, b) => a.opgelostOp!.localeCompare(b.opgelostOp!));
-  return [...problemen.filter(({ opgelostOp }) => !opgelostOp), ...klaar.slice(Math.max(0, klaar.length - opgelost))];
-}
+/** Hoeveel er meegaat: gebeurtenissen, opgeloste problemen, en per rol, taak, laatje of soort: verslagen, bestanden, boeken, problemen. */
+type Maat = [number, number, number, number, number, number];
+const ALLES = 100_000;
+/** Van ruim naar krap. Oude informatie gaat er het eerst uit; de aantallen blijven altijd kloppen. */
+const MATEN: Maat[] = [
+  [MAX_GEBEURTENISSEN, OPGELOST, PER_ROL, 60, ALLES, ALLES],
+  [MAX_GEBEURTENISSEN, 20, 3, 15, ALLES, ALLES],
+  [80, 10, 2, 15, ALLES, ALLES],
+  [40, 0, 1, 15, ALLES, 40],
+  [40, 0, 1, 10, 20, 10],
+  [20, 0, 1, 3, 8, 3],
+  [10, 0, 1, 0, 0, 0],
+];
 
-const laatsteVerslagen = (verslagen: Verslag[], aantal: number) =>
-  [...Map.groupBy(verslagen, ({ rol }) => rol).values()].flatMap((eigen) => eigen.slice(-aantal));
+/** De pagina keurt meer dan 200 taken af. */
+const MAX_TAKEN = 190;
+const nieuwsteTaken = (taken: Taak[]) =>
+  taken.length <= MAX_TAKEN ? taken : taken.toSorted((a, b) => a.laatsteTeken.localeCompare(b.laatsteTeken)).slice(-MAX_TAKEN);
 
-/** Maakt van een al opgeschoonde stand het kleine pakketje. Past het niet, dan gaat oude informatie er het eerst uit. */
-export function maakVers(stand: Stand, max = MAX_BYTES): Vers {
+function pak(stand: Stand, [gebeurtenissen, opgelost, verslagen, bestanden, boeken, los]: Maat): Vers {
   const advies = maakLijst<string>((tekst) => tekst);
   const commit = maakLijst<NonNullable<Boek['commit']>>(({ hash }) => hash);
-  const maak = (gebeurtenissen: number, opgelost: number, verslagen: number): Vers => ({
+  return {
     vorm: 1,
     gemaakt: stand.gemaakt,
     versie: stand.versie,
-    taken: stand.taken,
+    taken: nieuwsteTaken(stand.taken).map((taak) => kortTaak(taak, bestanden)),
     verslagen: laatsteVerslagen(stand.verslagen, verslagen),
     prio: stand.prio,
-    problemen: kiesProblemen(stand.problemen, opgelost).map((p) => ({ ...p, advies: advies.plek(p.advies) })),
+    ...(stand.overzicht && { overzicht: stand.overzicht }),
+    ...(stand.nagekeken && { nagekeken: stand.nagekeken }),
+    ...(stand.computer && { computer: stand.computer }),
+    ...(boeken < ALLES && { ingekort: true }),
+    problemen: kortProblemen(stand.problemen, opgelost, los).map((p) => ({ ...p, advies: advies.plek(p.advies) })),
     adviezen: advies.waarden,
-    laatjes: stand.laatjes.map(({ naam, volste, boeken }) => ({
-      naam,
-      volste,
-      boeken: boeken.map((b): KortBoek => [b.pad, b.soort, b.regels, b.commits, b.commit ? commit.plek(b.commit) : -1]),
-    })),
+    laatjes: stand.laatjes
+      .map((laatje) => kortLaatje(laatje, boeken))
+      .map(({ naam, volste, meer, boeken: over }) => ({
+        ...{ naam, volste, ...(meer && { meer }) },
+        boeken: over.map((b): KortBoek => [b.pad, b.soort, b.regels, b.commits, b.commit ? commit.plek(b.commit) : -1]),
+      })),
     commits: commit.waarden,
     controle: stand.controle,
     geschiedenis: stand.geschiedenis.slice(-METINGEN),
     gebeurtenissen: stand.gebeurtenissen.slice(-gebeurtenissen),
-  });
-  const pogingen = [[MAX_GEBEURTENISSEN, OPGELOST, PER_ROL] as const, [80, 10, 2] as const, [40, 0, 1] as const];
-  const vers = pogingen.map((poging) => maak(...poging)).find((poging) => bytes(poging) <= max);
-  if (!vers) throw new Error(`De stand past niet in ${max} bytes, ook niet zonder oude informatie.`);
-  return vers;
+  };
+}
+
+/**
+ * Maakt van een al opgeschoonde stand het kleine pakketje. Dit mislukt nooit, want dan staat de hele kamer stil.
+ * Wie er werkt, de verslagen en de prioriteiten gaan altijd mee.
+ */
+export function maakVers(stand: Stand, max = MAX_BYTES): Vers {
+  for (const maat of MATEN) {
+    const vers = pak(stand, maat);
+    if (bytes(vers) <= max) return vers;
+  }
+  return pak({ ...stand, taken: laatsteTaken(stand.taken), geschiedenis: stand.geschiedenis.slice(-1), laatjes: [] }, MATEN.at(-1)!);
 }
 
 function maakLaatjes(oud: Laatje[], { laatjes, commits }: Vers): Laatje[] {
   const bekend = new Map(oud.flatMap(({ boeken }) => boeken.map((boek) => [boek.pad, boek] as const)));
-  return laatjes.map(({ naam, volste, boeken }) => ({
-    naam,
-    volste,
+  return laatjes.map(({ naam, volste, meer, boeken }) => ({
+    ...{ naam, volste, meer },
     uitleg: oud.find((laatje) => laatje.naam === naam)?.uitleg ?? '',
     boeken: boeken.map(([pad, soort, regels, aantal, plek]): Boek => {
       const { importeert, gebruiktDoor, toets } = bekend.get(pad) ?? { importeert: null, gebruiktDoor: null };
@@ -110,7 +152,11 @@ export function voegSamen(oud: Stand, vers: Vers): Stand {
     taken: vers.taken,
     controle: vers.controle,
     prio: vers.prio ?? oud.prio,
-    laatjes: maakLaatjes(oud.laatjes, vers),
+    overzicht: vers.overzicht ?? oud.overzicht,
+    computer: vers.computer ?? oud.computer,
+    nagekeken: vers.nagekeken ?? oud.nagekeken,
+    ingekort: vers.ingekort,
+    laatjes: vers.laatjes.length ? maakLaatjes(oud.laatjes, vers) : oud.laatjes,
     // Wat open staat, bepaalt de nieuwe meting. Wat eerder is opgelost, blijft voor het terugkijken.
     problemen: bijElkaar(
       oud.problemen.filter(({ opgelostOp }) => opgelostOp),

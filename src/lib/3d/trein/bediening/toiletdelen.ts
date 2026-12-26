@@ -1,15 +1,14 @@
 import * as THREE from 'three';
-import { kleur, type Bouwer, type Kleur, type Punt3 } from '../vorm/bouwer';
+import { kleur, stof, type Bouwer, type Kleur, type Punt3 } from '../vorm/bouwer';
 import { DEUR_HOOG, type Cabine } from './cabine';
-import { plakEtiket, plakToiletbord } from './etiketten';
+import { plakEtiket, plakPicto, plakTafereel, plakToiletbord } from './etiketten';
+import { draaivorm, KERAMIEK, RUBBER, STAAL, staaf } from './sanitair';
 import { alsWaar, draai, groei, schuif, type Beweegdeel } from './onderdelen';
 
-const DEUR = kleur('#b9bec4');
+const DEUR = stof('#c2c1ba', 0, 0.3);
 const BLAUW = kleur('#12358f');
 const WIT = kleur('#dcdcd8');
-const STAAL = kleur('#a9afb4');
 const DONKER = kleur('#2b3034');
-const WATER = kleur('#a9d8ee', 1.5);
 const SCHUIM = kleur('#ffffff', 1.3);
 const PAPIER = kleur('#fbfaf6', 1.1);
 const ROOD = kleur('#c8231a');
@@ -17,7 +16,7 @@ const GROEN = kleur('#2bd46a', 2);
 const RODELAMP = kleur('#ff3b2a', 2);
 
 const cilinder = ([x, y, z]: Punt3, straal: number, hoog: number, as: 'langs' | 'hoogte' | 'opzij') => {
-  const vorm = new THREE.CylinderGeometry(straal, straal, hoog, 16);
+  const vorm = new THREE.CylinderGeometry(straal, straal, hoog, 28);
   if (as === 'langs') vorm.rotateZ(Math.PI / 2);
   if (as === 'opzij') vorm.rotateX(Math.PI / 2);
   return vorm.translate(x, y, z);
@@ -26,11 +25,30 @@ const cilinder = ([x, y, z]: Punt3, straal: number, hoog: number, as: 'langs' | 
 const meng = (a: Kleur, b: Kleur) => (s: number): Kleur =>
   [a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s, a[2] + (b[2] - a[2]) * s];
 
+/** Het deurblad: rubber langs de randen, een stalen schopplaat en aan beide kanten een lange greep. */
+function tekenDeurblad(uit: Bouwer, { deur, wand, vloer, ruim }: Cabine) {
+  const [midden, z, breed] = [(deur.van + deur.tot) / 2, wand - 0.052, deur.breed + 0.04];
+  uit.doos([midden, vloer + DEUR_HOOG / 2 + 0.01, z], [breed, 0.035, DEUR_HOOG], DEUR);
+  for (const kant of [-1, 1]) {
+    uit.doos([midden + (kant * breed) / 2, vloer + DEUR_HOOG / 2 + 0.01, z], [0.014, 0.041, DEUR_HOOG], RUBBER);
+    const vlak = z + kant * 0.019;
+    uit.doos([midden, vloer + 0.14, vlak], [breed - 0.05, 0.004, 0.22], STAAL);
+    uit.doos([midden, vloer + 1.34, vlak], [breed - 0.03, 0.002, 0.012], BLAUW);
+    const [greep, uiteinden] = [z + kant * 0.052, [vloer + 0.86, vloer + 1.24]] as const;
+    uit.neemOver(staaf([deur.van + 0.09, uiteinden[0], greep], [deur.van + 0.09, uiteinden[1], greep], 0.012), STAAL);
+    for (const y of uiteinden) uit.neemOver(staaf([deur.van + 0.09, y, z], [deur.van + 0.09, y, greep], 0.01), STAAL);
+  }
+  const bord = z - 0.021;
+  // Met een stoel kun je alleen in een ruim toilet terecht.
+  const naast = ruim ? 0.11 : 0;
+  plakToiletbord(uit, [midden + naast, vloer + 1.6, bord], 0.2);
+  if (ruim) plakPicto(uit, 'rolstoel', [midden - naast, vloer + 1.6, bord], 0.2, { langs: -1 });
+}
+
 /** Schuifdeur met het toiletbordje, en erboven "Vrij" of "Bezet". */
 function deurdelen(cabine: Cabine, sleutel: (deel: string) => string): Beweegdeel[] {
   const { deur, wand, vloer, bijKnoppen } = cabine;
-  const [midden, z] = [(deur.van + deur.tot) / 2, wand - 0.052];
-  const bord = z - 0.021;
+  const midden = (deur.van + deur.tot) / 2;
   const knop = (hoog: number, binnen: boolean, straal: number, tint: Kleur, uit: Bouwer) => {
     const dik = straal < 0.04 ? 0.032 : 0.02;
     const [x, y, kz] = bijKnoppen(hoog, binnen);
@@ -39,15 +57,11 @@ function deurdelen(cabine: Cabine, sleutel: (deel: string) => string): Beweegdee
   return [
     {
       sleutel: sleutel('deur'), stand: schuif(deur.breed, 0, 0),
-      teken(uit) {
-        uit.doos([midden, vloer + DEUR_HOOG / 2 + 0.01, z], [deur.breed + 0.04, 0.035, DEUR_HOOG], DEUR);
-        plakToiletbord(uit, [midden, vloer + 1.6, bord], 0.2);
-        for (const kant of [-1, 1]) uit.paal(deur.van + 0.09, z + kant * 0.03, vloer + 0.85, vloer + 1.25, STAAL, 0.012);
-      },
+      teken: (uit) => tekenDeurblad(uit, cabine),
     },
     ...(['vrij', 'bezet'] as const).map((naam): Beweegdeel => ({
       sleutel: sleutel('slot'), stand: alsWaar((s) => (s > 0.5) === (naam === 'bezet')),
-      teken: (uit) => plakEtiket(uit, naam, [midden, vloer + DEUR_HOOG + 0.08, wand - 0.032], Math.min(0.44, deur.breed),
+      teken: (uit) => plakEtiket(uit, naam, [midden, vloer + DEUR_HOOG + 0.1, wand - 0.082], Math.min(0.4, deur.breed),
         { langs: -1 }, 1.4),
     })),
     // Ring om de knop: groen is vrij, rood is bezet.
@@ -79,20 +93,14 @@ function deurdelen(cabine: Cabine, sleutel: (deel: string) => string): Beweegdee
 
 function potdelen({ pot, plek, spoelknop, alarm, papier }: Cabine, sleutel: (deel: string) => string): Beweegdeel[] {
   const scharnier = plek(pot.langs + 0.24, 0.44, pot.opzij);
-  const water = plek(pot.langs, 0.17, pot.opzij);
   const [px, py, pz] = papier;
   return [
     {
       sleutel: sleutel('deksel'), stand: draai(scharnier, 'opzij', -Math.PI * 0.54),
       teken(uit) {
-        const vorm = new THREE.CylinderGeometry(0.2, 0.205, 0.022, 20).scale(1.22, 1, 1);
-        uit.neemOver(vorm.translate(...(plek(pot.langs, 0.44, pot.opzij) as [number, number, number])), WIT);
+        const bol = [[0.001, 0.02], [0.1, 0.018], [0.18, 0.01], [0.203, -0.003], [0.2, -0.012], [0.17, -0.008], [0.001, -0.004]] as const;
+        uit.neemOver(draaivorm(bol, plek(pot.langs, 0.445, pot.opzij), 1.22), KERAMIEK);
       },
-    },
-    {
-      // Kort laagje water dat opkomt en wordt weggezogen.
-      sleutel: sleutel('spoelen'), stand: groei(water, (s) => (s <= 0 ? 0 : Math.sin(Math.PI * Math.min(1, s * 1.15)))),
-      teken: (uit) => uit.neemOver(cilinder([water[0], water[1] + 0.06, water[2]], 0.095, 0.12, 'hoogte'), WATER),
     },
     {
       sleutel: sleutel('spoelen'), stand: (s, zetting) => zetting.makeTranslation(s > 0 && s < 0.2 ? 0.008 : 0, 0, 0),
@@ -124,21 +132,13 @@ function potdelen({ pot, plek, spoelknop, alarm, papier }: Cabine, sleutel: (dee
 }
 
 function wasdelen({ kraan, zeep, droger, bak }: Cabine, sleutel: (deel: string) => string): Beweegdeel[] {
-  const straal: Punt3 = [kraan[0], kraan[1] - 0.03, kraan[2]];
   const drup: Punt3 = [zeep[0], zeep[1] - 0.06, zeep[2] - 0.02];
   const klep: Punt3 = [bak[0], bak[1] + 0.175, bak[2] + 0.075];
   const bodem: Punt3 = [bak[0], bak[1] - 0.15, bak[2]];
   return [
     {
-      sleutel: sleutel('kraan'), stand: groei(straal, (s) => (s <= 0 ? 0 : Math.min(1, s * 14, (1 - s) * 14 + 0.05))),
-      teken(uit) {
-        uit.neemOver(cilinder([straal[0], straal[1] - 0.065, straal[2]], 0.009, 0.13, 'hoogte'), WATER);
-        uit.neemOver(cilinder([straal[0], straal[1] - 0.128, straal[2]], 0.055, 0.006, 'hoogte'), WATER);
-      },
-    },
-    {
       sleutel: sleutel('kraan'), kleur: (s) => (s > 0 ? GROEN : ROOD),
-      teken: (uit) => uit.doos([kraan[0], kraan[1] + 0.018, kraan[2] - 0.004], [0.012, 0.012, 0.006], ROOD),
+      teken: (uit) => uit.doos([kraan[0], kraan[1] + 0.015, kraan[2] + 0.004], [0.01, 0.01, 0.004], ROOD),
     },
     {
       sleutel: sleutel('zeep'),
@@ -150,11 +150,11 @@ function wasdelen({ kraan, zeep, droger, bak }: Cabine, sleutel: (deel: string) 
     },
     {
       sleutel: sleutel('droger'), kleur: (s) => (s > 0 ? kleur('#58b8ff', 2.6) : kleur('#33424d')),
-      teken: (uit) => uit.doos([droger[0], droger[1] - 0.03, droger[2] - 0.068], [0.14, 0.006, 0.02], WATER),
+      teken: (uit) => uit.doos([droger[0], droger[1] - 0.03, droger[2] - 0.076], [0.12, 0.006, 0.012], WIT),
     },
     {
       sleutel: sleutel('klep'), stand: (s, zetting) => draai(klep, 'langs', 1.2)(Math.sin(Math.PI * s), zetting),
-      teken: (uit) => uit.doos([bak[0], bak[1] + 0.175, bak[2]], [0.225, 0.15, 0.01], DONKER),
+      teken: (uit) => uit.doos([bak[0], bak[1] + 0.179, bak[2]], [0.2, 0.125, 0.01], DONKER),
     },
     {
       // Proppen papier die steeds hoger komen; een volle bak duwt de klep niet op, maar zie je boven de rand.
@@ -167,6 +167,24 @@ function wasdelen({ kraan, zeep, droger, bak }: Cabine, sleutel: (deel: string) 
       },
     },
   ];
+}
+
+/** Pictogrammen bij wat je kunt gebruiken, en een rustig tafereel op de lege wand. */
+function stickers({ zeep, droger, bak, was, spoelknop, tot, van, wand, pot, ruim, vloer, opWand }: Cabine): Beweegdeel {
+  const [lees, dwars] = [{ langs: 1 }, { opzij: 1 }] as const;
+  return {
+    sleutel: 'vast',
+    teken(uit) {
+      plakPicto(uit, 'zeep', [zeep[0], zeep[1] + 0.09, zeep[2] - 0.046], 0.055, lees);
+      plakPicto(uit, 'kraan', opWand(was, 1.13, 0.008), 0.07, lees);
+      plakPicto(uit, 'droger', [droger[0], droger[1] + 0.06, droger[2] - 0.076], 0.07, lees);
+      plakPicto(uit, 'afval', [bak[0], bak[1] + 0.06, bak[2] - 0.081], 0.07, lees);
+      plakPicto(uit, 'spoelen', [tot - 0.026, spoelknop[1] + 0.13, spoelknop[2]], 0.08, dwars);
+      const midden = ruim ? pot.opzij : (wand + 1.24) / 2;
+      plakTafereel(uit, [tot - 0.016, vloer + 1.58, midden], Math.min(1, 1.2 - wand - 0.08), dwars);
+      if (!ruim) plakTafereel(uit, [van + 0.016, vloer + 1.58, midden], 1.2 - wand - 0.08, { opzij: -1 });
+    },
+  };
 }
 
 /** Alles in een toilet dat kan bewegen of aangaan. */
@@ -187,7 +205,17 @@ export function toiletdelen(cabine: Cabine, sleutel: (deel: string) => string): 
       uit.doos([x + 0.028, y + 0.27, z], [0.006, 0.3, 0.06], BLAUW);
     },
   };
-  return [
-    ...deurdelen(cabine, sleutel), ...potdelen(cabine, sleutel), ...wasdelen(cabine, sleutel), licht, ...(ruim ? [verschoontafel] : []),
+  const alles = [
+    ...deurdelen(cabine, sleutel), stickers(cabine), ...potdelen(cabine, sleutel), ...wasdelen(cabine, sleutel), licht,
+    ...(ruim ? [verschoontafel] : []),
   ];
+  // In het toilet komt geen zon.
+  return alles.map((deel): Beweegdeel => ({
+    ...deel,
+    teken(uit) {
+      uit.beschut = 1;
+      deel.teken(uit);
+      uit.beschut = 0;
+    },
+  }));
 }

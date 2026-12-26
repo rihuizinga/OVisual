@@ -1,7 +1,8 @@
 import './stijl.css';
-import { uiterlijkVan } from '../tekening/rollen.ts';
+import { SAMEN } from '../logica/drukte.ts';
+import { naambord, uiterlijkVan } from '../tekening/rollen.ts';
 import { type Hoop } from '../tekening/rommel.ts';
-import type { Stand } from '../typen.ts';
+import type { Computer, Stand } from '../typen.ts';
 import { keur } from '../logica/keuring.ts';
 import { prioSleutel } from '../logica/prio.ts';
 import { voegSamen } from '../logica/vers.ts';
@@ -11,9 +12,12 @@ import { balktekst, veilig } from './onderdelen.ts';
 import { agentPaneel, bordPaneel, laatjePaneel, type Paneel, rommelPaneel } from './panelen.ts';
 import { leesMee, zoekDatabase } from './live/meelezen.ts';
 import { maakVenster } from './live/venster.ts';
+import { maakComputers } from './computers/bron.ts';
+import { computerPaneel } from './computers/paneel.ts';
 import { maakPriolijst } from './prio/lijst.ts';
 import { maakOpslag } from './prio/opslag.ts';
 import { type Beeld, maakToneel } from './toneel.ts';
+import { verhalen } from './verhalen.ts';
 import { maakVerbinding } from './verbinding.ts';
 import { maakWandklok } from './wandklok.ts';
 
@@ -74,6 +78,15 @@ function lees(gegevens: unknown): void {
   if (nieuw !== stand) wissel(nieuw);
   toonBalk();
 }
+const computers = maakComputers(() => {
+  teken();
+  paneel.ververs();
+});
+/** Van vroeger bewaren we geen metingen; bij terugkijken zijn de computers dus zonder gegevens. */
+const metingen = () => (isNu() ? computers.lees(stand) : new Map<string, Computer>());
+/** Wie op een computer werkt: verhuisde agents elk op hun eigen, de rest samen. */
+const wieOp = (naam: string) =>
+  beeld.standen.filter(({ rol, elders }) => (naam === SAMEN ? !elders : elders && rol === naam)).map(({ rol }) => naambord(rol));
 const verbinding = stand.bron === 'live' ? maakVerbinding(wissel) : undefined;
 const grafiek = maakGrafiek(vind('#grafiek'));
 
@@ -88,9 +101,10 @@ const klok = maakWandklok(svg, terugblik, toonBalk);
 
 function teken(): void {
   const nu = moment();
-  beeld = toon(stand, nu, isNu());
+  beeld = toon(stand, nu, isNu(), { metingen: metingen(), gelezen: terugblik() ?? Date.now() });
   klok.zet();
   toonBalk();
+  vind('#verhalen').innerHTML = verhalen(stand.verslagen, nu);
   dagboek.innerHTML = dagboekregels(stand.gebeurtenissen.slice(0, isNu() ? undefined : Number(schuif.value) + 1));
   grafiek(stand);
 }
@@ -106,9 +120,9 @@ function priolijst(rol: string): HTMLElement {
 }
 
 function kies(doel: Element): void {
-  const knoop = doel.closest<SVGElement>('[data-agent],[data-laatje],[data-hoop],[data-soort],[data-bord]');
+  const knoop = doel.closest<SVGElement>('[data-agent],[data-laatje],[data-hoop],[data-soort],[data-bord],[data-computer]');
   if (!knoop) return;
-  const { agent, laatje, hoop, soort } = knoop.dataset;
+  const { agent, laatje, hoop, soort, computer } = knoop.dataset;
   const werk = () => beeld.standen.find(({ rol }) => rol === agent);
   const problemen = () => beeld.hopen.find(({ sleutel }: Hoop) => sleutel === hoop)?.problemen ?? [];
   if (agent) {
@@ -118,6 +132,7 @@ function kies(doel: Element): void {
       );
   } else if (laatje) paneel.open(() => laatjePaneel(stand, laatje, moment(), knoppen));
   else if (hoop) paneel.open(() => rommelPaneel(problemen(), knoppen));
+  else if (computer) paneel.open(() => computerPaneel(computer, metingen().get(computer), wieOp(computer), terugblik() ?? Date.now()));
   else if (soort)
     paneel.open(() =>
       rommelPaneel(
@@ -125,7 +140,7 @@ function kies(doel: Element): void {
         knoppen,
       ),
     );
-  else paneel.open(() => bordPaneel(stand, beeld.standen));
+  else paneel.open(() => bordPaneel(stand, beeld.standen, [moment(), terugblik() ?? Date.now()]));
 }
 
 function stop(): void {
@@ -177,6 +192,10 @@ schuif.addEventListener('input', () => {
   teken();
 });
 addEventListener('resize', teken);
+// Ook zonder nieuws moet zichtbaar worden dat iemand stil is.
+setInterval(() => {
+  if (isNu()) teken();
+}, 30_000);
 
 schuif.max = String(laatste());
 schuif.value = schuif.max;
@@ -190,6 +209,8 @@ if (stand.bron === 'live') {
 } else
   void zoekDatabase().then((db) => {
     opslag.verbind(db);
-    if (db) leesMee(db, lees);
+    if (!db) return;
+    leesMee(db, lees);
+    computers.luister(db);
   });
 document.documentElement.dataset.klaar = 'ja';

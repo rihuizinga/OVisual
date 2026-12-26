@@ -8,7 +8,7 @@ import { maakToeval, type Stift } from '../basis/tekenvel';
 export const KAART_PX = [1536, 2048] as const;
 
 const INKT = '#1d4794';
-const WATER = '#5c8ccc';
+const WATER = '#a9c4e6';
 const PAPIER = '#eef1ef';
 
 /** Omtrek van de stad, met de knikken van oude bolwerken. */
@@ -101,7 +101,7 @@ function blokken(stift: Stift) {
       const [x0, x1] = [zijden[k - 1]!((y0 + y1) / 2) + 20, zijden[k]!((y0 + y1) / 2) - 20];
       const markt = k === 4 && r === 6;
       if (markt || x1 - x0 < 24 || y1 - y0 < 24) continue;
-      stift.fillStyle = ['#b9cde8', '#a8c1e3', '#c9d8ec'][Math.floor(toeval() * 3)]!;
+      stift.fillStyle = ['#dde6f1', '#cfdced', '#e6ecf2'][Math.floor(toeval() * 3)]!;
       stift.fillRect(x0, y0, x1 - x0, y1 - y0);
       stift.fillStyle = '#e6edf0';
       stift.fillRect(x0 + 24, y0 + 20, Math.max(0, x1 - x0 - 48), Math.max(0, y1 - y0 - 40));
@@ -119,22 +119,33 @@ function blokken(stift: Stift) {
   }
 }
 
-function water(stift: Stift) {
+/** Water zoals op een oude kaart: lichtblauw, met aan elke kant een dunne lijn voor de kade. Volgt het huidige pad. */
+function kade(stift: Stift, breed: number) {
+  stift.strokeStyle = INKT;
+  stift.lineWidth = breed;
+  stift.stroke();
   stift.strokeStyle = WATER;
+  stift.lineWidth = breed - 7;
+  stift.stroke();
+}
+
+function water(stift: Stift) {
   stift.lineCap = 'round';
-  for (const gracht of GRACHTEN) {
-    stift.lineWidth = gracht[3];
-    stift.beginPath();
-    for (let y = 190; y <= 1850; y += 80) stift.lineTo(grachtX(gracht, y), y);
-    stift.stroke();
-  }
   for (const [links, rechts, breed] of DWARS) {
-    stift.strokeStyle = breed >= 14 ? WATER : PAPIER;
-    stift.lineWidth = breed;
     stift.beginPath();
     stift.moveTo(380, links);
     stift.lineTo(1160, rechts);
-    stift.stroke();
+    if (breed >= 14) kade(stift, breed);
+    else {
+      stift.strokeStyle = PAPIER;
+      stift.lineWidth = breed;
+      stift.stroke();
+    }
+  }
+  for (const gracht of GRACHTEN) {
+    stift.beginPath();
+    for (let y = 190; y <= 1850; y += 80) stift.lineTo(grachtX(gracht, y), y);
+    kade(stift, gracht[3]);
   }
 }
 
@@ -163,7 +174,7 @@ function namen(stift: Stift) {
     stift.fillText(tekst, 0, 0);
     stift.restore();
   };
-  zet('D  E  L  F  T', 1330, 1000, 96, Math.PI / 2);
+  zet('D  E  L  F  T', 1330, 1000, 76, Math.PI / 2);
   zet('Oude Delft', 528, 1230, 30, Math.PI / 2);
   zet('Koornmarkt', 660, 1330, 28, Math.PI / 2);
   zet('Markt', 890, 885, 34);
@@ -180,10 +191,8 @@ export function tekenKaart(stift: Stift) {
   polder(stift);
   // Singel en vestinggracht.
   stift.lineJoin = 'round';
-  stift.strokeStyle = WATER;
-  stift.lineWidth = 58;
   omtrek(stift, STAD);
-  stift.stroke();
+  kade(stift, 58);
   stift.fillStyle = PAPIER;
   stift.fill();
   stift.lineWidth = 3;
@@ -195,8 +204,6 @@ export function tekenKaart(stift: Stift) {
   water(stift);
   kerken(stift);
   stift.restore();
-  stift.strokeStyle = WATER;
-  stift.lineWidth = 46;
   stift.beginPath();
   for (const [x, y] of [
     [900, 1840],
@@ -205,7 +212,7 @@ export function tekenKaart(stift: Stift) {
     [1150, 2060],
   ] as const)
     stift.lineTo(x, y);
-  stift.stroke();
+  kade(stift, 40);
   // Het spoor langs de westkant van de stad.
   stift.strokeStyle = INKT;
   stift.lineWidth = 9;

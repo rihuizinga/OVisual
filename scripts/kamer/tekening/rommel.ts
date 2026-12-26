@@ -1,3 +1,4 @@
+import { aantalVan } from '../logica/inkorten.ts';
 import { laatjeVan, LAATJES } from '../laatjes.ts';
 import { type Indeling, laatjePlek, type Plek } from '../logica/indeling.ts';
 import type { Probleem, Rommelsoort } from '../typen.ts';
@@ -57,16 +58,17 @@ function vloerplek(indeling: Indeling, { bestand, id }: Probleem): Plek {
 /** `maat`: hoe groot de rommel is; het getal blijft altijd leesbaar. */
 function maakStapel(groep: string, leden: Probleem[], plek: Plek, maat = 1): Hoop {
   const { soort } = leden[0]!;
-  const breed = 22 + String(leden.length).length * 16;
+  const aantal = aantalVan(leden);
+  const breed = 22 + String(aantal).length * 16;
   const stuk = (n: number, x: number, y: number) => plaats(rommelstuk(soort, n), x * maat, y * maat, 0, maat);
   return {
     sleutel: groep,
     plek,
     problemen: leden,
-    label: `Stapel van ${leden.length} dezelfde dingen om op te ruimen`,
+    label: `Stapel van ${aantal} dezelfde dingen om op te ruimen`,
     tekening: `${stuk(1, -14, 0)}${stuk(2, 14, 2)}${stuk(3, 0, -18)}
       <rect x="${-breed / 2}" y="${-30 * maat - 20}" width="${breed}" height="36" rx="18" fill="#b3260a" stroke="#fff" stroke-width="3"/>
-      <text y="${-30 * maat + 7}" font-size="26" font-weight="700" fill="#fff" text-anchor="middle">${leden.length}</text>`,
+      <text y="${-30 * maat + 7}" font-size="26" font-weight="700" fill="#fff" text-anchor="middle">${aantal}</text>`,
   };
 }
 
@@ -87,7 +89,7 @@ function naastBureau({ bureaus, bureaubreedte, vorm }: Indeling, rol: string, so
       x: x + bureaubreedte / 2 + (vorm === 'staand' ? 58 : 44) + (i % kolommen) * stapX,
       y: y + 4 + (i % kolommen) - Math.floor(i / kolommen) * stapY,
     };
-    return leden.length === 1 ? enkel(leden[0]!, plek, i, maat) : maakStapel(groep, leden, plek, maat);
+    return aantalVan(leden) === 1 ? enkel(leden[0]!, plek, i, maat) : maakStapel(groep, leden, plek, maat);
   });
 }
 
@@ -98,8 +100,9 @@ export function maakHopen(indeling: Indeling, problemen: Probleem[]): Hoop[] {
     const soorten = [...Map.groupBy(eigen, ({ soort }) => `${soort}|${rol}`)];
     if (indeling.bureaus[rol]) return naastBureau(indeling, rol, soorten);
     return soorten.flatMap(([groep, leden]) => {
-      const los = leden.length > MAX_LOS ? leden.slice(0, MAX_LOS - 1) : leden;
-      const rest = leden.slice(los.length);
+      const enkele = leden.filter(({ aantal }) => !aantal);
+      const los = aantalVan(leden) > MAX_LOS ? enkele.slice(0, MAX_LOS - 1) : leden;
+      const rest = leden.filter((probleem) => !los.includes(probleem));
       const hopen = los.map((probleem, i) => enkel(probleem, vloerplek(indeling, probleem), i));
       return rest.length ? [...hopen, maakStapel(groep, rest, vloerplek(indeling, rest[0]!))] : hopen;
     });

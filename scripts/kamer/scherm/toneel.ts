@@ -1,8 +1,8 @@
 import { maakIndeling } from '../logica/indeling.ts';
-import { rommelOp, vraagtAandacht, type Werkstand, werkstanden } from '../logica/status.ts';
+import { rommelOp, type Werkstand, werkstanden } from '../logica/status.ts';
 import { tekenBord } from '../tekening/bord.ts';
 import { zetNeer } from '../tekening/figuur.ts';
-import { bureaurollen, oordeel, openBoeken, tekenAchtergrond } from '../tekening/kamer.ts';
+import { bureaurollen, type Meetstand, oordeel, openBoeken, tekenAchtergrond } from '../tekening/kamer.ts';
 import { tekenKast } from '../tekening/kast.ts';
 import { type Hoop, maakHopen } from '../tekening/rommel.ts';
 import { FILTERS } from '../tekening/teken.ts';
@@ -26,7 +26,7 @@ export function maakToneel(svg: SVGSVGElement) {
 
   const vulVloer = maakVloer(lagen.vloer!);
 
-  return function toon(stand: Stand, moment: number, isNu: boolean): Beeld {
+  return function toon(stand: Stand, moment: number, isNu: boolean, computers: Meetstand): Beeld {
     const nieuweVorm = innerWidth < 900 ? 'staand' : 'liggend';
     const rollen = bureaurollen(stand);
     const indeling = maakIndeling(nieuweVorm, rollen, stand.laatjes.length);
@@ -34,7 +34,6 @@ export function maakToneel(svg: SVGSVGElement) {
     const problemen = rommelOp(stand, moment);
     const standen = werkstanden(stand, moment, isNu);
     const hopen = maakHopen(indeling, problemen);
-    const aandacht = new Set(rollen.filter((rol) => vraagtAandacht(stand, rol, moment)));
     // De wijzers draaien via de stijl (zie wandklok); de tekening zelf blijft gelijk zolang de rommel gelijk blijft.
     vul(lagen.achter!, tekenAchtergrond(indeling, problemen, STILSTAAND));
     vul(
@@ -42,7 +41,7 @@ export function maakToneel(svg: SVGSVGElement) {
       tekenKast(indeling, { laatjes: stand.laatjes, rommel: problemen, open: openBoeken(stand, moment), letter: indeling.letter.groot }),
     );
     vul(lagen.bord!, tekenBord(indeling, standen, oordeel(problemen)));
-    vulVloer(indeling, zetNeer(indeling, standen), hopen, rollen, aandacht, vorm !== nieuweVorm);
+    vulVloer(indeling, zetNeer(indeling, standen), hopen, rollen, computers, vorm !== nieuweVorm);
     vorm = nieuweVorm;
     return { standen, hopen, problemen };
   };

@@ -50,7 +50,9 @@ export function werkBij(
     return eerder ? { ...eerder, ...vondst } : { ...vondst, eerstGezien: nu, commit: herkomst(project, meetmap, vondst) };
   });
   const netOpgelost = [...open.values()]
-    .filter(({ id }) => {
+    .filter(({ id, soort }) => {
+      // Een botsing gaat voorbij door samenvoegen of verhuizen; dat is geen opgelost probleem.
+      if (soort === 'botsing') return false;
       const taak = taakVan(id);
       return !gevonden.has(id) && (!taak || (gemeten.has(taak) && !gevonden.has(id.slice(taak.length + 1))));
     })

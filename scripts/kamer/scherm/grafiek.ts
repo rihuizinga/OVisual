@@ -64,8 +64,9 @@ export function maakGrafiek(vak: HTMLElement) {
         (m) =>
           `<tr><td>${datum(m.tijd)}</td><td>${open(m)}</td><td>${m.versie ? 'niet gemeten' : m.bijAgents}</td><td>${tests(m)}</td></tr>`,
       );
+    const opgelost = problemen.filter(({ opgelostOp, soort }) => opgelostOp && soort !== 'botsing').length;
     vak.innerHTML = `<p>Aantal dingen om op te ruimen in de hoofdversie, per meting. Lager is beter.
-      ${problemen.filter(({ opgelostOp }) => opgelostOp).length} keer is een probleem aantoonbaar opgelost sinds deze kamer meet.</p>
+      ${opgelost} keer is een probleem aantoonbaar opgelost sinds deze kamer meet.</p>
       ${tekening(metingen)}<output></output>
       <details><summary>Bekijk als tabel</summary><div class="rol"><table>
         <thead><tr><th>Meting</th><th>Hoofdversie</th><th>Bij agents</th><th>Tests</th></tr>

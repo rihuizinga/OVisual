@@ -12,6 +12,8 @@ const LIMIET = { drempel: -9, verhouding: 12 };
 const TERUG = 10 ** ((0.6 * LIMIET.drempel * (1 - 1 / LIMIET.verhouding)) / 20);
 /** Volume tijdens een omroep, zodat je de stem verstaat. */
 const TIJDENS_OMROEP = 0.55;
+/** Praat iemand dichtbij, dan wijken de geluiden om je heen een beetje. */
+const TIJDENS_PRATEN = 0.7;
 
 /** Recht tot 0,7 en daarboven steeds vlakker: harder dan 0,97 kan niet. */
 function plafond(): Float32Array<ArrayBuffer> {
@@ -106,6 +108,7 @@ export function maakMengtafel(ctx: BaseAudioContext) {
   galmbron.channelCount = 1;
   galmbron.channelCountMode = 'explicit';
   const galmen = maakGalmen(ctx, galmbron, maakBreedte(ctx, hoofd));
+  let praten = false;
   const zones: { zone: Zone; filter: BiquadFilterNode; demping: GainNode }[] = [];
   const kanalen = new Map(KANALEN.map((kanaal) => {
     const volume = ctx.createGain();
@@ -140,10 +143,12 @@ export function maakMengtafel(ctx: BaseAudioContext) {
     zetVolumes(volumes: Record<Kanaal, number>, stil: boolean, omroep: boolean, nu: number) {
       richt(hoofd.gain, stil ? 0 : 1, nu, 0.04);
       for (const [kanaal, { volume }] of kanalen) {
-        const zachter = omroep && kanaal !== 'omroepen' ? TIJDENS_OMROEP : 1;
+        const zachter = (omroep && kanaal !== 'omroepen' ? TIJDENS_OMROEP : 1) * (praten && kanaal === 'omgeving' ? TIJDENS_PRATEN : 1);
         richt(volume.gain, volumes[kanaal] ** 2 * zachter, nu, omroep ? 0.12 : 0.3);
       }
     },
+    /** Zolang iemand vlak bij je praat, gaat de omgeving zachter. */
+    zetPraten: (praat: boolean) => void (praten = praat),
     ruimOp: galmen.ruimOp,
   };
 }

@@ -1,9 +1,10 @@
 import type { Punt } from '../../spoor/spoorpad';
 import type { Bouwplaats } from '../basis/bouwplaats';
-import { balk, lint, opLijn } from '../basis/lijnwerk';
+import { balk, opLijn } from '../basis/lijnwerk';
 import { rechthoek } from '../basis/stelsel';
 import { doos, stang, type Verf } from '../basis/vormen';
 import { DONKERSTAAL, licht, STAAL } from '../onderdelen/verven';
+import { legGeleidelijn } from '../onderdelen/geleiding';
 import { POORTVLOEREN } from './doorgangen';
 import { HAL, HAL_Y, liftgat, NOORD_U, PLAFOND_Y, SCHACHT_V, TUSSEN_Y, TUSSENVLOER, VIDE, VLOERDIK_Y, ZUID_U } from './plan';
 
@@ -100,7 +101,7 @@ function vloerrand(plaats: Bouwplaats, omtrek: readonly Punt[], boven: number, o
 function halvloer(plaats: Bouwplaats, panden: readonly Punt[][]) {
   plaats.vlak('hal').vlak(HAL, HAL_Y + 0.025, [VIDE]);
   vloerrand(plaats, VIDE, HAL_Y + 0.02, VLOERDIK_Y);
-  plaats.vloer({ id: 'hal', soort: 'hal', vlak: HAL, gaten: [VIDE, ...POORTVLOEREN, ...panden], hoogte: () => HAL_Y });
+  plaats.vloer({ id: 'hal', soort: 'hal', laag: 'steen', vlak: HAL, gaten: [VIDE, ...POORTVLOEREN, ...panden], hoogte: () => HAL_Y });
 }
 
 function tussenvloer(plaats: Bouwplaats) {
@@ -108,7 +109,7 @@ function tussenvloer(plaats: Bouwplaats) {
   plaats.vlak('perron').vlak(TUSSENVLOER, TUSSEN_Y, gaten);
   plaats.vlak('beton').vlak(TUSSENVLOER, TUSSEN_Y - 0.5, gaten, 1.25);
   vloerrand(plaats, TUSSENVLOER, TUSSEN_Y, TUSSEN_Y - 0.5);
-  plaats.vloer({ id: 'tussen', soort: 'gang', vlak: TUSSENVLOER, gaten, hoogte: () => TUSSEN_Y });
+  plaats.vloer({ id: 'tussen', soort: 'gang', laag: 'steen', vlak: TUSSENVLOER, gaten, hoogte: () => TUSSEN_Y });
   // Lichtlijnen onder de tussenverdieping, boven het perron.
   for (const v of [-6.2, -12.9, 6.2, 12.9]) plaats.lak(doos([0.14, 0.05, 13], [v, TUSSEN_Y - 0.55, 4], licht('#fff1da', 1)));
 }
@@ -136,7 +137,7 @@ function schachtwanden(plaats: Bouwplaats) {
       VLOERDIK_Y,
     );
     plaats
-      .vlak('hal')
+      .vlak('beton')
       .vlak(rechthoek(Math.min(kant * 7.4, kant * SCHACHT_V), 11, Math.max(kant * 7.4, kant * SCHACHT_V), ZUID_U), VLOERDIK_Y, [], 0.9);
     plaats
       .vlak('beton')
@@ -215,10 +216,15 @@ export function bouwSchil(plaats: Bouwplaats, panden: readonly Punt[][]) {
   schachtwanden(plaats);
   stalling(plaats);
   // Geleidelijnen van de poortjes naar de roltrappen en van de roltrappen naar de perrontrappen.
-  const geleide: Verf = { kleur: '#f1efe8', ruw: 0.75 };
-  for (const x of [-0.12, -0.04, 0.04, 0.12]) {
-    plaats.lak(lint([-2.4, 7.6], () => 3.1 + x, 0.03, TUSSEN_Y + 0.006, geleide));
-    for (const kant of [-1, 1]) plaats.lak(doos([6.2, 0.006, 0.03], [kant * 6.2, TUSSEN_Y, 0.4 + x], geleide));
-  }
+  legGeleidelijn(plaats, TUSSEN_Y, [
+    [-9.3, 0.4],
+    [3.1, 0.4],
+    [9.3, 0.4],
+  ]);
+  legGeleidelijn(plaats, TUSSEN_Y, [
+    [3.1, -2.1],
+    [3.1, 0.4],
+    [3.1, 6.6],
+  ]);
   plaats.laag = 'boven';
 }

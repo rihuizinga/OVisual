@@ -63,7 +63,8 @@ ${stand.bron === 'live' ? BELEID : ''}
 <p class="leeg">Dit legt een briefje neer. De hoofdarchitect leest het; een agent begint er niet vanzelf aan.</p>
 <button>Leg het briefje neer</button></form><ul id="briefjes"></ul></section>
 <section class="kaart"><h2>Hoe opgeruimd is de code?</h2><div id="grafiek"></div></section>
-<section class="kaart"><h2>Dagboek</h2><ol id="dagboek"></ol></section>
+<section class="kaart"><h2>Dagboek</h2><ol id="verhalen"></ol>
+<details><summary>Voor ontwikkelaars: alle handelingen</summary><ol id="dagboek"></ol></details></section>
 </main>
 <div class="balk"><div>
 <output id="moment"></output>

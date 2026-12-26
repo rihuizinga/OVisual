@@ -26,7 +26,10 @@ export class Spoorbocht {
   /** Hier staat de groep van de trein: bij de neus, op spoorhoogte. */
   readonly nul = new THREE.Vector3();
 
+  readonly lengte: number;
+
   constructor(lengte: number) {
+    this.lengte = lengte;
     this.stap = lengte / (PUNTEN - 1);
   }
 

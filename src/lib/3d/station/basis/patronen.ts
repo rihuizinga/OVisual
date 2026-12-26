@@ -16,19 +16,6 @@ function korrels(stift: Stift, maat: number, tinten: readonly string[], aantal: 
   }
 }
 
-/** Vloer van gegoten steen met lichte en donkere korrels. */
-export function terrazzo(grond: string, tinten: readonly string[], meters = 2.4): THREE.CanvasTexture {
-  return patroon([1024, 1024], [meters, meters], (stift) => {
-    stift.fillStyle = grond;
-    stift.fillRect(0, 0, 1024, 1024);
-    korrels(stift, 1024, tinten, 9000, [1, 5], 7);
-    // Uitzetvoeg tussen twee stukken vloer.
-    stift.fillStyle = 'rgba(60, 58, 54, 0.45)';
-    stift.fillRect(0, 0, 1024, 2);
-    stift.fillRect(0, 0, 2, 1024);
-  });
-}
-
 /** Grote vloertegels met een zachte verkleuring per tegel. */
 export function vloertegels(grond: string, voeg: string, tegel: number): THREE.CanvasTexture {
   const aantal = 4;
@@ -157,6 +144,18 @@ export function schoonloopmat(meters = 0.48): THREE.CanvasTexture {
       stift.fillRect(0, y + 2, 512, 5);
       stift.fillStyle = 'rgba(255,255,255,0.35)';
       stift.fillRect(0, y + 2, 512, 1.5);
+    }
+  });
+}
+
+/** Zachte schaduw onder een meubel: donker in het midden, aan de rand helemaal weg. */
+export function contactschaduw(): THREE.CanvasTexture {
+  return patroon([128, 128], [1, 1], (stift) => {
+    stift.fillStyle = 'rgba(8,9,12,0.02)';
+    for (let i = 1; i < 26; i++) {
+      stift.beginPath();
+      stift.roundRect(i, i, 128 - 2 * i, 128 - 2 * i, 26 - i * 0.7);
+      stift.fill();
     }
   });
 }

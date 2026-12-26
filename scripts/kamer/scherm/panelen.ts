@@ -1,8 +1,11 @@
 import { laatjeVan } from '../laatjes.ts';
+import { aantalVan } from '../logica/inkorten.ts';
+import { geleden } from '../logica/klok.ts';
 import { klokTijd, rommelOp, type Werkstand } from '../logica/status.ts';
 import { naambord, uiterlijkVan } from '../tekening/rollen.ts';
 import { type Boek, type Gebeurtenis, ONBEKEND, type Probleem, type Stand, type Taak } from '../typen.ts';
 import { blok, datum, feiten, lijst, meer, pad, probleemKort, ROMMELNAAM, veilig, wie } from './onderdelen.ts';
+import { overzichtBlok } from './overzicht.ts';
 import { vertelling } from './vertelling.ts';
 
 export interface Paneel {
@@ -46,8 +49,10 @@ function werkblokken(taak: Taak, eigen: Gebeurtenis[], moment: number, knoppen: 
   });
   const bewaard = commits.slice(0, 8).map(({ tijd, omschrijving }) => `${klokTijd(tijd)} ${veilig(zonderKop(omschrijving))}`);
   return (
-    blok('Veranderde bestanden', lijst(regels, 'Nog geen.') + meer(bestanden.length, MAX)) +
-    blok('Bewaard werk', lijst(bewaard, 'Nog niets bewaard.'))
+    blok(
+      'Veranderde bestanden',
+      lijst(regels, 'Nog geen.') + meer(bestanden.length + (taak.meer ?? 0), Math.min(MAX, bestanden.length)),
+    ) + blok('Bewaard werk', lijst(bewaard, 'Nog niets bewaard.'))
   );
 }
 
@@ -55,7 +60,7 @@ export function agentPaneel(stand: Stand, werk: Werkstand, [moment, gelezen]: [n
   const { taak, rol } = werk;
   const eigen = stand.gebeurtenissen.filter(({ agent, tijd }) => agent === taak.id && Date.parse(tijd) <= moment);
   const rommel = rommelOp(stand, moment);
-  const samen = rommel.filter(({ soort, bestand }) => soort === 'botsing' && taak.wijzigingen.some((w) => w.pad === bestand));
+  const samen = rommel.filter(({ soort, id }) => soort === 'botsing' && id.slice('botsing:'.length).split('+').includes(rol));
   const klaar = stand.taken.filter((t) => t.rol === rol && t.klaar).map(({ omschrijving }) => veilig(omschrijving));
   const eigenRommel = rommel.filter((p) => p.rol === rol);
   const laatste = eigen
@@ -63,7 +68,7 @@ export function agentPaneel(stand: Stand, werk: Werkstand, [moment, gelezen]: [n
     .reverse()
     .map(({ tijd, omschrijving }) => `${klokTijd(tijd)} ${veilig(omschrijving)}`);
   const verteld = vertelling(stand, rol, moment, gelezen);
-  const rommellijst = lijst(eigenRommel.slice(0, MAX).map(probleemKort), 'Geen gemeten.') + meer(eigenRommel.length, MAX);
+  const rommellijst = lijst(eigenRommel.slice(0, MAX).map(probleemKort), 'Geen gemeten.') + meer(aantalVan(eigenRommel), MAX);
   const kern: [string, string][] = [
     ['Taak', taak.omschrijving],
     ['Nu', werk.zin],
@@ -73,6 +78,7 @@ export function agentPaneel(stand: Stand, werk: Werkstand, [moment, gelezen]: [n
   return {
     kop: naambord(rol),
     inhoud: `<p class="taak"><i style="background:${uiterlijkVan(rol).kleur}"></i>${veilig(uiterlijkVan(rol).vak)}</p>
+      ${werk.elders ? `<p class="leeg">Werkt op een eigen computer. Laatst gehoord ${geleden(werk.laatst, gelezen)}.</p>` : ''}
       ${verteld.nu}`,
     onder: `${verteld.rest}
       <details class="techniek"><summary>Voor ontwikkelaars</summary>${feiten(kern)}${werkblokken(taak, eigen, moment, knoppen)}
@@ -124,7 +130,9 @@ export function laatjePaneel(stand: Stand, naam: string, moment: number, knoppen
     kop: `Laatje ${naam}`,
     inhoud: `<p>${veilig(laatje.uitleg)}. ${aantal} in de volste map; tot 15 is overzichtelijk.</p>
       ${blok('Nieuw, nog niet in de hoofdversie', lijst(nieuw.slice(0, 30), 'Niets nieuws.') + meer(nieuw.length, 30))}
-      ${blok('Boeken', teken(code))}${rest.length ? blok('Tests, stijl en gegevens', teken(rest)) : ''}`,
+      ${blok('Boeken', teken(code))}
+      ${laatje.meer ? `<p class="leeg">Lijst ingekort: nog ${laatje.meer} bestanden.</p>` : ''}
+      ${rest.length ? blok('Tests, stijl en gegevens', teken(rest)) : ''}`,
   };
 }
 
@@ -160,7 +168,18 @@ function controlezin({ controle }: Stand): string {
   return `<p>${datum(tijd)}: ${tests}, ${aantal(typefouten)} typefouten en ${aantal(lintfouten)} afspraken niet gevolgd.</p>`;
 }
 
-export function bordPaneel(stand: Stand, standen: Werkstand[]): Paneel {
+const nakijkblok = ({ nagekeken = [] }: Stand): string =>
+  nagekeken.length === 0
+    ? ''
+    : blok(
+        'Wordt nagekeken',
+        `<p class="leeg">Dit is klaar en gaat na een controle op GitHub naar de hoofdversie.</p>${lijst(
+          nagekeken.map(({ tijd, onderwerp }) => `${veilig(onderwerp)} <small>${datum(tijd)}</small>`),
+          '',
+        )}`,
+      );
+
+export function bordPaneel(stand: Stand, standen: Werkstand[], [moment, gelezen]: [number, number]): Paneel {
   const nu = standen.map(
     ({ rol, taak, bord, laatst }) => `<b>${veilig(rol)}</b>: ${veilig(taak.omschrijving)}
     <span class="status">${bord}</span><br><small>Laatste teken ${datum(laatst)}</small>`,
@@ -171,13 +190,18 @@ export function bordPaneel(stand: Stand, standen: Werkstand[]): Paneel {
       ({ rol, omschrijving, laatsteTeken }) =>
         `<b>${veilig(rol)}</b>: ${veilig(omschrijving)} <small>klaar op ${datum(laatsteTeken)}</small>`,
     );
-  const uitleg = `<p class="leeg">"Vertrokken" betekent: klaar en overgenomen in de hoofdversie. 
+  const kort = stand.ingekort
+    ? '<p class="leeg">Er is veel nieuws. Daarom zijn sommige lijsten ingekort; de aantallen kloppen wel.</p>'
+    : '';
+  const uitleg = `${kort}<p class="leeg">"Vertrokken" betekent: klaar en overgenomen in de hoofdversie. 
     "Onbekend": meer dan tien minuten niets gehoord.</p>`;
   return {
     kop: 'Vertrekbord',
     inhoud:
+      overzichtBlok(stand.overzicht, moment, gelezen) +
       blok('Taken', lijst(nu, 'Nog geen taken.')) +
       uitleg +
+      nakijkblok(stand) +
       blok('Laatste controle', controlezin(stand)) +
       blok('Eerder afgerond', lijst(eerder, 'Nog geen.')),
   };

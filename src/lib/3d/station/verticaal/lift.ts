@@ -54,7 +54,7 @@ function kozijn(plaats: Bouwplaats, { v, u }: Liftplan, k: number, y: number) {
     doos([0.12, 0.16, DEUR_HALF * 2 + 0.2], [x, y + DEUR_HOOG, u], STAAL),
     doos([0.03, 0.08, 0.3], [x + k * 0.05, y + DEUR_HOOG + 0.04, u], licht('#ffb347', 0.9)),
     doos([0.03, 0.24, 0.12], [x + k * 0.06, y + 0.95, u + 0.78], ZWART),
-    doos([0.02, 0.06, 0.06], [x + k * 0.075, y + 1.05, u + 0.78], licht('#ffffff', 0.8)),
+    doos([0.02, 0.06, 0.06], [x + k * 0.075, y + 1.05, u + 0.78], licht('#ffffff', 0.12)),
     doos([0.3, 0.02, DEUR_HALF * 2], [x - k * 0.05, y - 0.012, u], STAAL),
   );
 }
@@ -164,10 +164,12 @@ function maakBereikbaar(plaats: Bouwplaats, { id, v, u, stops, sporen = [], top 
   const [bv, bu] = [HALF_V - 0.05, HALF_U - 0.02];
   stops.forEach(({ y, kant, vloer }, i) => {
     const [a, b] = [v + kant * (HALF_V - 0.4), v + kant * (HALF_V + 0.4)];
-    plaats.vloer({ id: `lift:${id}:${i}`, soort: 'lift', vlak: rechthoek(v - bv, u - bu, v + bv, u + bu), hoogte: () => y });
+    const cabine = rechthoek(v - bv, u - bu, v + bv, u + bu);
+    plaats.vloer({ id: `lift:${id}:${i}`, soort: 'lift', laag: 'metaal', vlak: cabine, hoogte: () => y });
     plaats.vloer({
       id: `lift-${id}-deur-${i}`,
       soort: 'deur',
+      laag: 'metaal',
       vlak: rechthoek(Math.min(a, b), u - DEUR_HALF - 0.1, Math.max(a, b), u + DEUR_HALF + 0.1),
       hoogte: () => y,
     });

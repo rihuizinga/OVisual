@@ -1,0 +1,31 @@
+.meter {
+  display: block;
+  height: 10px;
+  margin: 4px 0;
+  overflow: hidden;
+  border-radius: 5px;
+  background: #e4d6bd;
+}
+.meter i {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: #003082;
+}
+.soort {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.soort > span::first-letter {
+  text-transform: uppercase;
+}
+.uurlijn {
+  display: block;
+  width: 100%;
+  max-width: 480px;
+}
+.uurlijn text {
+  font-size: 13px;
+  fill: #56607c;
+}

@@ -2,30 +2,28 @@ import * as THREE from 'three';
 import type { Materialen } from '../../spoor/materialen';
 import type { Identiteit } from '../identiteit';
 import { maakLichtstand, metBinnenlicht, type Lichtstand } from './binnenlicht';
-import { beton, latten, scherven, schoonloopmat, terrazzo, vloertegels, wandpanelen } from './patronen';
+import { maakVloerstof } from './vloerstof';
+import { beton, contactschaduw, latten, scherven, schoonloopmat, vloertegels, wandpanelen } from './patronen';
 
 const standaard = (opties: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(opties);
-const PERRONTEGEL_M = 2.4;
+/** Lichte of donkere natuursteen uit de gedeelde set, bijgekleurd tot de kleur uit de identiteit. */
+function natuursteen(halvloer: string, licht: Lichtstand) {
+  const tint = new THREE.Color(halvloer);
+  const donker = tint.g < 0.12;
+  tint.multiplyScalar(1 / (donker ? 0.06 : 0.2));
+  return maakVloerstof(donker ? 'natuursteenDonker' : 'natuursteen', licht, { tint, slijtage: 0.4, ruw: 0.8 });
+}
 
 function maakVloeren({ perronvloer, halvloer }: Identiteit, licht: Lichtstand) {
-  const donker = ['#8b8984', '#5f5e5b', '#a7a39b', '#3f3f40'];
-  const perron =
-    perronvloer === 'terrazzo'
-      ? terrazzo('#c3c0b8', ['#e9e6de', '#d8d2c4', '#8f8b84', '#66625d', '#f3f0ea', '#b3aca0'], PERRONTEGEL_M)
-      : vloertegels('#a7a49d', 'rgba(70,68,64,0.6)', PERRONTEGEL_M / 4);
+  const perron = perronvloer === 'terrazzo' ? 'terrazzo' : 'perrontegel';
   return {
-    perron: metBinnenlicht(standaard({ map: perron, roughness: 0.34, vertexColors: true, side: THREE.DoubleSide }), licht, {
-      spiegelvloer: PERRONTEGEL_M,
-    }),
-    accent: metBinnenlicht(
-      standaard({ map: terrazzo('#6b6a67', donker, PERRONTEGEL_M), roughness: 0.34, vertexColors: true, side: THREE.DoubleSide }),
-      licht,
-      { spiegelvloer: PERRONTEGEL_M },
-    ),
-    hal: metBinnenlicht(
-      standaard({ map: vloertegels(halvloer, 'rgba(70,72,78,0.55)', 0.9), roughness: 0.3, vertexColors: true, side: THREE.DoubleSide }),
-      licht,
-    ),
+    // Iets donkerder dan de gedeelde set: onder al die lampen is van licht terrazzo anders niets te zien.
+    perron: maakVloerstof(perron, licht, { spiegel: true, slijtage: 0.6, tint: new THREE.Color(0.62, 0.615, 0.6) }),
+    /** Donkerder steen in de wachtzone. */
+    accent: maakVloerstof(perron, licht, { spiegel: true, slijtage: 0.6, tint: new THREE.Color(0.2, 0.197, 0.19) }),
+    hal: natuursteen(halvloer, licht),
+    geleide: maakVloerstof('geleidelijn', licht, { slijtage: 0.7, bovenop: true }),
+    noppen: maakVloerstof('noppentegel', licht, { slijtage: 0.7, bovenop: true }),
     mat: metBinnenlicht(standaard({ map: schoonloopmat(), roughness: 0.95, vertexColors: true, side: THREE.DoubleSide }), licht),
   };
 }
@@ -57,8 +55,19 @@ export function maakStationsmaterialen(identiteit: Identiteit) {
     standaard({ color: '#dfe9ea', roughness: 0.5, transparent: true, opacity: 0.62, side: THREE.DoubleSide, depthWrite: false }),
     licht,
   );
+  const schaduw = new THREE.MeshBasicMaterial({
+    map: contactschaduw(),
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    polygonOffset: true,
+    polygonOffsetFactor: -3,
+    polygonOffsetUnits: -3,
+  });
   return {
     licht,
+    /** Donkere rand onder alles wat op de vloer staat; zonder die rand lijkt het te zweven. */
+    schaduw,
     /** Eén materiaal voor alles met een effen kleur; ruwheid, metaal en gloed zitten in de hoekpunten. */
     lak: metBinnenlicht(standaard({ vertexColors: true, emissive: '#ffffff', emissiveIntensity: 2.4, side: THREE.DoubleSide }), licht, {
       lak: true,

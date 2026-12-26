@@ -19,7 +19,8 @@ export function App() {
             <h1><Logo /></h1>
             <Uitleg titel="Zo werkt OVisual">
               <p>Kies waar je heen gaat. Daarna zie je steeds wat je op dat moment nodig hebt: je spoor, je overstap en je trein.</p>
-              <p>Voor nu alleen met de trein. Bus, tram en metro komen later. Je laatste reizen bewaren we alleen op dit toestel.</p>
+              <p>Je reist met trein, bus, tram en metro. Je laatste reizen bewaren we alleen op dit toestel.</p>
+              <p>OVisual is zelfstandig gemaakt en hoort niet bij NS of andere vervoerders en winkels.</p>
             </Uitleg>
           </header>
           <ZoekScherm onZoek={(zoekvraag) => open({ soort: 'advies', zoekvraag })} />

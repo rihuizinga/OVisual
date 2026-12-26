@@ -14,6 +14,7 @@ de vraag die je op dat moment hebt: welk spoor, waar instappen, hoe loop ik, wan
 - **Wijzer in het camerabeeld** naar je spoor
 - **Station in 3D** met echte sporen, perrons, trappen en gebouwen: loop zelf rond, zie jezelf de overstap
   lopen, tik op een trein en stap in
+- **Rondlopen op station Delft** als je eigen personage, en uitzoomen tot je vliegt (in aanbouw)
 - **Meerijden** met je eigen trein en **rondvliegen** boven heel Nederland
 
 ## Hoe het gemaakt is

@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { ovService } from '@/services/ov/ovService';
 import type { Halte } from '@/services/ov/types';
 import { ZoekScherm } from './ZoekScherm';
@@ -17,7 +17,10 @@ vi.mock('@/services/ov/ovService', () => {
   };
 });
 
+// Vaste dag: een datum in het verleden weigert het formulier terecht.
+beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-12-26T11:00:00Z') }));
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   localStorage.clear();
 });

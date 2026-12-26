@@ -69,6 +69,10 @@ Het Kadaster heeft hem als dichte doos. `bijzonder/ut.ts` bouwt hem na: plek, st
 (<https://service.pdok.nl/kadaster/bag/wfs/v2_0>), hoogten van de delen en kleuren zijn geschat. Drie huizen ertegenaan kregen van de
 bron deels de hoogte van de toren; `hoogstens` zet ze terug.
 
+Zo staan ook de Onze-Lieve-Vrouwetoren in Amersfoort en de Martinitoren in Groningen in `bijzonder/torens.ts`: de totale hoogte
+is bekend, de verdeling in delen en de kleuren zijn geschat. Torens die in de BAG vastzitten aan hun kerk, zoals de Westertoren, zijn
+nog niet nagebouwd: zonder de kerk zelf weg te halen kan de vorm van het Kadaster er niet uit.
+
 ## Nacht
 
 Onder elke lantaarn ligt een lichtplek (`spullen/lichtplas.ts`) die de grond in zijn eigen kleur laat oplichten: één tekenopdracht voor

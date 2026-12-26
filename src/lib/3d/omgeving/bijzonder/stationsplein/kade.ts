@@ -32,7 +32,7 @@ const LIG_M = 0.095;
 
 export interface Kade {
   /** Van hoog naar laag, met de hoogte erbij. */
-  treden: { ringen: Punt[][]; y: number; steen: boolean }[];
+  treden: { ringen: Punt[][]; y: number }[];
   naar: (langs: number, dwars: number) => Punt;
   /** Plek langs de kade waar de trap begint. */
   begin: number;
@@ -55,7 +55,7 @@ export function kiesKades(delen: readonly Gronddeel[], [hx, hz]: Punt): { kades:
     if (treden.length < TREDEN) return [];
     for (const { deel } of treden) weg.add(deel);
     const maak = ({ deel }: { deel: Gronddeel }, i: number) =>
-      ({ ringen: deel.ringen, y: hoogteVan(i + 1), steen: i + 1 >= TREDEN });
+      ({ ringen: deel.ringen, y: hoogteVan(i + 1) });
     return [{ treden: treden.map(maak), naar, begin: treden[0]!.begin, waterkant }];
   });
   return { kades, weg };
@@ -74,7 +74,7 @@ function legStraatkant(bak: Bak, treden: Kade['treden'], opWater: (plek: Punt) =
     if (ligtOp([mx + nx * 0.02, mz + nz * 0.02], [ring])) [nx, nz] = [-nx, -nz];
     const buiten: Punt = [mx + nx * 0.1, mz + nz * 0.1];
     if (opWater(buiten) || treden.some(({ ringen }) => ligtOp(buiten, ringen))) continue;
-    legVierhoek(bak, [[a[0], y, a[1]], [b[0], y, b[1]], [b[0], 0, b[1]], [a[0], 0, a[1]]], 'beton', [-nx, 0, -nz], [0, ver]);
+    legVierhoek(bak, [[a[0], y, a[1]], [b[0], y, b[1]], [b[0], 0, b[1]], [a[0], 0, a[1]]], 'baksteen', [-nx, 0, -nz], [0, ver]);
   }
 }
 
@@ -99,9 +99,9 @@ function legLigstoel(bak: Bak, { naar, treden }: Kade, [langs, dwars]: Punt) {
 /** Leuning langs de waterkant van de trap. */
 function legLeuning(bak: Bak, { naar, begin }: Kade, dwars: number) {
   const [boven, onder] = [naar(begin, dwars), naar(begin + 2.6, dwars)];
-  legBalk(bak, [boven[0], 0.9, boven[1]], [onder[0], PAD_Y + 0.9, onder[1]], [0.05, 0.05], 'staal');
+  legBalk(bak, [boven[0], 0.9, boven[1]], [onder[0], PAD_Y + 0.9, onder[1]], [0.05, 0.05], 'grijs');
   for (const [[x, z], van, tot] of [[boven, -0.1, 0.9], [onder, PAD_Y, PAD_Y + 0.9]] as const) {
-    legBalk(bak, [x, van, z], [x, tot, z], [0.05, 0.05], 'staal');
+    legBalk(bak, [x, van, z], [x, tot, z], [0.05, 0.05], 'grijs');
   }
 }
 
@@ -110,9 +110,9 @@ export function kadezitjes(kades: readonly Kade[]): Zitplek[] {
   const hoek = Math.atan2(WATERKANT[0], -WATERKANT[1]);
   return kades.flatMap((kade, nummer) => {
     const y = (trede: number) => kade.treden[trede]!.y;
-    const maak = (id: string, [langs, dwars]: Punt, hoogte: number, voeten: number): Zitplek => {
+    const maak = (id: string, [langs, dwars]: Punt, zitting: number, voeten: number): Zitplek => {
       const [x, z] = kade.naar(langs, dwars);
-      return { id: `kade-${nummer}-${id}`, x, y: voeten, z, hoek, zitvlak: { hoog: hoogte - voeten } };
+      return { id: `kade-${nummer}-${id}`, x, y: voeten, z, hoek, zitvlak: { hoog: zitting - voeten } };
     };
     return ligstoelen(kade).flatMap(([langs, dwars], i) => [
       maak(`stoel-${i}`, [langs, dwars + 0.3], y(ONDERRAND) + LIG_M, PAD_Y),
@@ -122,10 +122,9 @@ export function kadezitjes(kades: readonly Kade[]): Zitplek[] {
 }
 
 export function legKade(bak: Bak, kade: Kade, opWater: (plek: Punt) => boolean) {
-  for (const { ringen, y, steen } of kade.treden) {
-    const soort = steen ? 'baksteen' : 'beton';
-    legVlak(bak, ringen, soort, y);
-    legZijkant(bak, ringen, soort, VOET_Y, y);
+  for (const { ringen, y } of kade.treden) {
+    legVlak(bak, ringen, 'baksteen', y);
+    legZijkant(bak, ringen, 'baksteen', VOET_Y, y);
   }
   legStraatkant(bak, kade.treden, opWater);
   legLeuning(bak, kade, kade.waterkant - 0.2);

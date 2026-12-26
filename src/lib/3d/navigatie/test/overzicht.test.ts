@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { maakOverzicht, type Overzicht } from '../index';
 import { vierkant } from './hulp';
 
@@ -34,4 +34,20 @@ it('neemt een andere brug als je over de eerste toch niet kunt', async () => {
 
 it('geeft niets als er geen weg is', async () => {
   expect(await zoek(maak(kades.slice(0, 2)), [5, 5], [5, 25])).toBeNull();
+});
+
+it('bekijkt elk vakje hoogstens één keer, ook op een groot plein waar elke weg even lang is', async () => {
+  const overzicht = maakOverzicht([0, 0, 800, 800], () => [{ ringen: [vierkant(0, 0, 800, 780)], stoep: false }]);
+  const vakjes = 400 * 400;
+  let hapjes = 0;
+  const klok = vi.spyOn(performance, 'now').mockImplementation(() => hapjes++);
+  let lijn: unknown;
+  void overzicht.zoek([5, 5], [795, 775]).then((uit) => (lijn = uit));
+  for (let i = 0; i < 20_000 && lijn === undefined; i++) {
+    overzicht.werk(4);
+    await Promise.resolve();
+  }
+  klok.mockRestore();
+  expect(lijn).not.toBeUndefined();
+  expect(hapjes).toBeLessThan((vakjes / 400) * 6);
 });

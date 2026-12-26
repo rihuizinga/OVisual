@@ -6,7 +6,7 @@ import type { Buurtsoort } from './plekken';
 
 const BETON: Verf = { kleur: '#b3b1aa', ruw: 0.85 };
 const VOEG: Verf = { kleur: '#55534e', ruw: 0.9 };
-const BAKGRIJS: Verf = { kleur: '#3a3d41', ruw: 0.6 };
+const BAKGRIJS: Verf = { kleur: '#5d6165', ruw: 0.6 };
 const AARDE: Verf = { kleur: '#3b2f25', ruw: 1 };
 const KADEWIT: Verf = { kleur: '#e9eae7', ruw: 0.4 };
 const DAGLAMP = licht('#fff0d2', 1);
@@ -28,9 +28,10 @@ const STENGELS = Array.from({ length: 22 }, (_, i) => {
   return stang([c * uit, 0.55, s * uit], [c * uit * 1.35, hoog, s * uit * 1.35], 0.008, stijl, 3);
 });
 const bolbak: Meubel = {
-  dichtbij: voegSamen([draaivorm(BAKVORM, [0, 0, 0], BAKGRIJS, 20), buis(0.39, 0.02, [0, 0.55, 0], AARDE, 14), ...STENGELS]),
-  ver: voegSamen([buis(0.4, 0.62, [0, 0, 0], BAKGRIJS, 8, 0.45), buis(0.38, 0.01, [0, 0.62, 0], AARDE, 8)]),
-  voet: [0.95, 0.95], hoogte: 0.8, zicht: 110,
+  dichtbij: voegSamen([draaivorm(BAKVORM, [0, 0, 0], BAKGRIJS, 24), buis(0.39, 0.02, [0, 0.55, 0], AARDE, 14), ...STENGELS])
+    .scale(1.16, 1.12, 1.16),
+  ver: voegSamen([buis(0.4, 0.62, [0, 0, 0], BAKGRIJS, 8, 0.45), buis(0.38, 0.01, [0, 0.62, 0], AARDE, 8)]).scale(1.16, 1.12, 1.16),
+  voet: [1.1, 1.1], hoogte: 0.9, zicht: 110,
 };
 
 /** Hoge slanke mast met twee platte lampen dwars op de top. */

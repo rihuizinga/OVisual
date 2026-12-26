@@ -27,7 +27,7 @@ Voor de meeste gevels geldt `geschat`. Ramen, deuren, goten, schoorstenen en ins
 | --- | --- | --- |
 | Oude station, 1885 | Bouwjaar, architect en stijl (Posthumus Meyjes, neo-Hollandse renaissance): <https://en.wikipedia.org/wiki/Delft_railway_station> | Kleur van steen, banden en dak |
 | Station en stadskantoor, Mecanoo | Glazen panelen met lensmotief en een geperforeerd dak, volgens zoekresultaten over het ontwerp | Tint van het glas |
-| Nieuwe Kerk | Hoogte van de toren, 108,75 meter, algemeen bekend | Materiaal per deel van de toren |
+| Nieuwe Kerk en stadhuis | Nagebouwd, zie "De Markt in Delft" hieronder | Kleuren zijn geschat |
 | Oude Kerk | Hoogte van de toren, 75 meter, algemeen bekend | Kleur van de steen |
 | Molen de Roos | Ronde stenen bovenbouw uit ongeveer 1760: <https://www.wikiwand.com/en/articles/De_Roos>. Stelling op 11,90 meter: <https://www.ruimtelijkeplannen.nl/documents/NL.IMRO.0503.BP0013-2002/tb_NL.IMRO.0503.BP0013-2002_9.pdf> | Kleur van steen en kap |
 
@@ -120,6 +120,41 @@ straat.opruimen();
   bij bruggen ophouden: al het water hangt aan elkaar, en onder een brug valt het verschil niet op.
 - Ook de voet van gebouwen en muren doet mee, anders vallen er gaten waar het 3D-gebouw smaller is dan op de kaart.
 - Plekken van putten, kolken en bomen zijn echt; de maat van een boomspiegel is een gewone maat. Wegmarkering staat niet in de kaart.
+
+## De Markt in Delft
+
+`bijzonder/markt` bouwt het stadhuis en de Nieuwe Kerk na; de vormen van het Kadaster gaan daar weg (`weg` in `dt.ts`).
+
+| Wat | Waar het vandaan komt |
+| --- | --- |
+| Omtrek, stand, pilasters en steunberen | Gemeten in de BAG (<https://service.pdok.nl/kadaster/bag/wfs/v2_0>) |
+| Goten, nokken, schoorstenen, middentop, breedte van de torens per hoogte | Gemeten in het AHN, 0,5 meter (<https://service.pdok.nl/rws/ahn/wcs/v1_0>) |
+| Waar baksteen, lichte en donkere steen in de kerktoren wisselen (42,5 en 63,5 meter) | Gemeten in de luchtfoto, die schuin genoeg hangt om de zuidkant te zien |
+| Hoogte van de kerktoren, 108,75 meter | <https://oudeennieuwekerkdelft.nl/en/new-church/tower/history> (via een zoekmachine gelezen) |
+| Bouwtijd 1618-1620, Hendrick de Keyser, beeld van Vrouwe Justitia, rode luiken | <https://en.wikipedia.org/wiki/Delft_City_Hall> (via een zoekmachine gelezen) |
+| Standbeeld van Hugo de Groot: brons, Frans Stracké, 1886, sinds 2004 dichter bij de kerk | <https://delft.kunstwacht.nl/kunstwerken/pdf/359-hugo-de-groot> (via een zoekmachine gelezen) |
+| Plek van het standbeeld (BGT); ruim vijf meter hoog met een lage trede eromheen (AHN) | Gemeten |
+| Luifels en vakken met tafels aan de noordkant | Gemeten in de luchtfoto van PDOK (8 cm) |
+| Breedte van elk huis (BAG), hoogte van goot en top aan het plein (AHN) | Gemeten |
+| Waar een winkel of horeca zit | Gebruiksdoel in de BAG (`winkelfunctie`, `bijeenkomstfunctie`) |
+| Oude Kerk: nokken, goten, hoektorens en de spits die bijna twee meter naar de gracht helt | Gemeten (BAG en AHN) |
+| Oude Kerk: ramen, nissen, galmgaten en klokken; de kapellen zijn vereenvoudigd | Geschat |
+| Waag: breedte, goot en luifel | Gemeten (BAG en AHN) |
+| Waag: indeling van de voorgevel; het gebouw erachter komt van het Kadaster | Geschat |
+| Trap-, klok- of tuitgevel, gevelkleuren, meubels, parasols, plantenbakken, plek en grootte van de kerstboom | Geschat |
+| Verdeling over sokkel en beeld, houding, beelden op het stadhuis, wapens, schelpen, krullen en maaswerk | Geschat |
+| Maat en indeling van ramen, deuren, nissen, balkon en topstuk; alle kleuren | Geschat, naar een beschrijving van foto's van de eigenaar |
+
+- `gevels/huizen.ts` heeft de maten van alle huizen; `dt.ts` geeft de gewone gebouwen dezelfde kleur. Er staan bewust geen zaaknamen.
+- Van november tot en met maart staan er minder tafels en zijn de parasols dicht; bij regen klappen ze ook dicht. De kerstboom
+  staat er van 6 december tot en met 6 januari.
+- Terrassen bestaan alleen binnen 130 meter, fietsen binnen 90 en duiven binnen 70. Duiven vliegen op als je dichtbij komt, en
+  zijn er 's nachts niet. Dat er fietsen tegen de lantaarns staan is geschat; de plek van die lantaarns komt uit de BGT.
+- `hindernissen.ts` geeft de navigatie waar je omheen loopt: trap, portaal, standbeeld, terrassen, fietsen en kerstboom.
+- Van ver staat er een eenvoudige vorm. Binnen 230 meter ontstaat de fijne, in stukjes van ongeveer 3 ms per beeld (een telefoon doet er langer over); voorbij 290 meter gaat hij weg.
+- Alles deelt één materiaal zonder plaatjes. Muren en daken gebruiken dezelfde tekening als de huizen eromheen (`teken.ts`).
+- De klokken wijzen de Nederlandse tijd aan; de wijzers tekent de grafische kaart.
+- Bekijken: `/proef.html?stuk=markt` (zonder internet). Een test kijkt van alle kanten of er geen vlak binnenstebuiten staat.
 
 ## De Domtoren
 

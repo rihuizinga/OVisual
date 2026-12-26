@@ -12,7 +12,8 @@ import { kiesKades, legKade } from './kade';
 import { kiesPlein, maakPleinzoeker, naarHoek, type Plein } from './kies';
 import { maakPlantmateriaal, maakPleinmateriaal } from './materiaal';
 import { bouwPlanten, strooi } from './planten';
-import { kiesTuin, TUINHOOGTE, tuinhindernissen, TUINPLANTEN, type Tuin } from '../oudstation/tuin';
+import { kiesTuin, TUIN_HOOG_M, TUINHOOGTE, tuinhindernissen, TUINPLANTEN, type Tuin } from '../oudstation/tuin';
+import { tuinbolling } from '../oudstation/opgang';
 import { legTuin } from '../oudstation/legTuin';
 import { HOOGTE, legPlein } from './vorm';
 
@@ -26,6 +27,8 @@ export interface Stationsplein {
   bezet: (plek: Punt, soort: Spulsoort) => boolean;
   /** Stukken grond die de gewone straat niet meer hoeft te tekenen: de treden van de kade en het dek van de brug. */
   weg: ReadonlySet<Gronddeel>;
+  /** Hoeveel meter de grond hier boven de gewone straat ligt, zoals in de tuin van het oude station. */
+  bolling: (x: number, z: number) => number;
   opruimen: () => void;
 }
 
@@ -45,10 +48,13 @@ function bouwVloer(delen: readonly Gronddeel[], plein: Plein, tuin: Tuin | null,
   legPlein(bak, plein);
   kades.forEach((kade, nummer) => legKade(bak, kade, nummer, (plek) => zoek(plek)?.peil === 'water'));
   legBruggen(bak, hoek);
-  if (tuin) legTuin(bak, tuin, maand);
   const dek = zoek([hoek[0] + BRUGMIDDEN[0], hoek[1] + BRUGMIDDEN[1]]);
   if (dek?.brug) weg.add(dek);
-  return { vorm: maakVorm(bak), weg };
+  // Hier staat al iets van ons; in de tuin zelf mogen bomen en prullenbakken blijven.
+  const eigen = [...weg];
+  if (tuin) legTuin(bak, tuin, maand);
+  if (tuin && TUIN_HOOG_M) for (const deel of [...tuin.grind, ...tuin.natuursteen]) weg.add(deel);
+  return { vorm: maakVorm(bak), weg, eigen };
 }
 
 /** Het plein voor het Huis van Delft met de kade en de bruggen, over de gewone straat heen. Null op elke andere plek. */
@@ -56,12 +62,12 @@ export function maakStationsplein({ delen, midden, cirkel, maand = new Date().ge
   const plein = kiesPlein(delen, midden);
   if (!plein) return null;
   const tuin = kiesTuin(delen, midden);
-  const { vorm, weg } = bouwVloer(delen, plein, tuin, naarHoek(midden), maand);
+  const { vorm, weg, eigen } = bouwVloer(delen, plein, tuin, naarHoek(midden), maand);
   const vloer = new THREE.Mesh(vorm, maakPleinmateriaal(cirkel));
   vloer.receiveShadow = true;
   const plantstof = maakPlantmateriaal(cirkel);
   const planten = [bouwPlanten(strooi(plein.bedden, plein.platen, maand), plantstof, HOOGTE.grond)];
-  if (tuin) planten.push(bouwPlanten(strooi(tuin.bedden, tuin.koepels, maand, TUINPLANTEN), plantstof, TUINHOOGTE.grond));
+  if (tuin) planten.push(bouwPlanten(strooi(tuin.bedden, tuin.koepels, maand, TUINPLANTEN), plantstof, TUIN_HOOG_M + TUINHOOGTE.grond));
   const opPlein = maakPleinzoeker(midden);
   return {
     groep: new THREE.Group().add(vloer, ...planten),
@@ -70,8 +76,9 @@ export function maakStationsplein({ delen, midden, cirkel, maand = new Date().ge
       ...(tuin ? tuinhindernissen(tuin) : []),
     ],
     opPlein: (plek) => opPlein(plek) || !!tuin?.inTuin(plek),
-    bezet: (plek, soort) => [...weg].some(({ ringen }) => ligtOp(plek, ringen)) || (soort === 'bank' && !!tuin?.inTuin(plek)),
+    bezet: (plek, soort) => eigen.some(({ ringen }) => ligtOp(plek, ringen)) || (soort === 'bank' && !!tuin?.inTuin(plek)),
     weg,
+    bolling: tuin ? tuinbolling(tuin) : () => 0,
     opruimen() {
       planten.forEach((reeks) => reeks.dispose());
       for (const { geometry, material } of [vloer, ...planten]) {

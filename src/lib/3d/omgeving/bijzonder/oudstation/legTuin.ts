@@ -2,12 +2,18 @@ import type { Punt } from '../../../spoor/spoorpad';
 import { ligtOp } from '../../straat/kaart/zoekGrond';
 import { legBalk, legVierhoek, legVlak, legZijkant, type Bak, type Plek } from '../stationsplein/bak';
 import { DWARS } from './maten';
-import { langsGebouw, PARASOLS, PERGOLA, spanten, tafels, TUINHOOGTE, ZITRANDEN, type Tuin } from './tuin';
+import { legOpgang, maakOpgangen } from './opgang';
+import { langsGebouw, PARASOLS, PERGOLA, spanten, tafels, TUIN_HOOG_M, TUINHOOGTE, ZITRANDEN, type Tuin } from './tuin';
 
 const op = ([x, z]: Punt, y: number): Plek => [x, y, z];
 
+/** Zet alles wat na `begin` is getekend zoveel hoger. */
+function til(bak: Bak, begin: number, hoog: number) {
+  for (let i = begin + 1; i < bak.plek.length; i += 3) bak.plek[i]! += hoog;
+}
+
 /** Roestbruine stalen rand; waar twee vakken aan elkaar liggen, staat er geen. Bij een bank ligt er hout op de rand. */
-function legRand(bak: Bak, { hoek: [hx, hz], bedden }: Tuin, nummer: number) {
+function legRand(bak: Bak, { hoek: [hx, hz], bedden }: Tuin, nummer: number, voet: number) {
   const ring = bedden[nummer]![0]!;
   const { rand } = TUINHOOGTE;
   ring.forEach((a, i) => {
@@ -19,17 +25,18 @@ function legRand(bak: Bak, { hoek: [hx, hz], bedden }: Tuin, nummer: number) {
     const zijden = [1, -1].map((kant): Punt => [midden[0] + nx * kant, midden[1] + nz * kant]);
     if (bedden.some((bed, j) => j !== nummer && zijden.some((plek) => ligtOp(plek, bed)))) return;
     legBalk(bak, op(a, rand / 2), op(b, rand / 2), [0.05, rand], 'roest');
+    if (voet < 0) legBalk(bak, op(a, voet / 2), op(b, voet / 2), [0.05, -voet], 'beton');
     const dichtbij = ZITRANDEN.some(([x, z]) => Math.hypot(hx + x - midden[0], hz + z - midden[1]) < 1.6);
     if (dichtbij) legBalk(bak, op(a, rand + 0.04), op(b, rand + 0.04), [0.5, 0.08], 'hout');
   });
 }
 
 /** Stalen portalen met een ligger langs beide kanten. */
-function legPergola(bak: Bak, hoek: Punt) {
+function legPergola(bak: Bak, hoek: Punt, grond: number) {
   const { hoog } = PERGOLA;
   const rij = spanten(hoek);
   rij.forEach(({ buiten, binnen }, i) => {
-    for (const voet of [buiten, binnen]) legBalk(bak, op(voet, 0), op(voet, hoog), [0.14, 0.14], 'grijs');
+    for (const voet of [buiten, binnen]) legBalk(bak, op(voet, grond), op(voet, hoog), [0.14, 0.14], 'grijs');
     legBalk(bak, op(buiten, hoog - 0.09), op(binnen, hoog - 0.09), [0.12, 0.18], 'grijs');
     const vorige = rij[i - 1];
     if (!vorige) return;
@@ -62,15 +69,25 @@ function legParasol(bak: Bak, hoek: Punt, plek: Punt, dicht: boolean) {
 }
 
 /** Plantvakken, lichtkoepels, pergola en terras achter het oude station. Van november tot en met februari zijn de parasols dicht. */
-export function legTuin(bak: Bak, tuin: Tuin, maand: number) {
+export function legTuin(bak: Bak, tuin: Tuin, maand: number, hoog = TUIN_HOOG_M) {
+  const begin = bak.plek.length;
   tuin.bedden.forEach((ringen, nummer) => {
     legVlak(bak, ringen, 'grond', TUINHOOGTE.grond);
-    legRand(bak, tuin, nummer);
+    legRand(bak, tuin, nummer, -hoog);
   });
   for (const koepel of tuin.koepels) {
     legVlak(bak, koepel, 'melkglas', TUINHOOGTE.koepel);
     legZijkant(bak, koepel, 'staal', 0, TUINHOOGTE.koepel);
   }
-  legPergola(bak, tuin.hoek);
+  legPergola(bak, tuin.hoek, -hoog);
   for (const plek of PARASOLS) legParasol(bak, tuin.hoek, plek, maand >= 10 || maand <= 1);
+  if (!hoog) return;
+  for (const [soort, delen] of [['grind', tuin.grind], ['steenpad', tuin.natuursteen]] as const) {
+    for (const { ringen } of delen) {
+      legVlak(bak, ringen, soort, 0);
+      legZijkant(bak, ringen.slice(0, 1), 'beton', -hoog, 0);
+    }
+  }
+  til(bak, begin, hoog);
+  for (const opgang of maakOpgangen(tuin, hoog)) legOpgang(bak, opgang);
 }

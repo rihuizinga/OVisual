@@ -23,7 +23,13 @@ interface Opzet {
   /** Voor het blad aan de bomen: 0 is januari. */
   maand?: number;
   /** Plein met eigen plantvakken en ligstoelen: daar staan jonge bomen en loop je om de vakken heen. */
-  plein?: { opPlein: (plek: Punt) => boolean; bezet: (plek: Punt, soort: Spulsoort) => boolean; hindernissen: Hindernis[] } | null;
+  plein?: {
+    opPlein: (plek: Punt) => boolean;
+    bezet: (plek: Punt, soort: Spulsoort) => boolean;
+    hindernissen: Hindernis[];
+    /** Hoeveel hoger de grond ergens ligt. */
+    bolling: (x: number, z: number) => number;
+  } | null;
 }
 
 /** Wat er op straat staat. De plekken mogen later komen dan de straat; zonder plekken blijft de straat leeg. */
@@ -39,7 +45,8 @@ export function maakSpullen({ midden, zoek, openingen, bijInleg, maand, plein }:
     zet(plekken: Buitenspullen): Hindernis[] {
       if (beeld || gestopt) return [];
       const vrij = (plek: Punt, soort: Spulsoort) => !openingen.some((ring) => ligtIn(plek, ring)) && !plein?.bezet(plek, soort);
-      const dingen = zetNeer(plekken, midden, zoek, vrij, plein?.opPlein);
+      const dingen = zetNeer(plekken, midden, zoek, vrij, plein?.opPlein).map((ding) =>
+        ({ ...ding, y: ding.y + (plein?.bolling(ding.x, ding.z) ?? 0) }));
       banken = maakZitplekken(dingen);
       beeld = maakStraatspullen(dingen, zoek, maand);
       beeld.zetLampen(lampen);

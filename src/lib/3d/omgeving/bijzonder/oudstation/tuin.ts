@@ -24,6 +24,11 @@ export const PARASOLS: readonly Punt[] = [31.5, 35.7, 39.9, 44.1].map((u) => lan
 /** Tafels naast een parasol: half zo ver langs het gebouw. */
 export const TAFEL_M = 1.15;
 
+/**
+ * Zo ver ligt de tuin boven de straat. In het echt is dat 1,1 meter aan de voorkant (AHN), maar hij blijft 0 tot de loopvloer
+ * hem volgt; anders zakken voeten door het pad.
+ */
+export const TUIN_HOOG_M: number = 0;
 /** Hoogten boven het pad. De rand is gemeten (AHN), koepel en grond zijn geschat. */
 export const TUINHOOGTE = { rand: 0.42, grond: 0.34, koepel: 0.8 } as const;
 /** Hoge oker siergrassen met bruin, groen en een beetje rood ertussen. */
@@ -38,6 +43,9 @@ export interface Tuin {
   /** Plantvakken met gaten voor de lichtkoepels. */
   bedden: Punt[][][];
   koepels: Punt[][][];
+  /** Grindpaden, en het natuursteen langs het gebouw. */
+  grind: Gronddeel[];
+  natuursteen: Gronddeel[];
   inTuin: (plek: Punt) => boolean;
 }
 
@@ -52,9 +60,12 @@ export function kiesTuin(delen: readonly Gronddeel[], kaartmidden: Coordinaat): 
     const maat = Math.abs(oppervlak(rand));
     const midden = rand.reduce(([a, b], [x, z]): Punt => [a + x / rand.length, b + z / rand.length], [0, 0]);
     return maat > min && maat < max && inTuin(midden);
-  }).map(({ ringen }) => ringen);
-  const bedden = van('beplanting', [20, 1000]);
-  return bedden.length ? { hoek, bedden, koepels: van('asfalt', [2, 5]), inTuin } : null;
+  });
+  const vormen = (gekozen: readonly Gronddeel[]) => gekozen.map(({ ringen }) => ringen);
+  const bedden = vormen(van('beplanting', [20, 1000]));
+  if (!bedden.length) return null;
+  const [grind, natuursteen] = [van('grind', [20, 2000]), van('natuursteen', [20, 1000])];
+  return { hoek, bedden, koepels: vormen(van('asfalt', [2, 5])), grind, natuursteen, inTuin };
 }
 
 export interface Spant { buiten: Punt; binnen: Punt }
@@ -84,17 +95,17 @@ const blok = ([x, z]: Punt, half: number, tot: number): Hindernis => ({
 });
 
 /** Waar je omheen loopt: plantvakken, pergolapalen, terras, luifel en de treden bij de ingang. */
-export function tuinhindernissen({ hoek, bedden }: Tuin): Hindernis[] {
+export function tuinhindernissen({ hoek, bedden }: Tuin, tuinhoog = TUIN_HOOG_M): Hindernis[] {
   const [u1, u2] = TREDEN.u;
   const luifelpalen = [LUIFEL.u[0] + 0.1, (LUIFEL.u[0] + LUIFEL.u[1]) / 2, LUIFEL.u[1] - 0.1];
   const dakpalen: number[] = [];
   for (let u = AANBOUW.dakU[0] + 1; u < AANBOUW.dakU[1]; u += AANBOUW.paal) dakpalen.push(u);
   const treden = ([[u1, 0], [u2, 0], [u2, 1], [u1, 1]] as const).map(([u, kant]) => langsGebouw(hoek, u, TREDEN.v[kant]));
   return [
-    ...bedden.map(([vlak]) => ({ vlak: vlak!, van: 0, tot: TUINHOOGTE.rand })),
-    ...spanten(hoek).flatMap(({ buiten, binnen }) => [blok(buiten, 0.1, PERGOLA.hoog), blok(binnen, 0.1, PERGOLA.hoog)]),
-    ...PARASOLS.flatMap((plek) => tafels(hoek, plek).map((tafel) => blok(tafel, 0.45, 0.75))),
-    ...PARASOLS.map(([x, z]) => blok([hoek[0] + x, hoek[1] + z], 0.08, 2.6)),
+    ...bedden.map(([vlak]) => ({ vlak: vlak!, van: 0, tot: tuinhoog + TUINHOOGTE.rand })),
+    ...spanten(hoek).flatMap(({ buiten, binnen }) => [buiten, binnen].map((voet) => blok(voet, 0.1, tuinhoog + PERGOLA.hoog))),
+    ...PARASOLS.flatMap((plek) => tafels(hoek, plek).map((tafel) => blok(tafel, 0.45, tuinhoog + 0.75))),
+    ...PARASOLS.map(([x, z]) => blok([hoek[0] + x, hoek[1] + z], 0.08, tuinhoog + 2.6)),
     ...luifelpalen.map((u) => blok(langsGebouw(hoek, u, LUIFEL.v[1] - 0.29), 0.08, LUIFEL.hoog[1])),
     ...dakpalen.map((u) => blok(langsGebouw(hoek, u + 0.07, AANBOUW.dakV + 0.47), 0.09, AANBOUW.dak[0])),
     { vlak: treden, van: 0, tot: TREDEN.hoog },

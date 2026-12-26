@@ -86,6 +86,10 @@ const KLEUR = `#include <color_fragment>
     float plank = vVlak.y / 0.145, wijd = max(fwidth(plank), 1e-4);
     float kier = smoothstep(0.44, 0.47, abs(fract(plank) - 0.5)) * clamp(1.5 - wijd * 3.0, 0.0, 1.0);
     diffuseColor.rgb = vec3(0.265, 0.250, 0.228) * (0.88 + 0.24 * toeval(vec2(floor(plank), 3.0))) * (1.0 - 0.65 * kier);
+  } else if (vVlak.x > 12.5) {
+    float korrel = mix(0.5, toeval(floor(p * 45.0)), clamp(1.4 - pix * 45.0, 0.0, 1.0));
+    diffuseColor.rgb = vVlak.x < 13.5 ? vec3(0.150, 0.155, 0.165) * (0.8 + 0.4 * korrel)
+      : vec3(0.195, 0.198, 0.200) * (1.0 - 0.45 * voegen(p, vec2(0.8, 0.4), 0.008, pix));
   } else if (vVlak.x > 7.5) {
     diffuseColor.rgb = vVlak.x < 8.5 ? vec3(0.150, 0.062, 0.030) * (0.85 + 0.3 * toeval(floor(vPlek.xz * 6.0)))
       : vVlak.x < 9.5 ? vec3(0.560, 0.600, 0.590) : vVlak.x < 10.5 ? vec3(0.235, 0.245, 0.250)

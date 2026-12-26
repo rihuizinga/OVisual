@@ -86,7 +86,7 @@ export function maakBuitengrond(opzet: Opzet) {
     hoogteOp(x: number, z: number): number {
       const deel = zoek([x, z]);
       if (!isBegaanbaar(deel)) return 0;
-      return PEILHOOGTE[deel.peil] + (deel.brug ? BRUG_HOGER : 0);
+      return PEILHOOGTE[deel.peil] + (deel.brug ? BRUG_HOGER : 0) + (plein?.bolling(x, z) ?? 0);
     },
     opruimen() {
       rekenaar.stop();

@@ -34,4 +34,4 @@ export const TERRASSEN: readonly Terras[] = [
 ];
 
 /** De kerstboom, op een plek die het zicht op stadhuis en kerk vrij laat; geschat. */
-export const KERSTBOOM = { x: 13, z: 21, hoog: 13 } as const;
+export const KERSTBOOM = { x: 10, z: 15, hoog: 13 } as const;

@@ -6,7 +6,9 @@ const BUIG = `
   uniform vec4 spoor[${PUNTEN}];
   uniform float stap;
   #ifdef DEUREN
-    uniform vec2 deurstand;
+    uniform vec4 deurstand;
+    uniform vec4 deurlicht;
+    uniform vec2 eigenDeur;
     attribute vec3 beweeg;
   #endif
   #ifdef MASKER
@@ -31,7 +33,13 @@ const BEGIN = `void main() {
   #endif
   vec3 recht = (zetting * vec4(position, 1.0)).xyz;
   #ifdef DEUREN
-    float open = beweeg.z > 0.0 ? deurstand.x : deurstand.y;
+    // De deur van de conducteur beweegt los van de rest.
+    bool eigen = recht.x > eigenDeur.x && recht.x < eigenDeur.y;
+    vec2 standen = eigen ? deurstand.zw : deurstand.xy;
+    vec2 lichten = eigen ? deurlicht.zw : deurlicht.xy;
+    float open = beweeg.z > 0.0 ? standen.x : standen.y;
+    // Een lampje schuift nergens heen; brandt het niet, dan valt het samen tot niets.
+    if (beweeg.z != 0.0 && beweeg.xy == vec2(0.0) && (beweeg.z > 0.0 ? lichten.x : lichten.y) < 0.5) recht = vec3(0.0);
     // Een deur komt eerst naar buiten en schuift dan opzij.
     recht.z += beweeg.y * smoothstep(0.0, 0.2, open);
     recht.x += beweeg.x * smoothstep(0.12, 1.0, open);
@@ -67,8 +75,12 @@ const DIEPTE = `
 
 export interface Buiging {
   bocht: Spoorbocht;
-  /** Hoe ver de deuren rechts en links open zijn. */
-  deurstand: THREE.Vector2;
+  /** Hoe ver de deuren rechts en links open zijn; daarna hetzelfde voor de deur van de conducteur. */
+  deurstand: THREE.Vector4;
+  /** Welke waarschuwingslampjes branden, in dezelfde volgorde. */
+  deurlicht: THREE.Vector4;
+  /** Begin en eind van de deur van de conducteur, in meters vanaf de neus. */
+  eigenDeur: THREE.Vector2;
 }
 
 interface Opties {
@@ -117,14 +129,15 @@ function pasFragmentAan(shader: THREE.WebGLProgramParametersWithUniforms, { eige
   }
 }
 
-function buig<T extends THREE.Material>(materiaal: T, { bocht, deurstand }: Buiging, opties: Opties): T {
+function buig<T extends THREE.Material>(materiaal: T, { bocht, deurstand, deurlicht, eigenDeur }: Buiging, opties: Opties): T {
   const soort = Object.entries(opties).filter(([, aan]) => aan).map(([naam]) => naam).join('-');
   materiaal.defines = {
     ...materiaal.defines, ...(opties.deuren && { DEUREN: '' }), ...(opties.masker && { MASKER: '' }),
   };
   materiaal.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
-      spoor: { value: bocht.punten }, stap: { value: bocht.stap }, deurstand: { value: deurstand }, masker: { value: opties.masker },
+      spoor: { value: bocht.punten }, stap: { value: bocht.stap }, masker: { value: opties.masker },
+      deurstand: { value: deurstand }, deurlicht: { value: deurlicht }, eigenDeur: { value: eigenDeur },
     });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>${BUIG}`)

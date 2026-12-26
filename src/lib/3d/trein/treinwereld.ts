@@ -4,7 +4,8 @@ import { maakPadzoeker, middenVanTrein, type PadPlek, type Punt, type Spoorpad }
 import { SPOOR_Y } from '../spoor/wereld';
 import type { Plaats, Werelddeel } from '../wereld/typen';
 import type { GeladenTrein } from './bouwTrein';
-import { maakDeurdienst, type Deurdienst } from './deurdienst';
+import type { Deurdienst } from './deurdienst';
+import { kiesConducteursdeur, maakDeuren, type Conducteursdeur, type Deurstaat } from './deurplekken';
 import { maakLoopdeel, TREINSTELSEL, wereldstelsel, type Loopdeel } from './loopvlakken';
 import { bouwDelen } from './vorm/bouwDelen';
 import { Spoorbocht, type TreinPlek } from './vorm/spoorbocht';
@@ -34,6 +35,14 @@ export interface Treinwereld extends Werelddeel, Loopdeel {
   /** Zet de trein stil op de stopplek van een spoor, met de neus naar het doel. */
   parkeer: (pad: Spoorpad, doel: Punt | null) => { plekOp: (langs: number) => PadPlek; midden: number };
   deuren: Deurdienst;
+  /** Volgt `vertrekstand(nog)`. Geef de mensen mee die bij de trein lopen: een deur gaat niet dicht als er iemand in staat. */
+  volgVertrek: (nog: number, mensen?: readonly Plaats[]) => void;
+  /** De deur van de conducteur en waar die staat; null zonder perron. */
+  conducteursdeur: Conducteursdeur | null;
+  /** Alle deuren aan de perronkant met plek en stand van dit moment. */
+  deurstaten: () => Deurstaat[];
+  /** Nummer van de deur waar je op deze plek tussen zou komen, of null. */
+  inDeuropening: (plek: Plaats) => number | null;
   /** Tekst op alle schermen; na een nieuwe regel komt de tweede, grotere regel. */
   zetScherm: (tekst: string) => void;
   /** Dezelfde vloeren en stoelen in de trein zelf (x langs, y boven het spoor, z opzij), voor wie meerijdt. */
@@ -62,8 +71,11 @@ function maakDetail(bocht: Spoorbocht, lengte: number, klein: THREE.Object3D[], 
 function maakLichaam(trein: GeladenTrein, naam: string, basis: number) {
   const { lengte } = trein;
   const bocht = new Spoorbocht(lengte);
-  const buiging = { bocht, deurstand: new THREE.Vector2() };
+  const buiging = { bocht, deurstand: new THREE.Vector4(), deurlicht: new THREE.Vector4(), eigenDeur: new THREE.Vector2() };
   const { delen, indeling, zetScherm } = bouwDelen(trein, buiging);
+  const eigenDeur = kiesConducteursdeur(indeling.deuren, lengte);
+  const { van, tot } = indeling.deuren[eigenDeur] ?? { van: -1, tot: -1 };
+  buiging.eigenDeur.set(van - 0.05, tot + 0.05);
   const stoelen = maakStoelen(indeling.stoelen, buiging);
   const groep = new THREE.Group();
   groep.name = naam;
@@ -75,9 +87,8 @@ function maakLichaam(trein: GeladenTrein, naam: string, basis: number) {
     deel.geometry.boundingSphere = bol;
   }
   return {
-    groep, bocht, indeling, zetScherm,
-    deurstand: buiging.deurstand,
-    deurlampen: delen.deurlampen,
+    groep, bocht, indeling, zetScherm, eigenDeur,
+    deurbeeld: { stand: buiging.deurstand, licht: buiging.deurlicht, lampen: delen.deurlampen },
     toonDetail: maakDetail(bocht, lengte, [delen.klein, delen.schermen], stoelen),
     /** `plekOp` loopt van de neus naar achter. */
     leg(plekOp: (langs: number) => PadPlek) {
@@ -98,6 +109,37 @@ function stopplek(pad: Spoorpad, doel: Punt | null, lengte: number) {
   return { plekOp, midden: omkeren ? pad.lengte - midden : midden };
 }
 
+/** Houdt bij waar de trein ligt en of hij rijdt. `bijLeggen` laat weten dat plekken in de wereld veranderd zijn. */
+function maakLigging({ bocht, leg }: ReturnType<typeof maakLichaam>, lengte: number, bijLeggen: () => void) {
+  let rijdt = false;
+  let gelegd = false;
+  function legNeer(plekOp: (langs: number) => PadPlek) {
+    leg(plekOp);
+    gelegd = true;
+    bijLeggen();
+  }
+  return {
+    rijdt: () => rijdt,
+    zetOp(plekOp: (langs: number) => PadPlek, neus: number) {
+      const { x, z } = plekOp(neus);
+      const verplaatst = Math.hypot(x - bocht.nul.x, z - bocht.nul.z) > 0.001;
+      rijdt = gelegd && verplaatst;
+      if (gelegd && !verplaatst) return;
+      // Van voor naar achter gaat tegen de rijrichting in.
+      legNeer((langs) => {
+        const plek = plekOp(neus - langs);
+        return { ...plek, dx: -plek.dx, dz: -plek.dz };
+      });
+    },
+    parkeer(pad: Spoorpad, doel: Punt | null) {
+      const { plekOp, midden } = stopplek(pad, doel, lengte);
+      legNeer((afstand) => plekOp(midden - lengte / 2 + afstand));
+      rijdt = false;
+      return { plekOp, midden };
+    },
+  };
+}
+
 /**
  * De trein als één ding: buitenkant, deuren en binnenkant, stilstaand of rijdend. Plek van deuren, ramen en klassen komt
  * uit de tekening van NS; de inrichting is nagemaakt naar het type.
@@ -107,19 +149,16 @@ export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, n
   const lichaam = maakLichaam(trein, naam, basis);
   const { groep, bocht, indeling, zetScherm } = lichaam;
   let zijde: Kant = kant;
-  let rijdt = false;
-  let gelegd = false;
   let wereld: Loopdeel | null = null;
-  const deuren = maakDeurdienst(lichaam.deurstand, lichaam.deurlampen, () => rijdt, () => zijde);
+  const ligging = maakLigging(lichaam, lengte, () => (wereld = null));
+  const deurdeel = maakDeuren(
+    { bocht, deuren: indeling.deuren, eigen: lichaam.eigenDeur, beeld: lichaam.deurbeeld, naam }, ligging.rijdt, () => zijde,
+  );
+  const deuren = deurdeel.dienst;
   const loopdeel = (stelsel: Parameters<typeof maakLoopdeel>[0]) =>
-    maakLoopdeel(stelsel, indeling, { kant: zijde, naam, open: () => !rijdt && deuren.stand >= 0.9 });
+    maakLoopdeel(stelsel, indeling, { kant: zijde, naam, open: deurdeel.open });
   const inWereld = () => (wereld ??= loopdeel(wereldstelsel(bocht)));
   let lokaal = loopdeel(TREINSTELSEL);
-  function leg(plekOp: (langs: number) => PadPlek) {
-    lichaam.leg(plekOp);
-    wereld = null;
-    gelegd = true;
-  }
 
   return {
     groep, lengte, deuren, zetScherm,
@@ -128,34 +167,23 @@ export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, n
     get hindernissen() { return inWereld().hindernissen; },
     get zitplekken() { return inWereld().zitplekken; },
     get lokaal() { return lokaal; },
-    rijdt: () => rijdt,
+    get conducteursdeur() { return deurdeel.conducteursdeur(); },
+    deurstaten: deurdeel.deurstaten,
+    inDeuropening: deurdeel.inDeuropening,
+    volgVertrek: deurdeel.volgVertrek,
+    rijdt: ligging.rijdt,
+    zetOp: ligging.zetOp,
+    parkeer: ligging.parkeer,
     zetKant(nieuw) {
       zijde = nieuw;
       wereld = null;
       lokaal = loopdeel(TREINSTELSEL);
       deuren.toon();
     },
-    zetOp(plekOp, neus) {
-      const { x, z } = plekOp(neus);
-      const verplaatst = Math.hypot(x - bocht.nul.x, z - bocht.nul.z) > 0.001;
-      rijdt = gelegd && verplaatst;
-      if (gelegd && !verplaatst) return;
-      // Van voor naar achter gaat tegen de rijrichting in.
-      leg((langs) => {
-        const plek = plekOp(neus - langs);
-        return { ...plek, dx: -plek.dx, dz: -plek.dz };
-      });
-    },
-    parkeer(pad, doel) {
-      const { plekOp, midden } = stopplek(pad, doel, lengte);
-      leg((afstand) => plekOp(midden - lengte / 2 + afstand));
-      rijdt = false;
-      return { plekOp, midden };
-    },
     naarWereld: (plek) => bocht.naarWereld(plek),
     naarTrein: (plek) => bocht.naarTrein(plek),
     hoekInWereld: (langs, hoek) => bocht.hoek(langs, [Math.sin(hoek), -Math.cos(hoek)]),
-    beweegt: () => rijdt || deuren.bezig(),
+    beweegt: () => ligging.rijdt() || deuren.bezig(),
     ververs(sec, ik) {
       deuren.stap(sec);
       lichaam.toonDetail(ik);

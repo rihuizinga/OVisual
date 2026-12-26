@@ -1,5 +1,6 @@
 import type { Navigatie, Plaats } from '../../wereld/typen';
 import { isTrap, MAX_STAP_M } from '../staan';
+import type { Wensen } from '../zoekRoute';
 import type { Drukte } from './drukte';
 import { metLift } from './lift';
 import type { Lift } from './liftrit';
@@ -64,7 +65,8 @@ function raakLos(navigatie: Navigatie, loper: Loper, ver: number): Voortgang {
   }
   if (stil > HAPER_SEC && volgende > 1) loper.terug = true;
   if (stil < VAST_SEC) return 'onderweg';
-  const anders = loper.omwegen < MAX_OMWEGEN ? navigatie.route(plek, route.at(-1)!, loper.wensen) : null;
+  const wensen: Wensen = { ...loper.wensen, stapVoorStap: true };
+  const anders = loper.omwegen < MAX_OMWEGEN ? navigatie.route(plek, route.at(-1)!, wensen) : null;
   if (!anders) return 'vast';
   Object.assign(loper, { route: anders, volgende: 1, stil: 0, terug: false, omwegen: loper.omwegen + 1 });
   loper.hapert.sec = 0;

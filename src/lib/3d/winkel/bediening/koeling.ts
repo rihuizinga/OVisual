@@ -48,8 +48,8 @@ function maakKeuze({ id }: Deurplek, inhoud: readonly Vakplek[], grijper: Grijpe
 /** Een glazen deur en alles erachter. Het heet allemaal "Koeling", zodat die maar één keer in een lijst staat. */
 export function koelingDingen(deur: Deurplek, inhoud: readonly Vakplek[], grijper: Grijper): Bedienbaar[] {
   const { id, x, y, z, hoek, breed, hoog, kant, sta } = deur;
-  // Net voor het glas: zo is de deur dichterbij dan wat erachter staat.
-  const [px, pz] = inWinkel({ x, z, hoek }, (kant * breed) / 2, 0.15);
+  // De greep, net voor het glas: zo is de deur dichterbij dan wat erachter staat.
+  const [px, pz] = inWinkel({ x, z, hoek }, kant * (breed - 0.05), 0.15);
   const plek = { x: px, y: y + hoog * 0.5, z: pz };
   return [
     { id, naam: 'Koeling', bereik: BEREIK, plek: () => plek, sta: () => sta, ...maakKeuze(deur, inhoud, grijper) },

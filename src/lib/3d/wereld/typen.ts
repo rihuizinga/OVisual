@@ -47,7 +47,7 @@ export interface Vloer {
   poort?: { richting: Punt; beide?: true };
   /** Bij een trap met echte treden; `hoogte` blijft de schuine lijn over de voorranden. */
   trede?: (x: number, z: number) => Trede;
-  /** Meters per seconde die je op een roltrap vanzelf meegaat. */
+  /** Meters per seconde die je op een roltrap vanzelf meegaat. Bij een helft van een draaideur ook de enige kant die je op mag. */
   stroom?: Punt;
 }
 

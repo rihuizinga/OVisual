@@ -1,7 +1,7 @@
 import type { Klokstand } from '../logica/klok.ts';
 import { plaats } from './figuren.ts';
 import { reeks } from './maten.ts';
-import { GEREEDSCHAP } from './poppetje.ts';
+import { voorwerpVan } from './poppetje.ts';
 import { uiterlijkVan } from './rollen.ts';
 
 export const klok = ({ uren, minuten, seconden }: Omit<Klokstand, 'licht'>) => `<g class="klok" role="img" aria-label="Klok">
@@ -31,7 +31,8 @@ const BOEKKLEUREN = ['#ffc917', '#4fa678', '#e4572e', '#3f7fd6'];
  * Boeken op tafel zijn bestanden die nu open liggen.
  */
 export function bureau(rol: string, aantalBoeken: number, actief: boolean, breed: number, bord: string): string {
-  const { kleur, gereedschap } = uiterlijkVan(rol);
+  const uiterlijk = uiterlijkVan(rol);
+  const { kleur } = uiterlijk;
   const half = breed / 2;
   const boeken = reeks(
     Math.min(aantalBoeken, 4),
@@ -44,7 +45,7 @@ export function bureau(rol: string, aantalBoeken: number, actief: boolean, breed
       <g${aantalBoeken ? ' class="gloeit"' : ''}>${boeken}</g>
     <path d="M-36-96 L-40-138 H40 L36-96Z" fill="#3d4654"/><circle class="scherm${actief ? ' aan' : ''}" cy="-116" r="6"
       fill="${actief ? '#7dffb0' : '#8c95a8'}"/>
-    ${plaats(GEREEDSCHAP[gereedschap], half - 50, -112, 0, 0.9)}
+    ${plaats(voorwerpVan(uiterlijk), half - 50, -112, 0, 0.9)}
     <path d="M${half - 8}-96 V-134 l-16-22" fill="none" stroke="#3d4654" stroke-width="5"/><path d="M${half - 40}-152 l24-16 8 20Z"
       fill="${kleur}"/>${bord}`;
 }

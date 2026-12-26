@@ -25,15 +25,20 @@ function kiesGewogen(lijst: readonly Gesprek[], toeval: Toeval): Gesprek | undef
   return lijst.find((deel) => (rest -= gewicht(deel)) < 0) ?? lijst.at(-1);
 }
 
-/** Iemands levensverhaal ligt vast na het eerste gesprek; daarna komen alleen vervolgen en losse onderwerpen. */
+/**
+ * Iemands levensverhaal ligt vast na het eerste gesprek; daarna komen alleen vervolgen en losse onderwerpen.
+ * Personeel praat over het werk, dus daarvan kan alles bij iedereen.
+ */
 export function passend(lijst: readonly Gesprek[], nu: Omgeving, persoon: Persoon, geheugen: Geheugen): Gesprek[] {
   const eerder = geheugen.mensen[persoon.id];
   const kan = lijst.filter((deel) =>
     Boolean(deel.haast) === (persoon.afstand === 'haast')
+    && deel.rol === persoon.rol
+    && (!deel.kenmerk || deel.kenmerk === persoon.kenmerk)
     && (!deel.leeftijd || deel.leeftijd.includes(persoon.leeftijd))
     && past(deel.als, nu, eerder?.afgerond)
     && deel.id !== eerder?.gesprek
-    && (!eerder || deel.los || deel.als?.na));
+    && (!eerder || deel.los || deel.als?.na || persoon.rol));
   const eigen = kan.filter((deel) => !deel.aard || deel.aard.includes(persoon.aard));
   const vervolg = eigen.concat(kan).filter((deel) => deel.als?.na && !geheugen.gehad.includes(deel.id));
   if (vervolg.length > 0) return vervolg.slice(0, 1);

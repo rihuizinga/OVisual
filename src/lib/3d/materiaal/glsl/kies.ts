@@ -13,7 +13,7 @@ export const VLOERFUNCTIES = `
     if (soort == 0) return tegels(p, vec2(0.3), 0.5, vec3(0.235, 0.230, 0.216), 0.0025, pix);
     if (soort == 1) return keper(p, 0.052, 4.0, false, pix);
     if (soort == 2) return halfsteens(p, vec2(0.205, 0.082), pix);
-    if (soort == 3) return asfalt(p, vec3(0.074, 0.070, 0.065), pix);
+    if (soort == 3) return asfalt(p, vec3(0.118, 0.121, 0.125), pix);
     if (soort == 4) return asfalt(p, vec3(0.190, 0.070, 0.050), pix);
     if (soort == 5) return natuursteen(p, vec3(0.165, 0.163, 0.158), vec3(0.250, 0.240, 0.222), 0.58, pix);
     if (soort == 6) return terrazzo(p, pix);

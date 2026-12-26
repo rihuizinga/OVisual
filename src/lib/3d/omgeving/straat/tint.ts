@@ -12,6 +12,8 @@ export type Tint = readonly [number, number, number];
 const PROEVEN = 40;
 /** Hoeveel we van de foto overnemen: hij is valer dan het echte materiaal en heeft een waas. */
 const DEEL_KLEUR = 0.8;
+/** Asfalt is grijs; de bruine zweem ervan op de foto is stof en laag licht. */
+const DEEL_KLEUR_ASFALT = 0.2;
 const DEEL_LICHT = 0.6;
 const [MIN_LICHT, MAX_LICHT] = [0.68, 1.4];
 /** Donkerder dan dit deel van de buren ligt het op de foto in de schaduw: die is blauw en zegt niets over de steen. */
@@ -54,9 +56,10 @@ export function tintBij(soort: Vloersteen, foto: Tint, gewoon: number): Tint | n
   const verhouding = licht(foto) / gewoon;
   const zeker = klem((verhouding - SCHADUW) / (ZON - SCHADUW), 0, 1);
   const helder = 1 + (klem(verhouding ** DEEL_LICHT, MIN_LICHT, MAX_LICHT) - 1) * zeker;
+  const deel = soort === 'asfalt' ? DEEL_KLEUR_ASFALT : DEEL_KLEUR;
   const kanaal = (k: 0 | 1 | 2) => {
     const verschil = foto[k] / licht(foto) / (vloer[k] / licht(vloer));
-    return klem(helder * (1 + (verschil - 1) * DEEL_KLEUR * zeker), 0.4, 1.95);
+    return klem(helder * (1 + (verschil - 1) * deel * zeker), 0.4, 1.95);
   };
   return [kanaal(0), kanaal(1), kanaal(2)];
 }

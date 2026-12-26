@@ -10,6 +10,13 @@ const DOORSNEDE = [
   [0.88, 0.91], [0.74, 0.96], [0.5, 0.985], [0.25, 0.997], [0, 1],
 ] as const;
 
+/** Breedte van de doorsnede op hoogte 0 tot 1. */
+function breedteBij(h: number): number {
+  const i = Math.max(1, DOORSNEDE.findIndex(([, hoog]) => hoog >= h));
+  const [a, b] = [DOORSNEDE[i - 1]!, DOORSNEDE[i]!];
+  return a[0] + ((b[0] - a[0]) * (h - a[1])) / (b[1] - a[1]);
+}
+
 export interface Bochtlegger {
   /** Afstand langs het spoor en zijwaarts, naar een punt in de wereld. */
   (langs: number, opzij: number, hoogte: number): [number, number, number];
@@ -26,7 +33,8 @@ export function maakBochtlegger(plekOp: (langs: number) => PadPlek, spoorhoogte:
 export class Romp {
   readonly lengte: number;
   private readonly vorm: Treinvorm;
-  private readonly grenzen: number[];
+  /** Plekken van de balgen, in meters vanaf de voorkant. */
+  readonly grenzen: number[];
 
   constructor(vorm: Treinvorm, grenzen: number[]) {
     this.vorm = vorm;
@@ -54,6 +62,13 @@ export class Romp {
     return HALVE_BREEDTE * rond * balg;
   }
 
+  /** Halve breedte van de bak op deze hoogte; 0 als dat onder of boven de bak is. */
+  breedteOp(langs: number, hoogte: number): number {
+    const [vloer, dak] = [this.vloer(langs), this.dak(langs)];
+    const h = (hoogte - vloer) / (dak - vloer);
+    return h < 0 || h > 1 ? 0 : breedteBij(h) * this.halveBreedte(langs);
+  }
+
   ring(langs: number): { opzij: number; hoogte: number }[] {
     const [vloer, dak, breed] = [this.vloer(langs), this.dak(langs), this.halveBreedte(langs)];
     const kant = DOORSNEDE.map(([b, h]) => ({ opzij: b * breed, hoogte: vloer + h * (dak - vloer) }));
@@ -67,15 +82,13 @@ export class Romp {
       const [vloer, dak] = [this.vloer(langs), this.dak(langs)];
       const h = (hoogte - vloer) / (dak - vloer);
       if (h < 0 || h > 1) continue;
-      const i = Math.max(1, DOORSNEDE.findIndex(([, hoog]) => hoog >= h));
-      const [a, b] = [DOORSNEDE[i - 1]!, DOORSNEDE[i]!];
-      const breed = a[0] + ((b[0] - a[0]) * (h - a[1])) / (b[1] - a[1]);
-      if (breed * this.halveBreedte(langs) >= Math.abs(opzij)) return langs;
+      if (breedteBij(h) * this.halveBreedte(langs) >= Math.abs(opzij)) return langs;
     }
     return achter ? this.lengte : 0;
   }
 
-  private sneden(): number[] {
+  /** Plekken waar we de bak doorsnijden, dichter op elkaar bij de neus en de balgen. */
+  sneden(): number[] {
     const plekken = new Set<number>([0, this.lengte]);
     for (let d = 0.05; d < 6; d += d < 2 ? 0.08 : 0.2) plekken.add(d).add(this.lengte - d);
     for (let s = 6; s < this.lengte - 6; s += 1) plekken.add(s);

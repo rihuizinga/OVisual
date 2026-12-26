@@ -73,6 +73,15 @@ Zo staan ook de Onze-Lieve-Vrouwetoren in Amersfoort en de Martinitoren in Groni
 is bekend, de verdeling in delen en de kleuren zijn geschat. Torens die in de BAG vastzitten aan hun kerk, zoals de Westertoren, zijn
 nog niet nagebouwd: zonder de kerk zelf weg te halen kan de vorm van het Kadaster er niet uit.
 
+## Meteen straten in Delft
+
+De server moet na een herstart de straat eerst bij PDOK ophalen, en dat duurt lang. Daarom komt de straat van Delft met de website mee:
+`src/services/omgeving/kaarten/DT.json`, zo'n 190 kB ingepakt, met straten, water, groen en alles wat op straat staat, tot 420 meter
+van het station. `vasteKaart.ts` leest het; ontbreekt het bestand of lukt het niet, dan komt alles gewoon van de server.
+- Vernieuwen, of een station toevoegen: `node scripts/omgeving/vasteKaart.ts DT`. Doe dit een paar keer per jaar; de datum staat erin.
+- Gebouwen passen hier niet in: de tegels rond het station zijn samen ruim 9 MB. Die komen rechtstreeks van het Kadaster.
+- De straat wacht niet op de luchtfoto. Eerst ligt hij er in gewone kleuren, daarna neemt hij de tint van de foto over.
+
 ## Nacht
 
 Onder elke lantaarn ligt een lichtplek (`spullen/lichtplas.ts`) die de grond in zijn eigen kleur laat oplichten: één tekenopdracht voor

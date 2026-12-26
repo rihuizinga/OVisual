@@ -30,7 +30,25 @@ function alsKleurbeeld<T extends THREE.Texture>(textuur: T): T {
   return textuur;
 }
 
+/** Grijs als een gewone straat: zonder dit is de grond zwart tot de foto er is. */
+const NOG_GEEN_FOTO = [138, 141, 144, 255];
+
+/** Is de echte foto er al, en niet alleen de grijze plek ervoor? */
+export function fotoIsEr({ image }: THREE.Texture): boolean {
+  const beeld = image as Partial<HTMLImageElement> | null | undefined;
+  return Boolean(beeld?.complete && beeld.width);
+}
+
 export function laadLuchtfoto(plek: Coordinaat, straal: number, klaar: () => void, pixels?: number): THREE.Texture {
   const adres = wmsAdres('hwh/luchtfotorgb', 'Actueel_orthoHR', 'image/jpeg', plek, straal, pixels);
-  return alsKleurbeeld(new THREE.TextureLoader().setCrossOrigin('anonymous').load(adres, klaar));
+  const foto: THREE.Texture = new THREE.TextureLoader().setCrossOrigin('anonymous').load(adres, () => {
+    // De foto is groter dan het grijze puntje, dus de grafische kaart moet er een nieuwe plek voor maken.
+    foto.dispose();
+    klaar();
+  });
+  if (typeof ImageData !== 'undefined') {
+    foto.image = new ImageData(new Uint8ClampedArray(NOG_GEEN_FOTO), 1, 1);
+    foto.needsUpdate = true;
+  }
+  return alsKleurbeeld(foto);
 }

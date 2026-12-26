@@ -8,7 +8,9 @@ interface Tabel {
 
 const BEGIN_BAG = /^NL\.IMBAG\.Pand\./;
 
-function leesPanden(deel: THREE.Mesh): Tegelvorm['panden'] {
+type Tegeldeel = Pick<THREE.Mesh, 'geometry' | 'userData'>;
+
+function leesPanden(deel: Tegeldeel): Tegelvorm['panden'] {
   const gegevens = deel.userData.structuralMetadata as { tableAccessors?: Tabel[] } | undefined;
   const tabel = gegevens?.tableAccessors?.[0];
   if (!tabel) return [];
@@ -24,7 +26,7 @@ function leesPanden(deel: THREE.Mesh): Tegelvorm['panden'] {
 }
 
 /** Haalt de kale vorm uit een geladen tegel. `matrix` rekent om naar meters rond het station. */
-export function leesTegel(deel: THREE.Mesh, matrix: THREE.Matrix4): Tegelvorm | null {
+export function leesTegel(deel: Tegeldeel, matrix: THREE.Matrix4): Tegelvorm | null {
   const { geometry } = deel;
   const [bron, nummer, index] = [geometry.getAttribute('position'), geometry.getAttribute('_feature_id_0'), geometry.index];
   if (!nummer || !index) return null;
@@ -50,4 +52,13 @@ export function maakVormVan(uit: Tegeluitkomst): THREE.BufferGeometry {
   vorm.setAttribute('detail', new THREE.BufferAttribute(uit.detail, 4, true));
   vorm.setIndex(new THREE.BufferAttribute(Uint32Array.from({ length: uit.gebouw.length }, (_, i) => i), 1));
   return vorm;
+}
+
+/** Geeft een vorm die al in beeld is de inhoud van een nieuwe, zodat wie de oude vasthoudt hem ook kan opruimen. */
+export function zetVormOver(nieuw: THREE.BufferGeometry, bestaand: THREE.BufferGeometry) {
+  bestaand.dispose();
+  for (const [naam, rij] of Object.entries(nieuw.attributes)) bestaand.setAttribute(naam, rij);
+  bestaand.setIndex(nieuw.index);
+  bestaand.clearGroups();
+  bestaand.boundingBox = bestaand.boundingSphere = null;
 }

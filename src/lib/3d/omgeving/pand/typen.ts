@@ -1,3 +1,4 @@
+import type { Fotobeeld } from '../fotobeeld';
 import type { Kaartkleur } from './kaart';
 
 /** Materiaal van een gevel of dak; de grafische kaart leest dezelfde nummers in `glsl/`. */
@@ -83,14 +84,6 @@ export interface Buurt {
   kenmerken: Pandkenmerken;
   kaart: readonly Kaartkleur[];
   foto: Fotobeeld | null;
-}
-
-/** Kleine luchtfoto als losse pixels, met noord boven. */
-export interface Fotobeeld {
-  pixels: Uint8ClampedArray;
-  zijde: number;
-  /** Breedte in meters, met het midden op nul. */
-  maat: number;
 }
 
 /** Een tegel zoals die binnenkomt: driehoeken met per hoek een plek, richting en gebouw. */

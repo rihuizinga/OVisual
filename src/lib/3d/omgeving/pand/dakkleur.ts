@@ -1,19 +1,13 @@
+import { fotoproef, type Fotobeeld } from '../fotobeeld';
 import { DAKKLEUREN } from './kleuren';
 import { toeval } from './toeval';
-import type { Fotobeeld, Kleur, Materiaal, Pandgegevens, Pandstijl } from './typen';
+import type { Kleur, Materiaal, Pandgegevens, Pandstijl } from './typen';
 import { SOORT, type Pandvorm } from './vlakken';
 
 const PROEVEN = 48;
 const MINSTENS = 9;
 /** Schaduw en lantaarns vallen buiten dit deel van de proeven, van donker naar licht. */
 const [VANAF, TOT] = [0.45, 0.85];
-
-function proef({ pixels, zijde, maat }: Fotobeeld, x: number, z: number): Kleur | null {
-  const [kolom, rij] = [Math.floor((x / maat + 0.5) * zijde), Math.floor((z / maat + 0.5) * zijde)];
-  if (kolom < 0 || rij < 0 || kolom >= zijde || rij >= zijde) return null;
-  const i = (rij * zijde + kolom) * 4;
-  return [pixels[i]!, pixels[i + 1]!, pixels[i + 2]!];
-}
 
 const licht = ([r, g, b]: Kleur) => 0.3 * r + 0.59 * g + 0.11 * b;
 
@@ -46,7 +40,7 @@ export function meetDakkleur(
       [u, v] = [u * 0.76 + 0.08, v * 0.76 + 0.08];
       const x = plek[a]! + (plek[b]! - plek[a]!) * u + (plek[c]! - plek[a]!) * v;
       const z = plek[a + 2]! + (plek[b + 2]! - plek[a + 2]!) * u + (plek[c + 2]! - plek[a + 2]!) * v;
-      const kleur = proef(foto, x, z);
+      const kleur = fotoproef(foto, x, z);
       if (kleur) kleuren.push(kleur);
     }
   }

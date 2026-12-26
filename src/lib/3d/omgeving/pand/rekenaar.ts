@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
-import type { Buurt, Fotobeeld, Tegeluitkomst, Tegelvorm } from './typen';
+import type { Fotobeeld } from '../fotobeeld';
+import type { Buurt, Tegeluitkomst, Tegelvorm } from './typen';
 import { verwerkVeilig } from './verwerkVeilig';
 import type { Antwoord, Opdracht } from './werker';
 
@@ -11,7 +12,7 @@ export interface Pandrekenaar {
   verwerk: (tegel: Tegelvorm) => Promise<Tegeluitkomst | null>;
   /** Vanaf nu komen dakkleuren uit deze luchtfoto; `maat` is de breedte in meters. */
   zetFoto: (foto: THREE.Texture, maat: number) => Promise<void>;
-  zetBuurt: (deel: Partial<Omit<Buurt, 'foto'>>) => void;
+  zetBuurt: (deel: Partial<Buurt>) => void;
   stop: () => void;
 }
 
@@ -40,6 +41,7 @@ export function maakPandrekenaar(start: () => Worker | null = startWerker): Pand
   let buurt: Buurt = { kenmerken: {}, kaart: [], foto: null };
   let gestopt = false;
   let volgende = 0;
+  let fotonummer = 0;
   const wachtend = new Map<number, { tegel: Tegelvorm; klaar: (uit: Tegeluitkomst | null) => void }>();
   const geef = (nummer: number, uit: Tegeluitkomst | null) => {
     wachtend.get(nummer)?.klaar(uit);
@@ -69,6 +71,7 @@ export function maakPandrekenaar(start: () => Worker | null = startWerker): Pand
     async zetFoto(foto, maat) {
       const beeld = foto.image as HTMLImageElement | undefined;
       if (gestopt || !beeld?.width) return;
+      const deze = ++fotonummer;
       try {
         if (typeof OffscreenCanvas === 'undefined') {
           buurt = { ...buurt, foto: leesFotoHier(beeld, maat) };
@@ -76,12 +79,15 @@ export function maakPandrekenaar(start: () => Worker | null = startWerker): Pand
           return;
         }
         const klein = await createImageBitmap(beeld, { resizeWidth: FOTO_PX, resizeHeight: FOTO_PX, resizeQuality: 'medium' });
+        // Intussen kan er een andere plek gekozen zijn.
+        if (deze !== fotonummer) return klein.close();
         stuur({ soort: 'foto', beeld: klein, maat }, [klein]);
       } catch {
         // Zonder leesbare foto blijven de geschatte dakkleuren staan.
       }
     },
     zetBuurt(deel) {
+      if ('foto' in deel) fotonummer++;
       buurt = { ...buurt, ...deel };
       stuur({ soort: 'buurt', buurt: deel });
     },

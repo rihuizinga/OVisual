@@ -4,69 +4,103 @@ import type { Coordinaat } from '@/services/ov/types';
 import { maakProjectie } from '../../spoor/wereld';
 import { BEKENDE_PANDEN } from '../bijzonder';
 import { naarKaartkleuren } from './kaart';
-import { leesTegel, maakVormVan } from './leesTegel';
+import { leesTegel, maakVormVan, zetVormOver } from './leesTegel';
 import { maakPandrekenaar, type Pandrekenaar } from './rekenaar';
+import { wachtOpFoto } from './wachtOpFoto';
 
-const FOTO_GEDULD_MS = 6000;
-const KAART_GEDULD_MS = 2500;
+const KAART_GEDULD_MS = 20_000;
 
-/** De foto geeft daken hun tint. Komt die niet, dan gaan we verder met geschatte kleuren. */
-function wachtOpFoto(foto: THREE.Texture): Promise<void> {
-  const begin = performance.now();
-  return new Promise((klaar) => {
-    const kijk = () => {
-      const beeld = foto.image as HTMLImageElement | undefined;
-      if ((beeld?.complete && beeld.width) || performance.now() - begin > FOTO_GEDULD_MS) klaar();
-      else setTimeout(kijk, 60);
-    };
-    kijk();
+/** Een tegel met zijn kale vorm erbij, zodat we hem opnieuw kunnen kleuren. Plekken zoals ze waren bij het laden. */
+interface Geval {
+  deel: THREE.Mesh;
+  kaal: THREE.BufferGeometry;
+  opBol: THREE.Matrix4;
+  ouder: THREE.Matrix4;
+}
+
+function leesGevallen(scene: THREE.Object3D): Geval[] {
+  scene.updateMatrixWorld(true);
+  const gevallen: Geval[] = [];
+  scene.traverse((deel) => {
+    if (!(deel instanceof THREE.Mesh)) return;
+    const ouder = deel.parent?.matrixWorld.clone() ?? new THREE.Matrix4();
+    gevallen.push({ deel, kaal: deel.geometry, opBol: deel.matrixWorld.clone(), ouder });
   });
+  return gevallen;
 }
 
-/** Vervangt een kale tegel door gebouwen met gevels en daken, op precies dezelfde plek. */
-async function kleedAan(deel: THREE.Mesh, wereldNaarStation: THREE.Matrix4, rekenaar: Pandrekenaar) {
-  const tegel = leesTegel(deel, new THREE.Matrix4().multiplyMatrices(wereldNaarStation, deel.matrixWorld));
-  if (!tegel) return;
-  const uit = await rekenaar.verwerk(tegel);
-  if (!uit) return;
-  const vorm = maakVormVan(uit);
-  deel.geometry.dispose();
-  deel.geometry = vorm;
-  const ouder = deel.parent?.matrixWorld ?? new THREE.Matrix4();
-  deel.matrixAutoUpdate = false;
-  deel.matrix.multiplyMatrices(wereldNaarStation, ouder).invert();
+interface Opzet {
+  wereldNaarStation: () => THREE.Matrix4;
+  /** Een tegel in beeld kreeg betere kleuren; zijn vorm staat in meters rond het station. */
+  bijNieuweVorm: (deel: THREE.Mesh) => void;
+  rekenaar?: Pandrekenaar;
 }
 
-/** Kleedt elke tegel aan voordat die in beeld komt, dus niemand ziet kale gebouwen. */
-export function maakAankleder(wereldNaarStation: () => THREE.Matrix4) {
-  const rekenaar = maakPandrekenaar();
+/**
+ * Kleedt elke tegel aan voordat die in beeld komt, dus niemand ziet kale gebouwen. Op de luchtfoto en de kaart wachten
+ * we niet: tot die er zijn, staan er geschatte kleuren.
+ */
+export function maakAankleder({ wereldNaarStation, bijNieuweVorm, rekenaar = maakPandrekenaar() }: Opzet) {
   rekenaar.zetBuurt({ kenmerken: BEKENDE_PANDEN });
-  let klaar: Promise<unknown> = Promise.resolve();
+  let plek = 0;
+  let wachtOpKleur = false;
+  const geschat = new Set<Geval>();
 
-  async function zetKaart(midden: Coordinaat) {
-    try {
-      const panden = await omgevingService.pandkleuren(midden, AbortSignal.timeout(KAART_GEDULD_MS));
-      rekenaar.zetBuurt({ kaart: naarKaartkleuren(panden, maakProjectie(midden)) });
-    } catch {
-      // Zonder kaart blijven de geschatte kleuren staan.
-    }
+  async function kleedAan(geval: Geval): Promise<boolean> {
+    const { deel, kaal, opBol, ouder } = geval;
+    const naarStation = wereldNaarStation().clone();
+    const tegel = leesTegel({ geometry: kaal, userData: deel.userData }, new THREE.Matrix4().multiplyMatrices(naarStation, opBol));
+    const uit = tegel && await rekenaar.verwerk(tegel);
+    if (!uit) return false;
+    if (deel.geometry === kaal) deel.geometry = maakVormVan(uit);
+    else zetVormOver(maakVormVan(uit), deel.geometry);
+    deel.matrixAutoUpdate = false;
+    deel.matrix.multiplyMatrices(naarStation, ouder).invert();
+    return true;
+  }
+
+  const kleurOpnieuw = () => Promise.all([...geschat].map(async (geval) => {
+    if (await kleedAan(geval)) bijNieuweVorm(geval.deel);
+  }));
+
+  async function haalKaart(midden: Coordinaat, nogNodig: () => boolean) {
+    const panden = await omgevingService.pandkleuren(midden, AbortSignal.timeout(KAART_GEDULD_MS)).catch(() => null);
+    if (!panden || !nogNodig()) return;
+    rekenaar.zetBuurt({ kaart: naarKaartkleuren(panden, maakProjectie(midden)) });
+    await kleurOpnieuw();
+  }
+
+  async function haalFoto(foto: THREE.Texture, maat: number, nogNodig: () => boolean) {
+    if (!(await wachtOpFoto(foto, nogNodig))) return;
+    await rekenaar.zetFoto(foto, maat);
+    if (nogNodig()) await kleurOpnieuw();
   }
 
   return {
-    /** Nieuwe plek, nieuwe luchtfoto: tegels die hierna komen, krijgen de kleuren die daarbij horen. */
+    /** Nieuwe plek, nieuwe luchtfoto. Een laat antwoord over de vorige plek telt niet meer. */
     zetPlek(midden: Coordinaat, foto: THREE.Texture, maat: number) {
-      klaar = Promise.all([wachtOpFoto(foto).then(() => rekenaar.zetFoto(foto, maat)), zetKaart(midden)]);
+      const deze = ++plek;
+      const nogNodig = () => deze === plek;
+      wachtOpKleur = true;
+      rekenaar.zetBuurt({ kaart: [], foto: null });
+      void Promise.all([haalFoto(foto, maat, nogNodig), haalKaart(midden, nogNodig)]).then(() => {
+        if (!nogNodig()) return;
+        wachtOpKleur = false;
+        geschat.clear();
+      });
     },
     plugin: {
       name: 'PANDEN',
       async processTileModel(scene: THREE.Object3D) {
-        await klaar;
-        scene.updateMatrixWorld(true);
-        const delen: THREE.Mesh[] = [];
-        scene.traverse((deel) => deel instanceof THREE.Mesh && delen.push(deel));
-        await Promise.all(delen.map((deel) => kleedAan(deel, wereldNaarStation().clone(), rekenaar)));
+        const gevallen = leesGevallen(scene);
+        if (wachtOpKleur) gevallen.forEach((geval) => geschat.add(geval));
+        await Promise.all(gevallen.map(kleedAan));
       },
     },
-    stop: rekenaar.stop,
+    stop() {
+      plek++;
+      geschat.clear();
+      rekenaar.stop();
+    },
   };
 }

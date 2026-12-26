@@ -2,9 +2,11 @@ import * as THREE from 'three';
 import { bepaalSfeer } from '@/lib/3d/licht/sfeer';
 import { laadGebouwen } from '@/lib/3d/omgeving/gebouwen';
 import { maakGrond } from '@/lib/3d/omgeving/grond';
+import { bouwStraat } from '@/lib/3d/omgeving/straat/bouwStraat';
+import type { Gronddeel } from '@/lib/3d/omgeving/straat/typen';
 import { maakToneel } from '@/lib/3d/omgeving/toneel';
 import type { Punt } from '@/lib/3d/spoor/spoorpad';
-import { maakProjectie } from '@/lib/3d/spoor/wereld';
+import { maakProjectie, STRAAL_M } from '@/lib/3d/spoor/wereld';
 import { zonnestand } from '@/lib/zon';
 import { ovService } from '@/services/ov/ovService';
 import type { Weer } from '@/services/ov/types';
@@ -12,6 +14,7 @@ import type { Weer } from '@/services/ov/types';
 /**
  * /proef.html?stuk=omgeving&code=DT. Verder: `uur=12` (zomertijd, 21 juni), `weer=droog|regen|sneeuw|mist|bewolkt`,
  * `kijk=plein|laag|hoog` of precies: `van=x,y,z&naar=x,y,z` in meters rond het station.
+ * `grond=<adres>` legt straten uit een los bestand met `Gronddeel[]`, om te proeven zonder de server.
  */
 const vraag = new URLSearchParams(location.search);
 const tekst = (naam: string, anders: string) => vraag.get(naam) ?? anders;
@@ -38,6 +41,18 @@ function stand(): [THREE.Vector3, THREE.Vector3] {
   return [punt('van', van), punt('naar', naar)];
 }
 
+async function legStraat(grond: ReturnType<typeof maakGrond>) {
+  const adres = vraag.get('grond');
+  if (!adres) return null;
+  const delen = (await (await fetch(adres)).json()) as Gronddeel[];
+  while (!(grond.foto.image as HTMLImageElement | null)?.width) await new Promise((klaar) => setTimeout(klaar, 50));
+  const begin = performance.now();
+  const straat = await bouwStraat({ delen, openingen: [], foto: grond.foto, straal: STRAAL_M });
+  console.info(`straat gebouwd in ${Math.round(performance.now() - begin)} ms`);
+  grond.zetOnderStraat(true);
+  return straat;
+}
+
 /** Gebouwen, grond en licht rond een station, zonder treinen en mensen. */
 export async function toon(canvas: HTMLCanvasElement) {
   const plattegrond = await ovService.plattegrond(tekst('code', 'DT').toUpperCase());
@@ -50,6 +65,8 @@ export async function toon(canvas: HTMLCanvasElement) {
   const grond = maakGrond(midden, [], toneel.vraagBeeld);
   const gebouwen = laadGebouwen({ midden, luchtfoto: grond.foto, spoorpunten: () => [], perrons, toneel });
   toneel.scene.add(grond.groep, gebouwen.tegels.group);
+  const straat = await legStraat(grond);
+  if (straat) toneel.scene.add(straat.groep);
   ververs = gebouwen.ververs;
 
   const zetTijd = (uur: number, weer: string) => {
@@ -66,5 +83,5 @@ export async function toon(canvas: HTMLCanvasElement) {
   };
   kijk(...stand());
   const vanaf = (van: number[], doel: number[]) => kijk(new THREE.Vector3().fromArray(van), new THREE.Vector3().fromArray(doel));
-  Object.assign(window, { proef: { toneel, gebouwen, zetTijd, kijk: vanaf, STANDEN } });
+  Object.assign(window, { proef: { toneel, gebouwen, grond, straat, zetTijd, kijk: vanaf, STANDEN } });
 }

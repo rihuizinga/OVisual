@@ -1,16 +1,20 @@
 import * as THREE from 'three';
 import type { GeplaatsteStalling } from '../fiets';
 import { maakDweilplekken } from './basis/dweilplekken';
+import { magBewegen } from '@/lib/beweging';
+import { seizoen } from '@/lib/tijd/seizoen';
 import type { Plattegrond, Voorziening } from '@/services/ov/types';
 import { voltooi, type Werk } from '../navigatie/werk';
 import type { Materialen } from '../spoor/materialen';
 import type { Punt } from '../spoor/spoorpad';
 import { PERRON_Y } from '../spoor/wereld';
 import { bouwAlgemeen } from './algemeen/bouwAlgemeen';
-import { maakStationsmaterialen } from './basis/materialen';
+import { VOORHALLEN } from './algemeen/voorhal/voorhallen';
+import { maakStationsmaterialen, type Stationsmaterialen } from './basis/materialen';
 import type { Stelsel } from './basis/stelsel';
 import { bouwDelft } from './delft/bouwDelft';
 import { kiesIdentiteit } from './identiteit';
+import type { Deurwerk } from './bewegend/deuren';
 import type { Stationswinkel, UitgewerktStation } from './typen';
 import { maakZicht, type Lagen, type Zicht } from './zicht/maakZicht';
 
@@ -31,6 +35,10 @@ interface Opties {
    * het station gebruikt. Zonder deze keuze gaan ze open voor wie in de buurt komt, zoals eerst.
    */
   poortjesDicht?: boolean;
+  /** Voor versiering bij de tijd van het jaar; standaard nu. */
+  datum?: Date;
+  /** Versiering staat stil. Standaard wat het toestel vraagt. */
+  rustig?: boolean;
   /** Hoort waarom een station uit de kaart nog niet te lopen is; het antwoord is dan null. */
   meldReden?: (reden: string) => void;
 }
@@ -41,6 +49,11 @@ function zetOpPlek({ boven, onder, gelaagd }: Lagen, { draai, oorsprong: [x, z] 
   groep.position.set(x, 0, z);
   return groep;
 }
+
+const wilRust = () => typeof matchMedia === 'function' && !magBewegen();
+
+/** Zo weten de deuren wie eraan komt, behalve de speler: die volgen ze zelf. */
+const voorMensen = ({ open, zetMensen }: Deurwerk) => ({ openDeur: open, zetMensen });
 
 /**
  * Bouwt een heel station als onderdeel van de wereld: straat, hal en perrons in één doorlopende ruimte.
@@ -57,17 +70,16 @@ export function bouwStationswereld(plattegrond: Plattegrond, code: string, optie
 export function* werkStationswereld(
   plattegrond: Plattegrond,
   code: string,
-  { voorzieningen = [], eigenInrichting, algemeen = false, poortjesDicht = false, meldReden }: Opties = {},
+  {
+    voorzieningen = [], eigenInrichting, algemeen = false, poortjesDicht = false, meldReden, datum = new Date(), rustig = wilRust(),
+  }: Opties = {},
 ): Werk<UitgewerktStation | null> {
   if (code !== 'DT' && !algemeen) return null;
   const identiteit = kiesIdentiteit(code, plattegrond);
   const materialen = maakStationsmaterialen(identiteit);
-  const stof = { plattegrond, identiteit, materialen, voorzieningen, eigenInrichting, poortjesDicht };
-  const deel = code === 'DT' ? yield* bouwDelft(stof) : yield* bouwAlgemeen({ ...stof, meldReden });
-  if (!deel) {
-    for (const materiaal of Object.values(materialen)) if (materiaal instanceof THREE.Material) materiaal.dispose();
-    return null;
-  }
+  const stof = { plattegrond, identiteit, materialen, voorzieningen, eigenInrichting, poortjesDicht, seizoen: seizoen(datum), rustig };
+  const deel = code === 'DT' ? yield* bouwDelft(stof) : yield* bouwAlgemeen({ ...stof, meldReden, voorhal: VOORHALLEN[code] });
+  if (!deel) return ruimMaterialenOp(materialen);
   const { plaats, schermen, deurwerk, gaten, vervangt, sporen } = deel;
   const zicht: Zicht = deel.zicht;
   const { stalling, piano, gemist } = { stalling: undefined, piano: undefined, gemist: undefined, ...deel };
@@ -98,7 +110,7 @@ export function* werkStationswereld(
     },
     ...inWereld(stelsel, { gaten, vervangt, sporen }),
     basis: deel.y - PERRON_Y,
-    openDeur: deurwerk.open,
+    ...voorMensen(deurwerk),
     zetVertrekken: schermen.zetVertrekken,
     zetLampen(sterkte) {
       materialen.licht.hal.value = 0.42 + 0.3 * sterkte;
@@ -113,6 +125,11 @@ export function* werkStationswereld(
     beweegt: () => plaats.bewegers.length > 0,
     opruimen: () => ruimAllesOp(groep, stalling),
   };
+}
+
+function ruimMaterialenOp(materialen: Stationsmaterialen): null {
+  for (const materiaal of Object.values(materialen)) if (materiaal instanceof THREE.Material) materiaal.dispose();
+  return null;
 }
 
 type Lijnen = Record<'gaten' | 'vervangt' | 'sporen', readonly (readonly Punt[])[]>;

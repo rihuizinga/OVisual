@@ -7,6 +7,7 @@ import type { Buitenspullen } from '@/lib/3d/omgeving/spullen';
 import type { Grond } from '@/lib/wegen/grond';
 import { ovService } from '@/services/ov/ovService';
 import type { Vertrek, Weer } from '@/services/ov/types';
+import { zetPlekken } from './dingen/zetPlekken';
 import { zetWolk } from './zetWolk';
 import { BEGINMELDING, maakWereld, type Luisteraars, type Wereld, type Wereldmelding } from '@/lib/3d/wereld/spel/maakWereld';
 
@@ -61,6 +62,8 @@ type Vak = RefObject<HTMLDivElement | null>;
 export interface Vakken {
   houder: Vak;
   ring: Vak;
+  /** De knoppen en stippen bij dingen in de wereld. */
+  plekken: Vak;
   wolk: RefObject<HTMLParagraphElement | null>;
 }
 
@@ -82,7 +85,7 @@ function useNieuws(wereld: Wereld | null, { weer, kaart, spullen, vertrekken }: 
 }
 
 /** Laat de wereld leven zolang dit scherm open is, en houdt bij wat het scherm moet weten. */
-export function useWereld({ houder, ring, wolk }: Vakken, invoer: Wereldinvoer) {
+export function useWereld({ houder, ring, plekken, wolk }: Vakken, invoer: Wereldinvoer) {
   const { gegevens } = invoer;
   const [wereld, setWereld] = useState<Wereld | null>(null);
   const [stand, setStand] = useState<Laadstand>('laden');
@@ -111,6 +114,7 @@ export function useWereld({ houder, ring, wolk }: Vakken, invoer: Wereldinvoer) 
           haalTrein: ({ rit, gepland }) => ovService.treinOpPerron(rit, gegevens.code, gepland),
           bijMelding: setMelding,
           bijGebruik: setGebruik,
+          bijPlekken: (nu) => zetPlekken(plekken.current, nu),
           bijGesprek: setGesprek,
           bijWolk: (nu) => zetWolk(wolk.current, nu),
           bijBericht(tekst) {
@@ -138,7 +142,7 @@ export function useWereld({ houder, ring, wolk }: Vakken, invoer: Wereldinvoer) 
       setWereld(null);
       setStand('laden');
     };
-  }, [houder, ring, wolk, gegevens, poging]);
+  }, [houder, ring, plekken, wolk, gegevens, poging]);
 
   useNieuws(wereld, invoer);
 

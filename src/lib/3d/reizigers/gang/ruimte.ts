@@ -1,7 +1,7 @@
 import type { Drukte, Loper, Omstander, RustigeNavigatie } from '../../navigatie';
 import type { Plaats } from '../../wereld/typen';
 import type { Reiziger } from '../typen';
-import { glipt } from './losmaken';
+import { dwaaltAf } from './losmaken';
 
 /** Zo dichtbij komt niemand, ook niet in de drukte. Voor de speler gaan mensen ruimer opzij. */
 export const [LIJF_M, SPELER_M] = [0.4, 0.58];
@@ -19,7 +19,7 @@ function wijk(loper: Loper, ander: Plaats, genoeg: number, deel: number, navigat
     const lang = (genoeg - ver) * deel * (1 + Math.abs(draai) * 0.8) + 0.01;
     const kans = navigatie.stap(plek, Math.cos(hoek + draai) * lang, Math.sin(hoek + draai) * lang, 0.12);
     const nu = Math.hypot(kans.x - ander.x, kans.z - ander.z);
-    if (glipt(loper, plek, kans, navigatie)) continue;
+    if (dwaaltAf(loper, plek, kans, navigatie)) continue;
     if (nu > meest + 0.001) [beste, meest] = [kans, nu];
     if (nu >= ver + (genoeg - ver) * deel) break;
   }

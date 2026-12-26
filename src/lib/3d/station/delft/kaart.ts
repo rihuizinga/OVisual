@@ -7,8 +7,8 @@ import { maakToeval, type Stift } from '../basis/tekenvel';
  */
 export const KAART_PX = [1536, 2048] as const;
 
-const INKT = '#1d4794';
-const WATER = '#a9c4e6';
+const INKT = '#152f6e';
+const WATER = '#456bb4';
 const PAPIER = '#eef1ef';
 
 /** Omtrek van de stad, met de knikken van oude bolwerken. */
@@ -166,22 +166,23 @@ function namen(stift: Stift) {
   stift.fillStyle = INKT;
   stift.textAlign = 'center';
   stift.textBaseline = 'middle';
+  // Sierlijk en zo groot dat je stukken ervan herkent, ook al is de kaart in latten geknipt.
   const zet = (tekst: string, x: number, y: number, maat: number, hoek = 0) => {
     stift.save();
     stift.translate(x, y);
     stift.rotate(hoek);
-    stift.font = `600 ${maat}px Georgia, "Times New Roman", serif`;
+    stift.font = `italic 700 ${maat}px "Snell Roundhand", "Apple Chancery", Georgia, "Times New Roman", serif`;
     stift.fillText(tekst, 0, 0);
     stift.restore();
   };
-  zet('D  E  L  F  T', 1330, 1000, 76, Math.PI / 2);
-  zet('Oude Delft', 528, 1230, 30, Math.PI / 2);
-  zet('Koornmarkt', 660, 1330, 28, Math.PI / 2);
-  zet('Markt', 890, 885, 34);
-  zet('Verwersdijk', 975, 560, 28, Math.PI / 2);
-  zet('Schie', 1090, 1930, 40, 0.5);
-  zet('Hof van Delft', 190, 780, 44, -Math.PI / 2);
-  zet('Vrijenban', 1300, 300, 44, 0.4);
+  zet('Delft', 1330, 1000, 300, Math.PI / 2);
+  zet('Oude Delft', 528, 1230, 84, Math.PI / 2);
+  zet('Koornmarkt', 690, 1400, 78, Math.PI / 2);
+  zet('Markt', 890, 885, 96);
+  zet('Verwersdijk', 975, 520, 78, Math.PI / 2);
+  zet('Schie', 1150, 1900, 110, 0.5);
+  zet('Hof van Delft', 170, 780, 130, -Math.PI / 2);
+  zet('Vrijenban', 1300, 300, 120, 0.4);
 }
 
 export function tekenKaart(stift: Stift) {

@@ -2,7 +2,8 @@ import { IN_DE_HAND, type Winkelstaat } from '@/lib/winkel/winkelstaat';
 import type { Bedienbaar } from '../../wereld/typen';
 import { inWinkel, staVoor } from '../indeling/stelsel';
 import type { Indeling } from '../indeling/typen';
-import { kassaBediening, type Beurt } from './kassas';
+import { ALTIJD_AAN_DE_BEURT, type Beurt } from './beurt';
+import { kassaBediening } from './kassas';
 import { schapBediening } from './schappen';
 
 function mandjesDing({ meubels }: Indeling, staat: Winkelstaat, wie: string): Bedienbaar[] {
@@ -47,10 +48,10 @@ function poortDing({ sluis, plekken }: Indeling, staat: Winkelstaat, wie: string
 
 /** Alles in de winkel waar je iets mee kunt. */
 export const maakBedienbaar = (
-  indeling: Indeling, staat: Winkelstaat, wie: string, beurt: Beurt = () => true, zeg?: (tekst: string) => void,
+  indeling: Indeling, staat: Winkelstaat, wie: string, beurt: Beurt = ALTIJD_AAN_DE_BEURT, zeg?: (tekst: string) => void,
 ): Bedienbaar[] => [
   ...schapBediening(indeling, { staat, wie, zeg, betaalplek: indeling.zelfscan ? 'bij de zelfscankassa' : 'aan de toonbank' }),
-  ...kassaBediening(indeling, staat, wie, beurt),
+  ...kassaBediening(indeling, staat, wie, { beurt, zeg }),
   ...mandjesDing(indeling, staat, wie),
   ...poortDing(indeling, staat, wie),
 ];

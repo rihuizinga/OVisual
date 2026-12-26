@@ -1,0 +1,97 @@
+import * as THREE from 'three';
+import type { Coordinaat, Plattegrond, Voorziening } from '@/services/ov/types';
+import { maakNavigatie, vloerenVanPlattegrond } from '../../navigatie';
+import type { Punt } from '../../spoor/spoorpad';
+import { ligtIn, maakProjectie } from '../../spoor/wereld';
+import { bouwStationswereld } from '../../station/bouwStationswereld';
+import { meetSporen } from '../../station/delft/plan';
+import { isOndergronds } from '../../station/lagen';
+import type { Stationswereld } from '../../station/typen';
+import type { Navigatie, Plaats, Stand, Vloer } from '../typen';
+import { bouwGewoonStation } from './gewoonStation';
+import { zoekLandingsplekken } from './landing';
+import { meetRuimte, type Ruimte } from './ruimte';
+
+/** Een station waar je echt kunt rondlopen: het beeld, de vloeren en waar de camera niet doorheen mag. */
+export interface Stationsplaats {
+  code: string;
+  naam: string;
+  midden: Coordinaat;
+  wereld: Stationswereld;
+  navigatie: Navigatie;
+  ruimte: Ruimte;
+  landingsplekken: readonly Plaats[];
+  /** Hier begin je: buiten, met je gezicht naar de ingang. */
+  begin: Stand;
+  /** Is er een dak boven deze plek? */
+  binnen: (plek: Plaats) => boolean;
+}
+
+export interface Stationsgegevens {
+  code: string;
+  naam: string;
+  plattegrond: Plattegrond;
+  voorzieningen: readonly Voorziening[];
+}
+
+/** Voor deze stations is een eigen gebouw gemaakt; de rest komt rechtstreeks van de kaart. */
+const EIGEN_GEBOUW: Record<string, (kaart: Plattegrond) => boolean> = { DT: (kaart) => meetSporen(kaart) !== null };
+
+/** Plein voor de ingangen van Delft, in het stelsel van het station. */
+const PLEIN_DELFT: Punt[] = [[-17, 21.4], [29.4, 21.4], [29.6, -14.6], [23.35, -13.4], [23.25, 13.75], [-16.6, 13.85]];
+
+/** Straat rond een station met een eigen gebouw; binnen de muren gelden alleen de vloeren van het gebouw zelf. */
+function straatVan(kaart: Plattegrond, vervangt: Punt[][]): Vloer[] {
+  const paden = vloerenVanPlattegrond(kaart, maakProjectie(kaart.station)).vloeren.filter(({ soort }) => soort === 'straat');
+  const stelsel = meetSporen(kaart)?.stelsel;
+  const plein: Vloer[] = stelsel
+    ? [{ id: 'plein', soort: 'straat', hoogte: () => 0, vlak: PLEIN_DELFT.map(([v, u]) => stelsel.naarWereld(v, u)) }]
+    : [];
+  return [...plein, ...paden.map((vloer): Vloer => ({ ...vloer, gaten: [...(vloer.gaten ?? []), ...vervangt] }))];
+}
+
+const DAK_M = 14;
+
+function maakBinnen({ vervangt }: Stationswereld, ruimte: Ruimte) {
+  return ({ x, y, z }: Plaats): boolean => {
+    if (y < -1 || vervangt.some((vlak) => ligtIn([x, z], vlak))) return true;
+    for (let hoog = 2.2; hoog < DAK_M; hoog += 0.4) if (ruimte.dicht(x, y + hoog, z)) return true;
+    return false;
+  };
+}
+
+const TERUG_M = 7;
+
+/** Een stukje van de ingang af, zodat je het gebouw voor je ziet. */
+function kiesBegin({ plekken, perrons }: Stationswereld, navigatie: Navigatie): Stand {
+  const plek = plekken.find(({ soort }) => soort === 'ingang') ?? plekken.find(({ soort }) => soort === 'wachtplek');
+  if (plek) {
+    const { x, y, z, hoek } = plek;
+    const na = navigatie.stap({ x, y, z }, -Math.sin(hoek) * TERUG_M, Math.cos(hoek) * TERUG_M);
+    return { ...na, hoek };
+  }
+  const [x, z] = perrons[0]?.vlak[0] ?? [0, 0];
+  return { x, y: perrons[0]?.y ?? 0, z, hoek: 0 };
+}
+
+export function bouwStationsplaats({ code, naam, plattegrond, voorzieningen }: Stationsgegevens): Stationsplaats {
+  const eigen = EIGEN_GEBOUW[code]?.(plattegrond) ?? false;
+  const wereld = eigen ? bouwStationswereld(plattegrond, code, { voorzieningen }) : bouwGewoonStation(plattegrond);
+  if (eigen) wereld.vloeren.push(...straatVan(plattegrond, wereld.vervangt));
+  const navigatie = maakNavigatie(wereld);
+  const kader = new THREE.Box3();
+  for (const { vlak, hoogte } of wereld.vloeren) {
+    if (eigen && vlak.some(([x, z]) => Math.hypot(x, z) > 280)) continue;
+    for (const [x, z] of vlak) kader.expandByPoint(new THREE.Vector3(x, hoogte(x, z), z));
+  }
+  kader.max.y += 12;
+  const ruimte = meetRuimte(wereld.groep, kader);
+  const binnen = maakBinnen(wereld, ruimte);
+  const buiten = wereld.vloeren.filter(({ soort }) => soort === 'straat' || (soort === 'perron' && !isOndergronds(plattegrond)));
+  return {
+    code, naam, wereld, navigatie, ruimte, binnen,
+    midden: plattegrond.station,
+    landingsplekken: zoekLandingsplekken(buiten, navigatie, (_, plek) => !binnen(plek)),
+    begin: kiesBegin(wereld, navigatie),
+  };
+}

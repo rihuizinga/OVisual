@@ -1,0 +1,45 @@
+import { zetGloed } from '@/lib/3d/licht/lampen';
+import type { Toneel } from '@/lib/3d/omgeving/toneel';
+import { isOndergronds } from '@/lib/3d/station/lagen';
+import type { Aarde } from '@/lib/3d/wereld/aarde/aarde';
+import { lichtstap, sfeerOp } from '@/lib/3d/wereld/aarde/dagdeel';
+import type { Stationsplaats } from '@/lib/3d/wereld/plaats/stationsplaats';
+import type { Plaats } from '@/lib/3d/wereld/typen';
+import type { Plattegrond, Weer } from '@/services/ov/types';
+
+const ELKE_MS = 60_000;
+
+interface Opzet {
+  toneel: Toneel;
+  aarde: Aarde;
+  station: Stationsplaats;
+  plattegrond: Plattegrond;
+}
+
+/** Het echte licht en weer van nu, passend bij waar je bent: buiten, onder een dak, onder de grond of hoog in de lucht. */
+export function maakHemel({ toneel, aarde, station, plattegrond }: Opzet) {
+  /** Een nagemaakt station onder de grond heeft geen eigen lampen; dan zorgt het beeld voor licht. */
+  const zonderLampen = station.wereld.vervangt.length === 0 && isOndergronds(plattegrond);
+  let weer: Weer | null = null;
+  let [vorige, stap, onder, binnen] = [-Infinity, -1, false, false];
+  return {
+    zetWeer(nieuw: Weer | null) {
+      weer = nieuw;
+      vorige = -Infinity;
+    },
+    ververs(ik: Plaats) {
+      const nu = Date.now();
+      const nuBinnen = station.binnen(ik);
+      if (nuBinnen !== binnen) toneel.zetOnderKap((binnen = nuBinnen));
+      const [nuStap, nuOnder] = [lichtstap(ik.y), zonderLampen && ik.y < -2];
+      if (nuStap === stap && nuOnder === onder && nu - vorige < ELKE_MS) return;
+      [vorige, stap, onder] = [nu, nuStap, nuOnder];
+      const sfeer = sfeerOp(nu, aarde.midden(), weer, stap);
+      toneel.zetHemel(sfeer);
+      toneel.zetLicht(sfeer, onder);
+      aarde.zetLampen(sfeer.lampen);
+      station.wereld.zetLampen(sfeer.lampen);
+      zetGloed(toneel.scene, onder ? 1 : sfeer.lampen);
+    },
+  };
+}

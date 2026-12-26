@@ -1,0 +1,22 @@
+import type { Navigatie, Plaats } from '../typen';
+import type { Ruimte } from './ruimte';
+
+const STAP_M = 0.2;
+const VERST_M = 90;
+/** Eerst een stukje vrij van de camera, anders raak je de muur waar hij tegenaan hangt. */
+const BEGIN_M = 0.8;
+
+/** De eerste vloer die je raakt als je vanaf `oog` in deze richting kijkt, of null als er iets voor zit. */
+export function zoekTikplek(oog: Plaats, richting: Plaats, navigatie: Navigatie, { dicht }: Ruimte): Plaats | null {
+  const p = { ...oog };
+  for (let ver = 0; ver < VERST_M; ver += STAP_M) {
+    const vloer = navigatie.vloerBij(p);
+    const hoogte = vloer?.hoogte(p.x, p.z);
+    if (hoogte !== undefined && p.y <= hoogte && richting.y < 0) return { x: p.x, y: hoogte, z: p.z };
+    if (!vloer && ver > BEGIN_M && dicht(p.x, p.y, p.z)) return null;
+    p.x += richting.x * STAP_M;
+    p.y += richting.y * STAP_M;
+    p.z += richting.z * STAP_M;
+  }
+  return null;
+}

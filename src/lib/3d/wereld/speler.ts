@@ -1,11 +1,10 @@
+import { beginRoute, volgRoute, type Loper } from '../navigatie/volgRoute';
 import type { Stuur } from './bediening';
 import type { Gebaar, Houding, Navigatie, Plaats, Stand, Zitplek } from './typen';
 import { draaiNaar, vlieg } from './vlieg';
 import { vlieghoogte } from './zoom';
 
 const [LOOP_MS, REN_MS] = [1.5, 4.2];
-const BIJ_PUNT_M = 0.35;
-const GEDULD_S = 1.2;
 
 export type Bezigheid = 'lopen' | 'vliegen' | 'zitten';
 
@@ -27,16 +26,9 @@ function gebaarBij(bezig: Bezigheid, snelheid: number): Gebaar {
   return snelheid > 2.4 ? 'rennen' : snelheid > 0.1 ? 'lopen' : 'staan';
 }
 
-function zonderBereikt(route: Plaats[], { x, z }: Plaats): Plaats[] {
-  const volgende = route.findIndex((punt) => Math.hypot(punt.x - x, punt.z - z) >= BIJ_PUNT_M);
-  return volgende < 0 ? [] : route.slice(volgende);
-}
-
-/** Zelf sturen gaat voor; anders loop je naar het volgende punt van de route. */
-function kiesRichting({ x, z }: Plaats, { opzij, vooruit, rennen }: Stuur, kijkhoek: number, doel?: Plaats): Richting | null {
+function kiesRichting({ opzij, vooruit, rennen }: Stuur, kijkhoek: number): Richting | null {
   const kracht = Math.min(1, Math.hypot(opzij, vooruit));
-  if (kracht > 0) return { hoek: kijkhoek + Math.atan2(opzij, vooruit), tempo: kracht * (rennen ? REN_MS : LOOP_MS) };
-  return doel ? { hoek: Math.atan2(doel.x - x, z - doel.z), tempo: LOOP_MS } : null;
+  return kracht > 0 ? { hoek: kijkhoek + Math.atan2(opzij, vooruit), tempo: kracht * (rennen ? REN_MS : LOOP_MS) } : null;
 }
 
 /** Eén stap over de vloer; een roltrap neemt je mee. */
@@ -52,34 +44,41 @@ function loopStap(stand: Stand, richting: Richting | null, sec: number, navigati
 export function maakSpeler(begin: Stand) {
   let stand = { ...begin };
   let bezig: Bezigheid = 'lopen';
-  let route: Plaats[] = [];
+  /** Loopt zelf een route af, net als reizigers dat doen; null als je zelf stuurt of stilstaat. */
+  let loper: Loper | null = null;
   let stoel: Zitplek | null = null;
   let snelheid = 0;
-  let vast = 0;
+
+  function volgVerder(lopend: Loper, sec: number, navigatie: Navigatie) {
+    const voortgang = volgRoute(navigatie, lopend, sec);
+    snelheid = Math.hypot(lopend.vx, lopend.vz);
+    stand = { ...lopend.plek, hoek: lopend.hoek };
+    // Kom je niet verder, dan stopt hij; duwen tegen een muur heeft geen zin.
+    if (voortgang !== 'onderweg') loper = null;
+  }
 
   function loop(sec: number, stuur: Stuur, kijkhoek: number, { navigatie }: Spelerwereld) {
-    if (stuur.opzij || stuur.vooruit) route = [];
-    route = zonderBereikt(route, stand);
-    const na = loopStap(stand, kiesRichting(stand, stuur, kijkhoek, route[0]), sec, navigatie);
+    const richting = kiesRichting(stuur, kijkhoek);
+    // Zelf sturen gaat voor op de route.
+    if (richting) loper = null;
+    if (loper) return volgVerder(loper, sec, navigatie);
+    const na = loopStap(stand, richting, sec, navigatie);
     [stand, snelheid] = [na.stand, na.snelheid];
-    // Kom je op een route niet verder, dan stopt hij; duwen tegen een muur heeft geen zin.
-    vast = route.length > 0 && snelheid < 0.2 ? vast + sec : 0;
-    if (vast > GEDULD_S) route = [];
   }
 
   return {
     stand: (): Stand => stand,
     bezig: () => bezig,
-    route: (): readonly Plaats[] => route,
-    onderweg: () => route.length > 0,
+    route: (): readonly Plaats[] => loper?.route.slice(loper.volgende) ?? [],
+    onderweg: () => loper !== null,
     volg(nieuw: readonly Plaats[]) {
-      if (bezig === 'lopen') [route, vast] = [[...nieuw], 0];
+      if (bezig === 'lopen') loper = beginRoute(stand, [stand, ...nieuw], LOOP_MS, stand.hoek);
     },
     verplaats(nieuw: Stand) {
-      [stand, route, stoel, bezig] = [{ ...nieuw }, [], null, bezig === 'vliegen' ? 'vliegen' : 'lopen'];
+      [stand, loper, stoel, bezig] = [{ ...nieuw }, null, null, bezig === 'vliegen' ? 'vliegen' : 'lopen'];
     },
     gaZitten(plek: Zitplek) {
-      [stoel, bezig, route, snelheid] = [plek, 'zitten', [], 0];
+      [stoel, bezig, loper, snelheid] = [plek, 'zitten', null, 0];
     },
     /** Staat op naast de stoel. */
     staOp(naast: Plaats) {
@@ -90,7 +89,7 @@ export function maakSpeler(begin: Stand) {
     stoel: () => stoel,
     ververs(sec: number, stuur: Stuur, kijkhoek: number, zoom: number, wereld: Spelerwereld): Houding {
       const hoogte = vlieghoogte(zoom);
-      if (hoogte > 0 && bezig !== 'vliegen') [bezig, route, stoel] = ['vliegen', [], null];
+      if (hoogte > 0 && bezig !== 'vliegen') [bezig, loper, stoel] = ['vliegen', null, null];
       if (bezig === 'vliegen') {
         const na = vlieg(stand, { sec, stuur, kijkhoek, hoogte }, wereld);
         [stand, snelheid] = [na.stand, na.snelheid];

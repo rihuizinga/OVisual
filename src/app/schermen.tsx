@@ -12,6 +12,7 @@ const LivekaartScherm = lazy(() => import('@/features/livekaart').then((m) => ({
 const MeerijdenScherm = lazy(() => import('@/features/meerijden').then((m) => ({ default: m.MeerijdenScherm })));
 const Station3dScherm = lazy(() => import('@/features/station3d').then((m) => ({ default: m.Station3dScherm })));
 const VliegenScherm = lazy(() => import('@/features/vliegen').then((m) => ({ default: m.VliegenScherm })));
+const WereldScherm = lazy(() => import('@/features/wereld').then((m) => ({ default: m.WereldScherm })));
 const PlattegrondScherm = lazy(() => import('@/features/plattegrond').then((m) => ({ default: m.PlattegrondScherm })));
 
 interface Station {
@@ -21,6 +22,7 @@ interface Station {
 
 export type Scherm =
   | { soort: 'vliegen' }
+  | { soort: 'wereld'; station: Station }
   | { soort: 'advies'; zoekvraag: Zoekvraag }
   | { soort: 'details'; zoekvraag: Zoekvraag; reis: Reis }
   | { soort: 'instaphulp'; etappe: Etappe; zonderTrappen: boolean }
@@ -85,6 +87,8 @@ export function SchermInhoud({ scherm, open, terug }: Navigatie & { scherm: Sche
       const on3d = () => open({ soort: 'station3d', station, trein: null, overstap });
       return <PlattegrondScherm station={station} sporen={sporen} overstap={overstap} on3d={on3d} onTerug={terug} />;
     }
+    case 'wereld':
+      return <WereldScherm station={scherm.station} onTerug={terug} />;
     case 'vliegen':
       return <VliegenScherm onTerug={terug} />;
     case 'wijzer':

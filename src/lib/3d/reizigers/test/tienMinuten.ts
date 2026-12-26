@@ -12,7 +12,7 @@ export async function speelTienMinuten(zaad: number) {
   zetKlok('2026-12-28T08:00:00+01:00');
   const proef = maakProef(zaad);
   const gezien = new Set<string>();
-  let vorige = new Map<number, boolean>();
+  let vorige = new Map<number, { houding: Plaats }>();
   const plotseling: string[] = [];
   const isDichtbij = ({ houding }: { houding: Plaats }) => {
     const ik = proef.delft.speler.stand();
@@ -20,10 +20,10 @@ export async function speelTienMinuten(zaad: number) {
   };
   await proef.speel(600, (tijd) => {
     const mensen = proef.reizigers.mensen();
-    const nu = new Map(mensen.map((r) => [r.nr, isDichtbij(r)]));
+    const nu = new Map(mensen.map((r) => [r.nr, { houding: { ...r.houding } }]));
     if (tijd > 0) {
-      for (const [nr, dichtbij] of nu) if (dichtbij && !vorige.has(nr)) plotseling.push(`${tijd}: ${nr} verschijnt`);
-      for (const [nr, dichtbij] of vorige) if (dichtbij && !nu.has(nr)) plotseling.push(`${tijd}: ${nr} verdwijnt`);
+      for (const [nr, wie] of nu) if (!vorige.has(nr) && isDichtbij(wie)) plotseling.push(`${tijd}: ${nr} verschijnt`);
+      for (const [nr, wie] of vorige) if (!nu.has(nr) && isDichtbij(wie)) plotseling.push(`${tijd}: ${nr} verdwijnt`);
     }
     vorige = nu;
     for (const { stap, zit, loper } of mensen) {

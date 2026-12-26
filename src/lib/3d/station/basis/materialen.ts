@@ -5,6 +5,8 @@ import { maakVloerstof } from './vloerstof';
 import { beton, contactschaduw, latten, scherven, schoonloopmat, vloertegels, wandpanelen } from './patronen';
 
 const standaard = (opties: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(opties);
+/** Onze ruiten zijn platte vlakken: één keer tekenen is genoeg, de achterkant hoeft niet apart. */
+const RUIT = { transparent: true, forceSinglePass: true, side: THREE.DoubleSide, depthWrite: false } as const;
 /** Lichte of donkere natuursteen uit de gedeelde set, bijgekleurd tot de kleur uit de identiteit. */
 function natuursteen(halvloer: string, licht: Lichtstand) {
   const tint = new THREE.Color(halvloer);
@@ -47,16 +49,17 @@ function maakWanden({ wand, accentwand }: Identiteit, licht: Lichtstand) {
 export function maakStationsmaterialen(identiteit: Identiteit) {
   const licht = maakLichtstand();
   const glas = metBinnenlicht(
-    standaard({ color: '#cfe0e4', roughness: 0.06, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false }),
+    standaard({ color: '#cfe0e4', roughness: 0.06, opacity: 0.2, ...RUIT }),
     licht,
   );
   const matglas = metBinnenlicht(
-    standaard({ color: '#dfe9ea', roughness: 0.5, transparent: true, opacity: 0.62, side: THREE.DoubleSide, depthWrite: false }),
+    standaard({ color: '#dfe9ea', roughness: 0.5, opacity: 0.62, ...RUIT }),
     licht,
   );
   const schaduw = new THREE.MeshBasicMaterial({
     map: contactschaduw(),
     transparent: true,
+    forceSinglePass: true,
     depthWrite: false,
     side: THREE.DoubleSide,
     polygonOffset: true,

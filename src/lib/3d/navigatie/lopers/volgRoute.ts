@@ -5,6 +5,8 @@ import { metLift } from './lift';
 import type { Lift } from './liftrit';
 import { isLiftstuk, type Loper, type Voortgang } from './loper';
 import { loopNaar } from './lopen';
+import type { Poorten } from './poorten';
+import { inDelen, veiligTempo } from './vaart';
 
 /** Zo precies kom je bij een punt, of je bent er vlak langs gelopen. */
 const BIJ_PUNT_M = 0.12;
@@ -68,16 +70,15 @@ function meetHaperen({ hapert, route, volgende, plek }: Loper, sec: number): num
   return hapert.sec;
 }
 
-/**
- * Zet iemand een stukje verder op zijn route, rustig om anderen heen. Loopt nooit van de vloer af.
- * `liften`: wie meerijdt roept, wacht en volgt de cabine; zonder deze lijst gaat iemand vanzelf omhoog.
- */
-export function volgRoute(navigatie: Navigatie, loper: Loper, sec: number, drukte?: Drukte, liften?: readonly Lift[]): Voortgang {
+function zetVerder(
+  navigatie: Navigatie, loper: Loper, sec: number, drukte?: Drukte, liften?: readonly Lift[], poorten?: Poorten,
+): Voortgang {
   while (loper.volgende < loper.route.length && isBereikt(loper, loper.volgende)) loper.volgende++;
   // Wie het eind heeft gehaald, hoeft ook niet meer terug.
   if (loper.terug && (loper.volgende >= loper.route.length || isBereikt(loper, loper.volgende - 1))) loper.terug = false;
   const metCabine = liften ? metLift(navigatie, loper, sec, liften, drukte) : null;
-  if (metCabine) return metCabine;
+  const bezig = metCabine ?? poorten?.loop(navigatie, loper, sec, drukte);
+  if (bezig) return bezig;
   const { route, volgende, terug, plek } = loper;
   const doel = route[terug ? volgende - 1 : volgende];
   if (!doel) {
@@ -96,4 +97,24 @@ export function volgRoute(navigatie: Navigatie, loper: Loper, sec: number, drukt
   }
   if (hapert > OPGEVEN_SEC) loper.stil = VAST_SEC;
   return loper.stil === 0 ? 'onderweg' : raakLos(navigatie, loper, ver);
+}
+
+/**
+ * Zet iemand een stukje verder op zijn route, rustig om anderen heen. Loopt nooit van de vloer af.
+ * Wie rent, remt af voor een bocht en gaat een trage beeldwissel in stukjes door.
+ * `liften`: wie meerijdt roept, wacht en volgt de cabine; zonder deze lijst gaat iemand vanzelf omhoog.
+ * `poorten`: wie een dicht poortje op zijn weg vindt, sluit aan en checkt in; zonder deze lijst blijft hij ervoor staan.
+ */
+export function volgRoute(
+  navigatie: Navigatie, loper: Loper, sec: number, drukte?: Drukte, liften?: readonly Lift[], poorten?: Poorten,
+): Voortgang {
+  const { tempo } = loper;
+  const delen = inDelen(loper, sec);
+  let stand: Voortgang = 'onderweg';
+  for (let i = 0; i < delen && stand === 'onderweg'; i++) {
+    loper.tempo = veiligTempo(loper);
+    stand = zetVerder(navigatie, loper, sec / delen, drukte, liften, poorten);
+    loper.tempo = tempo;
+  }
+  return stand;
 }

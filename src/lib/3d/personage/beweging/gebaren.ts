@@ -47,6 +47,11 @@ export const FLUITSTOTEN = [
   [1.12, 1.45],
 ] as const;
 
+/** Tijdens het vertreksein ligt de fluit al klaar bij de mond, zodat hij meteen klinkt. */
+export const fluitBijMond = (gebaar: Gebaar, sinds: number) =>
+  (gebaar === 'fluiten' && sinds < 1.8) || (gebaar === 'zwaaien' && sinds > 0.8);
+export const armOmhoog = (gebaar: Gebaar, sinds: number) => (gebaar === 'fluiten' && sinds < 1.7) || gebaar === 'zwaaien';
+
 /** Blaast lang en kort. De ene hand is dan nog omhoog en de andere houdt de fluit vast; dat regelt `beweger.ts`. */
 const fluiten: Beweging = (p, w, _tijd, _eigen, sinds) => {
   let blaast = 0;
@@ -79,11 +84,12 @@ const telefoon: Beweging = (p, w, tijd, eigen) => {
 /** Maat van de koffiebeker in `kleding/spullen.ts`. */
 const BEKER = sluitOm({ x: 0.036, y: 0.085, diep: 0.033, breed: 0.033 });
 
-/** Hoe ver iemand met een slok bezig is, van 0 tot 1. */
-export const slokdeel = (tijd: number, eigen: number) => Math.min(1, puls(golf(tijd, 1.7, eigen)) * 1.6);
+/** Hoe ver iemand met een slok of hap bezig is, van 0 tot 1: meteen aan het begin van het gebaar, en daarna af en toe. */
+export const slokdeel = (tijd: number, eigen: number, sinds = 9) =>
+  Math.max(glij(0.1, 0.65, sinds) * glij(1.9, 1.3, sinds), Math.min(1, puls(golf(tijd, 1.7, eigen)) * 1.6));
 
-const koffie: Beweging = (p, w, tijd, eigen) => {
-  const slok = slokdeel(tijd, eigen);
+const koffie: Beweging = (p, w, tijd, eigen, sinds) => {
+  const slok = slokdeel(tijd, eigen, sinds);
   zetArm(p, POSE.armR, w, 0.3 + 0.52 * slok, -0.02 + 0.12 * slok, 0.4 + 0.22 * slok, 1.36 + 0.74 * slok, 0, 0.05 + 0.12 * slok, 0.95);
   zetVingers(p, false, BEKER, w);
   p[POSE.hoofdKnik]! += w * 0.13 * slok;

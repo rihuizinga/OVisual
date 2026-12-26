@@ -52,12 +52,16 @@ function verzamel(plekken: readonly Stationsplek[], namen: (plek: Stationsplek) 
   return [...lijst.values()];
 }
 
+/** Elke kant van het station apart; hoort er geen naam bij, dan ga je naar de dichtstbijzijnde. */
+const uitgangen = (plekken: readonly Stationsplek[]) =>
+  verzamel(plekken, ({ soort, naam }) => (soort === 'ingang' ? [naam ?? 'Uitgang'] : [])).sort(opNummer);
+
 /** Waar je je personage in één keer heen kunt laten lopen: eerst de sporen, dan de uitgang, dan de rest. */
 export function maakBestemmingen({ plekken }: Pick<Stationswereld, 'plekken'>): Bestemmingsgroep[] {
   const wacht = plekken.filter(({ soort }) => soort === 'wachtplek' || soort === 'instap');
   return [
     { kop: 'Sporen', bestemmingen: verzamel(wacht, ({ sporen }) => sporen.map((spoor) => `Spoor ${spoor}`)).sort(opNummer) },
-    { kop: 'Naar buiten', bestemmingen: verzamel(plekken, ({ soort }) => (soort === 'ingang' ? ['Uitgang'] : [])) },
+    { kop: 'Naar buiten', bestemmingen: uitgangen(plekken) },
     { kop: 'Winkels', bestemmingen: verzamel(plekken, ({ soort, naam }) => (soort === 'winkel' && naam ? [naam] : [])).sort(opNummer) },
     { kop: 'Voorzieningen', bestemmingen: verzamel(plekken.filter(isEindpunt), voorziening) },
   ].filter(({ bestemmingen }) => bestemmingen.length > 0);

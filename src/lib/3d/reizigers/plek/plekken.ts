@@ -87,7 +87,7 @@ export function maakPlekken({ station, navigatie, gebiedVan, ik, toeval }: Opzet
       if (wacht.length === 0) return this.rustigePlek(nr, gebied);
       return neem(nr, rond(kiesGewogen(wacht, gewicht, toeval)!, 9, 1.2));
     },
-    buiten: maakStraatplek(ingangen, gebiedVan, toeval),
+    buiten: maakStraatplek(ingangen, navigatie, gebiedVan, toeval),
     /** Hier staat of gaat nu iemand heen. */
     neem,
     rij,

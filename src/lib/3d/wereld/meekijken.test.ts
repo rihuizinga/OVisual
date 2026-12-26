@@ -1,8 +1,11 @@
 import { expect, test } from 'vitest';
+import { kortsteDraai } from '@/lib/rekenen/getal';
+import { REN_MS, TEGEN_MS } from './benen';
 import type { Stuur } from './bediening';
-import { HELLING, kortste, maakMeekijker } from './meekijken';
-import { maakSpeler, REN_MS, type Spelerwereld } from './speler';
-import type { Navigatie } from './typen';
+import { HELLING, maakMeekijker } from './meekijken';
+import { maakRoer } from './roer';
+import { maakSpeler, type Spelerwereld } from './speler';
+import type { Navigatie, Vloer } from './typen';
 
 const HZ = 60;
 const VLAK: Navigatie = {
@@ -10,124 +13,112 @@ const VLAK: Navigatie = {
 };
 const wereld: Spelerwereld = { navigatie: VLAK, landing: () => null, zweefhoogte: 12 };
 
-/** Speelt lopen en kijken samen, zoals in de app: sturen gaat vanuit de camera. */
-function maakProef({ beweegt = true, navigatie = VLAK, hoek = 0 } = {}) {
+/** Speelt sturen, lopen en kijken samen, zoals in de app. */
+function maakProef({ navigatie = VLAK, hoek = 0, hz = HZ, zoom = 5 } = {}) {
   const speler = maakSpeler({ x: 0, y: 0, z: 0, hoek });
-  const kijk = { hoek: 0, helling: HELLING };
-  const mee = maakMeekijker(kijk, () => beweegt);
-  let snelst = 0;
-  function speel(sec: number, { opzij = 0, vooruit = 0, rennen = false }: Partial<Stuur> = {}) {
-    for (let i = 0; i < sec * HZ; i++) {
-      const houding = speler.ververs(1 / HZ, { opzij, vooruit, rennen }, kijk.hoek, 5, { ...wereld, navigatie });
-      const was = kijk.hoek;
-      mee.ververs(1 / HZ, { ...houding, opRoute: speler.onderweg(), stuurhoek: opzij || vooruit ? Math.atan2(opzij, vooruit) : null });
-      snelst = Math.max(snelst, Math.abs(kijk.hoek - was) * HZ);
+  const kijk = { hoek, helling: HELLING };
+  const mee = maakMeekijker(kijk);
+  const roer = maakRoer();
+  let scheefst = 0;
+  const scheef = () => Math.abs(kortsteDraai(kijk.hoek - speler.stand().hoek));
+  function speel(sec: number, { opzij = 0, vooruit = 0 }: Partial<Stuur> = {}) {
+    for (let i = 0; i < sec * hz; i++) {
+      const { draai, stuur } = roer(1 / hz, { opzij, vooruit, rennen: false });
+      kijk.hoek += draai;
+      const houding = speler.ververs(1 / hz, stuur, kijk.hoek, zoom, { ...wereld, navigatie });
+      mee.ververs(1 / hz, speler.bezig() === 'lopen' ? { ...houding, opRoute: speler.onderweg() } : null);
+      scheefst = Math.max(scheefst, scheef());
     }
   }
-  const scheef = () => Math.abs(kortste(kijk.hoek - speler.stand().hoek));
-  return { speler, kijk, mee, speel, scheef, snelst: () => snelst };
+  function veeg(hoek: number) {
+    speler.draai(hoek);
+    mee.draai(hoek);
+  }
+  return { speler, kijk, speel, veeg, scheef, scheefst: () => scheefst };
 }
 
-test.each([-3, -2, -1, 1, 2, 3])('op weg naar een plek komt de camera van elke kant achter je (%s rad)', (hoek) => {
-  const { speler, speel, scheef, snelst } = maakProef();
-  speler.volg([{ x: Math.sin(hoek) * 40, y: 0, z: -Math.cos(hoek) * 40 }]);
-  speel(5);
-  expect(scheef()).toBeLessThan(0.1);
-  expect(snelst()).toBeLessThan(2);
+test.each([[1, 0], [-1, 0], [1, 1], [-1, 1], [0, -1], [1, -1], [-1, -1], [0.1, -1]])(
+  'hoe je ook stuurt (%s, %s), je ziet in elk beeld precies je eigen rug', (opzij, vooruit) => {
+    for (const hz of [60, 15]) {
+      const proef = maakProef({ hz });
+      proef.speel(4, { opzij, vooruit });
+      proef.speel(1);
+      proef.speel(2, { vooruit: 1 });
+      expect(proef.scheefst()).toBeLessThan(1e-6);
+    }
+  },
+);
+
+test('rechtdoor is rechtdoor, opzij is een bocht die stopt als je loslaat', () => {
+  const { kijk, speel } = maakProef();
+  speel(3, { vooruit: 1 });
+  expect(kijk.hoek).toBeCloseTo(0);
+  speel(0.5, { opzij: 1 });
+  expect(kijk.hoek).toBeGreaterThan(0.9);
+  const na = kijk.hoek;
+  speel(1);
+  expect(kijk.hoek).toBe(na);
 });
 
-test('rechtdoor lopen draait niets, en opzij geeft een rustige bocht naar die kant', () => {
-  const recht = maakProef();
-  recht.speel(5, { vooruit: 1 });
-  expect(recht.kijk.hoek).toBeCloseTo(0);
-  for (const opzij of [-1, 1]) {
-    const bocht = maakProef();
-    bocht.speel(2, { opzij, vooruit: 1 });
-    expect(bocht.kijk.hoek * opzij).toBeGreaterThan(0.4);
-    expect(bocht.snelst()).toBeLessThan(0.8);
-  }
+test('achteruit is één keer omkeren en dan doorrennen, ook als je blijft vasthouden', () => {
+  const { speler, kijk, speel } = maakProef();
+  speel(4, { vooruit: -1 });
+  expect(Math.abs(kijk.hoek)).toBeCloseTo(Math.PI);
+  expect(speler.stand().z).toBeGreaterThan(REN_MS * 2.5);
 });
 
-test.each([false, true])('twintig seconden opzij houden tolt niet rond (rennen: %s)', (rennen) => {
-  const { kijk, speel, snelst } = maakProef();
-  speel(20, { opzij: 1, rennen });
-  const na20 = kijk.hoek;
-  expect(na20).toBeGreaterThan(Math.PI / 2);
-  expect(na20).toBeLessThan(Math.PI * 1.3);
-  expect(snelst()).toBeLessThan(1.2);
-  speel(5, { opzij: 1, rennen });
-  expect(kijk.hoek - na20).toBeLessThan(0.2);
+test('vegen draait je personage mee, ook als je stilstaat', () => {
+  const { speler, speel, veeg, scheefst } = maakProef();
+  veeg(1.3);
+  speel(2);
+  expect(speler.stand().hoek).toBeCloseTo(1.3);
+  expect(scheefst()).toBeLessThan(1e-6);
 });
 
-test('naar de camera toe lopen klapt het beeld niet om; na het loslaten draait hij rustig achter je', () => {
-  const kort = maakProef();
-  kort.speel(0.8, { vooruit: -1 });
-  kort.speel(3);
-  expect(kort.kijk.hoek).toBeCloseTo(0);
-  const lang = maakProef();
-  lang.speel(4, { vooruit: -1 });
-  expect(lang.kijk.hoek).toBeCloseTo(0);
-  lang.speel(4);
-  expect(lang.scheef()).toBeLessThan(0.1);
+test('je rent meteen hard, en langzaam duwen gaat rustiger', () => {
+  const hard = maakProef();
+  hard.speel(2, { vooruit: 1 });
+  expect(-hard.speler.stand().z).toBeGreaterThan(REN_MS * 1.7);
+  const zacht = maakProef();
+  zacht.speel(2, { vooruit: 0.2 });
+  expect(-zacht.speler.stand().z).toBeLessThan(3.2);
 });
 
-test('zelf rondkijken gaat voor, en stilstaand blijft de camera waar je hem zet', () => {
-  const { kijk, mee, speel } = maakProef();
-  mee.eigenBlik();
-  kijk.hoek = 1.2;
-  speel(10);
-  expect(kijk.hoek).toBe(1.2);
-  mee.eigenBlik();
-  speel(1.5, { opzij: 1 });
-  expect(kijk.hoek).toBe(1.2);
-  speel(2, { opzij: 1 });
-  expect(kijk.hoek).toBeGreaterThan(1.4);
+test('tegen een roltrap in kom je langzaam vooruit, en ermee snel', () => {
+  const vloer: Vloer = { id: 'r', soort: 'roltrap', vlak: [], hoogte: () => 0, stroom: [0, 0.5] };
+  const navigatie = { ...VLAK, vloerBij: () => vloer };
+  const tegen = maakProef({ navigatie });
+  tegen.speel(4, { vooruit: 1 });
+  expect(-tegen.speler.stand().z).toBeCloseTo((TEGEN_MS - 0.5) * 4, 0);
+  const mee = maakProef({ navigatie, hoek: Math.PI });
+  mee.speel(4, { vooruit: 1 });
+  expect(mee.speler.stand().z).toBeGreaterThan(15);
 });
 
-test('de hoogte komt ook terug, en op een trap kijk je mee omlaag', () => {
-  const { kijk, mee, speel } = maakProef();
-  mee.eigenBlik();
-  kijk.helling = 1.1;
-  speel(6, { vooruit: 1 });
-  expect(kijk.helling).toBeCloseTo(HELLING, 1);
-  const trap = { ...VLAK, stap: ({ x, y, z }: { x: number; y: number; z: number }, dx: number, dz: number) =>
-    ({ x: x + dx, y: y + dz * 0.55, z: z + dz }) };
-  const omlaag = maakProef({ navigatie: trap });
-  omlaag.speel(4, { vooruit: 1 });
-  expect(omlaag.kijk.helling).toBeGreaterThan(HELLING + 0.15);
-});
-
-test('met de knop staat hij meteen achter je, ook tijdens het lopen', () => {
-  const { speler, mee, speel, scheef } = maakProef({ hoek: 2.5 });
-  mee.achter(speler.stand().hoek);
-  speel(0.6);
+test.each([-3, -1, 1, 3])('op weg naar een plek blijft de camera achter je, en opzij kijken komt vanzelf terug (%s rad)', (hoek) => {
+  const { speler, speel, veeg, scheef } = maakProef();
+  speler.volg([{ x: Math.sin(hoek) * 60, y: 0, z: -Math.cos(hoek) * 60 }]);
+  speel(2);
+  expect(scheef()).toBeLessThan(0.02);
+  veeg(3);
+  speel(0.1);
+  expect(scheef()).toBeGreaterThan(0.5);
+  expect(scheef()).toBeLessThan(1.25);
+  speel(1.2);
   expect(scheef()).toBeLessThan(0.05);
 });
 
-test('wie minder beweging wil, krijgt niets vanzelf; de knop zet de camera in één keer goed', () => {
-  const { speler, kijk, mee, speel, scheef } = maakProef({ beweegt: false, hoek: 2.5 });
-  speel(5, { opzij: 1, vooruit: 1 });
-  speel(3);
-  expect(kijk.hoek).toBe(0);
-  mee.achter(speler.stand().hoek);
-  speel(1 / HZ);
-  expect(scheef()).toBeLessThan(0.001);
+test('vliegend zie je ook je rug', () => {
+  const { speel, scheefst } = maakProef({ zoom: 200 });
+  speel(3, { opzij: 1 });
+  speel(2, { vooruit: -1 });
+  expect(scheefst()).toBeLessThan(1e-6);
 });
 
-test('rennen werkt met sturen en op weg naar een plek, en komt vlot op gang', () => {
-  const zelf = maakProef();
-  zelf.speel(1, { vooruit: 1, rennen: true });
-  expect(-zelf.speler.stand().z).toBeGreaterThan(REN_MS * 0.8);
-  const route = maakProef();
-  route.speler.volg([{ x: 0, y: 0, z: -40 }]);
-  route.speel(5, { rennen: true });
-  expect(-route.speler.stand().z).toBeGreaterThan(18);
-});
-
-test('sta je onderweg stil voor een lift, dan komt de camera ook achter je', () => {
-  const kijk = { hoek: 0, helling: HELLING };
-  const mee = maakMeekijker(kijk, () => true);
-  const wacht = (hoek: number) => mee.ververs(1 / HZ, { x: 0, y: 0, z: 0, hoek, snelheid: 0, stuurhoek: null, opRoute: true });
-  for (let i = 0; i < 4 * HZ; i++) wacht(Math.min(2, i / HZ));
-  expect(kijk.hoek).toBeCloseTo(2, 1);
+test('op een trap kijk je mee omlaag', () => {
+  const trap = { ...VLAK, stap: ({ x, y, z }: { x: number; y: number; z: number }, dx: number, dz: number) =>
+    ({ x: x + dx, y: y + dz * 0.55, z: z + dz }) };
+  const { kijk, speel } = maakProef({ navigatie: trap });
+  speel(4, { vooruit: 1 });
+  expect(kijk.helling).toBeGreaterThan(HELLING + 0.15);
 });

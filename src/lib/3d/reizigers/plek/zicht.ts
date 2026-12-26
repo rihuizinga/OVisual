@@ -5,7 +5,7 @@ import type { Plaats } from '../../wereld/typen';
 export type Zicht = (plek: Plaats) => boolean;
 
 /** Een andere verdieping zie je alleen langs een trap. */
-const [ZELFDE_VLOER_M, VOLGENDE_VLOER_M, LANGS_TRAP_M] = [2.6, 6, 24];
+const [ZELFDE_VLOER_M, VOLGENDE_VLOER_M, LANGS_TRAP_M] = [2.6, 7.5, 24];
 const VLIEGT_M = 3;
 /** Zo dichtbij telt altijd als in beeld, en zo ver weg ben je niet meer dan een stipje. */
 const [DICHTBIJ_M, STIPJE_M] = [16, 130];

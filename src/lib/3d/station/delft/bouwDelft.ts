@@ -21,7 +21,6 @@ import { richtHalIn } from './halinrichting';
 import { bouwPerron, bouwTunnel } from './perrons';
 import {
   GEBOUW,
-  HAL_Y,
   maakLiften,
   maakRoltrappen,
   maakTrappen,
@@ -30,6 +29,7 @@ import {
   PLAFOND_Y,
   VIDE,
   type Sporenplan,
+  TUSSEN_Y,
 } from './plan';
 import { bouwSchil } from './schil';
 import { bouwSpoorwerk } from './spoorwerk';
@@ -72,6 +72,9 @@ function legSporen(plaats: Bouwplaats, plan: Sporenplan) {
   );
   plaats.los(bouwSpoorwerk(plaats, lijnen));
 }
+
+/** In de hal en vlak voor de deuren kijk je door de vide naar beneden, en bij de helling van de stalling ook. */
+const bijOpening = (v: number, u: number) => (v > -31 && v < 27 && u > -50 && u < 22) || (v > -18 && v < 6 && u > 15 && u < 46);
 
 /** Beide perrons met hun inrichting; `dicht` is de vloer onder trappen en liften. */
 function* legPerrons(
@@ -160,6 +163,6 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
     vervangt: [GEBOUW],
     sporen: plan.lijnen,
     /** Wie hierbinnen is ziet de hal en de verdieping eronder tegelijk. */
-    zicht: { v: 0, u: 0, straal: 62, hal: HAL_Y },
+    zicht: { v: 0, u: 0, straal: 62, diep: { grens: TUSSEN_Y + 0.1, bijOpening } },
   };
 }

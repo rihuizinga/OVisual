@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from 'react';
-import { vergeetMislukte } from './laadLater';
+import { LaadFout, vergeetMislukte } from './laadLater';
+import { herlaadBijNieuweVersie } from './nieuweVersie';
 
 interface Props {
   onMislukt: () => void;
@@ -14,8 +15,10 @@ export class Venstervangnet extends Component<Props, { stuk: boolean }> {
     return { stuk: true };
   }
 
-  override componentDidCatch() {
+  override componentDidCatch(fout: unknown) {
     vergeetMislukte();
+    // Staat er een nieuwe versie online, dan bestaat dit venster hier niet meer en helpt alleen herladen.
+    if (fout instanceof LaadFout) void herlaadBijNieuweVersie();
     this.props.onMislukt();
   }
 

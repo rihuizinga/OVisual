@@ -9,7 +9,8 @@ import { OPSTIJG_M } from '@/lib/3d/wereld/zoom';
 import type { Buitenspullen } from '@/lib/3d/omgeving/spullen';
 import type { Grond } from '@/lib/wegen/grond';
 import type { Vertrek, Weer } from '@/services/ov/types';
-import { maakStraatmelding } from './straatmelding';
+import { stadsdoelenInLijst } from './stadsdoelen';
+import { KAART_OP, maakStraatmelding, STRATEN_LADEN } from './straatmelding';
 import { kijkNaarIngang, maakActies, type Acties } from './acties';
 import { maakBestemmingen } from './bestemmingen';
 import { bordregels } from './bordregels';
@@ -111,9 +112,11 @@ function maakStap(bouw: Wereldbouw, invoer: Invoer, { acties, gebruik, draai }: 
   const { wandeling } = acties;
   const meld = maakMelder(bouw, acties, bijMelding);
   const roer = maakRoer();
-  const wachtOpStraat = ({ x, y, z }: Plaats) =>
-    station.wereld.vervangt.length > 0 && !station.straat.ligt() && y > -0.5 && !station.binnen({ x, y, z });
-  const meldStraat = maakStraatmelding(wachtOpStraat, bijBericht);
+  const meldStraat = maakStraatmelding((plek) => {
+    if (station.wereld.vervangt.length === 0 || plek.y <= -0.5 || station.binnen(plek)) return null;
+    if (!station.straat.ligt()) return STRATEN_LADEN;
+    return station.straat.bijRand(plek) ? KAART_OP : null;
+  }, bijBericht);
   return (sec: number) => {
     station.straat.ververs(speler);
     if (invoer.draaien) draai(invoer.draaien * sec, 0);
@@ -199,7 +202,10 @@ function maakNieuws({ station, ik, klank, hemel, halte, piano, reizigers }: Were
 /** Waar je nu heen kunt lopen. */
 function maakLijst({ station, halte, speler, zitten }: Wereldbouw) {
   const vast = maakBestemmingen(station.wereld);
-  return () => [...halte.bestemmingen(speler.stand(), zitten.zitHier), ...vast];
+  return () => [
+    ...halte.bestemmingen(speler.stand(), zitten.zitHier), ...vast,
+    ...stadsdoelenInLijst(station.midden, station.code, station.straat.kent),
+  ];
 }
 
 /** Door de treindeur. Bij de deur is het krap; daarom loop je binnen meteen door naar de stoelen. */

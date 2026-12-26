@@ -20,6 +20,7 @@ const REIK_SEC = 4;
 /** In de rij: afstand tot wie voor je staat. Bij een poortje voor twee kanten blijft er plek over voor wie eruit komt. */
 const RIJ_M = 0.75;
 const RUIMTE_M = 0.9;
+const LANGSTE_RIJ = 16;
 /** Komt de rij tot in een lift, dan staat de rest naast het midden: opzij, en hoeveel plekken naar achteren. */
 const NAAST_RIJ = [[0.85, 0], [-0.85, 0], [0.85, 1], [-0.85, 1]] as const;
 /** Wie voor je staat telt als zoveel meter omlopen, en iemand van de andere kant als meer. */
@@ -29,6 +30,8 @@ const OPNIEUW_SEC = 20;
 /** Staat iemand niet meer in de wereld, dan schuift de rij na zo lang door. */
 const WEG_SEC = 1;
 const PARDON_SEC = 2;
+/** Schiet je zo lang niet op en ben je nog zo ver van je plek in de rij, dan staat er iets tussen. */
+const [KLEM_SEC, KLEM_M] = [5, 1.5];
 
 /** Iemand in de rij voor een poortje; de voorste is aan de beurt. */
 interface Beurt {
@@ -51,6 +54,8 @@ export interface Poortgang {
   fase: 'rij' | 'open' | 'door';
   route: readonly Plaats[];
   gewacht: number;
+  /** Zoveel plekken lang kan de rij recht naar achteren staan, tot aan een muur of een lift. */
+  lengte: number;
 }
 
 export interface Poorten {
@@ -81,10 +86,24 @@ function naPoort(maat: Poortmaat, kant: 1 | -1, route: readonly Plaats[]): Plaat
   return [{ x: van.x + (naar.x - van.x) * t, y: van.y + (naar.y - van.y) * t, z: van.z + (naar.z - van.z) * t }, ...route.slice(na)];
 }
 
+/** Gaat de route zelf door dit poortje, of loop je er alleen vlak langs? Van de route geduwd snijdt je lijn soms een hoek ervan af. */
+function gaatErdoor(maat: Poortmaat, { route, volgende }: Loper): boolean {
+  if (erin(maat, route.at(-1)!)) return true;
+  return route.slice(volgende).some((naar, i) => {
+    const van = route[volgende + i - 1] ?? naar;
+    const [a, b] = [voorbij(maat, van), voorbij(maat, naar)];
+    if (a * b > 0 || a === b) return false;
+    const [links, rechts] = [opzij(maat, van), opzij(maat, naar)];
+    return Math.abs(links + ((rechts - links) * a) / (a - b)) < maat.breed;
+  });
+}
+
 /** Het eerste poortje op de route, en hoe de route daarna verdergaat. */
-function volgendePoort(poorten: readonly Poort[], { plek, route, volgende }: Loper): { poort: Poort; kant: 1 | -1; rest: Plaats[] } | null {
+function volgendePoort(poorten: readonly Poort[], loper: Loper): { poort: Poort; kant: 1 | -1; rest: Plaats[] } | null {
+  const { plek, route, volgende } = loper;
   const dichtbij = poorten.filter(({ maat, vloer }) =>
-    ver(plek, { ...maat, y: 0 }) < KIJK_M + maat.diep && Math.abs(vloer.hoogte(maat.x, maat.z) - plek.y) < 1.5 && !erin(maat, plek));
+    ver(plek, { ...maat, y: 0 }) < KIJK_M + maat.diep && Math.abs(vloer.hoogte(maat.x, maat.z) - plek.y) < 1.5 && !erin(maat, plek)
+    && gaatErdoor(maat, loper));
   let [van, over] = [plek, KIJK_M];
   for (let i = volgende; dichtbij.length > 0 && i < route.length && over > 0; i++) {
     const naar = route[i]!;
@@ -122,7 +141,7 @@ function kiesPoort(poorten: readonly Poort[], eigen: Poort, kant: 1 | -1, plek: 
 }
 
 /** Sluit aan bij een poortje en legt de route daardoorheen. */
-function sluitAan(poorten: readonly Poort[], loper: Loper): Poortgang | null {
+function sluitAan(navigatie: Navigatie, poorten: readonly Poort[], loper: Loper): Poortgang | null {
   const gevonden = volgendePoort(poorten, loper);
   if (!gevonden || (gevonden.kant < 0 && !gevonden.poort.vloer.poort?.beide)) return null;
   const { poort: eigen, kant: vooruit, rest } = gevonden;
@@ -132,7 +151,7 @@ function sluitAan(poorten: readonly Poort[], loper: Loper): Poortgang | null {
   Object.assign(loper, { volgende: 1, stil: 0, terug: false });
   const beurt: Beurt = { loper, kant, weg: 0 };
   poort.rij.push(beurt);
-  return { poort, beurt, fase: 'rij', route: loper.route, gewacht: 0 };
+  return { poort, beurt, fase: 'rij', route: loper.route, gewacht: 0, lengte: rijlengte(navigatie, poort, kant, loper.plek.y) };
 }
 
 function verlaat({ poort, beurt }: Poortgang) {
@@ -148,19 +167,34 @@ function plekInRij({ poort: { rij }, beurt }: Poortgang, sec: number): number {
   return rij.indexOf(beurt);
 }
 
-function wachtplek(navigatie: Navigatie, { poort: { maat, vloer, rij }, beurt: { kant } }: Poortgang, welke: number, y: number): Plaats {
+const vrij = (navigatie: Navigatie, plek: Plaats) => {
+  const vloer = navigatie.vloerBij(plek);
+  return vloer !== null && !isSchacht(vloer);
+};
+
+const inRij = (maat: Poortmaat, kant: 1 | -1, y: number, ruimte = 0): Plaats => plekBij(maat, -kant * (maat.diep + VOOR_M + ruimte), y);
+
+/** Hoeveel mensen er achter elkaar kunnen staan. Verder naar achteren sta je achter een muur, en daar kom je niet recht meer vandaan. */
+function rijlengte(navigatie: Navigatie, { maat, vloer: { poort } }: Poort, kant: 1 | -1, y: number): number {
+  const ruimte = poort?.beide ? RUIMTE_M : 0;
+  let hier = inRij(maat, kant, y);
+  for (let nummer = 0; nummer < LANGSTE_RIJ; nummer++) {
+    const plek = inRij(maat, kant, y, ruimte + nummer * RIJ_M);
+    hier = navigatie.stap(hier, plek.x - hier.x, plek.z - hier.z);
+    if (ver(hier, plek) > BIJ_M || !vrij(navigatie, hier)) return nummer;
+  }
+  return LANGSTE_RIJ;
+}
+
+function wachtplek(navigatie: Navigatie, { poort: { maat, vloer, rij }, beurt: { kant }, lengte }: Poortgang, welke: number, y: number) {
   const voor = rij.slice(0, welke).filter((wie) => wie.kant === kant).length;
   const ruimte = welke > 0 && vloer.poort?.beide ? RUIMTE_M : 0;
-  const inRij = (nummer: number) => plekBij(maat, -kant * (maat.diep + VOOR_M + ruimte + nummer * RIJ_M), y);
-  const vrij = (plek: Plaats) => !isSchacht(navigatie.vloerBij(plek));
-  let past = 0;
-  while (past <= voor && vrij(inRij(past))) past++;
-  if (past > voor) return inRij(voor);
+  if (voor < Math.max(1, lengte)) return inRij(maat, kant, y, ruimte + voor * RIJ_M);
   const ernaast = NAAST_RIJ.map(([opzij, terug]) => {
     const { x, z } = plekBij(maat, -kant * (maat.diep + VOOR_M + terug * RIJ_M), y);
     return { x: x - maat.rz * opzij, y, z: z + maat.rx * opzij };
-  }).filter((plek) => navigatie.vloerBij(plek) && vrij(plek));
-  return ernaast[(voor - past) % ernaast.length] ?? inRij(0);
+  }).filter((plek) => vrij(navigatie, plek));
+  return ernaast[(voor - lengte) % ernaast.length] ?? inRij(maat, kant, y, ruimte);
 }
 
 function staStil(loper: Loper, doel: Plaats, sec: number) {
@@ -172,11 +206,17 @@ function staStil(loper: Loper, doel: Plaats, sec: number) {
 export function maakPoorten(vloeren: readonly Vloer[], gaDoor: Bijpoort, isDoor?: Bijpoort): Poorten {
   const poorten: Poort[] = vloeren.filter(({ poort }) => poort).map((vloer) => ({ vloer, maat: poortmaat(vloer), rij: [] }));
 
-  function wacht(navigatie: Navigatie, loper: Loper, gang: Poortgang, sec: number, drukte?: Drukte): Voortgang {
+  function wacht(navigatie: Navigatie, loper: Loper, gang: Poortgang, sec: number, drukte?: Drukte): Voortgang | null {
     const { poort, beurt } = gang;
     const welke = plekInRij(gang, sec);
     const doel = wachtplek(navigatie, gang, welke, loper.plek.y);
     const erdoor = plekBij(poort.maat, beurt.kant * poort.maat.diep, loper.plek.y);
+    if (loper.stil > KLEM_SEC && ver(loper.plek, doel) > KLEM_M) {
+      // Hier kom je niet recht meer naartoe: uit de rij, en eromheen lopen.
+      verlaat(gang);
+      loper.poort = null;
+      return null;
+    }
     const ruimte = loper.stil > PARDON_SEC ? undefined : drukte;
     if (ver(loper.plek, doel) > BIJ_M) loopNaar(navigatie, loper, doel, sec, { drukte: ruimte, stop: true });
     else staStil(loper, erdoor, sec);
@@ -216,7 +256,7 @@ export function maakPoorten(vloeren: readonly Vloer[], gaDoor: Bijpoort, isDoor?
         verlaat(loper.poort);
         loper.poort = null;
       }
-      loper.poort ??= sluitAan(poorten, loper);
+      loper.poort ??= sluitAan(navigatie, poorten, loper);
       const gang = loper.poort;
       if (!gang) return null;
       return gang.fase === 'door' ? door(navigatie, loper, gang, sec) : wacht(navigatie, loper, gang, sec, drukte);

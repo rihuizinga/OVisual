@@ -28,6 +28,8 @@ export interface Liftrit {
   gewacht: number;
   dicht: number;
   geroepen: number;
+  /** Seconden dat je bij een open deur wacht op iemand die uit de cabine komt. */
+  voorgelaten: number;
 }
 
 /** Zo ver voor de deuropening sta je niemand in de weg. */
@@ -91,7 +93,7 @@ export function planRit(navigatie: Navigatie, loper: Loper, liften: readonly Lif
   if (!erin || !eruit || ver(loper.plek, erin) > NADER_M || Math.abs(loper.plek.y - erin.y) > 1) return null;
   const [van, naar] = [liftBij(navigatie, liften, erin), liftBij(navigatie, liften, eruit)];
   if (!van || van.lift !== naar?.lift) return null;
-  const rit = { lift: van.lift, van: van.niveau, naar: naar.niveau, gewacht: 0, dicht: 0, geroepen: Infinity };
+  const rit = { lift: van.lift, van: van.niveau, naar: naar.niveau, gewacht: 0, dicht: 0, geroepen: Infinity, voorgelaten: 0 };
   const halte = liftBij(navigatie, liften, loper.plek)?.lift === van.lift ? null : voorDeur(navigatie, loper, uit - 1);
   // Wie al in de cabine staat, hoeft niet te wachten.
   if (!halte) return { ...rit, fase: 'instappen', route: loper.route, halte: uit - 1, uit, plek: loper.plek };

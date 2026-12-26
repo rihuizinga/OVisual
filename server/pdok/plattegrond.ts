@@ -1,3 +1,4 @@
+import { haalPdok } from './haalPdok.ts';
 import type { Coordinaat, Plattegrond } from '../../src/services/ov/types.ts';
 import { metCache } from '../cache.ts';
 import { haalStations } from '../ns/stations.ts';
@@ -35,9 +36,7 @@ async function haalObjecten(collectie: string, { lat, lng }: Coordinaat): Promis
     datetime: `${new Date().toISOString().slice(0, 19)}Z`,
     bbox: [lng - STRAAL.lng, lat - STRAAL.lat, lng + STRAAL.lng, lat + STRAAL.lat].join(','),
   });
-  const antwoord = await fetch(`${BGT}/${collectie}/items?${vraag}`, { signal: AbortSignal.timeout(25_000) });
-  if (!antwoord.ok) throw new Error(`PDOK antwoordde met status ${antwoord.status}`);
-  const { features } = (await antwoord.json()) as { features: BgtObject[] };
+  const { features } = await haalPdok<{ features: BgtObject[] }>(`${BGT}/${collectie}/items?${vraag}`);
   return features.filter(({ properties: p }) => !p.eind_registratie && !p.termination_date);
 }
 

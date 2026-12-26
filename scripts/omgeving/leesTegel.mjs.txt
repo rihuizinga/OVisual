@@ -1,0 +1,28 @@
+import fs from 'node:fs';
+import {MeshoptDecoder as M} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+await M.ready;
+const b=fs.readFileSync(process.argv[2]); const n=b.readUInt32LE(12); const j=JSON.parse(b.subarray(20,20+n)); const bin=b.subarray(28+n);
+const bv=i=>{const v=j.bufferViews[i],e=v.extensions?.EXT_meshopt_compression; if(!e) return bin.subarray(v.byteOffset??0,(v.byteOffset??0)+v.byteLength);
+ const o=new Uint8Array(e.count*e.byteStride); M.decodeGltfBuffer(o,e.count,e.byteStride,bin.subarray(e.byteOffset??0,(e.byteOffset??0)+e.byteLength),e.mode,e.filter); return o};
+const t=j.extensions.EXT_structural_metadata; const P=t.propertyTables[0].properties; const cnt=t.propertyTables[0].count; const C=t.schema.classes.building.properties;
+const col={}; for(const k in P){const u=bv(P[k].values); const c=C[k]; if(c.type==='STRING'){const o=new Uint32Array(bv(P[k].stringOffsets).slice().buffer); col[k]=[...Array(cnt)].map((_,i)=>Buffer.from(u.subarray(o[i],o[i+1])).toString())} else {const T={INT8:Int8Array,INT32:Int32Array,FLOAT32:Float32Array}[c.componentType]; col[k]=new T(u.slice().buffer)}}
+for(const p of j.meshes[0].primitives){const a=i=>j.accessors[i]; console.log('verts',a(p.attributes.POSITION).count,'idx',a(p.indices).count, a(p.attributes.POSITION).componentType,a(p.attributes.NORMAL).componentType)}
+console.log(JSON.stringify(j.nodes).slice(0,500)); console.log(cnt);
+for(const k in col){console.log(k,[0,1,2,700,1500].map(i=>col[k][i]).join(' | '))}
+const h={};for(const x of col.rf_roof_type)h[x]=(h[x]??0)+1;console.log(h); const d={};for(const x of col.oorspronkelijkBouwjaar){const q=Math.floor(x/20)*20;d[q]=(d[q]??0)+1}console.log(d)
+// panden met plek
+const [la0,lo0,straal]=[+process.argv[3],+process.argv[4],+process.argv[5]];
+const T=(await (await fetch('https://api.pdok.nl/kadaster/3d-basisvoorziening/ogc/v1/collections/gebouwen/3dtiles')).json()).root.transform; const N=j.nodes[0].matrix;
+const mul=(m,[x,y,z])=>[0,1,2].map(r=>m[r]*x+m[4+r]*y+m[8+r]*z+m[12+r]);
+const a0=la0*Math.PI/180,o0=lo0*Math.PI/180,A=6378137,E2=.00669437999014; const ec=(la,lo,h)=>{const n=A/Math.sqrt(1-E2*Math.sin(la)**2);return[(n+h)*Math.cos(la)*Math.cos(lo),(n+h)*Math.cos(la)*Math.sin(lo),(n*(1-E2)+h)*Math.sin(la)]}; const O=ec(a0,o0,43);
+const G={};
+for(const p of j.meshes[0].primitives){const A=j.accessors, P=bv(A[p.attributes.POSITION].bufferView),F=bv(A[p.attributes._FEATURE_ID_0].bufferView); const pd=new DataView(P.buffer,P.byteOffset),fd=new DataView(F.buffer,F.byteOffset);
+ for(let i=0;i<A[p.attributes.POSITION].count;i++){const l=[0,2,4].map(o=>pd.getInt16(i*8+o,true)/32767); let q=mul(N,l); q=[q[0],-q[2],q[1]]; q=mul(T,q); const d=q.map((v,k)=>v-O[k]);
+  const x=-Math.sin(o0)*d[0]+Math.cos(o0)*d[1], n=-Math.sin(a0)*Math.cos(o0)*d[0]-Math.sin(a0)*Math.sin(o0)*d[1]+Math.cos(a0)*d[2];
+  const id=fd.getUint16(i*4,true); const g=G[id]??=[1e9,-1e9,1e9,-1e9]; g[0]=Math.min(g[0],x);g[1]=Math.max(g[1],x);g[2]=Math.min(g[2],-n);g[3]=Math.max(g[3],-n)}}
+const min=+process.argv[6]||0;
+for(const [id,g] of Object.entries(G)){const x=(g[0]+g[1])/2,z=(g[2]+g[3])/2; const opp=(g[1]-g[0])*(g[3]-g[2]); if(Math.hypot(x,z)<straal&&opp>min) console.log(col.identificatie[id].slice(14),'jaar',col.oorspronkelijkBouwjaar[id],'xz',x.toFixed(0),z.toFixed(0),'maat',(g[1]-g[0]).toFixed(0)+'x'+(g[3]-g[2]).toFixed(0),'h',(col.rf_roof_elevation_max[id]-col.rf_h_ground[id]).toFixed(1))}
+if(process.argv[7]){const wie=process.argv[7]; const hoog={}; for(const p of j.meshes[0].primitives){const A=j.accessors,P=bv(A[p.attributes.POSITION].bufferView),F=bv(A[p.attributes._FEATURE_ID_0].bufferView);const pd=new DataView(P.buffer,P.byteOffset),fd=new DataView(F.buffer,F.byteOffset);
+ for(let i=0;i<A[p.attributes.POSITION].count;i++){const id=fd.getUint16(i*4,true); if(!col.identificatie[id].endsWith(wie))continue; const l=[0,2,4].map(o=>pd.getInt16(i*8+o,true)/32767); let q=mul(N,l); q=[q[0],-q[2],q[1]]; q=mul(T,q); const d=q.map((v,k)=>v-O[k]);
+ const x=-Math.sin(o0)*d[0]+Math.cos(o0)*d[1],n=-Math.sin(a0)*Math.cos(o0)*d[0]-Math.sin(a0)*Math.sin(o0)*d[1]+Math.cos(a0)*d[2],u=Math.cos(a0)*Math.cos(o0)*d[0]+Math.cos(a0)*Math.sin(o0)*d[1]+Math.sin(a0)*d[2]; hoog[[x.toFixed(0),(-n).toFixed(0),u.toFixed(0)]]=u}}
+ console.log(Object.entries(hoog).sort((a,b)=>b[1]-a[1]).slice(0,40).map(e=>e[0]).join('  '))}

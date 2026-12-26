@@ -40,12 +40,28 @@ export function loopRoute(loper: Loper, sec: number, { navigatie, drukte, liften
 }
 
 /** Ieder checkt zelf in: zou iemand zo door een poortje gaan dat voor een ander openstaat? */
-export function glipt({ poort }: Loper, van: Plaats, naar: Plaats, navigatie: RustigeNavigatie): boolean {
+function glipt({ poort }: Loper, van: Plaats, naar: Plaats, navigatie: RustigeNavigatie): boolean {
   return poort?.fase !== 'door' && Boolean(navigatie.vloerBij(naar)?.poort) && !navigatie.vloerBij(van)?.poort;
 }
 
-/** Een lift of een open poortje dat voor een ander is, stapt niemand per ongeluk in: dan gaat de deur achter hem dicht. */
+/** Komt iemand zo per ongeluk ergens waar een deur achter hem dichtgaat: in een lift, of een poortje dat voor een ander openstaat? */
+export function dwaaltAf(loper: Loper, van: Plaats, naar: Plaats, navigatie: RustigeNavigatie): boolean {
+  const inLift = !loper.lift && navigatie.vloerBij(naar)?.soort === 'lift' && navigatie.vloerBij(van)?.soort !== 'lift';
+  // Gaat een poortje in ditzelfde beeld achter een ander dicht, dan is de vloer daar ineens weg.
+  const vloerWeg = !loper.lift && !navigatie.vloerBij(naar) && navigatie.vloerBij(van) !== null;
+  return inLift || vloerWeg || glipt(loper, van, naar, navigatie);
+}
+
+/** Gaat er niet in, maar loopt erlangs: wie blijft staan, staat voor de opening in de weg. */
 export function blijfErbuiten(loper: Loper, van: Plaats, navigatie: RustigeNavigatie) {
-  const inLift = !loper.lift && navigatie.vloerBij(loper.plek)?.soort === 'lift' && navigatie.vloerBij(van)?.soort !== 'lift';
-  if (inLift || glipt(loper, van, loper.plek, navigatie)) loper.plek = van;
+  const { plek } = loper;
+  if (!dwaaltAf(loper, van, plek, navigatie)) return;
+  loper.plek = van;
+  const [recht, lang] = [Math.atan2(plek.z - van.z, plek.x - van.x), Math.hypot(plek.x - van.x, plek.z - van.z)];
+  for (const kant of KANTEN.flatMap((hoek) => [hoek, -hoek])) {
+    const kans = navigatie.stap(van, Math.cos(recht + kant) * lang, Math.sin(recht + kant) * lang);
+    if (Math.hypot(kans.x - van.x, kans.z - van.z) < lang * 0.7 || dwaaltAf(loper, van, kans, navigatie)) continue;
+    loper.plek = kans;
+    return;
+  }
 }

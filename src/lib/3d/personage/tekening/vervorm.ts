@@ -169,6 +169,10 @@ void vervormMens() {
   if (vStof == ${STOF.hoed} && p.y < 1.5 && (onder & 1) == 1) p -= normal * 0.05 * smoothstep(1.52, 1.45, p.y);
   if (bot.x == ${BOT.hoofd}.0 && gewicht.x > 0.5) p = gezichtsvorm(p, nr, mimiek);
   if (vStof == ${STOF.hand} && position.y < ${KNOKKELS[1].toFixed(4)}) p = losseVinger(p, nr);
+  // Wie zit, heeft de tas naast zich in plaats van in de rugleuning.
+  if (bot.x == ${BOT.bekken}.0 && position.x > 0.2 && (vStof == ${STOF.tas} || vStof == ${STOF.metaal} || vStof == ${STOF.donker})) {
+    p.z -= 0.13 * smoothstep(0.6, 1.0, texelFetch(uBotten, ivec2(${BOTBLAD.blaas}, nr), 0).w);
+  }
   float golf = uTijd * 14.0 + float(nr) * 2.1;
   vec3 bolling = normal * sin(golf + p.y * 17.0 + p.x * 9.0) * 0.022;
   float wappert = slip ? smoothstep(1.42, 1.15, position.y) : max(0.0, soort.w);

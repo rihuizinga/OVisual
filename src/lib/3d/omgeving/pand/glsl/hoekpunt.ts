@@ -1,7 +1,9 @@
+import { PER_M, PER_RAND } from '../pakIn';
+
 /**
  * Wat de grafische kaart per hoekpunt weet, zoals `verwerkTegel.ts` het maakt.
  * - vlak: muur (meters langs de gevel, meters boven de grond, gevelbreedte, goothoogte) of
- *   dak (langs de pannenrij, omhoog langs de helling, helling, grondvlak)
+ *   dak (langs de pannenrij, omhoog langs de helling)
  * - rand: per zijde 64 × soort + afstand in meters
  * - verf: kleur en materiaalnummer
  * - detail: raam + 16 × kozijn, plint (+ 8 waar geen raam past), zaad, onderkant van de muur in kwart meters
@@ -24,8 +26,8 @@ export const HOEKPUNT_KOP = `
 export const HOEKPUNT = `
   vWereld = (modelMatrix * vec4(transformed, 1.0)).xyz;
   vNormaal = normalize(mat3(modelMatrix) * objectNormal);
-  vVlak = vlak;
-  vRand = zijden;
+  vVlak = vlak / ${PER_M}.0;
+  vRand = zijden / ${PER_RAND}.0;
   vVerf = verf;
   vDetail = detail * 255.0;
   vGebouw = _feature_id_0;`;

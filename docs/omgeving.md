@@ -63,18 +63,38 @@ straat.opruimen();
 - Ook de voet van gebouwen en muren doet mee, anders vallen er gaten waar het 3D-gebouw smaller is dan op de kaart.
 - Plekken van putten, kolken en bomen zijn echt; de maat van een boomspiegel is een gewone maat. Wegmarkering staat niet in de kaart.
 
+## Ramen die passen
+
+De ramen liggen als raster op de gevel. `pand/muur/dichteVakken.ts` rekent per raam uit of het met wat muur eromheen helemaal past.
+Past het niet, bijvoorbeeld onder een schuine dakrand, dan komt er geen raam. Dat gebeurt tot 300 meter van het station.
+`voegMuren.ts` maakt eerst één muur van de stukjes waarin de bron een gevel knipt. Dit kost ongeveer 5% extra driehoeken in Delft.
+De maten van de ramen staan op één plek, in `raammaat.ts`, voor het rekenwerk en het beeld samen.
+
 ## Vakken
 
-`vakken.ts` knipt elke gebouwtegel in vakken van ongeveer 3000 driehoeken, zodat alleen wordt getekend wat in beeld valt.
+`vakken.ts` knipt elke gebouwtegel in vakken van ongeveer 5000 driehoeken, zodat alleen wordt getekend wat in beeld valt.
 `schaduwbereik.ts` kiest per beeld wat er nodig is:
 - Een vak doet alleen mee aan de schaduw als die kan vallen op de straat die je ziet, gezien de zonhoogte.
 - Los dakwerk (schoorstenen, installaties) geeft vanaf de straat geen schaduw en is na 220 meter weg. Vanuit de lucht blijft het staan.
 
-Gemeten in Delft op 390 bij 844, met station, straat en schaduw, zonder mensen (driehoeken in duizenden / tekenopdrachten):
+Gemeten in Delft op 390 bij 844, met station, straat en schaduw, zonder mensen en straatmeubilair (duizenden driehoeken / tekenopdrachten):
 
-| Plek | Hele tegels | Vakken van 8000 | Vakken van 3000 | Waarvan zonder gebouwen |
-| --- | --- | --- | --- | --- |
-| Stationsplein | 1095 / 153 | 716 / 188 | 633 / 245 | 329 / 101 |
-| Gracht | 893 / 111 | 528 / 155 | 466 / 215 | 101 / 62 |
+| Plek | Hele tegels | 8000 per vak | 5000 (gekozen) | 3000 | Waarvan zonder gebouwen |
+| --- | --- | --- | --- | --- | --- |
+| Stationsplein | 1095 / 153 | 716 / 188 | 686 / 210 | 633 / 245 | 329 / 101 |
+| Gracht | 893 / 111 | 528 / 155 | 505 / 168 | 466 / 215 | 101 / 62 |
 
+Kleinere vakken geven minder driehoeken maar meer tekenopdrachten; 5000 laat ruimte over voor mensen en treinen.
 Grovere tegels ophalen helpt ook, maar dan verdwijnen er hele gebouwen in de verte.
+
+## Straatspullen
+
+Bomen, lantaarns, bankjes, fietsenrekken, bakken en paaltjes staan op hun echte plek uit de BGT (`/api/buitenspullen`).
+Hoe ze eruitzien en hoe ze gedraaid staan weet de kaart niet:
+- `plaats.ts` draait een bank of lantaarn naar het water of de rijbaan, en anders van de gevel af.
+- Hoogte van een boom is een schatting: kleiner in de bestrating, groter in het gras. Het blad volgt de maand (`seizoen.ts`).
+- Het meubilair gebruikt de modellen van het station en is samen één tekenopdracht. Bomen zijn er drie: vol, eenvoudig en plat.
+
+Gebruik: `straat.spullen.zet(plekken)` geeft de obstakels voor de navigatie terug. Roep daarna elk beeld `straat.spullen.ververs(camera)` aan.
+Mag later komen dan de straat. Zonder bron is het antwoord leeg en blijft de straat zoals hij is.
+Wat met water of muur aan twee kanten de weg zou afsluiten, wordt wel getekend maar houdt je niet tegen.

@@ -28,7 +28,13 @@ const tegenStroom = (van: Looppunt, { deel, x, z }: Looppunt) => {
   return stroom !== undefined && deel === van.deel && (x - van.x) * stroom[0] + (z - van.z) * stroom[1] < -1e-6;
 };
 
-export const isOpen = ({ deur }: Looppunt) => deur === null || isDoorgang(deur);
+export const isOpen = ({ deur }: Pick<Looppunt, 'deur'>) => deur === null || isDoorgang(deur);
+
+/**
+ * Van vak naar vak is een weg tot 8 procent langer dan hemelsbreed. Tellen we dat mee, dan zoeken we vooral vooruit
+ * in plaats van de hele hal af.
+ */
+const SCHATTING = 1.1;
 
 /** Na zoveel punten mag een rustige zoektocht even pauzeren. */
 const HAP = 24;
@@ -42,7 +48,7 @@ export function maakZoektocht(punten: Looppunten) {
     const dit = ++beurt;
     const rij = maakRij<Looppunt>();
     const zet = (punt: Looppunt, kosten: number, via: Looppunt | null) => {
-      const tot = schat(punt);
+      const tot = schat(punt) * SCHATTING;
       if (tot === Infinity) return;
       Object.assign(punt[wijze], { beurt: dit, kosten, via, klaar: false });
       rij.voegToe(punt, kosten + tot);
@@ -52,16 +58,18 @@ export function maakZoektocht(punten: Looppunten) {
       const punt = rij.neem();
       const hier = punt[wijze];
       if (hier.klaar) continue;
-      // Buren uitzoeken is het echte werk; bekende buren gaan in een zucht.
-      if (!punt.buren || gedaan % HAP === 0) yield;
+      if (gedaan % HAP === 0) yield;
       hier.klaar = true;
       if (punt === eind) return true;
-      for (const { naar, meters, extra } of punten.buren(punt)) {
+      for (const buur of punten.buren(punt)) {
+        const { naar, meters, extra } = buur;
         const daar = naar[wijze];
         const kosten = hier.kosten + meters * factor(naar) + extra;
         if (daar.beurt === dit && (daar.klaar || daar.kosten <= kosten)) continue;
         if (!isOpen(naar) || tegenStroom(punt, naar) || (naar.krap && !krapMag(naar.x, naar.z))) continue;
-        zet(naar, kosten, punt);
+        // Meten is het echte werk; wat al bekend is gaat in een zucht.
+        if (buur.kan === null) yield;
+        if (punten.kan(punt, buur) && isOpen(buur)) zet(naar, kosten, punt);
       }
     }
     return false;

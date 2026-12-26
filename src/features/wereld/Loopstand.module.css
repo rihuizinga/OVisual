@@ -32,6 +32,11 @@
   left: 0.75rem;
 }
 
+.tas {
+  right: 0.75rem;
+  bottom: calc(8.5rem + env(safe-area-inset-bottom));
+}
+
 /* Met loopknoppen staan ze in de lege hoeken naast de knop voor vooruit. */
 .hoog .rond {
   bottom: calc(8.125rem + env(safe-area-inset-bottom));
@@ -40,4 +45,8 @@
 .hoog .achter {
   right: 7rem;
   left: auto;
+}
+
+.hoog .tas {
+  bottom: calc(11.5rem + env(safe-area-inset-bottom));
 }

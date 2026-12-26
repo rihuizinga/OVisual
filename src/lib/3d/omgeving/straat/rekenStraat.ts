@@ -11,7 +11,6 @@ import { driehoeken, inCirkel, legrichting, maakVormen, type Legdeel } from './v
 
 export interface Straatvraag {
   delen: readonly Gronddeel[];
-  inleg?: readonly Inleg[];
   /** Waar geen straat hoort: trapgaten en de eigen vloer van het station. Elke vorm mag. */
   openingen: readonly (readonly Punt[])[];
   /** Halve breedte van de luchtfoto in meters. */
@@ -32,8 +31,8 @@ export interface Straatuitkomst {
   inleg: [Inleg['soort'], Randvorm][];
 }
 
-/** Rekent alles één keer voor. Daarna geeft de functie snel de straat rond een plek. */
-export function bereidStraatVoor({ delen, inleg = [], openingen, straal }: Straatvraag, foto: Fotobeeld | null) {
+/** Rekent alles één keer voor. Daarna geeft de functie snel de straat rond een plek, met wat daar in de bestrating ligt. */
+export function bereidStraatVoor({ delen, openingen, straal }: Straatvraag, foto: Fotobeeld | null) {
   const heel = delen.filter(({ ringen }) => ringen[0]);
   const bol = openingen.flatMap((ring) => driehoeken([[...ring]]));
   const vol = heel.map(({ ringen }) => snijBij(driehoeken(ringen), straal));
@@ -43,12 +42,11 @@ export function bereidStraatVoor({ delen, inleg = [], openingen, straal }: Straa
   )).filter(({ vlakken }) => vlakken.length);
   const inOpening = (punt: Punt) => bol.some((vlak) => ligtIn(punt, vlak));
   const randen = zoekRanden(heel, straal).filter(({ a, b }) => !inOpening([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]));
-  const putten = inleg.filter(({ plek }) => !inOpening(plek));
 
-  return (midden: Punt): Straatuitkomst => {
+  return (midden: Punt, inleg: readonly Inleg[] = []): Straatuitkomst => {
     const bij = (soort: Rand['laag'], ver: number) =>
       maakRandvorm(randen.filter(({ a, b, laag }) => laag === soort && inCirkel([a, b], midden, ver)));
-    const dichtbij = putten.filter(({ plek: [x, z] }) => Math.hypot(x - midden[0], z - midden[1]) < FIJN_M);
+    const dichtbij = inleg.filter(({ plek }) => Math.hypot(plek[0] - midden[0], plek[1] - midden[1]) < FIJN_M && !inOpening(plek));
     return {
       midden,
       vloeren: [...maakVormen(legdelen, midden, ZICHT_M)],

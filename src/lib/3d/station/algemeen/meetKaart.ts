@@ -2,9 +2,11 @@ import type { Plattegrond } from '@/services/ov/types';
 import { zelfdeSpoor } from '@/lib/spoor';
 import { hoogteVanPerron, vloerenVanPlattegrond, type Stationsvloeren } from '../../navigatie';
 import { dichtstOpLijn, type Punt } from '../../spoor/spoorpad';
-import { ligtIn, maakProjectie, PERRON_Y, type Projectie } from '../../spoor/wereld';
+import { maakProjectie, PERRON_Y, type Projectie } from '../../spoor/wereld';
+import { ligtBinnen } from '../basis/vlakzoeker';
 import type { Vloer } from '../../wereld/typen';
 import { maakStelsel, type Stelsel } from '../basis/stelsel';
+import { legBordessen, vulPerronsAan } from './aanvullen';
 import { lengteas } from '../vorm';
 
 const BIJ_SPOOR_M = 6;
@@ -37,7 +39,7 @@ export function oppervlakte(vlak: readonly Punt[]): number {
 function sporenBij(vlak: readonly Punt[], stopplekken: { nummer: string; plek: Punt }[]): string[] {
   const rand = [...vlak, vlak[0]!];
   return stopplekken
-    .filter(({ plek }) => ligtIn(plek, vlak) || dichtstOpLijn(rand, plek).afstand < BIJ_SPOOR_M)
+    .filter(({ plek }) => ligtBinnen(plek, vlak) || dichtstOpLijn(rand, plek).afstand < BIJ_SPOOR_M)
     .map(({ nummer }) => nummer)
     .filter((nummer, i, alle) => alle.findIndex((ander) => zelfdeSpoor(ander, nummer)) === i);
 }
@@ -56,11 +58,14 @@ export function meetKaart(plattegrond: Plattegrond): Stationskaart | null {
   // Zonder perron of zonder weg ernaartoe is er geen samenhangend station te maken.
   if (!grootste || grootste.klein || alles.vloeren.length === perrons.length) return null;
   const { richting: [x, z] } = lengteas(grootste.vloer.vlak);
-  return {
+  const kaart: Stationskaart = {
     ...alles,
     naar,
     stelsel: maakStelsel([0, 0], z < 0 ? [-x, -z] : [x, z]),
     perronY: alles.basis === 0 ? hoogteVanPerron(0) : alles.basis + PERRON_Y,
     perrons,
   };
+  vulPerronsAan(kaart);
+  legBordessen(kaart, kaart.trappen);
+  return kaart;
 }

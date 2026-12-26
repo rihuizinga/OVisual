@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Werk } from '../../navigatie/werk';
 import type { Punt } from '../../spoor/spoorpad';
 import { metBinnenlicht } from '../basis/binnenlicht';
 import type { Bouwplaats } from '../basis/bouwplaats';
@@ -38,7 +39,7 @@ export function gewelfhoogte(v: number, u: number): number {
 }
 
 /** Dunne staande lamellen met de kaart erop; samen vormen ze het gewelf. */
-function lamellen(): THREE.BufferGeometry {
+function* lamellen(): Werk<THREE.BufferGeometry> {
   const vlak = new Oppervlak();
   const op = (v: number, u: number): Punt => [(v - KAART.v) / KAART.b, 1 - (u - KAART.u) / KAART.l];
   for (let u = KAART.u + 0.3; u < 17.6; u += TUSSEN) {
@@ -70,6 +71,7 @@ function lamellen(): THREE.BufferGeometry {
         [uva, uvb, uvb, uva],
       );
     }
+    yield;
   }
   return vlak.bouw();
 }
@@ -99,7 +101,7 @@ function kolommen(plaats: Bouwplaats) {
   }
 }
 
-export function bouwGewelf(plaats: Bouwplaats) {
+export function* bouwGewelf(plaats: Bouwplaats): Werk<void> {
   const map = new THREE.CanvasTexture(tekenvel(...KAART_PX, tekenKaart));
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
@@ -115,7 +117,7 @@ export function bouwGewelf(plaats: Bouwplaats) {
     }),
     plaats.materialen.licht,
   );
-  const gewelf = new THREE.Mesh(lamellen(), materiaal);
+  const gewelf = new THREE.Mesh(yield* lamellen(), materiaal);
   gewelf.receiveShadow = true;
   plaats.los(gewelf);
   plaats.vlak('beton').vlak(HAL, GEVEL_Y - 0.25, [], 0.5);

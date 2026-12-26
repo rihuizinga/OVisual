@@ -10,6 +10,8 @@ export interface Halplan {
 }
 
 const RUIM_M = 4;
+/** Zoveel mag een pad op hal-hoogte afwijken. */
+const VLAK_M = 0.1;
 /** Staan rijen trappen verder uit elkaar, dan hoort de volgende rij bij een andere brug. */
 const RIJ_M = 25;
 /** Een winkel zo ver buiten de trappen hoort nog bij de hal. */
@@ -51,8 +53,9 @@ export function zoekHal(kaart: Stationskaart, winkels: readonly Punt[]): Halplan
   const perronV = uiterste(perrons.flatMap(({ vloer }) => vloer.vlak.map(stelsel.naarLokaal))
     .filter(([, u]) => u > van && u < tot).map(([v]) => v));
   const padV = vloeren
-    .filter(({ soort, vlak, hoogte }) => soort === 'gang' && Math.abs(hoogte(...vlak[0]!) - rij.y) < 0.1)
-    .flatMap(({ vlak }) => vlak.map(stelsel.naarLokaal))
+    .filter(({ soort, vlak, hoogte }) => soort === 'gang' && vlak.some((punt) => Math.abs(hoogte(...punt) - rij.y) < VLAK_M))
+    // Waar een pad begint te zakken, houdt de hal op.
+    .flatMap(({ vlak, hoogte }) => vlak.filter((punt) => Math.abs(hoogte(...punt) - rij.y) < VLAK_M).map(stelsel.naarLokaal))
     .filter(([v, u]) => u > van && u < tot && v > perronV[0] - BUITEN_PERRONS_M && v < perronV[1] + BUITEN_PERRONS_M)
     .map(([v]) => v);
   if (padV.length === 0) return null;

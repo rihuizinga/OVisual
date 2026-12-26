@@ -19,6 +19,43 @@ export function inRand(rand: Rand, x: number, z: number): boolean {
   return binnen;
 }
 
+/** De zijden van een rand die door één rij vakken lopen, als ax, az, bx, bz. */
+export type Zijden = Float64Array;
+
+/** Verdeelt de zijden over rijen van een vak breed: voor een plek in die rij tellen alleen deze zijden mee. */
+export function perRij(rand: Rand, rijVan: (z: number) => number): (rij: number) => Zijden {
+  const rijen = new Map<number, number[]>();
+  const n = rand.length;
+  for (let i = 0; i < n; i += 2) {
+    const j = (i + n - 2) % n;
+    const [ax, az, bx, bz] = [rand[j]!, rand[j + 1]!, rand[i]!, rand[i + 1]!];
+    for (let rij = rijVan(Math.min(az, bz)); rij <= rijVan(Math.max(az, bz)); rij++) {
+      const al = rijen.get(rij);
+      if (al) al.push(ax, az, bx, bz);
+      else rijen.set(rij, [ax, az, bx, bz]);
+    }
+  }
+  const klaar = new Map<number, Zijden>();
+  return (rij) => {
+    const al = klaar.get(rij) ?? Float64Array.from(rijen.get(rij) ?? []);
+    klaar.set(rij, al);
+    return al;
+  };
+}
+
+/** Hetzelfde antwoord als `inRand`, maar dan met alleen de zijden van deze rij. */
+export function inZijden(zijden: Zijden, x: number, z: number): boolean {
+  let binnen = false;
+  for (let i = 0; i < zijden.length; i += 4) {
+    const az = zijden[i + 1]!;
+    const bz = zijden[i + 3]!;
+    if (bz > z === az > z) continue;
+    const bx = zijden[i + 2]!;
+    if (x < ((zijden[i]! - bx) * (z - bz)) / (az - bz) + bx) binnen = !binnen;
+  }
+  return binnen;
+}
+
 /** Kleinste afstand in het kwadraat van een punt tot de rand. */
 export function totRand2(rand: Rand, x: number, z: number): number {
   let kleinst = Infinity;

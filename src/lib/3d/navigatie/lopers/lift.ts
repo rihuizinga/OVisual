@@ -10,7 +10,9 @@ const MAX_WACHT_SEC = 75;
 const MAX_IN_CABINE = 4;
 const GELIJK_M = 0.03;
 const OP_PLEK_M = 0.15;
-const KIJK_M = 2.4;
+/** Zo ver kijk je wie er nog meer met de lift gaat. Wie verder van de deur staat, mag nog niet instappen: anders telt niemand hem mee. */
+const KIJK_M = 6;
+const INSTAP_M = 4.5;
 const NAAR_BINNEN_SEC = 3;
 /** Naast de deur wachten: opzij en naar achteren, in meters. */
 const WACHTPLEKKEN = [
@@ -52,6 +54,7 @@ function kiesWachtplek(beeld: Beeld): Plaats {
 function magErin(beeld: Beeld): boolean {
   const { navigatie, rit } = beeld;
   const erin = rit.route[rit.uit - 1]!;
+  if (ver(beeld.loper.plek, rit.route[rit.halte]!) > INSTAP_M) return false;
   if (!rit.lift.open(rit.van) || Math.abs(rit.lift.hoogte() - erin.y) > GELIJK_M) return false;
   const samen = anderen(beeld, rit.route[rit.halte]!, erin).map((ander) => ander.rit);
   const mee = samen.filter(({ fase }) => fase !== 'heen' && fase !== 'wachten');

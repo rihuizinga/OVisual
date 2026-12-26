@@ -27,7 +27,7 @@ export function maakWandeling(speler: Speler, bijBericht: Luisteraars['bijBerich
     begin(route: readonly Plaats[], { plek, doel, zonderTrappen }: Tocht) {
       speler.volg(route, { zonderTrappen });
       bezig = { plek, doel };
-      if (doel) bijBericht(`Je loopt naar: ${doel.naam}.`);
+      if (doel && !doel.na) bijBericht(`Je loopt naar: ${doel.naam}.`);
     },
     /** Waar je nu heen loopt, om te tonen; null als je niet vanzelf loopt. */
     doel: () => (bezig ? (bezig.doel?.naam ?? EIGEN_PLEK) : null),
@@ -45,6 +45,7 @@ export function maakWandeling(speler: Speler, bijBericht: Luisteraars['bijBerich
       if (opzij || vooruit || speler.bezig() !== 'lopen') return;
       if (ver(plek, speler.stand()) > AANGEKOMEN_M) return bijBericht(KOMT_NIET_VERDER);
       if (!doel) return;
+      if (doel.na) return doel.na();
       bijBericht(`Je bent er: ${doel.naam}.`);
       bijAankomst(doel, plek);
     },

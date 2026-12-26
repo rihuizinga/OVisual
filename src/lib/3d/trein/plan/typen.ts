@@ -34,7 +34,7 @@ export interface Stoelplek {
   klasse: Klasse;
 }
 
-export type Vloernaam = 'balkon' | 'gang' | 'trap' | 'doorgang' | 'deur';
+export type Vloernaam = 'balkon' | 'gang' | 'trap' | 'doorgang' | 'deur' | 'toilet' | 'toiletdeur';
 
 /** Rechthoek waarop je loopt; de hoogte loopt recht van `begin` naar `eind`. */
 export interface Vloervlak {
@@ -47,6 +47,8 @@ export interface Vloervlak {
   eind: number;
   /** Zo ver steekt een trap aan beide kanten vlak door, om op de vloer ernaast aan te sluiten. */
   uitloop?: number;
+  /** Nummer van het toilet waar deze drempel bij hoort. */
+  toilet?: number;
 }
 
 /** Hoogte van een vloer op deze plek langs de trein. */
@@ -88,6 +90,8 @@ export interface Dwarswand {
   gat?: { half: number; boven: number };
   /** Windscherm waar je doorheen kijkt. */
   glas?: boolean;
+  /** Hangt vrij boven een trap: krijgt dikte en een afgewerkte onderrand. */
+  zwevend?: boolean;
 }
 
 /** Wand in de lengterichting; de onderkant kan schuin lopen. */
@@ -114,6 +118,12 @@ export interface Toilet {
   kant: 1 | -1;
   vloer: number;
   boven: number;
+  /** Plek van de wand aan de gangkant. Bij een ruim toilet over het midden heen, en loopt de gang eromheen. */
+  wand: number;
+  /** Groot genoeg voor een rolstoel, met een verschoontafel. */
+  ruim: boolean;
+  /** Opening van de schuifdeur; hij schuift naar achteren weg, langs de wand. */
+  deur: { van: number; tot: number };
 }
 
 export interface Rek {
@@ -121,6 +131,7 @@ export interface Rek {
   tot: number;
   kant: 1 | -1;
   hoogte: number;
+  diep: number;
 }
 
 export interface Scherm {

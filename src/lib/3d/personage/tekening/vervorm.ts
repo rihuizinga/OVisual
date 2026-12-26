@@ -5,7 +5,7 @@ import { BLAD, BOTBLAD } from './bladen';
 
 /** Wat over iets anders heen gaat, tekent iets dichterbij: zo prikt er nooit een trui door een jas. */
 const STAPEL: readonly (readonly [stoffen: readonly number[], hoog: number])[] = [
-  [[STOF.huid, STOF.hoofd, STOF.kous], 0],
+  [[STOF.huid, STOF.hand, STOF.hoofd, STOF.kous], 0],
   [[STOF.schoen, STOF.zool, STOF.haar, STOF.kroes, STOF.baard, STOF.bril], 0.4],
   [[STOF.broek, STOF.rok, STOF.onderbeen], 1],
   [[STOF.boven], 2],
@@ -50,6 +50,19 @@ void draaiMee(float welk, float deel, int nr, inout vec4 a, inout vec4 b, inout 
   c += texelFetch(uBotten, ivec2(k + 2, nr), 0) * deel;
 }
 
+/** Duwt stof naar buiten die in een bovenbeen of scheen zou zakken; 'a' en 'b' zijn de einden van het been in rust. */
+vec3 omHetBeen(vec3 w, int bot, vec3 a, vec3 b, float dikA, float dikB, int nr) {
+  vec4 x = texelFetch(uBotten, ivec2(bot * 3, nr), 0);
+  vec4 y = texelFetch(uBotten, ivec2(bot * 3 + 1, nr), 0);
+  vec4 z = texelFetch(uBotten, ivec2(bot * 3 + 2, nr), 0);
+  vec3 van = vec3(dot(x, vec4(a, 1.0)), dot(y, vec4(a, 1.0)), dot(z, vec4(a, 1.0)));
+  vec3 langs = vec3(dot(x, vec4(b, 1.0)), dot(y, vec4(b, 1.0)), dot(z, vec4(b, 1.0))) - van;
+  float t = clamp(dot(w - van, langs) / dot(langs, langs), 0.0, 1.0);
+  vec3 uit = w - van - langs * t;
+  float ver = max(1.0e-4, length(uit));
+  return w + uit / ver * max(0.0, mix(dikA, dikB, t) * length(x.xyz) - ver);
+}
+
 /** Kaak, wangen, lengte en neus maken elk gezicht anders; haar en brillen vervormen mee. */
 vec3 gezichtsvorm(vec3 p, int nr, vec4 mimiek) {
   vec4 g = blad(${BLAD.gezicht}, nr);
@@ -85,6 +98,8 @@ void vervormMens() {
   vDraad = uv;
   vOpen = soort.z;
   mensLaag = ${LAAG};
+  // Een sjaal ligt over de kraag; een das juist eronder.
+  if (vStof == ${STOF.sjaal} && soort.w >= 0.0) mensLaag = 8.0;
   int masker = int(blad(${BLAD.overig}, nr).x + 0.5);
   int deel = int(soort.y + 0.5);
   bool weg = deel > 0 && ((masker >> deel) & 1) == 0;
@@ -100,7 +115,10 @@ void vervormMens() {
   vec3 buiten = soort.w < -1.5 && soort.w > -2.5 ? vec3(0.0, 0.0, -1.0) : normal;
   vec3 p = position + buiten * (rek.x * vorm.x + rek.y * vorm.y + rek.z * vorm.z + rek.w * vorm.w);
   // Onder een jas zit de trui strakker, en een broek past in de laarzen.
-  if (vStof == ${STOF.broek} && (onder & 2) == 2) p -= normal * 0.02 * smoothstep(0.37, 0.33, p.y);
+  if (vStof == ${STOF.broek} && (onder & 2) == 2) {
+    p -= normal * 0.02 * smoothstep(0.37, 0.33, p.y);
+    p.xz = mix(p.xz, vec2(sign(p.x) * 0.09, 0.0), 0.6 * smoothstep(0.3, 0.2, p.y));
+  }
   bool ingestopt = (onder & 4) == 4;
   bool rok = ((masker >> ${DEEL.rok}) & 1) == 1;
   if (vStof == ${STOF.broek} && !ingestopt && !rok) p.xz *= 1.0 - 0.1 * smoothstep(0.87, 0.94, p.y);
@@ -128,6 +146,16 @@ void vervormMens() {
   draaiMee(bot.z, gewicht.z, nr, a, b, c);
   draaiMee(bot.w, gewicht.w, nr, a, b, c);
   mensPlek = vec3(dot(a, vec4(p, 1.0)), dot(b, vec4(p, 1.0)), dot(c, vec4(p, 1.0)));
+  bool jaspand = vStof == ${STOF.jas} && lang;
+  if ((jaspand || (rokstof && (rok || (onder & 8) == 8))) && position.y < 0.96 && soort.w >= 0.0) {
+    float los = (jaspand ? 0.026 : 0.012) * smoothstep(0.96, 0.86, position.y);
+    for (int kant = 0; kant < 2; kant++) {
+      float s = kant == 0 ? -0.09 : 0.09;
+      int been = kant == 0 ? ${BOT.bovenbeenL} : ${BOT.bovenbeenR};
+      mensPlek = omHetBeen(mensPlek, been, vec3(s, 0.86, 0.0), vec3(s, 0.51, 0.0), 0.076 + los, 0.062 + los, nr);
+      mensPlek = omHetBeen(mensPlek, been + 2, vec3(s, 0.51, 0.0), vec3(s, 0.2, 0.0), 0.062 + los, 0.05 + los, nr);
+    }
+  }
   mensRichting = normalize(vec3(dot(a.xyz, normal), dot(b.xyz, normal), dot(c.xyz, normal)));
 }
 `;

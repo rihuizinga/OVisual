@@ -141,7 +141,7 @@ export function sjaal(bouw: Bouwsel, deel = 0) {
   const slip = (u: number, v: number): V3 => {
     const a = u * Math.PI * 2;
     const y = meng(1.47, 1.12, v);
-    const borst = 0.16 - 0.02 * glij(1.32, 1.46, y) - 0.012 * glij(1.24, 1.12, y);
+    const borst = 0.15 - 0.02 * glij(1.32, 1.46, y) - 0.012 * glij(1.24, 1.12, y);
     const rand = v > 0.985 ? 0.5 : 1;
     return [
       0.045 + 0.012 * v + Math.sin(a) * 0.037 * (0.8 + 0.2 * glij(0, 0.3, v)),

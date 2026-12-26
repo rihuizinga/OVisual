@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  antwoord, begin, bewaarGeheugen, getypt, ietsAnders, kiesGesprek, laadGeheugen, leegGeheugen, leestijd, maakPersoon, onderbreek, onthoud,
-  past, slotsVan, stop, typtijd, vulIn, weersoorten, type Aanbod, type Geheugen, type Omgeving, type Persoon, type Stand,
+  antwoord, begin, bewaarGeheugen, getypt, ietsAnders, kiesGesprek, kiesPassend, laadGeheugen, leegGeheugen, leestijd,
+  maakPersoon, onderbreek, onthoud,
+  past, slotsVan, stop, typtijd, vulIn, weersoorten, type Aanbod, type Geheugen, type LosseZin, type Omgeving, type Persoon, type Stand,
 } from '.';
 import { gesprek } from './schrijf';
 
@@ -107,6 +108,32 @@ describe('wie en wanneer', () => {
     const wind = { omschrijving: 'Storm', neerslag: 'geen', sterkte: 0, temperatuur: 9, bewolking: 1, mist: false, wind: 20 } as const;
     expect(weersoorten(wind)).toEqual(['wind', 'storm']);
     expect(vulIn('Door {oorzaak}.', slotsVan({ ...NU, oorzaak: 'Een defecte trein' }))).toBe('Door een defecte trein.');
+  });
+});
+
+describe('wat er net gebeurt', () => {
+  const GEWOON: LosseZin = { tekst: 'Zo.' };
+  const RIJ: LosseZin = { tekst: 'Wat een rij.', als: { gebeurt: 'rij' } };
+
+  it('hoor je alleen als het echt te zien is', () => {
+    expect(kiesPassend([RIJ], NU)).toBeNull();
+    expect(kiesPassend([RIJ], { ...NU, gebeurt: ['bezet'] })).toBeNull();
+    expect(kiesPassend([RIJ], { ...NU, gebeurt: ['bezet', 'rij'] })).toBe(RIJ);
+  });
+
+  it('gaat voor op gewone praatjes, maar niet eindeloos', () => {
+    const nu = { ...NU, gebeurt: ['rij'] as const };
+    expect(kiesPassend([GEWOON, RIJ], nu, [], eerste)).toBe(RIJ);
+    expect(kiesPassend([GEWOON, RIJ], nu, [RIJ], eerste)).toBe(GEWOON);
+  });
+
+  it('laat elke winkelrol alleen over de eigen winkel praten', () => {
+    const koffie = gesprek('beker', { over: 'werk', titel: 'Beker', rol: 'koffie' },
+      { begin: ['blij', 'Koffie?', { 'Ja.': 'eind', 'Nee.': 'eind' }], eind: ['blij', 'Goed.'] });
+    const bij = (rol: 'koffie' | 'kiosk' | 'supermarkt') =>
+      kiesGesprek([koffie], NU, { ...NOOR, rol }, leegGeheugen(), eerste)
+      ?.soort ?? null;
+    expect([bij('koffie'), bij('kiosk'), bij('supermarkt')]).toEqual(['gesprek', null, null]);
   });
 });
 

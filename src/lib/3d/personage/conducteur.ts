@@ -30,6 +30,8 @@ export function conducteurUiterlijk(toeval: Toeval): Uiterlijk {
       koffer: null,
       stok: false,
       inHand: 'niets',
+      handschoenen: null,
+      gereedschap: 'geen',
     },
   };
 }

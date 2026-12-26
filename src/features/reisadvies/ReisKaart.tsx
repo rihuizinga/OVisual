@@ -8,10 +8,12 @@ import { overstappen, ritten } from './reisLogica';
 
 interface Props {
   reis: Reis;
-  onKies: (reis: Reis) => void;
+  /** Alleen als de reis op een andere dag is dan gezocht. */
+  dag: string | null;
+  onKies: () => void;
 }
 
-export function ReisKaart({ reis, onKies }: Props) {
+export function ReisKaart({ reis, dag, onKies }: Props) {
   const eerste = reis.etappes[0]!;
   const vertrek = eerste.vertrek;
   const { spoor, spoorGewijzigd } = vertrek;
@@ -21,8 +23,9 @@ export function ReisKaart({ reis, onKies }: Props) {
     <button
       type="button"
       className={`${styles.kaart} ${reis.haalbaar ? '' : styles.vervalt}`}
-      onClick={() => onKies(reis)}
+      onClick={onKies}
     >
+      {dag && <strong>{dag} </strong>}
       <span className={styles.tijden}>
         <span className="alleen-voorlezen">Vertrek </span>
         <Tijd moment={vertrek} />

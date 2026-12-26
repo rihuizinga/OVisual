@@ -1,12 +1,8 @@
-import * as THREE from 'three';
-import { filmischeSfeer } from '@/lib/3d/licht/sfeer';
-import { maakToneel } from '@/lib/3d/omgeving/toneel';
-import type { Personagehouding } from '@/lib/3d/personage/beweging/beweger';
 import { conducteurUiterlijk } from '@/lib/3d/personage/conducteur';
-import { maakPersonages } from '@/lib/3d/personage/personages';
 import { willekeurigUiterlijk } from '@/lib/3d/personage/willekeurig';
 import { leesUiterlijk, STANDAARD, type Uiterlijk } from '@/lib/3d/personage/uiterlijk';
 import { maakToeval } from '@/lib/3d/mensen/bezetting';
+import { toonRij, type Rol } from './hulp/rij';
 
 type Los = Record<string, unknown>;
 /** Standaard met een paar wijzigingen. */
@@ -22,7 +18,7 @@ const met = (lijf: Los, gezicht: Los, haar: Los, kleding: Los, accessoires: Los 
 const s = (soort: string, kleur: string, patroon = 'effen') => ({ soort, kleur, patroon });
 const geen = s('geen', '#000000');
 
-const ROL: [Uiterlijk, Partial<Personagehouding>][] = [
+const ROL: Rol[] = [
   [STANDAARD, { gebaar: 'staan', gezicht: 'blij' }],
   [
     met(
@@ -146,67 +142,17 @@ const ROL: [Uiterlijk, Partial<Personagehouding>][] = [
   [conducteurUiterlijk(maakToeval(12)), { gebaar: 'zwaaien' }],
 ];
 
-const AFSTAND = 1.25;
 const FEESTEN = [null, 'kerst', 'koningsdag'] as const;
 
-/** Vijftien mensen op een rij, met drie conducteurs; `?wie=2` zoomt in, `?stel=1` laat willekeurige mensen zien. */
+/** Vijftien mensen op een rij, met drie conducteurs; `?stel=1` laat willekeurige mensen zien. */
 export function toon(canvas: HTMLCanvasElement) {
   const vraag = new URLSearchParams(location.search);
   const stel = Number(vraag.get('stel') ?? 0);
+  if (!stel) return toonRij(canvas, ROL);
   const toeval = maakToeval(stel * 7919);
-  const mensen = stel
-    ? ROL.map(() => willekeurigUiterlijk(toeval, { feest: FEESTEN[Number(vraag.get('feest') ?? 0)] ?? null }))
-    : ROL.map(([u]) => u);
-  const figuren = maakPersonages(mensen);
-  const stil = vraag.has('stil');
-  let vorige = performance.now();
-  const stap = (sec: number) => {
-    ROL.forEach(([, houding], i) => {
-      const doen = stel ? { gebaar: 'staan' as const, snelheid: 0 } : houding;
-      figuren.zet(
-        i,
-        { x: (i - 5.5) * AFSTAND, y: doen.gebaar === 'vliegen' ? 0.5 : 0, z: 0, hoek: Math.PI, snelheid: 0, gebaar: 'staan', ...doen },
-        sec,
-      );
-    });
-  };
-  const toneel = maakToneel(canvas, {
-    beweegt: () => !stil,
-    bijBeeld() {
-      const nu = performance.now();
-      if (!stil) stap(Math.min(0.1, (nu - vorige) / 1000));
-      vorige = nu;
-      figuren.klaar(toneel.camera.position);
-    },
-  });
-  const vloer = new THREE.Mesh(
-    new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2),
-    new THREE.MeshStandardMaterial({ color: '#a39d92', roughness: 0.95 }),
+  const feest = FEESTEN[Number(vraag.get('feest') ?? 0)] ?? null;
+  return toonRij(
+    canvas,
+    ROL.map(() => [willekeurigUiterlijk(toeval, { feest }), { gebaar: 'staan' }]),
   );
-  vloer.receiveShadow = true;
-  toneel.scene.add(vloer, figuren.groep);
-  const sfeer = filmischeSfeer({ hoogte: 24, azimut: 215 }, null);
-  toneel.zetHemel(sfeer);
-  toneel.zetLicht(sfeer, false);
-  toneel.belicht(new THREE.Vector3());
-  toneel.bediening.minDistance = 0.3;
-  toneel.zetOndergronds(true);
-  for (let i = 0; i < 40; i++) stap(0.05);
-  toneel.kijk(new THREE.Vector3(0, 1.9, 12), new THREE.Vector3(0, 0.95, 0));
-  // Voor schermfoto's: camera op een plek ten opzichte van persoon `wie`, en de tijd met de hand vooruit.
-  Object.assign(window, {
-    /** Laat persoon `wie` iets anders doen. */
-    doe: (wie: number, houding: Partial<Personagehouding>) => {
-      ROL[wie]![1] = houding;
-    },
-    proef: (wie: number, van: [number, number, number], naar: number, sec = 0) => {
-      const x = (wie - 5.5) * AFSTAND;
-      for (let t = 0; t < sec; t += 0.02) stap(0.02);
-      figuren.klaar(new THREE.Vector3(x, 1, 0));
-      toneel.camera.near = 0.05;
-      toneel.camera.updateProjectionMatrix();
-      toneel.kijk(new THREE.Vector3(x + van[0], van[1], van[2]), new THREE.Vector3(x, naar, 0));
-      return toneel.renderer.info.render.calls;
-    },
-  });
 }

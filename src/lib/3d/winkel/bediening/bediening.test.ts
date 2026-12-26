@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest';
+import { vastToeval } from '@/lib/winkel/test/hulp';
+import { Winkelstaat } from '@/lib/winkel/winkelstaat';
+import { maakIndeling } from '../indeling';
+import type { Winkelsoort } from '../indeling/typen';
+import { maakPlaatser } from '../plaatsWinkel';
+import { maakBedienbaar } from './bedienbaar';
+
+function open(soort: Winkelsoort, breed: number, diep: number) {
+  const indeling = maakIndeling({ soort, breed, diep, hoog: 3 }, vastToeval());
+  const gekregen: string[] = [];
+  const staat = new Winkelstaat({
+    vakken: indeling.vakken, deuren: indeling.deuren.map(({ id }) => id), kassas: indeling.plekken.kassa.map((_, i) => `kassa-${i}`),
+    poort: indeling.sluis !== null, rijplekken: 4,
+    bijGekocht: (_, __, mee) => gekregen.push(...mee), bijOpgehaald: (_, product) => gekregen.push(product),
+  });
+  const dingen = maakBedienbaar(indeling, staat, 'ik');
+  const zoek = (id: string) => dingen.find((ding) => ding.id === id)!;
+  const kan = (id: string) => zoek(id).handelingen().map((handeling) => handeling.id);
+  const doe = (id: string, handeling: string, sec = 1) => {
+    zoek(id).handelingen().find((een) => een.id === handeling)!.doe();
+    for (let i = 0; i < sec * 10; i++) staat.tik(0.1);
+  };
+  return { indeling, staat, dingen, zoek, kan, doe, gekregen };
+}
+
+describe('dingen aanraken in de winkel', () => {
+  it('van koeling tot poortje', () => {
+    const { indeling, zoek, kan, doe, gekregen } = open('supermarkt', 14.1, 6.6);
+    const vak = indeling.vakken.find(({ product }) => product.startsWith('broodje'))!;
+    expect(kan(vak.id)).toEqual([]);
+    expect(zoek(vak.id).reden!()).toContain('dicht');
+    doe(vak.deur!, 'open');
+    doe(vak.id, 'pak');
+    expect(kan(vak.id)).toEqual(['pak', 'terug']);
+    expect(kan('poort')).toEqual(['terug']);
+    for (const knop of ['begin', 'scan', 'verder', 'tas-nee']) doe('kassa-0', knop);
+    expect(gekregen).toEqual([]);
+    doe('kassa-0', 'pas', 3);
+    expect(gekregen).toEqual([vak.product]);
+    doe('poort', 'scan');
+    expect(indeling.vloeren.length).toBeGreaterThan(1);
+    expect(kan('poort')).toEqual([]);
+  });
+
+  it('zelf koffie tappen en daarna pas betalen', () => {
+    const { staat, kan, doe, zoek } = open('supermarkt', 14.1, 6.6);
+    doe('automaat', 'tap-koffie', 1);
+    expect(zoek('automaat').reden!()).toBe('Bonen malen');
+    for (let i = 0; i < 100; i++) staat.tik(0.1);
+    doe('automaat', 'pak');
+    expect(staat.dingen('ik').map(({ product }) => product)).toEqual(['koffie']);
+    expect(kan('kassa-0')).toEqual(['begin']);
+  });
+
+  it('aan de balie eerst betalen en dan ophalen', () => {
+    const { staat, doe, kan, gekregen } = open('koffie', 14, 6);
+    doe('kassa-0', 'bestel-cappuccino');
+    doe('kassa-0', 'afrekenen');
+    doe('kassa-0', 'pas', 3);
+    expect(kan('ophalen')).toEqual([]);
+    for (let i = 0; i < 150; i++) staat.tik(0.1);
+    expect(gekregen).toEqual([]);
+    doe('ophalen', 'pak');
+    expect(gekregen).toEqual(['cappuccino']);
+  });
+
+  it('uit de muur: betalen en pakken in één keer', () => {
+    const { indeling, dingen, doe, gekregen } = open('snacks', 4.4, 1.5);
+    doe(indeling.vakken[0]!.id, 'pak');
+    expect(gekregen).toEqual([indeling.vakken[0]!.product]);
+    expect(dingen.every(({ sta }) => sta)).toBe(true);
+  });
+});
+
+describe('een winkel in de wereld', () => {
+  it('loopt naar binnen in de richting van zijn hoek', () => {
+    const op = maakPlaatser({ x: 10, y: -6, z: 5, hoek: Math.PI / 2 });
+    const binnen = op.plaats({ x: 0, y: 0, z: -2 });
+    expect([binnen.x, binnen.y, binnen.z].map((getal) => Math.round(getal * 1000) / 1000)).toEqual([12, -6, 5]);
+    const terug = op.naarBinnen(op.plaats({ x: 1, y: 2, z: -3 }));
+    [terug.x - 1, terug.y - 2, terug.z + 3].forEach((verschil) => expect(verschil).toBeCloseTo(0));
+  });
+});

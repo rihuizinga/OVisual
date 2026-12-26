@@ -174,10 +174,32 @@ export function metEchteLagen(net: Padnet, projectie: Projectie, kaart: Lagenkaa
   return { knopen, lijnstukken: paren.map(({ stuk, pad }) => (stuk.trap ? stuk : { ...stuk, niveau: pad.niveau, geschat: pad.geschat })) };
 }
 
+/**
+ * De BGT telt lagen en geen verdiepingen: perrons op "-2" liggen vaak één trap onder de straat. Komt er op geen enkele verdieping
+ * daartussen een trap van het perron uit, dan tellen we die verdiepingen niet mee.
+ */
+export function zonderLegeLagen({ knopen, lijnstukken }: Padnet, perronniveau: number): { net: Padnet; perronniveau: number } {
+  const [trappen, paden] = [lijnstukken.filter(({ trap }) => trap), lijnstukken.filter(({ trap }) => !trap)];
+  const bordessen = zoekBordessen(paden, trappen);
+  const metPad = new Set(paden.filter((pad) => !bordessen.has(pad)).flatMap(({ van, naar }) => [van, naar]));
+  const ertussen = (id: number) => metPad.has(id) && knopen.get(id)!.niveau < 0 && knopen.get(id)!.niveau > perronniveau;
+  const opPerronhoogte = (id: number) => knopen.get(id)!.niveau === perronniveau;
+  const gebruikt = trappen.some(({ van, naar }) => (ertussen(van) && opPerronhoogte(naar)) || (ertussen(naar) && opPerronhoogte(van)));
+  if (perronniveau > -2 || gebruikt) return { net: { knopen, lijnstukken }, perronniveau };
+  const nieuw = (niveau: number) => (niveau >= 0 ? niveau : niveau >= perronniveau ? -1 : niveau - perronniveau - 1);
+  return {
+    perronniveau: -1,
+    net: {
+      knopen: new Map([...knopen].map(([id, knoop]) => [id, { ...knoop, niveau: nieuw(knoop.niveau) }])),
+      lijnstukken: lijnstukken.map((stuk) => ({ ...stuk, niveau: stuk.niveau === null ? null : nieuw(stuk.niveau) })),
+    },
+  };
+}
+
 const BORDES_M = 6;
 
 /** Een paar meter pad met alleen trappen eraan is een bordes: de hoogte ligt tussen die van de trappen in. */
-export function zoekBordessen(paden: Pad[], trappen: Pad[]): Set<Pad> {
+export function zoekBordessen<T extends Pick<Pad, 'van' | 'naar' | 'meters'>>(paden: T[], trappen: Pick<Pad, 'van' | 'naar'>[]): Set<T> {
   const aanTrap = new Set(trappen.flatMap(({ van, naar }) => [van, naar]));
   const aantal = new Map<number, number>();
   for (const { van, naar } of paden) for (const id of [van, naar]) aantal.set(id, (aantal.get(id) ?? 0) + 1);

@@ -2,7 +2,7 @@ import type { Coordinaat, Opgang, Plattegrond } from '../../src/services/ov/type
 import { metCache } from '../cache.ts';
 import { haalStations } from '../ns/stations.ts';
 import { maakProjectie } from '../../src/lib/3d/spoor/wereld.ts';
-import { metEchteLagen, naarLagenkaart, type Padbron } from '../osm/lagen.ts';
+import { metEchteLagen, naarLagenkaart, zonderLegeLagen, type Padbron } from '../osm/lagen.ts';
 import { maakLijnstukken, rijenBij } from '../osm/looppaden.ts';
 import { zoekOpgangen } from '../osm/opgangen.ts';
 import { maakPaden } from '../osm/paden.ts';
@@ -155,28 +155,29 @@ type Netkaart = Pick<Plattegrond, 'station' | 'sporen' | 'perrons' | 'nummers'>;
 const treinperrons = ({ perrons }: Pick<Plattegrond, 'perrons'>) => perrons.filter(({ soort }) => soort === 'trein');
 
 /** Verdieping van de treinperrons. OpenStreetMap noemt vaak 0 als niemand iets invulde; de BGT weet zeker of ze onder de grond liggen. */
-export function perronniveau({ perrons, nummers }: Pick<Plattegrond, 'perrons' | 'nummers'>): number {
+function perronniveauUitBron({ perrons, nummers }: Pick<Plattegrond, 'perrons' | 'nummers'>): number {
   const hoogtes = treinperrons({ perrons }).map(({ hoogte }) => hoogte).sort((a, b) => a - b);
   const ondergronds = hoogtes.length > 0 && hoogtes.at(-1)! < 0;
   const bekend = bekendPerronniveau(nummers);
   return ondergronds && bekend >= 0 ? hoogtes[Math.floor(hoogtes.length / 2)]! : bekend;
 }
 
-const padbron = (kaart: Netkaart): Padbron => ({
+const padbron = (kaart: Netkaart, niveau: number): Padbron => ({
   station: kaart.station,
   perrons: treinperrons(kaart).map(({ vlak }) => vlak),
   treinsporen: treinsporen(kaart),
-  perronniveau: perronniveau(kaart),
+  perronniveau: niveau,
 });
 
-export function maakPadnet(kaart: Netkaart): Padnet {
-  const niveau = perronniveau(kaart);
+/** Het looppadennet met de verdieping van de perrons erin. */
+export function maakPadnet(kaart: Netkaart): { net: Padnet; perronniveau: number } {
+  const niveau = perronniveauUitBron(kaart);
   // Een pad boven een spoor in een tunnel ligt gewoon op straat.
   const sporen = niveau < 0 ? kaart.sporen.filter(({ hoogte }) => hoogte >= 0) : kaart.sporen;
   const vlakken = treinperrons(kaart).map(({ vlak }) => vlak);
   const net = bepaalVerdiepingen(maakLijnstukken(rijenBij(kaart.station, STRAAL)), treinsporen({ sporen }), vlakken, niveau);
   const naar = maakProjectie(kaart.station);
-  return metEchteLagen(net, naar, naarLagenkaart(padbron(kaart), naar));
+  return zonderLegeLagen(metEchteLagen(net, naar, naarLagenkaart(padbron(kaart, niveau), naar)), niveau);
 }
 
 async function plekVan(code: string): Promise<Coordinaat | null> {
@@ -206,12 +207,13 @@ export function betrouwbareOpgangen(opgangen: Opgang[], perrons: Pick<Plattegron
 
 /** Alles wat we uit de looppaden afleiden. */
 export function looplagen(kaart: Netkaart): Pick<Plattegrond, 'opgangen' | 'paden' | 'perronniveau'> {
-  const [net, niveau, perrons] = [maakPadnet(kaart), perronniveau(kaart), treinperrons(kaart)];
+  const { net, perronniveau } = maakPadnet(kaart);
+  const perrons = treinperrons(kaart);
   const vlakken = perrons.map(({ vlak }) => vlak);
   return {
-    opgangen: betrouwbareOpgangen(zoekOpgangen(net, vlakken, niveau), perrons),
-    paden: maakPaden(net, padbron(kaart)),
-    perronniveau: niveau,
+    opgangen: betrouwbareOpgangen(zoekOpgangen(net, vlakken, perronniveau), perrons),
+    paden: maakPaden(net, padbron(kaart, perronniveau)),
+    perronniveau,
   };
 }
 

@@ -1,9 +1,10 @@
+import type { Wegsoort } from '../../wegen/wegdelen';
 import type { Plaats } from '../wereld/typen';
 
-/** Waar je op rijdt. In een voetgebied loop je met de fiets aan de hand. */
-export type Wegsoort = 'fietspad' | 'straat' | 'drukke weg' | 'parkeervak' | 'voetgebied';
+export type { Wegsoort };
 
 export interface Ondergrond {
+  /** In een voetgebied loop je met de fiets aan de hand. */
   soort: Wegsoort;
   /** Hoogte van het wegdek. */
   hoogte: number;

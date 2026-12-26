@@ -5,7 +5,7 @@ import { maakFietser } from '../rijden/fietser';
 import { wielen, type Pose } from '../rijden/plaats';
 import type { Rijdbaar } from '../typen';
 import { maakRijvlak } from '../wegen/rijvlak';
-import type { Wegvlak } from '../wegen/wegdelen';
+import type { Wegvlak } from '../../../wegen/wegdelen';
 import kaart from './delft.json';
 
 const SEC = 1 / 30;

@@ -1,11 +1,16 @@
-import type { Coordinaat } from '../../../../services/ov/types';
-import type { Wegsoort } from '../typen';
+import type { Coordinaat } from '../../services/ov/types';
 
 type Kaartpunt = [number, number];
+
+export type Wegsoort = 'fietspad' | 'straat' | 'drukke weg' | 'parkeervak' | 'voetgebied';
+
+/** Waar het wegdek van gemaakt is; `null` als de kaart het niet weet. */
+export type Verharding = 'asfalt' | 'beton' | 'klinkers' | 'betonstenen' | 'tegels' | 'sierbestrating' | 'grasklinkers' | 'onverhard';
 
 /** Stuk weg van de overheidskaart (BGT, laag `wegdeel`), klein genoeg om naar een telefoon te sturen. */
 export interface Wegvlak {
   soort: Wegsoort | 'trambaan';
+  verharding: Verharding | null;
   /** Verdieping: 0 is straat, 1 een brug of viaduct. */
   hoogte: number;
   /** Rand als breedtegraad en lengtegraad; volgende randen zijn gaten. */
@@ -18,7 +23,12 @@ export interface Wegobject {
     | { type: 'LineString'; coordinates: Kaartpunt[] }
     | { type: 'Polygon'; coordinates: Kaartpunt[][] }
     | { type: 'MultiPolygon'; coordinates: Kaartpunt[][][] };
-  properties: { functie?: string; relatieve_hoogteligging: number };
+  properties: {
+    functie?: string;
+    fysiek_voorkomen?: string | null;
+    plus_fysiek_voorkomen?: string | null;
+    relatieve_hoogteligging: number;
+  };
 }
 
 /** Wat hier niet in staat, zoals spoorbaan, snelweg en trap, is verboden voor fietsers. */
@@ -33,6 +43,25 @@ const SOORTEN: Record<string, Wegvlak['soort']> = {
   voetgangersgebied: 'voetgebied',
   'OV-baan': 'trambaan',
 };
+
+const VERHARDINGEN: Record<string, Verharding> = {
+  asfalt: 'asfalt',
+  cementbeton: 'beton',
+  'beton element': 'beton',
+  'gebakken klinkers': 'klinkers',
+  betonstraatstenen: 'betonstenen',
+  tegels: 'tegels',
+  sierbestrating: 'sierbestrating',
+  grasklinkers: 'grasklinkers',
+  grind: 'onverhard',
+  gravel: 'onverhard',
+  boomschors: 'onverhard',
+  zand: 'onverhard',
+};
+
+function verhardingVan({ fysiek_voorkomen: grof, plus_fysiek_voorkomen: precies }: Wegobject['properties']): Verharding | null {
+  return VERHARDINGEN[precies ?? ''] ?? (grof === 'onverhard' ? 'onverhard' : null);
+}
 
 const METER_PER_GRAAD = 111_320;
 /** Punten die minder uitsteken dan dit laten we weg. */
@@ -56,12 +85,14 @@ function vereenvoudig(punten: Kaartpunt[], breedte: number): Kaartpunt[] {
 /** Haalt uit de kaart waar je kunt fietsen of met de fiets kunt lopen. Tunnels laten we weg: hun hoogte is onbekend. */
 export function maakWegvlakken({ lat }: Coordinaat, objecten: readonly Wegobject[]): Wegvlak[] {
   const breedte = METER_PER_GRAAD * Math.cos((lat * Math.PI) / 180);
-  return objecten.flatMap(({ geometry, properties: { functie, relatieve_hoogteligging: hoogte } }) => {
-    const soort = SOORTEN[functie ?? ''];
+  return objecten.flatMap(({ geometry, properties }) => {
+    const hoogte = properties.relatieve_hoogteligging;
+    const soort = SOORTEN[properties.functie ?? ''];
     if (!soort || hoogte < 0 || geometry.type === 'LineString') return [];
     const delen = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
     return delen.map((deel): Wegvlak => ({
       soort,
+      verharding: verhardingVan(properties),
       hoogte,
       randen: deel
         .map((rand) => vereenvoudig(rand.map(([lng, graad]): Kaartpunt => [Number(graad.toFixed(6)), Number(lng.toFixed(6))]), breedte))

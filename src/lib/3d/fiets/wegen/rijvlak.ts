@@ -2,7 +2,7 @@ import type { Punt } from '../../spoor/spoorpad';
 import type { Projectie } from '../../spoor/wereld';
 import type { Ondergrond, Rijdbaar, Wegsoort } from '../typen';
 import { vulLijn, vulVlak, type Raster } from './raster';
-import type { Wegvlak } from './wegdelen';
+import type { Wegvlak } from '../../../wegen/wegdelen';
 
 export const CEL_M = 0.25;
 /** Zo breed blijft een fietser van een treinspoor. */

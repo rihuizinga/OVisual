@@ -6,7 +6,7 @@ import type { Treinwereld } from '../treinwereld';
 import type { maakHaltedienst } from './haltedienst';
 import { maakHaltewacht } from './haltegeluid';
 import { maakHaltetrein, type Baanplek, type Haltetrein } from './haltetrein';
-import { maakMeereis, type Ritbron, type Volgende } from './meereis';
+import { maakMeereis, type Ritbron, type Volgende } from '../meerijden/meereis';
 
 /** Een trein die op een spoor staat, komt of net weg is; `halte` is null zolang hij nog laadt. */
 export interface Bezet {
@@ -59,7 +59,8 @@ export function maakBezetting({ rit: ritbron, magMee, bijTrein }: Opzet, klok: (
     },
     zetIn(plek: Bezet, trein: Treinwereld, baan: Baanplek, dienst: ReturnType<typeof maakHaltedienst>) {
       const { rit, spoor, naam, type } = plek;
-      plek.halte = maakHaltetrein({ rit, spoor, naam, type, trein, baan, dienst, magMee: () => plek.meereis.mag(klok()) });
+      const mee = { magMee: () => plek.meereis.mag(klok()), meestand: plek.meereis.stand };
+      plek.halte = maakHaltetrein({ rit, spoor, naam, type, trein, baan, dienst, ...mee });
       plek.wacht = maakHaltewacht(trein);
       zetGloed(trein.groep, lampen);
       groep.add(trein.groep);

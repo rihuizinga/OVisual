@@ -66,3 +66,8 @@ test('in een smalle ruimte kijkt de camera over je schouder, aan de kant waar ru
   const links = { ...rechts, vlak: [[-1, 0], [-0.2, 0], [-0.2, 2], [-1, 2]] as const };
   expect(zoekSchouder(camera, 0, 1, { ...open, dicht: [{ ...rechts, vlak: [[-1, 0], [1, 0], [1, 2], [-1, 2]] as const }, links] })).toBe(0);
 });
+
+test('met een trein of muur vlak achter je kijkt de camera vooruit, en niet recht naar beneden', () => {
+  const trein = { vlak: [[-90, 0.9], [90, 0.9], [90, 3.8], [-90, 3.8]] as const, van: 0, tot: 4.6 };
+  expect(zoekUitwijk(hoofd, { hoek: 0, helling: 0.16 }, 0.16, 4.6, { ...open, dicht: [trein] })).toBeLessThanOrEqual(0.3);
+});

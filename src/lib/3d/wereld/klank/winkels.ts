@@ -19,21 +19,25 @@ const midden = ({ plek: { x, y, z, hoek }, diep }: Stationswinkel['pand']): Plaa
 
 /** Laat elke winkel zachtjes leven, en het rolluik ratelen als hij open- of dichtgaat. */
 export function maakWinkelsfeer(geluid: Pick<Geluid, 'speel' | 'voegToe'>, winkels: readonly Klankwinkel[]) {
+  const weg: (() => void)[] = [];
   const standen = winkels.flatMap(({ soort, open, pand }) => {
     if (!soort) return [];
     const stand = { was: open(), open, plek: pand.plek };
     for (const klank of SFEER[soort]) {
       const inRust = klank === 'koelkast' ? DICHT : 0;
-      geluid.voegToe({ soort: klank, plek: midden(pand), sterkte: () => (stand.was ? 1 : inRust) });
+      weg.push(geluid.voegToe({ soort: klank, plek: midden(pand), sterkte: () => (stand.was ? 1 : inRust) }));
     }
     return [stand];
   });
-  /** Af en toe is genoeg: openingstijden veranderen niet per beeld. */
-  return () => {
-    for (const stand of standen) {
-      const nu = stand.open();
-      if (nu !== stand.was) geluid.speel('rolluik', stand.plek);
-      stand.was = nu;
-    }
+  return {
+    /** Af en toe is genoeg: openingstijden veranderen niet per beeld. */
+    ververs() {
+      for (const stand of standen) {
+        const nu = stand.open();
+        if (nu !== stand.was) geluid.speel('rolluik', stand.plek);
+        stand.was = nu;
+      }
+    },
+    opruimen: () => weg.forEach((haalWeg) => haalWeg()),
   };
 }

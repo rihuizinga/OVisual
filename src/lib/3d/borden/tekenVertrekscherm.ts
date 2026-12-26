@@ -71,6 +71,7 @@ export function tekenHalbord(stift: Stift, regels: readonly Schermregel[], nu: n
   stift.textAlign = 'left';
   stift.fillStyle = DONKER;
   stift.fillRect(12, 78, 936, 470);
+  if (regels.length === 0) tekst(stift, 'Geen actuele vertrektijden', 28, 124, [500, 34], '#b9c6ea', 900);
   regels.slice(0, 7).forEach((regel, i) => {
     const y = 78 + i * 67;
     if (i % 2 === 1) {

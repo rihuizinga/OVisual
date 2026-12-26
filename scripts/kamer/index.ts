@@ -1,9 +1,17 @@
-// Tekent hoe opgeruimd de code is: node scripts/kamer/index.ts <bestand.svg>
+// Tekent de huiskamer als foto: node scripts/kamer/index.ts <bestand.svg> [liggend] [--controle]
 import { writeFileSync } from 'node:fs';
-import { meetKamer } from './meet.ts';
-import { tekenKamer } from './teken.ts';
+import { draaiControle } from './kwaliteit/controle.ts';
+import { maakVerzamelaar } from './stand.ts';
+import { oordeel } from './tekening/kamer.ts';
+import { tekenKamer } from './tekening/teken.ts';
 
 const doel = process.argv[2] ?? 'kamer.svg';
-const kamer = await meetKamer();
-writeFileSync(doel, tekenKamer(kamer));
-console.log(JSON.stringify(kamer));
+const kamer = maakVerzamelaar(process.cwd());
+if (process.argv.includes('--controle')) await draaiControle(kamer.meetmap, kamer.geheugen);
+const stand = await kamer.verzamel('momentopname');
+writeFileSync(doel, tekenKamer(stand, process.argv.includes('liggend') ? 'liggend' : 'staand'));
+const open = stand.problemen.filter(({ opgelostOp }) => !opgelostOp);
+console.log(`${doel}: ${oordeel(open).join('. ')}`);
+for (const { bestand, regel, titel, rol } of open) {
+  console.log(`- ${bestand}${regel ? `:${regel}` : ''} ${titel}${rol === 'onbekend' ? '' : ` (${rol})`}`);
+}

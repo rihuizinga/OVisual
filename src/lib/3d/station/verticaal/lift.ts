@@ -129,11 +129,17 @@ export function bouwLift(plaats: Bouwplaats, plan: Liftplan) {
   plaats.bewegers.push({
     laag: 'onder',
     groep: new THREE.Group().add(bak, deuren),
-    ververs(sec) {
+    ververs(sec, ik) {
+      // Wie voor de deur gaat staan, roept de lift vanzelf.
+      const wacht = stops.findIndex(
+        ({ y, kant }) =>
+          Math.abs(ik.y - y) < 1 && Math.abs(ik.z - u) < 1 && (ik.x - v) * kant > HALF_V && (ik.x - v) * kant < HALF_V + 1.4,
+      );
+      if (wacht >= 0) verkeer.roep(wacht);
       if (verkeer.ververs(sec)) zet();
     },
   });
-  maakBereikbaar(plaats, plan, verkeer);
+  maakBereikbaar(plaats, plan);
   const [x, z] = plaats.stelsel.naarWereld(v, u);
   plaats.liften.push({
     id,
@@ -142,27 +148,31 @@ export function bouwLift(plaats: Bouwplaats, plan: Liftplan) {
     z,
     roep: verkeer.roep,
     hoogte: verkeer.hoogte,
-    stops: stops.map(({ y }, i) => ({ y, open: () => verkeer.opening(i) > 0.8 })),
+    niveaus: stops.map(({ y }) => y),
+    open: (niveau) => verkeer.opening(niveau) > 0.8,
   });
   plaats.geluid('lift', v, stops[0]!.y, u, 10);
   return { schacht: rechthoek(v - HALF_V - 0.02, u - HALF_U - 0.02, v + HALF_V + 0.02, u + HALF_U + 0.02), sporen };
 }
 
-function maakBereikbaar(plaats: Bouwplaats, { id, v, u, stops, sporen = [], top }: Liftplan, verkeer: ReturnType<typeof maakLiftverkeer>) {
-  const [bv, bu] = [HALF_V - 0.22, HALF_U - 0.2];
-  plaats.vloer({ id, soort: 'lift', vlak: rechthoek(v - bv, u - bu, v + bv, u + bu), hoogte: () => verkeer.hoogte() });
+/**
+ * Voor looproutes heeft elke verdieping een vaste vloer in de schacht, zoals de navigatie dat verwacht. Wie meerijdt volgt
+ * de hoogte van de cabine, en stapt pas in of uit als de deur op die verdieping open is.
+ */
+function maakBereikbaar(plaats: Bouwplaats, { id, v, u, stops, sporen = [], top }: Liftplan) {
+  const [bv, bu] = [HALF_V - 0.05, HALF_U - 0.02];
   stops.forEach(({ y, kant, vloer }, i) => {
-    const [a, b] = [v + kant * (bv - 0.3), v + kant * (HALF_V + 0.4)];
+    const [a, b] = [v + kant * (HALF_V - 0.4), v + kant * (HALF_V + 0.4)];
+    plaats.vloer({ id: `lift:${id}:${i}`, soort: 'lift', vlak: rechthoek(v - bv, u - bu, v + bv, u + bu), hoogte: () => y });
     plaats.vloer({
-      id: `${id}-deur-${i}`,
+      id: `lift-${id}-deur-${i}`,
       soort: 'deur',
-      vlak: rechthoek(Math.min(a, b), u - DEUR_HALF + 0.05, Math.max(a, b), u + DEUR_HALF - 0.05),
+      vlak: rechthoek(Math.min(a, b), u - DEUR_HALF - 0.1, Math.max(a, b), u + DEUR_HALF + 0.1),
       hoogte: () => y,
-      open: () => verkeer.opening(i) > 0.8,
     });
     const eind = i === 0 ? 'boven' : i === stops.length - 1 ? 'onder' : 'midden';
     plaats.plek({
-      id: `${id}-${eind}`,
+      id: `lift-${id}-${eind}`,
       soort: 'lift',
       eind,
       v: v + kant * (HALF_V + 1),

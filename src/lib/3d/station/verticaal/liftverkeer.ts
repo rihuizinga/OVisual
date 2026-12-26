@@ -28,10 +28,10 @@ export function maakLiftverkeer(hoogtes: readonly number[]) {
     hoogte: () => y,
     /** Hoe ver de deur op verdieping `i` open staat, van 0 tot 1. */
     opening: (i: number) => (i === hier && doel === hier ? deur : 0),
-    roep(hoogte: number) {
-      const dichtst = hoogtes.reduce((best, h, i) => (Math.abs(h - hoogte) < Math.abs(hoogtes[best]! - hoogte) ? i : best), 0);
-      if (dichtst === hier && doel === hier) wacht = Math.max(wacht, WACHT_S);
-      else [geroepen, wacht] = [dichtst, Math.min(wacht, 1)];
+    /** Laat de lift naar deze verdieping komen; 0 is de bovenste. */
+    roep(niveau: number) {
+      if (niveau === hier && doel === hier) wacht = Math.max(wacht, WACHT_S);
+      else if (niveau >= 0 && niveau < hoogtes.length) [geroepen, wacht] = [niveau, Math.min(wacht, 1)];
     },
     /** Geeft terug of er iets bewoog. */
     ververs(sec: number): boolean {

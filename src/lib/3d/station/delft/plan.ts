@@ -130,9 +130,6 @@ export const DEUREN: Deur[] = [
 ];
 export const DEUR_HALF = 1.4;
 
-/** Lijn poortjes tussen de openbare hal en de roltrappen. */
-export const POORTEN = { u: -24.1, van: -7.7, tot: 6.05, tussen: 0.86 };
-
 const HALROLTRAPPEN = [
   { v: -1.55, richting: 'omhoog' },
   { v: 0, richting: 'omhoog' },
@@ -238,7 +235,7 @@ export function maakLiften(): Liftplan[] {
   return PERRONKANTEN.map(({ kant, id, sporen }) => {
     const binnen = kant < 0 ? 1 : -1;
     return {
-      id: `lift-${id}`,
+      id,
       v: kant * 10.9,
       u: 4.2,
       sporen,

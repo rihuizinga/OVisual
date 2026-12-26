@@ -1,0 +1,169 @@
+.prio {
+  margin: 0 0 14px;
+}
+.prio ol {
+  position: relative;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.prio [hidden] {
+  display: none;
+}
+.inhoud .prio ol > li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 60px;
+  padding: 4px 6px 4px 0;
+  background: #fffaf0;
+  border-top: 1px solid #ecdfc8;
+}
+.inhoud .prio li.nu-bezig {
+  background: #eaf3ff;
+}
+.prio .greep {
+  flex: none;
+  width: 48px;
+  min-height: 52px;
+  padding: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.prio .greep::before {
+  content: '';
+  display: block;
+  width: 22px;
+  height: 18px;
+  margin: auto;
+  background: linear-gradient(#56607c 0 3px, transparent 3px 7.5px, #56607c 7.5px 10.5px, transparent 10.5px 15px, #56607c 15px 18px);
+}
+.prio .plek {
+  flex: none;
+  min-width: 20px;
+  text-align: center;
+  color: #003082;
+  font-variant-numeric: tabular-nums;
+}
+.prio .midden {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+.prio .merk {
+  display: block;
+  font-weight: 600;
+  color: #003082;
+}
+.prio .merk:empty {
+  display: none;
+}
+.prio .weg {
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 24px;
+  line-height: 1;
+  background: transparent;
+  color: #56607c;
+}
+.prio .stap {
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 20px;
+}
+/* Op een aanraakscherm is slepen genoeg; de pijlen zijn er dan alleen voor schermlezer en toetsenbord. */
+@media (hover: none) {
+  .prio .stap:not(:focus-visible) {
+    position: absolute;
+    right: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+.schuift,
+.schuift * {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.schuift > li {
+  transition: transform 160ms ease;
+}
+.inhoud .prio li.sleept {
+  z-index: 2;
+  border-radius: 10px;
+  border-color: transparent;
+  background: #fff;
+  box-shadow: 0 8px 22px rgb(11 27 77 / 28%);
+  transition: box-shadow 120ms;
+}
+.sleept .greep {
+  cursor: grabbing;
+}
+.inhoud .prio li.landt {
+  z-index: 2;
+  border-radius: 10px;
+  background: #fff;
+  transition:
+    transform 180ms cubic-bezier(0.2, 0.9, 0.3, 1),
+    box-shadow 180ms;
+}
+.prio .melding {
+  min-height: 22px;
+  font-size: 15px;
+}
+.prio .melding.mis {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #ffe3dc;
+}
+.prio .melding button {
+  min-height: 44px;
+  padding: 2px 12px;
+  font-size: 15px;
+}
+.erbij {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 8px;
+  margin: 8px 0;
+}
+.erbij label {
+  grid-column: 1 / -1;
+  font-weight: 600;
+}
+.erbij input {
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 2px solid #003082;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 16px;
+}
+.erbij button {
+  min-height: 44px;
+}
+.alleen-spraak {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .schuift > li,
+  .inhoud .prio li.landt {
+    transition: none;
+  }
+}

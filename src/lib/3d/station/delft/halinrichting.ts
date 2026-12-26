@@ -7,23 +7,18 @@ import type { Schermen } from '../bewegend/schermen';
 import type { Bordstuk } from '../../borden/tekenWegwijzer';
 import { hangNooduitgang, hangWegwijzer, zetReclame } from '../onderdelen/bewegwijzering';
 import { gewelfhoogte } from './gewelf';
-import { HAL_Y, NOORD_U, POORTEN, TUSSEN_Y } from './plan';
+import { DOORGANGEN, POORTEN, POORTVLOEREN } from './doorgangen';
+import { HAL_Y, NOORD_U, TUSSEN_Y } from './plan';
 import { balustrade } from './schil';
 
 const GELEIDE: Verf = { kleur: '#f4f2ea', ruw: 0.75 };
 
 /** Rij poortjes met klapdeurtjes, plus één brede doorgang, en glas eromheen. */
 function poortjes(plaats: Bouwplaats, deurwerk: Deurwerk) {
-  const { u, van, tot, tussen } = POORTEN;
-  const aantal = Math.round((tot - van) / tussen);
-  for (let i = 0; i <= aantal; i++) plaats.plaats('poortkast', van + i * tussen, HAL_Y, u, 0);
-  const breedTot = tot + 1.25;
-  plaats.plaats('poortkast', breedTot, HAL_Y, u, 0);
-  const doorgangen = [
-    ...Array.from({ length: aantal }, (_, i) => [van + i * tussen, van + (i + 1) * tussen] as const),
-    [tot, breedTot] as const,
-  ];
-  doorgangen.forEach(([a, b], i) => {
+  const { u, van } = POORTEN;
+  const breedTot = DOORGANGEN.at(-1)![1];
+  for (const v of [van, ...DOORGANGEN.map(([, eind]) => eind)]) plaats.plaats('poortkast', v, HAL_Y, u, 0);
+  DOORGANGEN.forEach(([a, b], i) => {
     const half = (b - a) / 2 - 0.12;
     for (const kant of [-1, 1] as const) {
       deurwerk.voeg('boven', {
@@ -38,6 +33,7 @@ function poortjes(plaats: Bouwplaats, deurwerk: Deurwerk) {
       });
     }
     const midden = (a + b) / 2;
+    plaats.vloer({ id: `poortje-${i + 1}`, soort: 'deur', vlak: POORTVLOEREN[i]!, hoogte: () => HAL_Y });
     plaats.plek({ id: `poortje-${i + 1}`, soort: 'poortje', v: midden, u: u - 1.6, y: HAL_Y, graden: 180, vloer: 'hal' });
   });
   for (const [a, b] of [

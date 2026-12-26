@@ -24,6 +24,7 @@ type Soort = Plattegrond['sporen'][number]['soort'];
 type Punt = [number, number];
 
 export interface BgtObject {
+  id?: string;
   geometry:
     | { type: 'LineString'; coordinates: Punt[] }
     | { type: 'Polygon'; coordinates: Punt[][] }
@@ -40,12 +41,18 @@ export interface BgtObject {
   };
 }
 
-export async function haalObjecten(collectie: string, { lat, lng }: Coordinaat, geduld = SNEL): Promise<BgtObject[]> {
+type Kaartvak = [west: number, zuid: number, oost: number, noord: number];
+
+export const haalObjecten = (collectie: string, { lat, lng }: Coordinaat, geduld = SNEL): Promise<BgtObject[]> =>
+  haalVak(collectie, [lng - STRAAL.lng, lat - STRAAL.lat, lng + STRAAL.lng, lat + STRAAL.lat], geduld);
+
+/** Alles wat een vak op de kaart raakt, ook als het erbuiten verdergaat. */
+export async function haalVak(collectie: string, vak: Kaartvak, geduld = SNEL): Promise<BgtObject[]> {
   const vraag = new URLSearchParams({
     f: 'json',
     limit: '1000',
     datetime: `${new Date().toISOString().slice(0, 19)}Z`,
-    bbox: [lng - STRAAL.lng, lat - STRAAL.lat, lng + STRAAL.lng, lat + STRAAL.lat].join(','),
+    bbox: vak.join(','),
   });
   const features = await haalAllePaginas<BgtObject>(`${BGT}/${collectie}/items?${vraag}`, geduld);
   return features.filter(({ properties: p }) => !p.eind_registratie && !p.termination_date);

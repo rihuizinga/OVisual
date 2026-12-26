@@ -57,6 +57,10 @@ const opTrap = (navigatie: Navigatie, plek: Plaats): boolean => {
   return vloer !== null && isTrap({ vloer });
 };
 
+/** Kom je zo op een trap terwijl je er alleen langs moet? */
+const raaktTrap = (navigatie: Navigatie, plek: Plaats, naar: Plaats, doel: Plaats): boolean =>
+  Math.abs(doel.y - plek.y) <= MAX_STAP_M && opTrap(navigatie, naar) && !opTrap(navigatie, plek) && !opTrap(navigatie, doel);
+
 /** Wie langs een trap moet, gaat er niet op, ook niet als het druk is: dan loop je er schuin langs. */
 function langsTrap(navigatie: Navigatie, loper: Loper, doel: Plaats, [dx, dz]: Richting): Richting {
   const { plek } = loper;
@@ -64,8 +68,7 @@ function langsTrap(navigatie: Navigatie, loper: Loper, doel: Plaats, [dx, dz]: R
     const ver = KIJK_TRAP_M / Math.max(0.001, Math.hypot(x, z));
     return navigatie.stap(plek, x * ver, z * ver, SMAL_M);
   };
-  if (Math.abs(doel.y - plek.y) > MAX_STAP_M || !opTrap(navigatie, straks(dx, dz))) return [dx, dz];
-  if (opTrap(navigatie, plek) || opTrap(navigatie, doel)) return [dx, dz];
+  if (!raaktTrap(navigatie, plek, straks(dx, dz), doel)) return [dx, dz];
   for (const hoek of [0.5, -0.5, 1, -1, 1.5, -1.5, 2.2, -2.2]) {
     const [x, z] = [dx * Math.cos(hoek) - dz * Math.sin(hoek), dx * Math.sin(hoek) + dz * Math.cos(hoek)];
     if (!opTrap(navigatie, straks(x, z))) return [x, z];
@@ -84,6 +87,15 @@ function zetStap(navigatie: Navigatie, { plek, stil, straal = STRAAL_M }: Loper,
   // Langs een kier schuiven helpt niet; eroverheen stappen wel.
   const over = navigatie.stap(plek, wx * KIER_M, wz * KIER_M, SMAL_M);
   return vooruit(over) > KIER_M / 2 ? over : smal;
+}
+
+/** Een poortje dat voor een ander openstaat is niet voor jou, ook als anderen je die kant op duwen. */
+function magPoortIn(navigatie: Navigatie, { plek, poort }: Loper, naar: Plaats): boolean {
+  // Zonder `maakPoorten` let niemand op beurten.
+  if (poort === undefined) return true;
+  const vloer = navigatie.vloerBij(naar);
+  if (!vloer?.poort || navigatie.vloerBij(plek) === vloer) return true;
+  return poort?.poort.vloer === vloer && poort.fase === 'door';
 }
 
 /** Alleen wie aan de beurt is gaat een lift in, ook als anderen duwen. Wie voor een poortje wacht hoort er helemaal niet in. */
@@ -117,7 +129,8 @@ export function loopNaar(navigatie: Navigatie, loper: Loper, doel: Plaats, sec: 
   const stroom = navigatie.vloerBij(plek)?.stroom ?? [0, 0];
   const stap = langsTrap(navigatie, loper, doel, [(vx * rek + stroom[0]) * sec, (vz * rek + stroom[1]) * sec]);
   const gezet = zetStap(navigatie, loper, stap, [wx, wz]);
-  const nieuw = magLiftIn(navigatie, loper, gezet) ? gezet : plek;
+  const mag = magLiftIn(navigatie, loper, gezet) && magPoortIn(navigatie, loper, gezet);
+  const nieuw = mag ? gezet : plek;
   const [echtX, echtZ] = [(nieuw.x - plek.x) / Math.max(sec, 1e-6), (nieuw.z - plek.z) / Math.max(sec, 1e-6)];
   loper.plek = nieuw;
   const rem = Math.min(1, (loper.tempo * 1.25) / Math.max(0.01, Math.hypot(echtX, echtZ)));

@@ -28,6 +28,9 @@ const tegenStroom = (van: Looppunt, { deel, x, z }: Looppunt) => {
   return stroom !== undefined && deel === van.deel && (x - van.x) * stroom[0] + (z - van.z) * stroom[1] < -1e-6;
 };
 
+/** Zoveel meter loop je om, om niet van opzij een trap op of af te stappen. */
+export const OPZIJ_EXTRA_M = 8;
+
 /** Mag je langs deze deur? */
 export type Deurvraag = (deur: Vloerdeel) => boolean;
 export const isOpen = ({ deur }: Pick<Looppunt, 'deur'>, magDeur: Deurvraag) => deur === null || magDeur(deur);
@@ -77,7 +80,9 @@ export function maakZoektocht(punten: Looppunten) {
         if (!isOpen(naar, magDeur) || tegenStroom(punt, naar) || (naar.krap && !krapMag(naar.x, naar.z))) continue;
         // Meten is het echte werk; wat al bekend is gaat in een zucht.
         if (buur.kan === null) yield;
-        if (punten.kan(punt, buur) && isOpen(buur, magDeur) && !tegenKruis(punt, buur)) zet(naar, kosten, punt);
+        if (!punten.kan(punt, buur) || !isOpen(buur, magDeur) || tegenKruis(punt, buur)) continue;
+        const samen = kosten + (buur.opzij ? OPZIJ_EXTRA_M : 0);
+        if (daar.beurt !== dit || daar.kosten > samen) zet(naar, samen, punt);
       }
     }
     return false;

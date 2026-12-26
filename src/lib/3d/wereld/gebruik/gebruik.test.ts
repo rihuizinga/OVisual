@@ -28,7 +28,7 @@ beforeEach(() => {
     dingen, speler, navigatie, bijBericht, tas: winkels.tashandelingen, bijGebruik: (nieuw) => void (stand = nieuw),
     loop(plek, naam, na) {
       const route = navigatie.route(speler.stand(), plek);
-      if (route) wandeling.begin(route, { plek, doel: { naam, na }, zonderTrappen: false });
+      if (route) wandeling.begin({ route, verder: null }, { plek, doel: { naam, na }, zonderTrappen: false });
       else bijBericht(`geen weg naar ${naam}`);
     },
   });

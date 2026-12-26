@@ -89,6 +89,9 @@ als je erheen gaat: `src/services/omgeving/kaarten/<code>.json`, 96 tot 240 kB i
 - Openingstijden zitten er niet in, want die veranderen. De server krijgt 0,8 seconde om ze te geven; daarna gaat de wereld open met
   gewone tijden, en dat staat er dan bij.
 - Vernieuwen, of een station toevoegen: `node scripts/omgeving/vasteKaart.ts DT`. Doe dit een paar keer per jaar; de datum staat erin.
+- Het centrum, met de Markt en beide kerken, staat apart in `DT-centrum.json` (128 kB ingepakt). Het komt pas als de wereld al open is.
+  Er staat alleen in wat `DT.json` niet heeft. Vernieuw ze daarom altijd samen: eerst `vasteKaart.ts DT`, dan
+  `node scripts/omgeving/verreKaart.ts`. Bomen, bankjes en looppaden van het centrum ontbreken nog.
 - Gebouwen passen hier niet in: de tegels rond het station zijn samen ruim 9 MB. Die komen rechtstreeks van het Kadaster.
 - De straat wacht niet op de luchtfoto. Eerst ligt hij er in gewone kleuren, daarna neemt hij de tint van de foto over.
 

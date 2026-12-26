@@ -37,8 +37,19 @@ export interface Cel<K> {
   hindernissen: readonly Hindernisdeel[];
   /** Ook alle buurvakken zijn vol en vrij: dan hoeven we niets te meten. Null: nog niet uitgezocht. */
   ruim: boolean | null;
+  /** Wat er in dit vak en de acht eromheen ligt. Null: nog niet uitgezocht. */
+  rondom: Rondom | null;
   /** Looppunten in dit vak; null zolang niemand erom vroeg. */
   knopen: K[] | null;
+}
+
+export interface Rondom {
+  /** Vloeren die hier overal doorlopen: daar is geen rand in de buurt. */
+  vol: readonly Vloerdeel[];
+  /** Staat er nergens iets in de weg? */
+  kaal: boolean;
+  /** Ligt er in dit vak zelf een deur die dicht kan? */
+  deur: boolean;
 }
 
 export interface Cellen<K> {
@@ -49,6 +60,8 @@ export interface Cellen<K> {
   voegVloerToe: (vloer: Vloer, inTrein: boolean) => () => void;
   voegHindernisToe: (hindernis: Hindernis) => () => void;
   isRuim: (cel: Cel<K>) => boolean;
+  /** Zo hoeven we midden op een lang perron niet bij elke stap opnieuw rond te kijken. */
+  rondom: (cel: Cel<K>) => Rondom;
 }
 
 /** Of een plek in dit vak op de zoveelste vloer van het vak ligt. */
@@ -76,6 +89,7 @@ function vergeetRond<K extends { buren: unknown }>(cellen: Map<number, Cel<K>>, 
         }
         gedaan.add(plek);
         cel.ruim = null;
+        cel.rondom = null;
         for (const deel of cel.delen) {
           deel.overgangen = null;
           deel.editie++;
@@ -97,6 +111,19 @@ function isRuimRond<K>({ ix, iz, delen }: Cel<K>, bij: Cellen<K>['bij']): boolea
   return true;
 }
 
+function kijkRondom<K>({ ix, iz, delen, rand }: Cel<K>, bij: Cellen<K>['bij']): Rondom {
+  let vol = delen.filter((_, i) => rand[i] === null);
+  let kaal = true;
+  for (let dx = -1; dx <= 1; dx++) {
+    for (let dz = -1; dz <= 1; dz++) {
+      const buur = bij(ix + dx, iz + dz);
+      vol = vol.filter((deel) => buur?.rand[buur.delen.indexOf(deel)] === null);
+      if (buur && buur.hindernissen.length > 0) kaal = false;
+    }
+  }
+  return { vol, kaal, deur: delen.some(({ isDeur, vloer }) => isDeur && vloer.open !== undefined) };
+}
+
 /** Lijstjes per vak vervangen we met `concat`: `push` en `...` houden in elk vak ruimte vrij voor zeventien vloeren. */
 const GEEN: readonly never[] = [];
 const zonder = <T>(lijst: readonly T[], plek: number): readonly T[] => lijst.filter((_, i) => i !== plek);
@@ -106,9 +133,19 @@ function ruimOp<K>(cellen: Map<number, Cel<K>>, { ix, iz, delen, hindernissen }:
 }
 
 function zoekOfMaak<K>(cellen: Map<number, Cel<K>>, ix: number, iz: number): Cel<K> {
-  const cel = cellen.get(sleutel(ix, iz)) ?? { ix, iz, delen: GEEN, rand: GEEN, hindernissen: GEEN, ruim: null, knopen: null };
+  const leeg = { delen: GEEN, rand: GEEN, hindernissen: GEEN, ruim: null, rondom: null, knopen: null };
+  const cel: Cel<K> = cellen.get(sleutel(ix, iz)) ?? { ix, iz, ...leeg };
   if (cel.delen === GEEN && cel.hindernissen === GEEN) cellen.set(sleutel(ix, iz), cel);
   return cel;
+}
+
+function maakDeel(vloer: Vloer, inTrein: boolean) {
+  const [vlak, gaten] = [naarRand(vloer.vlak), (vloer.gaten ?? []).map(naarRand)];
+  const vakken = vakkenVan(vlak, gaten);
+  const isDeur = vloer.soort === 'deur';
+  const soort = { isTrein: inTrein && !isDeur, inTrein, isDeur };
+  const deel: Vloerdeel = { vloer, vlak, gaten, ...soort, vakken, overgangen: null, editie: 0 };
+  return { deel, vakken };
 }
 
 /** Alles waar je op en tegenaan kunt lopen, vindbaar per vak. */
@@ -129,11 +166,7 @@ export function maakCellen<K extends { buren: unknown }>(): Cellen<K> {
     bij,
     vloeren,
     voegVloerToe(vloer, inTrein) {
-      const [vlak, gaten] = [naarRand(vloer.vlak), (vloer.gaten ?? []).map(naarRand)];
-      const vakken = vakkenVan(vlak, gaten);
-      const isDeur = vloer.soort === 'deur';
-      const soort = { isTrein: inTrein && !isDeur, inTrein, isDeur };
-      const deel: Vloerdeel = { vloer, vlak, gaten, ...soort, vakken, overgangen: null, editie: 0 };
+      const { deel, vakken } = maakDeel(vloer, inTrein);
       vloeren.add(deel);
       for (const { ix, iz, rand } of vakken) {
         const cel = celVoor(ix, iz);
@@ -173,6 +206,10 @@ export function maakCellen<K extends { buren: unknown }>(): Cellen<K> {
     isRuim(cel) {
       gebruikt = true;
       return (cel.ruim ??= isRuimRond(cel, bij));
+    },
+    rondom(cel) {
+      gebruikt = true;
+      return (cel.rondom ??= kijkRondom(cel, bij));
     },
   };
 }

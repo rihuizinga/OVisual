@@ -4,12 +4,14 @@ import type { Buur, Looppunt, Looppunten } from './looppunten';
 import { maakRij } from './rij';
 import { tegenPoort } from './vloeren/poort';
 import type { Werk } from './werk';
+import { OPZIJ_EXTRA_M } from './zoektocht';
 
 /** Plek waar je van de ene vloer op de andere komt. */
 export interface Overgang extends Plaats {
   naar: Vloerdeel;
-  /** Waar je vandaan stapt. */
-  van: Plaats;
+  /** Waar je vandaan stapt, en waar je dan staat. */
+  van: Looppunt;
+  op: Looppunt;
   extra: number;
   /** Deur waar je onderweg langs komt; is die dicht, dan telt deze overgang niet. */
   deur: Vloerdeel | null;
@@ -23,14 +25,17 @@ export interface Etappe {
   rest: number;
 }
 
+/** In welk stuk van zijn vloer een punt ligt; zolang de vloer niet verdeeld is, is het er één. */
+type Stukvraag = (punt: Looppunt) => number;
+
 /** Een lange gedeelde rand telt als meer overgangen, een per zoveel vakken. */
 const TROS_VAKKEN = 8;
 
 /** Onthoudt de overgangen, behalve als er onder het zoeken iets veranderde: dan kloppen ze straks misschien niet meer. */
-function* overgangenVan(cellen: Cellen<Looppunt>, punten: Looppunten, deel: Vloerdeel): Werk<readonly Overgang[]> {
+function* overgangenVan(cellen: Cellen<Looppunt>, punten: Looppunten, deel: Vloerdeel, stukVan: Stukvraag): Werk<readonly Overgang[]> {
   if (deel.overgangen) return deel.overgangen as readonly Overgang[];
   const { editie } = deel;
-  const gevonden = yield* zoekOvergangen(cellen, punten, deel);
+  const gevonden = yield* zoekOvergangen(cellen, punten, deel, stukVan);
   if (editie === deel.editie) deel.overgangen = gevonden;
   return gevonden;
 }
@@ -53,19 +58,21 @@ function* kiesOvergangen(tros: Kans[], kan: Looppunten['kan']): Werk<Overgang[]>
   const z = tros.reduce((som, { buur }) => som + buur.naar.z, 0) / tros.length;
   const ver = ({ buur: { naar } }: Kans) => (naar.x - x) ** 2 + (naar.z - z) ** 2;
   const perDeur = new Map<Vloerdeel, Overgang>();
+  let opzij: Overgang | null = null;
   for (const { punt, buur } of tros.sort((a, b) => ver(a) - ver(b))) {
     yield;
     if (!kan(punt, buur)) continue;
     const { naar, extra, deur } = buur;
-    const overgang = { naar: naar.deel, van: punt, extra, deur, x: naar.x, y: naar.y, z: naar.z };
-    if (!deur) return [overgang];
-    if (!perDeur.has(deur)) perDeur.set(deur, overgang);
+    const overgang = { naar: naar.deel, van: punt, op: naar, extra, deur, x: naar.x, y: naar.y, z: naar.z };
+    if (buur.opzij) opzij ??= { ...overgang, extra: extra + OPZIJ_EXTRA_M };
+    else if (!deur) return [overgang];
+    if (deur && !perDeur.has(deur)) perDeur.set(deur, overgang);
   }
-  return [...perDeur.values()];
+  return opzij ? [...perDeur.values(), opzij] : [...perDeur.values()];
 }
 
 /** Alleen waar je echt van de ene op de andere vloer kunt stappen, niet waar ze toevallig vlak bij elkaar liggen. */
-function* zoekOvergangen(cellen: Cellen<Looppunt>, punten: Looppunten, deel: Vloerdeel): Werk<Overgang[]> {
+function* zoekOvergangen(cellen: Cellen<Looppunt>, punten: Looppunten, deel: Vloerdeel, stukVan: Stukvraag): Werk<Overgang[]> {
   const trossen = new Map<Vloerdeel, Map<string, Kans[]>>();
   for (const { ix, iz } of deel.vakken) {
     if ((cellen.bij(ix, iz)?.delen.length ?? 0) < 2) continue;
@@ -77,9 +84,11 @@ function* zoekOvergangen(cellen: Cellen<Looppunt>, punten: Looppunten, deel: Vlo
         if (buur.naar.deel === deel) continue;
         const perPlek = trossen.get(buur.naar.deel) ?? new Map<string, Kans[]>();
         trossen.set(buur.naar.deel, perPlek);
-        const tros = perPlek.get(plek);
+        // Aan weerskanten van een hek is het een andere overgang, ook al ligt die vlakbij.
+        const waar = `${plek}/${stukVan(punt)}/${stukVan(buur.naar)}`;
+        const tros = perPlek.get(waar);
         if (tros) tros.push({ punt, buur });
-        else perPlek.set(plek, [{ punt, buur }]);
+        else perPlek.set(waar, [{ punt, buur }]);
       }
     }
   }
@@ -88,24 +97,66 @@ function* zoekOvergangen(cellen: Cellen<Looppunt>, punten: Looppunten, deel: Vlo
   return uit;
 }
 
+/** Per vloer: in welk stuk elk punt ligt. Klopt niet meer zodra er iets aan de vloer verandert. */
+type Stukken = WeakMap<Vloerdeel, { editie: number; stuk: Map<Looppunt, number> }>;
+
+/**
+ * Een hal met een hek erdoor is voor de grove kaart één vloer, maar je kunt er niet overal heen. Zo'n vloer verdelen we in
+ * stukken waar je wel overal komt. Dat doen we pas als een route erop stukloopt: dan is bijna alles er al gemeten.
+ */
+function* verdeel(cellen: Cellen<Looppunt>, stukken: Stukken, punten: Looppunten, deel: Vloerdeel): Werk<void> {
+  const { editie } = deel;
+  if (stukken.get(deel)?.editie === editie) return;
+  const stuk = new Map<Looppunt, number>();
+  for (const { ix, iz } of deel.vakken) {
+    for (const begin of punten.bij(ix, iz)) {
+      if (begin.deel !== deel || stuk.has(begin)) continue;
+      const nummer = stuk.size;
+      stuk.set(begin, nummer);
+      const rij = [begin];
+      for (let punt = rij.pop(); punt; punt = rij.pop()) {
+        yield;
+        for (const buur of punten.buren(punt)) {
+          if (buur.naar.deel !== deel || stuk.has(buur.naar) || !punten.kan(punt, buur)) continue;
+          stuk.set(buur.naar, nummer);
+          rij.push(buur.naar);
+        }
+      }
+    }
+  }
+  if (editie !== deel.editie) return;
+  stukken.set(deel, { editie, stuk });
+  // Overgangen van en naar deze vloer kiezen we opnieuw, nu per stuk.
+  for (const ander of cellen.vloeren) {
+    if (ander === deel || (ander.overgangen as readonly Overgang[] | null)?.some(({ naar }) => naar === deel)) ander.overgangen = null;
+  }
+}
+
+function stukIn(stukken: Stukken, punt: Looppunt): number {
+  const bekend = stukken.get(punt.deel);
+  return bekend?.editie === punt.deel.editie ? (bekend.stuk.get(punt) ?? 0) : 0;
+}
+
 /**
  * Grove kaart van welke vloeren aan elkaar grenzen. Een station heeft er een paar honderd, dus zo weten we in een oogwenk
  * over welke vloeren de weg loopt, en ook dat er geen weg is.
  */
 export function maakVloergraaf(cellen: Cellen<Looppunt>, punten: Looppunten) {
+  const stukken: Stukken = new WeakMap();
+  const stukVan: Stukvraag = (punt) => stukIn(stukken, punt);
+
   /** Kortste reeks vloeren van begin naar eind (Dijkstra over de overgangen). `kosten`: Infinity is verboden. */
-  return function* zoekVloeren(
-    van: Plaats, begin: Vloerdeel, naar: Plaats, eind: Vloerdeel, kosten: Kosten,
-  ): Werk<Etappe[] | null> {
-    interface Stand { deel: Vloerdeel; plek: Plaats; meters: number; vorige: Stand | null }
+  function* zoekVloeren(van: Looppunt, naar: Looppunt, kosten: Kosten): Werk<Etappe[] | null> {
+    interface Stand { deel: Vloerdeel; plek: Plaats; punt: Looppunt; meters: number; vorige: Stand | null }
+    const eind = naar.deel;
     const rij = maakRij<Stand>();
     const zet = (stand: Stand) => rij.voegToe(stand, stand.meters + Math.hypot(stand.plek.x - naar.x, stand.plek.z - naar.z));
-    zet({ deel: begin, plek: van, meters: 0, vorige: null });
+    zet({ deel: van.deel, plek: van, punt: van, meters: 0, vorige: null });
     const besteBij = new Map<Plaats, number>();
     let beste: Stand | null = null;
     while (!rij.leeg()) {
       const stand = rij.neem();
-      const { deel, plek, meters } = stand;
+      const { deel, plek, punt, meters } = stand;
       if (plek === naar) {
         beste = stand;
         break;
@@ -113,15 +164,18 @@ export function maakVloergraaf(cellen: Cellen<Looppunt>, punten: Looppunten) {
       if (meters > (besteBij.get(plek) ?? Infinity)) continue;
       const factor = kosten(deel);
       const lopen = ({ x, z }: Plaats) => Math.hypot(x - plek.x, z - plek.z) * factor;
-      if (deel === eind) zet({ deel, plek: naar, meters: meters + lopen(naar), vorige: stand });
-      const overgangen = yield* overgangenVan(cellen, punten, deel);
+      if (deel === eind && stukVan(punt) === stukVan(naar)) {
+        zet({ deel, plek: naar, punt: naar, meters: meters + lopen(naar), vorige: stand });
+      }
+      const overgangen = yield* overgangenVan(cellen, punten, deel, stukVan);
       yield;
       for (const overgang of overgangen) {
         const totaal = meters + lopen(overgang) + overgang.extra;
         if (totaal >= (besteBij.get(overgang) ?? Infinity) || kosten(overgang.naar) === Infinity) continue;
         if ((overgang.deur && kosten(overgang.deur) === Infinity) || verkeerdeKant(deel, plek, overgang)) continue;
+        if (stukVan(punt) !== stukVan(overgang.van)) continue;
         besteBij.set(overgang, totaal);
-        zet({ deel: overgang.naar, plek: overgang, meters: totaal, vorige: stand });
+        zet({ deel: overgang.naar, plek: overgang, punt: overgang.op, meters: totaal, vorige: stand });
       }
     }
     if (!beste) return null;
@@ -131,13 +185,21 @@ export function maakVloergraaf(cellen: Cellen<Looppunt>, punten: Looppunten) {
       uit.unshift({ deel: stand.vorige.deel, uit: stand.plek, rest: totaal - stand.meters });
     }
     return uit;
-  };
+  }
+
+  return { zoekVloeren, stukVan, verdeel: (deel: Vloerdeel) => verdeel(cellen, stukken, punten, deel) };
 }
 
-/** Zoekt in rustige momenten alvast uit hoe vloeren aansluiten en waar je in de hal kunt lopen. Zo is ook de eerste route er snel. */
-export function* zoekVooruit(cellen: Cellen<Looppunt>, punten: Looppunten): Werk<void> {
-  for (const deel of [...cellen.vloeren]) yield* overgangenVan(cellen, punten, deel);
-  for (const deel of [...cellen.vloeren].filter(({ vloer }) => vloer.soort === 'hal')) {
+/**
+ * Zoekt in rustige momenten alvast uit hoe vloeren aansluiten en waar je in de trein en de hal kunt lopen.
+ * Zo is ook de eerste route er snel.
+ */
+export function* zoekVooruit(cellen: Cellen<Looppunt>, punten: Looppunten, stukVan: Stukvraag): Werk<void> {
+  for (const deel of [...cellen.vloeren]) yield* overgangenVan(cellen, punten, deel, stukVan);
+  // Eerst de trein: die staat er maar even, en daar wil iedereen tegelijk naar binnen.
+  const treinen = [...cellen.vloeren].filter(({ inTrein }) => inTrein);
+  const hallen = [...cellen.vloeren].filter(({ vloer }) => vloer.soort === 'hal');
+  for (const deel of [...treinen, ...hallen]) {
     for (const { ix, iz } of deel.vakken) {
       for (const punt of punten.bij(ix, iz)) {
         for (const buur of punten.buren(punt)) {

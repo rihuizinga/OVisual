@@ -93,8 +93,8 @@ p.midden {
   translate: -50% -50%;
 }
 
-/* Hier begint het rennen. */
-.duim::before {
+/* Alleen in de lucht: vanaf hier vlieg je harder. */
+.duim[data-vliegt]::before {
   content: '';
   position: absolute;
   top: 50%;
@@ -106,11 +106,11 @@ p.midden {
   translate: -50% -50%;
 }
 
-.duim[data-rent]::before {
+.duim[data-vliegt][data-rent]::before {
   border: 0.25rem solid #ffcc33;
 }
 
-.duim[data-rent]::after {
+.duim[data-vliegt][data-rent]::after {
   background: #ffcc33;
 }
 

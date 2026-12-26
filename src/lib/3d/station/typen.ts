@@ -34,7 +34,7 @@ export interface Stationsplek extends Stand {
   eind?: 'boven' | 'onder' | 'midden';
   /** Vloer waar je op staat. */
   vloer: string;
-  /** Naam van een winkel. */
+  /** Naam van een winkel of uitgang. */
   naam?: string;
   /** De zaak bestaat echt, maar de bron zegt niet waar: deze plek is gekozen. */
   geschat?: boolean;

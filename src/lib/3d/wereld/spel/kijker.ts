@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import type { Toneel } from '@/lib/3d/omgeving/toneel';
 import type { Punt } from '@/lib/3d/spoor/spoorpad';
-import { magBewegen } from '@/lib/beweging';
 import { LIFT_FOV, maakLiftcamera } from '@/lib/3d/wereld/liftcamera';
 import type { Ruimte } from '@/lib/3d/wereld/plaats/ruimte';
 import type { Hindernis, Plaats } from '@/lib/3d/wereld/typen';
@@ -51,7 +50,7 @@ export function maakKijker(
   const volg = maakVolgcamera(camera);
   const liftbeeld = maakLiftbeeld(camera);
   const kijk: Kijkrichting = { hoek: 0, helling: HELLING };
-  const mee = maakMeekijker(kijk, magBewegen);
+  const mee = maakMeekijker(kijk);
   const licht = new THREE.Vector3(Infinity, 0, 0);
   const straal = new THREE.Raycaster();
   const dicht: Hindernis[] = [];
@@ -68,13 +67,9 @@ export function maakKijker(
     zetZoom: (nieuw: number) => void (zoom = nieuw),
     zoomMet: (factor: number) => (zoom = zoomMet(zoom, factor)),
     draai(hoek: number, helling: number) {
-      mee.eigenBlik();
-      kijk.hoek += hoek;
+      mee.draai(hoek);
       kijk.helling = begrens(kijk.helling + helling, ...HELLINGEN);
     },
-    kijkNaar: mee.kijkNaar,
-    /** Meteen achter je personage, met een knop. */
-    achter: mee.achter,
     /** Het licht richt zich opnieuw, bijvoorbeeld omdat de wereld is verschoven. */
     richtLicht: () => void licht.setX(Infinity),
     las: volg.las,

@@ -21,10 +21,10 @@ const INGANG_M = 80;
 
 const afstand = (a: Plaats, b: Plaats) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 
-export function kijkNaarIngang({ station, kijker }: Pick<Wereldbouw, 'station' | 'kijker'>, ik: Plaats) {
+export function kijkNaarIngang({ station, speler }: Pick<Wereldbouw, 'station' | 'speler'>, ik: Plaats) {
   const [ingang] = opAfstand(station.wereld.plekken.filter(({ soort }) => soort === 'ingang'), ik);
   if (!ingang || Math.hypot(ingang.x - ik.x, ingang.z - ik.z) > INGANG_M) return;
-  kijker.kijkNaar(Math.atan2(ingang.x - ik.x, ik.z - ingang.z));
+  speler.kijkNaar(Math.atan2(ingang.x - ik.x, ik.z - ingang.z));
 }
 
 /** Wat je doet met een knop, een kneep of een tik. */
@@ -33,7 +33,6 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
   const { navigatie, ruimte, begin, straat } = station;
   const wandeling = maakWandeling(speler, bijBericht, ({ kijkafstand }, { hoek }) => {
     speler.kijkNaar(hoek);
-    kijker.kijkNaar(hoek);
     if (kijkafstand) kijker.zetZoom(Math.max(kijker.zoom(), kijkafstand));
   });
 
@@ -63,8 +62,6 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
     loopEnDoe: (plek: Stand, naam: string, na: () => void) => void loop([plek], { naam, na }),
     loopNaar: (bestemming: Bestemming, zonderTrappen: boolean) =>
       void loop(opAfstand(bestemming.plekken, speler.stand()), bestemming, zonderTrappen),
-    /** De camera meteen achter je personage; in de lucht kijkt hij gewoon rond. */
-    achterMij: () => speler.bezig() !== 'vliegen' && kijker.achter(speler.stand().hoek),
     /** Vanuit de lucht in één keer terug, om voor de ingang te landen. */
     async naarStation() {
       bijSprong();

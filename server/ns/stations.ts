@@ -44,9 +44,25 @@ function rang(station: NsStation): number {
   return (station.land === 'NL' ? 0 : 100) + (type === -1 ? TYPEN.length : type);
 }
 
+/** Zo zoeken bezoekers uit het buitenland. */
+const VERTALING: [RegExp, string][] = [
+  [/\bthe hague\b/g, 'den haag'],
+  [/\bcentral\b/g, 'centraal'],
+  [/\bcologne\b/g, 'koln'],
+  [/\bbrussels\b/g, 'brussel'],
+  [/\bantwerp\b/g, 'antwerpen'],
+];
+/** Zegt niets over welk station iemand zoekt. */
+const OVERBODIG = new Set(['station', 'train', 'trein', 'treinstation']);
+
+function zoekwoorden(tekst: string): string[] {
+  const vertaald = VERTALING.reduce((zin, [engels, nederlands]) => zin.replace(engels, nederlands), woorden(tekst).join(' '));
+  return vertaald.split(' ').filter((woord) => woord && !OVERBODIG.has(woord));
+}
+
 /** Vindt stations waarbij elk getypt woord het begin is van een woord in de naam of een synoniem. */
 export function zoekStations(stations: NsStation[], tekst: string): Halte[] {
-  const gezocht = woorden(tekst);
+  const gezocht = zoekwoorden(tekst);
   if (gezocht.length === 0) return [];
 
   return stations

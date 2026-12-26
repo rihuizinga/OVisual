@@ -124,3 +124,16 @@ test('zoekt een eerdere reis met één tik opnieuw', async () => {
   expect(onZoek).toHaveBeenCalledTimes(2);
   expect(onZoek).toHaveBeenLastCalledWith(expect.objectContaining({ van: expect.objectContaining({ id: 'dt' }), moment: 'vertrek' }));
 });
+
+test('onthoudt dat iemand geen trappen kan nemen', async () => {
+  const eerste = render(<ZoekScherm onZoek={vi.fn()} />);
+  await kies('Van', 'delft', 'Delft');
+  await kies('Naar', 'breda', 'Breda');
+  fireEvent.click(screen.getByRole('button', { name: 'Reisopties' }));
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Zonder trappen' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Zoek reis' }));
+  eerste.unmount();
+
+  render(<ZoekScherm onZoek={vi.fn()} />);
+  expect(screen.getByRole('button', { name: /^Reisopties: .*trappen/i })).toBeTruthy();
+});

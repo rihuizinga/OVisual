@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { nederlandseTijd } from '@/lib/nederlandseTijd';
 import type { Halte, Zoekvraag } from '@/services/ov/types';
 import { bewaarRecent, type RecenteReis } from './recent';
+import { bewaarVoorkeur, leesVoorkeur } from './voorkeur';
 import { controleer, LEEG_VELD, STANDAARD_OPTIES, wisselHaltes, type Formulier, type Fouten } from './zoekLogica';
 
 export function useZoekformulier(onZoek: (zoekvraag: Zoekvraag) => void) {
@@ -11,7 +12,7 @@ export function useZoekformulier(onZoek: (zoekvraag: Zoekvraag) => void) {
     naar: LEEG_VELD,
     ...nederlandseTijd(new Date()),
     moment: 'vertrek',
-    opties: STANDAARD_OPTIES,
+    opties: { ...STANDAARD_OPTIES, ...leesVoorkeur() },
   }));
   /** Zolang je geen tijd kiest, zoeken we vanaf het moment van zoeken. */
   const [vanafNu, setVanafNu] = useState(true);
@@ -45,6 +46,7 @@ export function useZoekformulier(onZoek: (zoekvraag: Zoekvraag) => void) {
     }
     setFouten({});
     bewaarRecent(uitkomst.zoekvraag);
+    bewaarVoorkeur(uitkomst.zoekvraag.opties);
     onZoek(uitkomst.zoekvraag);
   }
 

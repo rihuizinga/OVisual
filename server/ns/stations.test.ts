@@ -23,6 +23,11 @@ test('negeert accenten en hoofdletters en kent synoniemen', () => {
   expect(codes('den bosch')).toEqual(['HT']);
 });
 
+test('begrijpt Engelse namen en het woord station', () => {
+  expect(codes('Utrecht Central Station')).toEqual(['UT']);
+  expect(codes('cologne')).toEqual(['KKO']);
+});
+
 test('geeft niets terug zonder zoektekst', () => expect(codes(' ')).toEqual([]));
 
 test('noemt het land bij buitenlandse stations', () => {

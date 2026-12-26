@@ -75,3 +75,11 @@
   font-size: 0.875rem;
   font-weight: 600;
 }
+
+/* Smal scherm met grote letters: geen ruimte verspillen aan inspringen. */
+@media (width <= 15rem) {
+  .rit {
+    margin-left: 0;
+    padding-left: 0.625rem;
+  }
+}

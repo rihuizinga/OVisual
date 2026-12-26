@@ -1,5 +1,6 @@
 .formulier {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--ruimte-m);
 }
 
@@ -7,6 +8,7 @@
 .traject {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--ruimte-m);
   padding: var(--ruimte-m) 4rem var(--ruimte-m) 3rem;
   border-radius: var(--hoek);
@@ -102,4 +104,25 @@
   color: var(--kleur-op-merk);
   font-size: 1.125rem;
   font-weight: 700;
+}
+
+/* Smal scherm met grote letters: dan telt elke letter. */
+@media (width <= 15rem) {
+  .traject {
+    padding: var(--ruimte-m) 0.75rem var(--ruimte-m) 2.25rem;
+  }
+
+  .traject > div::before {
+    left: -1.625rem;
+  }
+
+  .traject > div:has(+ div)::after {
+    left: -1.25rem;
+  }
+
+  .wissel {
+    position: static;
+    justify-self: end;
+    translate: none;
+  }
 }

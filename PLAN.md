@@ -8,9 +8,9 @@ Wensen van de eigenaar, in volgorde van bouwen. Vink af wat getest en online is.
 - [x] Station van binnen: rondlopen op ooghoogte, ook ondergronds
 - [x] Leesbare spoorborden in het overzicht
 - [x] Eigen merk: logo, icoon, kleuren en letters; rustige, moderne schermen
-- [ ] Tonen wat nu telt: thuis, onderweg naar het station, op het perron, in de trein, bij een overstap
+- [x] Tonen wat nu telt: ruim voor vertrek, vlak voor vertrek, in de trein, bij een overstap (`docs/wanneer-wat.md`)
 - [x] WCAG 2.2 AA, met automatische controle in de tests
-- [ ] Gebruikerstest met nagespeelde reizigers (geen echte mensen)
+- [x] Gebruikerstest met nagespeelde reizigers (geen echte mensen); uitkomst in `docs/gebruikerstest.md`
 - [x] Wijzer in het camerabeeld naar je spoor
 - [x] Lichter 3D-beeld: scherpte past zich aan, minder schaduw- en tekenwerk; server wordt vast gewekt
 - [ ] Nog te meten op een echte telefoon

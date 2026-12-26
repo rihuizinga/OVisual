@@ -8,6 +8,9 @@ import type { Routestap, Verdieping } from './routestappen';
 const KLEUR: Record<Verdieping, string> = { perron: '#f0197d', onder: '#2a83ff', boven: '#2a83ff' };
 const GANG_BREEDTE = 4;
 const GANG_HOOGTE = 3;
+/** Waar een bord vastzit: vooraan in de route is rechts te weinig ruimte. */
+const BOVEN: [number, number] = [0.72, -0.8];
+const RECHTS: [number, number] = [-0.12, 0.5];
 const PIJL_AFSTAND_M = 9;
 /** In meter per seconde; vlotter dan lopen, zodat je de richting meteen ziet. */
 const PIJL_SNELHEID = 7;
@@ -87,7 +90,7 @@ function hangOp(bord: THREE.Sprite, plek: THREE.Vector3, hoogte: number, houvast
   return bord;
 }
 
-/** Looproute met een kleur per verdieping, genummerde stappen en borden bij het begin en het eind. */
+/** Looproute met een kleur per verdieping, een woord bij elke stap en borden bij het begin en het eind. */
 export function bouwLooproute(route: Routestap[], naar: Projectie, sporen: { van: string; naar: string }): Wandeling {
   const groep = new THREE.Group();
   const begin = route[0]!.stap.punten[0]!.niveau;
@@ -101,14 +104,13 @@ export function bouwLooproute(route: Routestap[], naar: Projectie, sporen: { van
   );
   stappen.forEach((punten, i) => {
     if (punten.length < 2) return;
-    const { nummer, pijl, verdieping, stap } = route[i]!;
+    const { bord, verdieping, stap } = route[i]!;
     const kleur = KLEUR[verdieping];
     groep.add(bouwBuis(punten, kleur));
     if (verdieping !== 'perron' && stap.soort === 'lopen') groep.add(...bouwGang(punten, kleur));
-    const isTussenstap = i > 0 && i < route.length - 1;
-    if (!isTussenstap) return;
+    if (!bord) return;
     const midden = punten[0]!.clone().lerp(punten.at(-1)!, 0.5);
-    groep.add(hangOp(maakBord(pijl ? `${nummer} ${pijl}` : `${nummer}`, 'stap'), midden, 1, [-0.25, 0.5]));
+    groep.add(hangOp(maakBord(bord, 'stap'), midden, 1, i < route.length / 2 - 1 ? BOVEN : RECHTS));
   });
   groep.add(
     // Je kijkt mee in de looprichting: onder het begin en linksboven het eind blijft de route vrij.

@@ -61,7 +61,7 @@
   fill: var(--kleur-merk);
 }
 
-.nummer {
+.pijl {
   fill: var(--kleur-op-merk);
   font-size: 0.75rem;
   font-weight: 700;
@@ -97,10 +97,23 @@
 }
 
 .stappen b {
+  display: grid;
   flex: none;
+  place-items: center;
   width: 1.5rem;
+  height: 1.5rem;
+}
+
+.trap {
   border-radius: 50%;
   background: var(--kleur-merk);
   color: var(--kleur-op-merk);
-  text-align: center;
+}
+
+.lopen::before {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--kleur-rand);
+  content: '';
 }

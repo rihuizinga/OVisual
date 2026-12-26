@@ -19,8 +19,9 @@ function maakLijnen(stappen: Routestap[]) {
   const stukken = stappen.map(({ stap }) => (stap.soort === 'lopen' ? 1.5 : 1));
   const totaal = stukken.reduce((som, stuk) => som + stuk, 0);
   const xNa = (aantal: number) => RAND + ((BREEDTE - RAND * 2) * stukken.slice(0, aantal).reduce((som, stuk) => som + stuk, 0)) / totaal;
-  return stappen.map(({ nummer, verdieping }, i) => ({
+  return stappen.map(({ nummer, pijl, verdieping }, i) => ({
     nummer,
+    pijl,
     verdieping,
     begin: { x: xNa(i), y: HOOGTE[stappen[i - 1]?.verdieping ?? 'perron'] },
     eind: { x: xNa(i + 1), y: HOOGTE[verdieping] },
@@ -58,10 +59,10 @@ function Zijaanzicht({ stappen, van, naar }: Pick<Props, 'stappen' | 'van' | 'na
         />
       ))}
       <polyline className={styles.stroom} points={stroom} />
-      {lijnen.map(({ nummer, begin, eind }) => (
+      {lijnen.map(({ nummer, pijl, begin, eind }) => pijl && (
         <g key={nummer} transform={`translate(${(begin.x + eind.x) / 2} ${(begin.y + eind.y) / 2})`}>
           <circle className={styles.stip} r="10" />
-          <text className={styles.nummer} y="4" textAnchor="middle">{nummer}</text>
+          <text className={styles.pijl} y="4" textAnchor="middle">{pijl}</text>
         </g>
       ))}
       <text className={styles.spoor} x="2" y={HOOGTE.perron - 16}>Spoor {van}</text>
@@ -78,7 +79,7 @@ export function Routeprofiel({ stappen, van, naar, gekozen, onKies }: Props) {
         {stappen.map(({ nummer, tekst, pijl }) => (
           <li key={nummer}>
             <button type="button" aria-pressed={gekozen === nummer} onClick={() => onKies(gekozen === nummer ? null : nummer)}>
-              <b>{nummer}</b> <span>{tekst}</span> {pijl && <span aria-hidden="true">{pijl}</span>}
+              <b aria-hidden="true" className={pijl ? styles.trap : styles.lopen}>{pijl}</b> {tekst}
             </button>
           </li>
         ))}

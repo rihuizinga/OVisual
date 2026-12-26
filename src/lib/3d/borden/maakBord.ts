@@ -14,7 +14,7 @@ const SOORTEN = {
   gewoon: { hoogte: 1.6 },
   eigen: { hoogte: 2.8, bovenop: true },
   route: { hoogte: 0.085, vasteMaat: true, bovenop: true },
-  stap: { hoogte: 0.046, vasteMaat: true, bovenop: true },
+  stap: { hoogte: 0.036, vasteMaat: true, bovenop: true },
 } satisfies Record<string, Bordsoort>;
 
 type Soort = keyof typeof SOORTEN;
@@ -30,7 +30,7 @@ function maakSprite(canvas: HTMLCanvasElement, soort: Soort): THREE.Sprite {
   return bord;
 }
 
-/** Blauw bordje met een pijl of stapnummer, dat altijd naar de kijker wijst. */
+/** Blauw bordje met een pijl of korte tekst, dat altijd naar de kijker wijst. */
 export function maakBord(tekst: string, soort: 'gewoon' | 'stap'): THREE.Sprite {
   const canvas = document.createElement('canvas');
   const stift = canvas.getContext('2d')!;

@@ -57,4 +57,14 @@ describe('inchecken', () => {
     for (let i = 0; i < 60; i++) doe(LEZER);
     expect(beweger.houdt(VASTHOUDEN.telefoon)).toBe(0);
   });
+
+  test('wie koffie drinkt, checkt in met links', () => {
+    const beweger = maakBeweger(0.3);
+    const lezer = { x: -0.25, y: 1.1, z: -0.4 };
+    const h: Personagehouding = { x: 0, y: 0, z: 0, hoek: 0, gebaar: 'staan', snelheid: 0 };
+    for (let i = 0; i < 90; i++) beweger.beweeg({ ...h, ...(i > 60 && { lezer }) }, SEC, { ...mens, inHand: 'koffie' }, uit, 0);
+    const [x, y, z] = plekVan(BOT.handL, -TELEFOON[0], TELEFOON[1], TELEFOON[2]);
+    expect(Math.hypot(x - lezer.x, y - lezer.y, z - lezer.z)).toBeLessThan(0.02);
+    expect(beweger.houdt(VASTHOUDEN.koffie)).toBeGreaterThan(0.9);
+  });
 });

@@ -10,7 +10,7 @@ import { maakAnker, opzij, volgAnker, volgTempo } from './anker';
 import { naastElkaar, staandeel, zetGang } from './gang';
 import { armOmhoog, fluitBijMond, GEBAREN, seinen, slokdeel } from './gebaren';
 import { zetFluit } from './hand/fluit';
-import { knipper, MIMIEK, spraak } from './mimiek';
+import { MIMIEK, schrijfGezicht } from './mimiek';
 import { DUUR, mengStoppen, mengZitten } from './overgang';
 import { mengPose, POSE, POSE_MAAT, VOET } from './pose';
 import { draagtLinks, zetDraagarm } from './hand/dragen';
@@ -21,8 +21,11 @@ import { zetReisgoed } from './hand/reisgoed';
 import type { Draagwijze } from './hand/vasthouden';
 import { maakHanden } from './hand/klavier';
 import { OPEN, zetVingers } from './hand/vingers';
-import { maakPlan, PLAN, reikt, volgPlan, vanuitLijf, zonderDoel } from './werk';
+import { PLAN, volgWerk } from './werk';
 import { buigErheen, zetWerk } from './werken';
+import { maakPlaats, volgPlaats, zetPasjes } from './zitten/plaatsnemen';
+import { AF, vrijeHanden, zetRugzak } from './zitten/rugzak';
+import { legWachthanden } from './wachten/wachten';
 import { adem, maakRuimte, zetStaan, zetVliegen, zetZitten } from './standen';
 
 /** Een gebaar begint en eindigt in een kwart seconde. */
@@ -33,7 +36,7 @@ export type { Personagehouding };
 const LAGEN = Object.keys(GEBAREN) as Gebaar[];
 export const VASTHOUDEN = { telefoon: LAGEN.indexOf('telefoon'), koffie: LAGEN.indexOf('koffie') };
 
-const ZWAAIEN = LAGEN.indexOf('zwaaien');
+const [ZWAAIEN, WACHTEN] = [LAGEN.indexOf('zwaaien'), LAGEN.indexOf('wachten')];
 
 const pose = new Float32Array(POSE_MAAT);
 const extra = new Float32Array(POSE_MAAT);
@@ -76,6 +79,7 @@ function maakToestand(eigen: number) {
     traploop: maakTraploop(),
     anker: maakAnker(),
     incheck: maakIncheck(),
+    plaats: maakPlaats(),
     /** Wat iemand draagt, hoe ver de arm al zo staat, en hoe krom de vingers zijn. */
     last: null as Draagwijze | null,
     draagt: 0,
@@ -104,7 +108,8 @@ function volg(s: Toestand, h: Personagehouding, sec: number, schaal: number) {
   s.loopt = loopt;
   s.anker.landt = false;
   s.loop = schuif(s.loop, loopt ? 1 : 0, loopt || vliegt || zit || rijdt ? 1 : duurt(DUUR.stoppen));
-  s.zit = schuif(s.zit, zit ? 1 : 0, duurt(zit ? DUUR.zitten : DUUR.opstaan));
+  const zakt = volgPlaats(s.plaats, h, zit, sec, s.zit, schaal, s.nieuw) && zit;
+  s.zit = schuif(s.zit, zakt ? 1 : 0, duurt(zit ? DUUR.zitten : loopt ? DUUR.wegrennen : DUUR.opstaan));
   s.vlieg = schuif(s.vlieg, vliegt ? 1 : 0);
   // Tijdens het uitlopen de laatste echte snelheid, anders klapt de pas in elkaar.
   const echt = h.snelheid / schaal;
@@ -123,7 +128,8 @@ function volg(s: Toestand, h: Personagehouding, sec: number, schaal: number) {
     s.helling += ((loopt ? klem((h.y - s.y) / vooruit, -0.8, 0.8) : 0) - s.helling) * traag;
     s.bocht += (klem(draai / sec, -4, 4) - s.bocht) * traag;
   }
-  s.om = Math.min(1, Math.max(0, Math.abs(s.bocht) - 0.5)) * (1 - s.loop) * (1 - s.zit) * (1 - s.vlieg) * (1 - s.rit.rijdt);
+  const stil = s.plaats.deel < 1 ? 0 : 1 - s.loop;
+  s.om = Math.min(1, Math.max(0, Math.abs(s.bocht) - 0.5)) * stil * (1 - s.zit) * (1 - s.vlieg) * (1 - s.rit.rijdt);
   s.blik += ((h.blik ?? 0) - s.blik) * (s.nieuw ? 1 : 1 - Math.exp(-sec * 6));
   if (loopt) {
     s.fase = volgTraploop(s.traploop, h, s.fase, echt, s.helling, schaal, sec, s.aard, s.snelheid);
@@ -144,6 +150,7 @@ function volg(s: Toestand, h: Personagehouding, sec: number, schaal: number) {
 function zetStand(s: Toestand, h: Personagehouding, drager: Drager, sec: number) {
   zetStaan(pose, s.tijd, s.eigen, drager.oud, s.aard);
   staOpTreden(s.traploop, pose, h, drager.schaal, sec);
+  zetPasjes(pose, s.plaats, h.hoek, drager.schaal);
   if (s.loop > 0) {
     const treden = zoekTreden(s.traploop, h, s.fase, s.snelheid, drager.schaal, s.loopt ? s.stap : 0);
     zetGang(extra, s.fase, s.snelheid, s.helling, treden, matig(s.aard, s.traploop.vrij), s.anker);
@@ -160,7 +167,7 @@ function zetStand(s: Toestand, h: Personagehouding, drager: Drager, sec: number)
   }
   if (s.zit > 0) {
     zetZitten(extra, s.tijd, s.eigen, drager.schaal);
-    mengZitten(pose, extra, s.zit);
+    mengZitten(pose, extra, s.zit, s.plaats.vooraan);
   }
   if (s.vlieg > 0) {
     zetVliegen(extra, s.tijd, s.eigen, s.snelheid);
@@ -178,6 +185,9 @@ function zetStand(s: Toestand, h: Personagehouding, drager: Drager, sec: number)
   }
 }
 
+/** Wie rechts iets draagt, checkt in met links; is die hand ook bezet, dan gaat de koffie even weg. */
+const incheckLinks = (s: Toestand, { inHand, koffer, stok }: Drager) => (s.draagt > 0 || inHand === 'koffie') && !koffer && !stok;
+
 function zetLagen(s: Toestand, drager: Drager) {
   maakRuimte(pose, drager.ruim);
   zetDraagarm(pose, s.wijze, draagtLinks(drager), vloeiend(s.draagt) * (1 - s.vlieg));
@@ -186,6 +196,7 @@ function zetLagen(s: Toestand, drager: Drager) {
     let vrij = 1;
     for (let i = 0; i < s.lagen.length; i++) if (i !== nr) vrij = Math.min(vrij, 1 - s.lagen[i]!);
     s.lagen[nr] = Math.max(s.lagen[nr]!, vrij);
+    if (!incheckLinks(s, drager)) s.lagen[nr] = Math.min(s.lagen[nr]!, 1 - s.incheck.uit);
   }
   for (let i = 0; i < s.lagen.length; i++) {
     if (s.lagen[i]! > 0) GEBAREN[LAGEN[i]!]!(pose, vloeiend(s.lagen[i]!), s.tijd, s.eigen, s.duur[i]!, drager.fluit === true);
@@ -202,49 +213,32 @@ function zetLagen(s: Toestand, drager: Drager) {
   const lees = vloeiend(s.incheck.uit);
   pose[POSE.hoofdKnik]! -= 0.24 * lees;
   pose[POSE.hoofdDraai]! -= 0.26 * lees;
+  if (incheckLinks(s, drager)) pose[POSE.rugDraai]! -= 0.75 * lees;
   // Wat de nek niet haalt, draait het lijf mee.
   const nek = Math.min(0.8, Math.max(-0.8, s.blik * 0.85));
   pose[POSE.rugDraai]! -= Math.min(0.7, Math.max(-0.7, s.blik - nek));
-}
-
-/** Zoekt uit waar het ding zit, gezien vanuit het lijf, en laat handen en gereedschap erheen gaan. */
-function volgWerk(s: Toestand, h: Personagehouding, sec: number, { schaal, gereedschap = 'geen' }: Drager, meteen: boolean) {
-  if (reikt(h.gebaar)) {
-    if (h.reik) vanuitLijf(h, h.reik, schaal, s.doel);
-    else s.doel.set(zonderDoel(h.gebaar, gereedschap));
-  }
-  maakPlan(h.gebaar, s.sinds, gereedschap, s.doel);
-  volgPlan(s.plan, sec, meteen);
 }
 
 function zetBagage(s: Toestand, h: Personagehouding, drager: Drager) {
   // Met een fiets in de hand blijven koffer, stok en dweil even weg.
   const thuis = 1 - Math.min(1, s.rit.rijdt + s.rit.duwt);
   const w = (1 - s.vlieg) * thuis;
+  legWachthanden(pose, vloeiend(s.lagen[WACHTEN]!) * w * (1 - s.loop) * (1 - s.zit), s.eigen, (drager.ruim ?? 0) * 0.3);
+  zetRugzak(pose, s.zit, s.handen.ligt(), drager, vrijeHanden(s.lagen, s.draagt, VASTHOUDEN));
   zetWerk(pose, s.plan, drager.gereedschap ?? 'geen', s.poetst, w);
   if (drager.fluit) zetFluit(pose, s.fluit, drager.bol);
   else zetReisgoed(pose, drager, vloeiend(s.loop), s.zit, w, thuis);
-  // Wie rechts iets draagt, checkt in met links.
-  s.incheck.zet(pose, h.hoek, s.draagt > 0 && !drager.koffer && !drager.stok, w * (1 - s.rit.rijdt));
+  s.incheck.zet(pose, h.hoek, incheckLinks(s, drager), w * (1 - s.rit.rijdt));
 }
 
 function zetGezicht(s: Toestand, h: Personagehouding, uit: Float32Array, begin: number, sec: number) {
-  const doel = MIMIEK[h.gezicht ?? 'neutraal'];
-  const deel = Math.min(1, sec * 8);
-  for (let i = 0; i < 5; i++) s.mimiek[i]! += (doel[i]! - s.mimiek[i]!) * deel;
-  const praat = s.lagen[0]! > 0 ? spraak(s.tijd, s.eigen) * s.lagen[0]! : 0;
-  uit[begin] = s.mimiek[0]! * knipper(s.tijd, s.eigen);
-  uit[begin + 1] = Math.max(s.mimiek[1]!, praat);
-  uit[begin + 2] = s.mimiek[2]!;
-  uit[begin + 3] = s.mimiek[3]! + praat * 0.3;
-  uit[begin + 4] = s.mimiek[4]!;
-  const zoek = Math.sin(Math.floor(s.tijd * 0.7 + s.eigen * 9) * 12.9) * 0.35;
-  uit[begin + 5] = Math.min(1, Math.max(-1, ((h.blik ?? 0) - s.blik) * 1.6 + zoek * (1 - s.lagen[0]!)));
-  uit[begin + 6] = -s.lagen[VASTHOUDEN.telefoon]! * 0.9;
+  schrijfGezicht(s, h, s.lagen[0]!, s.lagen[VASTHOUDEN.telefoon]!, uit, begin, sec);
   uit[begin + 7] = pose[POSE.wapper]!;
   uit[begin + 8] = pose[POSE.wangen]!;
   uit[begin + 9] = vloerOnder(s.traploop, h, 0, s.loopt);
   uit[begin + 10] = vloerOnder(s.traploop, h, 1, s.loopt);
+  uit[begin + 11] = s.zit > AF ? 1 : 0;
+  uit.set(s.handen.vingers, begin + 12);
 }
 
 /** Onthoudt per persoon waar die mee bezig is en maakt er elk beeld een skelet van. `eigen` (0 tot 1) houdt mensen uit de maat. */
@@ -252,7 +246,10 @@ export function maakBeweger(eigen: number) {
   const s = maakToestand(eigen);
   return {
     /** Hoe ver een voorwerp al in de hand ligt. */
-    houdt: (nr: number) => Math.max(s.lagen[nr]!, nr === VASTHOUDEN.telefoon ? s.incheck.uit : 0) * (1 - s.draagt),
+    houdt(nr: number) {
+      const leest = nr === VASTHOUDEN.telefoon ? s.incheck.uit * (1 - s.lagen[VASTHOUDEN.koffie]!) : 0;
+      return Math.max(s.lagen[nr]!, leest) * (1 - s.draagt);
+    },
     /** Vertelt wat er in de hand ligt; `null` is niets. */
     landt: () => s.anker.landt,
     draag(wijze: Draagwijze | null, vingers = s.vingers, slok = BEKER) {
@@ -267,16 +264,19 @@ export function maakBeweger(eigen: number) {
       volg(s, h, sec, drager.schaal);
       s.incheck.volg(h, sec, drager.schaal, meteen);
       volgWerk(s, h, sec, drager, meteen);
-      s.handen.volg(h.handen, h, sec, drager.schaal);
+      // Eerst op de kruk, dan pas de handen naar de toetsen.
+      s.handen.volg(s.plaats.deel < 1 || Math.hypot(...s.plaats.uit) > 0.02 ? undefined : h.handen, h, sec, drager.schaal);
       zetStand(s, h, drager, sec);
       zetLagen(s, drager);
       buigErheen(pose, s.plan, s.zit, drager.gereedschap === 'dweil' || drager.gereedschap === 'grijper' ? s.poetst : 0);
-      lijf.x = s.rit.x;
+      const [opzij, diep, draai] = s.plaats.uit;
+      lijf.x = s.rit.x + opzij;
       lijf.y = s.rit.y;
-      lijf.z = s.rit.z;
-      lijf.hoek = s.rit.hoek;
+      lijf.z = s.rit.z + diep;
+      lijf.hoek = s.rit.hoek + draai;
       lijf.schaal = drager.schaal;
       lijf.hoofd = drager.hoofd;
+      s.handen.wieg(pose);
       zetBotten(pose, lijf);
       zetBagage(s, h, drager);
       const slok = vloeiend(s.lagen[VASTHOUDEN.koffie]!) * slokdeel(s.tijd, s.eigen, s.duur[VASTHOUDEN.koffie]!);

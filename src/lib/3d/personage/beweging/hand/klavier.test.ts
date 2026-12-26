@@ -3,7 +3,7 @@ import { MAAT, vingerplek } from '../../../piano/maten';
 import { BOT, BOVENARM, ONDERARM, plekOpArm } from '../../vorm/skelet';
 import { maakBeweger, type Personagehouding } from '../beweger';
 import { plekVan } from '../botten';
-import type { Handplekken } from './klavier';
+import { maakHanden, type Handplekken } from './klavier';
 
 const TOP = plekOpArm(BOVENARM + ONDERARM + 0.168);
 const uit = new Float32Array(600);
@@ -29,4 +29,30 @@ function mis(links: number, rechts: number, schaal: number): number[] {
 
 test.each([[55, 69], [48, 72], [60, 64], [40, 84]])('zittend op de kruk komen de handen bij toets %i en %i', (links, rechts) => {
   for (const schaal of [0.95, 1, 1.08]) for (const ver of mis(links, rechts, schaal)) expect(ver).toBeLessThan(0.02);
+});
+
+/** Speelt toetsen na elkaar met rechts, los van elkaar, en meet na elke aanslag de hand. */
+function speel(toetsen: readonly number[]) {
+  const handen = maakHanden();
+  const beelden: { op: number[]; x: number }[] = [];
+  const zet = (toets: number, hoogte: number, sec: number) => {
+    const hier = plek(toets);
+    for (let t = 0; t < sec; t += 1 / 60) handen.volg([plek(48), { ...hier, y: hier.y + hoogte }], OP_KRUK, 1 / 60, 1);
+  };
+  zet(toetsen[0]!, 0.018, 1);
+  for (const toets of toetsen) {
+    zet(toets, -0.004, 0.25);
+    beelden.push({ op: [...handen.vingers.slice(4)], x: handen.midden(1) });
+    zet(toets, 0.018, 0.1);
+  }
+  return beelden;
+}
+
+test('bij een toonladder speelt telkens één vinger, en de hand schuift bijna niet', () => {
+  const beelden = speel([60, 62, 64, 65]);
+  const spelend = beelden.map(({ op }) => op.map((hoek, i) => (hoek < 0.02 ? i : -1)).filter((i) => i >= 0));
+  for (const vingers of spelend) expect(vingers).toHaveLength(1);
+  expect(new Set(spelend.map(([vinger]) => vinger)).size).toBeGreaterThanOrEqual(3);
+  const breed = Math.max(...beelden.map((b) => b.x)) - Math.min(...beelden.map((b) => b.x));
+  expect(breed).toBeLessThan(0.04);
 });

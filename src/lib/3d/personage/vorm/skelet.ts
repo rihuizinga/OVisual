@@ -40,8 +40,10 @@ export const BOT = {
   vingertopR: 32,
   duimL: 33,
   duimR: 34,
+  /** Hangt aan de borst, en ligt bij het zitten op schoot. */
+  rugzak: 35,
 } as const;
-export const AANTAL_BOTTEN = 35;
+export const AANTAL_BOTTEN = 36;
 
 export const ARMHOEK = 0.22;
 export const BOVENARM = 0.285;
@@ -66,6 +68,9 @@ export const plekOpArm = langsArm;
 /** Middelste gewricht van de vingers en het begin van de duim. */
 const VINGERLID = langsArm(BOVENARM + ONDERARM + 0.132);
 const DUIM = langsArm(BOVENARM + ONDERARM + 0.02);
+
+/** Midden van de rugzak op de rug. */
+export const RUGZAKPLEK: V3 = [0, 1.2, 0.205];
 
 const zij = ([x, y, z]: V3): V3 => [-x, y, z];
 const arm = (k: (p: V3) => V3): V3[] => [SCHOUDER, SCHOUDER, ELLEBOOG, ELLEBOOG, POLS, KNOKKELS].map(k);
@@ -99,6 +104,7 @@ export const RUST: readonly V3[] = [
   VINGERLID,
   zij(DUIM),
   DUIM,
+  RUGZAKPLEK,
 ];
 
 /** Tot vier botten met hun aandeel. */

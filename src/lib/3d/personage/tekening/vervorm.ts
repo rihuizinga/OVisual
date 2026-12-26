@@ -1,5 +1,5 @@
 import { HOOFD } from '../vorm/hoofd';
-import { BOT } from '../vorm/skelet';
+import { BOT, KNOKKELS } from '../vorm/skelet';
 import { DEEL, STOF } from '../vorm/stof';
 import { BLAD, BOTBLAD } from './bladen';
 
@@ -91,6 +91,18 @@ vec3 gezichtsvorm(vec3 p, int nr, vec4 mimiek) {
   return p;
 }
 
+/** Tilt één vinger op vanaf de knokkel; de duim en de andere vingers blijven liggen. */
+vec3 losseVinger(vec3 p, int nr) {
+  float langs = ${KNOKKELS[2].toFixed(4)} - position.z;
+  if (abs(langs) > 0.037) return p;
+  float kant = sign(position.x);
+  vec4 op = texelFetch(uBotten, ivec2(kant < 0.0 ? ${BOTBLAD.vingersL} : ${BOTBLAD.vingersR}, nr), 0);
+  float hoek = kant * (langs > 0.018 ? op.x : langs > 0.0 ? op.y : langs > -0.018 ? op.z : op.w);
+  vec2 los = p.xy - vec2(kant * ${KNOKKELS[0].toFixed(4)}, ${KNOKKELS[1].toFixed(4)});
+  p.xy += vec2(cos(hoek) * los.x - sin(hoek) * los.y, sin(hoek) * los.x + cos(hoek) * los.y) - los;
+  return p;
+}
+
 void vervormMens() {
   int nr = int(wie + 0.5);
   vWie = nr;
@@ -112,6 +124,9 @@ void vervormMens() {
   int deel = int(soort.y + 0.5);
   bool weg = deel > 0 && ((masker >> deel) & 1) == 0;
   int onder = int(blad(${BLAD.overig}, nr).y + 0.5);
+  // Ligt de rugzak op schoot, dan zitten er geen banden om de schouders.
+  bool metZak = ((masker >> ${DEEL.rugzak}) & 1) == 1;
+  weg = weg || (metZak && vStof == ${STOF.tas} && soort.w < -0.5 && texelFetch(uBotten, ivec2(${BOTBLAD.blaas}, nr), 0).w > 0.5);
   if (weg || (soort.w < -2.5 && !slip && (onder & 1) == 1)) {
     mensPlek = vec3(0.0, -1.0e4, 0.0);
     mensRichting = vec3(0.0, 1.0, 0.0);
@@ -138,6 +153,8 @@ void vervormMens() {
   if (vStof == ${STOF.boven} && (onder & 1) == 1) {
     // Een hoodie is zo dik als een jas en moet ook op de schouders inschikken.
     p -= normal * ((onder & 32) == 32 ? 0.0135 * smoothstep(1.49, 1.45, p.y) : 0.0065 * smoothstep(1.43, 1.38, p.y));
+    // Op de schouders ligt een jas het strakst; de hals blijft waar die is.
+    if ((onder & 32) == 0) p -= normal * 0.016 * smoothstep(0.085, 0.12, abs(p.x)) * smoothstep(1.36, 1.41, p.y);
   }
   // De onderkant schuift naar binnen, ook de omgeslagen zoom.
   float smal = 0.12 * smoothstep(1.02, 0.94, p.y) + (ingestopt ? 0.25 * smoothstep(0.96, 0.92, p.y) : 0.0);
@@ -151,6 +168,7 @@ void vervormMens() {
   if (lang && rokstof) p.xz *= 1.0 - 0.3 * smoothstep(1.0, 0.72, p.y);
   if (vStof == ${STOF.hoed} && p.y < 1.5 && (onder & 1) == 1) p -= normal * 0.05 * smoothstep(1.52, 1.45, p.y);
   if (bot.x == ${BOT.hoofd}.0 && gewicht.x > 0.5) p = gezichtsvorm(p, nr, mimiek);
+  if (vStof == ${STOF.hand} && position.y < ${KNOKKELS[1].toFixed(4)}) p = losseVinger(p, nr);
   float golf = uTijd * 14.0 + float(nr) * 2.1;
   vec3 bolling = normal * sin(golf + p.y * 17.0 + p.x * 9.0) * 0.022;
   float wappert = slip ? smoothstep(1.42, 1.15, position.y) : max(0.0, soort.w);

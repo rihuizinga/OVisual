@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { voltooi } from '../../navigatie/werk';
 import { bouwInrichting, type Meubel } from '../../station/basis/inrichting';
 import { maakLichtstand, metBinnenlicht } from '../../station/basis/binnenlicht';
 import { BUITEN } from '../../station/onderdelen/buiten';
@@ -25,7 +26,7 @@ export function maakStraatspullen(dingen: readonly Ding[], maand = new Date().ge
   const bomen = maakBomen(dingen.filter(({ soort }) => soort === 'boom'), maand);
   const plaatsingen = dingen.flatMap(({ soort, ...plek }) => (soort === 'boom' ? [] : [{ naam: soort, ...plek }]));
   // Geen van deze modellen heeft glas.
-  const meubels = bouwInrichting(MODELLEN, plaatsingen, lak, lak);
+  const meubels = voltooi(bouwInrichting(MODELLEN, plaatsingen, lak, lak));
   return {
     groep: new THREE.Group().add(bomen.groep, meubels.groep),
     /** Elk beeld aanroepen; kost niets zolang je op je plek blijft. */

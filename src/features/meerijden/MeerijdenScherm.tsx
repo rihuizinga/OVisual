@@ -13,17 +13,16 @@ import { maakBaan } from './baan';
 import { stopsVanEtappe } from './dienstregeling';
 import type { Rit } from './maakRit3d';
 import { RitCanvas } from './RitCanvas';
+import { useVerseTijden, type HaalVers } from './useVerseTijden';
 
 interface Props {
   etappe: Etappe;
   /** Haalt dezelfde etappe op met de tijden van nu. Moet stabiel zijn. */
-  haalVers: (signal: AbortSignal) => Promise<Etappe | null>;
+  haalVers: HaalVers;
   onTerug: () => void;
 }
 
 const VERVERS_MS = 10_000;
-/** Tijden veranderen niet zo snel, en elk verzoek telt mee voor het dagbudget bij NS. */
-const TIJDEN_MS = 60_000;
 
 async function haalRit(etappe: Etappe, signal: AbortSignal): Promise<Rit | null> {
   const stopmomenten = stopsVanEtappe(etappe);
@@ -45,7 +44,7 @@ export function MeerijdenScherm({ etappe, haalVers, onTerug }: Props) {
   const { data: positie, moment, fout: geenPositie } = useOphalen(haalPositie, VERVERS_MS);
   // Eerst weten waar de trein is, dan pas tonen: anders verspringt hij meteen.
   const plekBekend = moment !== null || geenPositie;
-  const { data: vers } = useOphalen(haalVers, TIJDEN_MS);
+  const vers = useVerseTijden(etappe, haalVers);
   const weer = useWeer(aankomst.halteId);
 
   const uitleg = (

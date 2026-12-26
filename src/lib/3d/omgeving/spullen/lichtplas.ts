@@ -17,6 +17,12 @@ const LAMP_HOOG_M = 5.1;
 /** Water ligt dieper en is donker: daar zie je alleen een zweem. */
 const OP_WATER = 0.1;
 
+/** Licht dat vermenigvuldigt wat er al ligt. */
+export const GRONDLICHT = {
+  transparent: true, depthWrite: false,
+  blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor,
+} as const;
+
 const VERTEX = `
   attribute vec3 oever;
   varying vec2 vPlek;
@@ -64,8 +70,7 @@ const FRAGMENT = `
  */
 export function maakLichtplassen(lantaarns: readonly Ding[], zoek: Zoeker) {
   const materiaal = new THREE.ShaderMaterial({
-    uniforms: { sterkte: { value: 0 }, nat: NAT }, vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false,
-    blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor,
+    uniforms: { sterkte: { value: 0 }, nat: NAT }, vertexShader: VERTEX, fragmentShader: FRAGMENT, ...GRONDLICHT,
   });
   const vorm = new THREE.PlaneGeometry(STRAAL_M * 2, STRAAL_M * 2).rotateX(-Math.PI / 2);
   const plassen = new THREE.InstancedMesh(vorm, materiaal, lantaarns.length);

@@ -84,11 +84,21 @@ export interface Pandkenmerk {
 }
 export type Pandkenmerken = Readonly<Record<string, Pandkenmerk>>;
 
+/** Hier loop je door de muur van een bekend gebouw naar binnen, in meters rond het station. */
+export interface Doorgang {
+  bag: string;
+  x: number;
+  z: number;
+  breed: number;
+  hoog: number;
+}
+
 /** Alles wat de rekenaar vooraf over de buurt weet. */
 export interface Buurt {
   kenmerken: Pandkenmerken;
   kaart: readonly Kaartkleur[];
   foto: Fotobeeld | null;
+  doorgangen?: readonly Doorgang[];
 }
 
 /** Een tegel zoals die binnenkomt: driehoeken met per hoek een plek, richting en gebouw. */
@@ -98,8 +108,8 @@ export interface Tegelvorm {
   index: Uint32Array;
   gebouw: Uint16Array;
   panden: Pick<Pandgegevens, 'bag' | 'bouwjaar' | 'glasdak'>[];
-  /** Hoogte van de straat in dezelfde meters, als die al gemeten is. */
-  straat?: number;
+  /** Zet de gebouwen op onze eigen, vlakke straat op hoogte nul. */
+  opStraat?: boolean;
 }
 
 /** Drie losse hoeken per driehoek; uitleg van de getallen in `glsl/hoekpunt.ts`. */

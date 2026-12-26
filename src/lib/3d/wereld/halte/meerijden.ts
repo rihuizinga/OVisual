@@ -37,9 +37,8 @@ export function maakMeerijden({ bijBericht, ...opzet }: Opzet) {
     binnen: () => true,
     dicht: ruimte.dicht,
     /**
-     * Elk beeld, met de tijd in milliseconden, net als bij een halte. `klaar`: het volgende station staat er; anders wacht de
-     * trein ervoor. True als dat station
-     * het nu moet overnemen.
+     * Elk beeld, met de tijd in milliseconden, net als bij een halte. `klaar`: het volgende station staat er; anders wacht de trein
+     * ervoor. True als dat station het nu moet overnemen.
      */
     ververs: (sec: number, nu: number, ik: Plaats, _oog: Plaats, klaar: boolean): boolean => onderweg.ververs(sec, nu, ik, klaar),
     /** Ruimt het landschap op en geeft de trein, met jou erin, door aan `ontvang`. */

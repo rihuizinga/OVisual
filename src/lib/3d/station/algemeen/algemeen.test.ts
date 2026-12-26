@@ -149,8 +149,8 @@ test('winkels in Utrecht staan op hun plek, los van elkaar, en bij elke ingang s
 afterEach(() => void vi.useRealTimers());
 
 test('elke winkel in Utrecht en Amersfoort is vanaf een perron te bereiken', () => {
-  // Op een gewone woensdagmiddag: 's avonds zijn winkels dicht, en dan kun je er terecht niet in.
-  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-09-16T12:00:00+02:00') });
+  // Overdag, want na sluitingstijd gaat een winkel dicht en kom je er terecht niet meer in.
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-23T13:00:00Z') });
   for (const code of ['UT', 'AMF'] as const) {
     const { station, navigatie, perrons } = laad(code);
     for (const plek of station.plekken.filter(({ soort }) => ['winkel', 'bank', 'kaartautomaat', 'vertrekbord'].includes(soort))) {

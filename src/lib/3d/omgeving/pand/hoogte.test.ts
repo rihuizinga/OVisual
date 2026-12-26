@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { meetStraat, zetOpStraat } from './hoogte';
+import { middenVan, zetOpStraat } from './hoogte';
 import { verwerkTegel } from './verwerkTegel';
 import type { Tegelvorm } from './typen';
 
@@ -21,21 +21,29 @@ test('het platte vlak dat de bron van elk gebouw op de grond legt, dekt de straa
   expect(verwerkTegel(muur(), { kenmerken: {}, kaart: [], foto: null }).gebouw.length).toBeGreaterThan(0);
 });
 
-/** Negen paaltjes van 5 meter hoog, elk met een eigen voet. */
-const rij = (voeten: number[]): Tegelvorm => ({
-  plek: new Float32Array(voeten.flatMap((y, i) => [i, y, 0, i, y + 5, 0])), index: new Uint32Array(),
+/** Paaltjes van 5 meter hoog om de `stap` meter, elk met een eigen voet. */
+const rij = (voeten: number[], stap = 1): Tegelvorm => ({
+  plek: new Float32Array(voeten.flatMap((y, i) => [i * stap, y, 0, i * stap, y + 5, 0])), index: new Uint32Array(),
   gebouw: new Uint16Array(voeten.flatMap((_, i) => [i, i])), panden: [],
 });
+const voetenNa = (tegel: Tegelvorm) => {
+  zetOpStraat(tegel);
+  return Array.from({ length: tegel.gebouw.length / 2 }, (_, i) => tegel.plek[i * 6 + 1]!);
+};
 
 test('elk gewoon gebouw staat precies op straat, maar een huisje op een hoog perron blijft daar staan', () => {
-  const voeten = [42, 42.5, 43, 43, 43, 43.5, 44, 44.6, 48];
-  const tegel = rij(voeten);
-  expect(meetStraat(tegel)).toBe(43);
-  zetOpStraat({ ...tegel, straat: 43 });
-  const hoogten = voeten.map((_, i) => [tegel.plek[i * 6 + 1], tegel.plek[i * 6 + 4]]);
-  expect(hoogten).toEqual([...Array.from({ length: 8 }, () => [43, 48]), [48, 53]]);
+  const tegel = rij([42, 42.5, 43, 43, 43, 43.5, 44, 44.6, 48]);
+  expect(middenVan(tegel)?.y).toBe(43);
+  expect(voetenNa(tegel)).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 5]);
+  expect(tegel.plek[4]).toBe(5);
 });
 
-test('uit een paar gebouwen leiden we geen straathoogte af', () => {
-  expect(meetStraat(rij([42, 43, 44]))).toBeNull();
+test('een tegel die in zijn geheel twintig meter te hoog of te laag ligt, komt toch op straat', () => {
+  for (const fout of [-20, 0, 20]) expect(voetenNa(rij(Array.from({ length: 12 }, () => 43 + fout)))).toEqual(Array(12).fill(0));
+  expect(voetenNa(rij([63, 63]))).toEqual([0, 0]);
+});
+
+test('op een heuvel staat elk gebouw op straat, want de hoogte komt van zijn eigen buren', () => {
+  const heuvel = Array.from({ length: 60 }, (_, i) => 43 + i / 3);
+  expect(Math.max(...voetenNa(rij(heuvel, 20)).map(Math.abs))).toBe(0);
 });

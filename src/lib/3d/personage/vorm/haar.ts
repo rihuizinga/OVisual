@@ -1,3 +1,4 @@
+import { kortsteDraai } from '@/lib/rekenen/getal';
 import type { Uiterlijk } from '../uiterlijk';
 import { Bouwsel } from './bouwsel';
 import { HOOFD, SCHEDELVELD } from './hoofd';
@@ -59,7 +60,7 @@ export function kap(
 ) {
   const randen = Array.from({ length: kolommen + 1 }, (_, i) => {
     const h = (i / kolommen) * Math.PI * 2;
-    const hoek = Math.atan2(Math.sin(h), Math.cos(h));
+    const hoek = kortsteDraai(h);
     const lijn = haarlijn(hoek, voorhoofd, nek) + pluk * (Math.sin(hoek * 9 + 1) + 0.6 * Math.sin(hoek * 23));
     let hoogte = 0;
     for (let k = 0; k < 6; k++) {
@@ -77,7 +78,7 @@ export function kap(
     // Op de kruin komen alle banen samen; daar telt het gemiddelde.
     const kruin = (dikte(0, y, p) + dikte(1.6, y, p) + dikte(-1.6, y, p) + dikte(3.1, y, p)) / 4;
     const rond = v > 0.97 ? -0.3 : Math.sqrt(Math.max(0.05, 1 - glij(0.8, 1.02, v) * 0.85));
-    return opSchedel(rx, rz, hoogte, meng(kruin, eigen, glij(0, 0.25, v)) * rond);
+    return opSchedel(rx, rz, hoogte, meng(kruin, eigen, glij(0, 0.4, v)) * rond);
   };
   bouw.lap({ kolommen, rijen, punt }, { stof, deel, weeg: vast(BOT.hoofd), groei: 0, buurt: SCHEDELVELD });
 }
@@ -85,14 +86,17 @@ export function kap(
 /** Lokken: brede golven met een scherpe geul ertussen. */
 const lokken = (h: number, y: number, aantal: number, slag = 0) => Math.abs(Math.sin(h * aantal * 0.5 + y * slag)) ** 0.6;
 
+/** Hoger haar boven het voorhoofd, dat naar de kruin toe vlak uitloopt; met de hoek werd dat een punt op het hoofd. */
+const kuif = (p: V3, midden: number, breed: number) => glij(0.05, -0.07, p[2]) * heuvel(p[0], midden, breed);
+
 export const KAPPEN = {
   opgeschoren: {
     voorhoofd: 0.066,
     nek: -0.05,
     pluk: 0.0012,
-    dikte: (h, y, p) => {
+    dikte: (_, y, p) => {
       const op = glij(0.035, 0.07, y);
-      return 0.0035 + op * (0.013 + 0.0025 * korrel(p, 210)) + 0.006 * op * heuvel(h, 0, 0.8);
+      return 0.0035 + op * (0.013 + 0.0025 * korrel(p, 210)) + 0.006 * op * kuif(p, 0, 0.08);
     },
   },
   kort: {
@@ -101,18 +105,18 @@ export const KAPPEN = {
     pluk: 0.0045,
     dikte: (h, y, p) => {
       const op = glij(-0.01, 0.07, y);
-      return 0.006 + op * 0.01 + 0.0075 * lokken(h, y, 17, 55) * (0.3 + op) + 0.002 * korrel(p, 120) + 0.008 * heuvel(h, 0.25, 0.5) * op;
+      return 0.006 + op * 0.01 + 0.0075 * lokken(h, y, 17, 55) * (0.3 + op) + 0.002 * korrel(p, 120) + 0.008 * kuif(p, 0.024, 0.05) * op;
     },
   },
   scheiding: {
     voorhoofd: 0.064,
     nek: -0.062,
     pluk: 0.0025,
-    dikte: (h, y, p) => {
+    dikte: (_, y, p) => {
       const op = glij(0.0, 0.07, y);
       const lijn = 0.55 + 0.45 * glij(0, 0.012, Math.abs(p[0] + 0.032) + 0.05 * glij(-0.01, 0.05, p[2]) + 0.05 * glij(0.06, 0.02, y));
-      const kuif = 0.017 * op * heuvel(h, 0.35, 0.8);
-      return (0.008 + op * 0.01 + kuif + 0.0045 * lokken(p[0] * 9 - p[2] * 14, y, 9)) * lijn;
+      const voor = 0.017 * op * kuif(p, 0.03, 0.07);
+      return (0.008 + op * 0.01 + voor + 0.0045 * lokken(p[0] * 9 - p[2] * 14, y, 9)) * lijn;
     },
   },
   krullen: {

@@ -1,7 +1,7 @@
 import type { Uiterlijk } from '../uiterlijk';
 import { Bouwsel } from '../vorm/bouwsel';
 import { streng } from '../vorm/streng';
-import { HOOFD, hoofdrichting, SCHEDELVELD } from '../vorm/hoofd';
+import { GEZICHT, HOOFD, hoofdrichting, SCHEDELVELD } from '../vorm/hoofd';
 import { rondom } from '../vorm/mantel';
 import { BOT, vast } from '../vorm/skelet';
 import { STOF } from '../vorm/stof';
@@ -187,9 +187,26 @@ export function groveHoed(bouw: Bouwsel, deel: number) {
   );
 }
 
-/** Baard als laagje over kaak en kin; kort ligt strak, vol valt lager. */
-export function baard(soort: 'kort' | 'vol'): Bouwsel {
+/** De snor loopt van onder de neus naar de mondhoeken, en met een baard erom heen die baard in. */
+function snor(bouw: Bouwsel, dik: number, ver: number) {
+  const lijn = (t: number): V3 => {
+    const [x, y] = [0.002 + 0.034 * ver * t, HOOFD[1] - 0.052 - 0.021 * (ver * t) ** 2.2];
+    return [x, y, -tast(GEZICHT, [x, y, 0], [0, 0, -1], 0.17) + dik * 0.25];
+  };
+  streng(bouw, lijn, (t) => dik * Math.min(1, 0.55 + t * 3) * (1 - (ver < 1 ? 0.7 * t * t : 0.35 * t)), [8, 12], {
+    stof: STOF.baard,
+    weeg: vast(BOT.hoofd),
+    beide: true,
+  });
+}
+
+/** Een losse snor, of een baard als laagje over kaak en kin; kort ligt strak, vol valt lager. */
+export function baard(soort: 'snor' | 'kort' | 'vol'): Bouwsel {
   const bouw = new Bouwsel();
+  if (soort === 'snor') {
+    snor(bouw, 0.0068, 0.85);
+    return bouw;
+  }
   const vol = soort === 'vol';
   const punt = (u: number, v: number): V3 => {
     const r = hoofdrichting(u, 0.5 + v * 0.42, 0.45);
@@ -209,12 +226,6 @@ export function baard(soort: 'kort' | 'vol'): Bouwsel {
     return [HOOFD[0] + r[0] * (t + d), HOOFD[1] + r[1] * (t + d) - (vol ? 0.014 * kin * vlak : 0), HOOFD[2] + r[2] * (t + d)];
   };
   bouw.lap({ kolommen: 64, rijen: 26, punt }, { stof: STOF.baard, ...OP_HOOFD, buurt: SCHEDELVELD });
-  // De snor loopt van onder de neus om de mondhoeken heen de baard in.
-  const snor = (t: number): V3 => [0.002 + 0.034 * t, HOOFD[1] - 0.0505 - 0.022 * t ** 2.2, -0.0905 + 0.026 * t ** 1.7];
-  streng(bouw, snor, (t) => (vol ? 0.0066 : 0.0048) * Math.min(1, 0.55 + t * 3) * (1 - 0.35 * t), [8, 12], {
-    stof: STOF.baard,
-    weeg: vast(BOT.hoofd),
-    beide: true,
-  });
+  snor(bouw, vol ? 0.0066 : 0.0048, 1);
   return bouw;
 }

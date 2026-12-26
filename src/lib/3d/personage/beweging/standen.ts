@@ -1,10 +1,11 @@
 import { ENKEL_Y, HEUP, ONDERBEEN } from '../vorm/skelet';
+import type { Aard } from './aard';
 import { ARM, POSE, VOET, zetArm, type Pose } from './pose';
 
 const golf = (tijd: number, traag: number, eigen: number) => Math.sin(tijd / traag + eigen * 6.283);
 
 /** Rustig staan: ademen en af en toe op het andere been leunen. */
-export function zetStaan(p: Pose, tijd: number, eigen: number, oud: boolean) {
+export function zetStaan(p: Pose, tijd: number, eigen: number, oud: boolean, aard: Aard) {
   p.fill(0);
   // Scherpere golf: een tijd op het ene been, dan rustig over naar het andere.
   const been = Math.tanh(3 * golf(tijd, 2.9 + eigen * 1.3, eigen));
@@ -13,22 +14,29 @@ export function zetStaan(p: Pose, tijd: number, eigen: number, oud: boolean) {
   p[POSE.bekkenRol] = 0.045 * been;
   p[POSE.bekkenDraai] = 0.03 * been;
   p[POSE.rugRol] = -0.06 * been;
-  p[POSE.rugBuig] = oud ? -0.2 : 0.02;
+  p[POSE.schouders] = aard.schouders;
+  p[POSE.rugBuig] = (oud ? -0.2 : 0.02) + aard.rug;
   p[POSE.rugDraai] = 0.03 * golf(tijd, 4.1, eigen * 3);
-  p[POSE.hoofdKnik] = oud ? 0.16 : -0.02;
+  p[POSE.hoofdKnik] = (oud ? 0.16 : -0.02) - aard.rug * 0.8;
   p[POSE.hoofdRol] = 0.025 * been;
   p[POSE.hoofdDraai] = 0.07 * golf(tijd, 3.3, eigen * 5);
-  zetArm(p, POSE.armL, 1, 0.04 + 0.02 * been, -0.13, 0.16, 0.24, 0.12, 0.06, 0.42);
-  zetArm(p, POSE.armR, 1, 0.02 - 0.02 * been, -0.13, 0.16, 0.2, 0.12, 0.06, 0.42);
+  zetArm(p, POSE.armL, 1, 0.04 + 0.02 * been, -0.13, 0.16, 0.24 + aard.elleboog, 0.12, 0.06, 0.42);
+  zetArm(p, POSE.armR, 1, 0.02 - 0.02 * been, -0.13, 0.16, 0.2 + aard.elleboog, 0.12, 0.06, 0.42);
   for (const [voet, kant] of [
     [POSE.voetL, -1],
     [POSE.voetR, 1],
   ] as const) {
-    p[voet + VOET.x] = kant * 0.012;
+    p[voet + VOET.x] = kant * (0.012 + aard.spoor * 1.6);
     p[voet + VOET.y] = ENKEL_Y;
     p[voet + VOET.z] = kant * (eigen > 0.5 ? 0.03 : -0.03);
-    p[voet + VOET.draai] = 0.13 + 0.1 * eigen;
+    p[voet + VOET.draai] = 0.13 + aard.tenen;
   }
+}
+
+/** Laat de armen naast een buik of dikke jas hangen in plaats van erin. */
+export function maakRuimte(p: Pose, ruim = 0) {
+  p[POSE.armL + ARM.zij]! += ruim;
+  p[POSE.armR + ARM.zij]! += ruim;
 }
 
 /** Ademen hoort bij alles wat iemand doet. */

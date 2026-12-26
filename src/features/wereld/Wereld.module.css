@@ -171,6 +171,10 @@ p.midden {
   color: #0d1b4c;
 }
 
+.omkleden {
+  left: 4rem;
+}
+
 .kruis {
   position: absolute;
   right: 0.75rem;
@@ -223,8 +227,10 @@ p.midden {
   grid-area: 2 / 3;
 }
 
+/* Boven de tip: deze knoppen moet je altijd kunnen lezen en raken. */
 .landen {
   position: absolute;
+  z-index: 1;
   bottom: calc(9rem + env(safe-area-inset-bottom));
   left: 50%;
   width: max-content;

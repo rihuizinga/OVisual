@@ -20,7 +20,7 @@ const beelden = (page: Page) => page.evaluate(() => (window as Kijkgat).toneel?.
 
 async function openStation(page: Page) {
   await openReis(page, 'Den Haag HS');
-  await page.getByRole('button', { name: 'Bekijk in 3D' }).first().tap();
+  await bijTrein(page, 'Bekijk in 3D');
   await page.getByRole('button', { name: 'Binnen' }).waitFor({ timeout: 30_000 });
 }
 
@@ -50,9 +50,9 @@ test('zonder grafische mogelijkheden zegt de app dat', async ({ app }) => {
   await expect(app.getByText('Je toestel kan geen 3D tonen.')).toBeVisible();
 });
 
-// Bekende fouten, zie storing.e2e.ts.
+// Opgelost, zie storing.e2e.ts.
 
-test.fail('QA-03: meerijden vertrekt niet voordat de trein op je station is geweest', async ({ app }) => {
+test('QA-03: meerijden vertrekt niet voordat de trein op je station is geweest', async ({ app }) => {
   // Zo was het op 26 december: de plek bleef vlak voor Delft hangen, met een snelheid erbij.
   await app.route('**/api/treinposities**', (route) =>
     antwoord(route, [{ ritnummer: '2134', lat: 52.00002, lng: 4.359891, snelheid: 85, bijgewerkt: OPNAME.toISOString() }]));
@@ -60,10 +60,12 @@ test.fail('QA-03: meerijden vertrekt niet voordat de trein op je station is gewe
   await bijTrein(app, 'Rijd mee');
   await app.getByText(/Volgende stop/).waitFor();
   await app.waitForTimeout(4000);
-  await expect(app.getByText(/Nu op Delft/)).toBeVisible({ timeout: 1000 });
+  // Je wacht nog op het perron: de vertrektijd staat er, en geen snelheid.
+  await expect(app.getByText(/Om \d\d:\d\d uit Delft/)).toBeVisible({ timeout: 1000 });
+  await expect(app.getByText('km/u')).toHaveCount(0);
 });
 
-test.fail('QA-05: tijdens een gesprek blijven de loopknoppen vrij', async ({ app }) => {
+test('QA-05: tijdens een gesprek blijven de loopknoppen vrij', async ({ app }) => {
   await app.setViewportSize({ width: 390, height: 844 });
   await openStation(app);
   await app.getByRole('button', { name: 'Binnen' }).tap();
@@ -75,19 +77,23 @@ test.fail('QA-05: tijdens een gesprek blijven de loopknoppen vrij', async ({ app
     const { x, y, width, height } = knop.getBoundingClientRect();
     return knop.contains(document.elementFromPoint(x + width / 2, y + height / 2));
   }), RICHTINGEN);
+  if (process.env.E2E_FOTO) await app.screenshot({ path: process.env.E2E_FOTO });
   expect(vrij).toEqual([true, true, true, true]);
 });
 
-test.fail('QA-06: na het wegvallen van de grafische kaart komt het beeld terug', async ({ app }) => {
+test('QA-06: na het wegvallen van de grafische kaart komt het beeld terug', async ({ app }) => {
   await app.getByRole('button', { name: /Vlieg over/ }).tap();
   await expect.poll(() => beelden(app), { timeout: 30_000 }).toBeGreaterThan(0);
+  await app.waitForTimeout(2000);
+  const beeld = app.locator('canvas');
+  const voor = (await beeld.screenshot()).length;
   await app.evaluate(async () => {
     const verlies = document.querySelector('canvas')!.getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
     verlies.loseContext();
     await new Promise((klaar) => setTimeout(klaar, 500));
     verlies.restoreContext();
   });
-  await app.waitForTimeout(1000);
-  const vanaf = await beelden(app);
-  await expect.poll(() => beelden(app), { timeout: 8000 }).toBeGreaterThan(vanaf);
+  // Niets aanraken: het beeld moet er vanzelf weer staan. Een leeg vlak is als plaatje veel kleiner.
+  await expect.poll(async () => (await beeld.screenshot()).length, { timeout: 15_000 }).toBeGreaterThan(voor * 0.7);
+  if (process.env.E2E_FOTO) await app.screenshot({ path: `${process.env.E2E_FOTO}.png` });
 });

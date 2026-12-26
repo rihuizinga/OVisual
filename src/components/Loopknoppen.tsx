@@ -37,7 +37,7 @@ export function Loopknoppen({ onStuur, doen = 'lopen' }: Props) {
       <button type="button" className={styles.wissel} aria-pressed={metKnoppen} onClick={wissel}>Knoppen</button>
       {!metKnoppen && <p className={styles.uitleg}>Veeg omhoog en houd vast om te {doen}</p>}
       {metKnoppen && (
-      <div className={styles.kruis} role="group" aria-label={`Rond${doen}`}>
+      <div className={styles.kruis} data-loopknoppen role="group" aria-label={`Rond${doen}`}>
         {KNOPPEN.map(({ plek, label, teken, invoer }) => (
           <button
             key={plek}

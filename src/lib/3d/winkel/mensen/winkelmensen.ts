@@ -1,5 +1,6 @@
 import { maakKlant, volgendeWinkelstap, type Klant } from '@/lib/winkel/mensen/klant';
 import { maakMedewerker, volgendePersoneelsstap } from '@/lib/winkel/mensen/personeel';
+import { kortsteDraai } from '@/lib/rekenen/getal';
 import type { Winkelruimte, Winkelstap } from '@/lib/winkel/mensen/stap';
 import { beginRoute, maakDrukte, volgRoute, type Drukte, type Loper, type Omstander } from '../../navigatie';
 import type { Houding, Navigatie, Plaats, Stand } from '../../wereld/typen';
@@ -80,7 +81,7 @@ function loop(speler: Speler, { doel, gebaar }: Winkelstap, navigatie: Navigatie
   const voortgang = volgRoute(navigatie, loper, sec, drukte);
   if (voortgang !== 'klaar' && doel) dringDoor(speler, doel, navigatie, sec, voortgang === 'vast');
   if (voortgang === 'klaar' && doel) {
-    const verschil = Math.atan2(Math.sin(doel.hoek - loper.hoek), Math.cos(doel.hoek - loper.hoek));
+    const verschil = kortsteDraai(doel.hoek - loper.hoek);
     loper.hoek += verschil * Math.min(1, sec * 6);
   }
   const snelheid = Math.hypot(loper.vx, loper.vz);

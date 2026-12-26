@@ -26,14 +26,14 @@ test('winkels ontstaan terwijl je loopt, en klanten zoeken hun weg zonder het be
   // Elk stukje werk duurt hier drie milliseconden: dan past er precies één in een beeld.
   nu.mockImplementation(() => (klok += 3));
   zetNeer(station.plekken.find(({ id }) => id === 'winkel-AH to go')!);
-  expect(winkels.winkels.every(({ plekken }) => plekken() === null)).toBe(true);
+  expect(winkels.winkels.every(({ gebouwd }) => !gebouwd())).toBe(true);
   delft.wacht(0.1);
   expect(winkels.vloeren()).toEqual([]);
   nu.mockRestore();
-  const klaar = () => winkels.winkels.every(({ plekken }) => plekken() !== null);
+  const klaar = () => winkels.winkels.every(({ gebouwd }) => gebouwd());
   expect(await beelden(400, klaar)).toBe(true);
   const ah = winkels.winkels.find(({ naam }) => naam === 'AH to go')!;
-  expect(navigatie.route(delft.buiten, ah.plekken()!.binnen)).not.toBeNull();
+  expect(navigatie.route(delft.buiten, ah.plekken.binnen)).not.toBeNull();
 
   const waar = new Map(winkels.mensen().map(({ id, houding: { x, z } }) => [id, { x, z }]));
   expect(waar.size).toBeGreaterThan(5);

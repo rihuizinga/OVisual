@@ -10,6 +10,7 @@ import { maakBediening } from '../bediening/maakBediening';
 import { maakDeuren } from '../bewegend/deuren';
 import { maakKlokken, type Klokken } from '../bewegend/klokken';
 import { maakSchermen, type Schermen } from '../bewegend/schermen';
+import { zetPiano } from '../../piano/zetPiano';
 import { catalogus } from '../onderdelen/catalogus';
 import { richtPerronIn } from '../onderdelen/perroninrichting';
 import { bouwLift } from '../verticaal/lift';
@@ -101,6 +102,9 @@ function* legPerrons(
   }
 }
 
+/** Met de rug tegen het glas van het stadskantoor: uit de loop, en je hoort hem door de hele hal. */
+const PIANO = { v: 7.8, y: 0, u: -39.34, graden: 0 };
+
 interface Bouwstof {
   plattegrond: Plattegrond;
   materialen: Stationsmaterialen;
@@ -109,20 +113,23 @@ interface Bouwstof {
   poortjesDicht: boolean;
 }
 
+/** Waar binnen het licht brandt: de hal tot en met de gang naar de noordingang, en de perrons. */
+function zetLicht({ licht }: Stationsmaterialen) {
+  licht.onderY.value = -0.15;
+  licht.halMin.value.set(-28, 0, -91.1);
+  licht.halMax.value.set(23.3, 9.3, 18);
+  licht.verlicht.value.set(-92, 253);
+  licht.spiegelTot.value = PERRONVLOER_Y + 0.5;
+  licht.lamplijn.value.set(PLAFOND_Y - PERRONVLOER_Y, 3.7, 1);
+}
+
 /** Bouwt station Delft. Geeft null als de kaart niet de verwachte twee perrons en vier sporen heeft. */
 export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrichting, poortjesDicht }: Bouwstof) {
   const plan = meetSporen(plattegrond);
   if (!plan) return null;
   const plaats = new Bouwplaats(plan.stelsel, materialen, catalogus, new Bordenvel());
   plaats.poortjesDicht = poortjesDicht;
-  const { licht } = materialen;
-  licht.onderY.value = -0.15;
-  // Tot en met de gang naar de noordingang.
-  licht.halMin.value.set(-28, 0, -91.1);
-  licht.halMax.value.set(23.3, 9.3, 18);
-  licht.verlicht.value.set(-92, 253);
-  licht.spiegelTot.value = PERRONVLOER_Y + 0.5;
-  licht.lamplijn.value.set(PLAFOND_Y - PERRONVLOER_Y, 3.7, 1);
+  zetLicht(materialen);
 
   const [schermen, klokken, deurwerk] = [maakSchermen(plaats, 4), maakKlokken(plaats), maakDeuren(plaats)];
   const rolluiken = maakRolluiken(plaats);
@@ -141,6 +148,7 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
   bouwWinkels(plaats, voorzieningen, { rolluiken, eigenInrichting, deurwerk });
   yield;
   richtHalIn(plaats, schermen, klokken, deurwerk);
+  const piano = zetPiano(plaats, PIANO);
   yield;
   bouwVoorplein(plaats);
   yield;
@@ -164,6 +172,7 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
     deurwerk,
     poorten,
     stalling,
+    piano,
     y: PERRONVLOER_Y,
     gaten: [VIDE, HELLINGGAT],
     vervangt: [GEBOUW],

@@ -98,8 +98,8 @@ interface Doen {
 
 /** Zet alles een klein stukje verder in de tijd en meldt waar je bent; het tekenen gebeurt daarna. */
 function maakStap(bouw: Wereldbouw, invoer: Invoer, { acties, gebruik, draai }: Doen, { bijMelding, bijBericht }: Luisteraars) {
-  const { station, speler, kijker, omgeving, ligging, ik, hemel, toneel, klank, winkels } = bouw;
-  const { omstanders, volgKasten, houdDeur, halte, zitten, poortgang } = bouw;
+  const { station, speler, kijker, omgeving, ligging, ik, hemel, toneel, klank, winkels, piano } = bouw;
+  const { omstanders, volgKasten, houdDeur, halte, zitten, poortgang, reizigers } = bouw;
   const { wandeling } = acties;
   const meld = maakMelder(bouw, acties, bijMelding);
   const roer = maakRoer();
@@ -122,20 +122,25 @@ function maakStap(bouw: Wereldbouw, invoer: Invoer, { acties, gebruik, draai }: 
     const loopt = speler.bezig() === 'lopen';
     meldStraat(sec, houding, loopt && stuur.vooruit > 0);
     poortgang.ververs(sec, houding.snelheid, loopt && stuur.vooruit > 0);
+    const spelend = piano?.ververs(sec);
+    kijker.zetVast(piano?.camera() ?? null);
     volgKasten(sec, houding);
     kijker.ververs(sec, houding, loopt ? { ...houding, opRoute: speler.onderweg() } : null);
     const trap = loopt ? station.navigatie.trapBij(houding) : null;
     const [oog, inStation] = [toneel.camera.position, ligging.inStation(houding)];
-    winkels.ververs(sec, inStation, { oog });
+    winkels.ververs(sec, inStation, { oog, anderen: reizigers.omstanders() });
+    reizigers.ververs(sec, inStation, { oog, anderen: [...winkels.mensen(), ...halte.mensen()].map((mens) => mens.houding) });
     gebruik.ververs(sec, houding.snelheid);
     ik.toon(
-      { ...houding, gebaar: (loopt && gebruik.gebaar()) || houding.gebaar }, sec,
+      { ...houding, ...spelend, gebaar: (loopt && gebruik.gebaar()) || houding.gebaar }, sec,
       { trap, reik: gebruik.reik(), route: speler.route(), oog, doorEigenOgen: kijker.doorEigenOgen(), inHand: winkels.inHand() },
     );
     if (loopt) houdDeur(sec, houding, oog);
     station.wereld.ververs(sec, inStation);
     hemel.ververs(inStation);
-    klank.ververs(sec, inStation, houding, loopt ? station.navigatie.vloerBij(houding) : null, kijker.kijk.hoek);
+    klank.stappen(winkels.stappers());
+    const vloer = loopt ? station.navigatie.vloerBij(houding) : null;
+    klank.ververs(sec, inStation, { snelheid: houding.snelheid, landt: ik.landt() }, vloer, kijker.kijk.hoek);
     meld(houding);
     if (speler.bezig() === 'vliegen') ligging.ververs(houding);
   };
@@ -149,9 +154,11 @@ function zetProefknoppen(wereld: object, stap: (sec: number) => void) {
   Object.assign(window, { wereld: { ...wereld, speel } });
 }
 
-/** Wat er van buiten binnenkomt terwijl je rondloopt: weer, vertrektijden, andere kleren en geluid aan of uit. */
-function maakNieuws({ station, ik, klank, hemel, halte }: Wereldbouw) {
+/** Wat er van buiten binnenkomt terwijl je rondloopt, en de piano: weer, vertrektijden, andere kleren en geluid aan of uit. */
+function maakNieuws({ station, ik, klank, hemel, halte, piano, reizigers }: Wereldbouw) {
   return {
+    /** De piano in de hal; null op een station zonder. */
+    piano,
     kleedOm() {
       ik.kleed();
       klank.kleed();
@@ -163,8 +170,11 @@ function maakNieuws({ station, ik, klank, hemel, halte }: Wereldbouw) {
       klank.zetWeer(weer);
     },
     zetVertrekken(vertrekken: readonly Vertrek[]) {
-      station.wereld.zetVertrekken(bordregels(vertrekken));
+      const regels = bordregels(vertrekken);
+      station.wereld.zetVertrekken(regels);
       halte.zetVertrekken(vertrekken);
+      // Een trein die niet rijdt, trekt geen reizigers.
+      reizigers.zetVertrekken(regels.filter(({ melding }) => !melding));
     },
   };
 }

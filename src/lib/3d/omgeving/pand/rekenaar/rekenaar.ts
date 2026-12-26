@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import type { Fotobeeld } from '../../fotobeeld';
 import type { Buurt, Tegeluitkomst, Tegelvorm } from '../typen';
+import { fotoIsEr } from '../../luchtfoto';
 import { verwerkVeilig } from './verwerkVeilig';
 import type { Antwoord, Opdracht } from './werker';
 
@@ -69,8 +70,8 @@ export function maakPandrekenaar(start: () => Worker | null = startWerker): Pand
       else geef(nummer, verwerkVeilig(tegel, buurt));
     }),
     async zetFoto(foto, maat) {
-      const beeld = foto.image as HTMLImageElement | undefined;
-      if (gestopt || !beeld?.width) return;
+      if (gestopt || !fotoIsEr(foto)) return;
+      const beeld = foto.image as HTMLImageElement;
       const deze = ++fotonummer;
       try {
         if (typeof OffscreenCanvas === 'undefined') {

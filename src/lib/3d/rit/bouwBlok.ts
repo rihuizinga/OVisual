@@ -22,15 +22,18 @@ export interface Blok {
   opruimen: () => void;
 }
 
-/** Stuk van je eigen spoor met bovenleiding en een scherpe luchtfoto eronder. */
-export function bouwBlok(baan: Baan, nummer: number, materialen: Materialen, vraagBeeld: () => void): Blok {
+/** Stuk van je eigen spoor met bovenleiding en een scherpe luchtfoto eronder. In een tunnel staan geen masten. */
+export function bouwBlok(
+  baan: Baan, nummer: number, materialen: Materialen, vraagBeeld: () => void, inTunnel: (langs: number) => boolean = () => false,
+): Blok {
   const [van, tot] = [nummer * BLOK_M, Math.min(baan.lengte, (nummer + 1) * BLOK_M)];
   const midden = baan.plek((van + tot) / 2);
   const { punten, plekOp } = baan.stuk(van, tot, midden);
   const { vlak, foto } = bouwGrondfoto(midden, FOTO_STRAAL_M, -0.12 + (nummer % 3) * 0.02, vraagBeeld, FOTO_PX);
 
-  const masten = Array.from({ length: Math.floor((tot - van) / TUSSEN_MASTEN_M) }, (_, i) => {
-    const { x, z, dx, dz } = plekOp(van + (i + 0.5) * TUSSEN_MASTEN_M);
+  const mastplekken = Array.from({ length: Math.floor((tot - van) / TUSSEN_MASTEN_M) }, (_, i) => van + (i + 0.5) * TUSSEN_MASTEN_M);
+  const masten = mastplekken.filter((langs) => !inTunnel(langs)).map((langs) => {
+    const { x, z, dx, dz } = plekOp(langs);
     const opzij = (afstand: number) => ({ x: x - dz * afstand, z: z + dx * afstand, hoek: Math.atan2(-dz, dx) });
     return { paal: { ...opzij(MAST_OPZIJ_M), y: 3.5 }, arm: { ...opzij(MAST_OPZIJ_M / 2 - 0.2), y: DRAAD_Y + 0.9 } };
   });

@@ -65,6 +65,17 @@ describe.each(Object.entries(STATIONS) as [Proefcode, Verwacht][])('station %s u
     expect(vast.map(({ id }) => id)).toEqual([]);
   });
 
+  test('op elk perron kun je inchecken: door een poortje, of bij een paal waar je echt kunt komen', () => {
+    if (station.plekken.some(({ soort }) => soort === 'poortje')) return;
+    const palen = station.bedienbaar.filter(({ naam }) => naam === 'Incheckpaal').map((paal) => paal.sta!());
+    for (const { id, plek } of vast) {
+      const eigen = palen.filter((sta) => navigatie.vloerBij(sta)?.id === id);
+      expect(eigen.length, id).toBeGreaterThan(0);
+      for (const sta of eigen) expect(navigatie.route(plek, sta), id).not.toBeNull();
+    }
+    for (const sta of palen) expect(totSpoor(sta)).toBeGreaterThan(2);
+  });
+
   test.runIf(los.length > 0)('wat als onbereikbaar in de lijst staat, is dat ook echt', () => {
     const begin = eerste ?? perrons[0]!;
     for (const { id, plek } of perrons) if (los.includes(id) && id !== begin.id) expect(navigatie.route(begin.plek, plek), id).toBeNull();

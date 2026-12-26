@@ -25,6 +25,9 @@ export type Plint = keyof typeof PLINT;
 /** Waar een kleur vandaan komt. Alleen `gemeten` en `kaart` zijn echt; `geschat` mag nooit echt heten. */
 export type Herkomst = 'geschat' | 'luchtfoto' | 'kaart' | 'bron';
 
+/** Een dak dat minder dan 17 graden helt is plat: zo flauw blijven dakpannen niet waterdicht. */
+export const PLAT_VANAF = 0.956;
+
 export type Kleur = readonly [r: number, g: number, b: number];
 
 /** Wat het Kadaster per gebouw weet, aangevuld met maten uit de vorm. */

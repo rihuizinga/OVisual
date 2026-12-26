@@ -1,4 +1,5 @@
 import type { Grond } from '@/lib/wegen/grond';
+import { vasteKaart } from '../omgeving/vasteKaart';
 import { serverAdres } from './api/adres';
 import { haalJson } from './api/haalJson';
 import { haalWeer } from './api/haalWeer';
@@ -15,6 +16,9 @@ import type {
   Voorziening,
   Zoekvraag,
 } from './types';
+
+/** Zo lang mag de server erover doen om ook de openingstijden te geven, als we de zaken zelf al kennen. */
+const GEDULD_MS = 800;
 
 /** Enige toegang tot OV-data. Schermen weten niet welke bron erachter zit. */
 export const ovService = {
@@ -60,10 +64,15 @@ export const ovService = {
 
   weer: haalWeer,
 
-  plattegrond: (station: string, signal?: AbortSignal) => haalJson<Plattegrond | null>('plattegrond', { station }, signal),
+  async plattegrond(station: string, signal?: AbortSignal): Promise<Plattegrond | null> {
+    const vast = await vasteKaart(station);
+    return vast?.plattegrond ?? haalJson<Plattegrond | null>('plattegrond', { station }, signal);
+  },
 
   /** Straten, stoepen, water en gebouwen rond een station, om over te lopen en te tekenen. */
   async grond(station: string, signal?: AbortSignal): Promise<Grond> {
+    const vast = await vasteKaart(station);
+    if (vast) return vast.grond;
     const [wegdelen, terrein] = await Promise.all([
       haalJson<Grond['wegdelen']>('wegdelen', { station }, signal),
       haalJson<Grond['terrein']>('terrein', { station }, signal),
@@ -72,5 +81,11 @@ export const ovService = {
   },
 
   /** Winkels en diensten op het station. */
-  voorzieningen: (station: string, signal?: AbortSignal) => haalJson<Voorziening[]>('voorzieningen', { station }, signal),
+  async voorzieningen(station: string, signal?: AbortSignal): Promise<Voorziening[]> {
+    const vers = haalJson<Voorziening[]>('voorzieningen', { station }, signal);
+    const klok = new Promise<null>((los) => setTimeout(() => los(null), GEDULD_MS));
+    const snel = await Promise.race([vers.catch(() => null), klok]);
+    // Duurt het te lang, dan de zaken die we al kennen, zonder tijden. Kennen we dit station niet, dan toch wachten.
+    return snel ?? (await vasteKaart(station))?.voorzieningen ?? vers;
+  },
 };

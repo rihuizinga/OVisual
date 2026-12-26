@@ -128,6 +128,8 @@ export function richtWinkelsIn({ ik: begin, tas = maakEigenTas(), drukte = 1, ..
     /** Personeel en klanten die er nu zijn; ze worden hier al getekend. */
     mensen: (): readonly Winkelmens[] =>
       lijst().filter((zaak) => zaak.leeft() && zaak.zichtbaar()).flatMap((zaak) => zaak.mensen.filter(({ aanwezig }) => aanwezig)),
+    /** Wie er in dit beeld een voet neerzette, voor het geluid van hun stappen. */
+    stappers: (): readonly Winkelmens[] => beeld.mensen?.stappers ?? [],
     /** Eten en drinken uit je tas; kan overal. */
     tashandelingen: opeten.handelingen,
     /** Roep dit aan nadat je iets in een andere prullenbak hebt gegooid: dan komt het volgende uit je tas. */

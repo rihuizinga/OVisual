@@ -1,0 +1,102 @@
+import type { Toeval } from '@/lib/rekenen/toeval';
+import type { Gebaar, Stand } from '../wereld/typen';
+import type { Plekken } from './plek/plekken';
+import { BUITEN, type Doen, type Gebied, type Reisdoel, type Reiziger, type Stap } from './typen';
+import type { Zicht } from './plek/zicht';
+
+/** Wat iemand onder het wachten afwisselt. */
+const WACHTEN: readonly Gebaar[] = ['wachten', 'staan', 'telefoon', 'telefoon', 'koffie', 'kijken', 'wachten'];
+const ZITTEN: readonly Gebaar[] = ['zitten', 'telefoon', 'telefoon', 'koffie', 'zitten'];
+/** Een klein kastje op armhoogte, vlak voor je. */
+const AUTOMAAT = { ver: 0.55, hoog: 1.15 };
+
+const kiesUit = (toeval: Toeval, lijst: readonly Doen[]): Doen => lijst[Math.floor(toeval() * lijst.length)]!;
+const kans = (toeval: Toeval, deel: number, doen: Doen): Doen[] => (toeval() < deel ? [doen] : []);
+
+/** Wat iemand op dit station komt doen, van binnenkomen tot weggaan. */
+export function maakPlan(reisdoel: Reisdoel, haast: boolean, toeval: Toeval): Doen[] {
+  if (reisdoel === 'komt aan') {
+    const even = haast ? [] : [...kans(toeval, 0.12, 'bord'), ...kans(toeval, 0.15, 'staan')];
+    return [...even, 'naar buiten'];
+  }
+  if (reisdoel === 'is er even') {
+    return [...kans(toeval, 0.5, 'bord'), kiesUit(toeval, ['zitten', 'staan', 'voor de deur']), 'naar buiten'];
+  }
+  if (haast) return ['perron', 'vertrek'];
+  return [
+    ...kans(toeval, 0.2, 'automaat'), ...kans(toeval, 0.5, 'bord'), ...kans(toeval, 0.2, 'zitten'),
+    ...kans(toeval, 0.2, 'perronbord'), 'perron', 'vertrek',
+  ];
+}
+
+interface Kiezer {
+  plekken: Plekken;
+  /** De verdieping bij de ingang. */
+  hal: Gebied;
+  zicht: Zicht;
+  toeval: Toeval;
+}
+
+/** Zoekt bij wat iemand wil doen een plek die nu vrij is. Null: dat lukt nu niet, sla het over. */
+export function maakStappen({ plekken, hal, zicht, toeval }: Kiezer) {
+  const tussen = (van: number, tot: number) => van + toeval() * (tot - van);
+  const sta = (naam: string, gebied: Gebied, doel: Stand | null, duur: number, gebaren = WACHTEN): Stap | null =>
+    doel && { naam, gebied, doel, duur, gebaren };
+
+  function zit(r: Reiziger, gebied: Gebied): Stap | null {
+    const plek = plekken.zitje(r.nr, gebied, gebied === hal ? undefined : r.loper.plek);
+    return plek && { naam: 'zit even', gebied, zitje: plek.zitje, doel: plek.doel, duur: tussen(50, 170), gebaren: ZITTEN };
+  }
+
+  function automaat(r: Reiziger): Stap | null {
+    const welke = plekken.rij.sluitAan(r.nr);
+    if (welke === null) return null;
+    const { plek } = plekken.rij.plaats(r.nr, welke);
+    const { x, y, z, hoek } = plekken.rij.plaats(-1, welke).plek;
+    const reik = { x: x + Math.sin(hoek) * AUTOMAAT.ver, y: y + AUTOMAAT.hoog, z: z - Math.cos(hoek) * AUTOMAAT.ver };
+    return { naam: 'koopt een kaartje', gebied: hal, doel: plek, duur: tussen(12, 24), gebaren: ['drukken'], automaat: welke, reik };
+  }
+
+  /** Op het perron staan de meesten; wie langer wacht, gaat liever zitten. */
+  function perron(r: Reiziger, gebied: Gebied): Stap | null {
+    const staand = () => {
+      const stap = sta('wacht op de trein', gebied, plekken.staan(r.nr, gebied, r.spoor), tussen(60, 200));
+      return stap && { ...stap, naarSpoor: true };
+    };
+    return toeval() < 0.4 ? (zit(r, gebied) ?? staand()) : staand();
+  }
+
+  function kies(r: Reiziger, doen: Doen): Stap | null {
+    const opPerron = plekken.perronVan(r.spoor) ?? hal;
+    switch (doen) {
+      case 'bord': return sta('kijkt op het vertrekbord', hal, plekken.bord(r.nr, hal), tussen(8, 20), ['kijken']);
+      case 'perronbord': return sta('kijkt op het vertrekbord', opPerron, plekken.bord(r.nr, opPerron), tussen(5, 11), ['kijken']);
+      case 'automaat': return automaat(r);
+      case 'zitten': return zit(r, hal);
+      case 'staan': return sta('wacht op iemand', hal, plekken.rustigePlek(r.nr, hal), tussen(45, 140));
+      case 'voor de deur': return sta('wacht buiten op iemand', BUITEN, plekken.voorDeur(r.nr), tussen(45, 140));
+      case 'perron': return perron(r, opPerron);
+      case 'vertrek': {
+        const stap = perron(r, opPerron);
+        return stap && { ...stap, weg: true, duur: tussen(20, 60) };
+      }
+      case 'naar buiten': {
+        const stap = sta('gaat naar buiten', BUITEN, plekken.neem(r.nr, plekken.buiten(zicht)), 0, ['staan']);
+        return stap && { ...stap, weg: true };
+      }
+    }
+  }
+
+  /** Wat iemand hierna doet. Aan het eind van het plan blijft iemand het laatste herhalen, tot die ongezien weg kan. */
+  return (r: Reiziger): Stap | null => {
+    plekken.laatLos(r.nr);
+    while (r.plan.length > 0) {
+      const doen = r.plan.length > 1 ? r.plan.shift()! : r.plan[0]!;
+      const stap = kies(r, doen);
+      if (stap || r.plan[0] === doen) return stap;
+    }
+    return null;
+  };
+}
+
+export type Stappenkiezer = ReturnType<typeof maakStappen>;

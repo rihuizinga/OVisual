@@ -1,12 +1,12 @@
-import * as THREE from 'three';
 import { ligtIn } from '../../../spoor/wereld';
 import type { Bouwplaats } from '../../basis/bouwplaats';
 import { rechthoek } from '../../basis/stelsel';
-import { buis, doos, verf, type Drie, type Verf } from '../../basis/vormen';
+import { buis, doos, type Verf } from '../../basis/vormen';
 import type { Identiteit } from '../../identiteit';
 import { isVrij } from '../../onderdelen/perroninrichting';
 import { licht } from '../../onderdelen/verven';
 import type { Kaartstrook } from './strook';
+import { trek, type Doorsnede } from './trek';
 
 const STAP_M = 3;
 const DIK_M = 0.32;
@@ -16,29 +16,6 @@ const VAK_M = 27;
 /** Tussen de vaste plekken van banken, borden en klokken in. */
 const KOLOM_OP = [3.4, 21.4];
 const KOLOM: readonly [number, number] = [0.25, 0.25];
-
-type Doorsnede = readonly { v: number; y: number }[];
-
-/** Rekt een doorsnede langs het perron uit tot één vorm. */
-function trek(us: readonly number[], doorsnede: (u: number) => Doorsnede, stijl: Verf) {
-  const rijen = us.map(doorsnede);
-  const plek: number[] = [];
-  const index: number[] = [];
-  for (let i = 1; i < us.length; i++) {
-    const [a, b] = [rijen[i - 1]!, rijen[i]!];
-    a.slice(1).forEach((_, k) => {
-      const eerste = plek.length / 3;
-      const punt = (rij: Doorsnede, j: number, u: number): Drie => [rij[j]!.v, rij[j]!.y, u];
-      plek.push(...punt(a, k, us[i - 1]!), ...punt(a, k + 1, us[i - 1]!), ...punt(b, k + 1, us[i]!), ...punt(b, k, us[i]!));
-      index.push(eerste, eerste + 1, eerste + 2, eerste, eerste + 2, eerste + 3);
-    });
-  }
-  const vorm = new THREE.BufferGeometry();
-  vorm.setAttribute('position', new THREE.Float32BufferAttribute(plek, 3));
-  vorm.setIndex(index);
-  vorm.computeVertexNormals();
-  return verf(vorm, stijl);
-}
 
 /** Aaneengesloten stukken van een perron waar iets geldt. */
 function stukken({ van, tot }: Kaartstrook, isErbij: (u: number) => boolean): number[][] {
@@ -90,9 +67,26 @@ function legPlafond(plaats: Bouwplaats, { rand, plafond: y }: Kaartstrook, us: r
   for (const deel of [0.27, 0.73]) plaats.lak(trek(us, baan(deel - 0.008, deel + 0.008, y - 0.03), licht(lamp, 0.8)));
 }
 
+/** Balk op de kolommen met licht eronder; onder een hoog dak hangen de borden daaraan. */
+function legDraagbalk(plaats: Bouwplaats, strook: Kaartstrook, us: readonly number[], stijl: Verf, lamp: string) {
+  const { midden, rand, plafond: y, van } = strook;
+  const om = (half: number, onder: number, boven: number) => (u: number): Doorsnede => {
+    const m = midden(u);
+    return [[-half, onder], [half, onder], [half, boven], [-half, boven], [-half, onder]].map(([dv, hoog]) => ({ v: m + dv!, y: hoog! }));
+  };
+  plaats.lak(trek(us, om(0.16, y, y + 0.28), stijl), trek(us, om(0.07, y - 0.03, y - 0.01), licht(lamp, 0.8)));
+  // Dwarsarmen op de vaste plekken van schermen, wegwijzers en spoornummers.
+  for (let vak = van + 14; vak < us.at(-1)!; vak += VAK_M) {
+    for (const u of [vak, vak + 5, vak + 9]) {
+      const breed = Math.min(5.8, rand(u)[1] - rand(u)[0] - 2);
+      if (u > us[0]! && u < us.at(-1)! && breed > 1) plaats.lak(doos([breed, 0.14, 0.14], [midden(u), y, u], stijl));
+    }
+  }
+}
+
 /** Overkapping van een perron met een rij kolommen. Hoogte en vorm zijn een schatting. */
 export function bouwKap(plaats: Bouwplaats, strook: Kaartstrook, { dakkleur, lamp, staal }: Identiteit) {
-  const { kap, midden, rand, onderHal, vrijhouden, plafond: y } = strook;
+  const { kap, midden, rand, onderHal, vrijhouden, plafond: y, dak } = strook;
   const wit: Verf = { kleur: dakkleur, ruw: 0.8 };
   const isKap = (u: number) => (kap(u)?.[1] ?? 0) - (kap(u)?.[0] ?? 0) > 1.5;
   const zonderTrap = (u: number) => onderHal(u) && onderHal(u + 1)
@@ -100,14 +94,16 @@ export function bouwKap(plaats: Bouwplaats, strook: Kaartstrook, { dakkleur, lam
   for (const us of stukken(strook, isKap)) legKap(plaats, strook, us, wit, lamp);
   for (const us of stukken(strook, zonderTrap)) legPlafond(plaats, strook, us, wit, lamp);
   const verfje: Verf = { kleur: staal, ruw: 0.45, metaal: 0.2 };
+  for (const us of stukken(strook, (u) => dak(u) !== null)) legDraagbalk(plaats, strook, us, verfje, lamp);
   for (let vak = strook.van; vak < strook.tot; vak += VAK_M) {
     for (const op of KOLOM_OP) {
       const u = vak + op;
       if (u > strook.tot || !strook.overdekt!(u) || !isVrij(strook, midden(u), u, KOLOM)) continue;
       const v = midden(u);
-      const top = kap(u) ? y : y + 0.1;
-      plaats.lak(buis(0.17, top - strook.y, [v, strook.y, u], verfje, 12), buis(0.26, 0.05, [v, strook.y, u], verfje, 12));
-      plaats.hindernis(rechthoek(v - 0.17, u - 0.17, v + 0.17, u + 0.17), strook.y, top);
+      const steun = dak(u)?.steun;
+      const top = steun ?? (kap(u) ? y : y + 0.1);
+      plaats.lak(buis(steun ? 0.24 : 0.17, top - strook.y, [v, strook.y, u], verfje, 12), buis(0.26, 0.05, [v, strook.y, u], verfje, 12));
+      plaats.hindernis(rechthoek(v - 0.2, u - 0.2, v + 0.2, u + 0.2), strook.y, top);
     }
   }
 }

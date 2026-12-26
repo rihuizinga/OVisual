@@ -1,11 +1,12 @@
 import type { Plaats } from '../../wereld/typen';
-import { babbelVan, kortVan, maakPassen, opSneeuw, STAPKLANKEN, voetstapVan } from '../bron/kort';
+import { babbelVan, kortVan, maakPassen, opSneeuw, STAPKLANKEN, vanEenAnder, voetstapVan } from '../bron/kort';
 import { speelKort, type Kist } from '../bron/speler';
 import { klankenVan, maakVoorraad, type Aanvoer, type Klanknaam } from '../klank/voorraad';
 import { maakMengtafel } from '../mix/mengtafel';
 import { begrens, type Oor } from '../mix/plaatsing';
-import type { Kanaal, Kortsoort, Loopklank, Lusbron, Ruimte, Stemkleur, Treinbron, Weerklank, Zone } from '../typen';
+import type { Kanaal, Kortsoort, Loopklank, Lusbron, Ruimte, Stemkleur, Treinbron, Voetstap, Weerklank, Zone } from '../typen';
 import { maakDoorlopend, meetLus, meetTrein } from './doorlopend';
+import { maakPianostem } from '../piano/pianostem';
 import { maakRails } from './rails';
 import { maakSprekers, type Gesproken } from '../stem/sprekers';
 import { maakKorteKlanken } from './korteklanken';
@@ -61,14 +62,18 @@ export function maakMotor(ctx: BaseAudioContext, wereld: Klankwereld, aanvoer: A
   const kort = maakKorteKlanken(kist, tafel);
   const lussen = maakDoorlopend(kist, (zone) => tafel.ingang('omgeving', zone));
   const sprekers = maakSprekers(ctx, tafel);
+  const piano = maakPianostem(kist, tafel);
   const pas = maakPassen();
   const rails = maakRails(wereld);
   let oor: Oor = { plek: { x: 0, y: 0, z: 0 }, hoek: 0 };
   let over = STAP_S;
   const weer = weerbronnen(wereld, () => Math.max(0, oor.plek.y));
 
-  function voetstap(vloer = wereld.loop.vloer, snelheid = wereld.loop.snelheid, laag = wereld.loop.laag, schoen = wereld.loop.schoen) {
-    if (vloer) kort.speel(voetstapVan(vloer, snelheid, opSneeuw(vloer, laag, wereld.weer), schoen), oor, oor.plek);
+  function eigenStap(sec: number) {
+    const { vloer, snelheid, laag, schoen, landt } = wereld.loop;
+    if (vloer && (landt ?? pas(sec, snelheid))) {
+      kort.speel(voetstapVan(vloer, snelheid, opSneeuw(vloer, laag, wereld.weer), schoen), oor, oor.plek);
+    }
   }
   const eigenKoffer: Lusbron = {
     soort: 'koffer', plek: () => oor.plek, sterkte: () => (wereld.loop.koffer && wereld.loop.vloer ? wereld.loop.snelheid : 0),
@@ -80,8 +85,9 @@ export function maakMotor(ctx: BaseAudioContext, wereld: Klankwereld, aanvoer: A
       kist.voorraad.werk();
       kort.ververs(oor);
       sprekers.ververs(oor);
+      piano.ververs(oor);
       tafel.zetPraten(sprekers.dichtbij(oor));
-      if (wereld.loop.vloer && pas(sec, wereld.loop.snelheid)) voetstap();
+      eigenStap(sec);
       over += sec;
       if (over < STAP_S) return;
       const nu = ctx.currentTime;
@@ -92,7 +98,9 @@ export function maakMotor(ctx: BaseAudioContext, wereld: Klankwereld, aanvoer: A
       lussen.ververs(over, [...bronnen, ...[...wereld.treinen].map((trein) => meetTrein(trein, oor))], nu);
       over = 0;
     },
-    voetstap,
+    /** Een stap van iemand anders: zachter dan die van jezelf, en alleen vlakbij te horen. */
+    voetstap: ({ vloer, snelheid, laag, schoen, plek }: Voetstap) =>
+      kort.speel(vanEenAnder(voetstapVan(vloer, snelheid, opSneeuw(vloer, laag, wereld.weer), schoen)), oor, plek),
     speel: (soort: Kortsoort, plek?: Plaats, zone?: Zone) => kort.speel({ ...kortVan(soort), ...(zone && { zone }) }, oor, plek),
     babbel: (tekst: string, stem: Stemkleur, plek: Plaats, zone: Zone) => kort.speel(babbelVan(tekst, stem, zone), oor, plek),
     gong(waar: 'station' | 'trein', volume: number) {
@@ -103,6 +111,7 @@ export function maakMotor(ctx: BaseAudioContext, wereld: Klankwereld, aanvoer: A
       tafel.zetVolumes(volumes, stil, omroep, ctx.currentTime);
     },
     ctx,
+    piano: { ...piano, aan: (toets: number, kracht: number, plek: Plaats, over?: number) => piano.aan(toets, kracht, plek, oor, over) },
     /** Een ingesproken zin; geeft terug hoe je hem afbreekt. */
     spreek: (zin: Gesproken) => sprekers.spreek(zin, oor),
     /** Voor de proefbank en tests. */

@@ -61,10 +61,7 @@ export function plaatsWinkel(winkel: Winkel, plek: Stand, naam: string, regels?:
   });
   const afmelden = regels ? bakken.map(({ bak }) => regels.afval.zetBak(bak)) : [];
   const dingen = winkel.bedienbaar.map((ding): Bedienbaar => ({
-    ...ding, id: id(ding.id),
-    // Wat achter glas ligt heet anders als de deur opengaat.
-    get naam() { return ding.naam; },
-    plek: () => op.plaats(ding.plek()), ...(ding.sta && { sta: () => op.stand(ding.sta!()) }),
+    ...ding, id: id(ding.id), plek: () => op.plaats(ding.plek()), ...(ding.sta && { sta: () => op.stand(ding.sta!()) }),
   }));
   const suikeren = regels?.suikeren;
   const kastjes = suikeren ? winkel.indeling.meubels.filter(({ soort }) => soort === 'servies') : [];

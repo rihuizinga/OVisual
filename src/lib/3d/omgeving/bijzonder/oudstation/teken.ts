@@ -5,6 +5,7 @@ import { DWARS, LANGS } from './maten';
 /** Dezelfde nummers staan in `materiaal.ts`. */
 export const STOF = {
   baksteen: 0, steen: 1, leien: 2, zink: 3, raam: 4, glas: 5, koepel: 6, open: 7, metaal: 8, blauw: 9, rooster: 10,
+  donkersteen: 11, ribbel: 12,
 } as const;
 export type Stof = keyof typeof STOF;
 /** Plek langs het gebouw, ervoor en omhoog. */

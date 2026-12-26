@@ -19,6 +19,8 @@ it.each(ALLES)('%s steekt niet door de bodem of de lange kant van een mandje', (
   const { min, max } = maten({ soort: 'mandje', producten: [id, id, id] });
   expect(min.y).toBeGreaterThanOrEqual(-0.001);
   expect(max.x - min.x).toBeLessThan(0.43);
+  expect(max.y, 'steekt boven het hengsel uit').toBeLessThan(0.39);
+  expect(maten({ soort: 'tas', producten: [id, id] }).max.y, 'steekt boven de tas uit').toBeLessThan(0.45);
 });
 
 it.each(['mandje', 'tas'] as const)('een %s hangt aan zijn hengsel: dat is het hoogste punt', (soort) => {

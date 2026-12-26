@@ -13,6 +13,7 @@ const TAS = { lang: 0.27, breed: 0.13, hoog: 0.31 };
 const HENGSEL_M = { mandje: 0.38, tas: 0.44 };
 const [KRAFT, KRAFT_DONKER, METAAL] = [kleur('#c39a68'), kleur('#8d6a42'), kleur('#3a3f45')];
 const MEEST_ZICHTBAAR = 6;
+const HOOGST_M = 0.3;
 
 /** Eén product op ware grootte met zijn eigen etiket; wit gekleurd, zodat het etiket zijn eigen kleuren houdt. */
 export function kleedProduct(id: string, { plek }: Productvel): THREE.BufferGeometry {
@@ -61,6 +62,8 @@ function vul(producten: readonly string[], vel: Productvel, { lang, breed }: Maa
     // Wat plat en breed is, gaat er op zijn kant in.
     const opzijn = b > lang / vakken && b > h;
     if (opzijn) vorm.rotateZ(Math.PI / 2);
+    // Een krant vouw je op: niets mag boven het hengsel uit, want daar zit de hand.
+    else if (h > HOOGST_M) vorm.scale(1, HOOGST_M / h, 1);
     vorm.rotateY((i * 0.7) % 0.4).computeBoundingBox();
     const { min, max } = vorm.boundingBox!;
     const [kolom, rij] = [i % vakken, Math.floor(i / vakken)];

@@ -114,8 +114,15 @@ export function richtWinkelsIn({ ik: begin, tas = maakEigenTas(), drukte = 1, ..
     vloeren: () => lijst().flatMap((zaak) => zaak.vloeren),
     hindernissen: () => lijst().flatMap(({ binnen }) => binnen.hindernissen),
     zitplekken: () => lijst().flatMap(({ binnen }) => binnen.zitplekken),
-    /** `plekken` geeft null zolang die winkel nog niet gebouwd is. */
-    winkels: panden.map(({ id, naam, open }) => ({ id, naam, open, plekken: () => zaken.get(id)?.binnen.plekken ?? null })),
+    /** Vraag je `plekken` op terwijl `gebouwd` nog onwaar is, dan wordt alles eerst in één keer afgebouwd. */
+    winkels: panden.map(({ id, naam, open }) => ({
+      id, naam, open,
+      gebouwd: () => zaken.has(id),
+      get plekken() {
+        if (!zaken.has(id)) ploeg.maakAf();
+        return zaken.get(id)!.binnen.plekken;
+      },
+    })),
     /** Wat je nu in de winkel om je heen kunt gebruiken. */
     bedienbaar: (): readonly Bedienbaar[] => lijst().find((zaak) => zaak.ver(ik) < BIJ_M)?.binnen.bedienbaar ?? [],
     /** Personeel en klanten die er nu zijn; ze worden hier al getekend. */

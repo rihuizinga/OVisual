@@ -81,7 +81,8 @@ function maakStap(bouw: Wereldbouw, invoer: Invoer, { wandeling }: Acties, bijMe
     if (speler.onderweg()) kijker.kijkMee(sec, houding.hoek);
     wandeling.ververs(invoer.stuur);
     kijker.ververs(sec, houding);
-    ik.toon(houding, sec, speler.route(), toneel.camera.position, kijker.doorEigenOgen());
+    const trap = speler.bezig() === 'lopen' ? station.navigatie.trapBij(houding) : null;
+    ik.toon(houding, sec, { trap, route: speler.route(), oog: toneel.camera.position, doorEigenOgen: kijker.doorEigenOgen() });
     const inStation = ligging.inStation(houding);
     station.wereld.ververs(sec, inStation);
     hemel.ververs(inStation);
@@ -94,14 +95,15 @@ function maakStap(bouw: Wereldbouw, invoer: Invoer, { wandeling }: Acties, bijMe
 export function maakWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens, luister: Luisteraars) {
   const klok = maakKlok();
   const invoer: Invoer = { stuur: STIL, draaien: 0 };
-  let gestopt = false;
-  const opties: Parameters<typeof maakToneel>[1] = { bijBeeld: () => beeld(), beweegt: () => !gestopt };
+  let [gestopt, pauze] = [false, false];
+  const opties: Parameters<typeof maakToneel>[1] = { bijBeeld: () => beeld(), beweegt: () => !gestopt && !pauze };
   const bouw = bouwWereld(canvas, gegevens, opties);
   const { station, toneel, aarde, opKaart } = bouw;
   const acties = maakActies(bouw, luister);
   const stap = maakStap(bouw, invoer, acties, luister.bijMelding);
 
   function beeld() {
+    if (pauze) return;
     stap(klok());
     aarde.ververs(bouw.speler.stand());
     if (!gestopt) toneel.vraagBeeld();
@@ -142,6 +144,12 @@ export function maakWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens
     },
     /** Echte straten rond het station; tot die er zijn, loop je over smalle paden. */
     zetKaart,
+    /** Even stil, bijvoorbeeld als er iets anders over het hele scherm staat. */
+    pauzeer(aan: boolean) {
+      pauze = aan;
+      if (!aan) toneel.vraagBeeld();
+    },
+    kleedOm: bouw.ik.kleed,
     zetWeer: bouw.hemel.zetWeer,
     zetVertrekken: (vertrekken: readonly Vertrek[]) => station.wereld.zetVertrekken(bordregels(vertrekken)),
     opruimen() {

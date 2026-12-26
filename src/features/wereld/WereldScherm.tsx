@@ -9,11 +9,14 @@ import { useOphalen } from '@/lib/useOphalen';
 import { ovService } from '@/services/ov/ovService';
 import { useWeer } from '@/services/ov/useWeer';
 import styles from './Wereld.module.css';
+import type { Personagevenster } from './Omkleden';
 import { WereldBeeld } from './WereldBeeld';
 
 interface Props {
   station: { id: string; naam: string };
   onTerug: () => void;
+  /** Venster om je personage samen te stellen; dat hoort bij een andere functie. */
+  personage: Personagevenster;
 }
 
 const VERVERS_MS = 30_000;
@@ -28,7 +31,7 @@ async function haalStation({ id, naam }: Props['station'], signal: AbortSignal):
 }
 
 /** De wereld van OVisual, over het hele scherm. */
-export function WereldScherm({ station, onTerug }: Props) {
+export function WereldScherm({ station, onTerug, personage }: Props) {
   const { id, naam } = station;
   const { data, fout, bezig, vernieuw } = useOphalen(useCallback((signal: AbortSignal) => haalStation({ id, naam }, signal), [id, naam]));
   const { data: vertrekken } = useOphalen(useCallback((signal: AbortSignal) => ovService.vertrekken(id, signal), [id]), VERVERS_MS);
@@ -48,7 +51,7 @@ export function WereldScherm({ station, onTerug }: Props) {
 
   return (
     <section className={styles.wereld}>
-      {data && <WereldBeeld gegevens={data} kaart={kaart} weer={weer} vertrekken={vertrekken} />}
+      {data && <WereldBeeld gegevens={data} kaart={kaart} weer={weer} vertrekken={vertrekken} personage={personage} />}
       <div className={styles.kop}><Schermkop titel={naam} onTerug={onTerug} uitleg={uitleg} /></div>
       <div className={styles.midden}>
         {bezig && !data && <Laden wat="Station laden" />}

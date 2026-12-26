@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { maakToneel } from '@/lib/3d/omgeving/toneel';
+import { maakReizigers } from '@/lib/3d/reizigers';
 import { maakAfval } from '@/lib/3d/wereld/afval/afval';
 import { maakAarde } from '@/lib/3d/wereld/aarde/aarde';
 import { maakLiftzoeker } from '@/lib/3d/wereld/liftcamera';
 import { OPEN_LUCHT, type Ruimte } from '@/lib/3d/wereld/plaats/ruimte';
 import { bouwStationsplaats, type Stationsgegevens, type Stationsplaats } from '@/lib/3d/wereld/plaats/stationsplaats';
 import { richtWinkelsIn } from '@/lib/3d/winkel/station/richtWinkelsIn';
+import { magBewegen } from '@/lib/beweging';
 import { maakSpeler, type Speler, type Spelerwereld } from '@/lib/3d/wereld/speler';
 import { maakHemel } from './hemel';
 import { stationsdingen } from '../gebruik/dingen';
@@ -76,8 +78,9 @@ function zetNeer(canvas: HTMLCanvasElement, gegevens: Stationsgegevens, { bijBer
   const ik = bewaar(maakIk(toneel.scene));
   const klank = bewaar(maakKlank(station));
   const inrichting = zetInrichting(station, speler, klank, bijBericht);
-  anker.add(bewaar(inrichting.winkels).groep);
-  return { station, opKaart, toneel, aarde, kijker, omgeving, ligging, speler, hemel, ik, klank, ...inrichting };
+  const reizigers = bewaar(maakReizigers({ station: wereld, navigatie, ik: begin, camera: toneel.camera, rustig: !magBewegen() }));
+  anker.add(bewaar(inrichting.winkels).groep, reizigers.groep);
+  return { station, reizigers, opKaart, toneel, aarde, kijker, omgeving, ligging, speler, hemel, ik, klank, ...inrichting };
 }
 
 /** Alles wat er in de wereld staat, nog zonder tijd en bediening. Lukt het niet, dan blijft er niets achter. */

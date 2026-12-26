@@ -91,7 +91,7 @@ interface Doen {
 
 /** Zet alles een klein stukje verder in de tijd en meldt waar je bent; het tekenen gebeurt daarna. */
 function maakStap(bouw: Wereldbouw, invoer: Invoer, { acties, gebruik }: Doen, bijMelding: Luisteraars['bijMelding']) {
-  const { station, speler, kijker, omgeving, ligging, ik, hemel, toneel, klank, winkels } = bouw;
+  const { station, speler, kijker, omgeving, ligging, ik, hemel, toneel, klank, winkels, reizigers } = bouw;
   const { wandeling } = acties;
   const meld = maakMelder(bouw, acties, bijMelding);
   return (sec: number) => {
@@ -107,7 +107,8 @@ function maakStap(bouw: Wereldbouw, invoer: Invoer, { acties, gebruik }: Doen, b
     kijker.ververs(sec, houding, loopt ? gangVan(houding, stuur, speler.onderweg()) : null);
     const trap = loopt ? station.navigatie.trapBij(houding) : null;
     const [oog, inStation] = [toneel.camera.position, ligging.inStation(houding)];
-    winkels.ververs(sec, inStation, { oog });
+    winkels.ververs(sec, inStation, { oog, anderen: reizigers.omstanders() });
+    reizigers.ververs(sec, inStation, { oog, anderen: winkels.mensen().map((mens) => mens.houding) });
     gebruik.ververs(sec, houding.snelheid);
     ik.toon(
       { ...houding, gebaar: (loopt && gebruik.gebaar()) || houding.gebaar }, sec,
@@ -137,7 +138,7 @@ function maakInvoer() {
 }
 
 /** Wat er van buiten binnenkomt terwijl je rondloopt: weer, vertrektijden, andere kleren en geluid aan of uit. */
-function maakNieuws({ station, ik, klank, hemel }: Wereldbouw, { achterMij }: Acties) {
+function maakNieuws({ station, reizigers, ik, klank, hemel }: Wereldbouw, { achterMij }: Acties) {
   return {
     kleedOm() {
       ik.kleed();
@@ -150,7 +151,12 @@ function maakNieuws({ station, ik, klank, hemel }: Wereldbouw, { achterMij }: Ac
       hemel.zetWeer(weer);
       klank.zetWeer(weer);
     },
-    zetVertrekken: (vertrekken: readonly Vertrek[]) => station.wereld.zetVertrekken(bordregels(vertrekken)),
+    zetVertrekken(vertrekken: readonly Vertrek[]) {
+      const regels = bordregels(vertrekken);
+      station.wereld.zetVertrekken(regels);
+      // Een trein die niet rijdt, trekt geen reizigers.
+      reizigers.zetVertrekken(regels.filter(({ melding }) => !melding));
+    },
   };
 }
 

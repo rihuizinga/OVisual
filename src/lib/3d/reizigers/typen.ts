@@ -1,0 +1,91 @@
+import type { Loper } from '../navigatie';
+import type { Personagehouding } from '../personage/beweging/beweger';
+import type { Uiterlijk } from '../personage/uiterlijk';
+import type { Gebaar, Plaats, Stand, Zitplek } from '../wereld/typen';
+
+/** Deel van het station: een verdieping of perron, of `BUITEN`. Heet naar de vloer waar de trappen op uitkomen. */
+export type Gebied = string;
+export const BUITEN: Gebied = 'buiten';
+
+/** Met de trein mee, net aangekomen, of iemand die hier even is om af te spreken of iets te kopen. */
+export type Reisdoel = 'vertrekt' | 'komt aan' | 'is er even';
+
+/** Wat iemand van plan kan zijn; `plannen.ts` zoekt er een echte plek bij. */
+export type Doen = 'bord' | 'automaat' | 'zitten' | 'staan' | 'perronbord' | 'perron' | 'vertrek' | 'naar buiten';
+
+/** Eén ding dat iemand doet, met de plek waar dat gebeurt. */
+export interface Stap {
+  /** In gewone taal, zoals "kijkt op het vertrekbord". */
+  naam: string;
+  gebied: Gebied;
+  doel: Stand;
+  zitje?: Zitplek;
+  /** Wat iemand daar om de beurt doet. */
+  gebaren: readonly Gebaar[];
+  duur: number;
+  /** Waar de hand heen gaat, zoals bij een kaartautomaat. */
+  reik?: Plaats;
+  /** Kijkt naar het spoor. Een groepje draait juist naar binnen: dan staat niemand bij de rand. */
+  naarSpoor?: boolean;
+  /** In de rij voor de automaat met dit nummer. */
+  automaat?: number;
+  /** Na deze stap is iemand weg, zodra niemand het ziet. */
+  weg?: boolean;
+}
+
+/** Mensen die bij elkaar horen, zoals vrienden of een ouder met een kind. De eerste beslist waar ze heen gaan. */
+export interface Gezelschap {
+  leden: Reiziger[];
+  /** Wie er nu praat, en seconden tot een ander iets zegt. */
+  spreker: number;
+  beurt: number;
+}
+
+export type Loopfase = 'zoekt weg' | 'loopt' | 'is er';
+
+export interface Reiziger {
+  readonly nr: number;
+  aanwezig: boolean;
+  reisdoel: Reisdoel;
+  uiterlijk: Uiterlijk;
+  loper: Loper;
+  /** Gewone loopsnelheid; op een trap gaat het rustiger. */
+  tempo: number;
+  /** Staat stil op een roltrap, of loopt links door. */
+  staatOpRoltrap: boolean;
+  /** Neemt altijd de lift, bijvoorbeeld met een stok. */
+  metLift: boolean;
+  stap: Stap | null;
+  fase: Loopfase;
+  /** Seconden die deze stap nog duurt. */
+  nog: number;
+  /** 0 is staan, 1 is zitten; daartussen gaat iemand zitten of staat op. */
+  zit: number;
+  gebaar: Gebaar;
+  /** Seconden tot een ander gebaar, en tot iemand een andere kant op kijkt. */
+  gebaarNog: number;
+  blikNog: number;
+  /** Wat iemand hierna nog wil doen, op volgorde. */
+  plan: Doen[];
+  /** Het spoor waar iemand van vertrekt; leeg voor wie niet met de trein gaat. */
+  spoor: string;
+  /** Hoe vaak het lopen naar dit doel al niet lukte. */
+  mislukt: number;
+  /** Stapt eerst van een trap af waar die niet moet zijn, en zoekt dan opnieuw. */
+  omweg: boolean;
+  /** Waar iemand staat als die er is; na een duw loopt die daar weer heen. */
+  thuis: Plaats;
+  gezelschap: Gezelschap | null;
+  /** De laatste meters van wie voorop loopt; het gezelschap loopt daar overheen. */
+  kruimels: Plaats[];
+  /** Waar iemand die meeloopt een beeld eerder stond. */
+  vorige: Plaats;
+  /** Loopt langs een eigen route naar zijn gezelschap, en seconden dat die ze al kwijt is. */
+  haaltIn: boolean;
+  kwijt: number;
+  /** Tijd die nog verwerkt moet worden van wie ver weg is. */
+  achterstand: number;
+  /** Hoeveel tijd er dit beeld voor iemand voorbij is gegaan. */
+  stapSec: number;
+  houding: Personagehouding;
+}

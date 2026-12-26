@@ -50,3 +50,24 @@ Moet je buiten je eigen map iets veranderen, meld het dan in je verslag in plaat
 
 Streef naar minder dan 250 tekenopdrachten en 600.000 driehoeken in het drukste beeld. Milliseconden meten we op een echte telefoon;
 een computer zonder grafische kaart zegt daar niets over.
+
+## Vertrek van een trein
+
+`src/lib/3d/wereld/vertrek.ts` is de enige tijdlijn: conducteur stapt uit, kijkt, steekt zijn hand op, fluit, stapt in,
+deuren dicht, eigen deur als laatste dicht, rijden. Trein (deuren, met één aparte conducteursdeur), Personage (uniform en
+gebaar `fluiten`), Geluid (`fluitje`) en Reizigers (niet meer instappen na het fluitje) volgen allemaal deze stand.
+
+Elk geluid hoort bij iets wat je kunt zien, op de plek waar het gebeurt, en verdwijnt met de afstand.
+
+## Verslag in gewone taal
+
+Elke agent vertelt zelf wat hij doet, voor iemand die niet programmeert. Voeg een regel toe aan
+`/home/user/ov-planner/.huiskamer/verslag/<rol>.jsonl` (staat niet in git) bij de start, bij elke nieuwe stap,
+zodra iets tegenzit of is opgelost, en aan het einde. Nooit oude regels wijzigen.
+
+`{"tijd": "<UTC, ISO>", "doe": "…", "gelukt": "…", "lastig": "…", "nodig": "…", "straks": "…"}`
+
+- Eén of twee korte zinnen per veld, ik-vorm, gewoon Nederlands. Geen bestandsnamen, code of vaktermen.
+- `lastig`: waar je nu echt tegenaan loopt en wat de reiziger daarvan merkt. Leeg als er niets is; niets verzinnen of mooier maken.
+- `nodig`: alleen als je op iemand anders wacht of een keuze van de eigenaar nodig hebt.
+- Geen persoonsgegevens, sleutels of paden.

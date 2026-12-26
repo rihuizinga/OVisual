@@ -1,0 +1,48 @@
+import { describe, expect, test } from 'vitest';
+import { maakBeeld } from './index';
+
+const as = (plek: Float32Array, k: 0 | 1 | 2) => Array.from({ length: plek.length / 3 }, (_, i) => plek[i * 3 + k]!);
+
+describe.each([
+  ['van dichtbij', false, 11_000],
+  ['van verder weg', true, 1000],
+])('Hugo de Groot %s', (_, licht, hooguit) => {
+  const { plek, normaal, index, sier } = maakBeeld('hugo', licht);
+
+  test('staat met zijn voeten op de grond en is zo groot als een mens', () => {
+    const y = as(plek, 1);
+    expect(Math.min(...y)).toBeGreaterThan(-0.02);
+    expect(Math.min(...y)).toBeLessThan(0.06);
+    expect(Math.max(...y)).toBeGreaterThan(1.7);
+    expect(Math.max(...y)).toBeLessThan(1.85);
+  });
+
+  test('kijkt naar +z en houdt het boek voor zich, bij zijn linkerkant', () => {
+    let ver = 0;
+    for (let i = 1; i < plek.length / 3; i++) if (plek[i * 3 + 2]! > plek[ver * 3 + 2]!) ver = i;
+    const [x, y, z] = plek.subarray(ver * 3, ver * 3 + 3);
+    expect(z).toBeGreaterThan(0.25);
+    expect(y).toBeGreaterThan(0.95);
+    expect(x).toBeGreaterThan(-0.1);
+  });
+
+  test('is één gewone vorm met kloppende driehoeken en richtingen', () => {
+    expect(index.length / 3).toBeLessThan(hooguit);
+    expect(sier.length).toBe(plek.length / 3);
+    expect(index.reduce((hoogst, i) => Math.max(hoogst, i), 0)).toBe(sier.length - 1);
+    expect(plek.every(Number.isFinite)).toBe(true);
+    for (let i = 0; i < normaal.length; i += 3) expect(Math.hypot(normaal[i]!, normaal[i + 1]!, normaal[i + 2]!)).toBeCloseTo(1, 3);
+  });
+
+  test('de driehoeken wijzen dezelfde kant op als hun richting', () => {
+    let goed = 0;
+    for (let t = 0; t < index.length; t += 3) {
+      const [a, b, c] = [index[t]! * 3, index[t + 1]! * 3, index[t + 2]! * 3];
+      const [ux, uy, uz] = [0, 1, 2].map((k) => plek[b + k]! - plek[a + k]!) as [number, number, number];
+      const [vx, vy, vz] = [0, 1, 2].map((k) => plek[c + k]! - plek[a + k]!) as [number, number, number];
+      const [nx, ny, nz] = normaal.subarray(a, a + 3) as unknown as [number, number, number];
+      if ((uy * vz - uz * vy) * nx + (uz * vx - ux * vz) * ny + (ux * vy - uy * vx) * nz >= 0) goed++;
+    }
+    expect(goed / (index.length / 3)).toBeGreaterThan(0.95);
+  });
+});

@@ -33,4 +33,14 @@ export interface Toren {
 export interface Bijzonder {
   panden: Pandkenmerken;
   torens?: readonly Toren[];
+  ingangen?: readonly Ingang[];
+}
+
+/** Opening in een bekend gebouw, op de plek waar het looppad van de kaart door de muur gaat. */
+export interface Ingang {
+  bag: string;
+  lat: number;
+  lng: number;
+  breed: number;
+  hoog: number;
 }

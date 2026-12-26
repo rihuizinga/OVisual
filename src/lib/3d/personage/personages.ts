@@ -114,11 +114,12 @@ const nieuwePersoon = (i: number) => ({
 /**
  * Tekent iedereen tegelijk. De groep moet zelf op nul blijven staan; plekken geef je mee met `zet`.
  * `detail` schaalt tot hoe ver mensen veel detail krijgen: met 0,4 is iedereen al vanaf 7 meter eenvoudiger.
+ * Met `zuinig` krijgt niemand de volle vorm: voor bijfiguren, zoals in een winkel of trein, naast de mensen op het station.
  */
-export function maakPersonages(uiterlijken: readonly Uiterlijk[], { detail = 1 } = {}) {
+export function maakPersonages(uiterlijken: readonly Uiterlijk[], { detail = 1, zuinig = false } = {}) {
   const tekening = maakTekening(Math.max(1, uiterlijken.length));
   const { groep, botten, blad, vellen, tijd } = tekening;
-  const kiesDetail = maakDetailkeuze(uiterlijken.length, detail);
+  const kiesDetail = maakDetailkeuze(uiterlijken.length, detail, zuinig);
   let herindelen = true;
 
   const kleed = (uiterlijk: Uiterlijk) => {

@@ -6,8 +6,11 @@ import { klem } from '@/lib/rekenen/getal';
 const [VER_STRAAT_M, VER_LUCHT_M] = [900, 1500];
 /** Vanaf deze hoogte kijk je helemaal over de daken heen. */
 const BOVEN_DAKEN_M = 80;
-/** Wat je niet meer ziet, mag tot hier blijven; is het voller, dan komt er niets bij. Een telefoon sluit de pagina als die te vol raakt. */
-const [BEWAAR_BYTES, HOOGSTENS_BYTES] = [50e6, 110e6];
+/**
+ * Wat je niet meer ziet, mag tot 50 MB blijven. Past er boven de 180 MB niets meer bij, dan toont de bibliotheek ook het grove niveau niet
+ * en zijn alle gebouwen weg; laat dus ruimte. Rond Delft is 135 MB nodig. Het telt één keer, want wat getekend is, laten we hier los.
+ */
+const [BEWAAR_BYTES, HOOGSTENS_BYTES] = [50e6, 180e6];
 
 export function beperkGeheugen({ lruCache }: TilesRenderer) {
   lruCache.minBytesSize = BEWAAR_BYTES;

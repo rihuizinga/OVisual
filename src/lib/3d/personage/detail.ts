@@ -11,6 +11,15 @@ const NIVEAUS = [
 ] as const;
 /** Alleen de dichtstbijzijnde mensen werpen een schaduw. */
 const SCHADUWEN = { tot: 45, mensen: 14 } as const;
+/** Voor bijfiguren: ook wie vooraan staat krijgt de lichte vorm, en daarna gaat het sneller naar eenvoudig. */
+const ZUINIG = {
+  niveaus: [
+    { tot: 0, mensen: 0 },
+    { tot: 10, mensen: 4 },
+    { tot: 30, mensen: 9 },
+  ],
+  schaduwen: { tot: 20, mensen: 6 },
+} as const;
 /** Pas wisselen als iemand echt over de grens is, anders flikkert het. */
 const SPELING = 1.06;
 
@@ -24,12 +33,14 @@ export interface Zichtbaar extends Plaats {
 /**
  * Kiest per persoon hoeveel detail nodig is. Geeft terug of er iets veranderde.
  * Met `mate` onder 1 worden mensen eerder eenvoudig, zoals klanten in een winkel die je vanuit de hal ziet.
+ * `zuinig` is voor bijfiguren naast een station vol mensen.
  */
-export function maakDetailkeuze(aantal: number, mate = 1) {
+export function maakDetailkeuze(aantal: number, mate = 1, zuinig = false) {
+  const [niveaus, werpen] = zuinig ? [ZUINIG.niveaus, ZUINIG.schaduwen] : [NIVEAUS, SCHADUWEN];
   const afstand = new Float32Array(aantal);
   const opRij = new Float32Array(aantal);
   const grens = ({ tot, mensen }: { tot: number; mensen: number }) => (mensen < aantal ? Math.min(tot, opRij[mensen]!) : tot);
-  const tot = ({ tot: ver, mensen }: (typeof NIVEAUS)[number]) => grens({ tot: ver * mate, mensen });
+  const tot = ({ tot: ver, mensen }: { tot: number; mensen: number }) => grens({ tot: ver * mate, mensen });
   return (mensen: readonly Zichtbaar[], ik: Plaats): boolean => {
     for (let i = 0; i < aantal; i++) {
       const p = mensen[i]!;
@@ -37,10 +48,10 @@ export function maakDetailkeuze(aantal: number, mate = 1) {
     }
     opRij.set(afstand);
     opRij.sort();
-    const vol = tot(NIVEAUS[0]);
-    const licht = tot(NIVEAUS[1]);
-    const genoeg = tot(NIVEAUS[2]);
-    const schaduwen = grens(SCHADUWEN);
+    const vol = tot(niveaus[0]);
+    const licht = tot(niveaus[1]);
+    const genoeg = tot(niveaus[2]);
+    const schaduwen = grens(werpen);
     let anders = false;
     for (let i = 0; i < aantal; i++) {
       const p = mensen[i]!;

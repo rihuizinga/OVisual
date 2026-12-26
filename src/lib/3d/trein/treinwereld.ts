@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { laatLos } from '../omgeving/loslaten';
 import { ruimHelemaalOp } from '../omgeving/ruimOp';
 import { maakPadzoeker, middenVanTrein, type PadPlek, type Punt, type Spoorpad } from '../spoor/spoorpad';
 import { SPOOR_Y } from '../spoor/wereld';
@@ -114,6 +115,8 @@ function maakLichaam(trein: GeladenTrein, naam: string, begin: number) {
   for (const deel of [...huid, ...Object.values(los), ...stoelen.delen]) {
     if (deel instanceof THREE.InstancedMesh) deel.boundingSphere = bol;
     deel.geometry.boundingSphere = bol;
+    // Een trein is zo'n vijftien megabyte aan vormen, en die verandert daarna niet meer.
+    laatLos(deel.geometry);
   }
   return {
     groep, bocht, indeling, zetScherm, spiegel, eigenDeur, buiging, cabines, coupe, bol,

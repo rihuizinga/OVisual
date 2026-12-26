@@ -1,5 +1,6 @@
 import { serverAdres } from './api/adres';
 import { haalJson } from './api/haalJson';
+import { haalWeer } from './api/haalWeer';
 import type {
   Halte,
   Looproute,
@@ -11,7 +12,6 @@ import type {
   TreinOpPerron,
   Vertrek,
   Voorziening,
-  Weer,
   Zoekvraag,
 } from './types';
 
@@ -57,7 +57,7 @@ export const ovService = {
 
   vertrekken: (station: string, signal?: AbortSignal) => haalJson<Vertrek[]>('vertrekken', { station }, signal),
 
-  weer: (station: string, signal?: AbortSignal) => haalJson<Weer | null>('weer', { station }, signal),
+  weer: haalWeer,
 
   plattegrond: (station: string, signal?: AbortSignal) => haalJson<Plattegrond | null>('plattegrond', { station }, signal),
 

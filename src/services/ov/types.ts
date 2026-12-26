@@ -184,6 +184,8 @@ export interface Loopstap {
 }
 
 export interface Weer {
+  /** ISO-tijdstip van de meting. */
+  gemeten?: string;
   omschrijving: string;
   neerslag: 'geen' | 'regen' | 'sneeuw';
   /** Hoe hard het regent of sneeuwt, van 0 tot 1. */

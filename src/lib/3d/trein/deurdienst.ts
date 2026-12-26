@@ -39,6 +39,22 @@ function maakDeur() {
   };
 }
 
+type Eendeur = ReturnType<typeof maakDeur>;
+
+/** Bij het rijden is alles dicht, behalve een deur waar iemand in staat: die wacht en sluit daarna op tempo. */
+function houdDicht(alle: Eendeur[], gehouden: Set<Eendeur>, bezet: (deur: number) => boolean) {
+  alle.forEach((deur, i) => {
+    if (!deur.dicht && bezet(i)) {
+      gehouden.add(deur);
+      deur.open();
+    } else if (gehouden.has(deur) && !deur.dicht) deur.sluit();
+    else {
+      gehouden.delete(deur);
+      deur.zet(0);
+    }
+  });
+}
+
 export interface Deurbeeld {
   /** Per deur: hoe ver open, en of het lampje brandt. Mag langer zijn dan het aantal deuren. */
   deuren: THREE.Vector2[];
@@ -63,6 +79,7 @@ export function maakDeurdienst({ deuren, lampen, perron, aantal, eigen }: Opzet,
   const verst = (groep: Deurgroep) => Math.max(0, ...groepen[groep].map(({ stand }) => stand));
   /** Bij het vertrek laten de knoppen de deuren niet meer opengaan. */
   let vertrekt = false;
+  const gehouden = new Set<Eendeur>();
   const kies = (groep?: Deurgroep) => (groep ? groepen[groep] : alle);
 
   function toon() {
@@ -120,12 +137,13 @@ export function maakDeurdienst({ deuren, lampen, perron, aantal, eigen }: Opzet,
     vrij: () => !rijdt() && kant() !== null && !vertrekt,
     bezig: () => alle.some((deur) => deur.bezig),
     toon,
-    stap(sec: number) {
-      if (rijdt()) vertrekt = false;
-      for (const deur of alle) {
-        if (rijdt()) deur.zet(0);
-        deur.stap(sec);
-      }
+    /** `bezet` zegt of er iemand in een deuropening staat; dan gaat die niet dicht, ook niet als de trein al rijdt. */
+    stap(sec: number, bezet: (deur: number) => boolean = () => false) {
+      if (rijdt()) {
+        vertrekt = false;
+        houdDicht(alle, gehouden, bezet);
+      } else gehouden.clear();
+      for (const deur of alle) deur.stap(sec);
       toon();
     },
   };

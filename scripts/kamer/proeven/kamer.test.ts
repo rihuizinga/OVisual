@@ -128,6 +128,14 @@ test('een onbekende rol krijgt vanzelf een naam, uiterlijk en bureau', () => {
   expect(bureaurollen({ taken } as Stand)).toEqual(['Weer']);
 });
 
+test('wie opruimt krijgt vanzelf een eigen figuur met bezem en een eigen bureau', () => {
+  const rol = 'Schoonmaak';
+  const stand = { taken: [{ rol, begonnen: minuten(5) }] } as unknown as Stand;
+  expect(uiterlijkVan(rol)).toMatchObject({ naam: 'Saar', gereedschap: 'bezem' });
+  expect(rolEnTaak('Schoonmaak Agent: kringen uit elkaar halen').rol).toBe(rol);
+  expect(maakIndeling('staand', bureaurollen(stand), 5).bureaus[rol]).toBeDefined();
+});
+
 test('keurmeesters zitten samen aan de keurtafel, en de scrummaster staat bij het bord', () => {
   const keurders = ['Code Keurmeester', 'UX Keurmeester', 'Art Keurmeester', 'QA'];
   for (const vorm of ['staand', 'liggend'] as const) {

@@ -91,6 +91,7 @@ zodra iets tegenzit of is opgelost, en aan het einde. Nooit oude regels wijzigen
   - `"eigenaar"`: alleen voor een vraag die niemand anders kan beantwoorden en waar je op wacht. De huiskamer toont
     dan "Vraag aan jou" met een uitroepteken. Schrijf `nodig` als één duidelijke vraag. Is hij beantwoord, laat het veld weg.
   - `"collega"`: al het andere. Je staat gewoon als "Aan het werk"; de wens is te lezen onder "Wil graag".
+- Werk je op een eigen computer? Die verschijnt vanzelf in de kast zodra `kamer/computer-<rol>` bestaat. Zet je hem uit, voeg dan `"uit": true` toe.
 - Werk je op een eigen computer en ben je klaar? Schrijf dan `"doe": "Ik ben klaar."` en laat `nodig` leeg; dan staat er "Klaar" op het bord.
 - Geen persoonsgegevens, sleutels of paden.
 - Een keurmeester zet bevindingen in `gelukt`; de huiskamer toont die als "Wat ik het laatst vond".

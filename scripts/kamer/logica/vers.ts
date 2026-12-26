@@ -11,6 +11,7 @@ import type {
   Probleem,
   Stand,
   Taak,
+  Verhuisd,
   Verslag,
 } from '../typen.ts';
 import { kortLaatje, kortProblemen, kortTaak, laatsteTaken, laatsteVerslagen } from './inkorten.ts';
@@ -36,6 +37,7 @@ export interface Vers {
   prio?: Prio[];
   overzicht?: Overzicht;
   computer?: Computer;
+  eigen?: Verhuisd[];
   nagekeken?: Nakijkwerk[];
   /** Lijsten zijn ingekort; de aantallen niet. */
   ingekort?: boolean;
@@ -94,6 +96,7 @@ function pak(stand: Stand, [gebeurtenissen, opgelost, verslagen, bestanden, boek
     ...(stand.overzicht && { overzicht: stand.overzicht }),
     ...(stand.nagekeken && { nagekeken: stand.nagekeken }),
     ...(stand.computer && { computer: stand.computer }),
+    ...(stand.eigen && { eigen: stand.eigen }),
     ...(boeken < ALLES && { ingekort: true }),
     problemen: kortProblemen(stand.problemen, opgelost, los).map((p) => ({ ...p, advies: advies.plek(p.advies) })),
     adviezen: advies.waarden,
@@ -154,6 +157,7 @@ export function voegSamen(oud: Stand, vers: Vers): Stand {
     prio: vers.prio ?? oud.prio,
     overzicht: vers.overzicht ?? oud.overzicht,
     computer: vers.computer ?? oud.computer,
+    eigen: vers.eigen ?? oud.eigen,
     nagekeken: vers.nagekeken ?? oud.nagekeken,
     ingekort: vers.ingekort,
     laatjes: vers.laatjes.length ? maakLaatjes(oud.laatjes, vers) : oud.laatjes,

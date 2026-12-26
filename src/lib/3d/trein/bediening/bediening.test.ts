@@ -3,7 +3,7 @@ import type { Handeling } from '../../wereld/typen';
 import { omtrekVan } from '../plan/maakPlan';
 import { proefdeel, PROEFTREINEN } from '../plan/proeftrein';
 import { maakAfval } from '../../wereld/afval/afval';
-import { maakBediening } from './bediening';
+import { maakBediening, type Aanwezige } from './bediening';
 import { maakCabine } from './cabine';
 import { vindCoupeplekken } from './coupe';
 import { coupedelen } from './coupedelen';
@@ -34,14 +34,18 @@ function bouw(beeld: string) {
     gekozen.doe();
   };
   let ik = { x: -50, y: 0, z: 0 };
+  let mensen: Aanwezige[] = [];
   const wacht = (sec: number) => {
-    for (let t = 0; t < sec; t += 0.05) bediening.stap(0.05, ik);
+    for (let t = 0; t < sec; t += 0.05) bediening.stap(0.05, ik, mensen);
   };
   const ga = (plek: { x: number; y: number; z: number }) => {
     ik = plek;
     wacht(0.05);
   };
-  return { plan, cabines, coupe, deur, bediening, kamer: bediening.toiletten[0]!, ding, doe, ga, wacht };
+  return {
+    plan, cabines, coupe, deur, bediening, kamer: bediening.toiletten[0]!, ding, doe, ga, wacht,
+    zet: (nieuw: Aanwezige[]) => void (mensen = nieuw),
+  };
 }
 
 const WEG = { x: -50, y: 0, z: 0 };
@@ -116,11 +120,11 @@ test('de deur gaat weer open als er iemand in staat', () => {
 });
 
 test('een reiziger houdt het toilet bezet; een schoonmaker vult het papier aan', () => {
-  const { kamer, bediening, wacht } = bouw('icm_3');
+  const { kamer, zet, wacht } = bouw('icm_3');
   expect(kamer.neemIn('reiziger')).toBe(true);
   expect(kamer.neemIn('schoonmaker')).toBe(false);
   wacht(2);
-  bediening.zetMensen([kamer.binnen()]);
+  zet([{ ...kamer.binnen(), wie: 'reiziger' }]);
   kamer.sluit();
   wacht(2);
   kamer.zetSlot(true);
@@ -133,7 +137,7 @@ test('een reiziger houdt het toilet bezet; een schoonmaker vult het papier aan',
   expect(kamer.vulling()).toBe(1);
   expect(kamer.bezet()).toBe(true);
   kamer.verlaat('reiziger');
-  bediening.zetMensen([]);
+  zet([]);
   wacht(0.1);
   expect(kamer.neemIn('schoonmaker')).toBe(true);
   kamer.maakSchoon();

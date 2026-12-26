@@ -44,7 +44,7 @@ export interface Winkelopties extends Winkelmaat {
 }
 
 /** Afstand tot de winkelruimte; binnen is dat nul. */
-const verVan = ({ breed, diep }: Winkelmaat, { x, y, z }: Plaats) =>
+export const verVan = ({ breed, diep }: Pick<Winkelmaat, 'breed' | 'diep'>, { x, y, z }: Plaats) =>
   Math.hypot(Math.max(0, Math.abs(x) - breed / 2), y, Math.max(0, z, -diep - z));
 
 /** `sterkte` en `bereik` passen bij een `PointLight` met verval 1, net als de perronlampen. */

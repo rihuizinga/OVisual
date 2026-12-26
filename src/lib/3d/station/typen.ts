@@ -76,6 +76,8 @@ export interface Stationswinkel {
   tijdGeschat: boolean;
   /** Dicht is het rolluik beneden. Wie zelf inricht, zet dit ook op de winkelvloer. */
   open: () => boolean;
+  /** Wie zelf inricht, zet dit: is er nog iemand binnen, dan blijft het rolluik ook na sluitingstijd omhoog. */
+  nogBinnen?: () => boolean;
   /** Welke werkende winkel hier past, of null als die er niet is. */
   soort: Winkelsoort | null;
   /** Kleur van de luifel; geef die als `tint` aan `bouwWinkel`, dan past binnen bij buiten. */

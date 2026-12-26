@@ -1,6 +1,6 @@
 import { gesprek } from '@/lib/gesprek/schrijf';
 
-/** De servicebalie en de fietsenstalling. */
+/** De servicebalie. */
 export default [
   gesprek('gevonden-spullen',
     { over: 'ov', rol: 'service', titel: 'Wat mensen in de trein laten liggen', als: { plek: ['hal', 'perron'] } }, {
@@ -65,55 +65,5 @@ export default [
       { weerzien: 'Welkom op mijn station. Veeg je voeten, ik heb net laten dweilen.' }],
     eindrond: ['blij', 'Langs de lift, de klok en de duif. Die heet Henk, wist zij. Dat wist ik niet, en ik werk hier al negen jaar.',
       { weerzien: 'Henk is er vandaag niet. De duif. Ik maak me nog geen zorgen, maar ik kijk wel steeds.' }],
-  }),
-
-  gesprek('beheerder-stalling',
-    { over: 'werk', rol: 'service', titel: 'Wat er in een fietsenstalling gebeurt', als: { plek: ['stalling'] } }, {
-    begin: ['neutraal', 'Zachte band, natte kont of liefdesverdriet? Andere smaken krijg ik hier niet binnen.', {
-     'Zachte band.': 'band', 'Liefdesverdriet?': 'liefde', 'Ik kijk alleen even rond.': 'rond' }],
-    band: ['blij', 'De pomp staat daar. Hij bijt. Je moet hem eerst een tik geven en daarna aardig doen. Andersom werkt niet.', {
-     'Wie heeft dat ontdekt?': 'pomp', 'Dat heb ik met mensen ook.': ['liefde', 'Ja hè. Die krijg ik hier ook. Zonder band.'] }],
-    pomp: ['blij',
-      'Een jongen van acht. Zijn vader stond al een tijd te vloeken, en hij gaf dat ding een tik. Pssst. En toen zei hij: sorry, pomp.', {
-     'Die jongen komt er wel.': 'eindpomp', 'En zijn vader?': 'eindvader' }],
-    liefde: ['neutraal',
-      'Ze komen op de rand van dat rek zitten. Niemand kijkt in een fietsenstalling of je huilt. En je hebt meteen een smoes.', {
-     'Wat voor smoes?': 'smoes', 'Wat zeg jij dan?': 'zeg' }],
-    smoes: ['neutraal', 'De ketting. Zwarte vingers, rode ogen, dat past bij elkaar. Ik geef een doekje en ik vraag nergens naar.', {
-     'Dat is precies goed.': 'einddoek', 'En als het echt de ketting is?': 'eindketting' }],
-    zeg: ['neutraal', 'Ik ga in de buurt zitten en plak een band. Die is niet lek. Maar dan is er iemand, en toch kijkt er niemand.', {
-     'Hoeveel hele banden heb je al geplakt?': 'eindband', 'Heeft iemand het ooit gemerkt?': 'gemerkt' }],
-    gemerkt: ['blij', 'Eén meisje. Ze zei: u plakt een band die niet lek is. Ik zei: nóg niet. Toen moest ze lachen, met haar neus vol.', {
-     'Nóg niet. Die is goed.': 'eindnog', 'Kwam ze nog eens terug?': 'eindterug' }],
-    rond: ['blij',
-      'Mag ook. Het is hier net een hotel, alleen komt er niemand voor het ontbijt. Die groene is al drie weken niet van zijn kamer af.', {
-     'Weet je van wie hij is?': 'wie', 'Heb je een lieveling?': 'lieveling' }],
-    wie: ['neutraal', 'Nee, en ik word er onrustig van. Ik heb er een briefje aan gehangen: gaat het?',
-      'Gisteren hing er een ander briefje. Er stond: bijna.', { 'Bijna!': 'eindbijna', 'Dat is een eerlijk antwoord.': 'eindeerlijk' }],
-    lieveling: ['blij', 'Die met twee kinderzitjes. De kinderen passen er allang niet meer in, maar ze haalt ze er niet af.',
-      'Voor de boodschappen, zegt ze.', { 'Voor de boodschappen, ja ja.': 'eindzitje', 'Krijgen die een gordeltje om?': 'eindgordel' }],
-    eindpomp: ['blij', 'Hij wilde hier later werken. Ik heb hem een reflector gegeven. Als voorschot.',
-      { weerzien: 'De jongen van de pomp was er weer. Hij had zijn hele klas bij zich. Iedereen heeft sorry gezegd.' }],
-    eindvader: ['blij', 'Die gaf de pomp een hand. Echt waar. Zo nederig zie je ze niet vaak, met een natte broek.',
-      { weerzien: 'Er hangt nu een bordje bij de pomp: eerst tikken, dan aardig doen. Er staan mensen naar te kijken, dat is prachtig.' }],
-    einddoek: ['neutraal', 'Ik koop ze per vijftig. Mijn vrouw denkt dat ik veel knoei.',
-      { weerzien: 'Heb je een doekje nodig? Nee? Goed zo. Dan is het gewoon een gezellige dag.' }],
-    eindketting: ['blij', 'Dan ben ik hartstikke lief geweest voor een ketting. Die heeft ook gevoel. Kom op.',
-      { weerzien: 'Ik had vandaag drie kettingen. Echte. Geen traan gezien. Het was bijna saai.' }],
-    eindband: ['blij', 'Aan de voorkant van mijn eigen fiets zit inmiddels meer pleister dan band. Rijdt heerlijk. Heel zacht.',
-      { weerzien: 'Ik heb een nieuwe voorband gekocht. Kan ik weer van voren af aan beginnen.' }],
-    eindnog: ['blij', 'Ze zei: dan wacht ik wel even mee. Toen hebben we samen naar een hele band zitten kijken. Tot het over was.',
-      { weerzien: 'Dat meisje fietst nu met iemand die ook erg lacht. Ze belde naar me. Met de fietsbel, bedoel ik.' }],
-    eindterug: ['blij', 'Een half jaar later. Met een echte lekke band. Ze zei: nu mag je. Het was een eer.',
-      { weerzien: 'Er zat weer iemand op de rand van het rek. Ik heb mijn plakspullen gepakt. Zo gaat dat.' }],
-    eindbijna: ['blij',
-      'Sindsdien kijk ik elke ochtend of hij weg is. En dan ben ik blij dat hij er nog staat, want dan weet ik nog even niks.',
-      { weerzien: 'De groene is opgehaald! Er lag een briefje op zijn plek. Er stond: ja.' }],
-    eindeerlijk: ['neutraal', "Dat vond ik ook. Bijna. Ik heb eronder geschreven: neem de tijd. Meer past er niet op zo'n kaartje.",
-      { weerzien: 'De groene staat er nog. Hij heeft nu een zadelhoesje op. Van mij. Tegen de regen, voor als het zover is.' }],
-    eindzitje: ['neutraal', 'Ik heb haar een keer zien fietsen met een brood in elk zitje. Ze keek steeds even achterom. Uit gewoonte.',
-      { weerzien: 'Haar jongste is laatst meegefietst. Vijftien. Hij heeft het geprobeerd, dat zitje. Het zat klem. Zij straalde.' }],
-    eindgordel: ['blij', 'Het brood wel! Ik heb het gezien. De melk moest los, die was groot genoeg.',
-      { weerzien: 'Er zat een bloemkool in dat voorste zitje. Met een mutsje op. Ik heb gezwaaid. Naar de bloemkool.' }],
   }),
 ];

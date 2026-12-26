@@ -7,13 +7,18 @@ import type { Plaats } from '../wereld/typen';
 import { maakStationsmaterialen } from './basis/materialen';
 import { bouwDelft } from './delft/bouwDelft';
 import { kiesIdentiteit } from './identiteit';
-import type { Stationswereld } from './typen';
+import type { Stationswereld, Stationswinkel } from './typen';
 
 interface Opties {
   /** Hergebruikt de materialen van het spoor, zodat rails overal hetzelfde zijn. */
   spoorstof?: Materialen;
   /** Echte winkels en diensten; zonder deze lijst blijven de panden dicht en zonder naam. */
   voorzieningen?: readonly Voorziening[];
+  /**
+   * Waar dit `true` zegt, bouwen we een leeg pand: wanden, plafond, luifel, naam en rolluik, zonder spullen, glas of vloer.
+   * Zet er zelf een winkel in met `plaatsWinkel` op `winkel.pand.plek`.
+   */
+  eigenInrichting?: (winkel: Stationswinkel) => boolean;
 }
 
 /** Hoger dan dit onder de straat zie je alleen de hal, lager alleen de perrons, tenzij je bij de vide staat. */
@@ -26,12 +31,12 @@ const DIEP_Y = -6;
 export function bouwStationswereld(
   plattegrond: Plattegrond,
   code: string,
-  { spoorstof: geleend, voorzieningen = [] }: Opties = {},
+  { spoorstof: geleend, voorzieningen = [], eigenInrichting }: Opties = {},
 ): Stationswereld | null {
   if (code !== 'DT') return null;
   const spoorstof = geleend ?? maakMaterialen();
   const materialen = maakStationsmaterialen(kiesIdentiteit(code, plattegrond));
-  const deel = bouwDelft({ plattegrond, materialen, spoorstof, voorzieningen });
+  const deel = bouwDelft({ plattegrond, materialen, spoorstof, voorzieningen, eigenInrichting });
   if (!deel) {
     for (const stof of Object.values(materialen)) if (stof instanceof THREE.Material) stof.dispose();
     return null;
@@ -56,6 +61,8 @@ export function bouwStationswereld(
     liften: plaats.liften,
     perrons: plaats.perrons,
     winkels: plaats.winkels,
+    bedienbaar: plaats.bedienbaar,
+    bakken: plaats.bakken,
     gaten: gaten.map(naarWereld),
     vervangt: vervangt.map(naarWereld),
     sporen: sporen.map(naarWereld),

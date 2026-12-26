@@ -45,7 +45,7 @@ export default [
      'En dan praten ze?': 'voorin', 'Voor niks gewacht?': 'gewacht' }],
     gewacht: ['verdrietig',
       'Een jongen in een net overhemd. Drie uur in een restaurant gezeten, naast een leeg bord. Hij had het brood meegenomen.', {
-     'Ach.': 'brood', 'Heeft hij het je verteld?': 'brood',
+     'Ach.': 'ach', 'Heeft hij het je verteld?': 'brood',
       'En zij?': ['brood', 'Nooit meer iets van gehoord. Hij keek nog wel elke halte.'] }],
     voorin: ['neutraal', 'Omdat ik niet kan kijken. Ik moet op de weg letten. Mensen vertellen veel meer aan een achterhoofd.', {
      'Dat snap ik wel.': 'hoofd', 'Wie is je bijgebleven?': 'gewacht' }],
@@ -70,6 +70,15 @@ export default [
       { weerzien: 'Je zei: kom goed thuis. Dat is gelukt. Bij jou ook, zo te zien.' }],
     eindwie: ['neutraal', 'De poort van de garage. Die piept twee keer. Ik zeg dan: ja, ja, jij ook.',
       { weerzien: 'Ze hebben die poort geolied. Doodstil. Ik moet er nog aan wennen. Zeg jij het maar een keer.' }],
+    ach: ['neutraal',
+      'Ja. Ik zag hem in mijn spiegel. Hij hield dat brood op zijn schoot met twee handen, alsof het zou schrikken bij een bocht.', {
+     'Reed je extra voorzichtig?': 'bocht', 'Wat heb je met dat brood gedaan?': 'brood' }],
+    bocht: ['neutraal', 'Als over eieren. We waren drie minuten later op het eindpunt.',
+      'Dat heb ik zo ingevuld: broodvervoer. Er heeft nooit iemand naar gevraagd.', {
+     'Dat is mooi rijden.': 'eindbrood', 'En bleef hij zitten?': 'brood' }],
+    eindbrood: ['neutraal', 'Ach. Er zit altijd wel iemand in met iets wat breekbaar is. Meestal zie je het alleen niet.',
+      { weerzien:
+        'Er zat gisteren een vrouw met een taartdoos op schoot. Ik heb iedere drempel een hand gegeven. Broodvervoer, klasse twee.' }],
   }),
 
   gesprek('tram-wijkt-niet', { over: 'ov', rol: 'tram', titel: 'Een tram kan niet uitwijken', als: { plek: ['buiten', 'perron'] } }, {

@@ -144,7 +144,9 @@ function deurbladen(huid: Huidvorm, romp: Romp, plan: Treinplan) {
       for (let blad = 0; blad < deur.bladen; blad++) {
         const van = deur.van + blad * breed;
         const beweeg = [(blad === 0 ? -1 : 1) * breed * 0.97, kant * UITSLAG, kant * (1 + nummer)];
-        deurblad(huid, romp, [van - 0.002, van + breed + 0.002], rijen, kant, beweeg);
+        // Aan de buitenkant valt het blad achter de wand, zodat er geen kier overblijft.
+        const [voor, achter] = [blad === 0 ? 0.012 : 0.001, blad === deur.bladen - 1 ? 0.012 : 0.001];
+        deurblad(huid, romp, [van - voor, van + breed + achter], rijen, kant, beweeg);
       }
     }
   }
@@ -172,8 +174,10 @@ export function bouwHuid(romp: Romp, vorm: Treinvorm, plan: Treinplan): THREE.Bu
 export const PLINT = kleur('#4a4b4d');
 export const PANEEL = kleur('#b3b9bd');
 const WAND = kleur('#dcd9d0');
+const SIERLIJST = kleur('#878d92');
 /** Boven de vloer: een donkere plint, een grijs paneel tot de ramen en daarboven licht. */
-const BANEN = [[0, PLINT], [0.1, PLINT], [0.1, PANEEL], [0.62, PANEEL], [0.62, WAND], [1.1, WAND], [1.5, WAND]] as const;
+const BANEN = [[0, PLINT], [0.1, PLINT], [0.1, PANEEL], [0.62, PANEEL], [0.62, SIERLIJST],
+  [0.65, SIERLIJST], [0.65, WAND], [1.1, WAND], [1.5, WAND]] as const;
 
 /** Hoogtes en kleuren van de bekleding boven elkaar, voor één of twee dekken. */
 function wandbanen(vloeren: number[], top: number): (readonly [number, Kleur])[] {
@@ -188,7 +192,7 @@ function wandstuk(huid: Huidvorm, romp: Romp, omtrek: Omtrek, plan: Treinplan, [
   const midden = (van + tot) / 2;
   const vloeren = plan.dekken.filter((dek) => dek.soort === 'zit' && dek.van < midden && dek.tot > midden).map(({ vloer }) => vloer);
   const laagste = plan.verdiept.some(([a, b]) => tot > a && van < b) ? ONDERSTE_DEK : plan.instap;
-  const sneden = verdeel(van, tot, 0.5);
+  const sneden = verdeel(van, tot, 1);
   const top = Math.min(...sneden.map((langs) => romp.dak(langs))) - 0.2;
   const banen = wandbanen(vloeren.length ? vloeren.sort((a, b) => a - b) : [laagste], top);
   for (const kant of [-1, 1]) {

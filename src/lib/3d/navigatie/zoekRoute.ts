@@ -76,6 +76,9 @@ function* trekRecht(punten: Looppunten, weg: Looppunt[], krapMag: Plekvraag, mag
   return uit;
 }
 
+/** `zonderLiften`: voor wie te lang op de lift stond te wachten. */
+export type Wensen = Loopwensen & { zonderLiften?: boolean };
+
 export function maakRoutezoeker(punten: Looppunten, zoekVloeren: ReturnType<typeof maakVloergraaf>) {
   const zoek = maakZoektocht(punten);
 
@@ -95,12 +98,13 @@ export function maakRoutezoeker(punten: Looppunten, zoekVloeren: ReturnType<type
   }
 
   return function* zoekRoute(
-    van: Plaats, naar: Plaats, { zonderTrappen = false }: Loopwensen, wijze: Zoekwijze,
+    van: Plaats, naar: Plaats, { zonderTrappen = false, zonderLiften = false }: Wensen, wijze: Zoekwijze,
   ): Werk<Plaats[] | null> {
     const [hier, daar] = [punten.opPlek(van), punten.opPlek(naar)];
     const kosten: Kosten = (deel) => {
       const dicht = deel.isDeur && !isDoorgang(deel);
-      return dicht || (zonderTrappen && isTrap(deel)) ? Infinity : vloerfactor(deel);
+      const verboden = (zonderTrappen && isTrap(deel)) || (zonderLiften && deel.vloer.soort === 'lift');
+      return dicht || verboden ? Infinity : vloerfactor(deel);
     };
     const mag = (deel: Vloerdeel) => kosten(deel) < Infinity;
     const [begin, eind] = [hier && dichtstbij(punten, hier, mag), daar && dichtstbij(punten, daar, mag)];

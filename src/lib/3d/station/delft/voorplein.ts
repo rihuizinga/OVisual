@@ -1,4 +1,7 @@
+import * as THREE from 'three';
 import type { Punt } from '../../spoor/spoorpad';
+import { vloermateriaal } from '../../materiaal';
+import { Oppervlak } from '../basis/oppervlak';
 import { doos } from '../basis/vormen';
 import type { Bouwplaats } from '../basis/bouwplaats';
 
@@ -29,7 +32,11 @@ function balkTussen([av, au]: Punt, [bv, bu]: Punt) {
 export function bouwVoorplein(plaats: Bouwplaats) {
   plaats.laag = 'boven';
   // Een strook tegels langs de twee ingangsgevels; verder naar buiten ligt de gewone grond.
-  plaats.vlak('hal').vlak(PLEIN, STRAAT_Y, [], 0.82);
+  const tegels = new Oppervlak();
+  tegels.vlak(PLEIN, STRAAT_Y);
+  const plein = new THREE.Mesh(tegels.bouw(), vloermateriaal('stoeptegel', { buiten: true, plek: 'uv' }));
+  plein.receiveShadow = true;
+  plaats.los(plein);
   for (let i = 1; i < PLEIN.length - 2; i++) {
     const [a, b] = [PLEIN[i - 1]!, PLEIN[i]!];
     plaats.lak(balkTussen(a, b));

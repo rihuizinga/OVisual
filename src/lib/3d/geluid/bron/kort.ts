@@ -1,4 +1,4 @@
-import type { Vloersoort } from '../../wereld/typen';
+import type { Looplaag, Vloersoort } from '../../wereld/typen';
 import { AANTAL_BABBELS, type Ondergrond } from '../klank/mensen';
 import { soortklank, type Klanknaam } from '../klank/voorraad';
 import type { Bereik } from '../mix/plaatsing';
@@ -47,13 +47,20 @@ const ONDERGROND: Record<Vloersoort, Ondergrond> = {
 /** Hoe ver je per stap komt. Harder lopen is langere én snellere stappen. */
 export const staplengte = (snelheid: number) => 0.42 + 0.24 * Math.min(6, Math.max(0, snelheid));
 
-export const STAPKLANKEN: readonly Klanknaam[] = [...new Set(Object.values(ONDERGROND))]
-  .flatMap((grond) => [1, 2, 3].map((nr) => `${grond}${nr}` as Klanknaam));
+/** Drie uitvoeringen per ondergrond. */
+const stappenOp = (grond: Ondergrond): Klanknaam[] => [1, 2, 3].map((nr) => `${grond}${nr}` as Klanknaam);
 
-export const stapnaam = (vloer: Vloersoort) => `${ONDERGROND[vloer]}${1 + Math.floor(Math.random() * 3)}` as Klanknaam;
+/** Wat bijna overal ligt; de andere ondergronden rekenen we pas uit als je erop loopt. */
+export const STAPKLANKEN: readonly Klanknaam[] = [...new Set(Object.values(ONDERGROND))].flatMap(stappenOp);
+export const ALLE_STAPKLANKEN: readonly Klanknaam[] = [
+  ...STAPKLANKEN, ...(['asfalt', 'hout', 'gras', 'grind', 'zand'] as const).flatMap(stappenOp),
+];
 
-export function voetstapVan(vloer: Vloersoort, snelheid: number): Kortrecept {
-  const naam = stapnaam(vloer);
+/** `laag` is waar de vloer echt van is; zonder laag gaan we af op het soort vloer. */
+export const stapnaam = (vloer: Vloersoort, laag: Looplaag = ONDERGROND[vloer]) => stappenOp(laag)[Math.floor(Math.random() * 3)]!;
+
+export function voetstapVan(vloer: Vloersoort, snelheid: number, laag?: Looplaag): Kortrecept {
+  const naam = stapnaam(vloer, laag);
   const hard = Math.min(1, 0.55 + snelheid * 0.12);
   return {
     kanaal: 'omgeving', zone: vloer === 'trein' ? 'trein' : 'station', belang: 1.5, bereik: { dichtbij: 2, ver: 20 },

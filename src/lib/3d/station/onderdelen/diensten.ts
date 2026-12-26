@@ -20,7 +20,7 @@ function kluiswand(): Meubel {
       zacht([2.6, 2.02, 0.6], [0, 0, 0], { kleur: '#d5d8d9', ruw: 0.45 }, 0.02),
       ...vakken,
       ...sloten,
-      doos([0.34, 0.26, 0.02], [0, 1.2, 0.305], licht('#cfe6ff', 0.6)),
+      doos([0.34, 0.26, 0.02], [0, 1.2, 0.305], licht('#cfe6ff', 0.12)),
       doos([0.3, 0.5, 0.02], [0, 0.6, 0.302], ZWART),
     ]),
     ver: voegSamen([

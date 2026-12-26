@@ -108,4 +108,49 @@ export default [
     eindreis: ['blij', 'Drie uur rijden, nat gras, een thermoskan die lekt. Ja. Ik zou het morgen weer doen, en hij ook, dat zei die goh.',
       { weerzien: 'We gaan elk jaar nu! Hij heeft een eigen stoel gekocht. Hij zegt inmiddels: goh, kijk.' }],
   }),
+
+  gesprek('wadlopen',
+    { over: 'bestemmingen', titel: 'Lopend naar een eiland', leeftijd: ['volwassen',
+      'jong', 'oud'], aard: ['nuchter', 'vriendelijk', 'kortaf'] }, {
+    begin: ['neutraal', 'Heb jij schoenen waar je afstand van kunt doen? Zonder verdriet?', {
+     'Oude gympen, ja.': 'gympen', 'Hoezo?': 'wad', 'Ik hecht me aan alles.': 'hecht' }],
+    hecht: ['neutraal', 'Dan niet doen. Het wad neemt altijd iets. Meestal de linker.', { 'Het wad?': 'wad', 'Alleen de linker?': 'slik' }],
+    gympen: ['blij', 'Hoog model? Veters goed strak? Dan ben je er klaar voor.', {
+     'Waarvoor?': 'wad',
+      'Klinkt als een geheim genootschap.': ['wad',
+        'Met modder. Wij groeten elkaar aan de kuiten. Je kunt zo van de kust naar een eiland lopen.'] }],
+    wad: ['neutraal',
+      'Wadlopen. Als het eb is, loop ik met een groep van de dijk naar een eiland. Over de bodem van de zee. Doe het nooit zonder gids.', {
+     'Waarom met een gids?': 'gids', 'Hoe voelt dat, over de zeebodem?': 'slik' }],
+    gids: ['neutraal', 'Omdat je het water niet altijd ziet komen.',
+      'Mijn eerste keer kwam het achter ons langs, heel stil. Ik keek alleen maar naar voren.', {
+     'Ben jij gids?': 'jijgids', 'Oké. Met gids.': 'slik' }],
+    slik: ['neutraal', 'Eerst is het pudding, tot je knieën. En dan ineens hard zand, met ribbels, en in de verte ligt een streep.',
+      'Dat is dan je bestemming, een streep.', { 'En hoelang loop je?': 'lang', 'Wordt het nog wat, met die streep?': 'streep' }],
+    lang: ['neutraal', 'Een uur of vier. In het midden sta je op een plek waar vanavond een vis zwemt.',
+      'Dan wordt iedereen altijd stil. Zelfs de groepen van kantoor.', { 'Dat wil ik meemaken.': 'eindmee', 'Zelfs kantoren?': 'kantoor' }],
+    jijgids: ['neutraal',
+      'Twintig jaar. Ik kijk naar de lucht, naar de vogels, en naar de langzaamste van de groep. In die volgorde. Vooral die laatste.', {
+     'En als die niet meer kan?': 'kantoor', 'Ik zou de langzaamste zijn.': 'eindlang' }],
+    kantoor: ['blij',
+      'Er was een directeur bij, die zat vast tot hier. Hij riep zijn afdeling. En de stagiaire zei: heeft u al een ticket aangemaakt?', {
+     'Die stagiaire gaat het ver schoppen.': 'eindstagiaire', 'En kwam hij los?': 'eindstag' }],
+    eindmee: ['neutraal', 'Mooi. Neem droge sokken mee, en iets te eten, en laat je haast aan de dijk staan. Die past er niet bij.',
+      { weerzien: 'Heb je je oude gympen nog? Ze worden er niet nieuwer op. Het wad ligt er nog.' }],
+    eindlang: ['blij',
+      'Dan loop je bij mij vooraan. De langzaamste hoort vooraan, dan komt iedereen aan. Dat geldt trouwens niet alleen daar.',
+      { weerzien: 'Jij was toch de langzaamste? Ik hou nog steeds een plek voor je vrij. Vooraan.' }],
+    eindstag: ['blij', 'Na een kwartier, zonder broekspijp. En weet je wat? Hij heeft haar later aangenomen. Zegt genoeg over het wad.',
+      { weerzien: 'Het seizoen loopt goed. Zes schoenen verloren deze maand. Alle zes links.' }],
+    eindstagiaire: ['blij', 'Dat is ze al. Ze loopt nu in het weekend mee als hulpgids. En directeuren laat ze altijd voorop.',
+      { weerzien: 'De stagiaire had laatst een wethouder bij zich. Hij zakte weg als ieder ander. Dat vond ze fijn om te zien.' }],
+    streep: ['neutraal', 'Heel lang niet. Je loopt en je loopt en die streep doet niks.',
+      'Mensen gaan dan zingen. Of ze vertellen dingen die ze thuis nooit zeggen.', {
+     'Wat voor dingen?': 'biecht', 'En wanneer groeit hij dan?': 'lang' }],
+    biecht: ['neutraal', 'Een man zei halverwege tegen zijn zoon: ik was ook bang voor je moeder, in het begin.',
+      'Iedereen liep gewoon door. Er was nergens een deur om dicht te doen.', {
+     'En de zoon?': 'eindzoon', "Gaan er ook weleens collega's mee?": 'kantoor' }],
+    eindzoon: ['blij', 'Die gaf hem een arm bij de volgende geul. Verder niks. Maar ze liepen de rest van de weg in dezelfde pas.',
+      { weerzien: 'Die vader en die zoon hebben weer geboekt. Ze willen in het midden lopen, zeiden ze. Daar praat je het best.' }],
+  }),
 ];

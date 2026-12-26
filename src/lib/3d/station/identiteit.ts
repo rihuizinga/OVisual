@@ -4,6 +4,7 @@ import { isOndergronds } from './lagen';
 /** Wat een station herkenbaar maakt. De plek van sporen en perrons komt uit de kaart; dit gaat alleen over de aankleding. */
 export interface Identiteit {
   perronvloer: 'terrazzo' | 'tegels';
+  /** Kleur van de natuursteen in de hal. */
   halvloer: string;
   /** Kleur van de grote wanden. */
   wand: string;
@@ -34,7 +35,8 @@ const GEWOON: Identiteit = {
 const BEKEND: Record<string, Partial<Identiteit>> = {
   DT: {
     perronvloer: 'terrazzo',
-    halvloer: '#aeb0b2',
+    // Bronnen spreken elkaar tegen: zwart basalt of licht graniet. Zie docs/stations/delft.md.
+    halvloer: '#4c4d4f',
     wand: '#2d3136',
     accentwand: 'delftsblauw',
     staal: '#c9ced2',

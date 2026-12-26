@@ -10,7 +10,7 @@ import { beenpunt, hals, hand } from './lijf';
 import { armkoker, omhul } from './mantel';
 import { BOT, vast, weegArm, weegBeen, weegPand, weegRomp } from './skelet';
 import { DEEL, STOF } from './stof';
-import { glij, meng, type Veld } from './veld';
+import { glij, meng, type Veld, type V3 } from './veld';
 
 const BUITEN: Snit = {
   dik: 0.02,
@@ -27,8 +27,13 @@ const BEENMAAT = [
 ] as const;
 
 function benen(bouw: Bouwsel, kolommen: number, rijen: number) {
+  const been = beenpunt(BEENMAAT, 0.93, 0.05);
+  const punt = (u: number, v: number): V3 => {
+    const [x, y, z] = been(u, v);
+    return [Math.max(0.003, x), y, z];
+  };
   bouw.lap(
-    { kolommen, rijen, punt: beenpunt(BEENMAAT, 0.93, 0.05) },
+    { kolommen, rijen, punt },
     { stof: (_, v) => (v > 0.42 ? STOF.onderbeen : STOF.broek), weeg: weegBeen, beide: true, groei: 0.8 },
   );
 }

@@ -1,4 +1,4 @@
-import { klem } from '@/lib/rekenen/getal';
+import { klem, meng } from '@/lib/rekenen/getal';
 import { BAL_Z, BOVENBEEN, ENKEL_Y, HEUP, HIEL_Z, ONDERBEEN } from '../vorm/skelet';
 import { GEWOON, type Aard } from './aard';
 import { POSE, VOET, type Pose } from './pose';
@@ -78,9 +78,13 @@ function staandeVoet(deel: number, weg: number, nadruk: number, ren: number) {
   enkel.plek = plek;
 }
 
-/** Van trede naar trede: omhoog eerst optillen en dan naar voren, omlaag andersom, zodat de schoen vrij blijft van de rand. */
-function overDeRand(van: number, naar: number, w: number): number {
-  const deel = naar > van ? 1 - (1 - Math.min(1, w / 0.5)) ** 1.7 : zacht(0.5, 1, w);
+/**
+ * Van trede naar trede: omhoog eerst optillen en dan naar voren, omlaag andersom, zodat de schoen vrij blijft van de rand.
+ * Wie rent, neemt meer treden tegelijk en stijgt en zakt geleidelijk; anders schiet de knie omhoog.
+ */
+function overDeRand(van: number, naar: number, w: number, ren: number): number {
+  if (naar > van) return meng(van, naar, 1 - (1 - Math.min(1, w / (0.5 + 0.4 * ren))) ** 1.7);
+  const deel = meng(zacht(0.5, 1, w), klem((w - 0.15) / 0.85, 0, 1) ** 1.3, ren);
   return van + (naar - van) * deel;
 }
 
@@ -147,9 +151,11 @@ function zetVoet(
     const vroeg = w ** (1 - 0.42 * ren);
     const boog = Math.sin(Math.PI * Math.min(1, vroeg * (1.15 - 0.15 * vroeg))) * (1 - 0.6 * ren * zacht(0.5, 0.9, w));
     const til = treden ? 0.035 + 0.025 * steil : 0.035 + Math.abs(helling) * 0.22;
-    enkel.y = y1 + (enkel.y - y1) * w + boog * (til + (0.17 + 0.2 * hard) * ren);
-    enkel.kantel = k1 + (enkel.kantel - k1) * zacht(0.15, 0.85, w) - ren * (0.35 + 0.45 * hard) * boog;
-    hoogte = treden ? overDeRand(treden.staat[kant]!, treden.komt[kant]!, w) : -enkel.plek * helling;
+    // Op een trap blijven de voeten laag; anders komen de knieën tot de borst.
+    const ruim = ren * (treden ? 1 - 0.85 * steil : 1);
+    enkel.y = y1 + (enkel.y - y1) * w + boog * (til + (0.17 + 0.2 * hard) * ruim);
+    enkel.kantel = k1 + (enkel.kantel - k1) * zacht(0.15, 0.85, w) - ruim * (0.35 + 0.45 * hard) * boog;
+    hoogte = treden ? overDeRand(treden.staat[kant]!, treden.komt[kant]!, w, ren) : -enkel.plek * helling;
   }
   p[voet + VOET.x] = x + (treden ? 0 : vast.opzij[kant]!);
   p[voet + VOET.y] = enkel.y + hoogte;

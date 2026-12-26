@@ -28,7 +28,7 @@ function schouderband(bouw: Bouwsel, x: number, voor: number, achter: number, de
     const plek: V3 = [px, Math.min(y, 1.36) + r[1] * t, 0.01 + r[2] * t];
     // Een schoudertas hangt er echt aan: de uiteinden lopen door tot op de tas.
     const naarTas = dwars ? glij(0.13, 0, Math.min(v, 1 - v)) : 0;
-    const eind: V3 = [0.24 + breed * 0.7, 1.01, v < 0.5 ? -0.075 : 0.135];
+    const eind: V3 = [0.24 + breed * 0.7, 1.01, v < 0.5 ? 0.045 : 0.225];
     return [meng(plek[0], eind[0], naarTas), meng(plek[1], eind[1], naarTas), meng(plek[2], eind[2], naarTas)];
   };
   bouw.lap(
@@ -61,12 +61,15 @@ export function rugzak(): Bouwsel {
   return bouw;
 }
 
+/** Iets achter de heup: daar hangt hij niet in de weg van een arm die langs het lijf zwaait. */
+const ACHTER_HEUP = 0.135;
+
 export function schoudertas(): Bouwsel {
   const bouw = new Bouwsel();
   const weeg: Weger = () => [[BOT.bekken, 1]];
-  blok(bouw, { midden: [0.254, 0.93, 0.03], maat: [0.042, 0.105, 0.135], rond: 0.03, stof: STOF.tas, weeg, fijn: 20 });
-  blok(bouw, { midden: [0.284, 0.965, 0.03], maat: [0.022, 0.072, 0.138], rond: 0.016, stof: STOF.tas, weeg, fijn: 18 });
-  blok(bouw, { midden: [0.307, 0.91, 0.03], maat: [0.005, 0.013, 0.013], rond: 0.004, stof: STOF.metaal, weeg, fijn: 8 });
+  blok(bouw, { midden: [0.25, 0.93, ACHTER_HEUP], maat: [0.042, 0.105, 0.118], rond: 0.03, stof: STOF.tas, weeg, fijn: 20 });
+  blok(bouw, { midden: [0.28, 0.965, ACHTER_HEUP], maat: [0.022, 0.072, 0.121], rond: 0.016, stof: STOF.tas, weeg, fijn: 18 });
+  blok(bouw, { midden: [0.303, 0.91, ACHTER_HEUP], maat: [0.005, 0.013, 0.013], rond: 0.004, stof: STOF.metaal, weeg, fijn: 8 });
   schouderband(bouw, -0.1, 1.0, 1.0, DEEL.altijd, 0.31);
   return bouw;
 }
@@ -75,8 +78,8 @@ export function schoudertas(): Bouwsel {
 export function draagtas(): Bouwsel {
   const bouw = new Bouwsel();
   const weeg: Weger = () => [[BOT.bekken, 1]];
-  blok(bouw, { midden: [0.252, 0.9, 0.03], maat: [0.034, 0.165, 0.15], rond: 0.028, stof: STOF.tas, weeg, fijn: 22 });
-  blok(bouw, { midden: [0.252, 1.062, 0.03], maat: [0.029, 0.005, 0.14], rond: 0.004, stof: STOF.donker, weeg, fijn: 12 });
+  blok(bouw, { midden: [0.25, 0.9, ACHTER_HEUP], maat: [0.034, 0.165, 0.128], rond: 0.028, stof: STOF.tas, weeg, fijn: 22 });
+  blok(bouw, { midden: [0.25, 1.062, ACHTER_HEUP], maat: [0.029, 0.005, 0.118], rond: 0.004, stof: STOF.donker, weeg, fijn: 12 });
   schouderband(bouw, 0.135, 1.06, 1.06, DEEL.altijd, 0.035);
   return bouw;
 }

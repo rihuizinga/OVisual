@@ -8,9 +8,8 @@ vi.mock('@/lib/3d/omgeving/gebouwen', () => ({
 }));
 
 const DELFT = { lat: 52.0067, lng: 4.3565 };
-const UTRECHT = { lat: 52.0889, lng: 5.1103 };
 
-test('geeft vorm, materiaal en foto van de oude grond vrij als je verder vliegt', () => {
+test('geeft vorm, materiaal en foto van de grond vrij als je stopt met vliegen', () => {
   const scene = new THREE.Scene();
   const ondergrond = maakOndergrond({ scene, vraagBeeld: vi.fn() } as unknown as Toneel, DELFT);
   const vrij = vi.fn();
@@ -23,6 +22,6 @@ test('geeft vorm, materiaal en foto van de oude grond vrij als je verder vliegt'
     material.map!.addEventListener('dispose', vrij);
   });
   expect(vlakken).toBe(2);
-  ondergrond.springNaar(UTRECHT);
+  ondergrond.opruimen();
   expect(vrij).toHaveBeenCalledTimes(6);
 });

@@ -1,5 +1,5 @@
 import type { Gebeurtenis, Soort, Stand, Taak, Verslag } from '../typen.ts';
-import { werktElders } from './elders.ts';
+import { werktElders, zegtKlaar } from './elders.ts';
 import { aantalBestanden } from './inkorten.ts';
 
 /** Langer dan dit niets gehoord: dan weten we niet meer of een agent nog werkt. */
@@ -95,10 +95,20 @@ const laatsteVerslag = ({ verslagen }: Stand, rol: string, moment: number): Vers
 
 function eldersStatus(taak: Taak, laatste: Gebeurtenis | undefined, verslag: Verslag | undefined): Werkstand {
   const laatst = [laatste?.tijd ?? '', verslag?.tijd ?? ''].sort().at(-1) || taak.begonnen;
-  return {
-    ...{ rol: taak.rol, taak, laatst, bestanden: [], elders: true },
-    ...{ houding: 'typt', zin: 'Werkt op een eigen computer', bord: 'Op eigen computer' },
-  };
+  const basis = { rol: taak.rol, taak, laatst, bestanden: [], elders: true };
+  return zegtKlaar(verslag)
+    ? { ...basis, houding: 'koffie', zin: 'Zegt: ik ben klaar', bord: 'Klaar' }
+    : { ...basis, houding: 'typt', zin: 'Werkt op een eigen computer', bord: 'Op eigen computer' };
+}
+
+/** Oude handelingen gaan niet altijd mee met de verse stand. Dan telt wat de taak zelf nog weet. */
+function zonderHandeling(taak: Taak, moment: number, isNu: boolean): Werkstand | undefined {
+  const stil = moment - Date.parse(taak.laatsteTeken);
+  if (stil < 0) return undefined;
+  const basis = { rol: taak.rol, taak, laatst: taak.laatsteTeken, bestanden: [] };
+  if (taak.klaar) return { ...basis, ...klaarStatus(taak, isNu) };
+  if (stil > STIL_NA) return { ...basis, houding: 'onbekend', zin: `Stil sinds ${klokTijd(taak.laatsteTeken)}`, bord: 'Onbekend' };
+  return { ...basis, houding: 'typt', zin: 'Aan het werk', bord: 'Aan het werk' };
 }
 
 /** Wat een agent op een moment deed, uitsluitend uit echte gebeurtenissen. `undefined`: nog niet begonnen. */
@@ -108,7 +118,7 @@ function werkstandVan(stand: Stand, taak: Taak, moment: number, isNu: boolean, a
   const laatste = handelingen.at(-1);
   const verslag = laatsteVerslag(stand, taak.rol, moment);
   if (werktElders(taak, laatste, verslag, moment, STIL_NA)) return eldersStatus(taak, laatste, verslag);
-  if (!laatste) return undefined;
+  if (!laatste) return zonderHandeling(taak, moment, isNu);
   const basis = { rol: taak.rol, taak, laatst: laatste.tijd, bestanden: laatste.bestanden };
   if (laatste.soort === 'klaar' || (taak.klaar && moment >= Date.parse(taak.laatsteTeken)))
     return { ...basis, ...klaarStatus(taak, isNu) };

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test } from 'vitest';
 import { isDeelbaar, leesVerslag } from '../bron/verslagen.ts';
 import { maakDeelbaar } from '../deelbaar.ts';
 import { schoneTekst, vindGevoelig } from '../bron/schoon.ts';
-import { taakUitVerslag } from '../logica/elders.ts';
+import { taakUitVerslag, zegtKlaar } from '../logica/elders.ts';
 import { vraagtEigenaar, werkstanden } from '../logica/status.ts';
 import { vertelling } from '../scherm/vertelling.ts';
 import type { Stand, Taak, Verslag } from '../typen.ts';
@@ -96,20 +96,46 @@ test('sleutels in elke bekende vorm worden weggehaald en houden het delen tegen'
 });
 
 test('wie op een eigen computer werkt, staat nooit stil omdat hier geen logboek is', () => {
-  const taak = { ...WERK.taak, rol: 'Weer', klaar: true, laatsteTeken: minuten(29), eigenCommits: 1, wijzigingen: [] };
+  const taak = { ...WERK.taak, rol: 'Winkel', klaar: true, laatsteTeken: minuten(29), eigenCommits: 1, wijzigingen: [] };
   const gebeurtenissen = [{ agent: 't', soort: 'klaar', status: 'gelukt', tijd: minuten(29), bestanden: [] }];
   const kijk = (...verslagen: Verslag[]) =>
     werkstanden({ ...stand(...verslagen), taken: [taak], gebeurtenissen } as unknown as Stand, Date.now(), true)[0];
-  expect(kijk()).toMatchObject({ bord: 'Klaar' });
   const tijd = minuten(25);
-  expect(kijk(zeg({ rol: 'Weer', tijd }))).toMatchObject({ bord: 'Op eigen computer', houding: 'typt', laatst: tijd });
-  expect(kijk(zeg({ rol: 'Weer', lastig: 'Vast.', nodig: 'Hulp.', voor: 'eigenaar' }))).toMatchObject({
+  expect(kijk(zeg({ rol: 'Winkel', tijd }))).toMatchObject({ bord: 'Op eigen computer', houding: 'typt', laatst: tijd });
+  expect(kijk(zeg({ rol: 'Winkel', lastig: 'Vast.', nodig: 'Hulp.', voor: 'eigenaar' }))).toMatchObject({
     bord: 'Vraag aan jou',
     elders: true,
   });
   const nieuw = taakUitVerslag('Weer', [zeg({ rol: 'Weer', tijd: minuten(9) })]);
   const zonderLog = { ...stand(zeg({ rol: 'Weer', tijd: minuten(9) })), taken: [nieuw] } as Stand;
   expect(werkstanden(zonderLog, Date.now(), true)[0]).toMatchObject({ rol: 'Weer', bord: 'Op eigen computer' });
+});
+
+test('wie hier werkt, staat nooit op een eigen computer, ook niet als oude handelingen ontbreken', () => {
+  const kijk = (delen: Partial<Taak>) => {
+    const taak = { ...WERK.taak, rol: 'QA', eigenCommits: 0, wijzigingen: [], laatsteTeken: minuten(20), ...delen } as Taak;
+    return werkstanden({ ...stand(zeg({ rol: 'QA', tijd: minuten(3) })), taken: [taak] } as Stand, Date.now(), true)[0];
+  };
+  expect(kijk({ klaar: true })).toMatchObject({ bord: 'Klaar', laatst: expect.any(String) });
+  expect(kijk({ klaar: false })).toMatchObject({ bord: 'Onbekend' });
+  expect(kijk({ klaar: false, laatsteTeken: minuten(2) })).toMatchObject({ bord: 'Aan het werk' });
+});
+
+test('wie elders werkt, is pas klaar als het eigen dagboek dat duidelijk zegt', () => {
+  const ja = [
+    { doe: 'Ik ben klaar.' },
+    { straks: 'Ik wacht op wat er het eerst nodig is.' },
+    { gelukt: 'De vloer ligt. Alles is klaar.' },
+  ];
+  const nee = [
+    { doe: 'Ik ben klaar met de vloer.' },
+    { gelukt: 'Er zijn 24 vloeren klaar.' },
+    { doe: 'Ik ben nog niet klaar.' },
+    { doe: 'Ik ben klaar.', nodig: 'Een kaart.' },
+    { straks: 'Ik wacht op de lift.' },
+  ];
+  for (const deel of ja) expect(zegtKlaar(zeg({ nodig: '', ...deel })), JSON.stringify(deel)).toBe(true);
+  for (const deel of nee) expect(zegtKlaar(zeg({ nodig: '', ...deel })), JSON.stringify(deel)).toBe(false);
 });
 
 test('tekst van een agent kan geen code in de pagina zetten', () => {

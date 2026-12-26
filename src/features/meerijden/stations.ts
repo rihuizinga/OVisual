@@ -5,9 +5,9 @@ import { maakProjectie } from '@/lib/3d/spoor/wereld';
 import { bouwStation } from '@/lib/3d/station/bouwStation';
 import { ovService } from '@/services/ov/ovService';
 import type { Plattegrond, Stopmoment } from '@/services/ov/types';
-import type { Baan } from './baan';
-import type { Blok } from './bouwBlok';
-import { perronkant } from './perronkant';
+import type { Baan } from '@/lib/3d/rit/baan';
+import type { Blok } from '@/lib/3d/rit/bouwBlok';
+import { perronkant } from '@/lib/3d/rit/perronkant';
 
 interface Stationsblok extends Blok {
   kappen: THREE.Object3D[];

@@ -9,3 +9,6 @@ Gewone schermbeelden uit de app, op telefoonformaat en ooghoogte.
 - `stap3-4`: de hele rit met lijn 61, van perron H naar halte Bolwerk. Dit is een proefvertrek met een verzette klok, zodat er
   meteen een bus komt; het zijn dus geen echte vertrektijden. Het rijden is versneld doorgespoeld tussen de beelden.
   Beeld 6 is gemaakt met de camera op ooghoogte van iemand die zit.
+- `stap5`: tram 19 van perron B en C naar halte Prinsenhof, ook met een proefvertrek, een verzette klok en doorgespoeld rijden.
+  De plek van deuren en stoelen, de kleurverdeling, de palen en de abri's zijn geschat. Bij Prinsenhof is de grond nog kaal;
+  de straten daar komen mee met de kaart van het centrum, die al op `main` staat.

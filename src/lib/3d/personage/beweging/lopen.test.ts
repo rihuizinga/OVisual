@@ -83,3 +83,27 @@ test('beginnen, een bocht en stoppen gaan zonder door de knieën te zakken', () 
     expect(krom).toBeLessThan(75);
   }
 });
+
+test.each([0.7, 1, 1.12])('niemand blijft half gehurkt hangen tussen lopen en rennen, schaal %s', (schaal) => {
+  const beweger = maakBeweger(0.35);
+  let [z, was] = [0, 0];
+  /** Loopt drie seconden op deze snelheid en geeft de knie van het standbeen, halverwege alle standen op volgorde. */
+  const standbeen = (tempo: number) => {
+    const knieën: number[] = [];
+    for (let t = 0; t < 3; t += SEC) {
+      z -= tempo * SEC;
+      beweger.beweeg({ x: 0, y: 0, z, hoek: 0, gebaar: 'lopen', snelheid: tempo }, SEC, drager(schaal, {}), uit, 0);
+      const nu = been(schaal);
+      if (t > 1 && Math.abs(nu.z - was) < 0.3 * tempo * SEC) knieën.push(nu.knie);
+      was = nu.z;
+    }
+    return knieën.sort((a, b) => a - b)[knieën.length >> 1]!;
+  };
+  const wortel = Math.sqrt(schaal);
+  // Steeds harder: lopen met een recht been, en dan in één keer echt rennen.
+  for (const tempo of [2, 2.16, 2.25, 2.3, 2.35, 2.39]) expect(standbeen(tempo * wortel), `${tempo} m/s`).toBeLessThan(10);
+  for (const tempo of [2.45, 2.6]) expect(standbeen(tempo * wortel), `${tempo} m/s`).toBeGreaterThan(30);
+  // Wie inhoudt, blijft nog even rennen, zodat iemand rond de grens niet heen en weer springt.
+  expect(standbeen(2.3 * wortel)).toBeGreaterThan(30);
+  expect(standbeen(2.2 * wortel)).toBeLessThan(10);
+});

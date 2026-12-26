@@ -153,6 +153,9 @@ als je erheen gaat: `src/services/omgeving/kaarten/<code>.json`, 96 tot 240 kB i
 Onder elke lantaarn ligt een lichtplek (`spullen/lichtplas.ts`) die de grond in zijn eigen kleur laat oplichten: één tekenopdracht voor
 alle lantaarns samen. Het zijn geen echte lampen, dus een muur of bank naast de lantaarn licht niet mee op.
 
+`spullen/gevellicht.ts` laat 's avonds zacht licht uit de ramen op straat vallen, langs elke gevel die aan straat grenst. Hoe fel dat per
+huis is, is geschat. Het wordt pas gemaakt als het donker is: twee tekenopdrachten en 28.000 driehoeken in Delft met het centrum.
+
 ## Ramen die passen
 
 De ramen liggen als raster op de gevel. `pand/muur/dichteVakken.ts` rekent per raam uit of het met wat muur eromheen helemaal past.

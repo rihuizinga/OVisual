@@ -8,10 +8,13 @@ export interface Deur {
   u: number;
   /** Kant naar buiten, in graden. */
   uit: number;
+  /** Draaideur, of een gewone deur die je opendraait. Zonder opgave zijn het schuifdeuren. */
+  soort?: 'draai' | 'gewoon';
 }
 
 export const DEUR_HALF = 1.4;
 export const DEUR_HOOG = 2.7;
+export const GEWOON_HALF = 0.6;
 
 /** Schuine gevel aan de noordoostkant, met twee zijdeuren van de gang. */
 export const SCHUIN: readonly [Punt, Punt] = [[12.3, -60.4], [-0.3, -91.2]];
@@ -36,11 +39,13 @@ export const ZIJGANGEN = [-57.7, -65.2] as const;
 /**
  * Ingangen op de plekken waar de voetpaden van de kaart de gevel kruisen. De eerste is waar je begint. Dat de oostkant de
  * hoofdingang is, zegt geen bron met zoveel woorden: we leiden het af uit drie deuren naast elkaar aan het Stationsplein.
+ * Dat juist die drie draaideuren zijn, komt van een foto van de eigenaar; de kaart zegt het niet. De plek van de gewone deur
+ * ertussen is een schatting.
  */
 export const DEUREN: readonly Deur[] = [
-  { naam: 'Hoofdingang Stationsplein', id: 'oost-midden', v: 23.15, u: -4.1, uit: 90 },
-  { naam: 'Hoofdingang Stationsplein', id: 'oost-noord', v: 23.2, u: -11.6, uit: 90 },
-  { naam: 'Hoofdingang Stationsplein', id: 'oost-zuid', v: 23.12, u: 4.1, uit: 90 },
+  { naam: 'Hoofdingang Stationsplein', id: 'oost-midden', v: 23.15, u: -4.1, uit: 90, soort: 'draai' },
+  { naam: 'Hoofdingang Stationsplein', id: 'oost-noord', v: 23.2, u: -11.55, uit: 90, soort: 'draai' },
+  { naam: 'Hoofdingang Stationsplein', id: 'oost-zuid', v: 23.12, u: 4.1, uit: 90, soort: 'draai' },
   { naam: 'Zuidingang', id: 'zuid-oost', v: 16.5, u: 13.62, uit: 180 },
   { naam: 'Zuidingang', id: 'zuid-west', v: -14.6, u: 13.7, uit: 180 },
   { naam: 'Noordingang Stadskantoor', id: 'noord', v: gangHart(GANG_NOORD), u: GANG_NOORD, uit: 0 },
@@ -48,4 +53,5 @@ export const DEUREN: readonly Deur[] = [
     const [v, u] = bijGevel(begin);
     return { naam: 'Zijingang Stadskantoor', id: `zij-${i + 1}`, v, u, uit: SCHUIN_GRADEN };
   }),
+  { naam: 'Gewone deur Stationsplein', id: 'oost-gewoon', v: 23.18, u: 0, uit: 90, soort: 'gewoon' },
 ];

@@ -1,15 +1,16 @@
 import * as THREE from 'three';
+import { laatTekeningLos } from '../../licht/zuinig';
 import type { Werk } from '../../navigatie/werk';
 import type { Punt } from '../../spoor/spoorpad';
 import { metBinnenlicht } from '../basis/binnenlicht';
 import type { Bouwplaats } from '../basis/bouwplaats';
 import { Oppervlak } from '../basis/oppervlak';
-import { doorsnede, rechthoek, reeks } from '../basis/stelsel';
+import { doorsnede, reeks } from '../basis/stelsel';
 import { tekenvel } from '../basis/tekenvel';
-import { doos } from '../basis/vormen';
-import { licht } from '../onderdelen/verven';
 import { KAART_PX, tekenKaart } from './kaart';
 import { GEVEL_Y, HAL } from './plan';
+import { hangLampen, lampplekken } from './zuilen/lampen';
+import { bouwZuilen } from './zuilen/zuilen';
 
 /** Kolommen in de hal, buiten de looproutes van de poortjes, liften en deuren. */
 export const KOLOMMEN: Punt[] = [
@@ -22,7 +23,6 @@ export const KOLOMMEN: Punt[] = [
   [5.2, -35],
   [-14.3, -35],
 ];
-const VOET_R = 0.42;
 /** Latten van 7 bij 20 centimeter, 30 centimeter uit elkaar; ertussen zie je het donkere dak. */
 const LAMEL_HOOG = 0.2;
 const HALF_DIK = 0.035;
@@ -76,35 +76,11 @@ function* lamellen(): Werk<THREE.BufferGeometry> {
   return vlak.bouw();
 }
 
-/** Trompetvormige kolommen, bekleed met scherven van blauwe tegels. */
-function kolommen(plaats: Bouwplaats) {
-  const tegel = plaats.vlak('accentwand');
-  for (const plek of KOLOMMEN) {
-    const top = gewelfhoogte(...plek) + 0.35;
-    const profiel = Array.from({ length: 15 }, (_, i): [number, number] => {
-      const y = (top * i) / 14;
-      const waaier = Math.max(0, (y - 2.2) / (top - 2.2));
-      return [VOET_R + 1.75 * waaier ** 2.6, y];
-    });
-    tegel.rond(plek, profiel, 24);
-    const [v, u, r] = [plek[0], plek[1], profiel[0]![0] + 0.25];
-    plaats.contact(
-      [
-        [v - r, u - r],
-        [v + r, u - r],
-        [v + r, u + r],
-        [v - r, u + r],
-      ],
-      0,
-    );
-    plaats.hindernis(rechthoek(plek[0] - 0.42, plek[1] - 0.42, plek[0] + 0.42, plek[1] + 0.42), 0, 5);
-  }
-}
-
 export function* bouwGewelf(plaats: Bouwplaats): Werk<void> {
   const map = new THREE.CanvasTexture(tekenvel(...KAART_PX, tekenKaart));
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
+  laatTekeningLos(map);
   const materiaal = metBinnenlicht(
     new THREE.MeshStandardMaterial({
       map,
@@ -121,15 +97,8 @@ export function* bouwGewelf(plaats: Bouwplaats): Werk<void> {
   gewelf.receiveShadow = true;
   plaats.los(gewelf);
   plaats.vlak('beton').vlak(HAL, GEVEL_Y - 0.25, [], 0.5);
-  kolommen(plaats);
-  // Lange lichtlijnen tussen de lamellen.
-  for (let u = -42; u < 14; u += 7) {
-    const rand = doorsnede(HAL, u);
-    if (!rand) continue;
-    const vs = reeks(rand[0] + 1, rand[1] - 1, 3);
-    for (let i = 1; i < vs.length; i++) {
-      const v = (vs[i - 1]! + vs[i]!) / 2;
-      plaats.lak(doos([vs[i]! - vs[i - 1]! - 0.5, 0.04, 0.07], [v, gewelfhoogte(v, u + 0.05) + 0.16, u + 0.05], licht('#fff3df', 1)));
-    }
-  }
+  bouwZuilen(plaats, KOLOMMEN, gewelfhoogte);
+  const lampen = lampplekken(KAART.u + 0.3 + TUSSEN / 2, 17.2).filter((plek) =>
+    KOLOMMEN.every(([v, u]) => Math.hypot(plek[0] - v, plek[1] - u) > 2.3));
+  hangLampen(plaats, lampen, KOLOMMEN, gewelfhoogte);
 }

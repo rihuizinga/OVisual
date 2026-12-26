@@ -14,9 +14,11 @@ export type { Stationsplek } from './laag';
 
 const VERSCHUIF_NA_M = 700;
 
-/** Hoe de gebouwen eruitzien, ook voor de gebouwen die later nog komen. */
-function maakGebouwknoppen(hoe: Weergave, laag: () => Laag, zetStraatlampen: (sterkte: number) => void) {
+/** Hoe gebouwen en straten eruitzien, ook voor de gebouwen die later nog komen. */
+function maakGebouwknoppen(hoe: Weergave, laag: () => Laag, straten: ReturnType<typeof maakStratenlegger>) {
   return {
+    /** Plaatsen op de straatbanken vlak bij jou. */
+    zitplekken: (ik: Plaats) => straten.zitplekken(laag().grond, ik),
     /** Diep onder de grond zie je geen gebouwen en bomen; dan hoeven ze ook niet getekend te worden. */
     toonGebouwen(aan: boolean) {
       laag().gebouwen.tegels.group.visible = laag().grond.groep.visible = aan;
@@ -26,7 +28,7 @@ function maakGebouwknoppen(hoe: Weergave, laag: () => Laag, zetStraatlampen: (st
     },
     zetLampen(sterkte: number) {
       laag().gebouwen.zetLampen((hoe.lampen = sterkte));
-      zetStraatlampen(sterkte);
+      straten.zetLampen(laag().grond, sterkte);
     },
   };
 }
@@ -141,7 +143,7 @@ export function maakAarde(toneel: Toneel, begin: Coordinaat | Stationsplek, bijV
       straten.zetKaart(kaart, station.midden);
       if (nu().grond.midden === station.midden) straten.leg(nu().grond, station);
     },
-    ...maakGebouwknoppen(hoe, nu, (sterkte) => straten.zetLampen(nu().grond, sterkte)),
+    ...maakGebouwknoppen(hoe, nu, straten),
     /** Bomen en straatmeubilair; `bijHindernissen` hoort één keer waar je omheen moet. */
     zetSpullen: (plekken: Buitenspullen, bijHindernissen: (hindernissen: Hindernis[]) => void, station: Stationsplek) =>
       straten.zetSpullen(nu().grond, plekken, bijHindernissen, station.midden),

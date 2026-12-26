@@ -68,7 +68,7 @@ export function maakTekenaar({ renderer, scene, camera, vooraf, beweegt }: Opzet
     }
     beeld.render();
     // Is het volgende beeld nu al gevraagd, dan loopt het onafgebroken door.
-    const scherpte = gaatDoor ? meetScherpte(nu, gevraagd !== 0) : null;
+    const scherpte = meetScherpte(nu, gaatDoor && gevraagd !== 0);
     if (scherpte) {
       renderer.setPixelRatio(scherpte);
       beeld.setPixelRatio(scherpte);

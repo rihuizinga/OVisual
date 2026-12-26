@@ -42,7 +42,8 @@ const stoep = straat.landing({ x: -60, y: 0, z: -60 })!;
 const OVERKANT: Bestemming = { id: 'overkant', naam: 'overkant', plekken: [{ ...stoep, hoek: 0 }] };
 
 test('Delft heeft een straat, een stalling en sporen om heen te lopen', () => {
-  expect(bestemmingen.map(({ naam }) => naam)).toEqual(expect.arrayContaining(['Spoor 1', 'Spoor 4', 'Uitgang oost', 'Fietsenstalling']));
+  const verwacht = ['Spoor 1', 'Spoor 4', 'Hoofdingang Stationsplein', 'Fietsenstalling'];
+  expect(bestemmingen.map(({ naam }) => naam)).toEqual(expect.arrayContaining(verwacht));
   expect(navigatie.vloerBij(OVERKANT.plekken[0]!)?.id).toMatch(/^stoep:/);
 });
 

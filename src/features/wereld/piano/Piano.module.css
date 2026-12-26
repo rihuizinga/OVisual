@@ -220,24 +220,73 @@
   }
 }
 
-/* Telefoon op zijn kant: alle knoppen naast elkaar, zodat je de piano nog ziet. */
-@media (max-height: 30rem) and (min-width: 36rem) {
+/* Telefoon op zijn kant: de knoppen naast de toetsen in plaats van erboven, zodat je de piano nog ziet. */
+@media (max-height: 30rem) and (orientation: landscape) {
+  .piano {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0 0.375rem;
+    width: min(100%, 56rem);
+    padding: 0.375rem max(0.375rem, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(0.375rem, env(safe-area-inset-left));
+  }
+
+  .piano > * {
+    grid-column: 1 / -1;
+  }
+
   .balk {
-    display: flex;
-    justify-content: center;
+    display: contents;
   }
 
-  .knoppen,
+  .knoppen {
+    grid-column: 3;
+    grid-row: 4;
+    grid-template-columns: repeat(2, auto);
+    align-content: center;
+    padding: 0;
+  }
+
   .vier {
-    grid-template-columns: repeat(4, auto);
-    padding-inline: 0;
+    grid-column: 1;
   }
 
-  .piano .balk button {
-    padding-inline: 0.625rem;
+  .knoppen .tekst {
+    grid-column: 1 / -1;
+    order: 1;
+    padding: 0;
+    font-size: 0.875rem;
   }
 
-  .klavier {
-    height: 34vh;
+  .piano .knoppen button {
+    padding-inline: 0.5rem;
+    font-size: 0.875rem;
+  }
+
+  .piano .klavier {
+    grid-column: 2;
+    grid-row: 4;
+    height: clamp(5.75rem, 26vh, 7.5rem);
+  }
+
+  .wit[data-volgende]::before,
+  .zwart[data-volgende]::before {
+    bottom: 1.875rem;
+  }
+
+  .nu {
+    grid-template-columns: auto 1fr auto;
+    padding-bottom: 0.375rem;
+  }
+
+  .nu progress {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .nu button {
+    grid-column: 3;
+  }
+
+  .liedjes {
+    max-height: calc(100vh - 11rem);
   }
 }

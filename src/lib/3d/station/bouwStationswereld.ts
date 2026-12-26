@@ -6,13 +6,13 @@ import { voltooi, type Werk } from '../navigatie/werk';
 import type { Materialen } from '../spoor/materialen';
 import type { Punt } from '../spoor/spoorpad';
 import { PERRON_Y } from '../spoor/wereld';
-import type { Plaats } from '../wereld/typen';
 import { bouwAlgemeen } from './algemeen/bouwAlgemeen';
 import { maakStationsmaterialen } from './basis/materialen';
 import type { Stelsel } from './basis/stelsel';
 import { bouwDelft } from './delft/bouwDelft';
 import { kiesIdentiteit } from './identiteit';
 import type { Stationswinkel, UitgewerktStation } from './typen';
+import { maakZicht, type Lagen, type Zicht } from './zicht/maakZicht';
 
 interface Opties {
   /** Niet meer nodig: in de tunnel ligt eigen spoor. Meegeven mag, we doen er niets mee. */
@@ -30,8 +30,12 @@ interface Opties {
   meldReden?: (reden: string) => void;
 }
 
-/** Hoger dan dit onder de straat zie je alleen de hal, lager alleen de perrons, tenzij je bij de vide staat. */
-const DIEP_Y = -6;
+function zetOpPlek({ boven, onder, gelaagd }: Lagen, { draai, oorsprong: [x, z] }: Stelsel): THREE.Group {
+  const groep = new THREE.Group().add(boven, onder, ...gelaagd.map(({ mesh }) => mesh));
+  groep.rotation.y = draai;
+  groep.position.set(x, 0, z);
+  return groep;
+}
 
 /**
  * Bouwt een heel station als onderdeel van de wereld: straat, hal en perrons in één doorlopende ruimte.
@@ -51,22 +55,22 @@ export function* werkStationswereld(
   { voorzieningen = [], eigenInrichting, algemeen = false, meldReden }: Opties = {},
 ): Werk<UitgewerktStation | null> {
   if (code !== 'DT' && !algemeen) return null;
-  const materialen = maakStationsmaterialen(kiesIdentiteit(code, plattegrond));
-  const stof = { plattegrond, materialen, voorzieningen, eigenInrichting };
+  const identiteit = kiesIdentiteit(code, plattegrond);
+  const materialen = maakStationsmaterialen(identiteit);
+  const stof = { plattegrond, identiteit, materialen, voorzieningen, eigenInrichting };
   const deel = code === 'DT' ? yield* bouwDelft(stof) : yield* bouwAlgemeen({ ...stof, meldReden });
   if (!deel) {
     for (const materiaal of Object.values(materialen)) if (materiaal instanceof THREE.Material) materiaal.dispose();
     return null;
   }
-  const { plaats, schermen, deurwerk, zicht, gaten, vervangt, sporen } = deel;
+  const { plaats, schermen, deurwerk, gaten, vervangt, sporen } = deel;
+  const zicht: Zicht = deel.zicht;
   const { stalling, gemist } = { stalling: undefined, gemist: undefined, ...deel };
   const { stelsel } = plaats;
-  const { lagen, ververs } = yield* plaats.bouw();
+  const { lagen, ververs } = yield* plaats.bouw(zicht.diep?.grens);
   const vloerplekken = yield* maakDweilplekken(stelsel, plaats.vloeren, plaats.hindernissen);
-  const groep = new THREE.Group().add(lagen.boven, lagen.onder);
-  groep.rotation.y = stelsel.draai;
-  groep.position.set(stelsel.oorsprong[0], 0, stelsel.oorsprong[1]);
-  const kies = maakZicht(lagen, zicht);
+  const groep = zetOpPlek(lagen, stelsel);
+  const kies = maakZicht(lagen, zicht, plaats.bewegers);
   return {
     groep,
     vloeren: plaats.vloeren,
@@ -96,8 +100,8 @@ export function* werkStationswereld(
     ververs(sec, ik) {
       const [x, z] = stelsel.naarLokaal([ik.x, ik.z]);
       const hier = { x, y: ik.y, z };
-      kies(hier);
-      for (const doe of ververs) doe(hier);
+      const { diep } = kies(hier);
+      for (const doe of ververs) doe(hier, diep);
       for (const beweger of plaats.bewegers) if (beweger.altijd || lagen[beweger.laag].visible) beweger.ververs(sec, hier);
     },
     beweegt: () => plaats.bewegers.length > 0,
@@ -111,24 +115,6 @@ type Lijnen = Record<'gaten' | 'vervangt' | 'sporen', readonly (readonly Punt[])
 function inWereld({ naarWereld }: Stelsel, { gaten, vervangt, sporen }: Lijnen) {
   const zet = (lijnen: readonly (readonly Punt[])[]) => lijnen.map((lijn) => lijn.map(([v, u]) => naarWereld(v, u)));
   return { gaten: zet(gaten), vervangt: zet(vervangt), sporen: zet(sporen) };
-}
-
-type Lagen = Record<'boven' | 'onder', THREE.Group>;
-
-/** Toont alleen de verdieping die je kunt zien; bij de vide zijn dat ze allebei. */
-function maakZicht(lagen: Lagen, zicht: { v: number; u: number; straal: number }) {
-  const werpers: THREE.Object3D[] = [];
-  lagen.boven.traverse((deel) => deel.castShadow && werpers.push(deel));
-  let schaduw = true;
-  return (ik: Plaats) => {
-    const bijVide = Math.hypot(ik.x - zicht.v, ik.z - zicht.u) < zicht.straal;
-    lagen.onder.visible = ik.y < -1 || bijVide;
-    lagen.boven.visible = ik.y > DIEP_Y || bijVide;
-    // Op het perron komt geen zon: dan hoeft het gebouw boven je ook geen schaduw te maken.
-    if (schaduw === ik.y > DIEP_Y) return;
-    schaduw = !schaduw;
-    for (const deel of werpers) deel.castShadow = schaduw;
-  };
 }
 
 /** Geeft vormen, texturen en materialen vrij, behalve wat gedeeld wordt. */

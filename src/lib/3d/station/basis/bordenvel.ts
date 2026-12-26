@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Werk } from '../../navigatie/werk';
+import { maakGelaagd, type Gelaagd } from '../zicht/gelaagd';
 import type { Laag } from './bouwplaats';
 import { Oppervlak } from './oppervlak';
 import { tekenvel, type Stift } from './tekenvel';
@@ -19,6 +20,13 @@ export class Vel {
 
   constructor(breed: number, hoog: number) {
     [this.breed, this.hoog] = [breed, hoog];
+  }
+
+  /** Is er nog plaats voor een beeld van deze maat? */
+  past(b: number, h: number): boolean {
+    const vorige = this.rijen.at(-1);
+    return this.rijen.some((r) => r.h >= h && r.h <= h * 1.35 && r.x + b <= this.breed)
+      || (vorige ? vorige.y + vorige.h + 4 : 0) + h <= this.hoog;
   }
 
   leg(b: number, h: number): Uitsnede {
@@ -93,48 +101,64 @@ function zetOpVel(stift: Stift, { plek, teken }: Tekening) {
   stift.restore();
 }
 
-/** Alle vaste borden en posters van een station op één vel: per laag één tekenopdracht. */
+const LEEG = (): Record<Laag, Oppervlak> => ({ boven: new Oppervlak(), onder: new Oppervlak() });
+
+/** Eén vel met de tekeningen erop en de vlakken in het station die ernaar kijken. */
+interface Blad {
+  vel: Vel;
+  tekeningen: Tekening[];
+  lagen: Record<Laag, Oppervlak>;
+}
+
+export interface Beeld extends Uitsnede {
+  blad: Blad;
+}
+
+function* maakMateriaal({ vel, tekeningen }: Blad): Werk<THREE.MeshStandardMaterial> {
+  let stift: Stift | null = null;
+  const canvas = tekenvel(vel.breed, vel.hoog, (pen) => (stift = pen));
+  if (stift) {
+    for (const tekening of tekeningen) {
+      zetOpVel(stift, tekening);
+      yield;
+    }
+  }
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 8;
+  // Mat, zoals een echt bord: met glans wordt de naam op de gevel in laag zonlicht wit.
+  return schermmateriaal(map, 0.6, 1);
+}
+
+/** Alle vaste borden en posters van een station op één vel, in één tekenopdracht. Een groot station krijgt een tweede vel. */
 export class Bordenvel {
-  private readonly vel = new Vel(2048, 3072);
-  private readonly tekeningen: Tekening[] = [];
-  private readonly bekend = new Map<string, Uitsnede>();
-  private readonly lagen: Record<Laag, Oppervlak> = { boven: new Oppervlak(), onder: new Oppervlak() };
-  private materiaal: THREE.MeshStandardMaterial | null = null;
+  private readonly bladen: Blad[] = [];
+  private readonly bekend = new Map<string, Beeld>();
 
   /** Een beeld met dezelfde sleutel staat maar één keer op het vel. */
-  beeld(sleutel: string, b: number, h: number, teken: (stift: Stift) => void): Uitsnede {
+  beeld(sleutel: string, b: number, h: number, teken: (stift: Stift) => void): Beeld {
     let plek = this.bekend.get(sleutel);
     if (!plek) {
-      plek = this.vel.leg(b, h);
+      let blad = this.bladen.find(({ vel }) => vel.past(b, h));
+      if (!blad) this.bladen.push((blad = { vel: new Vel(2048, this.bladen.length === 0 ? 3072 : 2048), tekeningen: [], lagen: LEEG() }));
+      plek = { ...blad.vel.leg(b, h), blad };
       this.bekend.set(sleutel, plek);
-      this.tekeningen.push({ plek, teken });
+      blad.tekeningen.push({ plek, teken });
     }
     return plek;
   }
 
-  hang(laag: Laag, plek: Uitsnede, maat: [number, number], stand: Stand) {
-    plak(this.lagen[laag], this.vel, plek, maat, stand);
+  hang(laag: Laag, plek: Beeld, maat: [number, number], stand: Stand) {
+    plak(plek.blad.lagen[laag], plek.blad.vel, plek, maat, stand);
   }
 
-  private* maakMateriaal(): Werk<THREE.MeshStandardMaterial> {
-    let stift: Stift | null = null;
-    const canvas = tekenvel(this.vel.breed, this.vel.hoog, (pen) => (stift = pen));
-    if (stift) {
-      for (const tekening of this.tekeningen) {
-        zetOpVel(stift, tekening);
-        yield;
-      }
+  * bouw(diepGrens: number): Werk<Gelaagd[]> {
+    const uit: Gelaagd[] = [];
+    for (const blad of this.bladen) {
+      const [boven, onder] = [blad.lagen.boven, blad.lagen.onder].map((vlak) => (vlak.leeg ? [] : [vlak.bouw()]));
+      if (boven!.length + onder!.length === 0) continue;
+      uit.push(yield* maakGelaagd({ boven: boven!, onder: onder! }, yield* maakMateriaal(blad), diepGrens));
     }
-    const map = new THREE.CanvasTexture(canvas);
-    map.colorSpace = THREE.SRGBColorSpace;
-    map.anisotropy = 8;
-    // Mat, zoals een echt bord: met glans wordt de naam op de gevel in laag zonlicht wit.
-    return schermmateriaal(map, 0.6, 1);
-  }
-
-  * bouw(laag: Laag): Werk<THREE.Mesh[]> {
-    if (this.lagen[laag].leeg) return [];
-    this.materiaal ??= yield* this.maakMateriaal();
-    return [new THREE.Mesh(this.lagen[laag].bouw(), this.materiaal)];
+    return uit;
   }
 }

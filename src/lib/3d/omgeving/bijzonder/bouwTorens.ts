@@ -34,6 +34,16 @@ function bouwDeel(bouwer: Bouwer, [x, z]: readonly [number, number], hoek: numbe
   }
 }
 
+/** Het midden van de toren, of zijn vier hoeken. */
+function plaatsen([x, z]: readonly [number, number], hoek: number, { hoekpunten }: Torendeel): readonly (readonly [number, number])[] {
+  if (!hoekpunten) return [[x, z]];
+  const straal = hoekpunten / Math.SQRT2;
+  return [1, 3, 5, 7].map((achtste) => {
+    const h = hoek + (achtste * Math.PI) / 4;
+    return [x + Math.sin(h) * straal, z - Math.cos(h) * straal];
+  });
+}
+
 /** Vier wieken met een roede en hekwerk; ze staan stil in een kruis. */
 function bouwWieken(bouwer: Bouwer, [x, z]: readonly [number, number], hoek: number, { hoogte, vlucht }: NonNullable<Toren['wieken']>) {
   const [vx, vz] = [Math.sin(hoek), -Math.cos(hoek)];
@@ -62,7 +72,7 @@ export function bouwTorens(torens: readonly Toren[], midden: Coordinaat, materia
   for (const { lat, lng, hoek, delen, wieken } of dichtbij) {
     const plek = naar([lat, lng]);
     const draai = THREE.MathUtils.degToRad(hoek);
-    for (const deel of delen) bouwDeel(bouwer, plek, draai, deel);
+    for (const deel of delen) for (const plaats of plaatsen(plek, draai, deel)) bouwDeel(bouwer, plaats, draai, deel);
     if (wieken) bouwWieken(bouwer, plek, draai, wieken);
   }
   const vorm = new THREE.Mesh(maakVormVan(bouwer.klaar()), materiaal);

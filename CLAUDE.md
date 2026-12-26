@@ -43,7 +43,8 @@ Tussen stations binnen 40 km vragen we beide en laten we weg wat omslachtiger is
 
 `src/features/meerijden`: rijd in 3D mee met je eigen trein.
 - `server/ns/ritlijn.ts` maakt de rijlijn: kortste weg over de spoorkaart van NS, bij stops over het echte perronspoor.
-- `ritmodel.ts` (puur, getest) bepaalt plek en snelheid. Gemeten posities zijn op zo'n 200 tot 500 meter nauwkeurig: we
+- `src/lib/3d/rit/` heeft de rekenkant, ook voor de wereld: baan, dienstregeling, metingen en perronkant.
+- `rit/ritmodel.ts` (puur, getest) bepaalt plek en snelheid. Gemeten posities zijn op zo'n 200 tot 500 meter nauwkeurig: we
   sturen rustig bij, nooit achteruit. Zonder recente meting volgt de trein de dienstregeling, en dat staat er dan bij.
 - `verte.ts` schuift het middelpunt van de wereld mee; `landschap.ts` bouwt en ruimt blokken spoor van 300 meter.
 - De trein is `bouwTreinwereld` uit `src/lib/3d/trein/`, dezelfde als op het station; hij buigt op de grafische kaart mee met het spoor.
@@ -105,7 +106,7 @@ niet in de repo.
 
 Eén filmische stijl in 3D: warm laag licht, echte daken uit de luchtfoto en wit alleen als het sneeuwt.
 - Van bovenaf (Route, Station) maakt `filmischeSfeer` het altijd licht genoeg; op de grond zie je het echte licht van nu.
-- Gevelkleuren zijn meestal een schatting uit bouwjaar, maat en vorm (`omgeving/pand/stijl.ts`); soms weet OpenStreetMap ze. Zie `docs/omgeving.md`.
+- Gevelkleuren zijn meestal een schatting uit bouwjaar, maat en vorm (`omgeving/pand/uiterlijk/stijl.ts`); soms weet OpenStreetMap ze. Zie `docs/omgeving.md`.
 - Ondergrondse stations (`lagen.ts`) krijgen een eigen hal. Wanden en plafond zijn nagemaakt, perrons en sporen zijn echt.
 - Lopen: vegen is de standaard, knoppen zijn een keuze (WCAG 2.5.7).
 - `PLAN.md` houdt bij wat de eigenaar wil en wat klaar is.

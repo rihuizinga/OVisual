@@ -63,11 +63,28 @@ straat.opruimen();
 - Ook de voet van gebouwen en muren doet mee, anders vallen er gaten waar het 3D-gebouw smaller is dan op de kaart.
 - Plekken van putten, kolken en bomen zijn echt; de maat van een boomspiegel is een gewone maat. Wegmarkering staat niet in de kaart.
 
+## De Domtoren
+
+Het Kadaster heeft hem als dichte doos. `bijzonder/ut.ts` bouwt hem na: plek, stand en breedte komen uit de omtrek in de BAG
+(<https://service.pdok.nl/kadaster/bag/wfs/v2_0>), hoogten van de delen en kleuren zijn geschat. Drie huizen ertegenaan kregen van de
+bron deels de hoogte van de toren; `hoogstens` zet ze terug.
+
+Zo staan ook de Onze-Lieve-Vrouwetoren in Amersfoort en de Martinitoren in Groningen in `bijzonder/torens.ts`: de totale hoogte
+is bekend, de verdeling in delen en de kleuren zijn geschat. Torens die in de BAG vastzitten aan hun kerk, zoals de Westertoren, zijn
+nog niet nagebouwd: zonder de kerk zelf weg te halen kan de vorm van het Kadaster er niet uit.
+
+## Nacht
+
+Onder elke lantaarn ligt een lichtplek (`spullen/lichtplas.ts`) die de grond in zijn eigen kleur laat oplichten: één tekenopdracht voor
+alle lantaarns samen. Het zijn geen echte lampen, dus een muur of bank naast de lantaarn licht niet mee op.
+
 ## Ramen die passen
 
 De ramen liggen als raster op de gevel. `pand/muur/dichteVakken.ts` rekent per raam uit of het met wat muur eromheen helemaal past.
 Past het niet, bijvoorbeeld onder een schuine dakrand, dan komt er geen raam. Dat gebeurt tot 300 meter van het station.
 `voegMuren.ts` maakt eerst één muur van de stukjes waarin de bron een gevel knipt. Dit kost ongeveer 5% extra driehoeken in Delft.
+Het rekenen op de achtergrond kost er 19% meer tijd door (46 tegels in Delft, beste van drie keer, zonder grafische kaart);
+een gewone tegel blijft gelijk, de zwaarste ging van 272 naar 411 milliseconden.
 De maten van de ramen staan op één plek, in `raammaat.ts`, voor het rekenwerk en het beeld samen.
 
 ## Vakken

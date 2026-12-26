@@ -35,7 +35,7 @@ export const GEVEL = `
     inout float glans, inout vec3 gloed) {
     float n = hash(id + vGebouw * 0.37), n2 = hash(id * 1.7 + vGebouw + 11.0);
     // Het glas ligt dieper dan de muur: van opzij zie je de zijkant van de opening.
-    float diep = o.soort == WINKEL || o.soort == HAL ? 0.16 : 0.11;
+    float diep = o.soort == WINKEL || o.soort == HAL ? 0.18 : 0.15;
     vec2 schuif = kijk.xy / max(kijk.z, 0.25) * diep * (1.0 - ver);
     vec2 g = o.q + schuif;
     float binnen = blok(g, o.midden, o.maat * 0.5);
@@ -63,14 +63,26 @@ export const GEVEL = `
     if (delen.y > 1.5) ruit *= 1.0 - dek(roede.y - dun, pix) * step(0.02, min(r.y, 1.0 - r.y));
     if (deling.w > 0.0 && o.soort == RAAM_) ruit *= 1.0 - dek(abs(r.y - 1.0 + deling.w) * o.maat.y - 0.035, pix);
     vec3 achter = vec3(0.035, 0.045, 0.055);
-    if (ver < 1.0) achter = mix(kamer(g, vak, kijk, n) * (0.16 + 0.1 * n2), achter, ver);
+    // Overdag is een kamer van buiten bijna egaal donker; pas met de lamp aan zie je hem echt.
+    if (ver < 1.0) achter = mix(mix(vec3(0.05), kamer(g, vak, kijk, n) * 0.2, 0.3 + 0.7 * lampen) * (0.7 + 0.6 * n2), achter, ver);
     float gordijn = 0.0;
     if (o.soort == RAAM_ && deling.x > 0.5) {
       gordijn = step(0.35, n2) * smoothstep(0.30, 0.34, abs(r.x - 0.5)) + step(0.86, n) * step(0.45, r.y);
       vec3 stof = mix(vec3(0.52, 0.49, 0.43), vec3(0.30, 0.31, 0.33), step(0.6, n)) * (0.8 + 0.2 * sin(g.x * 60.0) * (1.0 - ver));
       achter = mix(achter, stof * 0.6, min(gordijn, 1.0));
     }
-    float open_ = o.soort == RAAM_ ? step(1.0 - 0.42 * lampen, n) : step(0.25, n) * (0.03 + 0.97 * lampen);
+    if (o.soort == RAAM_) {
+      // Op sommige plekken hangt een rolgordijn half naar beneden, of staan er planten in de vensterbank.
+      float rol = step(0.72, fract(n * 7.3)) * step(0.35 + 0.5 * n2, r.y) * (1.0 - min(gordijn, 1.0));
+      achter = mix(achter, vec3(0.42, 0.41, 0.38), rol);
+      float blad = 0.2 + 0.16 * sin(r.x * 9.0 + n * 40.0) * sin(r.x * 23.0 + n2 * 30.0);
+      float plant = step(1.0, deling.x * 2.0) * step(0.82, fract(n2 * 5.7)) * step(r.y, blad) * step(abs(r.x - 0.3 - 0.4 * n), 0.2);
+      achter = mix(achter, vec3(0.03, 0.07, 0.02), plant * (1.0 - ver));
+      gordijn = max(gordijn, max(rol, plant));
+    }
+    // In een kantoor brandt 's avonds nog maar hier en daar licht, en in winkels meestal zacht.
+    float aan = deling.x > 0.5 ? 0.38 : 0.16;
+    float open_ = o.soort == RAAM_ ? step(1.0 - aan * lampen, n) : step(o.soort == HAL ? 0.7 : 0.35, n) * (0.03 + 0.6 * lampen);
     vec3 warm = o.soort == RAAM_ ? mix(vec3(1.0, 0.58, 0.24), vec3(1.0, 0.78, 0.5), n2) : vec3(1.0, 0.80, 0.56);
     vec3 licht_ = warm * open_ * (ver < 1.0 ? mix(0.35 + 1.6 * kamer(g, vak, kijk, n), vec3(0.8), ver) : vec3(0.8));
     gloed += licht_ * ruit * (o.soort == RAAM_ ? 0.95 : 0.8);

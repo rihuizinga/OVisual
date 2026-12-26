@@ -1,5 +1,5 @@
 import { doos, type Bouwer, type Plek3, type Verf } from './bouwer';
-import { toeval } from './toeval';
+import { toeval } from './uiterlijk/toeval';
 import { MATERIAAL, type Pandgegevens, type Pandstijl } from './typen';
 import { RAND, RANDSTAP, SOORT, type Pandvorm } from './vlakken';
 

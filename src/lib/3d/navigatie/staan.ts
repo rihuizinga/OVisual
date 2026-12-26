@@ -34,9 +34,10 @@ type Staplek = Ondergrond & { x: number; z: number };
 
 /**
  * `open`: deuren zoals ze nu zijn. `route`: ook zo, maar een liftdeur (`wachtbaar`) gaat straks open.
- * `alles`: alsof elke deur open is. `geen`: alsof elke deur dicht is. Een vloer: alsof alleen die deur open is.
+ * `kaart`: ook een dicht poortje gaat straks open. `alles`: alsof elke deur open is. `geen`: alsof elke deur dicht is.
+ * Een vloer: alsof alleen die deur open is.
  */
-export type Deuren = 'open' | 'route' | 'alles' | 'geen' | Vloerdeel;
+export type Deuren = 'open' | 'route' | 'kaart' | 'alles' | 'geen' | Vloerdeel;
 
 /** Een trein in of uit kan alleen via een deur, ook als de wand vlak langs het perron staat. */
 export const sluitAan = (a: Vloerdeel, b: Vloerdeel): boolean => a.isTrein === b.isTrein || a.isDeur || b.isDeur;
@@ -62,17 +63,19 @@ export interface Staan {
   bijRand: (x: number, z: number, grond: Ondergrond, ver: number) => boolean;
 }
 
-/** Kom je hier nu door, of bij een lift: straks? */
-export const isDoorgang = ({ vloer: { open, wachtbaar } }: Vloerdeel): boolean => wachtbaar === true || open === undefined || open();
+/** Kom je hier nu door, of bij een lift en met een kaart ook bij een poortje: straks? */
+export const isDoorgang = ({ vloer: { open, wachtbaar, poort } }: Vloerdeel, metKaart = false): boolean =>
+  wachtbaar === true || (metKaart && poort !== undefined) || open === undefined || open();
 
-/** Een deur die dicht kan, of een vloer die zelf dicht kan, zoals de wc in de trein. Een schuifdeur die altijd opengaat telt niet. */
+/** Een deur of vloer die dicht kan, zoals de wc in de trein. Een schuifdeur die altijd opengaat telt niet. */
 export const kanDicht = ({ vloer }: Vloerdeel): boolean => vloer.open !== undefined;
 
 function telt(deel: Vloerdeel, deuren: Deuren): boolean {
   if (deuren === 'alles' || !kanDicht(deel)) return true;
   if (deuren === 'geen') return false;
   if (typeof deuren === 'object') return deel === deuren;
-  return deuren === 'route' ? isDoorgang(deel) : deel.vloer.open === undefined || deel.vloer.open();
+  if (deuren === 'open') return deel.vloer.open?.() ?? true;
+  return isDoorgang(deel, deuren === 'kaart');
 }
 
 function botst<K>(cellen: Cellen<K>, x: number, z: number, y: number, straal: number): boolean {

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BETAALTIJD_SEC } from '../kassa';
-import { drukOp, rekenAfBijPersoneel, schermbeeld } from '../scherm';
+import { drukOp, meldGekocht, rekenAfBijPersoneel, schermbeeld } from '../scherm';
 import { maakTas } from '../tas';
 import { BALIE } from '../winkelstaat';
 import { maakStaat, VAKKEN } from './hulp';
@@ -83,4 +83,12 @@ describe('een volle tas', () => {
     expect(tas.inhoud().dingen).toHaveLength(25);
     expect(tas.ruimte()).toBe(0);
   });
+});
+
+it('zegt na het betalen waar je spullen zijn', () => {
+  const bon = { nummer: 1, producten: [], bedrag: { spullen: 0, statiegeld: 0, tas: 0, totaal: 0 }, betaald: 'pas' } as const;
+  expect(meldGekocht(['cola'], bon)).toBe('Betaald met speelgeld. Cola zit in je tas.');
+  expect(meldGekocht(['cola', 'appel'], bon)).toBe('Betaald met speelgeld. Alles zit in je tas.');
+  expect(meldGekocht([], bon)).toBe('Betaald met speelgeld. Je bestelling wordt gemaakt.');
+  expect(meldGekocht(['cappuccino'], null)).toBe('Cappuccino zit in je tas.');
 });

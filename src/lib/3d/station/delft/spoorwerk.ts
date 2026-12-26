@@ -69,15 +69,59 @@ const dwarsligger = (): Vorm =>
     ...[-HART_M, HART_M].map((x) => zonderOnderkant(doos([0.27, 0.022, 0.13], [x, LIGGER_Y, 0], KLEM))),
   ]);
 
+/** Van verder weg: alleen de bovenkant en de twee lange zijkanten, zonder klemmen. */
+function eenvoudigeLigger(): Vorm {
+  const vorm = doos([2.52, 0.12, 0.26], [0, LIGGER_Y - 0.12, 0], LIGGER);
+  const index = [...vorm.index!.array];
+  vorm.setIndex([...index.slice(12, 18), ...index.slice(24)]);
+  return vorm;
+}
+
+/** Zo ver zie je de klemmen op de dwarsliggers. */
+const FIJN_M = 35;
+const VERSCHOVEN_M = 4;
+
+/** Dwarsliggers, dichtbij met klemmen en verderop eenvoudig. Het zijn er duizenden, dus dat scheelt veel tekenwerk. */
+function legLiggers(plaats: Bouwplaats, lijnen: readonly Punt[][]): THREE.InstancedMesh[] {
+  const { lak } = plaats.materialen;
+  const plekken = lijnen.flatMap((lijn) => opLijn(lijn, TUSSEN_LIGGERS_M));
+  const standen = plekken.map(({ v, u, hoek }) => new THREE.Matrix4().makeRotationY(hoek).setPosition(v, 0, u));
+  const dichtbij = Math.ceil((FIJN_M * 2) / TUSSEN_LIGGERS_M + 2) * lijnen.length;
+  const [fijn, grof] = [
+    new THREE.InstancedMesh(dwarsligger(), lak, dichtbij),
+    new THREE.InstancedMesh(eenvoudigeLigger(), lak, plekken.length),
+  ];
+  standen.forEach((stand, i) => grof.setMatrixAt(i, stand));
+  // De fijne wisselen steeds van plek; het kader van de grove geldt voor allebei.
+  grof.computeBoundingSphere();
+  [fijn.count, fijn.boundingSphere] = [0, grof.boundingSphere];
+  let vorige = Infinity;
+  const verdeel = (u: number) => {
+    [fijn.count, grof.count] = [0, 0];
+    plekken.forEach((plek, i) => {
+      const reeks = Math.abs(plek.u - u) < FIJN_M && fijn.count < dichtbij ? fijn : grof;
+      reeks.setMatrixAt(reeks.count++, standen[i]!);
+    });
+    [fijn.instanceMatrix.needsUpdate, grof.instanceMatrix.needsUpdate] = [true, true];
+  };
+  plaats.bewegers.push({
+    laag: 'onder',
+    ververs(_, ik) {
+      // Vanuit de hal is het te ver weg voor klemmen.
+      const hier = ik.y < SPOORVLOER_Y + 4 ? ik.z : Infinity;
+      if (hier === vorige || Math.abs(hier - vorige) < VERSCHOVEN_M) return;
+      verdeel((vorige = hier));
+    },
+  });
+  return [fijn, grof];
+}
+
 /** Sporen op ware grootte voor onder de lampen: grind, dwarsliggers en stalen staven met een blanke kop. */
-export function bouwSpoorwerk({ materialen: { lak, licht } }: Bouwplaats, lijnen: Punt[][]): THREE.Group {
+export function bouwSpoorwerk(plaats: Bouwplaats, lijnen: Punt[][]): THREE.Group {
+  const { lak, licht } = plaats.materialen;
   const grind = stroken(lijnen, [{ van: -2, tot: 2 }], GRIND_Y, maakVloerstof('ballast', licht, { zacht: true }));
   const kleur = new Float32Array(grind.geometry.getAttribute('position').count * 3).fill(1);
   grind.geometry.setAttribute('color', new THREE.BufferAttribute(kleur, 3));
   const staven = new THREE.Mesh(voegSamen(lijnen.flatMap((lijn) => [-HART_M, HART_M].flatMap((hart) => staaf(lijn, hart)))), lak);
-  const plekken = lijnen.flatMap((lijn) => opLijn(lijn, TUSSEN_LIGGERS_M));
-  const liggers = new THREE.InstancedMesh(dwarsligger(), lak, plekken.length);
-  const matrix = new THREE.Matrix4();
-  plekken.forEach(({ v, u, hoek }, i) => liggers.setMatrixAt(i, matrix.makeRotationY(hoek).setPosition(v, 0, u)));
-  return new THREE.Group().add(grind, liggers, staven);
+  return new THREE.Group().add(grind, ...legLiggers(plaats, lijnen), staven);
 }

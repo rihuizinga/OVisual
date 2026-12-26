@@ -66,8 +66,9 @@ describe.each(PROEFTREINEN)('%s', (beeld) => {
   });
 
   test('vanaf elke deur kom je bij elke stoel', () => {
-    const bereik = bereikbaar(plan.vloeren, balkons[0]!);
-    expect(bereik.size).toBe(plan.vloeren.length);
+    const { vloeren } = plan;
+    const bereik = bereikbaar(vloeren, balkons[0]!);
+    expect(bereik.size).toBe(vloeren.length);
     for (const stoel of [...plan.stoelen, ...plan.klapstoelen]) {
       const gang = plan.vloeren.some((vloer) => vloer.van <= stoel.langs && vloer.tot >= stoel.langs
         && Math.abs(vloerhoogte(vloer, stoel.langs) - stoel.hoogte) < 0.01);

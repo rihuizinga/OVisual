@@ -16,7 +16,7 @@ function open(soort: Winkelsoort, breed: number, diep: number, past = Infinity) 
     bijGekocht: (_, __, mee) => gekregen.push(...mee), bijOpgehaald: (_, product) => gekregen.push(product),
     tasruimte: () => past, bediend: true, bijDienst: (actie) => gezegd.push(actie),
   });
-  const dingen = maakBedienbaar(indeling, staat, 'ik');
+  const dingen = maakBedienbaar(indeling, staat, 'ik', undefined, (tekst) => gezegd.push(tekst));
   const zoek = (id: string) => dingen.find((ding) => ding.id === id)!;
   const kan = (id: string) => zoek(id).handelingen().map((handeling) => handeling.id);
   const doe = (id: string, handeling: string, sec = 1) => {
@@ -28,11 +28,11 @@ function open(soort: Winkelsoort, breed: number, diep: number, past = Infinity) 
 
 describe('dingen aanraken in de winkel', () => {
   it('van koeling tot poortje', () => {
-    const { indeling, zoek, kan, doe, gekregen } = open('supermarkt', 14.1, 6.6);
+    const { indeling, kan, doe, gekregen } = open('supermarkt', 14.1, 6.6);
     const vak = indeling.vakken.find(({ product }) => product.startsWith('broodje'))!;
-    expect(kan(vak.id)).toEqual([]);
-    expect(zoek(vak.id).reden!()).toContain('dicht');
-    doe(vak.deur!, 'open');
+    // Wijs je iets achter glas aan, dan gaat eerst de deur open.
+    expect(kan(vak.id)).toEqual(['open']);
+    doe(vak.id, 'open');
     doe(vak.id, 'pak');
     expect(kan(vak.id)).toEqual(['pak', 'terug']);
     expect(kan('poort')).toEqual(['terug']);
@@ -43,6 +43,23 @@ describe('dingen aanraken in de winkel', () => {
     doe('poort', 'scan');
     expect(indeling.vloeren.length).toBeGreaterThan(1);
     expect(kan('poort')).toEqual([]);
+  });
+
+  it('na het openen kies je meteen wat er in de koeling ligt, en je hebt de tijd', () => {
+    const { indeling, staat, zoek, kan, doe, gezegd } = open('supermarkt', 14.1, 6.6);
+    const deur = indeling.vakken.find(({ product }) => product === 'cola')!.deur!;
+    expect(kan(deur)).toEqual(['open']);
+    doe(deur, 'open', 15);
+    const namen = zoek(deur).handelingen().map(({ naam }) => naam);
+    expect(namen).toContain('Cola, € 2,29');
+    expect(namen.at(-1)).toBe('Koeling dicht');
+    expect(new Set(namen).size).toBe(namen.length);
+    for (let i = 0; i < 2; i++) doe(deur, kan(deur)[0]!);
+    expect(staat.dingen('ik')).toHaveLength(2);
+    expect(gezegd.at(-1)).toMatch(/ gepakt\. Betalen doe je bij de zelfscankassa\.$/);
+    expect(zoek(deur).reden!()).toContain('handen zijn vol');
+    for (let i = 0; i < 300; i++) staat.tik(0.1);
+    expect(staat.deuren.isOpen(deur)).toBe(false);
   });
 
   it('zelf koffie tappen en daarna pas betalen', () => {

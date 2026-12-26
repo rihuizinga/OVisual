@@ -17,10 +17,22 @@ export function stuurVanToetsen(toetsen: ReadonlySet<string>): Stuur {
   return { opzij: opzij / ver, vooruit: vooruit / ver, rennen: toetsen.has('shift') };
 }
 
-/** Pijltjes of WASD rennen, met Shift harder vliegen, Q en E draaien, plus en min zoomen. */
-export function luisterNaarToetsen(canvas: HTMLElement, { bijStuur, bijKijk, bijZoom }: Doelen, signal: AbortSignal) {
+/** In een tekstvak, keuzelijst of schuifje horen de pijltjes bij dat ding zelf. */
+const EIGEN_PIJLTJES =
+  'input:not([type="checkbox"]), textarea, select, [contenteditable], [role="slider"], [role="listbox"], [role="menu"]';
+
+/** Zijn de toetsen nu voor de wereld? Niet als er een venster open is, en niet bij toetsen van de browser zelf. */
+function isVoorWereld({ target, ctrlKey, metaKey, altKey }: KeyboardEvent): boolean {
+  if (ctrlKey || metaKey || altKey || document.querySelector('dialog[open]')) return false;
+  return !(target instanceof Element && target.closest(EIGEN_PIJLTJES));
+}
+
+/** Overal op het scherm, ook na een klik op een knop. Pijltjes of WASD rennen, met Shift harder vliegen,
+ * Q en E draaien, plus en min zoomen. */
+export function luisterNaarToetsen({ bijStuur, bijKijk, bijZoom }: Doelen, signal: AbortSignal) {
   const toetsen = new Set<string>();
-  canvas.addEventListener('keydown', (event) => {
+  document.addEventListener('keydown', (event) => {
+    if (!isVoorWereld(event)) return;
     const toets = event.key.toLowerCase();
     if (toets === '+' || toets === '=') return bijZoom(0.85);
     if (toets === '-') return bijZoom(1.18);
@@ -30,10 +42,11 @@ export function luisterNaarToetsen(canvas: HTMLElement, { bijStuur, bijKijk, bij
     toetsen.add(toets);
     bijStuur(stuurVanToetsen(toetsen));
   }, { signal });
-  canvas.addEventListener('keyup', (event) => {
+  // Loslaten telt altijd, ook als er net een venster openging.
+  document.addEventListener('keyup', (event) => {
     if (toetsen.delete(event.key.toLowerCase())) bijStuur(stuurVanToetsen(toetsen));
   }, { signal });
-  canvas.addEventListener('blur', () => {
+  window.addEventListener('blur', () => {
     toetsen.clear();
     bijStuur(stuurVanToetsen(toetsen));
   }, { signal });

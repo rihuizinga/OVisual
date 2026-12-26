@@ -1,6 +1,7 @@
 import type { Loopwensen, Plaats } from '../../wereld/typen';
 import type { Omstander } from './drukte';
 import type { Liftrit } from './liftrit';
+import type { Poortgang } from './poorten';
 
 /** Iemand die een route loopt. `volgRoute` werkt plek, hoek en snelheid bij. */
 export interface Loper extends Omstander {
@@ -21,6 +22,8 @@ export interface Loper extends Omstander {
   hapert: { punt: number; dichtst: number; sec: number };
   /** Bezig met een lift: roepen, wachten, instappen, meerijden of uitstappen. */
   lift: Liftrit | null;
+  /** In de rij voor een poortje, of er doorheen aan het lopen. */
+  poort?: Poortgang | null;
   /** Gelden ook als iemand onderweg een andere route zoekt. */
   wensen?: Loopwensen;
 }

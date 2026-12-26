@@ -3,15 +3,20 @@ import { maakOpeten } from '@/lib/winkel/opeten';
 import { maakEigenTas } from '@/lib/winkel/tasopslag';
 import type { Tas } from '@/lib/winkel/tas';
 import type { Omstander } from '../../navigatie';
-import { maakPersonages } from '../../personage/personages';
-import { willekeurigUiterlijk } from '../../personage/willekeurig';
 import type { Stationswereld, Stationswinkel } from '../../station/typen';
 import type { Afval } from '../../wereld/afval/afval';
-import type { Bedienbaar, Navigatie, Plaats } from '../../wereld/typen';
+import type { Bedienbaar, Plaats } from '../../wereld/typen';
 import { IK } from '../bouwWinkel';
+import type { Wegennet } from '../mensen/wegzoeker';
 import type { Winkelmens } from '../mensen/winkelmensen';
-import { maakHand } from './hand';
-import { maakZaak, type Winkelnieuws, type Zaak } from './zaak';
+import { maakHandproducten, type Handproducten } from '../product/inHand';
+import type { Werk } from '../werk';
+import { maakAanloop } from './aanloop';
+import { maakBouwploeg } from './bouwploeg';
+import { maakHand, type Hand, type Handkeuze } from './hand';
+import { klanthand, spelerhand } from './handen';
+import { maakMensenbeeld, type Mensenbeeld } from './mensenbeeld';
+import { bezetting, maakZaak, type Winkelnieuws, type Zaak } from './zaak';
 
 /** Geef dit als `eigenInrichting` aan `bouwStationswereld`: deze panden blijven leeg voor `richtWinkelsIn`. */
 export const isWerkendeWinkel = ({ soort }: Stationswinkel): boolean => soort !== null;
@@ -19,7 +24,7 @@ export const isWerkendeWinkel = ({ soort }: Stationswinkel): boolean => soort !=
 interface Opzet extends Winkelnieuws {
   station: Pick<Stationswereld, 'winkels' | 'plekken'>;
   /** Moet het station en de straat al kennen; de winkels komen er hier vanzelf bij. */
-  navigatie: Navigatie;
+  navigatie: Wegennet;
   toeval: () => number;
   /** Waar de speler begint. */
   ik: Plaats;
@@ -35,100 +40,120 @@ interface Opzet extends Winkelnieuws {
 const [DIEPST_Y, VERST_M] = [-6, 90];
 /** Zo dichtbij kun je iets in een winkel gebruiken. */
 const BIJ_M = 2;
-/** Klanten verschijnen liever niet waar je bij staat. */
-const UIT_ZICHT_M = 14;
-const BINNEN_DE_DEUR_M = 2.5;
-const NAAST_ELKAAR_M = 4;
-const VER_WEG = { x: 0, y: -500, z: 0, hoek: 0, gebaar: 'staan', snelheid: 0 } as const;
+/** Zo lang bouwen we hoogstens per beeld. */
+const BOUW_MS = 3;
 
-const ver = (a: Plaats, b: Plaats) => Math.hypot(a.x - b.x, a.z - b.z);
+type Regels = Opzet & { tas: Tas; drukte: number; opeten: ReturnType<typeof maakOpeten>; waar: () => Plaats };
 
-/** Plekken in de hal waar klanten vandaan komen: net binnen een ingang, en boven aan de trappen. */
-function zoekAanloop({ plekken, winkels }: Opzet['station'], navigatie: Navigatie): Plaats[] {
-  const [eerste] = winkels.filter(isWerkendeWinkel);
-  const deur = eerste && plekken.find(({ id }) => id === eerste.id);
-  if (!deur) return [];
-  return plekken
-    .filter(({ soort, eind }) => soort === 'ingang' || ((soort === 'trap' || soort === 'roltrap') && eind === 'boven'))
-    .map(({ x, y, z, hoek, soort }) =>
-      soort === 'ingang' ? navigatie.stap({ x, y, z }, Math.sin(hoek) * BINNEN_DE_DEUR_M, -Math.cos(hoek) * BINNEN_DE_DEUR_M) : { x, y, z })
-    // Trap en roltrap komen naast elkaar boven; één plek is genoeg.
-    .filter((plek, i, alle) => !alle.slice(0, i).some((ander) => ver(ander, plek) < NAAST_ELKAAR_M))
-    .filter((plek) => navigatie.route(plek, deur) !== null);
-}
+/** Alles wat gebouwd moet worden: eerst wat je in je hand kunt hebben, dan de winkels, dan de mensen. */
+function maakBouw({ station, navigatie, toeval, drukte, opeten, waar, ...rest }: Regels) {
+  const panden = station.winkels.filter(isWerkendeWinkel);
+  const zaken = new Map<string, Zaak>();
+  const groep = new THREE.Group();
+  const weghalen: (() => void)[] = [];
+  const aanloop = maakAanloop(navigatie, toeval);
+  const beeld: { los: Handproducten | null; hand: Hand | null; mensen: Mensenbeeld | null } = { los: null, hand: null, mensen: null };
+  const plaatsen = panden.flatMap(({ id }, i) => {
+    const { klanten, personeel } = bezetting(panden[i]!, drukte);
+    return Array.from({ length: klanten + personeel }, (_, nummer) => ({ id, nummer }));
+  });
+  const ver = ({ pand: { plek } }: Stationswinkel) => Math.hypot(plek.x - waar().x, plek.z - waar().z);
+  const dichtst = () => Math.min(...panden.map(ver));
 
-/** Tekent personeel en klanten van alle winkels samen. */
-function maakMensenbeeld(zaken: readonly Zaak[], toeval: () => number) {
-  const lijst = zaken.flatMap((zaak) => zaak.mensen.map((mens) => ({ zaak, mens })));
-  const figuren = maakPersonages(lijst.map(() => willekeurigUiterlijk(toeval)));
-  return {
-    groep: figuren.groep,
-    ververs(sec: number, oog: Plaats) {
-      let iemand = false;
-      lijst.forEach(({ zaak, mens }, i) => {
-        const erbij = mens.aanwezig && zaak.leeft() && zaak.zichtbaar();
-        iemand ||= erbij;
-        figuren.zet(i, erbij ? mens.houding : VER_WEG, sec);
-      });
-      figuren.groep.visible = iemand;
-      if (iemand) figuren.klaar(oog);
-    },
-    opruimen: figuren.opruimen,
+  const wie = (i: number): Winkelmens | null => {
+    const zaak = zaken.get(plaatsen[i]!.id);
+    const mens = zaak?.leeft() && zaak.zichtbaar() ? zaak.mensen[plaatsen[i]!.nummer] : undefined;
+    return mens?.aanwezig ? mens : null;
   };
+  const draagt = (i: number): Handkeuze => {
+    const [mens, zaak] = [wie(i), zaken.get(plaatsen[i]!.id)];
+    return mens && zaak && beeld.los ? klanthand(beeld.los, zaak, mens.id) : null;
+  };
+
+  function* bouwHand(): Werk<void> {
+    const los = yield* maakHandproducten();
+    beeld.los = los;
+    beeld.hand = maakHand(() => spelerhand(los, opeten, rest.tas, () => [...zaken.values()]));
+  }
+  function* bouwZaak(winkel: Stationswinkel): Werk<void> {
+    const zaak = yield* maakZaak(winkel, { ...rest, navigatie, toeval, drukte, opeten, aanloop: () => aanloop.kies(waar()) });
+    weghalen.push(navigatie.voegToe({ vloeren: zaak.vloeren, hindernissen: zaak.binnen.hindernissen }));
+    yield* zaak.begin();
+    zaken.set(winkel.id, zaak);
+    groep.add(zaak.binnen.groep);
+  }
+  function* bouwMensen(): Werk<void> {
+    beeld.mensen = yield* maakMensenbeeld({ aantal: plaatsen.length, toeval, wie, draagt });
+    groep.add(beeld.mensen.groep);
+  }
+  const deur = station.plekken.find(({ id }) => id === panden[0]?.id);
+  const ploeg = maakBouwploeg([
+    { rang: 0, ver: () => 0, werk: bouwHand() },
+    ...panden.map((winkel) => ({ rang: 1, ver: () => ver(winkel), werk: bouwZaak(winkel) })),
+    { rang: 2, ver: dichtst, werk: bouwMensen() },
+    ...(deur ? [{ rang: 3, ver: dichtst, werk: aanloop.zoek(station, deur) }] : []),
+  ]);
+  return { panden, zaken, groep, beeld, ploeg, haalWeg: () => weghalen.splice(0).forEach((weg) => weg()) };
 }
 
-/** Zet alle winkels in een station die van binnen echt werken, met personeel, klanten en de echte openingstijden. */
-export function richtWinkelsIn({ station, navigatie, toeval, ik: begin, afval, tas = maakEigenTas(), drukte = 1, ...nieuws }: Opzet) {
+/**
+ * Zet alle winkels in een station die van binnen echt werken, met personeel, klanten en de echte openingstijden.
+ * Ze worden tijdens `ververs` stukje bij beetje gebouwd, de dichtstbijzijnde eerst. Met `maakAf` is alles er meteen.
+ */
+export function richtWinkelsIn({ ik: begin, tas = maakEigenTas(), drukte = 1, ...opzet }: Opzet) {
   let ik = begin;
-  const opeten = maakOpeten({ tas, afval, wie: IK, plek: () => ik });
-  const plekken = zoekAanloop(station, navigatie);
-  const aanloop = (): Plaats | null => {
-    const uitZicht = plekken.filter((plek) => ver(plek, ik) > UIT_ZICHT_M);
-    return uitZicht[Math.floor(toeval() * uitZicht.length)] ?? null;
-  };
-  const zaken = station.winkels.filter(isWerkendeWinkel)
-    .map((winkel) => maakZaak(winkel, { ...nieuws, navigatie, toeval, tas, afval, opeten, aanloop, drukte }));
-  const vloeren = zaken.flatMap((zaak) => zaak.vloeren);
-  const hindernissen = zaken.flatMap(({ binnen }) => binnen.hindernissen);
-  const haalWeg = navigatie.voegToe({ vloeren, hindernissen });
-  zaken.forEach((zaak) => zaak.begin());
-
-  const mensen = maakMensenbeeld(zaken, toeval);
-  const hand = maakHand(opeten, () => zaken.flatMap(({ binnen }) => binnen.staat.dingen(IK)).at(-1)?.product ?? null);
-  const groep = new THREE.Group().add(...zaken.map(({ binnen }) => binnen.groep), mensen.groep);
+  const waar = () => ik;
+  const opeten = maakOpeten({ tas, afval: opzet.afval, wie: IK, plek: waar });
+  const { panden, zaken, groep, beeld, ploeg, haalWeg } = maakBouw({ ...opzet, ik, tas, drukte, opeten, waar });
+  const lijst = () => [...zaken.values()];
 
   return {
     /** Hoort op nul te staan, naast `station.groep` en niet erin: die groep is gedraaid. */
-    groep, vloeren, hindernissen, tas,
-    zitplekken: zaken.flatMap(({ binnen }) => binnen.zitplekken),
-    winkels: zaken.map(({ id, naam, open, binnen }) => ({ id, naam, open, plekken: binnen.plekken })),
+    groep, tas,
+    /** Van de winkels die er al staan. Ze zitten vanzelf ook in de navigatie. */
+    vloeren: () => lijst().flatMap((zaak) => zaak.vloeren),
+    hindernissen: () => lijst().flatMap(({ binnen }) => binnen.hindernissen),
+    zitplekken: () => lijst().flatMap(({ binnen }) => binnen.zitplekken),
+    /** Vraag je `plekken` op terwijl `gebouwd` nog onwaar is, dan wordt alles eerst in één keer afgebouwd. */
+    winkels: panden.map(({ id, naam, open }) => ({
+      id, naam, open,
+      gebouwd: () => zaken.has(id),
+      get plekken() {
+        if (!zaken.has(id)) ploeg.maakAf();
+        return zaken.get(id)!.binnen.plekken;
+      },
+    })),
     /** Wat je nu in de winkel om je heen kunt gebruiken. */
-    bedienbaar: (): readonly Bedienbaar[] => zaken.find((zaak) => zaak.ver(ik) < BIJ_M)?.binnen.bedienbaar ?? [],
+    bedienbaar: (): readonly Bedienbaar[] => lijst().find((zaak) => zaak.ver(ik) < BIJ_M)?.binnen.bedienbaar ?? [],
     /** Personeel en klanten die er nu zijn; ze worden hier al getekend. */
     mensen: (): readonly Winkelmens[] =>
-      zaken.filter((zaak) => zaak.leeft() && zaak.zichtbaar()).flatMap((zaak) => zaak.mensen.filter(({ aanwezig }) => aanwezig)),
+      lijst().filter((zaak) => zaak.leeft() && zaak.zichtbaar()).flatMap((zaak) => zaak.mensen.filter(({ aanwezig }) => aanwezig)),
     /** Eten en drinken uit je tas; kan overal. */
     tashandelingen: opeten.handelingen,
     /** Roep dit aan nadat je iets in een andere prullenbak hebt gegooid: dan komt het volgende uit je tas. */
     neemAfval: opeten.neemAfval,
     /** Wat je in je hand hebt; geef het elk beeld aan `personages.houd`. */
-    inHand: hand.ding,
+    inHand: () => beeld.hand?.ding() ?? null,
     /** `oog` is de camera, voor hoeveel detail mensen krijgen. */
-    ververs(sec: number, waar: Plaats, { oog = waar, anderen = [] }: { oog?: Plaats; anderen?: readonly Omstander[] } = {}) {
-      ik = waar;
+    ververs(sec: number, plek: Plaats, { oog = plek, anderen = [] }: { oog?: Plaats; anderen?: readonly Omstander[] } = {}) {
+      ik = plek;
+      ploeg.werk(BOUW_MS);
       const omstanders = [{ plek: ik, vx: 0, vz: 0 }, ...anderen];
-      for (const zaak of zaken) {
+      for (const zaak of zaken.values()) {
         zaak.ververs(sec, ik, omstanders);
         zaak.binnen.groep.visible = zaak.zichtbaar() && ik.y > DIEPST_Y && zaak.ver(ik) < VERST_M;
       }
-      mensen.ververs(sec, oog);
-      hand.ververs(sec);
+      beeld.mensen?.ververs(sec, oog, ik);
+      beeld.hand?.ververs(sec);
     },
-    beweegt: () => zaken.some((zaak) => zaak.leeft()),
+    /** Bouwt alles nu meteen, bijvoorbeeld achter een laadscherm. Duurt al gauw een seconde. */
+    maakAf: ploeg.maakAf,
+    beweegt: () => ploeg.bezig() || lijst().some((zaak) => zaak.leeft()),
     opruimen() {
+      ploeg.rondAf();
       haalWeg();
       groep.removeFromParent();
-      for (const deel of [...zaken, mensen, hand]) deel.opruimen();
+      for (const deel of [...lijst(), beeld.mensen, beeld.hand, beeld.los]) deel?.opruimen();
     },
   };
 }

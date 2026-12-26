@@ -18,9 +18,10 @@ export interface Sfeer {
 }
 
 /** Zonhoogte, bovenlucht, horizon, kleur en kracht van het licht, hemellicht, lampen. */
+// 's Nachts is de lucht boven een stad blauwgrijs, met onderin wat gloed van de lampen.
 const TIJDEN: [number, string, string, string, number, number, number][] = [
-  [-12, '#0b1433', '#26335c', '#9db2ff', 0.7, 1, 1],
-  [-5, '#1c2c62', '#8d6480', '#9db2ff', 0.5, 1.1, 1],
+  [-12, '#111a2c', '#413f45', '#a9b6d2', 0.45, 0.9, 1],
+  [-5, '#1b2a4c', '#6f6a74', '#a9b6d2', 0.45, 1.05, 1],
   [0, '#3f5796', '#f0955c', '#ff9d5c', 1, 1.3, 0.9],
   [8, '#5b90d0', '#f3d3ab', '#ffd0a0', 2.5, 1.25, 0.25],
   [25, '#3f86d8', '#cfe4f5', '#fff3e2', 2.7, 1.25, 0],

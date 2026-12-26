@@ -6,7 +6,7 @@ import type { Vloer } from '../../wereld/typen';
 import { maakZoeker } from '../straat/kaart/zoekGrond';
 import type { Gronddeel } from '../straat/typen';
 import { maakHindernissen } from './hindernissen';
-import { naarInleg, zetNeer } from './plaats';
+import { naarInleg, zetNeer, zoekOever } from './plaats';
 
 const DELFT = { lat: 52.0067, lng: 4.3564 };
 const terug = maakTerugprojectie(DELFT);
@@ -28,6 +28,14 @@ test('een lantaarn kijkt naar de rijbaan en een bank naar het water', () => {
   const dingen = zetNeer({ lantaarn: [op(5, 0)], bank: [op(13.2, 0)] }, DELFT, zoek, overal);
   expect(dingen.map(({ hoek }) => kijkt(hoek))).toEqual([[1, 0], [1, 0]]);
   expect(dingen.map(({ y }) => y)).toEqual([0, 0]);
+});
+
+test('aan de kade kijkt een lantaarn naar de straat, en weet hij waar het water begint', () => {
+  const [lamp] = zetNeer({ lantaarn: [op(13.6, 0)] }, DELFT, zoek, overal);
+  expect(kijkt(lamp!.hoek)).toEqual([-1, 0]);
+  const [nx, nz, afstand] = zoekOever([13, 0], zoek, 11)!;
+  expect([nx, nz, afstand].map((waarde) => Math.round(waarde * 100) / 100 + 0)).toEqual([1, 0, 1]);
+  expect(zoekOever([1, 0], zoek, 11)).toBeNull();
 });
 
 test('een bank bij een gevel staat met de rug naar het gebouw', () => {

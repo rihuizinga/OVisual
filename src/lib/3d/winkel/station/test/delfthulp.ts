@@ -41,7 +41,7 @@ export function zetKlok(tijd: string) {
 }
 
 /** Het echte station Delft met onze winkels, en een speler die er loopt zoals in de app. */
-export function maakDelft(zaad = 4, drukte = 1) {
+export function maakDelft(zaad = 4, drukte = 1, rustig = false) {
   const plattegrond = kaart as unknown as Plattegrond;
   const station = bouwStationswereld(plattegrond, 'DT', { voorzieningen, eigenInrichting: isWerkendeWinkel })!;
   const { stelsel } = meetSporen(plattegrond)!;
@@ -52,10 +52,14 @@ export function maakDelft(zaad = 4, drukte = 1) {
   const ingang = station.plekken.find(({ soort }) => soort === 'ingang')!;
   const buiten = { ...ingang, ...navigatie.stap(ingang, -Math.sin(ingang.hoek) * 5, Math.cos(ingang.hoek) * 5) };
   const speler = maakSpeler(buiten);
+  // De meeste tests spoelen de tijd vooruit in één adem; dan moet elke weg er meteen zijn.
+  const wegen = rustig ? navigatie : { ...navigatie, vraagRoute: undefined };
   const winkels = richtWinkelsIn({
-    station, navigatie, drukte, toeval: vastToeval(zaad), ik: buiten, afval: maakAfval(), tas,
+    navigatie: wegen,
+    station, drukte, toeval: vastToeval(zaad), ik: buiten, afval: maakAfval(), tas,
     bijMelding: (tekst) => meldingen.push(tekst), bijDienst: (moment) => diensten.push(moment),
   });
+  if (!rustig) winkels.maakAf();
   const wereld = { navigatie, liften: station.liften, landing: () => null, zweefhoogte: 45 };
 
   function wacht(sec: number, tot: () => boolean = () => false) {

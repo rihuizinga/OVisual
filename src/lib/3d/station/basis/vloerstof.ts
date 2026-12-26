@@ -14,6 +14,8 @@ interface Vloerstijl {
   spiegel?: boolean;
   /** Ligt net op een andere vloer, zoals een geleidelijn. */
   bovenop?: boolean;
+  /** Losse stenen: daar blijft geen kauwgom op plakken. */
+  zacht?: boolean;
 }
 
 /**
@@ -21,7 +23,7 @@ interface Vloerstijl {
  * uv van het vlak, in meters: zo ligt het recht op de gevel en buigt het op een perron met het spoor mee.
  */
 export function maakVloerstof(soort: Vloersteen, licht: Lichtstand, stijl: Vloerstijl = {}): THREE.MeshStandardMaterial {
-  const { tint = '#ffffff', slijtage = 0.5, ruw = 1, spiegel = false, bovenop = false } = stijl;
+  const { tint = '#ffffff', slijtage = 0.5, ruw = 1, spiegel = false, bovenop = false, zacht = false } = stijl;
   const materiaal = metBinnenlicht(
     new THREE.MeshStandardMaterial({
       color: tint,
@@ -49,7 +51,7 @@ export function maakVloerstof(soort: Vloersteen, licht: Lichtstand, stijl: Vloer
         `#include <color_fragment>
         vec2 vloerPix = max(fwidth(vVloer), vec2(1e-5));
         Vloer vloer = kiesVloer(${VLOER[soort]}, vVloer, vloerPix);
-        slijt(vloer, vVloer, vloerPix, vSlijtage, true, false);
+        slijt(vloer, vVloer, vloerPix, vSlijtage, ${!zacht}, false);
         diffuseColor.rgb *= vloer.kleur;`,
       )
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(vloer.ruw * vRuw, 0.08, 1.0);')

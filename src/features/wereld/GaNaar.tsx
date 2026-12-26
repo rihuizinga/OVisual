@@ -1,18 +1,21 @@
-import { useId, useRef } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { Bestemming, Bestemmingsgroep } from '@/lib/3d/wereld/spel/bestemmingen';
+import { bewaarKeuze, leesKeuze } from '@/lib/keuze';
 import styles from './GaNaar.module.css';
 
 interface Props {
   groepen: readonly Bestemmingsgroep[];
-  /** Er is een lift, maar die kan nog niemand vanzelf meenemen. */
   metLift: boolean;
-  onKies: (bestemming: Bestemming) => void;
+  onKies: (bestemming: Bestemming, zonderTrappen: boolean) => void;
 }
+
+const BEWAAR = 'ovisual.lift';
 
 /** Kies een plek en je personage loopt er zelf heen; ook handig als vegen niet gaat. */
 export function GaNaar({ groepen, metLift, onKies }: Props) {
   const venster = useRef<HTMLDialogElement>(null);
   const id = useId();
+  const [zonderTrappen, setZonderTrappen] = useState(() => leesKeuze(BEWAAR) === 'ja');
   const sluit = () => venster.current?.close();
 
   return (
@@ -29,7 +32,19 @@ export function GaNaar({ groepen, metLift, onKies }: Props) {
           <h2 id={id}>Loop naar</h2>
           <button type="button" className={styles.sluit} onClick={sluit}>Sluiten</button>
         </div>
-        {metLift && <p className={styles.uitleg}>De lift werkt hier nog niet. Je loopt via de trap of roltrap.</p>}
+        {metLift && (
+          <label className={styles.lift}>
+            <input
+              type="checkbox"
+              checked={zonderTrappen}
+              onChange={({ target }) => {
+                bewaarKeuze(BEWAAR, target.checked ? 'ja' : 'nee');
+                setZonderTrappen(target.checked);
+              }}
+            />
+            Zonder trappen, met de lift
+          </label>
+        )}
         {groepen.map(({ kop, bestemmingen }) => (
           <section key={kop} aria-label={kop}>
             <h3>{kop}</h3>
@@ -40,7 +55,7 @@ export function GaNaar({ groepen, metLift, onKies }: Props) {
                     type="button"
                     onClick={() => {
                       sluit();
-                      onKies(bestemming);
+                      onKies(bestemming, metLift && zonderTrappen);
                     }}
                   >
                     {bestemming.naam}

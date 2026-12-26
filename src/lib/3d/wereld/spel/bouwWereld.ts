@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { maakToneel } from '@/lib/3d/omgeving/toneel';
 import { maakAarde } from '@/lib/3d/wereld/aarde/aarde';
 import { dichtstbij } from '@/lib/3d/wereld/plaats/landing';
-import { maakLiftdienst } from '@/lib/3d/wereld/plaats/liftdienst';
 import { OPEN_LUCHT, type Ruimte } from '@/lib/3d/wereld/plaats/ruimte';
 import { bouwStationsplaats, type Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
 import { maakSpeler, type Spelerwereld } from '@/lib/3d/wereld/speler';
@@ -52,7 +51,7 @@ function zetNeer(canvas: HTMLCanvasElement, gegevens: Stationsgegevens, opties: 
     navigatie,
     landing: (plek) => (ligging.thuis() ? dichtstbij(landingsplekken, plek) : null),
     zweefhoogte: ZWEEF_M,
-    liften: maakLiftdienst(wereld.liften),
+    liften: wereld.liften,
   };
   const hemel = maakHemel({ toneel, aarde, station, plattegrond: gegevens.plattegrond });
   return { station, toneel, aarde, kijker, omgeving, ligging, speler, hemel, ik: bewaar(maakIk(toneel.scene)) };

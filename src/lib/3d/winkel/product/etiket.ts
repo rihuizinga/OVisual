@@ -93,7 +93,8 @@ function zak(doek: Doek) {
 }
 
 const TEKENING: Record<Vorm, (doek: Doek) => void> = {
-  fles, blik, beker, bak, zak, driehoek: tekenDriehoek, doos: tekenDrukwerk, bol: tekenFruit, banaan: tekenFruit, broodje: tekenBrood,
+  fles, blik, beker, bak, zak, driehoek: tekenDriehoek, doos: tekenDrukwerk, bol: tekenFruit, banaan: tekenFruit,
+  broodje: tekenBrood, croissant: tekenBrood, donut: tekenBrood, flap: tekenBrood,
 };
 
 /** Tekent het etiket van een product in een vierkant vakje; in de winkel krijgt het zijn echte verhouding terug. */

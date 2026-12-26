@@ -7,12 +7,12 @@ const OUD_NA = 30;
 
 const blokje = (kop: string, tekst: string, stijl = '') => `<div class="${stijl}"><h3>${kop}</h3><p>${veilig(tekst)}</p></div>`;
 
-function velden({ doe, gelukt, lastig, nodig, straks, rol }: Verslag): string {
+function velden({ doe, gelukt, lastig, nodig, straks, rol, voor }: Verslag): string {
   const delen: [string, string, string?][] = [
     ['Wat ik nu doe', doe],
     [isKeurmeester(rol) ? 'Wat ik vond' : 'Wat is gelukt', gelukt],
     ['Waar ik tegenaan loop', lastig || 'Op dit moment loop ik nergens tegenaan.', lastig ? 'let-op' : ''],
-    ['Wat ik nodig heb', nodig, 'let-op'],
+    voor === 'eigenaar' ? ['Vraag aan jou', nodig, 'let-op'] : ['Wil graag', nodig],
     ['Wat ik hierna doe', straks],
   ];
   return delen

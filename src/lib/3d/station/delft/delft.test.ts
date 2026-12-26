@@ -6,7 +6,7 @@ import { ligtIn } from '../../spoor/wereld';
 import { bouwStationswereld } from '../bouwStationswereld';
 import { maakNavigatie } from '../../navigatie';
 import type { Navigatie, Plaats, Vloersoort } from '../../wereld/typen';
-import type { Pleksoort, Stationswereld } from '../typen';
+import type { Pleksoort, UitgewerktStation } from '../typen';
 import kaart from './testkaart.json';
 
 const altijd = [1, 2, 3, 4, 5, 6, 7].map((dag) => ({ dag, van: '06:00', tot: '22:00', volgendeDag: false }));
@@ -33,7 +33,7 @@ const voorzieningen: Voorziening[] = NAMEN.map((naam) => ({
 const stof = () => new THREE.MeshStandardMaterial();
 /** De tests hebben geen tekenvel, dus krijgt elk materiaal een effen versie. */
 const spoorstof = new Proxy({}, { get: () => stof() }) as ReturnType<typeof maakMaterialen>;
-let station: Stationswereld;
+let station: UitgewerktStation;
 
 beforeAll(() => {
   vi.useFakeTimers({ now: new Date('2026-12-28T11:00:00Z') });

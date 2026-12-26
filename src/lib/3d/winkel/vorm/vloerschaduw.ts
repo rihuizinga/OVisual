@@ -18,19 +18,20 @@ export function maakVloerschaduw({ breed, diep, meubels }: Indeling): THREE.Mesh
   const canvas = document.createElement('canvas');
   [canvas.width, canvas.height] = [Math.ceil(breed * PX_PER_M), Math.ceil(diep * PX_PER_M)];
   const stift = canvas.getContext('2d')!;
-  const teken = (vaagheid: number, kracht: number, groei: number) => {
+  const teken = (vaagheid: number, kracht: number, groei: number, licht = 0.45) => {
     stift.shadowBlur = vaagheid * PX_PER_M;
-    stift.shadowColor = `rgba(24,20,16,${kracht})`;
     stift.shadowOffsetX = OPZIJ;
     for (const meubel of meubels) {
-      if (meubel.soort === 'tafel') continue;
+      // Onder een tafel of kruk komt licht door.
+      const open = meubel.soort === 'tafel' || meubel.soort === 'bar';
+      stift.shadowColor = `rgba(24,20,16,${open ? kracht * licht : kracht})`;
       const { x0, x1, z0, z1 } = hoeken(meubel);
       const [x, y] = [(x0 - groei + breed / 2) * PX_PER_M - OPZIJ, (z0 - groei + diep) * PX_PER_M];
       stift.fillRect(x, y, (x1 - x0 + groei * 2) * PX_PER_M, (z1 - z0 + groei * 2) * PX_PER_M);
     }
   };
-  teken(0.9, 0.26, 0);
-  teken(0.16, 0.5, 0);
+  teken(0.9, 0.36, 0, 0.9);
+  teken(0.16, 0.6, 0);
   // Ook langs de wanden is het iets donkerder.
   stift.shadowBlur = 0.6 * PX_PER_M;
   stift.shadowColor = 'rgba(24,20,16,0.3)';

@@ -9,25 +9,32 @@ const KOMT_NIET_VERDER = 'Hier kom ik niet verder. Loop zelf een stukje, of kies
 
 const ver = (a: Plaats, b: Plaats) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 
+interface Tocht {
+  plek: Stand;
+  /** Null als je op de grond tikte. */
+  doel: Doel | null;
+  zonderTrappen: boolean;
+}
+
 /** Volgt een wandeling naar een gekozen plek, en zegt wanneer je vertrekt en aankomt. */
 export function maakWandeling(speler: Speler, bijBericht: Luisteraars['bijBericht'], bijAankomst: (doel: Doel, plek: Stand) => void) {
-  let bezig: { eind: Stand; doel: Doel | null } | null = null;
+  let bezig: Omit<Tocht, 'zonderTrappen'> | null = null;
   return {
-    begin(route: readonly Plaats[], eind: Stand, doel: Doel | null) {
-      speler.volg(route);
-      bezig = { eind, doel };
+    begin(route: readonly Plaats[], { plek, doel, zonderTrappen }: Tocht) {
+      speler.volg(route, { zonderTrappen });
+      bezig = { plek, doel };
       if (doel) bijBericht(`Je loopt naar: ${doel.naam}.`);
     },
     /** Na elke stap: ben je er, of ben je zelf gaan sturen? */
     ververs({ opzij, vooruit }: Stuur) {
       if (!bezig || speler.onderweg()) return;
-      const { eind, doel } = bezig;
+      const { plek, doel } = bezig;
       bezig = null;
       if (opzij || vooruit || speler.bezig() !== 'lopen') return;
-      if (ver(eind, speler.stand()) > AANGEKOMEN_M) return bijBericht(KOMT_NIET_VERDER);
+      if (ver(plek, speler.stand()) > AANGEKOMEN_M) return bijBericht(KOMT_NIET_VERDER);
       if (!doel) return;
       bijBericht(`Je bent er: ${doel.naam}.`);
-      bijAankomst(doel, eind);
+      bijAankomst(doel, plek);
     },
   };
 }

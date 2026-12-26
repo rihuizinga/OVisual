@@ -48,22 +48,55 @@ export function meetMappen(paden: string[]): Vondst[] {
 
 type Uitslagen = Record<string, Vondst[]>;
 
-/** Meet functies en regels. De uitslag hoort bij de inhoud, dus een bestand dat gelijk bleef hoeft nooit opnieuw. */
-export function maakMeter(project: string, geheugen?: Geheugen) {
+/** Zo vaak bewaren we tussendoor. Stopt iemand het programma, dan gaat de volgende keer gewoon verder. */
+const BEWAAR_NA = 4000;
+
+/**
+ * Meet functies en regels. De uitslag hoort bij de inhoud, dus een bestand dat gelijk bleef hoeft nooit opnieuw.
+ * Is de tijd (`budget`, in ms) op, dan blijft de rest liggen voor de volgende ronde; `overgeslagen` zegt welke.
+ */
+export function maakMeter(project: string, geheugen?: Geheugen, budget = Infinity) {
   const meetFuncties = maakFunctiemeter(project);
   const eerder = geheugen?.lees<Uitslagen>('uitslagen', {}) ?? {};
+  const overgeslagen = new Set<string>();
   let gebruikt: Uitslagen = {};
+  let besteed = 0;
+  let onbewaard = 0;
+
+  async function meetNieuw(bestand: string, inhoud: string): Promise<Vondst[]> {
+    const begin = performance.now();
+    const vondsten = [...meetRegels(bestand, inhoud), ...(await meetFuncties(bestand, inhoud))];
+    const duur = performance.now() - begin;
+    besteed += duur;
+    onbewaard += duur;
+    return vondsten;
+  }
   async function meet(bestand: string, inhoud: string): Promise<Vondst[]> {
     if (!/\.tsx?$/.test(bestand)) return [];
     const sleutel = `${bestand}:${createHash('sha1').update(inhoud).digest('hex')}`;
-    return (gebruikt[sleutel] ??= eerder[sleutel] ??= [...meetRegels(bestand, inhoud), ...(await meetFuncties(bestand, inhoud))]);
+    const bekend = gebruikt[sleutel] ?? eerder[sleutel];
+    if (!bekend && besteed > budget) {
+      overgeslagen.add(bestand);
+      return [];
+    }
+    gebruikt[sleutel] = eerder[sleutel] = bekend ?? (await meetNieuw(bestand, inhoud));
+    if (onbewaard > BEWAAR_NA) {
+      geheugen?.bewaar('uitslagen', eerder);
+      onbewaard = 0;
+    }
+    return gebruikt[sleutel];
   }
   /** Bewaart alleen wat deze ronde nodig was. */
   function bewaar(): void {
     geheugen?.bewaar('uitslagen', gebruikt);
     gebruikt = {};
   }
-  return { meet, bewaar };
+  /** Begint een nieuwe ronde, met weer het volle budget. */
+  function begin(): void {
+    overgeslagen.clear();
+    besteed = 0;
+  }
+  return { meet, bewaar, begin, overgeslagen };
 }
 export type Meter = ReturnType<typeof maakMeter>;
 

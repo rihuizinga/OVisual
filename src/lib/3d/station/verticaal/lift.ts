@@ -140,7 +140,8 @@ export function bouwLift(plaats: Bouwplaats, plan: Liftplan) {
       if (verkeer.ververs(sec)) zet();
     },
   });
-  maakBereikbaar(plaats, plan);
+  const open = (niveau: number) => verkeer.opening(niveau) > 0.8;
+  maakBereikbaar(plaats, plan, open);
   const [x, z] = plaats.stelsel.naarWereld(v, u);
   plaats.liften.push({
     id,
@@ -150,7 +151,7 @@ export function bouwLift(plaats: Bouwplaats, plan: Liftplan) {
     roep: verkeer.roep,
     hoogte: verkeer.hoogte,
     niveaus: stops.map(({ y }) => y),
-    open: (niveau) => verkeer.opening(niveau) > 0.8,
+    open,
   });
   plaats.geluid('lift', v, stops[0]!.y, u, 10);
   return { schacht: rechthoek(v - HALF_V - 0.02, u - HALF_U - 0.02, v + HALF_V + 0.02, u + HALF_U + 0.02), sporen };
@@ -160,7 +161,7 @@ export function bouwLift(plaats: Bouwplaats, plan: Liftplan) {
  * Voor looproutes heeft elke verdieping een vaste vloer in de schacht, zoals de navigatie dat verwacht. Wie meerijdt volgt
  * de hoogte van de cabine, en stapt pas in of uit als de deur op die verdieping open is.
  */
-function maakBereikbaar(plaats: Bouwplaats, { id, v, u, stops, sporen = [], top }: Liftplan) {
+function maakBereikbaar(plaats: Bouwplaats, { id, v, u, stops, sporen = [], top }: Liftplan, open: (niveau: number) => boolean) {
   const [bv, bu] = [HALF_V - 0.05, HALF_U - 0.02];
   stops.forEach(({ y, kant, vloer }, i) => {
     const [a, b] = [v + kant * (HALF_V - 0.4), v + kant * (HALF_V + 0.4)];
@@ -172,6 +173,8 @@ function maakBereikbaar(plaats: Bouwplaats, { id, v, u, stops, sporen = [], top 
       laag: 'metaal',
       vlak: rechthoek(Math.min(a, b), u - DEUR_HALF - 0.1, Math.max(a, b), u + DEUR_HALF + 0.1),
       hoogte: () => y,
+      open: () => open(i),
+      wachtbaar: true,
     });
     const eind = i === 0 ? 'boven' : i === stops.length - 1 ? 'onder' : 'midden';
     plaats.plek({

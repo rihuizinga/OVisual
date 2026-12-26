@@ -50,6 +50,17 @@ function afstandskaart(data: Uint8Array, [breed, hoog]: [number, number], kanaal
   }
 }
 
+/** Vervaagt de ruwheid in één richting; op de helft tussen glas en lak loopt dan een vloeiende rand, zie `GLANS`. */
+function vervaag(masker: Uint8Array, sprong: number) {
+  const bron = Uint8Array.from({ length: masker.length / 4 }, (_, i) => masker[i * 4 + 1]!);
+  const ver = 3 * sprong;
+  for (let i = ver; i < bron.length - ver; i++) {
+    let som = 0;
+    for (let k = -ver; k <= ver; k += sprong) som += bron[i + k]!;
+    masker[i * 4 + 1] = som / 7;
+  }
+}
+
 /** Rood: afstand tot een ruit. Groen: ruwheid. Blauw: afstand tot een deuropening. Alfa: afstand tot de naad tussen twee deurbladen. */
 function maakMasker({ width, height, data }: ImageData, plan: Treinplan) {
   const [breed, hoog] = [width * 2, height * 2];
@@ -59,6 +70,8 @@ function maakMasker({ width, height, data }: ImageData, plan: Treinplan) {
     const van = ((height - 1 - (Math.floor(i / breed) >> 1)) * width + ((i % breed) >> 1)) * 4;
     masker[i * 4 + 1] = isGlaskleur(data[van]!, data[van + 1]!, data[van + 2]!) ? 25 : 145;
   }
+  vervaag(masker, 1);
+  vervaag(masker, breed);
   const maat: [number, number] = [breed, hoog];
   const ruiten = [...plan.ramen, ...plan.deuren.flatMap((deur) => deur.ruiten)];
   for (const ruit of ruiten) afstandskaart(masker, maat, 0, ruit, hoekstraal(ruit));

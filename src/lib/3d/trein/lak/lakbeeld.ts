@@ -30,7 +30,9 @@ function vulRanden({ width, height, data }: Pixels, vorm: Treinvorm, [voor, acht
     for (let y = 0; y < height; y++) {
       const van = (Math.max(top + 1, Math.min(bodem - 1, y)) * width + x) * 4;
       const [r, g, b] = [data[van]!, data[van + 1]!, data[van + 2]!];
-      const cabineglas = (x < voor || x > achter) && y > top + 8 && isGlaskleur(r, g, b);
+      // Vlak onder de rand kan het ook een grijs of wit dak zijn; glas zit daar qua helderheid tussenin.
+      const kanGlas = y > top + 8 || (g > 160 && g < 226);
+      const cabineglas = (x < voor || x > achter) && kanGlas && isGlaskleur(r, g, b);
       lak.data.set(cabineglas ? [30, 38, 46, 255] : [r, g, b, 255], (y * width + x) * 4);
     }
   }

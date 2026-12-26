@@ -54,3 +54,8 @@ export const LAK = `
 /** Wielen en dakspullen: dezelfde randen, met doorzichtige delen. */
 export const LOS = `
   diffuseColor *= lakkleur(vMapUv, texture2D(map, vMapUv));`;
+
+/** Glas glimt en lak is matter; de grens ligt midden in de vervaagde ruwheid van het masker. */
+export const GLANS = `
+  float matheid = smoothstep(-0.02, 0.02, (gat.g - 0.333) / max(fwidth(gat.g) * 40.0, 1.0));
+  float roughnessFactor = mix(0.1, 0.57, matheid);`;

@@ -10,6 +10,8 @@ import { Romp } from '../treinGeometrie';
 import { bakgrenzen, frontVan, PIXELS_PER_METER } from '../treinvorm';
 import { bouwCabine, bouwCabinewanden, bouwSpiegel, maakCabine, type Cabine } from '../bediening/cabine';
 import { LEEG, vindCoupeplekken, voegSamen } from '../bediening/coupe';
+import { gladdeNeus } from '../kop/neus';
+import { bouwVoorruiten } from '../kop/voorruit';
 import { bouwStickers } from '../lak/stickers';
 import { bouwAankleding } from './aankleding';
 import { bouwBinnen, bouwLampen } from './binnen';
@@ -32,7 +34,7 @@ function lees({ beeld, pixels, vorm: omlijnd, rijtuigen }: Geladen) {
   const grenzen = bakgrenzen(beeld, rijtuigen);
   const zijkant = leesZijkant(vindRuiten(pixels), vorm.breedte, vorm.hoogte, soort);
   const plan = maakPlan({ romp: new Romp(vorm, grenzen), beeld, soort, zijkant });
-  const diep = verdiep(vorm, plan);
+  const diep = gladdeNeus(verdiep(vorm, plan));
   const romp = new Romp(diep, grenzen);
   return { plan, vorm: diep, romp, omtrek: omtrekVan(romp), front: frontVan(beeld), pixels };
 }
@@ -167,7 +169,8 @@ export function bouwDelen(trein: GeladenTrein, buiging: Buiging) {
     bouwDeurlampen(deurlampen, deel.romp, plan);
     bouwTreden(treden, plan, PERRON_HOOGTE);
     bouwPerronlicht(perronlicht, plan, PERRON_HOOGTE);
-    bouwGlas(glas, deel.romp, omtrek, plan, front);
+    bouwGlas(glas, deel.romp, omtrek, plan);
+    bouwVoorruiten(glas, vast, klein, deel.romp, front);
     const schuif = <T extends { langs: number }>(lijst: T[]) => lijst.map((ding) => ({ ...ding, langs: ding.langs + begin }));
     const stuk = <T extends { van: number; tot: number }>(lijst: T[]) =>
       lijst.map((ding) => ({ ...ding, van: ding.van + begin, tot: ding.tot + begin }));

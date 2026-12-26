@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { LAK, LAKLEZER, LOS, type Lakranden } from '../lak/lakshader';
+import { GLANS, LAK, LAKLEZER, LOS, type Lakranden } from '../lak/lakshader';
 import { PUNTEN } from './spoorbocht';
 
 /** Zoveel deuren kan de langste trein hebben: drie delen van twaalf, met wat ruimte. */
@@ -62,7 +62,9 @@ export const BUIG = `
     float deel = clamp(langs / stap, 0.0, ${(PUNTEN - 1.001).toFixed(3)});
     int i = int(deel);
     vec4 plek = mix(spoor[i], spoor[i + 1], deel - float(i));
-    return vec4(plek.xy, normalize(plek.zw));
+    vec2 heen = normalize(plek.zw);
+    // Voorbij neus of staart gaat het spoor rechtdoor.
+    return vec4(plek.xy + heen * (langs - deel * stap), heen);
   }
   vec3 draai(vec3 v, vec2 d) {
     return vec3(d.x * v.x - d.y * v.z, v.y, d.y * v.x + d.x * v.z);
@@ -146,13 +148,10 @@ const PATROON = {
   wand: `
     float licht = step(0.3, diffuseColor.g);
     if (abs(vVlak.y) > 0.9) {
-      float fijn = step(fwidth(vPlek.x) * 90.0, 1.5);
-      diffuseColor.rgb *= 1.0 + (ruis(vPlek.xz * 90.0) - 0.5) * mix(0.14, 0.025, licht) * fijn;
-      // Plafondplaten met naden, en aan weerszijden van het midden een rij sleuven voor de lucht.
-      float baan = step(0.3, abs(vPlek.z)) * step(abs(vPlek.z), 0.4);
-      float sleuf = smoothstep(0.35, 0.5, abs(fract(vPlek.x * 28.0) - 0.5) * 2.0) * step(0.12, fract(vPlek.x / 1.2 + 0.5));
-      float dichtbij = 1.0 - smoothstep(0.1, 0.5, fwidth(vPlek.x) * 28.0);
-      diffuseColor.rgb *= 1.0 - licht * max(0.35 * naad(vPlek.x, 1.2), baan * mix(0.2, 0.62 * sleuf, dichtbij));
+      // Spikkels in de vloer; het plafond is een gladde plaat met om de 1,2 meter een naad.
+      float fijn = (1.0 - licht) * (1.0 - smoothstep(0.4, 1.2, fwidth(vPlek.x) * 90.0));
+      diffuseColor.rgb *= 1.0 + (ruis(vPlek.xz * 90.0) - 0.5) * 0.14 * fijn;
+      diffuseColor.rgb *= 1.0 - licht * 0.4 * naad(vPlek.x, 1.2);
     } else if (licht > 0.5) {
       float lijn = abs(vVlak.x) > 0.7 ? naad(vPlek.z - 0.35, 0.7) : naad(vPlek.x, 1.2);
       float vegen = zachteRuis(vec2(vPlek.x * 1.3 + vPlek.z, vPlek.y * 26.0)) * zachteRuis(vPlek.xy * 2.3);
@@ -206,7 +205,9 @@ function pasBasisAan(shader: THREE.WebGLProgramParametersWithUniforms, { lak, lo
   }
   if (lak) {
     // Lak glanst, maar kaatst de zon niet zo fel dat de kleur verdwijnt.
-    shader.fragmentShader = shader.fragmentShader.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <roughnessmap_fragment>', GLANS)
+      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
       material.specularColor *= 0.45;`);
   }
 }
@@ -231,13 +232,20 @@ function pasAardToe(shader: THREE.WebGLProgramParametersWithUniforms) {
       radiance = mix(radiance, vec3(0.93, 0.98, 1.04) * (hemel * 1.35 + 0.05), vAard.x * staal) * (1.0 + 0.9 * staal);`);
 }
 
+/** Binnen komt het zachte licht van de lampen en van warme wanden, niet rechtstreeks van de blauwe hemel. De zon houdt zijn eigen kleur. */
+const WARM = `
+  #if defined( RE_IndirectDiffuse )
+    irradiance = dot(irradiance, vec3(0.2126, 0.7152, 0.0722)) * vec3(1.04, 1.0, 0.94);
+  #endif
+  #include <lights_fragment_end>`;
+
 export function pasFragmentAan(shader: THREE.WebGLProgramParametersWithUniforms, opties: Opties) {
   const { eigenKleur, glas, wand, stof, hout, kop, vlek } = opties;
   pasBasisAan(shader, opties);
   if (opties.aard) pasAardToe(shader);
   if (eigenKleur) {
     shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `
-      totalEmissiveRadiance *= diffuseColor.rgb;`);
+      totalEmissiveRadiance *= diffuseColor.rgb;`).replace('#include <lights_fragment_end>', WARM);
   }
   if (kop) {
     shader.fragmentShader = shader.fragmentShader

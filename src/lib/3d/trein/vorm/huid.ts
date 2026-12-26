@@ -16,6 +16,9 @@ const UITSLAG = 0.085;
 /** Zo ver vanaf elk uiteinde sluiten we de inham tussen koppeling en neus. */
 const NEUS_M = 2.5;
 
+/** Zo lang is het schort onder de neus. */
+const SCHORT_M = 1.7;
+
 /** Vult inhammen in de onderrand bij de neus: van opzij zie je daar lucht, maar van voren zou er een gat in de trein zitten. */
 function dichteNeus(onder: number[], diep: number): number[] {
   const laagste = (van: number, tot: number) => Math.max(...onder.slice(van, tot));
@@ -34,7 +37,10 @@ export function verdiep(vorm: Treinvorm, { verdiept, instap, binnen }: Treinplan
   const isBinnen = (langs: number) => langs > binnen[0] && langs < binnen[1];
   const isDiep = (langs: number) => verdiept.some(([van, tot]) => langs > van && langs < tot);
   const onder = vorm.onder.map((y, x) => (isDiep(x / PIXELS_PER_METER) ? laag : isBinnen(x / PIXELS_PER_METER) ? Math.max(y, gewoon) : y));
-  return { ...vorm, onder: dichteNeus(onder, Math.round(NEUS_M * PIXELS_PER_METER)) };
+  // Voor de eerste wielen loopt de neus door tot vlak boven het spoor.
+  const isSchort = (langs: number) => Math.min(langs, vorm.breedte / PIXELS_PER_METER - langs) < SCHORT_M;
+  const metSchort = dichteNeus(onder, Math.round(NEUS_M * PIXELS_PER_METER)).map((y, x) => (isSchort(x / PIXELS_PER_METER) ? laag : y));
+  return { ...vorm, onder: metSchort };
 }
 
 /** Zoveel meter kijken we om ons heen om het dak zelf te vinden. */
@@ -168,8 +174,8 @@ export function bouwHuid(romp: Romp, vorm: Treinvorm, plan: Treinplan): THREE.Bu
   return huid.maak();
 }
 
-export const PLINT = kleur('#4a4b4d');
-export const PANEEL = kleur('#b3b9bd');
+export const PLINT = kleur('#4c4a47');
+export const PANEEL = kleur('#bbb8b0');
 const WAND = kleur('#dcd9d0');
 const SIERLIJST = kleur('#878d92');
 /** Boven de vloer: een donkere plint, een grijs paneel tot de ramen en daarboven licht. */
@@ -221,7 +227,7 @@ export function bouwBekleding(vorm: Treinvorm, romp: Romp, omtrek: Omtrek, plan:
 /** Wielen en draaistellen: vlakken met de tekening, twee achter elkaar voor diepte. Onder een verlaagd dek zijn er geen. */
 export function bouwOnderstel(vorm: Treinvorm, romp: Romp, plan: Treinplan): THREE.BufferGeometry {
   const huid = new Huidvorm(vorm);
-  const randen = [0, ...plan.verdiept.flat(), romp.lengte];
+  const randen = [SCHORT_M, ...plan.verdiept.flat(), romp.lengte - SCHORT_M];
   for (let i = 0; i < randen.length; i += 2) {
     const sneden = verdeel(randen[i]!, randen[i + 1]!, 1.5);
     for (const opzij of [-1.12, -0.7, 0.7, 1.12]) {

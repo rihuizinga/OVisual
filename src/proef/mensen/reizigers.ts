@@ -110,7 +110,7 @@ export async function toon(canvas: HTMLCanvasElement) {
   const halte = vraag.has('trein') ? zetHalte(station, navigatie, kaart) : null;
   const reizigers = maakReizigers({
     station, navigatie, ik, treinen: halte?.treinen, camera: toneel.camera, toeval: maakToeval(Number(vraag.get('zaad') ?? 5)),
-    nu: () => tijd, rustig: vraag.has('rustig'), ...(vraag.has('zwart') && { zwartOmDe: [2, 4] as const }),
+    nu: () => tijd, rustig: vraag.has('rustig'), ...(vraag.has('zwart') && { zwart: { omDe: [2, 4] as const } }),
   });
   function stap(sec: number) {
     tijd += sec * 1000;

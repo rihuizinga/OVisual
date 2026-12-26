@@ -107,6 +107,8 @@ export interface Stationspoorten {
   ingecheckt: () => boolean;
   /** De speler is weg zonder poortje, bijvoorbeeld weggevlogen: stil uitgecheckt en nergens meer aan de beurt. */
   vergeetReis: () => void;
+  /** Wie met de trein aankomt, is misschien op een ander station ingecheckt. Stil: zonder piep, scherm of melding aan `luister`. */
+  neemReisOver: (ingecheckt: boolean) => void;
   /** Kaart ervoor, piep, scherm en deurtjes. De kant volgt uit waar iemand nu staat. */
   gaDoor: (poort: Vloer, wie: { plek: Plaats }, ik?: boolean) => void;
   isDoor: (poort: Vloer, wie: { plek: Plaats }, ik?: boolean) => void;
@@ -163,6 +165,8 @@ export interface Stationswereld {
   sporen: Punt[][];
   /** Opent de deur op deze plek, voor een reiziger; voor de speler gaat dat vanzelf. Een poortje opent met `poorten.gaDoor`. */
   openDeur: (x: number, z: number) => void;
+  /** Waar iedereen behalve de speler nu is, elk beeld opnieuw. Een draaideur loopt met hen mee; zonder draait hij op looptempo. */
+  zetMensen?: (mensen: readonly Plaats[]) => void;
   /** Zet echte vertrektijden op de borden. Tot die tijd staat er dat ze niet bekend zijn; bij een lege lijst dat er geen trein gaat. */
   zetVertrekken: (regels: readonly Vertrekregel[]) => void;
   /** Hoe ver de lampen aan zijn: 0 overdag, 1 in de nacht. */

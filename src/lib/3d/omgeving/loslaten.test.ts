@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { expect, test } from 'vitest';
+import { LRUCache, type TilesRenderer } from '3d-tiles-renderer';
+import { expect, test, vi } from 'vitest';
+import { haalOpnieuwNaUitval } from './loslaten';
 import { maakVormVan } from './pand/leesTegel';
 import { pakIn } from './pand/pakIn';
 import { verwerkTegel } from './pand/verwerkTegel';
@@ -43,4 +45,21 @@ test('een nieuwe kleur komt met een nieuwe vorm en is na het loslaten gewoon wee
   tegel.geometry = vorm();
   knipInVakken(tegel);
   expect(upload((tegel.children[0] as THREE.Mesh).geometry)).toBeGreaterThan(0);
+});
+
+test('komt de grafische kaart terug na uitval, dan vergeten we elke tegel zodat hij opnieuw geladen wordt, tot we stoppen', () => {
+  const [canvas, vraagBeeld] = [new EventTarget() as HTMLCanvasElement, vi.fn()];
+  const lruCache = new LRUCache();
+  const vergeten: unknown[] = [];
+  const laad = (tegel: object) => lruCache.add(tegel, () => vergeten.push(tegel));
+  const tegels = [{ id: 1 }, { id: 2 }, { id: 3 }];
+  tegels.forEach(laad);
+  const stop = haalOpnieuwNaUitval(canvas, { lruCache } as unknown as TilesRenderer, vraagBeeld);
+  canvas.dispatchEvent(new Event('webglcontextrestored'));
+  expect(vergeten).toEqual(tegels);
+  expect(vraagBeeld).toHaveBeenCalledOnce();
+  expect(tegels.map(laad)).toEqual([true, true, true]);
+  stop();
+  canvas.dispatchEvent(new Event('webglcontextrestored'));
+  expect(vergeten).toHaveLength(3);
 });

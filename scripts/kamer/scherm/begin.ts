@@ -4,6 +4,7 @@ import { naambord, uiterlijkVan } from '../tekening/rollen.ts';
 import { type Hoop } from '../tekening/rommel.ts';
 import type { Computer, Stand } from '../typen.ts';
 import { keur } from '../logica/keuring.ts';
+import { isNieuw } from '../logica/elders.ts';
 import { prioSleutel } from '../logica/prio.ts';
 import { voegSamen } from '../logica/vers.ts';
 import { codeblok, dagboekregels } from './dagboek.ts';
@@ -17,6 +18,7 @@ import { computerPaneel } from './computers/paneel.ts';
 import { maakPriolijst } from './prio/lijst.ts';
 import { maakOpslag } from './prio/opslag.ts';
 import { type Beeld, maakToneel } from './toneel.ts';
+import { wensenBlok } from './overzicht.ts';
 import { verhalen } from './verhalen.ts';
 import { maakVerbinding } from './verbinding.ts';
 import { maakWandklok } from './wandklok.ts';
@@ -86,7 +88,9 @@ const computers = maakComputers(() => {
 const metingen = () => (isNu() ? computers.lees(stand) : new Map<string, Computer>());
 /** Wie op een computer werkt: verhuisde agents elk op hun eigen, de rest samen. */
 const wieOp = (naam: string) =>
-  beeld.standen.filter(({ rol, elders }) => (naam === SAMEN ? !elders : elders && rol === naam)).map(({ rol }) => naambord(rol));
+  beeld.standen
+    .filter(({ rol, elders, taak }) => (elders || isNieuw(taak) ? rol === naam : naam === SAMEN))
+    .map(({ rol }) => naambord(rol));
 const verbinding = stand.bron === 'live' ? maakVerbinding(wissel) : undefined;
 const grafiek = maakGrafiek(vind('#grafiek'));
 
@@ -105,6 +109,7 @@ function teken(): void {
   klok.zet();
   toonBalk();
   vind('#verhalen').innerHTML = verhalen(stand.verslagen, nu);
+  vind('#wensen').innerHTML = wensenBlok(stand.wensen, nu, terugblik() ?? Date.now());
   dagboek.innerHTML = dagboekregels(stand.gebeurtenissen.slice(0, isNu() ? undefined : Number(schuif.value) + 1));
   grafiek(stand);
 }

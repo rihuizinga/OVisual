@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { maakOpeten } from '@/lib/winkel/opeten';
 import { maakEigenTas } from '@/lib/winkel/tasopslag';
 import type { Tas } from '@/lib/winkel/tas';
-import type { Omstander } from '../../navigatie';
+import { maakPoorten, type Omstander, type Poorten } from '../../navigatie';
 import type { Stationswereld, Stationswinkel } from '../../station/typen';
 import type { Afval } from '../../wereld/afval/afval';
 import type { Bedienbaar, Plaats } from '../../wereld/typen';
@@ -22,7 +22,9 @@ import { bezetting, maakZaak, type Winkelnieuws, type Zaak } from './zaak';
 export const isWerkendeWinkel = ({ soort }: Stationswinkel): boolean => soort !== null;
 
 interface Opzet extends Winkelnieuws {
-  station: Pick<Stationswereld, 'winkels' | 'plekken'>;
+  station: Pick<Stationswereld, 'winkels' | 'plekken' | 'vloeren' | 'poorten'>;
+  /** Dezelfde poortregels als voor de andere reizigers, zodat iedereen in één rij staat. Zonder opgave hebben klanten hun eigen rij. */
+  poorten?: Poorten;
   /** Moet het station en de straat al kennen; de winkels komen er hier vanzelf bij. */
   navigatie: Wegennet;
   toeval: () => number;
@@ -45,8 +47,11 @@ const BOUW_MS = 3;
 
 type Regels = Opzet & { tas: Tas; drukte: number; opeten: ReturnType<typeof maakOpeten>; waar: () => Plaats };
 
+const eigenPoorten = ({ vloeren, poorten }: Opzet['station']) =>
+  poorten && maakPoorten(vloeren, (poort, wie) => poorten.gaDoor(poort, wie), (poort, wie) => poorten.isDoor(poort, wie));
+
 /** Alles wat gebouwd moet worden: eerst wat je in je hand kunt hebben, dan de winkels, dan de mensen. */
-function maakBouw({ station, navigatie, toeval, drukte, opeten, waar, ...rest }: Regels) {
+function maakBouw({ station, navigatie, toeval, drukte, opeten, waar, poorten = eigenPoorten(station), ...rest }: Regels) {
   const panden = station.winkels.filter(isWerkendeWinkel);
   const zaken = new Map<string, Zaak>();
   const groep = new THREE.Group();
@@ -76,7 +81,7 @@ function maakBouw({ station, navigatie, toeval, drukte, opeten, waar, ...rest }:
     beeld.hand = maakHand(() => spelerhand(los, opeten, rest.tas, () => [...zaken.values()]));
   }
   function* bouwZaak(winkel: Stationswinkel): Werk<void> {
-    const zaak = yield* maakZaak(winkel, { ...rest, navigatie, toeval, drukte, opeten, aanloop: () => aanloop.kies(waar()) });
+    const zaak = yield* maakZaak(winkel, { ...rest, navigatie, toeval, drukte, opeten, poorten, aanloop: () => aanloop.kies(waar()) });
     weghalen.push(navigatie.voegToe({ vloeren: zaak.vloeren, hindernissen: zaak.binnen.hindernissen }));
     yield* zaak.begin();
     zaken.set(winkel.id, zaak);

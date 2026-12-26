@@ -100,6 +100,8 @@ export interface Reiziger {
   kruimels: Plaats[];
   /** Waar iemand die meeloopt voor het laatst echt opschoot. */
   vorige: Plaats;
+  /** Hoe dicht die al bij zijn plekje in de kring was. */
+  dichtst: number;
   /** Loopt langs een eigen route naar zijn gezelschap, en seconden dat die ze al kwijt is. */
   haaltIn: boolean;
   kwijt: number;

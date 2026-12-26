@@ -15,8 +15,8 @@ function hanglamp({ bouw, gloed }: Werk, [x, y, z]: readonly [number, number, nu
   bouw.zet(x, 0, z);
   gloed.zet(x, 0, z);
   bouw.doos({ op: [0, y + 0.2, 0], maat: [0.008, plafond - y - 0.2, 0.008], kleur: DONKER, zonder: ['onder', 'boven'] });
-  bouw.neem(new THREE.CylinderGeometry(0.035, 0.16, 0.2, 18, 1, true).translate(0, y + 0.1, 0), kleur(tint));
-  gloed.neem(new THREE.CylinderGeometry(0.15, 0.15, 0.004, 18).translate(0, y + 0.012, 0), LAMP);
+  bouw.neem(new THREE.CylinderGeometry(0.035, 0.16, 0.2, 14, 1, true).translate(0, y + 0.1, 0), kleur(tint));
+  gloed.neem(new THREE.CylinderGeometry(0.15, 0.15, 0.004, 14).translate(0, y + 0.012, 0), LAMP);
 }
 
 /** Waar de menuborden hangen, van links naar rechts. */
@@ -82,11 +82,11 @@ function zijwanden({ bouw, vel }: Werk, { diep, breed, meubels }: Indeling) {
 /** Plant in een pot, met bladeren die naar buiten buigen. */
 function plant({ bouw }: Werk, x: number, z: number, maat: number) {
   bouw.zet(x, 0, z);
-  bouw.neem(new THREE.CylinderGeometry(0.17, 0.12, 0.34, 16).scale(maat, maat, maat).translate(0, 0.17 * maat, 0), kleur('#cfc5b4'));
-  bouw.neem(new THREE.CylinderGeometry(0.155, 0.155, 0.01, 16).scale(maat, 1, maat).translate(0, 0.342 * maat, 0), kleur('#3a2a1e'));
+  bouw.neem(new THREE.CylinderGeometry(0.17, 0.12, 0.34, 12).scale(maat, maat, maat).translate(0, 0.17 * maat, 0), kleur('#cfc5b4'));
+  bouw.neem(new THREE.CylinderGeometry(0.155, 0.155, 0.01, 12).scale(maat, 1, maat).translate(0, 0.342 * maat, 0), kleur('#3a2a1e'));
   for (let i = 0; i < 16; i++) {
     const [om, laag] = [i * 2.4, i / 16];
-    const blad = new THREE.SphereGeometry(0.5, 6, 5).scale(0.13, 0.5 - laag * 0.12, 0.025).translate(0, 0.24, 0);
+    const blad = new THREE.SphereGeometry(0.5, 5, 4).scale(0.13, 0.5 - laag * 0.12, 0.025).translate(0, 0.24, 0);
     blad.rotateX(0.95 - laag * 0.8).rotateY(om).translate(0, 0.36 + laag * 0.42, 0).scale(maat, maat, maat);
     bouw.neem(blad, kleur(['#3f7a45', '#4f8f50', '#35683c'][i % 3]!, 0.95));
   }

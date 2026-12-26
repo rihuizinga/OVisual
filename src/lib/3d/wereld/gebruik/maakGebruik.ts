@@ -1,7 +1,7 @@
 import type { Speler } from '../speler';
 import { OPSTAAN } from './zitten';
 import type { Bedienbaar, Gebaar, Handeling, Navigatie, Plaats, Stand } from '../typen';
-import { dingenRondom, getikt, kiesDing, plat, staErbij, type Kijklijn } from './kiesDing';
+import { dingenRondom, getikt, kiesDing, plat, rechtErheen, staErbij, type Kijklijn } from './kiesDing';
 
 export interface Keuze {
   id: string;
@@ -32,6 +32,8 @@ interface Opzet {
   loop: (plek: Stand, naam: string, na: () => void) => void;
   /** Tik je iets aan dat niet kan, dan bedoel je soms wat ernaast staat. */
   bedoelt?: (ding: Bedienbaar) => Bedienbaar;
+  /** Zie je deze plek, of zit er een muur voor? */
+  zichtbaar?: (plek: Plaats) => boolean;
   bijGebruik: (stand: Gebruiksstand) => void;
   bijBericht: (tekst: string) => void;
 }
@@ -41,6 +43,8 @@ const [ELKE_S, GEBAAR_S] = [0.2, 1.4];
 const LOS_M = 3;
 /** Wie rent, wil ergens heen. */
 const RENT_MS = 2.4;
+/** Meer stippen in beeld leiden af. */
+export const STIPPEN = 5;
 const KAN_NIET = 'Dat kan nu niet meer.';
 
 const kort = ({ id, naam }: Keuze): Keuze => ({ id, naam });
@@ -76,27 +80,41 @@ function maakGebaren() {
 }
 
 /** Kiest wat je nu kunt gebruiken: vanzelf wat voor je staat, of wat je zelf aanwees. */
-function maakKeuze({ dingen, speler, navigatie }: Pick<Opzet, 'dingen' | 'speler' | 'navigatie'>) {
+function maakKeuze({ dingen, speler, navigatie, zichtbaar }: Required<Pick<Opzet, 'dingen' | 'speler' | 'navigatie' | 'zichtbaar'>>) {
   let ding: Bedienbaar | null = null;
   /** Zelf aangetikt of uit de lijst gekozen: dan wisselt de knop niet vanzelf. */
   let gekozen = false;
+  let rustig = false;
+  let stippen: Bedienbaar[] = [];
   return {
     ding: () => ding,
+    stippen: () => stippen,
+    /** Wat je verder dichtbij kunt aantikken. Alleen als je staat of slentert: wie rent, kijkt niet om zich heen. */
+    zoekStippen() {
+      const ander = rustig ? dingenRondom(dingen(), speler.stand(), ding?.id ?? null) : [];
+      stippen = [];
+      for (const wat of ander) {
+        if (stippen.length === STIPPEN) break;
+        // Niets achter een muur of een dicht rolluik.
+        if (zichtbaar(wat.plek()) && rechtErheen(wat, speler.stand(), navigatie)) stippen.push(wat);
+      }
+    },
     wijsAan: (wat: Bedienbaar) => void ([ding, gekozen] = [wat, true]),
     ververs(snelheid: number) {
+      rustig = speler.bezig() === 'lopen' && !speler.onderweg() && snelheid <= RENT_MS;
       if (speler.bezig() === 'zitten') return void ([ding, gekozen] = [dingen().find(({ id }) => id === OPSTAAN) ?? null, false]);
       const loopt = speler.bezig() === 'lopen';
       if (loopt && gekozen && ding && (speler.onderweg() || plat(speler.stand(), ding.plek()) < LOS_M)) return;
       gekozen = false;
-      const rustig = loopt && !speler.onderweg() && snelheid <= RENT_MS;
       ding = rustig ? kiesDing(dingen(), speler.stand(), navigatie, ding?.id ?? null) : null;
     },
   };
 }
 
 /** Eén knop voor alles wat je kunt gebruiken: van kaartautomaat tot schap in de winkel. */
-export function maakGebruik({ dingen, tas, speler, navigatie, loop, bijGebruik, bijBericht, bedoelt = (ding) => ding }: Opzet) {
-  const [keuze, gebaren, melder] = [maakKeuze({ dingen, speler, navigatie }), maakGebaren(), maakMelder(bijGebruik)];
+export function maakGebruik({ dingen, tas, speler, navigatie, loop, bijGebruik, bijBericht, ...opzet }: Opzet) {
+  const { bedoelt = (ding: Bedienbaar) => ding, zichtbaar = () => true } = opzet;
+  const [keuze, gebaren, melder] = [maakKeuze({ dingen, speler, navigatie, zichtbaar }), maakGebaren(), maakMelder(bijGebruik)];
   const meld = () => melder(keuze.ding(), tas());
   let sinds = ELKE_S;
 
@@ -127,8 +145,11 @@ export function maakGebruik({ dingen, tas, speler, navigatie, loop, bijGebruik, 
       if (sinds < ELKE_S) return;
       sinds = 0;
       keuze.ververs(snelheid);
+      keuze.zoekStippen();
       meld();
     },
+    /** Waar het ding met de knoppen staat, en wat je verder dichtbij kunt aantikken. */
+    plekken: () => ({ ding: keuze.ding()?.plek() ?? null, rondom: keuze.stippen().map((wat) => wat.plek()) }),
     /** Hoe je personage er nu bij staat, zolang het iets doet. */
     gebaar: gebaren.nu,
     reik: gebaren.reik,

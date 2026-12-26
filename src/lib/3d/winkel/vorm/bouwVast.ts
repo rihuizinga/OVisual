@@ -36,7 +36,7 @@ function bouwMeubel(werk: Werk, meubel: Meubel, { soort }: Indeling, naam: strin
 
 /** Vanaf zo ver buiten de winkel laten we kleine dingen weg, en zijn de tafels en stoelen eenvoudiger. */
 export const VER_M = 15;
-const GROVE_TAFELS_M = 8;
+const GROVE_TAFELS_M = 6;
 
 interface Opzet {
   indeling: Indeling;

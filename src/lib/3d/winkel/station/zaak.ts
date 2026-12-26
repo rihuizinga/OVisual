@@ -3,7 +3,7 @@ import { maakDraagboek, type Draagboek } from '@/lib/winkel/draagsel';
 import type { Dienst, Klank } from '@/lib/winkel/winkelstaat';
 import type { Opeten } from '@/lib/winkel/opeten';
 import type { Tas } from '@/lib/winkel/tas';
-import type { Omstander } from '../../navigatie';
+import type { Omstander, Poorten } from '../../navigatie';
 import type { Stationswinkel } from '../../station/typen';
 import type { Afval } from '../../wereld/afval/afval';
 import type { Plaats, Vloer } from '../../wereld/typen';
@@ -41,6 +41,7 @@ export interface Zaakopzet extends Winkelnieuws {
   drukte: number;
   /** Waar klanten in het station vandaan komen. */
   aanloop?: () => Plaats | null;
+  poorten?: Poorten | undefined;
 }
 
 const BEZETTING: Record<Winkelsoort, { klanten: number; personeel: number }> = {
@@ -148,7 +149,7 @@ export function* maakZaak(winkel: Stationswinkel, opzet: Zaakopzet) {
   function volgAfstand(ver: number) {
     const was = leeft;
     leeft = ver < (leeft ? STIL_M : LEEFT_M);
-    if (!leeft && !open()) mensen.stuurWeg();
+    if (!leeft && (was || !open())) mensen.stuurWeg(open() ? 'bijPoortje' : 'iedereen');
     return was || leeft;
   }
 

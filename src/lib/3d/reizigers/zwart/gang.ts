@@ -10,12 +10,12 @@ import type { Zwartrit } from './typen';
 const HOOG_M = 1.14;
 /** Zo ver na het poortje loopt iemand weer gewoon. */
 const NA_M = 0.35;
-const [AANLOOP_MS, STEVIG_MS, INHAAL_MS] = [1.4, 1.6, 2.1];
+const [AANLOOP_MS, STEVIG_MS, INHAAL_MS] = [1.4, 1.6, 2.5];
 const [TREKT_AAN, SCHUIF_MS, DRAAI_PER_SEC] = [3, 0.9, 6];
 /** Zo recht moet iemand voor het poortje staan, en zo scheef mag die beginnen. */
 const [RECHT_M, SCHEEF_M] = [0.1, 0.5];
 /** Zo dicht loopt iemand achter een ander aan, en van zo ver kan die nog mee. */
-const [ACHTER_M, AANSLUIT_M] = [0.5, 1.75];
+const [ACHTER_M, AANSLUIT_M] = [0.5, 2.4];
 /** Rond de sprong moet het leeg zijn: opzij voor de benen, en waar iemand landt. */
 const [LEEG_M, LANDING_M, RECHTS_M] = [1.05, 0.8, 0.9];
 const [STRAKS_SEC, VOOR_JOU_M] = [[0, 0.6, 1.2], 0.9];

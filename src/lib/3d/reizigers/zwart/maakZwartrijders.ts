@@ -22,6 +22,13 @@ export interface Poortalarm {
   plek: Plaats;
 }
 
+/** Om het na te kijken: hoe vaak, op welke manier en hoe vaak iemand spijt krijgt. */
+export interface Zwartproef {
+  omDe?: readonly [minst: number, meest: number];
+  soort?: Zwartsoort;
+  spijt?: number;
+}
+
 interface Opzet {
   wereld: Loopwereld;
   zicht: Zicht;
@@ -29,15 +36,16 @@ interface Opzet {
   /** Laat het poortje rood worden. */
   zetAlarm: (poort: Vloer) => void;
   bijAlarm?: (alarm: Poortalarm) => void;
-  omDe?: readonly [minst: number, meest: number];
+  proef?: Zwartproef;
 }
 
 /** Heel af en toe gaat er iemand zonder kaart door een poortje. Nooit twee tegelijk. */
-export function maakZwartrijders({ wereld, zicht, speler, zetAlarm, bijAlarm, omDe: [minst, meest] = OM_DE_SEC }: Opzet) {
+export function maakZwartrijders({ wereld, zicht, speler, zetAlarm, bijAlarm, proef = {} }: Opzet) {
+  const { omDe: [minst, meest] = OM_DE_SEC, soort: altijd, spijt = SPIJT } = proef;
   const { navigatie, toeval, wegwijzer } = wereld;
   const omkijken = maakOmkijken();
   const wachttijd = () => minst + toeval() * (meest - minst);
-  const loot = (): Zwartsoort => (toeval() < 0.5 ? 'springt' : 'glipt mee');
+  const loot = (): Zwartsoort => altijd ?? (toeval() < 0.5 ? 'springt' : 'glipt mee');
   let [nog, soort] = [wachttijd(), loot()];
   let wie: Reiziger | null = null;
   let anderen: readonly Omstander[] = [];
@@ -64,7 +72,7 @@ export function maakZwartrijders({ wereld, zicht, speler, zetAlarm, bijAlarm, om
     r.tempo *= STEVIG;
     // Een nieuwe lijst: dan weet het poortje dat deze beurt voorbij is.
     r.loper.route = [...r.loper.route];
-    if (toeval() > SPIJT) return;
+    if (toeval() > spijt) return;
     const verder = -kant * (maat.diep + SPIJT_NA_M);
     const doel = { x: maat.x + maat.rx * verder, y: r.loper.plek.y, z: maat.z + maat.rz * verder, hoek: r.loper.hoek };
     beginStap(r, { naam: 'checkt toch maar in', gebied: wegwijzer.gebiedVan(doel) ?? '', doel, duur: 0.5, gebaren: ['kijken'] }, wereld);
@@ -80,7 +88,7 @@ export function maakZwartrijders({ wereld, zicht, speler, zetAlarm, bijAlarm, om
       if (nog > 0) return;
       const kansen = er.filter(ziet);
       if (kansen.length === 0) return void (nog = 0);
-      if (nog < -ANDERS_SEC) [nog, soort] = [0, soort === 'springt' ? 'glipt mee' : 'springt'];
+      if (nog < -ANDERS_SEC && !altijd) [nog, soort] = [0, soort === 'springt' ? 'glipt mee' : 'springt'];
       wie = kiesZwartrijder(kansen, soort, toeval) ?? null;
       if (wie) wie.zwart = begin(wie, soort);
     },

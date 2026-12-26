@@ -26,10 +26,10 @@ import { maakBestemmingen } from './trein/bestemming';
 import { maakPerrondienst, type Perrondienst } from './trein/perrondienst';
 import { maakWegwijzer } from './plek/wegwijzer';
 import { maakZicht } from './plek/zicht';
-import { maakZwartrijders, type Poortalarm } from './zwart/maakZwartrijders';
+import { maakZwartrijders, type Poortalarm, type Zwartproef } from './zwart/maakZwartrijders';
 
 type Station = Pick<
-  Stationswereld, 'plekken' | 'zitplekken' | 'vloeren' | 'liften' | 'openDeur' | 'vloerplekken' | 'poorten' | 'bedienbaar'
+  Stationswereld, 'plekken' | 'zitplekken' | 'vloeren' | 'liften' | 'openDeur' | 'zetMensen' | 'vloerplekken' | 'poorten' | 'bedienbaar'
 >;
 
 export interface Opzet {
@@ -55,8 +55,8 @@ export interface Opzet {
   teksten?: Tekstbron;
   /** Iemand ging zonder kaart door een poortje; voor het geluid. */
   bijAlarm?: (alarm: Poortalarm) => void;
-  /** Om de hoeveel seconden dat gebeurt; vaker is alleen om het na te kijken. */
-  zwartOmDe?: readonly [minst: number, meest: number];
+  /** Vaker of steeds op dezelfde manier: alleen om het na te kijken. */
+  zwart?: Zwartproef;
 }
 
 interface Extra {
@@ -96,7 +96,7 @@ function maakSpelerstand(begin: Plaats) {
 
 /** Alles wat reizigers nodig hebben om hun weg en een vrije plek te vinden. */
 function maakOmgeving(
-  { station, navigatie, camera, ik, poorten, rustig = false, zwartOmDe, bijAlarm }: Opzet, toeval: Toeval, { geefTerug }: Kleerkast,
+  { station, navigatie, camera, ik, poorten, rustig = false, zwart: proef, bijAlarm }: Opzet, toeval: Toeval, { geefTerug }: Kleerkast,
   perron: () => Perrondienst | null,
 ) {
   const { speler, volg } = maakSpelerstand(ik);
@@ -112,7 +112,7 @@ function maakOmgeving(
   const bijWeg = ({ uiterlijk }: Reiziger) => geefTerug(uiterlijk);
   const leven = maakLeven({ wereld, kies, zicht: zicht.ziet, hal, speler, rustig, bijWeg, perron });
   const zwart = maakZwartrijders({
-    wereld, zicht: zicht.ziet, speler, omDe: zwartOmDe, bijAlarm, zetAlarm: (poort) => station.poorten?.alarm?.(poort, !rustig),
+    wereld, zicht: zicht.ziet, speler, proef, bijAlarm, zetAlarm: (poort) => station.poorten?.alarm?.(poort, !rustig),
   });
   return { speler, volg, wereld, zicht, plekken, kies, leven, zwart, portier: maakPortier(station) };
 }

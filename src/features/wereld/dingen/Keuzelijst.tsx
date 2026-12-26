@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
 import type { Keuze } from '@/lib/3d/wereld/gebruik/maakGebruik';
-import styles from './GaNaar.module.css';
+import styles from './Keuzelijst.module.css';
 
 interface Props {
   titel: string;

@@ -174,7 +174,7 @@ export function* bouwWinkelRustig(opties: Winkelopties) {
   let beweegt = true;
   return {
     groep: beeld.groep, staat, indeling, vloeren, hindernissen, zitplekken, plekken,
-    bedienbaar: maakBedienbaar(indeling, staat, IK, beurt?.aanDeBeurt, opties.bijMelding),
+    bedienbaar: maakBedienbaar(indeling, staat, IK, beurt ?? undefined, opties.bijMelding),
     /** Voor klanten en personeel: geef dit aan `volgendeWinkelstap` en `volgendePersoneelsstap`. */
     ruimte: { staat, plekken, zelfscan, kaart, vakken: vakken.filter(({ achterBalie }) => !achterBalie) },
     lampen: maakLampplekken(indeling),

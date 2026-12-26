@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { maakToneel } from '@/lib/3d/omgeving/toneel';
 import { maakAarde } from '@/lib/3d/wereld/aarde/aarde';
+import { maakLiftzoeker } from '@/lib/3d/wereld/liftcamera';
 import { OPEN_LUCHT, type Ruimte } from '@/lib/3d/wereld/plaats/ruimte';
 import { bouwStationsplaats, type Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
 import { maakSpeler, type Spelerwereld } from '@/lib/3d/wereld/speler';
@@ -44,7 +45,12 @@ function zetNeer(canvas: HTMLCanvasElement, gegevens: Stationsgegevens, opties: 
   toneel.scene.add(anker);
   const speler = maakSpeler(begin);
   const ligging: Ligging = maakLigging({ aarde, station: opKaart, speler, anker });
-  const kijker = maakKijker(toneel, (): Ruimte => (ligging.thuis() ? ruimte : OPEN_LUCHT));
+  const zoekLift = maakLiftzoeker(navigatie);
+  const kijker = maakKijker(
+    toneel,
+    (): Ruimte => (ligging.thuis() ? ruimte : OPEN_LUCHT),
+    (ik) => (ligging.thuis() && speler.bezig() === 'lopen' ? zoekLift(ik) : null),
+  );
   kijker.kijk.hoek = begin.hoek;
   const omgeving: Spelerwereld = {
     navigatie,

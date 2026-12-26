@@ -59,9 +59,12 @@ test('een dicht poortje houdt je tegen en zegt één keer dat je moet inchecken'
 });
 
 test('na inchecken gaat het open en loop je door; daarbinnen kom je er zo weer uit', () => {
-  const { naarBinnen, naarBuiten, voor, zet, doe, berichten, wereld } = proef;
+  const { naarBinnen, naarBuiten, voor, zet, doe, ding, berichten, wereld } = proef;
   const heen = zet(voor(naarBinnen, 'in'));
+  expect(heen.gang.lezer()).toBeUndefined();
   doe(`${naarBinnen.id}-in`, 'Inchecken');
+  // Je houdt je telefoon voor de lezer tot je er langs bent.
+  expect(heen.gang.lezer()).toEqual(ding(`${naarBinnen.id}-in`).plek());
   heen.speel(2.5, VOORUIT);
   expect(erin(naarBinnen, heen.speler.stand())).toBe(true);
   expect(heen.gang.ingecheckt()).toBe(true);

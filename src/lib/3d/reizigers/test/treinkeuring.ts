@@ -22,6 +22,11 @@ export function maakTreinkeuring(klachten: string[]) {
 
   function keurGroepen(mensen: readonly Reiziger[], sec: number) {
     for (const [groep, leden] of groepen) {
+      // Wie weg is, maakt plaats voor een ander op hetzelfde nummer.
+      if (leden.some(({ gezelschap }) => gezelschap !== groep)) {
+        groepen.delete(groep);
+        continue;
+      }
       const weg = leden.filter(({ rit }) => rit?.mee);
       if (weg.length === 0) continue;
       groepen.delete(groep);

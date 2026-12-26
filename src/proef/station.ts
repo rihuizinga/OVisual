@@ -1,4 +1,4 @@
-import type { Stationswereld, Stationswinkel } from '@/lib/3d/station/typen';
+import type { Stationswereld, Stationswinkel, UitgewerktStation } from '@/lib/3d/station/typen';
 import * as THREE from 'three';
 import { haalPlattegrond, haalVoorzieningen } from './plattegrondbron';
 import { bepaalSfeer, filmischeSfeer } from '@/lib/3d/licht/sfeer';
@@ -83,7 +83,7 @@ export async function toon(canvas: HTMLCanvasElement) {
 }
 
 /** `ding=Kluisje&doe=open,erin` zet je voor een ding en voert die handelingen uit; `ver` is de afstand in meters. */
-function kijkNaarDing(station: Stationswereld, vraag: URLSearchParams): number[] | undefined {
+function kijkNaarDing(station: UitgewerktStation, vraag: URLSearchParams): number[] | undefined {
   const ding = station.bedienbaar.find(({ naam }) => naam === vraag.get('ding'));
   if (!ding?.sta) return undefined;
   for (const id of vraag.get('doe')?.split(',') ?? []) ding.handelingen().find((keuze) => keuze.id === id)?.doe();

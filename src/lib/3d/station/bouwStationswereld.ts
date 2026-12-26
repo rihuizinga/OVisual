@@ -7,7 +7,7 @@ import type { Plaats } from '../wereld/typen';
 import { maakStationsmaterialen } from './basis/materialen';
 import { bouwDelft } from './delft/bouwDelft';
 import { kiesIdentiteit } from './identiteit';
-import type { Stationswereld, Stationswinkel } from './typen';
+import type { Stationswinkel, UitgewerktStation } from './typen';
 
 interface Opties {
   /** Niet meer nodig: in de tunnel ligt eigen spoor. Meegeven mag, we doen er niets mee. */
@@ -32,7 +32,7 @@ export function bouwStationswereld(
   plattegrond: Plattegrond,
   code: string,
   { voorzieningen = [], eigenInrichting }: Opties = {},
-): Stationswereld | null {
+): UitgewerktStation | null {
   if (code !== 'DT') return null;
   const materialen = maakStationsmaterialen(kiesIdentiteit(code, plattegrond));
   const deel = bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrichting });

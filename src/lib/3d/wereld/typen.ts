@@ -19,7 +19,7 @@ export type Vloersoort = 'straat' | 'hal' | 'perron' | 'gang' | 'trap' | 'roltra
 
 /** Vlak waarop je kunt lopen. Alles wat geen vloer is, is verboden: zo komt niemand op het spoor. */
 /** Waar je op loopt; bepaalt hoe een voetstap klinkt. */
-export type Looplaag = 'steen' | 'tegel' | 'asfalt' | 'hout' | 'metaal' | 'tapijt' | 'gras' | 'grind' | 'zand';
+export type Looplaag = 'steen' | 'tegel' | 'klinker' | 'asfalt' | 'hout' | 'metaal' | 'tapijt' | 'gras' | 'grind' | 'zand';
 
 /** De trede op één plek van een trap. */
 export interface Trede {

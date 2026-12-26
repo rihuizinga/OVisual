@@ -5,7 +5,7 @@ export type { Kortsoort };
 export type { Stemkleur } from './stem/bezetting';
 export type Ruimte = 'buiten' | 'hal' | 'ondergronds' | 'trein';
 /** Waar een voet op neerkomt: de vloer zelf, of wat erop ligt. */
-export type Ondergrond = Looplaag | 'klinker' | 'sneeuw';
+export type Ondergrond = Looplaag | 'sneeuw';
 export type Kanaal = 'omroepen' | 'omgeving' | 'gesprekken';
 /** Waar een geluid vandaan komt. In de trein klinkt het perron gedempt, onder de grond hoor je geen vogels. */
 export type Zone = 'lucht' | 'station' | 'trein';

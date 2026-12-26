@@ -25,6 +25,7 @@ const LAATJES: [string, string][] = [
   ['Reisadvies', 'src/features/reisadvies'],
   ['Reisdetails', 'src/features/reisdetails'],
   ['Instaphulp', 'src/features/instaphulp'],
+  ['Vliegen', 'src/features/vliegen'],
   ['Wijzer', 'src/features/wijzer'],
   ['Livekaart', 'src/features/livekaart'],
   ['Plattegrond', 'src/features/plattegrond'],

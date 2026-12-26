@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { laadGebouwen, type Gebouwen } from '@/lib/3d/omgeving/gebouwen';
+import { bouwGrondfoto } from '@/lib/3d/omgeving/grondfoto';
 import type { Toneel } from '@/lib/3d/omgeving/toneel';
 import { maakProjectie } from '@/lib/3d/spoor/wereld';
 import type { Coordinaat } from '@/services/ov/types';
 import type { Baan, Stuk } from './baan';
-import { bouwGrondfoto } from './bouwBlok';
 
 const STRAAL_M = 1500;
 const VRIJ_M = 28;

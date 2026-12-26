@@ -1,13 +1,9 @@
-import * as THREE from 'three';
 import type { Toneel } from '../omgeving/toneel';
 import { PERRON_Y } from '../spoor/wereld';
 import { zetStap, type Loopgebied, type Loopinvoer, type Loopstand } from './loper';
+import { maakVeegbesturing } from './veeg';
 
 const OOGHOOGTE = PERRON_Y + 1.68;
-const DRAAI_PER_PX = 0.0055;
-/** Zo ver vegen is op volle snelheid lopen. */
-const VOL_TEMPO_PX = 90;
-const DODE_ZONE_PX = 10;
 const STIL: Loopinvoer = { vooruit: 0, draai: 0 };
 
 /** Lopen op ooghoogte: veeg omhoog of omlaag en houd vast om te lopen, veeg opzij om te draaien. */
@@ -16,7 +12,6 @@ export function maakWandelaar(canvas: HTMLCanvasElement, { camera, bediening, vr
   let stand: Loopstand | null = null;
   let invoer = STIL;
   let vorige = 0;
-  let veegBegin: number | null = null;
 
   function zetCamera() {
     if (!stand) return;
@@ -30,37 +25,21 @@ export function maakWandelaar(canvas: HTMLCanvasElement, { camera, bediening, vr
     vraagBeeld();
   }
 
-  function raak(event: PointerEvent) {
-    if (!stand || !event.isPrimary) return;
-    canvas.setPointerCapture(event.pointerId);
-    veegBegin = event.clientY;
-  }
-
-  function veeg(event: PointerEvent) {
-    if (!stand || veegBegin === null || !event.isPrimary) return;
-    stand = { ...stand, hoek: stand.hoek + event.movementX * DRAAI_PER_PX };
-    const omhoog = veegBegin - event.clientY;
-    const tempo = Math.abs(omhoog) < DODE_ZONE_PX ? 0 : THREE.MathUtils.clamp(omhoog / VOL_TEMPO_PX, -1, 1);
-    if (tempo !== invoer.vooruit) stuur({ vooruit: tempo, draai: 0 });
-    vraagBeeld();
-  }
-
-  function laatLos() {
-    if (veegBegin === null) return;
-    veegBegin = null;
-    stuur(STIL);
-  }
-
-  const luisteraars = { pointerdown: raak, pointermove: veeg, pointerup: laatLos, pointercancel: laatLos };
-  const soorten = Object.keys(luisteraars) as (keyof typeof luisteraars)[];
-  for (const soort of soorten) canvas.addEventListener(soort, luisteraars[soort]);
+  const veeg = maakVeegbesturing(canvas, {
+    actief: () => stand !== null,
+    bijTempo: (vooruit) => stuur({ vooruit, draai: 0 }),
+    bijDraai(hoek) {
+      if (stand) stand = { ...stand, hoek: stand.hoek + hoek };
+      vraagBeeld();
+    },
+  });
 
   return {
     /** Begin met lopen op deze plek, of stop met null. */
     zet(nieuw: Loopstand | null, waar: Loopgebied = buiten) {
       gebied = waar;
       stand = nieuw;
-      veegBegin = null;
+      veeg.laatLos();
       invoer = STIL;
       bediening.enabled = !nieuw;
       vraagBeeld();
@@ -74,8 +53,6 @@ export function maakWandelaar(canvas: HTMLCanvasElement, { camera, bediening, vr
       vorige = nu;
       zetCamera();
     },
-    opruimen() {
-      for (const soort of soorten) canvas.removeEventListener(soort, luisteraars[soort]);
-    },
+    opruimen: veeg.opruimen,
   };
 }

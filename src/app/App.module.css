@@ -16,6 +16,17 @@
   line-height: 1;
 }
 
+.vlieg {
+  min-height: 2.75rem;
+  margin-top: var(--ruimte-l);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--kleur-accent);
+  font-weight: 600;
+  text-align: left;
+}
+
 @media (width <= 15rem) {
   .scherm {
     padding-inline: 0.5rem;

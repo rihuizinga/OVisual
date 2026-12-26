@@ -26,6 +26,6 @@ Wensen van de eigenaar, in volgorde van bouwen. Vink af wat getest en online is.
 - [ ] Senior kwaliteit: ontwikkelaars, product designers en UX designers moeten er niets op aan te merken hebben
 - [x] Reden van een vertraging zichtbaar in de wereld (werkzaamheden, storing); is de reden onbekend, dan niets verzinnen
 - [x] Easter eggs, zoals de sirenetest op de eerste maandag van de maand om 12:00, herkenbaar als test
-- [ ] Als er tijd over is: heel Nederland in 3D, niet alleen rond stations en spoor
+- [x] Heel Nederland in 3D: vrij rondvliegen en naar elke plaats of elk adres springen
 
 Grens: minstens 20% van het weektegoed van de eigenaar overhouden. Het verbruik is hier niet te zien, dus zuinig werken en elke ronde online zetten.

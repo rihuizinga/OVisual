@@ -4,13 +4,14 @@ import type { Loopinvoer } from '@/lib/3d/lopen/loper';
 
 interface Props {
   onStuur: (invoer: Loopinvoer) => void;
+  doen?: 'lopen' | 'vliegen';
 }
 
 const KNOPPEN: { plek: string; label: string; teken: string; invoer: Loopinvoer }[] = [
-  { plek: 'boven', label: 'Loop vooruit', teken: '↑', invoer: { vooruit: 1, draai: 0 } },
+  { plek: 'boven', label: 'Vooruit', teken: '↑', invoer: { vooruit: 1, draai: 0 } },
   { plek: 'links', label: 'Draai naar links', teken: '↶', invoer: { vooruit: 0, draai: -1 } },
   { plek: 'rechts', label: 'Draai naar rechts', teken: '↷', invoer: { vooruit: 0, draai: 1 } },
-  { plek: 'onder', label: 'Loop achteruit', teken: '↓', invoer: { vooruit: -1, draai: 0 } },
+  { plek: 'onder', label: 'Achteruit', teken: '↓', invoer: { vooruit: -1, draai: 0 } },
 ];
 const BEWAAR = 'ovisual.lopen';
 const STIL: Loopinvoer = { vooruit: 0, draai: 0 };
@@ -21,7 +22,7 @@ function lees(): boolean {
 }
 
 /** Vegen is de standaard; wie dat niet kan of wil, kiest knoppen die je vasthoudt. */
-export function Loopknoppen({ onStuur }: Props) {
+export function Loopknoppen({ onStuur, doen = 'lopen' }: Props) {
   const [metKnoppen, setMetKnoppen] = useState(lees);
   const stop = () => onStuur(STIL);
 
@@ -33,9 +34,9 @@ export function Loopknoppen({ onStuur }: Props) {
   return (
     <>
       <button type="button" className={styles.wissel} aria-pressed={metKnoppen} onClick={wissel}>Knoppen</button>
-      {!metKnoppen && <p className={styles.uitleg}>Veeg omhoog en houd vast om te lopen</p>}
+      {!metKnoppen && <p className={styles.uitleg}>Veeg omhoog en houd vast om te {doen}</p>}
       {metKnoppen && (
-      <div className={styles.kruis} role="group" aria-label="Rondlopen">
+      <div className={styles.kruis} role="group" aria-label={`Rond${doen}`}>
         {KNOPPEN.map(({ plek, label, teken, invoer }) => (
           <button
             key={plek}

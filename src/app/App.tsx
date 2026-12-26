@@ -23,6 +23,7 @@ export function App() {
             </Uitleg>
           </header>
           <ZoekScherm onZoek={(zoekvraag) => open({ soort: 'advies', zoekvraag })} />
+          <button type="button" className={styles.vlieg} onClick={() => open({ soort: 'vliegen' })}>Vlieg over Nederland in 3D</button>
         </Activity>
         <Suspense fallback={<p role="status">Laden…</p>}>
           {stapel.map((scherm, i) => (

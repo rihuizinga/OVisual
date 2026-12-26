@@ -18,6 +18,7 @@ Vite + React + TypeScript, met een kleine Hono-server.
 - `src/lib/`: algemene hulpfuncties
 - `src/lib/3d/`: gedeelde 3D-bouwstenen: `trein/`, `omgeving/`, `licht/`, `spoor/`, `station/`, `lopen/` (rondlopen) en
   `mensen/` (figuren, gedrag, gesprekken)
+- `src/services/`: externe data voor de app; `ov/` via onze server, `plaats/` rechtstreeks van het Kadaster
 - `src/styles/`: kleuren, ruimtes en basisstijl
 - `server/`: haalt externe data op (`ns/`, `pdok/`, `osm/`), bewaart die kort en houdt sleutels geheim.
   Mag types en pure functies uit `src/services/ov/types.ts` en `src/lib/` gebruiken

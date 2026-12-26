@@ -184,9 +184,9 @@ p.midden {
   translate: -50%;
 }
 
-/* Bovenin, zodat er geen knop of duim overheen staat. */
+/* Bovenin, zodat er geen knop of duim overheen staat. Een lange stationsnaam heeft twee regels, met daaronder 'Ingecheckt'. */
 .bericht {
-  top: calc(4.25rem + env(safe-area-inset-top));
+  top: calc(6.5rem + env(safe-area-inset-top));
 }
 
 .tip {

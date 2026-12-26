@@ -146,6 +146,8 @@ test('op elke bank en stoel die je aangeboden krijgt kun je zitten, en je kunt d
     if (speler.bezig() !== 'zitten' || !kanOp) mis.push(`${stoel.id}: ${JSON.stringify(stand.ding)}`);
     gebruik.doe('opstaan');
     if (speler.bezig() !== 'lopen' || !navigatie.route(speler.stand(), hal!)) mis.push(`${stoel.id}: komt niet weg`);
+    verder(0.4);
+    if (stand.ding?.naam === 'Je zit') mis.push(`${stoel.id}: 'Je zit' blijft staan`);
     gezeten++;
   }
   expect(mis).toEqual([]);

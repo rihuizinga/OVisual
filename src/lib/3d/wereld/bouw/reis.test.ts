@@ -18,9 +18,11 @@ const VOLGENDE = { code: 'DTCP', naam: 'Delft Campus', spoor: '1' };
 const IK = { x: 620, y: -9, z: 3 };
 
 function maakBouw(toneel: Doek['toneel'], naam: string, ingecheckt = false) {
-  const halte = { ontvang: vi.fn(() => ({ plaats: { x: -600, y: 1, z: 8 }, draai: 1 })), kent: () => true, opruimen: vi.fn() };
+  const treinen = vi.fn();
+  const ontvang = vi.fn(() => ({ plaats: { x: -600, y: 1, z: 8 }, draai: 1 }));
+  const halte = { ververs: treinen, ontvang, kent: () => true, opruimen: vi.fn() };
   return {
-    toneel, anker: new THREE.Group(), ondergronds: naam === 'Delft', station: { naam, navigatie: {}, wereld: { basis: -10 } },
+    treinen, toneel, anker: new THREE.Group(), ondergronds: naam === 'Delft', station: { naam, navigatie: {}, wereld: { basis: -10 } },
     halte: maakVervoer(halte as unknown as Parameters<typeof maakVervoer>[0]), klank: { trein: vi.fn(() => vi.fn()) },
     poortgang: { ingecheckt: () => ingecheckt, neemOver: vi.fn() }, opruimen: vi.fn(),
   };
@@ -67,6 +69,9 @@ test('je rijdt van Delft naar Delft Campus: zelfde houding, nieuw station, en je
   expect(maakRit.mock.calls[0]![0].ondergronds).toEqual({ van: true, naar: false });
   expect(oud.anker.visible).toBe(false);
   expect(oud.halte.rit()).toBe(rit);
+  // De treinen van het oude station rijden niet door: anders neemt je eigen trein je nog een keer mee.
+  oud.halte.ververs(0.1, 0, IK, IK);
+  expect(oud.treinen).not.toHaveBeenCalled();
   expect(reis.ververs(0.1, 0)).toBe(nieuw);
   expect(grond.neem).toHaveBeenCalledOnce();
   expect(doek.speler.stand()).toMatchObject({ x: -600, y: 1, z: 8, hoek: 1.5 });

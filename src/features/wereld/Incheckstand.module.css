@@ -33,7 +33,7 @@
 /* Onder de gewone berichten, zodat ze niet over elkaar vallen. */
 .bericht {
   position: absolute;
-  top: calc(8rem + env(safe-area-inset-top));
+  top: calc(10.5rem + env(safe-area-inset-top));
   left: 50%;
   gap: 0.5rem;
   width: max-content;

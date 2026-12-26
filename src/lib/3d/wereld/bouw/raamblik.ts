@@ -7,7 +7,7 @@ export const ZITHOOGTE_M = 1.18;
 const NAAR_RAAM = 0.62;
 
 /** De knop om op te staan hangt net naast het midden van je blik, aan de kant van het gangpad; zo blijft het raam vrij. */
-const [NAAST, VOOR_M, OMLAAG_M] = [0.2, 1, 0.35];
+const [NAAST, VOOR_M, OMLAAG_M] = [0.2, 1, 0.05];
 
 const naarRaam = ({ x, z, hoek }: Stand, gang: Plaats) => kortsteDraai(Math.atan2(x - gang.x, gang.z - z) - hoek);
 

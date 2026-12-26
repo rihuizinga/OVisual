@@ -26,6 +26,8 @@ export function maakVervoer(halte: Halte) {
   return {
     ...halte,
     rit: () => rit,
+    /** Rijd je, dan staat het oude station stil. Anders komt daar jouw trein nog eens langs en neemt die je weer mee. */
+    ververs: (...stap: Parameters<Halte['ververs']>) => (rit ? null : halte.ververs(...stap)),
     /** Je bent het station uit. */
     stapOver: (nieuw: Rijdend) => void (rit = nieuw),
     mensen: () => nu().mensen(),

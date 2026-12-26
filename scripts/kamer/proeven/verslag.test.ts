@@ -98,8 +98,9 @@ test('sleutels in elke bekende vorm worden weggehaald en houden het delen tegen'
 test('wie op een eigen computer werkt, staat nooit stil omdat hier geen logboek is', () => {
   const taak = { ...WERK.taak, rol: 'Winkel', klaar: true, laatsteTeken: minuten(29), eigenCommits: 1, wijzigingen: [] };
   const gebeurtenissen = [{ agent: 't', soort: 'klaar', status: 'gelukt', tijd: minuten(29), bestanden: [] }];
+  const eigen = [{ rol: 'Winkel', sinds: minuten(26), laatst: minuten(26) }];
   const kijk = (...verslagen: Verslag[]) =>
-    werkstanden({ ...stand(...verslagen), taken: [taak], gebeurtenissen } as unknown as Stand, Date.now(), true)[0];
+    werkstanden({ ...stand(...verslagen), taken: [taak], gebeurtenissen, eigen } as unknown as Stand, Date.now(), true)[0];
   const tijd = minuten(25);
   expect(kijk(zeg({ rol: 'Winkel', tijd }))).toMatchObject({ bord: 'Op eigen computer', houding: 'typt', laatst: tijd });
   expect(kijk(zeg({ rol: 'Winkel', lastig: 'Vast.', nodig: 'Hulp.', voor: 'eigenaar' }))).toMatchObject({

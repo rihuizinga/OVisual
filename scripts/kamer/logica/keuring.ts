@@ -101,7 +101,7 @@ const werksoort = een<Werksoort>({
 });
 const computer = vorm(
   { tijd, kernen: maat(1024, 1), belasting: maat(1e5), geheugen: ruimte, schijf: ruimte },
-  { rij: maat(1e4), soorten: rij(vorm({ naam: werksoort, deel: maat(2) }), 10), uur: rij(vast(tijd, maat(1e5)), 200) },
+  { rij: maat(1e4), soorten: rij(vorm({ naam: werksoort, deel: maat(2) }), 10), uur: rij(vast(tijd, maat(1e5)), 200), uit: vlag },
 );
 
 const vers = vorm(
@@ -125,6 +125,7 @@ const vers = vorm(
   {
     prio,
     computer,
+    eigen: rij(vorm({ rol: tekst(60), sinds: tijd, laatst: tijd }, { uit: vlag }), 60),
     nagekeken: rij(vorm({ tijd, onderwerp: tekst() }), 60),
     ingekort: vlag,
     overzicht: vorm({ tijd, regels: rij(tekst(400), 60) }),

@@ -1,0 +1,59 @@
+// @vitest-environment node
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, beforeEach, expect, test } from 'vitest';
+import { haalOp, leesVerhuisd } from '../bron/verhuisd.ts';
+import { werkstanden } from '../logica/status.ts';
+import { maakProefproject, minuten } from './proefproject.ts';
+
+let proef: ReturnType<typeof maakProefproject>;
+beforeEach(() => (proef = maakProefproject()));
+afterEach(() => proef.ruimOp());
+
+const meting = (tijd: string) => ({
+  ...{ tijd, kernen: 4, belasting: 1 },
+  ...{ geheugen: { gebruikt: 1, totaal: 4 }, schijf: { gebruikt: 1, totaal: 4 } },
+});
+const lijst = (...documenten: [string, unknown, string?][]) =>
+  documenten.map(([id, data, updatedAt = '1']) => JSON.stringify({ id, data, updatedAt })).join('\n');
+const NU: [string, unknown] = ['nu', {}];
+
+test('elke rol die naar een eigen computer verhuist telt mee, zonder dat hij ergens genoemd staat', async () => {
+  proef.handeling('Edit', { file_path: `${proef.werkmap}/src/lib/3d/trein/bak.ts` }, minuten(40));
+  const bord = async () => {
+    const stand = await proef.kamer().verzamel();
+    return werkstanden(stand, Date.now(), true).find(({ rol }) => rol === 'Geluid')?.bord;
+  };
+  expect(await bord()).toBe('Onbekend');
+  const verslag = { tijd: minuten(3), doe: 'Ik ga verder op mijn eigen computer.' };
+  const alles = lijst(
+    NU,
+    ['computer-geluid', meting(minuten(2))],
+    ['verslag-geluid', { regels: [verslag] }],
+    ['lijst-geluid', { taken: [] }],
+  );
+  expect(haalOp(proef.project, alles)).toEqual(['computer-geluid', 'verslag-geluid', 'lijst-geluid']);
+  expect(await bord()).toBe('Op eigen computer');
+  // Een tweede keer is er niets nieuws, en komt er dus ook niets dubbel.
+  expect(haalOp(proef.project, alles)).toEqual([]);
+  expect(readFileSync(join(proef.project, '.huiskamer/verslag/geluid.jsonl'), 'utf8').trim().split('\n')).toHaveLength(1);
+});
+
+test('een verdwenen computer wordt vergeten, maar alleen als de lijst volledig was', () => {
+  const eerste = minuten(9);
+  haalOp(proef.project, lijst(NU, ['computer-weer', meting(eerste)]));
+  haalOp(proef.project, lijst(NU, ['computer-weer', meting(minuten(1)), '2']));
+  expect(leesVerhuisd(proef.project, [])).toMatchObject([{ rol: 'Weer', sinds: eerste }]);
+  haalOp(proef.project, lijst(['verslag-x', { regels: [] }]));
+  expect(leesVerhuisd(proef.project, [])).toHaveLength(1);
+  haalOp(proef.project, lijst(NU));
+  expect(leesVerhuisd(proef.project, [])).toEqual([]);
+});
+
+test('kapotte of vreemde documenten schrijven niets', () => {
+  const kapot = lijst(['computer-../../x', meting(minuten(1))], ['computer-weer', { kernen: 0 }], ['verslag-weer', { regels: 'x' }]);
+  const tekst = `${kapot}\n{half`;
+  haalOp(proef.project, tekst);
+  expect(leesVerhuisd(proef.project, [])).toEqual([]);
+  expect(existsSync(join(proef.project, '.huiskamer/verslag/weer.jsonl'))).toBe(false);
+});

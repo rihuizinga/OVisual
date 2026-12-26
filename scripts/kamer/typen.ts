@@ -180,6 +180,8 @@ export interface Stand {
   verslagen: Verslag[];
   prio: Prio[];
   overzicht?: Overzicht;
+  /** Agents die naar een eigen computer verhuisden. */
+  eigen?: Verhuisd[];
   /** De gezamenlijke computer, waarop deze stand gemaakt is. */
   computer?: Computer;
   /** Werk dat op GitHub wordt gecontroleerd en nog niet in de hoofdversie zit. */
@@ -190,6 +192,14 @@ export interface Stand {
   problemen: Probleem[];
   controle: Controle | null;
   geschiedenis: Meting[];
+}
+
+/** Een agent met een eigen computer: sinds wanneer, en wanneer die computer zich voor het laatst meldde. */
+export interface Verhuisd {
+  rol: string;
+  sinds: string;
+  laatst: string;
+  uit?: boolean;
 }
 
 /** Waar een computer zijn rekenkracht aan besteedt, in vaste namen. */
@@ -210,4 +220,6 @@ export interface Computer {
   rij?: number;
   /** Metingen van het laatste uur: tijd en belasting. */
   uur?: [string, number][];
+  /** De computer is bewust uitgezet. */
+  uit?: boolean;
 }

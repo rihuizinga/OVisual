@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { expect, test } from 'vitest';
-import { COMPUTERS, computerSleutel, drukte } from '../../logica/drukte.ts';
+import { computervakken, rolBij, sleutelUit } from '../../logica/computers.ts';
+import { drukte } from '../../logica/drukte.ts';
+import { maakIndeling } from '../../logica/indeling.ts';
 import { keurComputer } from '../../logica/keuring.ts';
 import { maakComputers } from './bron.ts';
 import { bordPaneel } from '../panelen.ts';
@@ -8,6 +10,8 @@ import { computerPaneel } from './paneel.ts';
 import type { Database } from '../live/meelezen.ts';
 import { tekenComputers } from '../../tekening/computers/kast.ts';
 import type { Computer, Stand } from '../../typen.ts';
+import type { Drukte } from '../../logica/drukte.ts';
+import type { Werkstand } from '../../logica/status.ts';
 
 const NU = Date.parse('2026-12-26T12:00:00.000Z');
 const geleden = (minuten: number) => new Date(NU - minuten * 60_000).toISOString();
@@ -35,27 +39,71 @@ test('hoe druk het is, volgt uit de meting; een oude meting zegt niets meer', ()
   expect(drukte(undefined, NU)).toBe('leeg');
 });
 
-test('de kast toont elke computer in woorden, niet alleen in kleur', () => {
-  const kast = tekenComputers(new Map([['Samen', meting()]]), NU);
-  expect(COMPUTERS.map((naam) => kast.includes(`data-computer="${naam}"`))).toEqual([true, true, true, true, true]);
-  expect(kast.match(/>Geen info</g)).toHaveLength(4);
-  expect(kast).toContain('>Overvol<');
+const eigen = (...rollen: string[]) => rollen.map((rol) => ({ rol, sinds: geleden(90), laatst: geleden(1) }));
+const uitleg = (naam: string, computer: Computer | undefined, soort: Drukte, wie: string[] = []) =>
+  computerPaneel({ naam, soort }, computer, wie, NU).inhoud;
+
+test('de kast toont elke computer in woorden, niet alleen in kleur, ook van een rol die niemand kende', () => {
+  const stand = { eigen: eigen('Winkel', 'Sterrenkijker') } as Stand;
+  const vakken = computervakken(stand, new Map([['Samen', meting()]]), [], NU);
+  expect(vakken).toEqual([
+    { naam: 'Samen', soort: 'overvol' },
+    { naam: 'Sterrenkijker', soort: 'leeg' },
+    { naam: 'Winkel', soort: 'leeg' },
+  ]);
+  const kast = tekenComputers(vakken, maakIndeling('staand', [], 5, vakken.length).computers);
+  for (const stuk of ['data-computer="Sterrenkijker"', '>Overvol<', '>Geen info<']) expect(kast).toContain(stuk);
+  expect(rolBij(sleutelUit('computer-code')!, ['Code Keurmeester'])).toBe('Code Keurmeester');
+  expect([sleutelUit('computer-<b>'), sleutelUit('nu'), sleutelUit('computer-')]).toEqual([undefined, undefined, undefined]);
+});
+
+test('ook twaalf computers passen op een telefoon, met even grote letters en zonder iets te bedekken', () => {
+  for (const vorm of ['staand', 'liggend'] as const) {
+    const [een, veel] = [5, 12].map((aantal) => maakIndeling(vorm, ['Geluid'], 10, aantal));
+    const { kolommen, rijen, vak } = veel!.computers;
+    expect(kolommen * rijen).toBeGreaterThanOrEqual(12);
+    expect(vak).toBeGreaterThanOrEqual(een!.computers.vak);
+    const boven = (plek: typeof een) => plek!.computers.y - plek!.computers.rijen * 222;
+    expect(boven(veel)).toBe(boven(een));
+    expect(veel!.computers.y).toBeLessThan(veel!.hoogte);
+    if (vorm === 'staand') expect(veel!.bureaus.Geluid!.y - veel!.computers.y).toBe(een!.bureaus.Geluid!.y - een!.computers.y);
+  }
+});
+
+test('een computer die uit is, staat achteraan als Uit en verdwijnt later', () => {
+  const stand = { eigen: eigen('Art', 'Trein', 'Winkel') } as Stand;
+  const standen = [{ rol: 'Art', bord: 'Klaar' }] as unknown as Werkstand[];
+  const kijk = (minuten: number, delen: Partial<Computer> = {}) =>
+    Object.fromEntries(
+      computervakken(
+        stand,
+        new Map(['Art', 'Trein', 'Winkel'].map((rol) => [rol, meting({ belasting: 1, tijd: geleden(minuten), ...delen })])),
+        standen,
+        NU,
+      ).map(({ naam, soort }) => [naam, soort]),
+    );
+  expect(kijk(10)).toMatchObject({ Art: 'rustig', Trein: 'rustig' });
+  expect(kijk(30)).toMatchObject({ Art: 'uit', Trein: 'stil' });
+  expect(Object.keys(kijk(30)).at(-1)).toBe('Art');
+  expect(kijk(1, { uit: true })).toMatchObject({ Trein: 'uit' });
+  expect(kijk(150)).toMatchObject({ Trein: 'uit' });
+  expect(kijk(13 * 60)).toEqual({ Samen: 'leeg' });
 });
 
 test('het paneel legt de drukte uit zonder iets te schatten', () => {
-  const vol = computerPaneel('Samen', meting(), ['Hugo · Huiskamer'], NU).inhoud;
+  const vol = uitleg('Samen', meting(), 'overvol', ['Hugo · Huiskamer']);
   for (const zin of ['4 kernen', '26 programma’s', '6 controles wachten', '60%', '40%', '3,7 van 15 GB', 'Hugo'])
     expect(vol).toContain(zin);
   expect(vol.match(/d="M[^"]*M[^"]*L[^"]*"/)).not.toBeNull();
-  expect(computerPaneel('Winkel', meting({ tijd: geleden(20) }), [], NU).inhoud).toContain('Niets gehoord sinds');
-  expect(computerPaneel('Winkel', undefined, [], NU).inhoud).toContain('geen meting');
+  expect(uitleg('Winkel', meting({ tijd: geleden(30) }), 'stil')).toContain('Niets gehoord sinds');
+  expect(uitleg('Winkel', undefined, 'leeg')).toContain('geen meting');
 });
 
 test('een computer die niet alles meet, telt mee en zegt eerlijk wat ontbreekt', () => {
   const { tijd, kernen, geheugen, schijf } = meting();
   const kaal = keurComputer({ tijd, kernen, geheugen, schijf, belasting: 1.3, soorten: [] }, NU)!;
   expect(drukte(kaal, NU)).toBe('rustig');
-  const { inhoud } = computerPaneel('Station', kaal, [], NU);
+  const inhoud = uitleg('Station', kaal, 'rustig');
   expect(inhoud.match(/Niet gemeten/g)).toHaveLength(2);
   expect(inhoud).not.toMatch(/vrij|aan de beurt/);
 });
@@ -65,22 +113,27 @@ test('metingen van andere computers tellen alleen als ze kloppen', () => {
   const fout = [null, { ...meting(), kernen: 0 }, { ...meting(), soorten: [{ naam: '<b>', deel: 1 }] }, meting({ tijd: geleden(-60) })];
   for (const slecht of fout) expect(keurComputer(slecht, NU)).toBeUndefined();
 
-  const luisteraars = new Map<string, (gegevens: unknown) => void>();
+  let stuur: (opname: object) => void = () => undefined;
+  const vraag: unknown[] = [];
   const db = {
-    doc: (pad: string) => ({
-      onSnapshot: (nieuw: (opname: object) => void) => luisteraars.set(pad, (gegevens) => nieuw({ exists: true, data: () => gegevens })),
+    collection: (pad: string) => ({
+      where: (...filter: unknown[]) => {
+        vraag.push(pad, ...filter);
+        return { onSnapshot: (nieuw: typeof stuur) => (stuur = nieuw) };
+      },
     }),
   } as unknown as Database;
-  let keren = 0;
-  const computers = maakComputers(() => keren++);
+  const computers = maakComputers(() => undefined);
   computers.luister(db);
-  expect([...luisteraars.keys()]).toEqual(COMPUTERS.slice(1).map((naam) => `kamer/${computerSleutel(naam)}`));
-  const stuur = luisteraars.get('kamer/computer-winkel')!;
-  stuur('onzin');
-  stuur({ ...meting(), tijd: '2026-01-01T10:00:00.000Z' });
-  stuur({ ...meting(), tijd: '2026-01-01T09:00:00.000Z' });
-  expect(keren).toBe(1);
-  expect(computers.lees({} as Stand).get('Winkel')?.tijd).toBe('2026-01-01T10:00:00.000Z');
+  expect(vraag).toEqual(['kamer', 'kernen', '>', 0]);
+  const stand = { taken: [{ rol: 'Winkel' }], eigen: eigen('Trein') } as Stand;
+  const wie = () => computers.metEigen(stand).eigen!.map(({ rol }) => rol);
+  const doc = (id: string, gegevens: unknown) => ({ id, exists: true, data: () => gegevens });
+  stuur({ docs: [doc('computer-winkel', meting()), doc('computer-raar', 'onzin'), doc('nu', meting())], metadata: { fromCache: true } });
+  expect(wie()).toEqual(['Trein', 'Winkel']);
+  stuur({ docs: [doc('computer-winkel', 'nu kapot'), doc('computer-weer', meting())] });
+  expect(wie()).toEqual(['Winkel', 'Weer']);
+  expect(computers.lees(stand).get('Winkel')?.tijd).toBe(geleden(1));
 });
 
 test('het bord noemt werk dat nog wordt nagekeken, en alleen als dat er is', () => {

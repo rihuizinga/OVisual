@@ -8,7 +8,7 @@ import { FIETSSOORTEN, type Fietssoort } from './soorten';
 import { bouwVoorkant, handvat, stuuras } from './stuur';
 import { bouwCranks, bouwPedaal, PEDAAL_OPZIJ_M } from './trappers';
 import { bouwAchterop, bouwKettingslot, bouwStandaard, bouwVoorop } from './uitrusting';
-import { losWiel } from './wielen';
+import { losWiel, type Fijnheid } from './wielen';
 
 /** Zo schuin staat een fiets op zijn standaard. */
 export const LEUNT = -0.11;
@@ -31,6 +31,8 @@ interface Opties {
   kleur?: string;
   /** Deel het materiaal tussen fietsen; zonder maakt de fiets er zelf een. */
   materiaal?: Fietsmateriaal;
+  /** Hoe fijn hij gemaakt is; 2 is voor je eigen fiets, vlak voor je neus. */
+  fijn?: Fijnheid;
 }
 
 function mesh(materiaal: THREE.Material, bouw: (b: Bouwsel) => void, kleur?: string): THREE.Mesh {
@@ -46,29 +48,29 @@ const op = (deel: THREE.Object3D, [rechts, hoog, vooruit]: Fietspunt) => {
   return deel;
 };
 
-function bouwDelen(soort: Fietssoort, kleur: string, materiaal: THREE.Material) {
+function bouwDelen(soort: Fietssoort, kleur: string, materiaal: THREE.Material, fijn: Fijnheid) {
   const frame = mesh(materiaal, (b) => {
-    bouwFrame(b, soort, 2);
-    bouwAchterop(b, soort, 2);
+    bouwFrame(b, soort, fijn);
+    bouwAchterop(b, soort, fijn);
   }, kleur);
   const voorkant = mesh(materiaal, (b) => {
-    bouwVoorkant(b, soort, 2);
-    bouwVoorop(b, soort, 2);
+    bouwVoorkant(b, soort, fijn);
+    bouwVoorop(b, soort, fijn);
   }, kleur);
   const wiel = (straal: number) => {
-    const deel = new THREE.Mesh(losWiel(straal, soort.band, 2), materiaal);
+    const deel = new THREE.Mesh(losWiel(straal, soort.band, fijn), materiaal);
     deel.castShadow = true;
     return deel;
   };
   const [voorwiel, achterwiel] = [op(wiel(soort.voorwiel), vooras(soort)), op(wiel(soort.wiel), achteras(soort))];
-  const cranks = op(mesh(materiaal, (b) => bouwCranks(b, soort, 2)), soort.trapas);
+  const cranks = op(mesh(materiaal, (b) => bouwCranks(b, soort, fijn)), soort.trapas);
   const pedalen = ([-1, 1] as const).map((kant) => {
-    const pedaal = mesh(materiaal, (b) => bouwPedaal(b, kant, 2));
+    const pedaal = mesh(materiaal, (b) => bouwPedaal(b, kant, fijn));
     pedaal.position.y = kant * soort.crank;
     cranks.add(pedaal);
     return pedaal;
   });
-  const standaard = mesh(materiaal, (b) => bouwStandaard(b, soort, 2));
+  const standaard = mesh(materiaal, (b) => bouwStandaard(b, soort, fijn));
   const slot = mesh(materiaal, (b) => bouwKettingslot(b, soort));
   return { frame, voorkant, voorwiel, achterwiel, cranks, pedalen, standaard, slot };
 }
@@ -86,9 +88,9 @@ function maakDraaipunt(soort: Fietssoort, ...delen: THREE.Object3D[]) {
 }
 
 /** Nederlandse fiets met alles wat hoort te bewegen: wielen, stuur, trappers, standaard en licht. */
-export function bouwFiets(type: Fietstype, { kleur, materiaal = maakFietsmateriaal() }: Opties = {}) {
+export function bouwFiets(type: Fietstype, { kleur, materiaal = maakFietsmateriaal(), fijn = 2 }: Opties = {}) {
   const soort = FIETSSOORTEN[type];
-  const delen = bouwDelen(soort, kleur ?? soort.kleuren[0]!, materiaal.materiaal);
+  const delen = bouwDelen(soort, kleur ?? soort.kleuren[0]!, materiaal.materiaal, fijn);
   const stuur = maakDraaipunt(soort, delen.voorkant, delen.voorwiel);
   const [groep, romp] = [new THREE.Group(), new THREE.Group()];
   romp.add(delen.frame, stuur.draai, delen.achterwiel, delen.cranks, delen.standaard, delen.slot);

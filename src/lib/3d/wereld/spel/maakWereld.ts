@@ -136,7 +136,9 @@ function maakStap(bouw: Wereldbouw, invoer: Invoer, { acties, gebruik, draai }: 
     const trap = loopt ? station.navigatie.trapBij(houding) : null;
     const [oog, inStation] = [toneel.camera.position, ligging.inStation(houding)];
     winkels.ververs(sec, inStation, { oog, anderen: reizigers.omstanders() });
-    reizigers.ververs(sec, inStation, { oog, anderen: [...winkels.mensen(), ...halte.mensen()].map((mens) => mens.houding) });
+    const anderen = [...winkels.mensen(), ...halte.mensen(), ...fiets.anderen.mensen()].map((mens) => mens.houding);
+    reizigers.ververs(sec, inStation, { oog, anderen });
+    fiets.anderen.ververs(sec, { ...houding, ...inStation }, { oog, mensen: reizigers.mensen().map((mens) => mens.houding) });
     gebruik.ververs(sec, opFiets ? 0 : houding.snelheid);
     ik.toon(
       { ...houding, ...spelend, gebaar: (loopt && !opFiets && gebruik.gebaar()) || houding.gebaar }, sec,

@@ -1,11 +1,15 @@
+import * as THREE from 'three';
+import { magBewegen } from '@/lib/beweging';
 import { maakFietsen, type Fietsgeluid } from '../../fiets';
 import type { Kortsoort } from '../../geluid/soorten/alle';
 import type { Drukte } from '../../navigatie';
 import type { Stuur } from '../bediening';
 import type { Stationsplaats } from '../plaats/stationsplaats';
 import type { Speler } from '../speler';
+import { STRAAT_M } from '../plaats/straat';
 import type { Bedienbaar, Handeling, Plaats } from '../typen';
 import { OPSTIJG_M } from '../zoom';
+import { maakFietsers } from './fietsers';
 import { maakOndergrond } from './ondergrond';
 import { maakVoorzichtig } from './voorzichtig';
 
@@ -32,8 +36,9 @@ export function fietsstuur({ opzij, vooruit, rennen }: Stuur, draaien: number): 
 /** Fietsen in de wereld: huren, meenemen, rijden en weer neerzetten. Zolang je een fiets hebt, volgt je personage de fiets. */
 export function maakMeefietsen({ code, station, speler, kijker, speel, drukte }: Opzet) {
   const stalling = station.wereld.stalling ?? null;
+  const ondergrond = maakOndergrond({ navigatie: station.navigatie, stalling });
   const fietsen = maakFietsen({
-    station: code, stalling, ...maakOndergrond({ navigatie: station.navigatie, stalling }),
+    station: code, stalling, ...ondergrond,
     bijGeluid: (geluid, plek) => speel(KLANKEN[geluid], { ...plek }),
   });
   const blijfKijken = (handeling: Handeling): Handeling => ({
@@ -44,11 +49,14 @@ export function maakMeefietsen({ code, station, speler, kijker, speel, drukte }:
     },
   });
   const voorzichtig = maakVoorzichtig(drukte);
+  const anderen = maakFietsers({ rijdbaar: ondergrond.rijdbaar, straal: STRAAT_M, ligt: station.straat.ligt, rustig: !magBewegen() });
   const heeft = () => fietsen.actief() !== null;
 
   return {
-    groep: fietsen.groep,
-    zetLicht: fietsen.zetLicht,
+    groep: new THREE.Group().add(fietsen.groep, anderen.groep),
+    zetLicht: (sterkte: number) => void [fietsen.zetLicht(sterkte), anderen.zetLicht(sterkte)],
+    /** De andere fietsers op straat. */
+    anderen,
     /** Heb je nu een fiets bij je, aan de hand of onder je? */
     heeft,
     rijdt: () => fietsen.actief()?.modus() === 'rijden',
@@ -81,7 +89,10 @@ export function maakMeefietsen({ code, station, speler, kijker, speel, drukte }:
       if (kijker.zoom() > OPSTIJG_M) kijker.zetZoom(OPSTIJG_M);
       return houding;
     },
-    opruimen: fietsen.opruimen,
+    opruimen() {
+      fietsen.opruimen();
+      anderen.opruimen();
+    },
   };
 }
 

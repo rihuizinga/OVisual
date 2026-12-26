@@ -125,7 +125,7 @@ function zetNeer(
     (ik) => (ligging.thuis() && speler.bezig() === 'lopen' ? zoekLift(ik) : null),
   );
   kijker.kijk.hoek = begin.hoek;
-  const omstanders = maakOmstanders(() => inrichting.mensen());
+  const omstanders = maakOmstanders(() => [...inrichting.mensen(), ...fiets.anderen.mensen()]);
   const poortgang = bewaar(maakPoortgang({ station: wereld, speler, bijBericht }));
   const omgeving: Spelerwereld = {
     navigatie,

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test } from 'vitest';
 import { isDeelbaar, leesVerslag } from '../bron/verslagen.ts';
 import { maakDeelbaar } from '../deelbaar.ts';
 import { schoneTekst, vindGevoelig } from '../bron/schoon.ts';
-import { taakUitVerslag } from '../logica/elders.ts';
+import { taakUitVerslag, zegtKlaar } from '../logica/elders.ts';
 import { vraagtEigenaar, werkstanden } from '../logica/status.ts';
 import { vertelling } from '../scherm/vertelling.ts';
 import type { Stand, Taak, Verslag } from '../typen.ts';
@@ -110,6 +110,23 @@ test('wie op een eigen computer werkt, staat nooit stil omdat hier geen logboek 
   const nieuw = taakUitVerslag('Weer', [zeg({ rol: 'Weer', tijd: minuten(9) })]);
   const zonderLog = { ...stand(zeg({ rol: 'Weer', tijd: minuten(9) })), taken: [nieuw] } as Stand;
   expect(werkstanden(zonderLog, Date.now(), true)[0]).toMatchObject({ rol: 'Weer', bord: 'Op eigen computer' });
+});
+
+test('wie elders werkt, is pas klaar als het eigen dagboek dat duidelijk zegt', () => {
+  const ja = [
+    { doe: 'Ik ben klaar.' },
+    { straks: 'Ik wacht op wat er het eerst nodig is.' },
+    { gelukt: 'De vloer ligt. Alles is klaar.' },
+  ];
+  const nee = [
+    { doe: 'Ik ben klaar met de vloer.' },
+    { gelukt: 'Er zijn 24 vloeren klaar.' },
+    { doe: 'Ik ben nog niet klaar.' },
+    { doe: 'Ik ben klaar.', nodig: 'Een kaart.' },
+    { straks: 'Ik wacht op de lift.' },
+  ];
+  for (const deel of ja) expect(zegtKlaar(zeg({ nodig: '', ...deel })), JSON.stringify(deel)).toBe(true);
+  for (const deel of nee) expect(zegtKlaar(zeg({ nodig: '', ...deel })), JSON.stringify(deel)).toBe(false);
 });
 
 test('tekst van een agent kan geen code in de pagina zetten', () => {

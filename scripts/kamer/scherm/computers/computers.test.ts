@@ -51,6 +51,15 @@ test('het paneel legt de drukte uit zonder iets te schatten', () => {
   expect(computerPaneel('Winkel', undefined, [], NU).inhoud).toContain('geen meting');
 });
 
+test('een computer die niet alles meet, telt mee en zegt eerlijk wat ontbreekt', () => {
+  const { tijd, kernen, geheugen, schijf } = meting();
+  const kaal = keurComputer({ tijd, kernen, geheugen, schijf, belasting: 1.3, soorten: [] }, NU)!;
+  expect(drukte(kaal, NU)).toBe('rustig');
+  const { inhoud } = computerPaneel('Station', kaal, [], NU);
+  expect(inhoud.match(/Niet gemeten/g)).toHaveLength(2);
+  expect(inhoud).not.toMatch(/vrij|aan de beurt/);
+});
+
 test('metingen van andere computers tellen alleen als ze kloppen', () => {
   expect(keurComputer(meting(), NU)).toBeDefined();
   const fout = [null, { ...meting(), kernen: 0 }, { ...meting(), soorten: [{ naam: '<b>', deel: 1 }] }, meting({ tijd: geleden(-60) })];

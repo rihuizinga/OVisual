@@ -17,6 +17,16 @@ export function werktElders(taak: Taak, laatste: Gebeurtenis | undefined, versla
   return EIGEN_COMPUTER.includes(taak.rol) && moment > VERHUISD && (laatste.soort === 'klaar' || taak.klaar || moment - hier > stilNa);
 }
 
+const KLAAR = /(^|[.!?]\s+)(ik ben|mijn werk is|alles is) (nu |helemaal )?klaar([.!]|$)/i;
+const WACHT = /^ik wacht op (wat er|een nieuwe|nieuw|de volgende (taak|opdracht))/i;
+
+/**
+ * Zegt deze agent zelf dat het werk klaar is? Alleen een duidelijke zin telt: "ik ben klaar", of als volgende stap
+ * wachten op nieuw werk. "Klaar met de vloer" is één stap en telt dus niet, en wie iets nodig heeft is niet klaar.
+ */
+export const zegtKlaar = (verslag: Verslag | undefined): boolean =>
+  verslag !== undefined && verslag.nodig === '' && (KLAAR.test(verslag.doe) || KLAAR.test(verslag.gelukt) || WACHT.test(verslag.straks));
+
 /** Wie wel een verslag schrijft maar hier nooit een logboek had, krijgt zo toch een plek. */
 export function taakUitVerslag(rol: string, verslagen: Verslag[]): Taak {
   const tijden = verslagen.map(({ tijd }) => tijd).sort();

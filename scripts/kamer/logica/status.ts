@@ -1,5 +1,5 @@
 import type { Gebeurtenis, Soort, Stand, Taak, Verslag } from '../typen.ts';
-import { werktElders } from './elders.ts';
+import { werktElders, zegtKlaar } from './elders.ts';
 import { aantalBestanden } from './inkorten.ts';
 
 /** Langer dan dit niets gehoord: dan weten we niet meer of een agent nog werkt. */
@@ -95,10 +95,10 @@ const laatsteVerslag = ({ verslagen }: Stand, rol: string, moment: number): Vers
 
 function eldersStatus(taak: Taak, laatste: Gebeurtenis | undefined, verslag: Verslag | undefined): Werkstand {
   const laatst = [laatste?.tijd ?? '', verslag?.tijd ?? ''].sort().at(-1) || taak.begonnen;
-  return {
-    ...{ rol: taak.rol, taak, laatst, bestanden: [], elders: true },
-    ...{ houding: 'typt', zin: 'Werkt op een eigen computer', bord: 'Op eigen computer' },
-  };
+  const basis = { rol: taak.rol, taak, laatst, bestanden: [], elders: true };
+  return zegtKlaar(verslag)
+    ? { ...basis, houding: 'koffie', zin: 'Zegt: ik ben klaar', bord: 'Klaar' }
+    : { ...basis, houding: 'typt', zin: 'Werkt op een eigen computer', bord: 'Op eigen computer' };
 }
 
 /** Wat een agent op een moment deed, uitsluitend uit echte gebeurtenissen. `undefined`: nog niet begonnen. */

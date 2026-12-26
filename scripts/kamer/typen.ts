@@ -204,10 +204,10 @@ export interface Computer {
   /** In bytes. */
   geheugen: { gebruikt: number; totaal: number };
   schijf: { gebruikt: number; totaal: number };
-  /** Deel van alle rekenkracht, van 0 tot 1. Wat ontbreekt, was vrij. */
-  soorten: { naam: Werksoort; deel: number }[];
-  /** Zoveel controles wachten op hun beurt. */
-  rij: number;
+  /** Deel van alle rekenkracht, van 0 tot 1. Wat ontbreekt, was vrij. Zonder dit veld is er niet gemeten waarmee. */
+  soorten?: { naam: Werksoort; deel: number }[];
+  /** Zoveel controles wachten op hun beurt. Kan ontbreken als dat niet gemeten is. */
+  rij?: number;
   /** Metingen van het laatste uur: tijd en belasting. */
-  uur: [string, number][];
+  uur?: [string, number][];
 }

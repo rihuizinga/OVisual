@@ -3,7 +3,7 @@ import type { Punt } from '../../spoor/spoorpad';
 import type { Driehoek } from './snijUit';
 import { oppervlak } from '@/lib/wegen/grenzen';
 import { verfVan, type Tint } from './tint';
-import { BRUG_HOGER, PEILHOOGTE, type Gronddeel, type Grondvorm } from './typen';
+import { hoogteVan, type Gronddeel, type Grondvorm } from './typen';
 
 /**
  * Richting waarin stenen liggen: die van de lange zijden, op een kwartslag na. Vier keer de hoek maakt evenwijdige en
@@ -56,7 +56,7 @@ interface Bak {
 }
 
 function legIn({ plekken, richting, verf, index }: Bak, { deel, richting: [c, s], tint }: Legdeel, vlakken: readonly Driehoek[]) {
-  const [hoogte, kleur] = [PEILHOOGTE[deel.peil] + (deel.brug ? BRUG_HOGER : 0), verfVan(tint)];
+  const [hoogte, kleur] = [hoogteVan(deel), verfVan(tint)];
   const eerder = new Map<Punt, number>();
   const punt = (p: Punt) => {
     let nummer = eerder.get(p);

@@ -1,6 +1,7 @@
 import type { Toeval } from '@/lib/rekenen/toeval';
 import type { Uiterlijk } from '../personage/uiterlijk';
 import { willekeurigUiterlijk } from '../personage/willekeurig';
+import { gelijkenis, isDubbelganger } from './gelijkenis';
 
 /** Naast de gewone reizigers een paar kinderen, mensen met een koffer en mensen met een stok. */
 const SOORTEN = { gewoon: 1.15, kind: 0.1, koffer: 0.12, stok: 0.05 };
@@ -12,6 +13,7 @@ const VORMEN = { haar: 9, baard: 3, boven: 4, jas: 5, onder: 4, schoenen: 2, hoe
 /** Geen, kaal en stoppels hebben geen eigen vorm. */
 const GRATIS = 3;
 const MEESTE_POGINGEN = 60;
+const KEUZE = 8;
 
 /** Laat alleen iemand door met vormen die er al zijn, of waar nog plaats voor is. */
 function maakVormenteller() {
@@ -50,9 +52,13 @@ function kleedAan(soort: Voorkomen, toeval: Toeval, koud: boolean): Uiterlijk {
  */
 export function maakKleerkast(aantal: number, koud: boolean, toeval: Toeval) {
   const past = maakVormenteller();
+  const gekozen: Uiterlijk[] = [];
   function kies(soort: Voorkomen): Uiterlijk {
     let uiterlijk = kleedAan(soort, toeval, koud);
-    for (let i = 0; i < MEESTE_POGINGEN && !past(uiterlijk); i++) uiterlijk = kleedAan(soort, toeval, koud);
+    // Eerst kijken naar dubbelgangers: `past` onthoudt meteen de vormen.
+    const goed = () => !gekozen.some((ander) => isDubbelganger(uiterlijk, ander)) && past(uiterlijk);
+    for (let i = 0; i < MEESTE_POGINGEN && !goed(); i++) uiterlijk = kleedAan(soort, toeval, koud);
+    gekozen.push(uiterlijk);
     return uiterlijk;
   }
   const kast = (Object.keys(SOORTEN) as Voorkomen[]).map((soort) => ({
@@ -61,12 +67,26 @@ export function maakKleerkast(aantal: number, koud: boolean, toeval: Toeval) {
   const vind = (soort: Voorkomen) => kast.find((een) => een.soort === soort)!.vrij;
   const alles = kast.flatMap(({ vrij }) => vrij);
   const soortVan = new Map(kast.flatMap(({ soort, vrij }) => vrij.map((uiterlijk) => [uiterlijk, soort] as const)));
+  const buiten = new Set<Uiterlijk>();
+  /** Van wie vooraan hangt degene die het minst lijkt op wie er al rondloopt. */
+  function haal(vrij: Uiterlijk[]): Uiterlijk | undefined {
+    const lijkt = (een: Uiterlijk) => [...buiten].reduce((som, ander) => som + gelijkenis(een, ander), 0);
+    const kansen = vrij.slice(0, KEUZE).map((een) => ({ een, lijkt: lijkt(een) }));
+    const beste = kansen.reduce<(typeof kansen)[number] | null>((a, b) => (a && a.lijkt <= b.lijkt ? a : b), null)?.een;
+    if (beste) vrij.splice(vrij.indexOf(beste), 1);
+    return beste;
+  }
   return {
     alles,
     /** Iemand die nu niet op het station is. Is het gevraagde op, dan een gewone reiziger. */
-    pak: (soort: Voorkomen): Uiterlijk => (vind(soort).shift() ?? vind('gewoon').shift())!,
+    pak(soort: Voorkomen): Uiterlijk {
+      const uiterlijk = (haal(vind(soort)) ?? haal(vind('gewoon')))!;
+      buiten.add(uiterlijk);
+      return uiterlijk;
+    },
     /** Weg van het station: later kan er weer zo iemand komen. */
     geefTerug(uiterlijk: Uiterlijk) {
+      buiten.delete(uiterlijk);
       const soort = soortVan.get(uiterlijk);
       if (soort) vind(soort).push(uiterlijk);
     },

@@ -7,8 +7,8 @@ const [LEES_BASIS_S, LEES_PER_TEKEN_S] = [2.5, 0.065];
 const MAX_KEER_LEESTIJD = 2.5;
 
 export interface Spreker {
-  /** Geeft false als er niet gesproken kan worden; `klaar` komt dan nooit. */
-  zeg: (spraak: string, volume: number, klaar: () => void) => boolean;
+  /** Geeft false als er niet gesproken kan worden; `klaar` komt dan nooit. `volume` is hoe goed je de omroep hoort waar je staat. */
+  zeg: (spraak: string, volume: number, klaar: () => void, plek: Omroepplek) => boolean;
   stop: () => void;
 }
 
@@ -75,7 +75,7 @@ export function maakOmroeper(rij: Wachtrij, { spreker, gong, volume, toon }: Uit
     const klaar = () => {
       if (bericht.stand === 'stem') bericht.stand = 'klaar';
     };
-    bericht.stand = spreker.zeg(bericht.omroep.spraak, volume(bericht.omroep.plek), klaar) ? 'stem' : 'lezen';
+    bericht.stand = spreker.zeg(bericht.omroep.spraak, volume(bericht.omroep.plek), klaar, bericht.omroep.plek) ? 'stem' : 'lezen';
   }
 
   return {

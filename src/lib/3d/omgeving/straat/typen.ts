@@ -8,6 +8,10 @@ export interface Gronddeel {
   peil: Peil;
   /** Eerst de buitenrand, daarna de gaten. */
   ringen: Punt[][];
+  /** Kleur in lineair licht, als we die precies kennen; anders komt de tint van de luchtfoto. */
+  kleur?: readonly [rood: number, groen: number, blauw: number];
+  /** Alleen bij water: meters onder de straat, als dat anders is dan gewoonlijk. */
+  diepte?: number;
   /** Ligt boven een ander stuk grond, zoals een brug over de gracht. */
   brug?: true;
 }
@@ -15,8 +19,11 @@ export interface Gronddeel {
 /** `voet` is de plek van een gebouw: het 3D-gebouw staat er niet altijd precies op, dus er ligt een vloer onder. */
 export type Peil = 'hoog' | 'voet' | 'laag' | 'water';
 
-/** De stoep ligt op straathoogte 0, want daar lopen mensen; de rijbaan ligt een stoeprand lager. */
-export const PEILHOOGTE: Record<Peil, number> = { hoog: 0, voet: -0.03, laag: -0.08, water: -1.1 };
+/**
+ * De stoep ligt op straathoogte 0, want daar lopen mensen; de rijbaan ligt een stoeprand lager.
+ * Het water ligt in Delft op 0,4 meter onder NAP en de kades van de Oude Delft gemiddeld op 1,2 meter erboven (AHN).
+ */
+export const PEILHOOGTE: Record<Peil, number> = { hoog: 0, voet: -0.03, laag: -0.08, water: -1.6 };
 
 /** Platte getallenrijen, zodat ze zonder kopiëren tussen achtergrond en beeld kunnen. */
 export interface Grondvorm {
@@ -30,6 +37,10 @@ export interface Grondvorm {
 
 /** Bruggen liggen een haar hoger, zodat ze niet door de oever heen flikkeren. */
 export const BRUG_HOGER = 0.006;
+
+/** Op welke hoogte dit stuk grond ligt, in meters ten opzichte van de stoep. */
+export const hoogteVan = ({ peil, brug, diepte }: Pick<Gronddeel, 'peil' | 'brug' | 'diepte'>) =>
+  (peil === 'water' && diepte ? -diepte : PEILHOOGTE[peil]) + (brug ? BRUG_HOGER : 0);
 
 /** Iets kleins dat in de straat ligt, op een plek uit de kaart. */
 export interface Inleg {

@@ -1,2 +1,5 @@
 # Ingesproken gesprekken; maak ze met scripts/stemmen/index.ts
 *.stem
+# De omroep en de roep bij de poortjes zijn klein en horen bij de app.
+!omroep.stem
+!poort.stem

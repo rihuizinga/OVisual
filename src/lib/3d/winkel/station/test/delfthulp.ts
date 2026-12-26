@@ -4,6 +4,8 @@ import { maakTas } from '@/lib/winkel/tas';
 import { vastToeval } from '@/lib/winkel/test/hulp';
 import { maakNavigatie } from '../../../navigatie';
 import { bouwStationswereld } from '../../../station/bouwStationswereld';
+import { laadKaart, type Proefcode } from '../../../station/algemeen/proef/laad';
+import type { Stationswereld } from '../../../station/typen';
 import { meetSporen } from '../../../station/delft/plan';
 import kaart from '../../../station/delft/testkaart.json';
 import { maakAfval } from '../../../wereld/afval/afval';
@@ -48,15 +50,32 @@ export function maakDelft(zaad = 4, drukte = 1, rustig = false, poortjesDicht = 
   const navigatie = maakNavigatie(station);
   const stoep = STOEP.map(([v, u]) => stelsel.naarWereld(v, u));
   navigatie.voegToe({ vloeren: [{ id: 'stoep', soort: 'straat', vlak: stoep, hoogte: () => 0 }] });
+  return speelStation(station, navigatie, { zaad, drukte, rustig });
+}
+
+/** Een ander echt station, met de winkels die daar volgens de bron zijn. */
+export function maakAnder(code: Proefcode, zaad = 4) {
+  const { plattegrond, voorzieningen: daar } = laadKaart(code);
+  const station = bouwStationswereld(plattegrond, code, { algemeen: true, voorzieningen: daar, eigenInrichting: isWerkendeWinkel })!;
+  return speelStation(station, maakNavigatie(station), { zaad, drukte: 1, rustig: false });
+}
+
+interface Speelkeuze {
+  zaad: number;
+  drukte: number;
+  rustig: boolean;
+}
+
+function speelStation(station: Stationswereld, navigatie: ReturnType<typeof maakNavigatie>, { zaad, drukte, rustig }: Speelkeuze) {
   const [tas, meldingen, diensten] = [maakTas(), [] as string[], [] as Dienstmoment[]];
   const ingang = station.plekken.find(({ soort }) => soort === 'ingang')!;
   const buiten = { ...ingang, ...navigatie.stap(ingang, -Math.sin(ingang.hoek) * 5, Math.cos(ingang.hoek) * 5) };
-  const speler = maakSpeler(buiten);
+  const [speler, afval] = [maakSpeler(buiten), maakAfval()];
   // De meeste tests spoelen de tijd vooruit in één adem; dan moet elke weg er meteen zijn.
   const wegen = rustig ? navigatie : { ...navigatie, vraagRoute: undefined };
   const winkels = richtWinkelsIn({
     navigatie: wegen,
-    station, drukte, toeval: vastToeval(zaad), ik: buiten, afval: maakAfval(), tas,
+    station, drukte, toeval: vastToeval(zaad), ik: buiten, afval, tas,
     bijMelding: (tekst) => meldingen.push(tekst), bijDienst: (moment) => diensten.push(moment),
   });
   if (!rustig) winkels.maakAf();
@@ -83,6 +102,11 @@ export function maakDelft(zaad = 4, drukte = 1, rustig = false, poortjesDicht = 
     return Math.hypot(x - naar.x, y - naar.y, z - naar.z);
   }
 
+  /** Het bonnetje uit de kassa waar je net betaalde. */
+  function pakBon(): string | null {
+    const bon = winkels.bedienbaar().find((een) => een.naam === 'Bonnetje' && een.handelingen().length > 0);
+    return bon ? doe(bon.id, 'bon') : 'er hangt geen bonnetje';
+  }
   /** Loopt naar een ding en doet er iets mee, zoals met de knop in beeld. */
   function doe(id: string, ...handelingen: string[]): string | null {
     const ding = winkels.bedienbaar().find((een) => een.id === id);
@@ -100,7 +124,7 @@ export function maakDelft(zaad = 4, drukte = 1, rustig = false, poortjesDicht = 
   }
 
   return {
-    station, navigatie, winkels, speler, tas, meldingen, diensten, buiten, wacht, loop, doe,
+    station, navigatie, winkels, speler, tas, meldingen, diensten, buiten, afval, wacht, loop, doe, pakBon,
     zetNeer: (plek: Stand) => speler.verplaats(plek),
     opruimen() {
       winkels.opruimen();

@@ -211,7 +211,7 @@ test('wat je gebruikt meldt zich voor het geluid, op de plek waar het staat', ()
     return gehoord.map(({ wat }) => wat);
   };
   expect(klinkt('Kaartautomaat')).toEqual(['knop']);
-  expect(klinkt('Poortje')).toEqual(['kaartpiep']);
+  expect(klinkt('Poortje')).toEqual(['incheck']);
   expect(klinkt('Wastafel')).toEqual(['zeep', 'kraan']);
   expect(gehoord[1]!.sec).toBeGreaterThan(0);
   gehoord.length = 0;

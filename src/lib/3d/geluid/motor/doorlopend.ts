@@ -43,8 +43,9 @@ export function meetTrein(bron: Treinbron, oor: Oor): Meting {
   const [kop, staart] = [bron.kop(), bron.staart()];
   const plaatsing = plaats(oor, dichtstbij(oor, kop, staart), TREIN_BEREIK);
   const sterkte = Math.abs(getalOf(bron.snelheid()));
+  const luid = TREIN_LUID * getalOf(bron.doorlaat?.() ?? 1);
   const midden = { x: (kop.x + staart.x) / 2, y: (kop.y + staart.y) / 2, z: (kop.z + staart.z) / 2 };
-  return { bron, sterkte, plaatsing, volume: plaatsing.volume * TREIN_LUID, belang: 1.5, afstand: afstandTot(oor, midden) };
+  return { bron, sterkte, plaatsing, volume: plaatsing.volume * luid, belang: 1.5, afstand: afstandTot(oor, midden) };
 }
 
 export function meetLus(bron: Lusbron, oor: Oor): Meting {
@@ -53,7 +54,7 @@ export function meetLus(bron: Lusbron, oor: Oor): Meting {
   const plaatsing = plek ? plaats(oor, plek, recept.bereik) : OVERAL;
   const sterkte = waarde(bron.sterkte);
   const groep = recept.hoogstens ? { naam: bron.soort, hoogstens: recept.hoogstens } : undefined;
-  const volume = plaatsing.volume * recept.luid(sterkte);
+  const volume = plaatsing.volume * recept.luid(sterkte) * waarde(bron.volume ?? 1);
   return { bron, sterkte, plaatsing, volume, belang: recept.belang, groep, afstand: plek ? afstandTot(oor, plek) : 0 };
 }
 

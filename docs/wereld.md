@@ -65,6 +65,8 @@ Elk geluid hoort bij iets wat je kunt zien, op de plek waar het gebeurt, en verd
 - Het aantal is een schatting naar uur, dag en echte vertrektijden (`bezetting.ts`). Noem het in beeld nooit een feit.
 - Mensen verschijnen en verdwijnen alleen waar de speler het niet ziet (`plek/zicht.ts`).
 - Kleding komt uit een vaste kast: nieuwe vormen maken kost te veel tijd midden in beeld.
+- Wie tussen de camera en jou staat, tekenen we even niet (`plek/inDeWeg.ts`), met dezelfde regel als in de winkel.
+- Dubbelgangers weert de kast (`gelijkenis.ts`): dezelfde jas met ook dezelfde broek, muts of hetzelfde haar.
 - Reizigers hebben samen hooguit één vraag tegelijk bij de navigatie open; de speler gaat zo nooit achter een rij staan.
 - `test/tienMinuten.ts` speelt tien minuten op Delft. Verander je iets aan het lopen, probeer dan ook andere reeksen.
 - Poortjes (`gang/poortjes.ts`): iedereen checkt in, één per poortje, in dezelfde rij als de speler
@@ -146,7 +148,7 @@ Zet iets pas op `online` als het echt op de website staat. `uitleg` mag ontbreke
 
 Een nieuwe agent toevoegen is één regel: zet de naam bij `rollen` van een wens. De huiskamer geeft die agent dan zelf een
 bureau, een vak in de computerkast en deze wens als eerste lijstje, met "Begint net" tot er echte gegevens zijn. Wil je zelf
-naam en kleding kiezen, voeg dan één regel met `lid` toe in `scripts/kamer/tekening/bekenden.ts`. Schrijf nergens een sessienummer op.
+naam en kleding kiezen, voeg dan één regel toe in `scripts/kamer/tekening/ploeg/nieuw.ts`; meer code is er niet nodig. Schrijf nergens een sessienummer op.
 
 ## Prioriteiten van de eigenaar
 

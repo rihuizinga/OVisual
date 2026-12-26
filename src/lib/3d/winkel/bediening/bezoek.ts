@@ -9,6 +9,7 @@ const [DREMPEL_BINNEN, DREMPEL_BUITEN] = [-0.3, 0.55];
 const [JIJ_BIJ_M, ANDER_BIJ_M] = [1.1, 1.6];
 /** Zo dicht bij de uitgang valt het op dat je nog iets vasthoudt. */
 const BIJ_UITGANG_M = 1.1;
+export const HAAL_BON = 'Je bonnetje hangt nog uit de kassa. Pak het daar, dan gaat het poortje open.';
 const NIET_BETAALD = 'Wat je niet had betaald, ligt weer op het schap.';
 const AFGEBROKEN = 'Je liep weg tijdens het betalen. Er is niets afgerekend.';
 
@@ -31,11 +32,13 @@ export function maakBezoek(
     if (terug > 0) bijMelding?.(betaalde ? AFGEBROKEN : NIET_BETAALD);
     return terug;
   }
-  /** Eén keer per keer dat je met iets onbetaalds naar de uitgang loopt. */
+  /** Eén keer per keer dat je zonder te betalen of zonder bonnetje naar de uitgang loopt. */
   function letOp({ x, z }: Plaats) {
     const bij = Boolean(sluis) && Math.hypot(x - sluis!.uitgang[0], z - sluis!.z) < BIJ_UITGANG_M;
-    if (bij && !gezegd && staat.dingen(wie).length > 0) staat.dienst('nietBetaald', wie);
-    gezegd = bij && (gezegd || staat.dingen(wie).length > 0);
+    const [onbetaald, zonderBon] = [staat.dingen(wie).length > 0, staat.bonnen.gleuf(wie) !== null];
+    if (bij && !gezegd && onbetaald) staat.dienst('nietBetaald', wie);
+    else if (bij && !gezegd && zonderBon && !staat.poortOpen()) bijMelding?.(HAAL_BON);
+    gezegd = bij && (gezegd || onbetaald || zonderBon);
   }
   return {
     volg(ik: Plaats) {

@@ -9,7 +9,7 @@ import { OPSTIJG_M } from '@/lib/3d/wereld/zoom';
 import type { Buitenspullen } from '@/lib/3d/omgeving/spullen';
 import type { Grond } from '@/lib/wegen/grond';
 import type { Vertrek, Weer } from '@/services/ov/types';
-import { stadsdoelen } from './stadsdoelen';
+import { stadsdoelenInLijst } from './stadsdoelen';
 import { KAART_OP, maakStraatmelding, STRATEN_LADEN } from './straatmelding';
 import { kijkNaarIngang, maakActies, type Acties } from './acties';
 import { maakBestemmingen } from './bestemmingen';
@@ -153,7 +153,7 @@ function maakStap(bouw: Wereldbouw, invoer: Invoer, { acties, gebruik, draai }: 
     if (loopt) houdDeur(sec, houding, oog);
     station.wereld.ververs(sec, inStation);
     hemel.ververs(inStation);
-    klank.stappen(winkels.stappers());
+    klank.stappen([...winkels.stappers(), ...reizigers.stappers()]);
     const vloer = loopt ? station.navigatie.vloerBij(houding) : null;
     klank.ververs(sec, inStation, { snelheid: houding.snelheid, landt: ik.landt() }, vloer, kijker.kijk.hoek);
     meld(houding);
@@ -181,6 +181,8 @@ function maakNieuws({ station, ik, klank, hemel, halte, piano, reizigers }: Were
     praat: reizigers.praat,
     /** Of er geluid is; die keuze blijft bewaard. */
     geluid: klank.knop,
+    /** Wat er wordt omgeroepen, voor wie het niet hoort; null als het voorbij is. */
+    bijOmroep: klank.bijOmroep,
     zetWeer(weer: Weer | null) {
       hemel.zetWeer(weer);
       klank.zetWeer(weer);
@@ -190,6 +192,7 @@ function maakNieuws({ station, ik, klank, hemel, halte, piano, reizigers }: Were
       const regels = bordregels(vertrekken);
       station.wereld.zetVertrekken(regels);
       halte.zetVertrekken(vertrekken);
+      klank.zetVertrekken(vertrekken);
       // Een trein die niet rijdt, trekt geen reizigers.
       reizigers.zetVertrekken(regels.filter(({ melding }) => !melding));
     },
@@ -200,7 +203,8 @@ function maakNieuws({ station, ik, klank, hemel, halte, piano, reizigers }: Were
 function maakLijst({ station, halte, speler, zitten }: Wereldbouw) {
   const vast = maakBestemmingen(station.wereld);
   return () => [
-    ...halte.bestemmingen(speler.stand(), zitten.zitHier), ...vast, ...stadsdoelen(station.midden, station.code, station.straat.kent),
+    ...halte.bestemmingen(speler.stand(), zitten.zitHier), ...vast,
+    ...stadsdoelenInLijst(station.midden, station.code, station.straat.kent),
   ];
 }
 

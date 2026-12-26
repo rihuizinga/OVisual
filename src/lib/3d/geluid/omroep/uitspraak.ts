@@ -56,6 +56,9 @@ const VOLUIT: [RegExp, string][] = [
   [/^A'dam\b/, 'Amsterdam'],
   [/^R'dam\b/, 'Rotterdam'],
   [/^Den Haag HS$/, 'Den Haag Hollands Spoor'],
+  // Dit zijn geen centrale stations.
+  [/^Schiedam C\.?$/, 'Schiedam Centrum'],
+  [/^Heemstede-A\.?$/, 'Heemstede-Aerdenhout'],
   [/^Den Haag (?:Laan (?:v\.?|van) )?NOI$/, 'Den Haag Laan van Nieuw Oost-Indië'],
   [/\bBijlmer A\.?$/, 'Bijlmer ArenA'],
   [/\bAirp\.$/, 'Airport'],

@@ -54,12 +54,12 @@ function broodje() {
   throw new Error('geen broodje in de koeling');
 }
 
-function koopBroodje(): string[] {
+function koopBroodje(metBon = true): string[] {
   const { deur, vak } = broodje();
   const kassa = delft.winkels.bedienbaar().find(({ naam }) => naam === 'Zelfscankassa')!.id;
   return [
     delft.doe(deur, 'open'), delft.doe(vak, 'pak'),
-    delft.doe(kassa, 'begin', 'scan', 'verder', 'tas-nee', 'pas'), delft.wacht(8) ? '' : null,
+    delft.doe(kassa, 'begin', 'scan', 'verder', 'tas-nee', 'pas'), delft.wacht(8) ? '' : null, metBon ? delft.pakBon() : null,
   ].filter((fout) => fout !== null);
 }
 
@@ -86,15 +86,38 @@ test.each([0, 1])('vanaf straat, hal en elk perron loop je elke open winkel in e
 });
 
 test.each([1, 4, 9])('in de AH to go koop je een broodje uit de koeling en eet je het op (toeval %i)', { timeout: RUIM }, (zaad) => {
-  const { winkels, loop, doe, tas, buiten, wacht } = open(MIDDAG, zaad);
+  const { winkels, loop, doe, tas, buiten, wacht, afval } = open(MIDDAG, zaad);
   expect(loop(winkel('AH to go').plekken.binnen)).toBeLessThan(1.3);
   expect(koopBroodje()).toEqual([]);
   expect(tas.inhoud().dingen).toHaveLength(1);
+  wacht(1);
+  expect(winkels.inHand()).not.toBeNull();
+  expect(tas.inhoud().afval).toEqual([]);
   expect(doe(`${AH}-poort`, 'scan')).toBeNull();
+  expect(afval.inHand('ik')?.soort).toBe('bonnetje');
   expect(loop(buiten)).toBeLessThan(1.3);
   winkels.tashandelingen()[0]!.doe();
   wacht(1);
   expect(winkels.inHand()).not.toBeNull();
+});
+
+test('laat je je bonnetje hangen, dan zit je niet vast: terug kan, en langs de ingang naar buiten ook', { timeout: RUIM }, () => {
+  const { winkels, loop, doe, pakBon, buiten, wacht, meldingen, tas } = open(MIDDAG, 4, 0);
+  loop(winkel('AH to go').plekken.binnen);
+  expect(koopBroodje(false)).toEqual([]);
+  const { poort } = winkel('AH to go').plekken;
+  expect(loop(poort!)).toBeLessThan(1);
+  wacht(1);
+  expect(meldingen.at(-1)).toContain('Je bonnetje hangt nog uit de kassa');
+  expect(pakBon()).toBeNull();
+  expect(doe(`${AH}-poort`, 'scan')).toBeNull();
+  // Tot de koeling vanzelf weer dicht is.
+  wacht(30);
+  loop(winkel('AH to go').plekken.binnen);
+  expect(koopBroodje(false)).toEqual([]);
+  expect(winkels.bedienbaar().some(({ naam, handelingen }) => naam === 'Bonnetje' && handelingen().length > 0)).toBe(true);
+  expect(loop(buiten)).toBeLessThan(1.3);
+  expect(tas.inhoud().dingen).toHaveLength(2);
 });
 
 test('wat je binnen opeet gooi je daar weg, en het personeel ziet dat', { timeout: RUIM }, () => {

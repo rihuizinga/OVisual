@@ -3,6 +3,7 @@ import * as teksten from '@/gesprekken';
 import { maakToneel } from '@/lib/3d/omgeving/toneel';
 import { IK } from '@/lib/3d/winkel/bouwWinkel';
 import { maakAfval, type Afval } from '@/lib/3d/wereld/afval/afval';
+import type { Poorten } from '@/lib/3d/navigatie';
 import { maakPoortgang } from '@/lib/3d/wereld/gebruik/poortgang';
 import { maakZitten } from '@/lib/3d/wereld/gebruik/zitten';
 import { maakHalte, type Halte } from '@/lib/3d/wereld/halte/halte';
@@ -75,15 +76,16 @@ interface Bewoners {
   halte: Halte;
   piano: Piano | null;
   reizigers: Reizigers;
+  poorten: Poorten;
   bijMelding: (tekst: string) => void;
 }
 
 /** Winkels die echt werken, en alles in het station dat je kunt gebruiken. */
 function zetInrichting(
-  { wereld, navigatie, begin }: Stationsplaats, { speler, klank, afval, halte, piano, reizigers, bijMelding }: Bewoners,
+  { wereld, navigatie, begin }: Stationsplaats, { speler, klank, afval, halte, piano, reizigers, poorten, bijMelding }: Bewoners,
 ) {
   const winkels = richtWinkelsIn({
-    station: wereld, navigatie, afval, ik: begin, toeval: Math.random, bijMelding, bijKlank: klank.winkel,
+    station: wereld, navigatie, poorten, afval, ik: begin, toeval: Math.random, bijMelding, bijKlank: klank.winkel,
   });
   const vast = stationsdingen({ station: wereld, navigatie, afval, ik: speler.stand, neemAfval: winkels.neemAfval });
   const mensen = () => [...winkels.mensen(), ...halte.mensen(), ...reizigers.mensen()];
@@ -134,11 +136,11 @@ function zetNeer(
     magStap: poortgang.magStap,
   };
   const ik = bewaar(maakIk(toneel.scene));
-  const klank = bewaar(maakKlank(station, () => halte.binnen()));
+  const klank = bewaar(maakKlank(station, { mijn: () => halte.mijn(), treinen: () => halte.treinen() }));
   const afval = maakAfval();
   const halte: Halte = bewaar(zetHalte(station, gegevens, klank, afval, { bijBericht, haalTrein, loop }));
   anker.add(halte.groep);
-  const metTreinen: Ruimte = { dicht: (x, y, z) => ruimte.dicht(x, y, z) || halte.dicht(x, y, z) };
+  const metTreinen: Ruimte = { dicht: (x, y, z) => ruimte.dicht(x, y, z) || halte.dicht(x, y, z), precies: () => halte.binnen() };
   const hemel = maakHemel({ toneel, aarde, station, plattegrond: gegevens.plattegrond, zetLampen: halte.zetLampen });
   const piano = wereld.piano ? bewaar(maakPiano({ piano: wereld.piano, speler, geluid: klank.piano, bijBericht })) : null;
   const { poorten } = poortgang;
@@ -146,7 +148,8 @@ function zetNeer(
     station: wereld, navigatie, poorten, treinen: halte.treinen, ik: begin, camera: toneel.camera, rustig: !magBewegen(),
     plaats: { code: gegevens.code, naam: gegevens.naam }, teksten,
   }));
-  const inrichting = zetInrichting(station, { speler, klank, afval, halte, piano, reizigers, bijMelding: bijBericht });
+  klank.volgReizigers(reizigers.mensen, reizigers.praat);
+  const inrichting = zetInrichting(station, { speler, klank, afval, halte, piano, reizigers, poorten, bijMelding: bijBericht });
   anker.add(bewaar(inrichting.winkels).groep, reizigers.groep);
   const volgKasten = maakKasten(kijker, () => [...wereld.hindernissen, ...inrichting.winkels.hindernissen()]);
   const houdDeur = maakDeurhouder(wereld.openDeur, station.binnen);

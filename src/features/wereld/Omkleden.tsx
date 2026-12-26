@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Wereld } from '@/lib/3d/wereld/spel/maakWereld';
+import menu from './menu/Menu.module.css';
 import styles from './Wereld.module.css';
 
 /** Kan het venster niet komen, dan meldt het dat met `onMislukt` en toont het zelf niets. */
@@ -44,15 +45,15 @@ export function Omkleden({ wereld, venster }: Props) {
       <button
         ref={knop}
         type="button"
-        className={`${styles.wissel} ${styles.omkleden}`}
+        className={menu.rij}
         aria-haspopup="dialog"
-        aria-label="Jouw personage"
         onClick={begin}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="7.5" r="4" />
           <path d="M4.5 21c0-4.5 3.2-7 7.5-7s7.5 2.5 7.5 7" />
         </svg>
+        Jouw personage
       </button>
       {stand === 'open' && venster(klaar, mislukt)}
       {stand === 'mislukt' && (

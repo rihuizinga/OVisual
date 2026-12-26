@@ -1,5 +1,6 @@
-import { volgRoute, type Drukte, type Lift, type Loper, type Poorten, type RustigeNavigatie, type Voortgang } from '../../navigatie';
+import { volgRoute, type Loper, type RustigeNavigatie, type Voortgang } from '../../navigatie';
 import type { Plaats } from '../../wereld/typen';
+import type { Loopwereld } from './lopen';
 
 /** Zo lang niet vooruit, dan zoekt iemand de vrije kant; lukt het zo lang niet, dan de andere kant. */
 const [HAAKT_SEC, ZELFDE_KANT_SEC] = [1, 3];
@@ -24,36 +25,43 @@ export function schuifLangs(loper: Loper, van: Plaats, doel: Plaats, haakt: numb
   }
 }
 
-/** Waar iedereen overheen loopt en rekening mee houdt. */
-interface Baan {
-  navigatie: RustigeNavigatie;
-  drukte: Drukte;
-  liften: readonly Lift[];
-  poorten?: Poorten | undefined;
-}
+type Loophulp = Pick<Loopwereld, 'navigatie' | 'drukte' | 'liften' | 'poortjes'>;
 
-/**
- * Loopt verder op de route, en schuift langs wat in de weg staat; bij een poortje wacht je gewoon je beurt af.
- * Lang blijven haken is vastzitten: vraag dan een nieuwe weg.
- */
-export function loopRoute(
-  { navigatie, drukte, liften, poorten }: Baan, loper: Loper, sec: number, voor: Drukte = drukte,
-): Voortgang {
+/** Loopt verder op de route, en schuift langs wat in de weg staat. Lang blijven haken is vastzitten: vraag dan een nieuwe weg. */
+export function loopRoute(loper: Loper, sec: number, { navigatie, drukte, liften, poortjes }: Loophulp): Voortgang {
   const van = loper.plek;
-  const voortgang = volgRoute(navigatie, loper, sec, voor, liften, poorten);
+  const voortgang = volgRoute(navigatie, loper, sec, drukte, liften, poortjes.poorten);
+  // In de rij voor een poortje sta je met reden stil.
+  if (loper.poort) loper.hapert.sec = 0;
   const [doel, haakt] = [loper.route[loper.volgende], loper.hapert.sec];
   if (!doel || voortgang !== 'onderweg' || loper.lift || loper.poort) return voortgang;
   schuifLangs(loper, van, doel, haakt, loper.tempo * 0.6 * sec, navigatie);
   return haakt > NIEUWE_WEG_SEC ? 'vast' : voortgang;
 }
 
-/** Wie niet met de lift gaat, stapt er ook niet per ongeluk in: dan gaat de deur achter hem dicht. */
-export function blijfUitLift(loper: Loper, van: Plaats, navigatie: RustigeNavigatie) {
-  if (loper.lift || navigatie.vloerBij(loper.plek)?.soort !== 'lift' || navigatie.vloerBij(van)?.soort === 'lift') return;
-  loper.plek = van;
+/** Ieder checkt zelf in: zou iemand zo door een poortje gaan dat voor een ander openstaat? */
+function glipt({ poort }: Loper, van: Plaats, naar: Plaats, navigatie: RustigeNavigatie): boolean {
+  return poort?.fase !== 'door' && Boolean(navigatie.vloerBij(naar)?.poort) && !navigatie.vloerBij(van)?.poort;
 }
 
-/** Ieder checkt zelf in: zou iemand zo door een poortje gaan dat voor een ander openstaat? */
-export function glipt({ poort }: Loper, van: Plaats, naar: Plaats, navigatie: RustigeNavigatie): boolean {
-  return poort?.fase !== 'door' && Boolean(navigatie.vloerBij(naar)?.poort) && !navigatie.vloerBij(van)?.poort;
+/** Komt iemand zo per ongeluk ergens waar een deur achter hem dichtgaat: in een lift, of een poortje dat voor een ander openstaat? */
+export function dwaaltAf(loper: Loper, van: Plaats, naar: Plaats, navigatie: RustigeNavigatie): boolean {
+  const inLift = !loper.lift && navigatie.vloerBij(naar)?.soort === 'lift' && navigatie.vloerBij(van)?.soort !== 'lift';
+  // Gaat een poortje in ditzelfde beeld achter een ander dicht, dan is de vloer daar ineens weg.
+  const vloerWeg = !loper.lift && !navigatie.vloerBij(naar) && navigatie.vloerBij(van) !== null;
+  return inLift || vloerWeg || glipt(loper, van, naar, navigatie);
+}
+
+/** Gaat er niet in, maar loopt erlangs: wie blijft staan, staat voor de opening in de weg. */
+export function blijfErbuiten(loper: Loper, van: Plaats, navigatie: RustigeNavigatie) {
+  const { plek } = loper;
+  if (!dwaaltAf(loper, van, plek, navigatie)) return;
+  loper.plek = van;
+  const [recht, lang] = [Math.atan2(plek.z - van.z, plek.x - van.x), Math.hypot(plek.x - van.x, plek.z - van.z)];
+  for (const kant of KANTEN.flatMap((hoek) => [hoek, -hoek])) {
+    const kans = navigatie.stap(van, Math.cos(recht + kant) * lang, Math.sin(recht + kant) * lang);
+    if (Math.hypot(kans.x - van.x, kans.z - van.z) < lang * 0.7 || dwaaltAf(loper, van, kans, navigatie)) continue;
+    loper.plek = kans;
+    return;
+  }
 }

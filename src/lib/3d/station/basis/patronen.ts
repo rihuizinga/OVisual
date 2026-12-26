@@ -35,7 +35,7 @@ export function vloertegels(grond: string, voeg: string, tegel: number): THREE.C
   });
 }
 
-/** Scherven van blauwe en witte tegels, met de hand gelegd. */
+/** Scherven van gebroken tegels, met de hand gelegd. */
 export function scherven(tinten: readonly string[], voeg: string, meters = 1.6): THREE.CanvasTexture {
   return patroon([1024, 1024], [meters, meters], (stift) => {
     const toeval = maakToeval(29);

@@ -4,10 +4,11 @@ import type { Kassa } from '@/lib/winkel/kassa';
 import { metHoofdletter, product } from '@/lib/winkel/producten';
 import { drukOp, rekenAfBijPersoneel, schermbeeld } from '@/lib/winkel/scherm';
 import { BALIE, type Winkelstaat } from '@/lib/winkel/winkelstaat';
-import type { Bedienbaar, Handeling } from '../../wereld/typen';
+import type { Bedienbaar, Handeling, Stand } from '../../wereld/typen';
 import { kassaRechts, ophaalRechts } from '../indeling/plekken';
 import { inWinkel, staVoor } from '../indeling/stelsel';
 import type { Indeling, Meubel } from '../indeling/typen';
+import type { Beurt } from './beurt';
 import { BALIESCHERM, SCHERM } from '../vorm/kassa';
 
 const BEREIK = 1.3;
@@ -23,39 +24,99 @@ function knoppen(staat: Winkelstaat, kassa: Kassa, wie: string): Handeling[] {
     ({ id, naam, gebaar: id === 'scan' ? 'pakken' : 'drukken', doe: () => void drukOp(staat, kassa, wie, id) }));
 }
 
+const VOOR_JE_M = 0.6;
+const RIJKNOP = { aansluiten: 'In de rij staan', doorschuiven: 'Doorschuiven' };
+
+/** Achter in de rij is de kassa te ver weg. Zo blijf je toch zien hoeveel mensen er nog voor je zijn. */
+const voorJeNeus = ({ x, z, hoek }: Stand) => ({ x: x + Math.sin(hoek) * VOOR_JE_M, y: BALIESCHERM.y, z: z - Math.cos(hoek) * VOOR_JE_M });
+
+function rijknop(staat: Winkelstaat, wie: string, beurt: Beurt): Handeling[] {
+  const nu = beurt.inRij();
+  return nu ? [{ id: nu, naam: RIJKNOP[nu], doe: () => void staat.rij.sluitAan(wie) }] : [];
+}
+
+const nogVoorJe = (beurt: Beurt) => `Nog ${beurt.voorJe()} ${beurt.voorJe() === 1 ? 'klant' : 'klanten'} voor je`;
+
 /** Met iets onbetaalds in je handen is een vrije kassa het eerste wat je zoekt. */
 const moetBetalen = (staat: Winkelstaat, kassa: Kassa, wie: string) => kassa.vrij(wie) && staat.dingen(wie).length > 0;
 
-/** Zelfscankassa: de handelingen zijn precies de knoppen op het scherm. */
-function zelfscanDing(meubel: Meubel, kassa: Kassa, staat: Winkelstaat, wie: string): Bedienbaar {
+/**
+ * Zelfscankassa: de handelingen zijn precies de knoppen op het scherm. Is alles bezet, dan sluit je aan in de rij. Vooraan in die rij
+ * staat elke kassa voor de kassa die vrijkomt, en daarna voor die waar jij bezig bent. Zo blijft de knop in beeld de goede.
+ */
+function zelfscanDing(
+  nr: number, meubels: readonly Meubel[], staat: Winkelstaat, wie: string, beurt: Beurt, rij: readonly Stand[],
+): Bedienbaar {
+  const eigen = staat.kassas[nr]!;
+  const wachtplek = () => (staat.dingen(wie).length > 0 && !staat.kassas.some((een) => een.vrij(wie)) ? beurt.wachtplek() : null);
+  function kassa(): Kassa {
+    const bezig = staat.kassas.find((een) => een.stand().wie === wie);
+    // Met je bonnetje nog op het scherm mag je iets nieuws ook ergens anders afrekenen.
+    if (bezig && (bezig.stand().fase !== 'bon' || staat.dingen(wie).length === 0)) return bezig;
+    return (staat.rij.plek(wie) === 0 && !eigen.vrij(wie) ? staat.kassas.find((een) => een.vrij(wie)) : null) ?? eigen;
+  }
+  const meubel = () => meubels[staat.kassas.indexOf(kassa())]!;
   return {
-    id: kassa.id, naam: 'Zelfscankassa', bereik: BEREIK,
-    plek: () => opMeubel(meubel, 0, SCHERM.z, SCHERM.y + SCHERM.hoog / 2),
-    sta: () => staVoor(meubel, 0, meubel.diep + 0.42),
-    handelingen: () => knoppen(staat, kassa, wie),
-    eerst: () => moetBetalen(staat, kassa, wie),
+    id: eigen.id, naam: 'Zelfscankassa', bereik: BEREIK,
+    plek() {
+      // Komt er een kassa vrij, dan blijft de knop voor je neus tot je erheen loopt.
+      const wacht = staat.rij.plek(wie) === null ? null : wachtplek() ?? rij.find(beurt.staOp);
+      return wacht ? voorJeNeus(wacht) : opMeubel(meubel(), 0, SCHERM.z, SCHERM.y + SCHERM.hoog / 2);
+    },
+    sta: () => wachtplek() ?? staVoor(meubel(), 0, meubel().diep + 0.42),
+    handelingen: () => (wachtplek() ? rijknop(staat, wie, beurt) : knoppen(staat, kassa(), wie)),
+    eerst: () => wachtplek() !== null || moetBetalen(staat, kassa(), wie),
     reden() {
-      if (knoppen(staat, kassa, wie).length > 0) return null;
-      const bezet = !kassa.vrij(wie) && staat.kassas.some((een) => een.vrij(wie));
-      return bezet ? 'Iemand anders is hier bezig. Kies een andere kassa.' : schermbeeld(staat, kassa, wie).uitleg;
+      if (wachtplek()) return nogVoorJe(beurt);
+      if (knoppen(staat, kassa(), wie).length > 0) return null;
+      const bezet = !kassa().vrij(wie) && staat.kassas.some((een) => een.vrij(wie));
+      return bezet ? 'Iemand anders is hier bezig. Kies een andere kassa.' : schermbeeld(staat, kassa(), wie).uitleg;
     },
   };
 }
 
-/** Of je nu geholpen wordt; anders zijn er nog mensen voor je. */
-export type Beurt = () => boolean;
+interface Klantcontact {
+  beurt: Beurt;
+  zeg?: ((tekst: string) => void) | undefined;
+}
+
+/** Wat je hebt betaald en nog krijgt. Tot die tijd gaat het aan de toonbank alleen daarover. */
+function maakBesteld(plek: Stand | null, staat: Winkelstaat, wie: string, beurt: Beurt) {
+  const klaar = () => staat.bereiding.voor(wie)[0];
+  const bezig = () => plek !== null && staat.bereiding.aantal(wie, BALIE) > 0;
+  return {
+    bezig,
+    sta: () => (bezig() ? plek : null),
+    handelingen(): Handeling[] {
+      const kopje = klaar();
+      if (kopje) {
+        const naam = `${metHoofdletter(product(kopje.product).naam)} pakken`;
+        return [{ id: 'pak', naam, gebaar: 'pakken', doe: () => void staat.haalOp(wie, kopje.id) }];
+      }
+      // Je loopt er vanzelf heen; daar hoef je alleen nog te wachten.
+      return beurt.staOp(plek!) ? [] : [{ id: 'afhalen', naam: 'Naar het afhaalpunt', doe: () => undefined }];
+    },
+    reden: () => (klaar() ? 'Je bestelling staat klaar' : 'Je bestelling wordt gemaakt'),
+  };
+}
 
 /** Toonbank: bestellen van de kaart, en alles in één keer afrekenen bij het personeel. */
-function balieDing(meubel: Meubel, kassa: Kassa, { kaart }: Indeling, staat: Winkelstaat, wie: string, beurt: Beurt): Bedienbaar {
-  const opBeurt = (doe: () => void) => () => (beurt() ? doe() : staat.dienst('voordringen', wie));
+function balieDing(
+  meubel: Meubel, kassa: Kassa, { kaart, plekken }: Indeling, staat: Winkelstaat, wie: string, { beurt, zeg }: Klantcontact,
+): Bedienbaar {
+  const besteld = maakBesteld(plekken.ophalen && staVoor(meubel, ophaalRechts(meubel), meubel.diep + 0.42), staat, wie, beurt);
+  const opBeurt = (doe: () => void) => () => (beurt.aanDeBeurt() ? doe() : staat.dienst('voordringen', wie));
   const bestel = (id: string): Handeling => ({
-    id: `bestel-${id}`, naam: `${metHoofdletter(product(id).naam)} bestellen, ${euro(product(id).prijs)}`, gebaar: 'praten',
-    doe: opBeurt(() => void staat.neemAan(wie, id, BALIE)),
+    id: `bestel-${id}`, naam: `${metHoofdletter(product(id).naam)}, ${euro(product(id).prijs)}`, gebaar: 'praten',
+    doe: opBeurt(() => {
+      if (staat.neemAan(wie, id, BALIE)) zeg?.(`${metHoofdletter(product(id).naam)} besteld. Je kunt nu afrekenen.`);
+    }),
   });
   function handelingen(): Handeling[] {
     const { fase, wie: van } = kassa.stand();
-    if (van !== null && van !== wie && !kassa.vrij(wie)) return [];
     if (van === wie && fase !== 'welkom' && fase !== 'bon') return knoppen(staat, kassa, wie);
+    if (besteld.bezig()) return besteld.handelingen();
+    if (beurt.voorJe() > 0) return rijknop(staat, wie, beurt);
     const dingen = staat.dingen(wie);
     const betaal: Handeling[] = dingen.length > 0
       ? [{ id: 'afrekenen', naam: 'Afrekenen', gebaar: 'praten', doe: opBeurt(() => void rekenAfBijPersoneel(staat, kassa, wie)) }] : [];
@@ -63,11 +124,18 @@ function balieDing(meubel: Meubel, kassa: Kassa, { kaart }: Indeling, staat: Win
   }
   return {
     id: kassa.id, naam: 'Toonbank', bereik: BEREIK, handelingen,
-    eerst: () => moetBetalen(staat, kassa, wie),
-    plek: () => opMeubel(meubel, kassaRechts(meubel), BALIESCHERM.z, BALIESCHERM.y),
-    sta: () => staVoor(meubel, kassaRechts(meubel), meubel.diep + 0.42),
+    eerst: () => besteld.bezig() || moetBetalen(staat, kassa, wie),
+    plek() {
+      const wacht = staat.rij.plek(wie) === null || besteld.bezig() ? null : beurt.wachtplek();
+      if (wacht) return voorJeNeus(wacht);
+      return opMeubel(meubel, kassaRechts(meubel), BALIESCHERM.z, BALIESCHERM.y);
+    },
+    sta: () => besteld.sta() ?? beurt.wachtplek() ?? staVoor(meubel, kassaRechts(meubel), meubel.diep + 0.42),
     reden() {
+      if (besteld.bezig()) return besteld.reden();
+      if (beurt.voorJe() > 0) return nogVoorJe(beurt);
       if (handelingen().length > 0) return null;
+      if (staat.bon(wie)) return 'Betaald. Eet smakelijk!';
       return kassa.vrij(wie) ? 'Pak eerst iets lekkers' : schermbeeld(staat, kassa, wie).uitleg;
     },
   };
@@ -91,6 +159,7 @@ function ophaalDing(id: string, naam: string, plek: Meubel, rechts: number, staa
   }
   return {
     id, naam, bereik: BEREIK, handelingen,
+    eerst: () => staat.bereiding.voor(wie).length > 0,
     plek: () => opMeubel(plek, rechts, plek.diep * 0.7, 1.1),
     sta: () => staVoor(plek, rechts, plek.diep + 0.42),
     reden() {
@@ -101,13 +170,13 @@ function ophaalDing(id: string, naam: string, plek: Meubel, rechts: number, staa
   };
 }
 
-export function kassaBediening(indeling: Indeling, staat: Winkelstaat, wie: string, beurt: Beurt): Bedienbaar[] {
+export function kassaBediening(indeling: Indeling, staat: Winkelstaat, wie: string, contact: Klantcontact): Bedienbaar[] {
   const { meubels, zelfscan, plekken } = indeling;
   const van = (soort: Meubel['soort']) => meubels.filter((meubel) => meubel.soort === soort);
   const balie = van('toonbank')[0];
   const lijst = zelfscan
-    ? van('zelfscan').map((meubel, i) => zelfscanDing(meubel, staat.kassas[i]!, staat, wie))
-    : balie ? [balieDing(balie, staat.kassas[0]!, indeling, staat, wie, beurt)] : [];
+    ? van('zelfscan').map((_, i, alle) => zelfscanDing(i, alle, staat, wie, contact.beurt, plekken.rij))
+    : balie ? [balieDing(balie, staat.kassas[0]!, indeling, staat, wie, contact)] : [];
   if (balie && plekken.ophalen) lijst.push(ophaalDing('ophalen', 'Afhalen', balie, ophaalRechts(balie), staat, wie, false));
   const automaat = van('koffie')[0];
   if (automaat) lijst.push(ophaalDing('automaat', 'Koffieapparaat', automaat, -automaat.breed / 2 + 0.44, staat, wie, true));

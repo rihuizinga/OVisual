@@ -2,7 +2,9 @@ import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import * as THREE from 'three';
 import { maakDelft, MIDDAG, zetKlok, type Delft } from '../winkel/station/test/delfthulp';
 import { maakPiano, type Piano, type Pianogeluid } from './maakPiano';
+import { opdrukvormen, VEL } from './opdruk';
 import type { Stationspiano } from './zetPiano';
+import { klem } from '@/lib/rekenen/getal';
 
 let [delft, piano, station, klinkt]: [Delft, Piano, Stationspiano, Set<number>] = [] as never;
 
@@ -37,6 +39,37 @@ test('de piano staat vrij: je komt er vanaf elke ingang, en er staat niets op de
   // Achter je kan nog iemand langs.
   const om = delft.navigatie.stap(station.sta, 0, 0);
   expect(ver(om, station.sta)).toBeLessThan(0.05);
+});
+
+test('de piano staat naast de looproutes van de ingangen naar de poortjes en de winkels', { timeout: 60_000 }, () => {
+  const { plekken } = delft.station;
+  const van = (soort: string) => plekken.filter((plek) => plek.soort === soort && Math.abs(plek.y) < 0.5);
+  const doelen = [...van('winkel'), ...plekken.filter(({ id }) => /^poortje-/.test(id))];
+  expect(doelen.length).toBeGreaterThan(8);
+  const krap = van('ingang').flatMap((begin) => doelen.flatMap((doel) => {
+    const weg = [begin, ...(delft.navigatie.route(begin, doel) ?? [])];
+    const dichtbij = weg.slice(1).some((punt, i) => {
+      const [a, [dx, dz]] = [weg[i]!, [punt.x - weg[i]!.x, punt.z - weg[i]!.z]];
+      const t = klem(((station.kruk.x - a.x) * dx + (station.kruk.z - a.z) * dz) / (dx * dx + dz * dz || 1));
+      return ver({ x: a.x + dx * t, z: a.z + dz * t }, station.kruk) < 1;
+    });
+    return dichtbij ? [`${begin.id} naar ${doel.id}`] : [];
+  }));
+  expect(krap).toEqual([]);
+});
+
+test('alle opdruk is één tekenopdracht, en de sticker ligt plat op de vloer', () => {
+  const vormen = opdrukvormen();
+  const sticker = vormen.at(-1)!;
+  sticker.computeBoundingBox();
+  const { min, max } = sticker.boundingBox!;
+  expect(max.x - min.x).toBeCloseTo(3.5, 1);
+  expect(max.y - min.y).toBeLessThan(0.001);
+  for (const vorm of vormen) {
+    const uv = vorm.getAttribute('uv');
+    for (let i = 0; i < uv.count; i++) expect([uv.getX(i), uv.getY(i)].every((deel) => deel >= 0 && deel <= 1)).toBe(true);
+  }
+  expect(Math.max(...VEL)).toBeLessThanOrEqual(1024);
 });
 
 test('erheen lopen, gaan zitten, spelen en opstaan', { timeout: 60_000 }, () => {

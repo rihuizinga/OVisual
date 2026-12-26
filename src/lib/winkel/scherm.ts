@@ -28,7 +28,7 @@ const BETAALKNOPPEN: readonly Schermknop[] = [
 
 /** Zegt na het betalen of ophalen waar je spullen zijn. */
 export function meldGekocht(producten: readonly string[], bon: Bon | null): string {
-  const inTas = producten.length === 1 ? `${metHoofdletter(product(producten[0]!).naam)} zit in je tas.` : 'Alles zit in je tas.';
+  const inTas = producten.length === 1 ? `In je tas: ${product(producten[0]!).naam}.` : 'Alles zit in je tas.';
   if (!bon) return inTas;
   return `Betaald met speelgeld. ${producten.length > 0 ? inTas : 'Je bestelling wordt gemaakt.'}`;
 }
@@ -70,8 +70,10 @@ function scannen(staat: Winkelstaat, kassa: Kassa, wie: string): Schermbeeld {
 }
 
 export function schermbeeld(staat: Winkelstaat, kassa: Kassa, wie: string): Schermbeeld {
-  const { fase, regels, bedrag, bon, wijze, wie: van } = kassa.stand();
-  if (van !== null && van !== wie && fase !== 'bon') {
+  const { fase: nu, regels, bedrag, bon, wijze, wie: van } = kassa.stand();
+  // Het bonnetje van een ander staat er nog even; daarna kun jij meteen beginnen.
+  const fase = van === wie ? nu : 'welkom';
+  if (!kassa.vrij(wie)) {
     return { ...LEEG, titel: 'Even wachten', uitleg: 'Iemand anders is aan het afrekenen' };
   }
   switch (fase) {

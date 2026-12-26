@@ -11,7 +11,7 @@ export interface Buur {
   extra: number;
 }
 
-/** Plek waar iemand kan staan; hoogstens één per vloer per vak. */
+/** Plek waar iemand kan staan: één per vloer per vak, of een paar als er een hindernis in het vak staat. */
 export interface Looppunt {
   x: number;
   y: number;
@@ -21,6 +21,8 @@ export interface Looppunt {
   deur: Vloerdeel | null;
   /** Dicht op de perronrand: hier loop je alleen als je er moet zijn. */
   krap: boolean;
+  /** Extra punt naast een hindernis: alleen voor wie er anders niet door kan. */
+  hulp: boolean;
   buren: Buur[] | null;
   /** Werkgegevens van de laatste zoektocht, apart voor direct en voor rustig zoeken: die lopen door elkaar. */
   direct: Zoekstand;
@@ -37,13 +39,17 @@ export interface Zoekstand {
 export const LOOPSTRAAL_M = 0.36;
 export const RAND_M = 0.8;
 const LIFT_EXTRA_M = 45;
+/** Zo ver liggen punten naast een hindernis uit elkaar. Met maar één punt sluit een smal gangpad soms niet aan op het volgende vak. */
+const UITEEN_M = 0.45;
+/** Zoveel meter om is beter dan langs zo'n extra punt: midden in het gangpad kun je elkaar passeren. */
+const HULP_EXTRA_M = 1;
 const DEURSTAP_M = 0.2;
 const VOOR_DEUR_M = 0.7;
 /** Tussen twee kijkpunten blijft zo 0,31 m vrij: genoeg voor een loper van 0,3 m. */
 const KIJKSTAP_M = 0.25;
 
 const nieuw = (): Zoekstand => ({ beurt: 0, kosten: 0, via: null, klaar: false });
-const leeg = () => ({ deur: null, krap: false, buren: null, direct: nieuw(), rustig: nieuw() });
+const leeg = () => ({ deur: null, krap: false, hulp: false, buren: null, direct: nieuw(), rustig: nieuw() });
 
 /** Plekken binnen een vak, van het midden naar buiten. */
 const plekken = (aantal: number) =>
@@ -87,7 +93,11 @@ export interface Looppunten {
   vrij: (van: Looppunt, naar: Looppunt, krapMag: (x: number, z: number) => boolean, mag?: (deel: Vloerdeel) => boolean) => boolean;
 }
 
-/** Zoekt per vak en per vloer één goede plek om te staan. */
+/** In en rond een lift blijft het bij één punt: anders blijven mensen er verspreid in staan en kan niemand er meer langs. */
+const magMeer = ({ hindernissen }: Cel<Looppunt>, { isDeur, vloer }: Vloerdeel, deuren: readonly Vloerdeel[]) =>
+  hindernissen.length > 0 && !isDeur && vloer.soort !== 'lift' && !deuren.some((deur) => deur.vloer.wachtbaar);
+
+/** Zoekt per vak en per vloer goede plekken om te staan. */
 function maakPuntzoeker(cellen: Cellen<Looppunt>, { ondergrond, pas, bijRand }: Staan): Looppunten['bij'] {
   function probeer(deel: Vloerdeel, x: number, z: number, deuren: Vloerdeel[]): Looppunt | null {
     const grond = ondergrond(x, z, deel.vloer.hoogte(x, z), deel, 'alles');
@@ -111,14 +121,19 @@ function maakPuntzoeker(cellen: Cellen<Looppunt>, { ondergrond, pas, bijRand }: 
     const deuren = deurenRond(cel.ix, cel.iz);
     return cel.delen.flatMap((deel, welke) => {
       let krap: Looppunt | null = null;
-      const raster = (deel.isTrein || deel.isDeur ? FIJN : GROF).map(([fx, fz]) => [(cel.ix + fx) * VAK_M, (cel.iz + fz) * VAK_M] as const);
+      const goed: Looppunt[] = [];
+      const meer = magMeer(cel, deel, deuren);
+      const raster = (deel.isTrein || deel.isDeur || meer ? FIJN : GROF)
+        .map(([fx, fz]) => [(cel.ix + fx) * VAK_M, (cel.iz + fz) * VAK_M] as const);
       const bijDeur = deel.isTrein ? [] : deuren.flatMap((deur) => deurmidden(deur, cel));
       for (const [x, z] of [...bijDeur, ...raster]) {
+        if (goed.some((punt) => Math.hypot(punt.x - x, punt.z - z) < UITEEN_M)) continue;
         const punt = ligtOp(cel, welke, x, z) ? probeer(deel, x, z, deuren) : null;
-        if (punt && !punt.krap) return [punt];
+        if (punt?.krap === false) goed.push(Object.assign(punt, { hulp: goed.length > 0 }));
+        if (goed.length > 0 && !meer) break;
         krap ??= punt;
       }
-      return krap ? [krap] : [];
+      return goed.length > 0 || !krap ? goed : [krap];
     });
   }
 
@@ -177,7 +192,7 @@ export function maakLooppunten(cellen: Cellen<Looppunt>, staan: Staan): Looppunt
           if (Math.abs(naar.y - punt.y) > MAX_STAP_M + vlak * 1.5) continue;
           // Heen kan het net zo goed als terug; dat hoeven we maar één keer te meten.
           const kan = naar.buren ? naar.buren.some((buur) => buur.naar === punt) : open(punt, naar) || vrij(punt, naar, () => true);
-          if (kan) uit.push({ naar, meters: Math.hypot(vlak, naar.y - punt.y), extra: 0 });
+          if (kan) uit.push({ naar, meters: Math.hypot(vlak, naar.y - punt.y), extra: naar.hulp ? HULP_EXTRA_M : 0 });
         }
       }
     }

@@ -12,7 +12,7 @@
   user-select: none;
 }
 
-/* Safari in een andere app houdt soms ruimte vrij voor een balk die er niet is. Het beeld loopt daar door; de knoppen blijven erboven. */
+/* Een telefoon houdt soms ruimte vrij voor een balk die er niet is. Het beeld loopt daar door; de knoppen blijven erboven. */
 .beeld {
   position: absolute;
   top: 0;

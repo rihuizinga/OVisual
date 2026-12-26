@@ -32,7 +32,7 @@ export function maakWolkjes(camera?: THREE.Camera) {
     camera.updateMatrixWorld();
     punt.set(x, y + BOVEN_M, z).project(camera);
     const [sx, sy] = [(punt.x + 1) / 2, (1 - punt.y) / 2];
-    const inBeeld = punt.z < 1 && sx > 0 && sx < 1 && sy > 0 && sy < 0.8;
+    const inBeeld = !r.inDeWeg && punt.z < 1 && sx > 0 && sx < 1 && sy > 0 && sy < 0.8;
     // Wat iemand tegen jou zegt, lees je ook als die net achter je staat.
     if (!inBeeld) return voorJou ? { x: 0.5, y: 0.3, buitenBeeld: true } : null;
     return { x: Math.min(1 - RAND, Math.max(RAND, sx)), y: Math.min(ONDER, sy) };

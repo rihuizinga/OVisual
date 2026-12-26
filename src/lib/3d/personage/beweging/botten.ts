@@ -124,7 +124,7 @@ function zetBeen(p: Pose, voet: number, eerste: number, kant: 1 | -1) {
   hang(eerste + 2, eerste + 1);
   helft(eerste + 2, eerste + 1, eerste + 3);
   hang(eerste + 4, eerste + 3);
-  hoeken(p[voet + VOET.kantel]!, uit, 0);
+  hoeken(p[voet + VOET.kantel]!, uit, p[kant < 0 ? POSE.rolL : POSE.rolR]!);
   const b = (eerste + 4) * BOTMAAT;
   for (let r = 0; r < 3; r++) {
     const x = W[r * 4]!;

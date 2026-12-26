@@ -96,7 +96,7 @@ test('zeg je gedag of loop je weg, dan gaat iedereen verder', async () => {
 });
 
 test('iemand onthoudt je als je terugkomt', async () => {
-  const [r, ik] = await gesprekMet(({ zit }) => zit === 1);
+  const [r, ik] = await gesprekMet(() => true);
   while (gesprek!.keuzes.length > 0) reizigers.praat!.antwoord(0);
   reizigers.praat!.stop();
   expect(gesprek).toBeNull();

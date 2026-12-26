@@ -18,8 +18,14 @@ import { klanthand, spelerhand } from './handen';
 import { maakMensenbeeld, type Mensenbeeld } from './mensenbeeld';
 import { bezetting, maakZaak, type Winkelnieuws, type Zaak } from './zaak';
 
+/** Kleiner past er niets werkends in; anders zou de inrichting door de wanden steken. */
+const [KLEINST, MUURTJE] = [{ breed: 3, diep: 3, hoog: 2.4 }, { breed: 1, diep: 0.8, hoog: 2.2 }];
+
 /** Geef dit als `eigenInrichting` aan `bouwStationswereld`: deze panden blijven leeg voor `richtWinkelsIn`. */
-export const isWerkendeWinkel = ({ soort }: Stationswinkel): boolean => soort !== null;
+export function isWerkendeWinkel({ soort, pand }: Pick<Stationswinkel, 'soort' | 'pand'>): boolean {
+  const minst = soort === 'snacks' ? MUURTJE : KLEINST;
+  return soort !== null && pand.breed >= minst.breed && pand.diep >= minst.diep && pand.hoog >= minst.hoog;
+}
 
 interface Opzet extends Winkelnieuws {
   station: Pick<Stationswereld, 'winkels' | 'plekken' | 'vloeren' | 'poorten'>;

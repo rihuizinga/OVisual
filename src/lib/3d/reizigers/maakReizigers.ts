@@ -167,7 +167,7 @@ export function maakReizigers(opzet: Opzet) {
       perron?.ververs(sec);
       const er = aanwezig();
       drukte.zet([...er.map(alsLijf), speler, ...anderen.map(alsOmstander)]);
-      loopRond(sec, er, ik);
+      loopRond(sec, er, ik, oog);
       praat?.ververs(sec);
       portier(sec, er);
       if (!rustig) vulAan(sec, aanwezig(), tel);

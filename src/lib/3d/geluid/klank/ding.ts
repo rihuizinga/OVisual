@@ -37,8 +37,8 @@ export function telefoon(rate: number): Golf {
 }
 
 /** Koffieapparaat: malen, pompen en een straaltje in de beker. */
-export function koffie(rate: number): Golf {
-  const ruis = witteRuis(maakToeval(202));
+export function koffie(rate: number, zaad = 0): Golf {
+  const ruis = witteRuis(maakToeval(202 + zaad * 17));
   const [maal, pomp, straal] = [band(720, rate, 1.2), laagdoor(260, rate), band(1900, rate, 1)];
   return opPiek(maakGolf(5.2, rate, (t) => {
     const malen = zacht(0, 0.15, t) * zacht(1.7, 1.5, t);

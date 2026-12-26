@@ -2,22 +2,13 @@ import { AANTAL_FLUITEN } from '../klank/weer';
 import type { Klanknaam } from '../klank/voorraad';
 import type { Bereik } from '../mix/plaatsing';
 import { richt } from '../mix/richten';
-import type { Lusbron, Lussoort, Zone } from '../typen';
-import { staplengte, stapnaam } from './kort';
+import { SOORTEN, type Doorlopendsoort, type Soortnaam } from '../soorten/alle';
+import type { Bijzonder, Lusbron, Lussoort } from '../typen';
+import { maakAlgemeen, type Lusrecept } from './algemeen';
+import { STAPKLANKEN, staplengte, stapnaam } from './kort';
 import { eigenschap, maakOpMeters } from './opmeters';
+import { maakToren, TOREN_NODIG } from './toren';
 import { bundel, speelKort, speelLus, type Kist, type Speler } from './speler';
-
-export interface Lusrecept {
-  nodig: readonly Klanknaam[];
-  bereik: Bereik;
-  zone: Zone;
-  belang: number;
-  /** Hoe hard het van dichtbij is, van 0 tot 1. */
-  luid: (sterkte: number) => number;
-  maak: (kist: Kist, bron: Lusbron) => Speler;
-  /** Hoogstens zoveel tegelijk, zodat drukte de rest niet verdringt. */
-  hoogstens?: number;
-}
 
 const deel = (x: number) => Math.min(1, Math.max(0, x));
 
@@ -113,7 +104,7 @@ function maakStappen(kist: Kist, { wie = 'iemand', vloer = 'perron' }: Lusbron):
 
 const VERWEG: Bereik = { dichtbij: 1, ver: 2 };
 
-export const LUSSEN: Record<Lussoort, Lusrecept> = {
+const BIJZONDER: Record<Bijzonder, Lusrecept> = {
   geroezemoes: {
     nodig: ['mensenWeinig', 'mensenVeel'], maak: maakGeroezemoes, zone: 'station', belang: 1, hoogstens: 3,
     bereik: { dichtbij: 4, ver: 60 },
@@ -127,7 +118,7 @@ export const LUSSEN: Record<Lussoort, Lusrecept> = {
     luid: (ms) => 0.42 * deel(ms / 0.6),
   },
   stappen: {
-    nodig: [], maak: maakStappen, zone: 'station', belang: 1.1, hoogstens: 3, bereik: { dichtbij: 1.5, ver: 16 },
+    nodig: STAPKLANKEN, maak: maakStappen, zone: 'station', belang: 1.1, hoogstens: 3, bereik: { dichtbij: 1.5, ver: 16 },
     luid: (ms) => (ms > 0.15 ? 0.26 : 0),
   },
   rails: { ...effen('railzang'), zone: 'station', belang: 1.4, bereik: { dichtbij: 9, ver: 40 }, luid: (hoe) => 0.12 * deel(hoe) },
@@ -148,4 +139,13 @@ export const LUSSEN: Record<Lussoort, Lusrecept> = {
     nodig: ['vogel0', 'vogel1', 'vogel2', 'vogel3'], maak: maakVogels, zone: 'lucht', belang: 0.8, bereik: VERWEG,
     luid: (licht) => 0.3 * deel(licht),
   },
+  toren: {
+    nodig: TOREN_NODIG, maak: maakToren, zone: 'lucht', belang: 1.2, bereik: { dichtbij: 18, ver: 480 },
+    luid: (slaat) => 0.55 * deel(slaat),
+  },
 };
+
+const algemeen = Object.fromEntries((Object.keys(SOORTEN) as Soortnaam[]).filter((naam) => SOORTEN[naam].aard !== 'kort')
+  .map((naam) => [naam, maakAlgemeen(naam)])) as Record<Doorlopendsoort, Lusrecept>;
+
+export const LUSSEN: Record<Lussoort, Lusrecept> = { ...BIJZONDER, ...algemeen };

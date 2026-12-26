@@ -10,10 +10,12 @@ interface Props {
   reis: Reis;
   /** Alleen als de reis op een andere dag is dan gezocht. */
   dag: string | null;
+  /** De oorzaak die al boven de lijst staat. */
+  bekendeOorzaak: string | null;
   onKies: () => void;
 }
 
-export function ReisKaart({ reis, dag, onKies }: Props) {
+export function ReisKaart({ reis, dag, bekendeOorzaak, onKies }: Props) {
   const eerste = reis.etappes[0]!;
   const vertrek = eerste.vertrek;
   const { spoor, spoorGewijzigd } = vertrek;
@@ -36,6 +38,7 @@ export function ReisKaart({ reis, dag, onKies }: Props) {
         <span className={styles.duur}>{duur(reis.duurMinuten)}</span>
       </span>
       {reis.melding && <strong className={styles.melding}>{reis.melding}</strong>}
+      {!reis.haalbaar && reis.oorzaak && reis.oorzaak !== bekendeOorzaak && <span>{reis.oorzaak}</span>}
       <span className={styles.ritten}>
         {ritten(reis).map((etappe, i) => (
           <span key={i} className={styles.rit}><Lijnbord etappe={etappe} /></span>

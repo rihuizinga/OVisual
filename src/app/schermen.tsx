@@ -84,7 +84,7 @@ export function SchermInhoud({ scherm, open, werkBij, terug }: Navigatie & { sch
   switch (scherm.soort) {
     case 'advies': {
       const { zoekvraag } = scherm;
-      return <ReisadviesScherm zoekvraag={zoekvraag} onTerug={terug} onKies={(keuze) => open({ soort: 'details', zoekvraag, ...keuze })} />;
+      return <ReisadviesScherm zoekvraag={zoekvraag} onTerug={terug} onKies={(keuze) => open({ soort: 'details', ...keuze })} />;
     }
     case 'details':
       return <Details scherm={scherm} open={open} werkBij={werkBij} terug={terug} />;

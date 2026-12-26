@@ -17,12 +17,15 @@ const STATIONS: Record<Proefcode, Verwacht> = {
   UT: { trapvrij: true },
   ASD: {},
   RTD: { trapvrij: true },
-  GVC: { geschat: 1 },
+  GVC: { geschat: 2 },
   AMF: { trapvrij: true },
   HT: { trapvrij: true },
   SHL: { trapvrij: true },
   HTN: { trapvrij: true },
   CL: { geschat: 1 },
+  GV: { geschat: 9 },
+  DTCP: {},
+  SDM: { geschat: 1 },
 };
 
 /** Punten elke halve meter langs een route. */

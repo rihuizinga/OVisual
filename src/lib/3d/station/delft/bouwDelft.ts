@@ -10,6 +10,7 @@ import { maakBediening } from '../bediening/maakBediening';
 import { maakDeuren } from '../bewegend/deuren';
 import { maakKlokken, type Klokken } from '../bewegend/klokken';
 import { maakSchermen, type Schermen } from '../bewegend/schermen';
+import { zetPiano } from '../../piano/zetPiano';
 import { catalogus } from '../onderdelen/catalogus';
 import { richtPerronIn } from '../onderdelen/perroninrichting';
 import { bouwLift } from '../verticaal/lift';
@@ -97,6 +98,9 @@ function* legPerrons(
   }
 }
 
+/** Met de rug tegen het glas van het stadskantoor: uit de loop, en je hoort hem door de hele hal. */
+const PIANO = { v: 7.8, y: HAL_Y, u: -39.34, graden: 0 };
+
 interface Bouwstof {
   plattegrond: Plattegrond;
   materialen: Stationsmaterialen;
@@ -133,6 +137,7 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
   bouwWinkels(plaats, voorzieningen, { rolluiken, eigenInrichting, deurwerk });
   yield;
   richtHalIn(plaats, schermen, klokken, deurwerk);
+  const piano = zetPiano(plaats, PIANO);
   yield;
   bouwVoorplein(plaats);
   yield;
@@ -155,6 +160,7 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
     schermen,
     deurwerk,
     stalling,
+    piano,
     y: PERRONVLOER_Y,
     gaten: [VIDE, HELLINGGAT],
     vervangt: [GEBOUW],

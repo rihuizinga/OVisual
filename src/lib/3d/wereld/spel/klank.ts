@@ -92,6 +92,7 @@ export function maakKlank({ wereld, binnen, midden }: Stationsplaats, geluid: Ge
 
   return {
     knop: geluid.instellingen,
+    piano: geluid.piano,
     /** Wat er in een winkel gebeurt, op de plek zelf. */
     winkel: (klank: Winkelklank, plek: Plaats) => loop.winkel(() => plek)(klank, ''),
     /** Na het samenstellen van je personage: misschien heb je nu een koffer. */

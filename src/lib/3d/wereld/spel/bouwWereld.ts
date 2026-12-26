@@ -5,6 +5,7 @@ import { maakAarde } from '@/lib/3d/wereld/aarde/aarde';
 import { maakLiftzoeker } from '@/lib/3d/wereld/liftcamera';
 import { OPEN_LUCHT, type Ruimte } from '@/lib/3d/wereld/plaats/ruimte';
 import { bouwStationsplaats, type Stationsgegevens, type Stationsplaats } from '@/lib/3d/wereld/plaats/stationsplaats';
+import { maakPiano, type Piano } from '@/lib/3d/piano/maakPiano';
 import { richtWinkelsIn } from '@/lib/3d/winkel/station/richtWinkelsIn';
 import { maakSpeler, type Speler, type Spelerwereld } from '@/lib/3d/wereld/speler';
 import { maakHemel } from './hemel';
@@ -32,14 +33,22 @@ function maakOpruimlijst() {
 
 type Opruimlijst = ReturnType<typeof maakOpruimlijst>;
 
+interface Bewoners {
+  speler: Speler;
+  klank: Klank;
+  piano: Piano | null;
+}
+
 /** Winkels die echt werken, en alles in het station dat je kunt gebruiken. */
-function zetInrichting({ wereld, navigatie, begin }: Stationsplaats, speler: Speler, klank: Klank, bijMelding: (tekst: string) => void) {
+function zetInrichting(
+  { wereld, navigatie, begin }: Stationsplaats, { speler, klank, piano }: Bewoners, bijMelding: (tekst: string) => void,
+) {
   const afval = maakAfval();
   const winkels = richtWinkelsIn({
     station: wereld, navigatie, afval, ik: begin, toeval: Math.random, bijMelding, bijKlank: klank.winkel,
   });
   const vast = stationsdingen({ station: wereld, navigatie, afval, ik: speler.stand, neemAfval: winkels.neemAfval });
-  return { winkels, dingen: () => [...vast, ...winkels.bedienbaar()] };
+  return { winkels, dingen: () => [...vast, ...(piano?.dingen ?? []), ...winkels.bedienbaar()] };
 }
 
 function zetNeer(canvas: HTMLCanvasElement, gegevens: Stationsgegevens, { bijBericht, ...opties }: Bouwopties, { bewaar }: Opruimlijst) {
@@ -75,9 +84,10 @@ function zetNeer(canvas: HTMLCanvasElement, gegevens: Stationsgegevens, { bijBer
   const hemel = maakHemel({ toneel, aarde, station, plattegrond: gegevens.plattegrond });
   const ik = bewaar(maakIk(toneel.scene));
   const klank = bewaar(maakKlank(station));
-  const inrichting = zetInrichting(station, speler, klank, bijBericht);
+  const piano = wereld.piano ? bewaar(maakPiano({ piano: wereld.piano, speler, geluid: klank.piano, bijBericht })) : null;
+  const inrichting = zetInrichting(station, { speler, klank, piano }, bijBericht);
   anker.add(bewaar(inrichting.winkels).groep);
-  return { station, opKaart, toneel, aarde, kijker, omgeving, ligging, speler, hemel, ik, klank, ...inrichting };
+  return { station, opKaart, toneel, aarde, kijker, omgeving, ligging, speler, hemel, ik, klank, piano, ...inrichting };
 }
 
 /** Alles wat er in de wereld staat, nog zonder tijd en bediening. Lukt het niet, dan blijft er niets achter. */

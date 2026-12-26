@@ -57,7 +57,7 @@ export function* werkStationswereld(
     return null;
   }
   const { plaats, schermen, deurwerk, zicht, gaten, vervangt, sporen } = deel;
-  const { stalling, gemist } = { stalling: undefined, gemist: undefined, ...deel };
+  const { stalling, piano, gemist } = { stalling: undefined, piano: undefined, gemist: undefined, ...deel };
   const { stelsel } = plaats;
   const { lagen, ververs } = yield* plaats.bouw();
   const vloerplekken = yield* maakDweilplekken(stelsel, plaats.vloeren, plaats.hindernissen);
@@ -78,6 +78,7 @@ export function* werkStationswereld(
     bedienbaar: plaats.bedienbaar,
     bakken: plaats.bakken,
     ...(stalling && { stalling }),
+    ...(piano && { piano }),
     ...(gemist && { gemist }),
     vloerplekken,
     bijGebeurtenis(luister) {

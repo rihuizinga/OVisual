@@ -8,6 +8,8 @@ export interface Identiteit {
   perronvloer: 'terrazzo' | 'tegels';
   /** Kleur van de natuursteen in de hal. */
   halvloer: string;
+  /** Grotere platen (1 is 90 bij 45 centimeter) en gladder dan gewoon. */
+  halplaten?: { maat: number; ruw: number };
   /** Kleur van de grote wanden. */
   wand: string;
   /** Tegelkleur van accentwanden, of het blauwe tegelmozaïek van Delft. */
@@ -37,8 +39,9 @@ const GEWOON: Identiteit = {
 const BEKEND: Record<string, Partial<Identiteit>> = {
   DT: {
     perronvloer: 'terrazzo',
-    // Bronnen spreken elkaar tegen: zwart basalt of licht graniet. Zie docs/stations/delft.md.
-    halvloer: '#4c4d4f',
+    // Donkergrijs op een foto van de eigenaar. Zie docs/stations/delft.md.
+    halvloer: '#45484c',
+    halplaten: { maat: 1.6, ruw: 0.5 },
     wand: '#2d3136',
     accentwand: 'delftsblauw',
     staal: '#c9ced2',
@@ -61,6 +64,8 @@ const BEKEND: Record<string, Partial<Identiteit>> = {
   ASD: { kolom: 'vork', dak: 'boog', dakkleur: '#8d9792', staal: '#3f5148', accentwand: '#a5563c', halvloer: '#b5aa98' },
   // Open dak met glas, hout en roestvast staal.
   RTD: { kolom: 'vork', dak: 'plat', dakkleur: '#d3ab7c', staal: '#c5cacd', halvloer: '#a9a39a', accentwand: '#b48455' },
+  // Gebouw uit het eind van de negentiende eeuw; de kleuren binnen zijn een schatting.
+  GV: { naam: 'Den Haag HS', wand: '#ded8c8', staal: '#3d4a44', halvloer: '#aca496' },
   // Hoog glazen dak met ruitvormig patroon op witte kolommen.
   GVC: { kolom: 'boom', dak: 'plat', dakkleur: '#e4e9ea', staal: '#eef0f0', halvloer: '#cfccc4', accentwand: '#e6e2d8' },
   // Laag, licht en glad onder de luchthaven.

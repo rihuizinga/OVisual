@@ -3,8 +3,11 @@ import { hoogteOpTrap } from '../../../navigatie/vloeren/hoogte';
 import { isTrein, perronniveauVan, type Stationsvloeren } from '../../../navigatie/vloeren/vloerenVanPlattegrond';
 import type { Punt } from '../../../spoor/spoorpad';
 import { maakTerugprojectie, type Projectie } from '../../../spoor/wereld';
+import type { Stelsel } from '../../basis/stelsel';
 import { ligtBinnen } from '../../basis/vlakzoeker';
 import { maakVlakvraag } from '../vlakvraag';
+import { legOmweg } from '../voorhal/omweg';
+import type { Voorhal } from '../voorhal/voorhallen';
 
 type Looppad = NonNullable<Plattegrond['paden']>[number];
 type Kaartpunt = Looppad['punten'][number];
@@ -83,18 +86,28 @@ function verleng({ ander, van, tot, lang, hoog }: Perrontrap, perrons: readonly 
 }
 
 /** Maakt de paden van de kaart beloopbaar. `verlengd` zijn de voeten van trappen die we langer maakten. */
-export function herstelPaden(plattegrond: Plattegrond, naar: Projectie): { plattegrond: Plattegrond; verlengd: Punt[] } {
+export function herstelPaden(
+  plattegrond: Plattegrond, naar: Projectie, gebouw?: { voorhal: Voorhal; stelsel: Stelsel },
+): { plattegrond: Plattegrond; verlengd: Punt[] } {
   const verlengd: Punt[] = [];
   const terug = maakTerugprojectie(plattegrond.station);
   const niveau = perronniveauVan(plattegrond);
   const perrons = plattegrond.perrons.filter(isTrein).map(({ vlak }) => vlak.map(naar));
-  const over = zonderLosseHellingen(plattegrond.paden ?? []);
+  const heelPaden = zonderLosseHellingen(plattegrond.paden ?? []);
+  const over = gebouw ? legOmweg(heelPaden, gebouw.voorhal, ([lat, lng]) => gebouw.stelsel.naarLokaal(naar([lat, lng])), (punt) => {
+    const { lat, lng } = terug(gebouw.stelsel.naarWereld(...punt));
+    return [lat, lng];
+  }) : heelPaden;
   const maten = over.map((pad) => meetTrap(pad, naar, niveau));
   // Heeft een perron al een trap die klopt, dan verzinnen we er niets bij.
   const zonder = perrons.filter((vlak) => !maten.some((trap) => trap && trap.lang >= trap.hoog && ligtBinnen(trap.tot, vlak)));
+  const voet = ({ punten }: Looppad): Punt => {
+    const [lat, lng] = punten.toSorted((a, b) => a[2] - b[2])[0]!;
+    return naar([lat, lng]);
+  };
   const paden = over.map((pad, i) => {
     const langer = maten[i] ? verleng(maten[i], zonder, niveau, terug) : null;
-    if (langer) verlengd.push(naar([langer.punten[0]![0], langer.punten[0]![1]]));
+    if (langer || (pad.soort === 'trap' && !heelPaden.includes(pad))) verlengd.push(voet(langer ?? pad));
     return langer ?? pad;
   });
   return { plattegrond: { ...plattegrond, paden }, verlengd };

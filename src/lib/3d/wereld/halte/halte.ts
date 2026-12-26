@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { conducteurUiterlijk } from '@/lib/3d/personage/conducteur';
 import { maakPersonages, type Personages } from '@/lib/3d/personage/personages';
+import type { Aanwezige } from '@/lib/3d/trein/bediening/bediening';
 import { dichtsteDeur } from '@/lib/3d/trein/halte/instapdeur';
 import { inTrein } from '@/lib/3d/trein/halte/binnen';
 import type { Haltetrein } from '@/lib/3d/trein/halte/haltetrein';
@@ -94,9 +95,14 @@ export function maakHalte(opzet: Opzet & { bijBericht: (tekst: string) => void }
     binnen: () => treinen.mijn() !== null,
     dicht: (x: number, y: number, z: number): boolean =>
       treinen.ruimte.dicht(x, y, z) || naast.some(({ trein }) => inTrein(trein, { x, y, z }) !== null),
-    /** Elk beeld. Geeft waar je nu bent als de trein je meeneemt, en hoeveel je gedraaid bent; anders null. */
-    ververs(sec: number, nu: number, speler: Plaats, oog: Plaats): { plaats: Plaats; draai: number } | null {
-      const mensen = conducteurs.map((houding, i) => ({ ...houding, wie: `conducteur-${i}` }));
+    /**
+     * Elk beeld. Geeft waar je nu bent als de trein je meeneemt, en hoeveel je gedraaid bent; anders null.
+     * `reizigers` zijn de mensen in en bij de treinen: een deur gaat niet dicht als er iemand in staat.
+     */
+    ververs(
+      sec: number, nu: number, speler: Plaats, oog: Plaats, reizigers: readonly Aanwezige[] = [],
+    ): { plaats: Plaats; draai: number } | null {
+      const mensen = [...conducteurs.map((houding, i) => ({ ...houding, wie: `conducteur-${i}` })), ...reizigers];
       const mee = treinen.ververs(sec, nu, speler, { oog, mensen }).find(({ wie }) => wie === null) ?? null;
       const ik = mee?.plaats ?? speler;
       const alle = treinen.treinen();

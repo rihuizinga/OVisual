@@ -156,8 +156,10 @@ export function zoekBuk(camera: Plaats, vaart: Pick<Plaats, 'x' | 'z'>, omgeving
 
 /** Naar voren gaat vlug, anders kijk je door een muur, maar nooit in één sprong: dat voelt als een ander beeld. */
 const [NAAR_VOREN, NAAR_ACHTEREN] = [12, 5];
+/** En nooit harder dan dit, in meters per seconde: anders is een lange weg naar voren in het eerste beeld alsnog een sprong. */
+const HARDST_NAAR_VOREN = 25;
 const glijd = (nu: number, doel: number, sec: number) =>
-  nu + (doel - nu) * (1 - Math.exp(-sec * (doel < nu ? NAAR_VOREN : NAAR_ACHTEREN)));
+  Math.max(nu - HARDST_NAAR_VOREN * sec, nu + (doel - nu) * (1 - Math.exp(-sec * (doel < nu ? NAAR_VOREN : NAAR_ACHTEREN))));
 
 /** Camera die soepel achter je aan komt en dichterbij kruipt als er iets in de weg staat. */
 export function maakVolgcamera(camera: THREE.PerspectiveCamera) {

@@ -1,5 +1,6 @@
 import type { Loper } from '../navigatie';
 import type { Personagehouding } from '../personage/beweging/beweger';
+import type { Treinrit } from './trein/meerijden';
 import type { Uiterlijk } from '../personage/uiterlijk';
 import type { Gebaar, Gezicht, Plaats, Stand, Zitplek } from '../wereld/typen';
 
@@ -81,6 +82,8 @@ export interface Reiziger {
   plan: Doen[];
   /** Het spoor waar iemand van vertrekt; leeg voor wie niet met de trein gaat. */
   spoor: string;
+  /** Zolang iemand in- of uitstapt of in een trein zit. */
+  rit: Treinrit | null;
   /** Hoe vaak het lopen naar dit doel al niet lukte. */
   mislukt: number;
   /** Stapt eerst van een trap af waar die niet moet zijn, en zoekt dan opnieuw. */
@@ -100,4 +103,6 @@ export interface Reiziger {
   /** Hoeveel tijd er dit beeld voor iemand voorbij is gegaan. */
   stapSec: number;
   houding: Personagehouding;
+  /** Staat tussen de camera en de speler, en is daarom even niet getekend. */
+  inDeWeg: boolean;
 }

@@ -16,13 +16,15 @@ import { haalPlattegrond, haalVoorzieningen } from './hulp/plattegrondbron';
 /**
  * Station Delft met de werkende winkels: /proef.html?stuk=winkelstation&zaak=AH%20to%20go&van=0,1.7,5&naar=0,1.3,-3
  * `van` en `naar` zijn in maten van die winkel: opzij, hoogte, en naar buiten. `hand=1` zet de tijd stil tot je `proef.tik` aanroept.
+ * Met `station=UT` een ander station.
  * Met `rustig=1` worden de winkels stukje bij beetje gebouwd, zoals in de app.
  */
 const vraag = new URLSearchParams(location.search);
+const CODE = vraag.get('station') ?? 'DT';
 const getallen = (naam: string, anders: number[]) => (vraag.get(naam)?.split(',').map(Number) ?? anders) as [number, number, number];
 
 function zetNeer(kaart: Awaited<ReturnType<typeof haalPlattegrond>>, voorzieningen: Awaited<ReturnType<typeof haalVoorzieningen>>) {
-  const station = bouwStationswereld(kaart, 'DT', { voorzieningen, eigenInrichting: isWerkendeWinkel })!;
+  const station = bouwStationswereld(kaart, CODE, { algemeen: true, voorzieningen, eigenInrichting: isWerkendeWinkel })!;
   const berichten: string[] = [];
   const navigatie = maakNavigatie(station);
   const begon = performance.now();
@@ -38,7 +40,7 @@ function zetNeer(kaart: Awaited<ReturnType<typeof haalPlattegrond>>, voorziening
 
 export async function toon(canvas: HTMLCanvasElement) {
   await document.fonts.ready;
-  const [kaart, voorzieningen] = await Promise.all([haalPlattegrond('DT'), haalVoorzieningen('DT')]);
+  const [kaart, voorzieningen] = await Promise.all([haalPlattegrond(CODE), haalVoorzieningen(CODE)]);
   const delen = zetNeer(kaart, voorzieningen);
   const { station, winkels } = delen;
   const [ik, hand]: [Plaats, boolean] = [{ x: 0, y: 0, z: 0 }, vraag.get('hand') === '1'];

@@ -15,6 +15,8 @@ export interface Grondlaag {
   midden: Coordinaat;
   /** Foto van `WIJD_M` rondom, ook voor de daken. */
   foto: THREE.Texture;
+  /** Dezelfde foto als grond, die voor straten verderop plaats kan maken. */
+  wijd: ReturnType<typeof bouwGrondfoto>;
   groep: THREE.Group;
   /** De scherpe foto bij een station, die plaats kan maken voor echte straten. */
   dichtbij: Stationsgrond | null;
@@ -99,6 +101,7 @@ export function laadGrondlaag(midden: Coordinaat, gaten: Punt[][] | null, vraagB
   return {
     midden,
     foto: wijd.foto,
+    wijd,
     groep,
     dichtbij,
     klaar,

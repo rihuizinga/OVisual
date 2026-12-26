@@ -28,7 +28,7 @@ export const DUIM_PX = 56;
 /** Voorbij deze afstand vlieg je harder; daar staat dan een tweede ring. */
 export const REN_PX = DUIM_PX * 1.5;
 /** Onderste deel van het scherm: daar loopt je duim, erboven kijk je rond. */
-const LOOPDEEL = 0.55;
+export const LOOPDEEL = 0.55;
 
 export const STIL: Stuur = { opzij: 0, vooruit: 0, rennen: false };
 

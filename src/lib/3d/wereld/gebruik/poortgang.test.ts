@@ -149,3 +149,25 @@ test('wie ingecheckt wegvliegt, is stil uitgecheckt en kan later gewoon weer inc
   expect(berichten).toEqual([]);
   expect(ding(`${naarBinnen.id}-in`).handelingen().map(({ naam }) => naam)).toContain('Inchecken');
 });
+
+test('zonder poortjes ben je uitgecheckt zodra je het station uit loopt, en niet eerder', () => {
+  const { wereld } = proef;
+  const open = { ...wereld, vloeren: wereld.vloeren.filter(({ poort }) => !poort) };
+  const deur = wereld.plekken.find(({ soort }) => soort === 'ingang')!;
+  const speler = maakSpeler({ ...deur, x: deur.x + 12, hoek: 0 });
+  const gang = maakPoortgang({ station: open, speler, bijBericht: () => {} });
+  gang.neemOver(true);
+  gang.ververs(0.1, 1, true);
+  expect(gang.ingecheckt()).toBe(true);
+  speler.verplaats({ ...deur, hoek: 0 });
+  gang.ververs(0.1, 1, true);
+  expect(gang.ingecheckt()).toBe(false);
+});
+
+test('met poortjes check je zelf uit, ook vlak bij de deur', () => {
+  const deur = proef.wereld.plekken.find(({ soort }) => soort === 'ingang')!;
+  const { gang } = proef.zet({ ...deur, hoek: 0 });
+  gang.neemOver(true);
+  gang.ververs(0.1, 0, false);
+  expect(gang.ingecheckt()).toBe(true);
+});

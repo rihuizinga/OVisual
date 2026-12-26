@@ -27,6 +27,9 @@ export function kijkNaarIngang({ station, speler }: Pick<Wereldbouw, 'station' |
   speler.kijkNaar(Math.atan2(ingang.x - ik.x, ik.z - ingang.z));
 }
 
+/** In een voertuig is de weg kort; meteen zoeken, want over een tel kan het rijden. */
+const inVoertuig = ({ halte, bussen }: Pick<Wereldbouw, 'halte' | 'bussen'>) => halte.binnen() || (bussen?.binnen() ?? false);
+
 /** Wat je doet met een knop, een kneep of een tik. */
 export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Luisteraars, 'bijBericht' | 'bijSprong'>) {
   const { station, kijker, speler, toneel, ligging, zitten, halte, bussen } = bouw;
@@ -36,8 +39,6 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
     if (kijkafstand) kijker.zetZoom(Math.max(kijker.zoom(), kijkafstand));
   });
 
-  /** In een voertuig is de weg kort; meteen zoeken, want over een tel kan het rijden. */
-  const inVoertuig = () => halte.binnen() || (bussen?.binnen() ?? false);
   let vraag = 0;
 
   /** Zoekt de eerste plek waar een veilige weg naartoe is, in stukjes zodat het beeld blijft lopen. */
@@ -46,11 +47,13 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
     if (speler.bezig() === 'zitten') zitten.staOp();
     if (speler.bezig() !== 'lopen') return;
     const nummer = ++vraag;
+    // Loop je door, dan klopt de nieuwe weg straks niet meer met waar je staat.
+    wandeling.laatLos();
     const van = speler.stand();
     const traag = setTimeout(() => nummer === vraag && bijBericht(ZOEKT), TRAAG_MS);
     for (const plek of plekken) {
       const wensen = { zonderTrappen, metKaart: true };
-      const route = inVoertuig() ? navigatie.route(van, plek, wensen) : await straat.zoekWeg(van, plek, wensen);
+      const route = inVoertuig(bouw) ? navigatie.route(van, plek, wensen) : await straat.zoekWeg(van, plek, wensen);
       // Koos je iets anders, of ben je zelf gaan lopen? Dan hoeft deze weg niet meer.
       if (nummer !== vraag || speler.bezig() !== 'lopen' || afstand(van, speler.stand()) > ZELF_M) return clearTimeout(traag);
       if (!route) continue;

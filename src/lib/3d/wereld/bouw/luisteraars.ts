@@ -1,6 +1,7 @@
 import type { Praatstand, Wolk } from '@/lib/3d/reizigers';
 import type { Ritbron } from '@/lib/3d/trein/meerijden/meereis';
 import type { Opzet as Bediening } from '@/lib/3d/wereld/bediening';
+import type { Dingplekken } from '@/lib/3d/wereld/gebruik/aanwijzer';
 import type { Gebruiksstand } from '@/lib/3d/wereld/gebruik/maakGebruik';
 import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
 import type { TreinOpPerron, Vertrek } from '@/services/ov/types';
@@ -37,6 +38,8 @@ export interface Luisteraars {
   bijDuim: Bediening['bijDuim'];
   /** Wat je nu kunt gebruiken, alleen als dat verandert. */
   bijGebruik: (stand: Gebruiksstand) => void;
+  /** Waar de dingen die je kunt gebruiken in beeld staan, elk beeld. */
+  bijPlekken: (plekken: Dingplekken) => void;
   /** Het gesprek dat je nu voert; null als het klaar is. */
   bijGesprek: (stand: Praatstand | null) => void;
   /** Wat er boven iemands hoofd staat, elk beeld. */

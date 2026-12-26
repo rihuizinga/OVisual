@@ -2,6 +2,7 @@ import type { Coordinaat } from '@/services/ov/types';
 import { laadGebouwen, type Gebouwen } from '../../omgeving/gebouwen';
 import type { Toneel } from '../../omgeving/toneel';
 import type { Punt } from '../../spoor/spoorpad';
+import type { Spoorvrij } from './spoorvrij';
 import { laadGrondlaag, WIJD_M, type Grondlaag } from './grondlaag';
 
 /** Wat een station van de grond en de gebouwen op de kaart verandert. */
@@ -11,6 +12,8 @@ export interface Stationsplek {
   gaten: Punt[][];
   /** Gebouwen die het station zelf tekent. */
   vervangt: Punt[][];
+  /** Hier staat geen gebouw in de weg, omdat er treinen rijden. */
+  spoorvrij?: Spoorvrij;
 }
 
 const middenVan = (vlak: readonly Punt[]): Punt =>
@@ -32,8 +35,9 @@ export function laadLaag(toneel: Toneel, plek: Coordinaat | Stationsplek, { lamp
   const station = 'midden' in plek ? plek : null;
   const midden = station?.midden ?? (plek as Coordinaat);
   const grond = laadGrondlaag(midden, station?.gaten ?? null, toneel.vraagBeeld);
-  const eigen = station?.vervangt.map(middenVan) ?? [];
-  const gebouwen = laadGebouwen({ midden, luchtfoto: grond.foto, fotomaat: WIJD_M * 2, spoorpunten: () => eigen, perrons: [], toneel });
+  const eigen = [...(station?.vervangt.map(middenVan) ?? []), ...(station?.spoorvrij?.punten ?? [])];
+  const perrons = station?.spoorvrij?.perrons ?? [];
+  const gebouwen = laadGebouwen({ midden, luchtfoto: grond.foto, fotomaat: WIJD_M * 2, spoorpunten: () => eigen, perrons, toneel });
   gebouwen.toonHal(eigen.length === 0);
   gebouwen.zetLampen(lampen);
   gebouwen.tegels.errorTarget = grof;

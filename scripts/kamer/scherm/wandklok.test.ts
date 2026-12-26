@@ -72,8 +72,8 @@ test('zomertijd telt mee', () => {
 });
 
 test('de balk zegt van wanneer de foto is', () => {
-  expect(balktekst(foto, undefined, Date.now())).toBe('Foto van 11:05, 12 min geleden');
-  expect(balktekst(foto, undefined, Date.parse('2026-12-28T10:05:00Z'))).toBe('Foto van 26 dec 11:05, 2 dagen geleden');
+  expect(balktekst(foto, undefined, Date.now())).toBe('Laatste stand van 11:05, 12 min geleden');
+  expect(balktekst(foto, undefined, Date.parse('2026-12-28T10:05:00Z'))).toBe('Laatste stand van 26 dec 11:05, 2 dagen geleden');
   expect(balktekst(foto, Date.parse('2026-12-26T09:40:00Z'), Date.now())).toBe('Terug naar 26 dec 10:40');
   expect(balktekst({ ...foto, bron: 'live' }, undefined, Date.now())).toBe('Nu 11:17');
 });

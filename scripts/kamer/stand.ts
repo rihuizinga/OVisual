@@ -66,8 +66,8 @@ export function maakVerzamelaar(project: string, bron = process.env.HUISKAMER_LO
   /** Hier staat de hoofdversie, met werk van de hoofdarchitect dat nog niet bewaard is. */
   const meetmap = meten ?? hoofdmap;
   const wortels = [project, hoofdmap];
-  const leesLogs = maakLezer(wortels);
-  const meter = maakMeter(project);
+  const lezer = maakLezer(wortels, geheugen);
+  const meter = maakMeter(project, geheugen);
   let logs: AgentLog[] = [];
 
   /** Meet het werk van elke agent in diens eigen werkmap. */
@@ -86,7 +86,7 @@ export function maakVerzamelaar(project: string, bron = process.env.HUISKAMER_LO
   async function verzamel(soort: Stand['bron'] = 'live'): Promise<Stand> {
     logs = vindLogboeken(hoofdmap, bron).map((log) => (log.agent === 'hoofd' ? { ...log, werkboom: hoofdmap, tak: HOOFDTAK } : log));
     for (const { werkboom } of logs) if (werkboom && !wortels.includes(werkboom)) wortels.push(werkboom);
-    const uitLogs = leesLogs(logs);
+    const uitLogs = lezer.lees(logs);
     const { taken, extra } = maakTaken(project, logs, uitLogs, geheugen);
     const geschiedenis = commits(project, HOOFDTAK);
     const inhouden = leesInhouden(meetmap);
@@ -109,5 +109,10 @@ export function maakVerzamelaar(project: string, bron = process.env.HUISKAMER_LO
       ...werkBij(project, meetmap, alles, controle, geheugen, bijAgents.gemeten, nu),
     };
   }
-  return { verzamel, geheugen, meetmap, logs: () => logs };
+  /** Voor wie steeds opnieuw start, zoals `live.ts`: dan hoeft de volgende keer alleen het nieuwe. */
+  function onthoudWerk(): void {
+    lezer.bewaar();
+    meter.bewaar();
+  }
+  return { verzamel, onthoud: onthoudWerk, geheugen, meetmap, logs: () => logs };
 }

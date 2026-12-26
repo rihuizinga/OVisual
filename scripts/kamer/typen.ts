@@ -73,8 +73,9 @@ export interface Boek {
   regels: number;
   commit?: { hash: string; tijd: string; onderwerp: string };
   commits: number;
-  importeert: string[];
-  gebruiktDoor: string[];
+  /** `null`: van dit boek nog niet bekend. */
+  importeert: string[] | null;
+  gebruiktDoor: string[] | null;
   toets?: string;
 }
 

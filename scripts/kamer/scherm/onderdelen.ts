@@ -1,4 +1,5 @@
 import { geleden } from '../logica/klok.ts';
+import { LIVE_TOT } from '../logica/vers.ts';
 import { klokTijd } from '../logica/status.ts';
 import { veilig } from '../tekening/maten.ts';
 import { ONBEKEND, type Probleem, type Rommelsoort, type Stand } from '../typen.ts';
@@ -15,12 +16,19 @@ export const datumKort = (tijd: string) => {
 };
 const dagVan = (moment: number) => new Date(moment).toLocaleDateString('nl-NL', { timeZone: 'Europe/Amsterdam' });
 
-/** Wat er onderin staat: nu, een foto van toen, of een moment waar je naar terugkijkt. */
-export function balktekst({ bron, gemaakt }: Stand, terugblik: number | undefined, nu: number): string {
+/** Hoe lang geleden, tot op tien seconden zolang het vers is. */
+function sinds(gemaakt: string, nu: number): string {
+  const seconden = Math.floor((nu - Date.parse(gemaakt)) / 10_000) * 10;
+  return seconden < 10 ? 'zojuist bijgewerkt' : seconden < 60 ? `${seconden} sec geleden` : geleden(gemaakt, nu);
+}
+
+/** Wat er onderin staat. "Live" zeggen we alleen als er echt nieuws binnenkomt en dat nog vers is. */
+export function balktekst({ bron, gemaakt }: Stand, terugblik: number | undefined, nu: number, leestMee = false): string {
   if (terugblik !== undefined) return `Terug naar ${datumKort(new Date(terugblik).toISOString())}`;
   if (bron === 'live') return `Nu ${klokTijd(new Date(nu).toISOString())}`;
+  if (leestMee && nu - Date.parse(gemaakt) < LIVE_TOT) return `Live, ${sinds(gemaakt, nu)}`;
   const vandaag = dagVan(Date.parse(gemaakt)) === dagVan(nu);
-  return `Foto van ${vandaag ? klokTijd(gemaakt) : datumKort(gemaakt)}, ${geleden(gemaakt, nu)}`;
+  return `Laatste stand van ${vandaag ? klokTijd(gemaakt) : datumKort(gemaakt)}, ${geleden(gemaakt, nu)}`;
 }
 export const lijst = (regels: string[], leeg: string) =>
   regels.length ? `<ul>${regels.map((regel) => `<li>${regel}</li>`).join('')}</ul>` : `<p class="leeg">${leeg}</p>`;

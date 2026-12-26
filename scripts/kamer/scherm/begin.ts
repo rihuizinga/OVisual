@@ -1,10 +1,14 @@
 import './stijl.css';
 import { type Hoop } from '../tekening/rommel.ts';
 import type { Stand } from '../typen.ts';
+import { keur } from '../logica/keuring.ts';
+import { voegSamen } from '../logica/vers.ts';
 import { codeblok, dagboekregels } from './dagboek.ts';
 import { maakGrafiek } from './grafiek.ts';
 import { balktekst, veilig } from './onderdelen.ts';
 import { agentPaneel, bordPaneel, laatjePaneel, type Paneel, rommelPaneel } from './panelen.ts';
+import { leesMee } from './live/meelezen.ts';
+import { maakVenster } from './live/venster.ts';
 import { type Beeld, maakToneel } from './toneel.ts';
 import { maakVerbinding } from './verbinding.ts';
 import { maakWandklok } from './wandklok.ts';
@@ -18,10 +22,13 @@ const [svg, venster, schuif, uitvoer, dagboek] = [
   vind<HTMLElement>('#dagboek'),
 ];
 
+const paneel = maakVenster(venster);
+const NIEMAND: Paneel = { kop: 'Even weg', inhoud: '<p>Deze agent was toen nog niet begonnen.</p>' };
 const toon = maakToneel(svg);
 let stand: Stand = JSON.parse(vind('#stand').textContent!) as Stand;
 let beeld: Beeld;
 let speler: number | undefined;
+let leestMee = false;
 
 const laatste = () => stand.gebeurtenissen.length;
 const isNu = () => Number(schuif.value) >= laatste();
@@ -38,20 +45,37 @@ const knoppen = (pad: string, agent = '') => {
   return `<p>${knop('bron', 'Bekijk de code')} ${knop('verschil', agent ? 'Bekijk wat er anders is' : 'Bekijk de laatste wijziging')}</p>`;
 };
 
-/** Nieuwe stand: wie terugkijkt in de tijd, blijft op dezelfde plek. */
+/** Nieuwe stand: wie terugkijkt in de tijd, blijft bij dezelfde gebeurtenis. De tijdlijn wordt alleen langer. */
 function wissel(nieuw: Stand): void {
-  const wasNu = isNu();
+  const bij = isNu() ? undefined : stand.gebeurtenissen[Number(schuif.value)]!;
   stand = nieuw;
   schuif.max = String(laatste());
-  if (wasNu) schuif.value = schuif.max;
+  const plek = bij ? stand.gebeurtenissen.findIndex(({ id }) => id === bij.id) : -1;
+  schuif.value = bij ? String(plek < 0 ? eersteNa(bij.tijd) : plek) : schuif.max;
   teken();
+  paneel.ververs();
+}
+const eersteNa = (tijd: string) =>
+  Math.max(
+    0,
+    stand.gebeurtenissen.findIndex((g) => g.tijd >= tijd),
+  );
+
+/** Nieuws uit de database. Alleen wat klopt en nieuwer is, telt. */
+function lees(gegevens: unknown): void {
+  const vers = keur(gegevens, Date.now());
+  if (!vers) return;
+  leestMee = true;
+  const nieuw = voegSamen(stand, vers);
+  if (nieuw !== stand) wissel(nieuw);
+  toonBalk();
 }
 const verbinding = stand.bron === 'live' ? maakVerbinding(wissel) : undefined;
 const grafiek = maakGrafiek(vind('#grafiek'));
 
 /** De balk zegt eerlijk van wanneer de standen zijn, ook als de klok gewoon doorloopt. */
 function toonBalk(): void {
-  const tekst = balktekst(stand, terugblik(), Date.now());
+  const tekst = balktekst(stand, terugblik(), Date.now(), leestMee);
   if (uitvoer.textContent === tekst) return;
   uitvoer.textContent = tekst;
   schuif.setAttribute('aria-valuetext', tekst);
@@ -67,29 +91,24 @@ function teken(): void {
   grafiek(stand);
 }
 
-function open({ kop, inhoud }: Paneel): void {
-  venster.querySelector('h2')!.textContent = kop;
-  venster.querySelector('.inhoud')!.innerHTML = inhoud;
-  if (!venster.open) venster.showModal();
-  venster.scrollTop = 0;
-}
-
 function kies(doel: Element): void {
   const knoop = doel.closest<SVGElement>('[data-agent],[data-laatje],[data-hoop],[data-soort],[data-bord]');
   if (!knoop) return;
   const { agent, laatje, hoop, soort } = knoop.dataset;
-  const werk = beeld.standen.find(({ rol }) => rol === agent);
-  if (werk) open(agentPaneel(stand, werk, [moment(), terugblik() ?? Date.now()], knoppen));
-  else if (laatje) open(laatjePaneel(stand, laatje, moment(), knoppen));
-  else if (hoop) open(rommelPaneel(beeld.hopen.find(({ sleutel }: Hoop) => sleutel === hoop)?.problemen ?? [], knoppen));
+  const werk = () => beeld.standen.find(({ rol }) => rol === agent);
+  const problemen = () => beeld.hopen.find(({ sleutel }: Hoop) => sleutel === hoop)?.problemen ?? [];
+  if (agent) {
+    if (werk()) paneel.open(() => (werk() ? agentPaneel(stand, werk()!, [moment(), terugblik() ?? Date.now()], knoppen) : NIEMAND));
+  } else if (laatje) paneel.open(() => laatjePaneel(stand, laatje, moment(), knoppen));
+  else if (hoop) paneel.open(() => rommelPaneel(problemen(), knoppen));
   else if (soort)
-    open(
+    paneel.open(() =>
       rommelPaneel(
         beeld.problemen.filter((p) => p.soort === soort),
         knoppen,
       ),
     );
-  else open(bordPaneel(stand, beeld.standen));
+  else paneel.open(() => bordPaneel(stand, beeld.standen));
 }
 
 function stop(): void {
@@ -111,7 +130,10 @@ function speel(): void {
 
 async function kijk({ kijk: soort, pad, van }: DOMStringMap): Promise<void> {
   const tekst = await verbinding!.haal(soort as 'bron' | 'verschil', pad!, van ?? '');
-  open({ kop: pad!.split('/').at(-1)!, inhoud: `<p class="leeg">${veilig(pad!)}</p>${codeblok(tekst, soort === 'verschil')}` });
+  paneel.open(() => ({
+    kop: pad!.split('/').at(-1)!,
+    inhoud: `<p class="leeg">${veilig(pad!)}</p>${codeblok(tekst, soort === 'verschil')}`,
+  }));
 }
 
 venster.addEventListener('click', ({ target }) => {
@@ -147,4 +169,5 @@ if (stand.bron === 'live')
   setInterval(() => {
     if (isNu()) teken();
   }, 15_000);
+else void leesMee(lees);
 document.documentElement.dataset.klaar = 'ja';

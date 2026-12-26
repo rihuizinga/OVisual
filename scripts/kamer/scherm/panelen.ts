@@ -93,12 +93,13 @@ function boekregel(boek: Boek, stand: Stand, rommel: Probleem[], extra: string):
       ['Keer veranderd', String(boek.commits)],
       ['Wordt nu bewerkt door', bezig.map(({ rol }) => rol).join(', ') || 'niemand'],
       ['Eigen test', boek.toets ?? (boek.soort === 'code' ? 'nee' : 'niet nodig')],
-      ['Gebruikt', boek.importeert.map(kort).join(', ') || 'geen andere bestanden'],
-      ['Gebruikt door', boek.gebruiktDoor.map(kort).join(', ') || 'niemand'],
+      ['Gebruikt', namen(boek.importeert, 'geen andere bestanden')],
+      ['Gebruikt door', namen(boek.gebruiktDoor, 'niemand')],
     ])}
     ${eigen.length ? lijst(eigen.map(probleemKort), '') : ''}${extra}</details>`;
 }
 const kort = (bestand: string) => bestand.split('/').at(-1)!;
+const namen = (paden: string[] | null, leeg: string) => (paden ? paden.map(kort).join(', ') || leeg : 'nog niet bekend');
 
 export function laatjePaneel(stand: Stand, naam: string, moment: number, knoppen: Knoppen): Paneel {
   const laatje = stand.laatjes.find((l) => l.naam === naam)!;
@@ -141,8 +142,17 @@ export function rommelPaneel(problemen: Probleem[], knoppen: Knoppen): Paneel {
         ['Zit in', p.rol === ONBEKEND ? 'de hoofdversie' : 'werk dat nog niet is samengevoegd'],
       ])}${knoppen(p.bestand)}</article>`,
         )
-        .join('') + meer(problemen.length, 40),
+        .join('') + meer(problemen.length, 40) || '<p>Dit ligt er niet meer.</p>',
   };
+}
+
+/** Een controle kan ouder zijn dan de rest van de stand; daarom staat er altijd bij wanneer die was. */
+function controlezin({ controle }: Stand): string {
+  if (!controle) return '<p class="leeg">De hoofdversie is hier nog niet gecontroleerd.</p>';
+  const { tijd, toetsen, typefouten, lintfouten } = controle;
+  const tests = toetsen ? `${toetsen.geslaagd} tests goed, ${toetsen.mislukt} mislukt` : 'tests onbekend';
+  const aantal = (fouten: number | null) => fouten ?? 'onbekend aantal';
+  return `<p>${datum(tijd)}: ${tests}, ${aantal(typefouten)} typefouten en ${aantal(lintfouten)} afspraken niet gevolgd.</p>`;
 }
 
 export function bordPaneel(stand: Stand, standen: Werkstand[]): Paneel {
@@ -160,6 +170,10 @@ export function bordPaneel(stand: Stand, standen: Werkstand[]): Paneel {
     "Onbekend": meer dan tien minuten niets gehoord.</p>`;
   return {
     kop: 'Vertrekbord',
-    inhoud: blok('Taken', lijst(nu, 'Nog geen taken.')) + uitleg + blok('Eerder afgerond', lijst(eerder, 'Nog geen.')),
+    inhoud:
+      blok('Taken', lijst(nu, 'Nog geen taken.')) +
+      uitleg +
+      blok('Laatste controle', controlezin(stand)) +
+      blok('Eerder afgerond', lijst(eerder, 'Nog geen.')),
   };
 }

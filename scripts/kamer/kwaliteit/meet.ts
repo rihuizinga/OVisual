@@ -1,5 +1,7 @@
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { Geheugen } from '../bron/geheugen.ts';
 import { bestandenOnder } from '../bron/werkmap.ts';
 import { LAATJE_VOL, laatjeVan, LAATJES, volsteMap } from '../laatjes.ts';
 import { type Boek, ONBEKEND, type Taak, type Vondst } from '../typen.ts';
@@ -43,24 +45,30 @@ export function meetMappen(paden: string[]): Vondst[] {
   });
 }
 
-/** Meet functies en regels; onthoudt de uitslag zolang een bestand niet verandert. */
-export function maakMeter(project: string) {
+type Uitslagen = Record<string, Vondst[]>;
+
+/** Meet functies en regels. De uitslag hoort bij de inhoud, dus een bestand dat gelijk bleef hoeft nooit opnieuw. */
+export function maakMeter(project: string, geheugen?: Geheugen) {
   const meetFuncties = maakFunctiemeter(project);
-  const bewaard = new Map<string, { inhoud: string; vondsten: Vondst[] }>();
-  return async (sleutel: string, bestand: string, inhoud: string): Promise<Vondst[]> => {
+  const eerder = geheugen?.lees<Uitslagen>('uitslagen', {}) ?? {};
+  let gebruikt: Uitslagen = {};
+  async function meet(bestand: string, inhoud: string): Promise<Vondst[]> {
     if (!/\.tsx?$/.test(bestand)) return [];
-    const eerder = bewaard.get(sleutel);
-    if (eerder?.inhoud === inhoud) return eerder.vondsten;
-    const vondsten = [...meetRegels(bestand, inhoud), ...(await meetFuncties(bestand, inhoud))];
-    bewaard.set(sleutel, { inhoud, vondsten });
-    return vondsten;
-  };
+    const sleutel = `${bestand}:${createHash('sha1').update(inhoud).digest('hex')}`;
+    return (gebruikt[sleutel] ??= eerder[sleutel] ??= [...meetRegels(bestand, inhoud), ...(await meetFuncties(bestand, inhoud))]);
+  }
+  /** Bewaart alleen wat deze ronde nodig was. */
+  function bewaar(): void {
+    geheugen?.bewaar('uitslagen', gebruikt);
+    gebruikt = {};
+  }
+  return { meet, bewaar };
 }
 export type Meter = ReturnType<typeof maakMeter>;
 
 export async function meetProject(inhouden: Map<string, string>, meter: Meter) {
   const los: Vondst[] = [];
-  for (const [pad, inhoud] of inhouden) los.push(...(await meter(`hoofd:${pad}`, pad, inhoud)));
+  for (const [pad, inhoud] of inhouden) los.push(...(await meter.meet(pad, inhoud)));
   const { vondsten, graaf } = meetImports(inhouden);
   return { vondsten: [...los, ...vondsten, ...meetDubbel(inhouden), ...meetMappen([...inhouden.keys()])], graaf };
 }
@@ -73,7 +81,7 @@ export async function meetWerkmap(taak: Taak, wortel: string, meter: Meter, alBe
   const vondsten: Vondst[] = [];
   for (const { pad, soort } of taak.wijzigingen) {
     if (soort === 'verwijderd' || !TELT.test(pad) || !existsSync(join(wortel, pad))) continue;
-    vondsten.push(...(await meter(`${taak.id}:${pad}`, pad, readFileSync(join(wortel, pad), 'utf8'))));
+    vondsten.push(...(await meter.meet(pad, readFileSync(join(wortel, pad), 'utf8'))));
   }
   return vondsten.filter(({ id }) => !alBekend.has(id)).map((vondst) => ({ ...vondst, id: `${taak.id}/${vondst.id}`, rol: taak.rol }));
 }

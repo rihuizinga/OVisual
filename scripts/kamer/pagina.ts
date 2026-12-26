@@ -30,8 +30,12 @@ export async function bouwScherm(): Promise<Scherm> {
 /** JSON in een pagina mag geen `</script>` bevatten. */
 const inPagina = (inhoud: unknown) => JSON.stringify(inhoud).replace(/</g, '\\u003c');
 
-/** De pagina mag niets van buiten laden, ook niet per ongeluk. */
-const BELEID = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'";
+/**
+ * De levende kamer mag niets van buiten laden, ook niet per ongeluk. De gedeelde pagina krijgt zo'n beleid
+ * van claude.ai zelf; een eigen beleid zou daar de verbinding met de database kunnen blokkeren.
+ */
+const REGELS = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'";
+const BELEID = `<meta http-equiv="Content-Security-Policy" content="${REGELS}">`;
 
 export function maakPagina({ script, stijl }: Scherm, stand: Stand): string {
   return `<!doctype html>
@@ -39,7 +43,7 @@ export function maakPagina({ script, stijl }: Scherm, stand: Stand): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="${BELEID}">
+${stand.bron === 'live' ? BELEID : ''}
 <meta name="referrer" content="no-referrer">
 <title>Huiskamer OVisual</title>
 <meta name="claude:search"

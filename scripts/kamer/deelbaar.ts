@@ -1,6 +1,10 @@
+import { createHash } from 'node:crypto';
 import { isDeelbaar } from './bron/verslagen.ts';
 import { schoneTekst, vindGevoelig } from './bron/schoon.ts';
 import type { Gebeurtenis, Stand } from './typen.ts';
+
+/** Zegt niets over het echte nummer, maar is bij elke foto hetzelfde. Zo past nieuws bij wat een pagina al heeft. */
+const vastNummer = (id: string) => createHash('sha256').update(id).digest('hex').slice(0, 10);
 
 const MAX_GEBEURTENISSEN = 2500;
 
@@ -9,10 +13,10 @@ const MAX_GEBEURTENISSEN = 2500;
  * geen nummers van sessies. Agents en gebeurtenissen krijgen nieuwe, betekenisloze nummers.
  */
 export function maakDeelbaar(stand: Stand): Stand {
-  const nummers = new Map(stand.taken.map(({ id }, i) => [id, id === 'hoofd' ? 'hoofd' : `taak-${i}`]));
+  const nummers = new Map(stand.taken.map(({ id }) => [id, id === 'hoofd' ? 'hoofd' : `taak-${vastNummer(id)}`]));
   const nummer = (id: string) => nummers.get(id) ?? 'onbekend';
-  const gebeurtenissen = stand.gebeurtenissen.slice(-MAX_GEBEURTENISSEN).map((g, i): Gebeurtenis => ({
-    id: `g${i}`,
+  const gebeurtenissen = stand.gebeurtenissen.slice(-MAX_GEBEURTENISSEN).map((g): Gebeurtenis => ({
+    id: vastNummer(g.id),
     tijd: g.tijd,
     agent: nummer(g.agent),
     rol: g.rol,

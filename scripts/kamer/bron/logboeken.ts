@@ -2,6 +2,7 @@ import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, s
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
 import type { Gebeurtenis } from '../typen.ts';
+import type { Geheugen } from './geheugen.ts';
 import { type Eigenaar, type Logregel, verwerkRegel } from './logregel.ts';
 import { schoneTekst } from './schoon.ts';
 
@@ -84,10 +85,22 @@ export function vindLogboeken(
   return [leider, ...passend.agents];
 }
 
+/** Tot waar elk logboek gelezen is, met de korte gebeurtenissen die daaruit kwamen. */
+interface Bladwijzer {
+  vorm: number;
+  plek: [string, number][];
+  bekend: Gebeurtenis[];
+}
+/** Verhoog dit als logregels anders begrepen worden; dan wordt alles opnieuw gelezen. */
+const VORM = 1;
+const LEEG: Bladwijzer = { vorm: VORM, plek: [], bekend: [] };
+
 /** Leest alleen wat er sinds de vorige keer bij kwam. Een halve laatste regel blijft liggen tot hij af is. */
-export function maakLezer(wortels: string[]) {
-  const plek = new Map<string, number>();
-  const bekend = new Map<string, Gebeurtenis>();
+export function maakLezer(wortels: string[], geheugen?: Geheugen) {
+  const eerder = geheugen?.lees<Bladwijzer>('bladwijzer', LEEG) ?? LEEG;
+  const begin = eerder.vorm === VORM ? eerder : LEEG;
+  const plek = new Map(begin.plek);
+  const bekend = new Map(begin.bekend.map((gebeurtenis) => [gebeurtenis.id, gebeurtenis]));
 
   function leesBij(log: AgentLog): void {
     const grootte = statSync(log.bestand).size;
@@ -122,8 +135,10 @@ export function maakLezer(wortels: string[]) {
     }
   }
 
-  return (logs: AgentLog[]): Gebeurtenis[] => {
+  function lees(logs: AgentLog[]): Gebeurtenis[] {
     for (const log of logs) if (existsSync(log.bestand)) leesBij(log);
     return [...bekend.values()];
-  };
+  }
+  const bewaar = () => geheugen?.bewaar('bladwijzer', { vorm: VORM, plek: [...plek], bekend: [...bekend.values()] } satisfies Bladwijzer);
+  return { lees, bewaar };
 }

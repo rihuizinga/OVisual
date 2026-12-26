@@ -1,7 +1,7 @@
 import type { Lift } from '../../station/typen';
 import type { Plaats } from '../typen';
 
-/** Zo ver van het midden sta je nog in de cabine. */
+/** Zo ver van het midden sta je nog in de cabine, opzij en vooruit: hij is vierkant, dus in een hoek ben je ook binnen. */
 const CABINE_M = 1.04;
 const VOOR_DEUR_M = 2.3;
 const ZELFDE_HOOGTE_M = 0.4;
@@ -20,7 +20,7 @@ const LOOP: Liftbeurt = { mag: true };
 /** Laat iemand netjes op de lift wachten, meerijden met de cabine en pas uitstappen als de deur open is. */
 export function maakLiftdienst(liften: readonly Lift[]): Liftdienst {
   const ver = (lift: Lift, { x, z }: Plaats) => Math.hypot(lift.x - x, lift.z - z);
-  const bij = (plek: Plaats) => liften.find((lift) => ver(lift, plek) < CABINE_M);
+  const bij = (plek: Plaats) => liften.find(({ x, z }) => Math.max(Math.abs(x - plek.x), Math.abs(z - plek.z)) < CABINE_M);
   const niveau = ({ niveaus }: Lift, y: number) => niveaus.findIndex((hoogte) => Math.abs(hoogte - y) < ZELFDE_HOOGTE_M);
   const staatOpen = (lift: Lift, y: number) => {
     const hier = niveau(lift, y);

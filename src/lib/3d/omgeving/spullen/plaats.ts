@@ -1,0 +1,75 @@
+import type { Coordinaat } from '@/services/ov/types';
+import { maakProjectie } from '../../spoor/wereld';
+import type { Punt } from '../../spoor/spoorpad';
+import { isHard } from '../../materiaal/soorten';
+import { BRUG_HOGER, PEILHOOGTE, type Gronddeel, type Inleg } from '../straat/typen';
+import { naasteRand } from './naasteRand';
+import type { Buitenspullen, Spulsoort } from './typen';
+
+/** Iets dat rechtop staat. De voorkant kijkt naar `hoek`: 0 is noord, met de klok mee, in radialen. */
+export interface Ding {
+  soort: Exclude<Spulsoort, 'kolk' | 'putdeksel'>;
+  x: number;
+  y: number;
+  z: number;
+  hoek: number;
+  /** Staat hij in de bestrating? Een boom in het gras wordt groter. */
+  hard: boolean;
+}
+
+/** Zo dicht op elkaar passen ze niet; de kaart zet soms een punt per beugel en ons rek heeft er zeven. */
+const MINSTENS: Partial<Record<Spulsoort, number>> = { fietsenrek: 3.6, bank: 2.2, boom: 1.5 };
+const RAND_M = 12;
+/** Zo ver voorbij de rand kijken we wat daar ligt. */
+const VOORBIJ_M = 0.8;
+
+export type Zoeker = (plek: Punt) => Gronddeel | null;
+
+/** Hier kun je staan: geen water, geen gebouw en niet buiten de kaart. */
+export const isBegaanbaar = (deel: Gronddeel | null): deel is Gronddeel => !!deel && deel.peil !== 'water' && deel.peil !== 'voet';
+
+/**
+ * De kaart weet niet hoe iets gedraaid staat. Een bank of lantaarn staat langs een rand en kijkt naar het water of de rijbaan;
+ * ligt die er niet, dan kijkt hij van de rand af.
+ */
+function kijkrichting([x, z]: Punt, deel: Gronddeel, zoek: Zoeker): number {
+  const rand = deel.ringen.flatMap((ring) => naasteRand([x, z], ring, RAND_M) ?? []).sort((a, b) => a.afstand - b.afstand)[0];
+  if (!rand) return 0;
+  const { langs: [lx, lz], plek: [rx, rz] } = rand;
+  const kant = (rx - x) * -lz + (rz - z) * lx >= 0 ? 1 : -1;
+  const [nx, nz] = [-lz * kant, lx * kant];
+  const buur = zoek([rx + nx * VOORBIJ_M, rz + nz * VOORBIJ_M]);
+  const naarRand = buur?.peil === 'water' || buur?.peil === 'laag' ? 1 : -1;
+  return Math.atan2(nx * naarRand, -nz * naarRand);
+}
+
+/** Plekken van de kaart in meters rond het midden. */
+function inMeters(spullen: Buitenspullen, midden: Coordinaat): [Spulsoort, Punt][] {
+  const naar = maakProjectie(midden);
+  return Object.entries(spullen).flatMap(([soort, plekken]) =>
+    plekken.map(([lat, lng]): [Spulsoort, Punt] => [soort as Spulsoort, naar([lat, lng])]));
+}
+
+/** Wat rechtop staat. In water, onder een gebouw en waar `vrij` nee zegt komt niets. */
+export function zetNeer(spullen: Buitenspullen, midden: Coordinaat, zoek: Zoeker, vrij: (plek: Punt) => boolean): Ding[] {
+  const dingen: Ding[] = [];
+  for (const [soort, plek] of inMeters(spullen, midden)) {
+    if (soort === 'kolk' || soort === 'putdeksel' || !vrij(plek)) continue;
+    const deel = zoek(plek);
+    if (!isBegaanbaar(deel)) continue;
+    const [x, z] = plek;
+    const ruimte = MINSTENS[soort];
+    if (ruimte && dingen.some((ding) => ding.soort === soort && Math.hypot(ding.x - x, ding.z - z) < ruimte)) continue;
+    const y = PEILHOOGTE[deel.peil] + (deel.brug ? BRUG_HOGER : 0);
+    dingen.push({ soort, x, y, z, hoek: kijkrichting(plek, deel, zoek), hard: isHard(deel.soort) });
+  }
+  return dingen;
+}
+
+/** Wat plat in de straat ligt; elke boom in de bestrating krijgt een boomspiegel. */
+export function naarInleg(spullen: Buitenspullen, midden: Coordinaat): Inleg[] {
+  return inMeters(spullen, midden).flatMap(([soort, plek]): Inleg[] => {
+    if (soort === 'boom') return [{ soort: 'boomspiegel', plek }];
+    return soort === 'kolk' || soort === 'putdeksel' ? [{ soort, plek }] : [];
+  });
+}

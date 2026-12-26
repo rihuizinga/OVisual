@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 /** Zoveel driehoeken zitten er ongeveer in een vak. Minder per vak tekent minder, maar kost meer losse opdrachten. */
-const PER_VAK = 3000;
+const PER_VAK = 5000;
 const VAKNAAM = 'vak';
 
 export const isVak = ({ name }: THREE.Object3D) => name === VAKNAAM;

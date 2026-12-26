@@ -3,7 +3,7 @@ import { expect, test, vi } from 'vitest';
 import type { Haltetrein } from '@/lib/3d/trein/halte/haltetrein';
 import { maakTreinen } from '@/lib/3d/trein/halte/maakTreinen';
 import type { Plaats } from '../typen';
-import { ingestapt, maakHalte } from './halte';
+import { ingestapt, maakHalte, uitgestapt } from './halte';
 
 vi.mock('@/lib/3d/trein/halte/maakTreinen', () => ({ maakTreinen: vi.fn() }));
 
@@ -18,7 +18,8 @@ function maakTrein() {
     zitplekken: [40, 60].map((x) => ({ id: `stoel-${x}`, x, y: 1, z: 0.8, hoek: 0, gang: { x, y: 1, z: 0 } })),
     deurstaten: () => [{ id: 'deur', groep: 'gewoon', stand: 1, beweging: 'open', plaats: { x: 52, y: 0.8, z: 1.4 } }],
   };
-  return { rit: '1', naam: 'Sprinter naar Dordrecht', instappen: true, ikBinnen: false, conducteur: null, trein } as unknown as Haltetrein;
+  const stand = { rit: '1', spoor: '2', naam: 'Sprinter naar Dordrecht', instappen: true, ikBinnen: false, conducteur: null, trein };
+  return stand as unknown as Haltetrein;
 }
 
 function opzet() {
@@ -32,7 +33,7 @@ function opzet() {
   return { halte, stand, bijBericht, ververs };
 }
 
-test('na het instappen hoor je één keer in welke trein je zit, en dat meerijden nog niet kan', () => {
+test('na het in- en uitstappen hoor je één keer waar je bent, en dat meerijden nog niet kan', () => {
   const { stand, bijBericht, ververs } = opzet();
   ververs(PERRON);
   expect(bijBericht).not.toHaveBeenCalled();
@@ -40,6 +41,16 @@ test('na het instappen hoor je één keer in welke trein je zit, en dat meerijde
   ververs(PERRON);
   ververs(PERRON);
   expect(bijBericht).toHaveBeenCalledExactlyOnceWith(ingestapt('Sprinter naar Dordrecht'));
+  stand.ikBinnen = false;
+  ververs(PERRON);
+  ververs(PERRON);
+  expect(bijBericht).toHaveBeenCalledTimes(2);
+  expect(bijBericht).toHaveBeenLastCalledWith(uitgestapt('2'));
+  stand.ikBinnen = true;
+  ververs(PERRON);
+  stand.ikBinnen = false;
+  ververs({ ...PERRON, y: 34 });
+  expect(bijBericht).toHaveBeenCalledTimes(3);
 });
 
 test('de camera kijkt niet door een trein heen waar je naast staat', () => {

@@ -113,7 +113,14 @@ export function SchermInhoud({ scherm, open, werkBij, terug }: Navigatie & { sch
       return <PlattegrondScherm station={station} sporen={sporen} overstap={overstap} on3d={on3d} onTerug={terug} />;
     }
     case 'wereld':
-      return <WereldScherm station={scherm.station} onTerug={terug} personage={personagevenster} />;
+      return (
+        <WereldScherm
+          station={scherm.station}
+          onTerug={terug}
+          onVliegen={() => open({ soort: 'vliegen' })}
+          personage={personagevenster}
+        />
+      );
     case 'vliegen':
       return <VliegenScherm onTerug={terug} />;
     case 'wijzer':

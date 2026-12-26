@@ -71,3 +71,32 @@ test('je kunt niet van het perron af rennen, welke kant je ook op stuurt', () =>
     }
   }
 });
+
+test('stoppen kan altijd: meteen op de vloer, en in een rijdende lift zodra je eruit bent', () => {
+  const zoek = (naam: string) => bestemmingen.find((een) => een.naam === naam)!.plekken;
+  const van = zoek('Uitgang')[0]!;
+  const vertrek = () => {
+    const speler = maakSpeler(van);
+    speler.volg(navigatie.route(van, opAfstand(zoek('Spoor 1'), van)[0]!, { zonderTrappen: true })!, { zonderTrappen: true });
+    const loop = (tot: () => boolean) => {
+      for (let t = 0; t < 200 && !tot(); t += STAP_S) {
+        speler.ververs(STAP_S, STIL, 0, 5, opties);
+        wereld.ververs(STAP_S, speler.stand());
+      }
+    };
+    return { speler, loop };
+  };
+  const vloer = vertrek();
+  let sec = 0;
+  vloer.loop(() => (sec += STAP_S) > 2);
+  vloer.speler.stop();
+  expect(vloer.speler.onderweg()).toBe(false);
+
+  const lift = vertrek();
+  lift.loop(() => lift.speler.stand().y < -2);
+  lift.speler.stop();
+  expect(lift.speler.onderweg()).toBe(true);
+  lift.loop(() => !lift.speler.onderweg());
+  expect(lift.speler.onderweg()).toBe(false);
+  expect(['lift', 'deur']).not.toContain(navigatie.vloerBij(lift.speler.stand())?.soort);
+});

@@ -9,7 +9,7 @@ const VAK = { x: 0.5, y: 0.96, breed: 0.48, hoog: 0.5 };
 const OPEN_S = 0.6;
 
 /** Eén kluisje dat van jou kan zijn: open, tas erin, op slot, en later weer open. */
-export function maakKluisje({ id, groep, deel, plek, sta }: Opstelling): Voorwerp {
+export function maakKluisje({ id, groep, deel, plek, sta, klink }: Opstelling): Voorwerp {
   let [open, tas, stand] = [false, false, 0];
   const { x, y, breed, hoog } = VAK;
   const donker = deel(doos([breed - 0.03, hoog - 0.03, 0.014], [x, y + 0.015, 0.331], { kleur: '#101316', ruw: 0.9 }));
@@ -36,6 +36,7 @@ export function maakKluisje({ id, groep, deel, plek, sta }: Opstelling): Voorwer
   };
   const zetOpen = (naar: boolean) => {
     open = naar;
+    klink('kluis');
     toon();
   };
   const zetTas = (naar: boolean) => {

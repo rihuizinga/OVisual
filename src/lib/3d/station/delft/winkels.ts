@@ -6,6 +6,8 @@ import { BORDLETTER } from '../../borden/tekenSpoorbord';
 import { hangWegwijzer } from '../onderdelen/bewegwijzering';
 import { DONKERSTAAL, HOUT } from '../onderdelen/verven';
 import { bouwPand, type Pandkeuze } from '../winkels/bouwPand';
+import type { Deurwerk } from '../bewegend/deuren';
+import { bouwToilet, DEUR, DEURGAT } from './toilet';
 import type { Winkelpand } from '../winkels/pand';
 import { maakZaak, type Zaak } from '../winkels/zaak';
 
@@ -59,6 +61,10 @@ const DIENST = { van: -4.8, tot: 3.6 };
 
 export const PANDEN = PLEKKEN.map(({ pand }) => pand);
 
+/** Openingen in de halvloer die niet bij een winkel horen. */
+export const vloergaten = (voorzieningen: readonly Voorziening[]) =>
+  (voorzieningen.some(({ naam }) => /^Toilet/.test(naam)) ? [DEURGAT] : []);
+
 function kiesZaak(voorzieningen: readonly Voorziening[], past: RegExp): Zaak | null {
   const gevonden = voorzieningen.find(({ naam }) => past.test(naam));
   if (!gevonden) return null;
@@ -67,7 +73,11 @@ function kiesZaak(voorzieningen: readonly Voorziening[], past: RegExp): Zaak | n
 }
 
 /** Zaken langs de west- en noordkant van de hal, met daarboven een houten wand tot aan het gewelf. */
-export function bouwWinkels(plaats: Bouwplaats, voorzieningen: readonly Voorziening[], keuze: Pandkeuze) {
+export function bouwWinkels(
+  plaats: Bouwplaats,
+  voorzieningen: readonly Voorziening[],
+  { deurwerk, ...keuze }: Pandkeuze & { deurwerk: Deurwerk },
+) {
   plaats.laag = 'boven';
   for (const { past, pand } of PLEKKEN) bouwPand(plaats, pand, kiesZaak(voorzieningen, past), keuze);
   const hout = plaats.vlak('hout');
@@ -105,29 +115,29 @@ export function bouwWinkels(plaats: Bouwplaats, voorzieningen: readonly Voorzien
     doos([0.1, 0.12, 57.8], [VOOR_V + 0.06, boven + 0.02, -10.9], HOUT),
     doos([37.4, 0.12, 0.1], [-1.5, boven + 0.02, NOORD_WAND + 0.06], HOUT),
   );
-  diensten(plaats, voorzieningen);
+  diensten(plaats, voorzieningen, deurwerk);
   stadskantoor(plaats);
 }
 
 /** Toiletten, kluisjes, waterkraan en hartstarter; alleen wat volgens NS op dit station is. */
-function diensten(plaats: Bouwplaats, voorzieningen: readonly Voorziening[]) {
+function diensten(plaats: Bouwplaats, voorzieningen: readonly Voorziening[], deurwerk: Deurwerk) {
   const is = (past: RegExp) => voorzieningen.some(({ naam }) => past.test(naam));
   const { van, tot } = DIENST;
-  plaats.vlak('hout').wand(
-    [
-      [VOOR_V, tot],
-      [VOOR_V, van],
-    ],
-    0,
-    HOOG + 0.6,
-    { onder: 0.8 },
-  );
-  plaats.hindernis(rechthoek(-27, van, VOOR_V + 0.05, tot), 0, 9);
-  if (is(/^Toilet/)) {
-    for (const u of [2.7, 1.3]) plaats.plaats('dichtedeur', VOOR_V + 0.06, 0, u, 90);
+  const wc = is(/^Toilet/);
+  const wand = (a: number, b: number, onder: number) =>
+    plaats.vlak('hout').wand([[VOOR_V, b], [VOOR_V, a]], onder, HOOG + 0.6, { onder: 0.8 });
+  if (!wc) {
+    wand(van, tot, 0);
+    plaats.hindernis(rechthoek(-27, van, VOOR_V + 0.05, tot), 0, 9);
+  } else {
+    wand(van, DEUR.van, 0);
+    wand(DEUR.van, DEUR.tot, DEUR.hoog);
+    wand(DEUR.tot, tot, 0);
+    bouwToilet(plaats, deurwerk, DIENST);
+    plaats.plaats('dichtedeur', VOOR_V + 0.06, 0, 1.3, 90);
     const plek = { laag: 'boven', v: VOOR_V + 0.1, y: 2.75, u: 2, graden: 90 } as const;
     hangWegwijzer(plaats, { ...plek, tot: 2.96 }, 2.3, [{ beeld: 'toilet' }, { tekst: 'Toilet' }]);
-    plaats.plek({ id: 'toilet', soort: 'toilet', v: VOOR_V + 1, u: 2, y: 0, graden: 270, vloer: 'hal' });
+    plaats.plek({ id: 'toilet', soort: 'toilet', v: VOOR_V + 1.2, u: 2.7, y: 0, graden: 270, vloer: 'hal' });
   }
   if (is(/kluizen/)) {
     plaats.plaats('kluiswand', VOOR_V + 0.32, 0, -2.2, 90);

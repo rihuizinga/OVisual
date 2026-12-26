@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { maakDweilplekken } from './basis/dweilplekken';
 import type { Plattegrond, Voorziening } from '@/services/ov/types';
 import type { Materialen } from '../spoor/materialen';
 import type { Punt } from '../spoor/spoorpad';
@@ -62,6 +63,11 @@ export function bouwStationswereld(
     winkels: plaats.winkels,
     bedienbaar: plaats.bedienbaar,
     bakken: plaats.bakken,
+    vloerplekken: maakDweilplekken(stelsel, plaats.vloeren, plaats.hindernissen),
+    bijGebeurtenis(luister) {
+      plaats.luisteraars.add(luister);
+      return () => void plaats.luisteraars.delete(luister);
+    },
     gaten: gaten.map(naarWereld),
     vervangt: vervangt.map(naarWereld),
     sporen: sporen.map(naarWereld),

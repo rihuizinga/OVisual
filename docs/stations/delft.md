@@ -29,6 +29,8 @@ De plek van Smullers, Starbucks, het toilet en het watertappunt volgt ongeveer d
 - Vorm van het gewelf en de plek van de zuilen.
 - Het pand van elke winkel. NS geeft voor de meeste zaken geen bruikbare plek; ze staan in de volgorde van de huisnummers.
   In de gegevens hebben die `geschat: true`. Een pand zonder zaak bij NS blijft dicht en krijgt geen naam.
+- Het wc-hokje achter de deur: maat, indeling en dat het zonder betalen opengaat. De bron zegt alleen dat er een toilet is.
+- De snoepautomaten op het perron: aantal, plek en uiterlijk. Ze zijn nu alleen om te zien.
 - De inrichting van de winkels, alle meubels, borden, reclames, klokken en lampen.
 - De zuidelijke trappen naar de perrons zijn een spiegelbeeld van de noordelijke.
 - De stadskaart op het plafond is een eigen tekening, geen kopie van de kaart uit 1877.

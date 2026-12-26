@@ -3,7 +3,7 @@ import { doe, type Opstelling, type Voorwerp } from './opstelling';
 const GROET_S = 2.2;
 
 /** In- en uitchecken. Het hele station onthoudt of je bent ingecheckt, dus elke paal vraagt het juiste. */
-export function maakIncheckpaal({ id, groep, schermen, reis, plek, sta }: Opstelling): Voorwerp {
+export function maakIncheckpaal({ id, groep, schermen, reis, plek, sta, klink }: Opstelling): Voorwerp {
   let nog = 0;
   const { scherm, zet } = schermen(0.17, 0.1);
   scherm.position.set(0, 1.322, 0.088);
@@ -12,6 +12,7 @@ export function maakIncheckpaal({ id, groep, schermen, reis, plek, sta }: Opstel
   const check = () => {
     reis.ingecheckt = !reis.ingecheckt;
     nog = GROET_S;
+    klink('kaartpiep');
     zet(reis.ingecheckt ? 'goedeReis' : 'totZiens');
   };
   const [inchecken, uitchecken] = [doe('in', 'Inchecken', 'pakken', check), doe('uit', 'Uitchecken', 'pakken', check)];

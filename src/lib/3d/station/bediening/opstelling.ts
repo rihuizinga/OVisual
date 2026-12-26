@@ -3,6 +3,7 @@ import type { Bedienbaar, Handeling, Plaats, Stand } from '../../wereld/typen';
 import type { Bouwplaats, Laag } from '../basis/bouwplaats';
 import type { Plaatsing } from '../basis/inrichting';
 import type { Drie, Vorm } from '../basis/vormen';
+import type { Stationsgebeurtenis } from '../typen';
 import type { Beeldschermen } from './beeldschermen';
 
 /** Wat de reiziger heeft gedaan, en wat dus voor het hele station geldt. */
@@ -19,6 +20,8 @@ export interface Opstelling {
   reis: Reisstand;
   deel: (vorm: Vorm) => THREE.Mesh;
   plek: (hier: Drie) => Plaats;
+  /** Laat horen dat het ding gebruikt wordt. */
+  klink: (wat: Stationsgebeurtenis, sec?: number) => void;
   /** Staan op `ver` meter voor het ding, met je neus ernaartoe. */
   sta: (ver: number, opzij?: number) => Stand;
 }
@@ -55,6 +58,7 @@ export function maakOpstelling(
     id,
     groep,
     plek,
+    klink: (wat, sec) => plaats.meld(wat, plek([0, 1.1, 0.1]), sec),
     sta: (ver, opzij = 0) => ({ ...plek([opzij, 0, ver]), hoek: plaats.stelsel.hoek(hoek + Math.PI) }),
     deel(vorm) {
       const deel = new THREE.Mesh(vorm, plaats.materialen.lak);

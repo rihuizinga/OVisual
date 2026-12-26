@@ -6,6 +6,7 @@ import { maakIncheckpaal } from './incheckpaal';
 import { maakKaartautomaat } from './kaartautomaat';
 import { maakKluisje } from './kluisje';
 import { maakOpstelling, type Opstelling, type Voorwerp } from './opstelling';
+import { maakHanddroger, maakToiletpot, maakWastafel } from './sanitair';
 import { maakWatertap } from './watertap';
 
 const MAKERS: Record<string, (opstelling: Opstelling) => Voorwerp> = {
@@ -13,6 +14,9 @@ const MAKERS: Record<string, (opstelling: Opstelling) => Voorwerp> = {
   incheckpaal: maakIncheckpaal,
   watertap: maakWatertap,
   kluiswand: maakKluisje,
+  toiletpot: maakToiletpot,
+  wastafel: maakWastafel,
+  handdroger: maakHanddroger,
 };
 
 /**

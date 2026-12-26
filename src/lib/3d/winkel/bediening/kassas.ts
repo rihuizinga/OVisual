@@ -8,6 +8,7 @@ import type { Bedienbaar, Handeling } from '../../wereld/typen';
 import { kassaRechts, ophaalRechts } from '../indeling/plekken';
 import { inWinkel, staVoor } from '../indeling/stelsel';
 import type { Indeling, Meubel } from '../indeling/typen';
+import type { Beurt } from './beurt';
 import { BALIESCHERM, SCHERM } from '../vorm/kassa';
 
 const BEREIK = 1.3;
@@ -42,20 +43,22 @@ function zelfscanDing(meubel: Meubel, kassa: Kassa, staat: Winkelstaat, wie: str
   };
 }
 
-/** Of je nu geholpen wordt; anders zijn er nog mensen voor je. */
-export type Beurt = () => boolean;
+const RIJKNOP = { aansluiten: 'In de rij staan', doorschuiven: 'Doorschuiven' };
 
 /** Toonbank: bestellen van de kaart, en alles in één keer afrekenen bij het personeel. */
 function balieDing(meubel: Meubel, kassa: Kassa, { kaart }: Indeling, staat: Winkelstaat, wie: string, beurt: Beurt): Bedienbaar {
-  const opBeurt = (doe: () => void) => () => (beurt() ? doe() : staat.dienst('voordringen', wie));
+  const opBeurt = (doe: () => void) => () => (beurt.aanDeBeurt() ? doe() : staat.dienst('voordringen', wie));
   const bestel = (id: string): Handeling => ({
-    id: `bestel-${id}`, naam: `${metHoofdletter(product(id).naam)} bestellen, ${euro(product(id).prijs)}`, gebaar: 'praten',
+    id: `bestel-${id}`, naam: `${metHoofdletter(product(id).naam)}, ${euro(product(id).prijs)}`, gebaar: 'praten',
     doe: opBeurt(() => void staat.neemAan(wie, id, BALIE)),
   });
   function handelingen(): Handeling[] {
     const { fase, wie: van } = kassa.stand();
-    if (van !== null && van !== wie && !kassa.vrij(wie)) return [];
     if (van === wie && fase !== 'welkom' && fase !== 'bon') return knoppen(staat, kassa, wie);
+    if (beurt.voorJe() > 0) {
+      const nu = beurt.inRij();
+      return nu ? [{ id: nu, naam: RIJKNOP[nu], doe: () => void staat.rij.sluitAan(wie) }] : [];
+    }
     const dingen = staat.dingen(wie);
     const betaal: Handeling[] = dingen.length > 0
       ? [{ id: 'afrekenen', naam: 'Afrekenen', gebaar: 'praten', doe: opBeurt(() => void rekenAfBijPersoneel(staat, kassa, wie)) }] : [];
@@ -65,8 +68,10 @@ function balieDing(meubel: Meubel, kassa: Kassa, { kaart }: Indeling, staat: Win
     id: kassa.id, naam: 'Toonbank', bereik: BEREIK, handelingen,
     eerst: () => moetBetalen(staat, kassa, wie),
     plek: () => opMeubel(meubel, kassaRechts(meubel), BALIESCHERM.z, BALIESCHERM.y),
-    sta: () => staVoor(meubel, kassaRechts(meubel), meubel.diep + 0.42),
+    sta: () => beurt.wachtplek() ?? staVoor(meubel, kassaRechts(meubel), meubel.diep + 0.42),
     reden() {
+      const voor = beurt.voorJe();
+      if (voor > 0) return `Nog ${voor} ${voor === 1 ? 'klant' : 'klanten'} voor je`;
       if (handelingen().length > 0) return null;
       return kassa.vrij(wie) ? 'Pak eerst iets lekkers' : schermbeeld(staat, kassa, wie).uitleg;
     },
@@ -91,6 +96,7 @@ function ophaalDing(id: string, naam: string, plek: Meubel, rechts: number, staa
   }
   return {
     id, naam, bereik: BEREIK, handelingen,
+    eerst: () => staat.bereiding.voor(wie).length > 0,
     plek: () => opMeubel(plek, rechts, plek.diep * 0.7, 1.1),
     sta: () => staVoor(plek, rechts, plek.diep + 0.42),
     reden() {

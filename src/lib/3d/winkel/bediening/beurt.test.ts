@@ -29,6 +29,30 @@ describe('je beurt aan de toonbank', () => {
     expect(beurt.aanDeBeurt()).toBe(true);
   });
 
+  it('zegt hoeveel mensen er voor je zijn en waar je dan staat', () => {
+    const { staat, beurt } = begin();
+    staat.rij.sluitAan('ander');
+    staat.kassas[0]!.reserveer('eerste');
+    expect(beurt.voorJe()).toBe(2);
+    expect(beurt.wachtplek()).toBe(PLEKKEN.rij[1]);
+    expect(beurt.inRij()).toBe('aansluiten');
+    beurt.volg(PLEKKEN.rij[1]!, 0.1);
+    expect(beurt.inRij()).toBeNull();
+    staat.rij.verlaat('ander');
+    expect(beurt.inRij()).toBe('doorschuiven');
+    staat.kassas[0]!.stop('eerste');
+    expect(beurt.voorJe()).toBe(0);
+    expect(beurt.wachtplek()).toBeNull();
+  });
+
+  it('houdt de volgende even tegen zolang jij aan de toonbank staat', () => {
+    const { staat, beurt } = begin();
+    beurt.volg(AAN_KASSA, 0.1);
+    expect(staat.versperd).toBe(true);
+    beurt.volg(PLEKKEN.rij[1]!, 0.1);
+    expect(staat.versperd).toBe(false);
+  });
+
   it('vervalt als je wegloopt of vooraan blijft treuzelen', () => {
     const { staat, beurt } = begin();
     beurt.volg(AAN_KASSA, 0.1);

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { Plaats } from '../../../wereld/typen';
+import { maakWegzoeker } from '../../mensen/wegzoeker';
 import { maakPlaatser } from '../../plaatsWinkel';
 import { BIJNA_DICHT, DICHT, maakDelft, MIDDAG, zetKlok, type Delft } from './delfthulp';
 
@@ -218,4 +219,16 @@ test.each([5, 8])('nooit staat iemand buiten een vloer, ook niet als het poortje
     for (const { id, bezigheid, houding } of winkels.mensen()) if (!navigatie.vloerBij(houding)) mis.push(`${id} ${bezigheid}`);
   }
   expect(mis).toEqual([]);
+});
+
+test('midden in het poortje vindt een klant altijd de weg naar buiten', { timeout: RUIM }, () => {
+  const { winkels, navigatie, station } = open(MIDDAG);
+  const ingang = winkels.vloeren().find(({ id }) => id === `${AH}-winkel-ingang`)!;
+  const midden = (as: 0 | 1) => ingang.vlak.reduce((som, punt) => som + punt[as], 0) / ingang.vlak.length;
+  const plek = { x: midden(0), y: ingang.hoogte(midden(0), midden(1)), z: midden(1) };
+  const straat = station.plekken.find(({ soort }) => soort === 'ingang')!;
+  let weg: Plaats[] | null = null;
+  maakWegzoeker({ ...navigatie, vraagRoute: undefined }).zoek(plek, straat, (route) => void (weg = route));
+  expect(navigatie.vloerBij(plek)?.id).toBe(ingang.id);
+  expect(weg).not.toBeNull();
 });

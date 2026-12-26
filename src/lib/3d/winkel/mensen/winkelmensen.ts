@@ -4,7 +4,7 @@ import { kortsteDraai } from '@/lib/rekenen/getal';
 import type { Winkelruimte, Winkelstap } from '@/lib/winkel/mensen/stap';
 import { beginRoute, maakDrukte, volgRoute, type Drukte, type Loper, type Omstander } from '../../navigatie';
 import type { Houding, Navigatie, Plaats, Stand } from '../../wereld/typen';
-import { maakWegzoeker, type Wegennet, type Wegzoeker } from './wegzoeker';
+import { lengte, maakWegzoeker, type Wegennet, type Wegzoeker } from './wegzoeker';
 
 interface Opzet {
   ruimte: Winkelruimte;
@@ -62,10 +62,6 @@ const NIETS = (): Winkelstap => ({ naam: '', doel: null, gebaar: 'staan', duur: 
 
 const plaatsVan = ({ x, y, z }: Stand): Plaats => ({ x, y, z });
 
-function lengte(route: readonly Plaats[]): number {
-  return route.slice(1).reduce((som, { x, z }, i) => som + Math.hypot(x - route[i]!.x, z - route[i]!.z), 0);
-}
-
 function begin(speler: Speler, weg: Wegzoeker, stap = speler.vraag()): Winkelstap {
   [speler.stap, speler.nog, speler.bezigheid] = [stap, stap.duur, stap.naam];
   [speler.onderweg, speler.nabij, speler.geduld] = [0, 0, LANG_SEC];
@@ -96,8 +92,12 @@ function dringDoor(speler: Speler, doel: Stand, weg: Wegzoeker, sec: number, vas
   if (teLang) speler.onderweg -= OPNIEUW_SEC;
   loper.route = [loper.plek];
   if (!nabij) {
+    // Tot het antwoord er is, telt diegene niet als aangekomen.
+    speler.zoekt = true;
     weg.zoek(loper.plek, plaatsVan(doel), (route) => {
-      if (speler.loper === loper && route) [loper.route, loper.volgende] = [route, 1];
+      if (speler.loper !== loper) return;
+      speler.zoekt = false;
+      if (route) [loper.route, loper.volgende] = [route, 1];
     });
   }
   [loper.volgende, loper.stil, loper.terug] = [1, 0, false];
@@ -133,6 +133,12 @@ function maakSpeler(id: string, soort: Speler['soort'], sta: Stand, vraag: () =>
     id, soort, aanwezig: soort === 'personeel', houding, bezigheid: '', loper, stap: null, zoekt: false, nog: 0, vraag,
     onderweg: 0, nabij: 0, geduld: LANG_SEC,
   };
+}
+
+/** Ook de houding gaat mee, anders zie je diegene nog even staan waar de vorige keer eindigde. */
+function zetNeer(speler: Speler, sta: Stand) {
+  [speler.aanwezig, speler.loper] = [true, beginRoute(plaatsVan(sta), [plaatsVan(sta)], TEMPO.klant, sta.hoek)];
+  Object.assign(speler.houding, { ...sta, snelheid: 0, gebaar: 'staan' });
 }
 
 /** Een nieuwe klant, met eigen wensen. */
@@ -185,7 +191,7 @@ export function maakWinkelmensen({ ruimte, navigatie, toeval, klanten, personeel
     const { buiten } = plekken;
     const opzij = ((beurt++ % 3) - 1) * 0.6;
     const plek = aanloop?.() ?? navigatie.stap(plaatsVan(buiten), Math.cos(buiten.hoek) * opzij, Math.sin(buiten.hoek) * opzij);
-    [speler.aanwezig, speler.loper] = [true, beginRoute(plek, [plek], TEMPO.klant, buiten.hoek + Math.PI)];
+    zetNeer(speler, { ...plek, hoek: buiten.hoek + Math.PI });
   }
 
   function beweeg(speler: Speler, sec: number) {

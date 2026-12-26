@@ -6,6 +6,7 @@ import { SOORTEN, type Doorlopendsoort, type Kortsoort, type Soortnaam } from '@
 import type { Ruimte } from '@/lib/3d/geluid/typen';
 import { verbindWereld, type Winkelklank } from '@/lib/3d/geluid/wereldgeluid';
 import { leesPersonage } from '@/lib/3d/personage/opslag';
+import type { Haltegebeurtenis } from '@/lib/3d/trein/halte/haltegeluid';
 import { sfeerOp } from '@/lib/3d/wereld/aarde/dagdeel';
 import type { Stationsplaats } from '@/lib/3d/wereld/plaats/stationsplaats';
 import type { Houding, Plaats, Vloer } from '@/lib/3d/wereld/typen';
@@ -14,6 +15,8 @@ import type { Weer } from '@/services/ov/types';
 const [ELKE_S, LICHT_MS] = [0.25, 60_000];
 /** Dieper dan dit sta je op een perron onder de grond, en niet meer in de hal. */
 const [DIEP_IN_GEBOUW_M, DIEP_M] = [-6, -2];
+/** Verder weg hoor je een treindeur niet meer. */
+const DEUR_M = 25;
 /** Een lift die langzamer gaat, staat stil. */
 const LIFT_STIL_MS = 0.05;
 
@@ -57,20 +60,23 @@ function zetGebruik(geluid: Geluid, { bijGebeurtenis }: Stationsplaats['wereld']
   };
 }
 
+const heeftKoffer = () => leesPersonage().accessoires.koffer !== null;
+
 /** Alles wat je hoort: je stappen, het station, het weer en de sirene op de eerste maandag. Niemand praat nog. */
-export function maakKlank({ wereld, binnen, midden }: Stationsplaats, geluid: Geluid = maakWereldgeluid()) {
+export function maakKlank(
+  { wereld, binnen, midden }: Stationsplaats, inTrein: () => boolean = () => false, geluid: Geluid = maakWereldgeluid(),
+) {
   let hier: Plaats = { x: 0, y: 0, z: 0 };
   let weer: Weer | null = null;
-  let [koffer, gemeten, sindsRuimte] = [false, -Infinity, ELKE_S];
+  let [koffer, gemeten, sindsRuimte] = [heeftKoffer(), -Infinity, ELKE_S];
   const volgMachines = zetMachines(geluid, wereld);
   const volgGebruik = zetGebruik(geluid, wereld);
   const loop = verbindWereld(geluid, () => hier);
   const momenten = maakMomenten(geluid, () => hier);
   const eigenGebouw = wereld.vervangt.length > 0;
-  const kleed = () => void (koffer = leesPersonage().accessoires.koffer !== null);
-  kleed();
 
   function ruimteBij(plek: Plaats): Ruimte {
+    if (inTrein()) return 'trein';
     if (plek.y < (eigenGebouw ? DIEP_IN_GEBOUW_M : DIEP_M)) return 'ondergronds';
     return eigenGebouw && binnen(plek) ? 'hal' : 'buiten';
   }
@@ -94,8 +100,13 @@ export function maakKlank({ wereld, binnen, midden }: Stationsplaats, geluid: Ge
     knop: geluid.instellingen,
     /** Wat er in een winkel gebeurt, op de plek zelf. */
     winkel: (klank: Winkelklank, plek: Plaats) => loop.winkel(() => plek)(klank, ''),
+    /** Een deur of het fluitje van een trein. Een lange trein heeft veel deuren: alleen die bij jou in de buurt klinken. */
+    halte(wat: Haltegebeurtenis, plek: Plaats) {
+      if (wat === 'fluitje' || Math.hypot(plek.x - hier.x, plek.z - hier.z) < DEUR_M) geluid.speel(wat, plek);
+    },
+    trein: geluid.voegTreinToe,
     /** Na het samenstellen van je personage: misschien heb je nu een koffer. */
-    kleed,
+    kleed: () => void (koffer = heeftKoffer()),
     zetWeer(nieuw: Weer | null) {
       [weer, gemeten] = [nieuw, -Infinity];
     },

@@ -14,7 +14,7 @@ const HAPER_SEC = 0.8;
 const NAAST_EIND_M = 1.3;
 /** Zonder vooruitgang: na zoveel seconden is naast het eindpunt goed genoeg, schuif je langs wie in de weg staat, of geef je het op. */
 const NAAST_EIND_SEC = 5;
-const PARDON_SEC = 6;
+const PARDON_SEC = 2.5;
 const OPGEVEN_SEC = 20;
 const VOORUIT_M = 0.2;
 const MAX_OMWEGEN = 2;

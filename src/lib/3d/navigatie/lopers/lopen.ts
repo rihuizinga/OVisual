@@ -75,11 +75,15 @@ function langsTrap(navigatie: Navigatie, loper: Loper, doel: Plaats, [dx, dz]: R
 
 /** Gewoon lopen; wie even stilvalt, maakt zich smal of stapt over een kiertje. */
 function zetStap(navigatie: Navigatie, { plek, stil, straal = STRAAL_M }: Loper, [dx, dz]: Richting, [wx, wz]: Richting): Plaats {
+  const vooruit = (naar: Plaats) => (naar.x - plek.x) * wx + (naar.z - plek.z) * wz;
+  const genoeg = 0.3 * Math.hypot(dx, dz);
   const gewoon = navigatie.stap(plek, dx, dz, straal);
-  if (stil < SMAL_SEC || (gewoon.x - plek.x) * wx + (gewoon.z - plek.z) * wz > 0.3 * Math.hypot(dx, dz)) return gewoon;
+  if (stil < SMAL_SEC || vooruit(gewoon) > genoeg) return gewoon;
   const smal = navigatie.stap(plek, dx, dz, SMAL_M);
-  if (smal.x !== plek.x || smal.z !== plek.z) return smal;
-  return navigatie.stap(plek, wx * KIER_M, wz * KIER_M, SMAL_M);
+  if (vooruit(smal) > genoeg) return smal;
+  // Langs een kier schuiven helpt niet; eroverheen stappen wel.
+  const over = navigatie.stap(plek, wx * KIER_M, wz * KIER_M, SMAL_M);
+  return vooruit(over) > KIER_M / 2 ? over : smal;
 }
 
 /** Alleen wie aan de beurt is gaat een lift in, ook als anderen duwen. */

@@ -48,3 +48,15 @@ it('wie even terugstapt, is er niet al bij het vorige punt', () => {
   for (let i = 0; i < 60 * 30; i++) volgRoute(navigatie, loper, 1 / 60);
   expect(Math.hypot(loper.plek.x - naar.x, loper.plek.z - naar.z)).toBeLessThan(0.5);
 });
+
+it('stapt over een haarscheur tussen twee perrondelen, ook als je er schuin langs loopt', () => {
+  const [a, b] = [[[0, 0], [20, 0], [20, 4], [0, 7.95]], [[0, 8], [20, 4.05], [20, 12], [0, 12]]] as const;
+  const navigatie = maakNavigatie({ vloeren: [vloer('a', 'perron', a, 1), vloer('b', 'perron', b, 1)] });
+  for (const x of [4, 8, 12, 16]) {
+    const van = { x, y: 1, z: 7.95 - x * 0.1975 - 0.05 };
+    const loper = beginRoute(van, [van, { x: x + 1.5, y: 1, z: 10 }]);
+    let stand = 'onderweg';
+    for (let t = 0; t < 10 && stand === 'onderweg'; t += 1 / 60) stand = volgRoute(navigatie, loper, 1 / 60);
+    expect(stand, `vanaf ${x}`).toBe('klaar');
+  }
+});

@@ -16,8 +16,6 @@ import { maakTreinkeuring } from './treinkeuring';
 export const STAP_S = 0.1;
 /** Zo dicht op elkaar is altijd fout; schouder langs schouder mag even, zoals in een deur. */
 const [IN_ELKAAR_M, RAAKT_M, EVEN_SEC, METEEN_SEC] = [0.2, 0.33, 0.75, 0.15];
-/** Ver weg, waar je het niet ziet, bewegen mensen om de vier beelden: twee van die stappen duren al 0,8 seconde. */
-const EVEN_VER_SEC = 1.3;
 const DICHTBIJ_M = 30;
 const [IN_JE_M, OP_SCHOOT_M] = [0.5, 0.3];
 const [VAST_SEC, VOORUIT_M] = [20, 0.7];
@@ -68,9 +66,7 @@ function maakKeuring(delft: Delft) {
         const samen = duur(geraakt, r.nr, dichtst < RAAKT_M);
         // Ver weg bewegen mensen in grotere stappen; daar telt alleen wat blijft duren.
         const inElkaar = duur(erin, r.nr, dichtst < IN_ELKAAR_M && ver(r.houding, ik) < DICHTBIJ_M);
-        const vanJou = ver(r.houding, ik);
-        const even = vanJou < DICHTBIJ_M ? EVEN_SEC : EVEN_VER_SEC;
-        if (inElkaar > METEEN_SEC || samen > even) meld(sec, `staat in een ander op ${dichtst.toFixed(2)} m, ver ${vanJou.toFixed(0)}`, r);
+        if (inElkaar > METEEN_SEC || samen > EVEN_SEC) meld(sec, `staat in een ander op ${dichtst.toFixed(2)} m`, r);
         if (staatVast(r, sec)) meld(sec, 'zit vast', r);
         keurPoort(r, sec);
       }

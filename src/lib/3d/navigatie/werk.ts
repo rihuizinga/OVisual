@@ -14,14 +14,19 @@ const DEEL_RUSTIG = 0.15;
 const HOOGSTENS_MS = 90;
 const RUST_MS = 250;
 
-/** Hoeveel milliseconden er dit beeld gewerkt mag worden: minstens wat je vraagt, en meer als de beelden traag komen. */
+/**
+ * Hoeveel milliseconden er dit beeld gewerkt mag worden: minstens wat je vraagt, en meer als de beelden traag blijven komen.
+ * Eén traag beeld telt niet: dan zou een hapering zichzelf herhalen.
+ */
 export function maakBeurt(): (ms: number, deel?: number) => number {
   let vorige = performance.now();
+  let toen = 0;
   return (ms, deel = DEEL_RUSTIG) => {
     const nu = performance.now();
     const beeld = nu - vorige;
-    vorige = nu;
-    return Math.max(ms, Math.min(HOOGSTENS_MS, beeld * deel));
+    const traag = Math.min(beeld, toen);
+    [vorige, toen] = [nu, beeld];
+    return Math.max(ms, Math.min(HOOGSTENS_MS, traag * deel));
   };
 }
 

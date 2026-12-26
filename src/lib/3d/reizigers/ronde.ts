@@ -48,10 +48,11 @@ export function maakRonde({ wereld, leven, beeld, zicht, speler, zwart }: Opzet)
     const van = aanZet.map(({ loper }) => loper.plek);
     const gewoon = aanZet.filter((r) => !zwart.stuur(r, r.achterstand));
     for (const r of gewoon) leven.leef(r, r.achterstand);
+    // Eerst buiten andermans poortje blijven en dan pas afstand houden: anders belandt iemand alsnog boven op een ander.
+    aanZet.forEach((r, i) => void ((!r.zwart || gewoon.includes(r)) && blijfErbuiten(r.loper, van[i]!, navigatie)));
     // Twee keer: wie voor de een opzij gaat, kan zo weer tegen een ander aan staan.
     for (let keer = 0; keer < 2; keer++) for (const r of gewoon) if (r.aanwezig) houdAfstand(r, drukte, speler, navigatie);
     aanZet.forEach((r, i) => {
-      if (!r.zwart || gewoon.includes(r)) blijfErbuiten(r.loper, van[i]!, navigatie);
       if (r.aanwezig) werkHoudingBij(r, van[i]!, r.achterstand, wereld);
       [r.stapSec, r.achterstand] = [r.achterstand, 0];
     });

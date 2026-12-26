@@ -1,10 +1,10 @@
 import type * as THREE from 'three';
-import { zetGloed } from '@/lib/3d/licht/lampen';
-import type { Toneel } from '@/lib/3d/omgeving/toneel';
-import { maakMaterialen } from '@/lib/3d/spoor/materialen';
-import { maakProjectie } from '@/lib/3d/spoor/wereld';
-import type { Baan } from '@/lib/3d/rit/baan';
-import { BLOK_M, bouwBlok, type Blok } from '@/lib/3d/rit/bouwBlok';
+import { zetGloed } from '../licht/lampen';
+import type { Toneel } from '../omgeving/toneel';
+import { maakMaterialen } from '../spoor/materialen';
+import { maakProjectie } from '../spoor/wereld';
+import type { Baan } from './baan';
+import { BLOK_M, bouwBlok, type Blok } from './bouwBlok';
 import type { Stationslader } from './stations';
 import { maakVerte } from './verte';
 import { maakVervager } from './vervagen';

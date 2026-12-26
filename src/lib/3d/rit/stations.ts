@@ -1,13 +1,13 @@
 import type * as THREE from 'three';
-import { ruimOp } from '@/lib/3d/omgeving/ruimOp';
-import type { Materialen } from '@/lib/3d/spoor/materialen';
-import { maakProjectie } from '@/lib/3d/spoor/wereld';
-import { bouwStation } from '@/lib/3d/station/bouwStation';
+import { ruimOp } from '../omgeving/ruimOp';
+import type { Materialen } from '../spoor/materialen';
+import { maakProjectie } from '../spoor/wereld';
+import { bouwStation } from '../station/bouwStation';
 import { ovService } from '@/services/ov/ovService';
 import type { Plattegrond, Stopmoment } from '@/services/ov/types';
-import type { Baan } from '@/lib/3d/rit/baan';
-import type { Blok } from '@/lib/3d/rit/bouwBlok';
-import { perronkant } from '@/lib/3d/rit/perronkant';
+import type { Baan } from './baan';
+import type { Blok } from './bouwBlok';
+import { perronkant } from './perronkant';
 
 interface Stationsblok extends Blok {
   kappen: THREE.Object3D[];

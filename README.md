@@ -9,7 +9,7 @@ de vraag die je op dat moment hebt: welk spoor, waar instappen, hoe loop ik, wan
 
 ## Wat kan het
 
-- **Reis plannen** met via-station, zonder trappen en met extra overstaptijd
+- **Reis plannen** met trein, bus, tram en metro, met tussenstop, zonder trappen en met extra overstaptijd
 - **Eén kaart met wat nu telt**, van ruim voor vertrek tot uitstappen ([plan](docs/wanneer-wat.md))
 - **Wijzer in het camerabeeld** naar je spoor
 - **Station in 3D** met echte sporen, perrons, trappen en gebouwen: loop zelf rond, zie jezelf de overstap
@@ -36,12 +36,16 @@ Er is nog niet getest met echte gebruikers ([nagespeelde test](docs/gebruikerste
 
 ## Eerlijk over de grenzen
 
-- Alleen treinreizen; bus, tram en metro volgen.
+- Van treinen weet de app het meest. Bussen, trams en metro's kun je plannen, maar nog niet live volgen of in 3D zien.
 - Hoeveel mensen er op een perron staan is een schatting. Zij en hun gesprekken zijn verzonnen, de treinen niet.
 - Gevels en interieurs zijn nagemaakt. Waar een trein stopt is bij benadering.
 - Dit is geen app van NS.
 
+## Licentie
+
+[MIT](LICENSE) voor de code. Voor de gegevens gelden de voorwaarden van de bronnen.
+
 ## Bronnen
 
-NS (reisinformatie), Kadaster 3D Basisvoorziening en Locatieserver (CC BY 4.0), Beeldmateriaal.nl (CC BY 4.0),
+NS (reisinformatie), [Transitous](https://transitous.org/sources/) (bus, tram en metro), OVapi (haltes, CC0), Kadaster 3D Basisvoorziening en Locatieserver (CC BY 4.0), Beeldmateriaal.nl (CC BY 4.0),
 © OpenStreetMap-bijdragers, Open-Meteo (CC BY 4.0).

@@ -23,6 +23,17 @@ Vite + React + TypeScript, met een kleine Hono-server.
 - `server/`: haalt externe data op (`ns/`, `pdok/`, `osm/`), bewaart die kort en houdt sleutels geheim.
   Mag types en pure functies uit `src/services/ov/types.ts` en `src/lib/` gebruiken
 
+## Bus, tram en metro
+
+`server/planReis.ts` kiest de bron: NS voor treinreizen tussen stations, Transitous (`server/transitous/`) voor al het andere.
+Tussen stations binnen 40 km vragen we beide en laten we weg wat omslachtiger is.
+- Een halte heeft als id haar plek (`halte_52.0935_5.1180`), want elke bron nummert haltes anders. Stations houden hun NS-code.
+- `server/haltes/haltes.json` komt uit de landelijke dienstregeling. Vernieuwen (een paar keer per jaar):
+  download `https://gtfs.ovapi.nl/nl/gtfs-nl.zip` en draai `npm run haltes -- pad/naar/gtfs-nl.zip`.
+- Voorwaarden van Transitous: open source, niet commercieel, een `User-Agent` met contactadres, een zichtbare link naar
+  `https://transitous.org/sources/` en boven 720 reizen per dag eerst overleggen (`TRANSITOUS_MAX_PER_DAG`, standaard 700).
+- Hun rolstoelprofiel geeft in Nederland geen reizen; bij "zonder trappen" zegt de app dat eerlijk.
+
 ## Meerijden
 
 `src/features/meerijden`: rijd in 3D mee met je eigen trein.
@@ -37,7 +48,7 @@ Vite + React + TypeScript, met een kleine Hono-server.
 Borden lijken op de echte borden op Nederlandse stations:
 - Spoor: wit vierkant, blauwe hoek, "spoor" en het nummer (`src/components/Spoorbord.tsx`, in 3D `src/lib/3d/borden/`).
 - Vertrekbord op het perron: blauw met donker scherm en klok, alleen met de eigen trein.
-- Bus, tram en metro (nog te bouwen): lijnnummer in een gekleurd vlak, richting met "via" eronder, en rechts de
+- Bus, tram en metro: lijnnummer in een gekleurd vlak, richting met "via" eronder, en rechts de
   wachttijd in minuten; een kloktijd als er geen actuele informatie is.
 
 De looproute in 3D noemt elk spoor maar één keer: het beginspoor bij het begin, het eindspoor bij het eind.
@@ -143,7 +154,7 @@ Klaar: zoeken, reisadvies (treinen), reisdetails met live status, instaphulp,
 live volgen op de kaart, plattegrond, station en trein in 3D, looproute bij een overstap, eigen plek met kijkrichting.
 
 Nog te doen:
-- Reizen met bus, tram en metro (andere planner nodig, bijvoorbeeld Transitous).
+- Bus, tram en metro live volgen op de kaart (OVapi, zie hierboven) en haltes in 3D.
 - Looproutes op stations waar de paden niet compleet zijn, zoals Rotterdam, Leiden
   en Breda. Controleer ook de routes in Amersfoort en Zwolle ter plaatse.
 - Liften op de plattegrond.

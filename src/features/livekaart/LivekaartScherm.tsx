@@ -4,6 +4,7 @@ import { Schermkop } from '@/components/Schermkop';
 import { Uitleg } from '@/components/Uitleg';
 import { BRON } from '@/lib/bronnen';
 import type { Etappe } from '@/services/ov/types';
+import { kaarttitel } from './reisOpKaart';
 import { ReisLaag } from './ReisLaag';
 
 interface Props {
@@ -16,16 +17,16 @@ interface Props {
 const UTRECHT = { lat: 52.0889, lng: 5.1103 };
 
 const UITLEG = (
-  <Uitleg titel="Deze kaart" bronnen={[BRON.ns, BRON.kadaster]}>
-    <p>Je ziet alleen de treinen en stations van je eigen reis. De lijn is de route bij benadering.</p>
+  <Uitleg titel="Deze kaart" bronnen={[BRON.ns, BRON.transitous, BRON.osm, BRON.kadaster]}>
+    <p>Je ziet alleen je eigen reis. Stippels zijn lopen. Van bussen, trams en metro's zien we niet waar ze nu rijden.</p>
   </Uitleg>
 );
 
 export function LivekaartScherm({ etappes, gevolgd, onTerug }: Props) {
   return (
     <section>
-      <Schermkop titel={`${gevolgd.naam} ${gevolgd.ritnummer} volgen`} onTerug={onTerug} uitleg={UITLEG} />
-      <Kaart midden={gevolgd.vertrek.plek ?? UTRECHT} zoom={12} label="Kaart met de treinen van je reis">
+      <Schermkop titel={kaarttitel(gevolgd)} onTerug={onTerug} uitleg={UITLEG} />
+      <Kaart midden={gevolgd.vertrek.plek ?? UTRECHT} zoom={12} label="Kaart van je reis">
         <ReisLaag etappes={etappes} gevolgd={gevolgd} />
         <EigenPlekLaag />
       </Kaart>

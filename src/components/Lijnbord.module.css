@@ -1,0 +1,7 @@
+.lijn b {
+  display: inline-block;
+  min-width: 1.75rem;
+  padding: 0.0625rem 0.375rem;
+  border-radius: 0.375rem;
+  text-align: center;
+}

@@ -1,7 +1,7 @@
 import { Hono, type Context } from 'hono';
+import { VERVOERSOORTEN } from '../src/services/ov/types.ts';
+import { plekVanHalte } from './haltes/zoekHaltes.ts';
 import { metTijdzone } from './nederlandseTijd.ts';
-import { planReizen } from './ns/reizen.ts';
-import { haalStations, zoekStations } from './ns/stations.ts';
 import { haalRitlijn } from './ns/ritlijn.ts';
 import { haalTreinbeeld } from './ns/treinbeeld.ts';
 import { haalTreinOpPerron } from './ns/treinOpPerron.ts';
@@ -10,6 +10,7 @@ import { haalTreinstatus } from './ns/treinstatus.ts';
 import { haalVertrekken } from './ns/vertrekken.ts';
 import { haalLooproute } from './pdok/looproute.ts';
 import { haalPlattegrond } from './pdok/plattegrond.ts';
+import { planReis, zoekAlles } from './planReis.ts';
 import { alleenEigenSite, begrens } from './toegang.ts';
 import { haalWeer } from './weer/weer.ts';
 
@@ -37,20 +38,24 @@ app.get('/api/status', (c) => c.json({ status: 'ok' }));
 
 app.get('/api/haltes', async (c) => {
   const zoek = (c.req.query('zoek') ?? '').slice(0, 80);
-  return c.json(zoekStations(await haalStations(), zoek));
+  return c.json(await zoekAlles(zoek));
 });
 
 app.get('/api/reizen', async (c) => {
-  const { van = '', naar = '', via, datum = '', tijd = '', moment, zonderTrappen, extraOverstaptijd } = c.req.query();
-  const stations = via === undefined ? [van, naar] : [van, naar, via];
+  const { van = '', naar = '', via = null, datum = '', tijd = '', moment, zonderTrappen, extraOverstaptijd } = c.req.query();
+  const plekken = via === null ? [van, naar] : [van, naar, via];
+  const gekozen = (c.req.query('vervoer') ?? 'trein').split(',');
+  const vervoer = VERVOERSOORTEN.filter((soort) => gekozen.includes(soort));
   const geldigeDatum = DATUM.test(datum) && !Number.isNaN(Date.parse(datum));
-  if (!stations.every((code) => STATION.test(code)) || !geldigeDatum || !TIJD.test(tijd)) return ongeldig(c);
+  const geldig = plekken.every((id) => STATION.test(id) || plekVanHalte(id)) && vervoer.length > 0;
+  if (!geldig || !geldigeDatum || !TIJD.test(tijd)) return ongeldig(c);
 
   return c.json(
-    await planReizen({
+    await planReis({
       van,
       naar,
       via,
+      vervoer,
       moment: metTijdzone(datum, tijd),
       aankomst: moment === 'aankomst',
       zonderTrappen: zonderTrappen === 'true',

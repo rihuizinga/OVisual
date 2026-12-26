@@ -10,7 +10,8 @@ const stop = (naam: string, minuten: number, spoor: string) => {
   return { halteId: naam, halte: naam, gepland: tijd, verwacht: tijd, spoor, spoorGewijzigd: false, plek: null };
 };
 const etappe: Etappe = {
-  soort: 'trein', naam: 'Sprinter', ritnummer: '5100', vervoerder: 'NS', richting: 'Breda', vervalt: false, drukte: 'rustig',
+  soort: 'trein', naam: 'Sprinter',
+  lijn: null, pad: [], meters: null, ritnummer: '5100', vervoerder: 'NS', richting: 'Breda', vervalt: false, drukte: 'rustig',
   vertrek: stop('Delft', 10, '1'), aankomst: stop('Breda', 50, '3'),
   tussenstops: [stop('Rotterdam Centraal', 25, '8')], uitstapzijde: 'links',
 };

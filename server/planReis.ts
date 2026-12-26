@@ -1,0 +1,99 @@
+import { afstandKm, afstandM } from '../src/lib/afstand.ts';
+import type { Coordinaat, Halte, Reis, Vervoersoort } from '../src/services/ov/types.ts';
+import { naamVanHalte, noemtHeleWoorden, plekVanHalte, zoekHaltes } from './haltes/zoekHaltes.ts';
+import { planReizen, type Reisverzoek } from './ns/reizen.ts';
+import { haalStations, zoekStations } from './ns/stations.ts';
+import { woorden } from './woorden.ts';
+import { planOv, type Plek } from './transitous/plan.ts';
+
+export interface Planverzoek extends Omit<Reisverzoek, 'via'> {
+  via: string | null;
+  vervoer: Vervoersoort[];
+}
+
+/** Verder uit elkaar is de trein bijna altijd sneller dan bus, tram of metro. */
+const STREEK_KM = 40;
+const BIJ_STATION_M = 500;
+const MAX_HALTES = 7;
+const MAX_STATIONS = 4;
+
+/** Stations eerst, tenzij alleen een halte precies zo heet: bij "dam" bedoel je de Dam, niet Hamburg Dammtor. */
+export function mengHaltes(tekst: string, stations: Halte[], haltes: Halte[]): Halte[] {
+  const gezocht = woorden(tekst);
+  const heel = ({ naam }: Halte) => noemtHeleWoorden(gezocht, woorden(naam));
+  const begint = ({ naam }: Halte) => woorden(naam).join(' ').startsWith(gezocht.join(' '));
+  const eerst = stations.filter((station) => heel(station) || begint(station));
+  const rest = stations.filter((station) => !eerst.includes(station));
+  return [...eerst, ...haltes.filter(heel), ...rest, ...haltes.filter((halte) => !heel(halte))].slice(0, MAX_HALTES);
+}
+
+export async function zoekAlles(tekst: string): Promise<Halte[]> {
+  const stations = zoekStations(await haalStations(), tekst).slice(0, MAX_STATIONS);
+  return mengHaltes(tekst, stations, zoekHaltes(tekst, MAX_HALTES));
+}
+
+/** Een code als UT; haltes hebben een plek als naam. */
+const isStation = (id: string) => plekVanHalte(id) === null;
+
+async function zoekPlek(id: string): Promise<Plek> {
+  const plek = plekVanHalte(id);
+  if (plek) return { id, naam: naamVanHalte(id) ?? 'Halte', plek };
+  const station = (await haalStations()).find(({ code }) => code === id.toUpperCase());
+  if (!station) throw new Error('Onbekend station');
+  return { id, naam: station.namen.lang, plek: { lat: station.lat, lng: station.lng } };
+}
+
+async function maakStationzoeker() {
+  const stations = await haalStations();
+  return (plek: Coordinaat) => {
+    const [dichtst] = stations
+      .filter(({ lat, lng }) => Math.abs(lat - plek.lat) < 0.01 && Math.abs(lng - plek.lng) < 0.01)
+      .map(({ code, lat, lng }) => ({ code, afstand: afstandM(plek, { lat, lng }) }))
+      .sort((a, b) => a.afstand - b.afstand);
+    return dichtst && dichtst.afstand < BIJ_STATION_M ? dichtst.code : null;
+  };
+}
+
+const vertrek = (reis: Reis) => reis.etappes[0]!.vertrek.verwacht;
+const aankomst = (reis: Reis) => reis.etappes.at(-1)!.aankomst.verwacht;
+
+/** Later weg en eerder daar: dan heb je aan de andere reis niets. */
+const isBeter = (a: Reis, b: Reis) =>
+  a.haalbaar && vertrek(a) >= vertrek(b) && aankomst(a) <= aankomst(b) && (vertrek(a) !== vertrek(b) || aankomst(a) !== aankomst(b));
+
+/** NS weet het meest van treinreizen; daar komen de reizen met ander vervoer bij. Wat omslachtiger is valt weg. */
+export function voegSamen(metNs: Reis[], metAlles: Reis[]): Reis[] {
+  const extra = metAlles.filter(({ etappes }) => etappes.some(({ soort }) => soort !== 'trein' && soort !== 'lopen'));
+  const samen = [...metNs, ...extra];
+  return samen
+    .filter((reis) => !reis.haalbaar || !samen.some((ander) => isBeter(ander, reis)))
+    .sort((a, b) => vertrek(a).localeCompare(vertrek(b)));
+}
+
+/** NS noemt ook treinen die al weg zijn op het gevraagde moment. */
+export function zonderVertrokken(reizen: Reis[], { moment, aankomst: opAankomst }: Pick<Planverzoek, 'moment' | 'aankomst'>): Reis[] {
+  const begin = new Date(moment).toISOString();
+  return opAankomst ? reizen : reizen.filter((reis) => vertrek(reis) >= begin);
+}
+
+/** Null als de trein toch wint en vragen dus geen zin heeft. */
+async function planMetAlles(verzoek: Planverzoek, nsKan: boolean): Promise<Reis[] | null> {
+  const { via } = verzoek;
+  const [van, naar] = await Promise.all([zoekPlek(verzoek.van), zoekPlek(verzoek.naar)]);
+  if (nsKan && afstandKm(van.plek, naar.plek) > STREEK_KM) return null;
+  return planOv({ ...verzoek, van, naar, via: via ? await zoekPlek(via) : null }, await maakStationzoeker());
+}
+
+/** Kiest per reis de bron die er het meest van weet. */
+export async function planReis(verzoek: Planverzoek): Promise<Reis[]> {
+  const { van, naar, via, vervoer } = verzoek;
+  const nsKan = vervoer.includes('trein') && [van, naar, via].every((id) => id === null || isStation(id));
+  if (!nsKan) return (await planMetAlles(verzoek, false)) ?? [];
+
+  const metNs = planReizen({ ...verzoek, via: via ?? undefined }).then((reizen) => zonderVertrokken(reizen, verzoek));
+  if (vervoer.length === 1) return metNs;
+  const [ns, alles] = await Promise.allSettled([metNs, planMetAlles(verzoek, true)]);
+  // Valt één bron uit, dan is de andere genoeg.
+  if (alles.status === 'rejected' || !alles.value) return metNs;
+  return ns.status === 'rejected' ? alles.value : voegSamen(ns.value, alles.value);
+}

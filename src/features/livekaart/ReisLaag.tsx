@@ -6,15 +6,17 @@ import { useOphalen } from '@/lib/useOphalen';
 import { ovService } from '@/services/ov/ovService';
 import type { Etappe } from '@/services/ov/types';
 import styles from './LivekaartScherm.module.css';
-import { standTekst, stopsVan } from './reisOpKaart';
+import { BLAUW, tekenEtappe } from './lijnen';
+import { padVan, standTekst } from './reisOpKaart';
 
 interface Props {
   etappes: Etappe[];
   gevolgd: Etappe;
 }
 
+/** Rechts is ruimte voor de namen van haltes, onder voor de knop. */
+const RUIMTE: L.FitBoundsOptions = { paddingTopLeft: [40, 56], paddingBottomRight: [210, 88] };
 const VERVERS_MS = 10_000;
-const BLAUW = '#0d1b4c';
 const GEEL = '#ffcc33';
 
 /** Route en stations van de reis, met de live positie van elke trein daarin. */
@@ -23,7 +25,7 @@ export function ReisLaag({ etappes, gevolgd }: Props) {
   const haal = useCallback(
     (signal: AbortSignal) => {
       const ritten = etappes.flatMap(({ ritnummer }) => ritnummer ?? []);
-      return ovService.treinposities(ritten, signal);
+      return ritten.length > 0 ? ovService.treinposities(ritten, signal) : Promise.resolve([]);
     },
     [etappes],
   );
@@ -35,19 +37,7 @@ export function ReisLaag({ etappes, gevolgd }: Props) {
 
   useEffect(() => {
     const laag = L.layerGroup().addTo(kaart);
-    for (const etappe of etappes) {
-      const stops = stopsVan(etappe);
-      const actief = etappe.ritnummer === gevolgd.ritnummer;
-      const lijnstijl = actief ? { weight: 4, opacity: 0.8 } : { weight: 2, opacity: 0.4 };
-      L.polyline(stops.map(({ plek }) => plek), { color: BLAUW, interactive: false, ...lijnstijl }).addTo(laag);
-      for (const { plek, halte, eindpunt } of stops) {
-        const stip = L.circleMarker(plek, { radius: eindpunt ? 6 : 3, color: BLAUW, weight: 2, fillColor: '#ffffff', fillOpacity: 1 });
-        // Als tekst, niet als HTML: de inhoud komt van buiten.
-        const label = Object.assign(document.createElement('span'), { textContent: halte });
-        stip.bindTooltip(label, { permanent: eindpunt && actief, direction: 'right', offset: [6, 0] });
-        stip.addTo(laag);
-      }
-    }
+    for (const etappe of etappes) tekenEtappe(etappe, etappe === gevolgd, laag);
     return () => {
       laag.remove();
     };
@@ -70,10 +60,12 @@ export function ReisLaag({ etappes, gevolgd }: Props) {
   useEffect(() => {
     if (!treinen || gesprongen.current) return;
     gesprongen.current = true;
-    const punten = [...(eigen ? [eigen] : []), ...stopsVan(gevolgd).map(({ plek }) => plek)];
-    if (punten.length > 0) kaart.fitBounds(L.latLngBounds(punten.map(({ lat, lng }) => [lat, lng])), { padding: [48, 48], maxZoom: 14 });
+    const punten = [...(eigen ? [eigen] : []), ...padVan(gevolgd)];
+    const maxZoom = gevolgd.soort === 'lopen' ? 18 : 15;
+    if (punten.length > 0) kaart.fitBounds(L.latLngBounds(punten.map(({ lat, lng }) => [lat, lng])), { ...RUIMTE, maxZoom });
   }, [kaart, treinen, eigen, gevolgd]);
 
+  if (!gevolgd.ritnummer) return null;
   return (
     <p className={styles.stand} role="status">
       {fout ? 'Positie ophalen lukt nu niet.' : !treinen ? 'Positie ophalen…' : standTekst(gevolgd.ritnummer, eigen, klok)}

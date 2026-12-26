@@ -16,7 +16,8 @@ Wensen van de eigenaar, in volgorde van bouwen. Vink af wat getest en online is.
 - [ ] Nog te meten op een echte telefoon
 - [x] Geen technische teksten, bronnen of legenda's in beeld; alleen achter het vraagteken
 - [x] Loopanimatie: jezelf de route zien lopen van spoor naar spoor
-- [ ] Loopanimatie van trein naar tram (kan pas als er looproutes naar tramhaltes zijn)
+- [x] Reizen met bus, tram en metro, met looproutes op de kaart
+- [ ] Loopanimatie van trein naar tram (de looproutes zijn er nu)
 - [x] Andere reizigers op het perron, naar verwachte drukte (schatting, NS meet dit niet openbaar)
 - [x] In 3D op alle sporen het vertrekbord en de treinen die er staan; aantikken geeft informatie
 - [x] Lopen door te vegen; loopknoppen als keuze (WCAG 2.5.7), voorkeur wordt onthouden

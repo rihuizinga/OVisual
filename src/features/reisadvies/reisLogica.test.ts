@@ -14,5 +14,5 @@ test('rekent overstaptijd met de verwachte aankomst', () => {
 test('meldt alleen beperkingen die gelden', () => {
   const opties = { vervoer: ['trein' as const], zonderTrappen: false, extraOverstaptijd: false };
   expect(beperkingen(opties)).toEqual([]);
-  expect(beperkingen({ ...opties, vervoer: ['trein', 'bus'] })).toHaveLength(1);
+  expect(beperkingen({ ...opties, vervoer: ['trein', 'bus'], zonderTrappen: true })).toHaveLength(2);
 });

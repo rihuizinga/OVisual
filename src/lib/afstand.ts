@@ -11,3 +11,5 @@ export function afstandKm(a: Punt, b: Punt): number {
   const oostWest = (a.lng - b.lng) * GRAAD_KM * Math.cos(((a.lat + b.lat) / 2) * (Math.PI / 180));
   return Math.hypot(noordZuid, oostWest);
 }
+
+export const afstandM = (a: Punt, b: Punt): number => afstandKm(a, b) * 1000;

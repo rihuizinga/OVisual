@@ -13,5 +13,5 @@ Er deden geen echte mensen mee. Dit vindt fouten, maar zegt niets over wat mense
 ## Nog open
 
 - De app is alleen in het Nederlands.
-- Bus, tram en metro staan al bij de reisopties, maar tellen nog niet mee.
+- Bus, tram en metro zijn na deze test toegevoegd en nog niet zo getest.
 - Test met minstens vijf echte reizigers, onder wie iemand met een schermlezer en iemand in een rolstoel.

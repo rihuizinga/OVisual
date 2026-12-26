@@ -1,7 +1,9 @@
 import { minutenTussen } from '@/lib/nederlandseTijd';
 import type { Etappe, Treinstatus } from '@/services/ov/types';
+import { loopminuten } from './reisdelen';
 
 const KRAP_MINUTEN = 5;
+const KRAP_NA_LOPEN = 2;
 const LIVE_VOOR_MIN = 120;
 const LIVE_NA_MIN = 30;
 
@@ -10,9 +12,11 @@ export interface Overstapinfo {
   oordeel: 'gemist' | 'krap' | 'ruim';
 }
 
-export function overstapinfo(aankomst: Etappe, vertrek: Etappe): Overstapinfo {
+/** Moet je naar een andere halte lopen, dan telt alleen wat er na het lopen overblijft. */
+export function overstapinfo(aankomst: Etappe, vertrek: Etappe, loop: Etappe | null = null): Overstapinfo {
   const minuten = minutenTussen(aankomst.aankomst.verwacht, vertrek.vertrek.verwacht);
-  return { minuten, oordeel: minuten < 0 ? 'gemist' : minuten < KRAP_MINUTEN ? 'krap' : 'ruim' };
+  const over = loop ? minuten - loopminuten(loop) : minuten;
+  return { minuten, oordeel: over < 0 ? 'gemist' : over < (loop ? KRAP_NA_LOPEN : KRAP_MINUTEN) ? 'krap' : 'ruim' };
 }
 
 /** Live volgen heeft pas zin rond het vertrek. */

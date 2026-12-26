@@ -1,9 +1,10 @@
 import { DrukteIndicator } from '@/components/DrukteIndicator';
+import { Lijnbord } from '@/components/Lijnbord';
 import { Tijd } from '@/components/Tijd';
-import { duur } from '@/lib/nederlandseTijd';
+import { duur, minutenTussen } from '@/lib/nederlandseTijd';
 import type { Reis } from '@/services/ov/types';
 import styles from './ReisKaart.module.css';
-import { overstappen } from './reisLogica';
+import { overstappen, ritten } from './reisLogica';
 
 interface Props {
   reis: Reis;
@@ -11,7 +12,9 @@ interface Props {
 }
 
 export function ReisKaart({ reis, onKies }: Props) {
-  const vertrek = reis.etappes[0]!.vertrek;
+  const eerste = reis.etappes[0]!;
+  const vertrek = eerste.vertrek;
+  const { spoor, spoorGewijzigd } = vertrek;
   const aankomst = reis.etappes.at(-1)!.aankomst;
 
   return (
@@ -31,17 +34,20 @@ export function ReisKaart({ reis, onKies }: Props) {
       </span>
       {reis.melding && <strong className={styles.melding}>{reis.melding}</strong>}
       <span className={styles.ritten}>
-        {reis.etappes.map((etappe, i) => (
-          <span key={i} className={styles.rit}>{etappe.naam}</span>
+        {ritten(reis).map((etappe, i) => (
+          <span key={i} className={styles.rit}><Lijnbord etappe={etappe} /></span>
         ))}
-        {vertrek.spoor && <span className={vertrek.spoorGewijzigd ? styles.gewijzigd : ''}>Spoor {vertrek.spoor}</span>}
+        {eerste.soort === 'trein' && spoor && <span className={spoorGewijzigd ? styles.gewijzigd : ''}>Spoor {spoor}</span>}
       </span>
+      {eerste.soort === 'lopen' && (
+        <span className={styles.overstap}>Eerst {duur(minutenTussen(vertrek.verwacht, eerste.aankomst.verwacht))} lopen</span>
+      )}
       {overstappen(reis).map(({ halte, minuten }) => (
         <span key={halte} className={styles.overstap}>
           Overstap {halte}, {minuten} min
         </span>
       ))}
-      <DrukteIndicator drukte={reis.drukte} />
+      {reis.drukte !== 'onbekend' && <DrukteIndicator drukte={reis.drukte} />}
     </button>
   );
 }

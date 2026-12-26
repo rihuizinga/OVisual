@@ -114,7 +114,10 @@ function vertaalLeg(leg: NsLeg): Etappe {
   return {
     soort: lopen ? 'lopen' : (SOORTEN[leg.product?.type ?? ''] ?? 'trein'),
     naam: lopen ? 'Lopen' : (leg.product?.longCategoryName ?? 'Trein'),
-    ritnummer: leg.product?.number ?? null,
+    ritnummer: lopen ? null : (leg.product?.number ?? null),
+    lijn: null,
+    pad: [],
+    meters: null,
     vervoerder: leg.product?.operatorName ?? null,
     richting: leg.direction ?? null,
     vervalt: leg.cancelled,

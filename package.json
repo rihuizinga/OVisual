@@ -3,10 +3,12 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "license": "MIT",
   "engines": {
     "node": ">=22.18"
   },
   "scripts": {
+    "haltes": "node scripts/haltes/index.ts",
     "dev": "concurrently -k -n web,server \"npm:dev:web\" \"npm:dev:server\"",
     "dev:web": "vite",
     "dev:server": "node --watch server/index.ts",

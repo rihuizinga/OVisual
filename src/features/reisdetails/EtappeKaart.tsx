@@ -1,4 +1,5 @@
 import { DrukteIndicator } from '@/components/DrukteIndicator';
+import { Lijnbord } from '@/components/Lijnbord';
 import { Tijd } from '@/components/Tijd';
 import type { Etappe } from '@/services/ov/types';
 import { isLive } from './detailLogica';
@@ -23,24 +24,29 @@ export function EtappeKaart({ etappe, nu, onInstaphulp, onVolg, on3d, onRijdMee 
 
   return (
     <article className={styles.kaart}>
-      <StopRegel stop={vertrek} />
+      <StopRegel stop={vertrek} isTrein={etappe.soort === 'trein'} />
       <div className={styles.rit}>
         <p>
-          {etappe.naam} {ritnummer}
+          <Lijnbord etappe={etappe} /> {ritnummer}
           {etappe.richting && <span className={styles.zacht}> richting {etappe.richting}</span>}
         </p>
         {etappe.vervalt && <strong className={styles.gewijzigd}>Deze rit vervalt</strong>}
         {live && <TreinstatusRegel rit={ritnummer} station={vertrek.halteId} vertrek={vertrek.verwacht} />}
-        {rijdt && <DrukteIndicator drukte={etappe.drukte} />}
+        {rijdt && etappe.drukte !== 'onbekend' && <DrukteIndicator drukte={etappe.drukte} />}
         {tussenstops.length > 0 && (
           <details>
             <summary>{tussenstops.length} tussenstop{tussenstops.length > 1 && 's'}</summary>
             <ul>
               {tussenstops.map((stop) => (
-                <li key={stop.halteId}><Tijd moment={stop} /> {stop.halte}</li>
+                <li key={`${stop.halteId}-${stop.gepland}`}><Tijd moment={stop} /> {stop.halte}</li>
               ))}
             </ul>
           </details>
+        )}
+        {!isTrein && !etappe.vervalt && (
+          <div className={styles.acties}>
+            <button type="button" onClick={onVolg}>Bekijk op kaart</button>
+          </div>
         )}
         {rijdt && (
           <div className={styles.acties}>
@@ -51,7 +57,7 @@ export function EtappeKaart({ etappe, nu, onInstaphulp, onVolg, on3d, onRijdMee 
           </div>
         )}
       </div>
-      <StopRegel stop={aankomst} />
+      <StopRegel stop={aankomst} isTrein={etappe.soort === 'trein'} />
       {etappe.uitstapzijde && (
         <p className={styles.uitstap}>Uitstappen aan de {etappe.uitstapzijde === 'links' ? 'linkerkant' : 'rechterkant'}</p>
       )}

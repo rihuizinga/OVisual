@@ -5,7 +5,7 @@ import { bijStation, faseTekst, reisfase } from './nuLogica';
 const stop = (halte: string, tijd: string, spoor: string) =>
   ({ halte, halteId: halte, gepland: tijd, verwacht: tijd, spoor, spoorGewijzigd: false, plek: null });
 const etappe = (vertrek: Etappe['vertrek'], aankomst: Etappe['aankomst']) =>
-  ({ vertrek, aankomst, vervalt: false, uitstapzijde: 'links' }) as Etappe;
+  ({ soort: 'trein', naam: 'Trein', vertrek, aankomst, vervalt: false, uitstapzijde: 'links' }) as Etappe;
 const reis = {
   haalbaar: true,
   oorzaak: null,
@@ -36,4 +36,14 @@ test('biedt pas vlak voor vertrek aan om de weg te wijzen', () => {
   expect(dichtbij('09:10')).toBe(false);
   expect(dichtbij('09:45')).toBe(true);
   expect(dichtbij('10:05')).toBe(false);
+});
+
+test('noemt bij bus, tram en metro de lijn en de halte, en zegt wanneer je moet gaan lopen', () => {
+  const [eerste, tweede] = reis.etappes as [Etappe, Etappe];
+  const loop = { ...eerste, soort: 'lopen' as const };
+  const bus: Etappe = { ...tweede, soort: 'bus', naam: 'Bus', lijn: { nummer: '28', kleur: null } };
+  const om = (tijd: string) => reisfase({ ...reis, etappes: [loop, bus] }, Date.parse(`2026-12-26T${tijd}:00Z`))!;
+  expect(faseTekst(om('09:55'))).toEqual({ kop: 'Ga over 5 min lopen', actie: 'Naar Rotterdam' });
+  expect(faseTekst(om('10:20'))).toEqual({ kop: 'Je bus gaat over 5 min', actie: 'Bus 28 vanaf Rotterdam' });
+  expect(bijStation(om('10:20'))).toBe(false);
 });

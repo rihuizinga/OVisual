@@ -9,8 +9,8 @@ export function maakStop(halte: string, tijd: string, extra: Partial<Stopmoment>
 
 export function maakEtappe(vertrek: Stopmoment, aankomst: Stopmoment, extra: Partial<Etappe> = {}): Etappe {
   return {
-    soort: 'trein', naam: 'Intercity', ritnummer: '1234', vervoerder: 'NS', richting: aankomst.halte, vervalt: false,
-    drukte: 'rustig', vertrek, aankomst, tussenstops: [], uitstapzijde: null, ...extra,
+    soort: 'trein', naam: 'Intercity', ritnummer: '1234',  vervoerder: 'NS', richting: aankomst.halte, vervalt: false,
+    lijn: null, pad: [], meters: null, drukte: 'rustig', vertrek, aankomst, tussenstops: [], uitstapzijde: null, ...extra,
   };
 }
 

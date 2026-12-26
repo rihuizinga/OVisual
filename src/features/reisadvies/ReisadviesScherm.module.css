@@ -9,3 +9,10 @@
   color: var(--kleur-tekst-zacht);
   font-size: 0.875rem;
 }
+
+.bron {
+  justify-self: start;
+  padding: 0.75rem 0;
+  color: var(--kleur-tekst-zacht);
+  font-size: 0.875rem;
+}

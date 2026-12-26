@@ -1,5 +1,6 @@
 import type { Halte } from '../../src/services/ov/types.ts';
 import { metCache } from '../cache.ts';
+import { woorden } from '../woorden.ts';
 import { haalNs } from './nsClient.ts';
 
 export interface NsStation {
@@ -28,15 +29,6 @@ export const haalStations = metCache(
 /** Van internationaal stationsnummer naar stationscode. */
 export async function haalStationscodes(): Promise<Map<string, string>> {
   return new Map((await haalStations()).map(({ UICCode, code }) => [UICCode, code]));
-}
-
-function woorden(tekst: string): string[] {
-  return tekst
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .split(/[^a-z0-9]+/)
-    .filter(Boolean);
 }
 
 function rang(station: NsStation): number {

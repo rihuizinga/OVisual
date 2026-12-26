@@ -18,6 +18,7 @@ export const ovService = {
         datum,
         tijd,
         moment,
+        vervoer: opties.vervoer.join(','),
         zonderTrappen: opties.zonderTrappen,
         extraOverstaptijd: opties.extraOverstaptijd,
       },

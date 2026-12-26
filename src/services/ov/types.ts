@@ -40,17 +40,27 @@ export interface Stopmoment {
   halte: string;
   gepland: string;
   verwacht: string;
+  /** Spoor van een trein, of perron van een bus, tram of metro. */
   spoor: string | null;
   spoorGewijzigd: boolean;
   /** Plaats van de halte, als de bron die meldt. */
   plek: Coordinaat | null;
 }
 
+/** De lijn van een bus, tram, metro of boot. */
+export interface Lijn {
+  nummer: string;
+  /** Kleur van de vervoerder, als #rrggbb. */
+  kleur: string | null;
+}
+
 export interface Etappe {
-  soort: Vervoersoort | 'lopen';
+  soort: Vervoersoort | 'boot' | 'lopen';
   /** Bijvoorbeeld "Intercity" of "Sprinter". */
   naam: string;
+  /** Alleen bij treinen. */
   ritnummer: string | null;
+  lijn: Lijn | null;
   vervoerder: string | null;
   richting: string | null;
   vervalt: boolean;
@@ -58,6 +68,10 @@ export interface Etappe {
   vertrek: Stopmoment;
   aankomst: Stopmoment;
   tussenstops: Stopmoment[];
+  /** De weg op de kaart, als de bron die kent. */
+  pad: Coordinaat[];
+  /** Alleen bij lopen. */
+  meters: number | null;
   /** Kant om uit te stappen, gezien in de rijrichting. */
   uitstapzijde: 'links' | 'rechts' | null;
 }

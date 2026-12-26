@@ -6,11 +6,17 @@ import { legNoppen } from '../onderdelen/geleiding';
 import { hoogteOp, kast, maakBegaanbaar, meet, schuin, zetNeer, type Helling, type Loop } from './helling';
 import { traptrede, verdeel } from './trede';
 
-export interface Trap extends Helling {
-  /** Plat stuk halverwege: begin en eind, gemeten vanaf de bovenrand. */
-  bordes?: readonly [number, number];
+export interface Trapstijl {
   trede?: Verf;
   wang?: Verf;
+  /** Streep op de rand van elke trede; standaard donker, op een donkere trap juist licht. */
+  streep?: Verf;
+  leuning?: Verf;
+}
+
+export interface Trap extends Helling, Trapstijl {
+  /** Plat stuk halverwege: begin en eind, gemeten vanaf de bovenrand. */
+  bordes?: readonly [number, number];
 }
 
 /** Verdeelt de hoogte over de schuine stukken, zodat elke trede even hoog is. */
@@ -36,9 +42,11 @@ function zijden(vorm: Vorm, welke: readonly ('boven' | 'voor')[]): Vorm {
   return vorm.setIndex(welke.flatMap((kant) => (kant === 'boven' ? index.slice(12, 18) : index.slice(24, 30))));
 }
 
-function treden(loop: Loop, breed: number, trede: Verf): Vorm[] {
+const [DONKERE_STREEP, GELE_STREEP]: [Verf, Verf] = [{ kleur: '#2f3134', ruw: 0.7 }, { kleur: '#f3c21b', ruw: 0.7 }];
+
+function treden(loop: Loop, breed: number, trede: Verf, streep: Verf): Vorm[] {
   const vormen: Vorm[] = [];
-  const stootbord: Verf = { ...trede, kleur: '#8f8c85' };
+  const stootbord: Verf = { ...trede, kleur: trede === TREDE ? '#8f8c85' : trede.kleur };
   loop.slice(1).forEach(([w1, y1], i) => {
     const [w0, y0] = loop[i]!;
     if (y0 === y1) {
@@ -52,26 +60,28 @@ function treden(loop: Loop, breed: number, trede: Verf): Vorm[] {
       vormen.push(zijden(doos([breed, hoog, 0.02], [0, y, z + 0.005], stootbord), ['voor']));
       // Contraststreep op de rand, voor wie slecht ziet.
       vormen.push(
-        zijden(doos([breed, 0.006, 0.05], [0, y - 0.001, z + diep - 0.01], {
-          kleur: k === aantal - 1 || k === 0 ? '#f3c21b' : '#2f3134',
-          ruw: 0.7,
-        }), ['boven', 'voor']),
+        zijden(
+          doos([breed, 0.006, 0.05], [0, y - 0.001, z + diep - 0.01], k === aantal - 1 || k === 0 ? GELE_STREEP : streep),
+          ['boven', 'voor'],
+        ),
       );
     }
   });
   return vormen;
 }
 
-function leuningen(loop: Loop, half: number): Vorm[] {
+function leuningen(loop: Loop, half: number, leuning: Verf): Vorm[] {
   const lengte = loop.at(-1)![0];
   return [-1, 1].flatMap((kant) => {
     const x = kant * (half - 0.1);
     return [
       ...[0.92, 0.68].flatMap((hoog) =>
-        loop.slice(1).map(([w, y], i) => stang([x, loop[i]![1] + hoog, loop[i]![0]], [x, y + hoog, w], 0.021, STAAL, 8)),
+        loop
+          .slice(1)
+          .map(([w, y], i) => stang([x, loop[i]![1] + hoog, loop[i]![0]], [x, y + hoog, w], 0.024, hoog > 0.8 ? leuning : STAAL, 8)),
       ),
-      stang([x, loop[0]![1] + 0.92, 0], [x, loop[0]![1] + 0.92, -0.35], 0.021, STAAL, 8),
-      stang([x, loop.at(-1)![1] + 0.92, lengte], [x, loop.at(-1)![1] + 0.92, lengte + 0.35], 0.021, STAAL, 8),
+      stang([x, loop[0]![1] + 0.92, 0], [x, loop[0]![1] + 0.92, -0.35], 0.026, leuning, 8),
+      stang([x, loop.at(-1)![1] + 0.92, lengte], [x, loop.at(-1)![1] + 0.92, lengte + 0.35], 0.026, leuning, 8),
       ...Array.from({ length: Math.ceil(lengte / 1.5) + 1 }, (_, i) => {
         const w = Math.min(lengte, i * 1.5);
         return doos([0.025, 0.95, 0.04], [kant * (half - 0.02), hoogteOp(loop, w) - 0.05, w], STAAL);
@@ -84,10 +94,11 @@ const TREDE: Verf = { kleur: '#c2bfb7', ruw: 0.4 };
 const WANG: Verf = { kleur: '#c9ced2', ruw: 0.35, metaal: 0.6 };
 
 /** Treden, leuningen en wangen van een recht stuk trap, met de looprichting langs +z. */
-export function trapVormen(loop: Loop, breed: number, trede = TREDE, wang = WANG): Vorm[] {
+export function trapVormen(loop: Loop, breed: number, stijl: Trapstijl = {}): Vorm[] {
+  const { trede = TREDE, wang = WANG, streep = DONKERE_STREEP, leuning = STAAL } = stijl;
   return [
-    ...treden(loop, breed - 0.08, trede),
-    ...leuningen(loop, breed / 2),
+    ...treden(loop, breed - 0.08, trede, streep),
+    ...leuningen(loop, breed / 2, leuning),
     ...[-1, 1].flatMap((kant) => schuin(loop, (kant * breed) / 2, 0.05, 0.34, -0.12, wang)),
     ...schuin(loop, 0, breed - 0.05, 0.05, -0.29, wang),
   ];
@@ -95,10 +106,10 @@ export function trapVormen(loop: Loop, breed: number, trede = TREDE, wang = WANG
 
 /** Trap met treden, contraststrepen, dubbele leuningen en glas opzij. Geeft terug welk stuk vloer eronder dicht is. */
 export function bouwTrap(plaats: Bouwplaats, trap: Trap): Punt[] {
-  const { breed, trede, wang = WANG } = trap;
+  const { breed, wang = WANG } = trap;
   const { lengte, matrix, naar } = meet(trap);
   const loop = trapLoop(trap, lengte);
-  zetNeer(plaats, matrix, trapVormen(loop, breed, trede, wang));
+  zetNeer(plaats, matrix, trapVormen(loop, breed, trap));
   glasOpzij(plaats, loop, breed / 2, naar);
   const [half, eind] = [breed / 2 - 0.08, lengte + 0.3];
   legNoppen(plaats, trap.yBoven, [naar(-half, -0.9), naar(half, -0.9), naar(half, -0.3), naar(-half, -0.3)]);

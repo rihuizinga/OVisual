@@ -4,6 +4,7 @@ import { nsLogo } from '../../../merken/ns';
 import type { Bouwplaats } from '../../basis/bouwplaats';
 import { Oppervlak } from '../../basis/oppervlak';
 import { tekenvel, type Stift } from '../../basis/tekenvel';
+import { NOORD_WAND } from '../winkels';
 
 const [BREED, HOOG, REGEL] = [1024, 256, 128];
 type Tekst = 'gemeente' | 'station';
@@ -40,10 +41,13 @@ export const PLEKKEN: readonly Plek[] = [
   { tekst: 'station', v: -12, u: -95.7, y: 11.2, uit: -22.3, hoog: 1.5 },
 ];
 
+/** In de hal, boven de publiekshal van het stadskantoor. De plek volgt een foto van de eigenaar, de maat is geschat. */
+const BINNEN: Plek = { tekst: 'gemeente', v: 11.5, u: NOORD_WAND - 0.26, y: 5.75, uit: 180, hoog: 1 };
+
 /** Losse witte letters zonder bord erachter, die 's avonds oplichten. Samen één tekenopdracht. */
 export function hangLetters(plaats: Bouwplaats) {
   const vlak = new Oppervlak();
-  for (const { tekst, v, u, y, uit, hoog } of PLEKKEN) {
+  for (const { tekst, v, u, y, uit, hoog } of [...PLEKKEN, BINNEN]) {
     const hoek = THREE.MathUtils.degToRad(uit);
     const [nv, nu] = [Math.sin(hoek), -Math.cos(hoek)];
     // Wie ervoor staat, leest van links naar rechts.

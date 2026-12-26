@@ -47,6 +47,8 @@ De plek van Smullers, Starbucks, het toilet en het watertappunt volgt ongeveer d
 - De stadskaart op het plafond is een eigen tekening in gravurestijl, geen kopie van de kaart uit 1877. Grachten (BGT) en huizen (BAG)
   liggen waar ze nu liggen; de polderlijnen eromheen zijn verzonnen. De schaal en de ligging op het plafond zijn geschat: hij is goed te
   lezen voor wie vanaf de tussenverdieping omhoog kijkt. Een echte kaart kan erin met `KAARTBEELD` in `delft/plafond/kaart.ts`.
+- Vier roltrappen met aan weerszijden een brede donkergrijze trap met lichte strepen en bruine leuningen, en palen met een bordje ervoor:
+  aantal en uiterlijk komen van foto's van de eigenaar, de breedte (4 meter per trap) en de rijrichting per roltrap zijn geschat.
 - Waar de latten ophouden en het gladde witte gewelf begint, en de witte rand om het dakraam.
 - Latten van het plafond: 7 bij 20 centimeter, 30 centimeter uit elkaar. Die maten komen uit een beoordeling zonder vindbare bron.
   [Mecanoo](https://www.mecanoo.nl/News/ID/73/Historical-city-map-graces-the-vaulted-ceiling-of-Delfts-new-train-station) noemt 1929 latten,

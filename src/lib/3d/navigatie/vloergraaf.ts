@@ -2,6 +2,7 @@ import type { Plaats } from '../wereld/typen';
 import type { Cellen, Vloerdeel } from './cellen';
 import type { Looppunt, Looppunten } from './looppunten';
 import { maakRij } from './rij';
+import type { Werk } from './werk';
 
 /** Plek waar je van de ene vloer op de andere komt. */
 export interface Overgang extends Plaats {
@@ -28,10 +29,11 @@ export type Kosten = (deel: Vloerdeel) => number;
  */
 export function maakVloergraaf(cellen: Cellen<Looppunt>, punten: Looppunten) {
   /** Alleen waar je echt van de ene op de andere vloer kunt stappen, niet waar ze toevallig vlak bij elkaar liggen. */
-  function zoekOvergangen(deel: Vloerdeel): Overgang[] {
+  function* zoekOvergangen(deel: Vloerdeel): Werk<Overgang[]> {
     const trossen = new Map<Vloerdeel, Map<string, Overgang & { aantal: number }>>();
     for (const { ix, iz } of deel.vakken) {
       if (cellen.bij(ix, iz)!.delen.length < 2) continue;
+      yield;
       for (const punt of punten.bij(ix, iz)) {
         if (punt.deel !== deel) continue;
         for (const { naar, extra } of punten.buren(punt)) {
@@ -49,7 +51,9 @@ export function maakVloergraaf(cellen: Cellen<Looppunt>, punten: Looppunten) {
   }
 
   /** Kortste reeks vloeren van begin naar eind (Dijkstra over de overgangen). `kosten`: Infinity is verboden. */
-  return (van: Plaats, begin: Vloerdeel, naar: Plaats, eind: Vloerdeel, kosten: Kosten): Etappe[] | null => {
+  return function* zoekVloeren(
+    van: Plaats, begin: Vloerdeel, naar: Plaats, eind: Vloerdeel, kosten: Kosten,
+  ): Werk<Etappe[] | null> {
     interface Stand { deel: Vloerdeel; plek: Plaats; meters: number; vorige: Stand | null }
     const rij = maakRij<Stand>();
     const zet = (stand: Stand) => rij.voegToe(stand, stand.meters + Math.hypot(stand.plek.x - naar.x, stand.plek.z - naar.z));
@@ -67,7 +71,8 @@ export function maakVloergraaf(cellen: Cellen<Looppunt>, punten: Looppunten) {
       const factor = kosten(deel);
       const lopen = ({ x, z }: Plaats) => Math.hypot(x - plek.x, z - plek.z) * factor;
       if (deel === eind) zet({ deel, plek: naar, meters: meters + lopen(naar), vorige: stand });
-      deel.overgangen ??= zoekOvergangen(deel);
+      deel.overgangen ??= yield* zoekOvergangen(deel);
+      yield;
       for (const overgang of deel.overgangen as Overgang[]) {
         const totaal = meters + lopen(overgang) + overgang.extra;
         if (totaal >= (besteBij.get(overgang) ?? Infinity) || kosten(overgang.naar) === Infinity) continue;

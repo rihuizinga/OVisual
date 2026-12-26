@@ -4,6 +4,7 @@ import { magBewegen } from '../../beweging';
 import { maakLicht } from '../licht/licht';
 import type { Sfeer } from '../licht/sfeer';
 import { maakTekenaar } from '../licht/tekenaar';
+import { NAT, natVan } from '../materiaal/weerstand';
 
 function maakRenderer(canvas: HTMLCanvasElement): THREE.WebGLRenderer {
   const renderer = new THREE.WebGLRenderer({ canvas, logarithmicDepthBuffer: true });
@@ -58,10 +59,7 @@ export function maakToneel(canvas: HTMLCanvasElement, { bijBeeld, beweegt }: Bew
   if (import.meta.env.DEV) Object.assign(window, { toneel: { renderer, scene, camera } });
 
   return {
-    scene,
-    camera,
-    renderer,
-    bediening,
+    scene, camera, renderer, bediening,
     vraagBeeld,
     /** Alleen voor wie echt door een gang onder het spoor loopt. */
     zetOndergronds(aan: boolean) {
@@ -72,6 +70,7 @@ export function maakToneel(canvas: HTMLCanvasElement, { bijBeeld, beweegt }: Bew
     zetOnderKap: licht.zetOnderKap,
     zetLicht(sfeer: Sfeer, ondergronds: boolean) {
       licht.zetLicht(sfeer, ondergronds);
+      NAT.value = natVan(sfeer.weer);
       vraagBeeld();
     },
     kijk(van: THREE.Vector3, naar: THREE.Vector3) {

@@ -97,29 +97,51 @@ const VINGERS: Vinger[] = [
   { x: -0.0265, lengte: 0.058, dik: 0.008 },
 ];
 
+/** Halve breedte en dikte van de handpalm, in meters vanaf de pols. */
+const PALM_BREED = [
+  [0, 0.0265],
+  [0.02, 0.031],
+  [0.055, 0.0395],
+  [0.085, 0.0395],
+  [0.106, 0.036],
+] as const;
+const PALM_DIK = [
+  [0, 0.0225],
+  [0.03, 0.0205],
+  [0.07, 0.0165],
+  [0.106, 0.0098],
+] as const;
+
+function duim(bouw: Bouwsel, doe: { stof: number; beide: boolean; groei: number }) {
+  const pols = BOVENARM + ONDERARM;
+  // De duim begint breed bij de pols en buigt naar de wijsvinger toe.
+  const [voet, top] = [plekOpArm(pols + 0.018), plekOpArm(pols + 0.1)];
+  const omtrek = staafpunt(
+    [voet[0] - 0.003, voet[1], voet[2] - 0.019],
+    [top[0] - 0.013, top[1], top[2] - 0.054],
+    (t) => 0.0165 - 0.0068 * t + 0.0012 * Math.sin(t * 8),
+    0.012,
+  );
+  const metDuim = (p: V3) => {
+    const los = glij(0.005, 0.03, voet[1] - p[1]);
+    return [
+      [p[0] < 0 ? BOT.handL : BOT.handR, 1 - los],
+      [p[0] < 0 ? BOT.duimL : BOT.duimR, los],
+    ] as [number, number][];
+  };
+  bouw.lap({ kolommen: 9, rijen: 8, punt: omtrek }, { ...doe, weeg: metDuim });
+}
+
 /** Hand langs de arm: handpalm kijkt naar het lijf, duim naar voren. */
 export function hand(bouw: Bouwsel, fijn: boolean) {
   const pols = BOVENARM + ONDERARM;
-  const breed = [
-    [0, 0.0265],
-    [0.02, 0.031],
-    [0.055, 0.0395],
-    [0.085, 0.0395],
-    [0.106, 0.036],
-  ] as const;
-  const dik = [
-    [0, 0.0225],
-    [0.03, 0.0205],
-    [0.07, 0.0165],
-    [0.106, 0.0098],
-  ] as const;
   const s = 0.976;
   const palm = (u: number, v: number): V3 => {
     const langs = -0.012 + v * 0.118;
     const dicht = v === 1 ? 0.05 : 1;
     const [x, y, z] = plekOpArm(pols + langs);
     const [rx, rz] = rondom(u);
-    return [x + rx * verloop(dik, langs) * s * dicht, y, z + rz * verloop(breed, langs) * dicht];
+    return [x + rx * verloop(PALM_DIK, langs) * s * dicht, y, z + rz * verloop(PALM_BREED, langs) * dicht];
   };
   const doe = { stof: STOF.hand, beide: true, groei: 0.2 };
   bouw.lap({ kolommen: fijn ? 12 : 6, rijen: fijn ? 6 : 2, punt: palm }, { ...doe, weeg: weegArm });
@@ -127,10 +149,12 @@ export function hand(bouw: Bouwsel, fijn: boolean) {
     const b = p[0] < 0 ? BOT.handL : BOT.handR;
     const ver = Math.hypot(Math.abs(p[0]) - KNOKKELS[0], p[1] - KNOKKELS[1]);
     const onder = KNOKKELS[1] - p[1];
-    const mee = onder < 0 ? 0 : 0.45 * glij(0, 0.022, ver) + 0.55 * glij(0.03, 0.05, ver);
+    const mee = onder < 0 ? 0 : glij(0, 0.016, ver);
+    const top = glij(0.03, 0.056, ver);
     return [
       [b, 1 - mee],
-      [b + 1, mee],
+      [b + 1, mee * (1 - top)],
+      [p[0] < 0 ? BOT.vingertopL : BOT.vingertopR, mee * top],
     ] as [number, number][];
   };
   if (!fijn) {
@@ -148,15 +172,7 @@ export function hand(bouw: Bouwsel, fijn: boolean) {
     );
     bouw.lap({ kolommen: 7, rijen: 7, punt }, { ...doe, weeg: vinger });
   }
-  // De duim begint breed bij de pols en buigt naar de wijsvinger toe.
-  const [voet, top] = [plekOpArm(pols + 0.018), plekOpArm(pols + 0.1)];
-  const duim = staafpunt(
-    [voet[0] - 0.003, voet[1], voet[2] - 0.019],
-    [top[0] - 0.013, top[1], top[2] - 0.054],
-    (t) => 0.0165 - 0.0068 * t + 0.0012 * Math.sin(t * 8),
-    0.012,
-  );
-  bouw.lap({ kolommen: 9, rijen: 8, punt: duim }, { ...doe, weeg: weegArm });
+  duim(bouw, doe);
 }
 
 /** Staaf met ronde uiteinden van a naar b; `breed` rekt hem naar voren en achteren uit. */

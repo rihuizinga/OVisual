@@ -2,6 +2,7 @@ import { AANTAL_BOTTEN, ARMHOEK, BOT, BOVENARM, BOVENBEEN, FLUITPLEK, HEUP, ONDE
 import { glij, meng, type V3 } from '../vorm/veld';
 import { B, BOTMAAT, draai, hang, helft, hoeken, knoop, maat, R, reik, rust, zetMaat } from './gewrichten';
 import { POSE, VOET, type Pose } from './pose';
+import { VERDEEL } from './vingers';
 
 export const plek = new Float64Array(3);
 /** Van lijf naar wereld. */
@@ -84,7 +85,13 @@ function werkArmAf(p: Pose, arm: number, eerste: number, kant: 1 | -1) {
   helft(eerste + 2, eerste + 1, eerste + 3);
   knoop(eerste + 4, eerste + 3, p[arm + 5]!, kant * p[arm + 4]!, kant * p[arm + 6]!);
   // Vingers buigen naar de handpalm, dus naar het lijf toe.
-  knoop(eerste + 5, eerste + 4, 0, 0, -kant * p[arm + 7]!);
+  const links = kant < 0;
+  const dicht = p[arm + 7]!;
+  const top = p[links ? POSE.topL : POSE.topR]! + dicht * VERDEEL.toppen;
+  const duim = p[links ? POSE.duimL : POSE.duimR]! + Math.max(0, dicht - 0.5) * VERDEEL.duim;
+  knoop(eerste + 5, eerste + 4, 0, 0, -kant * dicht * VERDEEL.knokkels);
+  knoop(links ? BOT.vingertopL : BOT.vingertopR, eerste + 5, 0, 0, -kant * top);
+  knoop(links ? BOT.duimL : BOT.duimR, eerste + 4, 0, 0, -kant * duim);
 }
 
 function zetBeen(p: Pose, voet: number, eerste: number, kant: 1 | -1) {

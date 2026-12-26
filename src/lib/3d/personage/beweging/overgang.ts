@@ -2,7 +2,7 @@ import { glij, meng } from '../vorm/veld';
 import { POSE, POSE_MAAT, VOET, type Pose } from './pose';
 
 /** Hoe lang iemand erover doet, in seconden. */
-export const DUUR = { zitten: 1.1, opstaan: 1.2, stoppen: 0.5 } as const;
+export const DUUR = { zitten: 1.1, opstaan: 1.2, stoppen: 0.5, arm: 0.6 } as const;
 /** Buiging bij het gaan zitten; verdeeld over heup en rug komt de romp zo uit op zo'n 35 graden. */
 const LEUNEN = 0.92;
 

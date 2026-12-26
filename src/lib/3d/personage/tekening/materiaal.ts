@@ -47,7 +47,8 @@ float scheef = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0);
 if (vStof <= ${STOF.hoofd} || vStof == ${STOF.hand}) {
   // Donkere huid krijgt meer strooilicht, anders verdwijnt de vorm van het gezicht in de schaduw.
   float diep = 1.0 - smoothstep(0.02, 0.26, dot(eigen.rgb, vec3(0.3, 0.6, 0.1)));
-  reflectedLight.indirectDiffuse *= vec3(1.16, 1.02, 0.96) * (1.0 + 0.95 * diep);
+  reflectedLight.indirectDiffuse *= vec3(1.16, 1.02, 0.96) * (1.0 + 1.15 * diep);
+  reflectedLight.directSpecular *= 1.0 - 0.5 * diep;
   reflectedLight.indirectDiffuse += vec3(0.05, 0.045, 0.042) * diep * (0.3 + 0.7 * saturate(normal.y * 0.5 + 0.5)) * (0.4 + scheef);
   reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(1.12, 0.96, 0.9), scheef);
 } else if (vStof != ${STOF.schoen} && vStof < ${STOF.tas}) {

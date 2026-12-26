@@ -1,5 +1,5 @@
-import type { Gereedschap } from '../uiterlijk';
-import { naar, POSE, zetArm, type Pose } from './pose';
+import type { Gereedschap } from '../../uiterlijk';
+import { naar, POSE, zetArm, type Pose } from '../pose';
 import type { Draagwijze } from './vasthouden';
 
 /** Rechts, behalve als die hand al gereedschap vasthoudt. Koffer en stok zitten altijd links. */

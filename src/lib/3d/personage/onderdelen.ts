@@ -41,7 +41,7 @@ const MAKERS: Record<string, (soort: string) => Bouwsel> = {
   sjaal: losseSjaal,
   das: (s) => das(s as 'stropdas' | 'sjaaltje'),
   haar: (s) => haar(s as Exclude<Soort<Uiterlijk['haar']>, 'kaal'>),
-  baard: (s) => baard(s as 'kort' | 'vol'),
+  baard: (s) => baard(s as 'snor' | 'kort' | 'vol'),
   boven: (s) => bovenstuk(s as Soort<Uiterlijk['kleding']['boven']>),
   jas: (s) => jas(s as Exclude<Soort<Uiterlijk['kleding']['jas']>, 'geen'>),
   onder: (s) => onderstuk(s as Soort<Uiterlijk['kleding']['onder']>),
@@ -63,7 +63,7 @@ export function onderdeel(naam: string): THREE.BufferGeometry {
   return vorm;
 }
 
-const bloteBenen = ({ boven, onder }: Uiterlijk['kleding']) =>
+export const bloteBenen = ({ boven, onder }: Uiterlijk['kleding']) =>
   boven.soort === 'jurk' || ['rok', 'langerok', 'kort'].includes(onder.soort);
 
 /** Wat iemand van dichtbij draagt. Een jurk heeft geen broek of rok nodig. */
@@ -75,7 +75,7 @@ export function kiesOnderdelen({ haar: h, kleding: k, accessoires: a }: Uiterlij
     k.boven.soort !== 'jurk' && `onder:${k.onder.soort}`,
     bloteBenen(k) && 'benen',
     h.soort !== 'kaal' && `haar:${h.soort}`,
-    (h.baard === 'kort' || h.baard === 'vol') && `baard:${h.baard}`,
+    h.baard !== 'geen' && h.baard !== 'stoppels' && `baard:${h.baard}`,
     k.jas.soort !== 'geen' && `jas:${k.jas.soort}`,
     a.hoed.soort !== 'geen' && h.soort !== 'hoofddoek' && `hoed:${a.hoed.soort}`,
     a.tas.soort !== 'geen' && a.tas.soort,

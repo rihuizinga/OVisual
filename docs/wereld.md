@@ -148,7 +148,7 @@ Zet iets pas op `online` als het echt op de website staat. `uitleg` mag ontbreke
 
 Een nieuwe agent toevoegen is één regel: zet de naam bij `rollen` van een wens. De huiskamer geeft die agent dan zelf een
 bureau, een vak in de computerkast en deze wens als eerste lijstje, met "Begint net" tot er echte gegevens zijn. Wil je zelf
-naam en kleding kiezen, voeg dan één regel met `lid` toe in `scripts/kamer/tekening/bekenden.ts`. Schrijf nergens een sessienummer op.
+naam en kleding kiezen, voeg dan één regel toe in `scripts/kamer/tekening/ploeg/nieuw.ts`; meer code is er niet nodig. Schrijf nergens een sessienummer op.
 
 ## Prioriteiten van de eigenaar
 

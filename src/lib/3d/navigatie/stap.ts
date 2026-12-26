@@ -43,6 +43,8 @@ export function maakStap({ ondergrond, pas, dichteLift }: Staan) {
     for (let ver = DEELSTAP_M; ver <= RED_M; ver += DEELSTAP_M) {
       const [x, z] = [van.x + rx * ver, van.z + rz * ver];
       const grond = ondergrond(x, z, van.y);
+      // Op de drempel van een dichte lift: alleen naar buiten, nooit een lege schacht in.
+      if (grond?.deel.vloer.soort === 'lift' && dichteLift(van.x, van.z, van.y)) continue;
       if (grond && pas(x, z, grond, straal)) return { x, y: grond.y, z };
     }
     return van;

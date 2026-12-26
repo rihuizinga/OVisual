@@ -5,12 +5,11 @@ import type { Gebruiksstand } from '@/lib/3d/wereld/gebruik/maakGebruik';
 import type { Wereld } from '@/lib/3d/wereld/spel/maakWereld';
 import { PianoScherm, usePiano } from './piano';
 import { bewaarKeuze, leesKeuze } from '@/lib/keuze';
+import { Berichten } from './Berichten';
 import { GaNaar } from './GaNaar';
 import { Gebruiken } from './Gebruiken';
 import { Tas } from './Tas';
-import { Incheckbericht } from './Incheckstand';
 import { Geluidknop } from './Geluidknop';
-import { Omroep } from './Omroep';
 import { Praten } from './Praten';
 import praatstijl from './Praten.module.css';
 import { Omkleden, type Personagevenster } from './Omkleden';
@@ -92,9 +91,7 @@ export function WereldBeeld({ personage, onVliegen, onIncheck, ...invoer }: Prop
         </div>
       )}
       <p className="alleen-voorlezen" role="status">{melding.waar}</p>
-      <p className={bericht ? styles.bericht : 'alleen-voorlezen'} role="status">{bericht}</p>
-      <Omroep wereld={wereld} onderBericht={Boolean(bericht)} />
-      <Incheckbericht ingecheckt={melding.ingecheckt} />
+      <Berichten {...{ wereld, bericht }} ingecheckt={melding.ingecheckt} onderDoel={melding.doel !== null && !bericht} />
       {wereld?.praat && gesprek && (
         <Praten stand={gesprek} praat={wereld.praat} terug={() => houder.current?.querySelector('canvas')} />
       )}

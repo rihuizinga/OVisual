@@ -1,0 +1,27 @@
+.berichten {
+  position: absolute;
+  top: calc(4.25rem + env(safe-area-inset-top));
+  right: 1rem;
+  left: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: center;
+  pointer-events: none;
+}
+
+.berichten[data-lager] {
+  top: calc(7.25rem + env(safe-area-inset-top));
+}
+
+.kort {
+  width: max-content;
+  max-width: 100%;
+  margin: 0;
+  padding: calc(0.5 * var(--maat)) calc(0.875 * var(--maat));
+  border-radius: 1.25rem;
+  background: rgb(8 20 48 / 78%);
+  color: #ffffff;
+  font-size: 0.9375rem;
+  text-align: center;
+}

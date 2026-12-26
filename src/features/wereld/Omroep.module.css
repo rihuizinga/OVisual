@@ -1,10 +1,7 @@
 /* Lijkt op een bord op het perron, zodat je ziet dat het station dit zegt. */
 .omroep {
-  position: absolute;
-  top: calc(4.25rem + env(safe-area-inset-top));
-  left: 50%;
   width: max-content;
-  max-width: min(36rem, 100% - 2rem);
+  max-width: min(36rem, 100%);
   margin: 0;
   padding: calc(0.5 * var(--maat)) calc(0.875 * var(--maat));
   border-left: 0.3125rem solid #ffcc33;
@@ -12,16 +9,10 @@
   background: rgb(8 20 48 / 88%);
   color: #ffffff;
   font-size: 0.9375rem;
-  pointer-events: none;
-  translate: -50%;
 }
 
 .omroep strong {
   display: block;
   color: #ffcc33;
   font-size: 0.8125rem;
-}
-
-.omroep[data-lager] {
-  top: calc(8.25rem + env(safe-area-inset-top));
 }

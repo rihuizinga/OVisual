@@ -12,7 +12,7 @@ test('de omroep staat in beeld zolang hij klinkt', () => {
       return () => void lezers.delete(lees);
     },
   };
-  const { unmount } = render(<Omroep wereld={wereld} onderBericht={false} />);
+  const { unmount } = render(<Omroep wereld={wereld} />);
   const meld = (tekst: string | null) => act(() => lezers.forEach((lees) => lees(tekst === null ? null : { plek: 'station', tekst })));
   expect(screen.getByRole('status').textContent).toBe('');
   meld('De Sprinter naar Dordrecht vertrekt zo van spoor 4.');

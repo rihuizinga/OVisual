@@ -21,6 +21,15 @@ export type Vloersoort = 'straat' | 'hal' | 'perron' | 'gang' | 'trap' | 'roltra
 /** Waar je op loopt; bepaalt hoe een voetstap klinkt. */
 export type Looplaag = 'steen' | 'tegel' | 'asfalt' | 'hout' | 'metaal' | 'tapijt' | 'gras' | 'grind' | 'zand';
 
+/** De trede op één plek van een trap. */
+export interface Trede {
+  /** Wereldhoogte waar je voet komt; op een bordes en voorbij het begin of eind die van het platte stuk. */
+  hoogte: number;
+  /** Hoogte en diepte van één trede, van het trapdeel waar je bent of dat het dichtstbij is. */
+  optrede: number;
+  aantrede: number;
+}
+
 export interface Vloer {
   id: string;
   soort: Vloersoort;
@@ -34,6 +43,8 @@ export interface Vloer {
   open?: () => boolean;
   /** Gaat open als je wacht, zoals een liftdeur. Een route mag erdoor; lopen kan pas als hij open is. */
   wachtbaar?: true;
+  /** Bij een trap met echte treden; `hoogte` blijft de schuine lijn over de voorranden. */
+  trede?: (x: number, z: number) => Trede;
   /** Meters per seconde die je op een roltrap vanzelf meegaat. */
   stroom?: Punt;
 }

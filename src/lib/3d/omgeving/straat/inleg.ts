@@ -1,5 +1,5 @@
 import { isHard } from '../../materiaal/soorten';
-import type { Punt } from '../../spoor/spoorpad';
+import { naasteRand } from '../spullen/naasteRand';
 import type { Randvorm } from './randen';
 import { BRUG_HOGER, PEILHOOGTE, type Gronddeel, type Inleg } from './typen';
 import { legrichting } from './vormen';
@@ -9,23 +9,8 @@ import { maakZoeker } from './kaart/zoekGrond';
 const MAAT: Record<Inleg['soort'], [number, number]> = { kolk: [0.4, 0.3], putdeksel: [0.78, 0.78], boomspiegel: [1.3, 1.3] };
 /** Boven de brug uit, zodat een put op een brug niet flikkert. */
 const HOGER = 0.004;
-/** Zo ver van een rand draait een kolk nog met die rand mee. */
+/** Zo ver van een rand draait een kolk nog mee: hij ligt met zijn lange kant langs de stoeprand. */
 const BIJ_RAND_M = 1.5;
-
-/** Richting van de dichtstbijzijnde zijde, want een kolk ligt met zijn lange kant langs de stoeprand. */
-function langsRand([x, z]: Punt, ring: readonly Punt[]): [number, number] | null {
-  let [beste, dichtst]: [[number, number] | null, number] = [null, BIJ_RAND_M];
-  ring.forEach(([ax, az], i) => {
-    const [bx, bz] = ring[(i + 1) % ring.length]!;
-    const [dx, dz] = [bx - ax, bz - az];
-    const lengte = Math.hypot(dx, dz);
-    if (lengte < 0.3) return;
-    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / lengte ** 2));
-    const afstand = Math.hypot(ax + t * dx - x, az + t * dz - z);
-    if (afstand < dichtst) [beste, dichtst] = [[dx / lengte, dz / lengte], afstand];
-  });
-  return beste;
-}
 
 /** Legt putten, kolken en boomspiegels in de verharding. In gras, in water of onder een gebouw komt er niets. */
 export function legInleg(inleg: readonly Inleg[], delen: readonly Gronddeel[]): Map<Inleg['soort'], Randvorm> {
@@ -35,7 +20,7 @@ export function legInleg(inleg: readonly Inleg[], delen: readonly Gronddeel[]): 
     const deel = zoek(plek);
     if (!deel || !isHard(deel.soort) || deel.peil === 'voet') continue;
     const ring = deel.ringen[0]!;
-    const [c, s] = (soort === 'kolk' && langsRand(plek, ring)) || legrichting(ring);
+    const [c, s] = (soort === 'kolk' && naasteRand(plek, ring, BIJ_RAND_M)?.langs) || legrichting(ring);
     const y = PEILHOOGTE[deel.peil] + (deel.brug ? BRUG_HOGER : 0) + HOGER;
     let bak = bakken.get(soort);
     if (!bak) bakken.set(soort, (bak = { plekken: [], uv: [] }));

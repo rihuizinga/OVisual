@@ -21,11 +21,22 @@ interface Opzet {
   beweegt: () => boolean;
 }
 
+/** Vanaf deze helderheid gloeit iets, en feller dan het tweede getal telt niet: anders verdwijnt een hele gevel in één spiegeling. */
+const [GLOED_VANAF, GLOED_TOT] = [1.2, 3];
+
+export function maakGloed(): UnrealBloomPass {
+  const gloed = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.35, 0.5, GLOED_VANAF);
+  const { materialHighPassFilter: filter } = gloed;
+  // De bron begrenst al, maar pas bij 65504; wie dit niet vindt na een nieuwe versie van three.js, ziet weer te veel gloed.
+  filter.fragmentShader = filter.fragmentShader.replace('65504.0', GLOED_TOT.toFixed(1));
+  return gloed;
+}
+
 /** Tekent alleen als er iets verandert, dat spaart de batterij. */
 export function maakTekenaar({ renderer, scene, camera, vooraf, beweegt }: Opzet) {
   const beeld = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
   beeld.addPass(new RenderPass(scene, camera));
-  beeld.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.35, 0.5, 0.95));
+  beeld.addPass(maakGloed());
   beeld.addPass(new OutputPass());
   beeld.addPass(new ShaderPass(FILMKLEUR));
 

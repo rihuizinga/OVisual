@@ -1,4 +1,5 @@
 import { ENKEL_Y, HEUP, ONDERBEEN } from '../vorm/skelet';
+import { glij, meng } from '../vorm/veld';
 import type { Aard } from './aard';
 import { ARM, POSE, VOET, zetArm, type Pose } from './pose';
 
@@ -33,8 +34,15 @@ export function zetStaan(p: Pose, tijd: number, eigen: number, oud: boolean, aar
   }
 }
 
-/** Laat de armen naast een buik of dikke jas hangen in plaats van erin. */
-export function maakRuimte(p: Pose, ruim = 0) {
+/** Zo ver naar voren hangt een arm vrij van een tas. */
+const VOOR_TAS = 0.1;
+
+/** Laat de armen naast een buik of dikke jas hangen in plaats van erin, en de rechterarm vóór een tas op de heup. */
+export function maakRuimte(p: Pose, ruim = 0, tas = false) {
+  const arm = POSE.armR;
+  // Een gestrekte arm zwaait dan alleen naar voren; een gebogen arm blijft boven de tas en gaat iets minder ver terug.
+  const grens = meng(VOOR_TAS, -0.2, glij(0.5, 1.2, p[arm + ARM.elleboog]!));
+  if (tas && p[arm]! < grens) p[arm]! += (grens - p[arm]!) * 0.88;
   p[POSE.armL + ARM.zij]! += ruim;
   p[POSE.armR + ARM.zij]! += ruim;
 }

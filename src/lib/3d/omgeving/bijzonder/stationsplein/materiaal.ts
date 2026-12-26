@@ -72,10 +72,21 @@ const KLEUR = `#include <color_fragment>
   } else if (vVlak.x < 2.5) {
     float vlek = toeval(floor(p * 9.0)), groot = toeval(floor(p * 1.3));
     diffuseColor.rgb = mix(vec3(0.052, 0.040, 0.026), vec3(0.060, 0.070, 0.030), 0.3 + 0.5 * groot) * (0.7 + 0.6 * vlek);
-  } else {
+  } else if (vVlak.x < 3.5) {
     diffuseColor.rgb = vec3(0.040, 0.041, 0.044);
     ruw = 0.42;
     metaal = 0.5;
+  } else if (vVlak.x < 4.5) {
+    float naad = plat ? voegen(p, vec2(2.4, 50.0), 0.012, pix) : 0.0;
+    diffuseColor.rgb = vec3(0.300, 0.298, 0.286) * (plat ? 1.0 : 0.88) * (1.0 - 0.5 * naad);
+  } else if (vVlak.x < 5.5) {
+    diffuseColor.rgb = vec3(0.230, 0.128, 0.062) * (0.85 + 0.3 * toeval(floor(vPlek.xz * vec2(14.0, 14.0))));
+  } else if (vVlak.x < 6.5) {
+    float plank = vVlak.y / 0.145, wijd = max(fwidth(plank), 1e-4);
+    float kier = smoothstep(0.44, 0.47, abs(fract(plank) - 0.5)) * clamp(1.5 - wijd * 3.0, 0.0, 1.0);
+    diffuseColor.rgb = vec3(0.265, 0.250, 0.228) * (0.88 + 0.24 * toeval(vec2(floor(plank), 3.0))) * (1.0 - 0.65 * kier);
+  } else {
+    diffuseColor.rgb = vec3(0.185, 0.092, 0.068) * (0.93 + 0.14 * toeval(floor(p * 40.0)));
   }
   bool hard = vVlak.x < 1.5 || vVlak.x > 2.5;
   diffuseColor.rgb *= 1.0 - 0.35 * nat * float(hard);

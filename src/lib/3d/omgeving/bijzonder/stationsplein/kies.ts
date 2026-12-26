@@ -18,6 +18,9 @@ export interface Plein {
   platen: Punt[][][];
 }
 
+/** Zuidoosthoek van het Huis van Delft, in meters rond het midden van de kaart. */
+export const naarHoek = (kaartmidden: Coordinaat): Punt => maakProjectie(kaartmidden)([HOEK.lat, HOEK.lng]) as Punt;
+
 const midden = (ring: readonly Punt[]): Punt => {
   const [x, z] = ring.reduce(([a, b], [c, d]) => [a + c, b + d] as const, [0, 0] as Punt);
   return [x / ring.length, z / ring.length];
@@ -25,7 +28,7 @@ const midden = (ring: readonly Punt[]): Punt => {
 
 /** Is dit het plein? Alleen dan vallen deze plekken binnen de omtrek; ergens anders op de kaart vindt hij niets. */
 export function maakPleinzoeker(kaartmidden: Coordinaat): (plek: Punt) => boolean {
-  const [hx, hz] = maakProjectie(kaartmidden)([HOEK.lat, HOEK.lng]);
+  const [hx, hz] = naarHoek(kaartmidden);
   const omtrek = PLEIN.map(([x, z]): Punt => [x + hx, z + hz]);
   return (plek) => ligtIn(plek, omtrek);
 }

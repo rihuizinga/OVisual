@@ -50,7 +50,8 @@ export function maakBuitengrond({ grond, midden, kaart, openingen, begin = [0, 0
   let gemeld = () => {};
   const klaar = new Promise<void>((af) => (gemeld = af));
   const beeld = () => (fotoIsEr(grond.foto) ? (grond.foto.image as HTMLImageElement) : null);
-  const rekenaar = maakStraatrekenaar({ delen, openingen, straal: STRAAL_M }, beeld(), (uit) => {
+  const straatdelen = delen.filter((deel) => !plein?.weg.has(deel));
+  const rekenaar = maakStraatrekenaar({ delen: straatdelen, openingen, straal: STRAAL_M }, beeld(), (uit) => {
     vorm.zet(uit);
     onder.visible = true;
     grond.zetCirkel(uit.midden[0], uit.midden[1], ZICHT_M);

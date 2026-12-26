@@ -10,7 +10,8 @@ import { leesKaart } from '../../straat/kaart/leesKaart';
 import { maakStationsplein } from '.';
 import { kiesPlein } from './kies';
 import { strooi } from './planten';
-import { bouwPlein, HOOGTE } from './vorm';
+import { maakVorm, type Bak } from './bak';
+import { HOOGTE, legPlein } from './vorm';
 
 const bestand = kaart as unknown as Kaartbestand;
 const grond = pakUit(bestand.grond);
@@ -43,7 +44,9 @@ test('planten staan in de vakken, nooit op de plaat, en elke keer op dezelfde pl
 test('de muurtjes staan rechtop met hun buitenkant naar buiten', () => {
   const vierkant: Punt[] = [[0, 0], [4, 0], [4, 4], [0, 4]];
   for (const ring of [vierkant, [...vierkant].reverse()]) {
-    const vorm = bouwPlein({ lappen: [], bedden: [], platen: [], muren: [[ring]] });
+    const bak: Bak = { plek: [], normaal: [], vlak: [] };
+    legPlein(bak, { lappen: [], bedden: [], platen: [], muren: [[ring]] });
+    const vorm = maakVorm(bak);
     const [plek, normaal] = [vorm.getAttribute('position'), vorm.getAttribute('normal')];
     let zijkanten = 0;
     for (let i = 0; i < plek.count; i += 3) {

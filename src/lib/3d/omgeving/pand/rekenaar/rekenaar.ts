@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import type { Fotobeeld } from '../../fotobeeld';
-import type { Buurt, Tegeluitkomst, Tegelvorm } from '../typen';
+import { pakIn, type Ingepakt } from '../pakIn';
+import type { Buurt, Tegelvorm } from '../typen';
 import { fotoIsEr } from '../../luchtfoto';
 import { verwerkVeilig } from './verwerkVeilig';
 import type { Antwoord, Opdracht } from './werker';
@@ -10,7 +11,7 @@ const FOTO_PX = 1024;
 
 export interface Pandrekenaar {
   /** Geeft null als er intussen gestopt is; dan hoeft niemand de tegel meer te zien. */
-  verwerk: (tegel: Tegelvorm) => Promise<Tegeluitkomst | null>;
+  verwerk: (tegel: Tegelvorm) => Promise<Ingepakt | null>;
   /** Vanaf nu komen dakkleuren uit deze luchtfoto; `maat` is de breedte in meters. */
   zetFoto: (foto: THREE.Texture, maat: number) => Promise<void>;
   zetBuurt: (deel: Partial<Buurt>) => void;
@@ -43,8 +44,8 @@ export function maakPandrekenaar(start: () => Worker | null = startWerker): Pand
   let gestopt = false;
   let volgende = 0;
   let fotonummer = 0;
-  const wachtend = new Map<number, { tegel: Tegelvorm; klaar: (uit: Tegeluitkomst | null) => void }>();
-  const geef = (nummer: number, uit: Tegeluitkomst | null) => {
+  const wachtend = new Map<number, { tegel: Tegelvorm; klaar: (uit: Ingepakt | null) => void }>();
+  const geef = (nummer: number, uit: Ingepakt | null) => {
     wachtend.get(nummer)?.klaar(uit);
     wachtend.delete(nummer);
   };
@@ -58,7 +59,7 @@ export function maakPandrekenaar(start: () => Worker | null = startWerker): Pand
     werker.onmessage = ({ data }: MessageEvent<Antwoord>) => geef(data.nummer, data.uit);
     werker.onerror = () => {
       sluit();
-      for (const [nummer, { tegel }] of [...wachtend]) geef(nummer, verwerkVeilig(tegel, buurt));
+      for (const [nummer, { tegel }] of [...wachtend]) geef(nummer, pakIn(verwerkVeilig(tegel, buurt)));
     };
   }
   return {
@@ -67,7 +68,7 @@ export function maakPandrekenaar(start: () => Worker | null = startWerker): Pand
       const nummer = volgende++;
       wachtend.set(nummer, { tegel, klaar });
       if (werker) stuur({ soort: 'tegel', nummer, tegel });
-      else geef(nummer, verwerkVeilig(tegel, buurt));
+      else geef(nummer, pakIn(verwerkVeilig(tegel, buurt)));
     }),
     async zetFoto(foto, maat) {
       if (gestopt || !fotoIsEr(foto)) return;

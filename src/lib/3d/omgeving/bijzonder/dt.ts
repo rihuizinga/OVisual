@@ -26,6 +26,9 @@ export const dt: Bijzonder = {
       dak: '#565e67', dakmateriaal: 'lei', herkomst: 'geschat',
     },
     '0503100000036823': { naam: 'Huis van Delft', weg: true, herkomst: 'bron' },
+    '0503100000009501': {
+      naam: 'De Bolk', muur: '#e4d9bd', muurmateriaal: 'stuc', raam: 'statig', kozijn: 'wit', plint: 'muur', herkomst: 'geschat',
+    },
     '0503100000009662': { naam: 'Molen de Roos', weg: true, herkomst: 'geschat' },
   },
   torens: [

@@ -7,18 +7,16 @@ import type { Toneel } from './toneel';
 import type { Punt } from '../spoor/spoorpad';
 import { STRAAL_M } from '../spoor/wereld';
 import { TORENS } from './bijzonder';
-import { maakTorengroep, TORENNAAM } from './bijzonder/torengroep';
+import { maakTorengroep } from './bijzonder/torengroep';
 import { maakAankleder } from './pand/aankleden';
-import { meetStraat } from './pand/hoogte';
+import { maakLigging } from './pand/ligging';
 import { maakPandmateriaal } from './pand/materiaal';
 import { beperkGeheugen, maakKiescamera } from './kijkbereik';
-import type { Tegelvorm } from './pand/typen';
-import { splitsOverSpoor, zoekMaaiveld } from './gebouwtegel';
+import { splitsOverSpoor } from './gebouwtegel';
+import { haalOpnieuwNaUitval } from './loslaten';
 import { maakVakkiezer } from './schaduwbereik';
 import { isVak, knipInVakken } from './vakken';
 
-/** Hoogte van de straat boven de ellipsoïde zolang we die niet gemeten hebben; past bij het westen van Nederland. */
-const GEWOON_MAAIVELD_M = 46;
 const BRON = 'https://api.pdok.nl/kadaster/3d-basisvoorziening/ogc/v1/collections/gebouwen/3dtiles';
 
 export interface Gebouwen {
@@ -53,20 +51,6 @@ function naarStation(tegels: TilesRenderer, { lat, lng }: Coordinaat): THREE.Mat
   return matrix.invert().premultiply(assen);
 }
 
-/** Plek van een geladen deel in wereldcoördinaten, los van waar de groep nu staat. */
-function naarBol(groep: THREE.Object3D, deel: THREE.Object3D): THREE.Matrix4 {
-  return groep.matrixWorld.clone().invert().multiply(deel.matrixWorld);
-}
-
-function maaiveldVan(groep: THREE.Object3D, wereldNaarStation: THREE.Matrix4): number | null {
-  let hoogte: number | null = null;
-  groep.traverse((deel) => {
-    if (hoogte !== null || deel.name === TORENNAAM || !(deel instanceof THREE.Mesh)) return;
-    hoogte = zoekMaaiveld(deel, new THREE.Matrix4().multiplyMatrices(wereldNaarStation, naarBol(groep, deel)));
-  });
-  return hoogte;
-}
-
 function maakTegels({ camera, renderer }: Pick<Toneel, 'camera' | 'renderer'>) {
   const kies = maakKiescamera(camera);
   const tegels = new TilesRenderer(BRON);
@@ -87,7 +71,7 @@ function maakTegels({ camera, renderer }: Pick<Toneel, 'camera' | 'renderer'>) {
 
 /** Tegels komen druppelsgewijs binnen; blijf kijken tot alles er is. */
 function luisterNaarTegels(
-  tegels: TilesRenderer, vraagBeeld: () => void, verwerk: (scene: THREE.Object3D) => void, bijAlles: () => void,
+  tegels: TilesRenderer, { renderer, vraagBeeld }: Opzet['toneel'], verwerk: (scene: THREE.Object3D) => void, bijAlles: () => void,
 ) {
   tegels.addEventListener('tiles-load-end', () => {
     bijAlles();
@@ -96,34 +80,24 @@ function luisterNaarTegels(
   tegels.addEventListener('needs-update', vraagBeeld);
   tegels.addEventListener('needs-render', vraagBeeld);
   tegels.addEventListener('load-model', ({ scene }) => verwerk(scene as THREE.Object3D));
+  return haalOpnieuwNaUitval(renderer.domElement, tegels, vraagBeeld);
 }
 
-/** Houdt bij waar de gebouwen staan ten opzichte van het middelpunt, met de straat op hoogte nul. */
+/** Houdt bij waar de gebouwen en torens staan ten opzichte van het middelpunt. */
 function maakPlek(tegels: TilesRenderer, midden: Coordinaat, torens: ReturnType<typeof maakTorengroep>) {
-  const { group } = tegels;
-  let naarMidden = naarStation(tegels, midden);
-  let maaiveld: number | null = null;
+  const ligging = maakLigging(tegels.group);
   const plaats = () => {
-    torens.plaats(naarMidden, maaiveld ?? GEWOON_MAAIVELD_M);
-    group.matrix.makeTranslation(0, -(maaiveld ?? GEWOON_MAAIVELD_M), 0).multiply(naarMidden);
-    group.updateMatrixWorld(true);
+    ligging.plaats();
+    torens.plaats(ligging.wereldNaarStation(), ligging.maaiveld());
   };
-  group.matrixAutoUpdate = false;
-  torens.verplaats(midden);
-  plaats();
-  return {
-    plaats,
-    wereldNaarStation: () => naarMidden,
-    straathoogte: (tegel: Tegelvorm) => maaiveld ??= meetStraat(tegel),
-    verplaats(nieuwMidden: Coordinaat) {
-      naarMidden = naarStation(tegels, nieuwMidden);
-      maaiveld = maaiveldVan(group, naarMidden) ?? maaiveld;
-      torens.verplaats(nieuwMidden);
-      plaats();
-    },
-    toonTorens: torens.toon,
-    opruimen: torens.opruimen,
+  const verplaats = (nieuwMidden: Coordinaat) => {
+    ligging.verplaats(naarStation(tegels, nieuwMidden));
+    torens.verplaats(nieuwMidden);
+    plaats();
   };
+  tegels.addEventListener('dispose-model', ({ scene }) => ligging.vergeet(scene as THREE.Object3D));
+  verplaats(midden);
+  return { ...ligging, plaats, verplaats, toonTorens: torens.toon, opruimen: torens.opruimen };
 }
 
 /** Vooraf verzameld, want tijdens het verwerken komen er vakken bij. */
@@ -137,8 +111,7 @@ function meshesIn(scene: THREE.Object3D): THREE.Mesh[] {
 export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij = 0, spoorpunten, perrons, toneel }: Opzet): Gebouwen {
   const { camera, vraagBeeld } = toneel;
   const { tegels, haalOp } = maakTegels(toneel);
-  const lampen = { value: 0 };
-  const stand = { lampen, vrij: { value: vrij } };
+  const stand = { lampen: { value: 0 }, vrij: { value: vrij } };
   const gevels = [false, true].map((hal) => maakPandmateriaal(hal, stand));
   const plek = maakPlek(tegels, midden, maakTorengroep(tegels.group, TORENS, gevels[0]!, stand));
   const geefMateriaal = (deel: THREE.Mesh, matrix: THREE.Matrix4) => {
@@ -147,7 +120,7 @@ export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij 
   };
   const aankleder = maakAankleder({
     wereldNaarStation: plek.wereldNaarStation,
-    straathoogte: plek.straathoogte,
+    zetNeer: plek.zet,
     bijNieuweVorm(deel) {
       geefMateriaal(deel, new THREE.Matrix4());
       plek.plaats();
@@ -166,7 +139,7 @@ export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij 
     plek.plaats();
     vraagBeeld();
   };
-  luisterNaarTegels(tegels, vraagBeeld, verwerk, plek.toonTorens);
+  const stopLuisteren = luisterNaarTegels(tegels, toneel, verwerk, plek.toonTorens);
   const kiesVakken = maakVakkiezer(tegels.group, isVak);
   let gestopt = false;
 
@@ -185,10 +158,11 @@ export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij 
       gevels[1]!.visible = aan;
     },
     zetLampen(sterkte) {
-      lampen.value = sterkte;
+      stand.lampen.value = sterkte;
     },
     opruimen() {
       gestopt = true;
+      stopLuisteren();
       aankleder.stop();
       plek.opruimen();
       tegels.dispose();

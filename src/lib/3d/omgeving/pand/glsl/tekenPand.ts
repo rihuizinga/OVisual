@@ -41,7 +41,8 @@ const TEKEN_MUUR = `
     if (!dicht) {
       vec3 oog = normalize(vWereld - cameraPosition);
       vec3 rechts = normalize(vec3(vNormaal.z, 0.0, -vNormaal.x));
-      vec3 kijk = vec3(dot(oog, rechts), oog.y, max(-dot(oog, vNormaal), 0.02));
+      // De bron legt muren soms binnenstebuiten; je kijkt altijd naar de voorkant.
+      vec3 kijk = vec3(dot(oog, rechts), oog.y, max(abs(dot(oog, vNormaal)), 0.02));
       float ver = smoothstep(35.0, 75.0, length(vViewPosition));
       Opening o = kiesOpening(q, vak, id, aantal, maat, deling.x, plint, hash(vec2(vGebouw, 5.0)));
       vec3 kozijn = kozijnkleur(int(vDetail.x / 16.0));

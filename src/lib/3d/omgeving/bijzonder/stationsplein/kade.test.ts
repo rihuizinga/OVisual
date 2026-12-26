@@ -1,0 +1,58 @@
+import * as THREE from 'three';
+import { expect, test } from 'vitest';
+import kaart from '@/services/omgeving/kaarten/DT.json';
+import type { Kaartbestand } from '@/services/omgeving/vasteKaart';
+import { pakUit } from '@/lib/wegen/inpakken';
+import { leesKaart } from '../../straat/kaart/leesKaart';
+import { PEILHOOGTE } from '../../straat/typen';
+import { maakStationsplein } from '.';
+import { legBalk, maakVorm, type Bak } from './bak';
+import { BOOGBRUG, BRUGMIDDEN, brugbolling } from './brug';
+import { kiesKades } from './kade';
+import { naarHoek } from './kies';
+
+const bestand = kaart as unknown as Kaartbestand;
+const grond = pakUit(bestand.grond);
+const midden = bestand.plattegrond.station;
+const delen = leesKaart([...grond.wegdelen, ...grond.terrein], midden);
+const hoek = naarHoek(midden);
+
+test('beide zitkades dalen trede voor trede en blijven boven het water', () => {
+  const { kades, weg } = kiesKades(delen, hoek);
+  expect(kades).toHaveLength(2);
+  expect(weg.size).toBe(20);
+  for (const { treden } of kades) {
+    expect(treden).toHaveLength(10);
+    for (let i = 1; i < treden.length; i++) expect(treden[i]!.y).toBeLessThanOrEqual(treden[i - 1]!.y);
+    expect(treden[0]!.y).toBeLessThan(0);
+    expect(treden.at(-1)!.y).toBeGreaterThan(PEILHOOGTE.water + 0.1);
+  }
+});
+
+test('de brug bolt in het midden en sluit aan beide kanten vlak aan', () => {
+  const bolling = brugbolling(hoek);
+  expect(bolling(BRUGMIDDEN[0] + hoek[0], BRUGMIDDEN[1] + hoek[1])).toBeCloseTo(BOOGBRUG.bolling, 1);
+  for (const [a, b] of BOOGBRUG.kanten) for (const [x, z] of [a, b]) expect(bolling(x + hoek[0], z + hoek[1])).toBeCloseTo(0, 5);
+  expect(bolling(0, 0)).toBe(0);
+});
+
+test('de straat laat precies de treden en het brugdek weg, en een bank daar komt niet dubbel', () => {
+  const plein = maakStationsplein({ delen, midden, cirkel: { value: new THREE.Vector3(0, 0, 150) }, maand: 0 })!;
+  expect(plein.weg.size).toBe(21);
+  expect([...plein.weg].filter(({ brug }) => brug)).toHaveLength(1);
+  expect(plein.bezet([-26.8, -228.6])).toBe(true);
+  expect(plein.bezet([-20, -190])).toBe(false);
+  plein.opruimen();
+});
+
+test('een balk is dicht: alle vlakken kijken naar buiten', () => {
+  const bak: Bak = { plek: [], normaal: [], vlak: [] };
+  legBalk(bak, [1, 0, 1], [3, 1, 2], [0.2, 0.1], 'staal');
+  const plek = maakVorm(bak).getAttribute('position');
+  const hart = new THREE.Vector3(2, 0.5, 1.5);
+  for (let i = 0; i < plek.count; i += 3) {
+    const punt = (k: number) => new THREE.Vector3().fromBufferAttribute(plek, i + k);
+    const [a, b, c] = [punt(0), punt(1), punt(2)];
+    expect(b.clone().sub(a).cross(c.clone().sub(a)).dot(a.clone().sub(hart))).toBeGreaterThan(0);
+  }
+});

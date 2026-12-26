@@ -117,7 +117,7 @@ function tekenZaak({ indeling, staat, ingang }: Zaak, naam: string, tint: string
     /** Geeft terug of er iets bewoog. */
     ververs(sec: number, ik: Plaats, mensen: readonly Plaats[], ver: boolean): boolean {
       dichtbij.visible = !ver;
-      vast.fijn.visible = !ver;
+      vast.zetVer(ver);
       const anders = schappen.ververs(ver ? null : ik);
       if (ver) return anders;
       deuren.ververs();

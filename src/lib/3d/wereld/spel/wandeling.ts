@@ -25,7 +25,7 @@ export function maakWandeling(speler: Speler, bijBericht: Luisteraars['bijBerich
   let bezig: Omit<Tocht, 'zonderTrappen'> | null = null;
   return {
     begin(route: readonly Plaats[], { plek, doel, zonderTrappen }: Tocht) {
-      speler.volg(route, { zonderTrappen });
+      speler.volg(route, { zonderTrappen, metKaart: true });
       bezig = { plek, doel };
       if (doel && !doel.na) bijBericht(`Je loopt naar: ${doel.naam}.`);
     },

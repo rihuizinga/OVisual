@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { Laden } from '@/components/Laden';
 import { Melding } from '@/components/Melding';
 import { Schermkop } from '@/components/Schermkop';
@@ -12,6 +12,7 @@ import { useWeer } from '@/services/ov/useWeer';
 import { useStraat } from './useStraat';
 import styles from './Wereld.module.css';
 import type { Personagevenster } from './Omkleden';
+import { Inchecktteken } from './Incheckstand';
 import { WereldBeeld } from './WereldBeeld';
 
 interface Props {
@@ -42,6 +43,7 @@ export function WereldScherm({ station, onTerug, onVliegen, personage }: Props) 
   const kaart = useStraat(id);
   const { data: spullen } = useOphalen(useCallback((signal: AbortSignal) => omgevingService.buitenspullen(id, signal), [id]));
   const weer = useWeer(id);
+  const [ingecheckt, setIngecheckt] = useState(false);
 
   const uitleg = (
     <Uitleg titel="Rondlopen" bronnen={[BRON.kadaster, BRON.luchtfoto, BRON.ns, BRON.weer, BRON.osm]}>
@@ -54,13 +56,16 @@ export function WereldScherm({ station, onTerug, onVliegen, personage }: Props) 
         plus en min om te zoomen. Shift is harder vliegen.</p>
       <p>{weer ? `Het is nu ${weer.temperatuur}° en ${weer.omschrijving}; dat zie je ook buiten.` : 'Het weer is nu niet bekend.'}</p>
       <p>Sporen, perrons en gebouwen komen van echte kaarten. De inrichting is nagemaakt.</p>
+      <p>Inchecken en uitchecken is hier een spel: er wordt niets afgeschreven.</p>
     </Uitleg>
   );
 
   return (
     <section className={styles.wereld}>
-      {data && <WereldBeeld gegevens={data} {...{ kaart, spullen, weer, vertrekken, personage, onVliegen }} />}
-      <div className={styles.kop}><Schermkop titel={naam} onTerug={onTerug} uitleg={uitleg} /></div>
+      {data && <WereldBeeld gegevens={data} {...{ kaart, spullen, weer, vertrekken, personage, onVliegen }} onIncheck={setIngecheckt} />}
+      <div className={styles.kop}>
+        <Schermkop titel={naam} onTerug={onTerug} uitleg={uitleg}><Inchecktteken ingecheckt={ingecheckt} /></Schermkop>
+      </div>
       <div className={styles.midden}>
         {bezig && !data && <Laden wat={`Kaart van station ${naam} ophalen`} />}
         {fout && !data && <Melding soort="fout" actie={{ label: 'Opnieuw', onKlik: vernieuw }}>Het station laden lukt nu niet.</Melding>}

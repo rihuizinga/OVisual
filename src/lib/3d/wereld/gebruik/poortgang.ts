@@ -1,0 +1,131 @@
+import { maakPoorten, type Poorten } from '../../navigatie';
+import { ligtIn } from '../../spoor/wereld';
+import { poortmaat, voorbij } from '../../navigatie/vloeren/poort';
+import type { Stationswereld } from '../../station/typen';
+import type { Speler } from '../speler';
+import type { Bedienbaar, Plaats, Stand, Vloer } from '../typen';
+
+export const CHECK_EERST_IN = 'Check eerst in. Tik op de knop Inchecken.';
+export const CHECK_EERST_UIT = 'Check eerst uit. Tik op de knop Uitchecken.';
+export const ANDERE_KANT = 'Dit poortje is voor de andere kant.';
+export const WAS_NIET_IN = 'Je was niet ingecheckt. Het poortje gaat toch open.';
+
+/** Tussen twee mensen gaat een poortje kort dicht; blijft het langer dicht, dan is jouw beurt voorbij. */
+const VOORBIJ_S = 1.5;
+/** Zo lang duw je tegen een dicht poortje voordat we iets zeggen. */
+const DUW_S = 0.35;
+const TRAAG_MS = 0.4;
+const VOORUIT_M = [0.4, 0.7, 1] as const;
+const VERDIEPING_M = 1.5;
+const NAAST_M = 8;
+
+interface Opzet {
+  station: Pick<Stationswereld, 'vloeren' | 'poorten' | 'bedienbaar'>;
+  speler: Pick<Speler, 'stand' | 'isLoper' | 'bezig'>;
+  bijBericht: (tekst: string) => void;
+}
+
+const opVloer = ({ vlak, hoogte }: Vloer, { x, y, z }: Plaats) => ligtIn([x, z], vlak) && Math.abs(hoogte(x, z) - y) < VERDIEPING_M;
+/** Staat het licht aan jouw kant op rood? Dat verandert nooit. */
+const isAndereKant = (vloer: Vloer, ik: Plaats) => !vloer.poort!.beide && voorbij(poortmaat(vloer), ik) > 0;
+
+/** Voor welk poortje jij hebt ingecheckt, zolang het voor jou open is of nog opengaat. */
+function maakBeurt(poortjes: readonly Vloer[]) {
+  let mijn: { vloer: Vloer; wasOpen: boolean; dicht: number; lezer: Plaats | undefined } | null = null;
+  return {
+    begin(id: string, lezer: Plaats | undefined) {
+      const vloer = poortjes.find((een) => een.id === id);
+      if (vloer) mijn = { vloer, wasOpen: false, dicht: 0, lezer };
+    },
+    is: (vloer: Vloer) => mijn?.vloer === vloer,
+    lezer: () => mijn?.lezer,
+    ververs(sec: number) {
+      if (!mijn) return;
+      const open = mijn.vloer.open?.() ?? true;
+      mijn.wasOpen ||= open;
+      mijn.dicht = open ? 0 : mijn.dicht + sec;
+      if (mijn.wasOpen && mijn.dicht > VOORBIJ_S) mijn = null;
+    },
+  };
+}
+
+/** Zegt wat je moet doen als je tegen een dicht poortje duwt, één keer per keer dat je ertegenaan loopt. */
+function maakDuwmelder(poortjes: readonly Vloer[], ingecheckt: () => boolean, bijBericht: Opzet['bijBericht']) {
+  let [duwt, gezegd] = [0, false];
+  const voorNeus = ({ x, y, z, hoek }: Stand) => poortjes.find((vloer) =>
+    VOORUIT_M.some((ver) => opVloer(vloer, { x: x + Math.sin(hoek) * ver, y, z: z - Math.cos(hoek) * ver })));
+  return (sec: number, ik: Stand, snelheid: number, stuurt: boolean) => {
+    const vloer = stuurt && snelheid < TRAAG_MS ? voorNeus(ik) : undefined;
+    if (!vloer) return void ([duwt, gezegd] = [0, stuurt && snelheid < TRAAG_MS && gezegd]);
+    duwt += sec;
+    if (duwt < DUW_S || gezegd) return;
+    gezegd = true;
+    bijBericht(isAndereKant(vloer, ik) ? ANDERE_KANT : ingecheckt() ? CHECK_EERST_UIT : CHECK_EERST_IN);
+  };
+}
+
+/** Alles rond de poortjes voor jou: wie er doorheen mag, wat het scherm zegt en welk poortje je bedoelt. */
+export function maakPoortgang({ station, speler, bijBericht }: Opzet) {
+  const { vloeren, poorten, bedienbaar = [] } = station;
+  const poortjes = poorten ? vloeren.filter(({ poort }) => poort) : [];
+  const beurt = maakBeurt(poortjes);
+  const ingecheckt = () => poorten?.ingecheckt() ?? false;
+  const duw = maakDuwmelder(poortjes, ingecheckt, bijBericht);
+  let [was, netUit] = [ingecheckt(), false];
+
+  const stil = poorten?.luister((wat, poort, ik) => {
+    if (!ik) return;
+    if (wat === 'geweigerd') return bijBericht(ANDERE_KANT);
+    beurt.begin(poort, bedienbaar.find(({ id }) => id === `${poort}-${wat}`)?.plek());
+    // Je mag er altijd uit, ook als je nooit hebt ingecheckt. Wie net uitcheckte, hoort dat niet nog een keer.
+    if (wat === 'uit' && !was && !netUit) bijBericht(WAS_NIET_IN);
+    [was, netUit] = [ingecheckt(), wat === 'uit' && (was || netUit)];
+  });
+
+  /** Bij een ding op een poortje: het poortje zelf. */
+  const poortVan = ({ id }: Bedienbaar) => poortjes.find((vloer) => id === `${vloer.id}-in` || id === `${vloer.id}-uit`);
+  const kantVan = ({ id }: Bedienbaar) => id.slice(id.lastIndexOf('-'));
+  const kan = (ding: Bedienbaar) => {
+    const [vloer, sta] = [poortVan(ding), ding.sta?.()];
+    return vloer !== undefined && sta !== undefined && !isAndereKant(vloer, sta);
+  };
+
+  return {
+    ingecheckt,
+    /** De kaartlezer waar je je telefoon voor houdt, tot je door het poortje bent. */
+    lezer: beurt.lezer,
+    /** Voor iedereen die een route loopt; ze delen dezelfde rij. */
+    poorten: maakPoorten(
+      poortjes,
+      (poort, loper) => poorten?.gaDoor(poort, loper, speler.isLoper(loper)),
+      (poort, loper) => poorten?.isDoor(poort, loper, speler.isLoper(loper)),
+    ) satisfies Poorten,
+    /** Een poortje dat openstaat voor een ander, is voor jou dicht. Sta je er al in, dan kun je altijd verder. */
+    magStap(van: Plaats, naar: Plaats): boolean {
+      const poort = poortjes.find((vloer) => opVloer(vloer, naar));
+      return !poort || beurt.is(poort) || opVloer(poort, van);
+    },
+    /** Tik je op een poortje met een rood kruis, dan bedoel je het dichtstbijzijnde waar je wel door mag. */
+    bedoelt(ding: Bedienbaar): Bedienbaar {
+      if (!poortVan(ding) || kan(ding)) return ding;
+      const hier = ding.plek();
+      const ver = (ander: Bedienbaar) => Math.hypot(ander.plek().x - hier.x, ander.plek().z - hier.z);
+      const naast = bedienbaar.filter((ander) =>
+        kan(ander) && kantVan(ander) === kantVan(ding) && ver(ander) < NAAST_M && Math.abs(ander.plek().y - hier.y) < VERDIEPING_M);
+      return naast.sort((a, b) => ver(a) - ver(b))[0] ?? ding;
+    },
+    ververs(sec: number, snelheid: number, stuurt: boolean) {
+      // Wie wegvliegt, is stil uitgecheckt; zo kun je overal weer landen en opnieuw beginnen.
+      if (speler.bezig() === 'vliegen') {
+        if (ingecheckt()) poorten?.vergeetReis();
+        netUit = false;
+      }
+      was = ingecheckt();
+      beurt.ververs(sec);
+      duw(sec, speler.stand(), snelheid, stuurt);
+    },
+    opruimen: () => stil?.(),
+  };
+}
+
+export type Poortgang = ReturnType<typeof maakPoortgang>;

@@ -135,7 +135,7 @@ function maakStap(bouw: Wereldbouw, invoer: Invoer, { acties, gebruik, draai }: 
     if (loopt) houdDeur(sec, houding, oog);
     station.wereld.ververs(sec, inStation);
     hemel.ververs(inStation);
-    klank.stappen(winkels.stappers());
+    klank.stappen([...winkels.stappers(), ...reizigers.stappers()]);
     const vloer = loopt ? station.navigatie.vloerBij(houding) : null;
     klank.ververs(sec, inStation, { snelheid: houding.snelheid, landt: ik.landt() }, vloer, kijker.kijk.hoek);
     meld(houding);

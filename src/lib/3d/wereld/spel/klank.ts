@@ -7,6 +7,7 @@ import type { Ruimte } from '@/lib/3d/geluid/typen';
 import { verbindWereld, type Winkelklank } from '@/lib/3d/geluid/wereldgeluid';
 import { leesPersonage } from '@/lib/3d/personage/opslag';
 import { maakHalteomroep } from '@/lib/3d/wereld/klank/omroep';
+import { maakMensenklank } from '@/lib/3d/wereld/klank/mensen';
 import { maakTreinklank } from '@/lib/3d/wereld/klank/treinen';
 import { maakWeerklank } from '@/lib/3d/wereld/klank/weer';
 import type { Halte } from '@/lib/3d/wereld/halte/halte';
@@ -59,19 +60,6 @@ function zetGebruik(geluid: Geluid, { bijGebeurtenis }: Stationsplaats['wereld']
   };
 }
 
-/** Verder weg hoor je iemand anders niet meer lopen. */
-const STAP_HOORBAAR_M = 12;
-
-/** De stappen van mensen om je heen, op de vloer waar hun voet neerkomt. */
-const maakStappen = (geluid: Geluid, navigatie: Stationsplaats['navigatie'], ik: () => Plaats) =>
-  (lopers: readonly { houding: Houding }[]) => {
-    for (const { houding } of lopers) {
-      if (Math.hypot(houding.x - ik().x, houding.z - ik().z) > STAP_HOORBAAR_M) continue;
-      const vloer = navigatie.vloerBij(houding);
-      if (vloer) geluid.voetstap({ plek: houding, snelheid: houding.snelheid, vloer: vloer.soort, laag: vloer.laag });
-    }
-  };
-
 /** Hoe hard je gaat, en of er in dit beeld een voet neerkwam. */
 type Loopt = Pick<Houding, 'snelheid'> & { landt?: boolean };
 
@@ -87,7 +75,7 @@ const maakRuimtezoeker = (eigenGebouw: boolean, binnen: (plek: Plaats) => boolea
 type Treinen = Pick<Halte, 'mijn' | 'treinen'>;
 const ZONDER: Treinen = { mijn: () => null, treinen: () => [] };
 
-/** Alles wat je hoort: je stappen, het station, het weer en de sirene op de eerste maandag. Niemand praat nog. */
+/** Alles wat je hoort: je stappen, het station, het weer en de sirene op de eerste maandag. */
 export function maakKlank(
   { wereld, navigatie, binnen, midden }: Stationsplaats, { mijn, treinen: erZijn }: Treinen = ZONDER, geluid: Geluid = maakWereldgeluid(),
 ) {
@@ -113,7 +101,7 @@ export function maakKlank(
     piano: geluid.piano,
     /** Wat er in een winkel gebeurt, op de plek zelf. */
     winkel: (klank: Winkelklank, plek: Plaats) => loop.winkel(() => plek)(klank, ''),
-    stappen: maakStappen(geluid, navigatie, () => hier),
+    ...maakMensenklank(geluid, navigatie, () => hier),
     halte: treinen.halte,
     /** Tekst van de omroep, ook als het geluid uit staat; null als het bericht voorbij is. */
     bijOmroep: geluid.bijOmroep,

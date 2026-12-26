@@ -134,6 +134,7 @@ function zetNeer(
   const hemel = maakHemel({ toneel, aarde, station, plattegrond: gegevens.plattegrond, zetLampen: halte.zetLampen });
   const piano = wereld.piano ? bewaar(maakPiano({ piano: wereld.piano, speler, geluid: klank.piano, bijBericht })) : null;
   const reizigers = bewaar(maakReizigers({ station: wereld, navigatie, ik: begin, camera: toneel.camera, rustig: !magBewegen() }));
+  klank.volgReizigers(reizigers.mensen);
   const inrichting = zetInrichting(station, { speler, klank, afval, halte, piano, reizigers, bijMelding: bijBericht });
   anker.add(bewaar(inrichting.winkels).groep, reizigers.groep);
   const volgKasten = maakKasten(kijker, () => [...wereld.hindernissen, ...inrichting.winkels.hindernissen()]);

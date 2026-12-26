@@ -124,6 +124,8 @@ export function maakReizigers(opzet: Opzet) {
     /** Wie er nu zijn; geef dit door aan anderen die mensen laten lopen. */
     omstanders: (): Omstander[] => aanwezig().map(({ loper }) => loper),
     mensen: (): readonly Reiziger[] => aanwezig(),
+    /** Bij wie er in dit beeld een voet neerkwam, voor hun voetstappen. */
+    stappers: (): readonly Reiziger[] => beeld.stappers,
     /** Hoeveel er zijn, en hoeveel we er rond deze tijd verwachten. */
     aantal: () => ({ nu: aanwezig().length, gewenst }),
     ververs(sec: number, ik: Plaats, { oog = ik, anderen = [] }: Extra = {}) {
@@ -141,6 +143,7 @@ export function maakReizigers(opzet: Opzet) {
         if (r.aanwezig) werkHoudingBij(r, van[i]!, r.achterstand, navigatie);
         [r.stapSec, r.achterstand] = [r.achterstand, 0];
       });
+      beeld.stappers.length = 0;
       for (const r of er) {
         beeld.zet(r, r.stapSec, zicht.teken(r.houding));
         r.stapSec = 0;

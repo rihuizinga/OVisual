@@ -69,8 +69,10 @@ export interface Klankmens {
   laag?: Looplaag;
   schoen?: Schoen;
   koffer?: boolean;
-  /** Staat te praten, dus telt mee in het geroezemoes. */
-  praat?: boolean;
+  /** Telt mee in het geroezemoes: 1 of `true` is iemand die praat, minder is iemand die alleen wat schuifelt en kucht. */
+  praat?: boolean | number;
+  /** Zijn stappen komen al van zijn echte voeten, via `voetstap`. */
+  eigenVoeten?: boolean;
   inTrein?: boolean;
 }
 

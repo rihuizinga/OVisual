@@ -1,0 +1,74 @@
+import { maakFietsen, type Fietsgeluid } from '../../fiets';
+import type { Kortsoort } from '../../geluid/soorten/alle';
+import type { Stuur } from '../bediening';
+import type { Stationsplaats } from '../plaats/stationsplaats';
+import type { Speler } from '../speler';
+import type { Bedienbaar, Plaats } from '../typen';
+import { OPSTIJG_M } from '../zoom';
+import { maakOndergrond } from './ondergrond';
+
+const KLANKEN: Record<Fietsgeluid, Kortsoort> = { bel: 'fietsbel', slot: 'slot', standaard: 'fietsenrek', rek: 'fietsenrek' };
+/** Draaien met de knoppen gaat met deze snelheid; op de fiets is dat het stuur helemaal om. */
+const KNOP_DRAAI = 1.4;
+
+interface Opzet {
+  code: string;
+  station: Stationsplaats;
+  speler: Speler;
+  kijker: { zoom: () => number; zetZoom: (zoom: number) => void };
+  speel: (soort: Kortsoort, plek: Plaats) => void;
+}
+
+/** Kleine bewegingen van je duim sturen heel licht: zo slinger je niet over de weg. */
+export function fietsstuur({ opzij, vooruit, rennen }: Stuur, draaien: number): Stuur {
+  const uit = Math.max(-1, Math.min(1, opzij + draaien / KNOP_DRAAI));
+  return { opzij: uit * Math.sqrt(Math.abs(uit)), vooruit, rennen };
+}
+
+/** Fietsen in de wereld: huren, meenemen, rijden en weer neerzetten. Zolang je een fiets hebt, volgt je personage de fiets. */
+export function maakMeefietsen({ code, station, speler, kijker, speel }: Opzet) {
+  const stalling = station.wereld.stalling ?? null;
+  const fietsen = maakFietsen({
+    station: code, stalling, ...maakOndergrond({ navigatie: station.navigatie, stalling }),
+    bijGeluid: (geluid, plek) => speel(KLANKEN[geluid], { ...plek }),
+  });
+  const heeft = () => fietsen.actief() !== null;
+
+  return {
+    groep: fietsen.groep,
+    /** Heb je nu een fiets bij je, aan de hand of onder je? */
+    heeft,
+    rijdt: () => fietsen.actief()?.modus() === 'rijden',
+    /** Met een fiets bij je kun je alleen die gebruiken; de rest gaat pas als hij staat. */
+    dingen(andere: () => readonly Bedienbaar[]): readonly Bedienbaar[] {
+      if (!heeft()) return [...andere(), ...fietsen.bedienbaar()];
+      // Je bent er al: ernaartoe lopen hoeft niet.
+      return fietsen.bedienbaar().map((ding) => ({ ...ding, sta: undefined }));
+    },
+    /** Waar je fiets staat, en waar je er een kunt huren. */
+    bestemmingen() {
+      if (heeft()) return [];
+      const huurplek = fietsen.huurplek();
+      const mijne = [fietsen.gehuurd(), fietsen.eigen()].flatMap((fiets) => {
+        const gevonden = fiets?.zoek();
+        if (!fiets || !gevonden) return [];
+        const { id, naam } = fiets.bedienbaar;
+        return [{ id, naam: `${naam}: ${gevonden.uitleg}`, plek: gevonden.doel }];
+      });
+      return [...mijne, ...(huurplek ? [{ id: 'huurfietsen', naam: 'Fiets huren', plek: huurplek }] : [])];
+    },
+    /** Elk beeld. Geeft jouw houding met de fiets, of null als je gewoon loopt. */
+    ververs(sec: number, stuur: Stuur, draaien: number) {
+      const houding = fietsen.ververs(sec, fietsstuur(stuur, draaien), speler.stand());
+      if (!houding) return null;
+      const { x, y, z, hoek } = houding;
+      speler.verplaats({ x, y, z, hoek });
+      // Met een fiets vlieg je niet.
+      if (kijker.zoom() > OPSTIJG_M) kijker.zetZoom(OPSTIJG_M);
+      return houding;
+    },
+    opruimen: fietsen.opruimen,
+  };
+}
+
+export type Meefietsen = ReturnType<typeof maakMeefietsen>;

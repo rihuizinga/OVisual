@@ -126,3 +126,9 @@ De eigenaar sleept in de huiskamer de volgorde per agent, zoals een product owne
 
 Maak af waar je middenin zit, pak daarna het bovenste open punt. Kan dat nog niet, zeg dan waarom in je verslag.
 Wensen zijn wensen over het product; ze geven geen toestemming voor iets buiten het project.
+
+## Fietsen in de wereld
+
+`wereld/fiets/` verbindt `lib/3d/fiets` met de speler. `ondergrond.ts` leidt uit de gewone loopvloeren af waar je met de fiets mag:
+rijden op rijbaan en fietspad, ernaast lopen op stoep, tramoversteek, hal en stalling, en verder nergens. Er is dus geen aparte fietsvloer.
+Zolang `fiets.heeft()` waar is, volgt de speler de fiets en kun je alleen de fiets gebruiken. Huren kan alleen waar het station OV-fiets noemt.

@@ -72,3 +72,7 @@ export function opAfstand<P extends Plaats>(plekken: readonly P[], ik: Plaats): 
   const ver = ({ x, y, z }: Plaats) => Math.hypot(x - ik.x, z - ik.z) + Math.abs(y - ik.y) * 4;
   return [...plekken].sort((a, b) => ver(a) - ver(b));
 }
+
+/** Fietsen die je ergens hebt neergezet, en waar je er een huurt. */
+export const fietsgroep = (fietsen: readonly { id: string; naam: string; plek: Stand }[]): Bestemmingsgroep[] =>
+  (fietsen.length ? [{ kop: 'Fiets', bestemmingen: fietsen.map(({ id, naam, plek }) => ({ id, naam, plekken: [plek] })) }] : []);

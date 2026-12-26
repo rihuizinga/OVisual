@@ -134,10 +134,11 @@ describe('mijn fiets', () => {
     expect(eigen.groep.position.y - PLEK.y).toBeGreaterThan(1.3);
   });
 
-  it('leent een huurfiets en levert hem weer in', () => {
+  it('huurt een fiets, heeft hem meteen aan de hand en levert hem weer in', () => {
     const { fietsen, doe, stalling } = maakBezoek(null);
     const aantal = stalling.stalling.huurfietsen().length;
-    doe('leen');
+    doe('huur');
+    expect(fietsen.ververs(SEC, STIL, { x: 0, y: 0, z: 0 })).toMatchObject({ gebaar: 'staan', fiets: { aanDeHand: true } });
     expect(stalling.stalling.huurfietsen()).toHaveLength(aantal - 1);
     doe('inleveren');
     expect(stalling.stalling.huurfietsen()).toHaveLength(aantal);

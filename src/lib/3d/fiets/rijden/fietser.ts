@@ -3,7 +3,7 @@ import type { Plaats, Stand } from '../../wereld/typen';
 import { WIELBASIS_M, type Fietsstand, type Ondergrond, type Rijdbaar } from '../typen';
 import { fietssnelheid, grootsteUitslag, loopsnelheid, overhellen, STAPVOETS_MS, trapkracht, type Rijsituatie } from './krachten';
 import { halveBasis, vrijeWeg, vanaf, wielen, zoekAfstap, zoekPose, type Loopbaar, type Pose } from './plaats';
-import { maakVerzetter } from './verzet';
+import { maakVerzetter, ZELF } from './verzet';
 
 const STAP_M = 0.1;
 /** Meters die je met één omwenteling van de trappers vooruitkomt. */
@@ -87,13 +87,20 @@ function nieuweSnelheid(snelheid: number, rijdt: boolean, situatie: Rijsituatie)
   return loopsnelheid(snelheid, { ...situatie, stuur });
 }
 
-function ververs(nu: Toestand, rijdt: boolean, situatie: Rijsituatie, verzetter: ReturnType<typeof maakVerzetter>, rijdbaar: Rijdbaar) {
+interface Rijder {
+  /** Stuur je duidelijk opzij, dan krijg je je zin; anders helpt de weg altijd mee, zoals bij fietsers die vanzelf rijden. */
+  stuurtZelf: boolean;
+  verzetter: ReturnType<typeof maakVerzetter>;
+}
+
+function ververs(nu: Toestand, rijdt: boolean, situatie: Rijsituatie, { stuurtZelf, verzetter }: Rijder, rijdbaar: Rijdbaar) {
   const { sec, stuur } = situatie;
   const vorige = nu.snelheid;
   nu.snelheid = nieuweSnelheid(vorige, rijdt, situatie);
   const uiterst = rijdt ? grootsteUitslag(nu.snelheid) : LOOPUITSLAG;
   const wens = stuur.opzij * uiterst;
-  const gewenst = nu.snelheid > 0.3 ? meesturen(nu.pose, nu.snelheid, wens, uiterst, rijdbaar) : wens;
+  const hulp = nu.snelheid > 0.3 && !(stuurtZelf && Math.abs(stuur.opzij) > ZELF);
+  const gewenst = hulp ? meesturen(nu.pose, nu.snelheid, wens, uiterst, rijdbaar) : wens;
   nu.uitslag = nader(nu.uitslag, Math.max(-uiterst, Math.min(uiterst, gewenst)), STUUR_PER_S * sec);
   const remt = nu.snelheid < vorige - 1.5 * sec;
   const eerder = nu.gereden;
@@ -119,7 +126,7 @@ function maakVering(y: number) {
 }
 
 /** Jouw fiets, met jou erop of ernaast. Weet niets van beeld of camera, net als `maakSpeler`. */
-export function maakFietser(begin: Stand, basis = WIELBASIS_M) {
+export function maakFietser(begin: Stand, basis = WIELBASIS_M, stuurtZelf = false) {
   const nieuw = (plek: Stand): Toestand => ({ pose: { ...plek, basis }, snelheid: 0, uitslag: 0, helling: 0, trapper: 0, gereden: 0 });
   let nu = nieuw(begin);
   const modus = maakModus();
@@ -161,7 +168,7 @@ export function maakFietser(begin: Stand, basis = WIELBASIS_M) {
       const rijdt = modus.ververs(onder.voor.soort === 'voetgebied' && onder.midden.soort === 'voetgebied', sec);
       const stijging = Math.atan2(onder.voor.hoogte - onder.achter.hoogte, basis);
       const { soort } = onder.midden;
-      const gedaan = ververs(nu, rijdt, { sec, stuur, stijging, soort }, verzetter, rijdbaar);
+      const gedaan = ververs(nu, rijdt, { sec, stuur, stijging, soort }, { stuurtZelf, verzetter }, rijdbaar);
       vering.ververs(sec, nu.pose.y, stijging);
       return (laatste = beeld({ soort, ...gedaan }));
     },

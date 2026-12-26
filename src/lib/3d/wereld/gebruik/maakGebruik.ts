@@ -86,7 +86,9 @@ function maakKeuze({ dingen, speler, navigatie }: Pick<Opzet, 'dingen' | 'speler
     ververs(snelheid: number) {
       if (speler.bezig() === 'zitten') return void ([ding, gekozen] = [dingen().find(({ id }) => id === OPSTAAN) ?? null, false]);
       const loopt = speler.bezig() === 'lopen';
-      if (loopt && gekozen && ding && (speler.onderweg() || plat(speler.stand(), ding.plek()) < LOS_M)) return;
+      // Een ding kan verdwijnen of andere knoppen krijgen, zoals het rek waar je net een fiets uit huurde.
+      const zelfde = gekozen && ding ? dingen().find(({ id }) => id === ding?.id) : undefined;
+      if (loopt && zelfde && (speler.onderweg() || plat(speler.stand(), zelfde.plek()) < LOS_M)) return void (ding = zelfde);
       gekozen = false;
       const rustig = loopt && !speler.onderweg() && snelheid <= RENT_MS;
       ding = rustig ? kiesDing(dingen(), speler.stand(), navigatie, ding?.id ?? null) : null;

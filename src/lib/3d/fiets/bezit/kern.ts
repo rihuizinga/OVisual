@@ -43,7 +43,7 @@ function standVan(plaats: Fietsplaats, plek: Stallingplek | null, stalling: Gepl
 export function maakKern(opzet: Fietsopzet) {
   const { station, stalling, rijdbaar, begin: { type, kleur } } = opzet;
   const fiets = bouwFiets(type, { kleur });
-  const fietser = maakFietser({ x: 0, y: 0, z: 0, hoek: 0 }, fiets.soort.basis);
+  const fietser = maakFietser({ x: 0, y: 0, z: 0, hoek: 0 }, fiets.soort.basis, true);
   const nu = { plaats: opzet.begin.plaats, opSlot: opzet.begin.opSlot, mee: false, ik: { x: Infinity, y: 0, z: Infinity } as Plaats };
   const hier = () => nu.mee || nu.plaats.station === station;
   const klink = (geluid: Fietsgeluid) => opzet.bijGeluid?.(geluid, fiets.groep.position);

@@ -122,6 +122,8 @@ export function maakKlank(
     halte(wat: Haltegebeurtenis, plek: Plaats) {
       if (wat === 'fluitje' || Math.hypot(plek.x - hier.x, plek.z - hier.z) < DEUR_M) geluid.speel(wat, plek);
     },
+    /** Eén los geluid op een plek, zoals een fietsbel. */
+    speel: (soort: Kortsoort, plek: Plaats) => geluid.speel(soort, plek),
     trein: geluid.voegTreinToe,
     stappen: maakStappen(geluid, navigatie, () => hier),
     /** Na het samenstellen van je personage: misschien heb je nu een koffer. */

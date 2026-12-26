@@ -26,7 +26,7 @@ function handHandelingen({ nu, fietser, klink, zetNeer, zetInRek, opzet: { stati
   const rekken = rekkenBij(stalling, nu.ik).map(({ plek: { id }, naarBeneden }) => (naarBeneden
     ? maak(`goot ${id}`, 'Bovenrek naar beneden trekken', 'pakken', () => stalling?.stalling.trekGoot(id, true))
     : maak(`rek ${id}`, `In het rek zetten (${id})`, 'pakken', () => zetInRek(id))));
-  const parkeer = maak('standaard', 'Op de standaard zetten', 'pakken', () => {
+  const parkeer = maak('standaard', 'Neerzetten', 'pakken', () => {
     zetNeer({ station, stand: { x, y, z, hoek } });
     klink('standaard');
   });

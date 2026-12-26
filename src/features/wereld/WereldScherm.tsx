@@ -56,7 +56,9 @@ export function WereldScherm({ station, onTerug, onVliegen, personage }: Props) 
         plus en min om te zoomen. Shift is harder vliegen.</p>
       <p>{weer ? `Het is nu ${weer.temperatuur}° en ${weer.omschrijving}; dat zie je ook buiten.` : 'Het weer is nu niet bekend.'}</p>
       <p>Sporen, perrons en gebouwen komen van echte kaarten. De inrichting is nagemaakt.</p>
-      <p>Inchecken en uitchecken is hier een spel: er wordt niets afgeschreven.</p>
+      <p>In de fietsenstalling kun je een fiets huren, als het station die echt heeft. Op de stoep loop je met de fiets, op
+        de weg kun je opstappen. Duim omhoog is trappen, omlaag is remmen.</p>
+      <p>Inchecken, uitchecken en een fiets huren zijn hier een spel: er wordt niets afgeschreven.</p>
     </Uitleg>
   );
 

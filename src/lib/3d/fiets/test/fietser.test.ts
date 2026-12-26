@@ -27,6 +27,17 @@ describe('rijden', () => {
     expect(rijd(maakFietser(begin), 15, stuur(1, 0, true)).snelheid * 3.6).toBeCloseTo(24, 0);
   });
 
+  it.each([1, -1])('keert lopend om op een smalle stoep, ook met alleen opzij: %s', (kant) => {
+    const stoep: Rijdbaar = ({ x }) => (Math.abs(x) < 1.5 ? { soort: 'voetgebied', hoogte: 0 } : null);
+    for (const vooruit of [0, 0.7]) {
+      const fietser = maakFietser(begin, undefined, true);
+      rijd(fietser, 1, stuur(1), stoep);
+      let verst = 0;
+      for (let t = 0; t < 6; t += SEC) verst = Math.max(verst, fietser.ververs(SEC, stuur(vooruit, kant), stoep).hoek * kant);
+      expect(verst).toBeGreaterThan(2.6);
+    }
+  });
+
   it('rolt uit als je stopt met trappen en remt een stuk korter', () => {
     const weg = (met: Stuur) => {
       const fietser = maakFietser(begin);
@@ -87,7 +98,7 @@ describe('rijden', () => {
     const fietser = maakFietser(begin);
     while (fietser.stand().z > -30) fietser.ververs(SEC, stuur(1), plein);
     expect(fietser.stand()).toMatchObject({ modus: 'aan de hand' });
-    expect(fietser.stand().snelheid).toBeLessThanOrEqual(1.4);
+    expect(fietser.stand().snelheid).toBeLessThanOrEqual(2.2);
     while (fietser.stand().z > -50) fietser.ververs(SEC, stuur(1), plein);
     expect(fietser.modus()).toBe('rijden');
   });

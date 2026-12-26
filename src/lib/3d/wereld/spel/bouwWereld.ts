@@ -16,6 +16,7 @@ import { richtWinkelsIn } from '@/lib/3d/winkel/station/richtWinkelsIn';
 import { magBewegen } from '@/lib/beweging';
 import { maakSpeler, type Speler, type Spelerwereld } from '@/lib/3d/wereld/speler';
 import { maakHemel } from './hemel';
+import { maakMeefietsen, type Meefietsen } from '../fiets/meefietsen';
 import { stationsdingen } from '../gebruik/dingen';
 import { maakIk } from './ik';
 import { maakKijker } from './kijker';
@@ -75,12 +76,13 @@ interface Bewoners {
   halte: Halte;
   piano: Piano | null;
   reizigers: Reizigers;
+  fiets: Meefietsen;
   bijMelding: (tekst: string) => void;
 }
 
 /** Winkels die echt werken, en alles in het station dat je kunt gebruiken. */
 function zetInrichting(
-  { wereld, navigatie, begin }: Stationsplaats, { speler, klank, afval, halte, piano, reizigers, bijMelding }: Bewoners,
+  { wereld, navigatie, begin }: Stationsplaats, { speler, klank, afval, halte, piano, reizigers, fiets, bijMelding }: Bewoners,
 ) {
   const winkels = richtWinkelsIn({
     station: wereld, navigatie, afval, ik: begin, toeval: Math.random, bijMelding, bijKlank: klank.winkel,
@@ -90,8 +92,9 @@ function zetInrichting(
   const stoelen = () => [...wereld.zitplekken, ...winkels.zitplekken(), ...halte.zitplekken()];
   const zitten = maakZitten({ stoelen, mensen, speler, navigatie });
   const praters = () => reizigers.praat?.dingen(speler.stand()) ?? [];
-  const dingen = () =>
+  const teVoet = () =>
     [...vast, ...(piano?.dingen ?? []), ...winkels.bedienbaar(), ...halte.bedienbaar(), ...zitten.dingen(), ...praters()];
+  const dingen = () => fiets.dingen(teVoet);
   return { winkels, halte, mensen, zitten, dingen };
 }
 
@@ -146,13 +149,14 @@ function zetNeer(
     station: wereld, navigatie, poorten, ik: begin, camera: toneel.camera, rustig: !magBewegen(),
     plaats: { code: gegevens.code, naam: gegevens.naam }, teksten,
   }));
-  const inrichting = zetInrichting(station, { speler, klank, afval, halte, piano, reizigers, bijMelding: bijBericht });
-  anker.add(bewaar(inrichting.winkels).groep, reizigers.groep);
+  const fiets = bewaar(maakMeefietsen({ code: gegevens.code, station, speler, kijker, speel: klank.speel }));
+  const inrichting = zetInrichting(station, { speler, klank, afval, halte, piano, reizigers, fiets, bijMelding: bijBericht });
+  anker.add(bewaar(inrichting.winkels).groep, fiets.groep, reizigers.groep);
   const volgKasten = maakKasten(kijker, () => [...wereld.hindernissen, ...inrichting.winkels.hindernissen()]);
   const houdDeur = maakDeurhouder(wereld.openDeur, station.binnen);
   return {
     station, opKaart, toneel, aarde, kijker, omgeving, omstanders, volgKasten, houdDeur, ligging, speler, hemel, ik, klank, piano,
-    poortgang, reizigers, ...inrichting,
+    poortgang, reizigers, fiets, ...inrichting,
   };
 }
 

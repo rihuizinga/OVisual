@@ -11,7 +11,7 @@ import type { Grond } from '@/lib/wegen/grond';
 import type { Vertrek, Weer } from '@/services/ov/types';
 import { maakStraatmelding } from './straatmelding';
 import { kijkNaarIngang, maakActies, type Acties } from './acties';
-import { maakBestemmingen } from './bestemmingen';
+import { fietsgroep, maakBestemmingen } from './bestemmingen';
 import { bordregels } from './bordregels';
 import { bouwWereld, type Wereldbouw } from './bouwWereld';
 import { waarBenIk } from './waarBenIk';
@@ -104,7 +104,7 @@ interface Doen {
 /** Zet alles een klein stukje verder in de tijd en meldt waar je bent; het tekenen gebeurt daarna. */
 function maakStap(bouw: Wereldbouw, invoer: Invoer, { acties, gebruik, draai }: Doen, { bijMelding, bijBericht }: Luisteraars) {
   const { station, speler, kijker, omgeving, ligging, ik, hemel, toneel, klank, winkels, piano } = bouw;
-  const { omstanders, volgKasten, houdDeur, halte, zitten, reizigers, poortgang } = bouw;
+  const { omstanders, volgKasten, houdDeur, halte, zitten, reizigers, poortgang, fiets } = bouw;
   const { wandeling } = acties;
   const meld = maakMelder(bouw, acties, bijMelding);
   const roer = maakRoer();
@@ -113,15 +113,16 @@ function maakStap(bouw: Wereldbouw, invoer: Invoer, { acties, gebruik, draai }: 
   const meldStraat = maakStraatmelding(wachtOpStraat, bijBericht);
   return (sec: number) => {
     station.straat.ververs(speler);
-    if (invoer.draaien) draai(invoer.draaien * sec, 0);
+    const opFiets = fiets.ververs(sec, invoer.stuur, invoer.draaien);
+    if (invoer.draaien && !opFiets) draai(invoer.draaien * sec, 0);
     halte.ververs(sec, Date.now(), ligging.inStation(speler.stand()), toneel.camera.position);
     omstanders.ververs(speler.stand());
     const vloog = speler.bezig() === 'vliegen';
-    const { draai: bocht, stuur } = roer(sec, invoer.stuur);
+    const { draai: bocht, stuur } = roer(sec, opFiets ? STIL : invoer.stuur);
     kijker.kijk.hoek += bocht;
     // Wie zit en gaat lopen, staat eerst op.
     if (stuur.vooruit > 0 && speler.bezig() === 'zitten') zitten.staOp();
-    const houding = speler.ververs(sec, stuur, kijker.kijk.hoek, kijker.zoom(), omgeving);
+    const houding = opFiets ?? speler.ververs(sec, stuur, kijker.kijk.hoek, kijker.zoom(), omgeving);
     if (vloog && speler.bezig() === 'lopen') kijkNaarIngang(bouw, houding);
     wandeling.ververs(stuur);
     const loopt = speler.bezig() === 'lopen';
@@ -130,15 +131,15 @@ function maakStap(bouw: Wereldbouw, invoer: Invoer, { acties, gebruik, draai }: 
     const spelend = piano?.ververs(sec);
     kijker.zetVast(piano?.camera() ?? null);
     volgKasten(sec, houding);
-    kijker.ververs(sec, houding, loopt ? { ...houding, opRoute: speler.onderweg() } : null);
+    kijker.ververs(sec, houding, loopt ? { ...houding, opRoute: speler.onderweg() || opFiets !== null } : null);
     reizigers.praat?.kader(sec, houding);
     const trap = loopt ? station.navigatie.trapBij(houding) : null;
     const [oog, inStation] = [toneel.camera.position, ligging.inStation(houding)];
     winkels.ververs(sec, inStation, { oog, anderen: reizigers.omstanders() });
     reizigers.ververs(sec, inStation, { oog, anderen: [...winkels.mensen(), ...halte.mensen()].map((mens) => mens.houding) });
-    gebruik.ververs(sec, houding.snelheid);
+    gebruik.ververs(sec, opFiets ? 0 : houding.snelheid);
     ik.toon(
-      { ...houding, ...spelend, gebaar: (loopt && gebruik.gebaar()) || houding.gebaar }, sec,
+      { ...houding, ...spelend, gebaar: (loopt && !opFiets && gebruik.gebaar()) || houding.gebaar }, sec,
       {
         trap, reik: gebruik.reik(), lezer: poortgang.lezer(), route: speler.route(), oog,
         doorEigenOgen: kijker.doorEigenOgen(), inHand: winkels.inHand(),
@@ -149,7 +150,7 @@ function maakStap(bouw: Wereldbouw, invoer: Invoer, { acties, gebruik, draai }: 
     hemel.ververs(inStation);
     klank.stappen(winkels.stappers());
     const vloer = loopt ? station.navigatie.vloerBij(houding) : null;
-    klank.ververs(sec, inStation, { snelheid: houding.snelheid, landt: ik.landt() }, vloer, kijker.kijk.hoek);
+    klank.ververs(sec, inStation, { snelheid: fiets.rijdt() ? 0 : houding.snelheid, landt: ik.landt() }, vloer, kijker.kijk.hoek);
     meld(houding);
     if (speler.bezig() === 'vliegen') ligging.ververs(houding);
   };
@@ -206,9 +207,9 @@ function maakDoen(bouw: Wereldbouw, { loopEnDoe }: Acties, luister: Luisteraars)
 }
 
 /** Waar je nu heen kunt lopen. */
-function maakLijst({ station, halte, speler, zitten }: Wereldbouw) {
+function maakLijst({ station, halte, speler, zitten, fiets }: Wereldbouw) {
   const vast = maakBestemmingen(station.wereld);
-  return () => [...halte.bestemmingen(speler.stand(), zitten.zitHier), ...vast];
+  return () => [...halte.bestemmingen(speler.stand(), zitten.zitHier), ...fietsgroep(fiets.bestemmingen()), ...vast];
 }
 
 /** Door de treindeur. Bij de deur is het krap; daarom loop je binnen meteen door naar de stoelen. */

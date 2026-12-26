@@ -19,7 +19,8 @@ export function maakMelding(naam: string, zetTerug: () => void, opnieuw: () => v
     getoond = soort;
     const hadAandacht = vak.contains(document.activeElement);
     vak.classList.toggle('mis', stand === 'mislukt');
-    vak.replaceChildren(`${weggehaald ? `"${weggehaald}" is weg. ` : ''}${zin(stand, naam)}`);
+    const tekst = `${weggehaald ? `"${weggehaald}" is weg. ` : ''}${zin(stand, naam)}`;
+    vak.replaceChildren(...(tekst ? [tekst] : []));
     if (weggehaald) vak.append(' ', knop('', 'Zet terug', 'Zet de wens terug', zetTerug));
     if (stand === 'mislukt') vak.append(' ', knop('', 'Probeer opnieuw', 'Probeer opnieuw op te slaan', opnieuw));
     if (hadAandacht) vak.querySelector('button')?.focus({ preventScroll: true });

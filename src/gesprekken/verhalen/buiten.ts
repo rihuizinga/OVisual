@@ -9,15 +9,14 @@ export default [
      'En wat zie je nu?': 'kauw', 'Gaat zij mee vogels kijken?': 'vrouw' }],
     kijker: ['neutraal', 'Altijd. Ook naar bruiloften. Je hebt geen idee wat er boven een bruiloft overvliegt.', {
      'Zoals?': 'ijsvogel', 'Vindt je vrouw dat goed?': 'vrouw' }],
-    kauw: ['blij', 'Een kauw. Zwart, met een grijs nekje. Ze blijven als paar bij elkaar, vaak hun hele leven.',
-      'Waar er een zit, is de ander niet ver.', { 'Ik zag alleen een kraai.': 'kraai', 'Wat is de mooiste die je ooit zag?': 'ijsvogel' }],
-    kraai: ['neutraal',
-      'Dat zegt bijna iedereen. Een kraai is groter en helemaal zwart. Een kauw heeft van die lichte ogen, alsof hij iets van je weet.', {
+    kauw: ['blij',
+      'Een kauw. Zwart, met een grijs nekje. Deze komt altijd met zijn vrouw. Ik denk tenminste dat het zijn vrouw is, ze loopt voorop.', {
+     'Ik zag alleen een kraai.': 'kraai', 'Wat is de mooiste die je ooit zag?': 'ijsvogel' }],
+    kraai: ['neutraal', 'Dat zegt bijna iedereen. Ik zie het aan de ogen. Een kauw kijkt je aan alsof hij iets van je weet.', {
      'Nu ga ik ze overal zien.': 'eindkauw',
       'Wat weet hij van mij dan?': ['eindkauw', 'Dat je je brood niet opeet. Dat onthoudt hij jaren.'] }],
     vrouw: ['neutraal', 'Zij telt liever mensen die naar vogels kijken. Ze heeft er een schriftje van. Ik sta er vierhonderd keer in.', {
-     'Dat is ook een soort liefde.': ['eindschrift', 'De enige die bijgehouden wordt, bij ons thuis.'],
-      'Staat er ook bij wat je deed?': 'eindschrift' }],
+     'Dat is ook een soort liefde.': 'eindschrift2', 'Staat er ook bij wat je deed?': 'eindschrift' }],
     ijsvogel: ['neutraal', 'Een ijsvogel. Zes jaar op gewacht, met thermoskan en al. En toen kwam hij toen ik mijn veter strikte.', {
      'Heb je hem gemist?': 'veter', 'Zes jaar!': ['veter', 'Zes jaar, twee thermoskannen en een klapstoel. Die stoel is ook weg.'] }],
     veter: ['blij', 'Een blauwe streep, onder mijn arm door. Eén seconde. Er was niemand bij, dus ik heb het maar tegen een koe gezegd.', {
@@ -30,6 +29,8 @@ export default [
       { weerzien: 'Ik kwam die koe weer tegen, bij dezelfde sloot. We hebben samen nog een kwartier gewacht.' }],
     eindwaard: ['blij', 'Ik ga morgen weer. Dat is mijn antwoord. En nu ben ik die kauw kwijt, dank je wel.',
       { weerzien: 'Weer niks gezien, van de week. Prachtige ochtend was het.' }],
+    eindschrift2: ['blij', 'Liefde. … Weet je dat ik haar nooit heb gevraagd of zij ook eens mee wil. Vierhonderd keer dus niet.',
+      { weerzien: 'Ze ging mee! Ze keek drie uur naar mij, door de verrekijker. Ze zei: zeldzaam exemplaar.' }],
   }),
 
   gesprek('volkstuin',
@@ -69,19 +70,18 @@ export default [
       'volwassen', 'oud'], aard: ['dromerig', 'uitbundig', 'nuchter'], als: { uur: [19, 2] } }, {
     begin: ['neutraal/kijken', 'Zou het daar ook zo laat zijn? Bij die ene ster, bedoel ik.', {
      'Welke ster?': 'welke', 'Tijd is overal anders, toch?': 'tijd', 'Ik zie vooral lampen.': 'lampen' }],
-    lampen: ['verdrietig',
-      'Ja. Dat is het hele probleem. Nederland is een van de meest verlichte landen van de wereld. We hebben de nacht zowat uitgezet.', {
+    lampen: ['verdrietig', 'Ja. Dat is het hele probleem. Bij mij voor de deur staat er ook een. We hebben de nacht zowat uitgezet.', {
      'Waar is het dan nog echt donker?': 'donker', 'Welke ster bedoelde je?': 'welke' }],
     welke: ['neutraal',
-      'Hij zit achter het dak, maar ik weet dat hij er is. Een ster die niet staat te flonkeren is trouwens meestal een planeet.', {
+      'Hij zit achter het dak, maar ik weet dat hij er is. Hij flonkert niet, en dan is het een planeet, zei mijn opa altijd.', {
      'Handig trucje. Hoe komt dat?': 'planeet', 'Hoe weet je dat allemaal?': 'telescoop' }],
-    tijd: ['blij', 'O, ik hou van zulke antwoorden. Het licht dat je ziet is soms ouder dan de treinen, de tafels en je achternaam.', {
-     'Dan kijk je dus naar vroeger.': 'telescoop', 'Daar word ik een beetje duizelig van.': 'duizelig' }],
+    tijd: ['blij', 'O, ik hou van zulke antwoorden. Dat licht is al zo lang onderweg. Dan kijk ik en denk ik: sorry dat ik nu pas opendoe.',
+      { 'Dan kijk je dus naar vroeger.': 'telescoop', 'Daar word ik een beetje duizelig van.': 'duizelig' }],
     donker: ['blij',
-      'Op de Wadden, op de Veluwe een beetje, en in de Lauwersmeer. Daar zie je op een goede nacht de Melkweg. Je mond valt ervan open.', {
-     'Ben je er geweest?': 'lauwers', 'Dat wil ik ook zien.': 'eindveld' }],
+      'Ik ben een keer met een tent gaan rijden tot er geen lantaarnpaal meer kwam. Toen zag ik de Melkweg. Mijn mond viel ervan open.', {
+     'Was je daar alleen?': 'lauwers', 'Dat wil ik ook zien.': 'eindveld' }],
     planeet: ['neutraal',
-      'Een ster is een puntje, daar wiebelt de lucht mee. Een planeet is een heel klein schijfje. Die laat zich niet zo gek maken.', {
+      'Een ster staat te wiebelen, zei opa, en een planeet niet. Die laat zich niet zo gek maken. Zo wilde hij zelf ook zijn.', {
      'Ik wil een planeet zijn.': 'eindplaneet', 'Heb je er een door een telescoop gezien?': 'telescoop' }],
     telescoop: ['blij',
       'Van mijn eerste loon gekocht. Ik richtte hem op Saturnus en er zat gewoon een ring om! Ik wist het, en toch heb ik gegild.', {
@@ -94,10 +94,9 @@ export default [
      'Zo ga ik het ook bekijken.': 'eindplaneet', 'Ik word er toch liever niet te vaak aan herinnerd.': 'eindbang' }],
     lauwers: ['neutraal', 'Met mijn zoon van vijftien. Die zegt normaal alleen: hm. Hij lag in het gras en zei: goh. Goh!', {
      'Dat is van hem een toespraak.': ['eindveld', 'Zijn vrouw heeft het opgeschreven, met de datum erbij. Moet je ook gaan, echt.'],
-      'Was het de reis waard?': 'eindveld' }],
-    eindveld: ['blij',
-      'Neem een deken mee en wacht twintig minuten. Zo lang hebben je ogen nodig. Daarna komt de rest vanzelf naar buiten.',
-      { weerzien: 'Al in het donker geweest? Twintig minuten wachten, hè. De meesten houden het er vijf vol.' }],
+      'Was het de reis waard?': 'eindreis' }],
+    eindveld: ['blij', 'Neem een deken mee en heb geduld. Eerst zie je niks. En dan komt de rest vanzelf naar buiten.',
+      { weerzien: 'Al in het donker geweest? Lang wachten, hè. Mijn zoon hield het vol tot de koek op was.' }],
     eindplaneet: ['blij', 'Niet flonkeren, gewoon schijnen. Mooi voornemen. Fijne avond nog.',
       { weerzien: 'Hé, planeet! Je flonkert nog steeds niet. Goed zo.' }],
     eindbuur: ['blij', 'Elke heldere vrijdag. Jupiter is favoriet.',
@@ -106,5 +105,7 @@ export default [
     eindbang: ['neutraal',
       'Dan kijk je lekker naar de lampen. Die zijn dichtbij, en iemand heeft ze voor je aangedaan. Dat is ook wat waard.',
       { weerzien: 'Ik moest aan je denken bij een straatlantaarn. Dat bedoel ik aardig.' }],
+    eindreis: ['blij', 'Drie uur rijden, nat gras, een thermoskan die lekt. Ja. Ik zou het morgen weer doen, en hij ook, dat zei die goh.',
+      { weerzien: 'We gaan elk jaar nu! Hij heeft een eigen stoel gekocht. Hij zegt inmiddels: goh, kijk.' }],
   }),
 ];

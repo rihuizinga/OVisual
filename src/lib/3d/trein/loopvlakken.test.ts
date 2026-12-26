@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { expect, test } from 'vitest';
 import { ligtIn } from '../spoor/wereld';
 import { maakLoopdeel, PERRON_HOOGTE, TREINSTELSEL, wereldstelsel } from './loopvlakken';
@@ -31,7 +32,7 @@ test('heen en terug rekenen tussen trein en wereld klopt in een bocht', () => {
 test('een deurvloer loopt van het balkon tot een halve meter op het perron', () => {
   let open = false;
   const { bocht, deel } = opBocht(() => open);
-  const deuren = deel.vloeren.filter(({ soort }) => soort === 'deur');
+  const deuren = deel.vloeren.filter(({ id }) => id.startsWith('t-deur-'));
   expect(deuren).toHaveLength(plan.deuren.length);
   deuren.forEach((vloer, i) => {
     const midden = (plan.deuren[i]!.van + plan.deuren[i]!.tot) / 2;
@@ -49,11 +50,31 @@ test('een deurvloer loopt van het balkon tot een halve meter op het perron', () 
 test('stoelen kijken mee met de bocht, en in de trein zelf blijft alles recht', () => {
   const { deel } = opBocht(() => true);
   const recht = maakLoopdeel(TREINSTELSEL, indeling, { kant: null, naam: 't', open: () => true });
-  expect(recht.vloeren.some(({ soort }) => soort === 'deur')).toBe(false);
+  expect(recht.vloeren.some(({ id }) => id.startsWith('t-deur-'))).toBe(false);
   recht.zitplekken.forEach((stoel, i) => {
     const gebogen = deel.zitplekken[i]!;
     const draai = Math.atan2(Math.sin(gebogen.hoek - stoel.hoek), Math.cos(gebogen.hoek - stoel.hoek));
     expect(draai).toBeCloseTo(stoel.x / 300, 1);
     expect(gebogen.y - stoel.y).toBeCloseTo(-5.75, 5);
   });
+});
+
+test('een tik raakt de trein overal in de bocht, en ernaast niet', () => {
+  const { bocht } = opBocht(() => true);
+  for (const langs of [3, 40, 75, 105]) {
+    const van = bocht.naarWereld({ langs, opzij: 12, hoogte: 2 });
+    const naar = bocht.naarWereld({ langs, opzij: 0, hoogte: 2 });
+    const [begin, eind] = [new THREE.Vector3(van.x, van.y, van.z), new THREE.Vector3(naar.x, naar.y, naar.z)];
+    const kijk = eind.clone().sub(begin).normalize();
+    expect(bocht.raak(new THREE.Ray(begin, kijk))).toBeCloseTo(10.55, 0);
+    expect(bocht.raak(new THREE.Ray(begin, kijk.clone().negate()))).toBeNull();
+    expect(bocht.raak(new THREE.Ray(begin.clone().setY(begin.y + 6), kijk))).toBeNull();
+  }
+});
+
+test('de trein weet of hij met de neus of met de staart voorop rijdt', () => {
+  const { bocht } = opBocht(() => true);
+  const [voor, achter] = [krom(-1), krom(1)];
+  expect(bocht.vooruit(voor.x, voor.z)).toBe(true);
+  expect(bocht.vooruit(achter.x, achter.z)).toBe(false);
 });

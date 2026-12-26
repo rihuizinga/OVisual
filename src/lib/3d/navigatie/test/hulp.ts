@@ -1,7 +1,7 @@
 import type { Plattegrond } from '@/services/ov/types';
 import type { Navigatie, Plaats, Vloer } from '../../wereld/typen';
-import { dichtstOpLijn } from '../../spoor/spoorpad';
 import { maakProjectie } from '../../spoor/wereld';
+import { maakSpoorruimte } from '../vloeren/spoorruimte';
 import amsterdam from './amsterdam.json';
 import delft from './delft.json';
 import utrecht from './utrecht.json';
@@ -16,7 +16,7 @@ export function laadStation(naam: Proefstation) {
   const naar = maakProjectie(plattegrond.station);
   const station = vloerenVanPlattegrond(plattegrond, naar);
   const navigatie = maakNavigatie(station);
-  return { station, navigatie, perrons: perronplekken(plattegrond, navigatie, naar) };
+  return { station, navigatie, totSpoor: maakSpoormeter(station), perrons: perronplekken(plattegrond, navigatie, naar) };
 }
 
 /** Per spoornummer de dichtstbijzijnde plek op het perron waar iemand kan staan. */
@@ -35,10 +35,10 @@ function perronplekken({ nummers, perronniveau = 0 }: Plattegrond, navigatie: Na
   });
 }
 
-/** Meters tot het midden van een spoor op ongeveer dezelfde hoogte. */
-export function totSpoor({ treinsporen, railhoogte }: Stationsvloeren, { x, y, z }: Plaats): number {
-  if (Math.abs(y - railhoogte) > 2.5) return Infinity;
-  return Math.min(...treinsporen.map((spoor) => dichtstOpLijn(spoor, [x, z]).afstand));
+/** Meet meters tot het midden van een spoor op ongeveer dezelfde hoogte; Infinity als er geen spoor in de buurt is. */
+export function maakSpoormeter({ treinsporen, railhoogte }: Pick<Stationsvloeren, 'treinsporen' | 'railhoogte'>) {
+  const ruimte = maakSpoorruimte(treinsporen);
+  return ({ x, y, z }: Plaats): number => (Math.abs(y - railhoogte) > 2.5 ? Infinity : ruimte.tot(x, z));
 }
 
 /** Punten om de 30 cm langs een route. */

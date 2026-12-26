@@ -12,20 +12,36 @@ export type Aard = 'vriendelijk' | 'verlegen' | 'kortaf' | 'uitbundig' | 'dromer
 /** Waarom iemand liever niet praat. */
 export type Afstand = 'haast' | 'rust' | 'koptelefoon';
 
+/** Wie hier aan het werk is. Zonder rol is iemand reiziger. */
+export const ROLLEN = ['conducteur', 'service', 'kiosk', 'koffie', 'supermarkt', 'schoonmaak', 'spoor', 'bus', 'tram'] as const;
+export type Rol = (typeof ROLLEN)[number];
+/** Wat je aan iemand kunt zien en waar een gesprek dus bij moet passen. */
+export const KENMERKEN = ['rolstoel', 'geleidehond', 'stok', 'gebaren', 'toerist', 'metOuder'] as const;
+export type Kenmerk = (typeof KENMERKEN)[number];
+
 export interface Persoon {
   /** Blijft gelijk zolang dit dezelfde figuur is; hierop onthoudt de speler wie het was. */
   id: string;
   leeftijd: Leeftijd;
   aard: Aard;
   afstand?: Afstand;
+  rol?: Rol;
+  kenmerk?: Kenmerk;
 }
 
-export type Plek = 'perron' | 'hal' | 'trein' | 'buiten';
-export type Weersoort = 'regen' | 'sneeuw' | 'mist' | 'wind' | 'warm' | 'koud' | 'zon';
-export type Feest = 'kerst' | 'koningsdag';
+export type Plek = 'perron' | 'hal' | 'trein' | 'buiten' | 'winkel' | 'stalling';
+/** Wat er vlakbij te zien is terwijl je praat, of net te zien was. */
+export const GEBEURTENISSEN = ['rij', 'afval', 'opgeraapt', 'schoonmaken', 'bezet', 'fietsKwijt'] as const;
+/**
+ * `rij`: wachten bij de zelfscan. `afval`: iemand liet iets vallen. `opgeraapt`: de speler ruimde iets op.
+ * `schoonmaken`: er is een schoonmaker bezig. `bezet`: wachten op de wc. `fietsKwijt`: iemand zoekt een fiets.
+ */
+export type Gebeurtenis = (typeof GEBEURTENISSEN)[number];
+export type Weersoort = 'regen' | 'sneeuw' | 'mist' | 'wind' | 'storm' | 'warm' | 'koud' | 'zon';
+export type Feest = 'kerst' | 'koningsdag' | 'oudjaar' | 'nieuwjaar';
 
 /** Alles is optioneel: wat we niet weten, vullen we niet in en noemt niemand. */
-export type Slot = 'station' | 'bestemming' | 'tijd' | 'weer' | 'volgendeStop' | 'temperatuur' | 'minuten';
+export type Slot = 'station' | 'bestemming' | 'tijd' | 'weer' | 'volgendeStop' | 'temperatuur' | 'minuten' | 'oorzaak';
 export type Slots = Partial<Record<Slot, string>>;
 
 /** Wanneer een gesprek past. Onbekende gegevens voldoen nooit aan een voorwaarde. */
@@ -40,9 +56,14 @@ export interface Voorwaarden {
   weekend?: boolean;
   weer?: readonly Weersoort[];
   vertraging?: boolean;
+  /** De trein waar het over gaat, rijdt niet. */
+  uitval?: boolean;
   drukte?: readonly Drukte[];
   feest?: Feest;
-  /** Alleen bij iemand met wie je dit gesprek al hebt afgemaakt. */
+  /** Eerste maandag van de maand, rond de sirenetest van twaalf uur. */
+  sirene?: boolean;
+  gebeurt?: Gebeurtenis;
+  /** Alleen bij iemand met wie je dit gesprek al hebt afgemaakt: `id`, of `id/knoop` voor één bepaald einde. */
   na?: string;
 }
 
@@ -51,6 +72,10 @@ export interface Kop {
   titel: string;
   leeftijd?: readonly Leeftijd[];
   aard?: readonly Aard[];
+  /** Alleen voor wie dit werk doet; reizigers hebben geen rol. */
+  rol?: Rol;
+  /** Alleen voor iemand bij wie je dit ook ziet. */
+  kenmerk?: Kenmerk;
   /** Alleen voor wie haast heeft; al het andere past dan niet. */
   haast?: boolean;
   /** Vertelt niets over iemands leven, dus kan bij iedereen en na elk ander gesprek. */

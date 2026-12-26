@@ -56,6 +56,8 @@ export interface Taak {
   samengevoegd: boolean | null;
   eigenCommits: number;
   wijzigingen: Wijziging[];
+  /** Zoveel oudere wijzigingen staan niet in de lijst. */
+  meer?: number;
 }
 
 export interface Wijziging {
@@ -85,6 +87,8 @@ export interface Laatje {
   boeken: Boek[];
   /** Aantal codebestanden in de volste map; daar geldt de grens voor. */
   volste: number;
+  /** Zoveel codebestanden staan niet in `boeken`. */
+  meer?: number;
 }
 
 export type Rommelsoort =
@@ -106,6 +110,8 @@ export interface Vondst {
 export interface Probleem extends Vondst {
   eerstGezien: string;
   opgelostOp?: string;
+  /** Staat voor zoveel dezelfde problemen; ontbreekt bij één. */
+  aantal?: number;
   /** Laatste commit die deze regel raakte. */
   commit?: string;
 }
@@ -152,6 +158,12 @@ export interface Prio {
   taken: Priotaak[];
 }
 
+/** Het overzicht dat de scrummaster in gewone taal bijhoudt. */
+export interface Overzicht {
+  tijd: string;
+  regels: string[];
+}
+
 export interface Stand {
   gemaakt: string;
   bron: 'live' | 'momentopname';
@@ -160,6 +172,9 @@ export interface Stand {
   taken: Taak[];
   verslagen: Verslag[];
   prio: Prio[];
+  overzicht?: Overzicht;
+  /** Lijsten zijn ingekort omdat er te veel nieuws was; de aantallen kloppen. */
+  ingekort?: boolean;
   laatjes: Laatje[];
   problemen: Probleem[];
   controle: Controle | null;

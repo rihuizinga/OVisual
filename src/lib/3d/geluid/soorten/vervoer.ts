@@ -1,0 +1,29 @@
+import {
+  autodeur, automotor, banden, boogpiep, busdeur, busknielt, diesel, fietsbel, fietsenrek, metrowielen, trambel, tramwielen, vrijwiel, zoem,
+} from '../klank/verkeer';
+import { stationair } from '../klank/trein';
+import { kort, LAAG, lus, rijdend, type Soort } from './soort';
+
+export const VERVOER = {
+  busDiesel: rijdend('Dieselbus: ronkt bij de halte en trekt brommend op', 'een dieselbus is in de buurt', [5, 110, 0.75], [diesel, banden],
+    { rate: LAAG, top: 14, toeren: 1.1 }),
+  busElektrisch: rijdend('Elektrische bus: bijna stil bij de halte, banden als hij rijdt', 'een elektrische bus is in de buurt',
+    [5, 80, 0.6],
+    [zoem, banden], { rate: LAAG, top: 14, toeren: 1.4 }),
+  tram: rijdend('Tram: staal op staal met een zingende motor', 'een tram is in de buurt', [5, 130, 0.8], [stationair, tramwielen],
+    { rate: LAAG, top: 13, toeren: 0.1 }),
+  metro: rijdend('Metro: hol gerommel en een hoge zoem', 'een metro is in de buurt', [5, 160, 0.85], [stationair, metrowielen],
+    { rate: LAAG, top: 20, toeren: 0.1 }),
+  auto: rijdend('Auto rijdt voorbij', 'een auto is in de buurt', [4, 80, 0.6], [automotor, banden],
+    { rate: LAAG, top: 14, toeren: 1.2, belang: 1 }),
+  taxi: rijdend('Taxi wacht met draaiende motor', 'een taxi staat bij het station', [3, 60, 0.5], [diesel, banden],
+    { rate: LAAG, top: 14, toeren: 1.2, belang: 1 }),
+  fiets: rijdend('Vrijwiel van een fiets tikt zachtjes', 'iemand fietst langs', [2, 16, 0.4], [vrijwiel], { top: 5, belang: 1 }),
+  boogpiep: lus('Wielen van een tram zingen in de bocht', 'een tram rijdt door een krappe bocht', [6, 120, 0.5], boogpiep, { belang: 1.2 }),
+  busdeur: kort('Vouwdeur van een bus, met lucht', 'de deur van een bus gaat open of dicht', [3, 28, 0.42], busdeur, { belang: 1.2 }),
+  busknielt: kort('Bus zakt met een zucht naar de stoep', 'een bus knielt bij de halte', [3, 30, 0.44], busknielt),
+  trambel: kort('Trambel, twee slagen', 'een tram waarschuwt of vertrekt', [6, 110, 0.6], trambel, { vast: true, belang: 1.6 }),
+  fietsbel: kort('Fietsbel', 'een fietser waarschuwt', [3, 35, 0.4], fietsbel, { belang: 1.3 }),
+  fietsenrek: kort('Fiets rammelt in het rek', 'iemand zet een fiets weg of pakt hem', [2, 22, 0.36], fietsenrek),
+  autodeur: kort('Portier van een auto slaat dicht', 'iemand stapt in of uit een taxi', [3, 35, 0.44], autodeur),
+} satisfies Record<string, Soort>;

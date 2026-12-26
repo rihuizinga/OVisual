@@ -25,6 +25,7 @@ import { maakPlan, PLAN, reikt, volgPlan, vanuitLijf, zonderDoel } from './werk'
 import { buigErheen, zetWerk } from './werken';
 import { maakPlaats, volgPlaats, zetPasjes } from './zitten/plaatsnemen';
 import { AF, vrijeHanden, zetRugzak } from './zitten/rugzak';
+import { legWachthanden } from './wachten/wachten';
 import { adem, maakRuimte, zetStaan, zetVliegen, zetZitten } from './standen';
 
 /** Een gebaar begint en eindigt in een kwart seconde. */
@@ -35,7 +36,7 @@ export type { Personagehouding };
 const LAGEN = Object.keys(GEBAREN) as Gebaar[];
 export const VASTHOUDEN = { telefoon: LAGEN.indexOf('telefoon'), koffie: LAGEN.indexOf('koffie') };
 
-const ZWAAIEN = LAGEN.indexOf('zwaaien');
+const [ZWAAIEN, WACHTEN] = [LAGEN.indexOf('zwaaien'), LAGEN.indexOf('wachten')];
 
 const pose = new Float32Array(POSE_MAAT);
 const extra = new Float32Array(POSE_MAAT);
@@ -232,6 +233,7 @@ function zetBagage(s: Toestand, h: Personagehouding, drager: Drager) {
   // Met een fiets in de hand blijven koffer, stok en dweil even weg.
   const thuis = 1 - Math.min(1, s.rit.rijdt + s.rit.duwt);
   const w = (1 - s.vlieg) * thuis;
+  legWachthanden(pose, vloeiend(s.lagen[WACHTEN]!) * w * (1 - s.loop) * (1 - s.zit), s.eigen, (drager.ruim ?? 0) * 0.3);
   zetRugzak(pose, s.zit, s.handen.ligt(), drager, vrijeHanden(s.lagen, s.draagt, VASTHOUDEN));
   zetWerk(pose, s.plan, drager.gereedschap ?? 'geen', s.poetst, w);
   if (drager.fluit) zetFluit(pose, s.fluit, drager.bol);

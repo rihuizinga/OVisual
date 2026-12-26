@@ -81,7 +81,10 @@ function capuchon(bouw: Bouwsel, veld: ReturnType<typeof romp>) {
     const y = 1.474 - 0.03 * (1 - vol) + Math.sin(b) * (dik * 0.8 + 0.012) - zakt * (0.5 + 0.5 * Math.cos(b)) * 0.9;
     return [Math.sin(a) * uit, y, 0.02 + Math.cos(a) * uit * 1.12];
   };
-  bouw.lap({ kolommen: 30, rijen: 14, punt: zak, plat: true }, { stof: STOF.boven, weeg: weegRomp, groei: 0.3 });
+  bouw.lap(
+    { kolommen: 30, rijen: 14, punt: zak, plat: true },
+    { stof: STOF.boven, weeg: weegRomp, groei: 0.3, wapper: () => AANLIGGEN.onderJas },
+  );
   for (const kant of [-1, 1]) {
     const koord = (u: number, v: number): V3 => {
       const y = meng(1.435, 1.3 - kant * 0.012, v);

@@ -1,0 +1,50 @@
+import * as THREE from 'three';
+import { leesPersonage } from '@/lib/3d/personage/opslag';
+import { maakPersonages } from '@/lib/3d/personage/personages';
+import type { Houding, Plaats } from '@/lib/3d/wereld/typen';
+
+const RING_M = 0.42;
+
+/** Ring op de vloer waar je heen loopt; hij wordt kleiner als je er bijna bent. */
+function maakDoelring() {
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(RING_M - 0.1, RING_M, 40).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: '#ffcc33', transparent: true, opacity: 0.95, depthWrite: false, toneMapped: false }),
+  );
+  const stip = new THREE.Mesh(new THREE.CircleGeometry(0.1, 20).rotateX(-Math.PI / 2), ring.material);
+  ring.add(stip);
+  ring.visible = false;
+  ring.renderOrder = 5;
+  return {
+    ring,
+    zet(doel: Plaats | undefined, ik: Plaats) {
+      ring.visible = doel !== undefined;
+      if (!doel) return;
+      ring.position.set(doel.x, doel.y + 0.05, doel.z);
+      ring.scale.setScalar(Math.min(1, 0.4 + Math.hypot(doel.x - ik.x, doel.z - ik.z) * 0.25));
+    },
+    opruimen() {
+      for (const deel of [ring, stip]) deel.geometry.dispose();
+      ring.material.dispose();
+    },
+  };
+}
+
+/** Jouw eigen personage in beeld, met de plek waar het heen loopt. */
+export function maakIk(scene: THREE.Scene) {
+  const figuur = maakPersonages([leesPersonage()]);
+  const doel = maakDoelring();
+  scene.add(figuur.groep, doel.ring);
+  return {
+    toon(houding: Houding, sec: number, route: readonly Plaats[], oog: Plaats, doorEigenOgen: boolean) {
+      figuur.zet(0, houding, sec);
+      figuur.klaar(oog);
+      figuur.groep.visible = !doorEigenOgen;
+      doel.zet(route.at(-1), houding);
+    },
+    opruimen() {
+      figuur.opruimen();
+      doel.opruimen();
+    },
+  };
+}

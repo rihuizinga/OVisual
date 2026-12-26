@@ -1,0 +1,167 @@
+/** Gedeelde vormen van de huiskamer. Alles hierin komt uit logboeken, git of metingen; niets is verzonnen. */
+
+export const ONBEKEND = 'onbekend';
+
+/** Wat een agent aantoonbaar doet, afgeleid uit zijn laatste handeling. */
+export type Soort =
+  | 'start'
+  | 'leest'
+  | 'zoekt'
+  | 'schrijft'
+  | 'verwijdert'
+  | 'opdracht'
+  | 'toets'
+  | 'bekijkt'
+  | 'bewaart'
+  | 'overlegt'
+  | 'vraagt'
+  | 'wacht'
+  | 'klaar'
+  | 'bestand'
+  | 'commit'
+  | 'beurt-om';
+
+export interface Toetsuitslag {
+  geslaagd: number;
+  mislukt: number;
+}
+
+export interface Gebeurtenis {
+  id: string;
+  tijd: string;
+  /** Nummer van de agent, of `onbekend`. */
+  agent: string;
+  rol: string;
+  taak: string;
+  soort: Soort;
+  /** Plek in de code, altijd vanaf de hoofdmap van het project. */
+  bestanden: string[];
+  /** Of de handeling nog loopt, gelukt is of een fout gaf. */
+  status: 'loopt' | 'gelukt' | 'fout' | 'onbekend';
+  git?: string;
+  toetsuitslag?: Toetsuitslag;
+  omschrijving: string;
+}
+
+/** Eén opdracht aan één agent. */
+export interface Taak {
+  id: string;
+  rol: string;
+  omschrijving: string;
+  begonnen: string;
+  laatsteTeken: string;
+  /** De agent heeft zijn verslag ingeleverd. */
+  klaar: boolean;
+  /** Is al het werk overgenomen in de hoofdversie? `null`: er is niets om over te nemen, of het is onbekend. */
+  samengevoegd: boolean | null;
+  eigenCommits: number;
+  wijzigingen: Wijziging[];
+}
+
+export interface Wijziging {
+  pad: string;
+  soort: 'nieuw' | 'gewijzigd' | 'verwijderd';
+  tijd: string;
+  regels: number;
+  /** Staat de wijziging al in een commit op de eigen tak? */
+  bewaard: boolean;
+}
+
+export interface Boek {
+  pad: string;
+  soort: 'code' | 'toets' | 'stijl' | 'gegevens';
+  regels: number;
+  commit?: { hash: string; tijd: string; onderwerp: string };
+  commits: number;
+  /** `null`: van dit boek nog niet bekend. */
+  importeert: string[] | null;
+  gebruiktDoor: string[] | null;
+  toets?: string;
+}
+
+export interface Laatje {
+  naam: string;
+  uitleg: string;
+  boeken: Boek[];
+  /** Aantal codebestanden in de volste map; daar geldt de grens voor. */
+  volste: number;
+}
+
+export type Rommelsoort =
+  'functie' | 'regel' | 'map' | 'toets' | 'kring' | 'ongebruikt' | 'type' | 'lint' | 'todo' | 'botsing' | 'dubbel';
+export type Ernst = 'kritiek' | 'functioneel' | 'technische schuld' | 'waarschuwing' | 'mogelijk';
+
+export interface Vondst {
+  id: string;
+  soort: Rommelsoort;
+  ernst: Ernst;
+  bestand: string;
+  regel?: number;
+  titel: string;
+  advies: string;
+  /** Rol van de agent als het probleem alleen in diens eigen versie zit; anders `onbekend`. */
+  rol: string;
+}
+
+export interface Probleem extends Vondst {
+  eerstGezien: string;
+  opgelostOp?: string;
+  /** Laatste commit die deze regel raakte. */
+  commit?: string;
+}
+
+export interface Meting {
+  tijd: string;
+  /** Wat er in de hoofdversie lag. */
+  aantallen: Partial<Record<Rommelsoort, number>>;
+  /** Wat er nog in werk van agents zat. */
+  bijAgents: number;
+  toetsen?: Toetsuitslag;
+  /** Commit, als deze versie achteraf is nagemeten. */
+  versie?: string;
+}
+
+export interface Controle {
+  tijd: string;
+  versie: string;
+  /** `null`: dit deel gaf geen leesbare uitslag. */
+  typefouten: number | null;
+  lintfouten: number | null;
+  toetsen: Toetsuitslag | null;
+}
+
+/** Wat een agent zelf vertelt, letterlijk overgenomen. Een leeg veld is niet ingevuld. */
+export interface Verslag {
+  rol: string;
+  tijd: string;
+  doe: string;
+  gelukt: string;
+  lastig: string;
+  nodig: string;
+  straks: string;
+}
+
+/** Het lijstje dat een agent zelf bijhoudt, op volgorde van de agent. */
+export interface Priotaak {
+  id: string;
+  tekst: string;
+  stand: 'open' | 'bezig' | 'klaar';
+}
+export interface Prio {
+  rol: string;
+  taken: Priotaak[];
+}
+
+export interface Stand {
+  gemaakt: string;
+  bron: 'live' | 'momentopname';
+  versie: string;
+  gebeurtenissen: Gebeurtenis[];
+  taken: Taak[];
+  verslagen: Verslag[];
+  prio: Prio[];
+  laatjes: Laatje[];
+  problemen: Probleem[];
+  controle: Controle | null;
+  geschiedenis: Meting[];
+}

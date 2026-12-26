@@ -1,0 +1,146 @@
+// @vitest-environment node
+import { readFileSync } from 'node:fs';
+import { afterEach, beforeEach, expect, test } from 'vitest';
+import { bestandenOnder, TEKST } from '../bron/werkmap.ts';
+import { leesToetsen } from '../kwaliteit/controle.ts';
+import { rommelOp, werkstanden } from '../logica/status.ts';
+import { maakIndeling } from '../logica/indeling.ts';
+import { uiterlijkVan } from '../tekening/rollen.ts';
+import { tekenKamer } from '../tekening/teken.ts';
+import { ONBEKEND, type Stand } from '../typen.ts';
+import { LANGE_REGEL, maakProefproject, minuten, TREIN } from './proefproject.ts';
+
+const BAK = 'src/lib/3d/trein/bak.ts';
+let proef: ReturnType<typeof maakProefproject>;
+let kamer: ReturnType<typeof proef.kamer>;
+
+beforeEach(() => {
+  proef = maakProefproject();
+  kamer = proef.kamer();
+});
+afterEach(() => proef.ruimOp());
+
+const nu = (stand: Stand) => werkstanden(stand, Date.now(), true).find(({ rol }) => rol === 'Trein');
+const rommel = (stand: Stand, moment = Date.now()) => rommelOp(stand, moment).filter(({ soort }) => soort === 'regel');
+
+test('een agent die bezig is, zit zichtbaar aan het werk in de kamer', async () => {
+  proef.handeling('Edit', { file_path: `${proef.werkmap}/${BAK}`, new_string: 'geheime inhoud' });
+  const stand = await kamer.verzamel();
+  expect(nu(stand)).toMatchObject({ houding: 'typt', zin: 'Schrijft code', bord: 'Aan het werk', bestanden: [BAK] });
+  expect(tekenKamer(stand)).toContain('data-agent="Trein"');
+  expect(JSON.stringify(stand)).not.toContain('geheime inhoud');
+});
+
+test('een veranderd bestand hoort bij het goede laatje en bij wie het veranderde', async () => {
+  proef.handeling('Read', { file_path: `${proef.werkmap}/${BAK}` });
+  proef.schrijf('src/lib/3d/trein/deur.ts', 'export const deur = 1;\n');
+  const stand = await kamer.verzamel();
+  expect(stand.laatjes.find(({ boeken }) => boeken.some(({ pad }) => pad === BAK))?.naam).toBe('Treinen');
+  expect(stand.taken[0]!.wijzigingen).toMatchObject([{ pad: 'src/lib/3d/trein/deur.ts', soort: 'nieuw', regels: 1, bewaard: false }]);
+  expect(stand.gebeurtenissen).toContainEqual(expect.objectContaining({ soort: 'bestand', rol: 'Trein', agent: TREIN }));
+});
+
+test('rommel van een agent ligt bij die agent en verdwijnt pas na een nieuwe meting', async () => {
+  proef.handeling('Write', { file_path: `${proef.werkmap}/${BAK}` });
+  proef.schrijf(BAK, LANGE_REGEL);
+  expect(rommel(await kamer.verzamel())).toMatchObject([{ rol: 'Trein', bestand: BAK, regel: 1 }]);
+  proef.schrijf(BAK, 'export const bak = 2;\n');
+  const tussen = Date.now();
+  await new Promise((klaar) => setTimeout(klaar, 5));
+  const later = await kamer.verzamel();
+  expect(rommel(later)).toEqual([]);
+  expect(rommel(later, tussen)).toHaveLength(1);
+  expect(later.problemen.find(({ soort }) => soort === 'regel')?.opgelostOp).toBeTruthy();
+});
+
+test('van rommel in de hoofdversie is bekend welke commit het was, maar niet welke agent', async () => {
+  proef.schrijfHoofd('src/lib/lang.ts', LANGE_REGEL);
+  proef.git(proef.project, 'add', '-A');
+  proef.git(proef.project, 'commit', '-qm', 'Lange regel');
+  const [probleem] = rommel(await kamer.verzamel());
+  expect(probleem).toMatchObject({ rol: ONBEKEND, bestand: 'src/lib/lang.ts' });
+  expect(probleem!.commit).toMatch(/^[0-9a-f]{7,8}$/);
+});
+
+test('een mislukte test is te zien als kapotte lamp', async () => {
+  const verslag = {
+    testResults: [
+      {
+        name: `${proef.project}/src/a.test.ts`,
+        assertionResults: [{ status: 'failed', fullName: 'de deur gaat open' }],
+      },
+    ],
+  };
+  const controle = { tijd: minuten(1), versie: 'x', typefouten: 0, lintfouten: 0, toetsen: { geslaagd: 3, mislukt: 1 } };
+  kamer.geheugen.bewaar('controle', { controle, vondsten: leesToetsen(verslag as never, proef.project) });
+  const stand = await kamer.verzamel();
+  expect(stand.problemen.filter(({ soort }) => soort === 'toets')).toMatchObject([{ titel: 'Test mislukt: de deur gaat open' }]);
+  expect(tekenKamer(stand)).toContain('lamp kapot');
+});
+
+test('na een mislukte controle is de agent in reparatie', async () => {
+  proef.handeling('Bash', { command: 'npx vitest run' }, minuten(2), ' Tests  2 failed | 5 passed (7)');
+  proef.handeling('Edit', { file_path: `${proef.werkmap}/${BAK}` });
+  expect(nu(await kamer.verzamel())).toMatchObject({ bord: 'In reparatie', zin: 'Herstelt een fout' });
+});
+
+test('een afgeronde taak staat op het bord, en is vertrokken na het samenvoegen', async () => {
+  proef.handeling('Edit', { file_path: `${proef.werkmap}/${BAK}` });
+  proef.schrijf(BAK, 'export const bak = 3;\n');
+  proef.git(proef.werkmap, 'commit', '-qam', 'Deuren');
+  proef.klaar();
+  expect(nu(await kamer.verzamel())?.bord).toBe('Wacht op controle');
+  proef.git(proef.project, 'merge', '-q', 'trein');
+  expect(nu(await kamer.verzamel())?.bord).toBe('Vertrokken');
+});
+
+test('wie na het inleveren opnieuw begint, werkt weer gewoon', async () => {
+  proef.handeling('SubagentHandback', { message: 'af' }, minuten(4));
+  expect(nu(await kamer.verzamel())?.bord).toBe('Afgerond');
+  proef.klaar();
+  proef.handeling('Edit', { file_path: `${proef.werkmap}/${BAK}` });
+  const stand = await kamer.verzamel();
+  expect(nu(stand)).toMatchObject({ bord: 'Aan het werk', houding: 'typt' });
+  expect(werkstanden(stand, Date.now() - 2 * 60_000, false).find(({ rol }) => rol === 'Trein')?.houding).toBe('koffie');
+});
+
+test('een groot team past, met voor ieder een eigen bureau en een eigen uiterlijk', () => {
+  const rollen = ['Hoofdarchitect', 'Wereld', 'Trein', 'Station', 'Navigatie', 'Personage', 'Reizigers', 'Gesprekken', 'Geluid'];
+  rollen.push('Huiskamer', 'Omgeving', 'UX', 'Clean Code', 'QA');
+  expect(new Set(rollen.map((rol) => uiterlijkVan(rol).naam)).size).toBe(rollen.length);
+  expect(new Set(rollen.map((rol) => uiterlijkVan(rol).kleur)).size).toBe(rollen.length);
+  for (const vorm of ['staand', 'liggend'] as const) {
+    const { bureaus, bureaubreedte, breedte, hoogte } = maakIndeling(vorm, rollen, 30);
+    const plekken = Object.values(bureaus);
+    expect(new Set(plekken.map(({ x, y }) => `${x},${y}`)).size).toBe(rollen.length);
+    for (const { x, y } of plekken) expect(x + bureaubreedte / 2 <= breedte && x >= bureaubreedte / 2 && y < hoogte).toBe(true);
+  }
+});
+
+test('wie lang niets liet horen, is onbekend en niet stiekem aan het werk', async () => {
+  proef.handeling('Edit', { file_path: `${proef.werkmap}/${BAK}` }, minuten(25));
+  expect(nu(await kamer.verzamel())).toMatchObject({ bord: 'Onbekend', houding: 'onbekend' });
+});
+
+test('de geschiedenis blijft bewaard als de kamer opnieuw start', async () => {
+  proef.handeling('Edit', { file_path: `${proef.werkmap}/${BAK}` }, minuten(5));
+  proef.schrijf(BAK, 'export const bak = 4;\n');
+  await kamer.verzamel();
+  proef.schrijf(BAK, 'export const bak = 1;\n');
+  const opnieuw = await proef.kamer().verzamel();
+  expect(opnieuw.gebeurtenissen).toContainEqual(expect.objectContaining({ soort: 'bestand', bestanden: [BAK] }));
+  const ids = opnieuw.gebeurtenissen.map(({ id }) => id);
+  expect(new Set(ids).size).toBe(ids.length);
+  expect(opnieuw.geschiedenis.length).toBeGreaterThan(0);
+});
+
+test('niets van de huiskamer zit in de app die iedereen krijgt', () => {
+  const app = [...bestandenOnder(process.cwd())].filter((pad) => /^(src\/|index\.html|public\/)/.test(pad) && TEKST.test(pad));
+  expect(app.length).toBeGreaterThan(50);
+  expect(app.filter((pad) => /scripts\/kamer|\.huiskamer/.test(readFileSync(pad, 'utf8')))).toEqual([]);
+  expect(readFileSync('.gitignore', 'utf8')).toContain('.huiskamer');
+});
+
+test('zonder logboek verzint de kamer geen agents', async () => {
+  expect((await kamer.verzamel()).taken).toEqual([]);
+});

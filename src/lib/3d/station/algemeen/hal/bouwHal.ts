@@ -57,7 +57,7 @@ export function legHal(plaats: Bouwplaats, hal: Halplan, gaten: readonly Vak[]):
 }
 
 /** Ingangen, winkels, banken en borden in de hal. Geeft terug welke winkels nergens pasten. */
-export function richtHalIn(werk: Halwerk, stof: Halstof, voorzieningen: readonly Voorziening[]) {
+export function* richtHalIn(werk: Halwerk, stof: Halstof, voorzieningen: readonly Voorziening[]) {
   const { plaats, kaart, schermen, deurwerk } = werk;
   const { hal, vloer, vraag, trapgaten, schachten, trappen } = stof;
   plaats.laag = 'boven';
@@ -71,17 +71,20 @@ export function richtHalIn(werk: Halwerk, stof: Halstof, voorzieningen: readonly
     const punt = plek && soort !== 'dienst' ? plaats.stelsel.naarLokaal(kaart.naar([plek.lat, plek.lng])) : null;
     return punt ? [{ zaak: maakZaak(voorziening), plek: punt }] : [];
   });
-  const { zaken, over, vakken } = plaatsZaken(plaats, hal, wensen, bezet, loopstraat);
+  const { zaken, over, vakken } = yield* plaatsZaken(plaats, hal, wensen, bezet, loopstraat);
   const open: Punt[][] = ingangen.flatMap((ingang, i) => bouwIngang(plaats, deurwerk, ingang, i + 1));
-  zaken.forEach(({ pand, zaak }, i) => {
+  for (const [i, { pand, zaak }] of zaken.entries()) {
     bouwPand(plaats, pand, zaak, werk);
     kleedAchterkantAan(plaats, pand, i);
-  });
+    yield;
+  }
   const panden = zaken.map(({ pand }) => pandvak(plaats, pand, -0.02, pand.diep + 0.1));
   open.push(...panden.map((pand) => rechthoek(...pand)));
   vloer.gaten = [...(vloer.gaten ?? []), ...open.map((vlak) => vlak.map(([v, u]) => plaats.stelsel.naarWereld(v, u)))];
+  yield;
   richtLoopstraatIn(plaats, schermen, hal, loopstraat, [...bezet, ...vakken]);
   hangTrapborden(plaats, kaart, hal, trapgaten, trappen);
-  tekenHal(plaats, hal, { trapgaten, schachten, panden }, vloer, vraag);
+  yield;
+  yield* tekenHal(plaats, hal, { trapgaten, schachten, panden }, vloer, vraag);
   return over;
 }

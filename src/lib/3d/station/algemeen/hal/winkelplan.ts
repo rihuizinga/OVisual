@@ -73,7 +73,7 @@ function kansen(plaats: Bouwplaats, hal: Halplan, loopstraat: number, { zaak, pl
  * Geeft elke zaak een pand zo dicht mogelijk bij zijn echte plek. De bron kent alleen een punt: maat, richting en de laatste meters
  * zijn een schatting. Wat niet past, komt terug in `over`: we zetten geen zaak neer op een plek die niet klopt.
  */
-export function plaatsZaken(plaats: Bouwplaats, hal: Halplan, wensen: readonly Winkelwens[], bezet: readonly Vak[], loopstraat: number) {
+export function* plaatsZaken(plaats: Bouwplaats, hal: Halplan, wensen: readonly Winkelwens[], bezet: readonly Vak[], loopstraat: number) {
   const klaar: Kans[] = [];
   const over: string[] = [];
   const straat: Vak = [hal.v[0], loopstraat - LOOPSTRAAT_M, hal.v[1], loopstraat + LOOPSTRAAT_M];
@@ -84,6 +84,7 @@ export function plaatsZaken(plaats: Bouwplaats, hal: Halplan, wensen: readonly W
       && !klaar.some((ander) => raakt(ander.lijf, lijf) || raakt(ander.lijf, stoep) || raakt(ander.stoep, lijf)));
     if (past) klaar.push(past);
     else over.push(wens.zaak.naam);
+    yield;
   }
   const zaken = klaar.map(({ zaak, pand, kosten }): Geplaatst => ({ zaak: { ...zaak, geschat: kosten > PRECIES_M }, pand }));
   return { zaken, over, vakken: klaar.flatMap(({ lijf, stoep }) => [lijf, stoep]) };

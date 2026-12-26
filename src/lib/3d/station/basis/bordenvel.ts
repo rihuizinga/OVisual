@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Werk } from '../../navigatie/werk';
 import type { Laag } from './bouwplaats';
 import { Oppervlak } from './oppervlak';
 import { tekenvel, type Stift } from './tekenvel';
@@ -77,10 +78,25 @@ export function schermmateriaal(map: THREE.Texture, gloed: number, ruw = 0.35): 
   });
 }
 
+interface Tekening {
+  plek: Uitsnede;
+  teken: (stift: Stift) => void;
+}
+
+function zetOpVel(stift: Stift, { plek, teken }: Tekening) {
+  stift.save();
+  stift.beginPath();
+  stift.rect(plek.x, plek.y, plek.b, plek.h);
+  stift.clip();
+  stift.translate(plek.x, plek.y);
+  teken(stift);
+  stift.restore();
+}
+
 /** Alle vaste borden en posters van een station op één vel: per laag één tekenopdracht. */
 export class Bordenvel {
   private readonly vel = new Vel(2048, 3072);
-  private readonly tekeningen: { plek: Uitsnede; teken: (stift: Stift) => void }[] = [];
+  private readonly tekeningen: Tekening[] = [];
   private readonly bekend = new Map<string, Uitsnede>();
   private readonly lagen: Record<Laag, Oppervlak> = { boven: new Oppervlak(), onder: new Oppervlak() };
   private materiaal: THREE.MeshStandardMaterial | null = null;
@@ -100,18 +116,15 @@ export class Bordenvel {
     plak(this.lagen[laag], this.vel, plek, maat, stand);
   }
 
-  private maakMateriaal() {
-    const canvas = tekenvel(this.vel.breed, this.vel.hoog, (stift) => {
-      for (const { plek, teken } of this.tekeningen) {
-        stift.save();
-        stift.beginPath();
-        stift.rect(plek.x, plek.y, plek.b, plek.h);
-        stift.clip();
-        stift.translate(plek.x, plek.y);
-        teken(stift);
-        stift.restore();
+  private* maakMateriaal(): Werk<THREE.MeshStandardMaterial> {
+    let stift: Stift | null = null;
+    const canvas = tekenvel(this.vel.breed, this.vel.hoog, (pen) => (stift = pen));
+    if (stift) {
+      for (const tekening of this.tekeningen) {
+        zetOpVel(stift, tekening);
+        yield;
       }
-    });
+    }
     const map = new THREE.CanvasTexture(canvas);
     map.colorSpace = THREE.SRGBColorSpace;
     map.anisotropy = 8;
@@ -119,9 +132,9 @@ export class Bordenvel {
     return schermmateriaal(map, 0.6, 1);
   }
 
-  bouw(laag: Laag): THREE.Mesh[] {
+  * bouw(laag: Laag): Werk<THREE.Mesh[]> {
     if (this.lagen[laag].leeg) return [];
-    this.materiaal ??= this.maakMateriaal();
+    this.materiaal ??= yield* this.maakMateriaal();
     return [new THREE.Mesh(this.lagen[laag].bouw(), this.materiaal)];
   }
 }

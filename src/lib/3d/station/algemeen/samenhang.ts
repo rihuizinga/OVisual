@@ -1,3 +1,4 @@
+import type { Werk } from '../../navigatie/werk';
 import type { Vloer } from '../../wereld/typen';
 import type { Punt } from '../../spoor/spoorpad';
 import type { Vlakvraag } from './vlakvraag';
@@ -24,7 +25,7 @@ function randpunten(vlak: readonly Punt[]): Punt[] {
 export type Buren = ReadonlyMap<Vloer, ReadonlySet<Vloer>>;
 
 /** Welke vloeren in elkaar overlopen: ze liggen op dezelfde plek op dezelfde hoogte. */
-export function vindBuren(vloeren: readonly Vloer[], vraag: Vlakvraag): Buren {
+export function* vindBuren(vloeren: readonly Vloer[], vraag: Vlakvraag): Werk<Buren> {
   const buren = new Map(vloeren.map((vloer) => [vloer, new Set<Vloer>()]));
   for (const vloer of vloeren) {
     for (const punt of randpunten(vloer.vlak)) {
@@ -35,6 +36,7 @@ export function vindBuren(vloeren: readonly Vloer[], vraag: Vlakvraag): Buren {
         buren.get(ander)!.add(vloer);
       }
     }
+    yield;
   }
   return buren;
 }

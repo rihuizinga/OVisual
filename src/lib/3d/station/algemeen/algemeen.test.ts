@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, test } from 'vitest';
 import type { Plaats } from '../../wereld/typen';
-import { bouwStationswereld } from '../bouwStationswereld';
-import { laad, type Proefcode } from './proef/laad';
+import { bouwStationswereld, werkStationswereld } from '../bouwStationswereld';
+import { laad, laadKaart, type Proefcode } from './proef/laad';
 
 interface Verwacht {
   /** Perrons waar de kaart geen weg naartoe kent, of alleen naar een ander deel van hetzelfde perron. */
@@ -109,6 +109,14 @@ test('elke winkel in Utrecht en Amersfoort is vanaf een perron te bereiken', () 
     }
   }
 }, 30_000);
+
+test('het bouwen gaat in veel kleine hapjes, zodat het beeld niet stilvalt', () => {
+  const { plattegrond } = laadKaart('UT');
+  const werk = werkStationswereld(plattegrond, 'UT', { algemeen: true });
+  let hapjes = 0;
+  while (!werk.next().done) hapjes++;
+  expect(hapjes).toBeGreaterThan(1000);
+});
 
 test('zonder de keuze voor algemeen, of met een lege kaart, blijft het gewone station staan', () => {
   const leeg = { station: { lat: 52, lng: 5 }, sporen: [], perrons: [], trappen: [], opgangen: [], kappen: [], nummers: [], paden: [] };

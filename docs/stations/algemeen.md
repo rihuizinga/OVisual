@@ -41,3 +41,10 @@ Gemeten met de echte navigatie, zie `algemeen.test.ts`. "Zonder trap" geldt tuss
 | Schiphol | alle | nee, de liften passen nog niet | geen | |
 | Houten | alle | ja | geen | |
 | Culemborg | nee | nee | geen: het perron is te smal | beide perrons van elkaar |
+
+## Bouwen zonder dat het beeld stilvalt
+
+`werkStationswereld(...)` geeft hetzelfde station als `bouwStationswereld(...)`, maar in ruim duizend kleine hapjes. Roep elk beeld
+`next()` aan tot je tijd op is. Bijna elk hapje duurt een paar milliseconden. Eén hap is groter, bij Utrecht en Amsterdam zo'n
+150 tot 230 ms op de testcomputer: het maken van de vloeren in `src/lib/3d/navigatie`. In Delft is de fietsenstalling uit
+`src/lib/3d/fiets` ook één hap, van ongeveer 80 ms.

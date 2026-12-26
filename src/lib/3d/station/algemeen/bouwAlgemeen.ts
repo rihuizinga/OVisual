@@ -56,17 +56,18 @@ function straatgaten(trappen: readonly Kaarttrap[]): Punt[][] {
   });
 }
 
-function tekenPerrons(plaats: Bouwplaats, { perrons, perronY }: Stationskaart) {
+function* tekenPerrons(plaats: Bouwplaats, { perrons, perronY }: Stationskaart) {
   for (const perron of perrons) {
     const vloer = plaats.vloeren.find(({ id }) => id === perron.id);
     if (!vloer) continue;
     tekenPerron(plaats, { ...perron, vloer });
+    yield;
     if (!perron.klein) plaats.perrons.push({ id: perron.id, sporen: perron.sporen, vlak: vloer.vlak, y: perronY });
   }
 }
 
 /** Hal, liften en vloeren op hun plek; daarna ligt vast waar je kunt lopen. */
-function legVloeren(werk: Halwerk, trappen: readonly Kaarttrap[], voorzieningen: readonly Voorziening[]) {
+function* legVloeren(werk: Halwerk, trappen: readonly Kaarttrap[], voorzieningen: readonly Voorziening[]) {
   const { plaats, kaart } = werk;
   const zaken = voorzieningen.flatMap(({ soort, plek }) => (plek && soort !== 'dienst' ? [kaart.naar([plek.lat, plek.lng])] : []));
   const hal = zoekHal({ ...kaart, vloeren: plaats.vloeren }, zaken);
@@ -74,9 +75,9 @@ function legVloeren(werk: Halwerk, trappen: readonly Kaarttrap[], voorzieningen:
   const vloer = hal && legHal(plaats, hal, trapgaten);
   const vraag: Vlakvraag = maakVlakvraag(plaats.vloeren);
   const wensen = vindLiften(kaart, voorzieningen).map((plek, i) => ({ id: `kaart${i}`, plek }));
-  const { schachten, gemist } = zetLiften(plaats, vraag, wensen, (_, id) => verdiepingsnaam(kaart, id));
+  const { schachten, gemist } = yield* zetLiften(plaats, vraag, wensen, (_, id) => verdiepingsnaam(kaart, id));
   const stof = hal && vloer && { hal, vloer, vraag, trapgaten, schachten: schachten.map((schacht) => vakOm(schacht)), trappen };
-  const winkels = stof ? richtHalIn(werk, stof, voorzieningen) : [];
+  const winkels = stof ? yield* richtHalIn(werk, stof, voorzieningen) : [];
   return { hal, vraag, gemist: { liften: gemist, winkels } };
 }
 
@@ -84,24 +85,31 @@ function legVloeren(werk: Halwerk, trappen: readonly Kaarttrap[], voorzieningen:
  * Bouwt een station uit de kaart en de lijst van NS alleen. Perrons, trappen, gangen en de plek van liften komen uit de bron;
  * hoogtes, breedtes en de omtrek van de hal zijn een schatting. Geeft null als er te weinig bekend is.
  */
-export function bouwAlgemeen({ plattegrond, materialen, voorzieningen, eigenInrichting }: Bouwstof) {
+export function* bouwAlgemeen({ plattegrond, materialen, voorzieningen, eigenInrichting }: Bouwstof) {
   const kaart = meetKaart(plattegrond);
   if (!kaart) return null;
+  yield;
   const { stelsel } = kaart;
   const plaats = new Bouwplaats(stelsel, materialen, catalogus, new Bordenvel());
   materialen.licht.onderY.value = -0.15;
   const [schermen, deurwerk, rolluiken] = [maakSchermen(plaats, 4), maakDeuren(plaats), maakRolluiken(plaats)];
-  const genomen = neemVloeren(plaats, kaart, vindLiften(kaart, voorzieningen));
+  const genomen = yield* neemVloeren(plaats, kaart, vindLiften(kaart, voorzieningen));
   const { trappen, los } = genomen;
   const werk: Halwerk = { plaats, kaart, schermen, deurwerk, rolluiken, eigenInrichting };
-  const { hal, vraag, gemist } = legVloeren(werk, trappen, voorzieningen);
-  tekenGangen(plaats, plaats.vloeren.filter(({ soort }) => soort === 'gang'), vraag, hal, kaart.perronY);
-  tekenPerrons(plaats, kaart);
-  for (const trap of trappen) tekenTrap(plaats, trap);
+  const { hal, vraag, gemist } = yield* legVloeren(werk, trappen, voorzieningen);
+  yield* tekenGangen(plaats, plaats.vloeren.filter(({ soort }) => soort === 'gang'), vraag, hal, kaart.perronY);
+  yield* tekenPerrons(plaats, kaart);
+  for (const trap of trappen) {
+    tekenTrap(plaats, trap);
+    yield;
+  }
   const sporen = kaart.treinsporen.map((lijn) => lijn.map(stelsel.naarLokaal));
   plaats.los(bouwLichtSpoor(materialen, sporen, kaart.basis));
+  yield;
   zetPlekken(plaats, vraag, kaart, genomen);
+  yield;
   maakBediening(plaats);
+  yield;
   schermen.bouw();
   deurwerk.bouw();
   rolluiken.bouw();

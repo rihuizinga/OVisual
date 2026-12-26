@@ -60,6 +60,28 @@ describe('rijden', () => {
     expect(rijd(maakFietser(begin), 5, stuur(0), berg(-1)).snelheid).toBe(0);
   });
 
+  it('rijdt zacht van de stoep af naar een lagere rijbaan en er weer op', () => {
+    const stoeprand: Rijdbaar = ({ z }) => ({ soort: 'straat', hoogte: z < -10 && z > -30 ? -0.08 : 0 });
+    const fietser = maakFietser(begin);
+    let [vorige, laagst, sprong] = [0, 0, 0];
+    for (let t = 0; t < 14; t += SEC) {
+      const { y } = fietser.ververs(SEC, stuur(1), stoeprand);
+      [sprong, laagst, vorige] = [Math.max(sprong, Math.abs(y - vorige)), Math.min(laagst, y), y];
+    }
+    expect(fietser.stand().z).toBeLessThan(-32);
+    expect(laagst).toBeCloseTo(-0.08, 2);
+    expect(sprong).toBeLessThan(0.03);
+    expect(fietser.stand().y).toBeCloseTo(0, 2);
+  });
+
+  it('volgt de hoogte van de grond die de omgeving geeft', () => {
+    const laag = maakRijvlak({
+      wegen: kaart.wegen as unknown as Wegvlak[], naarMeters: maakProjectie(kaart.station), straal: 100, hoogteOp: () => -0.08,
+    });
+    expect(laag.rijdbaar({ x: 77, y: 0, z: -40 })?.hoogte).toBe(-0.08);
+    expect(rijd(maakFietser({ x: 77, y: 0, z: -40, hoek: -0.4 }), 3, stuur(1), laag.rijdbaar).y).toBeCloseTo(-0.08, 3);
+  });
+
   it('loopt met de fiets aan de hand door een voetgebied en stapt daarna weer op', () => {
     const plein: Rijdbaar = ({ z }) => ({ soort: z < -20 && z > -40 ? 'voetgebied' : 'fietspad', hoogte: 0 });
     const fietser = maakFietser(begin);

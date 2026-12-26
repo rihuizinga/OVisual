@@ -22,6 +22,8 @@ interface Opzet {
   sporen?: readonly (readonly Punt[])[];
   /** Perrons, trappen, gebouwen en gaten in de grond. */
   verboden?: readonly (readonly Punt[])[];
+  /** Hoogte van de grond; een rijbaan ligt iets lager dan de stoep. Laat weg voor een vlakke wereld. */
+  hoogteOp?: (x: number, z: number) => number;
 }
 
 export interface Rijvlak {
@@ -53,7 +55,7 @@ function openKruisingen(raster: Raster, trambaan: Raster) {
 }
 
 /** Maakt van de kaart een fijn rooster: opzoeken kost dan niets, ook niet voor honderd fietsers. */
-export function maakRijvlak({ wegen, naarMeters, straal, sporen = [], verboden = [] }: Opzet): Rijvlak {
+export function maakRijvlak({ wegen, naarMeters, straal, sporen = [], verboden = [], hoogteOp }: Opzet): Rijvlak {
   const breed = Math.ceil((straal * 2) / CEL_M);
   const maakRaster = (): Raster => ({ breed, straal, cel: CEL_M, cellen: new Uint8Array(breed * breed) });
   const [raster, trambaan] = [maakRaster(), maakRaster()];
@@ -72,5 +74,9 @@ export function maakRijvlak({ wegen, naarMeters, straal, sporen = [], verboden =
     return SOORTEN[raster.cellen[rij * breed + kolom]!] ?? null;
   };
   const vast = new Map(SOORTEN.map((naam): [Wegsoort | null, Ondergrond | null] => [naam, naam && { soort: naam, hoogte: 0 }]));
-  return { rijdbaar: ({ x, z }) => vast.get(soort(x, z)) ?? null, soort, straal };
+  const rijdbaar: Rijdbaar = ({ x, z }) => {
+    const grond = vast.get(soort(x, z)) ?? null;
+    return grond && hoogteOp ? { ...grond, hoogte: hoogteOp(x, z) } : grond;
+  };
+  return { rijdbaar, soort, straal };
 }

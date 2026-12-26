@@ -9,7 +9,8 @@ Alles staat in `src/lib/3d/fiets`; de ingang is `index.ts`. De Fiets-agent behee
   Onder 2,75 meter hoogte komen er geen bovenrekken.
 - `maakFietsen({ station, stalling, rijdbaar, loopbaar })` is je eigen fiets plus de huurfietsen. Zet `bedienbaar()` bij de andere knoppen
   en roep elke stap `ververs(sec, stuur, ik)` aan. Komt daar een houding uit, dan heb je een fiets bij je en stuurt de speler niet zelf.
-- `rijdbaar` is `maakRijvlak(...)` over de wegvlakken van de kaart, plus de vloer van de stalling. Waar de kaart niets zegt, kun je niet rijden.
+- `rijdbaar` is `maakRijvlak({ ..., hoogteOp })` over de wegvlakken van de kaart, plus de vloer van de stalling. `hoogteOp(x, z)` geeft de
+  hoogte van de grond; zonder is alles vlak. Waar de kaart niets zegt, kun je niet rijden.
 - `volgRijroute(zoekRijroute(...))` laat andere fietsers rijden.
 
 De eigen fiets staat in de browser onder `ovisual.fiets`. Een geleende huurfiets is na opnieuw laden weer terug.

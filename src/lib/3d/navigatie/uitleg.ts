@@ -10,9 +10,9 @@ export type Routeantwoord = { route: Plaats[]; reden: null } | { route: null; re
  * `geen kaart`: er staat een dicht poortje tussen, met `metKaart` kan het wel.
  */
 export function routeMetReden(navigatie: Navigatie, van: Plaats, naar: Plaats, wensen: Loopwensen = {}): Routeantwoord {
-  if (!navigatie.vloerBij(van) || !navigatie.vloerBij(naar)) return { route: null, reden: 'plek onbekend' };
   const route = navigatie.route(van, naar, wensen);
   if (route) return { route, reden: null };
+  if (!navigatie.vloerBij(van) || !navigatie.vloerBij(naar)) return { route: null, reden: 'plek onbekend' };
   const metKaart = !wensen.metKaart && navigatie.route(van, naar, { ...wensen, metKaart: true }) !== null;
   if (metKaart) return { route: null, reden: 'geen kaart' };
   const metTrap = wensen.zonderTrappen === true && navigatie.route(van, naar) !== null;

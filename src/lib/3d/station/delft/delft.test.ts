@@ -5,6 +5,7 @@ import type { maakMaterialen } from '../../spoor/materialen';
 import { ligtIn } from '../../spoor/wereld';
 import { bouwStationswereld } from '../bouwStationswereld';
 import { maakNavigatie } from '../../navigatie';
+import { delftseStoep } from '../../navigatie/test/delftseStoep';
 import type { Navigatie, Plaats, Vloersoort } from '../../wereld/typen';
 import type { Pleksoort, UitgewerktStation } from '../typen';
 import kaart from './testkaart.json';
@@ -66,6 +67,7 @@ test('van elke ingang loop je naar beide perrons, via trappen en via roltrappen'
 
 test('zonder trappen ga je met de lift, van elke ingang naar beide perrons', () => {
   const navigatie = zonder();
+  navigatie.voegToe(delftseStoep(station));
   for (const ingang of plekken('ingang')) {
     for (const { id } of station.perrons) {
       const route = navigatie.route(ingang, wachtplek(id), { zonderTrappen: true });

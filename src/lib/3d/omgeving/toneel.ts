@@ -15,6 +15,17 @@ function maakRenderer(canvas: HTMLCanvasElement): THREE.WebGLRenderer {
   return renderer;
 }
 
+/**
+ * Geeft het geheugen van de grafische kaart meteen terug. Een telefoon wacht daar anders lang mee, en sluit de pagina als
+ * het volgende 3D-scherm er al bij komt. Staat het canvas nog op de pagina, dan wordt het zo weer gebruikt.
+ */
+function laatLos(renderer: THREE.WebGLRenderer) {
+  renderer.dispose();
+  setTimeout(() => {
+    if (!renderer.domElement.isConnected) renderer.forceContextLoss();
+  }, 0);
+}
+
 const LAAGSTE_CAMERA_Y = 1.5;
 
 interface Beweging {
@@ -86,7 +97,7 @@ export function maakToneel(canvas: HTMLCanvasElement, { bijBeeld, beweegt }: Bew
       scene.traverse((deel) => {
         if (deel instanceof THREE.Mesh || deel instanceof THREE.LineSegments) deel.geometry.dispose();
       });
-      renderer.dispose();
+      laatLos(renderer);
     },
   };
 }

@@ -98,6 +98,8 @@ export interface Tegelvorm {
   index: Uint32Array;
   gebouw: Uint16Array;
   panden: Pick<Pandgegevens, 'bag' | 'bouwjaar' | 'glasdak'>[];
+  /** Hoogte van de straat in dezelfde meters, als die al gemeten is. */
+  straat?: number;
 }
 
 /** Drie losse hoeken per driehoek; uitleg van de getallen in `glsl/hoekpunt.ts`. */

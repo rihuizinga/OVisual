@@ -134,3 +134,12 @@ Hoe ze eruitzien en hoe ze gedraaid staan weet de kaart niet:
 Gebruik: `straat.spullen.zet(plekken)` geeft de obstakels voor de navigatie terug. Roep daarna elk beeld `straat.spullen.ververs(camera)` aan.
 Mag later komen dan de straat. Zonder bron is het antwoord leeg en blijft de straat zoals hij is.
 Wat met water of muur aan twee kanten de weg zou afsluiten, wordt wel getekend maar houdt je niet tegen.
+
+## Gebouwen op straathoogte
+
+- Onze straat is overal even hoog, de echte niet. `pand/hoogte.ts` meet de straat (de middelste voet van alle gebouwen bij het station) en zet
+  elk gewoon gebouw daar precies op, zodat niets zweeft of wegzakt. Begint een gebouw meer dan 3 meter hoger, dan blijft het hoog staan.
+- De bron levert elk gebouw twee keer: als echte vorm en als plat vlak op de grond. Dat platte vlak tekenen we niet: het dekte pleinen af
+  waar een fietsenstalling onder ligt, zoals bij Rotterdam Centraal.
+- Den Haag Centraal heeft in de bron geen stationshal. Die moet van de stationsbouwer komen.
+- Op de proefpagina legt `straat=ja` dezelfde straten en bomen neer als de app.

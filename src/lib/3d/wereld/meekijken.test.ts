@@ -71,6 +71,15 @@ test('een duim die een beetje scheef staat, stuurt je niet van je lijn', () => {
   expect(kijk.hoek).toBeLessThan(0.35);
 });
 
+test('een duim die even naar achteren schiet, keert je niet om', () => {
+  const { kijk, speel } = maakProef();
+  speel(1, { vooruit: 1 });
+  speel(0.15, { vooruit: -1 });
+  speel(1, { vooruit: 1 });
+  speel(2, { vooruit: -0.5 });
+  expect(kijk.hoek).toBeCloseTo(0);
+});
+
 test('achteruit is één keer omkeren en dan doorrennen, ook als je blijft vasthouden', () => {
   const { speler, kijk, speel } = maakProef();
   speel(4, { vooruit: -1 });

@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { Zoekvraag } from '@/services/ov/types';
 import { HalteInvoer } from './HalteInvoer';
 import { leesRecent } from './recent';
@@ -27,8 +27,11 @@ function Uitklapknop({ id, open, onWissel, children }: UitklapProps) {
 }
 
 export function ZoekScherm({ onZoek }: Props) {
-  const { formulier, fouten, wijzig, kiesTijd, wissel, vanafNu, zetOpNu, zoek, zoekOpnieuw } = useZoekformulier(onZoek);
+  const { formulier, fouten, wijzig, kiesTijd, wissel, vanafNu, zetOpNu, zoek, bezig, zoekOpnieuw } = useZoekformulier(onZoek);
   const id = useId();
+  const veldenlijst = useRef<HTMLFormElement>(null);
+  // Zo leest een schermlezer de eerste fout voor, en staat de lijst met keuzes meteen open.
+  useEffect(() => veldenlijst.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(), [fouten]);
   const [geopend, setGeopend] = useState<'tijd' | 'opties' | null>(null);
   const open = (deel: 'tijd' | 'opties') => geopend === deel || Boolean(deel === 'tijd' ? fouten.tijdstip : fouten.vervoer);
   const wisselDeel = (deel: 'tijd' | 'opties') => setGeopend(open(deel) ? null : deel);
@@ -37,12 +40,13 @@ export function ZoekScherm({ onZoek }: Props) {
   return (
     <>
       <form
+        ref={veldenlijst}
         noValidate
         className={styles.formulier}
         aria-label="Reis zoeken"
         onSubmit={(event) => {
           event.preventDefault();
-          zoek();
+          void zoek();
         }}
       >
         <div className={styles.traject}>
@@ -78,7 +82,7 @@ export function ZoekScherm({ onZoek }: Props) {
         <div id={`${id}-opties`} hidden={!open('opties')}>
           <ReisoptiesInvoer opties={formulier.opties} fout={fouten.vervoer} onWijzig={(opties) => wijzig({ opties })} />
         </div>
-        <button type="submit" className={styles.zoek}>Zoek reis</button>
+        <button type="submit" className={styles.zoek}>{bezig ? 'Even zoeken…' : 'Zoek reis'}</button>
       </form>
       <RecenteReizen reizen={leesRecent()} onKies={zoekOpnieuw} />
     </>

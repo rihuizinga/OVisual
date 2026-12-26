@@ -14,7 +14,7 @@ describe('weglopen', () => {
     const [bijGekocht, bijMelding] = [vi.fn(), vi.fn()];
     const staat = maakStaat({ bijGekocht });
     const bezoek = maakBezoek(MAAT, staat, IK, { bijGekocht, bijMelding });
-    bezoek(op(0, -2));
+    bezoek.volg(op(0, -2));
     if (vak === BALIE) staat.neemAan(IK, product, BALIE);
     else expect(staat.pak(IK, vak)).toBe('gepakt');
     expect(rekenAfBijPersoneel(staat, staat.kassas[0]!, IK)).toBe(true);
@@ -24,7 +24,7 @@ describe('weglopen', () => {
   it.each([['v-chips', 'chips'], [BALIE, 'cappuccino']])('tijdens het betalen breekt het af (%s)', (vak, product) => {
     const { staat, bezoek, bijGekocht, bijMelding } = binnen(vak, product);
     drukOp(staat, staat.kassas[0]!, IK, 'pas');
-    bezoek(op(0, 1));
+    bezoek.volg(op(0, 1));
     staat.tik(5);
     expect(bijGekocht).not.toHaveBeenCalled();
     expect(bijMelding).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('niets afgerekend'));
@@ -32,9 +32,19 @@ describe('weglopen', () => {
     expect(staat.kassas[0]!.vrij('ander')).toBe(true);
   });
 
+  it('betaalde koffie krijg je mee als de wereld dichtgaat', () => {
+    const { staat, bezoek, bijGekocht } = binnen(BALIE, 'cappuccino');
+    drukOp(staat, staat.kassas[0]!, IK, 'pas');
+    staat.tik(5);
+    bijGekocht.mockClear();
+    bezoek.sluit();
+    bezoek.sluit();
+    expect(bijGekocht).toHaveBeenCalledExactlyOnceWith(IK, ['cappuccino'], null);
+  });
+
   it('voor het betalen legt alles terug', () => {
     const { bezoek, bijMelding } = binnen('v-chips', 'chips');
-    bezoek(op(0, 1));
+    bezoek.volg(op(0, 1));
     expect(bijMelding).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('ligt weer op het schap'));
   });
 });

@@ -38,7 +38,7 @@ export default [
     begin: ['blij', 'Heb jij rechte muren thuis? Ik vraag het uit jaloezie.', {
      'Ja, vier per kamer.': 'recht', 'Jij niet dan?': 'kubus', 'Eén staat een beetje schuin.': 'recht' }],
     recht: ['blij', 'Ach, wat een luxe. Dan kun je zomaar een kast neerzetten. Gewoon een kast! Tegen een muur!', {
-     'Waar woon jij dan?': 'kubus', 'In een tent?': ['kubus', 'Bijna. Een tent staat rechter.'] }],
+     'Waar woon jij dan?': 'kubus', 'In een tent?': 'tent' }],
     kubus: ['neutraal',
       'In een huis op zijn punt. Een kubus, maar dan gekanteld. Alle buitenmuren hellen. Een schilderij hangt niet, het bungelt.', {
      'Hoe zet je daar meubels neer?': 'meubels', 'Komen er veel mensen kijken?': 'toerist', 'Wen je eraan?': 'wennen' }],
@@ -68,6 +68,11 @@ export default [
       { weerzien: 'Mijn moeder pakte die krant op, om hem te lezen. Ze keek naar de tafel en zei alleen: goh, al vier uur.' }],
     eindjaloers: ['blij', 'Jij jaloers? Morgen stofzuig ik weer onder een muur door. Op mijn knieën. Denk daar maar aan, dan zakt het.',
       { weerzien: 'Ik heb een kast gekocht. Met rechte hoeken. Hij staat midden in de kamer. Net een museum.' }],
+    tent: ['blij', 'Bijna! Een tent staat rechter. En een tent mag je opvouwen als je er genoeg van hebt.',
+      'Dat heb ik mijn huis ook weleens voorgesteld.', { 'Wat zei het huis?': 'zei', 'Wat voor huis is het dan?': 'kubus' }],
+    zei: ['blij', 'Krak. Het zegt altijd krak. Bij warm weer zegt het krak-krak.',
+      'Mijn vriend zegt dat het de planken zijn. Die heeft geen gevoel voor gesprek.', {
+     'Hoe woon je dan precies?': 'kubus', 'Wen je aan een huis dat praat?': 'wennen' }],
   }),
 
   gesprek('toren-beklimmen',

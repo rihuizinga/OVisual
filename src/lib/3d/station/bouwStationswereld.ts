@@ -1,19 +1,25 @@
 import * as THREE from 'three';
+import { maakDweilplekken } from './basis/dweilplekken';
 import type { Plattegrond, Voorziening } from '@/services/ov/types';
-import { maakMaterialen, type Materialen } from '../spoor/materialen';
+import type { Materialen } from '../spoor/materialen';
 import type { Punt } from '../spoor/spoorpad';
 import { PERRON_Y } from '../spoor/wereld';
 import type { Plaats } from '../wereld/typen';
 import { maakStationsmaterialen } from './basis/materialen';
 import { bouwDelft } from './delft/bouwDelft';
 import { kiesIdentiteit } from './identiteit';
-import type { Stationswereld } from './typen';
+import type { Stationswinkel, UitgewerktStation } from './typen';
 
 interface Opties {
-  /** Hergebruikt de materialen van het spoor, zodat rails overal hetzelfde zijn. */
+  /** Niet meer nodig: in de tunnel ligt eigen spoor. Meegeven mag, we doen er niets mee. */
   spoorstof?: Materialen;
   /** Echte winkels en diensten; zonder deze lijst blijven de panden dicht en zonder naam. */
   voorzieningen?: readonly Voorziening[];
+  /**
+   * Waar dit `true` zegt, bouwen we een leeg pand: wanden, plafond, luifel, naam en rolluik, zonder spullen, glas of vloer.
+   * Zet er zelf een winkel in met `plaatsWinkel` op `winkel.pand.plek`.
+   */
+  eigenInrichting?: (winkel: Stationswinkel) => boolean;
 }
 
 /** Hoger dan dit onder de straat zie je alleen de hal, lager alleen de perrons, tenzij je bij de vide staat. */
@@ -26,12 +32,11 @@ const DIEP_Y = -6;
 export function bouwStationswereld(
   plattegrond: Plattegrond,
   code: string,
-  { spoorstof: geleend, voorzieningen = [] }: Opties = {},
-): Stationswereld | null {
+  { voorzieningen = [], eigenInrichting }: Opties = {},
+): UitgewerktStation | null {
   if (code !== 'DT') return null;
-  const spoorstof = geleend ?? maakMaterialen();
   const materialen = maakStationsmaterialen(kiesIdentiteit(code, plattegrond));
-  const deel = bouwDelft({ plattegrond, materialen, spoorstof, voorzieningen });
+  const deel = bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrichting });
   if (!deel) {
     for (const stof of Object.values(materialen)) if (stof instanceof THREE.Material) stof.dispose();
     return null;
@@ -56,6 +61,13 @@ export function bouwStationswereld(
     liften: plaats.liften,
     perrons: plaats.perrons,
     winkels: plaats.winkels,
+    bedienbaar: plaats.bedienbaar,
+    bakken: plaats.bakken,
+    vloerplekken: maakDweilplekken(stelsel, plaats.vloeren, plaats.hindernissen),
+    bijGebeurtenis(luister) {
+      plaats.luisteraars.add(luister);
+      return () => void plaats.luisteraars.delete(luister);
+    },
     gaten: gaten.map(naarWereld),
     vervangt: vervangt.map(naarWereld),
     sporen: sporen.map(naarWereld),
@@ -75,7 +87,7 @@ export function bouwStationswereld(
     beweegt: () => plaats.bewegers.length > 0,
     opruimen() {
       groep.removeFromParent();
-      ruimAllesOp(groep, stoffenVan(geleend));
+      ruimAllesOp(groep);
     },
   };
 }
@@ -98,22 +110,16 @@ function maakZicht(lagen: Lagen, zicht: { v: number; u: number; straal: number }
   };
 }
 
-/** Materialen en texturen die we van een ander lenen; die gaan nog mee en ruimen we dus niet op. */
-function stoffenVan(geleend: Materialen | undefined): Set<unknown> {
-  const stoffen = Object.values(geleend ?? {}).flatMap((stof) => (stof instanceof THREE.Material ? [stof] : Object.values(stof)));
-  return new Set(stoffen.flatMap((stof: THREE.MeshStandardMaterial) => [stof, stof.map]));
-}
-
-/** Geeft vormen, texturen en materialen vrij, behalve wat geleend is. */
-function ruimAllesOp(groep: THREE.Object3D, geleend: Set<unknown>) {
+/** Geeft vormen, texturen en materialen vrij, behalve wat gedeeld wordt. */
+function ruimAllesOp(groep: THREE.Object3D) {
   groep.traverse((deel) => {
     if (!(deel instanceof THREE.Mesh)) return;
     if (deel instanceof THREE.InstancedMesh || deel instanceof THREE.BatchedMesh) deel.dispose();
     deel.geometry.dispose();
     for (const materiaal of [deel.material].flat() as THREE.MeshStandardMaterial[]) {
       // Gedeelde vloeren blijven staan voor de rest van de wereld.
-      if (materiaal.userData.gedeeld || geleend.has(materiaal)) continue;
-      if (!geleend.has(materiaal.map)) materiaal.map?.dispose();
+      if (materiaal.userData.gedeeld) continue;
+      materiaal.map?.dispose();
       materiaal.dispose();
     }
   });

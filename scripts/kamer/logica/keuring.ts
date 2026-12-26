@@ -1,4 +1,4 @@
-import type { Boek, Ernst, Gebeurtenis, Priotaak, Rommelsoort, Soort, Wijziging } from '../typen.ts';
+import type { Boek, Computer, Ernst, Gebeurtenis, Priotaak, Rommelsoort, Soort, Werksoort, Wijziging } from '../typen.ts';
 import { MAX_BYTES, type Vers } from './vers.ts';
 
 /**
@@ -90,6 +90,20 @@ const vertelt = tekst(500);
 const priotaak = vorm({ id: tekst(80), tekst: tekst(200), stand: een<Priotaak['stand']>({ open: 1, bezig: 1, klaar: 1 }) });
 const prio = rij(vorm({ rol: tekst(60), taken: rij(priotaak, 60) }), 60);
 
+const maat =
+  (max: number, min = 0): Keur =>
+  (waarde) =>
+    typeof waarde === 'number' && waarde >= min && waarde <= max;
+const ruimte = vorm({ gebruikt: maat(1e16), totaal: maat(1e16) });
+const werksoort = een<Werksoort>({
+  ...({ controles: 1, "schermfoto's maken": 1, 'app bouwen': 1 } as const),
+  ...({ 'looproutes doorrekenen': 1, 'stemmen maken': 1, overig: 1 } as const),
+});
+const computer = vorm(
+  { tijd, kernen: maat(1024, 1), belasting: maat(1e5), geheugen: ruimte, schijf: ruimte },
+  { rij: maat(1e4), soorten: rij(vorm({ naam: werksoort, deel: maat(2) }), 10), uur: rij(vast(tijd, maat(1e5)), 200) },
+);
+
 const vers = vorm(
   {
     ...{ vorm: (waarde) => waarde === 1, gemaakt: tijd, versie: kenmerk, taken: rij(taak, 200), problemen: rij(probleem, 3000) },
@@ -97,12 +111,24 @@ const vers = vorm(
       adviezen: rij(tekst(), 500),
       laatjes: rij(vorm({ naam: tekst(60), volste: getal, boeken: rij(boek, 2000) }, { meer: getal }), 80),
     },
-    verslagen: rij(vorm({ rol: tekst(60), tijd, doe: vertelt, gelukt: vertelt, lastig: vertelt, nodig: vertelt, straks: vertelt }), 500),
+    verslagen: rij(
+      vorm(
+        { rol: tekst(60), tijd, doe: vertelt, gelukt: vertelt, lastig: vertelt, nodig: vertelt, straks: vertelt },
+        { voor: een({ eigenaar: 1, collega: 1 }) },
+      ),
+      500,
+    ),
     commits: rij(vorm({ hash: kenmerk, tijd, onderwerp: tekst() }), 2000),
     controle: leegOf(vorm({ tijd, versie: kenmerk, typefouten: leegOf(getal), lintfouten: leegOf(getal), toetsen: leegOf(uitslag) })),
     ...{ geschiedenis: rij(meting, 500), gebeurtenissen: rij(gebeurtenis, 1000) },
   },
-  { prio, ingekort: vlag, overzicht: vorm({ tijd, regels: rij(tekst(400), 60) }) },
+  {
+    prio,
+    computer,
+    nagekeken: rij(vorm({ tijd, onderwerp: tekst() }), 60),
+    ingekort: vlag,
+    overzicht: vorm({ tijd, regels: rij(tekst(400), 60) }),
+  },
 );
 
 /** Zo ver mag de klok van een ander apparaat voorlopen. */
@@ -114,6 +140,15 @@ export function keur(gegevens: unknown, nu: number): Vers | undefined {
     if (!vers(gegevens) || JSON.stringify(gegevens).length > MAX_BYTES * 1.2) return undefined;
     const goed = gegevens as Vers;
     return Date.parse(goed.gemaakt) <= nu + SPELING ? goed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Een meting die een andere computer zelf in de database zette. */
+export function keurComputer(gegevens: unknown, nu: number): Computer | undefined {
+  try {
+    return computer(gegevens) && Date.parse((gegevens as Computer).tijd) <= nu + SPELING ? (gegevens as Computer) : undefined;
   } catch {
     return undefined;
   }

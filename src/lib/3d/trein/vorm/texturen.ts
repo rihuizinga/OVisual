@@ -1,162 +1,150 @@
 import * as THREE from 'three';
-import { isGlaskleur, type Pixels, type Rechthoek } from '../plan/lees';
+import { maakLakbeeld, maakOnderstelbeeld, type Randbeeld } from '../lak/lakbeeld';
+import { RANDBEREIK, type Lakranden } from '../lak/lakshader';
+import { maakStickerblad } from '../lak/stickers';
+import type { Teken } from '../lak/tekens';
+import { isGlaskleur } from '../plan/lees';
+import { hoekstraal, randafstand } from '../plan/ramen';
 import type { Treinplan, Vlak } from '../plan/typen';
-import { maakCanvas } from '../treinTextuur';
 import { PIXELS_PER_METER, type Treinvorm } from '../treinvorm';
 
-const MAX_BREEDTE = 8192;
+export interface Gebundeld {
+  /** Voor wie ver weg staat. */
+  verte: THREE.Texture;
+  /** Van dichtbij: per vakje de lijn en de twee kleuren, zie `maakRandcellen`. */
+  randen: Lakranden;
+}
 
 export interface Huidtexturen {
-  /** Boven de rechterkant, onder de linkerkant met logo en cijfers weer leesbaar. */
-  lak: THREE.Texture;
-  /** Rood: glas. Groen: ruwheid. Blauw: deuropening. */
+  lak: Gebundeld;
+  /** Logo, cijfers en plaatjes: het blad, en per tekening waar ze zitten. */
+  stickers: THREE.Texture;
+  tekens: Teken[][];
+  /** Afstand tot ramen en deuren, en de ruwheid; zie `maakMasker`. */
   masker: THREE.Texture;
-  onderstel: THREE.Texture;
+  onderstel: Gebundeld;
+  /** Per tekening waar hij in de texturen staat. */
+  vakken: Textuurvak[];
 }
 
-const naarPixels = ({ van, tot, onder, boven }: Vlak, hoogte: number): Rechthoek => ({
-  x0: Math.round(van * PIXELS_PER_METER), x1: Math.round(tot * PIXELS_PER_METER),
-  y0: Math.round(hoogte - boven * PIXELS_PER_METER), y1: Math.round(hoogte - onder * PIXELS_PER_METER),
-});
-
-/** Zoekt losse tekens van één kleur, zoals het NS-logo en de klassecijfers. */
-function vindTekens({ width, height, data }: Pixels): Rechthoek[] {
-  const soort = new Uint8Array(width * height);
-  for (let i = 0; i < soort.length; i++) {
-    const [r, g, b, a] = [data[i * 4]!, data[i * 4 + 1]!, data[i * 4 + 2]!, data[i * 4 + 3]!];
-    if (a > 128) soort[i] = Math.min(r, g, b) > 195 ? 1 : b > r + 60 && r < 110 ? 2 : 0;
-  }
-  const uit: Rechthoek[] = [];
-  for (let i = 0; i < soort.length; i++) {
-    const s = soort[i];
-    if (!s) continue;
-    const vlek = { x0: width, x1: 0, y0: height, y1: 0 };
-    const rij = [i];
-    soort[i] = 0;
-    while (rij.length) {
-      const plek = rij.pop()!;
-      const [x, y] = [plek % width, Math.floor(plek / width)];
-      vlek.x0 = Math.min(vlek.x0, x);
-      vlek.x1 = Math.max(vlek.x1, x + 1);
-      vlek.y0 = Math.min(vlek.y0, y);
-      vlek.y1 = Math.max(vlek.y1, y + 1);
-      for (const buur of [-width, 0, width].flatMap((rijtje) => [plek + rijtje - 1, plek + rijtje, plek + rijtje + 1])) {
-        if (soort[buur] !== s) continue;
-        soort[buur] = 0;
-        rij.push(buur);
-      }
-    }
-    const [breed, hoog] = [vlek.x1 - vlek.x0, vlek.y1 - vlek.y0];
-    const logo = s === 2 && breed > 14 && breed < 34 && hoog > 6 && hoog < 14;
-    const cijfer = s === 1 && breed > 2 && breed < 9 && hoog > 5 && hoog < 12;
-    if (logo || cijfer) uit.push(vlek);
-  }
-  return uit;
+/** Breedte en hoogte van een tekening als deel van de textuur, en waar hij van onder begint. */
+export interface Textuurvak {
+  breed: number;
+  hoog: number;
+  onder: number;
 }
 
-/** De linkerkant zie je gespiegeld; draai alleen de tekens om, zodat ramen en deuren op hun plek blijven. */
-function maakLinkerkant(bron: ImageData): ImageData {
-  const uit = new ImageData(new Uint8ClampedArray(bron.data), bron.width, bron.height);
-  for (const { x0, x1, y0, y1 } of vindTekens(bron)) {
-    for (let y = y0; y < y1; y++) {
-      for (let x = x0; x < x1; x++) {
-        const [van, naar] = [(y * bron.width + x) * 4, (y * bron.width + x0 + x1 - 1 - x) * 4];
-        uit.data.set(bron.data.subarray(van, van + 4), naar);
-      }
-    }
-  }
-  return uit;
-}
+/** Zoveel punten per meter heeft het masker; de randen zijn afstanden en blijven dus ook van dichtbij glad. */
+const MASKERSCHAAL = 2 * PIXELS_PER_METER;
 
-/** De deurknoppen zijn in de tekening bijna wit en schitteren in de zon; als grijze knop blijven ze leesbaar. */
-function dempKnoppen({ width, height, data }: ImageData, { deuren }: Treinplan) {
-  for (const deur of deuren.filter(({ bladen }) => bladen === 2)) {
-    const { x0, x1, y0, y1 } = naarPixels({ ...deur, onder: deur.onder + 0.5, boven: deur.boven - 0.5 }, height);
-    const naad = Math.round((x0 + x1) / 2);
-    for (let y = y0; y < y1; y++) {
-      for (let x = naad - 5; x <= naad + 5; x++) {
-        const i = (y * width + x) * 4;
-        const licht = Math.min(data[i]!, data[i + 1]!) > 60 && data[i + 2]! > 120;
-        if (licht) for (let k = 0; k < 3; k++) data[i + k] = data[i + k]! * 0.5;
-      }
+/** Vult een kanaal met de afstand tot een ronde opening: 128 is de rand, hoger is binnen. */
+function afstandskaart(data: Uint8Array, [breed, hoog]: [number, number], kanaal: number, vlak: Vlak, straal: number) {
+  const [x0, x1] = [vlak.van - RANDBEREIK, vlak.tot + RANDBEREIK].map((langs) => Math.round(langs * MASKERSCHAAL)) as [number, number];
+  const [y0, y1] = [vlak.onder - RANDBEREIK, vlak.boven + RANDBEREIK].map((h) => Math.round(h * MASKERSCHAAL)) as [number, number];
+  for (let y = Math.max(0, y0); y < Math.min(hoog, y1); y++) {
+    for (let x = Math.max(0, x0); x < Math.min(breed, x1); x++) {
+      const af = randafstand(vlak, straal, (x + 0.5) / MASKERSCHAAL, (y + 0.5) / MASKERSCHAAL);
+      const i = (y * breed + x) * 4 + kanaal;
+      data[i] = Math.max(data[i]!, Math.min(255, Math.max(0, Math.round(127.5 * (1 - af / RANDBEREIK)))));
     }
   }
 }
 
-/** Buiten de omtrek loopt de randkleur door, zodat er geen gaten in de lak komen. */
-function vulRanden({ width, height, data }: ImageData, vorm: Treinvorm): ImageData {
-  const lak = new ImageData(width, height);
-  for (let x = 0; x < width; x++) {
-    const [top, bodem] = [vorm.boven[x]!, vorm.onder[x]!];
-    for (let y = 0; y < height; y++) {
-      const van = (Math.max(top + 1, Math.min(bodem - 1, y)) * width + x) * 4;
-      const [r, g, b] = [data[van]!, data[van + 1]!, data[van + 2]!];
-      const cabineglas = y > top + 8 && isGlaskleur(r, g, b);
-      lak.data.set(cabineglas ? [30, 38, 46, 255] : [r, g, b, 255], (y * width + x) * 4);
-    }
+/** Vervaagt de ruwheid in één richting; op de helft tussen glas en lak loopt dan een vloeiende rand, zie `GLANS`. */
+function vervaag(masker: Uint8Array, sprong: number) {
+  const bron = Uint8Array.from({ length: masker.length / 4 }, (_, i) => masker[i * 4 + 1]!);
+  const ver = 3 * sprong;
+  for (let i = ver; i < bron.length - ver; i++) {
+    let som = 0;
+    for (let k = -ver; k <= ver; k += sprong) som += bron[i + k]!;
+    masker[i * 4 + 1] = som / 7;
   }
-  return lak;
 }
 
-function maakMasker({ width, height, data }: ImageData, plan: Treinplan): ImageData {
-  const masker = new ImageData(width, height);
-  for (let i = 0; i < width * height; i++) {
-    const glas = isGlaskleur(data[i * 4]!, data[i * 4 + 1]!, data[i * 4 + 2]!);
-    masker.data.set([0, glas ? 25 : 145, 0, 255], i * 4);
+/** Rood: afstand tot een ruit. Groen: ruwheid. Blauw: afstand tot een deuropening. Alfa: afstand tot de naad tussen twee deurbladen. */
+function maakMasker({ width, height, data }: ImageData, plan: Treinplan) {
+  const [breed, hoog] = [width * 2, height * 2];
+  const masker = new Uint8Array(breed * hoog * 4);
+  for (let i = 0; i < breed * hoog; i++) {
+    // Het masker loopt van onder naar boven, de tekening van boven naar onder.
+    const van = ((height - 1 - (Math.floor(i / breed) >> 1)) * width + ((i % breed) >> 1)) * 4;
+    masker[i * 4 + 1] = isGlaskleur(data[van]!, data[van + 1]!, data[van + 2]!) ? 25 : 145;
   }
-  const kleurIn = (vlak: Vlak, kanaal: 0 | 2, telt: (i: number) => boolean) => {
-    const { x0, x1, y0, y1 } = naarPixels(vlak, height);
-    for (let y = Math.max(0, y0); y < Math.min(height, y1); y++) {
-      for (let x = x0; x < x1; x++) if (telt((y * width + x) * 4)) masker.data[(y * width + x) * 4 + kanaal] = 255;
-    }
-  };
-  const isRuit = (i: number) => isGlaskleur(data[i]!, data[i + 1]!, data[i + 2]!);
-  for (const raam of plan.ramen) kleurIn(raam, 0, isRuit);
+  vervaag(masker, 1);
+  vervaag(masker, breed);
+  const maat: [number, number] = [breed, hoog];
+  const ruiten = [...plan.ramen, ...plan.deuren.flatMap((deur) => deur.ruiten)];
+  for (const ruit of ruiten) afstandskaart(masker, maat, 0, ruit, hoekstraal(ruit));
   for (const deur of plan.deuren) {
-    kleurIn(deur, 2, () => true);
-    // De ruit in het deurblad is zelf ook doorzichtig; de kruin van de deur niet.
-    kleurIn({ ...deur, onder: deur.onder + 0.5, boven: deur.boven - 0.12 }, 0, isRuit);
+    afstandskaart(masker, maat, 2, deur, 0);
+    const midden = (deur.van + deur.tot) / 2;
+    if (deur.bladen === 2) afstandskaart(masker, maat, 3, { ...deur, van: midden, tot: midden }, 0);
   }
-  return masker;
+  return { data: masker, breed, hoog };
 }
 
-/** Verdubbelt een tekening zonder te vervagen: schuine lijnen worden glad, vlakken blijven scherp (EPX). */
-export function verdubbel({ width, height, data }: ImageData): ImageData {
-  const bron = new Uint32Array(data.buffer, data.byteOffset, width * height);
-  const uit = new Uint32Array(width * height * 4);
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const p = bron[y * width + x]!;
-      const boven = y > 0 ? bron[(y - 1) * width + x]! : p;
-      const onder = y < height - 1 ? bron[(y + 1) * width + x]! : p;
-      const links = x > 0 ? bron[y * width + x - 1]! : p;
-      const rechts = x < width - 1 ? bron[y * width + x + 1]! : p;
-      const naar = y * 4 * width + x * 2;
-      uit[naar] = links === boven && links !== onder && boven !== rechts ? boven : p;
-      uit[naar + 1] = boven === rechts && boven !== links && rechts !== onder ? rechts : p;
-      uit[naar + width * 2] = onder === links && onder !== rechts && links !== boven ? links : p;
-      uit[naar + width * 2 + 1] = rechts === onder && rechts !== boven && onder !== links ? onder : p;
+interface Beeldvak {
+  breed: number;
+  hoog: number;
+  data: Uint8Array;
+}
+
+/** Beelden boven elkaar in één textuur, het laatste onderaan; `omlaag` als hun eerste rij de bovenste is. */
+function stapelBeelden(beelden: Beeldvak[], omlaag: boolean): THREE.DataTexture {
+  const breed = Math.max(...beelden.map((een) => een.breed));
+  const data = new Uint8Array(breed * beelden.reduce((som, een) => som + een.hoog, 0) * 4);
+  let rij = 0;
+  for (const een of [...beelden].reverse()) {
+    for (let y = 0; y < een.hoog; y++, rij++) {
+      const van = (omlaag ? een.hoog - 1 - y : y) * een.breed * 4;
+      data.set(een.data.subarray(van, van + een.breed * 4), rij * breed * 4);
     }
   }
-  return new ImageData(new Uint8ClampedArray(uit.buffer), width * 2, height * 2);
+  const textuur = new THREE.DataTexture(data, breed, rij);
+  textuur.needsUpdate = true;
+  return textuur;
 }
 
-/** Tekeningen onder elkaar in één textuur, twee keer vergroot als dat op elke telefoon past. */
-function stapel(helften: ImageData[], kleur: boolean): THREE.Texture {
-  const groot = helften.map((helft) => (helft.width * 2 <= MAX_BREEDTE ? verdubbel(helft) : helft));
-  const { width, height } = groot[0]!;
-  const { canvas, stift } = maakCanvas(width, height * groot.length);
-  groot.forEach((helft, i) => stift.putImageData(helft, 0, i * height));
-  const textuur = new THREE.CanvasTexture(canvas);
-  if (kleur) textuur.colorSpace = THREE.SRGBColorSpace;
+function vervloei(textuur: THREE.DataTexture): THREE.DataTexture {
+  [textuur.minFilter, textuur.magFilter, textuur.generateMipmaps] = [THREE.LinearMipmapLinearFilter, THREE.LinearFilter, true];
   textuur.anisotropy = 8;
   return textuur;
 }
 
-export function maakHuidtexturen(pixels: ImageData, vorm: Treinvorm, plan: Treinplan): Huidtexturen {
-  const lak = vulRanden(pixels, vorm);
-  dempKnoppen(lak, plan);
-  const zijkanten = stapel([lak, maakLinkerkant(lak)], true);
-  zijkanten.channel = 1;
-  return { lak: zijkanten, masker: stapel([maakMasker(pixels, plan)], false), onderstel: stapel([pixels], true) };
+function inKleur(textuur: THREE.DataTexture): THREE.DataTexture {
+  textuur.colorSpace = THREE.SRGBColorSpace;
+  return textuur;
+}
+
+/** Van een reeks tekeningen naar texturen: voor dichtbij en voor veraf. */
+function bundel(beelden: Randbeeld[]): Gebundeld {
+  const cellen = (kant: 'voor' | 'achter') =>
+    inKleur(stapelBeelden(beelden.map(({ cellen: { breed, hoog, [kant]: data } }) => ({ breed, hoog, data })), true));
+  const verte = inKleur(vervloei(stapelBeelden(beelden.map((een) => een.verte), true)));
+  return { verte, randen: { voor: cellen('voor'), achter: cellen('achter') } };
+}
+
+interface Tekening {
+  pixels: ImageData;
+  vorm: Treinvorm;
+  plan: Treinplan;
+}
+
+/** Alle tekeningen van een trein samen, zodat ook een gekoppelde trein zijn buitenkant in één keer tekent. */
+export function maakHuidtexturen(tekeningen: readonly Tekening[]): Huidtexturen {
+  const lakken = tekeningen.map(({ pixels, vorm, plan }) => maakLakbeeld(pixels, vorm, plan));
+  const beelden = tekeningen.map(({ pixels }) => pixels);
+  const totaal = beelden.reduce((som, { height }) => som + height, 0);
+  const breedste = Math.max(...beelden.map(({ width }) => width));
+  let onder = 1;
+  const vakken = beelden.map(({ width, height }) => {
+    onder -= height / totaal;
+    return { breed: width / breedste, hoog: height / totaal, onder };
+  });
+  return {
+    lak: bundel(lakken), onderstel: bundel(beelden.map(maakOnderstelbeeld)), vakken,
+    masker: vervloei(stapelBeelden(tekeningen.map(({ pixels, plan }) => maakMasker(pixels, plan)), false)),
+    tekens: lakken.map(({ tekens }) => tekens),
+    stickers: maakStickerblad(),
+  };
 }

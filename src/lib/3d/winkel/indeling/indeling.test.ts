@@ -7,6 +7,7 @@ import type { Winkelsoort } from './typen';
 
 const MATEN: [Winkelsoort, number, number][] = [
   ['supermarkt', 14.1, 6.6], ['supermarkt', 6, 9], ['supermarkt', 4, 4.5], ['supermarkt', 8.4, 6.6], ['supermarkt', 3, 3],
+  ['supermarkt', 6, 6], ['supermarkt', 20, 15], ['kiosk', 6, 11], ['koffie', 3, 4], ['koffie', 20, 15],
   ['kiosk', 7.7, 6.6], ['kiosk', 4, 4], ['koffie', 14, 6], ['koffie', 5, 5], ['bakker', 6, 5], ['winkel', 8, 7], ['snacks', 4.4, 1.5],
 ];
 

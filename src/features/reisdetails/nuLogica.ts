@@ -13,6 +13,8 @@ export type Reisfase =
 /** Eerder dan dit heb je aan "nu" nog niets. */
 const VOORUIT_MIN = 120;
 const BIJ_STATION_MIN = 20;
+/** Deuren gaan op de minuut dicht, niet op de seconde: wie rent wil het spoor nog zien. */
+const NOG_EVEN_MS = 60_000;
 
 /** Geeft null als er nu niets te doen is: te vroeg, al aangekomen, of de reis gaat niet door. */
 export function reisfase({ etappes: alles, haalbaar }: Reis, nu: number): Reisfase | null {
@@ -22,7 +24,7 @@ export function reisfase({ etappes: alles, haalbaar }: Reis, nu: number): Reisfa
   const index = etappes.findIndex(({ aankomst }) => Date.parse(aankomst.verwacht) > nu);
   const etappe = etappes[index];
   if (!etappe || etappe.vervalt) return null;
-  if (Date.parse(etappe.vertrek.verwacht) <= nu) {
+  if (Date.parse(etappe.vertrek.verwacht) + NOG_EVEN_MS <= nu) {
     return { soort: 'rijden', etappe, minuten: minutenTussen(moment, etappe.aankomst.verwacht) };
   }
   const minuten = minutenTussen(moment, etappe.vertrek.verwacht);

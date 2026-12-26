@@ -104,17 +104,32 @@ function ververs(nu: Toestand, rijdt: boolean, situatie: Rijsituatie, verzetter:
   return { remt, trapt };
 }
 
+/** Banden en benen vangen een stoeprand op: het beeld komt zacht op de nieuwe hoogte, het rijden zelf rekent met de echte. */
+function maakVering(y: number) {
+  const zicht = { y, stijging: 0 };
+  return {
+    zicht,
+    zet: (hoogte: number) => void Object.assign(zicht, { y: hoogte, stijging: 0 }),
+    ververs(sec: number, hoogte: number, stijging: number) {
+      const deel = Math.abs(hoogte - zicht.y) > 0.5 ? 1 : 1 - Math.exp(-sec * 14);
+      zicht.y += (hoogte - zicht.y) * deel;
+      zicht.stijging += (stijging - zicht.stijging) * deel;
+    },
+  };
+}
+
 /** Jouw fiets, met jou erop of ernaast. Weet niets van beeld of camera, net als `maakSpeler`. */
 export function maakFietser(begin: Stand, basis = WIELBASIS_M) {
   const nieuw = (plek: Stand): Toestand => ({ pose: { ...plek, basis }, snelheid: 0, uitslag: 0, helling: 0, trapper: 0, gereden: 0 });
   let nu = nieuw(begin);
   const modus = maakModus();
   const verzetter = maakVerzetter();
-  const beeld = (over: Pick<Fietsbeeld, 'stijging' | 'soort' | 'remt' | 'trapt'>): Fietsbeeld => ({
-    ...nu.pose, snelheid: nu.snelheid, helling: nu.helling, stuur: nu.uitslag, trapper: nu.trapper, gereden: nu.gereden,
+  const vering = maakVering(begin.y);
+  const beeld = (over: Pick<Fietsbeeld, 'soort' | 'remt' | 'trapt'>): Fietsbeeld => ({
+    ...nu.pose, ...vering.zicht, snelheid: nu.snelheid, helling: nu.helling, stuur: nu.uitslag, trapper: nu.trapper, gereden: nu.gereden,
     modus: modus.nu(), ...over,
   });
-  const stil = { stijging: 0, soort: null, remt: false, trapt: false };
+  const stil = { soort: null, remt: false, trapt: false };
   let laatste = beeld(stil);
 
   return {
@@ -131,6 +146,7 @@ export function maakFietser(begin: Stand, basis = WIELBASIS_M) {
     verplaats(plek: Stand) {
       nu = nieuw(plek);
       verzetter.wis();
+      vering.zet(plek.y);
       laatste = beeld(stil);
     },
     ververs(sec: number, stuur: Stuur, rijdbaar: Rijdbaar): Fietsbeeld {
@@ -145,7 +161,9 @@ export function maakFietser(begin: Stand, basis = WIELBASIS_M) {
       const rijdt = modus.ververs(onder.voor.soort === 'voetgebied' && onder.midden.soort === 'voetgebied', sec);
       const stijging = Math.atan2(onder.voor.hoogte - onder.achter.hoogte, basis);
       const { soort } = onder.midden;
-      return (laatste = beeld({ stijging, soort, ...ververs(nu, rijdt, { sec, stuur, stijging, soort }, verzetter, rijdbaar) }));
+      const gedaan = ververs(nu, rijdt, { sec, stuur, stijging, soort }, verzetter, rijdbaar);
+      vering.ververs(sec, nu.pose.y, stijging);
+      return (laatste = beeld({ soort, ...gedaan }));
     },
   };
 }

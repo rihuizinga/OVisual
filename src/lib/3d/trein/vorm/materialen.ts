@@ -18,12 +18,13 @@ function buig<T extends THREE.Material>(materiaal: T, buiging: Buiging, opties: 
   materiaal.defines = {
     ...materiaal.defines,
     ...(opties.deuren && { DEUREN: '' }), ...(opties.masker && { MASKER: '' }),
-    ...((opties.wand || opties.stof) && { PATROON: '' }), ...(opties.stof && { STOF: '' }), ...(opties.vlek && { VLEK: '' }),
+    ...((opties.wand || opties.stof || opties.hout) && { PATROON: '' }), ...(opties.stof && { STOF: '' }), ...(opties.vlek && { VLEK: '' }),
     ...(opties.aard && { AARD: '' }),
   };
   materiaal.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
       spoor: { value: bocht.punten }, stap: { value: bocht.stap }, masker: { value: opties.masker },
+      lakVoor: { value: (opties.lak ?? opties.los)?.voor }, lakAchter: { value: (opties.lak ?? opties.los)?.achter },
       deuren: { value: deuren }, perronkant: { value: perronkant }, richting,
     });
     shader.vertexShader = shader.vertexShader
@@ -51,7 +52,7 @@ export function maakDeel(
 }
 
 export function maakReeks(vorm: THREE.BufferGeometry, materiaal: THREE.Material, aantal: number, buiging: Buiging): THREE.InstancedMesh {
-  const deel = new THREE.InstancedMesh(vorm, buig(materiaal, buiging, { eigenKleur: true, stof: true }), Math.max(1, aantal));
+  const deel = new THREE.InstancedMesh(vorm, buig(materiaal, buiging, { eigenKleur: true, stof: true, aard: true }), Math.max(1, aantal));
   zetSchaduw(deel, buiging, {}, false);
   return deel;
 }
@@ -70,7 +71,7 @@ function zetSchaduw(deel: THREE.Mesh, buiging: Buiging, opties: Opties, schaduw 
 /** Verlichte binnenkant: kleur per punt, en een eigen gloed die `zetGloed` bij donker opvoert. */
 export function binnenmateriaal(ruw = 0.75): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({
-    vertexColors: true, roughness: ruw, emissive: '#fff1da', emissiveIntensity: 0.6, envMapIntensity: 0.25, side: THREE.DoubleSide,
+    vertexColors: true, roughness: ruw, emissive: '#fff0dc', emissiveIntensity: 0.6, envMapIntensity: 0.25, side: THREE.DoubleSide,
     userData: { gloed: 0.6 },
   });
 }

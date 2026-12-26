@@ -5,15 +5,15 @@ import { PANEEL, PLINT } from './huid';
 
 const WAND = kleur('#dcdad2');
 const PLAFOND = kleur('#e9e8e3');
-export const VLOER = kleur('#53534f');
-const GANGPAD = kleur('#6b6a64');
+export const VLOER = kleur('#56524c');
+const GANGPAD = kleur('#6f6a62');
 const BALG = kleur('#3b4047');
 const VOUW = kleur('#6a6660');
 const ONDERKANT = kleur('#1b1c1e');
 const TREDE = kleur('#605f5b');
 const TREDERAND = kleur('#e8c21c');
 const RAND = kleur('#3c434b');
-const LAMP = kleur('#fff3dd', 2.2);
+const LAMP = kleur('#ffefd8', 2.2);
 
 /** Vloer en plafond, op maat van de bak. In het gangpad ligt een lichtere loper. */
 function bouwDek(uit: Bouwer, omtrek: Omtrek, dek: Dek) {
@@ -84,10 +84,10 @@ function bouwStootrand(uit: Bouwer, omtrek: Omtrek, { langs, onder, boven, links
 const bouwLangswand = (uit: Bouwer, { van, tot, opzij, onder, boven }: Langswand) =>
   uit.vlak([van, onder[0], opzij], [tot, onder[1], opzij], [tot, boven[1], opzij], [van, boven[0], opzij], WAND);
 
-/** De doorgang tussen twee bakken: een harmonica van rubber, met de vouwen naar buiten. */
+/** De doorgang tussen twee bakken: een harmonica van rubber, met de vouwen naar binnen. */
 function bouwVouwbalg(uit: Bouwer, { van, tot, opzij, onder, boven }: Langswand) {
   const vouwen = 2 * Math.max(3, Math.round((tot - van) / 0.13));
-  const punt = (i: number) => [van + ((tot - van) * i) / vouwen, opzij + (i % 2 ? Math.sign(opzij) * 0.05 : 0)] as const;
+  const punt = (i: number) => [van + ((tot - van) * i) / vouwen, opzij + (i % 2 ? Math.sign(opzij) * -0.04 : 0)] as const;
   for (let i = 0; i < vouwen; i++) {
     const [[a, za], [b, zb]] = [punt(i), punt(i + 1)];
     uit.vlak([a, onder[0], za], [b, onder[1], zb], [b, boven[1], zb], [a, boven[0], za], i % 2 ? BALG : VOUW);

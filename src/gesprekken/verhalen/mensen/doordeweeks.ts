@@ -155,4 +155,46 @@ export default [
       'Met een ander weerbericht. Ja. En dan knuffelen ze dáár straks de verkeerde, als ik op bezoek kom. Dat troost mij enorm.',
       { weerzien: 'Ik ben bij Lot geweest. Binnen een uur had iemand me omhelsd, in een taal die ik niet ken. Ik was meteen thuis.' }],
   }),
+
+  gesprek('drumbuur',
+    { over: 'muziek', titel: 'Een drumstel in een flat', leeftijd: ['jong'], aard: ['uitbundig', 'grappig', 'vriendelijk'] }, {
+    begin: ['blij', 'Zeg eerlijk: hoe erg is het als je buurmeisje drumt? Op een schaal van één tot verhuizen.', {
+     'Verhuizen.': 'erg', 'Hangt ervan af. Kan ze het?': 'kunnen', 'Ben jij dat buurmeisje?': 'kunnen' }],
+    erg: ['verdrietig',
+      'Dat stond ook op het briefje. In hoofdletters, met een liniaal onderstreept. Een liniaal! Dan is iemand echt boos.', {
+     'Van welke buur?': 'briefje', 'Hoe laat drum je dan?': 'tijd' }],
+    kunnen: ['neutraal',
+      'Ik drum al elf jaar. Dus het is geen herrie, het is ingewikkelde herrie. Maar ik snap dat dat van beneden hetzelfde klinkt.', {
+     'Heeft iemand geklaagd?': 'briefje', 'Hoe laat drum je?': 'tijd' }],
+    tijd: ['neutraal',
+      'Tussen vier en vijf. En op een oefenset met rubber. Maar de bastrom gaat door de vloer, die trekt zich nergens iets van aan.', {
+     'Leg er iets onder.': 'mat', 'En de buren?': 'briefje' }],
+    briefje: ['neutraal', 'Mevrouw De Wit, van beneden. Achtentachtig. Ik durf al een week niet met de lift, want zij gebruikt de lift.', {
+     'Ga gewoon bij haar langs.': 'langs', 'Een week lang de trap?': 'trap' }],
+    mat: ['blij', 'Tennisballen! Die leg je onder een plank, en daar zet je alles op. Ik heb er al zestig. Van de tennisclub, ze zijn op.',
+      { 'Dat is geniaal.': 'eindbal', 'Vertel dat aan je buurvrouw.': 'langs' }],
+    langs: ['neutraal', 'En dan? Sorry dat ik besta, maar dan met een ritme?', {
+     'Vraag wat haar het meest stoort.': 'vraag', 'Neem een plant mee.': 'eindplant' }],
+    vraag: ['verbaasd',
+      'Daar had ik nog helemaal niet aan gedacht. Misschien is het alleen dat ene stuk. Dat stuk stoort mij ook, eigenlijk.', {
+     'Laat haar kiezen wat je oefent.': 'eindkeuze',
+      'Misschien houdt ze van jazz.': ['eindkies', 'Jazz, ja. En ik speel dus geen jazz. Ik speel waar jazz voor vlucht.'] }],
+    eindbal: ['blij', 'Als het werkt, bouw ik er een voor iedereen. Een heel land op tennisballen. Stel je voor.',
+      { weerzien: 'De tennisballen werken! Alleen stuitert mijn kruk nu mee. Ik drum een beetje op zee.' }],
+    eindplant: ['blij', 'Een rustige plant. Een varen. Een varen zegt: ik kom in vrede.',
+      { weerzien: 'De varen staat bij mevrouw De Wit op de kast. Hij trilt mee, zegt ze, tussen vier en vijf.' }],
+    eindkies: ['blij', 'Oké, ik ga. Vandaag. Met de lift. Als ik niet terugkom, dan mag jij mijn bekkens.',
+      { weerzien: 'Mevrouw De Wit was vroeger danseres! Ze vond alleen dat ik uit de maat was. En ze had nog gelijk ook.' }],
+    eindkeuze: ['blij',
+      'Haar laten kiezen. Dat is slim. Dan is het ineens van haar en van mij. En als ze een wals kiest, dan leer ik een wals.',
+      { weerzien: 'Het werd een wals! Eén twee drie, één twee drie. Ze tikt mee op de verwarming. We zijn bijna goed.' }],
+    trap: ['verdrietig',
+      'Vijf hoog! Met een bekken onder mijn arm! En gisteren kwam ik haar op de trap tegen. Zij nam ook de trap. Zij ontwijkt mij óók.', {
+     'Dan zijn jullie allebei bang.': 'allebei', 'Zei ze iets?': 'niks' }],
+    niks: ['verbaasd', 'Ze keek naar het bekken. Ze keek naar mij. En toen zei ze: hm.',
+      'Ik heb er de hele nacht over nagedacht. Hm. Dat kan van alles zijn.', {
+     'Vraag haar wat haar stoort.': 'vraag', 'Ze nam wel de trap voor jou.': 'allebei' }],
+    allebei: ['blij', 'Achtentachtig, en dan de trap nemen voor mij! Dat is eigenlijk… best een compliment? Of heel erg?', {
+     'Morgen samen in de lift.': 'eindkies', 'Breng iets mee voor haar.': 'eindplant' }],
+  }),
 ];

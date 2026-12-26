@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Vorm } from '@/lib/winkel/producten';
+import { croissant, donut, flap } from './gebak';
 
 const RONDJES = 7;
 
@@ -137,7 +138,7 @@ const VORMEN: Record<Vorm, () => THREE.BufferGeometry> = {
   blik: () => rond([[0.4, 0], [0.5, 0.05], [0.5, 0.92], [0.42, 0.98], [0.42, 1]]),
   beker: () => rond([[0.34, 0], [0.45, 0.86], [0.5, 0.88], [0.5, 0.94], [0.44, 1]]),
   bak: () => rond([[0.38, 0], [0.48, 0.8], [0.5, 0.82], [0.5, 0.9], [0.42, 1]]),
-  driehoek, doos, zak, banaan,
+  driehoek, doos, zak, banaan, croissant, donut, flap,
   bol: () => bol(1),
   broodje: () => bol(0.72),
 };

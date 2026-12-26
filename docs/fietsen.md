@@ -1,0 +1,31 @@
+# Fietsen
+
+Alles staat in `src/lib/3d/fiets`; de ingang is `index.ts`. De Fiets-agent beheert die map.
+
+## Gebruik
+
+- `plaatsStalling(bouwStalling({ breed, diep, hoog, toeval, bezetting, huur }), { x, y, z, hoek })` geeft een stalling in wereldmaten:
+  vloeren, hindernissen, dingen om aan te raken en waar je met de fiets mag komen. De open voorkant ligt op `z = 0`, naar binnen is `-z`.
+  Onder 2,75 meter hoogte komen er geen bovenrekken.
+- `maakFietsen({ station, stalling, rijdbaar, loopbaar })` is je eigen fiets plus de huurfietsen. Zet `bedienbaar()` bij de andere knoppen
+  en roep elke stap `ververs(sec, stuur, ik)` aan. Komt daar een houding uit, dan heb je een fiets bij je en stuurt de speler niet zelf.
+- `rijdbaar` is `maakRijvlak({ ..., hoogteOp })` over de wegvlakken van de kaart, plus de vloer van de stalling. `hoogteOp(x, z)` geeft de
+  hoogte van de grond; zonder is alles vlak. Waar de kaart niets zegt, kun je niet rijden.
+- `volgRijroute(zoekRijroute(...))` laat andere fietsers rijden.
+
+De eigen fiets staat in de browser onder `ovisual.fiets`. Een geleende huurfiets is na opnieuw laden weer terug.
+
+## Wat we over de stallingen in Delft weten
+
+Wegen, fietspaden en stoepen komen uit de BGT, laag `wegdeel`, via PDOK. Dat is nagekeken in de data zelf.
+
+De rest komt alleen uit samenvattingen in zoekresultaten. De pagina's zelf konden we niet openen, dus **niets hiervan is bevestigd**:
+
+- onder het Stationsplein ongeveer 5.000 plekken, met per rij het aantal vrije plekken; een tweede stalling van ongeveer 2.700;
+  bronnen noemen verschillende aantallen;
+- gratis, en stalling 1 en 2 dag en nacht open;
+- rekken in twee lagen, en vanaf het fietspad zo de stalling in;
+- OV-fietsen te huur bij het station.
+
+Niet gevonden: of je binnen mag fietsen, waar de ingangen precies zijn en hoe de hellingbaan loopt.
+In de stalling loop je daarom met de fiets aan de hand. Kleuren, borden en indeling zijn een eigen ontwerp.

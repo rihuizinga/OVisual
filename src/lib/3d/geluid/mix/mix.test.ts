@@ -47,10 +47,10 @@ test('naderen klinkt hoger, weggaan lager, verspringen doet niets', () => {
   expect(doppler(NaN, 100, 0)).toBe(1);
 });
 
-test('hoogstens elf lussen, het hardst en belangrijkst eerst', () => {
+test('hoogstens negen lussen, het hardst en belangrijkst eerst', () => {
   const kandidaten = Array.from({ length: 30 }, (_, i) => ({ bron: i, volume: i / 30, belang: 1 }));
   const keuze = kiesStemmen(kandidaten, () => false);
-  expect([...keuze].sort((a, b) => a - b)).toEqual([19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29]);
+  expect([...keuze].sort((a, b) => a - b)).toEqual([21, 22, 23, 24, 25, 26, 27, 28, 29]);
   expect(kiesStemmen([{ bron: 'stil', volume: 0, belang: 9 }], () => true).size).toBe(0);
   expect([...kiesStemmen([{ bron: 'a', volume: 0.5, belang: 1 }, { bron: 'b', volume: 0.3, belang: 2 }], () => false, 1)]).toEqual(['b']);
 });

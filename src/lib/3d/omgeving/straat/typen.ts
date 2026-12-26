@@ -1,0 +1,38 @@
+import type { Vloersteen } from '../../materiaal/soorten';
+import type { Punt } from '../../spoor/spoorpad';
+
+/** Stuk grond uit de Basisregistratie Grootschalige Topografie, met de vloer die erbij hoort. Plekken in meters rond het midden. */
+export interface Gronddeel {
+  soort: Vloersteen;
+  /** Stoep, groen en erf liggen een stoeprand hoger dan de rijbaan; water ligt diep. */
+  peil: Peil;
+  /** Eerst de buitenrand, daarna de gaten. */
+  ringen: Punt[][];
+  /** Ligt boven een ander stuk grond, zoals een brug over de gracht. */
+  brug?: true;
+}
+
+/** `voet` is de plek van een gebouw: het 3D-gebouw staat er niet altijd precies op, dus er ligt een vloer onder. */
+export type Peil = 'hoog' | 'voet' | 'laag' | 'water';
+
+/** De stoep ligt op straathoogte 0, want daar lopen mensen; de rijbaan ligt een stoeprand lager. */
+export const PEILHOOGTE: Record<Peil, number> = { hoog: 0, voet: -0.03, laag: -0.08, water: -1.1 };
+
+/** Platte getallenrijen, zodat ze zonder kopiëren tussen achtergrond en beeld kunnen. */
+export interface Grondvorm {
+  plekken: Float32Array;
+  /** Richting van het patroon, als cosinus en sinus per hoekpunt. */
+  richting: Float32Array;
+  /** Tint per hoekpunt ten opzichte van de gewone kleur: 0 tot 255, met 128 als ongewijzigd. */
+  verf: Uint8Array;
+  index: Uint32Array;
+}
+
+/** Bruggen liggen een haar hoger, zodat ze niet door de oever heen flikkeren. */
+export const BRUG_HOGER = 0.006;
+
+/** Iets kleins dat in de straat ligt, op een plek uit de kaart. */
+export interface Inleg {
+  soort: 'kolk' | 'putdeksel' | 'boomspiegel';
+  plek: Punt;
+}

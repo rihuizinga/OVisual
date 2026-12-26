@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { GeladenTrein } from '../bouwTrein';
 import { PERRON_HOOGTE, type Treinindeling } from '../loopvlakken';
 import { leesZijkant, vindRuiten } from '../plan/lees';
@@ -9,6 +10,9 @@ import { Romp } from '../treinGeometrie';
 import { bakgrenzen, frontVan, PIXELS_PER_METER } from '../treinvorm';
 import { bouwCabine, bouwCabinewanden, bouwSpiegel, maakCabine, type Cabine } from '../bediening/cabine';
 import { LEEG, vindCoupeplekken, voegSamen } from '../bediening/coupe';
+import { gladdeNeus } from '../kop/neus';
+import { bouwVoorruiten } from '../kop/voorruit';
+import { bouwStickers } from '../lak/stickers';
 import { bouwAankleding } from './aankleding';
 import { bouwBinnen, bouwLampen } from './binnen';
 import { Bouwer } from './bouwer';
@@ -18,7 +22,7 @@ import { bouwDeurlampen, bouwFrontlampen, bouwPerronlicht, bouwTreden } from './
 import { binnenmateriaal, maakDeel, type Buiging } from './materialen';
 import { bouwPosters } from './posters';
 import { bouwSchermen, maakSchermbeeld } from './schermen';
-import { maakHuidtexturen } from './texturen';
+import { maakHuidtexturen, type Textuurvak } from './texturen';
 
 type Geladen = GeladenTrein['rompen'][number];
 
@@ -30,7 +34,7 @@ function lees({ beeld, pixels, vorm: omlijnd, rijtuigen }: Geladen) {
   const grenzen = bakgrenzen(beeld, rijtuigen);
   const zijkant = leesZijkant(vindRuiten(pixels), vorm.breedte, vorm.hoogte, soort);
   const plan = maakPlan({ romp: new Romp(vorm, grenzen), beeld, soort, zijkant });
-  const diep = verdiep(vorm, plan);
+  const diep = gladdeNeus(verdiep(vorm, plan));
   const romp = new Romp(diep, grenzen);
   return { plan, vorm: diep, romp, omtrek: omtrekVan(romp), front: frontVan(beeld), pixels };
 }
@@ -43,20 +47,43 @@ interface Deelplek {
   eersteDeur: number;
 }
 
-/** Buitenkant, bekleding en wielen; per tekening één keer, ook als het deel twee keer in de trein zit. */
-function bouwHuiddelen({ plan, vorm, romp, omtrek, pixels }: Gelezen, plekken: Deelplek[], buiging: Buiging): THREE.Mesh[] {
-  const { lak, masker, onderstel } = maakHuidtexturen(pixels, vorm, plan);
-  const zet = (geometrie: THREE.BufferGeometry) => herhaal(geometrie, plekken);
+type Huiddeel = Gelezen & { plekken: Deelplek[] };
+
+/** Buitenkant, stickers, bekleding en wielen van de hele trein: vier tekenopdrachten, hoeveel soorten er ook gekoppeld zijn. */
+function bouwHuiddelen(delen: readonly Huiddeel[], buiging: Buiging): THREE.Mesh[] {
+  const { lak, masker, onderstel, vakken, stickers, tekens } = maakHuidtexturen(delen);
+  const samen = (bouw: (deel: Huiddeel) => THREE.BufferGeometry) =>
+    mergeGeometries(delen.map((deel, i) => herhaal(inVak(bouw(deel), vakken[i]!), deel.plekken)));
   const verf = new THREE.MeshStandardMaterial({
-    map: lak, roughnessMap: masker, metalness: 0, envMapIntensity: 0.7, side: THREE.DoubleSide,
+    map: lak.verte, roughnessMap: masker, metalness: 0, envMapIntensity: 0.7, side: THREE.DoubleSide,
   });
-  const wielen = new THREE.MeshStandardMaterial({ map: onderstel, alphaTest: 0.5, roughness: 0.9, side: THREE.DoubleSide });
-  const wand = zet(bouwBekleding(vorm, romp, omtrek, plan));
+  const wielen = new THREE.MeshStandardMaterial({ map: onderstel.verte, alphaTest: 0.5, roughness: 0.9, side: THREE.DoubleSide });
+  const huid = samen(({ romp, vorm, plan }) => bouwHuid(romp, vorm, plan));
+  const wand = samen(({ vorm, romp, omtrek, plan }) => bouwBekleding(vorm, romp, omtrek, plan));
+  const geplakt = new Bouwer();
+  delen.forEach(({ romp, vorm, plan, plekken }, i) => plekken.forEach((plek) => {
+    Object.assign(geplakt, plek);
+    bouwStickers(geplakt, romp, plan, tekens[i]!, vorm.hoogte);
+  }));
+  geplakt.begin = 0;
+  const folie = new THREE.MeshStandardMaterial({
+    map: stickers, vertexColors: true, transparent: true, depthWrite: false, roughness: 0.55, envMapIntensity: 0.7, side: THREE.DoubleSide,
+  });
+  const plakwerk = maakDeel(geplakt.maak(), folie, buiging, { deuren: true });
+  plakwerk.renderOrder = 1;
   return [
-    maakDeel(zet(bouwHuid(romp, vorm, plan)), verf, buiging, { masker, deuren: true, schaduw: true, lak: true }),
+    plakwerk,
+    maakDeel(huid, verf, buiging, { masker, deuren: true, schaduw: true, lak: lak.randen }),
     maakDeel(wand, binnenmateriaal(0.7), buiging, { masker, eigenKleur: true, wand: true }),
-    maakDeel(zet(bouwOnderstel(vorm, romp, plan)), wielen, buiging, { schaduw: true }),
+    maakDeel(samen(({ vorm, romp, plan }) => bouwOnderstel(vorm, romp, plan)), wielen, buiging, { schaduw: true, los: onderstel.randen }),
   ];
+}
+
+/** Verschuift de tekening op een vorm naar zijn eigen vak in de gedeelde textuur. */
+function inVak(vorm: THREE.BufferGeometry, { breed, hoog, onder }: Textuurvak): THREE.BufferGeometry {
+  const uv = vorm.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * breed, onder + uv.getY(i) * hoog);
+  return vorm;
 }
 
 /** Zet dezelfde vorm op meer plekken in de trein; elke deur krijgt daar zijn eigen nummer. */
@@ -83,7 +110,7 @@ function herhaal(vorm: THREE.BufferGeometry, plekken: Deelplek[]): THREE.BufferG
 type Bouwers = Record<'vast' | 'klein' | 'lampen' | 'deurlampen' | 'treden' | 'perronlicht' | 'glas' | 'beeldschermen', Bouwer>;
 
 /** Zet alles wat verzameld is om in zo min mogelijk tekenopdrachten. */
-function maakLosseDelen(bouwers: Bouwers, buiging: Buiging, huiddelen: (Gelezen & { plekken: Deelplek[] })[]) {
+function maakLosseDelen(bouwers: Bouwers, buiging: Buiging, huiddelen: Huiddeel[]) {
   const { vast, klein, lampen, deurlampen, treden, perronlicht, glas, beeldschermen } = bouwers;
   const beeld = maakSchermbeeld();
   const gloed = (kracht: number) => new THREE.MeshStandardMaterial({
@@ -99,9 +126,9 @@ function maakLosseDelen(bouwers: Bouwers, buiging: Buiging, huiddelen: (Gelezen 
   const maak = (bouwer: Bouwer, materiaal: THREE.Material, opties: Parameters<typeof maakDeel>[3]) =>
     maakDeel(bouwer.maak(), materiaal, buiging, opties);
   const delen = {
-    huid: huiddelen.flatMap((deel) => bouwHuiddelen(deel, deel.plekken, buiging)),
+    huid: bouwHuiddelen(huiddelen, buiging),
     vast: maak(vast, binnenmateriaal(), { eigenKleur: true, wand: true, aard: true }),
-    klein: maak(klein, binnenmateriaal(0.45), { eigenKleur: true, aard: true }),
+    klein: maak(klein, binnenmateriaal(0.45), { eigenKleur: true, aard: true, hout: true }),
     treden: maak(treden, binnenmateriaal(0.5), { eigenKleur: true, deuren: true }),
     lampen: maak(lampen, gloed(1.1), { eigenKleur: true, kop: true }),
     deurlampen: maak(deurlampen, new THREE.MeshBasicMaterial({ vertexColors: true }), { deuren: true }),
@@ -115,7 +142,7 @@ function maakLosseDelen(bouwers: Bouwers, buiging: Buiging, huiddelen: (Gelezen 
 
 /** Alle onderdelen van de trein, nog recht; het materiaal buigt ze langs het spoor. */
 export function bouwDelen(trein: GeladenTrein, buiging: Buiging) {
-  const gelezen = new Map<string, Gelezen & { plekken: Deelplek[] }>();
+  const gelezen = new Map<string, Huiddeel>();
   const [vast, klein, lampen, deurlampen, treden, perronlicht, glas, beeldschermen] =
     [new Bouwer(), new Bouwer(), new Bouwer(), new Bouwer(), new Bouwer(), new Bouwer(), new Bouwer(true), new Bouwer()] as const;
   const indeling: Treinindeling = { vloeren: [], deuren: [], stoelen: [], bakken: [] };
@@ -142,7 +169,8 @@ export function bouwDelen(trein: GeladenTrein, buiging: Buiging) {
     bouwDeurlampen(deurlampen, deel.romp, plan);
     bouwTreden(treden, plan, PERRON_HOOGTE);
     bouwPerronlicht(perronlicht, plan, PERRON_HOOGTE);
-    bouwGlas(glas, deel.romp, omtrek, plan, front);
+    bouwGlas(glas, deel.romp, omtrek, plan);
+    bouwVoorruiten(glas, vast, klein, deel.romp, front);
     const schuif = <T extends { langs: number }>(lijst: T[]) => lijst.map((ding) => ({ ...ding, langs: ding.langs + begin }));
     const stuk = <T extends { van: number; tot: number }>(lijst: T[]) =>
       lijst.map((ding) => ({ ...ding, van: ding.van + begin, tot: ding.tot + begin }));

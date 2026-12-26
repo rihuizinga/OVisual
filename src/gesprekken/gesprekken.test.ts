@@ -1,16 +1,16 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { bezwaren, eindes, geenVariaties, kortste, langste, zinnenVan } from './keuring';
-import { laadGesprekken, laadLosseZinnen, laadUitwisselingen } from '.';
+import { laadDienstzinnen, laadGesprekken, laadLosseZinnen, laadUitwisselingen } from '.';
 import {
-  ONDERWERPEN, antwoord, begin, leegGeheugen, maakPersoon, onderbreek, onthoud, past, kiesGesprek, stop,
+  DIENSTACTIES, ONDERWERPEN, antwoord, begin, leegGeheugen, maakPersoon, onderbreek, onthoud, past, kiesDienstzin, kiesGesprek, stop,
   type Gesprek, type LosseZin, type Stand, type Uitwisseling, type Voorwaarden,
 } from '@/lib/gesprek';
 import { voorbeeld } from './voorbeeld';
 
 const HOOGSTENS_GELIJK = 0.02;
-const MINSTENS = 200;
+const MINSTENS = 210;
 /** Hoogstens dit deel van de keuzes mag er niets toe doen: elk antwoord dezelfde reactie. */
-const HOOGSTENS_ZONDER_GEVOLG = 0.08;
+const HOOGSTENS_ZONDER_GEVOLG = 0.04;
 
 let gesprekken: Gesprek[];
 let uitwisselingen: readonly Uitwisseling[];
@@ -112,5 +112,22 @@ describe('korte teksten', () => {
   it('passen in een tekstballon', () => {
     const alles = [...uitwisselingen.flatMap(({ regels }) => regels), ...zinnen.map(({ tekst }) => tekst)];
     expect(alles.filter((tekst) => tekst.length > 140)).toEqual([]);
+  });
+
+  it('laten personeel op alles wat je doet op zes manieren reageren', async () => {
+    const dienst = await laadDienstzinnen();
+    expect(Object.keys(dienst).sort()).toEqual([...DIENSTACTIES].sort());
+    const alles = Object.values(dienst).flat();
+    expect(new Set(alles).size).toBe(alles.length);
+    expect(alles.filter((zin) => zin.length > 140)).toEqual([]);
+    for (const actie of DIENSTACTIES) {
+      const lijst = dienst[actie];
+      expect(lijst.length, actie).toBeGreaterThanOrEqual(6);
+      lijst.forEach((zin) => [0, 0.5, 0.999].forEach((kans) => {
+        const volgende = kiesDienstzin(dienst, actie, zin, () => kans);
+        expect(lijst).toContain(volgende);
+        expect(volgende).not.toBe(zin);
+      }));
+    }
   });
 });

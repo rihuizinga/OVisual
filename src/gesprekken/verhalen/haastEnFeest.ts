@@ -11,7 +11,7 @@ export default [
      'Wordt het je eerste kleinkind?': 'baby', 'Heb je alles bij je?': 'tas' }],
     baby: ['blij', 'Mijn eerste! Ik word opa. Ik ben nog helemaal geen opa, ik heb net een nieuwe spijkerbroek gekocht.',
       'Moet je daar iets voor kunnen?', {
-     'Pannenkoeken bakken.': 'kunnen',
+     'Pannenkoeken bakken.': 'koek',
       'Ja zeggen als de ouders nee zeggen.': ['kunnen', 'Dat ligt me. Dat heb ik dertig jaar opgespaard.'] }],
     tas: ['verdrietig', 'Ik heb… een kruiswoordboekje, een banaan en één want. Eén. Het is niet eens mijn want.', {
      'Dat is precies genoeg.': 'eindwant', 'Koop daar iets zachts.': 'eindbeer' }],
@@ -25,6 +25,14 @@ export default [
       { weerzien: 'Ik was op tijd! Ze legden hem in mijn armen en ik zei: goedenavond. Goedenavond! Tegen een baby!' }],
     eindopa: ['verdrietig', 'Ik bewaar het. Mijn eigen vader huilde nooit. Die ging dan de auto wassen. … Ik ga niet de auto wassen.',
       { weerzien: 'Ik heb hem vastgehouden. Drie kilo en een beetje. En ik heb staan janken, midden op die gang. De auto is nog vies.' }],
+    koek: ['blij', 'Pannenkoeken! Dat kan ik! Ik kan ze omgooien! Eén keer is er een in de lamp gebleven, maar toen was ik nog geen opa.', {
+     "Precies zo'n opa wil een kind.": 'lamp', 'En ja zeggen, kun je dat ook?': 'kunnen' }],
+    lamp: ['blij', 'Hij heeft er drie dagen gehangen. Mijn dochter was vijf.',
+      'Ze nam vriendinnetjes mee om hem te laten zien. O jee. Vijf. En nu krijgt ze er zelf een.', {
+     'Ga dan! Straks mis je het.': 'eindhuil', 'Neem alvast een pan mee.': 'eindpan' }],
+    eindpan: ['blij', 'Een pan mee naar het ziekenhuis! Nee. Ja! Nee. Ik koop wel stroop. Dan heb ik in elk geval stroop. Dag!',
+      { weerzien:
+        'Het is een jongetje! Ik kwam binnen met een fles stroop! De zuster zei: dat had nog even gekund, meneer. Hij heeft mijn oren!' }],
   }),
 
   gesprek('ringen-vergeten', { over: 'grappig', titel: 'De getuige zonder ringen', leeftijd: ['jong', 'volwassen'], haast: true }, {
@@ -66,19 +74,35 @@ export default [
     stuk: ['neutraal', 'Over een uur doek op. Ik ben de bode. Ik kom op, ik zeg één zin, ik ga af. En ik moet nog een snor.', {
      'Eén zin?': 'zinnen', 'Een snor?': 'snor' }],
     zinnen: ['neutraal', 'Eén. Dat is erger dan honderd. Bij honderd zinnen mag je er een missen.',
-      'Bij één ben je dan gewoon een man die verkeerd binnenkwam.', {
-     'Oefen hem op mij.': 'oefen',
-      'Zeg hem langzaam.': ['oefen', 'Langzaam. Goed. Met een pauze. In die pauze zit mijn hele opleiding.'] }],
+      'Bij één ben je dan gewoon een man die verkeerd binnenkwam.', { 'Oefen hem op mij.': 'oefen', 'Zeg hem langzaam.': 'langzaam' }],
     snor: ['verdrietig', 'In mijn tas. Hij viel er gisteren af in de soep van de graaf. En die graaf at door. Vakman.', {
      'Doe hem er nu alvast op.': 'eindsnor', 'Neem een tube lijm mee.': 'eindlijm' }],
     oefen: ['neutraal', '"Mevrouw. Uw paard is terug. … Maar uw man niet."', {
-     'O nee! Mijn man!': 'eindraak', 'Kippenvel. Zo houden.': 'eindraak' }],
+     'O nee! Mijn man!': 'eindraak', 'Kippenvel. Zo houden.': 'houden' }],
     eindsnor: ['blij', 'Goed idee, dan went hij. Zit hij recht? Laat maar, geen tijd! Ik ga!',
       { weerzien: 'De snor bleef zitten! Hij zat er de volgende ochtend nog. Ik heb hem er met azijn af moeten halen.' }],
     eindraak: ['blij', 'Dat was hem. Dat wás hem! Niks meer zeggen nu. Paard, man. Paard, man. Dag!',
       { weerzien: 'Paard, man! Het ging goed! Iemand in de zaal riep zachtjes: och. Dat was het mooiste och van mijn carrière.' }],
     eindlijm: ['verbaasd', 'Een winkel! Eén minuut! Als je me morgen in de krant ziet, dan is het zonder snor. Dag!',
       { weerzien: 'Die lijm was voor hout. Hij heeft er drie dagen gezeten, die snor. Mijn dochter vond hem me staan.' }],
+    houden: ['blij', 'Zo houden, zo houden… En mijn hand? Waar was mijn hand? Ik geloof dat ik iets met mijn hand deed.', {
+     'Op je hart.': 'hart', 'Die hing er gewoon bij.': 'eindhand' }],
+    hart: ['verbaasd', 'Op mijn hart! Voor een paard! Dat is het natuurlijk! De bode hield van dat paard! Niemand heeft dat ooit bedacht!',
+      { 'Speel het zo.': 'eindpaard', 'Niet te veel nadenken nu.': 'eindraak' }],
+    eindpaard: ['blij', 'Dan huil ik dus om het paard en niet om de man. De regisseur gaat me vermoorden. Of een prijs geven. Ik ga!',
+      { weerzien:
+        'De krant schreef over één ding: de bode. Hij hield zichtbaar van zijn paard, stond er. De weduwe praat niet meer tegen me.' }],
+    eindhand: ['verdrietig',
+      'Erbij? Hángen? Vier jaar toneelschool! … Goed. Dan laat ik hem hangen. Dan heeft de bode gewoon een moe handje.',
+      { weerzien: 'Het moeie handje was een succes. Er waren twee mensen die dachten dat het iets betekende. Ik heb het zo gelaten.' }],
+    langzaam: ['neutraal', 'Mevrouw. … … … Uw paard. … … Nee, nu ben ik te langzaam. Nu denkt ze dat ik haar paard te koop aanbied.', {
+     'Ik zou hem kopen.': 'koop', 'Doe hem eens gewoon.': 'oefen' }],
+    koop: ['blij', 'Ha! Niet doen, het is een kist met een deken! De achterkant is Willem van het licht. Die is allergisch voor de deken.',
+      { 'Dan niest het paard?': 'eindnies', 'Terug naar je zin.': 'oefen' }],
+    eindnies: ['blij', 'Elke avond! Precies na mijn zin! Dus ik zeg: uw paard is terug.',
+      'En dan: HATSJOE. … O. Daar moet ik dus op spelen. Gezondheid! Dat zeg ik! Dag!',
+      { weerzien:
+        'Ik zei gezondheid tegen het paard! De hele zaal lag plat. De weduwe ook. Willem heeft nu een zakdoek van de theatergroep.' }],
   }),
 
   gesprek('kerst-voor-twee',

@@ -1,4 +1,18 @@
-import type { Boek, Controle, Gebeurtenis, Laatje, Meting, Overzicht, Prio, Probleem, Stand, Taak, Verslag } from '../typen.ts';
+import type {
+  Boek,
+  Computer,
+  Controle,
+  Gebeurtenis,
+  Laatje,
+  Meting,
+  Nakijkwerk,
+  Overzicht,
+  Prio,
+  Probleem,
+  Stand,
+  Taak,
+  Verslag,
+} from '../typen.ts';
 import { kortLaatje, kortProblemen, kortTaak, laatsteTaken, laatsteVerslagen } from './inkorten.ts';
 
 /** Meer past er niet in één document van de database; dit houdt ruimte over. */
@@ -21,6 +35,8 @@ export interface Vers {
   /** Ontbreekt in pakketjes van voor de prioriteiten. */
   prio?: Prio[];
   overzicht?: Overzicht;
+  computer?: Computer;
+  nagekeken?: Nakijkwerk[];
   /** Lijsten zijn ingekort; de aantallen niet. */
   ingekort?: boolean;
   problemen: KortProbleem[];
@@ -76,6 +92,8 @@ function pak(stand: Stand, [gebeurtenissen, opgelost, verslagen, bestanden, boek
     verslagen: laatsteVerslagen(stand.verslagen, verslagen),
     prio: stand.prio,
     ...(stand.overzicht && { overzicht: stand.overzicht }),
+    ...(stand.nagekeken && { nagekeken: stand.nagekeken }),
+    ...(stand.computer && { computer: stand.computer }),
     ...(boeken < ALLES && { ingekort: true }),
     problemen: kortProblemen(stand.problemen, opgelost, los).map((p) => ({ ...p, advies: advies.plek(p.advies) })),
     adviezen: advies.waarden,
@@ -135,6 +153,8 @@ export function voegSamen(oud: Stand, vers: Vers): Stand {
     controle: vers.controle,
     prio: vers.prio ?? oud.prio,
     overzicht: vers.overzicht ?? oud.overzicht,
+    computer: vers.computer ?? oud.computer,
+    nagekeken: vers.nagekeken ?? oud.nagekeken,
     ingekort: vers.ingekort,
     laatjes: vers.laatjes.length ? maakLaatjes(oud.laatjes, vers) : oud.laatjes,
     // Wat open staat, bepaalt de nieuwe meting. Wat eerder is opgelost, blijft voor het terugkijken.

@@ -26,6 +26,22 @@ export function verwijzingen(van: string, inhoud: string, bestaat: (pad: string)
   });
 }
 
+const VERZAMEL = /\bimport\.meta\.glob(?:<[^(]*>)?\(\s*(\[[^\]]*\]|['"][^'"]+['"])/g;
+
+const patroon = (tekst: string) =>
+  new RegExp(`^${tekst.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*\/|\*/g, (ster) => (ster === '*' ? '[^/]*' : '(?:.*/)?'))}$`);
+
+/** Bestanden die met `import.meta.glob` in één keer worden opgehaald, zoals alle gesprekken. */
+export function verzameld(van: string, inhoud: string, bestanden: string[]): string[] {
+  return [...inhoud.matchAll(VERZAMEL)].flatMap(([, lijst]) => {
+    const paden = [...lijst!.matchAll(/['"](!?)([^'"]+)['"]/g)]
+      .filter(([, , pad]) => pad!.startsWith('.'))
+      .map(([, niet, pad]) => ({ niet: niet === '!', past: patroon(posix.join(posix.dirname(van), pad!)) }));
+    const [wel, niet] = [paden.filter((pad) => !pad.niet), paden.filter((pad) => pad.niet)];
+    return bestanden.filter((pad) => pad !== van && wel.some(({ past }) => past.test(pad)) && !niet.some(({ past }) => past.test(pad)));
+  });
+}
+
 /** Groepen bestanden die elkaar in een rondje nodig hebben (Tarjan). */
 export function vindKringen(graaf: Map<string, string[]>): string[][] {
   const nummer = new Map<string, number>();
@@ -56,6 +72,7 @@ export function meetImports(inhouden: Map<string, string>): { vondsten: Vondst[]
   const graaf = new Map<string, string[]>();
   const echt = new Map<string, string[]>();
   const gebruikt = new Set<string>();
+  const alle = [...inhouden.keys()];
   for (const [bestand, inhoud] of inhouden) {
     if (!/\.tsx?$/.test(bestand)) continue;
     const lijst = verwijzingen(bestand, inhoud, (pad) => inhouden.has(pad));
@@ -64,6 +81,7 @@ export function meetImports(inhouden: Map<string, string>): { vondsten: Vondst[]
       bestand,
       lijst.filter(({ alleenType }) => !alleenType).map(({ doel }) => doel),
     );
+    if (!bestand.includes('.test.')) verzameld(bestand, inhoud, alle).forEach((doel) => gebruikt.add(doel));
     // De eigen test telt niet: een bestand dat alleen getest wordt, gebruikt niemand.
     lijst.filter(({ doel }) => bestand.replace('.test.', '.') !== doel).forEach(({ doel }) => gebruikt.add(doel));
   }

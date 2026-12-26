@@ -2,7 +2,7 @@ import { uitSchap } from '@/lib/winkel/producten';
 import type { Zitplek } from '../../wereld/typen';
 import { zetMeubels } from './meubels';
 import { maakVrij, zoekPlekken } from './plekken';
-import { inWinkel } from './stelsel';
+import { inWinkel, staVoor } from './stelsel';
 import type { Indeling, Meubel, Winkelmaat } from './typen';
 import { hangDeuren, maakVoorraadlijst, vulMeubel } from './vakken';
 import { maakHindernissen, maakVloeren } from './vloer';
@@ -17,6 +17,24 @@ const stoelen = (tafel: Meubel): Zitplek[] => [-1, 1].map((kant) => {
   const hoek = tafel.hoek + Math.PI + ((kant < 0 ? 1 : -1) * Math.PI) / 2;
   return { id: `${tafel.id}-stoel-${kant < 0 ? 'links' : 'rechts'}`, x, y: 0, z, hoek };
 });
+
+export const KRUK_VOOR_M = 0.62;
+/** Zo hoog zijn je voeten als je op een kruk zit, op de voetensteun. */
+const VOETEN_M = 0.27;
+
+/** Waar de krukken langs een bar staan, gemeten vanaf het midden. */
+export function krukken({ breed }: Pick<Meubel, 'breed'>): number[] {
+  const aantal = Math.max(1, Math.floor(breed / 0.72));
+  return Array.from({ length: aantal }, (_, i) => ((i + 0.5) / aantal - 0.5) * breed);
+}
+
+/** Aan de bar kijk je naar buiten. */
+const barkrukken = (bar: Meubel): Zitplek[] => krukken(bar).map((rechts, i) => {
+  const { x, z, hoek } = staVoor(bar, rechts, KRUK_VOOR_M);
+  return { id: `${bar.id}-kruk-${i}`, x, y: VOETEN_M, z, hoek };
+});
+
+const plaatsen = (meubel: Meubel) => (meubel.soort === 'tafel' ? stoelen(meubel) : meubel.soort === 'bar' ? barkrukken(meubel) : []);
 
 function lichtlijnen({ breed, diep }: Winkelmaat): Indeling['lijnen'] {
   const [lang, dwars] = breed >= diep ? (['x', diep] as const) : (['z', breed] as const);
@@ -45,7 +63,7 @@ export function maakIndeling(
     ...maat, meubels, sluis, vakken, deuren, zelfscan, plekken, hindernissen,
     kaart: kaart.map(({ id }) => id),
     lijnen: lichtlijnen(maat),
-    zitplekken: meubels.filter((meubel) => meubel.soort === 'tafel').flatMap(stoelen),
+    zitplekken: meubels.flatMap(plaatsen),
     vloeren: maakVloeren(maat, sluis, poorten),
   };
 }

@@ -3,16 +3,17 @@ import { ruimHelemaalOp } from '../omgeving/ruimOp';
 import { maakPadzoeker, middenVanTrein, type PadPlek, type Punt, type Spoorpad } from '../spoor/spoorpad';
 import { SPOOR_Y } from '../spoor/wereld';
 import type { Plaats, Werelddeel } from '../wereld/typen';
-import type { Bediening } from './bediening/bediening';
+import type { Aanwezige, Bediening } from './bediening/bediening';
 import { bouwBediening } from './bediening/bouwBediening';
 import type { GeladenTrein } from './bouwTrein';
+import { maakDetail } from './dichtbij';
 import type { Deurdienst } from './deurdienst';
 import { kiesConducteursdeur, maakDeuren, type Conducteursdeur, type Deurstaat } from './deurplekken';
 import { maakLoopdeel, TREINSTELSEL, wereldstelsel, type Loopdeel } from './loopvlakken';
 import { bouwDelen } from './vorm/bouwDelen';
 import { MAX_DEUREN } from './vorm/shaders';
 import { Spoorbocht, type TreinPlek } from './vorm/spoorbocht';
-import { DICHTBIJ_M, maakStoelen } from './vorm/stoelen';
+import { maakStoelen } from './vorm/stoelen';
 
 export type Kant = 1 | -1 | null;
 
@@ -26,7 +27,11 @@ interface Opzet {
 }
 
 export interface Treinwereld extends Werelddeel, Loopdeel {
-  ververs: (sec: number, ik: Plaats) => void;
+  /**
+   * Elk beeld aan te roepen, met iedereen in of bij de trein. De lijst geldt alleen voor dit beeld: wie weg is, houdt geen deur
+   * of toilet meer bezet. Geef een toiletbezoeker dezelfde `wie` als bij `bezoek`.
+   */
+  ververs: (sec: number, ik: Plaats, mensen?: readonly Aanwezige[]) => void;
   beweegt: () => boolean;
   lengte: number;
   kant: Kant;
@@ -68,20 +73,6 @@ export interface Treinwereld extends Werelddeel, Loopdeel {
   bijZitten: Bediening['bijZitten'];
 }
 
-/** Laat detail alleen zien waar je dichtbij staat. */
-function maakDetail(bocht: Spoorbocht, lengte: number, klein: THREE.Object3D[], stoelen: ReturnType<typeof maakStoelen>) {
-  let vorige: number | null | undefined;
-  return (ik: Plaats) => {
-    const { langs, opzij } = bocht.naarTrein(ik);
-    const vanTrein = Math.hypot(Math.max(0, -langs, langs - lengte), opzij);
-    const hier = vanTrein < DICHTBIJ_M ? langs : null;
-    if (vorige !== undefined && (hier === null ? vorige === null : vorige !== null && Math.abs(hier - vorige) < 2)) return;
-    vorige = hier;
-    stoelen.verdeel(hier);
-    for (const deel of klein) deel.visible = hier !== null;
-  };
-}
-
 /** Bouwt alle onderdelen en houdt ze samen op hun plek langs het spoor. */
 function maakLichaam(trein: GeladenTrein, naam: string, basis: number) {
   const { lengte } = trein;
@@ -107,10 +98,10 @@ function maakLichaam(trein: GeladenTrein, naam: string, basis: number) {
     deel.geometry.boundingSphere = bol;
   }
   return {
-    groep, bocht, indeling, zetScherm, eigenDeur, buiging, cabines, coupe, bol, klein: delen.klein,
+    groep, bocht, indeling, zetScherm, eigenDeur, buiging, cabines, coupe, bol,
     deurbeeld: { deuren: buiging.deuren, lampen: delen.deurlampen, perron: buiging.perronkant },
     richting: buiging.richting,
-    toonDetail: maakDetail(bocht, lengte, [delen.klein, delen.schermen], stoelen),
+    detail: maakDetail(bocht, lengte, [delen.klein, delen.schermen], stoelen.verdeel),
     /** `plekOp` loopt van de neus naar achter. */
     leg(plekOp: (langs: number) => PadPlek) {
       bocht.leg(plekOp, basis + SPOOR_Y);
@@ -173,6 +164,7 @@ function voegBedieningToe(
   });
   for (const beeld of [bediening.beeld, bediening.water]) beeld.geometry.boundingSphere = lichaam.bol;
   lichaam.groep.add(bediening.beeld, bediening.water);
+  lichaam.detail.voegToe(bediening.beeld);
   return bediening;
 }
 
@@ -211,10 +203,7 @@ export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, n
     get conducteursdeur() { return deurdeel.conducteursdeur(); },
     deurstaten: deurdeel.deurstaten,
     inDeuropening: deurdeel.inDeuropening,
-    volgVertrek(nog, mensen) {
-      if (mensen) bediening.zetMensen(mensen);
-      deurdeel.volgVertrek(nog, mensen);
-    },
+    volgVertrek: deurdeel.volgVertrek,
     ...voorWereld(bediening),
     rijdt: ligging.rijdt,
     zetRichting: (richting) => void (lichaam.richting.value = richting),
@@ -230,11 +219,10 @@ export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, n
     naarTrein: (plek) => bocht.naarTrein(plek),
     hoekInWereld: (langs, hoek) => bocht.hoek(langs, [Math.sin(hoek), -Math.cos(hoek)]),
     beweegt: () => ligging.rijdt() || deuren.bezig() || bediening.bezig(),
-    ververs(sec, ik) {
-      deuren.stap(sec);
-      bediening.stap(sec, ik);
-      lichaam.toonDetail(ik);
-      bediening.beeld.visible = lichaam.klein.visible;
+    ververs(sec, ik, mensen = []) {
+      deurdeel.stap(sec, [ik, ...mensen]);
+      bediening.stap(sec, ik, mensen);
+      lichaam.detail.toon(ik);
     },
     opruimen() {
       bediening.opruimen();

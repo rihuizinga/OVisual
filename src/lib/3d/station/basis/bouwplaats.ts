@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import type { Punt } from '../../spoor/spoorpad';
-import type { Hindernis, Vloer, Zitplek } from '../../wereld/typen';
-import type { Geluidsbron, Lift, Stationsperron, Stationsplek, Stationswinkel } from '../typen';
+import type { Bak } from '../../wereld/afval/afval';
+import type { Bedienbaar, Hindernis, Plaats, Zitplek } from '../../wereld/typen';
+import type { Stationsvloer } from '../verticaal/trede';
+import type { Luisteraar, Stationsgebeurtenis, Geluidsbron, Lift, Stationsperron, Stationsplek, Stationswinkel } from '../typen';
 import { bouwInrichting, type Meubel, type Plaatsing } from './inrichting';
 import type { Stationsmaterialen, Vlaksoort } from './materialen';
 import { Oppervlak } from './oppervlak';
@@ -27,7 +29,7 @@ const SCHADUWRAND_M = 0.22;
 /** Verzamelt alles van een station in het eigen stelsel en maakt er zo min mogelijk losse vormen van. */
 export class Bouwplaats {
   laag: Laag = 'boven';
-  readonly vloeren: Vloer[] = [];
+  readonly vloeren: Stationsvloer[] = [];
   readonly hindernissen: Hindernis[] = [];
   readonly zitplekken: Zitplek[] = [];
   readonly plekken: Stationsplek[] = [];
@@ -35,9 +37,12 @@ export class Bouwplaats {
   readonly liften: Lift[] = [];
   readonly perrons: Stationsperron[] = [];
   readonly winkels: Stationswinkel[] = [];
+  readonly bedienbaar: Bedienbaar[] = [];
+  readonly bakken: Bak[] = [];
   readonly bewegers: Beweger[] = [];
   readonly gaten: Punt[][] = [];
   readonly plaatsingen: Record<Laag, Plaatsing[]> = { boven: [], onder: [] };
+  readonly luisteraars = new Set<Luisteraar>();
   readonly stelsel: Stelsel;
   readonly materialen: Stationsmaterialen;
   readonly catalogus: Record<string, Meubel>;
@@ -116,7 +121,7 @@ export class Bouwplaats {
     this.hindernissen.push({ vlak: vlak.map(([v, u]) => this.stelsel.naarWereld(v, u)), van: van + INSPRING_M, tot });
   }
 
-  vloer({ vlak, gaten, hoogte, stroom, ...rest }: Vloer) {
+  vloer({ vlak, gaten, hoogte, trede, stroom, ...rest }: Stationsvloer) {
     const naar = (punten: readonly Punt[]) => punten.map(([v, u]) => this.stelsel.naarWereld(v, u));
     const [nul, eind] = [this.stelsel.naarWereld(0, 0), stroom && this.stelsel.naarWereld(...stroom)];
     this.vloeren.push({
@@ -125,6 +130,7 @@ export class Bouwplaats {
       ...(gaten && { gaten: gaten.map(naar) }),
       ...(eind && { stroom: [eind[0] - nul[0], eind[1] - nul[1]] as const }),
       hoogte: (x, z) => hoogte(...this.stelsel.naarLokaal([x, z])),
+      ...(trede && { trede: (x: number, z: number) => trede(...this.stelsel.naarLokaal([x, z])) }),
     });
   }
 
@@ -132,6 +138,11 @@ export class Bouwplaats {
     const { v, u, graden, sporen = [], ...rest } = plek;
     const [x, z] = this.stelsel.naarWereld(v, u);
     this.plekken.push({ ...rest, x, z, hoek: this.stelsel.hoek(THREE.MathUtils.degToRad(graden)), sporen });
+  }
+
+  /** Meldt wat er gebruikt wordt, zodat het geluid op de goede plek klinkt. */
+  meld(wat: Stationsgebeurtenis, plek: Plaats, sec?: number) {
+    for (const luister of this.luisteraars) luister(wat, plek, sec);
   }
 
   geluid(soort: Geluidsbron['soort'], v: number, y: number, u: number, bereik: number) {

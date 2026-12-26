@@ -52,10 +52,10 @@ interface Kaart {
 }
 
 const gelijk = (a: number, b: number) => Math.abs(a - b) < 0.01;
-const isTrein = ({ soort }: { soort: string }) => soort === 'trein';
+export const isTrein = ({ soort }: { soort: string }) => soort === 'trein';
 
 /** De verdieping van de perrons. Oudere antwoorden van de server hebben die niet; dan telt alleen of ze onder de grond liggen. */
-function perronniveauVan({ perronniveau, perrons }: Plattegrond): number {
+export function perronniveauVan({ perronniveau, perrons }: Plattegrond): number {
   const hoogtes = perrons.filter(isTrein).map(({ hoogte }) => hoogte).sort((a, b) => a - b);
   const midden = hoogtes[Math.floor(hoogtes.length / 2)] ?? 0;
   return perronniveau ?? (hoogtes.every((hoogte) => hoogte < 0) ? midden : 0);

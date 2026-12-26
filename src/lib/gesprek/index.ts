@@ -1,6 +1,6 @@
 /** Gesprekken met reizigers, zonder beeld. De inhoud staat in `src/gesprekken`. */
 export { bewaarGeheugen, laadGeheugen, leegGeheugen, onthoud, type Geheugen, type Ontmoeting } from './geheugen';
-export { kiesGesprek, kiesPassend, type Aanbod, type Toeval } from './kies';
+export { kiesDienstzin, kiesGesprek, kiesPassend, type Aanbod, type Toeval } from './kies';
 export { antwoord, begin, ietsAnders, onderbreek, stop, type Regel, type Stand } from './motor';
 export { past, slotsVan, SLOTS, vulIn, weersoorten, type Omgeving } from './omgeving';
 export { maakPersoon } from './persoon';

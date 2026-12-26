@@ -19,7 +19,7 @@ export default [
      'Dan moet je delen met de hond.': 'eindhond', 'En zonder pet en hond?': 'verzoek' }],
     verzoek: ['neutraal',
       'Altijd dezelfde vijf liedjes. Maar soms speel ik er stiekem een van mezelf tussendoor. Dan kijk ik wie er blijft staan.', {
-     'En wie blijft er staan?': 'blijft', 'Mag ik dat horen?': ['blijft', 'Straks. Eerst moet mijn hand warm worden.'] }],
+     'En wie blijft er staan?': 'blijft', 'Mag ik dat horen?': 'horen' }],
     blijft: ['neutraal', 'Peuters. Die weten nog niet wat ze mooi moeten vinden.',
       'En één keer een postbode. Die is er te laat door gekomen, een hele wijk lang.', {
      'Dat is beter dan zes euro veertig.': 'eindpost', 'Waarom speel je dat niet vaker?': 'vaker' }],
@@ -42,6 +42,14 @@ export default [
       { weerzien: 'Jij! Heb je een knoop voor me? Die elleboog is nog steeds leeg.' }],
     eindlift: ['blij', 'Goed, een compliment. Een lift met zestig knopen gaat ook overal naartoe. Alleen langzaam.',
       { weerzien: 'Een kind drukte laatst op mijn tweede knoop en zei: naar boven graag. Ik ben op mijn tenen gaan staan.' }],
+    horen: ['blij',
+      'Nu? Zonder pet? … Hij gaat ongeveer zo: na na, naa, na. En dan komt er iets met de linkerhand, dat moet je er even bij denken.', {
+     'Ik denk het erbij.': 'denk', 'En wie blijft er dan staan?': 'blijft' }],
+    denk: ['neutraal', 'En? Hoe klonk mijn linkerhand? Bij de meeste mensen speelt hij te hard.', {
+     'Een beetje verdrietig, maar vrolijk.': 'eindlinks', 'Speel hem eens echt, op straat.': 'vaker' }],
+    eindlinks: ['verbaasd', '… Dat is precies wat het is. Ik zoek al een jaar naar die woorden. Mag ik ze gebruiken? Als titel?',
+      { weerzien:
+        'Hij heet nu zo, mijn liedje. Verdrietig Maar Vrolijk. Er vroeg gisteren iemand van wie het was. Ik zei: van een voorbijganger.' }],
   }),
 
   gesprek('bas-in-het-koor',
@@ -58,9 +66,7 @@ export default [
     tenor: ['boos', 'Hij kon het nooit goed laag. Hij deed alsof. Hij bewoog zijn mond! Ik stond ernaast, ik hoor zoiets.', {
      'Heb je het verklapt?': 'verklapt', 'Dus eigenlijk zong jij al die tijd alleen.': 'alleen' }],
     alleen: ['neutraal', 'Niemand komt na afloop zeggen: wat een mooie bas. Maar ik was een keer ziek.',
-      'Toen zei de dirigent: het was alsof de vloer weg was.', {
-     'Jij bent de vloer.': 'vloer',
-      'Zei ze dat tegen je?': ['vloer', 'Tegen iedereen. Met mij erbij. Ik wist niet waar ik kijken moest.'] }],
+      'Toen zei de dirigent: het was alsof de vloer weg was.', { 'Jij bent de vloer.': 'vloer', 'Zei ze dat tegen je?': 'bij' }],
     verklapt: ['neutraal', 'Nee. Ik heb harder gezongen. Dat is ook een manier om iemand te helpen.', {
      'Dat is netjes van je.': 'vloer', 'Weet hij dat?': 'eindtenor' }],
     vloer: ['verdrietig', 'Volgende week hebben we een uitvoering, en er is een stukje solo. Vier maten. Nooit gehad, in negentien jaar.', {
@@ -80,6 +86,12 @@ export default [
       { weerzien: 'Mmm. Hoor je? Ik doe het nu gewoon hardop. Dat is door jou gekomen.' }],
     eindharder: ['neutraal', 'Harder? Hier? … MMMM. … O. Er kijkt een hond om. En die mevrouw glimlacht, geloof ik. Naar mij.',
       { weerzien: 'Ik heb mijn solo gedaan. Ik deed mijn ogen dicht en dacht aan die hond van het station. Er werd geklapt. Voor mij.' }],
+    bij: ['neutraal', 'Tegen iedereen. Met mij erbij. Ik wist niet waar ik kijken moest.',
+      'Toen heb ik naar de vloer gekeken. En dat was ook weer grappig, vonden ze.', {
+     'Vond jij het grappig?': 'grappig', 'Jij bént ook de vloer.': 'vloer' }],
+    grappig: ['neutraal',
+      'Pas in de auto. Toen heb ik het nog een keer hardop gezegd. Alsof de vloer weg was. En ik ben één rondje extra gereden.', {
+     'Zing eens een stukje?': 'horen', 'Mag de vloer binnenkort weer zingen?': 'vloer' }],
   }),
 
   gesprek('contrabas-reist-mee',
@@ -127,7 +139,7 @@ export default [
      'Wat is er toen gebeurd?': 'jaar', 'Waar ben je bang voor?': 'nerveus' }],
     nerveus: ['neutraal', 'Dat ik de laatste ben.',
       "Dat ze de hekken al aan het opruimen zijn, en dat er dan zo'n jongen met een bezem zegt: goed bezig, mevrouw.", {
-     'Maar je bént dan goed bezig.': 'laatste',
+     'Maar je bént dan goed bezig.': 'bezig',
       'Er is altijd iemand de laatste.': ['laatste', 'Ja, en daar stelt iedereen zich wel iemand bij voor. En dan ben ik het.'] }],
     jaar: ['neutraal',
       'De huisarts tekende een grafiekje op een servet. Hier bent u, en hier wilt u niet heen. Dat servet hangt op mijn koelkast.', {
@@ -154,6 +166,14 @@ export default [
       { weerzien: 'Ze riepen allemaal: Hup Bennie! Het hele parcours. Ik heb nooit gezegd dat het de hond is.' }],
     eindknuffel: ['verdrietig', 'Vergeten? Hij is negentien. Hij knuffelt nooit meer, hij geeft een soort schouder. Maar vandaag moet hij.',
       { weerzien: 'Ik kreeg geen schouder. Hij hield me vast, bij acht kilometer. En hij huilde. Hij zegt dat het de sinaasappel was.' }],
+    bezig: ['neutraal',
+      'Zeg dat nog eens? … Als jij het zegt, klinkt het gewoon als een feit. Bij die jongen met de bezem klonk het als een ziekenhuis.', {
+     'Je bent goed bezig.': 'feit', 'Er is altijd iemand die het zwaarder heeft.': 'laatste' }],
+    feit: ['blij', 'Hè. Ja. … Ik ga dat op mijn hand schrijven. Bij kilometer negen kan ik dan even kijken.', {
+     'Schrijf er iets grappigs bij.': 'eindhand', 'Als je acht haalt, haal je tien.': 'laatste' }],
+    eindhand: ['blij', 'Op de ene hand: goed bezig. Op de andere: niet omkijken, bezem. Kijk! Het past precies!',
+      { weerzien:
+        'Bij negen kilometer keek ik op mijn hand. Uitgelopen van het zweet. Er stond alleen nog: bez. Daar moest ik zo om lachen.' }],
   }),
 
   gesprek('keeper',
@@ -259,40 +279,5 @@ export default [
     eindschoen: ['neutraal',
       'Ja, nette. Bruin. Met een klein gaatje opzij, dat heeft hij zelf bijgewerkt. … Dat valt me dus op, blijkbaar.',
       { weerzien: 'We hebben thee gedronken, Gerard en ik. Hij morste op zijn schoen. Ik had een doekje bij me. Toevallig.' }],
-  }),
-
-  gesprek('drumbuur',
-    { over: 'muziek', titel: 'Een drumstel in een flat', leeftijd: ['jong'], aard: ['uitbundig', 'grappig', 'vriendelijk'] }, {
-    begin: ['blij', 'Zeg eerlijk: hoe erg is het als je buurmeisje drumt? Op een schaal van één tot verhuizen.', {
-     'Verhuizen.': 'erg', 'Hangt ervan af. Kan ze het?': 'kunnen', 'Ben jij dat buurmeisje?': 'kunnen' }],
-    erg: ['verdrietig',
-      'Dat stond ook op het briefje. In hoofdletters, met een liniaal onderstreept. Een liniaal! Dan is iemand echt boos.', {
-     'Van welke buur?': 'briefje', 'Hoe laat drum je dan?': 'tijd' }],
-    kunnen: ['neutraal',
-      'Ik drum al elf jaar. Dus het is geen herrie, het is ingewikkelde herrie. Maar ik snap dat dat van beneden hetzelfde klinkt.', {
-     'Heeft iemand geklaagd?': 'briefje', 'Hoe laat drum je?': 'tijd' }],
-    tijd: ['neutraal',
-      'Tussen vier en vijf. En op een oefenset met rubber. Maar de bastrom gaat door de vloer, die trekt zich nergens iets van aan.', {
-     'Leg er iets onder.': 'mat', 'En de buren?': 'briefje' }],
-    briefje: ['neutraal', 'Mevrouw De Wit, van beneden. Achtentachtig. Ik durf al een week niet met de lift, want zij gebruikt de lift.', {
-     'Ga gewoon bij haar langs.': 'langs',
-      'Een week lang de trap?': ['langs', 'Vijf hoog. Ik krijg er goede kuiten van. Maar langsgaan…'] }],
-    mat: ['blij', 'Tennisballen! Die leg je onder een plank, en daar zet je alles op. Ik heb er al zestig. Van de tennisclub, ze zijn op.',
-      { 'Dat is geniaal.': 'eindbal', 'Vertel dat aan je buurvrouw.': 'langs' }],
-    langs: ['neutraal', 'En dan? Sorry dat ik besta, maar dan met een ritme?', {
-     'Vraag wat haar het meest stoort.': 'vraag', 'Neem een plant mee.': 'eindplant' }],
-    vraag: ['verbaasd',
-      'Daar had ik nog helemaal niet aan gedacht. Misschien is het alleen dat ene stuk. Dat stuk stoort mij ook, eigenlijk.', {
-     'Laat haar kiezen wat je oefent.': 'eindkeuze',
-      'Misschien houdt ze van jazz.': ['eindkies', 'Jazz, ja. En ik speel dus geen jazz. Ik speel waar jazz voor vlucht.'] }],
-    eindbal: ['blij', 'Als het werkt, bouw ik er een voor iedereen. Een heel land op tennisballen. Stel je voor.',
-      { weerzien: 'De tennisballen werken! Alleen stuitert mijn kruk nu mee. Ik drum een beetje op zee.' }],
-    eindplant: ['blij', 'Een rustige plant. Een varen. Een varen zegt: ik kom in vrede.',
-      { weerzien: 'De varen staat bij mevrouw De Wit op de kast. Hij trilt mee, zegt ze, tussen vier en vijf.' }],
-    eindkies: ['blij', 'Oké, ik ga. Vandaag. Met de lift. Als ik niet terugkom, dan mag jij mijn bekkens.',
-      { weerzien: 'Mevrouw De Wit was vroeger danseres! Ze vond alleen dat ik uit de maat was. En ze had nog gelijk ook.' }],
-    eindkeuze: ['blij',
-      'Haar laten kiezen. Dat is slim. Dan is het ineens van haar en van mij. En als ze een wals kiest, dan leer ik een wals.',
-      { weerzien: 'Het werd een wals! Eén twee drie, één twee drie. Ze tikt mee op de verwarming. We zijn bijna goed.' }],
   }),
 ];

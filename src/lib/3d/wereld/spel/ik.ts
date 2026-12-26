@@ -34,6 +34,10 @@ function maakDoelring() {
 interface Omgeving {
   /** De treden onder je voeten. */
   trap: Traptreden | null;
+  /** Het ding dat je hand aanraakt. */
+  reik: Plaats | undefined;
+  /** De kaartlezer waar je langs gaat. */
+  lezer: Plaats | undefined;
   /** Wat je nog moet lopen. */
   route: readonly Plaats[];
   oog: Plaats;
@@ -48,9 +52,9 @@ export function maakIk(scene: THREE.Scene) {
   const doel = maakDoelring();
   scene.add(figuur.groep, doel.ring);
   return {
-    toon(houding: Houding, sec: number, { trap, route, oog, doorEigenOgen, inHand }: Omgeving) {
+    toon(houding: Houding, sec: number, { trap, reik, lezer, route, oog, doorEigenOgen, inHand }: Omgeving) {
       figuur.houd(0, inHand);
-      figuur.zet(0, { ...houding, trap: trap ?? undefined }, sec);
+      figuur.zet(0, { ...houding, trap: trap ?? undefined, reik, ...(lezer && { lezer }) }, sec);
       figuur.klaar(oog);
       figuur.groep.visible = !doorEigenOgen;
       doel.zet(route.at(-1), houding);

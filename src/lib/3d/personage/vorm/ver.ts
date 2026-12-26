@@ -51,7 +51,7 @@ function bagage(bouw: Bouwsel) {
     maat: [0.138, 0.2, 0.09],
     rond: 0.05,
     stof: STOF.tas,
-    weeg: vast(BOT.borst),
+    weeg: vast(BOT.rugzak),
     deel: DEEL.rugzak,
     fijn: 6,
   });
@@ -145,7 +145,7 @@ export function verweg(): Bouwsel {
     maat: [0.138, 0.2, 0.09],
     rond: 0.05,
     stof: STOF.tas,
-    weeg: vast(BOT.borst),
+    weeg: vast(BOT.rugzak),
     deel: DEEL.rugzak,
     fijn: 4,
   });

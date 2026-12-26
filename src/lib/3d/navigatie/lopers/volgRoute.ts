@@ -1,5 +1,5 @@
 import type { Navigatie, Plaats } from '../../wereld/typen';
-import { MAX_STAP_M } from '../staan';
+import { isTrap, MAX_STAP_M } from '../staan';
 import type { Drukte } from './drukte';
 import { metLift } from './lift';
 import type { Lift } from './liftrit';
@@ -11,6 +11,7 @@ import { inDelen, veiligTempo } from './vaart';
 /** Zo precies kom je bij een punt, of je bent er vlak langs gelopen. */
 const BIJ_PUNT_M = 0.12;
 const LANGS_PUNT_M = 0.7;
+const NAAST_TREE_M = 0.15;
 const HAPER_SEC = 0.8;
 /** Staat er al iemand op je eindpunt, dan is ernaast ook goed. */
 const NAAST_EIND_M = 1.3;
@@ -34,7 +35,14 @@ function inLift(loper: Loper, doel: Plaats, sec: number): boolean {
   return true;
 }
 
-function isBereikt({ plek, route }: Loper, welke: number): boolean {
+/** Naast de trap op het perron staan is iets anders dan op die tree staan, ook al is het vlakbij. */
+const zelfdeKantVanTrap = (navigatie: Navigatie, a: Plaats, b: Plaats): boolean => {
+  if (Math.abs(a.y - b.y) < NAAST_TREE_M) return true;
+  const [hier, daar] = [navigatie.vloerBij(a), navigatie.vloerBij(b)];
+  return !hier || !daar || isTrap({ vloer: hier }) === isTrap({ vloer: daar });
+};
+
+function isBereikt(navigatie: Navigatie, { plek, route }: Loper, welke: number): boolean {
   const [punt, vorige] = [route[welke]!, route[welke - 1]];
   const [dx, dz] = [punt.x - plek.x, punt.z - plek.z];
   const ver = Math.hypot(dx, dz);
@@ -43,7 +51,8 @@ function isBereikt({ plek, route }: Loper, welke: number): boolean {
   if (ver < BIJ_PUNT_M) return true;
   if (isLiftstuk(route, welke + 1)) return false;
   // Wie door anderen opzij is geduwd, hoeft niet terug naar het precieze punt.
-  return ver < LANGS_PUNT_M && welke < route.length - 1 && vorige !== undefined && dx * (punt.x - vorige.x) + dz * (punt.z - vorige.z) < 0;
+  const voorbij = vorige !== undefined && dx * (punt.x - vorige.x) + dz * (punt.z - vorige.z) < 0;
+  return ver < LANGS_PUNT_M && welke < route.length - 1 && voorbij && zelfdeKantVanTrap(navigatie, plek, punt);
 }
 
 /** Wat je doet als het niet opschiet: terug naar het vorige punt, ernaast gaan staan, of een andere weg zoeken. */
@@ -73,10 +82,11 @@ function meetHaperen({ hapert, route, volgende, plek }: Loper, sec: number): num
 function zetVerder(
   navigatie: Navigatie, loper: Loper, sec: number, drukte?: Drukte, liften?: readonly Lift[], poorten?: Poorten,
 ): Voortgang {
-  while (loper.volgende < loper.route.length && isBereikt(loper, loper.volgende)) loper.volgende++;
+  while (loper.volgende < loper.route.length && isBereikt(navigatie, loper, loper.volgende)) loper.volgende++;
   // Wie het eind heeft gehaald, hoeft ook niet meer terug.
-  if (loper.terug && (loper.volgende >= loper.route.length || isBereikt(loper, loper.volgende - 1))) loper.terug = false;
-  const metCabine = liften ? metLift(navigatie, loper, sec, liften, drukte) : null;
+  if (loper.terug && (loper.volgende >= loper.route.length || isBereikt(navigatie, loper, loper.volgende - 1))) loper.terug = false;
+  // Wie bij een poortje staat, maakt dat eerst af; anders leggen de lift erachter en het poortje om beurten de route om.
+  const metCabine = liften && !loper.poort ? metLift(navigatie, loper, sec, liften, drukte) : null;
   const bezig = metCabine ?? poorten?.loop(navigatie, loper, sec, drukte);
   if (bezig) return bezig;
   const { route, volgende, terug, plek } = loper;

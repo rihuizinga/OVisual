@@ -1,6 +1,6 @@
 import { klem, kortsteDraai, vloeiend, meng } from '@/lib/rekenen/getal';
 import type { Toeval } from '@/lib/rekenen/toeval';
-import { beginRoute, type Drukte, type Lift, type Omstander, type RustigeNavigatie } from '../../navigatie';
+import { beginRoute, type Drukte, type Lift, type Omstander, type Poorten, type RustigeNavigatie } from '../../navigatie';
 import { DUUR } from '../../personage/beweging/overgang';
 import type { Plaats } from '../../wereld/typen';
 import { kiesGebaar } from './gebaren';
@@ -14,6 +14,8 @@ export interface Loopwereld {
   navigatie: RustigeNavigatie;
   drukte: Drukte;
   liften: readonly Lift[];
+  /** De rij en de kaartlezers bij de poortjes; zonder staan de poortjes voor iedereen open. */
+  poorten?: Poorten | undefined;
   wegwijzer: Wegwijzer;
   plekken: Plekken;
   toeval: Toeval;
@@ -73,7 +75,7 @@ function vraagWeg(r: Reiziger, stap: Stap, wereld: Loopwereld) {
 
 export function volg(r: Reiziger, route: readonly Plaats[]) {
   const { plek, hoek } = r.loper;
-  r.loper = { ...beginRoute(plek, route, r.tempo, hoek, { zonderTrappen: r.metLift }), omwegen: GEEN_EIGEN_OMWEG };
+  r.loper = { ...beginRoute(plek, route, r.tempo, hoek, { zonderTrappen: r.metLift, metKaart: true }), omwegen: GEEN_EIGEN_OMWEG };
   r.fase = 'loopt';
 }
 
@@ -108,7 +110,7 @@ function zonderEigen(drukte: Drukte, { leden }: Gezelschap): Drukte {
 }
 
 function loop(r: Reiziger, stap: Stap, sec: number, wereld: Loopwereld) {
-  const { navigatie, liften } = wereld;
+  const { navigatie } = wereld;
   const drukte = r.gezelschap ? zonderEigen(wereld.drukte, r.gezelschap) : wereld.drukte;
   r.loper.tempo = tempoOp(r, navigatie) * (r.gezelschap ? wachtOpAnderen(r, r.gezelschap) : 1);
   if (navigatie.vloerBij(r.loper.plek)?.stroom) r.loper.terug = false;
@@ -118,7 +120,7 @@ function loop(r: Reiziger, stap: Stap, sec: number, wereld: Loopwereld) {
     volg(r, [r.loper.plek, eraf]);
     r.omweg = true;
   }
-  const voortgang = loopRoute(navigatie, r.loper, sec, drukte, liften);
+  const voortgang = loopRoute(wereld, r.loper, sec, drukte);
   if (r.omweg && voortgang !== 'onderweg') {
     r.omweg = false;
     return vraagWeg(r, stap, wereld);

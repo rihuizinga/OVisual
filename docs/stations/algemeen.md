@@ -14,6 +14,7 @@ Zonder `algemeen` blijft het antwoord null voor alles behalve Delft. De code sta
 | Gevels, dak, kolommen en de naam boven de ingang | waar paden naar binnen gaan | hoogte, vorm van het dak, indeling van glas en kolommen |
 | Winkels | naam, openingstijden en een punt (NS) | maat, kijkrichting en de laatste meters; schuift hij meer dan zo'n vier meter, dan staat er `geschat` |
 | Poortjes, automaten, banken en borden | welke sporen bij een trap horen | dat ze er staan en waar |
+| Incheckpalen op stations zonder poortjes | niets | dat ze er staan en waar |
 | Perronkappen | de omtrek (PDOK) | hoogte, vorm, lampen en kolommen |
 | Banken, borden en klokken op het perron | spoornummers, en waar 5a overgaat in 5b | dat ze er staan en waar |
 | Liften | plek (NS) | welke verdiepingen: de vloeren die er boven elkaar liggen. De schacht schuift soms een paar meter |
@@ -21,10 +22,14 @@ Zonder `algemeen` blijft het antwoord null voor alles behalve Delft. De code sta
 De vorm van dak en kolommen en de naam op de gevel staan per station in `identiteit.ts`. Zonder naam daar blijft de gevel leeg.
 Het golvende dak van Utrecht is gemaakt naar wat algemeen bekend is over het gebouw, niet naar tekeningen of maten.
 
-Een kap die over meer perrons tegelijk ligt, zoals in Rotterdam en Amsterdam, is het dak van een hele hal. Die tekenen we nog niet,
-en daar hangen dus ook nog geen borden boven het perron.
+Een kap die over minstens twee perrons ligt en langer is dan veertig meter, zoals in Amsterdam en Rotterdam, is het dak van een hele hal
+(`perron/hallendak.ts`). De omtrek komt van de kaart. De hoogte, de bogen, het glas en de plek van de kolommen zijn een schatting; het
+echte aantal bogen in Amsterdam is niet nagemeten. Verder dan zes meter naast de perrons houden we op: daar begint een ander gebouw, zoals
+de hal van Rotterdam. In Den Haag ligt de grote kap vóór de perrons, boven de hal; die tekenen we nog niet.
 
-Een lift die nergens past, staat er niet. Een brug of trap waarvan de kaart het vervolg niet kent, laten we weg.
+Ligt er bij een lift maar op één verdieping vloer, dan leggen we op de andere een bordes van hoogstens achttien meter naar de
+dichtstbijzijnde vloer (`lift/bordes.ts`). Dat is een schatting; de namen van die vloeren beginnen met `gang:bordes`. Naast een hal boven
+het spoor doen we dat niet. Een lift die dan nog nergens past, staat er niet. Een brug of trap waarvan de kaart het vervolg niet kent, laten we weg.
 
 Een winkel die niet binnen acht meter van zijn echte plek in de hal past, laten we weg. `gemist.winkels` noemt ze; in Utrecht zijn dat
 vooral kiosken op de perrons en zaken in de gang naar de stad.
@@ -54,14 +59,14 @@ Gemeten met de echte navigatie, zie `algemeen.test.ts`. "Zonder trap" geldt tuss
 | Station | Perrons verbonden | Zonder trap | Geschatte trap | Niet te bereiken |
 | --- | --- | --- | --- | --- |
 | Utrecht Centraal | alle | ja | geen | |
-| Amsterdam Centraal | alle | alleen niet naar `perron:10` (14a en 15a): de lift past daar niet | geen | |
+| Amsterdam Centraal | alle | alleen niet naar `perron:15` (14b en 15b) | geen | |
 | Rotterdam Centraal | alle | ja | geen | |
 | Den Haag Centraal | alle | nee, de bron kent één lift | één, op `perron:1` (spoor 1 en 2) | |
 | Amersfoort Centraal | alle | ja | geen | |
-| 's-Hertogenbosch | alle | nee, drie van de vijf liften passen niet | geen | |
-| Schiphol | alle | nee, de liften passen nog niet | geen | |
+| 's-Hertogenbosch | alle | ja, ook van en naar de straat, over drie geschatte bordessen | geen | |
+| Schiphol | alle | ja, over drie geschatte bordessen; van en naar de ingangen nog niet | geen | |
 | Houten | alle | ja | geen | |
-| Culemborg | alle | nee, de twee liften passen nog niet | één, op `perron:0` (spoor 2) | |
+| Culemborg | alle | alleen `perron:0`, vanaf de straat; `perron:1` heeft in de bron geen lift | één, op `perron:0` (spoor 2) | |
 
 ## Bouwen zonder dat het beeld stilvalt
 

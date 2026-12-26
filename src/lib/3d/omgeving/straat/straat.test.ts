@@ -96,18 +96,34 @@ describe('straat uitrekenen', () => {
 
 describe('tint uit de luchtfoto', () => {
   test('een grijzere foto maakt klinkers minder rood, zonder ze lichter te maken', () => {
-    const [r, , b] = tintBij('klinkerKeper', [0.3, 0.25, 0.2], 0.2585)!;
+    const [r, , b] = tintBij('klinkerKeper', [0.3, 0.27, 0.25], { licht: 0.27, kleur: [1.1, 1, 0.9] })!;
     expect(r).toBeLessThan(1);
     expect(b).toBeGreaterThan(1);
   });
 
-  test('in de schaduw van een gebouw blijft de steen zijn eigen kleur houden', () => {
-    const tint = tintBij('klinkerKeper', [0.02, 0.025, 0.05], 0.26)!;
-    tint.forEach((waarde) => expect(waarde).toBeCloseTo(1, 6));
+  test('in de schaduw van een gebouw krijgt de steen de kleur van zijn buren in de zon', () => {
+    const tint = tintBij('klinkerKeper', [0.02, 0.025, 0.05], { licht: 0.26, kleur: [1.1, 1, 0.9] })!;
+    const inDeZon = tintBij('klinkerKeper', [0.286, 0.26, 0.234], { licht: 0.26, kleur: [1.1, 1, 0.9] })!;
+    tint.forEach((waarde, i) => expect(waarde).toBeCloseTo(inDeZon[i]!, 1));
     expect(verfVan(null)).toEqual([128, 128, 128]);
   });
 
+  test('een boomkroon boven de straat kleurt de stenen niet groen, gras wel', () => {
+    const buurt = { licht: 0.25, kleur: [1.1, 1, 0.9] as const };
+    const [r, g] = tintBij('stoeptegel', [0.18, 0.28, 0.12], buurt)!;
+    expect(g).toBeLessThan(r * 1.02);
+    const [grasrood, grasgroen] = tintBij('gras', [0.18, 0.28, 0.12], buurt)!;
+    expect(grasgroen / grasrood).toBeGreaterThan(g / r);
+  });
+
   test('water krijgt nooit een tint', () => {
-    expect(tintBij('water', [0.1, 0.1, 0.1], 0.1)).toBeNull();
+    expect(tintBij('water', [0.1, 0.1, 0.1], { licht: 0.1, kleur: [1, 1, 1] })).toBeNull();
+  });
+
+  test('een witte marktkraam op de foto maakt de straat niet wit', () => {
+    const buurt = { licht: 0.25, kleur: [1.1, 1, 0.9] as const };
+    const [kraam, straat] = [[0.8, 0.8, 0.8], [0.275, 0.25, 0.225]] as const;
+    const gewoon = tintBij('klinkerKeper', straat, buurt)!;
+    tintBij('klinkerKeper', kraam, buurt)!.forEach((waarde, i) => expect(waarde).toBeCloseTo(gewoon[i]!, 1));
   });
 });

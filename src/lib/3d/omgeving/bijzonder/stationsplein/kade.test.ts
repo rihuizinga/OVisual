@@ -4,7 +4,8 @@ import kaart from '@/services/omgeving/kaarten/DT.json';
 import type { Kaartbestand } from '@/services/omgeving/vasteKaart';
 import { pakUit } from '@/lib/wegen/inpakken';
 import { leesKaart } from '../../straat/kaart/leesKaart';
-import { PEILHOOGTE } from '../../straat/typen';
+import { maakZoeker } from '../../straat/kaart/zoekGrond';
+import { hoogteVan } from '../../straat/typen';
 import { maakStationsplein } from '.';
 import { legBalk, maakVorm, type Bak } from './bak';
 import { BOOGBRUG, BRUGMIDDEN, brugbolling } from './brug';
@@ -25,7 +26,9 @@ test('beide zitkades dalen trede voor trede en blijven boven het water', () => {
     expect(treden).toHaveLength(10);
     for (let i = 1; i < treden.length; i++) expect(treden[i]!.y).toBeLessThanOrEqual(treden[i - 1]!.y);
     expect(treden[0]!.y).toBeLessThan(0);
-    expect(treden.at(-1)!.y).toBeGreaterThan(PEILHOOGTE.water + 0.1);
+    expect(treden.at(-1)!.y).toBeCloseTo(-1.57, 5);
+    const [x, z] = kades[0]!.naar(5, 2);
+    expect(hoogteVan(maakZoeker(delen)([x, z])!)).toBeCloseTo(-2.25, 5);
   }
 });
 

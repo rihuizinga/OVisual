@@ -2,8 +2,10 @@ import type { Coordinaat } from '@/services/ov/types';
 import { oppervlak } from '@/lib/wegen/grenzen';
 import type { Punt } from '../../../spoor/spoorpad';
 import { maakProjectie } from '../../../spoor/wereld';
+import { kleurPleinen } from './pleinen';
 import { grondsoort, type Kaartkenmerken } from './grondsoort';
 import type { Gronddeel } from '../typen';
+import { maakWaterdiepte } from './waterdiepte';
 import { ligtOp } from './zoekGrond';
 
 /** Stuk grond zoals `/api/wegdelen` en `/api/terrein` het geven. */
@@ -48,14 +50,17 @@ export function leesKaart(stukken: readonly Kaartstuk[], midden: Coordinaat): Gr
     const ringen = stuk.randen.map((rand) => ringVan(rand, naar)).filter((ring) => ring.length > 2);
     return groep && ringen[0] && stuk.hoogte >= 0 && stuk.functie !== GEEN_GROND ? [{ stuk, groep, ringen }] : [];
   });
+  const diepte = maakWaterdiepte(midden);
   const water = vlakken.filter(({ groep, stuk }) => groep === 'water' && stuk.hoogte === 0);
-  return vlakken.flatMap(({ stuk, groep, ringen }): Gronddeel[] => {
+  const delen = vlakken.flatMap(({ stuk, groep, ringen }): Gronddeel[] => {
     const boven = stuk.hoogte > 0;
     const isWeg = groep === 'weg' || groep === 'eiland';
     if (boven && !(isWeg && water.some((vlak) => ligtOp(middelpunt(ringen[0]!), vlak.ringen)))) return [];
     const verfijnd = GROF.test(stuk.oppervlak ?? '') ? null : stuk.oppervlak;
     const kenmerken = { groep, functie: stuk.functie, voorkomen: stuk.oppervlak, verfijnd };
     const vloer = grondsoort({ ...kenmerken, oppervlak: Math.abs(oppervlak(ringen[0]!)) });
-    return [{ ...vloer, ringen, ...(boven && { brug: true as const }) }];
+    const diep = vloer.peil === 'water' ? diepte(ringen) : undefined;
+    return [{ ...vloer, ringen, ...(diep && { diepte: diep }), ...(boven && { brug: true as const }) }];
   });
+  return kleurPleinen(delen, midden);
 }

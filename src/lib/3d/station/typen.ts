@@ -42,9 +42,11 @@ export interface Stationsplek extends Stand {
 }
 
 export interface Geluidsbron extends Plaats {
-  soort: 'roltrap' | 'poortje' | 'hal' | 'omroep' | 'lift' | 'ventilatie' | 'winkel' | 'spoor';
+  soort: 'roltrap' | 'draaideur' | 'poortje' | 'hal' | 'omroep' | 'lift' | 'ventilatie' | 'winkel' | 'spoor';
   /** Tot hoe ver je dit hoort, in meters. */
   bereik: number;
+  /** Hoe snel het nu draait, in radialen per seconde. */
+  tempo?: () => number;
 }
 
 /**

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import kaart from '../omgeving/kaarten/DT.json';
+import centrum from '../omgeving/centrum/DT.json';
 import { ovService } from './ovService';
 
 const UREN = [{ dag: 1, van: '06:00', tot: '20:00' }];
@@ -9,6 +10,7 @@ const KIOSK = [{ id: 'k', naam: 'Kiosk', soort: 'eten', plek: null, omschrijving
 function server(naMs: number, antwoord: unknown = KIOSK) {
   vi.stubGlobal('fetch', vi.fn(async (adres: string) => {
     if (adres.includes('kaarten/DT')) return new Response(JSON.stringify(kaart));
+    if (adres.includes('centrum/DT')) return new Response(JSON.stringify(centrum));
     await new Promise((klaar) => setTimeout(klaar, naMs));
     return antwoord ? new Response(JSON.stringify(antwoord)) : new Response('{}', { status: 503 });
   }));
@@ -22,7 +24,9 @@ afterEach(() => {
 test('de plattegrond en straten van Delft wachten niet op de server', async () => {
   server(60_000);
   expect((await ovService.plattegrond('DT'))!.sporen.length).toBeGreaterThan(3);
-  expect((await ovService.grond('DT')).wegdelen.length).toBeGreaterThan(1000);
+  const grond = await ovService.grond('DT');
+  expect(grond.wegdelen.length).toBeGreaterThan(1000);
+  expect(grond.paden!.length).toBeGreaterThan(100);
 });
 
 test('een vlotte server geeft de openingstijden, bij een trage komen alleen de zaken', async () => {

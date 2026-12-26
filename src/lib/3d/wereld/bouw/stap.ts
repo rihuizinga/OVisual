@@ -5,7 +5,7 @@ import type { Plaats } from '@/lib/3d/wereld/typen';
 import { OPSTIJG_M } from '@/lib/3d/wereld/zoom';
 import { kijkNaarIngang, type Acties } from '../spel/acties';
 import type { Wereldbouw } from '../spel/bouwWereld';
-import { maakStraatmelding } from '../spel/straatmelding';
+import { KAART_OP, maakStraatmelding, STRATEN_LADEN } from '../spel/straatmelding';
 import { waarBenIk } from '../spel/waarBenIk';
 import { BEGINMELDING, type Luisteraars } from './luisteraars';
 
@@ -64,9 +64,11 @@ interface Doen {
 function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, draai }: Doen, { bijBericht }: Luisteraars) {
   const { station, speler, kijker, omgeving, piano, volgKasten, zitten, reizigers, poortgang, halte } = bouw;
   const roer = maakRoer();
-  const wachtOpStraat = ({ x, y, z }: Plaats) =>
-    station.wereld.vervangt.length > 0 && !station.straat.ligt() && y > -0.5 && !station.binnen({ x, y, z });
-  const meldStraat = maakStraatmelding(wachtOpStraat, bijBericht);
+  const meldStraat = maakStraatmelding((plek) => {
+    if (station.wereld.vervangt.length === 0 || plek.y <= -0.5 || station.binnen(plek)) return null;
+    if (!station.straat.ligt()) return STRATEN_LADEN;
+    return station.straat.bijRand(plek) ? KAART_OP : null;
+  }, bijBericht);
   return (sec: number) => {
     if (invoer.draaien) draai(invoer.draaien * sec, 0);
     const vloog = speler.bezig() === 'vliegen';

@@ -35,6 +35,21 @@ async function haal(adres: string): Promise<VasteKaart | null> {
 const gevraagd = new Map<string, Promise<VasteKaart | null>>();
 
 /**
+ * Het stuk stad dat verder weg ligt, zoals de Markt in Delft. Het station gaat open zonder; dit hoort erbij zodra het er is.
+ * `null` als er geen bestand is of het niet lukt.
+ */
+export async function verreGrond(station: string): Promise<Grond | null> {
+  const adres = ADRESSEN[`./kaarten/${station.toUpperCase()}-centrum.json`];
+  if (!adres) return null;
+  try {
+    const antwoord = await fetch(adres);
+    return antwoord.ok ? pakUit(((await antwoord.json()) as Pick<Kaartbestand, 'grond'>).grond) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * De kaart van een station die met de website meekomt, zodat alles er meteen staat, ook als de server nog moet opstarten.
  * `null` als dit station geen eigen bestand heeft of het niet lukt; vraag het dan aan de server.
  */

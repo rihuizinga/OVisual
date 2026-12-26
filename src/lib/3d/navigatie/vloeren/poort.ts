@@ -1,3 +1,4 @@
+import type { Punt } from '../../spoor/spoorpad';
 import type { Plaats, Vloer } from '../../wereld/typen';
 
 type Plek = Pick<Plaats, 'x' | 'z'>;
@@ -14,10 +15,19 @@ export interface Poortmaat {
   breed: number;
 }
 
+/**
+ * De ene kant die je op mag, of null als het niet uitmaakt. Een draaideur heeft een helft naar binnen en een naar buiten;
+ * daarvoor geldt hetzelfde als voor een poortje: over het midden kan het maar één kant op.
+ */
+function enigeRichting({ soort, poort, stroom }: Vloer): Punt | null {
+  if (poort) return poort.beide ? null : poort.richting;
+  return (soort === 'deur' && stroom) || null;
+}
+
 const maten = new WeakMap<Vloer, Poortmaat>();
 
-function meetPoort({ vlak, poort }: Vloer): Poortmaat {
-  const [a, b] = poort!.richting;
+function meetPoort({ vlak, poort, stroom }: Vloer): Poortmaat {
+  const [a, b] = (poort?.richting ?? stroom)!;
   const lang = Math.hypot(a, b) || 1;
   const [rx, rz] = [a / lang, b / lang];
   const bereik = (maat: number[]) => [Math.min(...maat), Math.max(...maat)] as const;
@@ -40,7 +50,14 @@ export const opzij = ({ x, z, rx, rz }: Poortmaat, plek: Plek): number => (plek.
 
 /** Tegen een rood kruis in: over het midden, de verkeerde kant op. Terug naar de kant waar je vandaan kwam mag wel. */
 export function tegenPoort(vloer: Vloer | undefined, van: Plek, naar: Plek): boolean {
-  if (!vloer?.poort || vloer.poort.beide) return false;
+  if (!vloer || !enigeRichting(vloer)) return false;
   const maat = poortmaat(vloer);
   return voorbij(maat, van) > 0 && voorbij(maat, naar) <= 0;
+}
+
+/** Een rechte lijn door een poortje of draaideur mag alleen met de pijl mee. */
+export function tegenPijl(vloer: Vloer, van: Plek, naar: Plek): boolean {
+  if (!enigeRichting(vloer)) return false;
+  const { rx, rz } = poortmaat(vloer);
+  return (naar.x - van.x) * rx + (naar.z - van.z) * rz < 0;
 }

@@ -87,7 +87,7 @@ function maakMasker({ width, height, data }: ImageData, plan: Treinplan): ImageD
   const masker = new ImageData(width, height);
   for (let i = 0; i < width * height; i++) {
     const glas = isGlaskleur(data[i * 4]!, data[i * 4 + 1]!, data[i * 4 + 2]!);
-    masker.data.set([0, glas ? 25 : 95, 0, 255], i * 4);
+    masker.data.set([0, glas ? 25 : 145, 0, 255], i * 4);
   }
   const kleurIn = (vlak: Vlak, kanaal: 0 | 2, telt: (i: number) => boolean) => {
     const { x0, x1, y0, y1 } = naarPixels(vlak, height);

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import type { Plattegrond } from '@/services/ov/types';
 import { beginRoute, maakDrukte, maakNavigatie, maakPoorten, volgRoute, type Loper } from '../../navigatie';
+import { delftseStoep } from '../../navigatie/test/delftseStoep';
 import { opzij, poortmaat, voorbij } from '../../navigatie/vloeren/poort';
 import type { Plaats, Stand } from '../../wereld/typen';
 import { laadKaart } from '../algemeen/proef/laad';
@@ -146,6 +147,7 @@ describe('Delft', () => {
 
   test('zonder inchecken kom je vanaf geen enkele ingang op een perron, ook niet met de lift', () => {
     const { station, navigatie, plek } = proef;
+    navigatie.voegToe(delftseStoep(station));
     const ingangen = station.plekken.filter(({ soort }) => soort === 'ingang');
     for (const { id } of station.perrons) {
       const perron = station.plekken.find(({ soort, vloer }) => soort === 'wachtplek' && vloer === id)!;

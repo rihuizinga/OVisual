@@ -1,8 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, test, vi } from 'vitest';
 import { drukOp, rekenAfBijPersoneel } from '@/lib/winkel/scherm';
 import { maakStaat } from '@/lib/winkel/test/hulp';
 import { BALIE } from '@/lib/winkel/winkelstaat';
-import { maakBezoek, maakIngang } from './bezoek';
+import { HAAL_BON, maakBezoek, maakIngang } from './bezoek';
 
 const IK = 'ik';
 const MAAT = { soort: 'koffie', breed: 6, diep: 6, hoog: 3 } as const;
@@ -62,6 +62,24 @@ it('met iets onbetaalds bij de uitgang zegt personeel er één keer iets van', (
   bezoek.volg(op(0, -4));
   bezoek.volg(op(1, -1.8));
   expect(bijDienst).toHaveBeenCalledTimes(2);
+});
+
+test('loop je zonder bonnetje naar de uitgang, dan hoor je één keer waar het hangt', () => {
+  const bijMelding = vi.fn();
+  const staat = maakStaat();
+  const bezoek = maakBezoek({ ...MAAT, sluis: SLUIS }, staat, IK, { bijMelding });
+  bezoek.volg(op(0, -3));
+  staat.openDeur('d1');
+  staat.pak(IK, 'v-cola');
+  for (const knop of ['begin', 'scan', 'verder', 'tas-nee', 'pas']) drukOp(staat, staat.kassas[0]!, IK, knop);
+  staat.tik(3);
+  for (let i = 0; i < 5; i++) bezoek.volg(op(1, -1.8));
+  expect(bijMelding.mock.calls).toEqual([[HAAL_BON]]);
+  // Hulp vragen kan altijd, en met het bonnetje gaat het poortje gewoon open.
+  expect(staat.laatUit(IK)).toBe(true);
+  expect(staat.poortOpen()).toBe(true);
+  bezoek.volg(op(0, 2));
+  expect(staat.bonnen.gleuf(IK)).toBeNull();
 });
 
 describe('het poortje bij de ingang', () => {

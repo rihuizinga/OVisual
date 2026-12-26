@@ -47,12 +47,12 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
     const van = speler.stand();
     const traag = setTimeout(() => nummer === vraag && bijBericht(ZOEKT), TRAAG_MS);
     for (const plek of plekken) {
-      const route = await straat.zoekWeg(van, plek, { zonderTrappen, metKaart: true });
+      const tocht = await straat.zoekTocht(van, plek, { zonderTrappen, metKaart: true });
       // Koos je iets anders, of ben je zelf gaan lopen? Dan hoeft deze weg niet meer.
       if (nummer !== vraag || speler.bezig() !== 'lopen' || afstand(van, speler.stand()) > ZELF_M) return clearTimeout(traag);
-      if (!route) continue;
+      if (!tocht) continue;
       clearTimeout(traag);
-      return wandeling.begin(route, { plek, doel, zonderTrappen });
+      return wandeling.begin(tocht, { plek, doel, zonderTrappen });
     }
     clearTimeout(traag);
     bijBericht(zonderTrappen ? GEEN_WEG_ZONDER_TRAP : GEEN_WEG);

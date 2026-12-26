@@ -127,7 +127,7 @@ function afrekenen(klant: Klant, winkel: Winkelruimte): Winkelstap {
   }
   if (fase === 'bon') {
     klant.fase = staat.bereiding.wacht(klant.id) || staat.bereiding.voor(klant.id).length > 0 ? 'bereiding' : 'poort';
-    return { naam: 'bonnetje pakken', doel, gebaar: 'pakken', duur: 0.8 };
+    return { naam: 'bonnetje pakken', doel, gebaar: 'pakken', duur: 0.8, doe: () => void staat.pakBon(klant.id) };
   }
   if (fase === 'betalen') return { naam: 'betalen', doel, gebaar: 'telefoon', duur: BETAALTIJD_SEC / 2 };
   if (!zelfscan && fase === 'welkom') {
@@ -175,7 +175,8 @@ function naarBuiten(klant: Klant, { staat, plekken }: Winkelruimte): Winkelstap 
   staat.plaatsen.los(klant.id);
   if (klant.fase === 'poort' && poort) {
     klant.fase = 'uit';
-    return { naam: 'bonnetje scannen', doel: poort, gebaar: 'drukken', duur: 0.9, doe: () => void staat.scanBon(klant.id) };
+    const doe = () => void (staat.pakBon(klant.id), staat.scanBon(klant.id));
+    return { naam: 'bonnetje scannen', doel: poort, gebaar: 'drukken', duur: 0.9, doe };
   }
   klant.fase = 'weg';
   return { naam: 'naar buiten', doel: plekken.buiten, gebaar: 'lopen', duur: 0, doe: () => void staat.vertrek(klant.id), klaar: true };

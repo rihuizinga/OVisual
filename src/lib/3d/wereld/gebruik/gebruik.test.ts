@@ -28,7 +28,7 @@ beforeEach(() => {
     dingen, speler, navigatie, bijBericht, tas: winkels.tashandelingen, bijGebruik: (nieuw) => void (stand = nieuw),
     loop(plek, naam, na) {
       const route = navigatie.route(speler.stand(), plek);
-      if (route) wandeling.begin(route, { plek, doel: { naam, na }, zonderTrappen: false });
+      if (route) wandeling.begin({ route, verder: null }, { plek, doel: { naam, na }, zonderTrappen: false });
       else bijBericht(`geen weg naar ${naam}`);
     },
   });
@@ -117,6 +117,16 @@ test('in de AH to go koop je iets, eet je het op en gooi je het afval weg', { ti
   }
   wijs('Prullenbak');
   druk('');
+  // Je bonnetje heb je nog: dat scan je bij het poortje, en daarna mag het ook weg.
+  if (winkels.bedienbaar().some(({ naam, handelingen }) => naam === 'Bonnetje' && handelingen().length > 0)) {
+    wijs('Bonnetje');
+    druk('Pak je bonnetje');
+  }
+  expect(winkels.inHand()).not.toBeNull();
+  wijs('Uitgang');
+  druk('Bonnetje scannen');
+  wijs('Prullenbak');
+  druk('Bonnetje weggooien');
   expect(winkels.inHand()).toBeNull();
 });
 

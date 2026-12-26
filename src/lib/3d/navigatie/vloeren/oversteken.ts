@@ -1,6 +1,7 @@
 import type { Plattegrond } from '@/services/ov/types';
 import type { maakProjectie } from '../../spoor/wereld';
 import type { Vloer } from '../../wereld/typen';
+import type { Werk } from '../werk';
 import { hoogteVanSpoor } from './hoogte';
 import { maakSpoorruimte, SPOORRUIMTE_M } from './spoorruimte';
 import { maakStroken, verdicht, type Punt3 } from './stroken';
@@ -9,6 +10,8 @@ import { isTrein, perronniveauVan } from './vloerenVanPlattegrond';
 /** Zo begint de naam van een oversteek over de trambaan. Rijden er trams, dan moet je hier wachten; sta er nooit stil. */
 export const TRAMOVERSTEEK = 'tramoversteek:';
 
+/** Zoveel paden per hapje. */
+const HAP = 20;
 const OVERSTEEK_M = 3;
 /** Een pad over het spoor is smaller; de kaart kent geen breedte. */
 const TRAMPAD_M = 2;
@@ -81,8 +84,8 @@ function maakTreinvraag(plattegrond: Plattegrond, naar: Overweg['naar'], y: numb
   return (x, z) => ruimte.tot(x, z) < SPOORRUIMTE_M;
 }
 
-/** Oversteekplaatsen waar de kaart echt een looppad over de weg of de trambaan kent. Over treinspoor nooit. */
-export function maakOversteken({ plattegrond, naar, y, binnen, opRijbaan, opTram, dicht }: Overweg): Vloer[] {
+/** In hapjes: oversteekplaatsen waar de kaart echt een looppad over de weg of de trambaan kent. Over treinspoor nooit. */
+export function* werkOversteken({ plattegrond, naar, y, binnen, opRijbaan, opTram, dicht }: Overweg): Werk<Vloer[]> {
   const opStraat = (plattegrond.paden ?? []).filter(({ soort, punten }) => soort === 'pad' && punten.every(([, , niveau]) => niveau === 0));
   const lijnen = opStraat.map(({ punten }) => verdicht(punten.map(([lat, lng]): Punt3 => {
     const [x, z] = naar([lat, lng]);
@@ -90,11 +93,22 @@ export function maakOversteken({ plattegrond, naar, y, binnen, opRijbaan, opTram
   })));
   const opTrein = maakTreinvraag(plattegrond, naar, y);
   const verboden: Vraag = (x, z) => dicht(x, z) || opTrein(x, z);
-  const zoek = (op: Vraag) => lijnen.flatMap((lijn) => zoekReeksen(lijn, (x, z) => binnen(x, z) && op(x, z)));
-  const leg = (soort: string, breedte: number, nietOp: Vraag) => ({ punten }: Reeks, i: number) =>
-    maakStroken(punten, { id: `${soort}${i}`, soort: 'straat', breedte, overlap: 0.3, verboden: nietOp });
-  return [
-    ...zoek(opRijbaan).flatMap(leg('oversteek:', OVERSTEEK_M, (x, z) => verboden(x, z) || opTram(x, z))),
-    ...echteOversteken(zoek(opTram)).flatMap(leg(TRAMOVERSTEEK, TRAMPAD_M, verboden)),
-  ];
+  function* zoek(op: Vraag): Werk<Reeks[]> {
+    const uit: Reeks[] = [];
+    for (const [i, lijn] of lijnen.entries()) {
+      if (i % HAP === 0) yield;
+      uit.push(...zoekReeksen(lijn, (x, z) => binnen(x, z) && op(x, z)));
+    }
+    return uit;
+  }
+  function* leg(reeksen: readonly Reeks[], soort: string, breedte: number, nietOp: Vraag): Werk<Vloer[]> {
+    const uit: Vloer[] = [];
+    for (const [i, { punten }] of reeksen.entries()) {
+      yield;
+      uit.push(...maakStroken(punten, { id: `${soort}${i}`, soort: 'straat', breedte, overlap: 0.3, verboden: nietOp }));
+    }
+    return uit;
+  }
+  const overWeg = yield* leg(yield* zoek(opRijbaan), 'oversteek:', OVERSTEEK_M, (x, z) => verboden(x, z) || opTram(x, z));
+  return [...overWeg, ...(yield* leg(echteOversteken(yield* zoek(opTram)), TRAMOVERSTEEK, TRAMPAD_M, verboden))];
 }

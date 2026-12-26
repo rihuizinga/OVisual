@@ -4,7 +4,17 @@ import { perRij, type Rand, type Zijden } from './rand';
 export const VAK_M = 1;
 
 export const vakVan = (meters: number): number => Math.floor(meters / VAK_M);
-export const sleutel = (ix: number, iz: number): number => (ix + 32768) * 65536 + iz + 32768;
+/** Zoveel schelen de sleutels van twee vakken naast elkaar in x; in z schelen ze één. */
+const RIJ = 65536;
+export const sleutel = (ix: number, iz: number): number => (ix + RIJ / 2) * RIJ + iz + RIJ / 2;
+
+/** Dezelfde vakken met `ver` vakken eromheen. Eerst de ene kant op en dan de andere: veel minder zoeken dan een vierkant per vak. */
+export function verbreed(vakken: Iterable<number>, ver: number): Set<number> {
+  const [strook, uit] = [new Set<number>(), new Set<number>()];
+  for (const vak of vakken) for (let d = -ver; d <= ver; d++) strook.add(vak + d);
+  for (const vak of strook) for (let d = -ver; d <= ver; d++) uit.add(vak + d * RIJ);
+  return uit;
+}
 
 /** Vakken waar de rand doorheen loopt, ruim genomen. */
 function randvakken(rand: Rand, zet: (ix: number, iz: number) => void): void {

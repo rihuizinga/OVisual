@@ -1,18 +1,19 @@
 import type { Punt } from '../../../spoor/spoorpad';
+import { maakDeurmaat } from './maat';
 
 export interface Deur {
   id: string;
-  /** Zo heet deze kant van het station in de lijst met bestemmingen. */
+  /** Zo heet deze kant van het station in de lijst met bestemmingen; leeg als een andere deur daar al voor staat. */
   naam: string;
   v: number;
   u: number;
   /** Kant naar buiten, in graden. */
   uit: number;
-  /** Draaideur, of een gewone deur die je opendraait. Zonder opgave zijn het schuifdeuren. */
-  soort?: 'draai' | 'gewoon';
+  soort: 'draai' | 'gewoon';
+  /** Straal van de trommel van een draaideur. */
+  straal: number;
 }
 
-export const DEUR_HALF = 1.4;
 export const DEUR_HOOG = 2.7;
 export const GEWOON_HALF = 0.6;
 
@@ -36,22 +37,45 @@ export function bijGevel(u: number): Punt {
 /** Hier takken de zijgangen af. */
 export const ZIJGANGEN = [-57.7, -65.2] as const;
 
+/** Aan het Stationsplein een grote trommel van 3,8 meter; waar minder ruimte is een van 3 meter. */
+const [GROOT, KLEIN] = [1.9, 1.5];
+
+/** Een draaideur met een gewone deur ernaast, `opzij` meter verderop in dezelfde gevel. */
+function paar({ naam, ...draai }: Omit<Deur, 'soort'>, opzij: number): Deur[] {
+  const [v, u] = maakDeurmaat(draai).op(opzij, 0);
+  return [
+    { ...draai, naam, soort: 'draai' },
+    { ...draai, naam: '', id: `${draai.id}-gewoon`, v, u, soort: 'gewoon' },
+  ];
+}
+
+/** Aan het eind van een gang staan de twee deuren samen precies in de breedte. */
+function gangdeuren(naam: string, id: string, [v, u]: Punt, uit: number): Deur[] {
+  const [mv, mu] = maakDeurmaat({ v, u, uit }).op(-0.85, 0);
+  return paar({ naam, id, v: mv, u: mu, uit, straal: KLEIN }, 2.6);
+}
+
+/** Per gevel de deuren die buiten met elkaar verbonden zijn: wie niet door een draaideur kan, loopt daar naar de gewone deur. */
+export const stoepdeuren = (): Deur[][] => {
+  const rijen = DEUREN.filter(({ id, soort }) => soort === 'draai' && !id.startsWith('oost'))
+    .map((deur) => [deur, DEUREN.find(({ id }) => id === `${deur.id}-gewoon`)!]);
+  return [DEUREN.filter(({ id }) => id.startsWith('oost')), ...rijen];
+};
+
+const PLEIN = { naam: 'Hoofdingang Stationsplein', uit: 90, soort: 'draai', straal: GROOT } as const;
+
 /**
  * Ingangen op de plekken waar de voetpaden van de kaart de gevel kruisen. De eerste is waar je begint. Dat de oostkant de
  * hoofdingang is, zegt geen bron met zoveel woorden: we leiden het af uit drie deuren naast elkaar aan het Stationsplein.
- * Dat juist die drie draaideuren zijn, komt van een foto van de eigenaar; de kaart zegt het niet. De plek van de gewone deur
- * ertussen is een schatting.
+ * Dat alle ingangen draaideuren hebben, zegt de eigenaar. De maat van de trommels en de plek van de gewone deur ernaast zijn geschat.
  */
 export const DEUREN: readonly Deur[] = [
-  { naam: 'Hoofdingang Stationsplein', id: 'oost-midden', v: 23.15, u: -4.1, uit: 90, soort: 'draai' },
-  { naam: 'Hoofdingang Stationsplein', id: 'oost-noord', v: 23.2, u: -11.55, uit: 90, soort: 'draai' },
-  { naam: 'Hoofdingang Stationsplein', id: 'oost-zuid', v: 23.12, u: 4.1, uit: 90, soort: 'draai' },
-  { naam: 'Zuidingang', id: 'zuid-oost', v: 16.5, u: 13.62, uit: 180 },
-  { naam: 'Zuidingang', id: 'zuid-west', v: -14.6, u: 13.7, uit: 180 },
-  { naam: 'Noordingang Stadskantoor', id: 'noord', v: gangHart(GANG_NOORD), u: GANG_NOORD, uit: 0 },
-  ...ZIJGANGEN.map((begin, i): Deur => {
-    const [v, u] = bijGevel(begin);
-    return { naam: 'Zijingang Stadskantoor', id: `zij-${i + 1}`, v, u, uit: SCHUIN_GRADEN };
-  }),
-  { naam: 'Gewone deur Stationsplein', id: 'oost-gewoon', v: 23.18, u: 0, uit: 90, soort: 'gewoon' },
+  { ...PLEIN, id: 'oost-midden', v: 23.15, u: -4.1 },
+  { ...PLEIN, id: 'oost-noord', v: 23.2, u: -11.55 },
+  { ...PLEIN, id: 'oost-zuid', v: 23.12, u: 4.1 },
+  { ...PLEIN, naam: 'Gewone deur Stationsplein', id: 'oost-gewoon', v: 23.18, u: 0, soort: 'gewoon' },
+  ...paar({ naam: 'Zuidingang', id: 'zuid-oost', v: 16.5, u: 13.62, uit: 180, straal: GROOT }, 3.2),
+  ...paar({ naam: 'Zuidingang', id: 'zuid-west', v: -14.9, u: 13.7, uit: 180, straal: KLEIN }, -3.2),
+  ...gangdeuren('Noordingang Stadskantoor', 'noord', [gangHart(GANG_NOORD), GANG_NOORD], 0),
+  ...ZIJGANGEN.flatMap((begin, i) => gangdeuren('Zijingang Stadskantoor', `zij-${i + 1}`, bijGevel(begin), SCHUIN_GRADEN)),
 ];

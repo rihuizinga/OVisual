@@ -138,6 +138,23 @@ test.each([1, 3, 12])('ook een stand die %i keer zo groot is, komt aan met de ec
   expect(vers.taken.filter(({ klaar }) => klaar).flatMap(({ wijzigingen }) => wijzigingen)).toEqual([]);
 });
 
+test('er gaat niet meer weg dan nodig, en wat nu speelt blijft volledig', () => {
+  const groot = groteStand(1);
+  const opgelost = Array.from({ length: 60 }, (_, i) => ({ ...groot.problemen[0]!, id: `o${i}`, opgelostOp: groot.gemaakt }));
+  groot.problemen = [...groot.problemen, ...opgelost];
+  const heel = bytes(maakVers(groot, 1e9));
+  for (const max of [heel - 1, heel * 0.9, heel * 0.8, heel * 0.7]) {
+    const vers = maakVers(groot, max);
+    expect(bytes(vers)).toBeLessThanOrEqual(max);
+    expect(bytes(vers)).toBeGreaterThan(max * 0.96);
+    expect(vers.problemen.filter(({ opgelostOp }) => !opgelostOp)).toHaveLength(139);
+    expect(vers.gebeurtenissen).toHaveLength(Math.min(150, groot.gebeurtenissen.length));
+    expect(vers.prio).toEqual(groot.prio);
+  }
+  expect(maakVers(groot, heel).ingekort).toBeUndefined();
+  expect(maakVers(groot, heel * 0.7).ingekort).toBe(true);
+});
+
 test('botsingen staan per tweetal, en niet met wie elders werkt', () => {
   const wijzigingen = ['a.ts', 'b.ts'].map((pad) => ({ pad, soort: 'nieuw', tijd: later.gemaakt, regels: 1, bewaard: true }) as const);
   const taken = ['Weer', 'Geluid', 'Winkel'].map((rol) => ({

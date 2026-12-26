@@ -1,8 +1,8 @@
-import { DEUR, GOUD, GRIJZE_STEEN, GROEN_LOOD, LICHTE_STEEN, ROOD, ROOM, RUITJES, WIT } from '../kleuren';
+import { DEUR, GRIJZE_STEEN, GROEN_LOOD, LICHTE_STEEN, ROOD, ROOM, RUITJES } from '../kleuren';
 import type { Metselaar } from '../vorm/metselaar';
 import type { Gat, Verf } from '../vorm/typen';
 import { blok, boog, opPlek, plaat, rechthoek, wand } from '../vorm/vormen';
-import { DIEP, GOOT, HALF, LAGEN, LIJSTEN, PILASTER_M, PILASTERS, RAMEN } from './maten';
+import { DEUREN, DIEP, GOOT, HALF, LAGEN, LIJSTEN, PILASTER_M, PILASTERS, RAMEN } from './maten';
 
 interface Raam {
   x: number;
@@ -65,21 +65,28 @@ function lijst(m: Metselaar, y: number, hoog: number, half: number, pilasters: r
   }
 }
 
-/** Voorgevel aan de Markt, zonder balkon en topstuk. */
-export function bouwVoorgevel(m: Metselaar, fijn: boolean) {
-  const ramen = RAMEN.flatMap((raam) => [raam, { ...raam, x: -raam.x }]);
-  const deuren: Gat[] = [
-    { omtrek: boog(0, 0.95, 1.7, 3.2, false), diep: 0.5, vulling: DEUR },
-    { omtrek: boog(0, 5.0, 1.5, 3.4, false), diep: 0.4, vulling: DEUR },
-  ];
-  wand(m, rechthoek(0, 0, HALF * 2, GOOT), [...deuren, ...ramen.flatMap((raam) => [raamgat(raam, 0), raamgat(raam, 1)])], GRIJZE_STEEN);
-  for (const raam of ramen) for (const laag of [0, 1]) {
+const VOORRAMEN: readonly Raam[] = RAMEN.flatMap((raam) => [raam, { ...raam, x: -raam.x }]);
+const ZIJRAMEN: readonly Raam[] = [-10.2, -6.9, -3.6, 3.6, 6.9, 10.2].map((x) => ({ x, breed: 1.4, luik: 0.7 }));
+
+/** Muur van de voorgevel aan de Markt, met alle openingen. */
+export function bouwVoorgevel(m: Metselaar) {
+  const deuren = DEUREN.map(({ y, breed, hoog, diep }): Gat => ({ omtrek: boog(0, y, breed, hoog, false), diep, vulling: DEUR }));
+  wand(m, rechthoek(0, 0, HALF * 2, GOOT), [...deuren, ...VOORRAMEN.flatMap((raam) => [raamgat(raam, 0), raamgat(raam, 1)])], GRIJZE_STEEN);
+}
+
+/** Kozijnen en rode luiken van één bouwlaag aan de voorkant. */
+export function bouwVoorramen(m: Metselaar, laag: number, fijn: boolean) {
+  for (const raam of VOORRAMEN) {
     if (fijn) kozijn(m, raam, laag);
     else for (const kant of [-1, 1]) {
       const { y, hoog } = LAGEN[laag]!;
       plaat(m, rechthoek(raam.x + kant * (raam.breed + raam.luik) / 2, y, raam.luik, hoog), 0, 0.06, ROOD);
     }
   }
+}
+
+/** Pilasters, plint en doorlopende lijsten van de voorgevel. */
+export function bouwOrde(m: Metselaar, fijn: boolean) {
   const zuilen = beide(PILASTERS);
   for (const x of zuilen) {
     blok(m, [x - 0.65, 0, 0], [x + 0.65, 1.0, 0.62], GRIJZE_STEEN);
@@ -95,38 +102,10 @@ export function bouwVoorgevel(m: Metselaar, fijn: boolean) {
 export function bouwZijgevel(m: Metselaar, rechts: boolean, fijn: boolean) {
   const kant = rechts ? 1 : -1;
   m.in(opPlek(kant * HALF, 0, -DIEP / 2, kant * 90), () => {
-    const ramen: Raam[] = [-10.2, -6.9, -3.6, 3.6, 6.9, 10.2].map((x) => ({ x, breed: 1.4, luik: 0.7 }));
-    wand(m, rechthoek(0, 0, DIEP, GOOT), ramen.flatMap((raam) => [raamgat(raam, 0), raamgat(raam, 1)]), GRIJZE_STEEN);
-    for (const raam of ramen) for (const laag of [0, 1]) {
+    wand(m, rechthoek(0, 0, DIEP, GOOT), ZIJRAMEN.flatMap((raam) => [raamgat(raam, 0), raamgat(raam, 1)]), GRIJZE_STEEN);
+    for (const raam of ZIJRAMEN) for (const laag of [0, 1]) {
       if (fijn) kozijn(m, raam, laag);
     }
     for (const { y, hoog } of LIJSTEN) lijst(m, y, hoog, DIEP / 2, [], LICHTE_STEEN);
   });
-}
-
-/** Bordes met treden, en het balkon met witte balusters boven de deur. */
-export function bouwIngang(m: Metselaar, fijn: boolean) {
-  blok(m, [-1.9, 0, 0], [1.9, 0.95, 1.7], LICHTE_STEEN);
-  if (!fijn) return;
-  for (let trede = 1; trede < 6; trede++) {
-    blok(m, [-1.9, 0, 1.7], [1.9, 0.95 - trede * 0.16, 1.7 + trede * 0.3], LICHTE_STEEN);
-  }
-  for (const kant of [-1, 1]) {
-    m.in(opPlek(kant * 1.62, 0.95, 1.35), () => {
-      m.rond([[0.26, 0], [0.26, 0.2], [0.18, 0.28], [0.17, 2.8], [0.27, 2.95], [0.27, 3.15]], 10, LICHTE_STEEN);
-    });
-  }
-  blok(m, [-1.95, 4.1, 0], [1.95, 4.5, 1.7], LICHTE_STEEN);
-  const rij = (aantal: number, plek: (deel: number) => readonly [number, number]) => {
-    for (let i = 0; i < aantal; i++) {
-      const [x, z] = plek(i / (aantal - 1));
-      m.in(opPlek(x, 4.5, z), () => m.rond([[0.08, 0], [0.05, 0.1], [0.1, 0.32], [0.04, 0.62], [0.08, 0.72]], 6, WIT));
-    }
-  };
-  rij(15, (deel) => [-1.75 + 3.5 * deel, 1.55]);
-  for (const kant of [-1, 1]) rij(6, (deel) => [kant * 1.8, 0.2 + 1.1 * deel]);
-  blok(m, [-1.95, 5.22, 1.42], [1.95, 5.36, 1.68], WIT);
-  for (const kant of [-1, 1]) blok(m, [kant * 1.8 - 0.13, 5.22, 0], [kant * 1.8 + 0.13, 5.36, 1.5], WIT);
-  // Vergulde schelp boven de balkondeur.
-  m.in(opPlek(0, 8.45, 0.12), () => plaat(m, boog(0, 0, 1.3, 0.75, false, 7), 0, 0.12, GOUD));
 }

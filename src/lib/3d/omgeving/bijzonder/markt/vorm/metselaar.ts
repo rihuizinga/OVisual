@@ -1,45 +1,87 @@
 import * as THREE from 'three';
-import type { Plek3, Verf } from './typen';
+import type { Plek3, Punt2, Verf } from './typen';
 
 /** Stapjes per meter voor de plek op een vlak; de shader deelt hier weer door. */
 export const PER_M = 64;
 
-const OMHOOG = new THREE.Vector3(0, 1, 0);
-const OOST = new THREE.Vector3(1, 0, 0);
-
-/** Rechts en omhoog langs een vlak, zodat stenen altijd waterpas liggen. */
-function assen(normaal: THREE.Vector3) {
-  const rechts = Math.abs(normaal.y) > 0.999 ? OOST.clone() : new THREE.Vector3().crossVectors(OMHOOG, normaal).normalize();
-  return { rechts, op: new THREE.Vector3().crossVectors(normaal, rechts) };
+/** Rijen getallen die vanzelf groeien, meteen in de kleinste maat: 24 bytes per hoekpunt. */
+function maakRijen() {
+  let ruimte = 2048;
+  let aantal = 0;
+  const maak = (hoeken: number) => ({
+    plek: new Float32Array(hoeken * 3),
+    normaal: new Int8Array(hoeken * 4),
+    verf: new Uint8Array(hoeken * 4),
+    vlak: new Int16Array(hoeken * 2),
+  });
+  let rijen = maak(ruimte);
+  function groei() {
+    const oud = rijen;
+    ruimte *= 2;
+    rijen = maak(ruimte);
+    for (const naam of Object.keys(oud) as (keyof typeof oud)[]) rijen[naam].set(oud[naam]);
+  }
+  return {
+    hoek(x: number, y: number, z: number, [nx, ny, nz]: Plek3, { kleur, stof }: Verf, u: number, v: number): number {
+      if (aantal === ruimte) groei();
+      const { plek, normaal, verf, vlak } = rijen;
+      plek.set([x, y, z], aantal * 3);
+      normaal.set([Math.round(nx * 127), Math.round(ny * 127), Math.round(nz * 127)], aantal * 4);
+      verf.set([kleur[0], kleur[1], kleur[2], stof], aantal * 4);
+      vlak.set([Math.round(u * PER_M), Math.round(v * PER_M)], aantal * 2);
+      return aantal++;
+    },
+    klaar(index: readonly number[]): THREE.BufferGeometry {
+      const { plek, normaal, verf, vlak } = rijen;
+      const vorm = new THREE.BufferGeometry();
+      vorm.setAttribute('position', new THREE.BufferAttribute(plek.slice(0, aantal * 3), 3));
+      vorm.setAttribute('normal', new THREE.BufferAttribute(normaal.slice(0, aantal * 4), 4, true));
+      vorm.setAttribute('verf', new THREE.BufferAttribute(verf.slice(0, aantal * 4), 4, true));
+      vorm.setAttribute('vlak', new THREE.BufferAttribute(vlak.slice(0, aantal * 2), 2));
+      vorm.setIndex(new THREE.BufferAttribute(aantal < 65_536 ? new Uint16Array(index) : new Uint32Array(index), 1));
+      vorm.computeBoundingSphere();
+      return vorm;
+    },
+  };
 }
 
-type Rijen = Record<'plek' | 'normaal' | 'verf' | 'vlak' | 'index', number[]>;
-
-/** Zet de rijen om in zo weinig mogelijk geheugen: 24 bytes per hoekpunt. */
-function maakVorm({ plek, normaal, verf, vlak, index }: Rijen): THREE.BufferGeometry {
-  const vorm = new THREE.BufferGeometry();
-  const klein = plek.length / 3 < 65_536;
-  vorm.setAttribute('position', new THREE.BufferAttribute(new Float32Array(plek), 3));
-  vorm.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from(normaal, Math.round), 4, true));
-  vorm.setAttribute('verf', new THREE.BufferAttribute(Uint8Array.from(verf), 4, true));
-  vorm.setAttribute('vlak', new THREE.BufferAttribute(Int16Array.from(vlak, Math.round), 2));
-  vorm.setIndex(new THREE.BufferAttribute(klein ? Uint16Array.from(index) : Uint32Array.from(index), 1));
-  vorm.computeBoundingSphere();
-  return vorm;
+/** Draait een richting mee met de matrix en maakt hem weer één lang. */
+function draai([x, y, z]: Plek3, { elements: e }: THREE.Matrix4): Plek3 {
+  const [a, b, c] = [e[0]! * x + e[4]! * y + e[8]! * z, e[1]! * x + e[5]! * y + e[9]! * z, e[2]! * x + e[6]! * y + e[10]! * z];
+  const lang = Math.hypot(a, b, c) || 1;
+  return [a / lang, b / lang, c / lang];
 }
+
+type Driehoeken = readonly (readonly number[])[];
+
+/** Som over alle driehoeken: klopt ook als de eerste drie hoeken op één lijn liggen. */
+function normaalVan(hoeken: readonly Plek3[], driehoeken: Driehoeken): Plek3 {
+  let [nx, ny, nz] = [0, 0, 0];
+  for (const [i, j, k] of driehoeken) {
+    const [a, b, c] = [hoeken[i!]!, hoeken[j!]!, hoeken[k!]!];
+    const [ux, uy, uz, vx, vy, vz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2], c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    nx += uy * vz - uz * vy;
+    ny += uz * vx - ux * vz;
+    nz += ux * vy - uy * vx;
+  }
+  const lang = Math.hypot(nx, ny, nz) || 1;
+  return [nx / lang, ny / lang, nz / lang];
+}
+
+const WAAIERS = Array.from({ length: 40 }, (_, hoeken) => Array.from({ length: Math.max(0, hoeken - 2) }, (_, i) => [0, i + 1, i + 2]));
 
 /** Verzamelt vlakken tot één vorm. Alles in meters: x naar rechts, y omhoog en z naar je toe, gezien van het plein. */
 export function maakMetselaar() {
-  const rijen: Rijen = { plek: [], normaal: [], verf: [], vlak: [], index: [] };
-  const { plek, index } = rijen;
+  const rijen = maakRijen();
+  const index: number[] = [];
   let stand = new THREE.Matrix4();
 
-  function hoek(punt: THREE.Vector3, normaal: THREE.Vector3, { kleur, stof }: Verf, u: number, v: number) {
-    plek.push(punt.x, punt.y, punt.z);
-    rijen.normaal.push(normaal.x * 127, normaal.y * 127, normaal.z * 127, 0);
-    rijen.verf.push(...kleur, stof);
-    rijen.vlak.push(u * PER_M, v * PER_M);
-    return plek.length / 3 - 1;
+  function hoek([x, y, z]: Plek3, normaal: Plek3, verf: Verf, u: number, v: number) {
+    const e = stand.elements;
+    return rijen.hoek(
+      e[0]! * x + e[4]! * y + e[8]! * z + e[12]!, e[1]! * x + e[5]! * y + e[9]! * z + e[13]!, e[2]! * x + e[6]! * y + e[10]! * z + e[14]!,
+      normaal, verf, u, v,
+    );
   }
 
   return {
@@ -51,35 +93,28 @@ export function maakMetselaar() {
       stand = vorige;
     },
     /** Plat vlak met de hoeken tegen de klok in, gezien van buiten. `driehoeken` is nodig als het niet bol is. */
-    vlak(hoeken: readonly Plek3[], verf: Verf, driehoeken?: readonly (readonly number[])[], nul: Plek3 = [0, 0, 0]) {
-      const punten = hoeken.map((punt) => new THREE.Vector3(...punt));
-      const stukken = driehoeken ?? punten.slice(2).map((_, i) => [0, i + 1, i + 2]);
-      // Som over alle driehoeken: klopt ook als de eerste drie hoeken op één lijn liggen.
-      const normaal = new THREE.Vector3();
-      for (const [a, b, c] of stukken) {
-        const [ab, ac] = [b!, c!].map((i) => punten[i]!.clone().sub(punten[a!]!));
-        normaal.add(ab!.cross(ac!));
-      }
-      normaal.normalize();
-      const { rechts, op } = assen(normaal);
-      const buiten = normaal.clone().transformDirection(stand);
-      const begin = new THREE.Vector3(...nul);
-      const nummers = punten.map((punt) => {
-        const los = punt.clone().sub(begin);
-        return hoek(punt.clone().applyMatrix4(stand), buiten, verf, los.dot(rechts), los.dot(op));
+    vlak(hoeken: readonly Plek3[], verf: Verf, driehoeken: Driehoeken = WAAIERS[hoeken.length]!, nul: Plek3 = [0, 0, 0]) {
+      const n = normaalVan(hoeken, driehoeken);
+      // Rechts en omhoog langs het vlak, zodat stenen altijd waterpas liggen.
+      const plat = Math.hypot(n[0], n[2]);
+      const [rx, rz] = plat < 0.04 ? [1, 0] : [n[2] / plat, -n[0] / plat];
+      const [ox, oy, oz] = [n[1] * rz, n[2] * rx - n[0] * rz, -n[1] * rx];
+      const buiten = draai(n, stand);
+      const nummers = hoeken.map((punt) => {
+        const [x, y, z] = [punt[0] - nul[0], punt[1] - nul[1], punt[2] - nul[2]];
+        return hoek(punt, buiten, verf, x * rx + z * rz, x * ox + y * oy + z * oz);
       });
-      for (const stuk of stukken) index.push(...stuk.map((i) => nummers[i]!));
+      for (const [a, b, c] of driehoeken) index.push(nummers[a!]!, nummers[b!]!, nummers[c!]!);
     },
     /** Rond ding om een staande as, met zacht verlopend licht. `profiel` loopt van onder naar boven als [straal, hoogte]. */
-    rond(profiel: readonly (readonly [number, number])[], zijden: number, verf: Verf) {
+    rond(profiel: readonly Punt2[], zijden: number, verf: Verf) {
       const ringen = profiel.map(([straal, y], i) => {
         const [vorige, volgende] = [profiel[Math.max(0, i - 1)]!, profiel[Math.min(profiel.length - 1, i + 1)]!];
-        const helling = new THREE.Vector2(volgende[1] - vorige[1], vorige[0] - volgende[0]).normalize();
+        const [uit, op] = [volgende[1] - vorige[1], vorige[0] - volgende[0]];
         return Array.from({ length: zijden + 1 }, (_, k) => {
           const h = (k / zijden) * 2 * Math.PI;
           const [s, c] = [Math.sin(h), Math.cos(h)];
-          const buiten = new THREE.Vector3(s * helling.x, helling.y, c * helling.x).transformDirection(stand);
-          return hoek(new THREE.Vector3(s * straal, y, c * straal).applyMatrix4(stand), buiten, verf, h * straal, y);
+          return hoek([s * straal, y, c * straal], draai([s * uit, op, c * uit], stand), verf, h * straal, y);
         });
       });
       for (let i = 1; i < ringen.length; i++) {
@@ -90,7 +125,7 @@ export function maakMetselaar() {
       }
     },
     driehoeken: () => index.length / 3,
-    klaar: () => maakVorm(rijen),
+    klaar: () => rijen.klaar(index),
   };
 }
 export type Metselaar = ReturnType<typeof maakMetselaar>;

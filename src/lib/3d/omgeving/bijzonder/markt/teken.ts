@@ -83,10 +83,15 @@ export const TEKEN = `
   else if (stof == ${STOF.lood}) kleur = glas(kleur, vPlek, vec2(0.14, 0.18), 0.014, vec3(0.05), pix, spiegelt);
   else if (stof == ${STOF.kerkglas}) {
     kleur = glas(kleur, vPlek, vec2(0.3, 0.42), 0.022, vec3(0.04), pix, spiegelt);
-    kleur = mix(kleur, vec3(0.42, 0.37, 0.29), lijn(vPlek.x + 0.5, 1.0, 0.16, pix));
+    // Gebrandschilderd glas is mat van buiten: het spiegelt de lucht maar zwak.
+    spiegelt *= 0.35;
   } else if (stof == ${STOF.galm}) kleur *= 0.45 + 0.75 * mix(fract(vPlek.y / 0.32), 0.5, smoothstep(0.1, 0.4, pix));
   else if (stof == ${STOF.klok}) kleur = wijzerplaat(kleur, vPlek, pix);
   else if (stof == ${STOF.goud}) metaal = 0.6;
+  else if (stof == ${STOF.brons}) {
+    metaal = 0.35;
+    kleur *= 0.75 + 0.6 * ruis(vWereld.xz * 6.0 + vWereld.y * 2.0);
+  }
   // Achter een paar ramen brandt 's avonds licht.
   if (stof == ${STOF.ruitjes} || stof == ${STOF.lood}) {
     float aan = step(0.45, hash(floor(vWereld.xz / 2.5) + floor(vWereld.y / 5.0)));

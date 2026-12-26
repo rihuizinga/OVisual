@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { expect, test } from 'vitest';
 import * as kerk from './kerk';
+import { bouwHugo } from './kerk/hugo';
 import { maakMarkt } from '.';
 import { wijzerstand } from './materiaal';
 import * as stadhuis from './stadhuis';
@@ -75,4 +76,27 @@ test('de fijne versie komt dichtbij en gaat ver weg weer weg', () => {
   markt.ververs({ x: 900, z: 0 });
   expect(vormen()).toEqual([1, 1]);
   expect(markt.verplaats({ lat: 52.37, lng: 4.9 })).toBeNull();
+});
+
+test('elke stap is klein, zodat het beeld niet hapert terwijl je dichterbij komt', () => {
+  for (const { STAPPEN } of [kerk, stadhuis]) {
+    const m = maakMetselaar();
+    for (const stap of STAPPEN) {
+      const eerst = m.driehoeken();
+      stap(m, true);
+      expect(m.driehoeken() - eerst).toBeLessThan(3600);
+    }
+  }
+});
+
+test('Hugo de Groot staat voor de kerk en is met sokkel ruim vijf meter hoog', () => {
+  for (const fijn of [false, true]) {
+    const m = maakMetselaar();
+    bouwHugo(m, fijn);
+    const vorm = m.klaar();
+    vorm.computeBoundingBox();
+    expect(vorm.boundingBox!.max.y).toBeGreaterThan(5);
+    expect(vorm.boundingBox!.max.y).toBeLessThan(5.3);
+    expect(vorm.boundingBox!.min.z).toBeGreaterThan(25);
+  }
 });

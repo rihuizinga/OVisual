@@ -4,8 +4,8 @@ import { MATERIAAL, type Kleur } from '../../../pand/typen';
 /** Waar een vlak van gemaakt is. Steen en lei delen hun nummer, en dus hun tekening, met de gewone gebouwen. */
 export const STOF = {
   baksteen: MATERIAAL.baksteen, verf: MATERIAAL.stuc, hout: MATERIAAL.hout, steen: MATERIAAL.natuursteen, lei: MATERIAAL.lei,
-  /** Helder glas met kleine ruitjes, glas in lood, kerkglas, galmborden, wijzerplaat en bladgoud. */
-  ruitjes: 30, lood: 31, kerkglas: 32, galm: 33, klok: 34, goud: 35,
+  /** Helder glas met kleine ruitjes, glas in lood, kerkglas, galmborden, wijzerplaat, bladgoud en brons. */
+  ruitjes: 30, lood: 31, kerkglas: 32, galm: 33, klok: 34, goud: 35, brons: 36,
 } as const;
 export type Stof = (typeof STOF)[keyof typeof STOF];
 

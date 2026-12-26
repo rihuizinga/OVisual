@@ -2,22 +2,18 @@ import { BAKSTEEN, DONKERE_LEI, KERKGLAS, LICHTE_STEEN } from '../kleuren';
 import type { Metselaar } from '../vorm/metselaar';
 import type { Gat, Plek3, Punt2 } from '../vorm/typen';
 import { blok, boog, opPlek, plaat, rechthoek, wand } from '../vorm/vormen';
-import { DWARS, SCHIP, ZIJBEUK, ZIJBEUKEN } from './maten';
+import { DWARS, SCHIP, ZIJBEUK, type ZIJBEUKEN } from './maten';
+import { maaswerk, type Raammaat } from './venster';
 
 /** Afstand tussen de steunberen, gemeten in de BAG. */
 const TRAVEE = 5.08;
 
-interface Raammaat {
-  /** Midden van het raam; zonder is dat het midden van de muur. */
-  x?: number;
-  y: number;
-  breed: number;
-  hoog: number;
-}
+/** Zo diep ligt het glas in de muur. */
+export const GLASDIEP = 0.5;
 
 /** Spitsboograam met een lichte omlijsting. */
 export const kerkraam = ({ x = 0, y, breed, hoog }: Raammaat): Gat =>
-  ({ omtrek: boog(x, y, breed, hoog, true), diep: 0.5, vulling: KERKGLAS, dag: LICHTE_STEEN });
+  ({ omtrek: boog(x, y, breed, hoog, true), diep: GLASDIEP, vulling: KERKGLAS, dag: LICHTE_STEEN });
 
 interface Muur {
   x: number;
@@ -40,6 +36,7 @@ export function langeMuur(m: Metselaar, { x, kant, van, tot, hoogte: [onder, bov
     const ramen = midden.map((plek) => kerkraam({ ...raam, x: plek }));
     wand(m, rechthoek(0, onder, lang, boven - onder), ramen, BAKSTEEN);
     blok(m, [-lang / 2, boven - 0.4, 0], [lang / 2, boven, 0.3], LICHTE_STEEN);
+    if (fijn) for (const plek of midden) maaswerk(m, { ...raam, x: plek }, GLASDIEP, 2);
     if (!steunbeer) return;
     for (let i = 0; i <= aantal; i++) {
       const plek = -lang / 2 + i * stap;
@@ -59,10 +56,11 @@ export function zadeldak(m: Metselaar, [links, nok, rechts]: readonly [Punt2, Pu
 }
 
 /** Topgevel met een groot spitsboograam, lichte randen en een kruisbloem. */
-export function topgevel(m: Metselaar, breed: number, goot: number, nok: { x: number; y: number }, raam: Raammaat) {
+export function topgevel(m: Metselaar, breed: number, goot: number, nok: { x: number; y: number }, raam: Raammaat, fijn: boolean) {
   const half = breed / 2;
   const omtrek: Punt2[] = [[-half, 0], [half, 0], [half, goot], [nok.x, nok.y + 0.7], [-half, goot]];
   wand(m, omtrek, [kerkraam({ ...raam, x: nok.x })], BAKSTEEN);
+  if (fijn) maaswerk(m, { ...raam, x: nok.x }, GLASDIEP, 3, true);
   for (const [ax, ay] of [[half, goot], [-half, goot]] as const) {
     const [bx, by] = [nok.x, nok.y + 0.7];
     const strook: Punt2[] = [[ax, ay], [ax, ay + 0.5], [bx, by + 0.55], [bx, by]];
@@ -77,20 +75,18 @@ export function topgevel(m: Metselaar, breed: number, goot: number, nok: { x: nu
   }
 }
 
-/** Zijbeuken met een eigen dak en puntgevel aan het plein. */
-export function bouwZijbeuken(m: Metselaar, fijn: boolean) {
+/** Zijbeuk met een eigen dak en puntgevel aan het plein. */
+export function bouwZijbeuk(m: Metselaar, { binnen, buiten, nok: nokX, voor }: (typeof ZIJBEUKEN)[number], fijn: boolean) {
   const { goot, nok, tot } = ZIJBEUK;
-  for (const { binnen, buiten, nok: nokX, voor } of ZIJBEUKEN) {
-    const kant = Math.sign(buiten);
-    const [links, rechts] = [Math.min(binnen, buiten), Math.max(binnen, buiten)];
-    const midden = (links + rechts) / 2;
-    m.in(opPlek(midden, 0, voor), () => {
-      topgevel(m, rechts - links, goot, { x: nokX - midden, y: nok }, { breed: 3.6, y: 3.4, hoog: 9.4 });
-    });
-    zadeldak(m, [[links, goot], [nokX, nok], [rechts, goot]], voor, tot);
-    const raam = { y: 3.2, breed: 2.5, hoog: 7.2 };
-    langeMuur(m, { x: buiten, kant, van: voor, tot, hoogte: [0, goot], raam, steunbeer: 0.9 }, fijn);
-  }
+  const kant = Math.sign(buiten);
+  const [links, rechts] = [Math.min(binnen, buiten), Math.max(binnen, buiten)];
+  const midden = (links + rechts) / 2;
+  m.in(opPlek(midden, 0, voor), () => {
+    topgevel(m, rechts - links, goot, { x: nokX - midden, y: nok }, { breed: 3.6, y: 3.4, hoog: 9.4 }, fijn);
+  });
+  zadeldak(m, [[links, goot], [nokX, nok], [rechts, goot]], voor, tot);
+  const raam = { y: 3.2, breed: 2.5, hoog: 7.2 };
+  langeMuur(m, { x: buiten, kant, van: voor, tot, hoogte: [0, goot], raam, steunbeer: 0.9 }, fijn);
 }
 
 /** Hoog middenschip met ramen boven de zijbeuken. */
@@ -104,16 +100,17 @@ export function bouwSchip(m: Metselaar, fijn: boolean) {
 }
 
 /** Dwarsschip: rechts een topgevel, links een schild. */
-export function bouwDwarsschip(m: Metselaar) {
+export function bouwDwarsschip(m: Metselaar, fijn: boolean) {
   const { z, half, links, rechts, goot, nok, schild } = DWARS;
   const [voor, achter] = [z + half, z - half];
   m.vlak([[links, goot, voor], [rechts, goot, voor], [rechts, nok, z], [schild, nok, z]], DONKERE_LEI);
   m.vlak([[rechts, goot, achter], [links, goot, achter], [schild, nok, z], [rechts, nok, z]], DONKERE_LEI);
   m.vlak([[links, goot, achter], [links, goot, voor], [schild, nok, z]], DONKERE_LEI);
   const raam = { breed: 5, y: 4, hoog: 13 };
-  m.in(opPlek(rechts, 0, z, 90), () => topgevel(m, half * 2, goot, { x: 0, y: nok }, raam));
+  m.in(opPlek(rechts, 0, z, 90), () => topgevel(m, half * 2, goot, { x: 0, y: nok }, raam, fijn));
   m.in(opPlek(links, 0, z, -90), () => {
     wand(m, rechthoek(0, 0, half * 2, goot), [kerkraam(raam)], BAKSTEEN);
+    if (fijn) maaswerk(m, raam, GLASDIEP, 3, true);
     blok(m, [-half, goot - 0.4, 0], [half, goot, 0.3], LICHTE_STEEN);
   });
   for (const [vlak, graden] of [[voor, 0], [achter, 180]] as const) {

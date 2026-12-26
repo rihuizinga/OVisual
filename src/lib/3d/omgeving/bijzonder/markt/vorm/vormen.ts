@@ -43,10 +43,14 @@ export function wand(m: Metselaar, omtrek: readonly Punt2[], gaten: readonly Gat
   }
 }
 
-/** Plaat met een vrije omtrek, van `achter` tot `voor`. De achterkant laten we weg als niemand hem ziet. */
+/**
+ * Plaat met een vrije omtrek, van `achter` tot `voor`. De achterkant laten we weg als niemand hem ziet; zonder dikte
+ * blijft alleen de voorkant over.
+ */
 export function plaat(m: Metselaar, omtrek: readonly Punt2[], achter: number, voor: number, verf: Verf, rug = false) {
   const driehoeken = THREE.ShapeUtils.triangulateShape(naarVector(omtrek), []);
   m.vlak(omtrek.map(([x, y]): Plek3 => [x, y, voor]), verf, driehoeken);
+  if (achter === voor) return;
   if (rug) m.vlak(omtrek.map(([x, y]): Plek3 => [x, y, achter]), verf, driehoeken.map((hoeken) => [...hoeken].reverse()));
   omtrek.forEach(([ax, ay], i) => {
     const [bx, by] = omtrek[(i + 1) % omtrek.length]!;

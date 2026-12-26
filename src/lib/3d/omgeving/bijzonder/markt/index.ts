@@ -14,7 +14,7 @@ const ZICHTBAAR_KM = 3;
 const FIJN_M = 230;
 const WEG_M = 290;
 /** Zoveel tijd per beeld mag het bouwen kosten. */
-const TIJD_MS = 6;
+const TIJD_MS = 3;
 
 interface Gebouw {
   PLEK: Coordinaat;

@@ -28,11 +28,13 @@ export const PILASTER_M = 1.1;
 /** Midden van de ramen, met de breedte van het raam en van één luik. */
 export const RAMEN = [
   { x: 2.45, breed: 0.96, luik: 0.42 },
-  { x: 6.3, breed: 1.4, luik: 0.66 },
-  { x: 10.35, breed: 1.4, luik: 0.66 },
+  { x: 6.3, breed: 1.4, luik: 0.58 },
+  { x: 10.35, breed: 1.4, luik: 0.58 },
 ] as const;
 /** Onderkant en hoogte van de ramen op beide bouwlagen. */
 export const LAGEN = [{ y: 1.7, hoog: 3.1 }, { y: 7.1, hoog: 3.3 }] as const;
+/** Voordeur en balkondeur, allebei in het midden met een ronde boog. */
+export const DEUREN = [{ y: 0.95, breed: 1.7, hoog: 3.05, diep: 0.5 }, { y: 5, breed: 1.5, hoog: 3.4, diep: 0.4 }] as const;
 export const LIJSTEN = [{ y: 5.4, hoog: 0.75 }, { y: 10.75, hoog: 0.95 }] as const;
 
 export const TOREN = {

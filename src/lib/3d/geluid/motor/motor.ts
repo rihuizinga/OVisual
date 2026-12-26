@@ -1,7 +1,7 @@
 import type { Plaats } from '../../wereld/typen';
-import { babbelVan, KORT, maakPassen, voetstapVan } from '../bron/kort';
+import { babbelVan, kortVan, maakPassen, STAPKLANKEN, voetstapVan } from '../bron/kort';
 import { speelKort, type Kist } from '../bron/speler';
-import { maakVoorraad, type Aanvoer, type Klanknaam } from '../klank/voorraad';
+import { klankenVan, maakVoorraad, type Aanvoer, type Klanknaam } from '../klank/voorraad';
 import { maakMengtafel } from '../mix/mengtafel';
 import { begrens, type Oor } from '../mix/plaatsing';
 import type { Kanaal, Kortsoort, Loopklank, Lusbron, Ruimte, Stemkleur, Treinbron, Weerklank, Zone } from '../typen';
@@ -30,6 +30,11 @@ export function maakKlankwereld(): Klankwereld {
 }
 
 const STAP_S = 0.04;
+/** Deze mogen nooit te laat zijn, dus die rekenen we als eerste uit. De rest volgt pas als hij nodig is. */
+const METEEN: readonly Klanknaam[] = [
+  ...STAPKLANKEN, 'stationsgong', 'treingong',
+  ...(['fluitje', 'deurpiep', 'deurOpen', 'deurDicht', 'kaartpiep'] as const).flatMap(klankenVan),
+];
 
 const laagbij = (hoogte: number) => begrens(1 - hoogte / 60, 0, 1);
 
@@ -48,6 +53,7 @@ function weerbronnen(wereld: Klankwereld, hoogte: () => number): Lusbron[] {
 /** Het hele geluid op één geluidskaart, of op een nagemaakte om te meten. Kent geen knoppen, pagina of opslag. */
 export function maakMotor(ctx: BaseAudioContext, wereld: Klankwereld, aanvoer: Aanvoer | null = null) {
   const kist: Kist = { ctx, voorraad: maakVoorraad(ctx, aanvoer) };
+  kist.voorraad.heeft(METEEN);
   const tafel = maakMengtafel(ctx);
   const kort = maakKorteKlanken(kist, tafel);
   const lussen = maakDoorlopend(kist, (zone) => tafel.ingang('omgeving', zone));
@@ -68,6 +74,7 @@ export function maakMotor(ctx: BaseAudioContext, wereld: Klankwereld, aanvoer: A
     ververs(sec: number, ik: Plaats, kijkhoek: number) {
       oor = { plek: ik, hoek: kijkhoek };
       kist.voorraad.werk();
+      kort.ververs(oor);
       if (wereld.loop.vloer && pas(sec, wereld.loop.snelheid)) voetstap();
       over += sec;
       if (over < STAP_S) return;
@@ -80,7 +87,7 @@ export function maakMotor(ctx: BaseAudioContext, wereld: Klankwereld, aanvoer: A
       over = 0;
     },
     voetstap,
-    speel: (soort: Kortsoort, plek?: Plaats, zone?: Zone) => kort.speel({ ...KORT[soort], ...(zone && { zone }) }, oor, plek),
+    speel: (soort: Kortsoort, plek?: Plaats, zone?: Zone) => kort.speel({ ...kortVan(soort), ...(zone && { zone }) }, oor, plek),
     babbel: (tekst: string, stem: Stemkleur, plek: Plaats, zone: Zone) => kort.speel(babbelVan(tekst, stem, zone), oor, plek),
     gong(waar: 'station' | 'trein', volume: number) {
       const naam: Klanknaam = waar === 'trein' ? 'treingong' : 'stationsgong';
@@ -90,7 +97,7 @@ export function maakMotor(ctx: BaseAudioContext, wereld: Klankwereld, aanvoer: A
       tafel.zetVolumes(volumes, stil, omroep, ctx.currentTime);
     },
     /** Voor de proefbank en tests. */
-    bezig: () => ({ lussen: lussen.bezig(), kort: kort.bezig(ctx.currentTime) }),
+    bezig: () => ({ lussen: lussen.bezig(), kort: kort.bezig(ctx.currentTime), bytes: kist.voorraad.bytes() }),
   };
 }
 

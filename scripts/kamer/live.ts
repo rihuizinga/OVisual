@@ -2,7 +2,7 @@
 import { renameSync, writeFileSync } from 'node:fs';
 import { vindGevoelig } from './bron/schoon.ts';
 import { maakDeelbaar } from './deelbaar.ts';
-import { bytes, maakVers } from './logica/vers.ts';
+import { bytes, MAX_BYTES, maakVers } from './logica/vers.ts';
 import { maakVerzamelaar } from './stand.ts';
 
 const doel = process.argv[2] ?? 'kamer-nu.json';
@@ -13,4 +13,6 @@ if (vindGevoelig(tekst).length > 0) throw new Error('Niet bewaard: er staan gege
 writeFileSync(`${doel}.tmp`, tekst);
 renameSync(`${doel}.tmp`, doel);
 kamer.onthoud();
+if (vers.ingekort) console.log('Let op: de lijsten zijn ingekort, de aantallen kloppen.');
+if (bytes(vers) > MAX_BYTES) console.log(`Let op: meer dan ${MAX_BYTES} bytes, ook na inkorten.`);
 console.log(`${doel}: ${Math.round(bytes(vers) / 1024)} kB, stand van ${vers.gemaakt}, in ${Math.round(performance.now() / 100) / 10} s`);

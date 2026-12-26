@@ -1,5 +1,12 @@
 import { Component, type ReactNode } from 'react';
 import { Melding } from '@/components/Melding';
+import { wisOpenReis } from './openReis';
+
+/** Ook de bewaarde reis gaat weg: misschien ging het daardoor mis. */
+function beginOpnieuw() {
+  wisOpenReis();
+  location.reload();
+}
 
 interface Props {
   children: ReactNode;
@@ -16,7 +23,7 @@ export class Vangnet extends Component<Props, { stuk: boolean }> {
   override render() {
     if (!this.state.stuk) return this.props.children;
     return (
-      <Melding soort="fout" actie={{ label: 'Opnieuw beginnen', onKlik: () => location.reload() }}>
+      <Melding soort="fout" actie={{ label: 'Opnieuw beginnen', onKlik: beginOpnieuw }}>
         Er ging iets mis in de app.
       </Melding>
     );

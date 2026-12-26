@@ -18,11 +18,16 @@ export interface Stand extends Plaats {
 export type Vloersoort = 'straat' | 'hal' | 'perron' | 'gang' | 'trap' | 'roltrap' | 'lift' | 'deur' | 'trein';
 
 /** Vlak waarop je kunt lopen. Alles wat geen vloer is, is verboden: zo komt niemand op het spoor. */
+/** Waar je op loopt; bepaalt hoe een voetstap klinkt. */
+export type Looplaag = 'steen' | 'tegel' | 'asfalt' | 'hout' | 'metaal' | 'tapijt' | 'gras' | 'grind' | 'zand';
+
 export interface Vloer {
   id: string;
   soort: Vloersoort;
   vlak: readonly Punt[];
   gaten?: readonly (readonly Punt[])[];
+  /** Zonder opgave klinkt het als steen. */
+  laag?: Looplaag;
   /** Hoogte van de vloer op deze plek; een trap loopt schuin. */
   hoogte: (x: number, z: number) => number;
   /** Bij een deur: alleen beloopbaar als dit waar is. Zonder functie altijd. */
@@ -59,7 +64,7 @@ export interface Navigatie {
 export type Gebaar =
   | 'staan' | 'lopen' | 'rennen' | 'vliegen' | 'zitten' | 'praten' | 'luisteren' | 'zwaaien'
   | 'telefoon' | 'koffie' | 'kijken' | 'wachten' | 'fluiten'
-  | 'drukken' | 'pakken' | 'weggooien' | 'handenwassen' | 'schoonmaken';
+  | 'drukken' | 'pakken' | 'weggooien' | 'handenwassen' | 'schoonmaken' | 'fietsen';
 
 export type Gezicht = 'neutraal' | 'blij' | 'verbaasd' | 'boos' | 'verdrietig';
 

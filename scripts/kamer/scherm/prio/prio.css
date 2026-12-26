@@ -74,22 +74,6 @@
   background: transparent;
   color: #56607c;
 }
-.prio .stap {
-  flex: none;
-  width: 44px;
-  min-height: 44px;
-  padding: 0;
-  font-size: 20px;
-}
-/* Op een aanraakscherm is slepen genoeg; de pijlen zijn er dan alleen voor schermlezer en toetsenbord. */
-@media (hover: none) {
-  .prio .stap:not(:focus-visible) {
-    position: absolute;
-    right: 0;
-    opacity: 0;
-    pointer-events: none;
-  }
-}
 .schuift,
 .schuift * {
   user-select: none;
@@ -117,15 +101,7 @@
     transform 180ms cubic-bezier(0.2, 0.9, 0.3, 1),
     box-shadow 180ms;
 }
-.prio .melding {
-  min-height: 22px;
-  font-size: 15px;
-}
-.prio .melding.mis {
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: #ffe3dc;
-}
+
 .prio .melding button {
   min-height: 44px;
   padding: 2px 12px;
@@ -166,4 +142,39 @@
   .inhoud .prio li.landt {
     transition: none;
   }
+}
+
+.inhoud .prio ol > li {
+  flex-wrap: wrap;
+}
+.prio .stappen {
+  flex: 1 0 100%;
+  display: flex;
+  gap: 8px;
+  padding: 0 0 8px 8px;
+}
+.prio .stappen button {
+  flex: 1;
+  min-height: 44px;
+  padding: 4px;
+  font-size: 15px;
+}
+.prio .stappen button[aria-disabled='true'] {
+  opacity: 0.55;
+}
+/* Blijft onderin beeld zolang de lijst zichtbaar is; zo zie je altijd of het bewaard is. */
+.inhoud .prio .melding {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  margin: 0 -18px;
+  padding: 10px 18px;
+  font-size: 15px;
+  background: #e3f3e7;
+}
+.inhoud .prio .melding:empty {
+  display: none;
+}
+.inhoud .prio .melding.mis {
+  background: #ffe3dc;
 }

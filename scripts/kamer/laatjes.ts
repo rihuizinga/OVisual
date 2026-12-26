@@ -26,6 +26,8 @@ export const LAATJES: { naam: string; mappen: string[]; uitleg: string }[] = [
   { naam: 'Stations', mappen: ['src/lib/3d/station'], uitleg: 'Perrons, trappen en hallen' },
   { naam: 'Borden', mappen: ['src/lib/3d/borden'], uitleg: 'Spoorborden en vertrekborden' },
   { naam: 'Omgeving', mappen: ['src/lib/3d/omgeving'], uitleg: 'Gebouwen, grond en lucht' },
+  { naam: 'Winkels', mappen: ['src/lib/3d/winkel', 'src/lib/winkel'], uitleg: 'Iets pakken en afrekenen' },
+  { naam: 'Fietsen', mappen: ['src/lib/3d/fiets'], uitleg: 'De stalling en rondfietsen' },
   { naam: 'Licht', mappen: ['src/lib/3d/licht'], uitleg: 'Zon, lampen en sfeer' },
   { naam: 'Lopen', mappen: ['src/lib/3d/lopen'], uitleg: 'Rondlopen in 3D' },
   { naam: 'Schermen', mappen: ['src/app', 'src/styles', 'src/main.tsx'], uitleg: 'De indeling van de app' },

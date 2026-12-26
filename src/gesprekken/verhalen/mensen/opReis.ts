@@ -109,7 +109,7 @@ export default [
     rust: ['neutraal', 'Ja, rust met water erbij. En iets warms te eten. Dat is hier moeilijk, heb ik gemerkt, warm eten voor zes uur.', {
      'Een veerpontje over een rivier.': 'pont', 'De duinen, en dan soep.': 'duin' }],
     gek: ['blij', 'Ja! Iets waarvan ze thuis zeggen: dat heb je verzonnen.', {
-     'In Giethoorn hebben ze sloten als straat.': 'giet', 'Onder de zeespiegel staan.': 'zee' }],
+     'Een dorp met sloten als straat.': 'giet', 'Onder de zeespiegel staan.': 'zee' }],
     ruilen: ['blij', 'Dan moet jij bij ons komen. Dan zet ik jou op een berg, en jij zet mij in een weiland. En dan bellen we.', {
      'Afgesproken.': 'eindruil', 'Wie belt wie?': 'eindruil' }],
     wachten: ['neutraal', '… O ja. Kijk, die vrouw met die bloemen. Ze heeft ze al drie keer recht gelegd. Voor wie is dat, denk jij?', {
@@ -125,7 +125,7 @@ export default [
      'Maar er zijn ook veel ruggen, in de zomer.': ['eindzee', 'Dan kijk ik naar ruggen. Ik ben niet moeilijk.'], 'Ga vroeg.': 'eindzee' }],
     zee: ['verbaasd', 'Onder de zee, maar dan droog? En jullie slapen gewoon? Mijn moeder zou met een zwemvest naar bed gaan.', {
      'We hebben goede pompen.': 'eindzee', 'We denken er niet te veel aan.': 'eindzee2' }],
-    eindruil: ['blij', 'Jij, want jullie vinden bellen gezellig. Mijn berg heet Nanos. Je vindt hem wel, hij is de hoge.',
+    eindruil: ['blij', 'Jij, want jullie vinden bellen gezellig. Mijn berg staat achter het huis. Je vindt hem wel, hij is de hoge.',
       { weerzien: 'Ik ben terug! Met mijn zus. Ik heb haar in een weiland gezet. Ze is er nu nog.' }],
     eindbloem: ['neutraal', 'Ik ga dat nu afwachten. Ik hoef nergens meer heen. Dit is een heel goede tip, weet je dat?',
       { weerzien: 'De bloemen waren voor een man met een heel kleine koffer. Ze huilden allebei. Ik ben er drie uur gebleven.' }],

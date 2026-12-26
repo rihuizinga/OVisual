@@ -6,8 +6,8 @@ export default [
     begin: ['verbaasd', 'Als je een trampoline ziet: hij is van mij.', { 'Een trampoline?': 'tramp', 'Zien? Waar dan?': 'waar' }],
     tramp: ['verbaasd', 'Drie meter doorsnee. Met net. Ik had hem vastgezet met haringen en toen zei de wind: leuk geprobeerd.', {
      'Heb je hem zien gaan?': 'zien', 'Is er iemand geraakt?': 'geraakt' }],
-    waar: ['neutraal', 'In de lucht, het laatst. Richting de kerk.',
-      'De buurman volgt hem per telefoon, maar hij houdt niet op met lachen dus ik versta de helft.', {
+    waar: ['neutraal',
+      'In de lucht, het laatst. Richting het dorp. De buurman volgt hem per telefoon, maar hij blijft lachen dus ik versta de helft.', {
      'Hoe groot is dat ding?': 'tramp', 'Dat is ook wel een beetje…': 'lach' }],
     zien: ['neutraal',
       'Vanuit de keuken. Hij ging eerst rechtop staan. Heel rustig. Alsof hij nog even omkeek. En toen rolde hij door de heg.', {
@@ -26,7 +26,7 @@ export default [
       { weerzien: 'Het poortje zit erin. Het piept. Dan weet ik dat ze komt. Beste storm die ik ooit heb gehad.' }],
     eindkoffie: ['blij', 'Nog niet. Ik moest achter een trampoline aan. Ik zei: straks! Tegen een gat in de heg.',
       { weerzien:
-        'Ik heb die koffie gehad. En de trampoline is terecht. Hij stond bij de kerk, op zijn poten. Er zat iemand op te bidden, bijna.' }],
+        'Ik heb die koffie gehad. En de trampoline is terecht. Hij stond bij een school. Ze hadden de bel al twee keer moeten luiden.' }],
     eindtouw: ['blij', 'En ik aan het andere eind, met zware schoenen aan. Kom. Hou je jas vast, daar komt er weer een.',
       { weerzien: 'De vlieger hangt in een boom. Van de buurvrouw. Maar je hebt mij niet horen klagen.' }],
     eindbinnen: ['neutraal', 'Jij ook. En niet onder een boom gaan staan met je goede manieren.',

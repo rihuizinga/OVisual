@@ -34,6 +34,7 @@ export function maakDrager({ lijf, kleding: k, accessoires: a }: Uiterlijk): Dra
     koffer: a.koffer !== null,
     stok: a.stok,
     inHand: a.inHand,
+    gereedschap: a.gereedschap,
     fluit: k.jas.soort === 'uniform',
   };
 }
@@ -50,6 +51,7 @@ function kleuren({ gezicht, haar, kleding: k, accessoires: a }: Uiterlijk): [sto
   const leer = k.schoenen.soort === 'sneakers' ? 0.72 : 0.42;
   return [
     [STOF.huid, gezicht.huid, 0.56],
+    [STOF.hand, a.handschoenen ?? gezicht.huid, a.handschoenen ? 0.45 : 0.56],
     [STOF.haar, haar.kleur, 0.6],
     [STOF.kroes, haar.kleur, 0.95],
     [STOF.baard, haar.kleur, 0.7],
@@ -68,7 +70,7 @@ function kleuren({ gezicht, haar, kleding: k, accessoires: a }: Uiterlijk): [sto
     [STOF.bril, '#1b191c', 0.25],
     [STOF.metaal, '#b9bdc4', 0.28],
     [STOF.wit, '#f2ede2', 0.95],
-    [STOF.koffer, a.koffer ?? '#000000', 0.35],
+    [STOF.koffer, a.koffer ?? '#2f7f86', 0.35],
     [STOF.scherm, '#8fb7e8', 0.15],
     [STOF.beker, '#e9dfcf', 0.7],
     [STOF.hout, '#6b4426', 0.45],
@@ -124,7 +126,7 @@ export function schrijfUiterlijk(getallen: Float32Array, i: number, u: Uiterlijk
   zet(
     BLAD.overig,
     maakMasker(u) | extraMasker,
-    (u.kleding.jas.soort === 'geen' ? 0 : 1) +
+    (u.kleding.jas.soort === 'geen' || u.kleding.jas.soort === 'schort' ? 0 : 1) +
       (inLaars(u.kleding) ? 2 : 0) +
       (ingestopt(u.kleding) ? 4 : 0) +
       (u.kleding.boven.soort === 'jurk' ? 8 : 0),

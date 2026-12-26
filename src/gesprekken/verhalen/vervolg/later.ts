@@ -69,7 +69,7 @@ export default [
   }),
 
   gesprek('naar-finland', { over: 'vakantie', titel: 'De schaker gaat echt naar Finland', als: { na: 'schaker/eindfin' } }, {
-    begin: ['blij/zitten', 'Voel eens aan deze koffer. Zwaar, hè? Dat is geen kleding. Dat is wol.', {
+    begin: ['blij/zitten', 'Voel eens aan deze koffer. Zwaar, hè? Ik heb één broek bij me. De rest is wol.', {
      'Voor de Fin?': 'fin', 'Je gaat dus echt!': 'echt' }],
     fin: ['neutraal',
       'Hij schreef: neem wol mee. Verder niks. Dus ik weet niet of hij het koud heeft of dat hij breit. Ik heb voor allebei iets.', {
@@ -97,7 +97,7 @@ export default [
       { weerzien: 'We aten soep. We slurpten allebei. Drie dagen zorgen voor niks.' }],
     eindpartij: ['neutraal', 'Hij staat verloren, de sufferd. Ik laat hem nog even leven. Je gaat niet op bezoek met een mat in je zak.',
       { weerzien: 'Hij heeft gewonnen, in zijn eigen keuken. Ik had echt mijn best gedaan. Hij heeft gefloten.' }],
-    eindstil: ['neutraal', 'Dat hoop ik. Finnen schijnen er goed in te zijn. Ik oefen al de hele ochtend. Alleen kwam jij langs.',
+    eindstil: ['neutraal', 'Dat hoop ik. Hij schrijft ook nooit een woord te veel. Ik oefen al de hele ochtend. Alleen kwam jij langs.',
       { weerzien: 'We hebben vijf uur gezwegen, op een steiger. Toen zei hij iets. Hij zei: vis. En er was inderdaad een vis.' }],
   }),
 
@@ -135,7 +135,7 @@ export default [
     eindjas: ['neutraal', 'Zo doe je dat. Zonder handleiding. Ik hoop dat ik het ook een keer kan, bij iemand.',
       { weerzien: 'Er stond laatst een jongen te rillen bij de bushalte. Ik heb mijn jas gegeven. Ik heb nu geen jas. Maar goed.' }],
     eindzet: ['blij',
-      'Op een kaart. Er stond geen zet op, alleen: kiitos. Dat is dank je. Ik heb er een uur op zitten broeden of het genoeg was.',
+      'Op een kaart. Er stond geen zet op, alleen: dank je. In het Nederlands. Ik zag hem gewoon zitten, met dat woordenboek.',
       { weerzien: 'Hij schreef terug. Eén woord: sokken? Ik heb hem een foto van mijn voeten gestuurd. Die hangt nu bij hen in de gang.' }],
   }),
 

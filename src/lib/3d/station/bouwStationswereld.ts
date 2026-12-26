@@ -26,9 +26,10 @@ const DIEP_Y = -6;
 export function bouwStationswereld(
   plattegrond: Plattegrond,
   code: string,
-  { spoorstof = maakMaterialen(), voorzieningen = [] }: Opties = {},
+  { spoorstof: geleend, voorzieningen = [] }: Opties = {},
 ): Stationswereld | null {
   if (code !== 'DT') return null;
+  const spoorstof = geleend ?? maakMaterialen();
   const materialen = maakStationsmaterialen(kiesIdentiteit(code, plattegrond));
   const deel = bouwDelft({ plattegrond, materialen, spoorstof, voorzieningen });
   if (!deel) {
@@ -69,12 +70,12 @@ export function bouwStationswereld(
       const hier = { x, y: ik.y, z };
       kies(hier);
       for (const doe of ververs) doe(hier);
-      for (const beweger of plaats.bewegers) if (lagen[beweger.laag].visible) beweger.ververs(sec, hier);
+      for (const beweger of plaats.bewegers) if (beweger.altijd || lagen[beweger.laag].visible) beweger.ververs(sec, hier);
     },
     beweegt: () => plaats.bewegers.length > 0,
     opruimen() {
       groep.removeFromParent();
-      ruimAllesOp(groep);
+      ruimAllesOp(groep, stoffenVan(geleend));
     },
   };
 }
@@ -97,14 +98,22 @@ function maakZicht(lagen: Lagen, zicht: { v: number; u: number; straal: number }
   };
 }
 
-/** Geeft vormen, texturen en materialen vrij; alles in deze groep is alleen van dit station. */
-function ruimAllesOp(groep: THREE.Object3D) {
+/** Materialen en texturen die we van een ander lenen; die gaan nog mee en ruimen we dus niet op. */
+function stoffenVan(geleend: Materialen | undefined): Set<unknown> {
+  const stoffen = Object.values(geleend ?? {}).flatMap((stof) => (stof instanceof THREE.Material ? [stof] : Object.values(stof)));
+  return new Set(stoffen.flatMap((stof: THREE.MeshStandardMaterial) => [stof, stof.map]));
+}
+
+/** Geeft vormen, texturen en materialen vrij, behalve wat geleend is. */
+function ruimAllesOp(groep: THREE.Object3D, geleend: Set<unknown>) {
   groep.traverse((deel) => {
     if (!(deel instanceof THREE.Mesh)) return;
     if (deel instanceof THREE.InstancedMesh || deel instanceof THREE.BatchedMesh) deel.dispose();
     deel.geometry.dispose();
     for (const materiaal of [deel.material].flat() as THREE.MeshStandardMaterial[]) {
-      materiaal.map?.dispose();
+      // Gedeelde vloeren blijven staan voor de rest van de wereld.
+      if (materiaal.userData.gedeeld || geleend.has(materiaal)) continue;
+      if (!geleend.has(materiaal.map)) materiaal.map?.dispose();
       materiaal.dispose();
     }
   });

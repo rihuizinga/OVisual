@@ -1,0 +1,168 @@
+import * as THREE from 'three';
+import type { Bon } from '@/lib/winkel/kassa';
+import { Winkelstaat, type Klank } from '@/lib/winkel/winkelstaat';
+import type { Plaats } from '../wereld/typen';
+import { maakBedienbaar } from './bediening/bedienbaar';
+import { maakBezoek, maakIngang } from './bediening/bezoek';
+import { maakBereidbeeld } from './beweging/bereidbeeld';
+import { maakDeurbeeld } from './beweging/deuren';
+import { maakPoortjes } from './beweging/poortjes';
+import { maakSchermen } from './beweging/schermen';
+import { maakIndeling, type Winkelmaat } from './indeling';
+import type { Winkelsoort } from './indeling/typen';
+import { leenProductvel } from './product/productvel';
+import { maakLosProduct, maakSchappen } from './product/schappen';
+import { bouwVast } from './vorm/bouwVast';
+import { maakWinkellicht, volgOog } from './vorm/verf';
+
+/** Zo heet de speler in de boekhouding van de winkel. */
+export const IK = 'ik';
+const VER_M = 15;
+/** Uit zoveel van de vakken heeft al iemand iets gepakt: een winkel is nooit helemaal vol. */
+const AL_GEKOCHT = 0.45;
+
+const TINTEN: Record<Winkelsoort, string> = {
+  supermarkt: '#0b7fc1', kiosk: '#c8322b', koffie: '#1f6f5c', snacks: '#d9480f', bakker: '#b5762c', winkel: '#5a4a8a',
+};
+
+export interface Winkelopties extends Winkelmaat {
+  /** De echte naam, zoals die ook op de pui staat. */
+  naam: string;
+  toeval: () => number;
+  tint?: string;
+  /** Betaald en nu van diegene. Zonder bon gaat het om iets dat al betaald was en nu klaarstond. */
+  bijGekocht?: (wie: string, producten: readonly string[], bon: Bon | null) => void;
+  /** Hoeveel er nog in de tas van de speler past; geef `tas.ruimte`. */
+  tasruimte?: () => number;
+  bijKlank?: (klank: Klank, bron: string) => void;
+  /** Eén zin voor de speler, in gewone taal. */
+  bijMelding?: (tekst: string) => void;
+}
+
+/** Afstand tot de winkelruimte; binnen is dat nul. */
+const verVan = ({ breed, diep }: Winkelmaat, { x, y, z }: Plaats) =>
+  Math.hypot(Math.max(0, Math.abs(x) - breed / 2), y, Math.max(0, z, -diep - z));
+
+/** `sterkte` en `bereik` passen bij een `PointLight` met verval 1, net als de perronlampen. */
+export interface Winkellamp extends Plaats {
+  kleur: string;
+  sterkte: number;
+  bereik: number;
+}
+
+/** De plattegrond en de boekhouding: alles wat een winkel weet, zonder beeld. */
+function maakZaak(opties: Winkelopties) {
+  const { bijGekocht, bijKlank, tasruimte } = opties;
+  const indeling = maakIndeling(opties, opties.toeval, { ingang: () => ingang.open(), uitgang: () => staat.poortOpen() });
+  const staat: Winkelstaat = new Winkelstaat({
+    vakken: indeling.vakken.map(({ id, product, ruimte, deur, luik }) => {
+      const weg = opties.toeval() < AL_GEKOCHT ? Math.floor(ruimte * 0.38 * opties.toeval()) : 0;
+      return { id, product, ruimte, deur, weg, ...(luik && { luik }) };
+    }),
+    deuren: indeling.deuren.map(({ id }) => id),
+    kassas: indeling.plekken.kassa.map((_, i) => `kassa-${i}`),
+    poort: indeling.sluis !== null,
+    rijplekken: indeling.plekken.rij.length,
+    bijGekocht: (wie, bon, mee) => bijGekocht?.(wie, mee, bon),
+    bijOpgehaald: (wie, product) => bijGekocht?.(wie, [product], null),
+    tasruimte: (wie) => (wie === IK ? tasruimte?.() : undefined) ?? Infinity,
+    ...(bijKlank && { bijKlank }),
+  });
+  const ingang = maakIngang(indeling.sluis, () => staat.dingen(IK).length > 0);
+  return { indeling, staat, ingang };
+}
+
+type Zaak = ReturnType<typeof maakZaak>;
+
+/** Lampen voor wie in de winkel staat; de winkel zelf heeft die niet nodig. Eén per zes meter, onder het plafond. */
+function maakLampplekken({ breed, diep, hoog, soort }: Winkelmaat): Winkellamp[] {
+  if (soort === 'snacks') return [];
+  const [langs, dwars] = breed >= diep ? [breed, diep] : [diep, breed];
+  const aantal = Math.max(1, Math.round(langs / 6));
+  return Array.from({ length: aantal }, (_, i) => {
+    const op = ((i + 0.5) / aantal) * langs;
+    const plek = breed >= diep ? { x: op - breed / 2, z: -dwars / 2 } : { x: 0, z: -op };
+    return { ...plek, y: hoog - 0.5, kleur: '#fff4e2', sterkte: 5, bereik: 9 };
+  });
+}
+
+/** Alles wat je ziet. */
+function tekenZaak({ indeling, staat, ingang }: Zaak, naam: string, tint: string) {
+  const { soort, sluis } = indeling;
+  const producten = leenProductvel();
+  const licht = maakWinkellicht(indeling);
+  const groep = new THREE.Group();
+  const vast = bouwVast({ indeling, naam, tint, producten, licht });
+  volgOog(licht, vast.vloer, groep);
+  vast.vloer.renderOrder = -1;
+  const schappen = maakSchappen(indeling.vakken, staat.voorraad, producten, licht);
+  const deuren = maakDeurbeeld(soort === 'snacks' ? 'luik' : 'koel', indeling.deuren, staat.deuren, vast.vel, licht);
+  const poortjes = sluis && maakPoortjes(sluis, () => staat.poortOpen(), vast.vel, licht);
+  const schermen = maakSchermen({ indeling, staat, tint, naam, wie: IK });
+  const bereid = maakBereidbeeld(indeling, staat.bereiding, (id) => maakLosProduct(id, producten, licht));
+  const dichtbij = new THREE.Group().add(deuren.groep);
+  if (bereid) dichtbij.add(bereid.groep);
+  if (poortjes) dichtbij.add(poortjes.groep);
+  if (schermen) dichtbij.add(schermen.mesh);
+  groep.add(vast.groep, schappen.groep, dichtbij);
+
+  return {
+    groep,
+    /** Geeft terug of er iets bewoog. */
+    ververs(sec: number, ik: Plaats, mensen: readonly Plaats[], ver: boolean): boolean {
+      dichtbij.visible = !ver;
+      vast.fijn.visible = !ver;
+      const anders = schappen.ververs(ver ? null : ik);
+      if (ver) return anders;
+      deuren.ververs();
+      schermen?.ververs();
+      const [poort, maakt] = [poortjes?.ververs(sec, ingang.open() ? [ik, ...mensen] : mensen), bereid?.ververs(sec)];
+      return Boolean(poort || maakt) || anders;
+    },
+    opruimen() {
+      groep.removeFromParent();
+      groep.traverse((deel) => {
+        if (!(deel instanceof THREE.Mesh || deel instanceof THREE.Points)) return;
+        const verf = deel.material as THREE.MeshBasicMaterial;
+        if (verf.map && verf.map !== producten.vel.kaart) verf.map.dispose();
+        verf.dispose();
+        deel.geometry.dispose();
+        if (deel instanceof THREE.InstancedMesh) deel.dispose();
+      });
+      producten.opruimen();
+    },
+  };
+}
+
+/**
+ * Bouwt alles in een winkel: vloer, wanden, spullen en kassa's. De open voorkant ligt op z = 0, naar binnen is -z en x = 0 is het midden.
+ * Gebruik `plaatsWinkel` om hem in de wereld te zetten.
+ */
+export function bouwWinkel(opties: Winkelopties) {
+  const zaak = maakZaak(opties);
+  const { indeling, staat, ingang } = zaak;
+  const { plekken, vloeren, hindernissen, zitplekken, zelfscan, kaart, vakken } = indeling;
+  const beeld = tekenZaak(zaak, opties.naam, opties.tint ?? TINTEN[opties.soort]);
+  const bezoek = maakBezoek(indeling, staat, IK, opties);
+  let beweegt = true;
+  return {
+    groep: beeld.groep, staat, indeling, vloeren, hindernissen, zitplekken, plekken,
+    bedienbaar: maakBedienbaar(indeling, staat, IK),
+    /** Voor klanten en personeel: geef dit aan `volgendeWinkelstap` en `volgendePersoneelsstap`. */
+    ruimte: { staat, plekken, zelfscan, kaart, vakken: vakken.filter(({ achterBalie }) => !achterBalie) },
+    lampen: maakLampplekken(indeling),
+    /** Prullenbakken; `plaatsWinkel` meldt ze aan. */
+    bakken: indeling.meubels.filter(({ soort }) => soort === 'bak'),
+    /** `mensen` zijn anderen in de buurt, voor de poortjes. */
+    ververs(sec: number, ik: Plaats, mensen: readonly Plaats[] = []) {
+      ingang.zet(ik, mensen);
+      bezoek(ik);
+      const loopt = staat.tik(sec);
+      beweegt = beeld.ververs(sec, ik, mensen, verVan(indeling, ik) > VER_M) || loopt;
+    },
+    beweegt: () => beweegt,
+    opruimen: beeld.opruimen,
+  };
+}
+
+export type Winkel = ReturnType<typeof bouwWinkel>;

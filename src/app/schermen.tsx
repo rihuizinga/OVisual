@@ -1,18 +1,26 @@
-import { lazy } from 'react';
+import { useEffect } from 'react';
 import { InstaphulpScherm } from '@/features/instaphulp';
 import { ReisadviesScherm } from '@/features/reisadvies';
 import { ReisdetailsScherm } from '@/features/reisdetails';
 import { WijzerScherm } from '@/features/wijzer';
 import type { Etappe, Reis, Zoekvraag } from '@/services/ov/types';
 import type { Overstap } from '@/services/ov/useLooproute';
+import { laadLater } from './laadLater';
 import { overstapTussen, treinIn3d, type TreinInStation } from './treinIn3d';
 
 // De kaart- en 3D-bibliotheken zijn groot en pas nodig als iemand zo'n scherm opent.
-const LivekaartScherm = lazy(() => import('@/features/livekaart').then((m) => ({ default: m.LivekaartScherm })));
-const MeerijdenScherm = lazy(() => import('@/features/meerijden').then((m) => ({ default: m.MeerijdenScherm })));
-const Station3dScherm = lazy(() => import('@/features/station3d').then((m) => ({ default: m.Station3dScherm })));
-const VliegenScherm = lazy(() => import('@/features/vliegen').then((m) => ({ default: m.VliegenScherm })));
-const PlattegrondScherm = lazy(() => import('@/features/plattegrond').then((m) => ({ default: m.PlattegrondScherm })));
+const LivekaartScherm = laadLater(() => import('@/features/livekaart').then((m) => m.LivekaartScherm));
+const MeerijdenScherm = laadLater(() => import('@/features/meerijden').then((m) => m.MeerijdenScherm));
+const Station3dScherm = laadLater(() => import('@/features/station3d').then((m) => m.Station3dScherm));
+const VliegenScherm = laadLater(() => import('@/features/vliegen').then((m) => m.VliegenScherm));
+const PlattegrondScherm = laadLater(() => import('@/features/plattegrond').then((m) => m.PlattegrondScherm));
+
+/** Onderweg valt het bereik weg. Zet daarom klaar wat bij je reis hoort; kaarten eerst, die zijn klein. */
+async function zetSchermenKlaar() {
+  await Promise.all([PlattegrondScherm.alvast(), LivekaartScherm.alvast()]);
+  await Station3dScherm.alvast();
+  await MeerijdenScherm.alvast();
+}
 
 interface Station {
   id: string;
@@ -41,6 +49,7 @@ interface Props<Soort extends Scherm['soort']> extends Navigatie {
 
 function Details({ scherm: { reis, zoekvraag }, open, terug }: Props<'details'>) {
   const { zonderTrappen } = zoekvraag.opties;
+  useEffect(() => void zetSchermenKlaar(), []);
   return (
     <ReisdetailsScherm
       reis={reis}

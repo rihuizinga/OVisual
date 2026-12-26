@@ -1,9 +1,11 @@
 import { Activity, Suspense } from 'react';
 import { Logo } from '@/components/Logo';
+import { Schermkop } from '@/components/Schermkop';
 import { Uitleg } from '@/components/Uitleg';
 import { ZoekScherm } from '@/features/zoeken';
 import styles from './App.module.css';
 import { SchermInhoud, type Scherm } from './schermen';
+import { Schermvangnet } from './Schermvangnet';
 import { Vangnet } from './Vangnet';
 import { useSchermen } from './useSchermen';
 
@@ -26,13 +28,15 @@ export function App() {
           <ZoekScherm onZoek={(zoekvraag) => open({ soort: 'advies', zoekvraag })} />
           <button type="button" className={styles.vlieg} onClick={() => open({ soort: 'vliegen' })}>Vlieg over Nederland in 3D</button>
         </Activity>
-        <Suspense fallback={<p role="status">Laden…</p>}>
-          {stapel.map((scherm, i) => (
-            <Activity key={i} mode={i < stapel.length - 1 ? 'hidden' : 'visible'}>
-              <SchermInhoud scherm={scherm} open={open} terug={terug} />
-            </Activity>
-          ))}
-        </Suspense>
+        {stapel.map((scherm, i) => (
+          <Activity key={i} mode={i < stapel.length - 1 ? 'hidden' : 'visible'}>
+            <Schermvangnet onTerug={terug} metReis={stapel.slice(0, i).some(({ soort }) => soort === 'details')}>
+              <Suspense fallback={<Schermkop titel="Even laden" onTerug={terug} />}>
+                <SchermInhoud scherm={scherm} open={open} terug={terug} />
+              </Suspense>
+            </Schermvangnet>
+          </Activity>
+        ))}
       </Vangnet>
     </main>
   );

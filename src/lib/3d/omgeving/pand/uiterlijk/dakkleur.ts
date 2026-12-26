@@ -1,7 +1,7 @@
 import { fotoproef, type Fotobeeld } from '../../fotobeeld';
 import { DAKKLEUREN } from './kleuren';
 import { toeval } from './toeval';
-import type { Kleur, Materiaal, Pandgegevens, Pandstijl } from '../typen';
+import { PLAT_VANAF, type Kleur, type Materiaal, type Pandgegevens, type Pandstijl } from '../typen';
 import { SOORT, type Pandvorm } from '../vlakken';
 
 const PROEVEN = 48;
@@ -9,6 +9,8 @@ const MINSTENS = 9;
 /** Schaduw en lantaarns vallen buiten dit deel van de proeven, van donker naar licht. */
 const [VANAF, TOT] = [0.45, 0.85];
 
+/** Van bovenaf wordt een lichter dak een witte vlek. */
+const HELDERST = 146;
 const licht = ([r, g, b]: Kleur) => 0.3 * r + 0.59 * g + 0.11 * b;
 
 /** Middelste kleur van het belichte deel; losse vlekken en schaduw tellen zo niet mee. */
@@ -26,7 +28,7 @@ export function meetDakkleur(
 ): Kleur | null {
   const deze = vorm.driehoeken.map((_, i) => i).filter((i) => {
     const omhoog = vorm.normaal[i * 3 + 1]!;
-    return vorm.soort[i] === SOORT.dak && omhoog > 0 && omhoog < 0.985 === schuin && vorm.oppervlak[i]! > 0.5;
+    return vorm.soort[i] === SOORT.dak && omhoog > 0 && omhoog < PLAT_VANAF === schuin && vorm.oppervlak[i]! > 0.5;
   });
   const totaal = deze.reduce((som, i) => som + vorm.oppervlak[i]!, 0);
   const kleuren: Kleur[] = [];
@@ -78,7 +80,7 @@ export function mengDakkleur(gemeten: Kleur, materiaal: Materiaal): Kleur {
   // Een luchtfoto is lichter en valer dan het materiaal zelf.
   const l = licht(gemeten);
   const helder = gemeten.map((waarde) => (l + (waarde - l) * 1.25) * 0.84) as unknown as Kleur;
-  const meng = (k: 0 | 1 | 2) => Math.max(38, Math.min(214, schoon[k] + (helder[k] - schoon[k]) * deel));
+  const meng = (k: 0 | 1 | 2) => Math.max(38, Math.min(HELDERST, schoon[k] + (helder[k] - schoon[k]) * deel));
   return [meng(0), meng(1), meng(2)];
 }
 
@@ -95,4 +97,21 @@ export function metLuchtfoto(stijl: Pandstijl, pand: Pandgegevens, schuin: Kleur
     uit.platdak = mengDakkleur(plat, uit.platmateriaal);
   }
   return uit;
+}
+
+/** Vanaf dit deel schuin is het een huis met een kap; tot het andere een plat gebouw. */
+const [KAP_VANAF, PLAT_TOT] = [0.25, 0.15];
+
+/**
+ * Maakt van het dak één geheel. Een plat stukje op een huis met pannen is dakleer, en een schuin randje op een plat gebouw
+ * krijgt geen dakpannen. Anders ziet zo'n dak er van bovenaf uit als losse, gescheurde lappen.
+ */
+export function rustigDak(stijl: Pandstijl, { schuin }: Pandgegevens): Pandstijl {
+  if (stijl.platmateriaal === 'glasdak' || stijl.schuinmateriaal === 'glasdak') return stijl;
+  if (schuin > KAP_VANAF) {
+    const leer = DAKKLEUREN.bitumen!;
+    const meng = (k: 0 | 1 | 2) => leer[k] + (stijl.platdak[k] - leer[k]) * 0.3;
+    return { ...stijl, platmateriaal: 'bitumen', platdak: [meng(0), meng(1), meng(2)] };
+  }
+  return schuin < PLAT_TOT ? { ...stijl, schuinmateriaal: 'zink', schuindak: stijl.platdak } : stijl;
 }

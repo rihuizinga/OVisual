@@ -24,4 +24,5 @@ Zonder die keuze gaan de poortjes open voor wie in de buurt komt.
 
 ## Nog niet
 - Is een poortje open voor een reiziger, dan kan de speler er vlak achteraan nog door.
-- Stations zonder hal boven het spoor, zoals Rotterdam en Amsterdam, hebben nog geen poortjes of palen.
+- Alleen Delft en Utrecht hebben poortjes. Op de andere stations staan incheckpalen op elk perron, meestal vlak na de trap; ook waar in
+  het echt poortjes staan. De plek van de palen is een schatting (`algemeen/palen.ts`). Je kunt er langs lopen zonder in te checken.

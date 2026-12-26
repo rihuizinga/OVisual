@@ -1,6 +1,7 @@
 import type { Punt } from '../../spoor/spoorpad';
 import type { Hindernis } from '../../wereld/typen';
-import { isBegaanbaar, type Ding, type Zoeker } from './plaats';
+import type { Zoeker } from '../straat/kaart/zoekGrond';
+import { isBegaanbaar, type Ding } from './plaats';
 
 /** Breedte, diepte en hoogte in meters van wat je tegenhoudt. Bij een boom telt alleen de stam. */
 const MAAT: Record<Ding['soort'], readonly [breed: number, diep: number, hoog: number]> = {

@@ -33,6 +33,8 @@ export interface Loper {
   vloer: Vloer | null;
   schoen?: Schoen;
   koffer?: boolean;
+  /** Of er in dit beeld een voet neerkwam, uit `personages.landt`. */
+  landt?: boolean;
 }
 
 type Klinker = Pick<Geluid, 'speel' | 'voegToe' | 'zetSpeler'>;

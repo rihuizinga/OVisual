@@ -94,6 +94,14 @@ export interface Loopklank {
   laag?: Looplaag;
   schoen?: Schoen;
   koffer?: boolean;
+  /** Kwam er in dit beeld een voet neer? Weet je dat niet, laat het dan weg: dan schatten we je passen naar je snelheid. */
+  landt?: boolean;
+}
+
+/** Eén stap van iemand anders, op de plek waar zijn voet neerkomt. */
+export interface Voetstap extends Pick<Loopklank, 'snelheid' | 'laag' | 'schoen'> {
+  vloer: Vloersoort;
+  plek: Plaats;
 }
 
 /** Hoe iemand praat; per personage steeds dezelfde. */

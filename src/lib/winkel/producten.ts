@@ -167,4 +167,5 @@ export function product(id: string): Product {
 
 export const uitSchap = (...schappen: Schapsoort[]) => PRODUCTEN.filter(({ schap }) => schappen.includes(schap));
 
-export const metHoofdletter = (tekst: string) => tekst.charAt(0).toUpperCase() + tekst.slice(1);
+/** Een lange ij krijgt in het Nederlands twee hoofdletters: IJsthee. */
+export const metHoofdletter = (tekst: string) => tekst.replace(/^(ij|.)/, (begin) => begin.toUpperCase());

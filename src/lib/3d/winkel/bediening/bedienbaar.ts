@@ -41,8 +41,10 @@ function poortDing({ sluis, plekken }: Indeling, staat: Winkelstaat, wie: string
 }
 
 /** Alles in de winkel waar je iets mee kunt. */
-export const maakBedienbaar = (indeling: Indeling, staat: Winkelstaat, wie: string, beurt: Beurt = () => true): Bedienbaar[] => [
-  ...schapBediening(indeling, staat, wie),
+export const maakBedienbaar = (
+  indeling: Indeling, staat: Winkelstaat, wie: string, beurt: Beurt = () => true, zeg?: (tekst: string) => void,
+): Bedienbaar[] => [
+  ...schapBediening(indeling, { staat, wie, zeg, betaalplek: indeling.zelfscan ? 'bij de zelfscankassa' : 'aan de toonbank' }),
   ...kassaBediening(indeling, staat, wie, beurt),
   ...mandjesDing(indeling, staat, wie),
   ...poortDing(indeling, staat, wie),

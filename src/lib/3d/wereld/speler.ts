@@ -1,4 +1,4 @@
-import { beginRoute, volgRoute, type Loper } from '../navigatie/volgRoute';
+import { beginRoute, volgRoute, type Loper } from '../navigatie';
 import type { Stuur } from './bediening';
 import type { Liftdienst } from './plaats/liftdienst';
 import type { Gebaar, Houding, Navigatie, Plaats, Stand, Zitplek } from './typen';

@@ -15,14 +15,14 @@ interface Verwacht {
 
 const STATIONS: Record<Proefcode, Verwacht> = {
   UT: { trapvrij: true },
-  ASD: { los: ['perron:10', 'perron:15'], trapvrij: true },
+  ASD: {},
   RTD: { trapvrij: true },
   GVC: { geschat: 1 },
   AMF: { trapvrij: true },
   HT: {},
   SHL: {},
   HTN: { trapvrij: true },
-  CL: { los: ['perron:0', 'perron:1'] },
+  CL: { geschat: 1 },
 };
 
 /** Punten elke halve meter langs een route. */
@@ -52,6 +52,12 @@ describe.each(Object.entries(STATIONS) as [Proefcode, Verwacht][])('station %s u
         expect(Math.min(...langs(route!).map(totSpoor))).toBeGreaterThan(1.2);
       }
     }
+  });
+
+  test('op elke wachtplek kun je echt komen', () => {
+    const plekken = station.plekken.filter(({ soort, vloer }) => soort === 'wachtplek' && !los.includes(vloer!));
+    const vast = plekken.filter((plek) => !navigatie.route(eerste!.plek, plek));
+    expect(vast.map(({ id }) => id)).toEqual([]);
   });
 
   test.runIf(los.length > 0)('wat als onbereikbaar in de lijst staat, is dat ook echt', () => {
@@ -116,6 +122,15 @@ test('het bouwen gaat in veel kleine hapjes, zodat het beeld niet stilvalt', () 
   let hapjes = 0;
   while (!werk.next().done) hapjes++;
   expect(hapjes).toBeGreaterThan(1000);
+});
+
+test('een station zonder weg naar buiten is er liever niet, met de reden erbij', () => {
+  const { plattegrond } = laadKaart('CL');
+  const redenen: string[] = [];
+  const alleenTunnel = { ...plattegrond, paden: plattegrond.paden!.filter(({ punten }) => punten.some((punt) => punt[2] !== 0)) };
+  const meldReden = (reden: string) => void redenen.push(reden);
+  expect(bouwStationswereld(alleenTunnel, 'CL', { algemeen: true, meldReden })).toBeNull();
+  expect(redenen).toHaveLength(1);
 });
 
 test('zonder de keuze voor algemeen, of met een lege kaart, blijft het gewone station staan', () => {

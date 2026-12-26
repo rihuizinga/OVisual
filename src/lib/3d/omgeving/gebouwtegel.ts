@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { aantalHoeken, hoekVan } from './pand/hoeken';
 import type { Punt } from '../spoor/spoorpad';
 import { ligtIn, STRAAL_M } from '../spoor/wereld';
 
@@ -10,15 +11,15 @@ export function splitsOverSpoor(
   perrons: readonly Punt[][],
 ): boolean {
   const { geometry } = tegel;
-  const [plek, index] = [geometry.getAttribute('position'), geometry.index];
+  const [plek, aantal] = [geometry.getAttribute('position'), aantalHoeken(geometry)];
   const nummer = geometry.getAttribute('_feature_id_0') as THREE.BufferAttribute | undefined;
-  if (!nummer || !index) return false;
+  if (!nummer) return false;
   const [a, b, c] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   const over = new Set<number>();
-  for (let i = 0; i < index.count; i += 3) {
-    const id = nummer.getX(index.getX(i));
+  for (let i = 0; i < aantal; i += 3) {
+    const id = nummer.getX(hoekVan(geometry, i));
     if (over.has(id)) continue;
-    [a, b, c].forEach((punt, k) => punt.fromBufferAttribute(plek, index.getX(i + k)).applyMatrix4(matrix));
+    [a, b, c].forEach((punt, k) => punt.fromBufferAttribute(plek, hoekVan(geometry, i + k)).applyMatrix4(matrix));
     const [x0, x1, z0, z1] = [Math.min(a.x, b.x, c.x), Math.max(a.x, b.x, c.x), Math.min(a.z, b.z, c.z), Math.max(a.z, b.z, c.z)];
     if (x1 < -STRAAL_M || x0 > STRAAL_M || z1 < -STRAAL_M || z0 > STRAAL_M) continue;
     // Losse blokken op een perron, zoals liftschachten, horen ook bij het station.
@@ -38,8 +39,8 @@ export function splitsOverSpoor(
   }
   if (over.size === 0) return false;
   const [gewoon, boven]: [number[], number[]] = [[], []];
-  for (let i = 0; i < index.count; i += 3) {
-    const hoeken = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
+  for (let i = 0; i < aantal; i += 3) {
+    const hoeken = [hoekVan(geometry, i), hoekVan(geometry, i + 1), hoekVan(geometry, i + 2)];
     (over.has(nummer.getX(hoeken[0]!)) ? boven : gewoon).push(...hoeken);
   }
   geometry.setIndex([...gewoon, ...boven]);
@@ -47,17 +48,4 @@ export function splitsOverSpoor(
   geometry.addGroup(0, gewoon.length, 0);
   geometry.addGroup(gewoon.length, boven.length, 1);
   return true;
-}
-
-/** De meeste gebouwen staan op straatniveau; neem een laag punt uit de buurt. */
-export function zoekMaaiveld(deel: THREE.Mesh, matrix: THREE.Matrix4): number | null {
-  const plek = deel.geometry.getAttribute('position');
-  const punt = new THREE.Vector3();
-  const hoogtes: number[] = [];
-  for (let i = 0; i < plek.count; i += 3) {
-    punt.fromBufferAttribute(plek, i).applyMatrix4(matrix);
-    if (Math.hypot(punt.x, punt.z) < STRAAL_M) hoogtes.push(punt.y);
-  }
-  if (hoogtes.length < 50) return null;
-  return hoogtes.sort((a, b) => a - b)[Math.floor(hoogtes.length * 0.1)]!;
 }

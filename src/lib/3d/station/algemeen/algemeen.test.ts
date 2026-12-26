@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { afterAll, describe, expect, test, vi } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { Plaats } from '../../wereld/typen';
 import { bouwStationswereld, werkStationswereld } from '../bouwStationswereld';
 import { laad, laadKaart, type Proefcode } from './proef/laad';
@@ -12,10 +12,6 @@ interface Verwacht {
   /** Zijn alle bereikbare perrons ook zonder trap te bereiken, met liften uit de bron? */
   trapvrij?: true;
 }
-
-// Een gesloten winkel heeft geen ingang: zet de klok op een middag dat alles open is, anders zakt dit elke avond.
-vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-23T13:00:00Z') });
-afterAll(() => void vi.useRealTimers());
 
 const STATIONS: Record<Proefcode, Verwacht> = {
   UT: { trapvrij: true },
@@ -147,7 +143,11 @@ test('winkels in Utrecht staan op hun plek, los van elkaar, en bij elke ingang s
   for (const soort of ['poortje', 'kaartautomaat', 'bank', 'vertrekbord'] as const) expect(soorten).toContain(soort);
 });
 
+afterEach(() => void vi.useRealTimers());
+
 test('elke winkel in Utrecht en Amersfoort is vanaf een perron te bereiken', () => {
+  // Overdag, want na sluitingstijd gaat een winkel dicht en kom je er terecht niet meer in.
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-23T13:00:00Z') });
   for (const code of ['UT', 'AMF'] as const) {
     const { station, navigatie, perrons } = laad(code);
     for (const plek of station.plekken.filter(({ soort }) => ['winkel', 'bank', 'kaartautomaat', 'vertrekbord'].includes(soort))) {

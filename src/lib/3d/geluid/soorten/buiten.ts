@@ -1,4 +1,5 @@
 import { bladeren, bootmotor, bouw, gracht, kauw, meeuw, stadsruis } from '../klank/buiten';
+import { kwaak, plons } from '../klank/straat/water';
 import { koeren, opvliegen, servies } from '../klank/straat/markt';
 import { kort, LAAG, lus, rijdend, soms, type Soort } from './soort';
 
@@ -8,6 +9,8 @@ export const BUITEN = {
   gracht: lus('Water klotst tegen de kade', 'er is een gracht of vijver dichtbij', [4, 35, 0.4], gracht,
     { rate: LAAG, zone: 'lucht', belang: 0.7 }),
   bomen: lus('Bladeren ruisen in de wind', 'er staan bomen en het waait', [5, 45, 0.5], bladeren, { zone: 'lucht', belang: 0.6 }),
+  eenden: soms('Eenden kwaken', 'er zwemmen eenden in de gracht', [3, 32, 0.36], kwaak, { zone: 'lucht', stilte: [3, 14], varianten: 5 }),
+  plons: kort('Een plons met een paar belletjes', 'een eend landt op het water', [3, 26, 0.38], plons, { zone: 'lucht' }),
   boot: rijdend('Pruttelend bootje', 'er vaart een boot door de gracht', [4, 75, 0.6], [bootmotor],
     { rate: LAAG, zone: 'lucht', top: 3, toeren: 0.4 }),
   meeuwen: soms('Meeuwen roepen af en toe', 'er vliegen meeuwen rond', [12, 160, 0.42], meeuw,

@@ -18,7 +18,7 @@ const VOOR_TRAP_M = 0.9;
 const graden = (van: Punt, naar: Punt) => THREE.MathUtils.radToDeg(Math.atan2(naar[0] - van[0], -(naar[1] - van[1])));
 
 /** Staat er rondom vloer, zonder trap vlak boven of onder je? */
-function isRuim(vraag: Vlakvraag, [x, z]: Punt, y: number): boolean {
+export function isRuim(vraag: Vlakvraag, [x, z]: Punt, y: number): boolean {
   return Array.from({ length: 8 }, (_, i) => (i / 8) * Math.PI * 2).every((hoek) => {
     const punt: Punt = [x + Math.cos(hoek) * RUIM_M, z + Math.sin(hoek) * RUIM_M];
     const trap = vraag.op(punt).some((vloer) => vloer.soort === 'trap' && Math.abs(vloer.hoogte(...punt) - y) < 2.2);

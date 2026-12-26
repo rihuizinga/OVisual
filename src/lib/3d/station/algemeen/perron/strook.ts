@@ -5,6 +5,7 @@ import type { Perronstrook } from '../../onderdelen/perroninrichting';
 import { sneden, snijd, type Snede } from './aanvullen';
 import { vakOm, type Halplan } from '../halplan';
 import type { Kaartperron, Stationskaart } from '../meetKaart';
+import { dakhoogte, isSteun, type Hallendak } from './hallendak';
 import type { Kaarttrap } from '../trappen';
 
 /** Vloer van de hal boven het perron: daar hangt alles net onder. */
@@ -23,6 +24,8 @@ const NAAST_SPOOR_M = 5;
 export interface Kaartstrook extends Perronstrook {
   /** Kap boven het perron op deze plek, als `[van, tot]` dwars op het spoor; null als de kaart er geen kent. */
   kap: (u: number) => readonly [number, number] | null;
+  /** Hoog dak over meer perrons tegelijk; `steun` is de hoogte als dat dak op dit perron rust. */
+  dak: (u: number) => { steun: number | null } | null;
   /** Ligt hier de vloer van de hal boven het perron? */
   onderHal: (u: number) => boolean;
 }
@@ -63,6 +66,7 @@ export function maakStrook(
   perron: Kaartperron,
   trappen: readonly Kaarttrap[],
   hal: Halplan | null,
+  daken: readonly Hallendak[] = [],
 ): Kaartstrook | null {
   const vlak = perron.vloer.vlak.map(kaart.stelsel.naarLokaal);
   const us = vlak.map(([, u]) => u);
@@ -87,15 +91,19 @@ export function maakStrook(
     .map(([v, u]) => rechthoek(v - BIJ_LIFT_M, u - BIJ_LIFT_M, v + BIJ_LIFT_M, u + BIJ_LIFT_M));
   const kapOp = perStuk((u) => kaart.kappen.flatMap((kap) => sneden(kap, u)).find((kap) => isHalveKap(kap, rand(u))) ?? null);
   const onderHal = (u: number) => hal !== null && u > hal.u[0] && u < hal.u[1] && midden(u) > hal.v[0] && midden(u) < hal.v[1];
+  const dak = perStuk((u) => {
+    const hoog = u < van || u > tot || onderHal(u) ? null : dakhoogte(daken, midden(u), u);
+    return hoog === null ? null : { steun: isSteun(daken, midden(u), u) ? hoog : null };
+  });
   const kap = (u: number) => {
-    const boven = onderHal(u) || u < van || u > tot ? null : kapOp(u);
+    const boven = dak(u) || onderHal(u) || u < van || u > tot ? null : kapOp(u);
     return boven && ([Math.max(boven.van, rand(u)[0] + 0.1), Math.min(boven.tot, rand(u)[1] - 0.1)] as const);
   };
   const uitgang = op.length > 0 ? op.reduce((som, { punten }) => som + punten[0]![1] / op.length, 0) : null;
   return {
-    id: perron.id, laag: 'boven', y, van, tot, rand, midden, sporen, sporenBij, uitgang, kap, onderHal,
+    id: perron.id, laag: 'boven', y, van, tot, rand, midden, sporen, sporenBij, uitgang, kap, dak, onderHal,
     vrijhouden: [...op.map(omTrap), ...liften],
     plafond: hal ? Math.min(hal.y - DEK_M, y + KAP_M) : y + KAP_M,
-    overdekt: (u) => onderHal(u) || kap(u) !== null,
+    overdekt: (u) => onderHal(u) || dak(u) !== null || kap(u) !== null,
   };
 }

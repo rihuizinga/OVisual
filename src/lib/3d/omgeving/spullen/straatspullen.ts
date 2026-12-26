@@ -8,7 +8,8 @@ import { PLANTEN } from '../../station/onderdelen/planten';
 import type { Plaats } from '../../wereld/typen';
 import { maakBomen } from './bomen';
 import { maakLichtplassen } from './lichtplas';
-import type { Ding, Zoeker } from './plaats';
+import type { Zoeker } from '../straat/kaart/zoekGrond';
+import type { Ding } from './plaats';
 
 /** Dezelfde modellen als op en rond het station. */
 const MODELLEN: Record<Exclude<Ding['soort'], 'boom'>, Meubel> = {

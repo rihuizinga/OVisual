@@ -19,10 +19,23 @@ const [LANGS, DWARS] = [[0.04, 0.35, 0.55, 0.96], [0.12, 0.5, 0.88]] as const;
 /** Dichter bij een wand of paal kan niemand staan. */
 const LIJF_M = 0.05;
 
+/** Elke 25 centimeter een plek op een vloer die geen rechthoek is, zoals een halfronde helft van een draaideur. */
+function rasterOp({ vlak, hoogte }: Vloer): Plaats[] {
+  const rand = naarRand(vlak);
+  const [xs, zs] = [vlak.map(([x]) => x), vlak.map(([, z]) => z)];
+  const reeks = (maten: number[]) => {
+    const van = Math.min(...maten);
+    return Array.from({ length: Math.ceil((Math.max(...maten) - van) / 0.25) }, (_, i) => van + (i + 0.5) * 0.25);
+  };
+  return reeks(xs).flatMap((x) => reeks(zs).filter((z) => inRand(rand, x, z)).map((z) => ({ x, y: hoogte(x, z), z })));
+}
+
 /** Plekken over de hele vloer van een deur, ook vlak langs de rand. */
-function plekkenOp({ vlak, hoogte }: Vloer, hindernissen: readonly Hindernis[]): Plaats[] {
+function plekkenOp(vloer: Vloer, hindernissen: readonly Hindernis[]): Plaats[] {
+  const { vlak, hoogte } = vloer;
   const randen = hindernissen.map(({ vlak: om }) => naarRand(om));
   const inDeWeg = ({ x, z }: Plaats) => randen.some((rand) => inRand(rand, x, z) || totRand2(rand, x, z) < LIJF_M ** 2);
+  if (vlak.length !== 4) return rasterOp(vloer).filter((plek) => !inDeWeg(plek));
   const [a, b, , d] = vlak as unknown as Record<0 | 1 | 2 | 3, Punt> & Iterable<Punt>;
   const lang = Math.hypot(b[0] - a[0], b[1] - a[1]) > Math.hypot(d[0] - a[0], d[1] - a[1]);
   return (lang ? LANGS : DWARS).flatMap((s) => (lang ? DWARS : LANGS).map((t) => {

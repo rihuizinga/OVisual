@@ -24,10 +24,10 @@ const FACTOREN: Partial<Record<Vloersoort, number>> = { trap: TRAP_FACTOR, roltr
 export const vloerfactor = (deel: Vloerdeel) => FACTOREN[deel.vloer.soort] ?? (isRijbaan(deel) ? RIJBAAN_FACTOR : 1);
 const factor = ({ deel, krap }: Looppunt) => (krap ? RAND_FACTOR : vloerfactor(deel));
 
-/** Tegen een roltrap in lopen kan niet. */
+/** Tegen een roltrap in lopen kan niet. In een draaideur gaat het om het midden, net als bij een poortje. */
 const tegenStroom = (van: Looppunt, { deel, x, z }: Looppunt) => {
   const stroom = deel.vloer.stroom;
-  return stroom !== undefined && deel === van.deel && (x - van.x) * stroom[0] + (z - van.z) * stroom[1] < -1e-6;
+  return stroom !== undefined && !deel.isDeur && deel === van.deel && (x - van.x) * stroom[0] + (z - van.z) * stroom[1] < -1e-6;
 };
 
 /** Zoveel meter loop je om, om niet van opzij een trap op of af te stappen. */

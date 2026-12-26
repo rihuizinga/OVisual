@@ -14,6 +14,8 @@ export interface Straatkaart {
   terrein: readonly Terreindeel[];
   /** Voor de oversteekplaatsen: die staan niet op de grondkaart, wel bij de looppaden. */
   plattegrond: Plattegrond;
+  /** Looppaden verder weg, voor de oversteekplaatsen daar. */
+  paden?: Plattegrond['paden'];
   naar: ReturnType<typeof maakProjectie>;
   /** Hier gelden de vloeren van het station zelf. */
   openingen?: readonly (readonly Punt[])[];
@@ -188,11 +190,25 @@ export interface Straatstuk {
 
 const buitenVierkant = ([x1, x2, z1, z2]: Kader, straal: number) => Math.max(-x1, x2, -z1, z2) > straal + LAS_M;
 
+/** Zo ver kijken we voor oversteekplaatsen buiten het station; verder weg is geen kaart. */
+const VER_M = 2000;
+
+/** Oversteekplaatsen verder weg, met namen die niet botsen met die bij het station. */
+function* verreOversteken(kaart: Straatkaart): Werk<Vloer[]> {
+  if (!kaart.paden) return [];
+  const paden = [...(kaart.plattegrond.paden ?? []), ...kaart.paden];
+  const wijd = { ...kaart, straal: VER_M, plattegrond: { ...kaart.plattegrond, paden } };
+  const vlakken = yield* leesVlakken(wijd);
+  const over = yield* oversteken(wijd, vlakken, vlakken.filter(isRijden));
+  return over.map((vloer) => ({ ...vloer, id: vloer.id.replace(':', ':ver') }));
+}
+
 /**
- * In hapjes: alle stoepen en rijbanen die buiten het vierkant rond het station uitsteken. Een stuk op de grens ligt er voor een deel
- * dubbel: precies op dezelfde hoogte, dus daar merk je niets van.
+ * In hapjes: alle stoepen, rijbanen en oversteekplaatsen die buiten het vierkant rond het station uitsteken.
+ * Een stuk op de grens ligt er voor een deel dubbel: precies op dezelfde hoogte, dus daar merk je niets van.
  */
-export function* straatStukken({ wegdelen, terrein, naar, openingen, bolling, straal = 180 }: Straatkaart): Werk<Straatstuk[]> {
+export function* straatStukken(kaart: Straatkaart): Werk<Straatstuk[]> {
+  const { wegdelen, terrein, naar, openingen, bolling, straal = 180 } = kaart;
   const meters: Meters = (randen) => randen.map((rand) => rand.slice(1).map(([lat, lng]) => naar([lat, lng])));
   const lees = maakLezer(terrein, meters);
   const [metGaten, bol] = [maakGatenzoeker(openingen), metBolling(bolling)];
@@ -207,6 +223,10 @@ export function* straatStukken({ wegdelen, terrein, naar, openingen, bolling, st
       stoep,
       maak: () => lees(deel).flatMap((vlak) => snij(vlak, tegel)).map((vlak) => bol(metGaten(vloer(vlak, `ver${i}.${n}`)))),
     }));
+  }
+  for (const vloer of yield* verreOversteken(kaart)) {
+    const rand = kader(vloer.vlak);
+    if (buitenVierkant(rand, straal)) uit.push({ kader: rand, stoep: true, maak: () => [bol(metGaten(vloer))] });
   }
   return uit;
 }

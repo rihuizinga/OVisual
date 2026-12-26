@@ -1,6 +1,7 @@
 import { klem, kortsteDraai } from '@/lib/rekenen/getal';
-import type { Navigatie, Plaats } from '../../wereld/typen';
+import type { Navigatie, Plaats, Vloer } from '../../wereld/typen';
 import { isTrap, MAX_STAP_M } from '../staan';
+import { tegenPoort } from '../vloeren/poort';
 import type { Drukte } from './drukte';
 import { STRAAL_M, type Loper } from './loper';
 
@@ -108,6 +109,23 @@ function magLiftIn(navigatie: Navigatie, { plek, lift, poort }: Loper, naar: Pla
   return !inLift(naar) || inLift(plek);
 }
 
+/** In een draaideur loopt niemand over het midden terug, ook niet als anderen duwen. */
+const tegenVleugels = (navigatie: Navigatie, plek: Plaats, naar: Plaats): boolean => {
+  const vloer = navigatie.vloerBij(plek);
+  return vloer?.soort === 'deur' && vloer.stroom !== undefined && tegenPoort(vloer, plek, naar);
+};
+
+/**
+ * Een roltrap neemt je altijd mee. Een draaideur helpt alleen de kant op die je zelf op wilt: wie er langs loopt of er net
+ * weer uit stapt, laat zich niet naar binnen trekken.
+ */
+function meegenomen(vloer: Vloer | null, [wx, wz]: Richting): Richting {
+  const [x, z] = vloer?.stroom ?? [0, 0];
+  if (vloer?.soort !== 'deur') return [x, z];
+  const mee = Math.max(0, x * wx + z * wz);
+  return [wx * mee, wz * mee];
+}
+
 interface Loopwijze {
   drukte?: Drukte;
   /** Niet voorbij de plek schieten. */
@@ -126,10 +144,10 @@ export function loopNaar(navigatie: Navigatie, loper: Loper, doel: Plaats, sec: 
   const teSnel = Math.hypot(vx, vz) / (loper.tempo * 1.25);
   if (teSnel > 1) [vx, vz] = [vx / teSnel, vz / teSnel];
   const rek = stop ? Math.min(1, ver / Math.max(0.01, Math.hypot(vx, vz) * sec)) : 1;
-  const stroom = navigatie.vloerBij(plek)?.stroom ?? [0, 0];
+  const stroom = meegenomen(navigatie.vloerBij(plek), [wx, wz]);
   const stap = langsTrap(navigatie, loper, doel, [(vx * rek + stroom[0]) * sec, (vz * rek + stroom[1]) * sec]);
   const gezet = zetStap(navigatie, loper, stap, [wx, wz]);
-  const mag = magLiftIn(navigatie, loper, gezet) && magPoortIn(navigatie, loper, gezet);
+  const mag = magLiftIn(navigatie, loper, gezet) && magPoortIn(navigatie, loper, gezet) && !tegenVleugels(navigatie, plek, gezet);
   const nieuw = mag ? gezet : plek;
   const [echtX, echtZ] = [(nieuw.x - plek.x) / Math.max(sec, 1e-6), (nieuw.z - plek.z) / Math.max(sec, 1e-6)];
   loper.plek = nieuw;

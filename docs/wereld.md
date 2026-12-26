@@ -69,6 +69,9 @@ Elk geluid hoort bij iets wat je kunt zien, op de plek waar het gebeurt, en verd
 - `test/tienMinuten.ts` speelt tien minuten op Delft. Verander je iets aan het lopen, probeer dan ook andere reeksen.
 - Poortjes (`gang/poortjes.ts`): iedereen checkt in, één per poortje, in dezelfde rij als de speler
   (`poorten`). In een groep zoekt ieder zijn eigen poortje.
+- Draaideur: twee vloeren met soort `deur` en een `stroom`, een helft naar binnen en een naar buiten. Over het midden kan het maar
+  één kant op, bij elke stap van een route en bij het lopen zelf. Wie geen trap kan nemen gaat er niet door: zet er altijd een
+  gewone deur naast, bereikbaar over de stoep.
 - Treinen (`trein/`): eerst eruit, dan één voor één erin, en na het fluitje niemand meer. Een groep gaat samen of blijft samen staan.
   De halte geeft haar treinen aan `maakReizigers({ treinen })` en krijgt met `bijTreinen()` terug wie er bij de deuren is.
   Wie in de trein zit, schuift mee met de trein en loopt niet. Een gesprek stopt als de trein van die persoon er is.
@@ -84,6 +87,8 @@ In Delft loop je van het station naar de Markt en verder. Tot 180 meter van het 
 - `navigatie/overzicht.ts` is een grove kaart van alle straten, met vakjes van 2 meter. Die weet welke kant je op moet;
   `plaats/verreweg.ts` zoekt dan stuk voor stuk de precieze weg, en het volgende stuk al terwijl je nog loopt.
 - Verre vloeren heten `stoep:ver…` en `rijbaan:ver…`. Kijk dus alleen naar het begin van de naam.
+- Bomen, bankjes en lantaarns van het centrum komen pas als je in de buurt bent, en blijven dan staan. De oversteekplaatsen komen uit de
+  looppaden in `services/omgeving/centrum/`.
 - Bekende plekken staan in `spel/stadsdoelen.ts`; `centrum.test.ts` loopt ze op de echte kaart allemaal heen en terug.
 
 ## Dingen die je kunt aanraken

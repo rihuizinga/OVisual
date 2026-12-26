@@ -52,6 +52,8 @@ export function maakVerreWeg({ zoekWeg, overzicht, vloerBij, begin, thuis, ligt,
     }
     for (; bij > 0; bij = Math.floor(bij / 2)) {
       while (bij > 0 && !opStraat(lijn[bij]!)) bij--;
+      // Bij punt nul sta je al: dat is geen stap verder.
+      if (bij === 0) return null;
       const doel = opStraat(lijn[bij]!);
       const route = doel && (await zoekWeg(vanaf, doel, wensen));
       if (route && (thuis(vanaf) || lengte(route) < ver(vanaf, doel) * OM_FACTOR + OM_M)) return { route, bij };

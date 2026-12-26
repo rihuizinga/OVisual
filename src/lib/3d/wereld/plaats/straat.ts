@@ -84,10 +84,7 @@ function telVragen({ vraagRoute }: RustigeNavigatie) {
 
 /** Alles waar je op straat omheen loopt, in één keer: elke verandering laat het zoeken van een weg opnieuw beginnen. */
 function zetNeer(navigatie: RustigeNavigatie, spullen: readonly Hindernis[], ik: Plaats) {
-  const hindernissen = spullen.filter(({ vlak }) => {
-    const [x, z] = vlak[0]!;
-    return Math.hypot(x, z) < STRAAT_M && vlak.every(([px, pz]) => Math.hypot(px - ik.x, pz - ik.z) > NIET_OP_JOU_M);
-  });
+  const hindernissen = spullen.filter(({ vlak }) => vlak.every(([x, z]) => Math.hypot(x - ik.x, z - ik.z) > NIET_OP_JOU_M));
   navigatie.voegToe({ vloeren: [], hindernissen });
 }
 
@@ -104,9 +101,9 @@ function gebiedVan(terrein: Grond['terrein'], naar: ReturnType<typeof maakProjec
 }
 
 /** In hapjes: wat er op de kaart aan straat en gebouwen ligt. */
-function* leesKaart({ plattegrond, openingen, vervangt }: Opzet, { wegdelen, terrein }: Grond) {
+function* leesKaart({ plattegrond, openingen, vervangt }: Opzet, { wegdelen, terrein, paden }: Grond) {
   const naar = maakProjectie(plattegrond.station);
-  const kaart = { wegdelen, terrein, plattegrond, naar, openingen, straal: STRAAT_M };
+  const kaart = { wegdelen, terrein, plattegrond, paden, naar, openingen, straal: STRAAT_M };
   const vloeren = yield* werkStraatVloeren(kaart);
   const gebied = gebiedVan(terrein, naar);
   return { kaart, vloeren, gebied, huizen: yield* werkPanden(terrein, naar, vervangt, gebied) };
@@ -167,8 +164,8 @@ export function maakStraat(opzet: Opzet) {
       const werk = bereid(grond);
       stap = () => doe(werk);
     },
-    /** Bomen, lantaarns en bankjes; ze staan er pas als de straat ligt. */
-    zetSpullen: (nieuw: readonly Hindernis[]) => void (spullen = nieuw),
+    /** Bomen, lantaarns en bankjes; ze staan er pas als de straat ligt. Die van het centrum komen er later bij. */
+    zetSpullen: (nieuw: readonly Hindernis[]) => void (spullen = [...(spullen ?? []), ...nieuw]),
     /** Een weg voor de speler, ook als die verder gaat dan de straat die er nu ligt. */
     zoekTocht: async (...vraag: Parameters<Stad['zoekTocht']>): ReturnType<Stad['zoekTocht']> => {
       if (stad && ligt) return stad.zoekTocht(...vraag);

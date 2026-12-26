@@ -4,7 +4,7 @@ import type { Looppunt, Looppunten } from './looppunten';
 import { isDoorgang, isTrap, MAX_STAP_M } from './staan';
 import { sleutel, vakVan } from './vakken';
 import type { Werk } from './werk';
-import { poortmaat, tegenPoort, voorbij } from './vloeren/poort';
+import { poortmaat, tegenPijl, tegenPoort, voorbij } from './vloeren/poort';
 import {
   isDraaideur, isOpen, isRijbaan, maakZoektocht, vloerfactor, type Deurvraag, type Plekvraag, type Schatting, type Zoekwijze,
 } from './zoektocht';
@@ -58,9 +58,16 @@ function kansenRond(punten: Looppunten, plek: Looppunt, mag: Vloervraag): { punt
   return kansen.sort((a, b) => a.ver - b.ver);
 }
 
-/** Het dichtstbijzijnde looppunt waar je vanaf deze plek recht naartoe kunt. */
-function dichtstbij(punten: Looppunten, plek: Looppunt, mag: Vloervraag, metKaart: boolean): Looppunt | null {
-  const kansen = kansenRond(punten, plek, mag);
+/** Wat doe je bij deze plek: begint de weg hier, of eindigt hij hier? */
+type Kant = 'begin' | 'eind';
+
+/** Het dichtstbijzijnde looppunt waar je vanaf deze plek recht naartoe kunt; aan het eind juist andersom. */
+function dichtstbij(punten: Looppunten, plek: Looppunt, mag: Vloervraag, metKaart: boolean, kant: Kant): Looppunt | null {
+  // Ook deze eerste of laatste stap gaat in een draaideur of poortje niet over het midden terug.
+  const kansen = kansenRond(punten, plek, mag).filter(({ punt }) => {
+    const [van, naar] = kant === 'begin' ? [plek, punt] : [punt, plek];
+    return !tegenPoort(plek.deel.vloer, van, naar);
+  });
   const deuren = metKaart ? 'kaart' : 'route';
   const kanHeen = ({ punt }: { punt: Looppunt }, straal?: number) => punten.vrij(plek, punt, () => true, mag, deuren, straal);
   // Wie klem staat of in een hoekje is geduwd waar het niet verder gaat, maakt zich smal en stapt eerst weg.
@@ -114,13 +121,6 @@ function magKrap(punten: Looppunten, van: Plaats, naar: Plaats, mag: Vloervraag)
   return (x, z) => afstand2(van, x, z) < BIJ_EIND_M ** 2 || afstand2(naar, x, z) < BIJ_EIND_M ** 2 || bijDeur(x, z);
 }
 
-/** Een rechte lijn door een poortje mag alleen met de pijl mee. */
-function tegenPijl({ vloer }: Vloerdeel, van: Plaats, naar: Plaats): boolean {
-  if (!vloer.poort || vloer.poort.beide) return false;
-  const { rx, rz } = poortmaat(vloer);
-  return (naar.x - van.x) * rx + (naar.z - van.z) * rz < 0;
-}
-
 /** Slaat tussenpunten na `vanaf` over zolang je er in een rechte lijn langs kunt: zo loopt niemand langs een raster. */
 function* trekRecht(
   punten: Looppunten, weg: Looppunt[], vanaf: number, krapMag: Plekvraag, mag: Vloervraag, metKaart: boolean,
@@ -131,7 +131,7 @@ function* trekRecht(
     // Recht oversteken: een rechte lijn mag geen extra stuk over de rijbaan gaan.
     const rijdt = isRijbaan(weg[i]!.deel);
     if (weg.slice(i, j + 1).some(({ deel }) => isRijbaan(deel) !== rijdt)) return false;
-    const magHier = (deel: Vloerdeel) => isRijbaan(deel) === rijdt && mag(deel) && !tegenPijl(deel, weg[i]!, weg[j]!);
+    const magHier = (deel: Vloerdeel) => isRijbaan(deel) === rijdt && mag(deel) && !tegenPijl(deel.vloer, weg[i]!, weg[j]!);
     return punten.vrij(weg[i]!, weg[j]!, krapMag, magHier, metKaart ? 'kaart' : 'route');
   };
   const uit = weg.slice(0, vanaf + 1);
@@ -205,7 +205,7 @@ export function maakRoutezoeker(punten: Looppunten, { zoekVloeren, verdeel }: Vl
 
   const beginplekken = (uit: Looppunt | null, hier: Looppunt, mag: Vloervraag, metKaart: boolean): Looppunt[] => {
     if (uit) return uitDeur(punten, uit, mag, metKaart);
-    const begin = dichtstbij(punten, hier, mag, metKaart);
+    const begin = dichtstbij(punten, hier, mag, metKaart, 'begin');
     return begin ? [begin] : [];
   };
 
@@ -226,7 +226,7 @@ export function maakRoutezoeker(punten: Looppunten, { zoekVloeren, verdeel }: Vl
       return deel === hier?.deel ? VAN_TRAP_AF_FACTOR : Infinity;
     };
     const mag = (deel: Vloerdeel) => kosten(deel) < Infinity;
-    const eind = daar && dichtstbij(punten, daar, mag, metKaart);
+    const eind = daar && dichtstbij(punten, daar, mag, metKaart, 'eind');
     if (!hier || !eind) return null;
     const begin = beginplekken(uit, hier, mag, metKaart);
     const krapMag = magKrap(punten, van, naar, mag);

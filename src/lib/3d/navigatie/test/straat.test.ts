@@ -143,3 +143,20 @@ it('laat je over een bolle brug lopen op de hoogte van het dek, en sluit aan bei
   expect(plek.x).toBeLessThan(-69);
   expect(hoogst).toBeGreaterThan(0.49);
 });
+
+it('maakt ver van het station alleen een oversteek waar de kaart een looppad kent, ook over de trambaan', () => {
+  const [x, z] = [600, 0];
+  const delen = wegdelen.map((deel) => ({ ...deel, randen: deel.randen.map((r) => r.map(([lat, lng]): [number, number] => {
+    const [px, pz] = kaart.naar([lat, lng]);
+    return graden(px + x, pz + z);
+  })) }));
+  const pad = [{ soort: 'pad' as const, punten: [[...graden(590, 0), 0], [...graden(635, 0), 0]] as [number, number, number][] }];
+  const leg = (paden?: typeof pad) => maakNavigatie({
+    vloeren: voltooi(straatStukken({ ...kaart, wegdelen: delen, terrein: [], paden })).flatMap(({ maak }) => maak()),
+  });
+  expect(leg().route(straat(590, 20), straat(632, 20))).toBeNull();
+  const met = leg(pad);
+  expect(met.vloerBij(straat(623, 0))?.id).toMatch(new RegExp(`^${TRAMOVERSTEEK}ver`));
+  const route = met.route(straat(590, 20), straat(632, 20))!;
+  expect(route.filter(({ x: nu }) => nu > 620.5 && nu < 626.5).every(({ z: nu }) => Math.abs(nu) < 1.6)).toBe(true);
+});

@@ -1,24 +1,40 @@
 import { expect, test } from 'vitest';
 import type { Grond } from '@/lib/wegen/grond';
 import { pakUit, type IngepakteGrond } from '@/lib/wegen/inpakken';
+import type { Centrumbestand } from '@/services/omgeving/centrum';
 import type { Plattegrond } from '@/services/ov/types';
 import station from '@/services/omgeving/kaarten/DT.json';
 import centrum from '@/services/omgeving/kaarten/DT-centrum.json';
+import verder from '@/services/omgeving/centrum/DT.json';
 import { STIL } from '../bediening';
 import { maakSpeler } from '../speler';
 import { stadsdoelen } from './stadsdoelen';
 import { maakWandeling } from './wandeling';
 import type { Plaats } from '../typen';
+import { maakHindernissen } from '../../omgeving/spullen/hindernissen';
+import { zetNeer } from '../../omgeving/spullen/plaats';
+import type { Buitenspullen } from '../../omgeving/spullen/typen';
+import { leesKaart } from '../../omgeving/straat/kaart/leesKaart';
+import { maakZoeker } from '../../omgeving/straat/kaart/zoekGrond';
 import { maakProjectie, ligtIn } from '../../spoor/wereld';
 import { bouwStationsplaats } from '../plaats/stationsplaats';
 
 const plattegrond = station.plattegrond as unknown as Plattegrond;
 const [dichtbij, ver] = [station, centrum].map(({ grond }) => pakUit(grond as unknown as IngepakteGrond)) as [Grond, Grond];
-const kaart: Grond = { wegdelen: [...dichtbij.wegdelen, ...ver.wegdelen], terrein: [...dichtbij.terrein, ...ver.terrein] };
+const kaart: Grond = {
+  wegdelen: [...dichtbij.wegdelen, ...ver.wegdelen],
+  terrein: [...dichtbij.terrein, ...ver.terrein],
+  paden: (verder as unknown as Centrumbestand).paden,
+};
 const naar = maakProjectie(plattegrond.station);
 const delft = bouwStationsplaats({ code: 'DT', naam: 'Delft', plattegrond, voorzieningen: [] });
 const { navigatie, straat, wereld, begin } = delft;
 delft.straat.leg(kaart);
+// Alle bomen, lantaarns, bankjes en paaltjes staan er ook, zoals in de app.
+const zoekGrond = maakZoeker(leesKaart([...kaart.wegdelen, ...kaart.terrein], plattegrond.station));
+for (const { spullen } of [station, verder] as unknown as { spullen: Buitenspullen }[]) {
+  straat.zetSpullen(maakHindernissen(zetNeer(spullen, plattegrond.station, zoekGrond, () => true), zoekGrond));
+}
 
 const inMeters = (delen: readonly Pick<Grond['terrein'][number], 'randen'>[]) =>
   delen.map(({ randen }) => randen.map((rand) => rand.map(([lat, lng]) => naar([lat, lng]))));

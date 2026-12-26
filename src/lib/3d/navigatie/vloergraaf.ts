@@ -42,7 +42,7 @@ function* overgangenVan(cellen: Cellen<Looppunt>, punten: Looppunten, deel: Vloe
 
 /** Een roltrap brengt je maar naar één kant, en door de meeste poortjes mag je er maar één op. */
 const verkeerdeKant = ({ vloer }: Vloerdeel, van: Plaats, naar: Overgang) =>
-  (vloer.stroom !== undefined && (naar.x - van.x) * vloer.stroom[0] + (naar.z - van.z) * vloer.stroom[1] < 0)
+  (vloer.stroom !== undefined && vloer.soort !== 'deur' && (naar.x - van.x) * vloer.stroom[0] + (naar.z - van.z) * vloer.stroom[1] < 0)
   || tegenPoort(vloer, van, naar) || tegenPoort(naar.deur?.vloer, naar.van, naar);
 
 export type Kosten = (deel: Vloerdeel) => number;

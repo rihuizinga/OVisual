@@ -174,11 +174,13 @@ test('bomen en bankjes staan er in één keer, nooit op jouw plek, en je kunt no
   });
   const leg = vi.spyOn(delft.navigatie, 'voegToe');
   const wie = sta(plein);
-  delft.straat.zetSpullen([paal(plein.x, plein.z), paal(plein.x + 3, plein.z), paal(400, 0)]);
+  delft.straat.zetSpullen([paal(plein.x, plein.z), paal(plein.x + 3, plein.z)]);
+  // Wat verder weg staat komt later, en blijft ook staan.
+  delft.straat.zetSpullen([paal(400, 0)]);
   await beelden(delft, wie, 600);
   // Verder van het station komt er intussen gewoon straat bij.
   const spullen = leg.mock.calls.flatMap(([{ hindernissen }]) => (hindernissen ? [hindernissen] : []));
-  expect(spullen).toEqual([[expect.anything()]]);
+  expect(spullen).toEqual([[expect.anything(), expect.anything()]]);
   expect(delft.navigatie.vloerBij(plein)).not.toBeNull();
   const landing = delft.straat.landing({ x: plein.x + 3, y: 0, z: plein.z })!;
   expect(Math.hypot(landing.x - plein.x - 3, landing.z - plein.z)).toBeGreaterThan(0.3);

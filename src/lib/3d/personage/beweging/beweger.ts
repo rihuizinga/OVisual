@@ -1,18 +1,19 @@
 import type { Gebaar, Houding, Plaats } from '../../wereld/typen';
 import type { Gereedschap } from '../uiterlijk';
 import { AANTAL_BOTTEN, BOT } from '../vorm/skelet';
-import { reikMetHand, schrijfBotten, zetBotten, zetFluit, zetVoorwerp } from './botten';
+import { reikMetHand, schrijfBotten, zetBotten, zetVoorwerp } from './botten';
 import { BOTMAAT } from './gewrichten';
 import { houdFiets, maakRit, volgRit, zetFietsen, zwaaiBeen, type MetFiets } from './fietsen';
 import { maakTraploop, onthoudTreden, volgTraploop, staOpTreden, vloerOnder, zoekTreden, type Trap } from './trap';
 import { staandeel, zetGang } from './gang';
-import { GEBAREN } from './gebaren';
+import { GEBAREN, seinen } from './gebaren';
+import { zetFluit } from './hand/fluit';
 import { knipper, MIMIEK, spraak } from './mimiek';
 import { DUUR, mengStoppen, mengZitten } from './overgang';
 import { mengPose, POSE, POSE_MAAT, VOET } from './pose';
-import { draagtLinks, zetDraagarm } from './dragen';
-import type { Draagwijze } from './vasthouden';
-import { zetVingers, type Vingers } from './vingers';
+import { draagtLinks, zetDraagarm } from './hand/dragen';
+import type { Draagwijze } from './hand/vasthouden';
+import { zetVingers, type Vingers } from './hand/vingers';
 import { maakPlan, PLAN, reikt, volgPlan, zonderDoel } from './werk';
 import { buigErheen, zetWerk } from './werken';
 import { adem, zetStaan, zetVliegen, zetZitten } from './standen';
@@ -68,6 +69,8 @@ function maakToestand(eigen: number) {
     /** Seconden sinds dit gebaar begon. */
     sinds: 0,
     fluit: 0,
+    /** Hoe ver de arm omhoog is voor het vertreksein. */
+    sein: 0,
     loop: 0,
     loopt: false,
     zit: 0,
@@ -132,7 +135,9 @@ function volg(s: Toestand, h: Personagehouding, sec: number, schaal: number) {
   s.poetst = schuif(s.poetst, h.gebaar === 'schoonmaken' ? 1 : 0);
   // Tijdens het vertreksein ligt de fluit al klaar bij de mond, zodat hij meteen klinkt.
   const fluit = (h.gebaar === 'fluiten' && s.sinds < 1.8) || (h.gebaar === 'zwaaien' && s.sinds > 0.8);
-  s.fluit = Math.min(1, Math.max(0, s.fluit + (fluit ? sec : -sec) * 2.2));
+  const seint = (h.gebaar === 'fluiten' && s.sinds < 1.7) || h.gebaar === 'zwaaien';
+  s.fluit = schuif(s.fluit, fluit ? 1 : 0, duurt(DUUR.arm));
+  s.sein = schuif(s.sein, seint ? 1 : 0, duurt(DUUR.arm));
   [s.x, s.y, s.z, s.hoek, s.nieuw] = [h.x, h.y, h.z, h.hoek, false];
 }
 
@@ -184,6 +189,7 @@ function zetLagen(s: Toestand, drager: Drager) {
   for (let i = 0; i < s.lagen.length; i++) {
     if (s.lagen[i]! > 0) GEBAREN[LAGEN[i]!]!(pose, zacht(s.lagen[i]!), s.tijd, s.eigen, s.sinds, drager.fluit === true);
   }
+  if (drager.fluit && s.sein > 0) seinen(pose, zacht(s.sein), s.tijd);
   if (s.draagt > 0) zetVingers(pose, draagtLinks(drager), s.vingers, zacht(s.draagt));
   adem(pose, s.tijd, s.eigen, 1 + s.loop * s.snelheid * 0.4);
   // Leunt in de bocht, en kijkt met eerst de ogen, dan het hoofd, dan het lijf.

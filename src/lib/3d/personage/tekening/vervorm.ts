@@ -86,8 +86,8 @@ vec3 gezichtsvorm(vec3 p, int nr, vec4 mimiek) {
   p.z -= bol * max(0.0, mimiek.z) * 0.005;
   p.y += bol * max(0.0, mimiek.z) * 0.004;
   float wangen = texelFetch(uBotten, ivec2(${BOTBLAD.blaas}, nr), 0).x;
-  float zak = exp(-pow((abs(p.x) - 0.043) / 0.02, 2.0) - pow((y + 0.06) / 0.022, 2.0)) * smoothstep(0.0, -0.04, p.z);
-  p += vec3(sign(p.x) * 0.0085, 0.0, -0.006) * zak * wangen;
+  float zak = exp(-pow((abs(p.x) - 0.048) / 0.022, 2.0) - pow((y + 0.056) / 0.023, 2.0)) * smoothstep(0.01, -0.03, p.z);
+  p += vec3(sign(p.x) * 0.016, 0.0, -0.009) * zak * wangen;
   return p;
 }
 

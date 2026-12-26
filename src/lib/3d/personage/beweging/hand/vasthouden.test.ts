@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { expect, test } from 'vitest';
-import { BOT, BOVENARM, ONDERARM, plekOpArm } from '../vorm/skelet';
-import { maakBeweger, type Personagehouding } from './beweger';
-import { plekVan } from './botten';
+import { BOT, BOVENARM, ONDERARM, plekOpArm } from '../../vorm/skelet';
+import { maakBeweger, type Personagehouding } from '../beweger';
+import { plekVan } from '../botten';
 import { neemVast, zetInHand } from './vasthouden';
 
 const SEC = 1 / 60;

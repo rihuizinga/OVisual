@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import type { Plaats } from '../wereld/typen';
-import { draagtLinks } from './beweging/dragen';
+import { draagtLinks } from './beweging/hand/dragen';
 import { maakBeweger, VASTHOUDEN, type Beweger, type Drager, type Personagehouding } from './beweging/beweger';
-import { neemVast, zetInHand, type Draagwijze, type Greepding } from './beweging/vasthouden';
+import { neemVast, zetInHand, type Draagwijze, type Greepding } from './beweging/hand/vasthouden';
 import { maakDetailkeuze, type Detail } from './detail';
 import { maakDrager, schrijfUiterlijk } from './kleurenblad';
 import { kiesOnderdelen, maakMasker, SPULLEN } from './onderdelen';

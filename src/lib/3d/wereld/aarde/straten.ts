@@ -1,7 +1,9 @@
 import type { Coordinaat } from '@/services/ov/types';
 import type { Grond } from '../../../wegen/grond';
+import type { Buitenspullen } from '../../omgeving/spullen';
 import { maakBuitengrond } from '../../omgeving/straat';
 import type { Punt } from '../../spoor/spoorpad';
+import type { Hindernis, Plaats } from '../typen';
 import type { Stationsplek } from './aarde';
 import type { Grondlaag } from './grondlaag';
 
@@ -11,7 +13,19 @@ type Buitengrond = ReturnType<typeof maakBuitengrond>;
 export function maakStratenlegger(vraagBeeld: () => void) {
   let kaart: Grond | null = null;
   let ik: Punt = [0, 0];
+  let spullen: { plekken: Buitenspullen; bijHindernissen: (hindernissen: Hindernis[]) => void } | null = null;
+  let lampen = 0;
   const liggend = new WeakMap<Grondlaag, Buitengrond>();
+
+  /** Zet alles op straat. De plekken in de weg zijn elke keer dezelfde, dus die melden we maar één keer. */
+  function zetSpullen(straat: Buitengrond) {
+    straat.spullen.zetLampen(lampen);
+    if (!spullen) return;
+    const hindernissen = straat.spullen.zet(spullen.plekken);
+    if (hindernissen.length === 0) return;
+    spullen.bijHindernissen(hindernissen);
+    spullen.bijHindernissen = () => {};
+  }
 
   function leg(grond: Grondlaag, { gaten, vervangt }: Stationsplek) {
     const { dichtbij, midden, groep } = grond;
@@ -25,6 +39,7 @@ export function maakStratenlegger(vraagBeeld: () => void) {
     groep.add(straat.groep);
     grond.bijOpruimen(straat.opruimen);
     liggend.set(grond, straat);
+    zetSpullen(straat);
   }
 
   return {
@@ -35,9 +50,21 @@ export function maakStratenlegger(vraagBeeld: () => void) {
       if ('midden' in plek) leg(laag.grond, plek);
       return laag;
     },
-    volg(grond: Grondlaag, plek: Punt) {
+    volg(grond: Grondlaag, plek: Punt, camera: Plaats) {
       ik = plek;
-      liggend.get(grond)?.volg(plek);
+      const straat = liggend.get(grond);
+      straat?.volg(plek);
+      straat?.spullen.ververs(camera);
+    },
+    /** Mag later komen dan de straat zelf. */
+    zetSpullen(grond: Grondlaag, plekken: Buitenspullen, bijHindernissen: (hindernissen: Hindernis[]) => void) {
+      spullen = { plekken, bijHindernissen };
+      const straat = liggend.get(grond);
+      if (straat) zetSpullen(straat);
+    },
+    zetLampen(grond: Grondlaag, sterkte: number) {
+      lampen = sterkte;
+      liggend.get(grond)?.spullen.zetLampen(sterkte);
     },
   };
 }

@@ -1,13 +1,12 @@
 import * as THREE from 'three';
 import { isGezellig, type Indeling, type Meubel } from '../indeling/typen';
-import type { Productvel } from '../product/productvel';
 import { bouwAchterwand, bouwKoffiehoek, bouwLuikwand, bouwToonbank, bouwVitrine } from './balie';
+import type { Werk as Stukwerk } from '../werk';
 import { Bouwer } from './bouwer';
 import { bouwHekjes, bouwZelfscan } from './kassa';
 import { bouwKoeling, hangPrijzen, type Werk } from './koeling';
 import { maakGezellig } from './gezellig';
 import { bouwRuimte, hangAffiches, legVloer } from './ruimte';
-import { maakRuiten } from './ruiten';
 import { bouwBak, bouwFruit, bouwMandjes, bouwRek, bouwSchap } from './schap';
 import { Vel } from './vel';
 import { kiesVloer } from './grond/vloerverf';
@@ -35,16 +34,27 @@ function bouwMeubel(werk: Werk, meubel: Meubel, { soort }: Indeling, naam: strin
   }
 }
 
+/** Vanaf zo ver buiten de winkel laten we kleine dingen weg, en zijn de tafels en stoelen eenvoudiger. */
+export const VER_M = 15;
+const GROVE_TAFELS_M = 8;
+
 interface Opzet {
   indeling: Indeling;
   naam: string;
   tint: string;
-  producten: Productvel;
   licht: Winkellicht;
 }
 
-/** Alles in de winkel dat stilstaat, samengevoegd tot vijf vormen: vloer, schaduw, meubels, wat licht geeft en glas. */
-export function bouwVast({ indeling, naam, tint, producten, licht }: Opzet) {
+interface Vast {
+  groep: THREE.Group;
+  vloer: THREE.Mesh;
+  vel: Vel;
+  /** Hoe ver buiten de winkel de speler is. */
+  zetVer: (meter: number) => void;
+}
+
+/** Alles in de winkel dat stilstaat, samengevoegd tot vier vormen: vloer, schaduw, meubels en wat licht geeft. */
+export function* bouwVast({ indeling, naam, tint, licht }: Opzet): Stukwerk<Vast> {
   const vel = new Vel(2048, 1536);
   const werk: Werk = { bouw: new Bouwer(vel), gloed: new Bouwer(vel), vel, tint };
   const tafels = indeling.meubels.filter(({ soort }) => soort === 'tafel');
@@ -53,12 +63,20 @@ export function bouwVast({ indeling, naam, tint, producten, licht }: Opzet) {
   const naTafels = werk.bouw.lengte;
   const grond = new Bouwer(vel);
   legVloer(grond, indeling);
+  yield;
   bouwRuimte(werk, indeling);
-  hangAffiches(werk, indeling, producten);
+  yield;
+  yield* hangAffiches(werk, indeling);
+  yield;
   if (isGezellig(indeling.soort)) maakGezellig(werk, indeling);
-  for (const meubel of indeling.meubels) bouwMeubel(werk, meubel, indeling, naam);
+  for (const meubel of indeling.meubels) {
+    yield;
+    bouwMeubel(werk, meubel, indeling, naam);
+  }
+  yield;
   if (indeling.sluis) bouwHekjes(werk, indeling.sluis, indeling.hoog);
-  hangPrijzen(werk, indeling.vakken);
+  yield* hangPrijzen(werk, indeling.vakken);
+  yield;
   const voorVer = werk.bouw.lengte;
   for (const tafel of tafels) bouwTafelVer(werk, tafel);
 
@@ -71,16 +89,11 @@ export function bouwVast({ indeling, naam, tint, producten, licht }: Opzet) {
   const fijn = new THREE.Group();
   groep.add(fijn);
   if (indeling.soort !== 'snacks') fijn.add(maakVloerschaduw(indeling));
-  const ruiten = maakRuiten(indeling);
-  if (ruiten) {
-    const glas = new THREE.Mesh(ruiten, maakVerf(licht, { glas: true }));
-    glas.renderOrder = 3;
-    fijn.add(glas);
-  }
-  const zetVer = (ver: boolean) => {
-    fijn.visible = !ver;
-    meubels.geometry.setDrawRange(ver ? naTafels : 0, ver ? Infinity : voorVer);
+  const zetVer = (meter: number) => {
+    fijn.visible = meter <= VER_M;
+    const grof = meter > GROVE_TAFELS_M;
+    meubels.geometry.setDrawRange(grof ? naTafels : 0, grof ? Infinity : voorVer);
   };
-  zetVer(false);
+  zetVer(0);
   return { groep, vloer, vel, zetVer };
 }

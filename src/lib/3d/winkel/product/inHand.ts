@@ -3,14 +3,15 @@ import { product, type Vorm } from '@/lib/winkel/producten';
 import type { Afvalsoort } from '../../wereld/afval/afval';
 import { maakAfvalvorm } from './afvalvormen';
 import { CEL, leenProductvel } from './productvel';
-import { maakProductvorm } from './vormen';
+import type { Werk } from '../werk';
+import { maakHandvorm } from './vormen';
 
 /** Langwerpige dingen worden korter bij elke hap, de rest lager. */
 const LANG: readonly Vorm[] = ['broodje', 'croissant', 'banaan', 'doos'];
 
 /** Losse producten op ware grootte om in iemands hand te doen, in het gewone licht van de wereld. */
-export function maakHandproducten() {
-  const vel = leenProductvel();
+export function* maakHandproducten() {
+  const vel = yield* leenProductvel();
   const { kaart } = vel.vel;
   // Een klein beetje eigen licht, zodat je ook in het donker ziet wat je vasthoudt.
   const verf = new THREE.MeshStandardMaterial({
@@ -23,7 +24,7 @@ export function maakHandproducten() {
     /** `deel` is hoeveel er nog over is, van 0 tot 1. Gooi bij het wisselen zelf de vorm weg met `geometry.dispose()`. */
     maak(id: string, deel = 1): THREE.Mesh {
       const { vorm, maat: [b, h, d], manier } = product(id);
-      const vormpje = maakProductvorm(vorm);
+      const vormpje = maakHandvorm(vorm);
       const [u, v] = vel.plek.get(id)!;
       const uv = vormpje.getAttribute('uv');
       for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * CEL + u, uv.getY(i) * CEL + v);
@@ -39,3 +40,5 @@ export function maakHandproducten() {
     },
   };
 }
+
+export type Handproducten = ReturnType<typeof maakHandproducten> extends Werk<infer T> ? T : never;

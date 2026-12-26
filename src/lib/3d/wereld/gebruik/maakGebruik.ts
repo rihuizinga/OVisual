@@ -1,6 +1,6 @@
 import type { Speler } from '../speler';
-import type { Bedienbaar, Gebaar, Handeling, Navigatie, Plaats, Stand } from '../typen';
-import { dingenRondom, getikt, kiesDing, plat, staErbij } from './kiesDing';
+import type { Bedienbaar, Gebaar, Handeling, Navigatie, Stand } from '../typen';
+import { dingenRondom, getikt, kiesDing, plat, staErbij, type Kijklijn } from './kiesDing';
 
 export interface Keuze {
   id: string;
@@ -145,9 +145,9 @@ export function maakGebruik({ dingen, tas, speler, navigatie, loop, bijGebruik, 
       const handeling = tas().find((een) => een.id === id);
       if (handeling) voer(handeling);
     },
-    /** Geeft terug of je iets raakte; `tot` is hoe ver de vloer in die richting is. */
-    tik(oog: Plaats, richting: Plaats, tot: number): boolean {
-      const wat = speler.bezig() === 'lopen' ? getikt(dingen(), speler.stand(), oog, richting, tot) : null;
+    /** Geeft terug of je iets raakte. */
+    tik(lijn: Kijklijn): boolean {
+      const wat = speler.bezig() === 'lopen' ? getikt(dingen(), speler.stand(), lijn) : null;
       if (wat) erheen(wat, meld);
       return wat !== null;
     },

@@ -25,10 +25,11 @@ interface Grondknoppen {
   gebruik: Gebruiksstand;
   bericht: string;
   metKnoppen: boolean;
+  onVliegen: () => void;
 }
 
 /** Wat je alleen kunt als je niet vliegt. */
-function OpDeGrond({ wereld, doel, gebruik, bericht, metKnoppen }: Grondknoppen) {
+function OpDeGrond({ wereld, doel, gebruik, bericht, metKnoppen, onVliegen }: Grondknoppen) {
   return (
     <>
       <Tas inhoud={gebruik.tas} onNeem={wereld.gebruik.neemUitTas} metKnoppen={metKnoppen} />
@@ -40,13 +41,14 @@ function OpDeGrond({ wereld, doel, gebruik, bericht, metKnoppen }: Grondknoppen)
         doel={doel}
         toonDoel={!bericht}
         onStop={wereld.stop}
+        onVliegen={onVliegen}
       />
     </>
   );
 }
 
 /** Het levende beeld, met alleen de knoppen die je nu nodig hebt. */
-export function WereldBeeld({ personage, ...invoer }: Wereldinvoer & { personage: Personagevenster }) {
+export function WereldBeeld({ personage, onVliegen, ...invoer }: Wereldinvoer & { personage: Personagevenster; onVliegen: () => void }) {
   const houder = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
   const { wereld, stand, melding, bericht, gebruik, sprong, opnieuw } = useWereld(houder, ring, invoer);
@@ -84,7 +86,7 @@ export function WereldBeeld({ personage, ...invoer }: Wereldinvoer & { personage
           </button>
           <Omkleden wereld={wereld} venster={personage} />
           <Geluidknop geluid={wereld.geluid} />
-          {!metKnoppen && <p className={styles.tip}>Houd je duim onderin en schuif om te rennen</p>}
+          {!metKnoppen && !gebruik.ding && <p className={styles.tip}>Houd je duim onderin en schuif om te rennen</p>}
           {metKnoppen && <Stuurknoppen onStuur={wereld.stuur} onZoom={wereld.zoom} />}
           {melding.kanNietLanden && (
             <div className={styles.landen}>
@@ -92,7 +94,7 @@ export function WereldBeeld({ personage, ...invoer }: Wereldinvoer & { personage
               <button type="button" onClick={() => void wereld.naarStation()}>Land bij station {invoer.gegevens.naam}</button>
             </div>
           )}
-          {!melding.vliegt && <OpDeGrond wereld={wereld} doel={melding.doel} gebruik={gebruik} bericht={bericht} metKnoppen={metKnoppen} />}
+          {!melding.vliegt && <OpDeGrond doel={melding.doel} {...{ wereld, gebruik, bericht, metKnoppen, onVliegen }} />}
         </>
       )}
     </>

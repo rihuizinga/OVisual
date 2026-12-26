@@ -37,7 +37,7 @@ type Staplek = Ondergrond & { x: number; z: number };
 /**
  * `open`: deuren zoals ze nu zijn. `route`: ook zo, maar een liftdeur (`wachtbaar`) gaat straks open.
  * `kaart`: ook een dicht poortje gaat straks open. `alles`: alsof elke deur open is. `geen`: alsof elke deur dicht is.
- * Een vloer: alsof alleen die deur open is.
+ * Een vloer: alsof alleen die deur open is. Bij die laatste twee telt een hele vloer die dicht kan gewoon mee.
  */
 export type Deuren = 'open' | 'route' | 'kaart' | 'alles' | 'geen' | Vloerdeel;
 
@@ -55,7 +55,8 @@ export interface Staan {
   ondergrond: (x: number, z: number, y: number, vanaf?: Vloerdeel | null, deuren?: Deuren) => Ondergrond | null;
   /** Of iemand met deze straal hier past: overal vloer onder de voeten en niets in de weg. */
   pas: (x: number, z: number, grond: Ondergrond, straal: number, deuren?: Deuren, fijn?: boolean) => boolean;
-  inDichteDeur: (plek: Plaats) => boolean;
+  /** De dichte deur waar je in staat, bijvoorbeeld een poortje dat achter je dichtging terwijl je bleef staan. */
+  dichteDeur: (plek: Plaats) => Ondergrond | null;
   /** Of er op deze plek iets in de weg staat, los van de vloer. */
   botst: (plek: Plaats, straal: number) => boolean;
   /**
@@ -76,8 +77,9 @@ export const kanDicht = ({ vloer }: Vloerdeel): boolean => vloer.open !== undefi
 
 function telt(deel: Vloerdeel, deuren: Deuren): boolean {
   if (deuren === 'alles' || !kanDicht(deel)) return true;
-  if (deuren === 'geen') return false;
-  if (typeof deuren === 'object') return deel === deuren;
+  // Een hele vloer die dicht kan, zoals van een winkel na sluitingstijd, is geen deur: zijn looppunten weten zelf dat hij open moet zijn.
+  if (deuren === 'geen') return !deel.isDeur;
+  if (typeof deuren === 'object') return deel === deuren || !deel.isDeur;
   if (deuren === 'open') return deel.vloer.open?.() ?? true;
   return isDoorgang(deel, deuren === 'kaart');
 }
@@ -109,9 +111,14 @@ function middenOp<K>(cellen: Cellen<K>, x: number, z: number, ver: number, deel:
   return true;
 }
 
-const ligtDicht = <K>(cel: Cel<K> | undefined, x: number, z: number, y: number, deuren: Deuren): boolean =>
-  cel?.delen.some((deel, i) =>
-    deel.isDeur && !telt(deel, deuren) && ligtOp(cel, i, x, z) && Math.abs(deel.vloer.hoogte(x, z) - y) < MAX_STAP_M) ?? false;
+const zoekDicht = <K>(cel: Cel<K> | undefined, x: number, z: number, y: number, deuren: Deuren): Vloerdeel | undefined =>
+  cel?.delen.find((deel, i) =>
+    deel.isDeur && !telt(deel, deuren) && ligtOp(cel, i, x, z) && Math.abs(deel.vloer.hoogte(x, z) - y) < MAX_STAP_M);
+
+function dichteDeur<K>(cel: Cel<K> | undefined, { x, y, z }: Plaats): Ondergrond | null {
+  const deel = zoekDicht(cel, x, z, y, 'open');
+  return deel ? { deel, y: deel.vloer.hoogte(x, z) } : null;
+}
 
 type Ligt = (x: number, z: number, grond: Ondergrond, deuren: Deuren) => boolean;
 
@@ -142,7 +149,7 @@ function maakScheiding<K>(cellen: Cellen<K>, ligtVloer: Ligt): Staan['gescheiden
       const hier = Math.min(meter, ver);
       const [x, z] = ver > 0 ? plek(hier) : [van.x, van.z];
       // Steekt de drempel van een dichte deur over de vloer waar je op loopt, dan mag je er gewoon langs.
-      if (ligtDicht(celBij(x, z), x, z, naar.y, deuren) && !(zelfde && ligtVloer(x, z, van, 'geen'))) return true;
+      if (zoekDicht(celBij(x, z), x, z, naar.y, deuren) && !(zelfde && ligtVloer(x, z, van, 'geen'))) return true;
       if (zelfde || ver === 0 || ligt(hier)) continue;
       let [begin, eind] = [hier, hier];
       while (begin > 0 && eind - begin <= NAAD_M && !ligt(begin - FIJN_M)) begin -= FIJN_M;
@@ -194,7 +201,7 @@ export function maakStaan<K>(cellen: Cellen<K>): Staan {
 
   return {
     ondergrond,
-    inDichteDeur: ({ x, y, z }) => ligtDicht(celBij(x, z), x, z, y, 'open'),
+    dichteDeur: (plek) => dichteDeur(celBij(plek.x, plek.z), plek),
     botst: ({ x, y, z }, straal) => botst(cellen, x, z, y, straal),
     gescheiden: maakScheiding(cellen, ligtVloer),
     pas(x, z, grond, straal, deuren = 'open', fijn = false) {

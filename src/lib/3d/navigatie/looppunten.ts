@@ -1,7 +1,8 @@
 import type { Plaats } from '../wereld/typen';
 import type { Cel, Cellen, Vloerdeel } from './cellen';
 import { liftNaam, ligtOp } from './cellen';
-import { isTrap, kanDicht, MAX_STAP_M, overZijkant, sluitAan, ZIJKANT_M, ZIJKANT_ROUTE_M, type Deuren, type Staan } from './staan';
+import { isTrap, kanDicht, MAX_STAP_M, overZijkant, sluitAan, ZIJKANT_M, ZIJKANT_ROUTE_M } from './staan';
+import type { Deuren, Ondergrond, Staan } from './staan';
 import { sleutel, vakVan, VAK_M } from './vakken';
 
 export interface Buur {
@@ -119,6 +120,8 @@ export interface Looppunten {
   bij: (ix: number, iz: number) => readonly Looppunt[];
   /** Precies deze plek, of null als daar geen vloer is. */
   opPlek: (plek: Plaats) => Looppunt | null;
+  /** Precies deze plek in een deur of poortje dat nu dicht is, of null als je daar niet in staat. */
+  inDichteDeur: (plek: Plaats) => Looppunt | null;
   /** Punten vlakbij. Of je er echt heen kunt is duur om te meten; dat vraag je met `kan` pas als je het wilt weten. */
   buren: (punt: Looppunt) => readonly Buur[];
   kan: (punt: Looppunt, buur: Buur) => boolean;
@@ -276,10 +279,10 @@ export function maakLooppunten(cellen: Cellen<Looppunt>, staan: Staan): Looppunt
     hier.filter(({ deel }) => deel !== punt.deel && deel.vloer.soort === 'lift' && liftNaam(deel.vloer.id) === liftNaam(punt.deel.vloer.id))
       .map((naar) => ({ naar, meters: Math.abs(naar.y - punt.y), extra: LIFT_EXTRA_M, deur: null, kan: true, opzij: false }));
 
-  const opPlek = ({ x, y, z }: Plaats): Looppunt | null => {
-    const grond = staan.ondergrond(x, z, y);
-    return grond && { ...leeg(), x, y: grond.y, z, deel: grond.deel };
-  };
+  const puntOp = ({ x, z }: Plaats, grond: Ondergrond | null): Looppunt | null =>
+    grond && { ...leeg(), x, y: grond.y, z, deel: grond.deel };
+  const opPlek = (plek: Plaats) => puntOp(plek, staan.ondergrond(plek.x, plek.z, plek.y));
+  const inDichteDeur = (plek: Plaats) => puntOp(plek, staan.dichteDeur(plek));
 
-  return { bij, opPlek, vrij, buren: (punt) => (punt.buren ??= zoekBuren(punt)), kan };
+  return { bij, opPlek, inDichteDeur, vrij, buren: (punt) => (punt.buren ??= zoekBuren(punt)), kan };
 }

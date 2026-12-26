@@ -3,7 +3,8 @@ import type { Plattegrond } from '@/services/ov/types';
 import type { Terreindeel, Wegdeel } from '../../../wegen/grond';
 import { maakProjectie, maakTerugprojectie } from '../../spoor/wereld';
 import type { Vloer } from '../../wereld/typen';
-import { maakNavigatie, straatVloeren, TRAMOVERSTEEK, voegRustigToe } from '../index';
+import { maakNavigatie, straatStukken, straatVloeren, TRAMOVERSTEEK, voegRustigToe } from '../index';
+import { voltooi } from '../werk';
 import { maakToeval, vierkant } from './hulp';
 
 const station = { lat: 52, lng: 4.35 };
@@ -110,4 +111,52 @@ it('komt er in stukjes bij, ook onder iemand die nog op een ouder pad staat, en 
   expect(na.y).toBeCloseTo(-0.08);
   haalWeg();
   expect(navigatie.vloerBij(straat(-5, 20))).toBeNull();
+});
+
+it('knipt een lange stoep ver van het station in tegels waar je zonder kier overheen loopt', () => {
+  const lang = [weg('voetpad', 100, -4, 420, 4), weg('voetpad', 0, -40, 20, 40), weg('rijbaan lokale weg', 300, 4, 306, 90)];
+  const stukken = voltooi(straatStukken({ ...kaart, wegdelen: lang, terrein: [], straal: 180 }));
+  // De stoep bij het station ligt er altijd al; verderop is geen tegel groter dan vijftig meter.
+  expect(stukken.every(({ kader: [x1, x2, z1, z2] }) => x2 > 180 && x2 - x1 < 51 && z2 - z1 < 51)).toBe(true);
+  const vloeren = stukken.flatMap(({ maak }) => maak());
+  expect(new Set(vloeren.map(({ id }) => id)).size).toBe(vloeren.length);
+  const navigatie = maakNavigatie({ vloeren });
+  let plek = straat(200, 0);
+  for (let i = 0; i < 1200 && plek.x < 410; i++) plek = navigatie.stap(plek, 0.2, 0);
+  expect(plek.x).toBeGreaterThan(409);
+  expect(navigatie.route(straat(200, 0), straat(303, 80))).not.toBeNull();
+});
+
+it('laat je over een bolle brug lopen op de hoogte van het dek, en sluit aan beide kanten aan', () => {
+  // De brug is veertig meter lang en in het midden een halve meter hoger; hij gaat over het water in het westen.
+  const bolling = (x: number) => (x > -60 && x < -20 ? 0.5 * (1 - ((x + 40) / 20) ** 2) : 0);
+  const delen = [...wegdelen, weg('voetpad', -61, 4, -19.9, 8, 1), weg('voetpad', -80, -30, -60, 30)];
+  const navigatie = maakNavigatie({ vloeren: straatVloeren({ ...kaart, wegdelen: delen, bolling }) });
+  expect(navigatie.route(straat(-10, 0), straat(-70, 0))).not.toBeNull();
+  let plek = straat(-10, 6);
+  let hoogst = 0;
+  for (let i = 0; i < 400 && plek.x > -70; i++) {
+    plek = navigatie.stap(plek, -0.2, 0);
+    hoogst = Math.max(hoogst, plek.y);
+    expect(plek.y).toBeCloseTo(bolling(plek.x), 5);
+  }
+  expect(plek.x).toBeLessThan(-69);
+  expect(hoogst).toBeGreaterThan(0.49);
+});
+
+it('maakt ver van het station alleen een oversteek waar de kaart een looppad kent, ook over de trambaan', () => {
+  const [x, z] = [600, 0];
+  const delen = wegdelen.map((deel) => ({ ...deel, randen: deel.randen.map((r) => r.map(([lat, lng]): [number, number] => {
+    const [px, pz] = kaart.naar([lat, lng]);
+    return graden(px + x, pz + z);
+  })) }));
+  const pad = [{ soort: 'pad' as const, punten: [[...graden(590, 0), 0], [...graden(635, 0), 0]] as [number, number, number][] }];
+  const leg = (paden?: typeof pad) => maakNavigatie({
+    vloeren: voltooi(straatStukken({ ...kaart, wegdelen: delen, terrein: [], paden })).flatMap(({ maak }) => maak()),
+  });
+  expect(leg().route(straat(590, 20), straat(632, 20))).toBeNull();
+  const met = leg(pad);
+  expect(met.vloerBij(straat(623, 0))?.id).toMatch(new RegExp(`^${TRAMOVERSTEEK}ver`));
+  const route = met.route(straat(590, 20), straat(632, 20))!;
+  expect(route.filter(({ x: nu }) => nu > 620.5 && nu < 626.5).every(({ z: nu }) => Math.abs(nu) < 1.6)).toBe(true);
 });

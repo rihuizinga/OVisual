@@ -37,6 +37,8 @@ export interface Lusbron {
    */
   sterkte: number | (() => number);
   zone?: Zone;
+  /** Zachter dan gewoon, van 0 tot 1; bijvoorbeeld voor de fiets van een ander. */
+  volume?: number | (() => number);
   /** Van wie of wat het is. Zo klinkt elke koffer anders, en dezelfde koffer steeds gelijk. */
   wie?: string | number;
   /** Waarop iemand loopt; alleen bij stappen. */

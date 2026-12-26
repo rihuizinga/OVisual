@@ -43,7 +43,7 @@ function maakLijst({ station, halte, speler, zitten }: Wereldbouw) {
 
 /** Door de treindeur. Bij de deur is het krap; daarom loop je binnen meteen door naar de stoelen. */
 function stapInOfUit({ halte, speler }: Wereldbouw, { loopEnDoe }: Acties, doel: Stand) {
-  if (halte.binnen()) return loopEnDoe(doel, 'het perron', () => {});
+  if (halte.binnen()) return loopEnDoe(halte.uitstap(doel), 'het perron', () => {});
   loopEnDoe(doel, 'de trein', () => {
     const stoel = halte.bijStoel(speler.stand());
     if (stoel) loopEnDoe(stoel, 'de stoelen', () => {});

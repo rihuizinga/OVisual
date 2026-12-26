@@ -30,7 +30,8 @@ function opzet() {
     groep: new THREE.Group(), treinen: () => [stand], mijn: () => (stand.ikBinnen ? stand : null), ververs: () => [],
     ruimte: { dicht: () => false }, opruimen: () => {},
   } as unknown as ReturnType<typeof maakTreinen>);
-  const halte = maakHalte({ bijBericht, bijMeerijden: vi.fn() } as unknown as Parameters<typeof maakHalte>[0]);
+  const navigatie = { vloerBij: () => null };
+  const halte = maakHalte({ bijBericht, bijMeerijden: vi.fn(), navigatie } as unknown as Parameters<typeof maakHalte>[0]);
   const ververs = (ik: Plaats) => halte.ververs(0.1, 0, ik, ik);
   return { halte, stand, bijBericht, ververs };
 }

@@ -45,6 +45,7 @@ function zetHalte(
   const stil = new Map<string, () => void>();
   const halte = maakHalte({
     station, plattegrond, navigatie, loop, bijBericht, magMee, bijMeerijden, toneel, afval: { wereld: afval, ik: IK },
+    trappen: station.plekken.filter(({ soort }) => soort === 'trap'),
     haalTrein: (vertrek) => bron.haalTrein(code, vertrek),
     rit: { etappe: (vertrek) => bron.etappe(code, vertrek), lijn: bron.lijn },
     bijTrein(trein, komt) {

@@ -61,6 +61,6 @@ export function bandtrede(loop: Loop, weg: number, gelopen: number, lengte: numb
   const [[w0, y0], [w1, y1]] = [loop[1]!, loop[2]!];
   const schuin = Math.hypot(w1 - w0, y1 - y0);
   const maat = { optrede: ((y0 - y1) / schuin) * BANDTREDE_M, aantrede: ((w1 - w0) / schuin) * BANDTREDE_M };
-  const vlak = weg <= w0 || weg >= w1 || hoogte === -Infinity;
-  return { hoogte: vlak ? hoogteOp(loop, weg) : hoogte, ...maat };
+  // Ook boven het vlakke stuk telt een trede die er half boven uitsteekt; zo wordt hij ook getekend.
+  return { hoogte: hoogte === -Infinity ? hoogteOp(loop, weg) : hoogte, ...maat };
 }

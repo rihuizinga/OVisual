@@ -1,5 +1,6 @@
 import { tekenComputers } from './computers/kast.ts';
 import type { Klokstand } from '../logica/klok.ts';
+import type { Computervak } from '../logica/computers.ts';
 import { aantalVan } from '../logica/inkorten.ts';
 import { type Indeling, type Plek, SCRUMMASTER } from '../logica/indeling.ts';
 import { heeftBureau, isKeurmeester } from '../logica/status.ts';
@@ -121,7 +122,7 @@ export interface Meetstand {
   gelezen: number;
 }
 
-export function vloerdingen(indeling: Indeling, figuren: Figuur[], hopen: Hoop[], rollen: string[], computers: Meetstand): Ding[] {
+export function vloerdingen(indeling: Indeling, figuren: Figuur[], hopen: Hoop[], rollen: string[], computers: Computervak[]): Ding[] {
   const bureaus = rollen.map((rol) =>
     tekenBureau(
       indeling,
@@ -140,6 +141,6 @@ export function vloerdingen(indeling: Indeling, figuren: Figuur[], hopen: Hoop[]
     const links = Math.min(...rollen.filter(isKeurmeester).map((rol) => indeling.bureaus[rol]!.x));
     return { sleutel: `keurtafel:${i}`, plek: { x, y: y - 1 }, svg: keurtafel(2 * (x - links) + indeling.bureaubreedte) };
   });
-  const kast = { sleutel: 'computers', plek: indeling.computers, svg: tekenComputers(computers.metingen, computers.gelezen) };
+  const kast = { sleutel: 'computers', plek: indeling.computers, svg: tekenComputers(computers, indeling.computers) };
   return [...meubels(indeling), kast, ...tafels, ...bureaus, ...rommel];
 }

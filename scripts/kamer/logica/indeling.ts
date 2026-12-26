@@ -34,7 +34,7 @@ export interface Indeling {
   /** Het midden van elke keurtafel; leeg als er geen keurmeesters zijn. */
   keurtafels: Plek[];
   /** De kast met computers, met het midden van de voet op deze plek. */
-  computers: Plek;
+  computers: Plek & { kolommen: number; rijen: number; vak: number };
   kleed: Plek & { rx: number; ry: number };
   tafel: Plek;
   bank: Plek;
@@ -51,9 +51,18 @@ export const SCRUMMASTER = 'Scrummaster';
 /** Zoveel lager begint de vloer of het eerste bureau als er een lessenaar bij staat. */
 const LESSENAAR = 130;
 const COMPUTERKAST = 270;
+/** Hoogte van één plank met computers. */
+export const COMPUTERRIJ = 222;
+const COMPUTERBREEDTE = 1020;
 /** Hoogte van de kop van het vertrekbord, en van elke regel. */
 export const BORDKOP = 180;
 export const bordregel = (vorm: Indeling['vorm']) => (vorm === 'staand' ? 68 : 46);
+
+/** Tot vijf computers passen naast elkaar. Daarna maakt een smal scherm bredere vakken, met meer planken. */
+function planken(aantal: number, kolommen: number) {
+  const naast = aantal <= 5 ? Math.max(4, aantal) : kolommen;
+  return { kolommen: naast, rijen: Math.ceil(aantal / naast), vak: COMPUTERBREEDTE / naast };
+}
 
 const kastMaat = (aantal: number, kolommen: number, breed: number, hoog: number) => ({
   kolommen,
@@ -89,10 +98,12 @@ function verdeelPlekken(rollen: string[], start: Plek, kolommen: number, stap: P
 const metLessenaar = (rollen: string[], bureaus: Record<string, Plek>, plek: Plek) =>
   rollen.includes(SCRUMMASTER) ? { ...bureaus, [SCRUMMASTER]: plek } : bureaus;
 
-function staand(rollen: string[], laatjes: number): Indeling {
+function staand(rollen: string[], laatjes: number, aantal: number): Indeling {
+  const rek = planken(aantal, 4);
+  const hoger = (rek.rijen - 1) * COMPUTERRIJ;
   const bord = { x: 40, y: 282, b: 1000, h: BORDKOP + Math.max(4, rollen.length) * bordregel('staand') };
   const extra = rollen.includes(SCRUMMASTER) ? LESSENAAR : 0;
-  const start = extra + COMPUTERKAST;
+  const start = extra + COMPUTERKAST + hoger;
   // Onder het bord is ruimte voor de deur en de lessenaar.
   const vloer = bord.y + bord.h + 255;
   const { hoog, keurtafels, bureaus } = verdeelPlekken(
@@ -121,7 +132,7 @@ function staand(rollen: string[], laatjes: number): Indeling {
       { wand: einde + 40, vloer: beneden, einde: hoogte },
     ],
     kast,
-    computers: { x: 540, y: vloer + 256 + extra },
+    computers: { x: 540, y: vloer + 256 + extra + hoger, ...rek },
     bureaus: metLessenaar(rollen, bureaus, { x: 540, y: vloer + 104 }),
     keurtafels,
     bureaubreedte: 322,
@@ -136,7 +147,9 @@ function staand(rollen: string[], laatjes: number): Indeling {
   };
 }
 
-function liggend(rollen: string[], laatjes: number): Indeling {
+function liggend(rollen: string[], laatjes: number, aantal: number): Indeling {
+  const rek = planken(aantal, 5);
+  const hoger = (rek.rijen - 1) * COMPUTERRIJ;
   const kast = { x: 40, y: 236, ...kastMaat(laatjes, 5, 204, 90) };
   const bord = { x: 1130, y: 226, b: 860, h: BORDKOP + Math.max(4, rollen.length) * bordregel('liggend') };
   const vloer = Math.max(kast.y + kast.rijen * kast.hoog + KAST_RAND * 2 + 30, bord.y + bord.h + 44);
@@ -151,7 +164,7 @@ function liggend(rollen: string[], laatjes: number): Indeling {
     { x: 316, y: 290 },
     { stap: 316, plaatsen: 4 },
   );
-  const hoogte = Math.max(vloer + 940, vloer + extra + hoog - 40);
+  const hoogte = Math.max(vloer + 940 + hoger, vloer + extra + hoog - 40);
   return {
     vorm: 'liggend',
     breedte,
@@ -164,7 +177,7 @@ function liggend(rollen: string[], laatjes: number): Indeling {
     post: { x: 1060, y: vloer + 340 },
     verdiepingen: [{ wand: 196, vloer, einde: hoogte }],
     kast,
-    computers: { x: 600, y: vloer + 890 },
+    computers: { x: 600, y: vloer + 890 + hoger, ...rek },
     bureaus: metLessenaar(rollen, bureaus, { x: 2130, y: vloer + 44 }),
     keurtafels,
     bureaubreedte: 226,
@@ -178,8 +191,8 @@ function liggend(rollen: string[], laatjes: number): Indeling {
   };
 }
 
-export const maakIndeling = (vorm: Indeling['vorm'], rollen: string[], laatjes: number) =>
-  (vorm === 'staand' ? staand : liggend)(rollen, laatjes);
+export const maakIndeling = (vorm: Indeling['vorm'], rollen: string[], laatjes: number, computers = 1) =>
+  (vorm === 'staand' ? staand : liggend)(rollen, laatjes, computers);
 
 export function laatjePlek({ kast }: Indeling, nummer: number): Plek {
   return {

@@ -53,7 +53,7 @@ function loop(vloer: Vloer, omgekeerd: boolean, snelheid: number, draait = false
     gebaar: snelheid ? 'lopen' : 'staan',
     snelheid,
   };
-  const uitslag = { inTrede: 0, halverwege: 0, zweeft: 0, zweeftHalverwege: 0, glijdt: 0, schokt: 0 };
+  const uitslag = { inTrede: 0, zweeft: 0, zweeftHalverwege: 0, glijdt: 0, schokt: 0 };
   // Op een draaiende roltrap ligt een voet stil als hij even hard gaat als de band.
   const band = draait ? vloer.stroom![0] * vx + vloer.stroom![1] * vz : 0;
   let vorige = steunpunten();
@@ -69,10 +69,7 @@ function loop(vloer: Vloer, omgekeerd: boolean, snelheid: number, draait = false
     const nu = steunpunten();
     if (weg > 1) {
       const boven = nu.map(([x, y, z]) => y - trap!.hoogte(x, z));
-      if (Math.min(...boven) < -0.02) {
-        uitslag.inTrede++;
-        if (weg > 4 && weg < lengte - 4) uitslag.halverwege++;
-      }
+      if (Math.min(...boven) < -0.02) uitslag.inTrede++;
       const los = Math.min(...boven.map(Math.abs));
       uitslag.zweeft = Math.max(uitslag.zweeft, los);
       if (weg > 4 && weg < lengte - 4) uitslag.zweeftHalverwege = Math.max(uitslag.zweeftHalverwege, los);
@@ -123,17 +120,24 @@ test('er zijn roltrappen omhoog en omlaag', () => {
   expect([...DRAAIEND.keys()].join()).toMatch(/omlaag/);
 });
 
-test.each([...DRAAIEND].flatMap(([naam, r]) => [0, 0.7, 1.35].map((snelheid) => [naam, snelheid, r] as const)))(
-  'op een draaiende roltrap (%s) gaan de voeten met de treden mee, bij %s m/s',
+/** Zo hard gaat iemand op een roltrap: wandelen, stevig lopen en rennen met de band mee, en ertegenin zwoegen. */
+const TEMPO = [0.7, 1.35, 4.2, -1.7];
+test.each([...DRAAIEND].flatMap(([naam, r]) => TEMPO.map((snelheid) => [naam, snelheid, r] as const)))(
+  'op een draaiende roltrap (%s) gaan de voeten met de treden mee, ook bij de uiteinden, bij %s m/s',
   (_naam, snelheid, { vloer, omgekeerd }) => {
-    const { inTrede, halverwege, zweeft, zweeftHalverwege, glijdt } = loop(vloer, omgekeerd, snelheid, true);
-    expect(halverwege).toBeLessThanOrEqual(20);
-    expect(zweeftHalverwege).toBeLessThan(0.03);
-    // Bij de uiteinden komen de treden uit de vloer en verandert het blad onder een staande voet. Dat klopt nog niet
-    // helemaal: gemeten over twintig beginstanden hooguit 58 beelden in een rand en 19 cm los.
-    expect(inTrede).toBeLessThan(70);
-    expect(zweeft).toBeLessThan(0.1);
-    expect(glijdt).toBeLessThan(0.015);
+    const rent = snelheid > 2;
+    for (const eigen of [0.075, 0.325, 0.575, 0.825]) {
+      const uitslag = loop(vloer, omgekeerd !== snelheid < 0, Math.abs(snelheid), true, 1, eigen);
+      const { inTrede, zweeft, zweeftHalverwege, glijdt, schokt } = uitslag;
+      // Voorheen stak een voet tot 61 beelden tot 29 cm diep in een trede, zweefde hij 20 cm en dook het lijf 40 cm.
+      expect(inTrede).toBeLessThanOrEqual(rent ? 10 : 2);
+      expect(schokt).toBeLessThan(rent ? 0.055 : 0.045);
+      // Wie rent, is tussen twee stappen met beide voeten los.
+      if (rent) continue;
+      expect(zweeft).toBeLessThan(0.08);
+      expect(zweeftHalverwege).toBeLessThan(0.01);
+      expect(glijdt).toBeLessThan(0.015);
+    }
   },
 );
 
@@ -157,5 +161,52 @@ test.each([...DRAAIEND])('stilstaan op een draaiende roltrap (%s) gaat ook bij d
     expect(inTrede).toBeLessThanOrEqual(2);
     expect(zweeft).toBeLessThan(0.02);
     expect(schokt).toBeLessThan(0.055);
+  }
+});
+
+/** Komt rennend aan, gaat de trap over en rent weer verder; geeft de laagste stand en de grootste schok van het hoofd. */
+function renEroverheen(vloer: Vloer, omgekeerd: boolean, snelheid: number, draait: boolean, schaal: number, eigen: number) {
+  const einden = eindenVan(vloer);
+  const [van, naar] = omgekeerd ? [einden[1], einden[0]] : einden;
+  const lengte = Math.hypot(naar[0] - van[0], naar[1] - van[1]);
+  const [vx, vz] = [(naar[0] - van[0]) / lengte, (naar[1] - van[1]) / lengte];
+  const band = draait ? vloer.stroom![0] * vx + vloer.stroom![1] * vz : 0;
+  const h: Personagehouding = { x: 0, y: 0, z: 0, hoek: Math.atan2(vx, -vz), gebaar: 'lopen', snelheid: 7 };
+  const beweger = maakBeweger(eigen);
+  let [laagst, schokt, vorig, daarvoor] = [Infinity, 0, NaN, NaN];
+  for (let weg = -5; weg < lengte + 4; ) {
+    const erop = weg > 0 && weg < lengte;
+    h.snelheid = erop ? snelheid : 7;
+    weg += (h.snelheid + (erop ? band : 0)) * SEC;
+    [h.x, h.z] = [van[0] + vx * weg, van[1] + vz * weg];
+    const binnen = Math.min(lengte - 0.01, Math.max(0.01, weg));
+    h.y = vloer.hoogte(van[0] + vx * binnen, van[1] + vz * binnen);
+    if (draait) wereld.ververs(SEC, h);
+    h.trap = navigatie.trapBij(h) ?? undefined;
+    beweger.beweeg(h, SEC, { ...drager, schaal }, uit, 0);
+    const hoofd = plekVan(BOT.hoofd, 0, 1.6, 0)[1];
+    if (weg > -3) {
+      laagst = Math.min(laagst, (hoofd - h.y) / schaal);
+      schokt = Math.max(schokt, Math.abs(hoofd - 2 * vorig + daarvoor));
+    }
+    [daarvoor, vorig] = [vorig, hoofd];
+  }
+  return { laagst, schokt };
+}
+
+const OVERHEEN = [
+  ...trappen.filter(({ stroom }) => !stroom).flatMap((vloer) => [false, true].map((om) => [vloer.id, 4.2, om, vloer, false] as const)),
+  ...[...DRAAIEND].flatMap(([naam, { vloer, omgekeerd }]) =>
+    [4.2, -1.7].map((v) => [naam, Math.abs(v), omgekeerd !== v < 0, vloer, true] as const),
+  ),
+];
+test.each(OVERHEEN)('wie rennend aankomt, duikt niet in elkaar op %s bij %s m/s (omgekeerd: %s)', (_id, snelheid, om, vloer, draait) => {
+  // Voorheen zakte het hoofd bij het opstappen van 1,57 naar 0,78 meter.
+  for (const schaal of [1, 0.72]) {
+    for (const eigen of [0.07, 0.32, 0.57, 0.82]) {
+      const { laagst, schokt } = renEroverheen(vloer, om, snelheid, draait, schaal, eigen);
+      expect(laagst).toBeGreaterThan(1.3);
+      expect(schokt).toBeLessThan(0.075);
+    }
   }
 });

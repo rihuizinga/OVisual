@@ -1,0 +1,107 @@
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Geheugen } from '../bron/geheugen.ts';
+import { bestandenOnder } from '../bron/werkmap.ts';
+import { LAATJE_VOL, laatjeVan, LAATJES, volsteMap } from '../laatjes.ts';
+import { type Boek, ONBEKEND, type Taak, type Vondst } from '../typen.ts';
+import { meetDubbel } from './dubbel.ts';
+import { maakFunctiemeter } from './functies.ts';
+import { meetImports } from './imports.ts';
+import { meetRegels } from './regels.ts';
+
+const TELT = /^(src|server|scripts)\/.*\.(tsx?|css|json)$/;
+
+export function soortBoek(pad: string): Boek['soort'] {
+  if (/\.test\.tsx?$/.test(pad)) return 'toets';
+  if (pad.endsWith('.css')) return 'stijl';
+  return /\.tsx?$/.test(pad) ? 'code' : 'gegevens';
+}
+
+export const leesInhouden = (wortel: string) =>
+  new Map(
+    bestandenOnder(wortel)
+      .filter((pad) => TELT.test(pad))
+      .sort()
+      .map((pad) => [pad, readFileSync(join(wortel, pad), 'utf8')]),
+  );
+
+export function meetMappen(paden: string[]): Vondst[] {
+  const boeken = paden.map((pad) => ({ pad, soort: soortBoek(pad) }) as Boek);
+  return LAATJES.flatMap(({ naam }) => {
+    const { map, aantal } = volsteMap(boeken.filter(({ pad }) => laatjeVan(pad) === naam));
+    if (aantal <= LAATJE_VOL) return [];
+    return [
+      {
+        id: `map:${map}`,
+        soort: 'map',
+        ernst: 'waarschuwing',
+        bestand: map,
+        rol: ONBEKEND,
+        titel: `Laatje ${naam} zit te vol: ${aantal} bestanden in één map`,
+        advies: `Kijk of er een logische groep in zit voor een eigen map. Tot ${LAATJE_VOL} is overzichtelijk; splits niet zomaar.`,
+      } satisfies Vondst,
+    ];
+  });
+}
+
+type Uitslagen = Record<string, Vondst[]>;
+
+/** Meet functies en regels. De uitslag hoort bij de inhoud, dus een bestand dat gelijk bleef hoeft nooit opnieuw. */
+export function maakMeter(project: string, geheugen?: Geheugen) {
+  const meetFuncties = maakFunctiemeter(project);
+  const eerder = geheugen?.lees<Uitslagen>('uitslagen', {}) ?? {};
+  let gebruikt: Uitslagen = {};
+  async function meet(bestand: string, inhoud: string): Promise<Vondst[]> {
+    if (!/\.tsx?$/.test(bestand)) return [];
+    const sleutel = `${bestand}:${createHash('sha1').update(inhoud).digest('hex')}`;
+    return (gebruikt[sleutel] ??= eerder[sleutel] ??= [...meetRegels(bestand, inhoud), ...(await meetFuncties(bestand, inhoud))]);
+  }
+  /** Bewaart alleen wat deze ronde nodig was. */
+  function bewaar(): void {
+    geheugen?.bewaar('uitslagen', gebruikt);
+    gebruikt = {};
+  }
+  return { meet, bewaar };
+}
+export type Meter = ReturnType<typeof maakMeter>;
+
+export async function meetProject(inhouden: Map<string, string>, meter: Meter) {
+  const los: Vondst[] = [];
+  for (const [pad, inhoud] of inhouden) los.push(...(await meter.meet(pad, inhoud)));
+  const { vondsten, graaf } = meetImports(inhouden);
+  return { vondsten: [...los, ...vondsten, ...meetDubbel(inhouden), ...meetMappen([...inhouden.keys()])], graaf };
+}
+
+/**
+ * Nieuwe rommel in de eigen versie van een agent. Alleen wat er in de hoofdversie niet is,
+ * telt als van die agent; de rest was er al.
+ */
+export async function meetWerkmap(taak: Taak, wortel: string, meter: Meter, alBekend: Set<string>): Promise<Vondst[]> {
+  const vondsten: Vondst[] = [];
+  for (const { pad, soort } of taak.wijzigingen) {
+    if (soort === 'verwijderd' || !TELT.test(pad) || !existsSync(join(wortel, pad))) continue;
+    vondsten.push(...(await meter.meet(pad, readFileSync(join(wortel, pad), 'utf8'))));
+  }
+  return vondsten.filter(({ id }) => !alBekend.has(id)).map((vondst) => ({ ...vondst, id: `${taak.id}/${vondst.id}`, rol: taak.rol }));
+}
+
+/** Bestanden waar twee agents tegelijk aan werken: daar kan het samenvoegen vastlopen. */
+export function meetBotsingen(taken: Taak[]): Vondst[] {
+  const perBestand = new Map<string, Set<string>>();
+  for (const { rol, wijzigingen, samengevoegd } of taken) {
+    if (samengevoegd) continue;
+    for (const { pad } of wijzigingen) perBestand.set(pad, (perBestand.get(pad) ?? new Set()).add(rol));
+  }
+  return [...perBestand]
+    .filter(([, rollen]) => rollen.size > 1)
+    .map(([bestand, rollen]) => ({
+      id: `botsing:${bestand}`,
+      soort: 'botsing',
+      ernst: 'mogelijk',
+      bestand,
+      rol: ONBEKEND,
+      titel: `${[...rollen].sort().join(' en ')} werken in hetzelfde bestand`,
+      advies: 'De hoofdarchitect let hierop bij het samenvoegen.',
+    }));
+}

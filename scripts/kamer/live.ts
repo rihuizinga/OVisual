@@ -1,0 +1,16 @@
+// Schrijft alleen wat verandert, voor de database van de gedeelde pagina: node scripts/kamer/live.ts <uit.json>
+import { renameSync, writeFileSync } from 'node:fs';
+import { vindGevoelig } from './bron/schoon.ts';
+import { maakDeelbaar } from './deelbaar.ts';
+import { bytes, maakVers } from './logica/vers.ts';
+import { maakVerzamelaar } from './stand.ts';
+
+const doel = process.argv[2] ?? 'kamer-nu.json';
+const kamer = maakVerzamelaar(process.cwd());
+const vers = maakVers(maakDeelbaar(await kamer.verzamel('momentopname')));
+const tekst = JSON.stringify(vers);
+if (vindGevoelig(tekst).length > 0) throw new Error('Niet bewaard: er staan gegevens in die niet gedeeld mogen worden.');
+writeFileSync(`${doel}.tmp`, tekst);
+renameSync(`${doel}.tmp`, doel);
+kamer.onthoud();
+console.log(`${doel}: ${Math.round(bytes(vers) / 1024)} kB, stand van ${vers.gemaakt}, in ${Math.round(performance.now() / 100) / 10} s`);

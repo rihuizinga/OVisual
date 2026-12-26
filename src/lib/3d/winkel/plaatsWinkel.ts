@@ -1,5 +1,5 @@
 import type { Punt } from '../spoor/spoorpad';
-import type { Bedienbaar, Hindernis, Plaats, Stand, Vloer, Werelddeel, Zitplek } from '../wereld/typen';
+import type { Bedienbaar, Handeling, Hindernis, Plaats, Stand, Vloer, Werelddeel, Zitplek } from '../wereld/typen';
 import type { Winkelplekken } from '@/lib/winkel/mensen/stap';
 import type { Afval } from '../wereld/afval/afval';
 import { bakDing } from './bediening/bak';
@@ -12,6 +12,8 @@ interface Afvalregels {
   afval: Afval;
   /** Nadat jij iets hebt weggegooid. */
   naWeggooien?: () => void;
+  /** Wat jij bij de plek met suiker kunt doen, uit `maakOpeten`. */
+  suikeren?: () => Handeling[];
 }
 
 /** Van de maten van een winkel naar de wereld en terug. `hoek` is de kant die je op kijkt als je naar binnen loopt. */
@@ -61,6 +63,17 @@ export function plaatsWinkel(winkel: Winkel, plek: Stand, naam: string, regels?:
   const dingen = winkel.bedienbaar.map((ding): Bedienbaar => ({
     ...ding, id: id(ding.id), plek: () => op.plaats(ding.plek()), ...(ding.sta && { sta: () => op.stand(ding.sta!()) }),
   }));
+  const suikeren = regels?.suikeren;
+  const kastjes = suikeren ? winkel.indeling.meubels.filter(({ soort }) => soort === 'servies') : [];
+  const bakdingen = regels ? bakken.map(({ bak, sta }) => bakDing(bak, sta, regels.afval, IK, regels.naWeggooien)) : [];
+  const servies = kastjes.map((meubel): Bedienbaar => {
+    const [x, z] = inWinkel(meubel, -0.25, meubel.diep / 2);
+    const sta = op.stand(staVoor(meubel, 0, meubel.diep + 0.45));
+    return {
+      id: id(meubel.id), naam: 'Suiker', bereik: 1.4, plek: () => op.plaats({ x, y: meubel.hoog + 0.1, z }), sta: () => sta,
+      handelingen: () => suikeren!(), reden: () => (suikeren!().length === 0 ? 'Voor in je koffie of thee' : null),
+    };
+  });
   return {
     ...winkel,
     bakken: bakken.map(({ bak }) => bak),
@@ -72,7 +85,7 @@ export function plaatsWinkel(winkel: Winkel, plek: Stand, naam: string, regels?:
     ruimte: {
       ...winkel.ruimte, plekken: inWereld, vakken: winkel.ruimte.vakken.map((vak) => ({ ...vak, sta: op.stand(vak.sta) })),
     },
-    bedienbaar: [...dingen, ...(regels ? bakken.map(({ bak, sta }) => bakDing(bak, sta, regels.afval, IK, regels.naWeggooien)) : [])],
+    bedienbaar: [...dingen, ...servies, ...bakdingen],
     ververs: (sec: number, ik: Plaats, mensen: readonly Plaats[] = []) =>
       winkel.ververs(sec, op.naarBinnen(ik), mensen.map(op.naarBinnen)),
     opruimen() {

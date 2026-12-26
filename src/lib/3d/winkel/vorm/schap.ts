@@ -1,7 +1,7 @@
 import { draaiing } from '../indeling/stelsel';
 import type { Meubel } from '../indeling/typen';
 import { plankenVan } from '../indeling/vakken';
-import { hout, wandbord, wijsbord } from './bordjes';
+import { eigenHout, wandbord, wijsbord } from './bordjes';
 import { kleur } from './bouwer';
 import type { Werk } from './koeling';
 
@@ -15,7 +15,7 @@ const BORDEN: Record<string, string> = {
 export function bouwSchap({ bouw, gloed, vel, tint }: Werk, meubel: Meubel) {
   const { breed, diep, hoog, x, z, hoek, inhoud = [] } = meubel;
   const half = breed / 2;
-  const [nerf, overeind] = [hout(vel), hout(vel, true)];
+  const [nerf, overeind] = [eigenHout(vel, meubel), eigenHout(vel, meubel, true)];
   const wit = kleur('#ffffff');
   for (const een of [bouw, gloed]) een.zet(x, 0, z, draaiing(hoek));
   const laag = hoog < 1.6;
@@ -56,7 +56,7 @@ export function bouwRek(werk: Werk, meubel: Meubel) {
 
 /** Lage houten kist op poten met fruit erop, als een marktkraampje. */
 export function bouwFruit({ bouw, vel }: Werk, { breed, diep, x, z, hoek }: Meubel) {
-  const nerf = hout(vel);
+  const nerf = eigenHout(vel, { x, z });
   bouw.zet(x, 0, z, draaiing(hoek));
   const wit = kleur('#ffffff', 0.95);
   bouw.doos({ op: [0, 0, diep / 2], maat: [breed - 0.08, 0.5, diep - 0.08], kleur: kleur('#4c5a4b'), zonder: ['onder'] });
@@ -73,7 +73,7 @@ export function bouwFruit({ bouw, vel }: Werk, { breed, diep, x, z, hoek }: Meub
 
 /** Prullenbak in een houten kastje, met een donkere opening. */
 export function bouwBak({ bouw, vel }: Werk, { breed, diep, hoog, x, z, hoek }: Meubel) {
-  const nerf = hout(vel, true);
+  const nerf = eigenHout(vel, { x, z }, true);
   bouw.zet(x, 0, z, draaiing(hoek));
   const rondom = { voor: nerf, links: nerf, rechts: nerf };
   bouw.doos({ op: [0, 0, diep / 2], maat: [breed - 0.03, 0.07, diep - 0.04], kleur: METAAL, zonder: ['onder'] });

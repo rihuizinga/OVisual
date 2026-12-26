@@ -25,6 +25,7 @@ export function vrijeHanden(lagen: Float32Array, draagt: number, { telefoon, kof
 }
 
 const stand = new Float64Array(9);
+const doel: [number, number, number] = [0, 0, 0];
 
 /** De rugzak hangt op de rug; wie gaat zitten, haalt hem langs de zij naar voren en legt hem op schoot. */
 export function zetRugzak(p: Pose, zit: number, naast: number, { rugzak, schaal }: Drager, { links, rechts }: typeof vrij) {
@@ -32,9 +33,11 @@ export function zetRugzak(p: Pose, zit: number, naast: number, { rugzak, schaal 
   const [borst, tas] = [BOT.borst * BOTMAAT, BOT.rugzak * BOTMAAT];
   const op = glij(AF - 0.1, 1, zit);
   const hoog = ZITHOOGTE / schaal + SCHOOT + DIK;
-  const doel: [number, number, number] = [LANGS * Math.sin(Math.PI * op), meng(hoog + 0.1, hoog, op), meng(RUGZAKPLEK[2], -0.29, op)];
+  doel[0] = LANGS * Math.sin(Math.PI * op);
+  doel[1] = meng(hoog + 0.1, hoog, op);
+  doel[2] = meng(RUGZAKPLEK[2], -0.29, op);
   for (let k = 0; k < 3; k++) doel[k] = meng(doel[k]!, NAAST[k]!, naast);
-  zetVoorwerp(BOT.rugzak, ...doel, -1.45 * op * (1 - naast), 0);
+  zetVoorwerp(BOT.rugzak, doel[0], doel[1], doel[2], -1.45 * op * (1 - naast), 0);
   for (let r = 0; r < 3; r++) {
     let hier = B[borst + r * 4 + 3]!;
     for (let k = 0; k < 3; k++) {

@@ -113,7 +113,7 @@ export function verwerkTegel(tegel: Tegelvorm, { kenmerken, kaart, foto }: Buurt
   const { plek, index } = tegel;
   const bouwer = maakBouwer(Math.ceil(index.length / 3) + 100);
   verlaag(tegel, kenmerken);
-  zetOpStraat(tegel);
+  if (tegel.opStraat) zetOpStraat(tegel);
   const panden = meetPanden(tegel);
   const rijen = vindRijen(panden.map(({ gegevens }) => gegevens));
   panden.forEach((pand, i) => {

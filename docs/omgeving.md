@@ -137,8 +137,12 @@ Wat met water of muur aan twee kanten de weg zou afsluiten, wordt wel getekend m
 
 ## Gebouwen op straathoogte
 
-- Onze straat is overal even hoog, de echte niet. `pand/hoogte.ts` meet de straat (de middelste voet van alle gebouwen bij het station) en zet
-  elk gewoon gebouw daar precies op, zodat niets zweeft of wegzakt. Begint een gebouw meer dan 3 meter hoger, dan blijft het hoog staan.
+- Onze straat is overal vlak, de echte niet. `pand/hoogte.ts` zet elk gewoon gebouw daar precies op. De straat bij een gebouw is de
+  middelste voet van zijn eigen buren. Begint een gebouw meer dan 3 meter hoger, dan blijft het hoog staan.
+- `pand/ligging.ts` schat ook hoe hoog de straat in het echt ligt, maar alleen om de juiste tegels te laden. Een fout daarin verplaatst
+  geen enkel gebouw: de groep zakt evenveel als de tegels stijgen.
+- De tegelbibliotheek geeft een nieuwe plek alleen door als de hele groep verschuift. Geef zelf `updateMatrixWorld` aan elk stuk dat er
+  later bij komt, anders staat het 43 meter te hoog. Zo zweefde heel Delft als de luchtfoto later kwam dan de gebouwen.
 - De bron levert elk gebouw twee keer: als echte vorm en als plat vlak op de grond. Dat platte vlak tekenen we niet: het dekte pleinen af
   waar een fietsenstalling onder ligt, zoals bij Rotterdam Centraal.
 - Den Haag Centraal heeft in de bron geen stationshal. Die moet van de stationsbouwer komen.

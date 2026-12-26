@@ -24,7 +24,8 @@ function maakNeprekenaar() {
 }
 
 const kleed = (rekenaar = maakNeprekenaar(), bijNieuweVorm = vi.fn()) => ({
-  rekenaar, bijNieuweVorm, aankleder: maakAankleder({ wereldNaarStation: () => new THREE.Matrix4(), bijNieuweVorm, rekenaar }),
+  rekenaar, bijNieuweVorm,
+  aankleder: maakAankleder({ wereldNaarStation: () => new THREE.Matrix4(), zetNeer: vi.fn(), bijNieuweVorm, rekenaar }),
 });
 
 const fotoKomt = (foto: THREE.Texture) => {

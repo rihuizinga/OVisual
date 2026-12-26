@@ -6,7 +6,7 @@ import { draai, groei, type Beweegdeel } from './onderdelen';
 
 const DEKSEL = kleur('#3a3f46');
 const PROP = kleur('#e6e0d2');
-const TAFEL = kleur('#8f9298');
+const TAFEL = kleur('#5f6469');
 const GAT = kleur('#0c0e11');
 const KAST = kleur('#23272d');
 const ROOD = kleur('#c8231a');

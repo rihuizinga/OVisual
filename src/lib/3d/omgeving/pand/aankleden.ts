@@ -3,10 +3,10 @@ import { omgevingService } from '@/services/omgeving/omgevingService';
 import type { Coordinaat } from '@/services/ov/types';
 import { maakProjectie } from '../../spoor/wereld';
 import { BEKENDE_PANDEN } from '../bijzonder';
-import { naarKaartkleuren } from './kaart';
+import { naarKaartkleuren } from './uiterlijk/kaart';
 import { leesTegel, maakVormVan, zetVormOver } from './leesTegel';
-import { maakPandrekenaar, type Pandrekenaar } from './rekenaar';
-import { wachtOpFoto } from './wachtOpFoto';
+import { maakPandrekenaar, type Pandrekenaar } from './rekenaar/rekenaar';
+import { wachtOpFoto } from './rekenaar/wachtOpFoto';
 
 const KAART_GEDULD_MS = 20_000;
 

@@ -106,7 +106,7 @@ niet in de repo.
 
 Eén filmische stijl in 3D: warm laag licht, echte daken uit de luchtfoto en wit alleen als het sneeuwt.
 - Van bovenaf (Route, Station) maakt `filmischeSfeer` het altijd licht genoeg; op de grond zie je het echte licht van nu.
-- Gevelkleuren zijn meestal een schatting uit bouwjaar, maat en vorm (`omgeving/pand/stijl.ts`); soms weet OpenStreetMap ze. Zie `docs/omgeving.md`.
+- Gevelkleuren zijn meestal een schatting uit bouwjaar, maat en vorm (`omgeving/pand/uiterlijk/stijl.ts`); soms weet OpenStreetMap ze. Zie `docs/omgeving.md`.
 - Ondergrondse stations (`lagen.ts`) krijgen een eigen hal. Wanden en plafond zijn nagemaakt, perrons en sporen zijn echt.
 - Lopen: vegen is de standaard, knoppen zijn een keuze (WCAG 2.5.7).
 - `PLAN.md` houdt bij wat de eigenaar wil en wat klaar is.

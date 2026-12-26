@@ -1,6 +1,6 @@
 import { DAKKLEUREN, GEVELKLEUREN, type Gevelsoort } from './kleuren';
 import { kies, toeval } from './toeval';
-import type { Kleur, Kozijn, Materiaal, Pandgegevens, Pandkenmerk, Pandstijl, Plint, Raam } from './typen';
+import type { Kleur, Kozijn, Materiaal, Pandgegevens, Pandkenmerk, Pandstijl, Plint, Raam } from '../typen';
 
 const HOOGBOUW_M = 26;
 const KANTOOR_M2 = 900;

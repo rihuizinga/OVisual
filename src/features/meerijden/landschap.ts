@@ -7,6 +7,7 @@ import type { Baan } from './baan';
 import { BLOK_M, bouwBlok, type Blok } from './bouwBlok';
 import type { Stationslader } from './stations';
 import { maakVerte } from './verte';
+import { maakVervager } from './vervagen';
 
 const ACHTER_M = 700;
 const VOORUIT_M = 1500;
@@ -23,6 +24,7 @@ interface Opzet {
 /** Spoor, stations en omgeving rond een rijdende trein; wat ver weg is wordt opgeruimd. */
 export function maakLandschap({ toneel, baan, stations, begin, bijVerschuiving }: Opzet) {
   const materialen = maakMaterialen();
+  const vervaag = maakVervager([materialen.paal, materialen.lamp]);
   const blokken = new Map<number, Blok>();
   const alles = () => [...blokken.values(), ...stations.zichtbaar()];
   let gloed = 0;
@@ -61,6 +63,8 @@ export function maakLandschap({ toneel, baan, stations, begin, bijVerschuiving }
   }
 
   return {
+    /** Palen en lampen vlak voor de camera; van buiten zitten ze voor de trein. */
+    vervaag,
     ververs: verte.gebouwen.ververs,
     midden: verte.midden,
     plekOp: (langs: number) => verte.stuk().plekOp(langs),

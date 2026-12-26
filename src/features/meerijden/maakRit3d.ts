@@ -92,6 +92,7 @@ export function maakRit3d(canvas: HTMLCanvasElement, { baan, stopmomenten, trein
   return {
     kijkNaar(nieuw: Uitzicht) {
       stations.toonKappen(nieuw !== 'boven');
+      landschap.vervaag(nieuw === 'naast');
       beeldvoerder.kijkNaar(nieuw);
     },
     zetMeting: verloop.zetMeting,

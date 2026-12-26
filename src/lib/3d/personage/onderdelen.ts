@@ -63,7 +63,7 @@ export function onderdeel(naam: string): THREE.BufferGeometry {
   return vorm;
 }
 
-const bloteBenen = ({ boven, onder }: Uiterlijk['kleding']) =>
+export const bloteBenen = ({ boven, onder }: Uiterlijk['kleding']) =>
   boven.soort === 'jurk' || ['rok', 'langerok', 'kort'].includes(onder.soort);
 
 /** Wat iemand van dichtbij draagt. Een jurk heeft geen broek of rok nodig. */

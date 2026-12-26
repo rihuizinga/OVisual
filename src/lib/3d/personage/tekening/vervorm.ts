@@ -100,12 +100,15 @@ void vervormMens() {
   vOpen = soort.z;
   mensLaag = ${LAAG};
   // Een sjaal ligt over de kraag; een das juist eronder.
-  if (vStof == ${STOF.sjaal} && soort.w >= 0.0) mensLaag = 8.0;
+  bool slip = soort.w < -3.5;
+  if (vStof == ${STOF.sjaal} && (soort.w >= 0.0 || slip)) mensLaag = 8.0;
+  // Een draagband ligt ook over de dikke banen van een winterjas.
+  if (vStof == ${STOF.tas} && soort.w < -0.5) mensLaag = 7.0;
   int masker = int(blad(${BLAD.overig}, nr).x + 0.5);
   int deel = int(soort.y + 0.5);
   bool weg = deel > 0 && ((masker >> deel) & 1) == 0;
   int onder = int(blad(${BLAD.overig}, nr).y + 0.5);
-  if (weg || (soort.w < -2.5 && (onder & 1) == 1)) {
+  if (weg || (soort.w < -2.5 && !slip && (onder & 1) == 1)) {
     mensPlek = vec3(0.0, -1.0e4, 0.0);
     mensRichting = vec3(0.0, 1.0, 0.0);
     return;
@@ -113,12 +116,17 @@ void vervormMens() {
   vec4 vorm = blad(${BLAD.lijf}, nr);
   vec4 mimiek = texelFetch(uBotten, ivec2(${BOTBLAD.mimiek}, nr), 0);
   vec4 doen = texelFetch(uBotten, ivec2(${BOTBLAD.doen}, nr), 0);
-  vec3 buiten = soort.w < -1.5 && soort.w > -2.5 ? vec3(0.0, 0.0, -1.0) : normal;
+  vec3 buiten = slip || (soort.w < -1.5 && soort.w > -2.5) ? vec3(0.0, 0.0, -1.0) : normal;
   vec3 p = position + buiten * (rek.x * vorm.x + rek.y * vorm.y + rek.z * vorm.z + rek.w * vorm.w);
   // Onder een jas zit de trui strakker, en een broek past in de laarzen.
   if (vStof == ${STOF.broek} && (onder & 2) == 2) {
     p -= normal * 0.02 * smoothstep(0.37, 0.33, p.y);
     p.xz = mix(p.xz, vec2(sign(p.x) * 0.09, 0.0), 0.6 * smoothstep(0.3, 0.2, p.y));
+  }
+  // Valt de broek over de laars, dan is de schacht eronder smal.
+  if (vStof == ${STOF.schoen} && (onder & 16) == 16) {
+    vec2 been = vec2(sign(p.x) * 0.09, 0.016);
+    p.xz = mix(p.xz, been, 0.3 * smoothstep(0.085, 0.105, p.y));
   }
   bool ingestopt = (onder & 4) == 4;
   bool rok = ((masker >> ${DEEL.rok}) & 1) == 1;
@@ -138,9 +146,11 @@ void vervormMens() {
   if (bot.x == ${BOT.hoofd}.0 && gewicht.x > 0.5) p = gezichtsvorm(p, nr, mimiek);
   float golf = uTijd * 14.0 + float(nr) * 2.1;
   vec3 bolling = normal * sin(golf + p.y * 17.0 + p.x * 9.0) * 0.022;
-  p += (bolling + vec3(0.0, 0.0, sin(golf * 0.7 + p.y * 9.0) * 0.02)) * max(0.0, soort.w) * doen.w;
+  float wappert = slip ? smoothstep(1.42, 1.15, position.y) : max(0.0, soort.w);
+  p += (bolling + vec3(0.0, 0.0, sin(golf * 0.7 + p.y * 9.0) * 0.02)) * wappert * doen.w;
   // Een band over de schouder ligt zonder jas dichter op het lijf.
   if (soort.w < 0.0 && soort.w > -1.5 && (onder & 1) == 0) p -= normal * 0.021;
+  if (slip && (onder & 1) == 0) p.z += 0.02 * smoothstep(1.46, 1.38, position.y);
   vec4 a = vec4(0.0), b = vec4(0.0), c = vec4(0.0);
   draaiMee(bot.x, gewicht.x, nr, a, b, c);
   draaiMee(bot.y, gewicht.y, nr, a, b, c);

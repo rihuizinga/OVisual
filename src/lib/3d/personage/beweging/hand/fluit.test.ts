@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
 import type { Gebaar } from '../../../wereld/typen';
 import { BOT, FLUITPLEK, POLS } from '../../vorm/skelet';
-import { maakBeweger, type Drager } from '../beweger';
+import { maakBeweger } from '../beweger';
+import type { Drager } from './drager';
 import { plekVan } from '../botten';
 import { KLANKHUIS, KNEEPPLEK, LIPPEN } from './fluit';
 
@@ -10,9 +11,9 @@ const uit = new Float32Array(600);
 const ver = (a: readonly number[], b: readonly number[]) => Math.hypot(...a.map((v, k) => v - b[k]!));
 
 /** Speelt een gebaar af en meet elk beeld. */
-function speel(gebaar: Gebaar, sec: number, meet: (tijd: number) => void) {
+function speel(gebaar: Gebaar, sec: number, meet: (tijd: number) => void, wie = conducteur) {
   const beweger = maakBeweger(0.3);
-  const doe = (nu: Gebaar) => beweger.beweeg({ x: 4, y: 1, z: 2, hoek: 0.8, gebaar: nu, snelheid: 0 }, 1 / 60, conducteur, uit, 0);
+  const doe = (nu: Gebaar) => beweger.beweeg({ x: 4, y: 1, z: 2, hoek: 0.8, gebaar: nu, snelheid: 0 }, 1 / 60, wie, uit, 0);
   doe('staan');
   for (let t = 1 / 60; t <= sec; t += 1 / 60) {
     doe(gebaar);
@@ -20,12 +21,13 @@ function speel(gebaar: Gebaar, sec: number, meet: (tijd: number) => void) {
   }
 }
 
-test('de fluit zit tussen duim en wijsvinger, met het mondstuk tussen de lippen', () => {
+test.each([0, 0.05])('de fluit zit tussen duim en wijsvinger, met het mondstuk tussen de lippen (buik van %d m)', (bol) => {
   let [greep, mond] = [9, 9];
-  speel('fluiten', 1, () => {
+  const meet = () => {
     greep = ver(plekVan(BOT.handR, ...KNEEPPLEK), plekVan(BOT.stok, ...KLANKHUIS));
     mond = ver(plekVan(BOT.hoofd, ...LIPPEN), plekVan(BOT.stok, ...FLUITPLEK));
-  });
+  };
+  speel('fluiten', 1, meet, { ...conducteur, bol });
   expect(greep).toBeLessThan(0.004);
   expect(mond).toBeLessThan(0.004);
 });

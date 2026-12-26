@@ -35,7 +35,7 @@ const hand = new Float64Array(9);
 const huis = new Float64Array(3);
 
 /** Hangt de fluit aan de borst (0) of tussen de lippen (1). Het bot rekent vanaf de rusthouding, zodat het koord meeloopt. */
-function legFluit(op: number) {
+function legFluit(op: number, bol: number) {
   const [b, h] = [BOT.borst * BOTMAAT, BOT.hoofd * BOTMAAT];
   // Een kind heeft een groter hoofd, maar geen grotere handen.
   const hoofdmaat = Math.hypot(B[h]!, B[h + 4]!, B[h + 8]!) / maat;
@@ -46,6 +46,7 @@ function legFluit(op: number) {
       hier += B[i + k]! * (FLUITPLEK[k]! - rust[BOT.borst * 3 + k]!);
       daar += B[j + k]! * (LIPPEN[k]! - rust[BOT.hoofd * 3 + k]!);
     }
+    hier -= B[i + 2]! * bol;
     // Aan de mond kantelt het mondstuk van omhoog naar achteren.
     B[uit] = B[i]!;
     B[uit + 1] = meng(B[i + 1]!, B[j + 2]!, op);
@@ -61,9 +62,9 @@ function legFluit(op: number) {
 }
 
 /** Van 0 tot 0,4 pakt de rechterhand de fluit van de borst, en daarna gaan ze samen naar de mond. */
-export function zetFluit(p: Pose, w: number) {
+export function zetFluit(p: Pose, w: number, bol = 0) {
   const vast = glij(0, 0.4, w);
-  legFluit(glij(0.35, 1, w));
+  legFluit(glij(0.35, 1, w), bol);
   if (vast <= 0) return;
   zetVingers(p, false, VINGERS, vast);
   for (let r = 0; r < 3; r++) {

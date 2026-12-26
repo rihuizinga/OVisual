@@ -33,6 +33,12 @@ export function zetStaan(p: Pose, tijd: number, eigen: number, oud: boolean, aar
   }
 }
 
+/** Laat de armen naast een buik of dikke jas hangen in plaats van erin. */
+export function maakRuimte(p: Pose, ruim = 0) {
+  p[POSE.armL + ARM.zij]! += ruim;
+  p[POSE.armR + ARM.zij]! += ruim;
+}
+
 /** Ademen hoort bij alles wat iemand doet. */
 export function adem(p: Pose, tijd: number, eigen: number, diep: number) {
   const in_ = Math.sin(tijd * (1.45 + 0.3 * eigen) + eigen * 6.283);

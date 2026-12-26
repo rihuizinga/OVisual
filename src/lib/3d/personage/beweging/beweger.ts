@@ -1,5 +1,4 @@
 import type { Gebaar, Houding, Plaats } from '../../wereld/typen';
-import type { Gereedschap } from '../uiterlijk';
 import { AANTAL_BOTTEN, BOT } from '../vorm/skelet';
 import { reikMetHand, schrijfBotten, zetBotten, zetVoorwerp } from './botten';
 import { BOTMAAT } from './gewrichten';
@@ -13,11 +12,12 @@ import { knipper, MIMIEK, spraak } from './mimiek';
 import { DUUR, mengStoppen, mengZitten } from './overgang';
 import { mengPose, POSE, POSE_MAAT, VOET } from './pose';
 import { draagtLinks, zetDraagarm } from './hand/dragen';
+import type { Drager } from './hand/drager';
 import type { Draagwijze } from './hand/vasthouden';
 import { zetVingers, type Vingers } from './hand/vingers';
 import { maakPlan, PLAN, reikt, volgPlan, zonderDoel } from './werk';
 import { buigErheen, zetWerk } from './werken';
-import { adem, zetStaan, zetVliegen, zetZitten } from './standen';
+import { adem, maakRuimte, zetStaan, zetVliegen, zetZitten } from './standen';
 
 /** Een gebaar begint en eindigt in een kwart seconde. */
 const OVERGANG = 1 / 0.25;
@@ -34,18 +34,6 @@ export interface Personagehouding extends Houding {
   fiets?: MetFiets;
   /** Geef mee zolang iemand op een trap is of er vlak voor of achter: dan komen de voeten op de treden. */
   trap?: Trap;
-}
-
-export interface Drager {
-  schaal: number;
-  hoofd: number;
-  oud: boolean;
-  koffer: boolean;
-  stok: boolean;
-  /** Heeft een fluit aan een koord, zoals een conducteur. */
-  fluit?: boolean;
-  inHand: 'niets' | 'telefoon' | 'koffie';
-  gereedschap?: Gereedschap;
 }
 
 const LAGEN = Object.keys(GEBAREN) as Gebaar[];
@@ -181,6 +169,7 @@ function zetStand(s: Toestand, h: Personagehouding, drager: Drager) {
 }
 
 function zetLagen(s: Toestand, drager: Drager) {
+  maakRuimte(pose, drager.ruim);
   zetDraagarm(pose, s.wijze, draagtLinks(drager), zacht(s.draagt) * (1 - s.vlieg));
   if (drager.inHand !== 'niets' && s.vlieg < 0.5 && s.rit.rijdt + s.rit.duwt + s.draagt < 0.1) {
     const nr = VASTHOUDEN[drager.inHand];
@@ -224,7 +213,7 @@ function zetBagage(s: Toestand, drager: Drager) {
   const thuis = 1 - Math.min(1, s.rit.rijdt + s.rit.duwt);
   const w = (1 - s.vlieg) * thuis;
   zetWerk(pose, s.plan, drager.gereedschap ?? 'geen', s.poetst, w);
-  if (drager.fluit) zetFluit(pose, s.fluit);
+  if (drager.fluit) zetFluit(pose, s.fluit, drager.bol);
   else if (drager.koffer) {
     const kantel = 0.6 * zacht(s.loop);
     const hy = 0.93 * Math.cos(kantel);

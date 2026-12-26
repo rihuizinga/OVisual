@@ -21,7 +21,7 @@ interface Afwerking {
   /** Vormen in de buurt, voor zachte schaduw in plooien. */
   buurt?: Veld;
   /** Hoe sterk dit meegroeit met de bouw. */
-  groei?: number;
+  groei?: number | ((p: V3) => number);
   /** Ook aan de andere kant van het lijf. */
   beide?: boolean;
   /** Hoe sterk de stof wappert, 0 tot 1; of een van `AANLIGGEN`. */
@@ -30,9 +30,10 @@ interface Afwerking {
 
 /**
  * Hoe iets los op de kleren ligt: schouderbanden zoeken zonder jas het lijf op, knopen en dassen schuiven naar voren in
- * plaats van op te zwellen, en een capuchon zit onder een jas weg.
+ * plaats van op te zwellen, een capuchon zit onder een jas weg,
+ * en de slip van een sjaal zakt zonder jas terug tot op de trui.
  */
-export const AANLIGGEN = { band: -1, voorop: -2, onderJas: -3 } as const;
+export const AANLIGGEN = { band: -1, voorop: -2, onderJas: -3, slip: -4 } as const;
 
 const min3 = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const kruis = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -133,7 +134,8 @@ export class Bouwsel {
     this.werkAf(plekken, uvs, index, afwerking);
   }
 
-  private werkAf(plekken: V3[], uvs: [number, number][], index: number[], { stof, weeg, deel = 0, buurt, groei = 1, wapper }: Afwerking) {
+  private werkAf(plekken: V3[], uvs: [number, number][], index: number[], afwerking: Afwerking) {
+    const { stof, weeg, deel = 0, buurt, groei: mee = 1, wapper } = afwerking;
     const begin = this.plek.length / 3;
     const richting = normalen(plekken, index);
     plekken.forEach((p, i) => {
@@ -151,6 +153,7 @@ export class Bouwsel {
       const nr = typeof stof === 'function' ? stof(u, v, p) : stof;
       this.soort.push(nr, deel, buurt ? open(buurt, p, n) : 1, wapper?.(p) ?? 0);
       const [buik, borst, heup, dik] = rekVan(p);
+      const groei = typeof mee === 'function' ? mee(p) : mee;
       // Een borst groeit naar voren, niet opzij.
       this.rek.push(buik * groei, borst * groei * Math.max(0, -n[2]) ** 1.5, heup * groei, dik * groei);
     });

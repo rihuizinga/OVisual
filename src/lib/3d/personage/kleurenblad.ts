@@ -1,10 +1,11 @@
 import * as THREE from 'three';
-import type { Drager } from './beweging/beweger';
+import type { Drager } from './beweging/hand/drager';
 import { NS_GEEL } from '../merken/ns';
-import { maakMasker } from './onderdelen';
+import { bloteBenen, maakMasker } from './onderdelen';
 import { PATRONEN } from './tekening/stoffen';
 import { BLAD } from './tekening/bladen';
 import type { Uiterlijk } from './uiterlijk';
+import { FLUITPLEK, rekVan } from './vorm/skelet';
 import { STOF } from './vorm/stof';
 
 /** Gele biezen op het uniform. */
@@ -25,8 +26,20 @@ const HOOFDMAAT: Record<Uiterlijk['lijf']['leeftijd'], number> = { kind: 1.26, t
 /** Kruin in de rusthouding: van de nek tot boven op het hoofd. */
 const [NEK, KRUIN] = [1.575, 0.206];
 
+/** Hoeveel buik, borst, heupen en dikte iemand heeft ten opzichte van de vorm in rust. */
+function maten({ leeftijd, bouw, vorm }: Uiterlijk['lijf']): [number, number, number, number] {
+  const kind = leeftijd === 'kind';
+  return [
+    Math.max(0, bouw - 0.3) * 0.11 + (leeftijd === 'oud' ? 0.012 : 0),
+    kind ? 0 : Math.max(0, vorm - 0.5) * 2 * 0.043,
+    kind ? -0.006 : (vorm - 0.42) * 0.034,
+    -0.007 + bouw * 0.024,
+  ];
+}
+
 export function maakDrager({ lijf, kleding: k, accessoires: a }: Uiterlijk): Drager {
   const hoofd = HOOFDMAAT[lijf.leeftijd];
+  const mijn = maten(lijf);
   return {
     hoofd,
     schaal: lijf.lengte / (NEK + KRUIN * hoofd),
@@ -36,6 +49,8 @@ export function maakDrager({ lijf, kleding: k, accessoires: a }: Uiterlijk): Dra
     inHand: a.inHand,
     gereedschap: a.gereedschap,
     fluit: k.jas.soort === 'uniform',
+    ruim: Math.max(0, lijf.bouw - 0.4) * 0.24 + (k.jas.soort === 'winterjas' ? 0.06 : 0),
+    bol: rekVan(FLUITPLEK).reduce((som, rek, i) => som + rek * mijn[i]!, 0),
   };
 }
 
@@ -104,13 +119,7 @@ export function schrijfUiterlijk(getallen: Float32Array, i: number, u: Uiterlijk
   const { leeftijd, bouw, vorm } = u.lijf;
   const kind = leeftijd === 'kind';
   const [oud, vrouwelijk] = [leeftijd === 'oud', kind ? 0 : Math.max(0, vorm - 0.5) * 2];
-  zet(
-    BLAD.lijf,
-    Math.max(0, bouw - 0.3) * 0.11 + (oud ? 0.012 : 0),
-    vrouwelijk * 0.043,
-    kind ? -0.006 : (vorm - 0.42) * 0.034,
-    -0.007 + bouw * 0.024,
-  );
+  zet(BLAD.lijf, ...maten(u.lijf));
   const [kaak, wang, lang, neus] = GEZICHT[u.gezicht.vorm];
   const vol = (bouw - 0.35) * 0.9;
   zet(
@@ -129,7 +138,8 @@ export function schrijfUiterlijk(getallen: Float32Array, i: number, u: Uiterlijk
     (u.kleding.jas.soort === 'geen' || u.kleding.jas.soort === 'schort' ? 0 : 1) +
       (inLaars(u.kleding) ? 2 : 0) +
       (ingestopt(u.kleding) ? 4 : 0) +
-      (u.kleding.boven.soort === 'jurk' ? 8 : 0),
+      (u.kleding.boven.soort === 'jurk' ? 8 : 0) +
+      (inLaars(u.kleding) || bloteBenen(u.kleding) ? 0 : 16),
     STOPPELS[u.haar.baard],
     1 - vrouwelijk,
   );

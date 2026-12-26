@@ -8,29 +8,77 @@ export function voltooi<T>(werk: Werk<T>): T {
   return stap.value;
 }
 
+/** Bij trage beelden mag het werk een deel van de echte beeldtijd gebruiken; anders duurt een vraag op een trage computer eindeloos. */
+const DEEL_VRAAG = 0.3;
+const DEEL_RUSTIG = 0.15;
+const HOOGSTENS_MS = 90;
+const RUST_MS = 250;
+
+/** Hoeveel milliseconden er dit beeld gewerkt mag worden: minstens wat je vraagt, en meer als de beelden traag komen. */
+export function maakBeurt(): (ms: number, deel?: number) => number {
+  let vorige = performance.now();
+  return (ms, deel = DEEL_RUSTIG) => {
+    const nu = performance.now();
+    const beeld = nu - vorige;
+    vorige = nu;
+    return Math.max(ms, Math.min(HOOGSTENS_MS, beeld * deel));
+  };
+}
+
 interface Klus<T> {
   begin: () => Werk<T>;
   klaar: (uitkomst: T) => void;
   mislukt: (fout: unknown) => void;
 }
 
-/** Wachtrij van klussen, één tegelijk. `versie` verandert als de wereld verandert: dan begint een lopende klus opnieuw. */
-export function maakWerkrij<T>(versie: () => number) {
-  const rij: Klus<T>[] = [];
-  let lopend: { werk: Werk<T>; versie: number } | null = null;
+export interface Wereldstand {
+  /** Gaat omhoog als er iets weggaat of in de weg komt: dan begint een lopende klus opnieuw. */
+  anders: number;
+  /** Gaat omhoog als er alleen vloer bij komt. Wat al gevonden is blijft goed; alleen "niets gevonden" telt dan niet. */
+  erbij: number;
+}
+
+const verborgen = () => typeof document !== 'undefined' && document.hidden;
+
+/**
+ * Werk voor als niemand iets vraagt. Pas als de wereld een poosje hetzelfde is, want anders is het voor niets;
+ * en niet als niemand kijkt.
+ */
+function maakVooruit(stand: Readonly<Wereldstand>, begin: () => Werk<void>) {
+  let gezien = { ...stand };
+  let sinds = performance.now();
+  let werk: Werk<void> | null = begin();
+  return (tot: number) => {
+    if (gezien.anders !== stand.anders || gezien.erbij !== stand.erbij) [gezien, sinds, werk] = [{ ...stand }, performance.now(), begin()];
+    if (verborgen() || performance.now() - sinds < RUST_MS) return;
+    while (werk && performance.now() < tot) if (werk.next().done) werk = null;
+  };
+}
+
+/** Wachtrij van klussen, één tegelijk. `vooruit` is werk voor als er geen vraag wacht. */
+export function maakWerkrij<T>(stand: Readonly<Wereldstand>, vooruit: () => Werk<void> = function* niets() {}) {
+  const rij: Klus<T | null>[] = [];
+  const beurt = maakBeurt();
+  const werkVooruit = maakVooruit(stand, vooruit);
+  let lopend: { werk: Werk<T | null>; bij: Wereldstand } | null = null;
 
   return {
-    vraag: (begin: () => Werk<T>): Promise<T> =>
+    vraag: (begin: () => Werk<T | null>): Promise<T | null> =>
       new Promise((klaar, mislukt) => rij.push({ begin, klaar, mislukt })),
-    /** Werkt hoogstens ongeveer `ms` milliseconden door. */
+    /** Werkt ongeveer `ms` milliseconden door, of langer als de beelden toch al traag komen. */
     werk(ms: number): void {
-      const tot = performance.now() + ms;
+      const tot = performance.now() + beurt(ms, rij.length > 0 ? DEEL_VRAAG : DEEL_RUSTIG);
+      if (rij.length === 0) return werkVooruit(tot);
       while (rij.length > 0 && performance.now() < tot) {
         const klus = rij[0]!;
-        if (lopend?.versie !== versie()) lopend = { werk: klus.begin(), versie: versie() };
+        if (lopend?.bij.anders !== stand.anders) lopend = { werk: klus.begin(), bij: { ...stand } };
         try {
           const stap = lopend.werk.next();
           if (!stap.done) continue;
+          if (stap.value === null && lopend.bij.erbij !== stand.erbij) {
+            lopend = null;
+            continue;
+          }
           klus.klaar(stap.value);
         } catch (fout) {
           klus.mislukt(fout);

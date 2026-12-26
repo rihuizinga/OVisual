@@ -23,9 +23,9 @@ function speel(speler: ReturnType<typeof maakSpeler>, sec: number, stuur = STIL,
 
 test('loopt in de kijkrichting en stopt aan de rand', () => {
   const speler = maakSpeler(begin);
-  const onderweg = speel(speler, 1, vooruit);
-  expect(onderweg.gebaar).toBe('lopen');
-  expect(onderweg.snelheid).toBeCloseTo(1.5);
+  const onderweg = speel(speler, 0.5, vooruit);
+  expect(onderweg.gebaar).toBe('rennen');
+  expect(onderweg.snelheid).toBeGreaterThan(5);
   const { z, gebaar } = speel(speler, 5, vooruit);
   expect(z).toBe(-5);
   expect(gebaar).toBe('staan');

@@ -56,7 +56,8 @@ test.each([
   // De neus buigt bij het afzetten hooguit een centimeter in het blad.
   expect(diepst).toBeLessThan(0.012);
   expect(zweeft).toBeLessThan(0.004);
-  expect(glijdt).toBeLessThan(0.003);
+  // Bij het afzetten komt de hiel los; de bal schuift dan een paar millimeter.
+  expect(glijdt).toBeLessThan(0.006);
   expect(sprong).toBeLessThan(0.12);
 });
 

@@ -6,6 +6,8 @@ export interface Vingers {
   toppen: number;
   duim: number;
 }
+/** Een losse, ontspannen hand. */
+export const OPEN: Vingers = { knokkels: 0.3, toppen: 0.4, duim: 0 };
 
 /** Zo verdeelt één kromming zich over de gewrichten. */
 export const VERDEEL = { knokkels: 0.62, toppen: 0.85, duim: 0.55 } as const;

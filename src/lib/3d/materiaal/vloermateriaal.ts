@@ -113,6 +113,10 @@ const WATERSPIEGEL = `#include <aomap_fragment>
   vec2 heen = kijkt.xz / max(length(kijkt.xz), 0.05) + vloer.helling * 3.0;
   vec2 overkant = cameraPosition.xz + heen * 26.0;
   float huis = 0.65 * vruis(overkant / 4.0) + 0.35 * vruis(overkant / 1.3 + 20.0);
+  // Ver weg zie je losse rimpels niet meer. Dan smelten de gevels samen, en blijven alleen banen over waar de wind het water raakt.
+  float rimpel = zicht(0.6, vloerPix);
+  float wind = korrel(vloerPlek * vec2(0.35, 1.0) + 70.0, 6.0, vloerPix) - 0.5;
+  huis = mix(0.52 + 0.16 * wind, huis, 0.15 + 0.85 * rimpel);
   float hoogte = max(-kijkt.y + vloer.helling.y * 2.0, 0.0) / max(length(kijkt.xz), 0.05) * ${OVERKANT_M.toFixed(1)};
   float dak = ${GEVEL_M.toFixed(1)} + 9.0 * (vruis(overkant / 6.0 + 40.0) - 0.5);
   vec3 gevel = mix(vec3(0.13, 0.12, 0.09), vec3(0.72, 0.69, 0.60), smoothstep(0.42, 0.72, huis));

@@ -59,6 +59,8 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
 
   return {
     wandeling,
+    /** Loopt naar iets dat je wilt gebruiken, en doet het daar. */
+    loopEnDoe: (plek: Stand, naam: string, na: () => void) => void loop([plek], { naam, na }),
     loopNaar: (bestemming: Bestemming, zonderTrappen: boolean) =>
       void loop(opAfstand(bestemming.plekken, speler.stand()), bestemming, zonderTrappen),
     /** De camera meteen achter je personage; in de lucht kijkt hij gewoon rond. */

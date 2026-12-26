@@ -1,0 +1,65 @@
+.vak {
+  position: absolute;
+  bottom: calc(5rem + env(safe-area-inset-bottom));
+  left: 50%;
+  width: min(20rem, calc(100% - 8.5rem));
+  padding: 0.25rem 0.5rem 0.5rem;
+  border-radius: 1.25rem;
+  background: rgb(8 20 48 / 85%);
+  color: #ffffff;
+  translate: -50%;
+}
+
+/* Boven het kruis en de zoomknoppen. */
+.hoog {
+  bottom: calc(14.75rem + env(safe-area-inset-bottom));
+}
+
+.kop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 0.5rem;
+}
+
+.kop p,
+.reden {
+  margin: 0;
+  padding: 0 0.375rem;
+}
+
+.kop p {
+  font-weight: 700;
+}
+
+.kop button {
+  min-height: 2.75rem;
+  padding: 0 0.375rem;
+  border: 0;
+  background: none;
+  color: #ffffff;
+  font-size: 0.875rem;
+  text-decoration: underline;
+}
+
+.reden {
+  padding-bottom: 0.375rem;
+}
+
+.handelingen {
+  display: grid;
+  gap: 0.375rem;
+  max-height: 9.5rem;
+  overflow-y: auto;
+}
+
+.handelingen button {
+  min-height: 2.75rem;
+  padding: 0.25rem 0.75rem;
+  border: 0;
+  border-radius: 0.875rem;
+  background: #ffcc33;
+  color: #0d1b4c;
+  font-weight: 700;
+}

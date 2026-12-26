@@ -171,7 +171,7 @@ test('omroep geeft tekst zonder geluid, en alleen waar je hem kunt horen', () =>
   geluid.roepOm(bericht, { ...bericht, plek: 'trein', onderwerp: 'b', tekst: 'In de trein' });
   speel(12);
   expect(regels).toEqual(['Hallo', null]);
-  expect(spreker.zeg).toHaveBeenCalledWith('Hallo', 0, expect.any(Function));
+  expect(spreker.zeg).toHaveBeenCalledWith('Hallo', 0, expect.any(Function), 'station');
   geluid.zetRuimte('trein');
   geluid.roepOm({ ...bericht, tekst: 'Buiten' });
   speel(12);

@@ -14,12 +14,16 @@ export interface Wolk {
   buitenBeeld?: boolean;
 }
 
+/** Voor het geluid: wie er iets zegt, wat, en of het tegen jou is. */
+export type Toehoorder = (r: Reiziger, tekst: string, voorJou: boolean) => void;
+
 const BOVEN_M = 0.16;
 const [RAND, ONDER] = [0.04, 0.55];
 
 /** Houdt bij wat er boven wie z'n hoofd staat, en hoe lang nog. Eén zin tegelijk. */
 export function maakWolkjes(camera?: THREE.Camera) {
   const punt = new THREE.Vector3();
+  let hoor: Toehoorder = () => {};
   let nu: { r: Reiziger; wie: number; tekst: string; voorJou: boolean; nog: number } | null = null;
 
   function waar(r: Reiziger, voorJou: boolean): Pick<Wolk, 'x' | 'y' | 'buitenBeeld'> | null {
@@ -38,8 +42,12 @@ export function maakWolkjes(camera?: THREE.Camera) {
     /** Zegt iets, en geeft terug hoe lang dat blijft staan. */
     zeg(r: Reiziger, tekst: string, voorJou: boolean): number {
       nu = { r, wie: r.wie, tekst, voorJou, nog: leestijd(tekst) };
+      hoor(r, tekst, voorJou);
       return nu.nog;
     },
+    bijZeg: (luister: Toehoorder) => void (hoor = luister),
+    /** Klinkt zonder wolkje, voor wat er al in het gespreksvenster staat. */
+    klink: (r: Reiziger, tekst: string) => hoor(r, tekst, true),
     bezig: () => nu !== null,
     voorJou: () => nu?.voorJou ?? false,
     stil: () => void (nu = null),

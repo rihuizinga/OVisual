@@ -13,7 +13,7 @@ export function maakIncheckpaal({ id, groep, schermen, reis, plek, sta, klink }:
     reis.ingecheckt = !reis.ingecheckt;
     reis.netUit = !reis.ingecheckt;
     nog = GROET_S;
-    klink('kaartpiep');
+    klink(reis.ingecheckt ? 'incheck' : 'uitcheck');
     zet(reis.ingecheckt ? 'goedeReis' : 'totZiens');
   };
   const [inchecken, uitchecken] = [doe('in', 'Inchecken', 'pakken', check), doe('uit', 'Uitchecken', 'pakken', check)];

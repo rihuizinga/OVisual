@@ -136,7 +136,7 @@ function zetNeer(
     magStap: poortgang.magStap,
   };
   const ik = bewaar(maakIk(toneel.scene));
-  const klank = bewaar(maakKlank(station, () => halte.binnen()));
+  const klank = bewaar(maakKlank(station, { mijn: () => halte.mijn(), treinen: () => halte.treinen() }));
   const afval = maakAfval();
   const halte: Halte = bewaar(zetHalte(station, gegevens, klank, afval, { bijBericht, haalTrein, loop }));
   anker.add(halte.groep);
@@ -148,6 +148,7 @@ function zetNeer(
     station: wereld, navigatie, poorten, treinen: halte.treinen, ik: begin, camera: toneel.camera, rustig: !magBewegen(),
     plaats: { code: gegevens.code, naam: gegevens.naam }, teksten,
   }));
+  klank.volgReizigers(reizigers.mensen, reizigers.praat);
   const inrichting = zetInrichting(station, { speler, klank, afval, halte, piano, reizigers, poorten, bijMelding: bijBericht });
   anker.add(bewaar(inrichting.winkels).groep, reizigers.groep);
   const volgKasten = maakKasten(kijker, () => [...wereld.hindernissen, ...inrichting.winkels.hindernissen()]);

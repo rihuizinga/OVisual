@@ -4,7 +4,7 @@ import { BAL_Z, BOT, HEUP, HIEL_Z } from '../vorm/skelet';
 import { POSE, VOET, type Pose } from './pose';
 import { matig, type Aard } from './aard';
 import { B, BOTMAAT } from './gewrichten';
-import { opTenen, schrede, steun, rendeel, staandeel, standplek, type Treden } from './gang';
+import { gangtempo, opTenen, schrede, steun, rendeel, staandeel, standplek, type Treden } from './gang';
 
 /** De trap waar iemand op loopt of vlakbij is. */
 export interface Trap {
@@ -148,7 +148,7 @@ export function volgTraploop(
     t.schuift.fill(0);
     t.mik.fill(NaN);
     // Het ritme hoort meteen bij de echte snelheid; de lengte van de pas volgt.
-    return (fase + (snelheid / (schrede(snelheid) * eigen)) * sec) % 1;
+    return (fase + (snelheid / (schrede(gangtempo(snelheid * schaal, schaal)) * eigen)) * sec) % 1;
   }
   const { aantrede } = t.trap;
   const opTrap = Math.abs(helling) > STEIL;

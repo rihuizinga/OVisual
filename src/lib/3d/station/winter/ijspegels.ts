@@ -3,7 +3,9 @@ import type { Punt } from '../../spoor/spoorpad';
 import type { Bouwplaats, Laag } from '../basis/bouwplaats';
 import { maakToeval } from '../basis/tekenvel';
 
-const [TUSSEN_M, LAMP_M] = [0.1, 0.13];
+const TUSSEN_M = 0.1;
+/** Zo ver zitten twee lampjes op één draad uit elkaar, steeds anders. */
+const [LAMP_KORT_M, LAMP_LANG_M] = [0.09, 0.24];
 const [KORT_M, LANG_M] = [0.8, 1.6];
 /** Zo ver hangt het gordijn van het midden van het hek, aan de kant van de diepte. */
 const BUITEN_M = 0.09;
@@ -13,6 +15,16 @@ export interface Draad {
   v: number;
   u: number;
   lang: number;
+  /** Hoe ver de draad onderaan opzij hangt, in v en u, en waar zijn slinger begint. */
+  scheef: Punt;
+  slinger: number;
+}
+
+/** Plek op de draad, `ver` meter onder de handregel: iets schuin en met een kleine slinger. */
+export function opDraad({ v, u, lang, scheef, slinger }: Draad, ver: number): Punt {
+  const t = ver / lang;
+  const golf = 0.16 * Math.sin(ver * 5.2 + slinger) * t;
+  return [v + scheef[0] * (t + golf * 4), u + scheef[1] * (t + golf * 4)];
 }
 
 /** Draden langs een hek, om de tien centimeter en allemaal even anders van lengte. `inDiepte` zegt aan welke kant ze hangen. */
@@ -25,9 +37,12 @@ export function maakDraden(lijnen: readonly (readonly Punt[])[], inDiepte: (plek
       const lengte = Math.hypot(b[0] - a[0], b[1] - a[1]);
       const [rv, ru] = [(b[0] - a[0]) / lengte, (b[1] - a[1]) / lengte];
       const kant = inDiepte([(a[0] + b[0]) / 2 - ru * 0.3, (a[1] + b[1]) / 2 + rv * 0.3]) ? 1 : -1;
-      for (let weg = TUSSEN_M / 2; weg < lengte; weg += TUSSEN_M) {
+      for (let k = 0.5; k * TUSSEN_M < lengte; k++) {
+        const weg = Math.min(lengte, (k + (toeval() - 0.5) * 0.7) * TUSSEN_M);
         const [v, u] = [a[0] + rv * weg - ru * BUITEN_M * kant, a[1] + ru * weg + rv * BUITEN_M * kant];
-        draden.push({ v, u, lang: KORT_M + toeval() * (LANG_M - KORT_M) });
+        const opzij = (0.02 + toeval() * 0.06) * (toeval() < 0.5 ? -1 : 1);
+        const lang = KORT_M + toeval() ** 0.8 * (LANG_M - KORT_M);
+        draden.push({ v, u, lang, scheef: [rv * opzij, ru * opzij], slinger: toeval() * 6.3 });
       }
     }
   }
@@ -68,8 +83,10 @@ const BEELDPUNT = `
 function lampjes(draden: readonly Draad[], top: number) {
   const toeval = maakToeval(99);
   const [plek, fase]: [number[], number[]] = [[], []];
-  for (const { v, u, lang } of draden) {
-    for (let ver = 0.06 + toeval() * 0.08; ver < lang; ver += LAMP_M) {
+  for (const draad of draden) {
+    const stap = () => LAMP_KORT_M + toeval() * (LAMP_LANG_M - LAMP_KORT_M);
+    for (let ver = stap() * toeval(); ver < draad.lang; ver += stap()) {
+      const [v, u] = opDraad(draad, ver);
       plek.push(v, top - ver, u);
       fase.push(toeval());
     }
@@ -90,8 +107,14 @@ function lampjes(draden: readonly Draad[], top: number) {
 
 function snoeren(draden: readonly Draad[], top: number) {
   const vorm = new THREE.BufferGeometry();
-  vorm.setAttribute('position', new THREE.Float32BufferAttribute(draden.flatMap(({ v, u, lang }) => [v, top, u, v, top - lang, u]), 3));
-  const stof = new THREE.LineBasicMaterial({ color: '#8d7a5c', transparent: true, opacity: 0.2, depthWrite: false });
+  const STUKKEN = 4;
+  const plek = draden.flatMap((draad) => Array.from({ length: STUKKEN }, (_, i) => [i, i + 1].flatMap((k) => {
+    const ver = (draad.lang * k) / STUKKEN;
+    const [v, u] = opDraad(draad, ver);
+    return [v, top - ver, u];
+  })).flat());
+  vorm.setAttribute('position', new THREE.Float32BufferAttribute(plek, 3));
+  const stof = new THREE.LineBasicMaterial({ color: '#8d7a5c', transparent: true, opacity: 0.45, depthWrite: false });
   return new THREE.LineSegments(vorm, stof);
 }
 

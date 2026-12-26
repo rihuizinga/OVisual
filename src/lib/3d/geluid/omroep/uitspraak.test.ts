@@ -34,6 +34,7 @@ test.each([
 
 test.each([
   ['Amsterdam C.', 'Amsterdam Centraal'], ['Utrecht C', 'Utrecht Centraal'], ['Den Haag HS', 'Den Haag Hollands Spoor'],
+  ['Schiedam C.', 'Schiedam Centrum'], ['Heemstede-A.', 'Heemstede-Aerdenhout'],
   ['Den Haag Laan v NOI', 'Den Haag Laan van Nieuw Oost-Indië'], ['Amsterdam Bijlmer A.', 'Amsterdam Bijlmer ArenA'],
   ['Köln Hbf', 'Köln Hauptbahnhof'], ['Delft', 'Delft'], ['Amsterdam Centraal', 'Amsterdam Centraal'], ['Delft Campus', 'Delft Campus'],
   ['Hilversum Xyz.', 'Hilversum Xyz.'],

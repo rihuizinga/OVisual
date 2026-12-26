@@ -1,3 +1,5 @@
+import { voegMuren } from './muur/voegMuren';
+
 /** Meetkunde van één gebouw: welke driehoeken samen een muur of dakvlak zijn, en waar de randen liggen. */
 
 export const SOORT = { weg: 0, muur: 1, dak: 2 } as const;
@@ -67,34 +69,6 @@ function meetDriehoeken(plek: Plekken, index: Uint32Array, driehoeken: number[])
     soort[i] = Math.abs(omhoog) > DAK_VANAF ? SOORT.dak : SOORT.muur;
   });
   return { soort, normaal, oppervlak, grond, top };
-}
-
-/** Voegt muurdelen in hetzelfde vlak samen, zodat ramen over de hele gevel op één lijn staan. */
-function voegMuren(plek: Plekken, index: Uint32Array, driehoeken: number[], soort: Uint8Array, normaal: Float32Array, grond: number) {
-  const muren: Muurvlak[] = [];
-  const muur = new Int32Array(driehoeken.length).fill(-1);
-  driehoeken.forEach((d, i) => {
-    if (soort[i] !== SOORT.muur) return;
-    const lengte = Math.hypot(normaal[i * 3]!, normaal[i * 3 + 2]!) || 1;
-    const [nx, nz] = [normaal[i * 3]! / lengte, normaal[i * 3 + 2]! / lengte];
-    const p = index[d]! * 3;
-    const afstand = plek[p]! * nx + plek[p + 2]! * nz;
-    let nummer = muren.findIndex((m) => m.nx * nx + m.nz * nz > 0.992 && Math.abs(m.afstand - afstand) < 0.3);
-    if (nummer < 0) {
-      nummer = muren.push({ nx, nz, afstand, van: Infinity, tot: -Infinity, onder: Infinity, boven: 0, goot: Infinity }) - 1;
-    }
-    const m = muren[nummer]!;
-    muur[i] = nummer;
-    for (let k = 0; k < 3; k++) {
-      const q = index[d + k]! * 3;
-      const [langs, y] = [plek[q]! * m.nz - plek[q + 2]! * m.nx, plek[q + 1]! - grond];
-      m.van = Math.min(m.van, langs);
-      m.tot = Math.max(m.tot, langs);
-      m.onder = Math.min(m.onder, y);
-      m.boven = Math.max(m.boven, y);
-    }
-  });
-  return { muren, muur };
 }
 
 /** De goot ligt op de laagste bovenhoek van een muur die op de grond begint. */
@@ -175,7 +149,7 @@ function meetRanden(plek: Plekken, index: Uint32Array, driehoeken: number[], vor
 export function meetPand(plek: Plekken, index: Uint32Array, driehoeken: number[]): Pandvorm {
   const maten = meetDriehoeken(plek, index, driehoeken);
   const { soort, normaal, oppervlak, grond, top } = maten;
-  const { muren, muur } = voegMuren(plek, index, driehoeken, soort, normaal, grond);
+  const { muren, muur } = voegMuren(plek, index, driehoeken, maten);
   zoekGoten(plek, index, driehoeken, muur, muren, grond);
   let [grondvlak, schuin, x, z] = [0, 0, 0, 0];
   driehoeken.forEach((d, i) => {

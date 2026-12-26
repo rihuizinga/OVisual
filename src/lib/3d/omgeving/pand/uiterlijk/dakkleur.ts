@@ -1,8 +1,8 @@
-import { fotoproef, type Fotobeeld } from '../fotobeeld';
+import { fotoproef, type Fotobeeld } from '../../fotobeeld';
 import { DAKKLEUREN } from './kleuren';
 import { toeval } from './toeval';
-import type { Kleur, Materiaal, Pandgegevens, Pandstijl } from './typen';
-import { SOORT, type Pandvorm } from './vlakken';
+import type { Kleur, Materiaal, Pandgegevens, Pandstijl } from '../typen';
+import { SOORT, type Pandvorm } from '../vlakken';
 
 const PROEVEN = 48;
 const MINSTENS = 9;

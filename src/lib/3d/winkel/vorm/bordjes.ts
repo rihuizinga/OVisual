@@ -1,5 +1,6 @@
 import { euro } from '@/lib/winkel/geld';
 import { metHoofdletter, product } from '@/lib/winkel/producten';
+import { tekenProduct } from '../product/etiket';
 import { bol, leesbaar, meng, vak, verloop } from '../product/pen';
 import { schrijf, type Beeld, type Vel } from './vel';
 
@@ -32,31 +33,32 @@ interface Aanbieding {
   id: string;
 }
 
-export const AANBIEDINGEN: readonly Aanbieding[] = [
+const AANBIEDINGEN: readonly Aanbieding[] = [
   { kop: 'Goedemorgen', regel: 'Koffie met een croissant', vlak: '#f2a541', id: 'croissant' },
   { kop: 'Voor onderweg', regel: 'Broodje, fruit en iets te drinken', vlak: '#3d9a6a', id: 'broodje-kaas' },
   { kop: 'Lekker koud', regel: 'Vers geperst en gekoeld', vlak: '#e4572e', id: 'smoothie-aardbei' },
 ];
 
+const PX = 224;
+
 /** Affiche met een eigen tekst en een groot product. */
-export const affiche = (vel: Vel, nummer: number, producten: CanvasImageSource, plek: Beeld): Beeld => {
-  const { kop, regel, vlak } = AANBIEDINGEN[nummer]!;
+export const affiche = (vel: Vel, nummer: number): Beeld => {
+  const { kop, regel, vlak, id } = AANBIEDINGEN[nummer]!;
   return vel.beeld(`affiche ${kop}`, 320, 440, (stift, b, h) => {
     vak(stift, verloop(stift, [0, 0, 0, h], meng(vlak, 0.18), vlak, meng(vlak, -0.18)), 0, 0, b, h);
     bol(stift, meng(vlak, 0.35), b * 0.5, h * 0.6, b * 0.4);
-    const { maat, vorm } = product(AANBIEDINGEN[nummer]!.id);
+    const { maat, vorm } = product(id);
     const verhouding = vorm === 'broodje' || vorm === 'croissant' ? maat[0] / maat[1] : vorm === 'fles' ? 0.5 : 0.62;
     const [w, hoog] = verhouding > 1 ? [b * 0.72, (b * 0.72) / verhouding] : [h * 0.44 * verhouding, h * 0.44];
-    const canvas = producten as HTMLCanvasElement;
-    const [u, v, cb, ch] = plek;
-    const uit = [u * canvas.width, (1 - v - ch) * canvas.height, cb * canvas.width, ch * canvas.height] as const;
     stift.save();
     stift.translate(b * 0.5, h * 0.6);
     stift.rotate(-0.1);
     stift.beginPath();
     stift.roundRect(-w / 2, -hoog / 2, w, hoog, verhouding > 1 ? hoog * 0.45 : 14);
     stift.clip();
-    stift.drawImage(canvas, ...uit, -w / 2, -hoog / 2, w, hoog);
+    stift.translate(-w / 2, -hoog / 2);
+    stift.scale(w / PX, hoog / PX);
+    tekenProduct(stift, product(id), PX);
     stift.restore();
     schrijf(stift, kop, [b * 0.08, h * 0.05, b * 0.84, h * 0.2], { kleur: leesbaar(vlak), dikte: 800, regels: kop.includes(' ') ? 2 : 1 });
     schrijf(stift, regel, [b * 0.08, h * 0.86, b * 0.84, h * 0.1], { kleur: leesbaar(vlak), dikte: 600, regels: 2 });

@@ -6,6 +6,7 @@ import { Uitleg } from '@/components/Uitleg';
 import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
 import { BRON } from '@/lib/bronnen';
 import { useOphalen } from '@/lib/useOphalen';
+import { omgevingService } from '@/services/omgeving/omgevingService';
 import { ovService } from '@/services/ov/ovService';
 import { useWeer } from '@/services/ov/useWeer';
 import { useStraat } from './useStraat';
@@ -39,6 +40,7 @@ export function WereldScherm({ station, onTerug, onVliegen, personage }: Props) 
   const { data, fout, bezig, vernieuw } = useOphalen(useCallback((signal: AbortSignal) => haalStation({ id, naam }, signal), [id, naam]));
   const { data: vertrekken } = useOphalen(useCallback((signal: AbortSignal) => ovService.vertrekken(id, signal), [id]), VERVERS_MS);
   const kaart = useStraat(id);
+  const { data: spullen } = useOphalen(useCallback((signal: AbortSignal) => omgevingService.buitenspullen(id, signal), [id]));
   const weer = useWeer(id);
 
   const uitleg = (
@@ -51,14 +53,13 @@ export function WereldScherm({ station, onTerug, onVliegen, personage }: Props) 
       <p>Met een toetsenbord: pijltjes om te rennen, Q en E om te draaien,
         plus en min om te zoomen. Shift is harder vliegen.</p>
       <p>{weer ? `Het is nu ${weer.temperatuur}° en ${weer.omschrijving}; dat zie je ook buiten.` : 'Het weer is nu niet bekend.'}</p>
-      <p><button type="button" className={styles.verder} onClick={onVliegen}>Zoek een plaats en vlieg erheen</button></p>
       <p>Sporen, perrons en gebouwen komen van echte kaarten. De inrichting is nagemaakt.</p>
     </Uitleg>
   );
 
   return (
     <section className={styles.wereld}>
-      {data && <WereldBeeld gegevens={data} kaart={kaart} weer={weer} vertrekken={vertrekken} personage={personage} />}
+      {data && <WereldBeeld gegevens={data} {...{ kaart, spullen, weer, vertrekken, personage, onVliegen }} />}
       <div className={styles.kop}><Schermkop titel={naam} onTerug={onTerug} uitleg={uitleg} /></div>
       <div className={styles.midden}>
         {bezig && !data && <Laden wat={`Kaart van station ${naam} ophalen`} />}

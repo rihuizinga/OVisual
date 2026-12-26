@@ -1,4 +1,4 @@
-import { expect, test, vi } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { DUIM_PX, maakBediening, stuurVan } from './bediening';
 import { stuurVanToetsen } from './toetsen';
 
@@ -12,6 +12,39 @@ function opzet() {
     canvas.dispatchEvent(new PointerEvent(naam, { pointerId: id, clientX, clientY, pointerType }));
   return { ...bij, canvas, vinger, opruimen };
 }
+
+const RECHTDOOR = { opzij: 0, vooruit: 1, rennen: false };
+const toets = (doel: EventTarget, soort: 'keydown' | 'keyup', key: string) =>
+  doel.dispatchEvent(new KeyboardEvent(soort, { key, bubbles: true, cancelable: true }));
+
+afterEach(() => document.body.replaceChildren());
+
+test('ook na een klik op een knop loop je met de pijltjes, en bij het verlaten van het venster sta je stil', () => {
+  const { bijStuur, opruimen } = opzet();
+  const knop = document.body.appendChild(document.createElement('button'));
+  knop.focus();
+  toets(knop, 'keydown', 'ArrowUp');
+  expect(bijStuur).toHaveBeenLastCalledWith(RECHTDOOR);
+  window.dispatchEvent(new Event('blur'));
+  expect(bijStuur).toHaveBeenLastCalledWith({ ...RECHTDOOR, vooruit: 0 });
+  // Spatie en Enter blijven van de knop zelf.
+  expect(toets(knop, 'keydown', ' ')).toBe(true);
+  expect(toets(knop, 'keydown', 'Enter')).toBe(true);
+  bijStuur.mockClear();
+  opruimen();
+  toets(knop, 'keydown', 'ArrowUp');
+  expect(bijStuur).not.toHaveBeenCalled();
+});
+
+test('in een open venster, een lijst of een schuifje doen de pijltjes wat ze daar horen te doen', () => {
+  const { bijStuur, opruimen } = opzet();
+  document.body.innerHTML = '<select></select><input type="range"><input><dialog><button></button></dialog>';
+  for (const doel of document.querySelectorAll('select, input')) toets(doel, 'keydown', 'ArrowUp');
+  document.querySelector('dialog')!.setAttribute('open', '');
+  toets(document.querySelector('dialog button')!, 'keydown', 'ArrowUp');
+  expect(bijStuur).not.toHaveBeenCalled();
+  opruimen();
+});
 
 test('duim omhoog loopt vooruit, heel ver doorduwen is extra hard', () => {
   expect(stuurVan(0, -DUIM_PX)).toEqual({ opzij: 0, vooruit: 1, rennen: false });

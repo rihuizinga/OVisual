@@ -1,6 +1,6 @@
 import type { Kaartpand } from '@/services/omgeving/types';
-import type { Projectie } from '../../spoor/wereld';
-import type { Kleur, Materiaal, Pandgegevens, Pandstijl } from './typen';
+import type { Projectie } from '../../../spoor/wereld';
+import type { Kleur, Materiaal, Pandgegevens, Pandstijl } from '../typen';
 
 /** Een gebouw van de kaart, op zijn plek rond het station. */
 export interface Kaartkleur {

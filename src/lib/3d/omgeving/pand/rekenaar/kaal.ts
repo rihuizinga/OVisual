@@ -1,4 +1,4 @@
-import { MATERIAAL, type Tegeluitkomst, type Tegelvorm } from './typen';
+import { MATERIAAL, type Tegeluitkomst, type Tegelvorm } from '../typen';
 
 const GRIJS = [168, 163, 154] as const;
 

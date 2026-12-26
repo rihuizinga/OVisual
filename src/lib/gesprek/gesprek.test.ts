@@ -45,6 +45,15 @@ describe('gesprek voeren', () => {
     expect(antwoord(start(), 9).knoop).toBe('begin');
   });
 
+  it('reageert eerst op het antwoord zelf, ook als de wegen samenkomen', () => {
+    const thee = gesprek('thee', { over: 'dagelijks', titel: 'Thee' }, {
+      begin: ['blij', 'Thee?', { 'Ja.': 'eind', 'Koffie.': ['eind', 'Koffie is op.'] }], eind: ['blij', 'Alsjeblieft.'],
+    });
+    const stand = start(leegGeheugen(), [thee]);
+    expect(antwoord(stand, 0).bellen).toEqual(['Alsjeblieft.']);
+    expect(antwoord(stand, 1).bellen).toEqual(['Koffie is op.', 'Alsjeblieft.']);
+  });
+
   it('kan altijd netjes stoppen of onderbroken worden', () => {
     expect(stop(start(), eerste)).toMatchObject({ klaar: 'gestopt', keuzes: [], knoop: 'begin' });
     expect(onderbreek(start(), eerste)).toMatchObject({

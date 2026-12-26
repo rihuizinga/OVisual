@@ -2,7 +2,7 @@ import type { Gebaar, Gezicht } from '@/lib/3d/wereld/typen';
 import type { Geheugen } from './geheugen';
 import { kiesUit, passend, type Aanbod, type Toeval } from './kies';
 import { slotsVan, vulIn, type Omgeving } from './omgeving';
-import type { Gesprek, Persoon, Slots } from './typen';
+import type { Gesprek, Keuze, Persoon, Slots } from './typen';
 import { AFSCHEID, IETS_ANDERS, NIETS_ANDERS, SPELER, TREIN_KOMT } from './zinnen';
 
 export interface Regel {
@@ -21,7 +21,7 @@ export interface Stand {
   gezicht: Gezicht;
   gebaar: Gebaar;
   /** Leeg als het gesprek klaar is. */
-  keuzes: readonly { tekst: string; naar: string }[];
+  keuzes: readonly Keuze[];
   klaar: 'einde' | 'gestopt' | 'onderbroken' | null;
   /** Alles wat er gezegd is, om terug te lezen. */
   log: readonly Regel[];
@@ -37,9 +37,9 @@ function naarKnoop(vorige: Vorige, knoop: string, inleiding: readonly string[] =
   const { zegt, gezicht, gebaar = 'praten', keuzes } = vorige.gesprek.knopen[knoop]!;
   const { gesprek, persoon, slots, gezegd } = vorige;
   const bellen = [...inleiding, ...zegt].map((tekst) => vulIn(tekst, slots)).filter((tekst) => tekst !== null);
-  const kan = keuzes.flatMap(({ tekst, naar }) => {
-    const zin = vulIn(tekst, slots);
-    return zin === null ? [] : [{ tekst: zin, naar }];
+  const kan = keuzes.flatMap((keuze) => {
+    const tekst = vulIn(keuze.tekst, slots);
+    return tekst === null ? [] : [{ ...keuze, tekst }];
   });
   return {
     gesprek, persoon, slots, gezegd, knoop, bellen, gezicht, gebaar, keuzes: kan,
@@ -64,7 +64,7 @@ export function antwoord(stand: Stand, nummer: number): Stand {
   const keuze = stand.keuzes[nummer];
   if (stand.klaar || !keuze) return stand;
   const log = [...stand.log, ...regels('speler', [keuze.tekst])];
-  return naarKnoop({ ...stand, log, gezegd: [...stand.gezegd, keuze.tekst] }, keuze.naar);
+  return naarKnoop({ ...stand, log, gezegd: [...stand.gezegd, keuze.tekst] }, keuze.naar, keuze.reactie ? [keuze.reactie] : []);
 }
 
 /** De speler gaat netjes weg; kan altijd. */

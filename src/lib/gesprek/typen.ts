@@ -58,12 +58,19 @@ export interface Kop {
   als?: Voorwaarden;
 }
 
+export interface Keuze {
+  tekst: string;
+  naar: string;
+  /** Wat de ander eerst op juist dit antwoord zegt, ook als meer antwoorden naar dezelfde knoop gaan. */
+  reactie?: string;
+}
+
 export interface Knoop {
   zegt: readonly string[];
   gezicht: Gezicht;
   gebaar?: Gebaar;
   /** Leeg bij een einde. */
-  keuzes: readonly { tekst: string; naar: string }[];
+  keuzes: readonly Keuze[];
   /** Bij een einde: wat iemand zegt als je hem later weer ziet. */
   weerzien?: string;
 }

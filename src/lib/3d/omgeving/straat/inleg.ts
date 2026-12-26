@@ -3,7 +3,7 @@ import type { Punt } from '../../spoor/spoorpad';
 import type { Randvorm } from './randen';
 import { BRUG_HOGER, PEILHOOGTE, type Gronddeel, type Inleg } from './typen';
 import { legrichting } from './vormen';
-import { maakZoeker } from './zoekGrond';
+import { maakZoeker } from './kaart/zoekGrond';
 
 /** Breedte en diepte in meters. Een boomspiegel verschilt in het echt per boom; dit is een gewone maat. */
 const MAAT: Record<Inleg['soort'], [number, number]> = { kolk: [0.4, 0.3], putdeksel: [0.78, 0.78], boomspiegel: [1.3, 1.3] };

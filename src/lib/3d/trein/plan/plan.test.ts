@@ -66,8 +66,7 @@ describe.each(PROEFTREINEN)('%s', (beeld) => {
   });
 
   test('vanaf elke deur kom je bij elke stoel', () => {
-    // Looplijnen helpen de routezoeker; zonder die lijnen moet alles ook al aansluiten.
-    const vloeren = plan.vloeren.filter(({ soort }) => soort !== 'looplijn');
+    const { vloeren } = plan;
     const bereik = bereikbaar(vloeren, balkons[0]!);
     expect(bereik.size).toBe(vloeren.length);
     for (const stoel of [...plan.stoelen, ...plan.klapstoelen]) {

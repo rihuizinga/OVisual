@@ -39,7 +39,7 @@ export interface Stoelplek {
   klasse: Klasse;
 }
 
-export type Vloernaam = 'balkon' | 'gang' | 'trap' | 'doorgang' | 'deur' | 'toilet' | 'toiletdeur' | 'looplijn';
+export type Vloernaam = 'balkon' | 'gang' | 'trap' | 'doorgang' | 'deur' | 'toilet' | 'toiletdeur';
 
 /** Rechthoek waarop je loopt; de hoogte loopt recht van `begin` naar `eind`. */
 export interface Vloervlak {

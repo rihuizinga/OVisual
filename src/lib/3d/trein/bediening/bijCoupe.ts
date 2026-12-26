@@ -35,7 +35,7 @@ const UITLEG_SEC = 6;
 function vloerBij(vloeren: readonly Vloervlak[], [langs, , opzij]: Punt3, vloer: number): Vloervlak | null {
   let [beste, dichtst]: [Vloervlak | null, number] = [null, Infinity];
   for (const vlak of vloeren) {
-    if (vlak.soort === 'toilet' || vlak.soort === 'toiletdeur' || vlak.soort === 'looplijn' || vlak.soort === 'trap') continue;
+    if (vlak.soort === 'toilet' || vlak.soort === 'toiletdeur' || vlak.soort === 'trap') continue;
     if (Math.abs(vloerhoogte(vlak, langs) - vloer) > 0.05) continue;
     const buiten = (getal: number, laag: number, hoog: number) => Math.max(0, laag - getal, getal - hoog);
     const ver = Math.hypot(buiten(langs, vlak.van, vlak.tot), buiten(opzij, vlak.links, vlak.rechts));

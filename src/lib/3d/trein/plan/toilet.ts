@@ -14,7 +14,6 @@ const MIN_SCHUIF = 0.65;
 const [GEWOON, PAKKET] = [0.68, 0.1];
 /** Rand van het kozijn waar je niet loopt. */
 const KOZIJN = 0.025;
-const STROOK = 0.14;
 const GANG = 0.36;
 /** Tot hier loop je langs de buitenwand als de gang om een ruim toilet heen gaat. */
 const RAND_OM = 1.16;
@@ -61,22 +60,15 @@ export function legGang(uit: Treinplan, van: number, tot: number, wc: Toilet | n
   }
 }
 
-/**
- * Vloer in het toilet, en de drempel onder de deur. Midden voor en achter de deur ligt een smal strookje: daar loopt een route recht
- * door de opening, en niet schuin tegen het kozijn.
- */
+/** Vloer in het toilet, en de drempel onder de deur. */
 export function legToiletvloer(uit: Treinplan, nummer: number) {
   const { van, tot, vloer, wand, deur } = uit.toiletten[nummer]!;
   const hoogte = { begin: vloer, eind: vloer };
   const pot = tot - van < 1.2 ? POT_KORT : POT;
   const opening = { van: deur.van + KOZIJN, tot: deur.tot - (deur.vouwt ? PAKKET : KOZIJN) };
-  const midden = (opening.van + opening.tot) / 2;
-  const strook = { soort: 'toiletdeur', toilet: nummer, van: midden - STROOK / 2, tot: midden + STROOK / 2, ...hoogte } as const;
   uit.vloeren.push(
-    { ...strook, links: wand - 0.55, rechts: wand - 0.08 },
-    { ...strook, links: wand + 0.12, rechts: wand + 0.55 },
     { soort: 'toilet', van: van + 0.14, tot: tot - pot, links: wand + 0.14, rechts: 1.02, ...hoogte },
-    { ...strook, ...opening, links: wand - 0.55, rechts: wand + 0.6 },
+    { soort: 'toiletdeur', toilet: nummer, ...opening, links: wand - 0.55, rechts: wand + 0.6, ...hoogte },
   );
 }
 

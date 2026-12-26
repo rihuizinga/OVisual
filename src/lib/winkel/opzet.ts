@@ -1,7 +1,7 @@
 import type { Bon } from './kassa';
 import type { Voorraadvak } from './voorraad';
 
-export type Klank = 'piep' | 'deur' | 'poort' | 'fout' | 'betaald' | 'pak' | 'koffie';
+export type Klank = 'piep' | 'deur' | 'poort' | 'fout' | 'betaald' | 'pak' | 'koffie' | 'bon' | 'bonscan';
 
 /** Waar personeel iets over kan zeggen; dezelfde namen als de dienstzinnen in `@/gesprekken`. */
 export type Dienst = 'bestellen' | 'betalen' | 'ophalen' | 'nietBetaald' | 'tasVol' | 'afvalWeg' | 'voordringen';

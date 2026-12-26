@@ -188,7 +188,7 @@ export class Winkelstaat {
       this.klink('fout', 'poort');
       return betaald ? 'bon in kassa' : 'niet betaald';
     }
-    if (this.bonnen.inHand(wie)) this.klink('piep', 'poort');
+    if (this.bonnen.inHand(wie)) this.klink('bonscan', 'poort');
     this.bonnen.bergOp(wie);
     this.openPoort();
     return 'open';
@@ -273,7 +273,10 @@ export class Winkelstaat {
     if (this.opzet.bediend) {
       this.bonnen.geef(wie, bon, this.poortje.aanwezig);
       kassa.bonGepakt(wie);
-    } else this.bonnen.druk(wie, bon, kassa.id);
+    } else {
+      this.bonnen.druk(wie, bon, kassa.id);
+      this.klink('bon', kassa.id);
+    }
     // Het lege mandje blijft bij de kassa.
     mijn.mandje &&= mijn.dingen.length > 0;
     gekocht.filter(({ vak }) => vak === BALIE).forEach((ding) => this.bereiding.bestel(wie, ding.product, BALIE));

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { Plaats } from '../../../wereld/typen';
+import { maakWegzoeker } from '../../mensen/wegzoeker';
 import { maakPlaatser } from '../../plaatsWinkel';
 import { BIJNA_DICHT, DICHT, maakDelft, MIDDAG, zetKlok, type Delft } from './delfthulp';
 
@@ -218,4 +219,40 @@ test.each([5, 8])('nooit staat iemand buiten een vloer, ook niet als het poortje
     for (const { id, bezigheid, houding } of winkels.mensen()) if (!navigatie.vloerBij(houding)) mis.push(`${id} ${bezigheid}`);
   }
   expect(mis).toEqual([]);
+});
+
+test('midden in het poortje vindt een klant altijd de weg naar buiten', { timeout: RUIM }, () => {
+  const { winkels, navigatie, station } = open(MIDDAG);
+  const ingang = winkels.vloeren().find(({ id }) => id === `${AH}-winkel-ingang`)!;
+  const midden = (as: 0 | 1) => ingang.vlak.reduce((som, punt) => som + punt[as], 0) / ingang.vlak.length;
+  const plek = { x: midden(0), y: ingang.hoogte(midden(0), midden(1)), z: midden(1) };
+  const straat = station.plekken.find(({ soort }) => soort === 'ingang')!;
+  let weg: Plaats[] | null = null;
+  maakWegzoeker({ ...navigatie, vraagRoute: undefined }).zoek(plek, straat, (route) => void (weg = route));
+  expect(navigatie.vloerBij(plek)?.id).toBe(ingang.id);
+  expect(weg).not.toBeNull();
+});
+
+test.each([4, 11])('klanten checken in en uit, en blijven niet voor een dicht poortje staan (toeval %i)', { timeout: 2 * RUIM }, (zaad) => {
+  zetKlok(MIDDAG);
+  delft = maakDelft(zaad, 1, false, true);
+  const { station, winkels, wacht, zetNeer } = delft;
+  zetNeer(station.plekken.find(({ id }) => id === AH)!);
+  const gangen = { in: 0, uit: 0, geweigerd: 0 };
+  station.poorten!.luister((wat) => void gangen[wat]++);
+  const stil = new Map<string, { plek: Plaats; sec: number }>();
+  let langst = 0;
+  for (let sec = 0; sec < 400; sec++) {
+    wacht(1);
+    for (const { id, bezigheid, houding: { x, y, z } } of winkels.mensen()) {
+      const vorige = stil.get(id);
+      const zelfde = bezigheid === 'weglopen' && vorige && Math.hypot(vorige.plek.x - x, vorige.plek.z - z) < 0.3;
+      stil.set(id, zelfde ? { ...vorige, sec: vorige.sec + 1 } : { plek: { x, y, z }, sec: 0 });
+      langst = Math.max(langst, stil.get(id)!.sec);
+    }
+  }
+  expect(gangen.in).toBeGreaterThan(3);
+  expect(gangen.uit).toBeGreaterThan(3);
+  expect(gangen.geweigerd).toBe(0);
+  expect(langst).toBeLessThan(25);
 });

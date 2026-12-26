@@ -14,7 +14,7 @@ const [HOUT, LEER] = [kleur('#a88664'), kleur('#5b4438')];
 /** Schuine poot van boven naar beneden. */
 function poot(bouw: Bouwer, van: THREE.Vector3, naar: THREE.Vector3, straal = 0.013) {
   const lijn = naar.clone().sub(van);
-  const vorm = new THREE.CylinderGeometry(straal, straal * 0.75, lijn.length(), 6)
+  const vorm = new THREE.CylinderGeometry(straal, straal * 0.75, lijn.length(), 5, 1, true)
     .applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), lijn.normalize()))
     .translate(...van.clone().add(naar).multiplyScalar(0.5).toArray());
   bouw.neem(vorm, DONKER);
@@ -22,9 +22,9 @@ function poot(bouw: Bouwer, van: THREE.Vector3, naar: THREE.Vector3, straal = 0.
 
 /** Stoel met een ronde zitting en een gebogen rugleuning; `kant` is waar de rug zit. */
 function stoel(bouw: Bouwer, x: number, z: number, kant: number) {
-  bouw.neem(new THREE.CylinderGeometry(0.2, 0.185, 0.035, 18).translate(x, 0.45, z), HOUT);
-  bouw.neem(new THREE.CylinderGeometry(0.17, 0.185, 0.02, 18).translate(x, 0.476, z), LEER);
-  const leuning = new THREE.TorusGeometry(0.2, 0.013, 6, 14, 2.3).rotateZ(-1.15).rotateX(-Math.PI / 2).scale(1, 6.5, 1);
+  bouw.neem(new THREE.CylinderGeometry(0.2, 0.185, 0.035, 14).translate(x, 0.45, z), HOUT);
+  bouw.neem(new THREE.CylinderGeometry(0.17, 0.185, 0.02, 14).translate(x, 0.476, z), LEER);
+  const leuning = new THREE.TorusGeometry(0.2, 0.013, 4, 10, 2.3).rotateZ(-1.15).rotateX(-Math.PI / 2).scale(1, 6.5, 1);
   bouw.neem(leuning.rotateY(kant > 0 ? 0 : Math.PI).translate(x, 0.75, z), HOUT);
   const punt = (px: number, y: number, pz: number) => new THREE.Vector3(x + px, y, z + pz);
   for (const pz of [-1, 1]) {
@@ -38,9 +38,9 @@ function stoel(bouw: Bouwer, x: number, z: number, kant: number) {
 export function bouwTafel({ bouw }: Werk, { breed, diep, hoog, x, z, hoek }: Meubel) {
   bouw.zet(x, 0, z, draaiing(hoek));
   const midden = diep / 2;
-  bouw.buis([0, 0, midden], 0.2, 0.02, DONKER, 18);
+  bouw.buis([0, 0, midden], 0.2, 0.02, DONKER, 14);
   bouw.buis([0, 0.02, midden], 0.028, hoog - 0.05, DONKER, 8);
-  bouw.neem(new THREE.CylinderGeometry(breed / 2, breed / 2 - 0.012, 0.03, 26).translate(0, hoog - 0.015, midden), HOUT);
+  bouw.neem(new THREE.CylinderGeometry(breed / 2, breed / 2 - 0.012, 0.03, 20).translate(0, hoog - 0.015, midden), HOUT);
   for (const kant of [-1, 1]) stoel(bouw, kant * 0.56, midden, kant);
 }
 
@@ -75,10 +75,10 @@ export function bouwBar({ bouw, vel }: Werk, meubel: Meubel) {
   }
   for (const rechts of krukken(meubel)) {
     const plek = [rechts, 0, KRUK_VOOR_M] as const;
-    bouw.buis(plek, 0.19, 0.018, DONKER, 18);
+    bouw.buis(plek, 0.19, 0.018, DONKER, 14);
     bouw.buis([rechts, 0.018, KRUK_VOOR_M], 0.022, 0.66, DONKER, 8);
-    bouw.neem(new THREE.CylinderGeometry(0.17, 0.155, 0.055, 18).translate(rechts, 0.7, KRUK_VOOR_M), LEER);
-    bouw.neem(new THREE.TorusGeometry(0.15, 0.011, 5, 18).rotateX(-Math.PI / 2).translate(rechts, 0.27, KRUK_VOOR_M), STAAL);
+    bouw.neem(new THREE.CylinderGeometry(0.17, 0.155, 0.055, 14).translate(rechts, 0.7, KRUK_VOOR_M), LEER);
+    bouw.neem(new THREE.TorusGeometry(0.15, 0.011, 4, 14).rotateX(-Math.PI / 2).translate(rechts, 0.27, KRUK_VOOR_M), STAAL);
   }
 }
 
@@ -93,7 +93,7 @@ export function bouwServies({ bouw, gloed, vel }: Werk, meubel: Meubel) {
   bouw.doos({ op: [0, hoog - 0.03, diep / 2], maat: [breed + 0.02, 0.03, diep], kleur: STEEN });
   bouw.doos({ op: [0, 0.09, diep - 0.012], maat: [0.006, hoog - 0.16, 0.004], kleur: DONKER });
   const op = (dx: number, dz: number, boven: number, onder: number, h: number, tint: string, y = hoog) =>
-    bouw.neem(new THREE.CylinderGeometry(boven, onder, h, 14).translate(dx, y + h / 2, dz), kleur(tint));
+    bouw.neem(new THREE.CylinderGeometry(boven, onder, h, 10).translate(dx, y + h / 2, dz), kleur(tint));
   // Suikerpot met schenktuit, potje lepeltjes, stapels deksels en servetten.
   op(-0.3, 0.2, 0.038, 0.045, 0.13, '#f5f3ee');
   op(-0.3, 0.2, 0.012, 0.04, 0.045, '#b4babe', hoog + 0.13);

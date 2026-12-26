@@ -65,7 +65,8 @@ export function* maakIndelingRustig(
   const { zelfscan, ...plekken } = zoekPlekken({ maat, meubels, sluis, vakken, hindernissen });
   yield;
   const { soort } = maat;
-  const kaart = soort === 'koffie' ? uitSchap('heet', 'brood') : soort === 'bakker' ? uitSchap('brood', 'heet') : [];
+  const [warm, brood] = [uitSchap('heet'), uitSchap('brood')];
+  const kaart = soort === 'koffie' ? [...warm, ...brood] : soort === 'bakker' ? [...brood, ...warm] : [];
   return {
     ...maat, meubels, sluis, vakken, deuren, zelfscan, plekken, hindernissen,
     kaart: kaart.map(({ id }) => id),

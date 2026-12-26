@@ -37,7 +37,7 @@ export function donut(): THREE.BufferGeometry {
 }
 
 /** Gevouwen driehoek van bladerdeeg, bol in het midden. */
-export function flap(): THREE.BufferGeometry {
+export function flap(bodem: boolean): THREE.BufferGeometry {
   const hoeken = [[-H, H], [H, H], [0, -H]] as const;
   const [plek, uv, index]: [number[], number[], number[]] = [[], [], []];
   const punt = (x: number, y: number, z: number) => {
@@ -58,6 +58,11 @@ export function flap(): THREE.BufferGeometry {
       const [a, b, c, d] = [ring[laag]![i]!, ring[laag]![j]!, ring[laag + 1]![i]!, ring[laag + 1]![j]!];
       index.push(a, c, d, a, d, b);
     }
+  }
+  if (bodem) {
+    // Eigen hoekpunten, anders lijkt de scherpe rand rond.
+    const [onder, midden] = [ring[2]!.map((i) => punt(plek[i * 3]!, 0, plek[i * 3 + 2]!)), punt(0, 0, 0.12)];
+    onder.forEach((hoek, i) => index.push(midden, onder[(i + 1) % 9]!, hoek));
   }
   return af(plek, uv, index);
 }

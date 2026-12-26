@@ -12,6 +12,7 @@ import type { Winkelsoort } from '@/lib/3d/winkel/indeling/typen';
 import { maakWinkelmensen } from '@/lib/3d/winkel/mensen/winkelmensen';
 import { plaatsWinkel } from '@/lib/3d/winkel/plaatsWinkel';
 import { maakHandproducten } from '@/lib/3d/winkel/product/inHand';
+import { maakAf } from '@/lib/3d/winkel/werk';
 import { maakOpeten } from '@/lib/winkel/opeten';
 import { maakTas } from '@/lib/winkel/tas';
 
@@ -72,7 +73,7 @@ type Zaak = ReturnType<typeof maakZaak>;
 
 /** Laat voor de camera zien wat je vasthoudt; in de wereld doet je personage dat. */
 function maakHanden({ winkel, opeten }: Zaak) {
-  const [groep, los] = [new THREE.Group(), maakHandproducten()];
+  const [groep, los] = [new THREE.Group(), maakAf(maakHandproducten())];
   groep.position.set(0.16, -0.27, -0.55);
   let vast: string | null = null;
   return {

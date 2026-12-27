@@ -199,10 +199,10 @@ test('wie niet door een draaideur kan, loopt bij elke ingang buiten langs naar d
   }
 }, 60_000);
 
-test('de vleugels zijn samen twee tekenopdrachten', () => {
+test('de vleugels zijn samen twee tekenopdrachten, met die van de gemeente erbij', () => {
   const reeksen: THREE.InstancedMesh[] = [];
   station.groep.traverse((deel) => {
-    if (deel instanceof THREE.InstancedMesh && deel.count === draaideuren.length * VLEUGELS) reeksen.push(deel);
+    if (deel instanceof THREE.InstancedMesh && deel.count === (draaideuren.length + 1) * VLEUGELS) reeksen.push(deel);
   });
   expect(reeksen.length).toBeGreaterThanOrEqual(2);
 });

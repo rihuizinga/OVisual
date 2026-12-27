@@ -4,7 +4,7 @@ import { ligtIn } from '../../../spoor/wereld';
 import { DEUREN } from '../ingang/deuren';
 import { GEVEL_Y, HAL } from '../plan';
 import { DAK, DAKGAT, dakhoogte, DAKRAND, dakstukken, dakvlak, DAKVLAKKEN, PATIO_Y, verdeelRand } from './dakplan';
-import { PLEKKEN } from './letters';
+import { KLOKKEN, PLEKKEN } from './letters';
 import { LUIFEL } from './luifel';
 
 const oppervlak = (rand: readonly Punt[]) =>
@@ -58,4 +58,17 @@ test('de letters liggen vlak voor de gevel en kijken naar buiten', () => {
     }
     expect(y - hoog / 2).toBeGreaterThan(PATIO_Y);
   }
+});
+
+test('de klok hangt rechts naast "Delft", voor het glas en onder de dakrand', () => {
+  expect(KLOKKEN).toHaveLength(2);
+  KLOKKEN.forEach(({ v, u, y, uit, hoog }, i) => {
+    const letters = PLEKKEN[i + 1]!;
+    const hoek = (uit * Math.PI) / 180;
+    // Wie ervoor staat heeft rechts aan deze kant.
+    const rechts = (v - letters.v) * -Math.cos(hoek) - (u - letters.u) * Math.sin(hoek);
+    expect(rechts).toBeGreaterThan(4);
+    expect(ligtIn([v, u], DAKRAND)).toBe(false);
+    expect(y + hoog / 2).toBeLessThan(dakhoogte([v, u]) - 0.4);
+  });
 });

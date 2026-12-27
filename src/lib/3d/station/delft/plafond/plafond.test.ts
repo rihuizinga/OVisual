@@ -1,8 +1,11 @@
 import * as THREE from 'three';
 import { expect, test, vi } from 'vitest';
+import type { Plattegrond } from '@/services/ov/types';
 import { voltooi } from '../../../navigatie/werk';
 import { ligtIn } from '../../../spoor/wereld';
+import { bouwStationswereld } from '../../bouwStationswereld';
 import { HAL } from '../plan';
+import kaart from '../testkaart.json';
 import { tekenKaart } from './kaart';
 import gegevens from './kaartdata.json';
 import { maakLatten } from './latten';
@@ -59,4 +62,24 @@ test('de kaart tekent alle huizen en noemt Delft', () => {
   tekenKaart(stift as unknown as CanvasRenderingContext2D);
   expect(gegevens.panden.length).toBeGreaterThan(4000);
   expect(namen).toEqual(expect.arrayContaining(['DELFT', 'Markt', 'Oude Delft', 'Schie']));
+});
+
+test('ook bij de noordingang zie je het plafond, en ver buiten het gebouw niet', () => {
+  const station = bouwStationswereld(kaart as unknown as Plattegrond, 'DT')!;
+  station.groep.updateMatrixWorld();
+  const latten = () => {
+    let gezien = 0;
+    station.groep.traverseVisible((deel) => {
+      const stof = (deel as THREE.Mesh).material;
+      if (stof instanceof THREE.Material && stof.customProgramCacheKey().endsWith('latten')) gezien++;
+    });
+    return gezien;
+  };
+  const vanaf = (v: number, u: number) => {
+    const { x, z } = station.groep.localToWorld(new THREE.Vector3(v, 0, u));
+    station.ververs(0.01, { x, y: 0, z });
+    return latten();
+  };
+  expect([vanaf(-7, -88), vanaf(0, 0), vanaf(120, 0)]).toEqual([1, 1, 0]);
+  station.opruimen();
 });

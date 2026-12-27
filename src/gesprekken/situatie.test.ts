@@ -19,6 +19,7 @@ const WOORDEN: Record<string, Woord> = {
     behalve: {
       'een trap of ladder in een verhaal': 'bewaren-of-weggooien pas-gestopt zes-jaar-niet-gebeld toren-beklimmen glazenwasser',
       'een vergelijking of een opname': 'geluidenvanger fiets-met-pensioen',
+      'de treden van een kerktoren': 'toerist-nieuwe-kerk',
     },
   },
   trap: {
@@ -29,6 +30,7 @@ const WOORDEN: Record<string, Woord> = {
         'geluidenvanger hond-aan-het-werk pas-gestopt drumbuur kind-verhuist taart-reunie storingsmonteur '
         + 'pudding-wordt-oud toren-beklimmen',
       'trappen op de fiets, of een vergelijking': 'vouwfiets tandem fiets-met-pensioen mooiste-woord',
+      'erin trappen': 'stad-regenplas',
     },
   },
   bank: {
@@ -44,7 +46,10 @@ const WOORDEN: Record<string, Woord> = {
   bord: {
     zoek: /\b(dat|dit|het) bord\b/i,
     mits: ({ bij }) => bij === 'bord',
-    behalve: { 'een bord in een verhaal': 'blauwschilder toetje-eerst losse-tand tandem ineke-neemt-afscheid terug-uit-finland' },
+    behalve: {
+      'een bord in een verhaal': 'blauwschilder toetje-eerst losse-tand tandem ineke-neemt-afscheid terug-uit-finland',
+      'het bord waar de soep in zat': 'terras-wiebeltafel',
+    },
   },
   koffer: {
     zoek: /koffers?\b/i,

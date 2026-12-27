@@ -3,12 +3,13 @@ import { maakOndergrond } from '../../wereld/fiets/ondergrond';
 import { naarBus, naarWereld } from '../binnen/ligging';
 import { haltes, speel, vertrek } from './speelproef';
 
-test('met een fiets kom je een bus niet in of door, en op het perron loop je ermee aan de hand', { timeout: 60_000 }, () => {
+test('met een fiets kom je een bus niet in of door, en andere fietsers blijven van het busperron af', { timeout: 60_000 }, () => {
   const spel = speel([vertrek(80)]);
   const { vloot } = spel;
-  const { rijdbaar } = maakOndergrond({ navigatie: vloot.navigatie, stalling: null });
+  const { rijdbaar, netjes } = maakOndergrond({ navigatie: vloot.navigatie, stalling: null });
   const { wacht } = haltes().find(({ letter }) => letter === 'H')!;
-  expect(rijdbaar(wacht)?.soort).toBe('voetgebied');
+  expect(rijdbaar(wacht)?.soort).toBe('straat');
+  expect(netjes(wacht)?.soort).toBe('voetgebied');
   expect(spel.tot(() => vloot.bussen()[0]?.open() ?? false, 90)).toBe(true);
   const bus = vloot.bussen()[0]!;
   const midden = () => naarWereld(bus.stand(), { x: 0, y: 0, z: bus.soort.lang / 2 });

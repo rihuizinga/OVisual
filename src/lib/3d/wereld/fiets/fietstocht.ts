@@ -7,7 +7,6 @@ import type { Tocht } from '../plaats/verreweg';
 import type { Loopwensen, Plaats, Stand } from '../typen';
 import { HOOGTE_M, zoekFietsweg, type Straatgrond } from './fietsweg';
 
-/** Zo ver van het station ligt de straat er altijd. Verder weg komt hij pas als je in de buurt bent, en gaat de rit in stukken. */
 /** Is er nog zoveel van dit stuk over, dan zoeken we het volgende alvast; zo fiets je door zonder te stoppen. */
 const VERDER_M = 45;
 /** Zoveel milliseconden per beeld zoeken we aan de weg. */
@@ -60,6 +59,7 @@ interface Rit {
   pogingen: number;
 }
 
+/** Zo ver van het station ligt de straat er altijd. Verder weg komt hij pas als je in de buurt bent, en gaat de rit in stukken. */
 const isThuis = ({ x, z }: Plaats) => Math.max(Math.abs(x), Math.abs(z)) < STRAAT_M;
 
 /** Hoe hard: rustig door een bocht, en op tijd remmen voor het eind. */
@@ -133,7 +133,7 @@ interface Opdracht extends Doel {
   rit: Rit | null;
 }
 
-/** Brengt je op de fiets naar een plek: rijden waar het mag, lopen waar het moet. Stuur je zelf, dan neem je het over. */
+/** Brengt je op de fiets naar een plek, liever over de weg dan over de stoep. Stuur je zelf, dan neem je het over. */
 export function maakFietstocht(opzet: Opzet) {
   const { grond, fiets, rijdbaar } = opzet;
   let nu: Opdracht | null = null;

@@ -4,6 +4,7 @@ import type { Gevelstand } from '../../pand/materiaal';
 import { SNEEUW } from '../../sneeuw';
 import type { Vloeistof } from './vorm/lagen';
 import { KOP, PUNT, PUNT_KOP, TEKEN } from './teken';
+import { STOF } from './vorm/typen';
 
 const RONDJE = 2 * Math.PI;
 
@@ -25,9 +26,13 @@ function maakMateriaal(stand: Gevelstand, klok: { value: THREE.Vector2 }, vloei:
       .replace('#include <color_fragment>', `#include <color_fragment>\n${TEKEN}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         normal = normalize(normal + (viewMatrix * vec4(bobbel, 0.0)).xyz);`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(roughness, 0.08, spiegelt), 0.35, metaal);')
+      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = mix(mix(roughness, 0.08, spiegelt),
+        stof == ${STOF.staal} ? 0.18 : 0.35, metaal);`)
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = max(0.5 * spiegelt, metaal);')
-      .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n        radiance *= 1.0 + 4.0 * spiegelt;')
+      .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+        radiance *= 1.0 + 4.0 * spiegelt;
+        if (stof == ${STOF.pui} || stof == ${STOF.staal})
+          radiance *= huizenrij(inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix), metaal);`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(0.05 + 0.4 * metaal));`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n        totalEmissiveRadiance += gloed;');

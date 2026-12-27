@@ -153,6 +153,13 @@ function zoekLandingen({ navigatie, binnen, grond }: Opzet, klaar: (plekken: rea
   };
 }
 
+/** Wacht er iemand op een weg, dan werken we harder door. */
+const metHaast = (vraag: (plek: Plaats) => Wegstand, haast: () => void) => (plek: Plaats): Wegstand => {
+  const stand = vraag(plek);
+  if (stand === 'bezig') haast();
+  return stand;
+};
+
 /** De gebouwen staan op de grond, ook waar die lager ligt. */
 const opHoogte = (grond: Straathoogte, dicht: Ruimte['dicht']): Ruimte['dicht'] => (x, y, z) => dicht(x, y - grond(x, z), z);
 
@@ -192,13 +199,11 @@ export function maakStraat(opzet: Opzet) {
     dicht: opHoogte(grond, (x, y, z) => panden.dicht(x, y, z) || aanbouw.dicht(x, y, z)),
     /** Liggen de echte straten er al? Tot die tijd zijn er alleen smalle paden. */
     ligt: () => ligt,
+    /** Liggen er echte straten onder deze plek? Daar kun je landen. */
+    straatOnder: (plek: Plaats) => (ligt && stad?.straatOnder(plek)) ?? false,
     landing: (plek: Plaats) => dichtstbij(landingsplekken, plek, (waar) => stad?.zitVast(waar) ?? true) ?? stad?.landing(plek) ?? null,
     /** Kun je hierheen lopen? Null als de plek niet op de kaart staat. Vraag je het en is de weg er nog niet, dan werken we even harder. */
-    weg(plek: Plaats): Wegstand {
-      const stand = stad && ligt ? stad.weg(plek) : 'bezig';
-      if (stand === 'bezig') tempo.haast();
-      return stand;
-    },
+    weg: metHaast((plek) => (stad && ligt ? stad.weg(plek) : 'bezig'), tempo.haast),
     /** Ben je aan de rand van de kaart? Daarna houdt de straat op. */
     bijRand: (plek: Plaats) => stad?.bijRand(plek) ?? false,
     leg(gegevens: Grond) {

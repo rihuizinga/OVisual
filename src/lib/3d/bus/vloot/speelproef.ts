@@ -38,7 +38,7 @@ export async function zetNoordeinde(aan: boolean) {
   await wachtTot(() => kent(NOORDEINDE) === aan);
   return kent(NOORDEINDE);
 }
-export const { straat } = station;
+export const { straat, navigatie: straatnavigatie } = station;
 
 export const NU = Date.parse('2026-12-28T10:00:00Z');
 const SEC = 1 / 20;

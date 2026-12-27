@@ -1,22 +1,31 @@
 import type { Personagehouding } from '../../../personage/beweging/beweger';
-import type { Stand } from '../../../wereld/typen';
+import type { Plaats, Stand } from '../../../wereld/typen';
 import type { Spoorbocht } from '../../vorm/spoorbocht';
 import type { Inzittende } from '../figuren';
 import { draai, hoekNaar, inWereld, ver, type Ganger } from '../gang';
 import type { Benen } from './benen';
 import { maakBeurt, type Beurt, type Controleopzet, type Klant } from './beurt';
-import { kiesVolgende, staBij } from './volgorde';
+import { kiesVolgende, staBij, staBijSpeler } from './volgorde';
 
 /** Zo dichtbij kan de conducteur de speler vanuit het gangpad helpen, ook als die er zelf staat. */
 const BIJ_M = 1.1;
 /** Verschuift de speler zoveel, dan loopt hij naar de nieuwe plek. */
 const VERPLAATST_M = 0.6;
 
+/** Bij jou staat hij wat verder weg; is daar geen plaats, dan toch vlak naast je stoel. */
+function gaNaar({ passagier, zit }: Klant, klant: Stand, { plek }: Ganger, benen: Benen): Stand | null {
+  const ruim = !passagier && zit ? [staBijSpeler(klant, plek)] : [];
+  return [...ruim, staBij(klant, plek)].find((kans) => benen.ga(kans)) ?? null;
+}
+
 /** De ronde: van stoel naar stoel, tot iedereen in de buurt geweest is. */
 export function maakRonde(wie: Ganger, opzet: Controleopzet, benen: Benen, bocht: Spoorbocht) {
   const gehad = new Set<Klant['passagier']>();
   let spelend: Partial<Personagehouding> = {};
   let [richting, doel, plek, beurt]: [number, Klant | null, Stand | null, Beurt | null] = [0, null, null, null];
+
+  /** Waar de klant was toen hij erheen ging. */
+  let bij: Plaats = wie.plek;
 
   const spelerInTrein = (): Stand | null => {
     const ik = opzet.speler();
@@ -47,8 +56,8 @@ export function maakRonde(wie: Ganger, opzet: Controleopzet, benen: Benen, bocht
   function zoek(mensen: readonly Inzittende[]): boolean {
     doel = kiesVolgende(klanten(mensen), waar, wie.plek, richting);
     if (!doel) return false;
-    plek = staBij(waar(doel), wie.plek);
-    if (!benen.ga(plek)) return (klaar(), true);
+    [plek, bij] = [gaNaar(doel, waar(doel), wie, benen), waar(doel)];
+    if (!plek) return (klaar(), true);
     if (Math.abs(plek.x - wie.plek.x) > 0.5) richting = Math.sign(plek.x - wie.plek.x);
     if (doel.passagier) doel.passagier.controle = {};
     return true;
@@ -60,8 +69,7 @@ export function maakRonde(wie: Ganger, opzet: Controleopzet, benen: Benen, bocht
     const ik = doel.stand();
     if (!ik) return klaar();
     if (!doel.zit && ver(ik, wie.plek) < BIJ_M) return void ([wie.weg, plek] = [[], { ...wie.plek, hoek: hoekNaar(wie.plek, ik) }]);
-    const nieuw = staBij(ik, wie.plek);
-    if (ver(nieuw, plek) > VERPLAATST_M && benen.ga(nieuw)) plek = nieuw;
+    if (ver(ik, bij) > VERPLAATST_M) [plek, bij] = [gaNaar(doel, waar(doel), wie, benen) ?? plek, ik];
   }
 
   return {

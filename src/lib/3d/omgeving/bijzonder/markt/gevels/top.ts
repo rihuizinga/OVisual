@@ -6,7 +6,8 @@ import { blok, boog, opPlek, plaat, rechthoek } from '../vorm/vormen';
 import { VERF, type Huis, type Topsoort } from './huizen';
 
 const ACHTER = -0.35;
-const VOOR = 0.09;
+/** De top staat net voor de muur en de goot eronder. */
+const VOOR = 0.15;
 
 /** Rechterhelft van de omtrek, van de goot naar de top; `half` is de halve breedte. */
 export function omtrekVan(soort: Topsoort, half: number, goot: number, top: number): Punt2[] {
@@ -58,7 +59,7 @@ export function bouwTop(m: Metselaar, [, van, tot, z, goot, gemeten, soort, verf
   const { muur, stuc } = VERF[verf];
   const half = (tot - van) / 2;
   // Een topgevel steekt altijd iets boven het dak erachter uit.
-  const [voet, top] = [goot - 0.5, gemeten + 0.55];
+  const [voet, top] = [goot - 0.8, gemeten + 0.55];
   const rechts = omtrekVan(soort, half, goot, top);
   const omtrek = tegenDeKlok([[-half, voet], [half, voet], ...rechts, ...[...rechts].reverse().map(([x, y]): Punt2 => [-x, y])]);
   m.in(opPlek((van + tot) / 2, 0, z), () => {

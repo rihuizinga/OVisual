@@ -1,4 +1,5 @@
 import type { Standplaats } from '../neerzetten';
+import * as waag from '../waag/plek';
 
 /**
  * Noordkant van de Markt. Gemeten in de luchtfoto van PDOK: waar de luifels hangen, hoe ver ze uitsteken en waar tafels staan.
@@ -34,6 +35,42 @@ export const TERRASSEN: readonly Terras[] = [
   { van: 22, tot: 29.4, voor: 9.6, achter: 5 }, { van: 31.4, tot: 38.4, voor: 11.6, achter: 5 },
   { van: 40.4, tot: 46.6, voor: 11.6, achter: 5.2 }, { van: 48.6, tot: 52.8, voor: 10.6, achter: 5.6 },
   { van: 54.8, tot: 59.6, voor: 9.8, achter: 5.8 }, { van: 61.6, tot: 66.4, voor: 9.8, achter: 5.8 },
+];
+
+/** Zuidkant, vanaf de Oude Langendijk langs de gevels: x naar rechts, z naar het plein. De gevellijn is gemeten (BAG). */
+export const ZUIDKANT: Standplaats = { PLEK: { lat: 52.0114180, lng: 4.3592865 }, KIJKT_NAAR: 328.17 };
+
+/** Een rij terrassen met dezelfde meubels. */
+export interface Terrasrij {
+  bij: Standplaats;
+  terrassen: readonly Terras[];
+  /** Rieten stoelen in plaats van houten. */
+  riet?: boolean;
+  /** Windschermen en een krijtbord; alleen waar het terras los op het plein ligt. */
+  scherm?: boolean;
+  /** Welke terrassen grijze parasols hebben; de rest is wit. */
+  grijs?: readonly number[];
+}
+/**
+ * Bij de Waag zijn de vakken met tafels gemeten in de luchtfoto. Aan de zuidkant ligt de stoep daar in de schaduw:
+ * die groepjes, dicht tegen de gevel, zijn geschat naar een beschrijving van foto's van de eigenaar.
+ */
+export const RIJEN: readonly Terrasrij[] = [
+  { bij: NOORDKANT, terrassen: TERRASSEN, scherm: true, grijs: [2, 5, 6] },
+  {
+    bij: ZUIDKANT, riet: true,
+    terrassen: [
+      { van: 3, tot: 7, voor: 2.9, achter: 0.9 }, { van: 13, tot: 19, voor: 2.9, achter: 0.9 },
+      { van: 25, tot: 29, voor: 2.9, achter: 0.9 },
+    ],
+  },
+  {
+    bij: waag, grijs: [1],
+    terrassen: [
+      { van: 9.6, tot: 16, voor: 11.8, achter: 8 }, { van: 1.4, tot: 7.4, voor: 13.2, achter: 8.4 },
+      { van: -6.8, tot: -0.8, voor: 14, achter: 9 }, { van: -14.4, tot: -9, voor: 14.6, achter: 9.2 },
+    ],
+  },
 ];
 
 /** De kerstboom, op een plek die het zicht op stadhuis en kerk vrij laat; geschat. */

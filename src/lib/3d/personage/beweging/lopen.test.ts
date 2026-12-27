@@ -3,7 +3,7 @@ import { BOT, RUST } from '../vorm/skelet';
 import { maakAard } from './aard';
 import { maakBeweger, type Personagehouding } from './beweger';
 import { plekVan } from './botten';
-import { gangtempo, schrede } from './gang';
+import { gangtempo, schrede } from './lopen/tempo';
 import type { Drager } from './hand/drager';
 
 const uit = new Float32Array(600);

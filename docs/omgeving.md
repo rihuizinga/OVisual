@@ -132,7 +132,7 @@ straat.opruimen();
 | Waar baksteen, lichte en donkere steen in de kerktoren wisselen (42,5 en 63,5 meter) | Gemeten in de luchtfoto, die schuin genoeg hangt om de zuidkant te zien |
 | Hoogte van de kerktoren, 108,75 meter | <https://oudeennieuwekerkdelft.nl/en/new-church/tower/history> (via een zoekmachine gelezen) |
 | Bouwtijd 1618-1620, Hendrick de Keyser, beeld van Vrouwe Justitia, rode luiken | <https://en.wikipedia.org/wiki/Delft_City_Hall> (via een zoekmachine gelezen) |
-| Standbeeld van Hugo de Groot: brons, Frans Stracké, 1886, sinds 2004 dichter bij de kerk | <https://delft.kunstwacht.nl/kunstwerken/pdf/359-hugo-de-groot> (via een zoekmachine gelezen) |
+| Standbeeld van Hugo de Groot, met HUGO GROTIUS op de sokkel: brons, Frans Stracké, 1886, sinds 2004 dichter bij de kerk | <https://delft.kunstwacht.nl/kunstwerken/pdf/359-hugo-de-groot> (via een zoekmachine gelezen) |
 | Plek van het standbeeld (BGT); ruim vijf meter hoog met een lage trede eromheen (AHN) | Gemeten |
 | Luifels en vakken met tafels aan de noordkant | Gemeten in de luchtfoto van PDOK (8 cm) |
 | Breedte van elk huis (BAG), hoogte van goot en top aan het plein (AHN) | Gemeten |
@@ -147,6 +147,8 @@ straat.opruimen();
 | Stadhuis: luiken en glas | Kleur gemeten op een foto van de eigenaar, bij bewolkt weer |
 | Stadhuis: overal grijsbeige steen, donkere lijsten en pilasters, grijze toren met zwarte wijzerplaten, klokken achter klankborden | Naar een beschrijving van foto's van de eigenaar; kleuren en maten van deze onderdelen geschat |
 | Stadhuis: hoogte van toren, middentop en schoorstenen | Gemeten (AHN); de gouden punten en de smeedijzeren kroontjes erop zijn geschat |
+| Tafels bij de Waag, twee rijen fietsen langs het stadhuis | Plek gemeten in de luchtfoto van PDOK; aantal, meubels en parasols geschat |
+| Groepjes met rieten stoelen aan de zuidkant, grijze parasols | Geschat, naar een beschrijving van foto's van de eigenaar |
 | Wachters en Vrouwe Justitia | Eigen vormen uit `personage/beelden`; houding en maat geschat |
 | Stadhuis: luiken naast de onderste helft, stenen kruizen, zware lijsten, middentop, breed en smal galmgat | Naar die foto; maten binnen de gevel geschat |
 | Stadhuis: de gouden regel boven de balkondeur | Tekens zonder betekenis, want de tekst kennen we niet |
@@ -156,11 +158,18 @@ straat.opruimen();
 - `gevels/huizen.ts` heeft de maten van alle huizen; `dt.ts` geeft de gewone gebouwen dezelfde kleur. Er staan bewust geen zaaknamen.
 - Van november tot en met maart staan er minder tafels. De parasols staan het hele jaar open en klappen dicht als het regent. De kerstboom
   staat er van 6 december tot en met 6 januari.
-- Terrassen bestaan alleen binnen 130 meter, fietsen binnen 90 en duiven binnen 70. Duiven vliegen op als je dichtbij komt, en
+- Terrassen bestaan alleen binnen 130 meter, fietsen binnen 90 en duiven binnen 50. Duiven vliegen op als je dichtbij komt, en
   zijn er 's nachts niet. Dat er fietsen tegen de lantaarns staan is geschat; de plek van die lantaarns komt uit de BGT.
 - `hindernissen.ts` geeft de navigatie waar je omheen loopt: trap, portaal, standbeeld, draaiorgel, terrassen, fietsen en kerstboom.
 - Van ver staat er een eenvoudige vorm. Binnen 230 meter ontstaat de fijne, in stukjes van ongeveer 3 ms per beeld (een telefoon doet er langer over); voorbij 290 meter gaat hij weg.
+- Eén vorm heeft lagen (`vorm/lagen.ts`): kleine details zie je alleen van dichtbij, en van een afstand staat er iets eenvoudigs voor in de
+  plaats. De schaduw komt altijd van de eenvoudige vorm. Wat buiten beeld ligt, wordt niet getekend.
+- Van de stoelen (13 meter) en fietsen (7 meter) is alleen wat vlak bij je staat fijn (`vorm/veel.ts`). Doel: hooguit 60.000 driehoeken extra
+  per beeld, met de schaduw meegeteld.
+- Hugo de Groot heeft drie maten. De fijnste ontstaat pas binnen 6 meter en gaat na 9 meter weer weg (`kerk/hugoDichtbij.ts`).
 - `zitplekken.ts`: op de brede plaat rond Hugo de Groot kun je op twaalf plekken zitten.
+- Kleine details vloeien in ruim een halve seconde in en uit (`maakOvergang` in `vorm/lagen.ts`), zodat je niets ziet verspringen.
+- `infoborden.ts`: naast Hugo de Groot staat een bordje dat je kunt lezen. Het bordje zelf is bedacht; de feiten zijn algemeen bekend.
 - `orgel/` is er binnen 150 meter. Muziek en poppen lezen allebei `orgelNu`, dus ze lopen gelijk. Het front is één eigen tekening van 1024 bij 512.
 - Al het andere deelt één materiaal zonder plaatjes. Muren en daken gebruiken dezelfde tekening als de huizen eromheen (`teken.ts`).
 - De klokken wijzen de Nederlandse tijd aan; de wijzers tekent de grafische kaart.
@@ -269,8 +278,27 @@ bij PDOK): het plein voor de ingang van NS ligt op 2,0 meter boven NAP, de tramb
 Het plein voor de gemeente loopt over ongeveer vijftig meter af, van 1,9 naar 0,1 meter.
 - `straat/hoogte/straathoogte.ts` geeft de hoogte van de stoep op elke plek. `STRAATHOOGTE_DEEL` staat op 0: alles blijft vlak.
 - Zet hem pas op 1 als alles ermee rekent: grond en spullen, looproutes en hindernissen, trams, bruggen en kades, en het station.
+- Sluit aan met `maakGolf` (`golf.ts`): `hoogte` voor een punt, `vouw` voor een vlak en `knik` voor een rand. Staat de hoogte uit, dan kost
+  dat niets. Grond, stoepranden, spullen, licht, onze bruggen, de luchtfoto en gewone gebouwen rekenen er al mee.
+- Een gebouw zakt in zijn geheel, tot het laagste punt van de straat eromheen. Met `opPlein` in `bijzonder/` blijft het staan.
+- De foto onder de straat (`ondergrond.ts`) ligt vlak onder de rijbaan en alleen bij gewoon water dieper. `kelders.test.ts` loopt alle
+  vloeren onder de grond van station Delft na, met de hoogte uit en aan.
 - De meting staat in `delft.json`, om de tien meter. Vernieuwen: `python3 scripts/omgeving/straathoogte.py`.
 - Onder gebouwen en water is niets gemeten; daar loopt de hoogte vloeiend door. De oude stad (tot 80 centimeter lager) doet niet mee.
+
+## Gekartelde gevels
+
+De bron meet een voorgevel boven een winkel soms gekarteld, tot een meter naar achteren, met scheve strookjes dak ertussen. Die staken door
+de muur. `pand/muur/recht.ts` legt zo'n gevel in één vlak. Een uitbouw met een muur evenwijdig aan de straat erachter blijft staan.
+Een kleine luifel die scheef gemeten is, komt waterpas op zijn laagste punt te liggen.
+
+## Winkels op straat
+
+- `pand/glsl/winkel.ts` tekent op de begane grond een etalage met spullen op twee dieptes, een deur en een houten lijst. Er komt geen
+  driehoek bij. Verder dan 35 tot 75 meter gaat het over in één kleur.
+- Dat er een winkel zit, komt uit de bron of uit onze schatting. Wat er in de etalage ligt is verzonnen
+  (`pand/glsl/waren.ts`: boeken, kleding, brood, planten of aardewerk, per winkel één soort); er staan geen namen op.
+- Lamplicht valt op de spullen. Een egale gloed over de hele ruit maakte van elke pui een leeg wit vlak.
 
 ## Gebouwen op straathoogte
 

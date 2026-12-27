@@ -68,6 +68,22 @@ export class Bouwer {
     this.vlak([[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], tint, beeld);
   }
 
+  /** Ronde schijf die naar voren kijkt, met het hele plaatje erop. */
+  schijf([x, y, z]: Punt3, straal: number, [u, v, breed, hoog]: Beeld, hoeken = 32) {
+    const eerste = this.plekken.length / 3;
+    const n = new THREE.Vector3(0, 0, 1).transformDirection(this.stand);
+    const rond = Array.from({ length: hoeken }, (_, i) => (i / hoeken) * Math.PI * 2).map((a) => [Math.cos(a), Math.sin(a)] as const);
+    for (const [cx, cy] of [[0, 0] as const, ...rond]) {
+      const punt = new THREE.Vector3(x + cx * straal, y + cy * straal, z).applyMatrix4(this.stand);
+      this.plekken.push(punt.x, punt.y, punt.z);
+      this.normalen.push(n.x, n.y, n.z);
+      this.kleuren.push(1, 1, 1);
+      // Net binnen de rand van het plaatje, zodat de achtergrond er niet omheen piept.
+      this.uv.push(u + breed * (0.5 + cx * 0.48), v + hoog * (0.5 + cy * 0.48));
+    }
+    for (let i = 0; i < hoeken; i++) this.index.push(eerste, eerste + 1 + i, eerste + 1 + ((i + 1) % hoeken));
+  }
+
   doos({ op: [x, y, z], maat: [b, h, d], kleur: tint, beeld = {}, zonder = [] }: Doos) {
     const [x0, x1, y1, z0, z1] = [x - b / 2, x + b / 2, y + h, z - d / 2, z + d / 2];
     const kanten: Record<Zijde, [Punt3, Punt3, Punt3, Punt3]> = {

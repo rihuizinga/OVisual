@@ -11,7 +11,7 @@ import { maakBotsen } from './botsen';
 import { maakGesprekken, type Botszinnen, type Lopend, type Praatstand } from './gesprekken';
 import type { Passagier } from '../../trein/reizigers/passagier';
 import { maakPraatcamera } from './praatcamera';
-import { alsReiziger } from './treinmensen';
+import { alsReiziger, wordtPassagier } from './treinmensen';
 import { kanPraten, kruin, naamVan } from './wie';
 import { maakWolkjes, type Wolk } from './wolkje';
 import type { Dicht, Zitplaats } from './zitbeeld';
@@ -152,6 +152,18 @@ function maakAanspreker({ lader, wolkjes, gesprekken, speler, bijFout }: Aanspre
   return { gevraagd: () => gevraagd, spreekAan };
 }
 
+/** De trein neemt mensen van het station mee. */
+const maakOverstap = ({ met, wissel }: ReturnType<typeof maakGesprekken>, gevraagd: () => Reiziger | null) => ({
+  /** Wordt iemand net aangesproken? Dan verandert er even niets. */
+  begint: (r: Reiziger) => gevraagd() === r,
+  /** Dezelfde persoon hoort nu bij de trein; een gesprek loopt gewoon door. */
+  gaatMee(r: Reiziger, passagier: Passagier) {
+    const nieuw = wordtPassagier(r, passagier);
+    if (met() === r) wissel(nieuw);
+    r.aandacht = null;
+  },
+});
+
 /** Praten met reizigers, en horen wat er om je heen gezegd wordt. */
 export function maakPraat({ mensen, passagiers = () => [], navigatie, speler, camera, teksten, omgeving, toeval, rustig, dicht }: Opzet) {
   let scherm: Praatscherm | null = null;
@@ -184,6 +196,7 @@ export function maakPraat({ mensen, passagiers = () => [], navigatie, speler, ca
       if (gesprekken.met() === r) gesprekken.breekAf(DAAR_IS_HIJ[Math.floor(toeval() * DAAR_IS_HIJ.length)]!);
       laatGaan(groepVan(r));
     },
+    ...maakOverstap(gesprekken, gevraagd),
     /** Met wie je nu praat. */
     met: gesprekken.met,
     /** Zover draai jij je hoofd en bovenlijf als je zit te praten. */

@@ -5,9 +5,9 @@ import { kleur } from '../bouwer';
 import type { Werk } from '../koeling';
 
 const [FRAME, PLANK, RAIL] = [kleur('#1f2225'), kleur('#efece4', 1.02), kleur('#f8f6f0', 1.05)];
-const [WARM, ZACHT] = [kleur('#ffe3b0', 1.35), kleur('#ffe9c6', 1.1)];
+const [WARM, ZACHT] = [kleur('#ffd793', 1.4), kleur('#ffdfae', 1.15)];
 /** Dikte van de zijkanten, waar de bak onderin ophoudt en waar de dichte kap bovenin begint. */
-const [ZIJ_M, BAK_Y, KAP_Y] = [0.04, 0.14, 2.14];
+const [ZIJ_M, BAK_Y, KAP_Y] = [0.04, 0.42, 2.2];
 
 /** Open koelwand zonder deuren: zes planken in warm licht, met een donkere kast eromheen. */
 export function bouwKoelwand({ bouw, gloed }: Werk, meubel: Meubel) {
@@ -28,7 +28,7 @@ export function bouwKoelwand({ bouw, gloed }: Werk, meubel: Meubel) {
   const binnen = breed - ZIJ_M * 2;
   hoogtes.forEach((y, i) => {
     // Onder elke plank zit een lampje, dus bovenin een vak is het het lichtst.
-    const [licht, donker] = [kleur('#fff3dc', 1), kleur('#e2d3b8', 0.72)];
+    const [licht, donker] = [kleur('#ffe6bd', 1), kleur('#dfc59c', 0.74)];
     bouw.paneel([-binnen / 2, binnen / 2], [y, hoogtes[i + 1] ?? kap], 0.044, [donker, donker, licht, licht]);
     const zonder = ['achter', 'links', 'rechts'] as const;
     const voor = diep - 0.1;

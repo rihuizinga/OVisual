@@ -103,6 +103,29 @@ test('de weg door een rijdende trein klopt, en naar buiten is er geen', () => {
   expect([vloer.soort, vloer.hoogte(van.x, van.z)]).toEqual(['trein', expect.closeTo(van.y, 2)]);
 });
 
+test('wat je in de trein nodig hebt is al uitgezocht voordat je tikt', () => {
+  const eersteTik = (vooraf: boolean) => {
+    const { plan, mijn, naarWereld, navigatie } = rijdend('sng_3');
+    let gevraagd = 0;
+    for (const vloer of mijn.trein.lokaal.vloeren) {
+      const { hoogte } = vloer;
+      vloer.hoogte = (x, z) => (gevraagd++, hoogte(x, z));
+    }
+    const klok = vi.spyOn(performance, 'now');
+    // Elke blik op de klok duurt even: zo hangt de proef niet af van hoe snel de computer is.
+    let nu = 0;
+    klok.mockImplementation(() => (nu += 0.05));
+    for (let beeld = 0; vooraf && beeld < 4000; beeld++) navigatie.werk(2);
+    klok.mockRestore();
+    gevraagd = 0;
+    const plek = (langs: number) => naarWereld({ langs, opzij: 0, hoogte: plan.instap });
+    const [eerste, laatste] = [plan.deuren[0]!, plan.deuren.at(-1)!];
+    expect(navigatie.route(plek((eerste.van + eerste.tot) / 2), plek((laatste.van + laatste.tot) / 2))).not.toBeNull();
+    return gevraagd;
+  };
+  expect(eersteTik(true)).toBeLessThan(eersteTik(false) / 5);
+});
+
 test('met open deuren aan het perron, of zonder trein, beslist het station', () => {
   const trein = rijdend('sng_3');
   const plek = trein.naarWereld({ langs: 20, opzij: 0, hoogte: 0.8 });

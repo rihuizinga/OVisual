@@ -31,7 +31,7 @@ export const WACHTERSTEEN = verf([84, 82, 76], STOF.verf);
 export const ZWARTE_STEEN = verf([44, 44, 42], STOF.steen);
 /** Hugo de Groot: gepolijst roodbruin graniet en donkerbruin brons, naar de foto's van de eigenaar. */
 export const GRANIET = verf([124, 104, 104], STOF.verf);
-export const BRONS = verf([86, 75, 64], STOF.brons);
+export const BRONS = verf([90, 64, 44], STOF.brons);
 /** Nieuwe Kerk, naar de foto's: warm bruine baksteen en zandgrijze natuursteen. */
 export const BAKSTEEN = verf([128, 97, 70], STOF.baksteen);
 export const KERKSTEEN = verf([150, 139, 117], STOF.steen);
@@ -54,6 +54,7 @@ export const DONKER_HOUT = verf([104, 70, 46], STOF.hout);
 export const DOEK_WIT = verf([228, 224, 214], STOF.verf);
 export const DOEK_BLAUW = verf([38, 92, 176], STOF.verf);
 export const DOEK_GEEL = verf([236, 186, 44], STOF.verf);
+export const RIET = verf([168, 142, 104], STOF.verf);
 export const METAAL = verf([150, 154, 156], STOF.verf);
 export const CORTEN = verf([124, 82, 54], STOF.verf);
 export const BLAD = verf([48, 74, 40], STOF.blad);

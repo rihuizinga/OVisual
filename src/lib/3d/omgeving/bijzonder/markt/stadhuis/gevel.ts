@@ -2,7 +2,7 @@ import { DEUR, LIJSTSTEEN, PILASTERSTEEN, STEEN_BOVEN, STEEN_ONDER } from '../kl
 import type { Metselaar } from '../vorm/metselaar';
 import { kroonlijst, profiel } from '../vorm/profiel';
 import type { Gat, Verf } from '../vorm/typen';
-import { blok, boog, opPlek, plaat, rechthoek, wand } from '../vorm/vormen';
+import { opMuur, blok, boog, opPlek, plaat, rechthoek, wand } from '../vorm/vormen';
 import { BIJPILASTER, DEUREN, DIEP, GOOT, HALF, LIJSTEN, PILASTER_M, PILASTERS, RAMEN } from './maten';
 import { bouwRaam, raamgat, type Raam } from './raam';
 
@@ -40,12 +40,15 @@ function rustiek(m: Metselaar, x: number, half: number, fijn: boolean) {
   const [van, tot] = [1.05, ONDERLIJST.y];
   blok(m, [x - half + 0.08, van, 0], [x + half - 0.08, tot, fijn ? 0.26 : 0.46], STEEN_ONDER);
   if (!fijn) return;
+  m.laag('ver', () => opMuur(m, [x - half + 0.04, van, 0], [x + half - 0.04, tot, 0.5], STEEN_ONDER));
   const aantal = 9;
   const stap = (tot - van) / aantal;
+  m.laag('klein', () => {
   for (let i = 0; i < aantal; i++) {
     const [smal, uit] = i % 2 ? [half - 0.08, 0.44] : [half, 0.58];
     blok(m, [x - smal, van + i * stap + 0.035, 0], [x + smal, van + (i + 1) * stap - 0.035, uit], STEEN_ONDER);
   }
+  });
 }
 
 /** Boven: gegroefde pilaster met een voet en een kapiteel. */
@@ -54,10 +57,12 @@ function gegroefd(m: Metselaar, x: number, half: number, fijn: boolean) {
   blok(m, [x - half * 0.86, van, 0], [x + half * 0.86, tot, fijn ? 0.28 : 0.34], PILASTERSTEEN);
   if (!fijn) return;
   const groeven = 4;
+  m.laag('klein', () => {
   for (let i = 0; i < groeven; i++) {
     const midden = x + ((i + 0.5) / groeven - 0.5) * half * 1.72;
     blok(m, [midden - half * 0.13, van + 0.4, 0.28], [midden + half * 0.13, tot - 0.6, 0.37], PILASTERSTEEN);
   }
+  });
   for (const [onder, boven, uit] of [[van, van + 0.3, 0.46], [tot - 0.5, tot - 0.18, 0.44], [tot - 0.18, tot, 0.5]] as const) {
     blok(m, [x - half, onder, 0], [x + half, boven, uit], PILASTERSTEEN);
   }

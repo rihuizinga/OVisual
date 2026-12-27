@@ -3,7 +3,7 @@ import type { Plaats, Stand } from '../../../wereld/typen';
 import { BAL_Z, ENKEL_Y, HEUP, HIEL_Z } from '../../vorm/skelet';
 import { glij, type V3 } from '../../vorm/veld';
 import type { Aard } from '../aard';
-import { gangtempo, schrede, staandeel } from '../gang';
+import { gangtempo, schrede, staandeel } from '../lopen/tempo';
 import { grijp } from '../hand/grijpen';
 import { ARM, mengPose, naar, POSE, POSE_MAAT, VOET, zetArm, type Pose } from '../pose';
 import { leesStand, VERDER_MS, type Standen } from './baan';

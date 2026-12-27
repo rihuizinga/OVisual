@@ -68,6 +68,8 @@ function maakBeurt({ wolkjes, meld }: Pick<Gespreksopzet, 'wolkjes' | 'meld'>, b
   return {
     nu: () => nu,
     zetNu: (lopend: Lopend | null) => void (nu = lopend),
+    /** Dezelfde persoon hoort vanaf nu bij de trein. */
+    wissel: (r: Reiziger) => void (nu && (nu.r = r)),
     /** Geeft het lopende gesprek uit handen, voor het volgende station. */
     geefDoor(): Lopend | null {
       const lopend = nu;
@@ -107,7 +109,7 @@ function maakBeurt({ wolkjes, meld }: Pick<Gespreksopzet, 'wolkjes' | 'meld'>, b
 /** Eén gesprek tegelijk: jij kiest antwoorden, de ander kijkt je aan en onthoudt je. */
 export function maakGesprekken({ wolkjes, omgeving, toeval, meld }: Gespreksopzet) {
   const { alles, bewaar, ververs: herinner } = maakHerinnering();
-  const { nu, zetNu, geefDoor, laatLos, begin: beginMet, zet, rondAf } = maakBeurt({ wolkjes, meld }, bewaar);
+  const { nu, zetNu, wissel, geefDoor, laatLos, begin: beginMet, zet, rondAf } = maakBeurt({ wolkjes, meld }, bewaar);
 
   function stopNu() {
     const stand = nu()?.stand;
@@ -124,6 +126,7 @@ export function maakGesprekken({ wolkjes, omgeving, toeval, meld }: Gespreksopze
   return {
     met: () => nu()?.r ?? null,
     geefDoor,
+    wissel,
     neemOver: (lopend: Lopend | null) => void [herinner(), zetNu(lopend)],
     spreekAan(r: Reiziger, ik: Plaats, verhalen: readonly Gesprek[], naastElkaar = false) {
       beginMet(r, ik);

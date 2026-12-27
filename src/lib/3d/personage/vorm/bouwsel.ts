@@ -35,6 +35,9 @@ interface Afwerking {
  */
 export const AANLIGGEN = { band: -1, voorop: -2, onderJas: -3, slip: -4 } as const;
 
+/** Zoveel hoeken doen we tussen twee adempauzes. */
+const PER_STAP = 40;
+
 const min3 = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const kruis = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
@@ -52,10 +55,11 @@ function buitenom(plekken: V3[], index: number[], plat: boolean): boolean {
 }
 
 /** Telt de richting van elk vlakje op bij zijn hoeken; plekken die samenvallen, delen dezelfde richting. */
-function normalen(plekken: V3[], index: number[]): V3[] {
+function* normalen(plekken: V3[], index: number[]): Generator<void, V3[]> {
   const som = new Map<string, [number, number, number]>();
   const sleutels = plekken.map(([x, y, z]) => `${Math.round(x * 2e4)},${Math.round(y * 2e4)},${Math.round(z * 2e4)}`);
   for (let i = 0; i < index.length; i += 3) {
+    if (i % (PER_STAP * 6) === 0) yield;
     const [a, b, c] = [index[i]!, index[i + 1]!, index[i + 2]!];
     const n = kruis(min3(plekken[b]!, plekken[a]!), min3(plekken[c]!, plekken[a]!));
     for (const k of new Set([sleutels[a]!, sleutels[b]!, sleutels[c]!])) {
@@ -63,6 +67,7 @@ function normalen(plekken: V3[], index: number[]): V3[] {
       som.set(k, [tot[0] + n[0], tot[1] + n[1], tot[2] + n[2]]);
     }
   }
+  yield;
   return sleutels.map((k) => {
     const [x, y, z] = som.get(k) ?? [0, 1, 0];
     const lengte = Math.hypot(x, y, z) || 1;
@@ -102,8 +107,20 @@ function weefsel(rijen: number[], kolommen: number[], breed: number, keer: boole
   return index;
 }
 
-/** Verzamelt lappen tot één vorm, met per hoek de stof, de botten en de zachte schaduw. */
+/** Doet werk in stapjes in één keer. */
+export function rondAf<T>(werk: Generator<void, T>): T {
+  for (;;) {
+    const stap = werk.next();
+    if (stap.done) return stap.value;
+  }
+}
+
+/**
+ * Verzamelt lappen tot één vorm, met per hoek de stof, de botten en de zachte schaduw. Het rekenwerk gebeurt pas bij `maak`, of
+ * verdeeld over meer beelden met `inStapjes`.
+ */
 export class Bouwsel {
+  private wacht: [Lap, Afwerking][] = [];
   private plek: number[] = [];
   private normaal: number[] = [];
   private uv: number[] = [];
@@ -115,12 +132,11 @@ export class Bouwsel {
   private grof: number[] = [];
 
   lap(lap: Lap, afwerking: Afwerking): this {
-    this.naai(lap, afwerking, 1);
-    if (afwerking.beide) this.naai(lap, afwerking, -1);
+    this.wacht.push([lap, afwerking]);
     return this;
   }
 
-  private naai({ kolommen, rijen, punt, plat, keer = false }: Lap, afwerking: Afwerking, kant: 1 | -1) {
+  private *naai({ kolommen, rijen, punt, plat, keer = false }: Lap, afwerking: Afwerking, kant: 1 | -1): Generator<void> {
     const [plekken, uvs]: [V3[], [number, number][]] = [[], []];
     for (let j = 0; j <= rijen; j++) {
       for (let i = 0; i <= kolommen; i++) {
@@ -128,25 +144,30 @@ export class Bouwsel {
         const [x, y, z] = punt(!plat && i === kolommen ? 0 : u, v);
         plekken.push([x * kant, y, z]);
         uvs.push([u, v]);
+        if (plekken.length % PER_STAP === 0) yield;
       }
     }
     const alle = (aantal: number) => Array.from({ length: aantal + 1 }, (_, i) => i);
     const los = weefsel(alle(rijen), alle(kolommen), kolommen + 1, false);
+    yield;
     const omgekeerd = buitenom(plekken, los, plat ?? false) === keer;
     const index = omgekeerd ? weefsel(alle(rijen), alle(kolommen), kolommen + 1, true) : los;
+    yield;
     const begin = this.plek.length / 3;
     const lang = rijen > 18;
     const rij = grover(rijen, lang ? 3 : 2, 1, lang ? 99 : 16);
     const kolom = plat && kolommen > 18 ? grover(kolommen, 2, 2) : grover(kolommen, 1);
     for (const i of weefsel(rij, kolom, kolommen + 1, omgekeerd)) this.grof.push(begin + i);
-    this.werkAf(plekken, uvs, index, afwerking);
+    yield;
+    yield* this.werkAf(plekken, uvs, index, afwerking);
   }
 
-  private werkAf(plekken: V3[], uvs: [number, number][], index: number[], afwerking: Afwerking) {
+  private *werkAf(plekken: V3[], uvs: [number, number][], index: number[], afwerking: Afwerking): Generator<void> {
     const { stof, weeg, deel = 0, buurt, groei: mee = 1, wapper } = afwerking;
     const begin = this.plek.length / 3;
-    const richting = normalen(plekken, index);
-    plekken.forEach((p, i) => {
+    const richting = yield* normalen(plekken, index);
+    for (const [i, p] of plekken.entries()) {
+      if (i % PER_STAP === 0) yield;
       const n = richting[i]!;
       const [u, v] = uvs[i]!;
       this.plek.push(...p);
@@ -164,11 +185,24 @@ export class Bouwsel {
       const groei = typeof mee === 'function' ? mee(p) : mee;
       // Een borst groeit naar voren, niet opzij.
       this.rek.push(buik * groei, borst * groei * Math.max(0, -n[2]) ** 1.5, heup * groei, dik * groei);
-    });
+    }
     for (const i of index) this.index.push(begin + i);
   }
 
   maak(): THREE.BufferGeometry {
+    return rondAf(this.inStapjes());
+  }
+
+  /** Hetzelfde als `maak`, met steeds een adempauze na een klein stukje werk. */
+  *inStapjes(): Generator<void, THREE.BufferGeometry> {
+    for (const [lap, afwerking] of this.wacht.splice(0)) {
+      yield* this.naai(lap, afwerking, 1);
+      if (afwerking.beide) yield* this.naai(lap, afwerking, -1);
+    }
+    return this.vorm();
+  }
+
+  private vorm(): THREE.BufferGeometry {
     const vorm = new THREE.BufferGeometry();
     const zet = (naam: string, waarden: number[], maat: number) =>
       vorm.setAttribute(naam, new THREE.BufferAttribute(new Float32Array(waarden), maat));

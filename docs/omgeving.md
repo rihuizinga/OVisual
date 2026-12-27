@@ -26,7 +26,7 @@ Voor de meeste gevels geldt `geschat`. Ramen, deuren, goten, schoorstenen en ins
 | Gebouw | Bron | Nog niet nagekeken |
 | --- | --- | --- |
 | Oude station, 1885 | Bouwjaar, architect en stijl (Posthumus Meyjes, neo-Hollandse renaissance): <https://en.wikipedia.org/wiki/Delft_railway_station> | Kleur van steen, banden en dak |
-| Station en stadskantoor, Mecanoo | Glazen panelen met lensmotief en een geperforeerd dak, volgens zoekresultaten over het ontwerp | Tint van het glas |
+| Station en stadskantoor, Mecanoo | Verdeling van glas en lenspanelen: `station/delft/buiten`, naar foto's van de eigenaar. Vorm van het dak: Kadaster | Precieze tint van het glas |
 | Nieuwe Kerk en stadhuis | Nagebouwd, zie "De Markt in Delft" hieronder | Kleuren zijn geschat |
 | Oude Kerk | Hoogte van de toren, 75 meter, algemeen bekend | Kleur van de steen |
 | Molen de Roos | Ronde stenen bovenbouw uit ongeveer 1760: <https://www.wikiwand.com/en/articles/De_Roos>. Stelling op 11,90 meter: <https://www.ruimtelijkeplannen.nl/documents/NL.IMRO.0503.BP0013-2002/tb_NL.IMRO.0503.BP0013-2002_9.pdf> | Kleur van steen en kap |
@@ -250,6 +250,20 @@ De kaart kent de vorm van elk stuk stoep, maar niet hoe het eruitziet. Dat komt 
   van de foto's afgelezen, op zo'n 30 centimeter. De maten in de hoogte, de kleur van de vlaggen en wat er in de bakken groeit zijn geschat.
 - Lantaarns op de westelijke kade staan op de kaart; alleen hun witte gebogen model kiezen wij.
 - De kademuur langs het diepe water rond het station is van donkerrode baksteen (`kadesteen`).
+
+Het stationsgebouw bestaat twee keer. In de wandelwereld tekent `station/delft` het, en dan is het gebouw van het Kadaster helemaal
+onzichtbaar, ook als je wegvliegt en terugkomt. In alle andere beelden zie je het gebouw van het Kadaster, met `pand/glsl/lensgevel.ts`.
+Verander je maten of kleuren van de een, pas dan de ander mee aan.
+
+## De lage westkant van station Delft
+
+In de app is de straat overal even hoog. In het echt ligt alles ten westen van het station lager. Gemeten in de hoogtekaart (AHN,
+bij PDOK): het plein voor de ingang van NS ligt op 2,0 meter boven NAP, de trambaan en alles verder naar het westen op 0 tot 0,2 meter.
+Het plein voor de gemeente loopt over ongeveer vijftig meter af, van 1,9 naar 0,1 meter.
+- `straat/hoogte/straathoogte.ts` geeft de hoogte van de stoep op elke plek. `STRAATHOOGTE_DEEL` staat op 0: alles blijft vlak.
+- Zet hem pas op 1 als alles ermee rekent: grond en spullen, looproutes en hindernissen, trams, bruggen en kades, en het station.
+- De meting staat in `delft.json`, om de tien meter. Vernieuwen: `python3 scripts/omgeving/straathoogte.py`.
+- Onder gebouwen en water is niets gemeten; daar loopt de hoogte vloeiend door. De oude stad (tot 80 centimeter lager) doet niet mee.
 
 ## Gebouwen op straathoogte
 

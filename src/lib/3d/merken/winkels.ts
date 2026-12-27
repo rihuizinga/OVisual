@@ -175,7 +175,9 @@ const MERKEN: readonly [RegExp, Winkelmerk][] = [
   [/^Rituals/i, woord('#1f1b18', { tekst: 'RITUALS...', maat: 0.5, kleur: '#efe6d8', letter: SCHREEF, dikte: 400 })],
   [/^Dunkin/i, woord('#ffffff', { tekst: "DUNKIN'", maat: 0.66, kleur: '#ff671f', dikte: 900 })],
   [/^YO!/i, woord('#ee7623', { tekst: 'YO! Sushi', maat: 0.7, kleur: '#ffffff', schuin: true, dikte: 900 })],
-  [/^Julia/i, woord('#f3ece0', { tekst: "Julia's", maat: 0.74, kleur: '#b3202a', letter: SCHREEF, schuin: true, dikte: 700 })],
+  [/^Julia/i, {
+    ...woord('#f3ece0', { tekst: "Julia's", maat: 0.74, kleur: '#b3202a', letter: SCHREEF, schuin: true, dikte: 700 }), huis: '#b3202a',
+  }],
   [/^Sissy/i, woord('#f4f1ec', { tekst: 'SISSY-BOY', maat: 0.5, kleur: '#22201e', dikte: 500 })],
   [/^Victoria/i, woord('#1b1517', { tekst: "VICTORIA'S SECRET", maat: 0.42, kleur: '#f3c6d3', letter: SCHREEF, dikte: 400 })],
   [/^Bakker Bart/i, woord('#7a1f2b', { tekst: 'Bakker Bart', maat: 0.62, kleur: '#ffffff', letter: SCHREEF, dikte: 700 })],

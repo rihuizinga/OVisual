@@ -28,11 +28,12 @@ const getallen = (naam: string, anders: number[]) => vraag.get(naam)?.split(',')
 const NAMEN: Record<Winkelsoort, string> = {
   supermarkt: 'AH to go', kiosk: 'Kiosk', koffie: 'Starbucks', snacks: 'Smullers', bakker: 'Broodzaak',
   grill: 'The Döner Company', winkel: 'Winkel', perronkiosk: 'Kiosk', drogist: 'Etos', burger: 'Burger King', sushi: 'YO! Sushi',
+  pasta: "Julia's", warenhuis: 'HEMA',
 };
 const MATEN: Record<Winkelsoort, number[]> = {
   supermarkt: [14.1, 6.6, 3.1], kiosk: [7.7, 6.6, 3.1], koffie: [14, 6, 3.1], snacks: [4.4, 1.5, 3], bakker: [6, 5, 3],
   grill: [6.84, 4.2, 2.85], winkel: [8, 7, 3], perronkiosk: [2.8, 3.6, 2.7], drogist: [8, 7, 3], burger: [8.8, 6.6, 3],
-  sushi: [8.8, 6.6, 3],
+  sushi: [8.8, 6.6, 3], pasta: [8.8, 6.6, 3], warenhuis: [8.8, 6.6, 3],
 };
 const HAL: Vloer = { id: 'hal', soort: 'hal', vlak: [[-20, 0.4], [20, 0.4], [20, 14], [-20, 14]], hoogte: () => 0 };
 

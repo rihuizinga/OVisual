@@ -18,6 +18,8 @@ interface Planken {
   terug?: number;
   /** Wat er op elke plank ligt, van onder naar boven; anders verschilt het per stuk plank. */
   lagen?: readonly Schapsoort[];
+  /** Onderkant van het dak, als dat er is: hoger past er niets op de bovenste plank. */
+  dak?: number;
   /** Vanaf deze plank liggen er liefst rode en oranje verpakkingen, zodat het schap van ver al opvalt. */
   warm?: number;
 }
@@ -32,6 +34,8 @@ const stukken = (breed: number, m = 1) => breed / Math.max(1, Math.round(breed /
 
 /** Lage dingen, zoals broodjes en fruit, liggen op planken die dichter op elkaar zitten. */
 function plankafstand(inhoud: readonly Schapsoort[] = []): number {
+  // Een tijdschrift staat rechtop.
+  if (inhoud.includes('lezen')) return 0.325;
   if (inhoud.every((soort) => soort === 'brood' || soort === 'fruit' || soort === 'vers' || soort === 'sushi')) return 0.205;
   return inhoud.every((soort) => soort !== 'cadeau' && soort !== 'drinken') ? 0.245 : 0.29;
 }
@@ -48,6 +52,7 @@ export function plankenVan({ soort, breed, diep, hoog, inhoud }: Meubel): Planke
     case 'schap':
       return {
         hoogtes: reeks(0.14, hoog - 0.22, plankafstand(inhoud)), vak: stukken(breed), voor: diep - 0.09, sta: diep + 0.48, soorten: 3,
+        dak: hoog - 0.03,
       };
     case 'rek':
       return { hoogtes: [0.3, 0.78, 1.26], vak: stukken(breed), voor: 0.2, sta: diep + 0.48, soorten: 2 };
@@ -176,7 +181,8 @@ export function vulMeubel(meubel: Meubel, kies: ReturnType<typeof maakVoorraadli
   for (let stuk = 0; stuk < aantal; stuk++) {
     planken.hoogtes.forEach((hoogte, laag) => {
       const soort = planken.lagen?.[laag] ?? inhoud[Math.floor((stuk * inhoud.length) / aantal)]!;
-      const ruimte = (planken.hoogtes[laag + 1] ?? hoogte + 0.32) - hoogte - 0.035;
+      const dak = Math.min(hoogte + 0.285, planken.dak ?? Infinity);
+      const ruimte = laag + 1 < planken.hoogtes.length ? planken.hoogtes[laag + 1]! - hoogte - 0.035 : dak - hoogte;
       const marge = meubel.soort === 'luikwand' ? 0.02 : 0.03;
       const pakEen = (past: (product: Product) => boolean) =>
         (laag >= (planken.warm ?? Infinity) ? kies(soort, (product) => past(product) && isWarm(product)) : null)

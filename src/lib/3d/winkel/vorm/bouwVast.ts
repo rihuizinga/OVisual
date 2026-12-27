@@ -6,13 +6,14 @@ import type { Werk as Stukwerk } from '../werk';
 import { Bouwer } from './bouwer';
 import { bouwHekjes, bouwZelfscan } from './kassa';
 import { bouwKoeling, hangPrijzen, type Werk } from './koeling';
-import { achterwand, maakGezellig } from './gezellig';
+import { achterwand, maakGezellig, zijbord } from './gezellig';
 import { bouwKoelwand } from './kiosk/koelwand';
 import { bouwBank } from './grill/bank';
 import { bouwKookkast } from './grill/kast';
 import { bouwPui } from './pui/bouwPui';
 import { bouwRuimte, hangAffiches, legVloer } from './ruimte';
 import { bouwBak, bouwFruit, bouwMandjes, bouwRek, bouwSchap } from './schap';
+import { stijlVan } from './stijl/stijl';
 import { Vel } from './vel';
 import { kiesVloer } from './grond/vloerverf';
 import { maakVloerschaduw } from './grond/vloerschaduw';
@@ -30,9 +31,9 @@ function bouwMeubel(werk: Werk, meubel: Meubel, { kaart, soort }: Indeling, naam
     case 'mandjes': return bouwMandjes(werk, meubel);
     case 'zelfscan': return bouwZelfscan(werk, meubel);
     case 'koffie': return bouwKoffiehoek(werk, meubel);
-    case 'toonbank': return bouwToonbank(werk, meubel, kaart);
+    case 'toonbank': return bouwToonbank(werk, meubel, kaart, stijlVan(soort));
     case 'vitrine': return bouwVitrine(werk, meubel);
-    case 'achterwand': return bouwAchterwand(werk, meubel);
+    case 'achterwand': return bouwAchterwand(werk, meubel, ZAKEN[soort].eten !== undefined);
     case 'bar': return bouwBar(werk, meubel);
     case 'bank': return bouwBank(werk, meubel);
     case 'grill': return bouwKookkast(werk, meubel, ZAKEN[soort].eten!.toestel);
@@ -65,7 +66,7 @@ interface Vast {
 
 /** Alles in de winkel dat stilstaat, samengevoegd tot vier vormen: vloer, schaduw, meubels en wat licht geeft. */
 export function* bouwVast({ indeling, naam, tint, licht }: Opzet): Stukwerk<Vast> {
-  const vel = new Vel(2048, 1536, false);
+  const vel = new Vel(2048, 1536, false, stijlVan(indeling.soort).hout);
   const werk: Werk = { bouw: new Bouwer(vel), gloed: new Bouwer(vel), vel, tint };
   const tafels = indeling.meubels.filter(({ soort }) => soort === 'tafel');
   // Volgorde: tafels van dichtbij, al het andere, tafels van ver. Zo is dichtbij het begin en veraf het eind van één vorm.
@@ -80,6 +81,7 @@ export function* bouwVast({ indeling, naam, tint, licht }: Opzet): Stukwerk<Vast
   yield* hangAffiches(werk, indeling);
   yield;
   if (isGezellig(indeling.soort)) maakGezellig(werk, indeling);
+  else if (ZAKEN[indeling.soort].waren?.kaart) zijbord(werk, indeling);
   else if (indeling.kaart.length > 0) achterwand(werk, indeling);
   for (const meubel of indeling.meubels) {
     yield;

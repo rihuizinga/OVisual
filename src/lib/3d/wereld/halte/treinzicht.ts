@@ -13,8 +13,9 @@ export function maakTreinzicht({ mijn, ruimte }: Pick<Treinen, 'mijn' | 'ruimte'
   let naast: Haltetrein[] = [];
   return {
     inDeur: deurgang.open,
-    dicht: (x: number, y: number, z: number): boolean => deurgang.dicht({ x, y, z })
-      ?? (ruimte.dicht(x, y, z) || naast.some(({ trein }) => inTrein(trein, { x, y, z }) !== null)),
+    /** Uit de trein waar je net uitstapt kijkt de camera je na; die telt dan niet mee. */
+    dicht: (x: number, y: number, z: number): boolean =>
+      ruimte.dicht(x, y, z) || naast.some(({ trein }) => trein !== deurgang.trein() && inTrein(trein, { x, y, z }) !== null),
     /** Elk beeld, met de treinen op het station en waar je bent. */
     volg(treinen: readonly Haltetrein[], ik: Plaats) {
       naast = treinen.filter(({ trein, ikBinnen }) => {

@@ -126,7 +126,7 @@ export function maakAankleder(opzet: Opzet) {
       const deze = ++plek;
       const nogNodig = () => deze === plek;
       wachtOpKleur = true;
-      ploeg.zetBuurt({ kaart: [], foto: null, doorgangen: doorgangenRond(midden) });
+      ploeg.zetBuurt({ kaart: [], foto: null, doorgangen: doorgangenRond(midden), ligging: { midden } });
       void Promise.all([haalFoto(foto, maat, nogNodig), haalKaart(midden, nogNodig)]).then(() => {
         if (!nogNodig()) return;
         wachtOpKleur = false;

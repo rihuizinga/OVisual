@@ -6,6 +6,7 @@ import type { Buitenspullen } from '@/lib/3d/omgeving/spullen';
 import type { Grond } from '@/lib/wegen/grond';
 import type { Weer } from '@/services/ov/types';
 import { maakMeerijden } from '@/lib/3d/wereld/halte/meerijden';
+import { zetKijk } from '@/lib/3d/personage/zicht/kijk';
 import type { Doek } from '../bouw/doek';
 import type { Luisteraars } from '../bouw/luisteraars';
 import { maakSpel, type Spel } from '../bouw/maakSpel';
@@ -41,7 +42,8 @@ function zetProefknoppen({ bouw, acties, gebruik }: Spel, zetKaart: (kaart: Gron
 /** De knoppen op het scherm. Ze horen bij het station van nu; na een treinreis is dat een ander, dus vraag het spel elke keer op. */
 function maakKnoppen(spel: () => Spel, { aarde }: Doek, invoer: Invoer) {
   return {
-    get metLift() { return spel().bouw.station.wereld.liften.length > 0; },
+    /** Of je kunt kiezen tussen trap en lift; in een rolstoel ga je altijd met de lift. */
+    get metLift() { return spel().bouw.station.wereld.liften.length > 0 && !spel().bouw.speler.rijdt(); },
     get gebruik() { return spel().gebruik; },
     get piano() { return spel().nieuws.piano; },
     get praat() { return spel().nieuws.praat; },
@@ -59,8 +61,7 @@ function maakKnoppen(spel: () => Spel, { aarde }: Doek, invoer: Invoer) {
     /** Echte straten rond het station; tot die er zijn, loop je over smalle paden. */
     zetKaart(kaart: Grond) {
       const { station, opKaart } = spel().bouw;
-      // Een station zonder eigen gebouw komt helemaal van de plattegrond.
-      if (station.wereld.vervangt.length === 0) return;
+      if (!station.metStraten) return;
       station.straat.leg(kaart);
       station.straat.zetSpullen(marktHindernissen(opKaart.midden));
       aarde.zetKaart(kaart, opKaart);
@@ -134,6 +135,7 @@ export function maakWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens
     },
     opruimen() {
       gestopt = true;
+      zetKijk(null);
       bediening.opruimen();
       reis.opruimen();
       spel.bouw.opruimen();

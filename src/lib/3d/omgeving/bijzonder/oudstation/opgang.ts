@@ -55,8 +55,21 @@ export function tuinbolling(tuin: Tuin, hoog = TUIN_HOOG_M): (x: number, z: numb
 export const opgangvloeren = (opgangen: readonly Opgang[]): Vloer[] => opgangen.map(({ id, soort, vlak, loop, weg }) => ({
   id, soort, vlak, laag: 'steen',
   hoogte: (x, z) => hoogteOp(loop, weg(x, z)),
+  // De lengte van de helling is geschat, dus ook hoe steil hij is.
+  ...(soort === 'straat' && { geschat: true as const }),
   ...(soort === 'trap' && { trede: (x: number, z: number) => traptrede(loop, weg(x, z)) }),
 }));
+
+const DREMPEL_M = 0.3;
+
+/** Tussen de stoep en de onderste trede ligt op de kaart een smalle strook die geen loopvloer is. */
+export const opgangdrempels = (opgangen: readonly Opgang[]): Vloer[] => opgangen.map(({ id, loop, plek, breed }) => {
+  const [eind] = loop.at(-1)!;
+  return {
+    id: `stoep:${id}`, soort: 'straat', laag: 'steen', hoogte: () => 0,
+    vlak: [plek(0, eind), plek(breed, eind), plek(breed, eind + DREMPEL_M), plek(0, eind + DREMPEL_M)],
+  };
+});
 
 /** Tekent dezelfde treden als waar de voeten op komen. */
 export function legOpgang(bak: Bak, { soort, loop, plek, breed }: Opgang) {

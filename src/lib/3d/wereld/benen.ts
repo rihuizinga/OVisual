@@ -3,6 +3,7 @@ import type { Stuur } from './bediening';
 import { maakCabine } from './cabine';
 import type { Meeschuif } from './meeschuif';
 import { maakOmheen } from './omheen';
+import { magRijden, ROL_MS, ROL_OP_GANG, STOEL_M, stuurStoel } from './rolstoel/rijden';
 import type { Loopwensen, Navigatie, Plaats, Stand, Vloersoort } from './typen';
 import type { Spelerwereld } from './speler';
 import { draaiNaar } from './vlieg';
@@ -14,6 +15,9 @@ const LIFT_MS = 1.5;
 /** Zo begin je, en zo snel kom je op gang, in meter per seconde per seconde; stoppen gaat direct. */
 const [AANZET_MS, OP_GANG] = [2, 14];
 
+/** Kom je minder dan dit deel vooruit van wat je wilt, dan zit je klem. */
+const KLEM_DEEL = 0.2;
+
 interface Richting {
   hoek: number;
   tempo: number;
@@ -21,9 +25,10 @@ interface Richting {
 
 const TREDEN: ReadonlySet<Vloersoort> = new Set<Vloersoort>(['trap', 'roltrap']);
 
-function tempoOp(navigatie: Navigatie, stand: Stand, hoek: number): number {
+function tempoOp(navigatie: Navigatie, stand: Stand, hoek: number, rijdt: boolean): number {
   const vloer = navigatie.vloerBij(stand);
   if (vloer?.soort === 'lift') return LIFT_MS;
+  if (rijdt) return ROL_MS;
   if (!vloer || !TREDEN.has(vloer.soort)) return REN_MS;
   const [x, z] = vloer.stroom ?? [0, 0];
   return Math.sin(hoek) * x - Math.cos(hoek) * z < 0 ? TEGEN_MS : TRAP_MS;
@@ -35,18 +40,40 @@ function kiesRichting({ opzij, vooruit }: Stuur, kijkhoek: number): Richting | n
   return kracht > 0 ? { hoek: kijkhoek + Math.atan2(opzij, vooruit), tempo: kracht } : null;
 }
 
-const opGang = ({ hoek, tempo }: Richting, snelheid: number, sec: number): Richting =>
-  ({ hoek, tempo: Math.min(tempo, Math.max(AANZET_MS, snelheid + OP_GANG * sec)) });
+const opGang = ({ hoek, tempo }: Richting, snelheid: number, sec: number, rijdt: boolean): Richting =>
+  ({ hoek, tempo: Math.min(tempo, rijdt ? snelheid + ROL_OP_GANG * sec : Math.max(AANZET_MS, snelheid + OP_GANG * sec)) });
+
+interface Lijf {
+  cabine: ReturnType<typeof maakCabine>;
+  omheen: ReturnType<typeof maakOmheen>;
+  /** In een rolstoel. */
+  rijdt: boolean;
+}
 
 /** Eén stap over de vloer; een roltrap neemt je mee. */
 function loopStap(
   stand: Stand, { hoek, tempo }: Richting, sec: number, { navigatie, drukte }: Spelerwereld, omheen: ReturnType<typeof maakOmheen>,
+  straal?: number,
 ): { stand: Plaats; snelheid: number } {
   const [mx, mz] = navigatie.vloerBij(stand)?.stroom ?? [0, 0];
   const [dx, dz] = omheen(stand, Math.sin(hoek) * tempo * sec, -Math.cos(hoek) * tempo * sec, sec, drukte);
-  const na = navigatie.stap(stand, dx + mx * sec, dz + mz * sec);
+  const na = navigatie.stap(stand, dx + mx * sec, dz + mz * sec, straal);
   const gelopen = sec > 0 ? Math.hypot(na.x - stand.x - mx * sec, na.z - stand.z - mz * sec) / sec : 0;
   return { stand: na, snelheid: Math.min(tempo, gelopen) };
+}
+
+/** Eén stap die je zelf stuurt. Null als die niet mag, zoals een lege liftschacht in of met een rolstoel de trap op. */
+function zelfStap(
+  stand: Stand, wil: Richting, sec: number, wereld: Spelerwereld, { cabine, omheen, rijdt }: Lijf,
+): ReturnType<typeof loopStap> | null {
+  const { navigatie, liften = [] } = wereld;
+  const breed = loopStap(stand, wil, sec, wereld, omheen, rijdt ? STOEL_M : undefined);
+  // Klem in een hoek? Dan mag de stoel even strak langs de rand, anders kom je er niet meer uit.
+  const klem = rijdt && breed.snelheid < wil.tempo * KLEM_DEEL;
+  const na = klem ? loopStap(stand, wil, sec, wereld, omheen) : breed;
+  if (rijdt && !magRijden(navigatie, stand, na.stand)) return null;
+  // De deur van een lege schacht blijft dicht, en een poortje dat voor een ander openstaat ook.
+  return cabine.dicht(navigatie, liften, na.stand) || wereld.magStap?.(stand, na.stand) === false ? null : na;
 }
 
 const zitInRit = (loper: Loper | null) => loper?.lift != null && loper.lift.fase !== 'heen' && loper.lift.fase !== 'wachten';
@@ -65,11 +92,12 @@ export function maakBenen(begin: Stand) {
   let loper: Loper | null = null;
   /** Hier draait hij naartoe als hij stilstaat, zoals naar een bord. */
   let blik: number | null = null;
-  let snelheid = 0;
+  /** `rijdt`: je zit in een rolstoel. */
+  let [snelheid, rijdt] = [0, false];
   const [cabine, omheen] = [maakCabine(), maakOmheen()];
 
   function volgVerder(lopend: Loper, sec: number, { navigatie, liften, drukte, poorten }: Spelerwereld) {
-    lopend.tempo = tempoOp(navigatie, stand, stand.hoek);
+    lopend.tempo = tempoOp(navigatie, stand, stand.hoek, rijdt);
     const voortgang = volgRoute(navigatie, lopend, sec, drukte, liften, poorten);
     snelheid = Math.hypot(lopend.vx, lopend.vz);
     stand = { ...lopend.plek, hoek: lopend.hoek };
@@ -79,6 +107,9 @@ export function maakBenen(begin: Stand) {
   return {
     stand: (): Stand => stand,
     snelheid: () => snelheid,
+    rijdt: () => rijdt,
+    /** In een rolstoel, of weer te voet. Een route van daarvoor klopt dan niet meer. */
+    zetRolstoel: (aan: boolean) => void ([loper, rijdt] = [rijdt === aan ? loper : kapAf(loper), aan]),
     route: (): readonly Plaats[] => loper?.route.slice(loper.volgende) ?? [],
     onderweg: () => loper !== null,
     /** Ben jij dit, als iemand een route loopt? */
@@ -86,7 +117,8 @@ export function maakBenen(begin: Stand) {
     stop: () => void (loper = kapAf(loper)),
     volg(nieuw: readonly Plaats[], wensen?: Loopwensen) {
       cabine.vergeet();
-      [blik, loper] = [null, beginRoute(stand, [stand, ...nieuw], REN_MS, stand.hoek, wensen)];
+      const mijn = rijdt ? { ...wensen, rolstoel: true as const } : wensen;
+      [blik, loper] = [null, beginRoute(stand, [stand, ...nieuw], rijdt ? ROL_MS : REN_MS, stand.hoek, mijn)];
     },
     kijkNaar: (hoek: number) => void (blik = hoek),
     draai(hoek: number) {
@@ -108,20 +140,19 @@ export function maakBenen(begin: Stand) {
       [loper.hoek, loper.vx, loper.vz] = [loper.hoek + draai, vx * c - vz * s, vx * s + vz * c];
     },
     loop(sec: number, stuur: Stuur, kijkhoek: number, wereld: Spelerwereld) {
-      const { navigatie, liften = [] } = wereld;
-      const richting = kiesRichting(stuur, kijkhoek);
+      const [{ navigatie, liften = [] }, richting] = [wereld, kiesRichting(stuur, kijkhoek)];
       // Zelf sturen gaat voor op de route, behalve in de lift: die rit maak je af.
       if (richting) [loper, blik] = [zitInRit(loper) ? loper : null, null];
       if (loper) return volgVerder(loper, sec, wereld);
       // Wie zelf stuurt, staat meteen in die richting; ook als een deur je tegenhoudt.
-      const hoek = richting?.hoek ?? draaiNaar(stand.hoek, blik ?? stand.hoek, sec);
+      const koers = richting && rijdt ? stuurStoel(stand.hoek, richting, sec) : richting;
+      const hoek = koers?.hoek ?? draaiNaar(stand.hoek, blik ?? stand.hoek, sec);
       stand = { ...stand, hoek };
       const hoogte = cabine.hoogte(navigatie, liften, stand, richting !== null);
       if (hoogte !== null) return void ([stand, snelheid] = [{ ...stand, y: hoogte }, 0]);
-      const wil = { hoek, tempo: (richting?.tempo ?? 0) * tempoOp(navigatie, stand, hoek) };
-      const na = loopStap(stand, richting ? opGang(wil, snelheid, sec) : wil, sec, wereld, omheen);
-      // De deur van een lege schacht blijft dicht, en een poortje dat voor een ander openstaat ook.
-      if (cabine.dicht(navigatie, liften, na.stand) || wereld.magStap?.(stand, na.stand) === false) return void (snelheid = 0);
+      const wil = { hoek, tempo: (koers?.tempo ?? 0) * tempoOp(navigatie, stand, hoek, rijdt) };
+      const na = zelfStap(stand, richting ? opGang(wil, snelheid, sec, rijdt) : wil, sec, wereld, { cabine, omheen, rijdt });
+      if (!na) return void (snelheid = 0);
       [stand, snelheid] = [{ ...na.stand, hoek }, na.snelheid];
     },
   };

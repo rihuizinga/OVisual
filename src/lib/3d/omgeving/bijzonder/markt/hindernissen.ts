@@ -2,8 +2,10 @@ import type { Coordinaat } from '@/services/ov/types';
 import { afstandKm } from '@/lib/afstand';
 import type { Hindernis } from '../../../wereld/typen';
 import { HUGO } from './kerk/hugo';
+import { INFOBORD } from './kerk/infobord';
 import * as kerk from './kerk/maten';
 import { BEREIK_KM } from './klinkt';
+import { isMarkt, KRAAM, PER_GROEP, RIJEN as KRAAMRIJEN } from './kramen/maten';
 import { LANTAARNS } from './leven/fietsen';
 import { MIDDEN_MARKT, naarMidden, type Standplaats } from './neerzetten';
 import { DISSEL, HEK_Z, KAST, ORGEL } from './orgel/maten';
@@ -34,6 +36,7 @@ function vakken(nu: number): Vak[] {
     { bij: stadhuis, x: [-1.9, 1.9], z: [0, 3.2], hoog: 5 },
     { bij: kerk, x: [-half, half], z: [half, half + 2.3], hoog: 6 },
     vierkant(kerk, HUGO.x, HUGO.z, HUGO.half, 5),
+    vierkant(kerk, INFOBORD.x, INFOBORD.z, 0.35, INFOBORD.hoog),
     // Draaiorgel met zijn hek en de dissel rechts.
     { bij: kerk, x: [ORGEL.x - 3.3, ORGEL.x + DISSEL], z: [ORGEL.z + KAST.achter, ORGEL.z + HEK_Z + 0.1], hoog: 3 },
     // Achthoekig gebouwtje rechts van de toren.
@@ -45,6 +48,9 @@ function vakken(nu: number): Vak[] {
       x: [terras.van - RAND_M, terras.tot + RAND_M],
       z: [terras.achter - RAND_M, voorkant(terras, seizoen) + RAND_M],
     }))),
+    ...(isMarkt(nu) ? KRAAMRIJEN.flatMap(({ z, vanaf }) => vanaf.map((van): Vak => ({
+      bij: NOORDKANT, hoog: 3, x: [van, van + PER_GROEP * KRAAM.breed], z: [z - KRAAM.diep - 0.1, z + KRAAM.diep + 0.1],
+    }))) : []),
     ...(seizoen.kerstboom ? [vierkant(NOORDKANT, KERSTBOOM.x, KERSTBOOM.z, 1.25, KERSTBOOM.hoog)] : []),
   ];
 }

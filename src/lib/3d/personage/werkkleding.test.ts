@@ -1,9 +1,11 @@
 import { expect, test } from 'vitest';
 import { maakToeval } from '../mensen/bezetting';
-import { bloteArmen, kiesOnderdelen, maakMasker } from './onderdelen';
+import { bloteArmen, kiesOnderdelen, kiesVanVer, maakMasker } from './onderdelen';
 import { leesUiterlijk } from './uiterlijk';
 import { DEEL } from './vorm/stof';
-import { balieUiterlijk, reisinformatieUiterlijk, serviceUiterlijk, schoonmakerUiterlijk, winkelUiterlijk } from './werkkleding';
+import {
+  balieUiterlijk, marktUiterlijk, reisinformatieUiterlijk, serviceUiterlijk, schoonmakerUiterlijk, winkelUiterlijk,
+} from './werkkleding';
 
 const reeks = <T>(maak: (toeval: () => number) => T) => {
   const toeval = maakToeval(11);
@@ -11,7 +13,10 @@ const reeks = <T>(maak: (toeval: () => number) => T) => {
 };
 
 test('werkkleding blijft geldig na bewaren', () => {
-  const makers = [balieUiterlijk, reisinformatieUiterlijk, serviceUiterlijk, winkelUiterlijk, (t: () => number) => schoonmakerUiterlijk(t)];
+  const makers = [
+    balieUiterlijk, marktUiterlijk, reisinformatieUiterlijk, serviceUiterlijk,
+    winkelUiterlijk, (t: () => number) => schoonmakerUiterlijk(t),
+  ];
   for (const maak of makers)
     for (const mens of reeks(maak)) expect(leesUiterlijk(JSON.parse(JSON.stringify(mens)))).toEqual(mens);
 });
@@ -43,4 +48,12 @@ test('aan de balie van de gemeente zit elke keer een ander mens, altijd met een 
   expect(new Set(mensen.map((m) => m.gezicht.huid)).size).toBe(9);
   expect(new Set(mensen.map((m) => m.haar.soort)).size).toBeGreaterThan(8);
   expect(mensen.some((m) => m.lijf.leeftijd === 'oud')).toBe(true);
+});
+
+test('marktkooplui herken je aan hun schort, ook van een afstand', () => {
+  for (const mens of reeks(marktUiterlijk)) {
+    expect(kiesOnderdelen(mens)).toContain('jas:schort');
+    expect(kiesVanVer(mens).midden).toContain('midden:schort');
+    expect(mens.accessoires.tas.soort).toBe('geen');
+  }
 });

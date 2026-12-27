@@ -164,7 +164,10 @@ function* maakPaden(
     const buiten = straat && !lijn.some(([x, , z]) => opPerron(x, z) || ruimte.tot(x, z) < SPOORRUIMTE_M);
     const breedte = buiten ? STRAAT_M : GANG_M;
     const stroken = maakStroken(lijn, { id: `pad:${i}`, soort: buiten ? 'straat' : 'gang', breedte, overlap: breedte / 2, verboden });
-    for (const vloer of stroken) uit.push({ ...vloer, gaten: yield* trapgaten(vloer.vlak, vloer.hoogte, trappen, ONDER_VLOER_M) });
+    for (const vloer of stroken) {
+      const gaten = yield* trapgaten(vloer.vlak, vloer.hoogte, trappen, ONDER_VLOER_M);
+      uit.push({ ...vloer, geschat: true, gaten });
+    }
   }
   return uit;
 }

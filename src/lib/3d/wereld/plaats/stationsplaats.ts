@@ -14,9 +14,9 @@ import type { Stationswereld } from '../../station/typen';
 import { stadsdoelen } from '../spel/stadsdoelen';
 import type { Navigatie, Plaats, Stand, Vloer } from '../typen';
 import { bouwGewoonStation } from './gewoonStation';
-import { zoekOnderStraat } from '../aarde/onderStraat';
 import { opSpoorvrij, zoekSpoorvrij, type Spoorvrij } from '../aarde/spoorvrij';
 import { maakBijDeur } from './bijDeur';
+import { krijgtStraten } from './metStraten';
 import { zoekLandingsplekken } from './landing';
 import { werkRuimte, type Ruimte } from './ruimte';
 import { maakStraat, type Straat } from './straat';
@@ -33,8 +33,8 @@ export interface Stationsplaats {
   /** Hoe hoog de stoep ergens ligt: "onder de grond" begint dus niet overal bij nul. */
   grond: Straathoogte;
   spoorvrij: Spoorvrij;
-  /** Ruimtes vlak onder de straat. */
-  onder: Punt[][];
+  /** Komen er echte straten rond dit station? Zo niet, dan blijft het bij smalle paden. */
+  metStraten: boolean;
   /** Hier begin je: buiten, met je gezicht naar de ingang. */
   begin: Stand;
   /** Is er een dak boven deze plek? */
@@ -134,7 +134,7 @@ export function* werkStationsplaats(
   });
   const spoorvrij = zoekSpoorvrij(wereld);
   return {
-    code, naam, spoorvrij, onder: zoekOnderStraat(wereld.vloeren), wereld, navigatie, binnen, straat, grond, begin,
+    code, naam, spoorvrij, metStraten: krijgtStraten(code, wereld), wereld, navigatie, binnen, straat, grond, begin,
     midden: plattegrond.station,
     ruimte: {
       bijDeur: maakBijDeur(wereld.vloeren),

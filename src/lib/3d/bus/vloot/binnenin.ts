@@ -1,10 +1,9 @@
-import type { Plaats, Zitplek } from '../../wereld/typen';
+import type { Plaats } from '../../wereld/typen';
 import { hoekIn, naarBus, naarWereld } from '../binnen/ligging';
 import type { Buszitplek } from '../binnen/loopdeel';
+import { kiesStoel } from '../binnen/stoelkeuze';
 import { deurenAan, type Voertuigsoort } from '../soort/typen';
 import type { RijdendeBus } from './bus';
-
-type Stoel = Zitplek & { gang: Plaats };
 
 /** Hoe ver dit punt van het voertuig is, in het platte vlak. */
 export function afstandTot({ stand, soort: { half, lang } }: RijdendeBus, punt: Plaats): number {
@@ -13,7 +12,7 @@ export function afstandTot({ stand, soort: { half, lang } }: RijdendeBus, punt: 
 }
 
 /** Vrije zitplekken in het voertuig waar je in bent, ook als het rijdt. `los` zijn de stoelen op de vaste vloer van deze soort. */
-export function stoelenIn(bus: RijdendeBus | null, los: (soort: Voertuigsoort) => readonly Buszitplek[]): Stoel[] {
+export function stoelenIn(bus: RijdendeBus | null, los: (soort: Voertuigsoort) => readonly Buszitplek[]): Buszitplek[] {
   if (!bus) return [];
   if (!bus.los()) return [...bus.zitplekken()];
   const stand = bus.stand();
@@ -37,15 +36,16 @@ export function isDicht(bussen: readonly RijdendeBus[], eigen: RijdendeBus | nul
   });
 }
 
-/** Waar je op de stoep staat als je bij de laatste halte uitstapt. */
-export function uitstapplek({ rijweg: { weg, kanten }, soort }: RijdendeBus): Plaats {
-  const kant = kanten.at(-1)!;
+/** Waar je op de stoep staat als je bij de volgende halte uitstapt; is er geen volgende, dan bij de laatste. */
+export function uitstapplek({ rijweg: { weg, kanten }, soort, rit: { stop, fase } }: RijdendeBus): Plaats {
+  const halte = Math.min(fase === 'staat' ? stop + 1 : stop, weg.stops.length - 1);
+  const kant = kanten[halte]!;
   const { van, tot } = deurenAan(soort, kant)[0]!;
-  return naarWereld(soort.standOp(weg, weg.stops.at(-1)!), { x: kant * (soort.half + 0.7), y: -weg.y, z: (van + tot) / 2 });
+  return naarWereld(soort.standOp(weg, weg.stops[halte]!), { x: kant * (soort.half + 0.7), y: -weg.y, z: (van + tot) / 2 });
 }
 
 /** Waar je binnen heen kunt lopen: een zitplaats en de deuren. */
-export function plekkenIn(bus: RijdendeBus | null, stoelen: readonly Stoel[], ik: Plaats, gaZitten: () => void) {
+export function plekkenIn(bus: RijdendeBus | null, stoelen: readonly Buszitplek[], ik: Plaats, gaZitten: () => void) {
   if (!bus) return [];
   const [{ naam: wat, vloer, deurnamen }, kant] = [bus.soort, bus.kant()];
   const deuren = deurenAan(bus.soort, kant);
@@ -54,8 +54,8 @@ export function plekkenIn(bus: RijdendeBus | null, stoelen: readonly Stoel[], ik
     const plek = { ...naarWereld(bus.stand(), { x: kant * 0.35, y: vloer, z }), hoek: hoekIn(bus.stand(), z) + (kant * Math.PI) / 2 };
     return { id: `${wat}-deur-${i}`, naam, plekken: [plek] };
   };
-  const ver = ({ gang: { x, z } }: Stoel) => Math.hypot(x - ik.x, z - ik.z);
-  const vrij = [...stoelen].sort((a, b) => ver(a) - ver(b)).slice(0, 1);
-  const zitten = vrij.map(({ gang, hoek }) => ({ id: `${wat}-stoel`, naam: 'Een zitplaats', plekken: [{ ...gang, hoek }], na: gaZitten }));
+  const vrij = kiesStoel(stoelen, ({ gang: { x, z } }) => Math.hypot(x - ik.x, z - ik.z));
+  const zitten = vrij
+    ? [{ id: `${wat}-stoel`, naam: 'Een zitplaats', plekken: [{ ...vrij.gang, hoek: vrij.hoek }], na: gaZitten }] : [];
   return [{ kop: `In de ${wat}`, bestemmingen: [...zitten, ...deurnamen.map(bij)] }];
 }

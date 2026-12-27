@@ -1,4 +1,5 @@
 import centrum from '@/services/omgeving/kaarten/DT-centrum.json';
+import noord from '@/services/omgeving/kaarten/DT-noord.json';
 import dichtbij from '@/services/omgeving/kaarten/DT.json';
 import type { Haltevertrek, Plattegrond } from '@/services/ov/types';
 import type { Grond } from '../../../wegen/grond';
@@ -21,11 +22,23 @@ const [grond, ver] = [dichtbij, centrum].map((een) => pakUit(een.grond as unknow
 const station: Stationsplaats = bouwStationsplaats({ code: 'DT', naam: 'Delft', plattegrond, voorzieningen: [] });
 station.straat.leg({ wegdelen: [...grond.wegdelen, ...ver.wegdelen], terrein: [...grond.terrein, ...ver.terrein] });
 // Net als in de app: eerst de straat rond het station, dan de kaart van de stad.
-const PRINSENHOF = { x: -212, y: 0, z: -580 };
-for (let i = 0; i < 20_000 && station.straat.weg(PRINSENHOF) !== 'klaar'; i++) {
-  station.straat.ververs(maakSpeler(station.begin));
-  await new Promise((klaar) => setTimeout(klaar, 0));
+const [PRINSENHOF, NOORDEINDE] = [{ x: -212, y: 0, z: -580 }, { x: -330, y: 0, z: -1080 }];
+const kent = (plek: Plaats) => station.straat.weg(plek) === 'klaar';
+async function wachtTot(klaar: () => boolean) {
+  for (let i = 0; i < 20_000 && !klaar(); i++) {
+    station.straat.ververs(maakSpeler(station.begin));
+    await new Promise((verder) => setTimeout(verder, 0));
+  }
 }
+await wachtTot(() => kent(PRINSENHOF));
+
+/** Legt de straten bij Noordeinde erbij, of haalt ze weer weg. */
+export async function zetNoordeinde(aan: boolean) {
+  station.straat.aanbouw.zet(aan ? { ...pakUit(noord.grond as unknown as IngepakteGrond), paden: noord.paden as Grond['paden'] } : null);
+  await wachtTot(() => kent(NOORDEINDE) === aan);
+  return kent(NOORDEINDE);
+}
+export const { straat, navigatie: straatnavigatie } = station;
 
 export const NU = Date.parse('2026-12-28T10:00:00Z');
 const SEC = 1 / 20;

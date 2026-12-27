@@ -46,12 +46,10 @@ const TEKEN_MUUR = `
       float ver = smoothstep(35.0, 75.0, length(vViewPosition));
       Opening o = kiesOpening(q, vak, id, aantal, maat, deling.x, plint, hash(vec2(vGebouw, 5.0)));
       vec3 kozijn = kozijnkleur(int(vDetail.x / 16.0));
-      if (o.soort == WINKEL) kozijn = winkelkleur(hash(vec2(vGebouw, 17.0)));
+      bool winkel = o.soort == WINKEL || o.soort == WINKELDEUR;
+      if (winkel) kozijn = winkelkleur(hash(vec2(vGebouw, 17.0)));
       kleur = omlijst(kleur, muur, o, r, zaad, pix);
-      if (o.soort == WINKEL) {
-        float pui = dek(blok(q, vec2(vak.x * 0.5, vak.y * 0.5 - 0.1), vec2(vak.x, vak.y * 0.5 - 0.1)), pix);
-        kleur = mix(kleur, kozijn * (0.8 + 0.4 * smoothstep(-0.3, 0.0, q.y - vak.y + 0.2)), pui);
-      }
+      if (winkel) kleur = houtenPui(kleur, kozijn, q, vak, pix);
       float glansRaam = 0.0;
       vec3 gloedRaam = vec3(0.0);
       vec3 vulling = vulOpening(o, deling, kozijn, id, vak, kijk, pix, ver, glansRaam, gloedRaam);

@@ -39,6 +39,8 @@ export interface Vloer {
   laag?: Looplaag;
   /** Hoogte van de vloer op deze plek; een trap loopt schuin. */
   hoogte: (x: number, z: number) => number;
+  /** De kaart kent hier een pad zonder treden, maar niet hoe breed het is of hoe hoog het ligt. Dat schatten we. */
+  geschat?: true;
   /** Bij een deur: alleen beloopbaar als dit waar is. Zonder functie altijd. */
   open?: () => boolean;
   /** Gaat open als je wacht, zoals een liftdeur. Een route mag erdoor; lopen kan pas als hij open is. */

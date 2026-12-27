@@ -71,11 +71,12 @@ export function maakStationsplein({ delen, midden, cirkel, maand = new Date().ge
   const vloer = new THREE.Mesh(vorm, maakPleinmateriaal(cirkel));
   vloer.receiveShadow = true;
   const plantstof = maakPlantmateriaal(cirkel);
-  const planten = [bouwPlanten(strooi(plein.bedden, plein.platen, maand), plantstof, HOOGTE.grond)];
-  if (tuin) planten.push(bouwPlanten(strooi(tuin.bedden, tuin.koepels, maand, TUINPLANTEN), plantstof, TUIN_HOOG_M + TUINHOOGTE.grond));
+  const planten = [bouwPlanten(strooi(plein.bedden, plein.platen, maand), plantstof, () => HOOGTE.grond)];
+  const tuingrond = () => TUIN_HOOG_M + TUINHOOGTE.grond;
+  if (tuin) planten.push(bouwPlanten(strooi(tuin.bedden, tuin.koepels, maand, TUINPLANTEN), plantstof, tuingrond));
   const opPlein = maakPleinzoeker(midden);
   return {
-    groep: new THREE.Group().add(vloer, ...planten),
+    groep: new THREE.Group().add(vloer, ...planten.map(({ groep }) => groep)),
     hindernissen: [
       ...[...plein.bedden, ...plein.platen].map(([vlak]) => ({ vlak: vlak!, van: 0, tot: HOOGTE.muur })),
       ...(tuin ? tuinhindernissen(tuin) : []),
@@ -87,11 +88,10 @@ export function maakStationsplein({ delen, midden, cirkel, maand = new Date().ge
     weg,
     bolling: tuin ? tuinbolling(tuin) : () => 0,
     opruimen() {
-      planten.forEach((reeks) => reeks.dispose());
-      for (const { geometry, material } of [vloer, ...planten]) {
-        geometry.dispose();
-        (material as THREE.Material).dispose();
-      }
+      planten.forEach((soort) => soort.opruimen());
+      plantstof.dispose();
+      vloer.geometry.dispose();
+      vloer.material.dispose();
     },
   };
 }

@@ -14,7 +14,7 @@ const plattegrond = station.plattegrond as unknown as Plattegrond;
 /** Zoals het in het echt is, ook zolang de app de grond nog vlak tekent. */
 const grond = maakStraathoogte(plattegrond.station, 1);
 const { navigatie, straat, begin } = bouwStationsplaats({ code: 'DT', naam: 'Delft', plattegrond, voorzieningen: [] }, grond);
-const wie = { stand: () => ({ x: 0, y: 300, z: 0, hoek: 0 }), bezig: () => 'vliegen' as const, onderweg: () => false };
+const wie = { stand: () => ({ x: 0, y: 300, z: 0, hoek: 0 }), bezig: () => 'vliegen' as const, onderweg: () => false, verplaats: () => {} };
 
 straat.leg(pakUit(station.grond as unknown as IngepakteGrond) as Grond);
 for (let i = 0; i < 1e5 && !straat.ligt(); i++) straat.ververs(wie);

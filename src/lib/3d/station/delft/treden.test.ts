@@ -52,7 +52,7 @@ test('elke trap en roltrap zegt waar de treden liggen, van boven naar beneden zo
 
 test('een voet landt op de trede die je ziet, ook als de roltrap loopt', () => {
   const straal = new THREE.Raycaster();
-  for (const vloer of [met('trap')[0]!, ...met('roltrap').slice(0, 2)]) {
+  for (const vloer of [met('trap').find(({ id }) => id !== 'trap-gemeente')!, ...met('roltrap').slice(0, 2)]) {
     // Niet te rond, zodat de band ergens halverwege een trede staat.
     station.ververs(0.37, { x: 0, y: -4, z: 0 });
     station.groep.updateMatrixWorld(true);

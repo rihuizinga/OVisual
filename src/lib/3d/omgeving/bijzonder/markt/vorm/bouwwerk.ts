@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { maakStandplaats, type Werkstuk } from '../neerzetten';
-import { alleenSchaduw, kiesBlik, tekenAlleenInBeeld, toonLagen, type Blik } from './lagen';
+import { alleenSchaduw, kiesBlik, maakOvergang, tekenAlleenInBeeld, type Blik, type Vloeistof } from './lagen';
 import { maakMetselaar, type Metselaar } from './metselaar';
 import { bouwAlles, type Gebouw } from './stap';
 
@@ -14,12 +14,13 @@ const SCHADUW_M = 160;
  * Eén gebouw: van ver een eenvoudige vorm, van dichtbij een fijne die in stukjes ontstaat. De schaduw komt altijd van de eenvoudige
  * vorm. `vlakbij` zegt of een fijner beeld de plaats van het gewone heeft overgenomen.
  */
-export function maakBouwwerk({ STAPPEN, KLEIN, ...plaats }: Gebouw, materiaal: THREE.Material, vlakbij = () => false): Werkstuk {
+export function maakBouwwerk({ STAPPEN, KLEIN, ...plaats }: Gebouw, { materiaal, vloei }: Vloeistof, vlakbij = () => false): Werkstuk {
   const { groep, zet, ver, voegToe } = maakStandplaats(plaats);
   const zetNeer = (m: Metselaar) => voegToe(new THREE.Mesh(m.klaar(), materiaal));
   const grof = maakMetselaar();
   bouwAlles(grof, STAPPEN, false);
   const eenvoudig = zetNeer(grof);
+  const wissel = maakOvergang(vloei);
   const punt = new THREE.Vector3();
   let blik: Blik = 'ver';
   let fijn: THREE.Mesh | null = null;
@@ -31,12 +32,13 @@ export function maakBouwwerk({ STAPPEN, KLEIN, ...plaats }: Gebouw, materiaal: T
     fijn = bezig = null;
     alleenSchaduw(eenvoudig, false);
   }
-  function kijk(camera: { x: number; z: number }) {
-    if (!fijn) return;
+  /** Geeft terug of het beeld nog aan het wisselen is. */
+  function kijk(camera: { x: number; z: number }): boolean {
+    if (!fijn) return false;
     const { x, z, m } = KLEIN ?? { x: 0, z: 0, m: 60 };
     punt.set(x, 0, z).applyEuler(groep.rotation).add(groep.position);
     blik = kiesBlik(Math.hypot(punt.x - camera.x, punt.z - camera.z), m, blik);
-    toonLagen(fijn, blik === 'dichtbij' && vlakbij() ? 'vlakbij' : blik);
+    return wissel(fijn, blik === 'dichtbij' && vlakbij() ? 'vlakbij' : blik);
   }
   return {
     groep, zet,
@@ -44,8 +46,8 @@ export function maakBouwwerk({ STAPPEN, KLEIN, ...plaats }: Gebouw, materiaal: T
       const afstand = ver(camera);
       if (afstand > WEG_M && (fijn || bezig)) ruimFijnOp();
       eenvoudig.castShadow = afstand < SCHADUW_M;
-      kijk(camera);
-      if (fijn || (afstand > FIJN_M && !bezig)) return false;
+      const wisselt = kijk(camera);
+      if (fijn || (afstand > FIJN_M && !bezig)) return wisselt;
       bezig ??= { m: maakMetselaar(), stap: 0 };
       while (bezig.stap < STAPPEN.length && performance.now() < tot) if (!STAPPEN[bezig.stap]!(bezig.m, true)) bezig.stap++;
       if (bezig.stap < STAPPEN.length || performance.now() >= tot) return true;

@@ -25,15 +25,16 @@ test('de knoppen staan boven het ding, met een steeltje ernaartoe', () => {
   expect(steel()).toBe('22px');
 });
 
-test('waar het ding ook staat, de knoppen blijven in beeld en buiten het deel waar je duim loopt', () => {
-  const { vak, kaart } = maak();
-  for (const ding of [null, { x: 0, y: 0 }, { x: 1, y: 0.99 }, { x: 0.5, y: 0.7 }]) {
+test('waar het ding ook staat, de knoppen blijven in beeld en buiten het deel waar je duim loopt; zit je, dan mag het lager', () => {
+  const { vak, kaart, echt } = maak();
+  for (const zit of [true, false]) for (const ding of [{ x: 0, y: 0 }, { x: 1, y: 0.99 }, { x: 0.5, y: 0.7 }]) {
+    echt.toggleAttribute('data-altijd', zit);
     zetPlekken(vak, { ding, rondom: [] });
     const [x, y] = kaart();
     expect(x).toBeGreaterThanOrEqual(0);
     expect(x + 160).toBeLessThanOrEqual(BREED);
     expect(y).toBeGreaterThan(60);
-    expect(y + 90).toBeLessThan(LOOPDEEL * HOOG);
+    expect(y + 90).toBeLessThan((zit ? 0.75 : LOOPDEEL) * HOOG);
   }
 });
 
@@ -54,7 +55,7 @@ test('zit je naast iemand, dan staat opstaan onder de knop van je buur, en bedek
     for (const erbij of [null, { x: 0.5, y: 0.1 }, { x: 0.4, y: 0.9 }]) {
       zetPlekken(vak, { ding, erbij, rondom: [] });
       expect(plek(tweede)[1]).toBeGreaterThanOrEqual(kaart()[1] + 90 + 8);
-      expect(plek(tweede)[1] + 60).toBeLessThan(LOOPDEEL * HOOG);
+      expect(plek(tweede)[1] + 60).toBeLessThan(0.75 * HOOG);
     }
   }
 });

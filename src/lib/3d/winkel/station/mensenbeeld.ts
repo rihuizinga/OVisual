@@ -1,4 +1,4 @@
-import { kiesOnderdelen, onderdeel } from '../../personage/onderdelen';
+import { alleVormen, onderdeel } from '../../personage/onderdelen';
 import { maakPersonages } from '../../personage/personages';
 import type { Personagehouding } from '../../personage/beweging/hand/drager';
 import { winkelUiterlijk } from '../../personage/werkkleding';
@@ -44,7 +44,7 @@ export function* maakMensenbeeld({ aantal, schort, toeval, wie, ziet, draagt }: 
     return kleur ? winkelUiterlijk(toeval, kleur) : willekeurigUiterlijk(toeval);
   });
   // Kleren en haar worden bewaard. Zo zijn ze er al als we iedereen aankleden.
-  for (const naam of new Set(uiterlijken.flatMap(kiesOnderdelen))) {
+  for (const naam of alleVormen(uiterlijken)) {
     yield;
     onderdeel(naam);
   }

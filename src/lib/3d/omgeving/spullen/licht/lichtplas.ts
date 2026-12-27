@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { NAT } from '../../materiaal';
-import type { Zoeker } from '../straat/kaart/zoekGrond';
-import { zoekOever, type Ding } from './plaats';
+import { NAT } from '../../../materiaal';
+import type { Golf } from '../../straat/hoogte/golf';
+import type { Zoeker } from '../../straat/kaart/zoekGrond';
+import { zoekOever, type Ding } from '../plaats';
 
 /** Zo ver reikt het licht van een straatlantaarn over de grond. */
 const STRAAL_M = 11;
@@ -68,7 +69,7 @@ const FRAGMENT = `
  * Licht op de grond onder elke lantaarn, in één tekenopdracht. Het vermenigvuldigt wat er al ligt, zodat de stenen
  * en tegels oplichten in hun eigen kleur in plaats van achter een waas te verdwijnen.
  */
-export function maakLichtplassen(lantaarns: readonly Ding[], zoek: Zoeker) {
+export function maakLichtplassen(lantaarns: readonly Ding[], zoek: Zoeker, golf: Golf) {
   const materiaal = new THREE.ShaderMaterial({
     uniforms: { sterkte: { value: 0 }, nat: NAT }, vertexShader: VERTEX, fragmentShader: FRAGMENT, ...GRONDLICHT,
   });
@@ -79,7 +80,11 @@ export function maakLichtplassen(lantaarns: readonly Ding[], zoek: Zoeker) {
   lantaarns.forEach(({ soort, x, y, z, hoek }, i) => {
     const [voor, keer] = soort === 'pleinlantaarn' || soort === 'lichtmast' ? [0, PLEIN_KEER] : [VOOR_M, 1];
     const [middenX, middenZ] = [x + Math.sin(hoek) * voor, z - Math.cos(hoek) * voor];
-    plassen.setMatrixAt(i, stand.makeScale(keer, 1, keer).setPosition(middenX, Math.max(0, y) + HOGER_M, middenZ));
+    // Op een helling ligt het licht schuin mee; anders verdwijnt de helft in de grond.
+    const op = (dx: number, dz: number) => golf.hoogte([middenX + dx, middenZ + dz], 0);
+    const [opX, opZ] = [op(5, 0) - op(-5, 0), op(0, 5) - op(0, -5)].map((verschil) => (verschil / 10) * keer) as [number, number];
+    const hoogte = op(0, 0) + Math.max(0, y - golf.hoogte([x, z], 0)) + HOGER_M;
+    plassen.setMatrixAt(i, stand.set(keer, 0, 0, middenX, opX, 1, opZ, hoogte, 0, 0, keer, middenZ, 0, 0, 0, 1));
     const [nx, nz, ver] = zoekOever([middenX, middenZ], zoek, STRAAL_M * keer) ?? [0, 0, keer];
     oevers.setXYZ(i, nx, nz, ver / keer);
   });

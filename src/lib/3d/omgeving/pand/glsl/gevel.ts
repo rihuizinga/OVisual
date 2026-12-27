@@ -2,10 +2,11 @@
  * Zet ramen, deuren, winkels en lijsten op een muur. Ramen worden over de gevelbreedte verdeeld, dus er is er nooit een
  * doorgesneden. Ver weg gaat alles over in de gemiddelde kleur van de gevel.
  */
-export const GEVEL = `
+export const OPENING = `
   struct Opening { float afstand; vec2 q; vec2 midden; vec2 maat; float soort; };
-  const float RAAM_ = 0.0, DEUR = 1.0, WINKEL = 2.0, HAL = 3.0, POORT = 4.0;
+  const float RAAM_ = 0.0, DEUR = 1.0, WINKEL = 2.0, HAL = 3.0, POORT = 4.0, WINKELDEUR = 5.0;`;
 
+export const GEVEL = `
   /** Welke opening zit er in dit vak? Meestal een raam; op straat soms een deur, winkelpui of poort. */
   Opening kiesOpening(vec2 q, vec2 vak, vec2 id, float aantal, vec4 maat, float borst, int plint, float toeval) {
     vec2 midden = vec2(vak.x * 0.5, borst + min(maat.w, vak.y - borst - 0.3) * 0.5);
@@ -16,12 +17,14 @@ export const GEVEL = `
       grootte = vec2(1.0, min(2.35, vak.y - 0.3));
       midden = vec2(vak.x * 0.5, grootte.y * 0.5 + 0.08);
       o = Opening(blok(q, midden, grootte * 0.5), q, midden, grootte, DEUR);
-    } else if (plint == 2 || plint == 3) {
-      float laag = plint == 2 ? 0.42 : 0.12;
+    } else if (plint == 2) {
+      o = winkelopening(q, vak, id.x, aantal, toeval);
+    } else if (plint == 3) {
+      float laag = 0.12;
       float hoog = min(vak.y - 0.62, 3.0);
       midden = vec2(vak.x * 0.5, (laag + hoog) * 0.5);
-      grootte = vec2(vak.x - (plint == 2 ? 0.16 : 0.3), hoog - laag);
-      o = Opening(blok(q, midden, grootte * 0.5), q, midden, grootte, plint == 2 ? WINKEL : HAL);
+      grootte = vec2(vak.x - 0.3, hoog - laag);
+      o = Opening(blok(q, midden, grootte * 0.5), q, midden, grootte, HAL);
     } else if (plint == 4 && mod(id.x + floor(toeval * 3.0), 3.0) < 0.5) {
       grootte = vec2(min(3.4, vak.x - 0.3), min(3.3, vak.y - 0.3));
       midden = vec2(vak.x * 0.5, grootte.y * 0.5);
@@ -33,9 +36,10 @@ export const GEVEL = `
   /** Glas met roeden, gordijn, kamer en licht. Geeft de kleur; \`glans\` en \`gloed\` gaan mee terug. */
   vec3 vulOpening(Opening o, vec4 deling, vec3 kozijn, vec2 id, vec2 vak, vec3 kijk, float pix, float ver,
     inout float glans, inout vec3 gloed) {
+    bool winkel = o.soort == WINKEL || o.soort == WINKELDEUR;
     float n = hash(id + vGebouw * 0.37), n2 = hash(id * 1.7 + vGebouw + 11.0);
     // Het glas ligt dieper dan de muur: van opzij zie je de zijkant van de opening.
-    float diep = o.soort == WINKEL || o.soort == HAL ? 0.18 : 0.15;
+    float diep = winkel || o.soort == HAL ? 0.18 : 0.15;
     vec2 schuif = kijk.xy / max(kijk.z, 0.25) * diep * (1.0 - ver);
     vec2 g = o.q + schuif;
     float binnen = blok(g, o.midden, o.maat * 0.5);
@@ -45,7 +49,7 @@ export const GEVEL = `
       return mix(dag, poort, dek(binnen, pix));
     }
     vec2 r = (g - o.midden) / o.maat + 0.5;
-    float lat = o.soort == RAAM_ ? 0.045 : 0.06;
+    float lat = o.soort == RAAM_ ? 0.045 : o.soort == WINKELDEUR ? 0.11 : 0.06;
     float ruit = dek(binnen + lat, pix);
     if (o.soort == DEUR) {
       vec3 deur = deurkleur(hash(vec2(vGebouw, 13.0)));
@@ -65,6 +69,7 @@ export const GEVEL = `
     vec3 achter = vec3(0.035, 0.045, 0.055);
     // Overdag is een kamer van buiten bijna egaal donker; pas met de lamp aan zie je hem echt.
     if (ver < 1.0) achter = mix(mix(vec3(0.05), kamer(g, vak, kijk, n) * 0.2, 0.3 + 0.7 * lampen) * (0.7 + 0.6 * n2), achter, ver);
+    if (winkel && ver < 1.0) achter = mix(etalage(g, kijk, vak, id, o.soort == WINKELDEUR, n, pix), achter, ver);
     float gordijn = 0.0;
     if (o.soort == RAAM_ && deling.x > 0.5) {
       gordijn = step(0.35, n2) * smoothstep(0.30, 0.34, abs(r.x - 0.5)) + step(0.86, n) * step(0.45, r.y);
@@ -85,8 +90,16 @@ export const GEVEL = `
     float open_ = o.soort == RAAM_ ? step(1.0 - aan * lampen, n) : step(o.soort == HAL ? 0.7 : 0.35, n) * (0.03 + 0.6 * lampen);
     vec3 warm = o.soort == RAAM_ ? mix(vec3(1.0, 0.58, 0.24), vec3(1.0, 0.78, 0.5), n2) : vec3(1.0, 0.80, 0.56);
     vec3 licht_ = warm * open_ * (ver < 1.0 ? mix(0.35 + 1.6 * kamer(g, vak, kijk, n), vec3(0.8), ver) : vec3(0.8));
+    // In een winkel valt het licht op de spullen; een egale gloed maakt van de ruit een leeg wit vlak.
+    if (winkel) licht_ = warm * open_ * mix(achter * 3.2 + 0.02, vec3(0.3), ver);
     gloed += licht_ * ruit * (o.soort == RAAM_ ? 0.95 : 0.8);
-    glans = max(glans, ruit * (1.0 - 0.6 * min(gordijn, 1.0)));
+    // Een etalage is van binnen verlicht: daar zie je minder lucht in, anders is de hele pui een grijs vlak.
+    // Een winkeldeur heeft hout onderaan en een lange greep.
+    if (o.soort == WINKELDEUR) {
+      ruit *= 1.0 - dek(g.y - 0.42, pix);
+      kozijn = mix(kozijn, vec3(0.42, 0.40, 0.36), dek(blok(g, vec2(o.midden.x + o.maat.x * 0.5 - 0.055, 1.1), vec2(0.018, 0.2)), pix));
+    }
+    glans = max(glans, ruit * (winkel ? 0.35 : 1.0 - 0.6 * min(gordijn, 1.0)));
     return mix(dag, mix(kozijn, achter, ruit), dek(binnen, pix));
   }
 

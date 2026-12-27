@@ -8,7 +8,7 @@ const LENGTE = 160;
 const STOELEN = Array.from({ length: 150 }, (_, rij) => [-1.1, -0.6, 0.6, 1.1].map((opzij): Stoelplek =>
   ({ langs: 5 + rij, opzij, hoogte: 1, kijk: [1, 0], klasse: 2 }))).flat();
 
-const RUIMTE = { stoelen: STOELEN, vloeren: [], lokaal: () => ({ vloeren: [], hindernissen: [], zitplekken: [] }) };
+const RUIMTE = { stoelen: STOELEN, vloeren: [], lokaal: () => ({ vloeren: [], hindernissen: [], zitplekken: [], rolstoelplekken: [] }) };
 
 async function maak() {
   const bocht = new Spoorbocht(LENGTE);

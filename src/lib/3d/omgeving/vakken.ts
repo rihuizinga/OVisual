@@ -91,3 +91,16 @@ export function knipInVakken(tegel: THREE.Mesh, perVak = PER_VAK) {
   };
   tegel.geometry.addEventListener('dispose', ruimOp);
 }
+
+/** Verdeelt dingen over vierkante vakken van deze maat. Per vak een eigen tekenopdracht laat weg wat achter je ligt. */
+export function perVak<T>(dingen: readonly T[], maat: number, plek: (ding: T) => readonly [x: number, z: number]) {
+  const vakken = new Map<string, { midden: [number, number]; leden: T[] }>();
+  for (const ding of dingen) {
+    const [i, j] = plek(ding).map((waarde) => Math.floor(waarde / maat)) as [number, number];
+    const naam = `${i},${j}`;
+    let vak = vakken.get(naam);
+    if (!vak) vakken.set(naam, vak = { midden: [(i + 0.5) * maat, (j + 0.5) * maat], leden: [] });
+    vak.leden.push(ding);
+  }
+  return [...vakken.values()];
+}

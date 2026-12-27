@@ -46,12 +46,15 @@ van de ingang van de gemeente. GWK Travelex staat bij NS op de lijst, maar voor 
 - De maten van elke winkel. NS geeft voor de meeste zaken geen bruikbare plek; in de gegevens hebben die `geschat: true`. Een pand zonder zaak bij NS blijft dicht en krijgt geen naam.
 - De balie Reisinformatie: een gesloten glazen hokje bij de oostgevel, net buiten de poortjes, met een open loket in de lange kant en een deur
   erachter. Vorm, tekst en plek volgen foto's van de eigenaar, de maten (3,2 bij 1,5 meter, 2,65 hoog) en de afstand tot het glas zijn geschat.
-  Langs het glas staat een rij zilverkleurige banken van spijlen. Wanneer er iemand zit, zegt geen bron: we houden 7 tot 20 uur aan.
-- Links voor de balie hangt een blauw bord met drie oranje regels, erachter een scherm met de vertrektijden van de trams. Dat ze er hangen komt
+  Voorbij de balie staat langs het glas een brede zilverkleurige bank met een rug en armleuningen. Wanneer er
+  iemand in de balie zit, zegt geen bron: we houden 7 tot 20 uur aan.
+- Links voor de balie hangt een blauw bord met drie amberkleurige puntregels, erachter een scherm met de vertrektijden van de trams. Dat ze er hangen komt
   van een foto; er staat alleen op wat de app echt weet, en anders dat het niet bekend is. De plek en de maten zijn geschat.
-- De latten zijn 7 bij 10 centimeter en hangen 24 centimeter uit elkaar, met de kaart dun en vaag erop. Dat zijn schattingen: de echte
+- De vloer is mat donkergrijs, ook ver weg. De glans van de ramen erin is berekend, niet echt gespiegeld: alleen de
+  glasgevels en hun stijlen, overdag, en alleen vlak langs het glas. Hoe sterk die is, is geschat naar een foto van de eigenaar.
+- De latten zijn 7 bij 10 centimeter en hangen 24 centimeter uit elkaar, met de kaart in heel donker blauw erop. Dat zijn schattingen: de echte
   hoogte van ongeveer 10 centimeter is van een foto afgelezen. Het licht in de hal is koel wit, naar dezelfde foto's.
-- De wanden van de hal: mozaïek tot 2,8 meter en daarboven glad wit met een bocht naar het plafond, van foto's van de eigenaar. De houten
+- De wanden van de hal: mozaïek tot 2,5 meter en daarboven glad wit met een bocht naar het plafond, van foto's van de eigenaar. De houten
   wand die hier eerst stond was een aanname zonder bron en is weg.
 - De ingang van de gemeente in de westwand: een boog van 8 bij 3,3 meter met een glazen pui, een draaideur en een gewone deur. Vorm en
   volgorde komen van foto's van de eigenaar. De BAG zet het kantoor (Stationsplein 1) aan de westkant van het gebouw. Maten en plek zijn
@@ -120,6 +123,19 @@ Die periodes zijn onze keuze, net als het aantal kringen (zes) en hun precieze p
 - De sneeuw is versiering en zegt niets over het weer.
 - Vraagt het toestel om minder beweging, dan staat alles stil.
 
+### Publiekshal van de gemeente
+
+De hal (`delft/gemeente/`) ligt achter de boog in de westwand. Hij volgt foto's van de eigenaar, die niet in de repo staan.
+- **Gemeten**: de westgevel (BGT en BAG), en dat de tramstraat ruim een meter lager ligt dan het Stationsplein (AHN). Daarom ligt de vloer
+  hier 1,12 meter onder die van de stationshal.
+- **Van de foto's**: de trap omlaag, het glas met zwarte stijlen, de mozaïekwand met twaalf balies, de zuilen met een kelk, de latten met de kaart,
+  de blauwe eilandbanken, de schermen aan stangen en de glazen kamers achterin.
+- **Geschat**: alle andere maten, het aantal treden en zuilen, de plek van de meubels en de richting van de lange hal.
+- **Aanname**: de helling naast de trap (1 op 16). Of die er echt is, weten we niet. Reisadvies gebruikt hem dus niet.
+- De stoep voor het glas loopt schuin af. In het echt ligt de straat daar lager; in onze wereld is de straat overal even hoog.
+- De nummers op de schermen zijn verzonnen. De balie vraagt nooit naar gegevens, en de app kent de echte openingstijden niet.
+- De inrichting verschijnt binnen 32 meter en verdwijnt voorbij 48 meter. De latten zijn getekend in het plafondmateriaal, niet gebouwd.
+
 ### Draaideuren
 
 - **Zeker**: de hal heeft automatische draaideuren. [Treinreiziger.nl](https://www.treinreiziger.nl/treinen-moeten-langzamer-door-nieuwe-spoortunnel-delft/)
@@ -155,6 +171,12 @@ Gemeten in de proefbank op 1280 bij 720, met winkels, omgeving, schaduw en nabew
 | Voor de deuren, `plek=oost` | 330.000 | 147.000 | 104 | 67 |
 | Hal, `plek=hal` | 336.000 | 251.000 | 103 | 81 |
 | Perron | 263.000 | 189.000 | 70 | 54 |
+
+Van buiten tekenen we minder dan van binnen (`zicht/`). Vanaf 18 meter van de hal valt klein werk weg en vanaf 48 meter blijven alleen de
+grote vlakken over; aan het water staat er kantoor voor de hal en tekenen we die niet. Alleen grote vlakken geven schaduw. Het plafond
+bestaat vanaf 20 meter buiten de hal uit één gladde vorm met dezelfde kaart. De tabel hierboven is van voor die stap. Geteld in het model,
+schaduw meegeteld en zonder meubels: het grootste stuk ging op het plein van 67.000 naar 15.000 driehoeken en aan het water van 57.000 naar
+3.900.
 
 ## Piano
 

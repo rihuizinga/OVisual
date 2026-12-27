@@ -4,11 +4,12 @@ import type { Punt } from '../../spoor/spoorpad';
 import { ligtIn } from '../../spoor/wereld';
 import type { Hindernis, Plaats, Zitplek } from '../../wereld/typen';
 import type { Buurt } from './stationsbuurt/plekken';
+import { maakGolf, type Golf } from '../straat/hoogte/golf';
 import type { Inleg } from '../straat/typen';
 import type { Brugrand } from '../straat/kaart/brugranden';
 import type { Gevelrand } from '../straat/kaart/gevelranden';
 import { zetBrugfietsen } from './brugfietsen';
-import { maakGevellicht } from './gevellicht';
+import { maakGevellicht } from './licht/gevellicht';
 import { maakHindernissen } from './hindernissen';
 import type { Zoeker } from '../straat/kaart/zoekGrond';
 import { isBegaanbaar, naarInleg, zetNeer } from './plaats';
@@ -42,11 +43,14 @@ interface Opzet {
   } | null;
   /** Wat we bij station Delft van de luchtfoto's kennen en de kaart niet. */
   buurt?: Buurt | null;
+  /** Hoogte van de straat; zonder is alles vlak. */
+  golf?: Golf;
 }
 
 /** Wat er op straat staat. De plekken mogen later komen dan de straat; zonder plekken blijft de straat leeg. */
-export function maakSpullen({ midden, zoek, openingen, brugranden = [], gevels = () => [], bijInleg, maand, plein, buurt }: Opzet) {
-  const gevellicht = maakGevellicht(gevels);
+export function maakSpullen(opzet: Opzet) {
+  const { midden, zoek, openingen, brugranden = [], gevels = () => [], bijInleg, maand, plein, buurt, golf = maakGolf(undefined) } = opzet;
+  const gevellicht = maakGevellicht(gevels, golf);
   const groep = new THREE.Group().add(gevellicht.groep);
   let beeld: ReturnType<typeof maakStraatspullen> | null = null;
   let banken: Zitplek[] = [];
@@ -63,14 +67,16 @@ export function maakSpullen({ midden, zoek, openingen, brugranden = [], gevels =
       const isJong = (plek: Punt) => !!plein?.opPlein(plek) || !!buurt?.opPlein(plek);
       const vanKaart = zetNeer(plekken, midden, zoek, vrij, isJong).map((ding) => buurt?.kies(ding) ?? ding);
       const erbij = (buurt?.dingen ?? []).filter(({ x, z }) => open([x, z]) && isBegaanbaar(zoek([x, z])));
-      const dingen = [...vanKaart, ...erbij, ...fietsen].map((ding) =>
-        ({ ...ding, y: ding.y + (plein?.bolling(ding.x, ding.z) ?? 0) }));
+      // Wat in de weg staat meten we vanaf de straat: de wereld telt de hoogte van de straat er zelf bij op.
+      const vanafStraat = [...vanKaart, ...erbij, ...fietsen]
+        .map((ding) => ({ ...ding, y: ding.y + (plein?.bolling(ding.x, ding.z) ?? 0) }));
+      const dingen = vanafStraat.map((ding) => ({ ...ding, y: golf.hoogte([ding.x, ding.z], ding.y) }));
       banken = [...maakZitplekken(dingen), ...(plein?.zitplekken ?? [])];
-      beeld = maakStraatspullen(dingen, zoek, maand);
+      beeld = maakStraatspullen(dingen, zoek, golf, maand);
       beeld.zetLampen(lampen);
       groep.add(beeld.groep);
       bijInleg(naarInleg(plekken, midden));
-      return [...maakHindernissen(dingen, zoek), ...(plein?.hindernissen ?? [])];
+      return [...maakHindernissen(vanafStraat, zoek), ...(plein?.hindernissen ?? [])];
     },
     /** Elk beeld, met de plek van de camera: kiest per boom en bank hoe fijn hij getekend wordt. */
     ververs: (camera: Plaats) => beeld?.ververs(camera),

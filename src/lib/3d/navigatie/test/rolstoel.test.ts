@@ -22,6 +22,12 @@ describe('een rolstoel', () => {
     }
   });
 
+  it('past met de stoel zelf door een gang waarvan we de breedte schatten', () => {
+    const door = (breed: number) =>
+      maakNavigatie({ vloeren: [{ ...plein(), geschat: true }], hindernissen: muur(0, breed) }).route(VAN, NAAR, STOEL) !== null;
+    expect([door(0.8), door(0.55)]).toEqual([true, false]);
+  });
+
   it('kiest de brede omweg boven een smalle doorgang', () => {
     const [links, rechts] = [muur(0, 0.8), muur(7, 1.2)];
     const samen = [links[0]!, { ...links[1]!, vlak: vierkant(0.4, -0.1, 6.4, 0.1) }, rechts[1]!];
@@ -32,20 +38,28 @@ describe('een rolstoel', () => {
   });
 
   it('gaat over een lage drempel, niet over een hoge', () => {
-    const met = (y: number) => maakNavigatie({
-      vloeren: [vloer('laag', 'hal', vierkant(-10, -10, 10, 0)), vloer('hoog', 'hal', vierkant(-10, 0, 10, 10), y)],
+    const met = (y: number, geschat?: true) => maakNavigatie({
+      vloeren: [
+        vloer('laag', 'hal', vierkant(-10, -10, 10, 0)),
+        vloer('hoog', 'hal', vierkant(-10, 0, 10, 10), y, { geschat }),
+      ],
     }).route(VAN, { ...NAAR, y }, STOEL);
     expect(met(0.08)).not.toBeNull();
     expect(met(0.16)).toBeNull();
+    // Een stuk waarvan we de hoogte zelf schatten, sluit soms niet precies aan; in het echt is daar geen trede.
+    expect(met(0.16, true)).not.toBeNull();
   });
 
   it('gaat een flauwe helling op, geen steile', () => {
-    const met = (steil: number) => {
+    const met = (steil: number, geschat?: true) => {
       const hoogte = (_: number, z: number) => Math.max(0, Math.min(4, z + 4)) * steil;
-      return maakNavigatie({ vloeren: [plein(hoogte)] }).route(VAN, { ...NAAR, y: 4 * steil }, STOEL);
+      return maakNavigatie({ vloeren: [{ ...plein(hoogte), geschat }] }).route(VAN, { ...NAAR, y: 4 * steil }, STOEL);
     };
     expect(met(1 / 12)).not.toBeNull();
     expect(met(0.2)).toBeNull();
+    // Weet de kaart alleen dat er geen treden zijn, dan mag het wel, tot het vast een trap is.
+    expect(met(0.2, true)).not.toBeNull();
+    expect(met(0.4, true)).toBeNull();
   });
 
   it('kan ook weg van een krappe plek', () => {

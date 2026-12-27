@@ -15,6 +15,7 @@ import { haalStation } from './ophalen/wereldbron';
 import styles from './Wereld.module.css';
 import type { Personagevenster } from './Omkleden';
 import { Inchecktteken } from './Incheckstand';
+import { Volgendehalte, treinsoort, type Meerit } from './Ritstand';
 import type { Wereldinvoer } from './useWereld';
 import { WereldBeeld } from './WereldBeeld';
 
@@ -45,6 +46,7 @@ export function WereldScherm({ station, onTerug, onVliegen, personage, briefje }
   const { data: spullen } = useOphalen(useCallback((signal: AbortSignal) => omgevingService.buitenspullen(id, signal), [id]));
   const weer = useWeer(id);
   const [ingecheckt, setIngecheckt] = useState(false);
+  const [rit, setRit] = useState<Meerit | null>(null);
 
   const uitleg = (
     <Uitleg titel="Rondlopen" bronnen={[BRON.kadaster, BRON.luchtfoto, BRON.ns, BRON.weer, BRON.osm, BRON.transitous]}>
@@ -78,11 +80,14 @@ export function WereldScherm({ station, onTerug, onVliegen, personage, briefje }
           gegevens={data}
           {...{ kaart, spullen, weer, vertrekken, haltevertrekken, personage, onVliegen, briefje }}
           onIncheck={setIngecheckt}
+          onRit={setRit}
           onStation={setHier}
         />
       )}
       <div className={styles.kop}>
-        <Schermkop titel={naam} onTerug={onTerug} uitleg={uitleg}><Inchecktteken ingecheckt={ingecheckt} /></Schermkop>
+        <Schermkop titel={rit ? treinsoort(rit.trein) : naam} onTerug={onTerug} uitleg={uitleg}>
+          {rit ? <Volgendehalte rit={rit} /> : <Inchecktteken ingecheckt={ingecheckt} />}
+        </Schermkop>
       </div>
       <div className={styles.midden}>
         {bezig && !data && <Laden wat={`Kaart van station ${naam} ophalen`} />}

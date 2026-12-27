@@ -12,9 +12,12 @@ function zetStap(van: Plaats, doel: Plaats, meters: number): Plaats {
   return { x: van.x + (doel.x - van.x) * deel, y: van.y + (doel.y - van.y) * deel, z: van.z + (doel.z - van.z) * deel };
 }
 
-/** De conducteur van een trein die stilstaat: uitstappen, kijken, hand op, fluiten en als laatste weer naar binnen. */
-export function maakConducteur() {
-  let plek: Plaats | null = null;
+/**
+ * De conducteur van een trein die stilstaat: uitstappen, kijken, hand op, fluiten en als laatste weer naar binnen. `begin` is waar hij
+ * in de trein was.
+ */
+export function maakConducteur(begin: Plaats | null = null) {
+  let plek = begin;
   return {
     /** `nog` is het aantal seconden tot het vertrek. */
     stap(sec: number, nog: number, deur: Conducteursdeur): Houding {

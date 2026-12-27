@@ -74,6 +74,7 @@ test.each([[false, false], [true, false], [false, true]])(NAAM, { timeout: 240_0
   expect(ingestapt()).toEqual([]);
   expect(stapteIn.size).toBeGreaterThan(0);
 
+  const kleren = new Map<number, unknown>();
   /** Loop de hele trein door: iedereen die instapte, is er nog en zit. */
   async function zoekIedereen() {
     const gezien = new Map<number, boolean>();
@@ -82,7 +83,10 @@ test.each([[false, false], [true, false], [false, true]])(NAAM, { timeout: 240_0
       for (const hoogte of new Set(zitplekken.map(({ y }) => y))) {
         reis.speler.verplaats({ ...trein()!.naarWereld({ langs, opzij: 0, hoogte }), hoek: 0 });
         await reis.tot(() => false, 2);
-        for (const { nummer, houding } of trein()!.passagiers()) gezien.set(nummer, houding.zit === true);
+        for (const { nummer, houding, uiterlijk } of trein()!.passagiers()) {
+          gezien.set(nummer, houding.zit === true);
+          kleren.set(nummer, uiterlijk);
+        }
       }
     }
     expect([...stapteIn].filter((wie) => gezien.get(wie) !== true)).toEqual([]);
@@ -90,7 +94,32 @@ test.each([[false, false], [true, false], [false, true]])(NAAM, { timeout: 240_0
   await zoekIedereen();
   if (!achterin) expect(mee.size).toBeGreaterThan(0);
   expect(await reis.tot(() => reis.rijdt() === null)).toBe(true);
-  await reis.tot(() => false, 0.5);
+  // Op het volgende station gaan er een paar uit, op dezelfde plek en met dezelfde kleren; de rest zit nog.
+  const daar = reis.hier();
+  const aankomers = maakReizigers({
+    station: daar.station, navigatie: daar.navigatie, ik: reis.speler.stand(), treinen: daar.halte.treinen, toeval: maakToeval(6), rustig,
+    nu: () => START + sec * 1000,
+  });
+  const uitgestapt = new Set<number>();
+  let inTrein = new Map(trein()!.passagiers().map(({ nummer, houding }) => [nummer, { ...houding }]));
+  await reis.tot(() => {
+    daar.navigatie.werk(8);
+    aankomers.ververs(SEC, reis.speler.stand());
+    for (const { wie, houding, uiterlijk } of aankomers.mensen().filter((r) => stapteIn.has(r.wie))) {
+      const was = inTrein.get(wie);
+      if (was && !uitgestapt.has(wie)) expect(Math.hypot(houding.x - was.x, houding.z - was.z)).toBeLessThan(0.4);
+      if (was) expect(kleren.get(wie)).toBe(uiterlijk);
+      uitgestapt.add(wie);
+    }
+    inTrein = new Map((trein()?.passagiers() ?? []).map(({ nummer, houding }) => [nummer, { ...houding }]));
+    for (const wie of uitgestapt) expect(inTrein.has(wie)).toBe(false);
+    return false;
+  }, 90);
+  expect(uitgestapt.size).toBeLessThanOrEqual(3);
+  if (!achterin) expect(uitgestapt.size).toBeGreaterThan(0);
+  const opPerron = aankomers.mensen().filter(({ wie, rit }) => uitgestapt.has(wie) && rit === null);
+  if (!rustig) expect(opPerron).toHaveLength(uitgestapt.size);
+  for (const wie of uitgestapt) stapteIn.delete(wie);
   await zoekIedereen();
 });
 

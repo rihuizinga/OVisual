@@ -1,4 +1,5 @@
 import { maakToeval } from '@/lib/rekenen/toeval';
+import { conducteurVan, CONDUCTEURS } from '../../personage/conducteur';
 import { kiesOnderdelen, onderdeel } from '../../personage/onderdelen';
 import type { Uiterlijk } from '../../personage/uiterlijk';
 import { maakKleerkast } from '../../reizigers/kleerkast';
@@ -21,11 +22,13 @@ function maakGarderobe(koud: boolean) {
   const kleren = maakKleerkast(MEESTE, koud, maakToeval(ZAAD)).alles
     // Een kind reist hier niet alleen.
     .filter(({ lijf }) => lijf.leeftijd !== 'kind').map(zittend);
-  const wacht = [...new Set([...GEDEELD, ...kleren.flatMap(kiesOnderdelen)])];
+  const conducteurs = Array.from({ length: CONDUCTEURS }, (_, nummer) => conducteurVan(nummer));
+  const wacht = [...new Set([...GEDEELD, ...[...kleren, ...conducteurs].flatMap(kiesOnderdelen)])];
   let stand: 'bezig' | 'klaar' | 'zelf' = 'bezig';
   void bereidKleding(wacht).then((gelukt) => (stand = gelukt ? 'klaar' : 'zelf'));
   return {
     kleren,
+    conducteurs,
     /** Elk beeld tot hij true geeft: dan ligt alles klaar. Lukt het niet op de achtergrond, dan maakt hij hier één stuk per keer. */
     isKlaar(): boolean {
       if (stand !== 'zelf') return stand === 'klaar';

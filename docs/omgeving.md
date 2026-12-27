@@ -105,6 +105,18 @@ Dat het hotel op Van Leeuwenhoekpark 1 zit, staat in het BREEAM-NL-register. De 
 - **Gewicht**: 152 driehoeken in één tekenopdracht, plus drie naambordjes met één beeld van 512 bij 64 (ongeveer 0,2 MB). De diepte van de
   ramen rekent de grafische kaart per beeldpunt uit.
 
+### Park tussen hotel en kantoor
+
+Paden, gras en bomen komen uit de grondkaart. `stationsplein/park.ts` legt lage betonnen zitranden precies op de smalle stroken om het
+groen (gemiddeld 60 tot 70 centimeter breed). Hun hoogte (42 centimeter) en de openingen zijn geschat: op de hoogtekaart is dit nog een
+bouwplaats. Drie banken van de kaart liggen op zo'n rand; daar ligt hout met een leuning en de losse bank vervalt. Of er in het echt een
+trap of helling is, weten we niet, dus die staat er niet.
+
+### Voor het oude station
+
+`oudstation/voorplein.ts` maakt van vier banken van de kaart lange houten banken, met zes vierkante plantenbakken ertussen en ernaast. Dat
+ze er staan komt van een beschrijving van foto's. De plek van de banken is gemeten; de bakken en alle maten zijn geschat.
+
 ### Huizen rond het Stationsplein
 
 `bijzonder/stationsbuurt.ts` geeft zeventien panden aan de overkant van het water en aan de tramstraat hun kleur en ramen. Vorm, hoogte en

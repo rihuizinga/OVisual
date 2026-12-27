@@ -27,17 +27,48 @@ type Kader = ReturnType<typeof kaderVan>;
 
 const kadersVan = (ringen: Vlakken['water']) => ringen.flatMap((ring) => driehoeken([[...ring]])).map(kaderVan);
 
-/** Een vierkant in vakken: per vak wat ervan overblijft, en of er gewoon water ligt. */
+interface Blok {
+  i: number;
+  j: number;
+  tot: number;
+  onder: number;
+  soort: number;
+}
+
+/** Voegt gelijke buurvakken samen tot zo groot mogelijke rechthoeken, zodat een leeg veld maar twee driehoeken kost. */
+export function voegVakkenSamen(soort: readonly number[], breed: number): Blok[] {
+  const klaar = new Uint8Array(soort.length);
+  const uit: Blok[] = [];
+  for (let begin = 0; begin < soort.length; begin++) {
+    if (klaar[begin]) continue;
+    const [i, j, eigen] = [begin % breed, Math.floor(begin / breed), soort[begin]!];
+    const past = (k: number, rij: number) => !klaar[rij * breed + k] && soort[rij * breed + k] === eigen;
+    let [tot, onder] = [i + 1, j + 1];
+    while (tot < breed && past(tot, j)) tot++;
+    while (onder * breed < soort.length && Array.from({ length: tot - i }, (_, k) => past(i + k, onder)).every(Boolean)) onder++;
+    for (let rij = j; rij < onder; rij++) klaar.fill(1, rij * breed + i, rij * breed + tot);
+    uit.push({ i, j, tot, onder, soort: eigen });
+  }
+  return uit;
+}
+
+/** Een vierkant in vakken: per vak wat ervan overblijft, en of er gewoon water ligt. Hele, gelijke vakken worden één stuk. */
 function verdeel({ openingen, water }: Vlakken, straal: number) {
   const [open, nat] = [kadersVan(openingen), kadersVan(water)];
   const aantal = Math.ceil((straal * 2) / VAK_M);
   const op = (i: number) => Math.min(straal, i * VAK_M - straal);
-  return Array.from({ length: aantal * aantal }, (_, nummer) => {
+  const raakt = ({ west, oost, noord, zuid }: Kader, i: number, j: number) =>
+    west < op(i + 1) && oost > op(i) && noord < op(j + 1) && zuid > op(j);
+  // 0 is droog en 1 is nat; een vak met een opening krijgt een eigen getal en blijft dus los.
+  const soort = Array.from({ length: aantal * aantal }, (_, nummer) => {
     const [i, j] = [nummer % aantal, Math.floor(nummer / aantal)];
-    const [west, oost, noord, zuid] = [op(i), op(i + 1), op(j), op(j + 1)];
-    const hier = (deel: Kader) => deel.west < oost && deel.oost > west && deel.noord < zuid && deel.zuid > noord;
-    const vlak = driehoeken([[[west, noord], [oost, noord], [oost, zuid], [west, zuid]]]);
-    return { nat: nat.some(hier), vlakken: snijUit(vlak, open.filter(hier).map((deel) => deel.vlak)) };
+    const isNat = Number(nat.some((deel) => raakt(deel, i, j)));
+    return open.some((deel) => raakt(deel, i, j)) ? (nummer + 1) * 2 + isNat : isNat;
+  });
+  return voegVakkenSamen(soort, aantal).map(({ i, j, tot, onder, soort: hier }) => {
+    const vlak = driehoeken([[[op(i), op(j)], [op(tot), op(j)], [op(tot), op(onder)], [op(i), op(onder)]]]);
+    const gaten = hier > 1 ? open.filter((deel) => raakt(deel, i, j)).map((deel) => deel.vlak) : [];
+    return { nat: hier % 2 === 1, vlakken: snijUit(vlak, gaten) };
   });
 }
 

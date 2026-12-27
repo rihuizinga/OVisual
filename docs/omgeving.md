@@ -132,7 +132,7 @@ straat.opruimen();
 | Waar baksteen, lichte en donkere steen in de kerktoren wisselen (42,5 en 63,5 meter) | Gemeten in de luchtfoto, die schuin genoeg hangt om de zuidkant te zien |
 | Hoogte van de kerktoren, 108,75 meter | <https://oudeennieuwekerkdelft.nl/en/new-church/tower/history> (via een zoekmachine gelezen) |
 | Bouwtijd 1618-1620, Hendrick de Keyser, beeld van Vrouwe Justitia, rode luiken | <https://en.wikipedia.org/wiki/Delft_City_Hall> (via een zoekmachine gelezen) |
-| Standbeeld van Hugo de Groot: brons, Frans Stracké, 1886, sinds 2004 dichter bij de kerk | <https://delft.kunstwacht.nl/kunstwerken/pdf/359-hugo-de-groot> (via een zoekmachine gelezen) |
+| Standbeeld van Hugo de Groot, met HUGO GROTIUS op de sokkel: brons, Frans Stracké, 1886, sinds 2004 dichter bij de kerk | <https://delft.kunstwacht.nl/kunstwerken/pdf/359-hugo-de-groot> (via een zoekmachine gelezen) |
 | Plek van het standbeeld (BGT); ruim vijf meter hoog met een lage trede eromheen (AHN) | Gemeten |
 | Luifels en vakken met tafels aan de noordkant | Gemeten in de luchtfoto van PDOK (8 cm) |
 | Breedte van elk huis (BAG), hoogte van goot en top aan het plein (AHN) | Gemeten |
@@ -147,6 +147,8 @@ straat.opruimen();
 | Stadhuis: luiken en glas | Kleur gemeten op een foto van de eigenaar, bij bewolkt weer |
 | Stadhuis: overal grijsbeige steen, donkere lijsten en pilasters, grijze toren met zwarte wijzerplaten, klokken achter klankborden | Naar een beschrijving van foto's van de eigenaar; kleuren en maten van deze onderdelen geschat |
 | Stadhuis: hoogte van toren, middentop en schoorstenen | Gemeten (AHN); de gouden punten en de smeedijzeren kroontjes erop zijn geschat |
+| Tafels bij de Waag, twee rijen fietsen langs het stadhuis | Plek gemeten in de luchtfoto van PDOK; aantal, meubels en parasols geschat |
+| Groepjes met rieten stoelen aan de zuidkant, grijze parasols | Geschat, naar een beschrijving van foto's van de eigenaar |
 | Wachters en Vrouwe Justitia | Eigen vormen uit `personage/beelden`; houding en maat geschat |
 | Stadhuis: luiken naast de onderste helft, stenen kruizen, zware lijsten, middentop, breed en smal galmgat | Naar die foto; maten binnen de gevel geschat |
 | Stadhuis: de gouden regel boven de balkondeur | Tekens zonder betekenis, want de tekst kennen we niet |
@@ -156,11 +158,18 @@ straat.opruimen();
 - `gevels/huizen.ts` heeft de maten van alle huizen; `dt.ts` geeft de gewone gebouwen dezelfde kleur. Er staan bewust geen zaaknamen.
 - Van november tot en met maart staan er minder tafels. De parasols staan het hele jaar open en klappen dicht als het regent. De kerstboom
   staat er van 6 december tot en met 6 januari.
-- Terrassen bestaan alleen binnen 130 meter, fietsen binnen 90 en duiven binnen 70. Duiven vliegen op als je dichtbij komt, en
+- Terrassen bestaan alleen binnen 130 meter, fietsen binnen 90 en duiven binnen 50. Duiven vliegen op als je dichtbij komt, en
   zijn er 's nachts niet. Dat er fietsen tegen de lantaarns staan is geschat; de plek van die lantaarns komt uit de BGT.
 - `hindernissen.ts` geeft de navigatie waar je omheen loopt: trap, portaal, standbeeld, draaiorgel, terrassen, fietsen en kerstboom.
 - Van ver staat er een eenvoudige vorm. Binnen 230 meter ontstaat de fijne, in stukjes van ongeveer 3 ms per beeld (een telefoon doet er langer over); voorbij 290 meter gaat hij weg.
+- Eén vorm heeft lagen (`vorm/lagen.ts`): kleine details zie je alleen van dichtbij, en van een afstand staat er iets eenvoudigs voor in de
+  plaats. De schaduw komt altijd van de eenvoudige vorm. Wat buiten beeld ligt, wordt niet getekend.
+- Van de stoelen (13 meter) en fietsen (7 meter) is alleen wat vlak bij je staat fijn (`vorm/veel.ts`). Doel: hooguit 60.000 driehoeken extra
+  per beeld, met de schaduw meegeteld.
+- Hugo de Groot heeft drie maten. De fijnste ontstaat pas binnen 6 meter en gaat na 9 meter weer weg (`kerk/hugoDichtbij.ts`).
 - `zitplekken.ts`: op de brede plaat rond Hugo de Groot kun je op twaalf plekken zitten.
+- Kleine details vloeien in ruim een halve seconde in en uit (`maakOvergang` in `vorm/lagen.ts`), zodat je niets ziet verspringen.
+- `infoborden.ts`: naast Hugo de Groot staat een bordje dat je kunt lezen. Het bordje zelf is bedacht; de feiten zijn algemeen bekend.
 - `orgel/` is er binnen 150 meter. Muziek en poppen lezen allebei `orgelNu`, dus ze lopen gelijk. Het front is één eigen tekening van 1024 bij 512.
 - Al het andere deelt één materiaal zonder plaatjes. Muren en daken gebruiken dezelfde tekening als de huizen eromheen (`teken.ts`).
 - De klokken wijzen de Nederlandse tijd aan; de wijzers tekent de grafische kaart.
@@ -221,8 +230,21 @@ De maten van de ramen staan op één plek, in `raammaat.ts`, voor het rekenwerk 
 `schaduwbereik.ts` kiest per beeld wat er nodig is:
 - Een vak doet alleen mee aan de schaduw als die kan vallen op de straat die je ziet, gezien de zonhoogte.
 - Los dakwerk (schoorstenen, installaties) geeft vanaf de straat geen schaduw en is na 220 meter weg. Vanuit de lucht blijft het staan.
+- Op straat telt alleen schaduw die door je beeld loopt, met aan elke kant 20 graden extra, want je draait sneller dan de schaduw.
+  Een huis achter je doet dus alleen mee als zijn schaduw naar voren valt.
 
-Gemeten in Delft op 390 bij 844, met station, straat en schaduw, zonder mensen en straatmeubilair (duizenden driehoeken / tekenopdrachten):
+Straatmeubilair en leuningen geven tot 35 meter schaduw, in hun eenvoudige vorm (`spullen/licht/dichtbijSchaduw.ts`). Planten in de
+perken zijn tot ongeveer 25 meter fijn. Het fotoblad onder de straat bestaat uit zo groot mogelijke rechthoeken.
+
+Gemeten in de wandelwereld op 390 bij 844, alles meegeteld, met mensen en station (duizenden driehoeken, beeld en schaduw samen):
+
+| Plek in Delft | Eerst | Nu | Waarvan mensen en stationsgebouw |
+| --- | --- | --- | --- |
+| Markt | 283 | 191 | 31 |
+| Stationsplein | 477 | 315 | 135 |
+| Bij het water naast het station | 354 | 247 | 84 |
+
+Eerder gemeten, om de maat van een vak te kiezen: op 390 bij 844, met station, straat en schaduw, zonder mensen en straatmeubilair (duizenden driehoeken / tekenopdrachten):
 
 | Plek | Hele tegels | 8000 per vak | 5000 (gekozen) | 3000 | Waarvan zonder gebouwen |
 | --- | --- | --- | --- | --- | --- |
@@ -328,3 +350,6 @@ De kaart van een station reikt zo'n 350 meter ver. In Delft loop je verder, naar
   voorbij 340 meter weer op. Bij het station kost het centrum dus niets.
 - `services/omgeving/centrum/` heeft per station de bomen, lantaarns, bankjes en looppaden daar. Maken voor Delft:
   `node scripts/omgeving/verreSpullen.ts DT 1`, en daarna `verrePaden.py` voor de paden (uit OpenStreetMap via Overture, ODbL).
+- Een stuk stad dat maar soms nodig is, zoals bij tramhalte Noordeinde, staat in `DT-noord.json` (90 kB ingepakt). `breidUit` legt het
+  erbij: de nieuwe straat wordt achter de schermen gebouwd en de oude gaat pas weg als die klaar is. Lezen, bouwen, spullen en lampen
+  gebeuren elk in een eigen beeld. Voor het lopen doen `wereld/plaats/aanbouw.ts` en `stadskaart.ts` hetzelfde.

@@ -49,6 +49,26 @@ export async function verreGrond(station: string): Promise<Grond | null> {
   }
 }
 
+/** Een stuk stad dat je alleen soms nodig hebt. */
+export type Stadsstuk = Pick<VasteKaart, 'grond' | 'spullen'>;
+
+/**
+ * De straten voorbij het centrum, zoals bij tramhalte Noordeinde in Delft. Vraag dit pas als iemand erheen gaat, en laat het los als
+ * die weer weg is: we bewaren het hier niet. `null` als het er niet is of niet lukt.
+ */
+export async function haalAanbouw(station: string): Promise<Stadsstuk | null> {
+  const adres = ADRESSEN[`./kaarten/${station.toUpperCase()}-noord.json`];
+  if (!adres) return null;
+  try {
+    const antwoord = await fetch(adres);
+    if (!antwoord.ok) return null;
+    const { grond, spullen, paden } = (await antwoord.json()) as Pick<Kaartbestand, 'grond' | 'spullen'> & Pick<Grond, 'paden'>;
+    return { grond: { ...pakUit(grond), paden }, spullen };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * De kaart van een station die met de website meekomt, zodat alles er meteen staat, ook als de server nog moet opstarten.
  * `null` als dit station geen eigen bestand heeft of het niet lukt; vraag het dan aan de server.

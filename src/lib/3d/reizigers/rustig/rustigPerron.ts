@@ -1,7 +1,8 @@
 import type { Haltetrein } from '../../trein/halte/haltetrein';
 import type { Aanwezige } from '../../trein/bediening/bediening';
 import { maakAankomst } from '../trein/aankomst';
-import { isOpen, rijdMee } from '../trein/meerijden';
+import { isOpen, isVertrokken, rijdMee } from '../trein/meerijden';
+import { maakOvergeven } from '../trein/overgeven';
 import type { Perrondienst, Perronopzet } from '../trein/perrondienst';
 import { maakRustigInstappen } from './instappen';
 import { maakUitstappen } from './uitstappen';
@@ -20,6 +21,7 @@ export function maakRustigPerron(opzet: Perronopzet): Perrondienst {
   const gevuld = new WeakSet<Haltetrein>();
   const beurt = new WeakMap<Haltetrein, number>();
   const ritten = () => mensen().filter(({ rit }) => rit);
+  const overgeven = maakOvergeven({ ...opzet.overgave, ritten, ik: opzet.ik });
 
   function regelTrein(halte: Haltetrein, sec: number) {
     if (halte.fase === 'komt' && !gevuld.has(halte) && halte.langs !== 0 && komAan(halte)) gevuld.add(halte);
@@ -32,13 +34,15 @@ export function maakRustigPerron(opzet: Perronopzet): Perrondienst {
     ververs(sec: number) {
       const er = treinen();
       for (const halte of er) regelTrein(halte, sec);
+      overgeven.ververs();
       for (const r of ritten()) {
         rijdMee(r, r.rit!);
-        if (!er.includes(r.rit!.halte) || (r.rit!.halte.fase === 'weg' && !zicht(r.loper.plek))) bijWeg(r);
+        if (!er.includes(r.rit!.halte) || isVertrokken(r, r.rit!, zicht)) bijWeg(r);
       }
       ruimOp(sec);
       vervagen.ververs(sec);
     },
+    vertrek: overgeven.laatsten,
     verder: () => false,
     wachtOpTrein: (r) => komtZo(bestemmingen.treinenVan(r)),
     bijTreinen: (): Aanwezige[] => ritten().map(({ wie, loper: { plek } }) => ({ wie: `reiziger-${wie}`, ...plek })),

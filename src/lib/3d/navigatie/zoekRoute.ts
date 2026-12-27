@@ -1,12 +1,14 @@
 import type { Loopwensen, Plaats } from '../wereld/typen';
 import type { Vloerdeel } from './cellen';
 import type { Looppunt, Looppunten } from './looppunten';
+import { isSmalPoortje, type Rijvraag, type Rolstoel } from './rolstoel';
 import { isDoorgang, isTrap, MAX_STAP_M } from './staan';
 import { sleutel, vakVan } from './vakken';
 import type { Werk } from './werk';
 import { poortmaat, tegenPijl, tegenPoort, voorbij } from './vloeren/poort';
 import {
-  isDraaideur, isOpen, isRijbaan, maakZoektocht, vloerfactor, type Deurvraag, type Plekvraag, type Schatting, type Zoekwijze,
+  isDraaideur, isOpen, isRijbaan, maakZoektocht, vloerfactor,
+  type Deurvraag, type Plekvraag, type Schatting, type Stapvraag, type Zoekwijze,
 } from './zoektocht';
 import type { Etappe, Kosten, maakVloergraaf } from './vloergraaf';
 
@@ -24,6 +26,8 @@ const KLEM_M = 0.05;
 const VAN_TRAP_AF_FACTOR = 20;
 /** Sta je in een dicht poortje, dan mag de andere kant hoogstens zoveel verder zijn dan de dichtstbijzijnde. */
 const OVERKANT_M = 0.8;
+/** Zo dicht bij het begin mag het voor een rolstoel smaller zijn. */
+const WEGKOMEN_M = 1.5;
 /** Zo vaak proberen we andere vloeren voor we over alles tegelijk zoeken. */
 const POGINGEN = 4;
 
@@ -123,7 +127,7 @@ function magKrap(punten: Looppunten, van: Plaats, naar: Plaats, mag: Vloervraag)
 
 /** Slaat tussenpunten na `vanaf` over zolang je er in een rechte lijn langs kunt: zo loopt niemand langs een raster. */
 function* trekRecht(
-  punten: Looppunten, weg: Looppunt[], vanaf: number, krapMag: Plekvraag, mag: Vloervraag, metKaart: boolean,
+  punten: Looppunten, weg: Looppunt[], vanaf: number, krapMag: Plekvraag, mag: Vloervraag, metKaart: boolean, past: Rijvraag | null,
 ): Werk<Looppunt[]> {
   const kan = (i: number, j: number) => {
     if (j === i + 1) return true;
@@ -132,7 +136,8 @@ function* trekRecht(
     const rijdt = isRijbaan(weg[i]!.deel);
     if (weg.slice(i, j + 1).some(({ deel }) => isRijbaan(deel) !== rijdt)) return false;
     const magHier = (deel: Vloerdeel) => isRijbaan(deel) === rijdt && mag(deel) && !tegenPijl(deel.vloer, weg[i]!, weg[j]!);
-    return punten.vrij(weg[i]!, weg[j]!, krapMag, magHier, metKaart ? 'kaart' : 'route');
+    const deuren = metKaart ? 'kaart' : 'route';
+    return punten.vrij(weg[i]!, weg[j]!, krapMag, magHier, deuren) && (!past || past(weg[i]!, weg[j]!, deuren));
   };
   const uit = weg.slice(0, vanaf + 1);
   let i = vanaf;
@@ -181,26 +186,36 @@ function terugkijken(eind: Looppunt, wijze: Zoekwijze): Looppunt[] {
   return weg;
 }
 
+/** Wie op een krappe plek begint, moet daar wel weg kunnen. */
+const pastVanaf = ({ kan }: Rolstoel, begin: Looppunt): Stapvraag => (punt, buur) =>
+  kan(punt, buur) || afstand2(begin, buur.naar.x, buur.naar.z) < WEGKOMEN_M ** 2;
+
 type Vloergraaf = ReturnType<typeof maakVloergraaf>;
 
-export function maakRoutezoeker(punten: Looppunten, { zoekVloeren, verdeel }: Vloergraaf, zonderKaart: () => void) {
+export function maakRoutezoeker(
+  punten: Looppunten, { zoekVloeren, verdeel }: Vloergraaf, rolstoelen: Rolstoel, zonderKaart: () => void,
+) {
   const zoek = maakZoektocht(punten);
 
   /**
    * Eerst grof over de vloeren, dan precies over de looppunten. Loopt dat stuk op een hek midden op een vloer, dan weten we
    * dat voortaan en kiezen we andere vloeren. Helpt dat niet, dan zoeken we over alle vloeren.
    */
-  function* zoekWeg(begin: Looppunt, eind: Looppunt, krapMag: Plekvraag, kosten: Kosten, wijze: Zoekwijze): Werk<boolean> {
+  function* zoekWeg(
+    begin: Looppunt, eind: Looppunt, krapMag: Plekvraag, kosten: Kosten, wijze: Zoekwijze, past: Stapvraag | null,
+  ): Werk<boolean> {
     const mag: Deurvraag = (deur) => kosten(deur) < Infinity;
     for (let poging = 0; poging < POGINGEN; poging++) {
       const etappes = yield* zoekVloeren(begin, eind, kosten);
       if (!etappes && poging === 0) return false;
       if (!etappes) break;
-      if (yield* zoek(begin, eind, krapMag, langsEtappes(etappes, kosten), mag, wijze)) return true;
+      if (yield* zoek(begin, eind, krapMag, langsEtappes(etappes, kosten), mag, wijze, past)) return true;
+      // De grove kaart weet niet waar het voor een rolstoel te smal is: dan meteen over alle vloeren zoeken.
+      if (past) break;
       for (const { deel } of etappes) yield* verdeel(deel);
     }
     const hemelsbreed = (punt: Looppunt) => (kosten(punt.deel) === Infinity ? Infinity : Math.hypot(punt.x - eind.x, punt.z - eind.z));
-    return yield* zoek(begin, eind, krapMag, hemelsbreed, mag, wijze);
+    return yield* zoek(begin, eind, krapMag, hemelsbreed, mag, wijze, past);
   }
 
   const beginplekken = (uit: Looppunt | null, hier: Looppunt, mag: Vloervraag, metKaart: boolean): Looppunt[] => {
@@ -211,7 +226,7 @@ export function maakRoutezoeker(punten: Looppunten, { zoekVloeren, verdeel }: Vl
 
   return function* zoekRoute(
     van: Plaats, naar: Plaats,
-    { zonderTrappen = false, zonderLiften = false, metKaart = false, stapVoorStap = false }: Wensen, wijze: Zoekwijze,
+    { zonderTrappen, zonderLiften, metKaart = false, stapVoorStap, rolstoel }: Wensen, wijze: Zoekwijze,
   ): Werk<Plaats[] | null> {
     const opVloer = punten.opPlek(van);
     const [hier, daar] = [opVloer ?? punten.inDichteDeur(van), punten.opPlek(naar)];
@@ -221,8 +236,8 @@ export function maakRoutezoeker(punten: Looppunten, { zoekVloeren, verdeel }: Vl
     const kosten: Kosten = (deel) => {
       const dicht = !isDoorgang(deel, metKaart);
       if (dicht && deel.vloer.poort) dichtePoort = true;
-      if (dicht || (zonderLiften && deel.vloer.soort === 'lift')) return Infinity;
-      if (!zonderTrappen || (!isTrap(deel) && !isDraaideur(deel))) return vloerfactor(deel);
+      if (dicht || (zonderLiften && deel.vloer.soort === 'lift') || (rolstoel && isSmalPoortje(deel.vloer))) return Infinity;
+      if (!(zonderTrappen || rolstoel) || (!isTrap(deel) && !isDraaideur(deel))) return vloerfactor(deel);
       return deel === hier?.deel ? VAN_TRAP_AF_FACTOR : Infinity;
     };
     const mag = (deel: Vloerdeel) => kosten(deel) < Infinity;
@@ -230,9 +245,10 @@ export function maakRoutezoeker(punten: Looppunten, { zoekVloeren, verdeel }: Vl
     if (!hier || !eind) return null;
     const begin = beginplekken(uit, hier, mag, metKaart);
     const krapMag = magKrap(punten, van, naar, mag);
+    const breed = rolstoel ? rolstoelen.langs : null;
     let [weg, kortst]: [Looppunt[] | null, number] = [null, Infinity];
     for (const punt of begin) {
-      if (!(yield* zoekWeg(punt, eind, krapMag, kosten, wijze))) continue;
+      if (!(yield* zoekWeg(punt, eind, krapMag, kosten, wijze, rolstoel ? pastVanaf(rolstoelen, punt) : null))) continue;
       const lang = Math.hypot(punt.x - van.x, punt.z - van.z) + eind[wijze].kosten;
       if (lang < kortst) [weg, kortst] = [[hier, ...terugkijken(eind, wijze), daar], lang];
     }
@@ -240,7 +256,7 @@ export function maakRoutezoeker(punten: Looppunten, { zoekVloeren, verdeel }: Vl
       if (!metKaart && (dichtePoort || uit?.deel.vloer.poort)) zonderKaart();
       return null;
     }
-    const punt = stapVoorStap ? weg : yield* trekRecht(punten, weg, uit ? 1 : 0, krapMag, mag, metKaart);
+    const punt = stapVoorStap ? weg : yield* trekRecht(punten, weg, uit ? 1 : 0, krapMag, mag, metKaart, breed);
     return punt.map(({ x, y, z }): Plaats => ({ x, y, z }));
   };
 }

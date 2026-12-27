@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { oppervlak } from '@/lib/wegen/grenzen';
 import { maakGemengdToeval } from '@/lib/rekenen/toeval';
 import type { Punt } from '../../../spoor/spoorpad';
+import { perVak } from '../../vakken';
 import { driehoeken } from '../../straat/vormen';
 import { naasteRand } from '../../spullen/naasteRand';
 import { ligtOp } from '../../straat/kaart/zoekGrond';
@@ -18,6 +19,10 @@ export interface Beplanting {
 }
 
 const SPRIETEN = 13;
+/** Verderop staat elke pol er met een paar bredere sprieten, en heel ver zie je hem niet meer. */
+const [GROF, FIJN_TOT_M, ZICHT_M] = [4, 14, 110];
+/** Pollen per vak van deze maat: wat achter je ligt wordt dan niet getekend. */
+const VAK_M = 24;
 /** Van de pollen verder van de rand blijft dit deel staan. */
 const IN_HET_MIDDEN = 0.3;
 
@@ -71,13 +76,13 @@ export function strooi(
 }
 
 /** Eén pol: dunne sprieten die van het midden naar buiten wijzen, een meter hoog en breed. */
-function bouwPol(): THREE.BufferGeometry {
+function bouwPol(sprieten = SPRIETEN): THREE.BufferGeometry {
   const [plek, kleur]: [number[], number[]] = [[], []];
   const toeval = maakGemengdToeval(7);
-  for (let i = 0; i < SPRIETEN; i++) {
-    const hoek = ((i + toeval() * 0.7) / SPRIETEN) * Math.PI * 2;
+  for (let i = 0; i < sprieten; i++) {
+    const hoek = ((i + toeval() * 0.7) / sprieten) * Math.PI * 2;
     const [c, s, ver, top] = [Math.cos(hoek), Math.sin(hoek), 0.12 + toeval() * 0.42, 0.55 + toeval() * 0.4];
-    const dwars = 0.028;
+    const dwars = (0.028 * SPRIETEN) / sprieten;
     plek.push(-s * dwars, 0, c * dwars, s * dwars, 0, -c * dwars, c * ver, top, s * ver);
     for (const licht of [0.4, 0.4, 1.2]) kleur.push(licht, licht, licht);
   }
@@ -88,16 +93,40 @@ function bouwPol(): THREE.BufferGeometry {
   return vorm;
 }
 
-/** Alle planten in één tekenopdracht, met hun voet op deze hoogte. */
-export function bouwPlanten(pollen: readonly Pol[], materiaal: THREE.Material, y: number): THREE.InstancedMesh {
-  const reeks = new THREE.InstancedMesh(bouwPol(), materiaal, pollen.length);
+type Hoogte = (x: number, z: number) => number;
+
+function zetReeks(pollen: readonly Pol[], vorm: THREE.BufferGeometry, materiaal: THREE.Material, [mx, mz]: Punt, y: Hoogte) {
+  const reeks = new THREE.InstancedMesh(vorm, materiaal, pollen.length);
   const [stand, op, as, tint] = [new THREE.Matrix4(), new THREE.Quaternion(), new THREE.Vector3(0, 1, 0), new THREE.Color()];
   pollen.forEach(({ plek: [x, z], breed, hoog, draai, kleur }, i) => {
-    stand.compose(new THREE.Vector3(x, y, z), op.setFromAxisAngle(as, draai), new THREE.Vector3(breed, hoog, breed));
+    stand.compose(new THREE.Vector3(x - mx, y(x, z), z - mz), op.setFromAxisAngle(as, draai), new THREE.Vector3(breed, hoog, breed));
     reeks.setMatrixAt(i, stand);
     reeks.setColorAt(i, tint.set(kleur));
   });
   reeks.computeBoundingSphere();
   reeks.receiveShadow = true;
   return reeks;
+}
+
+/** Alle planten, met hun voet op de hoogte van de grond, in vakken die vlak bij je fijn zijn en verderop eenvoudig. */
+export function bouwPlanten(pollen: readonly Pol[], materiaal: THREE.Material, y: Hoogte) {
+  const [fijn, grof] = [bouwPol(), bouwPol(GROF)];
+  const groep = new THREE.Group();
+  const reeksen: THREE.InstancedMesh[] = [];
+  for (const { midden, leden } of perVak(pollen, VAK_M, ({ plek }) => plek)) {
+    const [dichtbij, verder] = [zetReeks(leden, fijn, materiaal, midden, y), zetReeks(leden, grof, materiaal, midden, y)];
+    // De afstand telt vanaf het midden van het vak; de halve maat erbij houdt alles vlak bij je fijn.
+    const keus = new THREE.LOD().addLevel(dichtbij, 0).addLevel(verder, FIJN_TOT_M + VAK_M / 2).addLevel(new THREE.Object3D(), ZICHT_M);
+    keus.position.set(midden[0], 0, midden[1]);
+    groep.add(keus);
+    reeksen.push(dichtbij, verder);
+  }
+  return {
+    groep,
+    opruimen() {
+      reeksen.forEach((reeks) => reeks.dispose());
+      fijn.dispose();
+      grof.dispose();
+    },
+  };
 }

@@ -21,7 +21,9 @@ function open(soort: Winkelsoort, breed: number, diep: number, past = Infinity) 
   const zoek = (id: string) => dingen.find((ding) => ding.id === id)!;
   const kan = (id: string) => zoek(id).handelingen().map((handeling) => handeling.id);
   const doe = (id: string, handeling: string, sec = 1) => {
-    zoek(id).handelingen().find((een) => een.id === handeling)!.doe();
+    const knop = (naam: string) => zoek(id).handelingen().find((een) => een.id === naam);
+    for (let keer = 0; keer < 5 && !knop(handeling); keer++) knop('meer')?.doe();
+    knop(handeling)!.doe();
     for (let i = 0; i < sec * 10; i++) staat.tik(0.1);
   };
   const belangrijk = () => dingen.filter((ding) => ding.eerst?.() && ding.handelingen().length > 0).map(({ naam }) => naam);

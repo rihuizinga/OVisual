@@ -5,11 +5,13 @@ import type { Punt } from '../../spoor/spoorpad';
 import { Bordenvel } from '../basis/bordenvel';
 import { Bouwplaats } from '../basis/bouwplaats';
 import type { Stationsmaterialen } from '../basis/materialen';
+import { zetGevels } from '../basis/gevelspiegel';
 import { rechthoek } from '../basis/stelsel';
 import { maakLiftknoppen } from '../bediening/liftknoppen';
 import { maakBediening } from '../bediening/maakBediening';
 import { maakDeuren } from '../bewegend/deuren';
 import { maakKlokken, type Klokken } from '../bewegend/klokken';
+import { maakHalborden } from '../bewegend/halborden';
 import { maakSchermen, type Schermen } from '../bewegend/schermen';
 import { zetPiano } from '../../piano/zetPiano';
 import { catalogus } from '../onderdelen/catalogus';
@@ -21,6 +23,7 @@ import { zetBalie } from './balie/balie';
 import { bouwGemeentepui } from './gemeentepui/pui';
 import { bouwGevel } from './gevel';
 import { bouwNoordhal } from './noordhal/noordhal';
+import { HALBORDEN } from './balie/plan';
 import { bouwGewelf } from './gewelf';
 import { richtHalIn } from './halinrichting';
 import { bouwPerron, bouwTunnel } from './perrons';
@@ -35,6 +38,8 @@ import {
   VIDE,
   type Sporenplan,
   TUSSEN_Y,
+  GEVEL_Y,
+  HAL,
 } from './plan';
 import { bouwSchil, VIDEHEKKEN } from './schil';
 import { bouwSpoorwerk } from './spoorwerk';
@@ -126,6 +131,9 @@ interface Bouwstof {
 
 /** Waar binnen het licht brandt: de hal tot en met de noordhal, en de perrons. */
 function zetLicht({ licht }: Stationsmaterialen) {
+  // Op foto's van de eigenaar zijn wanden en plafond koel wit.
+  licht.kleur.value.setRGB(0.965, 0.985, 1);
+  zetGevels(licht.gevels, [[HAL[1]!, HAL[2]!], [HAL[2]!, HAL[3]!], [HAL[3]!, HAL[4]!]], GEVEL_Y);
   licht.onderY.value = -0.15;
   licht.halMin.value.set(-28, 0, -91.1);
   licht.halMax.value.set(23.3, 9.3, 18);
@@ -158,6 +166,7 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
   yield;
   richtHalIn(plaats, schermen, klokken, deurwerk);
   const informatie = zetBalie(plaats, maakOpen([]));
+  const halborden = maakHalborden(plaats, ...HALBORDEN);
   const piano = zetPiano(plaats, PIANO);
   yield;
   yield;
@@ -181,6 +190,7 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
     schermen,
     deurwerk,
     poorten,
+    halborden,
     stalling,
     piano,
     informatie,

@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { WIT } from './kleuren';
 import * as gevels from './gevels';
 import * as kerk from './kerk';
-import { bouwHugo } from './kerk/hugo';
+import { bouwHugo, HUGO } from './kerk/hugo';
 import { maakMarkt } from '.';
 import { wijzerstand } from './materiaal';
 import { naarMidden } from './neerzetten';
@@ -73,7 +73,7 @@ test('samen blijven ze klein genoeg voor een telefoon', () => {
     return som + rijen.reduce((deel, { array }) => deel + array.byteLength, 0);
   }, 0);
   expect(bytes([kerk, stadhuis, gevels], false)).toBeLessThan(0.6e6);
-  expect(bytes([kerk, stadhuis, gevels], true)).toBeLessThan(2.4e6);
+  expect(bytes([kerk, stadhuis, gevels], true)).toBeLessThan(2.3e6);
   expect(bytes([oudekerk, waag], false)).toBeLessThan(0.3e6);
   expect(bytes([oudekerk, waag], true)).toBeLessThan(1.2e6);
 });
@@ -89,14 +89,31 @@ test('de fijne versie komt dichtbij en gaat ver weg weer weg', () => {
   const markt = maakMarkt(stand());
   const groep = markt.verplaats(stadhuis.PLEK)!;
   const vormen = () => groep.children.map(({ children }) => children.length);
-  expect(vormen()).toEqual([1, 1, 1, 0, 0, 0, 0]);
+  expect(vormen()).toEqual([0, 1, 1, 1, 1, 0, 0, 0, 0]);
   markt.ververs({ x: 900, z: 0 });
-  expect(vormen()).toEqual([1, 1, 1, 0, 0, 0, 0]);
+  expect(vormen()).toEqual([0, 1, 1, 1, 1, 0, 0, 0, 0]);
   for (let i = 0; i < 2000 && markt.ververs({ x: 40, z: 0 }); i++);
-  expect(vormen()).toEqual([2, 2, 1, 4, 1, 1, 5]);
+  expect(vormen()).toEqual([0, 2, 2, 2, 1, 6, 2, 1, 5]);
   markt.ververs({ x: 900, z: 0 });
-  expect(vormen()).toEqual([1, 1, 1, 0, 0, 0, 0]);
+  expect(vormen()).toEqual([0, 1, 1, 1, 1, 0, 0, 0, 0]);
   expect(markt.verplaats({ lat: 52.37, lng: 4.9 })).toBeNull();
+});
+
+test('Hugo staat er altijd precies één keer, ook als je bij hem wegloopt', () => {
+  const markt = maakMarkt(stand());
+  const groep = markt.verplaats(kerk.PLEK)!;
+  const hugo = naarMidden(kerk, kerk.PLEK)(HUGO.x, HUGO.z);
+  const [los, , , kerkgroep] = groep.children;
+  const op = (meter: number) => {
+    markt.ververs({ x: hugo[0] + meter, z: hugo[1] });
+    const { drawRange, userData: { lagen: { ver, groot, klein, midden } } } = (kerkgroep!.children[1] as THREE.Mesh).geometry;
+    const wisselt = drawRange.count === ver + groot + klein + midden;
+    const gewoon = wisselt || drawRange.count === (drawRange.start === 0 ? ver + groot : groot + klein + midden);
+    return Number(gewoon) + los!.children.length;
+  };
+  for (let i = 0; i < 6000 && markt.ververs({ x: hugo[0] + 4, z: hugo[1] }); i++);
+  expect(los!.children).toHaveLength(1);
+  for (const meter of [4, 8, 10, 20, 40, 5]) expect(op(meter), `${meter}`).toBe(1);
 });
 
 test('elke stap is klein, zodat het beeld niet hapert terwijl je dichterbij komt', () => {

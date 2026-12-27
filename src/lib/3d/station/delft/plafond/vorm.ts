@@ -35,7 +35,7 @@ export function totWand(v: number, u: number): number {
  * Hoogte aan de rand, iets verder de hal in waar de balie staat, en boven de vide; van foto's van de eigenaar. Tot `VLAK_M` van de
  * wand blijft het plafond laag, en op `HELLING_M` is het op zijn hoogst.
  */
-const [RAND_Y, LAAG_Y, HOOG_Y, VLAK_M, HELLING_M] = [4.45, 4.15, 8, 3.5, 13.5];
+const [RAND_Y, LAAG_Y, HOOG_Y, VLAK_M, HELLING_M] = [4.45, 4.15, 8, 6.5, 15.5];
 const vloeiend = (deel: number) => {
   const t = Math.max(0, Math.min(1, deel));
   return t * t * (3 - 2 * t);

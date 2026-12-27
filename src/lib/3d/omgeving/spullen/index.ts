@@ -9,7 +9,7 @@ import type { Inleg } from '../straat/typen';
 import type { Brugrand } from '../straat/kaart/brugranden';
 import type { Gevelrand } from '../straat/kaart/gevelranden';
 import { zetBrugfietsen } from './brugfietsen';
-import { maakGevellicht } from './gevellicht';
+import { maakGevellicht } from './licht/gevellicht';
 import { maakHindernissen } from './hindernissen';
 import type { Zoeker } from '../straat/kaart/zoekGrond';
 import { isBegaanbaar, naarInleg, zetNeer } from './plaats';

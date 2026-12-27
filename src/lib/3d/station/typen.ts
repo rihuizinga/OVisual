@@ -1,3 +1,4 @@
+import type { Haltevertrek } from '@/services/ov/types';
 import type * as THREE from 'three';
 import type { Punt } from '../spoor/spoorpad';
 import type { Soortnaam } from '../geluid/soorten/alle';
@@ -129,6 +130,10 @@ export interface Reisbalie {
   sta: Stand;
   /** Hier staat wie iets vraagt, met het gezicht naar het loket. */
   loket: Stand;
+  /** Hoogte van het werkblad boven de vloer, midden van het toetsenbord en midden van het beeldscherm. */
+  blad: number;
+  toetsen: Plaats;
+  scherm: Plaats;
   /** Zit er nu iemand? */
   open: () => boolean;
   /** De bron geeft geen tijden: we houden de gewone tijden van een stationswinkel aan. */
@@ -189,6 +194,8 @@ export interface Stationswereld {
   zetMensen?: (mensen: readonly Plaats[]) => void;
   /** Zet echte vertrektijden op de borden. Tot die tijd staat er dat ze niet bekend zijn; bij een lege lijst dat er geen trein gaat. */
   zetVertrekken: (regels: readonly Vertrekregel[]) => void;
+  /** Zet echte vertrektijden van de trams op het scherm bij de balie, waar dat er hangt; `null` is niet bekend. */
+  zetTrams?: (ritten: readonly Haltevertrek[] | null) => void;
   /** Hoe ver de lampen aan zijn: 0 overdag, 1 in de nacht. */
   zetLampen: (sterkte: number) => void;
   ververs: (sec: number, ik: Plaats) => void;

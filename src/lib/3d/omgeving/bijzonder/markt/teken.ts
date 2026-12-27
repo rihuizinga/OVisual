@@ -132,7 +132,7 @@ const RUW = `
   vec2 blok = vec2(floor(vPlek.x / 0.7 + 0.5 * mod(rij, 2.0)), rij);
   float dicht = 1.0 - smoothstep(0.1, 0.5, pix);
   kleur *= mix(1.0, 0.76 + 0.48 * hash(blok), dicht) * (0.72 + 0.56 * ruis(vPlek * 0.5 + 3.0));
-  kleur *= 1.0 - 0.4 * dicht * smoothstep(0.62, 0.8, ruis(vPlek * 5.0));
+  kleur *= 1.0 - 0.18 * dicht * smoothstep(0.62, 0.8, ruis(vPlek * 5.0));
   kleur *= mix(1.0, 0.45, smoothstep(0.55, 0.9, ruis(vec2(vPlek.x * 1.7, vPlek.y * 0.16) + 17.0)));`;
 
 export const TEKEN = `

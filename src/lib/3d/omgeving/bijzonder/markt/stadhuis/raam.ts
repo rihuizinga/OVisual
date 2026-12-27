@@ -42,7 +42,7 @@ export function bouwRaam(m: Metselaar, raam: Raam, laag: number, fijn: boolean, 
   for (const kant of [-1, 1]) {
     const [a, b] = [x + kant * half, x + kant * (half + 0.17)];
     blok(m, [Math.min(a, b), tussen, 0], [Math.max(a, b), y + hoog, 0.1], KRUISSTEEN);
-    luikje(m, luikplek(kant), y, luik, tussen - y - 0.02, rood);
+    luikje(m, luikplek(kant), y, luik, tussen - y - 0.02, rood, sier);
   }
   blok(m, [x - half - 0.2, y - 0.2, 0], [x + half + 0.2, y, 0.24], KRUISSTEEN);
   if (!sier) return;
@@ -54,11 +54,12 @@ export function bouwRaam(m: Metselaar, raam: Raam, laag: number, fijn: boolean, 
   for (const kant of [-1, 1]) ring(m, x + kant * half * 0.52, (tussen + y + hoog) / 2 + 0.03, Math.min(0.26, half * 0.36));
 }
 
-/** Luik met een rand en klampen; de randen vangen licht, zodat het geen platte rode vlek is. */
-function luikje(m: Metselaar, x: number, y: number, breed: number, hoog: number, rood: Verf) {
+/** Luik met klampen, en aan het plein ook een rand; de randen vangen licht, zodat het geen platte rode vlek is. */
+function luikje(m: Metselaar, x: number, y: number, breed: number, hoog: number, rood: Verf, rand: boolean) {
   const half = breed / 2;
   blok(m, [x - half, y, 0.05], [x + half, y + hoog, 0.12], rood);
   for (const deel of [0, 0.46, 0.92]) blok(m, [x - half, y + hoog * deel, 0.12], [x + half, y + hoog * (deel + 0.08), 0.16], rood);
+  if (!rand) return;
   for (const kant of [-1, 1]) {
     const plek = x + kant * (half - 0.04);
     blok(m, [plek - 0.04, y, 0.12], [plek + 0.04, y + hoog, 0.16], rood);

@@ -45,4 +45,5 @@ export const TOREN = {
   x: 0.2, z: -19.9, half: 4.4, muur: 31.5, spits: 39.6, wijzer: 43.3, hoektoren: 35.2, dakkapel: 37,
 } as const;
 export const SCHOORSTENEN = [[9, -6.5], [-9, -6.5], [9, -16.7], [-9, -16.7]] as const;
+/** Bovenkant van de steen; het smeedijzeren kroontje erop is te dun voor de hoogtekaart. */
 export const SCHOORSTEEN_TOP = 20.9;

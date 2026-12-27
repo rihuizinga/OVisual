@@ -131,10 +131,10 @@ export function maakMetselaar() {
       }
     },
     /** Neemt een kant-en-klare vorm over, met drie getallen per hoek, op de plek en in de maat van dit moment. */
-    neem({ plek, normaal, index: hoeken }: Beeldvorm, verf: Verf) {
+    neem({ plek, normaal, index: hoeken }: Beeldvorm, verf: (hoek: number) => Verf) {
       const nummers = Array.from({ length: plek.length / 3 }, (_, i) => {
         const [x, y, z] = [plek[i * 3]!, plek[i * 3 + 1]!, plek[i * 3 + 2]!];
-        return hoek([x, y, z], draai([normaal[i * 3]!, normaal[i * 3 + 1]!, normaal[i * 3 + 2]!], stand), verf, x, y);
+        return hoek([x, y, z], draai([normaal[i * 3]!, normaal[i * 3 + 1]!, normaal[i * 3 + 2]!], stand), verf(i), x, y);
       });
       for (const nr of hoeken) index.push(nummers[nr]!);
     },

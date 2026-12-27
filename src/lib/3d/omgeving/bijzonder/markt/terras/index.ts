@@ -61,7 +61,8 @@ export function maakTerras(materiaal: THREE.Material): Werkstuk {
       return veel;
     };
     stappen.push(
-      () => zetVeel(bouwSet, alle),
+      // Onder een parasol zie je de schaduw van een stoel niet.
+      () => void (zetVeel(bouwSet, alle).castShadow = false),
       () => {
         const dicht = zetVeel((deel) => bouwParasol(deel, false), paraplekken);
         parasols = { dicht, open: zetVeel((deel) => bouwParasol(deel, true), paraplekken) };

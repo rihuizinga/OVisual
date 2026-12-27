@@ -73,3 +73,22 @@ test('zittend staan er hooguit twee knoppen in beeld, en de rest achter Meer', (
   fireEvent.click(screen.getByRole('button', { name: 'Terug' }));
   expect(namen()).toEqual(['Sta op', 'Leeslampje aan', 'Meer']);
 });
+
+test('bij een ding met veel handelingen valt er nooit een knop buiten beeld: je bladert met Meer', () => {
+  const metKnoppen = (aantal: number, id = 'ding') =>
+    ({ ...automaat(null, ...Array.from({ length: aantal }, (_, i) => `Knop ${i + 1}`)), id });
+  const namen = () => screen.getAllByRole('button').map((knop) => knop.textContent);
+  const gebruik = { doe: vi.fn() };
+  const { rerender } = render(<Gebruiken gebruik={gebruik} ding={metKnoppen(3)} />);
+  expect(namen()).toEqual(['Knop 1', 'Knop 2', 'Knop 3']);
+  rerender(<Gebruiken gebruik={gebruik} ding={metKnoppen(5)} />);
+  expect(namen()).toEqual(['Knop 1', 'Knop 2', 'Meer']);
+  fireEvent.click(screen.getByRole('button', { name: 'Meer' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Meer' }));
+  expect(namen()).toEqual(['Knop 5', 'Terug']);
+  fireEvent.click(screen.getByRole('button', { name: 'Knop 5' }));
+  expect(gebruik.doe).toHaveBeenCalledWith('Knop 5');
+  // Een ander ding begint weer vooraan.
+  rerender(<Gebruiken gebruik={gebruik} ding={metKnoppen(5, 'ander')} />);
+  expect(namen()).toEqual(['Knop 1', 'Knop 2', 'Meer']);
+});

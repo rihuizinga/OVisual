@@ -33,10 +33,11 @@ export interface Persoon {
 
 export type Plek = 'perron' | 'hal' | 'trein' | 'buiten' | 'winkel' | 'stalling';
 /** Wat er vlakbij te zien is terwijl je praat, of net te zien was. */
-export const GEBEURTENISSEN = ['rij', 'afval', 'opgeraapt', 'schoonmaken', 'bezet', 'fietsKwijt'] as const;
+export const GEBEURTENISSEN = ['rij', 'afval', 'opgeraapt', 'schoonmaken', 'bezet', 'fietsKwijt', 'kaartcontrole'] as const;
 /**
  * `rij`: wachten bij de zelfscan. `afval`: iemand liet iets vallen. `opgeraapt`: de speler ruimde iets op.
  * `schoonmaken`: er is een schoonmaker bezig. `bezet`: wachten op de wc. `fietsKwijt`: iemand zoekt een fiets.
+ * `kaartcontrole`: de conducteur staat voor je en wil je kaartje zien.
  */
 export type Gebeurtenis = (typeof GEBEURTENISSEN)[number];
 /** Balies waar iemand achter zit. `ontvangstbalie` en `gemeentebalie` (1 tot en met 12) zijn van de gemeente. */
@@ -67,6 +68,8 @@ export interface Voorwaarden {
   /** Eerste en laatste maand; `[11, 2]` loopt door na nieuwjaar. */
   maand?: readonly [van: number, tot: number];
   weekend?: boolean;
+  /** Dagen van de week: 0 is zondag, 5 is vrijdag. */
+  dag?: readonly number[];
   weer?: readonly Weersoort[];
   /** Of we van een trein echt weten waar hij heen gaat, hoe laat en van welk spoor. */
   trein?: boolean;
@@ -79,6 +82,10 @@ export interface Voorwaarden {
   sirene?: boolean;
   gebeurt?: Gebeurtenis;
   bij?: Nabij;
+  /** Alleen in een trein die rijdt, of juist een die stilstaat. */
+  rijdt?: boolean;
+  /** Of de speler is ingecheckt. */
+  ingecheckt?: boolean;
   houding?: readonly Houding[];
   heeft?: Spullen;
   /** Alleen bij iemand met wie je dit gesprek al hebt afgemaakt: `id`, of `id/knoop` voor één bepaald einde. */
@@ -133,6 +140,17 @@ export interface Uitwisseling {
 /** Eén zin die iemand in zichzelf of tegen niemand zegt. */
 export interface LosseZin {
   tekst: string;
+  als?: Voorwaarden;
+}
+
+/** Eigen grapje na de echte omroep. Zonder invulplekken, want alles wordt vooraf ingesproken. */
+export interface Omroepgrapje {
+  opzet: string;
+  /** Komt na een korte stilte. */
+  clou?: string;
+  plek: readonly ('trein' | 'station')[];
+  /** `onderweg` is vlak na het vertrek. Bij `aankomst` is `als.station` het station waar de trein aankomt. */
+  bij?: 'welkom' | 'onderweg' | 'aankomst';
   als?: Voorwaarden;
 }
 

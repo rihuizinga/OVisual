@@ -23,6 +23,9 @@ export interface Omgeving {
   /** Wat er nu echt te zien is, binnen een paar meter. */
   gebeurt?: readonly Gebeurtenis[];
   bij?: readonly Nabij[];
+  /** Weglaten buiten de trein. */
+  rijdt?: boolean;
+  ingecheckt?: boolean;
   /** Van degene die praat. */
   houding?: Houding;
   heeft?: readonly Spullen[];
@@ -57,13 +60,13 @@ function kalender(moment: Date) {
   const feest: Feest | null = feestdag(moment.getTime()) ?? jaarwisseling[datum.slice(5)] ?? null;
   const [uren = 0, minuten = 0] = tijd.split(':').map(Number);
   const sirene = dag === 1 && Number(datum.slice(8)) <= 7 && Math.abs(uren * 60 + minuten - 12 * 60) <= MINUTEN_ROND_SIRENE;
-  return { tijd, uur: Number(tijd.slice(0, 2)), maand: Number(datum.slice(5, 7)), weekend: dag === 0 || dag === 6, feest, sirene };
+  return { tijd, uur: Number(tijd.slice(0, 2)), maand: Number(datum.slice(5, 7)), dag, weekend: dag === 0 || dag === 6, feest, sirene };
 }
 
 /** Of een gesprek nu past. `afgerond` zijn de gesprekken die je met deze persoon hebt afgemaakt. */
 export function past(als: Voorwaarden | undefined, nu: Omgeving, afgerond: readonly string[] = []): boolean {
   if (!als) return true;
-  const { uur, maand, weekend, feest, sirene } = kalender(nu.moment);
+  const { uur, maand, dag, weekend, feest, sirene } = kalender(nu.moment);
   const weer = weersoorten(nu.weer);
   return [
     !als.station || (nu.station !== undefined && als.station.includes(nu.station.code)),
@@ -71,6 +74,7 @@ export function past(als: Voorwaarden | undefined, nu: Omgeving, afgerond: reado
     !als.uur || tussen(uur, ...als.uur),
     !als.maand || tussen(maand, als.maand[0], (als.maand[1] % 12) + 1),
     als.weekend === undefined || als.weekend === weekend,
+    !als.dag || als.dag.includes(dag),
     !als.weer || als.weer.some((soort) => weer.includes(soort)),
     als.trein === undefined || als.trein === Boolean(nu.bestemming && nu.spoor && nu.vertrek),
     als.vertraging === undefined || (nu.vertragingMin !== undefined && als.vertraging === nu.vertragingMin > 0),
@@ -78,6 +82,8 @@ export function past(als: Voorwaarden | undefined, nu: Omgeving, afgerond: reado
     als.sirene === undefined || als.sirene === sirene,
     !als.gebeurt || (nu.gebeurt?.includes(als.gebeurt) ?? false),
     !als.bij || (nu.bij?.includes(als.bij) ?? false),
+    als.rijdt === undefined || als.rijdt === nu.rijdt,
+    als.ingecheckt === undefined || als.ingecheckt === nu.ingecheckt,
     !als.houding || (nu.houding !== undefined && als.houding.includes(nu.houding)),
     !als.heeft || (nu.heeft?.includes(als.heeft) ?? false),
     !als.drukte || (nu.drukte !== undefined && nu.drukte !== 'onbekend' && als.drukte.includes(nu.drukte)),

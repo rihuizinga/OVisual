@@ -116,7 +116,7 @@ export function* werkStationswereld(
     ...voorMensen(deurwerk),
     ...voorBorden(schermen, halborden),
     zetLampen(sterkte) {
-      materialen.licht.hal.value = 0.42 + 0.3 * sterkte;
+      [materialen.licht.hal.value, materialen.licht.dag.value] = [0.42 + 0.3 * sterkte, 1 - sterkte];
     },
     ververs(sec, ik) {
       const [x, z] = stelsel.naarLokaal([ik.x, ik.z]);

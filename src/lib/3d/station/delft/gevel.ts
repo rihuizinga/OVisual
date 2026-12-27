@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Punt } from '../../spoor/spoorpad';
 import type { Bouwplaats } from '../basis/bouwplaats';
+import { STIJLAFSTAND_M } from '../basis/gevelspiegel';
 import { opLijn } from '../basis/lijnwerk';
 import { Oppervlak } from '../basis/oppervlak';
 import { doos } from '../basis/vormen';
@@ -88,7 +89,7 @@ function glasgevel(plaats: Bouwplaats, a: Punt, b: Punt, deuren: readonly Deur[]
     }
     vanaf = tot;
   }
-  for (const { v, u, weg } of opLijn([a, b], lengte / Math.round(lengte / 1.8))) {
+  for (const { v, u, weg } of opLijn([a, b], lengte / Math.round(lengte / STIJLAFSTAND_M))) {
     const inDeur = openingen.some(([van, tot]) => weg > van - 0.1 && weg < tot + 0.1);
     const onder = inDeur ? DEUR_HOOG : 0;
     plaats.lak(doos([0.16, GEVEL_Y - onder, 0.06], [v, (GEVEL_Y + onder) / 2, u], DONKERSTAAL, { draai: [0, graden, 0] }));

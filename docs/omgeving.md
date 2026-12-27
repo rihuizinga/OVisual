@@ -180,6 +180,8 @@ straat.opruimen();
   per beeld, met de schaduw meegeteld.
 - Hugo de Groot heeft drie maten. De fijnste ontstaat pas binnen 6 meter en gaat na 9 meter weer weg (`kerk/hugoDichtbij.ts`).
 - `zitplekken.ts`: op de brede plaat rond Hugo de Groot kun je op twaalf plekken zitten.
+- Kleine details vloeien in ruim een halve seconde in en uit (`maakOvergang` in `vorm/lagen.ts`), zodat je niets ziet verspringen.
+- `infoborden.ts`: naast Hugo de Groot staat een bordje dat je kunt lezen. Het bordje zelf is bedacht; de feiten zijn algemeen bekend.
 - `orgel/` is er binnen 150 meter. Muziek en poppen lezen allebei `orgelNu`, dus ze lopen gelijk. Het front is één eigen tekening van 1024 bij 512.
 - Al het andere deelt één materiaal zonder plaatjes. Muren en daken gebruiken dezelfde tekening als de huizen eromheen (`teken.ts`).
 - De klokken wijzen de Nederlandse tijd aan; de wijzers tekent de grafische kaart.
@@ -288,8 +290,27 @@ bij PDOK): het plein voor de ingang van NS ligt op 2,0 meter boven NAP, de tramb
 Het plein voor de gemeente loopt over ongeveer vijftig meter af, van 1,9 naar 0,1 meter.
 - `straat/hoogte/straathoogte.ts` geeft de hoogte van de stoep op elke plek. `STRAATHOOGTE_DEEL` staat op 0: alles blijft vlak.
 - Zet hem pas op 1 als alles ermee rekent: grond en spullen, looproutes en hindernissen, trams, bruggen en kades, en het station.
+- Sluit aan met `maakGolf` (`golf.ts`): `hoogte` voor een punt, `vouw` voor een vlak en `knik` voor een rand. Staat de hoogte uit, dan kost
+  dat niets. Grond, stoepranden, spullen, licht, onze bruggen, de luchtfoto en gewone gebouwen rekenen er al mee.
+- Een gebouw zakt in zijn geheel, tot het laagste punt van de straat eromheen. Met `opPlein` in `bijzonder/` blijft het staan.
+- De foto onder de straat (`ondergrond.ts`) ligt vlak onder de rijbaan en alleen bij gewoon water dieper. `kelders.test.ts` loopt alle
+  vloeren onder de grond van station Delft na, met de hoogte uit en aan.
 - De meting staat in `delft.json`, om de tien meter. Vernieuwen: `python3 scripts/omgeving/straathoogte.py`.
 - Onder gebouwen en water is niets gemeten; daar loopt de hoogte vloeiend door. De oude stad (tot 80 centimeter lager) doet niet mee.
+
+## Gekartelde gevels
+
+De bron meet een voorgevel boven een winkel soms gekarteld, tot een meter naar achteren, met scheve strookjes dak ertussen. Die staken door
+de muur. `pand/muur/recht.ts` legt zo'n gevel in één vlak. Een uitbouw met een muur evenwijdig aan de straat erachter blijft staan.
+Een kleine luifel die scheef gemeten is, komt waterpas op zijn laagste punt te liggen.
+
+## Winkels op straat
+
+- `pand/glsl/winkel.ts` tekent op de begane grond een etalage met spullen op twee dieptes, een deur en een houten lijst. Er komt geen
+  driehoek bij. Verder dan 35 tot 75 meter gaat het over in één kleur.
+- Dat er een winkel zit, komt uit de bron of uit onze schatting. Wat er in de etalage ligt is verzonnen
+  (`pand/glsl/waren.ts`: boeken, kleding, brood, planten of aardewerk, per winkel één soort); er staan geen namen op.
+- Lamplicht valt op de spullen. Een egale gloed over de hele ruit maakte van elke pui een leeg wit vlak.
 
 ## Gebouwen op straathoogte
 
@@ -328,3 +349,6 @@ De kaart van een station reikt zo'n 350 meter ver. In Delft loop je verder, naar
   voorbij 340 meter weer op. Bij het station kost het centrum dus niets.
 - `services/omgeving/centrum/` heeft per station de bomen, lantaarns, bankjes en looppaden daar. Maken voor Delft:
   `node scripts/omgeving/verreSpullen.ts DT 1`, en daarna `verrePaden.py` voor de paden (uit OpenStreetMap via Overture, ODbL).
+- Een stuk stad dat maar soms nodig is, zoals bij tramhalte Noordeinde, staat in `DT-noord.json` (90 kB ingepakt). `breidUit` legt het
+  erbij: de nieuwe straat wordt achter de schermen gebouwd en de oude gaat pas weg als die klaar is. Lezen, bouwen, spullen en lampen
+  gebeuren elk in een eigen beeld. Voor het lopen doen `wereld/plaats/aanbouw.ts` en `stadskaart.ts` hetzelfde.

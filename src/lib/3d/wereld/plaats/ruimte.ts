@@ -18,8 +18,8 @@ export interface Ruimte {
   bijDeur?: (ik: Plaats) => number;
   /** Zijn de wanden hier dun en precies, zoals in een trein? Dan kijkt de camera nergens even doorheen. */
   precies?: () => boolean;
-  /** Zo ver mag de camera nu hoogstens achter je staan. */
-  hoogstens?: () => number;
+  /** Stap je net uit de trein? Dan kijkt de camera door de wand heen. */
+  doorTrein?: () => boolean;
   /** Het smalle voertuig waar je in loopt; daar volgt de camera het gangpad. */
   rijtuig?: () => Rijtuig | null;
 }

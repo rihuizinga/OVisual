@@ -20,7 +20,8 @@ const zonderJurk: Telt = (u) => u.kleding.boven.soort !== 'jurk';
 const metJas: Telt = (u) => u.kleding.jas.soort !== 'geen';
 const metHoed: Telt = (u) => bloot(u) && u.accessoires.hoed.soort !== 'geen';
 const metTas: Telt = (u) => u.accessoires.tas.soort !== 'geen';
-const zonderKoffer: Telt = (u) => u.accessoires.koffer === null;
+const teVoet: Telt = (u) => !u.accessoires.rolstoel;
+const zonderKoffer: Telt = (u) => teVoet(u) && u.accessoires.koffer === null;
 
 const GEZICHTEN = { ovaal: 'Ovaal', rond: 'Rond', hoekig: 'Hoekig', smal: 'Smal', hart: 'Hartvormig' };
 const BRILLEN = { geen: 'Geen', rond: 'Rond', recht: 'Recht' };
@@ -118,6 +119,11 @@ type Accessoires = Uiterlijk['accessoires'];
 const HOEDEN = { geen: 'Niets', muts: 'Muts', pet: 'Pet', hoed: 'Hoed', kerstmuts: 'Kerstmuts' };
 const TASSEN = { geen: 'Geen', rugzak: 'Rugzak', schoudertas: 'Schoudertas', draagtas: 'Draagtas', heuptas: 'Heuptas' };
 
+function zetRolstoel({ accessoires }: Uiterlijk, kleur: string | null) {
+  if (kleur) accessoires.rolstoel = kleur;
+  else delete accessoires.rolstoel;
+}
+
 const EXTRA = [
   vorm<Accessoires['hoed']['soort']>(
     'Op je hoofd',
@@ -130,7 +136,8 @@ const EXTRA = [
   vorm('Tas', TASSEN, (u) => u.accessoires.tas.soort, (u, w) => (u.accessoires.tas.soort = w)),
   kleur('Kleur tas', STOFKLEUREN, (u) => u.accessoires.tas.kleur, (u, w) => (u.accessoires.tas.kleur = w), metTas),
   kleurOfGeen('Sjaal', STOFKLEUREN, (u) => u.accessoires.sjaal, (u, w) => (u.accessoires.sjaal = w), bloot),
-  kleurOfGeen('Rolkoffer', STOFKLEUREN, (u) => u.accessoires.koffer, (u, w) => (u.accessoires.koffer = w)),
+  kleurOfGeen('Rolstoel', STOFKLEUREN, (u) => u.accessoires.rolstoel ?? null, zetRolstoel),
+  kleurOfGeen('Rolkoffer', STOFKLEUREN, (u) => u.accessoires.koffer, (u, w) => (u.accessoires.koffer = w), teVoet),
   jaNee('Koptelefoon', (u) => u.accessoires.koptelefoon, (u, w) => (u.accessoires.koptelefoon = w)),
   jaNee('Wandelstok', (u) => u.accessoires.stok, (u, w) => (u.accessoires.stok = w), zonderKoffer),
 ];

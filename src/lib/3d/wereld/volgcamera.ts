@@ -28,8 +28,6 @@ export interface Omgeving {
   precies?: () => boolean;
   /** Hoe dicht je bij een buitendeur bent, van 0 tot 1. Daar blijft de camera op afstand; wat ertussen staat valt weg. */
   bijDeur?: (ik: Plaats) => number;
-  /** Zo ver mag de camera nu hoogstens achter je staan, zoals bij het uitstappen. */
-  hoogstens?: () => number;
 }
 
 /** Zoveel boven een kast blijft de camera, anders zie je de bovenkant van binnen. */
@@ -233,7 +231,7 @@ export function maakVolgcamera(camera: THREE.PerspectiveCamera) {
       // Hoogte volgt trager dan de plek: zo stuitert het beeld niet op een trap.
       const mee = eerste ? 1 : 1 - Math.exp(-sec * 14);
       hoofd.set(doel.x, eerste ? doel.y : hoofd.y + (doel.y - hoofd.y) * mee, doel.z);
-      const gewenst = zoom < EIGEN_OGEN_M ? 0 : Math.min(cameraAfstand(zoom), omgeving.hoogstens?.() ?? Infinity);
+      const gewenst = zoom < EIGEN_OGEN_M ? 0 : cameraAfstand(zoom);
       const eigen = kijkhoek(zoom, kijk.helling);
       const bijDeur = omgeving.bijDeur?.(ik) ?? 0;
       // Bij een deur gaat hij ook niet omhoog om ruimte te zoeken: dan kijk je op je kruin, terwijl de gevel toch al wegvalt.

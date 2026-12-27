@@ -22,7 +22,7 @@ const tekst = (woorden: string, kleur: string, maat = 0.8, links = 0): Merkteken
   ctx.fillText(woorden, (b + links * h) / 2, h * 0.53, b - links * h - 8);
 };
 
-const DONERROOD = '#e2470a';
+const DONERROOD = '#ff3d0a';
 
 /** Rond logo met een draaiend spit erin; `x` is het midden. */
 function spit(ctx: CanvasRenderingContext2D, x: number, h: number, vlak: string, vorm: string) {
@@ -43,14 +43,14 @@ const doner: Merktekening = (ctx, b, h) => {
   tekst('The Döner Company', '#f2ac12', 0.66, 1.1)(ctx, b, h);
 };
 
-/** Losse oranjerode neonletters in drie regels, met een rond zwart figuurtje ervoor. */
+/** Losse oranjerode neonletters in drie regels dicht op elkaar, met een rond zwart figuurtje er direct tegenaan. */
 export const donerletters: Merktekening = (ctx, b, h) => {
-  spit(ctx, h * 0.5, h, '#17181a', '#ffffff');
+  spit(ctx, h * 0.45, h, '#17181a', '#ffffff');
   ctx.fillStyle = DONERROOD;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.font = `800 ${h * 0.26}px ${LETTER}`;
-  ['The', 'Döner', 'Company'].forEach((regel, i) => ctx.fillText(regel, h * 1.04, h * (0.23 + i * 0.27), b - h * 1.1));
+  ctx.font = `800 ${h * 0.36}px ${LETTER}`;
+  ['The', 'Döner', 'Company'].forEach((regel, i) => ctx.fillText(regel, h * 0.93, h * (0.19 + i * 0.31), b - h * 0.96));
 };
 
 /** Witte lichtletters met een dunne donkere rand, zodat ze op een witte wand leesbaar blijven. */

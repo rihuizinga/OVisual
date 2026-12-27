@@ -8,7 +8,7 @@ export const dt: Bijzonder = {
     '0503100000029905': { naam: 'Oude station (1885)', weg: true, herkomst: 'bron' },
     '0503100000034152': {
       naam: 'Station en stadskantoor', muur: '#33545c', muurmateriaal: 'lensglas', raam: 'geen', kozijn: 'antraciet', plint: 'muur',
-      dak: '#d3d6d5', dakmateriaal: 'trapdak', herkomst: 'geschat',
+      dak: '#d3d6d5', dakmateriaal: 'trapdak', opPlein: true, herkomst: 'geschat',
     },
     '0503100000000209': { naam: 'Nieuwe Kerk', weg: true, herkomst: 'bron' },
     '0503100000014169': { naam: 'Stadhuis', weg: true, herkomst: 'bron' },

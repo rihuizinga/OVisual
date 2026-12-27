@@ -67,8 +67,8 @@ export const TRAP: Trap = {
   id: 'trap-gemeente', boven: [NAAD.v, -7.95], onder: [NAAD.v - 2.1, -7.95], yBoven: BORDES, yOnder: 0, breed: 6.3,
   vloerBoven: 'bordes-gemeente', vloerOnder: 'gemeente', trede: { kleur: '#3f3d3a', ruw: 0.5 }, streep: { kleur: '#d9d5ca', ruw: 0.6 },
 };
-/** Aanname: op de foto loopt er rechts naast de trap iets omlaag. Zo kan een rolstoel naar binnen; 1 op 16. */
-export const HELLING = { van: NAAD.v, tot: NAAD.v - BORDES * 16, noord: NAAD.noord, zuid: -11.4 } as const;
+/** Aanname: op de foto loopt er rechts naast de trap iets omlaag. Zo kan een rolstoel naar binnen; 1 op 16, tot aan de wand. */
+export const HELLING = { van: NAAD.v, tot: NAAD.v - BORDES * 16, noord: WAND_NOORD, zuid: -11.4 } as const;
 export const hellingHoogte = (v: number) =>
   Math.min(BORDES, Math.max(0, (BORDES * (v - HELLING.tot)) / (HELLING.van - HELLING.tot)));
 

@@ -55,7 +55,7 @@ test('elk meubel is klein genoeg om er veel van neer te zetten', () => {
 });
 
 test('parasols staan in de zomer open, en klappen dicht als het regent', () => {
-  const terras = maakTerras(new THREE.MeshBasicMaterial());
+  const terras = maakTerras({ materiaal: new THREE.MeshBasicMaterial(), vloei: { value: 1 } });
   const beeld = () => terras.ververs({ x: 0, z: 0 }, Infinity, Date.parse('2026-07-01'));
   const zichtbaar = () => terras.groep.children.filter(({ visible }) => visible).length;
   beeld();

@@ -27,6 +27,7 @@ import { maakHemel } from '../spel/hemel';
 import { maakKlank, type Klank } from '../spel/klank';
 import { maakLigging, type Ligging } from '../spel/ligging';
 import { maakKasten, maakOmstanders } from '../spel/omstanders';
+import { maakAanbouwer } from './aanbouw';
 import { plekOpKaart, type Doek, type Hier } from './doek';
 import type { Wereldbron } from './luisteraars';
 import type { Opruimlijst } from './opruimlijst';
@@ -116,10 +117,13 @@ function zetInrichting(
   const zitten = maakZitten({ stoelen, mensen, speler, navigatie, kijkhoek: () => kijker.kijk.hoek });
   const praters = () => reizigers.praat?.dingen(speler.stand(), speler.stoel() !== null) ?? [];
   const inBus = () => bussen?.bedienbaar(speler.stand()) ?? [];
+  const borden = () => (halte.rit() ? [] : aarde.infoborden(speler.stand(), bijMelding));
+  // Achter de pianokruk past een rolstoel niet.
+  const spelen = () => (speler.rijdt() ? [] : piano?.dingen ?? []);
   const teVoet = () =>
-    [...vast, ...(piano?.dingen ?? []), ...winkels.bedienbaar(), ...halte.bedienbaar(), ...inBus(), ...zitten.dingen(), ...praters()];
-  // In de trein of de bus blijven de fietsen achter. Met een fiets bij je kun je de bus niet in; de deur zegt waarom.
-  const zonderFiets = () => halte.rit() !== null || (bussen?.binnen() ?? false);
+    [...vast, ...spelen(), ...winkels.bedienbaar(), ...halte.bedienbaar(), ...inBus(), ...borden(), ...zitten.dingen(), ...praters()];
+  // In de trein, de bus of een rolstoel kun je niets met fietsen. Met een fiets bij je kun je de bus niet in; de deur zegt waarom.
+  const zonderFiets = () => halte.rit() !== null || (bussen?.binnen() ?? false) || (speler.rijdt() && !fiets.heeft());
   const dingen = () => (zonderFiets() ? teVoet() : fiets.dingen(teVoet, () => metFiets(inBus(), bijMelding)));
   return { winkels, halte, mensen, zitten, dingen };
 }
@@ -159,20 +163,17 @@ function maakOmgeving(
   };
 }
 
-/** Zo dicht achter je kijkt de camera je na als je uitstapt: verder de trein in ziet hij straks alleen de wand naast de deur. */
-const UITSTAP_M = 1.5;
-
 /** Ook onderweg ben je binnen: dan houdt de camera zich precies aan de wanden van de trein of bus. */
 function metWanden(ruimte: Ruimte, halte: Vervoer, bussen: Pick<Bussen, 'binnen' | 'dicht'> | null): Ruimte {
   const inBus = () => bussen?.binnen() ?? false;
   return {
-    bijDeur: (ik) => (halte.binnen() || inBus() ? 0 : ruimte.bijDeur?.(ik) ?? 0),
+    bijDeur: (ik) => (halte.binnen() || inBus() ? 0 : halte.inDeur() ? 1 : ruimte.bijDeur?.(ik) ?? 0),
+    doorTrein: halte.inDeur,
     dicht: (x, y, z) =>
       (!halte.rit() && !inBus() && ruimte.dicht(x, y, z)) || halte.dicht(x, y, z) || (bussen?.dicht(x, y, z) ?? false),
     // In de trein volgt de camera het gangpad; in de bus houdt hij de gewone afstand.
     rijtuig: () => (halte.binnen() ? halte.mijn()?.trein ?? null : null),
-    precies: () => halte.binnen() || halte.inDeur() || inBus(),
-    hoogstens: () => (halte.inDeur() ? UITSTAP_M : Infinity),
+    precies: () => halte.binnen() || inBus(),
   };
 }
 
@@ -180,8 +181,7 @@ function metWanden(ruimte: Ruimte, halte: Vervoer, bussen: Pick<Bussen, 'binnen'
 export function maakStationsdeel(
   doek: Doek, plaats: Stationsplaats, gegevens: Stationsgegevens, opties: Deelopties, { bewaar, eerder }: Opruimlijst,
 ) {
-  const { bijBericht } = opties;
-  const { toneel, aarde, speler, kijker, geluid } = doek;
+  const [{ bijBericht }, { code, naam }, { toneel, aarde, speler, kijker, geluid }] = [opties, gegevens, doek];
   const inBus = () => bussen?.binnen() ?? false;
   const klank: Klank = bewaar(maakKlank(plaats, geluid, {
     mijn: () => halte.mijn(), treinen: () => (halte.rit() ? [] : halte.treinen()), inBus, onderweg: () => halte.rit() !== null,
@@ -210,10 +210,10 @@ export function maakStationsdeel(
   const wanden = metWanden(ruimte, halte, bussen);
   const reizigers = bewaar(maakReizigers({
     station: wereld, navigatie: plaats.navigatie, poorten, treinen: halte.treinen, ik: begin, camera: toneel.camera,
-    rustig: !magBewegen(), plaats: { code: gegevens.code, naam: gegevens.naam }, teksten, bijAlarm: klank.poortalarm, dicht: wanden.dicht,
+    rustig: !magBewegen(), plaats: { code, naam }, teksten, bijAlarm: klank.poortalarm, dicht: wanden.dicht,
     passagiers: () => halte.mijn()?.trein.passagiers() ?? [],
   } satisfies Wereldopzet));
-  const fiets = bewaar(zetFiets(doek, { code: gegevens.code, station, klank, drukte: omstanders.drukte }, () => halte));
+  const fiets = bewaar(zetFiets(doek, { code, station, klank, drukte: omstanders.drukte }, () => halte));
   klank.volgReizigers(reizigers.mensen, reizigers.praat);
   const inrichting = zetInrichting(station, {
     aarde, kijker, speler, klank, afval, halte, bussen, piano, reizigers, fiets, poortgang, poorten, bijMelding: bijBericht,
@@ -223,6 +223,7 @@ export function maakStationsdeel(
     station, anker, omgeving, omstanders, ligging, hemel, klank, bussen, piano, poortgang, reizigers, fiets, ...inrichting,
     volgKasten: maakKasten(kijker, () => [...wereld.hindernissen, ...inrichting.winkels.hindernissen()]),
     houdDeur: maakDeurhouder(wereld.openDeur, station.binnen),
+    bouwAan: maakAanbouwer({ code, station: plaats, aarde, thuis: ligging.thuis }),
     /**
      * Je bent met de trein weg: wat je niet meer ziet, kan het geheugen uit. De navigatie, het geluid, het poortje en wat je in je
      * hand hebt blijven, want die gebruikt de rit nog. `opruimen` doet straks de rest. Mag elk beeld.

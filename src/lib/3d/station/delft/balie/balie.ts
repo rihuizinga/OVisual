@@ -8,8 +8,8 @@ import { maakBand } from './opschrift';
 import { BALIE, BAND_Y, LOKET_HALF, LOKET_Y, omtrek, opBalie, PLEKKEN, WERKBLAD_Y, WERKPLEK } from './plan';
 
 const PLINT_M = 0.15;
-/** Glad zilvergrijs metaal. */
-const PANEEL = { kleur: '#b3b9bd', ruw: 0.25, metaal: 0.3 };
+/** Geborsteld aluminium. */
+const PANEEL = { kleur: '#c3c8cb', ruw: 0.32, metaal: 0.35 };
 const NAAD = { kleur: '#5c6266', ruw: 0.6 };
 
 /** Dichte of holle ring met de vorm van de balie. */
@@ -18,6 +18,17 @@ function ring(buiten: number, binnen: number | null, onder: number, boven: numbe
   const vorm = new THREE.Shape(naar(buiten));
   if (binnen !== null) vorm.holes.push(new THREE.Path(naar(binnen)));
   return new THREE.ExtrudeGeometry(vorm, { depth: boven - onder, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, onder, 0);
+}
+
+/** Aluminium vangt licht waar het naar het raam buigt en loopt naar de andere kant en naar onderen donker weg. */
+function verloop(vorm: Vorm): Vorm {
+  const [plek, kleur] = [vorm.getAttribute('position'), vorm.getAttribute('color')];
+  for (let i = 0; i < plek.count; i++) {
+    const opzij = 0.5 + 0.5 * Math.sin((plek.getX(i) / BALIE.lang) * 5 + 0.6);
+    const sterkte = (0.42 + 0.68 * opzij) * (plek.getY(i) > 0.5 ? 1 : 0.72);
+    kleur.setXYZ(i, kleur.getX(i) * sterkte, kleur.getY(i) * sterkte, kleur.getZ(i) * sterkte);
+  }
+  return vorm;
 }
 
 /** Smalle deur van glas en metaal in de achterkant, van de plint tot de blauwe band. */
@@ -76,7 +87,7 @@ export function zetBalie(plaats: Bouwplaats, open: () => boolean): Reisbalie {
   plaats.laag = 'boven';
   const heel = voegSamen([
     verf(ring(-0.06, -0.12, 0, PLINT_M), NAAD),
-    verf(ring(0, -0.05, PLINT_M, WERKBLAD_Y), PANEEL),
+    verloop(verf(ring(0, -0.05, PLINT_M, WERKBLAD_Y), PANEEL)),
     verf(ring(0.02, -0.04, BAND_Y - 0.03, BALIE.hoog), STAAL),
     verf(ring(0.03, null, BALIE.hoog, BALIE.hoog + 0.02), PANEEL),
     verf(ring(-0.04, null, BAND_Y + 0.02, BAND_Y + 0.05), licht('#fff1d8', 0.22)),

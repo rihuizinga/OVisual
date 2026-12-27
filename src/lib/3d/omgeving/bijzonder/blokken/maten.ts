@@ -1,5 +1,6 @@
 import type { Coordinaat } from '@/services/ov/types';
 import type { Punt } from '../../../spoor/spoorpad';
+import { VOET_M } from '../nagebouwd';
 
 /** Alle maten in meters rond het station: x oost, z zuid. De omtrek komt uit de BAG, de hoogten uit het AHN. */
 export const HOEK: Coordinaat = { lat: 52.0066680908203, lng: 4.35638904571533 };
@@ -18,6 +19,8 @@ export const SOORT = {
   kantoorglas: { nummer: 3, vak: 2.7, laag: 7 },
   kantoor: { nummer: 4, vak: 2.7, laag: 3.52 },
   techniek: { nummer: 5, vak: 0.6, laag: 6 },
+  /** Dichte steen onder het kantoor, voor waar de straat lager ligt. */
+  voet: { nummer: 7, vak: 2.7, laag: VOET_M },
   /** Dichte rand boven de ramen, waar de naam op staat. */
   steenrand: { nummer: 6, vak: 1.9, laag: 1.3 },
 } as const satisfies Record<string, Gevelsoort>;
@@ -47,7 +50,7 @@ const HOTEL: readonly Bouwdeel[] = [
 const KANTOOR: readonly Bouwdeel[] = [
   {
     rand: [[22.5, 51.3], [-20.7, 84], [-13.6, 114.4], [35.6, 101.5]],
-    gevels: [[0, SOORT.kantoorglas]], top: 7,
+    gevels: [[-VOET_M, SOORT.voet], [0, SOORT.kantoorglas]], top: 7,
   },
   {
     rand: [[22.5, 51.3], [-20.7, 84], [-17.6, 97.3], [-1.5, 93.3], [-1.5, 86], [13, 83], [18, 96.8], [33.4, 92.8]],

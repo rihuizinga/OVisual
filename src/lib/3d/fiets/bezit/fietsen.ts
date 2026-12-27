@@ -15,6 +15,15 @@ interface Opzet extends Fietswereld {
   opslag?: Opslag | null;
   /** Waar je fiets staat als er geen stalling is en nog niets is onthouden. */
   begin?: Plaats & { hoek: number };
+  /** Hoe hoog de straat ergens ligt. We onthouden een fiets ten opzichte van de straat: verandert die, dan staat hij er nog steeds op. */
+  grond?: (x: number, z: number) => number;
+}
+
+/** Van hoogte boven de straat naar hoogte in de wereld (`kant` 1), of terug (-1). */
+function metGrond(geheugen: Fietsgeheugen | null, { station, grond }: Opzet, kant: 1 | -1): Fietsgeheugen | null {
+  if (!grond || !geheugen || geheugen.plaats.station !== station || !('stand' in geheugen.plaats)) return geheugen;
+  const { stand } = geheugen.plaats;
+  return { ...geheugen, plaats: { station, stand: { ...stand, y: stand.y + kant * grond(stand.x, stand.z) } } };
 }
 
 /** Een nieuwe fiets staat onderin, in een gang halverwege: dichtbij genoeg om te vinden, ver genoeg om te zoeken. */
@@ -36,15 +45,21 @@ function geldig(geheugen: Fietsgeheugen | null, { station, stalling }: Opzet): F
 export function maakFietsen(opzet: Opzet) {
   const groep = new THREE.Group();
   const { opslag } = opzet;
-  const begin = geldig(leesFiets(opslag), opzet) ?? nieuweFiets(opzet);
+  const lees = (welke: 'eigen' | 'huur') => metGrond(geldig(leesFiets(opslag, welke), opzet), opzet, 1);
+  const bewaar = (geheugen: Fietsgeheugen, welke: 'eigen' | 'huur') => bewaarFiets(metGrond(geheugen, opzet, -1)!, opslag, welke);
+  const begin = lees('eigen') ?? nieuweFiets(opzet);
   const eigen = begin && maakMijnFiets({
-    ...opzet, id: 'mijn-fiets', naam: 'Mijn fiets', begin, bewaar: (geheugen) => bewaarFiets(geheugen, opslag),
+    ...opzet, id: 'mijn-fiets', naam: 'Mijn fiets', begin, bewaar: (geheugen) => bewaar(geheugen, 'eigen'),
   });
   if (eigen) groep.add(eigen.groep);
   const verhuur = maakVerhuur(opzet, groep, {
     magHuren: () => !eigen?.bestuurt(),
-    begin: geldig(leesFiets(opslag, 'huur'), opzet),
-    bewaar: (geheugen) => (geheugen ? bewaarFiets(geheugen, opslag, 'huur') : vergeetFiets(opslag, 'huur')),
+    begin: lees('huur'),
+    elders() {
+      const huur = leesFiets(opslag, 'huur');
+      return huur && huur.plaats.station !== opzet.station ? huur : null;
+    },
+    bewaar: (geheugen) => (geheugen ? bewaar(geheugen, 'huur') : vergeetFiets(opslag, 'huur')),
   });
   const alle = () => [eigen, verhuur.fiets()].filter((fiets) => fiets !== null);
   const actief = () => alle().find((fiets) => fiets.bestuurt()) ?? null;

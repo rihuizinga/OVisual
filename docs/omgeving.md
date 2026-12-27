@@ -83,6 +83,8 @@ BAG-pand 0503100000029905, in `src/lib/3d/omgeving/bijzonder/oudstation/`, met d
   spits van het torentje, de zuiltjes op de topgevel, de hoogte van de pergola, de planten en de meubels.
 - **De hoge tuin**: hij ligt 1,1 meter boven de straat (`TUIN_HOOG_M`, gemeten aan de voorkant in het AHN). `tuinbolling` geeft de hoogte
   van de paden en `opgangvloeren` de twee trappen en de helling langs de zuidgevel.
+  Volgens de hoogtekaart ligt de tuin zelf ongeveer op pleinhoogte en zakt de straat ernaast weg. Zet dus `STRAATHOOGTE_DEEL` of
+  `TUIN_HOOG_M` aan, nooit allebei.
 - **Anders dan in het echt**: de naam van het restaurant staat er in eigen
   schrijfletters. Van de dunne boompjes op de kaart staat er één op de vier, want op foto's vallen er maar een paar op.
   Naar binnen kan niet; om de treden bij de ingang loop je heen.
@@ -102,6 +104,25 @@ Dat het hotel op Van Leeuwenhoekpark 1 zit, staat in het BREEAM-NL-register. De 
 - **Geschat**: de maat van een raam, hoe diep het ligt, en de lampen en meubels achter het glas. De letters zijn een gewoon lettertype.
 - **Gewicht**: 152 driehoeken in één tekenopdracht, plus drie naambordjes met één beeld van 512 bij 64 (ongeveer 0,2 MB). De diepte van de
   ramen rekent de grafische kaart per beeldpunt uit.
+
+### Park tussen hotel en kantoor
+
+Paden, gras en bomen komen uit de grondkaart. `stationsplein/park.ts` legt lage betonnen zitranden precies op de smalle stroken om het
+groen (gemiddeld 60 tot 70 centimeter breed). Hun hoogte (42 centimeter) en de openingen zijn geschat: op de hoogtekaart is dit nog een
+bouwplaats. Drie banken van de kaart liggen op zo'n rand; daar ligt hout met een leuning en de losse bank vervalt. Of er in het echt een
+trap of helling is, weten we niet, dus die staat er niet.
+
+### Voor het oude station
+
+`oudstation/voorplein.ts` maakt van vier banken van de kaart lange houten banken, met zes vierkante plantenbakken ertussen en ernaast. Dat
+ze er staan komt van een beschrijving van foto's. De plek van de banken is gemeten; de bakken en alle maten zijn geschat.
+
+### Huizen rond het Stationsplein
+
+`bijzonder/stationsbuurt.ts` geeft zeventien panden aan de overkant van het water en aan de tramstraat hun kleur en ramen. Vorm, hoogte en
+dak komen van het Kadaster. Kleur, steen en ramen volgen een beschrijving van foto's; welk huis welke tint heeft, is geschat. De trapgevel
+van het gele herenhuis staat er los bij (`trapgevel.ts`), want het Kadaster maakt er een dakkapel van. Plek, breedte en hoogte (14,9 meter)
+zijn gemeten; de treden, banden en het raam zijn geschat.
 
 ## Straten
 
@@ -168,6 +189,8 @@ straat.opruimen();
 | Maat en indeling van ramen, deuren, nissen, balkon en topstuk; alle kleuren | Geschat, naar een beschrijving van foto's van de eigenaar |
 
 - `gevels/huizen.ts` heeft de maten van alle huizen; `dt.ts` geeft de gewone gebouwen dezelfde kleur. Er staan bewust geen zaaknamen.
+  De noordrij staat 42 centimeter naar voren, want de goten steken daar uit. Bij drie huizen is de goot bewust hoger gezet dan gemeten,
+  zodat de top geen ramen afdekt.
 - Van november tot en met maart staan er minder tafels. De parasols staan het hele jaar open en klappen dicht als het regent. De kerstboom
   staat er van 6 december tot en met 6 januari.
 - Terrassen bestaan alleen binnen 130 meter, fietsen binnen 90 en duiven binnen 50. Duiven vliegen op als je dichtbij komt, en
@@ -183,6 +206,14 @@ straat.opruimen();
 - Kleine details vloeien in ruim een halve seconde in en uit (`maakOvergang` in `vorm/lagen.ts`), zodat je niets ziet verspringen.
 - `kramen/`: de weekmarkt, op donderdag. Dat de markt dan op de Markt staat is bekend; de uren (9 tot 17), de rijen, de soorten kramen en
   de kleuren zijn geschat. Of het marktdag is, beslist de wereld als je hem opent.
+  Na vijven verdwijnen de waren vanzelf, ook als je er al bent; de lege kramen blijven staan, want daar loop je omheen. Het fruit, de kaas,
+  het brood, de kleding en de strepen van het zeil zijn getekend in het materiaal (`tekenWaren.ts`), zonder losse stukken. Op de borden staat wat er te koop is, nooit
+  een naam.
+- Marktkooplui: `kramen/verkoopplekken.ts` kiest hooguit vier plekken, één per soort waar, bij de dichtstbijzijnde kramen die je van voren
+  ziet (`verkopersBij`; leeg zonder markt). `kramen/verkopers.ts` tekent ze daar met `kraamwerk.ts` van Personage. Kun je straks met ze
+  praten, dan neemt het personeel van Reizigers dat over en gaat `verkopers.ts` weg.
+- Geluid (`wereld/klank/markt.ts`): klokken, orgel, vijf plekken met stemmen en servies, en duiven die koeren en opvliegen. Hoe druk een
+  terras klinkt is geschat per uur; bij regen en in de nacht is het stil.
 - `infoborden.ts`: naast Hugo de Groot staat een bordje dat je kunt lezen. Het bordje zelf is bedacht; de feiten zijn algemeen bekend.
 - `orgel/` is er binnen 150 meter. Muziek en poppen lezen allebei `orgelNu`, dus ze lopen gelijk. Het front is één eigen tekening van 1024 bij 512.
 - Al het andere deelt één materiaal zonder plaatjes. Muren en daken gebruiken dezelfde tekening als de huizen eromheen (`teken.ts`).
@@ -285,6 +316,12 @@ Die meting stamt van voordat huizen achter huizen werden weggelaten. Sindsdien k
 (oude gracht: 199 bij 5000 per vak, 218 bij 1000) en schelen ze daar 78.000 driehoeken.
 Grovere tegels ophalen helpt ook, maar dan verdwijnen er hele gebouwen in de verte.
 
+## Waar een brug op de straat uitkomt
+
+Op de kaart ligt de kademuur tussen een brug en de straat, een stoeprand hoger dan allebei. `straat/kaart/brughoofd.ts` laat het wegdek
+eroverheen lopen, op precies de plek waar de loopvloer dat ook doet (`navigatie/vloeren/brughoofd.ts`). Komt de brug op een stoep uit,
+dan ligt daar wel een band. Dat er in het echt geen drempel ligt, is een aanname: de kaart kent geen stoeprandhoogtes.
+
 ## Straatspullen
 
 Bomen, lantaarns, bankjes, fietsenrekken, bakken en paaltjes staan op hun echte plek uit de BGT (`/api/buitenspullen`).
@@ -294,7 +331,8 @@ Hoe ze eruitzien en hoe ze gedraaid staan weet de kaart niet:
 - Het meubilair gebruikt de modellen van het station en is samen één tekenopdracht. Bomen zijn er drie: vol, eenvoudig en plat.
 
 Staat een boom, lantaarn of haltepaal tussen de camera en jou, dan wordt hij daar doorzichtig (`materiaal/doorkijk.ts`). Nieuw smal
-materiaal op straat krijgt `metDoorkijk`; de camera hoeft er dan niet voor te verspringen.
+materiaal op straat krijgt `metDoorkijk`; de camera hoeft er dan niet voor te verspringen. Gevels (`metDeurkijk`) en de trein
+(`voegTreingatToe`) gebruiken dezelfde zichtlijn, elk met een eigen vorm (`materiaal/doorkijkvormen.ts`).
 
 Gebruik: `straat.spullen.zet(plekken)` geeft de obstakels voor de navigatie terug. Roep daarna elk beeld `straat.spullen.ververs(camera)` aan.
 Mag later komen dan de straat. Zonder bron is het antwoord leeg en blijft de straat zoals hij is.
@@ -321,6 +359,8 @@ In de app is de straat overal even hoog. In het echt ligt alles ten westen van h
 bij PDOK): het plein voor de ingang van NS ligt op 2,0 meter boven NAP, de trambaan en alles verder naar het westen op 0 tot 0,2 meter.
 Het plein voor de gemeente loopt over ongeveer vijftig meter af, van 1,9 naar 0,1 meter.
 - `straat/hoogte/straathoogte.ts` geeft de hoogte van de stoep op elke plek. `STRAATHOOGTE_DEEL` staat op 0: alles blijft vlak.
+  De zitkades en bruggen bij het Huis van Delft liggen buiten dit gebied: daar verandert niets. De muren van het Huis van Delft, het
+  oude station en het kantoor lopen 2,2 meter door onder de straat (`VOET_M`), zodat er dan geen kier komt.
 - Zet hem pas op 1 als alles ermee rekent: grond en spullen, looproutes en hindernissen, trams, bruggen en kades, en het station.
 - Sluit aan met `maakGolf` (`golf.ts`): `hoogte` voor een punt, `vouw` voor een vlak en `knik` voor een rand. Staat de hoogte uit, dan kost
   dat niets. Grond, stoepranden, spullen, licht, onze bruggen, de luchtfoto en gewone gebouwen rekenen er al mee.
@@ -366,7 +406,8 @@ Een kleine luifel die scheef gemeten is, komt waterpas op zijn laagste punt te l
 
 `ingangen` in `bijzonder/` snijdt een echt gat in de gevel, met een lijst van natuursteen. De plekken
 spreken we af met de stationsbouwer. De naad: tot en met de buitenmuur is het omgeving, alles daarbinnen is van de stationsbouwer.
-Nu alleen bij Den Haag HS: drie deuren aan het plein, met de breedte uit de BGT, en één opening naar de sporen.
+Nu nergens in gebruik: Den Haag HS had zulke gaten, maar is sindsdien nagebouwd (`bijzonder/hollandsspoor`), met open doorgangen op dezelfde
+plek. Zie [Den Haag HS](stations/den-haag-hs.md).
 
 ## Het centrum voorbij het station
 

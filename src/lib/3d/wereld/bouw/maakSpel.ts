@@ -3,9 +3,9 @@ import type { Stand } from '@/lib/3d/wereld/typen';
 import type { Haltevertrek, Vertrek, Weer } from '@/services/ov/types';
 import { maakActies, type Acties } from '../spel/acties';
 import { fietsgroep, maakBestemmingen } from '../spel/bestemmingen';
-import { bordregels } from '../spel/bordregels';
+import { bordregels } from '../waar/bordregels';
 import type { Wereldbouw } from '../spel/bouwWereld';
-import { stadsdoelen } from '../spel/stadsdoelen';
+import { stadsdoelen } from '../waar/stadsdoelen';
 import type { Luisteraars } from './luisteraars';
 import { maakDoen } from './maakDoen';
 import { maakDraai, maakStap, type Invoer } from './stap';
@@ -64,10 +64,14 @@ function maakLijst({ station, halte, bussen, speler, zitten, fiets }: Wereldbouw
   };
 }
 
-/** Door de treindeur. Bij de deur is het krap; daarom loop je binnen meteen door naar de stoelen. */
+/**
+ * Door de treindeur. Bij de deur is het krap; daarom loop je binnen meteen door naar de stoelen. Een rolstoel draait
+ * alleen nog met de rug naar de dichte deur.
+ */
 function stapInOfUit({ halte, speler }: Wereldbouw, { loopEnDoe }: Acties, doel: Stand) {
   if (halte.binnen()) return loopEnDoe(halte.uitstap(doel), 'het perron', () => {});
   loopEnDoe(doel, 'de trein', () => {
+    if (speler.rijdt()) return speler.kijkNaar(doel.hoek);
     const stoel = halte.bijStoel(speler.stand());
     if (stoel) loopEnDoe(stoel, 'de stoelen', () => {});
   });

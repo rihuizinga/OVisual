@@ -89,6 +89,20 @@ describe.each(PROEFTREINEN)('%s', (beeld) => {
         const buiten = stelsel.naar(stelsel.terug(plek.x, plek.z).langs, 3.5, PERRON_HOOGTE);
         expect(loop(navigatie, buiten, plek)).toBeLessThan(0.3);
         expect(loop(navigatie, plek, buiten)).toBeLessThan(0.3);
+        // Eenmaal door de deur past een rolstoel: overal 0,9 meter breed, zoals Navigatie rekent.
+        const deur = stelsel.naar(stelsel.terug(plek.x, plek.z).langs, 0.9, plan.instap);
+        expect(navigatie.route(deur, plek, { rolstoel: true })).not.toBeNull();
+      }
+    }
+  });
+
+  test('met een rolstoel ook, behalve in de DDZ: daar gaat het bij de deur met een trapje', () => {
+    for (const { stelsel, trein, navigatie } of treinen) {
+      for (const plek of trein.rolstoelplekken) {
+        const buiten = stelsel.naar(stelsel.terug(plek.x, plek.z).langs, 3.5, PERRON_HOOGTE);
+        for (const [van, naar] of [[buiten, plek], [plek, buiten]] as const) {
+          expect(navigatie.route(van, naar, { rolstoel: true }) !== null).toBe(!beeld.startsWith('ddz'));
+        }
       }
     }
   });

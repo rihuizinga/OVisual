@@ -1,5 +1,6 @@
 import { NAAR_ACHTER, NAAR_VOREN } from './stelsel';
 import { isGezellig, type Winkelmaat } from './typen';
+import { ZAKEN } from './zaken';
 import { BAK, BAK_M, DEUR_M, GONDEL, KOELING, SCHAP, Zetter, type Opstelling } from './zetter';
 
 /** Open koelwand vooraan, van kniehoogte tot vlak onder het plafond. */
@@ -18,7 +19,8 @@ const NAAST_M = 0.45;
 export const pastOpenKiosk = ({ breed, diep }: Winkelmaat) => breed >= 5.6 && diep >= 5;
 
 /** Zaken waar het personeel iets voor je maakt, van een kaart. */
-export const heeftKaart = (maat: Winkelmaat) => isGezellig(maat.soort) || (maat.soort === 'kiosk' && pastOpenKiosk(maat));
+export const heeftKaart = (maat: Winkelmaat) => isGezellig(maat.soort) || maat.soort === 'perronkiosk'
+  || Boolean(ZAKEN[maat.soort].waren?.kaart) || (maat.soort === 'kiosk' && pastOpenKiosk(maat));
 
 /**
  * Kiosk met een open voorkant: links een koelwand die je vanuit de hal al ziet, rechts loop je door naar de toonbank met koffie.

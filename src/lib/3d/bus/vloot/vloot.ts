@@ -165,7 +165,7 @@ export function maakVloot(opzet: Vlootopzet) {
     },
     /** Rijdt alles een stukje verder; geeft waar jij nu bent als een bus je meeneemt. */
     ververs(sec: number, nu: number, ik: Plaats, oog: Plaats): Meerit | null {
-      dienst.ververs(sec, nu);
+      dienst.ververs(sec, nu, ik);
       passagier.ververs(sec, nu, ik, dienst.bussen());
       const mee = verkeer.ververs(sec, nu, ik);
       dichtbij.ververs(sec, nu, dienst.bussen(), oog);

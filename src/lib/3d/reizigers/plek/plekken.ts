@@ -15,7 +15,7 @@ const DOORGANGEN: readonly Pleksoort[] = ['ingang', 'poortje', 'trap', 'roltrap'
 const POGINGEN = 14;
 
 interface Opzet {
-  station: Pick<Stationswereld, 'plekken' | 'zitplekken' | 'vloerplekken'>;
+  station: Pick<Stationswereld, 'plekken' | 'zitplekken' | 'vloerplekken' | 'informatie'>;
   navigatie: RustigeNavigatie;
   gebiedVan: (plek: Plaats) => Gebied | null;
   /** Waar de speler is. */
@@ -31,7 +31,7 @@ export function maakPlekken({ station, navigatie, gebiedVan, ik, toeval }: Opzet
   const doorgangen = station.plekken.filter(({ soort }) => DOORGANGEN.includes(soort));
   const van = (soort: Pleksoort) => station.plekken.filter((plek) => plek.soort === soort);
   const [borden, wachtplekken, ingangen] = [van('vertrekbord'), van('wachtplek'), van('ingang')];
-  const rij = maakRij(van('kaartautomaat'), toeval);
+  const rij = maakRij(van('kaartautomaat'), toeval, station.informatie?.loket);
   const { gewicht, omJeHeen } = maakVoorkeur(station.plekken, ik);
   const zitjes = zoekZitjes(station.zitplekken, navigatie, gebiedVan);
   const kies = <T>(lijst: readonly T[]): T | undefined => lijst[Math.floor(toeval() * lijst.length)];
@@ -75,8 +75,8 @@ export function maakPlekken({ station, navigatie, gebiedVan, ik, toeval }: Opzet
       return neem(nr, plek && gebiedVan(plek) === BUITEN ? plek : null);
     },
     /** Een stoel met het plekje ervoor. */
-    zitje(nr: number, gebied: Gebied, bij?: Plaats): Zitje | null {
-      const kansen = zitjes.filter((een) => een.gebied === gebied && (!bij || ver(een.zitje, bij) < 45));
+    zitje(nr: number, gebied: Gebied, bij?: Plaats, mag: (id: string) => boolean = () => true): Zitje | null {
+      const kansen = zitjes.filter((een) => een.gebied === gebied && mag(een.zitje.id) && (!bij || ver(een.zitje, bij) < 45));
       const plek = kiesZitje(kansen, gewicht, [...bezet.values()], toeval);
       neem(nr, plek?.doel ?? null);
       return plek;

@@ -3,9 +3,11 @@ import type { Coordinaat } from '@/services/ov/types';
 import type { Gevelstand } from '../pand/materiaal';
 import { bouwTorens } from './bouwTorens';
 import { maakBlokken } from './blokken';
+import { maakHollandsSpoor } from './hollandsspoor';
 import { maakHuisVanDelft } from './huisvandelft';
 import { maakMarkt } from './markt';
 import { maakOudStation } from './oudstation';
+import { maakTrapgevel } from './trapgevel';
 import type { Toren } from './typen';
 
 const TORENNAAM = 'torens';
@@ -13,8 +15,8 @@ const TORENNAAM = 'torens';
 /** Torens en nagebouwde gebouwen tussen de tegels van het Kadaster; ze staan op straathoogte en schuiven mee met het middelpunt. */
 export function maakTorengroep(tegelgroep: THREE.Group, torens: readonly Toren[], materiaal: THREE.Material, stand: Gevelstand) {
   const groep = new THREE.Group();
-  const markt = maakMarkt(stand);
-  const nagebouwd = [maakHuisVanDelft(stand), maakOudStation(stand), maakBlokken(stand), markt];
+  const [markt, hollandsSpoor] = [maakMarkt(stand), maakHollandsSpoor(stand)];
+  const nagebouwd = [maakHuisVanDelft(stand), maakOudStation(stand), maakBlokken(stand), maakTrapgevel(), markt, hollandsSpoor];
   let vorm: THREE.Mesh | null = null;
   groep.name = TORENNAAM;
   groep.visible = groep.matrixAutoUpdate = false;
@@ -37,7 +39,7 @@ export function maakTorengroep(tegelgroep: THREE.Group, torens: readonly Toren[]
       groep.traverse((deel) => (deel.name = TORENNAAM));
     },
     /** Voor elk beeld, met de plek van de camera. Geeft terug of er nog iets te bouwen is. */
-    ververs: (camera: THREE.Vector3) => groep.visible && markt.ververs(camera),
+    ververs: (camera: THREE.Vector3) => groep.visible && [markt, hollandsSpoor].map((deel) => deel.ververs(camera)).includes(true),
     /** Pas als de huizen eromheen er staan; anders zie je een molen alleen op een lege vlakte. */
     toon() {
       groep.visible = true;

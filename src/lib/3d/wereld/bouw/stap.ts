@@ -11,9 +11,9 @@ import { zetKijk } from '../../personage/zicht/kijk';
 import { maakFietsmelding } from '../fiets/metFiets';
 import { kijkNaarIngang, type Acties } from '../spel/acties';
 import type { Wereldbouw } from '../spel/bouwWereld';
-import { stadsplek } from '../spel/stadsdoelen';
-import { KAART_OP, maakStraatmelding, STRATEN_LADEN } from '../spel/straatmelding';
-import { waarBenIk } from '../spel/waarBenIk';
+import { stadsplek } from '../waar/stadsdoelen';
+import { KAART_OP, maakStraatmelding, STRATEN_LADEN } from '../waar/straatmelding';
+import { waarBenIk } from '../waar/waarBenIk';
 import { BEGINMELDING, type Luisteraars } from './luisteraars';
 
 /** Tot hier vlieg je nog boven het station zelf. */
@@ -30,7 +30,7 @@ export interface Invoer {
 
 /** Zegt waar je bent, alleen als dat verandert. */
 function maakMelder(bouw: Wereldbouw, { wandeling }: Acties, bijMelding: Luisteraars['bijMelding']) {
-  const { station, speler, ligging, kijker, omgeving, poortgang, halte, bussen } = bouw;
+  const { station, speler, ligging, kijker, omgeving, poortgang, halte, bussen, controle } = bouw;
   let melding = BEGINMELDING;
   const inStad = stadsplek(station.midden, station.code);
 
@@ -53,11 +53,11 @@ function maakMelder(bouw: Wereldbouw, { wandeling }: Acties, bijMelding: Luister
     const vliegt = speler.bezig() === 'vliegen';
     const waar = waarNu(ik, vliegt);
     const kanNietLanden = vliegt && kijker.zoom() <= OPSTIJG_M && omgeving.landing(ik) === null;
-    const doel = wandeling.doel();
-    const zelfde = waar === melding.waar && vliegt === melding.vliegt && kanNietLanden === melding.kanNietLanden;
-    const ingecheckt = poortgang.ingecheckt();
-    if (zelfde && doel === melding.doel && ingecheckt === melding.ingecheckt) return;
-    bijMelding((melding = { waar, vliegt, kanNietLanden, doel, ingecheckt }));
+    const nieuw = {
+      waar, vliegt, kanNietLanden, doel: wandeling.doel(), ingecheckt: poortgang.ingecheckt(), tegenover: Boolean(controle?.dingen()),
+    };
+    if ((Object.keys(nieuw) as (keyof typeof nieuw)[]).every((deel) => nieuw[deel] === melding[deel])) return;
+    bijMelding((melding = nieuw));
   };
 }
 

@@ -2,7 +2,7 @@ import { Suspense, useEffect } from 'react';
 import { InstaphulpScherm } from '@/features/instaphulp';
 import { ReisadviesScherm } from '@/features/reisadvies';
 import { ReisdetailsScherm } from '@/features/reisdetails';
-import type { Personagevenster } from '@/features/wereld';
+import type { Personagevenster, Plekbriefje } from '@/features/wereld';
 import { WijzerScherm } from '@/features/wijzer';
 import type { Etappe, Reis, Zoekvraag } from '@/services/ov/types';
 import type { Overstap } from '@/services/ov/useLooproute';
@@ -89,6 +89,15 @@ function Details({ scherm, open, werkBij, terug }: Props<'details'>) {
   );
 }
 
+const briefjes = new WeakMap<Scherm, Plekbriefje>();
+
+/** Ligt de wereld onder een ander scherm, dan is hij weg uit het geheugen. Op dit briefje staat waar je was. */
+function briefjeBij(scherm: Scherm): Plekbriefje {
+  const briefje = briefjes.get(scherm) ?? { plek: null };
+  briefjes.set(scherm, briefje);
+  return briefje;
+}
+
 /** Apart geladen, zodat de wereld in beeld blijft terwijl het venster komt. */
 const personagevenster: Personagevenster = (onKlaar, onMislukt) => (
   <Venstervangnet onMislukt={onMislukt}>
@@ -123,6 +132,7 @@ export function SchermInhoud({ scherm, open, werkBij, terug }: Navigatie & { sch
           onTerug={terug}
           onVliegen={() => open({ soort: 'vliegen' })}
           personage={personagevenster}
+          briefje={briefjeBij(scherm)}
         />
       );
     case 'vliegen':

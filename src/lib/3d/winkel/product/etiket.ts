@@ -2,6 +2,7 @@ import type { Vorm } from '@/lib/winkel/producten';
 import { schrijf } from '../vorm/vel';
 import { tekenBrood, tekenDriehoek, tekenFruit } from './eten';
 import { tekenMotief } from './motief';
+import { tekenGerecht } from './gerecht';
 import { bol, leesbaar, meng, rondeSchaduw, vak, verloop, type Doek, type Stift } from './pen';
 import { tekenDrukwerk } from './drukwerk';
 import type { Product } from '@/lib/winkel/producten';
@@ -62,8 +63,7 @@ function bak(doek: Doek) {
   const { stift, b, h, product } = doek;
   const { tint: [inhoud, etiket], naam, merk } = product;
   vak(stift, meng(inhoud, -0.1), 0, 0, b, h);
-  const kleuren = [inhoud, '#6aa84f', meng(inhoud, 0.35), '#d9483b', '#f3e3b0'];
-  for (let i = 0; i < 90; i++) bol(stift, kleuren[i % 5]!, ((i * 37) % 100) * b * 0.01, ((i * 61) % 100) * h * 0.01, h * 0.12, h * 0.07, i);
+  tekenGerecht(doek);
   vak(stift, 'rgba(255,255,255,0.75)', 0, 0, b, h * 0.2);
   vak(stift, etiket, b * 0.18, h * 0.12, b * 0.64, h * 0.66, h * 0.06);
   schrijf(stift, merk, [b * 0.22, h * 0.17, b * 0.56, h * 0.28], { kleur: leesbaar(etiket), dikte: 800 });

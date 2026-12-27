@@ -1,3 +1,5 @@
+import type { Punt } from '../../../spoor/spoorpad';
+
 type Span = readonly [van: number, tot: number];
 
 /**
@@ -18,15 +20,19 @@ export interface Voorhal {
   opstapU: number;
   /** Rij poortjes in de tunnel, voor wie van de andere kant komt. `graden` kijkt naar buiten; de plek is een schatting. */
   tunnelpoort?: { v: number; u: number; graden: number };
+  /** De helling van de tunnel naar de straat aan de achterkant loopt tussen deze vier hoeken, van beneden naar boven en terug. */
+  achterhelling?: readonly [Punt, Punt, Punt, Punt];
 }
 
 export const VOORHALLEN: Record<string, Voorhal | undefined> = {
   GV: {
     voorgevel: -54.1,
-    hal: { v: [-53.6, -37.5], u: [-38, 14.6] },
+    hal: { v: [-53.2, -37.5], u: [-38, 14.6] },
     deuren: [[-19.9, -16.9], [-16.1, -13.3], [-12.4, -9.5]],
     trapU: -14.7,
     opstapU: 3,
     tunnelpoort: { v: 30.5, u: -3.5, graden: 129.3 },
+    // Op de kaart is dit een lijn; hij loopt tussen de twee winkelgebouwen uit 2022 door (BAG). De breedte is een schatting.
+    achterhelling: [[47.3, 12.9], [68.4, 37], [73.5, 30.8], [49.8, 9.8]],
   },
 };

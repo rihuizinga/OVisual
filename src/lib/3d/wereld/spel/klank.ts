@@ -119,13 +119,13 @@ function maakStationsklank(
   const einde: (() => void)[] = [];
   let machines: ReturnType<typeof zetMachines> | null = null;
   let winkels: ReturnType<typeof maakWinkelsfeer> | null = null;
-  let markt: (() => void) | null = null;
+  let markt: ReturnType<typeof zetMarktklank> = null;
   let sindsWinkels = 0;
   let momenten: ReturnType<typeof maakMomenten> | null = null;
   const stop = () => {
     machines?.opruimen();
     winkels?.opruimen();
-    markt?.();
+    markt?.opruimen();
     [machines, winkels, markt] = [null, null, null];
   };
   return {
@@ -134,11 +134,12 @@ function maakStationsklank(
       if (!momenten) {
         [machines, momenten] = [zetMachines(geluid, wereld), maakMomenten(geluid, ik)];
         winkels = maakWinkelsfeer(geluid, wereld.winkels);
-        markt = zetMarktklank(geluid, midden);
+        markt = zetMarktklank(maakStraatklank(geluid), midden);
         for (const doe of begin.splice(0)) einde.push(doe() ?? (() => {}));
       }
       if (onderweg()) stop();
       machines?.ververs(sec);
+      markt?.ververs();
       sindsWinkels += sec;
       if (sindsWinkels >= ELKE_S) {
         sindsWinkels = 0;

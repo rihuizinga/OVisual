@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import type { Plaats } from '../../../wereld/typen';
 import { bouwStationswereld } from '../../bouwStationswereld';
 import { maakNavigatie } from '../../../navigatie';
+import { ligtBinnen } from '../../basis/vlakzoeker';
 import { laadKaart } from '../proef/laad';
 import { legOmweg } from './omweg';
 import { VOORHALLEN } from './voorhallen';
@@ -59,7 +60,8 @@ describe('Den Haag HS', () => {
   }, 60_000);
 
   test('in de hal zijn de echte winkels te bereiken', () => {
-    expect(station.winkels.map(({ naam }) => naam).toSorted()).toEqual(['AH to go', 'Starbucks']);
+    const inHal = station.winkels.filter(({ soort }) => soort !== 'perronkiosk');
+    expect(inHal.map(({ naam }) => naam).toSorted()).toEqual(['AH to go', 'Starbucks']);
     const [ingang] = zoek('ingang');
     for (const winkel of zoek('winkel')) expect(navigatie.route(ingang!, winkel as Plaats, { metKaart: true }), winkel.id).not.toBeNull();
   });
@@ -67,5 +69,14 @@ describe('Den Haag HS', () => {
   test('het gebouw van de omgeving blijft staan, en onder de hal is de grond open', () => {
     expect(station.vervangt).toEqual([]);
     expect(station.gaten.length).toBeGreaterThan(0);
+  });
+
+  test('ook onder elke drempel ligt geen straat, in één vlak met de hal', () => {
+    const drempels = station.vloeren.filter(({ id }) => id.startsWith('gang:drempel'));
+    expect(drempels).toHaveLength(VOORHAL.deuren.length);
+    const midden = ({ vlak: [a, , c] }: (typeof drempels)[number]) => [(a![0] + c![0]) / 2, (a![1] + c![1]) / 2] as const;
+    const open = new Set(drempels.map((drempel) => station.gaten.findIndex((gat) => ligtBinnen(midden(drempel), gat))));
+    expect(open.size).toBe(1);
+    expect(open.has(-1)).toBe(false);
   });
 });

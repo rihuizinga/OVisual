@@ -22,13 +22,16 @@ const [MIDDEL_M, VER_M] = [18, 48];
 /** Verder van de hal kijk je niet meer door de vide naar beneden. */
 const VIDE_M = 8;
 
+/** Verder komt ook bij een lage zon de schaduw van het gebouw niet. */
+const SCHADUW_M = 300;
+
 /** Hoe ver je buiten staat: 0 is binnen of vlakbij. */
-function maakGrof(hal: Zicht['hal']): (ik: Plaats) => { grof: 0 | 1 | 2; bijHal: boolean } {
-  if (!hal) return () => ({ grof: 0, bijHal: true });
+function maakGrof(hal: Zicht['hal']): (ik: Plaats) => { grof: 0 | 1 | 2; bijHal: boolean; inSchaduw: boolean } {
+  if (!hal) return () => ({ grof: 0, bijHal: true, inSchaduw: true });
   const { vak: [v0, u0, v1, u1], blind } = hal;
   return ({ x, z }) => {
     const ver = Math.hypot(Math.max(v0 - x, 0, x - v1), Math.max(u0 - z, 0, z - u1));
-    return { grof: ver > VER_M || blind(x, z) ? 2 : ver > MIDDEL_M ? 1 : 0, bijHal: ver < VIDE_M };
+    return { grof: ver > VER_M || blind(x, z) ? 2 : ver > MIDDEL_M ? 1 : 0, bijHal: ver < VIDE_M, inSchaduw: ver < SCHADUW_M };
   };
 }
 
@@ -51,7 +54,7 @@ export function maakZicht(
 ): (ik: Plaats) => Beeld {
   const [kiesKlein, meetGrof] = [maakKleinZicht(bewegers), maakGrof(hal)];
   const werpers: { deel: THREE.Object3D; totGrof: number }[] = [];
-  // Meubels geven alleen schaduw als je binnen bent, de rest van het gebouw tot je ver weg staat; gevels en dak altijd.
+  // Meubels geven alleen schaduw als je binnen bent, de rest van het gebouw tot je ver weg staat; gevels en dak zover hun schaduw reikt.
   const meld = (groep: THREE.Object3D, totGrof?: number) => groep.traverse((deel) => {
     if (deel.castShadow) werpers.push({ deel, totGrof: totGrof ?? (deel instanceof THREE.BatchedMesh ? 0 : 2) });
   });
@@ -61,7 +64,7 @@ export function maakZicht(
   let beeld: Beeld = { boven: true, onder: true, diep: true, grof: 0 };
   return (ik) => {
     const bijVide = Math.hypot(ik.x - v, ik.z - u) < straal;
-    const { grof, bijHal } = meetGrof(ik);
+    const { grof, bijHal, inSchaduw } = meetGrof(ik);
     const nu: Beeld = {
       boven: ik.y > DIEP_Y || bijVide,
       onder: ik.y < -1 || (bijVide && bijHal) || (diep?.bijOpening(ik.x, ik.z) ?? false),
@@ -70,7 +73,7 @@ export function maakZicht(
     };
     kiesKlein(ik, nu);
     // Op het perron komt geen zon: dan hoeft het gebouw boven je ook geen schaduw te maken.
-    for (const { deel, totGrof } of werpers) deel.castShadow = ik.y > DIEP_Y && grof <= totGrof;
+    for (const { deel, totGrof } of werpers) deel.castShadow = ik.y > DIEP_Y && inSchaduw && grof <= totGrof;
     if (nu.boven === beeld.boven && nu.onder === beeld.onder && nu.diep === beeld.diep && nu.grof === beeld.grof) return beeld;
     [boven.visible, onder.visible] = [nu.boven, nu.onder];
     for (const deel of diepe) deel.visible = nu.diep;

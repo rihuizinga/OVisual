@@ -15,6 +15,8 @@ export interface Fietsgeheugen {
   kleur: string;
   opSlot: boolean;
   plaats: Fietsplaats;
+  /** Bij een huurfiets: sinds wanneer (milliseconden) en waar je hem haalde. */
+  huur?: { sinds: number; waar: string };
 }
 
 export type Opslag = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -35,6 +37,11 @@ function leesPlaats(waarde: unknown): Fietsplaats | null {
   return stand && { station: waarde.station, stand };
 }
 
+function leesHuur(waarde: unknown): Pick<Fietsgeheugen, 'huur'> {
+  if (!isObject(waarde) || !isTekst(waarde.waar) || typeof waarde.sinds !== 'number' || !Number.isFinite(waarde.sinds)) return {};
+  return { huur: { sinds: waarde.sinds, waar: waarde.waar } };
+}
+
 /** Leest waar je fiets staat. Is het geheugen kapot of van een andere versie, dan is het antwoord `null` en begin je opnieuw. */
 export function leesFiets(opslag: Opslag | null = veiligeOpslag(), welke: Welke = 'eigen'): Fietsgeheugen | null {
   try {
@@ -43,7 +50,7 @@ export function leesFiets(opslag: Opslag | null = veiligeOpslag(), welke: Welke 
     const plaats = leesPlaats(ruw.plaats);
     if (!plaats || !isTekst(ruw.type) || !Object.hasOwn(FIETSSOORTEN, ruw.type)) return null;
     if (typeof ruw.kleur !== 'string' || !/^#[0-9a-f]{6}$/i.test(ruw.kleur)) return null;
-    return { type: ruw.type as Fietstype, kleur: ruw.kleur, opSlot: ruw.opSlot === true, plaats };
+    return { type: ruw.type as Fietstype, kleur: ruw.kleur, opSlot: ruw.opSlot === true, plaats, ...leesHuur(ruw.huur) };
   } catch {
     return null;
   }

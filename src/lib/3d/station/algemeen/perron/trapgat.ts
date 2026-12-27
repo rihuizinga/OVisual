@@ -8,7 +8,7 @@ const MIN_M2 = 0.3;
 /** Zo breed blijft het randje vloer tussen twee trappen. */
 const TUSSEN_M = 0.03;
 
-type Vierkant = [Punt, Punt, Punt, Punt];
+export type Vierkant = [Punt, Punt, Punt, Punt];
 
 const kruis = (a: Punt, b: Punt, [x, z]: Punt) => (b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0]);
 const maat = (vlak: readonly Punt[]) => vlak.reduce((som, a, i) => {
@@ -72,23 +72,29 @@ export function kiesGaten(omtrek: readonly Punt[], gaten: readonly (readonly Pun
   }));
 }
 
-/** Onderbreekt een streep op de vloer waar een opening is. */
-export function streepNaast(hoeken: Vierkant, gaten: readonly (readonly Punt[])[]): Vierkant[] {
-  const [a, b, c, d] = hoeken;
-  const op = (p: Punt, q: Punt, t: number): Punt => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+const op = (p: Punt, q: Punt, t: number): Punt => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+
+/** Laat van een streep alleen de stukjes over die mogen. */
+export function onderbreek([a, b, c, d]: Vierkant, mag: (stukje: Vierkant) => boolean): Vierkant[] {
   const delen = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / STUK_M));
-  const open = Array.from({ length: delen }, (_, i) => {
-    const t = (i + 0.5) / delen;
-    const midden = op(op(a, b, t), op(d, c, t), 0.5);
-    return gaten.some((gat) => ligtBinnen(midden, gat));
-  });
-  if (!open.includes(true)) return [hoeken];
+  const stuk = (van: number, tot: number): Vierkant =>
+    [op(a, b, van / delen), op(a, b, tot / delen), op(d, c, tot / delen), op(d, c, van / delen)];
   const uit: Vierkant[] = [];
   let begin = 0;
   for (let i = 0; i <= delen; i++) {
-    if (i < delen && !open[i]) continue;
-    if (i > begin) uit.push([op(a, b, begin / delen), op(a, b, i / delen), op(d, c, i / delen), op(d, c, begin / delen)]);
+    if (i < delen && mag(stuk(i, i + 1))) continue;
+    if (i > begin) uit.push(stuk(begin, i));
     begin = i + 1;
   }
   return uit;
 }
+
+/** Ligt een deel van dit stukje streep boven een opening? */
+export function raaktGat([a, b, c, d]: Vierkant, gaten: readonly (readonly Punt[])[]): boolean {
+  const punten = [0.001, 0.5, 0.999].flatMap((t) => [0, 0.5, 1].map((dwars) => op(op(a, b, t), op(d, c, t), dwars)));
+  return gaten.some((gat) => punten.some((punt) => ligtBinnen(punt, gat)));
+}
+
+/** Onderbreekt een streep op de vloer waar een opening is. */
+export const streepNaast = (hoeken: Vierkant, gaten: readonly (readonly Punt[])[]): Vierkant[] =>
+  onderbreek(hoeken, (stukje) => !raaktGat(stukje, gaten));

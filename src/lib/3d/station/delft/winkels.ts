@@ -5,7 +5,7 @@ import { hangWegwijzer, zetReclame } from '../onderdelen/bewegwijzering';
 import { bouwPand, type Pandkeuze } from '../winkels/bouwPand';
 import type { Deurwerk } from '../bewegend/deuren';
 import { BOOG } from './gemeentepui/plan';
-import { legBovenwand, legHalwand, WIT_Y } from './halwand';
+import { legBovenwand, legHalwand, SCHELP_M, WIT_Y } from './halwand';
 import { bouwNoordwand, KIOSK, NOORDWAND } from './noordhal/noordwand';
 import { BOCHT_Y, NOORDHAL, NOORDPANDEN } from './noordhal/plan';
 import { bouwToilet, DEUR, DEURGAT } from './toilet';
@@ -95,8 +95,8 @@ export function bouwWinkels(
 ) {
   plaats.laag = 'boven';
   for (const { past, pand } of PLEKKEN) bouwPand(plaats, pand, kiesZaak(voorzieningen, past), keuze);
-  legBovenwand(plaats, [NOORDHAL.engte, NOORD_WAND], [VOOR_V, NOORD_WAND]);
-  legBovenwand(plaats, [OOST_V, NOORD_WAND], [NOORDHAL.engte, NOORD_WAND]);
+  legBovenwand(plaats, [NOORDHAL.engte, NOORD_WAND], [VOOR_V, NOORD_WAND], SCHELP_M);
+  legBovenwand(plaats, [OOST_V, NOORD_WAND], [NOORDHAL.engte, NOORD_WAND], SCHELP_M);
   legBovenwand(plaats, [VOOR_V, NOORD_WAND], [VOOR_V, 15.2]);
   // Waar geen winkel of deur zit, is de wand dicht.
   for (const [van, tot] of [[NOORD_WAND, -25.3], [-20.9, BOOG.u - BOOG.half], [DIENST.tot, 15.2]] as const) {

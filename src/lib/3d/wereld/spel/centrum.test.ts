@@ -8,7 +8,7 @@ import centrum from '@/services/omgeving/kaarten/DT-centrum.json';
 import verder from '@/services/omgeving/centrum/DT.json';
 import { STIL } from '../bediening';
 import { maakSpeler } from '../speler';
-import { stadsdoelen, stadsplek } from './stadsdoelen';
+import { stadsdoelen, stadsplek } from '../waar/stadsdoelen';
 import { maakWandeling } from './wandeling';
 import type { Plaats } from '../typen';
 import { marktHindernissen } from '../../omgeving/bijzonder/markt/hindernissen';
@@ -162,8 +162,16 @@ test.each([...paren, ['een doodlopende kade', 'het station', KADE, begin] as con
   },
 );
 
+test('een binnenterrein dat alleen met bestrating aan de straat vastzit, kun je ook uit', { timeout: 60_000 }, async () => {
+  expect(await loop({ x: -74, y: 0, z: -446 }, begin)).toMatchObject({ fout: '', los: 0, nat: 0 });
+});
+
 test('blijkt een binnenterrein aan alle kanten dicht, dan land je er daarna niet meer', { timeout: 60_000 }, async () => {
   const dicht = { x: -74, y: 0, z: -446 };
+  // Een hek eromheen: van zichzelf is er in dit stuk stad geen plek die dicht zit.
+  const [x1, x2, z1, z2] = [dicht.x - 6, dicht.x + 6, dicht.z - 6, dicht.z + 6];
+  straat.zetSpullen([[x1, z1, x2, z1], [x2, z1, x2, z2], [x1, z2, x2, z2], [x1, z1, x1, z2]].map(([a, b, c, d]) =>
+    ({ vlak: [[a! - 0.1, b! - 0.1], [c! + 0.1, b! - 0.1], [c! + 0.1, d! + 0.1], [a! - 0.1, d! + 0.1]] as Punt[], van: 0, tot: 3 })));
   expect((await loop(dicht, begin)).fout).toBe('geen weg');
   const plek = straat.landing({ ...dicht, y: 30 })!;
   expect(Math.hypot(plek.x - dicht.x, plek.z - dicht.z)).toBeGreaterThan(5);

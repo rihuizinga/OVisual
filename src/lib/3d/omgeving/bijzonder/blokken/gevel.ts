@@ -36,7 +36,10 @@ const SOORTEN = `
       float schuif = mod(id.y, 2.0) < 0.5 ? -0.16 : 0.16;
       raam = vec4(0.58 + schuif, 0.34, m.x - 0.58 + schuif, m.y - 0.24); diep = 0.38; muur = vec3(0.420, 0.365, 0.300);
     }
-    else { raam = vec4(0.0); diep = 0.0; muur = soort < 5.5 ? vec3(0.105, 0.108, 0.112) : vec3(0.385, 0.302, 0.230); }
+    else {
+      raam = vec4(0.0); diep = 0.0;
+      muur = soort < 5.5 ? vec3(0.105, 0.108, 0.112) : soort < 6.5 ? vec3(0.385, 0.302, 0.230) : vec3(0.365, 0.320, 0.265);
+    }
   }`;
 
 /** Glas met een gordijn, een kamer erachter en 's avonds licht. */

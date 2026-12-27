@@ -11,14 +11,17 @@ const past = (gebaar: Gebaar, { uiterlijk }: Reiziger): Gebaar =>
   gebaar === 'koffie' && uiterlijk.accessoires.inHand !== 'koffie' ? 'telefoon' : gebaar;
 
 /** Wisselt af en toe van gebaar en kijkt om zich heen, zodat niemand bevroren staat. */
-export function kiesGebaar(r: Reiziger, stap: Pick<Stap, 'gebaren' | 'automaat'>, aanDeBeurt: boolean, sec: number, toeval: Toeval) {
+export function kiesGebaar(r: Reiziger, stap: Pick<Stap, 'gebaren' | 'reik'>, aanDeBeurt: boolean, sec: number, toeval: Toeval) {
   const lijst = aanDeBeurt ? stap.gebaren : IN_DE_RIJ;
   r.gebaarNog -= sec;
   if (r.gebaarNog <= 0) {
-    const drukt = stap.automaat !== undefined && aanDeBeurt;
+    const drukt = stap.reik !== undefined && aanDeBeurt;
     // Bij de automaat: drukken, even lezen, weer drukken.
     r.gebaar = drukt && r.gebaar === 'drukken' ? 'kijken' : past(lijst[Math.floor(toeval() * lijst.length)]!, r);
-    r.gebaarNog = drukt ? 1.1 + toeval() * 1.2 : 6 + toeval() * 14;
+    const praat = lijst.includes('praten');
+    // In een gesprek ben je om de paar tellen aan de beurt.
+    if (praat) r.gebaar = r.gebaar === 'praten' ? 'luisteren' : 'praten';
+    r.gebaarNog = drukt ? 1.1 + toeval() * 1.2 : praat ? 2.5 + toeval() * 3 : 6 + toeval() * 14;
   }
   r.blikNog -= sec;
   if (r.blikNog > 0) return;

@@ -1,6 +1,8 @@
+import { huiskleur } from '../../merken/winkels';
 import type { Stationswinkel } from '../../station/typen';
 import type { Plaats } from '../../wereld/typen';
 import type { Winkelmens } from '../mensen/winkelmensen';
+import { schortkleur } from '../vorm/stijl/stijl';
 import { staatBuiten, winkelsInZicht } from './inZicht';
 import { schortVan } from './mensenbeeld';
 import { bezetting, druktePerWinkel, type Zaak } from './zaak';
@@ -28,7 +30,7 @@ export function maakBemensing(panden: readonly Stationswinkel[], zaken: Readonly
     /** Of je die kunt zien: achter de wanden van een winkel niet, tenzij iemand net buiten loopt. */
     ziet: (i: number, { houding }: Winkelmens) => inZicht.has(plaatsen[i]!.winkel) || staatBuiten(plaatsen[i]!.winkel.pand, houding),
     /** De winkels staan er al als de mensen komen, dus dan is bekend wie er werkt. */
-    schort: (i: number) => schortVan(mensOp(i), plaatsen[i]!.winkel.tint),
+    schort: (i: number) => schortVan(mensOp(i), schortkleur(plaatsen[i]!.winkel.soort, huiskleur(plaatsen[i]!.winkel))),
     kijk(oog: Plaats) {
       inZicht = winkelsInZicht(panden, oog);
     },

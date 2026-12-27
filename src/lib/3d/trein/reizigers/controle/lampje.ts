@@ -10,7 +10,7 @@ const BOVEN_M = 0.075;
 /** Het lampje op het apparaat: groen als het kaartje goed is, rood als dat niet zo is. */
 export function maakLampje() {
   const stof = new THREE.MeshBasicMaterial({ color: KLEUR.goed, toneMapped: false });
-  const beeld = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), stof);
+  const beeld = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), stof);
   beeld.visible = false;
   beeld.raycast = () => {};
   let nog = 0;
@@ -24,7 +24,8 @@ export function maakLampje() {
     ververs(sec: number, bij: Plaats | undefined, nul: Plaats) {
       nog -= sec;
       if (bij) beeld.position.set(bij.x - nul.x, bij.y - nul.y + BOVEN_M, bij.z - nul.z);
-      beeld.visible = nog > 0;
+      // Gaat het apparaat terug, dan hangt er geen los lampje in de lucht.
+      beeld.visible = nog > 0 && bij !== undefined;
     },
     opruimen() {
       beeld.geometry.dispose();

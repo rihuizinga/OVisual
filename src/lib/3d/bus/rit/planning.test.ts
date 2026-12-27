@@ -34,3 +34,12 @@ test('nooit meer bussen dan de telefoon aankan', () => {
   const vol = Array.from({ length: MEESTE_BUSSEN }, (_, i) => ({ rit: `${i}`, perron: 'A', weg: true }));
   expect(kies([rit('a', 60)], vol)).toBeNull();
 });
+
+test('is het druk, dan komt wat bij jouw perron stopt toch', () => {
+  const vol = (aantal: number) => Array.from({ length: aantal }, (_, i) => ({ rit: `${i}`, perron: 'A', weg: true }));
+  const bijC = (bezig: Bezig[]) =>
+    kiesBus([rit('ander', 50), rit('jouw tram', 60, { perron: 'C' })], bezig, new Set(), NU, () => 40, ({ perron }) => perron === 'C')?.rit;
+  expect(bijC([])).toBe('jouw tram');
+  expect(bijC(vol(MEESTE_BUSSEN))).toBe('jouw tram');
+  expect(bijC(vol(MEESTE_BUSSEN + 1))).toBeUndefined();
+});

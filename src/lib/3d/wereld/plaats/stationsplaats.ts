@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Coordinaat, Plattegrond, Voorziening } from '@/services/ov/types';
 import { busbanenBij } from '../../bus/busbanen';
-import { maakNavigatie, metOphoging, vloerenVanPlattegrond, type RustigeNavigatie } from '../../navigatie';
+import { maakNavigatie, metDraad, metOphoging, vloerenVanPlattegrond, type RustigeNavigatie } from '../../navigatie';
 import { maakStraathoogte, type Straathoogte } from '../../omgeving/straat/hoogte/straathoogte';
 import type { Punt } from '../../spoor/spoorpad';
 import { ligtIn, maakProjectie } from '../../spoor/wereld';
@@ -11,7 +11,7 @@ import { meetSporen } from '../../station/delft/plan';
 import { isOndergronds } from '../../station/lagen';
 import { isWerkendeWinkel } from '../../winkel/station/richtWinkelsIn';
 import type { Stationswereld } from '../../station/typen';
-import { stadsdoelen } from '../spel/stadsdoelen';
+import { stadsdoelen } from '../waar/stadsdoelen';
 import type { Navigatie, Plaats, Stand, Vloer } from '../typen';
 import { bouwGewoonStation } from './gewoonStation';
 import { opSpoorvrij, zoekSpoorvrij, type Spoorvrij } from '../aarde/spoorvrij';
@@ -63,6 +63,10 @@ function padenVan(kaart: Plattegrond, openingen: Punt[][], grond: Straathoogte):
   return vloeren.filter(({ soort }) => soort === 'straat').map(metOphoging(grond))
     .map((vloer) => ({ ...vloer, gaten: [...(vloer.gaten ?? []), ...openingen] }));
 }
+
+/** Hier is een gebouw op de kaart niet massief: het station heeft er zelf een hal, een trap of een doorgang. */
+const hol = ({ vervangt, gaten, vloeren }: Stationswereld): Punt[][] =>
+  [...vervangt, ...gaten, ...vloeren.filter(({ soort }) => soort === 'gang').map(({ vlak }) => [...vlak])];
 
 const DAK_M = 14;
 
@@ -116,7 +120,12 @@ export function* werkStationsplaats(
   const openingen = [...wereld.vervangt, ...wereld.gaten, ...busbanenBij(code, plattegrond.station)];
   if (eigen) wereld.vloeren.push(...pleinVan(plattegrond, wereld.gaten, grond));
   const paden = eigen ? padenVan(plattegrond, openingen, grond) : [];
-  const navigatie = maakNavigatie(wereld);
+  const navigatie = metDraad(maakNavigatie(wereld), wereld);
+  const ruimOp = wereld.opruimen;
+  wereld.opruimen = () => {
+    navigatie.stopDraad();
+    ruimOp();
+  };
   yield;
   const eigenRuimte = yield* werkRuimte(wereld.groep, kaderVan([...wereld.vloeren, ...paden], eigen));
   const binnen = maakBinnen(wereld, eigenRuimte, grond);
@@ -130,7 +139,7 @@ export function* werkStationsplaats(
   const doelen = inDeStad.flatMap(({ plekken }) => plekken);
   yield;
   const straat = maakStraat({
-    plattegrond, navigatie, paden, haalPadenWeg, grond, begin, doelen, landingsplekken, binnen, openingen, vervangt: wereld.vervangt,
+    plattegrond, navigatie, paden, haalPadenWeg, grond, begin, doelen, landingsplekken, binnen, openingen, vervangt: hol(wereld),
   });
   const spoorvrij = zoekSpoorvrij(wereld);
   return {

@@ -26,7 +26,7 @@ import { stationsdingen } from '../gebruik/dingen';
 import { maakDeurhouder } from '../spel/deurhouder';
 import { maakHemel } from '../spel/hemel';
 import { maakKlank, type Klank } from '../spel/klank';
-import { maakLigging, type Ligging } from '../spel/ligging';
+import { maakLigging, type Ligging } from '../waar/ligging';
 import { maakKasten, maakOmstanders } from '../spel/omstanders';
 import { maakAanbouwer } from './aanbouw';
 import { plekOpKaart, type Doek, type Hier } from './doek';
@@ -47,11 +47,11 @@ export interface Deelopties extends Pick<Treinopzet, 'magMee' | 'bijMeerijden'> 
 function zetHalte(
   { wereld: station, navigatie }: Stationsplaats, { code, plattegrond }: Stationsgegevens,
   klank: Klank, afval: Afval, toneel: Doek['toneel'],
-  { bijBericht, bron, loop, magMee, bijMeerijden }: Deelopties,
+  { bijBericht, bron, loop, magMee, bijMeerijden, inRolstoel }: Deelopties & Pick<Treinopzet, 'inRolstoel'>,
 ): Vervoer {
   const stil = new Map<string, () => void>();
   const halte = maakHalte({
-    station, plattegrond, navigatie, loop, bijBericht, magMee, bijMeerijden, toneel, afval: { wereld: afval, ik: IK },
+    station, plattegrond, navigatie, loop, inRolstoel, bijBericht, magMee, bijMeerijden, toneel, afval: { wereld: afval, ik: IK },
     trappen: station.plekken.filter(({ soort }) => soort === 'trap'),
     haalTrein: (vertrek) => bron.haalTrein(code, vertrek),
     rit: { etappe: (vertrek) => bron.etappe(code, vertrek), lijn: bron.lijn },
@@ -111,13 +111,15 @@ function zetInrichting(
   const vast = stationsdingen({
     station: { bedienbaar: poortgang.bedienbaar, bakken: wereld.bakken }, navigatie, afval, ik: speler.stand, neemAfval: winkels.neemAfval,
   });
-  const mensen = () => [...winkels.mensen(), ...halte.mensen(), ...reizigers.mensen()];
+  const mensen = () => [...winkels.mensen(), ...halte.mensen(), ...reizigers.mensen(), ...reizigers.personeel()];
   const buitenDeTrein = () =>
     [...wereld.zitplekken, ...winkels.zitplekken(), ...aarde.zitplekken(speler.stand()), ...(bussen?.zitplekken() ?? [])];
   // Rijd je, dan ligt het station achter je.
   const stoelen = () => [...halte.zitplekken(), ...(halte.rit() ? [] : buitenDeTrein())];
   const gevraagd = () => Boolean(controle?.dingen());
-  const zitten = maakZitten({ stoelen, mensen, speler, navigatie, kijkhoek: () => kijker.kijk.hoek, gevraagd });
+  const zitten = maakZitten({
+    stoelen, mensen, speler, navigatie, kijkhoek: () => kijker.kijk.hoek, gevraagd, uitstappen: halte.uitstappen,
+  });
   // Vraagt de conducteur om je pas, dan gaat dat voor.
   const praters = () => controle?.dingen() ?? reizigers.praat?.dingen(speler.stand(), speler.stoel() !== null) ?? [];
   const inBus = () => bussen?.bedienbaar(speler.stand()) ?? [];
@@ -192,16 +194,18 @@ const dienstomgeving = (halte: Vervoer, { ingecheckt }: Poortgang, controle = fa
 
 /** De conducteur die onderweg langskomt voor de kaartjes. */
 function zetControle(
-  speler: Speler, klank: Klank, { praat }: Reizigers,
+  { speler, geluid }: Doek, bewaar: Opruimlijst['bewaar'], klank: Klank, { praat }: Reizigers,
   { halte, poortgang: { ingecheckt }, bijBericht }: Pick<Bewoners, 'halte' | 'poortgang'> & Pick<Deelopties, 'bijBericht'>,
 ): Controle | null {
+  let omroept = false;
+  bewaar({ opruimen: geluid.bijOmroep((regel) => (omroept = regel !== null)) });
   return praat ? maakControle({
     rit() {
       const rit = halte.rit();
       return rit && { trein: rit.trein, nogSec: rit.nogSec() };
     },
     speler: { stand: speler.stand, zit: () => speler.stoel() !== null },
-    ingecheckt, bijBericht, piep: klank.kaartcontrole, praat: praat.dienst, toeval: Math.random,
+    ingecheckt, bijBericht, piep: klank.kaartcontrole, praat: praat.dienst, toeval: Math.random, omroept: () => omroept,
   }) : null;
 }
 
@@ -231,7 +235,7 @@ export function maakStationsdeel(
   const poorten = bussen?.poorten(poortgang.poorten) ?? poortgang.poorten;
   const omgeving = maakOmgeving(station, ligging, { poorten, magStap, drukte: omstanders.drukte });
   const afval = maakAfval();
-  const halte: Vervoer = bewaar(zetHalte(plaats, gegevens, klank, afval, toneel, opties));
+  const halte: Vervoer = bewaar(zetHalte(plaats, gegevens, klank, afval, toneel, { ...opties, inRolstoel: speler.rijdt }));
   const zetLampen = (trein: number, buiten: number) =>
     void [doek.ik.zetLampen(trein), halte.zetLampen(trein), bussen?.zetLampen(buiten), fiets.zetLicht(buiten)];
   const hemel = maakHemel({ toneel, aarde, station, plattegrond: gegevens.plattegrond, zetLampen });
@@ -242,7 +246,7 @@ export function maakStationsdeel(
     rustig: !magBewegen(), plaats: { code, naam }, teksten, bijAlarm: klank.poortalarm, dicht: wanden.dicht,
     passagiers: () => halte.mijn()?.trein.passagiers() ?? [], bijDienst: () => dienstomgeving(halte, poortgang, controle?.bezig()),
   } satisfies Wereldopzet));
-  const controle = zetControle(speler, klank, reizigers, { halte, poortgang, bijBericht });
+  const controle = zetControle(doek, bewaar, klank, reizigers, { halte, poortgang, bijBericht });
   const fiets = bewaar(zetFiets(doek, { code, station, klank, drukte: omstanders.drukte }, () => halte));
   klank.volgReizigers(reizigers.mensen, reizigers.praat);
   const inrichting = zetInrichting(station, {

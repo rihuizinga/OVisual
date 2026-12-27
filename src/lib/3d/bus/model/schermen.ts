@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BORDLETTER } from '../../borden/tekenSpoorbord';
+import { metDoorkijk } from '../../materiaal/doorkijk';
 import { plak, schermmateriaal, type Uitsnede } from '../../station/basis/bordenvel';
 import { Vel } from '../vel';
 import { Oppervlak } from '../../station/basis/oppervlak';
@@ -95,7 +96,8 @@ export function maakSchermen(bakken: readonly (readonly Schermplek[])[]) {
   const uit: Record<Schermsoort, Uitsnede> = { voor, zij, achter, binnen };
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
-  const materiaal = schermmateriaal(map, 1.1, 0.5);
+  // Het scherm binnen hangt laag: loop je eronder, dan mag het jou niet bedekken.
+  const materiaal = metDoorkijk(schermmateriaal(map, 1.1, 0.5));
   const beelden = bakken.map((schermen) => {
     const vlak = new Oppervlak();
     for (const { wat, maat, plek } of schermen) plak(vlak, vel, uit[wat], maat, plek);

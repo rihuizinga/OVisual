@@ -11,6 +11,8 @@ const DUUR_S = 0.6;
 const [ACHTER_M, NAAST_M, HOOG_M] = [0.75, 0.62, 1.66];
 /** Zoveel onder het gezicht richten we, zodat het boven het tekstvak te zien is. */
 const LAGER_M = 0.52;
+/** Aan het loket zit het gezicht zelf al laag. */
+const BALIE_LAGER_M = 0.3;
 const RUIM_M = 0.08;
 /** Van achter een bank naar ervoor gaat de camera zoveel hoger over de hoofden heen. */
 const BOOG_M = 0.7;
@@ -36,7 +38,9 @@ export function maakPraatcamera(camera: THREE.Camera, navigatie: RustigeNavigati
   }
 
   /** Zet het beeld klaar waar we heen schuiven. Geeft false als er geen goede plek is. */
-  function richt(ik: Plaats, wie: Reiziger, zit: Zitplaats | null): boolean {
+  function richt(ik: Plaats, wie: Reiziger, zelf: Zitplaats | null): boolean {
+    // Schuin langs je schouder zit het beeldscherm op de balie voor het gezicht; recht door het loket zie je elkaar.
+    const zit = zelf ?? (wie.houding.balie ? { stoel: { ...ik, hoek: 0 }, inTrein: true, staat: true, lager: BALIE_LAGER_M } : null);
     const hoofd = kruin(wie);
     if (zit) {
       // De trein rijdt met jullie mee; daar kijken we elk beeld opnieuw waar je bent.

@@ -116,9 +116,29 @@ Gemeten met de echte navigatie, zie `algemeen.test.ts`. "Zonder trap" geldt tuss
 | Schiedam Centrum | alle met een spoor | alleen tussen `perron:2` en `perron:3` (spoor 2, 3 en 5) en de straat | één, op `perron:2` (spoor 5) | `perron:1`, een strook zonder spoor |
 | Culemborg | alle | alleen `perron:0`, vanaf de straat; `perron:1` heeft in de bron geen lift | één, op `perron:0` (spoor 2) | |
 
+Twee stations waar spoor 1 alleen een trap heeft, en waarom daar geen lift bij staat:
+
+- Den Haag HS: NS noemt een lift op ongeveer 4 meter van dat perron. Bij ons gaat hij van de hal naar de tunnel. Of hij in het echt ook op
+  het perron stopt, vertelt geen bron die we konden lezen.
+- Schiedam Centrum: NS noemt vier liften. Twee ervan liggen ver van elke vloer op onze kaart, vermoedelijk bij de metro; die staan er niet.
+
 ## Bouwen zonder dat het beeld stilvalt
 
 `werkStationswereld(...)` geeft hetzelfde station als `bouwStationswereld(...)`, maar in ruim duizend kleine hapjes. Roep elk beeld
 `next()` aan tot je tijd op is. Bijna elk hapje duurt een paar milliseconden. Eén hap is groter, bij Utrecht en Amsterdam zo'n
 150 tot 230 ms op de testcomputer: het maken van de vloeren in `src/lib/3d/navigatie`. In Delft is de fietsenstalling uit
 `src/lib/3d/fiets` ook één hap, van ongeveer 80 ms.
+
+## Kiosken op de perrons
+
+NS noemt in de lijst van winkels ook Kiosken op een perron, met de sporen erbij ("Spoor 3/4") en meestal een plek. Die zetten we als los
+huisje midden op dat perron (`algemeen/perron/kiosk.ts`); het huisje zelf en wat je er koopt maakt `winkel/station`.
+
+- Uit de bron: dat hij er is, bij welke sporen, hoe ver langs het perron, en de openingstijden.
+- Geschat: dat hij precies op de middenlijn staat, de kant waar het luik zit en de maat (2,8 bij 3,6 meter). Hij schuift hooguit 25 meter
+  op om vrij te staan van trappen, liften en kolommen.
+- Aan elke kant blijft 2,4 meter vrij, dus ook de geleidelijn, en voor het luik 4 meter voor de rij met daarna nog 1,5 meter. Past dat
+  nergens, dan komt er geen kiosk: een smalle doorgang is erger. Ook niet als de kaart de sporen anders op de perrons verdeelt dan NS.
+  Nu ontbreken er daardoor drie: spoor 3/4 en 5/7 in Utrecht en spoor 2 in Amsterdam.
+- In Rotterdam geeft NS voor spoor 6/7 de plek van 3/4. Daar houden we dezelfde afstand langs het perron aan, met `geschat: true`.
+- Zonder plek in de lijst, zoals in 's-Hertogenbosch en bij spoor 20/21 in Utrecht, laten we hem weg.

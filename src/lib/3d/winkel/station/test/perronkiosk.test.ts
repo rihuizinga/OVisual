@@ -1,13 +1,12 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { product } from '@/lib/winkel/producten';
 import { vastToeval } from '@/lib/winkel/test/hulp';
-import { maakNavigatie } from '../../../navigatie';
 import type { Stand } from '../../../wereld/typen';
 import { maakIndeling } from '../../indeling';
 import { PERRONKIOSK } from '../../indeling/perronkiosk';
 import { maakPlaatser } from '../../plaatsWinkel';
+import { machinePlek } from '../../vorm/balie';
 import { maakAnder, MIDDAG, zetKlok, type Delft } from './delfthulp';
-import { zetPerronkiosk } from './perronplek';
 
 const RUIM = 120_000;
 let proef: Delft | undefined;
@@ -18,8 +17,12 @@ function open() {
   isOpen = true;
   zetKlok(MIDDAG);
   proef = maakAnder('RTD', 4, (station) => {
-    plek = zetPerronkiosk(station, maakNavigatie(station), '14', () => isOpen)!;
-    expect(plek).toBeTruthy();
+    // De kiosk die het station zelf op dit perron zet; de andere vier laten we voor de proef weg.
+    const perron = station.plekken.find(({ soort, sporen }) => soort === 'wachtplek' && sporen.includes('14'))!.vloer;
+    const hier = station.winkels.filter(({ id }) => station.plekken.some((een) => een.id === id && een.vloer === perron));
+    expect(hier.map(({ soort }) => soort)).toEqual(['perronkiosk']);
+    station.winkels.splice(0, Infinity, { ...hier[0]!, open: () => isOpen });
+    plek = hier[0]!.pand.plek;
   });
   return proef;
 }
@@ -97,4 +100,15 @@ test('na sluitingstijd zakt het rolluik, en dan is er niets meer te koop', { tim
   wacht(90);
   expect(winkels.kioskluiken()).toEqual([1]);
   expect(winkels.mensen()).toEqual([]);
+});
+
+test('het koffieapparaat staat niet tussen jou en wie je helpt, ook niet als je schuin voor de kassa staat', () => {
+  const { meubels, plekken } = maakIndeling({ soort: 'perronkiosk', ...PERRONKIOSK }, vastToeval());
+  const balie = meubels.find(({ soort }) => soort === 'toonbank')!;
+  const links = balie.x + machinePlek(balie).rechts - 0.37;
+  const [helper, midden] = [plekken.personeel[0]!, balie.z + balie.diep / 2];
+  for (const van of [plekken.kassa[0]!, plekken.ophalen!, { x: 0.7, z: 1.5 }]) {
+    const opBalie = helper.x + ((midden - helper.z) / (van.z - helper.z)) * (van.x - helper.x);
+    expect(opBalie + 0.12).toBeLessThan(links);
+  }
 });

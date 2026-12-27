@@ -1,6 +1,6 @@
 import type { Hindernis, Vloer } from '../wereld/typen';
 import { inZijden, naarRand, type Rand } from './rand';
-import { sleutel, vakkenVan, verbreed, type Randwerk } from './vakken';
+import { sleutel, vakkenVan, verbreed, type Randwerk, type Vak } from './vakken';
 
 /** Zo ver om een vloer heen verandert er iets aan wat ernaast ligt. */
 const INVLOED = 2;
@@ -135,12 +135,14 @@ function isRuimRond<K>({ ix, iz, delen }: Cel<K>, bij: Cellen<K>['bij']): boolea
 }
 
 function kijkRondom<K>({ ix, iz, delen, rand }: Cel<K>, bij: Cellen<K>['bij']): Rondom {
-  let vol = delen.filter((_, i) => rand[i] === null);
+  // Bijna overal liggen alle vloeren hier vol: dan is het hetzelfde lijstje.
+  let vol = rand.every((werk) => werk === null) ? delen : delen.filter((_, i) => rand[i] === null);
   let kaal = true;
   for (let dx = -1; dx <= 1; dx++) {
     for (let dz = -1; dz <= 1; dz++) {
       const buur = bij(ix + dx, iz + dz);
-      vol = vol.filter((deel) => buur?.rand[buur.delen.indexOf(deel)] === null);
+      const ookVol = (deel: Vloerdeel) => buur?.rand[buur.delen.indexOf(deel)] === null;
+      if (!vol.every(ookVol)) vol = vol.filter(ookVol);
       if (buur && buur.hindernissen.length > 0) kaal = false;
     }
   }
@@ -151,13 +153,39 @@ function kijkRondom<K>({ ix, iz, delen, rand }: Cel<K>, bij: Cellen<K>['bij']): 
 const GEEN: readonly never[] = [];
 const zonder = <T>(lijst: readonly T[], plek: number): readonly T[] => lijst.filter((_, i) => i !== plek);
 
+/** Vakken met dezelfde vloeren delen één lijstje: naast elkaar is dat bijna altijd zo, en een stad heeft er tienduizenden. */
+function maakAanvuller<T>(): (lijst: readonly T[], erbij: T) => readonly T[] {
+  const gemaakt = new Map<readonly T[], Map<T, readonly T[]>>();
+  return (lijst, erbij) => {
+    const vervolg = gemaakt.get(lijst) ?? new Map<T, readonly T[]>();
+    gemaakt.set(lijst, vervolg);
+    const nieuw = vervolg.get(erbij) ?? lijst.concat([erbij]);
+    vervolg.set(erbij, nieuw);
+    return nieuw;
+  };
+}
+
+/**
+ * Legt een vloer in al zijn vakken en geeft die vakken terug. Staat apart: in `voegVloerToe` zouden de hulplijstjes blijven hangen
+ * zolang de vloer er ligt.
+ */
+function legIn<K>(deel: Vloerdeel, vakken: readonly Vak[], celVoor: (ix: number, iz: number) => Cel<K>): Cel<K>[] {
+  const [metDeel, metRand] = [maakAanvuller<Vloerdeel>(), maakAanvuller<Randwerk | null>()];
+  return vakken.map(({ ix, iz, rand }) => {
+    const cel = celVoor(ix, iz);
+    cel.delen = metDeel(cel.delen, deel);
+    cel.rand = metRand(cel.rand, rand);
+    return cel;
+  });
+}
+
 function ruimOp<K>(cellen: Map<number, Cel<K>>, { ix, iz, delen, hindernissen }: Cel<K>): void {
   if (delen.length + hindernissen.length === 0) cellen.delete(sleutel(ix, iz));
 }
 
 function zoekOfMaak<K>(cellen: Map<number, Cel<K>>, ix: number, iz: number): Cel<K> {
-  const leeg = { delen: GEEN, rand: GEEN, hindernissen: GEEN, ruim: null, rondom: null, knopen: null };
-  const cel: Cel<K> = cellen.get(sleutel(ix, iz)) ?? { ix, iz, ...leeg };
+  const cel: Cel<K> = cellen.get(sleutel(ix, iz))
+    ?? { ix, iz, delen: GEEN, rand: GEEN, hindernissen: GEEN, ruim: null, rondom: null, knopen: null };
   if (cel.delen === GEEN && cel.hindernissen === GEEN) cellen.set(sleutel(ix, iz), cel);
   return cel;
 }
@@ -167,7 +195,7 @@ function maakDeel(vloer: Vloer, inTrein: boolean) {
   const vakken = vakkenVan(vlak, gaten);
   const isDeur = vloer.soort === 'deur';
   const soort = { isTrein: inTrein && !isDeur, inTrein, isDeur };
-  const deel: Vloerdeel = { vloer, vlak, gaten, ...soort, vakken, overgangen: null, editie: 0 };
+  const deel: Vloerdeel = { vloer, vlak, gaten, ...soort, vakken: [], overgangen: null, editie: 0 };
   return { deel, vakken };
 }
 
@@ -186,18 +214,15 @@ export function maakCellen<K extends { buren: unknown }>(): Cellen<K> {
     voegVloerToe(vloer, inTrein) {
       const { deel, vakken } = maakDeel(vloer, inTrein);
       vloeren.add(deel);
-      for (const { ix, iz, rand } of vakken) {
-        const cel = celVoor(ix, iz);
-        cel.delen = cel.delen.concat(deel);
-        cel.rand = cel.rand.concat(rand);
-      }
-      vergeet(vakken);
+      // De vloer onthoudt de vakken van de kaart zelf; een eigen lijst met dezelfde nummers kost megabytes.
+      deel.vakken = legIn(deel, vakken, celVoor);
+      vergeet(deel.vakken);
       return () => {
         vloeren.delete(deel);
         deel.overgangen = null;
         deel.editie++;
-        vergeet(vakken);
-        for (const { ix, iz } of vakken) {
+        vergeet(deel.vakken);
+        for (const { ix, iz } of deel.vakken) {
           const cel = bij(ix, iz)!;
           const plek = cel.delen.indexOf(deel);
           cel.delen = zonder(cel.delen, plek);

@@ -9,7 +9,7 @@ export interface Identiteit {
   /** Kleur van de natuursteen in de hal. */
   halvloer: string;
   /** Grotere platen (1 is 90 bij 45 centimeter) en gladder dan gewoon. */
-  halplaten?: { maat: number; ruw: number };
+  halplaten?: { maat: number; ruw: number; verschil?: number };
   /** Tint van de geleidelijnen, waar die niet gewoon wit zijn. */
   geleide?: readonly [number, number, number];
   /** Kleur van de grote wanden. */
@@ -43,10 +43,10 @@ const GEWOON: Identiteit = {
 const BEKEND: Record<string, Partial<Identiteit>> = {
   DT: {
     perronvloer: 'terrazzo',
-    // Koel donkergrijs met bijna witte geleidelijnen, op foto's van de eigenaar. Zie docs/stations/delft.md.
-    halvloer: '#373a3e',
+    // Warm donkergrijs met bijna witte geleidelijnen, op foto's van de eigenaar. Zie docs/stations/delft.md.
+    halvloer: '#53524f',
     geleide: [1.12, 1.16, 1.2],
-    halplaten: { maat: 1.6, ruw: 0.5 },
+    halplaten: { maat: 1.6, ruw: 0.5, verschil: 0.5 },
     wand: '#2d3136',
     accentwand: 'mozaiek',
     staal: '#c9ced2',

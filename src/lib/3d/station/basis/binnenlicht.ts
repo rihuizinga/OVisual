@@ -112,7 +112,7 @@ const HALGLANS = `
       // De steen is mat gezoet: van ver onder een vlakke hoek blijft hij donkergrijs.
       reflectedLight.indirectSpecular *= 1.0 - 0.7 * hal;
       float korrel = 0.7 + 0.3 * smoothstep(0.02, 0.09, diffuseColor.g);
-      reflectedLight.indirectSpecular += vec3(0.86, 0.93, 1.0) * gevelglans(vPlek, straal) * (0.03 + 0.22 * schuin) * korrel * hal * bDag;
+      reflectedLight.indirectSpecular += vec3(0.97, 0.97, 0.95) * gevelglans(vPlek, straal) * (0.05 + 0.3 * schuin) * korrel * hal * bDag;
     }
   #endif`;
 

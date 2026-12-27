@@ -96,6 +96,17 @@ describe.each(PROEFTREINEN)('%s', (beeld) => {
     }
   });
 
+  test('met een rolstoel ook, behalve in de DDZ: daar gaat het bij de deur met een trapje', () => {
+    for (const { stelsel, trein, navigatie } of treinen) {
+      for (const plek of trein.rolstoelplekken) {
+        const buiten = stelsel.naar(stelsel.terug(plek.x, plek.z).langs, 3.5, PERRON_HOOGTE);
+        for (const [van, naar] of [[buiten, plek], [plek, buiten]] as const) {
+          expect(navigatie.route(van, naar, { rolstoel: true }) !== null).toBe(!beeld.startsWith('ddz'));
+        }
+      }
+    }
+  });
+
   test('van de voorste en de achterste deur kom je bij elke stoel, ook als de trein recht op het raster ligt', () => {
     const { stelsel, trein, navigatie } = aanPerron(beeld, [0, 0, 0]);
     for (const deur of [plan.deuren.at(-1)!, plan.deuren[0]!]) {

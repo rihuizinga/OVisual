@@ -1,8 +1,10 @@
 import { expect, test, vi } from 'vitest';
-import type { Navigatie, Plaats } from '../typen';
+import type { Navigatie, Plaats, Vloer } from '../typen';
 import { STIL } from '../bediening';
+import { ONBEKENDE_HELLING } from '../rolstoel/rijden';
 import { maakSpeler } from '../speler';
 import { maakActies } from './acties';
+import type { Bestemming } from './bestemmingen';
 import type { Wereldbouw } from './bouwWereld';
 
 const navigatie = {
@@ -11,13 +13,14 @@ const navigatie = {
 } as Navigatie;
 
 /** Een speler op een leeg plein; een weg zoeken duurt tot je `vind` aanroept. */
-function opzet() {
+function opzet(vloer: Partial<Vloer> | null = null) {
+  const hier = { ...navigatie, vloerBij: () => vloer as Vloer | null };
   const speler = maakSpeler({ x: 0, y: 0, z: 0, hoek: 0 });
   const wachtend: (() => void)[] = [];
   const zoekTocht = (_: Plaats, naar: Plaats) => new Promise((klaar) => wachtend.push(() => klaar({ route: [naar], verder: null })));
   const bijBericht = vi.fn();
   const acties = maakActies({
-    speler, station: { navigatie, straat: { zoekTocht } }, halte: { binnen: () => false }, fiets: { heeft: () => false },
+    speler, station: { navigatie: hier, straat: { zoekTocht } }, halte: { binnen: () => false }, fiets: { heeft: () => false },
     zitten: { staOp: () => {} }, kijker: {},
   } as unknown as Wereldbouw, { bijBericht, bijSprong: () => {} });
   const speel = (sec: number) => {
@@ -70,4 +73,52 @@ test('na een tik draait je personage meteen naar het doel, en het loopt pas als 
   await vind();
   speel(0.5);
   expect(speler.stand().x).toBeGreaterThan(1);
+});
+
+test('weten we niet hoe steil het is, dan hoor je dat in een rolstoel één keer', async () => {
+  const helling = { id: 'grond', hoogte: (x: number) => x * 0.03 };
+  const wat = async (geschat: true | undefined, rolstoel: boolean) => {
+    const { speler, acties, vind, bijBericht } = opzet({ ...helling, geschat });
+    speler.zetRolstoel(rolstoel);
+    acties.loopNaar({ naam: 'de fontein', plekken: [{ x: 10, y: 0.3, z: 0, hoek: 0 }] } as unknown as Bestemming, false);
+    await vind();
+    return bijBericht.mock.calls.flat();
+  };
+  expect(await wat(true, true)).toEqual([`Je rijdt naar: de fontein. ${ONBEKENDE_HELLING}`]);
+  expect(await wat(undefined, true)).toEqual(['Je rijdt naar: de fontein.']);
+  expect(await wat(true, false)).toEqual(['Je loopt naar: de fontein.']);
+});
+
+/** In een trein waarvan de deuren op stand `open` staan; pas als ze ver genoeg open zijn, is er een weg naar buiten. */
+function inTrein(beweging: 'opent' | 'stil') {
+  const speler = maakSpeler({ x: 0, y: 0, z: 0, hoek: 0 });
+  const deur = { stand: 0.3, beweging };
+  const route = (_: Plaats, naar: Plaats) => (deur.stand >= 0.9 ? [naar] : null);
+  const bijBericht = vi.fn();
+  const acties = maakActies({
+    speler, station: { navigatie: { ...navigatie, route } }, fiets: { heeft: () => false }, zitten: { staOp: () => {} }, kijker: {},
+    halte: { binnen: () => true, mijn: () => ({ trein: { deurstaten: () => [deur] } }) },
+  } as unknown as Wereldbouw, { bijBericht, bijSprong: () => {} });
+  return { speler, deur, bijBericht, acties };
+}
+
+test('gaan de treindeuren nog open, dan wacht je even en loop je daarna vanzelf', async () => {
+  vi.useFakeTimers();
+  const { speler, deur, bijBericht, acties } = inTrein('opent');
+  acties.loopEnDoe({ x: 5, y: 0, z: 0, hoek: 0 }, 'het perron', () => {});
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(speler.onderweg()).toBe(false);
+  expect(bijBericht.mock.calls).toEqual([['De deuren gaan open. Dan loop je verder.']]);
+  deur.stand = 0.95;
+  await vi.advanceTimersByTimeAsync(300);
+  expect(speler.onderweg()).toBe(true);
+  vi.useRealTimers();
+});
+
+test('blijven de deuren dicht, dan hoor je meteen dat er geen weg is', async () => {
+  const { speler, bijBericht, acties } = inTrein('stil');
+  acties.loopEnDoe({ x: 5, y: 0, z: 0, hoek: 0 }, 'het perron', () => {});
+  await new Promise((klaar) => setTimeout(klaar));
+  expect(speler.onderweg()).toBe(false);
+  expect(bijBericht).toHaveBeenCalledWith('Daar weet ik geen veilige weg naartoe.');
 });

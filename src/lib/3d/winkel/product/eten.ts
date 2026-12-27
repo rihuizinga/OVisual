@@ -80,10 +80,12 @@ export function tekenBrood(doek: Doek) {
     const hagel = ['#ffffff', '#ffe169', '#7ad3ff', '#8be08b'];
     for (let i = 0; i < 60; i++) vak(stift, hagel[i % 4]!, los() * b, los() * h * 0.55, 0.5, 0.14, 0.05);
   }
-  if (id === 'hamburger') {
+  if (id.includes('burger')) {
+    const vlees = id === 'burger-kaas' || id === 'hamburger' ? '#5a2f18' : accent;
     vak(stift, '#5b9b3c', 0, h * 0.46, b, h * 0.08);
-    vak(stift, '#5a2f18', 0, h * 0.54, b, h * 0.14);
-    vak(stift, '#f7c33c', 0, h * 0.51, b, h * 0.045);
+    vak(stift, vlees, 0, h * 0.54, b, h * 0.14);
+    if (/kaas|^hamburger/.test(id)) vak(stift, '#f7c33c', 0, h * 0.51, b, h * 0.045);
+    if (id === 'burger-plant') vak(stift, '#d8412f', 0, h * 0.5, b, h * 0.045);
     for (let i = 0; i < 40; i++) bol(stift, '#f8e8c0', los() * b, los() * h * 0.3, 0.16, 0.1, los() * 3);
   }
 }

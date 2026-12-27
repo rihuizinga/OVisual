@@ -32,7 +32,7 @@ const stukken = (breed: number, m = 1) => breed / Math.max(1, Math.round(breed /
 
 /** Lage dingen, zoals broodjes en fruit, liggen op planken die dichter op elkaar zitten. */
 function plankafstand(inhoud: readonly Schapsoort[] = []): number {
-  if (inhoud.every((soort) => soort === 'brood' || soort === 'fruit' || soort === 'vers')) return 0.205;
+  if (inhoud.every((soort) => soort === 'brood' || soort === 'fruit' || soort === 'vers' || soort === 'sushi')) return 0.205;
   return inhoud.every((soort) => soort !== 'cadeau' && soort !== 'drinken') ? 0.245 : 0.29;
 }
 

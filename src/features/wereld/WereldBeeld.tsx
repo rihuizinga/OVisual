@@ -98,7 +98,7 @@ export function WereldBeeld({ personage, onVliegen, onIncheck, ...invoer }: Prop
         </div>
       )}
       <p className="alleen-voorlezen" role="status">{melding.waar}</p>
-      <Berichten {...{ wereld, bericht }} ingecheckt={melding.ingecheckt} onderDoel={melding.doel !== null && !bericht} />
+      <Berichten {...{ wereld, bericht, melding }} inGesprek={gesprek !== null} />
       {wereld?.praat && gesprek && (
         <Praten stand={gesprek} praat={wereld.praat} terug={() => houder.current?.querySelector('canvas')} />
       )}

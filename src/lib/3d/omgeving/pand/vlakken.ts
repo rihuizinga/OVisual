@@ -72,15 +72,20 @@ function meetDriehoeken(plek: Plekken, index: Uint32Array, driehoeken: number[])
   return { soort, normaal, oppervlak, grond, top };
 }
 
-/** De goot ligt op de laagste bovenhoek van een muur die op de grond begint. */
+/** De goot ligt op de laagste bovenhoek van een muur die op de grond begint. Een punt halverwege een hoek telt niet mee. */
 function zoekGoten(plek: Plekken, index: Uint32Array, driehoeken: number[], muur: Int32Array, muren: Muurvlak[], grond: number) {
+  const hoeken = muren.map(() => new Map<number, number>());
   driehoeken.forEach((d, i) => {
-    const m = muren[muur[i]!];
-    if (!m) return;
+    const hoogste = hoeken[muur[i]!];
+    if (!hoogste) return;
     for (let k = 0; k < 3; k++) {
-      const y = plek[index[d + k]! * 3 + 1]! - grond;
-      if (y > m.onder + 0.6 && y < m.goot) m.goot = y;
+      const p = index[d + k]! * 3;
+      const [plaats, y] = [Math.round(plek[p]! * 10) * 1e6 + Math.round(plek[p + 2]! * 10), plek[p + 1]! - grond];
+      if (y > (hoogste.get(plaats) ?? -Infinity)) hoogste.set(plaats, y);
     }
+  });
+  muren.forEach((m, i) => {
+    for (const y of hoeken[i]!.values()) if (y > m.onder + 0.6 && y < m.goot) m.goot = y;
   });
   for (const m of muren) if (!Number.isFinite(m.goot)) m.goot = m.boven;
 }

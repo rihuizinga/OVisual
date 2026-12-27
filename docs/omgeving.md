@@ -274,6 +274,11 @@ Het plein voor de gemeente loopt over ongeveer vijftig meter af, van 1,9 naar 0,
 - De meting staat in `delft.json`, om de tien meter. Vernieuwen: `python3 scripts/omgeving/straathoogte.py`.
 - Onder gebouwen en water is niets gemeten; daar loopt de hoogte vloeiend door. De oude stad (tot 80 centimeter lager) doet niet mee.
 
+## Gekartelde gevels
+
+De bron meet een voorgevel boven een winkel soms gekarteld, tot een meter naar achteren, met scheve strookjes dak ertussen. Die staken door
+de muur. `pand/muur/recht.ts` legt zo'n gevel in één vlak. Een uitbouw met een muur evenwijdig aan de straat erachter blijft staan.
+
 ## Winkels op straat
 
 - `pand/glsl/winkel.ts` tekent op de begane grond een etalage met spullen op twee dieptes, een deur en een houten lijst. Er komt geen

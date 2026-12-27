@@ -4,6 +4,7 @@ import { meetDakkleur, metLuchtfoto, rustigDak } from './uiterlijk/dakkleur';
 import { maakStraathoogte } from '../straat/hoogte/straathoogte';
 import { verlaag, zakMetStraat, zetOpStraat } from './hoogte';
 import { metKaart, zoekKaartkleur } from './uiterlijk/kaart';
+import { trekRecht } from './muur/recht';
 import { zetMuur } from './muur/zetMuur';
 import { vindRijen } from './uiterlijk/rijen';
 import { kiesPandstijl, metKenmerk } from './uiterlijk/stijl';
@@ -45,6 +46,7 @@ interface Pand {
 
 function meetPanden(tegel: Tegelvorm): Pand[] {
   return [...perGebouw(tegel)].map(([nummer, driehoeken]) => {
+    trekRecht(tegel, driehoeken);
     const vorm = meetPand(tegel.plek, tegel.index, driehoeken);
     const { top, grond, goot, grondvlak, schuin, x, z } = vorm;
     const bekend = tegel.panden[nummer] ?? { bag: String(nummer), bouwjaar: 1980, glasdak: false };

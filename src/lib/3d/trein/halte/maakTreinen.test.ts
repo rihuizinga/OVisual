@@ -55,6 +55,7 @@ function nepTrein(naam: string) {
       plaats: wereld({ langs, opzij: kant! * 1.42, hoogte: 0.8 }), ...dienst.bij(i),
     })),
     volgVertrek: (nog: number) => dienst.volg(nog), ververs: (sec: number) => dienst.stap(sec), beweegt: () => false, opruimen: vi.fn(),
+    zetScherm: vi.fn(),
   } as unknown as Treinwereld;
 }
 

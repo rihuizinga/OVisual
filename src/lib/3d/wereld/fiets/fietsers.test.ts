@@ -98,3 +98,26 @@ test('bij weinig beweging rijdt er niemand rond', async () => {
   expect(beelden.at(-1)).toEqual([]);
   fietsers.opruimen();
 });
+
+test('staat iemand stil aan het eind van de rit, dan gaat die opzij voor een bus', { timeout: 60_000 }, async () => {
+  const { rijdbaar } = await maakStraat();
+  let bus: Houding | null = null;
+  const inBus = (plek: { x: number; z: number }) => bus !== null && Math.hypot(plek.x - bus.x, plek.z - bus.z) < 1.5;
+  const fietsers = maakFietsers({
+    rijdbaar: (plek) => (inBus(plek) ? null : rijdbaar(plek)), straal: STRAAT_M, ligt: () => true, rustig: false, toeval: maakToeval(3),
+  });
+  const eerste = () => fietsers.mensen()[0]?.houding;
+  let stil = 0;
+  // Blijf in de buurt: dan begint deze fietser niet aan een nieuwe rit.
+  for (let t = 0; t < 240 && stil < 12; t += SEC) {
+    const { x, z } = eerste() ?? ik;
+    fietsers.ververs(SEC, { ...ik, x: x + 30, z }, { oog: ik, mensen: [] });
+    stil = eerste()?.snelheid === 0 ? stil + SEC : 0;
+  }
+  expect(stil).toBeGreaterThan(11);
+  bus = { ...eerste()! };
+  for (let t = 0; t < 1; t += SEC) fietsers.ververs(SEC, { ...ik, x: bus.x + 30, z: bus.z }, { oog: ik, mensen: [] });
+  expect(totMens(eerste()!, bus)).toBeGreaterThan(1.5);
+  expect(rijdbaar(eerste()!)?.soort).toBe('straat');
+  fietsers.opruimen();
+});

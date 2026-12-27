@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { LRUCache, type TilesRenderer } from '3d-tiles-renderer';
 import { expect, test, vi } from 'vitest';
-import { haalOpnieuwNaUitval, vergeetTegels } from './loslaten';
+import { haalOpnieuwNaUitval, vergeetTegels, vergeetBestand } from './loslaten';
 import { maakVormVan } from './pand/leesTegel';
 import { pakIn } from './pand/pakIn';
 import { verwerkTegel } from './pand/verwerkTegel';
@@ -73,4 +73,10 @@ test('wie zijn tegels loslaat, laat die van een ander in dezelfde voorraad staan
   vergeetTegels({ lruCache, traverse } as unknown as TilesRenderer);
   expect(weg).toEqual(vertrokken);
   expect(lruCache.has(ander)).toBe(true);
+});
+
+test('van een stuk stad dat getekend is, blijft het opgehaalde bestand niet hangen', () => {
+  const tegel = { engineData: { scene: {}, metadata: { parser: {} } } };
+  vergeetBestand(tegel);
+  expect(tegel.engineData).toEqual({ scene: {}, metadata: null });
 });

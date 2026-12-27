@@ -13,7 +13,7 @@ import { maakLigging } from './pand/ligging';
 import { maakPandmateriaal } from './pand/materiaal';
 import { beperkGeheugen, maakBlik } from './kijkbereik';
 import { splitsOverSpoor, terugNaarBegin } from './gebouwtegel';
-import { haalOpnieuwNaUitval, vergeetTegels } from './loslaten';
+import { haalOpnieuwNaUitval, vergeetBestand, vergeetTegels } from './loslaten';
 import { maakBlikrichting, maakVakkiezer } from './schaduwbereik';
 import { isVak, knipInVakken } from './vakken';
 
@@ -86,7 +86,11 @@ function luisterNaarTegels(
     bijAlles();
     vraagBeeld();
   };
-  const bijModel = ({ scene }: { scene: unknown }) => verwerk(scene as THREE.Object3D);
+  const bijModel = ({ scene, tile }: { scene: unknown; tile: unknown }) => {
+    // Zonder dit blijft van elk stuk stad ook het hele opgehaalde bestand in het geheugen, samen tientallen megabytes.
+    vergeetBestand(tile);
+    verwerk(scene as THREE.Object3D);
+  };
   tegels.addEventListener('tiles-load-end', klaar);
   tegels.addEventListener('needs-update', vraagBeeld);
   tegels.addEventListener('needs-render', vraagBeeld);

@@ -2,6 +2,7 @@ import { maakToeval, type Toeval } from '@/lib/rekenen/toeval';
 import type { Omgeving } from '@/lib/gesprek';
 import type { Weer } from '@/services/ov/types';
 import { maakDrukte, type Omstander, type Poorten, type RustigeNavigatie } from '../navigatie';
+import type { Verkoopplek } from '../omgeving/bijzonder/markt/kramen/verkoopplekken';
 import type { Stationswereld } from '../station/typen';
 import type { Haltetrein } from '../trein/halte/haltetrein';
 import type { Passagier } from '../trein/reizigers/passagier';
@@ -62,6 +63,8 @@ export interface Opzet {
   bijDienst?: () => Partial<Omgeving>;
   /** Welk station dit is, voor gesprekken. */
   plaats?: { code: string; naam: string };
+  /** De kramen van de weekmarkt; daar staan verkopers achter als het markt is. */
+  kramen?: readonly Verkoopplek[];
   /** Wat mensen zeggen; zonder teksten kun je met niemand praten. */
   teksten?: Tekstbron;
   /** Muren en stoelen, zodat de camera er bij een gesprek niet doorheen gaat. */
@@ -112,7 +115,7 @@ function maakSpelerstand(begin: Plaats) {
 
 /** Alles wat reizigers nodig hebben om hun weg en een vrije plek te vinden. */
 function maakOmgeving(
-  { station, navigatie, camera, ik, poorten, rustig = false, zwart: proef, bijAlarm, meeste = MEESTE }: Opzet,
+  { station, navigatie, camera, ik, poorten, rustig = false, zwart: proef, bijAlarm, meeste = MEESTE, kramen, nu = Date.now }: Opzet,
   toeval: Toeval, { geefTerug }: Kleerkast,
   perron: () => Perrondienst | null,
 ) {
@@ -125,7 +128,7 @@ function maakOmgeving(
   const wereld: Loopwereld = { navigatie, drukte, liften: station.liften, poortjes, wegwijzer, plekken, toeval };
   const ingang = station.plekken.find(({ soort }) => soort === 'ingang');
   const hal = (ingang && wegwijzer.gebiedVan(schuif(ingang, 3))) ?? BUITEN;
-  const personeel = maakPersoneel({ station, plekken, aantal: meeste, zicht, rustig });
+  const personeel = maakPersoneel({ station, plekken, aantal: meeste, zicht, rustig, kramen, nu });
   const { balie, gemeente } = personeel;
   const kies = maakStappen({ plekken, hal, zicht: zicht.ziet, toeval, balieOpen: balie.open, gemeentestoel: gemeente.stoel });
   const bijWeg = ({ uiterlijk }: Reiziger) => geefTerug(uiterlijk);

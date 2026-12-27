@@ -58,6 +58,8 @@ export function maakBabbels(wolkjes: Wolkjes, toeval: Toeval) {
 
   return {
     stop,
+    /** Er loopt een gesprekje, ook in de stilte tussen twee zinnen. */
+    bezig: () => bezig !== null,
     ververs(sec: number, mensen: readonly Reiziger[], ik: Plaats, tekst: Babbeltekst, nu: (r: Reiziger) => Omgeving) {
       if (bezig?.praters.some((r) => !r.aanwezig || r.fase !== 'is er' || ver(r.houding, ik) > WEG_M)) {
         if (!wolkjes.voorJou()) wolkjes.stil();

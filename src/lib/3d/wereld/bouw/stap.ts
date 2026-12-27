@@ -138,7 +138,7 @@ function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, d
 }
 
 /** Wat er om je heen leeft op het station; in een rijdende trein staat dat stil. */
-function maakLeefstap({ station, toneel, winkels, reizigers, controle, halte, fiets, houdDeur, hemel }: Wereldbouw) {
+function maakLeefstap({ station, toneel, aarde, winkels, markt, reizigers, controle, halte, fiets, houdDeur, hemel }: Wereldbouw) {
   return (sec: number, houding: Houding, inStation: Plaats, loopt: boolean) => {
     const rit = halte.rit();
     if (rit) {
@@ -153,6 +153,7 @@ function maakLeefstap({ station, toneel, winkels, reizigers, controle, halte, fi
     const anderen = [...winkels.mensen(), ...halte.mensen(), ...fiets.anderen.mensen()].map((mens) => mens.houding);
     reizigers.ververs(sec, inStation, { oog, anderen });
     fiets.anderen.ververs(sec, { ...houding, ...inStation }, { oog, mensen: reizigers.mensen().map((mens) => mens.houding) });
+    markt.ververs(aarde.midden(), houding, sec);
     if (loopt) houdDeur(sec, houding, oog);
     station.wereld.ververs(sec, inStation);
     hemel.ververs(inStation);

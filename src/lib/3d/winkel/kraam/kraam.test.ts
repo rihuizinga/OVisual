@@ -71,3 +71,21 @@ test('loop je weg zonder te betalen, dan houd je niets in je hand', () => {
   expect(kraam.staat.dingen('ik')).toEqual([]);
   expect(gekregen).toEqual([]);
 });
+
+test('bij elke stap ligt wat je aanwijst voor je, zodat je je niet omdraait', () => {
+  const { kraam, kan, doe, wacht } = open();
+  wacht(1);
+  const kijkGoed = () => {
+    for (const ding of kraam.bedienbaar) {
+      const [plek, sta] = [ding.plek(), ding.sta!()];
+      expect(Math.cos(Math.atan2(plek.x - sta.x, sta.z - plek.z) - sta.hoek), ding.id).toBeGreaterThan(0.95);
+    }
+  };
+  kijkGoed();
+  for (const knop of ['bestel-stroopwafel', 'afrekenen', 'tas-nee', 'pas']) {
+    if (kan().includes(knop)) doe(knop, 3);
+    kijkGoed();
+  }
+  wacht(5);
+  kijkGoed();
+});

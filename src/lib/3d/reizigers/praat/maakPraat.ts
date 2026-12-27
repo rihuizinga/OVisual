@@ -1,5 +1,5 @@
 import type * as THREE from 'three';
-import type { Gesprek, LosseZin, Omgeving, Uitwisseling } from '@/lib/gesprek';
+import type { Omgeving } from '@/lib/gesprek';
 import type { Toeval } from '@/lib/rekenen/toeval';
 import type { Omstander, RustigeNavigatie } from '../../navigatie';
 import type { Bedienbaar, Stand } from '../../wereld/typen';
@@ -8,8 +8,10 @@ import { groepVan } from '../gang/gezelschap';
 import type { Reiziger } from '../typen';
 import { maakBabbels } from './babbels';
 import { maakBotsen } from './botsen';
-import { maakGesprekken, type Botszinnen, type Lopend, type Praatstand } from './gesprekken';
+import { maakGesprekken, type Lopend, type Praatstand } from './gesprekken';
 import type { Passagier } from '../../trein/reizigers/passagier';
+import { maakKreten } from './kreten';
+import { maakLader, type Lader, type Tekstbron } from './lader';
 import { maakPraatcamera } from './praatcamera';
 import { maakDienstpraat } from './dienst';
 import { alsReiziger, wordtPassagier } from './treinmensen';
@@ -17,14 +19,6 @@ import { kanPraten, kruin, naamVan } from './wie';
 import { maakWolkjes, type Wolk } from './wolkje';
 import type { Dicht, Zitplaats } from './zitbeeld';
 import { draaiZittend, isBuur } from './zittend';
-
-/** Waar de teksten vandaan komen; we laden ze pas als je iemand tegenkomt. */
-export interface Tekstbron {
-  laadGesprekken: () => Promise<readonly Gesprek[]>;
-  laadUitwisselingen: () => Promise<readonly Uitwisseling[]>;
-  laadLosseZinnen: () => Promise<readonly LosseZin[]>;
-  laadBotszinnen: () => Promise<Botszinnen>;
-}
 
 export interface Praatscherm {
   bijGesprek: (stand: Praatstand | null) => void;
@@ -54,6 +48,8 @@ const [RONDOM_M, BEREIK_M, VOOR_M] = [7, 1.7, 1.1];
 const BIJ_LOKET_M = 0.4;
 /** Zo dicht bij een loket kom je voor de medewerker. */
 const VOOR_LOKET_M = 0.8;
+/** Tot hier zit je bij iemand aan de balie. */
+const AAN_BALIE_M = 2.3;
 /** Wie loopt, spreek je alleen aan als je er echt naar kijkt. */
 const KIJKT_AAN = 0.85;
 const KIJKT_NAAR = 0.6;
@@ -62,29 +58,6 @@ const LOOPT_WEG_MS = 0.5;
 const DAAR_IS_HIJ = ['Daar is mijn trein. Tot ziens!', 'O, ik moet mee met deze trein. Dag!', 'Mijn trein is er. Fijne dag nog!'];
 const DAG = 'Dag! Goede reis.';
 const LUKT_NIET = 'Het gesprek laden lukt nu niet. Probeer het zo nog eens.';
-
-/** Laadt alles één keer; lukt dat niet, dan mag het later nog een keer. */
-function maakLader(bron: Tekstbron) {
-  let kort: { uitwisselingen: readonly Uitwisseling[]; losseZinnen: readonly LosseZin[]; botszinnen: Botszinnen } | null = null;
-  let kortBezig = false;
-  let lang: Promise<readonly Gesprek[]> | null = null;
-  return {
-    kort() {
-      if (!kort && !kortBezig) {
-        kortBezig = true;
-        void Promise.all([bron.laadUitwisselingen(), bron.laadLosseZinnen(), bron.laadBotszinnen()])
-          .then(([uitwisselingen, losseZinnen, botszinnen]) => void (kort = { uitwisselingen, losseZinnen, botszinnen }))
-          // Zonder deze zinnen is het alleen wat stiller; na een nieuwe start proberen we het weer.
-          .catch(() => {});
-      }
-      return kort;
-    },
-    lang: () => (lang ??= bron.laadGesprekken().catch((fout: unknown) => {
-      lang = null;
-      throw fout;
-    })),
-  };
-}
 
 /** Iedereen vlak bij je die nu te spreken is, als ding met de knop "Praat". */
 function maakAanspreekpunten({ mensen, navigatie }: Pick<Opzet, 'mensen' | 'navigatie'>, praat: (r: Reiziger, zit: boolean) => void) {
@@ -113,7 +86,11 @@ function maakAanspreekpunten({ mensen, navigatie }: Pick<Opzet, 'mensen' | 'navi
     return weg < BEREIK_M && voorJe(r, ik) > KIJKT_AAN;
   }
 
-  const isBuurman = (r: Reiziger, ik: Stand) => !r.aandacht && r.fase === 'is er' && isBuur(ik, r) && kanPraten(r, navigatie);
+  /** Op een stoel voor de balie zit je tegenover de medewerker. */
+  const zitAanBalie = (r: Reiziger, ik: Stand) =>
+    r.zit === 1 && r.balie !== undefined && ver(ik, r) < AAN_BALIE_M && voorJe(r, ik) > KIJKT_AAN;
+  const isBuurman = (r: Reiziger, ik: Stand) =>
+    !r.aandacht && (zitAanBalie(r, ik) || (r.fase === 'is er' && isBuur(ik, r))) && kanPraten(r, navigatie);
 
   return (ik: Stand, zit: boolean): Bedienbaar[] => mensen().filter((r) => (zit ? isBuurman : isTeSpreken)(r, ik)).map((r) => ({
     id: `reiziger-${r.wie}`,
@@ -126,14 +103,15 @@ function maakAanspreekpunten({ mensen, navigatie }: Pick<Opzet, 'mensen' | 'navi
     samen: 'mens' as const,
     // Overal zijn stoelen; kijk je naar iemand, dan gaat praten voor.
     // Sta je voor een loket, dan kom je voor de medewerker, ook als er iemand naast je staat.
-    ...(r.balie && { eerst: () => Math.hypot(ik.x - r.balie!.loket.x, ik.z - r.balie!.loket.z) < VOOR_LOKET_M }),
+    // Bij een kraam gaat kopen voor; praten is daar de tweede knop.
+    ...(r.balie && r.dienst !== 'markt' && { eerst: () => Math.hypot(ik.x - r.balie!.loket.x, ik.z - r.balie!.loket.z) < VOOR_LOKET_M }),
     ...(r.passagier && { eerst: () => ver(ik, r) < BEREIK_M && voorJe(r, ik) > KIJKT_NAAR }),
     handelingen: () => [{ id: 'praat', naam: 'Praat', gebaar: 'praten' as const, doe: () => praat(r, zit) }],
   }));
 }
 
 interface Aansprekers extends Pick<Opzet, 'speler'> {
-  lader: ReturnType<typeof maakLader>;
+  lader: Lader;
   wolkjes: ReturnType<typeof maakWolkjes>;
   gesprekken: ReturnType<typeof maakGesprekken>;
   bijFout: () => void;
@@ -180,17 +158,18 @@ const maakOverstap = ({ met, wissel, breekAf }: ReturnType<typeof maakGesprekken
   },
 });
 
-type Kort = NonNullable<ReturnType<ReturnType<typeof maakLader>['kort']>>;
-
 /** Wat anderen om je heen zeggen, zolang jij met niemand praat. */
 function maakOmgevingspraat(
-  { wolkjes, toeval, speler, omgeving }: Pick<Opzet, 'toeval' | 'speler' | 'omgeving'> & Pick<Aansprekers, 'wolkjes'>,
+  { wolkjes, toeval, speler, omgeving, lader }: Pick<Opzet, 'toeval' | 'speler' | 'omgeving'> & Pick<Aansprekers, 'wolkjes' | 'lader'>,
 ) {
-  const [babbels, botsen] = [maakBabbels(wolkjes, toeval), maakBotsen(wolkjes, toeval)];
-  return (sec: number, er: readonly Reiziger[], kort: Kort, inGesprek: boolean) => {
+  const [babbels, botsen, kreten] = [maakBabbels(wolkjes, toeval), maakBotsen(wolkjes, toeval), maakKreten(wolkjes, toeval, lader.kreten)];
+  return (sec: number, er: readonly Reiziger[], staf: readonly Reiziger[], inGesprek: boolean) => {
+    const kort = lader.kort();
     if (inGesprek) return babbels.stop();
+    if (!babbels.bezig()) kreten(sec, staf, speler.plek);
+    if (!kort) return;
     botsen(sec, er, speler, kort.botszinnen);
-    if (!wolkjes.voorJou()) babbels.ververs(sec, er, speler.plek, kort, omgeving);
+    if (!wolkjes.voorJou() && (babbels.bezig() || !wolkjes.bezig())) babbels.ververs(sec, er, speler.plek, kort, omgeving);
   };
 }
 
@@ -203,13 +182,13 @@ export function maakPraat({
   const lader = maakLader(teksten);
   const wolkjes = maakWolkjes(camera);
   /** Rijd je weg, dan blijft iedereen van het station achter. */
-  const opStation = () => (onderweg ? [] : mensen());
+  const [opStation, staf] = [() => (onderweg ? [] : mensen()), () => (onderweg ? [] : personeel())];
   const gesprekken = maakGesprekken({ wolkjes, omgeving, toeval, meld: (stand) => scherm?.bijGesprek(stand) });
-  const hoor = maakOmgevingspraat({ wolkjes, toeval, speler, omgeving });
+  const hoor = maakOmgevingspraat({ wolkjes, toeval, speler, omgeving, lader });
   const beeld = camera && maakPraatcamera(camera, navigatie, rustig, dicht ?? (() => false));
   const { gevraagd, met, spreekAan } = maakAanspreker({ lader, wolkjes, gesprekken, speler, bijFout: () => scherm?.bijBericht(LUKT_NIET) });
   const dienst = maakDienstpraat({ zeg: wolkjes.zeg, spreekAan, met, breekAf: gesprekken.breekAf });
-  const aanspreekbaar = () => [...opStation(), ...(onderweg ? [] : personeel()), ...passagiers().map(alsReiziger)];
+  const aanspreekbaar = () => [...opStation(), ...staf(), ...passagiers().map(alsReiziger)];
   const punten = maakAanspreekpunten({ mensen: aanspreekbaar, navigatie }, spreekAan);
 
   return {
@@ -254,9 +233,8 @@ export function maakPraat({
       if (lopend) beeld?.meteen();
     },
     ververs(sec: number) {
-      const [er, kort] = [opStation(), lader.kort()];
       gesprekken.ververs(sec, speler.plek);
-      if (kort) hoor(sec, er, kort, met() !== null);
+      hoor(sec, opStation(), staf(), met() !== null);
       const wolk = wolkjes.ververs(sec);
       if (wolk || toonde) scherm?.bijWolk(wolk);
       toonde = wolk !== null;
@@ -265,4 +243,4 @@ export function maakPraat({
 }
 
 export type Praat = ReturnType<typeof maakPraat>;
-export type { Praatstand, Wolk };
+export type { Praatstand, Tekstbron, Wolk };

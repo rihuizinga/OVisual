@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import * as teksten from '@/gesprekken';
 import { maakBussen, type Bussen, type Busopties } from '@/lib/3d/bus/bussen';
+import { kramenBij } from '@/lib/3d/omgeving/bijzonder/markt/kramen/verkoopplekken';
 import type { RijdendeBus } from '@/lib/3d/bus/vloot/bus';
 import { IK } from '@/lib/3d/winkel/bouwWinkel';
 import { maakAfval, type Afval } from '@/lib/3d/wereld/afval/afval';
@@ -15,6 +16,7 @@ import { OPEN_LUCHT, type Ruimte } from '@/lib/3d/wereld/plaats/ruimte';
 import type { Stationsgegevens, Stationsplaats } from '@/lib/3d/wereld/plaats/stationsplaats';
 import { maakPiano, type Piano } from '@/lib/3d/piano/maakPiano';
 import { richtWinkelsIn } from '@/lib/3d/winkel/station/richtWinkelsIn';
+import { maakMarktkopen } from '@/lib/3d/omgeving/bijzonder/markt/kramen/kopen';
 import type { Omgeving } from '@/lib/gesprek';
 import { magBewegen } from '@/lib/beweging';
 import type { Speler, Spelerwereld } from '@/lib/3d/wereld/speler';
@@ -111,6 +113,7 @@ function zetInrichting(
   const vast = stationsdingen({
     station: { bedienbaar: poortgang.bedienbaar, bakken: wereld.bakken }, navigatie, afval, ik: speler.stand, neemAfval: winkels.neemAfval,
   });
+  const markt = maakMarktkopen({ tas: winkels.tas, neemAfval: winkels.neemAfval, bijMelding, bijKlank: klank.winkel });
   const mensen = () => [...winkels.mensen(), ...halte.mensen(), ...reizigers.mensen(), ...reizigers.personeel()];
   const buitenDeTrein = () =>
     [...wereld.zitplekken, ...winkels.zitplekken(), ...aarde.zitplekken(speler.stand()), ...(bussen?.zitplekken() ?? [])];
@@ -123,15 +126,15 @@ function zetInrichting(
   // Vraagt de conducteur om je pas, dan gaat dat voor.
   const praters = () => controle?.dingen() ?? reizigers.praat?.dingen(speler.stand(), speler.stoel() !== null) ?? [];
   const inBus = () => bussen?.bedienbaar(speler.stand()) ?? [];
-  const borden = () => (halte.rit() ? [] : aarde.infoborden(speler.stand(), bijMelding));
+  const opDeMarkt = () => (halte.rit() ? [] : [...markt.bedienbaar(), ...aarde.infoborden(speler.stand(), bijMelding)]);
   // Achter de pianokruk past een rolstoel niet.
   const spelen = () => (speler.rijdt() ? [] : piano?.dingen ?? []);
   const teVoet = () =>
-    [...vast, ...spelen(), ...winkels.bedienbaar(), ...halte.bedienbaar(), ...inBus(), ...borden(), ...zitten.dingen(), ...praters()];
+    [...vast, ...spelen(), ...winkels.bedienbaar(), ...halte.bedienbaar(), ...inBus(), ...opDeMarkt(), ...zitten.dingen(), ...praters()];
   // In de trein, de bus of een rolstoel kun je niets met fietsen. Met een fiets bij je kun je de bus niet in; de deur zegt waarom.
   const zonderFiets = () => halte.rit() !== null || (bussen?.binnen() ?? false) || (speler.rijdt() && !fiets.heeft());
   const dingen = () => (zonderFiets() ? teVoet() : fiets.dingen(teVoet, () => metFiets(inBus(), bijMelding)));
-  return { winkels, halte, mensen, zitten, dingen };
+  return { winkels, markt, halte, mensen, zitten, dingen };
 }
 
 /** Hoe jij en de camera je door dit station bewegen. */
@@ -244,7 +247,8 @@ export function maakStationsdeel(
   const reizigers = bewaar(maakReizigers({
     station: wereld, navigatie: plaats.navigatie, poorten, treinen: halte.treinen, ik: begin, camera: toneel.camera,
     rustig: !magBewegen(), plaats: { code, naam }, teksten, bijAlarm: klank.poortalarm, dicht: wanden.dicht,
-    passagiers: () => halte.mijn()?.trein.passagiers() ?? [], bijDienst: () => dienstomgeving(halte, poortgang, controle?.bezig()),
+    kramen: kramenBij(plaats.midden), passagiers: () => halte.mijn()?.trein.passagiers() ?? [],
+    bijDienst: () => dienstomgeving(halte, poortgang, controle?.bezig()),
   } satisfies Wereldopzet));
   const controle = zetControle(doek, bewaar, klank, reizigers, { halte, poortgang, bijBericht });
   const fiets = bewaar(zetFiets(doek, { code, station, klank, drukte: omstanders.drukte }, () => halte));
@@ -252,6 +256,7 @@ export function maakStationsdeel(
   const inrichting = zetInrichting(station, {
     aarde, kijker, speler, klank, afval, halte, bussen, piano, reizigers, controle, fiets, poortgang, poorten, bijMelding: bijBericht,
   });
+  bewaar(inrichting.markt);
   anker.add(halte.groep, bewaar(inrichting.winkels).groep, fiets.groep, reizigers.groep, ...(bussen ? [bussen.groep] : []));
   return {
     station, anker, omgeving, omstanders, ligging, hemel, klank, bussen, piano, poortgang, reizigers, controle, fiets, ...inrichting,

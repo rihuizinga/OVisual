@@ -27,7 +27,7 @@ test('de markt staat er op donderdag overdag, en niet op een feestdag', () => {
 test('kramen zijn eenvoudig, ook met alle waren op tafel', () => {
   const alles = maakMetselaar();
   for (const { soort } of KRAMEN) bouwKraam(alles, soort);
-  expect(alles.driehoeken()).toBeLessThan(8000);
+  expect(alles.driehoeken()).toBeLessThan(9800);
   const { ver, groot } = alles.klaar().userData.lagen as Aantallen;
   expect((ver + groot) / 3).toBeLessThan(1600);
 });

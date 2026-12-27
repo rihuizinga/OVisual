@@ -12,6 +12,8 @@ import { stadsdoelen, stadsplek } from '../waar/stadsdoelen';
 import { maakWandeling } from './wandeling';
 import type { Plaats } from '../typen';
 import { marktHindernissen } from '../../omgeving/bijzonder/markt/hindernissen';
+import { toonbankVan } from '../../omgeving/bijzonder/markt/kramen/kopen';
+import { verkoopplekken } from '../../omgeving/bijzonder/markt/kramen/verkoopplekken';
 import { kadezitjes, kiesKades } from '../../omgeving/bijzonder/stationsplein/kade';
 import { naarHoek } from '../../omgeving/bijzonder/stationsplein/kies';
 import { maakHindernissen } from '../../omgeving/spullen/hindernissen';
@@ -161,6 +163,15 @@ test.each([...paren, ['een doodlopende kade', 'het station', KADE, begin] as con
     expect(meters).toBeLessThan(1000);
   },
 );
+
+test('van het midden van de Markt loop je op marktdag naar elke kraam, en van de laatste terug', { timeout: 60_000 }, async () => {
+  const midden = doelen[0]!.plekken[0]!;
+  const plekken = verkoopplekken(plattegrond.station).map(toonbankVan)
+    .map(({ x, z, hoek }) => ({ x: x - Math.sin(hoek) * 0.42, y: 0, z: z + Math.cos(hoek) * 0.42 }));
+  const goed = { fout: '', los: 0, nat: 0 };
+  for (const plek of plekken) expect(await loop(midden, plek)).toMatchObject(goed);
+  expect(await loop(plekken.at(-1)!, begin)).toMatchObject(goed);
+});
 
 test('blijkt een binnenterrein aan alle kanten dicht, dan land je er daarna niet meer', { timeout: 60_000 }, async () => {
   const dicht = { x: -74, y: 0, z: -446 };

@@ -29,8 +29,11 @@ const VERGEET_S: Partial<Record<Stand, number>> = { kies: 40, opgeroepen: 240 };
 
 const opvolger = (nummer: string) => `${nummer[0]} ${String((Number(nummer.slice(2)) % 99) + 1).padStart(2, '0')}`;
 
-/** Een nummer trekken, wachten, opgeroepen worden en geholpen worden. `roep` klinkt bij elke nieuwe oproep. */
-export function maakBeurt(roep: (jij: boolean) => void) {
+/**
+ * Een nummer trekken, wachten, opgeroepen worden en geholpen worden. `roep` klinkt bij elke nieuwe oproep. Zonder personeel (`open`)
+ * roept niemand je.
+ */
+export function maakBeurt(roep: (jij: boolean) => void, open: () => boolean = () => true) {
   let stand: Stand = 'rust';
   let [tijd, wachtenden, versie] = [0, 0, 0];
   let vraag: Vraag = 'paspoort';
@@ -56,6 +59,7 @@ export function maakBeurt(roep: (jij: boolean) => void) {
   }
 
   return {
+    open,
     stand: () => stand,
     nummer: () => mijn,
     rij: () => rij,
@@ -74,6 +78,8 @@ export function maakBeurt(roep: (jij: boolean) => void) {
     vertel: () => ga('antwoord'),
     ververs(sec: number) {
       if (stand === 'rust') return;
+      // Gaat het personeel weg, dan vervalt je nummer; wie al geholpen wordt, krijgt zijn antwoord nog.
+      if (stand !== 'antwoord' && !open()) return this.stop();
       tijd += sec;
       if (stand === 'wacht') {
         if (tijd > TUSSEN_S) volgende();

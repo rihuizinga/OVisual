@@ -9,6 +9,8 @@ import { NAAR_VOREN, staVoor } from '../indeling/stelsel';
 import type { Meubel } from '../indeling/typen';
 import { dingNaarWereld, maakPlaatser } from '../plaatsWinkel';
 
+/** De tafel ligt achter de voorrand; daar hangt ook de knop. Lag die voor de rand, dan draaide je je om bij het kiezen. */
+const DIEP_M = 0.6;
 /** Zo ver staat wie wacht achter wie aan de beurt is. */
 const RIJ_M = 0.8;
 const RIJPLEKKEN = 3;
@@ -37,8 +39,8 @@ export interface Kraamopties {
 /** Kopen aan een tafel op straat: dezelfde toonbank en kassa als in een winkel, zonder de winkel eromheen. */
 export function maakKraam({ id, naam, plek, waren, tasruimte, bijGekocht, bijBonnetje, bijKlank, bijDienst, bijMelding }: Kraamopties) {
   const op = maakPlaatser(plek);
-  const tafel: Meubel = { id: 'tafel', soort: 'toonbank', x: 0, z: 0, hoek: NAAR_VOREN, breed: 0.7, diep: 0, hoog: 1 };
-  const sta = staVoor(tafel, 0, 0.42);
+  const tafel: Meubel = { id: 'tafel', soort: 'toonbank', x: 0, z: -DIEP_M, hoek: NAAR_VOREN, breed: 0.7, diep: DIEP_M, hoog: 1 };
+  const sta = staVoor(tafel, 0, DIEP_M + 0.42);
   const rij = Array.from({ length: RIJPLEKKEN }, (_, i) => ({ ...sta, z: sta.z + (i + 1) * RIJ_M }));
   const staat = new Winkelstaat({
     vakken: [], deuren: [], kassas: ['kassa-0'], poort: false, rijplekken: RIJPLEKKEN, bediend: true,

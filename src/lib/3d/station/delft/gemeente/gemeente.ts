@@ -93,7 +93,7 @@ function legIndeling(plaats: Bouwplaats) {
 
 /** De publiekshal van de gemeente. Vloeren en glas staan er meteen; de rest komt als je dichtbij bent en gaat daarna weer weg. */
 export function bouwGemeente(
-  plaats: Bouwplaats, open: () => boolean = () => false, straat: Straathoogte = maakStraathoogte(KAARTPUNT),
+  plaats: Bouwplaats, open: () => boolean = () => true, straat: Straathoogte = maakStraathoogte(KAARTPUNT),
 ): Gemeentehal {
   plaats.laag = 'boven';
   legVloeren(plaats);
@@ -101,7 +101,7 @@ export function bouwGemeente(
   legGoot(plaats, straat);
   zetGlas(plaats);
   legIndeling(plaats);
-  const beurt = legBediening(plaats);
+  const beurt = legBediening(plaats, open);
   const beeld = maakBeeld(plaats, beurt);
   plaats.bewegers.push(beeld);
   return maakWerkplekken(plaats.stelsel, beurt, { open, staatEr: beeld.staatEr });

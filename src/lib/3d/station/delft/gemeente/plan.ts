@@ -1,5 +1,6 @@
 import type { Punt } from '../../../spoor/spoorpad';
 import { doorsnede, reeks } from '../../basis/stelsel';
+import type { Verf } from '../../basis/vormen';
 import type { Trap } from '../../verticaal/trap';
 import { rondAf, schuif } from '../noordhal/plan';
 
@@ -15,6 +16,8 @@ export const ZAK = -1.12;
 export const BORDES = -ZAK;
 /** Tot hier komt de glazen gevel, en daarmee de opening in de gevel van het station. */
 export const GLAS_HOOG = 4.62;
+/** De stenen rand onder het glas. */
+export const DORPEL: Verf = { kleur: '#c9c7c0', ruw: 0.6 };
 export const MOZAIEK_HOOG = 3;
 
 /** De lijn waar het bordes van de stationshal ophoudt en deze hal begint. */
@@ -28,14 +31,21 @@ export function glasBij(u: number): number {
   return BOCHT_V + 0.15 + (ver > 0 ? 0.229 : 0.2353) * Math.hypot(ver, 3);
 }
 /**
- * In onze wereld is de straat overal even hoog, maar in het echt ligt de tramstraat gelijk met deze vloer. Daarom loopt de stoep
- * voor het glas schuin af: zo blijft het glas tot op de vloer.
+ * Zolang de straat in onze wereld overal even hoog is, ligt die boven deze vloer. Daarom loopt de stoep voor het glas schuin af:
+ * zo blijft het glas tot op de vloer. Waar de straat lager ligt, komt er een stenen voet onder het glas. Zie `stoep.ts`.
  */
 export const GOOT_M = 1.3;
 /** Mozaïekwand met de balies: hij golft mee met het glas. */
 const wandBij = (u: number) => glasBij(u) + 10.4 + 0.8 * Math.sin(u * 0.17);
 
 export const GLAS: readonly Punt[] = reeks(NOORD, ZUID, 1.6).map((u) => [glasBij(u), u]);
+/** De gevel is twee keer recht: alleen de einden en de knik tellen, zodat balken en stoep per recht stuk uit één deel bestaan. */
+export const KNIKKEN = GLAS.map((_, i) => i).filter((i) => {
+  const [a, b, c] = [GLAS[i - 1], GLAS[i]!, GLAS[i + 1]];
+  return !a || !c || Math.abs((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])) > 0.01;
+});
+export const RECHT = KNIKKEN.slice(1).map((tot, i) => [KNIKKEN[i]!, tot] as const);
+
 /** Buitenrand van de aflopende stoep. */
 export const GOOT: readonly Punt[] = GLAS.map(([v, u]) => [v - GOOT_M, u]);
 const BAAN: readonly Punt[] = reeks(-NOORD - 48.5, -NOORD, 0.7).map((ver): Punt => [wandBij(-ver), -ver]);

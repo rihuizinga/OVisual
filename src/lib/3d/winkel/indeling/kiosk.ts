@@ -18,7 +18,8 @@ const NAAST_M = 0.45;
 export const pastOpenKiosk = ({ breed, diep }: Winkelmaat) => breed >= 5.6 && diep >= 5;
 
 /** Zaken waar het personeel iets voor je maakt, van een kaart. */
-export const heeftKaart = (maat: Winkelmaat) => isGezellig(maat.soort) || (maat.soort === 'kiosk' && pastOpenKiosk(maat));
+export const heeftKaart = (maat: Winkelmaat) => isGezellig(maat.soort) || maat.soort === 'perronkiosk'
+  || (maat.soort === 'kiosk' && pastOpenKiosk(maat));
 
 /**
  * Kiosk met een open voorkant: links een koelwand die je vanuit de hal al ziet, rechts loop je door naar de toonbank met koffie.

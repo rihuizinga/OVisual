@@ -186,6 +186,10 @@ test('gaan de deuren dicht terwijl je meerijdt, dan hoor je waar je er weer uit 
   const groep = () => halte.bestemmingen(ik, () => {})[0]!;
   expect(groep().bestemmingen.map(({ naam }) => naam)).toEqual(['Vrije zitplaats', 'Perron']);
   expect(groep().uitleg).toBeUndefined();
+  expect(halte.uitstappen()).not.toBeNull();
+  // De deur is nog open, maar die haal je niet meer: dan hebben we het ook niet over uitstappen op dit perron.
+  stand.nog = 13;
+  expect(halte.uitstappen()).toBeNull();
   stand.nog = 9;
   Object.assign(stand.trein, { deurstaten: () => [] });
   ververs(ik);

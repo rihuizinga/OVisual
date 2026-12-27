@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { kijkNaarRaam, leunOver, plekOmOpTeStaan } from './raamblik';
+import { kijkhelling, kijkNaarRaam, leunOver, plekOmOpTeStaan } from './raamblik';
 
 // Het gangpad loopt van zuid naar noord; oost is x groter.
 const GANG = { x: 0, y: 0, z: 0 };
@@ -67,4 +67,21 @@ test('op een klapstoel dwars in de wagon kijk je recht vooruit', () => {
   const stoel = { x: 1.1, y: 0, z: 0, hoek: -Math.PI / 2 };
   expect(kijkNaarRaam(stoel, GANG)).toBe(stoel.hoek);
   expect(leunOver(stoel, GANG)).toEqual({ x: 0, z: 0 });
+});
+
+test('de rand van het raam ligt op twee derde van het beeld of lager, ook bij een hoog raam', () => {
+  const HALF = Math.tan((29 * Math.PI) / 180);
+  // Borsthoogte boven de vloer, zoals in de VIRM, SLT, ICM en SNG; aan het gangpad en aan het raam.
+  for (const borst of [0.83, 0.91, 1.05, 1.12]) for (const x of [0.7, 1.1]) for (const hoek of [0, Math.PI]) {
+    const stoel = { x, y: 2, z: 0, hoek };
+    const raam = { x: 1.3, y: 3.18, z: -Math.cos(hoek) * 0.7, diep: 1.18 - borst };
+    const oog = leunOver(stoel, GANG, raam);
+    const ver = (1.3 - x - oog.x) / Math.abs(Math.sin(kijkNaarRaam(stoel, GANG, raam) - hoek));
+    const onder = Math.atan2(1.18 - borst, ver) - kijkhelling(stoel, GANG, raam);
+    const plek = 0.5 + Math.tan(onder) / HALF / 2;
+    expect(plek).toBeGreaterThan(0.66);
+    expect(plek).toBeLessThan(1.1);
+  }
+  // Zonder raam kijk je de wagon in, een tikje omlaag.
+  expect(kijkhelling({ x: 1.1, y: 0, z: 0, hoek: 0 }, GANG)).toBeCloseTo(0.08);
 });

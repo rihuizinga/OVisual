@@ -8,7 +8,7 @@ import { HELLING, maakMeekijker, type Gang } from '@/lib/3d/wereld/meekijken';
 import { maakVolgcamera, type Kijkrichting, type Omgeving } from '@/lib/3d/wereld/volgcamera';
 import { GANG_FOV, maakGangcamera } from '../halte/gangcamera';
 import { maakVastbeeld, type Vaststand } from './vastbeeld';
-import { HELLING_ZITTEND, kijkNaarRaam, leunOver, OOGHOOGTE_ZITTEND_M } from '../bouw/raamblik';
+import { leunOver, OOGHOOGTE_ZITTEND_M, zitblik, type Raamplek } from '../bouw/raamblik';
 import { BEGIN_M, begrens, EIGEN_OGEN_M, zoomMet } from '@/lib/3d/wereld/zoom';
 
 type Hoogtes = [laag: number, hoog: number];
@@ -118,11 +118,11 @@ export function maakKijker(
       volg.schuifHoogte(dy);
     },
     /** Waar je zit, of null. Alleen een stoel in de trein heeft een gangpad. */
-    zit(stoel: (Stand & { gang?: Plaats; raam?: Plaats }) | null) {
+    zit(stoel: (Stand & { gang?: Plaats; raam?: Raamplek }) | null) {
       const was = bijRaam;
       bijRaam = stoel?.gang ? leunOver(stoel, stoel.gang, stoel.raam) : null;
       if (was && !bijRaam) gangbeeld.vanStoel();
-      else if (bijRaam && !was) [kijk.hoek, kijk.helling] = [kijkNaarRaam(stoel!, stoel!.gang!, stoel!.raam), HELLING_ZITTEND];
+      if (Boolean(was) !== Boolean(bijRaam)) Object.assign(kijk, stoel?.gang ? zitblik(stoel, stoel.gang) : { helling: HELLING });
     },
     doorMuur: () => (gangbeeld.actief() ? 0 : volg.doorMuur()),
     doorEigenOgen: () => gangbeeld.doorOgen() || volg.doorEigenOgen() && !gangbeeld.actief() && !liftbeeld.binnen() && !vast.actief(),

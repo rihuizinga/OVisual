@@ -5,9 +5,10 @@ import { hoofdvak, kiesKant, lijfvak, linksNaast, type Kant, type Vak } from './
 
 const [RAND_PX, LOS_PX, TUSSEN_PX] = [12, 22, 10];
 /** Zit je, dan stuur je niet: 'Sta op' mag lager hangen, onder het raam. Tot dit deel van de hoogte. */
-const ZITDEEL = 0.75;
+const ZITDEEL = 0.92;
 /** Waar 'Sta op' staat als je stoel niet in beeld is, en de knop waar het toetsenbord nu op staat. */
 const BUITEN = { x: 0.5, y: 0.4 };
+const BUITEN_ZITTEND = { x: 0.5, y: 0.95 };
 
 const schuif = (vak: HTMLElement, x: number, y: number) => vak.style.setProperty('translate', `${Math.round(x)}px ${Math.round(y)}px`);
 
@@ -20,8 +21,11 @@ interface Ruimte {
   jij: Vak | null;
 }
 
-/** Een knop zweeft alleen bij iets dat je ziet, behalve als je hem nodig hebt om verder te kunnen. */
-const magZweven = (kaart: HTMLElement) => kaart.hasAttribute('data-altijd') || kaart.contains(document.activeElement);
+/**
+ * Een knop zweeft alleen bij iets dat je ziet, behalve als je hem nodig hebt om verder te kunnen, of als je er met het toetsenbord
+ * op staat. Na een tik houdt een knop ook de aandacht, maar dan zou er "Praat" staan bij iemand die je niet ziet.
+ */
+const magZweven = (kaart: HTMLElement) => kaart.hasAttribute('data-altijd') || kaart.querySelector(':focus-visible') !== null;
 
 /** Schuift de knoppen naast je hoofd, als ze er anders voor staan. */
 function langsJou(kaart: HTMLElement, jij: Vak | null, puntX: number, breed: number, [links, boven, onder]: [number, number, number]) {
@@ -46,7 +50,7 @@ function zetKaart(kaart: HTMLElement, plek: Dingplekken['ding'], breed: number, 
   const toon = plek !== null || magZweven(kaart);
   kaart.toggleAttribute('data-op-plek', toon);
   if (!toon) return 0;
-  const { x, y } = plek ?? BUITEN;
+  const { x, y } = plek ?? (kaart.hasAttribute('data-altijd') ? BUITEN_ZITTEND : BUITEN);
   const [eigenBreed, eigenHoog] = [kaart.offsetWidth, kaart.offsetHeight];
   const [puntX, puntY] = [x * breed, y * hoog];
   const laagst = (kaart.hasAttribute('data-altijd') ? ZITDEEL : LOOPDEEL) * hoog - eigenHoog - RAND_PX - onder;
@@ -54,7 +58,7 @@ function zetKaart(kaart: HTMLElement, plek: Dingplekken['ding'], breed: number, 
   const midden = Math.max(RAND_PX, Math.min(breed - eigenBreed - RAND_PX, puntX - eigenBreed / 2));
   const links = langsJou(kaart, jij, puntX, breed, [midden, boven, boven + eigenHoog]);
   schuif(kaart, links, boven);
-  const steel = plek && !opBank ? Math.max(0, puntY - boven - eigenHoog) : 0;
+  const steel = plek && !kaart.hasAttribute('data-altijd') ? Math.max(0, puntY - boven - eigenHoog) : 0;
   kaart.style.setProperty('--steel', `${Math.round(steel)}px`);
   kaart.style.setProperty('--punt', `${Math.round(Math.max(RAND_PX, Math.min(eigenBreed - RAND_PX, puntX - links)))}px`);
   return boven + eigenHoog;

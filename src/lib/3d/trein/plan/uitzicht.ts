@@ -16,6 +16,8 @@ export interface Uitzicht {
   langs: number;
   opzij: number;
   hoogte: number;
+  /** Zoveel lager begint het glas. */
+  diep: number;
 }
 
 interface Bak {
@@ -47,7 +49,7 @@ export function kiesUitzicht(stoel: Stoelplek, { ramen, dwarswanden }: Bak, omtr
     const plek = langs + vooruit * richting;
     const kant = Math.sign(opzij);
     if (wand(plek, kant)) continue;
-    beste = { langs: plek, hoogte: doel, opzij: kant * omtrek.breedte(plek, doel), straf };
+    beste = { langs: plek, hoogte: doel, diep: doel - onder, opzij: kant * omtrek.breedte(plek, doel), straf };
   }
-  return beste && { langs: beste.langs, opzij: beste.opzij, hoogte: beste.hoogte };
+  return beste && { langs: beste.langs, opzij: beste.opzij, hoogte: beste.hoogte, diep: beste.diep };
 }

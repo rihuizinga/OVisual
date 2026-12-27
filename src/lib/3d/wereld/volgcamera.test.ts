@@ -43,6 +43,14 @@ test('een paal vlak achter je mag voorbijkomen, een muur of een smalle gang houd
   expect(met(paal, blok(-0.2, 0.2, 5, 5.6))).toBeCloseTo(4.45);
 });
 
+test('door een dunne muur die schuin achter je staat, gaat de camera niet heen', () => {
+  for (const schuin of [-0.5, -0.25, 0.1, 0.25, 0.5]) {
+    const eind = 9 * schuin;
+    const muur = { vlak: [[-9, 2 - eind], [9, 2 + eind], [9, 2.3 + eind], [-9, 2.3 - eind]] as const, van: 0, tot: 3 };
+    expect(ruimteAchter(hoofd, naarZuid, 5, { ...open, dicht: [muur] }), `schuin ${schuin}`).toBeLessThan(2);
+  }
+});
+
 test('onder een bord door blijft de camera op zijn plek', () => {
   const bord = (van: number) => ({ vlak: [[-3, 0.3], [3, 0.3], [3, 0.8], [-3, 0.8]] as const, van, tot: 3 });
   expect(ruimteAchter(hoofd, naarZuid, 5, { ...open, dicht: [bord(1.5)] })).toBe(5);

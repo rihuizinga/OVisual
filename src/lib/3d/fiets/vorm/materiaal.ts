@@ -46,6 +46,7 @@ export function maakFietsmateriaal(binnen = 0) {
   materiaal.customProgramCacheKey = () => 'fiets';
   return {
     materiaal,
+    lampen,
     zetLicht: (sterkte: number) => void (lampen.value = sterkte),
     zetStrooilicht: (sterkte: number) => void (strooilicht.value = sterkte),
   };

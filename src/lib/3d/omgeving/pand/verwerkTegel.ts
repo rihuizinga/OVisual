@@ -1,7 +1,8 @@
 import { maakBouwer, type Bouwer, type Plek3, type Verf } from './bouwer';
 import { zetDakdetail } from './dakdetail';
 import { meetDakkleur, metLuchtfoto, rustigDak } from './uiterlijk/dakkleur';
-import { verlaag, zetOpStraat } from './hoogte';
+import { maakStraathoogte } from '../straat/hoogte/straathoogte';
+import { verlaag, zakMetStraat, zetOpStraat } from './hoogte';
 import { metKaart, zoekKaartkleur } from './uiterlijk/kaart';
 import { zetMuur } from './muur/zetMuur';
 import { vindRijen } from './uiterlijk/rijen';
@@ -109,11 +110,12 @@ function zetVlakken(bouwer: Bouwer, pand: Pand, stijl: Pandstijl, { plek, index 
 }
 
 /** Maakt van kale driehoeken gebouwen met gevels en daken. Zuiver rekenwerk, zodat het op de achtergrond kan. */
-export function verwerkTegel(tegel: Tegelvorm, { kenmerken, kaart, foto, doorgangen = [] }: Buurt): Tegeluitkomst {
+export function verwerkTegel(tegel: Tegelvorm, { kenmerken, kaart, foto, doorgangen = [], ligging }: Buurt): Tegeluitkomst {
   const { plek, index } = tegel;
   const bouwer = maakBouwer(Math.ceil(index.length / 3) + 100);
   verlaag(tegel, kenmerken);
   if (tegel.opStraat) zetOpStraat(tegel);
+  if (tegel.opStraat && ligging) zakMetStraat(tegel, kenmerken, maakStraathoogte(ligging.midden, ligging.deel));
   const panden = meetPanden(tegel);
   const rijen = vindRijen(panden.map(({ gegevens }) => gegevens));
   panden.forEach((pand, i) => {

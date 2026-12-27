@@ -5,6 +5,7 @@ import type { Punt } from '../../../spoor/spoorpad';
 import { maakPlantmateriaal } from '../../bijzonder/stationsplein/materiaal';
 import { bouwPlanten, strooi, type Beplanting } from '../../bijzonder/stationsplein/planten';
 import type { Gronddeel } from '../../straat/typen';
+import { maakStraathoogte } from '../../straat/hoogte/straathoogte';
 import { kiesBuurt } from './plekken';
 
 interface Opzet {
@@ -23,6 +24,12 @@ export function maakBuurt({ delen, midden, cirkel, maand = new Date().getMonth()
   const perken = delen.filter(({ soort, ringen: [ring] }) => soort === 'beplanting' && ring?.every(buurt.opPlein))
     .map(({ ringen }): Punt[][] => ringen);
   const planten = bouwPlanten(strooi(perken, [], maand, PERK), maakPlantmateriaal(cirkel), 0);
+  const [hoogte, stand] = [maakStraathoogte(midden), new THREE.Matrix4()];
+  for (let i = 0; i < planten.count; i++) {
+    planten.getMatrixAt(i, stand);
+    stand.elements[13] += hoogte(stand.elements[12], stand.elements[14]);
+    planten.setMatrixAt(i, stand);
+  }
   return {
     ...buurt,
     groep: new THREE.Group().add(planten),

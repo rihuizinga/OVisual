@@ -1,4 +1,5 @@
 import type { Fotobeeld } from '../fotobeeld';
+import type { Hoogteligging } from '../straat/hoogte/straathoogte';
 import type { Kaartkleur } from './uiterlijk/kaart';
 
 /** Materiaal van een gevel of dak; de grafische kaart leest dezelfde nummers in `glsl/`. */
@@ -81,6 +82,8 @@ export interface Pandkenmerk {
   weg?: boolean;
   /** Hoogte in meters waarboven de vorm van het Kadaster niet meer klopt, bijvoorbeeld naast een toren. */
   hoogstens?: number;
+  /** Staat aan een plein op hoogte nul, ook als de straat aan de andere kant lager ligt. */
+  opPlein?: true;
   /** `bron` is een beschrijving of foto die in docs/omgeving.md staat; zonder bron is het `geschat`. */
   herkomst: 'geschat' | 'bron';
 }
@@ -101,6 +104,8 @@ export interface Buurt {
   kaart: readonly Kaartkleur[];
   foto: Fotobeeld | null;
   doorgangen?: readonly Doorgang[];
+  /** Waar de straat lager ligt. Zonder dit staat elk gebouw op nul. */
+  ligging?: Hoogteligging;
 }
 
 /** Een tegel zoals die binnenkomt: driehoeken met per hoek een plek, richting en gebouw. */

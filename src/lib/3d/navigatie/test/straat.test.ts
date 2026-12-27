@@ -170,3 +170,15 @@ it('maakt ver van het station alleen een oversteek waar de kaart een looppad ken
   const route = met.route(straat(590, 20), straat(632, 20))!;
   expect(route.filter(({ x: nu }) => nu > 620.5 && nu < 626.5).every(({ z: nu }) => Math.abs(nu) < 1.6)).toBe(true);
 });
+
+it('telt bestrating die aan de stoep vastzit mee als stoep, maar nooit langs het spoor of in een tuin', () => {
+  const plein = (x1: number, z1: number, x2: number, z2: number, oppervlak = 'open verharding'): Terreindeel =>
+    ({ laag: 'onbegroeid', functie: null, oppervlak, hoogte: 0, randen: [rand(x1, z1, x2, z2)] });
+  const spoor = { soort: 'trein', hoogte: 0, lijn: [graden(40, 50), graden(40, 90)] };
+  const terrein = [water, plein(-20, 30, 0, 45), plein(7, 30, 20, 45, 'erf'), plein(27, 30, 40, 60), plein(-20, 60, 0, 70)];
+  const metSpoor = { ...plattegrond, sporen: [spoor] } as Plattegrond;
+  const navigatie = maakNavigatie({ vloeren: straatVloeren({ ...kaart, terrein, plattegrond: metSpoor }) });
+  expect(navigatie.route(straat(-10, 0), straat(-10, 40))).not.toBeNull();
+  // Een erf, een stuk waar het spoor langs loopt, en een los stuk verderop.
+  for (const [x, z] of [[14, 40], [34, 40], [-10, 65]] as const) expect(navigatie.vloerBij(straat(x, z))).toBeNull();
+});

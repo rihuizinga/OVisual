@@ -7,6 +7,7 @@ import { maakAnder, MIDDAG, zetKlok, type Delft } from './delfthulp';
 /** Zaken met een eigen lijst waren, op een station waar ze echt zijn. */
 const ZAKEN: [naam: string, soort: Winkelsoort, code: Proefcode, schappen: Schapsoort[]][] = [
   ['Etos', 'drogist', 'UT', ['verzorging', 'gezond']],
+  ['HEMA', 'warenhuis', 'UT', ['huis', 'lezen', 'snack', 'drinken']],
 ];
 let proef: Delft | undefined;
 afterEach(() => {
@@ -19,6 +20,8 @@ afterEach(() => {
 /** Zaken waar je bij de toonbank bestelt en je eten wordt gemaakt. */
 const EETHUIZEN: [naam: string, soort: Winkelsoort, code: Proefcode, product: string][] = [
   ['Burger King', 'burger', 'UT', 'burger-kaas'],
+  ['HEMA', 'warenhuis', 'UT', 'broodje-rookworst'],
+  ["Julia's", 'pasta', 'UT', 'pasta-pesto'],
   // YO! Sushi zit niet in Utrecht; een even groot pand daar doet voor.
   ['Dudok Patisserie', 'sushi', 'UT', 'ramen'],
 ];

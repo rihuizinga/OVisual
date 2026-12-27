@@ -1,4 +1,4 @@
-import { euro, SPEELGELD, STATIEGELD, TASPRIJS } from './geld';
+import { euro, SPEELGELD, SPELPRIJZEN, STATIEGELD, TASPRIJS } from './geld';
 import type { Bon, Kassa } from './kassa';
 import { metHoofdletter, product } from './producten';
 import type { Winkelstaat } from './winkelstaat';
@@ -104,7 +104,7 @@ export function schermbeeld(staat: Winkelstaat, kassa: Kassa, wie: string): Sche
     case 'betaalkeuze': {
       const past = staat.past(wie, regels.length);
       return {
-        titel: past ? 'Hoe wil je betalen?' : 'Je tas is vol', uitleg: past ? SPEELGELD : TAS_VOL, totaal: euro(bedrag.totaal),
+        titel: past ? 'Hoe wil je betalen?' : 'Je tas is vol', uitleg: past ? SPELPRIJZEN : TAS_VOL, totaal: euro(bedrag.totaal),
         regels: bonregels(regels.map((regel) => regel.product), bedrag),
         knoppen: [...(past ? BETAALKNOPPEN : []), { id: 'terug', naam: 'Terug' }],
       };

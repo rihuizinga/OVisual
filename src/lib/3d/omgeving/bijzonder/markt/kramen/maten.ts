@@ -5,6 +5,8 @@ import { nederlandseTijd } from '@/lib/nederlandseTijd';
  * kramen er zijn, wat ze verkopen en hun kleuren. Meters langs de noordkant, net als de terrassen.
  */
 export const KRAAM = { breed: 4, diep: 2, hoog: 2.35, nok: 2.95, luifel: 0.8, tafel: 0.85 } as const;
+/** Breedte van een baan in het zeil: zes per kraam. */
+export const BAAN_M = (KRAAM.breed - 0.1) / 6;
 export const SOORTEN = ['groente', 'kaas', 'brood', 'stof'] as const;
 export type Soort = (typeof SOORTEN)[number];
 

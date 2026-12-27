@@ -1,26 +1,20 @@
 import * as THREE from 'three';
 import { product, type Schapsoort } from '@/lib/winkel/producten';
-import { inWinkel } from '../indeling/stelsel';
+import { draaiing, inWinkel } from '../indeling/stelsel';
 import type { Indeling } from '../indeling/typen';
 import { ZAKEN } from '../indeling/zaken';
 import { hout, menubord } from './bordjes';
 import { kleur } from './bouwer';
 import type { Werk } from './koeling';
 import { bouwWandklok } from './grill/wandklok';
-import { prent, wandtegels } from './prenten';
+import { prent } from './prenten';
+import { hanglamp } from './stijl/hanglamp';
+import { stijlVan } from './stijl/stijl';
+import { wandtegels } from './stijl/wandwerk';
 
-const [DONKER, WIT, LAMP] = [kleur('#24272b'), kleur('#ffffff'), kleur('#ffd9a0', 1.6)];
+const [DONKER, WIT] = [kleur('#24272b'), kleur('#ffffff')];
 const TEGELVLAK_M = 0.6;
 const [LAMBRISERING_M, BAND_M] = [1.02, 0.36];
-
-/** Hanglampje: snoer, kap en een warm peertje. */
-function hanglamp({ bouw, gloed }: Werk, [x, y, z]: readonly [number, number, number], plafond: number, tint: string) {
-  bouw.zet(x, 0, z);
-  gloed.zet(x, 0, z);
-  bouw.doos({ op: [0, y + 0.2, 0], maat: [0.008, plafond - y - 0.2, 0.008], kleur: DONKER, zonder: ['onder', 'boven'] });
-  bouw.neem(new THREE.CylinderGeometry(0.035, 0.16, 0.2, 14, 1, true).translate(0, y + 0.1, 0), kleur(tint));
-  gloed.neem(new THREE.CylinderGeometry(0.15, 0.15, 0.004, 14).translate(0, y + 0.012, 0), LAMP);
-}
 
 /** Wat er boven een menubord staat, naar het eerste wat erop staat. */
 const KOP: Partial<Record<Schapsoort, string>> = { heet: 'Warm' };
@@ -37,7 +31,7 @@ type Bordvlak = readonly [van: number, tot: number];
 export function achterwand({ bouw, gloed, vel, tint }: Werk, { diep, breed, hoog, meubels, kaart, soort }: Indeling): Bordvlak | null {
   for (const een of [bouw, gloed]) een.zet();
   const [z, half, boven] = [-diep + 0.045, breed / 2 - 0.03, hoog - 0.04 - BAND_M];
-  const tegels = wandtegels(vel, ZAKEN[soort].tegels ?? '#d5c5ab');
+  const tegels = wandtegels(vel, stijlVan(soort).tegels);
   const [nx, ny] = [Math.max(1, Math.round((half * 2) / TEGELVLAK_M)), Math.max(1, Math.round(boven / TEGELVLAK_M))];
   for (let i = 0; i < nx; i++) {
     for (let j = 0; j < ny; j++) {
@@ -62,8 +56,21 @@ export function achterwand({ bouw, gloed, vel, tint }: Werk, { diep, breed, hoog
   return [wand.x - bordhelft, wand.x + bordhelft];
 }
 
+/** Menubord boven de planken achter een toonbank die langs de zijwand staat. */
+export function zijbord({ bouw, gloed, vel, tint }: Werk, { hoog, meubels, kaart }: Indeling) {
+  const wand = meubels.find(({ soort }) => soort === 'achterwand');
+  if (!wand) return;
+  for (const een of [bouw, gloed]) een.zet(wand.x, 0, wand.z, draaiing(wand.hoek));
+  const y = wand.hoog + 0.05;
+  const h = Math.min(0.6, hoog - 0.06 - y);
+  const half = h / 0.75;
+  bouw.doos({ op: [0, y - 0.025, 0.06], maat: [half * 2 + 0.05, h + 0.05, 0.05], kleur: DONKER });
+  gloed.paneel([-half, half], [y, y + h], 0.088, kleur('#ffffff', 0.9), menubord(vel, 'Van de toonbank', kaart, tint));
+}
+
 /** Houten lambrisering en ingelijste prenten langs de zijwanden. */
-function zijwanden({ bouw, vel }: Werk, { diep, breed, meubels }: Indeling) {
+function zijwanden({ bouw, vel }: Werk, { diep, breed, meubels, soort }: Indeling) {
+  const { prenten } = stijlVan(soort);
   const overeind = hout(vel, true);
   const half = breed / 2 - 0.02;
   for (const kant of [-1, 1]) {
@@ -84,7 +91,8 @@ function zijwanden({ bouw, vel }: Werk, { diep, breed, meubels }: Indeling) {
       if (hoge.some((meubel) => Math.abs(meubel.z - z) < meubel.breed / 2 + 0.38)) continue;
       const [b, h, y] = [0.5, 0.65, 1.32 + (i % 2) * 0.08];
       bouw.doos({ op: [rechts, y, 0.03], maat: [b + 0.04, h + 0.04, 0.03], kleur: DONKER, zonder: ['achter'] });
-      bouw.paneel([rechts - b / 2, rechts + b / 2], [y + 0.02, y + 0.02 + h], 0.047, WIT, prent(vel, i + (kant > 0 ? 1 : 0)));
+      const beeld = prent(vel, prenten[(i + (kant > 0 ? 1 : 0)) % prenten.length]!);
+      bouw.paneel([rechts - b / 2, rechts + b / 2], [y + 0.02, y + 0.02 + h], 0.047, WIT, beeld);
     }
   }
 }
@@ -107,7 +115,7 @@ export function maakGezellig(werk: Werk, indeling: Indeling) {
   const { meubels, hoog, breed, diep, soort } = indeling;
   const borden = achterwand(werk, indeling);
   zijwanden(werk, indeling);
-  const kap = ZAKEN[soort].kap ?? '#a9835c';
+  const { lamp } = stijlVan(soort);
   for (const meubel of meubels) {
     if (!['toonbank', 'vitrine', 'bar', 'tafel'].includes(meubel.soort)) continue;
     const aantal = meubel.soort === 'tafel' ? 1 : Math.max(1, Math.round(meubel.breed / 1.1));
@@ -115,7 +123,7 @@ export function maakGezellig(werk: Werk, indeling: Indeling) {
       const [x, z] = inWinkel(meubel, ((i + 0.5) / aantal - 0.5) * meubel.breed, meubel.diep / 2);
       // Niet voor een menubord: dat moet je kunnen lezen.
       const voorBord = borden && ['toonbank', 'vitrine'].includes(meubel.soort) && x > borden[0] - 0.4 && x < borden[1] + 0.4;
-      if (!voorBord) hanglamp(werk, [x, Math.max(1.95, hoog - 0.66), z], hoog - 0.04, kap);
+      if (!voorBord) hanglamp(werk, [x, Math.max(1.95, hoog - 0.66), z], hoog - 0.04, lamp);
     }
   }
   if (ZAKEN[soort].eten) return bouwWandklok(werk, indeling);

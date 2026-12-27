@@ -80,6 +80,7 @@ export function maakRonde(wie: Ganger, opzet: Controleopzet, benen: Benen, bocht
       if (!doel && !zoek(mensen)) return null;
       if (!beurt) volgSpeler();
       if (!doel || !plek || wie.weg.length > 0 || benen.zichtbaar() < 1 || (!beurt && !draai(wie, plek.hoek, sec))) return {};
+      if (!beurt && !doel.passagier && opzet.wacht?.()) return {};
       beurt ??= maakBeurt(doel, () => ({ ...wie.plek, hoek: wie.hoek }), (stand) => inWereld(bocht, stand), opzet);
       const beeld = beurt.volg(sec);
       if (!beeld) return (klaar(), {});

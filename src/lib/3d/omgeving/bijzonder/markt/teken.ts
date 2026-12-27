@@ -159,6 +159,7 @@ export const TEKEN = `
     if (stof == ${STOF.steen}) { ${VERWEER} }
   } else if (stof == ${STOF.ruitjes}) kleur = glas(kleur, vPlek, vec2(0.23, 0.29), 0.03, vec3(0.5, 0.48, 0.42), pix, spiegelt);
   else if (stof == ${STOF.lood}) kleur = glas(kleur, vPlek, vec2(0.14, 0.18), 0.014, vec3(0.05), pix, spiegelt);
+  else if (stof == ${STOF.ruit}) kleur = glas(kleur, vPlek, vec2(0.62, 0.95), 0.055, vec3(0.62, 0.58, 0.48), pix, spiegelt);
   else if (stof == ${STOF.kerkglas}) {
     kleur = glas(kleur, vPlek, vec2(0.3, 0.42), 0.022, vec3(0.04), pix, spiegelt);
     // Gebrandschilderd glas is mat van buiten: het spiegelt de lucht maar zwak.
@@ -186,6 +187,7 @@ export const TEKEN = `
     float aan = step(0.45, hash(floor(vWereld.xz / 2.5) + floor(vWereld.y / 5.0)));
     gloed = vec3(1.0, 0.62, 0.3) * lampen * aan * 0.45 * step(0.05, spiegelt);
   }
+  if (stof == ${STOF.ruit}) gloed = vec3(1.0, 0.66, 0.34) * lampen * 0.5 * step(0.35, hash(vVerf.rg * 91.0)) * step(0.05, spiegelt);
   float ligt = sneeuw * smoothstep(0.25, 0.75, vStand.y);
   kleur = mix(kleur, vec3(0.80, 0.83, 0.89), ligt);
   spiegelt *= 1.0 - ligt;

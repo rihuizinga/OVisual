@@ -33,6 +33,8 @@ import { adem, leunEnKijk, maakRuimte, zetStaan, zetVliegen } from './standen';
 
 /** Een gebaar begint en eindigt in een kwart seconde. */
 const OVERGANG = 1 / 0.25;
+/** Zo klein is een hoofd dat niet in beeld hoort; nul kan niet, want dan klopt het licht niet meer. */
+const WEG = 0.001;
 
 export type { Personagehouding };
 
@@ -230,7 +232,7 @@ export function maakBeweger(eigen: number) {
       s.controle.buig(pose, Math.max(s.zit, s.stoel.zit));
       const [opzij, diep, draai] = s.plaats.uit;
       [lijf.x, lijf.y, lijf.z, lijf.hoek] = [s.rit.x + opzij, s.rit.y, s.rit.z + diep, s.rit.hoek + draai];
-      [lijf.schaal, lijf.hoofd] = [drager.schaal, drager.hoofd];
+      [lijf.schaal, lijf.hoofd] = [drager.schaal, h.zonderHoofd ? WEG : drager.hoofd];
       s.handen.wieg(pose, h.balie);
       zetSprong(s.sprong, pose, vloeiend(Math.max(s.draagt, s.lagen[VASTHOUDEN.telefoon]!, s.lagen[VASTHOUDEN.koffie]!)));
       zetBotten(pose, lijf);

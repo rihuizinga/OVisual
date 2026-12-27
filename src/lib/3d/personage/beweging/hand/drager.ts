@@ -58,6 +58,8 @@ export interface Personagehouding extends Houding {
   scan?: Plaats & { staand?: boolean };
   /** Conducteur: heeft het apparaat voor kaartjes voor de buik, ook tijdens het lopen, of houdt het ergens bij. */
   scanner?: Scanner;
+  /** Je kijkt door de ogen van deze persoon: dan zit het hoofd zelf niet in beeld. */
+  zonderHoofd?: boolean;
   /** Pakt telefoon of vervoerspas uit de binnenzak en laat die zien; zonder dit veld gaat hij weer weg. Kan zittend en staand. */
   kaart?: Kaart;
   /** Wijst met een vinger naar een plek in de wereld, dichtbij zoals op een scherm of ver weg. Kan zittend en staand, voor of opzij. */

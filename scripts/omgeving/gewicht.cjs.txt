@@ -1,0 +1,94 @@
+/**
+ * Telt wat de telefoon per beeld moet tekenen, op drie vaste plekken in Delft, inclusief schaduw. Uitleg staat in LEESMIJ.md.
+ * Gebruik: zie LEESMIJ.md. Geeft een foutcode als een plek boven de grens komt.
+ */
+const { chromium } = require('playwright');
+
+const ADRES = process.env.ADRES ?? 'http://localhost:5173/';
+const GRENS = 200_000;
+/** Waar je staat en waar je naar kijkt, in meters rond het station: x oost, z zuid. */
+const PLEKKEN = {
+  markt: { ik: [205, -545], naar: [170, -590] },
+  stationsplein: { ik: [48, -28], naar: [25, -60] },
+  gracht: { ik: [140, -420], naar: [130, -320] },
+};
+/** Zonder grafische kaart duurt een beeld hier een seconde, en wat achter huizen schuilgaat is pas na een aantal beelden bekend. */
+const [OPENEN_MS, WACHT_MS, MET_WEBGL] = [45_000, 40_000, ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']];
+
+/** Draait in de pagina: tekent één beeld en telt per onderdeel mee wat er naar de grafische kaart gaat. */
+function tel() {
+  const { renderer, scene, camera } = window.toneel;
+  const delen = new Map();
+  const som = { beeld: 0, schaduw: 0, opdrachten: 0 };
+  const teken = renderer.renderBufferDirect;
+  const naamVan = (ding) => {
+    const pad = [];
+    for (let deel = ding; deel && deel !== scene; deel = deel.parent) {
+      pad.unshift(deel.name || `${deel.type}#${deel.parent?.children.indexOf(deel)}`);
+    }
+    return pad.slice(0, 4).join('/');
+  };
+  const driehoeken = (vorm, ding, groep) => {
+    if (!ding.isMesh) return 0;
+    if (ding.isBatchedMesh) return ding._multiDrawCounts.slice(0, ding._multiDrawCount).reduce((a, b) => a + b, 0) / 3;
+    const alles = vorm.index?.count ?? vorm.attributes.position?.count ?? 0;
+    const keer = ding.isInstancedMesh ? ding.count : vorm.isInstancedBufferGeometry ? vorm.instanceCount : 1;
+    return (Math.min(alles, vorm.drawRange.count, groep?.count ?? Infinity) / 3) * keer;
+  };
+  renderer.renderBufferDirect = function telMee(oog, _, vorm, materiaal, ding, groep) {
+    const aantal = driehoeken(vorm, ding, groep);
+    const soort = oog === camera && !materiaal.isMeshDepthMaterial ? 'beeld' : 'schaduw';
+    const naam = naamVan(ding);
+    const deel = delen.get(naam) ?? { beeld: 0, schaduw: 0, opdrachten: 0 };
+    delen.set(naam, deel);
+    for (const lijst of [som, deel]) {
+      lijst[soort] += aantal;
+      if (aantal > 0) lijst.opdrachten++;
+    }
+    return teken.apply(this, arguments);
+  };
+  renderer.shadowMap.needsUpdate = true;
+  renderer.render(scene, camera);
+  renderer.renderBufferDirect = teken;
+  const zwaarst = [...delen].sort(([, a], [, b]) => b.beeld + b.schaduw - a.beeld - a.schaduw).slice(0, 10);
+  return { som, zwaarst };
+}
+
+async function meet(pagina, naam) {
+  await pagina.evaluate(({ ik: [x, z], naar: [nx, nz] }) => {
+    window.wereld.speler.verplaats({ x, y: 0, z, hoek: Math.atan2(nx - x, z - nz) });
+  }, PLEKKEN[naam]);
+  await pagina.waitForTimeout(WACHT_MS);
+  const { som, zwaarst } = await pagina.evaluate(tel);
+  const totaal = Math.round(som.beeld + som.schaduw);
+  console.log(`\n${naam}: ${totaal} driehoeken (waarvan schaduw ${Math.round(som.schaduw)}) in ${som.opdrachten} opdrachten`);
+  for (const [deel, { beeld, schaduw, opdrachten }] of zwaarst) {
+    console.log(`  ${Math.round(beeld)} + ${Math.round(schaduw)} schaduw, ${opdrachten}x  ${deel}`);
+  }
+  return totaal <= GRENS;
+}
+
+async function start() {
+  const browser = await chromium.launch({
+    args: MET_WEBGL, ...(process.env.HTTPS_PROXY && { proxy: { server: process.env.HTTPS_PROXY, bypass: 'localhost' } }),
+  });
+  const kijk = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, ignoreHTTPSErrors: !!process.env.HTTPS_PROXY });
+  const pagina = await kijk.newPage();
+  // Midden op de dag: dan is er zon en dus schaduw.
+  await pagina.clock.setFixedTime(new Date('2026-12-26T12:30:00Z'));
+  await pagina.goto(ADRES);
+  await pagina.getByRole('button', { name: /Stap in de wereld/ }).click();
+  await pagina.waitForTimeout(OPENEN_MS);
+  const namen = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(PLEKKEN);
+  const teZwaar = [];
+  for (const naam of namen) if (!(await meet(pagina, naam))) teZwaar.push(naam);
+  await browser.close();
+  if (teZwaar.length === 0) return;
+  console.log(`\nBoven de ${GRENS}: ${teZwaar.join(', ')}`);
+  process.exitCode = 1;
+}
+
+start().catch((fout) => {
+  console.error(fout.message);
+  process.exit(1);
+});

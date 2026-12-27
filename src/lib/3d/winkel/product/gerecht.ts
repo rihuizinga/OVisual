@@ -63,14 +63,34 @@ const salade: Inhoud = ({ stift, b, h, product: { tint: [kleur] } }) => {
   for (let i = 0; i < 90; i++) bol(stift, kleuren[i % 5]!, ((i * 37) % 100) * b * 0.01, ((i * 61) % 100) * h * 0.01, h * 0.12, h * 0.07, i);
 };
 
+/** Sliertjes of buisjes pasta, met saus en kaas. */
+const pasta: Inhoud = ({ stift, b, h, product: { tint: [saus] } }, los) => {
+  vak(stift, meng(saus, -0.15), 0, 0, b, h);
+  for (let i = 0; i < 60; i++) {
+    stift.save();
+    stift.translate(los() * b, los() * h);
+    stift.rotate(los() * 3);
+    vak(stift, meng('#efd68c', los() * 0.3 - 0.15), -h * 0.14, -h * 0.045, h * 0.28, h * 0.09, h * 0.03);
+    stift.restore();
+  }
+  for (let i = 0; i < 40; i++) {
+    bol(stift, i % 4 ? meng(saus, los() * 0.2) : '#fffbe8', los() * b, los() * h, h * 0.07, h * 0.045, los() * 3);
+  }
+};
+
+/** Laagjes cake en room, met cacao erop. */
+const laagjes: Inhoud = ({ stift, b, h, product: { tint: [cacao] } }) => {
+  ['#b98a5a', '#fbf3df', '#a87848', '#fbf3df', cacao].forEach((kleur, i) => vak(stift, kleur, 0, h * (0.8 - i * 0.2), b, h * 0.2));
+};
+
 const GERECHTEN: Record<string, Inhoud> = {
-  uienringen: ringen, ramen, 'rijst-kip': opRijst, 'rijst-zalm': opRijst, gyoza: stukjes, edamame: stukjes,
+  uienringen: ringen, ramen, 'rijst-kip': opRijst, 'rijst-zalm': opRijst, gyoza: stukjes, edamame: stukjes, tiramisu: laagjes,
 };
 
 /** Wat er in een bakje zit. */
 export function tekenGerecht(doek: Doek) {
   const { id } = doek.product;
-  const inhoud = GERECHTEN[id] ?? (id.startsWith('friet') ? friet : salade);
+  const inhoud = GERECHTEN[id] ?? (id.startsWith('friet') ? friet : id.startsWith('pasta-') ? pasta : salade);
   inhoud(doek, strooi(id));
 }
 
@@ -86,4 +106,15 @@ export function tekenSushi({ stift, b, h, product: { tint: [vulling, vlak], naam
     bol(stift, vulling, x, h * 0.5, h * 0.13, h * 0.15);
   }
   vak(stift, 'rgba(255,255,255,0.25)', b * 0.42, 0, b * 0.58, h * 0.14);
+}
+
+/** Roze glazuur, gele room en bladerdeeg eronder. */
+export function tekenTompouce({ stift, b, h, product: { tint: [room, glazuur] } }: Doek) {
+  vak(stift, '#c98f4c', 0, 0, b, h);
+  for (let i = 0; i < 6; i++) vak(stift, i % 2 ? '#dba965' : '#b57a3a', 0, h * (0.82 + i * 0.03), b, h * 0.03);
+  vak(stift, room, 0, h * 0.3, b, h * 0.52);
+  vak(stift, meng(room, 0.4), 0, h * 0.34, b, h * 0.08);
+  vak(stift, '#c98f4c', 0, h * 0.22, b, h * 0.09);
+  vak(stift, glazuur, 0, 0, b, h * 0.24);
+  vak(stift, meng(glazuur, 0.4), 0, h * 0.04, b, h * 0.05);
 }

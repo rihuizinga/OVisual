@@ -11,10 +11,10 @@ import { maakTorengroep } from './bijzonder/torengroep';
 import { maakAankleder } from './pand/aankleden';
 import { maakLigging } from './pand/ligging';
 import { maakPandmateriaal } from './pand/materiaal';
-import { beperkGeheugen, maakBlik } from './kijkbereik';
+import { beperkGeheugen, maakBlik } from './zicht/kijkbereik';
 import { splitsOverSpoor, terugNaarBegin } from './gebouwtegel';
 import { haalOpnieuwNaUitval, vergeetTegels } from './loslaten';
-import { maakBlikrichting, maakVakkiezer } from './schaduwbereik';
+import { maakBlikrichting, maakVakkiezer } from './zicht/schaduwbereik';
 import { isVak, knipInVakken } from './vakken';
 
 const BRON = 'https://api.pdok.nl/kadaster/3d-basisvoorziening/ogc/v1/collections/gebouwen/3dtiles';
@@ -82,14 +82,24 @@ function maakTegels({ camera, renderer }: Pick<Toneel, 'camera' | 'renderer'>) {
 function luisterNaarTegels(
   tegels: TilesRenderer, { renderer, vraagBeeld }: Opzet['toneel'], verwerk: (scene: THREE.Object3D) => void, bijAlles: () => void,
 ) {
-  tegels.addEventListener('tiles-load-end', () => {
+  const klaar = () => {
     bijAlles();
     vraagBeeld();
-  });
+  };
+  const bijModel = ({ scene }: { scene: unknown }) => verwerk(scene as THREE.Object3D);
+  tegels.addEventListener('tiles-load-end', klaar);
   tegels.addEventListener('needs-update', vraagBeeld);
   tegels.addEventListener('needs-render', vraagBeeld);
-  tegels.addEventListener('load-model', ({ scene }) => verwerk(scene as THREE.Object3D));
-  return haalOpnieuwNaUitval(renderer.domElement, tegels, vraagBeeld);
+  tegels.addEventListener('load-model', bijModel);
+  const stop = haalOpnieuwNaUitval(renderer.domElement, tegels, vraagBeeld);
+  return () => {
+    stop();
+    // De browser houdt de laatste gebouwen soms vast. Via deze luisteraars zou dan de hele oude wereld in het geheugen blijven.
+    tegels.removeEventListener('tiles-load-end', klaar);
+    tegels.removeEventListener('needs-update', vraagBeeld);
+    tegels.removeEventListener('needs-render', vraagBeeld);
+    tegels.removeEventListener('load-model', bijModel);
+  };
 }
 
 /** Houdt bij waar de gebouwen en torens staan ten opzichte van het middelpunt. */
@@ -156,8 +166,8 @@ export function laadGebouwen(opzet: Opzet): Gebouwen {
     ververs() {
       if (gestopt) return;
       haalOp();
-      kiesVakken(camera.position, maakBlikrichting(camera));
-      if (plek.ververs(camera.position)) vraagBeeld();
+      const bezig = kiesVakken(camera.position, maakBlikrichting(camera));
+      if (plek.ververs(camera.position) || bezig) vraagBeeld();
     },
     verplaats(nieuwMidden, foto) {
       if (vast) naarBegin = terugNaarBegin(midden, nieuwMidden);

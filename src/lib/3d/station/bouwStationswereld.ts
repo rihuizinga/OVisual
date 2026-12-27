@@ -65,6 +65,11 @@ export function bouwStationswereld(plattegrond: Plattegrond, code: string, optie
   return voltooi(werkStationswereld(plattegrond, code, opties));
 }
 
+/** Wat alleen sommige stations hebben. */
+const NIETS = {
+  stalling: undefined, piano: undefined, informatie: undefined, gemeente: undefined, gemist: undefined, halborden: undefined,
+};
+
 /**
  * Hetzelfde station in kleine hapjes, zodat het beeld niet stilvalt: roep elk beeld een paar keer `next()` aan tot het klaar is.
  * Stop je halverwege, gooi het werk dan gewoon weg; er staat nog niets in beeld.
@@ -84,8 +89,7 @@ export function* werkStationswereld(
   if (!deel) return ruimMaterialenOp(materialen);
   const { plaats, schermen, deurwerk, gaten, vervangt, sporen } = deel;
   const zicht: Zicht = deel.zicht;
-  const leeg = { stalling: undefined, piano: undefined, informatie: undefined, gemist: undefined, halborden: undefined };
-  const { stalling, piano, informatie, gemist, halborden } = { ...leeg, ...deel };
+  const { stalling, piano, informatie, gemeente, gemist, halborden } = { ...NIETS, ...deel };
   const { stelsel } = plaats;
   const { lagen, ververs } = yield* plaats.bouw(zicht.diep?.grens);
   const vloerplekken = yield* maakDweilplekken(stelsel, plaats.vloeren, plaats.hindernissen);
@@ -105,7 +109,7 @@ export function* werkStationswereld(
     poorten: deel.poorten,
     bakken: plaats.bakken,
     ...(stalling && { stalling }), ...(piano && { piano }), ...(informatie && { informatie }),
-    ...(gemist && { gemist }),
+    ...(gemeente && { gemeente }), ...(gemist && { gemist }),
     vloerplekken,
     bijGebeurtenis(luister) {
       plaats.luisteraars.add(luister);

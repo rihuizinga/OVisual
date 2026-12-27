@@ -12,9 +12,10 @@ export type Aard = 'vriendelijk' | 'verlegen' | 'kortaf' | 'uitbundig' | 'dromer
 /** Waarom iemand liever niet praat. */
 export type Afstand = 'haast' | 'rust' | 'koptelefoon';
 
-/** Wie hier aan het werk is. Zonder rol is iemand reiziger. `reisinfo` en `gemeente` zitten achter een vaste balie. */
+/** Wie hier werkt. Zonder rol is iemand reiziger. `reisinfo` en `gemeente` zitten achter een balie, `markt` staat achter een kraam. */
 export const ROLLEN = [
   'conducteur', 'service', 'kiosk', 'koffie', 'supermarkt', 'schoonmaak', 'spoor', 'bus', 'tram', 'reisinfo', 'gemeente',
+  'markt',
 ] as const;
 export type Rol = (typeof ROLLEN)[number];
 /** Wat je aan iemand kunt zien en waar een gesprek dus bij moet passen. */
@@ -40,8 +41,11 @@ export const GEBEURTENISSEN = ['rij', 'afval', 'opgeraapt', 'schoonmaken', 'beze
  * `kaartcontrole`: de conducteur staat voor je en wil je kaartje zien.
  */
 export type Gebeurtenis = (typeof GEBEURTENISSEN)[number];
-/** Balies waar iemand achter zit. `ontvangstbalie` en `gemeentebalie` (1 tot en met 12) zijn van de gemeente. */
-export const BALIES = ['reisinfobalie', 'ontvangstbalie', 'gemeentebalie'] as const;
+/** Kramen van de weekmarkt in Delft, een voor elke soort waren. Ze staan buiten. */
+export const KRAMEN = ['groentekraam', 'kaaskraam', 'broodkraam', 'stofkraam'] as const;
+export type Marktkraam = (typeof KRAMEN)[number];
+/** Waar iemand achter zit of staat. `ontvangstbalie` en `gemeentebalie` (1 tot en met 12) zijn van de gemeente. */
+export const BALIES = ['reisinfobalie', 'ontvangstbalie', 'gemeentebalie', ...KRAMEN] as const;
 export type Balie = (typeof BALIES)[number];
 /** Wat er binnen een paar meter staat, op dezelfde verdieping. */
 export const NABIJ = ['roltrap', 'trap', 'bank', 'bord', ...BALIES] as const;

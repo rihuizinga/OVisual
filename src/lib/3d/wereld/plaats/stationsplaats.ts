@@ -64,6 +64,10 @@ function padenVan(kaart: Plattegrond, openingen: Punt[][], grond: Straathoogte):
     .map((vloer) => ({ ...vloer, gaten: [...(vloer.gaten ?? []), ...openingen] }));
 }
 
+/** Hier is een gebouw op de kaart niet massief: het station heeft er zelf een hal, een trap of een doorgang. */
+const hol = ({ vervangt, gaten, vloeren }: Stationswereld): Punt[][] =>
+  [...vervangt, ...gaten, ...vloeren.filter(({ soort }) => soort === 'gang').map(({ vlak }) => [...vlak])];
+
 const DAK_M = 14;
 
 function maakBinnen({ vervangt }: Stationswereld, ruimte: Ruimte, grond: Straathoogte) {
@@ -135,7 +139,7 @@ export function* werkStationsplaats(
   const doelen = inDeStad.flatMap(({ plekken }) => plekken);
   yield;
   const straat = maakStraat({
-    plattegrond, navigatie, paden, haalPadenWeg, grond, begin, doelen, landingsplekken, binnen, openingen, vervangt: wereld.vervangt,
+    plattegrond, navigatie, paden, haalPadenWeg, grond, begin, doelen, landingsplekken, binnen, openingen, vervangt: hol(wereld),
   });
   const spoorvrij = zoekSpoorvrij(wereld);
   return {

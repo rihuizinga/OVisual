@@ -22,3 +22,8 @@ test('elke zaak met eigen schappen heeft waren om ze mee te vullen', () => {
 test('een drogist verkoopt niets om op te eten', () => {
   expect(uitSchap('verzorging', 'gezond').every(({ manier }) => manier === 'bewaren')).toBe(true);
 });
+
+test('alle etiketten passen op het gedeelde vel', () => {
+  // Twaalf bij twaalf vakjes; komt er meer bij, maak dan een tweede vel in `productvel.ts`.
+  expect(PRODUCTEN.length).toBeLessThanOrEqual(144);
+});

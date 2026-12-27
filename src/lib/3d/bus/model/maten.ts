@@ -11,8 +11,9 @@ export const HALF = 1.275;
 /** Binnenkant van de wand. */
 export const BINNEN = 1.2;
 
+/** De hoogte van het plafond is geschat: hoog genoeg om ook achterin, op de hogere vloer, rechtop te staan. */
 export const HOOG = {
-  rok: 0.3, plint: 0.95, ruitOnder: 1.02, ruitBoven: 2.32, kroon: 2.42, dakrand: 2.68, dak: 2.88, plafond: 2.42,
+  rok: 0.3, plint: 0.95, ruitOnder: 1.02, ruitBoven: 2.32, kroon: 2.42, dakrand: 2.68, dak: 2.88, plafond: 2.66,
 } as const;
 
 export const VLOER = 0.33;

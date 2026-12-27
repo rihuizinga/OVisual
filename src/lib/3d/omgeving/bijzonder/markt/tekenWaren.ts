@@ -1,3 +1,4 @@
+import { BAAN_M } from './kramen/maten';
 import { STOF } from './vorm/typen';
 
 /**
@@ -47,7 +48,12 @@ export const WAREN_KOP = `
   }`;
 
 export const WAREN = `
-  if (stof >= ${STOF.fruit}) {
+  if (stof == ${STOF.zeil}) {
+    // Vanuit het midden van de kraam om en om; van ver loopt de rand zacht over.
+    float baan = vPlek.x / ${BAAN_M.toFixed(4)}, rand = max(groei.x / ${BAAN_M.toFixed(4)}, 1e-3);
+    float wit = smoothstep(-rand, rand, 0.25 - abs(fract(baan * 0.5 + 0.25) - 0.5));
+    kleur = mix(kleur, vec3(0.783, 0.752, 0.676), mix(wit, 0.5, smoothstep(0.4, 1.2, rand)));
+  } else if (stof >= ${STOF.fruit} && stof <= ${STOF.stapel}) {
     vec2 helling;
     kleur = waren(stof, kleur, vPlek, pix, helling);
     vec3 naast = normalize(vec3(vStand.z, 0.0, -vStand.x) + vec3(1e-5, 0.0, 0.0));

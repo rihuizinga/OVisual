@@ -31,17 +31,25 @@ function zetCamera({ camera, belicht }: Toneel, { x, z, hoek, hoogte }: Vliegsta
   belicht(new THREE.Vector3(x + Math.sin(hoek) * hoogte, 0, z - Math.cos(hoek) * hoogte));
 }
 
-/** Viel de grafische kaart even weg, dan is het licht ook weg. Opnieuw zetten tekent meteen een nieuw beeld. */
-function houdVerlicht(canvas: HTMLCanvasElement, verlicht: () => void): () => void {
-  verlicht();
-  canvas.addEventListener('webglcontextrestored', verlicht);
-  return () => canvas.removeEventListener('webglcontextrestored', verlicht);
+/** Waar je vloog toen het toestel het beeld afpakte. */
+export interface Terugvlucht {
+  plek: Coordinaat;
+  hoek: number;
+  hoogte: number;
 }
 
-/** Vrij rondvliegen boven Nederland. `bijPlek` meldt af en toe waar je bent. */
-export function maakVlucht(canvas: HTMLCanvasElement, begin: Coordinaat, bijPlek: (plek: Coordinaat) => void) {
-  let stand = boven(BEGINHOOGTE_M);
-  let doelhoogte = BEGINHOOGTE_M;
+interface Vluchtopties {
+  /** Meldt af en toe waar je bent. */
+  bijPlek: (plek: Coordinaat) => void;
+  /** Vlieg hier verder in plaats van bij het begin. */
+  terug: Terugvlucht | null;
+}
+
+/** Vrij rondvliegen boven Nederland. */
+export function maakVlucht(canvas: HTMLCanvasElement, doel: Coordinaat, { bijPlek, terug }: Vluchtopties) {
+  const begin = terug?.plek ?? doel;
+  let stand: Vliegstand = terug ? { x: 0, z: 0, hoek: terug.hoek, hoogte: terug.hoogte } : boven(BEGINHOOGTE_M);
+  let doelhoogte = stand.hoogte;
   let invoer = STIL;
   let vorige = performance.now();
   let totMelding = 0;
@@ -83,10 +91,12 @@ export function maakVlucht(canvas: HTMLCanvasElement, begin: Coordinaat, bijPlek
     },
   });
 
-  const stopLicht = houdVerlicht(canvas, () => ondergrond.zetLampen(zetLicht(toneel, begin)));
+  ondergrond.zetLampen(zetLicht(toneel, begin));
 
   return {
     stuur,
+    /** Om hier straks verder te vliegen. */
+    terug: (): Terugvlucht => ({ plek: ondergrond.plek(stand.x, stand.z), hoek: stand.hoek, hoogte: stand.hoogte }),
     /** Maal deze factor hoger of lager. */
     zetHoogte(factor: number) {
       doelhoogte = Math.min(HOOGST_M, Math.max(LAAGST_M, doelhoogte * factor));
@@ -94,7 +104,6 @@ export function maakVlucht(canvas: HTMLCanvasElement, begin: Coordinaat, bijPlek
       toneel.vraagBeeld();
     },
     opruimen() {
-      stopLicht();
       [veeg, ondergrond, toneel].forEach((deel) => deel.opruimen());
     },
   };

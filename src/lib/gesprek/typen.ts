@@ -34,13 +34,16 @@ export interface Persoon {
 
 export type Plek = 'perron' | 'hal' | 'trein' | 'buiten' | 'winkel' | 'stalling';
 /** Wat er vlakbij te zien is terwijl je praat, of net te zien was. */
-export const GEBEURTENISSEN = ['rij', 'afval', 'opgeraapt', 'schoonmaken', 'bezet', 'fietsKwijt', 'kaartcontrole'] as const;
+export const GEBEURTENISSEN = ['rij', 'afval', 'opgeraapt', 'schoonmaken', 'bezet', 'fietsKwijt', 'kaartcontrole', 'zwartrijden'] as const;
 /**
  * `rij`: wachten bij de zelfscan. `afval`: iemand liet iets vallen. `opgeraapt`: de speler ruimde iets op.
  * `schoonmaken`: er is een schoonmaker bezig. `bezet`: wachten op de wc. `fietsKwijt`: iemand zoekt een fiets.
  * `kaartcontrole`: de conducteur staat voor je en wil je kaartje zien.
+ * `zwartrijden`: jij ging zonder in te checken door een poortje en nu spreekt iemand van de NS je aan.
  */
 export type Gebeurtenis = (typeof GEBEURTENISSEN)[number];
+/** Hoe jij zonder in te checken door het poortje kwam. */
+export type Zwartgang = 'gesprongen' | 'meegeglipt';
 /** Kramen van de weekmarkt in Delft, een voor elke soort waren. Ze staan buiten. */
 export const KRAMEN = ['groentekraam', 'kaaskraam', 'broodkraam', 'stofkraam'] as const;
 export type Marktkraam = (typeof KRAMEN)[number];
@@ -85,6 +88,7 @@ export interface Voorwaarden {
   /** Eerste maandag van de maand, rond de sirenetest van twaalf uur. */
   sirene?: boolean;
   gebeurt?: Gebeurtenis;
+  hoe?: Zwartgang;
   bij?: Nabij;
   /** Alleen in een trein die rijdt, of juist een die stilstaat. */
   rijdt?: boolean;

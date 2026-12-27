@@ -1,6 +1,6 @@
 import { past, type Omgeving } from './omgeving';
 import type { Geheugen, Ontmoeting } from './geheugen';
-import type { Dienstactie, Dienstzinnen, Gesprek, Persoon, Voorwaarden } from './typen';
+import type { Dienstactie, Dienstzinnen, Gebeurtenis, Gesprek, Persoon, Voorwaarden } from './typen';
 import { VERDER, WEERZIEN, WEERZIEN_ZONDER, WEIGERT } from './zinnen';
 
 export type Toeval = () => number;
@@ -10,6 +10,9 @@ export const kiesUit = <T>(lijst: readonly T[], toeval: Toeval): T => lijst[Math
 export type Aanbod =
   | { soort: 'gesprek'; gesprek: Gesprek; vanaf: string; inleiding: readonly string[] }
   | { soort: 'weigert'; zegt: string };
+
+/** Komt iemand hiervoor naar je toe, dan gaat het daar eerst over. Het belangrijkste staat vooraan. */
+const EERST: readonly Gebeurtenis[] = ['zwartrijden', 'kaartcontrole'];
 
 /** Recent gevoerde gesprekken komen pas terug als er niets nieuws meer is. */
 function minstGehoord(lijst: readonly Gesprek[], gehad: readonly string[]): Gesprek[] {
@@ -39,9 +42,10 @@ function passend(lijst: readonly Gesprek[], nu: Omgeving, persoon: Persoon, gehe
     && past(deel.als, nu, eerder?.afgerond)
     && deel.id !== eerder?.gesprek
     && (!eerder || deel.los || deel.als?.na || persoon.rol));
-  // Staat de conducteur voor je om je kaartje te zien, dan gaat het daar eerst over.
-  const controle = kan.filter(({ als }) => als?.gebeurt === 'kaartcontrole');
-  if (controle.length > 0) return minstGehoord(controle, geheugen.gehad);
+  for (const zaak of EERST) {
+    const hierover = kan.filter(({ als }) => als?.gebeurt === zaak);
+    if (hierover.length > 0) return minstGehoord(hierover, geheugen.gehad);
+  }
   const eigen = kan.filter((deel) => !deel.aard || deel.aard.includes(persoon.aard));
   const vervolg = eigen.concat(kan).filter((deel) => deel.als?.na && !geheugen.gehad.includes(deel.id));
   if (vervolg.length > 0) return vervolg.slice(0, 1);

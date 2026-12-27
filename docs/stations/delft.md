@@ -188,7 +188,6 @@ schaduw meegeteld en zonder meubels: het grootste stuk ging op het plein van 67.
 
 ## Piano
 
-De piano bij de westwand van de hal hebben wij erbij gezet; we weten niet of er in het echt een staat. Wie speelt kijkt de hal in,
-en het publiek staat er in een halve kring voor. De klank is helemaal
+De piano tegen de westwand van de hal hebben wij erbij gezet; we weten niet of er in het echt een staat. De klank is helemaal
 uitgerekend (`src/lib/3d/geluid/piano`), dus geen opname. De liedjes zijn vrij van rechten en de zetting is van onszelf.
 Laat een reiziger spelen met `piano.laatSpelen(id)` (`src/lib/3d/piano/maakPiano.ts`); dat geeft `handen`, `klaar` en `stop`.

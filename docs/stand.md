@@ -14,7 +14,12 @@ Bijgewerkt: 27 december 2026. Twijfel je, dan wint git: `git fetch` en kijk naar
 - Oude schermen (station in 3D, vliegen, meerijden) pas weghalen na akkoord.
 
 ## Klaar, moet nog naar main
-Niets: alles wat af was, is in de ronde van 27 december uitgebracht. Alle agenten staan stil tot de eigenaar "ga verder" zegt.
+| Wat | Tak | Let op |
+|---|---|---|
+| Omgedraaide piano | `bouw/geluid`, e276cd2f | teruggedraaid op main: herstel die terugdraaiing eerst. Een reiziger loopt dan vast bij een bankje in Delft |
+| Politie na fietsdiefstal | `bouw/reizigers`, 8660c693 | gaat direct na deze ronde |
+
+De rest is in de ronde van 27 december uitgebracht. Alle agenten staan stil tot de eigenaar "ga verder" zegt.
 
 ## Op pauze, in deze volgorde oppakken
 | Wat | Tak | Waar het staat |
@@ -25,7 +30,6 @@ Niets: alles wat af was, is in de ronde van 27 december uitgebracht. Alle agente
 | Grote fietsenstalling | `bouw/bouwmeester` | plan klaar, schets op `beeld/bouwmeester` |
 | Gevels in Delft | `bouw/gevels` | eerst algemene regels, dan de Oude Delft |
 | Kat van Delft | `bouw/personage` | |
-| Politie na fietsdiefstal | `bouw/reizigers` | teksten liggen klaar |
 | Straatmuzikanten | `bouw/geluid` | half werk: de gitarist staat op de top van die tak |
 | Scooters huren | `bouw/scooter` | ze staan er alleen nog |
 | OV-fiets en Swapfiets | `bouw/fiets` | nog niet begonnen |

@@ -32,7 +32,7 @@ export function maakToehoorder(r: Reiziger, naar: Plaats, sta: Stand | null, { w
   if (stap) begin(r, stap, wereld);
 
   /** Een groepje gaat pas luisteren als iedereen er is. */
-  const isEr = () => r.fase === 'is er' && (!r.gezelschap || r.zit > 0 || isSamen(r.gezelschap));
+  const isEr = () => (bij ? bij.stand() === 'luistert' : r.fase === 'is er' && (!r.gezelschap || r.zit > 0 || isSamen(r.gezelschap)));
 
   function gaVerder() {
     if (r.wie === wie) {

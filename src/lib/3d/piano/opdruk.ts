@@ -18,8 +18,7 @@ const [STICKER, SLEUTEL, BAND]: [Vak, Vak, Vak] = [[0, 0, 700, 700], [704, 0, 32
 /** Plaatsen van de opdruk op de kast; `kast.ts` tekent de witte banden er zelf onder. */
 export const BANDEN = { hoog: 0.2, onder: [0.18, 0.965] } as const;
 const [SLEUTEL_B, SLEUTEL_Y] = [0.3, 0.672];
-/** Aan de kant van de hal, waar de mensen staan; met de letters naar hen toe. */
-const [STICKER_R, STICKER_Z] = [1.75, -0.6];
+const [STICKER_R, STICKER_Z] = [1.75, 0.6];
 /** De halvloer ligt iets boven de rekenhoogte. */
 const VLOER_M = 0.034;
 const LOS_M = 0.0015;
@@ -55,7 +54,7 @@ function tekenSticker(stift: Stift, straal: number) {
   schijf(0.7, PIANOBLAUW);
   stift.fillStyle = BANDWIT;
   tekenRand(stift, 'DEEL JE TALENT ♪ SHARE YOUR TALENT ♪ ', straal * 0.878, straal * 0.15);
-  // Rechts van het midden, vanuit de hal gezien.
+  // Rechts van het midden: links en achter staan de kruk en de piano ervoor.
   tekenSleutel(stift, straal * 0.36, -straal * 0.36, straal * 0.84);
   stift.save();
   stift.translate(-straal * 0.36, straal * 0.3);
@@ -108,20 +107,16 @@ function uitVak(vorm: THREE.BufferGeometry, [x, y, breed, hoog]: Vak): THREE.Buf
   return vorm;
 }
 
-/** Tekst op de banden voor en achter, vioolsleutels op de zijkanten en de sticker op de vloer. */
+/** Tekst op de banden, vioolsleutels op de zijkanten en de sticker op de vloer. */
 export function opdrukvormen(): THREE.BufferGeometry[] {
   const voor = MAAT.achter + MAAT.kastDiep;
-  const banden = BANDEN.onder.flatMap((onder) => {
-    const band = () => uitVak(new THREE.PlaneGeometry(MAAT.breed, BANDEN.hoog), BAND);
-    const y = onder + BANDEN.hoog / 2;
-    return [band().translate(0, y, voor + 2 * LOS_M), band().rotateY(Math.PI).translate(0, y, MAAT.achter - 2 * LOS_M)];
-  });
+  const banden = BANDEN.onder.map((onder) =>
+    uitVak(new THREE.PlaneGeometry(MAAT.breed, BANDEN.hoog), BAND).translate(0, onder + BANDEN.hoog / 2, voor + 2 * LOS_M));
   const sleutels = [-1, 1].map((kant) =>
     uitVak(new THREE.PlaneGeometry(SLEUTEL_B, (SLEUTEL_B * SLEUTEL[3]) / SLEUTEL[2]), SLEUTEL)
       .rotateY((kant * Math.PI) / 2)
       .translate(kant * (MAAT.breed / 2 + LOS_M), SLEUTEL_Y, MAAT.achter + MAAT.kastDiep / 2));
-  const sticker = uitVak(new THREE.CircleGeometry(STICKER_R, 72), STICKER)
-    .rotateX(-Math.PI / 2).rotateY(Math.PI).translate(0, VLOER_M, STICKER_Z);
+  const sticker = uitVak(new THREE.CircleGeometry(STICKER_R, 72), STICKER).rotateX(-Math.PI / 2).translate(0, VLOER_M, STICKER_Z);
   return [...banden, ...sleutels, sticker];
 }
 

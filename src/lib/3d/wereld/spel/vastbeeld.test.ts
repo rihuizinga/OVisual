@@ -42,3 +42,20 @@ test('bij minder beweging springt het beeld', () => {
   beeld.zet(null);
   expect(stap(0.01)).toBe(0);
 });
+
+test('van de ene vaste plek naar de andere schuift het beeld rustig, en bij minder beweging meteen', () => {
+  const zaal = { plek: { x: 3, y: 2, z: 3 }, naar: { x: -5, y: 2, z: 3 } };
+  for (const minder of [false, true]) {
+    zetBeweging(minder);
+    const { camera, beeld, stap } = maakCamera();
+    beeld.zet(STAND);
+    stap(1);
+    stap(1);
+    beeld.zet(zaal);
+    const even = stap(0.2);
+    if (minder) expect(even).toBe(3);
+    else expect(even > 1 && even < 2).toBe(true);
+    expect(stap(1)).toBe(3);
+    expect(camera.getWorldDirection(new THREE.Vector3()).x).toBeCloseTo(-1);
+  }
+});

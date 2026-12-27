@@ -12,7 +12,7 @@ const borst = (x: number, y: number) => -(tast(ROMP, [x, Math.min(y, 1.39), 0], 
 /** Stropdas: een knoop onder de kraag en een baan die naar beneden breder wordt. */
 function stropdas(bouw: Bouwsel) {
   const baan = (u: number, v: number): V3 => {
-    const y = meng(1.45, 1.05, v);
+    const y = meng(1.462, 1.05, v);
     const punt = glij(0.93, 1, v);
     const breed = (v < 0.09 ? meng(0.019, 0.013, v / 0.09) : meng(0.0135, 0.031, (v - 0.09) / 0.91)) * (1 - punt * 0.96);
     const x = (u - 0.5) * 2 * breed;
@@ -50,10 +50,25 @@ function sjaaltje(bouw: Bouwsel) {
   );
 }
 
-export function das(soort: 'stropdas' | 'sjaaltje'): Bouwsel {
+/** Klein wit naamkaartje op de borst, met een streepje waar de naam staat. */
+function naamkaartje(bouw: Bouwsel) {
+  const lap = (half: number, boven: number, onder: number, los: number, stof: number) => {
+    const punt = (u: number, v: number): V3 => {
+      const x = -0.078 + (u * 2 - 1) * half;
+      const y = meng(boven, onder, v);
+      return [x, y, -(tast(ROMP, [x, y, 0], [0, 0, -1], 0.3) + los)];
+    };
+    bouw.lap({ kolommen: 3, rijen: 2, punt, plat: true }, { stof, weeg: weegRomp, wapper: () => AANLIGGEN.band });
+  };
+  lap(0.029, 1.292, 1.262, 0.031, STOF.sjaal);
+  lap(0.019, 1.281, 1.274, 0.0365, STOF.donker);
+}
+
+export function das(soort: 'stropdas' | 'sjaaltje' | 'naamkaartje'): Bouwsel {
   const bouw = new Bouwsel();
   if (soort === 'stropdas') stropdas(bouw);
-  else sjaaltje(bouw);
+  else if (soort === 'sjaaltje') sjaaltje(bouw);
+  else naamkaartje(bouw);
   return bouw;
 }
 

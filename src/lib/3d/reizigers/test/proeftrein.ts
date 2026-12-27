@@ -32,7 +32,7 @@ export function maakProeftrein(beeld: string, naam: string, basis: number): Trei
   let delen: ReturnType<typeof maakLoopdeel> | null = null;
   const loopdeel = () => (delen ??= maakLoopdeel(wereldstelsel(bocht), indeling, { kant, naam, open: deuren.open }));
   return {
-    groep: new THREE.Group(), lengte, deuren: deuren.dienst, bedienbaar: [],
+    groep: new THREE.Group(), lengte, deuren: deuren.dienst, bedienbaar: [], zetScherm: () => {},
     get kant() { return kant; },
     get vloeren() { return loopdeel().vloeren; },
     get hindernissen() { return loopdeel().hindernissen; },
@@ -62,10 +62,12 @@ export function maakProeftrein(beeld: string, naam: string, basis: number): Trei
 const MINUUT_MS = 60_000;
 /** Om en om naar het noorden en het zuiden, zoals in Delft. */
 const NAAR = { '1': 52.1, '2': 51.9 } as const;
-const RITTEN = [[2, '1'], [3.5, '2'], [5.5, '1'], [7, '2'], [9, '1']] as const;
+const RITTEN = [
+  [2, '1', 'Dordrecht'], [3.5, '2', 'Amsterdam Centraal'], [5.5, '1', 'Vlissingen'], [7, '2', 'Lelystad Centrum'], [9, '1', 'Dordrecht'],
+] as const;
 
-const vertrekVan = ([over, spoor]: (typeof RITTEN)[number]) => ({
-  rit: `${spoor}-${over}`, naam: 'Sprinter', bestemming: 'Dordrecht', spoor, vervalt: false,
+const vertrekVan = ([over, spoor, bestemming]: (typeof RITTEN)[number]) => ({
+  rit: `${spoor}-${over}`, naam: 'Sprinter', bestemming, via: ['Rotterdam Centraal'].slice(Number(spoor) - 1), spoor, vervalt: false,
   richting: { lat: NAAR[spoor], lng: kaart.station.lng }, verwacht: new Date(Date.now() + over * MINUUT_MS).toISOString(),
 }) as Vertrek & { spoor: string };
 

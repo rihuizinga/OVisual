@@ -4,8 +4,8 @@ import { gesprek } from '@/lib/gesprek/schrijf';
 export default [
   gesprek('kapotte-fiets',
     { over: 'studie', titel: 'Eerstejaars met een kapotte fiets', leeftijd: ['jong'], aard: ['uitbundig', 'grappig', 'vriendelijk'] }, {
-    begin: ['verdrietig', 'Weet jij toevallig iets van fietsen? Mijn achterwiel zit eraan zoals een deur zonder scharnier.', {
-     'Wat is er gebeurd?': 'brug', 'Laat hem gewoon maken.': 'geld', 'Nee, niks. Sorry.': 'niks' }],
+    begin: ['verdrietig', 'Weet jij toevallig iets van fietsen? Die van mij staat thuis, met een achterwiel als een deur zonder scharnier.',
+      { 'Wat is er gebeurd?': 'brug', 'Laat hem gewoon maken.': 'geld', 'Nee, niks. Sorry.': 'niks' }],
     brug: ['neutraal', 'Ik ben eerstejaars werktuigbouw in Delft, hè. Dus ik dacht: dat tandwiel, dat kan efficiënter.',
       'Op de eerste de beste brug schoot de ketting eraf en stond ik stil. Met een bakfiets achter me.', {
      'Een eigen tandwiel? Gewoon zelf gemaakt?': 'printen', 'En de bakfiets?': 'bakfiets' }],
@@ -43,12 +43,14 @@ export default [
       { weerzien: 'Het was houtskool. Ze tekent. Ze had mij ook getekend, slapend op de bank. Best goed. Mond open.' }],
   }),
 
-  gesprek('maquette', { over: 'studie', titel: 'Een maquette in de spits', leeftijd: ['jong'], aard: ['nuchter', 'verlegen', 'kortaf'] }, {
-    begin: ['verbaasd', 'Pas op! Niet ademen aan die kant. Er zitten bomen op die nog niet vastzitten.', {
-     'Is dat een gebouw?': 'gebouw', 'Hoe lang ben je ermee bezig?': 'uren', 'Ik adem de andere kant op.': 'adem' }],
-    adem: ['blij', 'Dank je. De vorige zei: leuk poppenhuis. Die mag wat mij betreft doorademen tot Roosendaal.', {
-     'Het is dus geen poppenhuis.': 'gebouw', 'Doorademen tot Roosendaal, die onthoud ik.': 'uren' }],
-    gebouw: ['neutraal', 'Een buurthuis met een badhuis erin. Je kunt er leren lezen en daarna in bad.', {
+  gesprek('maquette',
+    { over: 'studie', titel: 'Een maquette in de spits', leeftijd: ['jong'], aard: ['nuchter',
+      'verlegen', 'kortaf'], als: { heeft: 'tas' } }, {
+    begin: ['verbaasd', 'Pas op! Niet tegen mijn tas stoten. Er zitten bomen in die nog niet vastzitten.', {
+     'Bomen? In je tas?': 'gebouw', 'Hoe lang ben je ermee bezig?': 'uren', 'Ik blijf uit de buurt.': 'adem' }],
+    adem: ['blij', 'Dank je. De vorige keek erin en zei: leuk poppenhuis. Die mag wat mij betreft doorlopen tot Roosendaal.', {
+     'Het is dus geen poppenhuis.': 'gebouw', 'Doorlopen tot Roosendaal, die onthoud ik.': 'uren' }],
+    gebouw: ['neutraal', 'Een maquette. Een buurthuis met een badhuis erin. Je kunt er leren lezen en daarna in bad.', {
      'Waarom een badhuis?': 'badhuis', 'Mag ik een punt van kritiek geven?': 'kritiek' }],
     uren: ['verdrietig', 'Van dinsdag tot vannacht. Met een mesje en een pincet. Ik droom in schaal één op tweehonderd.', {
      'Hoe groot ben ik in die droom?': 'schaal', 'En wat vindt je docent ervan?': 'docent' }],
@@ -69,7 +71,7 @@ export default [
      'Het is af.': 'af',
       'Vraag of ze komt kijken.': ['eindmoeder',
         'Hierheen? Zij neemt dan soep mee voor de hele klas. … Dat is eigenlijk precies het idee.'] }],
-    eindmesje: ['neutraal', 'Altijd. Hou jij de doos vast? Nee, zo. Goed. Dit is dus een deur. Dank je, zeg ik later wel.',
+    eindmesje: ['neutraal', 'Altijd. Hou jij de tas open? Nee, zo. Goed. Dit is dus een deur. Dank je, zeg ik later wel.',
       { weerzien: 'Jij van de ingang! Ze vonden dat de beste deur van de hele groep. Ik heb niets gezegd.' }],
     einddak: ['blij', 'Je bent geen architect, hè? Laat maar. Je hebt me wel aan het lachen gekregen.',
       { weerzien: 'Hij is omgevallen. Met stoel en al. Midden in mijn presentatie. Ik heb een acht.' }],

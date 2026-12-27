@@ -15,7 +15,7 @@ export const isIn = ({ langs, opzij, hoogte }: TreinPlek, lengte: number): boole
   langs > 0 && langs < lengte && Math.abs(opzij) < HALF_BREED_M && hoogte > VLOER_M && hoogte < DAK_M;
 
 /** Plek in de trein, of null voor wie erbuiten is. */
-export function inTrein({ lengte, naarTrein }: Treinwereld, plek: Plaats): TreinPlek | null {
+export function inTrein({ lengte, naarTrein }: Pick<Treinwereld, 'lengte' | 'naarTrein'>, plek: Plaats): TreinPlek | null {
   const lokaal = naarTrein(plek);
   return isIn(lokaal, lengte) ? lokaal : null;
 }

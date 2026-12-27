@@ -104,6 +104,22 @@ describe('één poortje', () => {
     expect(poort.beurt()?.wie).toBe(b);
   });
 
+  test('liep er iemand met de speler mee naar binnen, dan gaat het niet om die persoon heen dicht', () => {
+    const poort = maak();
+    const [ik, ander] = [op(0.5), op(-1.5)];
+    poort.ververs(0.1, ik);
+    poort.vraag(ander, 'in');
+    ander.plek.z = -0.4;
+    poort.ververs(0.1, ik);
+    ik.plek.z = 9;
+    poort.ververs(0.1, ik);
+    expect(poort.open()).toBe(true);
+    ander.plek.z = 1.4;
+    poort.klaar(ander);
+    poort.ververs(0.1, ik);
+    expect(poort.open()).toBe(false);
+  });
+
   test('wie er toch in staat kan er altijd uit, en wie niet komt houdt niemand op', () => {
     const poort = maak();
     expect(poort.open()).toBe(false);

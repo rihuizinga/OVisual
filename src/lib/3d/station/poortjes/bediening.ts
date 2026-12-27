@@ -4,6 +4,7 @@ import { doe, type Reisstand } from '../bediening/opstelling';
 import type { Poortluisteraar, Stationsgebeurtenis, Stationspoorten } from '../typen';
 import { maakPoortbeelden, type Poortbeelden, type Schermbeeld } from './beeld';
 import type { Poortkant, Poortplan } from './rij';
+import { maakAlarm, type Alarmbeeld } from './alarm';
 import type { Ganger, Kant } from './stand';
 
 const GROET_S = 3.5;
@@ -26,28 +27,28 @@ const KLANK: Partial<Record<Schermbeeld, Stationsgebeurtenis>> = { in: 'incheck'
 
 interface Zijde {
   groet: (beeld: Schermbeeld) => void;
-  ververs: (sec: number) => void;
+  ververs: (sec: number, alarm: Alarmbeeld) => void;
 }
 
 /** Scherm en licht van één kant. Het licht wordt een rood kruis zolang er iemand van de andere kant door komt. */
 function maakZijde(beelden: Poortbeelden, { stand }: Poortplan, { kant, licht, scherm }: Poortkant): Zijde {
   const mag = stand.mag.includes(kant);
   const lamp = beelden.voeg(licht, mag ? 'pijl' : 'verboden');
-  if (!mag) return { groet: () => {}, ververs: () => {} };
+  if (!mag) return { groet: () => {}, ververs: (_, alarm) => beelden.zet(lamp, alarm ?? 'verboden') };
   const nummer = beelden.voeg(scherm, 'wacht');
   let [beeld, nog]: [Schermbeeld, number] = ['wacht', 0];
   return {
     groet: (nieuw) => void ([beeld, nog] = [nieuw, GROET_S]),
-    ververs(sec) {
+    ververs(sec, alarm) {
       nog = Math.max(0, nog - sec);
       const tegen = (stand.beurt()?.kant ?? kant) !== kant;
-      beelden.zet(lamp, tegen ? 'verboden' : 'pijl');
-      beelden.zet(nummer, tegen ? 'bezet' : nog > 0 ? beeld : 'wacht');
+      beelden.zet(lamp, alarm ?? (tegen ? 'verboden' : 'pijl'));
+      beelden.zet(nummer, alarm ? 'alarm' : tegen ? 'bezet' : nog > 0 ? beeld : 'wacht');
     },
   };
 }
 
-type Poortdeel = { plan: Poortplan; zijden: Record<Kant, Zijde> };
+type Poortdeel = { plan: Poortplan; zijden: Record<Kant, Zijde>; alarm: ReturnType<typeof maakAlarm> };
 type Poorten = Map<string, Poortdeel>;
 
 function maakBeweger(poorten: Poorten, beelden: Poortbeelden, volgIk: (x: number, y: number, z: number) => Ganger): Beweger {
@@ -57,10 +58,11 @@ function maakBeweger(poorten: Poorten, beelden: Poortbeelden, volgIk: (x: number
     groep: beelden.bouw(),
     ververs(sec, { x, y, z }) {
       const ik = volgIk(x, y, z);
-      for (const { plan, zijden } of poorten.values()) {
+      for (const { plan, zijden, alarm } of poorten.values()) {
         plan.stand.ververs(sec, ik);
-        zijden.in.ververs(sec);
-        zijden.uit.ververs(sec);
+        const nu = alarm.ververs(sec);
+        zijden.in.ververs(sec, nu);
+        zijden.uit.ververs(sec, nu);
       }
     },
   };
@@ -89,7 +91,7 @@ export function maakPoortbediening(plaats: Bouwplaats, reis: Reisstand): Station
   const meld: Poortluisteraar = (wat, poort, isIk) => luisteraars.forEach((luister) => luister(wat, poort, isIk));
   const poorten: Poorten = new Map(plaats.poorten.map((plan) => {
     const zijden = Object.fromEntries(plan.kanten.map((kant) => [kant.kant, maakZijde(beelden, plan, kant)])) as Record<Kant, Zijde>;
-    return [plan.id, { plan, zijden }] as const;
+    return [plan.id, { plan, zijden, alarm: maakAlarm() }] as const;
   }));
   const wereld = naarWereld(plaats);
   const klink = (wat: Stationsgebeurtenis, { y }: Poortplan, { lezer }: Poortkant) => plaats.meld(wat, wereld(lezer, y + 1.1));
@@ -135,6 +137,7 @@ export function maakPoortbediening(plaats: Bouwplaats, reis: Reisstand): Station
       if (deel) gaDoor(deel, isIk ? ik : wie, deel.plan.stand.kantVan(wie));
     },
     isDoor: (poort, wie, isIk = false) => vind(poort)?.plan.stand.klaar(isIk ? ik : wie),
+    alarm: (poort, knippert) => vind(poort)?.alarm.begin(knippert),
     ...maakReisbeheer(reis, () => poorten.forEach(({ plan }) => plan.stand.klaar(ik))),
     luister(luister) {
       luisteraars.add(luister);

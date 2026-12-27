@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { stationsnaam, welkom, zoAankomst, type Omroep } from '../../geluid/omroep';
+import { welkom, zoAankomst, type Omroep } from '../../geluid/omroep';
 import type { Treinbron } from '../../geluid/typen';
 import { maakLandschap } from '../../rit/landschap';
 import { maakStations } from '../../rit/stations';
@@ -13,6 +13,7 @@ import type { Loopdeel, TreinZitplek } from '../loopvlakken';
 import { isBuiten, spullenBij, stoelenBij } from '../halte/binnen';
 import { OVERNAME_M, remtijd, TOP_MS } from '../halte/haltedienst';
 import { familieVan } from '../halte/haltetrein';
+import { maakReisinformatie } from '../scherm/reisinformatie';
 import { recht, richtingBij, schuifOnder } from './schuif';
 import type { Overdracht } from '../halte/sporen';
 import { spiegelstand } from './uitrit';
@@ -67,7 +68,7 @@ function maakBuiten({ overdracht: { plan: { baan, stops } }, toneel, ondergronds
  */
 export function maakOnderweg(opzet: Opzet) {
   const { overdracht, toneel, navigatie, basis, bijOmroep = () => {} } = opzet;
-  const { trein, plan: { baan, stops, volgende } } = overdracht;
+  const { trein, plan: { baan, volgende } } = overdracht;
   const { langs: hier } = trein.naarTrein(overdracht.ik);
   const stelsel = recht({ ...overdracht.ik, y: basis + SPOOR_Y }, trein, hier);
   const loopdeel: Loopdeel = trein.loopdeelIn(stelsel);
@@ -77,8 +78,7 @@ export function maakOnderweg(opzet: Opzet) {
   groep.add(buiten, trein.groep);
   const haalVloerWeg = navigatie.voegToe({ vloeren: loopdeel.vloeren, hindernissen: loopdeel.hindernissen });
   const roepOm = maakOmroepbeurt(overdracht, bijOmroep);
-  trein.zetScherm(`Volgende halte\n${stationsnaam(volgende.naam)}`);
-  let aankomst = Date.parse(stops[1]!.verwacht);
+  const info = maakReisinformatie(overdracht, trein.zetScherm);
   let ik: Plaats = overdracht.ik;
   const lokaal = (plek: Plaats) => ({ ...stelsel.terug(plek.x, plek.z), hoogte: plek.y - stelsel.spoorhoogte });
 
@@ -107,17 +107,18 @@ export function maakOnderweg(opzet: Opzet) {
      */
     ververs(sec: number, nu: number, speler: Plaats, klaar: boolean, mensen: readonly Aanwezige[] = []): boolean {
       ik = speler;
-      rit.stap(sec, nu, aankomst - remtijd(OVERNAME_M) * 1000, klaar);
+      info.ververs(nu);
+      rit.stap(sec, nu, info.aankomst() - remtijd(OVERNAME_M) * 1000, klaar);
       landschap.zorgVoor(rit.langs());
       leg();
       landschap.ververs();
       trein.ruiten.stap(sec, toneel, spiegelstand(trein, ik, landschap.donker(rit.langs() + trein.lengte / 2 - lokaal(ik).langs)));
-      roepOm((aankomst - nu) / 1000);
+      roepOm((info.aankomst() - nu) / 1000);
       trein.ververs(sec, ik, mensen);
       return rit.isEr();
     },
     /** Een nieuwere verwachte aankomsttijd, in milliseconden. */
-    zetAankomst: (moment: number) => void (aankomst = moment),
+    zetAankomst: info.zetAankomst,
     /** Waar iemand te zien is die verderop in de trein staat: in een bocht ligt de vloer daar iets opzij. */
     toon: (plek: Plaats): Plaats => trein.naarWereld(lokaal(plek)),
     bedienbaar: (): Bedienbaar[] => spullenBij(trein, ik),
@@ -134,7 +135,7 @@ export function maakOnderweg(opzet: Opzet) {
       trein.ruiten.uit();
       groep.remove(trein.groep);
       landschap.opruimen();
-      return { ...overdracht, ik, lokaal: lokaal(ik), hoek: stelsel.hoek(0, [0, -1]) };
+      return { ...overdracht, plan: { ...overdracht.plan, stops: info.stops() }, ik, lokaal: lokaal(ik), hoek: stelsel.hoek(0, [0, -1]) };
     },
   };
 }

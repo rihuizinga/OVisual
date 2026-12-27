@@ -11,9 +11,10 @@ import { opStof, type Opening } from './snit';
 /** Gele bies om elke mouw. */
 export const biesOpMouw = (langs: number) => (langs > 0.46 && langs < 0.495 ? STOF.band : STOF.jas);
 
-/** Vierkant lapje op de stof, van u0 tot u1 en van boven naar onder. */
-function lapje(bouw: Bouwsel, veld: Veld, [u0, u1]: readonly [number, number], [boven, onder]: readonly [number, number], stof: number) {
-  const punt = (u: number, v: number) => opStof(veld, meng(u0, u1, u), meng(boven, onder, v), u === 0 || u === 1 ? 0.0005 : 0.0035);
+type Paar = readonly [number, number];
+/** Vierkant lapje op de stof, van u0 tot u1 en van boven naar onder, `los` meter erboven. */
+function lapje(bouw: Bouwsel, veld: Veld, [u0, u1]: Paar, [boven, onder]: Paar, stof: number, los = 0.0035) {
+  const punt = (u: number, v: number) => opStof(veld, meng(u0, u1, u), meng(boven, onder, v), u === 0 || u === 1 ? los - 0.003 : los);
   bouw.lap({ kolommen: 6, rijen: 3, punt, plat: true }, { stof, weeg: weegRomp });
 }
 
@@ -41,4 +42,13 @@ export function uniform(bouw: Bouwsel, veld: Veld, opening: Opening) {
   lapje(bouw, veld, [0.118, 0.082], [1.296, 1.28], STOF.wit);
   mouwlogo(bouw);
   fluit(bouw, veld);
+}
+
+/** Afwerking van het vest van de reisinformatie: donkere knopen, twee zakjes en een geel naamkaartje. */
+export function dienstvest(bouw: Bouwsel, veld: Veld) {
+  knopen(bouw, veld, [1.1, 1.03, 0.96], STOF.donker, 0.0085, 0.006);
+  zakken(bouw, veld, 1.0, 0.93);
+  lapje(bouw, veld, [0.905, 0.838], [1.29, 1.25], STOF.band);
+  // Een donker streepje waar de naam staat.
+  lapje(bouw, veld, [0.896, 0.85], [1.276, 1.268], STOF.donker, 0.0065);
 }

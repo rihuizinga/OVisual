@@ -28,7 +28,7 @@ function opzet(haal = async ({ code }: { code: string }) => kaart(code) as Stati
 /** De kaart is binnen; daarna werken we door tot het station er staat. */
 async function wacht(vooruit: ReturnType<typeof opzet>['vooruit']) {
   await new Promise((klaar) => setTimeout(klaar));
-  for (let i = 0; i < 10; i++) vooruit.ververs();
+  for (let i = 0; i < 10; i++) vooruit.ververs(false);
 }
 
 test('de trein mag pas weg als het volgende station er staat, en we halen het maar één keer op', async () => {
@@ -84,4 +84,36 @@ test('zonder kaart blijft de trein staan, en na een tijdje proberen we het opnie
   nu += 21_000;
   vooruit.vraag(DELFT_CAMPUS);
   expect(haler).toHaveBeenCalledTimes(2);
+});
+
+test('stap je weer uit, dan gaat het klaargezette station na even weg; stap je weer in, dan komt het terug', async () => {
+  let nu = 1000;
+  vi.spyOn(performance, 'now').mockImplementation(() => nu);
+  const { vooruit, haler, opgeruimd } = opzet();
+  vooruit.vraag(DELFT_CAMPUS);
+  await wacht(vooruit);
+  nu += 4000;
+  vooruit.ververs(false);
+  expect(vooruit.klaar()?.code).toBe('DTCP');
+  nu += 2000;
+  vooruit.ververs(false);
+  expect(vooruit.klaar()).toBeNull();
+  expect(opgeruimd).toEqual(['DTCP']);
+  expect(vooruit.vraag(DELFT_CAMPUS)).toBe(false);
+  await wacht(vooruit);
+  expect(vooruit.vraag(DELFT_CAMPUS)).toBe(true);
+  expect(haler).toHaveBeenCalledTimes(2);
+});
+
+test('onderweg blijft het volgende station staan, hoe lang de rit ook duurt', async () => {
+  let nu = 1000;
+  vi.spyOn(performance, 'now').mockImplementation(() => nu);
+  const { vooruit } = opzet();
+  vooruit.vraag(DELFT_CAMPUS);
+  await wacht(vooruit);
+  for (let i = 0; i < 100; i++) {
+    nu += 4000;
+    vooruit.ververs(true);
+  }
+  expect(vooruit.klaar()?.code).toBe('DTCP');
 });

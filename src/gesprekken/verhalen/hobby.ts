@@ -46,8 +46,9 @@ export default [
 
   gesprek('breier',
     { over: 'hobby', titel: 'Een man die breit', leeftijd: ['volwassen',
-      'jong'], aard: ['nuchter', 'grappig', 'vriendelijk'], als: { plek: ['trein', 'hal', 'perron'] } }, {
-    begin: ['neutraal/zitten', 'Je mag best kijken. Iedereen kijkt. Ja, ik brei. Ja, ik ben ook degene van de motor.', {
+      'jong'], aard: ['nuchter', 'grappig', 'vriendelijk'], als: { plek: ['trein', 'hal', 'perron'], heeft: 'tas' } }, {
+    begin: ['neutraal',
+      'Er zitten breinaalden in mijn tas. Ik zeg het maar vast. Ja, ik brei. En ja, ik ben ook degene van de motor.', {
      'Wat wordt het?': 'wat', 'Hoe ben je begonnen?': 'begonnen', 'Welke motor?': 'motor' }],
     motor: ['blij',
       'Zwarte, thuis in de schuur. Vandaag met de trein, want je kunt niet breien op een motor. Geprobeerd. In stilstand hoor.', {
@@ -83,7 +84,7 @@ export default [
       { weerzien: 'Heb je al iets laten vallen en gevloekt? Goed zo. Dan ben je begonnen.' }],
   }),
 
-  gesprek('kind-telt-treinen', { over: 'treinen', titel: 'Een kind dat treinen telt', leeftijd: ['kind'] }, {
+  gesprek('kind-telt-treinen', { over: 'treinen', titel: 'Een kind dat treinen telt', leeftijd: ['kind'], als: { plek: ['perron'] } }, {
     begin: ['blij', 'Honderdzeventien! Jij telt niet mee, jij bent geen trein.', {
      'Honderdzeventien wat?': 'tellen', 'Weet je dat zeker?': 'zeker', 'Hoe weet je dat ik geen trein ben?': 'zeker' }],
     zeker: ['verbaasd',
@@ -130,11 +131,11 @@ export default [
 
   gesprek('geluidenvanger',
     { over: 'hobby', titel: 'Iemand die geluiden verzamelt', leeftijd: ['jong', 'volwassen'], aard: ['dromerig', 'verlegen'] }, {
-    begin: ['neutraal/luisteren', 'Wil je even niet met je tas schuiven? Tien tellen. … Dank je. Ik neem op.', {
-     'Wat neem je op?': 'op', 'Mag dat zomaar?': 'mag', 'Sorry van mijn tas.': 'tas' }],
-    tas: ['blij', 'Geeft niet. Eigenlijk was het een mooie schuif. Leer op steen. Ik laat hem erin.', {
+    begin: ['neutraal/luisteren', 'Wil je even heel stil zijn? Tien tellen. … Dank je. Ik neem op.', {
+     'Wat neem je op?': 'op', 'Mag dat zomaar?': 'mag', 'Sorry, dat was mijn schoen.': 'tas' }],
+    tas: ['blij', 'Geeft niet. Eigenlijk was het een mooie schuif. Een droge, met een piepje erin. Ik laat hem staan.', {
      'Waar verzamel je dit voor?': 'op',
-      'Mijn tas is beroemd.': ['op', 'Bij wie? Bij mij, vanaf nu. Tussen een roltrap en een kuchende hond.'] }],
+      'Mijn schoen is beroemd.': ['op', 'Bij wie? Bij mij, vanaf nu. Tussen een roltrap en een kuchende hond.'] }],
     mag: ['neutraal', 'Geen gesprekken, daar let ik op. Als iemand iets zegt, gooi ik het weg. Mij gaat het om wat eronder zit.', {
      'En wat zit daaronder?': 'op', 'Wat heb je allemaal al?': 'lijst' }],
     op: ['neutraal', 'Plekken. Hoe een ruimte klinkt als er niks bijzonders gebeurt. Niemand bewaart dat, en ineens is het weg.', {

@@ -121,6 +121,7 @@ export function maakBediening(opzet: Opzet) {
   return {
     standen,
     bedienbaar: [...kamers.flatMap(({ bedienbaar }): Bedienbaar[] => bedienbaar), ...coupe.bedienbaar],
+    bijStoel: coupe.bijStoel,
     /** Gebruik de boekhouding van de wereld voor afval; `wie` is de speler. */
     koppelAfval: coupe.koppelAfval,
     opruimen: coupe.opruimen,

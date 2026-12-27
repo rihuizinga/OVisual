@@ -18,6 +18,7 @@ const ROK: Snit['wijd'] = (y) => {
 const SNITTEN: Record<Soort, Snit> = {
   shirt: { dik: 0.007, zoom: 0.885, wijd: RECHT, plooien: 1.2 },
   overhemd: { dik: 0.01, zoom: 0.87, wijd: RECHT, plooien: 1.3 },
+  overhemdkort: { dik: 0.01, zoom: 0.87, wijd: RECHT, plooien: 1.3 },
   trui: { dik: 0.016, zoom: 0.89, wijd: RECHT, plooien: 0.9, bobbel: (y) => -0.006 * glij(0.945, 0.93, y) },
   coltrui: { dik: 0.012, zoom: 0.9, wijd: RECHT, plooien: 0.8, bobbel: (y) => -0.004 * glij(0.95, 0.935, y) },
   hoodie: { dik: 0.021, zoom: 0.875, wijd: RECHT, plooien: 1.1, bobbel: (y) => -0.009 * glij(0.935, 0.92, y) },
@@ -112,10 +113,11 @@ export function bovenstuk(soort: Soort): Bouwsel {
   const bouw = new Bouwsel();
   const veld = romp(bouw, SNITTEN[soort], STOF.boven, FIJN);
   const mouw = { deel: DEEL.mouw };
-  if (soort === 'shirt' || soort === 'jurk') {
+  if (soort === 'shirt' || soort === 'jurk' || soort === 'overhemdkort') {
+    const [wijd, tot] = { shirt: [0.008, 0.2], jurk: [0.008, 0.16], overhemdkort: [0.01, 0.205] }[soort] as [number, number];
     blotArm(bouw, 14, 16);
-    mouwen(bouw, { ...mouw, wijd: 0.008, tot: soort === 'jurk' ? 0.16 : 0.2 }, STOF.boven, FIJN);
-    halsring(bouw, STOF.boven, { veld, straal: 0.0735, dik: 0.0045 });
+    mouwen(bouw, { ...mouw, wijd, tot }, STOF.boven, FIJN);
+    if (soort !== 'overhemdkort') halsring(bouw, STOF.boven, { veld, straal: 0.0735, dik: 0.0045 });
   } else {
     const wijd = { overhemd: 0.01, trui: 0.014, coltrui: 0.011, hoodie: 0.018 }[soort];
     mouwen(bouw, { ...mouw, wijd, boord: soort !== 'overhemd' }, STOF.boven, FIJN);
@@ -125,7 +127,7 @@ export function bovenstuk(soort: Soort): Bouwsel {
     halsring(bouw, STOF.boven, { veld, straal: 0.0705, dik: 0.0065, hoog: 0.05 });
     halsring(bouw, STOF.boven, { veld, straal: 0.0755, dik: 0.008, hoog: 0.024 });
   }
-  if (soort === 'overhemd') {
+  if (soort === 'overhemd' || soort === 'overhemdkort') {
     kraag(bouw, STOF.boven, { veld, hoog: 0.034, breed: 0.017, straal: 0.0695, punt: 0.02 });
     knopen(bouw, veld, [1.4, 1.32, 1.24, 1.16, 1.08, 1.0], STOF.kraag, 0.0045);
   }

@@ -1,7 +1,7 @@
 import { maakKlant, rondAf, volgendeWinkelstap, type Klant } from '@/lib/winkel/mensen/klant';
 import { maakMedewerker, volgendePersoneelsstap } from '@/lib/winkel/mensen/personeel';
 import { kortsteDraai } from '@/lib/rekenen/getal';
-import type { Winkelruimte, Winkelstap } from '@/lib/winkel/mensen/stap';
+import type { Scanglas, Winkelruimte, Winkelstap } from '@/lib/winkel/mensen/stap';
 import { beginRoute, maakDrukte, volgRoute, type Drukte, type Loper, type Omstander, type Poorten } from '../../navigatie';
 import type { Houding, Navigatie, Plaats, Stand } from '../../wereld/typen';
 import { lengte, maakWegzoeker, REIZIGER, type Wegennet, type Wegzoeker } from './wegzoeker';
@@ -28,6 +28,8 @@ export interface Winkelmens {
   readonly soort: 'klant' | 'personeel';
   aanwezig: boolean;
   houding: Houding;
+  /** De scanner waar diegene nu iets voor houdt. */
+  scan?: Scanglas | null;
   /** Wat diegene doet, zoals "in de rij". */
   bezigheid: string;
 }
@@ -37,6 +39,8 @@ interface Speler extends Winkelmens {
   stap: Winkelstap | null;
   /** Er wordt nog een weg gezocht; tot die er is blijft diegene staan. */
   zoekt: boolean;
+  /** `doe` van deze stap is al gebeurd. */
+  gedaan?: boolean;
   /** Seconden tot de volgende stap, of tot iemand binnenkomt. */
   nog: number;
   /** Seconden onderweg naar dit doel, en hoelang daarvan al vlakbij. */
@@ -67,7 +71,7 @@ const plaatsVan = ({ x, y, z }: Stand): Plaats => ({ x, y, z });
 function begin(speler: Speler, weg: Wegzoeker, stap = speler.vraag()): Winkelstap {
   [speler.stap, speler.nog, speler.bezigheid] = [stap, stap.duur, stap.naam];
   [speler.onderweg, speler.nabij, speler.geduld] = [0, 0, LANG_SEC];
-  speler.zoekt = stap.doel !== null;
+  [speler.zoekt, speler.gedaan, speler.scan] = [stap.doel !== null, false, null];
   if (!stap.doel) return stap;
   const { plek, hoek, tempo } = speler.loper;
   speler.loper = beginRoute(plek, [plek], tempo, hoek, REIZIGER);
@@ -183,7 +187,7 @@ export function maakWinkelmensen({ ruimte, navigatie, toeval, klanten, personeel
     staat.vertrek(speler.id);
     // Een poortje houdt open zolang er iemand in staat; wie weg is, staat er niet meer.
     speler.loper.plek = plaatsVan(plekken.buiten);
-    [speler.aanwezig, speler.stap] = [false, null];
+    [speler.aanwezig, speler.stap, speler.scan] = [false, null, null];
     speler.nog = NIEUW_NA_SEC[0] + toeval() * (NIEUW_NA_SEC[1] - NIEUW_NA_SEC[0]);
     wordKlant(speler, ruimte, toeval);
   }
@@ -214,10 +218,12 @@ export function maakWinkelmensen({ ruimte, navigatie, toeval, klanten, personeel
     const stap = speler.stap ?? begin(speler, weg);
     const voortgang = loop(speler, stap, { navigatie, weg, drukte, poorten }, sec);
     if (speler.zoekt || voortgang !== 'klaar') return;
+    speler.scan = stap.scan ?? null;
     speler.nog -= sec;
     if (speler.nog > 0) return;
-    stap.doe?.();
-    speler.stap = null;
+    if (!speler.gedaan) stap.doe?.();
+    if (!speler.gedaan && stap.daarna) return void ([speler.gedaan, speler.nog] = [true, stap.daarna]);
+    [speler.stap, speler.scan] = [null, null];
     if (stap.klaar) naarHuis(speler);
   }
 

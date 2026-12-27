@@ -116,7 +116,7 @@ export function maakSporen(opzet: Treinopzet, klok: () => number) {
       const gevonden = banen.zoek(volgende.spoor, verderop(baan.plek(baan.stops[1]! - RICHTING_M), baan.plek(baan.stops[1]!)), trein);
       if (!gevonden) return null;
       for (const plek of bezet.filter(({ spoor }) => spoor === volgende.spoor)) bezetting.haalWeg(plek);
-      const plek = bezetting.houdVrij(volgende.spoor, vertrek ?? alsVertrek(aankomst, stops[1]!));
+      const plek = bezetting.houdVrij(volgende.spoor, vertrek ?? alsVertrek(aankomst, stops[1]!), stops.slice(1));
       plek.type = type;
       const halte = bezetting.zetIn(plek, trein, gevonden, maakHaltedienst(plek.verwacht, klok(), { vanaf: OVERNAME_M }));
       halte.leg(klok());

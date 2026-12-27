@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Punt } from '../../spoor/spoorpad';
-import { zetBrugfietsen } from '../spullen/brugfietsen';
+import { zetBrugfietsen } from '../spullen/straatfietsen';
 import { boogOnder } from './bruggen';
 import { zoekBrugranden } from './kaart/brugranden';
 import { maakZoeker } from './kaart/zoekGrond';

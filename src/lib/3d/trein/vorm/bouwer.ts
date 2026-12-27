@@ -129,6 +129,7 @@ export class Bouwer {
     vorm.dispose();
   }
 
+  /** Maakt de vorm en laat alle getallen los: een bouwer is daarna leeg, ook als iets hem nog vasthoudt. */
   maak(): THREE.BufferGeometry {
     const vorm = new THREE.BufferGeometry();
     vorm.setAttribute('position', new THREE.Float32BufferAttribute(this.posities, 3));
@@ -138,6 +139,7 @@ export class Bouwer {
     if (this.bewegingen.some(Boolean)) vorm.setAttribute('beweeg', new THREE.Float32BufferAttribute(this.bewegingen, 3));
     if (this.aarden.some(Boolean)) vorm.setAttribute('aard', new THREE.Float32BufferAttribute(this.aarden, 3));
     vorm.setIndex(this.index);
+    for (const lijst of [this.posities, this.normalen, this.kleuren, this.uv, this.index, this.bewegingen, this.aarden]) lijst.length = 0;
     return vorm;
   }
 }

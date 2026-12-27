@@ -124,7 +124,8 @@ function zetInrichting(
   const stoelen = () => [...halte.zitplekken(), ...(halte.rit() ? [] : buitenDeTrein())];
   const gevraagd = () => Boolean(controle?.dingen());
   const zitten = maakZitten({
-    stoelen, mensen, speler, navigatie, kijkhoek: () => kijker.kijk.hoek, gevraagd, uitstappen: halte.uitstappen,
+    stoelen, mensen, speler, navigatie, kijkhoek: () => kijker.kijk.hoek, gevraagd,
+    uitstappen: halte.uitstappen, beter: halte.betereStoel,
   });
   // Vraagt de conducteur om je pas, dan gaat dat voor.
   const praters = () => controle?.dingen() ?? reizigers.praat?.dingen(speler.stand(), speler.stoel() !== null) ?? [];
@@ -155,8 +156,8 @@ function maakBeweging({ aarde, speler }: Doek, station: Stationsplaats, anker: T
 }
 
 /** Jouw fiets en de andere fietsers. In een rijdende trein hoor je die van het station niet. */
-const zetFiets = ({ speler, kijker }: Doek, opties: Omit<Meefietsopzet, 'speler' | 'kijker' | 'hoorbaar'>, halte: () => Vervoer) =>
-  maakMeefietsen({ ...opties, speler, kijker, hoorbaar: () => halte().rit() === null });
+const zetFiets = ({ speler, kijker, aarde }: Doek, opties: Omit<Meefietsopzet, 'speler' | 'kijker' | 'hoorbaar'>, halte: () => Vervoer) =>
+  maakMeefietsen({ ...opties, speler, kijker, straatfietsen: aarde.straatfietsen, hoorbaar: () => halte().rit() === null });
 
 /** Voor jou hoort de vloer van een rijdende bus of trein er ook bij; de anderen lopen alleen door het station. */
 function metVervoer(plaats: Stationsplaats, bussen: Pick<Stationsplaats, 'navigatie'> | null, halte: () => Vervoer): Stationsplaats {

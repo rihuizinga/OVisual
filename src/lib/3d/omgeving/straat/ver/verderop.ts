@@ -158,6 +158,8 @@ export function maakVerderop({ midden, stukken, spullen, grond, straal, vraagBee
       }
     },
     zitplekken: (ik: Plaats) => laag?.straat.spullen.zitplekken(ik) ?? [],
+    fietsen: (ik: Plaats) => laag?.straat.spullen.fietsen(ik) ?? [],
+    verbergFietsen: (ids: ReadonlySet<string>) => [laag, straks].forEach((een) => een?.straat.spullen.verbergFietsen(ids)),
     /** Gaat in bij het volgende beeld. */
     zetLampen: (sterkte: number) => void (lampen = sterkte),
     opruimen: ruim,

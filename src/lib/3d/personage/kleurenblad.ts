@@ -113,7 +113,7 @@ function kleuren({ gezicht, haar, kleding: k, accessoires: a }: Uiterlijk): [sto
 
 /** Een overhemd onder een nette jas zit in de broek. */
 const ingestopt = ({ boven, jas }: Uiterlijk['kleding']) =>
-  boven.soort.startsWith('overhemd') && ['mantel', 'blazer', 'uniform', 'dienstvest'].includes(jas.soort);
+  boven.soort.startsWith('overhemd') && ['mantel', 'blazer', 'uniform', 'dienstvest', 'vest'].includes(jas.soort);
 const inLaars = ({ schoenen, onder }: Uiterlijk['kleding']) => schoenen.soort === 'laarzen' && onder.soort !== 'wijd';
 
 const STOPPELS: Record<Uiterlijk['haar']['baard'], number> = { geen: 0, stoppels: 0.6, snor: 0.12, kort: 0.75, vol: 0.9 };
@@ -166,7 +166,7 @@ export function schrijfUiterlijk(getallen: Float32Array, i: number, u: Uiterlijk
   zet(
     BLAD.patroon,
     patroon,
-    jas.soort === 'geen' ? patroon : 0,
+    jas.soort === 'geen' ? patroon : jas.soort === 'vest' ? PATRONEN.indexOf('brei') : 0,
     onder.soort === 'jeans' ? PATRONEN.indexOf('denim') : 0,
     breimuts + plat,
   );

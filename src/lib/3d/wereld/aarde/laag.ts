@@ -12,6 +12,8 @@ export interface Stationsplek {
   gaten: Punt[][];
   /** Gebouwen die het station zelf tekent. */
   vervangt: Punt[][];
+  /** Ruimtes vlak onder de straat; de straat zelf blijft erboven dicht. */
+  onder?: Punt[][];
   /** Hier staat geen gebouw in de weg, omdat er treinen rijden. */
   spoorvrij?: Spoorvrij;
 }

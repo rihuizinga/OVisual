@@ -6,11 +6,11 @@ import type { Plaats } from '../../wereld/typen';
 import type { Vertrektijd } from '../bezetting';
 import { groepVan } from '../gang/gezelschap';
 import type { Reiziger } from '../typen';
+import { treinVan } from './trein';
 
 const LEEFTIJD: Record<Reiziger['uiterlijk']['lijf']['leeftijd'], Leeftijd> = {
   kind: 'kind', tiener: 'jong', volwassen: 'volwassen', oud: 'oud',
 };
-const MINUUT_MS = 60_000;
 
 /** Zo iemand als je ziet: een koptelefoon, een stok of haast hoor je terug in het gesprek. */
 export function persoonVan(r: Reiziger): Persoon {
@@ -86,12 +86,5 @@ export function omgevingVan(r: Reiziger, navigatie: RustigeNavigatie, { plekken,
   // In de trein ligt het station achter je.
   if (plek === 'trein') return basis;
   Object.assign(basis, { bij: nabij(r.loper.plek, plekken), ...(station && { station }) });
-  if (r.reisdoel !== 'vertrekt') return basis;
-  const [trein] = vertrekken
-    .filter(({ spoor, verwacht }) => spoor === r.spoor && Date.parse(verwacht) > moment)
-    .sort((a, b) => Date.parse(a.verwacht) - Date.parse(b.verwacht));
-  if (!trein) return basis;
-  const { bestemming, gepland, verwacht } = trein;
-  const vertragingMin = gepland && Math.max(0, Math.round((Date.parse(verwacht) - Date.parse(gepland)) / MINUUT_MS));
-  return { ...basis, ...(bestemming && { bestemming }), ...(typeof vertragingMin === 'number' && { vertragingMin }) };
+  return r.reisdoel === 'vertrekt' ? { ...basis, ...treinVan(vertrekken, moment, r.spoor) } : basis;
 }

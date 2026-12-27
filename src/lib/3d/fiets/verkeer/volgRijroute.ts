@@ -14,6 +14,8 @@ export interface Weggebruiker {
   /** Bij een fietser: waar hij heen rijdt en hoe hard. */
   hoek?: number;
   snelheid?: number;
+  /** Afstand tussen de wielen; een bakfiets is langer. */
+  basis?: number;
   soort: 'fietser' | 'voetganger' | 'speler';
 }
 
@@ -25,10 +27,10 @@ const GEDULD_S = 2.5;
 const ACHTERUIT_S = 1.8;
 
 /** De plekken op de weg die iemand inneemt. */
-function lijfVan({ plek, hoek, soort }: Weggebruiker): Plaats[] {
+function lijfVan({ plek, hoek, soort, basis = WIELBASIS_M }: Weggebruiker): Plaats[] {
   if (hoek === undefined || soort === 'voetganger') return [plek];
   const pose = { ...plek, hoek };
-  return [plek, vanaf(pose, WIELBASIS_M / 2), vanaf(pose, -WIELBASIS_M / 2)];
+  return [plek, vanaf(pose, basis / 2), vanaf(pose, -basis / 2)];
 }
 
 /** De weg, min de plekken waar iemand anders is. Zo kan een fietser niemand raken. */
@@ -83,13 +85,19 @@ function plekOpRoute(padplek: Padzoeker, { x, z }: Plaats, vanaf_: number, lengt
   return beste;
 }
 
+interface Ritkeuze {
+  tempo?: number;
+  begin?: number;
+  basis?: number;
+}
+
 /** Andere fietser die een route rijdt: houdt rechts, houdt afstand en stopt voor voetgangers en voor jou. */
-export function volgRijroute(route: readonly Punt[], { tempo = 4.4, begin = 0 }: { tempo?: number; begin?: number } = {}) {
+export function volgRijroute(route: readonly Punt[], { tempo = 4.4, begin = 0, basis = WIELBASIS_M }: Ritkeuze = {}) {
   const padplek = maakPadzoeker(route);
   const lengte = padLengte(route);
   const start = padplek(begin);
   const stand: Stand = { x: start.x, y: 0, z: start.z, hoek: Math.atan2(start.dx, -start.dz) };
-  const fietser = maakFietser(stand);
+  const fietser = maakFietser(stand, basis);
   let [langs, wacht, achteruit] = [begin, 0, 0];
 
   return {
@@ -100,14 +108,14 @@ export function volgRijroute(route: readonly Punt[], { tempo = 4.4, begin = 0 }:
     /** Zo zien anderen deze fietser. */
     alsWeggebruiker(): Weggebruiker {
       const { x, y, z, hoek, snelheid } = fietser.stand();
-      return { plek: { x, y, z }, hoek, snelheid, soort: 'fietser' };
+      return { plek: { x, y, z }, hoek, snelheid, basis, soort: 'fietser' };
     },
     /** `anderen` zonder deze fietser zelf. */
     ververs(sec: number, rijdbaar: Rijdbaar, anderen: readonly Weggebruiker[]): Fietsbeeld {
       const nu = fietser.stand();
       const dichtbij = anderen.filter(({ plek }) => Math.hypot(plek.x - nu.x, plek.z - nu.z) < 14);
       const vrij = metAnderen(rijdbaar, dichtbij);
-      const pose: Pose = { x: nu.x, y: nu.y, z: nu.z, hoek: nu.hoek };
+      const pose: Pose = { x: nu.x, y: nu.y, z: nu.z, hoek: nu.hoek, basis };
       // Staat iemand al tegen je aan, dan blijf je staan tot er weer ruimte is.
       if (!wielen(pose, vrij) && wielen(pose, rijdbaar)) return fietser.ververs(sec, STIL, () => null);
       langs = plekOpRoute(padplek, nu, langs, lengte);

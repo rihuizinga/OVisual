@@ -57,28 +57,29 @@ function maakDing({ naam, om, vloeren }: Opzet) {
   };
 }
 
-/** Dingen met twee standen: tafeltje, lampje, stopcontact. */
-function schakelaars(opzet: Opzet): Bedienbaar[] {
-  const { naam, plekken, standen, om, meld } = opzet;
-  const ding = maakDing(opzet);
-  const schakel = (id: string, punt: Punt3, sec: number, wat: Gebeurtenis, [aan, uit]: readonly [string, string]) => (): Handeling[] => {
-    const nu = standen.doelVan(`${naam}-${id}`) === 1;
-    return [{
-      id: nu ? 'uit' : 'aan', naam: nu ? uit : aan, gebaar: 'drukken',
-      doe() {
-        standen.naar(`${naam}-${id}`, nu ? 0 : 1, sec);
-        meld(wat, om.plek({ langs: punt[0], hoogte: punt[1], opzij: punt[2] }));
-      },
-    }];
-  };
-  return [
-    ...plekken.klaptafels.map(({ scharnier, vloer }, i) => ding(`klaptafel-${i}`, 'Klaptafeltje', scharnier, vloer,
-      schakel(`klaptafel-${i}`, scharnier, 0.5, 'klaptafel', ['Tafeltje uitklappen', 'Tafeltje inklappen']))),
-    ...plekken.leeslampjes.map(({ punt, vloer }, i) => ding(`leeslampje-${i}`, 'Leeslampje', punt, vloer,
-      schakel(`leeslampje-${i}`, punt, 0.1, 'leeslampje', ['Leeslampje aan', 'Leeslampje uit']))),
-    ...plekken.stopcontacten.map(({ punt, vloer }, i) => ding(`stopcontact-${i}`, 'Stopcontact', punt, vloer,
-      schakel(`stopcontact-${i}`, punt, 0.4, 'stopcontact', ['Telefoon opladen', 'Telefoon van de lader']))),
-  ];
+/** Tafeltje, lampje en stopcontact horen bij je stoel: pas als je daar zit, kun je ze gebruiken. */
+function bijStoelen({ naam, plekken, standen, om, meld }: Opzet) {
+  const perStoel = new Map<number, (() => Handeling)[]>();
+  const schakel = (soort: 'klaptafel' | 'leeslampje' | 'stopcontact', sec: number, [aan, uit]: readonly [string, string]) =>
+    ({ stoel, punt }: { stoel: number; punt: Punt3 }, i: number) => {
+      const sleutel = `${naam}-${soort}-${i}`;
+      const handeling = (): Handeling => {
+        const nu = standen.doelVan(sleutel) === 1;
+        return {
+          id: `${soort}-${nu ? 'uit' : 'aan'}`, naam: nu ? uit : aan,
+          doe() {
+            standen.naar(sleutel, nu ? 0 : 1, sec);
+            meld(soort, om.plek({ langs: punt[0], hoogte: punt[1], opzij: punt[2] }));
+          },
+        };
+      };
+      perStoel.set(stoel, [...(perStoel.get(stoel) ?? []), handeling]);
+    };
+  plekken.klaptafels.map(({ scharnier, stoel }) => ({ punt: scharnier, stoel }))
+    .forEach(schakel('klaptafel', 0.5, ['Tafeltje uitklappen', 'Tafeltje inklappen']));
+  plekken.leeslampjes.forEach(schakel('leeslampje', 0.1, ['Leeslampje aan', 'Leeslampje uit']));
+  plekken.stopcontacten.forEach(schakel('stopcontact', 0.4, ['Telefoon opladen', 'Telefoon van de lader']));
+  return (stoel: number): Handeling[] => (perStoel.get(stoel) ?? []).map((handeling) => handeling());
 }
 
 /** Noodrem en hamer: herkenbaar, maar je krijgt alleen uitleg. */
@@ -176,7 +177,9 @@ export function bijCoupe(opzet: Opzet) {
   const bakken = maakBakken(opzet);
   const { deuren, standen, naam } = opzet;
   return {
-    bedienbaar: [...bakken.bedienbaar, ...schakelaars(opzet), ...nooddingen(opzet), ...deurknoppen(opzet)],
+    bedienbaar: [...bakken.bedienbaar, ...nooddingen(opzet), ...deurknoppen(opzet)],
+    /** Wat je vanaf een stoel kunt doen, met het nummer uit de indeling. */
+    bijStoel: bijStoelen(opzet),
     koppelAfval: bakken.koppel,
     opruimen: bakken.opruimen,
     volg() {

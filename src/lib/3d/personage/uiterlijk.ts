@@ -31,13 +31,14 @@ export const JASSOORTEN = [
   'blazer',
   'hesje',
   'dienstvest',
+  'vest',
   'uniform',
   'schort',
 ] as const;
 export const ONDERSOORTEN = ['jeans', 'recht', 'wijd', 'kort', 'rok', 'langerok'] as const;
 export const SCHOENSOORTEN = ['sneakers', 'nette', 'laarzen', 'enkellaarsjes'] as const;
 export const HOEDEN = ['geen', 'muts', 'pet', 'hoed', 'kerstmuts', 'helm', 'dienstpet'] as const;
-export const DASSEN = ['geen', 'stropdas', 'sjaaltje'] as const;
+export const DASSEN = ['geen', 'stropdas', 'sjaaltje', 'naamkaartje'] as const;
 export const BRILLEN = ['geen', 'rond', 'recht'] as const;
 export const TASSEN = ['geen', 'rugzak', 'schoudertas', 'draagtas', 'heuptas'] as const;
 export const INHAND = ['niets', 'telefoon', 'koffie'] as const;

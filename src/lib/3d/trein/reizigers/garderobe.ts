@@ -2,7 +2,7 @@ import { maakToeval } from '@/lib/rekenen/toeval';
 import { kiesOnderdelen, onderdeel } from '../../personage/onderdelen';
 import type { Uiterlijk } from '../../personage/uiterlijk';
 import { maakKleerkast } from '../../reizigers/kleerkast';
-import { bereidKleding } from './kleding/kledingrekenaar';
+import { bereidKleding } from '../../personage/kleding/achtergrond/kledingrekenaar';
 
 /** Zoveel verschillende figuren zijn er; ook zoveel mensen tekenen we hooguit tegelijk. */
 export const MEESTE = 14;

@@ -43,8 +43,8 @@ const GEWOON: Identiteit = {
 const BEKEND: Record<string, Partial<Identiteit>> = {
   DT: {
     perronvloer: 'terrazzo',
-    // Koel donkergrijs met bijna witte geleidelijnen, op foto's van de eigenaar. Zie docs/stations/delft.md.
-    halvloer: '#373a3e',
+    // Warm donkergrijs met bijna witte geleidelijnen, op foto's van de eigenaar. Zie docs/stations/delft.md.
+    halvloer: '#53524f',
     geleide: [1.12, 1.16, 1.2],
     halplaten: { maat: 1.6, ruw: 0.5 },
     wand: '#2d3136',

@@ -50,8 +50,14 @@ van de ingang van de gemeente. GWK Travelex staat bij NS op de lijst, maar voor 
   iemand in de balie zit, zegt geen bron: we houden 7 tot 20 uur aan.
 - Links voor de balie hangt een blauw bord met drie amberkleurige puntregels, erachter een scherm met de vertrektijden van de trams. Dat ze er hangen komt
   van een foto; er staat alleen op wat de app echt weet, en anders dat het niet bekend is. De plek en de maten zijn geschat.
-- De vloer is mat donkergrijs, ook ver weg. De glans van de ramen erin is berekend, niet echt gespiegeld: alleen de
-  glasgevels en hun stijlen, overdag, en alleen vlak langs het glas. Hoe sterk die is, is geschat naar een foto van de eigenaar.
+- De vloer is mat, warm donkergrijs. De zachte, brede glans van de ramen erin is berekend, niet echt gespiegeld: alleen de glasgevels en
+  hun stijlen, overdag, en het sterkst langs het glas. Hoe sterk die is, is geschat naar een foto van de eigenaar.
+- Boven de Kiosk loopt de witte wand als een schelp van 3,6 meter diep over in het plafond. De vorm komt van een foto, de maat is geschat.
+- De afstand van de balie tot de Kiosk, hier 8,6 meter van midden tot wand. Op een foto van de eigenaar lijkt de hal dieper. De BGT en de BAG
+  geven alleen de omtrek van het hele gebouw, geen binnenwanden, en NS geeft voor de Kiosk geen bruikbare plek. We laten hem daarom staan.
+- Op de mozaïekpijler naast de ramen hangt een geel bord met een blauwe kop voor de vertrektijden. Dat het er hangt komt van een foto; plek en
+  maat zijn geschat. Er staan geen tijden op, want die zouden verzonnen zijn: het verwijst naar de schermen.
+- Van buiten, verder dan 20 meter, is het plafond één glad vlak waar de verf de latten op tekent, in dezelfde maten en kleuren.
 - De latten zijn 7 bij 10 centimeter en hangen 24 centimeter uit elkaar, met de kaart in heel donker blauw erop. Dat zijn schattingen: de echte
   hoogte van ongeveer 10 centimeter is van een foto afgelezen. Het licht in de hal is koel wit, naar dezelfde foto's.
 - De wanden van de hal: mozaïek tot 2,5 meter en daarboven glad wit met een bocht naar het plafond, van foto's van de eigenaar. De houten

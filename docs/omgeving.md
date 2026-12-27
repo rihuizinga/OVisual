@@ -81,10 +81,9 @@ BAG-pand 0503100000029905, in `src/lib/3d/omgeving/bijzonder/oudstation/`, met d
   de luifel, de dakramen, de pergola en de tafels op het terras. De rand van een plantvak steekt 42 centimeter boven het pad uit (AHN).
 - **Naar een beschrijving van foto's**: de verdeling van ramen, dakkapellen, banden en topgevel. Hun maten zijn geschat, net als de
   spits van het torentje, de zuiltjes op de topgevel, de hoogte van de pergola, de planten en de meubels.
-- **De hoge tuin**: hij ligt 1,1 meter boven de straat (`TUIN_HOOG_M`, gemeten aan de voorkant in het AHN). `tuinbolling` geeft de hoogte
-  van de paden en `opgangvloeren` de twee trappen en de helling langs de zuidgevel.
-  Volgens de hoogtekaart ligt de tuin zelf ongeveer op pleinhoogte en zakt de straat ernaast weg. Zet dus `STRAATHOOGTE_DEEL` of
-  `TUIN_HOOG_M` aan, nooit allebei.
+- **De hoge tuin** (`oudstation/ligging.ts`): het pad ligt op 0,46 meter boven het plein voor NS, en de straat ernaast 1,7 tot 2 meter eronder
+  (AHN). Zolang de straat overal vlak is, ligt de tuin op een tussenmaat van 1,1 meter. Geeft de straat haar echte hoogte, dan gaat de tuin
+  vanzelf naar 0,46, en komen de twee trappen (`opgangvloeren`) uit op de straat bij hun eigen voet. `tuinbolling` geeft het verschil met de straat.
 - **Anders dan in het echt**: de naam van het restaurant staat er in eigen
   schrijfletters. Van de dunne boompjes op de kaart staat er één op de vier, want op foto's vallen er maar een paar op.
   Naar binnen kan niet; om de treden bij de ingang loop je heen.
@@ -361,6 +360,7 @@ Het plein voor de gemeente loopt over ongeveer vijftig meter af, van 1,9 naar 0,
 - Een gebouw zakt in zijn geheel, tot het laagste punt van de straat eromheen. Met `opPlein` in `bijzonder/` blijft het staan.
 - De foto onder de straat (`ondergrond.ts`) ligt vlak onder de rijbaan en alleen bij gewoon water dieper. `kelders.test.ts` loopt alle
   vloeren onder de grond van station Delft na, met de hoogte uit en aan.
+- De hoge tuin telt niet mee als straat: eronder loopt de straat van de westkant door, dan klopt de voet van de trappen op 20 centimeter na.
 - De meting staat in `delft.json`, om de tien meter. Vernieuwen: `python3 scripts/omgeving/straathoogte.py`.
 - Onder gebouwen en water is niets gemeten; daar loopt de hoogte vloeiend door. De oude stad (tot 80 centimeter lager) doet niet mee.
 

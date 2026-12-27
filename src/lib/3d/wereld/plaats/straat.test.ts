@@ -93,7 +93,8 @@ test('de oude paden gaan pas weg als je daarna terug kunt naar het station', { t
   const plekken = oudePlekken(vers);
   const kanTerug = maakTerugzoeker(delft);
   // Onder de hoge tuin word je op de tuin gezet, zie `straat/wissel.test.ts`.
-  const onderTuin = ({ x, y, z }: Plaats) => [0.6, 1.1].some((op) => /^tuin/.test(delft.navigatie.vloerBij({ x, y: y + op, z })?.id ?? ''));
+  const onderTuin = ({ x, y, z }: Plaats) =>
+    [0.6, 1.1, 1.8, 2.4].some((op) => /^tuin/.test(delft.navigatie.vloerBij({ x, y: y + op, z })?.id ?? ''));
   const los = plekken.filter((plek) => !kanTerug(plek) && !onderTuin(plek));
   expect(plekken.length).toBeGreaterThan(140);
   expect(los.length).toBeLessThan(20);

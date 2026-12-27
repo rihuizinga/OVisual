@@ -7,9 +7,10 @@ import { leesKaart } from '../../straat/kaart/leesKaart';
 import { maakVorm, type Bak } from '../stationsplein/bak';
 import { strooi } from '../stationsplein/planten';
 import { legTuin } from './legTuin';
-import { STRAATHOOGTE_DEEL } from '../../straat/hoogte/straathoogte';
+import { maakStraathoogte } from '../../straat/hoogte/straathoogte';
+import { BOVEN_PLEIN_M, BOVEN_VLAK_M, opVlakkeStraat, tuinligging } from './ligging';
 import { maakOpgangen, opgangvloeren, tuinbolling } from './opgang';
-import { kiesTuin, TUIN_HOOG_M, PARASOLS, spanten, tuinhindernissen, TUINPLANTEN } from './tuin';
+import { kiesTuin, PARASOLS, spanten, tuinhindernissen, TUINPLANTEN } from './tuin';
 
 const bestand = kaart as unknown as Kaartbestand;
 const grond = pakUit(bestand.grond);
@@ -26,7 +27,7 @@ test('vindt de plantvakken en de negen lichtkoepels op de echte kaart, en nergen
 test('de paden blijven vrij: op het grind staat alleen het terras', () => {
   const zoek = maakZoeker(delen.filter(({ ringen }) => ringen[0]));
   const [hx, hz] = tuin.hoek;
-  const plekken: (readonly [number, number])[] = tuinhindernissen(tuin).slice(tuin.bedden.length)
+  const plekken: (readonly [number, number])[] = tuinhindernissen(tuin, BOVEN_VLAK_M).slice(tuin.bedden.length)
     .map(({ vlak }) => [(vlak[0]![0] + vlak[2]![0]) / 2, (vlak[0]![1] + vlak[2]![1]) / 2]);
   for (const [x, z] of plekken) {
     if (zoek([x, z])?.soort !== 'grind') continue;
@@ -42,18 +43,17 @@ test('op een lichtkoepel groeit niets, en de tuin blijft licht', () => {
   expect(pollen.every(({ plek }) => !tuin.koepels.some((koepel) => ligtOp(plek, koepel)))).toBe(true);
   expect(pollen.length).toBeLessThan(5000);
   const bak: Bak = { plek: [], normaal: [], vlak: [] };
-  legTuin(bak, tuin);
+  legTuin(bak, tuin, opVlakkeStraat());
   const aantal = maakVorm(bak).getAttribute('position').count / 3;
   expect(aantal).toBeLessThan(6000);
 });
 
 test('een verhoogde tuin is overal even hoog, en de opgangen sluiten boven en onder aan', () => {
   const HOOG = 1.1;
-  const bolling = tuinbolling(tuin, HOOG);
+  const bolling = tuinbolling(tuin, opVlakkeStraat(HOOG));
   const zoek = maakZoeker(delen.filter(({ ringen }) => ringen[0]));
   expect(bolling(tuin.hoek[0] - 40, tuin.hoek[1])).toBe(0);
-  expect(tuinbolling(tuin, 0)(...tuin.hoek)).toBe(0);
-  const opgangen = maakOpgangen(tuin, HOOG);
+  const opgangen = maakOpgangen(tuin, opVlakkeStraat(HOOG));
   const vloeren = opgangvloeren(opgangen);
   expect(vloeren.map(({ soort }) => soort)).toEqual(['trap', 'trap', 'straat']);
   opgangen.forEach(({ plek, breed, loop }, i) => {
@@ -71,13 +71,32 @@ test('een verhoogde tuin is overal even hoog, en de opgangen sluiten boven en on
 });
 
 test('elke trede is een gewone stap', () => {
-  const [trap] = opgangvloeren(maakOpgangen(tuin, 1.1));
-  const [opgang] = maakOpgangen(tuin, 1.1);
+  const [trap] = opgangvloeren(maakOpgangen(tuin, opVlakkeStraat(1.1)));
+  const [opgang] = maakOpgangen(tuin, opVlakkeStraat(1.1));
   const { optrede, aantrede } = trap!.trede!(...opgang!.plek(1, 1));
   expect(optrede).toBeLessThan(0.2);
   expect(aantrede).toBeGreaterThan(0.28);
 });
 
-test('de tuin ligt hoog, of de straat ernaast ligt laag, maar nooit allebei', () => {
-  expect(TUIN_HOOG_M * STRAATHOOGTE_DEEL).toBe(0);
+test('op de gemeten straathoogte ligt de tuin vlak, en komt elke opgang precies op zijn eigen stuk straat uit', () => {
+  const straat = maakStraathoogte(midden, 1);
+  const ligging = tuinligging(midden, straat);
+  const bolling = tuinbolling(tuin, ligging);
+  const [noord, zuid, helling] = maakOpgangen(tuin, ligging);
+  for (const { plek, breed, loop, id } of [noord!, zuid!, helling!]) {
+    const [boven, onder] = [plek(breed / 2, -0.25), plek(breed / 2, loop.at(-1)![0])];
+    expect(straat(...boven) + bolling(...boven), id).toBeCloseTo(BOVEN_PLEIN_M, 5);
+    expect(loop.at(-1)![1], id).toBeCloseTo(straat(...onder), 5);
+    // Naast de voet scheelt de straat hooguit een drempel van een paar centimeter.
+    for (const deel of [0, 1]) expect(Math.abs(straat(...plek(breed * deel, loop.at(-1)![0])) - loop.at(-1)![1]), id).toBeLessThan(0.05);
+  }
+  // Gemeten (AHN): aan de voet van de trappen ligt de straat 1,7 meter onder het plein, bij het busplein ongeveer gelijk.
+  // Het raster heeft een punt om de tien meter, dus tot 20 centimeter ernaast is te verwachten.
+  for (const trap of [noord!, zuid!]) expect(Math.abs(trap.loop.at(-1)![1] + 1.7), trap.id).toBeLessThan(0.2);
+  expect(helling!.loop.at(-1)![1]).toBeCloseTo(0, 1);
+});
+
+test('zonder straathoogte ligt de tuin op de tussenmaat boven een vlakke straat', () => {
+  const ligging = tuinligging(midden, () => 0);
+  expect([ligging.hoog, ligging.straat(-40, 10)]).toEqual([BOVEN_VLAK_M, 0]);
 });

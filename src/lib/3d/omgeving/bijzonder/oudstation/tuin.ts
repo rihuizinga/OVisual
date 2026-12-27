@@ -10,7 +10,7 @@ import { ligtOp } from '../../straat/kaart/zoekGrond';
 import { AANBOUW, DWARS, HOEK, LANGS, LUIFEL, TREDEN } from './maten';
 
 /** Alle plekken hieronder in meters vanaf de noordwesthoek van het oude station, naar het oosten en het zuiden. */
-const OMTREK: readonly Punt[] = [[-28, 14], [-20, 6], [0, 1], [6, 21], [20, 88], [-18, 90], [-27, 52]];
+export const OMTREK: readonly Punt[] = [[-28, 14], [-20, 6], [0, 1], [6, 21], [20, 88], [-18, 90], [-27, 52]];
 /**
  * Banken volgens de BGT; het zijn houten zitranden op de rand van een plantvak. Eén bank laten we weg, op [-15.5, 11.7]: die kijkt uit op
  * de stoep, ruim een meter lager.
@@ -29,8 +29,6 @@ export const PARASOLS: readonly Punt[] = [31.5, 35.7, 39.9, 44.1].map((u) => lan
 /** Tafels naast een parasol: half zo ver langs het gebouw. */
 export const TAFEL_M = 1.15;
 
-/** Zo ver ligt de tuin boven de straat: 1,1 meter aan de voorkant (AHN). De loopvloer gaat mee, zie `opgang.ts`. */
-export const TUIN_HOOG_M: number = 1.1;
 /** Hoogten boven het pad. De rand is gemeten (AHN), koepel en grond zijn geschat. */
 export const TUINHOOGTE = { rand: 0.42, grond: 0.34, koepel: 0.55 } as const;
 /** Bovenkant van het hout op een zitrand. */
@@ -96,7 +94,7 @@ export const tafels = ([hx, hz]: Punt, [x, z]: Punt): Punt[] =>
   [-TAFEL_M, TAFEL_M].map((ver) => [hx + x + LANGS[0] * ver, hz + z + LANGS[1] * ver]);
 
 /** Twee plaatsen op elke houten zitrand, met je rug naar de planten. */
-export function tuinzitjes({ hoek: [hx, hz], bedden }: Tuin): Zitplek[] {
+export function tuinzitjes({ hoek: [hx, hz], bedden }: Tuin, tuinhoog: number): Zitplek[] {
   return ZITRANDEN.flatMap(([x, z], nummer) => {
     const midden: Punt = [hx + x, hz + z];
     return [-0.5, 0.5].flatMap((opzij): Zitplek[] => {
@@ -109,7 +107,7 @@ export function tuinzitjes({ hoek: [hx, hz], bedden }: Tuin): Zitplek[] {
       const kant = bedden.some((bed) => ligtOp([px - lz * 0.1, pz + lx * 0.1], bed)) ? -1 : 1;
       const [nx, nz] = [-lz * kant, lx * kant];
       return [{
-        id: `tuin-${nummer}-${opzij < 0 ? 'a' : 'b'}`, x: px - nx * 0.05, y: TUIN_HOOG_M, z: pz - nz * 0.05,
+        id: `tuin-${nummer}-${opzij < 0 ? 'a' : 'b'}`, x: px - nx * 0.05, y: tuinhoog, z: pz - nz * 0.05,
         hoek: Math.atan2(nx, -nz), zitvlak: { hoog: ZITHOOGTE_M },
       }];
     });
@@ -121,7 +119,7 @@ const blok = ([x, z]: Punt, half: number, tot: number): Hindernis => ({
 });
 
 /** Waar je omheen loopt: plantvakken, pergolapalen, terras, luifel en de treden bij de ingang. */
-export function tuinhindernissen({ hoek, bedden }: Tuin, tuinhoog = TUIN_HOOG_M): Hindernis[] {
+export function tuinhindernissen({ hoek, bedden }: Tuin, tuinhoog: number): Hindernis[] {
   const [u1, u2] = TREDEN.u;
   const luifelpalen = [LUIFEL.u[0] + 0.1, (LUIFEL.u[0] + LUIFEL.u[1]) / 2, LUIFEL.u[1] - 0.1];
   const dakpalen: number[] = [];

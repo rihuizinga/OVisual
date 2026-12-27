@@ -20,6 +20,11 @@ STAP, X0, X1, Z0, Z1 = 10, -300, 60, -250, 250
 RAND = 340
 UIT = Path(__file__).parents[2] / "src/lib/3d/omgeving/straat/hoogte/delft.json"
 PER_GRAAD = 111320
+"""De verhoogde tuin achter het oude station, met een meter eromheen (`OMTREK` in `oudstation/tuin.ts`). Dat is geen straat."""
+TUIN_HOEK = 52.0068594, 4.3562606
+TUIN = [(-29, 14), (-20, 5), (0, 0), (7, 21), (21, 88), (-18, 91), (-28, 52)]
+"""Zo ver binnen de rand meten we de straat langs de westkant; onder de tuin houden we die hoogte aan, dan klopt de voet van elke trap."""
+TUIN_RAND = 2
 """Voor de noorddeur van het station blijft de grond gelijk met de vloer binnen; anders ligt daar een randje van 9 cm."""
 DREMPEL_X, DREMPEL_Z = (-10, 0), (-160, -150)
 
@@ -47,6 +52,20 @@ def meet(kaart, mx, my, x, z):
     oost, noord = rijksdriehoek(LAT - z / PER_GRAAD, LNG + x / (PER_GRAAD * math.cos(math.radians(LAT))))
     k, r = int((oost - mx + RAND) * 2), int((my + RAND - noord) * 2)
     return np.nanmedian(kaart[r - 5 : r + 6, k - 5 : k + 6])
+
+
+def snijpunten(z, rand):
+    """Waar de lijn van west naar oost op hoogte z de rand kruist, van west naar oost."""
+    paren = zip(rand, rand[1:] + rand[:1])
+    return sorted(ax + (bx - ax) * (z - az) / (bz - az) for (ax, az), (bx, bz) in paren if (az > z) != (bz > z))
+
+
+def naast_tuin(x, z):
+    """Onder de tuin: de plek op straat langs de westkant ervan."""
+    breed = PER_GRAAD * math.cos(math.radians(LAT))
+    hoek_x, hoek_z = (TUIN_HOEK[1] - LNG) * breed, (LAT - TUIN_HOEK[0]) * PER_GRAAD
+    west, *_, oost = snijpunten(z - hoek_z, TUIN) or (0, 0)
+    return (hoek_x + west + TUIN_RAND, z) if west < x - hoek_x < oost else (x, z)
 
 
 def vul(gemeten):
@@ -77,7 +96,7 @@ def main():
     mx, my = rijksdriehoek(LAT, LNG)
     kaart = haal_kaart(mx, my)
     xs, zs = np.arange(X0, X1 + 1, STAP), np.arange(Z0, Z1 + 1, STAP)
-    verschil = np.array([[meet(kaart, mx, my, x, z) for x in xs] for z in zs]) - PLEIN_NAP
+    verschil = np.array([[meet(kaart, mx, my, *naast_tuin(x, z)) for x in xs] for z in zs]) - PLEIN_NAP
     verschil[verschil < -2.6] = np.nan
     x, z = np.meshgrid(xs, zs)
     # Het station, de oude stad en het busplein blijven op nul; naar buiten toe loopt alles terug naar nul.

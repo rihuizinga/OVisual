@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import kaart from '@/services/omgeving/kaarten/DT.json';
 import type { Kaartbestand } from '@/services/omgeving/vasteKaart';
 import { pakUit } from '@/lib/wegen/inpakken';
+import { metOphoging } from '../../../navigatie/vloeren/straatvloeren';
 import { maakNavigatie, rolstoelzekerheid, straatVloeren } from '../../../navigatie';
 import { maakProjectie } from '../../../spoor/wereld';
 import { STIL } from '../../../wereld/bediening';
@@ -12,7 +13,9 @@ import { leesKaart } from '../../straat/kaart/leesKaart';
 import { ligtOp } from '../../straat/kaart/zoekGrond';
 import { zitplekkenBij } from '../../spullen/zitplekken';
 import { maakOpgangen } from '../oudstation/opgang';
-import { kiesTuin, TUIN_HOOG_M, tuinhindernissen } from '../oudstation/tuin';
+import { opVlakkeStraat, tuinligging, type Tuinligging } from '../oudstation/ligging';
+import { maakStraathoogte } from '../../straat/hoogte/straathoogte';
+import { kiesTuin, tuinhindernissen } from '../oudstation/tuin';
 import { maakStationsplein } from '.';
 import { BRUGMIDDEN, brugbolling } from './brug';
 import { naarHoek } from './kies';
@@ -29,20 +32,28 @@ const STRAAL_M = 260;
 /** Op het busplein, voor het oude station. */
 const BUSPLEIN = { x: 22, y: 0, z: 2 };
 
-function loopwereld() {
-  const { openingen, vloeren } = pleinvloeren(grond, midden)!;
-  const straat = straatVloeren({ ...grond, plattegrond, naar: maakProjectie(midden), openingen, straal: STRAAL_M });
-  return maakNavigatie({ vloeren: [...straat, ...vloeren], hindernissen: tuinhindernissen(tuin) });
+const LIGGINGEN: [string, Tuinligging][] = [
+  ['vlakke straat', opVlakkeStraat()], ['gemeten straathoogte', tuinligging(midden, maakStraathoogte(midden, 1))],
+];
+
+/** Straat en plein zoals de wandelwereld ze neerlegt; `weg` laat vloeren van het plein weg. */
+function loopwereld(ligging: Tuinligging, weg: (id: string) => boolean = () => false) {
+  const { openingen, vloeren } = pleinvloeren(grond, midden, ligging)!;
+  const opStraat = { ...grond, plattegrond, naar: maakProjectie(midden), openingen, straal: STRAAL_M, ophoging: ligging.straat };
+  return maakNavigatie({
+    vloeren: [...straatVloeren(opStraat), ...vloeren.filter(({ id }) => !weg(id)).map(metOphoging(ligging.straat))],
+    hindernissen: tuinhindernissen(tuin, ligging.hoog),
+  });
 }
 
-test('je kunt overal gaan zitten: op elke tuinrand en op elke plek aan het water', () => {
-  const plein = maakStationsplein({ delen, midden, cirkel: { value: new THREE.Vector3(0, 0, 150) }, maand: 0 })!;
+test.each(LIGGINGEN)('je kunt overal gaan zitten bij %s: op elke tuinrand en op elke plek aan het water', (_, ligging) => {
+  const plein = maakStationsplein({ delen, midden, cirkel: { value: new THREE.Vector3(0, 0, 150) }, maand: 0, ligging })!;
   const { zitplekken } = plein;
   plein.opruimen();
   expect(zitplekken.filter(({ id }) => id.startsWith('kade'))).toHaveLength(16);
   expect(zitplekken.filter(({ id }) => id.startsWith('tuin')).length).toBeGreaterThan(20);
   expect(new Set(zitplekken.map(({ id }) => id)).size).toBe(zitplekken.length);
-  const navigatie = loopwereld();
+  const navigatie = loopwereld(ligging);
   for (const plek of zitplekken) {
     const voeten = plek.y;
     expect(plek.zitvlak!.hoog, plek.id).toBeGreaterThan(0.4);
@@ -56,30 +67,27 @@ test('je kunt overal gaan zitten: op elke tuinrand en op elke plek aan het water
   }
 });
 
-test('de tuin ligt hoger, en je komt er over beide trappen en over de helling', () => {
-  const { vloeren } = pleinvloeren(grond, midden)!;
-  const navigatie = loopwereld();
+test.each(LIGGINGEN)('de tuin ligt hoger bij %s, en je komt er over beide trappen en over de helling', (_, ligging) => {
+  const { vloeren } = pleinvloeren(grond, midden, ligging)!;
+  const navigatie = loopwereld(ligging);
   // De strook langs het kantoor, aan de overkant van het fietspad, hoort niet bij de tuin en blijft op straathoogte.
-  expect(navigatie.vloerBij({ x: 2, y: 0, z: 67 })?.hoogte(2, 67)).toBe(0);
+  expect(navigatie.vloerBij({ x: 2, y: ligging.straat(2, 67), z: 67 })?.hoogte(2, 67)).toBeCloseTo(ligging.straat(2, 67), 5);
   expect(vloeren.filter(({ id }) => id.startsWith('tuinpad'))).toHaveLength(2);
-  const terras = { x: tuin.hoek[0] - 4, y: TUIN_HOOG_M, z: tuin.hoek[1] + 30 };
-  expect(navigatie.vloerBij(terras)?.hoogte(terras.x, terras.z)).toBe(TUIN_HOOG_M);
+  const terras = { x: tuin.hoek[0] - 4, y: ligging.hoog, z: tuin.hoek[1] + 30 };
+  expect(navigatie.vloerBij(terras)?.hoogte(terras.x, terras.z)).toBeCloseTo(ligging.hoog, 5);
   expect(navigatie.route(BUSPLEIN, terras)).not.toBeNull();
   // Met een rolstoel kan het alleen over de helling, en die is geschat.
   const rolstoel = navigatie.route(BUSPLEIN, terras, { rolstoel: true });
   expect(rolstoel && rolstoelzekerheid(navigatie, rolstoel).zeker).toBe(false);
   // Over de hele breedte sluit de onderkant zonder kier aan op de stoep.
-  for (const { breed, loop, plek } of maakOpgangen(tuin, TUIN_HOOG_M)) {
+  for (const { breed, loop, plek } of maakOpgangen(tuin, ligging)) {
     for (let weg = loop.at(-1)![0] - 0.3; weg < loop.at(-1)![0] + 0.6; weg += 0.02) {
       const [x, z] = plek(breed / 2, weg);
-      expect(navigatie.vloerBij({ x, y: 0, z }), `${x.toFixed(2)}, ${z.toFixed(2)}`).not.toBeNull();
+      expect(navigatie.vloerBij({ x, y: loop.at(-1)![1], z }), `${x.toFixed(2)}, ${z.toFixed(2)}`).not.toBeNull();
     }
   }
   for (const soort of ['tuintrap-noord', 'tuintrap-zuid', 'tuinhelling']) {
-    const zonder = vloeren.filter(({ id }) => id === soort || !/^tuin(trap|helling)/.test(id));
-    const { openingen } = pleinvloeren(grond, midden)!;
-    const straat = straatVloeren({ ...grond, plattegrond, naar: maakProjectie(midden), openingen, straal: STRAAL_M });
-    const alleen = maakNavigatie({ vloeren: [...straat, ...zonder], hindernissen: tuinhindernissen(tuin) });
+    const alleen = loopwereld(ligging, (id) => id !== soort && /^tuin(trap|helling)/.test(id));
     expect(alleen.route(BUSPLEIN, terras), soort).not.toBeNull();
   }
 });

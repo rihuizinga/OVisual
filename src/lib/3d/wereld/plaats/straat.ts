@@ -3,6 +3,7 @@ import type { Grond } from '../../../wegen/grond';
 import { metOphoging, voegRustigToe, werkStraatVloeren, type RustigeNavigatie, type Werk } from '../../navigatie';
 import { brugbolling } from '../../omgeving/bijzonder/stationsplein/brug';
 import { naarHoek } from '../../omgeving/bijzonder/stationsplein/kies';
+import { tuinligging } from '../../omgeving/bijzonder/oudstation/ligging';
 import { pleinvloeren } from '../../omgeving/bijzonder/stationsplein/pleinvloeren';
 import type { Straathoogte } from '../../omgeving/straat/hoogte/straathoogte';
 import type { Punt } from '../../spoor/spoorpad';
@@ -84,7 +85,7 @@ function* leesKaart({ plattegrond, openingen: eigen, vervangt, grond }: Opzet, g
   const naar = maakProjectie(plattegrond.station);
   yield;
   // Treden, tuinpaden en een bolle brug hebben een eigen hoogte; daar gaat de vlakke stoep weg.
-  const plein = pleinvloeren(bijPlein(gegevens, naar), plattegrond.station);
+  const plein = pleinvloeren(bijPlein(gegevens, naar), plattegrond.station, tuinligging(plattegrond.station, grond));
   yield;
   const openingen = [...eigen, ...(plein?.openingen ?? [])];
   const bolling = plein ? brugbolling(naarHoek(plattegrond.station)) : () => 0;

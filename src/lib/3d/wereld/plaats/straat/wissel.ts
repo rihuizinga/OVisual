@@ -15,8 +15,8 @@ interface Wisselopzet {
 
 /** Kan de wissel hier niet, dan proberen we het pas weer als je zo ver verder bent. */
 const OPNIEUW_NA_M = 3;
-/** Zoveel hoger dan een oud pad kan de echte grond liggen, zoals in de tuin van het oude station. */
-const [HOOGSTENS_OP_M, ZOEKSTAP_M] = [1.6, 0.2];
+/** Zoveel hoger dan een oud pad kan de echte grond liggen, zoals in de tuin van het oude station: ruim twee meter. */
+const [HOOGSTENS_OP_M, ZOEKSTAP_M] = [2.6, 0.2];
 
 /** De straat die boven deze plek ligt. Een oud pad liep er vlak onderdoor. */
 function bovenop({ vloerBij }: RustigeNavigatie, plek: Stand): Stand | null {

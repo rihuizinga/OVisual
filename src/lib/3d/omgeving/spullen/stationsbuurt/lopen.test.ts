@@ -58,7 +58,8 @@ async function loop(van: Plaats, doel: Plaats) {
 }
 
 /** Vanaf de straat, bij de vlaggen, tussen de perkjes, op de groenblauwe tegels en op de stoep bij de busbaan. */
-const PLEKKEN: Plaats[] = [[-41, -30], [-20, -19], [-30, -36], [27, -47], [30, -36]].map(([x, z]) => ({ x: x!, y: 0, z: z! }));
+const PLEKKEN: Plaats[] = [[-41, -30], [-20, -19], [-30, -36], [27, -47], [30, -36]]
+  .map(([x, z]) => ({ x: x!, y: delft.grond(x!, z!), z: z! }));
 
 test('je loopt over het plein en langs de gevel van elke plek naar elke plek, om alles heen', { timeout: 60_000 }, async () => {
   for (const van of PLEKKEN) {
@@ -76,6 +77,7 @@ test('vanuit het station kom je op het plein', { timeout: 60_000 }, async () => 
 
 test('voor elke betonnen bank is ruimte om te gaan zitten', () => {
   for (const { x, z, hoek, id } of maakZitplekken(buurt.dingen)) {
-    expect(navigatie.vloerBij({ x: x + Math.sin(hoek) * 0.6, y: 0, z: z - Math.cos(hoek) * 0.6 }), id).not.toBeNull();
+    const [vx, vz] = [x + Math.sin(hoek) * 0.6, z - Math.cos(hoek) * 0.6];
+    expect(navigatie.vloerBij({ x: vx, y: delft.grond(vx, vz), z: vz }), id).not.toBeNull();
   }
 });

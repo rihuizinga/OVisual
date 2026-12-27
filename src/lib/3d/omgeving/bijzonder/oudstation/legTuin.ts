@@ -1,9 +1,10 @@
 import type { Punt } from '../../../spoor/spoorpad';
 import { ligtOp } from '../../straat/kaart/zoekGrond';
 import { legBalk, legVierhoek, legVlak, legZijkant, type Bak, type Plek } from '../stationsplein/bak';
+import type { Tuinligging } from './ligging';
 import { DWARS } from './maten';
 import { legOpgang, maakOpgangen } from './opgang';
-import { langsGebouw, PARASOLS, PERGOLA, spanten, tafels, TUIN_HOOG_M, TUINHOOGTE, ZITRANDEN, type Tuin } from './tuin';
+import { langsGebouw, OMTREK, PARASOLS, PERGOLA, spanten, tafels, TUINHOOGTE, ZITRANDEN, type Tuin } from './tuin';
 
 const op = ([x, z]: Punt, y: number): Plek => [x, y, z];
 
@@ -87,22 +88,24 @@ function legParasol(bak: Bak, hoek: Punt, plek: Punt) {
 }
 
 /** Plantvakken, lichtkoepels, pergola en terras achter het oude station. */
-export function legTuin(bak: Bak, tuin: Tuin, hoog = TUIN_HOOG_M) {
+export function legTuin(bak: Bak, tuin: Tuin, ligging: Tuinligging) {
+  const [hx, hz] = tuin.hoek;
+  // De keermuur loopt overal door tot de laagste straat langs de tuin.
+  const voet = Math.min(...OMTREK.map(([x, z]) => ligging.straat(hx + x, hz + z))) - ligging.hoog;
   const begin = bak.plek.length;
   tuin.bedden.forEach((ringen, nummer) => {
     legVlak(bak, ringen, 'grond', TUINHOOGTE.grond);
-    legRand(bak, tuin, nummer, -hoog);
+    legRand(bak, tuin, nummer, voet);
   });
   for (const koepel of tuin.koepels) legKoepel(bak, koepel);
-  legPergola(bak, tuin.hoek, -hoog);
+  legPergola(bak, tuin.hoek, voet);
   for (const plek of PARASOLS) legParasol(bak, tuin.hoek, plek);
   for (const [soort, delen] of [['grind', tuin.grind], ['steenpad', tuin.natuursteen]] as const) {
     for (const { ringen } of delen) {
       legVlak(bak, ringen, soort, 0);
-      if (hoog) legZijkant(bak, ringen.slice(0, 1), 'beton', -hoog, 0);
+      legZijkant(bak, ringen.slice(0, 1), 'beton', voet, 0);
     }
   }
-  if (!hoog) return;
-  til(bak, begin, hoog);
-  for (const opgang of maakOpgangen(tuin, hoog)) legOpgang(bak, opgang);
+  til(bak, begin, ligging.hoog);
+  for (const opgang of maakOpgangen(tuin, ligging)) legOpgang(bak, opgang);
 }

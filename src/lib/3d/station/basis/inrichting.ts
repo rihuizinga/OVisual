@@ -42,6 +42,10 @@ export interface Inrichting {
 }
 
 const DICHTBIJ_M = 26;
+/** Alleen tot hier geeft een meubel zijn fijne schaduw; verder weg zie je het verschil met de eenvoudige vorm niet. */
+const FIJNE_SCHADUW_M = 8;
+/** Verder weg blijft alleen de zachte vlek op de vloer over. */
+const SCHADUW_TOT_M = 45;
 /** Zo ver te zien, als het onderdeel zelf niets zegt; wat verder te zien moet zijn, staat buiten. */
 const [ZICHT_M, BUITEN_ZICHT_M] = [170, 100];
 const matrix = new THREE.Matrix4();
@@ -55,6 +59,37 @@ function maakReeks(vormen: readonly Vorm[], aantal: number, materiaal: THREE.Mat
   reeks.receiveShadow = true;
   reeks.sortObjects = false;
   return reeks;
+}
+
+interface Lid {
+  id: number;
+  plek: Plaatsing;
+  fijn: boolean;
+  zichtbaar: boolean;
+  afstand: number;
+}
+
+/**
+ * Tekent de schaduw van wat verder weg staat met de eenvoudige vorm, en van ver helemaal niet.
+ * Een rij poortjes kost anders in de schaduw meer dan in beeld.
+ */
+function metLichteSchaduw(reeks: THREE.BatchedMesh, leden: readonly Lid[], ids: ReadonlyMap<string, { fijn: number; grof: number }>) {
+  const wissel = (vorm: 'fijn' | 'grof') => {
+    for (const { id, plek, fijn, zichtbaar, afstand } of leden) {
+      if (!zichtbaar) continue;
+      if (fijn && afstand > FIJNE_SCHADUW_M) reeks.setGeometryIdAt(id, ids.get(plek.naam)![vorm]);
+      if (afstand > SCHADUW_TOT_M) reeks.setVisibleAt(id, vorm === 'fijn');
+    }
+  };
+  const [voor, na] = [reeks.onBeforeShadow, reeks.onAfterShadow];
+  reeks.onBeforeShadow = (...rest) => {
+    wissel('grof');
+    voor.apply(reeks, rest);
+  };
+  reeks.onAfterShadow = (...rest) => {
+    na.apply(reeks, rest);
+    wissel('fijn');
+  };
 }
 
 /** Zet alle meubels van een laag in één tekenopdracht, met een eenvoudige vorm op afstand. */
@@ -78,11 +113,12 @@ export function* bouwInrichting(
     ids.set(naam, { fijn, grof: ver ? reeks.addGeometry(ver) : fijn });
     yield;
   }
-  const leden = plaatsingen.map((plek) => {
+  const leden = plaatsingen.map((plek): Lid => {
     const id = reeks.addInstance(ids.get(plek.naam)!.grof);
     reeks.setMatrixAt(id, stand(plek));
-    return { id, plek, fijn: false, zichtbaar: true };
+    return { id, plek, fijn: false, zichtbaar: true, afstand: Infinity };
   });
+  metLichteSchaduw(reeks, leden, ids);
   groep.add(reeks);
 
   const metGlas = plaatsingen.filter(({ naam }) => catalogus[naam]!.glas);
@@ -113,7 +149,7 @@ export function* bouwInrichting(
         const zichtbaar = inBeeld && (metDiep || lid.plek.y > diepGrens);
         if (fijn !== lid.fijn) reeks.setGeometryIdAt(lid.id, fijn ? ids.get(lid.plek.naam)!.fijn : ids.get(lid.plek.naam)!.grof);
         if (zichtbaar !== lid.zichtbaar) reeks.setVisibleAt(lid.id, zichtbaar);
-        Object.assign(lid, { fijn, zichtbaar });
+        Object.assign(lid, { fijn, zichtbaar, afstand });
       }
       groep.visible = leden.some(({ zichtbaar }) => zichtbaar);
     },

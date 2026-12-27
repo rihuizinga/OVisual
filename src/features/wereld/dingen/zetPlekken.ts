@@ -4,7 +4,7 @@ import { BOVEN_PX, onderBerichten } from './strook';
 import { hoofdvak, kiesKant, lijfvak, linksNaast, type Kant, type Vak } from './naastJou';
 
 const [RAND_PX, LOS_PX, TUSSEN_PX] = [12, 22, 10];
-/** Zit je, dan stuur je niet: 'Sta op' mag lager hangen, onder het raam. Tot dit deel van de hoogte. */
+/** Zit je of spreekt iemand je aan, dan stuur je niet: de knoppen mogen lager hangen, onder het raam of het gezicht. */
 const ZITDEEL = 0.75;
 /** Waar 'Sta op' staat als je stoel niet in beeld is, en de knop waar het toetsenbord nu op staat. */
 const BUITEN = { x: 0.5, y: 0.4 };
@@ -49,7 +49,7 @@ function zetKaart(kaart: HTMLElement, plek: Dingplekken['ding'], breed: number, 
   const { x, y } = plek ?? BUITEN;
   const [eigenBreed, eigenHoog] = [kaart.offsetWidth, kaart.offsetHeight];
   const [puntX, puntY] = [x * breed, y * hoog];
-  const laagst = (kaart.hasAttribute('data-altijd') ? ZITDEEL : LOOPDEEL) * hoog - eigenHoog - RAND_PX - onder;
+  const laagst = (kaart.matches('[data-altijd], [data-laag]') ? ZITDEEL : LOOPDEEL) * hoog - eigenHoog - RAND_PX - onder;
   const boven = Math.max(hoogst, Math.min(laagst, opBank ? opBank.onder : puntY - eigenHoog - LOS_PX));
   const midden = Math.max(RAND_PX, Math.min(breed - eigenBreed - RAND_PX, puntX - eigenBreed / 2));
   const links = langsJou(kaart, jij, puntX, breed, [midden, boven, boven + eigenHoog]);

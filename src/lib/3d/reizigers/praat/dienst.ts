@@ -14,6 +14,8 @@ interface Opzet {
 export function maakDienstpraat({ zeg, spreekAan, met, breekAf }: Opzet) {
   let kijkt: Reiziger | null = null;
   return {
+    /** Iemand op het station die jou aanspreekt; null als dat voorbij is. */
+    kijkNaar: (wie: Reiziger | null) => void (kijkt = wie),
     /** Naar wie jij en het beeld kijken terwijl er nog geen gesprek is. */
     kijkt: () => kijkt,
     wereld: {

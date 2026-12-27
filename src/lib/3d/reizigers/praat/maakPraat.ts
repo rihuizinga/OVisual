@@ -194,6 +194,9 @@ export function maakPraat({
   return {
     /** Voor het geluid: elke zin die iemand zegt. */
     bijZeg: wolkjes.bijZeg,
+    /** Iemand spreekt jou aan, buiten een gesprek om. */
+    roep: (r: Reiziger, tekst: string) => void wolkjes.zeg(r, tekst, true),
+    kijkNaar: dienst.kijkNaar,
     zetScherm: (nieuw: Praatscherm) => void (scherm = nieuw),
     /** Wie je hier kunt aanspreken; als je zit alleen je buren. */
     dingen(ik: Stand, zit = false) {

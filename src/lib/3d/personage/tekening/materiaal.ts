@@ -22,9 +22,9 @@ vec3 stofkleur = eigen.rgb;
 float ruw = eigen.a;
 gRelief = 0.0;
 if (vStof == ${STOF.hoofd}) tekenGezicht(stofkleur, ruw, eigen.rgb);
-else if (vStof == ${STOF.merk} || vStof == ${STOF.merkje}) {
-  float logo = texture2D(uMerk, vec2(vDraad.x, 1.0 - vDraad.y)).a;
-  stofkleur = mix(stofkleur, texelFetch(uBlad, ivec2(vStof == ${STOF.merk} ? ${STOF.jas} : ${STOF.merk}, vWie), 0).rgb, logo);
+else if (vStof == ${STOF.merk} || vStof == ${STOF.merkje} || vStof == ${STOF.opschrift}) {
+  float logo = texture2D(uMerk, vec2(vDraad.x, (vStof == ${STOF.opschrift} ? 0.5 : 1.0) - vDraad.y * 0.5)).a;
+  stofkleur = mix(stofkleur, texelFetch(uBlad, ivec2(vStof == ${STOF.merkje} ? ${STOF.merk} : ${STOF.jas}, vWie), 0).rgb, logo);
 } else tekenStof(stofkleur, ruw);
 diffuseColor.rgb = stofkleur * mix(0.42, 1.0, vOpen);
 `;

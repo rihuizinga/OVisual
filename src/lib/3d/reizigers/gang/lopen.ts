@@ -38,7 +38,7 @@ const GEEN_EIGEN_OMWEG = 99;
 const ver = (a: Plaats, b: Plaats) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /** Kun je hier recht op af lopen, zonder langs of over een trap te komen? Een lange lijn laten we liever zoals hij is. */
-function kanErlangs(plek: Plaats, naar: Plaats, navigatie: RustigeNavigatie): boolean {
+export function kanErlangs(plek: Plaats, naar: Plaats, navigatie: RustigeNavigatie): boolean {
   if (ver(plek, naar) > KORT_M) return false;
   const eind = navigatie.stap(plek, naar.x - plek.x, naar.z - plek.z);
   return ver(eind, naar) < 0.05 && Math.abs(eind.y - naar.y) < 0.05;

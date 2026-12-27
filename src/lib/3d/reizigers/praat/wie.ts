@@ -22,8 +22,12 @@ export function persoonVan(r: Reiziger): Persoon {
   return ziet && leeftijd !== 'kind' ? { ...persoon, afstand: ziet } : persoon;
 }
 
+const WERK: Record<NonNullable<Reiziger['dienst']>, string> = {
+  conducteur: 'Conducteur', service: 'Medewerker NS', reisinfo: 'Reisinformatie', gemeente: 'Medewerker gemeente', markt: 'Verkoper',
+};
+
 export function naamVan({ dienst, uiterlijk: { lijf, accessoires } }: Reiziger): string {
-  if (dienst) return { conducteur: 'Conducteur', reisinfo: 'Reisinformatie', gemeente: 'Medewerker gemeente', markt: 'Verkoper' }[dienst];
+  if (dienst) return WERK[dienst];
   if (lijf.leeftijd === 'kind') return 'Kind';
   if (accessoires.stok) return 'Reiziger met een stok';
   return accessoires.koffer ? 'Reiziger met een koffer' : 'Reiziger';

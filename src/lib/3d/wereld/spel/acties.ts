@@ -4,6 +4,7 @@ import { wandenOm } from '@/lib/3d/trein/halte/binnen';
 import { zoekLoopplekken } from '@/lib/3d/wereld/plaats/tikplek';
 import type { Plaats, Stand } from '@/lib/3d/wereld/typen';
 import { GEEN_WEG_ROLSTOEL } from '@/lib/3d/wereld/rolstoel/rijden';
+import { waaromGeenWeg } from '@/lib/3d/wereld/rolstoel/waarom';
 import { BEGIN_M, OPSTIJG_M } from '@/lib/3d/wereld/zoom';
 import { maakWandeling } from './wandeling';
 import { opAfstand, type Bestemming, type Doel } from './bestemmingen';
@@ -56,6 +57,13 @@ async function zoekWeg(bouw: Wereldbouw, van: Plaats, plek: Plaats, zonderTrappe
   return route && { route, verder: null };
 }
 
+/** Wat je hoort als er geen weg is. */
+async function geenWeg(bouw: Wereldbouw, van: Plaats, plek: Plaats | undefined, zonderTrappen: boolean): Promise<string> {
+  const { speler, station: { navigatie, straat } } = bouw;
+  if (!speler.rijdt()) return zonderTrappen ? GEEN_WEG_ZONDER_TRAP : GEEN_WEG;
+  return plek && !inVoertuig(bouw) ? waaromGeenWeg(navigatie, straat.zoekTocht, van, plek) : GEEN_WEG_ROLSTOEL;
+}
+
 /** Zegt dat je zoekt zolang dat duurt; geeft terug hoe je daarmee ophoudt. */
 function meldZoeken(zeg: () => void): () => void {
   let klok = setTimeout(function opnieuw() {
@@ -88,7 +96,7 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
     // Wie zit, staat eerst op.
     if (speler.bezig() === 'zitten') zitten.staOp();
     if (speler.bezig() !== 'lopen') return;
-    if (fiets.heeft()) return bijBericht(MET_FIETS);
+    if (fiets.heeft()) return doel?.na ? bijBericht(MET_FIETS) : fiets.tocht.begin(plekken, doel?.naam ?? null, bijBericht);
     const nummer = ++vraag;
     // Loop je door, dan klopt de nieuwe weg straks niet meer met waar je staat.
     wandeling.laatLos();
@@ -104,8 +112,8 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
       gevonden();
       return wandeling.begin(tocht, { plek, doel, zonderTrappen });
     }
+    await geenWeg(bouw, van, plekken[0], zonderTrappen).then((waarom) => nog() && bijBericht(waarom));
     gevonden();
-    bijBericht(speler.rijdt() ? GEEN_WEG_ROLSTOEL : zonderTrappen ? GEEN_WEG_ZONDER_TRAP : GEEN_WEG);
   }
 
   return {

@@ -147,6 +147,8 @@ export interface Bedienbaar {
   eerst?: () => boolean;
   /** Gaat voor alles, en de knop blijft in beeld als je de andere kant op kijkt: opstaan, of een deur die zo dichtgaat. */
   altijd?: true;
+  /** De knoppen hangen lager: iemand spreekt je aan, en dan wil je het gezicht zien. */
+  laag?: true;
   /** Ben je hier al langs, zoals bij een poortje? Dan gaat de knop weg. */
   voorbij?: () => boolean;
   /** Kan zonder op te staan, zoals praten met wie naast je zit. */

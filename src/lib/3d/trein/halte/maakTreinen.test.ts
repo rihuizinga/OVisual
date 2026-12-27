@@ -206,6 +206,16 @@ test('zonder bekend volgend station of zonder toestemming van de wereld blijft d
   }
 });
 
+test('kent het volgende station het spoor niet, dan vraagt de trein er niet eindeloos om', async () => {
+  const magMee = vi.fn(() => 'nooit' as const);
+  const { treinen, tot } = maakWereld({ rit: rit('7'), magMee });
+  treinen.zetVertrekken([vertrek('een', 130)]);
+  await tot(75);
+  await tot(200, treinen.treinen()[0]!.trein.naarWereld({ langs: 30, opzij: 0, hoogte: 1 }));
+  expect(treinen.mijn()).toMatchObject({ fase: 'staat', mee: { kan: 'nee', volgende: { spoor: '7' } } });
+  expect(magMee).toHaveBeenCalledOnce();
+});
+
 test('zonder tekening, spoor of richting komt er geen trein, en vanaf de straat zie je er geen', async () => {
   const { treinen, haalTrein, tot } = maakWereld();
   vi.mocked(laadTreinwereld).mockResolvedValue(null);

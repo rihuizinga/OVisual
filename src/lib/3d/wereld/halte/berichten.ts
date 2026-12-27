@@ -24,6 +24,10 @@ export const deurenDicht = (naam: string) => `De deuren gaan dicht. ${uitstappen
 export const vertrektNaar = ({ fase, nog, mee }: Pick<Haltetrein, 'fase' | 'nog' | 'mee'>): string | null =>
   (fase === 'staat' && mee?.kan === 'ja' && vertrekstand(nog).deuren === 'dicht' ? mee.volgende!.naam : null);
 
+/** Het volgende station staat er wel, maar het spoor waar hij aankomt kennen we niet: dan komt de trein nooit weg. */
+export const geenSpoor = (naam: string, volgende: string) =>
+  `Je bent in de ${naam}. Meerijden kan niet, want het spoor in ${volgende} staat nog niet op onze kaart. De trein wacht tot je uitstapt.`;
+
 export const wachtOp = (naam: string | null) =>
   (naam ? `De trein wacht nog even: station ${naam} is nog niet klaar.` : 'De trein wacht nog even: we zoeken op waar hij heen gaat.');
 
@@ -37,7 +41,7 @@ function berichtOver(stand: Haltetrein): string | null {
   const { naam, mee, overtijd } = stand;
   const heen = vertrektNaar(stand);
   if (heen) return deurenDicht(heen);
-  if (!mee || mee.kan === 'nee') return kanNietMee(naam);
+  if (!mee || mee.kan === 'nee') return mee?.volgende ? geenSpoor(naam, mee.volgende.naam) : kanNietMee(naam);
   if (mee.kan === 'ja') return null;
   return overtijd ? wachtOp(mee.volgende?.naam ?? null) : null;
 }

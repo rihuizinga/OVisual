@@ -4,7 +4,7 @@ import { AANTAL_BOTTEN } from '../vorm/skelet';
 import { AANTAL_STOFFEN } from '../vorm/stof';
 
 /** Kolommen in het blad met vaste gegevens; de eerste zijn de kleuren per stof. */
-export const BLAD = { lijf: 32, gezicht: 33, ogen: 34, wenkbrauw: 35, overig: 36, patroon: 37, breedte: 38 } as const;
+export const BLAD = { lijf: 33, gezicht: 34, ogen: 35, wenkbrauw: 36, overig: 37, patroon: 38, breedte: 39 } as const;
 /** Een getal op het blad onthoudt 24 onderdelen; de rest ligt in het tweede getal, na zoveel bits met andere gegevens. */
 export const [IN_EEN, VLAGGEN] = [24, 6] as const;
 
@@ -29,14 +29,19 @@ export const BOTBLAD = {
 
 if (AANTAL_STOFFEN > BLAD.lijf) throw new Error('Te veel stoffen voor het kleurenblad.');
 
-/** Het logo op het uniform, wit op doorzichtig; de kleuren komen uit het kleurenblad. */
+/** Boven het logo op het uniform, onder het opschrift van de politie, wit op doorzichtig; de kleuren komen uit het kleurenblad. */
 export function maakMerkbeeld(): THREE.CanvasTexture {
   const doek = document.createElement('canvas');
-  [doek.width, doek.height] = [256, 128];
+  [doek.width, doek.height] = [256, 256];
   const ctx = doek.getContext('2d');
   if (ctx) {
     ctx.translate(20, 20);
     nsLogo('#ffffff')(ctx, 216, 88);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 62px Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('POLITIE', 108, 174, 236);
   }
   const beeld = new THREE.CanvasTexture(doek);
   beeld.anisotropy = 8;

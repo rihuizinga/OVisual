@@ -9,6 +9,8 @@ import { kiesZitbeeld, type Dicht, type Zitbeeld, type Zitplaats } from './zitbe
 const DUUR_S = 0.6;
 /** Vlak achter en naast je schouder, op ooghoogte. */
 const [ACHTER_M, NAAST_M, HOOG_M] = [0.75, 0.62, 1.66];
+/** Sta je met je rug tegen een poortje of een muur, dan komt het beeld vlak naast je hoofd. */
+const KRAP_M = 0.2;
 /** Zoveel onder het gezicht richten we, zodat het boven het tekstvak te zien is. */
 const LAGER_M = 0.52;
 /** Aan het loket zit het gezicht zelf al laag. */
@@ -26,17 +28,25 @@ const OMHOOG = new THREE.Vector3(0, 1, 0);
 /** Kijkt tijdens een gesprek over je schouder mee, zodat je het gezicht van de ander ziet. */
 export function maakPraatcamera(camera: THREE.Camera, navigatie: RustigeNavigatie, rustig: boolean, dicht: Dicht) {
   const [plek, naar, matrix, draai] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Matrix4(), new THREE.Quaternion()];
-  let [deel, kant] = [0, 0];
+  let [deel, kant, ruimte] = [0, 0, ACHTER_M];
   /** Zolang je zit, blijft het beeld waar het bij het begin van het gesprek was. */
   let zitbeeld: Zitbeeld | null = null;
 
   /** Waar de camera komt aan de linker- (-1) of rechterkant (1), of null als daar een muur is. */
-  function naast(ik: Plaats, ander: Plaats, welke: number): Plaats | null {
+  function naast(ik: Plaats, ander: Plaats, welke: number, achter = ruimte): Plaats | null {
     const lang = Math.hypot(ander.x - ik.x, ander.z - ik.z) || 1;
     const [vx, vz] = [(ander.x - ik.x) / lang, (ander.z - ik.z) / lang];
-    const [dx, dz] = [-vx * ACHTER_M - vz * welke * NAAST_M, -vz * ACHTER_M + vx * welke * NAAST_M];
+    const [dx, dz] = [-vx * achter - vz * welke * NAAST_M, -vz * achter + vx * welke * NAAST_M];
     const kan = navigatie.stap(ik, dx, dz, 0.1);
     return Math.hypot(kan.x - ik.x - dx, kan.z - ik.z - dz) < RUIM_M ? kan : null;
+  }
+
+  /** Kiest één keer per gesprek de kant, en hoe ver achter je; 0 als het nergens past. */
+  function kies(ik: Plaats, ander: Plaats) {
+    for (const achter of [ACHTER_M, KRAP_M]) {
+      for (const welke of [1, -1]) if (naast(ik, ander, welke, achter)) return [welke, achter] as const;
+    }
+    return [0, ACHTER_M] as const;
   }
 
   /** Zet het beeld klaar waar we heen schuiven. Geeft false als er geen goede plek is. */
@@ -53,7 +63,7 @@ export function maakPraatcamera(camera: THREE.Camera, navigatie: RustigeNavigati
       naar.copy(zitbeeld.naar);
     } else {
       zitbeeld = null;
-      if (kant === 0) kant = naast(ik, wie.houding, 1) ? 1 : naast(ik, wie.houding, -1) ? -1 : 0;
+      if (kant === 0) [kant, ruimte] = kies(ik, wie.houding);
       const stand = kant !== 0 ? naast(ik, wie.houding, kant) : null;
       if (!stand) return false;
       plek.set(stand.x, ik.y + HOOG_M, stand.z);

@@ -149,7 +149,8 @@ function maakPuntzoeker(cellen: Cellen<Looppunt>, { ondergrond, pas, bijRand }: 
   return (ix, iz) => {
     const cel = cellen.bij(ix, iz);
     if (!cel) return [];
-    cel.knopen ??= maak(cel);
+    // Een lijst die met `push` groeide houdt plek vrij voor zeventien punten; `slice` geeft die terug.
+    cel.knopen ??= maak(cel).slice();
     return cel.knopen;
   };
 }
@@ -236,7 +237,7 @@ export function maakLooppunten(cellen: Cellen<Looppunt>, staan: Staan): Looppunt
       for (const punt of cellen.bij(ix, iz)?.knopen ?? []) {
         if (punt.deel !== deel || !punt.buren) continue;
         if (punt.buren.every((buur) => buur.kan === null)) punt.buren = null;
-        else if (punt.buren.some((buur) => buur.kan === false)) punt.buren = punt.buren.filter((buur) => buur.kan !== false);
+        else if (punt.buren.some((buur) => buur.kan === false)) punt.buren = punt.buren.filter((buur) => buur.kan !== false).slice();
       }
     }
   }
@@ -249,5 +250,5 @@ export function maakLooppunten(cellen: Cellen<Looppunt>, staan: Staan): Looppunt
   const opPlek = (plek: Plaats) => puntOp(plek, staan.ondergrond(plek.x, plek.z, plek.y));
   const inDichteDeur = (plek: Plaats) => puntOp(plek, staan.dichteDeur(plek));
 
-  return { bij, opPlek, inDichteDeur, vrij, buren: (punt) => (punt.buren ??= zoekBuren(punt)), kan, ruimBuren };
+  return { bij, opPlek, inDichteDeur, vrij, buren: (punt) => (punt.buren ??= zoekBuren(punt).slice()), kan, ruimBuren };
 }

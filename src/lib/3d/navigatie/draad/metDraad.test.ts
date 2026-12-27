@@ -100,3 +100,14 @@ test.each(['valt uit', 'start niet'])('de draad %s: dan zoekt de app zelf verder
   for (let i = 0; i < 50; i++) deze.werk(5);
   expect(Math.max(...(await nog)!.map(({ x }) => Math.abs(x)))).toBeGreaterThan(8);
 });
+
+test('zolang de draad het doet, werkt de pagina haar eigen loopkaart niet uit', () => {
+  const { gewoon, werker } = opzet();
+  const werk = vi.spyOn(gewoon, 'werk');
+  const navigatie = metDraad(gewoon, { vloeren: [HAL] }, () => werker);
+  navigatie.werk(5);
+  expect(werk).not.toHaveBeenCalled();
+  navigatie.stopDraad();
+  navigatie.werk(5);
+  expect(werk).toHaveBeenCalledWith(5);
+});

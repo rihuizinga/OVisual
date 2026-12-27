@@ -196,10 +196,11 @@ export function maakVloergraaf(cellen: Cellen<Looppunt>, punten: Looppunten) {
 
 /**
  * Zoekt in rustige momenten alvast uit hoe vloeren aansluiten en waar je in de trein en de hal kunt lopen.
- * Zo is ook de eerste route er snel.
+ * Zo is ook de eerste route er snel. Zonder `ookBinnen` blijft het bij de aansluitingen; dat scheelt de helft aan geheugen.
  */
-export function* zoekVooruit(cellen: Cellen<Looppunt>, punten: Looppunten, stukVan: Stukvraag): Werk<void> {
+export function* zoekVooruit(cellen: Cellen<Looppunt>, punten: Looppunten, stukVan: Stukvraag, ookBinnen = true): Werk<void> {
   for (const deel of [...cellen.vloeren]) yield* overgangenVan(cellen, punten, deel, stukVan);
+  if (!ookBinnen) return;
   // Eerst de trein: die staat er maar even, en daar wil iedereen tegelijk naar binnen.
   const treinen = [...cellen.vloeren].filter(({ inTrein }) => inTrein);
   const hallen = [...cellen.vloeren].filter(({ vloer }) => vloer.soort === 'hal');

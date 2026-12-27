@@ -108,6 +108,8 @@ export function metDraad(
       const [begint, eindigt] = [alleenPlek(van), alleenPlek(naar)];
       return new Promise((klaar, mislukt) => vraagDraad({ van: begint, naar: eindigt, wensen, klaar, mislukt, ...wereld }));
     },
+    /** Zolang de draad het doet, zoekt de pagina niets vooruit: zo staat de loopkaart maar één keer uitgewerkt in het geheugen. */
+    werk: (ms) => void (werker ?? navigatie.werk(ms)),
     zonderKaart: () => navigatie.zonderKaart() + zonderKaart,
     stopDraad: stop,
   };

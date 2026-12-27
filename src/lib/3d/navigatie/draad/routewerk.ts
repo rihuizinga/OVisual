@@ -20,7 +20,8 @@ export const deurnaam = (deel: number, nummer: number): string => `${deel}/${num
 
 /** Houdt in de rekendraad dezelfde wereld bij als in beeld, en zoekt daar de routes. */
 export function maakRoutewerk(antwoord: (uit: Antwoord) => void) {
-  const navigatie = maakNavigatie();
+  // Hier hapert niets, dus elke stap door de hal alvast onthouden kost alleen maar geheugen.
+  const navigatie = maakNavigatie(undefined, false);
   const delen = new Map<number, () => void>();
   let dicht: ReadonlySet<string> = new Set();
   return {

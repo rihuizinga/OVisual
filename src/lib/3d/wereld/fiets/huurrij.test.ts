@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import type { Plattegrond, Voorziening } from '@/services/ov/types';
 import { pakUit } from '../../../wegen/inpakken';
 import { kortsteDraai } from '@/lib/rekenen/getal';
-import { maakDrukte } from '../../navigatie';
+import { isOpenGrond, maakDrukte } from '../../navigatie';
 import { maakStraathoogte, type Straathoogte } from '../../omgeving/straat/hoogte/straathoogte';
 import { maakProjectie } from '../../spoor/wereld';
 import { STIL } from '../bediening';
@@ -87,7 +87,8 @@ test('de huurfietsen staan vlak bij het OV-fietspunt van NS, helemaal op de stoe
 /** Een stuk rechte weg vlak bij de huurfietsen. */
 function zoekWeg({ navigatie, grond }: Stationsplaats, bij: Plaats) {
   const { rijdbaar } = maakOndergrond({ navigatie, stalling: null });
-  const opWeg = (x: number, z: number) => rijdbaar({ x, y: grond(x, z), z })?.soort === 'straat';
+  const opGras = (plek: Plaats) => { const vloer = navigatie.vloerBij(plek); return !!vloer && isOpenGrond({ vloer }); };
+  const opWeg = (x: number, z: number) => rijdbaar({ x, y: grond(x, z), z })?.soort === 'straat' && !opGras({ x, y: grond(x, z), z });
   for (let ver = 3; ver < 40; ver += 1) for (let om = 0; om < 6.2; om += 0.2) for (let hoek = 0; hoek < 6.2; hoek += 0.4) {
     const [x, z] = [bij.x + Math.sin(om) * ver, bij.z - Math.cos(om) * ver];
     const op = (m: number, opzij = 0) =>

@@ -1,4 +1,4 @@
-import { straatStukken, type RustigeNavigatie, type Straatkaart, type Straatstuk } from '../../navigatie';
+import { spoorstroken, straatStukken, type RustigeNavigatie, type Straatkaart, type Straatstuk } from '../../navigatie';
 import type { Straathoogte } from '../../omgeving/straat/hoogte/straathoogte';
 import type { Punt } from '../../spoor/spoorpad';
 import type { Speler } from '../speler';
@@ -64,7 +64,7 @@ export function maakStad(opzet: Opzet) {
   let [gelezen, klaar] = [false, false];
   const [stukken, gestrand]: [Straatstuk[], Plaats[]] = [[], []];
   const omstraat = maakOmstraat(navigatie, stukken);
-  const overzicht = maakStadskaart({ gebied, vloeren, stukken, begin });
+  const overzicht = maakStadskaart({ gebied, vloeren, stukken, spoor: spoorstroken(kaart), begin });
   const langsUitweg = maakUitweg(opzet, (plek) => overzicht.zitVast(plek) === true, (...tocht) => zoek(...tocht));
   const wachtend: (() => void)[] = [];
   /** Zit deze plek met straat vast aan het station? Zolang we dat niet weten: ja. */

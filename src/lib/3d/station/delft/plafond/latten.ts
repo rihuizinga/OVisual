@@ -17,7 +17,7 @@ export const TUSSEN = 0.24;
 export const KAART = { v: -27, u: -46, b: 50.4, l: 64.2 };
 /** Vakken van het plafond van ver, en hoe donker de latten samen ogen. */
 const VER_VAK_M = 1.6;
-const VER_TINT = [0.78, 0.78, 0.78, 0.78] as const;
+const VER_TINT = [0.74, 0.74, 0.74, 0.74] as const;
 /** De onderkant krijgt een plek buiten de kaart en blijft dus effen. */
 const EFFEN: Punt = [-1, -1];
 
@@ -44,7 +44,7 @@ export function* maakLatten(): Werk<THREE.BufferGeometry> {
           vlak.vierhoek(
             [[a, ya, z], [b, yb, z], [b, yb + LAT_HOOG, z], [a, ya + LAT_HOOG, z]],
             [opKaart(a, u), opKaart(b, u), opKaart(b, verder), opKaart(a, verder)],
-            [1, 1, 0.38, 0.38],
+            [1, 1, 0.2, 0.2],
           );
         }
         vlak.vierhoek(

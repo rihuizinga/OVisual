@@ -46,11 +46,12 @@ van de ingang van de gemeente. GWK Travelex staat bij NS op de lijst, maar voor 
 - De maten van elke winkel. NS geeft voor de meeste zaken geen bruikbare plek; in de gegevens hebben die `geschat: true`. Een pand zonder zaak bij NS blijft dicht en krijgt geen naam.
 - De balie Reisinformatie: een gesloten glazen hokje bij de oostgevel, net buiten de poortjes, met een open loket in de lange kant en een deur
   erachter. Vorm, tekst en plek volgen foto's van de eigenaar, de maten (3,2 bij 1,5 meter, 2,65 hoog) en de afstand tot het glas zijn geschat.
-  Langs het glas staat een rij brede zilverkleurige banken met een rug en armleuningen. Wanneer er iemand zit, zegt geen bron: we houden 7 tot 20 uur aan.
+  Voorbij de balie staat langs het glas een brede zilverkleurige bank met een rug en armleuningen. Wanneer er
+  iemand in de balie zit, zegt geen bron: we houden 7 tot 20 uur aan.
 - Links voor de balie hangt een blauw bord met drie amberkleurige puntregels, erachter een scherm met de vertrektijden van de trams. Dat ze er hangen komt
   van een foto; er staat alleen op wat de app echt weet, en anders dat het niet bekend is. De plek en de maten zijn geschat.
-- De glans van de ramen in de vloer is berekend, niet echt gespiegeld: alleen de glasgevels en hun stijlen, overdag, en steeds zwakker
-  verder van het raam. Hoe sterk die is, is geschat naar een foto van de eigenaar.
+- De vloer is mat donkergrijs, ook ver weg. De glans van de ramen erin is berekend, niet echt gespiegeld: alleen de
+  glasgevels en hun stijlen, overdag, en alleen vlak langs het glas. Hoe sterk die is, is geschat naar een foto van de eigenaar.
 - De latten zijn 7 bij 10 centimeter en hangen 24 centimeter uit elkaar, met de kaart in heel donker blauw erop. Dat zijn schattingen: de echte
   hoogte van ongeveer 10 centimeter is van een foto afgelezen. Het licht in de hal is koel wit, naar dezelfde foto's.
 - De wanden van de hal: mozaïek tot 2,5 meter en daarboven glad wit met een bocht naar het plafond, van foto's van de eigenaar. De houten

@@ -167,9 +167,9 @@ export const TEKEN = `
   else if (stof == ${STOF.brons}) {
     metaal = 0.35;
     kleur *= 0.75 + 0.6 * ruis(vWereld.xz * 6.0 + vWereld.y * 2.0);
-    // Groene aanslag waar regen blijft liggen, en in strepen naar beneden.
+    // Donkere aanslag waar regen blijft liggen, en in strepen naar beneden.
     float aanslag = 0.35 * max(vStand.y, 0.0) + 0.5 * smoothstep(0.45, 0.8, ruis(vec2((vWereld.x + vWereld.z) * 9.0, vWereld.y * 0.9)));
-    kleur = mix(kleur, vec3(0.107, 0.178, 0.13), 0.12 + aanslag * 0.6);
+    kleur = mix(kleur, vec3(0.052, 0.04, 0.03), 0.08 + aanslag * 0.6);
   }
   else if (stof == ${STOF.blad}) kleur *= 0.45 + 1.1 * mix(ruis(vWereld.xz * 11.0 + vWereld.y * 9.0), 0.5, smoothstep(0.05, 0.3, pix));
   else if (stof == ${STOF.lamp}) gloed = kleur * (0.35 + 2.2 * lampen);

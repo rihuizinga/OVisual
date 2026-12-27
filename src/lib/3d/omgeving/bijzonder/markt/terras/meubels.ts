@@ -3,8 +3,8 @@ import {
   BLAD, CORTEN, DOEK_BLAUW, DOEK_GEEL, DOEK_WIT, DONKER_HOUT, HOUT, KRIJTBORD, LAMP, METAAL, RIET, SMEEDIJZER,
 } from '../kleuren';
 import type { Metselaar } from '../vorm/metselaar';
-import type { Plek3, Punt2 } from '../vorm/typen';
-import { blok, opPlek, rechthoek, veelhoek, wand, zuil } from '../vorm/vormen';
+import type { Plek3, Punt2, Verf } from '../vorm/typen';
+import { blok, opPlek, plaatje, rechthoek, veelhoek, wand, zuil } from '../vorm/vormen';
 import type { Luifel } from './maten';
 
 /** Tafeltje met vier stoelen; alle sets met dezelfde stoelen delen één vorm. */
@@ -16,6 +16,19 @@ export function bouwSet(m: Metselaar, zet = stoel) {
   for (const [graden, ver] of [[8, 0.72], [96, 0.66], [178, 0.74], [275, 0.68]] as const) {
     m.in(opPlek(0, 0, 0, graden), () => m.in(opPlek(0, 0, ver), () => zet(m)));
   }
+}
+
+/** Hetzelfde van een afstand: een blad op een poot, en van elke stoel de zitting en de rug. */
+export function bouwSetVeraf(m: Metselaar) {
+  m.vlak(veelhoek(6, 0.42).map(([x, z]): Plek3 => [x, 0.75, z]), HOUT);
+  zuil(m, veelhoek(3, 0.05), 0, 0.75, SMEEDIJZER, { dek: null });
+  for (const graden of [8, 96, 178, 275]) m.in(opPlek(0, 0, 0, graden), () => {
+    m.vlak([[-0.21, 0.46, 0.92], [0.21, 0.46, 0.92], [0.21, 0.46, 0.5], [-0.21, 0.46, 0.5]], DONKER_HOUT);
+    const rug: Plek3[] = [[-0.21, 0.42, 0.92], [0.21, 0.42, 0.92], [0.21, 0.84, 0.92], [-0.21, 0.84, 0.92]];
+    m.vlak(rug, DONKER_HOUT);
+    m.vlak(rug.reverse(), DONKER_HOUT);
+    for (const x of [-0.19, 0.19]) plaatje(m, x, 0.02, 0, 0.42, 0.92, SMEEDIJZER);
+  });
 }
 
 /** Stoel die naar het midden kijkt. */
@@ -50,6 +63,17 @@ export function bouwLuifel(m: Metselaar, { van, tot, diep, kleur }: Luifel) {
   const doek: Plek3[] = [[van, laag, diep], [tot, laag, diep], [tot, hoog, 0.05], [van, hoog, 0.05]];
   m.vlak(doek, stof);
   m.vlak(doek.map(([x, y, z]): Plek3 => [x, y - 0.03, z]).reverse(), stof);
+  m.laag('ver', () => {
+    const rand: Plek3[] = [[van, laag - 0.24, diep], [tot, laag - 0.24, diep], [tot, laag, diep], [van, laag, diep]];
+    m.vlak(rand, stof);
+    m.vlak(rand.reverse(), stof);
+  });
+  m.laag('klein', () => bouwRand(m, van, tot, diep, laag, stof));
+  for (const x of [van + 0.06, tot - 0.06]) blok(m, [x - 0.02, laag - 0.08, 0], [x + 0.02, laag - 0.04, diep], SMEEDIJZER);
+}
+
+/** Geschulpte rand van een luifel, met lampjes. */
+function bouwRand(m: Metselaar, van: number, tot: number, diep: number, laag: number, stof: Verf) {
   const golven = Math.max(4, Math.round((tot - van) / 0.4));
   const stap = (tot - van) / golven;
   for (let i = 0; i < golven; i++) {
@@ -58,9 +82,8 @@ export function bouwLuifel(m: Metselaar, { van, tot, diep, kleur }: Luifel) {
     const rand = [punt(0, 0.2), punt(0.5, 0.28), punt(1, 0.2), punt(1, 0), punt(0, 0)];
     m.vlak(rand, stof);
     m.vlak([...rand].reverse(), stof);
-    if (i % 3 === 1) m.in(opPlek(x, laag - 0.16, diep - 0.25), () => m.rond([[0.01, 0], [0.05, 0.05], [0.01, 0.1]], 5, LAMP));
+    if (i % 3 === 1) m.in(opPlek(x, laag - 0.16, diep - 0.25), () => m.rond([[0.01, 0], [0.05, 0.05], [0.01, 0.1]], 4, LAMP));
   }
-  for (const x of [van + 0.06, tot - 0.06]) blok(m, [x - 0.02, laag - 0.08, 0], [x + 0.02, laag - 0.04, diep], SMEEDIJZER);
 }
 
 /** Vierkante parasol van drie meter; ook in de winter staat hij open, alleen bij regen niet. */
@@ -87,12 +110,15 @@ export function bouwPlantenbak(m: Metselaar, lang: number) {
   const half = lang / 2;
   blok(m, [-half, 0, -0.24], [half, 0.62, 0.24], CORTEN, BLAD);
   const aantal = Math.round(lang / 0.42);
+  m.laag('ver', () => blok(m, [-half, 0.62, -0.2], [half, 1.15, 0.2], BLAD));
+  m.laag('klein', () => {
   for (let i = 0; i < aantal; i++) {
     const breed = 0.24 + 0.05 * Math.sin(i * 2.4);
     m.in(opPlek(-half + ((i + 0.5) * lang) / aantal, 0.56, 0.03 * Math.cos(i * 3), i * 50), () => {
-      m.rond([[breed * 0.7, 0], [breed, 0.2], [breed * 0.8, 0.4 + breed * 0.3], [0.02, 0.62 + breed * 0.4]], 7, BLAD);
+      m.rond([[breed * 0.7, 0], [breed, 0.2], [breed * 0.8, 0.4 + breed * 0.3], [0.02, 0.62 + breed * 0.4]], 5, BLAD);
     });
   }
+  });
 }
 
 /** Windscherm: een dichte plaat onderaan en een metalen raam erboven, waar je doorheen kijkt. */

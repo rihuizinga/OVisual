@@ -4,7 +4,7 @@ import {
 import type { Metselaar } from '../vorm/metselaar';
 import { kroonlijst, profiel } from '../vorm/profiel';
 import { omlijsting, schelp, wapen } from '../vorm/sieraad';
-import { blok, boog, opPlek, plaat } from '../vorm/vormen';
+import { blok, boog, opPlek, plaat, plaatje } from '../vorm/vormen';
 import { DEUREN } from './maten';
 
 /** Dubbele deur met panelen, een bovenlicht en een lijst van lichte steen eromheen. */
@@ -30,7 +30,10 @@ function balkon(m: Metselaar) {
   const rij = (aantal: number, plek: (deel: number) => readonly [number, number]) => {
     for (let i = 0; i < aantal; i++) {
       const [x, z] = plek(i / (aantal - 1));
-      m.in(opPlek(x, 4.5, z), () => m.rond([[0.08, 0], [0.05, 0.1], [0.1, 0.32], [0.04, 0.62], [0.08, 0.72]], 6, WIT));
+      m.laag('ver', () => plaatje(m, x, 0.075, 4.5, 5.22, z, WIT));
+      m.laag('klein', () => m.in(opPlek(x, 4.5, z), () => {
+        m.rond([[0.08, 0], [0.05, 0.1], [0.1, 0.32], [0.04, 0.62], [0.08, 0.72]], 6, WIT);
+      }));
     }
   };
   rij(15, (deel) => [-1.75 + 3.5 * deel, 1.55]);

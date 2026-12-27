@@ -1,7 +1,7 @@
 import { BAKSTEEN, DONKERE_LEI, KERKGLAS, KERKSTEEN as LICHTE_STEEN } from '../kleuren';
 import type { Metselaar } from '../vorm/metselaar';
 import type { Gat, Plek3, Punt2, Verf } from '../vorm/typen';
-import { blok, boog, opPlek, plaat, rechthoek, wand } from '../vorm/vormen';
+import { blok, boog, opPlek, plaat, plaatje, rechthoek, wand } from '../vorm/vormen';
 import { DWARS, SCHIP, ZIJBEUK, type ZIJBEUKEN } from './maten';
 import { maaswerk, type Raammaat } from './venster';
 
@@ -39,7 +39,11 @@ export function langeMuur(
     const ramen = midden.map((plek) => kerkraam({ ...raam, x: plek }, fijn ? 5 : 2));
     wand(m, rechthoek(0, onder, lang, boven - onder), ramen, steen);
     blok(m, [-lang / 2, boven - 0.4, 0], [lang / 2, boven, 0.3], LICHTE_STEEN);
-    if (fijn) for (const plek of midden) maaswerk(m, { ...raam, x: plek }, GLASDIEP, 2);
+    // Hoog achter de zijbeuken zie je alleen de spijl in het midden.
+    if (fijn) for (const plek of midden) {
+      if (steunbeer) maaswerk(m, { ...raam, x: plek }, GLASDIEP, 2);
+      else plaatje(m, plek, 0.08, raam.y, raam.y + raam.hoog, 0.12 - GLASDIEP, LICHTE_STEEN);
+    }
     if (!steunbeer) return;
     for (let i = 0; i <= aantal; i++) {
       const plek = -lang / 2 + i * stap;

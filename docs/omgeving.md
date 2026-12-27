@@ -132,7 +132,7 @@ straat.opruimen();
 | Waar baksteen, lichte en donkere steen in de kerktoren wisselen (42,5 en 63,5 meter) | Gemeten in de luchtfoto, die schuin genoeg hangt om de zuidkant te zien |
 | Hoogte van de kerktoren, 108,75 meter | <https://oudeennieuwekerkdelft.nl/en/new-church/tower/history> (via een zoekmachine gelezen) |
 | Bouwtijd 1618-1620, Hendrick de Keyser, beeld van Vrouwe Justitia, rode luiken | <https://en.wikipedia.org/wiki/Delft_City_Hall> (via een zoekmachine gelezen) |
-| Standbeeld van Hugo de Groot: brons, Frans Stracké, 1886, sinds 2004 dichter bij de kerk | <https://delft.kunstwacht.nl/kunstwerken/pdf/359-hugo-de-groot> (via een zoekmachine gelezen) |
+| Standbeeld van Hugo de Groot, met HUGO GROTIUS op de sokkel: brons, Frans Stracké, 1886, sinds 2004 dichter bij de kerk | <https://delft.kunstwacht.nl/kunstwerken/pdf/359-hugo-de-groot> (via een zoekmachine gelezen) |
 | Plek van het standbeeld (BGT); ruim vijf meter hoog met een lage trede eromheen (AHN) | Gemeten |
 | Luifels en vakken met tafels aan de noordkant | Gemeten in de luchtfoto van PDOK (8 cm) |
 | Breedte van elk huis (BAG), hoogte van goot en top aan het plein (AHN) | Gemeten |
@@ -158,10 +158,15 @@ straat.opruimen();
 - `gevels/huizen.ts` heeft de maten van alle huizen; `dt.ts` geeft de gewone gebouwen dezelfde kleur. Er staan bewust geen zaaknamen.
 - Van november tot en met maart staan er minder tafels. De parasols staan het hele jaar open en klappen dicht als het regent. De kerstboom
   staat er van 6 december tot en met 6 januari.
-- Terrassen bestaan alleen binnen 130 meter, fietsen binnen 90 en duiven binnen 70. Duiven vliegen op als je dichtbij komt, en
+- Terrassen bestaan alleen binnen 130 meter, fietsen binnen 90 en duiven binnen 50. Duiven vliegen op als je dichtbij komt, en
   zijn er 's nachts niet. Dat er fietsen tegen de lantaarns staan is geschat; de plek van die lantaarns komt uit de BGT.
 - `hindernissen.ts` geeft de navigatie waar je omheen loopt: trap, portaal, standbeeld, draaiorgel, terrassen, fietsen en kerstboom.
 - Van ver staat er een eenvoudige vorm. Binnen 230 meter ontstaat de fijne, in stukjes van ongeveer 3 ms per beeld (een telefoon doet er langer over); voorbij 290 meter gaat hij weg.
+- Eén vorm heeft lagen (`vorm/lagen.ts`): kleine details zie je alleen van dichtbij, en van een afstand staat er iets eenvoudigs voor in de
+  plaats. De schaduw komt altijd van de eenvoudige vorm. Wat buiten beeld ligt, wordt niet getekend.
+- Van de stoelen (13 meter) en fietsen (7 meter) is alleen wat vlak bij je staat fijn (`vorm/veel.ts`). Doel: hooguit 60.000 driehoeken extra
+  per beeld, met de schaduw meegeteld.
+- Hugo de Groot heeft drie maten. De fijnste ontstaat pas binnen 6 meter en gaat na 9 meter weer weg (`kerk/hugoDichtbij.ts`).
 - `zitplekken.ts`: op de brede plaat rond Hugo de Groot kun je op twaalf plekken zitten.
 - `orgel/` is er binnen 150 meter. Muziek en poppen lezen allebei `orgelNu`, dus ze lopen gelijk. Het front is één eigen tekening van 1024 bij 512.
 - Al het andere deelt één materiaal zonder plaatjes. Muren en daken gebruiken dezelfde tekening als de huizen eromheen (`teken.ts`).

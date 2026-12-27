@@ -6,7 +6,7 @@ import type { Metselaar } from '../vorm/metselaar';
 import { standbeeld } from '../vorm/standbeeld';
 import type { Stap } from '../vorm/stap';
 import type { Punt2, Verf } from '../vorm/typen';
-import { blok, opPlek, veelhoek, zuil } from '../vorm/vormen';
+import { blok, opPlek, plaatje, veelhoek, zuil } from '../vorm/vormen';
 import { GOOT, HALF, PILASTERS, SCHOORSTEEN_TOP, SCHOORSTENEN } from './maten';
 
 const BOL: readonly Punt2[] = [[0.2, 0], [0.1, 0.12], [0.1, 0.22], [0.26, 0.42], [0.26, 0.58], [0.08, 0.8], [0.03, 1.15]];
@@ -16,13 +16,16 @@ export function bouwBalustrade(m: Metselaar, fijn: boolean) {
   for (const kant of [-1, 1]) {
     const [van, tot] = [Math.min(kant * 3.3, kant * HALF), Math.max(kant * 3.3, kant * HALF)];
     if (!fijn) {
-      blok(m, [van, GOOT, 0], [tot, 12.7, 0.3], PILASTERSTEEN);
+      blok(m, [van, GOOT, 0.1], [tot, 12.7, 0.2], PILASTERSTEEN);
       continue;
     }
-    blok(m, [van, GOOT, 0], [tot, GOOT + 0.12, 0.34], LIJSTSTEEN);
-    blok(m, [van, 12.55, 0], [tot, 12.72, 0.34], LIJSTSTEEN);
+    blok(m, [van, GOOT, -0.02], [tot, GOOT + 0.12, 0.34], LIJSTSTEEN);
+    blok(m, [van, 12.55, -0.02], [tot, 12.72, 0.34], LIJSTSTEEN);
     for (let x = van + 0.2; x < tot; x += 0.32) {
-      m.in(opPlek(x, GOOT + 0.1, 0.16), () => m.rond([[0.08, 0], [0.11, 0.33], [0.05, 0.7], [0.09, 0.8]], 5, PILASTERSTEEN));
+      m.laag('ver', () => plaatje(m, x, 0.075, GOOT + 0.1, 12.55, 0.2, PILASTERSTEEN));
+      m.laag('klein', () => m.in(opPlek(x, GOOT + 0.1, 0.16), () => {
+        m.rond([[0.08, 0], [0.11, 0.33], [0.05, 0.7], [0.09, 0.8]], 5, PILASTERSTEEN);
+      }));
     }
   }
 }

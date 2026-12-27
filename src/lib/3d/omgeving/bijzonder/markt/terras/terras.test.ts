@@ -60,10 +60,10 @@ test('parasols staan in de zomer open, en klappen dicht als het regent', () => {
   const zichtbaar = () => terras.groep.children.filter(({ visible }) => visible).length;
   beeld();
   beeld();
-  // Tafels, parasols en de rest: van de twee soorten parasols is er steeds maar één te zien.
-  expect(terras.groep.children).toHaveLength(4);
-  expect(zichtbaar()).toBe(3);
-  const [, dicht, open] = terras.groep.children;
+  // Tafels van ver en de houten van dichtbij, parasols en de rest: van de twee soorten parasols is er steeds maar één te zien.
+  expect(terras.groep.children).toHaveLength(6);
+  expect(zichtbaar()).toBe(4);
+  const [, , , dicht, open] = terras.groep.children;
   expect([dicht!.visible, open!.visible]).toEqual([false, true]);
   NAT.value = 0.8;
   beeld();

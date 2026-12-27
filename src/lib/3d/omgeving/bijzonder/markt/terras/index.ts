@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { NAT } from '../../../../materiaal';
 import { maakStandplaats, type Werkstuk } from '../neerzetten';
+import { kiesBlik, tekenAlleenInBeeld, toonLagen, type Blik } from '../vorm/lagen';
 import { maakMetselaar, type Metselaar } from '../vorm/metselaar';
 import { naarGastheer } from '../vorm/stap';
+import { maakVeel, type Exemplaar, type Veel } from '../vorm/veel';
 import { opPlek } from '../vorm/vormen';
 import { bouwKerstboom } from './kerstboom';
-import { LUIFELS, NOORDKANT, RIJEN, type Terras, type Terrasrij } from './maten';
-import { bouwKrijtbord, bouwLuifel, bouwParasol, bouwPlantenbak, bouwSet, bouwWindscherm, rietstoel } from './meubels';
+import { KERSTBOOM, LUIFELS, NOORDKANT, RIJEN, type Terras, type Terrasrij } from './maten';
+import { bouwKrijtbord, bouwLuifel, bouwParasol, bouwPlantenbak, bouwSet, bouwSetVeraf, bouwWindscherm, rietstoel } from './meubels';
 import { seizoenOp, type Seizoen } from './seizoen';
 import { TAFEL_M, voorkant, zetTafels, type Tafel } from './tafels';
 
@@ -27,11 +29,18 @@ function kleedAan(m: Metselaar, terras: Terras, seizoen: Seizoen, scherm = false
   m.in(opPlek(terras.van + 0.5, 0, voor + 0.35, 8), () => bouwKrijtbord(m));
 }
 
+type VoegToe = ReturnType<typeof maakStandplaats>['voegToe'];
+
 interface Plek {
   stand: THREE.Matrix4;
   grijs?: boolean;
 }
-const [GRIJS, WIT] = [new THREE.Color(0.3, 0.31, 0.32), new THREE.Color(1, 1, 1)];
+/** Tinten over de kleur heen; van ver maakt de laatste van een houten stoel een rieten. */
+const [GRIJS, WIT, STROKLEUR] = [new THREE.Color(0.3, 0.31, 0.32), new THREE.Color(1, 1, 1), new THREE.Color(2.4, 3.6, 5)];
+/** Binnen deze afstand hebben de stoelen poten en spijlen. */
+const STOEL_M = 13;
+/** Binnen deze afstand zie je losse takken en lampjes. */
+const TAK_M = 45;
 
 const plaats = (matrix: THREE.Matrix4, { x, z, draai }: Tafel, grijs?: boolean): Plek =>
   ({ stand: new THREE.Matrix4().makeRotationY(draai).setPosition(x, 0, z).premultiply(matrix), grijs });
@@ -57,59 +66,81 @@ function haalWeg(deel: THREE.Mesh) {
   if (deel instanceof THREE.InstancedMesh) deel.dispose();
 }
 
+/** Wat er op de terrassen staat; het ontstaat in stukjes. */
+interface Inrichting {
+  parasols?: Parasols;
+  sets?: Veel;
+  vast?: THREE.Mesh;
+}
+
+/** De stappen om alles neer te zetten. */
+function maakStappen(seizoen: Seizoen, materiaal: THREE.Material, voegToe: VoegToe, inrichting: Inrichting): (() => void)[] {
+  const m = maakMetselaar();
+  const [stoelen, paraplekken]: [Exemplaar[], Plek[]] = [[], []];
+  const richtIn = (rij: Terrasrij, terras: Terras, nr: number) => {
+    const matrix = naarGastheer(rij.bij, NOORDKANT);
+    const tafels = zetTafels(terras, seizoen, ZAAD + nr);
+    const soort = rij.riet ? { soort: 1, verfVer: STROKLEUR } : { soort: 0 };
+    stoelen.push(...tafels.map((tafel) => ({ stand: plaats(matrix, tafel).stand, kleur: WIT, ...soort })));
+    paraplekken.push(...parasolsBij(tafels).map((tafel) => plaats(matrix, tafel, rij.grijs?.includes(nr))));
+    m.in(matrix, () => kleedAan(m, terras, seizoen, rij.scherm));
+  };
+  return [
+    ...LUIFELS.map((luifel) => () => bouwLuifel(m, luifel)),
+    ...RIJEN.flatMap((rij) => rij.terrassen.map((terras, nr) => () => richtIn(rij, terras, nr))),
+    ...(seizoen.kerstboom ? [() => bouwKerstboom(m)] : []),
+    () => {
+      const fijn = [maakVorm(bouwSet), maakVorm((deel) => bouwSet(deel, rietstoel))];
+      inrichting.sets = maakVeel({ fijn, grof: maakVorm(bouwSetVeraf), stukken: stoelen, dichtbij: STOEL_M }, materiaal, voegToe);
+    },
+    () => {
+      const [dicht, open] = [voegToe(maakParasols(false, paraplekken, materiaal)), voegToe(maakParasols(true, paraplekken, materiaal))];
+      inrichting.parasols = { dicht, open };
+    },
+    () => {
+      inrichting.vast = voegToe(new THREE.Mesh(m.klaar(), materiaal));
+      tekenAlleenInBeeld(inrichting.vast);
+    },
+  ];
+}
+
 /** Terrassen, luifels en in december de kerstboom. Ze bestaan alleen als je op of vlak bij de Markt bent. */
 export function maakTerras(materiaal: THREE.Material): Werkstuk {
   const { groep, zet, ver, voegToe } = maakStandplaats(NOORDKANT);
-  let bezig: { m: Metselaar; stappen: (() => void)[] } | null = null;
-  let staat: THREE.Mesh[] = [];
-  let parasols: Parasols | null = null;
+  let stappen: (() => void)[] = [];
+  let staat: Inrichting | null = null;
+  let blik: Blik = 'ver';
+  const [punt, draaiTerug] = [new THREE.Vector3(), new THREE.Quaternion()];
 
-  function begin(seizoen: Seizoen) {
-    const m = maakMetselaar();
-    const [hout, riet, paraplekken]: [Plek[], Plek[], Plek[]] = [[], [], []];
-    const stappen = LUIFELS.map((luifel) => () => bouwLuifel(m, luifel));
-    const richtIn = (rij: Terrasrij, terras: Terras, nr: number) => {
-      const matrix = naarGastheer(rij.bij, NOORDKANT);
-      const tafels = zetTafels(terras, seizoen, ZAAD + nr);
-      (rij.riet ? riet : hout).push(...tafels.map((tafel) => plaats(matrix, tafel)));
-      paraplekken.push(...parasolsBij(tafels).map((tafel) => plaats(matrix, tafel, rij.grijs?.includes(nr))));
-      m.in(matrix, () => kleedAan(m, terras, seizoen, rij.scherm));
-    };
-    for (const rij of RIJEN) rij.terrassen.forEach((terras, nr) => stappen.push(() => richtIn(rij, terras, nr)));
-    if (seizoen.kerstboom) stappen.push(() => bouwKerstboom(m));
-    const zetVeel = (bouw: (m: Metselaar) => void, plekken: readonly Plek[]) => {
-      const veel = voegToe(maakVeel(bouw, plekken, materiaal));
-      staat.push(veel);
-      return veel;
-    };
-    stappen.push(
-      // Onder een parasol zie je de schaduw van een stoel niet.
-      () => void (zetVeel(bouwSet, hout).castShadow = false),
-      () => riet.forEach(({ stand }) => m.in(stand, () => bouwSet(m, rietstoel))),
-      () => {
-        const dicht = zetVeel((deel) => bouwParasol(deel, false), paraplekken);
-        parasols = { dicht, open: zetVeel((deel) => bouwParasol(deel, true), paraplekken) };
-      },
-      () => staat.push(voegToe(new THREE.Mesh(m.klaar(), materiaal))),
-    );
-    return { m, stappen };
-  }
   function ruimOp() {
-    staat.forEach(haalWeg);
-    staat = [];
-    bezig = parasols = null;
+    staat?.sets?.opruimen();
+    [staat?.parasols?.dicht, staat?.parasols?.open, staat?.vast].forEach((deel) => deel && haalWeg(deel));
+    staat = null;
+    stappen = [];
+  }
+  /** Wat dichtbij is wordt fijn, en de rest eenvoudig. */
+  function kijk({ x, z }: { x: number; z: number }) {
+    if (!staat) return;
+    if (staat.parasols) klapParasols(staat.parasols);
+    const hier = punt.set(x, 0, z).sub(groep.position).applyQuaternion(draaiTerug.copy(groep.quaternion).invert());
+    staat.sets?.ververs(hier.x, hier.z);
+    if (!staat.vast) return;
+    blik = kiesBlik(Math.hypot(hier.x - KERSTBOOM.x, hier.z - KERSTBOOM.z), TAK_M, blik);
+    toonLagen(staat.vast, blik);
   }
   return {
     groep, zet,
     ververs(camera, tot, nu) {
-      if (parasols) klapParasols(parasols);
       const afstand = ver(camera);
-      if (afstand > WEG_M && (staat.length || bezig)) ruimOp();
-      if (!bezig && (staat.length || afstand > DICHTBIJ_M)) return false;
-      bezig ??= begin(seizoenOp(nu));
-      while (bezig.stappen.length && performance.now() < tot) bezig.stappen.shift()!();
-      if (bezig.stappen.length === 0) bezig = null;
-      return true;
+      if (afstand > WEG_M) ruimOp();
+      if (!staat && afstand <= DICHTBIJ_M) {
+        staat = {};
+        stappen = maakStappen(seizoenOp(nu), materiaal, voegToe, staat);
+      }
+      const bouwt = stappen.length > 0;
+      while (stappen.length && performance.now() < tot) stappen.shift()!();
+      kijk(camera);
+      return bouwt;
     },
     opruimen() {
       ruimOp();
@@ -118,13 +149,19 @@ export function maakTerras(materiaal: THREE.Material): Werkstuk {
   };
 }
 
-/** Hetzelfde ding op veel plekken, in één tekenopdracht. */
-function maakVeel(bouw: (m: Metselaar) => void, plekken: readonly Plek[], materiaal: THREE.Material): THREE.InstancedMesh {
-  const m = maakMetselaar();
-  bouw(m);
-  const veel = new THREE.InstancedMesh(m.klaar(), materiaal, plekken.length);
-  plekken.forEach(({ stand }, i) => veel.setMatrixAt(i, stand));
-  if (plekken.some(({ grijs }) => grijs)) plekken.forEach(({ grijs }, i) => veel.setColorAt(i, grijs ? GRIJS : WIT));
+/** Alle parasols, in één tekenopdracht. */
+function maakParasols(open: boolean, plekken: readonly Plek[], materiaal: THREE.Material): THREE.InstancedMesh {
+  const veel = new THREE.InstancedMesh(maakVorm((m) => bouwParasol(m, open)), materiaal, plekken.length);
+  plekken.forEach(({ stand, grijs }, i) => {
+    veel.setMatrixAt(i, stand);
+    veel.setColorAt(i, grijs ? GRIJS : WIT);
+  });
   veel.computeBoundingSphere();
   return veel;
+}
+
+function maakVorm(bouw: (m: Metselaar) => void) {
+  const m = maakMetselaar();
+  bouw(m);
+  return m.klaar();
 }

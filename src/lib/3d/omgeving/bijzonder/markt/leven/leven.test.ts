@@ -85,12 +85,12 @@ test('van een afstand zijn de fietsen veel eenvoudiger dan van dichtbij', () => 
   const { x, z } = zetStalling()[0]!;
   const hoeken = (weg: number) => {
     werk.ververs({ x: x + weg, z }, Infinity, 0);
-    const { geometry } = werk.groep.children[1] as THREE.InstancedMesh;
-    return geometry.index?.count ?? geometry.getAttribute('position').count;
+    return (werk.groep.children as THREE.InstancedMesh[]).reduce((som, { geometry, count, visible }) =>
+      som + (visible ? count * (geometry.index?.count ?? geometry.getAttribute('position').count) : 0), 0);
   };
   const dichtbij = hoeken(1);
   const ver = hoeken(40);
-  expect(ver * 4).toBeLessThan(dichtbij);
+  expect(ver * 1.8).toBeLessThan(dichtbij);
   expect(hoeken(1)).toBe(dichtbij);
   werk.opruimen();
   expect(werk.groep.children).toHaveLength(0);

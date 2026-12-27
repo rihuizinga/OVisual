@@ -83,11 +83,12 @@ function straatgaten(trappen: readonly Kaarttrap[]): Punt[][] {
   });
 }
 
-function* tekenPerrons(plaats: Bouwplaats, { perrons, perronY }: Stationskaart, vraag: Vlakvraag) {
+function* tekenPerrons(plaats: Bouwplaats, { perrons, perronY, treinsporen }: Stationskaart, vraag: Vlakvraag) {
+  const { tot } = maakSpoorruimte(treinsporen);
   for (const perron of perrons) {
     const vloer = plaats.vloeren.find(({ id }) => id === perron.id);
     if (!vloer) continue;
-    tekenPerron(plaats, { ...perron, vloer }, vraag);
+    tekenPerron(plaats, { ...perron, vloer }, vraag, tot);
     yield;
     if (!perron.klein) plaats.perrons.push({ id: perron.id, sporen: perron.sporen, vlak: vloer.vlak, y: perronY });
   }

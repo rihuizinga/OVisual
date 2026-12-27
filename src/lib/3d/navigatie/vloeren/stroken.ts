@@ -34,7 +34,8 @@ function vereenvoudig(lijn: readonly Punt3[]): Punt3[] {
   lijn.forEach((p, i) => {
     const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * (b[0] - a[0]) + (p[2] - a[2]) * (b[2] - a[2])) / lengte ** 2));
     const naast = Math.max(afstand(p, [a[0] + (b[0] - a[0]) * t, 0, a[2] + (b[2] - a[2]) * t]), Math.abs(a[1] + (b[1] - a[1]) * t - p[1]));
-    if (naast > ver) [verst, ver] = [i, naast];
+    // Het laatste punt nooit: een wenteltrap eindigt soms precies boven zijn begin, en dan bleef de lijn even lang.
+    if (i < lijn.length - 1 && naast > ver) [verst, ver] = [i, naast];
   });
   return verst === 0 ? [a, b] : [...vereenvoudig(lijn.slice(0, verst + 1)).slice(0, -1), ...vereenvoudig(lijn.slice(verst))];
 }

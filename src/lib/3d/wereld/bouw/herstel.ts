@@ -13,13 +13,22 @@ export interface Terugplek {
   ingecheckt: boolean;
   /** Je zat in een trein of bus, op een stoel of in een lift. Dan is dit de laatste plek waar je zelf stond. */
   verlaten: boolean;
+  /** Je ging zelf even weg, bijvoorbeeld naar de vliegkaart. Dan viel er niets uit. */
+  zelfWeg?: true;
 }
 
 const ELKE_S = 0.5;
 export const TERUG = 'Het beeld was even weg. Je bent terug waar je was.';
 export const TERUG_OP_VLOER = 'Het beeld was even weg. Je staat weer waar je voor het laatst zelf liep.';
 
+export const OP_VLOER = 'Je staat weer waar je voor het laatst zelf liep.';
+
 type Bouw = Pick<Wereldbouw, 'gegevens' | 'speler' | 'kijker' | 'halte' | 'bussen' | 'ligging' | 'hier' | 'poortgang'>;
+
+/** Bewaart je plek zolang het scherm van de wereld er even niet is. */
+export interface Plekbriefje {
+  plek: Terugplek | null;
+}
 
 /** Staat of vlieg je op eigen kracht? Een trein, bus, stoel of lift is er straks misschien niet meer. */
 function opEigenKracht({ speler, halte, bussen, hier }: Bouw): boolean {
@@ -41,7 +50,8 @@ function zetTerug({ speler, kijker, poortgang }: Pick<Bouw, 'speler' | 'kijker' 
 export function maakPlekgeheugen(begin: Bouw, terug: Terugplek | null, bijBericht: (tekst: string) => void) {
   if (terug) {
     zetTerug(begin, terug);
-    bijBericht(terug.verlaten ? TERUG_OP_VLOER : TERUG);
+    const bericht = terug.zelfWeg ? terug.verlaten && OP_VLOER : terug.verlaten ? TERUG_OP_VLOER : TERUG;
+    if (bericht) bijBericht(bericht);
   }
   let bouw = begin;
   let stand = begin.speler.stand();

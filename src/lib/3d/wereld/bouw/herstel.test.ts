@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import { maakSpeler } from '../speler';
-import { maakPlekgeheugen, TERUG, TERUG_OP_VLOER } from './herstel';
+import { maakPlekgeheugen, OP_VLOER, TERUG, TERUG_OP_VLOER } from './herstel';
 
 /** Een station waarvan het anker 5000 meter naar het westen ligt, zoals na een lange vlucht. */
 function opzet() {
@@ -49,4 +49,11 @@ test.each(['trein', 'lift'] as const)('zat je in een %s, dan sta je weer op de v
   const bijBericht = vi.fn();
   maakPlekgeheugen(opzet().bouw, plek, bijBericht);
   expect(bijBericht).toHaveBeenCalledWith(TERUG_OP_VLOER);
+  // Ging je er zelf uit, dan viel er niets weg; je leest alleen waarom je ergens anders staat.
+  bijBericht.mockClear();
+  maakPlekgeheugen(opzet().bouw, { ...plek, zelfWeg: true }, bijBericht);
+  expect(bijBericht).toHaveBeenCalledWith(OP_VLOER);
+  bijBericht.mockClear();
+  maakPlekgeheugen(opzet().bouw, { ...plek, verlaten: false, zelfWeg: true }, bijBericht);
+  expect(bijBericht).not.toHaveBeenCalled();
 });

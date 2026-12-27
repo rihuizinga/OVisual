@@ -9,7 +9,7 @@ import type { Haltevertrek, Vertrek, Weer } from '@/services/ov/types';
 import { zetPlekken } from './dingen/zetPlekken';
 import { zetWolk } from './zetWolk';
 import { BEGINMELDING, type Luisteraars, type Wereldmelding } from '@/lib/3d/wereld/bouw/luisteraars';
-import type { Terugplek } from '@/lib/3d/wereld/bouw/herstel';
+import type { Plekbriefje } from '@/lib/3d/wereld/bouw/herstel';
 import { meldKrap } from '@/lib/3d/licht/zuinig';
 import { maakUitvalteller, wachtOpAdem } from '@/lib/3d/herstel/uitval';
 import { maakWereld, type Wereld } from '@/lib/3d/wereld/spel/maakWereld';
@@ -32,6 +32,8 @@ export interface Wereldinvoer {
   vertrekken: Vertrek[] | null;
   /** Bussen en trams bij het station; null als de tijden niet bekend zijn. */
   haltevertrekken: Haltevertrek[] | null;
+  /** Waar je was toen je naar een ander scherm ging; daar begin je weer. */
+  briefje: Plekbriefje;
 }
 
 const BERICHT_MS = 4000;
@@ -128,21 +130,21 @@ function useStanden() {
 
 /** Laat de wereld leven zolang dit scherm open is. Pakt het toestel het beeld af, dan komt hij vanzelf terug op dezelfde plek. */
 export function useWereld({ houder, ring, plekken, wolk }: Vakken, invoer: Wereldinvoer) {
-  const { gegevens, onStation } = invoer;
+  const { gegevens, onStation, briefje } = invoer;
   const [wereld, setWereld] = useState<Wereld | null>(null);
   const [stand, setStand] = useState<Laadstand>('laden');
   const { standen, luister, leeg } = useStanden();
   const [poging, setPoging] = useState(0);
-  const terug = useRef<Terugplek | null>(null);
   const [magWeer] = useState(maakUitvalteller);
 
   useEffect(() => {
     const canvas = maakCanvas(houder.current!);
     let [open, nieuw]: [boolean, Wereld | null] = [true, null];
-    onStation(terug.current?.gegevens ?? gegevens);
+    const vielUit = briefje.plek !== null && !briefje.plek.zelfWeg;
+    onStation(briefje.plek?.gegevens ?? gegevens);
     canvas.addEventListener('webglcontextlost', () => {
       if (!open) return;
-      terug.current = nieuw?.plek() ?? terug.current;
+      briefje.plek = nieuw?.plek() ?? briefje.plek;
       meldKrap();
       if (magWeer(Date.now())) return setPoging((keer) => keer + 1);
       setStand('weg');
@@ -157,8 +159,8 @@ export function useWereld({ houder, ring, plekken, wolk }: Vakken, invoer: Werel
           bijPlekken: (nu) => zetPlekken(plekken.current, nu),
           bijWolk: (nu) => zetWolk(wolk.current, nu),
           bijDuim: (duim) => toonDuim(ring.current, duim),
-        }, terug.current);
-        terug.current = null;
+        }, briefje.plek);
+        briefje.plek = null;
         setWereld(nieuw);
         void nieuw.klaar.then(() => open && setStand((nu) => (nu === 'weg' ? nu : 'klaar')));
       } catch (fout) {
@@ -166,20 +168,21 @@ export function useWereld({ houder, ring, plekken, wolk }: Vakken, invoer: Werel
         setStand(kan3d() ? 'mislukt' : 'geen-3d');
       }
     }
-    if (terug.current) queueMicrotask(() => open && setStand('terug'));
+    if (vielUit) queueMicrotask(() => open && setStand('terug'));
     // Eerst het laadbericht tekenen, dan pas bouwen: dat houdt de telefoon even bezig.
-    const klok = terug.current ? null : setTimeout(bouw, 30);
-    const stop = terug.current ? wachtOpAdem(bouw) : () => clearTimeout(klok!);
+    const klok = vielUit ? null : setTimeout(bouw, 30);
+    const stop = vielUit ? wachtOpAdem(bouw) : () => clearTimeout(klok!);
     return () => {
       open = false;
       stop();
+      if (nieuw) briefje.plek ??= { ...nieuw.plek(), zelfWeg: true };
       nieuw?.opruimen();
       canvas.remove();
       leeg();
       setWereld(null);
       setStand('laden');
     };
-  }, [houder, ring, plekken, wolk, gegevens, onStation, luister, leeg, magWeer, poging]);
+  }, [houder, ring, plekken, wolk, gegevens, onStation, briefje, luister, leeg, magWeer, poging]);
 
   useNieuws(wereld, invoer);
 

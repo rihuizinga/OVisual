@@ -1,0 +1,659 @@
+diff --git a/src/features/wereld/Gebruiken.test.tsx b/src/features/wereld/Gebruiken.test.tsx
+index f5b7c711..37418e84 100644
+--- a/src/features/wereld/Gebruiken.test.tsx
++++ b/src/features/wereld/Gebruiken.test.tsx
+@@ -73,3 +73,10 @@ test('zittend staan er hooguit twee knoppen in beeld, en de rest achter Meer', (
+   fireEvent.click(screen.getByRole('button', { name: 'Terug' }));
+   expect(namen()).toEqual(['Sta op', 'Leeslampje aan', 'Meer']);
+ });
++
++test('uitstappen blijft staan, ook als je Meer opent', () => {
++  const handelingen = ['Sta op', 'Uitstappen', 'Leeslampje aan'].map((naam) => ({ id: naam.toLowerCase(), naam }));
++  render(<Gebruiken gebruik={{ doe: vi.fn() }} ding={{ id: OPSTAAN, naam: 'Je zit', reden: null, altijd: true, handelingen }} />);
++  fireEvent.click(screen.getByRole('button', { name: 'Meer' }));
++  expect(screen.getAllByRole('button').map((knop) => knop.textContent)).toEqual(['Uitstappen', 'Leeslampje aan', 'Terug']);
++});
+diff --git a/src/features/wereld/dingen/Gebruiken.tsx b/src/features/wereld/dingen/Gebruiken.tsx
+index cbe72f57..461d8afe 100644
+--- a/src/features/wereld/dingen/Gebruiken.tsx
++++ b/src/features/wereld/dingen/Gebruiken.tsx
+@@ -12,10 +12,15 @@ interface Props {
+ /** Zittend wil je naar buiten kijken: meer knoppen dan dit staan achter 'Meer'. */
+ const HOOGSTENS = 2;
+ 
++/** Uitstappen kan maar even, dus dat zit nooit achter 'Meer'. */
++const BLIJFT = 'uitstappen';
++
+ /** De knoppen die nu in beeld staan, en of er nog andere zijn. */
+ function verdeel({ id, handelingen }: Aanbod, meer: boolean) {
+   if (id !== OPSTAAN || handelingen.length <= HOOGSTENS) return { nu: handelingen, wissel: null };
+-  return meer ? { nu: handelingen.slice(HOOGSTENS), wissel: 'Terug' } : { nu: handelingen.slice(0, HOOGSTENS), wissel: 'Meer' };
++  const rest = handelingen.slice(HOOGSTENS);
++  const blijft = handelingen.slice(0, HOOGSTENS).filter((een) => een.id === BLIJFT);
++  return meer ? { nu: [...blijft, ...rest], wissel: 'Terug' } : { nu: handelingen.slice(0, HOOGSTENS), wissel: 'Meer' };
+ }
+ 
+ /** Houdt het euroteken en het bedrag op dezelfde regel. */
+@@ -41,6 +46,7 @@ export function Gebruiken({ gebruik, ding }: Props) {
+       className={styles.vak}
+       data-kaart=""
+       data-altijd={ding.altijd ? '' : undefined}
++      data-zit={ding.id === OPSTAAN ? '' : undefined}
+       role="group"
+       aria-labelledby={id}
+       tabIndex={-1}
+diff --git a/src/features/wereld/dingen/zetPlekken.test.ts b/src/features/wereld/dingen/zetPlekken.test.ts
+index 088d04f0..19ce6645 100644
+--- a/src/features/wereld/dingen/zetPlekken.test.ts
++++ b/src/features/wereld/dingen/zetPlekken.test.ts
+@@ -6,7 +6,7 @@ const [BREED, HOOG] = [390, 800];
+ 
+ function maak() {
+   const ruimte = document.createElement('div');
+-  ruimte.innerHTML = '<div><i data-stip hidden></i><i data-stip hidden></i><div data-kaart data-altijd></div></div>';
++  ruimte.innerHTML = '<div><i data-stip hidden></i><i data-stip hidden></i><div data-kaart data-altijd data-zit></div></div>';
+   const maat = (el: Element, maten: Record<string, number>) =>
+     Object.entries(maten).forEach(([naam, value]) => Object.defineProperty(el, naam, { value }));
+   maat(ruimte, { clientWidth: BREED, clientHeight: HOOG });
+@@ -20,12 +20,12 @@ function maak() {
+ 
+ test('de knoppen staan boven het ding, met een steeltje ernaartoe', () => {
+   const { vak, kaart, steel, echt } = maak();
+-  echt.toggleAttribute('data-altijd', false);
++  echt.toggleAttribute('data-zit', false);
+   zetPlekken(vak, { ding: { x: 0.5, y: 0.4 }, rondom: [] });
+   expect(kaart()).toEqual([115, 208]);
+   expect(steel()).toBe('22px');
+   // Zit je, dan is er geen ding om naar te wijzen; en zonder plek hangen de knoppen laag, niet voor het raam.
+-  echt.toggleAttribute('data-altijd', true);
++  echt.toggleAttribute('data-zit', true);
+   zetPlekken(vak, { ding: { x: 0.5, y: 0.4 }, rondom: [] });
+   expect(steel()).toBe('0px');
+   zetPlekken(vak, { ding: null, rondom: [] });
+@@ -35,7 +35,7 @@ test('de knoppen staan boven het ding, met een steeltje ernaartoe', () => {
+ test('waar het ding ook staat, de knoppen blijven in beeld en buiten het deel waar je duim loopt; zit je, dan mag het lager', () => {
+   const { vak, kaart, echt } = maak();
+   for (const zit of [true, false]) for (const ding of [{ x: 0, y: 0 }, { x: 1, y: 0.99 }, { x: 0.5, y: 0.7 }]) {
+-    echt.toggleAttribute('data-altijd', zit);
++    echt.toggleAttribute('data-zit', zit);
+     zetPlekken(vak, { ding, rondom: [] });
+     const [x, y] = kaart();
+     expect(x).toBeGreaterThanOrEqual(0);
+@@ -55,7 +55,7 @@ test('elk ding dichtbij krijgt een stip, en een stip zonder ding is weg', () =>
+ test('zit je naast iemand, dan staat opstaan onder de knop van je buur, en bedekken ze elkaar nooit', () => {
+   const { vak, kaart, plek } = maak();
+   const tweede = vak.appendChild(document.createElement('div'));
+-  for (const naam of ['data-kaart', 'data-altijd']) tweede.toggleAttribute(naam, true);
++  for (const naam of ['data-kaart', 'data-altijd', 'data-zit']) tweede.toggleAttribute(naam, true);
+   Object.defineProperty(tweede, 'offsetHeight', { value: 60 });
+   Object.defineProperty(tweede, 'offsetWidth', { value: 120 });
+   for (const ding of [null, { x: 0.2, y: 0.2 }, { x: 0.5, y: 0.95 }]) {
+@@ -70,6 +70,7 @@ test('zit je naast iemand, dan staat opstaan onder de knop van je buur, en bedek
+ test('de knoppen komen naast je hoofd en nooit ervoor, waar het ding ook staat', () => {
+   const { vak, kaart, echt } = maak();
+   echt.removeAttribute('data-altijd');
++  echt.removeAttribute('data-zit');
+   const ik = { x: 0.5, boven: 0.3, onder: 0.4 };
+   for (const x of [0.05, 0.3, 0.5, 0.52, 0.7, 0.95]) {
+     zetPlekken(vak, { ding: { x, y: 0.42 }, rondom: [], ik });
+@@ -84,6 +85,7 @@ test('de knoppen komen naast je hoofd en nooit ervoor, waar het ding ook staat',
+ test('naast het midden wisselen de knoppen niet steeds van kant', () => {
+   const { vak, echt } = maak();
+   echt.removeAttribute('data-altijd');
++  echt.removeAttribute('data-zit');
+   const ik = { x: 0.5, boven: 0.3, onder: 0.4 };
+   zetPlekken(vak, { ding: { x: 0.3, y: 0.42 }, rondom: [], ik });
+   zetPlekken(vak, { ding: { x: 0.52, y: 0.42 }, rondom: [], ik });
+@@ -95,6 +97,7 @@ test('een knop zweeft niet bij iets dat je niet ziet, behalve bij wat altijd in
+   zetPlekken(vak, { ding: null, rondom: [] });
+   expect(echt.hasAttribute('data-op-plek')).toBe(true);
+   echt.removeAttribute('data-altijd');
++  echt.removeAttribute('data-zit');
+   zetPlekken(vak, { ding: null, rondom: [] });
+   expect(echt.hasAttribute('data-op-plek')).toBe(false);
+ });
+@@ -141,6 +144,7 @@ test('na een tik blijft er geen knop hangen bij iemand die je niet ziet', () =>
+   const { vak, echt } = maak();
+   document.body.append(vak.parentElement!);
+   echt.removeAttribute('data-altijd');
++  echt.removeAttribute('data-zit');
+   const knop = echt.appendChild(document.createElement('button'));
+   // Een knop houdt na een tik de aandacht; alleen met een toetsenbord zie je waar je bent.
+   const zoek = echt.querySelector.bind(echt);
+diff --git a/src/features/wereld/dingen/zetPlekken.ts b/src/features/wereld/dingen/zetPlekken.ts
+index 8a4670dd..123e0a1f 100644
+--- a/src/features/wereld/dingen/zetPlekken.ts
++++ b/src/features/wereld/dingen/zetPlekken.ts
+@@ -45,20 +45,21 @@ function langsJou(kaart: HTMLElement, jij: Vak | null, puntX: number, breed: num
+ /** Knoppen bij het ding zelf; loop je, dan nooit waar je duim stuurt. Een steeltje wijst naar het ding. Geeft de onderkant. */
+ function zetKaart(kaart: HTMLElement, plek: Dingplekken['ding'], breed: number, ruimte: Ruimte) {
+   const { hoog, boven: hoogst, onder = 0 } = ruimte;
+-  const opBank = kaart.hasAttribute('data-altijd') && ruimte.jij;
++  const zit = kaart.hasAttribute('data-zit');
++  const opBank = zit && ruimte.jij;
+   const jij = opBank ? lijfvak(opBank) : ruimte.jij;
+   const toon = plek !== null || magZweven(kaart);
+   kaart.toggleAttribute('data-op-plek', toon);
+   if (!toon) return 0;
+-  const { x, y } = plek ?? (kaart.hasAttribute('data-altijd') ? BUITEN_ZITTEND : BUITEN);
++  const { x, y } = plek ?? (zit ? BUITEN_ZITTEND : BUITEN);
+   const [eigenBreed, eigenHoog] = [kaart.offsetWidth, kaart.offsetHeight];
+   const [puntX, puntY] = [x * breed, y * hoog];
+-  const laagst = (kaart.hasAttribute('data-altijd') ? ZITDEEL : LOOPDEEL) * hoog - eigenHoog - RAND_PX - onder;
++  const laagst = (zit ? ZITDEEL : LOOPDEEL) * hoog - eigenHoog - RAND_PX - onder;
+   const boven = Math.max(hoogst, Math.min(laagst, opBank ? opBank.onder : puntY - eigenHoog - LOS_PX));
+   const midden = Math.max(RAND_PX, Math.min(breed - eigenBreed - RAND_PX, puntX - eigenBreed / 2));
+   const links = langsJou(kaart, jij, puntX, breed, [midden, boven, boven + eigenHoog]);
+   schuif(kaart, links, boven);
+-  const steel = plek && !kaart.hasAttribute('data-altijd') ? Math.max(0, puntY - boven - eigenHoog) : 0;
++  const steel = plek && !zit ? Math.max(0, puntY - boven - eigenHoog) : 0;
+   kaart.style.setProperty('--steel', `${Math.round(steel)}px`);
+   kaart.style.setProperty('--punt', `${Math.round(Math.max(RAND_PX, Math.min(eigenBreed - RAND_PX, puntX - links)))}px`);
+   return boven + eigenHoog;
+diff --git a/src/lib/3d/trein/halte/treincamera.test.ts b/src/lib/3d/trein/halte/treincamera.test.ts
+index 98af3e49..dd1d08a3 100644
+--- a/src/lib/3d/trein/halte/treincamera.test.ts
++++ b/src/lib/3d/trein/halte/treincamera.test.ts
+@@ -5,9 +5,12 @@ import { zetTrein } from '../../navigatie/test/dubbeldekker';
+ import { STIL } from '../../wereld/bediening';
+ import { maakKijker } from '../../wereld/spel/kijker';
+ import { maakSpeler } from '../../wereld/speler';
+-import { maakBinnenruimte } from '../plan/binnenruimte';
++import { kiesPlek, langsWand, maakGanghoek, vrijeHoek } from '../../wereld/halte/gangcamera';
++import { maakBinnenruimte, maakDektussen } from '../plan/binnenruimte';
+ import { omtrekVan } from '../plan/maakPlan';
++import type { Plaats } from '../../wereld/typen';
+ import type { Treinwereld } from '../treinwereld';
++import type { TreinPlek } from '../vorm/spoorbocht';
+ import { isBuiten } from './binnen';
+ 
+ const STAP_S = 1 / 30;
+@@ -54,3 +57,28 @@ test.each([
+   expect(binnen).toBeGreaterThan(60);
+   expect(mis).toEqual([]);
+ });
++
++test.each(['virm_4', 'ddz_4', 'icm_4', 'icng_5', 'sng_4', 'slt_4'] as const)(
++  '%s: waar je ook in het gangpad staat en kijkt, de camera staat niet in een wand of op een ander dek', (soort) => {
++    const { bocht, plan, romp } = zetTrein(() => true, soort);
++    const deel = [{ begin: 0, plan, omtrek: omtrekVan(romp) }];
++    const trein = {
++      naarTrein: (waar: Plaats) => bocht.naarTrein(waar), naarWereld: (waar: TreinPlek) => bocht.naarWereld(waar),
++      hoekInWereld: (_: number, hoek: number) => hoek,
++      vrijBinnen: maakBinnenruimte(deel), dekTussen: maakDektussen(deel),
++    };
++    let [alle, mis] = [0, 0];
++    for (const { van, tot, begin, eind, links, rechts } of plan.vloeren) {
++      if (links > 0 || rechts < 0) continue;
++      for (let langs = van + 0.2; langs < tot; langs += 0.4) {
++        const ik = bocht.naarWereld({ langs, opzij: 0, hoogte: begin + ((eind - begin) * (langs - van)) / (tot - van) });
++        for (let kwart = 0; kwart < 16; kwart++) {
++          const achter = langsWand(maakGanghoek()(kortsteDraai((kwart * Math.PI) / 8)), 0);
++          alle++;
++          if (!kiesPlek(trein, ik, vrijeHoek(trein, ik, achter, 3.1), 3.1).past) mis++;
++        }
++      }
++    }
++    expect(alle).toBeGreaterThan(1000);
++    expect(mis / alle).toBeLessThan(0.002);
++  });
+diff --git a/src/lib/3d/trein/plan/binnenruimte.ts b/src/lib/3d/trein/plan/binnenruimte.ts
+index ab24ff3d..e27b128f 100644
+--- a/src/lib/3d/trein/plan/binnenruimte.ts
++++ b/src/lib/3d/trein/plan/binnenruimte.ts
+@@ -58,6 +58,19 @@ export function maakBinnenruimte(delen: readonly Binnendeel[]): (plek: Binnenple
+   };
+ }
+ 
++/** Zit er een vloer of plafond tussen deze twee plekken? Dan kijk je vanaf het ene dek niet naar het andere. */
++export function maakDektussen(delen: readonly Binnendeel[]): (van: Binnenplek, naar: Binnenplek) => boolean {
++  const dekken = delen.flatMap(({ begin, plan }) => plan.dekken.map((dek) => ({ ...dek, van: begin + dek.van, tot: begin + dek.tot })));
++  return (a, z) => dekken.some(({ van, tot, links, rechts, vloer, plafond, alleen }) => {
++    if (Math.max(a.langs, z.langs) < van || Math.min(a.langs, z.langs) > tot) return false;
++    return [alleen === 'plafond' ? null : vloer, alleen === 'vloer' ? null : plafond].some((plaat) => {
++      if (plaat === null || (a.hoogte - plaat) * (z.hoogte - plaat) >= 0) return false;
++      const deel = (plaat - a.hoogte) / (z.hoogte - a.hoogte);
++      return tussen(a.langs + (z.langs - a.langs) * deel, van, tot) && tussen(a.opzij + (z.opzij - a.opzij) * deel, links, rechts);
++    });
++  });
++}
++
+ /** Halve maten van een stoel, en hoe hoog de rugleuning is. */
+ const STOEL_M = { langs: 0.3, opzij: 0.24, hoog: 1.2 };
+ 
+diff --git a/src/lib/3d/trein/treinwereld.ts b/src/lib/3d/trein/treinwereld.ts
+index 8fd91b1a..904291ae 100644
+--- a/src/lib/3d/trein/treinwereld.ts
++++ b/src/lib/3d/trein/treinwereld.ts
+@@ -13,7 +13,7 @@ import { kiesConducteursdeur, maakDeuren, type Conducteursdeur, type Deurstaat }
+ import { maakZitters, type Zitters, type Zittersopzet } from './reizigers/maakZitters';
+ import type { Passagier } from './reizigers/passagier';
+ import { maakLoopdeel, TREINSTELSEL, wereldstelsel, type Loopdeel, type Stelsel } from './loopvlakken';
+-import { maakBinnenruimte, maakStoelruimte } from './plan/binnenruimte';
++import { maakBinnenruimte, maakDektussen, maakStoelruimte } from './plan/binnenruimte';
+ import { maakRuitspiegel, type Ruitspiegel } from './ruitspiegel';
+ import type { Ritscherm } from './scherm/ritscherm';
+ import { bouwDelen } from './vorm/bouwDelen';
+@@ -82,6 +82,8 @@ export interface Treinwereld extends Werelddeel, Loopdeel {
+   naarTrein: (plek: Plaats) => TreinPlek;
+   /** Is dit vrije lucht in de trein, dus niet in of achter een wand, dek of plafond? */
+   vrijBinnen: (plek: TreinPlek) => boolean;
++  /** Zit er een vloer of plafond tussen deze plekken? */
++  dekTussen: (van: TreinPlek, naar: TreinPlek) => boolean;
+   /** Is deze plek in een stoel? */
+   inStoel: (plek: TreinPlek) => boolean;
+   /** Kijkrichting in de wereld van een richting in de trein. */
+@@ -138,7 +140,10 @@ function maakLichaam(trein: GeladenTrein, naam: string, begin: number) {
+     laatLos(deel.geometry);
+   }
+   return {
+-    groep, bocht, indeling, scherm, spiegel, eigenDeur, buiging, cabines, coupe, bol, vrijBinnen: maakBinnenruimte(binnendelen),
++    groep, bocht, indeling, scherm, spiegel, eigenDeur, buiging, cabines, coupe, bol,
++    ruimte: {
++      vrijBinnen: maakBinnenruimte(binnendelen), dekTussen: maakDektussen(binnendelen), inStoel: maakStoelruimte(indeling.stoelen),
++    },
+     deurbeeld: { deuren: buiging.deuren, lampen: delen.deurlampen, perron: buiging.perronkant },
+     richting: buiging.richting,
+     detail: maakDetail(bocht, lengte, [delen.klein, delen.schermen], stoelen.verdeel),
+@@ -253,7 +258,7 @@ export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, n
+   let lokaal = loopdeel(TREINSTELSEL);
+ 
+   return {
+-    groep, lengte, deuren, ...scherm, ruiten: lichaam.spiegel, vrijBinnen: lichaam.vrijBinnen, inStoel: maakStoelruimte(indeling.stoelen),
++    groep, lengte, deuren, ...scherm, ...lichaam.ruimte, ruiten: lichaam.spiegel,
+     get kant() { return zijde; },
+     get vloeren() { return inWereld().vloeren; },
+     get hindernissen() { return inWereld().hindernissen; },
+diff --git a/src/lib/3d/wereld/bediening.test.ts b/src/lib/3d/wereld/bediening.test.ts
+index 251890bf..d3b81186 100644
+--- a/src/lib/3d/wereld/bediening.test.ts
++++ b/src/lib/3d/wereld/bediening.test.ts
+@@ -2,12 +2,12 @@ import { afterEach, expect, test, vi } from 'vitest';
+ import { DUIM_PX, maakBediening, stuurVan } from './bediening';
+ import { stuurVanToetsen } from './toetsen';
+ 
+-function opzet() {
++function opzet(meer: { zit?: () => boolean } = {}) {
+   const canvas = document.createElement('canvas');
+   canvas.setPointerCapture = () => undefined;
+   canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 800 }) as DOMRect;
+   const bij = { bijStuur: vi.fn(), bijKijk: vi.fn(), bijZoom: vi.fn(), bijTik: vi.fn(), bijDuim: vi.fn() };
+-  const { opruimen } = maakBediening(canvas, bij);
++  const { opruimen } = maakBediening(canvas, { ...bij, ...meer });
+   const vinger = (naam: string, id: number, clientX: number, clientY: number, pointerType = 'touch') =>
+     canvas.dispatchEvent(new PointerEvent(naam, { pointerId: id, clientX, clientY, pointerType }));
+   return { ...bij, canvas, vinger, opruimen };
+@@ -87,3 +87,14 @@ test('een korte tik geeft de plek op het scherm', () => {
+   vinger('pointerup', 1, 200, 400);
+   expect(bijTik).toHaveBeenCalledWith(0, 0);
+ });
++
++test('zit je, dan kijk je overal op het scherm rond: een veeg laat je nooit opstaan', () => {
++  const { vinger, bijStuur, bijKijk } = opzet({ zit: () => true });
++  for (const y of [420, 700]) {
++    vinger('pointerdown', 1, 100, y);
++    vinger('pointermove', 1, 100, y - 60);
++    vinger('pointerup', 1, 100, y - 60);
++  }
++  expect(bijStuur).not.toHaveBeenCalled();
++  expect(bijKijk).toHaveBeenCalledTimes(2);
++});
+diff --git a/src/lib/3d/wereld/bediening.ts b/src/lib/3d/wereld/bediening.ts
+index b3fea09c..2d53b545 100644
+--- a/src/lib/3d/wereld/bediening.ts
++++ b/src/lib/3d/wereld/bediening.ts
+@@ -17,6 +17,8 @@ export interface Opzet {
+   /** Korte tik, in schermdelen van -1 tot 1 zoals three.js ze wil. */
+   bijTik: (x: number, y: number) => void;
+   /** Waar de duim stuurt, om er een ring te tonen; null als hij los is. */
++  /** Zit je, dan loopt je duim niet: dan kijk je overal op het scherm rond, en sta je nooit per ongeluk op. */
++  zit?: () => boolean;
+   bijDuim: (duim: { x: number; y: number; dx: number; dy: number; rent: boolean } | null) => void;
+ }
+ 
+@@ -50,7 +52,7 @@ export function stuurVan(dx: number, dy: number): Stuur {
+ }
+ 
+ /** Duim onderin loopt, slepen kijkt rond, knijpen of wiel zoomt en een tik loopt ergens heen. */
+-export function maakBediening(canvas: HTMLCanvasElement, { bijStuur, bijKijk, bijZoom, bijTik, bijDuim }: Opzet) {
++export function maakBediening(canvas: HTMLCanvasElement, { bijStuur, bijKijk, bijZoom, bijTik, bijDuim, zit = () => false }: Opzet) {
+   const vingers = new Map<number, Vinger>();
+   const stop = new AbortController();
+   const luister = <K extends keyof HTMLElementEventMap>(naam: K, doe: (event: HTMLElementEventMap[K]) => void) =>
+@@ -65,7 +67,7 @@ export function maakBediening(canvas: HTMLCanvasElement, { bijStuur, bijKijk, bi
+     canvas.setPointerCapture(event.pointerId);
+     const vak = canvas.getBoundingClientRect();
+     const onderin = (event.clientY - vak.top) / vak.height > LOOPDEEL;
+-    const duim = event.pointerType !== 'mouse' && onderin && ![...vingers.values()].some(({ soort }) => soort === 'duim');
++    const duim = event.pointerType !== 'mouse' && onderin && !zit() && ![...vingers.values()].some(({ soort }) => soort === 'duim');
+     const [x, y] = [event.clientX, event.clientY];
+     vingers.set(event.pointerId, { soort: duim ? 'duim' : 'kijk', beginX: x, beginY: y, x, y, begon: event.timeStamp, bewogen: false });
+     if (vingers.size === 2) laatDuimLos();
+diff --git a/src/lib/3d/wereld/bouw/stationsdeel.ts b/src/lib/3d/wereld/bouw/stationsdeel.ts
+index 51bd6dd4..7c7b0919 100644
+--- a/src/lib/3d/wereld/bouw/stationsdeel.ts
++++ b/src/lib/3d/wereld/bouw/stationsdeel.ts
+@@ -123,12 +123,15 @@ function zetInrichting(
+   });
+   // Vraagt de conducteur om je pas, dan gaat dat voor.
+   const praters = () => controle?.dingen() ?? reizigers.praat?.dingen(speler.stand(), speler.stoel() !== null) ?? [];
++  const eruit = () => (gevraagd() || halte.rit() ? [] : halte.uitstapding());
+   const inBus = () => bussen?.bedienbaar(speler.stand()) ?? [];
+   const borden = () => (halte.rit() ? [] : aarde.infoborden(speler.stand(), bijMelding));
+   // Achter de pianokruk past een rolstoel niet.
+   const spelen = () => (speler.rijdt() ? [] : piano?.dingen ?? []);
+-  const teVoet = () =>
+-    [...vast, ...spelen(), ...winkels.bedienbaar(), ...halte.bedienbaar(), ...inBus(), ...borden(), ...zitten.dingen(), ...praters()];
++  const teVoet = () => [
++    ...vast, ...spelen(), ...winkels.bedienbaar(), ...halte.bedienbaar(), ...inBus(), ...borden(), ...zitten.dingen(), ...praters(),
++    ...eruit(),
++  ];
+   // In de trein, de bus of een rolstoel kun je niets met fietsen. Met een fiets bij je kun je de bus niet in; de deur zegt waarom.
+   const zonderFiets = () => halte.rit() !== null || (bussen?.binnen() ?? false) || (speler.rijdt() && !fiets.heeft());
+   const dingen = () => (zonderFiets() ? teVoet() : fiets.dingen(teVoet, () => metFiets(inBus(), bijMelding)));
+diff --git a/src/lib/3d/wereld/gebruik/altijd.test.ts b/src/lib/3d/wereld/gebruik/altijd.test.ts
+index 662e6254..084e7127 100644
+--- a/src/lib/3d/wereld/gebruik/altijd.test.ts
++++ b/src/lib/3d/wereld/gebruik/altijd.test.ts
+@@ -1,6 +1,7 @@
+ import { expect, test } from 'vitest';
+ import type { Bedienbaar, Navigatie, Stand } from '../typen';
+ import { maakGebruik, NIETS, type Gebruiksstand } from './maakGebruik';
++import { UITSTAP } from './zitten';
+ 
+ test('de knop van een open deur staat er, ook achter je en naast een stoel, en gaat weg zodra je instapt', () => {
+   const ik: Stand = { x: 0, y: 0, z: 0, hoek: 0 };
+@@ -20,3 +21,33 @@ test('de knop van een open deur staat er, ook achter je en naast een stoel, en g
+   gebruik.ververs(1, 1.4);
+   expect(stand.ding).toBeNull();
+ });
++
++test('uitstappen staat er overal in de trein, naast wat je voor je hebt, tot je loopt of bij de deur staat', () => {
++  let [stand, onderweg]: [Gebruiksstand, boolean] = [NIETS, false];
++  const uitstappen = [{ id: 'uitstappen', naam: 'Uitstappen', doe: () => void (onderweg = true) }];
++  const uit: Bedienbaar = { id: UITSTAP, naam: 'Je bent er', altijd: true, bereik: Infinity, plek: () => ({ x: 0, y: -2, z: 30 }),
++    handelingen: () => uitstappen };
++  const stoel: Bedienbaar = { id: 'stoel', naam: 'Zitplaats', bereik: 1, plek: () => ({ x: 0, y: 0, z: -0.3 }),
++    handelingen: () => [{ id: 'zit', naam: 'Zit', doe: () => {} }] };
++  let dingen = [stoel, uit];
++  const gebruik = maakGebruik({
++    dingen: () => dingen, tas: () => [],
++    speler: { stand: () => ({ x: 0, y: 0, z: 0, hoek: 0 }), bezig: () => 'lopen', onderweg: () => onderweg, kijkNaar: () => {} },
++    navigatie: {} as Navigatie, loop: () => {}, bijGebruik: (nieuw) => void (stand = nieuw), bijBericht: () => {},
++  });
++  const namen = () => [stand.ding?.id, stand.erbij?.id];
++  gebruik.ververs(1, 0);
++  expect(namen()).toEqual(['stoel', UITSTAP]);
++  // Ook als je loopt en er niets bij je is.
++  gebruik.ververs(1, 3);
++  expect(namen()).toEqual([UITSTAP, undefined]);
++  dingen = [{ ...stoel, id: 'deur', handelingen: () => uitstappen }, uit];
++  gebruik.ververs(1, 0);
++  expect(namen()).toEqual(['deur', undefined]);
++  dingen = [uit];
++  gebruik.ververs(1, 0);
++  gebruik.doe('uitstappen');
++  gebruik.ververs(1, 0);
++  expect(onderweg).toBe(true);
++  expect(namen()).toEqual([undefined, undefined]);
++});
+diff --git a/src/lib/3d/wereld/gebruik/maakGebruik.ts b/src/lib/3d/wereld/gebruik/maakGebruik.ts
+index 4baf782b..b49df4aa 100644
+--- a/src/lib/3d/wereld/gebruik/maakGebruik.ts
++++ b/src/lib/3d/wereld/gebruik/maakGebruik.ts
+@@ -1,5 +1,5 @@
+ import type { Speler } from '../speler';
+-import { OPSTAAN } from './zitten';
++import { OPSTAAN, UITSTAP } from './zitten';
+ import type { Bedienbaar, Gebaar, Handeling, Navigatie, Plaats, Stand } from '../typen';
+ import { dingenRondom, getikt, kiesDing, plat, rechtErheen, staErbij, type Kijklijn } from './kiesDing';
+ 
+@@ -56,6 +56,8 @@ const KAN_NIET = 'Dat kan nu niet meer.';
+ /** Ben je al onderweg door de deur, dan hoeft de knop niet meer in beeld te blijven. */
+ const teZien = (ding: Bedienbaar | null, onderweg: boolean) => (ding?.altijd && onderweg ? null : ding);
+ 
++type Knoppen = [ding: Bedienbaar | null, erbij: Bedienbaar | null];
++
+ const kort = ({ id, naam }: Keuze): Keuze => ({ id, naam });
+ 
+ /** Meldt alleen wat er echt verandert. */
+@@ -78,6 +80,12 @@ function maakMelder(bijGebruik: Opzet['bijGebruik']) {
+   };
+ }
+ 
++/** Uitstappen heeft altijd een eigen knop, naast wat je voor je hebt; staat de deur zelf al voor je, dan is die genoeg. */
++function metUitstap(uit: Bedienbaar | undefined, [ding, erbij]: Knoppen): Knoppen {
++  if (!uit || [ding, erbij].some((wat) => wat?.handelingen().some(({ id }) => id === 'uitstappen'))) return [ding, erbij];
++  return ding ? [ding, uit] : [uit, null];
++}
++
+ /** De beweging die je personage maakt als je iets doet. */
+ function maakGebaren() {
+   let [nu, nog, reik]: [Gebaar | null, number, Plaats | undefined] = [null, 0, undefined];
+@@ -100,8 +108,11 @@ function maakGebaren() {
+   };
+ }
+ 
++type Keuzeopzet = Required<Pick<Opzet, 'dingen' | 'speler' | 'navigatie' | 'zichtbaar'>>;
++
+ /** Kiest wat je nu kunt gebruiken: vanzelf wat voor je staat, of wat je zelf aanwees. */
+-function maakKeuze({ dingen, speler, navigatie, zichtbaar }: Required<Pick<Opzet, 'dingen' | 'speler' | 'navigatie' | 'zichtbaar'>>) {
++function maakKeuze({ dingen: alles, speler, navigatie, zichtbaar }: Keuzeopzet) {
++  const dingen = () => alles().filter(({ id }) => id !== UITSTAP);
+   let ding: Bedienbaar | null = null;
+   /** De tweede knop, als er al een andere is. */
+   let erbij: Bedienbaar | null = null;
+@@ -161,7 +172,8 @@ function maakKeuze({ dingen, speler, navigatie, zichtbaar }: Required<Pick<Opzet
+       const dichtbij = zelfde && !zelfde.voorbij?.() && plat(speler.stand(), zelfde.plek()) < LOS_M;
+       if (loopt && gekozen && ding && (speler.onderweg() || geduld > 0 || dichtbij)) ding = zelfde ?? ding;
+       else [ding, gekozen] = [rustig ? kiesDing(dingen(), speler.stand(), navigatie, ding?.id ?? null) : null, false];
+-      erbij = kiesErbij();
++      const uit = loopt && !speler.onderweg() ? alles().find(({ id }) => id === UITSTAP) : undefined;
++      [ding, erbij] = metUitstap(uit, [ding, kiesErbij()]);
+     },
+   };
+ }
+diff --git a/src/lib/3d/wereld/gebruik/zitten.ts b/src/lib/3d/wereld/gebruik/zitten.ts
+index c1c1f7c1..74ad13e0 100644
+--- a/src/lib/3d/wereld/gebruik/zitten.ts
++++ b/src/lib/3d/wereld/gebruik/zitten.ts
+@@ -14,6 +14,9 @@ export const OPSTAAN = 'opstaan';
+ /** Een fijne stoel mag zoveel verder weg zijn: aan het raam in plaats van aan het gangpad. */
+ const VOORRANG_M = 0.7;
+ 
++/** De knop om van ver in de trein naar buiten te lopen. */
++export const UITSTAP = 'uitstap';
++
+ /** `fijn`: hier heb je vrij zicht. `bijStoel`: wat je kunt doen zolang je hier zit, zoals het tafeltje uitklappen. */
+ export type Stoel = Zitplek & { gang?: Plaats; raam?: Raamplek; fijn?: boolean; bijStoel?: () => Handeling[] };
+ 
+diff --git a/src/lib/3d/wereld/halte/gangcamera.ts b/src/lib/3d/wereld/halte/gangcamera.ts
+index af550e44..bb8bc701 100644
+--- a/src/lib/3d/wereld/halte/gangcamera.ts
++++ b/src/lib/3d/wereld/halte/gangcamera.ts
+@@ -8,7 +8,8 @@ import type { Kijkrichting } from '../volgcamera';
+ import { BEGIN_M } from '../zoom';
+ 
+ /** Wat de camera van een trein, of een ander smal voertuig, moet weten. */
+-export type Rijtuig = Pick<Treinwereld, 'naarTrein' | 'naarWereld' | 'hoekInWereld' | 'vrijBinnen'>;
++export type Rijtuig = Pick<Treinwereld, 'naarTrein' | 'naarWereld' | 'hoekInWereld' | 'vrijBinnen'>
++  & Partial<Pick<Treinwereld, 'dekTussen'>>;
+ 
+ /** Zo ver achter je loopt hij mee; met zoomen kan dat iets dichterbij of verder weg. */
+ const [ACHTER_M, DICHTST_M, VERST_M] = [3.1, 2.3, 3.8];
+@@ -82,13 +83,15 @@ export function omJouHeen(van: THREE.Vector3, naar: Readonly<Plaats>, deel: numb
+ }
+ 
+ interface Stand {
++  /** Is hier echt plek, en zie je jezelf? Anders is dit het minst slechte. */
++  past?: boolean;
+   hoek: number;
+   afstand: number;
+   hoogte: number;
+ }
+ 
+ /** Waar de camera hoort te staan, in de rechte trein: achter je in het gangpad, zo hoog als het plafond daar toelaat. */
+-export function kiesPlek({ naarTrein, vrijBinnen }: Rijtuig, ik: Plaats, hoek: number, gewenst: number): Stand {
++export function kiesPlek({ naarTrein, vrijBinnen, dekTussen }: Rijtuig, ik: Plaats, hoek: number, gewenst: number): Stand {
+   const { langs, opzij, hoogte } = naarTrein(ik);
+   const zij = Math.cos(hoek);
+   const ruimte = ruimteOpzij(zij, opzij) / Math.max(0.01, Math.abs(zij));
+@@ -96,13 +99,22 @@ export function kiesPlek({ naarTrein, vrijBinnen }: Rijtuig, ik: Plaats, hoek: n
+   const verst = Math.min(gewenst, Math.abs(opzij) > IN_DEUR_M ? Math.max(ruimte, IN_DEUR_AF_M) : ruimte);
+   for (let afstand = verst; afstand > verst * 0.6; afstand -= 0.3) {
+     const plek = { langs: langs - Math.sin(hoek) * afstand, opzij: opzij + zij * afstand };
+-    const vrij = (h: number) => [-0.1, 0, PLAFOND_M].every((extra) => vrijBinnen({ ...plek, hoogte: hoogte + h + extra }));
++    const lijf = { langs, opzij, hoogte: hoogte + KIJK_M };
++    const vrij = (h: number) => [-0.1, 0, PLAFOND_M].every((extra) => vrijBinnen({ ...plek, hoogte: hoogte + h + extra }))
++      && !dekTussen?.({ ...plek, hoogte: hoogte + h }, lijf);
+     const past = (afstand < NIET_DICHTER_M ? VLAKBIJ_M : HOOGTES_M).find(vrij);
+-    if (past !== undefined) return { hoek, afstand, hoogte: past };
++    if (past !== undefined) return { hoek, afstand, hoogte: past, past: true };
+   }
+   return { hoek, afstand: verst, hoogte: HOOGTES_M[0]! };
+ }
+ 
++/** Zit er iets in de weg, zoals de harmonica tussen twee rijtuigen of een vloer boven je, dan draait hij meer in de lengte van de trein. */
++export function vrijeHoek(trein: Rijtuig, ik: Plaats, hoek: number, gewenst: number): number {
++  const as = Math.sin(hoek) < 0 ? -Math.PI / 2 : Math.PI / 2;
++  const kan = [0, 0.35, 0.7, 1].map((deel) => hoek + kortsteDraai(as - hoek) * deel);
++  return [...kan, -as].find((een) => kiesPlek(trein, ik, een, gewenst).past) ?? hoek;
++}
++
+ /**
+  * De camera in een smal voertuig. Hij duwt zich niet tegen je rug als er iets achter je staat, maar blijft op afstand in het gangpad;
+  * wat dan voor je staat, zoals een stoel, een paal of een wand, valt weg (`doorkijk.ts`). Draai je om, dan zwaait hij door het gangpad mee.
+@@ -121,8 +133,9 @@ export function maakGangcamera(camera: THREE.PerspectiveCamera) {
+ 
+   function volg(sec: number, trein: Rijtuig, ik: Plaats, kijk: Kijkrichting, zoom: number) {
+     const lokaal = trein.naarTrein(ik);
+-    const doel = langsWand(kies(kortsteDraai(kijk.hoek - trein.hoekInWereld(lokaal.langs, 0))), lokaal.opzij);
+     const gewenst = klem((ACHTER_M * zoom) / BEGIN_M, DICHTST_M, VERST_M);
++    const achter = langsWand(kies(kortsteDraai(kijk.hoek - trein.hoekInWereld(lokaal.langs, 0))), lokaal.opzij);
++    const doel = vrijeHoek(trein, ik, achter, gewenst);
+     const zwaai = nu ? kortsteDraai(doel - nu.hoek) * (1 - Math.exp(-sec * VLUG.hoek)) : 0;
+     const hoek = nu ? nu.hoek + klem(zwaai, -hardst(nu) * sec, hardst(nu) * sec) : doel;
+     const { afstand, hoogte } = kiesPlek(trein, ik, hoek, gewenst);
+diff --git a/src/lib/3d/wereld/halte/halte.test.ts b/src/lib/3d/wereld/halte/halte.test.ts
+index cda426f8..b50a48cc 100644
+--- a/src/lib/3d/wereld/halte/halte.test.ts
++++ b/src/lib/3d/wereld/halte/halte.test.ts
+@@ -30,7 +30,7 @@ function opzet() {
+   const [stand, bijBericht] = [maakTrein(), vi.fn()];
+   vi.mocked(maakTreinen).mockReturnValue({
+     groep: new THREE.Group(), treinen: () => [stand], mijn: () => (stand.ikBinnen ? stand : null), ververs: () => [],
+-    ruimte: { dicht: () => false }, opruimen: () => {}, zetVertrekken: () => {},
++    ontvang: () => ({ plaats: PERRON, draai: 0 }), ruimte: { dicht: () => false }, opruimen: () => {}, zetVertrekken: () => {},
+   } as unknown as ReturnType<typeof maakTreinen>);
+   const navigatie = { vloerBij: () => null, route: (_: Plaats, naar: Plaats) => [naar] };
+   const loop = vi.fn();
+@@ -197,3 +197,20 @@ test('gaan de deuren dicht terwijl je meerijdt, dan hoor je waar je er weer uit
+   expect(bijBericht).toHaveBeenCalledExactlyOnceWith(deurenDicht('Schiedam Centrum'));
+   expect(groep()).toMatchObject({ uitleg: uitstappenIn('Schiedam Centrum'), bestemmingen: [{ naam: 'Vrije zitplaats' }] });
+ });
++
++test('kom je ergens aan, dan kun je uitstappen waar je ook in de trein bent; stap je net in, dan niet', () => {
++  const { halte, stand, ververs, loop } = opzet();
++  Object.assign(stand, { ikBinnen: true, mee: { kan: 'ja', volgende: { naam: 'Leiden Centraal' } } });
++  ververs({ x: 95, y: 1, z: 0 });
++  expect(halte.uitstapding()).toEqual([]);
++  halte.ontvang({ trein: stand.trein } as never, 0);
++  const [ding] = halte.uitstapding();
++  expect(ding).toMatchObject({ naam: 'Je bent er', altijd: true });
++  ding!.handelingen()[0]!.doe();
++  expect(loop.mock.lastCall![0]).toMatchObject({ x: 52, y: PERRON_Y });
++  stand.nog = 9;
++  expect(halte.uitstapding()).toEqual([]);
++  // Kan de trein je niet meenemen, dan wacht hij en kun je er altijd uit.
++  Object.assign(stand, { trein: { ...stand.trein }, mee: { kan: 'nee', volgende: null } });
++  expect(halte.uitstapding()[0]).toMatchObject({ naam: 'De trein wacht op je' });
++});
+diff --git a/src/lib/3d/wereld/halte/halte.ts b/src/lib/3d/wereld/halte/halte.ts
+index 44d8a2c4..c0bdef1a 100644
+--- a/src/lib/3d/wereld/halte/halte.ts
++++ b/src/lib/3d/wereld/halte/halte.ts
+@@ -38,7 +38,7 @@ export function maakHalte(opzet: Halteopzet) {
+   const beeld = tekenConducteurs(groep);
+   let conducteurs: Houding[] = [];
+   const zicht = maakTreinzicht(treinen);
+-  const { ververs: volgKeuzes, ...keuzes } = maakKeuzes(treinen, opzet);
++  const { ververs: volgKeuzes, kwamMet, ...keuzes } = maakKeuzes(treinen, opzet);
+ 
+   return {
+     groep,
+@@ -47,7 +47,11 @@ export function maakHalte(opzet: Halteopzet) {
+     /** Kan op dit spoor een trein aankomen? Vraag het voor `magMee`. */
+     kent: treinen.kent,
+     /** Neemt een trein over die al rijdt, met jou erin. Geeft waar je nu bent; null als het spoor niet op de kaart staat. */
+-    ontvang: treinen.ontvang,
++    ontvang(...aankomst: Parameters<typeof treinen.ontvang>) {
++      const waar = treinen.ontvang(...aankomst);
++      if (waar) kwamMet(aankomst[0].trein);
++      return waar;
++    },
+     bijGebeurtenis: treinen.bijGebeurtenis,
+     bedienbaar: treinen.bedienbaar,
+     zitplekken: treinen.zitplekken,
+diff --git a/src/lib/3d/wereld/halte/keuzes.ts b/src/lib/3d/wereld/halte/keuzes.ts
+index 1d26d8f4..4b9591d4 100644
+--- a/src/lib/3d/wereld/halte/keuzes.ts
++++ b/src/lib/3d/wereld/halte/keuzes.ts
+@@ -3,7 +3,8 @@ import type { Treinen } from '@/lib/3d/trein/halte/maakTreinen';
+ import type { Stationsplek } from '@/lib/3d/station/typen';
+ import type { Bestemmingsgroep } from '../spel/bestemmingen';
+ import type { Vertrek } from '@/services/ov/types';
+-import type { Navigatie, Plaats, Stand } from '../typen';
++import { UITSTAP } from '../gebruik/zitten';
++import type { Bedienbaar, Navigatie, Plaats, Stand } from '../typen';
+ import { meeNaar, teLaat, uitstappenIn } from './berichten';
+ import { isHaalbaar, maakUitstaptijd, volgendeTrein } from './haalbaar';
+ import { betereStoel, naastStoelen, vanafPerron, vanuitTrein } from './inTrein';
+@@ -21,6 +22,28 @@ interface Opzet {
+   bijBericht: (tekst: string) => void;
+ }
+ 
++/**
++ * Ben je er, of kan de trein je niet meenemen? Dan staat Uitstappen in beeld, waar je ook in de trein bent. Je loopt er vanzelf mee
++ * naar de deur en naar buiten.
++ */
++function maakUitstapding(mijn: Treinen['mijn'], perron: () => Stand | null, loop: Opzet['loop']) {
++  let gekomen: object | null = null;
++  return {
++    /** De trein waarmee je hier aankomt. */
++    kwamMet: (trein: object) => void (gekomen = trein),
++    uitstapding(): Bedienbaar[] {
++      const nu = mijn();
++      const erIs = nu !== null && nu.trein === gekomen;
++      const plek = nu && (erIs || nu.mee?.kan === 'nee') ? perron() : null;
++      if (!plek) return [];
++      return [{
++        id: UITSTAP, naam: erIs ? 'Je bent er' : 'De trein wacht op je', altijd: true, bereik: Infinity,
++        plek: () => plek, handelingen: () => [{ id: 'uitstappen', naam: 'Uitstappen', doe: () => loop(plek) }],
++      }];
++    },
++  };
++}
++
+ /** Waar je heen kunt met de treinen op dit station: erin, naar een stoel en er weer uit. */
+ export function maakKeuzes(treinen: Pick<Treinen, 'mijn' | 'treinen' | 'zetVertrekken'>, opzet: Opzet) {
+   const stoelen = () => treinen.mijn()?.trein.zitplekken ?? [];
+@@ -50,6 +73,7 @@ export function maakKeuzes(treinen: Pick<Treinen, 'mijn' | 'treinen' | 'zetVertr
+   }
+ 
+   return {
++    ...maakUitstapding(treinen.mijn, () => perron(hier), opzet.loop),
+     zetVertrekken(nieuw: readonly Vertrek[]) {
+       vertrekken = nieuw;
+       treinen.zetVertrekken(nieuw);
+diff --git a/src/lib/3d/wereld/spel/maakWereld.ts b/src/lib/3d/wereld/spel/maakWereld.ts
+index 234ba79b..0c8204da 100644
+--- a/src/lib/3d/wereld/spel/maakWereld.ts
++++ b/src/lib/3d/wereld/spel/maakWereld.ts
+@@ -86,6 +86,7 @@ const luisterNaarVingers = (canvas: HTMLCanvasElement, spel: () => Spel, invoer:
+     bijKijk: (hoek, helling) => spel().draai(hoek, helling),
+     bijZoom: (factor) => spel().acties.zoom(factor),
+     bijDuim,
++    zit: () => spel().bouw.speler.bezig() === 'zitten',
+     bijTik: (x, y) => void (spel().gebruik.tikOp(x, y) || spel().acties.tik(x, y)),
+   });
+ 

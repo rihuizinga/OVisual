@@ -13,7 +13,7 @@ import kaart from '@/lib/3d/station/delft/testkaart.json';
 import type { Etappe, Plattegrond, Stopmoment, TreinOpPerron, Vertrek } from '@/services/ov/types';
 import { STIL } from '../../bediening';
 import { maakZitten } from '../../gebruik/zitten';
-import { maakSpeler } from '../../speler';
+import { maakSpeler, type Speler } from '../../speler';
 import type { Plaats, Stand } from '../../typen';
 import { maakHalte, type Halte } from '../halte';
 import { maakMeerijden, type Meerijden } from '../meerijden';
@@ -65,17 +65,18 @@ interface Halteplek {
 }
 
 /** Beide stations, met een halte die weet waar de trein heen gaat. */
-function zetStations(bijBericht: (tekst: string) => void, bijRit: (rit: Meerijden) => void) {
+function zetStations(bijBericht: (tekst: string) => void, inRolstoel: () => boolean, bijRit: (rit: Meerijden) => void) {
   const zetHalte = (station: Stationswereld, plattegrond: Plattegrond, navigatie: RustigeNavigatie): Halteplek => ({
     station, navigatie,
     halte: maakHalte({
-      station, plattegrond, navigatie, loop: () => {}, bijBericht,
+      station, plattegrond, navigatie, loop: () => {}, bijBericht, inRolstoel,
       haalTrein: async () => ({ delen: [{ type: 'SNG' }] }) as TreinOpPerron,
       rit: { etappe: async (vertrek) => (vertrek === VERTREK ? ETAPPE : null), lijn: async () => maakLijn() },
       magMee: ({ spoor }) => straks.halte.kent(spoor),
       bijMeerijden(overdracht) {
         const toneel = {} as never;
-        bijRit(maakMeerijden({ overdracht, toneel, navigatie, basis: station.basis, bijOmroep: ({ tekst }) => bijBericht(tekst) }));
+        const bijOmroep = ({ tekst }: { tekst: string }) => bijBericht(tekst);
+        bijRit(maakMeerijden({ overdracht, toneel, navigatie, basis: station.basis, bijOmroep, inRolstoel }));
       },
     }),
   });
@@ -89,10 +90,10 @@ export function maakProefreis() {
   const berichten: string[] = [];
   const opzet = { klaar: true };
   let [sec, rijdt, sinds]: [number, Meerijden | null, number] = [0, null, 0];
-  const { begin, straks } = zetStations((tekst) => berichten.push(tekst), (rit) => (rijdt = rit));
+  const { begin, straks } = zetStations((tekst) => berichten.push(tekst), () => speler.rijdt(), (rit) => (rijdt = rit));
   let hier = begin;
   hier.halte.zetVertrekken([VERTREK]);
-  const speler = maakSpeler(hier.station.plekken.find(({ soort, sporen }) => soort === 'wachtplek' && sporen.includes(VAN))!);
+  const speler: Speler = maakSpeler(hier.station.plekken.find(({ soort, sporen }) => soort === 'wachtplek' && sporen.includes(VAN))!);
   const zitten = maakZitten({ stoelen: () => (rijdt ?? hier.halte).zitplekken(), mensen: () => [], speler, navigatie: hier.navigatie });
 
   /** Zoals de wereld het doet: de trein neemt je mee, ook als je zit. */
@@ -132,7 +133,7 @@ export function maakProefreis() {
 
   /** Loopt erheen over de echte vloeren; geeft hoeveel meter er overblijft. */
   async function loop(doel: Stand): Promise<number> {
-    const route = hier.navigatie.route(speler.stand(), doel);
+    const route = hier.navigatie.route(speler.stand(), doel, speler.rijdt() ? { rolstoel: true } : {});
     if (!route) return Infinity;
     speler.volg(route);
     await tot(() => !speler.onderweg(), 90);

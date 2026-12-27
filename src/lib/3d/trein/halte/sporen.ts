@@ -48,6 +48,8 @@ export interface Treinopzet {
   haalTrein: (vertrek: Vertrek) => Promise<TreinOpPerron | null>;
   /** Laat de speler ergens heen lopen, voor "Instappen" en "Uitstappen". */
   loop: (doel: Stand) => void;
+  /** Zit de speler in een rolstoel? Dan stap je in bij een deur met een rolstoelplek. */
+  inRolstoel?: () => boolean;
   /** Het afval van de wereld, en hoe de speler daarin heet. */
   afval?: { wereld: ReturnType<typeof maakAfval>; ik: string };
   /** Zoekt het volgende station en de weg ernaartoe. Zonder deze bron wacht elke trein tot de speler is uitgestapt. */

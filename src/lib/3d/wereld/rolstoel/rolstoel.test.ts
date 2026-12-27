@@ -6,7 +6,7 @@ import { maakPoortgang } from '../gebruik/poortgang';
 import { maakZitten } from '../gebruik/zitten';
 import { bouwStationsplaats } from '../plaats/stationsplaats';
 import { maakSpeler } from '../speler';
-import type { Stand } from '../typen';
+import type { Navigatie, Plaats, Stand, Vloer } from '../typen';
 import { isVersperd, magRijden, ROL_MS, stuurStoel, TE_SMAL } from './rijden';
 
 const { wereld, navigatie } = bouwStationsplaats({
@@ -93,4 +93,14 @@ test('in een rolstoel kies je geen bank, geen sprong en geen smal poortje', () =
   speler.zetRolstoel(false);
   expect(zitten.dingen().length).toBeGreaterThan(0);
   expect(smal[0]!.reden?.() ?? null).not.toBe(TE_SMAL);
+});
+
+test('de opstap van een hoge trein kom je niet op, maar er wel af', () => {
+  const vloer = (soort: 'deur' | 'perron') => ({ soort, id: soort }) as Vloer;
+  const plat = {
+    vloerBij: ({ x }: Plaats) => vloer(x > 0 ? 'deur' : 'perron'),
+    stap: ({ y }: Plaats, dx: number, dz: number) => ({ x: 9 + dx, y, z: dz }),
+  } as unknown as Navigatie;
+  const mag = (hoger: number, dx: number) => magRijden(plat, { x: 1, y: 0, z: 0 }, { x: 1 + dx, y: hoger, z: 0 });
+  expect([mag(0.06, 0.1), mag(0.015, 0.1), mag(-0.06, 0.1)]).toEqual([false, true, true]);
 });

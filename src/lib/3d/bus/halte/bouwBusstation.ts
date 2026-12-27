@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { alleenGepland } from '@/lib/haltetijden';
 import type { Coordinaat, Haltevertrek } from '@/services/ov/types';
+import { metDoorkijk } from '../../materiaal/doorkijk';
 import { voltooi } from '../../navigatie/werk';
 import { maakLichtstand, metBinnenlicht } from '../../station/basis/binnenlicht';
 import { bouwInrichting, type Plaatsing } from '../../station/basis/inrichting';
@@ -53,10 +54,10 @@ export function bouwBusstation(
   const overal = <T>(maak: (kaart: Busstationskaart, stelsel: Busstelsel) => readonly T[]) =>
     delen.flatMap((deel) => maak(deel.kaart, deel.stelsel));
   const stand = maakLichtstand();
-  const lak = metBinnenlicht(
+  const lak = metDoorkijk(metBinnenlicht(
     new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#ffffff', emissiveIntensity: 0, side: THREE.DoubleSide }),
     stand, { lak: true },
-  );
+  ));
   const glas = new THREE.MeshStandardMaterial({
     color: '#cfe0e4', roughness: 0.06, transparent: true, opacity: 0.2, forceSinglePass: true, side: THREE.DoubleSide, depthWrite: false,
   });

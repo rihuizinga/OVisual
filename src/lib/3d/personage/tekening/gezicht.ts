@@ -103,6 +103,15 @@ float rimpels(vec2 q) {
   return clamp(voorhoofd + plooi + wal * 0.8 + kraai * 0.6, 0.0, 1.0);
 }
 
+/** Op donkere huid valt schaduw weg: daar maken licht op de neus en schaduw ernaast de vorm zichtbaar. */
+void tekenNeus(inout vec3 kleur, inout float ruw, vec2 q, float diep) {
+  float rug = exp(-pow(q.x / 0.0052, 2.0)) * smoothstep(-0.039, -0.03, q.y) * smoothstep(0.012, -0.012, q.y);
+  float punt = exp(-dot(q - vec2(0.0, -0.031), q - vec2(0.0, -0.031)) / 0.00006);
+  float naast = exp(-pow((abs(q.x) - 0.0185) / 0.0036, 2.0) - pow((q.y + 0.034) / 0.0085, 2.0));
+  kleur *= 1.0 + diep * (vec3(0.16, 0.26, 0.34) * max(rug, punt) - 0.26 * naast);
+  ruw = mix(ruw, 0.46, diep * max(rug, punt));
+}
+
 void tekenGezicht(inout vec3 kleur, inout float ruw, vec3 huid) {
   vec3 q = vRust - vec3(0.0, ${HOOFD[1].toFixed(4)}, 0.0);
   float vlek = exp(-pow((abs(q.x) - 0.045) / 0.02, 2.0) - pow((q.y + 0.032) / 0.016, 2.0)) * 0.6;
@@ -122,11 +131,15 @@ void tekenGezicht(inout vec3 kleur, inout float ruw, vec3 huid) {
   if (q.z > -0.03) return;
   float blaas = texelFetch(uBotten, ivec2(${BOTBLAD.blaas}, vWie), 0).x;
   vec4 mond = tekenMond(q.xy, mimiek.y * (1.0 - blaas), mimiek.z * (1.0 - blaas), blaas);
-  kleur = mix(kleur, huid * vec3(0.84, 0.47, 0.5) * mix(1.0, 0.82, overig.w), mond.x * 0.72);
+  float licht = dot(huid, vec3(0.3, 0.6, 0.1));
+  float diep = 1.0 - smoothstep(0.03, 0.16, licht);
+  tekenNeus(kleur, ruw, q.xy, diep);
+  // Lippen: op lichte huid donkerder, op donkere huid juist lichter en warmer.
+  vec3 lip = mix(vec3(0.84, 0.47, 0.5) * mix(1.0, 0.82, overig.w), vec3(1.85, 1.7, 2.15), diep);
+  kleur = mix(kleur, huid * lip, mond.x * 0.72);
   ruw = mix(ruw, 0.38, mond.x);
   kleur = mix(kleur, vec3(0.07, 0.012, 0.012), mond.y);
   gMond = mond.y;
-  float licht = dot(huid, vec3(0.3, 0.6, 0.1));
   kleur = mix(kleur, vec3(0.62, 0.58, 0.52) * mix(0.55, 1.0, smoothstep(0.02, 0.3, licht)), mond.z);
   kleur *= 1.0 - 0.62 * mond.w;
   float neusgat = exp(-pow((abs(q.x) - 0.0068) / 0.0034, 2.0) - pow((q.y + 0.0425) / 0.0021, 2.0));

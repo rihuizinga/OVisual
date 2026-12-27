@@ -16,7 +16,7 @@ test('de camera gaat niet door een laag plafond, maar een hoog plafond verandert
   const ver = ruimteAchter(hoofd, schuin, 4.6, plafond(2.5));
   // Zo laag bij het plafond kan hij er nog onder bukken.
   expect(hoofd.y + schuin.y * ver).toBeLessThan(3);
-  expect(ver).toBeGreaterThan(1.5);
+  expect(ver).toBeGreaterThan(2);
   expect(ruimteAchter(hoofd, schuin, 4.6, plafond(6))).toBe(4.6);
 });
 
@@ -51,8 +51,8 @@ test('op elke verdieping van Delft blijft de camera onder het plafond boven je h
   const mis: string[] = [];
   const lagen = new Set<number>();
   for (const { id, ...plek } of plekken) {
-    // Midden in een draaideur is er geen plafond, alleen de lage kap van de deur zelf.
-    if (plek.soort === 'ingang') continue;
+    // De kap van een draaideur is geen plafond: die telt met opzet niet mee voor de camera, zie `draaideur/bouw.ts`.
+    if (plek.vloer?.startsWith('deur-')) continue;
     lagen.add(Math.round(plek.y));
     for (const hoek of RONDOM) {
       const kijker = maakKijker({ camera, belicht: () => {} }, () => station.ruimte, () => null);

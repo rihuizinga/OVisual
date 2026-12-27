@@ -3,6 +3,7 @@ import { SNEEUW } from '../sneeuw';
 import { DAK } from './glsl/dak';
 import { GEVEL } from './glsl/gevel';
 import { HOEKPUNT, HOEKPUNT_KOP, HULP } from './glsl/hoekpunt';
+import { LENSGEVEL } from './glsl/lensgevel';
 import { MUUR } from './glsl/muur';
 import { RAMEN } from './glsl/ramen';
 import { HALBINNEN, tekenPand } from './glsl/tekenPand';
@@ -23,7 +24,7 @@ export function maakPandmateriaal(overSpoor: boolean, stand: Gevelstand): THREE.
       .replace('#include <common>', `#include <common>\n${HOEKPUNT_KOP}`)
       .replace('#include <project_vertex>', `#include <project_vertex>\n${HOEKPUNT}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${[HULP, RAMEN, MUUR, DAK, GEVEL, HALBINNEN].join('\n')}`)
+      .replace('#include <common>', `#include <common>\n${[HULP, RAMEN, MUUR, LENSGEVEL, DAK, GEVEL, HALBINNEN].join('\n')}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${tekenPand(overSpoor)}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         normal = normalize(normal + (viewMatrix * vec4(bobbel, 0.0)).xyz);`)

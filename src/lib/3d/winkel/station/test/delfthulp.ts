@@ -134,25 +134,3 @@ function speelStation(station: Stationswereld, navigatie: ReturnType<typeof maak
 }
 
 export type Delft = ReturnType<typeof maakDelft>;
-
-/** Een vak met iets uit de koeling, en de deur ervoor. */
-export function broodje(delft: Delft) {
-  const deuren = delft.winkels.bedienbaar().filter(({ id }) => id.includes('-deur-'));
-  for (const deur of deuren) {
-    deur.handelingen()[0]!.doe();
-    const keuze = deur.handelingen().find(({ naam }) => /^Broodje/.test(naam));
-    deur.handelingen().at(-1)!.doe();
-    if (keuze) return { deur: deur.id, vak: `winkel-AH to go-${keuze.id}` };
-  }
-  throw new Error('geen broodje in de koeling');
-}
-
-/** Koopt een broodje bij de AH to go; geeft terug wat er misging. */
-export function koopBroodje(delft: Delft, metBon = true): string[] {
-  const { deur, vak } = broodje(delft);
-  const kassa = delft.winkels.bedienbaar().find(({ naam }) => naam === 'Zelfscankassa')!.id;
-  return [
-    delft.doe(deur, 'open'), delft.doe(vak, 'pak'),
-    delft.doe(kassa, 'begin', 'scan', 'verder', 'tas-nee', 'pas'), delft.wacht(8) ? '' : null, metBon ? delft.pakBon() : null,
-  ].filter((fout) => fout !== null);
-}

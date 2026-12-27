@@ -154,6 +154,7 @@ export function maakStationsdeel(
     // Ook onderweg ben je binnen: dan houdt de camera zich precies aan de wanden van de trein.
     hier: hier({
       dicht: (x, y, z) => (!halte.rit() && ruimte.dicht(x, y, z)) || halte.dicht(x, y, z),
+      rijtuig: () => (halte.binnen() ? halte.mijn()?.trein ?? null : null),
       precies: () => halte.binnen() || halte.inDeur(),
       hoogstens: () => (halte.inDeur() ? UITSTAP_M : Infinity),
     }),

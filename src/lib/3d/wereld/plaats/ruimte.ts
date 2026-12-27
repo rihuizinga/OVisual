@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Rijtuig } from '../halte/gangcamera';
 import { voltooi, type Werk } from '../../navigatie/werk';
 
 const CEL_M = 0.5;
@@ -14,6 +15,8 @@ export interface Ruimte {
   precies?: () => boolean;
   /** Zo ver mag de camera nu hoogstens achter je staan. */
   hoogstens?: () => number;
+  /** Het smalle voertuig waar je in loopt; daar volgt de camera het gangpad. */
+  rijtuig?: () => Rijtuig | null;
 }
 
 export const OPEN_LUCHT: Ruimte = { dicht: () => false };

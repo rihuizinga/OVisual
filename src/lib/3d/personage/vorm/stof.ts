@@ -65,4 +65,7 @@ export const DEEL = {
   dienstpet: 22,
   /** Overhemd met een das in de hals van een jas, voor verderop. */
   das: 23,
+  /** Vanaf hier past het niet meer in het eerste getal; `zetMasker` legt deze erbij. */
+  pas: 24,
+  scanner: 25,
 } as const;

@@ -118,10 +118,8 @@ export function kiesOnderdelen({ haar: h, kleding: k, accessoires: a }: Uiterlij
 }
 
 const bit = (deel: number, aan: boolean) => (aan ? 1 << deel : 0);
-export const SPULLEN = [DEEL.brilRond, DEEL.brilRecht, DEEL.koptelefoon, DEEL.stok, DEEL.telefoon, DEEL.beker, DEEL.koffer].reduce(
-  (som, deel) => som | (1 << deel),
-  0,
-);
+const IN_SPULLEN = ['brilRond', 'brilRecht', 'koptelefoon', 'stok', 'telefoon', 'beker', 'koffer', 'pas', 'scanner'] as const;
+export const SPULLEN = IN_SPULLEN.reduce((som, naam) => som | (1 << DEEL[naam]), 0);
 
 /** Bits van de onderdelen die in gedeelde vormen zitten; telefoon en beker komen erbij zodra iemand ze vasthoudt. */
 export function maakMasker({ haar: { soort }, kleding, accessoires: a }: Uiterlijk): number {

@@ -3,6 +3,7 @@ import type { MetFiets } from '../fietsen';
 import type { Sprong } from '../springen/springen';
 import type { Trap } from '../trap';
 import type { Zitvlak } from '../zitten/zitten';
+import type { Kaart, Scanner } from '../controle/controle';
 import type { Handplekken } from './klavier';
 import type { Gereedschap } from '../../uiterlijk';
 
@@ -45,6 +46,10 @@ export interface Personagehouding extends Houding {
    * iets uit een winkel. Het glas ligt plat, of kijkt met `staand` naar iemand toe.
    */
   scan?: Plaats & { staand?: boolean };
+  /** Conducteur: heeft het apparaat voor kaartjes voor de buik, ook tijdens het lopen, of houdt het ergens bij. */
+  scanner?: Scanner;
+  /** Pakt telefoon of vervoerspas uit de binnenzak en laat die zien; zonder dit veld gaat hij weer weg. Kan zittend en staand. */
+  kaart?: Kaart;
   /** Beide handen vlak voor je, zoals op de toetsen van een piano. */
   handen?: Handplekken;
   /**

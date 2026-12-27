@@ -28,6 +28,7 @@ export function maakTraploop() {
     pas: 0,
     /** Hoe ver iemand zijn eigen gang gaat; op een trap 0. */
     vrij: 1,
+    /** Alleen gevuld tijdens het rekenen aan een beeld. */
     trap: null as Trap | null,
     /** Wereldhoogte van de voeten. */
     staat: new Float64Array([NaN, NaN]),
@@ -109,7 +110,7 @@ function laatZakken(t: Traploop, hoger: number, sec: number, fase: number): numb
 /** Zet de pas gelijk aan de treden; geeft de nieuwe fase terug. */
 export function volgTraploop(
   t: Traploop,
-  h: Stand & { trap?: Trap },
+  h: Stand,
   fase: number,
   snelheid: number,
   helling: number,
@@ -120,7 +121,6 @@ export function volgTraploop(
   tempo: number,
   straks: number,
 ) {
-  t.trap = h.trap ?? null;
   t.sec = sec;
   const los = t.trap || Math.abs(helling) > STEIL ? 0 : 1;
   t.vrij += (los - t.vrij) * (1 - Math.exp(-sec * 6));
@@ -280,6 +280,16 @@ export function vloerOnder(t: Traploop, h: Stand & { trap?: Trap }, kant: 0 | 1,
   // Een voet in de lucht heeft zijn schaduw op het blad eronder, niet al op de trede waar hij heen gaat.
   const voet = (kant === 0 ? BOT.voetL : BOT.voetR) * BOTMAAT;
   return h.trap.hoogte(B[voet + 3]!, B[voet + 11]!);
+}
+
+/** Begint een beeld op de trap waar iemand nu is. */
+export function begintOpTrap(t: Traploop, h: { trap?: Trap }) {
+  t.trap = h.trap ?? null;
+}
+
+/** Na elk beeld: laat de trap los. Anders blijft een heel station in het geheugen als de speler er allang weg is. */
+export function laatTrapLos(t: Traploop) {
+  t.trap = hier.trap = null;
 }
 
 /** Onthoudt waar de voeten gaan landen, voor het volgende beeld. */

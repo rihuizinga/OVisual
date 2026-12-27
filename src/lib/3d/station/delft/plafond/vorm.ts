@@ -2,30 +2,71 @@ import type { Punt } from '../../../spoor/spoorpad';
 
 /** Kolommen in de hal, buiten de looproutes van de poortjes, liften en deuren. */
 export const KOLOMMEN: Punt[] = [
-  [-14.3, -20], [14.3, -20], [-14.3, -8.4], [14.3, -8.4], [-14.3, 9.4], [14.3, 9.4], [5.2, -35], [-14.3, -35],
+  [-14.3, -20], [14.3, -20], [-14.3, -8.4], [14.3, -8.4], [-14.3, 9.4], [14.3, 9.4], [1.6, -35.2], [-14.3, -35],
 ];
 
 /**
  * Rond dakraam in de patio boven de hal. Plek, maat en hoogte zijn gemeten in de 3D Basisvoorziening van het Kadaster: een verhoogde
- * ronding van 23 vierkante meter. De brede witte rand binnen komt van een foto van de eigenaar.
+ * ronding van 23 vierkante meter. De gladde rand binnen, een halve meter breed in het vlak van de latten, komt van een foto van de
+ * eigenaar.
  */
-export const DAKRAAM = { v: -6.5, u: -11, r: 2.7, top: 11.03, rand: 3.6 } as const;
+export const DAKRAAM = { v: -6.5, u: -11, r: 2.7, top: 11.03, rand: 3.25 } as const;
 
-/** Onderkant van het gewelf: hoog in het midden, laag waar een kolom het plafond raakt. */
-export function gewelfhoogte(v: number, u: number): number {
-  let dal = 0;
-  for (const [kv, ku] of KOLOMMEN) dal = Math.max(dal, Math.exp(-((v - kv) ** 2 + (u - ku) ** 2) / 26));
-  const golf = 0.45 * Math.sin(v / 6.5) * Math.cos(u / 8);
-  return 8 - 2.75 * dal + golf * (1 - dal);
+/** De hal zoals je hem van binnen ziet: tot de westwand en de noordwand. */
+const RUIMTE: readonly Punt[] = [[-20.2, 13.7], [23.1, 13.6], [23.2, -13.4], [17, -39.8], [-20.2, -39.8]];
+const ZIJDEN = RUIMTE.map(([v, u], i) => {
+  const [w, t] = RUIMTE[(i + 1) % RUIMTE.length]!;
+  const lang = Math.hypot(w - v, t - u);
+  return { v, u, nv: (t - u) / lang, nu: (v - w) / lang };
+});
+
+/** Ongeveer hoe ver een plek van de dichtstbijzijnde wand is; in de hoeken loopt het rond. Buiten de wanden nul. */
+export function totWand(v: number, u: number): number {
+  let som = 0;
+  for (const zijde of ZIJDEN) {
+    const ver = (v - zijde.v) * zijde.nv + (u - zijde.u) * zijde.nu;
+    if (ver <= 0) return 0;
+    som += ver ** -4;
+  }
+  return som ** -0.25;
 }
 
-/** Om een zuil heen en langs de randen van de hal is het gewelf glad en wit; hoe groot dat vlak is, is een schatting. */
-const [ZUIL_VRIJ_M, MIDDEN, HALF] = [2.9, [-2, -15], [22.5, 27]] as const;
+/**
+ * Hoogte aan de rand, iets verder de hal in waar de balie staat, en boven de vide; van foto's van de eigenaar. Tot `VLAK_M` van de
+ * wand blijft het plafond laag, en op `HELLING_M` is het op zijn hoogst.
+ */
+const [RAND_Y, LAAG_Y, HOOG_Y, VLAK_M, HELLING_M] = [4.45, 4.15, 8, 3.5, 13.5];
+const vloeiend = (deel: number) => {
+  const t = Math.max(0, Math.min(1, deel));
+  return t * t * (3 - 2 * t);
+};
+
+/** Onderkant van het gewelf: één grote bolle schaal, met een lichte golf erin. */
+export function gewelfhoogte(v: number, u: number): number {
+  const ver = totWand(v, u);
+  const bol = vloeiend((ver - VLAK_M) / (HELLING_M - VLAK_M));
+  return RAND_Y + (LAAG_Y - RAND_Y) * vloeiend(ver / VLAK_M) + (HOOG_Y - LAAG_Y) * bol + 0.3 * bol * Math.sin(v / 6.5) * Math.cos(u / 8);
+}
+
+/** Langs de randen is het gewelf glad en wit: smal langs het glas, breder langs de noord- en westwand. Geschat van foto's. */
+const VRIJ_M = [0.7, 0.7, 0.7, 1.5, 1.5] as const;
+/** Om een zuil zit een smalle ring. */
+const ZUIL_VRIJ_M = 0.55;
+
+/** Hoe ver een plek binnen de gladde rand ligt, in keren de breedte van die rand; in de hoeken loopt het rond. */
+function binnenRand(v: number, u: number): number {
+  let som = 0;
+  for (const [i, zijde] of ZIJDEN.entries()) {
+    const ver = (v - zijde.v) * zijde.nv + (u - zijde.u) * zijde.nu;
+    if (ver <= 0) return -1;
+    som += (ver / VRIJ_M[i]!) ** -4;
+  }
+  return som ** -0.25 - 1;
+}
 
 /** Hoeveel meter een plek ongeveer binnen het vlak met latten ligt; onder nul is het plafond er glad. */
 export function binnenLatten(v: number, u: number): number {
-  const ver = (Math.abs((v - MIDDEN[0]) / HALF[0]) ** 4 + Math.abs((u - MIDDEN[1]) / HALF[1]) ** 4) ** 0.25;
-  return Math.min((1 - ver) * HALF[0], ...KOLOMMEN.map(([kv, ku]) => Math.hypot(v - kv, u - ku) - ZUIL_VRIJ_M));
+  return Math.min(binnenRand(v, u), ...KOLOMMEN.map(([kv, ku]) => Math.hypot(v - kv, u - ku) - ZUIL_VRIJ_M));
 }
 /** Hetzelfde voor het dakraam: boven nul is het de opening met zijn rand. */
 export const binnenDakraam = (v: number, u: number): number => DAKRAAM.rand - Math.hypot(v - DAKRAAM.v, u - DAKRAAM.u);

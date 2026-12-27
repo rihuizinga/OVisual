@@ -4,6 +4,7 @@ import { kiesStemmen } from '@/lib/3d/geluid/mix/stemmen';
 import { meetLus } from '@/lib/3d/geluid/motor/doorlopend';
 import type { Lusbron } from '@/lib/3d/geluid/typen';
 import { bouwStationswereld } from '@/lib/3d/station/bouwStationswereld';
+import { GEMEENTEDEUREN } from '@/lib/3d/station/delft/gemeentepui/plan';
 import { DEUREN } from '@/lib/3d/station/delft/ingang/deuren';
 import { maakTrommelmaat } from '@/lib/3d/station/delft/ingang/draaideur/maten';
 import { meetSporen } from '@/lib/3d/station/delft/plan';
@@ -12,7 +13,7 @@ import type { UitgewerktStation } from '@/lib/3d/station/typen';
 
 const VOL = 1;
 const OOR_M = 1.6;
-const draaideuren = DEUREN.filter(({ soort }) => soort === 'draai');
+const draaideuren = [...DEUREN, ...GEMEENTEDEUREN].filter(({ soort }) => soort === 'draai');
 let station: UitgewerktStation;
 let bronnen: Lusbron[];
 

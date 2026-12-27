@@ -97,6 +97,21 @@ function koptelefoon(bouw: Bouwsel) {
 const HAND = plekOpArm(BOVENARM + ONDERARM + 0.085);
 const IN_HAND = vast(BOT.handR);
 
+/** Een vervoerspas, en het apparaat waarmee een conducteur die leest: een dikke telefoon met de lezer aan de kop. */
+function pasEnScanner(bouw: Bouwsel, [x, y, z]: V3) {
+  const pas = { weeg: IN_HAND, deel: DEEL.pas };
+  blok(bouw, { midden: [x - 0.0195, y - 0.018, z - 0.004], maat: [0.0012, 0.043, 0.027], rond: 0.001, stof: STOF.wit, fijn: 12, ...pas });
+  for (const keer of [false, true]) {
+    const streep = (u: number, v: number): V3 => [x - (keer ? 0.0211 : 0.0179), y - 0.002 - v * 0.02, z - 0.004 + (u - 0.5) * 0.05];
+    bouw.lap({ kolommen: 1, rijen: 1, plat: true, keer, punt: streep }, { stof: STOF.scherm, groei: 0, ...pas });
+  }
+  const scanner = { weeg: IN_HAND, deel: DEEL.scanner };
+  blok(bouw, { midden: [x - 0.024, y, z - 0.004], maat: [0.0085, 0.08, 0.039], rond: 0.006, stof: STOF.donker, ...scanner });
+  blok(bouw, { midden: [x - 0.021, y - 0.076, z - 0.004], maat: [0.0135, 0.015, 0.035], rond: 0.006, stof: STOF.band, ...scanner });
+  const scherm = (u: number, v: number): V3 => [x - 0.0329, y - 0.05 + v * 0.115, z - 0.004 + (u - 0.5) * 0.064];
+  bouw.lap({ kolommen: 1, rijen: 1, plat: true, keer: true, punt: scherm }, { stof: STOF.scherm, groei: 0, ...scanner });
+}
+
 function inHand(bouw: Bouwsel) {
   // De handpalm kijkt in rust naar het lijf: daar ligt de telefoon tegenaan.
   const tel = plekOpArm(BOVENARM + ONDERARM + 0.1);
@@ -118,6 +133,7 @@ function inHand(bouw: Bouwsel) {
     },
     { stof: STOF.scherm, weeg: IN_HAND, deel: DEEL.telefoon, groei: 0 },
   );
+  pasEnScanner(bouw, tel);
   // De beker staat rechtop zodra de onderarm naar voren wijst.
   const beker = (u: number, v: number): V3 => {
     const a = u * Math.PI * 2;

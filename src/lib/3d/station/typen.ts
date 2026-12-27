@@ -19,6 +19,7 @@ export type Pleksoort =
   | 'wachtplek'
   | 'vertrekbord'
   | 'infozuil'
+  | 'informatie'
   | 'trap'
   | 'roltrap'
   | 'lift'
@@ -116,7 +117,22 @@ export interface Stationspoorten {
   isDoor: (poort: Vloer, wie: { plek: Plaats }, ik?: boolean) => void;
   /** Er ging iemand zonder kaart door: vijf seconden rood. Zonder `knippert` blijft het rustig rood. */
   alarm?: (poort: Vloer, knippert: boolean) => void;
+  /** De speler springt nu over een poortje: de deurtjes blijven dan dicht. */
+  ikSpring?: (springt: boolean) => void;
   luister: (luister: Poortluisteraar) => () => void;
+}
+
+/** Balie met medewerkers. Alle plekken staan op de vloer van de hal; `y` is die vloer, ook bij wie zit. */
+export interface Reisbalie {
+  /** Hier zit iemand achter het loket, en hier staat soms iemand naast de balie. */
+  zit: Stand;
+  sta: Stand;
+  /** Hier staat wie iets vraagt, met het gezicht naar het loket. */
+  loket: Stand;
+  /** Zit er nu iemand? */
+  open: () => boolean;
+  /** De bron geeft geen tijden: we houden de gewone tijden van een stationswinkel aan. */
+  tijdGeschat: boolean;
 }
 
 /** Eén regel op de vertrekborden. */
@@ -151,6 +167,8 @@ export interface Stationswereld {
   stalling?: GeplaatsteStalling;
   /** Een piano waar je zelf op kunt spelen; geef hem aan `maakPiano`. */
   piano?: Stationspiano;
+  /** Balie Reisinformatie, voor wie er medewerkers neerzet. */
+  informatie?: Reisbalie;
   /** Open vloer waar een schoonmaker kan dweilen, op volgorde van een ronde; geef dit aan `volgendeKlus`. */
   vloerplekken?: Plaats[];
   /** Alleen bij een station dat uit de kaart is gebouwd. */

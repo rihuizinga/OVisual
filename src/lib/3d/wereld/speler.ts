@@ -85,7 +85,9 @@ export function maakSpeler(begin: Stand) {
         if (na.geland) bezig = 'lopen';
       } else if (bezig === 'lopen') benen.loop(sec, stuur, kijkhoek, wereld);
       if (stoel) benen.zet({ x: stoel.x, y: stoel.y, z: stoel.z, hoek: stoel.hoek });
-      return { ...benen.stand(), gebaar: gebaarBij(bezig, benen.snelheid()), snelheid: benen.snelheid() };
+      const houding: Houding = { ...benen.stand(), gebaar: gebaarBij(bezig, benen.snelheid()), snelheid: benen.snelheid() };
+      if (stoel?.zitvlak) houding.zitvlak = stoel.zitvlak;
+      return houding;
     },
   };
 }

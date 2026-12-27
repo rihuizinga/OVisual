@@ -1,11 +1,9 @@
 import { POSE, POSE_MAAT, VOET, zetArm, type Pose } from '../beweging/pose';
-import { onderdeelInStapjes } from '../onderdelen';
 import { rondAf } from '../vorm/bouwsel';
 import { ENKEL_Y } from '../vorm/skelet';
 import { staf, weegschaal, zwaard } from './attributen';
 import { bakBeeld, vuist, type Beeld, type Stuk } from './bakken';
-import { gelaat } from './gelaat';
-import { boek, gewaad, silhouet } from './gewaad';
+import { hugo } from './hugo/hugo';
 import { vrouwe, wachter } from './stadhuis';
 
 export type { Beeld };
@@ -26,22 +24,6 @@ function sta(): Pose {
 
 /** Van heel dichtbij, voor gewoon gebruik, en voor verderop. */
 export type Beeldmaat = 'dichtbij' | 'midden' | 'ver';
-
-/** Hugo de Groot: een boek in de linkerhand voor zijn borst, en de rechterhand open alsof hij iets uitlegt. */
-function* hugo(maat: Beeldmaat): Generator<void, Beeld> {
-  const p = sta();
-  zetArm(p, POSE.armL, 1, 0.42, -0.04, 0.62, 1.42, 0.5, 0.1, 0.55);
-  zetArm(p, POSE.armR, 1, 0.18, 0.02, 0.05, 0.62, 0.9, 0, 0.35);
-  const los = { vorm: yield* boek().inStapjes() };
-  if (maat === 'ver') return yield* bakBeeld(p, [{ vorm: yield* silhouet().inStapjes() }, los]);
-  const namen = ['huid', 'haar:golvend', ...(maat === 'dichtbij' ? ['schoen:sneakers'] : [])];
-  const stukken: Stuk[] = [];
-  for (const naam of namen) stukken.push({ vorm: yield* onderdeelInStapjes(naam), grof: true });
-  stukken.push({ vorm: yield* gelaat(maat === 'dichtbij').inStapjes() });
-  yield;
-  stukken.push({ vorm: yield* gewaad(maat).inStapjes() }, los);
-  return yield* bakBeeld(p, stukken);
-}
 
 /** Wachter met een lange staf in zijn buitenste hand; `kant` is waar hij staat voor wie ernaar kijkt. */
 function* wacht(kant: 'links' | 'rechts'): Generator<void, Beeld> {

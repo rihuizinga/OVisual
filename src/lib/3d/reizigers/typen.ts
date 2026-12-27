@@ -55,6 +55,8 @@ export type Loopfase = 'zoekt weg' | 'loopt' | 'is er';
 export interface Reiziger {
   readonly nr: number;
   aanwezig: boolean;
+  /** Hoort bij de trein zelf en houdt de hele rit dezelfde stoel. */
+  passagier?: true;
   /** Wie dit is; een ander op deze plaats krijgt een ander nummer. */
   wie: number;
   reisdoel: Reisdoel;

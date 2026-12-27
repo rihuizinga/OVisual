@@ -105,6 +105,12 @@ Dat het hotel op Van Leeuwenhoekpark 1 zit, staat in het BREEAM-NL-register. De 
 - **Gewicht**: 152 driehoeken in één tekenopdracht, plus drie naambordjes met één beeld van 512 bij 64 (ongeveer 0,2 MB). De diepte van de
   ramen rekent de grafische kaart per beeldpunt uit.
 
+### Huizen rond het Stationsplein
+
+`bijzonder/stationsbuurt.ts` geeft zeventien panden aan de overkant van het water en aan de tramstraat hun kleur en ramen. Vorm, hoogte en
+dak komen van het Kadaster. Kleur, steen en ramen volgen een beschrijving van foto's; welk huis welke tint heeft, is geschat. De trapgevel
+van het gele herenhuis ontbreekt, want die zit niet in de vorm van het Kadaster.
+
 ## Straten
 
 `maakBuitengrond` uit `src/lib/3d/omgeving/straat` legt echte grond in een cirkel van 150 meter rond de wandelaar. Daarbuiten ligt de

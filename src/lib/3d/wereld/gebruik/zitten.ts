@@ -63,12 +63,14 @@ export function maakZitten({ stoelen, mensen, speler, navigatie, kijkhoek, uitst
     const stoel: Stoel | null = speler.stoel();
     const opstaan = { id: OPSTAAN, naam: 'Sta op', doe: () => speler.staOp() };
     if (stoel) {
+      // Loop je weg, dan sta je vanzelf op.
+      if (gevraagd()) return [];
       const { gang, bijStoel } = stoel;
       // In de trein kijk je door je eigen ogen en zie je je stoel niet.
       const plek = () => (gang ? plekOmOpTeStaan(stoel, gang, kijkhoek?.() ?? stoel.hoek) : stoel);
       const eruit = gang ? uitstappen?.() : null;
       const uit = eruit ? [{ id: 'uitstappen', naam: 'Uitstappen', doe: eruit }] : [];
-      const handelingen = () => [opstaan, ...(gevraagd() ? [] : [...uit, ...(bijStoel?.() ?? [])])];
+      const handelingen = () => [opstaan, ...uit, ...(bijStoel?.() ?? [])];
       return [{ id: OPSTAAN, naam: 'Je zit', plek, bereik: 1, handelingen }];
     }
     return inBuurt(speler.stand()).flatMap(stoelding);

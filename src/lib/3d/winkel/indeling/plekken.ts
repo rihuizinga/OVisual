@@ -2,6 +2,7 @@ import type { Winkelplekken } from '@/lib/winkel/mensen/stap';
 import type { Punt } from '../../spoor/spoorpad';
 import type { Hindernis, Stand } from '../../wereld/typen';
 import { heeftKaart } from './kiosk';
+import { plekkenVoorLuik } from './perronkiosk';
 import { zoekScanners } from './scanners';
 import { inWinkel, NAAR_VOREN, staVoor } from './stelsel';
 import type { Meubel, Sluis, Vakplek, Winkelmaat } from './typen';
@@ -117,13 +118,16 @@ function kassaplekken(meubels: readonly Meubel[]) {
 }
 
 /** Waar de kassa op de toonbank staat, en waar je bestelling klaar komt te staan. */
-export const kassaRechts = ({ breed }: Meubel) => -breed / 2 + Math.min(0.55, breed / 2);
-export const ophaalRechts = ({ breed }: Meubel) => breed / 2 - 0.35;
+export const kassaRechts = ({ breed, apparaatRechts }: Meubel) => -breed / 2 + (apparaatRechts ? 0.3 : Math.min(0.55, breed / 2));
+export const ophaalRechts = ({ breed, apparaatRechts }: Meubel) => breed / 2 - (apparaatRechts ? 1 : 0.35);
 
 const achterBalie = (balie: Meubel, rechts: number): Stand => {
   const [x, z] = inWinkel(balie, rechts, -0.42);
   return { x, y: 0, z, hoek: balie.hoek };
 };
+
+/** Bij de kassa en bij het dienblad. */
+const posten = (balie: Meubel) => [kassaRechts, ophaalRechts].map((rechts) => achterBalie(balie, rechts(balie)));
 
 export function zoekPlekken(opzet: Opzet): Winkelplekken & { zelfscan: boolean } {
   const { maat, meubels, sluis, vakken } = opzet;
@@ -134,6 +138,11 @@ export function zoekPlekken(opzet: Opzet): Winkelplekken & { zelfscan: boolean }
   const buiten = stand([sluis ? sluis.uitgang[0] : maat.soort === 'snacks' ? 0 : 0.6, maat.soort === 'snacks' ? 1.8 : 0.9], Math.PI);
   if (maat.soort === 'snacks') {
     return { binnen: stand([0, 0.9], 0), buiten, poort: null, kassa, rij: [], personeel: [], wacht: [], ophalen: null, zelfscan, scanners };
+  }
+
+  if (maat.soort === 'perronkiosk' && balie) {
+    const ophalen = staVoor(balie, ophaalRechts(balie), balie.diep + 0.42);
+    return { ...plekkenVoorLuik(kassa[0]!, ophalen), poort: null, kassa, scanners, zelfscan, ophalen, personeel: posten(balie) };
   }
 
   const vast = [...kassa, ...(poort ? [poort] : []), binnen].map(punt);
@@ -169,7 +178,7 @@ export function zoekPlekken(opzet: Opzet): Winkelplekken & { zelfscan: boolean }
     return posten.length > 0 || rij.length < 2 ? posten : rij.splice(-1);
   };
   const personeel = balie
-    ? [achterBalie(balie, kassaRechts(balie)), achterBalie(balie, ophaalRechts(balie))]
+    ? posten(balie)
     : zoekPost().map((p) => stand(p, naar(p, punt(eerste))));
   return {
     binnen, buiten, poort, kassa, scanners, zelfscan, personeel, ophalen,

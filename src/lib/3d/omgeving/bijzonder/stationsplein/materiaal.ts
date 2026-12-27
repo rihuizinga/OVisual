@@ -147,7 +147,11 @@ export function maakPlantmateriaal(cirkel: Verte['cirkel']): THREE.MeshStandardM
     Object.assign(shader.uniforms, { cirkel, sneeuw: SNEEUW });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vPlek;\nvarying float vHoog;')
-      .replace('#include <project_vertex>', `#include <project_vertex>
+      .replace('#include <project_vertex>', `
+        // Een pol vlak voor de camera zakt weg, anders kijk je er dwars doorheen naar wie op een bank zit.
+        vec3 voet = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+        transformed.y *= smoothstep(1.2, 2.6, distance(voet.xz, cameraPosition.xz));
+        #include <project_vertex>
         vHoog = position.y;
         vPlek = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;`);
     shader.fragmentShader = shader.fragmentShader

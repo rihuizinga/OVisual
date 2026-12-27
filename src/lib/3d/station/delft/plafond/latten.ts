@@ -15,9 +15,10 @@ const [LAT_HOOG, HALF_DIK] = [0.1, 0.035];
 export const TUSSEN = 0.24;
 /** De kaart ligt één keer over de hele hal: links, noord, breed en lang. */
 export const KAART = { v: -27, u: -46, b: 50.4, l: 64.2 };
-/** Vakken van het plafond van ver, en hoe donker de latten samen ogen. */
+/** Vakken van het plafond van ver. */
 const VER_VAK_M = 1.6;
-const VER_TINT = [0.74, 0.74, 0.74, 0.74] as const;
+/** Zover staat de kaart van de gladde vorm opzij, zodat de verf ziet dat ze daar zelf latten moet tekenen. */
+const VER_OPZIJ = 2;
 /** De onderkant krijgt een plek buiten de kaart en blijft dus effen. */
 const EFFEN: Punt = [-1, -1];
 
@@ -59,7 +60,7 @@ export function* maakLatten(): Werk<THREE.BufferGeometry> {
   return vlak.bouw();
 }
 
-/** Hetzelfde plafond als één gladde vorm: van buiten door het glas zie je geen losse latten. */
+/** Hetzelfde plafond als één gladde vorm voor wie buiten staat. De verf tekent er de latten op, zodat je de wissel niet ziet. */
 export function maakVerPlafond(): THREE.BufferGeometry {
   const vlak = new Oppervlak();
   for (let u = KAART.u + 0.2; u < 17.4; u += VER_VAK_M) {
@@ -72,8 +73,8 @@ export function maakVerPlafond(): THREE.BufferGeometry {
       if (hoeken.every(([v, w]) => binnenDakraam(v, w) > 0)) continue;
       // Net boven het gladde gewelf, zodat de witte rand ervoor blijft.
       const [p, q, r, s] = hoeken.map(([v, w]) => [v, gewelfhoogte(v, w) + 0.06, w] as const);
-      const [pk, qk, rk, sk] = hoeken.map(([v, w]) => opKaart(v, w));
-      vlak.vierhoek([p!, q!, r!, s!], [pk!, qk!, rk!, sk!], VER_TINT);
+      const [pk, qk, rk, sk] = hoeken.map(([v, w]): Punt => [opKaart(v, w)[0] + VER_OPZIJ, opKaart(v, w)[1]]);
+      vlak.vierhoek([p!, q!, r!, s!], [pk!, qk!, rk!, sk!]);
     }
   }
   return vlak.bouw();
@@ -117,6 +118,26 @@ const INKT = 'vec3(0.018, 0.028, 0.095)';
 const kaarten = new WeakMap<Lichtstand, THREE.DataTexture>();
 export const kaartVan = (licht: Lichtstand) => kaarten.get(licht);
 
+/**
+ * Rekent uit wat je van staande latten ziet als je zo schuin kijkt: de witte onderkant, de zijkant die naar boven donkerder wordt, of het
+ * zwarte dak erachter. Zijn de latten smaller dan een beeldpunt, dan het gemiddelde. Geeft de helderheid en hoeveel zijkant je ziet: alleen
+ * daar staat de kaart op.
+ */
+const LATBEELD = `
+vec2 latbeeld(vec3 blik, float langs) {
+  const float dik = ${(HALF_DIK * 2).toFixed(3)}, kier = ${(TUSSEN - HALF_DIK * 2).toFixed(3)}, donker = 0.04;
+  float steil = abs(blik.y) / max(abs(blik.z), 0.001) / ${LAT_HOOG.toFixed(2)};
+  float ver = kier * steil;
+  float gemiddeld = ver < 1.0 ? 1.0 - 0.4 * ver : (0.6 + (ver - 1.0) * donker) / ver;
+  float cel = fract((langs + ${HALF_DIK.toFixed(3)}) / ${TUSSEN.toFixed(2)}) * ${TUSSEN.toFixed(2)};
+  float tot = (blik.z > 0.0 ? ${TUSSEN.toFixed(2)} - cel : cel - dik) * steil;
+  vec2 scherp = cel < dik ? vec2(1.0, 0.0) : tot < 1.0 ? vec2(1.0 - 0.8 * tot, 1.0) : vec2(donker, 0.0);
+  float vaag = clamp(fwidth(langs) / ${TUSSEN.toFixed(2)} * 1.2 - 0.5, 0.0, 1.0);
+  return mix(scherp, vec2(dik + kier * gemiddeld, kier * min(1.0, 1.0 / ver)) / (dik + kier), vaag);
+}`;
+
+const DOORGEEF = 'varying vec2 vKaart;\nvarying vec3 vBlik;\nvarying float vLangs;';
+
 /** Witte latten met de kaart in stippen, zoals het echte plafond. Van ver lopen de stippen over in blauwgrijs. */
 export function maakLatstof(licht: Lichtstand): THREE.MeshStandardMaterial {
   const stof = metBinnenlicht(new THREE.MeshStandardMaterial({
@@ -130,17 +151,25 @@ export function maakLatstof(licht: Lichtstand): THREE.MeshStandardMaterial {
     verlicht.call(stof, programma, tekenaar);
     programma.uniforms.kaartinkt = { value: kaart };
     programma.vertexShader = programma.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vKaart;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvKaart = uv;');
+      .replace('#include <common>', `#include <common>\n${DOORGEEF}`)
+      .replace('#include <project_vertex>', `#include <project_vertex>
+        vKaart = uv;
+        vLangs = position.z - (${KAART.u.toFixed(1)});
+        vBlik = position - (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;`);
     programma.fragmentShader = programma.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vKaart;\nuniform sampler2D kaartinkt;')
+      .replace('#include <common>', `#include <common>\n${DOORGEEF}\nuniform sampler2D kaartinkt;${LATBEELD}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        float inkt = texture2D(kaartinkt, vKaart).r * step(0.0, vKaart.x);
-        vec2 stip = vKaart * vec2(${KAART.b.toFixed(1)}, ${KAART.l.toFixed(1)}) / vec2(0.022, 0.022);
+        bool isVer = vKaart.x > ${(VER_OPZIJ - 0.5).toFixed(1)};
+        vec2 opKaart = vec2(vKaart.x - (isVer ? ${VER_OPZIJ.toFixed(1)} : 0.0), vKaart.y);
+        vec2 latten = isVer ? latbeeld(vBlik, vLangs) : vec2(1.0);
+        float inkt = texture2D(kaartinkt, opKaart).r * step(0.0, vKaart.x);
+        vec2 stip = opKaart * vec2(${KAART.b.toFixed(1)}, ${KAART.l.toFixed(1)}) / vec2(0.022, 0.022);
         float grof = clamp(max(fwidth(stip.x), fwidth(stip.y)) * 1.6 - 0.3, 0.0, 1.0);
         float straal = sqrt(inkt) * 0.6;
         float punt = 1.0 - smoothstep(straal - 0.12, straal + 0.12, length(fract(stip) - 0.5));
-        diffuseColor.rgb = mix(diffuseColor.rgb, ${INKT}, 0.94 * mix(punt * step(0.04, inkt), min(inkt * 1.15, 1.0), grof));`);
+        diffuseColor.rgb = mix(diffuseColor.rgb, ${INKT}, 0.94 * latten.y * mix(punt * step(0.04, inkt), min(inkt * 1.15, 1.0), grof));`)
+      // Na het licht, zodat ook de weerschijn in de kieren donker is.
+      .replace('#include <opaque_fragment>', 'outgoingLight *= latten.x;\n#include <opaque_fragment>');
   };
   stof.customProgramCacheKey = () => `${sleutel}-latten`;
   return stof;

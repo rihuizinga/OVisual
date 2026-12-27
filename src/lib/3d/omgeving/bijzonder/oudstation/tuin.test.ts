@@ -7,8 +7,9 @@ import { leesKaart } from '../../straat/kaart/leesKaart';
 import { maakVorm, type Bak } from '../stationsplein/bak';
 import { strooi } from '../stationsplein/planten';
 import { legTuin } from './legTuin';
+import { STRAATHOOGTE_DEEL } from '../../straat/hoogte/straathoogte';
 import { maakOpgangen, opgangvloeren, tuinbolling } from './opgang';
-import { kiesTuin, PARASOLS, spanten, tuinhindernissen, TUINPLANTEN } from './tuin';
+import { kiesTuin, TUIN_HOOG_M, PARASOLS, spanten, tuinhindernissen, TUINPLANTEN } from './tuin';
 
 const bestand = kaart as unknown as Kaartbestand;
 const grond = pakUit(bestand.grond);
@@ -75,4 +76,8 @@ test('elke trede is een gewone stap', () => {
   const { optrede, aantrede } = trap!.trede!(...opgang!.plek(1, 1));
   expect(optrede).toBeLessThan(0.2);
   expect(aantrede).toBeGreaterThan(0.28);
+});
+
+test('de tuin ligt hoog, of de straat ernaast ligt laag, maar nooit allebei', () => {
+  expect(TUIN_HOOG_M * STRAATHOOGTE_DEEL).toBe(0);
 });

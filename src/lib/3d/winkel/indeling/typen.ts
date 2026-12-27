@@ -2,7 +2,10 @@ import type { Winkelplekken } from '@/lib/winkel/mensen/stap';
 import type { Schapsoort } from '@/lib/winkel/producten';
 import type { Hindernis, Stand, Vloer, Zitplek } from '../../wereld/typen';
 
-export type Winkelsoort = 'supermarkt' | 'kiosk' | 'koffie' | 'snacks' | 'bakker' | 'grill' | 'winkel';
+export type Winkelsoort = 'supermarkt' | 'kiosk' | 'koffie' | 'snacks' | 'bakker' | 'grill' | 'winkel' | 'perronkiosk';
+
+/** Hier ga je niet naar binnen: je staat ervoor. */
+export const staJeBuiten = (soort: Winkelsoort) => soort === 'snacks' || soort === 'perronkiosk';
 
 /** Zaken waar je even blijft zitten: warm licht, hout en tafeltjes. */
 export const isGezellig = (soort: Winkelsoort) => soort === 'koffie' || soort === 'bakker' || soort === 'grill';
@@ -32,6 +35,8 @@ export interface Meubel {
   hoog: number;
   /** Wat erin of erop ligt. */
   inhoud?: readonly Schapsoort[];
+  /** Toonbank met het koffieapparaat aan het eind in plaats van naast de kassa: dan staat het niet voor je gezicht. */
+  apparaatRechts?: true;
 }
 
 /** Eén product op een plank: `rijen` naast elkaar en twee achter elkaar. */

@@ -19,6 +19,8 @@ export interface Liftplan {
 /** Buitenmaat van de schacht: dwars en langs. */
 export const SCHACHT = [2, 2.2] as const;
 const [HALF_V, HALF_U] = [SCHACHT[0] / 2, SCHACHT[1] / 2];
+/** De camera hangt in de lift vlak onder de lamp: feller, en er ligt een waas over het hele beeld. */
+const LAMP = 0.3;
 const DEUR_HOOG = 2.1;
 const DEUR_HALF = 0.5;
 
@@ -28,7 +30,7 @@ function cabine(): Vorm {
     doos([b, 0.12, d], [0, -0.12, 0], DONKERSTAAL),
     doos([b - 0.1, 0.012, d - 0.1], [0, 0, 0], { kleur: '#4a4e52', ruw: 0.6 }),
     doos([b, 0.1, d], [0, 2.3, 0], STAAL),
-    doos([b - 0.5, 0.02, d - 0.6], [0, 2.285, 0], licht('#fff0d6', 1)),
+    doos([b - 0.5, 0.02, d - 0.6], [0, 2.285, 0], licht('#fff0d6', LAMP)),
     ...[-1, 1].flatMap((x) => [-1, 1].map((z) => doos([0.05, 2.3, 0.05], [(x * (b - 0.05)) / 2, 0, (z * (d - 0.05)) / 2], STAAL))),
     ...[-1, 1].map((z) => stang([-b / 2 + 0.2, 0.92, z * (d / 2 - 0.09)], [b / 2 - 0.2, 0.92, z * (d / 2 - 0.09)], 0.02, STAAL, 8)),
     doos([0.24, 0.72, 0.03], [0.3, 0.85, d / 2 - 0.05], STAAL),

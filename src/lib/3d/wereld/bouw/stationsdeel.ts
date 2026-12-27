@@ -114,7 +114,7 @@ function zetInrichting(
     [...wereld.zitplekken, ...winkels.zitplekken(), ...aarde.zitplekken(speler.stand()), ...(bussen?.zitplekken() ?? [])];
   // Rijd je, dan ligt het station achter je.
   const stoelen = () => [...halte.zitplekken(), ...(halte.rit() ? [] : buitenDeTrein())];
-  const zitten = maakZitten({ stoelen, mensen, speler, navigatie, kijkhoek: () => kijker.kijk.hoek });
+  const zitten = maakZitten({ stoelen, mensen, speler, navigatie, kijkhoek: () => kijker.kijk.hoek, uitstappen: halte.uitstappen });
   const praters = () => reizigers.praat?.dingen(speler.stand(), speler.stoel() !== null) ?? [];
   const inBus = () => bussen?.bedienbaar(speler.stand()) ?? [];
   const borden = () => (halte.rit() ? [] : aarde.infoborden(speler.stand(), bijMelding));

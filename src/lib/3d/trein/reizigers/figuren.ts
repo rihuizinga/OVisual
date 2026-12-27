@@ -25,6 +25,8 @@ const DRAAI = 0.75;
 export interface Inzittende {
   passagier: Passagier;
   waar: () => { langs: number; hoogte: number };
+  /** Wie instapte of staat, valt meer op dan wie achter een rugleuning zit, en mag dus niet zomaar uit beeld vallen. */
+  voorrang?: true;
   /** Zet de houding voor dit beeld, waar de trein nu is. */
   houd: (tijd: number) => void;
 }
@@ -89,8 +91,10 @@ export function maakFiguren(bocht: Spoorbocht, mensen: () => readonly Inzittende
   /** Wie er vanaf hier te zien is; de dichtstbijzijnde eerst. */
   function kiesDichtbij(ik: Plaats): Inzittende[] {
     const { langs, hoogte } = bocht.naarTrein(ik);
-    const ver = ({ waar }: Inzittende) => Math.abs(waar().langs - langs) + (Math.abs(waar().hoogte - hoogte) > 1 ? VERDIEPING : 0);
-    return mensen().filter((een) => ver(een) < ZICHT_M).sort((a, b) => ver(a) - ver(b)).slice(0, plekken.length);
+    const ver = ({ waar }: Inzittende) =>
+      Math.abs(waar().langs - langs) + (Math.abs(waar().hoogte - hoogte) > 1 ? VERDIEPING : 0);
+    const beurt = (een: Inzittende) => ver(een) - (een.voorrang ? ZICHT_M : 0);
+    return mensen().filter((een) => ver(een) < ZICHT_M).sort((a, b) => beurt(a) - beurt(b)).slice(0, plekken.length);
   }
 
   /** Geeft hooguit één figuur per beeld aan een ander: dan kost het nooit merkbaar tijd. */

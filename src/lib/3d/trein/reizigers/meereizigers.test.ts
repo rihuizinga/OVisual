@@ -119,3 +119,14 @@ test('alleen in de spits staan er mensen, en er blijven hooguit veertien figuren
   expect(staand).toBeLessThan(12);
   expect(meeste).toBeLessThanOrEqual(14);
 });
+
+test('ook in een volle trein blijft wie instapt steeds in beeld, tot en met het zitten', async () => {
+  const { trein, rijd, zet, ik } = await maak('virm_4', 1);
+  const deur = bijDeur(trein, 9, 2);
+  zet({ ...deur.plek, opzij: 0, langs: deur.plek.langs + 9 });
+  rijd(3);
+  const { nummer, houding } = trein.neemMee(deur, ik(), [])!;
+  rijd(40, () => expect(trein.passagiers().map((een) => een.nummer)).toContain(nummer));
+  expect(houding.snelheid).toBe(0);
+  trein.opruimen();
+});

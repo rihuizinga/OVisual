@@ -12,7 +12,7 @@ import type { Bestemmingen } from './bestemming';
 import { maakDeurbeurt } from './deurbeurt';
 import { leesDeuren, naarBuiten, openDeuren, rondDeur, type Deur } from './deuren';
 import { maakInstappen } from './instappen';
-import { isBinnen, isOpen, rijdMee } from './meerijden';
+import { isBinnen, isOpen, isVertrokken, rijdMee } from './meerijden';
 import { maakOproep } from './oproep';
 import { maakOvergeven } from './overgeven';
 
@@ -109,7 +109,7 @@ export function maakPerrondienst(opzet: Perronopzet) {
       overgeven.ververs();
       for (const r of ritten()) {
         rijdMee(r, r.rit!);
-        if (!er.includes(r.rit!.halte) || (r.rit!.halte.fase === 'weg' && !zicht(r.loper.plek))) bijWeg(r);
+        if (!er.includes(r.rit!.halte) || isVertrokken(r, r.rit!, zicht)) bijWeg(r);
       }
     },
     vertrek: overgeven.laatsten,

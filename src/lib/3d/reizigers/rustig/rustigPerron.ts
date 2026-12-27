@@ -1,7 +1,7 @@
 import type { Haltetrein } from '../../trein/halte/haltetrein';
 import type { Aanwezige } from '../../trein/bediening/bediening';
 import { maakAankomst } from '../trein/aankomst';
-import { isOpen, rijdMee } from '../trein/meerijden';
+import { isOpen, isVertrokken, rijdMee } from '../trein/meerijden';
 import { maakOvergeven } from '../trein/overgeven';
 import type { Perrondienst, Perronopzet } from '../trein/perrondienst';
 import { maakRustigInstappen } from './instappen';
@@ -37,7 +37,7 @@ export function maakRustigPerron(opzet: Perronopzet): Perrondienst {
       overgeven.ververs();
       for (const r of ritten()) {
         rijdMee(r, r.rit!);
-        if (!er.includes(r.rit!.halte) || (r.rit!.halte.fase === 'weg' && !zicht(r.loper.plek))) bijWeg(r);
+        if (!er.includes(r.rit!.halte) || isVertrokken(r, r.rit!, zicht)) bijWeg(r);
       }
       ruimOp(sec);
       vervagen.ververs(sec);

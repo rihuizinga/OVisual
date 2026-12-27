@@ -116,7 +116,8 @@ export function maakMeereizigers(bocht: Spoorbocht, kaart: Binnenkaart) {
 
   function voegToe(nummer: number, uiterlijk: Uiterlijk, begin: Pick<Mens, 'plek' | 'hoek' | 'zit' | 'stoel'>): Mens {
     const mens: Mens = {
-      ...begin, passagier: maakPassagier(0, nummer, uiterlijk), kijkt: begin.hoek, weg: [], snelheid: 0, wacht: 0, dringt: false,
+      ...begin, passagier: maakPassagier(0, nummer, uiterlijk),
+      kijkt: begin.hoek, weg: [], snelheid: 0, wacht: 0, dringt: false, voorrang: true,
       waar: () => ({ langs: mens.plek.x, hoogte: mens.plek.y }),
       houd: (tijd) => houd(mens, bocht, tijd),
     };

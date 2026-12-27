@@ -5,6 +5,7 @@ import { laadTreinwereld } from '@/lib/3d/trein/voorwerk';
 import { maakToeval } from '@/lib/rekenen/toeval';
 import { bouwProeftrein, maakProefreis, nepLandschap, START, VERTREK_S } from '../../wereld/halte/test/proefreis';
 import { maakReizigers } from '../maakReizigers';
+import { isVertrokken } from '../trein/meerijden';
 
 vi.mock('@/lib/3d/trein/voorwerk', () => ({ laadTreinwereld: vi.fn() }));
 vi.mock('@/lib/3d/rit/landschap', () => ({ maakLandschap: vi.fn() }));
@@ -23,9 +24,9 @@ afterEach(() => void vi.restoreAllMocks());
 
 const SEC = 0.1;
 
-const NAAM = 'wie in Delft bij je instapt, zit in Rotterdam nog steeds in de trein (rustig: %s)';
+const NAAM = 'wie in Delft bij je instapt, zit in Rotterdam nog steeds in de trein (rustig: %s, zelf achterin: %s)';
 
-test.each([false, true])(NAAM, { timeout: 240_000 }, async (rustig) => {
+test.each([[false, false], [true, false], [false, true]])(NAAM, { timeout: 240_000 }, async (rustig, achterin) => {
   const reis = maakProefreis();
   const { station, navigatie, halte } = reis.hier();
   let sec = 0;
@@ -38,6 +39,7 @@ test.each([false, true])(NAAM, { timeout: 240_000 }, async (rustig) => {
   const ingestapt = () => reizigers.mensen().filter(({ rit }) => rit?.mee && rit.wil === 'erin');
   /** Wie er met de trein meeging, en waar die het vorige beeld was. */
   const mee = new Map<number, { langs: number; opzij: number }>();
+  const stapteIn = new Set<number>();
   let aanBoord = new Map<number, { langs: number; opzij: number }>();
   const perronkant = () => {
     const ik = reis.speler.stand();
@@ -48,6 +50,7 @@ test.each([false, true])(NAAM, { timeout: 240_000 }, async (rustig) => {
     else if (reis.hier().halte === halte) reizigers.ververs(SEC, ik);
     if (!trein()) return false;
     aanBoord = new Map(ingestapt().map(({ wie, houding }) => [wie, trein()!.naarTrein(houding)]));
+    for (const wie of aanBoord.keys()) stapteIn.add(wie);
     for (const { nummer, houding } of trein()!.passagiers()) {
       const nu = trein()!.naarTrein(houding);
       const was = voor.get(nummer);
@@ -64,15 +67,35 @@ test.each([false, true])(NAAM, { timeout: 240_000 }, async (rustig) => {
   expect(await tot(() => bijPerron()?.instappen === true && bijPerron()!.trein.deuren.stand > 0.95, VERTREK_S)).toBe(true);
   reis.speler.verplaats(dichtsteDeur(bijPerron()!.trein, reis.speler.stand())!.binnen);
   await tot(() => false, 1);
+  if (achterin) reis.speler.verplaats({ ...bijPerron()!.trein.zitplekken.at(-1)!.gang, hoek: 0 });
   reis.speler.verplaats(halte.bijStoel(reis.speler.stand())!);
   expect(await tot(() => reis.rijdt() !== null, 300)).toBe(true);
   await tot(() => false, 60);
   expect(ingestapt()).toEqual([]);
-  expect(mee.size).toBeGreaterThan(0);
-  const zitters = () => trein()!.passagiers().filter(({ nummer }) => mee.has(nummer));
-  expect(zitters().length).toBeGreaterThan(0);
-  expect(zitters().every(({ houding }) => houding.zit)).toBe(true);
+  expect(stapteIn.size).toBeGreaterThan(0);
+
+  /** Loop de hele trein door: iedereen die instapte, is er nog en zit. */
+  async function zoekIedereen() {
+    const gezien = new Map<number, boolean>();
+    const { lengte, lokaal: { zitplekken } } = trein()!;
+    for (let langs = 5; langs < lengte; langs += 10) {
+      for (const hoogte of new Set(zitplekken.map(({ y }) => y))) {
+        reis.speler.verplaats({ ...trein()!.naarWereld({ langs, opzij: 0, hoogte }), hoek: 0 });
+        await reis.tot(() => false, 2);
+        for (const { nummer, houding } of trein()!.passagiers()) gezien.set(nummer, houding.zit === true);
+      }
+    }
+    expect([...stapteIn].filter((wie) => gezien.get(wie) !== true)).toEqual([]);
+  }
+  await zoekIedereen();
+  if (!achterin) expect(mee.size).toBeGreaterThan(0);
   expect(await reis.tot(() => reis.rijdt() === null)).toBe(true);
   await reis.tot(() => false, 0.5);
-  expect(zitters().length).toBeGreaterThan(0);
+  await zoekIedereen();
+});
+
+test('achter je rug verdwijnt er niemand uit de trein waar je zelf in zit', () => {
+  const wie = { loper: { plek: {} } } as never;
+  const weg = (ikBinnen: boolean) => isVertrokken(wie, { halte: { fase: 'weg', ikBinnen } } as never, () => false);
+  expect([weg(true), weg(false)]).toEqual([false, true]);
 });

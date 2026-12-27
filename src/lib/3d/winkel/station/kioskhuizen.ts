@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { winkelmerk } from '../../merken/winkels';
 import type { Stationswinkel } from '../../station/typen';
 import type { Hindernis } from '../../wereld/typen';
 import { PERRONKIOSK } from '../indeling/perronkiosk';
@@ -22,7 +23,7 @@ export function maakKioskhuizen(winkels: readonly Stationswinkel[]) {
   const kiosken = winkels.filter(({ soort }) => soort === 'perronkiosk');
   const eerste = kiosken[0];
   if (!eerste) return null;
-  const { vast, gloed, luik, vel } = bouwKioskhuis(eerste.naam, eerste.tint);
+  const { vast, gloed, luik, vel } = bouwKioskhuis(eerste.naam, winkelmerk(eerste.naam)?.vlak ?? eerste.tint);
   const verf = new THREE.MeshStandardMaterial({ map: vel.kaart, vertexColors: true, roughness: 0.7 });
   const licht = maakGloed(vel.kaart);
   const [huis, naam, luiken] = [[vast, verf], [gloed, licht], [luik, verf]].map(([vorm, stof]) =>

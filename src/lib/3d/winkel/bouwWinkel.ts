@@ -30,7 +30,7 @@ const AL_GEKOCHT = 0.45;
 
 const TINTEN: Record<Winkelsoort, string> = {
   supermarkt: '#0b7fc1', kiosk: '#c8322b', koffie: '#1f6f5c', snacks: '#d9480f', bakker: '#b5762c', grill: '#d9591c', winkel: '#5a4a8a',
-  perronkiosk: '#ff8200',
+  perronkiosk: '#e23218',
 };
 
 export interface Winkelopties extends Winkelmaat {

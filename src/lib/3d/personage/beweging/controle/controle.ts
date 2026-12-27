@@ -16,6 +16,8 @@ export interface Scanner {
   bij?: Plaats;
   /** Hoe diep het knikje is, van 0 tot 1. */
   knik?: number;
+  /** Zo diep buigt iemand hooguit, in radialen; standaard zo ver als nodig is om erbij te komen. */
+  diepst?: number;
 }
 
 /** Wat een reiziger laat zien. */
@@ -145,7 +147,7 @@ export function maakControle() {
       if (!scanner?.bij) return;
       const lokaal = bijLijf;
       const ver = Math.hypot(lokaal[0]! - SCHOUDER[0], lokaal[1]! - SCHOUDER[1], lokaal[2]!) - LEEST_OP_M;
-      z.buigt = 0.12 + klem((ver - GEMAKKELIJK_M) * 2.2, 0, 0.68);
+      z.buigt = Math.min(scanner.diepst ?? Infinity, 0.12 + klem((ver - GEMAKKELIJK_M) * 2.2, 0, 0.68));
     },
     /** Voordat het skelet staat: naar het kaartje toe buigen, ernaar kijken en knikken. */
     buig(p: Pose, zit: number) {

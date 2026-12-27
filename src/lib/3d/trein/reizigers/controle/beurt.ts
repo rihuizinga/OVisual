@@ -43,7 +43,8 @@ export function maakBeurt(klant: Klant, hier: () => Stand, wereld: (stand: Stand
   const { passagier, zit } = klant;
   let laatst = klant.stand()!;
   const waar = () => wereld((laatst = klant.stand() ?? laatst));
-  const controle = maakKaartcontrole(waar, () => wereld(hier()), { zit, wat: passagier && passagier.nummer % 3 > 0 ? 'telefoon' : 'pas' });
+  const wat = passagier && passagier.nummer % 3 > 0 ? 'telefoon' : 'pas';
+  const controle = maakKaartcontrole(waar, () => wereld(hier()), { zit, wat, eigenOgen: !passagier && zit });
   let [wachtte, gepiept, klaar]: [number, 'goed' | 'fout' | null, boolean] = [0, null, false];
   opzet.bijVraag(passagier);
 

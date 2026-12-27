@@ -1,10 +1,9 @@
 import { tekenComputers } from './computers/kast.ts';
 import type { Klokstand } from '../logica/klok.ts';
 import type { Computervak } from '../logica/computers.ts';
-import { aantalVan } from '../logica/inkorten.ts';
 import { type Indeling, type Plek, SCRUMMASTER } from '../logica/indeling.ts';
 import { heeftBureau, isKeurmeester } from '../logica/status.ts';
-import { type Computer, ONBEKEND, type Probleem, type Stand } from '../typen.ts';
+import type { Computer, Probleem, Stand } from '../typen.ts';
 import { kat, plaats, plant } from './figuren.ts';
 import type { Figuur } from './figuur.ts';
 import { veilig } from './maten.ts';
@@ -32,23 +31,6 @@ const rang = (rol: string) => VOLGORDE.indexOf(rol) + 1 || 99;
 export function bureaurollen({ taken }: Stand): string[] {
   const opVolgorde = taken.toSorted((a, b) => rang(a.rol) - rang(b.rol) || a.begonnen.localeCompare(b.begonnen));
   return [...new Set(opVolgorde.map(({ rol }) => rol))].filter(heeftBureau);
-}
-
-const telling = (aantal: number, een: string, meer: string) => `${aantal} ${aantal === 1 ? een : meer}`;
-
-/** Twee zinnen: hoe de hoofdversie eraan toe is, en wat er nog ligt in werk dat niet is samengevoegd. */
-export function oordeel(problemen: Probleem[]): [string, string] {
-  const zeker = problemen.filter(({ ernst }) => ernst !== 'mogelijk');
-  const hoofd = zeker.filter(({ rol }) => rol === ONBEKEND);
-  const kapot = aantalVan(hoofd.filter(({ ernst }) => ernst === 'kritiek' || ernst === 'functioneel'));
-  const lopend = aantalVan(zeker) - aantalVan(hoofd);
-  const eerste =
-    kapot > 0
-      ? `${telling(kapot, 'ding', 'dingen')} kapot`
-      : hoofd.length
-        ? `${telling(aantalVan(hoofd), 'ding', 'dingen')} op te ruimen`
-        : 'opgeruimd';
-  return [`Hoofdversie: ${eerste}`, lopend ? `Loopt nog: ${telling(lopend, 'ding', 'dingen')} op te ruimen` : 'Loopt nog: opgeruimd'];
 }
 
 const LIGT_OPEN = 5 * 60_000;

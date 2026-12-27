@@ -20,12 +20,14 @@ export interface Kastinhoud {
 function boekjes({ boeken, volste }: Laatje, breed: number, opening: number, open: Map<string, string>): string {
   const code = boeken.filter(({ soort }) => soort === 'code');
   const stuk = Math.min(16, (breed - RAND * 2) / Math.max(1, code.length));
+  // In een overvol laatje worden de boekjes heel dun, maar nooit dunner dan niets.
+  const dik = Math.max(stuk - 1.5, stuk * 0.6);
   const toeval = maakToeval(code.length + 7);
   const rij = code.map(({ pad, regels }, i) => {
     const kleur = open.get(pad);
     const hoog = Math.min(opening - 6, 20 + Math.min(regels, 300) / 13 + toeval(0, 4)) + (kleur ? 12 : 0);
     const stijl = kleur ? ' class="gloeit" stroke="#fff" stroke-width="2.5"' : '';
-    return `<rect x="${(RAND + i * stuk).toFixed(1)}" y="${(opening - hoog).toFixed(1)}" width="${(stuk - 1.5).toFixed(1)}"
+    return `<rect x="${(RAND + i * stuk).toFixed(1)}" y="${(opening - hoog).toFixed(1)}" width="${dik.toFixed(1)}"
       height="${(hoog + 6).toFixed(1)}" rx="2.5" fill="${kleur ?? STOFFEN[i % STOFFEN.length]}"${stijl}/>`;
   });
   const nieuw = [...open]

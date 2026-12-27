@@ -7,11 +7,12 @@ import { schoneTekst } from './bron/schoon.ts';
 import { leesOverzicht, leesWensen } from './bron/overzicht.ts';
 import { leesNakijkwerk } from './bron/nakijken.ts';
 import { leesPrio, metWensen } from './bron/prio.ts';
+import { leesTekens } from './bron/tekens/lees.ts';
 import { leesVerhuisd } from './bron/verhuisd.ts';
 import { leesVerslagen } from './bron/verslagen.ts';
 import { maakTaken } from './bron/taken.ts';
 import { meetComputer } from './computer.ts';
-import { GEEN_CONTROLE } from './kwaliteit/controle.ts';
+import { type Controleverslag, GEEN_CONTROLE } from './kwaliteit/controle.ts';
 import { leesInhouden, maakMeter, type Meter, meetBotsingen, meetProject, meetWerkmap, soortBoek } from './kwaliteit/meet.ts';
 import { werkBij } from './kwaliteit/register.ts';
 import { nieuwelingen, taakUitVerslag } from './logica/elders.ts';
@@ -99,6 +100,19 @@ function welkom(geheugen: Geheugen, wensen: Eigenaarswens[], rollen: string[], n
   return nieuw;
 }
 
+/** Wie op een eigen computer werkt, en welke taken nog wel hier staan. */
+function wieWaar(hoofdmap: string, taken: Taak[]) {
+  const eigen = leesVerhuisd(hoofdmap, rollenVan(taken));
+  const elders = new Set(eigen.map(({ rol }) => rol));
+  return { eigen, elders, hier: taken.filter(({ rol }) => !elders.has(rol)) };
+}
+
+/** Een controle van een oudere versie zegt niets over de hoofdversie van nu, en telt dus niet mee. */
+function verseControle(geheugen: Geheugen, meetmap: string): Controleverslag {
+  const bewaard = geheugen.lees('controle', GEEN_CONTROLE);
+  return bewaard.controle?.versie === git(meetmap, 'rev-parse', '--short', 'HEAD').trim() ? bewaard : GEEN_CONTROLE;
+}
+
 /** Verzamelt steeds opnieuw de echte stand: logboeken, git, werkmappen en metingen. */
 export function maakVerzamelaar(
   project: string,
@@ -125,11 +139,9 @@ export function maakVerzamelaar(
     meter.begin();
     const inhouden = leesInhouden(meetmap);
     const { vondsten, graaf } = await meetProject(inhouden, meter);
-    const eigen = leesVerhuisd(hoofdmap, rollenVan(taken));
-    const elders = new Set(eigen.map(({ rol }) => rol));
-    const hier = taken.filter(({ rol }) => !elders.has(rol));
+    const { eigen, elders, hier } = wieWaar(hoofdmap, taken);
     const bijAgents = await meetAgents(hier, logs, meetmap, meter, new Set(vondsten.map(({ id }) => id)));
-    const { controle, vondsten: gecontroleerd } = geheugen.lees('controle', GEEN_CONTROLE);
+    const { controle, vondsten: gecontroleerd } = verseControle(geheugen, meetmap);
     const nu = new Date().toISOString();
     const verslagen = leesVerslagen(hoofdmap, rollenVan(taken));
     const zonderLogboek = [...Map.groupBy(verslagen, ({ rol }) => rol)].filter(([rol]) => !taken.some((taak) => taak.rol === rol));
@@ -149,6 +161,7 @@ export function maakVerzamelaar(
       computer: await computer,
       eigen,
       nagekeken: leesNakijkwerk(project),
+      ...leesTekens(hoofdmap, rollenVan(taken), Date.parse(nu)),
       prio: metWensen(leesPrio(hoofdmap, rollenVan(taken)), rollenVan(taken), wensen?.wensen ?? []),
       overzicht: leesOverzicht(hoofdmap),
       wensen,

@@ -7,6 +7,7 @@ import { keur } from '../logica/keuring.ts';
 import { isNieuw } from '../logica/elders.ts';
 import { prioSleutel } from '../logica/prio.ts';
 import { voegSamen } from '../logica/vers.ts';
+import { maakBordlijst } from './bordlijst.ts';
 import { codeblok, dagboekregels } from './dagboek.ts';
 import { maakGrafiek } from './grafiek.ts';
 import { balktekst, veilig } from './onderdelen.ts';
@@ -24,8 +25,9 @@ import { maakVerbinding } from './verbinding.ts';
 import { maakWandklok } from './wandklok.ts';
 
 const vind = <T extends Element>(kiezer: string) => document.querySelector<T>(kiezer)!;
-const [svg, venster, schuif, uitvoer, dagboek] = [
+const [svg, zaal, venster, schuif, uitvoer, dagboek] = [
   vind<SVGSVGElement>('#kamer'),
+  vind<HTMLElement>('#zaal'),
   vind<HTMLDialogElement>('#paneel'),
   vind<HTMLInputElement>('#schuif'),
   vind<HTMLElement>('#moment'),
@@ -34,7 +36,7 @@ const [svg, venster, schuif, uitvoer, dagboek] = [
 
 const paneel = maakVenster(venster);
 const NIEMAND: Paneel = { kop: 'Even weg', inhoud: '<p>Deze agent was toen nog niet begonnen.</p>' };
-const toon = maakToneel(svg);
+const toon = maakToneel(svg, maakBordlijst(vind('#bordlijst'), vind('#bordvoet')));
 let stand: Stand = JSON.parse(vind('#stand').textContent!) as Stand;
 let beeld: Beeld;
 let speler: number | undefined;
@@ -181,9 +183,11 @@ venster.addEventListener('click', ({ target }) => {
   const knop = (target as Element).closest<HTMLElement>('[data-kijk]');
   if (knop) void kijk(knop.dataset);
 });
-svg.addEventListener('click', ({ target }) => kies(target as Element));
-svg.addEventListener('keydown', (toets) => {
+zaal.addEventListener('click', ({ target }) => kies(target as Element));
+zaal.addEventListener('keydown', (toets) => {
   if (toets.key !== 'Enter' && toets.key !== ' ') return;
+  // Op de lijst zelf schuift de spatiebalk; op de knop eronder doet de browser het werk.
+  if (!(toets.target as Element).matches('svg *')) return;
   toets.preventDefault();
   kies(toets.target as Element);
 });

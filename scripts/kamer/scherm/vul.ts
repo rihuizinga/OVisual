@@ -7,5 +7,5 @@ export function vul(knoop: Element, tekening: string): void {
   const nummer = actief ? [...knoop.querySelectorAll('[tabindex]')].indexOf(actief) : -1;
   knoop.innerHTML = tekening;
   inhoud.set(knoop, tekening);
-  knoop.querySelectorAll<SVGElement>('[tabindex]')[nummer]?.focus();
+  knoop.querySelectorAll<SVGElement>('[tabindex]')[nummer]?.focus({ preventScroll: true });
 }

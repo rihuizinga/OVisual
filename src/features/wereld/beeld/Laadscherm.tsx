@@ -20,7 +20,7 @@ export const BEGINBEELD: Laadbeeld = { stand: 'station', nieuws: NIETS_KLAAR };
 
 /** Wat een schermlezer hoort: kort, en alleen als er iets verandert. */
 function voorlezen(naam: string, { stand, nieuws: { klaar, vast } }: Laadbeeld): string {
-  if (stand === 'open') return `Je bent in ${naam}.`;
+  if (stand === 'open') return `Je bent er: ${naam}.`;
   if (vast) return 'De straten komen nog niet binnen.';
   const laatste = LAADSTAPPEN.filter((stap) => klaar.includes(stap)).at(-1);
   if (laatste) return `${TEKST[laatste]} ${laatste === 'laatste' ? '' : 'staan klaar'}`.trim();

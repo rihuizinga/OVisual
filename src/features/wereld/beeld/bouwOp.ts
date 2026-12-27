@@ -1,8 +1,7 @@
 import { wachtOpAdem } from '@/lib/3d/herstel/uitval';
 import { meldKrap } from '@/lib/3d/licht/zuinig';
-import type { Plekbriefje } from '@/lib/3d/wereld/bouw/herstel';
+import type { Beginkeuze, Plekbriefje } from '@/lib/3d/wereld/bouw/herstel';
 import type { Luisteraars } from '@/lib/3d/wereld/bouw/luisteraars';
-import type { Beginplek } from '@/lib/3d/wereld/laden/proeven';
 import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
 import { maakWereld, type Wereld } from '@/lib/3d/wereld/spel/maakWereld';
 
@@ -19,7 +18,7 @@ function maakCanvas(houder: HTMLElement): HTMLCanvasElement {
 interface Opzet {
   houder: HTMLElement;
   gegevens: Stationsgegevens;
-  begin: Beginplek | null;
+  begin: Beginkeuze | null;
   briefje: Plekbriefje;
   /** Het beeld viel net weg; geef het toestel eerst even rust. */
   naUitval: boolean;

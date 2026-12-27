@@ -37,7 +37,7 @@ test('staat alles klaar, dan vervaagt het scherm en is het daarna echt weg', () 
   expect(container.querySelector('[data-open]')).toBeTruthy();
   act(() => vi.advanceTimersByTime(1000));
   expect(screen.queryByRole('list')).toBeNull();
-  expect(screen.getByRole('status').textContent).toBe('Je bent in Delft.');
+  expect(screen.getByRole('status').textContent).toBe('Je bent er: Delft.');
 });
 
 test('wat er nog niet is, staat in één zin', () => {

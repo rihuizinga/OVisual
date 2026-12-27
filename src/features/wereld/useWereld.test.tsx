@@ -80,7 +80,7 @@ test('valt het beeld steeds weg, dan stopt het vanzelf opbouwen', async () => {
 });
 
 test('valt het beeld weg tijdens het laden, dan ga je daarna nog steeds naar dezelfde plek', async () => {
-  const begin = { lat: 52.01, lng: 4.36 };
+  const begin = { id: 'DT:Markt' };
   INVOER.briefje = { plek: { ...PLEK, zelfWeg: true } as unknown as Wereldinvoer['briefje']['plek'] };
   INVOER.begin = begin;
   vi.mocked(maakWereld).mockImplementationOnce(() => ({

@@ -16,6 +16,7 @@ import styles from './Wereld.module.css';
 import type { Personagevenster } from './Omkleden';
 import { Inchecktteken } from './Incheckstand';
 import type { Wereldinvoer } from './useWereld';
+import { zoekStartplek } from '@/lib/3d/wereld/waar/startplekken';
 import { WereldBeeld } from './WereldBeeld';
 
 interface Props {
@@ -27,7 +28,7 @@ interface Props {
   personage: Personagevenster;
   /** Hier staat waar je was, als je van een ander scherm terugkomt. */
   briefje: Wereldinvoer['briefje'];
-  /** Een plek op de kaart om te beginnen, in plaats van bij het station. */
+  /** De plek die je op de kaart koos, in plaats van bij het station. */
   begin?: Wereldinvoer['begin'];
 }
 
@@ -82,7 +83,7 @@ export function WereldScherm({ station, onTerug, onVliegen, personage, briefje, 
           onLaden={setLaden}
         />
       )}
-      {!mis && <Laadscherm naam={(laden.stand !== 'terug' && begin?.naam) || naam} beeld={data ? laden : BEGINBEELD} />}
+      {!mis && <Laadscherm naam={(laden.stand !== 'terug' && zoekStartplek(begin?.id)?.naam) || naam} beeld={data ? laden : BEGINBEELD} />}
       <div className={styles.kop}>
         <Schermkop titel={naam} onTerug={onTerug} uitleg={uitleg}><Inchecktteken ingecheckt={ingecheckt} /></Schermkop>
       </div>

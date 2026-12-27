@@ -1,21 +1,30 @@
 import type { Weer } from '@/services/ov/types';
-import type { Terugplek } from '../bouw/herstel';
+import type { Beginkeuze, Terugplek } from '../bouw/herstel';
 import type { Luisteraars } from '../bouw/luisteraars';
 import type { Wereldbouw } from '../spel/bouwWereld';
+import { startstand, zoekStartplek } from '../waar/startplekken';
 import { maakKlaarzetter } from './klaarzetter';
-import { maakProeven, type Beginplek } from './proeven';
+import { maakProeven } from './proeven';
 
-/** Met `terug` sta je weer waar je was; anders start je bij `begin`, een plek op de kaart, of gewoon bij het station. */
+export const UITGECHECKT = 'Je bent uitgecheckt.';
+
+/** Met `terug` sta je weer waar je was; anders start je bij `begin`, de plek die je op de kaart koos, of gewoon bij het station. */
 export interface Beginstand {
   terug?: Terugplek | null;
-  begin?: Beginplek | null;
+  begin?: Beginkeuze | null;
 }
 
 /** Zorgt dat je pas in de wereld komt als alles om je heen er staat. */
 export function maakLaden(bouw: Wereldbouw, { terug, begin }: Beginstand, { bijBericht, bijLaden = () => {} }: Luisteraars) {
   let [metWeer, metTijden] = [false, false];
   const binnen = { weer: () => metWeer, vertrekken: () => metTijden };
-  const { proeven, tekent } = maakProeven(bouw, binnen, terug ? null : begin ?? null, bijBericht);
+  const keuze = terug ? null : begin;
+  const plek = zoekStartplek(keuze?.id);
+  const uit = keuze?.uitgecheckt ? [UITGECHECKT] : [];
+  if (uit.length > 0) bijBericht(UITGECHECKT);
+  const { proeven, tekent } = maakProeven(
+    bouw, binnen, plek && startstand(plek, bouw.station.midden), (tekst) => bijBericht([...uit, tekst].join(' ')),
+  );
   const { af, ververs, toch, isAf } = maakKlaarzetter(proeven, bijLaden);
   return {
     /** Elk beeld. */

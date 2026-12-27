@@ -95,7 +95,8 @@ export function maakMijnFiets(opzet: Fietsopzet) {
       onthoud(sec, beeld);
       return { ...houdingBij(beeld, rijdbaar), fiets: { greep: fiets.grepen(), aanDeHand: beeld.modus !== 'rijden' } };
     },
-    opruimen: fiets.opruimen,
+    // Ga je weg met de fiets in je hand, dan staat hij straks precies hier.
+    opruimen: () => (nu.mee && laatst && onthoud(BEWAAR_S, laatst), fiets.opruimen()),
   };
 }
 

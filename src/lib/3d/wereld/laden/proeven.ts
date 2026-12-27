@@ -1,16 +1,6 @@
-import type { Coordinaat } from '@/services/ov/types';
-import { maakProjectie } from '../../spoor/wereld';
 import type { Stand } from '../typen';
 import type { Wereldbouw } from '../spel/bouwWereld';
 import type { Laadstap, Proef } from './klaarzetter';
-
-/** Een plek op de kaart waar je wilt beginnen. */
-export interface Beginplek extends Coordinaat {
-  /** Hoe het daar heet. */
-  naam?: string;
-  /** Waar je dan naar kijkt, in radialen; 0 is noord en rechtsom is meer. */
-  hoek?: number;
-}
 
 /** Zo lang wachten we hooguit op elk deel. */
 const HOOGSTENS_MS = { straten: 30_000, huizen: 30_000, mensen: 10_000, weer: 6000, laatste: 15_000 };
@@ -21,7 +11,7 @@ const ZOEK_MS = 15_000;
 /** Elke kant even tekenen, zodat alles vast op de grafische kaart staat, en dan nog een paar gewone beelden. */
 const [KANTEN, RUSTIG] = [4, 3];
 const DIEP_M = -7;
-export const NIET_DAAR = 'Op die plek kun je nog niet lopen. Je begint bij het station.';
+export const BIJ_STATION = 'Op die plek is nu geen grond. Je begint bij het station.';
 
 type Bouw = Pick<Wereldbouw, 'station' | 'aarde' | 'speler' | 'kijker' | 'reizigers' | 'omgeving' | 'toneel'>;
 
@@ -29,8 +19,8 @@ type Bouw = Pick<Wereldbouw, 'station' | 'aarde' | 'speler' | 'kijker' | 'reizig
  * Brengt je naar je beginplek. In de stad komt de straat er pas als jij er bent; daarom hang je daar al, achter het laadscherm, tot er
  * stoep onder je ligt.
  */
-function maakPlaatser({ station, speler, kijker, omgeving }: Bouw, begin: Beginplek | null, meld: (tekst: string) => void) {
-  const eerst = speler.stand();
+function maakPlaatser({ station, speler, kijker, omgeving }: Bouw, begin: Stand | null, meld: (tekst: string) => void) {
+  const [eerst, kijk] = [speler.stand(), kijker.kijk.hoek];
   let [staat, sinds] = [begin === null, Infinity];
   function ga(plek: Stand) {
     speler.verplaats(plek);
@@ -41,25 +31,30 @@ function maakPlaatser({ station, speler, kijker, omgeving }: Bouw, begin: Beginp
     if (staat) return;
     staat = true;
     ga(eerst);
-    meld(NIET_DAAR);
+    kijker.kijk.hoek = kijk;
+    meld(BIJ_STATION);
+  }
+  /** Precies de gekozen plek als daar grond ligt, en anders de stoep ernaast. */
+  function vind({ x, z, hoek }: Stand): Stand | null {
+    const plek = { x, y: station.grond(x, z), z };
+    if (station.navigatie.vloerBij(plek)) return { ...plek, hoek };
+    const ernaast = omgeving.landing(plek);
+    return ernaast && { ...ernaast, hoek };
   }
   return {
     geefOp,
     /** Sta je waar je begint? */
     klaar(): boolean {
       if (staat || !begin) return true;
-      const [x, z] = maakProjectie(station.midden)([begin.lat, begin.lng]);
       sinds = Math.min(sinds, performance.now());
-      const plek = omgeving.landing({ x, y: 0, z });
-      const hoek = begin.hoek ?? eerst.hoek;
-      if (plek) {
-        ga({ ...plek, hoek });
-        kijker.kijk.hoek = hoek;
-        return (staat = true);
+      const plek = vind(begin);
+      const buitenKaart = !station.metStraten || station.straat.weg(begin) === null;
+      if (!plek && (buitenKaart || performance.now() - sinds > ZOEK_MS)) geefOp();
+      else {
+        ga(plek ?? begin);
+        kijker.kijk.hoek = begin.hoek;
+        staat = plek !== null;
       }
-      const buitenKaart = !station.metStraten || station.straat.weg({ x, y: 0, z }) === null;
-      if (buitenKaart || performance.now() - sinds > ZOEK_MS) geefOp();
-      else ga({ x, y: 0, z, hoek });
       return staat;
     },
   };
@@ -101,7 +96,7 @@ export interface Binnen {
 
 /** Bij elk deel van de wereld de vraag: staat het er nu echt? */
 export function maakProeven(
-  bouw: Bouw, binnen: Binnen, begin: Beginplek | null, meld: (tekst: string) => void,
+  bouw: Bouw, binnen: Binnen, begin: Stand | null, meld: (tekst: string) => void,
 ): { proeven: Record<Laadstap, Proef>; tekent: () => boolean } {
   const { station, aarde, speler, reizigers } = bouw;
   const [plaatser, rondblik] = [maakPlaatser(bouw, begin, meld), maakRondblik(bouw)];

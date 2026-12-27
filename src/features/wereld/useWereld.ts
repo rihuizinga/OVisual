@@ -9,10 +9,9 @@ import type { Haltevertrek, Vertrek, Weer } from '@/services/ov/types';
 import { zetPlekken } from './dingen/zetPlekken';
 import { zetWolk } from './zetWolk';
 import { BEGINMELDING, type Luisteraars, type Wereldmelding } from '@/lib/3d/wereld/bouw/luisteraars';
-import type { Plekbriefje } from '@/lib/3d/wereld/bouw/herstel';
+import type { Beginkeuze, Plekbriefje } from '@/lib/3d/wereld/bouw/herstel';
 import { maakUitvalteller } from '@/lib/3d/herstel/uitval';
 import type { Laadnieuws } from '@/lib/3d/wereld/laden/klaarzetter';
-import type { Beginplek } from '@/lib/3d/wereld/laden/proeven';
 import type { Wereld } from '@/lib/3d/wereld/spel/maakWereld';
 import { bouwOp } from './beeld/bouwOp';
 import { NIETS_KLAAR } from './beeld/Laadscherm';
@@ -38,8 +37,8 @@ export interface Wereldinvoer {
   haltevertrekken: Haltevertrek[] | null;
   /** Waar je was toen je naar een ander scherm ging; daar begin je weer. */
   briefje: Plekbriefje;
-  /** Hier begin je; null is gewoon bij het station. */
-  begin: Beginplek | null;
+  /** De plek die je op de kaart koos; moet stabiel zijn. Null is gewoon bij het station. */
+  begin: Beginkeuze | null;
 }
 
 const BERICHT_MS = 4000;

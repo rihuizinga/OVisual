@@ -56,9 +56,18 @@ test('de hoogte van het huis en de kap blijft gelijk', () => {
 
 /** Een blok met een lager deel ervoor dat een schuin dak heeft, met de muur erachter evenwijdig aan de straat. */
 test('een echte uitbouw met een schuin dak blijft staan', () => {
-  const plek = new Float32Array([0, 0, 0, 6, 0, 0, 6, 3, 0, 0, 3, 0, 6, 4, 1, 0, 4, 1, 6, 12, 1, 0, 12, 1]);
+  const plek = new Float32Array([0, 0, 0, 6, 0, 0, 6, 3, 0, 0, 3, 0, 6, 4, 1.2, 0, 4, 1.2, 6, 12, 1.2, 0, 12, 1.2]);
   const index = new Uint32Array([0, 1, 2, 0, 2, 3, 3, 2, 4, 3, 4, 5, 5, 4, 6, 5, 6, 7]);
   const voor = plek.slice();
   expect(trekRecht({ plek, index }, [0, 3, 6, 9, 12, 15])).toBe(false);
   expect(plek).toEqual(voor);
+});
+
+/** Een luifel van een halve meter diep die links op 3,4 en rechts op 4 meter tegen de gevel zit. */
+test('een scheef gemeten luifel komt waterpas te liggen, en de muur erachter sluit aan', () => {
+  const plek = new Float32Array([0, 0, 0, 4, 0, 0, 4, 3.6, 0, 0, 3.4, 0, 4, 4, 0.6, 0, 3.7, 0.6, 4, 12, 0.6, 0, 12, 0.6]);
+  const index = new Uint32Array([0, 1, 2, 0, 2, 3, 3, 2, 4, 3, 4, 5, 5, 4, 6, 5, 6, 7]);
+  expect(trekRecht({ plek, index }, [0, 3, 6, 9, 12, 15])).toBe(true);
+  const hoogten = Array.from({ length: 8 }, (_, i) => +plek[i * 3 + 1]!.toFixed(2));
+  expect(hoogten).toEqual([0, 0, 3.4, 3.4, 3.4, 3.4, 12, 12]);
 });

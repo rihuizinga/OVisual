@@ -10,3 +10,4 @@ coverage/
 .huiskamer/
 .claude/worktrees/
 /scripts/proef-trein/beeld/
+__pycache__/

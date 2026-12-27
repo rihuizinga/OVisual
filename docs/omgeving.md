@@ -281,12 +281,14 @@ Het plein voor de gemeente loopt over ongeveer vijftig meter af, van 1,9 naar 0,
 
 De bron meet een voorgevel boven een winkel soms gekarteld, tot een meter naar achteren, met scheve strookjes dak ertussen. Die staken door
 de muur. `pand/muur/recht.ts` legt zo'n gevel in één vlak. Een uitbouw met een muur evenwijdig aan de straat erachter blijft staan.
+Een kleine luifel die scheef gemeten is, komt waterpas op zijn laagste punt te liggen.
 
 ## Winkels op straat
 
 - `pand/glsl/winkel.ts` tekent op de begane grond een etalage met spullen op twee dieptes, een deur en een houten lijst. Er komt geen
   driehoek bij. Verder dan 35 tot 75 meter gaat het over in één kleur.
-- Dat er een winkel zit, komt uit de bron of uit onze schatting. Wat er in de etalage ligt is verzonnen; er staan geen namen op.
+- Dat er een winkel zit, komt uit de bron of uit onze schatting. Wat er in de etalage ligt is verzonnen
+  (`pand/glsl/waren.ts`: boeken, kleding, brood, planten of aardewerk, per winkel één soort); er staan geen namen op.
 - Lamplicht valt op de spullen. Een egale gloed over de hele ruit maakte van elke pui een leeg wit vlak.
 
 ## Gebouwen op straathoogte

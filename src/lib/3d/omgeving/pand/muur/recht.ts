@@ -9,6 +9,8 @@ import type { Tegelvorm } from '../typen';
 const [HOOGSTENS_M, RAAKT_M, KARTEL_M] = [1.3, 0.35, 0.5];
 /** Een strookje ligt boven de deuren en ruim onder het dak, met nog een stuk muur erboven. */
 const [VANAF_M, TOT_DEEL, MUUR_ERBOVEN_M] = [2.2, 0.7, 2];
+/** Een luifel is klein en hooguit zo scheef. Anders is het een echt schuin dak. */
+const [SCHEEF_M, LUIFEL_M2] = [0.8, 10];
 const [MUUR_TOT, PLAT_VANAF, SPELING_M] = [0.3, 0.97, 0.1];
 
 type Punt3 = readonly [x: number, y: number, z: number];
@@ -24,11 +26,19 @@ interface Voorgevel {
 
 const kolom = (x: number, z: number) => `${Math.round(x * 20)},${Math.round(z * 20)}`;
 
-function helling([a, b, c]: readonly Punt3[]): number {
+/** Twee keer het oppervlak, en welk deel daarvan van bovenaf te zien is. */
+function kruis([a, b, c]: readonly Punt3[]): [lengte: number, omhoog: number] {
   const [ux, uy, uz] = [b![0] - a![0], b![1] - a![1], b![2] - a![2]];
   const [vx, vy, vz] = [c![0] - a![0], c![1] - a![1], c![2] - a![2]];
   const [nx, ny, nz] = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
-  return Math.abs(ny) / (Math.hypot(nx, ny, nz) || 1);
+  return [Math.hypot(nx, ny, nz), Math.abs(ny)];
+}
+
+const oppervlakte = (vlak: readonly Punt3[]) => kruis(vlak)[0] / 2;
+
+function helling(vlak: readonly Punt3[]): number {
+  const [lengte, omhoog] = kruis(vlak);
+  return omhoog / (lengte || 1);
 }
 
 /** De muur waar deze driehoek met een zijde op straat staat. */
@@ -57,10 +67,16 @@ function kartels(gevel: Voorgevel, stroken: readonly (readonly Punt3[])[], hoogs
   return new Set(achter.map(([x, , z]) => kolom(x, z)));
 }
 
-/** Legt gekartelde voorgevels van één gebouw in één vlak. Geeft terug of er iets veranderd is. */
-export function trekRecht({ plek, index }: Pick<Tegelvorm, 'plek' | 'index'>, driehoeken: readonly number[]): boolean {
-  const hoek = (i: number): Punt3 => [plek[i * 3]!, plek[i * 3 + 1]!, plek[i * 3 + 2]!];
-  const vlakken = driehoeken.map((d) => [hoek(index[d]!), hoek(index[d + 1]!), hoek(index[d + 2]!)] as const);
+interface Strookpand {
+  vlakken: (readonly Punt3[])[];
+  /** Schuine stukken boven de deuren en ruim onder het dak. */
+  stroken: (readonly Punt3[])[];
+  /** Per plek op de kaart het hoogste punt. */
+  hoogste: ReadonlyMap<string, number>;
+  grond: number;
+}
+
+function meetStroken(vlakken: (readonly Punt3[])[]): Strookpand | null {
   const hoogten = vlakken.flat().map(([, y]) => y);
   const [grond, top] = hoogten.reduce(([laag, hoog], y) => [Math.min(laag, y), Math.max(hoog, y)], [Infinity, -Infinity]);
   const stroken = vlakken.filter((vlak) => {
@@ -68,25 +84,44 @@ export function trekRecht({ plek, index }: Pick<Tegelvorm, 'plek' | 'index'>, dr
     const schuin = helling(vlak);
     return schuin > MUUR_TOT && schuin < PLAT_VANAF;
   });
-  if (stroken.length === 0) return false;
+  if (stroken.length === 0) return null;
   const hoogste = new Map<string, number>();
   for (const [x, y, z] of vlakken.flat()) hoogste.set(kolom(x, z), Math.max(hoogste.get(kolom(x, z)) ?? y, y));
-  const punten = new Set(driehoeken.flatMap((d) => [index[d]!, index[d + 1]!, index[d + 2]!]));
-  let anders = false;
+  return { vlakken, stroken, hoogste, grond };
+}
+
+/** Zoekt een gekartelde voorgevel en geeft per hoek waar hij hoort. */
+function legRecht({ vlakken, stroken, hoogste, grond }: Strookpand): ((punt: Punt3) => Punt3) | null {
   for (const vlak of vlakken) {
     const gevel = helling(vlak) < 0.05 && voorgevel(vlak, grond);
-    if (!gevel) continue;
-    const recht = kartels(gevel, stroken, hoogste);
-    if (recht.size === 0) continue;
-    for (const i of punten) {
-      const punt = hoek(i);
-      if (!recht.has(kolom(punt[0], punt[2]))) continue;
+    const recht = gevel && kartels(gevel, stroken, hoogste);
+    if (!gevel || !recht || recht.size === 0) continue;
+    return (punt) => {
+      if (!recht.has(kolom(punt[0], punt[2]))) return punt;
       const diep = diepte(gevel, punt);
-      plek[i * 3] = punt[0] - diep * gevel.rz;
-      plek[i * 3 + 2] = punt[2] + diep * gevel.rx;
-    }
-    anders = true;
-    break;
+      return [punt[0] - diep * gevel.rz, punt[1], punt[2] + diep * gevel.rx];
+    };
   }
-  return anders;
+  return null;
+}
+
+/** Een smalle luifel voor een hogere muur meet de bron vaak scheef. Die leggen we waterpas, op zijn laagste punt. */
+function legWaterpas({ stroken, hoogste }: Strookpand): ((punt: Punt3) => Punt3) | null {
+  const hoeken = stroken.flat();
+  const [laag, hoog] = [Math.min(...hoeken.map(([, y]) => y)), Math.max(...hoeken.map(([, y]) => y))];
+  const m2 = stroken.reduce((som, vlak) => som + oppervlakte(vlak), 0);
+  const onderMuur = hoeken.filter(([x, y, z]) => hoogste.get(kolom(x, z))! > y + MUUR_ERBOVEN_M).length;
+  if (hoog - laag > SCHEEF_M || hoog - laag < 0.02 || m2 > LUIFEL_M2 || onderMuur < hoeken.length / 3) return null;
+  const mee = new Set(hoeken.map((p) => `${kolom(p[0], p[2])},${Math.round(p[1] * 20)}`));
+  return (punt) => (mee.has(`${kolom(punt[0], punt[2])},${Math.round(punt[1] * 20)}`) ? [punt[0], laag, punt[2]] : punt);
+}
+
+/** Legt een gekartelde voorgevel in één vlak en een scheve luifel waterpas. Geeft terug of er iets veranderd is. */
+export function trekRecht({ plek, index }: Pick<Tegelvorm, 'plek' | 'index'>, driehoeken: readonly number[]): boolean {
+  const hoek = (i: number): Punt3 => [plek[i * 3]!, plek[i * 3 + 1]!, plek[i * 3 + 2]!];
+  const pand = meetStroken(driehoeken.map((d) => [hoek(index[d]!), hoek(index[d + 1]!), hoek(index[d + 2]!)]));
+  const verplaats = pand && (legRecht(pand) ?? legWaterpas(pand));
+  if (!verplaats) return false;
+  for (const i of new Set(driehoeken.flatMap((d) => [index[d]!, index[d + 1]!, index[d + 2]!]))) plek.set(verplaats(hoek(i)), i * 3);
+  return true;
 }

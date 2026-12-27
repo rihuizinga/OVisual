@@ -7,10 +7,11 @@ import { LENSGEVEL } from './glsl/lensgevel';
 import { MUUR } from './glsl/muur';
 import { RAMEN } from './glsl/ramen';
 import { HALBINNEN, tekenPand } from './glsl/tekenPand';
+import { WAREN } from './glsl/waren';
 import { WINKELS } from './glsl/winkel';
 
 /** In deze volgorde: elk stuk gebruikt wat ervoor staat. */
-const DELEN = [HULP, RAMEN, OPENING, WINKELS, MUUR, LENSGEVEL, DAK, GEVEL, HALBINNEN];
+const DELEN = [HULP, RAMEN, OPENING, WAREN, WINKELS, MUUR, LENSGEVEL, DAK, GEVEL, HALBINNEN];
 
 export interface Gevelstand {
   /** Hoeveel ramen er verlicht zijn. */

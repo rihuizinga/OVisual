@@ -111,6 +111,7 @@ function bouwPanelen(plaats: Bouwplaats, laag: Laag, panelen: readonly Paneel[],
   plaats.bewegers.push({
     laag,
     groep: new THREE.Group().add(...reeksen),
+    vanBuiten: 150,
     ververs(sec, ik) {
       let anders = false;
       panelen.forEach((paneel, i) => {

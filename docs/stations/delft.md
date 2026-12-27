@@ -171,6 +171,12 @@ Gemeten in de proefbank op 1280 bij 720, met winkels, omgeving, schaduw en nabew
 | Hal, `plek=hal` | 336.000 | 251.000 | 103 | 81 |
 | Perron | 263.000 | 189.000 | 70 | 54 |
 
+Van buiten tekenen we minder dan van binnen (`zicht/`). Vanaf 18 meter van de hal valt klein werk weg en vanaf 48 meter blijven alleen de
+grote vlakken over; aan het water staat er kantoor voor de hal en tekenen we die niet. Alleen grote vlakken geven schaduw. Het plafond
+bestaat vanaf 20 meter buiten de hal uit één gladde vorm met dezelfde kaart. De tabel hierboven is van voor die stap. Geteld in het model,
+schaduw meegeteld en zonder meubels: het grootste stuk ging op het plein van 67.000 naar 15.000 driehoeken en aan het water van 57.000 naar
+3.900.
+
 ## Piano
 
 De piano tegen de westwand van de hal hebben wij erbij gezet; we weten niet of er in het echt een staat. De klank is helemaal

@@ -76,7 +76,7 @@ function stalenBank(): Meubel {
   };
 }
 
-const ZILVER: Verf = { kleur: '#90979c', ruw: 0.3, metaal: 0.55 };
+const ZILVER: Verf = { kleur: '#a3a9ad', ruw: 0.32, metaal: 0.4 };
 
 /** Brede, massieve zilveren bank met rug en armleuningen op schuine poten; van een foto van de eigenaar, de maten zijn geschat. */
 function zilverbank(): Meubel {

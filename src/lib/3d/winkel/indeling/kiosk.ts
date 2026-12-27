@@ -17,8 +17,8 @@ const NAAST_M = 0.45;
 /** Kleiner dan dit past er naast de koelwand geen toonbank waar je langs kunt. */
 export const pastOpenKiosk = ({ breed, diep }: Winkelmaat) => breed >= 5.6 && diep >= 5;
 
-/** Zaken waar het personeel koffie voor je maakt. */
-export const maaktKoffie = (maat: Winkelmaat) => isGezellig(maat.soort) || (maat.soort === 'kiosk' && pastOpenKiosk(maat));
+/** Zaken waar het personeel iets voor je maakt, van een kaart. */
+export const heeftKaart = (maat: Winkelmaat) => isGezellig(maat.soort) || (maat.soort === 'kiosk' && pastOpenKiosk(maat));
 
 /**
  * Kiosk met een open voorkant: links een koelwand die je vanuit de hal al ziet, rechts loop je door naar de toonbank met koffie.

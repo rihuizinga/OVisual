@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { GeladenTrein } from '../bouwTrein';
 import { PERRON_HOOGTE, type Treinindeling } from '../loopvlakken';
 import { maakBinnenruimte, type Binnendeel } from '../plan/binnenruimte';
+import { vindRolstoelplekken } from '../plan/rolstoelplek';
 import { toiletwanden } from '../plan/toilet';
 import { kiesUitzicht, type Uitzicht } from '../plan/uitzicht';
 import type { Scherm, Stoelplek } from '../plan/typen';
@@ -128,7 +129,7 @@ export function bouwDelen(trein: GeladenTrein, buiging: Buiging) {
   const gelezen = new Map<string, Huiddeel>();
   const [vast, klein, lampen, deurlampen, treden, perronlicht, glas, beeldschermen] =
     [new Bouwer(), new Bouwer(), new Bouwer(), new Bouwer(), new Bouwer(), new Bouwer(), new Bouwer(true), new Bouwer()] as const;
-  const indeling: Treinindeling = { vloeren: [], deuren: [], stoelen: [], bakken: [] };
+  const indeling: Treinindeling = { vloeren: [], deuren: [], stoelen: [], bakken: [], rolstoel: [] };
   const stoelen: Stoelplek[] = [];
   const uitzicht: (Uitzicht | null)[] = [];
   const schermen: Scherm[] = [];
@@ -139,7 +140,7 @@ export function bouwDelen(trein: GeladenTrein, buiging: Buiging) {
     const deel = gelezen.get(romp.beeld) ?? { ...(trein.voorwerk?.get(romp.beeld) ?? leesDeel(romp)), plekken: [] };
     gelezen.set(romp.beeld, deel);
     const { begin } = romp;
-    const [eersteDeur, eersteStoel] = [indeling.deuren.length, stoelen.length];
+    const [eersteDeur, eersteStoel, eerder] = [indeling.deuren.length, stoelen.length, cabines.length];
     deel.plekken.push({ begin, eersteDeur });
     for (const bouwer of [vast, klein, lampen, deurlampen, treden, perronlicht, glas, beeldschermen]) {
       Object.assign(bouwer, { begin, eersteDeur });
@@ -160,10 +161,10 @@ export function bouwDelen(trein: GeladenTrein, buiging: Buiging) {
     const schuif = <T extends { langs: number }>(lijst: T[]) => lijst.map((ding) => ({ ...ding, langs: ding.langs + begin }));
     const stuk = <T extends { van: number; tot: number }>(lijst: T[]) =>
       lijst.map((ding) => ({ ...ding, van: ding.van + begin, tot: ding.tot + begin }));
-    const eerder = cabines.length;
     indeling.vloeren.push(...stuk(plan.vloeren).map((vlak) =>
       (vlak.toilet === undefined ? vlak : { ...vlak, toilet: vlak.toilet + eerder })));
     indeling.deuren.push(...stuk(plan.deuren));
+    indeling.rolstoel!.push(...schuif(vindRolstoelplekken(romp.beeld, plan)));
     indeling.bakken.push(...schuif([...plan.prullenbakken, ...toiletwanden(plan)]));
     stoelen.push(...schuif(plan.stoelen));
     uitzicht.push(...plan.stoelen.map((stoel) => schuif([kiesUitzicht(stoel, plan, omtrek)].filter((plek) => plek !== null))[0] ?? null));

@@ -14,7 +14,10 @@ export interface Klokplek {
   hoog: number;
 }
 
-/** Witte cijfers achter het glas, met de echte Nederlandse tijd. Tekent alleen opnieuw als de minuut verandert. */
+/**
+ * Dunne witte cijfers, zwakker dan de letters ernaast en zonder rand, met de echte Nederlandse tijd.
+ * Tekent alleen opnieuw als de minuut verandert.
+ */
 export function hangGevelklokken(plaats: Bouwplaats, plekken: readonly Klokplek[]) {
   const canvas = document.createElement('canvas');
   [canvas.width, canvas.height] = [VEL.breed, VEL.hoog];
@@ -24,7 +27,8 @@ export function hangGevelklokken(plaats: Bouwplaats, plekken: readonly Klokplek[
   for (const { v, u, y, uit, hoog } of plekken) {
     plak(vlak, VEL, { x: 0, y: 0, b: VEL.breed, h: VEL.hoog }, [(hoog * VEL.breed) / VEL.hoog, hoog], { x: v, y, z: u, graden: uit });
   }
-  const groep = new THREE.Mesh(vlak.bouw(), new THREE.MeshBasicMaterial({ map: beeld, transparent: true, depthWrite: false }));
+  const stof = new THREE.MeshBasicMaterial({ map: beeld, transparent: true, opacity: 0.7, depthWrite: false });
+  const groep = new THREE.Mesh(vlak.bouw(), stof);
   let vorige = '';
   const ververs = () => {
     const tijd = klok(new Date().toISOString());
@@ -33,7 +37,7 @@ export function hangGevelklokken(plaats: Bouwplaats, plekken: readonly Klokplek[
     vorige = tijd;
     stift.clearRect(0, 0, VEL.breed, VEL.hoog);
     stift.fillStyle = '#ffffff';
-    [stift.textAlign, stift.textBaseline, stift.font] = ['center', 'middle', `600 86px ${BORDLETTER}`];
+    [stift.textAlign, stift.textBaseline, stift.font] = ['center', 'middle', `300 84px ${BORDLETTER}`];
     stift.fillText(tijd, VEL.breed / 2, VEL.hoog * 0.54, VEL.breed - 8);
     beeld.needsUpdate = true;
   };

@@ -10,7 +10,6 @@ import { bouwDak } from './buiten/dak';
 import { maakPuistof } from './buiten/gevelstof';
 import { bouwKantoorglas } from './buiten/glas';
 import { hangLetters } from './buiten/letters';
-import { bouwLuifel } from './buiten/luifel';
 import { legStoep, zetIngang } from './ingang/deur';
 import { DEUR_HOOG, DEUREN, SCHUIN, stoepdeuren, type Deur } from './ingang/deuren';
 import { openingHalf } from './ingang/draaideur/maten';
@@ -106,7 +105,6 @@ export function bouwGevel(plaats: Bouwplaats, deurwerk: Deurwerk) {
   glasgevel(plaats, HAL[2]!, HAL[3]!, oost);
   glasgevel(plaats, HAL[3]!, HAL[4]!, []);
   hangLetters(plaats);
-  bouwLuifel(plaats);
   for (const deur of DEUREN) zetIngang(plaats, deur, deurwerk);
   for (const deuren of stoepdeuren()) legStoep(plaats, deuren);
   plaats.lak(doos([0.12, 0.12, 0.12], [HAL[3]![0], 0, HAL[3]![1]], STAAL));

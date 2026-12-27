@@ -8,8 +8,10 @@ export const STOF = {
   ruitjes: 30, lood: 31, kerkglas: 32, galm: 33, klok: 34, goud: 35, brons: 36, blad: 37, lamp: 38, krijt: 39,
   /** Zwart verweerde natuursteen, ruwe torensteen met gaatjes, een lichte wijzerplaat en een regel gouden letters. */
   verweerd: 40, ruw: 41, lichteklok: 42, opschrift: 43,
-  /** Koopwaar op de markt, zie `tekenWaren.ts`. Dit blijven de hoogste nummers, en alles blijft onder de 64. */
+  /** Koopwaar op de markt, zie `tekenWaren.ts`. Alles blijft onder de 64. */
   fruit: 44, kaas: 45, brood: 46, stapel: 47,
+  /** Marktzeil: banen in deze kleur en wit. */
+  zeil: 48,
 } as const;
 export type Stof = (typeof STOF)[keyof typeof STOF];
 

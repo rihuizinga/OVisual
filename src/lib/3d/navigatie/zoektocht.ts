@@ -51,12 +51,16 @@ const SCHATTING = 1.1;
 const HAP = 24;
 export type Zoekwijze = 'direct' | 'rustig';
 
+/** Kan deze loper van het ene punt naar het punt ernaast? Voor wie meer ruimte nodig heeft dan een voetganger. */
+export type Stapvraag = (punt: Looppunt, buur: Buur) => boolean;
+
 export function maakZoektocht(punten: Looppunten) {
   let beurt = 0;
 
   /** A*: kortste weg over de looppunten; loop terug via `via`. */
   return function* zoek(
     begin: Looppunt, eind: Looppunt, krapMag: Plekvraag, schat: Schatting, magDeur: Deurvraag, wijze: Zoekwijze,
+    past: Stapvraag | null = null,
   ): Werk<boolean> {
     const dit = ++beurt;
     const rij = maakRij<Looppunt>();
@@ -83,6 +87,7 @@ export function maakZoektocht(punten: Looppunten) {
         // Meten is het echte werk; wat al bekend is gaat in een zucht.
         if (buur.kan === null) yield;
         if (!punten.kan(punt, buur) || !isOpen(buur, magDeur) || tegenKruis(punt, buur)) continue;
+        if (past && !past(punt, buur)) continue;
         const samen = kosten + (buur.opzij ? OPZIJ_EXTRA_M : 0);
         if (daar.beurt !== dit || daar.kosten > samen) zet(naar, samen, punt);
       }

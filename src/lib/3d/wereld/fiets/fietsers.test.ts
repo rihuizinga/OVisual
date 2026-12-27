@@ -1,0 +1,81 @@
+import * as THREE from 'three';
+import { afterAll, beforeAll, expect, test, vi } from 'vitest';
+import { maakToeval } from '../../fiets';
+import { leesDelft } from '../plaats/delftseStraat';
+import { bouwStationsplaats } from '../plaats/stationsplaats';
+import { STRAAT_M } from '../plaats/straat';
+import { maakSpeler } from '../speler';
+import type { Houding } from '../typen';
+import { maakFietsers } from './fietsers';
+import { maakOndergrond } from './ondergrond';
+
+const SEC = 1 / 20;
+type Opties = { seconden: number; mens?: (fietser: Houding) => Houding | null; rustig?: boolean };
+
+beforeAll(() => void vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null));
+afterAll(() => vi.restoreAllMocks());
+
+async function maakStraat() {
+  const { plattegrond, ...kaart } = await leesDelft();
+  const station = bouwStationsplaats({ code: 'DT', naam: 'Delft', plattegrond, voorzieningen: [] });
+  const speler = maakSpeler(station.begin);
+  station.straat.leg(kaart);
+  for (let i = 0; i < 1500; i++) {
+    station.straat.ververs(speler);
+    await Promise.resolve();
+  }
+  return { navigatie: station.navigatie, ...maakOndergrond({ navigatie: station.navigatie, stalling: null }) };
+}
+
+const ik: Houding = { x: 0, y: 0, z: 0, hoek: 0, snelheid: 0, gebaar: 'staan' };
+const totMens = (a: Houding, b: Houding) => Math.hypot(a.x - b.x, a.z - b.z);
+
+function laatRijden({ rijdbaar }: Awaited<ReturnType<typeof maakStraat>>, { seconden, rustig = false, mens = () => null }: Opties) {
+  const fietsers = maakFietsers({ rijdbaar, straal: STRAAT_M, ligt: () => true, rustig, toeval: maakToeval(3) });
+  const beelden: Houding[][] = [];
+  let voetganger: Houding | null = null;
+  for (let t = 0; t < seconden; t += SEC) {
+    fietsers.ververs(SEC, ik, { oog: ik, mensen: voetganger ? [voetganger] : [] });
+    const nu = fietsers.mensen().map(({ houding }) => houding);
+    if (!voetganger && nu[0]) voetganger = mens(nu[0]);
+    beelden.push(nu);
+  }
+  return { fietsers, beelden, voetganger };
+}
+
+test('fietsers rijden door de buurt, blijven op de weg en raken elkaar niet', { timeout: 60_000 }, async () => {
+  const straat = await maakStraat();
+  const { fietsers, beelden } = laatRijden(straat, { seconden: 180 });
+  expect(beelden.at(-1)!.length).toBe(6);
+  const gereden = beelden.slice(1).reduce((som, nu, i) =>
+    som + nu.reduce((m, een, k) => m + (beelden[i]![k] ? Math.min(1, totMens(een, beelden[i]![k]!)) : 0), 0), 0);
+  // Gemiddeld meer dan twee meter per seconde per fietser, stoppen en wachten meegeteld.
+  expect(gereden).toBeGreaterThan(6 * 160 * 2);
+  for (const nu of beelden) {
+    nu.forEach((een, i) => {
+      expect(straat.navigatie.vloerBij(een)?.soort).toBe('straat');
+      for (const ander of nu.slice(i + 1)) expect(totMens(een, ander)).toBeGreaterThan(0.5);
+    });
+  }
+  const tekenen: THREE.Object3D[] = [];
+  fietsers.groep.traverse((deel) => deel instanceof THREE.InstancedMesh && deel.count > 0 && tekenen.push(deel));
+  expect(tekenen.length).toBeLessThan(40);
+  fietsers.opruimen();
+});
+
+test('een fietser stopt voor een voetganger op zijn weg', { timeout: 60_000 }, async () => {
+  const straat = await maakStraat();
+  const { fietsers, beelden, voetganger } = laatRijden(straat, {
+    seconden: 60,
+    mens: ({ x, y, z, hoek }) => ({ x: x + Math.sin(hoek) * 12, y, z: z - Math.cos(hoek) * 12, hoek, snelheid: 0, gebaar: 'staan' }),
+  });
+  expect(voetganger).not.toBeNull();
+  for (const nu of beelden) for (const een of nu) expect(totMens(een, voetganger!)).toBeGreaterThan(0.7);
+  fietsers.opruimen();
+});
+
+test('bij weinig beweging rijdt er niemand rond', async () => {
+  const { fietsers, beelden } = laatRijden(await maakStraat(), { seconden: 10, rustig: true });
+  expect(beelden.at(-1)).toEqual([]);
+  fietsers.opruimen();
+});

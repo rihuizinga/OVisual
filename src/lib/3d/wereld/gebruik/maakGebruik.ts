@@ -93,9 +93,6 @@ function maakKeuze({ dingen, speler, navigatie, zichtbaar }: Required<Pick<Opzet
   let gekozen = false;
   let rustig = false;
   let stippen: Bedienbaar[] = [];
-  /** Opstaan kan niet meer als je al staat. */
-  const bestaat = ({ id }: Bedienbaar) => dingen().some((een) => een.id === id);
-  const hoortErbij = (wat: Bedienbaar) => bestaat(wat) && !wat.voorbij?.() && plat(speler.stand(), wat.plek()) < LOS_M;
   const ver = (wat: Bedienbaar) => plat(speler.stand(), wat.plek());
   const buren = () => dingen().filter(({ zittend }) => zittend).sort((a, b) => ver(a) - ver(b));
   /** Zit je, dan kun je opstaan, en praten met wie bij je zit. */
@@ -129,7 +126,11 @@ function maakKeuze({ dingen, speler, navigatie, zichtbaar }: Required<Pick<Opzet
       // Net opgestaan: 'Sta op' slaat nergens meer op.
       if (ding?.id === OPSTAAN) [ding, gekozen] = [null, false];
       const loopt = speler.bezig() === 'lopen';
-      if (loopt && gekozen && ding && (speler.onderweg() || hoortErbij(ding))) return;
+      // Wat er niet meer is, zoals opstaan als je al staat, laat je los.
+      // Een ding kan ook andere knoppen krijgen, zoals het rek waar je net een fiets uit huurde.
+      const zelfde = gekozen && ding ? dingen().find(({ id }) => id === ding?.id) : undefined;
+      const dichtbij = zelfde && !zelfde.voorbij?.() && plat(speler.stand(), zelfde.plek()) < LOS_M;
+      if (loopt && gekozen && ding && (speler.onderweg() || dichtbij)) return void (ding = zelfde ?? ding);
       gekozen = false;
       ding = rustig ? kiesDing(dingen(), speler.stand(), navigatie, ding?.id ?? null) : null;
     },

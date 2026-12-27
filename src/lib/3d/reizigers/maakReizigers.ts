@@ -62,6 +62,9 @@ export interface Opzet {
   zwart?: Zwartproef;
 }
 
+/** In de echte wereld mag hiervan niets ontbreken: zonder treinen stapt er bijvoorbeeld niemand in. */
+export type Wereldopzet = Opzet & Required<Pick<Opzet, 'camera' | 'poorten' | 'treinen' | 'plaats' | 'teksten'>>;
+
 interface Extra {
   /** Waar de camera staat, voor detail dichtbij. */
   oog?: Plaats;

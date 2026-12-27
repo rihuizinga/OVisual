@@ -3,7 +3,8 @@ import { WIELBASIS_M, type Wegsoort } from '../typen';
 
 const KMU = 1 / 3.6;
 export const [RUSTIG_MS, SNEL_MS] = [16 * KMU, 24 * KMU];
-export const [LOOP_MS, STAPVOETS_MS] = [1.4, 1.9];
+/** Stevig doorlopen: de rest van de wereld ren je, dan is een wandeltempo erg traag. */
+export const [LOOP_MS, STAPVOETS_MS] = [2.2, 2.8];
 const PARKEERVAK_MS = 9 * KMU;
 const ACHTERUIT_MS = 0.6;
 const [OPTREKKEN, REMMEN] = [1.3, 3.2];

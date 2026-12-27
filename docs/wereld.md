@@ -119,6 +119,7 @@ geen foto met vrije licentie om na te maken (Wikimedia Commons weigerde op 27 de
 Een nieuwe winkel met schappen is een regel in `winkel/indeling/zaken.ts` (kleur, bezetting, wat waar ligt) met een lijst waren in
 `src/lib/winkel/waren`. Wat een zaak verkoopt en kost is een schatting. Etos hoort bij de soort `drogist`: die verkoopt verzorging en gezondheid.
 Een eethuis krijgt daar een kaart, een kookplek en kleuren (`winkel/indeling/eethuis.ts`, `winkel/vorm/grill`): Burger King is `burger`, YO! Sushi is `sushi`, met een koeling om zelf uit te pakken en Julia's is `pasta`.
+In elke zaak kom je met een rolstoel bij alles, en weer naar buiten: doorgangen zijn minstens 90 cm en de drempel loopt vlak af. `winkel/station/test/rolstoel.test.ts` bewaakt dat; zet een nieuwe inrichting daar ook in.
 Hoe een zaak eruitziet (vloer, wand, toonbank, lamp, prenten) staat per soort in `winkel/vorm/stijl/stijl.ts`; de kleuren zijn een schatting.
 HEMA is `warenhuis`: schappen met spullen voor thuis, en rookworst van de toonbank.
 Kopen aan een kraam of tafel op straat gaat met `winkel/kraam/kraam.ts`; de waren staan in `src/lib/winkel/waren/markt.ts`.

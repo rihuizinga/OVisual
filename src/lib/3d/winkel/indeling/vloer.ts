@@ -9,6 +9,9 @@ const HEK_HOOG = 1.05;
 
 const rechthoek = (x0: number, x1: number, z0: number, z1: number): Punt[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 const plat = () => 0;
+/** Zoveel hoger dan de hal ligt een winkel. De drempel loopt vlak af, anders komt een rolstoel er niet meer uit. */
+export const OPSTAP_M = 0.032;
+const overDrempel = (_x: number, z: number) => (z > 0 ? -OPSTAP_M * Math.min(1, z / DREMPEL_M) : 0);
 
 interface Poorten {
   /** Naar binnen mag altijd, behalve als iemand er met onbetaalde spullen uit wil. */
@@ -18,8 +21,10 @@ interface Poorten {
 
 export function maakVloeren({ breed, diep, soort }: Winkelmaat, sluis: Sluis | null, poorten: Poorten): Vloer[] {
   const half = breed / 2;
-  if (soort === 'snacks') return [{ id: 'winkel-vloer', soort: 'hal', vlak: rechthoek(-half, half, DREMPEL_M, -0.33), hoogte: plat }];
-  if (!sluis) return [{ id: 'winkel-vloer', soort: 'hal', vlak: rechthoek(-half, half, DREMPEL_M, -diep), hoogte: plat }];
+  if (!sluis || soort === 'snacks') {
+    const achter = soort === 'snacks' ? -0.33 : -diep;
+    return [{ id: 'winkel-vloer', soort: 'hal', vlak: rechthoek(-half, half, DREMPEL_M, achter), hoogte: overDrempel }];
+  }
   const { half: s, z, ingang, uitgang } = sluis;
   const poort = (id: string, [x, b]: readonly [number, number], open: () => boolean): Vloer =>
     ({ id, soort: 'deur', vlak: rechthoek(x - b / 2, x + b / 2, z + 0.75, z - 0.2), hoogte: plat, open });
@@ -28,7 +33,7 @@ export function maakVloeren({ breed, diep, soort }: Winkelmaat, sluis: Sluis | n
       id: 'winkel-vloer', soort: 'hal', hoogte: plat,
       vlak: [[-half, 0], [-s, 0], [-s, z], [s, z], [s, 0], [half, 0], [half, -diep], [-half, -diep]],
     },
-    { id: 'winkel-sluis', soort: 'hal', vlak: rechthoek(-s, s, DREMPEL_M, z + 0.6), hoogte: plat },
+    { id: 'winkel-sluis', soort: 'hal', vlak: rechthoek(-s, s, DREMPEL_M, z + 0.6), hoogte: overDrempel },
     poort('winkel-ingang', ingang, poorten.ingang),
     poort('winkel-uitgang', uitgang, poorten.uitgang),
   ];

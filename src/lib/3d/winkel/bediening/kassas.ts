@@ -190,6 +190,7 @@ function balieDing(
       if (besteld.bezig()) return besteld.reden();
       if (beurt.voorJe() > 0) return nogVoorJe(beurt);
       if (handelingen().length > 0) return null;
+      if (kassa.stand().fase === 'betalen') return schermbeeld(staat, kassa, wie).uitleg;
       if (staat.bon(wie)) return 'Betaald. Eet smakelijk!';
       return kassa.vrij(wie) ? 'Pak eerst iets lekkers' : schermbeeld(staat, kassa, wie).uitleg;
     },

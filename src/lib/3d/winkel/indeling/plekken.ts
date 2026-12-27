@@ -9,8 +9,10 @@ import type { Meubel, Sluis, Vakplek, Winkelmaat } from './typen';
 
 const STAP_M = 0.1;
 const RUIM_M = 0.34;
-/** Iets ruimer dan iemand breed is, zodat je de plek ook echt haalt. */
-const VRIJ_M = 0.38;
+/** Iets ruimer dan een rolstoel breed is, zodat iedereen de plek ook echt haalt. */
+const VRIJ_M = 0.54;
+/** Zo ver mag je opschuiven, en in zoveel richtingen kijken we. */
+const [VER_WEG_M, RONDOM] = [1, 16];
 const [IN_DE_RIJ_M, VAN_SCHAP_M] = [0.68, 0.5];
 const MEEST_IN_DE_RIJ = 6;
 /** Is de rij korter, dan mag hij ook langs een schap staan. */
@@ -34,10 +36,24 @@ function maakBlok({ vlak }: Hindernis): Blok {
   return [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
 }
 
+/** De dichtstbijzijnde plek met genoeg ruimte, in steeds grotere rondjes. */
+function zoekRuimte([x, z]: Punt, past: (plek: Punt) => boolean): Punt | null {
+  for (let straal = 0; straal <= VER_WEG_M; straal += STAP_M / 2) {
+    for (let i = 0; i < RONDOM; i++) {
+      const hoek = (i / RONDOM) * Math.PI * 2;
+      const plek: Punt = [x + Math.cos(hoek) * straal, z + Math.sin(hoek) * straal];
+      if (past(plek)) return plek;
+    }
+  }
+  return null;
+}
+
 /** Schuift een staplek net zover op dat je er echt past, bijvoorbeeld in een hoek tussen twee schappen. */
 export function maakVrij({ breed, diep }: Winkelmaat, hindernissen: readonly Hindernis[]) {
   const rand = breed / 2 - VRIJ_M;
   const blokken = hindernissen.map(maakBlok);
+  const past = ([x, z]: Punt) => Math.abs(x) <= rand + 0.001 && z >= -diep + VRIJ_M - 0.001
+    && blokken.every((blok) => Math.hypot(...vanBlok(blok, [x, z])) >= VRIJ_M - 0.001);
   return (sta: Stand): Stand => {
     let [x, z] = punt(sta);
     for (let keer = 0; keer < 6; keer++) {
@@ -49,6 +65,8 @@ export function maakVrij({ breed, diep }: Winkelmaat, hindernissen: readonly Hin
       }
       [x, z] = [Math.max(-rand, Math.min(rand, x)), Math.max(-diep + VRIJ_M, z)];
     }
+    // Duwen twee schappen je heen en weer, dan is een stap verderop beter.
+    [x, z] = zoekRuimte([x, z], past) ?? [x, z];
     return { ...sta, x, z };
   };
 }

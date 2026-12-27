@@ -29,6 +29,7 @@ import { looptDood, vindBuiten, zetPlekken } from './plekken';
 import { bouwLichtSpoor } from './sporen';
 import { tekenGangen, tekenPerron } from './tekenVloeren';
 import { stukOnder, tekenTrap, type Kaarttrap } from './trappen';
+import { hellinggaten } from './helling/helling';
 import { maakVlakvraag, type Vlakvraag } from './vlakvraag';
 import { kopomtrek } from './kophal/kopvloer';
 import { tekenKophal } from './kophal/legKophal';
@@ -193,6 +194,7 @@ export function* bouwAlgemeen(stof: Bouwstof) {
     // Een hal op straathoogte ligt in een gebouw van de omgeving: dat blijft staan, alleen de grond gaat eronder open.
     gaten: [
       ...(kaart.kopplan ? [kopomtrek(kaart.kopplan.vakken)] : []),
+      ...hellinggaten(plaats.vloeren).map((gat) => gat.map((punt) => stelsel.naarLokaal(punt))),
       ...(voorhal && hal ? [omtrek(hal), ...straatgaten(trappen.filter((trap) => !ligtInHal(hal, trap)))] : straatgaten(trappen)),
     ],
     vervangt: hal && !voorhal ? [omtrek(hal)] : [],

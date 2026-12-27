@@ -1,5 +1,6 @@
 import { kiesOnderdelen, onderdeel } from '../../personage/onderdelen';
 import { maakPersonages } from '../../personage/personages';
+import type { Personagehouding } from '../../personage/beweging/hand/drager';
 import { willekeurigUiterlijk } from '../../personage/willekeurig';
 import type { Plaats } from '../../wereld/typen';
 import type { Winkelmens } from '../mensen/winkelmensen';
@@ -21,6 +22,12 @@ interface Opzet {
   draagt: (nummer: number) => Handkeuze;
 }
 
+/** Wie iets voor de scanner houdt strekt zijn arm. Met een tas aan de hand kan dat niet; dan wijst iemand naar het glas. */
+function hoeStaat({ houding, scan }: Winkelmens, vast: Handkeuze): Personagehouding {
+  if (!scan) return houding;
+  return vast?.[0].startsWith('tas') ? { ...houding, gebaar: 'drukken', reik: scan } : { ...houding, scan };
+}
+
 /** Tekent personeel en klanten van alle winkels samen, met wat ze vasthouden. */
 export function* maakMensenbeeld({ aantal, toeval, wie, draagt }: Opzet) {
   const uiterlijken = Array.from({ length: aantal }, () => willekeurigUiterlijk(toeval));
@@ -30,7 +37,7 @@ export function* maakMensenbeeld({ aantal, toeval, wie, draagt }: Opzet) {
     onderdeel(naam);
   }
   yield;
-  const figuren = maakPersonages(uiterlijken, { detail: DETAIL });
+  const figuren = maakPersonages(uiterlijken, { detail: DETAIL, zuinig: true });
   const erWas = uiterlijken.map(() => true);
   const handen = uiterlijken.map((_, i) => maakHand(() => draagt(i)));
   const stappers: Winkelmens[] = [];
@@ -50,7 +57,7 @@ export function* maakMensenbeeld({ aantal, toeval, wie, draagt }: Opzet) {
           handen[i]!.ververs(mens ? sec : Infinity);
           figuren.houd(i, handen[i]!.ding());
           const toon = mens && !staatVoorHetBeeld(oog, speler, mens.houding);
-          figuren.zet(i, toon ? mens.houding : VER_WEG, sec);
+          figuren.zet(i, toon ? hoeStaat(mens, draagt(i)) : VER_WEG, sec);
           if (toon && figuren.landt(i)) stappers.push(mens);
         }
         erWas[i] = mens !== null;

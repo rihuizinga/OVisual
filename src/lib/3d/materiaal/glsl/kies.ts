@@ -36,6 +36,9 @@ export const VLOERFUNCTIES = `
     if (soort == 24) return tegels(p, vec2(0.3), 0.5, vec3(0.185, 0.082, 0.062), 0.0025, pix);
     if (soort == 25) return kolk(p, pix);
     if (soort == 26) return pleinkeper(p, pix);
+    if (soort == 28) return baanklinker(p, pix);
+    if (soort == 29) return tegels(p, vec2(0.9, 0.45), 0.0, vec3(0.078, 0.134, 0.138), 0.004, pix);
+    if (soort == 30) return kadesteen(p, pix);
     return water(p, pix);
   }
   /** Looproutes, vlekken, mos in de voegen en kauwgom: elke plek is anders, dus je ziet nergens herhaling. */

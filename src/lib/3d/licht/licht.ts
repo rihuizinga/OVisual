@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { SNEEUW } from '../omgeving/sneeuw';
 import { maakLucht } from './lucht';
 import { maakNeerslag } from './neerslag';
+import { geefSchaduwkaart } from './schaduwkaart';
 import type { Sfeer } from './sfeer';
 import { maakSpiegeling } from './spiegeling';
 
@@ -14,6 +15,7 @@ function maakZon(): THREE.DirectionalLight {
   zon.shadow.bias = -0.0005;
   zon.shadow.normalBias = 0.05;
   Object.assign(zon.shadow.camera, { left: -150, right: 150, top: 150, bottom: -150, near: 1, far: 600 });
+  geefSchaduwkaart(zon.shadow);
   return zon;
 }
 

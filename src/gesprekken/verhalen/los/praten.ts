@@ -88,16 +88,16 @@ export default [
      'Mooi. Ik heb mijn bed opgemaakt.': 'bed', 'Bij mij was het een rotdag.': 'rot' }],
     bed: ['neutraal', 'Met instoppen, of het grote gladstrijken?', {
      'Gladstrijken en doorlopen.': 'glad', 'Instoppen, met hoekjes.': 'hoek' }],
-    rot: ['neutraal', 'O. Wil je zeggen waarom, of zullen we er even naast gaan zitten?', {
-     'Ernaast.': 'naast', 'Alles duurde te lang en iedereen wilde wat.': 'alles' }],
+    rot: ['neutraal', 'O. Wil je zeggen waarom, of zal ik gewoon even meezwijgen?', {
+     'Meezwijgen.': 'naast', 'Alles duurde te lang en iedereen wilde wat.': 'alles' }],
     glad: ['blij', 'Dan ziet het er vanaf de deur goed uit. En de deur is waar je staat. Dus het is goed.', {
      'Zo doe ik mijn hele huis.': 'eindhuisje', 'Iemand die het snapt.': 'eindglad' }],
     hoek: ['verbaasd', 'Met hoekjes! Dan kruip je er vanavond in als een brief in een envelop. Voor wie doe je dat?', {
      'Voor mezelf, vanavond.': 'eindhoek',
       'Dat heb ik zo geleerd.': ['eindhoek', 'Van iemand die het goed met je meende. Dat zie je aan een hoek.'] }],
-    naast: ['neutraal', '…', 'Zie je die lichtvlek daar op de grond? Die beweegt heel langzaam. Meer hoeft er nu even niet te gebeuren.', {
+    naast: ['neutraal', '… We kijken gewoon even voor ons uit. Meer hoeft er nu even niet te gebeuren.', {
      'Dit helpt wel.': 'eindnaast', '…': 'eindstil2' }],
-    alles: ['neutraal', 'En toch sta je hier. Met je jas aan. Je hebt dus in elk geval die knopen gehaald.', {
+    alles: ['neutraal', 'En toch ben je hier. Met je jas aan. Je hebt dus in elk geval die knopen gehaald.', {
      'Het is een rits.': 'rits', 'Zo had ik het niet geteld.': 'eindjas' }],
     rits: ['blij', 'Een rits! Die moet je precies in dat blokje krijgen. Op een rotdag. Dat is topsport.', {
      'Je moet echt overal iets van maken, hè.': 'eindrits', 'Oké. Eén ding ging goed.': 'eindrits' }],
@@ -106,7 +106,7 @@ export default [
     eindhoek: ['neutraal', 'Dan is er vandaag iemand die goed voor je heeft gezorgd. Dat was je zelf, maar het telt.',
       { weerzien: 'Ik heb het geprobeerd, met die hoekjes. Ik kwam er niet meer uit. Maar ik lag wel netjes.' }],
     eindnaast: ['neutraal', '… Zo. Ik zeg verder niks. Ik hoop dat morgen wat korter is voor je.',
-      { weerzien: 'Ha, jij. Was de volgende dag korter? Ik heb nog aan je gedacht, daar bij die lichtvlek.' }],
+      { weerzien: 'Ha, jij. Was de volgende dag korter? Ik heb nog aan je gedacht.' }],
     eindjas: ['neutraal', 'Je mag het altijd anders tellen. Dan kom je vaker op één uit, en één is al niet nul.',
       { weerzien: 'Jas weer dicht, zie ik. Dat is er één. Wat had je er nog meer?' }],
     eindrits: ['blij', 'Ja, dat moet. Anders blijft er zo weinig over. Dag! Houd hem dicht, het is frisser dan je denkt.',
@@ -114,14 +114,14 @@ export default [
     eindhuisje: ['blij', 'Het hele huis! Dan is er dus ook een kast die niet meer open mag. Je hoeft niks te zeggen, ik heb er ook een.',
       { weerzien: 'De kast is opengegaan. Vanzelf, om drie uur in de nacht. Alles ligt er nu uit. Ik stap eroverheen.' }],
     eindstil2: ['neutraal', '…',
-      { weerzien: 'Wij hebben ooit samen naar een lichtvlek gekeken. Ik zou je naam niet weten, maar ik zou je altijd weer herkennen.' }],
+      { weerzien: 'Wij hebben ooit samen niks gezegd. Ik zou je naam niet weten, maar ik zou je altijd weer herkennen.' }],
   }),
 
   gesprek('duif-op-het-perron', { over: 'grappig', titel: 'De duif die hier werkt', los: true, als: { plek: ['perron', 'hal'] } }, {
-    begin: ['neutraal/kijken', 'Kijk eens naar die duif daar. Niet te lang. Volgens mij werkt hij hier.', {
+    begin: ['neutraal/kijken', 'Er loopt hier altijd een duif rond. Nu even niet. Volgens mij werkt hij hier.', {
      'Als wat?': 'functie', 'Hoe zie je dat?': 'zie', 'Hij heeft pauze.': 'pauze' }],
     functie: ['neutraal', 'Toezicht. Hij loopt een vaste ronde. Prullenbak, bankje, prullenbak. En bij het bankje blijft hij het langst.', {
-     'Daar zit iemand met een broodje.': 'broodje', 'Is hij streng?': 'streng' }],
+     'Daar zitten mensen met een broodje.': 'broodje', 'Is hij streng?': 'streng' }],
     zie: ['neutraal', 'Handen op de rug. Nou ja, vleugels. En dat knikken. Zo lopen alleen mensen die ergens over gaan.', {
      'Wat is zijn functie?': 'functie', 'Zou hij carrière willen maken?': 'carriere' }],
     pauze: ['blij', 'Hij heeft al de hele tijd pauze. Dan zit je dus heel hoog in de organisatie.', {
@@ -136,22 +136,23 @@ export default [
       { 'Ik ben voor de duif.': 'eindstem', 'Een frisse wind kan geen kwaad.': 'eindmeeuw' }],
     naam: ['neutraal', 'Wat denk jij? Je mag één naam geven, en die houdt hij dan.', {
      'Kees.': 'eindkeesje', 'Meneer Van Veeren.': ['eindkees', "Méneer. Ja. Je moet ook geen Kees zeggen tegen iemand met zo'n borst."] }],
-    eindkorst: ['blij', 'Zie je dat? Hij stapt eroverheen. Hij doet of hij hem niet ziet. En nu… ja. Weg korst. Professional.',
+    eindkorst: ['blij',
+      'En daar stapt hij dan overheen. Alsof hij hem niet ziet. Je knippert één keer met je ogen… weg korst. Professional.',
       { weerzien: 'Hij werkt er nog, onze toezichthouder. Hij is wat dikker. Het gaat goed met de afdeling.' }],
     eindkorrupt: ['verbaasd',
-      'Sst! Hij kijkt! Doe gewoon. Ik kende iemand die iets zei en die is nu… nou ja. Die heeft vlekken op zijn jas.',
+      'Sst! Dat moet hij niet horen! Ik kende iemand die iets zei en die is nu… nou ja. Die heeft vlekken op zijn jas.',
       { weerzien: 'Weet jij nog wat we over die duif zeiden? Ik heb sindsdien twee keer mijn jas moeten wassen.' }],
     eindtrots: ['blij',
       'Een duif die loopt terwijl hij kan vliegen. Hij heeft het dus echt voor het uitzoeken en dan kiest hij voor ons perron.',
       { weerzien: 'Onze duif vloog, laatst! Heel even. Toen keek hij om zich heen of iemand het had gezien. Ik keek naar mijn schoenen.' }],
-    eindstem: ['neutraal', 'Dan zijn we met zijn tweeën. En met die mevrouw daar, die gooit altijd zaad. Dat is een meerderheid.',
+    eindstem: ['neutraal', 'Dan zijn we met zijn tweeën. En er komt hier een mevrouw die altijd zaad gooit. Dat is een meerderheid.',
       { weerzien: 'De duif zit er nog! De meeuw is weer naar zee. Wij hebben gewonnen, en niemand weet het.' }],
     eindmeeuw: ['boos', 'Een meeuw pakt je hele broodje. En het zakje.',
       'En dan kijkt hij je aan alsof jij hém iets schuldig bent. Denk daar maar eens over na.',
       { weerzien: 'De meeuw heeft mijn friet gepakt. Ik hoop dat je tevreden bent, met je frisse wind.' }],
-    eindkees: ['blij', 'Dat staat hem. Hij knikte ook, zag je dat? Al knikt hij altijd. Maar nu meende hij het.',
+    eindkees: ['blij', 'Dat staat hem. Hij zou erbij knikken. Dat doet hij altijd, maar dan zou hij het menen.',
       { weerzien: 'Ik groette hem laatst bij zijn naam. Hij liep door. Maar anders, vond ik. Met meer verantwoordelijkheid.' }],
-    eindkeesje: ['blij', 'Kees. Gewoon Kees. Een man van het volk. Hij krabt aan zijn oor, zie je, dat doet een Kees.',
+    eindkeesje: ['blij', 'Kees. Gewoon Kees. Een man van het volk. Hij krabt weleens aan zijn oor waar iedereen bij is. Dat doet een Kees.',
       { weerzien: 'Ik riep laatst Kees over het perron en er keken twee mannen om. De duif niet. Die was aan het werk.' }],
   }),
 

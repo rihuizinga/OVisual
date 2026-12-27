@@ -5,11 +5,11 @@ import { maakGemengdToeval } from '@/lib/rekenen/toeval';
 import { maakDrukte } from '../../navigatie';
 import { STIL } from '../../wereld/bediening';
 import { maakPoortgang } from '../../wereld/gebruik/poortgang';
-import { opzij, poortmaat, voorbij } from '../../navigatie/vloeren/poort';
 import type { Plaats } from '../../wereld/typen';
 import { maakDelft, type Delft } from '../../winkel/station/test/delfthulp';
 import { maakReizigers, type Reizigers } from '../index';
 import type { Reiziger } from '../typen';
+import { maakPoortkeuring } from './poortkeuring';
 import { laatTreinenRijden } from './proeftrein';
 import { maakTreinkeuring } from './treinkeuring';
 
@@ -18,8 +18,7 @@ export const STAP_S = 0.1;
 const [IN_ELKAAR_M, RAAKT_M, EVEN_SEC, METEEN_SEC] = [0.2, 0.33, 0.75, 0.15];
 const DICHTBIJ_M = 30;
 const [IN_JE_M, OP_SCHOOT_M] = [0.5, 0.3];
-/** Zo lang mag een rij voor een poortje stilstaan; achteraan een lange rij wachten mag wel. */
-const [VAST_SEC, VOORUIT_M, RIJ_SEC] = [20, 0.7, 25];
+const [VAST_SEC, VOORUIT_M] = [20, 0.7];
 
 const ver = (a: Plaats, b: Plaats) => (Math.abs(a.y - b.y) > 1.2 ? Infinity : Math.hypot(a.x - b.x, a.z - b.z));
 
@@ -29,8 +28,6 @@ type Tellers = [Teller, Teller, Teller, Teller];
 /** Houdt bij wat nooit mag gebeuren, en vertelt wie en wanneer. */
 function maakKeuring(delft: Delft) {
   const klachten: string[] = [];
-  const [vorige, wacht, door] = [new Map<number, Plaats>(), new Map<number, { nummer: number; sec: number }>(), new Map<number, number>()];
-  const poortjes = delft.station.vloeren.filter(({ poort }) => poort).map((vloer) => ({ vloer, maat: poortmaat(vloer) }));
   const onderweg = new Map<number, { plek: Plaats; stap: unknown; sinds: number }>();
   const [geraakt, erin, inJou, opJou] = Array.from({ length: 4 }, () => new Map<number, number>()) as Tellers;
   const duur = (lijst: Teller, nr: number, raak: boolean) => {
@@ -51,32 +48,15 @@ function maakKeuring(delft: Delft) {
     return sec - onderweg.get(r.nr)!.sinds > VAST_SEC;
   }
 
-  /** Door elk poortje: alleen als het open is, en nooit tegen het rode kruis in. */
-  function keurPoort(r: Reiziger, sec: number) {
-    const { plek, poort } = r.loper;
-    const van = vorige.get(r.wie) ?? plek;
-    vorige.set(r.wie, plek);
-    const nummer = poort ? poort.poort.rij.indexOf(poort.beurt) : -1;
-    const stond = wacht.get(r.wie);
-    wacht.set(r.wie, { nummer, sec: nummer >= 0 && stond?.nummer === nummer ? stond.sec + STAP_S : 0 });
-    if (wacht.get(r.wie)!.sec > RIJ_SEC) meld(sec, 'staat in een rij die niet opschiet', r);
-    for (const { vloer, maat } of poortjes) {
-      const [a, b] = [voorbij(maat, van), voorbij(maat, plek)];
-      if (Math.abs(plek.y - vloer.hoogte(maat.x, maat.z)) > 1 || Math.abs(opzij(maat, plek)) > maat.breed || a * b >= 0) continue;
-      door.set(r.wie, (door.get(r.wie) ?? 0) + 1);
-      if (!vloer.open!()) meld(sec, `loopt door een dicht poortje (${vloer.id})`, r);
-      if (b < 0 && !vloer.poort!.beide) meld(sec, `loopt tegen het kruis in (${vloer.id})`, r);
-    }
-  }
-
+  const { keurPoort, ...poort } = maakPoortkeuring(delft, meld);
   return {
-    klachten, door,
+    klachten, ...poort,
     keur(mensen: readonly Reiziger[], ik: Plaats, sec: number) {
       for (const r of mensen) {
         // In een rijdende trein zit of staat iedereen stil.
         if (r.rit?.mee) continue;
         const vloer = delft.navigatie.vloerBij(r.loper.plek);
-        if (!vloer && !r.loper.lift) meld(sec, 'staat niet op een vloer', r);
+        if (!vloer && !r.loper.lift && !(r.zwart && r.zwart.fase !== 'nadert')) meld(sec, 'staat niet op een vloer', r);
         // Op een roltrap is het nu eenmaal smal.
         const bijJou = vloer?.soort === 'roltrap' ? Infinity : ver(r.houding, ik);
         const lang = duur(inJou, r.nr, r.zit === 0 && bijJou < IN_JE_M);
@@ -108,7 +88,7 @@ export function maakProef(zaad: number, opties: Partial<Parameters<typeof maakRe
   });
   if (rijden) reizigers.zetVertrekken(rijden.vertrekken);
   const keuring = maakKeuring(delft);
-  const treinkeuring = maakTreinkeuring(keuring.klachten);
+  const treinkeuring = maakTreinkeuring(keuring.klachten, rijden?.vertrekken ?? []);
   const drukte = maakDrukte();
   const wereld = { navigatie, drukte, liften: station.liften, landing: () => null, zweefhoogte: 45, poorten, magStap };
   let tijd = 0;
@@ -144,7 +124,7 @@ export function maakProef(zaad: number, opties: Partial<Parameters<typeof maakRe
   }
 
   return {
-    delft, reizigers, camera, speel, klachten: keuring.klachten, door: keuring.door,
+    delft, reizigers, camera, speel, klachten: keuring.klachten, door: keuring.door, gangen: keuring.gangen, zwart: keuring.zwart,
     treinen: rijden?.treinen.treinen, instap: treinkeuring.telling,
     opruimen() {
       reizigers.opruimen();

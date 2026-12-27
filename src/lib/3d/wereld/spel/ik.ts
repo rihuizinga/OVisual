@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { leesPersonage } from '@/lib/3d/personage/opslag';
+import type { Personagehouding } from '@/lib/3d/personage/beweging/hand/drager';
 import { maakPersonages } from '@/lib/3d/personage/personages';
 import type { Traptreden } from '@/lib/3d/navigatie';
-import type { Houding, Plaats } from '@/lib/3d/wereld/typen';
+import type { Plaats } from '@/lib/3d/wereld/typen';
 
 const RING_M = 0.42;
 
@@ -36,6 +37,8 @@ interface Omgeving {
   trap: Traptreden | null;
   /** Het ding dat je hand aanraakt. */
   reik: Plaats | undefined;
+  /** De scanner waar je iets voor houdt. */
+  scan?: Personagehouding['scan'];
   /** De kaartlezer waar je langs gaat. */
   lezer: Plaats | undefined;
   /** Wat je nog moet lopen. */
@@ -52,9 +55,9 @@ export function maakIk(scene: THREE.Scene) {
   const doel = maakDoelring();
   scene.add(figuur.groep, doel.ring);
   return {
-    toon(houding: Houding, sec: number, { trap, reik, lezer, route, oog, doorEigenOgen, inHand }: Omgeving) {
+    toon(houding: Personagehouding, sec: number, { trap, reik, scan, lezer, route, oog, doorEigenOgen, inHand }: Omgeving) {
       figuur.houd(0, inHand);
-      figuur.zet(0, { ...houding, trap: trap ?? undefined, reik, ...(lezer && { lezer }) }, sec);
+      figuur.zet(0, { ...houding, trap: trap ?? undefined, reik, ...(scan && { scan }), ...(lezer && { lezer }) }, sec);
       figuur.klaar(oog);
       figuur.groep.visible = !doorEigenOgen;
       doel.zet(route.at(-1), houding);

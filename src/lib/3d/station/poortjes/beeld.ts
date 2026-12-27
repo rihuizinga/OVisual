@@ -5,6 +5,7 @@ import { tekenvel, type Stift } from '../basis/tekenvel';
 import type { Drie } from '../basis/vormen';
 
 const [BREED, HOOG] = [256, 192];
+const FELROOD = '#ff2b2b';
 const [BLAUW, GROEN, ROOD, ORANJE, WIT, ZWART] = ['#0b3b91', '#137a3e', '#b3151b', '#8a4b00', '#ffffff', '#07090b'];
 
 /** Elk scherm heeft een teken én woorden: de kleur alleen zegt nooit wat er aan de hand is. */
@@ -14,8 +15,10 @@ const SCHERMEN = {
   uit: { grond: GROEN, teken: 'vink', regels: ['Uitgecheckt', 'Tot ziens'] },
   nietIn: { grond: ORANJE, teken: 'let op', regels: ['Je was niet', 'ingecheckt'] },
   bezet: { grond: ROOD, teken: 'kruis', regels: ['Wacht even', 'Er komt iemand'] },
+  alarm: { grond: ROOD, teken: 'let op', regels: ['Niet', 'ingecheckt'] },
 } as const;
-const LICHTEN = ['pijl', 'verboden'] as const;
+const LICHTEN = ['pijl', 'verboden', 'alarmlicht'] as const;
+const isLicht = (naam: Beeldnaam): naam is (typeof LICHTEN)[number] => (LICHTEN as readonly Beeldnaam[]).includes(naam);
 
 export type Schermbeeld = keyof typeof SCHERMEN;
 export type Beeldnaam = Schermbeeld | (typeof LICHTEN)[number];
@@ -63,11 +66,12 @@ function tekenScherm(stift: Stift, naam: Schermbeeld) {
 }
 
 function tekenLicht(stift: Stift, naam: (typeof LICHTEN)[number]) {
-  stift.fillStyle = ZWART;
+  const alarm = naam === 'alarmlicht';
+  stift.fillStyle = alarm ? FELROOD : ZWART;
   stift.fillRect(0, 0, BREED, HOOG);
   stift.lineCap = 'butt';
-  if (naam === 'verboden') {
-    stift.strokeStyle = '#ff2b2b';
+  if (naam !== 'pijl') {
+    stift.strokeStyle = alarm ? WIT : FELROOD;
     // Het vak is breder dan hoog en het licht is vierkant; daarom tekenen we alles op die maat.
     stift.save();
     stift.scale(BREED / HOOG, 1);
@@ -125,7 +129,7 @@ export function maakPoortbeelden() {
       const vel = tekenvel(BREED * NAMEN.length, HOOG, (stift) => NAMEN.forEach((naam, i) => {
         stift.save();
         stift.translate(i * BREED, 0);
-        if (naam === 'pijl' || naam === 'verboden') tekenLicht(stift, naam);
+        if (isLicht(naam)) tekenLicht(stift, naam);
         else tekenScherm(stift, naam);
         stift.restore();
       }));

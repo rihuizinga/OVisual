@@ -60,11 +60,12 @@ export function maakLeven({ wereld, kies, zicht, hal, speler, rustig, bijWeg, pe
     if (r.rit?.mee) return;
     if (gezelschap && gezelschap.leden[0] !== r && !r.rit) return;
     if (letOp(groepVan(r), sec)) return;
-    if (rustig) r.nog = Infinity;
+    // Wie opzij is geduwd, blijft dan daar staan en loopt niet terug.
+    if (rustig) [r.nog, r.thuis] = [Infinity, r.loper.plek];
     if (!r.loper.lift && !navigatie.vloerBij(r.loper.plek) && !inBeeld(r)) return weg(r);
     if (leef(r, sec, wereld, speler.plek)) verder(r);
     if (!gezelschap || !r.aanwezig || gezelschap.leden[0] !== r) return;
-    volgEerste(gezelschap, sec, wereld);
+    if (!rustig) volgEerste(gezelschap, sec, wereld);
     if (isSamen(gezelschap)) praatSamen(gezelschap, sec, toeval);
     else for (const lid of gezelschap.leden.slice(1)) lid.gebaar = 'staan';
   }

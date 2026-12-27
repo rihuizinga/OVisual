@@ -24,12 +24,18 @@ it('gaat over de dichtstbijzijnde brug en nooit door het water', async () => {
 
 it('neemt een andere brug als je over de eerste toch niet kunt', async () => {
   const overzicht = maak();
-  for (let keer = 0; keer < 2; keer++) {
-    const lijn = (await zoek(overzicht, [5, 5], [5, 25]))!;
-    overzicht.blokkeer(lijn.filter(([x, z]) => x < 70 && z > 11 && z < 19));
+  let anders = (await zoek(overzicht, [5, 5], [5, 25]))!;
+  for (let keer = 0; keer < 12 && anders.every(([x]) => x < 100); keer++) {
+    overzicht.blokkeer(anders.filter(([x, z]) => x < 70 && z > 9 && z < 21));
+    anders = (await zoek(overzicht, [5, 5], [5, 25]))!;
   }
-  const anders = (await zoek(overzicht, [5, 5], [5, 25]))!;
   expect(Math.max(...anders.map(([x]) => x))).toBeGreaterThan(175);
+});
+
+it('laat de straat aan beide kanten open als je ergens niet kunt oversteken', async () => {
+  const overzicht = maak();
+  overzicht.blokkeer([[61, 7], [61, 9], [61, 11]]);
+  for (const z of [5, 25]) expect(await zoek(overzicht, [5, z], [120, z])).toHaveLength((await zoek(maak(), [5, z], [120, z]))!.length);
 });
 
 it('geeft niets als er geen weg is', async () => {

@@ -86,7 +86,7 @@ export default [
   gesprek('zes-jaar-niet-gebeld',
     { over: 'ontmoeting', titel: 'Voor het eerst weer samen eten', leeftijd: ['oud',
       'volwassen'], aard: ['nuchter', 'vriendelijk', 'kortaf'] }, {
-    begin: ['neutraal', 'Wat bestel je voor iemand die je zes jaar niet gezien hebt? Ik sta er al een kwartier over na te denken.', {
+    begin: ['neutraal', 'Wat bestel je voor iemand die je zes jaar niet gezien hebt? Ik denk er al een kwartier over na.', {
      'Wie is het?': 'wie', 'Iets warms.': 'warm', 'Zes jaar is lang.': 'lang' }],
     wie: ['neutraal', 'Mijn zoon. We hebben een tijd niet… Nou ja. We waren allebei heel goed in niet bellen.', {
      'Wie heeft er dan nu gebeld?': 'belde', 'Ben je zenuwachtig?': 'zenuw' }],

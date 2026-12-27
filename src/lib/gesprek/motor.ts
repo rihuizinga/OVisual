@@ -1,9 +1,8 @@
 import type { Gebaar, Gezicht } from '@/lib/3d/wereld/typen';
-import type { Geheugen } from './geheugen';
-import { kiesUit, passend, type Aanbod, type Toeval } from './kies';
+import { kiesUit, type Aanbod, type Toeval } from './kies';
 import { slotsVan, vulIn, type Omgeving } from './omgeving';
 import type { Gesprek, Keuze, Persoon, Slots } from './typen';
-import { AFSCHEID, IETS_ANDERS, NIETS_ANDERS, SPELER, TREIN_KOMT } from './zinnen';
+import { AFSCHEID, SPELER, TREIN_KOMT } from './zinnen';
 
 export interface Regel {
   wie: 'speler' | 'ander';
@@ -75,17 +74,4 @@ export function stop(stand: Stand, toeval: Toeval = Math.random): Stand {
 /** De trein van de ander komt. */
 export function onderbreek(stand: Stand, toeval: Toeval = Math.random): Stand {
   return stand.klaar ? stand : sluit(stand, 'onderbroken', kiesUit(TREIN_KOMT[stand.persoon.aard], toeval));
-}
-
-/** Een ander onderwerp met dezelfde persoon. Is er niets meer, dan rondt de ander het gesprek af. */
-export function ietsAnders(
-  stand: Stand, lijst: readonly Gesprek[], nu: Omgeving, geheugen: Geheugen, toeval: Toeval = Math.random,
-): Stand {
-  if (stand.klaar) return stand;
-  const { persoon, gesprek, log, gezegd } = stand;
-  const kan = passend(lijst.filter(({ los, rol, over }) => (los || rol) && over !== gesprek.over), nu, persoon, geheugen)
-    .filter(({ id }) => id !== gesprek.id);
-  if (kan.length === 0) return sluit(stand, 'gestopt', NIETS_ANDERS, SPELER.anders);
-  const vorige = { persoon, gezegd, slots: slotsVan(nu), log: [...log, ...regels('speler', [SPELER.anders])] };
-  return naarKnoop({ ...vorige, gesprek: kiesUit(kan, toeval) }, 'begin', [kiesUit(IETS_ANDERS, toeval)]);
 }

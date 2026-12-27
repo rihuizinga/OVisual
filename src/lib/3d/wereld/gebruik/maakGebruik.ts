@@ -67,11 +67,18 @@ function maakMelder(bijGebruik: Opzet['bijGebruik']) {
 /** De beweging die je personage maakt als je iets doet. */
 function maakGebaren() {
   let [nu, nog, reik]: [Gebaar | null, number, Plaats | undefined] = [null, 0, undefined];
+  let scan: ReturnType<NonNullable<Handeling['scan']>> | undefined;
   return {
     nu: () => nu,
     /** Waar je hand naartoe gaat; zonder plek blijft die voor je. */
     reik: () => (nu ? reik : undefined),
-    begin: (gebaar: Gebaar | undefined, naar?: Plaats) => void (gebaar && ([nu, nog, reik] = [gebaar, GEBAAR_S, naar])),
+    /** Het glas waar je iets voor houdt. */
+    scan: () => (nu ? scan : undefined),
+    begin(handeling: Handeling, naar?: Plaats) {
+      if (!handeling.gebaar) return;
+      scan = handeling.scan?.();
+      [nu, nog, reik] = [handeling.gebaar, GEBAAR_S, scan ? undefined : naar];
+    },
     ververs(sec: number, snelheid: number) {
       nog -= sec;
       if (nog <= 0 || snelheid > 0.1) nu = null;
@@ -86,8 +93,6 @@ function maakKeuze({ dingen, speler, navigatie, zichtbaar }: Required<Pick<Opzet
   let gekozen = false;
   let rustig = false;
   let stippen: Bedienbaar[] = [];
-  /** Opstaan kan niet meer als je al staat. */
-  const bestaat = ({ id }: Bedienbaar) => dingen().some((een) => een.id === id);
   return {
     ding: () => ding,
     stippen: () => stippen,
@@ -108,7 +113,11 @@ function maakKeuze({ dingen, speler, navigatie, zichtbaar }: Required<Pick<Opzet
       // Net opgestaan: 'Sta op' slaat nergens meer op.
       if (ding?.id === OPSTAAN) [ding, gekozen] = [null, false];
       const loopt = speler.bezig() === 'lopen';
-      if (loopt && gekozen && ding && (speler.onderweg() || (bestaat(ding) && plat(speler.stand(), ding.plek()) < LOS_M))) return;
+      // Wat er niet meer is, zoals opstaan als je al staat, laat je los.
+      // Een ding kan ook andere knoppen krijgen, zoals het rek waar je net een fiets uit huurde.
+      const zelfde = gekozen && ding ? dingen().find(({ id }) => id === ding?.id) : undefined;
+      const dichtbij = zelfde && plat(speler.stand(), zelfde.plek()) < LOS_M;
+      if (loopt && gekozen && ding && (speler.onderweg() || dichtbij)) return void (ding = zelfde ?? ding);
       gekozen = false;
       ding = rustig ? kiesDing(dingen(), speler.stand(), navigatie, ding?.id ?? null) : null;
     },
@@ -123,7 +132,7 @@ export function maakGebruik({ dingen, tas, speler, navigatie, loop, bijGebruik, 
   let sinds = ELKE_S;
 
   function voer(handeling: Handeling, plek?: Plaats) {
-    gebaren.begin(handeling.gebaar, plek);
+    gebaren.begin(handeling, plek);
     handeling.doe();
     meld();
   }
@@ -156,7 +165,7 @@ export function maakGebruik({ dingen, tas, speler, navigatie, loop, bijGebruik, 
     plekken: () => ({ ding: keuze.ding()?.plek() ?? null, rondom: keuze.stippen().map((wat) => wat.plek()) }),
     /** Hoe je personage er nu bij staat, zolang het iets doet. */
     gebaar: gebaren.nu,
-    reik: gebaren.reik,
+    reik: gebaren.reik, scan: gebaren.scan,
     doe(id: string) {
       const wat = keuze.ding();
       if (!wat) return;

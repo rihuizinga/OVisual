@@ -6,6 +6,8 @@ import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
 const WERK_MS = 6;
 /** Lukt het niet, dan proberen we het na een tijdje nog eens; tot die tijd wacht de trein. */
 const OPNIEUW_MS = 20_000;
+/** Vraagt geen trein er meer om, dan ben je uitgestapt. Het station is te groot om voor niets te bewaren. */
+const BEWAAR_MS = 5000;
 
 interface Klaar {
   kent: (spoor: string) => boolean;
@@ -19,6 +21,7 @@ export function maakVooruit<T extends Klaar>(
   haal: (volgende: Volgende) => Promise<Stationsgegevens | null>, bouw: (gegevens: Stationsgegevens) => Werk<T>,
 ) {
   let [code, mislukt]: [string | null, number] = [null, -Infinity];
+  let gevraagd = 0;
   let werk: Werk<T> | null = null;
   let klaar: T | null = null;
   const beurt = maakBeurt();
@@ -48,12 +51,16 @@ export function maakVooruit<T extends Klaar>(
   return {
     /** Kan de trein hierheen? De eerste keer beginnen we met bouwen; het antwoord is ja zodra het station er staat. */
     vraag(volgende: Volgende): boolean {
+      gevraagd = performance.now();
       if (volgende.code !== code && performance.now() - mislukt > OPNIEUW_MS) begin(volgende);
       return code === volgende.code && klaar !== null && klaar.kent(volgende.spoor);
     },
     /** Het station dat klaarstaat, of null als het nog niet af is. */
     klaar: () => klaar,
-    ververs() {
+    /** `rijdt`: je bent onderweg naar dit station; dan vraagt niemand er meer om, maar heb je het straks nodig. */
+    ververs(rijdt: boolean) {
+      if (rijdt) gevraagd = performance.now();
+      if (code && performance.now() - gevraagd > BEWAAR_MS) wis();
       klaar?.ververs();
       if (!werk) return;
       const tot = performance.now() + beurt(WERK_MS);

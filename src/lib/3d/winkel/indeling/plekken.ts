@@ -1,6 +1,7 @@
 import type { Winkelplekken } from '@/lib/winkel/mensen/stap';
 import type { Punt } from '../../spoor/spoorpad';
 import type { Hindernis, Stand } from '../../wereld/typen';
+import { zoekScanners } from './scanners';
 import { inWinkel, NAAR_VOREN, staVoor } from './stelsel';
 import type { Meubel, Sluis, Vakplek, Winkelmaat } from './typen';
 
@@ -126,11 +127,12 @@ const achterBalie = (balie: Meubel, rechts: number): Stand => {
 export function zoekPlekken(opzet: Opzet): Winkelplekken & { zelfscan: boolean } {
   const { maat, meubels, sluis, vakken } = opzet;
   const { kassa, balie, zelfscan } = kassaplekken(meubels);
+  const scanners = zoekScanners(meubels, sluis);
   const binnen = sluis ? stand([sluis.ingang[0], sluis.z - 0.8], 0) : stand([0, -0.7], 0);
   const poort = sluis && stand([sluis.uitgang[0], sluis.z - 0.45], Math.PI);
   const buiten = stand([sluis ? sluis.uitgang[0] : maat.soort === 'snacks' ? 0 : 0.6, maat.soort === 'snacks' ? 1.8 : 0.9], Math.PI);
   if (maat.soort === 'snacks') {
-    return { binnen: stand([0, 0.9], 0), buiten, poort: null, kassa, rij: [], personeel: [], wacht: [], ophalen: null, zelfscan };
+    return { binnen: stand([0, 0.9], 0), buiten, poort: null, kassa, rij: [], personeel: [], wacht: [], ophalen: null, zelfscan, scanners };
   }
 
   const vast = [...kassa, ...(poort ? [poort] : []), binnen].map(punt);
@@ -170,7 +172,7 @@ export function zoekPlekken(opzet: Opzet): Winkelplekken & { zelfscan: boolean }
     ? [achterBalie(balie, kassaRechts(balie)), achterBalie(balie, ophaalRechts(balie))]
     : zoekPost().map((p) => stand(p, naar(p, punt(eerste))));
   return {
-    binnen, buiten, poort, kassa, zelfscan, personeel, ophalen,
+    binnen, buiten, poort, kassa, scanners, zelfscan, personeel, ophalen,
     rij: rij.map((p, i) => stand(p, naar(p, rij[i - 1] ?? punt(eerste)))),
     wacht: ophalen ? kies([ophalen.x, ophalen.z + 1], 4).map((p) => stand(p, naar(p, punt(ophalen)))) : [],
   };

@@ -13,6 +13,8 @@ export interface Kleurvlakken {
 
 /** Kleuren die dichter bij elkaar liggen tellen als één; zo verdwijnt ook de vage rand van de tekening. */
 const ZELFDE = 28;
+/** Meer past er niet in het nummer dat een vakje bewaart, zie `Randcellen`. Echte treinen hebben er enkele tientallen. */
+const HOOGUIT = 256;
 /** Een kleur telt mee vanaf dit deel van de tekening. */
 const MINSTENS = 1 / 2500;
 /** Kleinere vlekjes gaan op in hun omgeving. */
@@ -32,7 +34,7 @@ export function hoofdkleuren({ width, height, data }: Pixels): Rgb[] {
   }
   const uit: Rgb[] = [];
   for (const [kleur, aantal] of [...telling].sort((a, b) => b[1] - a[1])) {
-    if (aantal < Math.max(4, width * height * MINSTENS)) break;
+    if (aantal < Math.max(4, width * height * MINSTENS) || uit.length === HOOGUIT) break;
     const rgb: Rgb = [kleur >> 16, (kleur >> 8) & 255, kleur & 255];
     if (uit.every((een) => verschil(een, ...rgb) >= ZELFDE)) uit.push(rgb);
   }

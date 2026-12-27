@@ -3,6 +3,7 @@ import { oppervlak } from '@/lib/wegen/grenzen';
 import type { Punt } from '../../../spoor/spoorpad';
 import { maakProjectie } from '../../../spoor/wereld';
 import { kleurPleinen } from './pleinen';
+import { kleurStationsbuurt } from './stationsbuurt';
 import { grondsoort, type Kaartkenmerken } from './grondsoort';
 import type { Gronddeel } from '../typen';
 import { maakWaterdiepte } from './waterdiepte';
@@ -62,5 +63,5 @@ export function leesKaart(stukken: readonly Kaartstuk[], midden: Coordinaat): Gr
     const diep = vloer.peil === 'water' ? diepte(ringen) : undefined;
     return [{ ...vloer, ringen, ...(diep && { diepte: diep }), ...(boven && { brug: true as const }) }];
   });
-  return kleurPleinen(delen, midden);
+  return kleurStationsbuurt(kleurPleinen(delen, midden), midden);
 }

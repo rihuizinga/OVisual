@@ -66,7 +66,7 @@ test('uit een bodywarmer komen de mouwen van de trui, uit een regenjas niet', ()
 });
 
 test('een jas met minder driehoeken houdt een hele zoom, zonder rafels', () => {
-  const jassen = ['jack', 'winterjas', 'mantel', 'blazer', 'uniform', 'regenjas', 'bodywarmer', 'hesje'];
+  const jassen = ['jack', 'winterjas', 'mantel', 'blazer', 'uniform', 'regenjas', 'bodywarmer', 'hesje', 'dienstvest'];
   for (const naam of [...jassen.map((j) => `jas:${j}`), 'boven:trui', 'boven:hoodie']) {
     const vorm = onderdeel(naam);
     const plek = vorm.attributes.position!;

@@ -39,9 +39,11 @@ test('de brug bolt in het midden en sluit aan beide kanten vlak aan', () => {
   expect(bolling(0, 0)).toBe(0);
 });
 
-test('de straat laat precies de treden en het brugdek weg, en een bank daar komt niet dubbel', () => {
+test('de straat laat precies de treden, het brugdek en de tuinpaden weg, en een bank daar komt niet dubbel', () => {
   const plein = maakStationsplein({ delen, midden, cirkel: { value: new THREE.Vector3(0, 0, 150) }, maand: 0 })!;
-  expect(plein.weg.size).toBe(21);
+  const tuinpaden = [...plein.weg].filter(({ soort }) => soort === 'grind' || soort === 'natuursteen').length;
+  expect(tuinpaden).toBeGreaterThan(1);
+  expect(plein.weg.size).toBe(21 + tuinpaden);
   expect([...plein.weg].filter(({ brug }) => brug)).toHaveLength(1);
   expect(plein.bezet([-26.8, -228.6], 'bank')).toBe(true);
   expect(plein.bezet([-20, -190], 'bank')).toBe(false);

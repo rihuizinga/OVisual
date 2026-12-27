@@ -1,8 +1,11 @@
-import { donerbord } from '../../../merken/losseLetters';
+import * as THREE from 'three';
+import { donerletters } from '../../../merken/losseLetters';
 import type { Punt } from '../../../spoor/spoorpad';
 import type { Bouwplaats } from '../../basis/bouwplaats';
+import { plak } from '../../basis/bordenvel';
 import { Oppervlak } from '../../basis/oppervlak';
 import { rechthoek } from '../../basis/stelsel';
+import { tekenvel } from '../../basis/tekenvel';
 import { doos, verf, type Verf } from '../../basis/vormen';
 import { DONKERSTAAL, licht, STAAL, ZWART } from '../../onderdelen/verven';
 import { MOZAIEK_Y, PLEISTER, WIT_Y } from '../halwand';
@@ -48,24 +51,27 @@ function stoepbord(plaats: Bouwplaats, v: number, u: number) {
   for (const kant of [-1, 1]) {
     plaats.lak(doos([breed, hoog, 0.025], [v, hoog / 2, u + kant * (voet / 2)], DONKERSTAAL, { draai: [-kant * schuin, 0, 0] }));
   }
-  const naam = plaats.borden.beeld('doner stoepbord', 200, 104, (stift) => donerbord(stift, 200, 104));
+  const naam = plaats.borden.beeld('doner stoepbord', 200, 104, (stift) => {
+    stift.fillStyle = '#ffffff';
+    stift.fillRect(0, 0, 200, 104);
+    donerletters(stift, 200, 104);
+  });
   plaats.borden.hang(plaats.laag, naam, [0.5, 0.26], { x: v, y: 0.62, z: u + voet / 2 + 0.03, graden: 180 });
   plaats.hindernis(rechthoek(v - breed / 2, u - voet - 0.02, v + breed / 2, u + voet + 0.02), 0, 1);
 }
 
-/** Smal wit vlak met daarboven het kleine bord van The Döner Company, op twee pinnen. */
+/** Smal wit vlak met daarboven de kleine losse letters van The Döner Company. */
 function donervlak(plaats: Bouwplaats, van: number, tot: number) {
   const { u } = NOORDWAND;
   const midden = (van + tot) / 2;
   const [breed, hoog, y] = [0.9, 0.46, 3.05];
-  plaats.lak(
-    doos([tot - van, WIT_Y, 0.06], [midden, HAL_Y, u - 0.03], PLEISTER),
-    doos([tot - van, 0.1, 0.04], [midden, 0.025, u], STAAL),
-    doos([breed + 0.03, hoog + 0.03, 0.03], [midden, y - hoog / 2 - 0.015, u + 0.09], DONKERSTAAL),
-    ...[-0.3, 0.3].map((opzij) => doos([0.03, 0.03, 0.09], [midden + opzij, y, u + 0.045], DONKERSTAAL)),
-  );
-  const beeld = plaats.borden.beeld('doner noordwand', 230, 118, (stift) => donerbord(stift, 230, 118));
-  plaats.borden.hang(plaats.laag, beeld, [breed, hoog], { x: midden, y, z: u + 0.108, graden: 180 });
+  plaats.lak(doos([tot - van, WIT_Y, 0.06], [midden, HAL_Y, u - 0.03], PLEISTER), doos([tot - van, 0.1, 0.04], [midden, 0.025, u], STAAL));
+  const beeld = new THREE.CanvasTexture(tekenvel(288, 148, (stift) => donerletters(stift, 288, 148)));
+  [beeld.colorSpace, beeld.anisotropy] = [THREE.SRGBColorSpace, 8];
+  const vlak = new Oppervlak();
+  plak(vlak, { breed: 288, hoog: 148 }, { x: 0, y: 0, b: 288, h: 148 }, [breed, hoog], { x: midden, y, z: u + 0.03, graden: 180 });
+  const stof = new THREE.MeshStandardMaterial({ map: beeld, roughness: 0.5, transparent: true, depthWrite: false });
+  plaats.los(new THREE.Mesh(vlak.bouw(), stof));
   stoepbord(plaats, midden, u + STOEPBORD_M);
 }
 

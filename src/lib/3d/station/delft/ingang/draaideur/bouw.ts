@@ -25,7 +25,7 @@ const streepje = ([x, y, z]: Drie, graden: number): Vorm =>
 /** De vleugels worden voor deze straal getekend en per deur op maat geschaald. */
 export const VLEUGEL_R = 1.9;
 
-/** Eén vleugel, langs de x-as vanaf de as; het glas gaat apart. */
+/** Eén vleugel, langs de x-as vanaf de as: metaal onder en boven, geen stijl aan de rand. Die zou vlak voor de camera langs zwaaien. */
 export function vleugelkozijn(): Vorm {
   const [van, tot] = [0.02, VLEUGEL_R - 0.07];
   const [lang, hoog] = [tot - van, TROMMEL_HOOG - 0.08];
@@ -34,7 +34,6 @@ export function vleugelkozijn(): Vorm {
   return voegSamen([
     doos([lang, 0.1, DIK_M], [(van + tot) / 2, 0.05, 0], DONKERSTAAL),
     doos([lang, 0.07, DIK_M], [(van + tot) / 2, hoog - 0.07, 0], DONKERSTAAL),
-    doos([0.06, hoog - 0.05, DIK_M], [tot - 0.03, 0.05, 0], DONKERSTAAL),
     ...strepen,
   ]);
 }

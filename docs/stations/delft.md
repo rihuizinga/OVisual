@@ -23,13 +23,13 @@ The Döner Company in de noordhal zitten, en in welke volgorde, komt van een fot
 26 december 2026.
 
 De noordwand van de hal komt van foto's van de eigenaar: van links naar rechts mozaïek met een schuine rand, de open Kiosk met een rood
-bord als tekstballon, een smal wit vlak met het bordje van The Döner Company, een nis met drie gele kaartautomaten en een grijze kast, en
+bord als tekstballon, een smal wit vlak met kleine losse letters van The Döner Company, een nis met drie gele kaartautomaten en een grijze kast, en
 een mozaïekpijler die naar boven breder wordt. Eén automaat staat bij de poortjes. Smullers zit volgens die foto's in de westwand, rechts
 van de ingang van de gemeente. GWK Travelex staat bij NS op de lijst, maar voor de plek is geen bron: die laten we weg.
 
 ## Geschat
 
-- Maat van de vloerplaten in de hal: 144 bij 72 centimeter. Dat ze groot, donker grijsbruin en mat zijn, laat een foto van de
+- Maat van de vloerplaten in de hal: 144 bij 72 centimeter. Dat ze groot, donker antraciet en mat zijn, laat een foto van de
   eigenaar zien. [Architectural Record](https://www.architecturalrecord.com/articles/11548-municipal-offices-and-train-station) noemt
   zwart basalt ("Olivian black").
 - Zuilen en schuine wanden: gebroken tegels, ongeveer 64 procent wit, 20 procent lichtgrijs, 9 procent middenblauw en 7 procent donkerblauw, zonder zwart. De
@@ -45,7 +45,7 @@ van de ingang van de gemeente. GWK Travelex staat bij NS op de lijst, maar voor 
   begint en hoog eindigt laten foto's van de eigenaar zien; de maten en de plek van de zuilen zijn geschat.
 - De maten van elke winkel. NS geeft voor de meeste zaken geen bruikbare plek; in de gegevens hebben die `geschat: true`. Een pand zonder zaak bij NS blijft dicht en krijgt geen naam.
 - De balie Reisinformatie: een los eiland bij de oostgevel, net buiten de poortjes. Vorm, tekst en plek volgen foto's van de eigenaar, de
-  maten (2,6 bij 1,5 meter, 2,9 hoog) zijn geschat. Wanneer er iemand zit, zegt geen bron: we houden 7 tot 20 uur aan.
+  maten (2,6 bij 1,5 meter, 2,9 hoog) en de afstand tot het glas zijn geschat. Erachter staat langs het glas een rij metalen banken. Wanneer er iemand zit, zegt geen bron: we houden 7 tot 20 uur aan.
 - De wanden van de hal: mozaïek tot 2,8 meter en daarboven glad wit met een bocht naar het plafond, van foto's van de eigenaar. De houten
   wand die hier eerst stond was een aanname zonder bron en is weg.
 - De ingang van de gemeente in de westwand: een boog van 8 bij 3,3 meter met een glazen pui, een draaideur en een gewone deur. Vorm en
@@ -62,7 +62,7 @@ van de ingang van de gemeente. GWK Travelex staat bij NS op de lijst, maar voor 
 - De stadskaart op het plafond is een eigen tekening in gravurestijl, geen kopie van de kaart uit 1877. Grachten (BGT) en huizen (BAG)
   liggen waar ze nu liggen; de polderlijnen eromheen zijn verzonnen. De schaal en de ligging op het plafond zijn geschat: hij is goed te
   lezen voor wie vanaf de tussenverdieping omhoog kijkt. Een echte kaart kan erin met `KAARTBEELD` in `delft/plafond/kaart.ts`.
-- Vier roltrappen met aan weerszijden een brede donkergrijze trap met lichte strepen en bruine leuningen, en palen met een bordje ervoor:
+- Vier roltrappen met aan weerszijden een brede donkergrijze trap met lichte strepen en metalen leuningen, en palen met een bordje ervoor:
   aantal en uiterlijk komen van foto's van de eigenaar, de breedte (4 meter per trap) en de rijrichting per roltrap zijn geschat.
 - De tekening op de latten is donkerblauw, zoals de eigenaar hem kent. Volgens de eigenaar zijn de latten aan één kant van de hal zonder
   tekening; welke kant dat is, weten we niet, dus hier hebben ze hem overal.
@@ -116,7 +116,7 @@ Die periodes zijn onze keuze, net als het aantal kringen (zes) en hun precieze p
 - **Zeker**: de hal heeft automatische draaideuren. [Treinreiziger.nl](https://www.treinreiziger.nl/treinen-moeten-langzamer-door-nieuwe-spoortunnel-delft/)
   schreef in 2015 dat ze door de luchtdruk uit de tunnel te snel draaiden. Een foto van de eigenaar laat er minstens drie op een rij zien.
 - **Van de eigenaar**: alle ingangen hebben draaideuren, niet alleen die aan het Stationsplein.
-- **Geschat**: doorsnee 3,8 meter en 3 meter waar minder ruimte is, 2,5 meter hoog, een kap van 40 centimeter, drie vleugels, en de plek van de gewone deur met het vluchtbord.
+- **Geschat**: doorsnee 3,8 meter en 3 meter waar minder ruimte is, 2,5 meter hoog, een kap van 40 centimeter, drie glazen vleugels met alleen boven en onder metaal, en de plek van de gewone deur met het vluchtbord.
 - Bij elke ingang is ook een gewone deur, voor rolstoel, kinderwagen en fiets; aan het Stationsplein één voor de drie draaideuren samen.
 - Je loopt rechts langs de as. De doorgang is altijd open: elke helft bestaat uit drie vloeren (`draaideur:...`) met een zachte `stroom`
   in de draairichting. Wie aan de verkeerde kant instapt of stilstaat, wordt meegenomen tot die eruit is; een proef begint op elke plek.

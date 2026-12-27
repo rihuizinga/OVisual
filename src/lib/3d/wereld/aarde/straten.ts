@@ -3,8 +3,9 @@ import type { Grond } from '../../../wegen/grond';
 import type { Buitenspullen } from '../../omgeving/spullen';
 import { maakBuitengrond, splitsKaart, splitsSpullen } from '../../omgeving/straat';
 import type { Punt } from '../../spoor/spoorpad';
+import { marktInfoborden } from '../../omgeving/bijzonder/markt/infoborden';
 import { marktZitplekken } from '../../omgeving/bijzonder/markt/zitplekken';
-import type { Hindernis, Plaats, Zitplek } from '../typen';
+import type { Bedienbaar, Hindernis, Plaats, Zitplek } from '../typen';
 import type { Stationsplek } from './aarde';
 import type { Grondlaag } from './grondlaag';
 import { maakVerrelegger } from './verrelegger';
@@ -15,6 +16,10 @@ type Buitengrond = ReturnType<typeof maakBuitengrond>;
 /** Waar het station de straat openhoudt. */
 const openVoor = ({ gaten, vervangt }: Stationsplek) => [...gaten, ...vervangt];
 const opMarkt = (kaart: { midden: Coordinaat } | null | false, ik: Plaats) => (kaart ? marktZitplekken(kaart.midden, ik) : []);
+type Lees = (tekst: string) => void;
+/** Borden die je kunt lezen; `meld` toont de tekst. */
+const bordenOpMarkt = (kaart: { midden: Coordinaat } | null | false, ik: Plaats, meld: Lees): Bedienbaar[] =>
+  (kaart ? marktInfoborden(kaart.midden, ik, meld) : []);
 
 /** Legt echte straten over de luchtfoto van een station, ook als je later terugkomt. Ze verdwijnen samen met hun grond. */
 export function maakStratenlegger(vraagBeeld: () => void) {
@@ -74,12 +79,12 @@ export function maakStratenlegger(vraagBeeld: () => void) {
     /** Mag later komen dan de straat zelf. */
     zetSpullen(grond: Grondlaag, plekken: Buitenspullen, bijHindernissen: Meld, midden: Coordinaat) {
       spullen = { plekken, bijHindernissen, midden };
-      const straat = liggend.get(grond);
-      if (straat) zetSpullen(straat, midden);
+      if (liggend.has(grond)) zetSpullen(liggend.get(grond)!, midden);
     },
     /** Plaatsen op de straatbanken vlak bij jou, ook in het centrum en op de Markt. */
     zitplekken: (grond: Grondlaag, ik: Plaats): Zitplek[] =>
       [...(liggend.get(grond)?.spullen.zitplekken(ik) ?? []), ...verre.zitplekken(grond, ik), ...opMarkt(liggend.has(grond) && kaart, ik)],
+    infoborden: (grond: Grondlaag, ik: Plaats, meld: Lees) => bordenOpMarkt(liggend.has(grond) && kaart, ik, meld),
     zetLampen(grond: Grondlaag, sterkte: number) {
       lampen = sterkte;
       liggend.get(grond)?.spullen.zetLampen(sterkte);

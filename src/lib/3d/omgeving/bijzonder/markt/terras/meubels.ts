@@ -105,17 +105,20 @@ export function bouwParasol(m: Metselaar, open: boolean) {
   });
 }
 
+/** Zo laag dat je eroverheen de tafels ziet. */
+const BAK_M = 0.42;
+
 /** Plantenbak van cortenstaal met groenblijvende struiken. */
 export function bouwPlantenbak(m: Metselaar, lang: number) {
   const half = lang / 2;
-  blok(m, [-half, 0, -0.24], [half, 0.62, 0.24], CORTEN, BLAD);
+  blok(m, [-half, 0, -0.24], [half, BAK_M, 0.24], CORTEN, BLAD);
   const aantal = Math.round(lang / 0.42);
-  m.laag('ver', () => blok(m, [-half, 0.62, -0.2], [half, 1.15, 0.2], BLAD));
+  m.laag('ver', () => blok(m, [-half, BAK_M, -0.2], [half, 0.84, 0.2], BLAD));
   m.laag('klein', () => {
   for (let i = 0; i < aantal; i++) {
     const breed = 0.24 + 0.05 * Math.sin(i * 2.4);
-    m.in(opPlek(-half + ((i + 0.5) * lang) / aantal, 0.56, 0.03 * Math.cos(i * 3), i * 50), () => {
-      m.rond([[breed * 0.7, 0], [breed, 0.2], [breed * 0.8, 0.4 + breed * 0.3], [0.02, 0.62 + breed * 0.4]], 5, BLAD);
+    m.in(opPlek(-half + ((i + 0.5) * lang) / aantal, BAK_M - 0.06, 0.03 * Math.cos(i * 3), i * 50), () => {
+      m.rond([[breed * 0.7, 0], [breed, 0.12], [breed * 0.8, 0.26 + breed * 0.2], [0.02, 0.38 + breed * 0.3]], 5, BLAD);
     });
   }
   });
@@ -124,12 +127,12 @@ export function bouwPlantenbak(m: Metselaar, lang: number) {
 /** Windscherm: een dichte plaat onderaan en een metalen raam erboven, waar je doorheen kijkt. */
 export function bouwWindscherm(m: Metselaar, lang: number) {
   const half = lang / 2;
-  blok(m, [-half, 0.08, -0.015], [half, 0.62, 0.015], METAAL);
-  blok(m, [-half, 1.42, -0.02], [half, 1.46, 0.02], METAAL);
+  blok(m, [-half, 0.08, -0.015], [half, 0.3, 0.015], METAAL);
+  blok(m, [-half, 1.06, -0.02], [half, 1.1, 0.02], METAAL);
   const vakken = Math.max(1, Math.round(lang / 1.1));
   for (let i = 0; i <= vakken; i++) {
     const x = -half + (i * lang) / vakken;
-    blok(m, [x - 0.02, 0, -0.025], [x + 0.02, 1.46, 0.025], METAAL, null);
+    blok(m, [x - 0.02, 0, -0.025], [x + 0.02, 1.1, 0.025], METAAL, null);
   }
 }
 

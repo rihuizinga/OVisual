@@ -19,6 +19,8 @@ function maakGebouwknoppen(hoe: Weergave, laag: () => Laag, straten: ReturnType<
   return {
     /** Plaatsen op de straatbanken vlak bij jou. */
     zitplekken: (ik: Plaats) => straten.zitplekken(laag().grond, ik),
+    /** Borden vlak bij jou die je kunt lezen. */
+    infoborden: (ik: Plaats, meld: (tekst: string) => void) => straten.infoborden(laag().grond, ik, meld),
     /** Diep onder de grond zie je geen gebouwen en bomen; dan hoeven ze ook niet getekend te worden. */
     toonGebouwen(aan: boolean) {
       laag().gebouwen.tegels.group.visible = laag().grond.groep.visible = aan;

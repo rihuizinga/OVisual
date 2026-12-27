@@ -34,3 +34,4 @@ Beeld 1 t/m 5: echt meegereden op de live website, op 27 december 2026 met bus 6
 live informatie en de bus kwam vijf minuten later. De browser haalde ongeveer 1,3 beeld per seconde, dus de rit duurde langer dan echt.
 Beeld 6 t/m 8: verbeteringen, bekeken in de ontwikkelversie met de klok vooruitgezet.
 Beeld 9 t/m 11: live meegereden met tram 19 van 09:56 naar Prinsenhof, zonder de klok te verzetten.
+- `stap11`: 1 tot en met 3 live met de echte tram 19 tot op Noordeinde (oude camera); 4 tot en met 8 de ontwikkelversie: camera bij in- en uitstappen, twee bussen achter elkaar (tijden voor de foto gelijkgezet) en het bord bij tram 1.

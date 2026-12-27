@@ -21,6 +21,9 @@ export interface Volgende {
   spoor: string;
 }
 
+/** Kan de wereld dit station laten zien? `nooit`: het staat er wel, maar zonder het spoor waar de trein aankomt. */
+export type MagMee = (volgende: Volgende) => boolean | 'nooit';
+
 /** Kun je met deze trein mee, en waarheen? */
 export interface Meestand {
   /** `zoekt`: we kennen het volgende station nog niet, of de wereld is het nog aan het bouwen. */
@@ -53,9 +56,9 @@ async function maakPlan(vertrek: Vertrek, bron: Ritbron): Promise<Reisplan | nul
  * Zoekt uit of de speler met deze trein mee kan: alleen als we het volgende station, het spoor daar en de weg ernaartoe kennen, en de
  * wereld dat station kan bouwen (`magMee`). Tot die tijd wacht de trein.
  */
-export function maakMeereis(vertrek: Vertrek, bron: Ritbron | undefined, magMee: ((volgende: Volgende) => boolean) | undefined) {
+export function maakMeereis(vertrek: Vertrek, bron: Ritbron | undefined, magMee: MagMee | undefined) {
   let plan: Reisplan | null = null;
-  let gevraagd = -Infinity;
+  let [gevraagd, nooit] = [-Infinity, false];
   let kan: Meestand['kan'] = bron && magMee ? 'zoekt' : 'nee';
   const vond = (gevonden: Reisplan | null) => [plan, kan] = [gevonden, gevonden ? 'zoekt' : 'nee'];
   return {
@@ -71,9 +74,12 @@ export function maakMeereis(vertrek: Vertrek, bron: Ritbron | undefined, magMee:
         }
         return false;
       }
+      // Niet blijven vragen: anders blijft dat station voor niets in het geheugen.
+      if (nooit) return false;
       const mag = magMee(plan.volgende);
-      kan = mag ? 'ja' : 'zoekt';
-      return mag;
+      nooit = mag === 'nooit';
+      kan = nooit ? 'nee' : mag ? 'ja' : 'zoekt';
+      return mag === true;
     },
   };
 }

@@ -30,7 +30,7 @@ export interface Invoer {
 
 /** Zegt waar je bent, alleen als dat verandert. */
 function maakMelder(bouw: Wereldbouw, { wandeling }: Acties, bijMelding: Luisteraars['bijMelding']) {
-  const { station, speler, ligging, kijker, omgeving, poortgang, halte, bussen, controle } = bouw;
+  const { station, speler, ligging, kijker, omgeving, poortgang, halte, bussen, controle, fiets } = bouw;
   let melding = BEGINMELDING;
   const inStad = stadsplek(station.midden, station.code);
 
@@ -54,7 +54,8 @@ function maakMelder(bouw: Wereldbouw, { wandeling }: Acties, bijMelding: Luister
     const waar = waarNu(ik, vliegt);
     const kanNietLanden = vliegt && kijker.zoom() <= OPSTIJG_M && omgeving.landing(ik) === null;
     const nieuw = {
-      waar, vliegt, kanNietLanden, doel: wandeling.doel(), ingecheckt: poortgang.ingecheckt(), tegenover: Boolean(controle?.dingen()),
+      waar, vliegt, kanNietLanden, doel: wandeling.doel() ?? fiets.tocht.doel(),
+      ingecheckt: poortgang.ingecheckt(), tegenover: Boolean(controle?.dingen()),
     };
     if ((Object.keys(nieuw) as (keyof typeof nieuw)[]).every((deel) => nieuw[deel] === melding[deel])) return;
     bijMelding((melding = nieuw));

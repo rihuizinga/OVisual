@@ -10,7 +10,7 @@ import { maakBezetting, type Bezet } from './bezetting';
 import { maakHaltedienst, OVERNAME_M } from './haltedienst';
 import type { Haltetrein } from './haltetrein';
 import type { Komend } from './kiesTreinen';
-import type { Reisplan, Ritbron, Volgende } from '../meerijden/meereis';
+import type { MagMee, Reisplan, Ritbron } from '../meerijden/meereis';
 import type { Aankomst } from '../meerijden/onderweg';
 
 /** Lukt een trein niet, dan proberen we diezelfde rit zo lang niet opnieuw. */
@@ -55,7 +55,7 @@ export interface Treinopzet {
   /** Zoekt het volgende station en de weg ernaartoe. Zonder deze bron wacht elke trein tot de speler is uitgestapt. */
   rit?: Ritbron;
   /** Kan de wereld dit station bouwen? Alleen dan vertrekt een trein met de speler erin. */
-  magMee?: (volgende: Volgende) => boolean;
+  magMee?: MagMee;
   /** Waar de wereld getekend wordt; nodig voor het spiegelbeeld in de ruiten als de trein door de tunnel vertrekt. */
   toneel?: Landschapsdoek;
   /** De speler is met deze trein het station uit; hierna is de trein van `maakOnderweg`. */

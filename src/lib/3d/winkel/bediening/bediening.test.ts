@@ -55,6 +55,9 @@ describe('dingen aanraken in de winkel', () => {
     expect(kan('kassa-0')).toEqual(['bon']);
     doe('bon-0', 'bon');
     expect(belangrijk()).toEqual(['Uitgang']);
+    // Aan de kassa ben je klaar: die brengt je naar de scanner bij het poortje.
+    expect(kan('kassa-0')).toEqual(['poort']);
+    expect(zoek('kassa-0').sta!()).toEqual(indeling.plekken.poort);
     expect(gekregen).toEqual([vak.product]);
     doe('poort', 'scan');
     expect(gekregen).toEqual([vak.product, 'bonnetje']);

@@ -81,6 +81,7 @@ function stapInOfUit({ halte, speler }: Wereldbouw, { loopEnDoe }: Acties, doel:
 export function maakSpel(bouw: Wereldbouw, invoer: Invoer, luister: Luisteraars) {
   const acties = maakActies(bouw, luister);
   bouw.bussen?.zetLoper(acties.loopEnDoe);
+  bouw.zitten.zetLoper(acties.loopEnDoe);
   const gebruik = maakDoen(bouw, acties, luister);
   const draai = maakDraai(bouw);
   return {

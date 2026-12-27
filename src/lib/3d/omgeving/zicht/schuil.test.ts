@@ -44,12 +44,32 @@ test('een vak achter de huizen gaat schuil terwijl je loopt, maar niet vanuit ee
   groep.updateMatrixWorld(true);
   const verberger = maakVerberger(groep);
   const ik = new THREE.Vector3(500, 1.7, 40);
+  const reken = () => {
+    for (let i = 0; i < 40; i++) if (!verberger.kijk(ik)) return i;
+    throw new Error('het rekenwerk komt niet klaar');
+  };
   verberger.kijk(ik);
   expect(verberger.gaatSchuil(vak)).toBe(false);
-  verberger.kijk(ik);
+  expect(reken()).toBeGreaterThan(3);
   expect(verberger.gaatSchuil(vak)).toBe(true);
+  // Rennend blijft het antwoord staan terwijl het volgende al wordt uitgerekend.
+  for (let i = 0; i < 60; i++) {
+    ik.z += 0.13;
+    verberger.kijk(ik);
+    if (i > 20) expect(verberger.gaatSchuil(vak)).toBe(true);
+  }
+  // Sta je stil, dan komt er vanzelf een antwoord voor precies deze plek, ook als er te ver vooruit gerekend was.
+  reken();
+  expect(verberger.gaatSchuil(vak)).toBe(true);
+  // Gaat de tegel met de huizen ervoor weg, dan verbergt die meteen niets meer.
+  tegel.visible = false;
+  verberger.kijk(ik);
+  expect(verberger.gaatSchuil(vak)).toBe(false);
+  tegel.visible = true;
   verberger.kijk(ik.setZ(140));
   expect(verberger.gaatSchuil(vak)).toBe(false);
-  verberger.kijk(ik);
-  expect(verberger.gaatSchuil(vak)).toBe(false);
+  for (let i = 0; i < 40; i++) {
+    verberger.kijk(ik.setZ(ik.z - 3));
+    expect(verberger.gaatSchuil(vak)).toBe(false);
+  }
 });

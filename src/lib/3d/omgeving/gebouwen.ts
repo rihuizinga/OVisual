@@ -156,8 +156,8 @@ export function laadGebouwen(opzet: Opzet): Gebouwen {
     ververs() {
       if (gestopt) return;
       haalOp();
-      kiesVakken(camera.position, maakBlikrichting(camera));
-      if (plek.ververs(camera.position)) vraagBeeld();
+      const bezig = kiesVakken(camera.position, maakBlikrichting(camera));
+      if (plek.ververs(camera.position) || bezig) vraagBeeld();
     },
     verplaats(nieuwMidden, foto) {
       if (vast) naarBegin = terugNaarBegin(midden, nieuwMidden);

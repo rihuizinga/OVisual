@@ -32,7 +32,7 @@ export function grensVan(ding: THREE.Mesh): THREE.Box3 | null {
   const bekend = grenzen.get(ding);
   if (bekend) return bekend;
   const drager = ding instanceof THREE.InstancedMesh ? ding : ding.geometry;
-  if (!ding.geometry.boundingBox && ding.geometry.getAttribute('position').array.length === 0) return null;
+  if (!ding.geometry.boundingBox && ding.geometry.getAttribute('position')?.array.length === 0) return null;
   if (!drager.boundingBox) drager.computeBoundingBox();
   const grens = drager.boundingBox!;
   // Een reeks die nog leeg is, krijgt straks pas zijn plekken.

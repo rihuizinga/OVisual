@@ -3,6 +3,8 @@ import { aantalHoeken, hoekVan } from '../pand/hoeken';
 
 /** Om de zoveel meter weten we hoe hoog het dak is. */
 export const RASTER_M = 2;
+/** Een punt ligt hooguit een halve diagonaal van een rasterpunt, en van de rand is een hele diagonaal af; de rest is speling. */
+export const SPELING_M = RASTER_M / Math.SQRT2;
 /** Groter wordt een raster niet; een tegel is hooguit een paar honderd meter breed. */
 const HOOGSTENS = 700;
 /** Hoogte staat in decimeters in een klein getal; dat scheelt de helft aan geheugen. */
@@ -16,9 +18,12 @@ export interface Dakraster {
   z: number;
   breed: number;
   diep: number;
+  /** Het hoogste dak, in meters. */
+  hoogst: number;
   hoog: Int16Array;
 }
 
+type Ruw = Omit<Dakraster, 'hoogst'>;
 type Hoek = readonly [x: number, y: number, z: number];
 
 function leesHoeken(vorm: THREE.BufferGeometry, begin: number): readonly [Hoek, Hoek, Hoek] {
@@ -31,7 +36,7 @@ function leesHoeken(vorm: THREE.BufferGeometry, begin: number): readonly [Hoek, 
 }
 
 /** Zet de hoogte van één driehoek op elk rasterpunt eronder; het hoogste dak wint. */
-function tekenDak(raster: Dakraster, [a, b, c]: readonly [Hoek, Hoek, Hoek]) {
+function tekenDak(raster: Ruw, [a, b, c]: readonly [Hoek, Hoek, Hoek]) {
   const [ux, uy, uz, vx, vy, vz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2], c[0] - a[0], c[1] - a[1], c[2] - a[2]];
   const [nx, ny, nz] = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
   if (Math.abs(ny) < DAK * Math.hypot(nx, ny, nz) || ny === 0) return;
@@ -49,12 +54,15 @@ function tekenDak(raster: Dakraster, [a, b, c]: readonly [Hoek, Hoek, Hoek]) {
   }
 }
 
-/** Haalt overal een rasterstap van de rand af. Wat overblijft is dicht, ook als je een meter verderop staat of een steeg net mist. */
-function maakKleiner({ breed, diep, hoog }: Dakraster): Int16Array {
+/** Haalt rondom een rasterstap van de rand af, ook schuin. Wat overblijft, blijft dicht als je oog tot `SPELING_M` opzij gaat. */
+function maakKleiner({ breed, diep, hoog }: Ruw): Int16Array {
   const op = (i: number, j: number) => (i < 0 || j < 0 || i >= breed || j >= diep ? OPEN : hoog[j * breed + i]!);
   return hoog.map((eigen, nummer) => {
     const [i, j] = [nummer % breed, Math.floor(nummer / breed)];
-    return Math.min(eigen, op(i - 1, j), op(i + 1, j), op(i, j - 1), op(i, j + 1));
+    if (eigen === OPEN) return OPEN;
+    let laagst = eigen;
+    for (let k = 1; k < 9; k += 2) laagst = Math.min(laagst, op(i - 1 + (k % 3), j - 1 + Math.floor(k / 3)));
+    return laagst;
   });
 }
 
@@ -67,7 +75,8 @@ export function maakDakraster(vorm: THREE.BufferGeometry, teltMee: (begin: numbe
   if (!(breed <= HOOGSTENS && diep <= HOOGSTENS)) return null;
   const raster = { x: min.x, z: min.z, breed, diep, hoog: new Int16Array(breed * diep).fill(OPEN) };
   for (let i = 0; i < aantalHoeken(vorm); i += 3) if (teltMee(i)) tekenDak(raster, leesHoeken(vorm, i));
-  return { ...raster, hoog: maakKleiner(raster) };
+  const hoog = maakKleiner(raster);
+  return { ...raster, hoog, hoogst: hoog.reduce((top, dak) => Math.max(top, dak), OPEN) / PER_M };
 }
 
 /** Hoogte van het dak op deze plek, of min oneindig. */

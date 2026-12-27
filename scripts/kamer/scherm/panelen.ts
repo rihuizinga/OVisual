@@ -1,5 +1,6 @@
 import { laatjeVan } from '../laatjes.ts';
 import { aantalVan } from '../logica/inkorten.ts';
+import { opBordvolgorde } from '../logica/bordstand.ts';
 import { geleden } from '../logica/klok.ts';
 import { isNieuw } from '../logica/elders.ts';
 import { klokTijd, rommelOp, type Werkstand } from '../logica/status.ts';
@@ -160,13 +161,20 @@ export function rommelPaneel(problemen: Probleem[], knoppen: Knoppen): Paneel {
   };
 }
 
+const GITHUB = {
+  goed: 'De hoofdversie is goedgekeurd door de controle op GitHub.',
+  fout: 'De controle op GitHub keurde de hoofdversie af.',
+  loopt: 'GitHub controleert de hoofdversie nu. Sinds:',
+};
+
 /** Een controle kan ouder zijn dan de rest van de stand; daarom staat er altijd bij wanneer die was. */
-function controlezin({ controle }: Stand): string {
-  if (!controle) return '<p class="leeg">De hoofdversie is hier nog niet gecontroleerd.</p>';
+function controlezin({ controle, github }: Stand): string {
+  const regels = github ? `<p>${GITHUB[github.uitslag]} Versie ${veilig(github.versie)}, ${datum(github.tijd)}.</p>` : '';
+  if (!controle) return regels || '<p class="leeg">Er is geen verse uitslag van de hoofdversie van nu.</p>';
   const { tijd, toetsen, typefouten, lintfouten } = controle;
   const tests = toetsen ? `${toetsen.geslaagd} tests goed, ${toetsen.mislukt} mislukt` : 'tests onbekend';
   const aantal = (fouten: number | null) => fouten ?? 'onbekend aantal';
-  return `<p>${datum(tijd)}: ${tests}, ${aantal(typefouten)} typefouten en ${aantal(lintfouten)} afspraken niet gevolgd.</p>`;
+  return `${regels}<p>${datum(tijd)}: ${tests}, ${aantal(typefouten)} typefouten en ${aantal(lintfouten)} afspraken niet gevolgd.</p>`;
 }
 
 const nakijkblok = ({ nagekeken = [] }: Stand): string =>
@@ -181,7 +189,7 @@ const nakijkblok = ({ nagekeken = [] }: Stand): string =>
       );
 
 export function bordPaneel(stand: Stand, standen: Werkstand[], [moment, gelezen]: [number, number]): Paneel {
-  const nu = standen.map(
+  const nu = opBordvolgorde(standen).map(
     ({ rol, taak, bord, laatst }) => `<b>${veilig(rol)}</b>: ${veilig(taak.omschrijving)}
     <span class="status">${bord}</span><br><small>Laatste teken ${datum(laatst)}</small>`,
   );
@@ -195,7 +203,8 @@ export function bordPaneel(stand: Stand, standen: Werkstand[], [moment, gelezen]
     ? '<p class="leeg">Er is veel nieuws. Daarom zijn sommige lijsten ingekort; de aantallen kloppen wel.</p>'
     : '';
   const uitleg = `${kort}<p class="leeg">"Klaar" betekent: werk ingeleverd. "Vraag aan jou": alleen jij kunt dit beslissen.
-    "Onbekend": meer dan tien minuten niets gehoord.</p>`;
+    "Werkt, lang geen verslag": wel aan het werk, maar al twee uur niets verteld.
+    "Uit": die computer staat uit. "Onbekend": we zien geen enkel teken meer.</p>`;
   return {
     kop: 'Vertrekbord',
     inhoud:

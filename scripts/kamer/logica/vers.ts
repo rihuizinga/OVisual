@@ -3,6 +3,7 @@ import type {
   Computer,
   Controle,
   Gebeurtenis,
+  Hoofdcontrole,
   Laatje,
   Meting,
   Nakijkwerk,
@@ -11,6 +12,7 @@ import type {
   Probleem,
   Stand,
   Taak,
+  Tekens,
   Verhuisd,
   Verslag,
   Wensenlijst,
@@ -41,6 +43,8 @@ export interface Vers {
   computer?: Computer;
   eigen?: Verhuisd[];
   nagekeken?: Nakijkwerk[];
+  github?: Hoofdcontrole;
+  tekens?: Tekens;
   /** Lijsten zijn ingekort; de aantallen niet. */
   ingekort?: boolean;
   problemen: KortProbleem[];
@@ -125,6 +129,8 @@ function pak(stand: Stand, { gebeurtenissen, opgelost, verslagen, bestanden, boe
     ...(stand.overzicht && { overzicht: stand.overzicht }),
     ...(stand.wensen && { wensen: stand.wensen }),
     ...(stand.nagekeken && { nagekeken: stand.nagekeken }),
+    ...(stand.github && { github: stand.github }),
+    ...(stand.tekens && { tekens: stand.tekens }),
     ...(stand.computer && { computer: stand.computer }),
     ...(stand.eigen && { eigen: stand.eigen }),
     ...(kortIn(stand, { bestanden, boeken, los }) && { ingekort: true }),
@@ -204,6 +210,9 @@ export function voegSamen(oud: Stand, vers: Vers): Stand {
     computer: vers.computer ?? oud.computer,
     eigen: vers.eigen ?? oud.eigen,
     nagekeken: vers.nagekeken ?? oud.nagekeken,
+    // Geen uitslag is ook nieuws: een oude mag niet blijven staan.
+    github: vers.github,
+    tekens: vers.tekens ?? oud.tekens,
     ingekort: vers.ingekort,
     laatjes: vers.laatjes.length ? maakLaatjes(oud.laatjes, vers) : oud.laatjes,
     // Wat open staat, bepaalt de nieuwe meting. Wat eerder is opgelost, blijft voor het terugkijken.

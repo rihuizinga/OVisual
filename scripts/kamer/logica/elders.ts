@@ -1,7 +1,9 @@
-import type { Eigenaarswens, Gebeurtenis, Taak, Verhuisd, Verslag } from '../typen.ts';
+import type { Draait, Eigenaarswens, Gebeurtenis, Stand, Taak, Verhuisd, Verslag } from '../typen.ts';
 
 /** Hoort niemand zo lang iets van een eigen computer, dan weten we niet meer of daar nog gewerkt wordt. */
 export const LANG_STIL = 2 * 60 * 60_000;
+/** Zo lang geldt wat de koerier over de sessies zag. */
+const SESSIES_VERS = 45 * 60_000;
 const VERSCHIL = 2 * 60_000;
 const ELDERS = 'Werkt op een eigen computer';
 
@@ -24,6 +26,12 @@ export function werktElders(
   if (verslag && Date.parse(verslag.tijd) - hier > VERSCHIL) return true;
   // Is het logboek hier het nieuwste teken, dan is deze agent terug.
   return verhuisd && Date.parse(plek.laatst) >= hier && (laatste.soort === 'klaar' || taak.klaar || moment - hier > stilNa);
+}
+
+/** Draait de sessie op dit moment? `undefined`: dat is niet of te lang geleden bekeken. */
+export function draaitNu({ tekens }: Pick<Stand, 'tekens'>, rol: string, moment: number): Draait | undefined {
+  const stil = moment - Date.parse(tekens?.gezien ?? '');
+  return stil >= 0 && stil < SESSIES_VERS ? tekens!.rollen.find((een) => een.rol === rol)?.draait : undefined;
 }
 
 const KLAAR = /(^|[.!?]\s+)(ik ben|mijn werk is|alles is) (nu |helemaal )?klaar([.!]|$)/i;

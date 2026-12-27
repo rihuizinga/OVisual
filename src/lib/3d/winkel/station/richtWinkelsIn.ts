@@ -10,6 +10,7 @@ import { IK } from '../bouwWinkel';
 import type { Wegennet } from '../mensen/wegzoeker';
 import type { Winkelmens } from '../mensen/winkelmensen';
 import { maakHandproducten, type Handproducten } from '../product/inHand';
+import { achterDeWanden, isBinnen } from './wanden';
 import { maakAf, type Werk } from '../werk';
 import { maakAanloop } from './aanloop';
 import { maakBouwploeg } from './bouwploeg';
@@ -137,7 +138,11 @@ export function richtWinkelsIn({ ik: begin, tas = maakEigenTas(), drukte = 1, ..
     groep, tas,
     /** Van de winkels die er al staan. Ze zitten vanzelf ook in de navigatie. */
     vloeren: () => lijst().flatMap((zaak) => zaak.vloeren),
-    hindernissen: () => lijst().flatMap(({ binnen }) => binnen.hindernissen),
+    /** Voor de camera; de navigatie heeft ze al. Ben je binnen, dan hoort alles achter de wanden erbij. */
+    hindernissen: () => [
+      ...lijst().flatMap(({ binnen }) => binnen.hindernissen),
+      ...panden.filter(({ id, pand }) => zaken.has(id) && isBinnen(pand, ik)).flatMap(({ pand }) => achterDeWanden(pand)),
+    ],
     zitplekken: () => lijst().flatMap(({ binnen }) => binnen.zitplekken),
     /** Vraag je `plekken` op terwijl `gebouwd` nog onwaar is, dan wordt alles eerst in één keer afgebouwd. */
     winkels: panden.map(({ id, naam, open }) => ({

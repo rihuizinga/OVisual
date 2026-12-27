@@ -5,6 +5,8 @@ import type { Werk } from './koeling';
 import type { Werk as Stukwerk } from '../werk';
 
 const LAMP = kleur('#fff4e2', 1.5);
+/** Onder zo'n laag plafond hangt een affiche in de weg als je erachter staat. */
+const LAAG_M = 3;
 
 /** De vloer is één vlak; het patroon en de deurmat komen uit de verf. */
 export function legVloer(bouw: Bouwer, { breed, diep, soort }: Indeling) {
@@ -49,7 +51,7 @@ export function bouwRuimte({ bouw, gloed, vel }: Werk, { breed, diep, hoog, lijn
 /** Drie affiches boven de zijwanden of aan het plafond bij de ingang. */
 export function* hangAffiches({ bouw, gloed, vel }: Werk, { breed, hoog, sluis, soort }: Indeling): Stukwerk<void> {
   // Alleen waar een affiche niets bedekt: in een brede winkel met een hal.
-  if (soort === 'snacks' || breed <= 9 || !sluis) return;
+  if (soort === 'snacks' || breed <= 9 || !sluis || hoog < LAAG_M) return;
   const [b, h] = [0.56, 0.77];
   const plekken: [number, number][] = [[-sluis.half - 1.5, -1.9], [sluis.half + 1.6, -2.5]];
   for (const [i, [x, z]] of plekken.entries()) {

@@ -276,8 +276,27 @@ bij PDOK): het plein voor de ingang van NS ligt op 2,0 meter boven NAP, de tramb
 Het plein voor de gemeente loopt over ongeveer vijftig meter af, van 1,9 naar 0,1 meter.
 - `straat/hoogte/straathoogte.ts` geeft de hoogte van de stoep op elke plek. `STRAATHOOGTE_DEEL` staat op 0: alles blijft vlak.
 - Zet hem pas op 1 als alles ermee rekent: grond en spullen, looproutes en hindernissen, trams, bruggen en kades, en het station.
+- Sluit aan met `maakGolf` (`golf.ts`): `hoogte` voor een punt, `vouw` voor een vlak en `knik` voor een rand. Staat de hoogte uit, dan kost
+  dat niets. Grond, stoepranden, spullen, licht, onze bruggen, de luchtfoto en gewone gebouwen rekenen er al mee.
+- Een gebouw zakt in zijn geheel, tot het laagste punt van de straat eromheen. Met `opPlein` in `bijzonder/` blijft het staan.
+- De foto onder de straat (`ondergrond.ts`) ligt vlak onder de rijbaan en alleen bij gewoon water dieper. `kelders.test.ts` loopt alle
+  vloeren onder de grond van station Delft na, met de hoogte uit en aan.
 - De meting staat in `delft.json`, om de tien meter. Vernieuwen: `python3 scripts/omgeving/straathoogte.py`.
 - Onder gebouwen en water is niets gemeten; daar loopt de hoogte vloeiend door. De oude stad (tot 80 centimeter lager) doet niet mee.
+
+## Gekartelde gevels
+
+De bron meet een voorgevel boven een winkel soms gekarteld, tot een meter naar achteren, met scheve strookjes dak ertussen. Die staken door
+de muur. `pand/muur/recht.ts` legt zo'n gevel in één vlak. Een uitbouw met een muur evenwijdig aan de straat erachter blijft staan.
+Een kleine luifel die scheef gemeten is, komt waterpas op zijn laagste punt te liggen.
+
+## Winkels op straat
+
+- `pand/glsl/winkel.ts` tekent op de begane grond een etalage met spullen op twee dieptes, een deur en een houten lijst. Er komt geen
+  driehoek bij. Verder dan 35 tot 75 meter gaat het over in één kleur.
+- Dat er een winkel zit, komt uit de bron of uit onze schatting. Wat er in de etalage ligt is verzonnen
+  (`pand/glsl/waren.ts`: boeken, kleding, brood, planten of aardewerk, per winkel één soort); er staan geen namen op.
+- Lamplicht valt op de spullen. Een egale gloed over de hele ruit maakte van elke pui een leeg wit vlak.
 
 ## Gebouwen op straathoogte
 

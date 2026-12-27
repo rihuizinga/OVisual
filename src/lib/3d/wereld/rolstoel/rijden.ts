@@ -1,4 +1,4 @@
-import { isSmalPoortje, MAX_DREMPEL_M } from '@/lib/3d/navigatie';
+import { isSmalPoortje } from '@/lib/3d/navigatie';
 import { klem, kortsteDraai } from '@/lib/rekenen/getal';
 import type { Navigatie, Plaats, Vloer } from '../typen';
 
@@ -10,6 +10,11 @@ export const ROL_OP_GANG = 3.5;
 const DRAAIT = 3.4;
 /** Half zo breed als de stoel, met een beetje speling. */
 export const STOEL_M = 0.4;
+/**
+ * Over zo'n rand duw je de stoel zelf nog heen. Een route gaat alleen over drempels van 2 cm, maar niet elke stoep heeft bij ons
+ * al een verlaging: wie daar staat, moet er wel weer af kunnen.
+ */
+const MAX_RAND_M = 0.1;
 /** Je voeten steken voor de wielen uit; daar moet ook plek zijn. */
 const [VOETEN_M, VOETEN_BREED_M] = [0.35, 0.2];
 /** Tot hier komen de voetsteunen: die mogen niet boven een trap hangen. */
@@ -37,7 +42,7 @@ export function magRijden(navigatie: Navigatie, van: Plaats, naar: Plaats): bool
   const [hier, daar] = [navigatie.vloerBij(van), navigatie.vloerBij(naar)];
   if (!daar || (hier && isVersperd(hier))) return true;
   if (isVersperd(daar)) return false;
-  if (hier !== daar && Math.abs(naar.y - van.y) > MAX_DREMPEL_M) return false;
+  if (hier !== daar && Math.abs(naar.y - van.y) > MAX_RAND_M) return false;
   const [dx, dz] = [naar.x - van.x, naar.z - van.z];
   const ver = Math.hypot(dx, dz);
   if (ver < 1e-4) return true;

@@ -64,6 +64,12 @@ if (vStof <= ${STOF.hoofd} || vStof == ${STOF.hand}) {
 }
 `;
 
+/** Lampen aan het plafond, zoals in een trein: alles krijgt zijn eigen kleur terug, en wat naar boven kijkt het meest. */
+const LAMPLICHT = /* glsl */ `
+#include <emissivemap_fragment>
+totalEmissiveRadiance *= diffuseColor.rgb * (0.8 + 0.3 * inverseTransformDirection(normal, viewMatrix).y);
+`;
+
 type Schilder = Parameters<THREE.Material['onBeforeCompile']>[0];
 type Gedeeld = Record<'uBotten' | 'uBlad' | 'uTijd' | 'uMerk', THREE.IUniform>;
 
@@ -85,7 +91,7 @@ const zetPlek = '#include <begin_vertex>\ntransformed = mensPlek;';
  * maakt het tekenen op een telefoon trager, dus dat zit niet in het gewone materiaal.
  */
 export function maakMateriaal(gedeeld: Gedeeld, vervaagt = false): THREE.MeshStandardMaterial {
-  const materiaal = new THREE.MeshStandardMaterial({ roughness: 1, side: THREE.FrontSide });
+  const materiaal = new THREE.MeshStandardMaterial({ roughness: 1, side: THREE.FrontSide, emissive: '#fff0dc', emissiveIntensity: 0 });
   materiaal.onBeforeCompile = (schilder: Schilder) => {
     Object.assign(schilder.uniforms, gedeeld);
     schilder.vertexShader = schilder.vertexShader
@@ -98,6 +104,7 @@ export function maakMateriaal(gedeeld: Gedeeld, vervaagt = false): THREE.MeshSta
       .replace('#include <color_fragment>', KLEUR)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = ruw;')
       .replace('#include <normal_fragment_maps>', RELIEF)
+      .replace('#include <emissivemap_fragment>', LAMPLICHT)
       .replace('#include <lights_fragment_end>', NAGLOED);
   };
   materiaal.customProgramCacheKey = () => (vervaagt ? 'personagevaag' : 'personage');

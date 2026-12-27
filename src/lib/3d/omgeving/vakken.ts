@@ -6,7 +6,7 @@ import { maakBlokken } from './zicht/blokken';
 import { maakDakraster } from './zicht/dakraster';
 
 /** Zoveel driehoeken zitten er ongeveer in een vak. Minder per vak tekent minder, maar kost meer losse opdrachten. */
-const PER_VAK = 5000;
+const PER_VAK = 1000;
 const VAKNAAM = 'vak';
 
 export const isVak = ({ name }: THREE.Object3D) => name === VAKNAAM;

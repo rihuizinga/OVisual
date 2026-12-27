@@ -56,6 +56,10 @@ export function bezetting({ soort }: Stationswinkel, drukte: number) {
   return { klanten: Math.round(klanten * drukte), personeel };
 }
 
+/** Bij meer winkels dan dit verdelen de klanten zich, anders staan er in een groot station meer mensen dan een telefoon aankan. */
+const VOL_TOT = 8;
+export const druktePerWinkel = (drukte: number, winkels: number) => drukte * Math.min(1, VOL_TOT / Math.max(1, winkels));
+
 /** Binnen deze afstand leeft een winkel; pas iets verder weg staat hij weer stil. */
 const [LEEFT_M, STIL_M] = [22, 26];
 /** Zo ver voor de deur hoor je nog bij de winkel. */

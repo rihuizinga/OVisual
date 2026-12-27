@@ -79,6 +79,41 @@ export function winkelUiterlijk(toeval: Toeval, schort: string = uit(toeval, SCH
   };
 }
 
+const KLEUR_VAN_KRAAM = {
+  groente: ['#2f5a3c', '#41683a', '#26402f'],
+  kaas: ['#e9e4d8', '#f0ead9', '#2b3142'],
+  brood: ['#efe8da', '#7a4a2c', '#8c3b32'],
+  stof: ['#2b3f63', '#3c3a40', '#5a3550'],
+} as const;
+export type Kraamwaar = keyof typeof KLEUR_VAN_KRAAM;
+
+/** Een marktkoopman of marktkoopvrouw: warm gekleed voor buiten, met een schort dat bij de kraam past. */
+export function marktUiterlijk(toeval: Toeval, waar: Kraamwaar = uit(toeval, ['groente', 'kaas', 'brood', 'stof'] as const)): Uiterlijk {
+  const mens = iemand(toeval);
+  const schort = uit(toeval, KLEUR_VAN_KRAAM[waar]);
+  const boven = weeg(toeval, { trui: 5, coltrui: 3, hoodie: 3, overhemd: 2 });
+  const warm = uit(toeval, ['#7a4a4f', '#33415c', '#8a7a66', '#4f5b52', '#a8683a', '#3f5f63'] as const);
+  const metSjaal = boven !== 'coltrui' && mens.haar.soort !== 'hoofddoek' && toeval() < 0.35;
+  const hoofd = PETTEN.includes(mens.haar.soort) ? weeg(toeval, { geen: 4, muts: 4, pet: 3 }) : 'geen';
+  return {
+    ...mens,
+    kleding: {
+      boven: { soort: boven, kleur: warm, patroon: boven === 'overhemd' ? 'ruit' : boven === 'hoodie' ? 'effen' : 'brei' },
+      jas: { soort: 'schort', kleur: schort },
+      onder: { soort: uit(toeval, ['jeans', 'recht'] as const), kleur: uit(toeval, ['#2a2d36', '#2f3f5c', '#4a4238'] as const) },
+      schoenen: {
+        soort: uit(toeval, ['enkellaarsjes', 'laarzen', 'sneakers'] as const),
+        kleur: uit(toeval, ['#3a2a20', '#23252b'] as const),
+      },
+    },
+    accessoires: {
+      ...mens.accessoires,
+      hoed: hoofd === 'geen' ? GEEN : { soort: hoofd, kleur: uit(toeval, ['#33415c', '#6b2f2a', '#4a4238'] as const) },
+      sjaal: metSjaal ? uit(toeval, ['#b5552f', '#d9b24a', '#5b6470'] as const) : null,
+    },
+  };
+}
+
 /** Iemand die reizigers helpt bij de balie of de poortjes: donkerblauwe blazer met iets geels om de hals. */
 export function serviceUiterlijk(toeval: Toeval): Uiterlijk {
   const mens = iemand(toeval);

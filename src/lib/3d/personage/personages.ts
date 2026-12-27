@@ -7,7 +7,7 @@ import { neemVast, zetInHand, type Draagwijze, type Greepding } from './beweging
 import { maakDetailkeuze, type Detail } from './detail';
 import { ervoor } from './ervoor';
 import { maakDrager, schrijfUiterlijk } from './kleurenblad';
-import { kiesOnderdelen, maakMasker, SPULLEN } from './onderdelen';
+import { kiesOnderdelen, kiesVanVer, maakMasker, SPULLEN } from './onderdelen';
 import { BLAD, BOTBLAD, maakBlad, maakMerkbeeld, zetMasker } from './tekening/bladen';
 import { maakContactmateriaal } from './tekening/contact';
 import { maakMateriaal, maakSchaduwmateriaal } from './tekening/materiaal';
@@ -20,6 +20,8 @@ interface Persoon {
   beweger: Beweger;
   vellen: Vel[];
   licht: Vel[];
+  midden: Vel[];
+  verweg: Vel[];
   /** Wat ook van verder weg nog opvalt, zoals een schoonmaakkar of een rolstoel. */
   groot: Vel | null;
   masker: number;
@@ -64,11 +66,18 @@ function maakTekening(mensen: number) {
     vellen,
     schim,
     contact,
-    midden: vellen.vel('midden'),
-    verweg: vellen.vel('verweg'),
+    stip: vellen.vel('stip'),
+    telefoon: vellen.vel('midden:telefoon'),
     spullen: [vellen.vel('spullen'), vellen.vel(`spullen${LICHT}`)],
     tijd: gedeeld.uTijd,
     /** Vervaagt er iemand, dan krijgt iedereen zolang het materiaal dat dat kan. */
+    /** Hoe sterk de lampen boven iedereen schijnen. `gloed` laat `zetGloed` dat verder regelen, samen met de wanden. */
+    zetLamplicht(kracht: number, gloed = false) {
+      for (const deel of [materiaal, vaag]) {
+        deel.emissiveIntensity = kracht;
+        if (gloed) deel.userData.gloed = kracht;
+      }
+    },
     verf: (vervaagt: boolean) => vellen.verf(vervaagt ? vaag : materiaal),
     opruimen() {
       groep.removeFromParent();
@@ -80,19 +89,18 @@ function maakTekening(mensen: number) {
 type Tekening = ReturnType<typeof maakTekening>;
 
 /** Verdeelt iedereen over de vellen, naar hoe dichtbij ze zijn. */
-function deelIn({ vellen, schim, contact, midden, verweg, spullen }: Tekening, personen: readonly Persoon[]) {
+function deelIn({ vellen, schim, contact, stip, telefoon, spullen }: Tekening, personen: readonly Persoon[]) {
   vellen.leeg();
-  personen.forEach(({ detail, drager, schaduw, zicht, vellen: eigen, licht, groot, masker }, i) => {
+  personen.forEach((p, i) => {
+    const { detail, drager, schaduw, zicht, groot, masker } = p;
     if (zicht === 0) return;
-    if (detail <= 1) {
-      for (const deel of detail === 0 ? eigen : licht) voeg(deel, i);
-      if (masker & SPULLEN) voeg(spullen[detail]!, i);
-    } else {
-      voeg(detail === 2 ? midden : verweg, i);
-      if (groot && (detail === 2 || drager.rolstoel)) voeg(groot, i);
-    }
+    if (detail === 4) voeg(stip, i);
+    else if (detail < 4) for (const deel of [p.vellen, p.licht, p.midden, p.verweg][detail]!) voeg(deel, i);
+    if (detail <= 1 && masker & SPULLEN) voeg(spullen[detail]!, i);
+    if (detail === 2 && masker & TELEFOON) voeg(telefoon, i);
+    if (groot && detail >= 2 && detail <= (drager.rolstoel ? 4 : 2)) voeg(groot, i);
     if (zicht < 0.5) return;
-    if (detail <= 2) voeg(contact, i);
+    if (detail <= 3) voeg(contact, i);
     if (schaduw) voeg(schim, i);
   });
   vellen.klaar();
@@ -126,7 +134,7 @@ const isVaag = ({ zicht }: Persoon) => zicht > 0 && zicht < 1;
 const nieuwePersoon = (i: number) => ({
   beweger: maakBeweger((i * 0.618034 + 0.137) % 1),
   inHand: null,
-  detail: 4 as Detail,
+  detail: 5 as Detail,
   schaduw: false,
   zicht: 1,
   x: 0,
@@ -137,11 +145,14 @@ const nieuwePersoon = (i: number) => ({
 /** Wat iemand draagt, en op welke vellen dat staat. */
 function kiesVellen(uiterlijk: Uiterlijk, vellen: Tekening['vellen']) {
   const { gereedschap, rolstoel } = uiterlijk.accessoires;
+  const vanVer = kiesVanVer(uiterlijk);
   const groot = rolstoel ? 'rolstoel' : gereedschap !== 'geen' && `gereedschap:${gereedschap}`;
   return {
     drager: maakDrager(uiterlijk),
     vellen: kiesOnderdelen(uiterlijk).map(vellen.vel),
     licht: kiesOnderdelen(uiterlijk).map((naam) => vellen.vel(naam + LICHT)),
+    midden: vanVer.midden.map(vellen.vel),
+    verweg: vanVer.verweg.map(vellen.vel),
     groot: groot ? vellen.vel(groot + LICHT) : null,
     masker: maakMasker(uiterlijk),
   };
@@ -150,12 +161,14 @@ function kiesVellen(uiterlijk: Uiterlijk, vellen: Tekening['vellen']) {
 /**
  * Tekent iedereen tegelijk. De groep moet zelf op nul blijven staan; plekken geef je mee met `zet`.
  * `detail` schaalt tot hoe ver mensen veel detail krijgen: met 0,4 is iedereen al vanaf 7 meter eenvoudiger.
+ * `lamplicht` is voor wie altijd onder lampen zit, zoals in een trein: even sterk als de gloed van de wanden daar.
  * Met `zuinig` krijgt niemand de volle vorm: voor bijfiguren, zoals in een winkel of trein, naast de mensen op het station.
  */
-export function maakPersonages(uiterlijken: readonly Uiterlijk[], { detail = 1, zuinig = false } = {}) {
+export function maakPersonages(uiterlijken: readonly Uiterlijk[], { detail = 1, zuinig = false, lamplicht = 0 } = {}) {
   const tekening = maakTekening(Math.max(1, uiterlijken.length));
   const { groep, botten, blad, vellen, tijd } = tekening;
   const kiesDetail = maakDetailkeuze(uiterlijken.length, detail, zuinig);
+  if (lamplicht > 0) tekening.zetLamplicht(lamplicht, true);
   let herindelen = true;
 
   const kleed = (uiterlijk: Uiterlijk) => kiesVellen(uiterlijk, vellen);
@@ -205,7 +218,7 @@ export function maakPersonages(uiterlijken: readonly Uiterlijk[], { detail = 1, 
     },
     /** Na alle `zet`-ten van een beeld. `ik` is waar de speler staat. */
     klaar(ik: Plaats) {
-      if (kiesDetail(personen, ik)) herindelen = true;
+      if (kiesDetail(personen, ik, groep.matrixWorld)) herindelen = true;
       if (herindelen) {
         deelIn(tekening, personen);
         tekening.verf(personen.some(isVaag));
@@ -213,6 +226,8 @@ export function maakPersonages(uiterlijken: readonly Uiterlijk[], { detail = 1, 
       herindelen = false;
       botten.beeld.needsUpdate = true;
     },
+    /** Het licht van lampen boven je, van 0 tot de gloed van de wanden om je heen. */
+    zetLamplicht: (kracht: number) => tekening.zetLamplicht(kracht),
     opruimen: tekening.opruimen,
   };
 }

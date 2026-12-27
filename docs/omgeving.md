@@ -81,13 +81,13 @@ BAG-pand 0503100000029905, in `src/lib/3d/omgeving/bijzonder/oudstation/`, met d
   de luifel, de dakramen, de pergola en de tafels op het terras. De rand van een plantvak steekt 42 centimeter boven het pad uit (AHN).
 - **Naar een beschrijving van foto's**: de verdeling van ramen, dakkapellen, banden en topgevel. Hun maten zijn geschat, net als de
   spits van het torentje, de zuiltjes op de topgevel, de hoogte van de pergola, de planten en de meubels.
-- **Anders dan in het echt**: de tuin ligt 1,1 meter boven de straat aan de voorkant (AHN), bij ons nog gelijk.
-  Alles ligt klaar: `tuinbolling` geeft de hoogte van de paden en `opgangvloeren` de twee trappen en de helling langs de zuidgevel.
-  Zet `TUIN_HOOG_M` op 1,1 zodra de loopvloer meedoet. De naam van het restaurant staat er in eigen
+- **De hoge tuin**: hij ligt 1,1 meter boven de straat (`TUIN_HOOG_M`, gemeten aan de voorkant in het AHN). `tuinbolling` geeft de hoogte
+  van de paden en `opgangvloeren` de twee trappen en de helling langs de zuidgevel.
+- **Anders dan in het echt**: de naam van het restaurant staat er in eigen
   schrijfletters. Van de dunne boompjes op de kaart staat er één op de vier, want op foto's vallen er maar een paar op.
   Naar binnen kan niet; om de treden bij de ingang loop je heen.
-- **Zitten**: op elke houten rand twee plaatsen (`tuinzitjes`), en aan het water zestien (`kadezitjes`). Bij het water kan het pas als de
-  navigatie `pleinvloeren` gebruikt; de kade ligt bovendien verder van het station dan de 180 meter waar je nu loopt.
+- **Zitten**: op elke houten rand twee plaatsen (`tuinzitjes`), en aan het water zestien (`kadezitjes`). De bank aan
+  de noordkant ontbreekt: die kijkt uit op de stoep, ruim een meter lager.
 - **Gewicht**: het gebouw is 2.754 driehoeken in één tekenopdracht, 330 kB en zonder afbeeldingen. De tuin zit in de vorm van het plein;
   de planten erin zijn ongeveer 50.000 kleine driehoeken in één opdracht, 270 kB.
 
@@ -128,8 +128,8 @@ straat.opruimen();
   met `vereenvoudig` uit `src/lib/wegen/grenzen.ts`; doe je dat per vlak, dan ontstaan er kieren en verdwijnen de randen.
 - De rijbaan ligt 8 centimeter onder de stoep. Die ligt op nul, want daar lopen mensen. De stoeprand is geschat; het water ligt 1,6 meter
   onder de straat, gemeten met de hoogtekaart (AHN) langs de Oude Delft. Bij het Huis van Delft is dat in het echt 2,25 meter.
-- Ligt water ergens duidelijk dieper, dan staat dat in `straat/kaart/waterdiepte.ts`, gemeten met de hoogtekaart. Kies stukken die samen
-  bij bruggen ophouden: al het water hangt aan elkaar, en onder een brug valt het verschil niet op.
+- Ligt water ergens duidelijk dieper, dan staat dat in `straat/kaart/waterdiepte.ts`, gemeten met de hoogtekaart. Het peil moet onder een
+  brug verspringen: in open water zie je dat als een muurtje. Ligt de grens op de kaart ernaast, dan knippen we het water onder de brug.
 - Ook de voet van gebouwen en muren doet mee, anders vallen er gaten waar het 3D-gebouw smaller is dan op de kaart.
 - Plekken van putten, kolken en bomen zijn echt; de maat van een boomspiegel is een gewone maat. Wegmarkering staat niet in de kaart.
 
@@ -240,7 +240,7 @@ De maten van de ramen staan op één plek, in `raammaat.ts`, voor het rekenwerk 
 
 ## Vakken
 
-`vakken.ts` knipt elke gebouwtegel in vakken van ongeveer 5000 driehoeken, zodat alleen wordt getekend wat in beeld valt.
+`vakken.ts` knipt elke gebouwtegel in vakken van ongeveer 1000 driehoeken, zodat alleen wordt getekend wat in beeld valt.
 `schaduwbereik.ts` kiest per beeld wat er nodig is:
 - Een vak doet alleen mee aan de schaduw als die kan vallen op de straat die je ziet, gezien de zonhoogte.
 - Los dakwerk (schoorstenen, installaties) geeft vanaf de straat geen schaduw en is na 220 meter weg. Vanuit de lucht blijft het staan.
@@ -254,9 +254,11 @@ Gemeten in de wandelwereld op 390 bij 844, alles meegeteld, met mensen en statio
 
 | Plek in Delft | Eerst | Nu | Waarvan mensen op afstand |
 | --- | --- | --- | --- |
-| Markt | 283 | 190 | 31 |
-| Stationsplein | 477 | 271 | 70 |
-| Oude gracht, naar het station | 362 | 270 | 31 |
+| Markt | 283 | 166 | 31 |
+| Stationsplein | 477 | 209 | 70 |
+| Bij het water naast het station | 354 | 157 | 31 |
+| Oude gracht, naar de stad | 257 | 184 | 31 |
+| Oude gracht, naar het station | 362 | 191 | 31 |
 
 Een deel van de winst op het stationsplein en aan de gracht komt van het lichtere stationsgebouw.
 
@@ -267,12 +269,13 @@ Bij twijfel blijft iets staan. Nagerekend op 28 plekken in Delft: met en zonder 
 
 Eerder gemeten, om de maat van een vak te kiezen: op 390 bij 844, met station, straat en schaduw, zonder mensen en straatmeubilair (duizenden driehoeken / tekenopdrachten):
 
-| Plek | Hele tegels | 8000 per vak | 5000 (gekozen) | 3000 | Waarvan zonder gebouwen |
+| Plek | Hele tegels | 8000 per vak | 5000 (toen gekozen) | 3000 | Waarvan zonder gebouwen |
 | --- | --- | --- | --- | --- | --- |
 | Stationsplein | 1095 / 153 | 716 / 188 | 686 / 210 | 633 / 245 | 329 / 101 |
 | Gracht | 893 / 111 | 528 / 155 | 505 / 168 | 466 / 215 | 101 / 62 |
 
-Kleinere vakken geven minder driehoeken maar meer tekenopdrachten; 5000 laat ruimte over voor mensen en treinen.
+Die meting stamt van voordat huizen achter huizen werden weggelaten. Sindsdien kosten kleine vakken op straat bijna geen extra opdrachten
+(oude gracht: 199 bij 5000 per vak, 218 bij 1000) en schelen ze daar 78.000 driehoeken. Vanuit de lucht gaan de opdrachten van 255 naar 394.
 Grovere tegels ophalen helpt ook, maar dan verdwijnen er hele gebouwen in de verte.
 
 ## Straatspullen

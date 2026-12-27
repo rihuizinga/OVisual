@@ -36,6 +36,13 @@ const inVoertuig = ({ halte, bussen }: Pick<Wereldbouw, 'halte' | 'bussen'>) => 
 /** Een korte weg, die je meteen helemaal kent. */
 const inEenKeer = (route: Plaats[] | null): Tocht | null => route && { route, verder: null };
 
+/** Je ziet meteen dat je tik telt, ook als de weg nog gezocht wordt. Lopen doet hij pas als hij zeker weet dat het veilig is. */
+function draaiErheen(speler: Wereldbouw['speler'], naar: Stand | undefined) {
+  const van = speler.stand();
+  if (!naar || speler.onderweg() || Math.hypot(naar.x - van.x, naar.z - van.z) < ZELF_M) return;
+  speler.kijkNaar(Math.atan2(naar.x - van.x, van.z - naar.z));
+}
+
 /** Wat je doet met een knop, een kneep of een tik. */
 export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Luisteraars, 'bijBericht' | 'bijSprong'>) {
   const { station, kijker, speler, toneel, ligging, zitten, halte, bussen, fiets } = bouw;
@@ -57,6 +64,7 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
     // Loop je door, dan klopt de nieuwe weg straks niet meer met waar je staat.
     wandeling.laatLos();
     const van = speler.stand();
+    draaiErheen(speler, plekken[0]);
     const traag = setTimeout(() => nummer === vraag && bijBericht(ZOEKT), TRAAG_MS);
     for (const plek of plekken) {
       const wensen = { zonderTrappen, metKaart: true, ...(speler.rijdt() && { rolstoel: true as const }) };

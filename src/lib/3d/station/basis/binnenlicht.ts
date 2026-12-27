@@ -109,8 +109,10 @@ const HALGLANS = `
     if (hal > 0.0 && bDag > 0.0) {
       vec3 straal = reflect(normalize(vPlek - vOog), vec3(0.0, 1.0, 0.0));
       float schuin = pow(1.0 - clamp(straal.y, 0.0, 1.0), 4.0);
+      // De steen is mat gezoet: van ver onder een vlakke hoek blijft hij donkergrijs.
+      reflectedLight.indirectSpecular *= 1.0 - 0.7 * hal;
       float korrel = 0.7 + 0.3 * smoothstep(0.02, 0.09, diffuseColor.g);
-      reflectedLight.indirectSpecular += vec3(0.86, 0.93, 1.0) * gevelglans(vPlek, straal) * (0.03 + 0.4 * schuin) * korrel * hal * bDag;
+      reflectedLight.indirectSpecular += vec3(0.86, 0.93, 1.0) * gevelglans(vPlek, straal) * (0.03 + 0.22 * schuin) * korrel * hal * bDag;
     }
   #endif`;
 

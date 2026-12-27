@@ -9,7 +9,7 @@ test('het station blijft liggen als de wereld verschuift, en komt terug als je e
   let midden = station.midden;
   const aarde = { midden: () => midden, volg: vi.fn(), ga: vi.fn(() => Promise.resolve()) };
   const speler = maakSpeler({ x: 1500, y: 0, z: 0, hoek: 0 });
-  const ligging = maakLigging({ aarde: aarde as unknown as Aarde, station, speler, anker: new THREE.Group() });
+  const ligging = maakLigging({ aarde: aarde as unknown as Aarde, station, speler, anker: new THREE.Group(), straatOnder: () => false });
   ligging.ververs(speler.stand());
   expect(aarde.volg).toHaveBeenCalledWith(1500, 0);
 

@@ -126,7 +126,7 @@ test('je hoort je voet precies als hij neerkomt, en anderen alleen vlakbij en op
 test('onderweg in de trein zwijgt het station achter je, ook de mensen die er nog staan', () => {
   let rijdt = false;
   const volg = vi.spyOn(geluid, 'volgMensen');
-  const trein = maakKlank(station, geluid, { mijn: () => null, treinen: () => [], onderweg: () => rijdt });
+  const trein = maakKlank(station, geluid, { mijn: () => null, treinen: () => [], inBus: () => false, onderweg: () => rijdt });
   const mens = { nr: 1, houding: { ...begin, snelheid: 0 }, uiterlijk: { accessoires: { koffer: null } } };
   trein.volgReizigers(() => [mens] as never);
   expect(volg).not.toHaveBeenCalled();

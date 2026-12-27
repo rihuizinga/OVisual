@@ -111,3 +111,15 @@ test('een ding achter een muur kun je niet aantikken, een ding aan die muur wel'
   expect(isTeZien(oog, { x: 5.1, y: 1, z: 0 }, muur)).toBe(true);
   expect(isTeZien(oog, { x: 4, y: 1, z: 2 }, muur)).toBe(true);
 });
+
+test('zittend kijk je door je eigen ogen lager dan staand', () => {
+  const ik = { x: 0, y: 0, z: 30 };
+  const oog = (zit: boolean) => {
+    const { camera, kijker } = nieuweKijker(0);
+    kijker.zetZoom(0.4);
+    for (let i = 0; i < 40; i++) kijker.ververs(STAP_S, ik, null, { zit });
+    return camera.position.y;
+  };
+  expect(oog(false)).toBeCloseTo(1.62, 1);
+  expect(oog(true)).toBeCloseTo(1.2, 1);
+});

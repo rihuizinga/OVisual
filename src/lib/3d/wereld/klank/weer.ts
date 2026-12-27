@@ -9,6 +9,7 @@ const LICHT_MS = 60_000;
 export function maakWeerklank(geluid: Pick<Geluid, 'zetWeer'>, midden: Parameters<typeof sfeerOp>[1]) {
   let [weer, gemeten]: [Weer | null, number] = [null, -Infinity];
   return {
+    nu: () => weer,
     zet: (nieuw: Weer | null) => void ([weer, gemeten] = [nieuw, -Infinity]),
     ververs() {
       const nu = Date.now();

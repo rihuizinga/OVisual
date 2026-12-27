@@ -47,6 +47,11 @@ export interface Personagehouding extends Houding {
   scan?: Plaats & { staand?: boolean };
   /** Beide handen vlak voor je, zoals op de toetsen van een piano. */
   handen?: Handplekken;
+  /**
+   * Zit achter een balie met `handen` op het toetsenbord. `op` is hoe ver iemand opkijkt naar bezoek, `knik` hoe diep het knikje
+   * is, allebei van 0 tot 1. `maakBaliewerk` in `zitten/balie.ts` maakt dit voor je.
+   */
+  balie?: { op: number; knik: number };
   /** Op de fiets, of met de fiets aan de hand. Wie rijdt, zit waar het zadel is; x en z tellen dan niet. */
   fiets?: MetFiets;
   /** Geef mee zolang iemand op een trap is of er vlak voor of achter: dan komen de voeten op de treden. */

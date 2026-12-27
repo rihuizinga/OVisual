@@ -3,3 +3,5 @@
 # De omroep en de roep bij de poortjes zijn klein en horen bij de app.
 !omroep.stem
 !poort.stem
+# Elk grapje van de omroep is een eigen klein bestand.
+!grap-*.stem

@@ -7,6 +7,7 @@ import { ligtIn } from '../../spoor/wereld';
 import { laadKaart, type Proefcode } from '../../station/algemeen/proef/laad';
 import { bouwStationswereld } from '../../station/bouwStationswereld';
 import type { Vloer } from '../typen';
+import { zoekOnderStraat } from './onderStraat';
 import { leesDelft } from '../plaats/delftseStraat';
 
 /** Zo hoog hangt de camera achter je boven de vloer. */
@@ -19,15 +20,13 @@ const WATER: Gronddeel[] = [
   { soort: 'water', peil: 'water', ringen: [vak(320)], diepte: 2.25 },
 ];
 
-/** Punten om de twee meter op een vlakke vloer onder de straat. Een helling komt vanzelf door de grond heen, die telt niet mee. */
+/** Punten om de meter waar een vloer onder de straat ligt, ook op een helling. */
 function plekken({ vlak, hoogte }: Vloer): THREE.Vector3[] {
   const [xs, zs] = [vlak.map(([x]) => x), vlak.map(([, z]) => z)];
-  const hoogtes = vlak.map(([x, z]) => hoogte(x, z));
-  if (Math.max(...hoogtes) > -2 || Math.max(...hoogtes) - Math.min(...hoogtes) > 0.1) return [];
   const uit: THREE.Vector3[] = [];
-  for (let x = Math.min(...xs) + 0.3; x < Math.max(...xs); x += 2) {
-    for (let z = Math.min(...zs) + 0.3; z < Math.max(...zs); z += 2) {
-      if (ligtIn([x, z], vlak)) uit.push(new THREE.Vector3(x, hoogte(x, z), z));
+  for (let x = Math.min(...xs) + 0.3; x < Math.max(...xs); x += 1) {
+    for (let z = Math.min(...zs) + 0.3; z < Math.max(...zs); z += 1) {
+      if (ligtIn([x, z], vlak) && hoogte(x, z) < -0.5) uit.push(new THREE.Vector3(x, hoogte(x, z), z));
     }
   }
   return uit;
@@ -44,7 +43,8 @@ test.each(['DT', 'UT'] as const)('in %s ligt de grond nergens tussen de vloer on
   const grond = { foto: new THREE.Texture(), cirkel: { value: new THREE.Vector3() }, zetCirkel: () => {} };
   const straat = maakBuitengrond({
     grond, midden: { lat: 52, lng: 4.36 }, kaart: { delen: WATER },
-    openingen: [...station.gaten, ...station.vervangt], vraagBeeld: () => {},
+    openingen: [...station.gaten, ...station.vervangt], bodemOpen: zoekOnderStraat(station.vloeren),
+    vraagBeeld: () => {},
   });
   const foto = straat.groep.children[0]!;
   foto.updateMatrixWorld();

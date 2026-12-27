@@ -44,7 +44,7 @@ const MAKERS: Record<string, (soort: string) => Bouwsel> = {
   midden,
   verweg,
   sjaal: losseSjaal,
-  das: (s) => das(s as 'stropdas' | 'sjaaltje'),
+  das: (s) => das(s as Exclude<Soort<Uiterlijk['accessoires']['das']>, 'geen'>),
   haar: (s) => haar(s as Exclude<Soort<Uiterlijk['haar']>, 'kaal'>),
   baard: (s) => baard(s as 'snor' | 'kort' | 'vol'),
   boven: (s) => bovenstuk(s as Soort<Uiterlijk['kleding']['boven']>),
@@ -69,7 +69,7 @@ export function* onderdeelInStapjes(naam: string): Generator<void, THREE.BufferG
   return gemaakt.get(naam)!;
 }
 
-/** Legt een vorm klaar die op de achtergrond is uitgerekend, zie `trein/reizigers/kledingrekenaar.ts`. */
+/** Legt een vorm klaar die op de achtergrond is uitgerekend, zie `kleding/achtergrond/kledingrekenaar.ts`. */
 export function bewaarOnderdeel(naam: string, vorm: THREE.BufferGeometry): void {
   if (!gemaakt.has(naam)) gemaakt.set(naam, vorm);
 }
@@ -92,7 +92,7 @@ export const bloteArmen = (kleding: Uiterlijk['kleding']) => eigenMouwen(kleding
 
 /** Een das in de hals van een open jas herken je ook van ver. */
 const dasInZicht = ({ jas: { soort } }: Uiterlijk['kleding'], das: string) =>
-  soort === 'uniform' || (das !== 'geen' && (soort === 'blazer' || soort === 'dienstvest'));
+  soort === 'uniform' || (das !== 'geen' && das !== 'naamkaartje' && (soort === 'blazer' || soort === 'dienstvest'));
 
 /** Een tas opzij komt in een rolstoel tussen de wielen; een rugzak ligt op schoot. */
 const opHeup = (tas: Uiterlijk['accessoires']['tas']['soort']) => tas !== 'geen' && tas !== 'rugzak';
@@ -113,7 +113,7 @@ export function kiesOnderdelen({ haar: h, kleding: k, accessoires: a }: Uiterlij
     a.gereedschap !== 'geen' && `gereedschap:${a.gereedschap}`,
     a.rolstoel && 'rolstoel',
     a.sjaal && h.soort !== 'hoofddoek' && 'sjaal',
-    a.das.soort !== 'geen' && !a.sjaal && h.soort !== 'hoofddoek' && `das:${a.das.soort}`,
+    a.das.soort !== 'geen' && (a.das.soort === 'naamkaartje' || (!a.sjaal && h.soort !== 'hoofddoek')) && `das:${a.das.soort}`,
   ].filter((naam): naam is string => typeof naam === 'string');
 }
 

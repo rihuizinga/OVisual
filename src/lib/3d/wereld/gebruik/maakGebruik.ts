@@ -53,6 +53,9 @@ const RENT_MS = 2.4;
 export const STIPPEN = 5;
 const KAN_NIET = 'Dat kan nu niet meer.';
 
+/** Ben je al onderweg door de deur, dan hoeft de knop niet meer in beeld te blijven. */
+const teZien = (ding: Bedienbaar | null, onderweg: boolean) => (ding?.altijd && onderweg ? null : ding);
+
 const kort = ({ id, naam }: Keuze): Keuze => ({ id, naam });
 
 /** Meldt alleen wat er echt verandert. */
@@ -167,7 +170,7 @@ function maakKeuze({ dingen, speler, navigatie, zichtbaar }: Required<Pick<Opzet
 export function maakGebruik({ dingen, tas, speler, navigatie, loop, bijGebruik, bijBericht, ...opzet }: Opzet) {
   const { bedoelt = (ding: Bedienbaar) => ding, zichtbaar = () => true } = opzet;
   const [keuze, gebaren, melder] = [maakKeuze({ dingen, speler, navigatie, zichtbaar }), maakGebaren(), maakMelder(bijGebruik)];
-  const meld = () => melder(keuze.ding(), keuze.erbij(), tas());
+  const meld = () => melder(teZien(keuze.ding(), speler.onderweg()), keuze.erbij(), tas());
   let sinds = ELKE_S;
 
   function voer(handeling: Handeling, plek?: Plaats) {

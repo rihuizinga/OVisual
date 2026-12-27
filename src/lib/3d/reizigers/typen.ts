@@ -3,18 +3,22 @@ import type { Personagehouding } from '../personage/beweging/beweger';
 import type { Treinrit } from './trein/meerijden';
 import type { Zwartrit } from './zwart/typen';
 import type { Uiterlijk } from '../personage/uiterlijk';
+import type { Balie } from '@/lib/gesprek';
 import type { Gebaar, Gezicht, Plaats, Stand, Zitplek } from '../wereld/typen';
 
 /** Deel van het station: een verdieping of perron, of `BUITEN`. Heet naar de vloer waar de trappen op uitkomen. */
 export type Gebied = string;
 export const BUITEN: Gebied = 'buiten';
+/** De publiekshal van de gemeente. Wie op een trein wacht, komt daar niet. */
+export const GEMEENTE: Gebied = 'gemeente';
 
-/** Met de trein mee, net aangekomen, of iemand die hier even is om af te spreken of iets te kopen. */
-export type Reisdoel = 'vertrekt' | 'komt aan' | 'is er even';
+/** Met de trein mee, net aangekomen, iemand die hier even is om af te spreken of iets te kopen, of die bij de gemeente moet zijn. */
+export type Reisdoel = 'vertrekt' | 'komt aan' | 'is er even' | 'gemeente';
 
 /** Wat iemand van plan kan zijn; `plannen.ts` zoekt er een echte plek bij. */
 export type Doen =
-  | 'bord' | 'automaat' | 'balie' | 'zitten' | 'staan' | 'voor de deur' | 'perronbord' | 'perron' | 'vertrek' | 'naar buiten';
+  | 'bord' | 'automaat' | 'balie' | 'zitten' | 'staan' | 'voor de deur' | 'perronbord' | 'perron' | 'vertrek' | 'naar buiten'
+  | 'wachten op beurt' | 'gemeentebalie';
 
 /** Eén ding dat iemand doet, met de plek waar dat gebeurt. */
 export interface Stap {
@@ -59,9 +63,9 @@ export interface Reiziger {
   /** Hoort bij de trein zelf en houdt de hele rit dezelfde stoel. */
   passagier?: true;
   /** Werkt hier, en is dus geen reiziger. */
-  dienst?: 'conducteur' | 'reisinfo';
-  /** Werkt op een vaste plek: waar jij staat als je iets vraagt, en of er al een ander geholpen wordt. */
-  balie?: { loket: Stand; bezet: boolean };
+  dienst?: 'conducteur' | 'reisinfo' | 'gemeente';
+  /** Werkt op een vaste plek: welke balie, waar jij staat als je iets vraagt, en of er al een ander geholpen wordt. */
+  balie?: { soort: Balie; loket: Stand; bezet: boolean };
   /** Wie dit is; een ander op deze plaats krijgt een ander nummer. */
   wie: number;
   reisdoel: Reisdoel;

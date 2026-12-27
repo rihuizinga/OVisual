@@ -8,6 +8,11 @@ export interface Controlewens {
   wat?: Kaart['wat'];
   /** Lengte van de reiziger ten opzichte van een gewone volwassene. */
   schaal?: number;
+  /**
+   * Kijkt de speler hier door eigen ogen? Dan komt het kaartje recht tussen jullie in, en buigt de conducteur maar een klein stukje:
+   * zo blijft het gezicht in beeld.
+   */
+  eigenOgen?: boolean;
 }
 
 /** Zo houdt een reiziger zijn kaartje op: opzij naar de conducteur toe, hoogte boven de vloer en hoe ver naar voren. */
@@ -17,6 +22,8 @@ const [NAAR_RECHTS, NAAR_LINKS] = [0.24, -0.02];
 const [VERDER_RECHTS, VERDER_LINKS] = [0.14, 0.24];
 /** Zo ver voor de reiziger staat de conducteur in het gangpad: naast de knieën, voorbij de rugleuning. */
 const VOOR_M = 0.42;
+/** Kijk je door eigen ogen: hoe ver je het kaartje naar de conducteur toe houdt, hoe hoog, en hoe diep die hooguit buigt. */
+const [REIKT_M, HOOG_M, DIEPST] = [0.46, 0.97, 0.26];
 /** Verder draait iemand zijn hoofd niet, in radialen. */
 const OPZIJ_MAX = 1.2;
 
@@ -56,7 +63,8 @@ interface Beeld {
  * Eén kaartcontrole. Begin als de conducteur stilstaat, en roep `volg` elk beeld aan. Zolang `toont` niet waar is, wacht de
  * conducteur: zo kiest een speler zelf wanneer die zijn kaartje laat zien. Waar beiden zijn, wordt elk beeld opnieuw gelezen.
  */
-export function maakKaartcontrole(reiziger: Waar, conducteur: Waar, { zit = false, wat = 'telefoon', schaal = 1 }: Controlewens = {}) {
+export function maakKaartcontrole(reiziger: Waar, conducteur: Waar, wens: Controlewens = {}) {
+  const { zit = false, wat = 'telefoon', schaal = 1, eigenOgen = false } = wens;
   const { hoog, voor } = zit ? PLEK.zit : PLEK.staat;
   // Een stoel blijft even hoog, ook voor wie klein is.
   const hoogte = zit ? 0.46 + (hoog - 0.46) * schaal : hoog * schaal;
@@ -70,13 +78,14 @@ export function maakKaartcontrole(reiziger: Waar, conducteur: Waar, { zit = fals
     const kant = Math.cos(r.hoek) * (c.x - r.x) + Math.sin(r.hoek) * (c.z - r.z);
     const verder = (kant > 0 ? VERDER_RECHTS : -VERDER_LINKS) * klem((Math.abs(kant) - 0.7) / 0.4);
     const opzij = NAAR_LINKS + (NAAR_RECHTS - NAAR_LINKS) * klem(0.5 + kant) + verder;
-    zetPlek(r, opzij * schaal, hoogte, voor * schaal, bij);
+    if (eigenOgen) zetPlek({ ...r, hoek: hoekNaar(r, c) }, 0, HOOG_M, REIKT_M, bij);
+    else zetPlek(r, opzij * schaal, hoogte, voor * schaal, bij);
     [plek.x, plek.y, plek.z] = [c.x, c.y, c.z];
     [omlaag, op, terug] = [kijkt(c, bij), kijkt(c, r), kijkt(r, c)];
   }
   kijkRond();
   const klaarhouden: Scanner = { knik: 0 };
-  const lezen: Scanner = { bij, knik: 0 };
+  const lezen: Scanner = { bij, knik: 0, diepst: eigenOgen ? DIEPST : undefined };
   const beeld: Beeld = {
     conducteur: { scanner: klaarhouden, blik: op, gezicht: 'blij' },
     reiziger: { kaart: undefined, blik: terug, gezicht: 'neutraal' },

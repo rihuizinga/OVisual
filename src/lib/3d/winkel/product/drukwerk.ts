@@ -1,6 +1,7 @@
 import { schrijf } from '../vorm/vel';
 import { tekenMotief } from './motief';
-import { tekenSushi } from './gerecht';
+import { tekenSushi, tekenTompouce } from './gerecht';
+import { MARKTWAAR } from './marktwaar';
 import { bol, leesbaar, meng, strooi, vak, verloop, type Doek } from './pen';
 
 function krant({ stift, b, h, product: { tint: [papier, inkt], merk, id } }: Doek) {
@@ -64,6 +65,8 @@ export function tekenDrukwerk(doek: Doek) {
   if (id.startsWith('krant')) return krant(doek);
   if (schap === 'lezen') return blad(doek);
   if (id === 'treintje') return treintje(doek);
+  if (id === 'tompouce') return tekenTompouce(doek);
+  if (MARKTWAAR[id]) return MARKTWAAR[id](doek);
   vak(stift, verloop(stift, [0, 0, 0, h], meng(vlak, 0.12), vlak, meng(vlak, -0.2)), 0, 0, b, h);
   const letters = leesbaar(vlak);
   if (b > h * 1.6) {

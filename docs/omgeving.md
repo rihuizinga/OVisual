@@ -383,7 +383,8 @@ Een kleine luifel die scheef gemeten is, komt waterpas op zijn laagste punt te l
 
 `ingangen` in `bijzonder/` snijdt een echt gat in de gevel, met een lijst van natuursteen. De plekken
 spreken we af met de stationsbouwer. De naad: tot en met de buitenmuur is het omgeving, alles daarbinnen is van de stationsbouwer.
-Nu alleen bij Den Haag HS: drie deuren aan het plein, met de breedte uit de BGT, en één opening naar de sporen.
+Nu nergens in gebruik: Den Haag HS had zulke gaten, maar is sindsdien nagebouwd (`bijzonder/hollandsspoor`), met open doorgangen op dezelfde
+plek. Zie [Den Haag HS](stations/den-haag-hs.md).
 
 ## Het centrum voorbij het station
 

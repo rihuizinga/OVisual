@@ -1,9 +1,12 @@
+import type { Haltetrein } from '@/lib/3d/trein/halte/haltetrein';
+import { dichtsteDeur } from '@/lib/3d/trein/halte/instapdeur';
 import type { Loopdeel } from '@/lib/3d/trein/loopvlakken';
 import { opAfstand, type Bestemming, type Bestemmingsgroep } from '../spel/bestemmingen';
 import type { Navigatie, Plaats, Stand } from '../typen';
 
 /** Zoveel stoelen proberen we, van dichtbij naar ver. */
 const STOELEN = 6;
+export const NIET_OVERAL = 'Bij sommige treinen kun je in de app nog niet met een rolstoel instappen.';
 
 /** Zo ver loop je door voor een fijnere stoel, en zo lang mag de weg erheen zijn. Een ander dek mag ook. */
 const [DOORLOPEN_M, WEG_M] = [10, 16];
@@ -48,11 +51,37 @@ export function betereStoel(
   return null;
 }
 
-/** Waar je heen kunt als je in een trein bent. `na` gebeurt als je bij de stoel bent; `uitleg` zegt waarom je er nu niet uit kunt. */
+/**
+ * Waar je heen kunt als je in een trein bent. `na` gebeurt als je bij de stoel bent; `uitleg` zegt waarom je er nu niet uit kunt. Geef
+ * `rolstoelplekken` alleen mee voor wie in een rolstoel zit: die gaat daarheen, en niet naar een stoel.
+ */
 export function vanuitTrein(
-  stoelen: Stoel[], ik: Plaats, na: () => void, perron: Stand | null, uitleg?: string,
+  stoelen: Stoel[], ik: Plaats, na: () => void, perron: Stand | null, uitleg?: string, rolstoelplekken?: readonly Stand[],
 ): Bestemmingsgroep[] {
   const eruit: Bestemming[] = perron ? [{ id: 'perron', naam: 'Perron', plekken: [perron], na: () => {} }] : [];
   const zitplaats = { id: 'zitplaats', naam: 'Vrije zitplaats', plekken: naastStoelen(stoelen, ik), na };
-  return [{ kop: 'Vanuit de trein', bestemmingen: [zitplaats, ...eruit], ...(!perron && uitleg && { uitleg }) }];
+  const plek = rolstoelplekken?.length ? [{ id: 'rolstoelplek', naam: 'Rolstoelplek', plekken: [...rolstoelplekken] }] : [];
+  const bestemmingen = [...(rolstoelplekken ? plek : [zitplaats]), ...eruit];
+  return bestemmingen.length > 0 ? [{ kop: 'Vanuit de trein', bestemmingen, ...(!perron && uitleg && { uitleg }) }] : [];
+}
+
+/**
+ * De treinen waar je nu in kunt en die je nog haalt. `wil` gebeurt als je bij de deur bent. Een trein waar je met een rolstoel
+ * niet in kunt, staat uit.
+ */
+export function vanafPerron(
+  treinen: readonly Haltetrein[], ik: Plaats, inRolstoel: boolean, wil: (trein: Haltetrein) => void,
+  haalt: (trein: Haltetrein, deur: Stand) => boolean,
+): Bestemmingsgroep[] {
+  const bestemmingen = treinen.filter(({ instappen }) => instappen).flatMap((stand): Bestemming[] => {
+    const wie = { id: `trein-${stand.rit}`, naam: stand.naam };
+    // Net binnen, met de deuren nog dicht: je kunt alvast naar je deur lopen.
+    const deur = dichtsteDeur(stand.trein, ik, true, inRolstoel);
+    if (!deur) return inRolstoel ? [{ ...wie, plekken: [], wacht: true }] : [];
+    if (!haalt(stand, deur.buiten)) return [];
+    return [{ ...wie, plekken: [deur.buiten], na: () => wil(stand) }];
+  });
+  if (bestemmingen.length === 0) return [];
+  const uitleg = bestemmingen.some(({ wacht }) => wacht) && { uitleg: NIET_OVERAL };
+  return [{ kop: 'Treinen die er nu staan', ...uitleg, bestemmingen }];
 }

@@ -31,7 +31,7 @@ test.each([[false, false], [true, false], [false, true]])(NAAM, { timeout: 240_0
   const { station, navigatie, halte } = reis.hier();
   let sec = 0;
   const reizigers = maakReizigers({
-    station, navigatie, ik: reis.speler.stand(), treinen: halte.treinen, toeval: maakToeval(4), rustig, nu: () => START + sec * 1000,
+    station, navigatie, ik: reis.speler.stand(), treinen: halte.treinen, toeval: maakToeval(5), rustig, nu: () => START + sec * 1000,
   });
   const vertrek = new Date(START + VERTREK_S * 1000).toISOString();
   reizigers.zetVertrekken([{ spoor: '1', verwacht: vertrek, gepland: vertrek, bestemming: 'Dordrecht', vervalt: false }] as never);

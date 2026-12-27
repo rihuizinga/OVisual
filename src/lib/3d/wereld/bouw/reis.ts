@@ -22,6 +22,8 @@ export interface Ritopzet {
   toneel: Landschapsdoek;
   navigatie: Navigatie;
   basis: number;
+  /** Zit de speler in een rolstoel? */
+  inRolstoel: () => boolean;
   ondergronds: { van: boolean; naar: boolean };
   /** Komt uit de luidsprekers van de trein, en als tekst in beeld. */
   bijOmroep: (omroep: Omroep) => void;
@@ -74,7 +76,7 @@ export function maakReis({ bron, bijBericht }: Pick<Luisteraars, 'bron' | 'bijBe
     const { station, anker, halte, klank } = bouw;
     const rit = maakRit!({
       overdracht, toneel: doek.toneel, navigatie: station.navigatie, basis: station.wereld.basis, bijOmroep: klank.roepOm,
-      ondergronds: { van: bouw.ondergronds, naar: vooruit?.klaar()?.bouw.ondergronds ?? false },
+      ondergronds: { van: bouw.ondergronds, naar: vooruit?.klaar()?.bouw.ondergronds ?? false }, inRolstoel: doek.speler.rijdt,
     });
     acties.vergeet();
     verberg(anker, doek);

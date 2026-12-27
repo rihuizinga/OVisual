@@ -2,6 +2,7 @@ import { product } from './producten';
 
 /** Alle prijzen zijn voorbeelden en het geld is speelgeld: er bestaat nergens een echt betaalscherm. */
 export const SPEELGELD = 'Speelgeld, je betaalt niets echt.';
+export const SPELPRIJZEN = 'Speelgeld, en de prijzen zijn bedacht.';
 /** Op kleine plastic flesjes en blikjes. */
 export const STATIEGELD = 15;
 export const TASPRIJS = 35;

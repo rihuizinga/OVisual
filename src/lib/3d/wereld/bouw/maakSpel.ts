@@ -60,14 +60,18 @@ function maakLijst({ station, halte, bussen, speler, zitten, fiets }: Wereldbouw
   ];
   return () => {
     if (bussen?.binnen()) return bussen.plekkenBinnen(speler.stand(), zitten.zitHier);
-    return [...halte.bestemmingen(speler.stand(), zitten.zitHier, speler.rijdt()), ...(halte.rit() ? [] : opStation())];
+    return [...halte.bestemmingen(speler.stand(), zitten.zitHier), ...(halte.rit() ? [] : opStation())];
   };
 }
 
-/** Door de treindeur. Bij de deur is het krap; daarom loop je binnen meteen door naar de stoelen. */
+/**
+ * Door de treindeur. Bij de deur is het krap; daarom loop je binnen meteen door naar de stoelen. Een rolstoel draait
+ * alleen nog met de rug naar de dichte deur.
+ */
 function stapInOfUit({ halte, speler }: Wereldbouw, { loopEnDoe }: Acties, doel: Stand) {
   if (halte.binnen()) return loopEnDoe(halte.uitstap(doel), 'het perron', () => {});
   loopEnDoe(doel, 'de trein', () => {
+    if (speler.rijdt()) return speler.kijkNaar(doel.hoek);
     const stoel = halte.bijStoel(speler.stand());
     if (stoel) loopEnDoe(stoel, 'de stoelen', () => {});
   });

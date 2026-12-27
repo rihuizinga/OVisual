@@ -86,3 +86,22 @@ test('komt het volgende station niet klaar, dan stopt de trein ervoor en rijdt h
   expect(await reis.tot(() => reis.rijdt() === null, 300)).toBe(true);
   await stapUit(reis);
 }, 60_000);
+
+test('in een rolstoel stap je in bij de rolstoelplek, rijd je daar mee en kom je er in Rotterdam weer uit', async () => {
+  const reis = maakProefreis();
+  reis.speler.zetRolstoel(true);
+  const { halte } = reis.hier();
+  const trein = () => halte.treinen()[0];
+  expect(await reis.tot(() => trein()?.instappen === true && trein()!.trein.deuren.stand > 0.95, VERTREK_S)).toBe(true);
+  const [keuze] = halte.bestemmingen(reis.speler.stand(), () => {})[0]!.bestemmingen;
+  expect(await reis.loop(keuze!.plekken[0]!)).toBeLessThan(0.3);
+  expect(halte.bedienbaar().flatMap(({ handelingen }) => handelingen()).map(({ id }) => id)).toContain('instappen');
+  expect(await reis.loop(dichtsteDeur(trein()!.trein, reis.speler.stand(), false, true)!.binnen)).toBeLessThan(0.3);
+  expect(halte.bestemmingen(reis.speler.stand(), () => {})[0]!.bestemmingen[0]!.naam).toBe('Rolstoelplek');
+  const stond = reis.inTrein();
+  expect(await reis.tot(() => reis.rijdt() !== null, 300)).toBe(true);
+  expect(reis.rijdt()!.bestemmingen(reis.speler.stand(), () => {})[0]!.bestemmingen.map(({ naam }) => naam)).toEqual(['Rolstoelplek']);
+  expect(await reis.tot(() => reis.rijdt() === null)).toBe(true);
+  expect(reis.inTrein().langs).toBeCloseTo(stond.langs, 1);
+  await stapUit(reis);
+}, 60_000);

@@ -119,7 +119,7 @@ function maakLichaam(trein: GeladenTrein, naam: string, begin: number) {
     spiegel: spiegel.uniforms,
   };
   const { delen, indeling, cabines, coupe, binnendelen, ...scherm } = bouwDelen(trein, buiging);
-  const eigenDeur = kiesConducteursdeur(indeling.deuren, lengte);
+  const eigenDeur = kiesConducteursdeur(indeling.deuren, lengte, indeling.rolstoel);
   const stoelen = maakStoelen(indeling.stoelen, buiging);
   const groep = new THREE.Group();
   groep.name = naam;

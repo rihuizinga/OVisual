@@ -50,6 +50,8 @@ interface Speler extends Winkelmens {
   geduld: number;
   vraag: () => Winkelstap;
   rondAf?: () => boolean;
+  /** Zo vaak achter elkaar kwam diegene niet bij het doel, meestal omdat er iemand voor staat. */
+  mis: number;
   /** Klaar met winkelen en op weg terug het station in. */
   naarHuis?: boolean;
 }
@@ -57,6 +59,10 @@ interface Speler extends Winkelmens {
 const TEMPO = { klant: 1.15, personeel: 1.05 };
 const NIEUW_NA_SEC = [4, 22] as const;
 const GEEN_WEG_SEC = 1.5;
+/** Zo vaak probeert iemand het opnieuw; daarna gaat het bezoek gewoon verder, anders komt er nooit een eind aan. */
+const PROBEER = 6;
+/** Zo ver reikt een arm naar een scanner. */
+const ARM_M = 0.95;
 /** Staat er iemand in de weg, dan maak je jezelf steeds smaller tot je erlangs kunt. */
 const [BREED_M, SMALST_M] = [0.3, 0.05];
 /** Zo dichtbij is ook goed als het precieze plekje bezet blijkt. */
@@ -79,8 +85,8 @@ function begin(speler: Speler, weg: Wegzoeker, stap = speler.vraag()): Winkelsta
     // Intussen kan diegene al iets anders zijn gaan doen.
     if (speler.stap !== stap) return;
     speler.zoekt = false;
-    // Zonder bekende weg blijft iemand staan; daarna komt er vanzelf een nieuwe stap.
-    if (!route) return void (speler.nog += GEEN_WEG_SEC);
+    // Zonder bekende weg blijft iemand even staan en doet nog niets.
+    if (!route) return void (speler.nog = GEEN_WEG_SEC);
     speler.loper = beginRoute(plek, route, tempo, hoek, REIZIGER);
     speler.geduld += lengte(route);
   });
@@ -117,6 +123,19 @@ interface Omgeving {
   poorten: Poorten | undefined;
 }
 
+/** Ook als er iemand in de weg staat houdt het lopen op. Dan is diegene er nog niet, en kan er ook niets gescand worden. */
+function staatErbij({ x, z }: Plaats, { doel, scan }: Winkelstap): boolean {
+  if (doel && Math.hypot(doel.x - x, doel.z - z) > DICHTBIJ_M) return false;
+  return !scan || Math.hypot(scan.x - x, scan.z - z) < ARM_M;
+}
+
+/** Kwam diegene er niet, dan een nieuwe poging. */
+function nogEens(speler: Speler, erbij: boolean): boolean {
+  speler.mis = erbij || speler.mis >= PROBEER ? 0 : speler.mis + 1;
+  if (speler.mis > 0) speler.stap = null;
+  return speler.mis > 0;
+}
+
 /** Eén stukje lopen, of draaien naar waar je moet kijken als je er bent. */
 function loop(speler: Speler, { doel, gebaar }: Winkelstap, { navigatie, weg, drukte, poorten }: Omgeving, sec: number) {
   const { loper } = speler;
@@ -139,7 +158,7 @@ function maakSpeler(id: string, soort: Speler['soort'], sta: Stand, vraag: () =>
   const houding: Houding = { ...sta, gebaar: 'staan', snelheid: 0 };
   return {
     id, soort, aanwezig: soort === 'personeel', houding, bezigheid: '', loper, stap: null, zoekt: false, nog: 0, vraag,
-    onderweg: 0, nabij: 0, geduld: LANG_SEC,
+    onderweg: 0, nabij: 0, mis: 0, geduld: LANG_SEC,
   };
 }
 
@@ -177,7 +196,6 @@ export function maakWinkelmensen({ ruimte, navigatie, toeval, klanten, personeel
   const { staat, plekken } = ruimte;
   const [drukte, weg] = [maakDrukte(), maakWegzoeker(navigatie)];
   let beurt = 0;
-
   const ploeg = maakPloeg(ruimte, naam, personeel, toeval);
   const bezoekers = maakBezoekers(ruimte, naam, klanten, toeval);
   const iedereen = [...ploeg, ...bezoekers];
@@ -218,9 +236,11 @@ export function maakWinkelmensen({ ruimte, navigatie, toeval, klanten, personeel
     const stap = speler.stap ?? begin(speler, weg);
     const voortgang = loop(speler, stap, { navigatie, weg, drukte, poorten }, sec);
     if (speler.zoekt || voortgang !== 'klaar') return;
-    speler.scan = stap.scan ?? null;
+    const erbij = staatErbij(speler.loper.plek, stap);
+    speler.scan = erbij ? stap.scan ?? null : null;
     speler.nog -= sec;
     if (speler.nog > 0) return;
+    if (!speler.gedaan && nogEens(speler, erbij)) return;
     if (!speler.gedaan) stap.doe?.();
     if (!speler.gedaan && stap.daarna) return void ([speler.gedaan, speler.nog] = [true, stap.daarna]);
     [speler.stap, speler.scan] = [null, null];

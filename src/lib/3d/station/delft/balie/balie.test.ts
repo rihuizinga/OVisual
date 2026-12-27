@@ -78,6 +78,15 @@ test('de medewerker zit binnen, de ander staat vrij ernaast, en de reiziger kijk
   const midden = stelsel.naarWereld(...opBalie([0, 0]));
   expect(recht[0]! * (voor[0] - midden[0]) + recht[1]! * (voor[1] - midden[1])).toBeCloseTo(1, 5);
   expect(open()).toBe(true);
+  // Zelf kom je iets opzij aan, zodat je eigen figuur niet voor de medewerker staat; nog wel bij het loket.
+  const aankomst = station.plekken.find(({ id }) => id === 'reisinformatie')!;
+  const naast = Math.hypot(aankomst.x - loket.x, aankomst.z - loket.z);
+  expect(naast).toBeGreaterThan(0.45);
+  expect(naast).toBeLessThan(0.55);
+  expect(navigatie.vloerBij(aankomst)?.soort).toBe('hal');
+  // De staande medewerker staat aan de kant van de ingangen aan de oostkant.
+  const oost = station.plekken.find(({ id }) => id === 'ingang-oost-midden')!;
+  expect(Math.hypot(sta.x - oost.x, sta.z - oost.z)).toBeLessThan(Math.hypot(loket.x - oost.x, loket.z - oost.z));
 });
 
 test('de balie staat bij het glas, met verderop één brede bank langs het glas die je kunt bereiken', () => {

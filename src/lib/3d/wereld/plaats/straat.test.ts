@@ -30,7 +30,7 @@ function oudePlekken(plaats: Stationsplaats): Plaats[] {
   return paden.flatMap(({ vlak, hoogte }) => {
     const x = vlak.reduce((som, punt) => som + punt[0], 0) / vlak.length;
     const z = vlak.reduce((som, punt) => som + punt[1], 0) / vlak.length;
-    const plek = { x, y: hoogte(x, z), z };
+    const plek = { x, y: hoogte(x, z) + plaats.grond(x, z), z };
     return Math.hypot(x, z) < 170 && plaats.navigatie.vloerBij(plek) ? [plek] : [];
   });
 }

@@ -28,9 +28,9 @@ const punten = () => ({
 });
 
 /** Speelt een hele controle af; geeft per beeld waar armen en dingen zijn. */
-function speel(reiziger: Stand, conducteur: Stand, zit: boolean, schaal = 1, toontVanaf = 0) {
+function speel(reiziger: Stand, conducteur: Stand, zit: boolean, schaal = 1, toontVanaf = 0, eigenOgen = false) {
   const [r, k] = [maakBeweger(0.3), maakBeweger(0.6)];
-  const controle = maakKaartcontrole(reiziger, conducteur, { zit, schaal });
+  const controle = maakKaartcontrole(reiziger, conducteur, { zit, schaal, eigenOgen });
   const rust: Personagehouding = { ...reiziger, snelheid: 0, gebaar: zit ? 'zitten' : 'staan' };
   const wacht: Personagehouding = { ...conducteur, snelheid: 0, gebaar: 'staan', scanner: {} };
   for (let i = 0; i < 90; i++) {
@@ -149,4 +149,22 @@ test.each([0.65, -1.1])('in een trein die rijdt en draait gaat het net zo als in
   };
   const [vast, rijdend] = [maak(false), maak(true)];
   rijdend.forEach((beeld, i) => beeld.forEach((p, wie) => expect(ver(p, vast[i]![wie]!)).toBeLessThan(0.03)));
+});
+
+/** Jij zit; de conducteur staat een stap verder in het gangpad en kijkt je aan. Je ogen zitten op 1,18 m. */
+describe.each([[0.65], [1.1], [-0.65], [-1.1]])('door je eigen ogen, stoel op %f', (x) => {
+  const jij = { x, y: 0, z: 0, hoek: 0 };
+  const hij = { x: 0, y: 0, z: -0.97, hoek: Math.atan2(x, -0.97) };
+  const beelden = speel(jij, hij, true, 1, 0, true);
+  const lang = Math.hypot(x, 0.97);
+  /** Hoe ver een punt van jouw kijklijn af ligt, en hoe ver vooruit. */
+  const vanLijn = ([px, , pz]: readonly number[]) => Math.abs((px! - x) * 0.97 - pz! * x) / lang;
+
+  test('je pas ligt voor je en het apparaat komt er laag naartoe', () => {
+    const { reiziger, conducteur, bij } = beelden.find(({ piept }) => piept)!;
+    expect(ver(reiziger.ding, bij)).toBeLessThan(0.05);
+    expect(vanLijn(conducteur.kop)).toBeLessThan(0.12);
+    // Onder je ogen, dus nooit voor het gezicht.
+    expect(conducteur.kop[1]).toBeLessThan(1.15);
+  });
 });

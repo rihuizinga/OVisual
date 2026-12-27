@@ -1,4 +1,4 @@
-import { onderdeel } from '../../../personage/onderdelen';
+import { onderdeel } from '../../onderdelen';
 import { blokkenVan, pakIn, type Vormpakket } from './vormpakket';
 
 /** Stuurt elk kledingstuk zodra het af is, en als laatste null. */

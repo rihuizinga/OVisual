@@ -69,7 +69,7 @@ export function* onderdeelInStapjes(naam: string): Generator<void, THREE.BufferG
   return gemaakt.get(naam)!;
 }
 
-/** Legt een vorm klaar die op de achtergrond is uitgerekend, zie `trein/reizigers/kledingrekenaar.ts`. */
+/** Legt een vorm klaar die op de achtergrond is uitgerekend, zie `kleding/achtergrond/kledingrekenaar.ts`. */
 export function bewaarOnderdeel(naam: string, vorm: THREE.BufferGeometry): void {
   if (!gemaakt.has(naam)) gemaakt.set(naam, vorm);
 }

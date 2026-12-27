@@ -1,5 +1,6 @@
 import { STIL, type Stuur } from '@/lib/3d/wereld/bediening';
 import type { Gebruik } from '@/lib/3d/wereld/gebruik/maakGebruik';
+import { STIL_MS } from '@/lib/3d/wereld/meekijken';
 import { maakRoer } from '@/lib/3d/wereld/roer';
 import type { Houding, Plaats } from '@/lib/3d/wereld/typen';
 import { OPSTIJG_M } from '@/lib/3d/wereld/zoom';
@@ -66,19 +67,35 @@ interface Doen {
   draai: (hoek: number, helling: number) => void;
 }
 
+/** Heb je een fiets bij je, dan stuur je die. Geeft je houding ermee, of null als je geen fiets hebt. */
+function maakFietsstap(
+  { speler, kijker, halte, bussen, fiets }: Wereldbouw, invoer: Invoer, draai: Doen['draai'], bijBericht: Luisteraars['bijBericht'],
+) {
+  const zegFiets = maakFietsmelding(bijBericht);
+  let hadFiets = false;
+  return (sec: number) => {
+    const opFiets = halte.rit() ? null : fiets.ververs(sec, invoer.stuur, invoer.draaien, kijker.opzij());
+    if (opFiets) zegFiets(bussen?.bedienbaar(opFiets) ?? [], opFiets.snelheid);
+    // Zet je de fiets neer, dan sta je meteen gekeerd naar waar je keek.
+    if (hadFiets && !opFiets) speler.draai(kijker.opzij());
+    hadFiets = opFiets !== null;
+    // Stilstaand met een fiets kijk je met de knoppen rond; rijdend stuur je ermee.
+    if (invoer.draaien && !(opFiets && opFiets.snelheid > STIL_MS)) draai(invoer.draaien * sec, 0);
+    return opFiets;
+  };
+}
+
 /** Jij: lopen, zitten of vliegen, en de camera erachter. Geeft hoe je er nu bij staat. */
 function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, draai }: Doen, { bijBericht }: Luisteraars) {
   const { station, speler, kijker, omgeving, piano, volgKasten, zitten, reizigers, poortgang, halte, bussen, fiets } = bouw;
-  const [roer, zegFiets] = [maakRoer(), maakFietsmelding(bijBericht)];
+  const [roer, fietsstap] = [maakRoer(), maakFietsstap(bouw, invoer, draai, bijBericht)];
   const meldStraat = maakStraatmelding((plek) => {
     if (station.wereld.vervangt.length === 0 || plek.y <= -0.5 || station.binnen(plek)) return null;
     if (!station.straat.ligt()) return STRATEN_LADEN;
     return station.straat.bijRand(plek) ? KAART_OP : null;
   }, bijBericht);
   return (sec: number) => {
-    const opFiets = halte.rit() ? null : fiets.ververs(sec, invoer.stuur, invoer.draaien);
-    if (opFiets) zegFiets(bussen?.bedienbaar(opFiets) ?? [], opFiets.snelheid);
-    if (invoer.draaien && !opFiets) draai(invoer.draaien * sec, 0);
+    const opFiets = fietsstap(sec);
     const vloog = speler.bezig() === 'vliegen';
     const { draai: bocht, stuur } = roer(sec, opFiets ? STIL : invoer.stuur);
     kijker.kijk.hoek += bocht;
@@ -100,7 +117,8 @@ function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, d
     volgKasten(sec, houding);
     const soort = { zit: speler.bezig() === 'zitten', laag: bussen?.binnen() ?? false };
     kijker.zit(speler.stoel());
-    kijker.ververs(sec, houding, loopt ? { ...houding, opRoute: speler.onderweg() || opFiets !== null } : null, soort);
+    const rondkijken = opFiets ? fiets.rondkijken() : undefined;
+    kijker.ververs(sec, houding, loopt ? { ...houding, opRoute: speler.onderweg() || opFiets !== null, rondkijken } : null, soort);
     zetDoorkijk((loopt || opFiets) && !kijker.doorEigenOgen() ? houding : null);
     const [stoel, { praat }] = [speler.stoel(), reizigers];
     const inTrein = halte.binnen();

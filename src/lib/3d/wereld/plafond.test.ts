@@ -51,6 +51,8 @@ test('op elke verdieping van Delft blijft de camera onder het plafond boven je h
   const mis: string[] = [];
   const lagen = new Set<number>();
   for (const { id, ...plek } of plekken) {
+    // De kap van een draaideur is geen plafond: die telt met opzet niet mee voor de camera, zie `draaideur/bouw.ts`.
+    if (plek.vloer?.startsWith('deur-')) continue;
     lagen.add(Math.round(plek.y));
     for (const hoek of RONDOM) {
       const kijker = maakKijker({ camera, belicht: () => {} }, () => station.ruimte, () => null);

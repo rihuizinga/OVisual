@@ -15,8 +15,8 @@ export interface Stationspiano {
   /** Hier sta je als je erheen loopt of opstaat. */
   sta: Stand;
   vinger: (toets: number) => Plaats;
-  /** Hoog achter wie speelt, over de piano heen: zo zie je wie er langsloopt, luistert en klapt. */
-  camera: { plek: Plaats; naar: Plaats };
+  /** Vlak boven de schouders van wie speelt: onderin je handen op de toetsen, en over de piano heen wie er luistert en klapt. */
+  camera: { plek: Plaats; naar: Plaats; wijd: number };
   zetToetsen: Klavier['zet'];
   /** Hoe ver een toets nu omlaag is, van 0 tot 1. */
   toetsstand: Klavier['stand'];
@@ -30,8 +30,8 @@ interface Plek {
   graden: number;
 }
 
-/** Je eigen hoofd valt zo onder in beeld, waar op een telefoon de toetsen liggen. */
-const CAMERA = { plek: [0, 2.5, 1.6], naar: [0, 0.76, -2.4] } as const;
+/** Onder in beeld liggen op een telefoon de toetsen van het scherm; je handen vallen daar net boven. */
+const CAMERA = { plek: [0, 1.7, 1.1], naar: [0, 0.86, 0.1], wijd: 86 } as const;
 /** De kruk staat los; daarachter is ruimte om op te staan. */
 const [KRUK_BREED, KRUK_DIEP, STA_Z] = [0.64, 0.36, MAAT.kruk + 0.75];
 
@@ -74,7 +74,7 @@ export function zetPiano(plaats: Bouwplaats, { v, y, u, graden }: Plek): Station
     kruk: { id: 'pianokruk', ...inWereld([0, 0, MAAT.kruk]), hoek: kijk },
     sta: { ...inWereld([0, 0, STA_Z]), hoek: kijk },
     vinger: (toets) => inWereld(vingerplek(toets)),
-    camera: { plek: inWereld(CAMERA.plek), naar: inWereld(CAMERA.naar) },
+    camera: { plek: inWereld(CAMERA.plek), naar: inWereld(CAMERA.naar), wijd: CAMERA.wijd },
     zetToetsen: klavier.zet,
     toetsstand: klavier.stand,
   };

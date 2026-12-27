@@ -75,6 +75,9 @@ const rondom = (ruimte: () => Ruimte, opStraat: () => boolean): Omit<Omgeving, '
   hoogtes: ({ x, y, z }) => (ruimte().dicht(x, y, z) ? MUUR : opStraat() ? STRAAT : LUCHT),
 });
 
+/** In het gangpad van een trein is het beeld wijder. */
+const gangwijdte = (deel: number) => FOV + (GANG_FOV - FOV) * deel;
+
 /** Camera achter je personage, met alles wat je met kijken en zoomen doet. */
 export function maakKijker(
   { camera, belicht }: Pick<Toneel, 'camera' | 'belicht'>, ruimte: () => Ruimte, inLift: (ik: Plaats) => readonly Punt[] | null,
@@ -140,7 +143,7 @@ export function maakKijker(
       // Zit je bij het raam, dan sta je niet in de deur: de wand blijft heel.
       gangbeeld.ververs(sec, inTrein, ik, kijk, zoom, !bijRaam && ruimte().doorTrein?.());
       // Wie zelf door zijn eigen ogen wil kijken, mag dat ook in de lift.
-      liftbeeld.ververs(sec, ik, kijk.hoek, zoom < EIGEN_OGEN_M ? null : inLift(ik), FOV + (GANG_FOV - FOV) * gangbeeld.deel());
+      liftbeeld.ververs(sec, ik, kijk.hoek, zoom < EIGEN_OGEN_M ? null : inLift(ik), vast.wijdte(gangwijdte(gangbeeld.deel())));
       vast.ververs(sec);
       if (Math.hypot(licht.x - ik.x, licht.z - ik.z) > LICHT_M + Math.max(0, ik.y)) belicht(licht.set(ik.x, 0, ik.z));
     },

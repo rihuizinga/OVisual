@@ -69,7 +69,7 @@ export function maakIk(scene: THREE.Scene) {
       figuur.zetLamplicht(inTrein ? LAMPLICHT * lampen : 0);
       figuur.houd(0, inHand);
       const bezig = { trap: trap ?? undefined, reik, ...(scan && { scan }), ...(lezer && { lezer }) };
-      figuur.zet(0, { ...houding, ...bezig, zonderHoofd: doorEigenOgen }, sec);
+      figuur.zet(0, { ...houding, ...bezig, zonderHoofd: doorEigenOgen || houding.zonderHoofd }, sec);
       figuur.klaar(oog);
       // Je eigen hand zie je wel als je je pas laat zien.
       figuur.groep.visible = !verborgen && (!doorEigenOgen || houding.kaart !== undefined);

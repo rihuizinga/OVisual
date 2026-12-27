@@ -44,30 +44,36 @@ test('de piano staat vrij: je komt er vanaf elke ingang, en er staat niets op de
   }
 });
 
-test('wie speelt kijkt de hal in, en het publiek staat in een halve kring in beeld, met het gezicht naar je toe', () => {
+/** Een telefoon van 390 breed, met en zonder de balken van de browser, en waar de knoppen van de piano beginnen. */
+const SCHERMEN = [[670, 420], [844, 594]] as const;
+
+test.each(SCHERMEN)('%i hoog: wie speelt ziet zijn handen op de toetsen, en het publiek in een halve kring', (hoog, paneel) => {
   const plekken = luisterkring(station.plek, station.sta, delft.navigatie);
   expect(plekken).toHaveLength(10);
-  const camera = new THREE.PerspectiveCamera(60, 390 / 844, 0.1, 100);
-  const { plek, naar } = station.camera;
+  const { plek, naar, wijd } = station.camera;
+  const camera = new THREE.PerspectiveCamera(wijd, 390 / hoog, 0.1, 100);
   camera.position.set(plek.x, plek.y, plek.z);
   camera.lookAt(naar.x, naar.y, naar.z);
   camera.updateMatrixWorld();
-  /** Waar iets op het scherm komt, in beeldpunten van een telefoon van 390 bij 844. */
-  const beeld = (x: number, y: number, z: number) => {
+  /** Waar iets op het scherm komt, in beeldpunten. */
+  const beeld = ({ x, y, z }: { x: number; y: number; z: number }) => {
     const punt = new THREE.Vector3(x, y, z).project(camera);
-    return { x: (punt.x + 1) * 195, y: (1 - punt.y) * 422 };
+    return { x: (punt.x + 1) * 195, y: (1 - punt.y) * (hoog / 2) };
   };
   for (const { x, z, hoek } of plekken.slice(0, 7)) {
-    const [hoofd, handen] = [beeld(x, 1.75, z), beeld(x, 1.1, z)];
+    const [hoofd, handen] = [beeld({ x, y: 1.75, z }), beeld({ x, y: 1.1, z })];
     expect(Math.min(hoofd.x, 390 - hoofd.x)).toBeGreaterThan(20);
-    // Onder de melding, en boven de knoppen en de toetsen.
-    expect(hoofd.y).toBeGreaterThan(110);
-    expect(handen.y).toBeLessThan(500);
+    expect(hoofd.y).toBeGreaterThan(15);
+    expect(handen.y).toBeLessThan(paneel);
     const kijkt = (station.plek.x - x) * Math.sin(hoek) - (station.plek.z - z) * Math.cos(hoek);
     expect(kijkt / ver(station.plek, { x, z })).toBeCloseTo(1, 3);
   }
-  // Je eigen kruin blijft eronder.
-  expect(beeld(station.kruk.x, 1.4, station.kruk.z).y).toBeGreaterThan(560);
+  // Je eigen handen liggen in beeld op de echte toetsen, van de laagste tot de hoogste die je speelt.
+  for (const toets of [48, 60, 72]) {
+    const hand = beeld(station.vinger(toets));
+    expect(hand.y).toBeLessThan(paneel - 20);
+    expect(Math.min(hand.x, 390 - hand.x)).toBeGreaterThan(20);
+  }
 });
 
 test('de piano staat naast de looproutes van de ingangen naar de poortjes en de winkels', { timeout: 60_000 }, () => {

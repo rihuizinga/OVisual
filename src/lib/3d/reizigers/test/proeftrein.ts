@@ -32,7 +32,7 @@ export function maakProeftrein(beeld: string, naam: string, basis: number): Trei
   let delen: ReturnType<typeof maakLoopdeel> | null = null;
   const loopdeel = () => (delen ??= maakLoopdeel(wereldstelsel(bocht), indeling, { kant, naam, open: deuren.open }));
   return {
-    groep: new THREE.Group(), lengte, deuren: deuren.dienst, bedienbaar: [],
+    groep: new THREE.Group(), lengte, deuren: deuren.dienst, bedienbaar: [], zetScherm: () => {},
     get kant() { return kant; },
     get vloeren() { return loopdeel().vloeren; },
     get hindernissen() { return loopdeel().hindernissen; },

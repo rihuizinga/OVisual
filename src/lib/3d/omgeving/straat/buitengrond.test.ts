@@ -103,6 +103,23 @@ test('de foto ligt onder het water als dat er is, en anders vlak onder de straat
   expect(hoogte([WEG])).toBeCloseTo(-0.13, 6);
 });
 
+test('een diepe gracht trekt de foto niet mee omlaag, anders ligt hij dwars door de fietsenstalling van Delft', () => {
+  const vak = (x: number): Punt[] => [[x, 0], [x + 20, 0], [x + 20, 40], [x, 40]];
+  const water = { soort: 'water', peil: 'water' } as const;
+  const delen = [{ ...water, ringen: [vak(10)] }, { ...water, ringen: [vak(100)], diepte: 2.25 }];
+  const grond = { foto: new THREE.Texture(), cirkel: { value: new THREE.Vector3() }, zetCirkel: () => {} };
+  const straat = maakBuitengrond({ grond, midden: DELFT, kaart: { delen }, openingen: [], vraagBeeld: () => {} });
+  const foto = straat.groep.children[0] as THREE.Mesh;
+  expect(foto.position.y).toBeCloseTo(-1.65);
+  foto.updateMatrixWorld();
+  const omlaag = new THREE.Vector3(0, -1, 0);
+  const raakt = (x: number) => new THREE.Raycaster(new THREE.Vector3(x, 5, 20), omlaag).intersectObject(foto).length > 0;
+  expect(raakt(50)).toBe(true);
+  // Boven het diepe water zou hij het water bedekken.
+  expect(raakt(110)).toBe(false);
+  straat.opruimen();
+});
+
 test('de ondergrond is open waar je naar beneden kunt, ook als twee openingen over elkaar liggen', () => {
   const trap: Punt[] = [[2, 2], [8, 2], [8, 12], [2, 12]];
   // De eigen vloer van het station ligt om de trap heen en is niet bol.

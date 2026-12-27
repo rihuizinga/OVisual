@@ -6,11 +6,15 @@ import * as kerk from './kerk';
 import { bouwHugo } from './kerk/hugo';
 import { maakMarkt } from '.';
 import { wijzerstand } from './materiaal';
+import { naarMidden } from './neerzetten';
 import * as oudekerk from './oudekerk';
 import { SCHEEF, TOP } from './oudekerk/maten';
 import * as stadhuis from './stadhuis';
+import { TOREN } from './stadhuis/maten';
+import { bouwToren } from './stadhuis/toren';
 import { schrijf } from './vorm/letters';
 import { maakMetselaar } from './vorm/metselaar';
+import { bouwAlles, naarGastheer } from './vorm/stap';
 import * as waag from './waag';
 
 const stand = () => ({ lampen: { value: 0 }, vrij: { value: 0 } });
@@ -19,7 +23,7 @@ type Gebouw = Pick<typeof kerk, 'STAPPEN'>;
 
 function bouw({ STAPPEN }: Gebouw, fijn: boolean) {
   const m = maakMetselaar();
-  for (const stap of STAPPEN) stap(m, fijn);
+  bouwAlles(m, STAPPEN, fijn);
   return m;
 }
 
@@ -85,13 +89,13 @@ test('de fijne versie komt dichtbij en gaat ver weg weer weg', () => {
   const markt = maakMarkt(stand());
   const groep = markt.verplaats(stadhuis.PLEK)!;
   const vormen = () => groep.children.map(({ children }) => children.length);
-  expect(vormen()).toEqual([1, 1, 1, 1, 1, 0, 0, 0, 0]);
+  expect(vormen()).toEqual([1, 1, 1, 0, 0, 0, 0]);
   markt.ververs({ x: 900, z: 0 });
-  expect(vormen()).toEqual([1, 1, 1, 1, 1, 0, 0, 0, 0]);
-  for (let i = 0; i < 400 && markt.ververs({ x: 40, z: 0 }); i++);
-  expect(vormen()).toEqual([2, 2, 2, 2, 1, 4, 1, 1, 6]);
+  expect(vormen()).toEqual([1, 1, 1, 0, 0, 0, 0]);
+  for (let i = 0; i < 2000 && markt.ververs({ x: 40, z: 0 }); i++);
+  expect(vormen()).toEqual([2, 2, 1, 4, 1, 1, 5]);
   markt.ververs({ x: 900, z: 0 });
-  expect(vormen()).toEqual([1, 1, 1, 1, 1, 0, 0, 0, 0]);
+  expect(vormen()).toEqual([1, 1, 1, 0, 0, 0, 0]);
   expect(markt.verplaats({ lat: 52.37, lng: 4.9 })).toBeNull();
 });
 
@@ -101,16 +105,24 @@ test('elke stap is klein, zodat het beeld niet hapert terwijl je dichterbij komt
     // Het standbeeld komt kant-en-klaar binnen; overnemen gaat veel sneller dan metselen.
     for (const stap of STAPPEN) if (stap !== bouwHugo) {
       const eerst = m.driehoeken();
-      stap(m, true);
+      while (stap(m, true));
       expect(m.driehoeken() - eerst).toBeLessThan(3600);
     }
   }
 });
 
+test('samengevoegde gebouwen blijven op hun eigen plek staan', () => {
+  const midden = { lat: 52.0117, lng: 4.3594 };
+  const matrix = naarGastheer(waag, stadhuis);
+  const [x, , z] = new THREE.Vector3(3, 0, 5).applyMatrix4(matrix).toArray();
+  const [samen, apart] = [naarMidden(stadhuis, midden)(x, z), naarMidden(waag, midden)(3, 5)];
+  expect(Math.hypot(samen[0] - apart[0], samen[1] - apart[1])).toBeLessThan(0.05);
+});
+
 test('Hugo de Groot staat voor de kerk en is met sokkel ruim vijf meter hoog', () => {
   for (const fijn of [false, true]) {
     const m = maakMetselaar();
-    bouwHugo(m, fijn);
+    bouwAlles(m, [bouwHugo], fijn);
     const vorm = m.klaar();
     vorm.computeBoundingBox();
     expect(vorm.boundingBox!.max.y).toBeGreaterThan(5);
@@ -138,4 +150,16 @@ test('de toren van de Oude Kerk staat ongeveer twee meter scheef, naar de gracht
   const top = Array.from({ length: plek.count }, (_, i) => i).reduce((hoogste, i) => (plek.getY(i) > plek.getY(hoogste) ? i : hoogste), 0);
   expect(plek.getZ(top)).toBeCloseTo(SCHEEF * TOP, 0);
   expect(Math.abs(plek.getX(top))).toBeLessThan(0.7);
+});
+
+test('de wijzerplaat van het stadhuis steekt helemaal voor het schuine dak uit', () => {
+  const m = maakMetselaar();
+  bouwAlles(m, [bouwToren], true);
+  const vlak = new THREE.Mesh(m.klaar(), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  vlak.updateMatrixWorld();
+  const { x, z, half, muur } = TOREN;
+  for (const y of [0.45, 1.5, 2.5]) {
+    const [raak] = new THREE.Raycaster(new THREE.Vector3(x + 0.03, muur + y, z + 20), new THREE.Vector3(0, 0, -1)).intersectObject(vlak);
+    expect(raak!.point.z - z, `${y}`).toBeCloseTo(half + 0.01, 2);
+  }
 });

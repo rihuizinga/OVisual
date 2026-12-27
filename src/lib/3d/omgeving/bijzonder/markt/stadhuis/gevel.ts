@@ -1,4 +1,4 @@
-import { DEUR, LIJSTSTEEN, STEEN_BOVEN, STEEN_ONDER } from '../kleuren';
+import { DEUR, LIJSTSTEEN, PILASTERSTEEN, STEEN_BOVEN, STEEN_ONDER } from '../kleuren';
 import type { Metselaar } from '../vorm/metselaar';
 import { kroonlijst, profiel } from '../vorm/profiel';
 import type { Gat, Verf } from '../vorm/typen';
@@ -15,7 +15,7 @@ const beide = (rij: readonly number[]) => rij.flatMap((x) => [x, -x]);
 const VOORRAMEN: readonly Raam[] = RAMEN.flatMap((raam) => [raam, { ...raam, x: -raam.x }]);
 const ZIJRAMEN: readonly Raam[] = [-10.2, -6.9, -3.6, 3.6, 6.9, 10.2].map((x) => ({ x, breed: 1.4, luik: 0.7 }));
 
-/** Muur in twee lagen: onder schoongespoeld en licht, boven donker verweerd. */
+/** Muur in twee lagen van dezelfde lichte steen. */
 function muur(m: Metselaar, half: number, ramen: readonly Raam[], deuren: readonly Gat[]) {
   const laag = (nr: number, van: number, tot: number, verf: Verf) => {
     const gaten = [...ramen.map((raam) => raamgat(raam, nr)), ...deuren.slice(nr, nr + 1)];
@@ -51,15 +51,15 @@ function rustiek(m: Metselaar, x: number, half: number, fijn: boolean) {
 /** Boven: gegroefde pilaster met een voet en een kapiteel. */
 function gegroefd(m: Metselaar, x: number, half: number, fijn: boolean) {
   const [van, tot] = [VLOER, BOVENLIJST.y];
-  blok(m, [x - half * 0.86, van, 0], [x + half * 0.86, tot, fijn ? 0.28 : 0.34], STEEN_BOVEN);
+  blok(m, [x - half * 0.86, van, 0], [x + half * 0.86, tot, fijn ? 0.28 : 0.34], PILASTERSTEEN);
   if (!fijn) return;
   const groeven = 4;
   for (let i = 0; i < groeven; i++) {
     const midden = x + ((i + 0.5) / groeven - 0.5) * half * 1.72;
-    blok(m, [midden - half * 0.13, van + 0.4, 0.28], [midden + half * 0.13, tot - 0.6, 0.37], STEEN_BOVEN);
+    blok(m, [midden - half * 0.13, van + 0.4, 0.28], [midden + half * 0.13, tot - 0.6, 0.37], PILASTERSTEEN);
   }
   for (const [onder, boven, uit] of [[van, van + 0.3, 0.46], [tot - 0.5, tot - 0.18, 0.44], [tot - 0.18, tot, 0.5]] as const) {
-    blok(m, [x - half, onder, 0], [x + half, boven, uit], STEEN_BOVEN);
+    blok(m, [x - half, onder, 0], [x + half, boven, uit], PILASTERSTEEN);
   }
   // Twee opgerolde hoeken van het kapiteel.
   for (const kant of [-1, 1]) {
@@ -67,7 +67,7 @@ function gegroefd(m: Metselaar, x: number, half: number, fijn: boolean) {
       const h = ((i + 0.5) / 8) * 2 * Math.PI;
       return [x + kant * half * 0.82 + Math.cos(h) * 0.17, tot - 0.36 + Math.sin(h) * 0.17] as const;
     });
-    plaat(m, rol, 0.3, 0.54, STEEN_BOVEN);
+    plaat(m, rol, 0.3, 0.54, PILASTERSTEEN);
   }
 }
 

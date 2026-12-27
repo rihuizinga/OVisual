@@ -1,0 +1,577 @@
+diff --git a/src/lib/3d/wereld/klank/winkels.ts b/src/lib/3d/wereld/klank/winkels.ts
+index 4d52dac6..27cd962b 100644
+--- a/src/lib/3d/wereld/klank/winkels.ts
++++ b/src/lib/3d/wereld/klank/winkels.ts
+@@ -7,7 +7,7 @@ import type { Plaats } from '@/lib/3d/wereld/typen';
+ const SFEER: Record<NonNullable<Stationswinkel['soort']>, readonly Doorlopendsoort[]> = {
+   supermarkt: ['koelkast'], kiosk: ['koelkast'], koffie: ['barista'], bakker: ['oven', 'barista'], snacks: ['koelkast'], winkel: [],
+   grill: ['oven'], perronkiosk: ['barista'], drogist: [], burger: ['oven'],
+-  sushi: ['koelkast'], pasta: ['oven'], warenhuis: ['koelkast'],
++  sushi: ['koelkast'], pasta: ['oven'], warenhuis: ['koelkast'], kaas: [],
+ };
+ const DICHT = 0.35;
+ /** Koelingen en apparaten staan eerder achterin dan bij de ingang. */
+diff --git a/src/lib/3d/winkel/indeling/indeling.test.ts b/src/lib/3d/winkel/indeling/indeling.test.ts
+index 8fc0c15a..04039115 100644
+--- a/src/lib/3d/winkel/indeling/indeling.test.ts
++++ b/src/lib/3d/winkel/indeling/indeling.test.ts
+@@ -16,6 +16,7 @@ const MATEN: [Winkelsoort, number, number][] = [
+   ['drogist', 4, 4], ['drogist', 12, 6], ['burger', 8.8, 6.6], ['burger', 4, 4], ['burger', 6, 5],
+   ['sushi', 8.8, 6.6], ['sushi', 4, 4], ['sushi', 6, 5], ['pasta', 8.8, 6.6], ['pasta', 4, 4],
+   ['warenhuis', 8.8, 6.6], ['warenhuis', 4, 4], ['warenhuis', 12, 7],
++  ['kaas', 5.2, 7], ['kaas', 4, 4], ['kaas', 8, 7],
+ ];
+ 
+ const ver = (a: Stand, b: Stand) => Math.hypot(a.x - b.x, a.z - b.z);
+@@ -82,7 +83,8 @@ test.each(['burger', 'sushi', 'pasta'] as const)('bij het ophalen in een %s-zaak
+   expect(Math.cos(kok.hoek - ophalen!.hoek)).toBeCloseTo(-1);
+ });
+ 
+-test.each(['winkel', 'drogist', 'warenhuis', 'supermarkt'] as const)('in een %s steekt niets door het dak van een schap', (soort) => {
++const MET_SCHAPPEN = ['winkel', 'drogist', 'warenhuis', 'kaas', 'supermarkt'] as const;
++test.each(MET_SCHAPPEN)('in een %s steekt niets door het dak van een schap', (soort) => {
+   const { meubels, vakken } = maakIndeling({ soort, breed: 8.8, diep: 6.6, hoog: 3 }, vastToeval(3));
+   for (const { id, hoog } of meubels.filter((meubel) => meubel.soort === 'schap')) {
+     for (const vak of vakken.filter((een) => een.id.startsWith(`${id}-`))) {
+diff --git a/src/lib/3d/winkel/indeling/meubels.ts b/src/lib/3d/winkel/indeling/meubels.ts
+index ea63f0b3..dd17ab42 100644
+--- a/src/lib/3d/winkel/indeling/meubels.ts
++++ b/src/lib/3d/winkel/indeling/meubels.ts
+@@ -83,7 +83,7 @@ function supermarkt(maat: Winkelmaat): Opstelling {
+ }
+ 
+ /** Winkel met eigen waren uit `zaken.ts`: rondom schappen en rechts een toonbank met iemand erachter. */
+-function buurtwinkel(maat: Winkelmaat, { wand, rug, midden, balie, deuren }: Assortiment): Opstelling {
++function buurtwinkel(maat: Winkelmaat, { wand, rug, midden, balie, deuren, tafel }: Assortiment): Opstelling {
+   const { breed, diep } = maat;
+   const zetter = new Zetter(maat);
+   koelwand(zetter, maat, Math.min(deuren, Math.floor((breed - 1.6) / DEUR_M)), ['drinken'], rug);
+@@ -94,6 +94,9 @@ function buurtwinkel(maat: Winkelmaat, { wand, rug, midden, balie, deuren }: Ass
+   const toonbank = { x: breed / 2 - 1.45, z: -(0.75 + lang / 2), hoek: NAAR_LINKS, breed: lang, diep: 0.6, hoog: 1 };
+   zetter.zet('toonbank', toonbank, balie);
+   zetter.opzij(1, 'achterwand', 0.7, 0.8 + lang, { diep: 0.32, hoog: 2.1 }, wand.slice(0, 1));
++  if (tafel && breed < 6 && breed >= 5 && diep >= 6.8) {
++    zetter.zet('fruit', { x: -0.3, z: -(lang + 2.1), hoek: NAAR_VOREN, breed: 1.4, diep: 0.6, hoog: 0.95 }, tafel);
++  }
+   if (breed >= 6) zetter.gondels(diep >= 6 ? 3.1 : 2.6, -breed / 2 + 1.8, breed / 2 - 3.1, midden);
+   return { meubels: zetter.meubels, sluis: null };
+ }
+diff --git a/src/lib/3d/winkel/indeling/typen.ts b/src/lib/3d/winkel/indeling/typen.ts
+index 4c04419d..dd2b71be 100644
+--- a/src/lib/3d/winkel/indeling/typen.ts
++++ b/src/lib/3d/winkel/indeling/typen.ts
+@@ -4,7 +4,7 @@ import type { Hindernis, Stand, Vloer, Zitplek } from '../../wereld/typen';
+ import { ZAKEN } from './zaken';
+ 
+ export type Winkelsoort = 'supermarkt' | 'kiosk' | 'koffie' | 'snacks' | 'bakker' | 'grill' | 'winkel' | 'perronkiosk' | 'drogist'
+-  | 'burger' | 'sushi' | 'pasta' | 'warenhuis';
++  | 'burger' | 'sushi' | 'pasta' | 'warenhuis' | 'kaas';
+ 
+ /** Hier ga je niet naar binnen: je staat ervoor. */
+ export const staJeBuiten = (soort: Winkelsoort) => ZAKEN[soort].ervoor !== undefined;
+diff --git a/src/lib/3d/winkel/indeling/vakken.ts b/src/lib/3d/winkel/indeling/vakken.ts
+index 57de5282..d8b4071b 100644
+--- a/src/lib/3d/winkel/indeling/vakken.ts
++++ b/src/lib/3d/winkel/indeling/vakken.ts
+@@ -36,6 +36,7 @@ const stukken = (breed: number, m = 1) => breed / Math.max(1, Math.round(breed /
+ function plankafstand(inhoud: readonly Schapsoort[] = []): number {
+   // Een tijdschrift staat rechtop.
+   if (inhoud.includes('lezen')) return 0.325;
++  if (inhoud.includes('helekaas')) return 0.3;
+   if (inhoud.every((soort) => soort === 'brood' || soort === 'fruit' || soort === 'vers' || soort === 'sushi')) return 0.205;
+   return inhoud.every((soort) => soort !== 'cadeau' && soort !== 'drinken') ? 0.245 : 0.29;
+ }
+@@ -102,7 +103,9 @@ interface Plankdeel {
+ }
+ 
+ /** Lage dingen liggen op elkaar: repen in een stapel, broodjes en fruit in twee lagen. */
+-function stapelhoogte({ soort }: Meubel, { maat: [, ph], vorm }: Product, ruimte: number): number {
++function stapelhoogte({ soort }: Meubel, { maat: [pb, ph], vorm }: Product, ruimte: number): number {
++  // Hele kazen liggen met z'n tweeën op elkaar.
++  if (vorm === 'blik' && pb > ph) return Math.min(2, Math.floor(ruimte / ph));
+   if (ph > 0.09 || soort === 'luikwand') return 1;
+   const rond = vorm === 'bol' || vorm === 'broodje' || vorm === 'banaan';
+   // Zacht gebak plet je niet: hooguit twee op elkaar.
+@@ -131,7 +134,7 @@ function maakVak(meubel: Meubel, planken: Planken, product: Product, deel: Plank
+   // De bovenste laag eerst, want daar pak je van. Ronde dingen liggen in de kuiltjes van de laag eronder.
+   const voorste = Array.from({ length: lagen }, (_, k) => lagen - 1 - k).flatMap((op) => {
+     const aantal = product.vorm === 'bol' && op > 0 ? Math.max(1, los - 1) : los;
+-    const hoger = op * product.maat[1] * (product.vorm === 'doos' ? 1 : 0.82);
++    const hoger = op * product.maat[1] * (product.vorm === 'doos' || product.vorm === 'blik' ? 1 : 0.82);
+     return Array.from({ length: aantal }, (_, i) => plek(midden + (i - (aantal - 1) / 2) * stap, voor, hoogte + hoger));
+   });
+   return {
+diff --git a/src/lib/3d/winkel/indeling/zaken.ts b/src/lib/3d/winkel/indeling/zaken.ts
+index fcecde4f..0db6de0f 100644
+--- a/src/lib/3d/winkel/indeling/zaken.ts
++++ b/src/lib/3d/winkel/indeling/zaken.ts
+@@ -11,6 +11,8 @@ export interface Assortiment {
+   midden: readonly (readonly Schapsoort[])[];
+   /** Onder de toonbank, voor een laatste aankoop. */
+   balie: readonly Schapsoort[];
++  /** Op een lage tafel achterin, als daar plek voor is. */
++  tafel?: readonly Schapsoort[];
+   /** Koelingen met drinken; 0 als de zaak dat niet verkoopt. */
+   deuren: number;
+   /** Wat het personeel aan de toonbank voor je klaarmaakt. */
+@@ -113,6 +115,13 @@ export const ZAKEN: Record<Winkelsoort, Zaakplan> = {
+       wand: ['verzorging', 'gezond'], rug: [['gezond'], ['verzorging']], midden: [['verzorging'], ['gezond']], balie: ['gezond'], deuren: 0,
+     },
+   },
++  kaas: {
++    tint: '#1f4e79', klanten: 2, personeel: 1, glas: 5,
++    waren: {
++      wand: ['helekaas', 'kaas'], rug: [['helekaas'], ['kaas']], midden: [['kaas'], ['helekaas', 'kaaserbij']],
++      tafel: ['helekaas'], balie: ['kaaserbij'], deuren: 0,
++    },
++  },
+ };
+ 
+ export const kleinsteMaat = (soort: Winkelsoort) => ZAKEN[soort].kleinst ?? KLEINST;
+diff --git a/src/lib/3d/winkel/product/drukwerk.ts b/src/lib/3d/winkel/product/drukwerk.ts
+index e7907e4c..ecfa0665 100644
+--- a/src/lib/3d/winkel/product/drukwerk.ts
++++ b/src/lib/3d/winkel/product/drukwerk.ts
+@@ -1,7 +1,6 @@
+ import { schrijf } from '../vorm/vel';
+ import { tekenMotief } from './motief';
+ import { tekenSushi, tekenTompouce } from './gerecht';
+-import { MARKTWAAR } from './marktwaar';
+ import { bol, leesbaar, meng, strooi, vak, verloop, type Doek } from './pen';
+ 
+ function krant({ stift, b, h, product: { tint: [papier, inkt], merk, id } }: Doek) {
+@@ -66,7 +65,6 @@ export function tekenDrukwerk(doek: Doek) {
+   if (schap === 'lezen') return blad(doek);
+   if (id === 'treintje') return treintje(doek);
+   if (id === 'tompouce') return tekenTompouce(doek);
+-  if (MARKTWAAR[id]) return MARKTWAAR[id](doek);
+   vak(stift, verloop(stift, [0, 0, 0, h], meng(vlak, 0.12), vlak, meng(vlak, -0.2)), 0, 0, b, h);
+   const letters = leesbaar(vlak);
+   if (b > h * 1.6) {
+diff --git a/src/lib/3d/winkel/product/etiket.ts b/src/lib/3d/winkel/product/etiket.ts
+index 5b44abbb..4bce3d49 100644
+--- a/src/lib/3d/winkel/product/etiket.ts
++++ b/src/lib/3d/winkel/product/etiket.ts
+@@ -5,6 +5,7 @@ import { tekenMotief } from './motief';
+ import { tekenGerecht } from './gerecht';
+ import { bol, leesbaar, meng, rondeSchaduw, vak, verloop, type Doek, type Stift } from './pen';
+ import { tekenDrukwerk } from './drukwerk';
++import { MARKTWAAR } from './marktwaar';
+ import type { Product } from '@/lib/winkel/producten';
+ import { isRond } from './vormen';
+ 
+@@ -104,6 +105,6 @@ export function tekenProduct(stift: Stift, product: Product, px: number) {
+   const h = 100 * (vorm === 'driehoek' ? Math.hypot(hoog, diep) : hoog);
+   stift.save();
+   stift.scale(px / b, px / h);
+-  TEKENING[vorm]({ stift, b, h, product });
++  (MARKTWAAR[product.id] ?? TEKENING[vorm])({ stift, b, h, product });
+   stift.restore();
+ }
+diff --git a/src/lib/3d/winkel/product/marktwaar.ts b/src/lib/3d/winkel/product/marktwaar.ts
+index b3c0abd2..b5605163 100644
+--- a/src/lib/3d/winkel/product/marktwaar.ts
++++ b/src/lib/3d/winkel/product/marktwaar.ts
+@@ -1,4 +1,5 @@
+-import { bol, meng, strooi, vak, type Doek } from './pen';
++import { schrijf } from '../vorm/vel';
++import { bol, leesbaar, meng, rondeSchaduw, strooi, vak, type Doek } from './pen';
+ 
+ /** Punt van een ronde kaas: links en rechts de korst, daartussen het zuivel met een paar gaatjes. */
+ function kaas({ stift, b, h, product: { id, tint: [zuivel, korst] } }: Doek) {
+@@ -10,6 +11,32 @@ function kaas({ stift, b, h, product: { id, tint: [zuivel, korst] } }: Doek) {
+   vak(stift, korst, 0, h * 0.92, b, h * 0.08);
+ }
+ 
++/** Kaas met iets erin: komijnzaad of groene kruiden, met een papieren wikkel om de punt. */
++const kaasMet = (spikkel: string | null) => (doek: Doek) => {
++  const { stift, b, h, product: { id, tint: [, korst], naam } } = doek;
++  kaas(doek);
++  const los = strooi(`${id} spikkels`);
++  for (let i = 0; spikkel && i < 70; i++) {
++    bol(stift, spikkel, b * (0.07 + los() * 0.9), h * (0.04 + los() * 0.86), 0.22, 0.09, los() * 3);
++  }
++  vak(stift, '#fbf6ea', b * 0.16, h * 0.34, b * 0.68, h * 0.34, 0.3);
++  vak(stift, korst, b * 0.16, h * 0.64, b * 0.68, h * 0.04);
++  schrijf(stift, naam.replace('stuk ', ''), [b * 0.2, h * 0.38, b * 0.6, h * 0.23], { kleur: '#1d1b22', dikte: 700 });
++};
++
++/** Hele kaas in een laagje was, met een rond etiket. De bovenkant krijgt de kleur van de was. */
++function wiel(doek: Doek) {
++  const { stift, b, h, product: { tint: [was, etiket], naam, merk } } = doek;
++  vak(stift, was, 0, 0, b, h);
++  vak(stift, meng(was, 0.18), 0, h * 0.1, b, h * 0.05);
++  vak(stift, meng(was, -0.25), 0, h * 0.9, b, h * 0.1);
++  vak(stift, etiket, b * 0.3, h * 0.22, b * 0.4, h * 0.58, h * 0.12);
++  const kleur = leesbaar(etiket);
++  schrijf(stift, merk, [b * 0.33, h * 0.27, b * 0.34, h * 0.28], { kleur, dikte: 800 });
++  schrijf(stift, naam.replace('hele ', ''), [b * 0.33, h * 0.57, b * 0.34, h * 0.17], { kleur, dikte: 600 });
++  rondeSchaduw(doek, 0.22);
++}
++
+ /** Warme wafel die uit een papieren zakje steekt. */
+ function wafel({ stift, b, h, product: { tint: [papier, deeg] } }: Doek) {
+   const [x, y, r] = [b / 2, h * 0.46, b * 0.44];
+@@ -29,4 +56,9 @@ function wafel({ stift, b, h, product: { tint: [papier, deeg] } }: Doek) {
+   vak(stift, meng(papier, -0.12), 0, h * 0.62, b, h * 0.015);
+ }
+ 
+-export const MARKTWAAR: Record<string, (doek: Doek) => void> = { 'jonge-kaas': kaas, 'oude-kaas': kaas, stroopwafel: wafel };
++/** Waren met een eigen tekening, in plaats van die bij hun vorm. */
++export const MARKTWAAR: Record<string, (doek: Doek) => void> = {
++  'jonge-kaas': kaas, 'oude-kaas': kaas, stroopwafel: wafel,
++  'kaas-belegen': kaasMet(null), 'kaas-overjarig': kaasMet('#fff0cf'), 'kaas-komijn': kaasMet('#6b4a24'), 'kaas-geit': kaasMet(null),
++  'kaas-kruiden': kaasMet('#35602c'), 'kaas-geel': wiel, 'kaas-rood': wiel, 'kaas-zwart': wiel,
++};
+diff --git a/src/lib/3d/winkel/station/test/rolstoel.test.ts b/src/lib/3d/winkel/station/test/rolstoel.test.ts
+index 7015ab93..827f62e9 100644
+--- a/src/lib/3d/winkel/station/test/rolstoel.test.ts
++++ b/src/lib/3d/winkel/station/test/rolstoel.test.ts
+@@ -44,6 +44,7 @@ const MATEN: readonly [Winkelsoort, number, number][] = [
+   ['supermarkt', 14.1, 6.6], ['supermarkt', 9.8, 6], ['kiosk', 6, 6], ['kiosk', 5, 5],
+   ['koffie', 11.8, 6], ['koffie', 7, 5], ['bakker', 7, 5],
+   ['grill', 6.84, 4.2], ['burger', 9, 6], ['sushi', 8, 5], ['pasta', 8, 5], ['winkel', 7, 5], ['warenhuis', 12, 7], ['drogist', 8, 6],
++  ['kaas', 5.2, 7],
+ ];
+ 
+ test.each(MATEN)('ook in een %s van %d bij %d meter past een rolstoel overal', (soort, breed, diep) => {
+diff --git a/src/lib/3d/winkel/vorm/balie.ts b/src/lib/3d/winkel/vorm/balie.ts
+index d9614a47..f142e91c 100644
+--- a/src/lib/3d/winkel/vorm/balie.ts
++++ b/src/lib/3d/winkel/vorm/balie.ts
+@@ -113,7 +113,7 @@ export function bouwVitrine({ bouw, gloed, vel }: Werk, meubel: Meubel) {
+  * Werkblad achter de balie. Bij een bakker met planken brood erboven,
+  * in een koffiezaak met kopjes en zakken bonen, in een eethuis met bakjes en zakken.
+  */
+-export function bouwAchterwand({ bouw, gloed, vel, tint }: Werk, meubel: Meubel, eethuis: boolean) {
++export function bouwAchterwand({ bouw, gloed, vel, tint }: Werk, meubel: Meubel, eethuis: boolean, landelijk = false) {
+   const { breed, diep, hoog, x, z, hoek, inhoud } = meubel;
+   for (const een of [bouw, gloed]) een.zet(x, 0, z, draaiing(hoek));
+   const nerf = eigenHout(vel, meubel);
+@@ -123,7 +123,7 @@ export function bouwAchterwand({ bouw, gloed, vel, tint }: Werk, meubel: Meubel,
+     bouw.doos({ op: [0, y - 0.022, d / 2], maat: [breed, 0.022, d - 0.02], kleur: WIT, beeld: { voor: nerf }, zonder: ['achter'] });
+   };
+   if (inhoud) {
+-    bouw.doos({ op: [0, 0, 0.02], maat: [breed, hoog, 0.04], kleur: kleur(tint, 0.42), zonder: ['onder'] });
++    bouw.doos({ op: [0, 0, 0.02], maat: [breed, hoog, 0.04], kleur: landelijk ? kleur('#7d5a38') : kleur(tint, 0.42), zonder: ['onder'] });
+     for (const y of plankenVan(meubel)!.hoogtes) {
+       plank(y, diep);
+       gloed.doos({ op: [0, y + 0.3, 0.06], maat: [breed - 0.1, 0.012, 0.02], kleur: kleur('#ffe2ae', 1.1), zonder: ['achter'] });
+diff --git a/src/lib/3d/winkel/vorm/bouwVast.ts b/src/lib/3d/winkel/vorm/bouwVast.ts
+index 409ce742..78822680 100644
+--- a/src/lib/3d/winkel/vorm/bouwVast.ts
++++ b/src/lib/3d/winkel/vorm/bouwVast.ts
+@@ -13,6 +13,7 @@ import { bouwKookkast } from './grill/kast';
+ import { bouwPui } from './pui/bouwPui';
+ import { bouwRuimte, hangAffiches, legVloer } from './ruimte';
+ import { bouwBak, bouwFruit, bouwMandjes, bouwRek, bouwSchap } from './schap';
++import { kleedLandelijk } from './stijl/landelijk';
+ import { stijlVan } from './stijl/stijl';
+ import { Vel } from './vel';
+ import { kiesVloer } from './grond/vloerverf';
+@@ -24,7 +25,7 @@ function bouwMeubel(werk: Werk, meubel: Meubel, { kaart, soort }: Indeling, naam
+   switch (meubel.soort) {
+     case 'koeling': return bouwKoeling(werk, meubel);
+     case 'koelwand': return bouwKoelwand(werk, meubel);
+-    case 'schap': return bouwSchap(werk, meubel);
++    case 'schap': return bouwSchap(werk, meubel, stijlVan(soort).landelijk);
+     case 'rek': return bouwRek(werk, meubel);
+     case 'fruit': return bouwFruit(werk, meubel);
+     case 'bak': return bouwBak(werk, meubel);
+@@ -33,7 +34,7 @@ function bouwMeubel(werk: Werk, meubel: Meubel, { kaart, soort }: Indeling, naam
+     case 'koffie': return bouwKoffiehoek(werk, meubel);
+     case 'toonbank': return bouwToonbank(werk, meubel, kaart, stijlVan(soort));
+     case 'vitrine': return bouwVitrine(werk, meubel);
+-    case 'achterwand': return bouwAchterwand(werk, meubel, ZAKEN[soort].eten !== undefined);
++    case 'achterwand': return bouwAchterwand(werk, meubel, ZAKEN[soort].eten !== undefined, stijlVan(soort).landelijk);
+     case 'bar': return bouwBar(werk, meubel);
+     case 'bank': return bouwBank(werk, meubel);
+     case 'grill': return bouwKookkast(werk, meubel, ZAKEN[soort].eten!.toestel);
+@@ -83,6 +84,7 @@ export function* bouwVast({ indeling, naam, tint, licht }: Opzet): Stukwerk<Vast
+   if (isGezellig(indeling.soort)) maakGezellig(werk, indeling);
+   else if (ZAKEN[indeling.soort].waren?.kaart) zijbord(werk, indeling);
+   else if (indeling.kaart.length > 0) achterwand(werk, indeling);
++  if (stijlVan(indeling.soort).landelijk) kleedLandelijk(werk, indeling);
+   for (const meubel of indeling.meubels) {
+     yield;
+     bouwMeubel(werk, meubel, indeling, naam);
+diff --git a/src/lib/3d/winkel/vorm/ruimte.ts b/src/lib/3d/winkel/vorm/ruimte.ts
+index f154a45f..32ed29c0 100644
+--- a/src/lib/3d/winkel/vorm/ruimte.ts
++++ b/src/lib/3d/winkel/vorm/ruimte.ts
+@@ -37,9 +37,9 @@ export function bouwRuimte({ bouw, gloed, vel }: Werk, { breed, diep, hoog, lijn
+       bouw.vlak([[x, band[0], van], [x, band[0], tot], [x, band[1], tot], [x, band[1], van]], wit, nerf);
+     }
+   }
+-  const dak = kleur(isGezellig(soort) ? '#3b3430' : '#45494d');
++  const dak = kleur(stijl.landelijk ? '#e9dcc0' : isGezellig(soort) ? '#3b3430' : '#45494d');
+   bouw.vlak([[-half, y1, achter], [half, y1, achter], [half, y1, 0], [-half, y1, 0]], dak);
+-  for (const op of isMuur(soort) ? [] : lijnen.op) {
++  for (const op of isMuur(soort) || stijl.landelijk ? [] : lijnen.op) {
+     const langs = lijnen.langs === 'x';
+     const lang = (langs ? breed : diep) - 0.7;
+     const plek = (langs ? [0, hoog - 0.14, op] : [op, hoog - 0.14, -diep / 2]) as [number, number, number];
+diff --git a/src/lib/3d/winkel/vorm/schap.ts b/src/lib/3d/winkel/vorm/schap.ts
+index 8a11099c..cfdf1ec7 100644
+--- a/src/lib/3d/winkel/vorm/schap.ts
++++ b/src/lib/3d/winkel/vorm/schap.ts
+@@ -9,18 +9,22 @@ const [METAAL, PLANK, RAND] = [kleur('#3a3d41'), kleur('#f1efe9'), kleur('#fbfaf
+ const BORDEN: Record<string, string> = {
+   snack: 'Lekkers', lezen: 'Kranten en bladen', brood: 'Uit de oven', fruit: 'Fruit', cadeau: 'Cadeautjes',
+   drinken: 'Drinken', vers: 'Vers', verzorging: 'Verzorging', gezond: 'Gezondheid', huis: 'Voor thuis',
++  kaas: 'Kaas van het mes', helekaas: 'Hele kazen', kaaserbij: 'Voor erbij',
+ };
+ 
+ /** Open schap: houten zijkanten, lichte planken en een lampje onder de kap. */
+-export function bouwSchap({ bouw, gloed, vel, tint }: Werk, meubel: Meubel) {
++export function bouwSchap({ bouw, gloed, vel, tint }: Werk, meubel: Meubel, landelijk = false) {
+   const { breed, diep, hoog, x, z, hoek, inhoud = [] } = meubel;
+   const half = breed / 2;
+   const [nerf, overeind] = [eigenHout(vel, meubel), eigenHout(vel, meubel, true)];
+   const wit = kleur('#ffffff');
+   for (const een of [bouw, gloed]) een.zet(x, 0, z, draaiing(hoek));
+   const laag = hoog < 1.6;
++  const rug = landelijk ? '#c9a87c' : '#e6dfd2';
++  const plank = landelijk ? { kleur: wit, beeld: { voor: nerf, boven: nerf } } : { kleur: PLANK };
++  const rand = landelijk ? { kleur: wit, beeld: { voor: nerf } } : { kleur: RAND };
+   bouw.doos({ op: [0, 0, diep / 2], maat: [breed - 0.058, 0.12, diep - 0.05], kleur: METAAL, zonder: ['onder', 'achter'] });
+-  bouw.doos({ op: [0, 0.12, 0.01], maat: [breed - 0.058, hoog - 0.15, 0.02], kleur: kleur('#e6dfd2'), zonder: ['onder'] });
++  bouw.doos({ op: [0, 0.12, 0.01], maat: [breed - 0.058, hoog - 0.15, 0.02], kleur: kleur(rug), zonder: ['onder'] });
+   for (const kant of [-1, 1]) {
+     bouw.doos({
+       op: [kant * (half - 0.014), 0, diep / 2], maat: [0.028, hoog, diep], kleur: wit,
+@@ -32,11 +36,11 @@ export function bouwSchap({ bouw, gloed, vel, tint }: Werk, meubel: Meubel) {
+   const { hoogtes } = plankenVan(meubel)!;
+   hoogtes.forEach((y, i) => {
+     // Onder de plank erboven valt weinig licht: daar is de achterwand donkerder.
+-    const [licht, donker] = [kleur('#e6dfd2', 0.95), kleur('#e6dfd2', 0.5)];
++    const [licht, donker] = [kleur(rug, 0.95), kleur(rug, 0.5)];
+     bouw.paneel([-half + 0.028, half - 0.028], [y, hoogtes[i + 1] ?? hoog - 0.03], 0.024, [licht, licht, donker, donker]);
+     const zonder = ['achter', 'links', 'rechts'] as const;
+-    bouw.doos({ op: [0, y - 0.014, diep / 2], maat: [breed - 0.056, 0.012, diep - 0.05], kleur: PLANK, zonder });
+-    bouw.doos({ op: [0, y - 0.044, diep - 0.038], maat: [breed - 0.056, 0.042, 0.012], kleur: RAND, zonder });
++    bouw.doos({ op: [0, y - 0.014, diep / 2], maat: [breed - 0.056, 0.012, diep - 0.05], ...plank, zonder });
++    bouw.doos({ op: [0, y - 0.044, diep - 0.038], maat: [breed - 0.056, 0.042, 0.012], ...rand, zonder });
+   });
+   if (laag) return;
+   const lamp = { maat: [breed - 0.1, 0.014, 0.03] as const, kleur: kleur('#fff3dc', 1.2) };
+diff --git a/src/lib/3d/winkel/vorm/stijl/landelijk.ts b/src/lib/3d/winkel/vorm/stijl/landelijk.ts
+new file mode 100644
+index 00000000..0837a06c
+--- /dev/null
++++ b/src/lib/3d/winkel/vorm/stijl/landelijk.ts
+@@ -0,0 +1,67 @@
++import * as THREE from 'three';
++import { draaiing, inWinkel } from '../../indeling/stelsel';
++import type { Indeling, Meubel } from '../../indeling/typen';
++import { hout } from '../bordjes';
++import { kleur, type Bouwer } from '../bouwer';
++import type { Werk } from '../koeling';
++import { hanglamp } from './hanglamp';
++import { stijlVan } from './stijl';
++
++const [BALK_M, BALK_HOOG_M] = [1.15, 0.16];
++/** Grote kazen boven op de schappen: straal en dikte. */
++const [STRAAL_M, DIK_M] = [0.18, 0.11];
++/** Zoveel van een schap is voor het bord erboven. */
++const BORD_M = 2.05;
++const WAS = ['#e9b03a', '#e2a02c', '#efbd4e', '#b3302a', '#e6a934', '#2f2825'];
++
++/** Houten balken onder het plafond, van wand tot wand. */
++function balken({ bouw, vel }: Werk, { breed, diep, hoog }: Indeling) {
++  const nerf = hout(vel);
++  const aantal = Math.max(2, Math.round(diep / BALK_M));
++  bouw.zet();
++  for (let i = 0; i < aantal; i++) {
++    const op = [0, hoog - 0.04 - BALK_HOOG_M, (-(i + 0.5) * diep) / aantal] as const;
++    bouw.doos({
++      op, maat: [breed - 0.06, BALK_HOOG_M, 0.13], kleur: kleur('#a58262'),
++      beeld: { voor: nerf, achter: nerf, onder: nerf }, zonder: ['boven', 'links', 'rechts'],
++    });
++  }
++}
++
++/** Doorsnede van een kaas, van onder naar boven: een bolle zijkant en een platte bovenkant. */
++const PROFIEL = [[0.8, 0], [0.96, 0.2], [1, 0.5], [0.96, 0.8], [0.8, 1], [0, 1]] as const;
++
++function groteKaas(bouw: Bouwer, x: number, y: number, z: number, was: string) {
++  const punten = PROFIEL.map(([r, h]) => new THREE.Vector2(r * STRAAL_M, h * DIK_M));
++  bouw.neem(new THREE.LatheGeometry(punten, 14).translate(x, y, z), kleur(was));
++}
++
++/** Stapels grote kazen boven op een hoge kast, naast het bord. */
++function kazenOp({ bouw }: Werk, { x, z, hoek, breed, diep, hoog, soort }: Meubel, plafond: number) {
++  bouw.zet(x, 0, z, draaiing(hoek));
++  const links = -breed / 2 + (soort === 'schap' ? BORD_M : 0.06);
++  const aantal = Math.floor((breed / 2 - links) / (STRAAL_M * 2 + 0.05));
++  const meest = Math.floor((plafond - BALK_HOOG_M - hoog - 0.15) / DIK_M);
++  for (let i = 0; i < aantal; i++) {
++    const stapel = Math.min(meest, 1 + ((i * 5 + 2) % 3));
++    for (let k = 0; k < stapel; k++) {
++      const scheef = ((i * 7 + k * 3) % 5) * 0.004 - 0.008;
++      groteKaas(bouw, links + (i + 0.5) * (STRAAL_M * 2 + 0.05) + scheef, hoog + k * DIK_M, diep / 2 + 0.02, WAS[(i + k) % WAS.length]!);
++    }
++  }
++}
++
++/** Kleedt een winkel met schappen warm aan: balken, hanglampen boven toonbank en tafel, en grote kazen boven op de kasten. */
++export function kleedLandelijk(werk: Werk, indeling: Indeling) {
++  const { meubels, hoog, soort } = indeling;
++  balken(werk, indeling);
++  for (const meubel of meubels) {
++    if (['schap', 'achterwand'].includes(meubel.soort) && meubel.hoog > 1.6) kazenOp(werk, meubel, hoog);
++    if (!['toonbank', 'fruit'].includes(meubel.soort)) continue;
++    const aantal = Math.max(1, Math.round(meubel.breed / 1.1));
++    for (let i = 0; i < aantal; i++) {
++      const [x, z] = inWinkel(meubel, ((i + 0.5) / aantal - 0.5) * meubel.breed, meubel.diep / 2);
++      hanglamp(werk, [x, Math.max(1.95, hoog - 0.85), z], hoog - 0.04, stijlVan(soort).lamp);
++    }
++  }
++}
+diff --git a/src/lib/3d/winkel/vorm/stijl/stijl.ts b/src/lib/3d/winkel/vorm/stijl/stijl.ts
+index 6573f1cb..2976a640 100644
+--- a/src/lib/3d/winkel/vorm/stijl/stijl.ts
++++ b/src/lib/3d/winkel/vorm/stijl/stijl.ts
+@@ -21,6 +21,8 @@ export interface Stijl {
+   schort: string | null;
+   /** Stoelen, om en om; zonder kleur zijn ze van hout. */
+   stoelen: readonly [string, string] | null;
++  /** Houten planken en balken, met hanglampen in plaats van lange lampen. */
++  landelijk: boolean;
+   /** Vloer, met de kleur van de tegels om en om; zonder eigen vloer is het hout of terrazzo. */
+   vloer: { soort: Vloersteen; helder: number; tegels: readonly [Kleurdeel, Kleurdeel] } | null;
+ }
+@@ -28,6 +30,7 @@ export interface Stijl {
+ const GEWOON: Stijl = {
+   hout: '#d5b387', band: null, muur: '#efece5', tegels: { vorm: 'liggend', kleur: '#d5c5ab' }, toonbank: null, blad: '#e8e5df',
+   lamp: { vorm: 'kegel', kleur: '#a9835c' }, prenten: ['kopje', 'polder', 'aar'], schort: null, stoelen: null, vloer: null,
++  landelijk: false,
+ };
+ 
+ const STIJLEN: Partial<Record<Winkelsoort, Partial<Stijl>>> = {
+@@ -61,6 +64,10 @@ const STIJLEN: Partial<Record<Winkelsoort, Partial<Stijl>>> = {
+     hout: '#f1f5f7', band: '#0095da', muur: '#e4f1f8',
+     vloer: { soort: 'terrazzo', helder: 1.8, tegels: [[0.98, 1, 1.02], [0.9, 0.97, 1.03]] },
+   },
++  kaas: {
++    hout: '#b98247', muur: '#f6ead0', lamp: { vorm: 'koepel', kleur: '#1f3f5f' }, landelijk: true,
++    vloer: { soort: 'terrazzo', helder: 1.6, tegels: [[1, 0.95, 0.85], [0.36, 0.4, 0.46]] },
++  },
+ };
+ 
+ /** `huis` is de huiskleur van de zaak. */
+diff --git a/src/lib/3d/winkel/vorm/verf.ts b/src/lib/3d/winkel/vorm/verf.ts
+index aa469374..6f6ac9c4 100644
+--- a/src/lib/3d/winkel/vorm/verf.ts
++++ b/src/lib/3d/winkel/vorm/verf.ts
+@@ -1,7 +1,8 @@
+ import * as THREE from 'three';
+ import type { Vorm } from '@/lib/winkel/producten';
+ import { VLOERKOP, vloerkleur, type Vloerkeuze } from './grond/vloerverf';
+-import { isGezellig, type Indeling } from '../indeling/typen';
++import { isGezellig, type Indeling, type Winkelsoort } from '../indeling/typen';
++import { stijlVan } from './stijl/stijl';
+ 
+ const MEEST_LIJNEN = 4;
+ 
+@@ -17,13 +18,15 @@ export interface Winkellicht {
+   oog: { value: THREE.Vector3 };
+ }
+ 
++const isWarm = (soort: Winkelsoort) => isGezellig(soort) || stijlVan(soort).landelijk;
++
+ export const maakWinkellicht = ({ lijnen, hoog, soort }: Pick<Indeling, 'lijnen' | 'hoog' | 'soort'>): Winkellicht => ({
+   lampen: { value: [...lijnen.op, 0, 0, 0, 0].slice(0, MEEST_LIJNEN) },
+   aantal: { value: lijnen.op.length },
+   langsX: { value: lijnen.langs === 'x' ? 1 : 0 },
+   plafond: { value: hoog },
+-  lampkleur: { value: isGezellig(soort) ? new THREE.Color(1.04, 0.93, 0.76) : new THREE.Color(1, 0.965, 0.9) },
+-  rondom: { value: isGezellig(soort) ? 0.62 : 0.84 },
++  lampkleur: { value: isWarm(soort) ? new THREE.Color(1.04, 0.93, 0.76) : new THREE.Color(1, 0.965, 0.9) },
++  rondom: { value: isWarm(soort) ? 0.62 : 0.84 },
+   oog: { value: new THREE.Vector3() },
+ });
+ 
+diff --git a/src/lib/winkel/producten.ts b/src/lib/winkel/producten.ts
+index 3cf6df87..68b84da9 100644
+--- a/src/lib/winkel/producten.ts
++++ b/src/lib/winkel/producten.ts
+@@ -3,13 +3,15 @@ import { BURGERZAAK } from './waren/burgerzaak';
+ import { DROGIST } from './waren/drogist';
+ import { SUSHIZAAK } from './waren/sushizaak';
+ import { PASTAZAAK } from './waren/pastazaak';
++import { KAASWINKEL } from './waren/kaaswinkel';
+ import { MARKTWAREN } from './waren/markt';
+ import { WARENHUIS } from './waren/warenhuis';
+ import type { Rij, Warengroep } from './waren/rij';
+ 
+ /** Waar iets in de winkel ligt. */
+ export type Schapsoort = 'drinken' | 'vers' | 'brood' | 'fruit' | 'snack' | 'lezen' | 'heet' | 'luik' | 'cadeau' | 'grill'
+-  | 'verzorging' | 'gezond' | 'burger' | 'sushi' | 'japans' | 'pasta' | 'huis' | 'worst' | 'markt';
++  | 'verzorging' | 'gezond' | 'burger' | 'sushi' | 'japans' | 'pasta' | 'huis' | 'worst' | 'markt'
++  | 'kaas' | 'helekaas' | 'kaaserbij';
+ export type Vorm = 'fles' | 'blik' | 'beker' | 'driehoek' | 'broodje' | 'bak' | 'zak' | 'doos' | 'bol' | 'banaan'
+   | 'croissant' | 'donut' | 'flap';
+ 
+@@ -155,7 +157,7 @@ const GROEPEN: readonly Warengroep[] = [
+   ['drinken', 'drinken', 4, DRINKEN], ['vers', 'eten', 4, VERS], ['snack', 'eten', 4, SNACK], ['fruit', 'eten', 3, LOS],
+   ['brood', 'eten', 3, BROOD], ['lezen', 'bewaren', 1, LEZEN], ['heet', 'drinken', 4, HEET], ['luik', 'eten', 3, LUIK],
+   ['cadeau', 'bewaren', 1, CADEAU], ['grill', 'eten', 5, GRILL],
+-  ...DROGIST, ...BURGERZAAK, ...SUSHIZAAK, ...PASTAZAAK, ...WARENHUIS, ...MARKTWAREN,
++  ...DROGIST, ...BURGERZAAK, ...SUSHIZAAK, ...PASTAZAAK, ...WARENHUIS, ...MARKTWAREN, ...KAASWINKEL,
+ ];
+ 
+ const maakProduct = (schap: Schapsoort, manier: Product['manier'], happen: number, rij: Rij): Product => {
+diff --git a/src/lib/winkel/waren/kaaswinkel.ts b/src/lib/winkel/waren/kaaswinkel.ts
+new file mode 100644
+index 00000000..46aaca91
+--- /dev/null
++++ b/src/lib/winkel/waren/kaaswinkel.ts
+@@ -0,0 +1,28 @@
++import type { Rij, Warengroep } from './rij';
++
++const PUNT = [0.17, 0.12, 0.06] as const;
++const WIEL = [0.21, 0.105, 0.21] as const;
++
++const KAAS: Rij[] = [
++  ['kaas-belegen', 'stuk belegen kaas', 650, 'Koegeluk', 'doos', PUNT, '#f0c659', '#d99a2b', null],
++  ['kaas-overjarig', 'stuk overjarige kaas', 850, 'Koegeluk', 'doos', PUNT, '#d98f35', '#3a2a22', null],
++  ['kaas-komijn', 'stuk komijnekaas', 695, 'Koegeluk', 'doos', PUNT, '#f3d67e', '#b5482e', null],
++  ['kaas-geit', 'stuk geitenkaas', 750, 'Mekkerdam', 'doos', PUNT, '#faf3df', '#7f9db0', null],
++  ['kaas-kruiden', 'stuk kruidenkaas', 725, 'Koegeluk', 'doos', PUNT, '#a9bd5a', '#4c7038', null],
++];
++
++/** Kleine hele kazen, om te bewaren of weg te geven. */
++const HEEL: Rij[] = [
++  ['kaas-geel', 'hele jonge kaas', 1295, 'Koegeluk', 'blik', WIEL, '#efb93a', '#7a3b1c', null],
++  ['kaas-rood', 'hele belegen kaas', 1395, 'Koegeluk', 'blik', WIEL, '#b3302a', '#f6e3b0', null],
++  ['kaas-zwart', 'hele oude kaas', 1595, 'Koegeluk', 'blik', WIEL, '#2b2522', '#e5b64a', null],
++];
++
++const ERBIJ: Rij[] = [
++  ['mosterd', 'potje mosterd', 395, 'Pittig Zeg', 'beker', [0.07, 0.085, 0.07], '#c99a2e', '#f6ecd2', null],
++  ['kaascrackers', 'doosje crackers', 325, 'Krak', 'doos', [0.11, 0.16, 0.05], '#efd9a8', '#274d7d', null],
++];
++
++export const KAASWINKEL: readonly Warengroep[] = [
++  ['kaas', 'eten', 4, KAAS], ['helekaas', 'bewaren', 1, HEEL], ['kaaserbij', 'bewaren', 1, ERBIJ],
++];
+diff --git a/src/proef/winkel.ts b/src/proef/winkel.ts
+index d40782f7..7f0ad740 100644
+--- a/src/proef/winkel.ts
++++ b/src/proef/winkel.ts
+@@ -31,12 +31,12 @@ const getallen = (naam: string, anders: number[]) => vraag.get(naam)?.split(',')
+ const NAMEN: Record<Winkelsoort, string> = {
+   supermarkt: 'AH to go', kiosk: 'Kiosk', koffie: 'Starbucks', snacks: 'Smullers', bakker: 'Broodzaak',
+   grill: 'The Döner Company', winkel: 'Winkel', perronkiosk: 'Kiosk', drogist: 'Etos', burger: 'Burger King', sushi: 'YO! Sushi',
+-  pasta: "Julia's", warenhuis: 'HEMA',
++  pasta: "Julia's", warenhuis: 'HEMA', kaas: 'Henri Willig Kaas',
+ };
+ const MATEN: Record<Winkelsoort, number[]> = {
+   supermarkt: [14.1, 6.6, 3.1], kiosk: [7.7, 6.6, 3.1], koffie: [14, 6, 3.1], snacks: [4.4, 1.5, 3], bakker: [6, 5, 3],
+   grill: [6.84, 4.2, 2.85], winkel: [8, 7, 3], perronkiosk: [2.8, 3.6, 2.7], drogist: [8, 7, 3], burger: [8.8, 6.6, 3],
+-  sushi: [8.8, 6.6, 3], pasta: [8.8, 6.6, 3], warenhuis: [8.8, 6.6, 3],
++  sushi: [8.8, 6.6, 3], pasta: [8.8, 6.6, 3], warenhuis: [8.8, 6.6, 3], kaas: [5.2, 7, 3],
+ };
+ const HAL: Vloer = { id: 'hal', soort: 'hal', vlak: [[-20, 0.4], [20, 0.4], [20, 14], [-20, 14]], hoogte: () => 0 };
+ 

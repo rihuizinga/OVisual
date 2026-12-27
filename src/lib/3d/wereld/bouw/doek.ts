@@ -22,8 +22,8 @@ export interface Hier {
   schuif: (dx: number, dz: number) => void;
 }
 
-export const plekOpKaart = ({ midden, spoorvrij, wereld: { gaten, vervangt } }: Stationsplaats): Stationsplek =>
-  ({ midden, gaten, vervangt, spoorvrij });
+export const plekOpKaart = ({ midden, spoorvrij, onder, wereld: { gaten, vervangt } }: Stationsplaats): Stationsplek =>
+  ({ midden, gaten, vervangt, onder, spoorvrij });
 
 export function maakLeegToneel(canvas: HTMLCanvasElement, opties: Doekopties) {
   const toneel = maakToneel(canvas, opties);

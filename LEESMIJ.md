@@ -33,3 +33,4 @@ boom dicht bij de camera wordt nog maar half doorzichtig.
 Beeld 1 t/m 5: echt meegereden op de live website, op 27 december 2026 met bus 61 van 08:30, zonder de klok te verzetten. Het bord kreeg
 live informatie en de bus kwam vijf minuten later. De browser haalde ongeveer 1,3 beeld per seconde, dus de rit duurde langer dan echt.
 Beeld 6 t/m 8: verbeteringen, bekeken in de ontwikkelversie met de klok vooruitgezet.
+Beeld 9 t/m 11: live meegereden met tram 19 van 09:56 naar Prinsenhof, zonder de klok te verzetten.

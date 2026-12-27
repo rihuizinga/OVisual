@@ -16,3 +16,6 @@ Gewone schermbeelden uit de app, op telefoonformaat en ooghoogte.
 ## stap6
 Bus en tram op de nieuwe basis. Beeld 1 t/m 8: vertrekken uit de echte dienstregeling van 27 december 2026, met de klok vooruitgezet
 en stukken doorgespoeld. Beeld 9 en 10: een proefvertrek.
+
+## stap7
+Bus en tram samen met de huurfietsen.

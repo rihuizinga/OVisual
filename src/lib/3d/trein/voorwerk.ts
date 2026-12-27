@@ -19,5 +19,8 @@ export async function laadTreinwereld(
   const geladen = await laadTrein(gemeld);
   if (!geladen || !magNog()) return null;
   const klaar = await bereidVoor(geladen);
-  return magNog() ? bouwTreinwereld(klaar, opzet) : null;
+  const wereld = magNog() ? bouwTreinwereld(klaar, opzet) : null;
+  // Alles staat nu in de vormen en texturen van de trein; de uitgerekende beelden hoeven niet te blijven.
+  klaar.voorwerk?.clear();
+  return wereld;
 }

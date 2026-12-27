@@ -13,7 +13,7 @@ import { kiesConducteursdeur, maakDeuren, type Conducteursdeur, type Deurstaat }
 import { maakZitters, type Zitters, type Zittersopzet } from './reizigers/maakZitters';
 import type { Passagier } from './reizigers/passagier';
 import { maakLoopdeel, TREINSTELSEL, wereldstelsel, type Loopdeel, type Stelsel } from './loopvlakken';
-import { maakStoelruimte } from './plan/binnenruimte';
+import { maakBinnenruimte, maakStoelruimte } from './plan/binnenruimte';
 import { maakRuitspiegel, type Ruitspiegel } from './ruitspiegel';
 import type { Ritscherm } from './scherm/ritscherm';
 import { bouwDelen } from './vorm/bouwDelen';
@@ -118,7 +118,7 @@ function maakLichaam(trein: GeladenTrein, naam: string, begin: number) {
     bocht, deuren: Array.from({ length: MAX_DEUREN }, () => new THREE.Vector2()), perronkant: new THREE.Vector2(), richting: { value: 1 },
     spiegel: spiegel.uniforms,
   };
-  const { delen, indeling, cabines, coupe, vrijBinnen, ...scherm } = bouwDelen(trein, buiging);
+  const { delen, indeling, cabines, coupe, binnendelen, ...scherm } = bouwDelen(trein, buiging);
   const eigenDeur = kiesConducteursdeur(indeling.deuren, lengte);
   const stoelen = maakStoelen(indeling.stoelen, buiging);
   const groep = new THREE.Group();
@@ -138,7 +138,7 @@ function maakLichaam(trein: GeladenTrein, naam: string, begin: number) {
     laatLos(deel.geometry);
   }
   return {
-    groep, bocht, indeling, scherm, spiegel, eigenDeur, buiging, cabines, coupe, bol, vrijBinnen,
+    groep, bocht, indeling, scherm, spiegel, eigenDeur, buiging, cabines, coupe, bol, vrijBinnen: maakBinnenruimte(binnendelen),
     deurbeeld: { deuren: buiging.deuren, lampen: delen.deurlampen, perron: buiging.perronkant },
     richting: buiging.richting,
     detail: maakDetail(bocht, lengte, [delen.klein, delen.schermen], stoelen.verdeel),

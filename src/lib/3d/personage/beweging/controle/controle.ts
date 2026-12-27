@@ -7,7 +7,7 @@ import { brengHand, TELEFOON, VAST, type Handstand } from '../hand/inchecken';
 import type { Greep } from '../hand/vasthouden';
 import { zetVingers } from '../hand/vingers';
 import { POSE, type Pose } from '../pose';
-import { vanuitLijf } from '../werk';
+import { naarWereld, vanuitLijf } from '../werk';
 import { draaiTerug, mengStand, stand, toonAan, wijst } from './richting';
 
 /** Wat een conducteur met het apparaat doet: zonder `bij` ligt het klaar voor de buik. */
@@ -47,7 +47,6 @@ type Wens = Stand & { scanner?: Scanner; kaart?: Kaart };
 
 const doel = new Float64Array(3);
 const borst = new Float64Array(3);
-const lokaal = new Float32Array(3);
 /** Een plek op de borst, zodat de hand meegaat als iemand loopt, zit of buigt. */
 function opBorst([x, y, z]: V3, bol: number) {
   const b = BOT.borst * BOTMAAT;
@@ -118,6 +117,8 @@ export function maakControle() {
     buigt: 0,
     knikt: 0,
   };
+  // Vanuit het lijf onthouden: in een rijdende trein schuift een plek in de wereld elk beeld op.
+  const [bijLijf, voorLijf] = [new Float32Array(3), new Float32Array(3)];
   return {
     /** Wat er in de hand zit, `leeg` als de hand alleen onderweg is, en `null` als er niets aan de hand is. */
     ding(): Kaart['wat'] | 'scanner' | 'leeg' | null {
@@ -130,17 +131,19 @@ export function maakControle() {
       const stap = (nu: number, aan: boolean, duur: number) => (meteen ? Number(aan) : klem(nu + (aan ? sec : -sec) / duur));
       const { kaart, scanner } = h;
       const naar = kaart?.bij ?? scanner?.bij;
-      if (naar) [z.bij.x, z.bij.y, z.bij.z] = [naar.x, naar.y, naar.z];
+      if (naar) vanuitLijf(h, naar, schaal, bijLijf);
       if (kaart) {
-        [z.voor.x, z.voor.y, z.voor.z] = [kaart.voor.x, kaart.voor.y, kaart.voor.z];
+        vanuitLijf(h, kaart.voor, schaal, voorLijf);
         if (z.pakt === 0) [z.wat, z.inHand] = [kaart.wat, heeftAl && kaart.wat === 'telefoon'];
       }
+      naarWereld(h, bijLijf, schaal, z.bij);
+      naarWereld(h, voorLijf, schaal, z.voor);
       z.pakt = stap(z.pakt, kaart !== undefined, PAKT_S);
       z.klaar = stap(z.klaar, scanner !== undefined || z.reikt > 0, KLAAR_S);
       z.reikt = stap(z.reikt, scanner?.bij !== undefined, STEEKT_UIT_S);
       z.knikt = scanner?.knik ?? 0;
       if (!scanner?.bij) return;
-      vanuitLijf(h, z.bij, schaal, lokaal);
+      const lokaal = bijLijf;
       const ver = Math.hypot(lokaal[0]! - SCHOUDER[0], lokaal[1]! - SCHOUDER[1], lokaal[2]!) - LEEST_OP_M;
       z.buigt = 0.12 + klem((ver - GEMAKKELIJK_M) * 2.2, 0, 0.68);
     },

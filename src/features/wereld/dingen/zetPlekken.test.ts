@@ -6,7 +6,7 @@ const [BREED, HOOG] = [390, 800];
 
 function maak() {
   const ruimte = document.createElement('div');
-  ruimte.innerHTML = '<div><i data-stip hidden></i><i data-stip hidden></i><div data-kaart></div></div>';
+  ruimte.innerHTML = '<div><i data-stip hidden></i><i data-stip hidden></i><div data-kaart data-altijd></div></div>';
   const maat = (el: Element, maten: Record<string, number>) =>
     Object.entries(maten).forEach(([naam, value]) => Object.defineProperty(el, naam, { value }));
   maat(ruimte, { clientWidth: BREED, clientHeight: HOOG });
@@ -15,7 +15,7 @@ function maak() {
   maat(kaart, { offsetWidth: 160, offsetHeight: 90 });
   const plek = (el: HTMLElement) => el.style.getPropertyValue('translate').split(' ').map(parseFloat) as [number, number];
   const stippen = [...vak.querySelectorAll<HTMLElement>('[data-stip]')];
-  return { vak, stippen, plek, kaart: () => plek(kaart), steel: () => kaart.style.getPropertyValue('--steel') };
+  return { vak, stippen, plek, echt: kaart, kaart: () => plek(kaart), steel: () => kaart.style.getPropertyValue('--steel') };
 }
 
 test('de knoppen staan boven het ding, met een steeltje ernaartoe', () => {
@@ -47,7 +47,7 @@ test('elk ding dichtbij krijgt een stip, en een stip zonder ding is weg', () => 
 test('zit je naast iemand, dan staat opstaan onder de knop van je buur, en bedekken ze elkaar nooit', () => {
   const { vak, kaart, plek } = maak();
   const tweede = vak.appendChild(document.createElement('div'));
-  tweede.toggleAttribute('data-kaart', true);
+  for (const naam of ['data-kaart', 'data-altijd']) tweede.toggleAttribute(naam, true);
   Object.defineProperty(tweede, 'offsetHeight', { value: 60 });
   Object.defineProperty(tweede, 'offsetWidth', { value: 120 });
   for (const ding of [null, { x: 0.2, y: 0.2 }, { x: 0.5, y: 0.95 }]) {
@@ -57,4 +57,34 @@ test('zit je naast iemand, dan staat opstaan onder de knop van je buur, en bedek
       expect(plek(tweede)[1] + 60).toBeLessThan(LOOPDEEL * HOOG);
     }
   }
+});
+
+test('de knoppen komen naast je hoofd en nooit ervoor, waar het ding ook staat', () => {
+  const { vak, kaart, echt } = maak();
+  const ik = { x: 0.5, boven: 0.3, onder: 0.4 };
+  for (const x of [0.05, 0.3, 0.5, 0.52, 0.7, 0.95]) {
+    zetPlekken(vak, { ding: { x, y: 0.42 }, rondom: [], ik });
+    const breed = Math.min(160, parseFloat(echt.style.getPropertyValue('--breedst')) || Infinity);
+    const [links] = kaart();
+    expect(links + breed <= 195 - 36 || links >= 195 + 36, `ding op ${x}: ${links}`).toBe(true);
+    expect(links).toBeGreaterThanOrEqual(12);
+    expect(links + breed).toBeLessThanOrEqual(BREED - 12);
+  }
+});
+
+test('naast het midden wisselen de knoppen niet steeds van kant', () => {
+  const { vak, echt } = maak();
+  const ik = { x: 0.5, boven: 0.3, onder: 0.4 };
+  zetPlekken(vak, { ding: { x: 0.3, y: 0.42 }, rondom: [], ik });
+  zetPlekken(vak, { ding: { x: 0.52, y: 0.42 }, rondom: [], ik });
+  expect(echt.dataset.kant).toBe('links');
+});
+
+test('een knop zweeft niet bij iets dat je niet ziet, behalve opstaan', () => {
+  const { vak, echt } = maak();
+  zetPlekken(vak, { ding: null, rondom: [] });
+  expect(echt.hasAttribute('data-op-plek')).toBe(true);
+  echt.removeAttribute('data-altijd');
+  zetPlekken(vak, { ding: null, rondom: [] });
+  expect(echt.hasAttribute('data-op-plek')).toBe(false);
 });

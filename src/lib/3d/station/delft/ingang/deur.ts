@@ -1,5 +1,3 @@
-import { BORDLETTER } from '../../../borden/tekenSpoorbord';
-import { WEGWIJZERBLAUW } from '../../../borden/tekenWegwijzer';
 import type { Bouwplaats } from '../../basis/bouwplaats';
 import type { Deurwerk } from '../../bewegend/deuren';
 import { DONKERSTAAL } from '../../onderdelen/verven';
@@ -20,20 +18,6 @@ export function zetGewoneDeur(plaats: Bouwplaats, { uit }: Deur, { op, blok }: D
   if (!nooduitgang) return;
   const [bv, bu] = op(0, -0.25);
   hangNooduitgang(plaats, { laag: 'boven', v: bv, y: DEUR_HOOG + 0.3, u: bu, graden: uit + 180 }, 'rechtdoor', 'rechtdoor');
-}
-
-function hangNaam(plaats: Bouwplaats, { uit }: Deur, { op }: Deurmaat, ver: number, hoog: number) {
-  const naam = plaats.borden.beeld('naam gevel', 512, 80, (stift) => {
-    stift.fillStyle = WEGWIJZERBLAUW;
-    stift.fillRect(0, 0, 512, 80);
-    stift.fillStyle = '#eef1f6';
-    stift.textAlign = 'center';
-    stift.textBaseline = 'middle';
-    stift.font = `700 52px ${BORDLETTER}`;
-    stift.fillText('Station Delft', 256, 43);
-  });
-  const [bv, bu] = op(0, ver);
-  plaats.borden.hang('boven', naam, [2.9, 0.45], { x: bv, y: hoog, z: bu, graden: uit });
 }
 
 /** Vloer in de deuropening. Een deur is een aparte vloer, want de hal houdt op bij de gevel. */
@@ -71,7 +55,6 @@ export function zetIngang(plaats: Bouwplaats, deur: Deur, deurwerk: Deurwerk) {
   if (soort === 'draai') {
     bouwDraaideur(plaats, deur, deurwerk);
     legDrempel(plaats, deur, maat);
-    hangNaam(plaats, deur, maat, 0.12, DEUR_HOOG + 0.62);
   } else {
     zetGewoneDeur(plaats, deur, maat, deurwerk);
     legDeurvloer(plaats, deur, maat, GEWOON_HALF - 0.1);

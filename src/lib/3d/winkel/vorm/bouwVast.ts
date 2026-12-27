@@ -7,6 +7,7 @@ import { bouwHekjes, bouwZelfscan } from './kassa';
 import { bouwKoeling, hangPrijzen, type Werk } from './koeling';
 import { achterwand, maakGezellig } from './gezellig';
 import { bouwKoelwand } from './kiosk/koelwand';
+import { bouwPui } from './pui/bouwPui';
 import { bouwRuimte, hangAffiches, legVloer } from './ruimte';
 import { bouwBak, bouwFruit, bouwMandjes, bouwRek, bouwSchap } from './schap';
 import { Vel } from './vel';
@@ -80,6 +81,7 @@ export function* bouwVast({ indeling, naam, tint, licht }: Opzet): Stukwerk<Vast
   }
   yield;
   if (indeling.sluis) bouwHekjes(werk, indeling.sluis, indeling.hoog);
+  bouwPui(werk, indeling, naam);
   yield* hangPrijzen(werk, indeling.vakken);
   yield;
   const voorVer = werk.bouw.lengte;

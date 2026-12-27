@@ -16,7 +16,7 @@ const [GEWOON, PAKKET] = [0.68, 0.1];
 const KOZIJN = 0.025;
 const GANG = 0.36;
 /** Tot hier loop je langs de buitenwand als de gang om een ruim toilet heen gaat. */
-const RAND_OM = 1.16;
+const RAND_OM = 1.2;
 
 export function maakToilet({ van, tot }: { van: number; tot: number }, vloer: number, boven: number, ruim: boolean): Toilet {
   const eind = ruim ? Math.min(tot, van + RUIM_LANG) : tot;
@@ -48,15 +48,15 @@ export function legGang(uit: Treinplan, van: number, tot: number, wc: Toilet | n
     return;
   }
   const [voor, achter] = [wc.van - van > OM_TOILET, tot - wc.tot > OM_TOILET];
-  const smal = wc.wand - 0.12;
+  const smal = wc.wand - 0.07;
   gang(voor ? wc.van - OM_TOILET + 0.1 : van - 0.2, achter ? wc.tot + OM_TOILET - 0.1 : tot + 0.2, -RAND_OM, smal);
   if (voor) {
-    gang(van - 0.2, wc.van - 0.12);
-    gang(wc.van - OM_TOILET + 0.1, wc.van - 0.12, -RAND_OM, GANG);
+    gang(van - 0.2, wc.van - 0.07);
+    gang(wc.van - OM_TOILET + 0.1, wc.van - 0.07, -RAND_OM, GANG);
   }
   if (achter) {
-    gang(wc.tot + 0.12, tot + 0.2);
-    gang(wc.tot + 0.12, wc.tot + OM_TOILET - 0.1, -RAND_OM, GANG);
+    gang(wc.tot + 0.07, tot + 0.2);
+    gang(wc.tot + 0.07, wc.tot + OM_TOILET - 0.1, -RAND_OM, GANG);
   }
 }
 

@@ -34,7 +34,7 @@ function maak(standen: Dienststand[], stap = vi.fn(() => standen.shift()!)) {
     baan: { plekOp: () => ({ x: 0, z: 0, dx: 1, dz: 0 }), stop: 0, eind: 100 },
     dienst: { stap }, type: 'VIRM', magMee: () => false,
   });
-  return { halte, ververs, stap };
+  return { halte, trein, ververs, stap };
 }
 
 const STAAT: Dienststand = { fase: 'staat', langs: 0, nog: 60 };
@@ -48,6 +48,14 @@ test('een vertrekkende trein neemt mee wie binnen is en laat het perron met rust
   expect(halte.stap(0.1, 0, 0, ik, [buiten])).toEqual([{ wie: null, plaats: { x: -15, y: 1.1, z: 0.5 }, draai: 0 }]);
   expect(ververs).toHaveBeenLastCalledWith(0.1, { x: -15, y: 1.1, z: 0.5 }, [buiten]);
   expect(halte.stand).toMatchObject({ instappen: false, ikBinnen: true, conducteur: null });
+});
+
+test('ook bij het wegrijden weten de deuren dat hij vertrekt', () => {
+  const { halte, trein } = maak([STAAT, { fase: 'weg', langs: 0.01, nog: 0 }]);
+  halte.stap(0.1, 0, 0, buiten, []);
+  expect(trein.volgVertrek).toHaveBeenLastCalledWith(60, expect.anything());
+  halte.stap(0.1, 0, 0, buiten, []);
+  expect(trein.volgVertrek).toHaveBeenLastCalledWith(0, expect.anything());
 });
 
 test('met de speler erin vraagt de trein om te wachten', () => {

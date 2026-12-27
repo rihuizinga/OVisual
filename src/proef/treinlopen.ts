@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { maakNavigatie } from '@/lib/3d/navigatie';
+import { zetErvoor } from '@/lib/3d/personage/ervoor';
 import { maakPersonages } from '@/lib/3d/personage/personages';
 import { leesPersonage } from '@/lib/3d/personage/opslag';
 import type { Punt } from '@/lib/3d/spoor/spoorpad';
@@ -18,6 +19,10 @@ import type { Houding, Navigatie, Plaats } from '@/lib/3d/wereld/typen';
  * ziet en hoeveel van het beeld vlak voor de camera zit. `await window.proef.meet()` geeft de cijfers.
  */
 const type = new URLSearchParams(location.search).get('type') ?? 'virm_4';
+/** Met `&reiziger` staat er steeds iemand midden tussen de camera en jou. */
+const metReiziger = new URLSearchParams(location.search).has('reiziger');
+const tussenOns = (oog: Plaats, ik: Houding): Houding =>
+  ({ ...ik, x: (oog.x + ik.x) / 2, z: (oog.z + ik.z) / 2, snelheid: 0 });
 const STAP_S = 1 / 15;
 const [BREED, HOOG] = [98, 211];
 const VLAKBIJ_M = 0.6;
@@ -130,7 +135,7 @@ export async function toon(canvas: HTMLCanvasElement) {
   renderer.setSize(innerWidth, innerHeight, false);
   const scene = new THREE.Scene().add(trein.groep, new THREE.HemisphereLight('#ffffff', '#c8c0b4', 2.2));
   scene.background = new THREE.Color('#9fb4c8');
-  const mens = maakPersonages([leesPersonage()]);
+  const mens = maakPersonages([leesPersonage(), ...(metReiziger ? [leesPersonage()] : [])]);
   scene.add(mens.groep);
   const camera = new THREE.PerspectiveCamera(58, 390 / 844);
   const navigatie = maakNavigatie({ vloeren: trein.vloeren, hindernissen: trein.hindernissen });
@@ -150,7 +155,9 @@ export async function toon(canvas: HTMLCanvasElement) {
     const ik = speler.ververs(STAP_S, STIL, kijker.kijk.hoek, 5, { navigatie, landing: () => null, zweefhoogte: 45 });
     kijker.ververs(STAP_S, ik, { ...ik, opRoute: speler.onderweg() });
     camera.updateMatrixWorld();
+    zetErvoor(camera.position, ik);
     mens.zet(0, ik, STAP_S);
+    if (metReiziger) mens.zet(1, tussenOns(camera.position, ik), STAP_S);
     mens.klaar(camera.position);
     return ik;
   }

@@ -43,7 +43,6 @@ import { bouwTunnelwerk } from './tunnelwerk';
 import { zetRoltrappalen } from './versiering/roltrappalen';
 import { zetSchoren } from './versiering/schoren';
 import { versierWinter } from './versiering/winter';
-import { bouwVoorplein } from './voorplein';
 import { bouwWinkels, PANDEN, vloergaten } from './winkels';
 import { maakOpen, pandgat, type Pandkeuze } from '../winkels/bouwPand';
 import { maakRolluiken } from '../winkels/rolluiken';
@@ -161,7 +160,6 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
   const informatie = zetBalie(plaats, maakOpen([]));
   const piano = zetPiano(plaats, PIANO);
   yield;
-  bouwVoorplein(plaats);
   yield;
   const dicht = yield* bouwVerbindingen(plaats);
   yield;

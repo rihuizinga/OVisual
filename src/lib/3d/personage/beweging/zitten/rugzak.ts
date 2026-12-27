@@ -16,8 +16,10 @@ const NAAST: V3 = [0.42, 0.205, 0];
 
 const vrij = { links: 1, rechts: 1 };
 /** Wat iemand doet, houdt handen bezet; met een telefoon of beker rechts is links nog vrij. */
-export function vrijeHanden(lagen: Float32Array, draagt: number, { telefoon, koffie }: { telefoon: number; koffie: number }) {
-  vrij.links = 1;
+export function vrijeHanden(
+  lagen: Float32Array, draagt: number, { telefoon, koffie }: { telefoon: number; koffie: number }, over = 1,
+) {
+  vrij.links = over;
   for (let i = 0; i < lagen.length; i++) if (i !== telefoon && i !== koffie) vrij.links = Math.min(vrij.links, 1 - lagen[i]!);
   vrij.rechts = Math.min(vrij.links, 1 - draagt, 1 - lagen[telefoon]!, 1 - lagen[koffie]!);
   return vrij;

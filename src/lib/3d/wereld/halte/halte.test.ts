@@ -31,9 +31,10 @@ function opzet() {
     ruimte: { dicht: () => false }, opruimen: () => {},
   } as unknown as ReturnType<typeof maakTreinen>);
   const navigatie = { vloerBij: () => null };
-  const halte = maakHalte({ bijBericht, bijMeerijden: vi.fn(), navigatie } as unknown as Parameters<typeof maakHalte>[0]);
+  const loop = vi.fn();
+  const halte = maakHalte({ bijBericht, bijMeerijden: vi.fn(), navigatie, loop } as unknown as Parameters<typeof maakHalte>[0]);
   const ververs = (ik: Plaats) => halte.ververs(0.1, 0, ik, ik);
-  return { halte, stand, bijBericht, ververs };
+  return { halte, stand, bijBericht, ververs, loop };
 }
 
 test('na het in- en uitstappen hoor je één keer waar je bent, en dat meerijden niet kan', () => {
@@ -63,6 +64,27 @@ test('de camera kijkt niet door een trein heen waar je naast staat', () => {
   ververs(PERRON);
   expect(halte.dicht(50, 2, 0)).toBe(true);
   expect(halte.dicht(50, 2, 3)).toBe(false);
+});
+
+test('koos je een trein, dan stap je in zodra je deur open is, tenzij je wegloopt', () => {
+  const { halte, stand, ververs, loop } = opzet();
+  const deur = stand.trein.deurstaten()[0]!;
+  const zet = (open: number) => Object.assign(stand.trein, { deurstaten: () => [{ ...deur, stand: open, beweging: 'stil' }] });
+  zet(0);
+  const [trein] = halte.bestemmingen(PERRON, () => {})[0]!.bestemmingen;
+  const [bijDeur] = trein!.plekken;
+  trein!.na!();
+  ververs(bijDeur!);
+  expect(loop).not.toHaveBeenCalled();
+  zet(1);
+  ververs(bijDeur!);
+  ververs(bijDeur!);
+  expect(loop).toHaveBeenCalledOnce();
+  expect(loop.mock.lastCall![0]).toMatchObject({ x: 52, z: 0.5 });
+  trein!.na!();
+  ververs({ ...bijDeur!, x: 60 });
+  ververs(bijDeur!);
+  expect(loop).toHaveBeenCalledOnce();
 });
 
 test('een trein die net stilstaat met de deuren nog dicht, staat al in de lijst', () => {

@@ -35,13 +35,14 @@ interface Persoon {
 
 const TELEFOON = 1 << DEEL.telefoon;
 const BEKER = 1 << DEEL.beker;
-const [PAS, SCANNER] = [1 << DEEL.pas, 1 << DEEL.scanner];
-const IN_HAND = TELEFOON | BEKER | PAS | SCANNER;
+const [PAS, SCANNER, BOEK] = [1 << DEEL.pas, 1 << DEEL.scanner, 1 << DEEL.boek];
+const IN_HAND = TELEFOON | BEKER | PAS | SCANNER | BOEK;
 
-/** Telefoon en beker verschijnen pas als de arm onderweg is. */
-function watInHand({ houdt, controleert }: Beweger) {
+/** Telefoon, beker en boek verschijnen pas als de arm onderweg is. */
+function watInHand({ houdt, controleert, leest }: Beweger) {
   const ding = controleert();
   if (ding) return ding === 'pas' ? PAS : ding === 'scanner' ? SCANNER : ding === 'telefoon' ? TELEFOON : 0;
+  if (leest()) return BOEK;
   return (houdt(VASTHOUDEN.telefoon) > 0.4 ? TELEFOON : 0) | (houdt(VASTHOUDEN.koffie) > 0.4 ? BEKER : 0);
 }
 

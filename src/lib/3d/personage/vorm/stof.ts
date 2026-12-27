@@ -68,4 +68,5 @@ export const DEEL = {
   /** Vanaf hier past het niet meer in het eerste getal; `zetMasker` legt deze erbij. */
   pas: 24,
   scanner: 25,
+  boek: 26,
 } as const;

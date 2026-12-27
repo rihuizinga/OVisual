@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { Laden } from '@/components/Laden';
 import { Loopknoppen } from '@/components/Loopknoppen';
+import { Melding } from '@/components/Melding';
 import type { Coordinaat } from '@/services/ov/types';
 import { plaatsService } from '@/services/plaats/plaatsService';
-import { maakVlucht } from './maakVlucht';
+import { useVlucht } from './useVlucht';
 import styles from './VliegenScherm.module.css';
 
 interface Props {
@@ -14,9 +16,7 @@ interface Props {
 /** Vrij rondvliegen vanaf `begin`. Gaat dit weg, dan komt al het geheugen van het 3D-beeld vrij. */
 export function Vlucht({ begin, bijPlek, onKaart }: Props) {
   const houder = useRef<HTMLDivElement>(null);
-  const vlucht = useRef<ReturnType<typeof maakVlucht> | null>(null);
   const [waar, setWaar] = useState('');
-  const [geen3d, setGeen3d] = useState(false);
 
   const meldPlek = useCallback((plek: Coordinaat) => {
     bijPlek(plek);
@@ -24,25 +24,20 @@ export function Vlucht({ begin, bijPlek, onKaart }: Props) {
     plaatsService.naamVan(plek).then((naam) => setWaar(naam ?? ''), () => undefined);
   }, [bijPlek]);
 
-  useEffect(() => {
-    const canvas = document.createElement('canvas');
-    houder.current!.append(canvas);
-    try {
-      vlucht.current = maakVlucht(canvas, begin, meldPlek);
-    } catch {
-      queueMicrotask(() => setGeen3d(true));
-    }
-    return () => {
-      vlucht.current?.opruimen();
-      vlucht.current = null;
-      canvas.remove();
-    };
-  }, [begin, meldPlek]);
+  const { vlucht, stand, opnieuw } = useVlucht(houder, begin, meldPlek);
 
-  if (geen3d) return <p>Je toestel kan geen 3D tonen.</p>;
+  if (stand === 'geen-3d') return <p>Je toestel kan geen 3D tonen.</p>;
   return (
     <div className={styles.kader}>
       <div ref={houder} className={styles.beeld} role="img" aria-label={`Nederland van boven${waar && `, bij ${waar}`}`} />
+      {stand === 'terug' && <div className={styles.even}><Laden wat="Het beeld was even weg en komt zo terug" /></div>}
+      {stand === 'weg' && (
+        <div className={styles.even}>
+          <Melding soort="fout" actie={{ label: 'Opnieuw proberen', onKlik: opnieuw }}>
+            Het beeld valt steeds weg. Je telefoon heeft nu te weinig geheugen. Sluit andere apps en probeer het nog eens.
+          </Melding>
+        </div>
+      )}
       {waar && <p className={styles.waar}>{waar}</p>}
       <button type="button" className={styles.kaartknop} onClick={onKaart}>Kaart</button>
       <Loopknoppen onStuur={(invoer) => vlucht.current?.stuur(invoer)} doen="vliegen" />

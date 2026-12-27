@@ -12,6 +12,12 @@ import { useSchermen } from './useSchermen';
 
 const OPSLAG = { lees: () => leesOpenReis(), bewaar: bewaarOpenReis };
 
+/**
+ * Deze schermen nemen honderden MB in en beginnen toch opnieuw als je terugkomt. Verborgen bewaren kost dan alleen geheugen,
+ * en daar gaat een telefoon van onderuit.
+ */
+const magWeg = ({ soort }: Scherm) => soort === 'wereld' || soort === 'vliegen';
+
 export function App() {
   const { stapel, open, werkBij, terug } = useSchermen<Scherm>(OPSLAG);
 
@@ -34,7 +40,7 @@ export function App() {
             <span>Loop rond op station Delft, in 3D</span>
           </button>
         </Activity>
-        {stapel.map((scherm, i) => (
+        {stapel.map((scherm, i) => (magWeg(scherm) && i < stapel.length - 1 ? null : (
           <Activity key={i} mode={i < stapel.length - 1 ? 'hidden' : 'visible'}>
             <Schermvangnet onTerug={terug} metReis={stapel.slice(0, i).some(({ soort }) => soort === 'details')}>
               <Suspense fallback={<Schermkop titel="Even laden" onTerug={terug} />}>
@@ -42,7 +48,7 @@ export function App() {
               </Suspense>
             </Schermvangnet>
           </Activity>
-        ))}
+        )))}
       </Vangnet>
     </main>
   );

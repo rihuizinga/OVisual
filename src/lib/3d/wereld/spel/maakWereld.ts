@@ -9,6 +9,7 @@ import type { Weer } from '@/services/ov/types';
 import { maakMeerijden } from '@/lib/3d/wereld/halte/meerijden';
 import { zetKijk } from '@/lib/3d/personage/zicht/kijk';
 import type { Doek } from '../bouw/doek';
+import { maakPlekgeheugen, type Terugplek } from '../bouw/herstel';
 import type { Luisteraars } from '../bouw/luisteraars';
 import { maakSpel, type Spel } from '../bouw/maakSpel';
 import { maakReis } from '../bouw/reis';
@@ -78,8 +79,18 @@ function maakKnoppen(spel: () => Spel, { aarde }: Doek, invoer: Invoer) {
   };
 }
 
-/** Eén doorlopende wereld met jouw personage erin. */
-export function maakWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens, luister: Luisteraars) {
+/** Wat je met je vingers, muis of toetsen op het beeld doet. */
+const luisterNaarVingers = (canvas: HTMLCanvasElement, spel: () => Spel, invoer: Invoer, bijDuim: Luisteraars['bijDuim']) =>
+  maakBediening(canvas, {
+    bijStuur: (nieuw) => void (invoer.stuur = nieuw),
+    bijKijk: (hoek, helling) => spel().draai(hoek, helling),
+    bijZoom: (factor) => spel().acties.zoom(factor),
+    bijDuim,
+    bijTik: (x, y) => void (spel().gebruik.tikOp(x, y) || spel().acties.tik(x, y)),
+  });
+
+/** Eén doorlopende wereld met jouw personage erin. Met `terug` sta je weer waar je was voordat het beeld wegviel. */
+export function maakWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens, luister: Luisteraars, terug: Terugplek | null = null) {
   const [tijd, invoer]: [ReturnType<typeof maakTijd>, Invoer] = [maakTijd(), { stuur: STIL, draaien: 0 }];
   let [gestopt, pauze] = [false, false];
   let weer: Weer | null = null;
@@ -88,19 +99,21 @@ export function maakWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens
     ...luister, ...reis.opties, bijBeeld: () => beeld(), beweegt: () => !gestopt && !pauze,
     loop: (doel: Stand) => spel.stapInOfUit(doel),
   };
-  const { doek, bouw, opruimen } = bouwWereld(canvas, gegevens, opties);
+  const { doek, bouw, opruimen } = bouwWereld(canvas, terug?.gegevens ?? gegevens, opties);
   const { toneel, aarde, speler } = doek;
   let spel = maakSpel(bouw, invoer, luister);
   reis.begin(doek, opties);
-
+  const geheugen = maakPlekgeheugen(bouw, terug, luister.bijBericht);
   const knoppen = maakKnoppen(() => spel, doek, invoer);
   const proef = () => import.meta.env.DEV && zetProefknoppen(spel, knoppen.zetKaart, (sec) => (tijd.spoel(sec), stap(sec)), reis);
 
   function stap(sec: number) {
     spel.stap(sec, tijd.nu());
+    geheugen.ververs(sec);
     const nieuw = reis.ververs(sec, tijd.nu());
     if (!nieuw) return;
     spel = maakSpel(nieuw, invoer, luister);
+    geheugen.zetBouw(nieuw);
     spel.nieuws.zetWeer(weer);
     luister.bijStation({ code: nieuw.code, naam: nieuw.station.naam });
     proef();
@@ -113,17 +126,13 @@ export function maakWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens
     if (!gestopt) toneel.vraagBeeld();
   }
 
-  const bediening = maakBediening(canvas, {
-    bijStuur: (nieuw) => void (invoer.stuur = nieuw),
-    bijKijk: (hoek, helling) => spel.draai(hoek, helling),
-    bijZoom: (factor) => spel.acties.zoom(factor),
-    bijDuim: luister.bijDuim,
-    bijTik: (x, y) => void (spel.gebruik.tikOp(x, y) || spel.acties.tik(x, y)),
-  });
+  const bediening = luisterNaarVingers(canvas, () => spel, invoer, luister.bijDuim);
   proef();
 
   return Object.assign(knoppen, {
     klaar: aarde.klaar(),
+    /** Waar je bent, om er straks weer te beginnen. */
+    plek: geheugen.plek,
     /** Of er geluid is; die keuze blijft bewaard. */
     geluid: doek.geluid.instellingen,
     /** Wat er wordt omgeroepen, voor wie het niet hoort; null als het voorbij is. */

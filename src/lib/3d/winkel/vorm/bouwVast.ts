@@ -49,13 +49,15 @@ interface Vast {
   groep: THREE.Group;
   vloer: THREE.Mesh;
   vel: Vel;
+  /** Wat je alleen van dichtbij ziet. */
+  fijn: THREE.Group;
   /** Hoe ver buiten de winkel de speler is. */
   zetVer: (meter: number) => void;
 }
 
 /** Alles in de winkel dat stilstaat, samengevoegd tot vier vormen: vloer, schaduw, meubels en wat licht geeft. */
 export function* bouwVast({ indeling, naam, tint, licht }: Opzet): Stukwerk<Vast> {
-  const vel = new Vel(2048, 1536);
+  const vel = new Vel(2048, 1536, false);
   const werk: Werk = { bouw: new Bouwer(vel), gloed: new Bouwer(vel), vel, tint };
   const tafels = indeling.meubels.filter(({ soort }) => soort === 'tafel');
   // Volgorde: tafels van dichtbij, al het andere, tafels van ver. Zo is dichtbij het begin en veraf het eind van één vorm.
@@ -95,5 +97,5 @@ export function* bouwVast({ indeling, naam, tint, licht }: Opzet): Stukwerk<Vast
     meubels.geometry.setDrawRange(grof ? naTafels : 0, grof ? Infinity : voorVer);
   };
   zetVer(0);
-  return { groep, vloer, vel, zetVer };
+  return { groep, vloer, vel, fijn, zetVer };
 }

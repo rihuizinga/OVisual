@@ -35,7 +35,7 @@ afterAll(() => vi.restoreAllMocks());
 const boven = ({ x, y, z }: Plaats) => y - station.grond(x, z);
 
 test('andere fietsers rijden ook door de lage straten, met hun wielen op de weg', { timeout: 60_000 }, () => {
-  const { rijdbaar } = maakOndergrond({ navigatie: station.navigatie, stalling: null });
+  const { netjes: rijdbaar } = maakOndergrond({ navigatie: station.navigatie, stalling: null });
   const { grond } = station;
   const fietsers = maakFietsers({ rijdbaar, straal: STRAAT_M, grond, ligt: () => true, rustig: false, toeval: maakToeval(3) });
   let [laagst, meeste] = [0, 0];
@@ -55,7 +55,7 @@ test('andere fietsers rijden ook door de lage straten, met hun wielen op de weg'
 
 /** Een lage plek op de rijbaan waar je een stuk rechtdoor kunt. */
 function zoekLaag() {
-  const { rijdbaar } = maakOndergrond({ navigatie: station.navigatie, stalling: null });
+  const { netjes: rijdbaar } = maakOndergrond({ navigatie: station.navigatie, stalling: null });
   const vrij = (x: number, z: number) => rijdbaar({ x, y: station.grond(x, z), z })?.soort === 'straat';
   for (let x = -170; x < 0; x += 2) for (let z = -120; z < 120; z += 2) for (let hoek = 0; hoek < 6.2; hoek += 0.4) {
     const past = Array.from({ length: 33 }, (_, i) => i / 2 - 1).every((m) => vrij(x + Math.sin(hoek) * m, z - Math.cos(hoek) * m));

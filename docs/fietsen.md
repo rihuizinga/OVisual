@@ -13,8 +13,12 @@ Alles staat in `src/lib/3d/fiets`; de ingang is `index.ts`. De Fiets-agent behee
   hoogte van de grond; zonder is alles vlak. Waar de kaart niets zegt, kun je niet rijden.
 - `volgRijroute(zoekRijroute(...))` laat andere fietsers rijden.
 
+Zelf rijd je overal waar buiten grond ligt: ook over de stoep, een plein en de trambaan in de straat (`wereld/fiets/ondergrond.ts`,
+`rijdbaar`). In de hal en de stalling loop je met de fiets; trappen, perrons en poortjes kunnen niet. Voor mensen op je weg rem je vanzelf.
+Andere fietsers en gezochte routes gebruiken `netjes` en `ruim`: daar telt de stoep als voetgebied, zodat ze op de weg blijven.
+
 Kies je "Loop naar" met een fiets bij je, dan fiets je er vanzelf heen (`wereld/fiets/fietstocht.ts`): liever over fietspad en straat dan
-over de stoep, en op en af waar het moet. Stuur je zelf, dan neem je het over. Het zoeken gaat in hapjes, verder dan 180 meter van het
+over de stoep. Stuur je zelf, dan neem je het over. Het zoeken gaat in hapjes, verder dan 180 meter van het
 station stuk voor stuk, en alleen over straten die er liggen. In de stalling moet je eerst zelf naar buiten.
 
 Elke geparkeerde fiets kun je meenemen (`bezit/vanAnder.ts`): uit de stalling, en langs de straat via een `Fietsbron`

@@ -6,6 +6,11 @@ export function maakOpruimlijst() {
       lijst.unshift(deel.opruimen);
       return deel;
     },
+    /** Ruimt dit deel nu al op, en straks niet nog eens. */
+    eerder({ opruimen }: { opruimen: () => void }) {
+      const plek = lijst.indexOf(opruimen);
+      if (plek >= 0) lijst.splice(plek, 1)[0]!();
+    },
     opruimen: () => lijst.splice(0).forEach((ruim) => ruim()),
   };
 }

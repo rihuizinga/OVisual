@@ -125,7 +125,8 @@ test('je hoort je voet precies als hij neerkomt, en anderen alleen vlakbij en op
 
 test('onderweg in de trein zwijgt het station achter je, ook de mensen die er nog staan', () => {
   let rijdt = false;
-  const volg = vi.spyOn(geluid, 'volgMensen');
+  const stopt = vi.fn();
+  const volg = vi.spyOn(geluid, 'volgMensen').mockReturnValue(stopt);
   const trein = maakKlank(station, geluid, { mijn: () => null, treinen: () => [], inBus: () => false, onderweg: () => rijdt });
   const mens = { nr: 1, houding: { ...begin, snelheid: 0 }, uiterlijk: { accessoires: { koffer: null } } };
   trein.volgReizigers(() => [mens] as never);
@@ -138,5 +139,7 @@ test('onderweg in de trein zwijgt het station achter je, ook de mensen die er no
   rijdt = true;
   trein.ververs(STAP_S, begin, { snelheid: 0 }, null, 0);
   expect(hoor()).toBe(0);
+  // Anders blijft het oude station via het geluid voor altijd in het geheugen.
   trein.opruimen();
+  expect(stopt).toHaveBeenCalledOnce();
 });

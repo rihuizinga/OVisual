@@ -15,6 +15,7 @@ import type { Navigatie, Plaats, Stand, Vloer } from '../typen';
 import { bouwGewoonStation } from './gewoonStation';
 import { zoekOnderStraat } from '../aarde/onderStraat';
 import { opSpoorvrij, zoekSpoorvrij, type Spoorvrij } from '../aarde/spoorvrij';
+import { krijgtStraten } from './metStraten';
 import { zoekLandingsplekken } from './landing';
 import { werkRuimte, type Ruimte } from './ruimte';
 import { maakStraat, type Straat } from './straat';
@@ -29,6 +30,8 @@ export interface Stationsplaats {
   ruimte: Ruimte;
   straat: Straat;
   spoorvrij: Spoorvrij;
+  /** Komen er echte straten rond dit station? Zo niet, dan blijft het bij smalle paden. */
+  metStraten: boolean;
   /** Ruimtes vlak onder de straat. */
   onder: Punt[][];
   /** Hier begin je: buiten, met je gezicht naar de ingang. */
@@ -126,7 +129,8 @@ export function* werkStationsplaats({ code, naam, plattegrond, voorzieningen }: 
   });
   const spoorvrij = zoekSpoorvrij(wereld);
   return {
-    code, naam, spoorvrij, onder: zoekOnderStraat(wereld.vloeren), wereld, navigatie, binnen, straat, begin,
+    code, naam, spoorvrij, metStraten: krijgtStraten(code, wereld),
+    onder: zoekOnderStraat(wereld.vloeren), wereld, navigatie, binnen, straat, begin,
     midden: plattegrond.station,
     ruimte: { dicht: (x, y, z) => eigenRuimte.dicht(x, y, z) || (straat.dicht(x, y, z) && !opSpoorvrij(spoorvrij, x, z)) },
   };

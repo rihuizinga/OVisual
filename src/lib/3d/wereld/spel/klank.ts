@@ -112,7 +112,8 @@ type Loopt = Pick<Houding, 'snelheid'> & { landt?: boolean };
 function maakStationsklank(
   geluid: Geluid, { wereld, midden }: Pick<Stationsplaats, 'wereld' | 'midden'>, ik: () => Plaats, onderweg: () => boolean,
 ) {
-  const begin: (() => void)[] = [];
+  const begin: (() => (() => void) | void)[] = [];
+  const einde: (() => void)[] = [];
   let machines: ReturnType<typeof zetMachines> | null = null;
   let winkels: ReturnType<typeof maakWinkelsfeer> | null = null;
   let markt: (() => void) | null = null;
@@ -125,13 +126,14 @@ function maakStationsklank(
     [machines, winkels, markt] = [null, null, null];
   };
   return {
-    bijBegin: (doe: () => void) => void begin.push(doe),
+    /** Wat `doe` teruggeeft, gebeurt als het station weggaat. */
+    bijBegin: (doe: () => (() => void) | void) => void begin.push(doe),
     ververs(sec: number) {
       if (!momenten) {
         [machines, momenten] = [zetMachines(geluid, wereld), maakMomenten(geluid, ik)];
         winkels = maakWinkelsfeer(geluid, wereld.winkels);
         markt = zetMarktklank(geluid, midden);
-        for (const doe of begin.splice(0)) doe();
+        for (const doe of begin.splice(0)) einde.push(doe() ?? (() => {}));
       }
       if (onderweg()) stop();
       machines?.ververs(sec);
@@ -145,6 +147,7 @@ function maakStationsklank(
     opruimen() {
       stop();
       momenten?.opruimen();
+      for (const doe of einde.splice(0)) doe();
     },
   };
 }

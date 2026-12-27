@@ -33,10 +33,11 @@ export function maakMensenklank(
         if (vloer) geluid.voetstap({ plek: houding, snelheid: houding.snelheid, vloer: vloer.soort, laag: vloer.laag });
       }
     },
-    /** Laat reizigers horen, en ook wat ze zeggen. */
+    /** Laat reizigers horen, en ook wat ze zeggen, tot je wat hij teruggeeft aanroept. */
     volgReizigers(wie: () => readonly Klankreiziger[], praat?: Prater) {
-      geluid.volgMensen(() => wie().filter(opMijnVerdieping).map(alsKlankmens));
+      const weg = geluid.volgMensen(() => wie().filter(opMijnVerdieping).map(alsKlankmens));
       if (praat) laatPraten(geluid, praat);
+      return weg;
     },
   };
 }

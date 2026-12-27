@@ -15,11 +15,11 @@ export type Afstand = 'haast' | 'rust' | 'koptelefoon';
 /** Wie hier werkt. Zonder rol is iemand reiziger. `reisinfo` en `gemeente` zitten achter een balie, `markt` staat achter een kraam. */
 export const ROLLEN = [
   'conducteur', 'service', 'kiosk', 'koffie', 'supermarkt', 'schoonmaak', 'spoor', 'bus', 'tram', 'reisinfo', 'gemeente',
-  'markt', 'politie',
+  'markt', 'politie', 'bezorger',
 ] as const;
 export type Rol = (typeof ROLLEN)[number];
-/** Wat je aan iemand kunt zien en waar een gesprek dus bij moet passen. */
-export const KENMERKEN = ['rolstoel', 'geleidehond', 'stok', 'gebaren', 'toerist', 'metOuder'] as const;
+/** Wat je aan iemand kunt zien en waar een gesprek dus bij moet passen. `metKind` en `hond`: het kind of de hond is er ook echt bij. */
+export const KENMERKEN = ['rolstoel', 'geleidehond', 'stok', 'gebaren', 'toerist', 'metOuder', 'metKind', 'hond'] as const;
 export type Kenmerk = (typeof KENMERKEN)[number];
 
 export interface Persoon {
@@ -32,7 +32,8 @@ export interface Persoon {
   kenmerk?: Kenmerk;
 }
 
-export type Plek = 'perron' | 'hal' | 'trein' | 'buiten' | 'winkel' | 'stalling';
+/** `buiten` is bij het station, `stad` is verder weg in de straten. In de stad kan alleen wat daarvoor geschreven is. */
+export type Plek = 'perron' | 'hal' | 'trein' | 'buiten' | 'winkel' | 'stalling' | 'stad';
 /** Wat er vlakbij te zien is terwijl je praat, of net te zien was. */
 export const GEBEURTENISSEN = [
   'rij', 'afval', 'opgeraapt', 'schoonmaken', 'bezet', 'fietsKwijt', 'kaartcontrole', 'zwartrijden', 'fietsdiefstal', 'fietsTerug',
@@ -53,8 +54,14 @@ export type Marktkraam = (typeof KRAMEN)[number];
 /** Waar iemand achter zit of staat. `ontvangstbalie` en `gemeentebalie` (1 tot en met 12) zijn van de gemeente. */
 export const BALIES = ['reisinfobalie', 'ontvangstbalie', 'gemeentebalie', ...KRAMEN] as const;
 export type Balie = (typeof BALIES)[number];
-/** Wat er binnen een paar meter staat, op dezelfde verdieping. */
-export const NABIJ = ['roltrap', 'trap', 'bank', 'bord', ...BALIES] as const;
+/**
+ * Wat er binnen een paar meter staat, op dezelfde verdieping. Een gebouw mag verder weg zijn, als je het maar goed ziet.
+ * `hugo`: het standbeeld van Hugo de Groot. `oudStation`: het stationsgebouw van Delft uit 1885.
+ */
+export const NABIJ = [
+  'roltrap', 'trap', 'bank', 'bord', 'terras', 'gracht', 'brug', 'meeuw',
+  'orgel', 'hugo', 'stadhuis', 'nieuweKerk', 'oudeKerk', 'duiven', 'kerstboom', 'oudStation', ...BALIES,
+] as const;
 export type Nabij = (typeof NABIJ)[number];
 export type Houding = 'zit' | 'staat' | 'loopt';
 /** Wat je iemand echt ziet dragen. */

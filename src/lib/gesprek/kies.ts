@@ -14,6 +14,10 @@ export type Aanbod =
 /** Komt iemand hiervoor naar je toe, dan gaat het daar eerst over. Het belangrijkste staat vooraan. */
 const EERST: readonly Gebeurtenis[] = ['zwartrijden', 'fietsdiefstal', 'fietsTerug', 'kaartcontrole'];
 
+/** In de stad praat niemand over het perron. Wie voor jou komt, zoals de politie, begint overal. */
+const hoortHier = ({ als }: Gesprek, { plek }: Omgeving) =>
+  plek !== 'stad' || Boolean(als?.plek?.includes('stad') || (als?.gebeurt && EERST.includes(als.gebeurt)));
+
 /** Recent gevoerde gesprekken komen pas terug als er niets nieuws meer is. */
 function minstGehoord(lijst: readonly Gesprek[], gehad: readonly string[]): Gesprek[] {
   const nieuw = lijst.filter(({ id }) => !gehad.includes(id));
@@ -39,6 +43,7 @@ function passend(lijst: readonly Gesprek[], nu: Omgeving, persoon: Persoon, gehe
     && deel.rol === persoon.rol
     && (!deel.kenmerk || deel.kenmerk === persoon.kenmerk)
     && (!deel.leeftijd || deel.leeftijd.includes(persoon.leeftijd))
+    && hoortHier(deel, nu)
     && past(deel.als, nu, eerder?.afgerond)
     && deel.id !== eerder?.gesprek
     && (!eerder || deel.los || deel.als?.na || persoon.rol));
@@ -72,7 +77,7 @@ export function kiesGesprek(
   }
   const eerder = geheugen.mensen[persoon.id];
   const open = eerder && !eerder.klaar ? lijst.find(({ id }) => id === eerder.gesprek) : undefined;
-  if (eerder && open?.knopen[eerder.knoop] && past(open.als, nu, eerder.afgerond)) {
+  if (eerder && open?.knopen[eerder.knoop] && hoortHier(open, nu) && past(open.als, nu, eerder.afgerond)) {
     return { soort: 'gesprek', gesprek: open, vanaf: eerder.knoop, inleiding: [kiesUit(VERDER, toeval)] };
   }
   const gesprek = kiesGewogen(passend(lijst, nu, persoon, geheugen), toeval);

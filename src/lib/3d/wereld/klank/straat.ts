@@ -78,6 +78,8 @@ export function maakStraatklank(geluid: Klinker) {
     duivenVliegenOp: (plek: Plaats) => geluid.speel('duifvlucht', plek),
     /** Een draaiorgel dat speelt zolang het orgel dat zegt; zie `geluid/orgel/orgelstand.ts`. */
     voegOrgelToe: geluid.voegOrgelToe,
+    /** Een hond blaft een paar keer. */
+    blaf: (plek: Plaats) => geluid.speel('hond', plek),
     /** Iemand kwam zonder inchecken door een poortje; geef `{ soort: 'poortalarm', plek }`. */
     poortalarm: geluid.poortalarm,
   };

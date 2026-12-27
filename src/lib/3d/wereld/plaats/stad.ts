@@ -16,6 +16,8 @@ const THUIS_M = 170;
 const ZOEK_M = ROND_M - 30;
 /** Zo dicht bij de rand van de kaart zeggen we dat hij hier ophoudt. */
 const RAND_M = 30;
+/** Zo dicht bij een plek waar je niet weg kon, land je niet nog eens. */
+const GESTRAND_M = 15;
 /** Hoger vlieg je zo hard dat straat leggen voor niets is. */
 const LAAG_M = 60;
 
@@ -41,16 +43,33 @@ const thuis = ({ x, z }: Pick<Plaats, 'x' | 'z'>) => Math.max(Math.abs(x), Math.
 /** Hoeveel meter het nog is tot de rand van de kaart; negatief is erbuiten. */
 const totRand = ({ x, z }: Pick<Plaats, 'x' | 'z'>, [x1, z1, x2, z2]: Gebied) => Math.min(x - x1, z - z1, x2 - x, z2 - z);
 
+/** Sta je op een los stukje stoep, dan eerst over een paadje naar de dichtstbijzijnde straat die wel verder gaat. */
+function maakUitweg(
+  { kaart, navigatie, zoekWeg, grond }: Pick<Opzet, 'kaart' | 'navigatie' | 'zoekWeg' | 'grond'>, zitVast: (plek: Punt) => boolean,
+  zoek: ReturnType<typeof maakVerreWeg>,
+) {
+  return async (van: Plaats, naar: Plaats, wensen: Loopwensen): Promise<Tocht | null> => {
+    const uitweg = zoekUitweg(kaart, van, ([x, z]) => zitVast([x, z]) && navigatie.vloerBij({ x, y: grond(x, z), z }) !== null, grond);
+    if (!uitweg) return null;
+    navigatie.voegToe({ vloeren: [uitweg.vloer] });
+    const [eerst, verder] = [await zoekWeg(van, uitweg.eind, wensen), await zoek(uitweg.eind, naar, wensen)];
+    return eerst && verder && { route: [...eerst, ...verder.route], verder: verder.verder };
+  };
+}
+
 /** Alles voorbij het station: de straat die met je meekomt, en de weg naar plekken die nog niet geladen zijn. */
-export function maakStad({ kaart, vloeren, navigatie, zoekWeg, begin, doelen, gebied, grond }: Opzet) {
+export function maakStad(opzet: Opzet) {
+  const { kaart, vloeren, navigatie, zoekWeg, begin, doelen, gebied, grond } = opzet;
   const lezen = straatStukken(kaart);
   let [gelezen, klaar] = [false, false];
-  const stukken: Straatstuk[] = [];
+  const [stukken, gestrand]: [Straatstuk[], Plaats[]] = [[], []];
   const omstraat = maakOmstraat(navigatie, stukken);
   const overzicht = maakStadskaart({ gebied, vloeren, stukken, begin });
+  const langsUitweg = maakUitweg(opzet, (plek) => overzicht.zitVast(plek) === true, (...tocht) => zoek(...tocht));
   const wachtend: (() => void)[] = [];
   /** Zit deze plek met straat vast aan het station? Zolang we dat niet weten: ja. */
-  const zitVast = ({ x, z }: Pick<Plaats, 'x' | 'z'>) => overzicht.zitVast([x, z]) !== false;
+  const zitVast = ({ x, z }: Pick<Plaats, 'x' | 'z'>) => overzicht.zitVast([x, z]) !== false
+    && gestrand.every((plek) => Math.hypot(plek.x - x, plek.z - z) > GESTRAND_M);
   const landing = zoekPlekRond(navigatie, zitVast, grond);
   const zoek = maakVerreWeg({
     zoekWeg, overzicht, vloerBij: navigatie.vloerBij, begin, thuis, grond,
@@ -78,19 +97,16 @@ export function maakStad({ kaart, vloeren, navigatie, zoekWeg, begin, doelen, ge
     return gelezen;
   }
 
-  /** Sta je op een los stukje stoep, dan eerst over een paadje naar de dichtstbijzijnde straat die wel verder gaat. */
-  async function zoekTocht(van: Plaats, naar: Plaats, wensen?: Loopwensen): Promise<Tocht | null> {
+  async function zoekTocht(van: Plaats, naar: Plaats, wens?: Loopwensen): Promise<Tocht | null> {
+    const wensen = { ...wens, overGrond: true as const };
     const tocht = await zoek(van, naar, wensen);
     if (tocht) return tocht;
     // Onderweg bleek misschien waar je niet door kunt; met wat we nu weten, kan deze plek toch los liggen.
     if (overzicht.zitVast([van.x, van.z]) !== false) await overzicht.meetVast([begin.x, begin.z]);
-    if (overzicht.zitVast([van.x, van.z]) !== false) return null;
-    const zitVastOp = ([x, z]: Punt) => overzicht.zitVast([x, z]) === true && navigatie.vloerBij({ x, y: grond(x, z), z }) !== null;
-    const uitweg = zoekUitweg(kaart, van, zitVastOp, grond);
-    if (!uitweg) return null;
-    navigatie.voegToe({ vloeren: [uitweg.vloer] });
-    const [eerst, verder] = [await zoekWeg(van, uitweg.eind, wensen), await zoek(uitweg.eind, naar, wensen)];
-    return eerst && verder && { route: [...eerst, ...verder.route], verder: verder.verder };
+    if (overzicht.zitVast([van.x, van.z]) === false) return langsUitweg(van, naar, wensen);
+    // Ligt het aan het doel, of kun je hier nergens heen? Een hek staat niet op de grove kaart.
+    if (!(await zoek(van, begin, wensen))) gestrand.push(van);
+    return null;
   }
 
   return {

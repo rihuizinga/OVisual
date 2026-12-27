@@ -117,7 +117,7 @@ export function maakBenen(begin: Stand) {
     stop: () => void (loper = kapAf(loper)),
     volg(nieuw: readonly Plaats[], wensen?: Loopwensen) {
       cabine.vergeet();
-      const mijn = rijdt ? { ...wensen, rolstoel: true as const } : wensen;
+      const mijn = { ...wensen, overGrond: true as const, ...(rijdt && { rolstoel: true as const }) };
       [blik, loper] = [null, beginRoute(stand, [stand, ...nieuw], rijdt ? ROL_MS : REN_MS, stand.hoek, mijn)];
     },
     kijkNaar: (hoek: number) => void (blik = hoek),

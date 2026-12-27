@@ -48,9 +48,13 @@ function ligging({ poort }: Loper): { maat: Poortmaat; kant: 1 | -1 } | null {
   return poort ? { maat: poort.poort.maat, kant: poort.beurt.kant } : null;
 }
 
+/** Op een andere verdieping telt dat poortje niet: wie nog op het perron is, zoekt eerst gewoon de weg naar boven. */
+const zelfdeVerdieping = (a: Loper, b: Loper) => Math.abs(a.plek.y - b.plek.y) < VERDIEPING_M;
+
 /** De eerste van een groep staat bij een poortje: ieder ander die er nog voor staat, gaat zelf door een poortje. */
-export function wegDoorPoort({ plek }: Loper, eerste: Loper): Plaats[] | null {
-  const bij = ligging(eerste);
+export function wegDoorPoort(loper: Loper, eerste: Loper): Plaats[] | null {
+  const { plek } = loper;
+  const bij = zelfdeVerdieping(loper, eerste) ? ligging(eerste) : null;
   if (!bij || voorbij(bij.maat, plek) * bij.kant > -bij.maat.diep) return null;
   const { maat: { x, z, rx, rz, diep }, kant } = bij;
   const verder = -kant * (diep + VOOR_M);
@@ -58,7 +62,8 @@ export function wegDoorPoort({ plek }: Loper, eerste: Loper): Plaats[] | null {
 }
 
 /** Al door het poortje, terwijl de eerste nog moet: dan wacht je even, een stukje verder zodat er niemand tegen je aan loopt. */
-export function wachtNaPoort({ plek, poort }: Loper, eerste: Loper): boolean {
-  const bij = ligging(eerste);
+export function wachtNaPoort(loper: Loper, eerste: Loper): boolean {
+  const { plek, poort } = loper;
+  const bij = zelfdeVerdieping(loper, eerste) ? ligging(eerste) : null;
   return bij !== null && !poort && voorbij(bij.maat, plek) * bij.kant > bij.maat.diep + WACHT_NA_M;
 }

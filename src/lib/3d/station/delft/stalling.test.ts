@@ -75,5 +75,6 @@ test('de straat is open waar je anders je hoofd stoot, en nergens anders', () =>
     // De onderkant van de straat ligt op 0,7 meter diep.
     if (!open && ligtIn([x, z], helling.vlak)) expect(-0.7 - helling.hoogte(x, z)).toBeGreaterThan(2.2);
   }
-  expect(station.gaten).toHaveLength(2);
+  // Twee voor de helling, en een waar de lage hal van de gemeente ligt.
+  expect(station.gaten).toHaveLength(3);
 });

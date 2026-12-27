@@ -18,6 +18,8 @@ interface Vloerstijl {
   gevels?: boolean;
   /** Ligt net op een andere vloer, zoals een geleidelijn. */
   bovenop?: boolean;
+  /** 0 is de steen zoals hij is; naar 1 toe verdwijnt het kleurverschil tussen de tegels. */
+  egaal?: number;
   /** Losse stenen: daar blijft geen kauwgom op plakken. */
   zacht?: boolean;
 }
@@ -27,7 +29,9 @@ interface Vloerstijl {
  * uv van het vlak, in meters: zo ligt het recht op de gevel en buigt het op een perron met het spoor mee.
  */
 export function maakVloerstof(soort: Vloersteen, licht: Lichtstand, stijl: Vloerstijl = {}): THREE.MeshStandardMaterial {
-  const { tint = '#ffffff', slijtage = 0.5, ruw = 1, maat = 1, spiegel = false, gevels = false, bovenop = false, zacht = false } = stijl;
+  const {
+    tint = '#ffffff', slijtage = 0.5, ruw = 1, maat = 1, spiegel = false, gevels = false, bovenop = false, zacht = false, egaal = 0,
+  } = stijl;
   const materiaal = metBinnenlicht(
     new THREE.MeshStandardMaterial({
       color: tint,
@@ -57,7 +61,7 @@ export function maakVloerstof(soort: Vloersteen, licht: Lichtstand, stijl: Vloer
         vec2 vloerPix = max(fwidth(vVloer), vec2(1e-5));
         Vloer vloer = kiesVloer(${VLOER[soort]}, vVloer, vloerPix);
         slijt(vloer, vVloer, vloerPix, vSlijtage, ${!zacht}, false);
-        diffuseColor.rgb *= vloer.kleur;`,
+        diffuseColor.rgb *= mix(vloer.kleur, vec3(0.06) * (1.0 - 0.6 * vloer.voeg), ${egaal.toFixed(2)});`,
       )
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(vloer.ruw * vRuw, 0.08, 1.0);')
       .replace(
@@ -66,6 +70,6 @@ export function maakVloerstof(soort: Vloersteen, licht: Lichtstand, stijl: Vloer
         normal = normalize(normal + (viewMatrix * modelMatrix * vec4(vloer.helling.x, 0.0, vloer.helling.y, 0.0)).xyz);`,
       );
   };
-  materiaal.customProgramCacheKey = () => `${sleutel}-vloer-${soort}`;
+  materiaal.customProgramCacheKey = () => `${sleutel}-vloer-${soort}-${egaal}`;
   return materiaal;
 }

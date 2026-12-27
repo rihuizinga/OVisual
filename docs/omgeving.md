@@ -69,7 +69,7 @@ BAG-pand 0503100000036823, Houttuinen 6. De vorm van het Kadaster is een platte 
   brug (AHN), en de breedte van de houten stroken en het rode asfalt (luchtfoto).
 - **Geschat**: het hek, de vorm van de ligstoelen en de leuning bij de trap.
 - **Hoogtes**: het water ligt hier 2,25 meter onder de straat en het onderste pad 1,57 meter, allebei gemeten (AHN).
-  De brug is nog vlak, tot de loopvloer meebolt.
+  Op de brug loop je over de bolling heen.
 - **De Bolk**: vermoedelijk het hoekpand Buitenwatersloot 3; in de adressenregistratie heeft het een bijeenkomstfunctie. We
   vonden geen open bron, dus er staat geen naam op de gevel. De lichte kleur is geschat. Het dak is op de luchtfoto grijs, niet rood.
 
@@ -90,6 +90,18 @@ BAG-pand 0503100000029905, in `src/lib/3d/omgeving/bijzonder/oudstation/`, met d
   navigatie `pleinvloeren` gebruikt; de kade ligt bovendien verder van het station dan de 180 meter waar je nu loopt.
 - **Gewicht**: het gebouw is 2.754 driehoeken in één tekenopdracht, 330 kB en zonder afbeeldingen. De tuin zit in de vorm van het plein;
   de planten erin zijn ongeveer 50.000 kleine driehoeken in één opdracht, 270 kB.
+
+### Hotel en kantoor aan het Van Leeuwenhoekpark
+
+`src/lib/3d/omgeving/bijzonder/blokken/`: hotel The Social Hub (BAG-pand 0503100000036715) en het kantoor ernaast (0503100000036329).
+Dat het hotel op Van Leeuwenhoekpark 1 zit, staat in het BREEAM-NL-register. De vormen van het Kadaster zijn verborgen.
+
+- **Gemeten**: de omtrek (BAG) en de hoogte van elk bouwdeel (AHN): de voet van het hotel 18 meter, de toren 33, het zuidelijke deel 27.
+  Ook de binnenplaats van het hotel en de open zuidkant van het kantoor komen uit de hoogtekaart, op ongeveer een meter nauwkeurig.
+- **Naar een beschrijving van foto's**: het raster van ramen, de kleuren, het hoge glas beneden en de plek van de naam.
+- **Geschat**: de maat van een raam, hoe diep het ligt, en de lampen en meubels achter het glas. De letters zijn een gewoon lettertype.
+- **Gewicht**: 152 driehoeken in één tekenopdracht, plus drie naambordjes met één beeld van 512 bij 64 (ongeveer 0,2 MB). De diepte van de
+  ramen rekent de grafische kaart per beeldpunt uit.
 
 ## Straten
 

@@ -27,7 +27,7 @@ interface Planken {
 const reeks = (van: number, tot: number, stap: number) =>
   Array.from({ length: Math.max(1, Math.floor((tot - van) / stap + 1.001)) }, (_, i) => van + i * stap);
 
-export const LUIK_M = 0.3;
+const LUIK_M = 0.3;
 
 /** Verdeelt de breedte in gelijke stukken van ongeveer `m` meter. */
 const stukken = (breed: number, m = 1) => breed / Math.max(1, Math.round(breed / m));

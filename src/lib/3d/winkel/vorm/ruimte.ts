@@ -1,4 +1,4 @@
-import { isGezellig, type Indeling } from '../indeling/typen';
+import { isGezellig, isMuur, type Indeling } from '../indeling/typen';
 import { affiche, hout } from './bordjes';
 import { kleur, type Bouwer } from './bouwer';
 import type { Werk } from './koeling';
@@ -12,7 +12,7 @@ const LAAG_M = 3;
 /** De vloer is één vlak; het patroon en de deurmat komen uit de verf. */
 export function legVloer(bouw: Bouwer, { breed, diep, soort }: Indeling) {
   bouw.zet();
-  const [half, diepte] = [breed / 2, soort === 'snacks' ? 0.33 : diep];
+  const [half, diepte] = [breed / 2, isMuur(soort) ? 0.33 : diep];
   bouw.vlak([[-half, 0.004, 0], [half, 0.004, 0], [half, 0.004, -diepte], [-half, 0.004, -diepte]], kleur('#ffffff'));
 }
 
@@ -23,7 +23,7 @@ export function bouwRuimte({ bouw, gloed, vel }: Werk, { breed, diep, hoog, lijn
   const [muur, onder] = [kleur(stijl.muur), kleur(stijl.muur, 0.72)];
   const nerf = stijl.band ? vel.effen : hout(vel);
   const achter = -diep + 0.03;
-  if (soort !== 'snacks') {
+  if (!isMuur(soort)) {
     bouw.vlak([[-half, 0, achter], [half, 0, achter], [half, y1, achter], [-half, y1, achter]], [onder, onder, muur, muur]);
     bouw.vlak([[-half, 0, 0], [-half, 0, achter], [-half, y1, achter], [-half, y1, 0]], [onder, onder, muur, muur]);
     bouw.vlak([[half, 0, achter], [half, 0, 0], [half, y1, 0], [half, y1, achter]], [onder, onder, muur, muur]);
@@ -39,7 +39,7 @@ export function bouwRuimte({ bouw, gloed, vel }: Werk, { breed, diep, hoog, lijn
   }
   const dak = kleur(isGezellig(soort) ? '#3b3430' : '#45494d');
   bouw.vlak([[-half, y1, achter], [half, y1, achter], [half, y1, 0], [-half, y1, 0]], dak);
-  for (const op of soort === 'snacks' ? [] : lijnen.op) {
+  for (const op of isMuur(soort) ? [] : lijnen.op) {
     const langs = lijnen.langs === 'x';
     const lang = (langs ? breed : diep) - 0.7;
     const plek = (langs ? [0, hoog - 0.14, op] : [op, hoog - 0.14, -diep / 2]) as [number, number, number];
@@ -52,7 +52,7 @@ export function bouwRuimte({ bouw, gloed, vel }: Werk, { breed, diep, hoog, lijn
 /** Drie affiches boven de zijwanden of aan het plafond bij de ingang. */
 export function* hangAffiches({ bouw, gloed, vel }: Werk, { breed, hoog, sluis, soort }: Indeling): Stukwerk<void> {
   // Alleen waar een affiche niets bedekt: in een brede winkel met een hal.
-  if (soort === 'snacks' || breed <= 9 || !sluis || hoog < LAAG_M) return;
+  if (isMuur(soort) || breed <= 9 || !sluis || hoog < LAAG_M) return;
   const [b, h] = [0.56, 0.77];
   const plekken: [number, number][] = [[-sluis.half - 1.5, -1.9], [sluis.half + 1.6, -2.5]];
   for (const [i, [x, z]] of plekken.entries()) {

@@ -92,7 +92,7 @@ export function bouwHekjes({ bouw, gloed, vel, tint }: Werk, sluis: Sluis, hoog:
 }
 
 /** Verlicht bordje aan twee draden; `kant` 1 is te lezen vanaf de straat, -1 vanuit de winkel. */
-export function hangWijzer(werk: Werk, [voor, achter]: [string, string], x: number, z: number, hoog: number, kant: 1 | -1) {
+function hangWijzer(werk: Werk, [voor, achter]: [string, string], x: number, z: number, hoog: number, kant: 1 | -1) {
   const { bouw, gloed, vel, tint } = werk;
   const [b, h, y] = [0.72, 0.18, Math.min(hoog - 0.35, 2.32)];
   for (const een of [bouw, gloed]) een.zet(x, 0, z, kant > 0 ? 0 : Math.PI);

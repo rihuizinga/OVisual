@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { isGezellig, type Indeling, type Meubel } from '../indeling/typen';
+import { isGezellig, isMuur, type Indeling, type Meubel } from '../indeling/typen';
 import { bouwAchterwand, bouwKoffiehoek, bouwLuikwand, bouwToonbank, bouwVitrine } from './balie';
 import { ZAKEN } from '../indeling/zaken';
 import type { Werk as Stukwerk } from '../werk';
@@ -103,7 +103,7 @@ export function* bouwVast({ indeling, naam, tint, licht }: Opzet): Stukwerk<Vast
   // Van veraf zie je dit niet: dan slaan we het over.
   const fijn = new THREE.Group();
   groep.add(fijn);
-  if (indeling.soort !== 'snacks') fijn.add(maakVloerschaduw(indeling));
+  if (!isMuur(indeling.soort)) fijn.add(maakVloerschaduw(indeling));
   const zetVer = (meter: number) => {
     fijn.visible = meter <= VER_M;
     const grof = meter > GROVE_TAFELS_M;

@@ -9,9 +9,9 @@ const RUIM = 120_000;
 /** Stations met een hal, en hoeveel werkende winkels daar minstens horen te staan. */
 const MET_HAL: [Proefcode, number][] = [['GV', 2], ['AMF', 4], ['UT', 15]];
 let proef: Delft | undefined;
-function open(code: Proefcode, tijd = MIDDAG) {
+function open(code: Proefcode, tijd = MIDDAG, alleen?: string) {
   zetKlok(tijd);
-  return (proef = maakAnder(code));
+  return (proef = maakAnder(code, alleen === undefined ? {} : { alleen }));
 }
 afterEach(() => {
   proef?.opruimen();
@@ -32,7 +32,7 @@ test.each(MET_HAL)('elke werkende winkel in %s is vanaf het perron te bereiken, 
 });
 
 test('in Utrecht koop je iets bij AH to go en loop je er weer uit', { timeout: RUIM }, () => {
-  const { winkels, zetNeer, doe, loop, wacht, tas, station, pakBon } = open('UT');
+  const { winkels, zetNeer, doe, loop, wacht, tas, station, pakBon } = open('UT', MIDDAG, 'AH to go');
   const ah = station.winkels.find(({ naam }) => naam === 'AH to go')!;
   zetNeer(station.plekken.find(({ id }) => id === ah.id)!);
   expect(loop(winkels.winkels.find(({ id }) => id === ah.id)!.plekken.binnen)).toBeLessThan(1.3);
@@ -47,11 +47,19 @@ test('in Utrecht koop je iets bij AH to go en loop je er weer uit', { timeout: R
 });
 
 test('is alles dicht, dan kom je in Utrecht nergens binnen', { timeout: RUIM }, () => {
-  const { winkels, navigatie } = open('UT', DICHT);
+  zetKlok(DICHT);
+  const zoek = vi.fn();
+  proef = maakAnder('UT', { bijRoute: zoek });
+  const { winkels, navigatie } = proef;
+  // Vanaf een dichte winkel zoeken we geen weg: dat zou het hele station door gaan, bij elke winkel opnieuw.
+  const deuren = winkels.winkels.map(({ plekken }) => plekken.buiten);
+  expect(zoek.mock.calls.filter(([van]) => deuren.some((deur) => deur === van))).toEqual([]);
   // Voor een snackmuur sta je altijd buiten.
   const dicht = winkels.winkels.filter(({ open: nu, plekken }) => !nu() && plekken.kassa.length > 0);
   expect(dicht.length).toBeGreaterThan(5);
-  const binnen = dicht.filter(({ plekken }) => navigatie.route(perron(), plekken.binnen, { metKaart: true }));
+  // Van binnen naar buiten zoeken is zo klaar: achter een dicht rolluik kom je nergens. Alleen door een poortje mag je er anders wel uit.
+  const binnen = dicht.filter(({ plekken: { binnen: plek, poort } }) =>
+    (poort ? navigatie.route(perron(), plek, { metKaart: true }) : navigatie.route(plek, perron(), { metKaart: true })));
   expect(binnen.map(({ naam }) => naam)).toEqual([]);
 });
 

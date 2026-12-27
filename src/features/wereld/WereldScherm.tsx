@@ -59,6 +59,7 @@ export function WereldScherm({ station, onTerug, onVliegen, personage }: Props) 
       <p>In de fietsenstalling kun je een fiets huren, als het station die echt heeft. Op de stoep loop je met de fiets, op
         de weg kun je opstappen. Duim omhoog is trappen, omlaag is remmen.</p>
       <p>Inchecken, uitchecken en een fiets huren zijn hier een spel: er wordt niets afgeschreven.</p>
+      <p>In de winkels koop je met speelgeld. De prijzen zijn bedacht, ook bij winkels met een echte naam.</p>
     </Uitleg>
   );
 

@@ -7,6 +7,7 @@ import type { Beeld } from '../beeld';
 import type { Loopwereld } from '../gang/lopen';
 import type { Spraak } from '../hulp/medewerker';
 import { maakPoorthulp, type Poortwacht } from '../hulp/poorthulp';
+import { maakPolitie, type Fietswacht } from '../hulp/politie/politie';
 import type { Plekken } from '../plek/plekken';
 import type { Reiziger } from '../typen';
 import { maakBalie } from './balie';
@@ -18,6 +19,8 @@ interface Opzet {
   speler: Omstander;
   /** Wat er bij de poortjes met jouw kaart gebeurt. */
   poort?: Poortwacht | undefined;
+  /** Of je de fiets van een ander hebt. */
+  fiets?: Fietswacht | undefined;
   spraak: () => Spraak | undefined;
   plekken: Plekken;
   /** Zoveel reizigers zijn er; het personeel krijgt de nummers daarna. */
@@ -30,20 +33,23 @@ interface Opzet {
 }
 
 /** Iedereen die op het station aan een vaste plek werkt. */
-export function maakPersoneel({ station, wereld, speler, poort, spraak, plekken, aantal, zicht, rustig, kramen = [], nu }: Opzet) {
+export function maakPersoneel({ station, wereld, speler, poort, fiets, spraak, plekken, aantal, zicht, rustig, kramen = [], nu }: Opzet) {
   const { informatie, gemeente: hal } = station;
   const balie = maakBalie({ informatie, plekken, aantal, zicht, rustig });
   const gemeente = maakGemeente({ hal, plekken, vanaf: aantal + balie.alle.length, teken: zicht.teken, rustig });
   const kooplui = maakKooplui({ kramen, vanaf: aantal + balie.alle.length + gemeente.alle.length, zicht, nu, rustig });
   const vast = [...balie.alle, ...gemeente.alle, ...kooplui.alle];
-  const hulp = maakPoorthulp({ nr: aantal + vast.length, station, wereld, speler, zicht, poort, rustig, spraak });
+  const samen = { station, wereld, speler, zicht, rustig, spraak };
+  const hulp = maakPoorthulp({ ...samen, nr: aantal + vast.length, poort });
+  const politie = maakPolitie({ ...samen, nr: aantal + vast.length + hulp.alle.length, fiets });
+  const naarJouToe = (): readonly Reiziger[] => [...hulp.aanwezig(), ...politie.aanwezig()];
   const opHunPlek = (): readonly Reiziger[] => [...balie.personeel(), ...gemeente.aanwezig(), ...kooplui.aanwezig()];
   return {
     /** Iedereen die hier werkt, ook wie naar je toe komt. */
-    werkers: (): readonly Reiziger[] => [...opHunPlek(), ...hulp.aanwezig()],
-    omstanders: (): Omstander[] => [...balie.omstanders(), ...hulp.aanwezig().map(({ loper }) => loper)],
-    balie, gemeente, hulp, helpt: kooplui.helpt,
-    alle: [...vast, ...hulp.alle],
+    werkers: (): readonly Reiziger[] => [...opHunPlek(), ...naarJouToe()],
+    omstanders: (): Omstander[] => [...balie.omstanders(), ...naarJouToe().map(({ loper }) => loper)],
+    balie, gemeente, hulp, politie, helpt: kooplui.helpt,
+    alle: [...vast, ...hulp.alle, ...politie.alle],
     /** Wie aan een vaste plek werkt; met wie naar je toe komt, praat je via zijn eigen knoppen. */
     aanwezig: opHunPlek,
     ververs(sec: number, ik: Plaats, reizigers: readonly Reiziger[], beeld: Beeld) {
@@ -51,6 +57,7 @@ export function maakPersoneel({ station, wereld, speler, poort, spraak, plekken,
       gemeente.ververs(sec, ik, reizigers, beeld);
       kooplui.ververs(sec, ik, beeld);
       hulp.ververs(sec, beeld);
+      politie.ververs(sec, beeld);
     },
   };
 }

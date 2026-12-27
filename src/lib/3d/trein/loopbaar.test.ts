@@ -4,6 +4,7 @@ import type { Punt } from '../spoor/spoorpad';
 import type { Plaats, Vloer } from '../wereld/typen';
 import { maakLoopdeel, PERRON_HOOGTE, TREINSTELSEL, WAND, type Stelsel } from './loopvlakken';
 import { PROEFTREINEN, proefdeel } from './plan/proeftrein';
+import { vindRolstoelplekken } from './plan/rolstoelplek';
 import { toiletwanden } from './plan/toilet';
 
 /** Zo breed moet een doorgang zijn; naar een toilet voor een rolstoel nog wat ruimer. */
@@ -32,6 +33,7 @@ function aanPerron(beeld: string, ligging: (typeof LIGGINGEN)[number]) {
   const stelsel = gedraaid(ligging);
   const indeling = {
     vloeren: plan.vloeren, deuren: plan.deuren, stoelen: plan.stoelen, bakken: [...plan.prullenbakken, ...toiletwanden(plan)],
+    rolstoel: vindRolstoelplekken(beeld, plan),
   };
   const trein = maakLoopdeel(stelsel, indeling, { kant: 1, naam: 't', open: () => true });
   const rand = [[-5, RAND_M], [plan.lengte + 5, RAND_M], [plan.lengte + 5, 8], [-5, 8]] as const;
@@ -76,6 +78,16 @@ describe.each(PROEFTREINEN)('%s', (beeld) => {
         const ver = ({ x, z }: Plaats) => Math.hypot(x - van.x, z - van.z);
         const stoel = trein.zitplekken.map(({ gang }) => gang).sort((a, b) => ver(a) - ver(b))[0]!;
         expect(loop(navigatie, van, stoel)).toBeLessThan(0.3);
+      }
+    }
+  });
+
+  test('van het perron kom je op elke rolstoelplek, en er weer af', () => {
+    for (const { stelsel, trein, navigatie } of treinen) {
+      for (const plek of trein.rolstoelplekken) {
+        const buiten = stelsel.naar(stelsel.terug(plek.x, plek.z).langs, 3.5, PERRON_HOOGTE);
+        expect(loop(navigatie, buiten, plek)).toBeLessThan(0.3);
+        expect(loop(navigatie, plek, buiten)).toBeLessThan(0.3);
       }
     }
   });

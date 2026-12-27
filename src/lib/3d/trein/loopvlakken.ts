@@ -1,6 +1,6 @@
 import type { Punt } from '../spoor/spoorpad';
 import { PERRON_Y, SPOOR_Y } from '../spoor/wereld';
-import type { Handeling, Hindernis, Plaats, Vloer, Zitplek } from '../wereld/typen';
+import type { Handeling, Hindernis, Plaats, Stand, Vloer, Zitplek } from '../wereld/typen';
 import { vloerhoogte, type Deur, type Klasse, type Stoelplek, type Vloervlak } from './plan/typen';
 import type { Uitzicht } from './plan/uitzicht';
 import type { Spoorbocht } from './vorm/spoorbocht';
@@ -11,6 +11,8 @@ export const PERRON_HOOGTE = PERRON_Y - SPOOR_Y;
 export const WAND = 1.42;
 const OVER_PERRON = 0.55;
 const STUK_M = 4;
+/** Zo ver van het midden staat een rolstoel op het balkon: de deur aan het perron blijft dan vrij. Een schatting. */
+const ROLSTOEL_OPZIJ = 0.6;
 
 export interface TreinZitplek extends Zitplek {
   klasse: Klasse;
@@ -26,6 +28,8 @@ export interface Loopdeel {
   vloeren: Vloer[];
   hindernissen: Hindernis[];
   zitplekken: TreinZitplek[];
+  /** Waar je met een rolstoel staat, met je rug naar de dichte deur. Leeg als we de plek in deze trein niet weten. */
+  rolstoelplekken: Stand[];
 }
 
 /** Alles waar je in de trein kunt lopen en zitten, in meters vanaf de neus. */
@@ -35,6 +39,8 @@ export interface Treinindeling {
   stoelen: Stoelplek[];
   /** Per stoel waar je naar buiten kijkt; null is alleen wand. */
   uitzicht?: (Uitzicht | null)[];
+  /** Balkons met een rolstoelplek. */
+  rolstoel?: { langs: number; hoogte: number }[];
   bakken: { langs: number; opzij: number; hoogte: number; maat: readonly [number, number, number] }[];
 }
 
@@ -130,5 +136,7 @@ export function maakLoopdeel(
         ...(uitzicht && { raam: stelsel.naar(uitzicht.langs, uitzicht.opzij, uitzicht.hoogte) }),
       };
     }).filter((_, i) => !bezet?.has(i)),
+    rolstoelplekken: (indeling.rolstoel ?? []).map(({ langs, hoogte }) =>
+      ({ ...stelsel.naar(langs, -(kant ?? 1) * ROLSTOEL_OPZIJ, hoogte), hoek: stelsel.hoek(langs, [0, kant ?? 1]) })),
   };
 }

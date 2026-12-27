@@ -8,7 +8,7 @@ import { HELLING, maakMeekijker, type Gang } from '@/lib/3d/wereld/meekijken';
 import { maakVolgcamera, type Kijkrichting, type Omgeving } from '@/lib/3d/wereld/volgcamera';
 import { GANG_FOV, maakGangcamera } from '../halte/gangcamera';
 import { maakVastbeeld, type Vaststand } from './vastbeeld';
-import { HELLING_ZITTEND, kijkNaarRaam, leunAchterover, OOGHOOGTE_ZITTEND_M } from '../bouw/raamblik';
+import { HELLING_ZITTEND, kijkNaarRaam, leunOver, OOGHOOGTE_ZITTEND_M } from '../bouw/raamblik';
 import { BEGIN_M, begrens, EIGEN_OGEN_M, zoomMet } from '@/lib/3d/wereld/zoom';
 
 type Hoogtes = [laag: number, hoog: number];
@@ -119,9 +119,10 @@ export function maakKijker(
     /** Waar je zit, of null. Alleen een stoel in de trein heeft een gangpad. */
     zit(stoel: (Stand & { gang?: Plaats; raam?: Plaats }) | null) {
       const was = bijRaam;
-      bijRaam = stoel?.gang ? leunAchterover(stoel, stoel.gang) : null;
+      bijRaam = stoel?.gang ? leunOver(stoel, stoel.gang, stoel.raam) : null;
       if (bijRaam && !was) [kijk.hoek, kijk.helling] = [kijkNaarRaam(stoel!, stoel!.gang!, stoel!.raam), HELLING_ZITTEND];
     },
+    doorMuur: () => (gangbeeld.actief() ? 0 : volg.doorMuur()),
     doorEigenOgen: () => volg.doorEigenOgen() && !gangbeeld.actief() && !liftbeeld.binnen() && !vast.actief(),
     /** `gang` is hoe je loopt, zodat de camera achter je blijft; null als je vliegt of zit. */
     ververs(sec: number, ik: Plaats, gang: Gang | null, soort: Houdingsoort = {}) {

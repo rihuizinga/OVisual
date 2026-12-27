@@ -59,3 +59,11 @@ export function sokkel(m: Metselaar, omtrek: readonly Punt2[], hoog: number, ver
     gericht(m, [[ax, 0, az], [bx, 0, bz], [bx, hoog, bz], [ax, hoog, az]], [(ax + bx) / 2 - midden[0], 0, (az + bz) / 2 - midden[1]], verf);
   });
 }
+
+/** Richting waarin het vlak door drie punten kijkt, één meter lang, aan de kant van `ongeveer`. */
+export function kijkrichting(a: Plek3, b: Plek3, c: Plek3, ongeveer: Plek3): Plek3 {
+  const [ux, uy, uz, vx, vy, vz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2], c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+  const [x, y, z] = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+  const lang = Math.hypot(x, y, z) * Math.sign(x * ongeveer[0] + y * ongeveer[1] + z * ongeveer[2]);
+  return [x / lang, y / lang, z / lang];
+}

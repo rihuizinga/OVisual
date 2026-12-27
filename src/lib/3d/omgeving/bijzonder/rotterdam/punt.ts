@@ -3,7 +3,7 @@ import type { Metselaar } from '../markt/vorm/metselaar';
 import type { Punt2 } from '../markt/vorm/typen';
 import { DONKER, HOUT, LIJST, SPOT, STAAL, STAALDAK } from './kleuren';
 import { DIK_M, doorPunten, GROOT, HOEK, PLOOI, PUNT_ROND, STEILE_WAND, VOETSTUK, VOORGEVEL, WESTGEVEL } from './maten';
-import { dek, gericht, lager, schot, sokkel, strook, tussen } from './vlakken';
+import { dek, gericht, kijkrichting, lager, schot, sokkel, strook, tussen } from './vlakken';
 
 const xz = ([x, , z]: Plek3): Punt2 => [x, z];
 const [NOK, PUNT, VOET] = [xz(HOEK.nok), xz(HOEK.punt), xz(HOEK.voet)];
@@ -39,14 +39,36 @@ export const BOCHT: readonly Punt2[] = (() => {
   });
 })();
 
+/** Onderkant van de ronding: een stuk langs de onderrand van de band, door de plooi, en dan omlaag langs de houten wand. */
+const RONDING_M = 7;
+const naar = (van: Plek3, tot: Plek3, meter: number): Plek3 => {
+  const deel = meter / Math.hypot(tot[0] - van[0], tot[1] - van[1], tot[2] - van[2]);
+  return [van[0] + (tot[0] - van[0]) * deel, van[1] + (tot[1] - van[1]) * deel, van[2] + (tot[2] - van[2]) * deel];
+};
+const RONDING = BOCHT.map((_, i): Plek3 => {
+  const ver = ((2 * i) / (BOCHT.length - 1) - 1) * RONDING_M;
+  return naar(PLOOI, ver < 0 ? onder(VOET) : grond(STEILE_WAND.eind), Math.abs(ver));
+});
+
+/** De band gaat rond over in de steile wand: het licht verloopt van het ene vlak naar het andere, zonder vouw. */
+function bouwRonding(m: Metselaar) {
+  const top = BOCHT.map(boven);
+  const [band, wand] = [kijkrichting(onder(VOET), top[0]!, RONDING[0]!, [0, -1, 1]), NAAR_PLEIN];
+  const normaal = BOCHT.flatMap((_, i) => {
+    const deel = i / (BOCHT.length - 1);
+    const n = band.map((getal, as) => getal * (1 - deel) + wand[as]! * deel);
+    return [...n, ...n];
+  });
+  const index = BOCHT.slice(1).flatMap((_, i) => [2 * i, 2 * i + 1, 2 * i + 3, 2 * i, 2 * i + 3, 2 * i + 2]);
+  m.neem({ plek: top.flatMap((punt, i) => [...punt, ...RONDING[i]!]), normaal, index }, () => STAAL);
+}
+
 /** Het grote dakvlak en de stalen band: smal bij de voet, steeds breder naar de punt, en dan de hoek om. */
 export function bouwPunt(m: Metselaar) {
   dek(m, [NOK, VOET, ...BOCHT], GROOT, STAALDAK);
   const rand = [VOET, ...BOCHT];
-  gericht(m, [onder(VOET), boven(VOET), boven(BOCHT[0]!), PLOOI], [0, -1, 1], STAAL);
-  rand.slice(1).forEach((punt, i) => {
-    if (i < BOCHT.length - 1) gericht(m, [boven(punt), boven(BOCHT[i + 1]!), PLOOI], [NAAR_PLEIN[0] * 0.2, -1, 0.6], STAAL);
-  });
+  gericht(m, [onder(VOET), boven(VOET), boven(BOCHT[0]!), RONDING[0]!], [0, -1, 1], STAAL);
+  bouwRonding(m);
   // Een smalle glanzende lijst langs de hele buitenrand.
   const om = [...rand, NOK];
   om.slice(1).forEach((punt, i) => schot(m, [om[i]!, punt], lager(GROOT, 0.3), lager(GROOT, -0.08), LIJST));
@@ -57,7 +79,7 @@ export function bouwSteileWand(m: Metselaar) {
   const { begin, eind } = STEILE_WAND;
   const top = boven(BOCHT.at(-1)!);
   gericht(m, [grond(begin), grond(eind), PLOOI, onder(begin)], NAAR_PLEIN, HOUT);
-  gericht(m, [grond(eind), top, PLOOI], NAAR_PLEIN, STAAL);
+  gericht(m, [grond(eind), top, RONDING.at(-1)!], NAAR_PLEIN, STAAL);
   gericht(m, [grond(eind), top, boven(NOK)], NAAR_TRAMS, STAAL);
   sokkel(m, VOETSTUK, 1.3, DONKER);
 }

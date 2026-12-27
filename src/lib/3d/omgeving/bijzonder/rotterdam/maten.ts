@@ -56,7 +56,7 @@ export const VOETSTUK = [
 /** Hier staat de steile wand onder de nok op de grond, van de voorgevel tot het voetstuk. */
 export const STEILE_WAND = { begin: [105.5, 123.2], eind: [120.9, 146.3] } as const;
 /** De vouw tussen hout en staal: recht boven het voetstuk. Hier eindigt ook de brede stalen band. De hoogte is geschat. */
-export const PLOOI = [121.3, 25.4, 147.9] as const satisfies Plek3;
+export const PLOOI = [121.3, 26.2, 147.9] as const satisfies Plek3;
 /** Zo rond is de punt, in meters. */
 export const PUNT_ROND = 1.4;
 

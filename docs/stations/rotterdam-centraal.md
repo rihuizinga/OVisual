@@ -29,13 +29,14 @@ De eigenaar maakte foto's op het plein en vanuit de lucht. Die staan niet in de 
 ## Geschat
 - Alle kleuren, en de maat van de stalen platen, ruiten, stijlen, roosters en letters.
 - Hoeveel ingangen er zijn en waar ze precies zitten, en hoe groot de klok is.
-- De hoogte van de vouw waar hout, plafond en staal samenkomen (25,4 meter), en hoe rond de punt is (straal 1,4 meter).
+- De hoogte van de vouw waar hout, plafond en staal samenkomen (26,2 meter), en hoe rond de punt is (straal 1,4 meter).
 - Tot waar de linkervoet donker is (2,6 meter). De dakrand erboven is wel gemeten: 10 meter links, bijna 32 bij de punt.
 - Waar de zonnepanelen liggen: de vlekken zijn verzonnen, alleen de soort vorm klopt.
 - Waar het teken van NS op de twee zijgevels hangt en hoe groot het is.
 - Welke kant van de dakkappen van glas is, en hoe diep de vouwen in de noordgevel zijn.
 - Dat het glazen dak op het plein bij de fietsenstalling hoort. Het bordje eraan is op de foto's niet te lezen en blijft dus leeg.
 - De trap van de metro is getekend: de treden worden donkerder, maar de grond gaat niet echt omlaag.
+- Wat er in glas en staal weerspiegelt: de lucht is die van nu, de huizenrij is verzonnen.
 - Wat je achter het glas ziet (vloer, wand, plafond) is getekend en verzonnen, tot de echte hal er is.
 
 ## Weggelaten gebouwen

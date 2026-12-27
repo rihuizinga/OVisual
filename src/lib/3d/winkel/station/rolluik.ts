@@ -1,7 +1,15 @@
 import type { Stationswinkel } from '../../station/typen';
 import type { Hindernis } from '../../wereld/typen';
+import { ervoor } from '../indeling/pui';
+import type { Pui } from '../indeling/typen';
 import type { Wegennet } from '../mensen/wegzoeker';
 import { maakPlaatser } from '../plaatsWinkel';
+
+interface Luikkeuze {
+  omhoog: () => boolean;
+  /** Wat er voor de pui buiten staat, zoals een rek met bloemen, is er alleen als het rolluik omhoog is. */
+  pui: Pui | null;
+}
 
 /** Na zoveel seconden is het helemaal beneden. */
 const LUIK_SEC = 6;
@@ -13,8 +21,11 @@ const NAAST_M = 0.1;
  * Een dicht rolluik is voor wie loopt gewoon een wand. We zetten de vloer zelf niet dicht: de navigatie gaat van punt naar punt
  * door hooguit één deur, en met een poortje in de winkel erbij vindt dan niemand de weg naar binnen.
  */
-export function maakRolluik({ plek, breed, hoog }: Stationswinkel['pand'], navigatie: Pick<Wegennet, 'voegToe'>, omhoog: () => boolean) {
+export function maakRolluik(
+  { plek, breed, hoog }: Stationswinkel['pand'], navigatie: Pick<Wegennet, 'voegToe'>, { omhoog, pui }: Luikkeuze,
+) {
   const op = maakPlaatser(plek);
+  const buiten = pui ? ervoor(pui).map(op.hindernis) : [];
   const half = breed / 2 + NAAST_M;
   const hoeken = [[-half, 0], [half, 0], [half, -DIK_M], [-half, -DIK_M]] as const;
   const wand: Hindernis = {
@@ -24,12 +35,14 @@ export function maakRolluik({ plek, breed, hoog }: Stationswinkel['pand'], navig
     }),
     van: plek.y, tot: plek.y + hoog,
   };
-  let haalWeg: (() => void) | null = null;
+  let [haalWeg, isDicht]: [(() => void) | null, boolean | null] = [null, null];
   let dichtSec = 0;
   function zet(dicht: boolean) {
-    if (dicht === (haalWeg !== null)) return;
+    if (dicht === isDicht) return;
+    isDicht = dicht;
     haalWeg?.();
-    haalWeg = dicht ? navigatie.voegToe({ vloeren: [], hindernissen: [wand] }) : null;
+    const hindernissen = dicht ? [wand] : buiten;
+    haalWeg = hindernissen.length > 0 ? navigatie.voegToe({ vloeren: [], hindernissen }) : null;
   }
   function volg(sec: number) {
     const dicht = !omhoog();
@@ -37,5 +50,5 @@ export function maakRolluik({ plek, breed, hoog }: Stationswinkel['pand'], navig
     zet(dicht);
   }
   volg(LUIK_SEC);
-  return { volg, beneden: () => dichtSec >= LUIK_SEC, opruimen: () => zet(false) };
+  return { volg, beneden: () => dichtSec >= LUIK_SEC, opruimen: () => haalWeg?.() };
 }

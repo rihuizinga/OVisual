@@ -1,7 +1,7 @@
 import type { Coordinaat, Vertrek, Vertrekreden } from '../../src/services/ov/types.ts';
 import { metCache } from '../cache.ts';
 import { haalNs } from './nsClient.ts';
-import { haalStations } from './stations.ts';
+import { haalStations, type NsStation } from './stations.ts';
 
 export interface NsVertrek {
   direction?: string;
@@ -37,7 +37,8 @@ export function bepaalReden(meldingen: string[]): Vertrekreden | null {
   return REDENEN.find(([, woord]) => meldingen.some((melding) => woord.test(melding)))?.[0] ?? null;
 }
 
-export function leesVertrek(ns: NsVertrek, plekVan: (uic: string) => Coordinaat | null): Vertrek {
+/** `plekVan` zoekt een station op nummer of op naam. */
+export function leesVertrek(ns: NsVertrek, plekVan: (station: string) => Coordinaat | null): Vertrek {
   const meldingen = (ns.messages ?? []).map(({ message }) => message).filter((melding) => !OVERSTAPTIP.test(melding));
   const via = ns.routeStations ?? [];
   const spoor = ns.actualTrack ?? ns.plannedTrack ?? null;
@@ -47,7 +48,8 @@ export function leesVertrek(ns: NsVertrek, plekVan: (uic: string) => Coordinaat 
     vervoerder: ns.product.operatorName ?? null,
     bestemming: ns.direction ?? 'Onbekend',
     via: via.map(({ mediumName }) => mediumName),
-    richting: via[0] ? plekVan(via[0].uicCode) : null,
+    // Zonder haltes onderweg is de eindbestemming de eerste halte.
+    richting: plekVan(via[0]?.uicCode ?? ns.direction ?? ''),
     gepland: new Date(ns.plannedDateTime).toISOString(),
     verwacht: new Date(ns.actualDateTime ?? ns.plannedDateTime).toISOString(),
     spoor,
@@ -59,8 +61,15 @@ export function leesVertrek(ns: NsVertrek, plekVan: (uic: string) => Coordinaat 
   };
 }
 
+/** Zoekt een ander station op nummer of volledige naam. Eindigt een trein op dit station zelf, dan wijst dat geen richting aan. */
+export function maakPlekzoeker(stations: readonly Pick<NsStation, 'code' | 'UICCode' | 'namen' | 'lat' | 'lng'>[], hier: string) {
+  const plekken = new Map(stations.filter(({ code }) => code !== hier.toUpperCase())
+    .flatMap(({ UICCode, namen, lat, lng }) => [UICCode, namen.lang].map((wie) => [wie, { lat, lng }] as const)));
+  return (station: string): Coordinaat | null => plekken.get(station) ?? null;
+}
+
 export async function haalVertrekken(station: string): Promise<Vertrek[]> {
   const [vertrekken, stations] = await Promise.all([haalVertrekbord(station), haalStations()]);
-  const perUic = new Map(stations.map((plaats) => [plaats.UICCode, { lat: plaats.lat, lng: plaats.lng }]));
-  return vertrekken.map((vertrek) => leesVertrek(vertrek, (uic) => perUic.get(uic) ?? null));
+  const plekVan = maakPlekzoeker(stations, station);
+  return vertrekken.map((vertrek) => leesVertrek(vertrek, plekVan));
 }

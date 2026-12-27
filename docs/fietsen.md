@@ -17,7 +17,8 @@ Heeft een station geen verhuur in een stalling, dan kunnen de huurfietsen buiten
 een bord. Waar dat is, staat in `wereld/fiets/huurplekken.ts` (nu alleen Den Haag HS). Zet er alleen een station bij waar NS een
 OV-fietspunt meldt en echte straten liggen; de test controleert dat de hele rij op de stoep past.
 
-Huren gaat in twee stappen: eerst inchecken, dan een fiets nemen; bij het inleveren check je vanzelf uit. Dat staat los van de trein.
+Huren gaat in twee stappen: eerst inchecken, dan een fiets nemen; bij het inleveren check je vanzelf uit en zie je hoe
+lang je hem had. Je hebt één huurfiets tegelijk; staat die nog bij een ander station, dan zegt de verhuur dat. Het inchecken staat los van de trein.
 
 De eigen fiets staat in de browser onder `ovisual.fiets`. Een geleende huurfiets is na opnieuw laden weer terug.
 

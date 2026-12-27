@@ -13,6 +13,8 @@ export type Fietsgeluid = 'bel' | 'slot' | 'standaard' | 'rek' | 'incheck' | 'ui
 
 export interface Fietswereld {
   station: string;
+  /** Hoe het station heet, om te zeggen waar je een fiets huurt. */
+  naam?: string;
   stalling: GeplaatsteStalling | null;
   /** Huurfietsen die buiten staan, bij een station zonder verhuur in de stalling. */
   huurpunt?: Huurpunt | null;
@@ -44,14 +46,14 @@ function standVan(plaats: Fietsplaats, plek: Stallingplek | null, stalling: Gepl
 
 /** Waar de fiets is en wat ermee kan gebeuren; de knoppen en het rijden zitten hier bovenop. */
 export function maakKern(opzet: Fietsopzet) {
-  const { station, stalling, rijdbaar, begin: { type, kleur } } = opzet;
+  const { station, stalling, rijdbaar, begin: { type, kleur, huur } } = opzet;
   const fiets = bouwFiets(type, { kleur });
   const fietser = maakFietser({ x: 0, y: 0, z: 0, hoek: 0 }, fiets.soort.basis, true);
   const { plaats: beginplaats, opSlot } = opzet.begin;
   const nu = { plaats: beginplaats, opSlot, mee: false, netNeergezet: false, ik: { x: Infinity, y: 0, z: Infinity } as Plaats };
   const hier = () => nu.mee || nu.plaats.station === station;
   const klink = (geluid: Fietsgeluid) => opzet.bijGeluid?.(geluid, fiets.groep.position);
-  const geheugen = (): Fietsgeheugen => ({ type, kleur, opSlot: nu.opSlot, plaats: nu.plaats });
+  const geheugen = (): Fietsgeheugen => ({ type, kleur, opSlot: nu.opSlot, plaats: nu.plaats, ...(huur && { huur }) });
 
   function rek(): Stallingplek | null {
     const { plaats } = nu;

@@ -1,3 +1,4 @@
+import { huurduur } from '../bezit/huurkaart';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { STIL } from '../../wereld/bediening';
@@ -172,6 +173,29 @@ describe('onthouden', () => {
     const dicht = { getItem: () => { throw new Error('dicht'); }, setItem: () => { throw new Error('vol'); }, removeItem: () => undefined };
     expect(leesFiets(dicht)).toBeNull();
     expect(() => bewaarFiets(fiets, dicht)).not.toThrow();
+  });
+
+  it('zegt bij het inleveren hoe lang je de fiets had, ook na herladen', () => {
+    vi.useFakeTimers();
+    const eerst = maakBezoek();
+    eerst.doe('incheck');
+    eerst.doe('huur');
+    vi.advanceTimersByTime(12 * 60_000);
+    const later = maakBezoek();
+    later.doe('inleveren');
+    const rek = later.fietsen.bedienbaar().find(({ id }) => id === 'huurfietsen')!;
+    expect(rek.reden!()).toBe('Ingeleverd. Je had de fiets 12 minuten');
+    vi.advanceTimersByTime(7000);
+    expect(rek.handelingen().map(({ id }) => id)).toEqual(['incheck']);
+    vi.useRealTimers();
+  });
+
+  it('noemt de duur in gewone woorden', () => {
+    const duur = (minuten: number) => huurduur(minuten * 60_000);
+    expect([0.5, -3, 1, 59, 60, 61, 135, 1440, 3000].map(duur)).toEqual([
+      'korter dan een minuut', 'korter dan een minuut', '1 minuut', '59 minuten', '1 uur', '1 uur en 1 minuut', '2 uur en 15 minuten',
+      '1 dag', '2 dagen en 2 uur',
+    ]);
   });
 
   it('vraagt opnieuw om in te checken als je lang geen fiets neemt', () => {

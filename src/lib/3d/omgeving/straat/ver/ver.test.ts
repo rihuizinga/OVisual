@@ -21,8 +21,13 @@ const stuk = (x0: number, x1: number, z0: number, z1: number, laag?: string): Ka
 const [PLEIN, NAAD] = [stuk(-40, 40, -40, 40), stuk(0, 8, -500, -300)];
 const [MARKT, GRACHT] = [stuk(100, 200, -600, -500), stuk(210, 220, -700, -450, 'water')];
 
-test('elk stuk kaart hoort bij het station of bij het centrum, nooit bij allebei of geen', () => {
-  expect(splitsKaart([PLEIN, NAAD, MARKT, GRACHT], DELFT)).toEqual({ bij: [PLEIN, NAAD], verderop: [MARKT, GRACHT] });
+test('elk stuk kaart hoort bij het station of bij het centrum, en wat doorloopt staat er verderop ook bij', () => {
+  const ernaast = [MARKT, GRACHT, { ...NAAD, elders: true }];
+  expect(splitsKaart([PLEIN, NAAD, MARKT, GRACHT], DELFT)).toEqual({ bij: [PLEIN, NAAD], verderop: ernaast });
+  // Een gracht die van het station naar het centrum loopt, staat er verderop ook bij: daar liggen bruggen en kades aan.
+  const lang = stuk(50, 60, -600, 0, 'water');
+  expect(splitsKaart([lang, MARKT], DELFT)).toEqual({ bij: [lang], verderop: [MARKT, { ...lang, elders: true }] });
+  expect(splitsKaart([lang], DELFT)).toEqual({ bij: [lang], verderop: [] });
   const { bij, verderop } = splitsSpullen({ boom: [op(10, -100), op(10, -500)], bank: [op(400, 0)] }, DELFT);
   expect([bij.boom!.length, bij.bank!.length, verderop.boom!.length, verderop.bank!.length]).toEqual([1, 0, 1, 1]);
 });

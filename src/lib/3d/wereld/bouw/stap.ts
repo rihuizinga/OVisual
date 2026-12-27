@@ -1,4 +1,5 @@
 import { STIL, type Stuur } from '@/lib/3d/wereld/bediening';
+import { inTrein, meeNaar } from '../halte/berichten';
 import type { Gebruik } from '@/lib/3d/wereld/gebruik/maakGebruik';
 import { STIL_MS } from '@/lib/3d/wereld/meekijken';
 import { maakRoer } from '@/lib/3d/wereld/roer';
@@ -40,7 +41,8 @@ function maakMelder(bouw: Wereldbouw, { wandeling }: Acties, bijMelding: Luister
 
   function waarNu(ik: Plaats, vliegt: boolean): string {
     const rit = halte.rit();
-    if (rit) return `Je zit in de trein. De volgende halte is ${rit.volgende.naam}.`;
+    const volgende = rit?.volgende ?? meeNaar(halte.mijn());
+    if (volgende) return inTrein(speler.bezig() === 'zitten', volgende.naam);
     const inBus = bussen?.waar(speler.bezig() === 'zitten');
     if (inBus) return inBus;
     return vliegt ? waarVlieg(ik) : (waarBenIk(station, ik, inStad(ik)) ?? melding.waar);

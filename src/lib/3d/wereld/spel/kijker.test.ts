@@ -112,6 +112,15 @@ test('een ding achter een muur kun je niet aantikken, een ding aan die muur wel'
   expect(isTeZien(oog, { x: 4, y: 1, z: 2 }, muur)).toBe(true);
 });
 
+test('een dunne stijl die in het raster een heel blok is, houdt een tik niet tegen', () => {
+  const oog = { x: 0, y: 2, z: 0 };
+  const plek = { x: 6, y: 1, z: 0 };
+  // Een blok van een halve meter dat net over de zichtlijn hangt.
+  const stijl = { dicht: (x: number, _y: number, z: number) => x > 4.5 && x < 5 && z > -0.4 && z < 0.1 };
+  expect(isTeZien(oog, plek, stijl)).toBe(true);
+  expect(isTeZien(oog, plek, { dicht: (x) => x > 4.5 && x < 5 })).toBe(false);
+});
+
 test('zittend kijk je door je eigen ogen lager dan staand', () => {
   const ik = { x: 0, y: 0, z: 30 };
   const oog = (zit: boolean) => {

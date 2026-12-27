@@ -24,6 +24,10 @@ const RECEPT: Record<string, Bereidstap[]> = {
   'broodje-rookworst': ['opwarmen', 'beleggen', 'inpakken'], focaccia: ['beleggen', 'opwarmen', 'inpakken'],
 };
 
+/** Kaas of een appel hoeft alleen in papier; koffie en friet worden echt gemaakt. */
+export const zegBezig = (producten: readonly string[]) =>
+  `Je bestelling wordt ${producten.every((id) => stappenVan(id).every((stap) => stap === 'inpakken')) ? 'ingepakt' : 'gemaakt'}`;
+
 /** Wat er te zien is terwijl je wacht. */
 export function stappenVan(id: string): readonly Bereidstap[] {
   if (id.startsWith('pasta-')) return ['koken', 'opscheppen', 'inpakken'];
@@ -65,6 +69,8 @@ export function maakBereiding() {
     },
     klaar: () => klaar,
     voor: (wie: string) => klaar.filter((bestelling) => bestelling.wie === wie),
+    /** Wat iemand nog krijgt, klaar of niet. */
+    van: (wie: string) => [...klaar, ...wachtrij].filter((een) => een.wie === wie).map((een) => een.product),
     wacht: (wie: string) => wachtrij.some((bestelling) => bestelling.wie === wie),
     aantal: (wie: string, van: string) => [...klaar, ...wachtrij].filter((een) => een.wie === wie && een.van === van).length,
     /** Neemt een klare bestelling mee; geeft het product terug. */

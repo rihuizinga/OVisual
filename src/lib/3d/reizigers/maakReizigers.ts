@@ -26,7 +26,7 @@ import { maakPoortjes } from './gang/poortjes';
 import { maakPraat, type Praat, type Tekstbron } from './praat/maakPraat';
 import { omgevingAanBalie } from './praat/trein';
 import { omgevingVan } from './praat/wie';
-import { BUITEN, type Reiziger } from './typen';
+import { BUITEN, type Reiziger, type Stadsleven } from './typen';
 import { maakBestemmingen } from './trein/bestemming';
 import { maakPerrondienst, type Perrondienst, type Perronopzet } from './trein/perrondienst';
 import { maakWegwijzer } from './plek/wegwijzer';
@@ -62,6 +62,8 @@ export interface Opzet {
   bijDienst?: () => Partial<Omgeving>;
   /** Welk station dit is, voor gesprekken. */
   plaats?: { code: string; naam: string };
+  /** Wie er buiten door de stad loopt; ook met hen kun je praten. */
+  opStraat?: Stadsleven;
   /** Wat mensen zeggen; zonder teksten kun je met niemand praten. */
   teksten?: Tekstbron;
   /** Muren en stoelen, zodat de camera er bij een gesprek niet doorheen gaat. */
@@ -164,10 +166,10 @@ const maakAfscheid = (praat: Praat | undefined, { weg }: ReturnType<typeof maakL
 
 /** Wat er nu klopt voor een gesprek met deze persoon. */
 const hierEnNu = (
-  { navigatie, station: { plekken }, plaats, bijDienst }: Opzet, r: Reiziger,
+  { navigatie, station: { plekken }, plaats, bijDienst, opStraat }: Opzet, r: Reiziger,
   nu: { weer: Weer | null; vertrekken: readonly Vertrektijd[]; moment: number },
 ): Omgeving => (r.balie ? omgevingAanBalie(r.balie.soort, { ...nu, station: plaats })
-  : omgevingVan(r, navigatie, { ...nu, plekken, station: plaats, dienst: bijDienst }));
+  : omgevingVan(r, navigatie, { ...nu, plekken, station: plaats, dienst: bijDienst, stadBij: opStraat?.bij }));
 
 /** Mensen op het station die ergens voor komen: binnenlopen, wachten, vertrekken en weer weggaan. */
 export function maakReizigers(opzet: Opzet) {

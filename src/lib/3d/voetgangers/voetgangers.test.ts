@@ -4,12 +4,15 @@ import { maakToeval } from '@/lib/rekenen/toeval';
 import { maakDrukte } from '../navigatie';
 import { STANDAARD } from '../personage/uiterlijk';
 import { maakReiziger } from '../reizigers/reiziger';
+import type { Personagehouding } from '../personage/beweging/beweger';
+import type { Reiziger } from '../reizigers/typen';
 import { leesDelft } from '../wereld/plaats/delftseStraat';
 import { bouwStationsplaats, type Stationsplaats } from '../wereld/plaats/stationsplaats';
 import { maakSpeler } from '../wereld/speler';
-import type { Houding, Plaats } from '../wereld/typen';
+import type { Houding, Plaats, Zitplek } from '../wereld/typen';
 import { maakVoetgangers } from './maakVoetgangers';
 import { zitErEenMuurTussen } from './plekkeuze';
+import { maakZitters } from './zitters';
 import { MEESTE, schatVoetgangers } from './schatting';
 import { maakGezelschap } from './gezelschap';
 import { maakStoepkaart, RIJBAAN } from './stoepkaart';
@@ -43,21 +46,25 @@ interface Proef {
   rustig?: boolean;
   /** Waar jij bent, en waar de camera naar kijkt. */
   loop?: (t: number) => Houding;
-  bijBeeld?: (mensen: { wie: number; houding: Houding }[], ik: Houding, camera: THREE.PerspectiveCamera) => void;
+  bijBeeld?: (
+    mensen: { wie: number; houding: Houding }[], ik: Houding, camera: THREE.PerspectiveCamera, nu: { t: number; er: readonly Reiziger[] },
+  ) => void;
+  zitplekken?: (bij: Plaats) => readonly Zitplek[];
 }
 
-function laatLopen({ seconden, nu = MIDDAG, rustig = false, loop, bijBeeld }: Proef) {
+function laatLopen({ seconden, nu = MIDDAG, rustig = false, loop, bijBeeld, zitplekken }: Proef) {
   const { navigatie, grond, ruimte: { dicht }, begin } = station;
   const camera = new THREE.PerspectiveCamera(60, 390 / 844, 0.1, 500);
   const voetgangers = maakVoetgangers({
-    navigatie, grond, dicht, camera, ligt: () => true, isDruk: () => true, rustig, toeval: maakToeval(5), nu: () => nu,
+    navigatie, grond, dicht, camera, ligt: () => true, isDruk: () => true, rustig, zitplekken, toeval: maakToeval(5), nu: () => nu,
   });
   for (let t = 0; t < seconden; t += SEC) {
     const ik = loop?.(t) ?? { ...begin, gebaar: 'staan', snelheid: 0 };
     camera.position.set(ik.x - Math.sin(ik.hoek) * 3, ik.y + 2.2, ik.z + Math.cos(ik.hoek) * 3);
     camera.rotation.set(0, -ik.hoek, 0);
     voetgangers.ververs(SEC, ik, { oog: camera.position, mensen: [], verkeer: [] });
-    bijBeeld?.(voetgangers.mensen().map(({ wie, houding }) => ({ wie, houding: { ...houding } })), ik, camera);
+    const er = voetgangers.mensen();
+    bijBeeld?.(er.map(({ wie, houding }) => ({ wie, houding: { ...houding } })), ik, camera, { t, er });
   }
   return voetgangers;
 }
@@ -114,8 +121,69 @@ test('ze komen en gaan alleen waar jij het niet ziet, ook als je loopt en omkijk
   expect(wissels).toBeGreaterThan(15);
 });
 
-test('bij weinig beweging loopt er niemand', () => {
-  expect(laatLopen({ seconden: 10, rustig: true }).mensen()).toHaveLength(0);
+const zicht = (houding: Personagehouding) => houding.zichtbaar ?? 1;
+
+test('bij weinig beweging staan en zitten er mensen, zonder te bewegen', { timeout: 60_000 }, () => {
+  const { begin } = station;
+  const bank = (x: number, z: number): Zitplek => ({ id: `${x}`, x, y: 0, z, hoek: 0 });
+  let vorige = new Map<number, Houding>();
+  const voetgangers = laatLopen({
+    seconden: 20, rustig: true,
+    // Overal waar je straat hebt, staat een bank.
+    zitplekken: ({ x, z }) => [bank(x, z)],
+    bijBeeld(mensen) {
+      const nu = new Map(mensen.map(({ wie, houding }) => [wie, houding]));
+      for (const [wie, houding] of nu) {
+        const was = vorige.get(wie);
+        if (was) expect(houding).toMatchObject({ ...was, zichtbaar: expect.any(Number) });
+        // Wie nieuw is, vaagt in, en nooit vlak voor je.
+        else expect(zicht(houding)).toBeLessThan(1);
+      }
+      vorige = nu;
+    },
+  });
+  const mensen = voetgangers.mensen();
+  expect(mensen.length).toBeGreaterThan(15);
+  expect(mensen.filter(({ houding }) => houding.zit).length).toBeGreaterThan(2);
+  expect(mensen.filter(({ houding }) => !houding.zit).length).toBeGreaterThan(5);
+  expect(mensen.every(({ houding }) => zicht(houding) === 1)).toBe(true);
+  expect(mensen.every(({ houding }) => houding.snelheid === 0 && meters(houding, begin) < 100)).toBe(true);
+});
+
+test('wie op een bank zit, staat na een tijdje op en loopt verder', { timeout: 60_000 }, () => {
+  const { navigatie, begin } = station;
+  const zitje: Zitplek = { id: 'bank', ...begin };
+  const zitters = maakZitters({ navigatie, zitplekken: () => [zitje], toeval: maakToeval(4) });
+  const r = maakReiziger(0);
+  expect(zitters.zoek(begin, [begin], () => true)).toBeNull();
+  zitters.neem(r, zitters.zoek(begin, [], () => true)!);
+  expect(zitters.leef(r, SEC, false)).toBe(true);
+  expect(r.zit).toBe(1);
+  let sec = 0;
+  while (zitters.leef(r, SEC, false) && sec < 400) sec += SEC;
+  expect(sec).toBeGreaterThan(45);
+  expect(sec).toBeLessThan(210);
+  expect(r.stap).toBeNull();
+  expect(navigatie.vloerBij(r.loper.plek)?.soort).toBe('straat');
+});
+
+test('wie je aanspreekt, blijft staan en gaat daarna verder', { timeout: 60_000 }, () => {
+  let wie: Reiziger | undefined;
+  let plek: Houding | undefined;
+  const voetgangers = laatLopen({
+    seconden: 40,
+    bijBeeld(_, ik, __, { t, er }) {
+      if (t < 20) return;
+      wie ??= er.find(({ fase }) => fase === 'loopt')!;
+      wie.aandacht = t < 30 ? { voor: ik, gebaar: 'luisteren', gezicht: 'neutraal' } : null;
+      if (t < 21 || t > 30) return;
+      plek ??= { ...wie.houding };
+      expect(meters(plek, wie.houding)).toBeLessThan(0.5);
+      expect(wie.houding.snelheid).toBeLessThan(0.2);
+    },
+  });
+  expect(voetgangers.mensen()).toContain(wie);
+  expect(meters(plek!, wie!.houding)).toBeGreaterThan(2);
 });
 
 test('het aantal hangt af van het uur en het weer', () => {

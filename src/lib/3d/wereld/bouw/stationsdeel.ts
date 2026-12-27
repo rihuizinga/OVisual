@@ -34,7 +34,7 @@ import { plekOpKaart, type Doek, type Hier } from './doek';
 import type { Wereldbron } from './luisteraars';
 import type { Opruimlijst } from './opruimlijst';
 import { maakVervoer, type Vervoer } from './vervoer';
-import { opStraat, zetVoetgangers } from './voetgangers';
+import { maakStadsleven, opStraat, zetVoetgangers } from './voetgangers';
 
 const ZWEEF_M = 45;
 
@@ -221,12 +221,12 @@ export function maakStationsdeel(
   doek: Doek, plaats: Stationsplaats, gegevens: Stationsgegevens, opties: Deelopties, { bewaar, eerder }: Opruimlijst,
 ) {
   const [{ bijBericht }, { code, naam }, { toneel, aarde, speler, kijker, geluid }] = [opties, gegevens, doek];
-  const inBus = () => bussen?.binnen() ?? false;
+  const [inBus, buiten] = [() => bussen?.binnen() ?? false, maakStadsleven(plaats.midden, () => opStraat(voetgangers))];
   const klank: Klank = bewaar(maakKlank(plaats, geluid, {
     mijn: () => halte.mijn(), treinen: () => (halte.rit() ? [] : halte.treinen()), inBus, onderweg: () => halte.rit() !== null,
   }));
   const bus = zetBussen(plaats, gegevens, klank, {
-    mensen: () => [...reizigers.mensen(), ...opStraat(voetgangers)], fietsers: () => fiets.anderen.mensen(), bijBericht,
+    mensen: () => [...reizigers.mensen(), ...buiten.mensen()], fietsers: () => fiets.anderen.mensen(), bijBericht,
   });
   const bussen = bus && bewaar(bus);
   const station = metVervoer(plaats, bussen, () => halte);
@@ -250,7 +250,7 @@ export function maakStationsdeel(
   const wanden = metWanden(ruimte, halte, bussen);
   const reizigers = bewaar(maakReizigers({
     station: wereld, navigatie: plaats.navigatie, poorten, treinen: halte.treinen, ik: begin, camera: toneel.camera,
-    rustig: !magBewegen(), plaats: { code, naam }, teksten, bijAlarm: klank.poortalarm, dicht: wanden.dicht,
+    rustig: !magBewegen(), plaats: { code, naam }, teksten, bijAlarm: klank.poortalarm, dicht: wanden.dicht, opStraat: buiten,
     passagiers: () => halte.mijn()?.trein.passagiers() ?? [], bijDienst: () => dienstomgeving(halte, poortgang, controle?.bezig()),
   } satisfies Wereldopzet));
   const controle = zetControle(doek, bewaar, klank, reizigers, { halte, poortgang, bijBericht });

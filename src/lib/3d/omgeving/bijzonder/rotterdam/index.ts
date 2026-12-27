@@ -1,14 +1,17 @@
 import type { Gevelstand } from '../../pand/materiaal';
 import { maakStationsgebouw } from '../stationsgebouw';
 import type { Stap } from '../markt/vorm/stap';
-import { bouwDaken, bouwDakramen, bouwGevels, bouwGoten, bouwRanden } from './hal';
+import { bouwDaken, bouwDakramen, bouwGoten, bouwZijkanten } from './hal';
 import { bouwGolven, bouwKaprand, bouwKapwanden } from './kap';
 import { ROTTERDAM } from './maten';
+import { bouwMetro } from './metro';
 import { bouwGlasdak, bouwHaltekappen } from './plein';
+import { bouwPlafond, bouwPunt, bouwSteileWand } from './punt';
+import { bouwNamen, bouwVoorgevel } from './voorgevel';
 
 export const STAPPEN: readonly Stap[] = [
-  bouwDaken, bouwRanden, bouwGevels, bouwDakramen, bouwGoten, bouwGolven, bouwKaprand, bouwKapwanden,
-  bouwGlasdak, bouwHaltekappen,
+  bouwPunt, bouwSteileWand, bouwPlafond, bouwDaken, bouwZijkanten, bouwVoorgevel, bouwNamen, bouwDakramen, bouwGoten,
+  bouwGolven, bouwKaprand, bouwKapwanden, bouwGlasdak, bouwHaltekappen, bouwMetro,
 ];
 
 /** Station Rotterdam Centraal van buiten; het bestaat alleen als je in de buurt bent. */

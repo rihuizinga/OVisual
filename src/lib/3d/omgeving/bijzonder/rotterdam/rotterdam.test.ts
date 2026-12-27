@@ -2,9 +2,11 @@ import * as THREE from 'three';
 import { expect, test } from 'vitest';
 import { maakMetselaar } from '../markt/vorm/metselaar';
 import { bouwAlles } from '../markt/vorm/stap';
+import type { Punt2 } from '../markt/vorm/typen';
 import { maakRotterdam, STAPPEN } from '.';
 import { rotterdamHindernissen } from './hindernissen';
 import { DAKRAMEN, GLASDAK, GOLF, GOTEN, GROOT, HALTEKAP, HALTEKAPPEN, HOEK, KAP, LAAG, opKap, VOORGEVEL } from './maten';
+import { BOCHT } from './punt';
 
 const STATION = { lat: 51.9249992370605, lng: 4.46888875961304 };
 const ELDERS = { lat: 52.09, lng: 5.11 };
@@ -17,7 +19,9 @@ function bouw(fijn: boolean) {
 
 test('het dak is zo groot en zo hoog als op de hoogtekaart', () => {
   const { min, max } = new THREE.Box3().setFromBufferAttribute(bouw(false).vorm.getAttribute('position') as THREE.BufferAttribute);
-  expect(max.y).toBeCloseTo(HOEK.punt[1], 1);
+  // De punt is afgerond, dus net iets lager dan waar de vlakken elkaar raken.
+  expect(max.y).toBeGreaterThan(HOEK.punt[1] - 0.6);
+  expect(max.y).toBeLessThan(HOEK.punt[1]);
   expect(min.y).toBeGreaterThanOrEqual(0);
   expect(min.x).toBeCloseTo(KAP.hoek[0], 0);
   expect(max.x).toBeLessThan(160);
@@ -60,12 +64,20 @@ test('het bestaat alleen in de buurt en ruimt zichzelf op', () => {
   expect(gebouw.ververs({ x: 0, z: 0 })).toBe(false);
 });
 
-test('om het glazen dak, de punt en de palen loop je heen, en alleen in Rotterdam', () => {
+test('om het glazen dak, de punt, de metrotrap en de palen loop je heen, en alleen in Rotterdam', () => {
   const hindernissen = rotterdamHindernissen(STATION);
-  expect(hindernissen).toHaveLength(2 + HALTEKAPPEN.length * HALTEKAP.stijlen);
+  expect(hindernissen).toHaveLength(4 + HALTEKAPPEN.length * HALTEKAP.stijlen);
   hindernissen[0]!.vlak.forEach(([x, z], i) => {
     expect(x).toBeCloseTo(GLASDAK.hoeken[i]![0], 1);
     expect(z).toBeCloseTo(GLASDAK.hoeken[i]![1], 1);
   });
   expect(rotterdamHindernissen(ELDERS)).toHaveLength(0);
+});
+
+test('de punt is rond en sluit aan op de voorrand en op de nok', () => {
+  const [begin, eind] = [BOCHT[0]!, BOCHT.at(-1)!];
+  const naast = ([ax, , az]: readonly number[], [bx, , bz]: readonly number[], [x, z]: Punt2) =>
+    Math.abs((bx! - ax!) * (z - az!) - (bz! - az!) * (x - ax!)) / Math.hypot(bx! - ax!, bz! - az!);
+  expect(naast(HOEK.punt, HOEK.voet, begin)).toBeLessThan(0.01);
+  expect(naast(HOEK.punt, HOEK.nok, eind)).toBeLessThan(0.01);
 });

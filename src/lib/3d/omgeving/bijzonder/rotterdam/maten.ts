@@ -49,8 +49,17 @@ export const WESTGEVEL = [[8.1, 54.1], [17.5, 82.9], [44.5, 143.3]] as const sat
 /** Zuidwand van de kap: van de westhoek tot waar de hal begint, op de lijn van de kap. */
 export const ZUIDWAND_LANG = 100;
 
-/** De voet van de punt voorbij de voorgevel: tussen de steile wand en de lage zijde. Daar kun je niet doorheen. */
-export const PUNTVOET = [[105.5, 123.2], [133.5, 166], [122.1, 146.1], [119.3, 123.2]] as const satisfies readonly Punt2[];
+/** Donker voetstuk onder de punt: de omtrek komt van de kaart (BGT). Voorbij de voet steekt de punt vrij uit. */
+export const VOETSTUK = [
+  [117.5, 143.6], [122, 150.4], [123.6, 149.7], [123.4, 146.5], [121.7, 144], [120.8, 142.6],
+] as const satisfies readonly Punt2[];
+/** Hier staat de steile wand onder de nok op de grond, van de voorgevel tot het voetstuk. */
+export const STEILE_WAND = { begin: [105.5, 123.2], eind: [120.9, 146.3], hout: 22, plooi: 33 } as const;
+/** Zo rond is de punt, in meters. */
+export const PUNT_ROND = 1.4;
+
+/** De trap naar de metro voor de houten wand: midden, richting en maat komen van de muurtjes op de kaart (BGT). */
+export const METRO = { midden: [109.9, 150.2], graden: 19.6, half: 2.35, lang: 4.9 } as const;
 
 /** Midden van de zeven dakkappen in de grote zijde. */
 export const DAKRAMEN = [

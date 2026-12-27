@@ -1,56 +1,42 @@
 import type { Plek3 } from '../../pand/bouwer';
 import type { Metselaar } from '../markt/vorm/metselaar';
 import type { Punt2, Verf } from '../markt/vorm/typen';
-import { DAK, GLAS, GOOT, PLAFOND, RAND, STAAL, STIJL } from './kleuren';
-import { DAKRAMEN, doorPunten, GOTEN, GROOT, HOEK, KAP, LAAG, opKap, VOORGEVEL, WESTGEVEL, type Helling } from './maten';
+import { DAK, GLAS, GOOT, HOUT, RAND, STAAL, STIJL } from './kleuren';
+import { DAKRAMEN, doorPunten, GOTEN, GROOT, HOEK, KAP, LAAG, opKap, STEILE_WAND, WESTGEVEL, type Helling } from './maten';
 import { dek, lager, plat, schot, stijl, strook } from './vlakken';
 
-const xz = ([x, , z]: readonly [number, number, number]): Punt2 => [x, z];
-/** Zo dik is de rand van het dak. */
-const DIK_M = 0.8;
-const { nok, punt, voet, knikWest, wang, teen, knikOost, achterOost, schouder, zoom } = HOEK;
+const xz = ([x, , z]: Plek3): Punt2 => [x, z];
+/** Zo dik is het dak. */
+export const DIK_M = 0.8;
+const { nok, voet, knikWest, wang, teen, knikOost, achterOost, schouder, zoom } = HOEK;
 /** Het dak links van de grote zijde loopt langzaam af naar de voet. */
 const STROOK = doorPunten(nok, knikWest, voet);
 
-/** Stuk dak met een plafond eronder. */
-function schaal(m: Metselaar, hoeken: readonly Punt2[], hoogte: Helling, verf: Verf) {
-  dek(m, hoeken, hoogte, verf);
-  dek(m, hoeken, lager(hoogte, DIK_M), PLAFOND, 'onder');
-}
-
-/** De platte daken om de punt heen, en de twee zijden die van de nok omlaag vouwen. */
+/** De daken om de punt heen, en de lage zijde die naar de trams vouwt. De punt zelf staat in `punt.ts`. */
 export function bouwDaken(m: Metselaar) {
-  schaal(m, [xz(nok), xz(punt), xz(voet)], GROOT, STAAL);
-  schaal(m, [xz(nok), xz(knikOost), xz(schouder), xz(punt)], LAAG, STAAL);
-  schaal(m, [xz(zoom), xz(knikWest), xz(wang), xz(voet), xz(nok)], STROOK, DAK);
-  schaal(m, [xz(nok), opKap(KAP.lang, 130), xz(achterOost), xz(knikOost)], plat(KAP.dak), DAK);
+  const schaal = (hoeken: readonly Punt2[], hoogte: Helling, verf: Verf) => {
+    dek(m, hoeken, hoogte, verf);
+    dek(m, hoeken, lager(hoogte, DIK_M), HOUT, 'onder');
+  };
+  schaal([xz(nok), xz(knikOost), xz(schouder), STEILE_WAND.eind], LAAG, STAAL);
+  schaal([xz(zoom), xz(knikWest), xz(wang), xz(voet), xz(nok)], STROOK, DAK);
+  schaal([xz(nok), opKap(KAP.lang, 130), xz(achterOost), xz(knikOost)], plat(KAP.dak), DAK);
   // De wang vouwt van het dak omlaag naar het spoor.
   m.vlak([knikWest, teen, wang], STAAL);
 }
 
-/** De steile wand onder de nok, en de rand van het dak rondom. */
-export function bouwRanden(m: Metselaar) {
-  schot(m, [xz(punt), xz(nok)], LAAG, GROOT, STAAL);
-  // Rechts van het glas staat dezelfde wand tot op de grond; daar zie je hem van binnen.
-  schot(m, [VOORGEVEL[1], xz(punt)], plat(0), lager(GROOT, DIK_M), STAAL);
-  schot(m, [xz(voet), xz(punt)], lager(GROOT, DIK_M), GROOT, RAND);
+/** Dakrand en wanden aan de kant van de trams en aan de westkant. */
+export function bouwZijkanten(m: Metselaar, fijn: boolean) {
   schot(m, [xz(wang), xz(voet)], lager(STROOK, DIK_M), STROOK, RAND);
   schot(m, [xz(schouder), xz(knikOost)], plat(0), LAAG, GLAS);
-  schot(m, [xz(punt), xz(schouder)], plat(0), LAAG, STAAL);
+  schot(m, [STEILE_WAND.eind, xz(schouder)], plat(0), LAAG, STAAL);
   schot(m, [xz(knikOost), xz(achterOost)], plat(0), plat(KAP.dak), GLAS);
   schot(m, [xz(achterOost), opKap(KAP.lang, 130)], plat(0), plat(KAP.dak), GLAS);
-}
-
-/** Glas onder het dak aan het plein en aan de westkant. De deuren volgen met de hal; daar staat nu nog glas met een rand erboven. */
-export function bouwGevels(m: Metselaar, fijn: boolean) {
-  const top = (hoogte: Helling) => lager(hoogte, DIK_M);
   const [westhoek, midden, zuid] = WESTGEVEL;
-  const gevels = [[VOORGEVEL, GROOT, 9], [[westhoek, midden], STROOK, 4], [[midden, zuid], STROOK, 9]] as const;
-  for (const [lijn, hoogte, vakken] of gevels) {
-    schot(m, lijn, plat(0), top(hoogte), GLAS);
-    if (fijn) for (let i = 0; i <= vakken; i++) stijl(m, lijn, i / vakken, plat(0), top(hoogte), STIJL);
+  for (const [lijn, vakken] of [[[westhoek, midden], 4], [[midden, zuid], 9]] as const) {
+    schot(m, lijn, plat(0), lager(STROOK, DIK_M), GLAS);
+    if (fijn) for (let i = 0; i <= vakken; i++) stijl(m, lijn, i / vakken, plat(0), lager(STROOK, DIK_M), STIJL);
   }
-  schot(m, VOORGEVEL.map(([x, z]): Punt2 => [x + 0.14, z + 0.42]) as [Punt2, Punt2], plat(3.4), plat(4), RAND);
 }
 
 /** Zeven spitse kappen op de grote zijde: een steile westkant, een schuin dakje en glas op het noordoosten. */

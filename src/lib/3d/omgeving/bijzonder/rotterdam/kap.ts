@@ -1,7 +1,7 @@
 import type { Plek3 } from '../../pand/bouwer';
 import type { Metselaar } from '../markt/vorm/metselaar';
 import type { Punt2 } from '../markt/vorm/typen';
-import { DAK, GLAS, KAPGLAS, RAND, STIJL } from './kleuren';
+import { DAK, GLAS, KAPDAK, KAPGLAS, RAND, STIJL } from './kleuren';
 import { GOLF, HOEK, KAP, opKap, ZUIDWAND_LANG } from './maten';
 import { dek, plat, schot, stijl } from './vlakken';
 
@@ -29,8 +29,8 @@ export function bouwGolven(m: Metselaar) {
     return [x, y, z];
   };
   for (const [begin, midden, eind] of GOLVEN) {
-    m.vlak([hoek(begin, achter, dal), hoek(midden, achter, top), hoek(midden, voor, top), hoek(begin, voor, dal)], KAPGLAS[0]);
-    m.vlak([hoek(midden, achter, top), hoek(eind, achter, dal), hoek(eind, voor, dal), hoek(midden, voor, top)], KAPGLAS[1]);
+    m.vlak([hoek(begin, achter, dal), hoek(midden, achter, top), hoek(midden, voor, top), hoek(begin, voor, dal)], KAPDAK[0]);
+    m.vlak([hoek(midden, achter, top), hoek(eind, achter, dal), hoek(eind, voor, dal), hoek(midden, voor, top)], KAPDAK[1]);
     m.vlak([hoek(begin, voor, dal), hoek(midden, voor, top), hoek(eind, voor, dal)], STIJL);
     m.vlak([hoek(begin, achter, dal), hoek(eind, achter, dal), hoek(midden, achter, top)], STIJL);
   }

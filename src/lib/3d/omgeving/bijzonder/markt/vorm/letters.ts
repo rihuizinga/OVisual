@@ -30,21 +30,34 @@ const LETTERS: Readonly<Record<string, readonly [breed: number, ...lijnen: (read
 const TUSSEN = 0.24;
 const SPATIE = 0.42;
 
-const breedteVan = (letter: string) => (LETTERS[letter]?.[0] ?? SPATIE) + TUSSEN;
+/** Maakt van afgeschuinde hoeken ronde bochten; scherpe hoeken zoals in de A en de N blijven scherp. */
+function rondAf(lijn: readonly Punt2[], keer = 2): readonly Punt2[] {
+  if (!keer) return lijn;
+  const uit = lijn.flatMap((punt, i): Punt2[] => {
+    const [voor, na] = [lijn[i - 1], lijn[i + 1]];
+    if (!voor || !na) return [punt];
+    const [ax, ay, bx, by] = [punt[0] - voor[0], punt[1] - voor[1], na[0] - punt[0], na[1] - punt[1]];
+    if ((ax * bx + ay * by) / (Math.hypot(ax, ay) * Math.hypot(bx, by)) < 0.4) return [punt];
+    return [[punt[0] - ax / 4, punt[1] - ay / 4], [punt[0] + bx / 4, punt[1] + by / 4]];
+  });
+  return rondAf(uit, keer - 1);
+}
 
-/** Schrijft een woord met het midden op `x`, met de onderkant op `y` en vlak voor de muur op `z`. `boog` tilt het midden op. */
-export function schrijf(m: Metselaar, tekst: string, { x = 0, y, z, hoog, dik = 0.13, boog = 0 }: {
-  x?: number; y: number; z: number; hoog: number; dik?: number; boog?: number;
+/** Schrijft een woord met het midden op `x`, met de onderkant op `y` en vlak voor de muur op `z`.
+ *  `boog` tilt het midden op, `rond` maakt de bochten rond. */
+export function schrijf(m: Metselaar, tekst: string, { x = 0, y, z, hoog, dik = 0.13, boog = 0, tussen = TUSSEN, rond = false }: {
+  x?: number; y: number; z: number; hoog: number; dik?: number; boog?: number; tussen?: number; rond?: boolean;
 }, verf: Verf) {
   const letters = [...tekst];
-  const breed = letters.reduce((som, letter) => som + breedteVan(letter), -TUSSEN);
+  const breedteVan = (letter: string) => (LETTERS[letter]?.[0] ?? SPATIE) + tussen;
+  const breed = letters.reduce((som, letter) => som + breedteVan(letter), -tussen);
   const half = dik / 2;
   let links = -breed / 2;
   for (const letter of letters) {
     const deel = (links * 2) / breed;
     const punt = ([px, py]: Punt2) => [x + (links + px) * hoog, y + (py + boog * (1 - deel * deel)) * hoog] as const;
     const [, ...lijnen] = LETTERS[letter] ?? [0];
-    for (const lijn of lijnen) for (let i = 1; i < lijn.length; i++) {
+    for (const lijn of rond ? lijnen.map((l) => rondAf(l)) : lijnen) for (let i = 1; i < lijn.length; i++) {
       const [[ax, ay], [bx, by]] = [punt(lijn[i - 1]!), punt(lijn[i]!)];
       const lang = Math.hypot(bx - ax, by - ay);
       const [dx, dy] = [((bx - ax) / lang) * half * hoog, ((by - ay) / lang) * half * hoog];

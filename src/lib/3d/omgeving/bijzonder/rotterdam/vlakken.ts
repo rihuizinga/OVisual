@@ -27,7 +27,7 @@ export const tussen = (a: Punt2, b: Punt2, deel: number): Punt2 => [a[0] + (b[0]
 
 /** Stijl op een gevel van a naar b: hij steekt `diep` naar buiten en loopt van `onder` tot `boven`. */
 export function stijl(m: Metselaar, [a, b]: readonly [Punt2, Punt2], deel: number, onder: Helling, boven: Helling, verf: Verf) {
-  const [half, diep, lang] = [0.11, 0.38, Math.hypot(b[0] - a[0], b[1] - a[1])];
+  const [half, diep, lang] = [0.06, 0.25, Math.hypot(b[0] - a[0], b[1] - a[1])];
   const [tx, tz] = [(b[0] - a[0]) / lang, (b[1] - a[1]) / lang];
   const [x, z] = tussen(a, b, deel);
   const punt = (langs: number, uit: number): Punt2 => [x + tx * langs - tz * uit, z + tz * langs + tx * uit];
@@ -36,8 +36,26 @@ export function stijl(m: Metselaar, [a, b]: readonly [Punt2, Punt2], deel: numbe
 }
 
 /** Smalle strook op een dakvlak, zoals een goot. */
-export function strook(m: Metselaar, [a, b]: readonly [Punt2, Punt2], breed: number, hoogte: Helling, verf: Verf) {
+export function strook(m: Metselaar, [a, b]: readonly [Punt2, Punt2], breed: number, hoogte: Helling, verf: Verf, kant?: Kant) {
   const lang = Math.hypot(b[0] - a[0], b[1] - a[1]);
   const [x, z] = [-((b[1] - a[1]) / lang) * breed * 0.5, ((b[0] - a[0]) / lang) * breed * 0.5];
-  dek(m, [[a[0] + x, a[1] + z], [b[0] + x, b[1] + z], [b[0] - x, b[1] - z], [a[0] - x, a[1] - z]], hoogte, verf);
+  dek(m, [[a[0] + x, a[1] + z], [b[0] + x, b[1] + z], [b[0] - x, b[1] - z], [a[0] - x, a[1] - z]], hoogte, verf, kant);
+}
+
+/** Plat vlak dat je ziet als je tegen `richting` in kijkt; de volgorde van de hoeken maakt dan niet uit. */
+export function gericht(m: Metselaar, hoeken: readonly Plek3[], [rx, ry, rz]: Plek3, verf: Verf) {
+  const [[ax, ay, az], [bx, by, bz], [cx, cy, cz]] = hoeken as readonly [Plek3, Plek3, Plek3];
+  const [ux, uy, uz, vx, vy, vz] = [bx - ax, by - ay, bz - az, cx - ax, cy - ay, cz - az];
+  const mee = (uy * vz - uz * vy) * rx + (uz * vx - ux * vz) * ry + (ux * vy - uy * vx) * rz;
+  m.vlak(mee > 0 ? hoeken : hoeken.toReversed(), verf);
+}
+
+/** Lage blokvorm op de grond met deze omtrek. */
+export function sokkel(m: Metselaar, omtrek: readonly Punt2[], hoog: number, verf: Verf) {
+  const midden = tussen(omtrek[0]!, omtrek[Math.floor(omtrek.length / 2)]!, 0.5);
+  dek(m, omtrek, plat(hoog), verf);
+  omtrek.forEach(([ax, az], i) => {
+    const [bx, bz] = omtrek[(i + 1) % omtrek.length]!;
+    gericht(m, [[ax, 0, az], [bx, 0, bz], [bx, hoog, bz], [ax, hoog, az]], [(ax + bx) / 2 - midden[0], 0, (az + bz) / 2 - midden[1]], verf);
+  });
 }

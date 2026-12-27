@@ -12,26 +12,36 @@ Hoogtekaart van Nederland (AHN, 0,5 meter) via PDOK. Hoogtes staan ten opzichte 
 - De kap over de sporen: vlakke rand op 16,6 meter en 43 golven van 5,465 meter, met de ribben dwars op het spoor.
 - De goten in het dak, de plek en hoogte van de zeven dakkappen, het schuine glazen dak op het plein en de negen haltekappen.
 
-Kaart (BAG): de lijn van de glasgevel aan het plein en aan de westkant. Luchtfoto (PDOK): de goten en het raster in het glazen dak.
+Kaart (BAG): de lijn van de glasgevel aan het plein en aan de westkant. Kaart (BGT): de omtrek van het donkere voetstuk onder de punt en
+de muurtjes van de metrotrap. Luchtfoto (PDOK): de goten en het raster in het glazen dak.
+
+## Naar foto's van de eigenaar
+De eigenaar maakte foto's op het plein en vanuit de lucht. Die staan niet in de repo; we werkten naar een beschrijving ervan.
+- De houten wand rechts van het glas, met dezelfde planken als de luifel, en daarnaast de brede band van staal met de ronde punt.
+- Het lichte, rozebruine hout met twee roosters, het donkere spiegelende glas en de deuren met een blauwe balk.
+- De letters "CENTRAAL STATION" en de klok van gouden streepjes, die de echte tijd aangeeft. Op de noordkant "Rotterdam Centraal".
+- Het blauwzilveren dak, de vlekken zonnepanelen op de kap, de ingang van de metro en het glazen dak met zijn open, hoge kant.
 
 ## Uit open bronnen
 - Ontwerp van Team CS: Benthem Crouwel, MVSA Meyer en Van Schooten, en West 8.
-- Roestvrij staal rond de zuidelijke ingang en een houten plafond in de hal.
 - Het dak boven de perrons lijkt op een kas; de noordgevel zet die vorm rechtop voort.
 
 ## Geschat
-- Alle kleuren, de maat van de stalen platen, de ruiten en de stijlen, en de rand boven de ingang.
-- De dichte stalen wand rechts van de voorgevel. Dat hij er staat, volgt uit het dak; hoe hij eruitziet, weten we niet.
-- Welke kant van de dakkappen van glas is, en hoe de haltekappen eruitzien.
-- Dat het glazen dak op het plein bij de fietsenstalling hoort.
-- Hoe diep de vouwen in de noordgevel zijn.
+- Alle kleuren, en de maat van de stalen platen, ruiten, stijlen, roosters en letters.
+- Hoeveel ingangen er zijn en waar ze precies zitten, en hoe groot de klok is.
+- Waar hout en staal elkaar raken, en hoe rond de punt is (straal 1,4 meter).
+- Waar de zonnepanelen liggen: de vlekken zijn verzonnen, alleen de soort vorm klopt.
+- Waar het teken van NS op de twee zijgevels hangt en hoe groot het is.
+- Welke kant van de dakkappen van glas is, en hoe diep de vouwen in de noordgevel zijn.
+- Dat het glazen dak op het plein bij de fietsenstalling hoort. Het bordje eraan is op de foto's niet te lezen en blijft dus leeg.
+- De trap van de metro is getekend: de treden worden donkerder, maar de grond gaat niet echt omlaag.
+- Wat je achter het glas ziet (vloer, wand, plafond) is getekend en verzonnen, tot de echte hal er is.
 
 ## Weggelaten gebouwen
 Vier panden van het Kadaster tekenen we niet, omdat ons gebouw er staat: 0599100100004981 (hal), 0599100100007430 (kap),
 0599100000677221 (1969, vermoedelijk het metrostation) en 0599100000700024 (1957, onder de zuidrand van de kap).
 
 ## Nog te doen
-- Letters, klok en deuren in de voorgevel.
-- Over het plein lopen. Het glazen dak en de palen van de haltekappen staan al klaar als hindernis.
-- Achter het glas is een getekende diepte te zien (vloer, wand, plafond) tot de echte hal er is.
+- Deuren die opengaan, zodra Station de hal maakt.
+- Over het plein lopen. Het glazen dak, het voetstuk, de metrotrap en de palen van de haltekappen staan al klaar als hindernis.
 - De bestrating: op de luchtfoto is het plein van warme, roze-beige steen, bij ons nog asfalt.

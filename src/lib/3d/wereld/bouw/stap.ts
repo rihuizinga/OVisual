@@ -3,6 +3,7 @@ import type { Gebruik } from '@/lib/3d/wereld/gebruik/maakGebruik';
 import { maakRoer } from '@/lib/3d/wereld/roer';
 import type { Houding, Plaats } from '@/lib/3d/wereld/typen';
 import { OPSTIJG_M } from '@/lib/3d/wereld/zoom';
+import { maakFietsmelding } from '../fiets/metFiets';
 import { kijkNaarIngang, type Acties } from '../spel/acties';
 import type { Wereldbouw } from '../spel/bouwWereld';
 import { KAART_OP, maakStraatmelding, STRATEN_LADEN } from '../spel/straatmelding';
@@ -65,7 +66,7 @@ interface Doen {
 /** Jij: lopen, zitten of vliegen, en de camera erachter. Geeft hoe je er nu bij staat. */
 function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, draai }: Doen, { bijBericht }: Luisteraars) {
   const { station, speler, kijker, omgeving, piano, volgKasten, zitten, reizigers, poortgang, halte, bussen, fiets } = bouw;
-  const roer = maakRoer();
+  const [roer, zegFiets] = [maakRoer(), maakFietsmelding(bijBericht)];
   const meldStraat = maakStraatmelding((plek) => {
     if (station.wereld.vervangt.length === 0 || plek.y <= -0.5 || station.binnen(plek)) return null;
     if (!station.straat.ligt()) return STRATEN_LADEN;
@@ -73,6 +74,7 @@ function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, d
   }, bijBericht);
   return (sec: number) => {
     const opFiets = halte.rit() ? null : fiets.ververs(sec, invoer.stuur, invoer.draaien);
+    if (opFiets) zegFiets(bussen?.bedienbaar(opFiets) ?? [], opFiets.snelheid);
     if (invoer.draaien && !opFiets) draai(invoer.draaien * sec, 0);
     const vloog = speler.bezig() === 'vliegen';
     const { draai: bocht, stuur } = roer(sec, opFiets ? STIL : invoer.stuur);

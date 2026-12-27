@@ -1,10 +1,10 @@
-import { maakPoorten, type Poorten } from '../../navigatie';
+import { isSmalPoortje, maakPoorten, type Poorten } from '../../navigatie';
 import { ligtIn } from '../../spoor/wereld';
 import { poortmaat, voorbij as langs } from '../../navigatie/vloeren/poort';
 import type { Stationswereld } from '../../station/typen';
 import type { Speler } from '../speler';
 import type { Bedienbaar, Houding, Plaats, Stand, Vloer } from '../typen';
-import { maakZonderKaart, metSprong, type Zonderkaart } from './zonderKaart';
+import { maakZonderKaart, metRolstoel, metSprong, type Zonderkaart } from './zonderKaart';
 
 export const CHECK_EERST_IN = 'Check eerst in. Tik op de knop Inchecken.';
 export const CHECK_EERST_UIT = 'Check eerst uit. Tik op de knop Uitchecken.';
@@ -24,7 +24,7 @@ const UITGANG_M = 3;
 
 interface Opzet extends Zonderkaart {
   station: Pick<Stationswereld, 'vloeren' | 'poorten' | 'bedienbaar' | 'plekken'>;
-  speler: Pick<Speler, 'stand' | 'isLoper' | 'bezig' | 'verplaats'>;
+  speler: Pick<Speler, 'stand' | 'isLoper' | 'bezig' | 'verplaats'> & Partial<Pick<Speler, 'rijdt'>>;
 }
 
 const opVloer = ({ vlak, hoogte }: Vloer, { x, y, z }: Plaats) => ligtIn([x, z], vlak) && Math.abs(hoogte(x, z) - y) < VERDIEPING_M;
@@ -77,11 +77,11 @@ function maakUitgang({ plekken }: Opzet['station'], speler: Opzet['speler']) {
 }
 
 /** Kiest bij een poortje met een rood kruis het dichtstbijzijnde waar je wel door mag. */
-function maakBedoeling(bedienbaar: readonly Bedienbaar[], poortVan: (ding: Bedienbaar) => Vloer | undefined) {
+function maakBedoeling(bedienbaar: readonly Bedienbaar[], poortVan: (ding: Bedienbaar) => Vloer | undefined, rijdt: () => boolean) {
   const kantVan = ({ id }: Bedienbaar) => id.slice(id.lastIndexOf('-'));
   const kan = (ding: Bedienbaar) => {
     const [vloer, sta] = [poortVan(ding), ding.sta?.()];
-    return vloer !== undefined && sta !== undefined && !isAndereKant(vloer, sta);
+    return vloer !== undefined && sta !== undefined && !isAndereKant(vloer, sta) && !(rijdt() && isSmalPoortje(vloer));
   };
   return (ding: Bedienbaar): Bedienbaar => {
     if (!poortVan(ding) || kan(ding)) return ding;
@@ -99,6 +99,7 @@ export function maakPoortgang(opzet: Opzet) {
   const poortjes = poorten ? vloeren.filter(({ poort }) => poort) : [];
   const beurt = maakBeurt(poortjes);
   const ingecheckt = () => poorten?.ingecheckt() ?? false;
+  const rijdt = () => speler.rijdt?.() ?? false;
   const { sprong, glippen, vraagBeurt } = maakZonderKaart(opzet);
   const duw = maakDuwmelder(poortjes, ingecheckt, bijBericht);
   const bijUitgang = maakUitgang(station, speler);
@@ -108,7 +109,7 @@ export function maakPoortgang(opzet: Opzet) {
   const poortVan = ({ id }: Bedienbaar) => poortjes.find((vloer) => id === `${vloer.id}-in` || id === `${vloer.id}-uit`);
   const bedienbaar = (station.bedienbaar ?? []).map((ding) => {
     const vloer = poortVan(ding);
-    return vloer ? metSprong(ding, vloer, sprong, ingecheckt, speler.stand) : ding;
+    return vloer ? metRolstoel(metSprong(ding, vloer, sprong, () => ingecheckt() || rijdt(), speler.stand), vloer, rijdt) : ding;
   });
 
   const stil = poorten?.luister((wat, poort, ik) => {
@@ -147,7 +148,7 @@ export function maakPoortgang(opzet: Opzet) {
       return !poort || beurt.is(poort) || opVloer(poort, van) || (!ingecheckt() && glippen.mag(poort, van));
     },
     /** Tik je op een poortje met een rood kruis, dan bedoel je het dichtstbijzijnde waar je wel door mag. */
-    bedoelt: maakBedoeling(bedienbaar, poortVan),
+    bedoelt: maakBedoeling(bedienbaar, poortVan, rijdt),
     /** Elk beeld na je stap: spring je, dan bepaalt de sprong waar je bent en hoe je erbij staat. */
     spring: (sec: number, houding: Houding, stuurt: boolean) => sprong.ververs(sec, houding, stuurt),
     ververs(sec: number, snelheid: number, stuurt: boolean) {

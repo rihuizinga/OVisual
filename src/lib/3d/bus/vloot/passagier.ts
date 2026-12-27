@@ -21,7 +21,7 @@ const LAADT_MS = 4000;
 export type Busgeluid = 'kaartpiep' | Busgebeurtenis | 'halte' | 'stopknop';
 
 export interface Buslink {
-  /** Ligt er straat bij de laatste halte van deze bus? Anders kun je er niet uit. */
+  /** Ligt er straat bij de volgende halte van deze bus? Anders kun je er niet uit. */
   kanEruit: (bus: RijdendeBus) => boolean;
   /** Waar je na het uitstappen heen loopt, vanaf deze plek naast de deur. */
   doorlopen: (bus: RijdendeBus, buiten: Stand) => Stand;
@@ -55,11 +55,20 @@ const WEL_MEE = { bus: 'lijn 61', tram: 'lijn 19 naar Leidschendam' } as const;
 function vertelRit(bus: RijdendeBus, nu: number, { kanEruit, speel }: Buslink, { meld }: Melder) {
   const { rit, rijweg: { verder, weg }, vertrek, soort: { naam } } = bus;
   const teLaat = nu - Date.parse(vertrek.verwacht);
-  if (!kanEruit(bus) && teLaat > LAADT_MS) meld('laadt', `De ${naam} wacht nog: de straat bij ${verder.at(-1)} laadt nog.`);
-  if (rit.fase === 'rijdt' && rit.stop > 0 && meld('rijdt', `De ${naam} vertrekt. De volgende halte is ${verder[rit.stop - 1]}.`)) {
-    speel('halte', bus.stand(), naam);
+  const laadt = rit.fase === 'staat' && !kanEruit(bus);
+  if (laadt && rit.stop === 0 && teLaat > LAADT_MS) meld('laadt', `De ${naam} wacht nog: de straat bij ${verder[0]} laadt nog.`);
+  if (rit.fase === 'rijdt' && rit.stop > 0) {
+    const nieuw = meld(`rijdt ${rit.stop}`, `De ${naam} vertrekt. De volgende halte is ${verder[rit.stop - 1]}.`);
+    if (nieuw) speel('halte', bus.stand(), naam);
   }
-  if (rit.fase !== 'staat' || rit.stop < weg.stops.length - 1) return;
+  if (rit.fase !== 'staat') return;
+  if (rit.stop < weg.stops.length - 1) {
+    if (rit.stop === 0) return;
+    const [hier, straks] = [verder[rit.stop - 1], verder[rit.stop]];
+    if (!laadt) meld(`halte ${rit.stop}`, `Halte ${hier}. Blijf zitten voor ${straks}, of stap hier uit.`);
+    else meld(`laadt ${rit.stop}`, `Halte ${hier}. De straat bij ${straks} laadt nog. Je kunt hier ook uitstappen.`);
+    return;
+  }
   if (verder.length > 0) meld('eind', `Halte ${verder.at(-1)}. Verder rijden kan nog niet: stap hier uit.`);
   else if (teLaat >= 0) meld('eind', `Met deze ${naam} kun je nog niet meerijden. Stap weer uit, of neem ${WEL_MEE[naam]}.`);
 }

@@ -12,7 +12,7 @@ export function balustrade(plaats: Bouwplaats, lijn: readonly Punt[], y: number,
     const [a, b] = [lijn[i - 1]!, lijn[i]!];
     const lengte = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (lengte < 0.2) continue;
-    plaats.lak(stang([a[0], y + 1.06, a[1]], [b[0], y + 1.06, b[1]], 0.03, { kleur: '#a87444', ruw: 0.45 }, 8));
+    plaats.lak(stang([a[0], y + 1.06, a[1]], [b[0], y + 1.06, b[1]], 0.03, STAAL, 8));
     const [nv, nu] = [(-(b[1] - a[1]) / lengte) * 0.06, ((b[0] - a[0]) / lengte) * 0.06];
     if (hindernis)
       plaats.hindernis(

@@ -5,7 +5,7 @@ import { doorsnede, dwarsBij, maakStelsel, rechthoek, reeks } from '../basis/ste
 import type { Roltrap } from '../verticaal/roltrap';
 import type { Liftplan } from '../verticaal/lift';
 import type { Trap, Trapstijl } from '../verticaal/trap';
-import { HOUT } from '../onderdelen/verven';
+import { STAAL } from '../onderdelen/verven';
 
 /**
  * Maatvoering van station Delft. Bronnen en schattingen staan in `docs/stations/delft.md`.
@@ -175,8 +175,8 @@ export const PERRONKANTEN = [
   { kant: 1, id: 'perron-1-2', sporen: ['1', '2'] },
 ] as const;
 
-/** Donkergrijs met lichte strepen en een bruine leuning, zoals op foto's van de eigenaar. */
-const GRIJZE_TRAP: Trapstijl = { trede: { kleur: '#5d5b58', ruw: 0.55 }, streep: { kleur: '#d9d5ca', ruw: 0.6 }, leuning: HOUT };
+/** Donkergrijs met lichte strepen en een metalen leuning, zoals op foto's van de eigenaar. */
+const GRIJZE_TRAP: Trapstijl = { trede: { kleur: '#5d5b58', ruw: 0.55 }, streep: { kleur: '#d9d5ca', ruw: 0.6 }, leuning: STAAL };
 
 export function maakTrappen(): Trap[] {
   return [

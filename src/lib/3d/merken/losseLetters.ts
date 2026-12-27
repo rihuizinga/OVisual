@@ -7,6 +7,8 @@ export interface Losletters {
   /** Hoogte in meters, als die anders is dan gewone letters. */
   hoog?: number;
   teken: Merktekening;
+  /** Een bord met een eigen vlak, in plaats van losse letters. */
+  bord?: boolean;
   rond?: Merktekening;
 }
 
@@ -41,16 +43,16 @@ const doner: Merktekening = (ctx, b, h) => {
   tekst('The Döner Company', '#f2ac12', 0.66, 1.1)(ctx, b, h);
 };
 
-/** Klein wit bord met het ronde logo en de naam in drie oranjerode regels. */
-export const donerbord: Merktekening = (ctx, b, h) => {
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, b, h);
+/** Losse letters in drie regels, rood en groen, met het ronde logo ervoor. */
+export const donerletters: Merktekening = (ctx, b, h) => {
   spit(ctx, h * 0.5, h, DONERROOD, '#ffffff');
-  ctx.fillStyle = DONERROOD;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.font = `800 ${h * 0.26}px ${LETTER}`;
-  ['The', 'Döner', 'Company'].forEach((regel, i) => ctx.fillText(regel, h * 1.04, h * (0.23 + i * 0.27), b - h * 1.1));
+  ([['The', '#2f7d3a'], ['Döner', DONERROOD], ['Company', '#2f7d3a']] as const).forEach(([regel, kleur], i) => {
+    ctx.fillStyle = kleur;
+    ctx.fillText(regel, h * 1.04, h * (0.23 + i * 0.27), b - h * 1.1);
+  });
 };
 
 /** Witte lichtletters met een dunne donkere rand, zodat ze op een witte wand leesbaar blijven. */
@@ -100,7 +102,7 @@ const LETTERS: readonly [RegExp, Losletters][] = [
   [/^ah to go/i, { lang: 4.4, teken: tekst('AH to go', '#008fca'), rond: ahRond }],
   [/d.ner/i, { lang: 7.4, teken: doner }],
   [/^smullers/i, { lang: 3.6, hoog: 0.36, teken: smullers }],
-  [/^kiosk/i, { lang: 2.05, hoog: 0.98, teken: kiosk }],
+  [/^kiosk/i, { lang: 2.05, hoog: 0.52, teken: kiosk, bord: true }],
 ];
 
 /** Letters in de kleuren van de zaak; een onbekende naam krijgt gewone donkere letters. */

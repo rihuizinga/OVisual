@@ -5,28 +5,23 @@ import { Oppervlak } from '../../basis/oppervlak';
 import { patroon, type Stift } from '../../basis/tekenvel';
 import { BALIE, BAND_Y, omtrek, opBalie } from './plan';
 
-const [BREED, HOOG] = [1024, 128];
-const BLAUWPAARS = '#1c18c4';
+const [BREED, HOOG] = [2048, 256];
+const BLAUW = '#2338c0';
 
+/** Een doorlopend blauw doek: links op de hoek een wit tegeltje met een i, daarnaast de naam in het wit. */
 function teken(stift: Stift) {
-  stift.fillStyle = BLAUWPAARS;
+  stift.fillStyle = BLAUW;
   stift.fillRect(0, 0, BREED, HOOG);
-  stift.fillStyle = '#f4f5ff';
-  stift.fillRect(150, 0, 300, HOOG);
-  stift.textBaseline = 'middle';
-  stift.fillStyle = BLAUWPAARS;
-  stift.font = `600 46px ${BORDLETTER}`;
-  stift.fillText('informatie', 164, HOOG / 2 + 4, 210);
-  stift.beginPath();
-  stift.arc(412, HOOG / 2, 28, 0, Math.PI * 2);
-  stift.fill();
   stift.fillStyle = '#ffffff';
+  stift.fillRect(520, 42, 172, 172);
+  stift.textBaseline = 'middle';
+  stift.font = `600 128px ${BORDLETTER}`;
+  stift.fillText('Reisinformatie', 740, HOOG / 2 + 10, 800);
+  stift.fillStyle = BLAUW;
   stift.textAlign = 'center';
-  stift.font = `700 46px ${BORDLETTER}`;
-  stift.fillText('i', 412, HOOG / 2 + 4);
+  stift.font = `800 160px ${BORDLETTER}`;
+  stift.fillText('i', 606, HOOG / 2 + 10);
   stift.textAlign = 'left';
-  stift.font = `600 56px ${BORDLETTER}`;
-  stift.fillText('Reisinformatie', 470, HOOG / 2 + 5, 390);
 }
 
 /** De verlichte bovenrand: de tekst loopt om de ronde koppen heen en staat aan de voorkant en aan de achterkant. */
@@ -44,5 +39,5 @@ export function maakBand(): THREE.Mesh {
     );
     weg += deel;
   });
-  return new THREE.Mesh(vlak.bouw(), schermmateriaal(patroon([BREED, HOOG], [helft, 1], teken), 0.7, 0.5));
+  return new THREE.Mesh(vlak.bouw(), schermmateriaal(patroon([BREED, HOOG], [helft, 1], teken), 0.3, 0.5));
 }

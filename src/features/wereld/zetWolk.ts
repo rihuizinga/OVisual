@@ -4,6 +4,14 @@ const RAND_PX = 12;
 /** Onder de kop van het scherm. */
 const BOVEN_PX = 72;
 
+/** Staan daar knoppen? Dan komt de zin eronder, zodat je allebei kunt lezen en gebruiken. */
+function naastKnoppen(ruimte: HTMLElement, boven: number, hoog: number): number {
+  const top = ruimte.getBoundingClientRect().top;
+  const kaarten = [...ruimte.querySelectorAll('[data-kaart]')].map((kaart) => kaart.getBoundingClientRect());
+  const raakt = kaarten.some((kaart) => boven < kaart.bottom - top + RAND_PX && boven + hoog + RAND_PX > kaart.top - top);
+  return raakt ? Math.max(...kaarten.map(({ bottom }) => bottom - top)) + RAND_PX : boven;
+}
+
 /** Zet een zin boven iemands hoofd. Rechtstreeks in de pagina, want dit gebeurt elk beeld. */
 export function zetWolk(vak: HTMLElement | null, wolk: Wolk | null) {
   if (!vak) return;
@@ -13,14 +21,15 @@ export function zetWolk(vak: HTMLElement | null, wolk: Wolk | null) {
     vak.setAttribute('aria-live', wolk?.voorJou ? 'polite' : 'off');
     vak.textContent = tekst;
   }
-  vak.toggleAttribute('data-buiten', wolk?.buitenBeeld ?? false);
   const ruimte = vak.parentElement;
   if (!wolk || !ruimte) return;
   const [breed, hoog] = [ruimte.clientWidth, ruimte.clientHeight];
   const [eigenBreed, eigenHoog] = [vak.offsetWidth, vak.offsetHeight];
   const midden = wolk.x * breed;
   const links = Math.max(RAND_PX, Math.min(breed - eigenBreed - RAND_PX, midden - eigenBreed / 2));
-  const boven = Math.max(BOVEN_PX, wolk.y * hoog - eigenHoog - RAND_PX);
+  const wens = Math.max(BOVEN_PX, wolk.y * hoog - eigenHoog - RAND_PX);
+  const boven = wolk.voorJou ? naastKnoppen(ruimte, wens, eigenHoog) : wens;
+  vak.toggleAttribute('data-buiten', (wolk.buitenBeeld ?? false) || boven !== wens);
   vak.style.setProperty('translate', `${Math.round(links)}px ${Math.round(boven)}px`);
   const punt = Math.max(RAND_PX * 1.5, Math.min(eigenBreed - RAND_PX * 1.5, midden - links));
   vak.style.setProperty('--punt', `${Math.round(punt)}px`);

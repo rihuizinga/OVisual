@@ -1,5 +1,5 @@
 import { wandenOm } from '@/lib/3d/trein/halte/binnen';
-import { maakAanwijzer } from '@/lib/3d/wereld/gebruik/aanwijzer';
+import { maakAanwijzer, wijsHoofd } from '@/lib/3d/wereld/gebruik/aanwijzer';
 import { maakGebruik } from '@/lib/3d/wereld/gebruik/maakGebruik';
 import { isTeZien, zoekTikplek } from '@/lib/3d/wereld/plaats/tikplek';
 import type { Plaats } from '@/lib/3d/wereld/typen';
@@ -21,7 +21,11 @@ export function maakDoen(bouw: Wereldbouw, { loopEnDoe }: Acties, luister: Luist
     gebruik.ververs(sec, snelheid);
     toneel.camera.updateMatrixWorld();
     const { ding, erbij, rondom } = gebruik.plekken();
-    luister.bijPlekken({ ding: ding && wijs(ding), erbij: erbij && wijs(erbij), rondom: rondom.flatMap((plek) => wijs(plek) ?? []) });
+    const zieJezelf = !kijker.doorEigenOgen() && speler.bezig() !== 'vliegen';
+    luister.bijPlekken({
+      ding: ding && wijs(ding), erbij: erbij && wijs(erbij), rondom: rondom.flatMap((plek) => wijs(plek) ?? []),
+      ik: zieJezelf ? wijsHoofd(wijs, speler.stand(), speler.bezig() === 'zitten') : null,
+    });
   }
   function tikOp(x: number, y: number): boolean {
     const [oog, richting] = [toneel.camera.position, kijker.richting(x, y)];

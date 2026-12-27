@@ -36,7 +36,7 @@ export function hangLetterwand(plaats: Bouwplaats, pand: Winkelpand, { op, blok 
   // Een bord hangt vrij voor de wand, op twee pinnen.
   if (bord) {
     for (const opzij of [-0.3, 0.3]) {
-      plaats.lak(blok([0.03, 0.03, BORD_LOS_M], [-BORD_LOS_M / 2, (hoog + top) / 2, midden + opzij], DONKERSTAAL));
+      plaats.lak(blok([0.03, 0.03, BORD_LOS_M - 0.03], [0.015 - BORD_LOS_M / 2, (hoog + top) / 2, midden + opzij], DONKERSTAAL));
     }
   }
   if (rond) {

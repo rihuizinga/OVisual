@@ -79,6 +79,8 @@ export const menubord = (vel: Vel, naam: string, kaart: readonly string[], vlak:
       const inkt = { kleur: '#f4efe6', dikte: 700 };
       schrijf(stift, metHoofdletter(wat), [x, y, lang * 0.76, regel * 0.85], { ...inkt, dikte: 600, kant: 'left' });
       schrijf(stift, euro(prijs).slice(2), [x + lang * 0.78, y, lang * 0.22, regel * 0.85], { ...inkt, kant: 'right' });
+      // Een lijntje eronder: ook van opzij zie je welke prijs waarbij hoort.
+      vak(stift, 'rgba(244,239,230,0.3)', x, y + regel * 0.88, lang, 1.5);
     });
   });
 

@@ -8,6 +8,7 @@ import { bouwKoeling, hangPrijzen, type Werk } from './koeling';
 import { achterwand, maakGezellig } from './gezellig';
 import { bouwKoelwand } from './kiosk/koelwand';
 import { bouwBank } from './grill/bank';
+import { bouwGrillkast } from './grill/spit';
 import { bouwPui } from './pui/bouwPui';
 import { bouwRuimte, hangAffiches, legVloer } from './ruimte';
 import { bouwBak, bouwFruit, bouwMandjes, bouwRek, bouwSchap } from './schap';
@@ -33,6 +34,7 @@ function bouwMeubel(werk: Werk, meubel: Meubel, { kaart }: Indeling, naam: strin
     case 'achterwand': return bouwAchterwand(werk, meubel);
     case 'bar': return bouwBar(werk, meubel);
     case 'bank': return bouwBank(werk, meubel);
+    case 'grill': return bouwGrillkast(werk, meubel);
     case 'servies': return bouwServies(werk, meubel);
     case 'luikwand': return bouwLuikwand(werk, meubel, naam);
     default: return undefined;

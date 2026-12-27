@@ -5,13 +5,12 @@ import { isHard } from '../../materiaal/soorten';
 import { hoogteVan, type Gronddeel, type Inleg } from '../straat/typen';
 import type { Zoeker } from '../straat/kaart/zoekGrond';
 import type { Buurtsoort } from './stationsbuurt/plekken';
-import type { Brugfiets } from './brugfietsen';
 import { naasteRand } from './naasteRand';
 import type { Buitenspullen, Spulsoort } from './typen';
 
 /** Iets dat rechtop staat. De voorkant kijkt naar `hoek`: 0 is noord, met de klok mee, in radialen. */
 export interface Ding {
-  soort: Exclude<Spulsoort, 'kolk' | 'putdeksel'> | 'pleinlantaarn' | Brugfiets | Buurtsoort;
+  soort: Exclude<Spulsoort, 'kolk' | 'putdeksel'> | 'pleinlantaarn' | 'brugfiets' | Buurtsoort;
   x: number;
   y: number;
   z: number;

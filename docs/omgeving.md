@@ -325,6 +325,7 @@ dan ligt daar wel een band. Dat er in het echt geen drempel ligt, is een aanname
 ## Straatspullen
 
 Bomen, lantaarns, bankjes, fietsenrekken, bakken en paaltjes staan op hun echte plek uit de BGT (`/api/buitenspullen`).
+De fietsen in de rekken en langs de bruggen zijn los en verzonnen (`spullen/straatfietsen.ts`); je kunt ze meenemen, zie `docs/fietsen.md`.
 Hoe ze eruitzien en hoe ze gedraaid staan weet de kaart niet:
 - `plaats.ts` draait een bank of lantaarn naar het water of de rijbaan, en anders van de gevel af.
 - Hoogte van een boom is een schatting: kleiner in de bestrating, groter in het gras. Het blad volgt de maand (`seizoen.ts`).

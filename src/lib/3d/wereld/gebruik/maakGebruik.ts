@@ -104,8 +104,10 @@ function maakKeuze({ dingen, speler, navigatie, zichtbaar }: Required<Pick<Opzet
   /** Naast een vrije stoel zit soms iemand: dan kun je gaan zitten én praten. */
   function kiesErbij(): Bedienbaar | null {
     const eerste = ding?.samen;
-    return eerste && !speler.onderweg()
-      ? kiesDing(dingen().filter(({ samen }) => samen && samen !== eerste), speler.stand(), navigatie, erbij?.id ?? null) : null;
+    if (!eerste || speler.onderweg()) return null;
+    // Alleen wie je ziet: niet iemand achter je of achter een wand.
+    const ander = dingen().filter(({ samen, plek, eerst }) => samen && samen !== eerste && eerst?.() !== false && zichtbaar(plek()));
+    return kiesDing(ander, speler.stand(), navigatie, erbij?.id ?? null);
   }
   return {
     ding: () => ding,

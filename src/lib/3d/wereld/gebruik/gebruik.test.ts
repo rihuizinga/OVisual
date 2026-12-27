@@ -203,11 +203,11 @@ test('naast iemand met een vrije stoel erbij krijg je twee knoppen, en elke knop
     handelingen: () => [{ id: `doe-${id}`, naam: id, doe: () => void gedaan.push(id) }],
   });
   const ik = { x: 0, y: 0, z: 0, hoek: 0 };
-  let nu = NIETS;
+  let [nu, ziet] = [NIETS, true];
   const samen = maakGebruik({
     dingen: () => [ding('stoel', 'stoel', 0), ding('stoel2', 'stoel', 0.4), ding('reiziger', 'mens', 0.6)], tas: () => [],
     speler: { stand: () => ik, bezig: () => 'lopen', onderweg: () => false, kijkNaar: () => {} }, navigatie: delft.navigatie,
-    loop: () => {}, bijGebruik: (stand) => (nu = stand), bijBericht: () => {},
+    loop: () => {}, bijGebruik: (stand) => (nu = stand), bijBericht: () => {}, zichtbaar: () => ziet,
   });
   samen.ververs(1, 0);
   expect([nu.ding?.id, nu.erbij?.id]).toEqual(['stoel', 'reiziger']);
@@ -215,5 +215,8 @@ test('naast iemand met een vrije stoel erbij krijg je twee knoppen, en elke knop
   samen.ververs(1, 0);
   expect([nu.ding?.id, nu.erbij?.id]).toEqual(['reiziger', 'stoel']);
   samen.doe('doe-stoel');
+  ziet = false;
+  samen.ververs(1, 0);
+  expect(nu.erbij).toBeNull();
   expect(gedaan).toEqual(['reiziger', 'stoel']);
 });

@@ -87,7 +87,8 @@ export function maakHalte(opzet: Opzet & { bijBericht: (tekst: string) => void; 
         return vanuitTrein(stoelen(), ik, gaZitten, deur && uitstap(deur.buiten));
       }
       const open = treinen.treinen().flatMap(({ rit, naam, trein, instappen }) => {
-        const deur = instappen ? dichtsteDeur(trein, ik) : null;
+        // Net binnen, met de deuren nog dicht: je kunt alvast naar je deur lopen.
+        const deur = instappen ? dichtsteDeur(trein, ik, true) : null;
         return deur ? [{ id: `trein-${rit}`, naam, plekken: [deur.buiten] }] : [];
       });
       return open.length > 0 ? [{ kop: 'Treinen die er nu staan', bestemmingen: open }] : [];

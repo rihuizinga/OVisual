@@ -75,7 +75,7 @@ function zetStations(bijBericht: (tekst: string) => void, bijRit: (rit: Meerijde
       magMee: ({ spoor }) => straks.halte.kent(spoor),
       bijMeerijden(overdracht) {
         const toneel = {} as never;
-        bijRit(maakMeerijden({ overdracht, toneel, navigatie, basis: station.basis, bijBericht }));
+        bijRit(maakMeerijden({ overdracht, toneel, navigatie, basis: station.basis, bijOmroep: ({ tekst }) => bijBericht(tekst) }));
       },
     }),
   });

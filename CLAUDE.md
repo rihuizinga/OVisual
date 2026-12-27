@@ -157,7 +157,7 @@ Geleerd in sprint 1:
 
 ## Online
 - Website: GitHub Pages; `.github/workflows/pages.yml` zet elke push naar `main` online als
-  `controle.yml` slaagt: types, lint, bouwen en alle tests in vier delen naast elkaar. De GitHub-variabele `SERVER_ADRES`
+  `controle.yml` slaagt: types, lint, bouwen en alle tests in vier delen naast elkaar. Is precies deze commit al groen op een andere tak, dan slaat hij dat over. De GitHub-variabele `SERVER_ADRES`
   is het openbare adres van de server en komt als `VITE_SERVER` in de website. Dat is geen geheim.
 - Zonder internet openen: `scripts/offline/` maakt `sw.js`. Die bewaart alleen eigen bestanden, nooit reistijden, en vraagt de pagina altijd
   eerst aan internet. Uitzetten: zet de GitHub-variabele `OFFLINE` op `nee` en draai de workflow opnieuw; `sw.js` ruimt zichzelf dan op.

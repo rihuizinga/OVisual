@@ -8,7 +8,7 @@ import centrum from '@/services/omgeving/kaarten/DT-centrum.json';
 import verder from '@/services/omgeving/centrum/DT.json';
 import { STIL } from '../bediening';
 import { maakSpeler } from '../speler';
-import { stadsdoelen, stadsplek } from './stadsdoelen';
+import { stadsdoelen, stadsplek } from '../waar/stadsdoelen';
 import { maakWandeling } from './wandeling';
 import type { Plaats } from '../typen';
 import { marktHindernissen } from '../../omgeving/bijzonder/markt/hindernissen';

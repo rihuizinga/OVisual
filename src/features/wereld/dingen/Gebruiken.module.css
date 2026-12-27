@@ -68,6 +68,17 @@
   overflow-y: auto;
 }
 
+/* Zittend liggen de knoppen op een rij onder het raam. */
+.handelingen[data-naast] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.vak:has([data-naast]) {
+  max-width: min(calc(100cqw - 1.5rem), var(--breedst, 100cqw));
+}
+
 .handelingen button {
   min-height: 2.75rem;
   padding: 0.25rem 0.75rem;
@@ -77,4 +88,9 @@
   background: #ffcc33;
   color: #0d1b4c;
   font-weight: 700;
+}
+
+.handelingen .meer {
+  background: #0d1b4c;
+  color: #ffffff;
 }

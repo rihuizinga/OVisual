@@ -1,8 +1,9 @@
 import type { Dingplekken } from '@/lib/3d/wereld/gebruik/aanwijzer';
 import { LOOPDEEL } from '@/lib/3d/wereld/bediening';
-import { hoofdvak, kiesKant, linksNaast, type Kant, type Vak } from './naastJou';
+import { BOVEN_PX, onderBerichten } from './strook';
+import { hoofdvak, kiesKant, lijfvak, linksNaast, type Kant, type Vak } from './naastJou';
 
-const [RAND_PX, BOVEN_PX, LOS_PX, TUSSEN_PX] = [12, 72, 22, 10];
+const [RAND_PX, LOS_PX, TUSSEN_PX] = [12, 22, 10];
 /** Zit je, dan stuur je niet: 'Sta op' mag lager hangen, onder het raam. Tot dit deel van de hoogte. */
 const ZITDEEL = 0.75;
 /** Waar 'Sta op' staat als je stoel niet in beeld is, en de knop waar het toetsenbord nu op staat. */
@@ -13,7 +14,7 @@ const schuif = (vak: HTMLElement, x: number, y: number) => vak.style.setProperty
 interface Ruimte {
   hoog: number;
   /** Hier moeten de knoppen onder blijven, en zoveel moet er onder ze vrij blijven. */
-  boven?: number;
+  boven: number;
   onder?: number;
   /** Je hoofd en schouders; daar komen de knoppen naast. */
   jij: Vak | null;
@@ -24,7 +25,9 @@ const magZweven = (kaart: HTMLElement) => kaart.hasAttribute('data-altijd') || k
 
 /** Schuift de knoppen naast je hoofd, als ze er anders voor staan. */
 function langsJou(kaart: HTMLElement, jij: Vak | null, puntX: number, breed: number, [links, boven, onder]: [number, number, number]) {
-  const keuze = jij && boven < jij.onder && onder > jij.boven ? kiesKant(jij, puntX, breed, (kaart.dataset.kant as Kant) ?? null) : null;
+  const smalst = kaart.hasAttribute('data-altijd') ? kaart.offsetWidth : undefined;
+  const vorige = (kaart.dataset.kant as Kant) ?? null;
+  const keuze = jij && boven < jij.onder && onder > jij.boven ? kiesKant(jij, puntX, breed, { vorige, smalst }) : null;
   if (!jij || !keuze) {
     kaart.style.removeProperty('--breedst');
     delete kaart.dataset.kant;
@@ -37,7 +40,9 @@ function langsJou(kaart: HTMLElement, jij: Vak | null, puntX: number, breed: num
 
 /** Knoppen bij het ding zelf; loop je, dan nooit waar je duim stuurt. Een steeltje wijst naar het ding. Geeft de onderkant. */
 function zetKaart(kaart: HTMLElement, plek: Dingplekken['ding'], breed: number, ruimte: Ruimte) {
-  const { hoog, boven: hoogst = BOVEN_PX, onder = 0, jij } = ruimte;
+  const { hoog, boven: hoogst, onder = 0 } = ruimte;
+  const opBank = kaart.hasAttribute('data-altijd') && ruimte.jij;
+  const jij = opBank ? lijfvak(opBank) : ruimte.jij;
   const toon = plek !== null || magZweven(kaart);
   kaart.toggleAttribute('data-op-plek', toon);
   if (!toon) return 0;
@@ -45,11 +50,11 @@ function zetKaart(kaart: HTMLElement, plek: Dingplekken['ding'], breed: number, 
   const [eigenBreed, eigenHoog] = [kaart.offsetWidth, kaart.offsetHeight];
   const [puntX, puntY] = [x * breed, y * hoog];
   const laagst = (kaart.hasAttribute('data-altijd') ? ZITDEEL : LOOPDEEL) * hoog - eigenHoog - RAND_PX - onder;
-  const boven = Math.max(hoogst, Math.min(laagst, puntY - eigenHoog - LOS_PX));
+  const boven = Math.max(hoogst, Math.min(laagst, opBank ? opBank.onder : puntY - eigenHoog - LOS_PX));
   const midden = Math.max(RAND_PX, Math.min(breed - eigenBreed - RAND_PX, puntX - eigenBreed / 2));
   const links = langsJou(kaart, jij, puntX, breed, [midden, boven, boven + eigenHoog]);
   schuif(kaart, links, boven);
-  const steel = plek ? Math.max(0, puntY - boven - eigenHoog) : 0;
+  const steel = plek && !opBank ? Math.max(0, puntY - boven - eigenHoog) : 0;
   kaart.style.setProperty('--steel', `${Math.round(steel)}px`);
   kaart.style.setProperty('--punt', `${Math.round(Math.max(RAND_PX, Math.min(eigenBreed - RAND_PX, puntX - links)))}px`);
   return boven + eigenHoog;
@@ -63,10 +68,11 @@ export function zetPlekken(vak: HTMLElement | null, { ding, erbij, rondom, ik }:
   const { clientWidth: breed, clientHeight: hoog } = ruimte.querySelector('canvas') ?? ruimte;
   const jij = hoofdvak(ik, breed, hoog);
   const [kaart, tweede] = vak.querySelectorAll<HTMLElement>('[data-kaart]');
+  const boven = kaart ? onderBerichten(ruimte) : BOVEN_PX;
   // Zit je naast iemand, dan is er ook een knop om op te staan. Die hangt eronder, zodat ze elkaar nooit bedekken.
   const onder = tweede ? tweede.offsetHeight + TUSSEN_PX : 0;
-  const laagste = kaart ? zetKaart(kaart, ding, breed, { hoog, onder, jij }) : 0;
-  if (tweede) zetKaart(tweede, erbij ?? null, breed, { hoog, boven: laagste ? laagste + TUSSEN_PX : undefined, jij });
+  const laagste = kaart ? zetKaart(kaart, ding, breed, { hoog, boven, onder, jij }) : 0;
+  if (tweede) zetKaart(tweede, erbij ?? null, breed, { hoog, boven: laagste ? laagste + TUSSEN_PX : boven, jij });
   vak.querySelectorAll<HTMLElement>('[data-stip]').forEach((stip, i) => {
     const plek = rondom[i];
     stip.hidden = !plek;

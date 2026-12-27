@@ -6,6 +6,7 @@ import { hout } from './bordjes';
 import { kleur, type Bouwer, type Kleur } from './bouwer';
 import type { Werk } from './koeling';
 import { serviesbord } from './prenten';
+import { stijlVan } from './stijl/stijl';
 
 const [DONKER, STAAL, WIT, STEEN] = [kleur('#24272b'), kleur('#b4babe'), kleur('#ffffff'), kleur('#e8e5df')];
 /** Kleuren hout die passen bij de tekening op de tafels. */
@@ -20,12 +21,12 @@ interface Stoelen {
 }
 
 const GEWOON: Stoelen = { kanten: [-1, 1], tint: [HOUT, LEER] };
-const [ZWART, ORANJE] = [kleur('#26282b'), kleur('#e0701e')];
 
-/** Bij een grill staan om en om donkere en oranje stoelen tegenover de bank; ergens anders twee houten aan elke tafel. */
+/** In een eethuis staan om en om stoelen in twee kleuren tegenover de bank; ergens anders twee houten aan elke tafel. */
 export const stoelkeuze = ({ soort }: Pick<Indeling, 'soort'>) => (nr: number): Stoelen => {
-  if (soort !== 'grill') return GEWOON;
-  const tint = nr % 2 ? ZWART : ORANJE;
+  const { stoelen } = stijlVan(soort);
+  if (!stoelen) return GEWOON;
+  const tint = kleur(stoelen[nr % 2]!);
   return { kanten: [1], tint: [tint, tint] };
 };
 

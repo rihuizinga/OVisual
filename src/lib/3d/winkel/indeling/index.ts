@@ -9,7 +9,7 @@ import { inWinkel, staVoor } from './stelsel';
 import { isGezellig, type Indeling, type Meubel, type Vakplek, type Winkelmaat } from './typen';
 import { hangDeuren, maakVoorraadlijst, vulMeubel } from './vakken';
 import { maakHindernissen, maakVloeren } from './vloer';
-import { kleinsteMaat } from './zaken';
+import { kleinsteMaat, ZAKEN } from './zaken';
 
 /** Kleiner past er geen winkel in. */
 const STOEL_M = 0.56;
@@ -48,7 +48,9 @@ function lichtlijnen({ breed, diep }: Winkelmaat): Indeling['lijnen'] {
 
 /** Wat je aan de toonbank kunt bestellen, met waar de zaak om bekendstaat bovenaan. */
 function maakKaart({ soort }: Winkelmaat, vakken: readonly Vakplek[]): Product[] {
-  if (soort === 'grill') return uitSchap('grill');
+  const { eten, waren } = ZAKEN[soort];
+  const eigen = eten?.kaart ?? waren?.kaart;
+  if (eigen) return uitSchap(...eigen);
   const [warm, brood] = [uitSchap('heet'), uitSchap('brood')];
   if (soort === 'perronkiosk') {
     // Op het ene bord passen zes regels: van alles wat. De flesjes achter de toonbank kun je er ook bij vragen.

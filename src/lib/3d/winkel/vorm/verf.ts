@@ -186,7 +186,11 @@ export function maakVerf(
   const kleur = vloer ? vloerkleur(vloer) + kleurEind('spiegel') : kleurEind('1.0');
   verf.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, licht, { glans: { value: glans } });
-    if (vloer) Object.assign(shader.uniforms, { matvak: { value: vloer.mat }, helder: { value: vloer.helder } });
+    if (vloer) {
+      const { mat, helder, tegels: [een, twee] } = vloer;
+      const tegels = { tegelEen: { value: een }, tegelTwee: { value: twee } };
+      Object.assign(shader.uniforms, { matvak: { value: mat }, helder: { value: helder }, ...tegels });
+    }
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${HOEKPUNT}`)
       .replace('#include <project_vertex>', `${HOEKPUNT_EIND}\n#include <project_vertex>`);

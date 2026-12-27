@@ -21,10 +21,12 @@ test('je kijkt schuin naar het raam, aan welke kant je ook zit en welke kant je 
 });
 
 test('opstaan kan altijd, waar je ook heen kijkt, en de knop hangt aan de kant van het gangpad', () => {
-  const stoel = { x: 0.8, y: 0, z: 0, hoek: 0 };
-  for (const kijkhoek of [0, 1, 2.5, -2]) {
+  const zonder = { x: 0.8, y: 0, z: 0, hoek: 0 };
+  const stoelen = [zonder, { ...zonder, raam: { x: 1.4, y: 1.2, z: -0.3 } }];
+  for (const [stoel, kijkhoek] of stoelen.flatMap((een) => [0, 1, 2.5, -2].map((hoek) => [een, hoek] as const))) {
     const plek = plekOmOpTeStaan(stoel, GANG, kijkhoek);
-    const opzij = Math.atan2(plek.x - stoel.x, stoel.z - plek.z) - kijkhoek;
+    const oog = leunOver(stoel, GANG, 'raam' in stoel ? stoel.raam : undefined);
+    const opzij = Math.atan2(plek.x - stoel.x - oog.x, stoel.z + oog.z - plek.z) - kijkhoek;
     // Een telefoon rechtop toont ongeveer vijftien graden naar elke kant.
     expect(Math.abs(Math.sin(opzij))).toBeLessThan(Math.sin(0.25));
     expect(Math.cos(opzij)).toBeGreaterThan(0.9);

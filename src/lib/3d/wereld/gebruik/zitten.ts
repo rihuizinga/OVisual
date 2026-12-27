@@ -71,7 +71,7 @@ export function maakZitten({ stoelen, mensen, speler, navigatie, kijkhoek, uitst
       const eruit = gang ? uitstappen?.() : null;
       const uit = eruit ? [{ id: 'uitstappen', naam: 'Uitstappen', doe: eruit }] : [];
       const handelingen = () => [opstaan, ...uit, ...(bijStoel?.() ?? [])];
-      return [{ id: OPSTAAN, naam: 'Je zit', plek, bereik: 1, handelingen }];
+      return [{ id: OPSTAAN, naam: 'Je zit', altijd: true, plek, bereik: 1, handelingen }];
     }
     return inBuurt(speler.stand()).flatMap(stoelding);
   }

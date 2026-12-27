@@ -24,12 +24,21 @@ export function hoofdvak(ik: Dingplekken['ik'], breed: number, hoog: number): Va
   return { links: ik.x * breed - half, rechts: ik.x * breed + half, boven, onder };
 }
 
-/** Aan welke kant van jou de knoppen komen en hoe breed ze daar mogen zijn. Null als er aan geen kant plaats is. */
-export function kiesKant(jij: Vak, puntX: number, breed: number, vorige: Kant | null): { kant: Kant; ruimte: number } | null {
+/** Zittend op een bank zie je je hele lijf; de knop om op te staan komt daar laag naast, ter hoogte van je armen. */
+export const lijfvak = (hoofd: Vak): Vak => ({ ...hoofd, onder: hoofd.onder + (hoofd.onder - hoofd.boven) * 2 });
+
+/**
+ * Aan welke kant van jou de knoppen komen en hoe breed ze daar mogen zijn. Null als er aan geen kant plaats is; een kleine
+ * knop (`smalst`) past eerder.
+ */
+export function kiesKant(
+  jij: Vak, puntX: number, breed: number, { vorige, smalst = SMALST_PX }: { vorige: Kant | null; smalst?: number },
+): { kant: Kant; ruimte: number } | null {
   const ruimte = { links: jij.links - VRIJ_PX - RAND_PX, rechts: breed - RAND_PX - jij.rechts - VRIJ_PX };
   const naast = puntX - (jij.links + jij.rechts) / 2;
   const liefst: Kant = Math.abs(naast) < WISSEL_PX ? (vorige ?? 'rechts') : naast < 0 ? 'links' : 'rechts';
-  const kant = [liefst, liefst === 'links' ? 'rechts' as const : 'links' as const].find((een) => ruimte[een] >= SMALST_PX);
+  const nodig = Math.min(smalst, SMALST_PX);
+  const kant = [liefst, liefst === 'links' ? 'rechts' as const : 'links' as const].find((een) => ruimte[een] >= nodig);
   return kant ? { kant, ruimte: Math.floor(ruimte[kant]) } : null;
 }
 

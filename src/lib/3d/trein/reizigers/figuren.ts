@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { kortsteDraai } from '@/lib/rekenen/getal';
+import type { Personagehouding } from '../../personage/beweging/beweger';
 import { maakPersonages, type Personages } from '../../personage/personages';
 import type { Uiterlijk } from '../../personage/uiterlijk';
 import { draaiZittend } from '../../reizigers/praat/zittend';
@@ -83,13 +84,24 @@ function bijControle({ houding, controle }: Passagier) {
   if (controle) Object.assign(houding, { gebaar: houding.zit ? 'zitten' : 'staan', ...controle });
 }
 
+/** Een houding in de meters van de groep: ook waar iemand naartoe reikt, anders wijst een arm de verkeerde kant op. */
+export function vanafNul(houding: Personagehouding, { nul }: Pick<Spoorbocht, 'nul'>): Personagehouding {
+  const af = ({ x, y, z }: Plaats): Plaats => ({ x: x - nul.x, y: y - nul.y, z: z - nul.z });
+  const { scanner, kaart } = houding;
+  return {
+    ...houding, ...af(houding),
+    ...(scanner?.bij && { scanner: { ...scanner, bij: af(scanner.bij) } }),
+    ...(kaart && { kaart: { ...kaart, bij: af(kaart.bij), voor: af(kaart.voor) } }),
+  };
+}
+
 /** Tekent figuren in de meters van de trein: zo rijden ze vanzelf mee. */
-function maakBeeld(figuren: Personages, { nul }: Spoorbocht) {
+function maakBeeld(figuren: Personages, bocht: Spoorbocht) {
+  const { nul } = bocht;
   const hier = new THREE.Vector3();
   return {
     verberg: (plek: number) => figuren.zet(plek, { x: 0, y: VERBORGEN_Y, z: 0, hoek: 0, gebaar: 'zitten', snelheid: 0 }, 0),
-    zet: (plek: number, { houding }: Passagier, sec: number) =>
-      figuren.zet(plek, { ...houding, x: houding.x - nul.x, y: houding.y - nul.y, z: houding.z - nul.z }, sec),
+    zet: (plek: number, { houding }: Passagier, sec: number) => figuren.zet(plek, vanafNul(houding, bocht), sec),
     klaar: ({ x, y, z }: Plaats) => figuren.klaar(hier.set(x - nul.x, y - nul.y, z - nul.z)),
   };
 }

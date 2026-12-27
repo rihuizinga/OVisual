@@ -63,9 +63,11 @@ export function maakIk(scene: THREE.Scene) {
     toon(houding: Personagehouding, sec: number, { trap, reik, scan, lezer, route, oog, inTrein, doorEigenOgen, inHand }: Omgeving) {
       figuur.zetLamplicht(inTrein ? LAMPLICHT * lampen : 0);
       figuur.houd(0, inHand);
-      figuur.zet(0, { ...houding, trap: trap ?? undefined, reik, ...(scan && { scan }), ...(lezer && { lezer }) }, sec);
+      const bezig = { trap: trap ?? undefined, reik, ...(scan && { scan }), ...(lezer && { lezer }) };
+      figuur.zet(0, { ...houding, ...bezig, zonderHoofd: doorEigenOgen }, sec);
       figuur.klaar(oog);
-      figuur.groep.visible = !doorEigenOgen;
+      // Je eigen hand zie je wel als je je pas laat zien.
+      figuur.groep.visible = !doorEigenOgen || houding.kaart !== undefined;
       doel.zet(route.at(-1), houding);
     },
     /** Hoe fel de lampen in de trein branden, van 0 tot 1. */

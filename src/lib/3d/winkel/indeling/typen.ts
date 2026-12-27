@@ -1,14 +1,16 @@
 import type { Winkelplekken } from '@/lib/winkel/mensen/stap';
 import type { Schapsoort } from '@/lib/winkel/producten';
 import type { Hindernis, Stand, Vloer, Zitplek } from '../../wereld/typen';
+import { ZAKEN } from './zaken';
 
-export type Winkelsoort = 'supermarkt' | 'kiosk' | 'koffie' | 'snacks' | 'bakker' | 'grill' | 'winkel' | 'perronkiosk' | 'drogist';
+export type Winkelsoort = 'supermarkt' | 'kiosk' | 'koffie' | 'snacks' | 'bakker' | 'grill' | 'winkel' | 'perronkiosk' | 'drogist'
+  | 'burger' | 'sushi' | 'pasta' | 'warenhuis';
 
 /** Hier ga je niet naar binnen: je staat ervoor. */
 export const staJeBuiten = (soort: Winkelsoort) => soort === 'snacks' || soort === 'perronkiosk';
 
 /** Zaken waar je even blijft zitten: warm licht, hout en tafeltjes. */
-export const isGezellig = (soort: Winkelsoort) => soort === 'koffie' || soort === 'bakker' || soort === 'grill';
+export const isGezellig = (soort: Winkelsoort) => soort === 'koffie' || soort === 'bakker' || Boolean(ZAKEN[soort].eten);
 
 /** Maten in meters. De open voorkant ligt op z = 0 en je loopt naar binnen richting -z; x = 0 is het midden. */
 export interface Winkelmaat {

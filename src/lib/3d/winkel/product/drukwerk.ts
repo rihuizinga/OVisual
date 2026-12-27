@@ -1,5 +1,6 @@
 import { schrijf } from '../vorm/vel';
 import { tekenMotief } from './motief';
+import { tekenSushi, tekenTompouce } from './gerecht';
 import { bol, leesbaar, meng, strooi, vak, verloop, type Doek } from './pen';
 
 function krant({ stift, b, h, product: { tint: [papier, inkt], merk, id } }: Doek) {
@@ -63,9 +64,11 @@ export function tekenDrukwerk(doek: Doek) {
   if (id.startsWith('krant')) return krant(doek);
   if (schap === 'lezen') return blad(doek);
   if (id === 'treintje') return treintje(doek);
+  if (id === 'tompouce') return tekenTompouce(doek);
   vak(stift, verloop(stift, [0, 0, 0, h], meng(vlak, 0.12), vlak, meng(vlak, -0.2)), 0, 0, b, h);
   const letters = leesbaar(vlak);
   if (b > h * 1.6) {
+    if (schap === 'sushi') return tekenSushi(doek);
     // Een reep ligt plat: naam links, plaatje rechts.
     vak(stift, inhoud, b * 0.68, 0, b * 0.32, h);
     schrijf(stift, merk, [b * 0.04, h * 0.08, b * 0.6, h * 0.5], { kleur: letters, dikte: 800, kant: 'left' });

@@ -7,6 +7,7 @@ import * as kerk from './kerk';
 import { maakHugoDichtbij } from './kerk/hugoDichtbij';
 import { maakKramen } from './kramen';
 import { isMarkt } from './kramen/maten';
+import { maakVerkopers } from './kramen/verkopers';
 import { maakDuiven } from './leven/duiven';
 import { maakMarktfietsen } from './leven/fietsen';
 import { maakMarktmateriaal } from './materiaal';
@@ -37,7 +38,7 @@ export function maakMarkt(stand: Gevelstand) {
     const steen = maakMarktmateriaal(stand);
     const groep = new THREE.Group();
     const { materiaal, vloeiend } = steen;
-    const hugo = maakHugoDichtbij(materiaal);
+    const [hugo, marktdag] = [maakHugoDichtbij(materiaal), isMarkt(Date.now())];
     const werken = [
       // Hugo voor de kerk: gaat de fijne weg, dan zet de kerk in hetzelfde beeld de gewone terug.
       hugo,
@@ -45,7 +46,7 @@ export function maakMarkt(stand: Gevelstand) {
       maakBouwwerk(voegSamen(stadhuis, waag), vloeiend()), maakBouwwerk(gevels, vloeiend()),
       maakBouwwerk(voegSamen(kerk, orgelkast), vloeiend(), hugo.staatEr),
       maakBouwwerk(oudekerk, vloeiend()), maakTerras(vloeiend()), maakMarktfietsen(), maakDuiven(materiaal, stand.lampen),
-      maakDraaiorgel(materiaal), maakKramen(materiaal, isMarkt(Date.now())),
+      maakDraaiorgel(materiaal), maakKramen(vloeiend(), marktdag), maakVerkopers(marktdag),
     ];
     for (const werk of werken) groep.add(werk.groep);
     return { groep, steen, werken };

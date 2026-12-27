@@ -10,6 +10,8 @@ export interface Gebouw extends Standplaats {
   STAPPEN: readonly Stap[];
   /** Kleine details zie je binnen `m` meter van deze plek; anders binnen 60 meter van het gebouw. */
   KLEIN?: { x: number; z: number; m: number };
+  /** Geeft zelf geen schaduw, omdat die toch in de schaduw van een ander gebouw valt. */
+  SCHADUWLOOS?: true;
 }
 
 /** Zet alles achter elkaar neer, zonder pauzes. */

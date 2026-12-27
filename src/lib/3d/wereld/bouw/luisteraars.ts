@@ -15,9 +15,13 @@ export interface Wereldmelding {
   /** Waar je vanzelf naartoe loopt. */
   doel: string | null;
   ingecheckt: boolean;
+  /** De conducteur staat voor je en kijkt je aan. */
+  tegenover: boolean;
 }
 
-export const BEGINMELDING: Wereldmelding = { waar: '', vliegt: false, kanNietLanden: false, doel: null, ingecheckt: false };
+export const BEGINMELDING: Wereldmelding = {
+  waar: '', vliegt: false, kanNietLanden: false, doel: null, ingecheckt: false, tegenover: false,
+};
 
 /** Wat de wereld zelf ophaalt terwijl je rondloopt en meerijdt. Elke vraag gaat over het station met deze code. */
 export interface Wereldbron {

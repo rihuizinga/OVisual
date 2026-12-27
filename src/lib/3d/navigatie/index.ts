@@ -1,4 +1,5 @@
 export { maakDrukte, type Drukte, type Omstander } from './lopers/drukte';
+export { metDraad } from './draad/metDraad';
 export { maakNavigatie, type RustigeNavigatie } from './maakNavigatie';
 export { liftBij, type Lift, type Liftrit } from './lopers/liftrit';
 export { beginRoute, type Loper, type Voortgang } from './lopers/loper';

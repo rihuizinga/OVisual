@@ -161,15 +161,25 @@ export const LEEG: Coupeplekken = {
   bakken: [], klaptafels: [], leeslampjes: [], stopcontacten: [], noodremmen: [], hamers: [], deurknoppen: [],
 };
 
-/** Voegt de plekken van een volgend treindeel toe, dat `begin` meter na de neus begint en waarvan de deuren vanaf `eersteDeur` tellen. */
-export function voegSamen(eerder: Coupeplekken, deel: Coupeplekken, begin: number, eersteDeur: number): Coupeplekken {
+/** Waar een treindeel in de hele trein komt: zoveel meter na de neus, en na zoveel deuren en stoelen. */
+interface Plek {
+  begin: number;
+  eersteDeur: number;
+  eersteStoel: number;
+}
+
+/** Voegt de plekken van een volgend treindeel toe. */
+export function voegSamen(eerder: Coupeplekken, deel: Coupeplekken, { begin, eersteDeur, eersteStoel }: Plek): Coupeplekken {
   const op = ([langs, hoogte, opzij]: Punt3): Punt3 => [langs + begin, hoogte, opzij];
   const schuif = <T extends { punt: Punt3 }>(lijst: T[]): T[] => lijst.map((ding) => ({ ...ding, punt: op(ding.punt) }));
+  const bijStoel = <T extends { stoel: number }>(lijst: T[]) => lijst.map((ding) => ({ ...ding, stoel: ding.stoel + eersteStoel }));
   return {
     bakken: [...eerder.bakken, ...schuif(deel.bakken)],
-    klaptafels: [...eerder.klaptafels, ...deel.klaptafels.map((tafel) => ({ ...tafel, scharnier: op(tafel.scharnier) }))],
-    leeslampjes: [...eerder.leeslampjes, ...schuif(deel.leeslampjes)],
-    stopcontacten: [...eerder.stopcontacten, ...schuif(deel.stopcontacten).map((een) => ({ ...een, telefoon: op(een.telefoon) }))],
+    klaptafels: [...eerder.klaptafels, ...bijStoel(deel.klaptafels).map((tafel) => ({ ...tafel, scharnier: op(tafel.scharnier) }))],
+    leeslampjes: [...eerder.leeslampjes, ...schuif(bijStoel(deel.leeslampjes))],
+    stopcontacten: [
+      ...eerder.stopcontacten, ...schuif(bijStoel(deel.stopcontacten)).map((een) => ({ ...een, telefoon: op(een.telefoon) })),
+    ],
     noodremmen: [...eerder.noodremmen, ...schuif(deel.noodremmen)],
     hamers: [...eerder.hamers, ...schuif(deel.hamers)],
     deurknoppen: [...eerder.deurknoppen, ...schuif(deel.deurknoppen).map((knop) => ({ ...knop, deur: knop.deur + eersteDeur }))],

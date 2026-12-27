@@ -4,8 +4,8 @@ import type { Stationsplek } from '@/lib/3d/station/typen';
 import type { Bestemmingsgroep } from '../spel/bestemmingen';
 import type { Vertrek } from '@/services/ov/types';
 import type { Navigatie, Plaats, Stand } from '../typen';
-import { teLaat, uitstappenIn, vertrektNaar } from './berichten';
-import { isHaalbaar, volgendeTrein } from './haalbaar';
+import { meeNaar, teLaat, uitstappenIn } from './berichten';
+import { isHaalbaar, maakUitstaptijd, volgendeTrein } from './haalbaar';
 import { betereStoel, naastStoelen, vanafPerron, vanuitTrein } from './inTrein';
 import { maakInstapwens } from './instapwens';
 import { maakUitstap } from './uitstap';
@@ -27,14 +27,16 @@ export function maakKeuzes(treinen: Pick<Treinen, 'mijn' | 'treinen' | 'zetVertr
   const inRolstoel = () => opzet.inRolstoel?.() ?? false;
   const instap = maakInstapwens(opzet.loop, ({ naam }) => opzet.bijBericht(teLaat(naam)), inRolstoel);
   const uitstap = maakUitstap(() => treinen.mijn()?.trein, opzet);
+  const opTijdEruit = maakUitstaptijd(opzet.navigatie);
   let [hier, nu]: [Plaats, number] = [{ x: 0, y: 0, z: 0 }, 0];
   let vertrekken: readonly Vertrek[] = [];
 
-  /** Waar je uitstapt, als je dat nu kunt. */
+  /** Waar je uitstapt, als je de deur nog haalt. Neemt de trein je niet mee, dan wacht hij op je. */
   function perron(ik: Plaats): Stand | null {
     const mijn = treinen.mijn();
     const deur = mijn?.fase === 'staat' ? dichtsteDeur(mijn.trein, ik, false, inRolstoel()) : null;
-    return deur && uitstap(deur.buiten);
+    if (!mijn || !deur || !opTijdEruit(ik, deur, mijn.mee?.kan === 'ja' ? mijn.nog : Infinity)) return null;
+    return uitstap(deur.buiten);
   }
 
   /** De treinen die er staan en die je nog haalt; is dat er geen, dan de eerstvolgende. */
@@ -67,9 +69,9 @@ export function maakKeuzes(treinen: Pick<Treinen, 'mijn' | 'treinen' | 'zetVertr
     bestemmingen(ik: Plaats, gaZitten: () => void): Bestemmingsgroep[] {
       const mijn = treinen.mijn();
       if (!mijn) return treinkeuze(ik);
-      const heen = vertrektNaar(mijn);
+      const heen = meeNaar(mijn);
       const plekken = inRolstoel() ? mijn.trein.rolstoelplekken : undefined;
-      return vanuitTrein(stoelen(), ik, gaZitten, perron(ik), heen ? uitstappenIn(heen) : undefined, plekken);
+      return vanuitTrein(stoelen(), ik, gaZitten, perron(ik), heen ? uitstappenIn(heen.naam) : undefined, plekken);
     },
     /** Elk beeld: `ik` is waar je nu bent, `tijd` in milliseconden. */
     ververs(ik: Plaats, tijd: number) {

@@ -8,9 +8,6 @@ export const GLAS_Z = -0.07;
 const GLAS_DIK_M = 0.08;
 /** Zo breed staat de vouwdeur van een koffiezaak of grill open, vanaf het midden. */
 const DEUR_M = 1.5;
-/** Smaller past er naast de deur geen ruit meer. */
-const MINSTENS_M = { supermarkt: 9, koffie: 8 } as const;
-const EETHUIS_M = 6;
 /** Een blad van de vouwdeur, en waar de bladen staan als de deur open is, gemeten vanaf de rand van de opening. */
 export const BLAD = { breed: 0.62, hoog: 2.3, op: [0.05, 0.13, 0.21] } as const;
 /** Zoveel van de opening nemen de gevouwen bladen aan elke kant in. */
@@ -18,12 +15,10 @@ export const VOUW_M = 0.26;
 
 /** Een zwart glazen front met een brede vouwdeur, die open staat zolang de winkel open is. */
 export function maakPui({ soort, breed }: Winkelmaat, sluis: Sluis | null): Pui | null {
-  const eethuis = Boolean(ZAKEN[soort].eten);
-  if (soort !== 'supermarkt' && soort !== 'koffie' && !eethuis) return null;
-  const minstens = soort === 'supermarkt' || soort === 'koffie' ? MINSTENS_M[soort] : EETHUIS_M;
-  if (breed < minstens || (soort === 'supermarkt' && !sluis)) return null;
+  const { glas, poortjes } = ZAKEN[soort];
+  if (glas === undefined || breed < glas || (poortjes && !sluis)) return null;
   const deur = sluis?.half ?? DEUR_M;
-  const bloemen = soort === 'supermarkt' ? { x: -deur - 0.85, z: 0.42, breed: 1.1, diep: 0.5, hoog: 0.95 } : null;
+  const bloemen = poortjes ? { x: -deur - 0.85, z: 0.42, breed: 1.1, diep: 0.5, hoog: 0.95 } : null;
   return { deur, bloemen };
 }
 

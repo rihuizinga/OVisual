@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Winkelmaat } from '../indeling/typen';
 
 /** Een bol om de hele winkel, met wat ruimte voor een deur die openzwaait. */
-export const winkelbol = ({ breed, diep, hoog }: Pick<Winkelmaat, 'breed' | 'diep' | 'hoog'>) =>
+const winkelbol = ({ breed, diep, hoog }: Pick<Winkelmaat, 'breed' | 'diep' | 'hoog'>) =>
   new THREE.Sphere(new THREE.Vector3(0, hoog / 2, -diep / 2), Math.hypot(breed, diep, hoog) / 2 + 1);
 
 /**

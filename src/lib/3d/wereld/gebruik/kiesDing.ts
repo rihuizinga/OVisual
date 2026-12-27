@@ -18,6 +18,9 @@ const [VOORRANG_M, EERST_M] = [0.8, 25];
 const ALTIJD_M = 50;
 const LANGSTE_LIJST = 40;
 
+/** Zo ver reik je naar iets dat los staat, en in zulke stapjes kijken we of er niets tussen zit. */
+const [REIK_M, STAPJE_M, SMAL_M] = [1.7, 0.1, 0.05];
+
 export const plat = (a: Plaats, b: Plaats) => Math.hypot(a.x - b.x, a.z - b.z);
 const zelfdeVerdieping = (ik: Plaats, { y }: Plaats) => y > ik.y - 0.5 && y < ik.y + VERDIEPING_M;
 const kan = (ding: Bedienbaar) => ding.handelingen().length > 0;
@@ -28,10 +31,29 @@ export function staErbij(ding: Bedienbaar, ik: Plaats): boolean {
   return sta ? plat(ik, sta) <= ER_BIJ_M : plat(ik, ding.plek()) <= ding.bereik;
 }
 
+/** Kom je in een rechte lijn tot bij deze plek, zonder muur, water of iets anders ertussen? */
+function vrijeLijn(ik: Plaats, naar: Plaats, navigatie: Navigatie): boolean {
+  const stappen = Math.floor(plat(ik, naar) / STAPJE_M);
+  const [dx, dz] = [(naar.x - ik.x) / (stappen || 1), (naar.z - ik.z) / (stappen || 1)];
+  let hier = ik;
+  for (let i = 1; i < stappen; i++) {
+    hier = navigatie.stap(hier, dx, dz, SMAL_M);
+    if (plat(hier, { x: ik.x + dx * i, y: ik.y, z: ik.z + dz * i }) > SMAL_M) return false;
+  }
+  return true;
+}
+
+/** Kun je er nu meteen bij, zonder eerst te lopen? */
+export function kanErbij(ding: Bedienbaar, ik: Plaats, navigatie: Navigatie): boolean {
+  if (staErbij(ding, ik)) return true;
+  const plek = ding.plek();
+  return Boolean(ding.vanElkeKant?.()) && plat(ik, plek) <= REIK_M && vrijeLijn(ik, plek, navigatie);
+}
+
 /** Zo werkt niets door een muur heen: er moet een rechte weg naartoe zijn. */
 export function rechtErheen(ding: Bedienbaar, ik: Plaats, navigatie: Navigatie): boolean {
   const sta = ding.sta?.();
-  if (!sta || staErbij(ding, ik)) return true;
+  if (!sta || kanErbij(ding, ik, navigatie)) return true;
   return plat(navigatie.stap(ik, sta.x - ik.x, sta.z - ik.z), sta) <= ER_BIJ_M;
 }
 

@@ -1,5 +1,5 @@
 import type { Bedienbaar, Handeling, Plaats, Stand } from '../../wereld/typen';
-import { vanaf } from '../rijden/plaats';
+import { zoekAfstap } from '../rijden/plaats';
 import type { Stallingplek } from '../stalling/bouwStalling';
 import { voorPlek } from '../stalling/opstelling';
 import type { Kern } from './kern';
@@ -18,13 +18,17 @@ type Fietsding = Bedienbaar & { sta: NonNullable<Bedienbaar['sta']> };
 const maak = (id: string, naam: string, gebaar: Handeling['gebaar'], doe: () => void): Handeling => ({ id, naam, gebaar, doe });
 
 /** Waar je staat om bij de stilstaande fiets te kunnen. */
-export function staBij({ rek, ruststand, opzet: { stalling, loopbaar } }: Kern): Stand {
+export function staBij({ rek, fiets, ruststand, opzet: { stalling, loopbaar } }: Kern): Stand {
   const plek = rek();
   if (plek && stalling) return stalling.naarWereld(voorPlek(plek, plek.boven ? 1.95 : 1.35));
   const stand = ruststand();
-  const naast = vanaf(stand, 0, -0.6);
-  return { ...(loopbaar(naast) ?? naast), hoek: stand.hoek + Math.PI / 2 };
+  // Langs een kade of muur is er maar aan één kant plaats.
+  const naast = zoekAfstap({ ...stand, basis: fiets.soort.basis }, loopbaar) ?? stand;
+  return { x: naast.x, y: naast.y, z: naast.z, hoek: Math.atan2(stand.x - naast.x, naast.z - stand.z) };
 }
+
+/** In een rek kun je er alleen vanuit het gangpad bij. */
+const losVan = ({ rek }: Kern) => rek() === null;
 
 /** Het handvat van een goot, ook als die naar beneden hangt. */
 function handvatVan({ opzet: { stalling } }: Kern, plek: Stallingplek): Plaats {
@@ -103,7 +107,7 @@ function hoofdding(kern: Kern): Fietsding {
       if (goot) return handvatVan(kern, goot);
       return !nu.mee && nu.opSlot ? fiets.punten().slot : fiets.punten().stuur;
     },
-    sta: () => staBij(kern),
+    sta: () => staBij(kern), vanElkeKant: () => losVan(kern),
     handelingen: () => handelingen(kern),
     reden: () => (hier() ? null : `Je fiets staat bij station ${nu.plaats.station}`),
   };
@@ -112,7 +116,7 @@ function hoofdding(kern: Kern): Fietsding {
 const slotding = (kern: Kern): Fietsding => ({
   id: `${kern.opzet.id}-slot`, naam: 'Fietsslot', bereik: BIJ_FIETS_M,
   plek: () => kern.fiets.punten().slot,
-  sta: () => staBij(kern),
+  sta: () => staBij(kern), vanElkeKant: () => losVan(kern),
   handelingen() {
     if (kern.nu.mee) return [];
     return kern.nu.opSlot ? rustHandelingen(kern) : [maak('slot', 'Op slot zetten', 'drukken', () => kern.zetSlot(true))];

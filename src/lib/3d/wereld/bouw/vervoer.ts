@@ -13,6 +13,8 @@ type Overal = 'mensen' | 'bedienbaar' | 'zitplekken' | 'bijStoel' | 'bestemminge
 export interface Rijdend extends Pick<Halte, 'groep' | 'opruimen' | Overal> {
   bron: Treinbron;
   trein: Haltetrein['trein'];
+  /** Zoals je het zegt: "Intercity naar Dordrecht". */
+  naam: string;
   volgende: Volgende;
   /** Seconden tot de verwachte aankomst. */
   nogSec: () => number;

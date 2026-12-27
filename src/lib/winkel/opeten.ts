@@ -53,8 +53,9 @@ export function maakOpeten({ tas, afval, wie, plek }: Opzet) {
         gebaar: GEBAAR,
       }));
     },
-    /** Bij de plek met suiker: voor elk warm drankje waar nog geen suiker in zit. */
+    /** Bij de plek met suiker: voor elke soort warme drank waar nog geen suiker in zit. Twee koffies geven samen één knop. */
     suikeren: (): Handeling[] => tas.inhoud().dingen.filter((ding) => product(ding.product).schap === 'heet' && !ding.suiker)
+      .filter((ding, i, alle) => alle.findIndex((een) => een.product === ding.product) === i)
       .map(({ id, product: soort }) => ({
         id: `suiker-${id}`, naam: `Suiker in je ${product(soort).naam.replace('kop ', '')}`, gebaar: 'koffie', doe: () => tas.zoet(id),
       })),

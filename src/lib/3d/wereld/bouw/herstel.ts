@@ -25,6 +25,14 @@ export const OP_VLOER = 'Je staat weer waar je voor het laatst zelf liep.';
 
 type Bouw = Pick<Wereldbouw, 'gegevens' | 'speler' | 'kijker' | 'halte' | 'bussen' | 'ligging' | 'hier' | 'poortgang'>;
 
+/** Hier begin je, als je op de kaart een plek koos. */
+export interface Beginkeuze {
+  /** Zie `waar/startplekken.ts`; onbekend of een station: dan sta je voor de ingang. */
+  id: string;
+  /** Je was ingecheckt in de wereld waar je vandaan komt. */
+  uitgecheckt?: boolean;
+}
+
 /** Bewaart je plek zolang het scherm van de wereld er even niet is. */
 export interface Plekbriefje {
   plek: Terugplek | null;

@@ -1,4 +1,4 @@
-import { STAPTEKST } from '@/lib/winkel/bereiding';
+import { STAPTEKST, zegBezig } from '@/lib/winkel/bereiding';
 import { euro } from '@/lib/winkel/geld';
 import type { Kassa } from '@/lib/winkel/kassa';
 import { metHoofdletter, product } from '@/lib/winkel/producten';
@@ -149,7 +149,7 @@ function maakBesteld(plek: Stand | null, staat: Winkelstaat, wie: string, beurt:
       // Je loopt er vanzelf heen; daar hoef je alleen nog te wachten.
       return beurt.staOp(plek!) ? [] : [{ id: 'afhalen', naam: 'Naar het afhaalpunt', doe: () => undefined }];
     },
-    reden: () => (klaar() ? 'Je bestelling staat klaar' : 'Je bestelling wordt gemaakt'),
+    reden: () => (klaar() ? 'Je bestelling staat klaar' : zegBezig(staat.bereiding.van(wie))),
   };
 }
 

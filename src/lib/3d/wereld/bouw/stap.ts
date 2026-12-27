@@ -14,7 +14,7 @@ import type { Wereldbouw } from '../spel/bouwWereld';
 import { stadsplek } from '../waar/stadsdoelen';
 import { KAART_OP, maakStraatmelding, STRATEN_LADEN } from '../waar/straatmelding';
 import { waarBenIk } from '../waar/waarBenIk';
-import { BEGINMELDING, type Luisteraars } from './luisteraars';
+import { BEGINMELDING, type Luisteraars, type Wereldmelding } from './luisteraars';
 import { opStraat } from './voetgangers';
 
 /** Tot hier vlieg je nog boven het station zelf. */
@@ -50,6 +50,15 @@ function maakMelder(bouw: Wereldbouw, { wandeling }: Acties, bijMelding: Luister
     return vliegt ? waarVlieg(ik) : (waarBenIk(station, ik, inStad(ik)) ?? melding.waar);
   }
 
+  /** Van het wegrijden tot je stilstaat, dus ook als je een station al ziet. */
+  function mijnRit(): Pick<Wereldmelding, 'trein' | 'volgende'> {
+    const rit = halte.rit();
+    if (rit) return { trein: rit.naam, volgende: rit.volgende.naam };
+    const mijn = halte.treinen().find(({ ikBinnen, fase }) => ikBinnen && fase !== 'staat');
+    if (!mijn) return { trein: null, volgende: null };
+    return { trein: mijn.naam, volgende: mijn.fase === 'komt' ? station.naam : (mijn.mee?.volgende?.naam ?? null) };
+  }
+
   return (ik: Plaats) => {
     const vliegt = speler.bezig() === 'vliegen';
     const waar = waarNu(ik, vliegt);
@@ -57,6 +66,7 @@ function maakMelder(bouw: Wereldbouw, { wandeling }: Acties, bijMelding: Luister
     const nieuw = {
       waar, vliegt, kanNietLanden, doel: wandeling.doel() ?? fiets.tocht.doel(),
       ingecheckt: poortgang.ingecheckt(), tegenover: Boolean(controle?.dingen()),
+      ...mijnRit(),
     };
     if ((Object.keys(nieuw) as (keyof typeof nieuw)[]).every((deel) => nieuw[deel] === melding[deel])) return;
     bijMelding((melding = nieuw));

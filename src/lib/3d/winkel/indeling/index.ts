@@ -6,7 +6,7 @@ import { zetMeubels } from './meubels';
 import { maakPui, puiHindernissen } from './pui';
 import { maakVrij, zoekPlekken } from './plekken';
 import { inWinkel, staVoor } from './stelsel';
-import { isGezellig, type Indeling, type Meubel, type Vakplek, type Winkelmaat } from './typen';
+import type { Indeling, Meubel, Vakplek, Winkelmaat } from './typen';
 import { hangDeuren, maakVoorraadlijst, vulMeubel } from './vakken';
 import { maakHindernissen, maakVloeren } from './vloer';
 import { kleinsteMaat, ZAKEN } from './zaken';
@@ -48,17 +48,15 @@ function lichtlijnen({ breed, diep }: Winkelmaat): Indeling['lijnen'] {
 
 /** Wat je aan de toonbank kunt bestellen, met waar de zaak om bekendstaat bovenaan. */
 function maakKaart({ soort }: Winkelmaat, vakken: readonly Vakplek[]): Product[] {
-  const { eten, waren } = ZAKEN[soort];
-  const eigen = eten?.kaart ?? waren?.kaart;
-  if (eigen) return uitSchap(...eigen);
-  const [warm, brood] = [uitSchap('heet'), uitSchap('brood')];
-  if (soort === 'perronkiosk') {
-    // Op het ene bord passen zes regels: van alles wat. De flesjes achter de toonbank kun je er ook bij vragen.
-    const flesjes = uitSchap('drinken').filter(({ id }) => vakken.some((vak) => vak.product === id));
-    return [...warm.slice(0, 3), ...brood.slice(0, 3), ...flesjes, ...warm.slice(3), ...brood.slice(3)];
-  }
-  if (!isGezellig(soort)) return warm;
-  return soort === 'bakker' ? [...brood, ...warm] : [...warm, ...brood];
+  const { eten, waren, cafe, ervoor } = ZAKEN[soort];
+  const eigen = eten?.kaart ?? waren?.kaart ?? cafe?.kaart;
+  if (eigen) return eigen.flatMap((schap) => uitSchap(schap));
+  const warm = uitSchap('heet');
+  if (ervoor !== 'luik') return warm;
+  const brood = uitSchap('brood');
+  // Op het ene bord passen zes regels: van alles wat. De flesjes achter de toonbank kun je er ook bij vragen.
+  const flesjes = uitSchap('drinken').filter(({ id }) => vakken.some((vak) => vak.product === id));
+  return [...warm.slice(0, 3), ...brood.slice(0, 3), ...flesjes, ...warm.slice(3), ...brood.slice(3)];
 }
 
 /** Rekent uit wat waar staat. Zonder beeld, dus ook te testen en te gebruiken voor wie er alleen doorheen loopt. */

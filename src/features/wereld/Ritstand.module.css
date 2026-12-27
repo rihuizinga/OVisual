@@ -1,0 +1,10 @@
+.halte {
+  width: fit-content;
+  margin: 0.25rem 0 0;
+  padding: 0.125rem 0.625rem;
+  border-radius: 1rem;
+  background: rgb(8 20 48 / 72%);
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 700;
+}

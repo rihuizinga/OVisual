@@ -1,0 +1,76 @@
+import { wachtOpAdem } from '@/lib/3d/herstel/uitval';
+import { meldKrap } from '@/lib/3d/licht/zuinig';
+import type { Beginkeuze, Plekbriefje } from '@/lib/3d/wereld/bouw/herstel';
+import type { Luisteraars } from '@/lib/3d/wereld/bouw/luisteraars';
+import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
+import { maakWereld, type Wereld } from '@/lib/3d/wereld/spel/maakWereld';
+
+// Een vers canvas per keer: een opgeruimd canvas kan niet opnieuw 3D tonen.
+function maakCanvas(houder: HTMLElement): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.tabIndex = 0;
+  canvas.setAttribute('role', 'application');
+  canvas.setAttribute('aria-label', 'Ren rond met de pijltjes. Draai met Q en E, zoom met plus en min.');
+  houder.append(canvas);
+  return canvas;
+}
+
+interface Opzet {
+  houder: HTMLElement;
+  gegevens: Stationsgegevens;
+  begin: Beginkeuze | null;
+  briefje: Plekbriefje;
+  /** Het beeld viel net weg; geef het toestel eerst even rust. */
+  naUitval: boolean;
+  luister: Luisteraars;
+  /** De wereld is gebouwd, maar hoort nog achter het laadscherm. */
+  bijWereld: (wereld: Wereld) => void;
+  /** Alles staat er: je mag erin. `berichten` zijn wat je intussen niet kon lezen. */
+  bijKlaar: (berichten: string) => void;
+  bijUitval: () => void;
+  bijFout: (fout: unknown) => void;
+}
+
+/** Bouwt de wereld in een nieuw beeld. Geeft terug hoe je alles weer weghaalt; je plek staat dan op het briefje. */
+export function bouwOp(opzet: Opzet): () => void {
+  const { houder, gegevens, begin, briefje, naUitval, luister, bijWereld, bijKlaar, bijUitval, bijFout } = opzet;
+  const canvas = maakCanvas(houder);
+  let [open, klaar, bericht]: [boolean, boolean, string] = [true, false, ''];
+  let wereld: Wereld | null = null;
+  canvas.addEventListener('webglcontextlost', () => {
+    if (!open) return;
+    open = false;
+    // Stond je er nog niet, dan geldt nog waar je naartoe ging.
+    if (wereld && klaar) briefje.plek = wereld.plek();
+    meldKrap();
+    bijUitval();
+  });
+  function bouw() {
+    try {
+      const nieuw = maakWereld(canvas, gegevens, {
+        ...luister,
+        bijBericht: (tekst) => (klaar ? luister.bijBericht(tekst) : void (bericht = tekst)),
+      }, { terug: briefje.plek, begin });
+      wereld = nieuw;
+      bijWereld(nieuw);
+      void nieuw.klaar.then(() => {
+        if (!open) return;
+        klaar = true;
+        briefje.plek = null;
+        bijKlaar(bericht);
+      });
+    } catch (fout) {
+      bijFout(fout);
+    }
+  }
+  // Eerst het laadscherm tekenen, dan pas bouwen: dat houdt de telefoon even bezig.
+  const klok = naUitval ? undefined : setTimeout(bouw, 30);
+  const stop = naUitval ? wachtOpAdem(bouw) : () => clearTimeout(klok);
+  return () => {
+    if (open && klaar && wereld) briefje.plek = { ...wereld.plek(), zelfWeg: true };
+    open = false;
+    stop();
+    wereld?.opruimen();
+    canvas.remove();
+  };
+}

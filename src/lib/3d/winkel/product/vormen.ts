@@ -42,7 +42,7 @@ function rond(profiel: readonly (readonly [straal: number, hoogte: number])[], b
   return maakVorm(plek, uv, index);
 }
 
-function maakVorm(plek: number[], uv: number[], index: number[]) {
+export function maakVorm(plek: number[], uv: number[], index: number[]) {
   const vorm = new THREE.BufferGeometry();
   vorm.setAttribute('position', new THREE.Float32BufferAttribute(plek, 3));
   vorm.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));

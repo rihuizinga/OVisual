@@ -5,7 +5,7 @@ import { heeftKaart } from './kiosk';
 import { plekkenVoorLuik } from './perronkiosk';
 import { zoekScanners } from './scanners';
 import { inWinkel, NAAR_VOREN, staVoor } from './stelsel';
-import type { Meubel, Sluis, Vakplek, Winkelmaat } from './typen';
+import { isMuur, staJeBuiten, type Meubel, type Sluis, type Vakplek, type Winkelmaat } from './typen';
 
 const STAP_M = 0.1;
 const RUIM_M = 0.34;
@@ -153,12 +153,12 @@ export function zoekPlekken(opzet: Opzet): Winkelplekken & { zelfscan: boolean }
   const scanners = zoekScanners(meubels, sluis);
   const binnen = sluis ? stand([sluis.ingang[0], sluis.z - 0.8], 0) : stand([0, -0.7], 0);
   const poort = sluis && stand([sluis.uitgang[0], sluis.z - 0.45], Math.PI);
-  const buiten = stand([sluis ? sluis.uitgang[0] : maat.soort === 'snacks' ? 0 : 0.6, maat.soort === 'snacks' ? 1.8 : 0.9], Math.PI);
-  if (maat.soort === 'snacks') {
+  const buiten = stand([sluis ? sluis.uitgang[0] : isMuur(maat.soort) ? 0 : 0.6, isMuur(maat.soort) ? 1.8 : 0.9], Math.PI);
+  if (isMuur(maat.soort)) {
     return { binnen: stand([0, 0.9], 0), buiten, poort: null, kassa, rij: [], personeel: [], wacht: [], ophalen: null, zelfscan, scanners };
   }
 
-  if (maat.soort === 'perronkiosk' && balie) {
+  if (staJeBuiten(maat.soort) && balie) {
     const ophalen = staVoor(balie, ophaalRechts(balie), balie.diep + 0.42);
     return { ...plekkenVoorLuik(kassa[0]!, ophalen), poort: null, kassa, scanners, zelfscan, ophalen, personeel: posten(balie) };
   }

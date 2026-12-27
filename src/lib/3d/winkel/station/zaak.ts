@@ -11,6 +11,7 @@ import type { Plaats } from '../../wereld/typen';
 import { bouwWinkelRustig, IK, verVan } from '../bouwWinkel';
 import { zoekRustig, type Wegennet } from '../mensen/wegzoeker';
 import { maakWinkelmensen, type Winkelmens } from '../mensen/winkelmensen';
+import { staJeBuiten } from '../indeling/typen';
 import { ZAKEN } from '../indeling/zaken';
 import { maakPlaatser, plaatsWinkel } from '../plaatsWinkel';
 import type { Werk } from '../werk';
@@ -33,7 +34,7 @@ export interface Winkelnieuws {
   bijKlank?: (klank: Klank, plek: Plaats) => void;
 }
 
-export interface Zaakopzet extends Winkelnieuws {
+interface Zaakopzet extends Winkelnieuws {
   navigatie: Wegennet;
   toeval: () => number;
   tas: Tas;
@@ -126,7 +127,7 @@ function laatZeggen(mensen: readonly Winkelmens[], winkel: string, actie: Dienst
 
 /** Bij een luik hoort ook wie er in de rij staat erbij: zolang gaat het rolluik niet dicht. */
 function maakIsBinnen({ soort, pand: { breed, diep } }: Stationswinkel) {
-  const voor = soort === 'perronkiosk' ? RIJ_M : DREMPEL_M;
+  const voor = staJeBuiten(soort!) ? RIJ_M : DREMPEL_M;
   return ({ x, y, z }: Plaats) => Math.abs(y) < 2 && Math.abs(x) < breed / 2 + 0.3 && z < voor && z > -diep - 0.3;
 }
 
@@ -175,7 +176,8 @@ export function* maakZaak(winkel: Stationswinkel, opzet: Zaakopzet) {
     zichtbaar: () => !rolluik.beneden(),
     /** Laat de winkel vast een tijdje draaien; doe dit nadat de vloeren in de navigatie staan. */
     *begin(): Werk<void> {
-      yield* zoekRustig(opzet.navigatie, binnen.plekken.buiten, binnen.plekken.binnen);
+      // Achter een dicht rolluik is geen weg naar binnen; ernaar zoeken gaat dan het hele station door.
+      if (open()) yield* zoekRustig(opzet.navigatie, binnen.plekken.buiten, binnen.plekken.binnen);
       for (let sec = 0; open() && sec < VOORAF_SEC; sec += VOORAF_STAP) {
         mensen.stap(VOORAF_STAP);
         binnen.staat.tik(VOORAF_STAP);

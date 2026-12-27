@@ -3,6 +3,7 @@ import type { Ritbron } from '@/lib/3d/trein/meerijden/meereis';
 import type { Opzet as Bediening } from '@/lib/3d/wereld/bediening';
 import type { Dingplekken } from '@/lib/3d/wereld/gebruik/aanwijzer';
 import type { Gebruiksstand } from '@/lib/3d/wereld/gebruik/maakGebruik';
+import type { Laadnieuws } from '@/lib/3d/wereld/laden/klaarzetter';
 import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
 import type { TreinOpPerron, Vertrek } from '@/services/ov/types';
 
@@ -15,12 +16,16 @@ export interface Wereldmelding {
   /** Waar je vanzelf naartoe loopt. */
   doel: string | null;
   ingecheckt: boolean;
+  /** De trein die met jou erin rijdt, en waar hij hierna stopt; null op een station. */
+  trein: string | null;
+  volgende: string | null;
   /** De conducteur staat voor je en kijkt je aan. */
   tegenover: boolean;
 }
 
 export const BEGINMELDING: Wereldmelding = {
-  waar: '', vliegt: false, kanNietLanden: false, doel: null, ingecheckt: false, tegenover: false,
+  waar: '', vliegt: false, kanNietLanden: false, doel: null, ingecheckt: false, trein: null, volgende: null,
+  tegenover: false,
 };
 
 /** Wat de wereld zelf ophaalt terwijl je rondloopt en meerijdt. Elke vraag gaat over het station met deze code. */
@@ -48,6 +53,8 @@ export interface Luisteraars {
   bijGesprek: (stand: Praatstand | null) => void;
   /** Wat er boven iemands hoofd staat, elk beeld. */
   bijWolk: (wolk: Wolk | null) => void;
+  /** Wat er al staat zolang de wereld wordt klaargezet. */
+  bijLaden?: (nieuws: Laadnieuws) => void;
   /** Even een zacht scherm bij een sprong, zoals door het dak naar buiten. */
   bijSprong: () => void;
   /** Je bent met de trein op een ander station. */

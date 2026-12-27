@@ -19,6 +19,8 @@ interface Opzet {
   vooraf: () => void;
   /** Is er iets dat vanzelf beweegt, zoals regen of lopende pijlen? */
   beweegt: () => boolean;
+  /** Staat er iets voor het hele beeld, dan loopt alles door maar tekenen we niet. Dan is het toestel vrij om te laden. */
+  achterScherm?: () => boolean;
 }
 
 /** Vanaf deze helderheid gloeit iets, en feller dan het tweede getal telt niet: anders verdwijnt een hele gevel in één spiegeling. */
@@ -41,8 +43,19 @@ export function zonderRandglad(vel: THREE.WebGLRenderTarget) {
   vel.depthBuffer = false;
 }
 
+/**
+ * Maakt alles in de scène vast klaar voor de grafische kaart, terwijl de pagina gewoon blijft reageren. Anders gebeurt dat bij het
+ * eerste beeld, en staat alles even stil. Het vel telt mee: voor een ander vel zou de kaart het werk daarna opnieuw doen.
+ */
+async function maakKlaar({ renderer, scene, camera }: Pick<Opzet, 'renderer' | 'scene' | 'camera'>, vel: THREE.WebGLRenderTarget) {
+  renderer.setRenderTarget(vel);
+  const klaar = renderer.compileAsync(scene, camera);
+  renderer.setRenderTarget(null);
+  await klaar;
+}
+
 /** Tekent alleen als er iets verandert, dat spaart de batterij. */
-export function maakTekenaar({ renderer, scene, camera, vooraf, beweegt }: Opzet) {
+export function maakTekenaar({ renderer, scene, camera, vooraf, beweegt, achterScherm = () => false }: Opzet) {
   const beeld = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
   zonderRandglad(beeld.writeBuffer);
   beeld.addPass(new RenderPass(scene, camera));
@@ -61,6 +74,9 @@ export function maakTekenaar({ renderer, scene, camera, vooraf, beweegt }: Opzet
     vooraf();
     const nu = performance.now();
     const gaatDoor = beweegt();
+    clearTimeout(volgende);
+    if (gaatDoor) volgende = setTimeout(vraagBeeld, BEWEGING_MS);
+    if (achterScherm()) return scene.updateMatrixWorld();
     // Het laatste beeld blijft staan, dus dat krijgt altijd de juiste schaduw.
     if (!gaatDoor || nu - laatsteSchaduw > (renderer.getPixelRatio() < scherpst ? SCHADUW_TRAAG_MS : SCHADUW_MS)) {
       renderer.shadowMap.needsUpdate = true;
@@ -73,8 +89,6 @@ export function maakTekenaar({ renderer, scene, camera, vooraf, beweegt }: Opzet
       renderer.setPixelRatio(scherpte);
       beeld.setPixelRatio(scherpte);
     }
-    clearTimeout(volgende);
-    if (gaatDoor) volgende = setTimeout(vraagBeeld, BEWEGING_MS);
   };
   function vraagBeeld() {
     gevraagd ||= requestAnimationFrame(teken);
@@ -94,6 +108,7 @@ export function maakTekenaar({ renderer, scene, camera, vooraf, beweegt }: Opzet
 
   return {
     vraagBeeld,
+    maakKlaar: () => maakKlaar({ renderer, scene, camera }, beeld.readBuffer),
     opruimen() {
       clearTimeout(volgende);
       cancelAnimationFrame(gevraagd);

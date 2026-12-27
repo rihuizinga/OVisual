@@ -69,7 +69,7 @@ BAG-pand 0503100000036823, Houttuinen 6. De vorm van het Kadaster is een platte 
   brug (AHN), en de breedte van de houten stroken en het rode asfalt (luchtfoto).
 - **Geschat**: het hek, de vorm van de ligstoelen en de leuning bij de trap.
 - **Hoogtes**: het water ligt hier 2,25 meter onder de straat en het onderste pad 1,57 meter, allebei gemeten (AHN).
-  De brug is nog vlak, tot de loopvloer meebolt.
+  Op de brug loop je over de bolling heen.
 - **De Bolk**: vermoedelijk het hoekpand Buitenwatersloot 3; in de adressenregistratie heeft het een bijeenkomstfunctie. We
   vonden geen open bron, dus er staat geen naam op de gevel. De lichte kleur is geschat. Het dak is op de luchtfoto grijs, niet rood.
 
@@ -90,6 +90,18 @@ BAG-pand 0503100000029905, in `src/lib/3d/omgeving/bijzonder/oudstation/`, met d
   navigatie `pleinvloeren` gebruikt; de kade ligt bovendien verder van het station dan de 180 meter waar je nu loopt.
 - **Gewicht**: het gebouw is 2.754 driehoeken in één tekenopdracht, 330 kB en zonder afbeeldingen. De tuin zit in de vorm van het plein;
   de planten erin zijn ongeveer 50.000 kleine driehoeken in één opdracht, 270 kB.
+
+### Hotel en kantoor aan het Van Leeuwenhoekpark
+
+`src/lib/3d/omgeving/bijzonder/blokken/`: hotel The Social Hub (BAG-pand 0503100000036715) en het kantoor ernaast (0503100000036329).
+Dat het hotel op Van Leeuwenhoekpark 1 zit, staat in het BREEAM-NL-register. De vormen van het Kadaster zijn verborgen.
+
+- **Gemeten**: de omtrek (BAG) en de hoogte van elk bouwdeel (AHN): de voet van het hotel 18 meter, de toren 33, het zuidelijke deel 27.
+  Ook de binnenplaats van het hotel en de open zuidkant van het kantoor komen uit de hoogtekaart, op ongeveer een meter nauwkeurig.
+- **Naar een beschrijving van foto's**: het raster van ramen, de kleuren, het hoge glas beneden en de plek van de naam.
+- **Geschat**: de maat van een raam, hoe diep het ligt, en de lampen en meubels achter het glas. De letters zijn een gewoon lettertype.
+- **Gewicht**: 152 driehoeken in één tekenopdracht, plus drie naambordjes met één beeld van 512 bij 64 (ongeveer 0,2 MB). De diepte van de
+  ramen rekent de grafische kaart per beeldpunt uit.
 
 ## Straten
 
@@ -169,6 +181,8 @@ straat.opruimen();
 - Hugo de Groot heeft drie maten. De fijnste ontstaat pas binnen 6 meter en gaat na 9 meter weer weg (`kerk/hugoDichtbij.ts`).
 - `zitplekken.ts`: op de brede plaat rond Hugo de Groot kun je op twaalf plekken zitten.
 - Kleine details vloeien in ruim een halve seconde in en uit (`maakOvergang` in `vorm/lagen.ts`), zodat je niets ziet verspringen.
+- `kramen/`: de weekmarkt, op donderdag. Dat de markt dan op de Markt staat is bekend; de uren (9 tot 17), de rijen, de soorten kramen en
+  de kleuren zijn geschat. Of het marktdag is, beslist de wereld als je hem opent.
 - `infoborden.ts`: naast Hugo de Groot staat een bordje dat je kunt lezen. Het bordje zelf is bedacht; de feiten zijn algemeen bekend.
 - `orgel/` is er binnen 150 meter. Muziek en poppen lezen allebei `orgelNu`, dus ze lopen gelijk. Het front is één eigen tekening van 1024 bij 512.
 - Al het andere deelt één materiaal zonder plaatjes. Muren en daken gebruiken dezelfde tekening als de huizen eromheen (`teken.ts`).
@@ -238,11 +252,18 @@ perken zijn tot ongeveer 25 meter fijn. Het fotoblad onder de straat bestaat uit
 
 Gemeten in de wandelwereld op 390 bij 844, alles meegeteld, met mensen en station (duizenden driehoeken, beeld en schaduw samen):
 
-| Plek in Delft | Eerst | Nu | Waarvan mensen en stationsgebouw |
+| Plek in Delft | Eerst | Nu | Waarvan mensen op afstand |
 | --- | --- | --- | --- |
-| Markt | 283 | 191 | 31 |
-| Stationsplein | 477 | 315 | 135 |
-| Bij het water naast het station | 354 | 247 | 84 |
+| Markt | 283 | 190 | 31 |
+| Stationsplein | 477 | 271 | 70 |
+| Oude gracht, naar het station | 362 | 270 | 31 |
+
+Een deel van de winst op het stationsplein en aan de gracht komt van het lichtere stationsgebouw.
+
+Op straat staat bijna alles achter een ander huis. `zicht/` rekent dat uit zonder te tekenen: `dakraster.ts` onthoudt per tegel om de
+twee meter hoe hoog het dak is, `horizon.ts` kijkt vanaf jouw plek rond hoe ver de huizen boven de grond uitkomen, en `verberg.ts`
+laat weg wat er helemaal achter valt. Dat gebeurt opnieuw na elke meter die je loopt, en niet in een rijdende trein of onder een dak.
+Bij twijfel blijft iets staan. Nagerekend op 28 plekken in Delft: met en zonder weglaten is het beeld tot op de pixel gelijk.
 
 Eerder gemeten, om de maat van een vak te kiezen: op 390 bij 844, met station, straat en schaduw, zonder mensen en straatmeubilair (duizenden driehoeken / tekenopdrachten):
 

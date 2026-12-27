@@ -26,6 +26,8 @@ export function maakMeerijden(opzet: Opzet) {
     groep, trein, bron, volgende, naam, bedienbaar, zitplekken,
     midden: onderweg.midden,
     nogMeters: onderweg.nogMeters,
+    /** Seconden tot de verwachte aankomst. */
+    nogSec: onderweg.nogSec,
     zetLampen: onderweg.zetLampen,
     /** Een nieuwere verwachte aankomsttijd, in milliseconden. */
     zetAankomst: onderweg.zetAankomst,

@@ -27,9 +27,14 @@ const ZONDER_LIFT = { zonderTrappen: false, zonderLiften: true, metKaart: true }
 
 const ver = (a: Plaats, b: Plaats) => Math.hypot(a.x - b.x, a.z - b.z);
 
+/** Wie op een trein wacht, gaat niet in de publiekshal van de gemeente zitten: de trap daarheen telt niet mee. */
+const NIET_VOOR_REIZIGERS: readonly Gebied[] = ['bordes-gemeente'];
+
 /** Alle trappen en roltrappen, met op een roltrap alleen de kant op waarin hij draait. */
 function leesVerbindingen({ plekken, vloeren }: Pick<Stationswereld, 'plekken' | 'vloeren'>): Verbinding[] {
-  return plekken.filter(({ soort, eind }) => (soort === 'trap' || soort === 'roltrap') && eind === 'boven').flatMap((boven) => {
+  const trappen = plekken.filter(({ soort, eind, vloer }) =>
+    (soort === 'trap' || soort === 'roltrap') && eind === 'boven' && !NIET_VOOR_REIZIGERS.includes(vloer));
+  return trappen.flatMap((boven) => {
     const naam = boven.id.replace(/-boven$/, '');
     const onder = plekken.find(({ id }) => id === `${naam}-onder`);
     if (!onder) return [];

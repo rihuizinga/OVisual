@@ -15,13 +15,15 @@ const LEEFTIJD: Record<Reiziger['uiterlijk']['lijf']['leeftijd'], Leeftijd> = {
 /** Zo iemand als je ziet: een koptelefoon, een stok of haast hoor je terug in het gesprek. */
 export function persoonVan(r: Reiziger): Persoon {
   const { lijf: { leeftijd }, accessoires: { koptelefoon, stok } } = r.uiterlijk;
+  if (r.dienst) return maakPersoon(r.wie, LEEFTIJD[leeftijd], { rol: r.dienst });
   const kenmerk = leeftijd === 'kind' ? 'metOuder' : stok ? 'stok' : undefined;
   const { afstand, ...persoon } = maakPersoon(r.wie, LEEFTIJD[leeftijd], kenmerk && { kenmerk });
   const ziet = r.haast ? 'haast' : koptelefoon && r.gezelschap === null ? 'koptelefoon' : afstand === 'rust' ? 'rust' : undefined;
   return ziet && leeftijd !== 'kind' ? { ...persoon, afstand: ziet } : persoon;
 }
 
-export function naamVan({ uiterlijk: { lijf, accessoires } }: Reiziger): string {
+export function naamVan({ dienst, uiterlijk: { lijf, accessoires } }: Reiziger): string {
+  if (dienst) return 'Conducteur';
   if (lijf.leeftijd === 'kind') return 'Kind';
   if (accessoires.stok) return 'Reiziger met een stok';
   return accessoires.koffer ? 'Reiziger met een koffer' : 'Reiziger';
@@ -34,7 +36,8 @@ export function kruin({ houding: { x, y, z }, uiterlijk: { lijf }, zit }: Reizig
 
 /** Wie op een trap loopt of net gaat zitten, kun je even niet aanspreken; met de hele groep niet. */
 export function kanPraten(r: Reiziger, navigatie: RustigeNavigatie): boolean {
-  if (r.passagier) return true;
+  // Tijdens zijn ronde komt de conducteur zelf naar je toe.
+  if (r.passagier) return !r.dienst || r.houding.scanner === undefined;
   return groepVan(r).every(({ loper, zit, nog, rit, fase }) => {
     // In de trein: wie daar blijft, en wie is ingestapt als de trein rijdt.
     if (rit) return fase === 'is er' && (rit.wil === 'blijft' || rit.mee !== null);
@@ -71,6 +74,8 @@ interface Nu {
   weer: Weer | null;
   vertrekken: readonly Vertrektijd[];
   moment: number;
+  /** Wat er in een rijdende trein klopt voor een gesprek met de conducteur. */
+  dienst?: () => Partial<Omgeving>;
 }
 
 function plekVan(r: Reiziger, navigatie: RustigeNavigatie): Plek {
@@ -80,11 +85,13 @@ function plekVan(r: Reiziger, navigatie: RustigeNavigatie): Plek {
 }
 
 /** Wat er nu echt klopt, voor een gesprek met deze persoon. De trein is de eerstvolgende van het spoor waar iemand heen gaat. */
-export function omgevingVan(r: Reiziger, navigatie: RustigeNavigatie, { plekken, station, weer, vertrekken, moment }: Nu): Omgeving {
+export function omgevingVan(
+  r: Reiziger, navigatie: RustigeNavigatie, { plekken, station, weer, vertrekken, moment, dienst }: Nu,
+): Omgeving {
   const plek = plekVan(r, navigatie);
   const basis = { moment: new Date(moment), plek, weer, houding: houdingVan(r), heeft: spullenVan(r) };
   // In de trein ligt het station achter je.
-  if (plek === 'trein') return basis;
+  if (plek === 'trein') return r.dienst ? { ...basis, ...dienst?.() } : basis;
   Object.assign(basis, { bij: nabij(r.loper.plek, plekken), ...(station && { station }) });
   return r.reisdoel === 'vertrekt' ? { ...basis, ...treinVan(vertrekken, moment, r.spoor) } : basis;
 }

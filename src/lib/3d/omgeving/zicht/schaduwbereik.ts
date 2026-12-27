@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { laatSchuilgaan } from './schuil';
+import { maakVerberger } from './verberg';
 
 /** Zo ver om je heen zie je op straat of er schaduw ligt. Vanuit de lucht kijk je verder. */
 const ZICHT_M = 120;
@@ -77,16 +79,22 @@ const DAKWERK_M = 220;
 export function maakVakkiezer(groep: THREE.Object3D, isVak: (deel: THREE.Object3D) => boolean) {
   let zon: THREE.DirectionalLight | null = null;
   const kant = new THREE.Vector3();
+  const verberger = maakVerberger(groep);
   return (ik: THREE.Vector3, blik: Blik | null = null) => {
     zon ??= zoekZon(groep);
     if (zon) kant.copy(zon.position).sub(zon.target.position).normalize();
     const vliegt = ik.y > IN_DE_LUCHT_M;
+    verberger.kijk(ik);
     groep.traverse((deel) => {
-      if (!isVak(deel)) return;
-      const blok = grens.copy((deel as THREE.Mesh).geometry.boundingBox!).applyMatrix4(deel.matrixWorld);
+      if (!(deel instanceof THREE.Mesh)) return;
+      if (!isVak(deel)) return void laatSchuilgaan(deel, verberger.gaatDingSchuil(deel));
+      const blok = grens.copy(deel.geometry.boundingBox!).applyMatrix4(deel.matrixWorld);
       const fijn = deel.userData.fijn === true;
       deel.visible = !fijn || vliegt || blok.distanceToPoint(ik) < DAKWERK_M;
-      deel.castShadow = (!fijn || vliegt) && (!zon || valtInZicht(blok, ik, kant, blik));
+      deel.castShadow = deel.visible && (!fijn || vliegt) && (!zon || valtInZicht(blok, ik, kant, blik));
+      const schuil = deel.visible && verberger.gaatSchuil(deel);
+      if (deel.castShadow) laatSchuilgaan(deel, schuil);
+      else if (schuil) deel.visible = false;
     });
   };
 }

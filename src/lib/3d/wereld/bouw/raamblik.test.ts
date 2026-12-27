@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { kijkNaarRaam, leunAchterover, plekOmOpTeStaan } from './raamblik';
+import { kijkNaarRaam, leunOver, plekOmOpTeStaan } from './raamblik';
 
 // Het gangpad loopt van zuid naar noord; oost is x groter.
 const GANG = { x: 0, y: 0, z: 0 };
@@ -13,7 +13,7 @@ test('je kijkt schuin naar het raam, aan welke kant je ook zit en welke kant je 
       expect(Math.sign(Math.sin(kijk))).toBe(Math.sign(x));
       expect(Math.cos(kijk - hoek)).toBeGreaterThan(0.8);
       // Je hoofd leunt naar achteren en naar het gangpad.
-      const { x: opzij, z: langs } = leunAchterover({ x, y: 0, z: 0, hoek }, GANG);
+      const { x: opzij, z: langs } = leunOver({ x, y: 0, z: 0, hoek }, GANG);
       expect(Math.sign(opzij)).toBe(-Math.sign(x));
       expect(Math.sign(langs)).toBe(Math.sign(Math.cos(hoek)));
     }
@@ -35,19 +35,34 @@ test('opstaan kan altijd, waar je ook heen kijkt, en de knop hangt aan de kant v
 
 test('weet de stoel zijn raam, dan draai je daarheen, maar nooit zo ver dat je alleen nog wand ziet', () => {
   const stoel = { x: 0.8, y: 0, z: 0, hoek: 0 };
-  expect(kijkNaarRaam(stoel, GANG, { x: 1.4, y: 1.2, z: -1.1 })).toBeCloseTo(Math.atan2(0.6, 1.1));
+  expect(kijkNaarRaam(stoel, GANG, { x: 1.4, y: 1.2, z: -1.1 })).toBeCloseTo(1.15);
+  expect(kijkNaarRaam(stoel, GANG, { x: 1.4, y: 1.2, z: -0.24 })).toBeCloseTo(Math.atan2(0.6, 0.24));
   for (const z of [-3, -0.4, 0.4]) {
     const kijk = kijkNaarRaam(stoel, GANG, { x: 1.4, y: 1.2, z });
-    expect(kijk).toBeGreaterThan(0.4);
-    expect(kijk).toBeLessThan(0.65);
+    expect(kijk).toBeGreaterThan(1.1);
+    expect(kijk).toBeLessThan(1.3);
   }
   const andersom = kijkNaarRaam({ ...stoel, x: -0.8, hoek: Math.PI }, GANG, { x: -1.4, y: 1.2, z: 0.9 });
   expect(Math.sin(andersom)).toBeLessThan(0);
   expect(Math.cos(andersom)).toBeLessThan(0);
 });
 
+test('kijk je naar je raam, dan zit de leuning van de stoel naast je er niet voor', () => {
+  // Op de stoel aan het gangpad. De leuning naast je loopt van je rug tot net achter het midden van de zitting.
+  const stoel = { x: 0.55, y: 0, z: 0, hoek: 0 };
+  const raam = { x: 1.4, y: 1.2, z: -0.3 };
+  const oog = leunOver(stoel, GANG, raam);
+  const kijk = kijkNaarRaam(stoel, GANG, raam);
+  // Ook aan de rand van het beeld kijk je er nog langs.
+  const rand = kijk + 0.25;
+  const bijBuur = oog.z - Math.cos(rand) * ((0.5 - oog.x) / Math.sin(rand));
+  expect(bijBuur).toBeLessThan(0);
+  // En wie tegenover je zit, met de borst nog geen meter verder, vult het beeld niet.
+  expect(Math.atan2(0.9 - oog.x, oog.z + 0.85)).toBeLessThan(kijk - 0.25);
+});
+
 test('op een klapstoel dwars in de wagon kijk je recht vooruit', () => {
   const stoel = { x: 1.1, y: 0, z: 0, hoek: -Math.PI / 2 };
   expect(kijkNaarRaam(stoel, GANG)).toBe(stoel.hoek);
-  expect(leunAchterover(stoel, GANG)).toEqual({ x: 0, z: 0 });
+  expect(leunOver(stoel, GANG)).toEqual({ x: 0, z: 0 });
 });

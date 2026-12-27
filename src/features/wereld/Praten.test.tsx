@@ -44,6 +44,12 @@ test('een schermlezer hoort alleen wat iemand tegen jou zegt', () => {
   expect([vak.textContent, vak.getAttribute('aria-live')]).toEqual(['Heb jij de kat?', 'off']);
   zetWolk(vak, { tekst: 'Kijk uit!', voorJou: true, x: 0.5, y: 0.3, buitenBeeld: true });
   expect([vak.getAttribute('aria-live'), vak.hasAttribute('data-buiten')]).toEqual(['polite', true]);
+  // Tegen jou gezegd, maar daar staan al knoppen: dan komt de zin eronder.
+  const knoppen = vak.parentElement!.appendChild(document.createElement('div'));
+  knoppen.toggleAttribute('data-kaart', true);
+  knoppen.getBoundingClientRect = () => ({ top: 60, bottom: 200 }) as DOMRect;
+  zetWolk(vak, { tekst: 'Mag ik je pas zien?', voorJou: true, x: 0.5, y: 0.1 });
+  expect(vak.style.getPropertyValue('translate')).toMatch(/ 212px$/);
   zetWolk(vak, null);
   expect(vak.textContent).toBe('');
 });

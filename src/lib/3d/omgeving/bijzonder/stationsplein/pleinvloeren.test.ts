@@ -54,6 +54,9 @@ test('je kunt overal gaan zitten: op elke tuinrand en op elke plek aan het water
 test('ligt de tuin hoger, dan kom je er over beide trappen en over de helling', () => {
   const { vloeren } = pleinvloeren(grond, midden, 1.1)!;
   const navigatie = loopwereld(1.1);
+  // De strook langs het kantoor, aan de overkant van het fietspad, hoort niet bij de tuin en blijft op straathoogte.
+  expect(navigatie.vloerBij({ x: 2, y: 0, z: 67 })?.hoogte(2, 67)).toBe(0);
+  expect(vloeren.filter(({ id }) => id.startsWith('tuinpad'))).toHaveLength(2);
   const terras = { x: tuin.hoek[0] - 4, y: 1.1, z: tuin.hoek[1] + 30 };
   expect(navigatie.vloerBij(terras)?.hoogte(terras.x, terras.z)).toBe(1.1);
   const route = navigatie.route(BUSPLEIN, terras);

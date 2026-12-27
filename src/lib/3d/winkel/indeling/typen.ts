@@ -2,10 +2,10 @@ import type { Winkelplekken } from '@/lib/winkel/mensen/stap';
 import type { Schapsoort } from '@/lib/winkel/producten';
 import type { Hindernis, Stand, Vloer, Zitplek } from '../../wereld/typen';
 
-export type Winkelsoort = 'supermarkt' | 'kiosk' | 'koffie' | 'snacks' | 'bakker' | 'winkel';
+export type Winkelsoort = 'supermarkt' | 'kiosk' | 'koffie' | 'snacks' | 'bakker' | 'grill' | 'winkel';
 
 /** Zaken waar je even blijft zitten: warm licht, hout en tafeltjes. */
-export const isGezellig = (soort: Winkelsoort) => soort === 'koffie' || soort === 'bakker';
+export const isGezellig = (soort: Winkelsoort) => soort === 'koffie' || soort === 'bakker' || soort === 'grill';
 
 /** Maten in meters. De open voorkant ligt op z = 0 en je loopt naar binnen richting -z; x = 0 is het midden. */
 export interface Winkelmaat {
@@ -17,7 +17,7 @@ export interface Winkelmaat {
 
 export type Meubelsoort =
   | 'koeling' | 'koelwand' | 'schap' | 'fruit' | 'rek' | 'zelfscan' | 'koffie' | 'toonbank' | 'vitrine' | 'achterwand'
-  | 'mandjes' | 'tassen' | 'tafel' | 'luikwand' | 'bak' | 'bar' | 'servies';
+  | 'mandjes' | 'tassen' | 'tafel' | 'luikwand' | 'bak' | 'bar' | 'servies' | 'bank';
 
 export interface Meubel {
   id: string;

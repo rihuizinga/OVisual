@@ -1,6 +1,7 @@
 import type { Haltetrein } from '../../trein/halte/haltetrein';
 import type { Aanwezige } from '../../trein/bediening/bediening';
-import { maakAankomst } from '../trein/aankomst';
+import { maakAankomst, neemUitTrein } from '../trein/aankomst';
+import { leesDeuren } from '../trein/deuren';
 import { isOpen, isVertrokken, rijdMee } from '../trein/meerijden';
 import { maakOvergeven } from '../trein/overgeven';
 import type { Perrondienst, Perronopzet } from '../trein/perrondienst';
@@ -25,6 +26,7 @@ export function maakRustigPerron(opzet: Perronopzet): Perrondienst {
 
   function regelTrein(halte: Haltetrein, sec: number) {
     if (halte.fase === 'komt' && !gevuld.has(halte) && halte.langs !== 0 && komAan(halte)) gevuld.add(halte);
+    if (isOpen(halte)) neemUitTrein(halte, leesDeuren(halte), opzet);
     const nog = (beurt.get(halte) ?? 0) - sec;
     beurt.set(halte, nog);
     if (isOpen(halte) && nog <= 0 && (stapUit(halte) || stapIn(halte))) beurt.set(halte, BEURT_SEC);

@@ -50,6 +50,7 @@ function bouwLuiken(plaats: Bouwplaats, laag: Laag, luiken: readonly Luik[]) {
   plaats.bewegers.push({
     laag,
     groep: reeks,
+    vanBuiten: 48,
     ververs(sec) {
       let anders = false;
       luiken.forEach(({ isOpen }, i) => {

@@ -11,6 +11,7 @@ import { maakBotsen } from './botsen';
 import { maakGesprekken, type Botszinnen, type Lopend, type Praatstand } from './gesprekken';
 import type { Passagier } from '../../trein/reizigers/passagier';
 import { maakPraatcamera } from './praatcamera';
+import { maakDienstpraat } from './dienst';
 import { alsReiziger, wordtPassagier } from './treinmensen';
 import { kanPraten, kruin, naamVan } from './wie';
 import { maakWolkjes, type Wolk } from './wolkje';
@@ -131,7 +132,7 @@ interface Aansprekers extends Pick<Opzet, 'speler'> {
 /** Spreekt iemand aan; het gesprek begint zodra de verhalen geladen zijn. */
 function maakAanspreker({ lader, wolkjes, gesprekken, speler, bijFout }: Aansprekers) {
   let gevraagd: Reiziger | null = null;
-  function spreekAan(r: Reiziger, zit: boolean) {
+  function spreekAan(r: Reiziger, zit: boolean, alleen?: readonly string[]) {
     const { wie } = r;
     gevraagd = r;
     wolkjes.stil();
@@ -139,7 +140,7 @@ function maakAanspreker({ lader, wolkjes, gesprekken, speler, bijFout }: Aanspre
     lader.lang().then(
       (verhalen) => {
         gevraagd = null;
-        if (r.wie === wie) gesprekken.spreekAan(r, speler.plek, verhalen, zit);
+        if (r.wie === wie) gesprekken.spreekAan(r, speler.plek, alleen ? verhalen.filter(({ id }) => alleen.includes(id)) : verhalen, zit);
       },
       () => {
         gevraagd = null;
@@ -149,11 +150,16 @@ function maakAanspreker({ lader, wolkjes, gesprekken, speler, bijFout }: Aanspre
     );
   }
   /** Wie je net aansprak, terwijl de verhalen nog laden. */
-  return { gevraagd: () => gevraagd, spreekAan };
+  return { gevraagd: () => gevraagd, met: () => gevraagd ?? gesprekken.met(), spreekAan };
 }
 
 /** De trein neemt mensen van het station mee. */
-const maakOverstap = ({ met, wissel }: ReturnType<typeof maakGesprekken>, gevraagd: () => Reiziger | null) => ({
+const maakOverstap = ({ met, wissel, breekAf }: ReturnType<typeof maakGesprekken>, gevraagd: () => Reiziger | null, toeval: Toeval) => ({
+  /** De trein van deze persoon is er. Een gesprek met jou houdt dan op. */
+  treinIsEr(r: Reiziger) {
+    if (met() === r) breekAf(DAAR_IS_HIJ[Math.floor(toeval() * DAAR_IS_HIJ.length)]!);
+    laatGaan(groepVan(r));
+  },
   /** Wordt iemand net aangesproken? Dan verandert er even niets. */
   begint: (r: Reiziger) => gevraagd() === r,
   /** Dezelfde persoon hoort nu bij de trein; een gesprek loopt gewoon door. */
@@ -175,7 +181,8 @@ export function maakPraat({ mensen, passagiers = () => [], navigatie, speler, ca
   const gesprekken = maakGesprekken({ wolkjes, omgeving, toeval, meld: (stand) => scherm?.bijGesprek(stand) });
   const [babbels, botsen] = [maakBabbels(wolkjes, toeval), maakBotsen(wolkjes, toeval)];
   const beeld = camera && maakPraatcamera(camera, navigatie, rustig, dicht ?? (() => false));
-  const { gevraagd, spreekAan } = maakAanspreker({ lader, wolkjes, gesprekken, speler, bijFout: () => scherm?.bijBericht(LUKT_NIET) });
+  const { gevraagd, met, spreekAan } = maakAanspreker({ lader, wolkjes, gesprekken, speler, bijFout: () => scherm?.bijBericht(LUKT_NIET) });
+  const dienst = maakDienstpraat({ zeg: wolkjes.zeg, spreekAan, met, breekAf: gesprekken.breekAf });
   const punten = maakAanspreekpunten({ mensen: () => [...opStation(), ...passagiers().map(alsReiziger)], navigatie }, spreekAan);
 
   return {
@@ -189,26 +196,25 @@ export function maakPraat({ mensen, passagiers = () => [], navigatie, speler, ca
       if (bij.length > 0) lader.lang().catch(() => {});
       return bij;
     },
+    /** Voor wie in de trein werkt. */
+    dienst: dienst.wereld,
     antwoord: gesprekken.antwoord,
     stop: gesprekken.stop,
-    /** De trein van deze persoon is er. Een gesprek met jou houdt dan op. */
-    treinIsEr(r: Reiziger) {
-      if (gesprekken.met() === r) gesprekken.breekAf(DAAR_IS_HIJ[Math.floor(toeval() * DAAR_IS_HIJ.length)]!);
-      laatGaan(groepVan(r));
-    },
-    ...maakOverstap(gesprekken, gevraagd),
+    ...maakOverstap(gesprekken, gevraagd, toeval),
     /** Met wie je nu praat. */
     met: gesprekken.met,
     /** Zover draai jij je hoofd en bovenlijf als je zit te praten. */
     blik(ik: Stand): number | undefined {
-      const r = gevraagd() ?? gesprekken.met();
+      const r = met() ?? dienst.kijkt();
       return r ? draaiZittend(ik, r.houding) : undefined;
     },
     /** Kijk je tijdens dit gesprek door je eigen ogen? */
     eigenOgen: () => beeld?.eigenOgen() ?? false,
     /** Schuift het beeld naast je schouder; roep dit na de gewone camera aan. */
-    kader: (sec: number, ik: Stand, zit: Zitplaats | null = null) =>
-      beeld?.ververs(sec, ik, (zit && !zit.staat) || Math.hypot(speler.vx, speler.vz) < LOOPT_WEG_MS ? gesprekken.met() : null, zit),
+    kader(sec: number, ik: Stand, zit: Zitplaats | null = null) {
+      const blijft = (zit && !zit.staat) || Math.hypot(speler.vx, speler.vz) < LOOPT_WEG_MS;
+      beeld?.ververs(sec, ik, blijft ? gesprekken.met() ?? dienst.kijkt() : null, zit);
+    },
     /** Je rijdt het station uit: wie daar achterblijft, praat niet verder. Met wie in de trein zit wel. */
     vertrek() {
       if (!onderweg && gesprekken.met()?.passagier === undefined) gesprekken.breekAf(DAG);
@@ -224,7 +230,7 @@ export function maakPraat({ mensen, passagiers = () => [], navigatie, speler, ca
       const [er, kort] = [opStation(), lader.kort()];
       gesprekken.ververs(sec, speler.plek);
       if (kort) {
-        if (gevraagd() ?? gesprekken.met()) babbels.stop();
+        if (met()) babbels.stop();
         else {
           botsen(sec, er, speler, kort.botszinnen);
           if (!wolkjes.voorJou()) babbels.ververs(sec, er, speler.plek, kort, omgeving);

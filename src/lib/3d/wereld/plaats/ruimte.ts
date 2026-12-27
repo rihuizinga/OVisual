@@ -97,6 +97,8 @@ export const meetRuimte = (groep: THREE.Object3D, kader: THREE.Box3): Ruimte => 
 /** Verdeelt een gebouw in blokjes van een halve meter en onthoudt welke gevuld zijn. */
 export function* werkRuimte(groep: THREE.Object3D, kader: THREE.Box3): Werk<Ruimte> {
   const { min, max } = kader.clone().expandByScalar(RAND_M);
+  // Het rooster ligt vast: bouwt iemand er iets aan, dan verschuiven de blokjes in de rest van het gebouw niet mee.
+  min.divideScalar(CEL_M).floor().multiplyScalar(CEL_M);
   const cellen = (maat: number) => Math.ceil(maat / CEL_M) + 1;
   const [breed, hoog, diep] = [cellen(max.x - min.x), cellen(max.y - min.y), cellen(max.z - min.z)];
   const vol = new Uint8Array(Math.ceil((breed * hoog * diep) / 8));

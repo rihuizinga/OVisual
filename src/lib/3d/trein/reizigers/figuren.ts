@@ -3,7 +3,7 @@ import { kortsteDraai } from '@/lib/rekenen/getal';
 import { maakPersonages, type Personages } from '../../personage/personages';
 import type { Uiterlijk } from '../../personage/uiterlijk';
 import { draaiZittend } from '../../reizigers/praat/zittend';
-import type { Plaats } from '../../wereld/typen';
+import type { Plaats, Stand } from '../../wereld/typen';
 import type { Stoelplek } from '../plan/typen';
 import type { Spoorbocht } from '../vorm/spoorbocht';
 import { MEESTE } from './garderobe';
@@ -25,8 +25,10 @@ const DRAAI = 0.75;
 export interface Inzittende {
   passagier: Passagier;
   waar: () => { langs: number; hoogte: number };
-  /** Wie instapte of staat, valt meer op dan wie achter een rugleuning zit, en mag dus niet zomaar uit beeld vallen. */
-  voorrang?: true;
+  /** Precies, in de meters van de trein. */
+  stand: () => Stand;
+  /** Wie instapte of staat, valt meer op dan wie achter een leuning zit, en gaat dus voor. De conducteur is er altijd bij. */
+  voorrang?: true | 'altijd';
   /** Zet de houding voor dit beeld, waar de trein nu is. */
   houd: (tijd: number) => void;
 }
@@ -44,12 +46,16 @@ export function maakVasten(
     const passagier = wie.get(zitter.stoel)!;
     const { langs, opzij, hoogte, kijk, maat } = zitter;
     passagier.maat = maat === null ? null : wie.get(maat)!;
+    const stand: Stand = {
+      x: langs + kijk[0] * VOORUIT_M, y: hoogte, z: opzij + kijk[1] * VOORUIT_M, hoek: Math.atan2(kijk[0], -kijk[1]),
+    };
     return {
       passagier,
       waar: () => zitter,
+      stand: () => stand,
       houd(tijd) {
         const { gebaar, kijkt } = zitgedrag(zitter, tijd);
-        const plek = bocht.naarWereld({ langs: langs + kijk[0] * VOORUIT_M, opzij: opzij + kijk[1] * VOORUIT_M, hoogte });
+        const plek = bocht.naarWereld({ langs: stand.x, opzij: stand.z, hoogte });
         const hoek = bocht.hoek(langs, kijk);
         const blik = kijkt ? kijkOpzij(bocht, langs, hoek, kijkt === 'maat' ? stoelen[maat!]!.opzij - opzij : opzij) : 0;
         Object.assign(passagier.houding, { ...plek, hoek, gebaar, blik });
@@ -65,7 +71,15 @@ function letOp({ houding, maat, ...wie }: Passagier, ik: Plaats) {
   // Jouw plek van dit beeld: in een rijdende trein ligt die van het vorige beeld al meters terug.
   const naarWie = aandacht?.voor ? ik : erbij && maat!.houding;
   if (!naarWie) return;
-  Object.assign(houding, { gebaar: aandacht?.gebaar ?? 'luisteren', blik: houding.zit ? draaiZittend(houding, naarWie) : 0 });
+  // De conducteur staat vlak voor je: rondkijken lijkt dan wegkijken.
+  const doet = wie.dienst && aandacht?.gebaar === 'kijken' ? 'praten' : aandacht?.gebaar;
+  Object.assign(houding, { gebaar: doet ?? 'luisteren', blik: houding.zit ? draaiZittend(houding, naarWie) : 0 });
+}
+
+/** De conducteur staat voor iemand: die laat vallen wat hij deed en houdt zijn kaartje op. */
+function bijControle({ houding, controle }: Passagier) {
+  houding.kaart = undefined;
+  if (controle) Object.assign(houding, { gebaar: houding.zit ? 'zitten' : 'staan', ...controle });
 }
 
 /** Tekent figuren in de meters van de trein: zo rijden ze vanzelf mee. */
@@ -93,7 +107,7 @@ export function maakFiguren(bocht: Spoorbocht, mensen: () => readonly Inzittende
     const { langs, hoogte } = bocht.naarTrein(ik);
     const ver = ({ waar }: Inzittende) =>
       Math.abs(waar().langs - langs) + (Math.abs(waar().hoogte - hoogte) > 1 ? VERDIEPING : 0);
-    const beurt = (een: Inzittende) => ver(een) - (een.voorrang ? ZICHT_M : 0);
+    const beurt = (een: Inzittende) => ver(een) - (een.voorrang === 'altijd' ? 2 : een.voorrang ? 1 : 0) * ZICHT_M;
     return mensen().filter((een) => ver(een) < ZICHT_M).sort((a, b) => beurt(a) - beurt(b)).slice(0, plekken.length);
   }
 
@@ -122,6 +136,7 @@ export function maakFiguren(bocht: Spoorbocht, mensen: () => readonly Inzittende
         if (!een) return;
         een.houd(tijd);
         letOp(een.passagier, ik);
+        bijControle(een.passagier);
         beeld.zet(i, een.passagier, i === nieuw ? 0 : sec);
       });
       beeld.klaar(ik);
@@ -131,6 +146,14 @@ export function maakFiguren(bocht: Spoorbocht, mensen: () => readonly Inzittende
       const plek = verdeel(kiesDichtbij(ik), een);
       if (plek >= 0) beeld.zet(plek, een.passagier, 0);
     },
+    /** Iemand hoort niet meer bij de trein: meteen weg. */
+    laatLos(een: Inzittende) {
+      const plek = plekken.indexOf(een);
+      if (plek < 0) return;
+      plekken[plek] = null;
+      beeld.verberg(plek);
+    },
+    getekend: () => plekken.flatMap((een) => een ?? []),
     /** Wie er nu getekend worden, met het gangpad naast hun plek waar dat nu ligt. */
     passagiers: (): Passagier[] => plekken.flatMap((een) => {
       if (!een) return [];

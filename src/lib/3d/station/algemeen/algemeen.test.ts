@@ -17,7 +17,7 @@ const STATIONS: Record<Proefcode, Verwacht> = {
   UT: { trapvrij: true },
   ASD: {},
   RTD: { trapvrij: true },
-  GVC: { geschat: 2 },
+  GVC: { geschat: 1, trapvrij: true },
   AMF: { trapvrij: true },
   HT: { trapvrij: true },
   SHL: { trapvrij: true },

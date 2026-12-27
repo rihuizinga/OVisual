@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { laatLos } from './loslaten';
 import { aantalHoeken, hoekVan } from './pand/hoeken';
 import { PER_RAND } from './pand/pakIn';
+import { maakBlokken } from './zicht/blokken';
+import { maakDakraster } from './zicht/dakraster';
 
 /** Zoveel driehoeken zitten er ongeveer in een vak. Minder per vak tekent minder, maar kost meer losse opdrachten. */
 const PER_VAK = 5000;
@@ -54,7 +56,7 @@ export function verdeelInVakken(vorm: THREE.BufferGeometry, perVak = PER_VAK): V
 }
 
 /** Het vak leent de gegevens van de tegel en heeft een eigen grens, zodat three.js het kan overslaan. */
-function maakVak(tegel: THREE.Mesh, { materiaal, fijn, hoeken, doos }: Vak): THREE.Mesh {
+function maakVak(tegel: THREE.Mesh, { materiaal, fijn, hoeken, doos }: Vak, aangekleed: boolean): THREE.Mesh {
   const vorm = new THREE.BufferGeometry();
   for (const [naam, rij] of Object.entries(tegel.geometry.attributes)) vorm.setAttribute(naam, rij);
   vorm.setIndex(new THREE.BufferAttribute(Uint32Array.from(hoeken), 1));
@@ -63,9 +65,18 @@ function maakVak(tegel: THREE.Mesh, { materiaal, fijn, hoeken, doos }: Vak): THR
   const vak = new THREE.Mesh(vorm, Array.isArray(tegel.material) ? tegel.material[materiaal] : tegel.material);
   vak.name = VAKNAAM;
   vak.userData.fijn = fijn;
+  if (aangekleed) vak.userData.blokken = maakBlokken(vorm.getAttribute('position'), hoeken);
   vak.matrixAutoUpdate = false;
   vak.castShadow = vak.receiveShadow = true;
   return vak;
+}
+
+/** De daken waar je niet doorheen kijkt: niet van de hal boven het spoor, want die kan uit staan. */
+function dakenVan({ geometry: vorm }: THREE.Mesh) {
+  const zijden = vorm.getAttribute('zijden') as THREE.BufferAttribute;
+  const gewoon = vorm.groups.find(({ materialIndex }) => materialIndex === 0);
+  const tot = vorm.groups.length > 0 ? (gewoon ? gewoon.start + gewoon.count : 0) : Infinity;
+  return maakDakraster(vorm, (begin) => begin < tot && !isLosDakwerk(zijden, hoekVan(vorm, begin)));
 }
 
 /**
@@ -77,7 +88,10 @@ export function knipInVakken(tegel: THREE.Mesh, perVak = PER_VAK) {
     tegel.remove(oud);
     (oud as THREE.Mesh).geometry.dispose();
   }
-  const vakken = verdeelInVakken(tegel.geometry, perVak).map((vak) => maakVak(tegel, vak));
+  // Een ruwe tegel ligt nog scheef in wereldmeters; pas als hij is aangekleed weten we wat boven is.
+  const aangekleed = tegel.geometry.hasAttribute('zijden');
+  tegel.userData.daken = aangekleed ? dakenVan(tegel) : null;
+  const vakken = verdeelInVakken(tegel.geometry, perVak).map((vak) => maakVak(tegel, vak, aangekleed));
   if (vakken.length === 0) return;
   [tegel, ...vakken].forEach(({ geometry }) => laatLos(geometry));
   tegel.add(...vakken);

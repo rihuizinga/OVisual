@@ -3,7 +3,7 @@ import { leesPersonage } from '@/lib/3d/personage/opslag';
 import type { Personagehouding } from '@/lib/3d/personage/beweging/hand/drager';
 import { maakPersonages } from '@/lib/3d/personage/personages';
 import type { Traptreden } from '@/lib/3d/navigatie';
-import type { Houding, Plaats } from '@/lib/3d/wereld/typen';
+import type { Plaats } from '@/lib/3d/wereld/typen';
 
 const RING_M = 0.42;
 
@@ -55,7 +55,7 @@ export function maakIk(scene: THREE.Scene) {
   const doel = maakDoelring();
   scene.add(figuur.groep, doel.ring);
   return {
-    toon(houding: Houding, sec: number, { trap, reik, scan, lezer, route, oog, doorEigenOgen, inHand }: Omgeving) {
+    toon(houding: Personagehouding, sec: number, { trap, reik, scan, lezer, route, oog, doorEigenOgen, inHand }: Omgeving) {
       figuur.houd(0, inHand);
       figuur.zet(0, { ...houding, trap: trap ?? undefined, reik, ...(scan && { scan }), ...(lezer && { lezer }) }, sec);
       figuur.klaar(oog);

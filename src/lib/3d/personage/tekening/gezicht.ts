@@ -3,6 +3,8 @@ import { BLAD, BOTBLAD } from './bladen';
 
 /** Tekent ogen, wenkbrauwen, lippen, blos en rimpels scherp op het hoofd, van dichtbij en van ver. */
 export const GEZICHT = /* glsl */ `
+/** Waar je in de open mond kijkt; daar valt geen licht dat door de huid komt. */
+float gMond = 0.0;
 float rand(float d) { float w = fwidth(d) * 0.75 + 1e-6; return 1.0 - smoothstep(-w, w, d); }
 
 struct Oog { float wit; float iris; float pupil; float glans; float lijn; float plooi; float schaduw; };
@@ -14,7 +16,8 @@ Oog tekenOog(vec2 q, float open, vec2 blik) {
   float breed = 0.0178;
   float t = clamp(e.x / breed, -1.0, 1.0);
   float boog = pow(1.0 - t * t, 0.72);
-  float boven = mix(-0.0048, 0.0104, open) * boog * (1.0 - 0.1 * t);
+  // Het ooglid ligt altijd over de bovenkant van de iris, ook als iemand schrikt of omhoog kijkt; anders staart hij.
+  float boven = min(mix(-0.0048, 0.0104, open), 0.0078 + blik.y * 0.003) * boog * (1.0 - 0.1 * t);
   float onder = -0.0062 * pow(1.0 - t * t, 0.9);
   Oog o;
   float binnen = max(max(e.y - boven, onder - e.y), abs(e.x) - breed);
@@ -47,21 +50,36 @@ float wenkbrauw(vec2 q, vec4 mimiek, float schuin, float dik) {
   return uit * smoothstep(0.0125, 0.0165, x) * smoothstep(0.052, 0.049, x) * haartje;
 }
 
-/** x: lip, y: donker in de mond, z: tanden, w: lijn tussen de lippen. */
+/**
+ * x: lip, y: donker in de mond, z: tanden, w: lijn tussen de lippen. Open zonder lach wordt de mond klein en rond; met een lach
+ * blijft hij breed. De lippen lopen er altijd omheen.
+ */
 vec4 tekenMond(vec2 q, float open, float krul, float tuit) {
-  float breed = 0.0235 + krul * 0.0045 - open * 0.003 - tuit * 0.0105;
+  float rond = smoothstep(0.1, 0.5, open) * (1.0 - smoothstep(0.25, 0.7, krul));
+  float breed = mix(0.0235 + krul * 0.0045 - open * 0.003, 0.0102, rond * 0.92) - tuit * 0.0105;
+  float is = smoothstep(0.02, 0.08, open);
+  float gat = mix(open * 0.0145, 0.0125 * min(1.0, open * 1.7), rond);
+  float rand0 = breed + 0.0034 * smoothstep(0.02, 0.2, open);
   float t = clamp(abs(q.x) / breed, 0.0, 1.0);
-  float lijn = -0.0655 + krul * 0.0075 * (t * t - 0.25) - 0.0006 * cos(t * 9.0);
-  float zij = abs(q.x) - breed;
-  float gat = open * 0.0125 * sqrt(max(0.0, 1.0 - t * t));
-  float vol = pow(max(0.0, 1.0 - t * t), 0.6);
-  float boven = lijn + (0.0048 - 0.0011 * exp(-pow(q.x / 0.0035, 2.0))) * vol;
-  float onder = lijn - gat - 0.0062 * vol;
+  float u = clamp(abs(q.x) / rand0, 0.0, 1.0);
+  float lijn = -0.0655 + krul * 0.0075 * (u * u - 0.25) - 0.0006 * cos(u * 9.0) * (1.0 - is);
+  float boog = sqrt(max(0.0, 1.0 - t * t));
+  float gatBoven = lijn + gat * mix(0.06, 0.34, rond) * boog;
+  float gatOnder = lijn - gat * mix(0.94, 0.66, rond) * boog;
+  float vol = pow(max(0.0, 1.0 - u * u), mix(0.6, 0.45, rond));
+  float boven = gatBoven + (0.0048 - 0.0011 * exp(-pow(q.x / 0.0035, 2.0))) * vol;
+  float onder = gatOnder - 0.0062 * vol;
+  // Rond de mond is de lip één gladde ring.
+  float ring = sqrt(max(0.0, 1.0 - u * u));
+  boven = mix(boven, lijn + (gat * 0.34 + 0.0042) * ring, rond);
+  onder = mix(onder, lijn - (gat * 0.66 + 0.0052) * ring, rond);
+  float zij = abs(q.x) - rand0;
   float lip = rand(max(max(q.y - boven, onder - q.y), zij));
-  float donker = rand(max(max(q.y - lijn + 0.0002, lijn - gat - q.y), zij + 0.001));
-  float tand = donker * rand(max(lijn - 0.0046 - q.y, abs(q.x) - breed * 0.8));
-  float streep = 1.0 - smoothstep(0.0003, 0.0012, abs(q.y - lijn + gat * 0.5));
-  return vec4(lip, donker * step(0.03, open), tand * step(0.22, open), streep * rand(zij) * (1.0 - step(0.03, open)));
+  float donker = rand(max(max(q.y - gatBoven, gatOnder - q.y), abs(q.x) - breed)) * is;
+  // Alleen de boventanden, als zachte boog onder de lip; er blijft donker onder.
+  float tand = donker * rand(gatBoven - min(0.0042, gat * 0.62) * boog - q.y) * smoothstep(0.9, 0.7, t);
+  float streep = 1.0 - smoothstep(0.0003, 0.0012, abs(q.y - lijn));
+  return vec4(lip, donker, tand * smoothstep(0.15, 0.3, open) * (1.0 - rond), streep * rand(zij) * (1.0 - is));
 }
 
 float baardvlak(vec2 q, float z) {
@@ -107,14 +125,15 @@ void tekenGezicht(inout vec3 kleur, inout float ruw, vec3 huid) {
   kleur = mix(kleur, huid * vec3(0.84, 0.47, 0.5) * mix(1.0, 0.82, overig.w), mond.x * 0.72);
   ruw = mix(ruw, 0.38, mond.x);
   kleur = mix(kleur, vec3(0.07, 0.012, 0.012), mond.y);
-  kleur = mix(kleur, vec3(0.78, 0.74, 0.68), mond.z);
+  gMond = mond.y;
+  float licht = dot(huid, vec3(0.3, 0.6, 0.1));
+  kleur = mix(kleur, vec3(0.62, 0.58, 0.52) * mix(0.55, 1.0, smoothstep(0.02, 0.3, licht)), mond.z);
   kleur *= 1.0 - 0.62 * mond.w;
   float neusgat = exp(-pow((abs(q.x) - 0.0068) / 0.0034, 2.0) - pow((q.y + 0.0425) / 0.0021, 2.0));
   kleur *= 1.0 - 0.6 * neusgat;
   Oog oog = tekenOog(q.xy, mimiek.x, doen.yz);
   kleur *= 1.0 - 0.3 * oog.plooi;
   // Oogwit is nooit witter dan het gezicht eromheen toelaat.
-  float licht = dot(huid, vec3(0.3, 0.6, 0.1));
   vec3 iris = oogkleur.rgb * mix(1.5, 0.7, oog.schaduw);
   vec3 bal = mix(vec3(0.55, 0.525, 0.5) * mix(1.0, 0.5, oog.schaduw) * mix(0.52, 1.0, smoothstep(0.02, 0.3, licht)), iris, oog.iris);
   bal = mix(bal, vec3(0.008), oog.pupil);

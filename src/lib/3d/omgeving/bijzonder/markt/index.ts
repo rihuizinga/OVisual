@@ -8,6 +8,7 @@ import { maakDuiven } from './leven/duiven';
 import { maakMarktfietsen } from './leven/fietsen';
 import { maakMarktmateriaal } from './materiaal';
 import { maakStandplaats, type Standplaats, type Werkstuk } from './neerzetten';
+import { maakDraaiorgel } from './orgel';
 import * as oudekerk from './oudekerk';
 import * as stadhuis from './stadhuis';
 import { maakTerras } from './terras';
@@ -78,6 +79,7 @@ export function maakMarkt(stand: Gevelstand) {
     const werken = [
       ...[stadhuis, kerk, gevels, waag, oudekerk].map((gebouw) => maakBouwwerk(gebouw, steen.materiaal)),
       maakTerras(steen.materiaal), maakMarktfietsen(), maakDuiven(steen.materiaal, stand.lampen),
+      maakDraaiorgel(steen.materiaal),
     ];
     for (const werk of werken) groep.add(werk.groep);
     return { groep, steen, werken };

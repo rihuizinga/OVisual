@@ -18,6 +18,8 @@ export interface RustigeNavigatie extends Navigatie {
    * Hoort in een proef 0 te zijn: anders is iemand zijn kaart vergeten.
    */
   zonderKaart: () => number;
+  /** Staat er op deze plek iets in de weg, zoals een paal of een muur? */
+  botst: (plek: Plaats, straal: number) => boolean;
   /** De treden onder je voeten, ook vlak voor en na een trap; null als er geen trap met bekende treden is. */
   trapBij: (plek: Plaats) => Traptreden | null;
 }
@@ -59,6 +61,7 @@ export function maakNavigatie(deel: Parameters<Navigatie['voegToe']>[0] = { vloe
     vraagRoute: (van, naar, wensen = {}) => rij.vraag(() => zoek(van, naar, wensen, 'rustig')),
     werk: rij.werk,
     zonderKaart: () => vergeten,
+    botst: staan.botst,
     trapBij: treden.trapBij,
   };
 }

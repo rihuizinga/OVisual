@@ -1,9 +1,10 @@
+import type { Vertrek } from '@/services/ov/types';
 import type { Haltetrein } from '../../trein/halte/haltetrein';
 import { isBinnen } from '../trein/meerijden';
 import type { Gezelschap, Reiziger } from '../typen';
 
 /** Kijkt mee bij de treinen: eerst eruit, dan erin, niemand na het fluitje, en een groepje blijft bij elkaar. */
-export function maakTreinkeuring(klachten: string[]) {
+export function maakTreinkeuring(klachten: string[], vertrekken: readonly Pick<Vertrek, 'rit' | 'bestemming' | 'via'>[]) {
   const vorige = new Map<number, Haltetrein | null>();
   const telling = { eruit: 0, erin: 0, mee: 0 };
   const groepen = new Map<Gezelschap, readonly Reiziger[]>();
@@ -13,8 +14,13 @@ export function maakTreinkeuring(klachten: string[]) {
   };
 
   function keurDeur(r: Reiziger, halte: Haltetrein, mensen: readonly Reiziger[], sec: number) {
+    // Wie net uitstapt, staat soms nog even op de drempel.
+    if (r.reisdoel !== 'vertrekt') return;
     telling.erin++;
     if (!halte.instappen) meld(sec, r, 'stapt in na het fluitje');
+    const { bestemming, via } = vertrekken.find(({ rit }) => rit === halte.rit)!;
+    const naar = (r.gezelschap?.leden[0] ?? r).naar;
+    if (![bestemming, ...via].includes(naar!)) meld(sec, r, `moet naar ${naar}, maar stapt in de trein naar ${bestemming}`);
     const nogErin = mensen.some(({ rit, loper }) =>
       rit?.halte === halte && rit.wil === 'eruit' && rit.deur === r.rit?.deur && isBinnen(halte, loper.plek));
     if (nogErin) meld(sec, r, 'stapt in terwijl er nog iemand uit moet');

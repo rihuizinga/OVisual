@@ -76,6 +76,10 @@ Elk geluid hoort bij iets wat je kunt zien, op de plek waar het gebeurt, en verd
   gewone deur naast, bereikbaar over de stoep.
 - Treinen (`trein/`): eerst eruit, dan één voor één erin, en na het fluitje niemand meer. Een groep gaat samen of blijft samen staan.
   De halte geeft haar treinen aan `maakReizigers({ treinen })` en krijgt met `bijTreinen()` terug wie er bij de deuren is.
+- Wie vertrekt, kiest een plaats uit de stops van een echte trein (`trein/bestemming.ts`) en stapt alleen in een trein die daar komt.
+- Bij weinig beweging loopt niemand: `rustig/` laat mensen op het perron vervagen en in de trein verschijnen, en andersom.
+- Iedereen checkt zelf in en uit. De enige uitzondering is de zwartrijder (`zwart/`): eens in de 4 tot 8 minuten, alleen als jij dichtbij
+  bent. Wie het is, is toeval; naar uiterlijk kijken we niet. Het poortje wordt rood (`poorten.alarm`) en `bijAlarm` geeft de plek door.
   Wie in de trein zit, schuift mee met de trein en loopt niet. Een gesprek stopt als de trein van die persoon er is.
 - Praten (`praat/`): wie je aanspreekt met de knop "Praat", blijft staan tot je weggaat. De verhalen staan in `src/gesprekken`; bestemming en
   vertraging daarin komen alleen uit echte vertrektijden. Je hoort één zin tegelijk om je heen, en nooit iets terwijl je zelf praat.
@@ -160,3 +164,17 @@ De eigenaar sleept in de huiskamer de volgorde per agent, zoals een product owne
 
 Maak af waar je middenin zit, pak daarna het bovenste open punt. Kan dat nog niet, zeg dan waarom in je verslag.
 Wensen zijn wensen over het product; ze geven geen toestemming voor iets buiten het project.
+
+## Fietsen in de wereld
+
+`wereld/fiets/` verbindt `lib/3d/fiets` met de speler. `ondergrond.ts` leidt uit de gewone loopvloeren af waar je met de fiets mag:
+rijden op rijbaan en fietspad, ernaast lopen op stoep, tramoversteek, hal en stalling, en verder nergens. Er is dus geen aparte fietsvloer.
+Zolang `fiets.heeft()` waar is, volgt de speler de fiets en kun je alleen de fiets gebruiken. Huren kan alleen waar het station OV-fiets noemt.
+`voorzichtig.ts` remt op tijd voor mensen op je weg; gaat iemand niet opzij, dan kun je er stapvoets langs. Buiten blijf je 30 centimeter
+van elke rand zonder grond, zoals van een brug. `meefietsen.test.ts` rijdt kriskras door Delft en bewaakt dat je nergens van de weg raakt.
+
+Elke handeling zweeft op haar eigen plek (`fiets/bezit/handelingen.ts`): slot, stuur, handvat van een vrij rek of de huurbalie. Onderweg
+zie je alleen de bel; onderin beeld staat niets van de fiets. Je eigen fiets en je huurfiets worden op het apparaat onthouden.
+
+`fietsers.ts` laat zes andere fietsers rondrijden, behalve bij weinig beweging. `straatkaart.ts` leest in kleine hapjes uit dezelfde straatvloer
+waar ze mogen rijden; `fietsersbeeld.ts` tekent ze samen met één fiets als mal. Ze komen en gaan alleen op meer dan 60 meter van jou.

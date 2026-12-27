@@ -1,6 +1,9 @@
-import { DEUR, DEURPANEEL, GOUD, LICHTE_STEEN, RUITJES, SMEEDIJZER, WIT } from '../kleuren';
+import {
+  DEUR, DEURPANEEL, GOUD, KRUISSTEEN as LICHTE_STEEN, LIJSTSTEEN, OPSCHRIFT, ROOD, RUITJES, SMEEDIJZER, STEEN_BOVEN, WIT,
+} from '../kleuren';
 import type { Metselaar } from '../vorm/metselaar';
-import { omlijsting, schelp } from '../vorm/sieraad';
+import { kroonlijst, profiel } from '../vorm/profiel';
+import { omlijsting, schelp, wapen } from '../vorm/sieraad';
 import { blok, boog, opPlek, plaat } from '../vorm/vormen';
 import { DEUREN } from './maten';
 
@@ -50,6 +53,10 @@ export function bouwIngang(m: Metselaar, fijn: boolean) {
   }
   balkon(m);
   for (const maat of DEUREN) deur(m, maat);
-  m.in(opPlek(0, 8.95, 0.1), () => schelp(m, 0.56, 0.2, GOUD));
-  for (const kant of [-1, 1]) m.in(opPlek(kant * 0.98, 9, 0.02), () => schelp(m, 0.3, 0.12, GOUD, 7));
+  // Fronton boven de balkondeur, een klein wapen en een regel gouden letters over de lijst.
+  profiel(m, kroonlijst(8.78, 0.3, 0.4), -1.25, 1.25, LIJSTSTEEN);
+  plaat(m, [[-1.2, 9.08], [1.2, 9.08], [0, 9.66]], 0, 0.34, STEEN_BOVEN);
+  m.in(opPlek(0, 9.12, 0.34), () => schelp(m, 0.3, 0.1, GOUD, 7));
+  m.in(opPlek(0, 9.82, 0.02), () => wapen(m, 0.5, WIT, GOUD, ROOD));
+  m.vlak([[-1.05, 10.84, 0.18], [1.05, 10.84, 0.18], [1.05, 11.16, 0.18], [-1.05, 11.16, 0.18]], OPSCHRIFT, undefined, [0, 11, 0]);
 }

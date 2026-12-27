@@ -42,7 +42,7 @@ export default [
 
   gesprek('bananenpak',
     { over: 'grappig', titel: 'In een bananenpak naar kantoor', leeftijd: ['volwassen',
-      'jong'], aard: ['nuchter', 'kortaf', 'verlegen'], als: { weekend: false, uur: [6, 20] } }, {
+      'jong'], aard: ['nuchter', 'kortaf', 'verlegen'], als: { weekend: false, uur: [6, 20], heeft: 'tas' } }, {
     begin: ['neutraal', 'In deze tas zit een bananenpak. Ik vertel het maar meteen, dan heb ik dat gehad.', {
      'Waarom?': 'weddenschap', 'Moet je dat aan?': 'aan', 'Ik ga niks vragen.': 'niks' }],
     niks: ['neutraal', 'Dat siert je. … Toch zit het me dwars dat je het niet vraagt.', {
@@ -72,7 +72,8 @@ export default [
       { weerzien: 'Er zat een fout op pagina vier! Zij zag hem meteen. Ik heb nu een gele das. Het pak hangt in de kast.' }],
   }),
 
-  gesprek('geheim-agent', { over: 'grappig', titel: 'Geheim agent van acht', leeftijd: ['kind'] }, {
+  gesprek('geheim-agent',
+    { over: 'grappig', titel: 'Geheim agent van acht', leeftijd: ['kind'], als: { plek: ['perron', 'hal'], houding: ['staat'] } }, {
     begin: ['neutraal/kijken', 'Doe alsof je me niet ziet. Praat gewoon tegen die paal.', {
      'Dag paal.': 'paal', 'Voor wie verstop je je?': 'wie', 'Wat is de missie?': 'missie' }],
     paal: ['blij', 'Goed! Jij kan het. De meeste grote mensen gaan lachen, en dan is de missie verpest.', {
@@ -198,13 +199,13 @@ export default [
   }),
 
   gesprek('klok-in-de-trein',
-    { over: 'grappig', titel: 'Een staande klok meenemen', leeftijd: ['volwassen',
+    { over: 'grappig', titel: 'Een staande klok in huis', leeftijd: ['volwassen',
       'jong', 'oud'], aard: ['uitbundig', 'nuchter', 'grappig'] }, {
-    begin: ['verbaasd', 'Hoeveel minuten nog tot het hele uur? Dan moet ik namelijk iets aankondigen.', {
-     'Aankondigen?': 'slaan', 'Wat heb je bij je?': 'klok', 'Geen idee, ik heb geen horloge.': 'klok' }],
-    klok: ['blij', 'Een klok! Een staande. Een meter tachtig zonder voet, de voet zit in die andere tas.',
+    begin: ['verbaasd', 'Hoeveel minuten nog tot het hele uur? Dan schrikken mijn buren namelijk.', {
+     'Waarvan?': 'slaan', 'Wat heb je gedaan?': 'klok', 'Geen idee, ik heb geen horloge.': 'klok' }],
+    klok: ['blij', 'Ik heb een klok opgehaald. Een staande. Een meter tachtig zonder voet, die zat in een andere tas.',
       'Van mijn oom gekregen, mits ik hem zelf kwam halen.', { 'Met het openbaar vervoer?': 'vervoer', 'En die slaat nog?': 'slaan' }],
-    slaan: ['neutraal', 'Hij slaat. Heel mooi, heel zwaar, en ik krijg hem niet stil.',
+    slaan: ['neutraal', 'Er staat een klok in mijn gang en die slaat. Heel mooi, heel zwaar.',
       'Ik heb er een sjaal in gestopt. Nu klinkt hij als iemand die klopt en niet durft.', {
      'Dan denken mensen dat er iemand in zit.': 'inzit', 'Waarom zet je hem niet gewoon stil?': 'stil' }],
     vervoer: ['neutraal',
@@ -213,21 +214,21 @@ export default [
     chauffeur: ['blij', 'Toen vroeg hij om door de bus: van wie is deze klok? En niemand stak zijn hand op.',
       'En toen hij sloeg, zei een mevrouw: laat hem mee, hij heeft gelijk.', {
      'Hij had ook gelijk.': 'stil', 'Ik had hem ook meegenomen.': 'eindmee' }],
-    inzit: ['blij',
-      'Een kind heeft al hallo teruggeklopt. Ze hebben een heel gesprek gehad. Heb jij iets in huis dat van iemand anders is geweest?', {
-     'Een oude stoel.': 'stoel', 'Nee, alles is nieuw.': 'nieuw' }],
+    inzit: ['blij', 'In de trein heeft een kind al hallo teruggeklopt. Ze hadden een heel gesprek.',
+      'Heb jij iets in huis dat van iemand anders is geweest?', { 'Een oude stoel.': 'stoel', 'Nee, alles is nieuw.': 'nieuw' }],
     stil: ['neutraal', 'Mijn oom zei: hij heeft nog nooit stilgestaan.',
       'In negentig jaar niet, ook in de oorlog niet. Ik wil niet degene zijn die, je weet wel.', {
      'Dat is een grote verantwoordelijkheid.': 'eindzwaar',
-      'Dan loopt hij nu dus over het spoor.': ['eindtik', 'Hij wel. Honderddertig per uur, voor het eerst in zijn leven.'] }],
+      'Dus hij liep gewoon door, onderweg?': ['eindtik', 'Gewoon door. Honderddertig per uur, voor het eerst in zijn leven.'] }],
     stoel: ['neutraal', 'En denk je dan aan diegene als je zit? Ja hè. Ik heb nu dus een oom van een meter tachtig in de gang staan.', {
      'Die zegt elk uur iets.': 'eindoom', 'Gezellig, toch?': ['eindoom', 'Gezellig wel. Hij zegt meer dan mijn oom ooit deed.'] }],
     nieuw: ['neutraal',
       'Ook fijn. Dan slaat er tenminste niks midden in de nacht. Ik heb al briefjes voor de buren geschreven, twaalf stuks.', {
      'Eentje per slag.': 'eindslag', 'Wat staat erop?': 'eindbuur' }],
-    eindmee: ['blij', 'Jij bent een goed mens. Oké, bereid je voor. Drie, twee, één… … Nee. Hij loopt achter. Typisch.',
-      { weerzien: 'De klok staat! Hij loopt vier minuten achter. Ik nu dus ook.' }],
-    eindtik: ['neutraal', 'Ja. Voorzichtig dus. Hoor je hem? Tik. Tik. Onder die sjaal. Dapper ding.',
+    eindmee: ['blij',
+      'Jij bent een goed mens. Oké, let op, nu moet hij slaan, bij mij thuis. Drie, twee, één… … Nee. Hij loopt achter. Typisch.',
+      { weerzien: 'De klok staat recht! Hij loopt vier minuten achter. Ik nu dus ook.' }],
+    eindtik: ['neutraal', "En 's nachts hoor ik hem in de gang. Tik. Tik. Onder die sjaal. Dapper ding.",
       { weerzien: 'Hij tikt nog! Hij heeft de reis overleefd. Ik moest er zelf twee dagen van bijkomen.' }],
     eindoom: ['blij', 'Net zoals mijn oom. Altijd op het hele uur, en altijd net als je zit.',
       { weerzien: 'Mijn oom kwam op bezoek bij zijn klok. Ze sloegen tegelijk vier uur, hij met zijn hand op tafel.' }],

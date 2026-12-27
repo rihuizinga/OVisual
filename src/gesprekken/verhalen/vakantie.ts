@@ -142,7 +142,8 @@ export default [
   }),
 
   gesprek('verkeerde-koffer',
-    { over: 'vakantie', titel: 'De koffer van een ander', leeftijd: ['volwassen', 'jong'], aard: ['grappig', 'uitbundig', 'verlegen'] }, {
+    { over: 'vakantie', titel: 'De koffer van een ander', leeftijd: ['volwassen',
+      'jong'], aard: ['grappig', 'uitbundig', 'verlegen'], als: { heeft: 'koffer' } }, {
     begin: ['verbaasd',
       'Deze is niet van mij. Hij lijkt op de mijne, hij rijdt als de mijne, maar er zitten zes zwembroeken in en een trouwboekje.', {
      'Van wie zijn die?': 'wie', 'Je hebt erin gekeken!': 'gekeken', 'Waar is die van jou dan?': 'jouwe' }],
@@ -178,9 +179,8 @@ export default [
       'jong'], aard: ['uitbundig', 'grappig', 'vriendelijk'] }, {
     begin: ['blij', 'Gooi jij even? Ja, jij. Hier is de dobbelsteen. Wij mogen het zelf niet, dat zijn de regels.', {
      'Vier!': 'vier', 'Wat gebeurt er als ik gooi?': 'uitleg', 'Wie heeft die regels bedacht?': 'regels' }],
-    uitleg: ['neutraal',
-      'Dat getal is hoeveel haltes we verder gaan. En dan stappen we uit, wat er ook is. Zo doen we dit jaar vakantie, mijn zoon en ik.', {
-     'Goed dan. … Vier!': 'vier', 'Waarom zo?': 'waarom' }],
+    uitleg: ['neutraal', 'Dat getal is hoeveel haltes we verder gaan. En dan stappen we uit, wat er ook is.',
+      'Zo doen we vakantie, mijn zoon en ik. Hij is even plassen.', { 'Goed dan. … Vier!': 'vier', 'Waarom zo?': 'waarom' }],
     regels: ['blij', 'Mijn zoon Tygo, die is tien. Regel één: niet mopperen.',
       'Regel twee: in elke plaats eet je iets wat je nog nooit gegeten hebt. Regel drie gaat over plassen.', {
      'Regel drie lijkt me belangrijk.': 'uitleg', 'Wat hebben jullie al gegeten?': 'eten' }],
@@ -205,7 +205,7 @@ export default [
     slim: ['neutraal',
       'Gisteren vroeg hij of we dit volgend jaar weer kunnen doen, ook als er wel geld is. Ik moest even heel hard naar buiten kijken.', {
      'Dat is het mooiste wat je kon horen.': 'eindraam', 'En wat zei je?': 'eindgezegd' }],
-    eindwater: ['blij', 'Water! Dat helpt niks, dit is Nederland. Kom, Tygo, tel de haltes. Hardop!',
+    eindwater: ['blij', 'Water! Dat helpt niks, dit is Nederland. Straks telt Tygo de haltes. Hardop!',
       { weerzien: 'Jouw vier bracht ons bij een haventje. Tygo heeft met een sluiswachter gepraat tot het donker werd.' }],
     eindniks: ['blij', 'Hij kreeg een acht. De juf is er zelf gaan kijken. Er was nu een duif bij, zei ze.',
       { weerzien: 'We zijn terug geweest bij dat bushokje. Tygo zegt dat het gegroeid is.' }],

@@ -3,12 +3,12 @@ import { gesprek } from '@/lib/gesprek/schrijf';
 /** Mensen met een reden om vandaag op pad te zijn. */
 export default [
   gesprek('machinist-vrij',
-    { over: 'treinen', titel: 'Machinist op een vrije dag', leeftijd: ['volwassen'], aard: ['nuchter', 'vriendelijk'] }, {
-    begin: ['neutraal/kijken', 'Let maar niet op mij. Ik zit te luisteren hoe er geremd wordt.',
-      'Beroepsafwijking. Ik ben machinist, en vandaag vrij.', {
-     'Vrij, en dan ga je met de trein?': 'vrij', 'En, hoe wordt er geremd?': 'remmen', 'Is het eenzaam, daar voorin?': 'eenzaam' }],
-    vrij: ['blij', 'Ja, erg hè. Mijn vrouw zei: ga eens iets anders doen. Dus ik zit nu achterin.', 'Dat is al heel wat voor mij.', {
-     'Waar ga je naartoe dan?': 'zwembad', 'Mis je het nu al?': 'missen' }],
+    { over: 'treinen', titel: 'Machinist op een vrije dag', leeftijd: ['volwassen'], aard: ['nuchter',
+      'vriendelijk'], als: { plek: ['perron', 'trein'] } }, {
+    begin: ['neutraal/kijken', 'Let maar niet op mij. Ik luister hoe er geremd wordt. Beroepsafwijking. Ik ben machinist, en vandaag vrij.',
+      { 'Vrij, en dan ga je met de trein?': 'vrij', 'En, hoe wordt er geremd?': 'remmen', 'Is het eenzaam, daar voorin?': 'eenzaam' }],
+    vrij: ['blij', 'Ja, erg hè. Mijn vrouw zei: ga eens iets anders doen. Dus vandaag ga ik achterin zitten. Dat is al heel wat voor mij.',
+      { 'Waar ga je naartoe dan?': 'zwembad', 'Mis je het nu al?': 'missen' }],
     remmen: ['neutraal',
       'Netjes. Je moet het eigenlijk niet merken. Als de koffie blijft staan, is het goed. Ik begin al als ik het perron nog niet zie.', {
      'Hoe weet je dan wanneer?': 'kilometer', 'Heb je weleens koffie over iemand heen geremd?': 'koffie' }],
@@ -116,7 +116,7 @@ export default [
       'Je hebt hem opgegeten.': ['eindtaart', 'De helft! … Nou ja. De eerste helft, en toen de tweede.'] }],
     trots: ['verdrietig', 'Ah. Dank je. Zeg dat nog eens als ik uitgeslapen ben, want nu ga ik er bijna van huilen.', {
      'Ga lekker slapen.': 'eindslaap', 'Huilen mag ook gewoon.': 'eindhuil' }],
-    eindsla: ['blij', 'Ik. Er zit hier een krop sla in mijn tas. Dat is mijn ontbijt en mijn bewijs.',
+    eindsla: ['blij', 'Ik. Er zit hier een krop sla in mijn jas. Dat is mijn ontbijt en mijn bewijs.',
       { weerzien: 'Die jongen van de dinosaurus is naar huis. Hij heeft de sla-eter bij ons achtergelaten. Voor de volgende.' }],
     eindbuur: ['blij', 'Ja. Dat doe ik vandaag. Eerst slapen en dan bel ik bij hem aan. Hij schrikt zich rot.',
       { weerzien: 'Ik heb mijn buurman bedankt. Hij werd rood en begon over zijn heg. Ik denk dat hij blij was.' }],
@@ -140,8 +140,9 @@ export default [
   }),
 
   gesprek('taart-reunie',
-    { over: 'ontmoeting', titel: 'Oma met een taart', leeftijd: ['oud'], aard: ['vriendelijk', 'uitbundig', 'grappig'] }, {
-    begin: ['blij', 'Kind, kun jij even kijken of hij recht staat? De taart. In deze doos. Ik durf niet.', {
+    { over: 'ontmoeting', titel: 'Oma met een taart', leeftijd: ['oud'], aard: ['vriendelijk',
+      'uitbundig', 'grappig'], als: { heeft: 'tas' } }, {
+    begin: ['blij', 'Kind, kun jij even kijken of hij recht staat? De taart. In deze tas. Ik durf niet.', {
      'Laat maar zien.': 'kijk', 'Waar is die taart voor?': 'waarvoor', 'Ik durf ook niet.': 'samen' }],
     samen: ['blij', 'Dan doen we het samen. Op drie. Een. Twee. Nee, wacht. Eerst zeggen: het wordt niks.', {
      'Het wordt niks. Drie!': 'kijk', 'Voor wie is hij eigenlijk?': 'waarvoor' }],
@@ -166,7 +167,7 @@ export default [
     brandweer: ['blij', 'De benedenbuurman dacht dat het een alarm was! Zes mannen op de trap en wij in nachtpon.',
       'Een van die zes is later nog met Ria getrouwd.', {
      'Nee!': ['eindlach', 'Ja! In een geleende trouwjurk, en met een sirene.'], 'Dan komt hij vandaag ook?': 'eindlach' }],
-    rum: ['blij', 'Een scheut? Kind, ruik eens aan die doos. Van een klein stukje word je al vriendelijk.', {
+    rum: ['blij', 'Een scheut? Kind, ruik eens aan die tas. Van een klein stukje word je al vriendelijk.', {
      'Ik ruik het vanaf hier.': 'eindrum', 'Dan zijn die roosjes gewoon dronken.': ['eindrum', 'Dan hebben ze een mooie reis gehad.'] }],
     tuin: ['blij', 'Een tuin! Dat ga ik zeggen. Het is een tuin, dames, en het heeft gewaaid.', {
      'Wie zijn die dames?': 'waarvoor', 'Niemand die er iets van durft te zeggen.': 'eindtuin' }],

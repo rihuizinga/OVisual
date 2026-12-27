@@ -26,13 +26,16 @@ export interface Vertrektijd {
   via?: readonly string[];
 }
 
-function deelVanSpits(nu: number): number {
+/** Leest een schatting per uur af, vloeiend van het ene uur naar het volgende. */
+export function deelOpUur(nu: number, werkdag: readonly number[], weekend: readonly number[]): number {
   const { datum, tijd } = nederlandseTijd(new Date(nu));
   const dag = new Date(`${datum}T12:00:00Z`).getUTCDay();
   const [uur, minuut] = tijd.split(':').map(Number) as [number, number];
-  const reeks = dag === 0 || dag === 6 ? WEEKEND : WERKDAG;
+  const reeks = dag === 0 || dag === 6 ? weekend : werkdag;
   return reeks[uur]! + (reeks[(uur + 1) % 24]! - reeks[uur]!) * (minuut / 60);
 }
+
+const deelVanSpits = (nu: number) => deelOpUur(nu, WERKDAG, WEEKEND);
 
 /** Hoe dichtbij het volgende vertrek van deze sporen is: 1 vlak ervoor, 0 als er voorlopig niets gaat. */
 export function naderend(vertrekken: readonly Vertrektijd[], nu: number, sporen: readonly string[]): number {

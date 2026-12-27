@@ -16,7 +16,7 @@ import type { Zwartrijders } from './zwart/maakZwartrijders';
 const [DICHTBIJ_M, OM_DE] = [32, 4];
 
 /** Verdeelt het werk: geeft wie dit beeld aan de beurt is. */
-function maakBeurten() {
+export function maakBeurten() {
   let telling = 0;
   return (er: readonly Reiziger[], sec: number, ik: Plaats): Reiziger[] => {
     telling = (telling + 1) % OM_DE;

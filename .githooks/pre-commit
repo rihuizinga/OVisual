@@ -1,8 +1,11 @@
 #!/bin/sh
-# Snel: types, lint en de tests die bij de gewijzigde bestanden horen.
-# De volledige controle doet GitHub (controle.yml), altijd voordat iets naar main gaat.
+# Snel: types, lint en de lichte tests die bij de gewijzigde bestanden horen. Types en lint onthouden wat al goed was.
+# De volledige controle, met de zware proeven, doet GitHub (controle.yml), altijd voordat iets naar main gaat.
 set -e
-npm run typecheck
-npm run lint
-gewijzigd=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '\.(ts|tsx|css|json)$' || true)
-[ -z "$gewijzigd" ] || echo "$gewijzigd" | tr '\n' '\0' | xargs -0 npx vitest related --run --passWithNoTests
+mkdir -p .cache
+npx tsc -p tsconfig.json --incremental --tsBuildInfoFile .cache/app.tsbuildinfo
+npx tsc -p tsconfig.node.json --incremental --tsBuildInfoFile .cache/node.tsbuildinfo
+npx tsc -p scripts/kamer/scherm --incremental --tsBuildInfoFile .cache/kamer.tsbuildinfo
+npx eslint . --max-warnings 0 --cache --cache-strategy content --cache-location .cache/eslint
+node scripts/check-bestandsgrootte.ts
+node scripts/proeven/haak.ts

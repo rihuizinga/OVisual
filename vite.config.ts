@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
+import { Verdeler } from './scripts/proeven/verdeler.ts';
 import { offline } from './scripts/offline/plugin.ts';
 
 /** In een git-worktree staan de pakketten in de hoofdmap. */
@@ -21,5 +22,11 @@ export default defineConfig({
     watch: { ignored: ['**/.claude/**', '**/.huiskamer/**'] },
   },
   // Meerdere agents testen tegelijk op één computer: rustig aan, en genoeg tijd per test.
-  test: { environment: 'jsdom', exclude: ['node_modules/**', '.claude/**'], testTimeout: 30_000, maxWorkers: 2 },
+  test: {
+    environment: 'jsdom',
+    exclude: ['node_modules/**', '.claude/**'],
+    testTimeout: 30_000,
+    maxWorkers: 2,
+    sequence: { sequencer: Verdeler },
+  },
 });

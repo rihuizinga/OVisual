@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { expect, test, vi } from 'vitest';
-import { metDoorkijk, zetDoorkijk } from './doorkijk';
+import { metDeurkijk, metDoorkijk, zetDoorkijk } from './doorkijk';
 
 type Programma = Parameters<THREE.Material['onBeforeCompile']>[0];
 const TEKENAAR = null as unknown as THREE.WebGLRenderer;
@@ -37,4 +37,14 @@ test('twee soorten materiaal delen niet per ongeluk hetzelfde programma', () => 
   const [gewoon, sneeuw] = [new THREE.MeshStandardMaterial(), new THREE.MeshStandardMaterial()];
   sneeuw.customProgramCacheKey = () => 'sneeuw';
   expect(metDoorkijk(gewoon).customProgramCacheKey()).not.toBe(metDoorkijk(sneeuw).customProgramCacheKey());
+});
+
+test('een gevel valt alleen weg als je bij een deur bent', () => {
+  const { uniforms, fragmentShader } = vertaal(metDeurkijk(new THREE.MeshStandardMaterial()));
+  expect(fragmentShader).toContain('doorkijk.w > 1.01');
+  zetDoorkijk({ x: 0, y: 0, z: 0 });
+  expect(uniforms.doorkijk!.value.w).toBe(1);
+  zetDoorkijk({ x: 0, y: 0, z: 0 }, 1);
+  expect(uniforms.doorkijk!.value.w).toBe(2);
+  zetDoorkijk(null);
 });

@@ -22,6 +22,9 @@ export const vertrektNaar = ({ fase, nog, mee }: Pick<Haltetrein, 'fase' | 'nog'
 export const wachtOp = (naam: string | null) =>
   (naam ? `De trein wacht nog even: station ${naam} is nog niet klaar.` : 'De trein wacht nog even: we zoeken op waar hij heen gaat.');
 
+/** Je koos deze trein, maar toen je bij de deur kwam kon je er niet meer in. */
+export const teLaat = (naam: string) => `Je bent net te laat voor de ${naam}.`;
+
 export const uitgestapt = (spoor: string) => `Je staat op spoor ${spoor}.`;
 
 function berichtOver(stand: Haltetrein): string {

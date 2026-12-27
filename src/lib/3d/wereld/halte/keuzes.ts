@@ -2,7 +2,7 @@ import { dichtsteDeur } from '@/lib/3d/trein/halte/instapdeur';
 import type { Treinen } from '@/lib/3d/trein/halte/maakTreinen';
 import type { Bestemmingsgroep } from '../spel/bestemmingen';
 import type { Navigatie, Plaats, Stand } from '../typen';
-import { uitstappenIn, vertrektNaar } from './berichten';
+import { teLaat, uitstappenIn, vertrektNaar } from './berichten';
 import { naastStoelen, vanuitTrein } from './inTrein';
 import { maakInstapwens } from './instapwens';
 import { maakUitstap } from './uitstap';
@@ -12,12 +12,13 @@ interface Opzet {
   trappen?: readonly Plaats[];
   /** Laat de speler ergens heen lopen; wie zit, staat eerst op. */
   loop: (doel: Stand) => void;
+  bijBericht: (tekst: string) => void;
 }
 
 /** Waar je heen kunt met de treinen op dit station: erin, naar een stoel en er weer uit. */
 export function maakKeuzes(treinen: Pick<Treinen, 'mijn' | 'treinen'>, opzet: Opzet) {
   const stoelen = () => treinen.mijn()?.trein.zitplekken ?? [];
-  const instap = maakInstapwens(opzet.loop);
+  const instap = maakInstapwens(opzet.loop, ({ naam }) => opzet.bijBericht(teLaat(naam)));
   const uitstap = maakUitstap(() => treinen.mijn()?.trein, opzet);
   let hier: Plaats = { x: 0, y: 0, z: 0 };
 

@@ -4,7 +4,7 @@ import type { Haltetrein } from '@/lib/3d/trein/halte/haltetrein';
 import { maakTreinen } from '@/lib/3d/trein/halte/maakTreinen';
 import { PERRON_HOOGTE as PERRON_Y } from '@/lib/3d/trein/loopvlakken';
 import type { Plaats } from '../typen';
-import { deurenDicht, ingestapt, kanNietMee, uitgestapt, uitstappenIn, volgendeHalte, wachtOp } from './berichten';
+import { deurenDicht, ingestapt, kanNietMee, teLaat, uitgestapt, uitstappenIn, volgendeHalte, wachtOp } from './berichten';
 import { maakHalte } from './halte';
 
 vi.mock('@/lib/3d/trein/halte/maakTreinen', () => ({ maakTreinen: vi.fn() }));
@@ -86,6 +86,17 @@ test('koos je een trein, dan stap je in zodra je deur open is, tenzij je wegloop
   ververs({ ...bijDeur!, x: 60 });
   ververs(bijDeur!);
   expect(loop).toHaveBeenCalledOnce();
+});
+
+test('is je trein weg als je bij de deur komt, dan hoor je dat één keer', () => {
+  const { halte, stand, ververs, loop, bijBericht } = opzet();
+  const [trein] = halte.bestemmingen(PERRON, () => {})[0]!.bestemmingen;
+  Object.assign(stand, { fase: 'weg', instappen: false });
+  trein!.na!();
+  ververs(trein!.plekken[0]!);
+  ververs(trein!.plekken[0]!);
+  expect(loop).not.toHaveBeenCalled();
+  expect(bijBericht).toHaveBeenCalledExactlyOnceWith(teLaat('Sprinter naar Dordrecht'));
 });
 
 test('een trein die net stilstaat met de deuren nog dicht, staat al in de lijst', () => {

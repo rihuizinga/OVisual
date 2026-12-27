@@ -40,10 +40,8 @@ describe('dingen aanraken in de winkel', () => {
     doe(vak.id, 'open');
     doe(vak.id, 'pak');
     expect(new Set(belangrijk())).toEqual(new Set(['Zelfscankassa']));
-    // Wat je aanwees staat bovenaan, met de rest van de koeling eronder.
-    expect(kan(vak.id)[0]).toBe('pak');
-    expect(kan(vak.id)).toContain('terug');
-    expect(kan(vak.id).at(-1)).toBe('dicht');
+    // Wat je aanwees staat bovenaan, en terugleggen kan meteen. De rest van de koeling zit achter "Meer".
+    expect(kan(vak.id)).toEqual(['pak', 'terug', 'meer']);
     expect(kan('poort')).toEqual(['terug']);
     for (const knop of ['begin', 'scan', 'verder', 'tas-nee']) doe('kassa-0', knop);
     expect(gekregen).toEqual([]);
@@ -89,7 +87,13 @@ describe('dingen aanraken in de winkel', () => {
     const deur = indeling.vakken.find(({ product }) => product === 'cola')!.deur!;
     expect(kan(deur)).toEqual(['open']);
     doe(deur, 'open', 15);
-    const namen = zoek(deur).handelingen().map(({ naam }) => naam);
+    const namen: string[] = [];
+    while (!namen.includes('Koeling dicht')) {
+      const nu = zoek(deur).handelingen();
+      expect(nu.length).toBeLessThanOrEqual(3);
+      namen.push(...nu.filter(({ id }) => id !== 'meer').map(({ naam }) => naam));
+      nu.find(({ id }) => id === 'meer')?.doe();
+    }
     expect(namen).toContain('Cola, € 2,29');
     expect(namen.at(-1)).toBe('Koeling dicht');
     expect(new Set(namen).size).toBe(namen.length);

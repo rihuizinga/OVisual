@@ -1,5 +1,6 @@
 import type { Metselaar } from '../markt/vorm/metselaar';
 import type { Punt2 } from '../markt/vorm/typen';
+import { palen } from './hindernissen';
 import { DAK, GLAS, RAND, STIJL } from './kleuren';
 import { GLASDAK, HALTEKAP, HALTEKAPPEN } from './maten';
 import { dek, lager, plat, schot, strook, tussen } from './vlakken';
@@ -19,15 +20,16 @@ export function bouwGlasdak(m: Metselaar, fijn: boolean) {
 
 /** Vierkante paal op de plek van een punt. */
 function paal(m: Metselaar, [x, z]: Punt2, hoog: number) {
-  const h = 0.07;
+  const h = 0.05;
   const om: readonly Punt2[] = [[x - h, z + h], [x + h, z + h], [x + h, z - h], [x - h, z - h]];
   om.forEach((punt, i) => schot(m, [punt, om[(i + 1) % 4]!], plat(0), plat(hoog), STIJL));
 }
 
 /** De kappen boven de haltes rechts van de hal. */
 export function bouwHaltekappen(m: Metselaar, fijn: boolean) {
-  const { half, dak, dik, stijlen } = HALTEKAP;
-  for (const [a, b] of HALTEKAPPEN) {
+  const { half, dak, dik } = HALTEKAP;
+  for (const kap of HALTEKAPPEN) {
+    const [a, b] = kap;
     const lang = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const [x, z] = [((b[1] - a[1]) / lang) * half, (-(b[0] - a[0]) / lang) * half];
     // Van boven gezien tegen de klok in: rechts vooraan, rechts achteraan, links achteraan, links vooraan.
@@ -35,6 +37,6 @@ export function bouwHaltekappen(m: Metselaar, fijn: boolean) {
     dek(m, om, plat(dak), DAK);
     dek(m, om, plat(dak - dik), RAND, 'onder');
     om.forEach((punt, i) => schot(m, [punt, om[(i + 1) % 4]!], plat(dak - dik), plat(dak), RAND));
-    if (fijn) for (let i = 0; i < stijlen; i++) paal(m, tussen(a, b, (i + 0.5) / stijlen), dak - dik);
+    if (fijn) for (const plek of palen(kap)) paal(m, plek, dak - dik);
   }
 }

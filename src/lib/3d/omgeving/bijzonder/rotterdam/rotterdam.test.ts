@@ -3,7 +3,8 @@ import { expect, test } from 'vitest';
 import { maakMetselaar } from '../markt/vorm/metselaar';
 import { bouwAlles } from '../markt/vorm/stap';
 import { maakRotterdam, STAPPEN } from '.';
-import { DAKRAMEN, GOLF, GOTEN, GROOT, HOEK, KAP, LAAG, opKap, VOORGEVEL } from './maten';
+import { rotterdamHindernissen } from './hindernissen';
+import { DAKRAMEN, GLASDAK, GOLF, GOTEN, GROOT, HALTEKAP, HALTEKAPPEN, HOEK, KAP, LAAG, opKap, VOORGEVEL } from './maten';
 
 const STATION = { lat: 51.9249992370605, lng: 4.46888875961304 };
 const ELDERS = { lat: 52.09, lng: 5.11 };
@@ -57,4 +58,14 @@ test('het bestaat alleen in de buurt en ruimt zichzelf op', () => {
   expect(gebouw.verplaats(STATION)!.children.length).toBeGreaterThan(0);
   gebouw.opruimen();
   expect(gebouw.ververs({ x: 0, z: 0 })).toBe(false);
+});
+
+test('om het glazen dak en de palen loop je heen, en alleen in Rotterdam', () => {
+  const hindernissen = rotterdamHindernissen(STATION);
+  expect(hindernissen).toHaveLength(1 + HALTEKAPPEN.length * HALTEKAP.stijlen);
+  hindernissen[0]!.vlak.forEach(([x, z], i) => {
+    expect(x).toBeCloseTo(GLASDAK.hoeken[i]![0], 1);
+    expect(z).toBeCloseTo(GLASDAK.hoeken[i]![1], 1);
+  });
+  expect(rotterdamHindernissen(ELDERS)).toHaveLength(0);
 });

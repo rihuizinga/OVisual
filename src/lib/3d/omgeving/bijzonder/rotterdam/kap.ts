@@ -43,6 +43,7 @@ export function bouwKaprand(m: Metselaar) {
   dek(m, [opKap(0, 0), opKap(van, 0), opKap(van, achter), opKap(0, achter)], plat(dak), DAK);
   dek(m, [opKap(tot, 0), opKap(lang, 0), opKap(lang, achter), opKap(tot, achter)], plat(dak), DAK);
   dek(m, [opKap(van, 0), opKap(tot, 0), opKap(tot, voor), opKap(van, voor)], plat(dak), DAK);
+  dek(m, [opKap(van, 0), opKap(tot, 0), opKap(tot, voor), opKap(van, voor)], plat(dak - RAND_M), RAND, 'onder');
   dek(m, [opKap(0, achter), opKap(lang, achter), opKap(lang, achter + 7.5), opKap(0, achter + 7.5)], plat(dak), DAK);
   dek(m, [opKap(0, achter + 7.5), opKap(112, achter + 7.5), xz(HOEK.knikWest), ZUIDWEST], zuiddak, DAK);
   const onderRand = (x: number, z: number) => zuiddak(x, z) - RAND_M;

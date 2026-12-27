@@ -32,5 +32,6 @@ Vier panden van het Kadaster tekenen we niet, omdat ons gebouw er staat: 0599100
 
 ## Nog te doen
 - Letters, klok en deuren in de voorgevel.
-- Over het plein lopen, met het glazen dak en de palen van de haltekappen als hindernis.
+- Over het plein lopen. Het glazen dak en de palen van de haltekappen staan al klaar als hindernis.
+- Achter het glas is een getekende diepte te zien (vloer, wand, plafond) tot de echte hal er is.
 - De bestrating: op de luchtfoto is het plein van warme, roze-beige steen, bij ons nog asfalt.

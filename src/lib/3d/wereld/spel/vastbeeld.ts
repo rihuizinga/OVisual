@@ -11,27 +11,15 @@ export interface Vaststand {
 
 const WISSEL_S = 0.8;
 
-/**
- * Zet de camera op een vaste plek zolang je iets doet waar je bij zit, zoals pianospelen, en glijdt daarna terug.
- * Een andere vaste plek, zoals naar je publiek, schuift ook rustig in beeld.
- */
+/** Zet de camera op een vaste plek zolang je iets doet waar je bij zit, zoals pianospelen, en glijdt daarna terug. */
 export function maakVastbeeld(camera: THREE.PerspectiveCamera) {
   const [plek, draai, matrix] = [new THREE.Vector3(), new THREE.Quaternion(), new THREE.Matrix4()];
-  /** Waar het beeld vandaan schuift als er van plek gewisseld is, en hoe ver dat is. */
-  const [vanPlek, vanDraai] = [new THREE.Vector3(), new THREE.Quaternion()];
-  const [doel, doeldraai] = [new THREE.Vector3(), new THREE.Quaternion()];
-  let [stand, deel, over]: [Vaststand | null, number, number] = [null, 0, 1];
-  const glij = (hoe: number) => hoe * hoe * (3 - 2 * hoe);
+  let [stand, deel]: [Vaststand | null, number] = [null, 0];
   return {
     /** Ook tijdens het heen en weer glijden: dan kijk je nooit door eigen ogen. */
     actief: () => stand !== null || deel > 0,
     zet(nieuw: Vaststand | null) {
       if (nieuw === stand) return;
-      if (nieuw && stand) {
-        vanPlek.lerp(plek, glij(over));
-        vanDraai.slerp(draai, glij(over));
-        over = 0;
-      }
       stand = nieuw;
       if (!nieuw) return;
       plek.set(nieuw.plek.x, nieuw.plek.y, nieuw.plek.z);
@@ -41,13 +29,9 @@ export function maakVastbeeld(camera: THREE.PerspectiveCamera) {
     ververs(sec: number) {
       deel = magBewegen() ? begrens(deel + (stand ? sec : -sec) / WISSEL_S, 0, 1) : Number(stand !== null);
       if (deel === 0) return;
-      over = magBewegen() ? Math.min(1, over + sec / WISSEL_S) : 1;
-      if (over === 1) {
-        vanPlek.copy(plek);
-        vanDraai.copy(draai);
-      }
-      camera.position.lerp(doel.copy(vanPlek).lerp(plek, glij(over)), glij(deel));
-      camera.quaternion.slerp(doeldraai.copy(vanDraai).slerp(draai, glij(over)), glij(deel));
+      const zacht = deel * deel * (3 - 2 * deel);
+      camera.position.lerp(plek, zacht);
+      camera.quaternion.slerp(draai, zacht);
     },
   };
 }

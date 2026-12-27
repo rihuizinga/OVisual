@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { maakDelft, MIDDAG, zetKlok, type Delft } from '../winkel/station/test/delfthulp';
 import { maakPiano, type Piano, type Pianogeluid } from './maakPiano';
 import { opdrukvormen, VEL } from './opdruk';
+import { luisterkring } from '../reizigers/publiek/kring';
 import type { Stationspiano } from './zetPiano';
 import { klem } from '@/lib/rekenen/getal';
 
@@ -36,9 +37,37 @@ test('de piano staat vrij: je komt er vanaf elke ingang, en er staat niets op de
     van < 2 && vlak.some(([x, z]) => ver({ x, z }, station.kruk) < 1.3 || ver({ x, z }, station.sta) < 0.8));
   expect(raakt).toHaveLength(2);
   for (const plek of delft.station.plekken) expect(ver(plek, station.kruk), plek.id).toBeGreaterThan(2);
-  // Achter je kan nog iemand langs.
-  const om = delft.navigatie.stap(station.sta, 0, 0);
-  expect(ver(om, station.sta)).toBeLessThan(0.05);
+  // Achter de kruk kun je alle kanten op: je wordt nergens tussen de kruk en de wand geklemd.
+  for (const [dx, dz] of [[0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2]] as const) {
+    const om = delft.navigatie.stap(station.sta, dx, dz);
+    expect(ver(om, { x: station.sta.x + dx, z: station.sta.z + dz })).toBeLessThan(0.05);
+  }
+});
+
+test('wie speelt kijkt de hal in, en het publiek staat in een halve kring in beeld, met het gezicht naar je toe', () => {
+  const plekken = luisterkring(station.plek, station.sta, delft.navigatie);
+  expect(plekken).toHaveLength(10);
+  const camera = new THREE.PerspectiveCamera(60, 390 / 844, 0.1, 100);
+  const { plek, naar } = station.camera;
+  camera.position.set(plek.x, plek.y, plek.z);
+  camera.lookAt(naar.x, naar.y, naar.z);
+  camera.updateMatrixWorld();
+  /** Waar iets op het scherm komt, in beeldpunten van een telefoon van 390 bij 844. */
+  const beeld = (x: number, y: number, z: number) => {
+    const punt = new THREE.Vector3(x, y, z).project(camera);
+    return { x: (punt.x + 1) * 195, y: (1 - punt.y) * 422 };
+  };
+  for (const { x, z, hoek } of plekken.slice(0, 7)) {
+    const [hoofd, handen] = [beeld(x, 1.75, z), beeld(x, 1.1, z)];
+    expect(Math.min(hoofd.x, 390 - hoofd.x)).toBeGreaterThan(20);
+    // Onder de melding, en boven de knoppen en de toetsen.
+    expect(hoofd.y).toBeGreaterThan(110);
+    expect(handen.y).toBeLessThan(500);
+    const kijkt = (station.plek.x - x) * Math.sin(hoek) - (station.plek.z - z) * Math.cos(hoek);
+    expect(kijkt / ver(station.plek, { x, z })).toBeCloseTo(1, 3);
+  }
+  // Je eigen kruin blijft eronder.
+  expect(beeld(station.kruk.x, 1.4, station.kruk.z).y).toBeGreaterThan(560);
 });
 
 test('de piano staat naast de looproutes van de ingangen naar de poortjes en de winkels', { timeout: 60_000 }, () => {
@@ -46,12 +75,13 @@ test('de piano staat naast de looproutes van de ingangen naar de poortjes en de 
   const van = (soort: string) => plekken.filter((plek) => plek.soort === soort && Math.abs(plek.y) < 0.5);
   const doelen = [...van('winkel'), ...plekken.filter(({ id }) => /^poortje-/.test(id))];
   expect(doelen.length).toBeGreaterThan(8);
+  const midden = { x: (station.kruk.x + station.plek.x) / 2, z: (station.kruk.z + station.plek.z) / 2 };
   const krap = van('ingang').flatMap((begin) => doelen.flatMap((doel) => {
     const weg = [begin, ...(delft.navigatie.route(begin, doel) ?? [])];
     const dichtbij = weg.slice(1).some((punt, i) => {
       const [a, [dx, dz]] = [weg[i]!, [punt.x - weg[i]!.x, punt.z - weg[i]!.z]];
-      const t = klem(((station.kruk.x - a.x) * dx + (station.kruk.z - a.z) * dz) / (dx * dx + dz * dz || 1));
-      return ver({ x: a.x + dx * t, z: a.z + dz * t }, station.kruk) < 1;
+      const t = klem(((midden.x - a.x) * dx + (midden.z - a.z) * dz) / (dx * dx + dz * dz || 1));
+      return ver({ x: a.x + dx * t, z: a.z + dz * t }, midden) < 1.2;
     });
     return dichtbij ? [`${begin.id} naar ${doel.id}`] : [];
   }));

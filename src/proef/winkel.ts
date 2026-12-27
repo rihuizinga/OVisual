@@ -4,6 +4,7 @@ import { maakToeval } from '@/lib/3d/mensen/bezetting';
 import { maakNavigatie } from '@/lib/3d/navigatie';
 import { maakToneel } from '@/lib/3d/omgeving/toneel';
 import { maakPersonages } from '@/lib/3d/personage/personages';
+import { winkelUiterlijk } from '@/lib/3d/personage/werkkleding';
 import { willekeurigUiterlijk } from '@/lib/3d/personage/willekeurig';
 import { maakAfval } from '@/lib/3d/wereld/afval/afval';
 import type { Vloer } from '@/lib/3d/wereld/typen';
@@ -67,7 +68,8 @@ function maakZaak(ik: { x: number; y: number; z: number }) {
   const mensen = maakWinkelmensen({
     ruimte: winkel.ruimte, navigatie, toeval, klanten: aantal, personeel: Number(vraag.get('personeel') ?? (aantal ? 1 : 0)), naam: 'proef',
   });
-  const figuren = maakPersonages(mensen.mensen.map(() => willekeurigUiterlijk(toeval)));
+  const kleed = (wie: string) => (wie === 'personeel' ? winkelUiterlijk(toeval) : willekeurigUiterlijk(toeval));
+  const figuren = maakPersonages(mensen.mensen.map((mens) => kleed(mens.soort)));
   return { winkel, tas, afval, opeten, mensen, figuren, berichten, breed, hoog };
 }
 

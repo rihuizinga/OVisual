@@ -1,6 +1,7 @@
 import { kiesOnderdelen, onderdeel } from '../../personage/onderdelen';
 import { maakPersonages } from '../../personage/personages';
 import type { Personagehouding } from '../../personage/beweging/hand/drager';
+import { winkelUiterlijk } from '../../personage/werkkleding';
 import { willekeurigUiterlijk } from '../../personage/willekeurig';
 import type { Plaats } from '../../wereld/typen';
 import type { Winkelmens } from '../mensen/winkelmensen';
@@ -15,6 +16,8 @@ const DETAIL = 0.4;
 
 interface Opzet {
   aantal: number;
+  /** Kleur van het schort als hier personeel staat, en anders niets. */
+  schort: (nummer: number) => string | null;
   toeval: () => number;
   /** Wie er op deze plek in de lijst nu te zien is. */
   wie: (nummer: number) => Winkelmens | null;
@@ -28,9 +31,15 @@ function hoeStaat({ houding, scan }: Winkelmens, vast: Handkeuze): Personagehoud
   return vast?.[0].startsWith('tas') ? { ...houding, gebaar: 'drukken', reik: scan } : { ...houding, scan };
 }
 
+/** Wie er werkt, draagt een schort in de kleur van de winkel; een klant heeft zijn eigen kleren aan. */
+export const schortVan = (mens: Pick<Winkelmens, 'soort'> | undefined, tint: string) => (mens?.soort === 'personeel' ? tint : null);
+
 /** Tekent personeel en klanten van alle winkels samen, met wat ze vasthouden. */
-export function* maakMensenbeeld({ aantal, toeval, wie, draagt }: Opzet) {
-  const uiterlijken = Array.from({ length: aantal }, () => willekeurigUiterlijk(toeval));
+export function* maakMensenbeeld({ aantal, schort, toeval, wie, draagt }: Opzet) {
+  const uiterlijken = Array.from({ length: aantal }, (_, i) => {
+    const kleur = schort(i);
+    return kleur ? winkelUiterlijk(toeval, kleur) : willekeurigUiterlijk(toeval);
+  });
   // Kleren en haar worden bewaard. Zo zijn ze er al als we iedereen aankleden.
   for (const naam of new Set(uiterlijken.flatMap(kiesOnderdelen))) {
     yield;

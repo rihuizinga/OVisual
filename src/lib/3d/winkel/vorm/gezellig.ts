@@ -5,7 +5,6 @@ import type { Indeling, Winkelsoort } from '../indeling/typen';
 import { hout, menubord } from './bordjes';
 import { kleur } from './bouwer';
 import type { Werk } from './koeling';
-import { bouwSpit } from './grill/spit';
 import { bouwWandklok } from './grill/wandklok';
 import { prent, wandtegels } from './prenten';
 
@@ -99,13 +98,6 @@ function plant({ bouw }: Werk, x: number, z: number, maat: number) {
   }
 }
 
-/** Het spit op het werkblad achter de toonbank, en de klok boven de zithoek. */
-function maakGrill(werk: Werk, indeling: Indeling) {
-  const blad = indeling.meubels.find((meubel) => meubel.soort === 'achterwand');
-  if (blad) bouwSpit(werk, blad, blad.breed / 2 - 0.45);
-  bouwWandklok(werk, indeling);
-}
-
 /** Maakt van een kale ruimte een zaak waar je even wilt zitten. */
 export function maakGezellig(werk: Werk, indeling: Indeling) {
   const { meubels, hoog, breed, diep, soort } = indeling;
@@ -122,7 +114,7 @@ export function maakGezellig(werk: Werk, indeling: Indeling) {
       if (!voorBord) hanglamp(werk, [x, Math.max(1.95, hoog - 0.66), z], hoog - 0.04, kap);
     }
   }
-  if (soort === 'grill') return maakGrill(werk, indeling);
+  if (soort === 'grill') return bouwWandklok(werk, indeling);
   // Achterin is naast de balie altijd een hoek over.
   const balie = Math.max(...meubels.filter(({ soort: wat }) => wat === 'toonbank').map(({ x, breed: b }) => x + b / 2));
   if (breed / 2 - balie > 0.95) for (const kant of [-1, 1]) plant(werk, kant * (breed / 2 - 0.42), -diep + 0.42, 1.25);

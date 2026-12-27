@@ -18,6 +18,7 @@ import { bouwVast, VER_M } from './vorm/bouwVast';
 import { laatLos, maakScherpte } from './vorm/scherpte';
 import { maakRuiten } from './vorm/ruiten';
 import { maakWijzers } from './beweging/wijzers';
+import { maakSpit } from './vorm/grill/spit';
 import { maakWinkellicht, volgOog } from './vorm/verf';
 import { maakAf, type Werk } from './werk';
 
@@ -130,9 +131,9 @@ function* tekenZaak({ indeling, staat, ingang }: Zaak, naam: string, tint: strin
   const schermen = maakSchermen({ indeling, staat, tint, naam, wie: IK });
   const bonnen = maakBonbeeld(indeling, staat, naam);
   const bereid = maakBereidbeeld(indeling, staat.bereiding, (id) => maakLosProduct(id, producten, licht));
-  const wijzers = maakWijzers(indeling);
+  const [wijzers, spit] = [maakWijzers(indeling), maakSpit(indeling, vast.vel, licht)];
   const dichtbij = Object.assign(new THREE.Group(), { visible: false });
-  for (const deel of [deuren?.groep, bereid?.groep, bonnen?.mesh, schermen?.mesh, wijzers?.mesh]) if (deel) dichtbij.add(deel);
+  for (const deel of [deuren?.groep, bereid?.groep, bonnen?.mesh, schermen?.mesh, wijzers?.mesh, spit?.mesh]) if (deel) dichtbij.add(deel);
   groep.add(vast.groep, schappen.groep, dichtbij);
   const scherpte = maakScherpte(vast.vel);
   yield* scherpte.begin();
@@ -156,6 +157,7 @@ function* tekenZaak({ indeling, staat, ingang }: Zaak, naam: string, tint: strin
       deuren?.ververs();
       schermen?.ververs();
       wijzers?.ververs();
+      spit?.ververs(sec);
       const rolt = bonnen?.ververs(sec);
       return Boolean(poort || maakt || rolt) || anders;
     },

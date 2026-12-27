@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { maakStaat, sta, vastToeval } from '@/lib/winkel/test/hulp';
+import { rekenUit } from '@/lib/winkel/geld';
 import { schermbeeld } from '@/lib/winkel/scherm';
 import { BALIE } from '@/lib/winkel/winkelstaat';
 import { maakIndeling } from '../indeling';
@@ -51,9 +52,32 @@ describe('je beurt aan de toonbank', () => {
   it('houdt de volgende even tegen zolang jij aan de toonbank staat', () => {
     const { staat, beurt } = begin();
     beurt.volg(AAN_KASSA, 0.1);
-    expect(staat.versperd).toBe(true);
+    expect(staat.versperd).toBe(0);
     beurt.volg(PLEKKEN.rij[1]!, 0.1);
-    expect(staat.versperd).toBe(false);
+    expect(staat.versperd).toBe(-1);
+  });
+
+  it('laat de volgende klant een andere zelfscankassa kiezen zolang jij nog voor de jouwe staat', () => {
+    const staat = maakStaat({ kassas: ['k1', 'k2'], poort: true });
+    const beurt = maakBeurt({ ...PLEKKEN, kassa: [AAN_KASSA, sta(2, -4)] }, staat, IK, false);
+    beurt.volg(AAN_KASSA, 0.1);
+    expect(staat.versperd).toBe(0);
+    beurt.volg(sta(2, -4), 0.1);
+    expect(staat.versperd).toBe(1);
+  });
+
+  it('met je bonnetje brengt de kassa je naar het poortje, en laat je daar los', () => {
+    const indeling = maakIndeling({ soort: 'supermarkt', breed: 14.1, diep: 6.6, hoog: 3 }, vastToeval());
+    const staat = maakStaat({ kassas: indeling.plekken.kassa.map((_, i) => `k${i}`) });
+    const beurt = maakBeurt(indeling.plekken, staat, IK, false);
+    const kassa = maakBedienbaar(indeling, staat, IK, beurt).find(({ naam }) => naam === 'Zelfscankassa')!;
+    staat.bonnen.geef(IK, { nummer: 1, producten: [], bedrag: rekenUit([]), betaald: 'pas' }, true);
+    beurt.volg(indeling.plekken.kassa[0]!, 0.1);
+    expect(kassa.handelingen().map(({ naam }) => naam)).toEqual(['Naar het poortje']);
+    expect(kassa.voorbij!()).toBe(false);
+    beurt.volg(indeling.plekken.poort!, 0.1);
+    expect(kassa.handelingen()).toEqual([]);
+    expect(kassa.voorbij!()).toBe(true);
   });
 
   it('houd je zolang je bij de toonbank de kaart leest', () => {

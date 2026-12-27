@@ -12,6 +12,8 @@ export const STOF = {
   fruit: 44, kaas: 45, brood: 46, stapel: 47,
   /** Marktzeil: banen in deze kleur en wit. */
   zeil: 48,
+  /** Kaartje of schermpje met een bedrag erop, zie `tekenPrijs.ts`. Nummer 49 is van station Den Haag HS. */
+  prijs: 50,
 } as const;
 export type Stof = (typeof STOF)[keyof typeof STOF];
 

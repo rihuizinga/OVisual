@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { maakKraamwerk } from '../../../../personage/beweging/markt/kraamwerk';
 import { NOORDKANT } from '../terras/maten';
 import { KRAAM, KRAMEN, SOORTEN } from './maten';
 import { kiesPlek, klantBij, verkoopplekken, verkopersBij } from './verkoopplekken';
@@ -13,7 +14,7 @@ test('elke verkoper kijkt over zijn eigen tafel heen, met de rug naar de kraam e
   for (const plek of plekken) {
     const voor = { x: plek.x + Math.sin(plek.hoek), z: plek.z - Math.cos(plek.hoek) };
     const buur = plekken.filter((ander) => ander !== plek).sort((a, b) => ver(a, plek) - ver(b, plek))[0]!;
-    expect(ver(buur, plek)).toBeCloseTo(KRAAM.diep + 0.1, 3);
+    expect(ver(buur, plek)).toBeCloseTo(KRAAM.diep + 0.1 - 2 * 0.28, 3);
     expect(ver(buur, voor)).toBeGreaterThan(ver(buur, plek) + 0.9);
   }
 });
@@ -36,6 +37,18 @@ test('achter een kraam langs zie je geen verkoper, ervoor wel, en hij draait zic
     const klant = klantBij(plek, op(3))!;
     expect(ver(klant, op(1.6))).toBeLessThan(1e-6);
     expect(klantBij(plek, op(-3))).toBeNull();
+  }
+});
+
+test('na een paar tellen staat de verkoper recht voor je, met het hele lijf naar je toe', () => {
+  for (const [nummer, plek] of plekken.entries()) {
+    const werk = maakKraamwerk(plek, nummer + 1);
+    const ik = { x: plek.x + Math.sin(plek.hoek) * 2.5, z: plek.z - Math.cos(plek.hoek) * 2.5 };
+    for (let i = 0; i < 90; i++) werk.volg(0.05, { bezoek: klantBij(plek, ik) });
+    const { x, z, hoek, snelheid } = werk.volg(0.05, { bezoek: klantBij(plek, ik) });
+    expect(snelheid).toBe(0);
+    expect(Math.cos(hoek - plek.hoek)).toBeGreaterThan(0.99);
+    expect(ver({ x, z }, plek)).toBeLessThan(0.5);
   }
 });
 

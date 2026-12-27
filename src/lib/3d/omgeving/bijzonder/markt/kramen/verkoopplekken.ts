@@ -10,6 +10,10 @@ const ZIET_M = 26;
 const SPELING_M = 1;
 /** Zover achter een verkoper zit het achterdoek; daarachter zie je alleen het zeil. */
 const ACHTER_M = 0.5;
+/** Zo ver staat een verkoper achter het midden van de kraam; dan raakt een arm de tafel niet, ook niet als die opzij loopt. */
+const TERUG_M = 0.28;
+/** Een hand blijft net boven wat er op tafel ligt. */
+const WAREN_HOOG = KRAAM.tafel + 0.36;
 /** Kijk je van zo dichtbij mee, dan ben je klant. */
 const KLANT_M = 5.5;
 
@@ -23,10 +27,11 @@ export interface Verkoopplek extends Kraamplek {
 export function verkoopplekken(midden: Coordinaat): Verkoopplek[] {
   const punt = naarMidden(NOORDKANT, midden);
   return KRAMEN.map(({ x, z, graden, soort }, nummer) => {
-    const [px, pz] = punt(x, z);
-    const [vx, vz] = punt(x, z + (graden ? -1 : 1));
+    const voor = graden ? -1 : 1;
+    const [px, pz] = punt(x, z - voor * TERUG_M);
+    const [vx, vz] = punt(x, z + voor);
     const hoek = Math.atan2(vx - px, pz - vz);
-    return { x: px, y: 0, z: pz, hoek, opzij: KRAAM.breed / 2 - 0.8, waren: KRAAM.tafel + 0.2, soort, nummer };
+    return { x: px, y: 0, z: pz, hoek, opzij: KRAAM.breed / 2 - 0.8, waren: WAREN_HOOG, soort, nummer };
   });
 }
 

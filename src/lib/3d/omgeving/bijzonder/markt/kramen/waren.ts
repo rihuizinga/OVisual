@@ -2,10 +2,11 @@ import {
   DOEK_BLAUW, DONKER_HOUT, DUISTER, GEELGROEN, GRIJS_LAKEN, HOUT, METAAL, OKER, ORGELGROEN, ORGELROOM,
   PIJPHOUT, ROOD, ROOM, UNIFORM, WIT,
 } from '../kleuren';
+import { CENT_M } from '../tekenPrijs';
 import { schrijf } from '../vorm/letters';
 import type { Metselaar } from '../vorm/metselaar';
 import { STOF, type Plek3, type Stof, type Verf } from '../vorm/typen';
-import { blok, opMuur, plaatje } from '../vorm/vormen';
+import { blok, opMuur, plaatje, veelhoek, zuil } from '../vorm/vormen';
 import { KRAAM, type Soort } from './maten';
 
 const { breed, diep, tafel } = KRAAM;
@@ -26,6 +27,14 @@ const KLEUREN: Readonly<Record<Soort, readonly Verf[]>> = {
   brood: [OKER, PIJPHOUT, HOUT, OKER, PIJPHOUT],
   stof: [DOEK_BLAUW, GRIJS_LAKEN, ROOD, UNIFORM, GEELGROEN],
 };
+/** Bedragen in centen, geschat; de volgorde is die van de vakken. */
+const PRIJZEN: Readonly<Record<Soort, readonly number[]>> = {
+  groente: [70, 65, 60, 50, 60], kaas: [500, 700, 550, 600, 750], brood: [350, 250, 100, 300, 275], stof: [500, 750, 995, 650, 500],
+};
+/** Hele kazen op de plank: geel, met rode was en oud. */
+const KAZEN = ([
+  [204, 158, 62], [150, 44, 38], [186, 132, 58], [150, 44, 38], [204, 158, 62], [120, 78, 44],
+] as const).map((kleur): Verf => ({ kleur, stof: STOF.verf }));
 const TEKENING: Readonly<Record<Soort, Stof>> = { groente: STOF.fruit, kaas: STOF.kaas, brood: STOF.brood, stof: STOF.stapel };
 /** Geen naam van een echte kraam, maar wat er te koop is. */
 const BORD: Readonly<Record<Exclude<Soort, 'stof'>, readonly [tekst: string, verf: Verf]>> = {
@@ -61,25 +70,42 @@ function bak(m: Metselaar, x0: number, { z: [z0, z1], y: [y0, y1], breed: vak }:
   }
 }
 
-/** Weegschaal met een wijzerplaat, en ernaast een stapel papieren zakken. */
+/** Kaartje of schermpje met een bedrag. */
+function prijskaart(m: Metselaar, x: number, y: number, z: number, cent: number, { kleur }: Verf) {
+  const [breed, hoog] = [0.1, 0.06];
+  const hoeken: Plek3[] = [[x - breed, y - hoog, z], [x + breed, y - hoog, z], [x + breed, y + hoog, z], [x - breed, y + hoog, z]];
+  m.vlak(hoeken, { kleur, stof: STOF.prijs }, undefined, [x - cent * CENT_M, y, z]);
+}
+
+/** Weegschaal met een schermpje, en ernaast een stapel papieren zakken. */
 function weegschaal(m: Metselaar) {
   const x = vakx(5);
   opMuur(m, [x - 0.24, tafel, 0.3], [x, tafel + 0.18, 0.62], METAAL);
   opMuur(m, [x - 0.31, tafel + 0.18, 0.26], [x + 0.07, tafel + 0.21, 0.66], WIT);
-  plaatje(m, x - 0.12, 0.08, tafel + 0.04, tafel + 0.14, 0.625, DUISTER);
+  prijskaart(m, x - 0.12, tafel + 0.09, 0.625, 0, DUISTER);
   opMuur(m, [x + 0.11, tafel, 0.36], [x + 0.29, tafel + 0.12, 0.62], ORGELROOM);
 }
 
-/** Wat er op tafel ligt, met in elk vak een prijsbordje zonder leesbaar bedrag. */
+/** Wat er op tafel ligt, met in elk vak een prijsbordje. */
 export function bouwTafel(m: Metselaar, soort: Soort) {
   const waren = KLEUREN[soort].map((verf) => alsWaar(verf, soort));
   bak(m, vakx(0) - VAK / 2, { z: [ACHTER, VOOR], y: [tafel + 0.07 + OP, tafel + 0.07], breed: VAK }, waren);
   waren.forEach((_, i) => {
     const [x, y, z] = [vakx(i) + 0.1 * Math.sin(i * 5), tafel + 0.2, ACHTER + 0.2];
-    plaatje(m, x, 0.075, y, y + 0.13, z, WIT);
-    plaatje(m, x, 0.045, y + 0.06, y + 0.09, z + 0.005, DUISTER);
+    prijskaart(m, x, y + 0.06, z, PRIJZEN[soort][i]!, WIT);
   });
   weegschaal(m);
+}
+
+/** Plank met hele kazen, op hun platte kant. */
+function kazenplank(m: Metselaar, wand: number) {
+  blok(m, [-1.77, 1.26, wand], [1.77, 1.29, wand + 0.32], HOUT);
+  KAZEN.forEach((verf, i) => {
+    const kaas = veelhoek(8, 0.15, (i - 2.5) * 0.6, wand + 0.16);
+    const hoog = 1.29 + (i % 3 ? 0.1 : 0);
+    if (i % 3) zuil(m, kaas, 1.29, 1.38, KAZEN[(i + 3) % KAZEN.length]!, { dek: null });
+    zuil(m, kaas, hoog, hoog + 0.09, verf);
+  });
 }
 
 /** Achter de verkoper: een plank vol waren, een bord met wat er te koop is, en papieren tassen aan een haak. */
@@ -89,7 +115,8 @@ export function bouwAchterwand(m: Metselaar, soort: Exclude<Soort, 'stof'>) {
   m.vlak([[-0.75, 1.9, wand], [0.75, 1.9, wand], [0.75, 2.26, wand], [-0.75, 2.26, wand]], verf);
   schrijf(m, tekst, { y: 1.98, z: wand + 0.01, hoog: 0.2, dik: 0.17 }, WIT);
   const kleuren = KLEUREN[soort];
-  bak(m, -1.77, { z: [wand, wand + 0.32], y: [1.42, 1.28], breed: 1.18 }, [1, 3, 0].map((i) => alsWaar(kleuren[i]!, soort)));
+  if (soort === 'kaas') kazenplank(m, wand);
+  else bak(m, -1.77, { z: [wand, wand + 0.32], y: [1.42, 1.28], breed: 1.18 }, [1, 3, 0].map((i) => alsWaar(kleuren[i]!, soort)));
   for (const kant of [-1, 1]) {
     plaatje(m, kant * 1.45, 0.15, 1.72, 2.08, wand + 0.02, kant < 0 ? HOUT : ORGELGROEN);
     plaatje(m, kant * 1.45, 0.05, 2.08, 2.17, wand + 0.02, ROOM);

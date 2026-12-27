@@ -188,6 +188,9 @@ straat.opruimen();
 | Maat en indeling van ramen, deuren, nissen, balkon en topstuk; alle kleuren | Geschat, naar een beschrijving van foto's van de eigenaar |
 
 - `gevels/huizen.ts` heeft de maten van alle huizen; `dt.ts` geeft de gewone gebouwen dezelfde kleur. Er staan bewust geen zaaknamen.
+  Zuidkant: het monumentenregister (RCE) noemt een klokgevel bij Markt 57 en 59, puntgevels bij 39 en een rechte lijst bij 27, 29, 43 en 65;
+  nummer 53 heeft een hoog schilddak. Dat 61 donker is met lichte banden en 53 lichtblauw, is afgeleid uit een beschrijving van een foto van
+  de eigenaar en de volgorde van de huizen; de andere kleuren zijn geschat.
   De noordrij staat 42 centimeter naar voren, want de goten steken daar uit. Bij drie huizen is de goot bewust hoger gezet dan gemeten,
   zodat de top geen ramen afdekt.
 - Van november tot en met maart staan er minder tafels. De parasols staan het hele jaar open en klappen dicht als het regent. De kerstboom
@@ -207,7 +210,7 @@ straat.opruimen();
   de kleuren zijn geschat. Of het marktdag is, beslist de wereld als je hem opent.
   Na vijven verdwijnen de waren vanzelf, ook als je er al bent; de lege kramen blijven staan, want daar loop je omheen. Het fruit, de kaas,
   het brood, de kleding en de strepen van het zeil zijn getekend in het materiaal (`tekenWaren.ts`), zonder losse stukken. Op de borden staat wat er te koop is, nooit
-  een naam.
+  een naam. De bedragen op de kaartjes en de weegschaal (`tekenPrijs.ts`) zijn geschat.
 - Marktkooplui: `kramen/verkoopplekken.ts` kiest hooguit vier plekken, één per soort waar, bij de dichtstbijzijnde kramen die je van voren
   ziet (`verkopersBij`; leeg zonder markt). `kramen/verkopers.ts` tekent ze daar met `kraamwerk.ts` van Personage. Kun je straks met ze
   praten, dan neemt het personeel van Reizigers dat over en gaat `verkopers.ts` weg.

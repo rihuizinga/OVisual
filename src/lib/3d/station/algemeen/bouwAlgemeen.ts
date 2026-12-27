@@ -13,6 +13,7 @@ import type { Identiteit } from '../identiteit';
 import { catalogus } from '../onderdelen/catalogus';
 import { richtPerronIn } from '../onderdelen/perroninrichting';
 import type { Pandkeuze } from '../winkels/bouwPand';
+import { bouwRotterdamhal } from '../rotterdam/bouwRotterdamhal';
 import { maakRolluiken } from '../winkels/rolluiken';
 import { legHal, richtHalIn, zoekTrapgaten, type Halwerk } from './hal/bouwHal';
 import { vakOm, zoekHal, type Halplan } from './halplan';
@@ -48,6 +49,8 @@ interface Bouwstof {
   eigenInrichting?: Pandkeuze['eigenInrichting'];
   poortjesDicht: boolean;
   voorhal?: Voorhal;
+  /** De kaart is omgenummerd vanaf de straat (`bron/verdiepingen.ts`), dus het spoor ligt erboven. */
+  hoogspoor?: boolean;
   meldReden?: (reden: string) => void;
 }
 
@@ -171,8 +174,7 @@ export function* bouwAlgemeen(stof: Bouwstof) {
     return null;
   }
   yield;
-  const { stelsel } = kaart;
-  const plaats = new Bouwplaats(stelsel, materialen, catalogus, new Bordenvel());
+  const plaats = new Bouwplaats(kaart.stelsel, materialen, catalogus, new Bordenvel());
   plaats.poortjesDicht = stof.poortjesDicht;
   materialen.licht.onderY.value = -0.15;
   const aantalSporen = new Set(kaart.stopplekken.map(({ nummer }) => nummer)).size;
@@ -186,6 +188,7 @@ export function* bouwAlgemeen(stof: Bouwstof) {
   }
   const werk: Halwerk = { plaats, kaart, schermen, deurwerk, rolluiken, eigenInrichting, identiteit, voorhal };
   const { hal, vraag, gemist } = yield* legVloeren(werk, genomen, voorzieningen);
+  if (stof.hoogspoor) bouwRotterdamhal(plaats);
   yield* tekenGangen(plaats, plaats.vloeren.filter(({ id, soort }) => soort === 'gang' && !isKopvloer(id)), vraag, hal, kaart.perronY);
   gemist.winkels.push(...yield* bouwKopstation(werk, vraag, voorzieningen));
   yield* tekenPerrons(plaats, kaart, vraag);
@@ -194,7 +197,7 @@ export function* bouwAlgemeen(stof: Bouwstof) {
     bouwKoker(plaats, trap, kaart.perronY, voorhal ? hal?.y : null);
     yield;
   }
-  const sporen = kaart.treinsporen.map((lijn) => lijn.map(stelsel.naarLokaal));
+  const sporen = kaart.treinsporen.map((lijn) => lijn.map(kaart.stelsel.naarLokaal));
   const spoor = bouwLichtSpoor(materialen, sporen, kaart.basis);
   plaats.los(spoor.groep);
   plaats.bewegers.push({ laag: 'boven', ververs: (_, ik) => spoor.ververs(ik) });
@@ -215,7 +218,7 @@ export function* bouwAlgemeen(stof: Bouwstof) {
     // Een hal op straathoogte ligt in een gebouw van de omgeving: dat blijft staan, alleen de grond gaat eronder open.
     gaten: [
       ...(kaart.kopplan ? [kopomtrek(kaart.kopplan.vakken)] : []),
-      ...hellinggaten(plaats.vloeren).map((gat) => gat.map((punt) => stelsel.naarLokaal(punt))),
+      ...hellinggaten(plaats.vloeren).map((gat) => gat.map((punt) => kaart.stelsel.naarLokaal(punt))),
       ...(voorhal && hal ? [voorhalomtrek(voorhal)] : []),
       ...straatgaten(voorhal && hal ? trappen.filter((trap) => !ligtInHal(hal, trap)) : trappen),
     ],

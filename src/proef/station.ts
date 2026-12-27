@@ -8,6 +8,7 @@ import { maakGrond } from '@/lib/3d/omgeving/grond';
 import { maakBuitengrond, type Kaartstuk } from '@/lib/3d/omgeving/straat';
 import { maakToneel } from '@/lib/3d/omgeving/toneel';
 import { ligtIn } from '@/lib/3d/spoor/wereld';
+import { nummerVanafStraat } from '@/lib/3d/station/algemeen/bron/verdiepingen';
 import { bouwStationswereld } from '@/lib/3d/station/bouwStationswereld';
 import type { Plaats } from '@/lib/3d/wereld/typen';
 import { zetProefwinkels } from './hulp/stationwinkels';
@@ -34,7 +35,9 @@ async function legStraat(code: string, midden: Coordinaat, grond: Grond, station
 export async function toon(canvas: HTMLCanvasElement) {
   const vraag = new URLSearchParams(location.search);
   const code = vraag.get('code') ?? 'DT';
-  const [kaart, voorzieningen] = await Promise.all([haalPlattegrond(code), haalVoorzieningen(code)]);
+  const [bron, voorzieningen] = await Promise.all([haalPlattegrond(code), haalVoorzieningen(code)]);
+  // `hoog=1` telt de verdiepingen vanaf de straat, voor een station met het spoor erboven.
+  const kaart = vraag.has('hoog') ? nummerVanafStraat(bron, code) : bron;
   const eigenInrichting = ({ soort }: Stationswinkel) => soort !== null && !vraag.has('nagemaakt');
   const station = bouwStationswereld(kaart, code, { voorzieningen, eigenInrichting, algemeen: true, poortjesDicht: true });
   if (!station) throw new Error(`Station ${code} is nog niet uitgewerkt`);
@@ -76,11 +79,9 @@ export async function toon(canvas: HTMLCanvasElement) {
   zetPoortjes(station, vraag);
   const plek = vraag.has('sta') ? 'eigen' : (vraag.get('plek') ?? 'hal');
   const eigenPlek = kijkNaarDing(station, vraag) ?? eigenStand(station, vraag) ?? vraag.get('kijk')?.split(',').map(Number);
-  const {
-    van,
-    naar,
-    hoek = 62,
-  } = eigenPlek ? { van: eigenPlek.slice(0, 3), naar: eigenPlek.slice(3, 6) } : standenVoor(kaart, vraag.get('sta'))[plek]!;
+  const { van, naar, hoek = 62 } = eigenPlek
+    ? { van: eigenPlek.slice(0, 3), naar: eigenPlek.slice(3, 6) }
+    : standenVoor(kaart, vraag.get('sta'))[plek]!;
   toneel.camera.fov = hoek;
   toneel.camera.near = 0.1;
   toneel.camera.updateProjectionMatrix();

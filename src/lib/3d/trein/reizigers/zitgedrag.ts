@@ -1,11 +1,16 @@
 import type { Gebaar } from '../../wereld/typen';
-import type { Zitter } from './kiesZitters';
+import type { Bezigheid, Zitter } from './kiesZitters';
 
 export interface Zithouding {
   gebaar: Gebaar;
   /** Waar iemand naar kijkt; `null` is recht vooruit. */
   kijkt: 'raam' | 'maat' | null;
 }
+
+type Wie = Pick<Zitter, 'stoel' | 'bezig' | 'maat' | 'eigen'>;
+
+/** Wat mensen doen die alleen reizen; wat er vaker in staat, komt vaker voor. */
+export const BEZIG: readonly Bezigheid[] = ['telefoon', 'telefoon', 'telefoon', 'raam', 'raam', 'rust', 'koffie'];
 
 /** Zo lang duurt een beurt ongeveer: daarna kijkt iemand even op, of praat de ander. */
 const BEURT_S = 9;
@@ -19,7 +24,7 @@ function lot(beurt: number, zaad: number): number {
 }
 
 /** Praten en luisteren om en om; het stel deelt een klok, zodat er nooit twee tegelijk praten. */
-function praat({ stoel }: Zitter, maat: number, tijd: number): Zithouding {
+function praat({ stoel }: Wie, maat: number, tijd: number): Zithouding {
   const eerste = Math.min(stoel, maat);
   const beurt = Math.floor(tijd / BEURT_S + lot(eerste, 0.5));
   const kans = lot(beurt, eerste);
@@ -29,7 +34,7 @@ function praat({ stoel }: Zitter, maat: number, tijd: number): Zithouding {
 }
 
 /** Wat iemand op dit moment doet; verandert om de paar seconden, voor iedereen op een ander moment. */
-export function zitgedrag(zitter: Zitter, tijd: number): Zithouding {
+export function zitgedrag(zitter: Wie, tijd: number): Zithouding {
   const { bezig, maat, eigen } = zitter;
   if (maat !== null) return praat(zitter, maat, tijd);
   const kans = lot(Math.floor(tijd / BEURT_S + eigen), eigen);

@@ -85,6 +85,8 @@ export interface Treinwereld extends Werelddeel, Loopdeel {
   hoekInWereld: (langs: number, hoekInTrein: number) => number;
   /** Wie er vlak bij je op een stoel zit; leeg als het laden nog bezig is. */
   passagiers: () => readonly Passagier[];
+  /** Neemt iemand over die net is ingestapt: die zoekt zelf een stoel en rijdt de hele rit mee. */
+  neemMee: Zitters['neemMee'];
   /** Alles wat je kunt aanraken, voor de knop van de wereld. */
   bedienbaar: Bediening['bedienbaar'];
   /** Toiletten voor reizigers en schoonmakers: innemen, gebruiken, verlaten en schoonmaken. */
@@ -203,15 +205,18 @@ function voegBedieningToe(
   return bediening;
 }
 
-function voegZittersToe({ groep, bocht, indeling }: ReturnType<typeof maakLichaam>, opzet: Zittersopzet) {
-  const zitters = maakZitters(bocht, indeling.stoelen, opzet);
+function voegZittersToe({ groep, bocht, indeling }: ReturnType<typeof maakLichaam>, opzet: Zittersopzet, lokaal: () => Loopdeel) {
+  const zitters = maakZitters(bocht, { ...indeling, lokaal }, opzet);
   groep.add(zitters.groep);
   return zitters;
 }
 
 /** Het deel van de bediening dat de wereld zelf gebruikt, en wie er op de stoelen zit. */
 const voorWereld = ({ bedienbaar, toiletten, koppelAfval, bijGebeurtenis, bijZitten }: Bediening, mensen?: Zitters) =>
-  ({ bedienbaar, toiletten, koppelAfval, bijGebeurtenis, bijZitten, passagiers: () => mensen?.passagiers() ?? [] });
+  ({
+    bedienbaar, toiletten, koppelAfval, bijGebeurtenis, bijZitten,
+    passagiers: () => mensen?.passagiers() ?? [], neemMee: mensen?.neemMee ?? (() => null),
+  });
 
 /**
  * De trein als één ding: buitenkant, deuren en binnenkant, stilstaand of rijdend. Plek van deuren, ramen en klassen komt
@@ -221,7 +226,7 @@ export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, n
   const { lengte } = trein;
   const lichaam = maakLichaam(trein, naam, basis);
   const { groep, bocht, indeling, scherm } = lichaam;
-  const mensen = zitters && voegZittersToe(lichaam, zitters);
+  const mensen: Zitters | undefined = zitters && voegZittersToe(lichaam, zitters, () => lokaal);
   let zijde: Kant = kant;
   let wereld: Loopdeel | null = null;
   const ligging = maakLigging(lichaam, lengte, () => (wereld = null));
@@ -230,7 +235,7 @@ export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, n
   );
   const deuren = deurdeel.dienst;
   const bediening = voegBedieningToe(lichaam, naam, deuren, ligging.rijdt, () => zijde);
-  const loopdeel = (stelsel: Stelsel) =>
+  const loopdeel = (stelsel: Stelsel): Loopdeel =>
     maakLoopdeel(stelsel, indeling, {
       kant: zijde, naam, open: deurdeel.open, toiletOpen: bediening.toiletOpen, bezet: mensen?.bezet, bijStoel: bediening.bijStoel,
     });

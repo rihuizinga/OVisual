@@ -25,6 +25,14 @@ export function alsReiziger(passagier: Passagier): Reiziger {
     passagier.aandacht = () => nieuw.aandacht;
     bekend.set(passagier, r);
   }
-  r.loper.plek = passagier.gang;
+  const { houding } = passagier;
+  r.zit = houding.zit ? 1 : 0;
+  Object.assign(r.loper, { plek: passagier.gang, hoek: houding.hoek });
   return r;
+}
+
+/** Dezelfde persoon, nu van de trein: praatte je ermee, dan praat je gewoon verder. */
+export function wordtPassagier({ wie, aandacht }: Reiziger, passagier: Passagier): Reiziger {
+  const r = alsReiziger(passagier);
+  return aandacht ? Object.assign(r, { wie, aandacht }) : r;
 }

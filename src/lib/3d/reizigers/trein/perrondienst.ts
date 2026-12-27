@@ -14,6 +14,7 @@ import { leesDeuren, naarBuiten, openDeuren, rondDeur, type Deur } from './deure
 import { maakInstappen } from './instappen';
 import { isBinnen, isOpen, rijdMee } from './meerijden';
 import { maakOproep } from './oproep';
+import { maakOvergeven } from './overgeven';
 
 /** Zo ver uit het midden van de trein is iemand echt buiten. */
 const BUITEN_M = 1.9;
@@ -32,6 +33,8 @@ export interface Perronopzet extends Omit<Parameters<typeof maakAankomst>[0], 't
   bijWeg: (r: Reiziger) => void;
   /** Iemand was in gesprek, maar moet nu naar de trein. */
   bijAfscheid: (r: Reiziger) => void;
+  /** Iemand rijdt met de speler mee; zie `maakOvergeven`. */
+  overgave: Omit<Parameters<typeof maakOvergeven>[0], 'ritten' | 'ik'>;
   bestemmingen: Bestemmingen;
   /** Vertrekt een van deze treinen binnen een paar minuten? */
   komtZo: (treinen: ReturnType<Bestemmingen['treinenVan']>) => boolean;
@@ -59,6 +62,7 @@ export function maakPerrondienst(opzet: Perronopzet) {
   const { navigatie } = wereld;
   const bezoekVan = maakBezoeken();
   const ritten = () => mensen().filter(({ rit }) => rit);
+  const overgeven = maakOvergeven({ ...opzet.overgave, ritten, ik });
   const instappen = maakInstappen({ wereld, toeval, ik, ritten });
   const komAan = maakAankomst(opzet);
   const { blijfHier, sluitAf, laatLos, verder } = maakAanBoord(wereld, kies);
@@ -102,11 +106,13 @@ export function maakPerrondienst(opzet: Perronopzet) {
       const [kijk, er] = [nogKijken <= 0, treinen().filter(({ fase, langs }) => fase !== 'komt' || langs !== 0)];
       if (kijk) nogKijken = KIJK_SEC;
       for (const halte of er) regelTrein(halte, ritten().filter(({ rit }) => rit!.halte === halte), sec, kijk);
+      overgeven.ververs();
       for (const r of ritten()) {
         rijdMee(r, r.rit!);
         if (!er.includes(r.rit!.halte) || (r.rit!.halte.fase === 'weg' && !zicht(r.loper.plek))) bijWeg(r);
       }
     },
+    vertrek: overgeven.laatsten,
     /** Iemand die met een trein bezig is, weet even niet verder. Geeft waar als dat hier is opgelost. */
     verder,
     /** Gaat er zo een trein naar iemands bestemming? Dan blijft die daarop wachten. */

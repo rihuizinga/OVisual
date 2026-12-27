@@ -40,7 +40,7 @@ function maakNieuws({ station, ik, klank, hemel, halte, piano, reizigers }: Were
 /** Waar je nu heen kunt lopen. */
 function maakLijst({ station, halte, speler, zitten }: Wereldbouw) {
   const vast = maakBestemmingen(station.wereld);
-  const opStation = () => [...vast, ...stadsdoelen(station.midden, station.code, station.straat.kent)];
+  const opStation = () => [...vast, ...stadsdoelen(station.midden, station.code, station.straat.weg)];
   return () => [...halte.bestemmingen(speler.stand(), zitten.zitHier), ...(halte.rit() ? [] : opStation())];
 }
 

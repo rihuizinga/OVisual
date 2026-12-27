@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { Bestemming, Bestemmingsgroep } from '@/lib/3d/wereld/spel/bestemmingen';
 import { bewaarKeuze, leesKeuze } from '@/lib/keuze';
 import lijststijl from './dingen/Keuzelijst.module.css';
@@ -56,14 +56,73 @@ function Liftkeuze({ aan, onKies }: { aan: boolean; onKies: (aan: boolean) => vo
   );
 }
 
+const KIJK_MS = 500;
+
+const wachtNog = ({ bestemmingen }: Bestemmingsgroep) => bestemmingen.some(({ wacht }) => wacht);
+
+/** Neemt alleen over wat er stond te wachten. De uitleg houdt een regel, zodat er niets onder je vinger verspringt. */
+function werkBij(lijst: readonly Bestemmingsgroep[], vers: readonly Bestemmingsgroep[]): readonly Bestemmingsgroep[] {
+  return lijst.flatMap((groep) => {
+    if (!wachtNog(groep)) return [groep];
+    return vers.filter(({ kop }) => kop === groep.kop).map((nieuw) => ({ uitleg: 'De weg erheen ligt er nu.', ...nieuw }));
+  });
+}
+
+function Groep({ groep: { kop, uitleg, bestemmingen }, onKies }: { groep: Bestemmingsgroep; onKies: (bestemming: Bestemming) => void }) {
+  const id = useId();
+  return (
+    <section aria-label={kop}>
+      <h3>{kop}</h3>
+      {uitleg && <p id={id} role="status" className={styles.uitleg}>{uitleg}</p>}
+      <ul>
+        {bestemmingen.map((bestemming) => (
+          <li key={bestemming.id}>
+            <button
+              type="button"
+              aria-disabled={bestemming.wacht}
+              aria-describedby={bestemming.wacht ? id : undefined}
+              onClick={() => bestemming.wacht || onKies(bestemming)}
+            >
+              {bestemming.naam}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** De lijst van nu, die zichzelf bijwerkt zolang er iets in staat dat nog niet kan. */
+function useLijst(groepen: Props['groepen']) {
+  const [open, setOpen] = useState(false);
+  const [lijst, setLijst] = useState<readonly Bestemmingsgroep[]>([]);
+  const wacht = open && lijst.some(wachtNog);
+  useEffect(() => {
+    if (!wacht) return;
+    const klok = setInterval(() => {
+      const nieuw = werkBij(lijst, groepen());
+      if (!nieuw.some(wachtNog)) setLijst(nieuw);
+    }, KIJK_MS);
+    return () => clearInterval(klok);
+  }, [wacht, lijst, groepen]);
+  return {
+    lijst,
+    open() {
+      setLijst(groepen());
+      setOpen(true);
+    },
+    dicht: () => setOpen(false),
+  };
+}
+
 /** Kies een plek en je personage loopt er zelf heen; ook handig als vegen niet gaat. */
 export function GaNaar({ groepen, metLift, onKies, doel, toonDoel, onStop, onVliegen }: Props) {
   const venster = useRef<HTMLDialogElement>(null);
   const id = useId();
   const [zonderTrappen, setZonderTrappen] = useState(() => leesKeuze(BEWAAR) === 'ja');
-  const [lijst, setLijst] = useState<readonly Bestemmingsgroep[]>([]);
+  const { lijst, ...stand } = useLijst(groepen);
   function open() {
-    setLijst(groepen());
+    stand.open();
     venster.current?.showModal();
   }
   const sluit = () => venster.current?.close();
@@ -76,6 +135,7 @@ export function GaNaar({ groepen, metLift, onKies, doel, toonDoel, onStop, onVli
         ref={venster}
         className={lijststijl.lijst}
         aria-labelledby={id}
+        onClose={stand.dicht}
         onClick={(event) => event.target === venster.current && sluit()}
       >
         <div className={lijststijl.kop}>
@@ -83,25 +143,15 @@ export function GaNaar({ groepen, metLift, onKies, doel, toonDoel, onStop, onVli
           <button type="button" className={lijststijl.sluit} onClick={sluit}>Sluiten</button>
         </div>
         {metLift && <Liftkeuze aan={zonderTrappen} onKies={setZonderTrappen} />}
-        {lijst.map(({ kop, bestemmingen }) => (
-          <section key={kop} aria-label={kop}>
-            <h3>{kop}</h3>
-            <ul>
-              {bestemmingen.map((bestemming) => (
-                <li key={bestemming.id}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      sluit();
-                      onKies(bestemming, metLift && zonderTrappen);
-                    }}
-                  >
-                    {bestemming.naam}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
+        {lijst.map((groep) => (
+          <Groep
+            key={groep.kop}
+            groep={groep}
+            onKies={(bestemming) => {
+              sluit();
+              onKies(bestemming, metLift && zonderTrappen);
+            }}
+          />
         ))}
         <button type="button" className={styles.vlieg} onClick={onVliegen}>Vlieg naar een andere plaats</button>
       </dialog>

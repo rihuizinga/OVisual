@@ -14,10 +14,14 @@ export interface Bestemming extends Doel {
   id: string;
   /** Meerdere plekken kan, zoals twee ingangen: dan ga je naar de dichtstbijzijnde. */
   plekken: Stand[];
+  /** De weg erheen is er nog niet; je kunt dit nog niet kiezen. */
+  wacht?: boolean;
 }
 
 export interface Bestemmingsgroep {
   kop: string;
+  /** Waarom je sommige plekken nog niet kunt kiezen. */
+  uitleg?: string;
   bestemmingen: Bestemming[];
 }
 

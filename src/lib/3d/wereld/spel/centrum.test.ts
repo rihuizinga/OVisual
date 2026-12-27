@@ -89,22 +89,28 @@ async function loop(van: Plaats, doel: Plaats) {
   return { fout: over < 1.5 ? '' : `nog ${over.toFixed(0)} m`, meters, nat, los, beelden };
 }
 
-const doelen = stadsdoelen(plattegrond.station, 'DT', () => true).flatMap(({ bestemmingen }) => bestemmingen);
+const doelen = stadsdoelen(plattegrond.station, 'DT', () => 'klaar').flatMap(({ bestemmingen }) => bestemmingen);
 
-test('zolang de kaart van de stad er niet is, staan die plekken niet in de lijst', () => {
-  expect(stadsdoelen(plattegrond.station, 'DT', () => false)).toEqual([]);
-  expect(stadsdoelen(plattegrond.station, 'UT', () => true)).toEqual([]);
+test('de stad staat meteen in de lijst, en zegt eerlijk dat de weg er nog niet is', () => {
+  const [groep] = stadsdoelen(plattegrond.station, 'DT', () => 'bezig');
+  expect(groep!.uitleg).toBe('De weg erheen wordt nog gelegd.');
+  expect(groep!.bestemmingen).toHaveLength(3);
+  expect(groep!.bestemmingen.every(({ wacht }) => wacht)).toBe(true);
+  expect(stadsdoelen(plattegrond.station, 'DT', () => 'klaar')[0]).not.toHaveProperty('uitleg');
+  // Staat een plek niet op de kaart die we hebben, dan beloven we niets.
+  expect(stadsdoelen(plattegrond.station, 'DT', () => null)).toEqual([]);
+  expect(stadsdoelen(plattegrond.station, 'UT', () => 'klaar')).toEqual([]);
 });
 
-test('zodra ze in de lijst staan, is de weg erheen er binnen een seconde', { timeout: 60_000 }, async () => {
+test('zodra je ze kunt kiezen, is de weg erheen er binnen een seconde', { timeout: 60_000 }, async () => {
   const speler = maakSpeler({ ...begin, hoek: 0 });
   const [{ plekken: [markt] }] = doelen as [(typeof doelen)[number]];
-  expect(straat.kent(markt!)).toBe(false);
-  for (let i = 0; i < 20_000 && !straat.kent(markt!); i++) {
+  expect(straat.weg(markt!)).toBe('bezig');
+  for (let i = 0; i < 20_000 && straat.weg(markt!) !== 'klaar'; i++) {
     straat.ververs(speler);
     await Promise.resolve();
   }
-  expect(straat.kent(markt!)).toBe(true);
+  expect(straat.weg(markt!)).toBe('klaar');
   expect((await loop(begin, markt!)).beelden).toBeLessThan(SNEL);
 });
 

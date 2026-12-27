@@ -52,6 +52,13 @@ test('knoppen op de kaart raken elkaar nooit, en wat je koos staat er altijd op'
   }
 });
 
+test('op de kaart van het hele land staan de grote steden, niet toevallig een klein station ernaast', () => {
+  const { kaart } = open();
+  for (const stad of ['Delft', 'Amsterdam Centraal', 'Groningen', 'Maastricht', 'Eindhoven Centraal']) {
+    expect(kaart.getByRole('button', { name: `Station ${stad}. Station` })).toBeTruthy();
+  }
+});
+
 test('tik een punt aan: je ziet wat het is, en met één knop begin je daar', () => {
   const { onBegin, kaart } = open();
   fireEvent.click(kaart.getByRole('button', { name: 'Station Delft. Station' }));
@@ -65,7 +72,7 @@ test('tik een punt aan: je ziet wat het is, en met één knop begin je daar', ()
 
 test('waar je nog niet kunt lopen, staat eerlijk dat je er alleen kunt vliegen', () => {
   const { onBegin, kaart } = open();
-  fireEvent.click(kaart.getByRole('button', { name: /^Texel/ }));
+  fireEvent.click(kaart.getByRole('button', { name: /^Terschelling/ }));
   expect(kaartje().getByText('Hier kun je vliegen, nog niet lopen')).toBeTruthy();
   expect(kaartje().queryByRole('button', { name: 'Begin hier' })).toBeNull();
   fireEvent.click(kaartje().getByRole('button', { name: 'Vlieg hierheen' }));
@@ -77,6 +84,11 @@ test('waar je nog niet kunt lopen, staat eerlijk dat je er alleen kunt vliegen',
 test('zoeken gaat op naam en op stad, met en zonder accenten', () => {
   expect(zoekPunten('  oude ke').map(({ naam }) => naam)).toEqual(['Oude Kerk']);
   expect(zoekPunten('delft').map(({ naam }) => naam)).toEqual(expect.arrayContaining(['Station Delft', 'Markt', 'Huis van Delft']));
+  // Wat in de stad ligt gaat voor een station waar de naam toevallig middenin staat.
+  const waar = (zo: string) => zoekPunten('delft').findIndex(({ naam }) => naam === zo);
+  const [stadhuis, elders] = [waar('Stadhuis Delft'), waar('Station Krommenie-Assendelft')];
+  expect(stadhuis).toBeGreaterThan(-1);
+  expect(elders === -1 || elders > stadhuis).toBe(true);
   expect(zoekPunten('station delft')[0]!.naam).toBe('Station Delft');
   expect(zoekPunten('strijk')[0]!.naam).toBe('Het Strijkijzer');
   expect(zoekPunten('')).toEqual([]);
@@ -85,7 +97,7 @@ test('zoeken gaat op naam en op stad, met en zonder accenten', () => {
 test('kies je iets uit de lijst, dan staat het op de kaart; met Escape is het kaartje weer weg', () => {
   const { kaart } = open();
   expect(kaart.queryByRole('button', { name: /^Prinsenhof/ })).toBeNull();
-  zoek('prins');
+  zoek('prinsenhof');
   expect(screen.getByRole('status').textContent).toBe('1 plek gevonden');
   fireEvent.click(within(screen.getByRole('list', { name: 'Gevonden plekken' })).getByRole('button', { name: /^Prinsenhof/ }));
   expect(screen.queryByRole('list', { name: 'Gevonden plekken' })).toBeNull();
@@ -120,7 +132,7 @@ test('zonder slepen kom je bij een stad, en weer bij het hele land', () => {
   const steden = within(screen.getByRole('list', { name: 'Ga op de kaart naar' }));
   fireEvent.click(steden.getByRole('button', { name: 'Delft' }));
   expect(kaart.getByRole('button', { name: /^Oude Kerk/ })).toBeTruthy();
-  expect(kaart.queryByRole('button', { name: /^Texel/ })).toBeNull();
+  expect(kaart.queryByRole('button', { name: /^Terschelling/ })).toBeNull();
   fireEvent.click(steden.getByRole('button', { name: 'Heel Nederland' }));
-  expect(kaart.getByRole('button', { name: /^Texel/ })).toBeTruthy();
+  expect(kaart.getByRole('button', { name: /^Terschelling/ })).toBeTruthy();
 });

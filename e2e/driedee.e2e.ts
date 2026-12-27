@@ -25,7 +25,8 @@ async function openVliegen(page: Page) {
     sessionStorage.setItem('ovisual.verder', 'ja');
   });
   await page.reload();
-  await page.getByRole('button', { name: /^Eindhoven/ }).tap();
+  await page.getByRole('searchbox').fill('Terschelling');
+  await page.getByRole('button', { name: /^Terschelling Hier/ }).tap();
   await page.getByRole('button', { name: 'Vlieg hierheen' }).tap();
 }
 
@@ -137,7 +138,7 @@ test('kies een plek op de kaart: je begint daar, en via de speld kies je een and
   await app.getByRole('button', { name: 'Loop naar' }).tap();
   await app.evaluate(() => void delete (window as { wereld?: unknown }).wereld);
   await app.getByRole('button', { name: 'Kies een plek op de kaart' }).tap();
-  await app.getByRole('button', { name: /^Station Delft/ }).tap();
+  await app.getByRole('button', { name: 'Station Delft. Station' }).tap();
   await beginHier(app);
   await expect.poll(async () => (await plek(app))?.vloer, { timeout: 60_000 }).toBeTruthy();
   const station = (await plek(app))!;

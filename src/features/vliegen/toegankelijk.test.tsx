@@ -32,7 +32,7 @@ test('de kaart, de zoeklijst en wat je koos volgen de WCAG-regels', async () => 
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'delft' } });
   const lijst = within(screen.getByRole('list', { name: 'Gevonden plekken' }));
   await verwachtToegankelijk();
-  fireEvent.click(lijst.getByRole('button', { name: /^Station Delft/ }));
+  fireEvent.click(lijst.getByRole('button', { name: 'Station Delft Station' }));
   expect(screen.getByRole('button', { name: 'Begin hier' })).toBeTruthy();
   await verwachtToegankelijk();
 }, 30_000);

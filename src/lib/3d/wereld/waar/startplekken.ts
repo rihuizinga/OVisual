@@ -4,7 +4,7 @@ import type { Coordinaat } from '@/services/ov/types';
 import { STADSDOELEN } from './stadsdoelen';
 import stations from './startstations.json' with { type: 'json' };
 
-export type Startsoort = 'station' | 'plein' | 'kerk' | 'gebouw';
+export type Startsoort = 'station' | 'plein' | 'gracht' | 'kerk' | 'molen' | 'gebouw';
 type Punt = readonly [lat: number, lng: number];
 
 /** Een plek waar je in de wereld kunt beginnen. */
@@ -20,6 +20,8 @@ export interface Startplek {
   sta?: { plek: Punt; kijk: Punt };
 }
 
+/** Hier is de plek zelf het doel, niet een gebouw waar je naar kijkt. */
+const OPEN: ReadonlySet<Startsoort> = new Set(['plein', 'gracht']);
 const coordinaat = ([lat, lng]: Punt): Coordinaat => ({ lat, lng });
 
 /** De stations waar je kunt staan, de grootste eerst. Gemaakt en nagekeken met `scripts/omgeving/startstations.ts`. */
@@ -29,7 +31,7 @@ const STATIONS = (stations as [code: string, naam: string, lat: number, lng: num
 
 function gebouw(code: string, naam: string, soort: Startsoort, plek: Punt, kijk: Punt): Startplek {
   const { station } = STATIONS.find(({ id }) => id === code)!;
-  return { id: `${code}:${naam}`, naam, soort, station, opKaart: coordinaat(soort === 'plein' ? plek : kijk), sta: { plek, kijk } };
+  return { id: `${code}:${naam}`, naam, soort, station, opKaart: coordinaat(OPEN.has(soort) ? plek : kijk), sta: { plek, kijk } };
 }
 
 /** Bekende plekken in de stad waar je ook heen kunt lopen. */
@@ -47,6 +49,9 @@ export const STARTPLEKKEN: readonly Startplek[] = [
   gebouw('DT', 'Stadhuis Delft', 'gebouw', [52.011489, 4.35912], [52.011489, 4.358493]),
   gebouw('DT', 'Prinsenhof', 'gebouw', [52.012216, 4.355595], [52.012263, 4.354693]),
   gebouw('DT', 'Huis van Delft', 'gebouw', [52.008007, 4.356513], [52.008482, 4.35555]),
+  gebouw('DT', 'De Waag', 'gebouw', [52.011262, 4.358356], [52.0112623, 4.3581077]),
+  gebouw('DT', 'Molen de Roos', 'molen', [52.013527, 4.35164], [52.0139, 4.35129]),
+  gebouw('DT', 'Wijnhaven', 'gracht', [52.010842, 4.357976], [52.0110291, 4.3578006]),
   gebouw('RTD', 'Groot Handelsgebouw', 'gebouw', [51.924115, 4.46893], [51.923343, 4.469163]),
   gebouw('GV', 'Het Strijkijzer', 'gebouw', [52.071567, 4.323652], [52.071567, 4.32428]),
   gebouw('GVC', 'Koninklijke Bibliotheek', 'gebouw', [52.082047, 4.325639], [52.081942, 4.32676]),

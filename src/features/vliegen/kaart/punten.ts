@@ -16,7 +16,9 @@ export interface Kaartpunt {
   start: Startplek | null;
 }
 
-const SOORT: Record<Startsoort, string> = { station: 'Station', plein: 'Plein', kerk: 'Kerk', gebouw: 'Gebouw' };
+const SOORT: Record<Startsoort, string> = {
+  station: 'Station', plein: 'Plein', gracht: 'Gracht', kerk: 'Kerk', molen: 'Molen', gebouw: 'Gebouw',
+};
 
 const startpunt = (start: Startplek): Kaartpunt => {
   const { id, naam, soort, station, opKaart } = start;
@@ -30,21 +32,25 @@ export const vliegpunt = (naam: string, plek: Coordinaat): Kaartpunt =>
 const VLIEGPUNTEN = [...plaatsen].sort((a, b) => Number(b.groot ?? false) - Number(a.groot ?? false))
   .map(({ naam, plek }) => vliegpunt(naam, plek));
 
+/** Op de kaart van het hele land passen er zo'n vijftien: liever Groningen dan Appingedam. Delft hebben we het verst uitgewerkt. */
+const VOORAAN = ['Delft', 'Amsterdam', ...plaatsen.filter(({ groot }) => groot).map(({ naam }) => naam)];
+const GROTE_STATIONS = VOORAAN.flatMap((naam) => STARTPLEKKEN.find(({ station }) => station.naam.startsWith(naam)) ?? []);
+
 /** Belangrijkste eerst: past niet alles op de kaart, dan valt het laatste weg tot je inzoomt. */
-export const PUNTEN: readonly Kaartpunt[] = [...STARTPLEKKEN.map(startpunt), ...VLIEGPUNTEN];
+export const PUNTEN: readonly Kaartpunt[] = [...[...new Set([...GROTE_STATIONS, ...STARTPLEKKEN])].map(startpunt), ...VLIEGPUNTEN];
 
 const kaal = (tekst: string) => tekst.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
-const HOOGSTENS = 8;
+const HOOGSTENS = 14;
 
-/** Zoekt op naam: eerst wat zo begint, dan waar het ergens in staat. Ook op de naam van de stad. */
+/** Zoekt op naam: eerst wat zo begint, dan een woord erin of iets in die stad, dan waar het ergens middenin staat. */
 export function zoekPunten(tekst: string): Kaartpunt[] {
   const vraag = kaal(tekst);
   if (!vraag) return [];
   const raak = ({ naam, kort, start }: Kaartpunt) => {
     const [heel, los] = [kaal(naam), kaal(kort)];
     if (heel.startsWith(vraag) || los.startsWith(vraag)) return 0;
-    if (heel.includes(vraag)) return 1;
-    return start && kaal(start.station.naam).startsWith(vraag) ? 2 : 3;
+    if (heel.includes(` ${vraag}`) || (start && kaal(start.station.naam).startsWith(vraag))) return 1;
+    return heel.includes(vraag) ? 2 : 3;
   };
   return PUNTEN.map((punt) => ({ punt, rang: raak(punt) })).filter(({ rang }) => rang < 3)
     .sort((a, b) => a.rang - b.rang).slice(0, HOOGSTENS).map(({ punt }) => punt);

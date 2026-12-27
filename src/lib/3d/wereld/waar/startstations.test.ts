@@ -73,5 +73,5 @@ test.runIf(MAP)('maakt de lijst van stations waar je kunt beginnen', { timeout: 
   const rij = goed.sort((a, b) => Number(b.code === 'DT') - Number(a.code === 'DT') || rang(a.stationType) - rang(b.stationType)
     || a.namen.lang.localeCompare(b.namen.lang, 'nl'));
   const regels = rij.map(({ code, namen, lat, lng }) => JSON.stringify([code, namen.lang, Number(lat.toFixed(5)), Number(lng.toFixed(5))]));
-  writeFileSync(new URL('./startstations.json', import.meta.url), `[\n${regels.join(',\n')}\n]\n`);
+  writeFileSync('src/lib/3d/wereld/waar/startstations.json', `[\n${regels.join(',\n')}\n]\n`);
 });

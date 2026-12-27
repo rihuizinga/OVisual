@@ -34,6 +34,8 @@ export const JASSOORTEN = [
   'vest',
   'uniform',
   'schort',
+  'dienstblazer',
+  'politie',
 ] as const;
 export const ONDERSOORTEN = ['jeans', 'recht', 'wijd', 'kort', 'rok', 'langerok'] as const;
 export const SCHOENSOORTEN = ['sneakers', 'nette', 'laarzen', 'enkellaarsjes'] as const;

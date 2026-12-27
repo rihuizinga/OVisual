@@ -8,6 +8,8 @@ export const STOF = {
   ruitjes: 30, lood: 31, kerkglas: 32, galm: 33, klok: 34, goud: 35, brons: 36, blad: 37, lamp: 38, krijt: 39,
   /** Zwart verweerde natuursteen, ruwe torensteen met gaatjes, een lichte wijzerplaat en een regel gouden letters. */
   verweerd: 40, ruw: 41, lichteklok: 42, opschrift: 43,
+  /** Raam met een paar grote ruiten. Of er 's avonds licht brandt, hangt af van de precieze kleur. */
+  ruit: 44,
 } as const;
 export type Stof = (typeof STOF)[keyof typeof STOF];
 

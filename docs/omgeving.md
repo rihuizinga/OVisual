@@ -244,8 +244,21 @@ De maten van de ramen staan op één plek, in `raammaat.ts`, voor het rekenwerk 
 `schaduwbereik.ts` kiest per beeld wat er nodig is:
 - Een vak doet alleen mee aan de schaduw als die kan vallen op de straat die je ziet, gezien de zonhoogte.
 - Los dakwerk (schoorstenen, installaties) geeft vanaf de straat geen schaduw en is na 220 meter weg. Vanuit de lucht blijft het staan.
+- Op straat telt alleen schaduw die door je beeld loopt, met aan elke kant 20 graden extra, want je draait sneller dan de schaduw.
+  Een huis achter je doet dus alleen mee als zijn schaduw naar voren valt.
 
-Gemeten in Delft op 390 bij 844, met station, straat en schaduw, zonder mensen en straatmeubilair (duizenden driehoeken / tekenopdrachten):
+Straatmeubilair en leuningen geven tot 35 meter schaduw, in hun eenvoudige vorm (`spullen/licht/dichtbijSchaduw.ts`). Planten in de
+perken zijn tot ongeveer 25 meter fijn. Het fotoblad onder de straat bestaat uit zo groot mogelijke rechthoeken.
+
+Gemeten in de wandelwereld op 390 bij 844, alles meegeteld, met mensen en station (duizenden driehoeken, beeld en schaduw samen):
+
+| Plek in Delft | Eerst | Nu | Waarvan mensen en stationsgebouw |
+| --- | --- | --- | --- |
+| Markt | 283 | 191 | 31 |
+| Stationsplein | 477 | 315 | 135 |
+| Bij het water naast het station | 354 | 247 | 84 |
+
+Eerder gemeten, om de maat van een vak te kiezen: op 390 bij 844, met station, straat en schaduw, zonder mensen en straatmeubilair (duizenden driehoeken / tekenopdrachten):
 
 | Plek | Hele tegels | 8000 per vak | 5000 (gekozen) | 3000 | Waarvan zonder gebouwen |
 | --- | --- | --- | --- | --- | --- |

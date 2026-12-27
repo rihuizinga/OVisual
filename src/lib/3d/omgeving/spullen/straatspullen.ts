@@ -9,7 +9,8 @@ import { metDoorkijk } from '../../materiaal/doorkijk';
 import type { Plaats } from '../../wereld/typen';
 import { maakBomen } from './bomen';
 import { BRUGFIETSEN } from './brugfietsen';
-import { maakLichtplassen } from './lichtplas';
+import { maakLichtplassen } from './licht/lichtplas';
+import { beperkSchaduw } from './licht/dichtbijSchaduw';
 import type { Zoeker } from '../straat/kaart/zoekGrond';
 import type { Golf } from '../straat/hoogte/golf';
 import type { Ding } from './plaats';
@@ -36,12 +37,15 @@ export function maakStraatspullen(dingen: readonly Ding[], zoek: Zoeker, golf: G
   const plaatsingen = dingen.flatMap(({ soort, ...plek }) => (soort === 'boom' ? [] : [{ naam: soort, ...plek }]));
   // Geen van deze modellen heeft glas.
   const meubels = voltooi(bouwInrichting(MODELLEN, plaatsingen, lak, lak));
+  const reeks = meubels.groep.children.find((deel) => deel instanceof THREE.BatchedMesh);
+  const kiesSchaduw = reeks && beperkSchaduw(reeks, plaatsingen);
   return {
     groep: new THREE.Group().add(bomen.groep, meubels.groep, licht.plassen),
     /** Elk beeld aanroepen; kost niets zolang je op je plek blijft. */
     ververs(ik: Plaats) {
       bomen.ververs(ik);
       meubels.ververs(ik);
+      kiesSchaduw?.(ik);
     },
     /** 0 is dag, 1 is nacht. */
     zetLampen(sterkte: number) {

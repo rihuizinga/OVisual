@@ -6,18 +6,16 @@ import { naastStoelen, vanuitTrein } from './inTrein';
 
 type Onderweg = Parameters<typeof maakOnderweg>[0];
 
-interface Opzet extends Omit<Onderweg, 'bijOmroep'> {
+interface Opzet extends Onderweg {
   overdracht: Overdracht;
-  /** De omroep in de trein komt als tekst in beeld. */
-  bijBericht: (tekst: string) => void;
 }
 
 /**
  * De rit naar het volgende station, te gebruiken als een halte. Jij en de trein blijven op hun plek, in de meters van het vertrekstation;
  * buiten schuift alles voorbij. Zegt `ververs` ja, geef dan `stop()` aan `ontvang` van het volgende station.
  */
-export function maakMeerijden({ bijBericht, ...opzet }: Opzet) {
-  const onderweg = maakOnderweg({ ...opzet, bijOmroep: ({ tekst }) => bijBericht(tekst) });
+export function maakMeerijden(opzet: Opzet) {
+  const onderweg = maakOnderweg(opzet);
   let gestopt = false;
   const stop = () => {
     gestopt = true;

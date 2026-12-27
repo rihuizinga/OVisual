@@ -3,6 +3,7 @@ import type { Gebruik } from '@/lib/3d/wereld/gebruik/maakGebruik';
 import { maakRoer } from '@/lib/3d/wereld/roer';
 import type { Houding, Plaats } from '@/lib/3d/wereld/typen';
 import { OPSTIJG_M } from '@/lib/3d/wereld/zoom';
+import { maakFietsmelding } from '../fiets/metFiets';
 import { kijkNaarIngang, type Acties } from '../spel/acties';
 import type { Wereldbouw } from '../spel/bouwWereld';
 import { KAART_OP, maakStraatmelding, STRATEN_LADEN } from '../spel/straatmelding';
@@ -21,7 +22,7 @@ export interface Invoer {
 
 /** Zegt waar je bent, alleen als dat verandert. */
 function maakMelder(bouw: Wereldbouw, { wandeling }: Acties, bijMelding: Luisteraars['bijMelding']) {
-  const { station, speler, ligging, kijker, omgeving, poortgang, halte } = bouw;
+  const { station, speler, ligging, kijker, omgeving, poortgang, halte, bussen } = bouw;
   let melding = BEGINMELDING;
 
   function waarVlieg(ik: Plaats): string {
@@ -33,6 +34,8 @@ function maakMelder(bouw: Wereldbouw, { wandeling }: Acties, bijMelding: Luister
   function waarNu(ik: Plaats, vliegt: boolean): string {
     const rit = halte.rit();
     if (rit) return `Je zit in de trein. De volgende halte is ${rit.volgende.naam}.`;
+    const inBus = bussen?.waar(speler.bezig() === 'zitten');
+    if (inBus) return inBus;
     return vliegt ? waarVlieg(ik) : (waarBenIk(station, ik) ?? melding.waar);
   }
 
@@ -62,8 +65,8 @@ interface Doen {
 
 /** Jij: lopen, zitten of vliegen, en de camera erachter. Geeft hoe je er nu bij staat. */
 function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, draai }: Doen, { bijBericht }: Luisteraars) {
-  const { station, speler, kijker, omgeving, piano, volgKasten, zitten, reizigers, poortgang, halte, fiets } = bouw;
-  const roer = maakRoer();
+  const { station, speler, kijker, omgeving, piano, volgKasten, zitten, reizigers, poortgang, halte, bussen, fiets } = bouw;
+  const [roer, zegFiets] = [maakRoer(), maakFietsmelding(bijBericht)];
   const meldStraat = maakStraatmelding((plek) => {
     if (station.wereld.vervangt.length === 0 || plek.y <= -0.5 || station.binnen(plek)) return null;
     if (!station.straat.ligt()) return STRATEN_LADEN;
@@ -71,6 +74,7 @@ function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, d
   }, bijBericht);
   return (sec: number) => {
     const opFiets = halte.rit() ? null : fiets.ververs(sec, invoer.stuur, invoer.draaien);
+    if (opFiets) zegFiets(bussen?.bedienbaar(opFiets) ?? [], opFiets.snelheid);
     if (invoer.draaien && !opFiets) draai(invoer.draaien * sec, 0);
     const vloog = speler.bezig() === 'vliegen';
     const { draai: bocht, stuur } = roer(sec, opFiets ? STIL : invoer.stuur);
@@ -88,8 +92,9 @@ function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, d
     const spelend = piano?.ververs(sec);
     kijker.zetVast(piano?.camera() ?? null);
     volgKasten(sec, houding);
+    const soort = { zit: speler.bezig() === 'zitten', laag: bussen?.binnen() ?? false };
     kijker.zit(speler.stoel());
-    kijker.ververs(sec, houding, loopt ? { ...houding, opRoute: speler.onderweg() || opFiets !== null } : null);
+    kijker.ververs(sec, houding, loopt ? { ...houding, opRoute: speler.onderweg() || opFiets !== null } : null, soort);
     reizigers.praat?.kader(sec, houding);
     return { houding, loopt, spelend, opFiets };
   };
@@ -113,14 +118,15 @@ function maakLeefstap({ station, toneel, winkels, reizigers, halte, fiets, houdD
 
 /** Zet alles een klein stukje verder in de tijd en meldt waar je bent; het tekenen gebeurt daarna. */
 export function maakStap(bouw: Wereldbouw, invoer: Invoer, doen: Doen, luister: Luisteraars) {
-  const { station, speler, kijker, ligging, ik, toneel, klank, winkels, omstanders, halte, poortgang, reizigers, fiets } = bouw;
+  const { station, speler, kijker, ligging, ik, toneel, klank, winkels, omstanders, halte, bussen, poortgang, reizigers, fiets } = bouw;
   const { gebruik } = doen;
   const meld = maakMelder(bouw, doen.acties, luister.bijMelding);
   const [doeIk, leef] = [maakIkstap(bouw, invoer, doen, luister), maakLeefstap(bouw)];
-  /** De trein rijdt, en jij en je camera rijden mee. */
+  /** De trein of bus rijdt, en jij en je camera rijden mee. */
   function rijMee(sec: number, nu: number) {
     const van = speler.stand();
-    const mee = halte.ververs(sec, nu, ligging.inStation(van), toneel.camera.position, reizigers.bijTreinen());
+    const [ik, oog] = [ligging.inStation(van), toneel.camera.position];
+    const mee = halte.ververs(sec, nu, ik, oog, reizigers.bijTreinen()) ?? (halte.rit() ? null : bussen?.ververs(sec, nu, ik, oog));
     if (!mee) return;
     doen.acties.wandeling.schuif(speler.gaMee(mee.plaats, mee.draai));
     kijker.gaMee(mee.draai, mee.plaats.y - van.y);

@@ -113,3 +113,25 @@ export function reisinformatieUiterlijk(toeval: Toeval): Uiterlijk {
     },
   };
 }
+
+const RUSTIG = ['#33415c', '#5b6470', '#6b7f73', '#7a4a4f', '#8a7a66', '#2f5d62'] as const;
+const LICHT = ['#eef0ee', '#cfdbe6', '#e6d9c8', '#d8c3c4', '#c4cfc2'] as const;
+
+/** Iemand achter de balie van de gemeente: nette kleren van thuis in rustige kleuren, met een klein naamkaartje. */
+export function balieUiterlijk(toeval: Toeval): Uiterlijk {
+  const mens = iemand(toeval);
+  const jas = weeg(toeval, { geen: 4, vest: 3, blazer: 3 });
+  const boven = weeg(toeval, jas === 'geen' ? { trui: 4, overhemd: 4, coltrui: 2 } : { overhemd: 5, coltrui: 2, trui: 1 });
+  const donker = uit(toeval, RUSTIG);
+  const wol = boven === 'trui' || boven === 'coltrui';
+  return {
+    ...mens,
+    kleding: {
+      boven: { soort: boven, kleur: jas === 'geen' && wol ? donker : uit(toeval, LICHT), patroon: wol ? 'brei' : 'effen' },
+      jas: { soort: jas, kleur: donker },
+      onder: { soort: uit(toeval, ['recht', 'recht', 'jeans'] as const), kleur: uit(toeval, ['#2a2d36', '#3a3f4b', '#4a4238'] as const) },
+      schoenen: { soort: uit(toeval, ['nette', 'enkellaarsjes', 'sneakers'] as const), kleur: '#2b2628' },
+    },
+    accessoires: { ...mens.accessoires, das: { soort: 'naamkaartje', kleur: '#f1efe8' } },
+  };
+}

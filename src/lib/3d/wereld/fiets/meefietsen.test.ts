@@ -3,6 +3,7 @@ import { maakToeval } from '../../fiets';
 import { maakDrukte, TRAMOVERSTEEK } from '../../navigatie';
 import { STIL, type Stuur } from '../bediening';
 import { leesDelft } from '../plaats/delftseStraat';
+import type { Rijdendefiets } from '../klank/straat';
 import { bouwStationsplaats } from '../plaats/stationsplaats';
 import { maakSpeler } from '../speler';
 import type { Bedienbaar, Plaats } from '../typen';
@@ -28,9 +29,17 @@ async function maakDelft() {
   let zoom = 5;
   const kijker = { zoom: () => zoom, zetZoom: (nieuw: number) => void (zoom = nieuw) };
   const geluid = vi.fn();
-  const fiets = maakMeefietsen({ code: 'DT', station, speler, kijker, speel: geluid, drukte: maakDrukte() });
+  const gevolgd = new Map<string | number, () => Rijdendefiets | null>();
+  const volgFiets = (wie: string | number, stand: () => Rijdendefiets | null) => {
+    gevolgd.set(wie, stand);
+    return () => void gevolgd.delete(wie);
+  };
+  const oor = { aan: true };
+  const fiets = maakMeefietsen({
+    code: 'DT', station, speler, kijker, klank: { fiets: geluid, volgFiets }, hoorbaar: () => oor.aan, drukte: maakDrukte(),
+  });
   const grond = maakOndergrond({ navigatie: station.navigatie, stalling: station.wereld.stalling! });
-  return { station, speler, kijker, fiets, geluid, grond };
+  return { station, speler, kijker, fiets, geluid, gevolgd, oor, grond };
 }
 type Delft = Awaited<ReturnType<typeof maakDelft>>;
 
@@ -83,7 +92,8 @@ function zoekWeg({ grond, station }: Delft): { van: Plaats; hoek: number } {
 
 test('huren, over de helling naar buiten, fietsen, neerzetten, terugvinden en inleveren', { timeout: 120_000 }, async () => {
   const delft = await maakDelft();
-  const { fiets, speler, station, kijker, geluid } = delft;
+  const { fiets, speler, station, kijker, geluid, gevolgd, oor } = delft;
+  const hoor = () => gevolgd.get('mijn')!();
   const balie = huurding(delft).sta!();
   expect(station.navigatie.route(station.begin, balie, { metKaart: true })).not.toBeNull();
   speler.verplaats(balie);
@@ -97,16 +107,25 @@ test('huren, over de helling naar buiten, fietsen, neerzetten, terugvinden en in
 
   const weg = zoekWeg(delft);
   expect(langs(delft, weg.van)).toBe(true);
+  // Met de fiets aan de hand hoor je geen trappers.
+  expect(hoor()).toBeNull();
   for (let t = 0; t < 1; t += SEC) fiets.ververs(SEC, STIL, 0);
   doe(delft, 'op');
   kijker.zetZoom(300);
   const ver = { x: weg.van.x + Math.sin(weg.hoek) * 17, y: 0, z: weg.van.z - Math.cos(weg.hoek) * 17 };
   expect(stuurNaar(delft, ver, 3, 20)).toBe(true);
   expect(fiets.rijdt()).toBe(true);
+  expect(hoor()).toMatchObject({ trapt: true, remt: false });
+  expect(hoor()!.snelheid).toBeGreaterThan(2);
+  oor.aan = false;
+  expect(hoor()).toBeNull();
+  oor.aan = true;
   expect(kijker.zoom()).toBeLessThan(20);
   doe(delft, 'bel');
   expect(geluid.mock.lastCall![0]).toBe('bel');
 
+  fiets.ververs(SEC, { ...STIL, vooruit: -1 }, 0);
+  expect(hoor()).toMatchObject({ trapt: false, remt: true });
   for (let t = 0; t < 2; t += SEC) fiets.ververs(SEC, { ...STIL, vooruit: fiets.ververs(0, STIL, 0)!.snelheid > 0.1 ? -1 : 0 }, 0);
   doe(delft, 'af');
   fiets.ververs(SEC, STIL, 0);
@@ -125,6 +144,7 @@ test('huren, over de helling naar buiten, fietsen, neerzetten, terugvinden en in
   expect(fiets.heeft()).toBe(false);
   expect(huurding(delft).handelingen().map(({ id }) => id)).toEqual(['huur']);
   fiets.opruimen();
+  expect(gevolgd.size).toBe(0);
 });
 
 test('na het neerzetten blijf je kijken waar je keek, en je eigen fiets is terug te vinden', async () => {

@@ -277,7 +277,8 @@ Hoe ze eruitzien en hoe ze gedraaid staan weet de kaart niet:
 - Het meubilair gebruikt de modellen van het station en is samen één tekenopdracht. Bomen zijn er drie: vol, eenvoudig en plat.
 
 Staat een boom, lantaarn of haltepaal tussen de camera en jou, dan wordt hij daar doorzichtig (`materiaal/doorkijk.ts`). Nieuw smal
-materiaal op straat krijgt `metDoorkijk`; de camera hoeft er dan niet voor te verspringen.
+materiaal op straat krijgt `metDoorkijk`; de camera hoeft er dan niet voor te verspringen. Gevels (`metDeurkijk`) en de trein
+(`voegTreingatToe`) gebruiken dezelfde zichtlijn, elk met een eigen vorm (`materiaal/doorkijkvormen.ts`).
 
 Gebruik: `straat.spullen.zet(plekken)` geeft de obstakels voor de navigatie terug. Roep daarna elk beeld `straat.spullen.ververs(camera)` aan.
 Mag later komen dan de straat. Zonder bron is het antwoord leeg en blijft de straat zoals hij is.

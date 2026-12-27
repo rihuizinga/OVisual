@@ -2,13 +2,16 @@ import * as THREE from 'three';
 
 const AANTAL = 5;
 
+/** Ook overdag branden lampen een beetje. */
+export const lampsterkte = (sterkte: number) => 0.2 + 0.8 * sterkte;
+
 /** Laat treinramen en koplampen feller branden naarmate het donkerder is. */
 export function zetGloed(groep: THREE.Object3D, sterkte: number) {
   groep.traverse((deel) => {
     if (!(deel instanceof THREE.Mesh)) return;
     for (const materiaal of [deel.material as THREE.Material | THREE.Material[]].flat()) {
       const vol = materiaal.userData.gloed as number | undefined;
-      if (vol !== undefined) (materiaal as THREE.MeshStandardMaterial).emissiveIntensity = vol * (0.2 + 0.8 * sterkte);
+      if (vol !== undefined) (materiaal as THREE.MeshStandardMaterial).emissiveIntensity = vol * lampsterkte(sterkte);
     }
   });
 }

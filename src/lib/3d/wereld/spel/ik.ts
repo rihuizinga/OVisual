@@ -3,7 +3,9 @@ import { leesPersonage } from '@/lib/3d/personage/opslag';
 import type { Personagehouding } from '@/lib/3d/personage/beweging/hand/drager';
 import { maakPersonages } from '@/lib/3d/personage/personages';
 import type { Traptreden } from '@/lib/3d/navigatie';
+import { LAMPLICHT } from '@/lib/3d/trein/vorm/materialen';
 import type { Plaats } from '@/lib/3d/wereld/typen';
+import { lampsterkte } from '@/lib/3d/licht/lampen';
 
 const RING_M = 0.42;
 
@@ -44,6 +46,8 @@ interface Omgeving {
   /** Wat je nog moet lopen. */
   route: readonly Plaats[];
   oog: Plaats;
+  /** In een trein schijnen de lampen ook op jou. */
+  inTrein: boolean;
   doorEigenOgen: boolean;
   /** Wat je vasthoudt, zoals een broodje. */
   inHand: THREE.Object3D | null;
@@ -53,15 +57,19 @@ interface Omgeving {
 export function maakIk(scene: THREE.Scene) {
   const figuur = maakPersonages([leesPersonage()]);
   const doel = maakDoelring();
+  let lampen = 0;
   scene.add(figuur.groep, doel.ring);
   return {
-    toon(houding: Personagehouding, sec: number, { trap, reik, scan, lezer, route, oog, doorEigenOgen, inHand }: Omgeving) {
+    toon(houding: Personagehouding, sec: number, { trap, reik, scan, lezer, route, oog, inTrein, doorEigenOgen, inHand }: Omgeving) {
+      figuur.zetLamplicht(inTrein ? LAMPLICHT * lampen : 0);
       figuur.houd(0, inHand);
       figuur.zet(0, { ...houding, trap: trap ?? undefined, reik, ...(scan && { scan }), ...(lezer && { lezer }) }, sec);
       figuur.klaar(oog);
       figuur.groep.visible = !doorEigenOgen;
       doel.zet(route.at(-1), houding);
     },
+    /** Hoe fel de lampen in de trein branden, van 0 tot 1. */
+    zetLampen: (sterkte: number) => void (lampen = lampsterkte(sterkte)),
     /** Kwam er net een voet neer? Dan klinkt je stap. */
     landt: () => figuur.landt(0),
     /** Na het samenstellen: hetzelfde personage op dezelfde plek, met andere kleren. */

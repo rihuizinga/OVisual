@@ -7,7 +7,7 @@ import type { Stationswereld, Stationswinkel } from '../../station/typen';
 import type { Afval } from '../../wereld/afval/afval';
 import type { Bedienbaar, Plaats } from '../../wereld/typen';
 import { IK } from '../bouwWinkel';
-import type { Winkelsoort } from '../indeling/typen';
+import { kleinsteMaat } from '../indeling/zaken';
 import type { Wegennet } from '../mensen/wegzoeker';
 import type { Winkelmens } from '../mensen/winkelmensen';
 import { maakHandproducten, type Handproducten } from '../product/inHand';
@@ -22,16 +22,10 @@ import { alsKoopplek, klanthand, onthoudTas, spelerhand, type Koopplek } from '.
 import { maakMensenbeeld, type Mensenbeeld } from './mensenbeeld';
 import { maakZaak, type Winkelnieuws, type Zaak } from './zaak';
 
-/** Kleiner past er niets werkends in; anders zou de inrichting door de wanden steken. */
-const KLEINST = { breed: 3, diep: 3, hoog: 2.4 };
-const KLEINER: Partial<Record<Winkelsoort, typeof KLEINST>> = {
-  snacks: { breed: 1, diep: 0.8, hoog: 2.2 }, perronkiosk: { breed: 2.7, diep: 3, hoog: 2.5 },
-};
-
 /** Geef dit als `eigenInrichting` aan `bouwStationswereld`: deze panden blijven leeg voor `richtWinkelsIn`. */
 export function isWerkendeWinkel({ soort, pand }: Pick<Stationswinkel, 'soort' | 'pand'>): boolean {
   if (soort === null) return false;
-  const minst = KLEINER[soort] ?? KLEINST;
+  const minst = kleinsteMaat(soort);
   return pand.breed >= minst.breed && pand.diep >= minst.diep && pand.hoog >= minst.hoog;
 }
 

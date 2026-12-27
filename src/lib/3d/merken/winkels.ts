@@ -9,6 +9,8 @@ export interface Winkelmerk {
   /** Kleur van de hele luifel. */
   vlak: string;
   teken: Merktekening;
+  /** Kleur van binnen, voor borden en schorten, als die anders is dan de luifel. */
+  huis?: string;
 }
 
 type Stift = CanvasRenderingContext2D;
@@ -168,7 +170,7 @@ const MERKEN: readonly [RegExp, Winkelmerk][] = [
   [/^GWK/i, { vlak: '#2a1a7a', teken: gwk }],
   [/^Burger King/i, { vlak: '#f5ebdc', teken: burgerKing }],
   [/^HEMA/i, woord('#e4001b', { tekst: 'HEMA', maat: 0.74, kleur: '#ffffff', dikte: 700 })],
-  [/^Etos/i, woord('#ffffff', { tekst: 'etos', maat: 0.78, kleur: '#0095da', y: 0.48 })],
+  [/^Etos/i, { ...woord('#ffffff', { tekst: 'etos', maat: 0.78, kleur: '#0095da', y: 0.48 }), huis: '#0095da' }],
   [/^Bruna/i, woord('#d50032', { tekst: 'Bruna', maat: 0.72, kleur: '#ffffff' })],
   [/^Rituals/i, woord('#1f1b18', { tekst: 'RITUALS...', maat: 0.5, kleur: '#efe6d8', letter: SCHREEF, dikte: 400 })],
   [/^Dunkin/i, woord('#ffffff', { tekst: "DUNKIN'", maat: 0.66, kleur: '#ff671f', dikte: 900 })],
@@ -182,3 +184,6 @@ const MERKEN: readonly [RegExp, Winkelmerk][] = [
 export function winkelmerk(naam: string): Winkelmerk | null {
   return LOGOS_AAN ? (MERKEN.find(([past]) => past.test(naam))?.[1] ?? null) : null;
 }
+
+/** De kleur waarin een winkel van binnen is aangekleed. */
+export const huiskleur = ({ naam, tint }: { naam: string; tint: string }) => winkelmerk(naam)?.huis ?? tint;

@@ -1,5 +1,6 @@
 import type { Product } from '@/lib/winkel/producten';
 import { bol, meng, strooi, type Stift } from './pen';
+import { tekenVerzorging } from './verzorging';
 
 function vrucht(stift: Stift, kleur: string, x: number, y: number, r: number, blad = '#3f8f3a') {
   bol(stift, kleur, x, y, r);
@@ -66,6 +67,7 @@ function bliksem(stift: Stift, kleur: string, x: number, y: number, r: number) {
 
 /** Klein plaatje dat laat zien wat erin zit. */
 export function tekenMotief(stift: Stift, { id, tint }: Product, x: number, y: number, r: number) {
+  if (tekenVerzorging(stift, id, [x, y, r], tint[0] === '#ffffff' ? tint[1] : tint[0])) return;
   const soort = id.replace(/^(smoothie|broodje|reep|chips|salade)-/, '');
   if (soort === 'aardbei') return aardbei(stift, x, y, r);
   if (/sinaasappel|sinas|citroen/.test(soort)) return citrus(stift, soort.startsWith('citroen') ? '#f4d21f' : '#f58a1f', x, y, r);

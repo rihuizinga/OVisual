@@ -6,7 +6,7 @@ import { STOF } from '../vorm/stof';
 import { glij, meng, smelt, type V3, type Veld } from '../vorm/veld';
 import type { Uiterlijk } from '../uiterlijk';
 import { kapOpRug, knopen, kraag } from './boven';
-import { biesOpMouw, dienstvest, uniform } from './uniform';
+import { biesOpMouw, dienstvest, politie, politiemouw, servicelogo, uniform } from './uniform';
 import { revers, zakken } from './revers';
 import { FIJN, halshoogte, halsring, mouwen, opStof, romp, zuil, type Opening, type Snit } from './snit';
 
@@ -30,6 +30,8 @@ const SNITTEN: Record<Exclude<Soort, 'schort'>, Snit> = {
   winterjas: { dik: 0.029, zoom: 0.82, wijd: KORT, plooien: 0.2, bobbel: baan },
   mantel: { dik: 0.021, zoom: 0.52, wijd: LANG, plooien: 0.5, bobbel: (y, u) => 0.007 * Math.sin(u * 7 + 0.6) * glij(0.95, 0.55, y) },
   blazer: { dik: 0.024, zoom: 0.83, wijd: KORT, plooien: 0.5 },
+  dienstblazer: { dik: 0.024, zoom: 0.83, wijd: KORT, plooien: 0.5 },
+  politie: { dik: 0.028, zoom: 0.88, wijd: KORT, plooien: 0.3 },
   uniform: { dik: 0.024, zoom: 0.85, wijd: KORT, plooien: 0.35 },
   regenjas: { dik: 0.027, zoom: 0.66, wijd: RUIM, plooien: 0.35 },
   bodywarmer: { dik: 0.028, zoom: 0.87, wijd: KORT, plooien: 0.2, bobbel: (y) => baan(y) * glij(1.36, 1.28, y), mouwloos: true },
@@ -69,9 +71,12 @@ function schort(bouw: Bouwsel) {
   }
 }
 
+const BLAZER: Opening = (y) => 0.022 + 0.052 * glij(1.12, 1.44, y) + 0.03 * glij(0.98, 0.84, y);
+
 const OPEN: Partial<Record<Soort, Opening>> = {
   jack: (y) => 0.05 + 0.03 * glij(1.2, 1.45, y),
-  blazer: (y) => 0.022 + 0.052 * glij(1.12, 1.44, y) + 0.03 * glij(0.98, 0.84, y),
+  blazer: BLAZER,
+  dienstblazer: BLAZER,
   uniform: (y) => 0.008 + 0.06 * glij(1.16, 1.44, y) + 0.012 * glij(0.95, 0.85, y),
   vest: (y) => 0.02 + 0.05 * glij(1.1, 1.43, y) + 0.012 * glij(0.95, 0.85, y),
   dienstvest: (y) => 0.001 + 0.078 * glij(1.13, 1.43, y) + 0.018 * glij(0.93, 0.87, y),
@@ -112,6 +117,7 @@ const rits = (bouw: Bouwsel, veld: ReturnType<typeof romp>, boven: number, onder
     { stof: STOF.jas, weeg: weegPand },
   );
 
+const MOUWSTOF: Partial<Record<Soort, (langs: number) => number>> = { uniform: biesOpMouw, politie: politiemouw };
 const MOUWWIJDTE = { jack: 0.022, winterjas: 0.022, mantel: 0.022 };
 
 export function jas(soort: Soort): Bouwsel {
@@ -123,11 +129,11 @@ export function jas(soort: Soort): Bouwsel {
   const opening = OPEN[soort];
   const veld = romp(bouw, SNITTEN[soort], STOF.jas, FIJN, { opening });
   if (soort !== 'hesje' && soort !== 'bodywarmer' && soort !== 'dienstvest') {
-    const wijd = { ...MOUWWIJDTE, regenjas: 0.021, blazer: 0.018, uniform: 0.016, vest: 0.016 }[soort];
+    const wijd = { ...MOUWWIJDTE, regenjas: 0.021, blazer: 0.018, dienstblazer: 0.018, politie: 0.02, uniform: 0.016, vest: 0.016 }[soort];
     const bobbel =
       soort === 'winterjas' ? (langs: number) => 0.012 * Math.sqrt(Math.abs(Math.sin(langs * (Math.PI / 0.078)))) : undefined;
     const boord = soort === 'jack' || soort === 'vest';
-    mouwen(bouw, { wijd, boord, bobbel, tot: 0.555 }, soort === 'uniform' ? biesOpMouw : STOF.jas, FIJN);
+    mouwen(bouw, { wijd, boord, bobbel, tot: 0.555 }, MOUWSTOF[soort] ?? STOF.jas, FIJN);
   }
   if (soort === 'jack') {
     staandeKraag(bouw, veld, 0.03, 0.084, 0.085);
@@ -147,12 +153,19 @@ export function jas(soort: Soort): Bouwsel {
     staandeKraag(bouw, veld, 0.056, 0.084, 0.006);
     rits(bouw, veld, 1.43, 0.84);
   }
-  if (soort === 'mantel' || soort === 'blazer') {
+  if (soort === 'politie') {
+    staandeKraag(bouw, veld, 0.04, 0.084, 0.02);
+    rits(bouw, veld, 1.43, 0.9);
+    zakken(bouw, veld, 1.04, 0.95);
+    politie(bouw, veld);
+  }
+  if (soort === 'mantel' || soort === 'blazer' || soort === 'dienstblazer') {
     revers(bouw, veld, opening!, soort === 'mantel' ? 1.2 : 1.12, soort === 'mantel' ? 0.075 : 0.06);
     kraag(bouw, STOF.jas, { veld, hoog: 0.03, breed: 0.032, straal: 0.081, punt: 0.0, gat: 0.075 });
     zakken(bouw, veld, 1.0, 0.9);
     knopen(bouw, veld, soort === 'mantel' ? [1.17, 1.05] : [1.07], STOF.donker, 0.011, 0.012);
   }
+  if (soort === 'dienstblazer') servicelogo(bouw, veld);
   if (soort === 'uniform') uniform(bouw, veld, opening!);
   if (soort === 'dienstvest') dienstvest(bouw, veld);
   if (soort === 'vest') knopen(bouw, veld, [1.12, 1.05, 0.98, 0.91], STOF.donker, 0.008, 0.028);

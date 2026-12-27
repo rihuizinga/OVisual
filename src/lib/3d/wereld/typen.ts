@@ -67,6 +67,8 @@ export interface Loopwensen {
   rolstoel?: true;
   /** Kan inchecken: een dicht poortje gaat voor diegene open. */
   metKaart?: boolean;
+  /** Mag over gras, erven en de trambaan als er geen andere weg is. */
+  overGrond?: true;
 }
 
 export interface Navigatie {

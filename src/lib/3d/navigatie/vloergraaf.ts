@@ -37,6 +37,7 @@ function* overgangenVan(cellen: Cellen<Looppunt>, punten: Looppunten, deel: Vloe
   const { editie } = deel;
   const gevonden = yield* zoekOvergangen(cellen, punten, deel, stukVan);
   if (editie === deel.editie) deel.overgangen = gevonden;
+  punten.ruimBuren(deel);
   return gevonden;
 }
 
@@ -124,6 +125,7 @@ function* verdeel(cellen: Cellen<Looppunt>, stukken: Stukken, punten: Looppunten
       }
     }
   }
+  punten.ruimBuren(deel);
   if (editie !== deel.editie) return;
   stukken.set(deel, { editie, stuk });
   // Overgangen van en naar deze vloer kiezen we opnieuw, nu per stuk.
@@ -208,5 +210,6 @@ export function* zoekVooruit(cellen: Cellen<Looppunt>, punten: Looppunten, stukV
         }
       }
     }
+    punten.ruimBuren(deel);
   }
 }

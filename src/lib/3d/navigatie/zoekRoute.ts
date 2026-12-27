@@ -183,7 +183,7 @@ function langsEtappes(etappes: readonly Etappe[], kosten: Kosten): Schatting {
 /** De gevonden weg, van het begin naar hier. */
 function terugkijken(eind: Looppunt, wijze: Zoekwijze): Looppunt[] {
   const weg: Looppunt[] = [];
-  for (let punt: Looppunt | null = eind; punt; punt = punt[wijze].via) weg.unshift(punt);
+  for (let punt: Looppunt | null = eind; punt; punt = punt[wijze]!.via) weg.unshift(punt);
   return weg;
 }
 
@@ -253,7 +253,7 @@ export function maakRoutezoeker(
       const past = rolstoel ? pastVanaf(rolstoelen, punt) : null;
       const tocht = zoekWeg(punt, eind, krapMag, kosten, wijze, past);
       if (!(yield* past ? zoekTegemoet(tocht, punten, eind, isBij(punt), mag, past) : tocht)) continue;
-      const lang = Math.hypot(punt.x - van.x, punt.z - van.z) + eind[wijze].kosten;
+      const lang = Math.hypot(punt.x - van.x, punt.z - van.z) + eind[wijze]!.kosten;
       if (lang < kortst) [weg, kortst] = [[hier, ...terugkijken(eind, wijze), daar], lang];
     }
     if (!weg) {

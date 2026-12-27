@@ -71,6 +71,19 @@ omgeving: `vervangt` blijft leeg. Wij tekenen de binnenkant en hangen de naam bo
 
 Etos, de kiosken op de perrons en winkels zonder plek in de bron ontbreken nog. In de tunnelwand onder de hal zit nog een smalle kier.
 
+## Kopstation
+
+In Den Haag Centraal houden de sporen op en ligt de hal voor de koppen van de perrons (`kophal/`). De grote kap op de kaart is de omtrek
+van die hal. Daaronder ligt vloer tot aan de stootblokken en de perrons, en elke perronkop heeft een helling van 12,5 meter.
+
+| Den Haag Centraal | Waar het vandaan komt |
+| --- | --- |
+| Omtrek van de hal, perrons en waar elk spoor ophoudt | kaart (PDOK) |
+| Hoogte van de vloer, gelijk met de straat | schatting |
+| Hellingen naar de perrons | schatting: bij ons ligt het perron een meter hoger dan de straat |
+
+Het gebouw zelf, de winkels en de poortjes ontbreken nog.
+
 ## Aangevulde perrons
 
 De kaart laat perron weg waar een kiosk, trap of lift staat. Blijft er minder dan twee meter over, dan vullen we het aan tot de breedte
@@ -90,7 +103,7 @@ Gemeten met de echte navigatie, zie `algemeen.test.ts`. "Zonder trap" geldt tuss
 | Utrecht Centraal | alle | ja | geen | |
 | Amsterdam Centraal | alle | alleen niet naar `perron:15` (14b en 15b) | geen | |
 | Rotterdam Centraal | alle | ja | geen | |
-| Den Haag Centraal | alle | nee, de bron kent één lift | één, op `perron:1` (spoor 1 en 2), en één verlengde trap | |
+| Den Haag Centraal | alle | ja, ook van en naar de straat, over de halvloer | één verlengde trap | |
 | Amersfoort Centraal | alle | ja | geen | |
 | 's-Hertogenbosch | alle | ja, ook van en naar de straat, over drie geschatte bordessen | geen | |
 | Schiphol | alle | ja, over drie geschatte bordessen; van en naar de ingangen nog niet | geen | |

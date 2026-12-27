@@ -65,7 +65,7 @@ export function bouwTop(m: Metselaar, [, van, tot, z, goot, gemeten, soort, verf
     plaat(m, zonderDubbel(omtrek), ACHTER, VOOR, { kleur: muur, stof: stuc ? STOF.verf : STOF.baksteen }, true);
     if (!fijn) return;
     dekstenen(m, rechts, soort);
-    blok(m, [-half, voet - 0.1, 0], [half, voet + 0.08, VOOR + 0.1], stuc ? ROOM : LICHTE_STEEN);
+    blok(m, [-half, voet - 0.1, -0.02], [half, voet + 0.08, VOOR + 0.1], stuc ? ROOM : LICHTE_STEEN);
     const hoog = top - goot;
     if (hoog > 1.9) {
       venster(m, 0, goot + 0.1);

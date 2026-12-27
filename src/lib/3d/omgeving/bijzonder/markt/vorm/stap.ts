@@ -8,6 +8,8 @@ export type Stap = (m: Metselaar, fijn: boolean) => boolean | void;
 
 export interface Gebouw extends Standplaats {
   STAPPEN: readonly Stap[];
+  /** Kleine details zie je binnen `m` meter van deze plek; anders binnen 60 meter van het gebouw. */
+  KLEIN?: { x: number; z: number; m: number };
 }
 
 /** Zet alles achter elkaar neer, zonder pauzes. */
@@ -25,7 +27,7 @@ export function naarGastheer(gast: Standplaats, gastheer: Standplaats): THREE.Ma
 
 /** Meer gebouwen als één vorm, zodat ze samen maar één tekenopdracht kosten. Alles telt vanaf het eerste gebouw. */
 export function voegSamen(gastheer: Gebouw, ...gasten: readonly Gebouw[]): Gebouw {
-  const { PLEK, KIJKT_NAAR, STAPPEN } = gastheer;
+  const { PLEK, KIJKT_NAAR, KLEIN, STAPPEN } = gastheer;
   const erbij = gasten.flatMap((gast) => {
     const matrix = naarGastheer(gast, gastheer);
     return gast.STAPPEN.map((stap): Stap => (m, fijn) => {
@@ -34,5 +36,5 @@ export function voegSamen(gastheer: Gebouw, ...gasten: readonly Gebouw[]): Gebou
       return verder;
     });
   });
-  return { PLEK, KIJKT_NAAR, STAPPEN: [...STAPPEN, ...erbij] };
+  return { PLEK, KIJKT_NAAR, KLEIN, STAPPEN: [...STAPPEN, ...erbij] };
 }

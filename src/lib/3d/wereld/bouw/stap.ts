@@ -16,6 +16,8 @@ import { BEGINMELDING, type Luisteraars } from './luisteraars';
 
 /** Tot hier vlieg je nog boven het station zelf. */
 const BIJ_STATION_M = 1500;
+/** Zoveel milliseconden per beeld zoeken we in de trein alvast uit hoe je erin loopt. */
+const TREINWERK_MS = 2;
 
 export interface Invoer {
   /** Zoals je duim, toetsen of knoppen het zeggen. */
@@ -166,6 +168,7 @@ export function maakStap(bouw: Wereldbouw, invoer: Invoer, doen: Doen, luister: 
   }
   return (sec: number, nu: number) => {
     if (!halte.rit()) station.straat.ververs(speler);
+    if (halte.binnen()) station.navigatie.werk(TREINWERK_MS);
     rijMee(sec, nu);
     omstanders.ververs(speler.stand());
     const { houding, loopt, spelend, opFiets } = doeIk(sec);

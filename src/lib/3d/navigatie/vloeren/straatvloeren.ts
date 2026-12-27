@@ -41,8 +41,8 @@ const RIJDEN = /^(rijbaan (lokale|regionale) weg|fietspad|parkeervlak|ruiterpad)
 export const magTeVoet = (functie: string | null): boolean => STOEP.has(functie ?? '') || RIJDEN.test(functie ?? '');
 
 const LAGEN: readonly [RegExp, Looplaag][] = [
-  [/tegel/, 'tegel'], [/asfalt|gesloten verharding|kunststof/, 'asfalt'], [/grind|gravel|schelpen|puin|half verhard/, 'grind'],
-  [/zand|onverhard|boomschors/, 'zand'], [/gras/, 'gras'],
+  [/tegel/, 'tegel'], [/klinkers|straatstenen/, 'klinker'], [/asfalt|gesloten verharding|kunststof/, 'asfalt'],
+  [/grind|gravel|schelpen|puin|half verhard/, 'grind'], [/zand|onverhard|boomschors/, 'zand'], [/gras/, 'gras'],
 ];
 const laagVan = (oppervlak: string | null): Looplaag => LAGEN.find(([woord]) => woord.test(oppervlak ?? ''))?.[1] ?? 'steen';
 

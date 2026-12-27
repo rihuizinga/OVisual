@@ -6,6 +6,7 @@ import { kiesBus } from '../rit/planning';
 import { BOUWPLAATSEN, type Bouwplaats } from '../soort/beeld';
 import { STADSBUS } from '../soort/stadsbus';
 import type { Voertuigsoort } from '../soort/typen';
+import type { Plaats } from '../../wereld/typen';
 import type { Busstelsel } from '../stelsel';
 import { TRAM } from '../tram/soort';
 import { maakTramweg, spoorkruisingen } from '../tram/weg';
@@ -18,6 +19,8 @@ import type { Buslink } from './passagier';
 const SOORTEN: Record<Voertuigsoort['naam'], Voertuigsoort> = { bus: STADSBUS, tram: TRAM };
 /** Zo vaak kijken we of er een bus bij moet komen. */
 const KIJK_S = 1;
+/** Zo dicht bij de voorkant van een bus die stilstaat, sta je bij dat perron. */
+const BIJ_PERRON_M = 12;
 
 export interface Dienstopzet extends Pick<Buslink, 'speel'> {
   kaart: Busstationskaart;
@@ -81,13 +84,21 @@ export function maakDienst(opzet: Dienstopzet) {
   const plaatsen = maakPlaatsen();
   let [bussen, vertrekken, wacht]: [RijdendeBus[], readonly Haltevertrek[] | null, number] = [[], null, 0];
 
-  function voegBusToe(nu: number) {
+  /** Sta je waar dit vertrek stopt? */
+  function bijPerron(vertrek: Haltevertrek, ik: Plaats) {
+    const rijweg = wegVan(vertrek);
+    if (!rijweg) return false;
+    const { x, z } = rijweg.soort.standOp(rijweg.weg, rijweg.weg.stops[0]!);
+    return Math.hypot(x - ik.x, z - ik.z) < BIJ_PERRON_M;
+  }
+
+  function voegBusToe(nu: number, ik: Plaats) {
     const bezig = bussen.map(({ vertrek: { rit, perron }, rit: { fase, stop } }) =>
       ({ rit, perron: perron ?? '', weg: fase === 'rijdt' && stop > 0 }));
     const vertrek = kiesBus(vertrekken, bezig, geweest, nu, (een) => {
       const rijweg = wegVan(een);
       return rijweg && rijweg.kaart.duurt(rijweg.soort.begin, rijweg.weg.stops[0]!);
-    });
+    }, (een) => bijPerron(een, ik));
     const [rijweg, lijn] = vertrek ? [wegVan(vertrek), lijnweg(vertrek)] : [null, null];
     if (!vertrek || !rijweg || !lijn) return;
     const plaats = plaatsen.vraag(lijn.soort);
@@ -113,13 +124,13 @@ export function maakDienst(opzet: Dienstopzet) {
     /** Wanneer deze bus nu weggaat, in milliseconden. */
     vertrektijd: ({ vertrek }: RijdendeBus) =>
       Date.parse(vertrekken?.find(({ rit }) => rit === vertrek.rit)?.verwacht ?? vertrek.verwacht),
-    ververs(sec: number, nu: number) {
+    ververs(sec: number, nu: number, ik: Plaats) {
       haalWeg(bussen.filter(({ rit }) => rit.fase === 'klaar'));
       plaatsen.werkVerder();
       wacht -= sec;
       if (wacht > 0) return;
       wacht = KIJK_S;
-      voegBusToe(nu);
+      voegBusToe(nu, ik);
     },
     opruimen() {
       haalWeg(bussen);

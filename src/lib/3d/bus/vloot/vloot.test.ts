@@ -168,3 +168,12 @@ test('staat er iemand op de weg, dan stopt de bus er op tijd voor en rijdt daarn
   expect(spel.tot(() => bus.rit.snel > 3, 20)).toBe(true);
   spel.stop();
 });
+
+test.each(['B', 'C', 'E', 'F', 'G', 'H', 'I'])('hoe druk het ook is, bij perron %s komt je bus of tram', { timeout: 60_000 }, (letter) => {
+  const druk = ['E', 'F', 'G', 'H', 'I'].map((perron) => vertrek(55, { perron, rit: `bus-${perron}`, lijn: '64' }));
+  const trams = ['B', 'C'].map((perron) =>
+    vertrek(56, { perron, rit: `tram-${perron}`, lijn: '19', soort: 'tram' as const, vervoerder: 'HTM' }));
+  const spel = speel([...druk, ...trams], letter);
+  expect(spel.tot(() => spel.vloot.bussen().some((bus) => bus.vertrek.perron === letter && bus.open()), 120)).toBe(true);
+  spel.stop();
+});

@@ -3,8 +3,8 @@ import type { Punt } from '../../../spoor/spoorpad';
 import type { Bouwplaats } from '../../basis/bouwplaats';
 import { rechthoek } from '../../basis/stelsel';
 import { maakScherfstof, SCHERF_M } from '../../basis/scherven';
-import { buis, draaivorm } from '../../basis/vormen';
-import { STAAL } from '../../onderdelen/verven';
+import { buis, draaivorm, type Vorm } from '../../basis/vormen';
+import { licht, STAAL } from '../../onderdelen/verven';
 
 /** Geschat van foto's van de eigenaar. */
 const [PLINT_M, HALMOZAIEK_M] = [0.12, 3];
@@ -15,12 +15,13 @@ const KELK_R = 2.4;
 const WIT = { kleur: '#f3f1eb', ruw: 0.55 };
 
 /** Mozaïek rond de voet van alle zuilen, in één tekenopdracht. */
-function mozaiek(plaats: Bouwplaats, plekken: readonly Punt[], hoog: number) {
-  const stof = maakScherfstof(plaats.materialen.licht, RONDOM);
+function mozaiek(plaats: Bouwplaats, plekken: readonly Punt[], hoog: number, straal: number) {
+  const rondom = Math.round((2 * Math.PI * straal) / SCHERF_M);
+  const stof = maakScherfstof(plaats.materialen.licht, rondom);
   stof.vertexColors = false;
-  const vorm = new THREE.CylinderGeometry(VOET_R, VOET_R, hoog, 28, 1, true).translate(0, hoog / 2, 0);
+  const vorm = new THREE.CylinderGeometry(straal, straal, hoog, 28, 1, true).translate(0, hoog / 2, 0);
   const uv = vorm.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * RONDOM * SCHERF_M, uv.getY(i) * hoog);
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * rondom * SCHERF_M, uv.getY(i) * hoog);
   const reeks = new THREE.InstancedMesh(vorm, stof, plekken.length);
   const matrix = new THREE.Matrix4();
   // Elke zuil een andere kant naar voren, zodat ze niet hetzelfde lijken.
@@ -50,6 +51,35 @@ interface Zuilwensen {
   /** Loopt de zuil uit in een brede kelk, of recht het plafond in? */
   kelk?: boolean;
   mozaiekhoog?: number;
+  straal?: number;
+  /** Zo ver steekt de kelk van elke zuil uit. */
+  kraag?: (nummer: number) => number;
+  /** Een gladde kelk met een zachte gloed, en een zwakke ring rond de voet: zo is het in de publiekshal van de gemeente. */
+  warm?: boolean;
+}
+
+const ZACHTE_RING = licht('#ffe9c6', 0.5);
+
+/** Een kelk uit één stuk die naar boven toe warm oplicht. */
+function gloeikelk([v, u]: Punt, [van, tot]: readonly [number, number], straal: number, kraag: number): Vorm {
+  const profiel = Array.from({ length: 9 }, (_, stap): [number, number] => {
+    const t = stap / 8;
+    return [straal - 0.02 + (kraag - straal) * t ** 4, van + (tot - van) * t];
+  });
+  return gloei(draaivorm(profiel, [v, 0, u], WIT, 28), [van, tot]);
+}
+
+/** Laat de kelk naar boven toe warm oplichten. */
+function gloei(kelk: Vorm, [van, tot]: readonly [number, number]): Vorm {
+  const [plek, kleur, stof] = (['position', 'color', 'stof'] as const).map((naam) => kelk.getAttribute(naam));
+  const [wit, warm] = [new THREE.Color(WIT.kleur), new THREE.Color('#ffe8cb')];
+  for (let i = 0; i < plek!.count; i++) {
+    const t = Math.min(1, Math.max(0, (plek!.getY(i) - van) / (tot - van)));
+    const { r, g, b } = wit.clone().lerp(warm, 0.75 * t);
+    kleur!.setXYZ(i, r, g, b);
+    stof!.setZ(i, 0.14 * t * t);
+  }
+  return kelk;
 }
 
 /** Hoe breed de witte kraag is waarmee een rechte zuil in het plafond overgaat. */
@@ -69,18 +99,24 @@ const recht = (van: number, tot: number): Deel[] => {
 /** Ronde zuilen: een metalen rand, mozaïek en daarboven glad wit tot in het plafond. */
 export function bouwZuilen(
   plaats: Bouwplaats, plekken: readonly Punt[], hoogte: (v: number, u: number) => number,
-  { kelk: metKelk = true, mozaiekhoog = HALMOZAIEK_M }: Zuilwensen = {},
+  { kelk: metKelk = true, mozaiekhoog = HALMOZAIEK_M, straal = VOET_R, kraag = () => KELK_R, warm = false }: Zuilwensen = {},
 ) {
-  mozaiek(plaats, plekken, mozaiekhoog);
-  for (const [v, u] of plekken) {
+  mozaiek(plaats, plekken, mozaiekhoog, straal);
+  for (const [i, [v, u]] of plekken.entries()) {
     const top = hoogte(v, u);
-    const wit = metKelk ? kelk(mozaiekhoog, top + 0.06) : recht(mozaiekhoog, top);
-    plaats.lak(
-      buis(VOET_R + 0.02, PLINT_M, [v, 0.02, u], STAAL, 20),
-      ...wit.map(({ profiel, kleur, gloed }) => draaivorm(profiel, [v, 0, u], { ...WIT, kleur, gloed }, 20)),
-    );
-    const r = VOET_R + 0.1;
+    plaats.lak(buis(straal + 0.02, PLINT_M, [v, 0.02, u], STAAL, 20));
+    if (warm) {
+      const ring = straal + 0.16;
+      plaats.lak(
+        gloeikelk([v, u], [mozaiekhoog, top + 0.04], straal, kraag(i)),
+        draaivorm([[ring, 0.036], [ring - 0.09, 0.036]], [v, 0, u], ZACHTE_RING, 28),
+      );
+    } else {
+      const wit = metKelk ? kelk(mozaiekhoog, top + 0.06) : recht(mozaiekhoog, top);
+      plaats.lak(...wit.map(({ profiel, kleur, gloed }) => draaivorm(profiel, [v, 0, u], { ...WIT, kleur, gloed }, 20)));
+    }
+    const r = straal + 0.1;
     plaats.contact([[v - r, u - r], [v + r, u - r], [v + r, u + r], [v - r, u + r]], 0);
-    plaats.hindernis(rechthoek(v - VOET_R, u - VOET_R, v + VOET_R, u + VOET_R), 0, 5);
+    plaats.hindernis(rechthoek(v - straal, u - straal, v + straal, u + straal), 0, 5);
   }
 }

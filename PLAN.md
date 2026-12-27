@@ -22,6 +22,7 @@ Wensen van de eigenaar, in volgorde van bouwen. Vink af wat getest en online is.
 - [x] In 3D op alle sporen het vertrekbord en de treinen die er staan; aantikken geeft informatie
 - [x] Lopen door te vegen; loopknoppen als keuze (WCAG 2.5.7), voorkeur wordt onthouden
 - [x] Voorvallen in de wereld
+- [x] Kaartcontrole onderweg: soms loopt de conducteur langs, en meereizigers stappen op een volgend station weer uit
 - [x] Levende wereld: reactie bij botsen, praatjes, gesprekken meeluisteren, vriendelijke en onbeschofte reizigers
 - [x] In elke trein kunnen rondlopen, ook als het niet jouw trein is
 - [ ] Senior kwaliteit: ontwikkelaars, product designers en UX designers moeten er niets op aan te merken hebben

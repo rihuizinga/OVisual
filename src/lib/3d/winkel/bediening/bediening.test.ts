@@ -132,6 +132,20 @@ describe('dingen aanraken in de winkel', () => {
     expect(gekregen).toEqual(['cappuccino']);
   });
 
+  it('bij de grill bestel je een kapsalon, die eerst wordt gemaakt', () => {
+    const { indeling, staat, zoek, doe, gekregen } = open('grill', 6.84, 4.2);
+    doe('kassa-0', 'bestel-kapsalon');
+    doe('kassa-0', 'afrekenen');
+    doe('kassa-0', 'pas', 2);
+    expect(zoek('ophalen').reden!()).toBe('Frituren');
+    for (let i = 0; i < 50; i++) staat.tik(0.1);
+    expect(zoek('ophalen').reden!()).toBe('Vlees snijden');
+    for (let i = 0; i < 100; i++) staat.tik(0.1);
+    doe('ophalen', 'pak');
+    expect(gekregen).toEqual(['kapsalon']);
+    expect(indeling.kaart).not.toContain('koffie');
+  });
+
   it('past het niet in je tas, dan zegt het personeel dat en betaal je niets', () => {
     const { staat, doe, gekregen, gezegd } = open('koffie', 14, 6, 0);
     doe('kassa-0', 'bestel-cappuccino');

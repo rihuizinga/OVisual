@@ -14,15 +14,21 @@ const BOVEN_VLOER_M = [0.2, 0.4, 0.6];
 /** Zo dicht bij een ding telt de muur waar het aan hangt niet mee. */
 const BIJ_DING_M = 0.7;
 
+/** Muren zijn op een halve meter nauwkeurig: een dunne stijl lijkt een blok. Zoveel links en rechts van het ding kijken we er ook langs. */
+const ERLANGS_M = [0, -0.35, 0.35];
+
 /** Staat er geen muur of vloer tussen de camera en deze plek? */
 export function isTeZien(oog: Plaats, plek: Plaats, { dicht }: Ruimte): boolean {
   const [dx, dy, dz] = [plek.x - oog.x, plek.y - oog.y, plek.z - oog.z];
-  const tot = Math.hypot(dx, dy, dz);
-  for (let ver = BEGIN_M; ver < tot - BIJ_DING_M; ver += STAP_M) {
-    const deel = ver / tot;
-    if (dicht(oog.x + dx * deel, oog.y + dy * deel, oog.z + dz * deel)) return false;
-  }
-  return true;
+  const [tot, plat] = [Math.hypot(dx, dy, dz), Math.hypot(dx, dz) || 1];
+  return ERLANGS_M.some((opzij) => {
+    const [naarX, naarZ] = [dx - (dz / plat) * opzij, dz + (dx / plat) * opzij];
+    for (let ver = BEGIN_M; ver < tot - BIJ_DING_M; ver += STAP_M) {
+      const deel = ver / tot;
+      if (dicht(oog.x + naarX * deel, oog.y + dy * deel, oog.z + naarZ * deel)) return false;
+    }
+    return true;
+  });
 }
 
 /** Ligt hier, op welke hoogte je ook tikt, een open deur waar je door naar buiten kijkt? */

@@ -10,11 +10,11 @@ interface Brug {
 }
 
 /**
- * De brug naast het Huis van Delft: een dek met houten stroken en rood asfalt ertussen. In het echt ligt het midden 0,5 meter
- * hoger (AHN). De bolling blijft 0 tot de loopvloer hem volgt; anders zakken voeten door het dek.
+ * De brug naast het Huis van Delft: een dek met houten stroken en rood asfalt ertussen. Het midden ligt 0,5 meter
+ * hoger dan de uiteinden (AHN), en de loopvloer gaat mee.
  */
 export const BOOGBRUG: Brug = {
-  kanten: [[[-26.6, -99.7], [-34.5, -112.1]], [[-18.5, -101.6], [-26.4, -114]]], bolling: 0,
+  kanten: [[[-26.6, -99.7], [-34.5, -112.1]], [[-18.5, -101.6], [-26.4, -114]]], bolling: 0.5,
 };
 /** Midden van het dek. */
 export const BRUGMIDDEN: Punt = [-26.5, -106.9];

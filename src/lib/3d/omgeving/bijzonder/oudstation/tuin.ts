@@ -63,7 +63,8 @@ export function kiesTuin(delen: readonly Gronddeel[], kaartmidden: Coordinaat): 
     if (!rand || deel.soort !== soort || deel.peil !== 'hoog') return false;
     const maat = Math.abs(oppervlak(rand));
     const midden = rand.reduce(([a, b], [x, z]): Punt => [a + x / rand.length, b + z / rand.length], [0, 0]);
-    return maat > min && maat < max && inTuin(midden);
+    // De strook langs het kantoor aan de overkant heeft haar midden hier, maar geen enkele hoek.
+    return maat > min && maat < max && inTuin(midden) && rand.some(inTuin);
   });
   const vormen = (gekozen: readonly Gronddeel[]) => gekozen.map(({ ringen }) => ringen);
   const bedden = vormen(van('beplanting', [20, 1000]));

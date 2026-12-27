@@ -90,6 +90,12 @@ export interface Treinwereld extends Werelddeel, Loopdeel {
   passagiers: () => readonly Passagier[];
   /** Neemt iemand over die net is ingestapt: die zoekt zelf een stoel en rijdt de hele rit mee. */
   neemMee: Zitters['neemMee'];
+  /** De conducteur als hij onderweg in de trein is; null bij een trein zonder mensen. */
+  conducteur: Zitters['conducteur'] | null;
+  /** Zoekt er nog iemand een stoel? */
+  zoektStoel: () => boolean;
+  /** Wie er op het volgende station uit gaat; null bij een trein zonder mensen. */
+  uitstap: Zitters['uitstap'] | null;
   /** Alles wat je kunt aanraken, voor de knop van de wereld. */
   bedienbaar: Bediening['bedienbaar'];
   /** Toiletten voor reizigers en schoonmakers: innemen, gebruiken, verlaten en schoonmaken. */
@@ -219,6 +225,7 @@ const voorWereld = ({ bedienbaar, toiletten, koppelAfval, bijGebeurtenis, bijZit
   ({
     bedienbaar, toiletten, koppelAfval, bijGebeurtenis, bijZitten,
     passagiers: () => mensen?.passagiers() ?? [], neemMee: mensen?.neemMee ?? (() => null),
+    conducteur: mensen?.conducteur ?? null, uitstap: mensen?.uitstap ?? null, zoektStoel: () => mensen?.loopt() ?? false,
   });
 
 /**
@@ -251,16 +258,16 @@ export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, n
     get vloeren() { return inWereld().vloeren; },
     get hindernissen() { return inWereld().hindernissen; },
     get zitplekken() { return inWereld().zitplekken; },
+    get rolstoelplekken() { return inWereld().rolstoelplekken; },
     get lokaal() { return lokaal; },
     get conducteursdeur() { return deurdeel.conducteursdeur(); },
     deurstaten: deurdeel.deurstaten,
     inDeuropening: deurdeel.inDeuropening,
     volgVertrek: deurdeel.volgVertrek,
     ...voorWereld(bediening, mensen),
-    rijdt: ligging.rijdt,
+    rijdt: ligging.rijdt, zetBasis: lichaam.zetBasis,
     zetRichting: (richting) => void (lichaam.richting.value = richting),
     zetOp: ligging.zetOp, zetOnderweg: ligging.zetOnderweg, parkeer: ligging.parkeer,
-    zetBasis: lichaam.zetBasis,
     loopdeelIn: loopdeel,
     zetKant(nieuw) {
       zijde = nieuw;

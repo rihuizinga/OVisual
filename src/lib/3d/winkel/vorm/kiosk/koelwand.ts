@@ -6,22 +6,24 @@ import type { Werk } from '../koeling';
 
 const [FRAME, PLANK, RAIL] = [kleur('#1f2225'), kleur('#efece4', 1.02), kleur('#f8f6f0', 1.05)];
 const [WARM, ZACHT] = [kleur('#ffe3b0', 1.35), kleur('#ffe9c6', 1.1)];
-/** Dikte van de zijkanten, en waar de bak onderin en de kap bovenin beginnen. */
-const [ZIJ_M, BAK_Y, KAP_M] = [0.04, 0.14, 0.13];
+/** Dikte van de zijkanten, waar de bak onderin ophoudt en waar de dichte kap bovenin begint. */
+const [ZIJ_M, BAK_Y, KAP_Y] = [0.04, 0.14, 2.14];
 
 /** Open koelwand zonder deuren: zes planken in warm licht, met een donkere kast eromheen. */
 export function bouwKoelwand({ bouw, gloed }: Werk, meubel: Meubel) {
   const { breed, diep, hoog, x, z, hoek } = meubel;
   const half = breed / 2;
-  const kap = hoog - KAP_M;
+  const kap = Math.min(KAP_Y, hoog - 0.13);
   for (const een of [bouw, gloed]) een.zet(x, 0, z, draaiing(hoek));
   bouw.doos({ op: [0, 0, diep / 2], maat: [breed, BAK_Y, diep], kleur: FRAME, zonder: ['onder'] });
-  bouw.doos({ op: [0, kap, diep / 2], maat: [breed, KAP_M, diep], kleur: FRAME });
+  bouw.doos({ op: [0, kap, diep / 2], maat: [breed, hoog - kap, diep], kleur: FRAME });
   bouw.doos({ op: [0, BAK_Y, 0.02], maat: [breed, kap - BAK_Y, 0.04], kleur: FRAME, zonder: ['voor', 'onder', 'boven'] });
   for (const kant of [-1, 1]) {
     const op = [kant * (half - ZIJ_M / 2), BAK_Y, diep / 2] as const;
     bouw.doos({ op, maat: [ZIJ_M, kap - BAK_Y, diep], kleur: FRAME, zonder: ['onder', 'boven'] });
   }
+  // Een lichtlijn langs de bovenrand, zodat de hoge kap geen zwart blok is.
+  gloed.doos({ op: [0, hoog - 0.1, diep], maat: [breed - 0.12, 0.03, 0.006], kleur: ZACHT, zonder: ['achter'] });
   const { hoogtes } = plankenVan(meubel)!;
   const binnen = breed - ZIJ_M * 2;
   hoogtes.forEach((y, i) => {

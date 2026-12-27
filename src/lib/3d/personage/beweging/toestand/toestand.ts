@@ -9,6 +9,7 @@ import { BEKER } from '../hand/drinken';
 import { maakIncheck } from '../hand/inchecken';
 import { maakHanden } from '../hand/klavier';
 import { OPEN } from '../hand/vingers';
+import { maakOnderweg } from '../onderweg/onderweg';
 import { MIMIEK } from '../mimiek';
 import { maakRolstoel } from '../rolstoel/rolstoel';
 import { maakSpringer } from '../springen/springen';
@@ -63,6 +64,7 @@ export function maakToestand(eigen: number) {
     incheck: maakIncheck(),
     controle: maakControle(),
     wijzer: maakWijzer(),
+    onderweg: maakOnderweg(),
     /** Hoort bij hoe iemand wacht; 0 is met de armen over elkaar. */
     wacht: eigen,
     plaats: maakPlaats(),

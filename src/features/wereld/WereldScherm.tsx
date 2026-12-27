@@ -46,7 +46,7 @@ export function WereldScherm({ station, onTerug, onVliegen, personage, briefje }
   const [ingecheckt, setIngecheckt] = useState(false);
 
   const uitleg = (
-    <Uitleg titel="Rondlopen" bronnen={[BRON.kadaster, BRON.luchtfoto, BRON.ns, BRON.weer, BRON.osm, BRON.transitous]}>
+    <Uitleg titel="Rondlopen" bronnen={[BRON.kadaster, BRON.luchtfoto, BRON.ns, BRON.weer, BRON.osm, BRON.transitous, BRON.wegen]}>
       <p>Schuif met je duim onderin het beeld om te rennen. Schuif je opzij, dan maak je een bocht; naar beneden
         is omkeren.</p>
       <p>Sleep bovenin om je om te draaien of omhoog en omlaag te kijken. De camera blijft altijd achter je.</p>
@@ -58,7 +58,8 @@ export function WereldScherm({ station, onTerug, onVliegen, personage, briefje }
       <p>{weer ? `Het is nu ${weer.temperatuur}° en ${weer.omschrijving}; dat zie je ook buiten.` : 'Het weer is nu niet bekend.'}</p>
       <p>Sporen, perrons en gebouwen komen van echte kaarten. De inrichting is nagemaakt.</p>
       <p>
-        Auto's staan in echte parkeervakken. De auto's zelf en hun kentekens zijn verzonnen. Stap in met de knop: veeg omhoog voor gas
+        Auto's staan in echte parkeervakken. De auto's zelf en hun kentekens zijn verzonnen. Hoeveel er rijden is een
+        schatting voor dit uur van de dag. Stap in met de knop: veeg omhoog voor gas
         en omlaag om te remmen.
       </p>
       <p>Tijden van bus en tram: minuten als de vervoerder ze volgt, anders de tijd uit de

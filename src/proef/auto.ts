@@ -19,7 +19,7 @@ export function toon(canvas: HTMLCanvasElement) {
   weg.receiveShadow = true;
   toneel.scene.add(weg);
   const fijn = Number(vraag.get('fijn') ?? 2) as 0 | 1 | 2;
-  const stof = maakAutostof();
+  const stof = maakAutostof({ value: 0 });
   const driehoeken = (Object.keys(MATEN) as Autosoort[]).map((soort, i) => {
     const maat = MATEN[soort];
     const wielen = fijn === 0 ? [] : wielplekken(maat).map(({ kant, plek: [x, y, z] }) =>

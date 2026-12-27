@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import * as teksten from '@/gesprekken';
-import type { ZelfRijden } from '@/lib/3d/auto';
+import { metAutos, type Autos, type ZelfRijden } from '@/lib/3d/auto';
 import { maakBussen, type Bussen, type Busopties } from '@/lib/3d/bus/bussen';
 import type { RijdendeBus } from '@/lib/3d/bus/vloot/bus';
 import { IK } from '@/lib/3d/winkel/bouwWinkel';
@@ -30,7 +30,7 @@ import { maakKlank, type Klank } from '../spel/klank';
 import { maakLigging, type Ligging } from '../waar/ligging';
 import { maakKasten, maakOmstanders } from '../spel/omstanders';
 import { maakAanbouwer } from './aanbouw';
-import { zetAutos, zetZelfRijden } from './autos';
+import { zetAutos, zetRijden } from './autos';
 import { plekOpKaart, type Doek, type Hier } from './doek';
 import type { Wereldbron } from './luisteraars';
 import type { Opruimlijst } from './opruimlijst';
@@ -160,10 +160,12 @@ const zetFiets = ({ speler, kijker }: Doek, opties: Omit<Meefietsopzet, 'speler'
   maakMeefietsen({ ...opties, speler, kijker, hoorbaar: () => halte().rit() === null });
 
 /** Voor jou hoort de vloer van een rijdende bus of trein er ook bij; de anderen lopen alleen door het station. */
-function metVervoer(plaats: Stationsplaats, bussen: Pick<Stationsplaats, 'navigatie'> | null, halte: () => Vervoer): Stationsplaats {
+function metVervoer(
+  plaats: Stationsplaats, bussen: Pick<Stationsplaats, 'navigatie'> | null, halte: () => Vervoer, autos: Autos,
+): Stationsplaats {
   // Rijdt je trein weg, dan ligt zijn vloer niet meer aan het perron; je loopt en zit er wel gewoon door.
   const trein = () => (halte().rit() ? null : halte().treinen().find(({ ikBinnen }) => ikBinnen) ?? null);
-  return { ...plaats, navigatie: metTreinvloer(bussen?.navigatie ?? plaats.navigatie, trein) };
+  return { ...plaats, navigatie: metAutos(metTreinvloer(bussen?.navigatie ?? plaats.navigatie, trein), autos.rijdende) };
 }
 
 /** Waar jij doorheen loopt en vliegt. */
@@ -230,7 +232,7 @@ export function maakStationsdeel(
   });
   const bussen = bus && bewaar(bus);
   const autos = bewaar(zetAutos(plaats));
-  const station = metVervoer(plaats, bussen, () => halte);
+  const station = metVervoer(plaats, bussen, () => halte, autos);
   const omstanders = maakOmstanders(() => mensen());
   const [{ wereld, ruimte, begin }, anker] = [station, new THREE.Group().add(station.wereld.groep)];
   const { ligging, hier } = maakBeweging(doek, station, anker);
@@ -244,7 +246,7 @@ export function maakStationsdeel(
   const afval = maakAfval();
   const halte: Vervoer = bewaar(zetHalte(plaats, gegevens, klank, afval, toneel, { ...opties, inRolstoel: speler.rijdt }));
   const zetLampen = (trein: number, buiten: number) => void [
-    doek.ik.zetLampen(trein), halte.zetLampen(trein), bussen?.zetLampen(buiten), fiets.zetLicht(buiten),
+    doek.ik.zetLampen(trein), halte.zetLampen(trein), bussen?.zetLampen(buiten), fiets.zetLicht(buiten), autos.zetLampen(buiten),
   ];
   const hemel = maakHemel({ toneel, aarde, station, plattegrond: gegevens.plattegrond, zetLampen });
   const piano = wereld.piano ? bewaar(maakPiano({ piano: wereld.piano, speler, geluid: klank.piano, bijBericht })) : null;
@@ -256,7 +258,7 @@ export function maakStationsdeel(
   } satisfies Wereldopzet));
   const controle = zetControle(doek, bewaar, klank, reizigers, { halte, poortgang, bijBericht });
   const fiets = bewaar(zetFiets(doek, { code, station, klank, drukte: omstanders.drukte }, () => halte));
-  const auto = zetZelfRijden(doek, autos, { station, klank, bewaar, bijBericht, mensen });
+  const auto = zetRijden(doek, autos, { station, klank, bewaar, bijBericht, mensen, bussen });
   klank.volgReizigers(reizigers.mensen, reizigers.praat);
   const inrichting = zetInrichting(station, {
     aarde, kijker, speler, klank, afval, halte, bussen, piano, reizigers, controle, fiets, auto, poortgang, poorten, bijMelding: bijBericht,

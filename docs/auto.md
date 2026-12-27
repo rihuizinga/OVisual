@@ -30,3 +30,19 @@
 - De auto blijft staan waar jij hem neerzet. Houdt hij een bus of tram op, dan gaat hij terug naar zijn vak zodra je ver weg bent of zelf in
   de bus zit (`plek/neergezet.ts`).
 - **Geluid** is zelf gemaakt: motor of zoemen, deur, richtingaanwijzer en claxon.
+
+## Rijdend verkeer
+
+- **Wegen**: rijstroken en rijrichting komen uit het Nationaal Wegenbestand (Rijkswaterstaat, CC0), gelegd op de rijbaan van de BGT.
+  Vernieuwen: `NODE_USE_ENV_PROXY=1 node scripts/wegennet/index.ts DT`. Dat schrijft `src/services/omgeving/wegennet/DT.json`; de app
+  laadt het pas als je er bent. Zonder dit bestand rijdt er bij een station geen verkeer. In autovrije straten rijden geen auto's.
+- **Geschat**: hoeveel auto's er rijden. Dat volgt het uur van de dag (`verkeer/drukte.ts`), met hooguit twaalf om je heen. In een straat
+  waar twee auto's elkaar niet kunnen passeren, rijdt het verkeer één kant op; welke kant is een keuze van ons.
+- **Voorrang**: op een kruising mogen bochten die elkaar raken niet tegelijk (`verkeer/voorrang.ts`). Wie het langst wacht, gaat eerst.
+  Bus, tram en jij in je auto gaan altijd voor.
+- **Mensen**: een auto remt voor wie op de weg staat of er zo komt, ook langs zijn zijkant (`verkeer/zicht.ts`), en stopt voor wie bij een
+  oversteek staat. Blijf je staan, dan toetert hij één keer. In de proef steken honderden mensen blind over en wordt niemand
+  geraakt. Wie binnen de remweg de straat op schiet, kan een auto niet ontwijken; onze voetgangers en fietsers doen dat niet.
+- **Botsen**: jij loopt niet door een rijdende auto heen (`verkeer/navigatie.ts`), en sta je er toch in, dan kun je er altijd uit.
+- **Komen en gaan**: auto's verschijnen en verdwijnen ver weg of buiten beeld.
+- **Lampen** branden bij elke auto die rijdt, in het donker feller. Remlichten gaan aan bij remmen. De lampen verlichten de straat niet.

@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { STIL, type Stuur } from '@/lib/3d/wereld/bediening';
 import { inTrein, meeNaar } from '../halte/berichten';
 import type { Gebruik } from '@/lib/3d/wereld/gebruik/maakGebruik';
@@ -19,6 +20,7 @@ import { BEGINMELDING, type Luisteraars } from './luisteraars';
 /** Tot hier vlieg je nog boven het station zelf. */
 const BIJ_STATION_M = 1500;
 /** Zoveel milliseconden per beeld zoeken we in de trein alvast uit hoe je erin loopt. */
+const KIJKT = new THREE.Vector3();
 const TREINWERK_MS = 2;
 /** Zo lang kijk je onder het autorijden opzij nadat je hebt geveegd. */
 const BLIK_S = 1;
@@ -176,7 +178,9 @@ function maakLeefstap({ station, toneel, autos, bussen, winkels, reizigers, cont
     fiets.anderen.ververs(sec, { ...houding, ...inStation }, { oog, mensen: lopers });
     if (loopt) houdDeur(sec, houding, oog);
     station.wereld.ververs(sec, inStation);
-    autos.ververs(inStation, oog, bussen?.binnen() ?? false);
+    const { x: naarX, z: naarZ } = toneel.camera.getWorldDirection(KIJKT);
+    const plat = Math.hypot(naarX, naarZ) || 1;
+    autos.ververs(sec, inStation, { x: oog.x, y: oog.y, z: oog.z, naar: [naarX / plat, naarZ / plat] }, bussen?.binnen() ?? false);
     hemel.ververs(inStation);
   };
 }

@@ -8,8 +8,9 @@ export const VERF = {
   kier: { kleur: '#0c0d0e', ruw: 0.9 },
   band: { kleur: '#17181a', ruw: 0.92 },
   velg: { kleur: '#a7adb2', ruw: 0.35, metaal: 0.6 },
-  koplamp: { kleur: '#e9f0f4', ruw: 0.12, metaal: 0.2 },
-  achterlicht: { kleur: '#8c0d12', ruw: 0.2 },
+  // De gloed zegt welke lamp het is: de helft voor koplampen, een kwart voor achterlichten.
+  koplamp: { kleur: '#e9f0f4', ruw: 0.12, metaal: 0.2, gloed: 0.5 },
+  achterlicht: { kleur: '#8c0d12', ruw: 0.2, gloed: 0.25 },
   oranje: { kleur: '#c8701a', ruw: 0.25 },
   plaat: { kleur: '#f2b705', ruw: 0.5 },
   paal: { kleur: '#e4e7e8', ruw: 0.45 },

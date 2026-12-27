@@ -3,9 +3,10 @@ import { afstandKm } from '@/lib/afstand';
 import { meldGekocht } from '@/lib/winkel/scherm';
 import type { Tas } from '@/lib/winkel/tas';
 import type { Klank } from '@/lib/winkel/winkelstaat';
-import type { Bedienbaar, Plaats, Stand } from '../../../../wereld/typen';
+import type { Bedienbaar, Hindernis, Plaats, Stand } from '../../../../wereld/typen';
 import { IK } from '../../../../winkel/bouwWinkel';
 import { maakKraam } from '../../../../winkel/kraam/kraam';
+import { marktHindernissen } from '../hindernissen';
 import { BEREIK_KM } from '../klinkt';
 import { NOORDKANT } from '../terras/maten';
 import { teKoop } from './aanbod';
@@ -16,6 +17,8 @@ import { TAFELRAND_M, ver, verkoopplekken, type Verkoopplek } from './verkoopple
 /** Zo dichtbij kun je aan een kraam iets kopen, en verder weg ruimen we hem op. */
 const [BIJ_M, WEG_M] = [6, 8];
 const KLOK_MS = 1000;
+/** Lager kijkt de camera eroverheen, zoals bij een terras. */
+const HOOG_M = 1.4;
 const NAAM: Readonly<Record<Soort, string>> = { groente: 'Fruitkraam', kaas: 'Kaaskraam', brood: 'Broodkraam', stof: 'Kledingkraam' };
 export const MARKT_SLUIT = 'De markt is afgelopen. De kooplui pakken in.';
 
@@ -48,16 +51,16 @@ const zetKraam = (plek: Verkoopplek, { tas, neemAfval, bijMelding, bijKlank }: O
   ...(bijKlank && { bijKlank: (klank) => bijKlank(klank, toonbankVan(plek)) }),
 });
 
-/** Kopen op de weekmarkt. Alleen de kramen vlak bij jou doen mee, en alleen als de markt er staat. */
+/** Kopen op de weekmarkt. Alleen de kramen vlak bij jou doen mee. Na sluitingstijd zegt een lege kraam dat hij dicht is. */
 export function maakMarktkopen(opzet: Opzet) {
-  const kramen = new Map<number, { kraam: ReturnType<typeof maakKraam>; plek: Verkoopplek }>();
-  let waar: { midden: Coordinaat; plekken: Verkoopplek[] } | null = null;
-  // Kwam je aan zonder markt, dan staan er ook later geen kramen.
-  let marktdag: boolean | null = null;
-  let [open, gekeken] = [false, -Infinity];
+  const kramen = new Map<number, ReturnType<typeof maakKraam>>();
+  let waar: { midden: Coordinaat; plekken: Verkoopplek[]; hoog: Hindernis[] } | null = null;
+  // Kwam je aan zonder markt, dan staan er ook later geen kramen; en kramen die er staan, blijven tot je weggaat.
+  let aankomst: number | null = null;
+  let [marktdag, open, gekeken] = [false, false, -Infinity];
 
   function haalWeg(nummer: number) {
-    kramen.get(nummer)?.kraam.opruimen();
+    kramen.get(nummer)?.opruimen();
     kramen.delete(nummer);
   }
   function opruimen() {
@@ -67,15 +70,18 @@ export function maakMarktkopen(opzet: Opzet) {
   function kijkOpDeKlok(nu: number) {
     if (Math.abs(nu - gekeken) < KLOK_MS) return;
     const was = open;
-    [gekeken, open] = [nu, isMarkt(nu)];
-    marktdag ??= open;
+    aankomst ??= nu;
+    marktdag = isMarkt(aankomst);
+    [gekeken, open] = [nu, marktdag && isMarkt(nu)];
+    for (const kraam of was === open ? [] : kramen.values()) kraam.zetOpen(open);
     if (was && !open && kramen.size > 0) opzet.bijMelding(MARKT_SLUIT);
   }
   function zetNeer(midden: Coordinaat) {
     if (waar?.midden === midden) return;
     opruimen();
     const plekken = afstandKm(NOORDKANT.PLEK, midden) > BEREIK_KM ? [] : verkoopplekken(midden);
-    waar = { midden, plekken: plekken.filter(({ soort }) => teKoop(soort).length > 0) };
+    const hoog = marktHindernissen(midden, aankomst!).filter(({ tot }) => tot >= HOOG_M);
+    waar = { midden, plekken: plekken.filter(({ soort }) => teKoop(soort).length > 0), hoog };
   }
   return {
     opruimen,
@@ -83,19 +89,25 @@ export function maakMarktkopen(opzet: Opzet) {
     ververs(midden: Coordinaat, ik: Plaats, sec: number, nu = Date.now()) {
       kijkOpDeKlok(nu);
       zetNeer(midden);
-      if (!open || !marktdag) return opruimen();
+      if (!marktdag) return;
       for (const plek of waar!.plekken) {
         const afstand = Math.hypot(ver(plek, ik), ik.y);
         if (afstand > WEG_M) haalWeg(plek.nummer);
-        else if (afstand < BIJ_M && !kramen.has(plek.nummer)) kramen.set(plek.nummer, { plek, kraam: zetKraam(plek, opzet) });
+        else if (afstand < BIJ_M && !kramen.has(plek.nummer)) {
+          const kraam = zetKraam(plek, opzet);
+          kraam.zetOpen(open);
+          kramen.set(plek.nummer, kraam);
+        }
       }
       let reikt: number | null = null;
-      for (const [nummer, { kraam }] of kramen) {
+      for (const [nummer, kraam] of kramen) {
         kraam.ververs(ik, sec);
         if (kraam.pakt() ?? kraam.geeft()) reikt = nummer;
       }
       zetAanreiken(reikt);
     },
-    bedienbaar: (): Bedienbaar[] => [...kramen.values()].flatMap(({ kraam }) => kraam.bedienbaar),
+    /** Waar de camera niet doorheen mag: de kramen, het standbeeld en het orgel. */
+    hindernissen: (): readonly Hindernis[] => waar?.hoog ?? [],
+    bedienbaar: (): Bedienbaar[] => [...kramen.values()].flatMap(({ bedienbaar }) => bedienbaar),
   };
 }

@@ -44,6 +44,16 @@ test('je staat voor de tafel, met je gezicht ernaartoe', () => {
   expect(Math.sin(hoek) * (PLEK.x - x) - Math.cos(hoek) * (PLEK.z - z)).toBeCloseTo(0.42);
 });
 
+test('je kijkt naar de tafel als je kiest en als je iets aanpakt', () => {
+  for (const { sta, plek } of open().kraam.bedienbaar) {
+    const [{ x, z, hoek }, ding] = [sta!(), plek()];
+    const [dx, dz] = [ding.x - x, ding.z - z];
+    // Recht vooruit, en niet achter je.
+    expect(Math.sin(hoek) * dx - Math.cos(hoek) * dz).toBeGreaterThan(0.4);
+    expect(Math.abs(Math.cos(hoek) * dx + Math.sin(hoek) * dz)).toBeLessThan(0.1);
+  }
+});
+
 test('is er iemand voor je, dan wacht je op je beurt', () => {
   const { kraam, kan, wacht, toonbank } = open();
   kraam.staat.rij.sluitAan('ander');

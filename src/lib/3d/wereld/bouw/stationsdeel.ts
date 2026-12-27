@@ -252,11 +252,12 @@ export function maakStationsdeel(
   const inrichting = zetInrichting(station, {
     aarde, kijker, speler, klank, afval, halte, bussen, piano, reizigers, controle, fiets, poortgang, poorten, bijMelding: bijBericht,
   });
-  bewaar(inrichting.markt);
-  anker.add(halte.groep, bewaar(inrichting.winkels).groep, fiets.groep, reizigers.groep, ...(bussen ? [bussen.groep] : []));
+  const { winkels, markt } = inrichting;
+  bewaar(markt);
+  anker.add(halte.groep, bewaar(winkels).groep, fiets.groep, reizigers.groep, ...(bussen ? [bussen.groep] : []));
   return {
     station, anker, omgeving, omstanders, ligging, hemel, klank, bussen, piano, poortgang, reizigers, controle, fiets, ...inrichting,
-    volgKasten: maakKasten(kijker, () => [...wereld.hindernissen, ...inrichting.winkels.hindernissen()]),
+    volgKasten: maakKasten(kijker, () => [wereld.hindernissen, winkels.hindernissen(), markt.hindernissen()].flat()),
     houdDeur: maakDeurhouder(wereld.openDeur, station.binnen),
     bouwAan: maakAanbouwer({ code, station: plaats, aarde, thuis: ligging.thuis }),
     /**
@@ -267,7 +268,7 @@ export function maakStationsdeel(
       eerder(wereld);
       eerder(reizigers);
       if (bussen) eerder(bussen);
-      inrichting.winkels.ontruim();
+      winkels.ontruim();
       halte.ontruim();
     },
     hier: hier(wanden),

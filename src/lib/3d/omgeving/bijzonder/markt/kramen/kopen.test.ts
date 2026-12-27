@@ -70,12 +70,25 @@ test('op het kaartje staat wat je betaalt', () => {
   }
 });
 
-test('op vrijdag, na vijven en in een andere stad kun je niets kopen', () => {
+test('op vrijdag en in een andere stad kun je niets kopen', () => {
   expect(opDeMarkt('kaas', Date.parse('2026-07-03T10:00:00Z')).toonbank()).toBeUndefined();
-  expect(opDeMarkt('kaas', Date.parse('2026-07-02T15:00:00Z')).toonbank()).toBeUndefined();
   const markt = maakMarktkopen({ tas: maakTas(), neemAfval: () => {}, bijMelding: () => {} });
   markt.ververs({ lat: 52.09, lng: 5.11 }, toonbankVan(kraamMet('kaas')), 0.1, DONDERDAG);
   expect(markt.bedienbaar()).toEqual([]);
+});
+
+test('was er geen markt toen je kwam, dan staan er ook geen kramen als het negen uur wordt', () => {
+  const { toonbank, zetKlok, wacht, markt } = opDeMarkt('kaas', Date.parse('2026-07-02T06:50:00Z'));
+  const vroeg = markt.hindernissen().length;
+  zetKlok('2026-07-02T07:10:00Z');
+  wacht(2);
+  expect(toonbank()).toBeUndefined();
+  // De camera blijft op marktdag ook buiten de zeven rijen kramen, en nog na sluitingstijd.
+  const dag = opDeMarkt('kaas');
+  expect(dag.markt.hindernissen()).toHaveLength(vroeg + 7);
+  dag.zetKlok('2026-07-02T16:00:00Z');
+  dag.wacht(2);
+  expect(dag.markt.hindernissen()).toHaveLength(vroeg + 7);
 });
 
 test('aan kleding zit geen kassa, want kopen kan daar nog niet', () => {
@@ -84,7 +97,7 @@ test('aan kleding zit geen kassa, want kopen kan daar nog niet', () => {
 });
 
 test('sluit de markt terwijl je op je kaas wacht, dan krijg je die nog mee', () => {
-  const { doe, betaal, wacht, inTas, gezegd, toonbank, zetKlok } = opDeMarkt('kaas');
+  const { doe, betaal, wacht, inTas, gezegd, toonbank, zetKlok, kan } = opDeMarkt('kaas');
   doe('bestel-jonge-kaas');
   betaal();
   expect(inTas()).toEqual([]);
@@ -92,7 +105,8 @@ test('sluit de markt terwijl je op je kaas wacht, dan krijg je die nog mee', () 
   wacht(2);
   expect(inTas()).toEqual(['jonge-kaas']);
   expect(gezegd).toContain(MARKT_SLUIT);
-  expect(toonbank()).toBeUndefined();
+  expect(kan()).toEqual([]);
+  expect(toonbank()!.reden!()).toBe('De kraam is dicht');
 });
 
 test('loop je zonder te betalen weg, dan heb je niets', () => {

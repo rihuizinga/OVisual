@@ -210,8 +210,12 @@ straat.opruimen();
 - `kramen/`: de weekmarkt, op donderdag. Dat de markt dan op de Markt staat is bekend; de uren (9 tot 17), de rijen, de soorten kramen en
   de kleuren zijn geschat. Of het marktdag is, beslist de wereld als je hem opent.
   Na vijven verdwijnen de waren vanzelf, ook als je er al bent; de lege kramen blijven staan, want daar loop je omheen. Het fruit, de kaas,
-  het brood, de kleding en de strepen van het zeil zijn getekend in het materiaal (`tekenWaren.ts`), zonder losse stukken. Op de borden staat wat er te koop is, nooit
-  een naam. De bedragen op de kaartjes en de weegschaal (`tekenPrijs.ts`) zijn geschat.
+  het brood, de kleding en de strepen van het zeil zijn getekend in het materiaal (`tekenWaren.ts`), zonder losse stukken. Op de borden
+  staat wat er te koop is, nooit een naam.
+- Kopen op de markt: `kramen/aanbod.ts` zegt wat er in elk vak ligt en wat dat kost; op het kaartje (`tekenPrijs.ts`) staat dezelfde prijs als
+  op de knop. Alle prijzen zijn verzonnen. `kramen/kopen.ts` zet bij de kramen vlak bij jou een kassa van Winkel neer (`winkel/kraam/`),
+  alleen op een marktdag; na vijven zegt een kraam dat hij dicht is. Kleding kun je nog niet kopen.
+  `kramen/aanreiken.ts` onthoudt welke verkoper jou iets aangeeft. De camera blijft buiten de kramen.
 - Marktkooplui: `kramen/verkoopplekken.ts` kiest hooguit vier plekken, één per soort waar, bij de dichtstbijzijnde kramen die je van voren
   ziet (`verkopersBij`; leeg zonder markt). `kramen/verkopers.ts` tekent ze daar met `kraamwerk.ts` van Personage. Kun je straks met ze
   praten, dan neemt het personeel van Reizigers dat over en gaat `verkopers.ts` weg.

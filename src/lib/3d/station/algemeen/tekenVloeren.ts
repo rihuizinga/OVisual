@@ -14,12 +14,12 @@ import { isHelling } from './helling/helling';
 import { tekenHelling } from './helling/tekenHelling';
 import { kiesGaten, streepNaast } from './perron/trapgat';
 import { openRanden } from './randen';
+import { plafondgaten, TUNNEL_M, wandstukken } from './tunnelwand';
 import type { Vlakvraag } from './vlakvraag';
 
 const STAP_M = 0.4;
 const DIKTE_M = 0.45;
 const HEK_M = 1.1;
-const TUNNEL_M = 2.75;
 /** Van de rand van het perron naar het spoor. */
 const PERRON_DIEP_M = PERRON_Y - SPOOR_Y + 0.2;
 /** Iets boven de vloer, zodat strepen niet flikkeren. */
@@ -72,8 +72,9 @@ function legRand(plaats: Bouwplaats, vloer: Vloer, vraag: Vlakvraag) {
   const y = vloer.hoogte(...vloer.vlak[0]!);
   const onderGronds = y < -2;
   for (const rand of openRanden(vloer, vraag)) {
-    if (onderGronds) plaats.vlak('wand').wand(lokaal(plaats, rand), y, y + TUNNEL_M);
-    else {
+    if (onderGronds) {
+      for (const { lijn, tot } of wandstukken(rand, y, vraag)) plaats.vlak('wand').wand(lokaal(plaats, lijn), y, tot);
+    } else {
       plaats.vlak('glas').wand(lokaal(plaats, rand), y, y + HEK_M);
       plaats.vlak('beton').wand(lokaal(plaats, rand), y - DIKTE_M, y);
     }
@@ -106,7 +107,7 @@ export function* tekenGangen(
     }
     legStrook(plaats, vloer, Math.abs(y - perronY) < 0.3 ? 'perron' : 'hal');
     if (y > 2) legStrook(plaats, vloer, 'beton', -DIKTE_M);
-    if (y < -2) legStrook(plaats, vloer, 'beton', TUNNEL_M);
+    if (y < -2) legStrook(plaats, { ...vloer, gaten: [...(vloer.gaten ?? []), ...plafondgaten(vloer, vraag)] }, 'beton', TUNNEL_M);
     if (Math.abs(y) > 2) legRand(plaats, vloer, vraag);
     yield;
   }

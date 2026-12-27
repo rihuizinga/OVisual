@@ -6,6 +6,7 @@ import type { Punt2 } from '../markt/vorm/typen';
 import { maakRotterdam, STAPPEN } from '.';
 import { rotterdamHindernissen } from './hindernissen';
 import { DAKRAMEN, GLASDAK, GOLF, GOTEN, GROOT, HALTEKAP, HALTEKAPPEN, HOEK, KAP, LAAG, opKap, VOORGEVEL } from './maten';
+import { banen } from './kap';
 import { BOCHT } from './punt';
 
 const STATION = { lat: 51.9249992370605, lng: 4.46888875961304 };
@@ -80,4 +81,16 @@ test('de punt is rond en sluit aan op de voorrand en op de nok', () => {
     Math.abs((bx! - ax!) * (z - az!) - (bz! - az!) * (x - ax!)) / Math.hypot(bx! - ax!, bz! - az!);
   expect(naast(HOEK.punt, HOEK.voet, begin)).toBeLessThan(0.01);
   expect(naast(HOEK.punt, HOEK.nok, eind)).toBeLessThan(0.01);
+});
+
+test('de zonnepanelen liggen in grote vlekken en elke golf is helemaal bedekt', () => {
+  const golven = Array.from({ length: 43 }, (_, i) => banen(i));
+  for (const golf of golven) {
+    expect(golf[0]![0]).toBe(GOLF.voor);
+    expect(golf.at(-1)![1]).toBeCloseTo(GOLF.achter, 6);
+    for (const [van, tot, paneel] of golf) if (paneel) expect(tot - van).toBeGreaterThan(5);
+  }
+  const bedekt = golven.flat().reduce((som, [van, tot, paneel]) => som + (paneel ? tot - van : 0), 0) / (43 * (GOLF.achter - GOLF.voor));
+  expect(bedekt).toBeGreaterThan(0.25);
+  expect(bedekt).toBeLessThan(0.6);
 });

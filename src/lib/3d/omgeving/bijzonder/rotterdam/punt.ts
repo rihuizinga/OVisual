@@ -2,7 +2,7 @@ import type { Plek3 } from '../../pand/bouwer';
 import type { Metselaar } from '../markt/vorm/metselaar';
 import type { Punt2 } from '../markt/vorm/typen';
 import { DONKER, HOUT, LIJST, SPOT, STAAL, STAALDAK } from './kleuren';
-import { DIK_M, GROOT, HOEK, PUNT_ROND, STEILE_WAND, VOETSTUK, WESTGEVEL } from './maten';
+import { DIK_M, doorPunten, GROOT, HOEK, PLOOI, PUNT_ROND, STEILE_WAND, VOETSTUK, VOORGEVEL, WESTGEVEL } from './maten';
 import { dek, gericht, lager, schot, sokkel, strook, tussen } from './vlakken';
 
 const xz = ([x, , z]: Plek3): Punt2 => [x, z];
@@ -15,14 +15,15 @@ const LANGS_NOK = richting(NOK, PUNT);
 /** Van de steile wand af gezien: naar het plein toe, en de andere kant op naar de trams. */
 const NAAR_PLEIN: Plek3 = [-LANGS_NOK[1], 0, LANGS_NOK[0]];
 const NAAR_TRAMS: Plek3 = [LANGS_NOK[1], 0, -LANGS_NOK[0]];
-const opWand = (meter: number): Punt2 => [
-  STEILE_WAND.begin[0] + LANGS_NOK[0] * meter, STEILE_WAND.begin[1] + LANGS_NOK[1] * meter,
-];
 const boven = ([x, z]: Punt2): Plek3 => [x, GROOT(x, z), z];
 const onder = ([x, z]: Punt2): Plek3 => [x, GROOT(x, z) - DIK_M, z];
 const grond = ([x, z]: Punt2): Plek3 => [x, 0, z];
-/** Hier komen plafond, houten wand en staal bij elkaar in één scherpe vouw. */
-const PLOOI = onder(opWand(STEILE_WAND.plooi));
+/** Punt tussen a en b waar de donkere voet ophoudt. */
+const langs = (a: Plek3, b: Plek3): Plek3 => {
+  const deel = VOET_M / b[1];
+  return [a[0] + (b[0] - a[0]) * deel, VOET_M, a[2] + (b[2] - a[2]) * deel];
+};
+const VOET_M = 2.6;
 
 /** De ronde punt: van de voorrand om de hoek naar de nok. */
 export const BOCHT: readonly Punt2[] = (() => {
@@ -51,28 +52,39 @@ export function bouwPunt(m: Metselaar) {
   om.slice(1).forEach((punt, i) => schot(m, [om[i]!, punt], lager(GROOT, 0.3), lager(GROOT, -0.08), LIJST));
 }
 
-/** De steile wand rechts van het glas: eerst hout, dan staal tot aan de punt. Voorbij de voet hangt hij vrij. */
+/** De steile wand rechts van het glas: hout tot de rechte vouw boven de voet, daarna staal tot de punt. Voorbij de voet hangt hij vrij. */
 export function bouwSteileWand(m: Metselaar) {
-  const [begin, naad, voet] = [opWand(0), opWand(STEILE_WAND.hout), STEILE_WAND.eind];
+  const { begin, eind } = STEILE_WAND;
   const top = boven(BOCHT.at(-1)!);
-  gericht(m, [grond(begin), grond(naad), PLOOI, onder(begin)], NAAR_PLEIN, HOUT);
-  gericht(m, [grond(naad), grond(voet), top, PLOOI], NAAR_PLEIN, STAAL);
-  gericht(m, [grond(voet), top, boven(NOK)], NAAR_TRAMS, STAAL);
+  gericht(m, [grond(begin), grond(eind), PLOOI, onder(begin)], NAAR_PLEIN, HOUT);
+  gericht(m, [grond(eind), top, PLOOI], NAAR_PLEIN, STAAL);
+  gericht(m, [grond(eind), top, boven(NOK)], NAAR_TRAMS, STAAL);
   sokkel(m, VOETSTUK, 1.3, DONKER);
-  // Links begint de band boven een donkere, schuine voet.
-  const [west, zuid] = [WESTGEVEL[1], WESTGEVEL[2]];
+}
+
+/** Links loopt het staal smal omlaag naar een donkere, schuine voet, net boven mensenhoogte. */
+export function bouwLinkervoet(m: Metselaar) {
+  const [, west, zuid] = WESTGEVEL;
   const apex = onder(VOET);
-  gericht(m, [grond(zuid), grond(tussen(zuid, west, 0.05)), apex], [-1, 0, 0], DONKER);
-  gericht(m, [grond(zuid), grond([zuid[0] + 3, zuid[1] - 0.99]), apex], [0, 0, 1], DONKER);
+  const achter = tussen(zuid, west, 0.05);
+  const opzij: Punt2 = [zuid[0] + 3, zuid[1] - 0.99];
+  for (const [ander, kijk] of [[achter, [-1, 0, 0]], [opzij, [0, 0, 1]]] as const) {
+    const [a, b] = [langs(grond(zuid), apex), langs(grond(ander), apex)];
+    gericht(m, [grond(zuid), grond(ander), b, a], kijk, DONKER);
+    gericht(m, [a, b, apex], kijk, STAAL);
+  }
 }
 
 const ROOSTERS = [[[64, 143.6], [77, 142.6]], [[88, 140.8], [101, 139.8]]] as const satisfies readonly (readonly [Punt2, Punt2])[];
 
-/** Houten plafond onder de luifel en in de hal, met twee roosters en een rij kleine lampen. */
+/** Houten plafond: buiten van het glas naar de onderkant van de stalen band, binnen langs het dak tot de nok. */
 export function bouwPlafond(m: Metselaar, fijn: boolean) {
-  gericht(m, [onder(NOK), onder(VOET), PLOOI], [0, -1, 0], HOUT);
+  const [links, rechts] = VOORGEVEL;
+  gericht(m, [onder(NOK), onder(links), onder(rechts)], [0, -1, 0], HOUT);
+  gericht(m, [onder(VOET), onder(links), onder(rechts)], [0, -1, 0], HOUT);
+  gericht(m, [onder(VOET), onder(rechts), PLOOI], [0, -1, 0], HOUT);
   if (!fijn) return;
-  const vlak = lager(GROOT, DIK_M + 0.04);
+  const vlak = lager(doorPunten(onder(VOET), onder(rechts), PLOOI), 0.04);
   for (const rooster of ROOSTERS) strook(m, rooster, 1.1, vlak, DONKER, 'onder');
   for (let i = 0; i < 9; i++) {
     const [x, z] = tussen([54, 146.2], [112, 136], i / 8);

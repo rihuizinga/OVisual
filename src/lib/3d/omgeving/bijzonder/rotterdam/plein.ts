@@ -40,8 +40,8 @@ export function bouwGlasdak(m: Metselaar, fijn: boolean) {
   bouwIngang(m);
   for (let i = 0; i <= 8; i++) {
     const balk = [tussen(west, zuid, i / 8), tussen(noord, oost, i / 8)] as const;
-    strook(m, balk, 0.35, lager(hoogte, -0.05), STIJL);
-    strook(m, balk, 0.35, lager(hoogte, 0.2), STIJL, 'onder');
+    strook(m, balk, 0.8, lager(hoogte, -0.05), STIJL);
+    strook(m, balk, 0.8, lager(hoogte, 0.2), STIJL, 'onder');
   }
 }
 

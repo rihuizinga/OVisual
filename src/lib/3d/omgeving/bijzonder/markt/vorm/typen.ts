@@ -16,7 +16,7 @@ export const STOF = {
   ruit: 49,
   /** Stalen platen, een pui met hoge ruiten en een plafond van houten delen, zie `tekenPlaat.ts`. */
   staal: 50, pui: 51, delen: 52,
-  /** Klok van losse gouden streepjes en wijzers zonder plaat, en een glazen dak met vlekken zonnepanelen. */
+  /** Klok van losse gouden streepjes en wijzers zonder plaat, en een dak van smalle banen glas of zonnepanelen. */
   streepklok: 53, zonnedak: 54,
 } as const;
 export type Stof = (typeof STOF)[keyof typeof STOF];

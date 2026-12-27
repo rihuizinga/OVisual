@@ -12,9 +12,9 @@ export const PLAAT_KOP = `
     deuk = (scheef * 0.1 + golf * vec3(0.09, 0.05, 0.09)) * (1.0 - veraf);
     return kleur * (0.94 + 0.12 * mix(hash(cel + 5.0), 0.5, veraf)) * (1.0 - 0.35 * naad);
   }
-  // Vierkante ruiten met dunne donkere stijlen.
+  // Grote liggende ruiten met dunne donkere stijlen.
   vec3 pui(vec3 kleur, vec2 p, float pix, inout float spiegelt, out float raam) {
-    vec2 ruit = vec2(1.785, 1.8), cel = floor(p / ruit);
+    vec2 ruit = vec2(3.57, 2.7), cel = floor(p / ruit);
     float net = max(lijn(p.x, ruit.x, 0.05, pix), lijn(p.y, ruit.y, 0.05, pix));
     float tint = mix(0.88 + 0.24 * hash(cel), 1.0, smoothstep(0.2, 0.8, pix));
     raam = 1.0 - net;
@@ -41,13 +41,10 @@ export const PLAAT_KOP = `
     float tint = mix(0.88 + 0.24 * hash(vec2(deel, floor(p.y / 3.6 + hash(vec2(deel, 4.0))))), 1.0, smoothstep(0.06, 0.35, pix));
     return kleur * tint * (1.0 - 0.45 * lijn(p.x, 0.22, 0.015, pix)) * (1.0 - 0.25 * lijn(p.x, 2.2, 0.05, pix));
   }
-  // Smalle glazen banen, met grillige vlekken donkerblauwe panelen die in trapjes ophouden.
+  // Smalle banen glas of zonnepanelen met een naad ertussen.
   vec3 zonnedak(vec3 kleur, vec2 p, float pix, inout float spiegelt) {
-    vec2 vak = floor(p / vec2(3.4, 5.465));
-    float vlek = step(0.5, ruis(vak * vec2(0.17, 0.2) + 3.0) * 0.8 + ruis(vak * 0.5 + 11.0) * 0.2);
     spiegelt = 0.3;
-    vec3 paneel = vec3(0.02, 0.035, 0.085) * (1.0 + 1.5 * lijn(p.x, 1.7, 0.05, pix));
-    return mix(kleur * (1.0 - 0.3 * lijn(p.x, 1.7, 0.06, pix)), paneel, vlek);
+    return kleur * (1.0 - 0.3 * lijn(p.x, 1.7, 0.06, pix));
   }
   // Ring van streepjes met twee wijzers; ertussen kijk je langs de klok heen.
   float streepklok(vec2 p, float pix) {

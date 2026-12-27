@@ -54,7 +54,9 @@ export const VOETSTUK = [
   [117.5, 143.6], [122, 150.4], [123.6, 149.7], [123.4, 146.5], [121.7, 144], [120.8, 142.6],
 ] as const satisfies readonly Punt2[];
 /** Hier staat de steile wand onder de nok op de grond, van de voorgevel tot het voetstuk. */
-export const STEILE_WAND = { begin: [105.5, 123.2], eind: [120.9, 146.3], hout: 22, plooi: 33 } as const;
+export const STEILE_WAND = { begin: [105.5, 123.2], eind: [120.9, 146.3] } as const;
+/** De vouw tussen hout en staal: recht boven het voetstuk. Hier eindigt ook de brede stalen band. De hoogte is geschat. */
+export const PLOOI = [121.3, 25.4, 147.9] as const satisfies Plek3;
 /** Zo rond is de punt, in meters. */
 export const PUNT_ROND = 1.4;
 
@@ -97,4 +99,10 @@ export const STROOK = doorPunten(HOEK.nok, HOEK.knikWest, HOEK.voet);
 export const STRAAT_NAP = -0.2;
 /** Bovenkant van de strook met deuren, en het midden van elke ingang als deel van de voorgevel. De precieze plek is geschat. */
 export const DEURSTROOK_M = 3.1;
-export const INGANGEN = [0.12, 0.28, 0.44, 0.6, 0.76, 0.91] as const;
+export const INGANGEN = [0.1, 0.27, 0.44, 0.61] as const;
+
+/** Grote vlekken zonnepanelen op de kap: midden en halve maat, in meters langs en dwars op het spoor. De plek is geschat. */
+export const PANEELVLEKKEN = [
+  [34, 26, 24, 22], [58, 46, 22, 20], [76, 22, 16, 12], [122, 20, 26, 16], [142, 40, 18, 17], [198, 30, 22, 24], [220, 52, 16, 26],
+  [70, 100, 26, 13], [100, 86, 20, 16], [166, 102, 20, 13], [188, 90, 16, 12],
+] as const;

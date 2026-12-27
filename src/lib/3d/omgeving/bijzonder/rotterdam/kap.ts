@@ -1,8 +1,8 @@
 import type { Plek3 } from '../../pand/bouwer';
 import type { Metselaar } from '../markt/vorm/metselaar';
 import type { Punt2 } from '../markt/vorm/typen';
-import { DAK, GLAS, KAPDAK, KAPGLAS, RAND, STIJL } from './kleuren';
-import { GOLF, HOEK, KAP, opKap, ZUIDWAND_LANG } from './maten';
+import { DAK, GLAS, KAPDAK, KAPGLAS, PANEEL, RAND, STIJL } from './kleuren';
+import { GOLF, HOEK, KAP, opKap, PANEELVLEKKEN, ZUIDWAND_LANG } from './maten';
 import { dek, plat, schot, stijl } from './vlakken';
 
 const RAND_M = 0.9;
@@ -21,6 +21,21 @@ function zuiddak(x: number, z: number): number {
   return KAP.dak - 0.066 * Math.max(0, dwars - GOLF.achter - 7.5);
 }
 
+/** Deelt een golf in stukken met en zonder zonnepanelen. De rand van een vlek verspringt per twee golven, dus in trapjes. */
+export function banen(golf: number): (readonly [van: number, tot: number, paneel: boolean])[] {
+  const langs = GOLF.van + (Math.floor(golf / 2) * 2 + 1) * GOLF.breed;
+  const stap = (GOLF.achter - GOLF.voor) / 24;
+  const uit: [number, number, boolean][] = [];
+  for (let i = 0; i < 24; i++) {
+    const van = GOLF.voor + i * stap;
+    const paneel = PANEELVLEKKEN.some(([l, d, half, diep]) => ((langs - l) / half) ** 2 + ((van + stap / 2 - d) / diep) ** 2 < 1);
+    const vorige = uit.at(-1);
+    if (vorige?.[2] === paneel) vorige[1] = van + stap;
+    else uit.push([van, van + stap, paneel]);
+  }
+  return uit;
+}
+
 /** De golven van het glazen dak. De onderkant, boven de perrons, hoort bij het station. */
 export function bouwGolven(m: Metselaar) {
   const { voor, achter, dal, top } = GOLF;
@@ -28,12 +43,15 @@ export function bouwGolven(m: Metselaar) {
     const [x, z] = opKap(langs, dwars);
     return [x, y, z];
   };
-  for (const [begin, midden, eind] of GOLVEN) {
-    m.vlak([hoek(begin, achter, dal), hoek(midden, achter, top), hoek(midden, voor, top), hoek(begin, voor, dal)], KAPDAK[0]);
-    m.vlak([hoek(midden, achter, top), hoek(eind, achter, dal), hoek(eind, voor, dal), hoek(midden, voor, top)], KAPDAK[1]);
+  GOLVEN.forEach(([begin, midden, eind], i) => {
+    for (const [van, tot, paneel] of banen(i)) {
+      const [west, oost] = paneel ? PANEEL : KAPDAK;
+      m.vlak([hoek(begin, tot, dal), hoek(midden, tot, top), hoek(midden, van, top), hoek(begin, van, dal)], west);
+      m.vlak([hoek(midden, tot, top), hoek(eind, tot, dal), hoek(eind, van, dal), hoek(midden, van, top)], oost);
+    }
     m.vlak([hoek(begin, voor, dal), hoek(midden, voor, top), hoek(eind, voor, dal)], STIJL);
     m.vlak([hoek(begin, achter, dal), hoek(eind, achter, dal), hoek(midden, achter, top)], STIJL);
-  }
+  });
 }
 
 /** De vlakke rand om de golven heen. */

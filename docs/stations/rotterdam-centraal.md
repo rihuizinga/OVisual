@@ -29,7 +29,8 @@ De eigenaar maakte foto's op het plein en vanuit de lucht. Die staan niet in de 
 ## Geschat
 - Alle kleuren, en de maat van de stalen platen, ruiten, stijlen, roosters en letters.
 - Hoeveel ingangen er zijn en waar ze precies zitten, en hoe groot de klok is.
-- Waar hout en staal elkaar raken, en hoe rond de punt is (straal 1,4 meter).
+- De hoogte van de vouw waar hout, plafond en staal samenkomen (25,4 meter), en hoe rond de punt is (straal 1,4 meter).
+- Tot waar de linkervoet donker is (2,6 meter). De dakrand erboven is wel gemeten: 10 meter links, bijna 32 bij de punt.
 - Waar de zonnepanelen liggen: de vlekken zijn verzonnen, alleen de soort vorm klopt.
 - Waar het teken van NS op de twee zijgevels hangt en hoe groot het is.
 - Welke kant van de dakkappen van glas is, en hoe diep de vouwen in de noordgevel zijn.

@@ -39,17 +39,17 @@ export function bouwVoorgevel(m: Metselaar, fijn: boolean) {
 
 /** De naam vlak boven de deuren, de klok hoog rechts, en de naam op de noordkant. */
 export function bouwNamen(m: Metselaar, fijn: boolean) {
-  const breder = new THREE.Matrix4().makeTranslation(BREED * 0.6, 0, 0).multiply(new THREE.Matrix4().makeScale(1.35, 1, 1));
+  const breder = new THREE.Matrix4().makeTranslation(BREED * 0.615, 0, 0).multiply(new THREE.Matrix4().makeScale(1.75, 1, 1));
   m.in(langsGevel(LINKS, RECHTS), () => {
-    m.in(breder, () => schrijf(m, 'CENTRAAL STATION', { y: 3.95, z: 0.7, hoog: 1.9, dik: 0.17, tussen: 0.58, rond: fijn }, WIT));
-    m.in(new THREE.Matrix4().makeTranslation(BREED * 0.87, 13.5, 0.5), () => schijf(m, 2.5, GOUD, fijn ? 32 : 12));
+    m.in(breder, () => schrijf(m, 'CENTRAAL STATION', { y: 3.95, z: 0.7, hoog: 1.8, dik: 0.14, tussen: 0.36, rond: fijn }, WIT));
+    m.in(new THREE.Matrix4().makeTranslation(BREED * 0.9, 13.5, 0.5), () => schijf(m, 2.1, GOUD, fijn ? 32 : 12));
   });
   if (!fijn) return;
   // Op beide lage zijgevels staat groot het teken van NS.
   const [, west, zuid] = WESTGEVEL;
-  m.in(langsGevel(west, zuid).multiply(new THREE.Matrix4().makeTranslation(13, 9, 0.5)), () => bouwNsLogo(m, 5.5, NSBLAUW));
+  m.in(langsGevel(west, zuid).multiply(new THREE.Matrix4().makeTranslation(14, 9.6, 0.5)), () => bouwNsLogo(m, 9.6, NSBLAUW));
   const [[sx, , sz], [kx, , kz]] = [HOEK.schouder, HOEK.knikOost];
-  m.in(langsGevel([sx, sz], [kx, kz]).multiply(new THREE.Matrix4().makeTranslation(66, 8.5, 0.3)), () => bouwNsLogo(m, 5.5, NSBLAUW));
+  m.in(langsGevel([sx, sz], [kx, kz]).multiply(new THREE.Matrix4().makeTranslation(64, 8.6, 0.3)), () => bouwNsLogo(m, 9.6, NSBLAUW));
   m.in(langsGevel(opKap(KAP.lang, 0), opKap(0, 0)), () => {
     schrijf(m, 'ROTTERDAM CENTRAAL', { x: KAP.lang / 2, y: KAP.dak - 0.65, z: 0.06, hoog: 0.55, dik: 0.16 }, WIT);
   });

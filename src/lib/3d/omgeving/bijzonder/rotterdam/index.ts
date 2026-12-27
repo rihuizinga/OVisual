@@ -6,14 +6,14 @@ import { bouwGolven, bouwKaprand, bouwKapwanden } from './kap';
 import { ROTTERDAM } from './maten';
 import { bouwMetro } from './metro';
 import { bouwGlasdak, bouwHaltekappen } from './plein';
-import { bouwPlafond, bouwPunt, bouwSteileWand } from './punt';
+import { bouwLinkervoet, bouwPlafond, bouwPunt, bouwSteileWand } from './punt';
 import { bouwNamen, bouwVoorgevel } from './voorgevel';
 
 export const STAPPEN: readonly Stap[] = [
-  bouwPunt, bouwSteileWand, bouwPlafond, bouwDaken, bouwZijkanten, bouwVoorgevel, bouwNamen, bouwDakramen, bouwGoten,
+  bouwPunt, bouwSteileWand, bouwLinkervoet, bouwPlafond, bouwDaken, bouwZijkanten, bouwVoorgevel, bouwNamen, bouwDakramen, bouwGoten,
   bouwGolven, bouwKaprand, bouwKapwanden, bouwGlasdak, bouwHaltekappen, bouwMetro,
 ];
 
 /** Station Rotterdam Centraal van buiten; het bestaat alleen als je in de buurt bent. */
 export const maakRotterdam = (stand: Gevelstand) =>
-  maakStationsgebouw({ ...ROTTERDAM, STAPPEN, KLEIN: { x: 60, z: 110, m: 90 } }, stand);
+  maakStationsgebouw({ ...ROTTERDAM, STAPPEN, KLEIN: { x: 60, z: 110, m: 160 } }, stand);

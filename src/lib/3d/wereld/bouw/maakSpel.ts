@@ -11,7 +11,7 @@ import { maakDoen } from './maakDoen';
 import { maakDraai, maakStap, type Invoer } from './stap';
 
 /** Wat er van buiten binnenkomt terwijl je rondloopt, en de piano: weer, vertrektijden, andere kleren en geluid aan of uit. */
-function maakNieuws({ station, speler, fiets, ik, klank, hemel, halte, bussen, piano, reizigers }: Wereldbouw) {
+function maakNieuws({ station, speler, fiets, ik, klank, hemel, halte, bussen, piano, reizigers, voetgangers }: Wereldbouw) {
   return {
     /** De piano in de hal; null op een station zonder. */
     piano,
@@ -32,6 +32,7 @@ function maakNieuws({ station, speler, fiets, ik, klank, hemel, halte, bussen, p
       hemel.zetWeer(weer);
       klank.zetWeer(weer);
       reizigers.zetWeer(weer);
+      voetgangers?.zetWeer(weer);
     },
     /** Bus en tram: voor de haltes buiten en voor het tramscherm in de hal. */
     zetHaltevertrekken(vertrekken: readonly Haltevertrek[] | null) {

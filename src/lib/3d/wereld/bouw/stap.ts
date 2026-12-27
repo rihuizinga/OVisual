@@ -15,6 +15,7 @@ import { stadsplek } from '../waar/stadsdoelen';
 import { KAART_OP, maakStraatmelding, STRATEN_LADEN } from '../waar/straatmelding';
 import { waarBenIk } from '../waar/waarBenIk';
 import { BEGINMELDING, type Luisteraars } from './luisteraars';
+import { opStraat } from './voetgangers';
 
 /** Tot hier vlieg je nog boven het station zelf. */
 const BIJ_STATION_M = 1500;
@@ -139,7 +140,7 @@ function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, d
 }
 
 /** Wat er om je heen leeft op het station; in een rijdende trein staat dat stil. */
-function maakLeefstap({ station, toneel, winkels, reizigers, controle, halte, fiets, houdDeur, hemel }: Wereldbouw) {
+function maakLeefstap({ station, toneel, winkels, reizigers, voetgangers, controle, halte, fiets, houdDeur, hemel }: Wereldbouw) {
   return (sec: number, houding: Houding, inStation: Plaats, loopt: boolean) => {
     const rit = halte.rit();
     if (rit) {
@@ -152,8 +153,11 @@ function maakLeefstap({ station, toneel, winkels, reizigers, controle, halte, fi
     const oog = toneel.camera.position;
     winkels.ververs(sec, inStation, { oog, anderen: reizigers.omstanders() });
     const anderen = [...winkels.mensen(), ...halte.mensen(), ...fiets.anderen.mensen()].map((mens) => mens.houding);
-    reizigers.ververs(sec, inStation, { oog, anderen });
-    fiets.anderen.ververs(sec, { ...houding, ...inStation }, { oog, mensen: reizigers.mensen().map((mens) => mens.houding) });
+    const [ik, buiten] = [{ ...houding, ...inStation }, opStraat(voetgangers).map((mens) => mens.houding)];
+    reizigers.ververs(sec, inStation, { oog, anderen: [...anderen, ...buiten] });
+    const mensen = reizigers.mensen().map((mens) => mens.houding);
+    fiets.anderen.ververs(sec, ik, { oog, mensen: [...mensen, ...buiten] });
+    voetgangers?.ververs(sec, ik, { oog, mensen, verkeer: fiets.anderen.mensen().map((mens) => mens.houding) });
     if (loopt) houdDeur(sec, houding, oog);
     station.wereld.ververs(sec, inStation);
     hemel.ververs(inStation);
@@ -163,7 +167,7 @@ function maakLeefstap({ station, toneel, winkels, reizigers, controle, halte, fi
 /** Zet alles een klein stukje verder in de tijd en meldt waar je bent; het tekenen gebeurt daarna. */
 export function maakStap(bouw: Wereldbouw, invoer: Invoer, doen: Doen, luister: Luisteraars) {
   const { station, speler, kijker, ligging, ik, toneel, klank, winkels, omstanders } = bouw;
-  const { halte, bussen, poortgang, reizigers, controle, fiets } = bouw;
+  const { halte, bussen, poortgang, reizigers, voetgangers, controle, fiets } = bouw;
   const { gebruik } = doen;
   const meld = maakMelder(bouw, doen.acties, luister.bijMelding);
   const [doeIk, leef] = [maakIkstap(bouw, invoer, doen, luister), maakLeefstap(bouw)];
@@ -196,7 +200,7 @@ export function maakStap(bouw: Wereldbouw, invoer: Invoer, doen: Doen, luister: 
         doorEigenOgen: kijker.doorEigenOgen() || (reizigers.praat?.eigenOgen() ?? false), inHand: winkels.inHand(),
       },
     );
-    if (!halte.rit()) klank.stappen([...winkels.stappers(), ...reizigers.stappers()]);
+    if (!halte.rit()) klank.stappen([...winkels.stappers(), ...reizigers.stappers(), ...(voetgangers?.stappers() ?? [])]);
     const vloer = loopt ? station.navigatie.vloerBij(houding) : null;
     const rolt = fiets.rijdt() || speler.rijdt();
     klank.ververs(sec, inStation, { snelheid: rolt ? 0 : houding.snelheid, landt: ik.landt() }, vloer, kijker.kijk.hoek);

@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import * as teksten from '@/gesprekken';
+import { maakAutos } from '@/lib/3d/auto';
+import { busbanenBij, voertuigroutesBij } from '@/lib/3d/bus/busbanen';
 import { maakBussen, type Bussen, type Busopties } from '@/lib/3d/bus/bussen';
 import type { RijdendeBus } from '@/lib/3d/bus/vloot/bus';
 import { IK } from '@/lib/3d/winkel/bouwWinkel';
@@ -82,6 +84,12 @@ function zetBussen(
   });
   return bussen;
 }
+
+/** Geparkeerde auto's, nergens waar het station, een bus of een tram moet zijn. */
+const zetAutos = (station: Stationsplaats) => maakAutos({
+  station, bezet: [...station.wereld.vervangt, ...station.wereld.gaten, ...busbanenBij(station.code, station.midden)],
+  routes: voertuigroutesBij(station.code, station.midden),
+});
 
 interface Bewoners {
   aarde: Doek['aarde'];
@@ -222,6 +230,7 @@ export function maakStationsdeel(
     mensen: () => reizigers.mensen(), fietsers: () => fiets.anderen.mensen(), bijBericht,
   });
   const bussen = bus && bewaar(bus);
+  const autos = bewaar(zetAutos(plaats));
   const station = metVervoer(plaats, bussen, () => halte);
   const { wereld, ruimte, begin } = station;
   const anker = new THREE.Group().add(wereld.groep);
@@ -252,9 +261,9 @@ export function maakStationsdeel(
   const inrichting = zetInrichting(station, {
     aarde, kijker, speler, klank, afval, halte, bussen, piano, reizigers, controle, fiets, poortgang, poorten, bijMelding: bijBericht,
   });
-  anker.add(halte.groep, bewaar(inrichting.winkels).groep, fiets.groep, reizigers.groep, ...(bussen ? [bussen.groep] : []));
+  anker.add(halte.groep, bewaar(inrichting.winkels).groep, fiets.groep, reizigers.groep, autos.groep, ...(bussen ? [bussen.groep] : []));
   return {
-    station, anker, omgeving, omstanders, ligging, hemel, klank, bussen, piano, poortgang, reizigers, controle, fiets, ...inrichting,
+    station, anker, omgeving, omstanders, ligging, hemel, klank, bussen, autos, piano, poortgang, reizigers, controle, fiets, ...inrichting,
     volgKasten: maakKasten(kijker, () => [...wereld.hindernissen, ...inrichting.winkels.hindernissen()]),
     houdDeur: maakDeurhouder(wereld.openDeur, station.binnen),
     bouwAan: maakAanbouwer({ code, station: plaats, aarde, thuis: ligging.thuis }),
@@ -266,6 +275,7 @@ export function maakStationsdeel(
       eerder(wereld);
       eerder(reizigers);
       if (bussen) eerder(bussen);
+      eerder(autos);
       inrichting.winkels.ontruim();
       halte.ontruim();
     },

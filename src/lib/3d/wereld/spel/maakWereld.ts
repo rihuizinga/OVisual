@@ -62,16 +62,18 @@ function maakKnoppen(spel: () => Spel, { aarde }: Doek, invoer: Invoer) {
     },
     /** Echte straten rond het station; tot die er zijn, loop je over smalle paden. */
     zetKaart(kaart: Grond) {
-      const { station, opKaart } = spel().bouw;
+      const { station, opKaart, autos } = spel().bouw;
       if (!station.metStraten) return;
       station.straat.leg(kaart);
       station.straat.zetSpullen([...marktHindernissen(opKaart.midden), ...hollandsSpoorHindernissen(opKaart.midden)]);
       aarde.zetKaart(kaart, opKaart);
+      autos.zetKaart(kaart);
     },
     /** Bomen, lantaarns en bankjes op straat; je loopt er omheen. */
     zetSpullen(spullen: Buitenspullen) {
-      const { station, opKaart } = spel().bouw;
+      const { station, opKaart, autos } = spel().bouw;
       aarde.zetSpullen(spullen, station.straat.zetSpullen, opKaart);
+      autos.zetSpullen(spullen);
     },
     zetHaltevertrekken: ((vertrekken) => spel().nieuws.zetHaltevertrekken(vertrekken)) as Spel['nieuws']['zetHaltevertrekken'],
     kleedOm: () => spel().nieuws.kleedOm(),

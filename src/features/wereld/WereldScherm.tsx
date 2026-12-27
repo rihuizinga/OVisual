@@ -57,6 +57,7 @@ export function WereldScherm({ station, onTerug, onVliegen, personage, briefje }
         plus en min om te zoomen. Shift is harder vliegen.</p>
       <p>{weer ? `Het is nu ${weer.temperatuur}° en ${weer.omschrijving}; dat zie je ook buiten.` : 'Het weer is nu niet bekend.'}</p>
       <p>Sporen, perrons en gebouwen komen van echte kaarten. De inrichting is nagemaakt.</p>
+      <p>Auto's staan in echte parkeervakken. De auto's zelf en hun kentekens zijn verzonnen.</p>
       <p>Tijden van bus en tram: minuten als de vervoerder ze volgt, anders de tijd uit de
         dienstregeling. <a href="https://transitous.org/sources/">Met dank aan Transitous</a>. De abri's zijn nagemaakt.</p>
       <p>In de fietsenstalling kun je een fiets huren, als het station die echt heeft. Op de stoep loop je met de fiets, op

@@ -135,7 +135,8 @@ export function maakKijker(
       const inTrein = !bijRaam && gang && zoom >= EIGEN_OGEN_M ? ruimte().rijtuig?.() ?? null : null;
       if (bijRaam) volg.ververs(sec, { x: ik.x + bijRaam.x, y: ik.y, z: ik.z + bijRaam.z }, 0, kijk, omgeving, OOGHOOGTE_ZITTEND_M);
       else volg.ververs(sec, ik, zoom, kijk, inTrein ? vrijuit : omgeving, ooghoogte(soort, zoom < EIGEN_OGEN_M));
-      gangbeeld.ververs(sec, inTrein, ik, kijk, zoom, ruimte().doorTrein?.());
+      // Zit je bij het raam, dan sta je niet in de deur: de wand blijft heel.
+      gangbeeld.ververs(sec, inTrein, ik, kijk, zoom, !bijRaam && ruimte().doorTrein?.());
       // Wie zelf door zijn eigen ogen wil kijken, mag dat ook in de lift.
       liftbeeld.ververs(sec, ik, kijk.hoek, zoom < EIGEN_OGEN_M ? null : inLift(ik), FOV + (GANG_FOV - FOV) * gangbeeld.deel());
       vast.ververs(sec);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Hindernis, Plaats, Vloer } from '../../wereld/typen';
-import { beginRoute, maakNavigatie, maakPoorten, volgRoute } from '../index';
+import { beginRoute, maakNavigatie, maakPoorten, rolstoelzekerheid, volgRoute } from '../index';
 import { vierkant, vloer } from './hulp';
 
 const VAN: Plaats = { x: 0, y: 0, z: -6 };
@@ -37,29 +37,62 @@ describe('een rolstoel', () => {
     expect(verst(STOEL)).toBeGreaterThan(6);
   });
 
-  it('gaat over een lage drempel, niet over een hoge', () => {
+  it('gaat over een drempel van 2 centimeter, niet over een stoeprand', () => {
     const met = (y: number, geschat?: true) => maakNavigatie({
       vloeren: [
         vloer('laag', 'hal', vierkant(-10, -10, 10, 0)),
         vloer('hoog', 'hal', vierkant(-10, 0, 10, 10), y, { geschat }),
       ],
     }).route(VAN, { ...NAAR, y }, STOEL);
-    expect(met(0.08)).not.toBeNull();
-    expect(met(0.16)).toBeNull();
+    expect(met(0.02)).not.toBeNull();
+    expect(met(0.08)).toBeNull();
     // Een stuk waarvan we de hoogte zelf schatten, sluit soms niet precies aan; in het echt is daar geen trede.
     expect(met(0.16, true)).not.toBeNull();
   });
 
   it('gaat een flauwe helling op, geen steile', () => {
-    const met = (steil: number, geschat?: true) => {
-      const hoogte = (_: number, z: number) => Math.max(0, Math.min(4, z + 4)) * steil;
-      return maakNavigatie({ vloeren: [{ ...plein(hoogte), geschat }] }).route(VAN, { ...NAAR, y: 4 * steil }, STOEL);
+    const met = (steil: number, geschat?: true, lang = 4) => {
+      const hoogte = (_: number, z: number) => Math.max(0, Math.min(lang, z + 4)) * steil;
+      return maakNavigatie({ vloeren: [{ ...plein(hoogte), geschat }] }).route(VAN, { ...NAAR, y: lang * steil }, STOEL);
     };
-    expect(met(1 / 12)).not.toBeNull();
-    expect(met(0.2)).toBeNull();
+    // Tot 25 centimeter omhoog mag 1 op 12, tot een halve meter 1 op 16, en hoger 1 op 20.
+    expect([met(1 / 12, undefined, 3), met(1 / 16, undefined, 8), met(1 / 20, undefined, 9)]).not.toContain(null);
+    expect([met(1 / 9, undefined, 2), met(1 / 12, undefined, 4), met(1 / 16, undefined, 9)]).toEqual([null, null, null]);
     // Weet de kaart alleen dat er geen treden zijn, dan mag het wel, tot het vast een trap is.
     expect(met(0.2, true)).not.toBeNull();
     expect(met(0.4, true)).toBeNull();
+  });
+
+  it('zegt erbij waar we de helling schatten', () => {
+    const helling = (geschat?: true) => maakNavigatie({ vloeren: [
+      vloer('laag', 'hal', vierkant(-4, -10, 4, -4)),
+      vloer('helling', 'gang', vierkant(-4, -4, 4, 4), 0, { hoogte: (_, z) => (z + 4) / 20, geschat }),
+      vloer('hoog', 'hal', vierkant(-4, 4, 4, 10), 0.4),
+    ] });
+    const zekerheid = (geschat?: true) => {
+      const navigatie = helling(geschat);
+      return rolstoelzekerheid(navigatie, navigatie.route(VAN, { ...NAAR, y: 0.4 }, STOEL)!);
+    };
+    expect(zekerheid()).toEqual({ zeker: true, geschat: [] });
+    const { zeker, geschat } = zekerheid(true);
+    expect([zeker, geschat.length]).toEqual([false, 1]);
+    expect(geschat[0]!.map(({ z }) => Math.round(z / 4))).toEqual([-1, 1]);
+  });
+
+  it('weet snel dat je op een stoep zonder verlaging niet kunt komen', () => {
+    const stoep = vloer('stoep', 'straat', vierkant(20, 20, 24, 24), 0.08);
+    let bekeken = 0;
+    const straat = vloer('straat', 'straat', vierkant(-60, -60, 60, 60), 0, { gaten: [stoep.vlak], hoogte: () => (bekeken++, 0) });
+    const navigatie = maakNavigatie({ vloeren: [straat, stoep] });
+    const kost = (naar: Plaats) => {
+      bekeken = 0;
+      return [navigatie.route(VAN, naar, STOEL) !== null, bekeken] as const;
+    };
+    const [opStoep, eiland] = kost({ x: 22, y: 0.08, z: 22 });
+    const [verder, weg] = kost({ x: 50, y: 0, z: 50 });
+    expect([opStoep, verder]).toEqual([false, true]);
+    // Zonder eerst de hele straat af te zoeken: het kost veel minder dan een weg over straat.
+    expect(eiland).toBeLessThan(weg / 5);
   });
 
   it('kan ook weg van een krappe plek', () => {

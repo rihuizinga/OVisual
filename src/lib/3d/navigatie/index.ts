@@ -13,5 +13,6 @@ export {
 } from './vloeren/straatvloeren';
 export { voegRustigToe } from './vloeren/rustigToevoegen';
 export { legVloeren, vloerenVanPlattegrond, type Stationstrap, type Stationsvloeren } from './vloeren/vloerenVanPlattegrond';
+export { rolstoelzekerheid, type Rolstoelzekerheid } from './rolstoel/zekerheid';
 export { routeMetReden, type GeenRoute, type Routeantwoord } from './uitleg';
 export { voltooi, type Werk } from './werk';

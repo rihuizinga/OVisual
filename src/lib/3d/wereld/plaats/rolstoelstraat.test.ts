@@ -6,7 +6,7 @@ import type { Plattegrond } from '@/services/ov/types';
 import { bouwStationsplaats } from './stationsplaats';
 
 /** Hoog in de lucht, zodat de straat meteen mag wisselen. */
-const WIE = { stand: () => ({ x: 0, y: 400, z: 0, hoek: 0 }), bezig: () => 'vliegen' as const, onderweg: () => false };
+const WIE = { stand: () => ({ x: 0, y: 400, z: 0, hoek: 0 }), bezig: () => 'vliegen' as const, onderweg: () => false, verplaats: () => {} };
 
 test('in Schiedam komt een rolstoel van het perron op straat en terug, overal waar dat zonder trappen kan', () => {
   const plattegrond = kaart.plattegrond as unknown as Plattegrond;

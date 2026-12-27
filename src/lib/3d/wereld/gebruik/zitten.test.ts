@@ -30,6 +30,15 @@ test('zittend kun je opstaan en gebruiken wat bij je stoel hoort', () => {
   expect(opzet({ stoel: BENEDEN }).dingen()[0]!.handelingen()).toHaveLength(1);
 });
 
+test('je gaat liever aan het raam zitten dan op de stoel ernaast', () => {
+  const gaZitten = vi.fn();
+  const stand = () => ({ x: 0, y: 0.5, z: 0, hoek: 0 });
+  const speler = { stand, bezig: () => 'lopen' as const, stoel: () => null, gaZitten, staOp: vi.fn() };
+  const raam: Stoel = { ...BENEDEN, id: 'raam', x: 1, fijn: true };
+  maakZitten({ stoelen: () => [BENEDEN, raam], mensen: () => [], speler, navigatie }).zitHier();
+  expect(gaZitten).toHaveBeenCalledWith(raam);
+});
+
 test('zolang de conducteur je iets vraagt, staat er geen andere knop in de weg', () => {
   expect(opzet({ stoel: BENEDEN, gevraagd: true }).dingen()).toEqual([]);
 });

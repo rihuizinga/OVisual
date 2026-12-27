@@ -32,8 +32,10 @@ interface Afwerking {
  * Hoe iets los op de kleren ligt: schouderbanden zoeken zonder jas het lijf op, knopen en dassen schuiven naar voren in
  * plaats van op te zwellen, een capuchon zit onder een jas weg,
  * en de slip van een sjaal zakt zonder jas terug tot op de trui.
+ * `openVoor` is de trui in een open jas van een afstand: een strook die over de dichte jas heen ligt.
+ * `rug` is de trui achter een schort van een afstand.
  */
-export const AANLIGGEN = { band: -1, voorop: -2, onderJas: -3, slip: -4 } as const;
+export const AANLIGGEN = { band: -1, voorop: -2, onderJas: -3, slip: -4, openVoor: -2.2, rug: -2.7 } as const;
 
 /** Zoveel hoeken doen we tussen twee adempauzes. */
 const PER_STAP = 40;

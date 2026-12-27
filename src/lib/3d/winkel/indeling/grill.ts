@@ -3,6 +3,7 @@ import type { Winkelmaat } from './typen';
 import { BAK, BAK_M, DEUR_M, HOEK_M, KOELING, Zetter, type Opstelling } from './zetter';
 
 const BANK = { diep: 0.46, hoog: 0.46 };
+const GRILL = { breed: 0.95, diep: 0.46, hoog: 1.9 };
 const TAFEL = { breed: 0.65, diep: 0.65, hoog: 0.74 };
 /** Van het midden van een tafel tot de zitplek op de bank, net zo ver als tot de stoel ertegenover. */
 const ZIT_M = 0.56;
@@ -25,7 +26,10 @@ export function grill(maat: Winkelmaat): Opstelling {
   const lang = metBank ? Math.min(3.6, breed * 0.52) : breed - 1.4;
   const balie = half - NAAST_M - lang / 2;
   zetter.zet('toonbank', { x: balie, z: -diep + BALIE_VOOR_M, hoek: NAAR_VOREN, breed: lang, diep: BALIE_DIEP_M, hoog: 1.02 });
-  zetter.achter('achterwand', balie - lang / 2, balie + lang / 2, { diep: 0.36, hoog: 2.2 });
+  // Rechts achterin het spit, zodat je het vanuit de hal ziet draaien.
+  const rechts = half - HOEK_M;
+  zetter.achter('grill', rechts - GRILL.breed, rechts, GRILL);
+  zetter.achter('achterwand', balie - lang / 2, rechts - GRILL.breed - 0.04, { diep: 0.36, hoog: 2.2 });
   // Vooraan, zodat je bij de toonbank langs elkaar kunt.
   if (diep >= 4) zetter.opzij(1, 'koeling', 0.1, 0.1 + DEUR_M, KOELING, ['drinken']);
   zetter.opzij(-1, 'bak', 0.16, 0.16 + BAK_M, BAK);

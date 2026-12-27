@@ -111,7 +111,7 @@ function zetInrichting(
   const vast = stationsdingen({
     station: { bedienbaar: poortgang.bedienbaar, bakken: wereld.bakken }, navigatie, afval, ik: speler.stand, neemAfval: winkels.neemAfval,
   });
-  const mensen = () => [...winkels.mensen(), ...halte.mensen(), ...reizigers.mensen()];
+  const mensen = () => [...winkels.mensen(), ...halte.mensen(), ...reizigers.mensen(), ...reizigers.personeel()];
   const buitenDeTrein = () =>
     [...wereld.zitplekken, ...winkels.zitplekken(), ...aarde.zitplekken(speler.stand()), ...(bussen?.zitplekken() ?? [])];
   // Rijd je, dan ligt het station achter je.
@@ -134,7 +134,9 @@ function zetInrichting(
 
 /** Hoe jij en de camera je door dit station bewegen. */
 function maakBeweging({ aarde, speler }: Doek, station: Stationsplaats, anker: THREE.Group) {
-  const ligging: Ligging = maakLigging({ aarde, station: plekOpKaart(station), speler, anker });
+  const ligging: Ligging = maakLigging({
+    aarde, station: plekOpKaart(station), speler, anker, straatOnder: station.straat.straatOnder,
+  });
   const zoekLift = maakLiftzoeker(station.navigatie);
   const hier = (ruimte: Ruimte): Hier => ({
     ruimte: () => (ligging.thuis() ? ruimte : OPEN_LUCHT),

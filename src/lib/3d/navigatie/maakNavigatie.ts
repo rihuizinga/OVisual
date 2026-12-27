@@ -1,7 +1,7 @@
 import type { Loopwensen, Navigatie, Plaats } from '../wereld/typen';
 import { maakCellen } from './cellen';
 import { maakLooppunten, type Looppunt } from './looppunten';
-import { maakRolstoel } from './rolstoel';
+import { maakRolstoel } from './rolstoel/rolstoel';
 import { maakStaan } from './staan';
 import { maakStap } from './stap';
 import { maakTreden, type Traptreden } from './treden';

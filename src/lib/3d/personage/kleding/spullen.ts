@@ -181,7 +181,14 @@ function stok(bouw: Bouwsel) {
 function koffer(bouw: Bouwsel, fijn: number) {
   const opties = { weeg: vast(BOT.koffer), deel: DEEL.koffer };
   blok(bouw, { ...opties, midden: [0, 0.33, 0], maat: [0.185, 0.275, 0.115], rond: 0.035, stof: STOF.koffer, fijn });
-  if (fijn < 14) return;
+  if (fijn < 14) {
+    // Zonder steel lijkt een koffer van een meter of tien los achter iemand aan te zweven.
+    for (const x of [-0.07, 0.07]) {
+      blok(bouw, { ...opties, midden: [x, 0.75, 0.075], maat: [0.006, 0.17, 0.006], rond: 0.003, stof: STOF.metaal, fijn: 4 });
+    }
+    blok(bouw, { ...opties, midden: [0, 0.925, 0.068], maat: [0.085, 0.0125, 0.0125], rond: 0.0115, stof: STOF.donker, fijn: 4 });
+    return;
+  }
   for (const x of [-0.12, -0.06, 0, 0.06, 0.12]) {
     blok(bouw, { ...opties, midden: [x, 0.33, 0], maat: [0.008, 0.255, 0.1195], rond: 0.004, stof: STOF.koffer, fijn: 10 });
   }

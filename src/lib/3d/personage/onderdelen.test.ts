@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest';
-import { kiesOnderdelen, maakMasker, onderdeel } from './onderdelen';
+import { maakToeval } from '@/lib/rekenen/toeval';
+import { alleVormen, kiesOnderdelen, kiesVanVer, maakMasker, onderdeel } from './onderdelen';
 import { BOVENSOORTEN, GEREEDSCHAP, HAARSOORTEN, HOEDEN, JASSOORTEN, ONDERSOORTEN, SCHOENSOORTEN, STANDAARD } from './uiterlijk';
+import { willekeurigUiterlijk } from './willekeurig';
 import { DEEL } from './vorm/stof';
 
 const namen = [
@@ -14,6 +16,8 @@ const namen = [
   'sjaal',
   'midden',
   'verweg',
+  'stip',
+  'schim',
   'das:stropdas',
   'das:sjaaltje',
   'das:naamkaartje',
@@ -43,10 +47,16 @@ test('elk onderdeel heeft alleen geldige getallen en gewichten die samen één z
 }, 60_000);
 
 test('vormen blijven licht genoeg voor een volle hal', () => {
-  expect(driehoeken('midden')).toBeLessThan(2600);
-  expect(driehoeken('verweg')).toBeLessThan(520);
+  const toeval = maakToeval(5);
+  const mensen = Array.from({ length: 60 }, () => willekeurigUiterlijk(toeval));
+  const gemiddeld = (hoe: 'midden' | 'verweg') =>
+    mensen.reduce((som, mens) => som + kiesVanVer(mens)[hoe].reduce((tot, naam) => tot + driehoeken(naam), 0), 0) / mensen.length;
+  expect(gemiddeld('midden')).toBeLessThan(1700);
+  expect(gemiddeld('verweg')).toBeLessThan(480);
+  expect(driehoeken('stip')).toBeLessThan(300);
+  expect(driehoeken('schim')).toBeLessThan(450);
   // Van een paar meter: hoogstens een derde van de volle vorm, met dezelfde hoeken.
-  for (const naam of namen.filter((n) => driehoeken(n) > 2000 && !/midden|verweg|spullen/.test(n))) {
+  for (const naam of namen.filter((n) => driehoeken(n) > 2000 && !/midden|verweg|schim|spullen/.test(n))) {
     const { grof } = onderdeel(naam).userData as { grof: Uint32Array };
     expect(grof.length / 3 / driehoeken(naam), naam).toBeLessThan(0.34);
   }
@@ -82,4 +92,17 @@ test('een jas met minder driehoeken houdt een hele zoom, zonder rafels', () => {
     };
     expect(Math.abs(zoom(grof) - zoom(vorm.index!.array)), naam).toBeLessThan(0.0015);
   }
+}, 60_000);
+
+test('van ver houdt iedereen haar, hoofddoek, hoed en rok; wie iets niet draagt, betaalt er niet voor', () => {
+  const mens = structuredClone(STANDAARD);
+  mens.haar.soort = 'hoofddoek';
+  mens.kleding.onder.soort = 'rok';
+  mens.kleding.jas.soort = 'geen';
+  mens.accessoires.tas.soort = 'geen';
+  expect(kiesVanVer(mens).verweg).toEqual(['verweg', 'verweg:hoofddoek', 'verweg:wijd']);
+  mens.haar.soort = 'afro';
+  expect(kiesVanVer(mens).verweg).toEqual(['verweg', 'verweg:haarBol', 'verweg:wijd']);
+  expect(alleVormen([mens])).toEqual(expect.arrayContaining(['stip', 'schim', 'huid', 'midden:haarBol', 'verweg:wijd']));
+  for (const naam of alleVormen([mens])) expect(driehoeken(naam), naam).toBeGreaterThan(0);
 }, 60_000);

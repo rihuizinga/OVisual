@@ -3,6 +3,8 @@ import { LOOPDEEL } from '@/lib/3d/wereld/bediening';
 import { hoofdvak, kiesKant, linksNaast, type Kant, type Vak } from './naastJou';
 
 const [RAND_PX, BOVEN_PX, LOS_PX, TUSSEN_PX] = [12, 72, 22, 10];
+/** Zit je, dan stuur je niet: 'Sta op' mag lager hangen, onder het raam. Tot dit deel van de hoogte. */
+const ZITDEEL = 0.75;
 /** Waar 'Sta op' staat als je stoel niet in beeld is, en de knop waar het toetsenbord nu op staat. */
 const BUITEN = { x: 0.5, y: 0.4 };
 
@@ -33,7 +35,7 @@ function langsJou(kaart: HTMLElement, jij: Vak | null, puntX: number, breed: num
   return linksNaast(jij, keuze.kant, links, Math.min(kaart.offsetWidth, keuze.ruimte));
 }
 
-/** Knoppen bij het ding zelf, maar nooit in het deel waar je duim stuurt. Een steeltje wijst naar het ding. Geeft de onderkant. */
+/** Knoppen bij het ding zelf; loop je, dan nooit waar je duim stuurt. Een steeltje wijst naar het ding. Geeft de onderkant. */
 function zetKaart(kaart: HTMLElement, plek: Dingplekken['ding'], breed: number, ruimte: Ruimte) {
   const { hoog, boven: hoogst = BOVEN_PX, onder = 0, jij } = ruimte;
   const toon = plek !== null || magZweven(kaart);
@@ -42,7 +44,7 @@ function zetKaart(kaart: HTMLElement, plek: Dingplekken['ding'], breed: number, 
   const { x, y } = plek ?? BUITEN;
   const [eigenBreed, eigenHoog] = [kaart.offsetWidth, kaart.offsetHeight];
   const [puntX, puntY] = [x * breed, y * hoog];
-  const laagst = LOOPDEEL * hoog - eigenHoog - RAND_PX - onder;
+  const laagst = (kaart.hasAttribute('data-altijd') ? ZITDEEL : LOOPDEEL) * hoog - eigenHoog - RAND_PX - onder;
   const boven = Math.max(hoogst, Math.min(laagst, puntY - eigenHoog - LOS_PX));
   const midden = Math.max(RAND_PX, Math.min(breed - eigenBreed - RAND_PX, puntX - eigenBreed / 2));
   const links = langsJou(kaart, jij, puntX, breed, [midden, boven, boven + eigenHoog]);

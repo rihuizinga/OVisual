@@ -14,8 +14,8 @@ export const HELLING_ZITTEND = 0.08;
 /** Je hoofd leunt iets naar het gangpad en naar achteren. Heb je een raam, dan buig je iets voorover: langs de stoel naast je. */
 const [NAAR_ACHTEREN_M, NAAR_GANGPAD_M, VOOROVER_M] = [0.25, 0.25, 0.05];
 
-/** De knop om op te staan hangt net naast het midden van je blik, aan de kant van het gangpad; zo blijft het raam vrij. */
-const [NAAST, VOOR_M, OMLAAG_M] = [0.2, 1, 0.05];
+/** De knop om op te staan hangt net naast het midden van je blik, onder het raam: zo blijft het uitzicht vrij. */
+const [NAAST, VOOR_M, OMLAAG_M] = [0.2, 1, 0.42];
 
 const naarRaam = ({ x, z, hoek }: Stand, gang: Plaats) => kortsteDraai(Math.atan2(x - gang.x, gang.z - z) - hoek);
 

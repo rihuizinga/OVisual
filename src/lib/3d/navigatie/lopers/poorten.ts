@@ -1,5 +1,5 @@
 import type { Navigatie, Plaats, Vloer } from '../../wereld/typen';
-import { isSmalPoortje } from '../rolstoel';
+import { isSmalPoortje } from '../rolstoel/rolstoel';
 import { opzij, poortmaat, voorbij, type Poortmaat } from '../vloeren/poort';
 import type { Drukte } from './drukte';
 import type { Loper, Voortgang } from './loper';
@@ -243,7 +243,10 @@ export function maakPoorten(vloeren: readonly Vloer[], gaDoor: Bijpoort, isDoor?
     const ver = voorbij(maat, loper.plek) * beurt.kant;
     // Ging hij dicht voor je er was, dan houd je je kaart er nog een keer voor.
     if (ver < -maat.diep && vloer.open?.() === false) gang.fase = 'rij';
-    loopNaar(navigatie, loper, plekBij(maat, beurt.kant * (maat.diep + NA_M), loper.plek.y), sec, { stop: false });
+    // Duwt de drukte je opzij, dan ga je eerst weer recht voor de opening staan: anders loop je het poortje ernaast in.
+    const isNaast = ver < maat.diep && Math.abs(opzij(maat, loper.plek)) > (ver < -maat.diep ? BIJ_M : maat.breed);
+    const doel = isNaast ? inRij(maat, beurt.kant, loper.plek.y) : plekBij(maat, beurt.kant * (maat.diep + NA_M), loper.plek.y);
+    loopNaar(navigatie, loper, doel, sec, { stop: false });
     if (voorbij(maat, loper.plek) * beurt.kant < maat.diep + NA_M / 2) return 'onderweg';
     verlaat(gang);
     [loper.poort, loper.stil] = [null, 0];

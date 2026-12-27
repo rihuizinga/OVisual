@@ -1,10 +1,9 @@
-import type { Plaats, Zitplek } from '../../wereld/typen';
+import type { Plaats } from '../../wereld/typen';
 import { hoekIn, naarBus, naarWereld } from '../binnen/ligging';
 import type { Buszitplek } from '../binnen/loopdeel';
+import { kiesStoel } from '../binnen/stoelkeuze';
 import { deurenAan, type Voertuigsoort } from '../soort/typen';
 import type { RijdendeBus } from './bus';
-
-type Stoel = Zitplek & { gang: Plaats };
 
 /** Hoe ver dit punt van het voertuig is, in het platte vlak. */
 export function afstandTot({ stand, soort: { half, lang } }: RijdendeBus, punt: Plaats): number {
@@ -13,7 +12,7 @@ export function afstandTot({ stand, soort: { half, lang } }: RijdendeBus, punt: 
 }
 
 /** Vrije zitplekken in het voertuig waar je in bent, ook als het rijdt. `los` zijn de stoelen op de vaste vloer van deze soort. */
-export function stoelenIn(bus: RijdendeBus | null, los: (soort: Voertuigsoort) => readonly Buszitplek[]): Stoel[] {
+export function stoelenIn(bus: RijdendeBus | null, los: (soort: Voertuigsoort) => readonly Buszitplek[]): Buszitplek[] {
   if (!bus) return [];
   if (!bus.los()) return [...bus.zitplekken()];
   const stand = bus.stand();
@@ -46,7 +45,7 @@ export function uitstapplek({ rijweg: { weg, kanten }, soort, rit: { stop, fase 
 }
 
 /** Waar je binnen heen kunt lopen: een zitplaats en de deuren. */
-export function plekkenIn(bus: RijdendeBus | null, stoelen: readonly Stoel[], ik: Plaats, gaZitten: () => void) {
+export function plekkenIn(bus: RijdendeBus | null, stoelen: readonly Buszitplek[], ik: Plaats, gaZitten: () => void) {
   if (!bus) return [];
   const [{ naam: wat, vloer, deurnamen }, kant] = [bus.soort, bus.kant()];
   const deuren = deurenAan(bus.soort, kant);
@@ -55,8 +54,8 @@ export function plekkenIn(bus: RijdendeBus | null, stoelen: readonly Stoel[], ik
     const plek = { ...naarWereld(bus.stand(), { x: kant * 0.35, y: vloer, z }), hoek: hoekIn(bus.stand(), z) + (kant * Math.PI) / 2 };
     return { id: `${wat}-deur-${i}`, naam, plekken: [plek] };
   };
-  const ver = ({ gang: { x, z } }: Stoel) => Math.hypot(x - ik.x, z - ik.z);
-  const vrij = [...stoelen].sort((a, b) => ver(a) - ver(b)).slice(0, 1);
-  const zitten = vrij.map(({ gang, hoek }) => ({ id: `${wat}-stoel`, naam: 'Een zitplaats', plekken: [{ ...gang, hoek }], na: gaZitten }));
+  const vrij = kiesStoel(stoelen, ({ gang: { x, z } }) => Math.hypot(x - ik.x, z - ik.z));
+  const zitten = vrij
+    ? [{ id: `${wat}-stoel`, naam: 'Een zitplaats', plekken: [{ ...vrij.gang, hoek: vrij.hoek }], na: gaZitten }] : [];
   return [{ kop: `In de ${wat}`, bestemmingen: [...zitten, ...deurnamen.map(bij)] }];
 }

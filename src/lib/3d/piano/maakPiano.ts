@@ -1,10 +1,15 @@
+import type { Personagehouding } from '../personage/beweging/beweger';
 import type { Handplekken } from '../personage/beweging/hand/klavier';
 import type { Speler } from '../wereld/speler';
 import type { Bedienbaar, Plaats } from '../wereld/typen';
 import { maakHandvolger } from './handen';
 import { ALLE_LIEDJES, liedjesOp, type Lied } from './liedjes';
+import { maakKlapbeurt } from './meeklappen';
 import { maakPianist, type Liedstand, type Speelwijze } from './pianist';
+import { maakSpelmeter } from './spelmeter';
 import type { Stationspiano } from './zetPiano';
+import type { Klapklank } from '../publiek/publiek';
+import type { Optreden } from '../publiek/typen';
 
 /** Het deel van het geluid dat de piano nodig heeft; `geluid.piano` past hierin. */
 export interface Pianogeluid {
@@ -27,11 +32,15 @@ const NIETS: Pianostand = { zit: false, lied: null, diep: [], volgende: null };
 /** Rond het midden van de piano; daar begint iedereen. */
 const MIDDEN = Array.from({ length: 30 }, (_, i) => 50 + i);
 const BEREIK_M = 1;
+/** Zo lang kijk je na een liedje naar wie er klapt, tenzij je verder speelt. */
+const ZAAL_S = 8;
 
 interface Opzet {
   piano: Stationspiano;
-  speler: Pick<Speler, 'gaZitten' | 'staOp' | 'bezig' | 'stoel'>;
+  speler: Pick<Speler, 'gaZitten' | 'staOp' | 'bezig' | 'stoel' | 'stand'>;
   geluid: Pianogeluid;
+  /** Hoe jouw eigen handen klinken als je klapt. */
+  klap?: Klapklank;
   bijBericht?: (tekst: string) => void;
   /** In milliseconden; rond de kerst ligt er een ander liedje. */
   klok?: () => number;
@@ -72,11 +81,18 @@ const toetsenVan = ({ noten }: Lied) => noten.map(({ toets }) => toets);
 
 /** Wie er aan de piano zit, en wat die speelt. */
 function maakBank({ piano, speler, geluid, bijBericht = () => {} }: Opzet) {
-  let [zit, gast]: [boolean, Lied | null] = [false, null];
+  let [zit, gast, gereserveerd]: [boolean, Lied | null, boolean] = [false, null, false];
+  /** Zoveel seconden kijk je nog naar je publiek. */
+  let zaalNog = 0;
+  /** Wat er net gespeeld is, als zin. */
+  let laatste = '';
+  const meter = maakSpelmeter();
   const pianist = maakPianist(
     { ...geluid, aan: (toets, kracht, over) => geluid.aan(toets, kracht, piano.plek, over) },
     (lied, hoe) => {
       gast = null;
+      laatste = `Dat was ${lied.naam}. `;
+      meter.liedAf();
       if (zit && hoe === 'mee') bijBericht(`Mooi gespeeld! Dat was ${lied.naam}.`);
     },
   );
@@ -85,6 +101,7 @@ function maakBank({ piano, speler, geluid, bijBericht = () => {} }: Opzet) {
   ));
   /** Alles los en het liedje weg. */
   function houdOp() {
+    meter.stop();
     pianist.stopLied();
     pianist.losAlles();
     [zit, gast] = [false, null];
@@ -93,15 +110,29 @@ function maakBank({ piano, speler, geluid, bijBericht = () => {} }: Opzet) {
   function begin(lied: Lied, hoe: Speelwijze) {
     geluid.zetKlaar(toetsenVan(lied));
     pianist.speel(lied, hoe);
+    [laatste, zaalNog] = ['', 0];
+    meter.beginLied();
     melder.meld();
   }
   return {
-    ...melder, pianist, houdOp, begin,
+    ...melder, pianist, meter, houdOp, begin,
     zit: () => zit,
     gast: () => gast,
+    gereserveerd: () => gereserveerd,
+    houdVrij: (aan: boolean) => void (gereserveerd = aan),
+    /** Er wordt voor jou geklapt; dat staat er ook in woorden. */
+    applaus(aantal: number) {
+      if (!zit) return;
+      zaalNog = ZAAL_S;
+      bijBericht(`${laatste}${aantal === 1 ? 'Iemand klapt' : `${aantal} mensen klappen`} voor je.`);
+    },
+    /** De vaste plek van de camera zolang je speelt; na afloop even naar je publiek. */
+    camera: () => (!zit ? null : zaalNog > 0 ? piano.zaalcamera : piano.camera),
+    /** Zonder `sec` kijk je meteen weer naar de toetsen. */
+    kijk: (sec = Infinity) => void (zaalNog = Math.max(0, zaalNog - sec)),
     zetGast: (lied: Lied) => void (gast = lied),
     gaSpelen() {
-      if (gast) return;
+      if (gast || gereserveerd) return;
       zit = true;
       speler.gaZitten(piano.kruk);
       geluid.zetKlaar(MIDDEN);
@@ -111,29 +142,48 @@ function maakBank({ piano, speler, geluid, bijBericht = () => {} }: Opzet) {
 }
 type Bank = ReturnType<typeof maakBank>;
 
-const maakDing = (piano: Stationspiano, { zit, gast, gaSpelen }: Bank): Bedienbaar => ({
+const plaatsVan = ({ plek, kruk, sta }: Stationspiano) => ({ plek, kruk, sta });
+
+type Klapbeurt = ReturnType<typeof maakKlapbeurt>;
+
+const maakDing = (piano: Stationspiano, { zit, gast, gereserveerd, gaSpelen }: Bank, klapMee: Klapbeurt): Bedienbaar => ({
   id: 'piano', naam: 'Piano', bereik: BEREIK_M,
   plek: () => piano.plek,
   sta: () => piano.sta,
-  handelingen: () => (zit() || gast() ? [] : [{ id: 'speel', naam: 'Speel piano', doe: gaSpelen }]),
-  reden: () => (gast() ? 'Er speelt net iemand. Luister even mee.' : zit() ? 'Je zit aan de piano.' : null),
+  handelingen: () => [
+    ...(zit() || gast() || gereserveerd() ? [] : [{ id: 'speel', naam: 'Speel piano', doe: gaSpelen }]),
+    ...(zit() ? [] : klapMee.handelingen()),
+  ],
+  reden() {
+    if (gast()) return 'Er speelt net iemand. Luister even mee.';
+    if (gereserveerd()) return 'Er zit al iemand.';
+    return zit() ? 'Je zit aan de piano.' : null;
+  },
 });
 
 /** De piano zelf: zitten, spelen, liedjes en opstaan. Het scherm luistert mee met `volg`. */
 export function maakPiano(opzet: Opzet) {
   const { piano, speler, klok = Date.now } = opzet;
   const [handen, bank] = [maakHandvolger(piano), maakBank(opzet)];
-  const { pianist, meld, houdOp } = bank;
+  const { pianist, meter, meld, houdOp } = bank;
+  const klapMee = maakKlapbeurt({
+    optreden: meter.optreden, ik: speler.stand, klank: opzet.klap, gast: () => bank.gast() !== null,
+  });
   const en = <T extends unknown[]>(doe: (...wat: T) => void) => (...wat: T) => {
     doe(...wat);
     meld();
   };
   return {
-    dingen: [maakDing(piano, bank)] as readonly Bedienbaar[],
+    dingen: [maakDing(piano, bank, klapMee)] as readonly Bedienbaar[],
     stand: bank.stand,
     volg: bank.volg,
     liedjes: () => liedjesOp(klok()),
-    druk: en((toets: number, kracht?: number) => void (bank.zit() && pianist.druk(toets, kracht))),
+    druk: en((toets: number, kracht?: number) => {
+      if (!bank.zit()) return;
+      bank.kijk();
+      pianist.druk(toets, kracht);
+      meter.toets(toets);
+    }),
     los: en(pianist.los),
     /** Als de app naar de achtergrond gaat of het scherm weg is. */
     losAlles: en(pianist.losAlles),
@@ -148,16 +198,16 @@ export function maakPiano(opzet: Opzet) {
       houdOp();
       speler.staOp(piano.sta);
     },
-    /** De vaste plek van de camera zolang je speelt. */
-    camera: () => (bank.zit() ? piano.camera : null),
     /** Elk beeld; geeft terug hoe je handen erbij staan. */
-    ververs(sec: number): { handen?: Handplekken } {
+    ververs(sec: number): Pick<Personagehouding, 'handen' | 'klap'> & { gebaar?: 'klappen' } {
       // Opgestegen of ergens anders neergezet: dan zit je hier niet meer.
       if (bank.zit() && speler.stoel() !== piano.kruk) houdOp();
+      bank.kijk(sec);
       pianist.ververs(sec);
+      meter.ververs(sec, pianist.lied() !== null);
       meld();
       const plekken = handen.ververs(bank.stand().diep);
-      return bank.zit() ? { handen: plekken } : {};
+      return bank.zit() ? { handen: plekken } : klapMee.ververs(sec);
     },
     /**
      * Voor de rol Reizigers: laat iemand anders een liedje spelen als jij er niet zit. Null als de piano bezet is.
@@ -171,8 +221,13 @@ export function maakPiano(opzet: Opzet) {
       const nog = () => bank.gast() === lied;
       return { handen: handen.nu, klaar: () => !nog(), stop: () => void (nog() && houdOp()) };
     },
-    kruk: piano.kruk,
-    sta: piano.sta,
+    /** Houdt de kruk vrij voor iemand die er zo gaat spelen of nog opstaat. */
+    houdVrij: bank.houdVrij,
+    bezet: (): 'jij' | 'gast' | null => (bank.zit() ? 'jij' : bank.gast() || bank.gereserveerd() ? 'gast' : null),
+    /** Voor wie luistert: of er gespeeld wordt, en wanneer het af is. */
+    optreden: { ...meter.optreden, plek: piano.plek } satisfies Optreden,
+    applaus: bank.applaus, camera: bank.camera,
+    ...plaatsVan(piano),
     opruimen: houdOp,
   };
 }

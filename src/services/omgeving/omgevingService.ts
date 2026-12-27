@@ -3,6 +3,7 @@ import { haalJson } from '../ov/api/haalJson';
 import type { Buitenspullen } from '../../lib/3d/omgeving/spullen/typen';
 import type { Kaartpand } from './types';
 import { centrumBij, samen } from './centrum';
+import { straatbeeldBij } from './straatbeeld';
 import { vasteKaart } from './vasteKaart';
 
 /** Hoe de buurt eruitziet: kleuren van gebouwen en wat er op straat ligt. */
@@ -15,4 +16,6 @@ export const omgevingService = {
     if (vast) return centrum ? samen(vast.spullen, centrum.spullen) : vast.spullen;
     return haalJson<Buitenspullen>('buitenspullen', { station }, signal).catch((): Buitenspullen => ({}));
   },
+  /** Verkeersborden op hun echte plek, voor stations waar we die van hebben. */
+  straatbeeld: straatbeeldBij,
 };

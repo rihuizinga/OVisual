@@ -3,7 +3,7 @@ import { gesprek } from '@/lib/gesprek/schrijf';
 /** Twee agenten nadat je de fiets van een ander meenam. Een van de twee praat. De naam van het einde zegt wat je kiest. */
 export default [
   gesprek('politie-uw-fiets', { over: 'dagelijks', titel: 'Is dit uw fiets?', rol: 'politie', als: { gebeurt: 'fietsdiefstal' } }, {
-    begin: ['neutraal/kijken', 'Goedendag. Eén simpele vraag, en we hebben de tijd. Is dit uw fiets?', {
+    begin: ['neutraal/kijken', 'Goedendag. Eén simpele vraag, en we hebben de tijd.', 'Is dit uw fiets?', {
      'Ja hoor.': 'ja', 'Nee.': 'nee', 'Hij voelt wel als mijn fiets.': 'voelt' }],
     ja: ['neutraal', 'Mooi. En hoe kijkt de fiets daar zelf tegenaan?', {
      'Die is het met me eens.': 'eens', 'Goed. Het is niet mijn fiets.': 'nee' }],
@@ -31,7 +31,7 @@ export default [
 
   gesprek('politie-belletje',
     { over: 'grappig', titel: 'Een belletje over een fiets', rol: 'politie', als: { gebeurt: 'fietsdiefstal' } }, {
-    begin: ['blij/kijken', 'Dag. Wij kregen een belletje over een fiets. Precies zo een. Mooi ding, vindt u niet?', {
+    begin: ['blij/kijken', 'Dag. Wij kregen een belletje over een fiets. Precies zo een.', 'Mooi ding, vindt u niet?', {
      'Dank u.': 'dank', 'Wie heeft er gebeld?': 'gebeld', 'Moet ik afstappen?': 'af' }],
     dank: ['neutraal', 'U zegt dank u. Hebt u hem dan zelf uitgekozen?', {
      'Ja, vanochtend.': 'ochtend', 'Ik heb hem gepakt waar hij was.': 'gepakt' }],
@@ -92,7 +92,7 @@ export default [
 
   gesprek('politie-gezocht',
     { over: 'grappig', titel: 'Gezocht: één fiets, licht gebruikt', rol: 'politie', als: { gebeurt: 'fietsdiefstal' } }, {
-    begin: ['neutraal/kijken', 'Wij zoeken een fiets. Twee wielen, een stuur, en hij reed weg terwijl de eigenaar nog binnen was.', {
+    begin: ['neutraal/kijken', 'Wij zoeken een fiets.', 'Twee wielen, een stuur, en hij reed weg terwijl de eigenaar nog binnen was.', {
      'Er zijn er zoveel.': 'zoveel', 'Dan bedoelt u deze.': 'deze', 'Hoe weet u dat het deze is?': 'weet' }],
     zoveel: ['neutraal', 'Klopt. Daarom beginnen we altijd bij degene die heel onschuldig de lucht in kijkt.', {
      'Ik kijk altijd omhoog.': 'omhoog', 'Goed, u bedoelt deze.': 'deze' }],
@@ -120,7 +120,7 @@ export default [
 
   gesprek('politie-met-tweeen',
     { over: 'ontmoeting', titel: 'Een praat en een zwijgt', rol: 'politie', als: { gebeurt: 'fietsdiefstal' } }, {
-    begin: ['blij', 'Goedendag. Schrik niet, wij zijn het maar. Zullen we het even over die fiets hebben?', {
+    begin: ['blij', 'Goedendag. Schrik niet, wij zijn het maar.', 'Zullen we het even over die fiets hebben?', {
      'Welke fiets?': 'welke', 'Ik kan het uitleggen.': 'uitleg', 'Zijn jullie altijd met zijn tweeën?': 'twee' }],
     welke: ['neutraal', 'Dat is onze favoriete vraag. Mijn collega heeft er een liedje op.', {
      'Laat maar horen.': 'lied', 'Goed. Deze fiets.': 'uitleg' }],
@@ -152,7 +152,7 @@ export default [
 
   gesprek('politie-hoog-zadel',
     { over: 'dagelijks', titel: 'Het zadel is te hoog voor u', rol: 'politie', als: { gebeurt: 'fietsdiefstal' } }, {
-    begin: ['neutraal', 'Hallo. Fijne fiets. Wel een hoog zadel. Kunt u er zelf een beetje bij?', {
+    begin: ['neutraal', 'Hallo. Fijne fiets. Wel een hoog zadel.', 'Kunt u er zelf een beetje bij?', {
      'Net aan.': 'net', 'Ik hou van hoog.': 'hoog', 'Hij is niet op mij gesteld.': 'gesteld' }],
     net: ['blij', 'Dat zagen we. U stapte op met een zwaai waar mijn collega een tien voor gaf.', {
      'Een tien!': 'tien', 'Misschien is hij niet van mij.': 'misschien' }],

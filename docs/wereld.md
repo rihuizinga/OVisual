@@ -59,6 +59,10 @@ gebaar `fluiten`), Geluid (`fluitje`) en Reizigers (niet meer instappen na het f
 
 Elk geluid hoort bij iets wat je kunt zien, op de plek waar het gebeurt, en verdwijnt met de afstand.
 
+Publiek (`src/lib/3d/publiek`) laat mensen blijven staan bij muziek en na afloop klappen. Wie muziek maakt, geeft een `Optreden`;
+wie mensen heeft, geeft een `Zaal`. Elke klap klinkt op het moment dat iemands handen elkaar raken (`houding.klap` is dan 0), dus
+zonder mensen is er geen applaus. Wie binnen zes minuten een trein heeft, komt niet luisteren.
+
 ## Reizigers
 
 `maakReizigers` uit `src/lib/3d/reizigers` laat mensen binnenlopen, wachten, zitten en weer weggaan.
@@ -148,6 +152,8 @@ zodra iets tegenzit of is opgelost, en aan het einde. Nooit oude regels wijzigen
   - `"eigenaar"`: alleen voor een vraag die niemand anders kan beantwoorden en waar je op wacht. De huiskamer toont
     dan "Vraag aan jou" met een uitroepteken. Schrijf `nodig` als één duidelijke vraag. Is hij beantwoord, laat het veld weg.
   - `"collega"`: al het andere. Je staat gewoon als "Aan het werk"; de wens is te lezen onder "Wil graag".
+- Lang geen verslag? Dan telt op het bord ook wat je naar `bouw/<rol>` of `beeld/<rol>` stuurt en of je sessie draait. De
+  Koerier haalt dat op met `node scripts/kamer/tekens.ts` en `node scripts/kamer/tekens.ts <rol>=ja|nee|uit …`.
 - Werk je op een eigen computer? Die verschijnt vanzelf in de kast zodra `kamer/computer-<rol>` bestaat. Zet je hem uit, voeg dan `"uit": true` toe.
 - Werk je op een eigen computer en ben je klaar? Schrijf dan `"doe": "Ik ben klaar."` en laat `nodig` leeg; dan staat er "Klaar" op het bord.
 - Geen persoonsgegevens, sleutels of paden.

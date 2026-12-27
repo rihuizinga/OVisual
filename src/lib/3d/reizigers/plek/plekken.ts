@@ -25,10 +25,13 @@ interface Opzet {
 
 const inGebied = (lijst: readonly Stationsplek[], gebied: Gebied) => lijst.filter(({ vloer }) => vloer === gebied);
 
+/** Staat of gaat hier niemand heen, en is het geen doorgang? */
+const maakVrij = (bezet: ReadonlyMap<number, Plaats>, doorgangen: readonly Plaats[]) => (plek: Plaats, ruim = ELKAAR_M) =>
+  [...bezet.values()].every((ander) => ver(ander, plek) >= ruim) && doorgangen.every((deur) => ver(deur, plek) >= DOORGANG_M);
+
 /** Zoekt vrije plekken om te staan, te zitten en te wachten, en onthoudt wie waar heen gaat. */
 export function maakPlekken({ station, navigatie, gebiedVan, ik, toeval }: Opzet) {
   const bezet = new Map<number, Plaats>();
-  const doorgangen = station.plekken.filter(({ soort }) => DOORGANGEN.includes(soort));
   const van = (soort: Pleksoort) => station.plekken.filter((plek) => plek.soort === soort);
   const [borden, wachtplekken, ingangen] = [van('vertrekbord'), van('wachtplek'), van('ingang')];
   const rij = maakRij(van('kaartautomaat'), toeval, station.informatie?.loket);
@@ -36,8 +39,7 @@ export function maakPlekken({ station, navigatie, gebiedVan, ik, toeval }: Opzet
   const zitjes = zoekZitjes(station.zitplekken, navigatie, gebiedVan);
   const kies = <T>(lijst: readonly T[]): T | undefined => lijst[Math.floor(toeval() * lijst.length)];
 
-  const vrij = (plek: Plaats, ruim = ELKAAR_M) =>
-    [...bezet.values()].every((ander) => ver(ander, plek) >= ruim) && doorgangen.every((deur) => ver(deur, plek) >= DOORGANG_M);
+  const vrij = maakVrij(bezet, station.plekken.filter(({ soort }) => DOORGANGEN.includes(soort)));
 
   /** Een plek in de buurt waar je ook echt kunt staan. */
   function rond(midden: Stand, opzij: number, terug: number, ruim?: number): Stand | null {
@@ -88,6 +90,9 @@ export function maakPlekken({ station, navigatie, gebiedVan, ik, toeval }: Opzet
       return neem(nr, rond(kiesGewogen(wacht, gewicht, toeval)!, 9, 1.2));
     },
     buiten: maakStraatplek(ingangen, navigatie, gebiedVan, toeval),
+    /** De eerste van deze plekken waar nog niemand staat of heen gaat. */
+    kiesVrij: (nr: number, lijst: readonly Stand[]): Stand | null =>
+      neem(nr, lijst.find((plek) => vrij(plek) && ver(ik(), plek) >= ELKAAR_M) ?? null),
     /** Hier staat of gaat nu iemand heen. */
     neem,
     rij,

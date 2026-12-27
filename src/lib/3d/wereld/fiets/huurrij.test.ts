@@ -114,7 +114,6 @@ test('je huurt een fiets, loopt naar de weg, rijdt een stuk, komt terug en lever
   const { begin, eind } = zoekWeg(station, doel);
   expect(langs({ ...begin, y: 0 }, 0.5), 'naar de weg').toBe(true);
   expect(keuzes().some(({ id }) => id === 'inleveren')).toBe(false);
-  doe('op');
   expect(naar(eind, 2), 'over de weg').toBe(true);
   expect(fiets.rijdt()).toBe(true);
   for (let i = 0; i < 60; i++) rijd(SEC, { vooruit: fiets.ververs(0, STIL, 0)!.snelheid > 0.1 ? -1 : 0 });
@@ -136,8 +135,9 @@ test('een huurfiets die je neerzet, staat er na herladen nog', { timeout: 60_000
   doe('incheck');
   doe('huur');
   rijd(4, { vooruit: 1 });
-  rijd(2, {});
+  for (let i = 0; i < 60; i++) rijd(SEC, { vooruit: fiets.ververs(0, STIL, 0)!.snelheid > 0.1 ? -1 : 0 });
   doe('standaard');
+  rijd(SEC, {});
   fiets.opruimen();
   const later = maakFiets(station).fiets;
   expect(later.bestemmingen().map(({ naam }) => naam.split(':')[0])).toEqual(['Huurfiets']);

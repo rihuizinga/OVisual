@@ -5,7 +5,7 @@ import type { Omstander, RustigeNavigatie } from '../../navigatie';
 import type { Bedienbaar, Stand } from '../../wereld/typen';
 import { laatGaan } from '../gang/aandacht';
 import { groepVan } from '../gang/gezelschap';
-import type { Reiziger } from '../typen';
+import type { Reiziger, Stadsleven } from '../typen';
 import { maakBabbels } from './babbels';
 import { maakBotsen } from './botsen';
 import { maakGesprekken, type Lopend, type Praatstand } from './gesprekken';
@@ -16,6 +16,7 @@ import { maakPraatcamera } from './praatcamera';
 import { maakDienstpraat } from './dienst';
 import { alsReiziger, wordtPassagier } from './treinmensen';
 import { kanPraten, kruin, naamVan } from './wie';
+import { maakStraatpraat } from './straat';
 import { maakWolkjes, type Wolk } from './wolkje';
 import type { Dicht, Zitplaats } from './zitbeeld';
 import { draaiZittend, isBuur } from './zittend';
@@ -29,6 +30,8 @@ export interface Praatscherm {
 
 interface Opzet {
   mensen: () => readonly Reiziger[];
+  /** Wie er buiten door de stad loopt. */
+  opStraat?: Pick<Stadsleven, 'mensen'>;
   /** Wie er op het station werkt. */
   personeel?: () => readonly Reiziger[];
   /** Wie jou nu aan een kraam helpt: kijk je diegene aan, dan komt het beeld erbij. */
@@ -175,30 +178,49 @@ function maakOmgevingspraat(
   };
 }
 
+/** Wie er zijn. Rijd je weg, dan blijft iedereen van het station en de stad achter. */
+function maakAanwezigen(
+  { mensen, opStraat, personeel = () => [], passagiers = () => [] }: Pick<Opzet, 'mensen' | 'opStraat' | 'personeel' | 'passagiers'>,
+  onderweg: () => boolean,
+) {
+  const opStation = () => (onderweg() ? [] : mensen());
+  const staf = () => (onderweg() ? [] : personeel());
+  const inDeStad = () => (onderweg() ? [] : opStraat?.mensen() ?? []);
+  const aanspreekbaar = () => [...opStation(), ...inDeStad(), ...staf(), ...passagiers().map(alsReiziger)];
+  return { opStation, staf, inDeStad, aanspreekbaar };
+}
+
+/** Losse zinnen, buiten een gesprek om. */
+const maakRoepen = (wolkjes: ReturnType<typeof maakWolkjes>, met: () => Reiziger | null) => ({
+  /** Iemand komt naar je toe en spreekt jou aan. */
+  zegJou: (r: Reiziger, tekst: string) => void wolkjes.zeg(r, tekst, true),
+  /** Iemand roept iets korts, zoals een compliment. Praat er al iemand, dan zwijgt die. */
+  roep(r: Reiziger, tekst: string, voorJou: boolean) {
+    if (!met() && !wolkjes.bezig()) wolkjes.zeg(r, tekst, voorJou);
+  },
+});
+
 /** Praten met reizigers, en horen wat er om je heen gezegd wordt. */
 export function maakPraat({
-  mensen, personeel = () => [], helpt = () => null, passagiers = () => [],
-  navigatie, speler, camera, teksten, omgeving, toeval, rustig, dicht,
+  helpt = () => null, navigatie, speler, camera, teksten, omgeving, toeval, rustig, dicht, ...wie
 }: Opzet) {
   let scherm: Praatscherm | null = null;
   let [toonde, onderweg] = [false, false];
   const lader = maakLader(teksten);
   const wolkjes = maakWolkjes(camera);
-  /** Rijd je weg, dan blijft iedereen van het station achter. */
-  const [opStation, staf] = [() => (onderweg ? [] : mensen()), () => (onderweg ? [] : personeel())];
+  const { opStation, staf, inDeStad, aanspreekbaar } = maakAanwezigen(wie, () => onderweg);
   const gesprekken = maakGesprekken({ wolkjes, omgeving, toeval, meld: (stand) => scherm?.bijGesprek(stand) });
   const hoor = maakOmgevingspraat({ wolkjes, toeval, speler, omgeving, lader });
+  const opStraatpraat = maakStraatpraat(wolkjes, toeval, teksten.laadStadszinnen);
   const beeld = camera && maakPraatcamera(camera, navigatie, rustig, dicht ?? (() => false));
   const { gevraagd, met, spreekAan } = maakAanspreker({ lader, wolkjes, gesprekken, speler, bijFout: () => scherm?.bijBericht(LUKT_NIET) });
   const dienst = maakDienstpraat({ zeg: wolkjes.zeg, spreekAan, met, breekAf: gesprekken.breekAf });
-  const aanspreekbaar = () => [...opStation(), ...staf(), ...passagiers().map(alsReiziger)];
   const punten = maakAanspreekpunten({ mensen: aanspreekbaar, navigatie }, spreekAan);
 
   return {
     /** Voor het geluid: elke zin die iemand zegt. */
     bijZeg: wolkjes.bijZeg,
-    /** Iemand spreekt jou aan, buiten een gesprek om. */
-    roep: (r: Reiziger, tekst: string) => void wolkjes.zeg(r, tekst, true),
+    ...maakRoepen(wolkjes, met),
     kijkNaar: dienst.kijkNaar,
     zetScherm: (nieuw: Praatscherm) => void (scherm = nieuw),
     /** Wie je hier kunt aanspreken; als je zit alleen je buren. */
@@ -243,6 +265,7 @@ export function maakPraat({
     ververs(sec: number) {
       gesprekken.ververs(sec, speler.plek);
       hoor(sec, opStation(), staf(), met() !== null);
+      if (!met()) opStraatpraat(sec, inDeStad(), speler);
       const wolk = wolkjes.ververs(sec);
       if (wolk || toonde) scherm?.bijWolk(wolk);
       toonde = wolk !== null;

@@ -34,16 +34,25 @@ function kom(b: Bouwsel, [x, y, z]: Fietspunt, [breed, hoog, lang]: Fietspunt, v
 
 /** Hoofdje met een muts, en een dekentje tot onder de kin. */
 function kindje(b: Bouwsel, [x, y, z]: Fietspunt, rechtop: boolean) {
-  b.bol([x, y, z], [0.068, 0.078, 0.07], 'huid', 12);
-  b.bol([x, y + 0.028, z - 0.014], [0.077, 0.07, 0.078], 'streep', 12);
+  b.bol([x, y, z], [0.072, 0.076, 0.07], 'huid', 14);
+  // Bolle wangen en een lachje.
+  beide((kant) => b.bol([x + kant * 0.034, y - 0.022, z + 0.038], [0.032, 0.029, 0.03], 'huid', 9));
+  b.bocht([[x - 0.02, y - 0.032, z + 0.0685], [x, y - 0.041, z + 0.071], [x + 0.02, y - 0.032, z + 0.0685]], 0.0026, 'leer', 6, 3);
+  b.bol([x, y + 0.036, z - 0.016], [0.08, 0.064, 0.079], 'streep', 14);
   b.bol([x, y + 0.103, z - 0.02], [0.022, 0.022, 0.022], 'jas', 7);
-  beide((kant) => b.bol([x + kant * 0.026, y + 0.004, z + 0.065], [0.008, 0.009, 0.006], 'zwart', 6));
-  b.bol([x, y - 0.018, z + 0.07], [0.011, 0.01, 0.011], 'huid', 6);
+  beide((kant) => b.bol([x + kant * 0.026, y + 0.002, z + 0.064], [0.0085, 0.0105, 0.006], 'zwart', 7));
+  b.bol([x, y - 0.018, z + 0.07], [0.011, 0.009, 0.01], 'huid', 7);
   if (rechtop) {
-    b.bol([x, y - 0.17, z + 0.01], [0.105, 0.13, 0.09], 'accent', 12);
+    // Een dik jasje met een kraag, armen met een bocht en wanten.
+    b.bol([x, y - 0.17, z + 0.01], [0.112, 0.125, 0.096], 'helm', 14);
+    b.bol([x, y - 0.078, z + 0.004], [0.066, 0.026, 0.062], 'streep', 11);
     beide((kant) => {
-      b.buis([x + kant * 0.095, y - 0.1, z + 0.02], [x + kant * 0.085, y - 0.2, z + 0.14], 0.032, 'accent', 8, 0.026);
-      b.bol([x + kant * 0.083, y - 0.205, z + 0.16], [0.024, 0.024, 0.026], 'huid', 7);
+      const arm: Fietspunt[] = [
+        [x + kant * 0.088, y - 0.115, z + 0.015], [x + kant * 0.125, y - 0.185, z + 0.045], [x + kant * 0.075, y - 0.215, z + 0.13],
+      ];
+      b.bocht(arm, 0.034, 'helm', 6, 8);
+      b.bol(arm[0]!, [0.036, 0.036, 0.036], 'helm', 8);
+      b.bol([x + kant * 0.068, y - 0.215, z + 0.15], [0.03, 0.027, 0.034], 'streep', 8);
       b.buis([x + kant * 0.055, y - 0.27, z + 0.04], [x + kant * 0.06, y - 0.27, z + 0.22], 0.045, 'broek', 8, 0.038);
       b.buis([x + kant * 0.06, y - 0.27, z + 0.22], [x + kant * 0.06, y - 0.42, z + 0.27], 0.036, 'broek', 8, 0.03);
       b.bol([x + kant * 0.06, y - 0.44, z + 0.3], [0.03, 0.026, 0.052], 'streep', 8);

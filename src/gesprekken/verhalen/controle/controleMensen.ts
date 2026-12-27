@@ -44,8 +44,8 @@ export default [
   }),
 
   gesprek('controle-haast',
-    { over: 'dagelijks', rol: 'conducteur', titel: 'Ik moet er zo uit', als: { plek: ['trein'], rijdt: true, gebeurt: 'kaartcontrole',
-      ingecheckt: true } }, {
+    { over: 'dagelijks', rol: 'conducteur', titel: 'Ik moet er zo uit',
+      als: { speler: 'zit', plek: ['trein'], rijdt: true, gebeurt: 'kaartcontrole', ingecheckt: true } }, {
     begin: ['neutraal', 'Je zit op het puntje van je stoel. Dan doe ik jou eerst. Kaartje? Dank je. Klaar.', {
      'Zo snel?': 'snel', 'Ik moet er zo uit, en dan rennen.': 'rennen', 'Kan de trein niet wat harder?': 'harder' }],
     snel: ['blij', 'Ik kan het in anderhalve tel. Mijn collega doet het in één, maar die zegt geen gedag.', {
@@ -92,7 +92,7 @@ export default [
 
   gesprek('controle-slaper', {
     over: 'grappig', rol: 'conducteur', titel: 'Wakker worden voor de controle',
-    als: { plek: ['trein'], rijdt: true, gebeurt: 'kaartcontrole', ingecheckt: true },
+    als: { speler: 'zit', plek: ['trein'], rijdt: true, gebeurt: 'kaartcontrole', ingecheckt: true },
   }, {
     begin: ['neutraal', 'Goedendag. Ik kuchte al drie keer. De derde keer vond ik zelf erg mooi.', {
      'Hè? Wat? Waar zijn we?': 'waar', 'Ik sliep niet. Ik rustte mijn ogen uit.': 'ogen', 'Vijf minuten nog.': 'vijf' }],

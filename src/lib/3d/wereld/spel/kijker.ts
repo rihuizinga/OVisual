@@ -8,7 +8,7 @@ import { HELLING, maakMeekijker, type Gang } from '@/lib/3d/wereld/meekijken';
 import { maakVolgcamera, type Kijkrichting, type Omgeving } from '@/lib/3d/wereld/volgcamera';
 import { GANG_FOV, maakGangcamera } from '../halte/gangcamera';
 import { maakVastbeeld, type Vaststand } from './vastbeeld';
-import { HELLING_ZITTEND, kijkNaarRaam, leunOver, OOGHOOGTE_ZITTEND_M } from '../bouw/raamblik';
+import { leunOver, OOGHOOGTE_ZITTEND_M, zitblik, type Raamplek } from '../bouw/raamblik';
 import { BEGIN_M, begrens, EIGEN_OGEN_M, zoomMet } from '@/lib/3d/wereld/zoom';
 
 type Hoogtes = [laag: number, hoog: number];
@@ -25,6 +25,8 @@ export interface Houdingsoort {
   zit?: boolean;
   /** Is het plafond laag? */
   laag?: boolean;
+  /** Stap je nu in of uit een bus? Dan kijk je even door je eigen ogen. */
+  deur?: boolean;
 }
 
 /** Zittend zijn je ogen lager; kijk je van achter jezelf, dan blijft de camera op hoofdhoogte van wie staat. */
@@ -118,11 +120,11 @@ export function maakKijker(
       volg.schuifHoogte(dy);
     },
     /** Waar je zit, of null. Alleen een stoel in de trein heeft een gangpad. */
-    zit(stoel: (Stand & { gang?: Plaats; raam?: Plaats }) | null) {
+    zit(stoel: (Stand & { gang?: Plaats; raam?: Raamplek }) | null) {
       const was = bijRaam;
       bijRaam = stoel?.gang ? leunOver(stoel, stoel.gang, stoel.raam) : null;
       if (was && !bijRaam) gangbeeld.vanStoel();
-      else if (bijRaam && !was) [kijk.hoek, kijk.helling] = [kijkNaarRaam(stoel!, stoel!.gang!, stoel!.raam), HELLING_ZITTEND];
+      if (Boolean(was) !== Boolean(bijRaam)) Object.assign(kijk, stoel?.gang ? zitblik(stoel, stoel.gang) : { helling: HELLING });
     },
     doorMuur: () => (gangbeeld.actief() ? 0 : volg.doorMuur()),
     doorEigenOgen: () => gangbeeld.doorOgen() || volg.doorEigenOgen() && !gangbeeld.actief() && !liftbeeld.binnen() && !vast.actief(),
@@ -134,7 +136,7 @@ export function maakKijker(
       if (gangbeeld.deel() === 1) volg.las();
       const inTrein = !bijRaam && gang && zoom >= EIGEN_OGEN_M ? ruimte().rijtuig?.() ?? null : null;
       if (bijRaam) volg.ververs(sec, { x: ik.x + bijRaam.x, y: ik.y, z: ik.z + bijRaam.z }, 0, kijk, omgeving, OOGHOOGTE_ZITTEND_M);
-      else volg.ververs(sec, ik, zoom, kijk, inTrein ? vrijuit : omgeving, ooghoogte(soort, zoom < EIGEN_OGEN_M));
+      else volg.ververs(sec, ik, soort.deur ? 0 : zoom, kijk, inTrein ? vrijuit : omgeving, ooghoogte(soort, zoom < EIGEN_OGEN_M));
       // Zit je bij het raam, dan sta je niet in de deur: de wand blijft heel.
       gangbeeld.ververs(sec, inTrein, ik, kijk, zoom, !bijRaam && ruimte().doorTrein?.());
       // Wie zelf door zijn eigen ogen wil kijken, mag dat ook in de lift.

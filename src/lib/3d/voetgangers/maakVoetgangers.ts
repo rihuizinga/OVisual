@@ -12,14 +12,16 @@ import { maakZicht } from '../reizigers/plek/zicht';
 import { maakReiziger } from '../reizigers/reiziger';
 import { maakBeurten } from '../reizigers/ronde';
 import type { Reiziger } from '../reizigers/typen';
-import type { Houding, Plaats } from '../wereld/typen';
+import type { Houding, Plaats, Zitplek } from '../wereld/typen';
 import { maakPlekkeuze, zitErEenMuurTussen } from './plekkeuze';
 import { maakGezelschap, type Gezelschap } from './gezelschap';
 import { maakAanvulling, maakZoekrij } from './aanvulling';
+import { maakRoerloos } from './roerloos';
 import { BUURT_M, MEESTE, SAMEN, schatVoetgangers } from './schatting';
 import { maakStoepkaart } from './stoepkaart';
-import { maakWandelaars } from './wandelaars';
+import { maakWandelaars, type Wandelaars } from './wandelaars';
 import { maakWandelzoeker } from './wandelroute';
+import { maakZitters } from './zitters';
 
 /** Zoveel milliseconden per beeld zoeken we wegen; meer zou je merken. */
 const WERK_MS = 1;
@@ -42,7 +44,9 @@ export interface Voetgangersopzet {
   camera?: THREE.Camera;
   /** Is het hier een plek waar het overdag druk is, zoals de Markt? */
   isDruk: (plek: Plaats) => boolean;
-  /** Weinig beweging: dan loopt er niemand rond. */
+  /** Banken en randen vlak bij een plek, om op te zitten. */
+  zitplekken?: (bij: Plaats) => readonly Zitplek[];
+  /** Weinig beweging: dan staan en zitten mensen stil, en loopt er niemand. */
   rustig: boolean;
   toeval?: Toeval;
   nu?: () => number;
@@ -60,13 +64,18 @@ interface Straatleven {
   navigatie: RustigeNavigatie;
   speler: Omstander;
   gezelschap: Gezelschap;
+  /** Hoeveel tijd er voor iemand voorbijgaat; bij weinig beweging meestal geen. */
+  duur: (r: Reiziger, sec: number) => number;
 }
 
 const alsOmstander = ({ x, y, z, hoek, snelheid }: Houding, straal?: number): Omstander =>
   ({ plek: { x, y, z }, vx: Math.sin(hoek) * snelheid, vz: -Math.cos(hoek) * snelheid, straal });
 
+const telBij = ({ x, z }: Plaats, mensen: readonly Plaats[]) =>
+  mensen.filter((een) => Math.hypot(een.x - x, een.z - z) < BUURT_M).length;
+
 /** Iedereen die aan de beurt is een stukje verder, zonder in een ander of in jou te staan. */
-function loop(aanZet: readonly Reiziger[], { leef }: ReturnType<typeof maakWandelaars>, { navigatie, gezelschap, speler }: Straatleven) {
+function loop(aanZet: readonly Reiziger[], { leef }: Wandelaars, { navigatie, gezelschap, speler, duur }: Straatleven) {
   for (const r of aanZet) {
     const van = r.loper.plek;
     leef(r, r.achterstand);
@@ -74,7 +83,7 @@ function loop(aanZet: readonly Reiziger[], { leef }: ReturnType<typeof maakWande
     // Niemand stapt of belandt door een duw in het station.
     if (navigatie.vloerBij(r.loper.plek)?.soort !== 'straat') r.loper.plek = van;
     werkHoudingBij(r, van, r.achterstand, { navigatie, poortjes: GEEN_POORT });
-    [r.stapSec, r.achterstand] = [r.achterstand, 0];
+    [r.stapSec, r.achterstand] = [duur(r, r.achterstand), 0];
   }
 }
 
@@ -117,26 +126,28 @@ export function maakVoetgangers(opzet: Voetgangersopzet) {
   const kaart = maakStoepkaart(navigatie, grond);
   const zoeker = maakZoekrij(maakWandelzoeker(kaart));
   const gezelschap = maakGezelschap({ aantal: meeste, beeld, drukte, toeval, vrij: kaart.isStraat });
-  const wandelaars = maakWandelaars({ navigatie, kaart, drukteVoor: gezelschap.drukteVoor, toeval, verkeer: () => verkeer });
+  const zitters = maakZitters({ navigatie, zitplekken: opzet.zitplekken ?? (() => []), toeval });
+  const wandelaars = maakWandelaars({ ...opzet, kaart, drukteVoor: gezelschap.drukteVoor, toeval, verkeer: () => verkeer, zitters });
   const [kiesBeurten, inDeWeg] = [maakBeurten(), maakInDeWeg()];
+  const straatleven: Straatleven = { navigatie, gezelschap, speler, duur: rustig ? maakRoerloos(meeste) : (_, sec) => sec };
   let [weer, gewenst, telOver, wacht]: [Weer | null, number, number, number] = [null, 0, 0, NA_STRAAT_S];
 
   const aanwezig = () => mensen.filter((r) => r.aanwezig);
   const ongezien = (plek: Plaats) => !zicht.ziet(plek) || zitErEenMuurTussen(dicht, oog, plek);
+  const keuze = maakPlekkeuze(kaart, toeval, () => kijkhoek);
   const vulAan = maakAanvulling({
-    mensen, kleerkast, beeld, gezelschap, keuze: maakPlekkeuze(kaart, toeval, () => kijkhoek), zoeker, wandelaars, speler, ongezien, toeval,
+    mensen, kleerkast, beeld, gezelschap, keuze, zoeker, wandelaars, speler, ongezien, toeval, zitters, rustig,
   });
 
-  function volg(sec: number, { x, y, z, hoek, snelheid }: Houding, omgeving: Omgeving) {
-    Object.assign(speler, alsOmstander({ x, y, z, hoek, snelheid, gebaar: 'staan' }, speler.straal));
+  function volg(sec: number, ik: Houding, omgeving: Omgeving) {
+    Object.assign(speler, alsOmstander(ik, speler.straal));
     ({ oog, verkeer } = omgeving);
-    kijkhoek = hoek;
+    kijkhoek = ik.hoek;
     zicht.ververs();
     kaart.ververs(sec);
     if ((telOver -= sec) > 0) return;
     telOver = TEL_S;
-    const anderen = omgeving.mensen.filter((een) => Math.hypot(een.x - x, een.z - z) < BUURT_M).length;
-    gewenst = Math.max(0, Math.min(meeste, SAMEN - anderen, schatVoetgangers(nu(), weer, isDruk(speler.plek))));
+    gewenst = Math.max(0, Math.min(meeste, SAMEN - telBij(ik, omgeving.mensen), schatVoetgangers(nu(), weer, isDruk(speler.plek))));
   }
 
   beeld.groep.add(gezelschap.groep);
@@ -152,18 +163,16 @@ export function maakVoetgangers(opzet: Voetgangersopzet) {
     ververs(sec: number, ik: Houding, omgeving: Omgeving) {
       beeld.stappers.length = 0;
       beeld.groep.visible = ik.y - grond(ik.x, ik.z) > DIEP_M;
-      if (rustig || !ligt() || (wacht -= sec) > 0 || !beeld.groep.visible) return;
+      if (!ligt() || (wacht -= sec) > 0 || !beeld.groep.visible) return;
       volg(sec, ik, omgeving);
       vulAan(aanwezig(), gewenst);
       zoeker.werk(WERK_MS);
       const er = aanwezig();
-      drukte.zet([
-        ...er.map(({ loper }) => loper), ...gezelschap.omstanders(er), speler, ...omgeving.mensen.map((een) => alsOmstander(een)),
-        ...verkeer.map((een) => alsOmstander(een, 0.7)),
-      ]);
-      loop(kiesBeurten(er, sec, speler.plek), wandelaars, { navigatie, gezelschap, speler });
+      const anderen = [...omgeving.mensen.map((een) => alsOmstander(een)), ...verkeer.map((een) => alsOmstander(een, 0.7))];
+      drukte.zet([...er.map(({ loper }) => loper), ...gezelschap.omstanders(er), speler, ...anderen]);
+      loop(kiesBeurten(er, sec, speler.plek), wandelaars, straatleven);
       const zie = (r: Reiziger) => !(r.inDeWeg = inDeWeg(r, sec, oog, speler.plek)) && zicht.teken(r.houding);
-      teken(er, sec, oog, { beeld, gezelschap, zie });
+      teken(er, rustig ? 0 : sec, oog, { beeld, gezelschap, zie });
     },
     opruimen() {
       gezelschap.opruimen();

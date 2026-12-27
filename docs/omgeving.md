@@ -328,7 +328,8 @@ Grovere tegels ophalen helpt ook, maar dan verdwijnen er hele gebouwen in de ver
 
 Op de kaart ligt de kademuur tussen een brug en de straat, een stoeprand hoger dan allebei. `straat/kaart/brughoofd.ts` laat het wegdek
 eroverheen lopen, op precies de plek waar de loopvloer dat ook doet (`navigatie/vloeren/brughoofd.ts`). Komt de brug op een stoep uit,
-dan ligt daar wel een band. Dat er in het echt geen drempel ligt, is een aanname: de kaart kent geen stoeprandhoogtes.
+dan ligt daar wel een band. De leuningen (`straat/kaart/leuningen.ts`) volgen voorbij de boog de waterkant tot op de straat, en tussen
+twee bogen staat een dichte pijler. Op een brug smaller dan 3,5 meter zetten we geen fietsen. Dat er in het echt geen drempel ligt, is een aanname: de kaart kent geen stoeprandhoogtes.
 
 ## Straatspullen
 
@@ -346,6 +347,22 @@ materiaal op straat krijgt `metDoorkijk`; de camera hoeft er dan niet voor te ve
 Gebruik: `straat.spullen.zet(plekken)` geeft de obstakels voor de navigatie terug. Roep daarna elk beeld `straat.spullen.ververs(camera)` aan.
 Mag later komen dan de straat. Zonder bron is het antwoord leeg en blijft de straat zoals hij is.
 Wat met water of muur aan twee kanten de weg zou afsluiten, wordt wel getekend maar houdt je niet tegen.
+
+## Verkeersborden
+
+`straatbeeld/` zet in Delft de echte verkeersborden neer, van het station tot en met de binnenstad en Noordeinde.
+- Bron: het Nationaal Dataportaal Wegverkeer (NDW). Rijkswaterstaat geeft dezelfde gegevens uit onder CC0; de eigen licentietekst van
+  NDW konden we niet openen. We vermelden de bron dus altijd.
+- `node scripts/omgeving/verkeersborden.ts` maakt `services/omgeving/straatbeeld/DT.json` (9 kB ingepakt). De app vraagt niets live op.
+- **Uit de bron**: soort, getal, onderbord en plek. Zo'n 87% staat daar al op de stoep; de rest schuift naar de dichtstbijzijnde stoep,
+  hooguit vier meter. Borden binnen 60 cm van elkaar hangen aan één paal. Staat er binnen een meter een lantaarn, dan hangen ze daaraan.
+- `bearing` is de rijrichting van wie het bord leest, afgerond op een windstreek. Nagerekend met de rijrichting in het Nationaal
+  Wegenbestand: van de 105 eenrichtingsborden langs hun straat klopten er 104. De lijn van de weg maakt de richting precies.
+- **Geschat**: maten en hoogte (onderkant op 2,2 meter). Zonecode `ZO` legt NDW niet uit; wij maken er een gewoon zonebord van.
+- **Niet geplaatst**: onbekende codes, borden zonder het getal dat erop hoort, borden boven de weg, wat sinds 2021 niet meer gezien is,
+  en codes waarvan we het plaatje niet zeker weten (zoals L4, L10 en C22a). Een kenteken op een onderbord slaan we nooit op.
+- `beeld/borden.ts` beschrijft elk bord en `beeld/tekens.ts` de tekens. Een code erbij is daar één regel; draai daarna het script.
+- Alle palen en borden samen zijn één tekenopdracht, plus één voor de schaduw.
 
 ## Rond station Delft: plein, gevel en kade
 

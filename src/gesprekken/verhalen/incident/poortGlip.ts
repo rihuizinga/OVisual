@@ -4,7 +4,7 @@ import { gesprek } from '@/lib/gesprek/schrijf';
 export default [
   gesprek('glip-schaduw',
     { over: 'ov', titel: 'Twee mensen, één piep', rol: 'service', als: { gebeurt: 'zwartrijden', hoe: 'meegeglipt' } }, {
-    begin: ['blij/kijken', 'Even tellen. Ik zag twee mensen en ik hoorde één piep. Wie van jullie was de piep?', {
+    begin: ['blij/kijken', 'Even tellen. Ik zag twee mensen en ik hoorde één piep.', 'Wie van jullie was de piep?', {
      'Die ander.': 'ander', 'Ik was een schaduw.': 'schaduw', 'Kun je echt zo goed tellen?': 'tellen' }],
     ander: ['neutraal', 'Dan was jij het stille stuk erachteraan.', { 'Ik ben altijd wat stil.': 'stil', 'Het ging heel vlug.': 'keus' }],
     schaduw: ['blij', 'Schaduwen reizen gratis, dat is waar. Maar die van jou heeft schoenen aan.', {
@@ -59,7 +59,7 @@ export default [
 
   gesprek('glip-eendje',
     { over: 'grappig', titel: 'Net een jong eendje', rol: 'service', als: { gebeurt: 'zwartrijden', hoe: 'meegeglipt' } }, {
-    begin: ['blij', "Weet je waar je mij net aan deed denken? Aan zo'n klein eendje, achter de moeder aan.", {
+    begin: ['blij', 'Weet je waar je mij net aan deed denken?', "Aan zo'n klein eendje, achter de moeder aan.", {
      'Kwak.': 'kwak', 'Dat is niet aardig.': 'aardig', 'Ik volgde gewoon de stroom.': 'stroom' }],
     kwak: ['blij', 'Ha! Daar heb ik geen formulier voor. Wel een vraag: heb je een kaartje?', {
      'Kwak.': 'nogkwak', 'Nee. Dat heb ik niet.': 'opties' }],

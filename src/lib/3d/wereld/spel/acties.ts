@@ -22,6 +22,7 @@ const OP_TRAMBAAN = 'Hier rijden trams. Tik op de stoep ernaast.';
 const TRAAG_MS = 400;
 /** En zo vaak zeg je het opnieuw, zodat het er staat tot er een antwoord is. */
 const NOG_STEEDS_MS = 2000;
+const IN_AUTO = 'Zet de auto stil en stap uit. Dan loop ik erheen.';
 const MET_FIETS = 'Zet eerst je fiets neer. Dan loop ik erheen.';
 const ZELF_M = 0.7;
 /** Tot hier draait je blik na het landen naar de ingang. */
@@ -60,7 +61,8 @@ async function zoekWeg(bouw: Wereldbouw, van: Plaats, plek: Plaats, zonderTrappe
 /** Wat je hoort als er geen weg is. */
 async function geenWeg(bouw: Wereldbouw, van: Plaats, plek: Plaats | undefined, zonderTrappen: boolean): Promise<string> {
   const { speler, station: { navigatie, straat } } = bouw;
-  if (!speler.rijdt()) return zonderTrappen ? GEEN_WEG_ZONDER_TRAP : GEEN_WEG;
+  const buiten = plek && !inVoertuig(bouw) && navigatie.vloerBij(plek)?.soort === 'straat';
+  if (!speler.rijdt()) return (buiten && straat.waarom(van, plek)) || (zonderTrappen ? GEEN_WEG_ZONDER_TRAP : GEEN_WEG);
   return plek && !inVoertuig(bouw) ? waaromGeenWeg(navigatie, straat.zoekTocht, van, plek) : GEEN_WEG_ROLSTOEL;
 }
 
@@ -82,17 +84,16 @@ function draaiErheen(speler: Wereldbouw['speler'], naar: Stand | undefined) {
 
 /** Wat je doet met een knop, een kneep of een tik. */
 export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Luisteraars, 'bijBericht' | 'bijSprong'>) {
-  const { station, kijker, speler, toneel, ligging, zitten, halte, bussen, fiets } = bouw;
+  const { station, kijker, speler, toneel, ligging, zitten, halte, bussen, fiets, auto } = bouw;
   const { navigatie, ruimte, begin } = station;
   const wandeling = maakWandeling(speler, bijBericht, ({ kijkafstand }, { hoek }) => {
     speler.kijkNaar(hoek);
     if (kijkafstand) kijker.zetZoom(Math.max(kijker.zoom(), kijkafstand));
   }, (route) => rolstoelzekerheid(navigatie, route).zeker);
-
   let vraag = 0;
-
   /** Zoekt de eerste plek waar een veilige weg naartoe is, in stukjes zodat het beeld blijft lopen. */
   async function loop(plekken: readonly Stand[], doel: Doel | null, zonderTrappen = false) {
+    if (auto.rijdt()) return bijBericht(IN_AUTO);
     // Wie zit, staat eerst op.
     if (speler.bezig() === 'zitten') zitten.staOp();
     if (speler.bezig() !== 'lopen') return;
@@ -107,10 +108,9 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
     for (const plek of plekken) {
       const tocht = await zoekWeg(bouw, van, plek, zonderTrappen, nog, () => bijBericht(DEUREN));
       // Koos je iets anders, of ben je zelf gaan lopen? Dan hoeft deze weg niet meer.
-      if (!nog()) return gevonden();
-      if (!tocht) continue;
-      gevonden();
-      return wandeling.begin(tocht, { plek, doel, zonderTrappen });
+      if (tocht || !nog()) gevonden();
+      if (!nog()) return;
+      if (tocht) return wandeling.begin(tocht, { plek, doel, zonderTrappen });
     }
     await geenWeg(bouw, van, plekken[0], zonderTrappen).then((waarom) => nog() && bijBericht(waarom));
     gevonden();
@@ -136,7 +136,7 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
       const [nieuw, stand] = [kijker.zoomMet(factor), speler.stand()];
       const vliegt = speler.bezig() === 'vliegen';
       // Uit een trein of bus kun je niet opstijgen.
-      if ((halte.rit() || bussen?.binnen()) && nieuw > OPSTIJG_M) return kijker.zetZoom(OPSTIJG_M);
+      if ((halte.rit() || bussen?.binnen() || auto.rijdt()) && nieuw > OPSTIJG_M) return kijker.zetZoom(OPSTIJG_M);
       // Bij het landen blijf je jezelf zien; pas daarna kun je door je eigen ogen kijken.
       if (vliegt && nieuw < BEGIN_M) return kijker.zetZoom(BEGIN_M);
       if (vliegt || nieuw <= OPSTIJG_M || !station.binnen(stand)) return;
@@ -147,7 +147,7 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
       kijker.las();
     },
     tik(x: number, y: number) {
-      if (speler.bezig() === 'vliegen') return;
+      if (speler.bezig() === 'vliegen' || auto.rijdt()) return;
       const plekken = zoekLoopplekken(toneel.camera.position, kijker.richting(x, y), navigatie, ruimte, wandenOm(halte));
       if (plekken[0] && navigatie.vloerBij(plekken[0])?.id.startsWith(TRAMOVERSTEEK)) return bijBericht(OP_TRAMBAAN);
       if (plekken.length > 0) void loop(plekken.map((plek) => ({ ...plek, hoek: 0 })), null);

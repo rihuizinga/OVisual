@@ -1,12 +1,14 @@
 import { klok, minutenTussen } from '@/lib/nederlandseTijd';
 import type { Haltevertrek } from '@/services/ov/types';
 import { BORDLETTER } from '../../borden/tekenSpoorbord';
+import { kennenWe, TE_LAAT_S } from '../rit/planning';
 import type { Stift } from '../../station/basis/tekenvel';
 
 export const SCHERM = { b: 380, h: 172 } as const;
 export const HALTEBORD = { b: 124, h: 200 } as const;
 /** Zoveel ritten passen op een scherm. */
 const REGELS = 3;
+const NIET_TE_ZIEN = 'hier nog niet te zien';
 const [DONKER, WIT, ZACHT, ROOD] = ['#0d1018', '#eef0f4', '#aab4c8', '#ff8a80'];
 /** Voor een lijn waarvan we de kleur niet weten. */
 const LIJNGRIJS = '#4a5568';
@@ -24,9 +26,16 @@ export function wachttijd({ gepland, verwacht, live, vervalt }: Haltevertrek, nu
 /** Zonder ritten staat er altijd waarom: `null` is geen gegevens. */
 export const leegScherm = (alle: readonly Haltevertrek[] | null) => (alle ? 'Geen vertrek binnenkort' : 'Tijden nu niet bekend');
 
-/** De eerstvolgende ritten van een perron. */
-export const bijPerron = (alle: readonly Haltevertrek[] | null, perron: string, nu: number): Haltevertrek[] =>
-  (alle ?? []).filter((rit) => rit.perron === perron && Date.parse(rit.verwacht) > nu - 30_000).slice(0, REGELS);
+/** Staat deze rit er in de wereld nog, of komt hij nog, ook al is het zijn tijd geweest? */
+export type Nogvraag = (rit: string) => boolean;
+
+/** De eerstvolgende ritten van een perron. Een rit gaat pas van het bord als hij weg is, of als hij niet meer komt. */
+export const bijPerron = (alle: readonly Haltevertrek[] | null, perron: string, nu: number, nogNietWeg: Nogvraag): Haltevertrek[] =>
+  (alle ?? []).filter((rit) => rit.perron === perron && (nogNietWeg(rit.rit) || Date.parse(rit.verwacht) > nu - TE_LAAT_S * 1000))
+    .slice(0, REGELS);
+
+/** Rijdt deze rit in het echt wel, maar kunnen we hem hier niet laten zien, dan staat dat erbij. */
+export const kanttekening = (rit: Haltevertrek) => (rit.vervalt || kennenWe(rit) ? null : NIET_TE_ZIEN);
 
 function lijnvlak(stift: Stift, lijn: string, kleur: string | null, [x, y, b, h]: readonly [number, number, number, number]) {
   stift.fillStyle = kleur ?? LIJNGRIJS;
@@ -39,7 +48,7 @@ function lijnvlak(stift: Stift, lijn: string, kleur: string | null, [x, y, b, h]
 }
 
 /** Donker scherm met de klok, de perronletter en de eerstvolgende ritten. */
-export function tekenScherm(stift: Stift, perron: string, alle: readonly Haltevertrek[] | null, nu: number) {
+export function tekenScherm(stift: Stift, perron: string, ritten: readonly Haltevertrek[], leeg: string, nu: number) {
   const { b, h } = SCHERM;
   stift.fillStyle = DONKER;
   stift.fillRect(0, 0, b, h);
@@ -50,11 +59,10 @@ export function tekenScherm(stift: Stift, perron: string, alle: readonly Halteve
   stift.fillText(`Perron ${perron}`, 12, 31);
   stift.textAlign = 'right';
   stift.fillText(klok(new Date(nu).toISOString()), b - 12, 31);
-  const ritten = bijPerron(alle, perron, nu);
   if (ritten.length === 0) {
     stift.textAlign = 'center';
     stift.font = letter(600, 24);
-    stift.fillText(leegScherm(alle), b / 2, 104, b - 24);
+    stift.fillText(leeg, b / 2, 104, b - 24);
   }
   ritten.forEach((rit, i) => {
     const y = 44 + i * 42;
@@ -67,7 +75,12 @@ export function tekenScherm(stift: Stift, perron: string, alle: readonly Halteve
     stift.fillStyle = WIT;
     stift.textAlign = 'left';
     stift.font = letter(600, 22);
-    stift.fillText(rit.bestemming, 80, y + 26, 196);
+    const erbij = kanttekening(rit);
+    stift.fillText(rit.bestemming, 80, y + (erbij ? 17 : 26), 196);
+    if (!erbij) return;
+    stift.fillStyle = ZACHT;
+    stift.font = letter(600, 15);
+    stift.fillText(erbij, 80, y + 34, 196);
   });
 }
 

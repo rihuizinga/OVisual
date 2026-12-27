@@ -1,5 +1,5 @@
 import type { Terreindeel } from '../../../wegen/grond';
-import { magTeVoet, type Straatkaart } from '../../navigatie';
+import { magTeVoet, spoorstroken, type Straatkaart } from '../../navigatie';
 import type { Straathoogte } from '../../omgeving/straat/hoogte/straathoogte';
 import type { Punt } from '../../spoor/spoorpad';
 import { ligtIn } from '../../spoor/wereld';
@@ -13,7 +13,7 @@ const RICHTINGEN = 32;
 const [HALF_M, OVER_M] = [0.9, 1];
 const LAGEN: ReadonlySet<Terreindeel['laag']> = new Set(['begroeid', 'onbegroeid', 'eiland']);
 
-type Kaart = Pick<Straatkaart, 'naar' | 'terrein' | 'wegdelen'>;
+type Kaart = Pick<Straatkaart, 'naar' | 'terrein' | 'wegdelen' | 'plattegrond'>;
 
 interface Vlak {
   ringen: Punt[][];
@@ -23,7 +23,7 @@ interface Vlak {
 const erin = ({ ringen: [rand, ...gaten] }: Vlak, plek: Punt) => ligtIn(plek, rand!) && !gaten.some((gat) => ligtIn(plek, gat));
 
 /** Gras, erf en gewone weg op de grond; nooit water, spoor, een gebouw of een muur. Wat de kaart niet kent, mag ook niet. */
-function vlakkenRond({ terrein, wegdelen, naar }: Kaart, { x, z }: Plaats): Vlak[] {
+function vlakkenRond({ terrein, wegdelen, plattegrond, naar }: Kaart, { x, z }: Plaats): Vlak[] {
   const dichtbij = (ring: readonly Punt[]) => {
     const [xs, zs] = [ring.map(([a]) => a), ring.map(([, b]) => b)];
     const raakt = (maten: number[], hier: number) => Math.min(...maten) < hier + VERST_M && Math.max(...maten) > hier - VERST_M;
@@ -34,10 +34,11 @@ function vlakkenRond({ terrein, wegdelen, naar }: Kaart, { x, z }: Plaats): Vlak
     ...terrein.map((deel) => ({ randen: deel.randen, mag: opGrond(deel) })),
     ...wegdelen.map(({ hoogte, functie, randen }) => ({ randen, mag: hoogte === 0 && magTeVoet(functie) })),
   ];
-  return alles.flatMap(({ randen, mag }) => {
+  const spoor = spoorstroken({ plattegrond, naar }).filter(dichtbij).map((strook) => ({ ringen: [strook], mag: false }));
+  return [...spoor, ...alles.flatMap(({ randen, mag }) => {
     const rand = randen[0]!.map((punt): Punt => naar(punt));
     return dichtbij(rand) ? [{ ringen: [rand, ...randen.slice(1).map((gat) => gat.map((punt): Punt => naar(punt)))], mag }] : [];
-  });
+  })];
 }
 
 /**

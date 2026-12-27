@@ -7,7 +7,7 @@ import { tekenvel, type Stift } from '../../station/basis/tekenvel';
 import type { Busstelsel } from '../stelsel';
 import type { Halteplaats } from '../tram/halte';
 import { matenVan } from './indeling';
-import { bijPerron, HALTEBORD, leegScherm, SCHERM, tekenHaltebord, tekenScherm, wachttijd } from './tekenBorden';
+import { bijPerron, HALTEBORD, leegScherm, SCHERM, tekenHaltebord, tekenScherm, wachttijd, type Nogvraag } from './tekenBorden';
 
 const VEL_BREED = 768;
 /** Zo hoog wordt het vel met alle borden en schermen: rijen van schermen, daaronder rijen van haltebordjes. */
@@ -63,15 +63,15 @@ export function maakBorden(plaatsen: readonly Halteplaats[]) {
   return {
     beeld,
     /** Zet de tijden op de schermen; kost niets zolang er hetzelfde blijft staan. */
-    toon(alle: readonly Haltevertrek[] | null, nu: number) {
+    toon(alle: readonly Haltevertrek[] | null, nu: number, nogNietWeg: Nogvraag) {
       const minuut = Math.floor(nu / 60_000);
       for (const scherm of schermen) {
-        const ritten = bijPerron(alle, scherm.letter, nu);
+        const ritten = bijPerron(alle, scherm.letter, nu, nogNietWeg);
         const regels = ritten.map((rit) => `${rit.lijn} ${rit.bestemming} ${wachttijd(rit, nu)}`);
         const staat = [minuut, leegScherm(alle), ...regels].join('|');
         if (staat === scherm.stond) continue;
         scherm.stond = staat;
-        teken(scherm.plek, (pen) => tekenScherm(pen, scherm.letter, alle, nu));
+        teken(scherm.plek, (pen) => tekenScherm(pen, scherm.letter, ritten, leegScherm(alle), nu));
         map.needsUpdate = true;
       }
     },

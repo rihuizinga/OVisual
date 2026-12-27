@@ -19,10 +19,17 @@ function maak() {
 }
 
 test('de knoppen staan boven het ding, met een steeltje ernaartoe', () => {
-  const { vak, kaart, steel } = maak();
+  const { vak, kaart, steel, echt } = maak();
+  echt.toggleAttribute('data-altijd', false);
   zetPlekken(vak, { ding: { x: 0.5, y: 0.4 }, rondom: [] });
   expect(kaart()).toEqual([115, 208]);
   expect(steel()).toBe('22px');
+  // Zit je, dan is er geen ding om naar te wijzen; en zonder plek hangen de knoppen laag, niet voor het raam.
+  echt.toggleAttribute('data-altijd', true);
+  zetPlekken(vak, { ding: { x: 0.5, y: 0.4 }, rondom: [] });
+  expect(steel()).toBe('0px');
+  zetPlekken(vak, { ding: null, rondom: [] });
+  expect(kaart()[1]).toBeGreaterThan(0.7 * HOOG);
 });
 
 test('waar het ding ook staat, de knoppen blijven in beeld en buiten het deel waar je duim loopt; zit je, dan mag het lager', () => {
@@ -34,7 +41,7 @@ test('waar het ding ook staat, de knoppen blijven in beeld en buiten het deel wa
     expect(x).toBeGreaterThanOrEqual(0);
     expect(x + 160).toBeLessThanOrEqual(BREED);
     expect(y).toBeGreaterThan(60);
-    expect(y + 90).toBeLessThan((zit ? 0.75 : LOOPDEEL) * HOOG);
+    expect(y + 90).toBeLessThan((zit ? 0.92 : LOOPDEEL) * HOOG);
   }
 });
 
@@ -63,7 +70,7 @@ test('zit je naast iemand, dan staat opstaan onder de knop van je buur, en bedek
     for (const erbij of [null, { x: 0.5, y: 0.1 }, { x: 0.4, y: 0.9 }]) {
       zetPlekken(vak, { ding, erbij, rondom: [] });
       expect(plek(tweede)[1]).toBeGreaterThanOrEqual(kaart()[1] + 90 + 8);
-      expect(plek(tweede)[1] + 60).toBeLessThan(0.75 * HOOG);
+      expect(plek(tweede)[1] + 60).toBeLessThan(0.92 * HOOG);
     }
   }
 });
@@ -133,7 +140,25 @@ test('zit je op een bank, dan hangt Sta op naast je lijf, onder je hoofd en zond
   const [links, boven] = kaart();
   expect(links).toBeGreaterThan(BREED / 2 + 0.06 * HOOG * 0.45);
   expect(boven).toBeGreaterThanOrEqual(Math.floor(0.56 * HOOG));
-  expect(boven + 90).toBeLessThan(0.75 * HOOG);
+  expect(boven + 90).toBeLessThan(0.92 * HOOG);
   expect(steel()).toBe('0px');
   expect(echt.hasAttribute('data-op-plek')).toBe(true);
+});
+
+test('na een tik blijft er geen knop hangen bij iemand die je niet ziet', () => {
+  const { vak, echt } = maak();
+  document.body.append(vak.parentElement!);
+  echt.removeAttribute('data-altijd');
+  const knop = echt.appendChild(document.createElement('button'));
+  // Een knop houdt na een tik de aandacht; alleen met een toetsenbord zie je waar je bent.
+  const zoek = echt.querySelector.bind(echt);
+  let toets = false;
+  echt.querySelector = ((wat: string) => (wat === ':focus-visible' ? (toets ? knop : null) : zoek(wat))) as typeof echt.querySelector;
+  knop.focus();
+  zetPlekken(vak, { ding: null, rondom: [] });
+  expect(echt.hasAttribute('data-op-plek')).toBe(false);
+  toets = true;
+  zetPlekken(vak, { ding: null, rondom: [] });
+  expect(echt.hasAttribute('data-op-plek')).toBe(true);
+  vak.parentElement!.remove();
 });

@@ -49,6 +49,8 @@ interface Omgeving {
   /** In een trein schijnen de lampen ook op jou. */
   inTrein: boolean;
   doorEigenOgen: boolean;
+  /** Je zit in een auto met donkere ruiten: dan zie je jezelf niet. */
+  verborgen: boolean;
   /** Wat je vasthoudt, zoals een broodje. */
   inHand: THREE.Object3D | null;
 }
@@ -60,14 +62,17 @@ export function maakIk(scene: THREE.Scene) {
   let lampen = 0;
   scene.add(figuur.groep, doel.ring);
   return {
-    toon(houding: Personagehouding, sec: number, { trap, reik, scan, lezer, route, oog, inTrein, doorEigenOgen, inHand }: Omgeving) {
+    toon(
+      houding: Personagehouding, sec: number,
+      { trap, reik, scan, lezer, route, oog, inTrein, doorEigenOgen, inHand, verborgen }: Omgeving,
+    ) {
       figuur.zetLamplicht(inTrein ? LAMPLICHT * lampen : 0);
       figuur.houd(0, inHand);
       const bezig = { trap: trap ?? undefined, reik, ...(scan && { scan }), ...(lezer && { lezer }) };
       figuur.zet(0, { ...houding, ...bezig, zonderHoofd: doorEigenOgen }, sec);
       figuur.klaar(oog);
       // Je eigen hand zie je wel als je je pas laat zien.
-      figuur.groep.visible = !doorEigenOgen || houding.kaart !== undefined;
+      figuur.groep.visible = !verborgen && (!doorEigenOgen || houding.kaart !== undefined);
       doel.zet(route.at(-1), houding);
     },
     /** Hoe fel de lampen in de trein branden, van 0 tot 1. */

@@ -18,6 +18,7 @@ import { draagtLinks, zetDraagarm } from './hand/dragen';
 import type { Drager, Personagehouding } from './hand/drager';
 import { BEKER, zetSlok } from './hand/drinken';
 import { zetReisgoed } from './hand/reisgoed';
+import { legKlaphanden } from './hand/klappen';
 import type { Draagwijze, Greep } from './hand/vasthouden';
 import { zetVingers } from './hand/vingers';
 import { volgWerk } from './werk';
@@ -40,7 +41,7 @@ export type { Personagehouding };
 
 export const VASTHOUDEN = { telefoon: LAGEN.indexOf('telefoon'), koffie: LAGEN.indexOf('koffie') };
 
-const [ZWAAIEN, WACHTEN] = [LAGEN.indexOf('zwaaien'), LAGEN.indexOf('wachten')];
+const [ZWAAIEN, WACHTEN, KLAPPEN] = [LAGEN.indexOf('zwaaien'), LAGEN.indexOf('wachten'), LAGEN.indexOf('klappen')];
 
 const pose = new Float32Array(POSE_MAAT);
 const extra = new Float32Array(POSE_MAAT);
@@ -172,6 +173,8 @@ function zetBagage(s: Toestand, h: Personagehouding, drager: Drager) {
   if (drager.fluit) zetFluit(pose, s.fluit, drager.bol);
   else zetReisgoed(pose, drager, vloeiend(s.loop), s.zit, w, thuis);
   legRolstoel(pose, s.stoel, drager.schaal, vrij);
+  // Wie duwt of piano speelt, heeft zijn handen niet vrij.
+  legKlaphanden(pose, h.duwt || h.handen ? 0 : vloeiend(s.lagen[KLAPPEN]!) * w, h.klap, Math.max(s.zit, s.stoel.zit), s.eigen, drager);
   s.incheck.zet(pose, h.hoek, w * (1 - s.rit.rijdt));
   s.controle.zet(pose, h.hoek, w * (1 - s.rit.rijdt), drager.bol);
 }

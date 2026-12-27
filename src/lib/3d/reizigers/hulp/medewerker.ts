@@ -12,8 +12,8 @@ import { maakToeloper } from './toelopen';
 const VLOEI_S = 0.5;
 
 export interface Spraak {
-  /** Zegt iets boven iemands hoofd. */
-  roep: (r: Reiziger, tekst: string) => void;
+  /** Zegt iets tegen jou, boven iemands hoofd. */
+  zegJou: (r: Reiziger, tekst: string) => void;
   /** Jij en het beeld kijken naar wie je aanspreekt; null als dat voorbij is. */
   kijkNaar: (r: Reiziger | null) => void;
 }
@@ -45,7 +45,7 @@ export function maakMedewerker({ nr, wie, dienst, uiterlijk, wereld, speler, tek
       r.houding = { x, y, z, hoek, gebaar: 'staan', snelheid: 0 };
       [thuis, zichtbaar] = [plek, teken(plek) ? 0 : 1];
     },
-    roep: (tekst: string) => spraak()?.roep(r, tekst),
+    roep: (tekst: string) => spraak()?.zegJou(r, tekst),
     kijkAan(gebaar: 'praten' | 'luisteren', gezicht: 'blij' | 'neutraal' = 'neutraal') {
       r.aandacht = { voor: speler.plek, gebaar, gezicht };
     },

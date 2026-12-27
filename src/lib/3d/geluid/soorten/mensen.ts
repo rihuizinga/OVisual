@@ -1,5 +1,5 @@
 import { accordeon, chips, gitaar, krant, paraplu, rits } from '../klank/spullen';
-import { applaus, baby, blaf, hoest, kind, lach, nagels, nies, telefoonstem } from '../klank/volk';
+import { baby, blaf, HANDEN, hoest, kind, klap, lach, nagels, nies, telefoonstem } from '../klank/volk';
 import { kort, LAAG, soms, type Soort } from './soort';
 
 export const MENSEN = {
@@ -15,7 +15,7 @@ export const MENSEN = {
     { rate: LAAG, stilte: [1.5, 5], belang: 1.2 }),
   accordeon: soms('Straatmuzikant met accordeon, eigen wijsjes', 'er staat een accordeonist', [4, 45, 0.4], accordeon,
     { rate: LAAG, stilte: [1.5, 5], belang: 1.2 }),
-  applaus: kort('Een groepje klapt', 'de muzikant is klaar', [3, 35, 0.4], applaus),
+  klap: kort('Iemand klapt één keer in zijn handen', 'een liedje is uit', [2.5, 34, 0.34], klap, { varianten: HANDEN * 3, belang: 0.6 }),
   telefoonstem: kort('Dun stemmetje uit een telefoon, niet te verstaan', 'iemand belt met de luidspreker aan', [1.2, 8, 0.24], telefoonstem,
     { rate: LAAG, belang: 0.7 }),
   chips: kort('Iemand eet chips', 'iemand op een bankje eet iets', [1.2, 8, 0.26], chips, { belang: 0.7 }),

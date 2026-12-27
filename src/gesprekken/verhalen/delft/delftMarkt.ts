@@ -22,9 +22,9 @@ export default [
     maat: ['blij', 'Probeer het maar. Alleen met je vinger. … Zie je, na een tijdje geeft niet het orgel de maat aan, maar jij.', {
      'Ik voel de macht!': 'eindmacht', 'Mijn vinger is moe.': ['eindmacht', 'Dan weet je wat hij doormaakt.'] }],
     beter: ['blij', 'Die ene. Die kijkt ook een beetje opzij, of de ander wel oplet. Dat zijn geen vrienden.', {
-     'Al jaren niet.': 'eindbel', 'Ze horen toch bij elkaar.': 'eindbel' }],
+     'Al jaren niet.': 'eindbel', 'Ze horen toch bij elkaar.': ['eindbel', 'Dat zeggen ze van broers ook altijd.'] }],
     klap: ['blij', 'Klappen? Nu? Midden in het liedje? … Weet je wat, als jij het doet, doe ik mee.', {
-     'Eén, twee…': 'eindklap', 'Jij eerst.': 'eindklap' }],
+     'Eén, twee…': 'eindklap', 'Jij eerst.': ['eindklap', 'Samen dan. Nu!'] }],
     eindteam: ['blij', 'Kijk hem staan. Morgen neem ik een stokje mee naar kantoor.',
       { weerzien: 'Ik had een stokje mee. Niemand vroeg iets. Maar ze waren wel stiller dan anders.' }],
     eindmacht: ['blij', 'Pas op, hoor. Ik heb een keer zo gestaan tot het donker was. Ik kon het orgel toch niet zomaar achterlaten?',
@@ -39,7 +39,7 @@ export default [
     { over: 'delft', titel: 'Ontsnapt in een kist vol boeken', leeftijd: ['volwassen', 'oud'], als: { plek: ['stad'], bij: 'hugo' } }, {
     begin: ['blij', 'Weet je hoe die man van dat standbeeld uit de gevangenis kwam? In een boekenkist.', {
      'In een kist?': 'kist', 'Wie is het?': 'wie', 'Slim bedacht.': 'slim' }],
-    kist: ['verbaasd', 'Opgevouwen, met het deksel dicht. En twee soldaten maar tillen. Ze klaagden nog dat hij zo zwaar was.', {
+    kist: ['verbaasd', 'Opgevouwen, met het deksel dicht. En de soldaten maar tillen. Ze zeggen dat er een klaagde over het gewicht.', {
      'Hadden ze niks door?': 'door', 'Dat zou ik nooit durven.': 'durven' }],
     wie: ['neutraal', 'Hugo de Groot. Hij wist alles van de wet. En toch zat hij vast. Dat zie je mijn neef nog niet uitleggen.', {
      'Is je neef ook zo slim?': 'neef', 'Hoe kwam hij dan weg?': ['kist', 'Met de post, zou je bijna zeggen.'] }],
@@ -51,10 +51,10 @@ export default [
     durven: ['neutraal', 'Ik ook niet. Ik krijg het al benauwd in een trui met een col. En hij kon niet eens niezen.', {
      'Of hoesten.': ['maria', 'Of zeggen: iets meer naar links graag.'], 'Ik zou meteen gaan lachen.': 'eindlach' }],
     neef: ['blij', 'Mijn neef praat altijd. Laatst ook onder water. Die kist was nog geen tien stappen ver gekomen.', {
-     'Stop hem eens in een kist.': 'eindneef', 'Dat is ook een talent.': 'eindneef' }],
+     'Stop hem eens in een kist.': ['eindneef', 'Met een kussen, en een boterham.'], 'Dat is ook een talent.': 'eindneef' }],
     maria: ['blij',
-      'Zij bleef achter in de cel. Alsof er niks aan de hand was. En kijk nu eens om je heen: wie heeft er hier een standbeeld?', {
-     'Hugo.': 'eindmaria', 'Dat is niet eerlijk.': 'eindmaria' }],
+      'Zij bleef achter in dat kasteel. Alsof er niks aan de hand was. En kijk nu eens om je heen: wie heeft er hier een standbeeld?', {
+     'Hugo.': ['eindmaria', 'Hugo, ja. Alleen Hugo.'], 'Dat is niet eerlijk.': 'eindmaria' }],
     eindsaai: ['blij', 'Saai worden tot niemand meer kijkt. Ik doe dat al jaren op feestjes. En dan ben ik ineens thuis.',
       { weerzien: 'Ik was laatst weer weg voordat ze het merkten. Zonder kist. Ik word er steeds beter in.' }],
     eindlach: ['blij', 'Een kist die lacht. Dan had hier iemand anders gestaan. Een soldaat, denk ik, met een heel verbaasd gezicht.',
@@ -82,9 +82,9 @@ export default [
       'Een broodrooster. Met een kaartje voor Annelies. Die staat nu bij twee mensen die Bram en Youssef kennen, en mij niet.', {
      'Vroeg je hem terug?': 'eindrooster', 'En Annelies?': 'goede' }],
     goede: ['verdrietig', 'Ik kwam binnen toen ze gingen opruimen. Annelies zei: waar was jij nou? Ik zei: op een bruiloft.', {
-     'Dat was eerlijk.': 'eindeerlijk', 'Werd ze boos?': 'eindeerlijk' }],
+     'Dat was eerlijk.': ['eindeerlijk', 'Dat vond ik ook. Ik schrok er zelf van.'], 'Werd ze boos?': 'eindeerlijk' }],
     taart: ['blij', 'Twee stukken. En ik sta op de groepsfoto. Vooraan nog wel, want iemand zei: kom er toch bij!', {
-     'Die foto hangt nu ergens.': 'eindfoto', 'Hebben ze je nooit gezocht?': 'eindfoto' }],
+     'Die foto hangt nu ergens.': 'eindfoto', 'Hebben ze je nooit gezocht?': ['eindfoto', 'Nooit. Ik hoor er nu bij, geloof ik.'] }],
     moeder: ['blij', 'Een oom vroeg van welke kant ik was. Ik zei: van de overkant. Dat klopte, want daar stond mijn fiets.', {
      'Heel sterk.': 'eindfoto', 'En je cadeau?': 'cadeau' }],
     eindrooster: ['blij', 'Dat doe je niet. En het was ook best een mooie dag voor ze. Ik hoop dat het brood lukt.',
@@ -106,13 +106,13 @@ export default [
     zoeken: ['neutraal', 'Kruimels, zeggen ze. Maar ze pikken ook als er niets ligt. Ik denk dat het een soort knikken is.', {
      'Ze zijn het eens.': 'knik', 'Of ze doen maar alsof.': 'niets' }],
     rij: ['blij', 'Natuurlijk. Je hebt er dan al een kwartier in zitten. Uiteindelijk kwam ik bij een deur, en daar zat een briefje op.', {
-     'Wat stond erop?': 'eindrij', 'Laat me raden: gesloten.': 'eindrij' }],
+     'Wat stond erop?': 'eindrij', 'Laat me raden: gesloten.': ['eindrij', 'Bijna.'] }],
     dikke: ['verbaasd', 'Zie je hoe hij loopt? Borst vooruit, en er komt niemand aan de kant. Dan maar er zelf omheen, denkt hij.', {
-     'Dat heet ervaring.': 'einddik', 'Loop eens zo mee.': 'einddik' }],
+     'Dat heet ervaring.': 'einddik', 'Loop eens zo mee.': ['einddik', 'Goed, daar ga ik. Borst vooruit!'] }],
     niets: ['blij', 'Die heeft het door. De rest loopt, vliegt op, landt weer. En hij denkt: straks staan jullie toch weer hier.', {
      'Zo wil ik ook zijn.': 'eindniets', 'Of hij slaapt.': 'knik' }],
     knik: ['blij', 'Knik eens terug. Rustig, met je hele hals. … Nu heb je ergens mee ingestemd. Geen idee waarmee.', {
-     'Kan ik dat terugdraaien?': 'eindknik', 'Als het maar geen vlieg is.': 'eindknik' }],
+     'Kan ik dat terugdraaien?': 'eindknik', 'Als het maar geen vlieg is.': ['eindknik', 'Dat weet je pas achteraf.'] }],
     eindrij: ['blij', '"Ingang aan de andere kant." En daar stond ook een rij. Van mensen die ons hadden gezien.',
       { weerzien: 'Ik sta nergens meer in de rij zonder te vragen. Al twee keer was ik zelf de eerste.' }],
     einddik: ['blij', 'Zie je wel, het werkt. Niemand zegt iets van je als je zo loopt. Ze denken dat je ergens over gaat.',
@@ -132,15 +132,15 @@ export default [
     welk: ['blij', 'Dat is de kunst. Je draait er een los, je draait hem weer vast. En dan de volgende. Een heel lange avond.', {
      'En, gevonden?': 'draai', 'Met muziek erbij?': 'muziek' }],
     laat: ['blij', 'Dat zegt mijn man ook. Een donkere boom is ook gezellig, zegt hij. Hij zegt het vanaf de bank.', {
-     'Hij heeft een punt.': 'bank', 'Geef hem de ladder.': 'bank' }],
+     'Hij heeft een punt.': 'bank', 'Geef hem de ladder.': ['bank', 'Dat heb ik gedaan. Hij is er precies één keer op geweest.'] }],
     draai: ['verbaasd', 'Het was de stekker. Die zat er niet in. Ik had ze toen allemaal gehad, en onze kat zat ernaar te kijken.', {
      'De kat wist het.': 'eindkat', 'Dat vertel je aan niemand.': 'eindstekker' }],
     snoer: ['neutraal', 'Heb ik gedaan. Nu heb ik er vier. Ze liggen in een doos en ze zijn één geheel geworden.', {
-     'Een bal van licht.': 'eindbal', 'Trek aan een eind.': 'eindbal' }],
+     'Een bal van licht.': 'eindbal', 'Trek aan een eind.': ['eindbal', 'Dan komt het andere eind mee. En de doos.'] }],
     muziek: ['blij', 'Eén plaat, steeds dezelfde. Bij het derde liedje zing ik mee, en bij het zesde zingt de buurman mee. Door de muur.', {
-     'Zingt hij mooi?': 'eindbuur', 'Nodig hem uit.': 'eindbuur' }],
+     'Zingt hij mooi?': 'eindbuur', 'Nodig hem uit.': ['eindbuur', 'Heb ik al gedaan.'] }],
     bank: ['blij', 'Nu heeft hij een lamp naast de boom gezet. "Ook licht," zegt hij. En het ergste is: het staat best leuk.', {
-     'Niet tegen hem zeggen.': 'eindlamp', 'Dat is dan opgelost.': 'eindlamp' }],
+     'Niet tegen hem zeggen.': 'eindlamp', 'Dat is dan opgelost.': ['eindlamp', 'Was het maar zo.'] }],
     eindkat: ['blij', 'Natuurlijk wist hij het. Hij zat op het snoer. Hij had alleen maar even hoeven wijzen.',
       { weerzien: 'Hij brandt! Meteen! De kat was erbij en keek een beetje teleurgesteld.' }],
     eindstekker: ['blij', 'Alleen aan jou. En ik zie dat jij ook weleens een stekker bent vergeten. Je knikte iets te snel.',

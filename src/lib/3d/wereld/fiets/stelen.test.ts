@@ -78,7 +78,7 @@ function zoekRand(): Stand {
 
 test('een fiets tegen een muur of reling kun je stelen, neerzetten en terugzetten', () => {
   const rand = zoekRand();
-  const { rij, gestolen, terug, namen, ga, doe, fiets, speler, wacht } =
+  const { rij, gestolen, terug, namen, ga, doe, fiets, speler } =
     maak([{ ...rand, id: 'a', type: 'sportfiets', kleur: '#a3342b', helling: 0.1 }]);
   ga(naast(rand, 1.2));
   expect(namen()).toEqual(['Fiets stelen']);
@@ -92,7 +92,8 @@ test('een fiets tegen een muur of reling kun je stelen, neerzetten en terugzette
   // Verderop blijft hij staan, en het blijft de fiets van een ander.
   for (let t = 0; t < 12; t += SEC) fiets.ververs(SEC, { opzij: 0.3, vooruit: 1, rennen: false }, 0);
   expect(Math.hypot(speler.stand().x - rand.x, speler.stand().z - rand.z)).toBeGreaterThan(3);
-  wacht(1);
+  expect(fiets.rijdt()).toBe(true);
+  for (let t = 0; t < 3; t += SEC) fiets.ververs(SEC, { ...STIL, vooruit: fiets.ververs(0, STIL, 0)!.snelheid > 0.1 ? -1 : 0 }, 0);
   doe('Neerzetten');
   expect(fiets.heeft()).toBe(false);
   expect(namen()).toEqual(['Fiets stelen']);

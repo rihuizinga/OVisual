@@ -178,7 +178,8 @@ it('telt bestrating die aan de stoep vastzit mee als stoep, maar nooit langs het
   const spoor = { soort: 'trein', hoogte: 0, lijn: [graden(40, 50), graden(40, 90)] };
   const terrein = [water, plein(-20, 30, 0, 45), plein(7, 30, 20, 45, 'erf'), plein(27, 30, 40, 60), plein(-20, 60, 0, 70)];
   const metSpoor = { ...plattegrond, sporen: [spoor] } as Plattegrond;
-  const navigatie = maakNavigatie({ vloeren: straatVloeren({ ...kaart, terrein, plattegrond: metSpoor }) });
+  const stoepen = straatVloeren({ ...kaart, terrein, plattegrond: metSpoor }).filter((vloer) => !isOpenGrond({ vloer }));
+  const navigatie = maakNavigatie({ vloeren: stoepen });
   expect(navigatie.route(straat(-10, 0), straat(-10, 40))).not.toBeNull();
   // Een erf, een stuk waar het spoor langs loopt, en een los stuk verderop.
   for (const [x, z] of [[14, 40], [34, 40], [-10, 65]] as const) expect(navigatie.vloerBij(straat(x, z))).toBeNull();
@@ -202,9 +203,17 @@ it('over gras en trambaan loop je zelf overal, maar een route alleen als het nie
   expect(over.filter(({ x }) => x > 20.1 && x < 26.9).every(({ z }) => Math.abs(z) <= 1.01)).toBe(true);
 });
 
-it('ligt er treinspoor op straat, dan komt er geen open grond bij', () => {
-  const gras: Terreindeel = { laag: 'begroeid', functie: null, oppervlak: 'groenvoorziening', hoogte: 0, randen: [rand(40, -30, 60, 30)] };
-  const spoor: Terreindeel = { ...gras, laag: 'weg', functie: 'spoorbaan', randen: [rand(60, -30, 70, 30)] };
-  expect(straatVloeren({ ...kaart, terrein: [gras] }).some((vloer) => isOpenGrond({ vloer }))).toBe(true);
-  expect(straatVloeren({ ...kaart, terrein: [gras, spoor] }).some((vloer) => isOpenGrond({ vloer }))).toBe(false);
+it('waar een trein op straat rijdt ligt nooit een vloer, ook niet waar de kaart een weg of gras tekent', () => {
+  const gras: Terreindeel = { laag: 'begroeid', functie: null, oppervlak: 'groenvoorziening', hoogte: 0, randen: [rand(40, -30, 90, 30)] };
+  const spoorbaan: Terreindeel = { ...gras, laag: 'weg', functie: 'spoorbaan', randen: [rand(90, -30, 95, 30)] };
+  const lijn = ([[-40, 60], [120, 60]] as const).map(([x, z]) => graden(x, z));
+  const spoor = { soort: 'trein' as const, hoogte: 1, lijn: ([[60, -40], [60, 40]] as const).map(([x, z]) => graden(x, z)) };
+  const plattegrond = { ...kaart.plattegrond, sporen: [spoor, { ...spoor, lijn }] };
+  const navigatie = maakNavigatie({ vloeren: straatVloeren({ ...kaart, terrein: [gras, spoorbaan], plattegrond }) });
+  expect([50, 58, 62, 80].map((x) => navigatie.vloerBij(straat(x, 0)) !== null)).toEqual([true, true, true, true]);
+  expect([59, 60, 61, 92].map((x) => navigatie.vloerBij(straat(x, 0)))).toEqual([null, null, null, null]);
+  let ik = straat(50, 0);
+  for (let i = 0; i < 80; i++) ik = navigatie.stap(ik, 0.45, 0);
+  expect(ik.x).toBeLessThan(59);
+  expect(navigatie.route(straat(50, 0), straat(80, 0), { overGrond: true })).toBeNull();
 });

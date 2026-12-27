@@ -1,5 +1,6 @@
 import type { Gesprek, LosseZin, Marktkraam, Uitwisseling } from '@/lib/gesprek';
 import type { Botszinnen } from './gesprekken';
+import type { Stadszinnen } from './straat';
 
 export type Kreten = Readonly<Record<Marktkraam, readonly string[]>>;
 
@@ -9,6 +10,7 @@ export interface Tekstbron {
   laadUitwisselingen: () => Promise<readonly Uitwisseling[]>;
   laadLosseZinnen: () => Promise<readonly LosseZin[]>;
   laadBotszinnen: () => Promise<Botszinnen>;
+  laadStadszinnen: () => Promise<Stadszinnen>;
   laadMarktkreten: () => Promise<Kreten>;
 }
 

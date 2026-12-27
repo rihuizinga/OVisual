@@ -6,7 +6,9 @@ Vite + React + TypeScript, met een kleine Hono-server.
 
 ## Commando's
 - `npm run dev`: app (poort 5173) en server (poort 3001)
-- `npm run check`: types, lint en alle tests. Bij elke commit draaien types, lint en de tests die bij de wijziging horen
+- `npm run check`: types, lint en alle tests. Bij elke commit draaien types, lint en de lichte tests die bij de wijziging horen
+- Proeven langer dan 5 seconden staan in `scripts/proeven/zwaar.json`: die draait GitHub, en de haak alleen als je de proef zelf wijzigt. Draai
+  de zware proeven van je eigen onderdeel met de hand als je dat onderdeel verandert. Verplaats je er een, pas dan de lijst aan
 - Naar `main` gaat alleen wat GitHub volledig heeft gecontroleerd: push eerst naar `controle/<naam>` of `bouw/<naam>` (`controle.yml`)
 - `npm run build`: productieversie in `dist/`
 - In een cloudsessie van Claude: start de server met `NODE_USE_ENV_PROXY=1 NS_API_KEY=proxy-injected`
@@ -82,60 +84,8 @@ als afbeelding bij elke afgeronde stap.
 - Noem drukte "verwacht", tenzij de bron echt live meet. Toon "onbekend" als data ontbreekt.
 - Toon bij live posities de tijd van de laatste update.
 
-### Bevindingen datatest (25 december 2026, één meting laat op de avond)
-- OVapi `vehiclePositions.pb`: bus en tram live, met "onderweg" of "bij halte".
-  Rotterdamse metro (`M006` t/m `M010`) grotendeels met positie.
-- Amsterdamse metro (GVB 50 t/m 54): wel ritten en status, maar geen posities.
-  Toon die op basis van haltes, niet als exacte plek.
-- Geen drukte in deze feed.
-- OVapi geeft snel fout 429. Haal data alleen via `server/` op, met cache en
-  wachttijd na een 429; nooit vanaf elk apparaat.
-- Dienstregeling (`gtfs-nl.zip`) gaf steeds 429; `overpass-api.de` verbreekt de verbinding.
 
-PDOK (geen sleutel): BGT voor sporen, perrons (`kunstwerkdeel_vlak`, type
-`perron`) en trappen, BRT voor de kaartachtergrond. Bronvermelding verplicht.
-
-OpenStreetMap: spoornummers in `server/osm/spoornummers.json`, uit Overture Maps
-(`theme=base/type=infrastructure`, klasse `stop_position`, tag `local_ref` of `ref`).
-Om te verversen: filter een nieuwe uitgave op Nederland. Bronvermelding verplicht (ODbL).
-
-3D (`src/lib/3d`, scherm in `src/features/station3d`): gebouwen uit de Kadaster 3D Basisvoorziening, daken
-en grond uit de luchtfoto (WMS, max. 2048 pixels per verzoek). Treinen ontstaan uit
-de zijaanzichten van NS (`vt.ns-mlab.nl`), die de server doorgeeft; ze staan bewust
-niet in de repo.
-
-Eén filmische stijl in 3D: warm laag licht, echte daken uit de luchtfoto en wit alleen als het sneeuwt.
-- Van bovenaf (Route, Station) maakt `filmischeSfeer` het altijd licht genoeg; op de grond zie je het echte licht van nu.
-- Gevelkleuren zijn meestal een schatting uit bouwjaar, maat en vorm (`omgeving/pand/uiterlijk/stijl.ts`); soms weet OpenStreetMap ze. Zie `docs/omgeving.md`.
-- Ondergrondse stations (`lagen.ts`) krijgen een eigen hal. Wanden en plafond zijn nagemaakt, perrons en sporen zijn echt.
-- Lopen: vegen is de standaard, knoppen zijn een keuze (WCAG 2.5.7).
-- `PLAN.md` houdt bij wat de eigenaar wil en wat klaar is.
-
-Weer: Open-Meteo via `/api/weer`, tien minuten bewaard. Gratis versie heeft een
-daglimiet per internetadres en is niet voor commercieel gebruik. Weigert de bron, dan geeft
-de server hooguit 3 uur oud weer met de tijd erbij, en anders vraagt de app het zelf, met alleen de plek van het station (`src/lib/weer.ts`).
-Lukt dat ook niet, dan is de lucht neutraal bewolkt. Bronvermelding verplicht (CC BY 4.0).
-
-Looproutes (`server/osm`): voetpaden en trappen uit Overture in `looppaden.json.gz`.
-`verdiepingen.ts` leidt de verdieping af, `looproute.ts` zoekt de weg. Is een route of
-traprichting niet zeker, toon dan niets: nooit een verkeerde richting.
-
-NS (`https://gateway.apiportal.ns.nl/`, header `Ocp-Apim-Subscription-Key`):
-- `virtual-train-api/api/vehicle`: positie, snelheid, richting, nauwkeurigheid.
-- `reisinformatie-api/api/v3/trips`: station naar station, met via, sporen,
-  uitstapzijde en verwachte drukte (`LOW`, `UNKNOWN`, ...). Deur-tot-deur mag
-  niet met deze sleutel (`API_KEY_NOT_ALLOWED`).
-- `reisinformatie-api/api/v2/departures`: `departureStatus` is `ON_STATION` als de
-  trein er staat. `UNKNOWN` betekent niet dat hij er niet staat.
-- `virtual-train-api/api/v1/trein/{rit}/{station}?features=zitplaats,drukte,platformitems`:
-  lengte, materieeldelen, faciliteiten (o.a. `TOILET`) en `rijrichting`.
-  `perronVoorzieningen` geeft perronletters, roltrappen en liften ten opzichte
-  van de trein, in pixels (`lengteInPixels` = `lengteInMeters`).
-  Gezien in Utrecht en Eindhoven; niet in de steekproef van Amsterdam,
-  Rotterdam, Den Haag en Leiden (`debug` meldt dat dan).
-- Ritten na middernacht horen bij de vorige dienstdag (`dienstdagMoment`).
-- Toilet is bekend per materieeldeel, niet per rijtuig. Drukte per rijtuig was
-  leeg tijdens de meting; overdag opnieuw testen.
+Gemeten eigenschappen van de bronnen (OVapi, NS, positie, drukte): lees `docs/databronnen.md` voordat je daaraan werkt.
 
 ## Schermen
 - Eén ding tegelijk: toon wat nu telt (`nuLogica.ts`), de rest een tik verder.
@@ -181,34 +131,26 @@ Nog te doen:
 - Drukte per rijtuig: overdag testen of NS die levert.
 - Vertrektijden en favorieten.
 
-## Wensen per feature
-Beloof in de app niets wat de databron niet levert; toon schattingen als "ongeveer".
+Wensen per onderdeel van de reisapp staan in `docs/wensen.md`. Beloof in de app niets wat de databron niet levert.
 
-**Reisadvies**: houdt rekening met via-halte, gekozen vervoermiddelen, "zonder
-trappen" en "extra overstaptijd" uit `Zoekvraag`. Kan de bron een optie niet
-toepassen, meld dat dan bij het advies.
+## Nieuwe chat of nieuwe agent
+- Begin met de skill `ovisual-begin`. `docs/stand.md` zegt wat online is, wat klaarligt, wat op pauze staat en welk
+  onderdeel bij welke tak hoort. Lees dat bestand altijd voordat je iets wijzigt.
+- Eén onderdeel heeft op elk moment één tak en één bouwer. Is er al een tak, werk dan daarop verder; begin geen tweede.
+- Naar `main` gaat alles via de skill `ovisual-uitbrengen`. Stop je, gebruik dan `ovisual-afronden`.
 
-**Livekaart**: alleen de treinen uit de eigen reis (besluit gebruiker: andere
-voertuigen zijn niet relevant). Geldt voor alle schermen, ook 3D.
-
-**Aansluitingen** (in reisdetails, zelfde positiedata als de livekaart)
-- Waar is het aansluitende voertuig: onderweg, bijna op het station, op het
-  station of vertrokken. Met spoor en tijd van de laatste update.
-- Hoeveel overstaptijd er nu over is, en of de aansluiting krap wordt.
-- "Op het station" alleen tonen als de bron dat meldt of de positie recent is.
-
-**Instaphulp**
-- Ligging van sporen en perrons, en waar de trein ongeveer stopt.
-- Ligging van tram-, bus- en metrohaltes bij het station, met per perron de lijn
-  en richting, en de looproute ernaartoe.
-- Reiziger tikt het eigen rijtuig aan; de app geeft de kortste looproute.
-- Trappen, roltrappen en liften, met "omhoog" of "omlaag" als de verdieping bekend is.
-- Voorkeur "zonder trappen".
-- Toiletten in de trein, per rijtuig.
-
-**Kaart (gedeeld)**: kijkrichting als kegel in `src/lib/kompas/` en
-`src/components/kaart/`. Breder bij onzekerheid, weg zonder betrouwbare meting.
-Locatie en richting blijven op het apparaat.
+## Zuinig werken
+Driekwart van de kosten is het opnieuw lezen van de voorgeschiedenis, bij elke stap.
+- Standaard bouwt één agent; hooguit drie tegelijk, en alleen aan onderdelen die elkaar niet raken. Meer alleen als de
+  eigenaar daar in dit gesprek om vraagt. Een agent start zelf geen hulpagenten.
+- Bundel opdrachten in één stap en houd uitvoer kort (`tail`, `grep`, `--stat`). Lees alleen het deel van een bestand dat je nodig hebt.
+- Wacht met één achtergrondtaak die zichzelf meldt. Vraag de stand niet steeds opnieuw op.
+- Agents melden zich één keer, als iets klaar is of vastzit. Geen tussenstand en geen bedankje.
+- Een nieuw onderwerp hoort in een nieuwe chat. Leg eerst de stand vast.
+- Opus op medium voor 3D, lastige fouten en samenvoegen; Sonnet voor duidelijke klussen; Haiku voor herhaalwerk.
+- De Huiskamer wordt alleen bijgewerkt als de eigenaar erom vraagt. Agents schrijven geen dagboek en geen samenvatting uit
+  zichzelf, alleen op verzoek; dan één keer kort, uit git en `docs/stand.md`. Er draait geen Koerier op de achtergrond.
+- Zuinig is nooit een reden om proeven over te slaan of iets ongetest klaar te noemen.
 
 ## Werken met meer agents
 - Een nieuwe agent die bouwt of test krijgt meteen een eigen cloudcomputer. Op de

@@ -1,5 +1,5 @@
 import type { Bedienbaar, Handeling, Plaats, Stand } from '../../wereld/typen';
-import { vanaf } from '../rijden/plaats';
+import { zoekAfstap } from '../rijden/plaats';
 import type { Stallingplek } from '../stalling/bouwStalling';
 import { voorPlek } from '../stalling/opstelling';
 import type { Kern } from './kern';
@@ -18,13 +18,17 @@ type Fietsding = Bedienbaar & { sta: NonNullable<Bedienbaar['sta']> };
 const maak = (id: string, naam: string, gebaar: Handeling['gebaar'], doe: () => void): Handeling => ({ id, naam, gebaar, doe });
 
 /** Waar je staat om bij de stilstaande fiets te kunnen. */
-export function staBij({ rek, ruststand, opzet: { stalling, loopbaar } }: Kern): Stand {
+export function staBij({ rek, fiets, ruststand, opzet: { stalling, loopbaar } }: Kern): Stand {
   const plek = rek();
   if (plek && stalling) return stalling.naarWereld(voorPlek(plek, plek.boven ? 1.95 : 1.35));
   const stand = ruststand();
-  const naast = vanaf(stand, 0, -0.6);
-  return { ...(loopbaar(naast) ?? naast), hoek: stand.hoek + Math.PI / 2 };
+  // Langs een kade of muur is er maar aan één kant plaats.
+  const naast = zoekAfstap({ ...stand, basis: fiets.soort.basis }, loopbaar) ?? stand;
+  return { x: naast.x, y: naast.y, z: naast.z, hoek: Math.atan2(stand.x - naast.x, naast.z - stand.z) };
 }
+
+/** In een rek kun je er alleen vanuit het gangpad bij. */
+const losVan = ({ rek }: Kern) => rek() === null;
 
 /** Het handvat van een goot, ook als die naar beneden hangt. */
 function handvatVan({ opzet: { stalling } }: Kern, plek: Stallingplek): Plaats {
@@ -53,20 +57,36 @@ function rustHandelingen(kern: Kern): Handeling[] {
   return [goot ? trekGoot(kern, goot.id) : maak('pak', kern.opzet.vanAnder ? 'Fiets stelen' : 'Fiets pakken', 'pakken', kern.pak)];
 }
 
+/** Op de standaard, precies waar je nu bent. */
+export function parkeer({ nu, fietser, zetNeer, klink, opzet: { station } }: Kern) {
+  const { x, y, z, hoek } = fietser.stand();
+  nu.straksNeer = false;
+  zetNeer({ station, stand: { x, y, z, hoek } });
+  klink('standaard');
+}
+
 /** Je hebt de fiets aan je hand: opstappen of ergens neerzetten. */
-function handHandelingen({ fietser, klink, zetNeer, opzet: { station } }: Kern): Handeling[] {
-  const { soort, x, y, z, hoek, snelheid } = fietser.stand();
-  const parkeer = maak('standaard', 'Neerzetten', 'pakken', () => {
-    zetNeer({ station, stand: { x, y, z, hoek } });
-    klink('standaard');
-  });
+function handHandelingen(kern: Kern): Handeling[] {
+  const { fietser } = kern;
+  const { soort, snelheid } = fietser.stand();
   return [
     ...(soort && soort !== 'voetgebied' ? [maak('op', 'Opstappen', undefined, fietser.stapOp)] : []),
-    ...(Math.abs(snelheid) < STIL_MS ? [parkeer] : []),
+    ...(Math.abs(snelheid) < STIL_MS ? [maak('standaard', 'Neerzetten', 'pakken', () => parkeer(kern))] : []),
   ];
 }
 
 const maakBel = ({ klink }: Kern): Handeling => maak('bel', 'Bellen', undefined, () => klink('bel'));
+
+/** Je staat stil op de fiets: afstappen, of meteen neerzetten. Dan stap je eerst af en staat hij het volgende beeld. */
+function stilHandelingen({ nu, fietser }: Kern): Handeling[] {
+  return [
+    maak('af', 'Afstappen', undefined, fietser.neemAanDeHand),
+    maak('standaard', 'Neerzetten', 'pakken', () => {
+      fietser.neemAanDeHand();
+      nu.straksNeer = true;
+    }),
+  ];
+}
 
 function handelingen(kern: Kern): Handeling[] {
   const { nu, hier, fietser, opzet } = kern;
@@ -74,7 +94,7 @@ function handelingen(kern: Kern): Handeling[] {
   if (!nu.mee) return rustHandelingen(kern);
   if (fietser.modus() === 'aan de hand') return handHandelingen(kern);
   const kanAf = Math.abs(fietser.stand().snelheid) < STIL_MS && fietser.afstap(opzet.loopbaar);
-  return [...(kanAf ? [maak('af', 'Afstappen', undefined, fietser.neemAanDeHand)] : []), maakBel(kern)];
+  return [...(kanAf ? stilHandelingen(kern) : []), maakBel(kern)];
 }
 
 /** Bij het stuur, of bij het slot of de goot als je daar eerst iets moet doen. */
@@ -87,7 +107,7 @@ function hoofdding(kern: Kern): Fietsding {
       if (goot) return handvatVan(kern, goot);
       return !nu.mee && nu.opSlot ? fiets.punten().slot : fiets.punten().stuur;
     },
-    sta: () => staBij(kern),
+    sta: () => staBij(kern), vanElkeKant: () => losVan(kern),
     handelingen: () => handelingen(kern),
     reden: () => (hier() ? null : `Je fiets staat bij station ${nu.plaats.station}`),
   };
@@ -96,7 +116,7 @@ function hoofdding(kern: Kern): Fietsding {
 const slotding = (kern: Kern): Fietsding => ({
   id: `${kern.opzet.id}-slot`, naam: 'Fietsslot', bereik: BIJ_FIETS_M,
   plek: () => kern.fiets.punten().slot,
-  sta: () => staBij(kern),
+  sta: () => staBij(kern), vanElkeKant: () => losVan(kern),
   handelingen() {
     if (kern.nu.mee) return [];
     return kern.nu.opSlot ? rustHandelingen(kern) : [maak('slot', 'Op slot zetten', 'drukken', () => kern.zetSlot(true))];

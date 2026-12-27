@@ -1,5 +1,5 @@
 import type { GeplaatsteStalling, Loopbaar, Rijdbaar } from '../../fiets';
-import { TRAMOVERSTEEK, type RustigeNavigatie } from '../../navigatie';
+import { isOpenGrond, TRAMOVERSTEEK, type RustigeNavigatie } from '../../navigatie';
 import type { Plaats } from '../typen';
 
 const STOEP = 'stoep:';
@@ -35,7 +35,7 @@ export function maakOndergrond({ navigatie, stalling }: Opzet): Record<'rijdbaar
     const naast = { x: x + dx, y, z: z + dz };
     return navigatie.vloerBij(naast) !== null || Boolean(stalling?.rijdbaar(naast));
   });
-  const isStoep = (id: string) => id.startsWith(STOEP) || id.startsWith(TRAMOVERSTEEK);
+  const isStoep = (id: string) => id.startsWith(STOEP) || id.startsWith(TRAMOVERSTEEK) || isOpenGrond({ vloer: { id } });
   /** Ligt er aan twee kanten tegenover elkaar weg, dan steekt dit pad over en blijf je zitten. */
   function steektOver({ x, y, z }: Plaats): boolean {
     const isWeg = (dx: number, dz: number) => {

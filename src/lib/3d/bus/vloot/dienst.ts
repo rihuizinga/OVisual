@@ -2,7 +2,7 @@ import type { Haltevertrek } from '@/services/ov/types';
 import type { RustigeNavigatie } from '../../navigatie';
 import type { Busstationskaart } from '../halte/delft';
 import { lijnweg, type Lijnweg } from '../rit/lijnen';
-import { kiesBus } from '../rit/planning';
+import { kiesBus, watMoetKomen, type Bezig, type Planvragen } from '../rit/planning';
 import { BOUWPLAATSEN, type Bouwplaats } from '../soort/beeld';
 import { STADSBUS } from '../soort/stadsbus';
 import type { Voertuigsoort } from '../soort/typen';
@@ -15,6 +15,7 @@ import { maakSnelheidskaart } from '../weg/snelheid';
 import { maakBus, type RijdendeBus, type Rijweg } from './bus';
 import { zoekKruisingen, type Zone } from './oversteken';
 import type { Buslink } from './passagier';
+import type { Busgebeurtenis } from '../rit/busrit';
 
 const SOORTEN: Record<Voertuigsoort['naam'], Voertuigsoort> = { bus: STADSBUS, tram: TRAM };
 /** Zo vaak kijken we of er een bus bij moet komen. */
@@ -76,14 +77,15 @@ function maakPlaatsen() {
   };
 }
 
-/** Laat bussen komen op hun echte vertrektijd, en haalt ze weg als ze uit beeld zijn. */
-export function maakDienst(opzet: Dienstopzet) {
-  const { navigatie, speel, bijBus } = opzet;
-  const wegVan = maakWegen(opzet);
-  const geweest = new Set<string>();
-  const plaatsen = maakPlaatsen();
-  let [bussen, vertrekken, wacht]: [RijdendeBus[], readonly Haltevertrek[] | null, number] = [[], null, 0];
-
+/** Staat een rit op jouw bord en moet hij nu komen, dan komt hij ook. */
+function maakBelofte(wegVan: ReturnType<typeof maakWegen>, geweest: ReadonlySet<string>) {
+  let beloofd = new Set<string>();
+  /** Wat er al moest rijden toen we de eerste tijden kregen. */
+  let alOnderweg: ReadonlySet<string> | null = null;
+  function duurt(vertrek: Haltevertrek) {
+    const rijweg = wegVan(vertrek);
+    return rijweg && rijweg.kaart.duurt(rijweg.soort.begin, rijweg.weg.stops[0]!);
+  }
   /** Sta je waar dit vertrek stopt? */
   function bijPerron(vertrek: Haltevertrek, ik: Plaats) {
     const rijweg = wegVan(vertrek);
@@ -91,20 +93,48 @@ export function maakDienst(opzet: Dienstopzet) {
     const { x, z } = rijweg.soort.standOp(rijweg.weg, rijweg.weg.stops[0]!);
     return Math.hypot(x - ik.x, z - ik.z) < BIJ_PERRON_M;
   }
+  return {
+    geldt: (rit: string) => beloofd.has(rit),
+    houd: (rit: string) => void beloofd.delete(rit),
+    wasEr: (rit: string) => alOnderweg?.has(rit) ?? false,
+    /** Kijkt wat er nu moet komen, en geeft wat de planning moet weten. */
+    vragen(vertrekken: readonly Haltevertrek[] | null, nu: number, ik: Plaats): Planvragen {
+      const vragen = {
+        duurt, bijJou: (vertrek: Haltevertrek) => bijPerron(vertrek, ik), beloofd: (rit: string) => beloofd.has(rit),
+      };
+      const komt = watMoetKomen(vertrekken, geweest, nu, vragen);
+      if (vertrekken) alOnderweg ??= new Set(komt.map(({ rit }) => rit));
+      beloofd = new Set(komt.filter((een) => vragen.beloofd(een.rit) || vragen.bijJou(een)).map(({ rit }) => rit));
+      return vragen;
+    },
+  };
+}
+
+const waarIs = ({ vertrek: { rit, perron }, rit: { fase, stop } }: RijdendeBus): Bezig =>
+  ({ rit, perron: perron ?? '', waar: stop > 0 || fase === 'klaar' ? 'weg' : fase === 'staat' ? 'staat' : 'komt' });
+
+/** Laat bussen komen op hun echte vertrektijd, en haalt ze weg als ze uit beeld zijn. */
+export function maakDienst(opzet: Dienstopzet) {
+  const { navigatie, speel, bijBus } = opzet;
+  const wegVan = maakWegen(opzet);
+  const geweest = new Set<string>();
+  const belofte = maakBelofte(wegVan, geweest);
+  const plaatsen = maakPlaatsen();
+  let [bussen, vertrekken, wacht]: [RijdendeBus[], readonly Haltevertrek[] | null, number] = [[], null, 0];
 
   function voegBusToe(nu: number, ik: Plaats) {
-    const bezig = bussen.map(({ vertrek: { rit, perron }, rit: { fase, stop } }) =>
-      ({ rit, perron: perron ?? '', weg: fase === 'rijdt' && stop > 0 }));
-    const vertrek = kiesBus(vertrekken, bezig, geweest, nu, (een) => {
-      const rijweg = wegVan(een);
-      return rijweg && rijweg.kaart.duurt(rijweg.soort.begin, rijweg.weg.stops[0]!);
-    }, (een) => bijPerron(een, ik));
+    const bezig = bussen.map(waarIs);
+    const vertrek = kiesBus(vertrekken, bezig, geweest, nu, belofte.vragen(vertrekken, nu, ik));
     const [rijweg, lijn] = vertrek ? [wegVan(vertrek), lijnweg(vertrek)] : [null, null];
     if (!vertrek || !rijweg || !lijn) return;
     const plaats = plaatsen.vraag(lijn.soort);
     if (!plaats) return;
     geweest.add(vertrek.rit);
-    const bus = maakBus({ vertrek, rijweg, lijn, bouw: plaats.bouw, navigatie, bij: (wat, plek) => speel(wat, plek, lijn.soort) }, nu);
+    belofte.houd(vertrek.rit);
+    // Alleen wat er al was toen jij kwam, mag er meteen staan; de rest zie je aankomen.
+    const vanRand = !belofte.wasEr(vertrek.rit) || bezig.some(({ perron, waar }) => perron === vertrek.perron && waar === 'staat');
+    const bij = (wat: Busgebeurtenis, plek: Plaats) => speel(wat, plek, lijn.soort);
+    const bus = maakBus({ vertrek, rijweg, lijn, vanRand, bouw: plaats.bouw, navigatie, bij }, nu);
     bussen.push(bus);
     bijBus(bus, true);
   }
@@ -121,6 +151,8 @@ export function maakDienst(opzet: Dienstopzet) {
   return {
     bussen: (): readonly RijdendeBus[] => bussen,
     zetVertrekken: (nieuw: readonly Haltevertrek[] | null) => void (vertrekken = nieuw),
+    /** Hoort deze rit nog op het bord? Hij komt eraan, of hij staat er nog. */
+    nogNietWeg: (rit: string) => belofte.geldt(rit) || bussen.some((bus) => bus.vertrek.rit === rit && bus.rit.stop === 0),
     /** Wanneer deze bus nu weggaat, in milliseconden. */
     vertrektijd: ({ vertrek }: RijdendeBus) =>
       Date.parse(vertrekken?.find(({ rit }) => rit === vertrek.rit)?.verwacht ?? vertrek.verwacht),

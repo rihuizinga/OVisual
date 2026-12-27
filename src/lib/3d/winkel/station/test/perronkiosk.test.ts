@@ -16,13 +16,15 @@ let isOpen = true;
 function open() {
   isOpen = true;
   zetKlok(MIDDAG);
-  proef = maakAnder('RTD', 4, (station) => {
-    // De kiosk die het station zelf op dit perron zet; de andere vier laten we voor de proef weg.
-    const perron = station.plekken.find(({ soort, sporen }) => soort === 'wachtplek' && sporen.includes('14'))!.vloer;
-    const hier = station.winkels.filter(({ id }) => station.plekken.some((een) => een.id === id && een.vloer === perron));
-    expect(hier.map(({ soort }) => soort)).toEqual(['perronkiosk']);
-    station.winkels.splice(0, Infinity, { ...hier[0]!, open: () => isOpen });
-    plek = hier[0]!.pand.plek;
+  proef = maakAnder('RTD', {
+    vul(station) {
+      // De kiosk die het station zelf op dit perron zet; de andere vier laten we voor de proef weg.
+      const perron = station.plekken.find(({ soort, sporen }) => soort === 'wachtplek' && sporen.includes('14'))!.vloer;
+      const hier = station.winkels.filter(({ id }) => station.plekken.some((een) => een.id === id && een.vloer === perron));
+      expect(hier.map(({ soort }) => soort)).toEqual(['perronkiosk']);
+      station.winkels.splice(0, Infinity, { ...hier[0]!, open: () => isOpen });
+      plek = hier[0]!.pand.plek;
+    },
   });
   return proef;
 }
@@ -34,17 +36,13 @@ afterEach(() => {
 });
 
 test('op het perron in Rotterdam bestel je koffie aan het luik en haal je die op', { timeout: RUIM }, () => {
-  const { winkels, station, zetNeer, loop, doe, wacht, tas } = open();
+  const { winkels, station, zetNeer, loop, doe, betaal, wacht, tas } = open();
   const kiosk = winkels.winkels[0]!;
   zetNeer(station.plekken.find(({ soort, sporen }) => soort === 'wachtplek' && sporen.includes('14'))!);
   expect(loop(station.plekken.find(({ id }) => id === kiosk.id)!)).toBeLessThan(1.3);
   const balie = winkels.bedienbaar().find(({ naam }) => naam === 'Toonbank')!;
-  expect(doe(balie.id, 'bestel-koffie', 'afrekenen')).toBeNull();
-  const betaald = () => balie.handelingen().find(({ id }) => id === 'pas' || id === 'nee' || id.startsWith('tas-nee'));
-  for (let keer = 0; keer < 4 && wacht(5, () => betaald() !== undefined); keer++) {
-    betaald()!.doe();
-    wacht(1);
-  }
+  expect(doe(balie.id, 'bestel-koffie')).toBeNull();
+  expect(betaal()).toBeNull();
   expect(doe(`${kiosk.id}-ophalen`, 'pak')).toBeNull();
   wacht(1);
   expect(tas.inhoud().dingen).toHaveLength(1);

@@ -1,6 +1,6 @@
 import type { Speler } from '../speler';
 import type { Bedienbaar, Handeling, Navigatie, Plaats, Stand, Zitplek } from '../typen';
-import { plekOmOpTeStaan } from '../bouw/raamblik';
+import { plekOmOpTeStaan, type Raamplek } from '../bouw/raamblik';
 import { plat } from './kiesDing';
 
 /** Zo dichtbij moet een stoel zijn, en zo ver ervoor ga je staan. */
@@ -15,7 +15,7 @@ export const OPSTAAN = 'opstaan';
 const VOORRANG_M = 0.7;
 
 /** `fijn`: hier heb je vrij zicht. `bijStoel`: wat je kunt doen zolang je hier zit, zoals het tafeltje uitklappen. */
-export type Stoel = Zitplek & { gang?: Plaats; raam?: Plaats; fijn?: boolean; bijStoel?: () => Handeling[] };
+export type Stoel = Zitplek & { gang?: Plaats; raam?: Raamplek; fijn?: boolean; bijStoel?: () => Handeling[] };
 
 interface Opzet {
   stoelen: () => readonly Stoel[];
@@ -77,7 +77,11 @@ export function maakZitten({ stoelen, mensen, speler, navigatie, kijkhoek, uitst
       if (gevraagd()) return [];
       const { gang, bijStoel } = stoel;
       // In de trein kijk je door je eigen ogen en zie je je stoel niet.
-      const plek = () => (gang ? plekOmOpTeStaan(stoel, gang, kijkhoek?.() ?? stoel.hoek) : stoel);
+      // In een rijdende bus schuift je stoel mee: vraag elk beeld waar hij nu is, anders springt de knop.
+      const plek = () => {
+        const nu: Stoel = speler.stoel() ?? stoel;
+        return nu.gang ? plekOmOpTeStaan(nu, nu.gang, kijkhoek?.() ?? nu.hoek) : nu;
+      };
       const eruit = gang ? uitstappen?.() : null;
       const uit = eruit ? [{ id: 'uitstappen', naam: 'Uitstappen', doe: eruit }] : [];
       const handelingen = () => [opstaan, ...uit, ...(bijStoel?.() ?? [])];

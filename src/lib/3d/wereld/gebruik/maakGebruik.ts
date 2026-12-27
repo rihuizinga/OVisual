@@ -1,7 +1,7 @@
 import type { Speler } from '../speler';
 import { OPSTAAN } from './zitten';
 import type { Bedienbaar, Gebaar, Handeling, Navigatie, Plaats, Stand } from '../typen';
-import { dingenRondom, getikt, kiesDing, plat, rechtErheen, staErbij, type Kijklijn } from './kiesDing';
+import { dingenRondom, getikt, kiesDing, plat, rechtErheen, kanErbij, type Kijklijn } from './kiesDing';
 
 export interface Keuze {
   id: string;
@@ -151,6 +151,10 @@ function maakKeuze({ dingen, speler, navigatie, zichtbaar }: Required<Pick<Opzet
     aanTeTikken: () => ({ lopen: dingen, zitten: buren, vliegen: () => [] })[speler.bezig()](),
     /** Hoef je er niet heen te lopen, dan is de knop weg zodra het ding weg is. */
     wijsAan: (wat: Bedienbaar, lopen: boolean) => void ([ding, gekozen, geduld] = [wat, true, lopen ? GEDULD : 0]),
+    /** Net gebruikt en nu weg, zoals een auto waar je instapte: dan meteen de knoppen van wat er nu is. */
+    laatWegLos() {
+      if (gekozen && ding && !dingen().some(({ id }) => id === ding?.id)) [ding, gekozen, geduld] = [null, false, 0];
+    },
     ververs(snelheid: number) {
       rustig = speler.bezig() === 'lopen' && !speler.onderweg() && snelheid <= RENT_MS;
       if (speler.bezig() === 'zitten') return kiesZittend();
@@ -180,6 +184,7 @@ export function maakGebruik({ dingen, tas, speler, navigatie, loop, bijGebruik, 
   function voer(handeling: Handeling, plek?: Plaats) {
     gebaren.begin(handeling, plek);
     handeling.doe();
+    keuze.laatWegLos();
     meld();
   }
 
@@ -191,9 +196,9 @@ export function maakGebruik({ dingen, tas, speler, navigatie, loop, bijGebruik, 
       na();
     };
     const sta = wat.sta?.();
-    const erbij = !sta || staErbij(wat, speler.stand());
-    keuze.wijsAan(wat, !erbij);
-    if (erbij) return daar();
+      const erbij = !sta || kanErbij(wat, speler.stand(), navigatie);
+      keuze.wijsAan(wat, !erbij);
+      if (erbij) return daar();
     loop(sta, wat.naam, daar);
     meld();
   }
@@ -229,8 +234,7 @@ export function maakGebruik({ dingen, tas, speler, navigatie, loop, bijGebruik, 
     rondom: (): Keuze[] => dingenRondom(dingen(), speler.stand(), keuze.ding()?.id ?? null).map(kort),
     /** Eten en drinken kan overal. */
     neemUitTas(id: string) {
-      const handeling = tas().find((een) => een.id === id);
-      if (handeling) voer(handeling);
+      tas().filter((een) => een.id === id).forEach((handeling) => voer(handeling));
     },
     /** Geeft terug of je iets raakte. */
     tik(lijn: Kijklijn): boolean {

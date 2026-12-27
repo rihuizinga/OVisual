@@ -19,7 +19,7 @@ import { maakVloot } from './vloot';
 /** Alleen voor tests: het echte Delft met bussen, trams en een speler, zonder beeld. */
 const plattegrond = dichtbij.plattegrond as unknown as Plattegrond;
 const [grond, ver] = [dichtbij, centrum].map((een) => pakUit(een.grond as unknown as IngepakteGrond)) as [Grond, Grond];
-const station: Stationsplaats = bouwStationsplaats({ code: 'DT', naam: 'Delft', plattegrond, voorzieningen: [] });
+export const station: Stationsplaats = bouwStationsplaats({ code: 'DT', naam: 'Delft', plattegrond, voorzieningen: [] });
 station.straat.leg({ wegdelen: [...grond.wegdelen, ...ver.wegdelen], terrein: [...grond.terrein, ...ver.terrein] });
 // Net als in de app: eerst de straat rond het station, dan de kaart van de stad.
 const [PRINSENHOF, NOORDEINDE] = [{ x: -212, y: 0, z: -580 }, { x: -330, y: 0, z: -1080 }];
@@ -90,6 +90,8 @@ export function speel(
   const { wacht } = haltes().find((een) => een.letter === letter)!;
   const speler = maakSpeler(wacht);
   let [t, na]: [number, (() => void) | null] = [0, null];
+  /** Hoe lang één beeld echt duurt. De wereld zelf zet per beeld hooguit een tiende seconde. */
+  let duur = SEC;
   vloot.zetLoper((plek, naam, klaar) => {
     if (speler.bezig() === 'zitten') speler.staOp();
     const route = vloot.navigatie.route(speler.stand(), plek);
@@ -98,19 +100,22 @@ export function speel(
     na = klaar;
   });
   function beeld(stuur: Stuur = STIL, kijk = 0) {
+    const sec = Math.min(0.1, duur);
     station.straat.ververs(speler);
-    const mee = vloot.ververs(SEC, NU + t * 1000, speler.stand(), { x: 0, y: -900, z: 0 });
+    const mee = vloot.ververs(sec, NU + t * 1000, speler.stand(), { x: 0, y: -900, z: 0 });
     if (mee) speler.gaMee(mee.plaats, mee.draai);
-    speler.ververs(SEC, stuur, kijk, 5, { navigatie: vloot.navigatie, liften: [], landing: () => null, zweefhoogte: 45 });
+    speler.ververs(sec, stuur, kijk, 5, { navigatie: vloot.navigatie, liften: [], landing: () => null, zweefhoogte: 45 });
     if (na && !speler.onderweg()) {
       const klaar = na;
       na = null;
       klaar();
     }
-    t += SEC;
+    t += duur;
   }
   return {
     vloot, speler, berichten, beeld, tijd: () => t,
+    /** Een trage telefoon: elk beeld duurt zo lang. */
+    zetTraag: (sec: number) => void (duur = sec),
     tot(klaar: () => boolean, hoogstens: number, elke: () => void = () => {}) {
       const eind = t + hoogstens;
       while (!klaar() && t < eind) {

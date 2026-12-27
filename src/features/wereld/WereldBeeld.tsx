@@ -15,6 +15,7 @@ import { Menu } from './menu/Menu';
 import { Loopknoppenkeuze } from './menu/Loopknoppenkeuze';
 import { Praten } from './Praten';
 import praatstijl from './Praten.module.css';
+import type { Meerit } from './Ritstand';
 import { Omkleden, type Personagevenster } from './Omkleden';
 import { Stuurknoppen } from './Stuurknoppen';
 import { useWereld, type Laadstand, type Wereldinvoer } from './useWereld';
@@ -68,10 +69,12 @@ type Props = Wereldinvoer & {
   onVliegen: () => void;
   /** Je bent in- of uitgecheckt; dat staat ook bij de naam van het station. */
   onIncheck: (ingecheckt: boolean) => void;
+  /** Je rijdt mee, of je staat weer op een station: dan is het null. */
+  onRit: (rit: Meerit | null) => void;
 };
 
 /** Het levende beeld, met alleen de knoppen die je nu nodig hebt. */
-export function WereldBeeld({ personage, onVliegen, onIncheck, ...invoer }: Props) {
+export function WereldBeeld({ personage, onVliegen, onIncheck, onRit, ...invoer }: Props) {
   const houder = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
   const plekken = useRef<HTMLDivElement>(null);
@@ -81,6 +84,9 @@ export function WereldBeeld({ personage, onVliegen, onIncheck, ...invoer }: Prop
   const aanPiano = usePiano(wereld?.piano, houder);
 
   useEffect(() => onIncheck(melding.ingecheckt), [onIncheck, melding.ingecheckt]);
+
+  const { trein, volgende } = melding;
+  useEffect(() => onRit(trein ? { trein, volgende } : null), [onRit, trein, volgende]);
 
   function wissel() {
     bewaarKeuze(BEWAAR, metKnoppen ? 'vegen' : 'knoppen');

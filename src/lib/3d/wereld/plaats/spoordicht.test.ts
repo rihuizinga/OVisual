@@ -11,7 +11,7 @@ import { bouwStationsplaats } from './stationsplaats';
 
 type Kaart = Parameters<typeof pakUit>[0];
 const KAARTEN = import.meta.glob<{ default: { grond: Kaart; plattegrond: Parameters<typeof bouwStationsplaats>[0]['plattegrond'] } }>(
-  '/src/services/omgeving/kaarten/DT.json');
+  '/src/services/omgeving/kaarten/{DT,GV,SDM,DTCP,GVC}.json');
 /** Zo dicht bij het midden van een spoor is het geen perronrand meer. */
 const OP_SPOOR_M = 1.3;
 const [PLEKKEN, STAPPEN, STAP_M] = [1000, 60, 0.6];
@@ -31,7 +31,7 @@ async function maakStation(code: string) {
   return { plaats, opSpoor: ({ x, y, z }: Plaats) => Math.abs(y - hoog) < 1.5 && tot(x, z) < OP_SPOOR_M };
 }
 
-test.each(['DT'])('van duizend plekken in %s loop je nooit het spoor op, welke kant je ook op gaat', async (code) => {
+test.each(['DT', 'GV', 'SDM', 'DTCP', 'GVC'])('van duizend plekken in %s loop je nooit het spoor op', async (code) => {
   const { plaats: { navigatie, straat, wereld, grond }, opSpoor } = await maakStation(code);
   expect(straat.ligt()).toBe(true);
   const toeval = maakToeval(code.length * 31 + code.charCodeAt(0));

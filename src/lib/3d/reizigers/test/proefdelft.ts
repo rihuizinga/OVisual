@@ -43,8 +43,9 @@ function maakKeuring(delft: Delft) {
     const { plek, lift, poort } = r.loper;
     const vorig = onderweg.get(r.nr);
     const verder = !vorig || vorig.stap !== r.stap || Math.hypot(vorig.plek.x - plek.x, vorig.plek.z - plek.z) > VOORUIT_M;
-    // Wachten op de lift, in de rij voor een poortje of ergens staan is geen vastzitten.
-    if (verder || r.fase === 'is er' || lift || poort || r.rit?.mee) onderweg.set(r.nr, { plek, stap: r.stap, sinds: sec });
+    // Wachten op de lift, in de rij voor een poortje, naar iemand luisteren of ergens staan is geen vastzitten.
+    const luistert = r.aandacht ?? r.gezelschap?.leden[0]?.aandacht;
+    if (verder || luistert || r.fase === 'is er' || lift || poort || r.rit?.mee) onderweg.set(r.nr, { plek, stap: r.stap, sinds: sec });
     return sec - onderweg.get(r.nr)!.sinds > VAST_SEC;
   }
 
@@ -74,9 +75,12 @@ function maakKeuring(delft: Delft) {
   };
 }
 
+type Opties = Partial<Parameters<typeof maakReizigers>[0]>;
+
 /** Station Delft met reizigers, en een speler die zelf ook rondloopt en om zich heen kijkt. */
-export function maakProef(zaad: number, opties: Partial<Parameters<typeof maakReizigers>[0]> = {}, beeld?: string) {
+export function maakProef(zaad: number, wensen: Opties | ((delft: Delft) => Opties) = {}, beeld?: string) {
   const delft = maakDelft(zaad, 1, false, true);
+  const opties = typeof wensen === 'function' ? wensen(delft) : wensen;
   const toeval: Toeval = maakGemengdToeval(zaad);
   const camera = new THREE.PerspectiveCamera(62, 390 / 844, 0.1, 400);
   const { speler, navigatie, station } = delft;
@@ -95,7 +99,7 @@ export function maakProef(zaad: number, opties: Partial<Parameters<typeof maakRe
 
   function wandel() {
     const doel = station.plekken[Math.floor(toeval() * station.plekken.length)]!;
-    const route = speler.onderweg() ? null : navigatie.route(speler.stand(), doel, { metKaart: true });
+    const route = speler.onderweg() || speler.stoel() ? null : navigatie.route(speler.stand(), doel, { metKaart: true });
     if (route) speler.volg(route, { metKaart: true });
   }
 

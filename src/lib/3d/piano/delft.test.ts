@@ -25,7 +25,7 @@ afterAll(() => {
 });
 
 const ver = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
-const speelKnop = () => piano.dingen[0]!.handelingen()[0];
+const speelKnop = () => piano.dingen[0]!.handelingen().find(({ id }) => id === 'speel');
 
 test('de piano staat vrij: je komt er vanaf elke ingang, en er staat niets op de kruk of je staplek', { timeout: 60_000 }, () => {
   const ingangen = delft.station.plekken.filter(({ soort }) => soort === 'ingang');

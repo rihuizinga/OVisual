@@ -10,7 +10,7 @@ import { hals, hand } from '../lijf';
 import { armkoker, rondom } from '../mantel';
 import { BOT, BOVENARM, ONDERARM, plekOpArm, metSchouders, vast, weegArm, weegPand, weegRomp } from '../skelet';
 import { DEEL, STOF } from '../stof';
-import { meng, type V3 } from '../veld';
+import { meng, tast, type V3 } from '../veld';
 import { arm, benen, BUITEN, klok } from './gedeeld';
 import type { Stuk } from './stukken';
 
@@ -61,6 +61,22 @@ function draagbanden(bouw: Bouwsel) {
   const band = (u: number, v: number) => opStof(veld, meng(0.12, 0.15, v) + (u - 0.5) * 0.045, meng(1.43, 1.12, v), 0.012);
   const wapper = () => AANLIGGEN.band;
   bouw.lap({ kolommen: 1, rijen: 5, punt: band, plat: true }, { stof: STOF.tas, deel: DEEL.rugzak, weeg: weegRomp, beide: true, wapper });
+}
+
+/** De romp heeft de kleur van het schort: op de rug komt de trui eroverheen, en vóór hangt de lap door tot boven de knie. */
+function schort(bouw: Bouwsel) {
+  const rug = (u: number, v: number): V3 => {
+    const [a, y] = [(0.5 - u) * 3.7, meng(1.46, 0.8, v)];
+    const r: V3 = [Math.sin(a), 0, Math.cos(a)];
+    const ver = tast(veld, [0, y, 0], r, 0.4) + 0.007;
+    return [r[0] * ver, y, r[2] * ver];
+  };
+  const lap = (u: number, v: number) => opStof(veld, (u - 0.5) * 0.4, meng(0.95, 0.6, v), 0.012);
+  const opties = { wapper: () => AANLIGGEN.openVoor };
+  bouw.lap({ kolommen: 8, rijen: 5, punt: rug, plat: true }, { ...opties, stof: STOF.boven, weeg: metSchouders(weegPand) });
+  for (const keer of [false, true]) {
+    bouw.lap({ kolommen: 4, rijen: 4, punt: lap, plat: true, keer }, { ...opties, stof: STOF.jas, weeg: weegPand });
+  }
 }
 
 /** Beugel met twee schelpen. */
@@ -142,6 +158,7 @@ const STUKKEN: Record<Stuk, (bouw: Bouwsel) => unknown> = {
   sjaal,
   koptelefoon,
   telefoon,
+  schort,
   // Onder een open jas zie je de trui.
   openjas: (bouw) => bouw.lap(
     { kolommen: 2, rijen: 5, punt: strook(0.05, 0.014, 0.88, 0.3), plat: true },

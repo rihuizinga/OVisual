@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import type { Plaats } from '../../../wereld/typen';
+import type { Bedienbaar, Plaats } from '../../../wereld/typen';
 import { maakWegzoeker } from '../../mensen/wegzoeker';
 import { maakPlaatser } from '../../plaatsWinkel';
 import { BIJNA_DICHT, DICHT, maakDelft, MIDDAG, zetKlok, type Delft } from './delfthulp';
@@ -22,13 +22,16 @@ const winkel = (naam: string) => delft.winkels.winkels.find((een) => een.naam ==
 const AH = 'winkel-AH to go';
 const nogBinnen = (id: string) => delft.station.winkels.find((een) => een.id === id)!.nogBinnen!();
 const luik = (id: string) => leesLuik(delft, id);
+const druk = (ding: Bedienbaar, knop: string) => ding.handelingen().find(({ id }) => id === knop)?.doe();
+
 /** Een vak met iets uit de koeling, en de deur ervoor. */
 function broodje() {
   const deuren = delft.winkels.bedienbaar().filter(({ id }) => id.includes('-deur-'));
   for (const deur of deuren) {
-    deur.handelingen()[0]!.doe();
+    // Een klant kan de deur al open hebben; dan is de eerste knop geen 'open' maar 'pakken'.
+    druk(deur, 'open');
     const keuze = deur.handelingen().find(({ naam }) => /^Broodje/.test(naam));
-    deur.handelingen().at(-1)!.doe();
+    druk(deur, 'dicht');
     if (keuze) return { deur: deur.id, vak: `${AH}-${keuze.id}` };
   }
   throw new Error('geen broodje in de koeling');

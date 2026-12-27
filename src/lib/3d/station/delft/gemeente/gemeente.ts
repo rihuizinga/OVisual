@@ -38,7 +38,8 @@ function legVloeren(plaats: Bouwplaats) {
   });
   plaats.vloer({
     id: 'helling-gemeente', soort: 'gang', laag: 'steen', vlak: rechthoek(tot - 0.4, noord, van + 0.4, zuid),
-    hoogte: (v) => hellingHoogte(v) + ZAK,
+    // Hoe steil hij in het echt is, weten we niet; zo meldt een rolstoelroute dat.
+    hoogte: (v) => hellingHoogte(v) + ZAK, geschat: true,
   });
   dicht(plaats, [[van, zuid], [tot, zuid]], BORDES + 1, 0.08);
   dicht(plaats, [[van, zuid + 0.1], [van, TRAP.boven[1] - TRAP.breed / 2]], BORDES + 1);

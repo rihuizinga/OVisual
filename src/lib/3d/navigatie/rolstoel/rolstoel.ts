@@ -1,14 +1,20 @@
-import type { Vloer } from '../wereld/typen';
-import type { Cellen } from './cellen';
-import type { Buur, Looppunt } from './looppunten';
-import type { Deuren, Ondergrond, Staan } from './staan';
-import { vakVan } from './vakken';
-import { poortmaat } from './vloeren/poort';
+import type { Vloer } from '../../wereld/typen';
+import type { Cellen } from '../cellen';
+import type { Buur, Looppunt } from '../looppunten';
+import type { Deuren, Ondergrond, Staan } from '../staan';
+import { vakVan } from '../vakken';
+import { poortmaat } from '../vloeren/poort';
 
-/** Hoogteverschil waar iemand een rolstoel nog overheen duwt, zoals een lage stoeprand. */
-export const MAX_DREMPEL_M = 0.1;
-/** Steiler dan dit kom je met een rolstoel niet veilig omhoog of omlaag: ruim één meter omhoog over acht meter. */
-export const MAX_HELLING = 0.12;
+/**
+ * De maten voor hoogte komen uit het Besluit bouwwerken leefomgeving. Meer dan 2 centimeter verschil hoort een helling te zijn
+ * (artikel 4.182), en hoe hoger die gaat, hoe flauwer hij moet zijn (artikel 4.30). https://wetten.overheid.nl/BWBR0041297
+ */
+export const MAX_DREMPEL_M = 0.02;
+const HELLINGEN = [[0.05, 1 / 6], [0.1, 1 / 10], [0.25, 1 / 12], [0.5, 1 / 16], [Infinity, 1 / 20]] as const;
+/** Zoveel mag onze eigen bouw ernaast zitten door afronden. */
+const AFRONDEN = 0.005;
+/** Hoe steil een helling mag zijn die in totaal zo hoog gaat. */
+export const steilstMag = (hoog: number): number => HELLINGEN.find(([tot]) => hoog <= tot + AFRONDEN)![1];
 /** Schatten we de hoogte zelf, dan weten we alleen dat er geen treden zijn. Nog steiler, en het is vast toch een trap. */
 export const MAX_GESCHAT = 0.3;
 /** Een doorgang van 0,9 meter, met een centimeter speling aan elke kant. */
@@ -27,12 +33,23 @@ export const isSmalPoortje = (vloer: Vloer): boolean => vloer.poort !== undefine
 
 /** Een stuk met een geschatte hoogte sluit soms niet precies aan. Een trede is dat niet. */
 const teHoog = (van: Ondergrond, naar: Ondergrond) =>
-  Math.abs(naar.y - van.y) > MAX_DREMPEL_M && !van.deel.vloer.geschat && !naar.deel.vloer.geschat;
+  Math.abs(naar.y - van.y) > MAX_DREMPEL_M + AFRONDEN && !van.deel.vloer.geschat && !naar.deel.vloer.geschat;
+
+/** Hoeveel een vloer in totaal omhoog gaat. */
+const hoogtes = new WeakMap<Vloer, number>();
+function hoogteverschil(vloer: Vloer): number {
+  const bekend = hoogtes.get(vloer);
+  if (bekend !== undefined) return bekend;
+  const alle = vloer.vlak.map(([x, z]) => vloer.hoogte(x, z));
+  const hoog = Math.max(...alle) - Math.min(...alle);
+  hoogtes.set(vloer, hoog);
+  return hoog;
+}
 
 /** Hoe steil de vloer zelf is, dus ook als je er schuin overheen gaat. */
 function teSteil({ deel: { vloer } }: Ondergrond, x: number, z: number): boolean {
   const over = (dx: number, dz: number) => (vloer.hoogte(x + dx, z + dz) - vloer.hoogte(x - dx, z - dz)) / (2 * HELLING_M);
-  return Math.hypot(over(HELLING_M, 0), over(0, HELLING_M)) > (vloer.geschat ? MAX_GESCHAT : MAX_HELLING);
+  return Math.hypot(over(HELLING_M, 0), over(0, HELLING_M)) > (vloer.geschat ? MAX_GESCHAT : steilstMag(hoogteverschil(vloer)) + AFRONDEN);
 }
 
 /** Kan een rolstoel in een rechte lijn van het ene naar het andere punt? */

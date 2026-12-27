@@ -3,7 +3,7 @@ import { maakLoopdeel, PERRON_HOOGTE, TREINSTELSEL } from '../../trein/loopvlakk
 import { proefdeel } from '../../trein/plan/proeftrein';
 import { maakCellen } from '../cellen';
 import { maakLooppunten, type Looppunt } from '../looppunten';
-import { maakRolstoel } from '../rolstoel';
+import { maakRolstoel } from '../rolstoel/rolstoel';
 import { maakStaan } from '../staan';
 import { maakVloergraaf, zoekVooruit } from '../vloergraaf';
 import { voltooi } from '../werk';

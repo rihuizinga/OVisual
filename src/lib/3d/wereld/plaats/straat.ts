@@ -8,13 +8,13 @@ import type { Straathoogte } from '../../omgeving/straat/hoogte/straathoogte';
 import type { Punt } from '../../spoor/spoorpad';
 import { maakBeurt } from '../../navigatie/werk';
 import { maakProjectie } from '../../spoor/wereld';
-import type { Speler } from '../speler';
 import type { Plaats, Vloer } from '../typen';
 import { huizengebied, maakAanbouw, maakSpulrij } from './aanbouw';
 import { dichtstbij, zoekLandingRustig } from './landing';
 import { werkPanden } from './panden';
 import { OPEN_LUCHT, type Ruimte } from './ruimte';
 import { maakStad, type Stad, type Wegstand } from './stad';
+import { maakWissel, type Wie } from './straat/wissel';
 
 /** Zo ver rond het station ligt de straat er altijd; verder weg komt hij met je mee, zie `stad.ts`. */
 export const STRAAT_M = 180;
@@ -24,8 +24,6 @@ const WERK_MS = 4;
 const VRAAG_MS = 8;
 /** Heb je de lijst open en staat de stad er nog niet in, dan gaat dat voor: je loopt nu toch niet. */
 const [HAAST_MS, HAAST_DUURT_MS] = [16, 1500];
-/** Kan de wissel hier niet, dan proberen we het pas weer als je zo ver verder bent. */
-const OPNIEUW_NA_M = 3;
 
 interface Opzet {
   plattegrond: Plattegrond;
@@ -45,34 +43,6 @@ interface Opzet {
   doelen?: readonly Plaats[];
   landingsplekken: readonly Plaats[];
   binnen: (plek: Plaats) => boolean;
-}
-
-type Wie = Pick<Speler, 'stand' | 'bezig' | 'onderweg'>;
-
-/** Haalt de oude paden pas weg als jij ergens staat waar je daarna ook verder kunt. */
-function maakWissel({ navigatie, paden, haalPadenWeg, begin }: Opzet) {
-  let haalWeg = haalPadenWeg;
-  let vorige: Plaats | null = null;
-  let bezig = false;
-
-  async function kanVerder(wie: Wie): Promise<boolean> {
-    const ik = wie.stand();
-    const vloer = wie.bezig() === 'vliegen' ? null : navigatie.vloerBij(ik);
-    if (wie.bezig() !== 'vliegen' && !vloer) return false;
-    return vloer?.soort !== 'straat' || (await navigatie.vraagRoute(ik, begin, { metKaart: true })) !== null;
-  }
-
-  /** Geeft waar zodra de paden weg zijn. */
-  return async (wie: Wie): Promise<boolean> => {
-    const ik = wie.stand();
-    if (bezig || wie.onderweg() || (vorige && Math.hypot(ik.x - vorige.x, ik.z - vorige.z) < OPNIEUW_NA_M)) return false;
-    [bezig, vorige] = [true, { ...ik }];
-    haalWeg();
-    const gelukt = await kanVerder(wie);
-    if (!gelukt) haalWeg = navigatie.voegToe({ vloeren: paden });
-    bezig = false;
-    return gelukt;
-  };
 }
 
 /**

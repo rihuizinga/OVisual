@@ -19,7 +19,7 @@ import { maakVloot } from './vloot';
 /** Alleen voor tests: het echte Delft met bussen, trams en een speler, zonder beeld. */
 const plattegrond = dichtbij.plattegrond as unknown as Plattegrond;
 const [grond, ver] = [dichtbij, centrum].map((een) => pakUit(een.grond as unknown as IngepakteGrond)) as [Grond, Grond];
-const station: Stationsplaats = bouwStationsplaats({ code: 'DT', naam: 'Delft', plattegrond, voorzieningen: [] });
+export const station: Stationsplaats = bouwStationsplaats({ code: 'DT', naam: 'Delft', plattegrond, voorzieningen: [] });
 station.straat.leg({ wegdelen: [...grond.wegdelen, ...ver.wegdelen], terrein: [...grond.terrein, ...ver.terrein] });
 // Net als in de app: eerst de straat rond het station, dan de kaart van de stad.
 const [PRINSENHOF, NOORDEINDE] = [{ x: -212, y: 0, z: -580 }, { x: -330, y: 0, z: -1080 }];

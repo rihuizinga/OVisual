@@ -14,10 +14,8 @@ import { laatFietsenHoren, type Fietsklanken } from './fietsklank';
 import { maakFietstocht } from './fietstocht';
 import { huurplekBuiten } from './huurplekken';
 import { maakOndergrond } from './ondergrond';
+import { fietsstuur } from './stuur';
 import { maakVoorzichtig } from './voorzichtig';
-
-/** Draaien met de knoppen gaat met deze snelheid; op de fiets is dat het stuur helemaal om. */
-const KNOP_DRAAI = 1.4;
 
 /** Zo lang kijk je onder het fietsen opzij nadat je hebt geveegd; daarna kijk je weer naar de weg. */
 const BLIK_S = 1;
@@ -34,12 +32,6 @@ export interface Meefietsopzet {
   drukte: Drukte;
   /** Je belt: wie voor je loopt, kan opzij gaan. */
   bijBel?: ((bel: { plek: Plaats; hoek: number; snelheid: number }) => void) | undefined;
-}
-
-/** Kleine bewegingen van je duim sturen heel licht: zo slinger je niet over de weg. */
-export function fietsstuur({ opzij, vooruit, rennen }: Stuur, draaien: number): Stuur {
-  const uit = Math.max(-1, Math.min(1, opzij + draaien / KNOP_DRAAI));
-  return { opzij: uit * Math.sqrt(Math.abs(uit)), vooruit, rennen };
 }
 
 /** Loop je met de fiets, dan ga je de kant op die je kijkt, net als zonder fiets. */

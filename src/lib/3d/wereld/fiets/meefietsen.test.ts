@@ -9,7 +9,8 @@ import { bouwStationsplaats } from '../plaats/stationsplaats';
 import { kortsteDraai } from '@/lib/rekenen/getal';
 import { maakSpeler } from '../speler';
 import type { Bedienbaar, Plaats } from '../typen';
-import { fietsstuur, maakMeefietsen } from './meefietsen';
+import { maakMeefietsen } from './meefietsen';
+import { fietsstuur } from './stuur';
 import { maakOndergrond } from './ondergrond';
 
 const SEC = 1 / 20;

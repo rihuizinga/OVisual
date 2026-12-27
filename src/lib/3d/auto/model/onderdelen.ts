@@ -31,10 +31,10 @@ export const wielplekken = ({ breed, vooras, wielbasis, wiel }: Automaat) =>
   [vooras, vooras + wielbasis].flatMap((z) =>
     ([1, -1] as const).map((kant) => ({ kant, plek: [kant * (breed / 2 - 0.135), wiel, z] as const })));
 
-/** Vier wielen die stilstaan, en het donker erachter en eronder. */
+/** Het donker achter en onder de wielen. Van ver zitten de wielen er vast aan; dichterbij draaien ze en zijn ze los. */
 export function bouwOnderstel(maat: Automaat, fijn: Fijnheid): Vorm[] {
   const { lang, breed } = maat;
-  const wielen = wielplekken(maat).flatMap(({ kant, plek: [x, y, z] }) =>
+  const wielen = (fijn === 0 ? wielplekken(maat) : []).flatMap(({ kant, plek: [x, y, z] }) =>
     bouwWiel(maat, fijn).map((deel) => (kant === 1 ? deel : deel.rotateY(Math.PI)).translate(x, y, z)));
   return [...wielen, doos([breed * 0.72, 0.5, lang * 0.94], [0, 0.17, lang / 2], VERF.kier)];
 }

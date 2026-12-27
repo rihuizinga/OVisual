@@ -23,7 +23,7 @@ const VRIJ_M = 0.25;
 /** Een smal vak is krapper dan een auto; hij mag iets uitsteken, maar niet verder dan dit over een fietspad of trambaan. */
 const UITSTEEK_M = 0.25;
 /** Zoveel ruimte houden bus en tram vanaf het midden van hun weg; een halve bus is 1,3 meter. */
-const ROUTE_M = 1.7;
+export const ROUTE_M = 1.7;
 /** De rijbaan ligt een stoeprand lager dan de stoep. */
 export const RIJBAAN_Y = -0.08;
 
@@ -39,7 +39,7 @@ interface Opzet {
 }
 
 /** Een punt per meter langs elke route. */
-const punten = (routes: NonNullable<Opzet['routes']>): Punt[] => routes.flatMap((route) => route.slice(1).flatMap((b, i) => {
+export const punten = (routes: NonNullable<Opzet['routes']>): Punt[] => routes.flatMap((route) => route.slice(1).flatMap((b, i) => {
   const a = route[i]!;
   const aantal = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]));
   return Array.from({ length: aantal }, (_, k): Punt => [a[0] + ((b[0] - a[0]) * k) / aantal, a[1] + ((b[1] - a[1]) * k) / aantal]);

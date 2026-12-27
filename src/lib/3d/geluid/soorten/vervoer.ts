@@ -1,6 +1,7 @@
 import {
   autodeur, automotor, banden, boogpiep, busdeur, busknielt, diesel, fietsbel, fietsenrek, metrowielen, trambel, tramwielen, vrijwiel, zoem,
 } from '../klank/verkeer';
+import { claxon, knipperlicht } from '../klank/straat/auto';
 import { haltegong, stopknop } from '../klank/straat/bus';
 import { fietsslot, remmen, standaard, trappen } from '../klank/straat/fiets';
 import { kaartFout, kaartGoed } from '../klank/straat/kaartscan';
@@ -43,5 +44,9 @@ export const VERVOER = {
   fietsstandaard: kort('Standaard klapt in of uit', 'iemand zet een fiets neer', [1.5, 14, 0.36], standaard),
   haltegong: kort('Zachte gong van twee tonen', 'de bus noemt de volgende halte', [2.5, 14, 0.36], haltegong, { vast: true, belang: 1.3 }),
   stopknop: kort('Klik en een belletje', 'iemand drukt in de bus op stop', [2, 12, 0.34], stopknop, { vast: true, belang: 1.2 }),
-  autodeur: kort('Portier van een auto slaat dicht', 'iemand stapt in of uit een taxi', [3, 35, 0.44], autodeur),
+  claxon: kort('Claxon met twee tonen', 'je drukt in de auto op de claxon', [6, 90, 0.5], claxon, { vast: true, belang: 1.5 }),
+  knipperlicht: kort('Tik, tak', 'je maakt een bocht met de auto', [1.5, 8, 0.26], knipperlicht, { vast: true }),
+  autoZoem: rijdend('Elektrische auto: een zachte zoem en banden', 'een elektrische auto rijdt', [4, 60, 0.45], [zoem, banden],
+    { rate: LAAG, top: 14, toeren: 1.8, belang: 1 }),
+  autodeur: kort('Portier van een auto slaat dicht', 'iemand stapt in of uit een auto', [3, 35, 0.44], autodeur),
 } satisfies Record<string, Soort>;

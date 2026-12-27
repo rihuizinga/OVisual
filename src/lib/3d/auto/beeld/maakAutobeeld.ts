@@ -4,9 +4,10 @@ import type { Vorm } from '../../station/basis/vormen';
 import type { Plaats } from '../../wereld/typen';
 import { maakAutostof } from '../model/autostof';
 import type { Fijnheid } from '../model/bak';
-import { vormAuto } from '../model/bouwAuto';
+import { vormAuto, vormWiel, WIEL_M } from '../model/bouwAuto';
 import { vormLaadpaal } from '../model/laadpaal';
 import { MATEN } from '../model/maten';
+import { wielplekken } from '../model/onderdelen';
 import type { Autosoort, Geparkeerd } from '../typen';
 import { maakKentekens } from './kenteken';
 
@@ -17,11 +18,13 @@ const [FIJN, GEWOON] = [3, 12];
 const [FIJN_TOT_M, GEWOON_TOT_M] = [14, 45];
 /** Zoveel auto's staan er hooguit in beeld klaar. */
 const HOOGSTENS = 90;
+/** Auto's, hun wielen van dichtbij, en laadpalen. */
+const STUKS = HOOGSTENS + GEWOON * 5;
 /** Pas als je zo ver verder bent, kiezen we opnieuw. */
 const MERKBAAR_M = 1.5;
 /** Een eigen kenteken per auto lees je alleen van dichtbij. */
 const [PLATEN_TOT_M, METPLAAT] = [22, 12];
-/** Van zo hoog zie je de stad als een kaart; dan zijn de verste auto's weg. */
+/** Verder weg krijgt een auto geen schaduw. */
 const SCHADUW_M = 40;
 
 const [draai, een, waar, kleur] = [new THREE.Quaternion(), new THREE.Vector3(1, 1, 1), new THREE.Vector3(), new THREE.Color()];
@@ -36,7 +39,7 @@ const SOORTEN = Object.keys(MATEN) as Autosoort[];
 function maakReeks(vormen: readonly Vorm[]) {
   const som = (tel: (vorm: Vorm) => number) => vormen.reduce((totaal, vorm) => totaal + tel(vorm), 0);
   const reeks = new THREE.BatchedMesh(
-    HOOGSTENS * 2, som((vorm) => vorm.getAttribute('position').count), som((vorm) => vorm.index!.count), maakAutostof(),
+    STUKS, som((vorm) => vorm.getAttribute('position').count), som((vorm) => vorm.index!.count), maakAutostof(),
   );
   reeks.sortObjects = false;
   reeks.castShadow = reeks.receiveShadow = true;
@@ -45,7 +48,8 @@ function maakReeks(vormen: readonly Vorm[]) {
 
 /** Welke auto's er te zien zijn en hoe fijn, de dichtstbijzijnde eerst. */
 export function kiesFijn(autos: readonly Geparkeerd[], oog: Plaats): { auto: Geparkeerd; ver: number; fijn: Fijnheid }[] {
-  return autos.map((auto) => ({ auto, ver: Math.hypot(auto.x - oog.x, auto.y - oog.y, auto.z - oog.z) }))
+  return autos.filter(({ x, z }) => Math.abs(x - oog.x) < ZICHT_M && Math.abs(z - oog.z) < ZICHT_M)
+    .map((auto) => ({ auto, ver: Math.hypot(auto.x - oog.x, auto.y - oog.y, auto.z - oog.z) }))
     .filter(({ ver }) => ver < ZICHT_M).sort((a, b) => a.ver - b.ver).slice(0, HOOGSTENS)
     .map((een, i) => ({ ...een, fijn: i < FIJN && een.ver < FIJN_TOT_M ? 2 : i < GEWOON && een.ver < GEWOON_TOT_M ? 1 : 0 }));
 }
@@ -59,7 +63,7 @@ export function* werkAutobeeld(): Werk<Autobeeld> {
       yield;
     }
   }
-  vormen.push(vormLaadpaal());
+  vormen.push(vormWiel(1), vormWiel(2), vormLaadpaal());
   const reeks = maakReeks(vormen);
   const ids = vormen.map((vorm) => {
     const id = reeks.addGeometry(vorm);
@@ -70,9 +74,21 @@ export function* werkAutobeeld(): Werk<Autobeeld> {
   return maakBeeld(reeks, ids);
 }
 
+const [wiel, rek] = [new THREE.Matrix4(), new THREE.Vector3()];
+/** Waar elk wiel van een auto zit: de voorwielen sturen mee, en alles draait zo ver als de auto gereden heeft. */
+function* wielenVan({ soort, rit = { stuur: 0, gereden: 0 } }: Geparkeerd, auto: THREE.Matrix4): Generator<THREE.Matrix4> {
+  const maat = MATEN[soort];
+  const [groot, rol] = [maat.wiel / WIEL_M, -rit.gereden / maat.wiel];
+  for (const [i, { kant, plek: [x, y, z] }] of wielplekken(maat).entries()) {
+    const om = (i < 2 ? -rit.stuur : 0) + (kant === 1 ? 0 : Math.PI);
+    draai.setFromEuler(stand.set(rol * kant, om, 0));
+    yield wiel.compose(waar.set(x, y, z - maat.lang / 2), draai, rek.set(1, groot, groot)).premultiply(auto);
+  }
+}
+
 function maakBeeld(reeks: THREE.BatchedMesh, ids: readonly number[]) {
-  const [paal, plek] = [ids.at(-1)!, new THREE.Matrix4()];
-  const leden = Array.from({ length: HOOGSTENS * 2 }, () => reeks.addInstance(paal));
+  const [[wielGewoon, wielFijn, paal], plek] = [ids.slice(-3) as [number, number, number], new THREE.Matrix4()];
+  const leden = Array.from({ length: STUKS }, () => reeks.addInstance(paal));
   for (const id of leden) reeks.setVisibleAt(id, false);
   const kentekens = maakKentekens(METPLAAT, standVan);
   let vorige: Plaats | null = null;
@@ -87,16 +103,17 @@ function maakBeeld(reeks: THREE.BatchedMesh, ids: readonly number[]) {
     const gekozen = kiesFijn(autos, oog);
     let n = 0;
     ver = [];
-    const zet = (vorm: number, auto: Geparkeerd, verWeg: boolean) => {
+    const zet = (vorm: number, auto: Geparkeerd, verWeg: boolean, waarheen = standVan(auto, plek)) => {
       const id = leden[n++]!;
       reeks.setGeometryIdAt(id, vorm);
-      reeks.setMatrixAt(id, standVan(auto, plek));
+      reeks.setMatrixAt(id, waarheen);
       reeks.setColorAt(id, kleur.set(auto.kleur));
       reeks.setVisibleAt(id, true);
       if (verWeg) ver.push(id);
     };
     for (const { auto, ver: afstand, fijn } of gekozen) {
       zet(ids[SOORTEN.indexOf(auto.soort) * 3 + fijn]!, auto, afstand > SCHADUW_M);
+      if (fijn > 0) for (const wiel of wielenVan(auto, plek)) zet(fijn === 2 ? wielFijn : wielGewoon, auto, false, wiel);
       if (auto.laadt && afstand < GEWOON_TOT_M) zet(paal, auto, afstand > SCHADUW_M);
     }
     for (const id of leden.slice(n)) reeks.setVisibleAt(id, false);

@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { maakAutostof } from '@/lib/3d/auto/model/autostof';
-import { vormAuto } from '@/lib/3d/auto/model/bouwAuto';
+import { vormAuto, vormWiel, WIEL_M } from '@/lib/3d/auto/model/bouwAuto';
 import { MATEN } from '@/lib/3d/auto/model/maten';
+import { wielplekken } from '@/lib/3d/auto/model/onderdelen';
+import { voegSamen } from '@/lib/3d/station/basis/vormen';
 import type { Autosoort } from '@/lib/3d/auto/typen';
 import { bepaalSfeer } from '@/lib/3d/licht/sfeer';
 import { maakToneel } from '@/lib/3d/omgeving/toneel';
@@ -19,7 +21,10 @@ export function toon(canvas: HTMLCanvasElement) {
   const fijn = Number(vraag.get('fijn') ?? 2) as 0 | 1 | 2;
   const stof = maakAutostof();
   const driehoeken = (Object.keys(MATEN) as Autosoort[]).map((soort, i) => {
-    const vorm = vormAuto(soort, fijn);
+    const maat = MATEN[soort];
+    const wielen = fijn === 0 ? [] : wielplekken(maat).map(({ kant, plek: [x, y, z] }) =>
+      vormWiel(fijn).rotateY(kant === 1 ? 0 : Math.PI).scale(1, maat.wiel / WIEL_M, maat.wiel / WIEL_M).translate(x, y, z - maat.lang / 2));
+    const vorm = voegSamen([vormAuto(soort, fijn), ...wielen]);
     const reeks = new THREE.BatchedMesh(1, vorm.getAttribute('position').count, vorm.index!.count, stof);
     const id = reeks.addInstance(reeks.addGeometry(vorm));
     reeks.setMatrixAt(id, new THREE.Matrix4().makeTranslation((i - 2) * 2.9, 0, 0));

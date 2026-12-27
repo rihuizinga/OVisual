@@ -147,6 +147,10 @@ function maakKeuze({ dingen, speler, navigatie, zichtbaar }: Required<Pick<Opzet
     },
     aanTeTikken: () => ({ lopen: dingen, zitten: buren, vliegen: () => [] })[speler.bezig()](),
     wijsAan: (wat: Bedienbaar) => void ([ding, gekozen, geduld] = [wat, true, GEDULD]),
+    /** Net gebruikt en nu weg, zoals een auto waar je instapte: dan meteen de knoppen van wat er nu is. */
+    laatWegLos() {
+      if (gekozen && ding && !dingen().some(({ id }) => id === ding?.id)) [ding, gekozen, geduld] = [null, false, 0];
+    },
     ververs(snelheid: number) {
       rustig = speler.bezig() === 'lopen' && !speler.onderweg() && snelheid <= RENT_MS;
       if (speler.bezig() === 'zitten') return kiesZittend();
@@ -176,6 +180,7 @@ export function maakGebruik({ dingen, tas, speler, navigatie, loop, bijGebruik, 
   function voer(handeling: Handeling, plek?: Plaats) {
     gebaren.begin(handeling, plek);
     handeling.doe();
+    keuze.laatWegLos();
     meld();
   }
 
@@ -225,8 +230,7 @@ export function maakGebruik({ dingen, tas, speler, navigatie, loop, bijGebruik, 
     rondom: (): Keuze[] => dingenRondom(dingen(), speler.stand(), keuze.ding()?.id ?? null).map(kort),
     /** Eten en drinken kan overal. */
     neemUitTas(id: string) {
-      const handeling = tas().find((een) => een.id === id);
-      if (handeling) voer(handeling);
+      tas().filter((een) => een.id === id).forEach((handeling) => voer(handeling));
     },
     /** Geeft terug of je iets raakte. */
     tik(lijn: Kijklijn): boolean {

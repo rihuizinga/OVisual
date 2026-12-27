@@ -1,5 +1,5 @@
 import { PRODUCTEN, type Product, type Schapsoort } from '@/lib/winkel/producten';
-import { DEUR_M } from './meubels';
+import { DEUR_M } from './zetter';
 import { inWinkel, staVoor } from './stelsel';
 import type { Deurplek, Meubel, Vakplek } from './typen';
 
@@ -16,6 +16,8 @@ interface Planken {
   soorten: number;
   /** Elke hogere plank ligt zoveel verder naar achteren, als een trapje. */
   terug?: number;
+  /** Wat er op elke plank ligt, van onder naar boven; anders verschilt het per stuk plank. */
+  lagen?: readonly Schapsoort[];
 }
 
 const reeks = (van: number, tot: number, stap: number) =>
@@ -36,6 +38,11 @@ export function plankenVan({ soort, breed, diep, hoog, inhoud }: Meubel): Planke
   switch (soort) {
     case 'koeling':
       return { hoogtes: reeks(0.3, 1.75, plankafstand(inhoud)), vak: DEUR_M, voor: diep - 0.17, sta: diep + 0.72, soorten: 2 };
+    case 'koelwand':
+      return {
+        hoogtes: [0.18, 0.44, 0.7, 0.97, 1.2, 1.43], lagen: ['drinken', 'drinken', 'drinken', 'fruit', 'vers', 'vers'],
+        vak: stukken(breed), voor: diep - 0.14, sta: diep + 0.48, soorten: 3,
+      };
     case 'schap':
       return {
         hoogtes: reeks(0.14, hoog - 0.22, plankafstand(inhoud)), vak: stukken(breed), voor: diep - 0.09, sta: diep + 0.48, soorten: 3,
@@ -73,6 +80,7 @@ export function maakVoorraadlijst(toeval: () => number) {
 }
 
 const TUSSEN_M = 0.01;
+const isKoel = ({ soort }: Meubel) => soort === 'koeling' || soort === 'koelwand';
 
 interface Plankdeel {
   id: string;
@@ -120,7 +128,7 @@ function maakVak(meubel: Meubel, planken: Planken, product: Product, deel: Plank
     return Array.from({ length: aantal }, (_, i) => plek(midden + (i - (aantal - 1) / 2) * stap, voor, hoogte + hoger));
   });
   return {
-    id, product: product.id, deur: null, ruimte: voorste.length * 2, hoek: meubel.hoek, koel: meubel.soort === 'koeling',
+    id, product: product.id, deur: null, ruimte: voorste.length * 2, hoek: meubel.hoek, koel: isKoel(meubel),
     voor: voorste,
     achter: [ax - vx, az - vz], kaartje: plek(midden, rand, hoogte - 0.022), sta: staVoor(meubel, sta, planken.sta),
     ...((meubel.soort === 'achterwand' || meubel.soort === 'vitrine') && { achterBalie: true }),
@@ -158,8 +166,8 @@ export function vulMeubel(meubel: Meubel, kies: ReturnType<typeof maakVoorraadli
   const [aantal, vakken] = [Math.max(1, Math.floor(meubel.breed / planken.vak + 0.01)), [] as Vakplek[]];
   const links = -(aantal * planken.vak) / 2;
   for (let stuk = 0; stuk < aantal; stuk++) {
-    const soort = inhoud[Math.floor((stuk * inhoud.length) / aantal)]!;
     planken.hoogtes.forEach((hoogte, laag) => {
+      const soort = planken.lagen?.[laag] ?? inhoud[Math.floor((stuk * inhoud.length) / aantal)]!;
       const ruimte = (planken.hoogtes[laag + 1] ?? hoogte + 0.32) - hoogte - 0.035;
       const marge = meubel.soort === 'luikwand' ? 0.02 : 0.03;
       const pakEen = (past: (product: Product) => boolean) =>

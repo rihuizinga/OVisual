@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Drager } from './beweging/hand/drager';
 import { NS_GEEL } from '../merken/ns';
-import { bloteBenen, maakMasker } from './onderdelen';
+import { bloteArmen, bloteBenen, eigenMouwen, maakMasker } from './onderdelen';
 import { PATRONEN } from './tekening/stoffen';
 import { BLAD } from './tekening/bladen';
 import type { Uiterlijk } from './uiterlijk';
@@ -74,6 +74,7 @@ function kleuren({ gezicht, haar, kleding: k, accessoires: a }: Uiterlijk): [sto
   const bloot = k.onder.soort === 'kort' && !jurk;
   const kous = bloot || k.schoenen.kleur !== '#1c1b1f' ? gezicht.huid : '#26242b';
   const blotebenen = jurk || ['rok', 'langerok', 'kort'].includes(k.onder.soort);
+  const mouw = eigenMouwen(k) ? k.boven.kleur : k.jas.kleur;
   const leer = k.schoenen.soort === 'sneakers' ? 0.72 : 0.42;
   return [
     [STOF.huid, gezicht.huid, 0.56],
@@ -84,6 +85,9 @@ function kleuren({ gezicht, haar, kleding: k, accessoires: a }: Uiterlijk): [sto
     [STOF.boven, k.boven.kleur, 0.9],
     [STOF.kraag, '#efe9dc', 0.8],
     [STOF.jas, metJas ? k.jas.kleur : k.boven.kleur, { winterjas: 0.5, bodywarmer: 0.5, regenjas: 0.34 }[k.jas.soort as string] ?? 0.84],
+    [STOF.hemd, k.boven.kleur, 0.9],
+    [STOF.mouw, mouw, 0.84],
+    [STOF.onderarm, bloteArmen(k) ? gezicht.huid : mouw, 0.8],
     [STOF.broek, k.onder.kleur, 0.88],
     [STOF.rok, jurk ? k.boven.kleur : k.onder.kleur, 0.88],
     [STOF.onderbeen, blotebenen ? kous : k.onder.kleur, 0.8],
@@ -103,13 +107,13 @@ function kleuren({ gezicht, haar, kleding: k, accessoires: a }: Uiterlijk): [sto
     [STOF.donker, '#232127', a.rolstoel ? 0.85 : 0.5],
     [STOF.merk, ACCENT, 0.7],
     [STOF.merkje, k.jas.kleur, 0.84],
-    [STOF.band, k.jas.soort === 'uniform' ? ACCENT : k.boven.kleur, 0.6],
+    [STOF.band, k.jas.soort === 'uniform' || k.jas.soort === 'dienstvest' ? ACCENT : k.boven.kleur, 0.6],
   ];
 }
 
 /** Een overhemd onder een nette jas zit in de broek. */
 const ingestopt = ({ boven, jas }: Uiterlijk['kleding']) =>
-  boven.soort === 'overhemd' && (jas.soort === 'mantel' || jas.soort === 'blazer' || jas.soort === 'uniform');
+  boven.soort.startsWith('overhemd') && ['mantel', 'blazer', 'uniform', 'dienstvest', 'vest'].includes(jas.soort);
 const inLaars = ({ schoenen, onder }: Uiterlijk['kleding']) => schoenen.soort === 'laarzen' && onder.soort !== 'wijd';
 
 const STOPPELS: Record<Uiterlijk['haar']['baard'], number> = { geen: 0, stoppels: 0.6, snor: 0.12, kort: 0.75, vol: 0.9 };
@@ -162,7 +166,7 @@ export function schrijfUiterlijk(getallen: Float32Array, i: number, u: Uiterlijk
   zet(
     BLAD.patroon,
     patroon,
-    jas.soort === 'geen' ? patroon : 0,
+    jas.soort === 'geen' ? patroon : jas.soort === 'vest' ? PATRONEN.indexOf('brei') : 0,
     onder.soort === 'jeans' ? PATRONEN.indexOf('denim') : 0,
     breimuts + plat,
   );

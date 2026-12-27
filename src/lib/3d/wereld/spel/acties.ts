@@ -30,12 +30,14 @@ export function kijkNaarIngang({ station, speler }: Pick<Wereldbouw, 'station' |
   speler.kijkNaar(Math.atan2(ingang.x - ik.x, ik.z - ingang.z));
 }
 
+/** In een voertuig is de weg kort; meteen zoeken, want over een tel kan het rijden. */
+const inVoertuig = ({ halte, bussen }: Pick<Wereldbouw, 'halte' | 'bussen'>) => halte.binnen() || (bussen?.binnen() ?? false);
 /** Een korte weg, die je meteen helemaal kent. */
 const inEenKeer = (route: Plaats[] | null): Tocht | null => route && { route, verder: null };
 
 /** Wat je doet met een knop, een kneep of een tik. */
 export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Luisteraars, 'bijBericht' | 'bijSprong'>) {
-  const { station, kijker, speler, toneel, ligging, zitten, halte, fiets } = bouw;
+  const { station, kijker, speler, toneel, ligging, zitten, halte, bussen, fiets } = bouw;
   const { navigatie, ruimte, begin, straat } = station;
   const wandeling = maakWandeling(speler, bijBericht, ({ kijkafstand }, { hoek }) => {
     speler.kijkNaar(hoek);
@@ -57,8 +59,7 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
     const traag = setTimeout(() => nummer === vraag && bijBericht(ZOEKT), TRAAG_MS);
     for (const plek of plekken) {
       const wensen = { zonderTrappen, metKaart: true };
-      // In een trein is de weg kort; meteen zoeken, want over een tel kan hij rijden.
-      const tocht = halte.binnen() ? inEenKeer(navigatie.route(van, plek, wensen)) : await straat.zoekTocht(van, plek, wensen);
+      const tocht = inVoertuig(bouw) ? inEenKeer(navigatie.route(van, plek, wensen)) : await straat.zoekTocht(van, plek, wensen);
       // Koos je iets anders, of ben je zelf gaan lopen? Dan hoeft deze weg niet meer.
       if (nummer !== vraag || speler.bezig() !== 'lopen' || afstand(van, speler.stand()) > ZELF_M) return clearTimeout(traag);
       if (!tocht) continue;
@@ -88,8 +89,8 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
     zoom(factor: number) {
       const [nieuw, stand] = [kijker.zoomMet(factor), speler.stand()];
       const vliegt = speler.bezig() === 'vliegen';
-      // Uit een rijdende trein kun je niet opstijgen.
-      if (halte.rit() && nieuw > OPSTIJG_M) return kijker.zetZoom(OPSTIJG_M);
+      // Uit een trein of bus kun je niet opstijgen.
+      if ((halte.rit() || bussen?.binnen()) && nieuw > OPSTIJG_M) return kijker.zetZoom(OPSTIJG_M);
       // Bij het landen blijf je jezelf zien; pas daarna kun je door je eigen ogen kijken.
       if (vliegt && nieuw < BEGIN_M) return kijker.zetZoom(BEGIN_M);
       if (vliegt || nieuw <= OPSTIJG_M || !station.binnen(stand)) return;

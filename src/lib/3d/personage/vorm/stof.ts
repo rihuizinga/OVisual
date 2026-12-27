@@ -31,8 +31,12 @@ export const STOF = {
   merkje: 27,
   /** Hand, met of zonder handschoen. */
   hand: 28,
+  /** Alleen van verder weg: de bovenkant en de onderkant van een arm, en het overhemd in de hals van een jas. */
+  mouw: 29,
+  onderarm: 30,
+  hemd: 31,
 } as const;
-export const AANTAL_STOFFEN = 29;
+export const AANTAL_STOFFEN = 32;
 
 /** Onderdelen die iemand wel of niet draagt; nummers zijn bits in het masker van een persoon. */
 export const DEEL = {
@@ -59,4 +63,6 @@ export const DEEL = {
   mouw: 20,
   uniform: 21,
   dienstpet: 22,
+  /** Overhemd met een das in de hals van een jas, voor verderop. */
+  das: 23,
 } as const;

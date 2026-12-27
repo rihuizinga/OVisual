@@ -1,9 +1,12 @@
 import { ENKEL_Y } from '../../vorm/skelet';
-import { glij } from '../../vorm/veld';
+import { glij, meng } from '../../vorm/veld';
 import type { Plaats, Stand } from '../../../wereld/typen';
 import { ARM, naar, POSE, VOET, type Pose } from '../pose';
 import { vanuitLijf } from '../werk';
+import type { Personagehouding } from './drager';
 import { grijp } from './grijpen';
+
+type Balie = Personagehouding['balie'];
 
 /** Waar de vingertoppen heen gaan, zoals naar de toetsen van een piano: plekken in de wereld. */
 export type Handplekken = readonly [links: Plaats, rechts: Plaats];
@@ -61,6 +64,12 @@ function volgHand(hand: Hand, plek: Plaats, waar: Stand, sec: number, schaal: nu
   for (let as = 0; as < 3; as++) hand.punt[as]! += (hand.doel[as]! - hand.punt[as]!) * deel;
 }
 
+/** Naar het scherm kijken, of op naar wie er staat; een knik gaat even naar beneden. */
+function kijkVanBalie(p: Pose, { op, knik }: NonNullable<Balie>, deel: number) {
+  naar(p, POSE.hoofdKnik, meng(-0.2, 0.1, glij(0, 1, op)) - 0.3 * knik, deel);
+  p[POSE.rugBuig]! -= deel * 0.05 * (1 - op);
+}
+
 /** Houdt beide handen bij iets dat voor je staat, en laat ze er vloeiend heen en weer gaan. */
 export function maakHanden() {
   const handen = [maakHand(-1), maakHand(1)] as const;
@@ -95,9 +104,10 @@ export function maakHanden() {
       kijkt += (naar_ - kijkt) * rustig;
     },
     /** Voordat het skelet staat: het lijf wiegt met de handen mee, en de rechtervoet bedient een pedaal. */
-    wieg(p: Pose) {
+    wieg(p: Pose, balie?: Balie) {
       if (w <= 0) return;
       const deel = glij(0, 1, w);
+      if (balie) return kijkVanBalie(p, balie, deel);
       const slag = Math.max(handen[0].slag, handen[1].slag);
       p[POSE.rugRol]! += deel * wieg * 0.35;
       p[POSE.rugDraai]! -= deel * wieg * 0.3;

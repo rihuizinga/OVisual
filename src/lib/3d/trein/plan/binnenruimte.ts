@@ -21,7 +21,7 @@ const ZIJWAND_M = 0.12;
 const [PLAFOND_ONDER_M, PLAFOND_BOVEN_M, VLOER_ONDER_M, VLOER_BOVEN_M] = [0.05, 0.3, 0.3, 0.1];
 
 /** Een infobord aan het plafond, met de ruimte eromheen: vlak ervoor vult het je hele beeld. */
-const BORD_M = { langs: 0.35, opzij: 0.6, hoogte: 0.3 };
+const BORD_M = { langs: 0.35, opzij: 0.68, hoogte: 0.32 };
 
 const tussen = (waarde: number, van: number, tot: number) => waarde > van && waarde < tot;
 

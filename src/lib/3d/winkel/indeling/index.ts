@@ -1,10 +1,11 @@
 import { uitSchap } from '@/lib/winkel/producten';
 import type { Zitplek } from '../../wereld/typen';
 import { maakAf, type Werk } from '../werk';
+import { maaktKoffie } from './kiosk';
 import { zetMeubels } from './meubels';
 import { maakVrij, zoekPlekken } from './plekken';
 import { inWinkel, staVoor } from './stelsel';
-import type { Indeling, Meubel, Winkelmaat } from './typen';
+import { isGezellig, type Indeling, type Meubel, type Winkelmaat } from './typen';
 import { hangDeuren, maakVoorraadlijst, vulMeubel } from './vakken';
 import { maakHindernissen, maakVloeren } from './vloer';
 
@@ -66,7 +67,8 @@ export function* maakIndelingRustig(
   yield;
   const { soort } = maat;
   const [warm, brood] = [uitSchap('heet'), uitSchap('brood')];
-  const kaart = soort === 'koffie' ? [...warm, ...brood] : soort === 'bakker' ? [...brood, ...warm] : [];
+  const lekkers = isGezellig(soort) ? brood : [];
+  const kaart = !maaktKoffie(maat) ? [] : soort === 'bakker' ? [...lekkers, ...warm] : [...warm, ...lekkers];
   return {
     ...maat, meubels, sluis, vakken, deuren, zelfscan, plekken, hindernissen,
     kaart: kaart.map(({ id }) => id),

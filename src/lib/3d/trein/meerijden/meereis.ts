@@ -34,6 +34,8 @@ export interface Reisplan {
   stops: Stopmoment[];
   baan: Baan;
   volgende: Volgende;
+  /** Vraagt dezelfde rit opnieuw, voor nieuwe tijden onderweg. */
+  vers?: () => Promise<Etappe | null>;
 }
 
 async function maakPlan(vertrek: Vertrek, bron: Ritbron): Promise<Reisplan | null> {
@@ -44,7 +46,7 @@ async function maakPlan(vertrek: Vertrek, bron: Ritbron): Promise<Reisplan | nul
   const lijn = await bron.lijn(stops.slice(0, VOORUIT));
   const baan = lijn && maakBaan(lijn);
   if (!baan || baan.stops[1]! - baan.stops[0]! < MIN_M) return null;
-  return { etappe, stops, baan, volgende: { code: stop.halteId, naam: stop.halte, spoor: stop.spoor } };
+  return { etappe, stops, baan, volgende: { code: stop.halteId, naam: stop.halte, spoor: stop.spoor }, vers: () => bron.etappe(vertrek) };
 }
 
 /**

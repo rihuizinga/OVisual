@@ -39,14 +39,17 @@ export interface Snit {
   bobbel?: (y: number, u: number) => number;
   /** Zonder mouwen, zoals een hesje. */
   mouwloos?: boolean;
+  /** Armsgat dichter bij de hals, zoals bij een net vest. */
+  smal?: boolean;
 }
 
 /** Begin van de mouw: romp en mouw lopen hier door elkaar, dus er is geen naad te zien. */
 const schouders = (dik: number) => spiegel(staaf(plekOpArm(-0.005), plekOpArm(0.03), 0.044 + dik, 0.03 + dik * 0.6));
 
-export const rompveld = ({ dik, wijd, plooien = 1, bobbel, mouwloos }: Snit): Veld => {
+export const rompveld = ({ dik, wijd, plooien = 1, bobbel, mouwloos, smal }: Snit): Veld => {
   const lijf = smelt(0.04, (x, y, z) => ROMP(x, y, z) - dik, zuil(wijd, 1.24));
-  const vorm = smelt(0.035, lijf, mouwloos ? spiegel(staaf(plekOpArm(-0.01), plekOpArm(0.006), 0.054 + dik * 0.3)) : schouders(dik * 0.8));
+  const armsgat = smal ? staaf(plekOpArm(-0.035), plekOpArm(-0.022), 0.05) : staaf(plekOpArm(-0.01), plekOpArm(0.006), 0.054 + dik * 0.3);
+  const vorm = smelt(0.035, lijf, mouwloos ? spiegel(armsgat) : schouders(dik * 0.8));
   return (x, y, z) => vorm(x, y, z) - plooi(x, y, z, plooien) - (bobbel?.(y, Math.atan2(x, -z)) ?? 0);
 };
 
@@ -176,7 +179,8 @@ export function mouwen(
   const punt = (u: number, v: number): V3 => {
     const rij = Math.round(v * rijen);
     const langs = langsBij(rij);
-    const smal = rij <= recht ? 0 : rij === rijen - 1 ? 0.004 : 0.009;
+    // Bij een slank iemand krimpt de buitenkant en groeit de binnenkant; een korte mouw heeft daar ruimte voor nodig.
+    const smal = rij <= recht ? 0 : rij === rijen - 1 ? (kort ? 0.013 : 0.004) : kort ? 0.024 : 0.009;
     // Een ronde kop over de schouder; de romp verdwijnt daar vloeiend in.
     const kop = Math.sqrt(Math.max(0.002, 1 - (Math.max(0, 0.012 - langs) / hoogte) ** 2));
     return armkoker(langs, langs, (l, h) => (straal(l, h) - smal) * kop)(u, 0);

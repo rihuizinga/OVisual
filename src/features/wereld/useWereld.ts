@@ -5,12 +5,12 @@ import type { Praatstand } from '@/lib/3d/reizigers';
 import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
 import type { Buitenspullen } from '@/lib/3d/omgeving/spullen';
 import type { Grond } from '@/lib/wegen/grond';
-import type { Vertrek, Weer } from '@/services/ov/types';
+import type { Haltevertrek, Vertrek, Weer } from '@/services/ov/types';
 import { zetPlekken } from './dingen/zetPlekken';
 import { zetWolk } from './zetWolk';
 import { BEGINMELDING, type Luisteraars, type Wereldmelding } from '@/lib/3d/wereld/bouw/luisteraars';
 import { maakWereld, type Wereld } from '@/lib/3d/wereld/spel/maakWereld';
-import { WERELDBRON } from './wereldbron';
+import { WERELDBRON } from './ophalen/wereldbron';
 
 /** `weg`: het toestel heeft het beeld afgepakt, bijvoorbeeld omdat het geheugen vol was. */
 export type Laadstand = 'laden' | 'klaar' | 'geen-3d' | 'mislukt' | 'weg';
@@ -27,6 +27,8 @@ export interface Wereldinvoer {
   spullen: Buitenspullen | null;
   /** Null zolang de vertrektijden niet bekend zijn; dan blijven de borden leeg. */
   vertrekken: Vertrek[] | null;
+  /** Bussen en trams bij het station; null als de tijden niet bekend zijn. */
+  haltevertrekken: Haltevertrek[] | null;
 }
 
 const BERICHT_MS = 4000;
@@ -72,7 +74,7 @@ export interface Vakken {
 }
 
 /** Geeft door wat er later binnenkomt of verandert terwijl je rondloopt. */
-function useNieuws(wereld: Wereld | null, { weer, kaart, spullen, vertrekken }: Wereldinvoer) {
+function useNieuws(wereld: Wereld | null, { weer, kaart, spullen, vertrekken, haltevertrekken }: Wereldinvoer) {
   useEffect(() => wereld?.zetWeer(weer), [wereld, weer]);
 
   useEffect(() => {
@@ -86,6 +88,8 @@ function useNieuws(wereld: Wereld | null, { weer, kaart, spullen, vertrekken }: 
   useEffect(() => {
     if (vertrekken) wereld?.zetVertrekken(vertrekken);
   }, [wereld, vertrekken]);
+
+  useEffect(() => wereld?.zetHaltevertrekken(haltevertrekken), [wereld, haltevertrekken]);
 }
 
 /** Laat de wereld leven zolang dit scherm open is, en houdt bij wat het scherm moet weten. */

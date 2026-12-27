@@ -6,6 +6,7 @@ import type { Poorten } from '@/lib/3d/navigatie';
 import { maakPoortgang } from '@/lib/3d/wereld/gebruik/poortgang';
 import { maakZitten } from '@/lib/3d/wereld/gebruik/zitten';
 import { maakHalte } from '@/lib/3d/wereld/halte/halte';
+import { metTreinvloer } from '@/lib/3d/trein/halte/treinvloer';
 import { maakReizigers, type Reizigers, type Wereldopzet } from '@/lib/3d/reizigers';
 import { maakLiftzoeker } from '@/lib/3d/wereld/liftcamera';
 import { OPEN_LUCHT, type Ruimte } from '@/lib/3d/wereld/plaats/ruimte';
@@ -109,9 +110,12 @@ function maakBeweging({ aarde, speler }: Doek, station: Stationsplaats, anker: T
 
 /** Een station met alles wat erin leeft: treinen, reizigers, winkels en poortjes. Het staat pas in beeld als `anker` in de scène hangt. */
 export function maakStationsdeel(
-  doek: Doek, station: Stationsplaats, gegevens: Stationsgegevens, opties: Deelopties, { bewaar, eerder }: Opruimlijst,
+  doek: Doek, plaats: Stationsplaats, gegevens: Stationsgegevens, opties: Deelopties, { bewaar, eerder }: Opruimlijst,
 ) {
   const { bijBericht } = opties;
+  // Rijdt je trein weg, dan ligt zijn vloer niet meer aan het perron; je loopt en zit er wel gewoon door.
+  const rijdendeTrein = () => (halte.rit() ? null : halte.treinen().find(({ ikBinnen }) => ikBinnen) ?? null);
+  const station = { ...plaats, navigatie: metTreinvloer(plaats.navigatie, rijdendeTrein) };
   const { toneel, aarde, speler, kijker, geluid } = doek;
   const { wereld, navigatie, ruimte, straat, begin } = station;
   const anker = new THREE.Group().add(wereld.groep);

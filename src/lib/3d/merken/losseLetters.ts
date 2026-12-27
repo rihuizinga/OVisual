@@ -1,3 +1,4 @@
+import { kioskballon } from './kiosk';
 import { LOGOS_AAN, type Merktekening } from './merk';
 
 /** Losse letters op een wand, met waar dat zo is een rond bordje dat haaks op de wand hangt. */
@@ -66,26 +67,6 @@ const smullers: Merktekening = (ctx, b, h) => {
   ctx.fillText('Smullers', b / 2, h * 0.53, b - 12);
 };
 
-/** Rode tekstballon met een dikke witte rand, een donkere buitenlijn en een punt linksonder. */
-const kiosk: Merktekening = (ctx, b, h) => {
-  const ballon = (rand: number, kleur: string) => {
-    const [x, y, breed, hoog] = [rand, rand, b - 2 * rand, h * 0.76 - 2 * rand];
-    ctx.fillStyle = kleur;
-    ctx.beginPath();
-    ctx.roundRect(x, y, breed, hoog, h * 0.16 - rand);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(b * 0.2 + rand, y + hoog - 1);
-    ctx.lineTo(b * 0.2 + rand, h * 0.98 - rand * 2.4);
-    ctx.lineTo(b * 0.2 + h * 0.3 - rand * 1.4, y + hoog - 1);
-    ctx.fill();
-  };
-  ballon(0, '#2a2523');
-  ballon(h * 0.014, '#ffffff');
-  ballon(h * 0.085, '#e23218');
-  tekst('Kiosk', '#ffffff', 0.66)(ctx, b, h * 0.76);
-};
-
 const ahRond: Merktekening = (ctx, b, h) => {
   ctx.fillStyle = '#00a0df';
   ctx.beginPath();
@@ -100,7 +81,7 @@ const LETTERS: readonly [RegExp, Losletters][] = [
   [/^ah to go/i, { lang: 4.4, teken: tekst('AH to go', '#008fca'), rond: ahRond }],
   [/d.ner/i, { lang: 7.4, teken: doner }],
   [/^smullers/i, { lang: 3.6, hoog: 0.36, teken: smullers }],
-  [/^kiosk/i, { lang: 2.05, hoog: 0.62, teken: kiosk, bord: true }],
+  [/^kiosk/i, { lang: 2.05, hoog: 0.62, teken: kioskballon, bord: true }],
 ];
 
 /** Letters in de kleuren van de zaak; een onbekende naam krijgt gewone donkere letters. */

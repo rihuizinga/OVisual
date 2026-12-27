@@ -132,7 +132,9 @@ De hal (`delft/gemeente/`) ligt achter de boog in de westwand. Hij volgt foto's 
   de blauwe eilandbanken, de schermen aan stangen en de glazen kamers achterin.
 - **Geschat**: alle andere maten, het aantal treden en zuilen, de plek van de meubels en de richting van de lange hal.
 - **Aanname**: de helling naast de trap (1 op 16). Of die er echt is, weten we niet. Reisadvies gebruikt hem dus niet.
-- De stoep voor het glas loopt schuin af. In het echt ligt de straat daar lager; in onze wereld is de straat overal even hoog.
+- De stoep voor het glas volgt `maakStraathoogte` (`gemeente/stoep.ts`). Zolang de straat overal even hoog is, loopt hij schuin af naar
+  het glas. Met de gemeten hoogte ligt de straat er 1,0 tot 1,4 meter onder het plein: bijna gelijk met de vloer van de hal, met
+  op het laagste punt een stenen voet van hooguit 30 centimeter onder het glas.
 - De nummers op de schermen zijn verzonnen. De balie vraagt nooit naar gegevens, en de app kent de echte openingstijden niet.
 - De inrichting verschijnt binnen 32 meter en verdwijnt voorbij 48 meter. De latten zijn getekend in het plafondmateriaal, niet gebouwd.
 

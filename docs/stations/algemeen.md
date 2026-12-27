@@ -116,6 +116,12 @@ Gemeten met de echte navigatie, zie `algemeen.test.ts`. "Zonder trap" geldt tuss
 | Schiedam Centrum | alle met een spoor | alleen tussen `perron:2` en `perron:3` (spoor 2, 3 en 5) en de straat | één, op `perron:2` (spoor 5) | `perron:1`, een strook zonder spoor |
 | Culemborg | alle | alleen `perron:0`, vanaf de straat; `perron:1` heeft in de bron geen lift | één, op `perron:0` (spoor 2) | |
 
+Twee stations waar spoor 1 alleen een trap heeft, en waarom daar geen lift bij staat:
+
+- Den Haag HS: NS noemt een lift op ongeveer 4 meter van dat perron. Bij ons gaat hij van de hal naar de tunnel. Of hij in het echt ook op
+  het perron stopt, vertelt geen bron die we konden lezen.
+- Schiedam Centrum: NS noemt vier liften. Twee ervan liggen ver van elke vloer op onze kaart, vermoedelijk bij de metro; die staan er niet.
+
 ## Bouwen zonder dat het beeld stilvalt
 
 `werkStationswereld(...)` geeft hetzelfde station als `bouwStationswereld(...)`, maar in ruim duizend kleine hapjes. Roep elk beeld

@@ -6,6 +6,7 @@ import { draaiZittend } from '../../reizigers/praat/zittend';
 import type { Plaats, Stand } from '../../wereld/typen';
 import type { Stoelplek } from '../plan/typen';
 import type { Spoorbocht } from '../vorm/spoorbocht';
+import { LAMPLICHT } from '../vorm/materialen';
 import { MEESTE } from './garderobe';
 import type { Zitter } from './kiesZitters';
 import { maakPassagier, type Passagier } from './passagier';
@@ -96,7 +97,7 @@ function maakBeeld(figuren: Personages, { nul }: Spoorbocht) {
 /** Een klein aantal figuren, steeds voor wie het dichtst bij de speler is. */
 export function maakFiguren(bocht: Spoorbocht, mensen: () => readonly Inzittende[], kleren: readonly Uiterlijk[]) {
   const plekken: (Inzittende | null)[] = Array.from({ length: MEESTE }, () => null);
-  const figuren = maakPersonages(plekken.map(() => kleren[0]!), { zuinig: true });
+  const figuren = maakPersonages(plekken.map(() => kleren[0]!), { zuinig: true, lamplicht: LAMPLICHT });
   const passen = [...kleren];
   // Een tik op iemand is een tik op de trein.
   for (const deel of figuren.groep.children) deel.raycast = () => {};

@@ -1,3 +1,4 @@
+import { kioskOpLuifel, KIOSKROOD } from './kiosk';
 import { LOGOS_AAN, type Merktekening } from './merk';
 
 /**
@@ -123,11 +124,6 @@ const starbucks: Merktekening = (ctx, b, h) => {
   schrijf(ctx, x + r + h * 0.12 + lang / 2, h, { tekst: 'STARBUCKS', maat: 0.5, kleur: '#ffffff' });
 };
 
-const kiosk: Merktekening = (ctx, b, h) => {
-  const lang = schrijf(ctx, b / 2, h, { tekst: 'kiosk', maat: 0.78, kleur: '#ffffff', y: 0.5 });
-  schijf(ctx, b / 2 + lang / 2 + h * 0.16, h * 0.74, h * 0.07, '#5b2a10');
-};
-
 /** Rode ovaal met geel schuin schrift. */
 const smullers: Merktekening = (ctx, b, h) => {
   ctx.fillStyle = '#c8102e';
@@ -165,7 +161,7 @@ const burgerKing: Merktekening = (ctx, b, h) => {
 
 const MERKEN: readonly [RegExp, Winkelmerk][] = [
   [/^AH to go/i, { vlak: '#00a0df', teken: ahToGo }],
-  [/^Kiosk/i, { vlak: '#ff8200', teken: kiosk }],
+  [/^Kiosk/i, { vlak: KIOSKROOD, teken: kioskOpLuifel }],
   [/^Starbucks/i, { vlak: '#1f3933', teken: starbucks }],
   [/^Smullers/i, { vlak: '#ffd100', teken: smullers }],
   [/D.ner Company/i, { vlak: '#1c1917', teken: doner }],

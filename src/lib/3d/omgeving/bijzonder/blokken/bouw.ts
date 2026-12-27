@@ -75,7 +75,7 @@ function zetDeel(vlakken: Vlakken, { rand, hof, gevels, top }: Bouwdeel) {
       if (boven > vanaf) vlakken.muur(a, b, [Math.max(onder, vanaf), boven], soort);
     });
   });
-  rondom(richtbaar(rand), 0);
+  rondom(richtbaar(rand), -Infinity);
   if (hof) {
     rondom(richtbaar(hof.rand, true), hof.y);
     vlakken.dak(hof.rand, hof.y);

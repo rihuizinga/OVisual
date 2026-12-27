@@ -5,11 +5,14 @@ import { maakZitten, OPSTAAN, type Stoel } from './zitten';
 const BENEDEN: Stoel = { id: 'beneden', x: 0.6, y: 0.5, z: 0, hoek: 0, gang: { x: 0, y: 0.5, z: 0 } };
 const navigatie = { vloerBij: ({ y }: Plaats) => ({ hoogte: () => y }) } as never;
 
-function opzet({ mensen = [] as Plaats[], stoel = null as Zitplek | null } = {}) {
+type Proefstand = { mensen?: Plaats[]; stoel?: Zitplek | null; gevraagd?: boolean; uitstappen?: () => (() => void) | null };
+
+function opzet({ mensen = [], stoel = null, gevraagd = false, uitstappen = () => null }: Proefstand = {}) {
   const speler = {
     stand: () => ({ x: 0, y: 0.5, z: 0, hoek: 0 }), bezig: () => 'lopen' as const, stoel: () => stoel, gaZitten: vi.fn(), staOp: vi.fn(),
   };
-  return maakZitten({ stoelen: () => [BENEDEN], mensen: () => mensen.map((houding) => ({ houding })), speler, navigatie });
+  const bezet = mensen.map((houding) => ({ houding }));
+  return maakZitten({ stoelen: () => [BENEDEN], mensen: () => bezet, speler, navigatie, uitstappen, gevraagd: () => gevraagd });
 }
 
 test('een stoel is bezet door wie erop zit, niet door wie een dek hoger zit', () => {
@@ -29,6 +32,18 @@ test('zittend kun je opstaan en gebruiken wat bij je stoel hoort', () => {
   expect(opzet({ stoel: BENEDEN }).dingen()[0]!.handelingen()).toHaveLength(1);
 });
 
+test('staat je trein stil met open deuren, dan kun je vanaf je stoel meteen uitstappen', () => {
+  const eruit = vi.fn();
+  const namen = (stoel: Stoel, uitstappen: () => (() => void) | null) =>
+    opzet({ stoel, uitstappen }).dingen()[0]!.handelingen().map(({ naam }) => naam);
+  expect(namen(BENEDEN, () => eruit)).toEqual(['Sta op', 'Uitstappen']);
+  expect(namen(BENEDEN, () => null)).toEqual(['Sta op']);
+  // Een bank op het perron is geen treinstoel.
+  expect(namen({ ...BENEDEN, gang: undefined }, () => eruit)).toEqual(['Sta op']);
+  opzet({ stoel: BENEDEN, uitstappen: () => eruit }).dingen()[0]!.handelingen()[1]!.doe();
+  expect(eruit).toHaveBeenCalledOnce();
+});
+
 test('je gaat liever aan het raam zitten dan op de stoel ernaast', () => {
   const gaZitten = vi.fn();
   const stand = () => ({ x: 0, y: 0.5, z: 0, hoek: 0 });
@@ -36,4 +51,8 @@ test('je gaat liever aan het raam zitten dan op de stoel ernaast', () => {
   const raam: Stoel = { ...BENEDEN, id: 'raam', x: 1, fijn: true };
   maakZitten({ stoelen: () => [BENEDEN, raam], mensen: () => [], speler, navigatie }).zitHier();
   expect(gaZitten).toHaveBeenCalledWith(raam);
+});
+
+test('zolang de conducteur je iets vraagt, staat er geen andere knop in de weg', () => {
+  expect(opzet({ stoel: BENEDEN, gevraagd: true }).dingen()).toEqual([]);
 });

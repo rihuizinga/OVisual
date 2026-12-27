@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { expect, test } from 'vitest';
 import { maakOudStation } from '.';
+import { VOET_M } from '../nagebouwd';
 import { schrijf } from './letters';
 import { DELEN, DAKKAPELLEN, HOEK, LUIFEL, NAAM, NAMEN, RAMEN, TOREN } from './maten';
 
@@ -34,7 +35,7 @@ test('het gebouw is één tekenopdracht, staat op de goede plek en verdwijnt als
   const vorm = oud.verplaats({ lat: HOEK.lat, lng: HOEK.lng }) as THREE.Mesh;
   const kader = new THREE.Box3().setFromObject(vorm);
   expect(vorm.geometry.attributes.position!.count / 3).toBeLessThan(3000);
-  expect(kader.min.y).toBe(0);
+  expect(kader.min.y).toBeCloseTo(-VOET_M);
   expect(kader.max.y).toBeCloseTo(25.4, 1);
   expect([...vorm.geometry.attributes.position!.array].every(Number.isFinite)).toBe(true);
   expect(oud.verplaats({ lat: 52.09, lng: 5.11 })).toBeNull();

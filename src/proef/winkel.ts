@@ -13,23 +13,25 @@ import type { Winkelsoort } from '@/lib/3d/winkel/indeling/typen';
 import { maakWinkelmensen } from '@/lib/3d/winkel/mensen/winkelmensen';
 import { plaatsWinkel } from '@/lib/3d/winkel/plaatsWinkel';
 import { maakHandproducten } from '@/lib/3d/winkel/product/inHand';
+import { maakKioskhuizen } from '@/lib/3d/winkel/station/kioskhuizen';
 import { maakAf } from '@/lib/3d/winkel/werk';
 import { maakOpeten } from '@/lib/winkel/opeten';
 import { maakTas } from '@/lib/winkel/tas';
 
 /**
  * /proef.html?stuk=winkel&soort=supermarkt&maat=14.1,6.6,3.1&klanten=6. Verder `van=x,y,z&naar=x,y,z` en `zon=-10`.
+ * Bij `soort=perronkiosk` laat `dicht=1` het rolluik zien en `ver=1` alleen het huisje.
  * `window.proef` geeft de winkel; `kijk`, `doe` en `tik` (tijd met de hand vooruit, met `hand=1`) zijn voor schermfoto's.
  */
 const vraag = new URLSearchParams(location.search);
 const getallen = (naam: string, anders: number[]) => vraag.get(naam)?.split(',').map(Number) ?? anders;
 const NAMEN: Record<Winkelsoort, string> = {
   supermarkt: 'AH to go', kiosk: 'Kiosk', koffie: 'Starbucks', snacks: 'Smullers', bakker: 'Broodzaak',
-  grill: 'The Döner Company', winkel: 'Winkel',
+  grill: 'The Döner Company', winkel: 'Winkel', perronkiosk: 'Kiosk',
 };
 const MATEN: Record<Winkelsoort, number[]> = {
   supermarkt: [14.1, 6.6, 3.1], kiosk: [7.7, 6.6, 3.1], koffie: [14, 6, 3.1], snacks: [4.4, 1.5, 3], bakker: [6, 5, 3],
-  grill: [6.84, 4.2, 2.85], winkel: [8, 7, 3],
+  grill: [6.84, 4.2, 2.85], winkel: [8, 7, 3], perronkiosk: [2.8, 3.6, 2.7],
 };
 const HAL: Vloer = { id: 'hal', soort: 'hal', vlak: [[-20, 0.4], [20, 0.4], [20, 14], [-20, 14]], hoogte: () => 0 };
 
@@ -70,7 +72,11 @@ function maakZaak(ik: { x: number; y: number; z: number }) {
   });
   const kleed = (wie: string) => (wie === 'personeel' ? winkelUiterlijk(toeval) : willekeurigUiterlijk(toeval));
   const figuren = maakPersonages(mensen.mensen.map((mens) => kleed(mens.soort)));
-  return { winkel, tas, afval, opeten, mensen, figuren, berichten, breed, hoog };
+  const pand = { plek: { x: 0, y: 0, z: 0, hoek: 0 }, breed, diep, hoog };
+  const alsStation = { id: 'proef', naam: NAMEN[soort], geschat: true, tijdGeschat: true, open: () => true, soort, tint: '#e23218', pand };
+  const huis = maakKioskhuizen([alsStation]);
+  huis?.ververs(9, () => vraag.get('dicht') !== '1');
+  return { winkel, tas, afval, opeten, mensen, figuren, berichten, breed, hoog, huis };
 }
 
 type Zaak = ReturnType<typeof maakZaak>;
@@ -121,7 +127,7 @@ export async function toon(canvas: HTMLCanvasElement) {
     },
   });
   toneel.camera.add(handen.groep);
-  toneel.scene.add(toneel.camera, winkel.groep, hal(zaak.breed, zaak.hoog), figuren.groep);
+  toneel.scene.add(toneel.camera, winkel.groep, zaak.huis?.groep ?? hal(zaak.breed, zaak.hoog), figuren.groep);
   const sfeer = filmischeSfeer({ hoogte: Number(vraag.get('zon') ?? 24), azimut: 160 }, null);
   // `lamp=1` hangt de lampen op die de winkel aanbiedt voor de mensen binnen.
   for (const { x, y, z, kleur, sterkte, bereik } of vraag.get('lamp') === '1' ? winkel.lampen : []) {
@@ -129,6 +135,7 @@ export async function toon(canvas: HTMLCanvasElement) {
     lamp.position.set(x, y, z);
     toneel.scene.add(lamp);
   }
+  winkel.groep.visible = vraag.get('ver') !== '1';
   toneel.zetHemel(sfeer);
   toneel.zetLicht(sfeer, false);
   toneel.belicht(new THREE.Vector3());

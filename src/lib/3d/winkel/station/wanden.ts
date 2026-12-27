@@ -20,12 +20,33 @@ export function isBinnen({ plek, breed, diep, hoog }: Pand, wie: Plaats): boolea
   return Math.abs(x) < breed / 2 && z < 0 && z > -diep && y > -0.5 && y < hoog;
 }
 
-/** Alles achter de zijwanden en de achterwand van een winkel, alleen voor de camera. */
-export function achterDeWanden({ plek, breed, diep, hoog }: Pand): Hindernis[] {
+/** Zo dicht bij de voorkant hoort iets bij de pui, en zo hoog is het geen kast of toonbank meer. */
+const [PUI_M, PUI_HOOG_M] = [0.35, 2];
+
+/** Van waar tot waar de voorkant dicht is, zoals met vast glas naast de doorgang. */
+function dichtePui({ plek, breed, diep }: Pand, station: readonly Hindernis[]): [number, number][] {
+  const op = maakPlaatser(plek);
+  return station.flatMap(({ vlak, van, tot }): [number, number][] => {
+    if (tot - van < PUI_HOOG_M || van > plek.y + 1 || tot < plek.y + PUI_HOOG_M) return [];
+    if (Math.hypot(vlak[0]![0] - plek.x, vlak[0]![1] - plek.z) > breed + diep) return [];
+    const punten = vlak.map(([x, z]) => op.naarBinnen({ x, y: plek.y, z }));
+    if (punten.some(({ z }) => Math.abs(z) > PUI_M)) return [];
+    const [x0, x1] = [Math.min(...punten.map(({ x }) => x)), Math.max(...punten.map(({ x }) => x))];
+    return [[Math.max(x0, -breed / 2), Math.min(x1, breed / 2)]];
+  }).filter(([x0, x1]) => x1 > x0);
+}
+
+/**
+ * Alles achter de wanden van een winkel, alleen voor de camera. Ook wat er voor vast glas ligt: dat glas spiegelt, en van
+ * buiten gezien hangt er een waas over het beeld.
+ */
+export function achterDeWanden(pand: Pand, station: readonly Hindernis[] = []): Hindernis[] {
+  const { plek, breed, diep, hoog } = pand;
   const half = breed / 2;
   const blokken: Blok[] = [
     ...inStukken(-half, half).map(([x0, x1]): Blok => [x0, x1, -diep - DIK_M, -diep]),
     ...inStukken(-diep - DIK_M, 0).flatMap(([z0, z1]): Blok[] => [[-half - DIK_M, -half, z0, z1], [half, half + DIK_M, z0, z1]]),
+    ...dichtePui(pand, station).flatMap(([a, b]) => inStukken(a, b)).map(([x0, x1]): Blok => [x0, x1, 0, DIK_M]),
   ];
   const op = maakPlaatser(plek);
   return blokken.map(([x0, x1, z0, z1]) =>

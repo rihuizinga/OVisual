@@ -21,7 +21,7 @@ export interface TreinZitplek extends Zitplek {
   /** Plek in het gangpad naast de stoel: loop hierheen en ga dan zitten. */
   gang: Plaats;
   /** Waar je vanaf deze stoel naar buiten kijkt; weg als er alleen wand is. */
-  raam?: Plaats;
+  raam?: Plaats & { diep: number };
   /** Aan het raam en niet dwars bij de deur, zoals een klapstoel. */
   fijn?: boolean;
   /** Wat je kunt doen zolang je hier zit: tafeltje, leeslampje en opladen. */
@@ -146,7 +146,7 @@ export function maakLoopdeel(
       gang: stelsel.naar(langs, 0, hoogte),
       ...(bijStoel && { bijStoel: () => bijStoel(i) }),
       ...(uitzicht && Math.abs(kijk[0]) > 0.7 && Math.abs(opzij) > RAAM_OPZIJ && { fijn: true }),
-      ...(uitzicht && { raam: stelsel.naar(uitzicht.langs, uitzicht.opzij, uitzicht.hoogte) }),
+      ...(uitzicht && { raam: { ...stelsel.naar(uitzicht.langs, uitzicht.opzij, uitzicht.hoogte), diep: uitzicht.diep } }),
     };
   });
   const vrij = maakVrijelijst(stoelen, bezet);

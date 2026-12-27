@@ -3,9 +3,9 @@ import { gesprek } from '@/lib/gesprek/schrijf';
 /** De eigenaar komt terug en ziet jou met de fiets. Nooit dreigend, wel duidelijk. */
 export default [
   gesprek('eigenaar-herkent',
-    { over: 'ontmoeting', titel: "Precies zo'n fiets als de mijne", leeftijd: ['jong', 'volwassen', 'oud'],
-      als: { gebeurt: 'fietsTerug' } }, {
-    begin: ['verbaasd', "Hé! Hallo! Dat is grappig. Ik heb precies zo'n fiets. Met precies zo'n krasje.", {
+    { over: 'ontmoeting', titel: "Precies zo'n fiets als de mijne", leeftijd: ['jong',
+      'volwassen', 'oud'], als: { gebeurt: 'fietsTerug' } }, {
+    begin: ['verbaasd', "Hé! Hallo! Dat is grappig. Ik heb precies zo'n fiets.", "Met precies zo'n krasje.", {
      'Wat een toeval.': 'toeval', 'Dit is die van jou.': 'jou', 'Hoe kwam dat krasje erop?': 'kras' }],
     toeval: ['neutraal', 'Ja hè? En hij was ook op precies dezelfde plek. Tot net.', {
      'Dat is wel héél toevallig.': 'heel', 'Oké. Het is jouw fiets.': 'jou' }],
@@ -32,16 +32,16 @@ export default [
 
   gesprek('eigenaar-citroen',
     { over: 'dagelijks', titel: 'Twee minuten binnen voor een citroen', leeftijd: ['volwassen', 'oud'], als: { gebeurt: 'fietsTerug' } }, {
-    begin: ['neutraal', 'Ik was twee minuten binnen. Twee! Voor één citroen. En toen had jij mijn fiets.', {
-     'Hij was niet op slot.': 'slot', 'O nee. Is hij van jou?': 'jouw', 'Heb je de citroen wel?': 'citroen' }],
-    slot: ['neutraal', 'Dat weet ik. Ik dacht: wie pakt er nou een fiets in twee minuten? Nou. Hallo.', {
+    begin: ['neutraal', 'Ik was twee minuten binnen. Twee! Voor één citroen.', 'En toen had jij mijn fiets.', {
+     'Hij stond daar zo mooi.': 'mooi', 'O nee. Is hij van jou?': 'jouw', 'Heb je de citroen wel?': 'citroen' }],
+    mooi: ['neutraal', 'Mooi, ja. Dat vond ik ook. En ik dacht nog: wie pakt er nou een fiets in twee minuten? Nou. Hallo.', {
      'Hallo. Sorry.': 'jouw', 'Zie het als een les.': 'les' }],
     jouw: ['neutraal', 'Ja. Al elf jaar. We zijn samen verhuisd, twee keer. De tweede keer met een ficus achterop.', {
      'Dan geef ik hem snel terug.': 'teruggeven', 'Hij rijdt wel heerlijk.': 'heerlijk' }],
     citroen: ['blij', 'Ja, een mooie ook. Alleen had ik er nu liever een fiets bij.', {
      'Dan ruilen we.': 'ruil', 'Wat ga je ermee maken?': 'taart' }],
     les: ['verbaasd', 'Een les. Van degene met mijn fiets. Wil je dat nog een keer zeggen, en dan rustig luisteren?', {
-     'Nee. Dat klonk niet goed.': 'teruggeven', 'Slotje erop, voortaan!': 'doorfietsen' }],
+     'Nee. Dat klonk niet goed.': 'teruggeven', 'Beter opletten, voortaan!': 'doorfietsen' }],
     heerlijk: ['blij', 'Dat is de zwaarste versnelling. Die zit vast. Je went eraan, en je krijgt er goede kuiten van.', {
      'Mag ik hem even lenen?': 'vraag', 'Ik voel het al. Hier is hij.': 'teruggeven' }],
     ruil: ['blij', 'Jij de citroen, ik de fiets? Dat is een heel slechte ruil voor jou. Doen we.', {
@@ -50,8 +50,8 @@ export default [
      'Dan moet je gauw gaan.': 'teruggeven', 'Mag ik hem na de taart eens lenen?': 'vraag' }],
     vraag: ['blij', 'Weet je wat zo gek is? Als je het gevraagd had, had ik niet eens gerend. Vraag het eens netjes.', {
      'Mag ik je fiets lenen?': 'geleend', 'Laat maar, ik loop wel.': 'teruggeven' }],
-    teruggeven: ['blij', 'Dank je. En ik doe hem op slot. Zelfs als ik alleen even omkijk.',
-      { weerzien: 'Kijk, op slot. Ik was alleen even aan het niezen. Je weet maar nooit.' }],
+    teruggeven: ['blij', 'Dank je. En ik houd hem vast. Zelfs als ik alleen even omkijk.',
+      { weerzien: 'Kijk, met één hand vast. Ook als ik moet niezen. Je weet maar nooit.' }],
     geleend: ['blij', 'Tot de hoek en terug dan. Ik wacht, en ik tel intussen de pitten in een citroen.',
       { weerzien: 'Er zaten zeven pitten in, die keer. En jij kwam gewoon terug. Dat vond ik mooier dan die taart.' }],
     doorfietsen: ['verdrietig', 'Daar gaan ze. Elf jaar samen. En er wordt niet eens omgekeken.',
@@ -60,7 +60,7 @@ export default [
 
   gesprek('eigenaar-rijdt-beter',
     { over: 'hobby', titel: 'Bij jou zwabbert hij niet', leeftijd: ['volwassen', 'oud'], als: { gebeurt: 'fietsTerug' } }, {
-    begin: ['blij', 'Kijk nou eens. Bij jou gaat hij gewoon rechtdoor. Dat doet hij bij mij nooit.', {
+    begin: ['blij', 'Kijk nou eens. Bij jou gaat hij gewoon rechtdoor.', 'Dat doet hij bij mij nooit.', {
      'Is dit jouw fiets?': 'jouw', 'Dank je wel?': 'dank', 'Ben je niet kwaad?': 'kwaad' }],
     jouw: ['blij', 'Ja, ja. Eigenlijk wilde ik roepen. Maar toen dacht ik: wat ziet dat er mooi uit.', {
      'Ik had het moeten vragen.': 'vragen', 'Bij jou zwabbert hij dus?': 'zwabber' }],

@@ -25,7 +25,7 @@ interface Opzet {
 /** Wat voetgangers bij zich hebben: het komt en gaat met ze mee, en anderen lopen eromheen. */
 export function maakGezelschap({ aantal, beeld, drukte, vrij, toeval }: Opzet) {
   const metgezellen = maakMetgezellen(aantal, { toeval, vrij });
-  const geblaft: Plaats[] = [];
+  const [geblaft, rust]: [Plaats[], boolean[]] = [[], []];
   let blafOver = BLAF_S.minst * toeval();
   /** Om wie wat bij zich heeft lopen anderen heen, maar hijzelf niet. */
   const plaatsen = Array.from({ length: aantal }, (): Omstander => ({ plek: { x: 0, y: 0, z: 0 }, vx: 0, vz: 0 }));
@@ -36,9 +36,12 @@ export function maakGezelschap({ aantal, beeld, drukte, vrij, toeval }: Opzet) {
   return {
     groep: metgezellen.groep,
     drukteVoor: ({ nr }: Reiziger): Drukte => (metgezellen.van(nr) ? eigenDrukte[nr]! : drukte),
+    /** Wie op een bank zit, heeft hooguit een hond bij zich. */
     komt(r: Reiziger) {
-      const wat = kiesMetgezel(r.uiterlijk, 'stad', toeval);
+      const keuze = kiesMetgezel(r.uiterlijk, 'stad', toeval);
+      const wat = r.zit > 0 && keuze?.soort !== 'hond' ? null : keuze;
       metgezellen.geef(r.nr, wat);
+      r.bijZich = wat?.soort ?? null;
       beeld.geefInHand(r, metgezellen.greep(r.nr));
       if (!wat) return;
       if (heeftWielen(wat)) r.metLift = true;
@@ -50,15 +53,14 @@ export function maakGezelschap({ aantal, beeld, drukte, vrij, toeval }: Opzet) {
     },
     /** Wie duwt, heeft zijn handen op de stang; wie een lijn of tas vasthoudt, pakt niet ook nog zijn telefoon. */
     houdVast(r: Reiziger) {
-      const { nr, houding } = r;
-      const wat = metgezellen.van(nr);
-      const rust = r.fase === 'is er' && !r.aandacht && r.nog > (houding.zit ? OPSTAAN_S : ZITTEN_S);
-      if (wat?.soort === 'rollator' && rust) {
+      const [{ houding }, wat] = [r, metgezellen.van(r.nr)];
+      rust[r.nr] = r.fase === 'is er' && !r.aandacht && r.nog > (rust[r.nr] ? OPSTAAN_S : ZITTEN_S);
+      if (wat?.soort === 'rollator' && rust[r.nr]) {
         const zit = zitOpRollator({ ...r.loper.plek, hoek: r.loper.hoek });
         Object.assign(houding, zit, { duwt: false, gebaar: 'staan', snelheid: 0 });
       } else if (wat) {
-        const gebaar = BEZET.includes(houding.gebaar) ? 'staan' : houding.gebaar;
-        Object.assign(houding, { zit: false, duwt: heeftWielen(wat), gebaar });
+        if (BEZET.includes(houding.gebaar)) houding.gebaar = r.zit > 0 ? 'zitten' : 'staan';
+        Object.assign(houding, { zit: r.zit > 0 && houding.zit, duwt: heeftWielen(wat) });
       }
     },
     /** Na de persoon zelf, want dan staat zijn hand goed. */

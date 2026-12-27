@@ -15,9 +15,11 @@ import { Menu } from './menu/Menu';
 import { Loopknoppenkeuze } from './menu/Loopknoppenkeuze';
 import { Praten } from './Praten';
 import praatstijl from './Praten.module.css';
+import type { Meerit } from './Ritstand';
 import { Omkleden, type Personagevenster } from './Omkleden';
 import { Stuurknoppen } from './Stuurknoppen';
 import { useWereld, type Laadstand, type Wereldinvoer } from './useWereld';
+import { useDoorgeven } from './beeld/useDoorgeven';
 import styles from './Wereld.module.css';
 
 const BEWAAR = 'ovisual.lopen';
@@ -66,10 +68,12 @@ type Props = Wereldinvoer & {
   onIncheck: (ingecheckt: boolean) => void;
   /** Wat er al klaarstaat; het laadscherm staat voor dit beeld. */
   onLaden: (beeld: Laadbeeld) => void;
+  /** Je rijdt mee, of je staat weer op een station: dan is het null. */
+  onRit: (rit: Meerit | null) => void;
 };
 
 /** Het levende beeld, met alleen de knoppen die je nu nodig hebt. */
-export function WereldBeeld({ personage, onVliegen, onIncheck, onLaden, ...invoer }: Props) {
+export function WereldBeeld({ personage, onVliegen, onIncheck, onLaden, onRit, ...invoer }: Props) {
   const houder = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
   const plekken = useRef<HTMLDivElement>(null);
@@ -78,8 +82,7 @@ export function WereldBeeld({ personage, onVliegen, onIncheck, onLaden, ...invoe
   const [metKnoppen, setMetKnoppen] = useState(() => leesKeuze(BEWAAR) === 'knoppen');
   const aanPiano = usePiano(wereld?.piano, houder);
 
-  useEffect(() => onIncheck(melding.ingecheckt), [onIncheck, melding.ingecheckt]);
-
+  useDoorgeven({ melding, onIncheck, onRit });
   useEffect(
     () => onLaden({ stand: LAADSTAND[stand] ?? 'dicht', nieuws, toch: wereld?.toch, opnieuw }),
     [onLaden, stand, nieuws, wereld, opnieuw],

@@ -141,6 +141,8 @@ export interface Bedienbaar {
   sta?: () => Stand;
   /** Zo dichtbij moet je zijn, in meters. */
   bereik: number;
+  /** Staat het los, zoals een fiets? Dan pak je het van elke kant waar je er recht bij kunt, ook als je niet op `sta` kunt komen. */
+  vanElkeKant?: () => boolean;
   /** Alleen wat nu kan. Een bezette wc geeft een lege lijst en een reden. */
   handelingen: () => readonly Handeling[];
   /** Waarom er nu niets kan, bijvoorbeeld "Bezet". */

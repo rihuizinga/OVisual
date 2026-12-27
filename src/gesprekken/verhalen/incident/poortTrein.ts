@@ -4,7 +4,7 @@ import { gesprek } from '@/lib/gesprek/schrijf';
 export default [
   gesprek('trein-gebeld',
     { over: 'ov', titel: 'Ze hadden al over je gebeld', rol: 'conducteur', als: { plek: ['trein'], gebeurt: 'zwartrijden' } }, {
-    begin: ['blij', 'Aha. Jij bent van dat poortje. Ze hebben me gebeld vanaf het station.', {
+    begin: ['blij', 'Aha. Jij bent van dat poortje.', 'Ze hebben me gebeld vanaf het station.', {
      'Wat zeiden ze dan?': 'zeiden', 'Dat was iemand anders.': 'anders', 'Klopt. Dat was ik.': 'klopt' }],
     zeiden: ['blij', 'Vlug ter been, en geen kaartje. Dat eerste zeiden ze met een beetje bewondering.', {
      'Dat is aardig van ze.': 'klopt', 'Dan kan het iedereen zijn.': 'anders' }],
@@ -24,7 +24,7 @@ export default [
 
   gesprek('trein-gezocht',
     { over: 'grappig', titel: 'Heb jij iemand gezien?', rol: 'conducteur', als: { plek: ['trein'], gebeurt: 'zwartrijden' } }, {
-    begin: ['blij/kijken', 'Niet schrikken. Ik zoek iemand die zonder kaartje binnenkwam. Heb jij iemand gezien?', {
+    begin: ['blij/kijken', 'Niet schrikken.', 'Ik zoek iemand die zonder kaartje binnenkwam. Heb jij iemand gezien?', {
      'Die ging die kant op.': 'kant', 'Dat ben ik.': 'ben', 'Hoe ziet die eruit?': 'uit' }],
     kant: ['neutraal', 'Daar kom ik net vandaan. Er zaten twee zusjes en een cello.', {
      "Verdacht, zo'n cello.": 'cello', 'Goed. Ik was het.': 'ben' }],

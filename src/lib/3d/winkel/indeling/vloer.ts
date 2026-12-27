@@ -1,7 +1,7 @@
 import type { Punt } from '../../spoor/spoorpad';
 import type { Hindernis, Vloer } from '../../wereld/typen';
 import { vlakVan } from './stelsel';
-import type { Indeling, Meubel, Sluis, Winkelmaat } from './typen';
+import { isMuur, type Indeling, type Meubel, type Sluis, type Winkelmaat } from './typen';
 
 /** De winkelvloer steekt een stukje over de drempel, zodat hij aansluit op de hal. */
 export const DREMPEL_M = 0.45;
@@ -21,8 +21,8 @@ interface Poorten {
 
 export function maakVloeren({ breed, diep, soort }: Winkelmaat, sluis: Sluis | null, poorten: Poorten): Vloer[] {
   const half = breed / 2;
-  if (!sluis || soort === 'snacks') {
-    const achter = soort === 'snacks' ? -0.33 : -diep;
+  if (!sluis || isMuur(soort)) {
+    const achter = isMuur(soort) ? -0.33 : -diep;
     return [{ id: 'winkel-vloer', soort: 'hal', vlak: rechthoek(-half, half, DREMPEL_M, achter), hoogte: overDrempel }];
   }
   const { half: s, z, ingang, uitgang } = sluis;

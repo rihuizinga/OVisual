@@ -71,3 +71,12 @@ test('is er vlakbij een fijnere stoel vrij, dan loop je daar eerst heen en ga je
   zitten.dingen()[0]!.handelingen()[0]!.doe();
   expect(gaZitten).toHaveBeenCalledExactlyOnceWith(raam);
 });
+
+test('rijdt je trein, dan gaat de knop om op te staan met je stoel mee', () => {
+  let stoel: Stoel = BENEDEN;
+  const speler = { stand: () => ({ ...BENEDEN }), bezig: () => 'zitten' as const, stoel: () => stoel, gaZitten: vi.fn(), staOp: vi.fn() };
+  const [ding] = maakZitten({ stoelen: () => [], mensen: () => [], speler, navigatie }).dingen();
+  const eerst = ding!.plek();
+  stoel = { ...BENEDEN, x: BENEDEN.x + 20, gang: { ...BENEDEN.gang!, x: 20 } };
+  expect(ding!.plek().x - eerst.x).toBeCloseTo(20);
+});

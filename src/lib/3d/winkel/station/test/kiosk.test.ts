@@ -15,7 +15,7 @@ const inTas = () => delft.tas.inhoud().dingen.map(({ product }) => product);
 test.each([1, 4])('in de Kiosk pak je iets uit de koelwand, bestel je koffie en betaal je bij de medewerker (toeval %i)', (zaad) => {
   zetKlok(MIDDAG);
   delft = maakDelft(zaad, 1);
-  const { winkels, loop, doe, wacht, buiten } = delft;
+  const { winkels, loop, doe, betaal, wacht, buiten } = delft;
   const kiosk = winkels.winkels.find(({ naam }) => naam === 'Kiosk')!;
   expect(loop(kiosk.plekken.binnen)).toBeLessThan(1.3);
 
@@ -27,12 +27,8 @@ test.each([1, 4])('in de Kiosk pak je iets uit de koelwand, bestel je koffie en 
   expect(doe(broodje.id, 'pak')).toBeNull();
   wacht(1);
   expect(winkels.inHand()).not.toBeNull();
-  expect(doe(balie.id, 'bestel-koffie', 'afrekenen')).toBeNull();
-  const betaald = () => balie.handelingen().find(({ id }) => id === 'pas' || id === 'nee' || id.startsWith('tas-nee'));
-  for (let keer = 0; keer < 4 && wacht(5, () => betaald() !== undefined); keer++) {
-    betaald()!.doe();
-    wacht(1);
-  }
+  expect(doe(balie.id, 'bestel-koffie')).toBeNull();
+  expect(betaal()).toBeNull();
   // Bij het dienblad wijst de knop naar je koffie, zodat je daar ook naar kijkt.
   const dienblad = winkels.bedienbaar().find(({ id }) => id === `${KIOSK}-ophalen`)!;
   loop(dienblad.sta!());

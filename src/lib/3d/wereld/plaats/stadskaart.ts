@@ -15,6 +15,8 @@ interface Opzet {
   vloeren: readonly Vloer[];
   /** Alle straten verder weg. Deze lijst groeit en krimpt mee. */
   stukken: Straatstuk[];
+  /** Vlakken op straat waar treinen rijden. */
+  spoor: readonly Punt[][];
   begin: Plaats;
 }
 
@@ -34,11 +36,11 @@ function metTelling(overzicht: Overzicht) {
 }
 
 /** Wat er bij komt: eerst de kaart lezen, dan uitzoeken wat er aan elkaar vastzit, en dan pas meedoen. */
-function maakErbij({ kaart, gebied }: Aanbouw, { gebied: thuis, vloeren, stukken, begin }: Opzet) {
+function maakErbij({ kaart, gebied }: Aanbouw, { gebied: thuis, vloeren, stukken, spoor, begin }: Opzet) {
   const lezen = straatStukken(kaart, 'aanbouw');
   const samen = omhul(thuis, gebied);
   let nieuw: readonly Straatstuk[] | null = null;
-  const overzicht = metTelling(maakOverzicht(samen, () => vlakkenVan(vloeren, [...stukken, ...(ligt ? [] : (nieuw ?? []))])));
+  const overzicht = metTelling(maakOverzicht(samen, () => vlakkenVan(vloeren, [...stukken, ...(ligt ? [] : (nieuw ?? []))], spoor)));
   let [klaar, ligt] = [false, false];
   return {
     overzicht, gebied: samen,
@@ -69,15 +71,16 @@ function maakErbij({ kaart, gebied }: Aanbouw, { gebied: thuis, vloeren, stukken
 const vlakVan = (vloer: Vloer, stoep: boolean) =>
   ({ ringen: [vloer.vlak, ...(vloer.gaten ?? [])], stoep, open: isOpenGrond({ vloer }) });
 
-function* vlakkenVan(vloeren: readonly Vloer[], stukken: readonly Straatstuk[]) {
+function* vlakkenVan(vloeren: readonly Vloer[], stukken: readonly Straatstuk[], spoor: readonly Punt[][]) {
   for (const vloer of vloeren) yield vlakVan(vloer, !vloer.id.startsWith('rijbaan'));
   for (const { maak, stoep } of stukken) for (const vloer of maak()) yield vlakVan(vloer, stoep);
+  for (const strook of spoor) yield { ringen: [strook], stoep: false, dicht: true };
 }
 
 /** De grove kaart van de stad, met of zonder een aanbouw. Wegen en randen kloppen altijd met wat er nu bij hoort. */
 export function maakStadskaart(opzet: Opzet) {
-  const { gebied, vloeren, stukken } = opzet;
-  const thuis = { overzicht: metTelling(maakOverzicht(gebied, () => vlakkenVan(vloeren, stukken))), gebied };
+  const { gebied, vloeren, stukken, spoor } = opzet;
+  const thuis = { overzicht: metTelling(maakOverzicht(gebied, () => vlakkenVan(vloeren, stukken, spoor))), gebied };
   let [wil, erbij]: [Aanbouw | null, ReturnType<typeof maakErbij> | null] = [null, null];
   let van: Aanbouw | null = null;
   const nu = () => (erbij?.ligt() ? erbij : thuis);

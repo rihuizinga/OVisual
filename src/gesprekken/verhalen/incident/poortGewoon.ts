@@ -3,7 +3,7 @@ import { gesprek } from '@/lib/gesprek/schrijf';
 /** Iemand van de NS spreekt je aan omdat je zonder inchecken binnen bent. Past bij springen en bij meeglippen. */
 export default [
   gesprek('poort-alarm', { over: 'werk', titel: 'Dat alarm gaat door merg en been', rol: 'service', als: { gebeurt: 'zwartrijden' } }, {
-    begin: ['neutraal', 'Zo. Dat alarm was voor jou. Ik hoor het vannacht nog in mijn slaap.', {
+    begin: ['neutraal', 'Zo. Dat alarm was voor jou.', 'Ik hoor het vannacht nog in mijn slaap.', {
      'Kan het niet wat zachter?': 'zachter', 'Sorry, ik zag het poortje niet.': 'niet', 'Droom je van je werk?': 'droom' }],
     zachter: ['neutraal', 'Heb ik gevraagd. Toen zeiden ze: dan luistert er niemand meer. En kijk, daar ben jij.', {
      'Het werkt dus.': 'werkt', 'Ik kwam niet voor het alarm.': 'gewoon' }],
@@ -35,7 +35,7 @@ export default [
 
   gesprek('poort-netjes',
     { over: 'dagelijks', titel: 'Iets vervelends, heel aardig gevraagd', rol: 'service', als: { gebeurt: 'zwartrijden' } }, {
-    begin: ['neutraal', 'Dag. Ik kom je iets vervelends vragen, en ik doe het zo aardig mogelijk. Heb jij ingecheckt?', {
+    begin: ['neutraal', 'Dag.', 'Ik kom je iets vervelends vragen, en ik doe het zo aardig mogelijk. Heb jij ingecheckt?', {
      'Nee.': 'nee', 'Volgens mij wel?': 'wel', 'Je doet het heel aardig.': 'lief' }],
     nee: ['blij', 'Zo. Dat is er in één keer uit. Meestal krijg ik eerst een tante die ziek is.', {
      'Mijn tante is kerngezond.': 'tante', 'Ik had het geld even niet.': 'geld' }],

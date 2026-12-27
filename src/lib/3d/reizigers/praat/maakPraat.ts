@@ -5,7 +5,7 @@ import type { Omstander, RustigeNavigatie } from '../../navigatie';
 import type { Bedienbaar, Stand } from '../../wereld/typen';
 import { laatGaan } from '../gang/aandacht';
 import { groepVan } from '../gang/gezelschap';
-import type { Reiziger } from '../typen';
+import type { Reiziger, Stadsleven } from '../typen';
 import { maakBabbels } from './babbels';
 import { maakBotsen } from './botsen';
 import { maakGesprekken, type Botszinnen, type Lopend, type Praatstand } from './gesprekken';
@@ -14,6 +14,7 @@ import { maakPraatcamera } from './praatcamera';
 import { maakDienstpraat } from './dienst';
 import { alsReiziger, wordtPassagier } from './treinmensen';
 import { kanPraten, kruin, naamVan } from './wie';
+import { maakStraatpraat, type Stadszinnen } from './straat';
 import { maakWolkjes, type Wolk } from './wolkje';
 import type { Dicht, Zitplaats } from './zitbeeld';
 import { draaiZittend, isBuur } from './zittend';
@@ -24,6 +25,7 @@ export interface Tekstbron {
   laadUitwisselingen: () => Promise<readonly Uitwisseling[]>;
   laadLosseZinnen: () => Promise<readonly LosseZin[]>;
   laadBotszinnen: () => Promise<Botszinnen>;
+  laadStadszinnen: () => Promise<Stadszinnen>;
 }
 
 export interface Praatscherm {
@@ -35,6 +37,8 @@ export interface Praatscherm {
 
 interface Opzet {
   mensen: () => readonly Reiziger[];
+  /** Wie er buiten door de stad loopt. */
+  opStraat?: Pick<Stadsleven, 'mensen'>;
   /** Wie er op het station werkt. */
   personeel?: () => readonly Reiziger[];
   /** Wie er op een stoel zit in de trein waar je in bent. */
@@ -196,7 +200,8 @@ function maakOmgevingspraat(
 
 /** Praten met reizigers, en horen wat er om je heen gezegd wordt. */
 export function maakPraat({
-  mensen, personeel = () => [], passagiers = () => [], navigatie, speler, camera, teksten, omgeving, toeval, rustig, dicht,
+  mensen, opStraat, personeel = () => [], passagiers = () => [],
+  navigatie, speler, camera, teksten, omgeving, toeval, rustig, dicht,
 }: Opzet) {
   let scherm: Praatscherm | null = null;
   let [toonde, onderweg] = [false, false];
@@ -204,12 +209,14 @@ export function maakPraat({
   const wolkjes = maakWolkjes(camera);
   /** Rijd je weg, dan blijft iedereen van het station achter. */
   const opStation = () => (onderweg ? [] : mensen());
+  const inDeStad = () => (onderweg ? [] : opStraat?.mensen() ?? []);
   const gesprekken = maakGesprekken({ wolkjes, omgeving, toeval, meld: (stand) => scherm?.bijGesprek(stand) });
   const hoor = maakOmgevingspraat({ wolkjes, toeval, speler, omgeving });
+  const opStraatpraat = maakStraatpraat(wolkjes, toeval, teksten.laadStadszinnen);
   const beeld = camera && maakPraatcamera(camera, navigatie, rustig, dicht ?? (() => false));
   const { gevraagd, met, spreekAan } = maakAanspreker({ lader, wolkjes, gesprekken, speler, bijFout: () => scherm?.bijBericht(LUKT_NIET) });
   const dienst = maakDienstpraat({ zeg: wolkjes.zeg, spreekAan, met, breekAf: gesprekken.breekAf });
-  const aanspreekbaar = () => [...opStation(), ...(onderweg ? [] : personeel()), ...passagiers().map(alsReiziger)];
+  const aanspreekbaar = () => [...opStation(), ...inDeStad(), ...(onderweg ? [] : personeel()), ...passagiers().map(alsReiziger)];
   const punten = maakAanspreekpunten({ mensen: aanspreekbaar, navigatie }, spreekAan);
 
   return {
@@ -257,6 +264,7 @@ export function maakPraat({
       const [er, kort] = [opStation(), lader.kort()];
       gesprekken.ververs(sec, speler.plek);
       if (kort) hoor(sec, er, kort, met() !== null);
+      if (!met()) opStraatpraat(sec, inDeStad(), speler);
       const wolk = wolkjes.ververs(sec);
       if (wolk || toonde) scherm?.bijWolk(wolk);
       toonde = wolk !== null;

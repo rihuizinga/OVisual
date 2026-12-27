@@ -27,14 +27,17 @@ export interface Overzichtsvlak {
   ringen: readonly (readonly Punt[])[];
   stoep: boolean;
   open?: boolean;
+  /** Hier kun je nooit komen, wat er ook ligt. Geef deze vlakken als laatste. */
+  dicht?: boolean;
 }
 
 /** Per vakje hoeveel van de vier meetpunten op de stoep en op de rijbaan liggen. */
 function* vulKaart(vlakken: Iterable<Overzichtsvlak>, meet: Raster, breed: number, tel: Telling): Werk<void> {
-  for (const { ringen, stoep, open } of vlakken) {
+  for (const { ringen, stoep, open, dicht } of vlakken) {
     vulVlak(ringen, meet, (i, k) => {
       const plek = (k >> 1) * breed + (i >> 1);
       const nu = tel[plek]!;
+      if (dicht) return void (tel[plek] = 0);
       const bit = open ? OPEN_BIT : stoep ? 0 : RIJBAAN_BIT;
       if (((nu >> bit) & 15) < 4) tel[plek] = nu + (1 << bit);
     });

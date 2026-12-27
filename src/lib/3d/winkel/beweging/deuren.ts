@@ -7,7 +7,7 @@ import type { Vel } from '../vorm/vel';
 import { maakVerf, type Winkellicht } from '../vorm/verf';
 
 /** Koeldeur, luikje in de muur of poortje. */
-export type Deursoort = 'koel' | 'luik' | 'poort';
+type Deursoort = 'koel' | 'luik' | 'poort';
 
 const KLEUR: Record<Deursoort, string> = { koel: '#1d2023', luik: '#c9ced2', poort: '#a9b0b5' };
 const OPEN_HOEK = 1.55;

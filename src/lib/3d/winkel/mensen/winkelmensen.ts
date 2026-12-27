@@ -266,4 +266,3 @@ export function maakWinkelmensen({ ruimte, navigatie, toeval, klanten, personeel
   };
 }
 
-export type Winkelmensen = ReturnType<typeof maakWinkelmensen>;

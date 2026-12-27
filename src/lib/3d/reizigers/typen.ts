@@ -1,9 +1,10 @@
 import type { Loper } from '../navigatie';
+import type { Metgezel } from '../metgezel';
 import type { Personagehouding } from '../personage/beweging/beweger';
 import type { Treinrit } from './trein/meerijden';
 import type { Zwartrit } from './zwart/typen';
 import type { Uiterlijk } from '../personage/uiterlijk';
-import type { Balie } from '@/lib/gesprek';
+import type { Balie, Nabij } from '@/lib/gesprek';
 import type { Gebaar, Gezicht, Plaats, Stand, Zitplek } from '../wereld/typen';
 
 /** Deel van het station: een verdieping of perron, of `BUITEN`. Heet naar de vloer waar de trappen op uitkomen. */
@@ -12,8 +13,11 @@ export const BUITEN: Gebied = 'buiten';
 /** De publiekshal van de gemeente. Wie op een trein wacht, komt daar niet. */
 export const GEMEENTE: Gebied = 'gemeente';
 
-/** Met de trein mee, net aangekomen, iemand die hier even is om af te spreken of iets te kopen, of die bij de gemeente moet zijn. */
-export type Reisdoel = 'vertrekt' | 'komt aan' | 'is er even' | 'gemeente';
+/**
+ * Met de trein mee, net aangekomen, iemand die hier even is om af te spreken of iets te kopen, die bij de gemeente moet zijn,
+ * of die gewoon door de stad loopt.
+ */
+export type Reisdoel = 'vertrekt' | 'komt aan' | 'is er even' | 'gemeente' | 'in de stad';
 
 /** Wat iemand van plan kan zijn; `plannen.ts` zoekt er een echte plek bij. */
 export type Doen =
@@ -57,6 +61,12 @@ export interface Aandacht {
 
 export type Loopfase = 'zoekt weg' | 'loopt' | 'is er';
 
+/** Wie er buiten door de stad loopt, en wat je daar op een plek om je heen ziet. */
+export interface Stadsleven {
+  mensen: () => readonly Reiziger[];
+  bij: (plek: Plaats) => Nabij[];
+}
+
 export interface Reiziger {
   readonly nr: number;
   aanwezig: boolean;
@@ -73,6 +83,8 @@ export interface Reiziger {
   /** Zolang iemand met jou praat. */
   aandacht: Aandacht | null;
   uiterlijk: Uiterlijk;
+  /** Wat iemand bij zich heeft naast zijn kleren, zoals een hond of een kinderwagen. */
+  bijZich: Metgezel['soort'] | null;
   loper: Loper;
   /** Gewone loopsnelheid; op een trap gaat het rustiger. */
   tempo: number;

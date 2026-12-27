@@ -18,7 +18,7 @@ export const machinePlek = (meubel: Meubel) => (meubel.soort === 'koffie'
   : { rechts: meubel.apparaatRechts ? meubel.breed / 2 - 0.39 : ophaalRechts(meubel) - 0.62, y: meubel.hoog, voor: meubel.diep / 2 });
 
 /** Espressomachine van staal met zetgroepen; onder de linker groep komt je beker te staan. */
-export function bouwMachine({ bouw, gloed, tint }: Werk, x: number, y: number, z: number) {
+function bouwMachine({ bouw, gloed, tint }: Werk, x: number, y: number, z: number) {
   bouw.doos({ op: [x, y, z - 0.08], maat: [0.72, 0.08, 0.46], kleur: DONKER, zonder: ['onder'] });
   bouw.doos({ op: [x, y + 0.08, z - 0.2], maat: [0.7, 0.3, 0.2], kleur: STAAL, zonder: ['onder'] });
   bouw.doos({ op: [x, y + 0.34, z - 0.09], maat: [0.74, 0.17, 0.44], kleur: kleur(tint, 0.85) });

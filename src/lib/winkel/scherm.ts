@@ -1,3 +1,4 @@
+import { zegBezig } from './bereiding';
 import { euro, SPEELGELD, SPELPRIJZEN, STATIEGELD, TASPRIJS } from './geld';
 import type { Bon, Kassa } from './kassa';
 import { metHoofdletter, product } from './producten';
@@ -31,7 +32,7 @@ const BETAALKNOPPEN: readonly Schermknop[] = [
 export function meldGekocht(producten: readonly string[], bon: Bon | null): string {
   const inTas = producten.length === 1 ? `In je tas: ${product(producten[0]!).naam}.` : 'Alles zit in je tas.';
   if (!bon) return inTas;
-  return `Betaald met speelgeld. ${producten.length > 0 ? inTas : 'Je bestelling wordt gemaakt.'}`;
+  return `Betaald met speelgeld. ${producten.length > 0 ? inTas : `${zegBezig(bon.producten)}.`}`;
 }
 
 /** Gelijke dingen op één regel, met statiegeld en tasje eronder. */

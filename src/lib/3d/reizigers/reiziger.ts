@@ -11,7 +11,7 @@ import type { Reisdoel, Reiziger } from './typen';
 export function maakReiziger(nr: number): Reiziger {
   const plek = { x: 0, y: 0, z: 0 };
   return {
-    nr, aanwezig: false, wie: -1, reisdoel: 'is er even', haast: false, aandacht: null,
+    nr, aanwezig: false, wie: -1, reisdoel: 'is er even', haast: false, aandacht: null, bijZich: null,
     uiterlijk: STANDAARD, loper: beginRoute(plek, [plek]), tempo: 1.3,
     staatOpRoltrap: true, metLift: false, stap: null, fase: 'is er', nog: 0, zit: 0, gebaar: 'staan', gebaarNog: 0, blikNog: 0,
     plan: [], spoor: '', naar: null, rit: null, zwart: null, mislukt: 0, omweg: false, thuis: plek,

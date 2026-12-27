@@ -11,6 +11,7 @@ import { maakDeurbeeld, type Blad } from './beweging/deuren';
 import { inUitgang, maakPoortjes } from './beweging/poortjes';
 import { maakSchermen } from './beweging/schermen';
 import { maakIndelingRustig, type Winkelmaat } from './indeling';
+import { isMuur } from './indeling/typen';
 import { ZAKEN } from './indeling/zaken';
 import { leenProductvel } from './product/productvel';
 import { maakLosProduct, maakSchappen } from './product/schappen';
@@ -28,7 +29,7 @@ export const IK = 'ik';
 /** Uit zoveel van de vakken heeft al iemand iets gepakt: een winkel is nooit helemaal vol. */
 const AL_GEKOCHT = 0.45;
 
-export interface Winkelopties extends Winkelmaat {
+interface Winkelopties extends Winkelmaat {
   /** De echte naam, zoals die ook op de pui staat. */
   naam: string;
   toeval: () => number;
@@ -52,7 +53,7 @@ export const verVan = ({ breed, diep }: Pick<Winkelmaat, 'breed' | 'diep'>, { x,
   Math.hypot(Math.max(0, Math.abs(x) - breed / 2), y, Math.max(0, z, -diep - z));
 
 /** `sterkte` en `bereik` passen bij een `PointLight` met verval 1, net als de perronlampen. */
-export interface Winkellamp extends Plaats {
+interface Winkellamp extends Plaats {
   kleur: string;
   sterkte: number;
   bereik: number;
@@ -87,7 +88,7 @@ type Zaak = ReturnType<typeof maakZaak> extends Werk<infer T> ? T : never;
 
 /** Lampen voor wie in de winkel staat; de winkel zelf heeft die niet nodig. Eén per zes meter, onder het plafond. */
 function maakLampplekken({ breed, diep, hoog, soort }: Winkelmaat): Winkellamp[] {
-  if (soort === 'snacks') return [];
+  if (isMuur(soort)) return [];
   const [langs, dwars] = breed >= diep ? [breed, diep] : [diep, breed];
   const aantal = Math.max(1, Math.round(langs / 6));
   return Array.from({ length: aantal }, (_, i) => {
@@ -98,7 +99,7 @@ function maakLampplekken({ breed, diep, hoog, soort }: Winkelmaat): Winkellamp[]
 }
 
 const maakBladen = ({ soort, deuren }: Zaak['indeling'], { deuren: staat }: Winkelstaat): Blad[] => deuren.map((deur) => ({
-  ...deur, soort: soort === 'snacks' ? 'luik' : 'koel', stand: () => staat.stand(deur.id), damp: () => staat.damp(deur.id),
+  ...deur, soort: isMuur(soort) ? 'luik' : 'koel', stand: () => staat.stand(deur.id), damp: () => staat.damp(deur.id),
 }));
 
 interface Zaakbeeld {

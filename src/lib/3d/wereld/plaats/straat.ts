@@ -11,6 +11,7 @@ import { maakProjectie } from '../../spoor/wereld';
 import type { Plaats, Vloer } from '../typen';
 import { huizengebied, maakAanbouw, maakSpulrij } from './aanbouw';
 import { dichtstbij, zoekLandingRustig } from './landing';
+import { zoekReden } from './omsloten';
 import { werkPanden } from './panden';
 import { OPEN_LUCHT, type Ruimte } from './ruimte';
 import { maakStad, type Stad, type Wegstand } from './stad';
@@ -141,6 +142,7 @@ export function maakStraat(opzet: Opzet) {
   let [panden, stad]: [Ruimte, Stad | null] = [OPEN_LUCHT, null];
   let stap: ((wie: Wie, ms: number) => void) | null = null;
   let [ligt, gewisseld] = [false, false];
+  let waarom: (van: Plaats, naar: Plaats) => string | null = () => null;
   const [tempo, { zoekWeg, vragen }, { wacht, telTocht }] = [maakTempo(), telVragen(navigatie), telTochten()];
   const spullen = maakSpulrij(navigatie, grond);
   const aanbouw = maakAanbouw(opzet, () => (ligt ? stad : null));
@@ -158,6 +160,7 @@ export function maakStraat(opzet: Opzet) {
     if (vloeren.length === 0) return void (stap = null);
     panden = huizen;
     stad = maakStad({ kaart, vloeren, navigatie, zoekWeg, begin, doelen, gebied, grond });
+    waarom = (van, naar) => zoekReden(kaart, navigatie, van, naar, grond);
     const toevoeging = voegRustigToe(navigatie, vloeren);
     stap = (_, ms) => {
       if (toevoeging.werk(ms)) [ligt, stap] = [true, zoekLanding()];
@@ -191,6 +194,8 @@ export function maakStraat(opzet: Opzet) {
       const route = await zoekWeg(...vraag);
       return route && { route, verder: null };
     },
+    /** Waarom er geen weg is, of null als we dat niet weten. */
+    waarom: (van: Plaats, naar: Plaats) => waarom(van, naar),
     /** Elk beeld een klein stukje verder werken. */
     ververs(wie: Wie) {
       const ms = tempo.ms();

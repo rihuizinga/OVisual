@@ -28,3 +28,8 @@ Met tram 19 van perron C langs Prinsenhof naar Noordeinde. Het vertrek van 10:57
 met de klok vooruitgezet en het rijden doorgespoeld. De straten komen uit de BGT, de gevels zijn deels geschat.
 Beeld 8 en 9: zo zit je sinds de stoelkeuze, aan het raam. Beeld 10: opgestegen boven Noordeinde; je kunt er ook weer landen. Bekend: een
 boom dicht bij de camera wordt nog maar half doorzichtig.
+
+## stap10
+Beeld 1 t/m 5: echt meegereden op de live website, op 27 december 2026 met bus 61 van 08:30, zonder de klok te verzetten. Het bord kreeg
+live informatie en de bus kwam vijf minuten later. De browser haalde ongeveer 1,3 beeld per seconde, dus de rit duurde langer dan echt.
+Beeld 6 t/m 8: verbeteringen, bekeken in de ontwikkelversie met de klok vooruitgezet.

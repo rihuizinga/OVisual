@@ -49,7 +49,10 @@ export function maakBuitengrond(opzet: Opzet) {
   const delen = 'delen' in kaart ? kaart.delen : leesKaart(kaart, midden);
   const verte: Verte = { foto: { value: grond.foto }, maat: { value: straal * 2 }, cirkel: grond.cirkel };
   const vorm = maakStraatvorm(verte);
-  const onder = maakOndergrond(grond.foto, Math.min(PEILHOOGTE.laag, ...delen.map(hoogteVan)), [...openingen, ...bodemOpen], straal);
+  // Onder diep water ligt geen foto: op die diepte loopt hij dwars door ruimtes onder de straat, zoals een fietsenstalling.
+  const [diep, gewoon] = [delen.filter(({ diepte }) => diepte), delen.filter(({ diepte }) => !diepte)];
+  const open = [...openingen, ...bodemOpen, ...diep.map(({ ringen }) => ringen[0]!)];
+  const onder = maakOndergrond(grond.foto, Math.min(PEILHOOGTE.laag, ...gewoon.map(hoogteVan)), open, straal);
   onder.visible = false;
   // De straten verderop hebben een andere straal; het plein hoort alleen bij die van het station.
   const plein = straal === STRAAL_M ? maakStationsplein({ delen, midden, cirkel: grond.cirkel, maand }) : null;
@@ -92,7 +95,7 @@ export function maakBuitengrond(opzet: Opzet) {
     hoogteOp(x: number, z: number): number {
       const deel = zoek([x, z]);
       if (!isBegaanbaar(deel)) return 0;
-      return hoogteVan(deel);
+      return hoogteVan(deel) + (plein?.bolling(x, z) ?? 0);
     },
     opruimen() {
       rekenaar.stop();

@@ -79,8 +79,11 @@ function* zoekVast(tel: Uint8Array, raster: Raster, begin: number): Werk<Uint8Ar
   return vast;
 }
 
+/** De stap tussen twee vakjes, beide kanten op hetzelfde nummer. */
+const overgang = (a: number, b: number) => Math.min(a, b) * 2 ** 24 + Math.max(a, b);
+
 /** De kortste reeks vakjes (A*), of null als er geen weg is. */
-function* zoekVakjes(tel: Uint8Array, raster: Raster, begin: number, eind: number): Werk<number[] | null> {
+function* zoekVakjes(tel: Uint8Array, raster: Raster, dicht: ReadonlySet<number>, begin: number, eind: number): Werk<number[] | null> {
   if (begin < 0 || eind < 0) return null;
   const { breed } = raster;
   const [ei, ek] = [eind % breed, Math.floor(eind / breed)];
@@ -98,7 +101,7 @@ function* zoekVakjes(tel: Uint8Array, raster: Raster, begin: number, eind: numbe
     bezoekBuren(tel, raster, nu, (n, ver) => {
       // Even grof afgerond als `meters`: anders lijkt dezelfde weg telkens een fractie korter, en blijven we rekenen.
       const totaal = Math.fround(meters[nu]! + ver * kost(tel[n]!));
-      if (totaal >= meters[n]!) return;
+      if (totaal >= meters[n]! || dicht.has(overgang(nu, n))) return;
       [meters[n], vorige[n]] = [totaal, nu];
       wacht.voegToe(n, totaal + Math.hypot(ei - (n % breed), ek - Math.floor(n / breed)));
     });
@@ -119,6 +122,8 @@ export function maakOverzicht(gebied: Parameters<typeof maakRaster>[0], vlakken:
   const { breed, hoog } = raster;
   let tel: Uint8Array | null = null;
   let vast: Uint8Array | null = null;
+  /** Hier bleek je niet van het ene vakje naar het andere te kunnen. */
+  const dicht = new Set<number>();
   const rij = maakWerkrij<Punt[]>({ anders: 0, erbij: 0 });
   const vakje = ([x, z]: Punt) => [Math.floor((x - raster.x) / VAK_M), Math.floor((z - raster.z) / VAK_M)] as const;
   const midden = (n: number): Punt => [raster.x + ((n % breed) + 0.5) * VAK_M, raster.z + (Math.floor(n / breed) + 0.5) * VAK_M];
@@ -132,7 +137,7 @@ export function maakOverzicht(gebied: Parameters<typeof maakRaster>[0], vlakken:
   }
   function* zoek(van: Punt, naar: Punt): Werk<Punt[] | null> {
     const kaart = yield* leesKaart();
-    const vakjes = yield* zoekVakjes(kaart, raster, opStraat(kaart, van), opStraat(kaart, naar));
+    const vakjes = yield* zoekVakjes(kaart, raster, dicht, opStraat(kaart, van), opStraat(kaart, naar));
     return vakjes && vakjes.map(midden);
   }
   function* meetVast(van: Punt): Werk<null> {
@@ -152,11 +157,10 @@ export function maakOverzicht(gebied: Parameters<typeof maakRaster>[0], vlakken:
       const [i, k] = vakje(plek);
       return vast && i >= 0 && k >= 0 && i < breed && k < hoog && vast[k * breed + i] === 1;
     },
-    /** Hier bleek je toch niet te kunnen lopen; een volgende weg gaat eromheen. */
+    /** Langs deze punten bleek je toch niet te kunnen; een volgende weg gaat eromheen. De straat aan beide kanten blijft open. */
     blokkeer(punten: readonly Punt[]) {
-      for (const [i, k] of punten.map(vakje)) {
-        for (let rij = k - 1; rij <= k + 1; rij++) tel?.fill(0, Math.max(0, rij * breed + i - 1), Math.max(0, rij * breed + i + 2));
-      }
+      const nummers = punten.map(vakje).map(([i, k]) => k * breed + i);
+      nummers.slice(1).forEach((n, i) => dicht.add(overgang(nummers[i]!, n)));
     },
   };
 }

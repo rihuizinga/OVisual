@@ -99,6 +99,10 @@ function volg(s: Toestand, h: Personagehouding, sec: number, schaal: number) {
   [s.x, s.y, s.z, s.hoek, s.nieuw] = [h.x, h.y, h.z, h.hoek, false];
 }
 
+/** Aan de piano gaat het hoofd pas weg als de handen op de toetsen liggen: tijdens het gaan zitten zie je iemand nog van achteren. */
+const hoofdloos = (s: Toestand, { zonderHoofd }: Personagehouding) =>
+  (zonderHoofd === 'zittend' ? s.handen.ligt() === 1 : zonderHoofd === true);
+
 /** Staan, lopen, zitten en vliegen lopen in elkaar over. */
 function zetStand(s: Toestand, h: Personagehouding, drager: Drager, sec: number) {
   zetStaan(pose, s.tijd, s.eigen, drager.oud, s.aard);
@@ -235,7 +239,7 @@ export function maakBeweger(eigen: number) {
       s.controle.buig(pose, Math.max(s.zit, s.stoel.zit));
       const [opzij, diep, draai] = s.plaats.uit;
       [lijf.x, lijf.y, lijf.z, lijf.hoek] = [s.rit.x + opzij, s.rit.y, s.rit.z + diep, s.rit.hoek + draai];
-      [lijf.schaal, lijf.hoofd] = [drager.schaal, h.zonderHoofd ? WEG : drager.hoofd];
+      [lijf.schaal, lijf.hoofd] = [drager.schaal, hoofdloos(s, h) ? WEG : drager.hoofd];
       s.handen.wieg(pose, h.balie);
       zetSprong(s.sprong, pose, vloeiend(Math.max(s.draagt, s.lagen[VASTHOUDEN.telefoon]!, s.lagen[VASTHOUDEN.koffie]!)));
       zetBotten(pose, lijf);

@@ -191,14 +191,15 @@ export function maakPiano(opzet: Opzet) {
       speler.staOp(piano.sta);
     },
     /** Elk beeld; geeft terug hoe je handen erbij staan. */
-    ververs(sec: number): Pick<Personagehouding, 'handen' | 'klap'> & { gebaar?: 'klappen' } {
+    ververs(sec: number): Pick<Personagehouding, 'handen' | 'klap' | 'zonderHoofd'> & { gebaar?: 'klappen' } {
       // Opgestegen of ergens anders neergezet: dan zit je hier niet meer.
       if (bank.zit() && speler.stoel() !== piano.kruk) houdOp();
       pianist.ververs(sec);
       meter.ververs(sec, pianist.lied() !== null);
       meld();
       const plekken = handen.ververs(bank.stand().diep);
-      return bank.zit() ? { handen: plekken } : klapMee.ververs(sec);
+      // De camera hangt boven je schouders: je eigen hoofd zou voor je handen zitten.
+      return bank.zit() ? { handen: plekken, zonderHoofd: 'zittend' } : klapMee.ververs(sec);
     },
     /**
      * Voor de rol Reizigers: laat iemand anders een liedje spelen als jij er niet zit. Null als de piano bezet is.

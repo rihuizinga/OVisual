@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import type { Punt } from '../../../spoor/spoorpad';
+import { ligtIn } from '../../../spoor/wereld';
 import { plaat } from '../../../spoor/vlakken';
 import type { Bouwplaats } from '../../basis/bouwplaats';
 import { Oppervlak } from '../../basis/oppervlak';
-import { GEVEL_Y } from '../plan';
+import { verf } from '../../basis/vormen';
+import { GEVEL_Y, HAL, HALDAK_Y } from '../plan';
 import { cirkel, DAKRAAM } from '../plafond/vorm';
 import { DAK, DAKGAT, dakhoogte, DAKRAND, PATIO_Y, verdeelRand } from './dakplan';
 import { maakGevelstof, maakOnderkant } from './gevelstof';
@@ -26,10 +28,12 @@ function gevouwen(glas: Oppervlak, rond: readonly Punt[], onder: number) {
     for (let k = 1; k < punten.length; k++) {
       const [p, q] = [punten[k - 1]!, punten[k]!];
       const [[pv, pu], [qv, qu]] = [uit(p, k - 1), uit(q, k)];
+      // Boven de hal begint het kantoor pas op het dak van de hal.
+      const begin = ligtIn(p, HAL) || ligtIn(q, HAL) ? HALDAK_Y : onder;
       const [hp, hq, verder] = [dakhoogte(p), dakhoogte(q), weg + Math.hypot(q[0] - p[0], q[1] - p[1])];
       glas.vierhoek(
-        [[pv, onder, pu], [qv, onder, qu], [qv, hq, qu], [pv, hp, pu]],
-        [[weg, onder], [verder, onder], [verder, hq], [weg, hp]],
+        [[pv, begin, pu], [qv, begin, qu], [qv, hq, qu], [pv, hp, pu]],
+        [[weg, begin], [verder, begin], [verder, hq], [weg, hp]],
         [0.85, 0.85, 1, 1],
       );
       weg = verder;
@@ -45,8 +49,15 @@ export function bouwKantoorglas(plaats: Bouwplaats) {
   const muur = new THREE.Mesh(glas.bouw(), maakGevelstof());
   muur.castShadow = muur.receiveShadow = true;
   plaats.los(muur);
+  // De hal steekt als een bol door de onderste verdieping heen, met een eigen dak.
+  const vloer = plaat(DAKRAND, { onder: GEVEL_Y, dikte: 0.3, materiaal: maakOnderkant(), gaten: [HAL.toReversed()] });
   const gaten = [cirkel(DAKRAAM.v, DAKRAAM.u, DAKRAAM.r + 0.2)];
-  const vloer = plaat(DAKRAND, { onder: GEVEL_Y, dikte: PATIO_Y - GEVEL_Y, materiaal: maakOnderkant(), gaten });
-  vloer.castShadow = vloer.receiveShadow = true;
-  plaats.los(vloer);
+  const haldak = plaat(HAL, { onder: HALDAK_Y - 0.1, dikte: 0.2, materiaal: maakOnderkant(), gaten });
+  for (const deel of [vloer, haldak]) {
+    deel.castShadow = deel.receiveShadow = true;
+    plaats.los(deel);
+  }
+  const strook = new Oppervlak();
+  strook.wand([...DAKRAND, DAKRAND[0]!], GEVEL_Y, PATIO_Y);
+  plaats.lak(verf(strook.bouw(), { kleur: '#15191d', ruw: 0.3, metaal: 0.3 }));
 }

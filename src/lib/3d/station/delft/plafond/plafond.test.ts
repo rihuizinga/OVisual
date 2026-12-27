@@ -4,7 +4,8 @@ import type { Plattegrond } from '@/services/ov/types';
 import { voltooi } from '../../../navigatie/werk';
 import { ligtIn } from '../../../spoor/wereld';
 import { bouwStationswereld } from '../../bouwStationswereld';
-import { HAL } from '../plan';
+import { BALIE } from '../balie/plan';
+import { GEVEL_Y, HAL } from '../plan';
 import kaart from '../testkaart.json';
 import { tekenKaart } from './kaart';
 import gegevens from './kaartdata.json';
@@ -39,7 +40,7 @@ test('de latten laten het dakraam en de ruimte om de zuilen vrij', () => {
     for (const [van, tot] of latstukken(u, -27, 23)) {
       for (const v of [van, (van + tot) / 2, tot]) {
         expect(binnenDakraam(v, u)).toBeLessThan(0);
-        for (const [kv, ku] of KOLOMMEN) expect(Math.hypot(v - kv, u - ku)).toBeGreaterThan(2.5);
+        for (const [kv, ku] of KOLOMMEN) expect(Math.hypot(v - kv, u - ku)).toBeGreaterThan(0.5);
       }
     }
   }
@@ -52,6 +53,16 @@ test('het dakraam ligt binnen de hal en steekt boven het gewelf uit', () => {
     expect(ligtIn(punt, HAL)).toBe(true);
     expect(gewelfhoogte(...punt)).toBeLessThan(DAKRAAM.top - 1.5);
   }
+});
+
+test('het plafond is laag langs alle wanden en hoog boven de vide', () => {
+  for (const [v, u] of [[-19.9, -9], [22.9, 4], [0, 13.3], [2, -39.5], [19, -30]] as const) {
+    expect(gewelfhoogte(v, u)).toBeGreaterThan(4.3);
+    expect(gewelfhoogte(v, u)).toBeLessThan(GEVEL_Y);
+  }
+  expect(gewelfhoogte(0, -4)).toBeGreaterThan(7.4);
+  // Boven de balie is het ongeveer anderhalf keer zo hoog als de balie zelf.
+  expect(gewelfhoogte(BALIE.v, BALIE.u) / BALIE.hoog).toBeCloseTo(1.8, 0);
 });
 
 test('de kaart tekent alle huizen en noemt Delft', () => {

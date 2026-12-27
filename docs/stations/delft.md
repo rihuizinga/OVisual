@@ -22,22 +22,28 @@ De plek van Smullers, Starbucks, het toilet en het watertappunt volgt ongeveer d
 The Döner Company in de noordhal zitten, en in welke volgorde, komt van een foto van de eigenaar. NS noemde ze alle drie nog op
 26 december 2026.
 
+De noordwand van de hal komt van foto's van de eigenaar: van links naar rechts mozaïek met een schuine rand, de open Kiosk met een rood
+bord als tekstballon, een smal wit vlak met het bordje van The Döner Company, een nis met drie gele kaartautomaten en een grijze kast, en
+een mozaïekpijler die naar boven breder wordt. Eén automaat staat bij de poortjes. Smullers zit volgens die foto's in de westwand, rechts
+van de ingang van de gemeente. GWK Travelex staat bij NS op de lijst, maar voor de plek is geen bron: die laten we weg.
+
 ## Geschat
 
 - Maat van de vloerplaten in de hal: 144 bij 72 centimeter. Dat ze groot, donker grijsbruin en mat zijn, laat een foto van de
   eigenaar zien. [Architectural Record](https://www.architecturalrecord.com/articles/11548-municipal-offices-and-train-station) noemt
   zwart basalt ("Olivian black").
 - Zuilen en schuine wanden: gebroken tegels, ongeveer 64 procent wit, 20 procent lichtgrijs, 9 procent middenblauw en 7 procent donkerblauw, zonder zwart. De
-  kleur is gemeten op foto's van de eigenaar en door de eigenaar bevestigd. Mozaïek tot 3,2 meter, daarboven een lichtrand, glad wit en
-  een brede verlichte schotel van 5,2 meter; die maten zijn geschat.
+  kleur is gemeten op foto's van de eigenaar en door de eigenaar bevestigd. In de hal mozaïek tot 3 meter en daarboven
+  glad wit, recht het plafond in; in de noordhal een witte kelk met zacht licht van onderen. Die maten zijn geschat.
 - De inbouwlampen in het plafond: rond, zoals op de foto; hun plek en aantal zijn geschat. De lichtvlekken op de vloer zijn plaatjes, geen
   echte lampen: dat scheelt een telefoon veel werk.
 - Plek van geleidelijnen en noppentegels, slijtage van alle vloeren, en de stoeptegels op het voorplein.
 - De schoonloopmat bij elke ingang.
-- Hoogtes: tussenverdieping 4,2 meter en perrons 9 meter onder de straat, hal en gevel 9,3 meter, kantoor tot 21 meter (gemeten).
-- Vorm van het gewelf en de plek van de zuilen.
-- Het pand van elke winkel. NS geeft voor de meeste zaken geen bruikbare plek; ze staan in de volgorde van de huisnummers.
-  In de gegevens hebben die `geschat: true`. Op de oude plekken in de grote hal is nu een dichte wand. Een pand zonder zaak bij NS blijft dicht en krijgt geen naam.
+- Hoogtes: tussenverdieping 4,2 meter en perrons 9 meter onder de straat, kantoor tot 21 meter (gemeten).
+- De onderkant van de overstek: 4,7 meter, gemeten op foto's aan mensen vlak voor de gevel, met een halve meter speling.
+- Vorm van het gewelf: één bolle schaal, langs de wanden en bij de balie ruim 4 meter hoog en boven de vide ongeveer 8 meter. Dat hij laag
+  begint en hoog eindigt laten foto's van de eigenaar zien; de maten en de plek van de zuilen zijn geschat.
+- De maten van elke winkel. NS geeft voor de meeste zaken geen bruikbare plek; in de gegevens hebben die `geschat: true`. Een pand zonder zaak bij NS blijft dicht en krijgt geen naam.
 - De balie Reisinformatie: een los eiland bij de oostgevel, net buiten de poortjes. Vorm, tekst en plek volgen foto's van de eigenaar, de
   maten (2,6 bij 1,5 meter, 2,9 hoog) zijn geschat. Wanneer er iemand zit, zegt geen bron: we houden 7 tot 20 uur aan.
 - De wanden van de hal: mozaïek tot 2,8 meter en daarboven glad wit met een bocht naar het plafond, van foto's van de eigenaar. De houten
@@ -143,6 +149,6 @@ Gemeten in de proefbank op 1280 bij 720, met winkels, omgeving, schaduw en nabew
 
 ## Piano
 
-De piano tegen het glas van het stadskantoor hebben wij erbij gezet; we weten niet of er in het echt een staat. De klank is helemaal
+De piano tegen de westwand van de hal hebben wij erbij gezet; we weten niet of er in het echt een staat. De klank is helemaal
 uitgerekend (`src/lib/3d/geluid/piano`), dus geen opname. De liedjes zijn vrij van rechten en de zetting is van onszelf.
 Laat een reiziger spelen met `piano.laatSpelen(id)` (`src/lib/3d/piano/maakPiano.ts`); dat geeft `handen`, `klaar` en `stop`.

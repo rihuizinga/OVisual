@@ -12,7 +12,7 @@ export const MOZAIEK_Y = 2.8;
 /** Boven de winkels en deuren is de wand overal wit. */
 export const WIT_Y = 3.7;
 /** Zo groot is de bocht van de wand naar het plafond. */
-const BOCHT_M = 1.4;
+const BOCHT_M = 0.72;
 /** Net voor de wand, zodat hij niet gelijk valt met het plafond van de noordhal erachter. */
 const VOOR_M = 0.04;
 const [VAK_M, STAPPEN] = [2.5, 4];
@@ -38,7 +38,8 @@ export function legBovenwand(plaats: Bouwplaats, a: Punt, b: Punt) {
     const op = (naarBinnen: number): Punt => [a[0] + lv * weg + lu * naarBinnen, a[1] + lu * weg - lv * naarBinnen];
     const top = gewelfhoogte(...op(BOCHT_M)) + 0.02;
     const punt = (naarBinnen: number, y: number) => [op(naarBinnen)[0], y, op(naarBinnen)[1]] as const;
-    return [punt(VOOR_M, WIT_Y), ...Array.from({ length: STAPPEN + 1 }, (_, i) => {
+    // Het begin sluit aan op de wand eronder, zodat er geen kier zit.
+    return [punt(0, WIT_Y - 0.01), punt(VOOR_M, WIT_Y + 0.02), ...Array.from({ length: STAPPEN + 1 }, (_, i) => {
       const hoek = (i / STAPPEN) * (Math.PI / 2);
       return punt(VOOR_M + BOCHT_M * (1 - Math.cos(hoek)), top - BOCHT_M + BOCHT_M * Math.sin(hoek));
     })];

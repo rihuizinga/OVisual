@@ -6,6 +6,7 @@ import type { Stationswinkel } from '../typen';
 import { tekenGevelnaam } from './gevelnaam';
 import { richtZaakIn } from './inrichting';
 import { hangLetterwand } from './letterwand';
+import { zetSchuifpui } from './schuifpui';
 import { isOpen } from './openingstijd';
 import { maakPandmaat, type Pandmaat, type Winkelpand } from './pand';
 import type { Rolluiken } from './rolluiken';
@@ -134,7 +135,7 @@ function binnenmaat({ stelsel }: Bouwplaats, { breed, diep, hoog, y, graden }: W
 function richtZelfIn(plaats: Bouwplaats, pand: Winkelpand, maat: Pandmaat, zaak: Zaak, { id, open }: Stationswinkel) {
   const { breed, diep, hoog, y } = pand;
   if (zaak.inrichting === 'automatiek') plaats.hindernis(maat.vlak(0.4, diep, -breed / 2, breed / 2), y, y + hoog);
-  else glaspui(plaats, pand, maat);
+  else if (!pand.pui) glaspui(plaats, pand, maat);
   richtZaakIn(plaats, pand, maat, zaak);
   const half = breed / 2 - 0.12;
   plaats.vloer({ id, soort: 'hal', laag: 'tegel', vlak: maat.vlak(-DORPEL_M, diep, -half, half), hoogte: () => y, open });
@@ -155,6 +156,7 @@ export function bouwPand(plaats: Bouwplaats, pand: Winkelpand, zaak: Zaak | null
   casco(plaats, pand, maat, zaak ? WAND[zaak.inrichting] : '#8d9092');
   if (pand.letterwand) hangLetterwand(plaats, pand, maat, zaak, pand.letterwand);
   else luifel(plaats, pand, maat, zaak);
+  if (pand.pui && zaak) zetSchuifpui(plaats, pand, maat);
   if (!zaak) {
     rolluiken.voeg(pand, open);
     aankleding(plaats, pand, maat);

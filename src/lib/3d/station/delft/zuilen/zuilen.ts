@@ -4,19 +4,15 @@ import type { Bouwplaats } from '../../basis/bouwplaats';
 import { rechthoek } from '../../basis/stelsel';
 import { maakScherfstof, SCHERF_M } from '../../basis/scherven';
 import { buis, draaivorm } from '../../basis/vormen';
-import { licht, STAAL } from '../../onderdelen/verven';
+import { STAAL } from '../../onderdelen/verven';
 
-/**
- * Geschat van foto's: een stalen plint, mozaïek tot ongeveer 60 procent, een smalle lichtrand, en daarboven glad wit tot in
- * een brede, vlakke schotel onder het gewelf.
- */
-const [PLINT_M, HALMOZAIEK_M] = [0.15, 3.2];
+/** Geschat van foto's van de eigenaar. */
+const [PLINT_M, HALMOZAIEK_M] = [0.12, 3];
 /** Een heel aantal scherven rondom, zodat het mozaïek achter de zuil aansluit. */
 const RONDOM = 37;
 const VOET_R = (RONDOM * SCHERF_M) / (2 * Math.PI);
-const [KRAAG_R, SCHIJF_R] = [2.15, 2.6];
+const KELK_R = 2.4;
 const WIT = { kleur: '#f3f1eb', ruw: 0.55 };
-const WARMWIT = licht('#ffe9c6', 0.85);
 
 /** Mozaïek rond de voet van alle zuilen, in één tekenopdracht. */
 function mozaiek(plaats: Bouwplaats, plekken: readonly Punt[], hoog: number) {
@@ -33,24 +29,53 @@ function mozaiek(plaats: Bouwplaats, plekken: readonly Punt[], hoog: number) {
   plaats.los(reeks);
 }
 
-/** Ronde zuilen die als een paddenstoel uitlopen in een gloeiende schijf, met een lichtring rond de voet. */
+interface Deel {
+  profiel: [straal: number, y: number][];
+  kleur: string;
+  gloed: number;
+}
+
+/** Een kelk wordt naar boven breder; het licht strijkt er van onderen zacht langs. */
+function kelk(van: number, tot: number): Deel[] {
+  const op = (t: number): [number, number] => [VOET_R - 0.02 + (KELK_R - VOET_R) * t ** 4, van + (tot - van) * t];
+  return Array.from({ length: 5 }, (_, i) => ({
+    profiel: [op(i / 5), op((i + 0.5) / 5), op((i + 1) / 5)],
+    kleur: i < 3 ? '#ffe8cc' : WIT.kleur, gloed: 0.3 - i * 0.055,
+  }));
+}
+
+interface Zuilwensen {
+  /** Loopt de zuil uit in een brede kelk, of recht het plafond in? */
+  kelk?: boolean;
+  mozaiekhoog?: number;
+}
+
+/** Hoe breed de witte kraag is waarmee een rechte zuil in het plafond overgaat. */
+const KRAAG_M = 0.24;
+/** Rechte zuil, met bovenaan een smalle kraag die de opening tussen de latten afsluit. */
+const recht = (van: number, tot: number): Deel[] => {
+  const r = VOET_R - 0.02;
+  return [
+    { profiel: [[r, van], [r, tot - 0.2]], kleur: WIT.kleur, gloed: 0 },
+    {
+      profiel: [[r, tot - 0.2], [r + 0.04, tot - 0.09], [r + KRAAG_M, tot - 0.05], [r + KRAAG_M, tot + 0.12]],
+      kleur: WIT.kleur, gloed: 0.04,
+    },
+  ];
+};
+
+/** Ronde zuilen: een metalen rand, mozaïek en daarboven glad wit tot in het plafond. */
 export function bouwZuilen(
-  plaats: Bouwplaats, plekken: readonly Punt[], hoogte: (v: number, u: number) => number, mozaiekhoog = HALMOZAIEK_M,
+  plaats: Bouwplaats, plekken: readonly Punt[], hoogte: (v: number, u: number) => number,
+  { kelk: metKelk = true, mozaiekhoog = HALMOZAIEK_M }: Zuilwensen = {},
 ) {
   mozaiek(plaats, plekken, mozaiekhoog);
   for (const [v, u] of plekken) {
-    const schijf = hoogte(v, u) - 0.12;
-    const profiel = Array.from({ length: 9 }, (_, i): [number, number] => {
-      const t = i / 8;
-      return [VOET_R - 0.02 + (KRAAG_R - VOET_R) * t ** 4, mozaiekhoog + (schijf - mozaiekhoog) * t];
-    });
-    const [ring, y] = [VOET_R + 0.16, 0.036];
+    const top = hoogte(v, u);
+    const wit = metKelk ? kelk(mozaiekhoog, top + 0.06) : recht(mozaiekhoog, top);
     plaats.lak(
       buis(VOET_R + 0.02, PLINT_M, [v, 0.02, u], STAAL, 24),
-      draaivorm(profiel, [v, 0, u], WIT, 20),
-      draaivorm([[VOET_R + 0.012, mozaiekhoog], [VOET_R + 0.012, mozaiekhoog + 0.035]], [v, 0, u], WARMWIT, 20),
-      buis(SCHIJF_R, 0.09, [v, schijf, u], WARMWIT, 28),
-      draaivorm([[ring, y], [ring - 0.09, y]], [v, 0, u], WARMWIT, 28),
+      ...wit.map(({ profiel, kleur, gloed }) => draaivorm(profiel, [v, 0, u], { ...WIT, kleur, gloed }, 24)),
     );
     const r = VOET_R + 0.1;
     plaats.contact([[v - r, u - r], [v + r, u - r], [v + r, u + r], [v - r, u + r]], 0);

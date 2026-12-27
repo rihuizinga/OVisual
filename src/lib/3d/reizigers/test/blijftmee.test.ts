@@ -44,7 +44,8 @@ test.each([[false, false], [true, false], [false, true]])(NAAM, { timeout: 240_0
   const perronkant = () => {
     const ik = reis.speler.stand();
     sec += SEC;
-    navigatie.werk(8);
+    // Ruim de tijd voor elke route: anders hangt het van de snelheid van de computer af wie er instapt.
+    navigatie.werk(200);
     const voor = aanBoord;
     if (reis.rijdt()) reizigers.onderweg(SEC, ik);
     else if (reis.hier().halte === halte) reizigers.ververs(SEC, ik);

@@ -7,12 +7,14 @@ import * as kerk from './kerk';
 import { maakDuiven } from './leven/duiven';
 import { maakMarktfietsen } from './leven/fietsen';
 import { maakMarktmateriaal } from './materiaal';
-import { maakStandplaats, type Standplaats, type Werkstuk } from './neerzetten';
+import { maakStandplaats, type Werkstuk } from './neerzetten';
+import { maakDraaiorgel, orgelkast } from './orgel';
 import * as oudekerk from './oudekerk';
 import * as stadhuis from './stadhuis';
 import { maakTerras } from './terras';
 import * as waag from './waag';
 import { maakMetselaar, type Metselaar } from './vorm/metselaar';
+import { bouwAlles, voegSamen, type Gebouw } from './vorm/stap';
 
 /** Verder dan dit staat er niets: dan ligt de stad achter de horizon. */
 const ZICHTBAAR_KM = 3;
@@ -22,16 +24,12 @@ const WEG_M = 290;
 /** Zoveel tijd per beeld mag het bouwen kosten. */
 const TIJD_MS = 3;
 
-interface Gebouw extends Standplaats {
-  STAPPEN: readonly ((m: Metselaar, fijn: boolean) => void)[];
-}
-
 /** Eén gebouw: van ver een eenvoudige vorm, van dichtbij een fijne die in stukjes ontstaat. */
 function maakBouwwerk({ STAPPEN, ...plaats }: Gebouw, materiaal: THREE.Material): Werkstuk {
   const { groep, zet, ver, voegToe } = maakStandplaats(plaats);
   const zetNeer = (m: Metselaar) => voegToe(new THREE.Mesh(m.klaar(), materiaal));
   const grof = maakMetselaar();
-  for (const stap of STAPPEN) stap(grof, false);
+  bouwAlles(grof, STAPPEN, false);
   const eenvoudig = zetNeer(grof);
   let fijn: THREE.Mesh | null = null;
   let bezig: { m: Metselaar; stap: number } | null = null;
@@ -48,7 +46,7 @@ function maakBouwwerk({ STAPPEN, ...plaats }: Gebouw, materiaal: THREE.Material)
       if (afstand > WEG_M && (fijn || bezig)) ruimFijnOp();
       if (fijn || (afstand > FIJN_M && !bezig)) return false;
       bezig ??= { m: maakMetselaar(), stap: 0 };
-      while (bezig.stap < STAPPEN.length && performance.now() < tot) STAPPEN[bezig.stap++]!(bezig.m, true);
+      while (bezig.stap < STAPPEN.length && performance.now() < tot) if (!STAPPEN[bezig.stap]!(bezig.m, true)) bezig.stap++;
       if (bezig.stap < STAPPEN.length || performance.now() >= tot) return true;
       fijn = zetNeer(bezig.m);
       eenvoudig.visible = false;
@@ -76,8 +74,9 @@ export function maakMarkt(stand: Gevelstand) {
     const steen = maakMarktmateriaal(stand);
     const groep = new THREE.Group();
     const werken = [
-      ...[stadhuis, kerk, gevels, waag, oudekerk].map((gebouw) => maakBouwwerk(gebouw, steen.materiaal)),
+      ...[voegSamen(stadhuis, gevels, waag), voegSamen(kerk, orgelkast), oudekerk].map((gebouw) => maakBouwwerk(gebouw, steen.materiaal)),
       maakTerras(steen.materiaal), maakMarktfietsen(), maakDuiven(steen.materiaal, stand.lampen),
+      maakDraaiorgel(steen.materiaal),
     ];
     for (const werk of werken) groep.add(werk.groep);
     return { groep, steen, werken };

@@ -24,15 +24,19 @@ export const ZIJTOP = { z: -12.4, half: 1.9, nok: 17.2 } as const;
 
 /** Midden van de pilasters, aan beide kanten van de deur, en hun breedte. */
 export const PILASTERS = [4.15, 8.35, 12.35] as const;
-export const PILASTER_M = 1.1;
+export const PILASTER_M = 0.9;
+/** Twee smallere pilasters naast de deur. */
+export const BIJPILASTER = 1.55;
 /** Midden van de ramen, met de breedte van het raam en van één luik. */
 export const RAMEN = [
-  { x: 2.45, breed: 0.96, luik: 0.42 },
-  { x: 6.3, breed: 1.4, luik: 0.58 },
-  { x: 10.35, breed: 1.4, luik: 0.58 },
+  { x: 2.82, breed: 0.9, luik: 0.4, schelp: true },
+  { x: 6.25, breed: 1.6, luik: 0.72 },
+  { x: 10.35, breed: 1.6, luik: 0.72 },
 ] as const;
+/** Zo hoog zit de tussenlijst in het raam; de luiken hangen alleen naast de helft eronder. */
+export const TUSSEN = 0.52;
 /** Onderkant en hoogte van de ramen op beide bouwlagen. */
-export const LAGEN = [{ y: 1.7, hoog: 3.1 }, { y: 7.1, hoog: 3.3 }] as const;
+export const LAGEN = [{ y: 1.55, hoog: 3 }, { y: 6.95, hoog: 2.9 }] as const;
 /** Voordeur en balkondeur, allebei in het midden met een ronde boog. */
 export const DEUREN = [{ y: 0.95, breed: 1.7, hoog: 3.05, diep: 0.5 }, { y: 5, breed: 1.5, hoog: 3.4, diep: 0.4 }] as const;
 export const LIJSTEN = [{ y: 5.4, hoog: 0.75 }, { y: 10.75, hoog: 0.95 }] as const;
@@ -41,4 +45,5 @@ export const TOREN = {
   x: 0.2, z: -19.9, half: 4.4, muur: 31.5, spits: 39.6, wijzer: 43.3, hoektoren: 35.2, dakkapel: 37,
 } as const;
 export const SCHOORSTENEN = [[9, -6.5], [-9, -6.5], [9, -16.7], [-9, -16.7]] as const;
+/** Bovenkant van de steen; het smeedijzeren kroontje erop is te dun voor de hoogtekaart. */
 export const SCHOORSTEEN_TOP = 20.9;

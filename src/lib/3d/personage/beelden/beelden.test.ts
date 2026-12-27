@@ -1,13 +1,14 @@
 import { describe, expect, test } from 'vitest';
-import { maakBeeld } from './index';
+import { maakBeeld, maakBeeldInStapjes } from './index';
 
 const as = (plek: Float32Array, k: 0 | 1 | 2) => Array.from({ length: plek.length / 3 }, (_, i) => plek[i * 3 + k]!);
 
 describe.each([
-  ['van dichtbij', false, 11_000],
-  ['van verder weg', true, 1000],
-])('Hugo de Groot %s', (_, licht, hooguit) => {
-  const { plek, normaal, index, sier } = maakBeeld('hugo', licht);
+  ['dichtbij', 12_000],
+  ['midden', 5000],
+  ['ver', 1000],
+] as const)('Hugo de Groot, maat %s', (maat, hooguit) => {
+  const { plek, normaal, index, sier } = maakBeeld('hugo', maat);
 
   test('staat met zijn voeten op de grond en is zo groot als een mens', () => {
     const y = as(plek, 1);
@@ -44,5 +45,36 @@ describe.each([
       if ((uy * vz - uz * vy) * nx + (uz * vx - ux * vz) * ny + (ux * vy - uy * vx) * nz >= 0) goed++;
     }
     expect(goed / (index.length / 3)).toBeGreaterThan(0.95);
+  });
+});
+
+test('in stapjes komt er precies hetzelfde beeld uit, ook met iets anders ertussendoor', () => {
+  const werk = maakBeeldInStapjes('hugo');
+  let stap = werk.next();
+  let stappen = 0;
+  for (; !stap.done; stap = werk.next()) if (++stappen === 20) maakBeeld('hugo', 'ver');
+  expect(stappen).toBeGreaterThan(40);
+  expect(stap.value).toEqual(maakBeeld('hugo'));
+});
+
+describe.each(['wachterlinks', 'wachterrechts', 'justitia'] as const)('beeld van het stadhuis: %s', (soort) => {
+  const { plek, normaal, index, sier } = maakBeeld(soort);
+  const mooi = [...sier.keys()].filter((i) => sier[i] === 1).map((i) => [plek[i * 3]!, plek[i * 3 + 1]!, plek[i * 3 + 2]!] as const);
+
+  test('is licht, heel en staat op de grond', () => {
+    expect(index.length / 3).toBeLessThan(1900);
+    expect(plek.every(Number.isFinite) && normaal.every(Number.isFinite)).toBe(true);
+    const laagst = Math.min(...as(plek, 1));
+    expect(laagst).toBeGreaterThan(-0.03);
+    expect(laagst).toBeLessThan(0.06);
+  });
+
+  test('houdt vast wat erbij hoort, aan de goede kant voor wie ernaar kijkt', () => {
+    const hoogst = mooi.reduce((a, b) => (b[1] > a[1] ? b : a));
+    expect(hoogst[1]).toBeGreaterThan(2);
+    // Het zwaard en de staf links zitten in de rechterhand van het beeld: voor de kijker links.
+    expect(Math.sign(hoogst[0])).toBe(soort === 'wachterrechts' ? 1 : -1);
+    if (soort === 'justitia') expect(mooi.some(([x, y]) => x > 0.5 && y < 1.3)).toBe(true);
+    else expect(mooi.some(([, y]) => y < 0.01)).toBe(true);
   });
 });

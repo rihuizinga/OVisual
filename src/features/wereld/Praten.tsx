@@ -5,7 +5,7 @@ import styles from './Praten.module.css';
 
 interface Props {
   stand: Praatstand;
-  praat: { antwoord: (nummer: number) => void; ietsAnders: () => void; stop: () => void };
+  praat: { antwoord: (nummer: number) => void; stop: () => void };
   /** Waar het toetsenbord heen gaat als het gesprek klaar is. */
   terug: () => HTMLElement | null | undefined;
 }
@@ -53,7 +53,6 @@ export function Praten({ stand: { naam, jij, bellen, keuzes }, praat, terug }: P
         ))}
       </div>
       <div className={styles.verder}>
-        {keuzes.length > 0 && <button type="button" onClick={praat.ietsAnders}>{SPELER.anders}</button>}
         <button type="button" onClick={praat.stop}>{keuzes.length > 0 ? SPELER.stop : 'Dag!'}</button>
       </div>
     </div>

@@ -42,13 +42,15 @@ export function maakStraatvorm(verte: Verte) {
   };
   return {
     groep,
-    zet({ vloeren, stoeprand, kademuur, inleg }: Straatuitkomst) {
+    zet({ vloeren, stoeprand, kademuur, hogeKade, inleg }: Straatuitkomst) {
       const buiten: Vloerwens = { buiten: true, verte };
       for (const vlak of vlakken.values()) vlak.visible = false;
       for (const [soort, vorm] of vloeren) {
         leg(soort, vloerGeometrie(vorm), () => vloermateriaal(soort, { ...buiten, plek: 'richting' }));
       }
-      const los = [['rand', stoeprand, 'stoeprand'], ['kade', kademuur, 'klinkerHalfsteens']] as const;
+      const los = [
+        ['rand', stoeprand, 'stoeprand'], ['kade', kademuur, 'klinkerHalfsteens'], ['hogeKade', hogeKade, 'kadesteen'],
+      ] as const;
       const klein = inleg.map(([soort, vorm]) => [`inleg-${soort}`, vorm, soort === 'boomspiegel' ? 'beplanting' : soort] as const);
       for (const [naam, vorm, steen] of [...los, ...klein]) {
         if (vorm.plekken.length) leg(naam, randGeometrie(vorm), () => vloermateriaal(steen, { ...buiten, plek: 'uv' }));

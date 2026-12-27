@@ -4,7 +4,7 @@ import { gesprek } from '@/lib/gesprek/schrijf';
 export default [
   gesprek('straatmuzikant',
     { over: 'muziek', titel: 'De straatmuzikant', leeftijd: ['volwassen', 'jong'], aard: ['uitbundig', 'grappig', 'nuchter'] }, {
-    begin: ['neutraal/zitten', 'Zes euro veertig, een knoop en een telefoonnummer. Dat was mijn ochtend.', {
+    begin: ['neutraal', 'Zes euro veertig, een knoop en een telefoonnummer. Dat was mijn ochtend.', {
      'Speel je op straat?': 'straat', 'Van wie is dat nummer?': 'nummer', 'Een knoop?': 'knoop' }],
     knoop: ['blij', 'Ja, die gooien ze erin zodat het rinkelt. Je ziet het aan het gezicht: heel vriendelijk, en dan snel doorlopen.', {
      'Bewaar je ze?': 'jas', 'Wat speel je dan?': 'straat' }],
@@ -28,7 +28,8 @@ export default [
      'Ik zou blijven staan.': 'eindspeel', 'Peuters liegen niet.': ['eindspeel', 'Dat is waar. Een peuter klapt nooit uit beleefdheid.'] }],
     kies: ['neutraal', 'Ik durf niet. Voor vierduizend man spelen: prima. Eén man met een lampje: nee.', {
      'Neem de accordeon mee.': 'eindtand', 'Vierduizend man?': 'vaker' }],
-    jas: ['blij', 'Allemaal op één jas. Eenenzestig nu. Mijn dochter zegt dat ik eruitzie als een lift.', {
+    jas: ['blij', 'Allemaal op één jas. Die draag ik alleen als ik speel. Eenenzestig nu. Mijn dochter zegt dat ik eruitzie als een lift.',
+      {
      'Ik vind dat een compliment.': 'eindlift', 'Heb je er plek voor nog een?': ['eindjas', 'Altijd. Desnoods neem ik een langere jas.'] }],
     eindhond: ['blij', 'Heb ik gedaan. Worst. Hij vond het een eerlijke verdeling.',
       { weerzien: 'Ik heb nu zelf een hond! Hij jankt bij alles in mineur. We zijn samen een duo.' }],
@@ -96,17 +97,18 @@ export default [
 
   gesprek('contrabas-reist-mee',
     { over: 'muziek', titel: 'Reizen met een contrabas', leeftijd: ['jong', 'volwassen'], aard: ['grappig', 'nuchter', 'kortaf'] }, {
-    begin: ['neutraal', 'Voordat je het vraagt: nee, er zit geen lijk in. Ja, hij is zwaar. En nee, ik had geen fluit moeten kiezen.', {
+    begin: ['neutraal', 'Vandaag eens zonder mijn contrabas. Nu vraagt er dus niemand of er een lijk in zit.',
+      'Of waarom ik geen fluit heb gekozen. Ik mis het bijna.', {
      'Ik wilde alleen hallo zeggen.': 'hallo', 'Hoe vaak krijg je dat?': 'vaak', 'En? Had je een fluit willen kiezen?': 'fluit' }],
     hallo: ['verbaasd', 'O. Hallo. Dat gebeurt nooit. Nu ben ik uit mijn ritme.', {
-     'Hoe heet hij?': 'naam', 'Wat vragen ze dan altijd?': 'vaak' }],
+     'Heeft hij een naam?': 'naam', 'Wat vragen ze dan altijd?': 'vaak' }],
     vaak: ['neutraal', 'Per reis een keer of acht. Dertig procent lijk, zestig procent fluit.',
       'En één man vroeg of het een heel grote gitaar was of dat ik zo klein ben.', {
      'Goede vraag, eigenlijk.': 'klein', 'Heeft hij een eigen naam?': 'naam' }],
     klein: ['blij', 'Een meter zesenvijftig. Als ik erachter sta, zie je twee handen en een kapsel. Mijn moeder klapt voor het kapsel.', {
      'Waarom koos je dan dit?': 'waarom',
       'Zit er een krukje bij?': ['waarom', 'Een kruk, ja. Dan zie je ook een kin. Maar het begon dus ooit staand.'] }],
-    fluit: ['boos', 'Zie je! Je kon het niet laten.', { 'Sorry. Hij keek me aan.': 'naam', 'Waarom dan geen fluit?': 'waarom' }],
+    fluit: ['boos', 'Zie je! Je kon het niet laten.', { 'Sorry. Het glipte eruit.': 'naam', 'Waarom dan geen fluit?': 'waarom' }],
     naam: ['blij', 'Rob. Je moet Rob vastzetten in de trein, anders valt hij op mensen. Hij heeft al eens een wethouder geraakt.', {
      'Was die boos?': 'wethouder', 'Waarom juist Rob?': 'eindrob' }],
     waarom: ['neutraal', 'Op de muziekschool mocht je alles proberen.',
@@ -115,14 +117,14 @@ export default [
     wethouder: ['blij',
       'Hij zei: is dit van cultuur of van verkeer? We hebben daarna een optreden gekregen. Op een parkeergarage. In maart.', {
      'Rob is een netwerker.': 'eindrob', 'In maart, buiten?': 'eindmaart' }],
-    knieen: ['neutraal', 'Elke keer. Je kunt je hand op de kast leggen, als je wilt, en dan tik ik een noot aan. Hier.', {
+    knieen: ['neutraal', 'Elke keer. Leg je hand maar eens plat op je borst, en brom zo laag als je kunt. Hmmmmm. Voel je dat?', {
      'O! Dat zoemt tot in mijn schouder.': 'eindvoel', 'Dat is gek. En fijn.': 'eindgek' }],
     eindrob: ['blij', 'Omdat hij breed is, weinig zegt en altijd mee wil. Als je een Rob kent, snap je het.',
       { weerzien: 'Rob zegt hoi. Nou ja, hij zegt een lage e, maar ik vertaal.' }],
     eindmaart: ['neutraal', 'Met handschoenen zonder toppen. Eén bezoeker, en die zocht zijn auto. Hij is gebleven tot de toegift.',
       { weerzien: 'We spelen weer in die parkeergarage. Nu op etage twee, die is warmer.' }],
-    eindvoel: ['blij', 'Zie je wel. Nu ben je verpest voor de fluit. Goede reis, en pas op voor Rob.',
-      { weerzien: 'Jij hebt Rob gevoeld! Dat klinkt raar. Zeg maar niet dat ik dat zei.' }],
+    eindvoel: ['blij', 'Zie je wel. En Rob gaat nog veel lager. Nu ben je verpest voor de fluit. Goede reis!',
+      { weerzien: 'Jij hebt met me gebromd! Rob was er een beetje stil van. Hij dacht dat hij de enige was.' }],
     eindgek: ['blij',
       'Gek en fijn, ja. Zo voelt het ook als ik voor vol huis speel en het even lukt. Meestal lukt het niet. Dan alleen gek.',
       { weerzien: 'Het lukte, laatst! Twaalf maten lang. Ik voelde het tot in de vloer. Rob vroeg na afloop of ik ziek was.' }],
@@ -130,8 +132,9 @@ export default [
 
   gesprek('tien-kilometer',
     { over: 'sport', titel: 'De eerste tien kilometer', leeftijd: ['volwassen', 'oud'], aard: ['nuchter', 'grappig', 'verlegen'] }, {
-    begin: ['verdrietig', 'Zit mijn startnummer recht? Het maakt niks uit, maar dan is er tenminste iets recht.', {
-     'Hij zit goed. Ga je hardlopen?': 'lopen', 'Nerveus?': 'nerveus', 'Iets naar links.': 'links' }],
+    begin: ['verdrietig',
+      'Er zit een startnummer onder mijn jas. Scheef, voel ik. Het maakt niks uit, maar je wilt dat er tenminste íets recht zit.', {
+     'Dat ziet zo niemand. Ga je hardlopen?': 'lopen', 'Nerveus?': 'nerveus', 'Schuif het een stukje naar links.': 'links' }],
     links: ['neutraal',
       'Zo? … Ik heb hem vannacht al vier keer opgespeld. Ik had net zo goed in pyjama kunnen gaan, dan zat hij daar al op.', {
      'Wat ga je lopen?': 'lopen', 'Waar ben je bang voor?': 'nerveus' }],
@@ -244,7 +247,8 @@ export default [
   }),
 
   gesprek('tango',
-    { over: 'sport', titel: 'Tangoles voor beginners', leeftijd: ['volwassen', 'oud'], aard: ['verlegen', 'dromerig', 'vriendelijk'] }, {
+    { over: 'sport', titel: 'Tangoles voor beginners', leeftijd: ['volwassen',
+      'oud'], aard: ['verlegen', 'dromerig', 'vriendelijk'], als: { houding: ['staat'] } }, {
     begin: ['neutraal/wachten', 'Eén, twee, sluit… nee. Eén, twee, en dan? Mijn voeten doen wat anders dan ik tel.', {
      'Ben je aan het dansen?': 'dansen', 'En dan omvallen?': 'vallen', 'Zal ik tellen?': 'tellen' }],
     vallen: ['blij', 'Dat is les vier, zegt de docent. Eerst staan. Ik sta nu zes weken en ik word er al beter in.', {

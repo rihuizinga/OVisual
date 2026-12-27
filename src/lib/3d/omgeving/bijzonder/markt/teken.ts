@@ -47,6 +47,33 @@ const KLOK = `
     return mix(kleur, vec3(0.78, 0.52, 0.14), goud);
   }`;
 
+/** Lichte ring met losse gouden cijfers om een zwart hart: van een afstand lees je Romeinse cijfers. */
+const LICHTEKLOK = `
+  vec3 lichteklok(vec3 kleur, vec2 p, float pix) {
+    float ver = length(p), hoek = atan(p.x, p.y) / 6.28318 * 12.0;
+    float uur = floor(hoek + 0.5), opzij = (hoek - uur) / 12.0 * 6.28318 * ver;
+    // Hoe hoger het uur, hoe breder het cijfer: I tot en met XII.
+    float breed = 0.05 + 0.055 * mod(uur + 11.0, 4.0);
+    float staaf = max(abs(opzij) - breed, 0.028 - 0.056 * step(0.25, abs(fract(opzij / 0.08) - 0.5)));
+    float cijfer = dek(max(staaf, abs(ver - 0.78) - 0.13), pix);
+    vec3 plaat = mix(vec3(0.012), kleur, dek(0.58 - ver, pix));
+    vec3 goud = vec3(0.62, 0.4, 0.1);
+    float wijzers = max(wijzer(p, klok.x, 0.5, 0.05, pix), wijzer(p, klok.y, 0.8, 0.034, pix));
+    return mix(plaat, goud, max(cijfer, max(wijzers, dek(abs(ver - 0.97) - 0.025, pix))));
+  }`;
+
+/** Eén regel met gouden tekens. We kennen de tekst niet, dus er staat geen leesbaar woord. */
+const OPSCHRIFT = `
+  vec3 opschrift(vec3 kleur, vec2 p, float pix, inout float metaal) {
+    vec2 cel = vec2(floor(p.x / 0.2), 0.0), q = vec2(fract(p.x / 0.2) - 0.5, p.y) * vec2(0.2, 1.0);
+    float keus = hash(cel + 9.0);
+    float paal = min(abs(q.x + 0.045), abs(q.x - 0.045 + 0.05 * step(0.7, keus))) - 0.014;
+    float balk = max(min(abs(q.y - 0.1 * step(0.4, keus)), abs(q.y + 0.1 * step(keus, 0.6))) - 0.014, abs(q.x) - 0.055);
+    float letter = dek(max(min(paal, balk), abs(q.y) - 0.115), pix) * step(0.13, hash(cel + 2.0));
+    metaal = 0.6 * letter;
+    return mix(kleur, vec3(0.75, 0.52, 0.2), letter);
+  }`;
+
 /** Regels krijt zonder letters: van een paar meter lijkt het een menu. */
 const KRIJT = `
   vec3 krijt(vec3 kleur, vec2 p, float pix) {
@@ -71,12 +98,42 @@ export const KOP = `
   ${DAK}
   ${GLAS}
   ${KLOK}
+  ${LICHTEKLOK}
+  ${OPSCHRIFT}
   ${KRIJT}`;
 
 /** Regen trekt donkere strepen over oude natuursteen, het meest op de plekken die nooit droog waaien. */
 const VERWEER = `
   float streep = ruis(vec2(vPlek.x * 1.9, vPlek.y * 0.22) + 5.0), wolk = ruis(vPlek * 0.55 + 31.0);
-  kleur *= mix(1.0, 0.62, smoothstep(0.5, 0.85, 0.55 * streep + 0.45 * wolk));`;
+  kleur *= mix(1.0, 0.78, smoothstep(0.5, 0.9, 0.35 * streep + 0.65 * wolk));`;
+
+/**
+ * Oude steen die nooit is schoongemaakt: zwart onder de lijsten en waar water loopt, licht waar de regen hem schoonspoelt.
+ * De lijsten van het stadhuis zitten op 5,4 en 10,75 meter.
+ */
+const VERWEERD = `
+  float rij = floor(vPlek.y / 0.45);
+  float steen = hash(vec2(floor(vPlek.x / 0.9 + 0.5 * mod(rij, 2.0)), rij));
+  float dicht = 1.0 - smoothstep(0.08, 0.4, pix);
+  float onderLijst = max(exp(-max(5.4 - vWereld.y, 0.0) * 1.1) * step(vWereld.y, 5.5),
+    exp(-max(10.75 - vWereld.y, 0.0) * 0.8) * step(5.5, vWereld.y));
+  float loop = ruis(vec2((vWereld.x + vWereld.z) * 2.6, vWereld.y * 0.35) + 5.0);
+  float wolkje = ruis(vec2(vWereld.x + vWereld.z, vWereld.y) * 1.1 + 31.0);
+  float korst = ruis(vec2(vWereld.x - vWereld.z, vWereld.y) * 4.5 + 11.0);
+  float vuil = 0.4 * loop + 0.5 * wolkje + 0.25 * mix(korst, 0.5, 1.0 - dicht) + 0.2 * onderLijst;
+  // De lichte steen onderaan wordt schoongespoeld en is dus veel minder vlekkerig.
+  vuil -= 0.16 * smoothstep(0.35, 0.65, kleur.g);
+  kleur = muurmateriaal(${STOF.steen}, kleur, vPlek, vec2(3.0), pix) * mix(1.0, 0.82 + 0.36 * steen, dicht);
+  kleur *= mix(vec3(1.0), vec3(0.27, 0.28, 0.27), smoothstep(0.54, 1.0, vuil));`;
+
+/** Ruwe steen met gaatjes en stukken van verschillende kleur. */
+const RUW = `
+  float rij = floor(vPlek.y / 0.38);
+  vec2 blok = vec2(floor(vPlek.x / 0.7 + 0.5 * mod(rij, 2.0)), rij);
+  float dicht = 1.0 - smoothstep(0.1, 0.5, pix);
+  kleur *= mix(1.0, 0.76 + 0.48 * hash(blok), dicht) * (0.72 + 0.56 * ruis(vPlek * 0.5 + 3.0));
+  kleur *= 1.0 - 0.18 * dicht * smoothstep(0.62, 0.8, ruis(vPlek * 5.0));
+  kleur *= mix(1.0, 0.45, smoothstep(0.55, 0.9, ruis(vec2(vPlek.x * 1.7, vPlek.y * 0.16) + 17.0)));`;
 
 export const TEKEN = `
   if (length(vViewPosition) < vrij) discard;
@@ -87,7 +144,7 @@ export const TEKEN = `
   int stof = int(vVerf.a * 255.0 + 0.5);
   vec3 kleur = pow(vVerf.rgb, vec3(2.2));
   // Zelfde demping als bij de huizen eromheen, behalve voor verf en goud.
-  if (stof < 30 && stof != 1) kleur = mix(vec3(dot(kleur, vec3(0.3, 0.59, 0.11))), kleur, 0.72);
+  if ((stof < 30 && stof != 1) || stof == 40 || stof == 41) kleur = mix(vec3(dot(kleur, vec3(0.3, 0.59, 0.11))), kleur, 0.72);
   if (stof == ${STOF.lei}) {
     vec3 langs = normalize(vec3(vStand.z, 0.0, -vStand.x) + vec3(1e-5, 0.0, 0.0));
     kleur = schuindak(stof, kleur, vPlek, pix, bobbel, spiegelt, langs);
@@ -102,10 +159,17 @@ export const TEKEN = `
     spiegelt *= 0.35;
   } else if (stof == ${STOF.galm}) kleur *= 0.45 + 0.75 * mix(fract(vPlek.y / 0.32), 0.5, smoothstep(0.1, 0.4, pix));
   else if (stof == ${STOF.klok}) kleur = wijzerplaat(kleur, vPlek, pix);
+  else if (stof == ${STOF.verweerd}) { ${VERWEERD} }
+  else if (stof == ${STOF.ruw}) { ${RUW} }
+  else if (stof == ${STOF.lichteklok}) kleur = lichteklok(kleur, vPlek, pix);
+  else if (stof == ${STOF.opschrift}) kleur = opschrift(kleur, vPlek, pix, metaal);
   else if (stof == ${STOF.goud}) metaal = 0.6;
   else if (stof == ${STOF.brons}) {
     metaal = 0.35;
     kleur *= 0.75 + 0.6 * ruis(vWereld.xz * 6.0 + vWereld.y * 2.0);
+    // Groene aanslag waar regen blijft liggen, en in strepen naar beneden.
+    float aanslag = 0.35 * max(vStand.y, 0.0) + 0.5 * smoothstep(0.45, 0.8, ruis(vec2((vWereld.x + vWereld.z) * 9.0, vWereld.y * 0.9)));
+    kleur = mix(kleur, vec3(0.107, 0.178, 0.13), 0.12 + aanslag * 0.6);
   }
   else if (stof == ${STOF.blad}) kleur *= 0.45 + 1.1 * mix(ruis(vWereld.xz * 11.0 + vWereld.y * 9.0), 0.5, smoothstep(0.05, 0.3, pix));
   else if (stof == ${STOF.lamp}) gloed = kleur * (0.35 + 2.2 * lampen);

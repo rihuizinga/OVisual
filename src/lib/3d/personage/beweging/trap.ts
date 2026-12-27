@@ -4,16 +4,10 @@ import { BAL_Z, BOT, HEUP, HIEL_Z } from '../vorm/skelet';
 import { POSE, VOET, type Pose } from './pose';
 import { matig, type Aard } from './aard';
 import { B, BOTMAAT } from './gewrichten';
+import { bovenDeLijn, opTrede, type Trap } from './treden/trede';
 import { opTenen, schrede, steun, rendeel, staandeel, standplek, type Treden } from './gang';
 
-/** De trap waar iemand op loopt of vlakbij is. */
-export interface Trap {
-  /** Hoogte van het blad op deze plek in de wereld; naast de trap de vloer daar. */
-  hoogte: (x: number, z: number) => number;
-  /** Hoogte en diepte van één trede, in meters. */
-  optrede: number;
-  aantrede: number;
-}
+export type { Trap };
 
 /** Zoveel stappen per seconde zet iemand hooguit, van zoveel meter; wie harder gaat, slaat treden over. */
 const [VLUGST, VERST] = [6, 0.9];
@@ -43,6 +37,8 @@ export function maakTraploop() {
     schuif: new Float32Array(2),
     schuift: new Float32Array(2),
     mik: new Float32Array(2),
+    /** Hoeveel de bladen hier hoger liggen dan bij een vaste trap; op een roltrap steken ze boven de schuine lijn uit. */
+    hoger: 0,
     /** Hoeveel een trede van een roltrap per beeld stijgt of daalt. */
     mee: 0,
     sec: 0,
@@ -98,27 +94,16 @@ const treden: Treden = {
   schuift: new Float32Array(2),
   mik: new Float32Array(2),
   stap: 0,
+  hoger: 0,
   ruimte,
 };
 
 const rest = (x: number, deel: number) => x - Math.round(x / deel) * deel;
 
-/**
- * Hoe ver iemand op zijn trede is, van rand (0) tot rand (1) in de looprichting; NaN op een bordes.
- * Zoekt de rand zelf, want op een roltrap schuift die.
- */
-function opTrede({ hoogte: blad, optrede, aantrede }: Trap, { x, z, hoek }: Stand): number {
-  const [vx, vz] = [Math.sin(hoek), -Math.cos(hoek)];
-  const nu = blad(x, z);
-  const verder = (weg: number) => Math.abs(blad(x + vx * weg, z + vz * weg) - nu) > optrede / 2;
-  if (!verder(aantrede)) return NaN;
-  let [op, voorbij] = [0, aantrede];
-  for (let k = 0; k < 6; k++) {
-    const weg = (op + voorbij) / 2;
-    if (verder(weg)) voorbij = weg;
-    else op = weg;
-  }
-  return 1 - voorbij / aantrede;
+/** Laat het lijf rustig naar de hoogte van de treden gaan; geeft de fase terug. */
+function laatZakken(t: Traploop, hoger: number, sec: number, fase: number): number {
+  t.hoger += (hoger - t.hoger) * (1 - Math.exp(-sec * WENT));
+  return fase % 1;
 }
 
 /** Zet de pas gelijk aan de treden; geeft de nieuwe fase terug. */
@@ -142,6 +127,7 @@ export function volgTraploop(
   const eigen = matig(aard, t.vrij).pas;
   const gewoon = schrede(tempo) * eigen;
   if (!t.trap) {
+    t.hoger = 0;
     t.pas = gewoon;
     t.staat.fill(NaN);
     t.schuif.fill(0);
@@ -157,10 +143,12 @@ export function volgTraploop(
   if (t.pas === 0) t.pas = gewoon;
   t.pas += (doel - t.pas) * (1 - Math.exp(-sec * 20));
   const nieuw = fase + (snelheid / t.pas) * sec;
-  if (!opTrap) return nieuw % 1;
+  if (!opTrap) return laatZakken(t, 0, sec, nieuw);
   // Waar het lijf op de trede is, zegt waar in de pas je hoort te zijn.
   const deel = opTrede(t.trap, h);
-  if (Number.isNaN(deel)) return nieuw % 1;
+  if (Number.isNaN(deel)) return laatZakken(t, 0, sec, nieuw);
+  // Omlaag niet: dan moet een been juist naar beneden reiken.
+  laatZakken(t, helling > 0 ? bovenDeLijn(t.trap, h, deel) / schaal : 0, sec, nieuw);
   const hoort = staandeel(tempo) / 2 + (deel - (helling > 0 ? MIDDEN.omhoog : MIDDEN.omlaag)) / (2 * tegelijk);
   return (nieuw + rest(hoort - nieuw, 1 / (2 * tegelijk)) * (1 - Math.exp(-sec * 3)) + 1) % 1;
 }
@@ -188,7 +176,7 @@ function volgBlad(t: Traploop, h: Stand, kant: number, plek: number, schaal: num
 export function zoekTreden(t: Traploop, h: Stand, fase: number, tempo: number, schaal: number, stap: number): Treden | null {
   if (!t.trap) return null;
   Object.assign(hier, { x: h.x, y: h.y, z: h.z, hoek: h.hoek, schaal, trap: t.trap });
-  Object.assign(treden, { pas: t.pas, schuif: t.schuif, schuift: t.schuift, mik: t.mik, stap });
+  Object.assign(treden, { pas: t.pas, schuif: t.schuif, schuift: t.schuift, mik: t.mik, stap, hoger: t.hoger });
   const grond = staandeel(tempo);
   for (let kant = 0; kant < 2; kant++) {
     const eigen = (fase + kant * 0.5) % 1;

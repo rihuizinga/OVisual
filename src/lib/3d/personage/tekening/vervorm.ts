@@ -11,7 +11,7 @@ const STAPEL: readonly (readonly [stoffen: readonly number[], hoog: number])[] =
   [[STOF.boven], 2],
   [[STOF.hoed], 2.3],
   [[STOF.kraag], 2.6],
-  [[STOF.jas], 3.4],
+  [[STOF.jas, STOF.mouw, STOF.onderarm], 3.4],
   [[STOF.tas, STOF.sjaal], 4.6],
 ];
 const LAAG = STAPEL.reduce(

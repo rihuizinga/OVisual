@@ -94,7 +94,8 @@ export function maakFietsers({ rijdbaar, straal, ligt, rustig, toeval = Math.ran
       const opStraat = mensen.filter(({ y }) => Math.abs(y) < 1);
       rijders.forEach((rijder, i) => {
         const klaar = rijder.rit.klaar();
-        if (!klaar) rijd(rijder, sec, ik, opStraat);
+        // Ook wie klaar is, gaat opzij als er een bus op zijn plek komt.
+        if (!klaar || !straat(rijder.rit.stand())) rijd(rijder, sec, ik, opStraat);
         // Aan het eind van de rit wacht iemand met een voet aan de grond, tot je uit de buurt bent.
         const stand = rijder.rit.stand();
         rijder.houding = beeld.zet(i, klaar ? { ...stand, snelheid: 0 } : stand, rijder.houding ? sec : 0);

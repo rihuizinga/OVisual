@@ -2,7 +2,9 @@ import { gesprek } from '@/lib/gesprek/schrijf';
 
 /** Mensen die het liefst buiten zijn: bij vogels, bonen of sterren. */
 export default [
-  gesprek('vogelaar', { over: 'hobby', titel: 'De vogelaar', leeftijd: ['volwassen', 'oud'], aard: ['dromerig', 'verlegen', 'nuchter'] }, {
+  gesprek('vogelaar',
+    { over: 'hobby', titel: 'De vogelaar', leeftijd: ['volwassen',
+      'oud'], aard: ['dromerig', 'verlegen', 'nuchter'], als: { plek: ['perron', 'buiten'] } }, {
     begin: ['neutraal/kijken', 'Sst. Niet omkijken. Of nou ja, wel, maar langzaam.', {
      'Waar kijken we naar?': 'kauw', 'Waarom fluisteren we?': 'fluister', 'Heb je een verrekijker bij je?': 'kijker' }],
     fluister: ['neutraal', 'Gewoonte. Mijn vrouw fluistert inmiddels ook. Wij zijn het stilste huis van de straat.', {
@@ -67,7 +69,7 @@ export default [
 
   gesprek('sterrenkijker',
     { over: 'hobby', titel: 'Naar de sterren', leeftijd: ['jong',
-      'volwassen', 'oud'], aard: ['dromerig', 'uitbundig', 'nuchter'], als: { uur: [19, 2] } }, {
+      'volwassen', 'oud'], aard: ['dromerig', 'uitbundig', 'nuchter'], als: { uur: [19, 2], plek: ['perron', 'buiten'] } }, {
     begin: ['neutraal/kijken', 'Zou het daar ook zo laat zijn? Bij die ene ster, bedoel ik.', {
      'Welke ster?': 'welke', 'Tijd is overal anders, toch?': 'tijd', 'Ik zie vooral lampen.': 'lampen' }],
     lampen: ['verdrietig', 'Ja. Dat is het hele probleem. Bij mij voor de deur staat er ook een. We hebben de nacht zowat uitgezet.', {

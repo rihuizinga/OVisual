@@ -114,6 +114,8 @@ export interface Stationspoorten {
   /** Kaart ervoor, piep, scherm en deurtjes. De kant volgt uit waar iemand nu staat. */
   gaDoor: (poort: Vloer, wie: { plek: Plaats }, ik?: boolean) => void;
   isDoor: (poort: Vloer, wie: { plek: Plaats }, ik?: boolean) => void;
+  /** Er ging iemand zonder kaart door: vijf seconden rood. Zonder `knippert` blijft het rustig rood. */
+  alarm?: (poort: Vloer, knippert: boolean) => void;
   luister: (luister: Poortluisteraar) => () => void;
 }
 

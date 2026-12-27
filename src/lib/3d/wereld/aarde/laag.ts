@@ -12,6 +12,8 @@ export interface Stationsplek {
   gaten: Punt[][];
   /** Gebouwen die het station zelf tekent. */
   vervangt: Punt[][];
+  /** Ruimtes vlak onder de straat; de straat zelf blijft erboven dicht. */
+  onder?: Punt[][];
   /** Hier staat geen gebouw in de weg, omdat er treinen rijden. */
   spoorvrij?: Spoorvrij;
 }
@@ -37,7 +39,9 @@ export function laadLaag(toneel: Toneel, plek: Coordinaat | Stationsplek, { lamp
   const grond = laadGrondlaag(midden, station?.gaten ?? null, toneel.vraagBeeld);
   const eigen = [...(station?.vervangt.map(middenVan) ?? []), ...(station?.spoorvrij?.punten ?? [])];
   const perrons = station?.spoorvrij?.perrons ?? [];
-  const gebouwen = laadGebouwen({ midden, luchtfoto: grond.foto, fotomaat: WIJD_M * 2, spoorpunten: () => eigen, perrons, toneel });
+  const gebouwen = laadGebouwen({
+    midden, luchtfoto: grond.foto, fotomaat: WIJD_M * 2, spoorpunten: () => eigen, vast: true, perrons, toneel,
+  });
   gebouwen.toonHal(eigen.length === 0);
   gebouwen.zetLampen(lampen);
   gebouwen.tegels.errorTarget = grof;

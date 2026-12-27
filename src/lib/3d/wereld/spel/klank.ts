@@ -6,9 +6,11 @@ import { SOORTEN, type Doorlopendsoort, type Kortsoort, type Soortnaam } from '@
 import type { Ruimte } from '@/lib/3d/geluid/typen';
 import { verbindWereld, type Winkelklank } from '@/lib/3d/geluid/wereldgeluid';
 import { leesPersonage } from '@/lib/3d/personage/opslag';
+import { maakBusklank } from '@/lib/3d/wereld/klank/bussen';
 import { maakHalteomroep, type Omroeptrein } from '@/lib/3d/wereld/klank/omroep';
 import { maakMensenklank } from '@/lib/3d/wereld/klank/mensen';
 import { maakSpoorEnWater } from '@/lib/3d/wereld/klank/spoorEnWater';
+import { zetMarktklank } from '@/lib/3d/wereld/klank/markt';
 import { maakStraatklank } from '@/lib/3d/wereld/klank/straat';
 import { maakTreinklank } from '@/lib/3d/wereld/klank/treinen';
 import { maakWeerklank } from '@/lib/3d/wereld/klank/weer';
@@ -84,17 +86,19 @@ function zetGebruik(geluid: Geluid, { bijGebeurtenis }: Stationsplaats['wereld']
 interface Treinen {
   mijn: Parameters<typeof maakTreinklank>[0]['mijn'];
   treinen: () => readonly Omroeptrein[];
+  /** Ben je in een bus of tram? */
+  inBus: () => boolean;
   /** Rijd je tussen twee stations? Dan is het station achter je stil. */
   onderweg: () => boolean;
 }
 
-const ZONDER: Treinen = { mijn: () => null, treinen: () => [], onderweg: () => false };
+const ZONDER: Treinen = { mijn: () => null, treinen: () => [], inBus: () => false, onderweg: () => false };
 
 const heeftKoffer = () => leesPersonage().accessoires.koffer !== null;
 
 /** In wat voor ruimte je staat, voor de galm. */
-const maakRuimtezoeker = (eigenGebouw: boolean, binnen: (plek: Plaats) => boolean, mijn: Treinen['mijn']) => (plek: Plaats): Ruimte => {
-  if (mijn()) return 'trein';
+const maakRuimtezoeker = (eigenGebouw: boolean, binnen: (plek: Plaats) => boolean, inVoertuig: () => boolean) => (plek: Plaats): Ruimte => {
+  if (inVoertuig()) return 'trein';
   if (plek.y < (eigenGebouw ? DIEP_IN_GEBOUW_M : DIEP_M)) return 'ondergronds';
   return eigenGebouw && binnen(plek) ? 'hal' : 'buiten';
 };
@@ -103,16 +107,20 @@ const maakRuimtezoeker = (eigenGebouw: boolean, binnen: (plek: Plaats) => boolea
 type Loopt = Pick<Houding, 'snelheid'> & { landt?: boolean };
 
 /** Wat er pas klinkt als je er bent: een station dat klaarstaat, hoor je nog niet. Rijd je weg, dan zwijgen de machines en winkels. */
-function maakStationsklank(geluid: Geluid, wereld: Stationsplaats['wereld'], ik: () => Plaats, onderweg: () => boolean) {
+function maakStationsklank(
+  geluid: Geluid, { wereld, midden }: Pick<Stationsplaats, 'wereld' | 'midden'>, ik: () => Plaats, onderweg: () => boolean,
+) {
   const begin: (() => void)[] = [];
   let machines: ReturnType<typeof zetMachines> | null = null;
   let winkels: ReturnType<typeof maakWinkelsfeer> | null = null;
+  let markt: (() => void) | null = null;
   let sindsWinkels = 0;
   let momenten: ReturnType<typeof maakMomenten> | null = null;
   const stop = () => {
     machines?.opruimen();
     winkels?.opruimen();
-    [machines, winkels] = [null, null];
+    markt?.();
+    [machines, winkels, markt] = [null, null, null];
   };
   return {
     bijBegin: (doe: () => void) => void begin.push(doe),
@@ -120,6 +128,7 @@ function maakStationsklank(geluid: Geluid, wereld: Stationsplaats['wereld'], ik:
       if (!momenten) {
         [machines, momenten] = [zetMachines(geluid, wereld), maakMomenten(geluid, ik)];
         winkels = maakWinkelsfeer(geluid, wereld.winkels);
+        markt = zetMarktklank(geluid, midden);
         for (const doe of begin.splice(0)) doe();
       }
       if (onderweg()) stop();
@@ -140,17 +149,18 @@ function maakStationsklank(geluid: Geluid, wereld: Stationsplaats['wereld'], ik:
 
 /** Alles wat je op een station hoort: je stappen, het station, het weer en de sirene op de eerste maandag. */
 export function maakKlank(
-  { wereld, navigatie, binnen, midden }: Stationsplaats, geluid: Geluid, { mijn, treinen: erZijn, onderweg }: Treinen = ZONDER,
+  { wereld, navigatie, binnen, midden }: Stationsplaats, geluid: Geluid, { mijn, treinen: erZijn, inBus, onderweg }: Treinen = ZONDER,
 ) {
   let hier: Plaats = { x: 0, y: 0, z: 0 };
   let [koffer, sindsRuimte, ruimte]: [boolean, number, Ruimte] = [heeftKoffer(), ELKE_S, 'buiten'];
   const [weer, gebruik, loop] = [maakWeerklank(geluid, midden), zetGebruik(geluid, wereld), verbindWereld(geluid, () => hier)];
-  const ruimteBij = maakRuimtezoeker(wereld.vervangt.length > 0, binnen, mijn);
+  const ruimteBij = maakRuimtezoeker(wereld.vervangt.length > 0, binnen, () => inBus() || mijn() !== null);
   const inTunnel = wereld.basis < 0;
   const treinen = maakTreinklank({ geluid, bediening: loop.trein, ik: () => hier, ruimte: () => ruimte, inTunnel, mijn });
+  const [straat, rails] = [maakStraatklank(geluid), maakSpoorEnWater(geluid, () => hier)];
   const omroep = maakHalteomroep(geluid.roepOm, erZijn);
   const { stappen, volgReizigers } = maakMensenklank(geluid, navigatie, () => hier);
-  const vast = maakStationsklank(geluid, wereld, () => hier, onderweg);
+  const vast = maakStationsklank(geluid, { wereld, midden }, () => hier, onderweg);
 
   // De tik waarmee je de wereld opent telt al; anders gaat het geluid aan bij de eerste tik hier.
   if (navigator.userActivation?.hasBeenActive) geluid.start();
@@ -164,8 +174,8 @@ export function maakKlank(
     /** Laat reizigers horen vanaf het moment dat je op dit station bent. */
     volgReizigers: (...[wie, praat]: Parameters<typeof volgReizigers>) =>
       vast.bijBegin(() => volgReizigers(() => (onderweg() ? [] : wie()), praat)),
-    ...maakStraatklank(geluid),
-    ...maakSpoorEnWater(geluid, () => hier),
+    ...straat, ...rails,
+    bussen: maakBusklank({ ...geluid, ...straat, ...rails }),
     halte: treinen.halte,
     zetVertrekken: omroep.zetVertrekken,
     trein: treinen.trein,

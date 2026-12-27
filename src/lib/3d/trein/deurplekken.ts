@@ -31,9 +31,14 @@ export interface Deurstaat {
 
 const midden = ({ van, tot }: Deur) => (van + tot) / 2;
 
-/** De conducteur neemt de deur die het dichtst bij het midden zit: van daar is de hele trein te overzien. */
-export function kiesConducteursdeur(deuren: Deur[], lengte: number): number {
-  const vanMidden = deuren.map((deur) => Math.abs(midden(deur) - lengte / 2));
+/**
+ * De conducteur neemt de deur die het dichtst bij het midden zit: van daar is de hele trein te overzien. Een deur met een
+ * rolstoelplek laat hij vrij, als er een andere is.
+ */
+export function kiesConducteursdeur(deuren: Deur[], lengte: number, rolstoel: readonly { langs: number }[] = []): number {
+  const isVrij = ({ van, tot }: Deur) => !rolstoel.some(({ langs }) => langs > van && langs < tot);
+  const allesBezet = !deuren.some(isVrij);
+  const vanMidden = deuren.map((deur) => (allesBezet || isVrij(deur) ? Math.abs(midden(deur) - lengte / 2) : Infinity));
   return vanMidden.indexOf(Math.min(...vanMidden));
 }
 

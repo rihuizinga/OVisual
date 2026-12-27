@@ -27,7 +27,7 @@ export interface Voorhal {
 export const VOORHALLEN: Record<string, Voorhal | undefined> = {
   GV: {
     voorgevel: -54.1,
-    hal: { v: [-53.6, -37.5], u: [-38, 14.6] },
+    hal: { v: [-53.2, -37.5], u: [-38, 14.6] },
     deuren: [[-19.9, -16.9], [-16.1, -13.3], [-12.4, -9.5]],
     trapU: -14.7,
     opstapU: 3,

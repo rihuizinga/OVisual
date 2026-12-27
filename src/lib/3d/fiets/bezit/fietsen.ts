@@ -55,6 +55,10 @@ export function maakFietsen(opzet: Opzet) {
   const verhuur = maakVerhuur(opzet, groep, {
     magHuren: () => !eigen?.bestuurt(),
     begin: lees('huur'),
+    elders() {
+      const huur = leesFiets(opslag, 'huur');
+      return huur && huur.plaats.station !== opzet.station ? huur : null;
+    },
     bewaar: (geheugen) => (geheugen ? bewaar(geheugen, 'huur') : vergeetFiets(opslag, 'huur')),
   });
   const alle = () => [eigen, verhuur.fiets()].filter((fiets) => fiets !== null);

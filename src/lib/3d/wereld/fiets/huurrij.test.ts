@@ -15,6 +15,8 @@ import { maakOndergrond } from './ondergrond';
 
 const SEC = 1 / 20;
 type Kaart = { grond: Parameters<typeof pakUit>[0]; plattegrond: Plattegrond; voorzieningen: Voorziening[] };
+/** Hier ligt op de kaart een smal pad bovenop de echte stoep. */
+const OP_PAD = { x: -144.5, y: 0, z: -75.4 };
 let kaart: Kaart;
 
 beforeAll(async () => {
@@ -106,6 +108,7 @@ test('je huurt een fiets, loopt naar de weg, rijdt een stuk, komt terug en lever
     expect(station.navigatie.route(ingang, doel, { metKaart: true }), ingang.id).not.toBeNull();
   }
   speler.verplaats(doel);
+  doe('incheck');
   doe('huur');
   expect(fiets.heeft()).toBe(true);
   const { begin, eind } = zoekWeg(station, doel);
@@ -130,6 +133,7 @@ test('een huurfiets die je neerzet, staat er na herladen nog', { timeout: 60_000
   const station = await maakHollandsSpoor();
   const { speler, fiets, doe, rijd } = maakFiets(station);
   speler.verplaats(fiets.bestemmingen()[0]!.plek);
+  doe('incheck');
   doe('huur');
   rijd(4, { vooruit: 1 });
   rijd(2, {});
@@ -138,6 +142,43 @@ test('een huurfiets die je neerzet, staat er na herladen nog', { timeout: 60_000
   const later = maakFiets(station).fiets;
   expect(later.bestemmingen().map(({ naam }) => naam.split(':')[0])).toEqual(['Huurfiets']);
   later.opruimen();
+});
+
+test('op een smal pad over de stoep loop je met de fiets; waar het de weg oversteekt, rijd je door', { timeout: 60_000 }, async () => {
+  const { navigatie } = await maakHollandsSpoor();
+  const { rijdbaar } = maakOndergrond({ navigatie, stalling: null });
+  expect(navigatie.vloerBij(OP_PAD)?.id).toMatch(/^pad:/);
+  expect(rijdbaar(OP_PAD)?.soort).toBe('voetgebied');
+  let overPaden = 0;
+  const weg = (x: number, z: number) => navigatie.vloerBij({ x, y: 0, z })?.id.startsWith('rijbaan') ?? false;
+  for (let x = -150; x < 150; x += 1) for (let z = -170; z < 170; z += 1) {
+    const vloer = navigatie.vloerBij({ x, y: 0, z });
+    if (!vloer?.id.startsWith('pad:') || ![[3, 0], [-3, 0], [0, 3], [0, -3]].every(([dx, dz]) => weg(x + dx!, z + dz!))) continue;
+    overPaden++;
+    expect(rijdbaar({ x, y: 0, z })?.soort ?? 'straat', `${x} ${z}`).toBe('straat');
+  }
+  expect(overPaden).toBeGreaterThan(5);
+});
+
+test('van de huurfietsen loop je naar het plein voor de deur zonder door het station te gaan', { timeout: 60_000 }, async () => {
+  const { navigatie, grond } = await maakHollandsSpoor();
+  const { x, y, z } = huurplekBuiten('GV', grond)!;
+  expect(navigatie.route({ x: x + 1.3, y, z: z + 1.3 }, { x: -31, y: 0, z: -64 })).not.toBeNull();
+});
+
+test('huur je nog een fiets in Delft, dan zegt de verhuur dat en blijft die fiets bewaard', { timeout: 60_000 }, async () => {
+  const huur = { sinds: Date.now(), waar: 'Delft' };
+  const plaats = { station: 'DT', stand: { x: 1, y: 0, z: 2, hoek: 0 } };
+  const oud = JSON.stringify({ versie: 1, type: 'huurfiets', kleur: '#e8b51c', opSlot: false, plaats, huur });
+  localStorage.setItem('ovisual.huurfiets', oud);
+  const { fiets, keuzes } = maakFiets(await maakHollandsSpoor());
+  expect(keuzes()).toEqual([]);
+  const rek = fiets.dingen(() => []).find(({ id }) => id === 'huurfietsen')!;
+  expect(rek.reden!()).toBe('Je huurt al een fiets bij station Delft. Breng die eerst terug');
+  expect(localStorage.getItem('ovisual.huurfiets')).toBe(oud);
+  localStorage.clear();
+  expect(keuzes().map(({ naam }) => naam)).toEqual(['Inchecken']);
+  fiets.opruimen();
 });
 
 test('de rij staat op de straat, ook waar die lager ligt, en is na het opruimen helemaal weg', { timeout: 60_000 }, async () => {

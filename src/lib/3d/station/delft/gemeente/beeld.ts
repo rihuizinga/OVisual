@@ -74,7 +74,7 @@ function afstand(v: number, u: number): number {
 }
 
 /** De inrichting van de hal, in kleine hapjes gebouwd zodra je in de buurt komt. */
-export function maakBeeld(station: Bouwplaats, beurt: Beurt): Beweger {
+export function maakBeeld(station: Bouwplaats, beurt: Beurt): Beweger & { staatEr: () => boolean } {
   const groep = new THREE.Group();
   groep.name = 'gemeente';
   groep.position.y = ZAK;
@@ -84,6 +84,7 @@ export function maakBeeld(station: Bouwplaats, beurt: Beurt): Beweger {
     laag: 'boven',
     groep,
     altijd: true,
+    staatEr: () => ruimOp !== null,
     ververs(_sec, ik) {
       const ver = Math.hypot(afstand(ik.x, ik.z), Math.min(0, ik.y + 4) * 4);
       if (ver > WEG_M) {

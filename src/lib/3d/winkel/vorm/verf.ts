@@ -128,6 +128,8 @@ const LICHT = /* glsl */ `
       float recht = max(0.0, (nDwars * naar.x + n.y * naar.y) / ver);
       som += lampkleur * (recht * 0.95 + abs(nLangs) * 0.34) * 0.92 / (ver + 0.45);
     }
+    // Het plafond hangt boven de lampen: dat krijgt zijn licht terug van de vloer en de wanden.
+    som += lampkleur * 1.15 * step(plafond - 0.06, p.y) * max(0.0, -n.y);
     return som;
   }
   float weerschijn(vec3 p, vec3 n, float scherp) {

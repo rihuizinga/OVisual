@@ -2,15 +2,18 @@ import type { Bedienbaar, Handeling } from '../../../wereld/typen';
 import type { Bouwplaats } from '../../basis/bouwplaats';
 import { doe } from '../../bediening/opstelling';
 import { type Beurt, maakBeurt, type Vraag, VRAGEN } from './beurt';
-import { AANTAL_BALIES, balieWeg, langsBaan, NUMMERZUILEN, SCHERMEN, type Stand, vanaf } from './indeling';
+import { AANTAL_BALIES, balieWeg, langsBaan, NUMMERZUILEN, SCHERMEN, type Stand, vanaf, VOOR_BALIE_M } from './indeling';
 import { ZAK } from './plan';
 
-type Naar = (stand: Stand, vooruit: number, hoog: number) => { x: number; y: number; z: number };
+/** Zo ver naast het midden van de balie sta je, aan de kant zonder beeldscherm, zodat je langs je eigen schouder de medewerker ziet. */
+const NAAST_M = -0.5;
+
+type Naar = (stand: Stand, vooruit: number, hoog: number, opzij?: number) => { x: number; y: number; z: number };
 
 /** Waar je staat: `ver` meter voor het ding, met je neus ernaartoe. */
 function maakStaan(plaats: Bouwplaats, naar: Naar) {
-  return (stand: Stand, ver: number) => ({
-    ...naar(stand, ver, 0), hoek: plaats.stelsel.hoek(Math.atan2(-stand.voor[0], stand.voor[1])),
+  return (stand: Stand, ver: number, opzij = 0) => ({
+    ...naar(stand, ver, 0, opzij), hoek: plaats.stelsel.hoek(Math.atan2(-stand.voor[0], stand.voor[1])),
   });
 }
 
@@ -47,8 +50,8 @@ function balie(nummer: number, beurt: Beurt): Pick<Bedienbaar, 'id' | 'naam' | '
 
 /** De nummerzuilen en de balies. Geeft de beurt terug, zodat de schermen kunnen tonen wie er aan de beurt is. */
 export function legBediening(plaats: Bouwplaats): Beurt {
-  const naar: Naar = (stand, vooruit, hoog) => {
-    const [x, z] = plaats.stelsel.naarWereld(...vanaf(stand, 0, vooruit));
+  const naar: Naar = (stand, vooruit, hoog, opzij = 0) => {
+    const [x, z] = plaats.stelsel.naarWereld(...vanaf(stand, opzij, vooruit));
     return { x, y: ZAK + hoog, z };
   };
   const sta = maakStaan(plaats, naar);
@@ -64,7 +67,9 @@ export function legBediening(plaats: Bouwplaats): Beurt {
   });
   for (let nummer = 1; nummer <= AANTAL_BALIES; nummer++) {
     const stand = langsBaan(balieWeg(nummer));
-    plaats.bedienbaar.push({ ...balie(nummer, beurt), plek: () => naar(stand, 0.35, 0.8), sta: () => sta(stand, 1.65), bereik: 1.6 });
+    plaats.bedienbaar.push({
+      ...balie(nummer, beurt), plek: () => naar(stand, 0.35, 0.8), sta: () => sta(stand, VOOR_BALIE_M, NAAST_M), bereik: 1.8,
+    });
   }
   plaats.bewegers.push({ laag: 'boven', altijd: true, ververs: beurt.ververs.bind(beurt) });
   return beurt;

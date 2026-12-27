@@ -13,7 +13,7 @@ const tree = (i: number): Verf => {
 };
 
 /** De ingang van de metro voor de houten wand: glazen hekken, een trap omlaag en een grijze omlijsting met een gele M. */
-export function bouwMetro(m: Metselaar, fijn: boolean) {
+export function bouwMetro(m: Metselaar) {
   const { midden: [x, z], graden, half, lang } = METRO;
   m.in(opPlek(x, 0, z, graden), () => {
     const diep = (lang * 2) / TREDEN;
@@ -23,6 +23,6 @@ export function bouwMetro(m: Metselaar, fijn: boolean) {
     for (const kant of [-1, 1]) blok(m, [kant * half - 0.15, 0, lang - 0.3], [kant * half + 0.15, 2.5, lang], GRIJS);
     blok(m, [-half - 0.15, 2.5, lang - 0.3], [half + 0.15, 2.95, lang], GRIJS);
     blok(m, [-half - 0.15, 2.62, lang], [half + 0.15, 2.83, lang + 0.03], BLAUW);
-    if (fijn) schrijf(m, 'M', { y: 3.1, z: lang - 0.1, hoog: 0.8, dik: 0.2 }, GEEL);
+    schrijf(m, 'M', { y: 3.1, z: lang - 0.1, hoog: 0.8, dik: 0.2 }, GEEL);
   });
 }

@@ -83,9 +83,9 @@ export function bouwPlafond(m: Metselaar, fijn: boolean) {
   gericht(m, [onder(NOK), onder(links), onder(rechts)], [0, -1, 0], HOUT);
   gericht(m, [onder(VOET), onder(links), onder(rechts)], [0, -1, 0], HOUT);
   gericht(m, [onder(VOET), onder(rechts), PLOOI], [0, -1, 0], HOUT);
-  if (!fijn) return;
   const vlak = lager(doorPunten(onder(VOET), onder(rechts), PLOOI), 0.04);
   for (const rooster of ROOSTERS) strook(m, rooster, 1.1, vlak, DONKER, 'onder');
+  if (!fijn) return;
   for (let i = 0; i < 9; i++) {
     const [x, z] = tussen([54, 146.2], [112, 136], i / 8);
     strook(m, [[x - 0.12, z], [x + 0.12, z]], 0.24, vlak, SPOT, 'onder');

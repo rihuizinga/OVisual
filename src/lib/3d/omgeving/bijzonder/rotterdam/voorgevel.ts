@@ -18,8 +18,8 @@ function langsGevel([ax, az]: Punt2, [bx, bz]: Punt2): THREE.Matrix4 {
 }
 
 /** Een ingang: twee dubbele deuren met een smalle blauwe balk erboven. */
-function ingang(m: Metselaar, x: number) {
-  for (let i = 0; i <= 4; i++) {
+function ingang(m: Metselaar, x: number, fijn: boolean) {
+  if (fijn) for (let i = 0; i <= 4; i++) {
     const [links, half] = [x + (i - 2) * 0.95, i % 2 ? 0.03 : 0.06];
     blok(m, [links - half, 0, 0], [links + half, 2.55, 0.16], STIJL);
   }
@@ -33,7 +33,7 @@ export function bouwVoorgevel(m: Metselaar, fijn: boolean) {
   if (fijn) for (let i = 0; i < VAKKEN; i++) stijl(m, VOORGEVEL, i / VAKKEN, plat(DEURSTROOK_M), top, STIJL);
   m.in(langsGevel(LINKS, RECHTS), () => {
     blok(m, [0, DEURSTROOK_M, 0], [BREED, DEURSTROOK_M + 0.3, 0.45], DONKER);
-    if (fijn) for (const deel of INGANGEN) ingang(m, deel * BREED);
+    for (const deel of INGANGEN) ingang(m, deel * BREED, fijn);
   });
 }
 

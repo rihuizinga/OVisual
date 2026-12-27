@@ -116,7 +116,7 @@ function maakLosseDelen(bouwers: Bouwers, buiging: Buiging, huiddelen: Huiddeel[
     deurlampen: maak(deurlampen, new THREE.MeshBasicMaterial({ vertexColors: true }), { deuren: true }),
     perronlicht: maak(perronlicht, schijnsel, { deuren: true, vlek: true }),
     glas: maak(glas, ruit, { glas: true, deuren: true }),
-    schermen: maak(beeldschermen, new THREE.MeshBasicMaterial({ map: beeld.textuur, side: THREE.DoubleSide }), {}),
+    schermen: maak(beeldschermen, new THREE.MeshBasicMaterial({ map: beeld.textuur, side: THREE.DoubleSide }), { binnen: true }),
   };
   delen.glas.renderOrder = 2;
   return { delen, zetScherm: beeld.teken, schermInWoorden: beeld.inWoorden };
@@ -138,7 +138,7 @@ export function bouwDelen(trein: GeladenTrein, buiging: Buiging) {
     const deel = gelezen.get(romp.beeld) ?? { ...(trein.voorwerk?.get(romp.beeld) ?? leesDeel(romp)), plekken: [] };
     gelezen.set(romp.beeld, deel);
     const { begin } = romp;
-    const eersteDeur = indeling.deuren.length;
+    const [eersteDeur, eersteStoel] = [indeling.deuren.length, stoelen.length];
     deel.plekken.push({ begin, eersteDeur });
     for (const bouwer of [vast, klein, lampen, deurlampen, treden, perronlicht, glas, beeldschermen]) {
       Object.assign(bouwer, { begin, eersteDeur });
@@ -169,7 +169,7 @@ export function bouwDelen(trein: GeladenTrein, buiging: Buiging) {
     schermen.push(...schuif(plan.schermen));
     cabines.push(...plan.toiletten.map((wc) => maakCabine(wc, omtrek, begin)));
     const buitenkant = (langs: number, hoogte: number) => deel.romp.breedteOp(langs, hoogte);
-    coupe = voegSamen(coupe, vindCoupeplekken(romp.beeld, plan, omtrek, buitenkant), begin, eersteDeur);
+    coupe = voegSamen(coupe, vindCoupeplekken(romp.beeld, plan, omtrek, buitenkant), { begin, eersteDeur, eersteStoel });
   });
   Object.assign(indeling, { stoelen, uitzicht });
   for (const bouwer of [vast, klein, glas, beeldschermen]) bouwer.begin = 0;

@@ -6,6 +6,7 @@ export type Fietspunt = readonly [rechts: number, hoog: number, vooruit: number]
 
 export type Stof =
   | 'lak' | 'rubber' | 'chroom' | 'zwart' | 'leer' | 'wit' | 'rood' | 'kunststof' | 'hout' | 'licht' | 'achterlicht'
+  | 'huid' | 'jas' | 'broek' | 'helm' | 'karton' | 'papier' | 'brood' | 'groen'
   | 'vloer' | 'wand' | 'plafond' | 'staal' | 'lamp' | 'streep' | 'accent' | 'schaduw';
 
 interface Stofwaarde {
@@ -30,6 +31,14 @@ export const STOFFEN: Record<Stof, Stofwaarde> = {
   hout: { kleur: '#94765a', ruw: 0.8, metaal: 0 },
   licht: { kleur: '#fff3d6', ruw: 0.2, metaal: 0, gloed: 1 },
   achterlicht: { kleur: '#c4120e', ruw: 0.25, metaal: 0, gloed: 0.55 },
+  huid: { kleur: '#c98f6d', ruw: 0.7, metaal: 0 },
+  jas: { kleur: '#d9912b', ruw: 0.8, metaal: 0 },
+  broek: { kleur: '#34506e', ruw: 0.9, metaal: 0 },
+  helm: { kleur: '#3f9aa8', ruw: 0.4, metaal: 0 },
+  karton: { kleur: '#b58d5c', ruw: 0.9, metaal: 0 },
+  papier: { kleur: '#d8c7a4', ruw: 0.9, metaal: 0 },
+  brood: { kleur: '#b9783a', ruw: 0.85, metaal: 0 },
+  groen: { kleur: '#4f7d3a', ruw: 0.8, metaal: 0 },
   vloer: { kleur: '#a5a29b', ruw: 0.7, metaal: 0, patroon: 2 },
   wand: { kleur: '#dcdad3', ruw: 0.8, metaal: 0, patroon: 3 },
   plafond: { kleur: '#b9bab8', ruw: 0.9, metaal: 0 },

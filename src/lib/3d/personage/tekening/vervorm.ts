@@ -1,7 +1,7 @@
 import { HOOFD } from '../vorm/hoofd';
 import { BOT, KNOKKELS } from '../vorm/skelet';
 import { DEEL, STOF } from '../vorm/stof';
-import { BLAD, BOTBLAD } from './bladen';
+import { BLAD, BOTBLAD, IN_EEN, VLAGGEN } from './bladen';
 
 /** Wat over iets anders heen gaat, tekent iets dichterbij: zo prikt er nooit een trui door een jas. */
 const STAPEL: readonly (readonly [stoffen: readonly number[], hoog: number])[] = [
@@ -97,10 +97,25 @@ vec3 losseVinger(vec3 p, int nr) {
   if (abs(langs) > 0.037) return p;
   float kant = sign(position.x);
   vec4 op = texelFetch(uBotten, ivec2(kant < 0.0 ? ${BOTBLAD.vingersL} : ${BOTBLAD.vingersR}, nr), 0);
-  float hoek = kant * (langs > 0.018 ? op.x : langs > 0.0 ? op.y : langs > -0.018 ? op.z : op.w);
+  // Boven de 1 is het geen optillen maar wijzen; dat doet de functie hieronder.
+  float hoek = kant * (langs > 0.018 ? (op.x < 1.0 ? op.x : 0.0) : langs > 0.0 ? op.y : langs > -0.018 ? op.z : op.w);
   vec2 los = p.xy - vec2(kant * ${KNOKKELS[0].toFixed(4)}, ${KNOKKELS[1].toFixed(4)});
   p.xy += vec2(cos(hoek) * los.x - sin(hoek) * los.y, sin(hoek) * los.x + cos(hoek) * los.y) - los;
   return p;
+}
+
+/** Wie wijst, houdt de wijsvinger recht: die volgt dan de hand en niet de vingers. */
+void wijsvinger(int nr, inout vec4 a, inout vec4 b, inout vec4 c) {
+  float langs = ${KNOKKELS[2].toFixed(4)} - position.z;
+  if (vStof != ${STOF.hand} || langs < 0.018 || langs > 0.037) return;
+  bool links = position.x < 0.0;
+  float recht = texelFetch(uBotten, ivec2(links ? ${BOTBLAD.vingersL} : ${BOTBLAD.vingersR}, nr), 0).x - 1.0;
+  if (recht <= 0.0) return;
+  recht *= smoothstep(${(KNOKKELS[1] + 0.03).toFixed(4)}, ${(KNOKKELS[1] + 0.005).toFixed(4)}, position.y);
+  a *= 1.0 - recht;
+  b *= 1.0 - recht;
+  c *= 1.0 - recht;
+  draaiMee(links ? ${BOT.handL}.0 : ${BOT.handR}.0, recht, nr, a, b, c);
 }
 
 void vervormMens() {
@@ -122,8 +137,8 @@ void vervormMens() {
   if (vStof == ${STOF.tas} && soort.w < -0.5) mensLaag = 7.0;
   int masker = int(blad(${BLAD.overig}, nr).x + 0.5);
   int deel = int(soort.y + 0.5);
-  bool weg = deel > 0 && ((masker >> deel) & 1) == 0;
   int onder = int(blad(${BLAD.overig}, nr).y + 0.5);
+  bool weg = deel > 0 && ((deel < ${IN_EEN} ? masker >> deel : onder >> (deel - ${IN_EEN - VLAGGEN})) & 1) == 0;
   // Ligt de rugzak op schoot, dan zitten er geen banden om de schouders.
   bool metZak = ((masker >> ${DEEL.rugzak}) & 1) == 1;
   weg = weg || (metZak && vStof == ${STOF.tas} && soort.w < -0.5 && texelFetch(uBotten, ivec2(${BOTBLAD.blaas}, nr), 0).w > 0.5);
@@ -185,6 +200,7 @@ void vervormMens() {
   draaiMee(bot.y, gewicht.y, nr, a, b, c);
   draaiMee(bot.z, gewicht.z, nr, a, b, c);
   draaiMee(bot.w, gewicht.w, nr, a, b, c);
+  wijsvinger(nr, a, b, c);
   mensPlek = vec3(dot(a, vec4(p, 1.0)), dot(b, vec4(p, 1.0)), dot(c, vec4(p, 1.0)));
   bool jaspand = vStof == ${STOF.jas} && lang;
   if ((jaspand || (rokstof && (rok || (onder & 8) == 8))) && position.y < 0.96 && soort.w >= 0.0) {

@@ -125,7 +125,7 @@ export function* werkStationsplaats(
   yield;
   const landingsplekken = zoekLandingsplekken(buiten, navigatie, (_, plek) => !binnen(plek));
   const begin = kiesBegin(wereld, navigatie);
-  const inDeStad = stadsdoelen(plattegrond.station, code, () => true).flatMap(({ bestemmingen }) => bestemmingen);
+  const inDeStad = stadsdoelen(plattegrond.station, code, () => 'klaar').flatMap(({ bestemmingen }) => bestemmingen);
   const doelen = inDeStad.flatMap(({ plekken }) => plekken);
   yield;
   const straat = maakStraat({

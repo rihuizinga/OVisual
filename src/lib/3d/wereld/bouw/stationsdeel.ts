@@ -19,7 +19,7 @@ import { magBewegen } from '@/lib/beweging';
 import type { Speler, Spelerwereld } from '@/lib/3d/wereld/speler';
 import type { Treinopzet } from '@/lib/3d/trein/halte/sporen';
 import type { Stand } from '@/lib/3d/wereld/typen';
-import { maakMeefietsen, type Meefietsen } from '../fiets/meefietsen';
+import { maakMeefietsen, type Meefietsen, type Meefietsopzet } from '../fiets/meefietsen';
 import { metFiets } from '../fiets/metFiets';
 import { stationsdingen } from '../gebruik/dingen';
 import { maakDeurhouder } from '../spel/deurhouder';
@@ -136,6 +136,10 @@ function maakBeweging({ aarde, speler }: Doek, station: Stationsplaats, anker: T
   return { ligging, hier };
 }
 
+/** Jouw fiets en de andere fietsers. In een rijdende trein hoor je die van het station niet. */
+const zetFiets = ({ speler, kijker }: Doek, opties: Omit<Meefietsopzet, 'speler' | 'kijker' | 'hoorbaar'>, halte: () => Vervoer) =>
+  maakMeefietsen({ ...opties, speler, kijker, hoorbaar: () => halte().rit() === null });
+
 /** Voor jou hoort de vloer van een rijdende bus of trein er ook bij; de anderen lopen alleen door het station. */
 function metVervoer(plaats: Stationsplaats, bussen: Pick<Stationsplaats, 'navigatie'> | null, halte: () => Vervoer): Stationsplaats {
   // Rijdt je trein weg, dan ligt zijn vloer niet meer aan het perron; je loopt en zit er wel gewoon door.
@@ -155,13 +159,19 @@ function maakOmgeving(
   };
 }
 
+/** Zo dicht achter je kijkt de camera je na als je uitstapt: verder de trein in ziet hij straks alleen de wand naast de deur. */
+const UITSTAP_M = 1.5;
+
 /** Ook onderweg ben je binnen: dan houdt de camera zich precies aan de wanden van de trein of bus. */
 function metWanden(ruimte: Ruimte, halte: Vervoer, bussen: Pick<Bussen, 'binnen' | 'dicht'> | null): Ruimte {
   const inBus = () => bussen?.binnen() ?? false;
   return {
     dicht: (x, y, z) =>
       (!halte.rit() && !inBus() && ruimte.dicht(x, y, z)) || halte.dicht(x, y, z) || (bussen?.dicht(x, y, z) ?? false),
-    precies: () => halte.binnen() || inBus(),
+    // In de trein volgt de camera het gangpad; in de bus houdt hij de gewone afstand.
+    rijtuig: () => (halte.binnen() ? halte.mijn()?.trein ?? null : null),
+    precies: () => halte.binnen() || halte.inDeur() || inBus(),
+    hoogstens: () => (halte.inDeur() ? UITSTAP_M : Infinity),
   };
 }
 
@@ -202,9 +212,7 @@ export function maakStationsdeel(
     rustig: !magBewegen(), plaats: { code: gegevens.code, naam: gegevens.naam }, teksten, bijAlarm: klank.poortalarm, dicht: wanden.dicht,
     passagiers: () => halte.mijn()?.trein.passagiers() ?? [],
   } satisfies Wereldopzet));
-  const fiets = bewaar(maakMeefietsen({
-    code: gegevens.code, station, speler, kijker, klank, hoorbaar: () => halte.rit() === null, drukte: omstanders.drukte,
-  }));
+  const fiets = bewaar(zetFiets(doek, { code: gegevens.code, station, klank, drukte: omstanders.drukte }, () => halte));
   klank.volgReizigers(reizigers.mensen, reizigers.praat);
   const inrichting = zetInrichting(station, {
     aarde, kijker, speler, klank, afval, halte, bussen, piano, reizigers, fiets, poortgang, poorten, bijMelding: bijBericht,

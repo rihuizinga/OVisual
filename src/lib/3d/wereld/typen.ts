@@ -93,6 +93,8 @@ export interface Houding extends Stand {
   gezicht?: Gezicht;
   /** Waar iemand naar kijkt, ten opzichte van het lijf, in radialen. */
   blik?: number;
+  /** Zit iemand op iets zonder leuning, dan is dit hoe hoog het is. */
+  zitvlak?: Zitplek['zitvlak'];
 }
 
 /** Iets dat bij de wereld hoort en meedraait. */

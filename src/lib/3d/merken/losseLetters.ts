@@ -43,16 +43,14 @@ const doner: Merktekening = (ctx, b, h) => {
   tekst('The Döner Company', '#f2ac12', 0.66, 1.1)(ctx, b, h);
 };
 
-/** Losse letters in drie regels, rood en groen, met het ronde logo ervoor. */
+/** Losse oranjerode neonletters in drie regels, met een rond zwart figuurtje ervoor. */
 export const donerletters: Merktekening = (ctx, b, h) => {
-  spit(ctx, h * 0.5, h, DONERROOD, '#ffffff');
+  spit(ctx, h * 0.5, h, '#17181a', '#ffffff');
+  ctx.fillStyle = DONERROOD;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.font = `800 ${h * 0.26}px ${LETTER}`;
-  ([['The', '#2f7d3a'], ['Döner', DONERROOD], ['Company', '#2f7d3a']] as const).forEach(([regel, kleur], i) => {
-    ctx.fillStyle = kleur;
-    ctx.fillText(regel, h * 1.04, h * (0.23 + i * 0.27), b - h * 1.1);
-  });
+  ['The', 'Döner', 'Company'].forEach((regel, i) => ctx.fillText(regel, h * 1.04, h * (0.23 + i * 0.27), b - h * 1.1));
 };
 
 /** Witte lichtletters met een dunne donkere rand, zodat ze op een witte wand leesbaar blijven. */
@@ -84,7 +82,7 @@ const kiosk: Merktekening = (ctx, b, h) => {
   };
   ballon(0, '#2a2523');
   ballon(h * 0.014, '#ffffff');
-  ballon(h * 0.07, '#e23218');
+  ballon(h * 0.085, '#e23218');
   tekst('Kiosk', '#ffffff', 0.66)(ctx, b, h * 0.76);
 };
 
@@ -102,7 +100,7 @@ const LETTERS: readonly [RegExp, Losletters][] = [
   [/^ah to go/i, { lang: 4.4, teken: tekst('AH to go', '#008fca'), rond: ahRond }],
   [/d.ner/i, { lang: 7.4, teken: doner }],
   [/^smullers/i, { lang: 3.6, hoog: 0.36, teken: smullers }],
-  [/^kiosk/i, { lang: 2.05, hoog: 0.52, teken: kiosk, bord: true }],
+  [/^kiosk/i, { lang: 2.05, hoog: 0.62, teken: kiosk, bord: true }],
 ];
 
 /** Letters in de kleuren van de zaak; een onbekende naam krijgt gewone donkere letters. */

@@ -62,7 +62,7 @@ function meubels(plaats: Bouwplaats) {
   plaats.plek({ id: 'infozuil-hal', soort: 'infozuil', v: -11.4, u: -26, y: HAL_Y, graden: 180, vloer: 'hal' });
   plaats.plaats('kaartkast', -9.6, HAL_Y, -24.7, 0);
   for (const [v, u, graden] of ZITBANKEN) {
-    plaats.plaats('stalenBank', v, HAL_Y, u, graden);
+    plaats.plaats('spijlenbank', v, HAL_Y, u, graden);
     const [nv, nu] = [Math.sin((graden * Math.PI) / 180), -Math.cos((graden * Math.PI) / 180)];
     plaats.plek({ id: `bank-${v.toFixed(1)}-${u}`, soort: 'bank', v: v + nv * 0.7, u: u + nu * 0.7, y: HAL_Y, graden, vloer: 'hal' });
   }

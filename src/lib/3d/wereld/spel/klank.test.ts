@@ -138,5 +138,14 @@ test('onderweg in de trein zwijgt het station achter je, ook de mensen die er no
   rijdt = true;
   trein.ververs(STAP_S, begin, { snelheid: 0 }, null, 0);
   expect(hoor()).toBe(0);
+  // Bleef het geluid luisteren, dan bleef het hele station in het geheugen.
+  const stop = vi.fn();
+  volg.mockReturnValue(stop);
+  const volgend = maakKlank(station, geluid);
+  volgend.volgReizigers(() => [mens] as never);
+  volgend.ververs(STAP_S, begin, { snelheid: 0 }, null, 0);
+  expect(stop).not.toHaveBeenCalled();
+  volgend.opruimen();
+  expect(stop).toHaveBeenCalledOnce();
   trein.opruimen();
 });

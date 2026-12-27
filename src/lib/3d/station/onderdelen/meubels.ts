@@ -76,6 +76,39 @@ function stalenBank(): Meubel {
   };
 }
 
+const ZILVER: Verf = { kleur: '#b4babe', ruw: 0.32, metaal: 0.35 };
+
+/** Zilverkleurige bank van metalen spijlen, met armleuningen en schuine poten; van een foto van de eigenaar, de maten zijn geschat. */
+function spijlenbank(): Meubel {
+  const xs = [-0.84, -0.28, 0.28, 0.84];
+  const steunen = [-1.12, 0, 1.12];
+  return {
+    dichtbij: voegSamen([
+      ...[0, 1, 2, 3, 4].map((i) => doos([2.24, 0.022, 0.05], [0, 0.44, 0.2 - i * 0.09], ZILVER)),
+      ...[0, 1, 2, 3].map((i) => doos([2.24, 0.05, 0.022], [0, 0.55 + i * 0.09, -0.23 - i * 0.025], ZILVER)),
+      ...steunen.flatMap((x) => [
+        stang([x, 0.43, 0.22], [x, 0.43, -0.2], 0.018, ZILVER),
+        stang([x, 0.43, -0.2], [x, 0.9, -0.33], 0.018, ZILVER),
+        stang([x, 0.64, 0.2], [x, 0.64, -0.26], 0.018, ZILVER),
+        stang([x, 0.44, 0.2], [x, 0.64, 0.2], 0.014, ZILVER),
+      ]),
+      ...[-0.8, 0.8].flatMap((x) => [
+        stang([x, 0.43, 0], [x, 0.01, 0.24], 0.022, ZILVER),
+        stang([x, 0.43, 0], [x, 0.01, -0.24], 0.022, ZILVER),
+      ]),
+    ]),
+    ver: voegSamen([
+      doos([2.24, 0.03, 0.44], [0, 0.43, 0.02], ZILVER),
+      doos([2.24, 0.36, 0.03], [0, 0.52, -0.28], ZILVER),
+      ...[-0.8, 0.8].map((x) => doos([0.04, 0.43, 0.3], [x, 0, 0], ZILVER)),
+    ]),
+    // Met beenruimte: anders loopt iedereen vlak langs de knieën van wie er zit.
+    voet: [2.3, 0.8],
+    hoogte: 0.9,
+    zitjes: xs.map((x) => ({ x, y: 0.46, z: 0 })),
+  };
+}
+
 /** Ronde of lange bank zonder rug: steen met een houten zitting. */
 function steenbank(): Meubel {
   const steen: Verf = { kleur: '#c9c6be', ruw: 0.5 };
@@ -186,6 +219,7 @@ function cafetafel(): Meubel {
 export const MEUBELS = {
   houtenBank: houtenBank(),
   stalenBank: stalenBank(),
+  spijlenbank: spijlenbank(),
   steenbank: steenbank(),
   leunbeugel: leunbeugel(),
   afvaleiland: afvaleiland(),

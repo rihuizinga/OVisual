@@ -69,7 +69,7 @@ export function noordlampen(): Punt[] {
   return plekken;
 }
 
-const WIT = { kleur: '#f3f0e8', ruw: 0.6 };
+const WIT = { kleur: '#f2f4f5', ruw: 0.6 };
 /** Witte bocht van de wand naar het plafond, de vlakke rand eromheen en het donker boven de latten. */
 export function bouwNoordplafond(plaats: Bouwplaats) {
   const wit = new Oppervlak();

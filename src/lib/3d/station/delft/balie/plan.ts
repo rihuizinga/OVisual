@@ -1,20 +1,22 @@
 import type { Punt } from '../../../spoor/spoorpad';
+import type { Hangplek } from '../../bewegend/halborden';
 import { HAL } from '../plan';
+import { gewelfhoogte } from '../plafond/vorm';
 
 /**
- * De balie Reisinformatie: een los eiland bij de lange glasgevel, vlak buiten de poortjes. Vorm en plek volgen foto's van de eigenaar;
+ * De balie Reisinformatie: een gesloten hokje bij de lange glasgevel, vlak buiten de poortjes. Vorm en plek volgen foto's van de eigenaar;
  * alle maten zijn geschat. De lange kant ligt evenwijdig aan de schuine gevel en het loket kijkt de hal in.
  */
 export const BALIE = {
   v: 15.8, u: -31.2, graden: 256.9,
   /** Totale lengte, diepte en hoogte. */
-  lang: 2.6, diep: 1.5, hoog: 2.9,
+  lang: 3.2, diep: 1.5, hoog: 2.65,
 } as const;
-export const [WERKBLAD_Y, BAND_Y] = [1.1, 2.45];
+export const [WERKBLAD_Y, BAND_Y] = [1.1, 2.25];
 const STRAAL = BALIE.diep / 2;
 const RECHT = BALIE.lang / 2 - STRAAL;
-/** Halve breedte van het open loket, midden in de lange voorkant. */
-export const LOKET_HALF = 0.5;
+/** Halve breedte en bovenkant van het open loket, midden in de lange voorkant; de rest is glas. */
+export const [LOKET_HALF, LOKET_Y] = [0.5, 1.75];
 /** Zoveel vakken heeft elke ronde kop. */
 const VAKKEN = 8;
 
@@ -42,9 +44,19 @@ const gevelV = (u: number) => HAL[3]![0] + ((HAL[4]![0] - HAL[3]![0]) * (u - HAL
 export const ZITBANKEN = [-36.2, -33.6, -31, -28.4, -25.8].map((u): [number, number, number] => [gevelV(u) - 0.62, u, BALIE.graden]);
 export const RONDE_BAK: Punt = [gevelV(-23.8) - 0.6, -23.8];
 
+const hang = (plek: Omit<Hangplek, 'tot'>): Hangplek => ({ ...plek, tot: gewelfhoogte(plek.v, plek.u) + 0.12 });
+/** Het blauwe bord links voor de balie en het scherm met de trams erachter; van een foto van de eigenaar, de plek is geschat. */
+export const HALBORDEN = [
+  hang({ v: 10.4, y: 3.2, u: -31.6, graden: 180, breed: 2.4 }),
+  hang({ v: 18.2, y: 3.3, u: -30.8, graden: 180, breed: 1.4 }),
+] as const;
+
+/** Bovenkant van het werkblad, en het midden van het toetsenbord en het scherm, in de maten van de balie. */
+export const WERKPLEK = { blad: 0.76, toetsen: [0, 0.77, 0.46], scherm: [0.36, 1.465, 0.38] } as const;
+
 /** Waar iedereen zit en staat, in de maten van de balie: `z` naar voren, `kijkt` is 0 naar voren en 180 naar de balie toe. */
 export const PLEKKEN = {
   zit: { x: 0, z: 0.02, kijkt: 0 },
-  sta: { x: -2.05, z: 0.55, kijkt: 0 },
+  sta: { x: -2.35, z: 0.55, kijkt: 0 },
   loket: { x: 0, z: 1.55, kijkt: 180 },
 } as const;

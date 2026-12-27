@@ -10,9 +10,9 @@ import { HAL } from '../plan';
 import { KAART_PX, KAARTBEELD, tekenKaart } from './kaart';
 import { gewelfhoogte, latstukken } from './vorm';
 
-/** Latten van 7 bij 20 centimeter, 30 centimeter uit elkaar; ertussen zie je het donkere dak. */
-const [LAT_HOOG, HALF_DIK] = [0.2, 0.035];
-export const TUSSEN = 0.3;
+/** Latten van 7 bij 10 centimeter, 24 centimeter uit elkaar; ertussen zie je het donkere dak. */
+const [LAT_HOOG, HALF_DIK] = [0.1, 0.035];
+export const TUSSEN = 0.24;
 /** De kaart ligt één keer over de hele hal: links, noord, breed en lang. */
 export const KAART = { v: -27, u: -46, b: 50.4, l: 64.2 };
 /** De onderkant krijgt een plek buiten de kaart en blijft dus effen. */
@@ -31,7 +31,7 @@ export function* maakLatten(): Werk<THREE.BufferGeometry> {
     const rand = doorsnede(HAL, u);
     if (!rand) continue;
     for (const [van, tot] of latstukken(u, rand[0] + 0.15, rand[1] - 0.15)) {
-      const vs = reeks(van, tot, 1.75);
+      const vs = reeks(van, tot, 2.4);
       for (let i = 1; i < vs.length; i++) {
         const [a, b] = [vs[i - 1]!, vs[i]!];
         const [ya, yb] = [gewelfhoogte(a, u), gewelfhoogte(b, u)];
@@ -88,12 +88,12 @@ export function maakInkt(): THREE.DataTexture {
 }
 
 /** Donkerblauw, geen zwart: zo kent de eigenaar het. In lineaire kleur, zodat het onder de warme lampen blauw blijft. */
-const INKT = 'vec3(0.020, 0.036, 0.150)';
+const INKT = 'vec3(0.045, 0.070, 0.190)';
 
-/** Gebroken witte latten met de kaart in stippen, zoals het echte plafond. Van ver lopen de stippen over in blauwgrijs. */
+/** Witte latten met de kaart in stippen, zoals het echte plafond. Van ver lopen de stippen over in blauwgrijs. */
 export function maakLatstof(licht: Lichtstand): THREE.MeshStandardMaterial {
   const stof = metBinnenlicht(new THREE.MeshStandardMaterial({
-    color: '#ece9e0', roughness: 0.6, side: THREE.DoubleSide, vertexColors: true,
+    color: '#eef0f1', roughness: 0.6, side: THREE.DoubleSide, vertexColors: true,
   }), licht);
   const kaart = maakInkt();
   stof.addEventListener('dispose', () => kaart.dispose());
@@ -108,11 +108,11 @@ export function maakLatstof(licht: Lichtstand): THREE.MeshStandardMaterial {
       .replace('#include <common>', '#include <common>\nvarying vec2 vKaart;\nuniform sampler2D kaartinkt;')
       .replace('#include <color_fragment>', `#include <color_fragment>
         float inkt = texture2D(kaartinkt, vKaart).r * step(0.0, vKaart.x);
-        vec2 stip = vKaart * vec2(${KAART.b.toFixed(1)}, ${KAART.l.toFixed(1)}) / vec2(0.028, 0.042);
+        vec2 stip = vKaart * vec2(${KAART.b.toFixed(1)}, ${KAART.l.toFixed(1)}) / vec2(0.022, 0.022);
         float grof = clamp(max(fwidth(stip.x), fwidth(stip.y)) * 1.6 - 0.3, 0.0, 1.0);
-        float straal = sqrt(inkt) * 0.72;
+        float straal = sqrt(inkt) * 0.52;
         float punt = 1.0 - smoothstep(straal - 0.12, straal + 0.12, length(fract(stip) - 0.5));
-        diffuseColor.rgb = mix(diffuseColor.rgb, ${INKT}, mix(punt * step(0.04, inkt), min(inkt * 1.35, 1.0), grof));`);
+        diffuseColor.rgb = mix(diffuseColor.rgb, ${INKT}, 0.75 * mix(punt * step(0.04, inkt), min(inkt * 0.85, 1.0), grof));`);
   };
   stof.customProgramCacheKey = () => `${sleutel}-latten`;
   return stof;

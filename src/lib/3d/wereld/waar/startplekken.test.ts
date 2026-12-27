@@ -91,7 +91,8 @@ function zetSpullen({ straat }: Stationsplaats, midden: Plattegrond['station'], 
   straat.zetSpullen([...marktHindernissen(midden, Date.parse('2026-07-02T11:00:00Z')), ...hollandsSpoorHindernissen(midden)]);
 }
 
-test.each(['DT', 'GV'] as const)('bij %s sta je op straat zodra die ligt, vrij van muren en spoor', { timeout: 120_000 }, async (code) => {
+const MET_STRAAT = ['DT', 'GV', 'GVC'] as const;
+test.each(MET_STRAAT)('bij %s sta je op straat zodra die ligt, vrij van muren en spoor', { timeout: 120_000 }, async (code) => {
   const { bestand, grond } = VAST[code];
   const kaart = bestand as unknown as Kaart;
   const { plattegrond } = kaart;
@@ -114,7 +115,7 @@ test.each(['DT', 'GV'] as const)('bij %s sta je op straat zodra die ligt, vrij v
   }
 });
 
-test.each(['GVC', 'RTD', 'ASD'] as const)('bij %s sta je op een pad, en kom je bij het station', { timeout: 60_000 }, (code) => {
+test.each(['RTD', 'ASD'] as const)('bij %s sta je op een pad, en kom je bij het station', { timeout: 60_000 }, (code) => {
   const kaart = code === 'ASD' ? laadKaart(code) : VAST[code].bestand as unknown as Kaart;
   const { plattegrond } = kaart;
   const station = bouw(code, kaart);

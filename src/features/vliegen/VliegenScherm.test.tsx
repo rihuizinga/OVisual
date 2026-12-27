@@ -94,6 +94,18 @@ test('kies je iets uit de lijst, dan staat het op de kaart; met Escape is het ka
   expect(screen.queryByRole('region', { name: 'Gekozen plek' })).toBeNull();
 });
 
+test('sluit je het kaartje, dan sta je met het toetsenbord weer op dat punt', () => {
+  const { kaart } = open();
+  fireEvent.click(kaart.getByRole('button', { name: 'Station Delft. Station' }));
+  fireEvent.keyDown(kaartje().getByRole('heading'), { key: 'Escape' });
+  expect(document.activeElement).toBe(kaart.getByRole('button', { name: 'Station Delft. Station' }));
+  // Viel het punt van de kaart, dan ga je naar een punt dat er wel staat.
+  zoek('prins');
+  fireEvent.click(within(screen.getByRole('list', { name: 'Gevonden plekken' })).getByRole('button', { name: /^Prinsenhof/ }));
+  fireEvent.click(kaartje().getByRole('button', { name: 'Sluiten' }));
+  expect(kaart.getAllByRole('button')).toContain(document.activeElement);
+});
+
 test('een adres vind je met de knop Zoek; daar kun je alleen vliegen', async () => {
   vi.spyOn(plaatsService, 'zoek').mockResolvedValue([{ naam: 'Dorpsstraat 1, Ons Dorp', plek: { lat: 52.5, lng: 5.5 } }]);
   open();

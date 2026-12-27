@@ -42,6 +42,7 @@ Bijgewerkt: 27 december 2026. Twijfel je, dan wint git: `git fetch` en kijk naar
 | Kaaswinkel aan de Markt | `bouw/winkel` | voorstel in `docs/binnenstadwinkels.md` op die tak |
 | Poortjes naar foto, toren Nieuwe Kerk | `bouw/station` | |
 | Boot op de gracht | geen | |
+| Knoppen in de Huiskamer: "Werk bij" en "Vraag samenvatting" | geen | alleen op verzoek; eerst uitzoeken hoe een knop goedkoop een chat wekt |
 
 ## Wie is baas over welke code
 | Map | Tak |

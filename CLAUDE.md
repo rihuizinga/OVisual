@@ -148,7 +148,8 @@ Driekwart van de kosten is het opnieuw lezen van de voorgeschiedenis, bij elke s
 - Agents melden zich één keer, als iets klaar is of vastzit. Geen tussenstand en geen bedankje.
 - Een nieuw onderwerp hoort in een nieuwe chat. Leg eerst de stand vast.
 - Opus op medium voor 3D, lastige fouten en samenvoegen; Sonnet voor duidelijke klussen; Haiku voor herhaalwerk.
-- De Huiskamer wordt alleen op verzoek bijgewerkt.
+- De Huiskamer wordt alleen bijgewerkt als de eigenaar erom vraagt. Agents schrijven geen dagboek en geen samenvatting uit
+  zichzelf, alleen op verzoek; dan één keer kort, uit git en `docs/stand.md`. Er draait geen Koerier op de achtergrond.
 - Zuinig is nooit een reden om proeven over te slaan of iets ongetest klaar te noemen.
 
 ## Werken met meer agents

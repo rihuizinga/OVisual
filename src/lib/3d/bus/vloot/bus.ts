@@ -70,7 +70,7 @@ function maakBeeld({ vertrek, rijweg: { weg, verder, soort }, lijn, bouw }: Buso
     beeld.zetLamp('links', Number(aan && heen === 'links'));
     beeld.zetLamp('rechts', Number(aan && heen === 'rechts'));
     beeld.zetLamp('remmen', Number(!rijdt || snel < vorig - 0.001));
-    const volgende = rijdt && stop === 0 ? 'Station Delft' : (verder[Math.max(0, stop - Number(rijdt))] ?? lijn.volgende);
+    const volgende = rijdt && stop === 0 ? 'Station Delft' : (verder[Math.max(0, stop - Number(rijdt))] ?? verder.at(-1) ?? lijn.volgende);
     beeld.toon({ lijn: vertrek.lijn, bestemming: vertrek.bestemming, volgende, stopt });
   }
   return { beeld, toon };

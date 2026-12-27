@@ -169,6 +169,8 @@ straat.opruimen();
 - Hugo de Groot heeft drie maten. De fijnste ontstaat pas binnen 6 meter en gaat na 9 meter weer weg (`kerk/hugoDichtbij.ts`).
 - `zitplekken.ts`: op de brede plaat rond Hugo de Groot kun je op twaalf plekken zitten.
 - Kleine details vloeien in ruim een halve seconde in en uit (`maakOvergang` in `vorm/lagen.ts`), zodat je niets ziet verspringen.
+- `kramen/`: de weekmarkt, op donderdag. Dat de markt dan op de Markt staat is bekend; de uren (9 tot 17), de rijen, de soorten kramen en
+  de kleuren zijn geschat. Of het marktdag is, beslist de wereld als je hem opent.
 - `infoborden.ts`: naast Hugo de Groot staat een bordje dat je kunt lezen. Het bordje zelf is bedacht; de feiten zijn algemeen bekend.
 - `orgel/` is er binnen 150 meter. Muziek en poppen lezen allebei `orgelNu`, dus ze lopen gelijk. Het front is één eigen tekening van 1024 bij 512.
 - Al het andere deelt één materiaal zonder plaatjes. Muren en daken gebruiken dezelfde tekening als de huizen eromheen (`teken.ts`).
@@ -337,3 +339,6 @@ De kaart van een station reikt zo'n 350 meter ver. In Delft loop je verder, naar
   voorbij 340 meter weer op. Bij het station kost het centrum dus niets.
 - `services/omgeving/centrum/` heeft per station de bomen, lantaarns, bankjes en looppaden daar. Maken voor Delft:
   `node scripts/omgeving/verreSpullen.ts DT 1`, en daarna `verrePaden.py` voor de paden (uit OpenStreetMap via Overture, ODbL).
+- Een stuk stad dat maar soms nodig is, zoals bij tramhalte Noordeinde, staat in `DT-noord.json` (90 kB ingepakt). `breidUit` legt het
+  erbij: de nieuwe straat wordt achter de schermen gebouwd en de oude gaat pas weg als die klaar is. Lezen, bouwen, spullen en lampen
+  gebeuren elk in een eigen beeld. Voor het lopen doen `wereld/plaats/aanbouw.ts` en `stadskaart.ts` hetzelfde.

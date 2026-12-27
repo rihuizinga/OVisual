@@ -1,5 +1,8 @@
 import type { Punt } from '../../../spoor/spoorpad';
 
+/** Zo ver van buiten zie je het plafond door het glas, en tot zo ver met losse latten. */
+export const [VAN_BUITEN_M, LOSSE_LATTEN_M] = [90, 20];
+
 /** Kolommen in de hal, buiten de looproutes van de poortjes, liften en deuren. */
 export const KOLOMMEN: Punt[] = [
   [-14.3, -20], [14.3, -20], [-14.3, -8.4], [14.3, -8.4], [-14.3, 9.4], [14.3, 9.4], [1.6, -35.2], [-14.3, -35],

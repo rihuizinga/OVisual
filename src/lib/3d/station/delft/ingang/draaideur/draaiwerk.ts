@@ -63,6 +63,7 @@ export function maakDraaiwerk(plaats: Bouwplaats, bezocht: (v: number, u: number
       plaats.bewegers.push({
         laag: 'boven',
         groep: new THREE.Group().add(...reeksen),
+        vanBuiten: 150,
         ververs(sec, ik) {
           const plekken: Plek[] = mensen.map(({ x, y, z }) => {
             const [v, u] = plaats.stelsel.naarLokaal([x, z]);

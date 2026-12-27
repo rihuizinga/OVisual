@@ -16,7 +16,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  controle:
+    uses: ./.github/workflows/controle.yml
+    permissions:
+      contents: read
+
   publiceer:
+    needs: controle
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -28,7 +34,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run check
       - name: Controleer het serveradres
         run: test -n "$VITE_SERVER" || { echo "Vul eerst de variabele SERVER_ADRES in"; exit 1; }
         env:

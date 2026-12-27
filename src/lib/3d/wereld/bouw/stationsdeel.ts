@@ -8,6 +8,7 @@ import type { Poorten } from '@/lib/3d/navigatie';
 import { maakPoortgang } from '@/lib/3d/wereld/gebruik/poortgang';
 import { maakZitten } from '@/lib/3d/wereld/gebruik/zitten';
 import { maakHalte } from '@/lib/3d/wereld/halte/halte';
+import { metTreinvloer } from '@/lib/3d/trein/halte/treinvloer';
 import { maakReizigers, type Reizigers, type Wereldopzet } from '@/lib/3d/reizigers';
 import { maakLiftzoeker } from '@/lib/3d/wereld/liftcamera';
 import { OPEN_LUCHT, type Ruimte } from '@/lib/3d/wereld/plaats/ruimte';
@@ -132,6 +133,13 @@ function maakBeweging({ aarde, speler }: Doek, station: Stationsplaats, anker: T
   return { ligging, hier };
 }
 
+/** Voor jou hoort de vloer van een rijdende bus of trein er ook bij; de anderen lopen alleen door het station. */
+function metVervoer(plaats: Stationsplaats, bussen: Pick<Stationsplaats, 'navigatie'> | null, halte: () => Vervoer): Stationsplaats {
+  // Rijdt je trein weg, dan ligt zijn vloer niet meer aan het perron; je loopt en zit er wel gewoon door.
+  const trein = () => (halte().rit() ? null : halte().treinen().find(({ ikBinnen }) => ikBinnen) ?? null);
+  return { ...plaats, navigatie: metTreinvloer(bussen?.navigatie ?? plaats.navigatie, trein) };
+}
+
 /** Een station met alles wat erin leeft: treinen, reizigers, winkels en poortjes. Het staat pas in beeld als `anker` in de scène hangt. */
 export function maakStationsdeel(
   doek: Doek, plaats: Stationsplaats, gegevens: Stationsgegevens, opties: Deelopties, { bewaar, eerder }: Opruimlijst,
@@ -146,8 +154,7 @@ export function maakStationsdeel(
     mensen: () => reizigers.mensen(), fietsers: () => fiets.anderen.mensen(), bijBericht,
   });
   const bussen = bus && bewaar(bus);
-  // Voor jou hoort de vloer van een rijdende bus er ook bij; de anderen lopen alleen door het station.
-  const station: Stationsplaats = bussen ? { ...plaats, navigatie: bussen.navigatie } : plaats;
+  const station = metVervoer(plaats, bussen, () => halte);
   const { wereld, navigatie, ruimte, straat, begin } = station;
   const anker = new THREE.Group().add(wereld.groep);
   const { ligging, hier } = maakBeweging(doek, station, anker);

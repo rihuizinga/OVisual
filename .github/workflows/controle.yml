@@ -1,19 +1,21 @@
 name: Controle
 
-# Controleert werk voordat het naar main gaat. Zet niets online.
+# Controleert werk voordat het naar main gaat. Zet niets online. De website gebruikt dezelfde controle, zie pages.yml.
 on:
   push:
     branches: ['controle/**', 'bouw/**']
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: controle-${{ github.ref }}
+  group: controle-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  controleer:
+  regels:
+    name: Typen, regels en bouwen
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -23,5 +25,24 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run check
+      - run: npm run lint
+      # Controleert ook de typen.
       - run: npm run build
+
+  tests:
+    name: Tests, deel ${{ matrix.deel }} van 4
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      # Bij een fout wil je alle fouten zien, niet alleen de eerste.
+      fail-fast: false
+      matrix:
+        deel: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test -- --shard=${{ matrix.deel }}/4

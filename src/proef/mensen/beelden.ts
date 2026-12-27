@@ -14,7 +14,10 @@ function brons(plek: Float32Array, normaal: Float32Array): Float32Array {
   return uit;
 }
 
-/** Standbeelden in drie maten naast elkaar, in brons. In de console: `kijk(hoek, hoogte, afstand, richt)` geeft een foto. */
+/**
+ * Hugo in drie maten en de beelden van het stadhuis naast elkaar, in brons.
+ * In de console: `kijk(hoek, hoogte, afstand, richt)` geeft een foto.
+ */
 export function toon(canvas: HTMLCanvasElement) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.shadowMap.enabled = true;
@@ -28,8 +31,10 @@ export function toon(canvas: HTMLCanvasElement) {
   zon.shadow.normalBias = 0.02;
   scene.add(zon);
   const stof = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.35 });
-  const aantallen = (['dichtbij', 'midden', 'ver'] as const).map((maat, i) => {
-    const { plek, normaal, index } = maakBeeld('hugo', maat);
+  const hugo = [['hugo', 'dichtbij'], ['hugo', 'midden'], ['hugo', 'ver']] as const;
+  const rij = [...hugo, ['wachterlinks'], ['justitia'], ['wachterrechts']] as const;
+  const aantallen = rij.map(([soort, maat], i) => {
+    const { plek, normaal, index } = maakBeeld(soort, maat);
     const vorm = new THREE.BufferGeometry();
     vorm.setAttribute('position', new THREE.BufferAttribute(plek, 3));
     vorm.setAttribute('normal', new THREE.BufferAttribute(normaal, 3));

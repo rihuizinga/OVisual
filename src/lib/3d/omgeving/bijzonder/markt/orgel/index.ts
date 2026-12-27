@@ -1,18 +1,21 @@
 import * as THREE from 'three';
 import * as kerk from '../kerk/maten';
+import { ORGELROOM } from '../kleuren';
 import { maakStandplaats, type Werkstuk } from '../neerzetten';
 import { maakMetselaar } from '../vorm/metselaar';
+import type { Gebouw, Stap } from '../vorm/stap';
+import { blok, opPlek } from '../vorm/vormen';
 import { bouwBladen } from './bladen';
 import { maakDoek } from './doek';
 import { bouwHek, bouwKast, bouwPijpen, bouwWagen } from './kast';
-import { ORGEL } from './maten';
+import { KAST, ORGEL } from './maten';
 import { BEWEEGT, bouwPoppen } from './poppen';
 import { orgelNu } from './stand';
 
 const DICHTBIJ_M = 150;
 const WEG_M = 180;
 /** Verder weg zie je de armen van de poppen niet meer bewegen. */
-const POPPEN_M = 45;
+const POPPEN_M = 30;
 
 /** Zet elk los deel in de houding die bij deze tel hoort. */
 function beweeg(los: readonly THREE.Mesh[], nu: number, dichtbij: boolean) {
@@ -28,12 +31,27 @@ function beweeg(los: readonly THREE.Mesh[], nu: number, dichtbij: boolean) {
   });
 }
 
-/** Draaiorgel De Grote Reese: een kast op een wagen, een geschilderd front en drie poppen die op de maat bewegen. */
+/** Alles wat stilstaat; dat wordt één vorm met de kerk erachter. Van ver is het een blok op de goede plek. */
+export const orgelkast: Gebouw = {
+  PLEK: kerk.PLEK, KIJKT_NAAR: kerk.KIJKT_NAAR,
+  STAPPEN: [bouwKast, bouwPijpen, bouwWagen, bouwHek, bouwPoppen].map((bouw, i): Stap => (m, fijn) => {
+    if (fijn) m.in(opPlek(ORGEL.x, 0, ORGEL.z), () => bouw(m));
+    else if (i === 0) m.in(opPlek(ORGEL.x, 0, ORGEL.z), () => blok(m, [-KAST.half, 0, KAST.achter], [KAST.half, 3, KAST.voor], ORGELROOM));
+  }),
+};
+
+/** De kast geeft al schaduw; die van een geschilderd blad of een armpje zie je niet, en tekenen kost wel een opdracht. */
+function zonderSchaduw(deel: THREE.Mesh) {
+  deel.castShadow = false;
+  return deel;
+}
+
+/** Wat er van De Grote Reese beweegt of geschilderd is: het front, en de armen van de poppen op de maat van de muziek. */
 export function maakDraaiorgel(materiaal: THREE.Material): Werkstuk {
   const { groep, zet, voegToe } = maakStandplaats(kerk);
   const punt = new THREE.Vector3();
   let bezig: (() => void)[] | null = null;
-  let vast: THREE.Mesh[] = [];
+  let vast: THREE.Mesh | null = null;
   let los: THREE.Mesh[] = [];
   let doek: THREE.MeshStandardMaterial | null = null;
 
@@ -43,38 +61,37 @@ export function maakDraaiorgel(materiaal: THREE.Material): Werkstuk {
     return voegToe(ding);
   };
   function begin(): (() => void)[] {
-    const m = maakMetselaar();
     const { beeld, stappen } = maakDoek();
     doek = new THREE.MeshStandardMaterial({ map: beeld, alphaTest: 0.5, roughness: 0.55, side: THREE.DoubleSide });
     const stof = doek;
     return [
-      ...stappen, ...[bouwKast, bouwPijpen, bouwWagen, bouwHek, bouwPoppen].map((bouw) => () => bouw(m)),
+      ...stappen,
       () => {
         los = BEWEEGT.map(({ bouw, plek }) => {
           const deel = maakMetselaar();
           bouw(deel);
-          return zetNeer(deel.klaar(), materiaal, ...plek);
+          return zonderSchaduw(zetNeer(deel.klaar(), materiaal, ...plek));
         });
-        vast = [zetNeer(m.klaar(), materiaal), zetNeer(bouwBladen(), stof)];
+        vast = zonderSchaduw(zetNeer(bouwBladen(), stof));
       },
     ];
   }
   function ruimOp() {
-    for (const deel of [...vast, ...los]) {
+    for (const deel of [...los, ...(vast ? [vast] : [])]) {
       deel.removeFromParent();
       deel.geometry.dispose();
     }
     doek?.map?.dispose();
     doek?.dispose();
-    [vast, los, bezig, doek] = [[], [], null, null];
+    [vast, los, bezig, doek] = [null, [], null, null];
   }
   return {
     groep, zet,
     ververs(camera, tot, nu) {
       const { x, z } = punt.set(ORGEL.x, 0, ORGEL.z).applyEuler(groep.rotation).add(groep.position);
       const afstand = Math.hypot(x - camera.x, z - camera.z);
-      if (afstand > WEG_M && (vast.length || bezig)) ruimOp();
-      if (vast.length) {
+      if (afstand > WEG_M && (vast || bezig)) ruimOp();
+      if (vast) {
         beweeg(los, nu, afstand < POPPEN_M);
         return false;
       }

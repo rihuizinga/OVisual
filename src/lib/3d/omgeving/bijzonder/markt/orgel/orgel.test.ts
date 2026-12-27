@@ -16,7 +16,7 @@ test('het orgel ontstaat van dichtbij, met drie bewegende armen en een hoofd, en
   orgel.ververs({ x: 500, z: 0 }, Infinity, DAG);
   expect(groep.children).toHaveLength(0);
   orgel.ververs({ x: 20, z: -20 }, Infinity, DAG);
-  expect(groep.children).toHaveLength(6);
+  expect(groep.children).toHaveLength(5);
   const houding = (nu: number) => {
     orgel.ververs({ x: 20, z: -20 }, Infinity, nu);
     return groep.children.map(({ rotation }) => rotation.x.toFixed(3)).join();
@@ -25,7 +25,7 @@ test('het orgel ontstaat van dichtbij, met drie bewegende armen en een hoofd, en
   const nacht = Date.parse('2026-07-04T01:00:00Z');
   expect(new Set(Array.from({ length: 40 }, (_, i) => houding(nacht + i * 230))).size).toBe(1);
   orgel.ververs({ x: 90, z: -20 }, Infinity, DAG);
-  expect(groep.children.filter(({ visible }) => visible)).toHaveLength(2);
+  expect(groep.children.filter(({ visible }) => visible)).toHaveLength(1);
   orgel.ververs({ x: 500, z: 0 }, Infinity, DAG);
   expect(groep.children).toHaveLength(0);
 });

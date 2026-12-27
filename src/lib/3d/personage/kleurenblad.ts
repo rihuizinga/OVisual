@@ -10,6 +10,10 @@ import { STOF } from './vorm/stof';
 
 /** Gele biezen op het uniform. */
 const ACCENT = NS_GEEL;
+/** Geel dat ook in het donker opvalt. */
+const POLITIEGEEL = '#dbe52a';
+/** Op deze kleding zit iets geels. */
+const METGEEL: readonly string[] = ['uniform', 'dienstvest', 'dienstblazer', 'politie'];
 const kleur = new THREE.Color();
 const WIT = 0.7;
 
@@ -74,6 +78,7 @@ function kleuren({ gezicht, haar, kleding: k, accessoires: a }: Uiterlijk): [sto
   const bloot = k.onder.soort === 'kort' && !jurk;
   const kous = bloot || k.schoenen.kleur !== '#1c1b1f' ? gezicht.huid : '#26242b';
   const blotebenen = jurk || ['rok', 'langerok', 'kort'].includes(k.onder.soort);
+  const accent = k.jas.soort === 'politie' ? POLITIEGEEL : ACCENT;
   const mouw = eigenMouwen(k) ? k.boven.kleur : k.jas.kleur;
   const leer = k.schoenen.soort === 'sneakers' ? 0.72 : 0.42;
   return [
@@ -105,15 +110,16 @@ function kleuren({ gezicht, haar, kleding: k, accessoires: a }: Uiterlijk): [sto
     [STOF.beker, '#e9dfcf', 0.7],
     [STOF.hout, '#6b4426', 0.45],
     [STOF.donker, '#232127', a.rolstoel ? 0.85 : 0.5],
-    [STOF.merk, ACCENT, 0.7],
+    [STOF.merk, accent, 0.7],
+    [STOF.opschrift, accent, 0.7],
     [STOF.merkje, k.jas.kleur, 0.84],
-    [STOF.band, k.jas.soort === 'uniform' || k.jas.soort === 'dienstvest' ? ACCENT : k.boven.kleur, 0.6],
+    [STOF.band, METGEEL.includes(k.jas.soort) ? accent : k.boven.kleur, 0.6],
   ];
 }
 
 /** Een overhemd onder een nette jas zit in de broek. */
 const ingestopt = ({ boven, jas }: Uiterlijk['kleding']) =>
-  boven.soort.startsWith('overhemd') && ['mantel', 'blazer', 'uniform', 'dienstvest', 'vest'].includes(jas.soort);
+  boven.soort.startsWith('overhemd') && ['mantel', 'blazer', 'dienstblazer', 'uniform', 'dienstvest', 'vest'].includes(jas.soort);
 const inLaars = ({ schoenen, onder }: Uiterlijk['kleding']) => schoenen.soort === 'laarzen' && onder.soort !== 'wijd';
 
 const STOPPELS: Record<Uiterlijk['haar']['baard'], number> = { geen: 0, stoppels: 0.6, snor: 0.12, kort: 0.75, vol: 0.9 };

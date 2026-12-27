@@ -4,7 +4,7 @@ import { bloteArmen, kiesOnderdelen, kiesVanVer, maakMasker } from './onderdelen
 import { leesUiterlijk } from './uiterlijk';
 import { DEEL } from './vorm/stof';
 import {
-  balieUiterlijk, marktUiterlijk, reisinformatieUiterlijk, serviceUiterlijk, schoonmakerUiterlijk, winkelUiterlijk,
+  balieUiterlijk, marktUiterlijk, politieUiterlijk, reisinformatieUiterlijk, serviceUiterlijk, schoonmakerUiterlijk, winkelUiterlijk,
 } from './werkkleding';
 
 const reeks = <T>(maak: (toeval: () => number) => T) => {
@@ -14,7 +14,7 @@ const reeks = <T>(maak: (toeval: () => number) => T) => {
 
 test('werkkleding blijft geldig na bewaren', () => {
   const makers = [
-    balieUiterlijk, marktUiterlijk, reisinformatieUiterlijk, serviceUiterlijk,
+    balieUiterlijk, marktUiterlijk, politieUiterlijk, reisinformatieUiterlijk, serviceUiterlijk,
     winkelUiterlijk, (t: () => number) => schoonmakerUiterlijk(t),
   ];
   for (const maak of makers)
@@ -56,4 +56,18 @@ test('marktkooplui herken je aan hun schort, ook van een afstand', () => {
     expect(kiesVanVer(mens).midden).toContain('midden:schort');
     expect(mens.accessoires.tas.soort).toBe('geen');
   }
+});
+
+test('service en politie herken je dichtbij en van een meter of tien', () => {
+  for (const mens of reeks(serviceUiterlijk)) {
+    expect(kiesOnderdelen(mens)).toContain('jas:dienstblazer');
+    expect(kiesVanVer(mens).midden).toContain('midden:uniform');
+  }
+  const agenten = reeks(politieUiterlijk);
+  for (const mens of agenten) {
+    expect(kiesOnderdelen(mens)).toEqual(expect.arrayContaining(['jas:politie', 'hoed:pet']));
+    expect(kiesVanVer(mens).midden).toContain('midden:borstband');
+    expect(mens.accessoires.gereedschap).toBe('geen');
+  }
+  expect(new Set(agenten.map((m) => m.gezicht.huid)).size).toBeGreaterThan(5);
 });

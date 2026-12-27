@@ -22,7 +22,8 @@ export function zetWolk(vak: HTMLElement | null, wolk: Wolk | null) {
   }
   const ruimte = vak.parentElement;
   if (!wolk || !ruimte) return;
-  const [breed, hoog] = [ruimte.clientWidth, ruimte.clientHeight];
+  // Het beeld loopt soms door achter de balk van de browser en is dan hoger dan het scherm.
+  const { clientWidth: breed, clientHeight: hoog } = ruimte.querySelector('canvas') ?? ruimte;
   const [eigenBreed, eigenHoog] = [vak.offsetWidth, vak.offsetHeight];
   const midden = wolk.x * breed;
   const links = Math.max(RAND_PX, Math.min(breed - eigenBreed - RAND_PX, midden - eigenBreed / 2));

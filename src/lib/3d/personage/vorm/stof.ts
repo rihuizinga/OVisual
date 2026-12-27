@@ -35,8 +35,10 @@ export const STOF = {
   mouw: 29,
   onderarm: 30,
   hemd: 31,
+  /** Het woord POLITIE op een lapje. */
+  opschrift: 32,
 } as const;
-export const AANTAL_STOFFEN = 32;
+export const AANTAL_STOFFEN = 33;
 
 /** Onderdelen die iemand wel of niet draagt; nummers zijn bits in het masker van een persoon. */
 export const DEEL = {

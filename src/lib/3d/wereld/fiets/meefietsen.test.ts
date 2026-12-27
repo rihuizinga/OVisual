@@ -101,7 +101,8 @@ test('huren, over de helling naar buiten, fietsen, neerzetten, terugvinden en in
   speler.verplaats(balie);
   expect(huurding(delft).handelingen().map(({ naam }) => naam)).toEqual(['Inchecken']);
   doe(delft, 'incheck');
-  expect(geluid.mock.lastCall![0]).toBe('incheck');
+  // Een piep, en het slot springt open.
+  expect(geluid.mock.calls.slice(-2).map(([soort]) => soort as string)).toEqual(['incheck', 'slot']);
   expect(huurding(delft).handelingen().map(({ naam }) => naam)).toEqual(['Fiets huren']);
   doe(delft, 'huur');
 
@@ -148,7 +149,8 @@ test('huren, over de helling naar buiten, fietsen, neerzetten, terugvinden en in
   doe(delft, 'inleveren');
   expect(fiets.heeft()).toBe(false);
   expect(geluid.mock.lastCall![0]).toBe('uitcheck');
-  expect(huurding(delft).handelingen().map(({ id }) => id)).toEqual(['incheck']);
+  expect(huurding(delft).handelingen().map(({ id }) => id)).toEqual([]);
+  expect(huurding(delft).reden!()).toMatch(/^Ingeleverd. Je had de fiets /);
   fiets.opruimen();
   expect(gevolgd.size).toBe(0);
 });

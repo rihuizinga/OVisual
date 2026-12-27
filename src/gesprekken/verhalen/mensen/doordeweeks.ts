@@ -107,7 +107,7 @@ export default [
       { weerzien: 'Ik zei sorry tegen de deur. En van de andere kant kwam er: de deur denkt erover na. Toen wist ik dat het goed zat.' }],
     eindeten: ['blij', "Loempia's. Daar hebben we elkaar bij leren kennen. Dat is laag van mij. Ik ga het doen.",
       { weerzien: "Zij stond ook met loempia's in de keuken. We hadden er twaalf. We hebben er elf op." }],
-    eindkaal: ['neutraal', '… Verstuurd. Nou. Dan sta ik hier. Drie puntjes. Kijk. Drie puntjes.',
+    eindkaal: ['neutraal', '… Verstuurd. Nou. Dan wacht ik maar. Drie puntjes. Kijk. Drie puntjes.',
       { weerzien: 'Weet je wat ze toen stuurde? Ik ook. Meer niet. Al die puntjes, en toen dat.' }],
     eindbel: ['verbaasd', 'Bellen. Als in: met mijn mond. … Goed. Loop niet te ver weg.',
       { weerzien: 'Ze nam op en we begonnen allebei tegelijk. En toen weer. Het duurde heel lang voor er iemand aan de beurt was.' }],

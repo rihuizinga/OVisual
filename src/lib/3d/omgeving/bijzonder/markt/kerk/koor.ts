@@ -1,4 +1,4 @@
-import { BAKSTEEN, DONKERE_LEI, LICHTE_STEEN } from '../kleuren';
+import { BAKSTEEN, DONKERE_LEI, KERKSTEEN as LICHTE_STEEN } from '../kleuren';
 import type { Metselaar } from '../vorm/metselaar';
 import type { Plek3, Punt2 } from '../vorm/typen';
 import { blok, opPlek, rechthoek, veelhoek, wand, zuil } from '../vorm/vormen';
@@ -68,6 +68,8 @@ export function bouwKooreind(m: Metselaar, fijn: boolean) {
 export function bouwAanbouw(m: Metselaar) {
   const rand = veelhoek(8, 2.1, 8.9, 9);
   zuil(m, rand, 0, 5.6, BAKSTEEN, { dek: null });
+  // Onderkant van het overstek; daar sta je onder.
+  m.vlak(veelhoek(8, 2.35, 8.9, 9).map(([x, z]): Plek3 => [x, 5.6, z]).reverse(), DONKERE_LEI);
   zuil(m, veelhoek(8, 2.35, 8.9, 9), 5.6, 9, DONKERE_LEI, { krimp: 0, as: [8.9, 9] });
   zuil(m, [[1, -94], [10, -92.5], [9.6, -99], [1.6, -101]], 0, 11, BAKSTEEN, { dek: null });
   zuil(m, [[1, -94], [10, -92.5], [9.6, -99], [1.6, -101]], 11, 14.6, DONKERE_LEI, { krimp: 0, as: [5.5, -96.5] });

@@ -137,22 +137,28 @@ straat.opruimen();
 | Luifels en vakken met tafels aan de noordkant | Gemeten in de luchtfoto van PDOK (8 cm) |
 | Breedte van elk huis (BAG), hoogte van goot en top aan het plein (AHN) | Gemeten |
 | Waar een winkel of horeca zit | Gebruiksdoel in de BAG (`winkelfunctie`, `bijeenkomstfunctie`) |
+| Nieuwe Kerk: blinde nis met lichte rand, twee raampjes, portaal met drie bogen, hoekstroken en kleuren; vorm van de sokkel en het opschrift van Hugo | Naar foto's van de eigenaar |
+| Draaiorgel De Grote Reese: vorm, kleuren, namen en poppen naar foto's van de eigenaar; al het schilderwerk is zelf getekend | Maten, plek en speeltijden (10 tot 18 uur) geschat |
 | Oude Kerk: nokken, goten, hoektorens en de spits die bijna twee meter naar de gracht helt | Gemeten (BAG en AHN) |
 | Oude Kerk: ramen, nissen, galmgaten en klokken; de kapellen zijn vereenvoudigd | Geschat |
 | Waag: breedte, goot en luifel | Gemeten (BAG en AHN) |
 | Waag: indeling van de voorgevel; het gebouw erachter komt van het Kadaster | Geschat |
 | Trap-, klok- of tuitgevel, gevelkleuren, meubels, parasols, plantenbakken, plek en grootte van de kerstboom | Geschat |
+| Stadhuis: kleuren van steen, lijsten, dak, luiken en glas | Gemeten op een foto van de eigenaar, bij bewolkt weer; het beeld zit er ongeveer 15 van de 255 naast |
+| Stadhuis: luiken naast de onderste helft, stenen kruizen, zware lijsten, middentop, breed en smal galmgat | Naar die foto; maten binnen de gevel geschat |
+| Stadhuis: de gouden regel boven de balkondeur | Tekens zonder betekenis, want de tekst kennen we niet |
 | Verdeling over sokkel en beeld, houding, beelden op het stadhuis, wapens, schelpen, krullen en maaswerk | Geschat |
 | Maat en indeling van ramen, deuren, nissen, balkon en topstuk; alle kleuren | Geschat, naar een beschrijving van foto's van de eigenaar |
 
 - `gevels/huizen.ts` heeft de maten van alle huizen; `dt.ts` geeft de gewone gebouwen dezelfde kleur. Er staan bewust geen zaaknamen.
-- Van november tot en met maart staan er minder tafels en zijn de parasols dicht; bij regen klappen ze ook dicht. De kerstboom
+- Van november tot en met maart staan er minder tafels. De parasols staan het hele jaar open en klappen dicht als het regent. De kerstboom
   staat er van 6 december tot en met 6 januari.
 - Terrassen bestaan alleen binnen 130 meter, fietsen binnen 90 en duiven binnen 70. Duiven vliegen op als je dichtbij komt, en
   zijn er 's nachts niet. Dat er fietsen tegen de lantaarns staan is geschat; de plek van die lantaarns komt uit de BGT.
-- `hindernissen.ts` geeft de navigatie waar je omheen loopt: trap, portaal, standbeeld, terrassen, fietsen en kerstboom.
+- `hindernissen.ts` geeft de navigatie waar je omheen loopt: trap, portaal, standbeeld, draaiorgel, terrassen, fietsen en kerstboom.
 - Van ver staat er een eenvoudige vorm. Binnen 230 meter ontstaat de fijne, in stukjes van ongeveer 3 ms per beeld (een telefoon doet er langer over); voorbij 290 meter gaat hij weg.
-- Alles deelt één materiaal zonder plaatjes. Muren en daken gebruiken dezelfde tekening als de huizen eromheen (`teken.ts`).
+- `orgel/` is er binnen 150 meter. Muziek en poppen lezen allebei `orgelNu`, dus ze lopen gelijk. Het front is één eigen tekening van 1024 bij 512.
+- Al het andere deelt één materiaal zonder plaatjes. Muren en daken gebruiken dezelfde tekening als de huizen eromheen (`teken.ts`).
 - De klokken wijzen de Nederlandse tijd aan; de wijzers tekent de grafische kaart.
 - Bekijken: `/proef.html?stuk=markt` (zonder internet). Een test kijkt van alle kanten of er geen vlak binnenstebuiten staat.
 
@@ -233,6 +239,17 @@ Hoe ze eruitzien en hoe ze gedraaid staan weet de kaart niet:
 Gebruik: `straat.spullen.zet(plekken)` geeft de obstakels voor de navigatie terug. Roep daarna elk beeld `straat.spullen.ververs(camera)` aan.
 Mag later komen dan de straat. Zonder bron is het antwoord leeg en blijft de straat zoals hij is.
 Wat met water of muur aan twee kanten de weg zou afsluiten, wordt wel getekend maar houdt je niet tegen.
+
+## Rond station Delft: plein, gevel en kade
+
+De kaart kent de vorm van elk stuk stoep, maar niet hoe het eruitziet. Dat komt van de luchtfoto's van 2022 tot en met 2025:
+- `straat/kaart/stationsbuurt.ts` geeft het plein voor de gemeente klinkers in zandgele en rode banen (`baanklinker`). Twee banen samen zijn
+  0,52 meter breed (gemeten) en lopen evenwijdig aan de gevel. Tegen de gevel aan de kant van het oude station liggen groenblauwe tegels.
+- Een `zone` geeft een deel van een stuk grond een eigen vloer. De vorm moet bol zijn; een test bewaakt dat.
+- `spullen/stationsbuurt/` zet neer wat de kaart niet kent: betonnen banken, ronde bakken, een lichtmast en vlaggenmasten. De plekken zijn
+  van de foto's afgelezen, op zo'n 30 centimeter. De maten in de hoogte, de kleur van de vlaggen en wat er in de bakken groeit zijn geschat.
+- Lantaarns op de westelijke kade staan op de kaart; alleen hun witte gebogen model kiezen wij.
+- De kademuur langs het diepe water rond het station is van donkerrode baksteen (`kadesteen`).
 
 ## Gebouwen op straathoogte
 

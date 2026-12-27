@@ -3,15 +3,15 @@ import { afstandKm } from '@/lib/afstand';
 import type { Hindernis } from '../../../wereld/typen';
 import { HUGO } from './kerk/hugo';
 import * as kerk from './kerk/maten';
+import { BEREIK_KM } from './klinkt';
 import { LANTAARNS } from './leven/fietsen';
 import { MIDDEN_MARKT, naarMidden, type Standplaats } from './neerzetten';
+import { DISSEL, HEK_Z, KAST, ORGEL } from './orgel/maten';
 import * as stadhuis from './stadhuis/maten';
 import { KERSTBOOM, NOORDKANT, TERRASSEN } from './terras/maten';
 import { seizoenOp } from './terras/seizoen';
 import { voorkant } from './terras/tafels';
 
-/** Verder van het station hoort de Markt er niet bij. */
-const BEREIK_KM = 3;
 /** Zoveel ruimte houd je vanzelf over naast een stoel of een bak. */
 const RAND_M = 0.25;
 /** Ruimte rond een lantaarn met fietsen ertegenaan. */
@@ -34,6 +34,8 @@ function vakken(nu: number): Vak[] {
     { bij: stadhuis, x: [-1.9, 1.9], z: [0, 3.2], hoog: 5 },
     { bij: kerk, x: [-half, half], z: [half, half + 2.3], hoog: 6 },
     vierkant(kerk, HUGO.x, HUGO.z, HUGO.half, 5),
+    // Draaiorgel met zijn hek en de dissel rechts.
+    { bij: kerk, x: [ORGEL.x - 3.3, ORGEL.x + DISSEL], z: [ORGEL.z + KAST.achter, ORGEL.z + HEK_Z + 0.1], hoog: 3 },
     // Achthoekig gebouwtje rechts van de toren.
     vierkant(kerk, 8.9, 9, 2.1, 6),
     ...LANTAARNS.map(([x, z]) => vierkant(MIDDEN_MARKT, x, z, FIETS_M, 1.2)),

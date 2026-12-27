@@ -4,12 +4,13 @@ import type { Kassa } from '@/lib/winkel/kassa';
 import { metHoofdletter, product } from '@/lib/winkel/producten';
 import { drukOp, nogTeScannen, rekenAfBijPersoneel, schermbeeld } from '@/lib/winkel/scherm';
 import { BALIE, type Winkelstaat } from '@/lib/winkel/winkelstaat';
-import type { Bedienbaar, Handeling, Stand } from '../../wereld/typen';
+import type { Bedienbaar, Handeling, Plaats, Stand } from '../../wereld/typen';
 import { kassaRechts, ophaalRechts } from '../indeling/plekken';
 import { inWinkel, staVoor } from '../indeling/stelsel';
 import type { Indeling, Meubel } from '../indeling/typen';
 import type { Beurt } from './beurt';
-import { BALIESCHERM, GLEUF, LEZER, SCANNER, SCHERM } from '../vorm/kassa';
+import { SCANNER } from '../indeling/scanners';
+import { BALIESCHERM, GLEUF, LEZER, SCHERM } from '../vorm/kassa';
 
 const BEREIK = 1.3;
 const WARM = ['koffie', 'espresso', 'cappuccino', 'latte', 'thee', 'warmechoco'] as const;
@@ -19,9 +20,11 @@ const opMeubel = (meubel: Meubel, rechts: number, voor: number, y: number) => {
   return { x, y, z };
 };
 
-function knoppen(staat: Winkelstaat, kassa: Kassa, wie: string): Handeling[] {
+/** Wat je los in je hand hebt, houd je voor het glas; uit een mandje pak je het. */
+function knoppen(staat: Winkelstaat, kassa: Kassa, wie: string, glas?: () => Plaats): Handeling[] {
+  const scan = glas && !staat.heeftMandje(wie) ? { gebaar: 'staan', scan: glas } as const : { gebaar: 'pakken' } as const;
   return schermbeeld(staat, kassa, wie).knoppen.map(({ id, naam }) =>
-    ({ id, naam, gebaar: id === 'scan' ? 'pakken' : 'drukken', doe: () => void drukOp(staat, kassa, wie, id) }));
+    ({ id, naam, ...(id === 'scan' ? scan : { gebaar: 'drukken' }), doe: () => void drukOp(staat, kassa, wie, id) }));
 }
 
 /** Waar het papier uit de gleuf hangt. */
@@ -90,7 +93,7 @@ function zelfscanDing(
       return wacht ? voorJeNeus(wacht) : waar();
     },
     sta: () => wachtplek() ?? staVoor(meubel(), 0, meubel().diep + 0.42),
-    handelingen: () => (wachtplek() ? rijknop(staat, wie, beurt) : [...pakBon(staat, kassa(), wie), ...knoppen(staat, kassa(), wie)]),
+    handelingen: () => (wachtplek() ? rijknop(staat, wie, beurt) : [...pakBon(staat, kassa(), wie), ...knoppen(staat, kassa(), wie, waar)]),
     eerst: () => wachtplek() !== null || moetBetalen(staat, kassa(), wie),
     reden() {
       if (wachtplek()) return nogVoorJe(beurt);

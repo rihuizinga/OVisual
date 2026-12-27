@@ -5,7 +5,7 @@ export default [
   gesprek('schoonmaakster',
     { over: 'werk', titel: 'Wat er in de trein blijft liggen', leeftijd: ['volwassen',
       'oud'], aard: ['vriendelijk', 'nuchter', 'grappig'] }, {
-    begin: ['blij', 'Jij legt je bekertje netjes in de bak. Dat zie ik. Ik ben schoonmaakster geweest, op de treinen, dus dat zie ik.', {
+    begin: ['blij', 'Jij laat vast nooit iets liggen. Dat zie ik aan mensen. Ik ben schoonmaakster geweest, op de treinen.', {
      'Wat laten mensen allemaal liggen?': 'liggen', 'Was dat zwaar werk?': 'zwaar', 'Dat hoort toch zo?': 'hoort' }],
     hoort: ['blij', 'Hoort, ja. Er hoort zoveel, lieverd. Ik heb een keer een complete bruidstaart van een klaptafeltje gekrabd.', {
      'Nee! En de bruid?': 'taart', 'Wat vond je nog meer?': 'liggen' }],
@@ -116,7 +116,7 @@ export default [
      'Zes weken over soep?': 'soep', 'Waar ben je het bangst voor?': 'stilte', 'Wat gaan jullie doen?': 'plan' }],
     soep: ['blij', 'Het begon met de vraag of een gehaktbal in de soep moet drijven of zinken. En dat werd steeds persoonlijker.', {
      'Drijven, natuurlijk.': 'stilte', 'Zinken. Dan heb je iets om naar uit te kijken.': 'zinken' }],
-    zinken: ['verbaasd', 'Dat is letterlijk wat ze antwoordde. Letterlijk. Daarom zit ik nu hier met schone tanden.', {
+    zinken: ['verbaasd', 'Dat is letterlijk wat ze antwoordde. Letterlijk. Daarom ben ik nu op weg, met schone tanden.', {
      'Dan zit het wel goed, denk ik.': 'eindsoep', 'Ik ben het niet, hoor.': 'eindniet' }],
     stilte: ['verdrietig', 'Stilte. Dat ik niks weet te zeggen en dan over mijn printer begin. Dat doe ik namelijk. Bij stilte.', {
      'Wat is er met je printer?': 'printer', 'Stilte kan ook fijn zijn.': 'fijn' }],

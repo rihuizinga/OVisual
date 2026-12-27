@@ -1,6 +1,6 @@
 import type { Aard, Afstand } from './typen';
 
-/** Vaste zinnen van de motor: weigeren, afscheid, weggaan voor de trein, verdergaan en van onderwerp wisselen. */
+/** Vaste zinnen van de motor: weigeren, afscheid, weggaan voor de trein en verdergaan. */
 export const WEIGERT: Record<Afstand, readonly string[]> = {
   haast: [
     'Sorry, ik moet rennen!',
@@ -63,13 +63,4 @@ export const WEERZIEN: readonly string[] = [
 ];
 export const WEERZIEN_ZONDER: readonly string[] = ['Hé, jou ken ik ergens van!', 'Wij hebben elkaar al eens gezien, toch?'];
 
-export const IETS_ANDERS: readonly string[] = [
-  'Iets anders? Goed.',
-  'Ook best. Laat me denken.',
-  'Prima, ander onderwerp.',
-  'Ja, genoeg daarover.',
-  'Goed idee. Dan dit.',
-];
-export const NIETS_ANDERS = 'Weet je, volgens mij zijn we wel uitgepraat. Op een goede manier.';
-
-export const SPELER = { anders: 'Iets anders…', stop: 'Ik moet verder. Dag!' } as const;
+export const SPELER = { stop: 'Ik moet verder. Dag!' } as const;

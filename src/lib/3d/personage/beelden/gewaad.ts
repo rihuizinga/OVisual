@@ -1,4 +1,5 @@
 import { mouwen, opStof, romp, type Snit } from '../kleding/snit';
+import { blok } from '../kleding/spullen';
 import { Bouwsel } from '../vorm/bouwsel';
 import { armkoker, rondom } from '../vorm/mantel';
 import { hand } from '../vorm/lijf';
@@ -29,22 +30,25 @@ const ONDERKLEED: Snit = {
 /** De toga hangt open: van een kier op de borst tot een handbreed bij de voeten. */
 const open = (y: number) => 0.045 + 0.03 * glij(1.15, 1.42, y) + 0.02 * glij(0.9, 0.1, y);
 
-/** Wijde mouw die bij de pols open valt; de onderkant hangt verder door dan de bovenkant. */
+/** Hier, langs de arm, houdt de wijde mouw op; de pols met de mouw eronder steekt eruit. */
+const MOUW_TOT = HAND - 0.085;
+/** Halverwege de lap slaat de stof om en loopt hij binnenin terug tot strak om de arm: zo is de mouw van binnen dicht. */
+const OMSLAG = 0.8;
+
+/** Wijde mouw die naar de pols toe openvalt; onderaan hangt hij het verst door. */
 function wijdeMouw(bouw: Bouwsel, rond: number, rijen: number) {
-  const tot = HAND - 0.05;
   const straal = (langs: number, u: number) => {
-    const val = glij(0.12, tot, langs);
-    return 0.068 + 0.05 * val + (0.007 * Math.sin(u * 31 + langs * 9) + 0.004 * Math.sin(u * 50)) * val;
+    const val = glij(0.12, MOUW_TOT, langs);
+    return 0.066 + 0.026 * val + (0.006 * Math.sin(u * 31 + langs * 9) + 0.003 * Math.sin(u * 50)) * val;
   };
-  const koker = armkoker(-0.05, tot, straal);
+  const koker = armkoker(-0.05, MOUW_TOT, straal);
   const punt = (u: number, v: number): V3 => {
-    const buiten = Math.min(1, v / 0.84);
+    const [buiten, om] = [Math.min(1, v / OMSLAG), Math.max(0, (v - OMSLAG) / (1 - OMSLAG))];
     const [x, y, z] = koker(u, buiten);
-    // Het laatste stuk slaat naar binnen om, zodat je een donkere opening ziet en geen dunne rand.
-    const binnen = v > 0.84 ? 1 - (v - 0.84) * 2.6 : 1;
-    const [ax, ay, az] = plekOpArm(meng(-0.05, tot, buiten) - (v > 0.84 ? (v - 0.84) * 0.7 : 0));
-    const mee = binnen * meng(0.72, 1, glij(0, 0.12, v));
-    return [ax + (x - ax) * mee, ay + (y - ay) * mee, az + (z - az) * mee];
+    const [ax, ay, az] = plekOpArm(meng(-0.05, MOUW_TOT, buiten));
+    const [dx, dy, dz] = plekOpArm(meng(-0.05, MOUW_TOT, buiten) - 0.045 * om);
+    const mee = meng(1, 0.3, glij(0, 1, om)) * meng(0.72, 1, glij(0, 0.12, v));
+    return [dx + (x - ax) * mee, dy + (y - ay) * mee, dz + (z - az) * mee];
   };
   bouw.lap({ kolommen: rond, rijen, punt }, { stof: STEEN, weeg: weegArm, beide: true });
 }
@@ -87,24 +91,54 @@ function kop(bouw: Bouwsel) {
   bouw.lap({ kolommen: 9, rijen: 7, punt }, { stof: STEEN, weeg: vast(BOT.hoofd) });
 }
 
-/** Lange toga over een dichtgeknoopt onderkleed, met een plooikraag. */
-export function gewaad(licht: boolean): Bouwsel {
+/** Hoeveel vakken elk stuk krijgt. */
+const FIJNHEID = {
+  dichtbij: { toga: { rond: 48, hoog: 18 }, onder: { rond: 24, hoog: 10 }, mouw: [18, 18], kraag: [88, 6] },
+  midden: { toga: { rond: 22, hoog: 9 }, onder: { rond: 8, hoog: 5 }, mouw: [9, 10], kraag: [44, 3] },
+} as const;
+
+/** Van de arm in de wijde mouw zie je alleen het eind: een gladde koker tot in de hand, zodat er nergens een gat zit. */
+const pols = (bouw: Bouwsel, kolommen: number) =>
+  bouw.lap(
+    { kolommen, rijen: 2, punt: armkoker(0.3, HAND + 0.02, (langs) => 0.041 - 0.03 * (langs - 0.3)) },
+    { stof: STEEN, weeg: weegArm, beide: true },
+  );
+
+/** Van een schoen zie je onder de toga alleen de neus. */
+const neus = (bouw: Bouwsel, kant: 1 | -1) =>
+  blok(bouw, {
+    midden: [kant * 0.09, 0.045, -0.07],
+    maat: [0.046, 0.045, 0.13],
+    rond: 0.035,
+    stof: STEEN,
+    weeg: vast(kant < 0 ? BOT.voetL : BOT.voetR),
+    fijn: 6,
+  });
+
+/** Voor verderop: gladde stof, want er zijn te weinig hoeken voor plooien, met een eenvoudig hoofd erbij. */
+export function silhouet(): Bouwsel {
   const bouw = new Bouwsel();
-  if (licht) {
-    // Te weinig hoeken voor plooien: dan liever een gladde stof.
-    romp(bouw, { ...TOGA, bobbel: undefined }, STEEN, { rond: 12, hoog: 4 });
-    wijdeMouw(bouw, 6, 5);
-    plooikraag(bouw, 14, 4);
-    kop(bouw);
-    hand(bouw, false);
-    return bouw;
-  }
-  const veld = romp(bouw, ONDERKLEED, STEEN, { rond: 24, hoog: 10 });
-  knoopjes(bouw, veld);
-  mouwen(bouw, { wijd: 0.006, tot: HAND + 0.005 }, STEEN, { rond: 10, hoog: 8 });
-  romp(bouw, TOGA, STEEN, { rond: 48, hoog: 18 }, { opening: open });
-  wijdeMouw(bouw, 18, 16);
-  plooikraag(bouw, 88, 6);
+  romp(bouw, { ...TOGA, bobbel: undefined }, STEEN, { rond: 12, hoog: 4 });
+  wijdeMouw(bouw, 6, 5);
+  pols(bouw, 5);
+  plooikraag(bouw, 14, 4);
+  kop(bouw);
+  hand(bouw, false);
+  return bouw;
+}
+
+/** Lange toga over een dichtgeknoopt onderkleed, met een plooikraag. */
+export function gewaad(maat: keyof typeof FIJNHEID): Bouwsel {
+  const bouw = new Bouwsel();
+  const f = FIJNHEID[maat];
+  const veld = romp(bouw, ONDERKLEED, STEEN, f.onder);
+  if (maat === 'dichtbij') knoopjes(bouw, veld);
+  else for (const kant of [-1, 1] as const) neus(bouw, kant);
+  if (maat === 'dichtbij') mouwen(bouw, { wijd: 0.006, tot: HAND + 0.005 }, STEEN, { rond: 10, hoog: 8 });
+  else pols(bouw, 7);
+  romp(bouw, TOGA, STEEN, f.toga, { opening: open });
+  wijdeMouw(bouw, f.mouw[0], f.mouw[1]);
+  plooikraag(bouw, f.kraag[0], f.kraag[1]);
   return bouw;
 }
 

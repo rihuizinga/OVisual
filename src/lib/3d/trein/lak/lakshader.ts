@@ -4,10 +4,10 @@ import { REIK } from './randcellen';
 /** Zo ver rond een opening, in meters, kent het masker de afstand tot de rand. */
 export const RANDBEREIK = 0.12;
 
-/** De twee texturen uit `maakRandcellen`: kleur en richting, en kleur en afstand. */
+/** Uit `maakRandcellen`: per vakje twee kleurnummers, richting en afstand; en op dezelfde rij de kleuren zelf. */
 export interface Lakranden {
-  voor: THREE.Texture;
-  achter: THREE.Texture;
+  vakjes: THREE.Texture;
+  kleuren: THREE.Texture;
 }
 
 /** Meters langs de rand, als stap in het masker. */
@@ -17,23 +17,25 @@ function deelVanBereik(meter: number) {
 
 /** Leest het vakje onder dit punt en kiest de kant van de lijn. Zijn de vakjes te klein om te zien, dan telt het gemiddelde beeld. */
 export const LAKLEZER = `
-  uniform sampler2D lakVoor;
-  uniform sampler2D lakAchter;
+  uniform sampler2D lakVakjes;
+  uniform sampler2D lakKleuren;
   const vec3 LEEG = vec3(1.0, 0.0, 1.0);
   bool isLeeg(vec3 kleur) { return distance(kleur, LEEG) < 0.02; }
   /** Alfa is 0 waar de tekening doorzichtig is. */
   vec4 lakkleur(vec2 plek, vec4 verte) {
-    vec2 p = plek * vec2(textureSize(lakVoor, 0));
+    vec2 p = plek * vec2(textureSize(lakVakjes, 0));
     ivec2 vakje = ivec2(p);
-    vec4 voor = texelFetch(lakVoor, vakje, 0);
-    vec4 achter = texelFetch(lakAchter, vakje, 0);
-    float hoek = floor(voor.a * 255.0 + 0.5) * 0.0245436926;
-    float ver = (achter.a - 0.5) * ${(2 * REIK).toFixed(1)} + dot(fract(p) - 0.5, vec2(cos(hoek), sin(hoek)));
+    vec4 rand = texelFetch(lakVakjes, vakje, 0);
+    ivec3 nummers = ivec3(rand.rgb * 255.0 + 0.5);
+    vec3 voor = texelFetch(lakKleuren, ivec2(nummers.x, vakje.y), 0).rgb;
+    vec3 achter = texelFetch(lakKleuren, ivec2(nummers.y, vakje.y), 0).rgb;
+    float hoek = float(nummers.z) * 0.0245436926;
+    float ver = (rand.a - 0.5) * ${(2 * REIK).toFixed(1)} + dot(fract(p) - 0.5, vec2(cos(hoek), sin(hoek)));
     float korrel = max(fwidth(p.x), fwidth(p.y));
     float deel = clamp(ver / max(korrel, 0.001) + 0.5, 0.0, 1.0);
-    vec4 scherp = vec4(mix(achter.rgb, voor.rgb, deel), 1.0);
-    if (isLeeg(voor.rgb)) scherp = vec4(achter.rgb, 1.0 - deel);
-    if (isLeeg(achter.rgb)) scherp = vec4(voor.rgb, isLeeg(voor.rgb) ? 0.0 : deel);
+    vec4 scherp = vec4(mix(achter, voor, deel), 1.0);
+    if (isLeeg(voor)) scherp = vec4(achter, 1.0 - deel);
+    if (isLeeg(achter)) scherp = vec4(voor, isLeeg(voor) ? 0.0 : deel);
     return mix(scherp, verte, smoothstep(0.6, 1.6, korrel));
   }`;
 

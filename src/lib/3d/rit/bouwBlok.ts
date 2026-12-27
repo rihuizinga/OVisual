@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { isZuinig } from '../licht/zuinig';
 import { bouwGrondfoto } from '../omgeving/grondfoto';
 import { ruimOp } from '../omgeving/ruimOp';
 import { bouwSporen } from '../spoor/bouwSporen';
@@ -10,7 +11,8 @@ import type { Baan } from './baan';
 
 export const BLOK_M = 300;
 const FOTO_STRAAL_M = 210;
-const FOTO_PX = 1024;
+/** Vanuit de trein zie je op een telefoon geen verschil, en het scheelt per blok ruim twee megabyte. */
+const [FOTO_PX, ZUINIG_PX] = [1024, 768];
 const TUSSEN_MASTEN_M = 60;
 const MAST_OPZIJ_M = 3.4;
 const DRAAD_Y = SPOOR_Y + 5.5;
@@ -29,7 +31,7 @@ export function bouwBlok(
   const [van, tot] = [nummer * BLOK_M, Math.min(baan.lengte, (nummer + 1) * BLOK_M)];
   const midden = baan.plek((van + tot) / 2);
   const { punten, plekOp } = baan.stuk(van, tot, midden);
-  const { vlak, foto } = bouwGrondfoto(midden, FOTO_STRAAL_M, -0.12 + (nummer % 3) * 0.02, vraagBeeld, FOTO_PX);
+  const { vlak, foto } = bouwGrondfoto(midden, FOTO_STRAAL_M, -0.12 + (nummer % 3) * 0.02, vraagBeeld, isZuinig() ? ZUINIG_PX : FOTO_PX);
 
   const mastplekken = Array.from({ length: Math.floor((tot - van) / TUSSEN_MASTEN_M) }, (_, i) => van + (i + 0.5) * TUSSEN_MASTEN_M);
   const masten = mastplekken.filter((langs) => !inTunnel(langs)).map((langs) => {

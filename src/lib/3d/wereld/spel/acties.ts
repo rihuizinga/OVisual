@@ -16,6 +16,7 @@ const ZOEKT = 'Even kijken hoe je daar komt.';
 const OP_TRAMBAAN = 'Hier rijden trams. Tik op de stoep ernaast.';
 /** Duurt het zoeken langer, dan zeg je dat. */
 const TRAAG_MS = 400;
+const MET_FIETS = 'Zet eerst je fiets neer. Dan loop ik erheen.';
 const ZELF_M = 0.7;
 /** Tot hier draait je blik na het landen naar de ingang. */
 const INGANG_M = 80;
@@ -35,7 +36,7 @@ const inEenKeer = (route: Plaats[] | null): Tocht | null => route && { route, ve
 
 /** Wat je doet met een knop, een kneep of een tik. */
 export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Luisteraars, 'bijBericht' | 'bijSprong'>) {
-  const { station, kijker, speler, toneel, ligging, zitten, halte, bussen } = bouw;
+  const { station, kijker, speler, toneel, ligging, zitten, halte, bussen, fiets } = bouw;
   const { navigatie, ruimte, begin, straat } = station;
   const wandeling = maakWandeling(speler, bijBericht, ({ kijkafstand }, { hoek }) => {
     speler.kijkNaar(hoek);
@@ -49,6 +50,7 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
     // Wie zit, staat eerst op.
     if (speler.bezig() === 'zitten') zitten.staOp();
     if (speler.bezig() !== 'lopen') return;
+    if (fiets.heeft()) return bijBericht(MET_FIETS);
     const nummer = ++vraag;
     // Loop je door, dan klopt de nieuwe weg straks niet meer met waar je staat.
     wandeling.laatLos();
@@ -84,8 +86,7 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
       kijker.las();
     },
     zoom(factor: number) {
-      const nieuw = kijker.zoomMet(factor);
-      const stand = speler.stand();
+      const [nieuw, stand] = [kijker.zoomMet(factor), speler.stand()];
       const vliegt = speler.bezig() === 'vliegen';
       // Uit een trein of bus kun je niet opstijgen.
       if ((halte.rit() || bussen?.binnen()) && nieuw > OPSTIJG_M) return kijker.zetZoom(OPSTIJG_M);

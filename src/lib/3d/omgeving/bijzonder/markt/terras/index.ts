@@ -24,13 +24,11 @@ function kleedAan(m: Metselaar, terras: Terras, seizoen: Seizoen) {
 
 interface Parasols {
   dicht: THREE.Mesh;
-  /** In de winter blijven ze altijd dicht. */
-  open: THREE.Mesh | null;
+  open: THREE.Mesh;
 }
 
 /** Bij regen klappen de parasols dicht. */
 function klapParasols({ dicht, open }: Parasols) {
-  if (!open) return;
   open.visible = NAT.value === 0;
   dicht.visible = !open.visible;
 }
@@ -63,7 +61,7 @@ export function maakTerras(materiaal: THREE.Material): Werkstuk {
       () => zetVeel(bouwSet, alle),
       () => {
         const dicht = zetVeel((deel) => bouwParasol(deel, false), paraplekken);
-        parasols = { dicht, open: seizoen.winter ? null : zetVeel((deel) => bouwParasol(deel, true), paraplekken) };
+        parasols = { dicht, open: zetVeel((deel) => bouwParasol(deel, true), paraplekken) };
       },
       () => staat.push(voegToe(new THREE.Mesh(m.klaar(), materiaal))),
     );

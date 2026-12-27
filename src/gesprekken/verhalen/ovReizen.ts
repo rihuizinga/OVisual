@@ -4,7 +4,7 @@ import { gesprek } from '@/lib/gesprek/schrijf';
 export default [
   gesprek('voor-het-eerst-alleen',
     { over: 'reisadvies', titel: 'Voor het eerst alleen met de trein', leeftijd: ['oud'], aard: ['verlegen', 'vriendelijk', 'nuchter'] }, {
-    begin: ['neutraal', 'Mag ik even bij u komen staan? U ziet eruit als iemand die de weg weet.', {
+    begin: ['neutraal', 'Mag ik u even iets vragen? U ziet eruit als iemand die de weg weet.', {
      'Dat lijkt maar zo.': 'schijn', 'Natuurlijk. Kan ik helpen?': 'hulp', 'Waar moet u heen?': 'waar' }],
     schijn: ['blij', 'O, gelukkig. Dan doen we samen alsof. Dat scheelt de helft.', {
      'Is dit nieuw voor u?': 'hulp', 'Waar gaat de reis heen?': 'waar' }],
@@ -24,11 +24,12 @@ export default [
      'De beste oefening die er is.': 'eindpiep', 'En vandaag, het echte werk?': 'eindpiep' }],
     mist: ['neutraal', 'De volgende nemen. Ja. Dat klinkt zo logisch als u het zegt. Vannacht om vier uur klonk het heel anders.', {
      'Om vier uur klinkt alles anders.': ['eindvier', 'Dan is alles een kwartier groter, hè?'], 'Uw zus wacht heus wel.': 'eindvier' }],
-    mapje: ['neutraal', 'In mijn tas. Voor de moed. Er staat een prijs op in guldens, en met potlood heeft hij erbij gezet: zij lachte.', {
+    mapje: ['neutraal',
+      'In mijn binnenzak. Voor de moed. Er staat een prijs op in guldens, en met potlood heeft hij erbij gezet: zij lachte.', {
      'Bewaar het kaartje van vandaag ook.': 'eindmap', 'Wat een lieve man.': 'eindpotlood' }],
     eindpiep: ['blij', 'Ging goed! Ik zei alleen hardop piep. Dat hoefde niet, hè? Nou ja. Het kan geen kwaad.',
       { weerzien: 'Dag! Ik doe het nu elke twee weken. En ik zeg geen piep meer. Alleen in gedachten.' }],
-    eindvier: ['neutraal', 'Dat is waar. Zij wacht al op mij sinds 1949. Dank u wel. U staat er heel geruststellend bij.',
+    eindvier: ['neutraal', 'Dat is waar. Zij wacht al op mij sinds 1949. Dank u wel. U bent heel geruststellend.',
       { weerzien: 'Ik miste de overstap! En ik heb de volgende genomen. Er was niks aan. Ik heb er een koffie bij gedronken.' }],
     eindmap: ['neutraal', 'Ja. Achteraan, op datum. En dan schrijf ik er zelf iets bij. Iets met: zij ging.',
       { weerzien: 'Het mapje is bijna vol. Er staan nu zes reizen van mijzelf in. Achter die van ons.' }],
@@ -100,7 +101,7 @@ export default [
 
   gesprek('alle-stations',
     { over: 'treinen', titel: 'Op elk station geweest zijn', leeftijd: ['jong',
-      'volwassen'], aard: ['uitbundig', 'nuchter', 'verlegen'] }, {
+      'volwassen'], aard: ['uitbundig', 'nuchter', 'verlegen'], als: { bij: 'bord', houding: ['staat'] } }, {
     begin: ['blij', 'Wacht even, ik moet dit bord aanraken. … Zo. Die telt.', {
      'Wat telt er?': 'telt', 'Doe je dit vaker?': 'vaker',
       'Het bord vond het goed.': ['telt', 'Gelukkig. Er zijn er ook die dan heel koud terugdoen.'] }],
@@ -155,41 +156,44 @@ export default [
      'Wat is dat voor lijst?': 'telt', 'Hoever ben je met je lijst?': 'aantal' }],
   }),
 
-  gesprek('bang-voor-roltrap',
-    { over: 'ov', titel: 'Bang voor de roltrap', leeftijd: ['volwassen',
-      'jong', 'oud'], aard: ['verlegen', 'nuchter', 'vriendelijk'], als: { plek: ['hal', 'perron'] } }, {
-    begin: ['neutraal/kijken', 'Ik sta niet te treuzelen, hoor. Ik kijk naar de treden. Ik wacht op een goeie.', {
+  gesprek('bang-voor-roltrap', {
+    over: 'ov', titel: 'Bang voor de roltrap', leeftijd: ['volwassen', 'jong', 'oud'], aard: ['verlegen', 'nuchter', 'vriendelijk'],
+    als: { plek: ['hal', 'perron'], bij: 'roltrap', houding: ['staat', 'loopt'] },
+  }, {
+    begin: ['neutraal/kijken', 'Ik treuzel niet, hoor. Ik kijk naar de treden. Ik wacht op een goeie.', {
      'Voor de roltrap?': 'trap', 'Zijn er slechte dan?': 'slecht', 'Neem je tijd.': 'tijd' }],
-    tijd: ['blij', 'Dat zegt niemand. De meesten zeggen: gewoon doen. Als ik wist hoe gewoon moest, stond ik hier niet.', {
+    tijd: ['blij', 'Dat zegt niemand. De meesten zeggen: gewoon doen. Als ik wist hoe gewoon moest, was ik allang weg.', {
      'Wat vind je er eng aan?': 'eng', 'Gaat het naar boven makkelijker?': 'trap' }],
     trap: ['neutraal',
       'Omhoog gaat. Omlaag is de ellende. Dan loopt de grond weg en je moet erop stappen terwijl hij wegloopt. Wie heeft dat bedacht?', {
      'Iemand zonder angst.': 'eng', 'Zullen we samen?': 'samen' }],
-    slecht: ['neutraal', 'Ja. De streep moet precies voor mijn tenen komen. Die was te vroeg. Die ook. Die… nee, dat was een kinderwagen.',
-      { 'Ik tel met je mee.': 'samen', 'Is er iets gebeurd ooit?': 'eng' }],
+    slecht: ['neutraal', 'Ja. De streep moet precies voor mijn tenen komen. Die was te vroeg. Die ook. En die… nee, die keek me aan.', {
+     'Ik tel met je mee.': 'samen', 'Is er iets gebeurd ooit?': 'eng' }],
     eng: ['neutraal', 'Ik was zes en mijn veter zat ertussen. Er is niks gebeurd, een meneer drukte op de knop.',
       'Maar mijn veter is weg. Die zit nog steeds in een warenhuis.', {
      'Draag je nu klittenband?': 'klit', 'Dan snap ik het helemaal.': 'samen' }],
     klit: ['blij', 'Instappers! Al dertig jaar. Goed gezien. Heb jij ook zoiets, waar anderen gewoon overheen lopen?', {
      'Telefoneren.': 'ook', 'Duiven.': 'ook', 'Over een brug lopen.': 'eindbrug' }],
-    ook: ['neutraal', 'Ach, dat ook hè. Fijn. Niet voor jou natuurlijk. Maar dan staan we hier dus allebei ergens voor.', {
-     'Dan ga ik eerst, en jij kijkt mee.': 'samen', 'We mogen ook gewoon de trap nemen.': 'eindtrap' }],
-    samen: ['neutraal', 'Samen. Oké. Niet duwen. Niet praten bij de stap zelf. En niet zeggen dat het meevalt.', {
-     'Nu. Deze.': 'stap', 'Ik zeg niks. Knik maar.': 'knik' }],
-    stap: ['verbaasd', '… Ik sta. Ik sta erop! Mijn hand plakt aan de leuning maar ik sta.', {
-     'Je staat er goed op.': 'eindsta', 'Nu het eind nog.': 'eindeind' }],
-    eindtrap: ['blij', 'De trap! Die blijft tenminste waar hij is. Kom, wie het eerst beneden is.',
+    ook: ['neutraal', 'Ach, dat ook hè. Fijn. Niet voor jou natuurlijk. Maar dan hebben we dus allebei iets.', {
+     'Zullen we samen oefenen?': 'samen', 'We mogen ook gewoon de trap nemen.': 'eindtrap' }],
+    samen: ['neutraal', 'Samen. Oké. Maar eerst droog oefenen, op de gewone vloer. Niet duwen. En niet zeggen dat het meevalt.', {
+     'Goed. Eén, twee, stap.': 'stap', 'Ik zeg niks. Knik maar.': 'knik' }],
+    stap: ['verbaasd', '… Stap. Zo. Op een vloer die stilligt, kan ik het dus al. Nu die andere nog.', {
+     'Je deed het precies goed.': 'eindsta', 'En bij het eind, als je eraf moet?': 'eindeind' }],
+    eindtrap: ['blij', 'De trap! Die blijft tenminste waar hij is. Ik loop zo, op mijn gemak. Dank je wel.',
       { weerzien: 'Ik neem nog steeds de trap. Mijn kuiten zijn er blij mee. En jij, met dat van jou?' }],
-    eindsta: ['blij', 'Als ik dit aan mijn man vertel, wil hij bewijs. Zwaai straks even mee op de foto.',
-      { weerzien: 'Ik heb hem vandaag alleen genomen! Op de derde goede tree. Er stond een rij achter me, maar ik heb gewacht.' }],
-    eindeind: ['verbaasd', 'Het eind! Daar had ik nog niet aan… hop! O. Gewoon doorlopen. Dat is alles? Dat is echt alles.',
+    eindsta: ['blij',
+      'Dan neem ik zo meteen de eerste tree die ik aardig vind. En ik maak er een foto van. Anders gelooft mijn man het niet.',
+      { weerzien: 'Ik heb hem alleen genomen! Op de derde goede tree. Er stond een rij achter me, maar ik heb gewacht.' }],
+    eindeind: ['verbaasd',
+      'Het eind! Daar had ik nog niet aan gedacht. Wat doe jij dan? Gewoon… hop, en doorlopen? Is dat alles? Hop. Goed.',
       { weerzien: 'Weet je nog: hop? Dat zeg ik nu altijd. Hardop. Mensen gaan er soms van meedoen.' }],
     eindbrug: ['verbaasd',
-      'Een brug? Bij alles wat je hier doet, moet je over een brug! Je bent veel dapperder dan ik. Ik ga even naast je staan.',
+      'Een brug? In dit land? Dan sta je elke dag voor jouw roltrap! Je bent veel dapperder dan ik. Dat wil ik even gezegd hebben.',
       { weerzien: 'Ik dacht aan jou op de brug. Ik ben blijven staan, midden erop, om te kijken wat jij dan voelt. Pff. Ja.' }],
     knik: ['neutraal', 'Goed. Alleen knikken. … Je knikt te snel. Zo knikt mijn tandarts ook. Doe eens alsof je alle tijd hebt.', {
      'Heel langzaam knikken.': 'traag', 'Eén, twee, hup?': 'stap' }],
-    traag: ['blij', 'Ja. Zo. Als een koe in een wei. Er staan nu negen mensen achter ons te wachten, en die knikken allemaal mee.', {
-     'Dan gaan we met zijn elven.': 'stap', 'We kunnen ook de trap nemen.': 'eindtrap' }],
+    traag: ['blij', 'Ja. Zo. Als een koe in een wei. Zo rustig moet mijn voet straks dus ook.', {
+     'Probeer het eens, op de gewone vloer.': 'stap', 'We kunnen ook de trap nemen.': 'eindtrap' }],
   }),
 ];

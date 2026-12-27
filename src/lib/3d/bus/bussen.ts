@@ -24,7 +24,7 @@ function maakBestemmingen(haltes: readonly Bushalte[]) {
   return [{ kop: 'Bussen', bestemmingen: van('bus', 'Bus') }, { kop: 'Trams', bestemmingen: van('tram', 'Tram') }];
 }
 
-interface Busopties extends Pick<Vlootopzet, 'mensen' | 'speel' | 'bijBericht' | 'bijBus'> {
+export interface Busopties extends Pick<Vlootopzet, 'mensen' | 'fietsers' | 'speel' | 'bijBericht' | 'bijBus'> {
   code: string;
 }
 

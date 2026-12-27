@@ -61,6 +61,8 @@ export interface Hindernis {
 export interface Loopwensen {
   /** Liften in plaats van trappen en roltrappen. */
   zonderTrappen?: boolean;
+  /** Zit in een rolstoel: geen trap, roltrap of draaideur, en alleen doorgangen van minstens 0,9 meter breed. */
+  rolstoel?: true;
   /** Kan inchecken: een dicht poortje gaat voor diegene open. */
   metKaart?: boolean;
 }
@@ -108,6 +110,8 @@ export const ZITHOOGTE_M = 0.46;
 /** Zitplaats, bank of stoel. `y` is waar je voeten staan, niet de zitting. */
 export interface Zitplek extends Stand {
   id: string;
+  /** Zonder leuning, zoals een trede of een brede rand: hoe hoog de zitting boven je voeten ligt. */
+  zitvlak?: { hoog: number };
 }
 
 /** Wat je met een ding kunt doen, in gewone taal: "Kraan aan", "Deur op slot". */
@@ -116,6 +120,8 @@ export interface Handeling {
   naam: string;
   /** Hoe je personage dat doet. */
   gebaar?: Gebaar;
+  /** Houdt wat je vasthoudt voor deze scanner, in plaats van ernaar te reiken. Het glas ligt plat, of kijkt met `staand` naar je toe. */
+  scan?: () => Plaats & { staand?: boolean };
   doe: () => void;
 }
 

@@ -19,19 +19,39 @@ export interface Vlootopzet extends Dienstopzet, Omit<Buslink, 'kanEruit' | 'doo
   kent: (plek: Plaats) => boolean;
   /** Mensen op het station, om voor te remmen. */
   mensen: () => readonly { houding: Plaats }[];
+  /** Andere fietsers op straat. Daar wacht een bus ook voor, maar niet eeuwig. */
+  fietsers: () => readonly { houding: Plaats }[];
 }
 
 export interface Meerit { plaats: Plaats; draai: number }
 
 const BIJ_NUL = { x: 0, y: 0, z: 0, hoek: 0 };
 
+/** Zo lang wacht een bus op een fietser die stilstaat; daarna rijdt hij zo lang door en gaat de fietser opzij. */
+const [GEDULD_S, DOOR_S] = [8, 6];
+
+/** Zo komt een bus nooit vast te staan achter iemand die op de weg blijft wachten. */
+function maakGeduld() {
+  const gewacht = new WeakMap<RijdendeBus, number>();
+  return (bus: RijdendeBus, sec: number): boolean => {
+    const { snel, fase, vertrekt } = bus.rit;
+    const lang = gewacht.get(bus) ?? 0;
+    const staatVast = snel < 0.1 && (fase === 'rijdt' || vertrekt);
+    const nu = lang > GEDULD_S || staatVast ? lang + sec : 0;
+    gewacht.set(bus, nu > GEDULD_S + DOOR_S ? 0 : nu);
+    return nu <= GEDULD_S;
+  };
+}
+
 /** Laat elke bus een stukje rijden. Ze remmen voor mensen en voor elkaar, en geven aan welke oversteken dicht moeten. */
 function maakVerkeer(
-  { oversteken, mensen }: Vlootopzet, dienst: ReturnType<typeof maakDienst>, passagier: ReturnType<typeof maakPassagier>,
+  { oversteken, mensen, fietsers }: Vlootopzet, dienst: ReturnType<typeof maakDienst>, passagier: ReturnType<typeof maakPassagier>,
 ) {
   let dicht = new Set<string>();
   const overal = [...oversteken, ...SPOORSTUKKEN];
-  function rijd(bus: RijdendeBus, i: number, sec: number, nu: number, ik: Plaats, opWeg: readonly Plaats[]) {
+  const wachtOpFietsers = maakGeduld();
+  function rijd(bus: RijdendeBus, i: number, sec: number, nu: number, ik: Plaats, lopers: readonly Plaats[]) {
+    const opWeg = wachtOpFietsers(bus, sec) ? [...lopers, ...fietsers().map(({ houding }) => houding)] : lopers;
     const anderen = dienst.bussen().flatMap((een, j) => (j === i ? [] : [{ stand: een.stand(), soort: een.soort, gaatVoor: j < i }]));
     const mee = bus.ververs(sec, nu, {
       vertrek: dienst.vertrektijd(bus),

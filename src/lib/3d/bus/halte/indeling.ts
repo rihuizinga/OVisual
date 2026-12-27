@@ -56,7 +56,7 @@ function oversteekVan({ naar }: Busstelsel, perrons: readonly Perronkaart[], i: 
 /** Perrons en oversteken als vloer. Komt er een bus over een oversteek, dan is die even dicht en wacht je op de stoep. */
 export function busvloeren(kaart: Busstationskaart, stelsel: Busstelsel, vrij: Oversteekvraag = () => true): Vloer[] {
   const perrons = kaart.perrons.map(({ letter, vlak }): Vloer =>
-    ({ id: `busperron-${letter}`, soort: 'straat', laag: 'steen', hoogte: () => 0, vlak: vlak.map(([l, o]) => stelsel.naar(l, o)) }));
+    ({ id: `stoep:busperron-${letter}`, soort: 'straat', laag: 'steen', hoogte: () => 0, vlak: vlak.map(([l, o]) => stelsel.naar(l, o)) }));
   if (kaart.tram) return perrons.filter(({ vlak }) => vlak.length > 0);
   return kaart.perrons.flatMap(({ letter }, i): Vloer[] => [
     perrons[i]!,

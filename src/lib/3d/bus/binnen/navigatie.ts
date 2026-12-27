@@ -32,6 +32,13 @@ function houdBuiten(bussen: Bussen, van: Plaats, na: Plaats): Plaats {
   return na;
 }
 
+/** Staat hier een bus of tram? Wie er zelf in zit, heeft er geen last van. */
+const raakt = (bussen: Bussen, plek: Plaats, straal: number) => bussen.alle().some(({ stand, soort: { half, lang }, binnen }) => {
+  if (Math.abs(plek.x - stand.x) + Math.abs(plek.z - stand.z) > lang * 2 || binnen(plek)) return false;
+  const { x, y, z } = naarBus(stand, plek);
+  return Math.abs(x) < half + straal && z > -straal && z < lang + straal && y > -1 && y < 2.5;
+});
+
 /**
  * De navigatie voor de speler, met een rijdende bus erbij. In een bus die rijdt lopen we over de vloer van de bus zelf, die op nul
  * stilstaat: zo hoeft de wereld niet elk beeld een vloer te verschuiven.
@@ -46,6 +53,7 @@ export function maakBusnavigatie(buiten: RustigeNavigatie, bussen: Bussen): Rust
       const vloer = rijdt.vloer.vloerBij(naarBus(rijdt.stand, plek));
       return vloer && { ...vloer, hoogte: () => plek.y };
     },
+    botst: (plek, straal) => raakt(bussen, plek, straal) || buiten.botst(plek, straal),
     stap(van, dx, dz, straal) {
       const rijdt = bussen.rijdendeBij(van);
       if (!rijdt) return houdBuiten(bussen, van, buiten.stap(van, dx, dz, straal));

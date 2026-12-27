@@ -8,7 +8,7 @@ import type { Bedienbaar, Navigatie, Stand } from '../typen';
 const VOOR_BAK_M = 0.65;
 /** `bakDing` telt deze hoogte zelf op bij de vloer onder de bak. */
 const BAKHOOGTE_M = 0.9;
-/** De fietsenstalling werkt pas echt als je een fiets hebt. */
+/** Paal, pomp en balie van de stalling doen nog niets wat je merkt; fietsen komen uit `wereld/fiets`. */
 const NOG_ZONDER = 'stalling-';
 
 interface Opzet {

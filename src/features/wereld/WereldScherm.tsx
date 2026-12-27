@@ -56,7 +56,9 @@ export function WereldScherm({ station, onTerug, onVliegen, personage }: Props) 
       <p>Sporen, perrons en gebouwen komen van echte kaarten. De inrichting is nagemaakt.</p>
       <p>Tijden van bus en tram: minuten als de vervoerder ze volgt, anders de tijd uit de
         dienstregeling. <a href="https://transitous.org/sources/">Met dank aan Transitous</a>. De abri's zijn nagemaakt.</p>
-      <p>Inchecken en uitchecken is hier een spel: er wordt niets afgeschreven.</p>
+      <p>In de fietsenstalling kun je een fiets huren, als het station die echt heeft. Op de stoep loop je met de fiets, op
+        de weg kun je opstappen. Duim omhoog is trappen, omlaag is remmen.</p>
+      <p>Inchecken, uitchecken en een fiets huren zijn hier een spel: er wordt niets afgeschreven.</p>
     </Uitleg>
   );
 

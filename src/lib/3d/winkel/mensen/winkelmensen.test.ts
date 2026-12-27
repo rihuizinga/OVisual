@@ -31,11 +31,12 @@ describe.each(WINKELS)('klanten in een %s van %f bij %f', (soort, breed, diep, k
     const ruimte = { ...indeling, staat, vakken };
     const winkel = maakWinkelmensen({ ruimte, navigatie, toeval, klanten, personeel: 2, naam: 'proef' });
     const langst = new Map<string, { naam: string; sec: number }>();
-    let vast = 0;
+    let [vast, gescand] = [0, 0];
     for (let tijd = 0; tijd < MINUTEN * 60; tijd += STAP_SEC) {
       winkel.stap(STAP_SEC);
       staat.tik(STAP_SEC);
-      for (const { id, aanwezig, bezigheid, houding } of winkel.mensen) {
+      for (const { id, aanwezig, bezigheid, houding, scan } of winkel.mensen) {
+        if (scan) gescand = Math.max(gescand, Math.hypot(scan.x - houding.x, scan.z - houding.z));
         const vorige = langst.get(id);
         const loopt = aanwezig && ['staan', 'lopen'].includes(houding.gebaar) && bezigheid !== 'klaarstaan';
         const sec = loopt && vorige?.naam === bezigheid ? vorige.sec + STAP_SEC : 0;
@@ -45,5 +46,8 @@ describe.each(WINKELS)('klanten in een %s van %f bij %f', (soort, breed, diep, k
     }
     expect(gekocht).toBeGreaterThan(klanten * 2.5);
     expect(vast).toBeLessThan(LANGST_SEC);
+    // Wie iets scant staat zo dichtbij dat een arm er ook bij kan.
+    if (indeling.zelfscan) expect(gescand).toBeGreaterThan(0.2);
+    expect(gescand).toBeLessThan(0.95);
   });
 });

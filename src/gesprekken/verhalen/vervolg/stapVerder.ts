@@ -133,7 +133,7 @@ export default [
       { weerzien: 'Gehaald! Bij vraag acht heb ik gevraagd of het iets meer mocht zijn. Dat mocht. Het waren er twee.' }],
     eindmethode: ['neutraal', 'Veertig jaar op geoefend. Alleen noemde niemand het toen wiskunde. Ze noemden het vlug een beetje.',
       { weerzien: 'Een zes komma vier! Ik heb het hele examen in de kraam gestaan. De surveillant vroeg of het wel ging.' }],
-    eindschort: ['blij', 'Ruim. Maar het hing goed. Mijn vrouw zei vanachter de krant: neem hem mee. Hij zit onder in mijn tas.',
+    eindschort: ['blij', 'Ruim. Maar het hing goed. Mijn vrouw zei vanachter de krant: neem hem mee. Hij zit opgevouwen in mijn jas.',
       { weerzien: 'Geslaagd. Mijn vrouw heeft dat schort gestreken. Voor de diploma-uitreiking. Ik denk dat ik het ook echt omdoe.' }],
     eindkost: ['neutraal', 'En dan had hij het betaald, zonder iets te zeggen. En er een week over gemopperd tegen de kabeljauw.',
       { weerzien: 'Ik heb het gehaald. Het oude rapport ligt nu onderop. En ik heb hardop gezegd wat het kostte, in de lege kraam.' }],

@@ -3,6 +3,7 @@ import type { Coordinaat } from '@/services/ov/types';
 import type { Punt } from '../../spoor/spoorpad';
 import { ligtIn } from '../../spoor/wereld';
 import type { Hindernis, Plaats, Zitplek } from '../../wereld/typen';
+import type { Buurt } from './stationsbuurt/plekken';
 import type { Inleg } from '../straat/typen';
 import type { Brugrand } from '../straat/kaart/brugranden';
 import type { Gevelrand } from '../straat/kaart/gevelranden';
@@ -10,7 +11,7 @@ import { zetBrugfietsen } from './brugfietsen';
 import { maakGevellicht } from './gevellicht';
 import { maakHindernissen } from './hindernissen';
 import type { Zoeker } from '../straat/kaart/zoekGrond';
-import { naarInleg, zetNeer } from './plaats';
+import { isBegaanbaar, naarInleg, zetNeer } from './plaats';
 import { maakStraatspullen } from './straatspullen';
 import type { Buitenspullen, Spulsoort } from './typen';
 import { maakZitplekken, zitplekkenBij } from './zitplekken';
@@ -31,11 +32,20 @@ interface Opzet {
   /** Voor het blad aan de bomen: 0 is januari. */
   maand?: number;
   /** Plein met eigen plantvakken en ligstoelen: daar staan jonge bomen en loop je om de vakken heen. */
-  plein?: { opPlein: (plek: Punt) => boolean; bezet: (plek: Punt, soort: Spulsoort) => boolean; hindernissen: Hindernis[] } | null;
+  plein?: {
+    opPlein: (plek: Punt) => boolean;
+    bezet: (plek: Punt, soort: Spulsoort) => boolean;
+    hindernissen: Hindernis[];
+    zitplekken: readonly Zitplek[];
+    /** Hoeveel hoger de grond ergens ligt. */
+    bolling: (x: number, z: number) => number;
+  } | null;
+  /** Wat we bij station Delft van de luchtfoto's kennen en de kaart niet. */
+  buurt?: Buurt | null;
 }
 
 /** Wat er op straat staat. De plekken mogen later komen dan de straat; zonder plekken blijft de straat leeg. */
-export function maakSpullen({ midden, zoek, openingen, brugranden = [], gevels = () => [], bijInleg, maand, plein }: Opzet) {
+export function maakSpullen({ midden, zoek, openingen, brugranden = [], gevels = () => [], bijInleg, maand, plein, buurt }: Opzet) {
   const gevellicht = maakGevellicht(gevels);
   const groep = new THREE.Group().add(gevellicht.groep);
   let beeld: ReturnType<typeof maakStraatspullen> | null = null;
@@ -48,10 +58,14 @@ export function maakSpullen({ midden, zoek, openingen, brugranden = [], gevels =
     zet(plekken: Buitenspullen): Hindernis[] {
       if (beeld || gestopt) return [];
       const open = (plek: Punt) => !openingen.some((ring) => ligtIn(plek, ring));
-      const vrij = (plek: Punt, soort: Spulsoort) => open(plek) && !plein?.bezet(plek, soort);
+      const vrij = (plek: Punt, soort: Spulsoort) => open(plek) && !plein?.bezet(plek, soort) && !buurt?.vervangt(plek, soort);
       const fietsen = zetBrugfietsen(brugranden).filter(({ x, z }) => vrij([x, z], 'fietsenrek'));
-      const dingen = [...zetNeer(plekken, midden, zoek, vrij, plein?.opPlein), ...fietsen];
-      banken = maakZitplekken(dingen);
+      const isJong = (plek: Punt) => !!plein?.opPlein(plek) || !!buurt?.opPlein(plek);
+      const vanKaart = zetNeer(plekken, midden, zoek, vrij, isJong).map((ding) => buurt?.kies(ding) ?? ding);
+      const erbij = (buurt?.dingen ?? []).filter(({ x, z }) => open([x, z]) && isBegaanbaar(zoek([x, z])));
+      const dingen = [...vanKaart, ...erbij, ...fietsen].map((ding) =>
+        ({ ...ding, y: ding.y + (plein?.bolling(ding.x, ding.z) ?? 0) }));
+      banken = [...maakZitplekken(dingen), ...(plein?.zitplekken ?? [])];
       beeld = maakStraatspullen(dingen, zoek, maand);
       beeld.zetLampen(lampen);
       groep.add(beeld.groep);

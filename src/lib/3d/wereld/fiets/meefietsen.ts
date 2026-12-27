@@ -1,0 +1,99 @@
+import * as THREE from 'three';
+import { magBewegen } from '@/lib/beweging';
+import { maakFietsen, type Fietsgeluid } from '../../fiets';
+import type { Drukte } from '../../navigatie';
+import type { Stuur } from '../bediening';
+import type { Stationsplaats } from '../plaats/stationsplaats';
+import type { Speler } from '../speler';
+import { STRAAT_M } from '../plaats/straat';
+import type { Bedienbaar, Handeling, Plaats } from '../typen';
+import { OPSTIJG_M } from '../zoom';
+import { maakFietsers } from './fietsers';
+import { maakOndergrond } from './ondergrond';
+import { maakVoorzichtig } from './voorzichtig';
+
+/** Draaien met de knoppen gaat met deze snelheid; op de fiets is dat het stuur helemaal om. */
+const KNOP_DRAAI = 1.4;
+
+interface Opzet {
+  code: string;
+  station: Stationsplaats;
+  speler: Speler;
+  kijker: { zoom: () => number; zetZoom: (zoom: number) => void };
+  speel: (geluid: Fietsgeluid, plek: Plaats) => void;
+  /** De mensen om je heen. */
+  drukte: Drukte;
+}
+
+/** Kleine bewegingen van je duim sturen heel licht: zo slinger je niet over de weg. */
+export function fietsstuur({ opzij, vooruit, rennen }: Stuur, draaien: number): Stuur {
+  const uit = Math.max(-1, Math.min(1, opzij + draaien / KNOP_DRAAI));
+  return { opzij: uit * Math.sqrt(Math.abs(uit)), vooruit, rennen };
+}
+
+/** Fietsen in de wereld: huren, meenemen, rijden en weer neerzetten. Zolang je een fiets hebt, volgt je personage de fiets. */
+export function maakMeefietsen({ code, station, speler, kijker, speel, drukte }: Opzet) {
+  const stalling = station.wereld.stalling ?? null;
+  const ondergrond = maakOndergrond({ navigatie: station.navigatie, stalling });
+  const fietsen = maakFietsen({
+    station: code, stalling, ...ondergrond,
+    bijGeluid: (geluid, plek) => speel(geluid, { ...plek }),
+  });
+  const blijfKijken = (handeling: Handeling): Handeling => ({
+    ...handeling,
+    doe() {
+      handeling.doe();
+      speler.verplaats(speler.stand());
+    },
+  });
+  const voorzichtig = maakVoorzichtig(drukte);
+  const anderen = maakFietsers({ rijdbaar: ondergrond.rijdbaar, straal: STRAAT_M, ligt: station.straat.ligt, rustig: !magBewegen() });
+  const heeft = () => fietsen.actief() !== null;
+
+  return {
+    groep: new THREE.Group().add(fietsen.groep, anderen.groep),
+    zetLicht: (sterkte: number) => void [fietsen.zetLicht(sterkte), anderen.zetLicht(sterkte)],
+    /** De andere fietsers op straat. */
+    anderen,
+    /** Heb je nu een fiets bij je, aan de hand of onder je? */
+    heeft,
+    rijdt: () => fietsen.actief()?.modus() === 'rijden',
+    /** Met een fiets bij je kun je alleen die gebruiken; de rest gaat pas als hij staat. `ookNu` blijft er wel bij staan. */
+    dingen(andere: () => readonly Bedienbaar[], ookNu: () => readonly Bedienbaar[] = () => []): readonly Bedienbaar[] {
+      if (!heeft()) return [...andere(), ...fietsen.bedienbaar()];
+      // Je bent er al: ernaartoe lopen hoeft niet, en je blijft kijken waar je keek.
+      const mijne = fietsen.bedienbaar().map((ding) =>
+        ({ ...ding, sta: undefined, handelingen: () => ding.handelingen().map(blijfKijken) }));
+      return [...mijne, ...ookNu()];
+    },
+    /** Waar je fiets staat, en waar je er een kunt huren. */
+    bestemmingen() {
+      if (heeft()) return [];
+      const huurplek = fietsen.huurplek();
+      const mijne = [fietsen.gehuurd(), fietsen.eigen()].flatMap((fiets) => {
+        const gevonden = fiets?.zoek();
+        if (!fiets || !gevonden) return [];
+        const { id, naam } = fiets;
+        return [{ id, naam: `${naam}: ${gevonden.uitleg}`, plek: gevonden.doel }];
+      });
+      return [...mijne, ...(huurplek ? [{ id: 'huurfietsen', naam: 'Fiets huren', plek: huurplek }] : [])];
+    },
+    /** Elk beeld. Geeft jouw houding met de fiets, of null als je gewoon loopt. */
+    ververs(sec: number, stuur: Stuur, draaien: number) {
+      const [mijne, wens] = [fietsen.actief(), fietsstuur(stuur, draaien)];
+      const houding = fietsen.ververs(sec, mijne ? voorzichtig(sec, mijne.stand(), wens) : wens, speler.stand());
+      if (!houding) return null;
+      const { x, y, z, hoek } = houding;
+      speler.verplaats({ x, y, z, hoek });
+      // Met een fiets vlieg je niet.
+      if (kijker.zoom() > OPSTIJG_M) kijker.zetZoom(OPSTIJG_M);
+      return houding;
+    },
+    opruimen() {
+      fietsen.opruimen();
+      anderen.opruimen();
+    },
+  };
+}
+
+export type Meefietsen = ReturnType<typeof maakMeefietsen>;

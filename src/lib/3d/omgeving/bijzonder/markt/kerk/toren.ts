@@ -1,5 +1,6 @@
 import {
-  BAKSTEEN, DEUR, DONKERE_LEI, GALMBORD, GOUD, HOEKBLOK, KERKGLAS, LICHTE_STEEN, SMEEDIJZER, WIJZERPLAAT, ZANDSTEEN, ZWARTE_STEEN,
+  BAKSTEEN, DEUR, DONKERE_LEI, GALMBORD, GOUD, KERKGLAS, KERKSTEEN as LICHTE_STEEN, NISRAND, SMEEDIJZER,
+  WIJZERPLAAT, ZANDSTEEN, ZWARTE_STEEN,
 } from '../kleuren';
 import type { Metselaar } from '../vorm/metselaar';
 import type { Gat, Verf } from '../vorm/typen';
@@ -8,29 +9,45 @@ import { blok, boog, opPlek, plaat, rechthoek, schijf, veelhoek, wand, zuil } fr
 import { DONKER, LICHT, SPITS, STEUNBEER, TOP, VIERKANT } from './maten';
 import { maaswerk } from './venster';
 
-/** Bakstenen vierkant met een hoge nis, twee slanke spitsbogen en lichte banden. Alleen aan het plein zit het portaal. */
+/** Bakstenen vierkant met een grote blinde nis, twee slanke spitsbogen en lichte banden. Alleen aan het plein zit het portaal. */
 export function bouwTorenzijde(m: Metselaar, graden: number, fijn: boolean) {
   const { half, tot } = VIERKANT;
   m.in(opPlek(0, 0, 0, graden), () => {
     const plein = graden === 0;
     const maat = { y: 6.6, breed: 5.4, hoog: 14.4 };
-    const nis: Gat = { omtrek: boog(0, maat.y, maat.breed, maat.hoog, true, 7), diep: 1.1, vulling: KERKGLAS, dag: LICHTE_STEEN };
+    const nis: Gat = { omtrek: boog(0, maat.y, maat.breed, maat.hoog, true, 7), diep: 1.1, vulling: BAKSTEEN, dag: NISRAND };
     const hoog: Gat[] = [-2.5, 2.5].map((x) => ({ omtrek: boog(x, 23.4, 1.9, 13, true), diep: 0.8, vulling: BAKSTEEN, dag: LICHTE_STEEN }));
     m.in(opPlek(0, 0, half), () => {
       wand(m, rechthoek(0, 0, half * 2, tot), [nis, ...hoog], BAKSTEEN);
       const banden = fijn ? [3.4, 5.4, 9.6, 13.8, 18, 21.8, 26.4, 31, 35.6, 39.4] : [21.8, 39.4];
       for (const y of banden) band(m, half, y, y === 21.8 || y === 39.4);
       if (fijn) for (const x of [-2.5, 2.5]) blok(m, [x - 0.12, 23.4, -0.8], [x + 0.12, 35.2, -0.4], LICHTE_STEEN);
-      if (fijn) maaswerk(m, maat, 1.1, 3, true);
+      if (plein || fijn) nisraampjes(m, nis, fijn);
       if (plein) portaal(m, fijn);
     });
     steunberen(m, fijn);
   });
 }
 
+/** Brede lichte rand om de blinde nis, met onderin twee kleine spitse raampjes. */
+function nisraampjes(m: Metselaar, nis: Gat, fijn: boolean) {
+  plaat(m, omlijsting(nis.omtrek, 0.42), 0, 0.16, NISRAND);
+  for (const x of [-1.15, 1.15]) {
+    const raam = boog(x, 8.6, 1.05, 3.4, true);
+    plaat(m, raam, -1.1, -1.04, KERKGLAS);
+    if (!fijn) continue;
+    plaat(m, omlijsting(raam, 0.2), -1.1, -0.9, NISRAND);
+    blok(m, [x - 0.04, 8.6, -1.05], [x + 0.04, 11.6, -0.96], NISRAND);
+  }
+}
+
 /** Omloop met balustrade boven op het vierkant. */
 export function bouwVierkant(m: Metselaar, fijn: boolean) {
   omloop(m, 4, VIERKANT.half + 0.35, VIERKANT.tot, LICHTE_STEEN, fijn);
+  if (!fijn) return;
+  for (const graden of [0, 90, 180, 270]) for (const x of [-1.6, 1.6]) m.in(opPlek(0, 0, 0, graden), () => {
+    pinakel(m, [x, VIERKANT.half + 0.15], 0.2, VIERKANT.tot, 44.1, 45.6, LICHTE_STEEN);
+  });
 }
 
 /** Lichte band steen; alleen naast de nissen, want erin loopt hij niet door. */
@@ -52,32 +69,42 @@ function steunberen(m: Metselaar, fijn: boolean) {
       blok(m, [x - breed / 2, van, half - 0.1], [x + breed / 2, tot, half + uit * deel], BAKSTEEN, LICHTE_STEEN);
       blok(m, [x - breed / 2 - 0.08, tot - 0.35, half], [x + breed / 2 + 0.08, tot, half + uit * deel + 0.08], LICHTE_STEEN);
       if (!fijn) continue;
-      for (let y = van + 1.2, i = 0; y < tot - 1; y += 1.9, i++) {
-        // Om en om een lang en een kort blok op de hoeken.
-        const lang = i % 2 ? 0.24 : 0.42;
-        for (const kant of [-1, 1]) {
-          const [rand, uiteind] = [x + kant * (breed / 2 + 0.02), x + kant * (breed / 2 - lang)];
-          blok(m, [Math.min(rand, uiteind), y, half], [Math.max(rand, uiteind), y + 0.3, half + uit * deel + 0.02], HOEKBLOK);
-        }
+      // Doorlopende lichte strook op beide hoeken, met banden op vaste afstand.
+      const voor = half + uit * deel;
+      for (const kant of [-1, 1]) {
+        const [rand, binnen] = [x + kant * (breed / 2 + 0.02), x + kant * (breed / 2 - 0.3)];
+        blok(m, [Math.min(rand, binnen), van, voor - 0.4], [Math.max(rand, binnen), tot - 0.35, voor + 0.02], LICHTE_STEEN, null);
+      }
+      for (let y = van + 2.6; y < tot - 1; y += 3) {
+        blok(m, [x - breed / 2 - 0.03, y, half], [x + breed / 2 + 0.03, y + 0.34, voor + 0.04], LICHTE_STEEN);
       }
     }
   }
 }
 
+/** Ingang met een brede en twee smalle donkere bogen, en een lichte balustrade erboven. */
 function portaal(m: Metselaar, fijn: boolean) {
-  const deur: Gat = { omtrek: boog(0, 0.2, 2.6, 4.4, true), diep: 0.9, vulling: DEUR, dag: LICHTE_STEEN };
+  const deur = (x: number, breed: number, hoog: number): Gat =>
+    ({ omtrek: boog(x, 0.2, breed, hoog, true), diep: 0.9, vulling: DEUR, dag: LICHTE_STEEN });
+  const deuren = [deur(0, 2.6, 4.6), deur(-2.95, 1.7, 3.6), deur(2.95, 1.7, 3.6)];
   m.in(opPlek(0, 0, 1.6), () => {
-    wand(m, rechthoek(0, 0, 8.6, 5.9), [deur], BAKSTEEN);
+    wand(m, rechthoek(0, 0, 8.6, 5.6), deuren, BAKSTEEN);
     if (!fijn) return;
-    plaat(m, omlijsting(deur.omtrek, 0.34), 0, 0.12, LICHTE_STEEN);
-    blok(m, [-0.05, 0.2, -0.9], [0.05, 4.2, -0.84], SMEEDIJZER);
+    for (const { omtrek } of deuren) plaat(m, omlijsting(omtrek, 0.26), 0, 0.12, LICHTE_STEEN);
+    blok(m, [-0.05, 0.2, -0.9], [0.05, 4.4, -0.84], SMEEDIJZER);
     for (const y of [0.9, 2.3]) for (const kant of [-1, 1]) {
       blok(m, [Math.min(kant * 0.15, kant * 1.2), y, -0.9], [Math.max(kant * 0.15, kant * 1.2), y + 0.09, -0.85], SMEEDIJZER);
     }
   });
-  for (const kant of [-1, 1]) m.in(opPlek(kant * 4.3, 0, 0.8, kant * 90), () => wand(m, rechthoek(0, 0, 1.6, 5.9), [], BAKSTEEN));
-  blok(m, [-4.4, 5.6, 0], [4.4, 6, 1.75], LICHTE_STEEN);
-  if (fijn) for (const x of [-4.2, -1.75, 1.75, 4.2]) blok(m, [x - 0.2, 0, 1.6], [x + 0.2, 5.6, 1.72], LICHTE_STEEN);
+  for (const kant of [-1, 1]) m.in(opPlek(kant * 4.3, 0, 0.8, kant * 90), () => wand(m, rechthoek(0, 0, 1.6, 5.6), [], BAKSTEEN));
+  blok(m, [-4.4, 5.3, 0], [4.4, 5.6, 1.8], LICHTE_STEEN);
+  if (!fijn) return;
+  blok(m, [-4.4, 6.35, 1.5], [4.4, 6.5, 1.78], LICHTE_STEEN);
+  for (let i = 0; i <= 20; i++) {
+    const x = -4.25 + (i * 8.5) / 20;
+    blok(m, [x - 0.08, 5.6, 1.56], [x + 0.08, 6.35, 1.72], LICHTE_STEEN, null);
+  }
+  for (const x of [-4.25, 4.25]) pinakel(m, [x, 1.64], 0.24, 5.6, 6.9, 8.4, LICHTE_STEEN);
 }
 
 /** Balustrade rond een omloop, met spijlen van dichtbij. */
@@ -88,10 +115,10 @@ function omloop(m: Metselaar, zijden: number, half: number, y: number, verf: Ver
   for (let i = 0; i < zijden; i++) m.in(opPlek(0, y, 0, (i * 360) / zijden), () => {
     const z = half - 0.2;
     blok(m, [-breed, 0.95, z - 0.12], [breed, 1.15, z + 0.12], verf);
-    const aantal = Math.round((breed * 2) / 0.7);
+    const aantal = Math.round((breed * 2) / 0.82);
     for (let k = 0; k <= aantal; k++) {
       const x = -breed + (k * breed * 2) / aantal;
-      blok(m, [x - 0.09, 0, z - 0.08], [x + 0.09, 0.95, z + 0.08], verf);
+      blok(m, [x - 0.09, 0, z - 0.08], [x + 0.09, 0.95, z + 0.08], verf, null);
     }
   });
 }

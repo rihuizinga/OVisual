@@ -19,8 +19,8 @@ interface Opzet {
   aarde: Aarde;
   station: Stationsplaats;
   plattegrond: Plattegrond;
-  /** Lampen die niet van het station zelf zijn: die in de treinen, en die op straat zoals bij de bus. */
-  zetLampen: (trein: number, straat: number) => void;
+  /** Lampen die niet van het station zelf zijn: die in de treinen, en `buiten` wat alleen in het donker brandt: bus en fietslicht. */
+  zetLampen: (trein: number, buiten: number) => void;
 }
 
 /** Het echte licht en weer van nu, passend bij waar je bent: buiten, onder een dak, onder de grond of hoog in de lucht. */

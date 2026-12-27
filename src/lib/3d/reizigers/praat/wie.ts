@@ -1,6 +1,7 @@
-import { maakPersoon, type Leeftijd, type Omgeving, type Persoon, type Plek } from '@/lib/gesprek';
+import { maakPersoon, type Houding, type Leeftijd, type Nabij, type Omgeving, type Persoon, type Plek, type Spullen } from '@/lib/gesprek';
 import type { Weer } from '@/services/ov/types';
 import type { RustigeNavigatie } from '../../navigatie';
+import type { Pleksoort, Stationsplek } from '../../station/typen';
 import type { Plaats } from '../../wereld/typen';
 import type { Vertrektijd } from '../bezetting';
 import { groepVan } from '../gang/gezelschap';
@@ -40,7 +41,29 @@ export function kanPraten(r: Reiziger, navigatie: RustigeNavigatie): boolean {
   });
 }
 
+/** Hoe dichtbij iets moet zijn om het erover te hebben, in meters. */
+const NABIJ: readonly [Nabij, Pleksoort, number][] = [
+  ['roltrap', 'roltrap', 6], ['trap', 'trap', 6], ['bank', 'bank', 4], ['bord', 'vertrekbord', 5],
+];
+
+function nabij({ x, y, z }: Plaats, plekken: Nu['plekken']): Nabij[] {
+  const isBij = (soort: Pleksoort, ver: number) =>
+    plekken.some((plek) => plek.soort === soort && Math.abs(plek.y - y) < 1.5 && Math.hypot(plek.x - x, plek.z - z) < ver);
+  return NABIJ.filter(([, soort, ver]) => isBij(soort, ver)).map(([naam]) => naam);
+}
+
+const houdingVan = ({ zit, fase }: Reiziger): Houding => (zit > 0.5 ? 'zit' : fase === 'is er' ? 'staat' : 'loopt');
+
+/** In een heuptas past niet waar mensen over vertellen. */
+function spullenVan({ uiterlijk: { accessoires: { koffer, tas, bril } } }: Reiziger): Spullen[] {
+  return [
+    ...(koffer ? ['koffer' as const] : []), ...(tas.soort === 'geen' || tas.soort === 'heuptas' ? [] : ['tas' as const]),
+    ...(bril === 'geen' ? [] : ['bril' as const]),
+  ];
+}
+
 interface Nu {
+  plekken: readonly Pick<Stationsplek, 'soort' | 'x' | 'y' | 'z'>[];
   station?: { code: string; naam: string };
   weer: Weer | null;
   vertrekken: readonly Vertrektijd[];
@@ -53,8 +76,11 @@ function plekVan(r: Reiziger, navigatie: RustigeNavigatie): Plek {
 }
 
 /** Wat er nu echt klopt, voor een gesprek met deze persoon. De trein is de eerstvolgende van het spoor waar iemand heen gaat. */
-export function omgevingVan(r: Reiziger, navigatie: RustigeNavigatie, { station, weer, vertrekken, moment }: Nu): Omgeving {
-  const basis = { moment: new Date(moment), plek: plekVan(r, navigatie), weer, ...(station && { station }) };
+export function omgevingVan(r: Reiziger, navigatie: RustigeNavigatie, { plekken, station, weer, vertrekken, moment }: Nu): Omgeving {
+  const basis = {
+    moment: new Date(moment), plek: plekVan(r, navigatie), weer, bij: nabij(r.loper.plek, plekken), houding: houdingVan(r),
+    heeft: spullenVan(r), ...(station && { station }),
+  };
   if (r.reisdoel !== 'vertrekt') return basis;
   const [trein] = vertrekken
     .filter(({ spoor, verwacht }) => spoor === r.spoor && Date.parse(verwacht) > moment)

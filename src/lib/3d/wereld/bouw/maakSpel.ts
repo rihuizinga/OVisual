@@ -1,7 +1,7 @@
 import type { Stand } from '@/lib/3d/wereld/typen';
 import type { Haltevertrek, Vertrek, Weer } from '@/services/ov/types';
 import { maakActies, type Acties } from '../spel/acties';
-import { maakBestemmingen } from '../spel/bestemmingen';
+import { fietsgroep, maakBestemmingen } from '../spel/bestemmingen';
 import { bordregels } from '../spel/bordregels';
 import type { Wereldbouw } from '../spel/bouwWereld';
 import { stadsdoelen } from '../spel/stadsdoelen';
@@ -39,10 +39,12 @@ function maakNieuws({ station, ik, klank, hemel, halte, bussen, piano, reizigers
 }
 
 /** Waar je nu heen kunt lopen. */
-function maakLijst({ station, halte, bussen, speler, zitten }: Wereldbouw) {
+function maakLijst({ station, halte, bussen, speler, zitten, fiets }: Wereldbouw) {
   const vast = maakBestemmingen(station.wereld);
-  const opStation = () =>
-    [...vast, ...(bussen?.bestemmingen() ?? []), ...stadsdoelen(station.midden, station.code, station.straat.kent)];
+  const opStation = () => [
+    ...fietsgroep(fiets.bestemmingen()), ...vast, ...(bussen?.bestemmingen() ?? []),
+    ...stadsdoelen(station.midden, station.code, station.straat.kent),
+  ];
   return () => {
     if (bussen?.binnen()) return bussen.plekkenBinnen(speler.stand(), zitten.zitHier);
     return [...halte.bestemmingen(speler.stand(), zitten.zitHier), ...(halte.rit() ? [] : opStation())];

@@ -45,7 +45,7 @@ export const haltes = () => [
 ];
 
 /** Bus- en tramhaltes bij het station, met de stoepen verderop en alles wat rijdt. */
-function maakStad(metKaart: boolean, mensen: { houding: Plaats }[], berichten: string[]) {
+function maakStad(metKaart: boolean, { mensen, fietsers }: Record<'mensen' | 'fietsers', { houding: Plaats }[]>, berichten: string[]) {
   const stelsel = maakBusstelsel(BUSSTATION_DELFT.midden, BUSSTATION_DELFT.vooruit, station.midden);
   const vloeren = busvloeren(BUSSTATION_DELFT, stelsel, (een) => vloot.vrij(een));
   const trams = tramhaltes(BUSSTATION_DELFT, station.midden);
@@ -56,7 +56,7 @@ function maakStad(metKaart: boolean, mensen: { houding: Plaats }[], berichten: s
     hindernissen: delen.flatMap((een) => bushindernissen(een.kaart, een.stelsel)),
   });
   const vloot = maakVloot({
-    kaart: BUSSTATION_DELFT, stelsel, navigatie, kent: (plek) => metKaart && station.straat.kent(plek),
+    fietsers: () => fietsers, kaart: BUSSTATION_DELFT, stelsel, navigatie, kent: (plek) => metKaart && station.straat.kent(plek),
     oversteken: vloeren.filter(({ wachtbaar }) => wachtbaar),
     mensen: () => mensen, bijBus: () => {}, speel: () => {}, bijBericht: (tekst) => berichten.push(tekst),
   });
@@ -68,9 +68,11 @@ function maakStad(metKaart: boolean, mensen: { houding: Plaats }[], berichten: s
 }
 
 /** Een stad met bussen, trams en één speler, zonder beeld. `elke` ziet elk beeld. */
-export function speel(vertrekken: Haltevertrek[], letter = 'H', metKaart = true, mensen: { houding: Plaats }[] = []) {
+export function speel(
+  vertrekken: Haltevertrek[], letter = 'H', metKaart = true, mensen: { houding: Plaats }[] = [], fietsers: { houding: Plaats }[] = [],
+) {
   const berichten: string[] = [];
-  const { vloot, opruimen } = maakStad(metKaart, mensen, berichten);
+  const { vloot, opruimen } = maakStad(metKaart, { mensen, fietsers }, berichten);
   vloot.zetVertrekken(vertrekken);
   const { wacht } = haltes().find((een) => een.letter === letter)!;
   const speler = maakSpeler(wacht);

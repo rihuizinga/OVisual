@@ -10,6 +10,7 @@ import { maakBusklank } from '@/lib/3d/wereld/klank/bussen';
 import { maakHalteomroep, type Omroeptrein } from '@/lib/3d/wereld/klank/omroep';
 import { maakMensenklank } from '@/lib/3d/wereld/klank/mensen';
 import { maakSpoorEnWater } from '@/lib/3d/wereld/klank/spoorEnWater';
+import { zetMarktklank } from '@/lib/3d/wereld/klank/markt';
 import { maakStraatklank } from '@/lib/3d/wereld/klank/straat';
 import { maakTreinklank } from '@/lib/3d/wereld/klank/treinen';
 import { maakWeerklank } from '@/lib/3d/wereld/klank/weer';
@@ -106,16 +107,20 @@ const maakRuimtezoeker = (eigenGebouw: boolean, binnen: (plek: Plaats) => boolea
 type Loopt = Pick<Houding, 'snelheid'> & { landt?: boolean };
 
 /** Wat er pas klinkt als je er bent: een station dat klaarstaat, hoor je nog niet. Rijd je weg, dan zwijgen de machines en winkels. */
-function maakStationsklank(geluid: Geluid, wereld: Stationsplaats['wereld'], ik: () => Plaats, onderweg: () => boolean) {
+function maakStationsklank(
+  geluid: Geluid, { wereld, midden }: Pick<Stationsplaats, 'wereld' | 'midden'>, ik: () => Plaats, onderweg: () => boolean,
+) {
   const begin: (() => void)[] = [];
   let machines: ReturnType<typeof zetMachines> | null = null;
   let winkels: ReturnType<typeof maakWinkelsfeer> | null = null;
+  let markt: (() => void) | null = null;
   let sindsWinkels = 0;
   let momenten: ReturnType<typeof maakMomenten> | null = null;
   const stop = () => {
     machines?.opruimen();
     winkels?.opruimen();
-    [machines, winkels] = [null, null];
+    markt?.();
+    [machines, winkels, markt] = [null, null, null];
   };
   return {
     bijBegin: (doe: () => void) => void begin.push(doe),
@@ -123,6 +128,7 @@ function maakStationsklank(geluid: Geluid, wereld: Stationsplaats['wereld'], ik:
       if (!momenten) {
         [machines, momenten] = [zetMachines(geluid, wereld), maakMomenten(geluid, ik)];
         winkels = maakWinkelsfeer(geluid, wereld.winkels);
+        markt = zetMarktklank(geluid, midden);
         for (const doe of begin.splice(0)) doe();
       }
       if (onderweg()) stop();
@@ -154,7 +160,7 @@ export function maakKlank(
   const [straat, rails] = [maakStraatklank(geluid), maakSpoorEnWater(geluid, () => hier)];
   const omroep = maakHalteomroep(geluid.roepOm, erZijn);
   const { stappen, volgReizigers } = maakMensenklank(geluid, navigatie, () => hier);
-  const vast = maakStationsklank(geluid, wereld, () => hier, onderweg);
+  const vast = maakStationsklank(geluid, { wereld, midden }, () => hier, onderweg);
 
   // De tik waarmee je de wereld opent telt al; anders gaat het geluid aan bij de eerste tik hier.
   if (navigator.userActivation?.hasBeenActive) geluid.start();

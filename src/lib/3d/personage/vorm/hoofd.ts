@@ -60,13 +60,16 @@ function oor(u: number, v: number): V3 {
   return [OOR[0] + hoog + z * 0.38, OOR[1] + y, OOR[2] + z];
 }
 
-export function hoofd(bouw: Bouwsel, fijn: boolean, [kolommen, rijen]: readonly [number, number] = fijn ? [60, 46] : [16, 12]) {
+export function hoofd(
+  bouw: Bouwsel, fijn: boolean, [kolommen, rijen]: readonly [number, number] = fijn ? [60, 46] : [16, 12],
+  stof: number | ((u: number, v: number, p: V3) => number) = STOF.hoofd,
+) {
   const dicht = fijn ? 0.55 : 0.4;
   const punt = (u: number, v: number): V3 => {
     const r = hoofdrichting(u, v, dicht);
     const t = tast(GEZICHT, HOOFD, r, 0.17);
     return [HOOFD[0] + r[0] * t, HOOFD[1] + r[1] * t, HOOFD[2] + r[2] * t];
   };
-  bouw.lap({ kolommen, rijen, punt }, { stof: STOF.hoofd, weeg: vast(BOT.hoofd), buurt: GEZICHT, groei: 0 });
+  bouw.lap({ kolommen, rijen, punt }, { stof, weeg: vast(BOT.hoofd), buurt: GEZICHT, groei: 0 });
   if (fijn) bouw.lap({ kolommen: 18, rijen: 9, punt: oor }, { stof: STOF.huid, weeg: vast(BOT.hoofd), beide: true, groei: 0 });
 }

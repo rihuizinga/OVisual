@@ -6,6 +6,7 @@ import type { Houding, Plaats } from '@/lib/3d/wereld/typen';
 import { OPSTIJG_M } from '@/lib/3d/wereld/zoom';
 import { zetDoorkijk } from '../../materiaal/doorkijk';
 import { zetErvoor } from '../../personage/ervoor';
+import { zetKijk } from '../../personage/zicht/kijk';
 import { maakFietsmelding } from '../fiets/metFiets';
 import { kijkNaarIngang, type Acties } from '../spel/acties';
 import type { Wereldbouw } from '../spel/bouwWereld';
@@ -125,6 +126,8 @@ function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, d
     const kijktMee = (loopt || opFiets) && !kijker.doorEigenOgen();
     zetDoorkijk(kijktMee ? houding : null, station.ruimte.bijDeur?.(houding));
     zetErvoor(kijktMee ? toneel.camera.position : null, houding);
+    // In de trein en de bus zie je iedereen ook weerspiegeld in de ruit.
+    zetKijk(halte.binnen() || bussen?.binnen() ? null : toneel.camera);
     const [stoel, { praat }] = [speler.stoel(), reizigers];
     const inTrein = halte.binnen();
     praat?.kader(sec, houding, stoel || inTrein ? { stoel: houding, inTrein, staat: !stoel } : null);

@@ -1,4 +1,4 @@
-import { kiesOnderdelen, onderdeel } from '../../personage/onderdelen';
+import { alleVormen, onderdeel } from '../../personage/onderdelen';
 import { maakPersonages } from '../../personage/personages';
 import type { Personagehouding } from '../../personage/beweging/hand/drager';
 import { willekeurigUiterlijk } from '../../personage/willekeurig';
@@ -32,7 +32,7 @@ function hoeStaat({ houding, scan }: Winkelmens, vast: Handkeuze): Personagehoud
 export function* maakMensenbeeld({ aantal, toeval, wie, draagt }: Opzet) {
   const uiterlijken = Array.from({ length: aantal }, () => willekeurigUiterlijk(toeval));
   // Kleren en haar worden bewaard. Zo zijn ze er al als we iedereen aankleden.
-  for (const naam of new Set(uiterlijken.flatMap(kiesOnderdelen))) {
+  for (const naam of alleVormen(uiterlijken)) {
     yield;
     onderdeel(naam);
   }

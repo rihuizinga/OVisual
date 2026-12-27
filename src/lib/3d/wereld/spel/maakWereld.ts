@@ -6,6 +6,7 @@ import type { Buitenspullen } from '@/lib/3d/omgeving/spullen';
 import type { Grond } from '@/lib/wegen/grond';
 import type { Weer } from '@/services/ov/types';
 import { maakMeerijden } from '@/lib/3d/wereld/halte/meerijden';
+import { zetKijk } from '@/lib/3d/personage/zicht/kijk';
 import type { Doek } from '../bouw/doek';
 import type { Luisteraars } from '../bouw/luisteraars';
 import { maakSpel, type Spel } from '../bouw/maakSpel';
@@ -135,6 +136,7 @@ export function maakWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens
     },
     opruimen() {
       gestopt = true;
+      zetKijk(null);
       bediening.opruimen();
       reis.opruimen();
       spel.bouw.opruimen();

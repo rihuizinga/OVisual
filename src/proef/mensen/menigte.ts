@@ -3,6 +3,7 @@ import { filmischeSfeer } from '@/lib/3d/licht/sfeer';
 import { maakToneel } from '@/lib/3d/omgeving/toneel';
 import { maakToeval } from '@/lib/3d/mensen/bezetting';
 import { maakPersonages } from '@/lib/3d/personage/personages';
+import { zetKijk } from '@/lib/3d/personage/zicht/kijk';
 import { willekeurigUiterlijk } from '@/lib/3d/personage/willekeurig';
 import type { Gebaar, Gezicht, Houding } from '@/lib/3d/wereld/typen';
 
@@ -86,6 +87,7 @@ export function toon(canvas: HTMLCanvasElement) {
       loop(mensen[i]!, sec);
       figuren.zet(i, mensen[i]!, sec);
     }
+    zetKijk(toneel.camera);
     figuren.klaar(toneel.camera.position);
     return performance.now() - begin;
   };

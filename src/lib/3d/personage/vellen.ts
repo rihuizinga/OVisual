@@ -50,7 +50,7 @@ export function maakVellen(groep: THREE.Group, mensen: number, materiaal: THREE.
     },
     /** Eén eenvoudige vorm die alleen schaduw geeft en zelf onzichtbaar blijft. */
     schim(schaduw: THREE.Material): Vel {
-      const nieuw = maakVel('verweg', mensen, materiaal);
+      const nieuw = maakVel('schim', mensen, materiaal);
       const { mesh } = nieuw;
       mesh.name = 'schaduw';
       mesh.castShadow = true;

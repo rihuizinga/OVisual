@@ -17,6 +17,7 @@ import { maakLosProduct, maakSchappen } from './product/schappen';
 import { bouwVast, VER_M } from './vorm/bouwVast';
 import { laatLos, maakScherpte } from './vorm/scherpte';
 import { maakRuiten } from './vorm/ruiten';
+import { maakWijzers } from './beweging/wijzers';
 import { maakWinkellicht, volgOog } from './vorm/verf';
 import { maakAf, type Werk } from './werk';
 
@@ -26,7 +27,7 @@ export const IK = 'ik';
 const AL_GEKOCHT = 0.45;
 
 const TINTEN: Record<Winkelsoort, string> = {
-  supermarkt: '#0b7fc1', kiosk: '#c8322b', koffie: '#1f6f5c', snacks: '#d9480f', bakker: '#b5762c', winkel: '#5a4a8a',
+  supermarkt: '#0b7fc1', kiosk: '#c8322b', koffie: '#1f6f5c', snacks: '#d9480f', bakker: '#b5762c', grill: '#d9591c', winkel: '#5a4a8a',
 };
 
 export interface Winkelopties extends Winkelmaat {
@@ -129,11 +130,9 @@ function* tekenZaak({ indeling, staat, ingang }: Zaak, naam: string, tint: strin
   const schermen = maakSchermen({ indeling, staat, tint, naam, wie: IK });
   const bonnen = maakBonbeeld(indeling, staat, naam);
   const bereid = maakBereidbeeld(indeling, staat.bereiding, (id) => maakLosProduct(id, producten, licht));
+  const wijzers = maakWijzers(indeling);
   const dichtbij = Object.assign(new THREE.Group(), { visible: false });
-  if (deuren) dichtbij.add(deuren.groep);
-  if (bereid) dichtbij.add(bereid.groep);
-  if (bonnen) dichtbij.add(bonnen.mesh);
-  if (schermen) dichtbij.add(schermen.mesh);
+  for (const deel of [deuren?.groep, bereid?.groep, bonnen?.mesh, schermen?.mesh, wijzers?.mesh]) if (deel) dichtbij.add(deel);
   groep.add(vast.groep, schappen.groep, dichtbij);
   const scherpte = maakScherpte(vast.vel);
   yield* scherpte.begin();
@@ -156,6 +155,7 @@ function* tekenZaak({ indeling, staat, ingang }: Zaak, naam: string, tint: strin
       const [poort, maakt] = [poortjes?.ververs(sec, ingang.open() ? [ik, ...mensen] : mensen), bereid?.ververs(sec)];
       deuren?.ververs();
       schermen?.ververs();
+      wijzers?.ververs();
       const rolt = bonnen?.ververs(sec);
       return Boolean(poort || maakt || rolt) || anders;
     },

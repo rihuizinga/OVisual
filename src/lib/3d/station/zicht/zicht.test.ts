@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import type { Plattegrond } from '@/services/ov/types';
 import { voltooi } from '../../navigatie/werk';
 import { doos } from '../basis/vormen';
@@ -100,4 +100,12 @@ test('aan de oude gracht, 400 meter verderop, geeft het station geen schaduw mee
   expect(plein).toBeGreaterThan(0);
   expect(werpers(420)).toBe(0);
   expect(werpers(40)).toBe(plein);
+});
+
+test('bij het bouwen van Delft klaagt three.js nergens over', () => {
+  const klacht = vi.spyOn(console, 'error').mockImplementation(() => {});
+  bouwStationswereld(kaart as unknown as Plattegrond, 'DT')!.opruimen();
+  const vanThree = klacht.mock.calls.filter(([eerste]) => String(eerste).includes('THREE'));
+  klacht.mockRestore();
+  expect(vanThree).toEqual([]);
 });

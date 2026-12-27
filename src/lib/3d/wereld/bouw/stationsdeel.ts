@@ -27,6 +27,7 @@ import { maakHemel } from '../spel/hemel';
 import { maakKlank, type Klank } from '../spel/klank';
 import { maakLigging, type Ligging } from '../spel/ligging';
 import { maakKasten, maakOmstanders } from '../spel/omstanders';
+import { maakAanbouwer } from './aanbouw';
 import { plekOpKaart, type Doek, type Hier } from './doek';
 import type { Wereldbron } from './luisteraars';
 import type { Opruimlijst } from './opruimlijst';
@@ -183,8 +184,7 @@ function metWanden(ruimte: Ruimte, halte: Vervoer, bussen: Pick<Bussen, 'binnen'
 export function maakStationsdeel(
   doek: Doek, plaats: Stationsplaats, gegevens: Stationsgegevens, opties: Deelopties, { bewaar, eerder }: Opruimlijst,
 ) {
-  const { bijBericht } = opties;
-  const { toneel, aarde, speler, kijker, geluid } = doek;
+  const [{ bijBericht }, { code, naam }, { toneel, aarde, speler, kijker, geluid }] = [opties, gegevens, doek];
   const inBus = () => bussen?.binnen() ?? false;
   const klank: Klank = bewaar(maakKlank(plaats, geluid, {
     mijn: () => halte.mijn(), treinen: () => (halte.rit() ? [] : halte.treinen()), inBus, onderweg: () => halte.rit() !== null,
@@ -213,10 +213,10 @@ export function maakStationsdeel(
   const wanden = metWanden(ruimte, halte, bussen);
   const reizigers = bewaar(maakReizigers({
     station: wereld, navigatie: plaats.navigatie, poorten, treinen: halte.treinen, ik: begin, camera: toneel.camera,
-    rustig: !magBewegen(), plaats: { code: gegevens.code, naam: gegevens.naam }, teksten, bijAlarm: klank.poortalarm, dicht: wanden.dicht,
+    rustig: !magBewegen(), plaats: { code, naam }, teksten, bijAlarm: klank.poortalarm, dicht: wanden.dicht,
     passagiers: () => halte.mijn()?.trein.passagiers() ?? [],
   } satisfies Wereldopzet));
-  const fiets = bewaar(zetFiets(doek, { code: gegevens.code, station, klank, drukte: omstanders.drukte }, () => halte));
+  const fiets = bewaar(zetFiets(doek, { code, station, klank, drukte: omstanders.drukte }, () => halte));
   klank.volgReizigers(reizigers.mensen, reizigers.praat);
   const inrichting = zetInrichting(station, {
     aarde, kijker, speler, klank, afval, halte, bussen, piano, reizigers, fiets, poortgang, poorten, bijMelding: bijBericht,
@@ -226,6 +226,7 @@ export function maakStationsdeel(
     station, anker, omgeving, omstanders, ligging, hemel, klank, bussen, piano, poortgang, reizigers, fiets, ...inrichting,
     volgKasten: maakKasten(kijker, () => [...wereld.hindernissen, ...inrichting.winkels.hindernissen()]),
     houdDeur: maakDeurhouder(wereld.openDeur, station.binnen),
+    bouwAan: maakAanbouwer({ code, station: plaats, aarde, thuis: ligging.thuis }),
     /**
      * Je bent met de trein weg: wat je niet meer ziet, kan het geheugen uit. De navigatie, het geluid, het poortje en wat je in je
      * hand hebt blijven, want die gebruikt de rit nog. `opruimen` doet straks de rest. Mag elk beeld.

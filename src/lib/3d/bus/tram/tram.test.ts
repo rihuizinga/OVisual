@@ -1,10 +1,10 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { voltooi } from '../../navigatie/werk';
 import type { Punt } from '../../spoor/spoorpad';
 import { ligtIn } from '../../spoor/wereld';
 import { naarBus, naarWereld, puntNaarWereld } from '../binnen/ligging';
 import { isInBus } from '../binnen/loopdeel';
-import { inBak, speel, vertrek } from '../vloot/speelproef';
+import { inBak, speel, straat, vertrek, zetNoordeinde } from '../vloot/speelproef';
 import { tramhaltes } from './halte';
 import { tramplaats } from './model/bouwTram';
 import { railvorm } from './rails';
@@ -79,7 +79,7 @@ test.each(['B', 'C'])('van perron %s met de tram naar Prinsenhof en daar uitstap
   }
   expect(spel.tot(() => rit.open(), 200, kijkMee)).toBe(true);
   expect(buiten).toEqual([]);
-  expect(berichten.some((tekst) => tekst.startsWith('Halte Prinsenhof.'))).toBe(true);
+  expect(berichten).toContain('Halte Prinsenhof. De straat bij Noordeinde laadt nog. Je kunt hier ook uitstappen.');
   const naarDeur = vloot.plekkenBinnen(speler.stand(), () => {})[0]!.bestemmingen.filter(({ id }) => id.startsWith('tram-deur'));
   expect(naarDeur).toHaveLength(5);
   for (const { plekken } of naarDeur) expect(vloot.navigatie.route(speler.stand(), plekken[0]!)).not.toBeNull();
@@ -90,9 +90,50 @@ test.each(['B', 'C'])('van perron %s met de tram naar Prinsenhof en daar uitstap
   expect(vloot.navigatie.vloerBij(speler.stand())).not.toBeNull();
   // Je loopt een paar stappen door, van de tram af.
   expect(Math.abs(naarBus(rit.stand(), speler.stand()).x)).toBeGreaterThan(TRAM.half + 1);
-  expect(spel.tot(() => vloot.bussen().length === 0, 90)).toBe(true);
+  // Zonder jou rijdt hij door, stopt nog bij Noordeinde en gaat dan uit beeld.
+  expect(spel.tot(() => vloot.bussen().length === 0, 250)).toBe(true);
   expect(berichten.filter((tekst) => tekst.startsWith('geen weg'))).toEqual([]);
   spel.stop();
+});
+
+test('blijf je zitten, dan rijdt de tram door naar Noordeinde, maar pas als daar straat ligt', { timeout: 240_000 }, async () => {
+  const spel = speel([tram(20, 'C')], 'C');
+  const { vloot, speler, berichten } = spel;
+  spel.tot(() => vloot.bussen()[0]?.open() ?? false, 30);
+  const { rit } = vloot.bussen()[0]!;
+  expect(vloot.verder()).toBe(false);
+  expect(spel.doe('instappen')).toBe(true);
+  spel.tot(() => vloot.binnen() && !speler.onderweg(), 20);
+  expect(vloot.verder()).toBe(true);
+  expect(spel.tot(() => rit.stop === 1 && rit.deuren === 1, 200)).toBe(true);
+  spel.tot(() => false, 60);
+  expect(rit.fase).toBe('staat');
+  expect(berichten).toContain('Halte Prinsenhof. De straat bij Noordeinde laadt nog. Je kunt hier ook uitstappen.');
+
+  expect(await zetNoordeinde(true)).toBe(true);
+  const opScherm = vi.spyOn(vloot.bussen()[0]!.beeld, 'toon');
+  expect(spel.tot(() => rit.stop === 2 && rit.deuren === 1, 250)).toBe(true);
+  expect(berichten).toContain('De tram vertrekt. De volgende halte is Noordeinde.');
+  expect(berichten).toContain('Halte Noordeinde. Verder rijden kan nog niet: stap hier uit.');
+  expect(new Set(opScherm.mock.calls.map(([tekst]) => tekst.volgende))).toEqual(new Set(['Noordeinde']));
+  spel.tot(() => false, 40);
+  expect(rit.fase).toBe('staat');
+  const deur = vloot.plekkenBinnen(speler.stand(), () => {})[0]!.bestemmingen.find(({ id }) => id === 'tram-deur-1')!;
+  speler.volg(vloot.navigatie.route(speler.stand(), deur.plekken[0]!)!);
+  spel.tot(() => !speler.onderweg(), 30);
+  expect(spel.doe('uitstappen')).toBe(true);
+  expect(spel.tot(() => !vloot.binnen() && !speler.onderweg(), 15)).toBe(true);
+  expect(vloot.navigatie.vloerBij(speler.stand())?.soort).toBe('straat');
+  // Van de halte kun je over de stoep terug naar Prinsenhof, dwars over de naad tussen de twee kaarten.
+  let klaar: boolean | null = null;
+  void straat.zoekTocht(speler.stand(), { x: -212, y: 0, z: -580 }).then((tocht) => void (klaar = tocht !== null));
+  for (let i = 0; i < 4000 && klaar === null; i++) {
+    straat.ververs(speler);
+    await new Promise((verder) => setTimeout(verder, 0));
+  }
+  expect(klaar).toBe(true);
+  spel.stop();
+  expect(await zetNoordeinde(false)).toBe(false);
 });
 
 test('naar het zuiden rijdt hij niet met je weg, en lijn 1 tekenen we niet na', { timeout: 60_000 }, () => {
@@ -190,6 +231,6 @@ test('de rails liggen anderhalve meter uit elkaar, kijken omhoog en lopen niet d
   for (let i = 0; i < plek.count; i++) {
     expect(vloeren.some(({ vlak }) => ligtIn([plek.getX(i), plek.getZ(i)], vlak))).toBe(false);
   }
-  expect(plek.count).toBeLessThan(500);
+  expect(plek.count).toBeLessThan(1400);
   vorm.dispose();
 });

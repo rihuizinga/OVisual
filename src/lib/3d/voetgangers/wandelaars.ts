@@ -26,14 +26,15 @@ export function komtEraan({ x, z, hoek, snelheid }: Houding, plek: Plaats): bool
 interface Opzet {
   navigatie: RustigeNavigatie;
   kaart: Stoepkaart;
-  drukte: Drukte;
+  /** Wie er om iemand heen is, zonder zijn eigen hond of kinderwagen. */
+  drukteVoor: (r: Reiziger) => Drukte;
   toeval: Toeval;
   /** Fietsers en ander verkeer. */
   verkeer: () => readonly Houding[];
 }
 
 /** Laat iemand zijn route lopen, bij de stoeprand uitkijken, en op zijn doel even blijven staan. */
-export function maakWandelaars({ navigatie, kaart, drukte, toeval, verkeer }: Opzet) {
+export function maakWandelaars({ navigatie, kaart, drukteVoor, toeval, verkeer }: Opzet) {
   function kijktUit(r: Reiziger, sec: number): boolean {
     const { plek, route, volgende } = r.loper;
     const doel = route[volgende];
@@ -60,7 +61,7 @@ export function maakWandelaars({ navigatie, kaart, drukte, toeval, verkeer }: Op
     leef(r: Reiziger, sec: number) {
       const { loper } = r;
       if (r.fase === 'loopt' && !kijktUit(r, sec)) {
-        const voortgang = volgRoute(navigatie, loper, sec, drukte);
+        const voortgang = volgRoute(navigatie, loper, sec, drukteVoor(r));
         if (voortgang === 'onderweg') return;
         [r.fase, r.nog, r.gebaarNog] = ['is er', voortgang === 'klaar' ? blijf() : 1, 0];
       }

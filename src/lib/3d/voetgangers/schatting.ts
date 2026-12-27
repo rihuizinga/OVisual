@@ -3,6 +3,9 @@ import { deelOpUur } from '../reizigers/bezetting';
 
 /** Hooguit zoveel voetgangers tegelijk in de kring om je heen. */
 export const MEESTE = 44;
+/** Samen met de reizigers en winkelende mensen in je buurt worden het er nooit meer dan dit, anders wordt een telefoon traag. */
+export const SAMEN = 90;
+export const BUURT_M = 110;
 
 /** Schatting per uur, als deel van een drukke middag in het centrum. We weten niet hoeveel mensen er echt zijn. */
 const WERKDAG = [

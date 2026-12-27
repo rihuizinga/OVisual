@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { maakToeval } from '@/lib/rekenen/toeval';
+import { maakDrukte } from '../navigatie';
+import { STANDAARD } from '../personage/uiterlijk';
+import { maakReiziger } from '../reizigers/reiziger';
 import { leesDelft } from '../wereld/plaats/delftseStraat';
 import { bouwStationsplaats, type Stationsplaats } from '../wereld/plaats/stationsplaats';
 import { maakSpeler } from '../wereld/speler';
@@ -8,6 +11,7 @@ import type { Houding, Plaats } from '../wereld/typen';
 import { maakVoetgangers } from './maakVoetgangers';
 import { zitErEenMuurTussen } from './plekkeuze';
 import { MEESTE, schatVoetgangers } from './schatting';
+import { maakGezelschap } from './gezelschap';
 import { maakStoepkaart, RIJBAAN } from './stoepkaart';
 import { komtEraan } from './wandelaars';
 import { vakje } from './wandelroute';
@@ -130,4 +134,45 @@ test('iemand wacht voor een fiets die eraan komt, niet voor een die al voorbij i
   expect(komtEraan(fiets, { x: 1, y: 0, z: 8 })).toBe(false);
   expect(komtEraan(fiets, { x: 6, y: 0, z: -8 })).toBe(false);
   expect(komtEraan({ ...fiets, snelheid: 0 }, { x: 1, y: 0, z: -8 })).toBe(false);
+});
+
+test('wie iets bij zich heeft loopt er niet zelf omheen, en rust soms uit op de rollator', () => {
+  const [beeld, drukte] = [{ geefInHand: vi.fn() }, maakDrukte()];
+  const gezelschap = maakGezelschap({ aantal: 40, beeld, drukte, vrij: () => true, toeval: maakToeval(3) });
+  const mensen = Array.from({ length: 40 }, (_, nr) => Object.assign(maakReiziger(nr), { aanwezig: true, fase: 'loopt' as const }));
+  mensen.forEach((r, i) => Object.assign(r.loper, { plek: { x: i * 10, y: 0, z: 0 }, hoek: 0 }));
+  const kaal = { ...STANDAARD, accessoires: { ...STANDAARD.accessoires, tas: { soort: 'geen' as const, kleur: '#000000' } } };
+  const beeldje = () => {
+    for (const r of mensen) {
+      gezelschap.houdVast(r);
+      gezelschap.zet(r, SEC, true);
+    }
+  };
+  for (const r of mensen) {
+    r.uiterlijk = kaal;
+    // Net zo lang tot iedereen iets heeft.
+    while (gezelschap.drukteVoor(r) === drukte) gezelschap.komt(r);
+  }
+  beeldje();
+  const rijders = mensen.filter(({ houding }) => 'duwt' in houding && houding.duwt);
+  expect(rijders.length).toBeGreaterThan(5);
+  drukte.zet(gezelschap.omstanders(mensen));
+  for (const r of rijders) {
+    const zien = (wie: typeof drukte) => {
+      let aantal = 0;
+      wie.rond(r.loper.plek, 2, () => void aantal++);
+      return aantal;
+    };
+    expect(zien(drukte)).toBe(1);
+    expect(zien(gezelschap.drukteVoor(r))).toBe(0);
+    Object.assign(r, { fase: 'is er', nog: 20 });
+  }
+  beeldje();
+  const zittend = rijders.filter(({ houding }) => (houding as { zit?: boolean }).zit);
+  expect(zittend.length).toBeGreaterThan(0);
+  expect(zittend.length).toBeLessThan(rijders.length);
+  for (const r of zittend) r.nog = 2;
+  beeldje();
+  expect(zittend.every(({ houding }) => !(houding as { zit?: boolean }).zit)).toBe(true);
+  gezelschap.opruimen();
 });

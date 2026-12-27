@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  kiesGesprek, leegGeheugen, maakPersoon, past, uitkomstVan, UITKOMSTEN, type Gebeurtenis, type Gesprek, type Omgeving, type Rol,
+  kiesGesprek, leegGeheugen, maakPersoon, past, uitkomstVan, UITKOMSTEN, type Gebeurtenis, type Gesprek, type Omgeving, type Persoon,
+  type Rol,
 } from '@/lib/gesprek';
-import { laadGesprekken, laadZwartrijzinnen } from './index';
+import { laadFietsdiefstalzinnen, laadGesprekken, laadZwartrijzinnen } from './index';
 import { eindes, zinnenVan } from './keuring';
 import { voorbeeld } from './voorbeeld';
 
@@ -16,6 +17,12 @@ const mis = (delen: readonly Gesprek[], zoek: RegExp) =>
   delen.flatMap((deel) => alles(deel).filter((zin) => zoek.test(zin)).map((zin) => `${deel.id}: ${zin}`));
 /** Nooit dreigen, geen geweld en geen echte bedragen. */
 const NOOIT = /\d|€|\b(euro|gevangenis|cel|handboeien|arrest\w*|slaan|sla je|pistool|wapenstok|aangifte|rechter)\b/i;
+const keurKort = (zinnen: Readonly<Record<string, readonly string[]>>) => {
+  expect(Object.values(zinnen).every(({ length }) => length >= 6)).toBe(true);
+  const plat = Object.values(zinnen).flat();
+  expect(new Set(plat).size).toBe(plat.length);
+  expect(plat.filter((zin) => zin.length > 70 || NOOIT.test(zin) || /[{}]/.test(zin))).toEqual([]);
+};
 const einden = (deel: Gesprek) => Object.keys(deel.knopen).filter((naam) => eindes(deel).includes(deel.knopen[naam]!));
 
 describe('zwartrijden', () => {
@@ -68,10 +75,45 @@ describe('zwartrijden', () => {
   });
 
   it('heeft korte zinnen voor aankomen, wegrennen en de conducteur', async () => {
-    const zinnen = Object.values(await laadZwartrijzinnen());
-    expect(zinnen.every(({ length }) => length >= 6)).toBe(true);
-    const plat: string[] = zinnen.flat();
-    expect(new Set(plat).size).toBe(plat.length);
-    expect(plat.filter((zin) => zin.length > 70 || NOOIT.test(zin) || /[{}]/.test(zin))).toEqual([]);
+    keurKort(await laadZwartrijzinnen());
+  });
+});
+
+describe('fietsdiefstal', () => {
+  const politie = over('fietsdiefstal');
+  const eigenaar = over('fietsTerug');
+  const STRAAT: Omgeving = voorbeeld({ plek: ['buiten'] });
+
+  it('kan met de politie op zes manieren, en met de eigenaar op elke leeftijd', () => {
+    expect(politie.length).toBeGreaterThanOrEqual(6);
+    expect(politie.every(({ rol }) => rol === 'politie')).toBe(true);
+    expect(eigenaar.some(({ rol }) => rol)).toBe(false);
+    for (const leeftijd of ['kind', 'jong', 'volwassen', 'oud'] as const) {
+      expect(eigenaar.some((deel) => !deel.leeftijd || deel.leeftijd.includes(leeftijd)), leeftijd).toBe(true);
+    }
+  });
+
+  it('eindigt altijd met teruggeven, lenen of doorfietsen, en al die drie kunnen', () => {
+    const alledrie = [...UITKOMSTEN.fietsdiefstal].sort();
+    for (const deel of [...politie, ...eigenaar]) expect(einden(deel).sort(), deel.id).toEqual(alledrie);
+    expect(uitkomstVan({ knoop: 'teruggeven', klaar: 'einde' })).toBe('teruggeven');
+    expect(uitkomstVan({ knoop: 'nee', klaar: null })).toBeNull();
+  });
+
+  it('is het eerste waar ze over beginnen, ook als de eigenaar haast heeft', () => {
+    const krijgt = (gebeurt: Gebeurtenis, wie: Partial<Persoon>) => {
+      const aanbod = kiesGesprek(lijst, { ...STRAAT, gebeurt: [gebeurt] }, { ...maakPersoon(4, 'oud'), ...wie }, leegGeheugen());
+      return aanbod?.soort === 'gesprek' && aanbod.gesprek.als?.gebeurt;
+    };
+    expect(krijgt('fietsdiefstal', { rol: 'politie' })).toBe('fietsdiefstal');
+    for (const afstand of [undefined, 'haast', 'rust', 'koptelefoon'] as const)
+      expect(krijgt('fietsTerug', { afstand })).toBe('fietsTerug');
+  });
+
+  it('dreigt nooit, en een agent zegt altijd u', async () => {
+    expect(mis([...politie, ...eigenaar], NOOIT)).toEqual([]);
+    const vanAgent = politie.flatMap(zinnenVan).filter((zin) => /\b(jij|jou|jouw)\b/i.test(zin));
+    expect(vanAgent).toEqual([]);
+    keurKort(await laadFietsdiefstalzinnen());
   });
 });

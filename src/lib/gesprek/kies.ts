@@ -12,7 +12,7 @@ export type Aanbod =
   | { soort: 'weigert'; zegt: string };
 
 /** Komt iemand hiervoor naar je toe, dan gaat het daar eerst over. Het belangrijkste staat vooraan. */
-const EERST: readonly Gebeurtenis[] = ['zwartrijden', 'kaartcontrole'];
+const EERST: readonly Gebeurtenis[] = ['zwartrijden', 'fietsdiefstal', 'fietsTerug', 'kaartcontrole'];
 
 /** Recent gevoerde gesprekken komen pas terug als er niets nieuws meer is. */
 function minstGehoord(lijst: readonly Gesprek[], gehad: readonly string[]): Gesprek[] {
@@ -63,6 +63,10 @@ function terugzien(lijst: readonly Gesprek[], eerder: Ontmoeting, toeval: Toeval
 export function kiesGesprek(
   lijst: readonly Gesprek[], nu: Omgeving, persoon: Persoon, geheugen: Geheugen, toeval: Toeval = Math.random,
 ): Aanbod | null {
+  // Wie zijn fiets terug wil, praat altijd, ook met haast of muziek op.
+  if (nu.gebeurt?.includes('fietsTerug') && persoon.afstand) {
+    return kiesGesprek(lijst, nu, { ...persoon, afstand: undefined }, geheugen, toeval);
+  }
   if (persoon.afstand === 'rust' || persoon.afstand === 'koptelefoon') {
     return { soort: 'weigert', zegt: kiesUit(WEIGERT[persoon.afstand], toeval) };
   }

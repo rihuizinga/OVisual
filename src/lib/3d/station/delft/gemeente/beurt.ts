@@ -19,12 +19,13 @@ export type Stand = 'rust' | 'kies' | 'wacht' | 'opgeroepen' | 'antwoord';
 const BEGIN: readonly Oproep[] = [
   { nummer: 'A 14', balie: 3 }, { nummer: 'B 07', balie: 8 }, { nummer: 'A 13', balie: 5 }, { nummer: 'C 02', balie: 11 },
 ];
+/** Alleen aan deze balies werkt iemand, dus alleen daar word je geroepen. */
+export const BEMAND: readonly number[] = BEGIN.map(({ balie }) => balie);
 /** Eerst zijn er nog twee anderen; om de zoveel seconden is er iemand aan de beurt. */
 const [VOOR_JOU, TUSSEN_S] = [2, 7];
 const ANTWOORD_S = 9;
 /** Zo lang mag je erover doen voordat alles opnieuw begint. */
 const VERGEET_S: Partial<Record<Stand, number>> = { kies: 40, opgeroepen: 240 };
-const AANTAL_BALIES = 12;
 
 const opvolger = (nummer: string) => `${nummer[0]} ${String((Number(nummer.slice(2)) % 99) + 1).padStart(2, '0')}`;
 
@@ -43,17 +44,11 @@ export function maakBeurt(roep: (jij: boolean) => void) {
     laatste = { ...laatste, [letter]: nummer };
     return nummer;
   };
-  const vrij = () => {
-    const bezet = new Set(rij.map(({ balie }) => balie));
-    for (let i = 1; ; i++) {
-      const balie = ((rij[0]!.balie + i * 5 - 1) % AANTAL_BALIES) + 1;
-      if (!bezet.has(balie)) return balie;
-    }
-  };
   function volgende() {
     const jij = wachtenden === 0;
     const nummer = jij ? mijn! : trek(VRAGEN[vraag].letter === 'A' ? 'B' : 'A');
-    rij = [{ nummer, balie: vrij() }, ...rij.slice(0, 3)];
+    // Wie het langst geleden iemand riep, is weer vrij.
+    rij = [{ nummer, balie: rij.at(-1)!.balie }, ...rij.slice(0, 3)];
     versie++;
     if (jij) ga('opgeroepen');
     else [wachtenden, tijd] = [wachtenden - 1, 0];

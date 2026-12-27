@@ -4,13 +4,13 @@ import { doos, stang } from '../../basis/vormen';
 import { ZWART } from '../../onderdelen/verven';
 import { zetNeer } from '../../verticaal/helling';
 import { tekenCijfer, tekenMededeling, tekenZuil } from './beelden';
-import type { Beurt } from './beurt';
-import { AANTAL_BALIES, balieWeg, langsBaan, NUMMERZUILEN, SCHERMEN, SCHOTTEN, vanaf } from './indeling';
-import { LAKWIT, opPlek, schermOpArm } from './meubels';
+import { BEMAND, type Beurt } from './beurt';
+import { AANTAL_BALIES, balieWeg, BLAD_DIK, BLAD_Y, langsBaan, NUMMERZUILEN, SCHERMEN, SCHOTTEN, vanaf } from './indeling';
+import { LAKWIT, opPlek, schermOpArm, stoel } from './meubels';
 import { maakOproepscherm, type Schermvlak } from './oproepscherm';
 import { OPENING, plafondhoogte } from './plan';
+import { ACHTER_M } from './werkplekken';
 
-const [BLAD_Y, BLAD_DIK] = [OPENING.onder, 0.05];
 /** Een schot staat dwars op de wand en steekt aan twee kanten uit. */
 const [SCHOT_HOOG, SCHOT_DIEP, SCHOT_DIK] = [1.45, 1, 0.05];
 
@@ -70,6 +70,12 @@ export function bouwBalies(plaats: Bouwplaats, beurt: Beurt) {
   schotten(plaats);
   for (let nummer = 1; nummer <= AANTAL_BALIES; nummer++) {
     zetNeer(plaats, opPlek(langsBaan(balieWeg(nummer))), schermOpArm(0.5, BLAD_Y + BLAD_DIK, -0.3, 160));
+  }
+  // Waar iemand werkt, staan een stoel en een toetsenbord.
+  for (const nummer of BEMAND) {
+    const stand = langsBaan(balieWeg(nummer));
+    zetNeer(plaats, opPlek({ ...stand, plek: vanaf(stand, 0, -ACHTER_M) }), stoel());
+    zetNeer(plaats, opPlek(stand), [doos([0.42, 0.018, 0.14], [0, BLAD_Y + BLAD_DIK, -0.31], ZWART)]);
   }
   schermen(plaats, beurt);
   const zuil = plaats.borden.beeld('nummerzuil', 200, 280, tekenZuil);

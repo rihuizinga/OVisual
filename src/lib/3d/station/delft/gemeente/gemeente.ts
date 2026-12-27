@@ -11,6 +11,8 @@ import { KAARTPUNT } from '../plan';
 import { maakBeeld } from './beeld';
 import { STIJL, stijlen } from './ruimte';
 import { legGoot } from './stoep';
+import { maakWerkplekken } from './werkplekken';
+import type { Gemeentehal } from '../../typen';
 import { legBediening } from './bediening';
 import { BANK_HOOG, HINDERNISSEN, KAMERS, ZITPLEKKEN } from './indeling';
 import {
@@ -90,12 +92,17 @@ function legIndeling(plaats: Bouwplaats) {
 }
 
 /** De publiekshal van de gemeente. Vloeren en glas staan er meteen; de rest komt als je dichtbij bent en gaat daarna weer weg. */
-export function bouwGemeente(plaats: Bouwplaats, straat: Straathoogte = maakStraathoogte(KAARTPUNT)) {
+export function bouwGemeente(
+  plaats: Bouwplaats, open: () => boolean = () => false, straat: Straathoogte = maakStraathoogte(KAARTPUNT),
+): Gemeentehal {
   plaats.laag = 'boven';
   legVloeren(plaats);
   legWaarschuwing(plaats);
   legGoot(plaats, straat);
   zetGlas(plaats);
   legIndeling(plaats);
-  plaats.bewegers.push(maakBeeld(plaats, legBediening(plaats)));
+  const beurt = legBediening(plaats);
+  const beeld = maakBeeld(plaats, beurt);
+  plaats.bewegers.push(beeld);
+  return maakWerkplekken(plaats.stelsel, beurt, { open, staatEr: beeld.staatEr });
 }

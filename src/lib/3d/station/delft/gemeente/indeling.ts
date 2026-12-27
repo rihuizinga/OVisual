@@ -1,6 +1,10 @@
 import type { Punt } from '../../../spoor/spoorpad';
 import { BALIELIJN, glasBij, OPENING } from './plan';
 
+/** Bovenkant van het werkblad van de balies. */
+export const [BLAD_Y, BLAD_DIK] = [OPENING.onder, 0.05];
+export const OPENING_BLAD = BLAD_Y + BLAD_DIK;
+
 /** Waar de meubels staan: midden, en de kant waar de voorkant naartoe kijkt. Alle plekken zijn geschat naar foto's van de eigenaar. */
 export interface Stand {
   plek: Punt;
@@ -44,6 +48,8 @@ export function vanaf({ plek, voor }: Stand, opzij: number, vooruit: number): Pu
   return [plek[0] + voor[1] * opzij + voor[0] * vooruit, plek[1] - voor[0] * opzij + voor[1] * vooruit];
 }
 
+/** Hier sta je als je iets vraagt: zo ver dat wie op een stoel zit, nog kan opstaan. */
+export const VOOR_BALIE_M = 1.9;
 /** Twee stoelen voor elke balie. */
 export const BALIESTOELEN: readonly Zit[] = Array.from({ length: AANTAL_BALIES }, (_, i) => i + 1).flatMap((nummer) => {
   const stand = langsBaan(balieWeg(nummer));

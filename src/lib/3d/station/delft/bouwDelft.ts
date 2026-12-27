@@ -21,6 +21,7 @@ import { bouwRoltrappen } from '../verticaal/roltrap';
 import { bouwTrap } from '../verticaal/trap';
 import { zetBalie } from './balie/balie';
 import { bouwGemeente } from './gemeente/gemeente';
+import { KANTOORTIJD } from './gemeente/werkplekken';
 import { STRAATGAT } from './gemeente/plan';
 import { bouwGemeentepui } from './gemeentepui/pui';
 import { bouwGevel } from './gevel';
@@ -186,7 +187,7 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
   yield* legPerrons(plaats, plan, dicht, schermen, klokken);
   yield;
   const { poorten } = maakBediening(plaats);
-  bouwGemeente(plaats);
+  const gemeente = bouwGemeente(plaats, maakOpen(KANTOORTIJD));
   yield;
   versierWinter(plaats, VIDEHEKKEN, seizoen, rustig);
   schermen.bouw(seizoen.winter ? { rustig } : null);
@@ -202,6 +203,7 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
     stalling,
     piano,
     informatie,
+    gemeente,
     y: PERRONVLOER_Y,
     gaten: [VIDE, HELLINGGAT, [...STRAATGAT]],
     vervangt: [GEBOUW],

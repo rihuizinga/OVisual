@@ -37,13 +37,12 @@ test('zelf rijd je over stoep en trambaan, een ander houdt zich aan de weg, en i
 
 test('kriskras door Delft blijf je op de fiets, ook over stoep en plein, en rijd je nooit van een rand', { timeout: 60_000 }, async () => {
   const delft = await maakDelft();
-  const { fiets, speler, station: { navigatie } } = delft;
+  const { fiets, speler, grond, station: { navigatie } } = delft;
   speler.verplaats(huurding(delft).sta!());
   doe(delft, 'incheck');
   doe(delft, 'huur');
   expect(langs(delft, zoekWeg(delft).van)).toBe(true);
-  for (let t = 0; t < 1; t += SEC) fiets.ververs(SEC, STIL, 0);
-  doe(delft, 'op');
+  expect(fiets.rijdt()).toBe(true);
   const toeval = maakToeval(11);
   const bezocht = new Set<string>();
   let [stuur, gereden, koers]: [Stuur, number, number] = [STIL, 0, 0];
@@ -70,7 +69,10 @@ test('kriskras door Delft blijf je op de fiets, ook over stoep en plein, en rijd
     if (na.gebaar !== 'fietsen') continue;
     gefietst++;
     if (vloer?.id.startsWith('stoep:')) opStoep++;
-    expect(vloer?.soort === 'straat' || vloer?.id === 'stallinghelling', `${vloer?.id} ${na.x} ${na.z}`).toBe(true);
+    // Op de drempel van een helling of deur stap je pas af als je voorwiel er ook helemaal op staat.
+    const onderWielen = [-0.6, 0, 0.6].map((m) =>
+      grond.rijdbaar({ x: na.x + Math.sin(na.hoek) * m, y: na.y, z: na.z - Math.cos(na.hoek) * m }));
+    expect(onderWielen.some((deel) => deel?.soort === 'straat'), `${vloer?.id} ${na.x} ${na.z}`).toBe(true);
     bezocht.add(`${Math.round(na.x / 20)} ${Math.round(na.z / 20)}`);
   }
   expect(gefietst).toBeGreaterThan(11_000);

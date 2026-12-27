@@ -26,13 +26,13 @@ test('huren, over de helling naar buiten, fietsen, neerzetten, terugvinden en in
   expect(eerste).toMatchObject({ gebaar: 'staan', fiets: { aanDeHand: true } });
   expect(Math.hypot(eerste.x - balie.x, eerste.z - balie.z)).toBeLessThan(0.5);
   expect(keuzes(delft).map(({ id }) => id)).not.toContain('op');
+  // Met de fiets aan de hand hoor je geen trappers.
+  expect(hoor()).toBeNull();
 
   const weg = zoekWeg(delft);
   expect(langs(delft, weg.van)).toBe(true);
-  // Met de fiets aan de hand hoor je geen trappers.
-  expect(hoor()).toBeNull();
-  for (let t = 0; t < 1; t += SEC) fiets.ververs(SEC, STIL, 0);
-  doe(delft, 'op');
+  // Buiten stap je op door gewoon vooruit te gaan.
+  expect(fiets.rijdt()).toBe(true);
   kijker.zetZoom(300);
   const ver = { x: weg.van.x + Math.sin(weg.hoek) * 17, y: 0, z: weg.van.z - Math.cos(weg.hoek) * 17 };
   expect(stuurNaar(delft, ver, 3, 20)).toBe(true);
@@ -49,9 +49,8 @@ test('huren, over de helling naar buiten, fietsen, neerzetten, terugvinden en in
   fiets.ververs(SEC, { ...STIL, vooruit: -1 }, 0);
   expect(hoor()).toMatchObject({ trapt: false, remt: true });
   for (let t = 0; t < 2; t += SEC) fiets.ververs(SEC, { ...STIL, vooruit: fiets.ververs(0, STIL, 0)!.snelheid > 0.1 ? -1 : 0 }, 0);
-  doe(delft, 'af');
-  fiets.ververs(SEC, STIL, 0);
   doe(delft, 'standaard');
+  fiets.ververs(SEC, STIL, 0);
   expect(fiets.heeft()).toBe(false);
   expect(station.navigatie.vloerBij(speler.stand())).not.toBeNull();
   // De verhuur neemt hem pas terug als hij er echt staat.
@@ -123,7 +122,8 @@ test('met een fiets kijk je rond door te vegen: stilstaand zolang je wilt, rijde
   doe(delft, 'huur');
   const weg = zoekWeg(delft);
   expect(langs(delft, weg.van)).toBe(true);
-  for (let t = 0; t < 1; t += SEC) fiets.ververs(SEC, STIL, 0);
+  for (let t = 0; t < 3; t += SEC) fiets.ververs(SEC, { ...STIL, vooruit: fiets.ververs(0, STIL, 0)!.snelheid > 0.1 ? -1 : 0 }, 0);
+  doe(delft, 'af');
   const kijk = { hoek: speler.stand().hoek, helling: HELLING };
   const mee = maakMeekijker(kijk);
   const speel = (sec: number, vooruit = 0) => {

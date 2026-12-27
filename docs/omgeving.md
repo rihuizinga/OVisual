@@ -316,6 +316,12 @@ Die meting stamt van voordat huizen achter huizen werden weggelaten. Sindsdien k
 (oude gracht: 199 bij 5000 per vak, 218 bij 1000) en schelen ze daar 78.000 driehoeken.
 Grovere tegels ophalen helpt ook, maar dan verdwijnen er hele gebouwen in de verte.
 
+## Waar een brug op de straat uitkomt
+
+Op de kaart ligt de kademuur tussen een brug en de straat, een stoeprand hoger dan allebei. `straat/kaart/brughoofd.ts` laat het wegdek
+eroverheen lopen, op precies de plek waar de loopvloer dat ook doet (`navigatie/vloeren/brughoofd.ts`). Komt de brug op een stoep uit,
+dan ligt daar wel een band. Dat er in het echt geen drempel ligt, is een aanname: de kaart kent geen stoeprandhoogtes.
+
 ## Straatspullen
 
 Bomen, lantaarns, bankjes, fietsenrekken, bakken en paaltjes staan op hun echte plek uit de BGT (`/api/buitenspullen`).

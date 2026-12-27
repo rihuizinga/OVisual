@@ -209,3 +209,12 @@ voertuigen zijn niet relevant). Geldt voor alle schermen, ook 3D.
 **Kaart (gedeeld)**: kijkrichting als kegel in `src/lib/kompas/` en
 `src/components/kaart/`. Breder bij onzekerheid, weg zonder betrouwbare meting.
 Locatie en richting blijven op het apparaat.
+
+## Werken met meer agents
+- Een nieuwe agent die bouwt of test krijgt meteen een eigen cloudcomputer. Op de
+  gezamenlijke computer draaien alleen samenvoegen, uitbrengen en licht werk.
+- Is een computer tien minuten te vol (drukte boven anderhalf keer het aantal kernen,
+  minder dan 2,5 GB geheugen of 5 GB schijf vrij), dan verhuist de zwaarste agent zonder
+  dat de eigenaar het vraagt. Eerst het werk pushen en overdragen, dan pas stoppen.
+- Sluit je eigen browsers en testservers na elke test. Is een agent klaar en staat het
+  werk op main, dan gaat die computer dicht.

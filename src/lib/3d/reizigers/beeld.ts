@@ -10,8 +10,8 @@ const HOGER_M = 4;
 const PAS_M = 0.7;
 
 /** Tekent alle reizigers samen, met één set tekenopdrachten. Wie je niet ziet, tekenen we niet. */
-export function maakBeeld(reizigers: readonly Reiziger[], kleerkast: Kleerkast) {
-  const personages = maakPersonages(reizigers.map(({ uiterlijk }) => uiterlijk));
+export function maakBeeld(reizigers: readonly Reiziger[], kleerkast: Kleerkast, { zuinig = false } = {}) {
+  const personages = maakPersonages(reizigers.map(({ uiterlijk }) => uiterlijk), { zuinig });
   // Alles één keer aantrekken, zodat elk kledingstuk al getekend is voordat iemand het echt draagt.
   for (const uiterlijk of kleerkast.alles) personages.zetUiterlijk(0, uiterlijk);
   const zichtbaar = reizigers.map(() => true);

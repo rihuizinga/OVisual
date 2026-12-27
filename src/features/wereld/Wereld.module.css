@@ -32,6 +32,23 @@
   height: max(100%, 100lvh);
 }
 
+/* Safari op een iPhone tekent van een vast scherm niets onder zijn balk. Hier ligt de wereld daarom gewoon in de pagina;
+   die kan niet schuiven. `--scherm` is de hoogte van het toestel. */
+.wereld[data-doorlopend] {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100dvh;
+  touch-action: none;
+}
+
+.wereld[data-doorlopend] .beeld {
+  height: max(100%, 100lvh, var(--scherm, 0px));
+}
+
+:root:has(.wereld[data-doorlopend]) {
+  overscroll-behavior: none;
+}
+
 .beeld canvas {
   display: block;
   width: 100%;

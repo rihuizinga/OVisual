@@ -58,5 +58,6 @@ test('een bankje op lage grond houdt je tegen, en landen doe je op de grond', ()
   for (let i = 0; i < 1e5 && !vlakbij(landing()); i++) straat.ververs(wie);
   const plek = landing()!;
   expect(vlakbij(plek)).toBe(true);
-  expect(plek.y).toBeCloseTo(grond(plek.x, plek.z), 5);
+  // Gras en erven liggen een haar lager dan de stoep.
+  expect(Math.abs(plek.y - grond(plek.x, plek.z))).toBeLessThan(0.01);
 });

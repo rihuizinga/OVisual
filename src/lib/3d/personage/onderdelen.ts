@@ -96,7 +96,7 @@ export const bloteArmen = (kleding: Uiterlijk['kleding']) => eigenMouwen(kleding
 
 /** Een das in de hals van een open jas herken je ook van ver. */
 const dasInZicht = ({ jas: { soort } }: Uiterlijk['kleding'], das: string) =>
-  soort === 'uniform' || (das !== 'geen' && das !== 'naamkaartje' && (soort === 'blazer' || soort === 'dienstvest'));
+  soort === 'uniform' || (das !== 'geen' && das !== 'naamkaartje' && ['blazer', 'dienstblazer', 'dienstvest'].includes(soort));
 
 /** Een tas opzij komt in een rolstoel tussen de wielen; een rugzak ligt op schoot. */
 const opHeup = (tas: Uiterlijk['accessoires']['tas']['soort']) => tas !== 'geen' && tas !== 'rugzak';
@@ -146,7 +146,7 @@ export function maakMasker({ haar: { soort }, kleding, accessoires: a }: Uiterli
     bit(DEEL.mouw, eigenMouwen(kleding)) |
     bit(DEEL.pand, ['mantel', 'regenjas'].includes(kleding.jas.soort)) |
     bit(DEEL.rok, kleding.boven.soort === 'jurk' || kleding.onder.soort === 'rok' || kleding.onder.soort === 'langerok') |
-    bit(DEEL.uniform, kleding.jas.soort === 'uniform') |
+    bit(DEEL.uniform, ['uniform', 'dienstblazer', 'politie'].includes(kleding.jas.soort)) |
     bit(DEEL.das, dasInZicht(kleding, a.das.soort)) |
     bit(DEEL.dienstpet, a.hoed.soort === 'dienstpet' && soort !== 'hoofddoek') |
     bit(DEEL.rugzak, a.tas.soort === 'rugzak') |
@@ -155,7 +155,7 @@ export function maakMasker({ haar: { soort }, kleding, accessoires: a }: Uiterli
 }
 
 /** Jassen waar je de trui ook van een meter of tien onder ziet. */
-const WIJD_OPEN: readonly Uiterlijk['kleding']['jas']['soort'][] = ['jack', 'blazer', 'vest'];
+const WIJD_OPEN: readonly Uiterlijk['kleding']['jas']['soort'][] = ['jack', 'blazer', 'dienstblazer', 'vest'];
 
 /** De vormen waarmee je iemand van een afstand ziet: wat iedereen heeft, en losse stukken voor wat deze persoon draagt. */
 export function kiesVanVer(uiterlijk: Uiterlijk): { midden: string[]; verweg: string[] } {
@@ -165,6 +165,7 @@ export function kiesVanVer(uiterlijk: Uiterlijk): { midden: string[]; verweg: st
   if (a.koptelefoon) stukken.push('koptelefoon');
   if (a.tas.soort === 'schoudertas') stukken.push('dwarsband');
   if (buiten.soort === 'schort') stukken.push('schort');
+  if (buiten.soort === 'politie') stukken.push('borstband');
   if (WIJD_OPEN.includes(buiten.soort)) stukken.push('openjas');
   return {
     midden: ['midden', ...stukken.map((stuk) => `midden:${stuk}`)],

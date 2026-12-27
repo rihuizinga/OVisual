@@ -41,6 +41,8 @@ interface Opzet {
 }
 
 const [ELKE_S, GEBAAR_S] = [0.2, 1.4];
+/** Een verre route uitrekenen duurt even. Zo vaak kijken we of je al loopt; tot dan blijft je keuze staan. */
+const GEDULD = 25;
 /** Loop je zo ver weg, dan ben je er klaar mee. */
 const LOS_M = 3;
 /** Wie rent, wil ergens heen. */
@@ -98,6 +100,8 @@ function maakKeuze({ dingen, speler, navigatie, zichtbaar }: Required<Pick<Opzet
   let erbij: Bedienbaar | null = null;
   /** Zelf aangetikt of uit de lijst gekozen: dan wisselt de knop niet vanzelf. */
   let gekozen = false;
+  /** Hoeveel keer we nog wachten tot je begint te lopen naar wat je koos. */
+  let geduld = 0;
   let rustig = false;
   let stippen: Bedienbaar[] = [];
   const ver = (wat: Bedienbaar) => plat(speler.stand(), wat.plek());
@@ -135,18 +139,20 @@ function maakKeuze({ dingen, speler, navigatie, zichtbaar }: Required<Pick<Opzet
       }
     },
     aanTeTikken: () => ({ lopen: dingen, zitten: buren, vliegen: () => [] })[speler.bezig()](),
-    wijsAan: (wat: Bedienbaar) => void ([ding, gekozen] = [wat, true]),
+    wijsAan: (wat: Bedienbaar) => void ([ding, gekozen, geduld] = [wat, true, GEDULD]),
     ververs(snelheid: number) {
       rustig = speler.bezig() === 'lopen' && !speler.onderweg() && snelheid <= RENT_MS;
       if (speler.bezig() === 'zitten') return kiesZittend();
       // Net opgestaan: 'Sta op' slaat nergens meer op.
       if (ding?.id === OPSTAAN) [ding, gekozen] = [null, false];
       const loopt = speler.bezig() === 'lopen';
+      // Loop je al, of stuur je zelf, dan is het wachten voorbij.
+      geduld = speler.onderweg() || snelheid > 0.1 ? 0 : geduld - 1;
       // Wat er niet meer is, zoals opstaan als je al staat, laat je los.
       // Een ding kan ook andere knoppen krijgen, zoals het rek waar je net een fiets uit huurde.
       const zelfde = gekozen && ding ? dingen().find(({ id }) => id === ding?.id) : undefined;
       const dichtbij = zelfde && !zelfde.voorbij?.() && plat(speler.stand(), zelfde.plek()) < LOS_M;
-      if (loopt && gekozen && ding && (speler.onderweg() || dichtbij)) ding = zelfde ?? ding;
+      if (loopt && gekozen && ding && (speler.onderweg() || geduld > 0 || dichtbij)) ding = zelfde ?? ding;
       else [ding, gekozen] = [rustig ? kiesDing(dingen(), speler.stand(), navigatie, ding?.id ?? null) : null, false];
       erbij = kiesErbij();
     },

@@ -105,7 +105,7 @@ test('op het perron kies je een trein, en erin een zitplaats of het perron', () 
   stand.instappen = false;
   expect(namen(PERRON)).toEqual([]);
   stand.ikBinnen = true;
-  expect(namen({ x: 58, y: 1, z: 0 })).toEqual(['Zitplaats', 'Perron']);
+  expect(namen({ x: 58, y: 1, z: 0 })).toEqual(['Vrije zitplaats', 'Perron']);
   expect(halte.bijStoel({ x: 58, y: 1, z: 0 })).toMatchObject({ x: 60, z: 0 });
 });
 

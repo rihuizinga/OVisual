@@ -115,6 +115,8 @@ function maakBesteld(plek: Stand | null, staat: Winkelstaat, wie: string, beurt:
   const bezig = () => plek !== null && staat.bereiding.aantal(wie, BALIE) > 0;
   return {
     bezig,
+    /** Je staat al bij het dienblad; dan kijk je daarnaar, en niet meer naar de kassa. */
+    erbij: () => bezig() && beurt.staOp(plek!),
     sta: () => (bezig() ? plek : null),
     handelingen(): Handeling[] {
       const kopje = klaar();
@@ -157,6 +159,7 @@ function balieDing(
     plek() {
       const wacht = staat.rij.plek(wie) === null || besteld.bezig() ? null : beurt.wachtplek();
       if (wacht) return voorJeNeus(wacht);
+      if (besteld.erbij()) return opMeubel(meubel, ophaalRechts(meubel), meubel.diep * 0.7, 1.1);
       return opMeubel(meubel, kassaRechts(meubel), BALIESCHERM.z, BALIESCHERM.y);
     },
     sta: () => besteld.sta() ?? beurt.wachtplek() ?? staVoor(meubel, kassaRechts(meubel), meubel.diep + 0.42),

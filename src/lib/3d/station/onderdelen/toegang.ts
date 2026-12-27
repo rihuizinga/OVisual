@@ -61,18 +61,28 @@ function poortlezer(): Meubel {
   };
 }
 
-/** Kaartautomaat met scherm, pasgleuf en bakje. */
+/** Waar het logo op de blauwe bovenkant van een kaartautomaat hoort. */
+export const AUTOMAATLOGO = { y: 1.84, ver: 0.262, breed: 0.4, hoog: 0.15, vlak: '#12307e' } as const;
+const AUTOMAATBLAUW: Verf = { kleur: AUTOMAATLOGO.vlak, ruw: 0.4 };
+const [RIBBEL, FRONT]: [Verf, Verf] = [{ kleur: '#8d9296', ruw: 0.45, metaal: 0.6 }, { kleur: '#1d2023', ruw: 0.35 }];
+/** Onderstel van geribbeld metaal, een gele kast en een blauwe bovenkant die iets naar voren steekt; naar een foto van de eigenaar. */
+const automaatkast = (kast: Verf, ribbels: number) => [
+  doos([0.8, 0.55, 0.42], [0, 0, -0.04], RIBBEL),
+  ...Array.from({ length: ribbels }, (_, i) => doos([0.03, 0.5, 0.02], [-0.36 + (i * 0.72) / (ribbels - 1), 0.03, 0.175], RIBBEL)),
+  doos([0.86, 1.18, 0.5], [0, 0.55, -0.04], kast),
+  doos([0.86, 0.24, 0.55], [0, 1.73, -0.015], AUTOMAATBLAUW),
+  doos([0.76, 0.98, 0.02], [0, 0.7, 0.215], FRONT),
+];
+
+/** Gele kaartautomaat met een donker front, scherm, pasgleuf en bakje. */
 function kaartautomaat(): Meubel {
-  const kast: Verf = { kleur: '#0f3f98', ruw: 0.35 };
+  const kast: Verf = { kleur: GEEL.kleur, ruw: 0.4 };
   return {
     dichtbij: voegSamen([
-      zacht([0.86, 1.92, 0.5], [0, 0.05, -0.04], kast, 0.04),
-      doos([0.8, 0.05, 0.42], [0, 0, -0.04], ZWART),
-      doos([0.86, 0.2, 0.02], [0, 1.72, 0.215], GEEL),
-      doos([0.78, 1.02, 0.02], [0, 0.64, 0.215], { kleur: '#d6dadd', ruw: 0.35, metaal: 0.5 }),
+      ...automaatkast(kast, 13),
       doos([0.46, 0.34, 0.014], [-0.1, 1.24, 0.23], ZWART),
-      doos([0.42, 0.3, 0.006], [-0.1, 1.26, 0.238], licht('#cfe6ff', 0.55)),
-      ...[0, 1, 2].map((i) => doos([0.36, 0.045, 0.004], [-0.1, 1.3 + i * 0.075, 0.243], licht(i ? '#2a62c9' : '#ffc917', 0.6))),
+      doos([0.42, 0.3, 0.006], [-0.1, 1.26, 0.238], licht('#b9d3ee', 0.28)),
+      ...[0, 1, 2].map((i) => doos([0.36, 0.045, 0.004], [-0.1, 1.3 + i * 0.075, 0.243], licht(i ? '#2a62c9' : '#ffc917', 0.35))),
       doos([0.15, 0.2, 0.03], [0.27, 1.02, 0.225], ZWART),
       ...Array.from({ length: 12 }, (_, i) =>
         doos([0.03, 0.03, 0.01], [0.23 + (i % 3) * 0.04, 1.04 + Math.floor(i / 3) * 0.042, 0.242], STAAL),
@@ -84,9 +94,8 @@ function kaartautomaat(): Meubel {
       schijf(0.07, [0.27, 0.8, 0.232], GEEL),
     ]),
     ver: voegSamen([
-      doos([0.86, 1.97, 0.5], [0, 0, -0.04], kast),
-      doos([0.86, 0.2, 0.02], [0, 1.72, 0.215], GEEL),
-      doos([0.42, 0.3, 0.01], [-0.1, 1.26, 0.22], licht('#cfe6ff', 0.55)),
+      ...automaatkast(kast, 2),
+      doos([0.42, 0.3, 0.01], [-0.1, 1.26, 0.22], licht('#b9d3ee', 0.28)),
     ]),
     voet: [0.88, 0.56],
     hoogte: 1.97,

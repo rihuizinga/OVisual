@@ -1,7 +1,8 @@
 import { maakProjectie } from '@/lib/3d/spoor/wereld';
 import type { Plaats } from '@/lib/3d/wereld/typen';
 import type { Coordinaat } from '@/services/ov/types';
-import type { Bestemmingsgroep } from './bestemmingen';
+import type { Wegstand } from '../plaats/stad';
+import type { Bestemming, Bestemmingsgroep } from './bestemmingen';
 
 interface Stadsdoel {
   naam: string;
@@ -19,12 +20,17 @@ export const STADSDOELEN: Readonly<Record<string, readonly Stadsdoel[]>> = {
   ],
 };
 
-/** Waar je in de stad heen kunt lopen, zolang het op de kaart staat. */
-export function stadsdoelen(midden: Coordinaat, code: string, kent: (plek: Plaats) => boolean): Bestemmingsgroep[] {
+/** Waar je in de stad heen kunt lopen. Wordt de weg erheen nog gelegd, dan staat de plek er al, met die uitleg erbij. */
+export function stadsdoelen(midden: Coordinaat, code: string, weg: (plek: Plaats) => Wegstand): Bestemmingsgroep[] {
   const naar = maakProjectie(midden);
-  const bestemmingen = (STADSDOELEN[code] ?? []).flatMap(({ naam, plek, kijk }) => {
+  const bestemmingen = (STADSDOELEN[code] ?? []).flatMap(({ naam, plek, kijk }): Bestemming[] => {
     const [[x, z], [kx, kz]] = [naar(plek), naar(kijk)];
-    return kent({ x, y: 0, z }) ? [{ id: `stad:${naam}`, naam, plekken: [{ x, y: 0, z, hoek: Math.atan2(kx - x, z - kz) }] }] : [];
+    const stand = weg({ x, y: 0, z });
+    if (!stand) return [];
+    const plekken = [{ x, y: 0, z, hoek: Math.atan2(kx - x, z - kz) }];
+    return [{ id: `stad:${naam}`, naam, plekken, ...(stand === 'bezig' && { wacht: true }) }];
   });
-  return bestemmingen.length > 0 ? [{ kop: 'In de stad', bestemmingen }] : [];
+  if (bestemmingen.length === 0) return [];
+  const uitleg = bestemmingen.some(({ wacht }) => wacht) ? { uitleg: 'De weg erheen wordt nog gelegd.' } : {};
+  return [{ kop: 'In de stad', bestemmingen, ...uitleg }];
 }

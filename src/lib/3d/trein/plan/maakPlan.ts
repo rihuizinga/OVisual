@@ -2,6 +2,7 @@ import type { Romp } from '../treinGeometrie';
 import { PIXELS_PER_METER } from '../treinvorm';
 import { bouwDubbeldek, dekramen } from './dubbeldek';
 import type { Zijkant } from './lees';
+import { hangScherm, hangTussenin } from './schermplek';
 import { bijzonderhedenVan, type Treinsoort } from './soorten';
 import type { Klasse, Omtrek, Treinplan } from './typen';
 import { bijToilet, legGang, legToiletvloer, maakToilet } from './toilet';
@@ -69,7 +70,7 @@ function windscherm(uit: Treinplan, langs: number, naarBalkon: 1 | -1, plafond: 
   uit.dwarswanden.push({ langs, onder: instap, boven: instap + 2, links: -1.4, rechts: 1.4, gat: { half: 0.44, boven: 9 }, glas: true });
   for (const kant of [-1, 1]) uit.palen.push({ langs, opzij: kant * 0.44, hoogte: instap, hoog: plafond - instap });
   uit.prullenbakken.push({ langs: langs + naarBalkon * 0.08, opzij: 1.1, hoogte: instap + 0.45, maat: [0.12, 0.26, 0.42] });
-  uit.schermen.push({ langs, hoogte: plafond - 0.16, opzij: 0, richting: naarBalkon === 1 ? -1 : 1 });
+  hangScherm(uit, langs, plafond, naarBalkon === 1 ? -1 : 1);
 }
 
 /** Zitplaatsen op balkonhoogte, met het toilet als dat hier hoort. */
@@ -85,6 +86,7 @@ function gelijkvloers(opzet: Opzet, uit: Treinplan, omtrek: Omtrek, [van, tot]: 
   const wc = plek ? maakToilet(plek, instap, plafond, ruim) : null;
   legGang(uit, van, tot, wc);
   if (wc) legToiletvloer(uit, uit.toiletten.push(wc) - 1);
+  hangTussenin(uit, [van, tot], plafond);
   const ramen = uit.ramen.filter((raam) => raam.van > van - 0.05 && raam.tot < tot + 0.05);
   const klasse = klasseVan(beeld);
   vulVak(uit, omtrek, { van: van + 0.06, tot: tot - 0.06, vloer: instap, plafond, ramen, bagage: true, klasse, rek: REK }, soort);

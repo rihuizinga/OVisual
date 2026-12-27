@@ -24,7 +24,8 @@ function maakBouw(toneel: Doek['toneel'], naam: string, ingecheckt = false) {
   return {
     treinen, toneel, anker: new THREE.Group(), ondergronds: naam === 'Delft', station: { naam, navigatie: {}, wereld: { basis: -10 } },
     halte: maakVervoer(halte as unknown as Parameters<typeof maakVervoer>[0]), klank: { trein: vi.fn(() => vi.fn()) },
-    poortgang: { ingecheckt: () => ingecheckt, neemOver: vi.fn() }, ontruim: vi.fn(), opruimen: vi.fn(),
+    poortgang: { ingecheckt: () => ingecheckt, neemOver: vi.fn() },
+    reizigers: { praat: { neemOver: vi.fn(), geefDoor: () => naam } }, ontruim: vi.fn(), opruimen: vi.fn(),
   };
 }
 

@@ -12,7 +12,7 @@ import kaart from '../delft/testkaart.json';
 import type { Stationswereld, Stationswinkel } from '../typen';
 
 const altijd = [1, 2, 3, 4, 5, 6, 7].map((dag) => ({ dag, van: '06:00', tot: '22:00', volgendeDag: false }));
-const NAMEN = ['AH to go', 'Kiosk', 'Starbucks', 'Smullers', 'The Döner Company', 'GWK Travelex', 'Servicemedewerkers'];
+const NAMEN = ['AH to go', 'Kiosk', 'Starbucks', 'Smullers', 'The Döner Company'];
 const voorzieningen: Voorziening[] = NAMEN.map((naam) => ({
   id: naam, naam, soort: 'eten', plek: null, omschrijving: '', kleur: null, uren: altijd,
 }));

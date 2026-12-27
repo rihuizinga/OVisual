@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { maakToeval } from '@/lib/rekenen/toeval';
 import type { Stoelplek } from '../plan/typen';
+import { proefdeel, PROEFTREINEN } from '../plan/proeftrein';
 import { kiesZitters } from './kiesZitters';
 import { zitgedrag } from './zitgedrag';
 
@@ -46,4 +47,18 @@ test('mensen doen verschillende dingen en wisselen af', () => {
   const lezer = zitters.find(({ bezig }) => bezig === 'telefoon')!;
   const reeks = Array.from({ length: 300 }, (_, tijd) => zitgedrag(lezer, tijd));
   expect(new Set(reeks.map(({ gebaar }) => gebaar))).toEqual(new Set(['telefoon', 'zitten']));
+});
+
+test.each(PROEFTREINEN)('ook in de stilste nacht zit er in %s overal iemand, op elke verdieping, en zijn er stoelen vrij', (type) => {
+  const { stoelen, lengte } = proefdeel(type).plan;
+  const zitters = kiesZitters(stoelen, 0, maakToeval(6));
+  const verdiepingen = [...new Set(stoelen.map(({ hoogte }) => Math.round(hoogte)))];
+  for (const verdieping of verdiepingen) {
+    const op = <T extends { hoogte: number }>(lijst: readonly T[]) => lijst.filter(({ hoogte }) => Math.round(hoogte) === verdieping);
+    for (let langs = 0; langs < lengte; langs += 5) {
+      const binnen = (meter: number) => ({ langs: hier }: { langs: number }) => Math.abs(hier - langs) < meter;
+      if (op(stoelen).filter(binnen(9)).length > 20) expect(op(zitters).filter(binnen(14)).length).toBeGreaterThan(0);
+    }
+  }
+  expect(kiesZitters(stoelen, 1, maakToeval(6)).length).toBeLessThan(stoelen.length * 0.4);
 });

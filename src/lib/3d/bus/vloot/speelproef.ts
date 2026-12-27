@@ -22,7 +22,7 @@ const station: Stationsplaats = bouwStationsplaats({ code: 'DT', naam: 'Delft', 
 station.straat.leg({ wegdelen: [...grond.wegdelen, ...ver.wegdelen], terrein: [...grond.terrein, ...ver.terrein] });
 // Net als in de app: eerst de straat rond het station, dan de kaart van de stad.
 const PRINSENHOF = { x: -212, y: 0, z: -580 };
-for (let i = 0; i < 20_000 && !station.straat.kent(PRINSENHOF); i++) {
+for (let i = 0; i < 20_000 && station.straat.weg(PRINSENHOF) !== 'klaar'; i++) {
   station.straat.ververs(maakSpeler(station.begin));
   await new Promise((klaar) => setTimeout(klaar, 0));
 }
@@ -56,7 +56,7 @@ function maakStad(metKaart: boolean, { mensen, fietsers }: Record<'mensen' | 'fi
     hindernissen: delen.flatMap((een) => bushindernissen(een.kaart, een.stelsel)),
   });
   const vloot = maakVloot({
-    fietsers: () => fietsers, kaart: BUSSTATION_DELFT, stelsel, navigatie, kent: (plek) => metKaart && station.straat.kent(plek),
+    fietsers: () => fietsers, kaart: BUSSTATION_DELFT, stelsel, navigatie, kent: (plek) => metKaart && station.straat.weg(plek) === 'klaar',
     oversteken: vloeren.filter(({ wachtbaar }) => wachtbaar),
     mensen: () => mensen, bijBus: () => {}, speel: () => {}, bijBericht: (tekst) => berichten.push(tekst),
   });

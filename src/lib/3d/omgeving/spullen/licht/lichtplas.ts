@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { NAT } from '../../materiaal';
-import type { Golf } from '../straat/hoogte/golf';
-import type { Zoeker } from '../straat/kaart/zoekGrond';
-import { zoekOever, type Ding } from './plaats';
+import { NAT } from '../../../materiaal';
+import type { Golf } from '../../straat/hoogte/golf';
+import type { Zoeker } from '../../straat/kaart/zoekGrond';
+import { zoekOever, type Ding } from '../plaats';
 
 /** Zo ver reikt het licht van een straatlantaarn over de grond. */
 const STRAAL_M = 11;

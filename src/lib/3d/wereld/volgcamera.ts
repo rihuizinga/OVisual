@@ -28,8 +28,6 @@ export interface Omgeving {
   precies?: () => boolean;
   /** Hoe dicht je bij een buitendeur bent, van 0 tot 1. Daar blijft de camera op afstand; wat ertussen staat valt weg. */
   bijDeur?: (ik: Plaats) => number;
-  /** Zo ver mag de camera nu hoogstens achter je staan, zoals bij het uitstappen. */
-  hoogstens?: () => number;
 }
 
 /** Zoveel boven een kast blijft de camera, anders zie je de bovenkant van binnen. */
@@ -199,14 +197,20 @@ export function zoekBuk(camera: Plaats, vaart: Pick<Plaats, 'x' | 'z'>, omgeving
 
 /** Naar voren gaat vlug, anders kijk je door een muur, maar nooit in één sprong: dat voelt als een ander beeld. */
 const [NAAR_VOREN, NAAR_ACHTEREN] = [12, 5];
-/** En nooit harder dan dit, in meters per seconde: anders is een lange weg naar voren in het eerste beeld alsnog een sprong. */
-const HARDST_NAAR_VOREN = 25;
+/**
+ * En nooit harder dan dit, in meters per seconde. Hij komt rustig op gang: loop je een hoek om, dan is de muur al voorbij voor hij
+ * bij je is. Blijft de muur staan, dan gaat hij na `OP_GANG_S` seconden vlug naar voren.
+ */
+const [EERST_NAAR_VOREN, HARDST_NAAR_VOREN, OP_GANG_S] = [3, 25, 0.5];
+/** Zoveel meter in een muur is de muur helemaal weg. */
+const MUUR_WEG_M = 0.4;
 /** Bij een deur gaat hij heel rustig: anders voelt elke deur als een ander beeld. */
 const HARDST_BIJ_DEUR = 1.5;
-const glijd = (nu: number, doel: number, sec: number, bijDeur: boolean) => {
+const glijd = (nu: number, doel: number, sec: number, bijDeur: boolean, klem: number) => {
   const stap = (doel - nu) * (1 - Math.exp(-sec * (doel < nu ? NAAR_VOREN : NAAR_ACHTEREN)));
   if (bijDeur) return nu + begrens(stap, -HARDST_BIJ_DEUR * sec, HARDST_BIJ_DEUR * sec);
-  return Math.max(nu - HARDST_NAAR_VOREN * sec, nu + stap);
+  const hardst = EERST_NAAR_VOREN + (HARDST_NAAR_VOREN - EERST_NAAR_VOREN) * Math.min(1, klem / OP_GANG_S) ** 2;
+  return Math.max(nu - hardst * sec, nu + stap);
 };
 
 /** Camera die soepel achter je aan komt en dichterbij kruipt als er iets in de weg staat. */
@@ -214,6 +218,8 @@ export function maakVolgcamera(camera: THREE.PerspectiveCamera) {
   const hoofd = new THREE.Vector3();
   let afstand = 0;
   let uitwijk = 0;
+  /** Hoeveel seconden er al iets in de weg staat, en hoe ver de camera daar nog in zit. */
+  let [klem, erin] = [0, 0];
   let eerste = true;
   /** Hoe ver de camera nu naast je hoofd zit, in meters naar rechts. */
   let opzij = 0;
@@ -228,12 +234,14 @@ export function maakVolgcamera(camera: THREE.PerspectiveCamera) {
     schuifHoogte: (dy: number) => void (hoofd.y += dy),
     /** Zit de camera zo dichtbij dat je eigen personage in de weg staat? */
     doorEigenOgen: () => afstand < EIGEN_OGEN_AFSTAND_M,
+    /** Van 0 tot 1: hoeveel er weg moet vallen van de muur waar de camera nog even in zit. */
+    doorMuur: () => Math.min(1, erin / MUUR_WEG_M),
     ververs(sec: number, ik: Plaats, zoom: number, kijk: Kijkrichting, omgeving: Omgeving, ooghoogte = HOOFD_M) {
       const doel = { x: ik.x, y: ik.y + ooghoogte, z: ik.z };
       // Hoogte volgt trager dan de plek: zo stuitert het beeld niet op een trap.
       const mee = eerste ? 1 : 1 - Math.exp(-sec * 14);
       hoofd.set(doel.x, eerste ? doel.y : hoofd.y + (doel.y - hoofd.y) * mee, doel.z);
-      const gewenst = zoom < EIGEN_OGEN_M ? 0 : Math.min(cameraAfstand(zoom), omgeving.hoogstens?.() ?? Infinity);
+      const gewenst = zoom < EIGEN_OGEN_M ? 0 : cameraAfstand(zoom);
       const eigen = kijkhoek(zoom, kijk.helling);
       const bijDeur = omgeving.bijDeur?.(ik) ?? 0;
       // Bij een deur gaat hij ook niet omhoog om ruimte te zoeken: dan kijk je op je kruin, terwijl de gevel toch al wegvalt.
@@ -243,7 +251,9 @@ export function maakVolgcamera(camera: THREE.PerspectiveCamera) {
       const richting = richtingVan(kijk, helling);
       const vrij = ruimteAchter(hoofd, richting, gewenst, omgeving);
       const precies = omgeving.precies?.() ?? false;
-      afstand = eerste || (precies && vrij < afstand) ? vrij : glijd(afstand, vrij, sec, bijDeur > 0);
+      afstand = eerste || (precies && vrij < afstand) ? vrij : glijd(afstand, vrij, sec, bijDeur > 0, klem);
+      erin = Math.max(0, afstand - vrij);
+      klem = erin > 0.05 ? klem + sec : 0;
       camera.position.set(hoofd.x + richting.x * afstand, hoofd.y + richting.y * afstand, hoofd.z + richting.z * afstand);
       camera.rotation.set(-helling, -kijk.hoek, 0, 'YXZ');
       if (!eerste && sec > 0) vaart.lerp(vorig.subVectors(hoofd, vorig).divideScalar(sec), 1 - Math.exp(-sec * 10));

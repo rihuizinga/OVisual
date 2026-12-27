@@ -19,10 +19,15 @@ Alles staat in `src/lib/3d/bus/`; `bussen.ts` is de ingang voor de wereld.
 - We tekenen alleen bussen van EBS en tram 19 van HTM; van de rest kennen we het voertuig niet. Die ritten staan wel op het bord.
 - De bus rijdt nooit door iemand heen, en houdt oversteekplaatsen dicht zolang hij eraan komt.
 - Een rijdende bus verschuift geen vloeren in de wereld. Binnen lopen we op een eigen vloer die stilstaat (`binnen/navigatie.ts`).
-- Lijn 61 neemt je mee naar halte Bolwerk, tram 19 naar Leidschendam naar halte Prinsenhof. De rest wacht tot je bent uitgestapt.
+- Lijn 61 neemt je mee naar halte Bolwerk, tram 19 naar Leidschendam naar Prinsenhof en Noordeinde. De rest wacht tot je bent
+  uitgestapt.
 - Tram 19 naar Leidschendam vertrekt doordeweeks overdag van B, en op zaterdag en 's avonds van C (gezien op 26 en 28 december 2026).
   Bij C ligt het perron links, dus dan gaan de linkerdeuren open.
 - Een tram buigt: elke bak heeft een eigen plek (`Rijstand`). Reken altijd met `naarWereld` en `naarBus`, nooit met één hoek.
+- De straten bij Noordeinde zijn een los stuk (`DT-noord.json`). Het wordt opgehaald als je in zo'n tram stapt en gaat weg als je er niet
+  meer bent (`wereld/bouw/aanbouw.ts`). De tram rijdt pas door vanaf Prinsenhof als het er ligt; tot dan kun je daar uitstappen.
+- Noordeinde ligt op 1140 meter. Lopen kan daar gewoon, maar wie er opstijgt kan pas dichter bij het station weer landen, omdat de wereld
+  vanaf 1000 meter opschuift (`wereld/spel/ligging.ts`).
 - De stoepen bij Bolwerk en Prinsenhof komen van de kaart van de stad, die vanzelf om je heen gelegd wordt. Kent die kaart de halte nog
   niet, dan wacht de bus en zegt hij waarom.
 - Na het uitstappen loop je een paar stappen door (`vloot/uitstap.ts`). "Instappen" komt pas terug als je weg bent geweest.

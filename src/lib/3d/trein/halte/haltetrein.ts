@@ -96,8 +96,11 @@ export function maakHaltetrein({ rit, spoor, naam, type, trein, baan, dienst, ma
 
   function volgConducteur(sec: number) {
     const deur = stand.fase === 'staat' ? trein.conducteursdeur : null;
-    if (!deur) conducteur = maakConducteur();
+    const was = stand.conducteur;
+    // Onderweg is hij in de trein; daar kan hij langskomen voor de kaartjes.
+    if (!was && deur) conducteur = maakConducteur(trein.conducteur?.stapUit());
     stand.conducteur = deur && conducteur.stap(sec, stand.nog, deur);
+    if (was && !deur && stand.fase === 'weg') trein.conducteur?.stapIn(was);
   }
 
   return {

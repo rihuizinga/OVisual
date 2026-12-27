@@ -5,8 +5,10 @@ import { ervoor, VOUW_M } from './pui';
 
 const VRIJ_M = 0.3;
 
-test.each([['supermarkt', 9.84], ['koffie', 11.84]] as const)('de glazen pui van een %s laat de doorgang vrij', (soort, breed) => {
-  const { pui, hindernissen, plekken } = maakIndeling({ soort, breed, diep: 6, hoog: 2.85 }, vastToeval());
+test.each([
+  ['supermarkt', 9.84, 6], ['koffie', 11.84, 6], ['grill', 6.84, 4.2],
+] as const)('de glazen pui van een %s laat de doorgang vrij', (soort, breed, diep) => {
+  const { pui, hindernissen, plekken } = maakIndeling({ soort, breed, diep, hoog: 2.85 }, vastToeval());
   expect((pui!.deur - VOUW_M) * 2).toBeGreaterThan(1.8);
   const voor = hindernissen.filter(({ vlak, tot }) => tot > 2 && vlak.some(([, z]) => z > -0.1));
   // Midden door de deur kun je er altijd langs, en ernaast is het dicht.

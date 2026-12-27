@@ -66,8 +66,18 @@ test('de muurtjes staan rechtop met hun buitenkant naar buiten', () => {
 test('je loopt om de plantvakken heen, en het geheel blijft licht', () => {
   const plein = maakStationsplein({ delen, midden, cirkel, maand: 6 })!;
   expect(plein.hindernissen.filter(({ van, tot }) => van === 0 && tot === HOOGTE.muur)).toHaveLength(8);
-  const driehoeken = plein.groep.children.reduce((som, deel) => som
-    + ((deel as THREE.Mesh).geometry.getAttribute('position').count / 3) * (deel instanceof THREE.InstancedMesh ? deel.count : 1), 0);
+  let driehoeken = 0;
+  // Zoals je het ziet als je er middenin staat: dichtbij fijn, verderop eenvoudig.
+  const camera = new THREE.PerspectiveCamera();
+  const [x, z] = plein.hindernissen[0]!.vlak[0]!;
+  camera.position.set(x, 1.7, z);
+  camera.updateMatrixWorld();
+  plein.groep.updateMatrixWorld(true);
+  plein.groep.traverse((deel) => deel instanceof THREE.LOD && deel.update(camera));
+  plein.groep.traverseVisible((deel) => {
+    if (!(deel instanceof THREE.Mesh)) return;
+    driehoeken += (deel.geometry.getAttribute('position').count / 3) * (deel instanceof THREE.InstancedMesh ? deel.count : 1);
+  });
   expect(driehoeken).toBeLessThan(120_000);
   plein.opruimen();
 });

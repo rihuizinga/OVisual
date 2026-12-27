@@ -14,7 +14,7 @@ import { maakPandmateriaal } from './pand/materiaal';
 import { beperkGeheugen, maakBlik } from './kijkbereik';
 import { splitsOverSpoor, terugNaarBegin } from './gebouwtegel';
 import { haalOpnieuwNaUitval, vergeetTegels } from './loslaten';
-import { maakVakkiezer } from './schaduwbereik';
+import { maakBlikrichting, maakVakkiezer } from './schaduwbereik';
 import { isVak, knipInVakken } from './vakken';
 
 const BRON = 'https://api.pdok.nl/kadaster/3d-basisvoorziening/ogc/v1/collections/gebouwen/3dtiles';
@@ -156,7 +156,7 @@ export function laadGebouwen(opzet: Opzet): Gebouwen {
     ververs() {
       if (gestopt) return;
       haalOp();
-      kiesVakken(camera.position);
+      kiesVakken(camera.position, maakBlikrichting(camera));
       if (plek.ververs(camera.position)) vraagBeeld();
     },
     verplaats(nieuwMidden, foto) {

@@ -112,7 +112,8 @@ test('de oude paden gaan pas weg als je daarna terug kunt naar het station', { t
 });
 
 test('boven een trap of helling naar beneden ligt geen vloer op straathoogte', () => {
-  expect(delft.wereld.gaten).toHaveLength(2);
+  // Twee bij het station, en een waar de lage hal van de gemeente ligt.
+  expect(delft.wereld.gaten).toHaveLength(3);
   for (const gat of delft.wereld.gaten) {
     const [x, z] = [0, 1].map((as) => gat.reduce((som, punt) => som + punt[as]!, 0) / gat.length) as [number, number];
     expect(ligtIn([x, z], gat)).toBe(true);

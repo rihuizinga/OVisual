@@ -4,7 +4,7 @@ import type { Handeling } from '../../wereld/typen';
 const MEEST = 3;
 
 /** Knipt een lange kaart in stukjes: twee keuzes en "Meer", en na het laatste stukje weer van voren af aan. */
-export function maakMeer() {
+export function maakMeer(bijMeer?: () => void) {
   let [vanaf, vorige] = [0, ''];
   return (alles: readonly Handeling[]): Handeling[] => {
     // Is er iets anders te kiezen, zoals afrekenen, dan staat dat er meteen bij.
@@ -14,6 +14,7 @@ export function maakMeer() {
     const per = MEEST - 1;
     const verder = () => {
       vanaf = vanaf + per < alles.length ? vanaf + per : 0;
+      bijMeer?.();
     };
     return [...alles.slice(vanaf, vanaf + per), { id: 'meer', naam: 'Meer', doe: verder }];
   };

@@ -52,7 +52,7 @@ export function bouwKoffiehoek({ bouw, gloed, vel, tint }: Werk, meubel: Meubel)
 }
 
 /** Toonbank met kassa; bij een koffiezaak ook de machine en een plek om af te halen. */
-export function bouwToonbank(werk: Werk, meubel: Meubel, metMachine: boolean) {
+export function bouwToonbank(werk: Werk, meubel: Meubel, kaart: readonly string[]) {
   const { bouw, gloed, vel } = werk;
   const { breed, diep, hoog, x, z, hoek } = meubel;
   for (const een of [bouw, gloed]) een.zet(x, 0, z, draaiing(hoek));
@@ -79,9 +79,9 @@ export function bouwToonbank(werk: Werk, meubel: Meubel, metMachine: boolean) {
   bouw.doos({ op: [kx + 0.24, hoog + 0.005, diep - 0.12], maat: [0.085, 0.045, 0.13], kleur: DONKER, zonder: ['onder'] });
   const [pl, pr, py, pv, pa] = [kx + 0.21, kx + 0.27, hoog + 0.052, diep - 0.11, diep - 0.17];
   gloed.vlak([[pl, py, pv], [pr, py, pv], [pr, py, pa], [pl, py, pa]], kleur('#8fd6b4', 0.9));
-  if (metMachine && breed > 1.9) {
+  if (kaart.length > 0 && breed > 1.9) {
     const machine = machinePlek(meubel);
-    bouwMachine(werk, machine.rechts, machine.y, machine.voor);
+    if (kaart.includes('koffie')) bouwMachine(werk, machine.rechts, machine.y, machine.voor);
     // Dienblad waar je bestelling klaar komt te staan.
     bouw.doos({ op: [ophaalRechts(meubel), hoog + 0.005, diep / 2 + 0.08], maat: [0.42, 0.014, 0.32], kleur: kleur('#8a6a4a') });
   }

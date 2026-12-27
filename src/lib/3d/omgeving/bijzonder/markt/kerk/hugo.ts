@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import { maakBeeld, type Beeld } from '@/lib/3d/personage/beelden';
 import { BRONS, DOF_GOUD, GRANIET } from '../kleuren';
 import { schrijf } from '../vorm/letters';
 import type { Metselaar } from '../vorm/metselaar';
+import { standbeeld } from '../vorm/standbeeld';
+import type { Stap } from '../vorm/stap';
 import { blok, opPlek, veelhoek, zuil } from '../vorm/vormen';
 
 /**
@@ -41,16 +42,13 @@ export function bouwSokkel(m: Metselaar, fijn: boolean) {
   });
 }
 
-let beeld: Beeld | null = null;
+const schaal = BEELD / MENS;
+const fijneHugo = standbeeld(
+  'hugo', opPlek(HUGO.x, SOKKEL + 0.07, HUGO.z).multiply(new THREE.Matrix4().makeScale(schaal, schaal, schaal)), BRONS,
+);
 
-/** Het beeld zelf. Het maken kost rekentijd, dus het ontstaat maar één keer; van ver is een ronde vorm genoeg. */
-export function bouwHugo(m: Metselaar, fijn: boolean) {
-  if (!fijn) {
-    m.in(opPlek(HUGO.x, SOKKEL, HUGO.z), () => m.rond([[0.5, 0], [0.4, 1.9], [0.12, 2.1], [0.15, 2.4], [0.01, BEELD]], 6, BRONS));
-    return;
-  }
-  const vorm = (beeld ??= maakBeeld('hugo'));
-  const schaal = BEELD / MENS;
-  const plek = opPlek(HUGO.x, SOKKEL + 0.07, HUGO.z).multiply(new THREE.Matrix4().makeScale(schaal, schaal, schaal));
-  m.in(plek, () => m.neem(vorm, BRONS));
-}
+/** Het beeld zelf; van ver is een ronde vorm genoeg. */
+export const bouwHugo: Stap = (m, fijn) => {
+  if (fijn) return fijneHugo(m, fijn);
+  m.in(opPlek(HUGO.x, SOKKEL, HUGO.z), () => m.rond([[0.5, 0], [0.4, 1.9], [0.12, 2.1], [0.15, 2.4], [0.01, BEELD]], 6, BRONS));
+};

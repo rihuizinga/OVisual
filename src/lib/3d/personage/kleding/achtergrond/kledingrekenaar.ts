@@ -1,4 +1,4 @@
-import { bewaarOnderdeel, isGemaakt } from '../../../personage/onderdelen';
+import { bewaarOnderdeel, isGemaakt } from '../../onderdelen';
 import { pakUit, type Vormpakket } from './vormpakket';
 
 function startWerker(): Worker | null {

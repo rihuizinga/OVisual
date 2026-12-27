@@ -144,7 +144,10 @@ straat.opruimen();
 | Waag: breedte, goot en luifel | Gemeten (BAG en AHN) |
 | Waag: indeling van de voorgevel; het gebouw erachter komt van het Kadaster | Geschat |
 | Trap-, klok- of tuitgevel, gevelkleuren, meubels, parasols, plantenbakken, plek en grootte van de kerstboom | Geschat |
-| Stadhuis: kleuren van steen, lijsten, dak, luiken en glas | Gemeten op een foto van de eigenaar, bij bewolkt weer; het beeld zit er ongeveer 15 van de 255 naast |
+| Stadhuis: luiken en glas | Kleur gemeten op een foto van de eigenaar, bij bewolkt weer |
+| Stadhuis: overal grijsbeige steen, donkere lijsten en pilasters, grijze toren met zwarte wijzerplaten, klokken achter klankborden | Naar een beschrijving van foto's van de eigenaar; kleuren en maten van deze onderdelen geschat |
+| Stadhuis: hoogte van toren, middentop en schoorstenen | Gemeten (AHN); de gouden punten en de smeedijzeren kroontjes erop zijn geschat |
+| Wachters en Vrouwe Justitia | Eigen vormen uit `personage/beelden`; houding en maat geschat |
 | Stadhuis: luiken naast de onderste helft, stenen kruizen, zware lijsten, middentop, breed en smal galmgat | Naar die foto; maten binnen de gevel geschat |
 | Stadhuis: de gouden regel boven de balkondeur | Tekens zonder betekenis, want de tekst kennen we niet |
 | Verdeling over sokkel en beeld, houding, beelden op het stadhuis, wapens, schelpen, krullen en maaswerk | Geschat |
@@ -157,6 +160,7 @@ straat.opruimen();
   zijn er 's nachts niet. Dat er fietsen tegen de lantaarns staan is geschat; de plek van die lantaarns komt uit de BGT.
 - `hindernissen.ts` geeft de navigatie waar je omheen loopt: trap, portaal, standbeeld, draaiorgel, terrassen, fietsen en kerstboom.
 - Van ver staat er een eenvoudige vorm. Binnen 230 meter ontstaat de fijne, in stukjes van ongeveer 3 ms per beeld (een telefoon doet er langer over); voorbij 290 meter gaat hij weg.
+- `zitplekken.ts`: op de brede plaat rond Hugo de Groot kun je op twaalf plekken zitten.
 - `orgel/` is er binnen 150 meter. Muziek en poppen lezen allebei `orgelNu`, dus ze lopen gelijk. Het front is één eigen tekening van 1024 bij 512.
 - Al het andere deelt één materiaal zonder plaatjes. Muren en daken gebruiken dezelfde tekening als de huizen eromheen (`teken.ts`).
 - De klokken wijzen de Nederlandse tijd aan; de wijzers tekent de grafische kaart.

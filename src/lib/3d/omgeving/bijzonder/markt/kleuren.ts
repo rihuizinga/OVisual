@@ -5,23 +5,29 @@ const verf = (kleur: Verf['kleur'], stof: Verf['stof']): Verf => ({ kleur, stof 
 
 export const GRIJZE_STEEN = verf([182, 173, 154], STOF.steen);
 export const LICHTE_STEEN = verf([204, 196, 176], STOF.steen);
-/** Stadhuis, naar kleuren gemeten op een foto bij bewolkt weer: onder licht en warm, boven donker verweerd. */
-export const STEEN_ONDER = verf([226, 218, 203], STOF.verweerd);
-export const STEEN_BOVEN = verf([152, 149, 141], STOF.verweerd);
-export const LIJSTSTEEN = verf([134, 131, 124], STOF.verweerd);
+/**
+ * Stadhuis: overal dezelfde grijsbeige steen, naar een beschrijving van foto's van de eigenaar.
+ * De muren zijn schoongespoeld; pilasters en vooral lijsten zijn donkerder verweerd.
+ */
+export const STEEN_ONDER = verf([210, 194, 164], STOF.verweerd);
+export const STEEN_BOVEN = verf([204, 188, 158], STOF.verweerd);
+export const PILASTERSTEEN = verf([178, 164, 139], STOF.verweerd);
+export const LIJSTSTEEN = verf([154, 142, 120], STOF.verweerd);
+export const SCHOORSTEENSTEEN = verf([158, 148, 128], STOF.ruw);
 export const KRUISSTEEN = verf([222, 219, 212], STOF.verf);
-export const TOREN_RUW = verf([214, 214, 210], STOF.ruw);
+export const TOREN_RUW = verf([168, 157, 135], STOF.ruw);
 export const TORENVOET = verf([134, 122, 104], STOF.ruw);
-export const BLAUWE_LEI = verf([132, 154, 171], STOF.lei);
-export const TORENLEI = verf([112, 134, 150], STOF.lei);
+export const BLAUWE_LEI = verf([108, 117, 124], STOF.lei);
+export const TORENLEI = verf([74, 80, 87], STOF.lei);
 export const BOVENLUIK = verf([166, 40, 54], STOF.verf);
 export const ONDERLUIK = verf([120, 30, 38], STOF.verf);
 export const DONKER_GLAS = verf([20, 24, 27], STOF.lood);
 export const GROEN_GLAS = verf([92, 118, 102], STOF.lood);
-export const LICHTE_KLOK = verf([214, 208, 190], STOF.lichteklok);
+export const ZWARTE_KLOK = verf([30, 30, 32], STOF.lichteklok);
 export const OPSCHRIFT = verf([92, 92, 90], STOF.opschrift);
 export const DOF_GOUD = verf([230, 196, 118], STOF.goud);
 export const ZANDSTEEN = verf([190, 180, 152], STOF.steen);
+export const WACHTERSTEEN = verf([84, 82, 76], STOF.verf);
 export const ZWARTE_STEEN = verf([44, 44, 42], STOF.steen);
 /** Hugo de Groot: gepolijst roodbruin graniet en donkerbruin brons, naar de foto's van de eigenaar. */
 export const GRANIET = verf([124, 104, 104], STOF.verf);
@@ -44,7 +50,11 @@ export const DEUR = verf([92, 58, 36], STOF.hout);
 export const GROEN_LUIK = verf([44, 66, 50], STOF.verf);
 export const HOUT = verf([150, 108, 70], STOF.hout);
 export const DONKER_HOUT = verf([104, 70, 46], STOF.hout);
-export const BEIGE = verf([214, 198, 166], STOF.verf);
+/** Doek van luifels en parasols: veel wit, en een paar felle kleuren. */
+export const DOEK_WIT = verf([228, 224, 214], STOF.verf);
+export const DOEK_BLAUW = verf([38, 92, 176], STOF.verf);
+export const DOEK_GEEL = verf([236, 186, 44], STOF.verf);
+export const METAAL = verf([150, 154, 156], STOF.verf);
 export const CORTEN = verf([124, 82, 54], STOF.verf);
 export const BLAD = verf([48, 74, 40], STOF.blad);
 export const LAMP = verf([255, 206, 130], STOF.lamp);
@@ -52,6 +62,9 @@ export const KRIJTBORD = verf([34, 38, 38], STOF.krijt);
 export const DUIF = verf([122, 126, 134], STOF.verf);
 export const DUIFHALS = verf([70, 88, 90], STOF.verf);
 export const DEURPANEEL = verf([70, 42, 28], STOF.hout);
+export const KLANKBORD = verf([74, 66, 56], STOF.hout);
+export const KLOKBRONS = verf([150, 128, 82], STOF.goud);
+export const DUISTER = verf([26, 24, 22], STOF.verf);
 export const GALMBORD = verf([112, 88, 62], STOF.galm);
 export const RUITJES = verf([54, 62, 66], STOF.ruitjes);
 export const GROEN_LOOD = verf([78, 98, 84], STOF.lood);

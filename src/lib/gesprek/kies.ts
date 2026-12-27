@@ -39,6 +39,9 @@ function passend(lijst: readonly Gesprek[], nu: Omgeving, persoon: Persoon, gehe
     && past(deel.als, nu, eerder?.afgerond)
     && deel.id !== eerder?.gesprek
     && (!eerder || deel.los || deel.als?.na || persoon.rol));
+  // Staat de conducteur voor je om je kaartje te zien, dan gaat het daar eerst over.
+  const controle = kan.filter(({ als }) => als?.gebeurt === 'kaartcontrole');
+  if (controle.length > 0) return minstGehoord(controle, geheugen.gehad);
   const eigen = kan.filter((deel) => !deel.aard || deel.aard.includes(persoon.aard));
   const vervolg = eigen.concat(kan).filter((deel) => deel.als?.na && !geheugen.gehad.includes(deel.id));
   if (vervolg.length > 0) return vervolg.slice(0, 1);

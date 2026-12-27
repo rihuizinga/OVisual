@@ -1,4 +1,5 @@
 import type { Metselaar } from '../vorm/metselaar';
+import type { Stap } from '../vorm/stap';
 import { bouwAanbouw, bouwKoor, bouwKooreind, bouwKoorzijde } from './koor';
 import { bouwHugo, bouwSokkel } from './hugo';
 import { ZIJBEUKEN } from './maten';
@@ -8,7 +9,7 @@ import { bouwDonkereAchtkant, bouwLichteAchtkant, bouwSpits, bouwTorenzijde, bou
 export { KIJKT_NAAR, PLEK } from './maten';
 
 /** De Nieuwe Kerk in stukjes, zodat er tussendoor beelden getekend kunnen worden. */
-export const STAPPEN: readonly ((m: Metselaar, fijn: boolean) => void)[] = [
+export const STAPPEN: readonly Stap[] = [
   ...[0, 90, 180, 270].map((graden) => (m: Metselaar, fijn: boolean) => bouwTorenzijde(m, graden, fijn)),
   bouwVierkant, bouwLichteAchtkant, bouwDonkereAchtkant, bouwSpits,
   ...ZIJBEUKEN.map((beuk) => (m: Metselaar, fijn: boolean) => bouwZijbeuk(m, beuk, fijn)),

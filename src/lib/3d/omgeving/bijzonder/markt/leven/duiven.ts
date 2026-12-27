@@ -79,7 +79,7 @@ export function maakDuiven(materiaal: THREE.Material, lampen: { value: number },
         bouwDuif(m);
         zwerm = voegToe(new THREE.InstancedMesh(m.klaar(), materiaal, DUIVEN));
         // Ze vliegen over het hele plein; steeds opnieuw meten kost meer dan altijd tekenen.
-        zwerm.frustumCulled = false;
+        zwerm.frustumCulled = zwerm.castShadow = false;
       }
       zwerm.visible = lampen.value < NACHT;
       if (zwerm.visible) beweeg(camera.x - groep.position.x, camera.z - groep.position.z);

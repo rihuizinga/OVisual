@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { BEIGE, BLAD, CORTEN, DONKER_HOUT, HOUT, KRIJTBORD, LAMP, SMEEDIJZER } from '../kleuren';
+import {
+  BLAD, CORTEN, DOEK_BLAUW, DOEK_GEEL, DOEK_WIT, DONKER_HOUT, HOUT, KRIJTBORD, LAMP, METAAL, SMEEDIJZER,
+} from '../kleuren';
 import type { Metselaar } from '../vorm/metselaar';
 import type { Plek3 } from '../vorm/typen';
 import { blok, opPlek, rechthoek, veelhoek, wand, zuil } from '../vorm/vormen';
@@ -27,19 +29,20 @@ function stoel(m: Metselaar) {
 }
 
 /** Schuin doek boven de stoep, met een geschulpte rand en 's avonds lampjes eronder. */
-export function bouwLuifel(m: Metselaar, { van, tot, diep }: Luifel) {
+export function bouwLuifel(m: Metselaar, { van, tot, diep, kleur }: Luifel) {
+  const stof = kleur ? { blauw: DOEK_BLAUW, geel: DOEK_GEEL }[kleur] : DOEK_WIT;
   const [hoog, laag] = [3.15, 2.55];
   const doek: Plek3[] = [[van, laag, diep], [tot, laag, diep], [tot, hoog, 0.05], [van, hoog, 0.05]];
-  m.vlak(doek, BEIGE);
-  m.vlak(doek.map(([x, y, z]): Plek3 => [x, y - 0.03, z]).reverse(), BEIGE);
+  m.vlak(doek, stof);
+  m.vlak(doek.map(([x, y, z]): Plek3 => [x, y - 0.03, z]).reverse(), stof);
   const golven = Math.max(4, Math.round((tot - van) / 0.4));
   const stap = (tot - van) / golven;
   for (let i = 0; i < golven; i++) {
     const x = van + i * stap;
     const punt = (deel: number, zak: number): Plek3 => [x + stap * deel, laag - zak, diep];
     const rand = [punt(0, 0.2), punt(0.5, 0.28), punt(1, 0.2), punt(1, 0), punt(0, 0)];
-    m.vlak(rand, BEIGE);
-    m.vlak([...rand].reverse(), BEIGE);
+    m.vlak(rand, stof);
+    m.vlak([...rand].reverse(), stof);
     if (i % 3 === 1) m.in(opPlek(x, laag - 0.16, diep - 0.25), () => m.rond([[0.01, 0], [0.05, 0.05], [0.01, 0.1]], 5, LAMP));
   }
   for (const x of [van + 0.06, tot - 0.06]) blok(m, [x - 0.02, laag - 0.08, 0], [x + 0.02, laag - 0.04, diep], SMEEDIJZER);
@@ -50,17 +53,17 @@ export function bouwParasol(m: Metselaar, open: boolean) {
   zuil(m, veelhoek(4, 0.32), 0, 0.09, SMEEDIJZER);
   zuil(m, veelhoek(6, 0.03), 0.09, open ? 2.95 : 2.9, HOUT, { dek: null });
   if (!open) {
-    m.rond([[0.03, 1.15], [0.17, 1.25], [0.13, 2.1], [0.05, 2.75], [0.01, 2.95]], 8, BEIGE);
+    m.rond([[0.03, 1.15], [0.17, 1.25], [0.13, 2.1], [0.05, 2.75], [0.01, 2.95]], 8, DOEK_WIT);
     return m.rond([[0.165, 1.62], [0.18, 1.65], [0.16, 1.68]], 8, HOUT);
   }
-  zuil(m, veelhoek(4, 1.45), 2.42, 3.02, BEIGE, { krimp: 0 });
-  zuil(m, veelhoek(4, 1.45), 2.24, 2.42, BEIGE, { dek: null });
+  zuil(m, veelhoek(4, 1.45), 2.42, 3.02, DOEK_WIT, { krimp: 0 });
+  zuil(m, veelhoek(4, 1.45), 2.24, 2.42, DOEK_WIT, { dek: null });
   // Onderkant en binnenkant van de rand: daar kijk je tegenaan als je eronder zit.
   const hoeken = veelhoek(4, 1.44);
   hoeken.forEach(([ax, az], i) => {
     const [bx, bz] = hoeken[(i + 1) % 4]!;
-    m.vlak([[bx, 2.42, bz], [ax, 2.42, az], [0, 2.98, 0]], BEIGE);
-    m.vlak([[bx, 2.24, bz], [ax, 2.24, az], [ax, 2.42, az], [bx, 2.42, bz]], BEIGE);
+    m.vlak([[bx, 2.42, bz], [ax, 2.42, az], [0, 2.98, 0]], DOEK_WIT);
+    m.vlak([[bx, 2.24, bz], [ax, 2.24, az], [ax, 2.42, az], [bx, 2.42, bz]], DOEK_WIT);
   });
 }
 
@@ -74,6 +77,18 @@ export function bouwPlantenbak(m: Metselaar, lang: number) {
     m.in(opPlek(-half + ((i + 0.5) * lang) / aantal, 0.56, 0.03 * Math.cos(i * 3), i * 50), () => {
       m.rond([[breed * 0.7, 0], [breed, 0.2], [breed * 0.8, 0.4 + breed * 0.3], [0.02, 0.62 + breed * 0.4]], 7, BLAD);
     });
+  }
+}
+
+/** Windscherm: een dichte plaat onderaan en een metalen raam erboven, waar je doorheen kijkt. */
+export function bouwWindscherm(m: Metselaar, lang: number) {
+  const half = lang / 2;
+  blok(m, [-half, 0.08, -0.015], [half, 0.62, 0.015], METAAL);
+  blok(m, [-half, 1.42, -0.02], [half, 1.46, 0.02], METAAL);
+  const vakken = Math.max(1, Math.round(lang / 1.1));
+  for (let i = 0; i <= vakken; i++) {
+    const x = -half + (i * lang) / vakken;
+    blok(m, [x - 0.02, 0, -0.025], [x + 0.02, 1.46, 0.025], METAAL, null);
   }
 }
 

@@ -1,5 +1,4 @@
 import type { Punt } from '../../spoor/spoorpad';
-import type { Winkelsoort } from '../../winkel/indeling/typen';
 import type { Bouwplaats } from '../basis/bouwplaats';
 import { DONKERSTAAL, licht, WIT } from '../onderdelen/verven';
 import type { Stationswinkel } from '../typen';
@@ -10,6 +9,7 @@ import { zetSchuifpui } from './schuifpui';
 import { isOpen } from './openingstijd';
 import { maakPandmaat, type Pandmaat, type Winkelpand } from './pand';
 import type { Rolluiken } from './rolluiken';
+import { winkelsoort } from './winkelsoort';
 import type { Inrichting, Zaak } from './zaak';
 
 /** Zonder bekende tijden houden we de gewone openingstijd van een stationswinkel aan. */
@@ -32,18 +32,6 @@ const DORPEL_M = 0.45;
 const OP_DE_VLOER = 0.032;
 /** Ruimte voor de wanden aan weerszijden. */
 const STIJLEN_M = 0.16;
-/** Zaken die van binnen echt kunnen werken, met de naam die `bouwWinkel` ervoor heeft. */
-const WINKELSOORT: Partial<Record<Inrichting, Winkelsoort>> = {
-  supermarkt: 'supermarkt',
-  kiosk: 'kiosk',
-  koffie: 'koffie',
-  automatiek: 'snacks',
-  winkel: 'winkel',
-};
-/** Van alle zaken met een grill werkt alleen deze van binnen; een KFC of burgerzaak ziet er anders uit. */
-const DONERZAAK = /^the d.ner company/i;
-const winkelsoort = ({ naam, inrichting }: Zaak): Winkelsoort | null =>
-  (DONERZAAK.test(naam) ? 'grill' : WINKELSOORT[inrichting] ?? null);
 
 /** Wanden, stijlen en plafond, voor een zaak die een ander van binnen inricht. */
 function casco(plaats: Bouwplaats, { breed, diep, hoog, y, letterwand }: Winkelpand, { blok, vlak }: Pandmaat, wand: string) {

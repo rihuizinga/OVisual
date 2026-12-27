@@ -141,3 +141,16 @@ test('met weinig beweging staat er niemand voor altijd in de rij', async () => {
   expect(reizigers.mensen().filter(({ stap: nu }) => nu?.rij !== undefined && nu.naam.includes('Reisinformatie'))).toEqual([]);
   expect(reizigers.personeel()).toHaveLength(2);
 });
+
+test('sta je voor het loket, dan gaat de medewerker voor op wie er naast je staat', async () => {
+  begin();
+  const aankomst = delft.station.plekken.find(({ id }) => id === 'reisinformatie')!;
+  const zitter = reizigers.personeel()[0]!;
+  const voorrang = (ik: Stand) => dingen(ik).find(({ id }) => id === `reiziger-${zitter.wie}`)?.eerst?.() ?? false;
+  await speel(8, aankomst);
+  expect(voorrang(aankomst)).toBe(true);
+  expect(voorrang(stap(loket(), -2))).toBe(false);
+  // Voor het gesprek schuif je naar het midden van het loket, recht voor de medewerker.
+  const ding = dingen(aankomst).find(({ id }) => id === `reiziger-${zitter.wie}`)!;
+  expect(ver(ding.sta!(), loket())).toBeLessThan(0.01);
+});

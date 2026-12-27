@@ -41,5 +41,5 @@ Nummers [407956](https://monumentenregister.cultureelerfgoed.nl/monumenten/40795
 
 ## Kosten
 
-Van dichtbij 24.000 driehoeken en 1 MB aan vormen, van ver 9.300. Eén tekenopdracht, zonder eigen afbeeldingen.
+Van dichtbij 24.000 driehoeken en 1 MB aan vormen, vanaf 50 meter 19.000 en van ver 9.300. Eén tekenopdracht, zonder eigen afbeeldingen.
 De zuilen van de luifel zijn hindernissen: je loopt eromheen (`hindernissen.ts`).

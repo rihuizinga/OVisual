@@ -18,10 +18,11 @@ export interface Zaak {
 
 /** Herkent aan de naam wat voor zaak het is; de eerste die past telt. */
 const SOORTEN: readonly [RegExp, Inrichting][] = [
+  [/bakker|patisserie/i, 'koffie'],
   [/to go$|supermarkt|spar|jumbo/i, 'supermarkt'],
   [/kiosk|servicepoint/i, 'kiosk'],
   [/smullers|febo/i, 'automatiek'],
-  [/d.ner|burger|kfc|salsa|hoi anh|julia/i, 'grill'],
+  [/d.ner|burger|kfc|salsa|hoi anh|julia|sushi/i, 'grill'],
   [/gwk|travelex|service|ns |ticket/i, 'balie'],
   [/bruna|boek|ako/i, 'boeken'],
   [/bloem|fleur/i, 'bloemen'],

@@ -38,7 +38,7 @@ export function maakHollandsSpoor(stand: Gevelstand) {
       }
       if (!geheel) {
         const steen = maakMarktmateriaal(stand);
-        geheel = { steen, werk: maakBouwwerk({ ...HOLLANDS_SPOOR, STAPPEN, KLEIN: { x: 0, z: 0, m: 70 } }, steen.vloeiend()) };
+        geheel = { steen, werk: maakBouwwerk({ ...HOLLANDS_SPOOR, STAPPEN, KLEIN: { x: 0, z: 0, m: 50 } }, steen.vloeiend()) };
       }
       geheel.werk.zet(midden);
       return geheel.werk.groep;

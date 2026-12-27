@@ -23,6 +23,12 @@ test('alleen de reisinformatie weet van treinen', () => {
   expect(aan('gemeentebalie')).not.toHaveProperty('bestemming');
 });
 
+test('een marktkraam staat buiten en weet niets van treinen', () => {
+  expect(aan('kaaskraam')).toMatchObject({ bij: ['kaaskraam'], plek: 'buiten' });
+  expect(aan('kaaskraam')).not.toHaveProperty('bestemming');
+  expect(aan('gemeentebalie').plek).toBe('hal');
+});
+
 test('de reisinformatie leest de echte trein voor, of zegt eerlijk dat het scherm leeg is', async () => {
   const lijst = await laadGesprekken();
   const persoon = maakPersoon(3, 'volwassen', { rol: 'reisinfo' });

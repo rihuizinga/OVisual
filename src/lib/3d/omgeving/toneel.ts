@@ -4,11 +4,12 @@ import { magBewegen } from '../../beweging';
 import { maakLicht } from '../licht/licht';
 import type { Sfeer } from '../licht/sfeer';
 import { maakTekenaar } from '../licht/tekenaar';
+import { scherpst } from '../licht/zuinig';
 import { NAT, natVan } from '../materiaal/weerstand';
 
 function maakRenderer(canvas: HTMLCanvasElement): THREE.WebGLRenderer {
   const renderer = new THREE.WebGLRenderer({ canvas, logarithmicDepthBuffer: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, scherpst()));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -97,6 +98,7 @@ export function maakToneel(canvas: HTMLCanvasElement, { bijBeeld, beweegt }: Bew
       scene.traverse((deel) => {
         if (deel instanceof THREE.Mesh || deel instanceof THREE.LineSegments) deel.geometry.dispose();
       });
+      scene.clear();
       laatLos(renderer);
     },
   };

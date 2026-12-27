@@ -42,10 +42,10 @@ function stapUit() {
   const speler = maakSpeler(deur.binnen);
   const [camera, gang] = [new THREE.PerspectiveCamera(58, 390 / 844), maakDeurgang()];
   let binnen = true;
-  const dicht = (plek: Plaats) => gang.dicht(plek) ?? (binnen ? isBuiten(trein, plek) : inTrein(trein, plek) !== null);
+  const dicht = (plek: Plaats) => (binnen ? isBuiten(trein, plek) : !gang.open() && inTrein(trein, plek) !== null);
   const ruimte = {
-    dicht: (x: number, y: number, z: number) => dicht({ x, y, z }), precies: () => binnen || gang.open(),
-    hoogstens: () => (gang.open() ? 1.5 : Infinity),
+    dicht: (x: number, y: number, z: number) => dicht({ x, y, z }), precies: () => binnen,
+    rijtuig: () => (binnen ? trein : null), bijDeur: () => (!binnen && gang.open() ? 1 : 0), doorTrein: gang.open,
   };
   const kijker = maakKijker({ camera, belicht: () => {} }, () => ruimte, () => null);
   kijker.kijk.hoek = deur.binnen.hoek;
@@ -58,25 +58,34 @@ function stapUit() {
     const ik = speler.ververs(STAP_S, STIL, kijker.kijk.hoek, 5, { navigatie, landing: () => null, zweefhoogte: 45 });
     kijker.ververs(STAP_S, ik, { ...ik, opRoute: true });
     camera.updateMatrixWorld();
-    const oog = trein.naarTrein(camera.position);
     const rug = new THREE.Vector3(ik.x, ik.y + 1.2, ik.z).project(camera);
     const omlaag = -Math.asin(camera.getWorldDirection(new THREE.Vector3()).y);
     beelden.push({
       ver: Math.hypot(camera.position.x - ik.x, camera.position.z - ik.z), rug: rug.x, omlaag,
-      // In de wand van de trein mag hij alleen zijn waar de deur zit.
-      inWand: inTrein(trein, camera.position) !== null && !trein.vrijBinnen(oog)
-        && Math.abs(oog.langs - trein.naarTrein(deur.plaats).langs) > 0.6,
     });
   }
   return beelden;
 }
 
-test('stap je uit, dan kijkt de camera je na door de deur: niet tegen je hoofd, niet steil omlaag, en je blijft in beeld', () => {
+test('stap je uit, dan kijkt de camera je na op afstand: niet tegen je rug, niet steil omlaag, en je blijft in beeld', () => {
   const beelden = stapUit();
-  expect(Math.min(...beelden.map(({ ver }) => ver))).toBeGreaterThan(0.85);
-  expect(Math.max(...beelden.map(({ omlaag }) => omlaag))).toBeLessThan(0.35);
+  expect(Math.min(...beelden.map(({ ver }) => ver))).toBeGreaterThan(1.6);
+  expect(Math.max(...beelden.map(({ omlaag }) => omlaag))).toBeLessThan(0.42);
   expect(Math.max(...beelden.map(({ rug }) => Math.abs(rug)))).toBeLessThan(0.6);
-  expect(beelden.some(({ inWand }) => inWand)).toBe(false);
   // En daarna staat hij weer op zijn gewone afstand.
   expect(beelden.at(-1)!.ver).toBeGreaterThan(4);
+});
+
+test('welke deur het ook is, de camera telt de trein pas weer mee als je er een stuk vandaan bent', () => {
+  const gang = maakDeurgang();
+  // Een rechte trein langs de x-as, zonder iets over deuren: ook door de deur van de conducteur kun je naar buiten.
+  const trein = { naarTrein: ({ x, y, z }: Plaats) => ({ langs: x, opzij: z, hoogte: y }) };
+  const op = (x: number, z: number, binnen: boolean) => {
+    gang.volg(binnen ? trein : null, { x, y: 1, z });
+    return gang.open();
+  };
+  expect(op(33, 0.2, true)).toBe(false);
+  expect(op(33, 1.4, true)).toBe(true);
+  expect([op(33, 1.9, false), op(35, 2.9, false)]).toEqual([true, true]);
+  expect(op(39, 2.9, false)).toBe(false);
 });

@@ -33,7 +33,11 @@ function maakNieuws({ station, speler, fiets, ik, klank, hemel, halte, bussen, p
       klank.zetWeer(weer);
       reizigers.zetWeer(weer);
     },
-    zetHaltevertrekken: (vertrekken: readonly Haltevertrek[] | null) => bussen?.zetVertrekken(vertrekken),
+    /** Bus en tram: voor de haltes buiten en voor het tramscherm in de hal. */
+    zetHaltevertrekken(vertrekken: readonly Haltevertrek[] | null) {
+      bussen?.zetVertrekken(vertrekken);
+      station.wereld.zetTrams?.(vertrekken);
+    },
     zetVertrekken(vertrekken: readonly Vertrek[]) {
       const regels = bordregels(vertrekken);
       station.wereld.zetVertrekken(regels);

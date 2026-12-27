@@ -163,20 +163,17 @@ function maakOmgeving(
   };
 }
 
-/** Zo dicht achter je kijkt de camera je na als je uitstapt: verder de trein in ziet hij straks alleen de wand naast de deur. */
-const UITSTAP_M = 1.5;
-
 /** Ook onderweg ben je binnen: dan houdt de camera zich precies aan de wanden van de trein of bus. */
 function metWanden(ruimte: Ruimte, halte: Vervoer, bussen: Pick<Bussen, 'binnen' | 'dicht'> | null): Ruimte {
   const inBus = () => bussen?.binnen() ?? false;
   return {
-    bijDeur: (ik) => (halte.binnen() || inBus() ? 0 : ruimte.bijDeur?.(ik) ?? 0),
+    bijDeur: (ik) => (halte.binnen() || inBus() ? 0 : halte.inDeur() ? 1 : ruimte.bijDeur?.(ik) ?? 0),
+    doorTrein: halte.inDeur,
     dicht: (x, y, z) =>
       (!halte.rit() && !inBus() && ruimte.dicht(x, y, z)) || halte.dicht(x, y, z) || (bussen?.dicht(x, y, z) ?? false),
     // In de trein volgt de camera het gangpad; in de bus houdt hij de gewone afstand.
     rijtuig: () => (halte.binnen() ? halte.mijn()?.trein ?? null : null),
-    precies: () => halte.binnen() || halte.inDeur() || inBus(),
-    hoogstens: () => (halte.inDeur() ? UITSTAP_M : Infinity),
+    precies: () => halte.binnen() || inBus(),
   };
 }
 

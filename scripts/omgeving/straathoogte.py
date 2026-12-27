@@ -20,6 +20,8 @@ STAP, X0, X1, Z0, Z1 = 10, -300, 60, -250, 250
 RAND = 340
 UIT = Path(__file__).parents[2] / "src/lib/3d/omgeving/straat/hoogte/delft.json"
 PER_GRAAD = 111320
+"""Voor de noorddeur van het station blijft de grond gelijk met de vloer binnen; anders ligt daar een randje van 9 cm."""
+DREMPEL_X, DREMPEL_Z = (-10, 0), (-160, -150)
 
 
 def rijksdriehoek(lat, lng):
@@ -82,6 +84,7 @@ def main():
     grens = 12 + 25 * loop(z, 50, 80)
     deel = loop(x, grens, grens - 25) * loop(x, X0, X0 + 60) * loop(z, Z0 + 40, Z0 + 110) * loop(z, Z1, Z1 - 60)
     hoogte = np.rint(glad(vul(verschil)) * deel * 100).astype(int)
+    hoogte[np.isin(z, DREMPEL_Z) & np.isin(x, DREMPEL_X)] = 0
     rijen = ",\n    ".join(json.dumps(rij.tolist(), separators=(",", ":")) for rij in hoogte + 0)
     UIT.write_text(
         f'{{\n  "lat": {LAT},\n  "lng": {LNG},\n  "x": {X0},\n  "z": {Z0},\n  "stap": {STAP},\n  "cm": [\n    {rijen}\n  ]\n}}\n'

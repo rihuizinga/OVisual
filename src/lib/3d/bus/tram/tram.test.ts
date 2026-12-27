@@ -14,6 +14,8 @@ import { BUSSTATION_DELFT } from '../halte/delft';
 import { bushaltes, busvloeren } from '../halte/indeling';
 import { maakBorden } from '../halte/maakBorden';
 import { maakBusstelsel } from '../stelsel';
+import { kiesDing } from '../../wereld/gebruik/kiesDing';
+import type { Bedienbaar } from '../../wereld/typen';
 
 const tram = (over: number, perron = 'B') =>
   vertrek(over, { lijn: '19', soort: 'tram', bestemming: 'Leidschendam', vervoerder: 'HTM', perron });
@@ -118,9 +120,7 @@ test('blijf je zitten, dan rijdt de tram door naar Noordeinde, maar pas als daar
   expect(new Set(opScherm.mock.calls.map(([tekst]) => tekst.volgende))).toEqual(new Set(['Noordeinde']));
   spel.tot(() => false, 40);
   expect(rit.fase).toBe('staat');
-  const deur = vloot.plekkenBinnen(speler.stand(), () => {})[0]!.bestemmingen.find(({ id }) => id === 'tram-deur-1')!;
-  speler.volg(vloot.navigatie.route(speler.stand(), deur.plekken[0]!)!);
-  spel.tot(() => !speler.onderweg(), 30);
+  // Vanaf je stoel: je hoeft niet zelf eerst een deur te zoeken.
   expect(spel.doe('uitstappen')).toBe(true);
   expect(spel.tot(() => !vloot.binnen() && !speler.onderweg(), 15)).toBe(true);
   expect(vloot.navigatie.vloerBij(speler.stand())?.soort).toBe('straat');
@@ -134,6 +134,26 @@ test('blijf je zitten, dan rijdt de tram door naar Noordeinde, maar pas als daar
   expect(klaar).toBe(true);
   spel.stop();
   expect(await zetNoordeinde(false)).toBe(false);
+});
+
+test('wie wacht en naar het bord kijkt, krijgt Instappen in beeld; bij een halte gaat Uitstappen voor', { timeout: 60_000 }, () => {
+  const spel = speel([tram(20, 'C')], 'C');
+  const { vloot, speler } = spel;
+  const keuze = (ander: Bedienbaar[] = []) =>
+    kiesDing([...ander, ...vloot.bedienbaar(speler.stand())], speler.stand(), vloot.navigatie, null);
+  const stoel = (): Bedienbaar => ({
+    id: 'stoel', naam: 'Zitplaats', bereik: 1, plek: () => speler.stand(),
+    handelingen: () => [{ id: 'zit', naam: 'Zit', doe: () => {} }],
+  });
+  spel.tot(() => vloot.bussen()[0]?.open() ?? false, 30);
+  expect(keuze()).toMatchObject({ altijd: true });
+  expect(keuze()!.handelingen()[0]!.naam).toBe('Instappen');
+  spel.doe('instappen');
+  spel.tot(() => vloot.binnen() && !speler.onderweg(), 20);
+  expect(keuze([stoel()])!.id).toBe('stoel');
+  expect(spel.tot(() => vloot.bussen()[0]!.rit.stop === 1 && vloot.bussen()[0]!.open(), 200)).toBe(true);
+  expect(keuze([stoel()])!.handelingen()[0]!.naam).toBe('Uitstappen');
+  spel.stop();
 });
 
 test('naar het zuiden rijdt hij niet met je weg, en lijn 1 tekenen we niet na', { timeout: 60_000 }, () => {

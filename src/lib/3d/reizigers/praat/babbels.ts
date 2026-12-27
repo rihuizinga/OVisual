@@ -36,7 +36,7 @@ export function maakBabbels(wolkjes: Wolkjes, toeval: Toeval) {
       .sort((a, b) => ver(a.houding, ik) - ver(b.houding, ik));
     const samen = bij.find(({ gezelschap }) => gezelschap && isSamen(gezelschap));
     const alleen = bij.find(({ gezelschap, stap, uiterlijk }) =>
-      !gezelschap && stap?.automaat === undefined && uiterlijk.lijf.leeftijd !== 'kind');
+      !gezelschap && stap?.rij === undefined && uiterlijk.lijf.leeftijd !== 'kind');
     if (samen?.gezelschap && (!alleen || toeval() > ALLEEN)) {
       const deel = kiesPassend(tekst.uitwisselingen, nu(samen), gehad as Uitwisseling[], toeval);
       if (deel) return { deel, praters: samen.gezelschap.leden.slice(0, 2), regels: [...deel.regels] };

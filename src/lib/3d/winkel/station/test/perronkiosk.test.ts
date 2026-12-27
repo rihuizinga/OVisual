@@ -1,14 +1,12 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { product } from '@/lib/winkel/producten';
 import { vastToeval } from '@/lib/winkel/test/hulp';
-import { maakNavigatie } from '../../../navigatie';
 import type { Stand } from '../../../wereld/typen';
 import { maakIndeling } from '../../indeling';
 import { PERRONKIOSK } from '../../indeling/perronkiosk';
 import { maakPlaatser } from '../../plaatsWinkel';
 import { machinePlek } from '../../vorm/balie';
 import { maakAnder, MIDDAG, zetKlok, type Delft } from './delfthulp';
-import { zetPerronkiosk } from './perronplek';
 
 const RUIM = 120_000;
 let proef: Delft | undefined;
@@ -19,8 +17,12 @@ function open() {
   isOpen = true;
   zetKlok(MIDDAG);
   proef = maakAnder('RTD', 4, (station) => {
-    plek = zetPerronkiosk(station, maakNavigatie(station), '14', () => isOpen)!;
-    expect(plek).toBeTruthy();
+    // De kiosk die het station zelf op dit perron zet; de andere vier laten we voor de proef weg.
+    const perron = station.plekken.find(({ soort, sporen }) => soort === 'wachtplek' && sporen.includes('14'))!.vloer;
+    const hier = station.winkels.filter(({ id }) => station.plekken.some((een) => een.id === id && een.vloer === perron));
+    expect(hier.map(({ soort }) => soort)).toEqual(['perronkiosk']);
+    station.winkels.splice(0, Infinity, { ...hier[0]!, open: () => isOpen });
+    plek = hier[0]!.pand.plek;
   });
   return proef;
 }

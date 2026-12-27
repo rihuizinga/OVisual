@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { expect, test, vi } from 'vitest';
 import type { Aarde } from '../../wereld/aarde/aarde';
 import { STIL } from '../../wereld/bediening';
-import { maakLigging } from '../../wereld/spel/ligging';
+import { maakLigging } from '../../wereld/waar/ligging';
 import { maakSpeler } from '../../wereld/speler';
 import { straat, straatnavigatie as navigatie, zetNoordeinde } from '../vloot/speelproef';
 

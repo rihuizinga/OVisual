@@ -121,7 +121,8 @@ ze er staan komt van een beschrijving van foto's. De plek van de banken is gemet
 
 `bijzonder/stationsbuurt.ts` geeft zeventien panden aan de overkant van het water en aan de tramstraat hun kleur en ramen. Vorm, hoogte en
 dak komen van het Kadaster. Kleur, steen en ramen volgen een beschrijving van foto's; welk huis welke tint heeft, is geschat. De trapgevel
-van het gele herenhuis ontbreekt, want die zit niet in de vorm van het Kadaster.
+van het gele herenhuis staat er los bij (`trapgevel.ts`), want het Kadaster maakt er een dakkapel van. Plek, breedte en hoogte (14,9 meter)
+zijn gemeten; de treden, banden en het raam zijn geschat.
 
 ## Straten
 
@@ -205,6 +206,12 @@ straat.opruimen();
 - Kleine details vloeien in ruim een halve seconde in en uit (`maakOvergang` in `vorm/lagen.ts`), zodat je niets ziet verspringen.
 - `kramen/`: de weekmarkt, op donderdag. Dat de markt dan op de Markt staat is bekend; de uren (9 tot 17), de rijen, de soorten kramen en
   de kleuren zijn geschat. Of het marktdag is, beslist de wereld als je hem opent.
+  Na vijven verdwijnen de waren vanzelf, ook als je er al bent; de lege kramen blijven staan, want daar loop je omheen. Het fruit, de kaas,
+  het brood, de kleding en de strepen van het zeil zijn getekend in het materiaal (`tekenWaren.ts`), zonder losse stukken. Op de borden staat wat er te koop is, nooit
+  een naam.
+- Marktkooplui: `kramen/verkoopplekken.ts` kiest hooguit vier plekken, één per soort waar, bij de dichtstbijzijnde kramen die je van voren
+  ziet (`verkopersBij`; leeg zonder markt). `kramen/verkopers.ts` tekent ze daar met `kraamwerk.ts` van Personage. Kun je straks met ze
+  praten, dan neemt het personeel van Reizigers dat over en gaat `verkopers.ts` weg.
 - Geluid (`wereld/klank/markt.ts`): klokken, orgel, vijf plekken met stemmen en servies, en duiven die koeren en opvliegen. Hoe druk een
   terras klinkt is geschat per uur; bij regen en in de nacht is het stil.
 - `infoborden.ts`: naast Hugo de Groot staat een bordje dat je kunt lezen. Het bordje zelf is bedacht; de feiten zijn algemeen bekend.

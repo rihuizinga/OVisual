@@ -53,3 +53,14 @@ test('een schermlezer hoort alleen wat iemand tegen jou zegt', () => {
   zetWolk(vak, null);
   expect(vak.textContent).toBe('');
 });
+
+test('spreekt de omroeper, dan staat een tekstballon onder die tekst', () => {
+  const ruimte = document.createElement('div');
+  ruimte.innerHTML = '<div data-berichten><p></p></div><p></p>';
+  const strook = ruimte.firstElementChild!;
+  Object.defineProperty(strook, 'offsetTop', { value: 104 });
+  for (const el of [strook, strook.firstElementChild!]) Object.defineProperty(el, 'offsetHeight', { value: 120 });
+  const ballon = ruimte.lastElementChild as HTMLElement;
+  zetWolk(ballon, { tekst: 'Mag ik je kaartje zien?', voorJou: true, x: 0.5, y: 0.1 });
+  expect(parseFloat(ballon.style.getPropertyValue('translate').split(' ')[1]!)).toBeGreaterThanOrEqual(224);
+});

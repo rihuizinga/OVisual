@@ -1,6 +1,6 @@
 import { ligtIn } from '../../../spoor/wereld';
 import type { Bouwplaats } from '../../basis/bouwplaats';
-import { rechthoek } from '../../basis/stelsel';
+import { rechthoek, reeks } from '../../basis/stelsel';
 import { buis, doos, type Verf } from '../../basis/vormen';
 import type { Identiteit } from '../../identiteit';
 import { isVrij } from '../../onderdelen/perroninrichting';
@@ -84,6 +84,10 @@ function legDraagbalk(plaats: Bouwplaats, strook: Kaartstrook, us: readonly numb
   }
 }
 
+/** Waar langs het perron de kolommen van de kap horen te staan. */
+export const kolomlijn = ({ van, tot }: Pick<Kaartstrook, 'van' | 'tot'>) =>
+  reeks(van, tot, VAK_M).flatMap((vak) => KOLOM_OP.map((op) => vak + op)).filter((u) => u <= tot);
+
 /** Overkapping van een perron met een rij kolommen. Hoogte en vorm zijn een schatting. */
 export function bouwKap(plaats: Bouwplaats, strook: Kaartstrook, { dakkleur, lamp, staal }: Identiteit) {
   const { kap, midden, rand, onderHal, vrijhouden, plafond: y, dak } = strook;
@@ -95,15 +99,12 @@ export function bouwKap(plaats: Bouwplaats, strook: Kaartstrook, { dakkleur, lam
   for (const us of stukken(strook, zonderTrap)) legPlafond(plaats, strook, us, wit, lamp);
   const verfje: Verf = { kleur: staal, ruw: 0.45, metaal: 0.2 };
   for (const us of stukken(strook, (u) => dak(u) !== null)) legDraagbalk(plaats, strook, us, verfje, lamp);
-  for (let vak = strook.van; vak < strook.tot; vak += VAK_M) {
-    for (const op of KOLOM_OP) {
-      const u = vak + op;
-      if (u > strook.tot || !strook.overdekt!(u) || !isVrij(strook, midden(u), u, KOLOM)) continue;
-      const v = midden(u);
-      const steun = dak(u)?.steun;
-      const top = steun ?? (kap(u) ? y : y + 0.1);
-      plaats.lak(buis(steun ? 0.24 : 0.17, top - strook.y, [v, strook.y, u], verfje, 12), buis(0.26, 0.05, [v, strook.y, u], verfje, 12));
-      plaats.hindernis(rechthoek(v - 0.2, u - 0.2, v + 0.2, u + 0.2), strook.y, top);
-    }
+  for (const u of kolomlijn(strook)) {
+    if (!strook.overdekt!(u) || !isVrij(strook, midden(u), u, KOLOM)) continue;
+    const v = midden(u);
+    const steun = dak(u)?.steun;
+    const top = steun ?? (kap(u) ? y : y + 0.1);
+    plaats.lak(buis(steun ? 0.24 : 0.17, top - strook.y, [v, strook.y, u], verfje, 12), buis(0.26, 0.05, [v, strook.y, u], verfje, 12));
+    plaats.hindernis(rechthoek(v - 0.2, u - 0.2, v + 0.2, u + 0.2), strook.y, top);
   }
 }

@@ -97,7 +97,7 @@ In Delft loop je van het station naar de Markt en verder. Tot 180 meter van het 
 - Verre vloeren heten `stoep:ver…` en `rijbaan:ver…`. Kijk dus alleen naar het begin van de naam.
 - Bomen, bankjes en lantaarns van het centrum komen pas als je in de buurt bent, en blijven dan staan. De oversteekplaatsen komen uit de
   looppaden in `services/omgeving/centrum/`.
-- Bekende plekken staan in `spel/stadsdoelen.ts`; `centrum.test.ts` loopt ze op de echte kaart allemaal heen en terug.
+- Bekende plekken staan in `waar/stadsdoelen.ts`; `centrum.test.ts` loopt ze op de echte kaart allemaal heen en terug.
 
 ## Dingen die je kunt aanraken
 
@@ -113,6 +113,11 @@ De prijzen, producten en merken in de winkels zijn bedacht, ook in winkels met e
 als je ze ergens anders laat zien. Personeel draagt een schort in de kleur van de winkel (`winkelUiterlijk` van Personage).
 De Kiosk heeft overal het rode logo: volgens de Levensmiddelenkrant (25 augustus 2015) verving dat het oranje, en Distrifood schrijft bij de
 vernieuwing van 2026 dat het logo is gebleven. We lazen alleen zoekresultaten van die artikelen. Of er nog ergens een oranje bord hangt, is onbekend.
+De buitenkant van de perronkiosk is een schatting: dichte zijwanden met affiches. Een zoekresultaat noemt een glazen schil, maar we vonden
+geen foto met vrije licentie om na te maken (Wikimedia Commons weigerde op 27 december 2026 het zoeken).
+Een nieuwe winkel met schappen is een regel in `winkel/indeling/zaken.ts` (kleur, bezetting, wat waar ligt) met een lijst waren in
+`src/lib/winkel/waren`. Wat een zaak verkoopt en kost is een schatting. Etos hoort bij de soort `drogist`: die verkoopt verzorging en gezondheid.
+Een eethuis krijgt daar een kaart, een kookplek en kleuren (`winkel/indeling/eethuis.ts`, `winkel/vorm/grill`): Burger King is `burger` en YO! Sushi is `sushi`, met een koeling om zelf uit te pakken.
 
 ## Logo's
 

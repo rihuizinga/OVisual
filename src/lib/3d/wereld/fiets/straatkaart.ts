@@ -1,4 +1,5 @@
 import { zoekRijroute, type Rijdbaar } from '../../fiets';
+import type { Straathoogte } from '../../omgeving/straat/hoogte/straathoogte';
 import type { Punt } from '../../spoor/spoorpad';
 import type { Plaats } from '../typen';
 
@@ -53,7 +54,7 @@ const totPunt = ([x, z]: Punt, naar: Pick<Plaats, 'x' | 'z'>) => Math.hypot(x - 
 const dichtbij = ({ plekken }: Wijk, ik: Pick<Plaats, 'x' | 'z'>) => Math.min(...plekken.map((punt) => totPunt(punt, ik)));
 
 /** Waar fietsers rijden, afgelezen van dezelfde straatvloer als die van jou. Wordt in kleine hapjes gemaakt. */
-export function maakStraatkaart(rijdbaar: Rijdbaar, straal: number) {
+export function maakStraatkaart(rijdbaar: Rijdbaar, straal: number, hoogte: Straathoogte) {
   const breed = Math.ceil((straal * 2) / CEL_M);
   const cellen = new Uint8Array(breed * breed);
   const plek = (cel: number): Punt => [((cel % breed) + 0.5) * CEL_M - straal, (Math.floor(cel / breed) + 0.5) * CEL_M - straal];
@@ -75,7 +76,7 @@ export function maakStraatkaart(rijdbaar: Rijdbaar, straal: number) {
 
   function lees(cel: number) {
     const [x, z] = plek(cel);
-    const grond = Math.hypot(x, z) < straal - 1 ? rijdbaar({ x, y: 0, z }) : null;
+    const grond = Math.hypot(x, z) < straal - 1 ? rijdbaar({ x, y: hoogte(x, z), z }) : null;
     if (grond) cellen[cel] = grond.soort === 'voetgebied' ? STOEP : WEG;
   }
   function verbind(cel: number) {

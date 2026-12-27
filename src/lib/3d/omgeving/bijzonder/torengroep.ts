@@ -6,6 +6,7 @@ import { maakBlokken } from './blokken';
 import { maakHuisVanDelft } from './huisvandelft';
 import { maakMarkt } from './markt';
 import { maakOudStation } from './oudstation';
+import { maakTrapgevel } from './trapgevel';
 import type { Toren } from './typen';
 
 const TORENNAAM = 'torens';
@@ -14,7 +15,7 @@ const TORENNAAM = 'torens';
 export function maakTorengroep(tegelgroep: THREE.Group, torens: readonly Toren[], materiaal: THREE.Material, stand: Gevelstand) {
   const groep = new THREE.Group();
   const markt = maakMarkt(stand);
-  const nagebouwd = [maakHuisVanDelft(stand), maakOudStation(stand), maakBlokken(stand), markt];
+  const nagebouwd = [maakHuisVanDelft(stand), maakOudStation(stand), maakBlokken(stand), maakTrapgevel(), markt];
   let vorm: THREE.Mesh | null = null;
   groep.name = TORENNAAM;
   groep.visible = groep.matrixAutoUpdate = false;

@@ -10,6 +10,7 @@ import { platVlak, type Drie, type Verf } from '../basis/vormen';
 import { binnenkant } from '../vorm';
 import { verdeelVak, type Halplan, type Vak } from './halplan';
 import type { Kaartperron } from './meetKaart';
+import { kiesGaten, streepNaast } from './perron/trapgat';
 import { openRanden } from './randen';
 import type { Vlakvraag } from './vlakvraag';
 
@@ -130,12 +131,15 @@ export function* tekenHal(plaats: Bouwplaats, hal: Halplan, { trapgaten, schacht
 }
 
 /** Perron met een dichte rand, een witte streep en een geleidelijn. */
-export function tekenPerron(plaats: Bouwplaats, { vloer: { vlak, gaten = [], hoogte }, klein }: Kaartperron, y = hoogte(...vlak[0]!)) {
+export function tekenPerron(plaats: Bouwplaats, { vloer: { vlak, gaten = [], hoogte }, klein }: Kaartperron, vraag: Vlakvraag) {
+  const y = hoogte(...vlak[0]!);
   const omtrek = lokaal(plaats, vlak);
-  const heel = gaten.map((gat) => lokaal(plaats, gat)).filter((gat) => gat.every((punt) => ligtBinnen(punt, omtrek)));
+  const isTrap = (midden: Punt) => vraag.op(plaats.stelsel.naarWereld(...midden)).some(({ soort }) => soort === 'trap');
+  const heel = kiesGaten(omtrek, gaten.map((gat) => lokaal(plaats, gat)), isTrap);
   plaats.vlak('perron').vlak(omtrek, y, heel);
   plaats.vlak('beton').wand([...omtrek, omtrek[0]!], y - PERRON_DIEP_M, y, { onder: 0.4, boven: 0.75 });
   if (klein) return;
-  for (const hoeken of binnenkant(omtrek, 1.15, 1.75)) leg(plaats, 'geleide', hoeken.map(([v, u]): Drie => [v, y + STREEP_M, u]));
-  for (const hoeken of binnenkant(omtrek, 0.86, 0.98)) plaats.lak(platVlak(hoeken, y + STREEP_M, WITTE_LIJN));
+  const strepen = (van: number, tot: number) => binnenkant(omtrek, van, tot).flatMap((hoeken) => streepNaast(hoeken, heel));
+  for (const hoeken of strepen(1.15, 1.75)) leg(plaats, 'geleide', hoeken.map(([v, u]): Drie => [v, y + STREEP_M, u]));
+  for (const hoeken of strepen(0.86, 0.98)) plaats.lak(platVlak(hoeken, y + STREEP_M, WITTE_LIJN));
 }

@@ -10,6 +10,7 @@ import type { Houding, Plaats } from '../wereld/typen';
 import { maakPersoneel } from './balie/personeel';
 import type { Spraak } from './hulp/medewerker';
 import type { Poortwacht } from './hulp/poorthulp';
+import type { Fietswacht } from './hulp/politie/politie';
 import { maakBeeld, type Beeld } from './beeld';
 import { MEESTE, naderend, schatReizigers, type Vertrektijd } from './bezetting';
 import { laatGaan } from './gang/aandacht';
@@ -75,6 +76,8 @@ export interface Opzet {
   bijAlarm?: (alarm: Poortalarm) => void;
   /** Jouw kaart en de poortjes: ga je er zonder kaart door, dan komt er iemand naar je toe. */
   poort?: Poortwacht;
+  /** De fiets van een ander: heb je die, dan komen er twee agenten naar je toe. */
+  fiets?: Fietswacht;
   /** Vaker of steeds op dezelfde manier: alleen om het na te kijken. */
   zwart?: Zwartproef;
 }
@@ -119,7 +122,7 @@ function maakSpelerstand(begin: Plaats) {
 
 /** Alles wat reizigers nodig hebben om hun weg en een vrije plek te vinden. */
 function maakOmgeving(
-  { station, navigatie, camera, ik, poorten, rustig = false, zwart: proef, bijAlarm, meeste = MEESTE, kramen, poort, nu = Date.now }: Opzet,
+  { station, navigatie, camera, ik, poorten, rustig = false, zwart: proef, bijAlarm, meeste = MEESTE, ...rest }: Opzet,
   toeval: Toeval, { geefTerug }: Kleerkast,
   perron: () => Perrondienst | null, spraak: () => Spraak | undefined,
 ) {
@@ -132,7 +135,7 @@ function maakOmgeving(
   const wereld: Loopwereld = { navigatie, drukte, liften: station.liften, poortjes, wegwijzer, plekken, toeval };
   const ingang = station.plekken.find(({ soort }) => soort === 'ingang');
   const hal = (ingang && wegwijzer.gebiedVan(schuif(ingang, 3))) ?? BUITEN;
-  const personeel = maakPersoneel({ station, wereld, speler, poort, spraak, plekken, aantal: meeste, zicht, rustig, kramen, nu });
+  const personeel = maakPersoneel({ nu: Date.now, ...rest, station, wereld, speler, spraak, plekken, aantal: meeste, zicht, rustig });
   const { balie, gemeente } = personeel;
   const kies = maakStappen({ plekken, hal, zicht: zicht.ziet, toeval, balieOpen: balie.open, gemeentestoel: gemeente.stoel });
   const bijWeg = ({ uiterlijk }: Reiziger) => geefTerug(uiterlijk);
@@ -217,8 +220,8 @@ export function maakReizigers(opzet: Opzet) {
     /** Wie er nu zijn; geef dit door aan anderen die mensen laten lopen. */
     omstanders: (): Omstander[] => [...aanwezig().map(alsLijf), ...personeel.omstanders()],
     personeel: personeel.werkers,
-    /** Wie naar je toe komt als je zonder kaart door een poortje ging. */
-    hulp: personeel.hulp,
+    /** Wie naar je toe komt als je zonder kaart door een poortje ging, of als je een fiets stal. */
+    hulp: personeel.hulp, politie: personeel.politie,
     mensen: (): readonly Reiziger[] => aanwezig(),
     /** Er ging hier een alarm: wie dichtbij is, kijkt op. */
     kijkOm: omgeving.zwart.schrik,

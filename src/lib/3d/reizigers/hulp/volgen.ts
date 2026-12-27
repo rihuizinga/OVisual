@@ -3,7 +3,7 @@ import type { Omstander } from '../../navigatie';
 import type { Loopwereld } from '../gang/lopen';
 import { ver } from '../plek/meten';
 import type { Medewerker } from './medewerker';
-import { plekVoorJe } from './toelopen';
+import { plekVoorJe, type Vraagplek } from './toelopen';
 
 /** Stevig doorlopen, en een drafje als je ver weg bent. */
 const [STEVIG_MS, DRAF_MS, VER_M] = [2, 2.9, 9];
@@ -25,14 +25,16 @@ interface Opzet {
   rustig: boolean;
   roept: readonly string[];
   toeval: Toeval;
+  /** Waar iemand komt staan; anders recht voor je. */
+  plek?: Vraagplek;
 }
 
 export const loopJeDoor = ({ vx, vz }: Omstander) => Math.hypot(vx, vz) >= LOOPT_WEG_MS;
 
 /** Komt naar je toe, ook als je doorloopt, en geeft het na een tijdje op. Loopt je nooit voor de voeten. */
-export function maakVolger({ wie: { r, loper, roep }, wereld, speler, kijkt, rustig, roept, toeval }: Opzet) {
+export function maakVolger({ wie: { r, loper, roep }, wereld, speler, kijkt, rustig, roept, toeval, plek }: Opzet) {
   let [volgt, stil, dichtbij] = [0, 0, 0];
-  const voorJou = () => plekVoorJe(speler.plek, kijkt(), wereld);
+  const voorJou = () => plekVoorJe(speler.plek, kijkt(), wereld, plek);
 
   function loop(sec: number, afstand: number): boolean {
     if (rustig) return true;

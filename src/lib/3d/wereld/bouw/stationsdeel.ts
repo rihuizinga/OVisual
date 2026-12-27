@@ -10,7 +10,7 @@ import { maakPoortgang, type Poortgang } from '@/lib/3d/wereld/gebruik/poortgang
 import { maakZitten } from '@/lib/3d/wereld/gebruik/zitten';
 import { maakHalte } from '@/lib/3d/wereld/halte/halte';
 import { metTreinvloer } from '@/lib/3d/trein/halte/treinvloer';
-import { maakControle, maakReizigers, type Controle, type Reizigers, type Wereldopzet } from '@/lib/3d/reizigers';
+import { maakControle, maakReizigers, type Controle, type Fietswacht, type Reizigers, type Wereldopzet } from '@/lib/3d/reizigers';
 import type { Voetgangers } from '@/lib/3d/voetgangers';
 import { maakLiftzoeker } from '@/lib/3d/wereld/liftcamera';
 import { OPEN_LUCHT, type Ruimte } from '@/lib/3d/wereld/plaats/ruimte';
@@ -131,7 +131,7 @@ function zetInrichting(
     uitstappen: halte.uitstappen, beter: halte.betereStoel,
   });
   // Vraagt de conducteur om je pas, dan gaat dat voor.
-  const vraagt = () => controle?.dingen() ?? (halte.rit() ? null : reizigers.hulp.dingen());
+  const vraagt = () => controle?.dingen() ?? (halte.rit() ? null : reizigers.hulp.dingen() ?? reizigers.politie.dingen());
   const praters = () => vraagt() ?? reizigers.praat?.dingen(speler.stand(), speler.stoel() !== null) ?? [];
   const inBus = () => bussen?.bedienbaar(speler.stand()) ?? [];
   const opDeMarkt = () => (halte.rit() ? [] : [...markt.bedienbaar(), ...aarde.infoborden(speler.stand(), bijBericht)]);
@@ -141,7 +141,7 @@ function zetInrichting(
     [...vast, ...spelen(), ...winkels.bedienbaar(), ...halte.bedienbaar(), ...inBus(), ...opDeMarkt(), ...zitten.dingen(), ...praters()];
   // In de trein, de bus of een rolstoel kun je niets met fietsen. Met een fiets bij je kun je de bus niet in; de deur zegt waarom.
   const zonderFiets = () => halte.rit() !== null || (bussen?.binnen() ?? false) || (speler.rijdt() && !fiets.heeft());
-  const dingen = () => (zonderFiets() ? teVoet() : fiets.dingen(teVoet, () => metFiets(inBus(), bijBericht)));
+  const dingen = () => (zonderFiets() ? teVoet() : vraagt() ?? fiets.dingen(teVoet, () => metFiets(inBus(), bijBericht)));
   return { winkels, markt, halte, mensen, zitten, dingen };
 }
 
@@ -160,8 +160,18 @@ function maakBeweging({ aarde, speler }: Doek, station: Stationsplaats, anker: T
 }
 
 /** Jouw fiets en de andere fietsers. In een rijdende trein hoor je die van het station niet. */
-const zetFiets = ({ speler, kijker, aarde }: Doek, opties: Omit<Meefietsopzet, 'speler' | 'kijker' | 'hoorbaar'>, halte: () => Vervoer) =>
-  maakMeefietsen({ ...opties, speler, kijker, straatfietsen: aarde.straatfietsen, hoorbaar: () => halte().rit() === null });
+const zetFiets = (
+  { speler, kijker, aarde }: Doek, opties: Omit<Meefietsopzet, 'speler' | 'kijker' | 'hoorbaar'>, { politie }: Reizigers,
+  halte: () => Vervoer,
+) => maakMeefietsen({
+  ...opties, speler, kijker, straatfietsen: aarde.straatfietsen, hoorbaar: () => halte().rit() === null, bijDiefstal: politie.bijDiefstal,
+});
+
+/** Wat de politie van een gestolen fiets weet. */
+const maakFietswacht = (fiets: () => Meefietsen, kijker: Doek['kijker'], bijBericht: (tekst: string) => void): Fietswacht => ({
+  gestolen: () => fiets().diefstal.bezig(), heeft: () => fiets().heeft(), teruggeven: () => fiets().diefstal.teruggeven(),
+  kijkt: () => kijker.kijk.hoek, bijBericht,
+});
 
 /** Voor jou hoort de vloer van een rijdende bus of trein er ook bij; de anderen lopen alleen door het station. */
 function metVervoer(plaats: Stationsplaats, bussen: Pick<Stationsplaats, 'navigatie'> | null, halte: () => Vervoer): Stationsplaats {
@@ -257,10 +267,10 @@ export function maakStationsdeel(
     rustig: !magBewegen(), plaats: { code, naam }, teksten, bijAlarm: klank.poortalarm, dicht: wanden.dicht,
     kramen: kramenBij(plaats.midden), passagiers: () => halte.mijn()?.trein.passagiers() ?? [],
     poort: { ...poortgang, kijkt: () => kijker.kijk.hoek, piep: klank.kaartcontrole, bijBericht },
-    bijDienst: () => dienstomgeving(halte, poortgang, controle?.bezig()),
+    bijDienst: () => dienstomgeving(halte, poortgang, controle?.bezig()), fiets: maakFietswacht(() => fiets, kijker, bijBericht),
   } satisfies Wereldopzet));
   const controle = zetControle(doek, bewaar, klank, reizigers, { halte, poortgang, bijBericht });
-  const fiets = bewaar(zetFiets(doek, { code, station, klank, drukte: omstanders.drukte }, () => halte));
+  const fiets: Meefietsen = bewaar(zetFiets(doek, { code, station, klank, drukte: omstanders.drukte }, reizigers, () => halte));
   const voetgangers = zetVoetgangers(doek, plaats, wanden, bewaar);
   klank.volgReizigers(reizigers.mensen, reizigers.praat);
   const inrichting = zetInrichting(station, {

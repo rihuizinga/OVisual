@@ -85,6 +85,9 @@ Elk geluid hoort bij iets wat je kunt zien, op de plek waar het gebeurt, en verd
 - Na jouw alarm komt er iemand van de NS (`reizigers/hulp/`): die loopt van de balie, een ingang of een trap naar je toe, loopt mee als je
   doorloopt en geeft het na 40 tellen op. Kiezen kan: alsnog inchecken, een kaartje of een boete in speelgeld, zonder bedrag. Los je het
   niet op, dan komt de conducteur in de trein zeker langs. `maakBezoek` en `maakVolger` zijn ook bruikbaar voor een ander die naar je toe komt.
+- Steel je een fiets, dan komen er na zo'n halve minuut twee agenten (`hulp/politie/`): één praat, de ander luistert. Je geeft de fiets
+  terug, krijgt een waarschuwing of betaalt een boete in speelgeld. Ga je door, dan proberen ze het hooguit drie keer. In de app gezien tot
+  en met de vraag; de keuzes, doorfietsen en de plek van de collega op een smalle stoep zijn alleen in proeven gecontroleerd.
   Wie in de trein zit, schuift mee met de trein en loopt niet. Een gesprek stopt als de trein van die persoon er is.
 - Praten (`praat/`): wie je aanspreekt met de knop "Praat", blijft staan tot je weggaat. De verhalen staan in `src/gesprekken`; bestemming en
   vertraging daarin komen alleen uit echte vertrektijden. Je hoort één zin tegelijk om je heen, en nooit iets terwijl je zelf praat.

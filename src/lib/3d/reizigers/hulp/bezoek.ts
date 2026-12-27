@@ -36,59 +36,60 @@ function vertrek({ wie, rustig, ziet }: Opzet, sec: number, duurt: number): bool
 /** Iemand komt naar je toe, vraagt iets, wacht op je antwoord en gaat weer. Je kunt altijd gewoon weglopen. */
 export function maakBezoek(opzet: Opzet) {
   const { wie, volger, speler, rustig, zoekPlek, geeftOp } = opzet;
-  let [fase, nog, vraag]: [Fase, number, string] = ['weg', 0, ''];
+  let [fase, nog, vraag, daarna]: [Fase, number, string, 'komt' | 'gaat'] = ['weg', 0, '', 'gaat'];
   const ga = (naar: Fase, sec = 0) => void ([fase, nog] = [naar, sec]);
 
-  const loslaten = (naar: 'komt' | 'gaat') => void [wie.laatLos(), ga(naar)];
+  const loslaten = (naar: 'komt' | 'gaat') => void [wie.laatLos(), volger.begin(), ga(naar)];
 
-  function verschijn(plek: Stand) {
+  function verschijn(plek: Stand | null) {
+    if (!plek) return ga('weg');
     wie.verschijn(plek);
     volger.begin();
     ga('komt');
   }
-
   function zoek() {
     if (rustig) return loopJeDoor(speler) ? undefined : verschijn(volger.voorJou());
     ga('zoekt');
-    void zoekPlek().then((plek) => fase === 'zoekt' && (plek ? verschijn(plek) : ga('weg')));
+    void zoekPlek().then((plek) => fase === 'zoekt' && verschijn(plek));
   }
 
-  function rondAf(zin: string, blij = true) {
+  function rondAf(zin: string, blij = true, dan: 'komt' | 'gaat' = 'gaat') {
     wie.loper.stop();
     wie.kijkAan('praten', blij ? 'blij' : 'neutraal');
     wie.roep(zin);
+    daarna = dan;
     ga('klaar', NAZEGGEN_S);
   }
 
   function kom(sec: number) {
     const stand = volger.ververs(sec);
     if (stand === 'geeft op') return rondAf(geeftOp, false);
-    if (stand !== 'erbij') return;
-    wie.inBeeld();
-    wie.roep(vraag);
-    ga('bij je', WACHT_S);
+    if (stand === 'erbij') void [wie.inBeeld(), wie.roep(vraag), ga('bij je', WACHT_S)];
   }
 
   function wacht() {
-    if (nog <= 0) return rondAf(geeftOp, false);
+    const weg = ver(wie.r.loper.plek, speler.plek) > WEG_M;
+    if (nog <= 0 || (weg && rustig)) return rondAf(geeftOp, false);
     wie.kijkAan(nog > WACHT_S - NAZEGGEN_S ? 'praten' : 'luisteren');
-    if (ver(wie.r.loper.plek, speler.plek) <= WEG_M) return;
-    if (rustig) return rondAf(geeftOp, false);
-    loslaten('komt');
+    if (weg) loslaten('komt');
   }
 
   return {
     r: wie.r,
+    /** Zegt nog iets en gaat dan weg, of komt je daarna toch weer achterna. */
     rondAf,
     /** Staat iemand nu voor je op antwoord te wachten? */
     wacht: () => fase === 'bij je',
+    /** Er is niemand, en er komt ook niemand aan. */
+    vrij: () => fase === 'weg',
+    /** Het hoeft niet meer: wie nog niet te zien is, komt niet. */
+    staak: () => void ((fase === 'straks' || fase === 'zoekt') && ga('weg')),
     gaatOverJou: () => fase === 'komt' || fase === 'bij je',
     /** Straks, na `over` tellen, komt er iemand met deze vraag. Is die er nog, dan komt die meteen terug. */
     begin(met: string, over: number) {
       vraag = met;
       if (fase === 'weg') return ga('straks', over);
       if (fase !== 'klaar' && fase !== 'gaat') return;
-      volger.begin();
       loslaten('komt');
     },
     ververs(sec: number, beeld: Beeld) {
@@ -97,7 +98,7 @@ export function maakBezoek(opzet: Opzet) {
       if (fase === 'straks' && nog <= 0) zoek();
       else if (fase === 'komt') kom(sec);
       else if (fase === 'bij je') wacht();
-      else if (fase === 'klaar' && nog <= 0) loslaten('gaat');
+      else if (fase === 'klaar' && nog <= 0) loslaten(daarna);
       else if (fase === 'gaat' && vertrek(opzet, sec, -nog)) ga('weg');
       if (wie.r.aanwezig || was === 'gaat') wie.toon(sec, beeld, fase === 'gaat' || fase === 'weg');
     },

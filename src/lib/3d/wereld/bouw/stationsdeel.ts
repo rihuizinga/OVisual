@@ -216,6 +216,9 @@ function zetControle(
   }) : null;
 }
 
+/** Mensen in de hal blijven staan bij de piano. */
+const bijMuziek = (piano: Piano | null, { klap }: Klank) => ({ muziek: piano ? { piano, klap } : undefined });
+
 /** Een station met alles wat erin leeft: treinen, reizigers, winkels en poortjes. Het staat pas in beeld als `anker` in de scène hangt. */
 export function maakStationsdeel(
   doek: Doek, plaats: Stationsplaats, gegevens: Stationsgegevens, opties: Deelopties, { bewaar, eerder }: Opruimlijst,
@@ -250,8 +253,7 @@ export function maakStationsdeel(
   const wanden = metWanden(ruimte, halte, bussen);
   const reizigers = bewaar(maakReizigers({
     station: wereld, navigatie: plaats.navigatie, poorten, treinen: halte.treinen, ik: begin, camera: toneel.camera,
-    rustig: !magBewegen(), plaats: { code, naam }, teksten, bijAlarm: klank.poortalarm,
-    muziek: piano ? { piano, klap: klank.klap } : undefined, dicht: wanden.dicht,
+    rustig: !magBewegen(), plaats: { code, naam }, teksten, bijAlarm: klank.poortalarm, dicht: wanden.dicht, ...bijMuziek(piano, klank),
     passagiers: () => halte.mijn()?.trein.passagiers() ?? [], bijDienst: () => dienstomgeving(halte, poortgang, controle?.bezig()),
   } satisfies Wereldopzet));
   const controle = zetControle(doek, bewaar, klank, reizigers, { halte, poortgang, bijBericht });

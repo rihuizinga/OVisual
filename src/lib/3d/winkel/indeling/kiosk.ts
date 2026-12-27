@@ -10,6 +10,8 @@ const WAND_M = 2.3;
 /** De toonbank staat zo ver van de achterwand; daartussen werkt het personeel. */
 const BALIE_VOOR_M = 1.35;
 const BALIE_DIEP_M = 0.7;
+/** Rechts van de toonbank blijft dit vrij: wie zijn koffie ophaalt, staat dan niet tegen de muur. */
+const NAAST_M = 0.45;
 
 /** Kleiner dan dit past er naast de koelwand geen toonbank waar je langs kunt. */
 export const pastOpenKiosk = ({ breed, diep }: Winkelmaat) => breed >= 5.6 && diep >= 5;
@@ -31,7 +33,7 @@ export function openKiosk(maat: Winkelmaat): Opstelling {
   zetter.zet('schap', { x: midden, z: rug - 0.02, hoek: NAAR_ACHTER, breed: WAND_M, ...SCHAP, hoog: WAND.hoog }, ['snack']);
 
   const lang = Math.min(breed * 0.5, 3.6);
-  const balie = breed / 2 - 0.15 - lang / 2;
+  const balie = breed / 2 - NAAST_M - lang / 2;
   const z = -diep + BALIE_VOOR_M;
   zetter.zet('toonbank', { x: balie, z, hoek: NAAR_VOREN, breed: lang, diep: BALIE_DIEP_M, hoog: 1.02 });
   zetter.achter('achterwand', balie - lang / 2, balie + lang / 2, { diep: 0.36, hoog: 2.2 });

@@ -33,7 +33,11 @@ test.each([1, 4])('in de Kiosk pak je iets uit de koelwand, bestel je koffie en 
     betaald()!.doe();
     wacht(1);
   }
-  expect(doe(`${KIOSK}-ophalen`, 'pak')).toBeNull();
+  // Bij het dienblad wijst de knop naar je koffie, zodat je daar ook naar kijkt.
+  const dienblad = winkels.bedienbaar().find(({ id }) => id === `${KIOSK}-ophalen`)!;
+  loop(dienblad.sta!());
+  expect(balie.plek()).toEqual(dienblad.plek());
+  expect(doe(dienblad.id, 'pak')).toBeNull();
   wacht(1);
   expect(inTas().map((id) => product(id).schap).sort()).toEqual(['heet', 'vers']);
   expect(loop(buiten)).toBeLessThan(1.3);

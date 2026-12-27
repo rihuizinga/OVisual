@@ -4,7 +4,7 @@ import type { Plaats } from '../../../wereld/typen';
 import { PANDEN } from '../../../station/delft/winkels';
 import { maakWegzoeker } from '../../mensen/wegzoeker';
 import { maakPlaatser } from '../../plaatsWinkel';
-import { BIJNA_DICHT, DICHT, maakDelft, MIDDAG, zetKlok, type Delft } from './delfthulp';
+import { BIJNA_DICHT, DICHT, broodje, koopBroodje as koopIn, maakDelft, MIDDAG, zetKlok, type Delft } from './delfthulp';
 
 let delft: Delft;
 const RUIM = 60_000;
@@ -43,26 +43,7 @@ function luik(id: string): number {
   expect(dichtst.ver).toBeLessThan(0.2);
   return dichtst.hoog;
 }
-/** Een vak met iets uit de koeling, en de deur ervoor. */
-function broodje() {
-  const deuren = delft.winkels.bedienbaar().filter(({ id }) => id.includes('-deur-'));
-  for (const deur of deuren) {
-    deur.handelingen()[0]!.doe();
-    const keuze = deur.handelingen().find(({ naam }) => /^Broodje/.test(naam));
-    deur.handelingen().at(-1)!.doe();
-    if (keuze) return { deur: deur.id, vak: `${AH}-${keuze.id}` };
-  }
-  throw new Error('geen broodje in de koeling');
-}
-
-function koopBroodje(metBon = true): string[] {
-  const { deur, vak } = broodje();
-  const kassa = delft.winkels.bedienbaar().find(({ naam }) => naam === 'Zelfscankassa')!.id;
-  return [
-    delft.doe(deur, 'open'), delft.doe(vak, 'pak'),
-    delft.doe(kassa, 'begin', 'scan', 'verder', 'tas-nee', 'pas'), delft.wacht(8) ? '' : null, metBon ? delft.pakBon() : null,
-  ].filter((fout) => fout !== null);
-}
+const koopBroodje = (metBon?: boolean) => koopIn(delft, metBon);
 
 test.each([0, 1])('vanaf straat, hal en elk perron loop je elke open winkel in en uit (drukte %i)', { timeout: 4 * RUIM }, (drukte) => {
   const { station, winkels, buiten, loop, zetNeer } = open(MIDDAG, 4, drukte);
@@ -119,25 +100,6 @@ test('laat je je bonnetje hangen, dan zit je niet vast: terug kan, en langs de i
   expect(winkels.bedienbaar().some(({ naam, handelingen }) => naam === 'Bonnetje' && handelingen().length > 0)).toBe(true);
   expect(loop(buiten)).toBeLessThan(1.3);
   expect(tas.inhoud().dingen).toHaveLength(2);
-});
-
-test('vertrek je met de trein, dan gaan de winkels weg en houd je wat je in je hand hebt', { timeout: RUIM }, () => {
-  const { winkels, loop, wacht, tas, navigatie, buiten } = open(MIDDAG);
-  const heen = winkel('AH to go').plekken.binnen;
-  loop(heen);
-  expect(koopBroodje(false)).toEqual([]);
-  winkels.tashandelingen()[0]!.doe();
-  wacht(1);
-  expect(winkels.inHand()).not.toBeNull();
-  winkels.ontruim();
-  const { mensen, hindernissen, zitplekken, bedienbaar, vloeren, inHand } = winkels;
-  expect([mensen, hindernissen, zitplekken, bedienbaar, vloeren].flatMap((lijst): unknown[] => [...lijst()])).toEqual([]);
-  expect(navigatie.route(buiten, heen, { metKaart: true })).toBeNull();
-  expect(winkels.beweegt()).toBe(false);
-  expect(inHand()).not.toBeNull();
-  while (winkels.tashandelingen().length > 0) winkels.tashandelingen()[0]!.doe();
-  expect(tas.inhoud().dingen).toEqual([]);
-  winkels.opruimen();
 });
 
 test('wat je binnen opeet gooi je daar weg, en het personeel ziet dat', { timeout: RUIM }, () => {
@@ -241,7 +203,7 @@ test('met iets onbetaalds legt het personeel het na sluitingstijd terug, en kun 
   const { loop, buiten, wacht, tas, zetNeer, station, doe, diensten } = open(BIJNA_DICHT);
   zetNeer(station.plekken.find(({ id }) => id === AH)!);
   loop(winkel('AH to go').plekken.binnen);
-  const { deur, vak } = broodje();
+  const { deur, vak } = broodje(delft);
   expect([doe(deur, 'open'), doe(vak, 'pak')]).toEqual([null, null]);
   wacht(40);
   expect(delft.winkels.inHand()).not.toBeNull();

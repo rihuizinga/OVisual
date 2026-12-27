@@ -22,6 +22,7 @@ import { meetKaart, type Stationskaart } from './meetKaart';
 import { neemVloeren, type Genomen } from './neemVloeren';
 import { zetPalen } from './palen';
 import { bouwKap } from './perron/kap';
+import { leesKioskwensen, zetKiosken } from './perron/kiosk';
 import { bouwHallendak, zoekHallendaken } from './perron/hallendak';
 import { maakStrook } from './perron/strook';
 import { looptDood, vindBuiten, zetPlekken } from './plekken';
@@ -116,18 +117,21 @@ function* legVloeren(werk: Halwerk, genomen: Genomen, voorzieningen: readonly Vo
 }
 
 /** Kap, banken, borden en klokken op elk perron waar een spoor bij hoort. Geeft terug welke perrons dat zijn. */
-function* richtPerronsIn(werk: Halwerk, { trappen, los, hal }: Pick<Genomen, 'trappen' | 'los'> & { hal: Halplan | null }) {
+function* richtPerronsIn(
+  werk: Halwerk, voorzieningen: readonly Voorziening[], { trappen, los, hal }: Pick<Genomen, 'trappen' | 'los'> & { hal: Halplan | null },
+) {
   const { plaats, kaart, schermen, identiteit } = werk;
   const klokken = maakKlokken(plaats);
   const [ruimte, daken] = [maakSpoorruimte(kaart.treinsporen), zoekHallendaken(kaart, hal, identiteit.dak)];
   for (const dak of daken) yield* bouwHallendak(plaats, dak, ruimte.tot, identiteit);
   const ingericht = new Set<string>();
+  const kiosken = leesKioskwensen(voorzieningen, (plek) => kaart.stelsel.naarLokaal(kaart.naar(plek)));
   for (const perron of kaart.perrons) {
     const strook = perron.klein || los.includes(perron.id) ? null : maakStrook(plaats, kaart, perron, trappen, hal, daken);
     if (!strook) continue;
     bouwKap(plaats, strook, identiteit);
     yield;
-    richtPerronIn(plaats, strook, schermen, klokken);
+    richtPerronIn(plaats, zetKiosken(plaats, strook, kiosken), schermen, klokken);
     ingericht.add(perron.id);
     yield;
   }
@@ -173,7 +177,7 @@ export function* bouwAlgemeen(stof: Bouwstof) {
   const sporen = kaart.treinsporen.map((lijn) => lijn.map(stelsel.naarLokaal));
   plaats.los(bouwLichtSpoor(materialen, sporen, kaart.basis));
   yield;
-  const ingericht = yield* richtPerronsIn(werk, { trappen, los, hal: voorhal ? null : hal });
+  const ingericht = yield* richtPerronsIn(werk, voorzieningen, { trappen, los, hal: voorhal ? null : hal });
   zetPlekken(plaats, vraag, kaart, genomen, ingericht);
   yield;
   zetPalen(plaats, vraag, kaart.perrons.filter(({ id, klein }) => !klein && !los.includes(id)));

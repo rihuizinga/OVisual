@@ -33,7 +33,7 @@ export function eethuis(maat: Winkelmaat, { koeling = ['drinken'] }: Eethuis): O
   zetter.achter('achterwand', balie - lang / 2, rechts - GRILL.breed - 0.04, { diep: 0.36, hoog: 2.2 });
   // Vooraan, zodat je bij de toonbank langs elkaar kunt.
   const deuren = diep >= 5 ? koeling : koeling.slice(0, 1);
-  if (diep >= 4) zetter.opzij(1, 'koeling', 0.1, 0.1 + deuren.length * DEUR_M, KOELING, deuren);
+  if (diep >= 4) zetter.opzij(1, 'koeling', 0.45, 0.45 + deuren.length * DEUR_M, KOELING, deuren);
   zetter.opzij(-1, 'bak', 0.16, 0.16 + BAK_M, BAK);
   if (!metBank) return { meubels: zetter.meubels, sluis: null };
 

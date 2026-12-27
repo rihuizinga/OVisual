@@ -55,6 +55,9 @@ describe('dingen aanraken in de winkel', () => {
     expect(kan('kassa-0')).toEqual(['bon']);
     doe('bon-0', 'bon');
     expect(belangrijk()).toEqual(['Uitgang']);
+    // Aan de kassa ben je klaar: die brengt je naar de scanner bij het poortje.
+    expect(kan('kassa-0')).toEqual(['poort']);
+    expect(zoek('kassa-0').sta!()).toEqual(indeling.plekken.poort);
     expect(gekregen).toEqual([vak.product]);
     doe('poort', 'scan');
     expect(gekregen).toEqual([vak.product, 'bonnetje']);
@@ -119,7 +122,10 @@ describe('dingen aanraken in de winkel', () => {
     const { staat, zoek, doe, kan, gekregen } = open('koffie', 14, 6);
     doe('kassa-0', 'bestel-cappuccino');
     doe('kassa-0', 'afrekenen');
-    doe('kassa-0', 'pas', 3);
+    doe('kassa-0', 'pas', 0);
+    // Tijdens het betalen staat er niet dat je nog iets moet kiezen.
+    expect(zoek('kassa-0').reden!()).toBe('Speelgeld, je betaalt niets echt.');
+    for (let i = 0; i < 30; i++) staat.tik(0.1);
     expect(kan('ophalen')).toEqual([]);
     // De toonbank wijst je nu naar het afhaalpunt en laat niet weer de hele kaart zien.
     expect(kan('kassa-0')).toEqual(['afhalen']);

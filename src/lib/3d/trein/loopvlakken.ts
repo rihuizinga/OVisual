@@ -10,6 +10,8 @@ export const PERRON_HOOGTE = PERRON_Y - SPOOR_Y;
 /** Buitenkant van de bak, en hoe ver de deurvloer daar voorbij over het perron ligt. */
 export const WAND = 1.42;
 const OVER_PERRON = 0.55;
+/** Een stoel verder van het midden dan dit staat aan het raam. */
+const RAAM_OPZIJ = 0.8;
 const STUK_M = 4;
 /** Zo ver van het midden staat een rolstoel op het balkon: de deur aan het perron blijft dan vrij. Een schatting. */
 const ROLSTOEL_OPZIJ = 0.6;
@@ -20,6 +22,8 @@ export interface TreinZitplek extends Zitplek {
   gang: Plaats;
   /** Waar je vanaf deze stoel naar buiten kijkt; weg als er alleen wand is. */
   raam?: Plaats;
+  /** Aan het raam en niet dwars bij de deur, zoals een klapstoel. */
+  fijn?: boolean;
   /** Wat je kunt doen zolang je hier zit: tafeltje, leeslampje en opladen. */
   bijStoel?: () => Handeling[];
 }
@@ -141,6 +145,7 @@ export function maakLoopdeel(
       id: `${naam}-stoel-${i}`, ...stelsel.naar(langs, opzij, hoogte), hoek: stelsel.hoek(langs, kijk), klasse,
       gang: stelsel.naar(langs, 0, hoogte),
       ...(bijStoel && { bijStoel: () => bijStoel(i) }),
+      ...(uitzicht && Math.abs(kijk[0]) > 0.7 && Math.abs(opzij) > RAAM_OPZIJ && { fijn: true }),
       ...(uitzicht && { raam: stelsel.naar(uitzicht.langs, uitzicht.opzij, uitzicht.hoogte) }),
     };
   });

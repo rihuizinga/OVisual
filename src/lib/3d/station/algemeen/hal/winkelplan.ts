@@ -30,6 +30,8 @@ export interface Winkelwens {
   zaak: Zaak;
   /** Plek uit de bron, in het stelsel van het station. */
   plek: Punt;
+  /** Kant waar de zaak het liefst naar kijkt; anders naar de loopstraat. */
+  kijkt?: number;
 }
 
 export interface Geplaatst {
@@ -46,11 +48,11 @@ interface Kans extends Geplaatst {
 const binnen = ([v0, u0, v1, u1]: Vak, { v, u }: Halplan) => v0 >= v[0] && v1 <= v[1] && u0 >= u[0] && u1 <= u[1];
 
 /** Alle manieren om een zaak rond zijn plek neer te zetten, de beste eerst. */
-function kansen(plaats: Bouwplaats, hal: Halplan, loopstraat: number, { zaak, plek: [pv, pu] }: Winkelwens): Kans[] {
+function kansen(plaats: Bouwplaats, hal: Halplan, loopstraat: number, { zaak, plek: [pv, pu], kijkt }: Winkelwens): Kans[] {
   const uit: Kans[] = [];
-  const goed = pu < loopstraat ? 180 : 0;
+  const goed = kijkt ?? (pu < loopstraat ? 180 : 0);
   const maten = MATEN[zaak.inrichting] ?? GEWOON;
-  for (const graden of [goed, 90, 270]) {
+  for (const graden of new Set([goed, 90, 270])) {
     const hoek = (graden * Math.PI) / 180;
     maten.forEach(([breed, diep], maat) => {
       for (let dv = -SCHUIF_M; dv <= SCHUIF_M; dv += STAP_M) {

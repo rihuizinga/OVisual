@@ -3,6 +3,8 @@ import type { Bedienbaar, Hindernis, Plaats, Stand, Vloer } from '../../wereld/t
 import type { Rijdbaar } from '../typen';
 import type { Stalling } from './bouwStalling';
 
+const BIJ_M = 3;
+
 /** Rekent van een stalling naar de wereld en terug. Bij hoek 0 loop je naar het noorden naar binnen. */
 export function maakVerplaatser({ x, y, z, hoek }: Stand) {
   const [sin, cos] = [Math.sin(hoek), Math.cos(hoek)];
@@ -43,6 +45,16 @@ export function plaatsStalling(stalling: Stalling, plek: Stand) {
     bedienbaar: stalling.bedienbaar.map((ding): Bedienbaar => ({
       ...ding, plek: () => naarWereld(ding.plek()), ...(ding.sta && { sta: () => stand(ding.sta!()) }),
     })),
+    /** Fietsen van anderen vlak bij jou, en of ze in een rek staan. */
+    vanAnderen(ik: Plaats) {
+      const { x, y, z } = naarBinnen(ik);
+      if (Math.abs(y) > 2) return [];
+      return stalling.vanAnderen().filter(({ houding }) => Math.hypot(houding.x - x, houding.z - z) < BIJ_M)
+        .map(({ id, type, kleur, houding }) => ({
+          id, type, kleur, stand: stand({ x: houding.x, y: houding.y, z: houding.z, hoek: houding.hoek }),
+          rek: id.startsWith('los') ? null : houding.y > 0.8 ? 'boven' as const : 'onder' as const,
+        }));
+    },
     ververs: (sec: number, ik: Plaats) => stalling.ververs(sec, naarBinnen(ik)),
   };
 }

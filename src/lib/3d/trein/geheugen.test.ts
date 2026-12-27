@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { expect, test, vi } from 'vitest';
+import { Bouwer } from './vorm/bouwer';
 import { maakHuidtexturen } from './vorm/texturen';
 
 // Een test heeft geen tekenblad.
@@ -28,4 +29,15 @@ test('na het laden houdt de buitenkant geen eigen kopie, maar wel zijn maten', (
     // Anders laadt three.js hem opnieuw, en dan is hij leeg.
     expect(beeld.version).toBe(versie);
   }
+});
+
+test('een bouwer is leeg zodra zijn vorm er is, en de vorm blijft heel', () => {
+  const bouwer = new Bouwer();
+  bouwer.doos([0, 0, 0], [1, 1, 1], [1, 0, 0]);
+  const aantal = bouwer.aantal;
+  const vorm = bouwer.maak();
+  expect(aantal).toBeGreaterThan(0);
+  expect(vorm.getAttribute('position').count).toBe(aantal);
+  expect(vorm.getIndex()!.count).toBe(6 * 6);
+  expect(bouwer.aantal).toBe(0);
 });

@@ -26,6 +26,8 @@ export interface Kopstof {
   kap: readonly Punt[];
   perrons: readonly { id: string; vlak: readonly Punt[] }[];
   sporen: readonly (readonly Punt[])[];
+  /** Hier loopt de vloer verder door dan de kap, onder een ander gebouw. */
+  voor?: { v: readonly [number, number]; u: number };
 }
 
 /** Waar een lijn met vaste `v` de omtrek kruist, van lage naar hoge `u`. */
@@ -37,9 +39,9 @@ function kruisingen(vlak: readonly Punt[], v: number): number[] {
 }
 
 /** Hoe ver de vloer hier onder de kap kan doorlopen tot het eerste perron of spoor. */
-function strook({ kap, perrons, sporen }: Kopstof, v: number): Vak | null {
+function strook({ kap, perrons, sporen, voor }: Kopstof, v: number): Vak | null {
   const onder = kruisingen(kap, v);
-  const [u0, eind] = [onder[0], onder.at(-1)];
+  const [u0, eind] = [voor && v > voor.v[0] && v < voor.v[1] ? voor.u : onder[0], onder.at(-1)];
   if (u0 === undefined || eind === undefined) return null;
   const koppen = perrons.flatMap(({ vlak }) => kruisingen(vlak, v)[0] ?? []);
   const blokken = sporen.flat().filter(([sv]) => Math.abs(sv - v) < NAAST_SPOOR_M).map(([, u]) => u - VOOR_STOOTBLOK_M);

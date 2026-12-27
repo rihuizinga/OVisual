@@ -263,10 +263,10 @@ huis is, is geschat. Het wordt pas gemaakt als het donker is: twee tekenopdracht
 ## Ramen die passen
 
 De ramen liggen als raster op de gevel. `pand/muur/dichteVakken.ts` rekent per raam uit of het met wat muur eromheen helemaal past.
-Past het niet, bijvoorbeeld onder een schuine dakrand, dan komt er geen raam. Dat gebeurt tot 300 meter van het station.
-`voegMuren.ts` maakt eerst één muur van de stukjes waarin de bron een gevel knipt. Dit kost ongeveer 5% extra driehoeken in Delft.
-Het rekenen op de achtergrond kost er 19% meer tijd door (46 tegels in Delft, beste van drie keer, zonder grafische kaart);
-een gewone tegel blijft gelijk, de zwaarste ging van 272 naar 411 milliseconden.
+Past het niet, bijvoorbeeld onder een schuine dakrand, dan komt er geen raam. Dat gebeurt tot 750 meter van het station,
+zo ver als je kunt lopen, dus ook op de Markt van Delft. `voegMuren.ts` maakt eerst één muur van de stukjes waarin de
+bron een gevel knipt. Tot 300 meter kostte dit ongeveer 5% extra driehoeken en 19% extra rekentijd op de achtergrond. De stap naar 750 meter kost rond de Markt nog eens 14% driehoeken en 21% tijd (41 tegels, beste van drie keer).
+In beeld blijft het onder de 200.000: Markt 141.000, stationsplein 144.000, oude gracht 173.000.
 De maten van de ramen staan op één plek, in `raammaat.ts`, voor het rekenwerk en het beeld samen.
 
 ## Vakken
@@ -316,9 +316,16 @@ Die meting stamt van voordat huizen achter huizen werden weggelaten. Sindsdien k
 (oude gracht: 199 bij 5000 per vak, 218 bij 1000) en schelen ze daar 78.000 driehoeken.
 Grovere tegels ophalen helpt ook, maar dan verdwijnen er hele gebouwen in de verte.
 
+## Waar een brug op de straat uitkomt
+
+Op de kaart ligt de kademuur tussen een brug en de straat, een stoeprand hoger dan allebei. `straat/kaart/brughoofd.ts` laat het wegdek
+eroverheen lopen, op precies de plek waar de loopvloer dat ook doet (`navigatie/vloeren/brughoofd.ts`). Komt de brug op een stoep uit,
+dan ligt daar wel een band. Dat er in het echt geen drempel ligt, is een aanname: de kaart kent geen stoeprandhoogtes.
+
 ## Straatspullen
 
 Bomen, lantaarns, bankjes, fietsenrekken, bakken en paaltjes staan op hun echte plek uit de BGT (`/api/buitenspullen`).
+De fietsen in de rekken en langs de bruggen zijn los en verzonnen (`spullen/straatfietsen.ts`); je kunt ze meenemen, zie `docs/fietsen.md`.
 Hoe ze eruitzien en hoe ze gedraaid staan weet de kaart niet:
 - `plaats.ts` draait een bank of lantaarn naar het water of de rijbaan, en anders van de gevel af.
 - Hoogte van een boom is een schatting: kleiner in de bestrating, groter in het gras. Het blad volgt de maand (`seizoen.ts`).

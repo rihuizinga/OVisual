@@ -60,12 +60,15 @@ const nogVoorJe = (beurt: Beurt) => `Nog ${beurt.voorJe()} ${beurt.voorJe() === 
 /** Met iets onbetaalds in je handen is een vrije kassa het eerste wat je zoekt. */
 const moetBetalen = (staat: Winkelstaat, kassa: Kassa, wie: string) => kassa.vrij(wie) && staat.dingen(wie).length > 0;
 
+/** Waar je op je beurt wacht, en waar je er met je bonnetje uit gaat. */
+type Uitgang = Pick<Indeling['plekken'], 'rij' | 'poort'>;
+
 /**
  * Zelfscankassa: de handelingen zijn precies de knoppen op het scherm. Is alles bezet, dan sluit je aan in de rij. Vooraan in die rij
  * staat elke kassa voor de kassa die vrijkomt, en daarna voor die waar jij bezig bent. Zo blijft de knop in beeld de goede.
  */
 function zelfscanDing(
-  nr: number, meubels: readonly Meubel[], staat: Winkelstaat, wie: string, beurt: Beurt, rij: readonly Stand[],
+  nr: number, meubels: readonly Meubel[], staat: Winkelstaat, wie: string, beurt: Beurt, { rij, poort }: Uitgang,
 ): Bedienbaar {
   const eigen = staat.kassas[nr]!;
   const wachtplek = () => (staat.dingen(wie).length > 0 && !staat.kassas.some((een) => een.vrij(wie)) ? beurt.wachtplek() : null);
@@ -75,6 +78,8 @@ function zelfscanDing(
     if (bezig && (bezig.stand().fase !== 'bon' || staat.dingen(wie).length === 0)) return bezig;
     return (staat.rij.plek(wie) === 0 && !eigen.vrij(wie) ? staat.kassas.find((een) => een.vrij(wie)) : null) ?? eigen;
   }
+  /** Betaald en het bonnetje in je hand: dan is er hier niets meer te doen. */
+  const naarPoort = () => (staat.bonnen.inHand(wie) && staat.dingen(wie).length === 0 ? poort : null);
   const meubel = () => meubels[staat.kassas.indexOf(kassa())]!;
   /** Waar je hand nu heen moet: het glas van de scanner, het pinapparaat of het scherm. */
   function waar() {
@@ -93,9 +98,20 @@ function zelfscanDing(
       const wacht = staat.rij.plek(wie) === null ? null : wachtplek() ?? rij.find(beurt.staOp);
       return wacht ? voorJeNeus(wacht) : waar();
     },
-    sta: () => wachtplek() ?? staVoor(meubel(), 0, meubel().diep + 0.42),
-    handelingen: () => (wachtplek() ? rijknop(staat, wie, beurt) : [...pakBon(staat, kassa(), wie), ...knoppen(staat, kassa(), wie, waar)]),
+    sta: () => wachtplek() ?? naarPoort() ?? staVoor(meubel(), 0, meubel().diep + 0.42),
+    handelingen() {
+      if (wachtplek()) return rijknop(staat, wie, beurt);
+      const uit = naarPoort();
+      // Je loopt er vanzelf heen; daar hangt de scanner, en die neemt het dan over.
+      if (uit) return beurt.staOp(uit) ? [] : [{ id: 'poort', naam: 'Naar het poortje', doe: () => undefined }];
+      return [...pakBon(staat, kassa(), wie), ...knoppen(staat, kassa(), wie, waar)];
+    },
     eerst: () => wachtplek() !== null || moetBetalen(staat, kassa(), wie),
+    /** Bij het poortje laat de kassa je los, en komt de scanner daar in beeld. */
+    voorbij() {
+      const uit = naarPoort();
+      return uit !== null && beurt.staOp(uit);
+    },
     reden() {
       if (wachtplek()) return nogVoorJe(beurt);
       if (knoppen(staat, kassa(), wie).length > 0) return null;
@@ -174,6 +190,7 @@ function balieDing(
       if (besteld.bezig()) return besteld.reden();
       if (beurt.voorJe() > 0) return nogVoorJe(beurt);
       if (handelingen().length > 0) return null;
+      if (kassa.stand().fase === 'betalen') return schermbeeld(staat, kassa, wie).uitleg;
       if (staat.bon(wie)) return 'Betaald. Eet smakelijk!';
       return kassa.vrij(wie) ? 'Pak eerst iets lekkers' : schermbeeld(staat, kassa, wie).uitleg;
     },
@@ -224,7 +241,7 @@ export function kassaBediening(indeling: Indeling, staat: Winkelstaat, wie: stri
   const balie = van('toonbank')[0];
   const lijst = zelfscan
     ? van('zelfscan').flatMap((een, i, alle) =>
-      [zelfscanDing(i, alle, staat, wie, contact.beurt, plekken.rij), bonDing(i, een, staat, wie)])
+      [zelfscanDing(i, alle, staat, wie, contact.beurt, plekken), bonDing(i, een, staat, wie)])
     : balie ? balieBediening(balie, indeling, staat, wie, contact) : [];
   const automaat = van('koffie')[0];
   if (automaat) lijst.push(ophaalDing('automaat', 'Koffieapparaat', automaat, -automaat.breed / 2 + 0.44, staat, wie, true));

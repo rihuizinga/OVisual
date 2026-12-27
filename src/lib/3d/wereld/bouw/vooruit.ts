@@ -1,5 +1,5 @@
 import { maakBeurt, type Werk } from '@/lib/3d/navigatie/werk';
-import type { Volgende } from '@/lib/3d/trein/meerijden/meereis';
+import type { MagMee, Volgende } from '@/lib/3d/trein/meerijden/meereis';
 import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
 
 /** Zoveel milliseconden per beeld bouwen we aan het volgende station; meer zou je merken. */
@@ -49,11 +49,12 @@ export function maakVooruit<T extends Klaar>(
   }
 
   return {
-    /** Kan de trein hierheen? De eerste keer beginnen we met bouwen; het antwoord is ja zodra het station er staat. */
-    vraag(volgende: Volgende): boolean {
+    /** Kan de trein hierheen? De eerste keer beginnen we met bouwen; het antwoord is ja of nooit zodra het station er staat. */
+    vraag(volgende: Volgende): ReturnType<MagMee> {
       gevraagd = performance.now();
       if (volgende.code !== code && performance.now() - mislukt > OPNIEUW_MS) begin(volgende);
-      return code === volgende.code && klaar !== null && klaar.kent(volgende.spoor);
+      if (code !== volgende.code || !klaar) return false;
+      return klaar.kent(volgende.spoor) || 'nooit';
     },
     /** Het station dat klaarstaat, of null als het nog niet af is. */
     klaar: () => klaar,

@@ -29,10 +29,16 @@ export interface Fietsopzet extends Fietswereld {
   id: string;
   naam: string;
   begin: Fietsgeheugen;
+  /** Hij is van iemand anders: pakken heet dan stelen, en op slot zetten kan niet. */
+  vanAnder?: boolean;
+  /** Je hebt hem net gepakt. */
+  bijPak?: () => void;
   /** Elke keer als de fiets ergens anders staat of het slot verandert. */
   bewaar?: (geheugen: Fietsgeheugen) => void;
 }
 
+/** Zo dicht bij de fiets sta je als je hem pakt. */
+const PAK_M = 4;
 const STIL = { snelheid: 0, helling: 0, stuur: 0, trapper: 0.6, gereden: 0 };
 
 /** Waar een fiets staat als niemand hem vasthoudt. */
@@ -71,7 +77,8 @@ export function maakKern(opzet: Fietsopzet) {
     toonRust();
     opzet.bewaar?.(geheugen());
   }
-  function pak() {
+  /** `bij` is waar jij staat, als de fiets dat nog niet weet. */
+  function pak(bij: Plaats = nu.ik) {
     const plek = rek();
     if (plek && stalling) {
       // Achteruit het rek uit, tot hij dwars in het gangpad staat met zijn neus naar het hoofdpad.
@@ -81,12 +88,15 @@ export function maakKern(opzet: Fietsopzet) {
       stalling.stalling.trekGoot(plek.id, false);
     } else {
       const { x, y, z, hoek } = ruststand();
-      fietser.verplaats(zoekPose({ x, y, z, hoek }, rijdbaar) ?? { x, y, z, hoek });
+      // Jij trekt hem naar je toe: waar jij staat is het vrij, ook als hij tegen een reling of muur stond.
+      const bijMij = Math.hypot(bij.x - x, bij.z - z) < PAK_M ? { x: bij.x, y: bij.y, z: bij.z, hoek } : { x, y, z, hoek };
+      fietser.verplaats(zoekPose(bijMij, rijdbaar) ?? { x, y, z, hoek });
     }
     fietser.neemAanDeHand();
     fiets.parkeer(false);
     Object.assign(nu, { mee: true, netNeergezet: false });
     klink('standaard');
+    opzet.bijPak?.();
   }
   return {
     opzet, nu, fiets, fietser, hier, rek, klink, geheugen, ruststand, toonRust, zetNeer, pak,

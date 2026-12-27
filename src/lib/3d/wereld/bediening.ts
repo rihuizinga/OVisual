@@ -1,3 +1,4 @@
+import { zichtbaarHoog } from './spel/beeldvak';
 import { luisterNaarToetsen } from './toetsen';
 
 /** Wat je met vinger, muis of toetsen doet, los van wat de wereld ermee doet. */
@@ -64,7 +65,7 @@ export function maakBediening(canvas: HTMLCanvasElement, { bijStuur, bijKijk, bi
   luister('pointerdown', (event) => {
     canvas.setPointerCapture(event.pointerId);
     const vak = canvas.getBoundingClientRect();
-    const onderin = (event.clientY - vak.top) / vak.height > LOOPDEEL;
+    const onderin = (event.clientY - vak.top) / zichtbaarHoog(canvas) > LOOPDEEL;
     const duim = event.pointerType !== 'mouse' && onderin && ![...vingers.values()].some(({ soort }) => soort === 'duim');
     const [x, y] = [event.clientX, event.clientY];
     vingers.set(event.pointerId, { soort: duim ? 'duim' : 'kijk', beginX: x, beginY: y, x, y, begon: event.timeStamp, bewogen: false });

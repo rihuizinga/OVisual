@@ -8,6 +8,7 @@ import { useOphalen } from '@/lib/useOphalen';
 import { omgevingService } from '@/services/omgeving/omgevingService';
 import { ovService } from '@/services/ov/ovService';
 import { useWeer } from '@/services/ov/useWeer';
+import { laatDoorlopen } from './beeld/laatDoorlopen';
 import { useHaltevertrekken } from './ophalen/useHaltevertrekken';
 import { useStraat } from './ophalen/useStraat';
 import { haalStation } from './ophalen/wereldbron';
@@ -68,7 +69,7 @@ export function WereldScherm({ station, onTerug, onVliegen, personage, briefje, 
   );
 
   return (
-    <section className={styles.wereld}>
+    <section ref={laatDoorlopen} className={styles.wereld} data-kader="">
       {data && (
         <WereldBeeld
           gegevens={data}

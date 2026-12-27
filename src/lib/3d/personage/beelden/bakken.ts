@@ -54,10 +54,14 @@ function buig(botten: Float32Array, vorm: THREE.BufferGeometry, naam: 'position'
   return uit;
 }
 
-/** Legt alle stukken in deze houding en plakt ze aan elkaar. Alleen de hoeken die echt in een driehoek zitten, blijven over. */
-export function* bakBeeld(pose: Pose, stukken: readonly Stuk[]): Generator<void, Beeld> {
+/**
+ * Legt alle stukken in deze houding en plakt ze aan elkaar. Alleen de hoeken die echt in een driehoek zitten, blijven over.
+ * `leg` brengt daarna nog de handen naar hun plek.
+ */
+export function* bakBeeld(pose: Pose, stukken: readonly Stuk[], leg?: (p: Pose) => void): Generator<void, Beeld> {
   // Mensen kijken naar -z; een beeld kijkt naar wie ervoor staat.
   zetBotten(pose, STAAN);
+  leg?.(pose);
   const botten = new Float32Array(AANTAL_BOTTEN * BOTMAAT);
   schrijfBotten(botten, 0);
   const [plek, normaal, index, sier]: [number[], number[], number[], number[]] = [[], [], [], []];

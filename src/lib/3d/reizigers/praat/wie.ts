@@ -34,9 +34,12 @@ export function kruin({ houding: { x, y, z }, uiterlijk: { lijf }, zit }: Reizig
 
 /** Wie op een trap loopt of net gaat zitten, kun je even niet aanspreken; met de hele groep niet. */
 export function kanPraten(r: Reiziger, navigatie: RustigeNavigatie): boolean {
-  return groepVan(r).every(({ loper, zit, nog, rit }) => {
+  if (r.passagier) return true;
+  return groepVan(r).every(({ loper, zit, nog, rit, fase }) => {
+    // In de trein: wie daar blijft, en wie is ingestapt als de trein rijdt.
+    if (rit) return fase === 'is er' && (rit.wil === 'blijft' || rit.mee !== null);
     const soort = navigatie.vloerBij(loper.plek)?.soort;
-    return !rit && !loper.lift && !loper.poort && (soort === 'hal' || soort === 'gang' || soort === 'perron' || soort === 'straat')
+    return !loper.lift && !loper.poort && (soort === 'hal' || soort === 'gang' || soort === 'perron' || soort === 'straat')
       && (zit === 0 || (zit === 1 && nog > 0));
   });
 }
@@ -71,15 +74,17 @@ interface Nu {
 }
 
 function plekVan(r: Reiziger, navigatie: RustigeNavigatie): Plek {
+  if (r.passagier || r.rit) return 'trein';
   const soort = navigatie.vloerBij(r.loper.plek)?.soort;
   return soort === 'perron' ? 'perron' : soort === 'straat' ? 'buiten' : 'hal';
 }
 
 /** Wat er nu echt klopt, voor een gesprek met deze persoon. De trein is de eerstvolgende van het spoor waar iemand heen gaat. */
 export function omgevingVan(r: Reiziger, navigatie: RustigeNavigatie, { plekken, station, weer, vertrekken, moment }: Nu): Omgeving {
-  const basis = {
-    moment: new Date(moment), plek: plekVan(r, navigatie), weer, bij: nabij(r.loper.plek, plekken), houding: houdingVan(r),
-    heeft: spullenVan(r), ...(station && { station }),
-  };
+  const plek = plekVan(r, navigatie);
+  const basis = { moment: new Date(moment), plek, weer, houding: houdingVan(r), heeft: spullenVan(r) };
+  // In de trein ligt het station achter je.
+  if (plek === 'trein') return basis;
+  Object.assign(basis, { bij: nabij(r.loper.plek, plekken), ...(station && { station }) });
   return r.reisdoel === 'vertrekt' ? { ...basis, ...treinVan(vertrekken, moment, r.spoor) } : basis;
 }

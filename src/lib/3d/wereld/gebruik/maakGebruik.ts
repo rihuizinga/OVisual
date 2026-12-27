@@ -17,11 +17,13 @@ export interface Aanbod extends Keuze {
 
 export interface Gebruiksstand {
   ding: Aanbod | null;
+  /** Een tweede knop: opstaan als `ding` je buur is, of praten als `ding` de vrije stoel naast iemand is. */
+  erbij: Aanbod | null;
   /** Wat je uit je tas kunt eten of drinken. */
   tas: readonly Keuze[];
 }
 
-export const NIETS: Gebruiksstand = { ding: null, tas: [] };
+export const NIETS: Gebruiksstand = { ding: null, erbij: null, tas: [] };
 
 interface Opzet {
   dingen: () => readonly Bedienbaar[];
@@ -52,9 +54,12 @@ const kort = ({ id, naam }: Keuze): Keuze => ({ id, naam });
 /** Meldt alleen wat er echt verandert. */
 function maakMelder(bijGebruik: Opzet['bijGebruik']) {
   let gemeld = JSON.stringify(NIETS);
-  return (ding: Bedienbaar | null, tas: readonly Handeling[]) => {
+  const biedAan = (ding: Bedienbaar | null): Aanbod | null =>
+    ding && { ...kort(ding), handelingen: ding.handelingen().map(kort), reden: ding.reden?.() ?? null };
+  return (ding: Bedienbaar | null, erbij: Bedienbaar | null, tas: readonly Handeling[]) => {
     const nieuw: Gebruiksstand = {
-      ding: ding && { ...kort(ding), handelingen: ding.handelingen().map(kort), reden: ding.reden?.() ?? null },
+      ding: biedAan(ding),
+      erbij: biedAan(erbij),
       tas: tas.map(kort),
     };
     const tekst = JSON.stringify(nieuw);
@@ -89,37 +94,61 @@ function maakGebaren() {
 /** Kiest wat je nu kunt gebruiken: vanzelf wat voor je staat, of wat je zelf aanwees. */
 function maakKeuze({ dingen, speler, navigatie, zichtbaar }: Required<Pick<Opzet, 'dingen' | 'speler' | 'navigatie' | 'zichtbaar'>>) {
   let ding: Bedienbaar | null = null;
+  /** De tweede knop, als er al een andere is. */
+  let erbij: Bedienbaar | null = null;
   /** Zelf aangetikt of uit de lijst gekozen: dan wisselt de knop niet vanzelf. */
   let gekozen = false;
   let rustig = false;
   let stippen: Bedienbaar[] = [];
+  const ver = (wat: Bedienbaar) => plat(speler.stand(), wat.plek());
+  const buren = () => dingen().filter(({ zittend }) => zittend).sort((a, b) => ver(a) - ver(b));
+  /** Zit je, dan kun je opstaan, en praten met wie bij je zit. */
+  function kiesZittend() {
+    const [bij, op] = [buren(), dingen().find(({ id }) => id === OPSTAAN) ?? null];
+    const buur = bij.find(({ id }) => id === ding?.id) ?? bij[0];
+    [ding, erbij, gekozen] = [buur ?? op, buur ? op : null, false];
+  }
+  /** Naast een vrije stoel zit soms iemand: dan kun je gaan zitten én praten. */
+  function kiesErbij(): Bedienbaar | null {
+    const eerste = ding?.samen;
+    if (!eerste || speler.onderweg()) return null;
+    // Alleen wie je ziet: niet iemand achter je of achter een wand.
+    const ander = dingen().filter(({ samen, plek, eerst }) => samen && samen !== eerste && eerst?.() !== false && zichtbaar(plek()));
+    return kiesDing(ander, speler.stand(), navigatie, erbij?.id ?? null);
+  }
   return {
     ding: () => ding,
-    stippen: () => stippen,
+    erbij: () => erbij,
+    /** Bij welke van de twee knoppen deze handeling hoort. */
+    met: (id: string) => [ding, erbij].find((wat) => wat?.handelingen().some((een) => een.id === id)) ?? ding,
+    plekken: () => ({ ding: ding?.plek() ?? null, erbij: erbij?.plek() ?? null, rondom: stippen.map((wat) => wat.plek()) }),
     /** Wat je verder dichtbij kunt aantikken. Alleen als je staat of slentert: wie rent, kijkt niet om zich heen. */
     zoekStippen() {
-      const ander = rustig ? dingenRondom(dingen(), speler.stand(), ding?.id ?? null) : [];
+      const zit = speler.bezig() === 'zitten';
+      const rond = () => (rustig ? dingenRondom(dingen(), speler.stand(), ding?.id ?? null).filter(({ id }) => id !== erbij?.id) : []);
+      const ander = zit ? buren().filter(({ id }) => id !== ding?.id) : rond();
       stippen = [];
       for (const wat of ander) {
         if (stippen.length === STIPPEN) break;
         // Niets achter een muur of een dicht rolluik.
-        if (zichtbaar(wat.plek()) && rechtErheen(wat, speler.stand(), navigatie)) stippen.push(wat);
+        if (zichtbaar(wat.plek()) && (zit || rechtErheen(wat, speler.stand(), navigatie))) stippen.push(wat);
       }
     },
+    aanTeTikken: () => ({ lopen: dingen, zitten: buren, vliegen: () => [] })[speler.bezig()](),
     wijsAan: (wat: Bedienbaar) => void ([ding, gekozen] = [wat, true]),
     ververs(snelheid: number) {
       rustig = speler.bezig() === 'lopen' && !speler.onderweg() && snelheid <= RENT_MS;
-      if (speler.bezig() === 'zitten') return void ([ding, gekozen] = [dingen().find(({ id }) => id === OPSTAAN) ?? null, false]);
+      if (speler.bezig() === 'zitten') return kiesZittend();
       // Net opgestaan: 'Sta op' slaat nergens meer op.
       if (ding?.id === OPSTAAN) [ding, gekozen] = [null, false];
       const loopt = speler.bezig() === 'lopen';
       // Wat er niet meer is, zoals opstaan als je al staat, laat je los.
       // Een ding kan ook andere knoppen krijgen, zoals het rek waar je net een fiets uit huurde.
       const zelfde = gekozen && ding ? dingen().find(({ id }) => id === ding?.id) : undefined;
-      const dichtbij = zelfde && plat(speler.stand(), zelfde.plek()) < LOS_M;
-      if (loopt && gekozen && ding && (speler.onderweg() || dichtbij)) return void (ding = zelfde ?? ding);
-      gekozen = false;
-      ding = rustig ? kiesDing(dingen(), speler.stand(), navigatie, ding?.id ?? null) : null;
+      const dichtbij = zelfde && !zelfde.voorbij?.() && plat(speler.stand(), zelfde.plek()) < LOS_M;
+      if (loopt && gekozen && ding && (speler.onderweg() || dichtbij)) ding = zelfde ?? ding;
+      else [ding, gekozen] = [rustig ? kiesDing(dingen(), speler.stand(), navigatie, ding?.id ?? null) : null, false];
+      erbij = kiesErbij();
     },
   };
 }
@@ -128,7 +157,7 @@ function maakKeuze({ dingen, speler, navigatie, zichtbaar }: Required<Pick<Opzet
 export function maakGebruik({ dingen, tas, speler, navigatie, loop, bijGebruik, bijBericht, ...opzet }: Opzet) {
   const { bedoelt = (ding: Bedienbaar) => ding, zichtbaar = () => true } = opzet;
   const [keuze, gebaren, melder] = [maakKeuze({ dingen, speler, navigatie, zichtbaar }), maakGebaren(), maakMelder(bijGebruik)];
-  const meld = () => melder(keuze.ding(), tas());
+  const meld = () => melder(keuze.ding(), keuze.erbij(), tas());
   let sinds = ELKE_S;
 
   function voer(handeling: Handeling, plek?: Plaats) {
@@ -142,7 +171,7 @@ export function maakGebruik({ dingen, tas, speler, navigatie, loop, bijGebruik, 
     keuze.wijsAan(wat);
     const daar = () => {
       const [{ x, z }, ik] = [wat.plek(), speler.stand()];
-      speler.kijkNaar(Math.atan2(x - ik.x, ik.z - z));
+      if (speler.bezig() !== 'zitten') speler.kijkNaar(Math.atan2(x - ik.x, ik.z - z));
       na();
     };
     const sta = wat.sta?.();
@@ -162,12 +191,12 @@ export function maakGebruik({ dingen, tas, speler, navigatie, loop, bijGebruik, 
       meld();
     },
     /** Waar het ding met de knoppen staat, en wat je verder dichtbij kunt aantikken. */
-    plekken: () => ({ ding: keuze.ding()?.plek() ?? null, rondom: keuze.stippen().map((wat) => wat.plek()) }),
+    plekken: keuze.plekken,
     /** Hoe je personage er nu bij staat, zolang het iets doet. */
     gebaar: gebaren.nu,
     reik: gebaren.reik, scan: gebaren.scan,
     doe(id: string) {
-      const wat = keuze.ding();
+      const wat = keuze.met(id);
       if (!wat) return;
       erheen(wat, () => {
         const handeling = wat.handelingen().find((een) => een.id === id);
@@ -188,7 +217,7 @@ export function maakGebruik({ dingen, tas, speler, navigatie, loop, bijGebruik, 
     },
     /** Geeft terug of je iets raakte. */
     tik(lijn: Kijklijn): boolean {
-      const wat = speler.bezig() === 'lopen' ? getikt(dingen(), speler.stand(), lijn) : null;
+      const wat = getikt(keuze.aanTeTikken(), speler.stand(), lijn);
       if (wat) erheen(bedoelt(wat), meld);
       return wat !== null;
     },

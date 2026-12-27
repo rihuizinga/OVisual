@@ -5,7 +5,7 @@ import { proefdeel, PROEFTREINEN } from '../plan/proeftrein';
 import { maakAfval } from '../../wereld/afval/afval';
 import { maakBediening, type Aanwezige } from './bediening';
 import { maakCabine } from './cabine';
-import { vindCoupeplekken } from './coupe';
+import { LEEG, vindCoupeplekken, voegSamen } from './coupe';
 import { coupedelen } from './coupedelen';
 import { maakOnderdelen } from './onderdelen';
 import { toiletdelen } from './toiletdelen';
@@ -251,6 +251,19 @@ test('de deurknop werkt alleen als de deuren zijn vrijgegeven', () => {
   expect(knop.reden!()).toBe('De deur is open');
   const verderop = coupe.deurknoppen.findIndex((een) => een.kant === 1 && een.deur !== coupe.deurknoppen[nummer]!.deur);
   expect(bediening.bedienbaar.find(({ id }) => id === `t-deurknop-${verderop}`)!.handelingen()).toHaveLength(1);
+});
+
+test('ook in het tweede rijtuig hoort alles bij de stoel waar je zit', () => {
+  const { plan, romp } = proefdeel('virm_4');
+  const deel = vindCoupeplekken('virm_4', plan, omtrekVan(romp), (langs, hoogte) => romp.breedteOp(langs, hoogte));
+  const [begin, aantal] = [110, plan.stoelen.length];
+  const eerste = voegSamen(LEEG, deel, { begin: 0, eersteDeur: 0, eersteStoel: 0 });
+  const samen = voegSamen(eerste, deel, { begin, eersteDeur: 6, eersteStoel: aantal });
+  const stoelen = [...plan.stoelen, ...plan.stoelen.map((stoel) => ({ ...stoel, langs: stoel.langs + begin }))];
+  for (const { stoel, scharnier } of samen.klaptafels) expect(Math.abs(scharnier[0] - stoelen[stoel]!.langs)).toBeLessThan(1);
+  for (const { stoel, punt } of [...samen.leeslampjes, ...samen.stopcontacten]) {
+    expect(Math.abs(punt[0] - stoelen[stoel]!.langs)).toBeLessThan(0.5);
+  }
 });
 
 test('tafeltje, lampje en opladen horen bij de stoel waar je zit', () => {

@@ -93,6 +93,8 @@ export interface Houding extends Stand {
   gezicht?: Gezicht;
   /** Waar iemand naar kijkt, ten opzichte van het lijf, in radialen. */
   blik?: number;
+  /** Zit iemand op iets zonder leuning, dan is dit hoe hoog het is. */
+  zitvlak?: Zitplek['zitvlak'];
 }
 
 /** Iets dat bij de wereld hoort en meedraait. */
@@ -141,4 +143,10 @@ export interface Bedienbaar {
   reden?: () => string | null;
   /** Is dit nu belangrijker dan de rest, zoals de kassa als je nog moet betalen? */
   eerst?: () => boolean;
+  /** Ben je hier al langs, zoals bij een poortje? Dan gaat de knop weg. */
+  voorbij?: () => boolean;
+  /** Kan zonder op te staan, zoals praten met wie naast je zit. */
+  zittend?: true;
+  /** Een stoel en een mens mogen samen een knop hebben: naast een vrije stoel zit vaak iemand. */
+  samen?: 'stoel' | 'mens';
 }

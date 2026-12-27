@@ -28,19 +28,20 @@ function ogen(bouw: Bouwsel, [rond, rijen]: readonly [number, number]) {
   bouw.lap({ kolommen: rijen + 2, rijen: 3, punt: iris, plat: true }, { ...HOOFDVAST, groei: 0 });
 }
 
-/** Opgedraaide snor die langs de mondhoeken doorloopt in een puntbaard. */
+/** Volle snor en een korte puntbaard aan de kin. */
 function snorEnBaard(bouw: Bouwsel, [rond, rijen]: readonly [number, number]) {
-  const krul = (t: number) => -0.0505 - 0.012 * Math.sin(Math.PI * 0.62 * t) + 0.008 * glij(0.7, 1, t);
-  const snor = (t: number) => opGezicht(0.001 + 0.043 * t, krul(t), 0.0012);
-  streng(bouw, snor, (t) => 0.0068 * Math.min(1, 0.6 + t * 3) * (1 - 0.8 * t * t), [rond + 1, rijen], HOOFDVAST);
-  const langs = (t: number) => opGezicht(0.031 - 0.013 * t * t, -0.058 - 0.036 * t, 0.0004);
-  streng(bouw, langs, (t) => 0.0052 + 0.004 * t, [rond + 1, rijen], HOOFDVAST);
-  // De punt: breed onder de lip en smal onderaan, met strengen.
+  const krul = (t: number) => -0.05 - 0.013 * Math.sin(Math.PI * 0.6 * t) + 0.004 * glij(0.75, 1, t);
+  const snor = (t: number) => opGezicht(0.001 + 0.037 * t, krul(t), 0.0018);
+  streng(bouw, snor, (t) => 0.0098 * Math.min(1, 0.7 + t * 2) * (1 - 0.75 * t * t), [rond + 2, rijen], HOOFDVAST);
+  // Langs de mondhoeken loopt de snor door in de baard.
+  const langs = (t: number) => opGezicht(0.034 - 0.017 * t * t, -0.056 - 0.034 * t, 0.0006);
+  streng(bouw, langs, (t) => 0.0062 + 0.004 * t, [rond + 1, rijen], HOOFDVAST);
+  // Breed onder de lip, tegen de kin aan, en smal onderaan, met strengen.
   const punt = (u: number, v: number): V3 => {
     const a = u * Math.PI * 2;
-    const y = -0.077 - 0.078 * v;
-    const breed = (0.026 * (1 - v) ** 0.75 + 0.002) * (0.55 + 0.45 * glij(0, 0.2, v)) * (1 + 0.07 * Math.sin(a * 7));
-    return [Math.sin(a) * breed, HOOFD[1] + y, -0.078 - 0.012 * v - Math.cos(a) * breed * 0.75];
+    const y = -0.074 - 0.064 * v;
+    const breed = (0.031 * (1 - v) ** 0.65 + 0.002) * (0.6 + 0.4 * glij(0, 0.25, v)) * (1 + 0.07 * Math.sin(a * 7));
+    return [Math.sin(a) * breed, HOOFD[1] + y, -0.077 - 0.008 * v - Math.cos(a) * breed * 0.72];
   };
   bouw.lap({ kolommen: rijen * 2 + 2, rijen, punt }, { ...HOOFDVAST, beide: false });
 }

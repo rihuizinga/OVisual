@@ -65,6 +65,16 @@ test('de camera kijkt niet door een trein heen waar je naast staat', () => {
   expect(halte.dicht(50, 2, 3)).toBe(false);
 });
 
+test('een trein die net stilstaat met de deuren nog dicht, staat al in de lijst', () => {
+  const { halte, stand } = opzet();
+  const open = stand.trein.deurstaten()[0]!;
+  const zet = (nieuw: object) => Object.assign(stand.trein, { deurstaten: () => [{ ...open, ...nieuw }] });
+  zet({ stand: 0, beweging: 'stil' });
+  expect(halte.bestemmingen(PERRON, () => {})[0]!.bestemmingen).toHaveLength(1);
+  zet({ stand: 0.6, beweging: 'sluit' });
+  expect(halte.bestemmingen(PERRON, () => {})).toEqual([]);
+});
+
 test('op het perron kies je een trein, en erin een zitplaats of het perron', () => {
   const { halte, stand } = opzet();
   const gaZitten = vi.fn();

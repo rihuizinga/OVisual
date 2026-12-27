@@ -10,7 +10,8 @@ import type { GeladenTrein } from './bouwTrein';
 import { maakDetail } from './dichtbij';
 import type { Deurdienst } from './deurdienst';
 import { kiesConducteursdeur, maakDeuren, type Conducteursdeur, type Deurstaat } from './deurplekken';
-import { maakZitters, type Zittersopzet } from './reizigers/maakZitters';
+import { maakZitters, type Zitters, type Zittersopzet } from './reizigers/maakZitters';
+import type { Passagier } from './reizigers/passagier';
 import { maakLoopdeel, TREINSTELSEL, wereldstelsel, type Loopdeel, type Stelsel } from './loopvlakken';
 import { maakStoelruimte } from './plan/binnenruimte';
 import { maakRuitspiegel, type Ruitspiegel } from './ruitspiegel';
@@ -85,6 +86,8 @@ export interface Treinwereld extends Werelddeel, Loopdeel {
   inStoel: (plek: TreinPlek) => boolean;
   /** Kijkrichting in de wereld van een richting in de trein. */
   hoekInWereld: (langs: number, hoekInTrein: number) => number;
+  /** Wie er vlak bij je op een stoel zit; leeg als het laden nog bezig is. */
+  passagiers: () => readonly Passagier[];
   /** Alles wat je kunt aanraken, voor de knop van de wereld. */
   bedienbaar: Bediening['bedienbaar'];
   /** Toiletten voor reizigers en schoonmakers: innemen, gebruiken, verlaten en schoonmaken. */
@@ -209,9 +212,9 @@ function voegZittersToe({ groep, bocht, indeling }: ReturnType<typeof maakLichaa
   return zitters;
 }
 
-/** Het deel van de bediening dat de wereld zelf gebruikt. */
-const voorWereld = ({ bedienbaar, toiletten, koppelAfval, bijGebeurtenis, bijZitten }: Bediening) =>
-  ({ bedienbaar, toiletten, koppelAfval, bijGebeurtenis, bijZitten });
+/** Het deel van de bediening dat de wereld zelf gebruikt, en wie er op de stoelen zit. */
+const voorWereld = ({ bedienbaar, toiletten, koppelAfval, bijGebeurtenis, bijZitten }: Bediening, mensen?: Zitters) =>
+  ({ bedienbaar, toiletten, koppelAfval, bijGebeurtenis, bijZitten, passagiers: () => mensen?.passagiers() ?? [] });
 
 /**
  * De trein als één ding: buitenkant, deuren en binnenkant, stilstaand of rijdend. Plek van deuren, ramen en klassen komt
@@ -248,7 +251,7 @@ export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, n
     deurstaten: deurdeel.deurstaten,
     inDeuropening: deurdeel.inDeuropening,
     volgVertrek: deurdeel.volgVertrek,
-    ...voorWereld(bediening),
+    ...voorWereld(bediening, mensen),
     rijdt: ligging.rijdt,
     zetRichting: (richting) => void (lichaam.richting.value = richting),
     zetOp: ligging.zetOp, zetOnderweg: ligging.zetOnderweg, parkeer: ligging.parkeer,

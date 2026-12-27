@@ -6,13 +6,12 @@ import { zetMeubels } from './meubels';
 import { maakPui, puiHindernissen } from './pui';
 import { maakVrij, zoekPlekken } from './plekken';
 import { inWinkel, staVoor } from './stelsel';
-import { isGezellig, type Indeling, type Meubel, type Vakplek, type Winkelmaat, type Winkelsoort } from './typen';
+import { isGezellig, type Indeling, type Meubel, type Vakplek, type Winkelmaat } from './typen';
 import { hangDeuren, maakVoorraadlijst, vulMeubel } from './vakken';
 import { maakHindernissen, maakVloeren } from './vloer';
+import { kleinsteMaat } from './zaken';
 
 /** Kleiner past er geen winkel in. */
-const KLEINST = { breed: 3, diep: 3 };
-const KLEINER: Partial<Record<Winkelsoort, typeof KLEINST>> = { snacks: { breed: 1, diep: 0.8 }, perronkiosk: { breed: 2.7, diep: 3 } };
 const STOEL_M = 0.56;
 
 /** Twee stoelen per tafeltje, tegenover elkaar. */
@@ -67,7 +66,7 @@ export const maakIndeling = (...vraag: Parameters<typeof maakIndelingRustig>): I
 export function* maakIndelingRustig(
   gevraagd: Winkelmaat, toeval: () => number, poorten = { ingang: () => true, uitgang: () => true },
 ): Werk<Indeling> {
-  const minst = KLEINER[gevraagd.soort] ?? KLEINST;
+  const minst = kleinsteMaat(gevraagd.soort);
   const maat = { ...gevraagd, breed: Math.max(minst.breed, gevraagd.breed), diep: Math.max(minst.diep, gevraagd.diep) };
   const { meubels, sluis } = zetMeubels(maat);
   const kies = maakVoorraadlijst(toeval);

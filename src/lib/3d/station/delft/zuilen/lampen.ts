@@ -33,9 +33,9 @@ function tekenPlek(stift: Stift) {
 }
 
 /** Zachte lichtvlekken op de vloer; geen echte lampen, want dat is te zwaar voor een telefoon. */
-function lichtvlekken(plaats: Bouwplaats, lampen: readonly Punt[], zuilen: readonly Punt[]) {
+function lichtvlekken(plaats: Bouwplaats, lampen: readonly Punt[], zuilen: readonly Punt[], opVloer: (plek: Punt) => boolean) {
   const vrij = ([v, u]: Punt, r: number) =>
-    [[r, 0], [-r, 0], [0, r], [0, -r], [0, 0]].every(([a, b]) => !ligtIn([v + a!, u + b!], VIDE) && ligtIn([v + a!, u + b!], HAL));
+    [[r, 0], [-r, 0], [0, r], [0, -r], [0, 0]].every(([a, b]) => opVloer([v + a!, u + b!]));
   const plekken = [
     ...lampen.filter((_, i) => i % 2 === 0).map((plek) => ({ plek, r: PLEK_R, kracht: 0.1 })),
     ...zuilen.map((plek) => ({ plek, r: ZUILPLEK_R, kracht: 0.16 })),
@@ -56,11 +56,14 @@ function lichtvlekken(plaats: Bouwplaats, lampen: readonly Punt[], zuilen: reado
 }
 
 type Hoogte = (v: number, u: number) => number;
+const inHal = (plek: Punt) => ligtIn(plek, HAL) && !ligtIn(plek, VIDE);
 
-export function hangLampen(plaats: Bouwplaats, plekken: readonly Punt[], zuilen: readonly Punt[], hoogte: Hoogte) {
+export function hangLampen(
+  plaats: Bouwplaats, plekken: readonly Punt[], zuilen: readonly Punt[], hoogte: Hoogte, opVloer: (plek: Punt) => boolean = inHal,
+) {
   for (const [v, u] of plekken) {
     const rond = new THREE.CircleGeometry(LAMP_R, 8).rotateX(Math.PI / 2).translate(v, hoogte(v, u) + 0.03, u);
     plaats.lak(verf(rond, licht('#fff0d8', 1)));
   }
-  lichtvlekken(plaats, plekken, zuilen);
+  lichtvlekken(plaats, plekken, zuilen, opVloer);
 }

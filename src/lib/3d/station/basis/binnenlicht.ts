@@ -16,7 +16,11 @@ export interface Lichtstand {
   /** Alleen vloeren onder deze hoogte spiegelen de lichtlijnen. */
   spiegelTot: { value: number };
   hal: { value: number };
+  /** Kleur van de lampen; zonder keuze warm wit. */
+  kunst?: { value: THREE.Vector3 };
 }
+
+const WARMWIT = { value: new THREE.Vector3(1, 0.935, 0.83) };
 
 export function maakLichtstand(): Lichtstand {
   return {
@@ -62,7 +66,7 @@ const FRAGMENT_KOP = `
     varying vec3 vOog;
   #endif
   uniform float bOnderY, bHal, bSpiegelTot;
-  uniform vec3 bHalMin, bHalMax, bLamplijn;
+  uniform vec3 bHalMin, bHalMax, bLamplijn, bKunst;
   uniform vec2 bVerlicht;
   uniform mat4 modelMatrix;
   #ifdef LAK
@@ -105,7 +109,7 @@ const LICHT = `
       float buiten = max(bVerlicht.x - vPlek.z, vPlek.z - bVerlicht.y);
       float aan = mix(1.0, 0.07, smoothstep(-2.0, 38.0, buiten) * diep);
       float van = n.y > 0.0 ? 0.62 + 0.40 * n.y : 0.62 + 0.14 * n.y;
-      vec3 kunst = vec3(1.0, 0.935, 0.83) * van * aan;
+      vec3 kunst = bKunst * van * aan;
       float mate = diep + hal * bHal;
       reflectedLight.directDiffuse *= 1.0 - diep;
       reflectedLight.directSpecular *= 1.0 - diep;
@@ -114,7 +118,7 @@ const LICHT = `
       vec3 f0 = mix(vec3(0.04), diffuseColor.rgb, metalnessFactor);
       float raak = 1.0 - saturate(dot(n, inverseTransformDirection(normalize(vViewPosition), viewMatrix)));
       vec3 fresnel = f0 + (max(vec3(1.0 - material.roughness), f0) - f0) * pow(raak, 5.0);
-      vec3 weerschijn = binnenOmgeving(r, material.roughness) * fresnel * aan;
+      vec3 weerschijn = binnenOmgeving(r, material.roughness) * bKunst / vec3(1.0, 0.935, 0.83) * fresnel * aan;
       reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, weerschijn, diep + hal * 0.6);
       ${SPIEGEL}
     }
@@ -140,6 +144,7 @@ export function metBinnenlicht<T extends THREE.MeshStandardMaterial>(materiaal: 
       bVerlicht: stand.verlicht,
       bLamplijn: stand.lamplijn,
       bHal: stand.hal,
+      bKunst: stand.kunst ?? WARMWIT,
       bSpiegelTot: stand.spiegelTot,
     });
     programma.vertexShader = programma.vertexShader

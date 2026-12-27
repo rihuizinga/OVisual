@@ -89,6 +89,21 @@ Die periodes zijn onze keuze, net als het aantal kringen (zes) en hun precieze p
 - De sneeuw is versiering en zegt niets over het weer.
 - Vraagt het toestel om minder beweging, dan staat alles stil.
 
+### Publiekshal van de gemeente
+
+Deze hal is gebouwd maar nog niet aangesloten: hij staat nog niet in het station.
+
+De hal (`delft/gemeente/`) ligt achter de boog in de westwand. Hij volgt foto's van de eigenaar, die niet in de repo staan.
+- **Gemeten**: de westgevel (BGT en BAG), en dat de tramstraat ruim een meter lager ligt dan het Stationsplein (AHN). Daarom ligt de vloer
+  hier 1,12 meter onder die van de stationshal.
+- **Van de foto's**: de trap omlaag, het glas met zwarte stijlen, de mozaïekwand met twaalf balies, de zuilen met een kelk, de latten met de kaart,
+  de blauwe eilandbanken, de schermen aan stangen en de glazen kamers achterin.
+- **Geschat**: alle andere maten, het aantal treden en zuilen, de plek van de meubels en de richting van de lange hal.
+- **Aanname**: de helling naast de trap (1 op 16). Of die er echt is, weten we niet. Reisadvies gebruikt hem dus niet.
+- De stoep voor het glas loopt schuin af. In het echt ligt de straat daar lager; in onze wereld is de straat overal even hoog.
+- De nummers op de schermen zijn verzonnen. De balie vraagt nooit naar gegevens, en de app kent de echte openingstijden niet.
+- De inrichting verschijnt binnen 32 meter en verdwijnt voorbij 48 meter. De latten zijn getekend in het plafondmateriaal, niet gebouwd.
+
 ### Draaideuren
 
 - **Zeker**: de hal heeft automatische draaideuren. [Treinreiziger.nl](https://www.treinreiziger.nl/treinen-moeten-langzamer-door-nieuwe-spoortunnel-delft/)

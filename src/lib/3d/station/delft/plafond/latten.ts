@@ -88,12 +88,17 @@ export function maakInkt(): THREE.DataTexture {
 /** Donkerblauw, geen zwart: zo kent de eigenaar het. In lineaire kleur, zodat het onder de warme lampen blauw blijft. */
 const INKT = 'vec3(0.020, 0.036, 0.150)';
 
+/** De ingelezen kaart per station, zodat een andere ruimte hem niet nog eens hoeft te tekenen. */
+const kaarten = new WeakMap<Lichtstand, THREE.DataTexture>();
+export const kaartVan = (licht: Lichtstand) => kaarten.get(licht);
+
 /** Gebroken witte latten met de kaart in stippen, zoals het echte plafond. Van ver lopen de stippen over in blauwgrijs. */
 export function maakLatstof(licht: Lichtstand): THREE.MeshStandardMaterial {
   const stof = metBinnenlicht(new THREE.MeshStandardMaterial({
     color: '#ece9e0', roughness: 0.6, side: THREE.DoubleSide, vertexColors: true,
   }), licht);
   const kaart = maakInkt();
+  kaarten.set(licht, kaart);
   stof.addEventListener('dispose', () => kaart.dispose());
   const [verlicht, sleutel] = [stof.onBeforeCompile, stof.customProgramCacheKey()];
   stof.onBeforeCompile = (programma, tekenaar) => {

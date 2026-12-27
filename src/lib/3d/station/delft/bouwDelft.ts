@@ -5,6 +5,7 @@ import type { Punt } from '../../spoor/spoorpad';
 import { Bordenvel } from '../basis/bordenvel';
 import { Bouwplaats } from '../basis/bouwplaats';
 import type { Stationsmaterialen } from '../basis/materialen';
+import { zetGevels } from '../basis/gevelspiegel';
 import { rechthoek } from '../basis/stelsel';
 import { maakLiftknoppen } from '../bediening/liftknoppen';
 import { maakBediening } from '../bediening/maakBediening';
@@ -19,6 +20,8 @@ import { bouwLift } from '../verticaal/lift';
 import { bouwRoltrappen } from '../verticaal/roltrap';
 import { bouwTrap } from '../verticaal/trap';
 import { zetBalie } from './balie/balie';
+import { bouwGemeente } from './gemeente/gemeente';
+import { STRAATGAT } from './gemeente/plan';
 import { bouwGemeentepui } from './gemeentepui/pui';
 import { bouwGevel } from './gevel';
 import { bouwNoordhal } from './noordhal/noordhal';
@@ -37,6 +40,8 @@ import {
   VIDE,
   type Sporenplan,
   TUSSEN_Y,
+  GEVEL_Y,
+  HAL,
 } from './plan';
 import { bouwSchil, VIDEHEKKEN } from './schil';
 import { bouwSpoorwerk } from './spoorwerk';
@@ -88,6 +93,10 @@ function legSporen(plaats: Bouwplaats, plan: Sporenplan) {
 /** In de hal en vlak voor de deuren kijk je door de vide naar beneden, en bij de helling van de stalling ook. */
 const bijOpening = (v: number, u: number) => (v > -31 && v < 27 && u > -50 && u < 22) || (v > -18 && v < 6 && u > 15 && u < 46);
 
+/** Om de hal en de noordhal. Aan de westkant, bij het water, staat er kantoor voor: daar kijk je nergens naar binnen. */
+const HALVAK = [-27, -91, 23, 18] as const;
+const blind = (v: number, u: number) => v < -50 && u < 8;
+
 /** Beide perrons met hun inrichting; `dicht` is de vloer onder trappen en liften. */
 function* legPerrons(
   plaats: Bouwplaats,
@@ -130,6 +139,7 @@ interface Bouwstof {
 function zetLicht({ licht }: Stationsmaterialen) {
   // Op foto's van de eigenaar zijn wanden en plafond koel wit.
   licht.kleur.value.setRGB(0.965, 0.985, 1);
+  zetGevels(licht.gevels, [[HAL[1]!, HAL[2]!], [HAL[2]!, HAL[3]!], [HAL[3]!, HAL[4]!]], GEVEL_Y);
   licht.onderY.value = -0.15;
   licht.halMin.value.set(-28, 0, -91.1);
   licht.halMax.value.set(23.3, 9.3, 18);
@@ -176,6 +186,8 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
   yield* legPerrons(plaats, plan, dicht, schermen, klokken);
   yield;
   const { poorten } = maakBediening(plaats);
+  bouwGemeente(plaats);
+  yield;
   versierWinter(plaats, VIDEHEKKEN, seizoen, rustig);
   schermen.bouw(seizoen.winter ? { rustig } : null);
   klokken.bouw();
@@ -191,10 +203,10 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
     piano,
     informatie,
     y: PERRONVLOER_Y,
-    gaten: [VIDE, HELLINGGAT],
+    gaten: [VIDE, HELLINGGAT, [...STRAATGAT]],
     vervangt: [GEBOUW],
     sporen: plan.lijnen,
     /** Wie hierbinnen is ziet de hal en de verdieping eronder tegelijk. */
-    zicht: { v: 0, u: 0, straal: 62, diep: { grens: TUSSEN_Y + 0.1, bijOpening } },
+    zicht: { v: 0, u: 0, straal: 62, diep: { grens: TUSSEN_Y + 0.1, bijOpening }, hal: { vak: HALVAK, blind } },
   };
 }

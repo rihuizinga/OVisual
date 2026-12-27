@@ -10,6 +10,8 @@ import { herstelPaden, sluitTrappenAan } from './bron/trapherstel';
 import { legBordessen, vulPerronsAan } from './perron/aanvullen';
 import { lengteas } from '../vorm';
 import { isTrein } from '../../navigatie/vloeren/vloerenVanPlattegrond';
+import type { Kopplan } from './kophal/kopvloer';
+import { legKophal } from './kophal/legKophal';
 import type { Voorhal } from './voorhal/voorhallen';
 
 /** Kleinere vlakken op de kaart zijn randjes en losse stukjes, geen perron waar een trein stopt. */
@@ -34,6 +36,8 @@ export interface Stationskaart extends Stationsvloeren {
   kappen: readonly Punt[][];
   /** Voeten van trappen die op de kaart te kort zijn en die we langer maakten. */
   verlengd: readonly Punt[];
+  /** Hal voor de koppen van de perrons, bij een kopstation. */
+  kopplan?: Kopplan | null;
 }
 
 export interface Stopplek {
@@ -58,7 +62,7 @@ function richtOpSporen({ perrons }: Plattegrond, naar: Projectie): Stelsel | nul
 }
 
 /** Meet een station uit de kaart: loopvloeren, perrons met hun sporen en een stelsel dat met de sporen meeloopt. */
-export function meetKaart(bron: Plattegrond, voorhal?: Voorhal): Stationskaart | null {
+export function meetKaart(bron: Plattegrond, voorhal?: Voorhal, kophal = false): Stationskaart | null {
   const naar = maakProjectie(bron.station);
   const stelsel = richtOpSporen(bron, naar);
   if (!stelsel) return null;
@@ -91,6 +95,7 @@ export function meetKaart(bron: Plattegrond, voorhal?: Voorhal): Stationskaart |
     kaart.vloeren.push({ id: 'hal', soort: 'hal', vlak, hoogte: () => 0 });
   }
   vulPerronsAan(kaart);
+  if (kophal) kaart.kopplan = legKophal(kaart);
   legBordessen(kaart, kaart.trappen);
   return kaart;
 }

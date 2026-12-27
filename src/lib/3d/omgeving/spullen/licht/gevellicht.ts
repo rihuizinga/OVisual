@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import type { Punt } from '../../spoor/spoorpad';
-import type { Golf } from '../straat/hoogte/golf';
-import type { Gevelrand } from '../straat/kaart/gevelranden';
-import { toeval } from '../pand/uiterlijk/toeval';
+import type { Punt } from '../../../spoor/spoorpad';
+import { perVak } from '../../vakken';
+import type { Golf } from '../../straat/hoogte/golf';
+import type { Gevelrand } from '../../straat/kaart/gevelranden';
+import { toeval } from '../../pand/uiterlijk/toeval';
 import { GRONDLICHT } from './lichtplas';
 
 /** Zo ver valt het licht uit de ramen op straat. */
@@ -38,6 +39,9 @@ const FRAGMENT = `
     gl_FragColor = vec4(vec3(1.0, 0.86, 0.64) * zij * ver * ver * vPlek.w * sterkte, 1.0);
   }`;
 
+/** Zo breed is een vak met gevels. */
+const VAK_M = 160;
+
 function maakVorm(gevels: readonly Gevelrand[], golf: Golf): THREE.BufferGeometry {
   const [punten, plekken, index]: [number[], number[], number[]] = [[], [], []];
   gevels.forEach(({ a, b, buiten: [nx, nz] }, i) => {
@@ -56,25 +60,28 @@ function maakVorm(gevels: readonly Gevelrand[], golf: Golf): THREE.BufferGeometr
     .setAttribute('plek', new THREE.Float32BufferAttribute(plekken, 4));
 }
 
-/** 's Avonds valt er zacht licht uit de ramen op straat, langs elke gevel. Eén tekenopdracht, en pas gemaakt als het donker wordt. */
+/**
+ * 's Avonds valt er zacht licht uit de ramen op straat, langs elke gevel. In vakken, zodat wat achter je ligt niet meedoet,
+ * en pas gemaakt als het donker wordt.
+ */
 export function maakGevellicht(gevels: () => readonly Gevelrand[], golf: Golf) {
   const groep = new THREE.Group();
   const materiaal = new THREE.ShaderMaterial({
     uniforms: { sterkte: { value: 0 } }, vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.DoubleSide, ...GRONDLICHT,
   });
-  let vorm: THREE.BufferGeometry | null = null;
+  let vormen: THREE.BufferGeometry[] | null = null;
   return {
     groep,
     /** 0 is dag, 1 is nacht. */
     zetLampen(sterkte: number) {
       materiaal.uniforms.sterkte!.value = sterkte * FELHEID;
       groep.visible = sterkte > 0;
-      if (vorm || !groep.visible) return;
-      vorm = maakVorm(gevels(), golf);
-      groep.add(new THREE.Mesh(vorm, materiaal));
+      if (vormen || !groep.visible) return;
+      vormen = perVak(gevels(), VAK_M, ({ a }) => a).map(({ leden }) => maakVorm(leden, golf));
+      if (vormen.length > 0) groep.add(...vormen.map((vorm) => new THREE.Mesh(vorm, materiaal)));
     },
     opruimen() {
-      vorm?.dispose();
+      vormen?.forEach((vorm) => vorm.dispose());
       materiaal.dispose();
       groep.clear();
     },

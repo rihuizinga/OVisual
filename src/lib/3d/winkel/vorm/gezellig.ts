@@ -1,13 +1,18 @@
 import * as THREE from 'three';
+import { product, type Schapsoort } from '@/lib/winkel/producten';
 import { inWinkel } from '../indeling/stelsel';
-import type { Indeling } from '../indeling/typen';
+import type { Indeling, Winkelsoort } from '../indeling/typen';
 import { hout, menubord } from './bordjes';
 import { kleur } from './bouwer';
 import type { Werk } from './koeling';
+import { bouwSpit } from './grill/spit';
+import { bouwWandklok } from './grill/wandklok';
 import { prent, wandtegels } from './prenten';
 
 const [DONKER, WIT, LAMP] = [kleur('#24272b'), kleur('#ffffff'), kleur('#ffd9a0', 1.6)];
 const TEGELVLAK_M = 0.6;
+const TEGELS: Partial<Record<Winkelsoort, string>> = { koffie: '#3f6b5c', grill: '#e6ded0' };
+const KAPPEN: Partial<Record<Winkelsoort, string>> = { koffie: '#2f3a35', grill: '#26282b' };
 const [LAMBRISERING_M, BAND_M] = [1.02, 0.36];
 
 /** Hanglampje: snoer, kap en een warm peertje. */
@@ -19,6 +24,9 @@ function hanglamp({ bouw, gloed }: Werk, [x, y, z]: readonly [number, number, nu
   gloed.neem(new THREE.CylinderGeometry(0.15, 0.15, 0.004, 14).translate(0, y + 0.012, 0), LAMP);
 }
 
+/** Wat er boven een menubord staat, naar het eerste wat erop staat. */
+const KOP: Partial<Record<Schapsoort, string>> = { heet: 'Warm', grill: 'Van de grill' };
+
 /** Waar de menuborden hangen, van links naar rechts. */
 type Bordvlak = readonly [van: number, tot: number];
 
@@ -26,7 +34,7 @@ type Bordvlak = readonly [van: number, tot: number];
 export function achterwand({ bouw, gloed, vel, tint }: Werk, { diep, breed, hoog, meubels, kaart, soort }: Indeling): Bordvlak | null {
   for (const een of [bouw, gloed]) een.zet();
   const [z, half, boven] = [-diep + 0.045, breed / 2 - 0.03, hoog - 0.04 - BAND_M];
-  const tegels = wandtegels(vel, soort === 'koffie' ? '#3f6b5c' : '#d5c5ab');
+  const tegels = wandtegels(vel, TEGELS[soort] ?? '#d5c5ab');
   const [nx, ny] = [Math.max(1, Math.round((half * 2) / TEGELVLAK_M)), Math.max(1, Math.round(boven / TEGELVLAK_M))];
   for (let i = 0; i < nx; i++) {
     for (let j = 0; j < ny; j++) {
@@ -43,9 +51,8 @@ export function achterwand({ bouw, gloed, vel, tint }: Werk, { diep, breed, hoog
   passen.forEach((lijst, i) => {
     const b = h / 0.375;
     const x = wand.x + (i - (passen.length - 1) / 2) * (b + 0.08);
-    const heet = lijst[0] === 'koffie';
     bouw.doos({ op: [x, y - 0.025, z + 0.06], maat: [b + 0.05, h + 0.05, 0.05], kleur: DONKER });
-    const beeld = menubord(vel, heet ? 'Warm' : 'Uit de oven', lijst, tint);
+    const beeld = menubord(vel, KOP[product(lijst[0]!).schap] ?? 'Uit de oven', lijst, tint);
     gloed.paneel([x - b / 2, x + b / 2], [y, y + h], z + 0.088, kleur('#ffffff', 0.9), beeld);
   });
   const bordhelft = (passen.length * (h / 0.375 + 0.08)) / 2;
@@ -92,12 +99,19 @@ function plant({ bouw }: Werk, x: number, z: number, maat: number) {
   }
 }
 
+/** Het spit op het werkblad achter de toonbank, en de klok boven de zithoek. */
+function maakGrill(werk: Werk, indeling: Indeling) {
+  const blad = indeling.meubels.find((meubel) => meubel.soort === 'achterwand');
+  if (blad) bouwSpit(werk, blad, blad.breed / 2 - 0.45);
+  bouwWandklok(werk, indeling);
+}
+
 /** Maakt van een kale ruimte een zaak waar je even wilt zitten. */
 export function maakGezellig(werk: Werk, indeling: Indeling) {
   const { meubels, hoog, breed, diep, soort } = indeling;
   const borden = achterwand(werk, indeling);
   zijwanden(werk, indeling);
-  const kap = soort === 'koffie' ? '#2f3a35' : '#a9835c';
+  const kap = KAPPEN[soort] ?? '#a9835c';
   for (const meubel of meubels) {
     if (!['toonbank', 'vitrine', 'bar', 'tafel'].includes(meubel.soort)) continue;
     const aantal = meubel.soort === 'tafel' ? 1 : Math.max(1, Math.round(meubel.breed / 1.1));
@@ -108,6 +122,7 @@ export function maakGezellig(werk: Werk, indeling: Indeling) {
       if (!voorBord) hanglamp(werk, [x, Math.max(1.95, hoog - 0.66), z], hoog - 0.04, kap);
     }
   }
+  if (soort === 'grill') return maakGrill(werk, indeling);
   // Achterin is naast de balie altijd een hoek over.
   const balie = Math.max(...meubels.filter(({ soort: wat }) => wat === 'toonbank').map(({ x, breed: b }) => x + b / 2));
   if (breed / 2 - balie > 0.95) for (const kant of [-1, 1]) plant(werk, kant * (breed / 2 - 0.42), -diep + 0.42, 1.25);

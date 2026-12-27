@@ -17,7 +17,7 @@ export type Stoel = Zitplek & { gang?: Plaats; raam?: Plaats; bijStoel?: () => H
 interface Opzet {
   stoelen: () => readonly Stoel[];
   mensen: () => readonly { houding: Plaats }[];
-  speler: Pick<Speler, 'stand' | 'bezig' | 'stoel' | 'gaZitten' | 'staOp'>;
+  speler: Pick<Speler, 'stand' | 'bezig' | 'stoel' | 'gaZitten' | 'staOp'> & Partial<Pick<Speler, 'rijdt'>>;
   navigatie: Navigatie;
   /** Waar je nu heen kijkt. */
   /** Vraagt iemand je iets? Dan blijft de rest even weg. */
@@ -59,6 +59,8 @@ export function maakZitten({ stoelen, mensen, speler, navigatie, kijkhoek, gevra
       const plek = () => (gang ? plekOmOpTeStaan(stoel, gang, kijkhoek?.() ?? stoel.hoek) : stoel);
       return [{ id: OPSTAAN, naam: 'Je zit', plek, bereik: 1, handelingen: () => [opstaan, ...(gevraagd() ? [] : bijStoel?.() ?? [])] }];
     }
+    // Wie in een rolstoel zit, zit al.
+    if (speler.rijdt?.()) return [];
     const ik = speler.stand();
     return stoelen().filter((een) => plat(een, ik) < DICHTBIJ_M && Math.abs(een.y - ik.y) < 1).flatMap(stoelding);
   }

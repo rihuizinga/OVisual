@@ -118,12 +118,12 @@ function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, d
     const spelend = piano?.ververs(sec);
     kijker.zetVast(piano?.camera() ?? null);
     volgKasten(sec, houding);
-    const soort = { zit: speler.bezig() === 'zitten', laag: bussen?.binnen() ?? false };
+    const soort = { zit: speler.bezig() === 'zitten' || speler.rijdt(), laag: bussen?.binnen() ?? false };
     kijker.zit(speler.stoel());
     const rondkijken = opFiets ? fiets.rondkijken() : undefined;
     kijker.ververs(sec, houding, loopt ? { ...houding, opRoute: speler.onderweg() || opFiets !== null, rondkijken } : null, soort);
     const kijktMee = (loopt || opFiets) && !kijker.doorEigenOgen();
-    zetDoorkijk(kijktMee ? houding : null, station.ruimte.bijDeur?.(houding));
+    zetDoorkijk(kijktMee ? houding : null, Math.max(station.ruimte.bijDeur?.(houding) ?? 0, kijker.doorMuur()));
     zetErvoor(kijktMee ? toneel.camera.position : null, houding);
     const [stoel, { praat }] = [speler.stoel(), reizigers];
     const inTrein = halte.binnen();
@@ -171,7 +171,10 @@ export function maakStap(bouw: Wereldbouw, invoer: Invoer, doen: Doen, luister: 
     kijker.gaMee(mee.draai, mee.plaats.y - van.y);
   }
   return (sec: number, nu: number) => {
-    if (!halte.rit()) station.straat.ververs(speler);
+    if (!halte.rit()) {
+      station.straat.ververs(speler);
+      bouw.bouwAan(sec, ligging.inStation(speler.stand()), bussen?.verder() ?? false);
+    }
     if (halte.binnen()) station.navigatie.werk(TREINWERK_MS);
     rijMee(sec, nu);
     omstanders.ververs(speler.stand());
@@ -189,7 +192,8 @@ export function maakStap(bouw: Wereldbouw, invoer: Invoer, doen: Doen, luister: 
     );
     if (!halte.rit()) klank.stappen([...winkels.stappers(), ...reizigers.stappers()]);
     const vloer = loopt ? station.navigatie.vloerBij(houding) : null;
-    klank.ververs(sec, inStation, { snelheid: fiets.rijdt() ? 0 : houding.snelheid, landt: ik.landt() }, vloer, kijker.kijk.hoek);
+    const rolt = fiets.rijdt() || speler.rijdt();
+    klank.ververs(sec, inStation, { snelheid: rolt ? 0 : houding.snelheid, landt: ik.landt() }, vloer, kijker.kijk.hoek);
     meld(houding);
     if (speler.bezig() === 'vliegen') ligging.ververs(houding);
   };

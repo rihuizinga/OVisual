@@ -5,6 +5,7 @@ import { HUGO } from './kerk/hugo';
 import { INFOBORD } from './kerk/infobord';
 import * as kerk from './kerk/maten';
 import { BEREIK_KM } from './klinkt';
+import { isMarkt, KRAAM, PER_GROEP, RIJEN as KRAAMRIJEN } from './kramen/maten';
 import { LANTAARNS } from './leven/fietsen';
 import { MIDDEN_MARKT, naarMidden, type Standplaats } from './neerzetten';
 import { DISSEL, HEK_Z, KAST, ORGEL } from './orgel/maten';
@@ -47,6 +48,9 @@ function vakken(nu: number): Vak[] {
       x: [terras.van - RAND_M, terras.tot + RAND_M],
       z: [terras.achter - RAND_M, voorkant(terras, seizoen) + RAND_M],
     }))),
+    ...(isMarkt(nu) ? KRAAMRIJEN.flatMap(({ z, vanaf }) => vanaf.map((van): Vak => ({
+      bij: NOORDKANT, hoog: 3, x: [van, van + PER_GROEP * KRAAM.breed], z: [z - KRAAM.diep - 0.1, z + KRAAM.diep + 0.1],
+    }))) : []),
     ...(seizoen.kerstboom ? [vierkant(NOORDKANT, KERSTBOOM.x, KERSTBOOM.z, 1.25, KERSTBOOM.hoog)] : []),
   ];
 }

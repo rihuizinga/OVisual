@@ -6,9 +6,11 @@ import { legeMelding, type Schermregel } from './tekenVertrekscherm';
 
 type Stift = CanvasRenderingContext2D;
 
-export const REGELBORD_PX = [768, 208] as const;
+export const REGELBORD_PX = [1152, 336] as const;
 export const TRAMBORD_PX = [768, 416] as const;
-const ORANJE = '#ff9d1e';
+const ORANJE = '#ffa21a';
+/** Dikte van de blauwe rand, en de afstand tussen de lampjes. */
+const [RAND_PX, PUNT_PX] = [34, 7];
 
 /** De trams die nog komen, op volgorde. Null als de tijden niet bekend zijn. */
 export function komendeTrams(ritten: readonly Haltevertrek[] | null, nu: number): Haltevertrek[] | null {
@@ -22,24 +24,32 @@ function schrijf(stift: Stift, inhoud: string, x: number, y: number, maat: numbe
   stift.fillText(inhoud, x, y, breed);
 }
 
-/** Blauw bord met drie oranje regels op zwart: de eerstvolgende treinen met tijd, bestemming en spoor. */
+/** Donkere lijnen over de letters: zo lijken ze van lampjes gemaakt, met genoeg over om ze te lezen. */
+function maakPunten(stift: Stift, x: number, y: number, breed: number, hoog: number) {
+  stift.fillStyle = '#0a0a0c';
+  for (let a = x; a < x + breed; a += PUNT_PX) stift.fillRect(a, y, 2, hoog);
+  for (let b = y; b < y + hoog; b += PUNT_PX) stift.fillRect(x, b, breed, 2);
+}
+
+/** Blauw bord met drie amberkleurige puntregels op zwart: de eerstvolgende treinen met tijd, bestemming en spoor. */
 export function tekenRegelbord(stift: Stift, regels: readonly Schermregel[] | null) {
   const [breed, hoog] = REGELBORD_PX;
   stift.fillStyle = '#0b3b91';
   stift.fillRect(0, 0, breed, hoog);
   stift.fillStyle = '#0a0a0c';
-  stift.fillRect(12, 12, breed - 24, hoog - 24);
+  stift.fillRect(RAND_PX, RAND_PX, breed - 2 * RAND_PX, hoog - 2 * RAND_PX);
   stift.textBaseline = 'middle';
   stift.textAlign = 'left';
-  if (!regels?.length) return schrijf(stift, legeMelding(regels), 40, hoog / 2, 48, ORANJE, breed - 80);
-  regels.slice(0, 3).forEach(({ gepland, verwacht, bestemming, spoor, melding }, i) => {
-    const y = 46 + i * 58;
+  if (!regels?.length) schrijf(stift, legeMelding(regels), 64, hoog / 2, 76, ORANJE, breed - 128);
+  regels?.slice(0, 3).forEach(({ gepland, verwacht, bestemming, spoor, melding }, i) => {
+    const y = 80 + i * 90;
     const later = minutenTussen(gepland, verwacht);
-    schrijf(stift, klok(gepland), 32, y, 42, ORANJE);
-    if (later > 0) schrijf(stift, `+${later}`, 150, y, 34, ORANJE, 60);
-    schrijf(stift, melding ? `${bestemming}: ${melding}` : bestemming, 222, y, 42, ORANJE, 390);
-    schrijf(stift, `sp ${spoor}`, 640, y, 42, ORANJE, 96);
+    schrijf(stift, klok(gepland), 54, y, 70, ORANJE);
+    if (later > 0) schrijf(stift, `+${later}`, 244, y, 56, ORANJE, 90);
+    schrijf(stift, melding ? `${bestemming}: ${melding}` : bestemming, 346, y, 70, ORANJE, 570);
+    schrijf(stift, `sp ${spoor}`, 944, y, 70, ORANJE, 154);
   });
+  maakPunten(stift, RAND_PX, RAND_PX, breed - 2 * RAND_PX, hoog - 2 * RAND_PX);
 }
 
 /** Scherm met de vertrektijden van de trams: lijn, bestemming en wachttijd. */

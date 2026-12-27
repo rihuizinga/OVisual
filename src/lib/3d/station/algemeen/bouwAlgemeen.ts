@@ -29,6 +29,8 @@ import { bouwLichtSpoor } from './sporen';
 import { tekenGangen, tekenPerron } from './tekenVloeren';
 import { stukOnder, tekenTrap, type Kaarttrap } from './trappen';
 import { maakVlakvraag, type Vlakvraag } from './vlakvraag';
+import { kopomtrek } from './kophal/kopvloer';
+import { tekenKophal } from './kophal/legKophal';
 import { legOpstap, maakVoorhal, zetTunnelpoort } from './voorhal/plaatsVoorhal';
 import { legDrempels } from './voorhal/binnenhal';
 import type { Voorhal } from './voorhal/voorhallen';
@@ -139,7 +141,7 @@ function* richtPerronsIn(werk: Halwerk, { trappen, los, hal }: Pick<Genomen, 'tr
  */
 export function* bouwAlgemeen(stof: Bouwstof) {
   const { plattegrond, materialen, identiteit, voorzieningen, eigenInrichting, meldReden, voorhal } = stof;
-  const kaart = meetKaart(plattegrond, voorhal);
+  const kaart = meetKaart(plattegrond, voorhal, identiteit.kophal);
   if (!kaart) {
     meldReden?.('De kaart kent hier geen perron, of geen weg ernaartoe.');
     return null;
@@ -161,6 +163,7 @@ export function* bouwAlgemeen(stof: Bouwstof) {
   const werk: Halwerk = { plaats, kaart, schermen, deurwerk, rolluiken, eigenInrichting, identiteit, voorhal };
   const { hal, vraag, gemist } = yield* legVloeren(werk, genomen, voorzieningen);
   yield* tekenGangen(plaats, plaats.vloeren.filter(({ soort }) => soort === 'gang'), vraag, hal, kaart.perronY);
+  if (kaart.kopplan) tekenKophal(plaats, kaart.kopplan, kaart.perronY);
   yield* tekenPerrons(plaats, kaart);
   for (const trap of trappen) {
     tekenTrap(plaats, trap);
@@ -184,7 +187,10 @@ export function* bouwAlgemeen(stof: Bouwstof) {
     plaats, schermen, deurwerk, poorten, y: kaart.perronY,
     gemist: { perrons: los, ...gemist },
     // Een hal op straathoogte ligt in een gebouw van de omgeving: dat blijft staan, alleen de grond gaat eronder open.
-    gaten: voorhal && hal ? [omtrek(hal), ...straatgaten(trappen.filter((trap) => !ligtInHal(hal, trap)))] : straatgaten(trappen),
+    gaten: [
+      ...(kaart.kopplan ? [kopomtrek(kaart.kopplan.vakken)] : []),
+      ...(voorhal && hal ? [omtrek(hal), ...straatgaten(trappen.filter((trap) => !ligtInHal(hal, trap)))] : straatgaten(trappen)),
+    ],
     vervangt: hal && !voorhal ? [omtrek(hal)] : [],
     sporen,
     zicht: { v: 0, u: 0, straal: Infinity },

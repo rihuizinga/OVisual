@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { expect, test } from 'vitest';
-import { maakVakkiezer, valtInZicht } from './schaduwbereik';
+import { maakBlikrichting, maakVakkiezer, valtInZicht } from './schaduwbereik';
 
 const blok = (x: number, z: number, hoog: number) =>
   new THREE.Box3(new THREE.Vector3(x - 10, 0, z - 10), new THREE.Vector3(x + 10, hoog, z + 10));
@@ -69,4 +69,32 @@ test('tijdens een rit telt waar een gebouw nu staat, niet waar het bij het laden
   expect([hier!.castShadow, weg!.castShadow]).toEqual([true, false]);
   expect([dakHier!.visible, dakWeg!.visible]).toEqual([true, false]);
   expect(hier!.geometry.boundingBox!.min.y).toBe(44);
+});
+
+test('op straat telt alleen schaduw die door je beeld loopt: ook van een huis achter je als de zon daar staat', () => {
+  const camera = new THREE.PerspectiveCamera(60, 390 / 844);
+  camera.position.copy(ik);
+  camera.lookAt(-100, 1.7, 0);
+  camera.updateMatrixWorld();
+  const blik = maakBlikrichting(camera)!;
+  const telt = (x: number, z: number, graden: number, hoog = 10) => valtInZicht(blok(x, z, hoog), ik, zon(graden), blik);
+  expect(telt(-60, 0, 50)).toBe(true);
+  expect(telt(60, 0, 50)).toBe(false);
+  // De zon staat laag achter je: de schaduw van dit huis valt over je heen naar voren.
+  expect(telt(60, 0, 8, 20)).toBe(true);
+  expect(telt(-10, 80, 50)).toBe(false);
+  // Net buiten beeld telt nog mee, want je draait sneller dan de schaduw.
+  expect(telt(-60, 45, 50)).toBe(true);
+});
+
+test('vanuit de lucht en steil omlaag telt alles om je heen', () => {
+  const camera = new THREE.PerspectiveCamera(60, 0.5);
+  camera.position.set(0, 1.7, 0);
+  camera.lookAt(0.5, 0, 0);
+  camera.updateMatrixWorld();
+  expect(maakBlikrichting(camera)).toBeNull();
+  camera.position.y = 100;
+  camera.lookAt(500, 80, 0);
+  camera.updateMatrixWorld();
+  expect(maakBlikrichting(camera)).toBeNull();
 });

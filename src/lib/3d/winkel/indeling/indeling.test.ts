@@ -9,7 +9,8 @@ const MATEN: [Winkelsoort, number, number][] = [
   ['supermarkt', 14.1, 6.6], ['supermarkt', 6, 9], ['supermarkt', 4, 4.5], ['supermarkt', 8.4, 6.6], ['supermarkt', 3, 3],
   ['supermarkt', 6, 6], ['supermarkt', 20, 15], ['kiosk', 6, 11], ['koffie', 3, 4], ['koffie', 20, 15],
   ['kiosk', 7.7, 6.6], ['kiosk', 6.04, 6], ['kiosk', 14, 8],
-  ['kiosk', 4, 4], ['koffie', 14, 6], ['koffie', 5, 5], ['bakker', 6, 5], ['winkel', 8, 7], ['snacks', 4.4, 1.5],
+  ['kiosk', 4, 4], ['koffie', 14, 6], ['koffie', 5, 5], ['bakker', 6, 5], ['grill', 6.84, 4.2], ['grill', 6.84, 4.04],
+  ['grill', 4, 4], ['grill', 10, 7], ['winkel', 8, 7], ['snacks', 4.4, 1.5],
 ];
 
 const ver = (a: Stand, b: Stand) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -54,4 +55,16 @@ describe.each(MATEN)('%s van %f bij %f', (soort, breed, diep) => {
     expect(plekken.personeel.length).toBeGreaterThan(0);
     if (soort === 'koffie' && breed > 10) expect(zitplekken.length).toBeGreaterThan(8);
   });
+});
+
+it.each([4.04, 4.2])('in een grill van %f diep kun je tussen de tafels door naar de bank', (diep) => {
+  const { meubels, zitplekken } = maakIndeling({ soort: 'grill', breed: 6.84, diep, hoog: 2.85 }, vastToeval());
+  const tafels = meubels.filter(({ soort }) => soort === 'tafel');
+  const bank = meubels.find(({ soort }) => soort === 'bank')!;
+  expect(zitplekken).toHaveLength(tafels.length * 2);
+  expect(tafels.length).toBe(3);
+  tafels.slice(1).forEach(({ z, diep: tafeldiep }, i) => expect(tafels[i]!.z - z - tafeldiep).toBeGreaterThan(0.5));
+  // Aan de kant van de wand zit je op de bank zelf.
+  const links = zitplekken.filter(({ id }) => id.endsWith('links'));
+  expect(links.every(({ x }) => x > bank.x && x < bank.x + bank.diep)).toBe(true);
 });

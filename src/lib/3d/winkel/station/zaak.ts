@@ -48,6 +48,7 @@ export interface Zaakopzet extends Winkelnieuws {
 const BEZETTING: Record<Winkelsoort, { klanten: number; personeel: number }> = {
   supermarkt: { klanten: 5, personeel: 1 }, koffie: { klanten: 4, personeel: 2 }, bakker: { klanten: 3, personeel: 1 },
   kiosk: { klanten: 2, personeel: 1 }, snacks: { klanten: 2, personeel: 0 }, winkel: { klanten: 2, personeel: 1 },
+  grill: { klanten: 3, personeel: 1 },
 };
 /** Hoeveel mensen er in een winkel kunnen zijn. */
 export function bezetting({ soort }: Stationswinkel, drukte: number) {

@@ -2,7 +2,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import type { Bedienbaar, Plaats } from '../../../wereld/typen';
 import { maakWegzoeker } from '../../mensen/wegzoeker';
 import { maakPlaatser } from '../../plaatsWinkel';
-import { BIJNA_DICHT, DICHT, maakDelft, MIDDAG, zetKlok, type Delft } from './delfthulp';
+import { blader, BIJNA_DICHT, DICHT, maakDelft, MIDDAG, zetKlok, type Delft } from './delfthulp';
 import { leesLuik } from './luikhulp';
 
 let delft: Delft;
@@ -22,7 +22,7 @@ const winkel = (naam: string) => delft.winkels.winkels.find((een) => een.naam ==
 const AH = 'winkel-AH to go';
 const nogBinnen = (id: string) => delft.station.winkels.find((een) => een.id === id)!.nogBinnen!();
 const luik = (id: string) => leesLuik(delft, id);
-const druk = (ding: Bedienbaar, knop: string) => ding.handelingen().find(({ id }) => id === knop)?.doe();
+const druk = (ding: Bedienbaar, knop: string) => blader(ding, knop)?.doe();
 
 /** Een vak met iets uit de koeling, en de deur ervoor. */
 function broodje() {
@@ -30,7 +30,7 @@ function broodje() {
   for (const deur of deuren) {
     // Een klant kan de deur al open hebben; dan is de eerste knop geen 'open' maar 'pakken'.
     druk(deur, 'open');
-    const keuze = deur.handelingen().find(({ naam }) => /^Broodje/.test(naam));
+    const keuze = blader(deur, 'Broodje');
     druk(deur, 'dicht');
     if (keuze) return { deur: deur.id, vak: `${AH}-${keuze.id}` };
   }

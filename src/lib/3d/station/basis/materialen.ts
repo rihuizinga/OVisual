@@ -6,8 +6,8 @@ import { maakScherfstof } from './scherven';
 import { maakVloerstof } from './vloerstof';
 import { beton, contactschaduw, latten, schoonloopmat, vloertegels, wandpanelen } from './patronen';
 
-/** Terrazzo is warm beige en gepolijst: de lampen glanzen erin. */
-const GEPOLIJST = { slijtage: 0.45, ruw: 0.5, tint: new THREE.Color(0.66, 0.625, 0.56) };
+/** Terrazzo is lichtgrijs en gepolijst: de lampen glanzen erin. */
+const GEPOLIJST = { slijtage: 0.45, ruw: 0.5, tint: new THREE.Color(0.68, 0.68, 0.67) };
 const MAT = { slijtage: 0.6, tint: new THREE.Color(0.62, 0.615, 0.6) };
 
 const standaard = (opties: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(opties);
@@ -18,7 +18,7 @@ function natuursteen({ halvloer, halplaten }: Identiteit, licht: Lichtstand) {
   const tint = new THREE.Color(halvloer);
   const donker = tint.g < 0.12;
   tint.multiplyScalar(1 / (donker ? 0.06 : 0.2));
-  return maakVloerstof(donker ? 'natuursteenDonker' : 'natuursteen', licht, { tint, slijtage: 0.4, ruw: 0.8, ...halplaten });
+  return maakVloerstof(donker ? 'natuursteenDonker' : 'natuursteen', licht, { tint, slijtage: 0.4, ruw: 0.8, gevels: true, ...halplaten });
 }
 
 function maakVloeren(identiteit: Identiteit, licht: Lichtstand) {

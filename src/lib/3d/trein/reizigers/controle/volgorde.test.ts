@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Stand } from '../../../wereld/typen';
-import { kiesVolgende, staBij } from './volgorde';
+import { kiesVolgende, staBij, staBijSpeler } from './volgorde';
 
 const zit = (x: number, z: number, hoek = Math.PI / 2, y = 1): Stand => ({ x, y, z, hoek });
 const zelf = (een: Stand) => een;
@@ -28,5 +28,18 @@ test('hij staat altijd in het gangpad, met zijn gezicht naar wie aan de beurt is
     const naar = Math.atan2(klant.x - plek.x, plek.z - klant.z);
     expect(Math.cos(naar - plek.hoek)).toBeGreaterThan(0.75);
     expect(Math.hypot(plek.x - klant.x, plek.z - klant.z)).toBeGreaterThan(0.55);
+  }
+});
+
+test('bij jou staat hij een stap verder, maar wel zo dat hij bij je pas kan', () => {
+  for (const ik of [zit(10, 0.65), zit(10, -1.1), zit(10, 1.1, -Math.PI / 2)]) {
+    const plek = staBijSpeler(ik, { x: 5, y: 1, z: 0 });
+    const ver = Math.hypot(plek.x - ik.x, plek.z - ik.z);
+    expect(plek.z).toBeCloseTo(0);
+    expect(ver).toBeGreaterThan(1.1);
+    expect(ver).toBeLessThan(1.6);
+    // Recht naar je toe, en voor je: nooit achter je rug.
+    expect(plek.hoek).toBeCloseTo(Math.atan2(ik.x - plek.x, plek.z - ik.z));
+    expect((plek.x - ik.x) * Math.sin(ik.hoek)).toBeGreaterThan(0.8);
   }
 });

@@ -69,6 +69,13 @@ function maakTekening(mensen: number) {
     spullen: [vellen.vel('spullen'), vellen.vel(`spullen${LICHT}`)],
     tijd: gedeeld.uTijd,
     /** Vervaagt er iemand, dan krijgt iedereen zolang het materiaal dat dat kan. */
+    /** Hoe sterk de lampen boven iedereen schijnen. `gloed` laat `zetGloed` dat verder regelen, samen met de wanden. */
+    zetLamplicht(kracht: number, gloed = false) {
+      for (const deel of [materiaal, vaag]) {
+        deel.emissiveIntensity = kracht;
+        if (gloed) deel.userData.gloed = kracht;
+      }
+    },
     verf: (vervaagt: boolean) => vellen.verf(vervaagt ? vaag : materiaal),
     opruimen() {
       groep.removeFromParent();
@@ -150,12 +157,14 @@ function kiesVellen(uiterlijk: Uiterlijk, vellen: Tekening['vellen']) {
 /**
  * Tekent iedereen tegelijk. De groep moet zelf op nul blijven staan; plekken geef je mee met `zet`.
  * `detail` schaalt tot hoe ver mensen veel detail krijgen: met 0,4 is iedereen al vanaf 7 meter eenvoudiger.
+ * `lamplicht` is voor wie altijd onder lampen zit, zoals in een trein: even sterk als de gloed van de wanden daar.
  * Met `zuinig` krijgt niemand de volle vorm: voor bijfiguren, zoals in een winkel of trein, naast de mensen op het station.
  */
-export function maakPersonages(uiterlijken: readonly Uiterlijk[], { detail = 1, zuinig = false } = {}) {
+export function maakPersonages(uiterlijken: readonly Uiterlijk[], { detail = 1, zuinig = false, lamplicht = 0 } = {}) {
   const tekening = maakTekening(Math.max(1, uiterlijken.length));
   const { groep, botten, blad, vellen, tijd } = tekening;
   const kiesDetail = maakDetailkeuze(uiterlijken.length, detail, zuinig);
+  if (lamplicht > 0) tekening.zetLamplicht(lamplicht, true);
   let herindelen = true;
 
   const kleed = (uiterlijk: Uiterlijk) => kiesVellen(uiterlijk, vellen);
@@ -213,6 +222,8 @@ export function maakPersonages(uiterlijken: readonly Uiterlijk[], { detail = 1, 
       herindelen = false;
       botten.beeld.needsUpdate = true;
     },
+    /** Het licht van lampen boven je, van 0 tot de gloed van de wanden om je heen. */
+    zetLamplicht: (kracht: number) => tekening.zetLamplicht(kracht),
     opruimen: tekening.opruimen,
   };
 }

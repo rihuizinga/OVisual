@@ -23,12 +23,18 @@ const OPZIJ_MAX = 1.2;
 /** Wanneer wat gebeurt, in seconden: het kaartje komt, het apparaat erbij, het piept, beide weg, een knik, en door. */
 const TIJD = { pak: 0.35, scan: 1.35, piep: 2.25, weg: 2.6, knik: 3.05, knikEind: 3.65, klaar: 3.75 } as const;
 
-const zetPlek = ({ x, y, z, hoek }: Stand, opzij: number, hoog: number, voor: number): Plaats => ({
-  x: x + Math.cos(hoek) * opzij + Math.sin(hoek) * voor,
-  y: y + hoog,
-  z: z + Math.sin(hoek) * opzij - Math.cos(hoek) * voor,
-});
+function zetPlek({ x, y, z, hoek }: Stand, opzij: number, hoog: number, voor: number, uit = { x: 0, y: 0, z: 0 }) {
+  uit.x = x + Math.cos(hoek) * opzij + Math.sin(hoek) * voor;
+  uit.y = y + hoog;
+  uit.z = z + Math.sin(hoek) * opzij - Math.cos(hoek) * voor;
+  return uit;
+}
+/** Een vaste plek, een ding dat zelf meebeweegt, of een functie die zegt waar iemand nu is. */
+export type Waar = Stand | (() => Stand);
+const waar = (wie: Waar) => (typeof wie === 'function' ? wie() : wie);
 const hoekNaar = (van: Plaats, naar: Plaats) => Math.atan2(naar.x - van.x, van.z - naar.z);
+
+const kijkt = (van: Stand, naar: Plaats) => klem(kortsteDraai(hoekNaar(van, naar) - van.hoek), -OPZIJ_MAX, OPZIJ_MAX);
 
 /** Waar de conducteur in het gangpad gaat staan. `opzij` is hoe ver het midden daarvan rechts van de reiziger ligt; links is negatief. */
 export function controleplek(reiziger: Stand, opzij: number): Stand {
@@ -48,20 +54,27 @@ interface Beeld {
 
 /**
  * Eén kaartcontrole. Begin als de conducteur stilstaat, en roep `volg` elk beeld aan. Zolang `toont` niet waar is, wacht de
- * conducteur: zo kiest een speler zelf wanneer die zijn kaartje laat zien.
+ * conducteur: zo kiest een speler zelf wanneer die zijn kaartje laat zien. Waar beiden zijn, wordt elk beeld opnieuw gelezen.
  */
-export function maakKaartcontrole(reiziger: Stand, conducteur: Stand, { zit = false, wat = 'telefoon', schaal = 1 }: Controlewens = {}) {
+export function maakKaartcontrole(reiziger: Waar, conducteur: Waar, { zit = false, wat = 'telefoon', schaal = 1 }: Controlewens = {}) {
   const { hoog, voor } = zit ? PLEK.zit : PLEK.staat;
-  const rechts = zetPlek(reiziger, 1, 0, 0);
-  const kant = (conducteur.x - reiziger.x) * (rechts.x - reiziger.x) + (conducteur.z - reiziger.z) * (rechts.z - reiziger.z);
-  const verder = (kant > 0 ? VERDER_RECHTS : -VERDER_LINKS) * klem((Math.abs(kant) - 0.7) / 0.4);
-  const opzij = NAAR_LINKS + (NAAR_RECHTS - NAAR_LINKS) * klem(0.5 + kant) + verder;
   // Een stoel blijft even hoog, ook voor wie klein is.
-  const bij = zetPlek(reiziger, opzij * schaal, zit ? 0.46 + (hoog - 0.46) * schaal : hoog * schaal, voor * schaal);
-  const kaart: Kaart = { wat, bij, voor: conducteur };
-  const kijkt = (van: Stand, naar: Plaats) => klem(kortsteDraai(hoekNaar(van, naar) - van.hoek), -OPZIJ_MAX, OPZIJ_MAX);
-  const [omlaag, op] = [kijkt(conducteur, bij), kijkt(conducteur, reiziger)];
-  const terug = kijkt(reiziger, conducteur);
+  const hoogte = zit ? 0.46 + (hoog - 0.46) * schaal : hoog * schaal;
+  const bij = { x: 0, y: 0, z: 0 };
+  const plek = { x: 0, y: 0, z: 0 };
+  const kaart: Kaart = { wat, bij, voor: plek };
+  let [omlaag, op, terug] = [0, 0, 0];
+  /** De trein rijdt en draait, dus elk beeld opnieuw. */
+  function kijkRond() {
+    const [r, c] = [waar(reiziger), waar(conducteur)];
+    const kant = Math.cos(r.hoek) * (c.x - r.x) + Math.sin(r.hoek) * (c.z - r.z);
+    const verder = (kant > 0 ? VERDER_RECHTS : -VERDER_LINKS) * klem((Math.abs(kant) - 0.7) / 0.4);
+    const opzij = NAAR_LINKS + (NAAR_RECHTS - NAAR_LINKS) * klem(0.5 + kant) + verder;
+    zetPlek(r, opzij * schaal, hoogte, voor * schaal, bij);
+    [plek.x, plek.y, plek.z] = [c.x, c.y, c.z];
+    [omlaag, op, terug] = [kijkt(c, bij), kijkt(c, r), kijkt(r, c)];
+  }
+  kijkRond();
   const klaarhouden: Scanner = { knik: 0 };
   const lezen: Scanner = { bij, knik: 0 };
   const beeld: Beeld = {
@@ -73,6 +86,7 @@ export function maakKaartcontrole(reiziger: Stand, conducteur: Stand, { zit = fa
   let tijd = 0;
   return {
     volg(sec: number, toont = true): Beeld {
+      kijkRond();
       const vorige = tijd;
       tijd += sec;
       if (!toont && vorige <= TIJD.pak) tijd = Math.min(tijd, TIJD.pak);

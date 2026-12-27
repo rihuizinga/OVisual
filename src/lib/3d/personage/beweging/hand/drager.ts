@@ -4,6 +4,9 @@ import type { Sprong } from '../springen/springen';
 import type { Trap } from '../trap';
 import type { Zitvlak } from '../zitten/zitten';
 import type { Kaart, Scanner } from '../controle/controle';
+import type { Ritgevoel } from '../onderweg/ritgevoel';
+import type { Tafel } from '../onderweg/tafel';
+import type { Tijdverdrijf } from '../onderweg/tijdverdrijf';
 import type { Handplekken } from './klavier';
 import type { Gereedschap } from '../../uiterlijk';
 
@@ -50,6 +53,18 @@ export interface Personagehouding extends Houding {
   scanner?: Scanner;
   /** Pakt telefoon of vervoerspas uit de binnenzak en laat die zien; zonder dit veld gaat hij weer weg. Kan zittend en staand. */
   kaart?: Kaart;
+  /** Wijst met een vinger naar een plek in de wereld, dichtbij zoals op een scherm of ver weg. Kan zittend en staand, voor of opzij. */
+  wijst?: Plaats;
+  /** Bij het gebaar `wachten`: altijd met de armen over elkaar. Zonder dit wacht ieder op zijn eigen manier. */
+  armen?: 'over elkaar';
+  /** Zittend in de trein bij het gebaar `zitten`: lezen, uit het raam kijken of dommelen. */
+  doet?: Tijdverdrijf;
+  /** Zit aan een tafel, uit `tafelVoor`: vrije handen liggen erop, en een boek komt erboven. */
+  tafel?: Tafel;
+  /** Een punt op een paal om je aan vast te houden, in de wereld; `y` is de hoogte van de hand. De andere hand blijft vrij. */
+  paal?: Plaats;
+  /** Hoe de vloer beweegt in een rijdende trein of bus, uit `maakRitgevoel`: iemand wiegt mee met bochten en remmen. */
+  rit?: Ritgevoel;
   /** Beide handen vlak voor je, zoals op de toetsen van een piano. */
   handen?: Handplekken;
   /**

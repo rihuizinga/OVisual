@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Rijtuig } from '../halte/gangcamera';
+import type { Plaats } from '../typen';
 import { voltooi, type Werk } from '../../navigatie/werk';
 
 const CEL_M = 0.5;
@@ -11,6 +12,8 @@ const RAND_M = 2;
 /** Waar muren, vloeren en plafonds zitten. Zo weet de camera waar hij niet doorheen mag. */
 export interface Ruimte {
   dicht: (x: number, y: number, z: number) => boolean;
+  /** Hoe dicht je bij een buitendeur bent, van 0 tot 1. Daar komt de camera hooguit rustig dichterbij. */
+  bijDeur?: (ik: Plaats) => number;
   /** Zijn de wanden hier dun en precies, zoals in een trein? Dan kijkt de camera nergens even doorheen. */
   precies?: () => boolean;
   /** Zo ver mag de camera nu hoogstens achter je staan. */

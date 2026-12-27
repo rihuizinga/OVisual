@@ -1,5 +1,6 @@
 import type { Terreindeel } from '../../../wegen/grond';
 import { magTeVoet, type Straatkaart } from '../../navigatie';
+import type { Straathoogte } from '../../omgeving/straat/hoogte/straathoogte';
 import type { Punt } from '../../spoor/spoorpad';
 import { ligtIn } from '../../spoor/wereld';
 import type { Plaats, Vloer } from '../typen';
@@ -44,7 +45,7 @@ function vlakkenRond({ terrein, wegdelen, naar }: Kaart, { x, z }: Plaats): Vlak
  * verder gaat. Null als er geen veilig paadje is.
  */
 export function zoekUitweg(
-  kaart: Kaart, van: Plaats, zitVast: (plek: Punt) => boolean,
+  kaart: Kaart, van: Plaats, zitVast: (plek: Punt) => boolean, grond: Straathoogte = () => 0,
 ): { vloer: Vloer; eind: Plaats } | null {
   const vlakken = vlakkenRond(kaart, van);
   const veilig = (plek: Punt) => {
@@ -62,7 +63,7 @@ export function zoekUitweg(
     const [x, z] = op(goed, ver + OVER_M);
     const vlak = [op(goed, -OVER_M, -HALF_M), op(goed, ver + OVER_M, -HALF_M), op(goed, ver + OVER_M, HALF_M), op(goed, -OVER_M, HALF_M)];
     const id = `stoep:uitweg:${van.x.toFixed(0)}_${van.z.toFixed(0)}`;
-    return { vloer: { id, soort: 'straat', vlak, hoogte: () => 0 }, eind: { x, y: 0, z } };
+    return { vloer: { id, soort: 'straat', vlak, hoogte: grond }, eind: { x, y: grond(x, z), z } };
   }
   return null;
 }

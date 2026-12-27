@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest';
 import type { Punt } from '../../../spoor/spoorpad';
 import { ligtIn } from '../../../spoor/wereld';
-import { DEUREN } from '../ingang/deuren';
 import { GEVEL_Y, HAL } from '../plan';
-import { DAK, DAKGAT, dakhoogte, DAKRAND, dakstukken, dakvlak, DAKVLAKKEN, PATIO_Y, verdeelRand } from './dakplan';
+import {
+  BINNENRANDEN, BUITENRANDEN, DAK, DAKGAT, dakhoogte, DAKRAND, dakstukken, dakvlak, DAKVLAKKEN, PATIO_Y, raamlagen, verdeelRand,
+} from './dakplan';
 import { KLOKKEN, PLEKKEN } from './letters';
-import { LUIFEL } from './luifel';
 
 const oppervlak = (rand: readonly Punt[]) =>
   Math.abs(rand.reduce((som, [v, u], i) => som + v * rand[(i + 1) % rand.length]![1] - u * rand[(i + 1) % rand.length]![0], 0)) / 2;
@@ -41,12 +41,11 @@ test('een gevel wordt precies bij een vouw in het dak gedeeld', () => {
   expect(dakvlak(DAKRAND[0]!)).not.toBe(dakvlak(DAKRAND[5]!));
 });
 
-test('het kantoor steekt over de hele hal en de luifel hangt boven alle draaideuren', () => {
+test('het kantoor steekt over de hele hal', () => {
   for (const punt of HAL.filter(([, u]) => u < 17)) expect(ligtIn(punt, DAKRAND), punt.join()).toBe(true);
-  for (const { u } of DEUREN.filter(({ uit }) => uit === 90)) expect(u > LUIFEL.u[0] + 1.9 && u < LUIFEL.u[1] - 1.9).toBe(true);
 });
 
-test('de letters liggen vlak voor de gevel en kijken naar buiten', () => {
+test('de letters liggen in de donkere strook boven de overstek en kijken naar buiten', () => {
   for (const { v, u, uit, y, hoog } of PLEKKEN) {
     const hoek = (uit * Math.PI) / 180;
     const [nv, nu] = [Math.sin(hoek), -Math.cos(hoek)];
@@ -54,21 +53,36 @@ test('de letters liggen vlak voor de gevel en kijken naar buiten', () => {
       const punt = (ver: number): Punt => [v + nv * ver - nu * opzij, u + nu * ver + nv * opzij];
       expect(ligtIn(punt(0.6), DAKRAND), `${v} ${opzij}`).toBe(false);
       expect(ligtIn(punt(-0.6), DAKRAND), `${v} ${opzij}`).toBe(true);
-      expect(y + hoog / 2).toBeLessThan(dakhoogte(punt(0)) - 0.4);
     }
-    expect(y - hoog / 2).toBeGreaterThan(PATIO_Y);
+    // De letters zelf zijn ruim de helft van het vlak waar ze op staan.
+    expect(y + hoog * 0.35).toBeLessThan(PATIO_Y);
+    expect(y - hoog * 0.35).toBeGreaterThan(GEVEL_Y);
+    expect(hoog * 0.7).toBeGreaterThan((PATIO_Y - GEVEL_Y) * 0.8);
   }
 });
 
-test('de klok hangt rechts naast "Delft", voor het glas en onder de dakrand', () => {
+test('de klok hangt rechts naast "Delft", op dezelfde regel', () => {
   expect(KLOKKEN).toHaveLength(2);
-  KLOKKEN.forEach(({ v, u, y, uit, hoog }, i) => {
+  KLOKKEN.forEach(({ v, u, y, uit }, i) => {
     const letters = PLEKKEN[i + 1]!;
     const hoek = (uit * Math.PI) / 180;
     // Wie ervoor staat heeft rechts aan deze kant.
     const rechts = (v - letters.v) * -Math.cos(hoek) - (u - letters.u) * Math.sin(hoek);
     expect(rechts).toBeGreaterThan(4);
     expect(ligtIn([v, u], DAKRAND)).toBe(false);
-    expect(y + hoog / 2).toBeLessThan(dakhoogte([v, u]) - 0.4);
+    expect(y).toBe(letters.y);
   });
+});
+
+test('aan de hoge kant drie lagen ramen, waar het dak naar de hoek zakt twee', () => {
+  const lagen = (i: number) => raamlagen(DAKRAND[i]!, DAKRAND[(i + 1) % DAKRAND.length]!);
+  // Oost en zuid (NS Delft), dan de gevel naar de lage hoek (Gemeente Delft).
+  expect([lagen(4), lagen(5), lagen(6)]).toEqual([3, 3, 2]);
+});
+
+test('de buitengevel loopt overal door, ook voor de uitsparingen langs', () => {
+  BUITENRANDEN.forEach(([, eind], i) => expect(eind).toEqual(BUITENRANDEN[(i + 1) % BUITENRANDEN.length]![0]));
+  // De wanden van een uitsparing liggen achter die gevel.
+  expect(BINNENRANDEN.length).toBeGreaterThan(12);
+  for (const [a, b] of BINNENRANDEN) expect(ligtIn([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], DAKRAND)).toBe(true);
 });

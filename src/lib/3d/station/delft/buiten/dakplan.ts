@@ -45,6 +45,28 @@ export const DAK: Punt[] = [
 /** De uitsparing die helemaal binnen het dak ligt. */
 export const DAKGAT: Punt[] = [[-38.5, 1], [-32, 1], [-32.3, 5.5], [-31.5, 9.5], [-42.5, 9.5], [-42.5, 6], [-39, 5.5]];
 
+/** Hoogte van een gewone laag ramen. */
+export const LAAG_M = 3.4;
+/**
+ * Zoveel lagen ramen heeft een gevel van a naar b: drie aan de hoge kant (NS Delft), en twee hogere waar het dak naar de hoek zakt
+ * (Gemeente Delft). Dat komt van foto's van de eigenaar; in de hoge binnenhoven, waar geen foto van is, rekenen we met vier.
+ */
+export function raamlagen(a: Punt, b: Punt): number {
+  const hoog = (dakhoogte(a) + dakhoogte(b)) / 2;
+  if (hoog < 15.2) return 2;
+  return hoog > 18.5 ? 4 : 3;
+}
+
+type Rand = readonly [Punt, Punt];
+const randen = (rond: readonly Punt[]): Rand[] => rond.map((a, i) => [a, rond[(i + 1) % rond.length]!]);
+/** Afstand van een punt tot de lijn door een rand. */
+const naast = ([a, b]: Rand, [v, u]: Punt) =>
+  Math.abs((b[0] - a[0]) * (u - a[1]) - (b[1] - a[1]) * (v - a[0])) / Math.hypot(b[0] - a[0], b[1] - a[1]);
+/** De buitengevel loopt ook voor een uitsparing langs door: op foto's van de eigenaar zit daar geen gat. */
+export const BUITENRANDEN = randen(DAKRAND);
+/** Alleen de wanden van de uitsparingen zelf, achter die gevel. */
+export const BINNENRANDEN = randen(DAK).filter((rand) => !BUITENRANDEN.some((buiten) => rand.every((punt) => naast(buiten, punt) < 0.3)));
+
 const opVlak = (i: number, [v, u]: Punt) => DAKVLAKKEN[i]![0] * v + DAKVLAKKEN[i]![1] * u + DAKVLAKKEN[i]![2];
 
 /** Welk vlak hier het dak is. */

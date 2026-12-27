@@ -131,7 +131,7 @@ it('laat je over een bolle brug lopen op de hoogte van het dek, en sluit aan bei
   // De brug is veertig meter lang en in het midden een halve meter hoger; hij gaat over het water in het westen.
   const bolling = (x: number) => (x > -60 && x < -20 ? 0.5 * (1 - ((x + 40) / 20) ** 2) : 0);
   const delen = [...wegdelen, weg('voetpad', -61, 4, -19.9, 8, 1), weg('voetpad', -80, -30, -60, 30)];
-  const navigatie = maakNavigatie({ vloeren: straatVloeren({ ...kaart, wegdelen: delen, bolling }) });
+  const navigatie = maakNavigatie({ vloeren: straatVloeren({ ...kaart, wegdelen: delen, ophoging: bolling }) });
   expect(navigatie.route(straat(-10, 0), straat(-70, 0))).not.toBeNull();
   let plek = straat(-10, 6);
   let hoogst = 0;

@@ -118,3 +118,35 @@ test('de conducteur wacht tot een speler zijn kaartje laat zien', () => {
   expect(beelden.findIndex(({ piept }) => piept) * SEC).toBeGreaterThan(3.5);
   for (const { reiziger } of beelden.slice(0, 115)) expect(reiziger.wat).toBeNull();
 });
+
+test.each([0.65, -1.1])('in een trein die rijdt en draait gaat het net zo als in een trein die stilstaat (stoel op %f)', (x) => {
+  const stil = { x, y: 0, z: 0, hoek: 0 };
+  const naast = controleplek(stil, -x);
+  let tijd = 0;
+  /** De trein rijdt 40 m/s en maakt een bocht. */
+  const inTrein = (plek: Stand): Stand => {
+    const [draai, weg] = [0.05 * tijd, 40 * tijd];
+    const [cos, sin] = [Math.cos(draai), Math.sin(draai)];
+    return { x: weg + cos * plek.x - sin * plek.z, y: 0, z: sin * plek.x + cos * plek.z, hoek: plek.hoek + draai };
+  };
+  const terug = ([px, py, pz]: readonly number[]) => {
+    const [cos, sin, dx] = [Math.cos(0.05 * tijd), Math.sin(0.05 * tijd), px! - 40 * tijd];
+    return [cos * dx + sin * pz!, py!, -sin * dx + cos * pz!];
+  };
+  const maak = (rijdt: boolean) => {
+    const plek = (wie: Stand) => () => (rijdt ? inTrein(wie) : wie);
+    const [r, k] = [maakBeweger(0.3), maakBeweger(0.6)];
+    const controle = maakKaartcontrole(plek(stil), plek(naast), { zit: true });
+    tijd = 0;
+    return Array.from({ length: 420 }, (_, i) => {
+      tijd = i * SEC;
+      const beeld = i < 90 ? null : controle.volg(SEC);
+      r.beweeg({ ...plek(stil)(), snelheid: 0, gebaar: 'zitten', ...beeld?.reiziger }, SEC, mens(), uit, 0);
+      const ding = [...punten().ding];
+      k.beweeg({ ...plek(naast)(), snelheid: 0, gebaar: 'staan', scanner: {}, ...beeld?.conducteur }, SEC, CONDUCTEUR, uit, 0);
+      return [ding, [...punten().kop]].map((p) => (rijdt ? terug(p) : p));
+    });
+  };
+  const [vast, rijdend] = [maak(false), maak(true)];
+  rijdend.forEach((beeld, i) => beeld.forEach((p, wie) => expect(ver(p, vast[i]![wie]!)).toBeLessThan(0.03)));
+});

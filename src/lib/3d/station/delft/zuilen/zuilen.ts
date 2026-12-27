@@ -39,8 +39,10 @@ interface Deel {
 /** Een kelk wordt naar boven breder; het licht strijkt er van onderen zacht langs. */
 function kelk(van: number, tot: number): Deel[] {
   const op = (t: number): [number, number] => [VOET_R - 0.02 + (KELK_R - VOET_R) * t ** 4, van + (tot - van) * t];
-  return Array.from({ length: 5 }, (_, i) => ({
-    profiel: [op(i / 5), op((i + 0.5) / 5), op((i + 1) / 5)],
+  // Onderaan is de kelk bijna recht; de ringen zitten waar hij buigt.
+  const grenzen = [0, 0.45, 0.65, 0.8, 0.91, 1];
+  return grenzen.slice(1).map((eind, i) => ({
+    profiel: [op(grenzen[i]!), op(eind)],
     kleur: i < 3 ? '#ffe8cc' : WIT.kleur, gloed: 0.3 - i * 0.055,
   }));
 }
@@ -88,7 +90,7 @@ const recht = (van: number, tot: number): Deel[] => {
   return [
     { profiel: [[r, van], [r, tot - 0.2]], kleur: WIT.kleur, gloed: 0 },
     {
-      profiel: [[r, tot - 0.2], [r + 0.04, tot - 0.09], [r + KRAAG_M, tot - 0.05], [r + KRAAG_M, tot + 0.12]],
+      profiel: [[r, tot - 0.2], [r + 0.04, tot - 0.09], [r + KRAAG_M, tot - 0.05], [r + KRAAG_M, tot + 0.2]],
       kleur: WIT.kleur, gloed: 0.04,
     },
   ];
@@ -102,7 +104,7 @@ export function bouwZuilen(
   mozaiek(plaats, plekken, mozaiekhoog, straal);
   for (const [i, [v, u]] of plekken.entries()) {
     const top = hoogte(v, u);
-    plaats.lak(buis(straal + 0.02, PLINT_M, [v, 0.02, u], STAAL, 24));
+    plaats.lak(buis(straal + 0.02, PLINT_M, [v, 0.02, u], STAAL, 20));
     if (warm) {
       const ring = straal + 0.16;
       plaats.lak(
@@ -111,7 +113,7 @@ export function bouwZuilen(
       );
     } else {
       const wit = metKelk ? kelk(mozaiekhoog, top + 0.06) : recht(mozaiekhoog, top);
-      plaats.lak(...wit.map(({ profiel, kleur, gloed }) => draaivorm(profiel, [v, 0, u], { ...WIT, kleur, gloed }, 24)));
+      plaats.lak(...wit.map(({ profiel, kleur, gloed }) => draaivorm(profiel, [v, 0, u], { ...WIT, kleur, gloed }, 20)));
     }
     const r = straal + 0.1;
     plaats.contact([[v - r, u - r], [v + r, u - r], [v + r, u + r], [v - r, u + r]], 0);

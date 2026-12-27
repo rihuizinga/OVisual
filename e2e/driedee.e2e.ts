@@ -25,7 +25,8 @@ async function openVliegen(page: Page) {
     sessionStorage.setItem('ovisual.verder', 'ja');
   });
   await page.reload();
-  await page.getByRole('button', { name: 'Eindhoven' }).tap();
+  await page.getByRole('button', { name: /^Eindhoven/ }).tap();
+  await page.getByRole('button', { name: 'Vlieg hierheen' }).tap();
 }
 
 async function openStation(page: Page) {

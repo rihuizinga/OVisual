@@ -1,6 +1,7 @@
-import { expect, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { maakSpeler } from '../speler';
-import { maakPlekgeheugen, OP_VLOER, TERUG, TERUG_OP_VLOER } from './herstel';
+import { startstand, zoekStartplek } from '../waar/startplekken';
+import { BIJ_STATION, maakPlekgeheugen, OP_VLOER, STRAAT_KOMT, TERUG, TERUG_OP_VLOER, UITGECHECKT, zetOpBegin } from './herstel';
 
 /** Een station waarvan het anker 5000 meter naar het westen ligt, zoals na een lange vlucht. */
 function opzet() {
@@ -56,4 +57,38 @@ test.each(['trein', 'lift'] as const)('zat je in een %s, dan sta je weer op de v
   bijBericht.mockClear();
   maakPlekgeheugen(opzet().bouw, { ...plek, verlaten: false, zelfWeg: true }, bijBericht);
   expect(bijBericht).not.toHaveBeenCalled();
+});
+
+describe('beginnen op een plek van de kaart', () => {
+  const MIDDEN = { lat: 52.00667, lng: 4.35639 };
+  function begin(keuze: Parameters<typeof zetOpBegin>[1], { grond, metStraten }: { grond: boolean; metStraten: boolean }) {
+    const [{ bouw, speler }, bijBericht] = [opzet(), vi.fn()];
+    const station = { midden: MIDDEN, metStraten, grond: () => 0, navigatie: { vloerBij: () => (grond ? {} : null) } };
+    zetOpBegin({ ...bouw, station } as unknown as Parameters<typeof zetOpBegin>[0], keuze, bijBericht);
+    return { stand: speler.stand(), kijk: bouw.kijker.kijk.hoek, berichten: bijBericht.mock.calls.flat() };
+  }
+  const markt = startstand(zoekStartplek('DT:Markt')!, MIDDEN)!;
+
+  test('je staat er meteen, en jij en de camera kijken naar het gebouw', () => {
+    const { stand, kijk, berichten } = begin({ id: 'DT:Markt' }, { grond: true, metStraten: true });
+    expect(stand).toMatchObject(markt);
+    expect(kijk).toBe(markt.hoek);
+    expect(berichten).toEqual([]);
+  });
+
+  test('moet de straat nog komen, dan lees je waarom je nog niet loopt', () => {
+    const { stand, berichten } = begin({ id: 'DT:Markt' }, { grond: false, metStraten: true });
+    expect(stand).toMatchObject(markt);
+    expect(berichten).toEqual([STRAAT_KOMT]);
+  });
+
+  test('is er geen grond en komt die ook niet, dan begin je bij het station', () => {
+    const { stand, berichten } = begin({ id: 'DT:Markt' }, { grond: false, metStraten: false });
+    expect(stand).toMatchObject({ x: 0, z: 0 });
+    expect(berichten).toEqual([BIJ_STATION]);
+  });
+
+  test('was je ingecheckt, dan hoor je dat je bent uitgecheckt, ook bij een station', () => {
+    expect(begin({ id: 'DT', uitgecheckt: true }, { grond: true, metStraten: true }).berichten).toEqual([UITGECHECKT]);
+  });
 });

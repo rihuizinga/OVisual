@@ -2,8 +2,9 @@ import { Suspense, useEffect } from 'react';
 import { InstaphulpScherm } from '@/features/instaphulp';
 import { ReisadviesScherm } from '@/features/reisadvies';
 import { ReisdetailsScherm } from '@/features/reisdetails';
-import type { Personagevenster, Plekbriefje } from '@/features/wereld';
+import type { Beginkeuze, Personagevenster, Plekbriefje } from '@/features/wereld';
 import { WijzerScherm } from '@/features/wijzer';
+import type { Startplek } from '@/lib/3d/wereld/waar/startplekken';
 import type { Etappe, Reis, Zoekvraag } from '@/services/ov/types';
 import type { Overstap } from '@/services/ov/useLooproute';
 import { laadLater } from './laadLater';
@@ -38,7 +39,7 @@ interface Station {
 
 export type Scherm =
   | { soort: 'vliegen' }
-  | { soort: 'wereld'; station: Station }
+  | { soort: 'wereld'; station: Station; begin?: Beginkeuze }
   | { soort: 'advies'; zoekvraag: Zoekvraag }
   | { soort: 'details'; zoekvraag: Zoekvraag; reis: Reis; moment: number }
   | { soort: 'instaphulp'; etappe: Etappe; zonderTrappen: boolean }
@@ -53,9 +54,11 @@ interface Navigatie {
   /** Zelfde scherm met nieuwere gegevens, zodat die er ook na herladen nog zijn. */
   werkBij: (scherm: Scherm) => void;
   terug: () => void;
+  /** Begin in een nieuwe wereld. Lag er al een onder dit scherm, dan komt deze daarvoor in de plaats. */
+  beginWereld: (maak: (vorige: Scherm | null) => Scherm) => void;
 }
 
-interface Props<Soort extends Scherm['soort']> extends Navigatie {
+interface Props<Soort extends Scherm['soort']> extends Omit<Navigatie, 'beginWereld'> {
   scherm: Extract<Scherm, { soort: Soort }>;
 }
 
@@ -98,6 +101,12 @@ function briefjeBij(scherm: Scherm): Plekbriefje {
   return briefje;
 }
 
+/** Een verse wereld op de plek die je op de kaart koos. Was je ingecheckt in de vorige, dan hoor je dat je bent uitgecheckt. */
+const wereldBij = ({ id, station }: Startplek) => (vorige: Scherm | null): Scherm => {
+  const uitgecheckt = vorige !== null && briefjeBij(vorige).plek?.ingecheckt === true;
+  return { soort: 'wereld', station, begin: { id, ...(uitgecheckt && { uitgecheckt }) } };
+};
+
 /** Apart geladen, zodat de wereld in beeld blijft terwijl het venster komt. */
 const personagevenster: Personagevenster = (onKlaar, onMislukt) => (
   <Venstervangnet onMislukt={onMislukt}>
@@ -106,7 +115,7 @@ const personagevenster: Personagevenster = (onKlaar, onMislukt) => (
 );
 
 /** Kiest het scherm en verbindt het met de schermen waar je vandaar heen kunt. */
-export function SchermInhoud({ scherm, open, werkBij, terug }: Navigatie & { scherm: Scherm }) {
+export function SchermInhoud({ scherm, open, werkBij, terug, beginWereld }: Navigatie & { scherm: Scherm }) {
   switch (scherm.soort) {
     case 'advies': {
       const { zoekvraag } = scherm;
@@ -133,10 +142,11 @@ export function SchermInhoud({ scherm, open, werkBij, terug }: Navigatie & { sch
           onVliegen={() => open({ soort: 'vliegen' })}
           personage={personagevenster}
           briefje={briefjeBij(scherm)}
+          begin={scherm.begin}
         />
       );
     case 'vliegen':
-      return <VliegenScherm onTerug={terug} />;
+      return <VliegenScherm onTerug={terug} onBegin={(plek) => beginWereld(wereldBij(plek))} />;
     case 'wijzer':
       return <WijzerScherm station={scherm.station} spoor={scherm.spoor} onTerug={terug} />;
     case 'station3d':

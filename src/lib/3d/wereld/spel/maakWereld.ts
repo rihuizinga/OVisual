@@ -9,7 +9,7 @@ import type { Weer } from '@/services/ov/types';
 import { maakMeerijden } from '@/lib/3d/wereld/halte/meerijden';
 import { zetKijk } from '@/lib/3d/personage/zicht/kijk';
 import type { Doek } from '../bouw/doek';
-import { maakPlekgeheugen, type Terugplek } from '../bouw/herstel';
+import { maakPlekgeheugen, zetOpBegin, type Beginkeuze, type Terugplek } from '../bouw/herstel';
 import type { Luisteraars } from '../bouw/luisteraars';
 import { maakSpel, type Spel } from '../bouw/maakSpel';
 import { maakReis } from '../bouw/reis';
@@ -89,8 +89,14 @@ const luisterNaarVingers = (canvas: HTMLCanvasElement, spel: () => Spel, invoer:
     bijTik: (x, y) => void (spel().gebruik.tikOp(x, y) || spel().acties.tik(x, y)),
   });
 
-/** Eén doorlopende wereld met jouw personage erin. Met `terug` sta je weer waar je was voordat het beeld wegviel. */
-export function maakWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens, luister: Luisteraars, terug: Terugplek | null = null) {
+/**
+ * Eén doorlopende wereld met jouw personage erin. Met `terug` sta je weer waar je was voordat het beeld wegviel; anders op de plek
+ * die je op de kaart koos, of voor het station.
+ */
+export function maakWereld(
+  canvas: HTMLCanvasElement, gegevens: Stationsgegevens, luister: Luisteraars,
+  terug: Terugplek | null = null, begin: Beginkeuze | null = null,
+) {
   const [tijd, invoer]: [ReturnType<typeof maakTijd>, Invoer] = [maakTijd(), { stuur: STIL, draaien: 0 }];
   let [gestopt, pauze] = [false, false];
   let weer: Weer | null = null;
@@ -103,6 +109,7 @@ export function maakWereld(canvas: HTMLCanvasElement, gegevens: Stationsgegevens
   const { toneel, aarde, speler } = doek;
   let spel = maakSpel(bouw, invoer, luister);
   reis.begin(doek, opties);
+  if (begin && !terug) zetOpBegin(bouw, begin, luister.bijBericht);
   const geheugen = maakPlekgeheugen(bouw, terug, luister.bijBericht);
   const knoppen = maakKnoppen(() => spel, doek, invoer);
   const proef = () => import.meta.env.DEV && zetProefknoppen(spel, knoppen.zetKaart, (sec) => (tijd.spoel(sec), stap(sec)), reis);

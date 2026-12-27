@@ -14,7 +14,7 @@ interface Props {
   /** Even niet als er op die plek een bericht staat. */
   toonDoel: boolean;
   onStop: () => void;
-  /** Naar een heel andere plaats in het land. */
+  /** Naar de kaart van Nederland, om ergens anders te beginnen of te vliegen. */
   onVliegen: () => void;
 }
 
@@ -153,7 +153,7 @@ export function GaNaar({ groepen, metLift, onKies, doel, toonDoel, onStop, onVli
             }}
           />
         ))}
-        <button type="button" className={styles.vlieg} onClick={onVliegen}>Vlieg naar een andere plaats</button>
+        <button type="button" className={styles.vlieg} onClick={onVliegen}>Kies een plek op de kaart</button>
       </dialog>
     </>
   );

@@ -26,12 +26,13 @@ interface Props {
   personage: Personagevenster;
   /** Hier staat waar je was, als je van een ander scherm terugkomt. */
   briefje: Wereldinvoer['briefje'];
+  begin?: Wereldinvoer['begin'];
 }
 
 const VERVERS_MS = 30_000;
 
 /** De wereld van OVisual, over het hele scherm. */
-export function WereldScherm({ station, onTerug, onVliegen, personage, briefje }: Props) {
+export function WereldScherm({ station, onTerug, onVliegen, personage, briefje, begin: keuze }: Props) {
   const { id: begin, naam: beginnaam } = station;
   const { data, fout, bezig, vernieuw } = useOphalen(
     useCallback((signal: AbortSignal) => haalStation(begin, beginnaam, signal), [begin, beginnaam]),
@@ -72,6 +73,7 @@ export function WereldScherm({ station, onTerug, onVliegen, personage, briefje }
         <WereldBeeld
           gegevens={data}
           {...{ kaart, spullen, weer, vertrekken, haltevertrekken, personage, onVliegen, briefje }}
+          begin={keuze}
           onIncheck={setIngecheckt}
           onStation={setHier}
         />

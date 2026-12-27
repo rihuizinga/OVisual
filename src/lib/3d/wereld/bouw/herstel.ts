@@ -1,6 +1,7 @@
 import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
 import type { Stand } from '@/lib/3d/wereld/typen';
 import type { Wereldbouw } from '../spel/bouwWereld';
+import { startstand, zoekStartplek } from '../waar/startplekken';
 
 /** Genoeg om de wereld opnieuw op te bouwen met jou op dezelfde plek. */
 export interface Terugplek {
@@ -25,9 +26,39 @@ export const OP_VLOER = 'Je staat weer waar je voor het laatst zelf liep.';
 
 type Bouw = Pick<Wereldbouw, 'gegevens' | 'speler' | 'kijker' | 'halte' | 'bussen' | 'ligging' | 'hier' | 'poortgang'>;
 
+/** Hier begin je, als je op de kaart een plek koos. */
+export interface Beginkeuze {
+  /** Zie `startplekken.ts`; onbekend of een station: dan sta je voor de ingang. */
+  id: string;
+  /** Je was ingecheckt in de wereld waar je vandaan komt. */
+  uitgecheckt?: boolean;
+}
+
 /** Bewaart je plek zolang het scherm van de wereld er even niet is. */
 export interface Plekbriefje {
   plek: Terugplek | null;
+}
+
+export const UITGECHECKT = 'Je bent uitgecheckt.';
+export const STRAAT_KOMT = 'De straat onder je wordt nog gelegd. Zo kun je lopen.';
+export const BIJ_STATION = 'Op die plek is nu geen grond. Je begint bij het station.';
+
+/** Zet je op de plek die je op de kaart koos, met je gezicht naar het gebouw. */
+export function zetOpBegin(
+  { speler, kijker, station }: Pick<Wereldbouw, 'speler' | 'kijker' | 'station'>, { id, uitgecheckt }: Beginkeuze,
+  bijBericht: (tekst: string) => void,
+) {
+  const plek = zoekStartplek(id);
+  const stand = plek && startstand(plek, station.midden);
+  const grond = !stand || station.navigatie.vloerBij(stand) !== null;
+  // Komen er echte straten, dan liggen die er pas na een paar tellen. Zonder zijn dit alle paden die er ooit zijn.
+  const bericht = [uitgecheckt && UITGECHECKT, !grond && (station.metStraten ? STRAAT_KOMT : BIJ_STATION)].filter(Boolean).join(' ');
+  if (bericht) bijBericht(bericht);
+  if (!stand || (!grond && !station.metStraten)) return;
+  speler.verplaats({ ...stand, y: station.grond(stand.x, stand.z) });
+  kijker.kijk.hoek = stand.hoek;
+  kijker.richtLicht();
+  kijker.las();
 }
 
 /** Staat of vlieg je op eigen kracht? Een trein, bus, stoel of lift is er straks misschien niet meer. */

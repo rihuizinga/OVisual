@@ -9,7 +9,7 @@ import type { Haltevertrek, Vertrek, Weer } from '@/services/ov/types';
 import { zetPlekken } from './dingen/zetPlekken';
 import { zetWolk } from './zetWolk';
 import { BEGINMELDING, type Luisteraars, type Wereldmelding } from '@/lib/3d/wereld/bouw/luisteraars';
-import type { Plekbriefje } from '@/lib/3d/wereld/bouw/herstel';
+import type { Beginkeuze, Plekbriefje } from '@/lib/3d/wereld/bouw/herstel';
 import { meldKrap } from '@/lib/3d/licht/zuinig';
 import { maakUitvalteller, wachtOpAdem } from '@/lib/3d/herstel/uitval';
 import { maakWereld, type Wereld } from '@/lib/3d/wereld/spel/maakWereld';
@@ -34,6 +34,8 @@ export interface Wereldinvoer {
   haltevertrekken: Haltevertrek[] | null;
   /** Waar je was toen je naar een ander scherm ging; daar begin je weer. */
   briefje: Plekbriefje;
+  /** De plek die je op de kaart koos; moet stabiel zijn. */
+  begin?: Beginkeuze;
 }
 
 const BERICHT_MS = 4000;
@@ -130,7 +132,7 @@ function useStanden() {
 
 /** Laat de wereld leven zolang dit scherm open is. Pakt het toestel het beeld af, dan komt hij vanzelf terug op dezelfde plek. */
 export function useWereld({ houder, ring, plekken, wolk }: Vakken, invoer: Wereldinvoer) {
-  const { gegevens, onStation, briefje } = invoer;
+  const { gegevens, onStation, briefje, begin } = invoer;
   const [wereld, setWereld] = useState<Wereld | null>(null);
   const [stand, setStand] = useState<Laadstand>('laden');
   const { standen, luister, leeg } = useStanden();
@@ -159,7 +161,7 @@ export function useWereld({ houder, ring, plekken, wolk }: Vakken, invoer: Werel
           bijPlekken: (nu) => zetPlekken(plekken.current, nu),
           bijWolk: (nu) => zetWolk(wolk.current, nu),
           bijDuim: (duim) => toonDuim(ring.current, duim),
-        }, briefje.plek);
+        }, briefje.plek, begin);
         briefje.plek = null;
         setWereld(nieuw);
         void nieuw.klaar.then(() => open && setStand((nu) => (nu === 'weg' ? nu : 'klaar')));
@@ -182,7 +184,7 @@ export function useWereld({ houder, ring, plekken, wolk }: Vakken, invoer: Werel
       setWereld(null);
       setStand('laden');
     };
-  }, [houder, ring, plekken, wolk, gegevens, onStation, briefje, luister, leeg, magWeer, poging]);
+  }, [houder, ring, plekken, wolk, gegevens, onStation, briefje, begin, luister, leeg, magWeer, poging]);
 
   useNieuws(wereld, invoer);
 

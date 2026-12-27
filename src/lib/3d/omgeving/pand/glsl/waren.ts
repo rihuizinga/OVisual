@@ -89,7 +89,7 @@ export const WAREN = `
 
   /** Elke winkel verkoopt één soort. */
   vec3 waren(vec3 kleur, vec2 p, float rij, float pix) {
-    float soort = floor(hash(vec2(vGebouw, 23.0)) * 5.0), zaad = fract(vGebouw * 0.37) * 50.0;
+    float soort = floor(hash(vec2(HUIS, 23.0)) * 5.0), zaad = fract(HUIS * 0.37) * 50.0;
     if (soort < 1.0) return boeken(kleur, p, rij, zaad, pix);
     if (soort < 2.0) return kleding(kleur, p, rij, zaad, pix);
     if (soort < 3.0) return brood(kleur, p, rij, zaad, pix);

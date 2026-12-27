@@ -7,15 +7,21 @@ export const OPENING = `
   const float RAAM_ = 0.0, DEUR = 1.0, WINKEL = 2.0, HAL = 3.0, POORT = 4.0, WINKELDEUR = 5.0;`;
 
 export const GEVEL = `
+  /** In welk vak de voordeur zit; dezelfde regel als in \`gevel/tijdvak.ts\`. */
+  float deurvak(float aantal) {
+    return DEURPLEK == 0 ? 0.0 : DEURPLEK == 1 ? floor(aantal * 0.5) : DEURPLEK == 2 ? aantal - 1.0 : -1.0;
+  }
   /** Welke opening zit er in dit vak? Meestal een raam; op straat soms een deur, winkelpui of poort. */
-  Opening kiesOpening(vec2 q, vec2 vak, vec2 id, float aantal, vec4 maat, float borst, int plint, float toeval) {
+  Opening kiesOpening(vec2 q, vec2 vak, vec2 id, float aantal, vec4 maat, float borst, int plint, float toeval, bool oud) {
     vec2 midden = vec2(vak.x * 0.5, borst + min(maat.w, vak.y - borst - 0.3) * 0.5);
     vec2 grootte = vec2(min(maat.z, vak.x - 0.25), min(maat.w, vak.y - borst - 0.3));
     Opening o = Opening(blok(q, midden, grootte * 0.5), q, midden, grootte, RAAM_);
     if (id.y > 0.5 || vDetail.w > 5.0) return o;
-    if (plint == 1 && id.x == floor(toeval * aantal)) {
-      grootte = vec2(1.0, min(2.35, vak.y - 0.3));
-      midden = vec2(vak.x * 0.5, grootte.y * 0.5 + 0.08);
+    if (plint == 1 && id.x == deurvak(aantal)) {
+      // Bij een oud huis ligt de deur twee treden hoger, en reikt het bovenlicht tot naast de ramen.
+      float drempel = oud && VOOR ? 0.34 : 0.08;
+      grootte = vec2(oud ? 1.12 : 1.0, min(oud ? midden.y + grootte.y * 0.5 - drempel : 2.35, vak.y - 0.3));
+      midden = vec2(vak.x * 0.5, grootte.y * 0.5 + drempel);
       o = Opening(blok(q, midden, grootte * 0.5), q, midden, grootte, DEUR);
     } else if (plint == 2) {
       o = winkelopening(q, vak, id.x, aantal, toeval);
@@ -37,7 +43,7 @@ export const GEVEL = `
   vec3 vulOpening(Opening o, vec4 deling, vec3 kozijn, vec2 id, vec2 vak, vec3 kijk, float pix, float ver,
     inout float glans, inout vec3 gloed) {
     bool winkel = o.soort == WINKEL || o.soort == WINKELDEUR;
-    float n = hash(id + vGebouw * 0.37), n2 = hash(id * 1.7 + vGebouw + 11.0);
+    float n = hash(id + HUIS * 0.37), n2 = hash(id * 1.7 + HUIS + 11.0);
     // Het glas ligt dieper dan de muur: van opzij zie je de zijkant van de opening.
     float diep = winkel || o.soort == HAL ? 0.18 : 0.15;
     vec2 schuif = kijk.xy / max(kijk.z, 0.25) * diep * (1.0 - ver);
@@ -49,13 +55,14 @@ export const GEVEL = `
       return mix(dag, poort, dek(binnen, pix));
     }
     vec2 r = (g - o.midden) / o.maat + 0.5;
-    float lat = o.soort == RAAM_ ? 0.045 : o.soort == WINKELDEUR ? 0.11 : 0.06;
+    bool oud = deling.z > 2.5 || VORM == 3;
+    float lat = o.soort == RAAM_ ? (oud ? 0.06 : 0.045) : o.soort == WINKELDEUR ? 0.11 : 0.06;
     float ruit = dek(binnen + lat, pix);
     if (o.soort == DEUR) {
-      vec3 deur = deurkleur(hash(vec2(vGebouw, 13.0)));
+      vec3 deur = deurkleur(hash(vec2(HUIS, 13.0)));
       float paneel = abs(blok(g, o.midden - vec2(0.0, 0.2), o.maat * vec2(0.28, 0.3))) - 0.02;
       deur *= 1.0 - 0.35 * dek(paneel, pix);
-      float boven = step(0.84, r.y);
+      float boven = step(min(0.84, 2.12 / o.maat.y), r.y) * dek(0.045 - abs((r.y - min(0.84, 2.12 / o.maat.y)) * o.maat.y - 0.045), pix);
       glans = max(glans, boven * ruit * 0.8);
       gloed += vec3(1.0, 0.62, 0.3) * boven * ruit * step(0.4, n) * lampen * 0.8;
       return mix(dag, mix(kozijn, mix(deur, vec3(0.05, 0.06, 0.07), boven), ruit), dek(binnen, pix));
@@ -63,6 +70,7 @@ export const GEVEL = `
     vec2 delen = o.soort == RAAM_ ? deling.yz : vec2(max(1.0, floor(o.maat.x / 1.6)), 1.0);
     vec2 roede = abs(fract(r * delen - 0.5) - 0.5) / delen * o.maat;
     float dun = delen.y > 2.0 ? 0.014 : 0.026;
+    if (deling.w > 0.0 && VORM == 3 && r.y > 1.0 - deling.w) delen.x = 1.0;
     if (delen.x > 1.5) ruit *= 1.0 - dek(roede.x - dun, pix) * step(0.02, min(r.x, 1.0 - r.x));
     if (delen.y > 1.5) ruit *= 1.0 - dek(roede.y - dun, pix) * step(0.02, min(r.y, 1.0 - r.y));
     if (deling.w > 0.0 && o.soort == RAAM_) ruit *= 1.0 - dek(abs(r.y - 1.0 + deling.w) * o.maat.y - 0.035, pix);
@@ -104,7 +112,8 @@ export const GEVEL = `
   }
 
   /** Lateien, dorpels en banden rond een raam, passend bij de bouwtijd. */
-  vec3 omlijst(vec3 kleur, vec3 muur, Opening o, int r, float zaad, float pix) {
+  vec3 omlijst(vec3 kleur, vec3 muur, Opening o, vec2 vak, int r, bool pleister, float zaad, float pix) {
+    if (r == 1 && (o.soort == RAAM_ || o.soort == DEUR)) return oudeOmlijsting(kleur, muur, o, vak, pleister, zaad, pix);
     if (o.soort != RAAM_ || r == 0 || r > 6) return kleur;
     vec2 onder = o.midden - vec2(0.0, o.maat.y * 0.5 + 0.045), boven = o.midden + vec2(0.0, o.maat.y * 0.5 + 0.1);
     vec3 steen = r <= 2 ? vec3(0.56, 0.52, 0.43) : r == 6 ? muur * 0.7 : vec3(0.30, 0.29, 0.28);
@@ -121,7 +130,7 @@ export const GEVEL = `
   }
 
   /** Dakrand of kroonlijst bovenaan, plint onderaan. */
-  vec3 randen(vec3 kleur, vec2 p, int r, int plint, float zaad, float pix) {
+  vec3 randen(vec3 kleur, vec2 p, int r, int plint, bool pleister, float zaad, float pix) {
     float goot = totRand(1.0);
     if (r == 1 || r == 2) {
       vec3 lijst = zaad < 0.8 ? vec3(0.72, 0.70, 0.63) : vec3(0.02, 0.05, 0.035);
@@ -130,7 +139,8 @@ export const GEVEL = `
       kleur *= 1.0 - 0.4 * smoothstep(0.85, 0.42, goot) * step(0.42, goot);
     } else kleur *= 1.0 - 0.32 * smoothstep(0.55, 0.0, goot);
     if (vDetail.w > 5.0) return kleur;
-    if (r != 9 && plint != 2) kleur = mix(kleur, r <= 2 ? vec3(0.13, 0.125, 0.12) : kleur * 0.62, dek(p.y - 0.35, pix));
+    if (r == 1 && VOOR && plint != 2) kleur = oudePlint(kleur, p, pleister, zaad, pix);
+    else if (r != 9 && plint != 2) kleur = mix(kleur, r <= 2 ? vec3(0.13, 0.125, 0.12) : kleur * 0.62, dek(p.y - 0.35, pix));
     return kleur * (0.80 + 0.20 * smoothstep(0.0, 2.2, p.y));
   }
   vec3 balkons(vec3 kleur, vec2 q, vec2 vak, vec2 id, float zaad, float ver, float pix) {

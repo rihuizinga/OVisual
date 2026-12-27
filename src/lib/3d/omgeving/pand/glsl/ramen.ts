@@ -6,7 +6,11 @@ export const RAMEN = `
   /** Borstwering, aantal ruiten naast en boven elkaar, en hoogte van het bovenlicht als deel. */
   vec4 raamdeling(int r) {
     float borst = borstwering(r);
-    if (r == 1) return vec4(borst, 2.0, 4.0, 0.0);
+    if (r == 1) {
+      if (VORM == 0) return vec4(borst, 3.0, 5.0, 0.0);
+      if (VORM == 1) return vec4(borst, 2.0, 2.0, 0.0);
+      return VORM == 2 ? vec4(borst, 2.0, 3.0, 0.0) : vec4(borst, 2.0, 1.0, 0.36);
+    }
     if (r == 2) return vec4(borst, 1.0, 1.0, 0.3);
     if (r == 3) return vec4(borst, 3.0, 1.0, 0.28);
     if (r == 4) return vec4(borst, 2.0, 1.0, 0.0);
@@ -18,6 +22,7 @@ export const RAMEN = `
     if (r == 10) return vec4(borst, 3.0, 9.0, 0.0);
     if (r == 11) return vec4(borst, 2.0, 1.0, 0.0);
     if (r == 12) return vec4(borst, 3.0, 1.0, 0.0);
+    if (r == 14) return vec4(borst, 2.0, 3.0, 0.0);
     return vec4(borst, 2.0, 1.0, 0.0);
   }
   vec3 kozijnkleur(int k) {

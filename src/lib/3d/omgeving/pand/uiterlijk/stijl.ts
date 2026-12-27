@@ -1,4 +1,5 @@
 import { DAKKLEUREN, GEVELKLEUREN, type Gevelsoort } from './kleuren';
+import { kiesDeur, kiesRaamvorm, kiesTop } from '../gevel/tijdvak';
 import { kies, toeval } from './toeval';
 import type { Kleur, Kozijn, Materiaal, Pandgegevens, Pandkenmerk, Pandstijl, Plint, Raam } from '../typen';
 
@@ -68,7 +69,7 @@ const schommel = (kleur: Kleur, getal: number, maat: number): Kleur => {
 /** Vult een schatting aan met wat we wel weten. */
 export function metKenmerk(stijl: Pandstijl, kenmerk: Pandkenmerk | undefined): Pandstijl {
   if (!kenmerk) return stijl;
-  const { muur, dak, muurmateriaal, dakmateriaal, raam, kozijn, plint, banden, herkomst } = kenmerk;
+  const { muur, dak, muurmateriaal, dakmateriaal, raam, kozijn, plint, raamvorm, deur, top, banden, herkomst } = kenmerk;
   const dakkleur = dak ? uitHex(dak) : dakmateriaal && DAKKLEUREN[dakmateriaal];
   return {
     ...stijl,
@@ -78,6 +79,9 @@ export function metKenmerk(stijl: Pandstijl, kenmerk: Pandkenmerk | undefined): 
     raamBekend: raam !== undefined,
     kozijn: kozijn ?? stijl.kozijn,
     plint: plint ?? stijl.plint,
+    raamvorm: raamvorm ?? stijl.raamvorm,
+    deur: deur ?? stijl.deur,
+    top: top ?? stijl.top,
     zaad: banden === undefined ? stijl.zaad : banden ? 60 : 180,
     schuindak: dakkleur ?? stijl.schuindak,
     platdak: dakkleur ?? stijl.platdak,
@@ -101,6 +105,9 @@ export function kiesPandstijl(pand: Pandgegevens, rij: string): Pandstijl {
     raam: kiesRaam(soort, pand, getal(3)),
     kozijn: kozijnen[Math.floor(getal(4) * kozijnen.length)]!,
     plint: kiesPlint(soort, pand, toeval(pand.bag, 7)),
+    raamvorm: kiesRaamvorm(pand),
+    deur: kiesDeur(pand.bag, 1),
+    top: kiesTop(pand),
     zaad: Math.floor(getal(8) * 256),
     schuindak: DAKKLEUREN[schuinmateriaal]!,
     schuinmateriaal,

@@ -5,13 +5,15 @@ import { GEVEL, OPENING } from './glsl/gevel';
 import { HOEKPUNT, HOEKPUNT_KOP, HULP } from './glsl/hoekpunt';
 import { LENSGEVEL } from './glsl/lensgevel';
 import { MUUR } from './glsl/muur';
+import { OUDRAAM } from './glsl/oudraam';
+import { OUDSTEEN } from './glsl/oudsteen';
 import { RAMEN } from './glsl/ramen';
 import { HALBINNEN, tekenPand } from './glsl/tekenPand';
 import { WAREN } from './glsl/waren';
 import { WINKELS } from './glsl/winkel';
 
 /** In deze volgorde: elk stuk gebruikt wat ervoor staat. */
-const DELEN = [HULP, RAMEN, OPENING, WAREN, WINKELS, MUUR, LENSGEVEL, DAK, GEVEL, HALBINNEN];
+const DELEN = [HULP, RAMEN, OPENING, WAREN, WINKELS, MUUR, OUDSTEEN, OUDRAAM, LENSGEVEL, DAK, GEVEL, HALBINNEN];
 
 export interface Gevelstand {
   /** Hoeveel ramen er verlicht zijn. */

@@ -60,9 +60,9 @@ test('het bestaat alleen in de buurt en ruimt zichzelf op', () => {
   expect(gebouw.ververs({ x: 0, z: 0 })).toBe(false);
 });
 
-test('om het glazen dak en de palen loop je heen, en alleen in Rotterdam', () => {
+test('om het glazen dak, de punt en de palen loop je heen, en alleen in Rotterdam', () => {
   const hindernissen = rotterdamHindernissen(STATION);
-  expect(hindernissen).toHaveLength(1 + HALTEKAPPEN.length * HALTEKAP.stijlen);
+  expect(hindernissen).toHaveLength(2 + HALTEKAPPEN.length * HALTEKAP.stijlen);
   hindernissen[0]!.vlak.forEach(([x, z], i) => {
     expect(x).toBeCloseTo(GLASDAK.hoeken[i]![0], 1);
     expect(z).toBeCloseTo(GLASDAK.hoeken[i]![1], 1);

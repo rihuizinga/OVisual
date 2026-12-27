@@ -78,7 +78,7 @@ export function maakMeefietsen({ code, station, speler, kijker, klank, hoorbaar,
   const ondergrond = maakOndergrond({ navigatie: station.navigatie, stalling });
   const huurrij = zetHuurrij(code, station);
   const fietsen = maakFietsen({
-    station: code, stalling, huurpunt: huurrij?.huurpunt, ...ondergrond, grond: station.grond,
+    station: code, naam: station.naam, stalling, huurpunt: huurrij?.huurpunt, ...ondergrond, grond: station.grond,
     bijGeluid: (geluid, plek) => klank.fiets(geluid, { ...plek }),
   });
   const voorzichtig = maakVoorzichtig(drukte);

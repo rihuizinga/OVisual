@@ -2,11 +2,11 @@ import * as THREE from 'three';
 import { KRUK_VOOR_M, krukken } from '../indeling';
 import { draaiing } from '../indeling/stelsel';
 import type { Indeling, Meubel } from '../indeling/typen';
-import { ZAKEN } from '../indeling/zaken';
 import { hout } from './bordjes';
 import { kleur, type Bouwer, type Kleur } from './bouwer';
 import type { Werk } from './koeling';
 import { serviesbord } from './prenten';
+import { stijlVan } from './stijl/stijl';
 
 const [DONKER, STAAL, WIT, STEEN] = [kleur('#24272b'), kleur('#b4babe'), kleur('#ffffff'), kleur('#e8e5df')];
 /** Kleuren hout die passen bij de tekening op de tafels. */
@@ -24,9 +24,9 @@ const GEWOON: Stoelen = { kanten: [-1, 1], tint: [HOUT, LEER] };
 
 /** In een eethuis staan om en om stoelen in twee kleuren tegenover de bank; ergens anders twee houten aan elke tafel. */
 export const stoelkeuze = ({ soort }: Pick<Indeling, 'soort'>) => (nr: number): Stoelen => {
-  const { eten } = ZAKEN[soort];
-  if (!eten) return GEWOON;
-  const tint = kleur(eten.stoelen[nr % 2]!);
+  const { stoelen } = stijlVan(soort);
+  if (!stoelen) return GEWOON;
+  const tint = kleur(stoelen[nr % 2]!);
   return { kanten: [1], tint: [tint, tint] };
 };
 

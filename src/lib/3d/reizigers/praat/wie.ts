@@ -23,7 +23,7 @@ export function persoonVan(r: Reiziger): Persoon {
 }
 
 export function naamVan({ dienst, uiterlijk: { lijf, accessoires } }: Reiziger): string {
-  if (dienst) return dienst === 'conducteur' ? 'Conducteur' : 'Reisinformatie';
+  if (dienst) return { conducteur: 'Conducteur', reisinfo: 'Reisinformatie', gemeente: 'Medewerker gemeente' }[dienst];
   if (lijf.leeftijd === 'kind') return 'Kind';
   if (accessoires.stok) return 'Reiziger met een stok';
   return accessoires.koffer ? 'Reiziger met een koffer' : 'Reiziger';

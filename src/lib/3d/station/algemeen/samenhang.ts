@@ -74,6 +74,16 @@ export function grootsteGroep(buren: Buren, mee: (vloer: Vloer) => boolean): Set
   return maakGroepen(buren, mee).toSorted((a, b) => waarde(b) - waarde(a))[0]!;
 }
 
+/**
+ * Alles waar je vanaf de straat komt zonder lift. Kent de kaart bij een perron alleen een lift, dan ontbreekt daar een trap: die is er
+ * op een groot station altijd. Een los stukje straat telt niet mee: het moet bij `groot` horen, de groep met de meeste perrons.
+ */
+export function overDeTrap(buren: Buren, mee: (vloer: Vloer) => boolean, groot: Set<Vloer>): Set<Vloer> {
+  const buiten = maakGroepen(buren, mee).map((groep) => [...groep].filter((vloer) => groot.has(vloer)))
+    .filter((groep) => groep.some(({ soort }) => soort === 'straat'));
+  return buiten.length > 0 ? new Set(buiten.flat()) : groot;
+}
+
 const isTrap = ({ soort }: Vloer) => soort === 'trap';
 /** Alle stukken van één trap of pad samen. */
 export const trapVan = ({ id }: Vloer) => id.split(':').slice(0, 2).join(':');

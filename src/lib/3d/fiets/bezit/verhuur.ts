@@ -3,6 +3,7 @@ import type { Bedienbaar, Handeling, Plaats, Stand } from '../../wereld/typen';
 import { vanaf } from '../rijden/plaats';
 import type { Huurpunt } from '../stalling/huurrij';
 import type { Fietswereld } from './kern';
+import { huurtElders, maakHuurkaart } from './huurkaart';
 import type { Fietsgeheugen } from './opslag';
 import { maakMijnFiets, NAAST, type MijnFiets } from './mijnFiets';
 
@@ -17,6 +18,8 @@ interface Huurregels {
   magHuren: () => boolean;
   /** De huurfiets die je de vorige keer nog had. */
   begin: Fietsgeheugen | null;
+  /** De huurfiets die nog bij een ander station staat. */
+  elders: () => Fietsgeheugen | null;
   /** Met `null` is hij ingeleverd. */
   bewaar: (geheugen: Fietsgeheugen | null) => void;
 }
@@ -49,11 +52,12 @@ function maakHuurplek(punt: Huurpunt | null) {
 }
 
 /** Huurfietsen: doen alsof, zonder account of betaling, en alleen waar ze volgens de bron zijn. */
-export function maakVerhuur(wereld: Fietswereld, groep: THREE.Object3D, { magHuren, begin, bewaar }: Huurregels) {
+export function maakVerhuur(wereld: Fietswereld, groep: THREE.Object3D, { magHuren, begin, elders, bewaar }: Huurregels) {
   const { station } = wereld;
   const punt = kiesHuurpunt(wereld);
   let gehuurd: { id: string; fiets: MijnFiets } | null = null;
   const { voorste, klaarzet, plek, sta } = maakHuurplek(punt);
+  const kaart = maakHuurkaart((soort) => wereld.bijGeluid?.(soort, plek()));
   function leen(id: string, geheugen: Fietsgeheugen): MijnFiets {
     punt?.leen(id);
     const fiets = maakMijnFiets({ ...wereld, id: 'huurfiets', naam: 'Huurfiets', begin: geheugen, bewaar });
@@ -64,13 +68,16 @@ export function maakVerhuur(wereld: Fietswereld, groep: THREE.Object3D, { magHur
   function huur() {
     const keuze = voorste();
     if (!keuze || gehuurd) return;
+    const huurt = { sinds: Date.now(), waar: wereld.naam ?? station };
     const plaats = { station, stand: klaarzet(keuze.houding) };
-    const fiets = leen(keuze.id, { type: 'huurfiets', kleur: '#e8b51c', opSlot: false, plaats });
+    const fiets = leen(keuze.id, { type: 'huurfiets', kleur: '#e8b51c', opSlot: false, plaats, huur: huurt });
     fiets.pak();
+    kaart.neemFiets();
     bewaar(fiets.geheugen());
   }
   function leverIn() {
     if (!gehuurd) return;
+    kaart.checkUit(gehuurd.fiets.geheugen().huur?.sinds);
     gehuurd.fiets.opruimen();
     punt?.brengTerug(gehuurd.id);
     gehuurd = null;
@@ -89,11 +96,13 @@ export function maakVerhuur(wereld: Fietswereld, groep: THREE.Object3D, { magHur
     id: 'huurfietsen', naam: 'Huurfietsen', bereik: 2.6, plek, sta, eerst: () => !gehuurd,
     handelingen() {
       if (gehuurd) return dichtbij() ? [inleveren] : [];
-      return magHuren() && voorste() ? [{ id: 'huur', naam: 'Fiets huren', gebaar: 'pakken', doe: huur }] : [];
+      if (!magHuren() || !voorste() || kaart.groet() || elders()) return [];
+      return [kaart.isIn() ? { id: 'huur', naam: 'Fiets huren', gebaar: 'pakken', doe: huur } : kaart.inchecken];
     },
     reden() {
       if (gehuurd) return 'Breng eerst je huurfiets terug';
-      return magHuren() ? 'Alle huurfietsen zijn weg' : 'Zet eerst je eigen fiets weg';
+      const waarom = magHuren() ? 'Alle huurfietsen zijn weg' : 'Zet eerst je eigen fiets weg';
+      return kaart.groet() ?? huurtElders(elders()) ?? waarom;
     },
   };
   return {

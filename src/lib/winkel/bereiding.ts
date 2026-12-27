@@ -21,11 +21,14 @@ const RECEPT: Record<string, Bereidstap[]> = {
   'friet-burger': ['frituren', 'inpakken'], uienringen: ['frituren', 'inpakken'],
   ramen: ['koken', 'opscheppen', 'inpakken'], 'rijst-kip': ['frituren', 'opscheppen', 'inpakken'], 'rijst-zalm': ['opscheppen', 'inpakken'],
   gyoza: ['bakken', 'inpakken'], edamame: ['koken', 'inpakken'], misosoep: ['water', 'deksel'],
+  'broodje-rookworst': ['opwarmen', 'beleggen', 'inpakken'], focaccia: ['beleggen', 'opwarmen', 'inpakken'],
 };
 
 /** Wat er te zien is terwijl je wacht. */
-export const stappenVan = (id: string): readonly Bereidstap[] =>
-  RECEPT[id] ?? (product(id).naam.startsWith('warm') ? ['opwarmen', 'inpakken'] : ['inpakken']);
+export function stappenVan(id: string): readonly Bereidstap[] {
+  if (id.startsWith('pasta-')) return ['koken', 'opscheppen', 'inpakken'];
+  return RECEPT[id] ?? (product(id).naam.startsWith('warm') ? ['opwarmen', 'inpakken'] : ['inpakken']);
+}
 
 export interface Bestelling {
   id: number;

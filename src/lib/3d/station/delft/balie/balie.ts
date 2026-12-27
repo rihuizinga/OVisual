@@ -114,9 +114,9 @@ function zetPlekken({ stelsel, ...plaats }: Bouwplaats, open: () => boolean): Re
     const [wx, wz] = stelsel.naarWereld(...opBalie([x, z]));
     return { x: wx, y, z: wz };
   };
-  const { zit, sta, loket } = PLEKKEN;
+  const { zit, sta, loket, speler } = PLEKKEN;
   const { blad, toetsen, scherm } = WERKPLEK;
-  plaats.plekken.push({ ...stand(loket), id: 'reisinformatie', soort: 'informatie', sporen: [], naam: 'Reisinformatie', vloer: 'hal' });
+  plaats.plekken.push({ ...stand(speler), id: 'reisinformatie', soort: 'informatie', sporen: [], naam: 'Reisinformatie', vloer: 'hal' });
   return {
     zit: stand(zit), sta: stand(sta), loket: stand(loket), open, tijdGeschat: true,
     blad, toetsen: punt(toetsen), scherm: punt(scherm),

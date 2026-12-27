@@ -57,6 +57,9 @@ export const WERKPLEK = { blad: 0.76, toetsen: [0, 0.77, 0.46], scherm: [0.36, 1
 /** Waar iedereen zit en staat, in de maten van de balie: `z` naar voren, `kijkt` is 0 naar voren en 180 naar de balie toe. */
 export const PLEKKEN = {
   zit: { x: 0, z: 0.02, kijkt: 0 },
-  sta: { x: -2.35, z: 0.55, kijkt: 0 },
+  /** Aan de kant waar bijna iedereen vandaan komt. */
+  sta: { x: 2.35, z: 0.55, kijkt: 0 },
   loket: { x: 0, z: 1.55, kijkt: 180 },
+  /** Hier kom je zelf aan: iets opzij, aan de kant zonder beeldscherm, zodat je langs je eigen schouder de medewerker ziet. */
+  speler: { x: -0.5, z: 1.55, kijkt: 180 },
 } as const;

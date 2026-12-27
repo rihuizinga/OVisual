@@ -33,7 +33,7 @@ beforeEach(() => {
 afterEach(() => void vi.restoreAllMocks());
 
 /** Je zit in de trein, het station uit. `elk` gebeurt na elk beeld. */
-async function rijdWeg({ ingecheckt = true, kans = 1 }) {
+async function rijdWeg({ ingecheckt = true, kans = 1, omroept = () => false }) {
   // De proef speelt minuten in een oogwenk; laden duurt echte tijd. Daarom liggen de verhalen vooraf klaar.
   const gesprekken = await teksten.laadGesprekken();
   const reis = maakProefreis();
@@ -60,7 +60,7 @@ async function rijdWeg({ ingecheckt = true, kans = 1 }) {
     rit: () => (reis.rijdt() ? { trein: reis.rijdt()!.trein, nogSec: reis.rijdt()!.nogSec() } : null),
     speler: { stand: reis.speler.stand, zit: () => reis.speler.stoel() !== null },
     ingecheckt: () => ingecheckt, piep: (goed) => piepjes.push(goed), praat: praat.dienst, bijBericht: (tekst) => berichten.push(tekst),
-    toeval: maakToeval(2), kans,
+    toeval: maakToeval(2), kans, omroept,
   });
   const conducteur = () => trein()?.conducteur?.passagier() ?? null;
   const tot = (klaar: () => boolean, langst: number, elk = () => {}) => reis.tot(() => {
@@ -142,8 +142,18 @@ test('niet ingecheckt is een rustig gesprek; daarna loopt hij door', { timeout: 
 });
 
 test('doe je niets, dan gaat hij vanzelf verder, en hij is klaar voor het station', { timeout: 240_000 }, async () => {
-  const { reis, controle, tot, knop, zinnen, gesprek } = await rijdWeg({});
-  expect(await tot(() => knop()?.naam === 'Laat je pas zien', 300)).toBe(true);
+  let omroep = true;
+  const { reis, controle, conducteur, tot, knop, zinnen, gesprek } = await rijdWeg({ omroept: () => omroep });
+  // Zolang er wordt omgeroepen, staat hij al bij je maar vraagt hij nog niets.
+  const bijJou = () => {
+    const [wie, ik] = [conducteur()?.houding, reis.speler.stand()];
+    return controle.bezig() && wie?.snelheid === 0 && Math.hypot(wie.x - ik.x, wie.z - ik.z) < 1.8;
+  };
+  expect(await tot(bijJou, 300)).toBe(true);
+  expect(await tot(() => knop() !== undefined || zinnen.some((zin) => zin.includes('vervoerbewijs')), 10)).toBe(false);
+  expect(bijJou()).toBe(true);
+  omroep = false;
+  expect(await tot(() => knop()?.naam === 'Laat je pas zien', 5)).toBe(true);
   expect(zinnen.some((zin) => zin.includes('vervoerbewijs'))).toBe(true);
   expect(await tot(() => controle.dingen() === null, 40)).toBe(true);
   expect(gesprek()).toBeNull();

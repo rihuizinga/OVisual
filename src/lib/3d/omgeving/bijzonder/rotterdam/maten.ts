@@ -49,6 +49,9 @@ export const WESTGEVEL = [[8.1, 54.1], [17.5, 82.9], [44.5, 143.3]] as const sat
 /** Zuidwand van de kap: van de westhoek tot waar de hal begint, op de lijn van de kap. */
 export const ZUIDWAND_LANG = 100;
 
+/** De voet van de punt voorbij de voorgevel: tussen de steile wand en de lage zijde. Daar kun je niet doorheen. */
+export const PUNTVOET = [[105.5, 123.2], [133.5, 166], [122.1, 146.1], [119.3, 123.2]] as const satisfies readonly Punt2[];
+
 /** Midden van de zeven dakkappen in de grote zijde. */
 export const DAKRAMEN = [
   [60.3, 66], [51.7, 80.3], [69.2, 86.8], [54.5, 102.8], [77.8, 106.7], [91.2, 114], [69.7, 120.1],

@@ -57,7 +57,7 @@ function vloeren(): Vorm[] {
     ...[0, 1, 2].map((i) => doos([0.8, 0.012, 0.04], [0, VLOER + 0.13 * (i + 1) - 0.002, TREDEN.van + 0.02 + 0.3 * i], RAND)),
     ...DEUREN.map(({ van, tot }) => doos([0.05, 0.012, tot - van - 0.1], [BINNEN - 0.05, VLOER, (van + tot) / 2], RAND)),
     ...WIELKASTEN.map(({ x, z, breed, lang, hoog }) => zacht([breed, hoog - VLOER, lang], [x, VLOER, z], GRIJS, 0.04)),
-    doos([BINNEN * 2, 1.6, 0.03], [0, ACHTERVLOER, LANG - 0.13], WAND),
+    doos([BINNEN * 2, HOOG.plafond - ACHTERVLOER, 0.03], [0, ACHTERVLOER, LANG - 0.13], WAND),
   ];
 }
 
@@ -76,13 +76,17 @@ function plafond(): Vorm[] {
   ];
 }
 
-const STANGHOOG = 2.04;
+/** Een stang hangt voorin en achterin even hoog boven de vloer waar je staat. */
+const STANGHOOG = 1.71;
+const STANGEN = [
+  { van: 2.2, tot: 6, hangt: [4.2], vloer: VLOER }, { van: 6.5, tot: 9, hangt: [7.4], vloer: ACHTERVLOER },
+] as const;
 
 function stangen(): Vorm[] {
   return [
     ...STAANDERS.map(([x, z, vloer]) => buis(0.017, HOOG.plafond - vloer, [x, vloer, z], GEEL, 7)),
-    ...[-0.36, 0.36].flatMap((x) =>
-      handstang({ x, van: 2.2, tot: 9, hoog: STANGHOOG, plafond: HOOG.plafond, hangt: [4.2, 5.8, 7.4] }, GEEL)),
+    ...[-0.36, 0.36].flatMap((x) => STANGEN.flatMap(({ vloer, ...maat }) =>
+      handstang({ x, ...maat, hoog: vloer + STANGHOOG, plafond: HOOG.plafond }, GEEL))),
     // De steun in het rolstoelvak en de stang langs het raam.
     zacht([0.42, 0.62, 0.07], [STEUN.x, VLOER + 0.55, STEUN.z - 0.34], { kleur: '#1d3b63', ruw: 0.95 }, 0.03),
     stang([-1.13, VLOER + 0.92, 4.45], [-1.13, VLOER + 0.92, 5.85], 0.016, GEEL, 6),

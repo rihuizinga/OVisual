@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { BALIES, past, type Balie, type Gesprek, type Omgeving, type Rol } from '@/lib/gesprek';
-import { laadGesprekken } from './index';
+import { BALIES, KRAMEN, past, type Balie, type Gesprek, type Omgeving, type Rol } from '@/lib/gesprek';
+import { laadGesprekken, laadMarktkreten } from './index';
 import { zinnenVan } from './keuring';
 import { voorbeeld } from './voorbeeld';
 
 const lijst = await laadGesprekken();
 const van = (rol: Rol) => lijst.filter((deel) => deel.rol === rol);
-const [reisinfo, gemeente] = [van('reisinfo'), van('gemeente')];
+const [reisinfo, gemeente, markt] = [van('reisinfo'), van('gemeente'), van('markt')];
 const HAL: Omgeving = { ...voorbeeld({ plek: ['hal'], trein: true }) };
+const PLEIN: Omgeving = { ...voorbeeld({ plek: ['buiten'], dag: [4] }) };
+const aanKraam = (balie: Balie) => markt.filter(({ als }) => past(als, { ...PLEIN, bij: [balie] }));
 const aan = (deel: Gesprek, balie: Balie) => past({ ...deel.als, vertraging: undefined, trein: undefined }, { ...HAL, bij: [balie] });
 const allesVan = (deel: Gesprek) => [
   ...zinnenVan(deel),
@@ -27,7 +29,7 @@ describe('gesprekken aan de balie', () => {
     expect(bij(reisinfo)).toEqual(new Set(['reisinfobalie']));
     expect(bij(gemeente)).toEqual(new Set(['ontvangstbalie', 'gemeentebalie']));
     expect([...reisinfo, ...gemeente].filter((deel) => past(deel.als, HAL)).map(({ id }) => id)).toEqual([]);
-    const anderen = lijst.filter((deel) => !reisinfo.includes(deel) && !gemeente.includes(deel));
+    const anderen = lijst.filter((deel) => ![reisinfo, gemeente, markt].some((delen) => delen.includes(deel)));
     expect(anderen.filter(({ als }) => BALIES.some((balie) => als?.bij === balie))).toEqual([]);
   });
 
@@ -53,5 +55,33 @@ describe('gesprekken aan de balie', () => {
 
   it('laten één keer weten dat het een spel is', () => {
     expect(mis(gemeente, /figuurtje in een spel/)).toHaveLength(1);
+  });
+});
+
+describe('gesprekken aan een marktkraam', () => {
+  it('zijn er minstens vijf per soort kraam, en elk gesprek hoort bij precies één kraam', () => {
+    for (const kraam of KRAMEN) expect(aanKraam(kraam).length, kraam).toBeGreaterThanOrEqual(5);
+    expect(markt.filter((deel) => BALIES.filter((balie) => aanKraam(balie).includes(deel)).length !== 1)).toEqual([]);
+  });
+
+  it('komen nergens anders voor, ook niet los op het plein', () => {
+    expect(markt.filter(({ als }) => past(als, PLEIN) || past(als, HAL))).toEqual([]);
+    expect(markt.filter((deel) => KRAMEN.some((kraam) => aan(deel, kraam)))).toEqual([]);
+  });
+
+  it('noemen geen prijs en doen niet alsof je iets hebt gekocht', () => {
+    expect(mis(markt, /\d|€|\b(euro|cent|kwartje|tientje)s?\b/i)).toEqual([]);
+    expect(mis(markt, /\b(je|jouw) (wissel|bonnetje|aankoop)|\b(afrekenen|betaald|alsjeblieft|heb(t)? (net )?gekocht)\b/i)).toEqual([]);
+  });
+
+  it('hebben kreten voor wie langsloopt: kort, zonder getal of invulplek, en nooit twee keer dezelfde', async () => {
+    const kreten = await laadMarktkreten();
+    for (const kraam of KRAMEN) {
+      expect(kreten[kraam].length, kraam).toBeGreaterThanOrEqual(6);
+      expect(kreten[kraam].length, kraam).toBeLessThanOrEqual(10);
+    }
+    const alle = Object.values(kreten).flat();
+    expect(new Set(alle).size).toBe(alle.length);
+    expect(alle.filter((zin) => zin.length > 70 || /[\d€{}]/.test(zin))).toEqual([]);
   });
 });

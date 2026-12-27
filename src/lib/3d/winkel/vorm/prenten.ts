@@ -1,19 +1,7 @@
-import { bol, meng, vak, verloop, type Stift } from '../product/pen';
+import { bol, vak, verloop, type Stift } from '../product/pen';
+import { burger, golf, tomaat } from './stijl/merkprenten';
+import type { Prentnaam } from './stijl/stijl';
 import { schrijf, type Beeld, type Vel } from './vel';
-
-/** Glanzende wandtegeltjes in halfsteensverband. */
-export const wandtegels = (vel: Vel, tint: string): Beeld => vel.beeld('wandtegels', 192, 192, (stift, b, h) => {
-  vak(stift, meng(tint, -0.45), 0, 0, b, h);
-  const [breed, hoog] = [b / 3, h / 8];
-  for (let rij = 0; rij < 8; rij++) {
-    for (let i = -1; i < 4; i++) {
-      const [x, y] = [(i + (rij % 2) / 2) * breed, rij * hoog];
-      const licht = (((i + 1 + rij * 3) * 7) % 5) * 0.035 - 0.1;
-      const glans = verloop(stift, [0, y, 0, y + hoog], meng(tint, 0.16 + licht), meng(tint, licht - 0.04));
-      vak(stift, glans, x + 1.2, y + 1.2, breed - 2.4, hoog - 2.4, 1.5);
-    }
-  }
-});
 
 function kopje(stift: Stift, b: number, h: number) {
   vak(stift, '#efe0c8', 0, 0, b, h);
@@ -62,17 +50,17 @@ function aar(stift: Stift, b: number, h: number) {
   }
 }
 
-const PRENTEN = [kopje, polder, aar];
+const PRENTEN: Record<Prentnaam, (stift: Stift, b: number, h: number) => void> = { kopje, polder, aar, golf, burger, tomaat };
 
 /** Ingelijste tekening voor aan de muur. */
-export const prent = (vel: Vel, nummer: number): Beeld => vel.beeld(`prent ${nummer % 3}`, 200, 260, (stift, b, h) => {
+export const prent = (vel: Vel, naam: Prentnaam): Beeld => vel.beeld(`prent ${naam}`, 200, 260, (stift, b, h) => {
   vak(stift, '#faf7f0', 0, 0, b, h);
   stift.save();
   stift.beginPath();
   stift.rect(b * 0.08, h * 0.07, b * 0.84, h * 0.86);
   stift.clip();
   stift.translate(b * 0.08, h * 0.07);
-  PRENTEN[nummer % 3]!(stift, b * 0.84, h * 0.86);
+  PRENTEN[naam](stift, b * 0.84, h * 0.86);
   stift.restore();
 });
 

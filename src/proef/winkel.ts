@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { filmischeSfeer } from '@/lib/3d/licht/sfeer';
 import { maakToeval } from '@/lib/3d/mensen/bezetting';
+import { huiskleur } from '@/lib/3d/merken/winkels';
 import { maakNavigatie } from '@/lib/3d/navigatie';
 import { maakToneel } from '@/lib/3d/omgeving/toneel';
 import { maakPersonages } from '@/lib/3d/personage/personages';
@@ -10,10 +11,12 @@ import { maakAfval } from '@/lib/3d/wereld/afval/afval';
 import type { Vloer } from '@/lib/3d/wereld/typen';
 import { bouwWinkel, IK } from '@/lib/3d/winkel/bouwWinkel';
 import type { Winkelsoort } from '@/lib/3d/winkel/indeling/typen';
+import { ZAKEN } from '@/lib/3d/winkel/indeling/zaken';
 import { maakWinkelmensen } from '@/lib/3d/winkel/mensen/winkelmensen';
 import { plaatsWinkel } from '@/lib/3d/winkel/plaatsWinkel';
 import { maakHandproducten } from '@/lib/3d/winkel/product/inHand';
 import { maakKioskhuizen } from '@/lib/3d/winkel/station/kioskhuizen';
+import { schortkleur } from '@/lib/3d/winkel/vorm/stijl/stijl';
 import { maakAf } from '@/lib/3d/winkel/werk';
 import { maakOpeten } from '@/lib/winkel/opeten';
 import { maakTas } from '@/lib/winkel/tas';
@@ -28,11 +31,12 @@ const getallen = (naam: string, anders: number[]) => vraag.get(naam)?.split(',')
 const NAMEN: Record<Winkelsoort, string> = {
   supermarkt: 'AH to go', kiosk: 'Kiosk', koffie: 'Starbucks', snacks: 'Smullers', bakker: 'Broodzaak',
   grill: 'The Döner Company', winkel: 'Winkel', perronkiosk: 'Kiosk', drogist: 'Etos', burger: 'Burger King', sushi: 'YO! Sushi',
+  pasta: "Julia's", warenhuis: 'HEMA',
 };
 const MATEN: Record<Winkelsoort, number[]> = {
   supermarkt: [14.1, 6.6, 3.1], kiosk: [7.7, 6.6, 3.1], koffie: [14, 6, 3.1], snacks: [4.4, 1.5, 3], bakker: [6, 5, 3],
   grill: [6.84, 4.2, 2.85], winkel: [8, 7, 3], perronkiosk: [2.8, 3.6, 2.7], drogist: [8, 7, 3], burger: [8.8, 6.6, 3],
-  sushi: [8.8, 6.6, 3],
+  sushi: [8.8, 6.6, 3], pasta: [8.8, 6.6, 3], warenhuis: [8.8, 6.6, 3],
 };
 const HAL: Vloer = { id: 'hal', soort: 'hal', vlak: [[-20, 0.4], [20, 0.4], [20, 14], [-20, 14]], hoogte: () => 0 };
 
@@ -71,7 +75,9 @@ function maakZaak(ik: { x: number; y: number; z: number }) {
   const mensen = maakWinkelmensen({
     ruimte: winkel.ruimte, navigatie, toeval, klanten: aantal, personeel: Number(vraag.get('personeel') ?? (aantal ? 1 : 0)), naam: 'proef',
   });
-  const kleed = (wie: string) => (wie === 'personeel' ? winkelUiterlijk(toeval) : willekeurigUiterlijk(toeval));
+  // Net als in het station: een eigen kleur van de zaak, of anders de huiskleur.
+  const schort = schortkleur(soort, huiskleur({ naam: NAMEN[soort], tint: ZAKEN[soort].tint }));
+  const kleed = (wie: string) => (wie === 'personeel' ? winkelUiterlijk(toeval, schort) : willekeurigUiterlijk(toeval));
   const figuren = maakPersonages(mensen.mensen.map((mens) => kleed(mens.soort)));
   const pand = { plek: { x: 0, y: 0, z: 0, hoek: 0 }, breed, diep, hoog };
   const alsStation = { id: 'proef', naam: NAMEN[soort], geschat: true, tijdGeschat: true, open: () => true, soort, tint: '#e23218', pand };

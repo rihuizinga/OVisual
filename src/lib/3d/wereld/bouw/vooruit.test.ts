@@ -92,11 +92,12 @@ test('stap je weer uit, dan gaat het klaargezette station na even weg; stap je w
   const { vooruit, haler, opgeruimd } = opzet();
   vooruit.vraag(DELFT_CAMPUS);
   await wacht(vooruit);
-  nu += 4000;
-  vooruit.ververs(false);
+  const speel = (ms: number) => {
+    for (const eind = nu + ms; nu < eind; ) [nu] = [nu + 100, vooruit.ververs(false)];
+  };
+  speel(4000);
   expect(vooruit.klaar()?.code).toBe('DTCP');
-  nu += 2000;
-  vooruit.ververs(false);
+  speel(2000);
   expect(vooruit.klaar()).toBeNull();
   expect(opgeruimd).toEqual(['DTCP']);
   expect(vooruit.vraag(DELFT_CAMPUS)).toBe(false);
@@ -116,4 +117,17 @@ test('onderweg blijft het volgende station staan, hoe lang de rit ook duurt', as
     vooruit.ververs(true);
   }
   expect(vooruit.klaar()?.code).toBe('DTCP');
+});
+
+test('na een tijd op de achtergrond staat het volgende station er nog; stap je echt uit, dan gaat het weg', async () => {
+  const { vooruit, haler, opgeruimd } = opzet();
+  vooruit.vraag(DELFT_CAMPUS);
+  await wacht(vooruit);
+  let nu = performance.now() + 9 * 60_000;
+  vi.spyOn(performance, 'now').mockImplementation(() => nu);
+  vooruit.ververs(false);
+  expect(vooruit.vraag(DELFT_CAMPUS)).toBe(true);
+  expect(haler).toHaveBeenCalledTimes(1);
+  for (let i = 0; i < 60; i++, nu += 100) vooruit.ververs(false);
+  expect(opgeruimd).toEqual(['DTCP']);
 });

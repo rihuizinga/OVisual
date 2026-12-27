@@ -20,6 +20,7 @@ Niets: alles wat af was, is op 27 december uitgebracht. Alle agenten staan stil 
 | Wat | Tak | Waar het staat |
 |---|---|---|
 | Treinrit afmaken | `bouw/trein` | Delft naar Den Haag Laan van NOI lukte op 27 december van instappen tot buiten; Den Haag HS nog niet. Te doen: deuren een vaste tijd open (in HS maar 9 s), "Uitstappen" ook als je in het gangpad staat, camera na het uitstappen niet omlaag, en bij een trein die nog moet komen niet "Je bent er" zeggen voor een dichte wand |
+| Trein na lang wegblijven | `bouw/trein` | hij slaat nog geen stations over; de knop "Uitleg noodhamer" is onderaan afgesneden; half werk in `docs/halfwerk/treinrit.patch` op die tak |
 | Fiets stelen en terugvinden | `bouw/fiets` | na het stelen ben je zelf 14 s niet in beeld; "Mijn fiets" stuurt je vanaf het plein door de poortjes; antwoorden aan de politie nog in de app bekijken |
 | Bruggen in Delft | `bouw/omgeving` | 34 dekken staan nog niet op onze kaart; op de brede L-vormige brug bij (89, -543) ligt waarschijnlijk geen loopvloer |
 | Rond kaartje linksboven | `bouw/reisapp-kaart` | tik opent de kaart met beginpunten (die is af); speldknop vervalt |

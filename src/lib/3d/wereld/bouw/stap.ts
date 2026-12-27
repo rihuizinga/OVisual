@@ -11,9 +11,9 @@ import { zetKijk } from '../../personage/zicht/kijk';
 import { maakFietsmelding } from '../fiets/metFiets';
 import { kijkNaarIngang, type Acties } from '../spel/acties';
 import type { Wereldbouw } from '../spel/bouwWereld';
-import { stadsplek } from '../spel/stadsdoelen';
-import { KAART_OP, maakStraatmelding, STRATEN_LADEN } from '../spel/straatmelding';
-import { waarBenIk } from '../spel/waarBenIk';
+import { stadsplek } from '../waar/stadsdoelen';
+import { KAART_OP, maakStraatmelding, STRATEN_LADEN } from '../waar/straatmelding';
+import { waarBenIk } from '../waar/waarBenIk';
 import { BEGINMELDING, type Luisteraars } from './luisteraars';
 
 /** Tot hier vlieg je nog boven het station zelf. */

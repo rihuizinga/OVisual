@@ -26,7 +26,7 @@ import { stationsdingen } from '../gebruik/dingen';
 import { maakDeurhouder } from '../spel/deurhouder';
 import { maakHemel } from '../spel/hemel';
 import { maakKlank, type Klank } from '../spel/klank';
-import { maakLigging, type Ligging } from '../spel/ligging';
+import { maakLigging, type Ligging } from '../waar/ligging';
 import { maakKasten, maakOmstanders } from '../spel/omstanders';
 import { maakAanbouwer } from './aanbouw';
 import { plekOpKaart, type Doek, type Hier } from './doek';

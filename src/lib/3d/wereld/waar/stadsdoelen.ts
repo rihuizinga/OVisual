@@ -2,7 +2,7 @@ import { maakProjectie } from '@/lib/3d/spoor/wereld';
 import type { Plaats } from '@/lib/3d/wereld/typen';
 import type { Coordinaat } from '@/services/ov/types';
 import type { Wegstand } from '../plaats/stad';
-import type { Bestemming, Bestemmingsgroep } from './bestemmingen';
+import type { Bestemming, Bestemmingsgroep } from '../spel/bestemmingen';
 
 interface Stadsdoel {
   naam: string;

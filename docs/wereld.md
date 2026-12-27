@@ -97,7 +97,7 @@ In Delft loop je van het station naar de Markt en verder. Tot 180 meter van het 
 - Verre vloeren heten `stoep:ver…` en `rijbaan:ver…`. Kijk dus alleen naar het begin van de naam.
 - Bomen, bankjes en lantaarns van het centrum komen pas als je in de buurt bent, en blijven dan staan. De oversteekplaatsen komen uit de
   looppaden in `services/omgeving/centrum/`.
-- Bekende plekken staan in `spel/stadsdoelen.ts`; `centrum.test.ts` loopt ze op de echte kaart allemaal heen en terug.
+- Bekende plekken staan in `waar/stadsdoelen.ts`; `centrum.test.ts` loopt ze op de echte kaart allemaal heen en terug.
 
 ## Dingen die je kunt aanraken
 

@@ -4,7 +4,7 @@ import type { Stationspiano } from '@/lib/3d/piano/zetPiano';
 import type { Stationsplek } from '@/lib/3d/station/typen';
 import type { Stationsplaats } from '@/lib/3d/wereld/plaats/stationsplaats';
 import { maakBestemmingen, opAfstand } from './bestemmingen';
-import { waarBenIk } from './waarBenIk';
+import { waarBenIk } from '../waar/waarBenIk';
 
 const plek = (id: string, soort: Stationsplek['soort'], x: number, sporen: string[] = [], naam?: string): Stationsplek =>
   ({ id, soort, x, y: 0, z: 0, hoek: 0, sporen, vloer: 'hal', ...(naam && { naam }) });

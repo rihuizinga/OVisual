@@ -2,6 +2,7 @@ import type { Haltetrein } from '../../trein/halte/haltetrein';
 import { isIn } from '../../trein/halte/binnen';
 import type { TreinPlek } from '../../trein/vorm/spoorbocht';
 import type { Plaats } from '../../wereld/typen';
+import type { Zicht } from '../plek/zicht';
 import type { Reiziger, Stap } from '../typen';
 
 /** Een plek in de trein, die meegaat als de trein rijdt. */
@@ -34,6 +35,10 @@ export interface Treinrit {
 export const isOpen = ({ fase, trein }: Haltetrein) => fase === 'staat' && !trein.deuren.dicht;
 
 export const isBinnen = ({ trein }: Haltetrein, plek: Plaats) => isIn(trein.naarTrein(plek), trein.lengte);
+
+/** Is deze trein weg uit beeld? Zit de speler erin, dan blijft iedereen tot de trein ze overneemt. */
+export const isVertrokken = ({ loper: { plek } }: Reiziger, { halte }: Treinrit, zicht: Zicht) =>
+  halte.fase === 'weg' && !halte.ikBinnen && !zicht(plek);
 
 /** Onthoudt waar iemand in de trein is, op het moment dat de deuren dicht zijn. */
 export function houVast(r: Reiziger, rit: Treinrit) {

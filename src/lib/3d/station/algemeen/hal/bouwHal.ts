@@ -9,6 +9,7 @@ import type { Schermen } from '../../bewegend/schermen';
 import { bouwPand, type Pandkeuze } from '../../winkels/bouwPand';
 import { maakZaak } from '../../winkels/zaak';
 import { vakOm, voegGatenSamen, type Halplan, type Vak } from '../halplan';
+import { staatOpPerron } from '../perron/kiosk';
 import type { Stationskaart } from '../meetKaart';
 import { tekenHal } from '../tekenVloeren';
 import { stukOnder, type Kaarttrap } from '../trappen';
@@ -82,7 +83,8 @@ export function* richtHalIn(werk: Halwerk, stof: Halstof, voorzieningen: readonl
   const loopstraat = zoekLoopstraat(hal, trapgaten);
   const wensen = voorzieningen.flatMap((voorziening) => {
     const { soort, plek } = voorziening;
-    const punt = plek && soort !== 'dienst' ? plaats.stelsel.naarLokaal(kaart.naar([plek.lat, plek.lng])) : null;
+    const inHal = soort !== 'dienst' && !staatOpPerron(voorziening);
+    const punt = plek && inHal ? plaats.stelsel.naarLokaal(kaart.naar([plek.lat, plek.lng])) : null;
     return punt ? [{ zaak: maakZaak(voorziening), plek: punt }] : [];
   });
   const { zaken, over, vakken } = yield* plaatsZaken(plaats, hal, wensen, bezet, loopstraat);

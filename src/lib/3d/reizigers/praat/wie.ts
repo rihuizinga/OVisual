@@ -34,8 +34,10 @@ export function kruin({ houding: { x, y, z }, uiterlijk: { lijf }, zit }: Reizig
 /** Wie op een trap loopt of net gaat zitten, kun je even niet aanspreken; met de hele groep niet. */
 export function kanPraten(r: Reiziger, navigatie: RustigeNavigatie): boolean {
   return groepVan(r).every(({ loper, zit, nog, rit }) => {
+    // In de trein: alleen wie daar blijft zitten.
+    if (rit) return rit.wil === 'blijft' && !rit.mee && zit === 1;
     const soort = navigatie.vloerBij(loper.plek)?.soort;
-    return !rit && !loper.lift && !loper.poort && (soort === 'hal' || soort === 'gang' || soort === 'perron' || soort === 'straat')
+    return !loper.lift && !loper.poort && (soort === 'hal' || soort === 'gang' || soort === 'perron' || soort === 'straat')
       && (zit === 0 || (zit === 1 && nog > 0));
   });
 }

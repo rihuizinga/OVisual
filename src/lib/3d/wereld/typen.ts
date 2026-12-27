@@ -137,4 +137,6 @@ export interface Bedienbaar {
   eerst?: () => boolean;
   /** Ben je hier al langs, zoals bij een poortje? Dan gaat de knop weg. */
   voorbij?: () => boolean;
+  /** Kan zonder op te staan, zoals praten met wie naast je zit. */
+  zittend?: true;
 }

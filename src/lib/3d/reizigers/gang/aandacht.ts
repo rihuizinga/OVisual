@@ -1,6 +1,7 @@
 import { klem, kortsteDraai } from '@/lib/rekenen/getal';
 import type { Plaats } from '../../wereld/typen';
 import type { Reiziger } from '../typen';
+import { draaiZittend } from '../praat/zittend';
 import { draai } from './lopen';
 
 const HOOFD_DRAAIT = 1.1;
@@ -13,9 +14,12 @@ export function letOp(leden: readonly Reiziger[], sec: number): boolean {
   const { voor, gebaar, gezicht } = wie.aandacht;
   for (const lid of leden) {
     lid.loper.vx = lid.loper.vz = 0;
-    const hoek = naar(lid.loper.plek, lid === wie ? voor : wie.loper.plek);
+    const doel = lid === wie ? voor : wie.houding;
+    const hoek = naar(lid.loper.plek, doel);
     if (lid.zit === 0) draai(lid, hoek, sec);
-    lid.houding.blik = klem(kortsteDraai(hoek - lid.loper.hoek), -HOOFD_DRAAIT, HOOFD_DRAAIT);
+    // Wie zit, blijft zitten en draait alleen hoofd en bovenlijf.
+    lid.houding.blik = lid.zit > 0 ? draaiZittend(lid.houding, doel)
+      : klem(kortsteDraai(hoek - lid.loper.hoek), -HOOFD_DRAAIT, HOOFD_DRAAIT);
     lid.gebaar = lid === wie ? gebaar : 'luisteren';
     lid.houding.gezicht = lid === wie ? gezicht : 'neutraal';
   }

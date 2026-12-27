@@ -90,8 +90,9 @@ function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, d
     volgKasten(sec, houding);
     kijker.zit(speler.stoel());
     kijker.ververs(sec, houding, loopt ? { ...houding, opRoute: speler.onderweg() } : null);
-    reizigers.praat?.kader(sec, houding);
-    return { houding, loopt, spelend };
+    const [stoel, { praat }] = [speler.stoel(), reizigers];
+    praat?.kader(sec, houding, stoel && { stoel: houding, inTrein: halte.binnen() });
+    return { houding: stoel ? { ...houding, blik: praat?.blik(houding) } : houding, loopt, spelend };
   };
 }
 
@@ -99,7 +100,10 @@ function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, d
 function maakLeefstap({ station, toneel, winkels, reizigers, halte, houdDeur, hemel }: Wereldbouw) {
   return (sec: number, houding: Plaats, inStation: Plaats, loopt: boolean) => {
     const rit = halte.rit();
-    if (rit) return hemel.verversOnderweg(rit.midden());
+    if (rit) {
+      reizigers.praat?.vertrek();
+      return hemel.verversOnderweg(rit.midden());
+    }
     const oog = toneel.camera.position;
     winkels.ververs(sec, inStation, { oog, anderen: reizigers.omstanders() });
     reizigers.ververs(sec, inStation, { oog, anderen: [...winkels.mensen(), ...halte.mensen()].map((mens) => mens.houding) });
@@ -136,7 +140,7 @@ export function maakStap(bouw: Wereldbouw, invoer: Invoer, doen: Doen, luister: 
       {
         trap: loopt ? station.navigatie.trapBij(houding) : null,
         reik: gebruik.reik(), lezer: poortgang.lezer(), route: speler.route(), oog,
-        doorEigenOgen: kijker.doorEigenOgen(), inHand: winkels.inHand(),
+        doorEigenOgen: kijker.doorEigenOgen() || (reizigers.praat?.eigenOgen() ?? false), inHand: winkels.inHand(),
       },
     );
     if (!halte.rit()) klank.stappen([...winkels.stappers(), ...reizigers.stappers()]);

@@ -19,8 +19,8 @@ export function maakDoen(bouw: Wereldbouw, { loopEnDoe }: Acties, luister: Luist
   function ververs(sec: number, snelheid: number) {
     gebruik.ververs(sec, snelheid);
     toneel.camera.updateMatrixWorld();
-    const { ding, rondom } = gebruik.plekken();
-    luister.bijPlekken({ ding: ding && wijs(ding), rondom: rondom.flatMap((plek) => wijs(plek) ?? []) });
+    const { ding, opstaan, rondom } = gebruik.plekken();
+    luister.bijPlekken({ ding: ding && wijs(ding), opstaan: opstaan && wijs(opstaan), rondom: rondom.flatMap((plek) => wijs(plek) ?? []) });
   }
   function tikOp(x: number, y: number): boolean {
     const [oog, richting] = [toneel.camera.position, kijker.richting(x, y)];

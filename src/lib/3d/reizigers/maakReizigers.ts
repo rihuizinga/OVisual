@@ -54,6 +54,8 @@ export interface Opzet {
   plaats?: { code: string; naam: string };
   /** Wat mensen zeggen; zonder teksten kun je met niemand praten. */
   teksten?: Tekstbron;
+  /** Muren en stoelen, zodat de camera er bij een gesprek niet doorheen gaat. */
+  dicht?: (x: number, y: number, z: number) => boolean;
   /** Iemand ging zonder kaart door een poortje; voor het geluid. */
   bijAlarm?: (alarm: Poortalarm) => void;
   /** Vaker of steeds op dezelfde manier: alleen om het na te kijken. */
@@ -141,7 +143,7 @@ export function maakReizigers(opzet: Opzet) {
   const tel = () => (gewenst = Math.min(meeste - (opzet.treinen ? VOOR_DE_TREIN : 0), schatReizigers(nu(), vertrekken)));
 
   const praat = opzet.teksten && maakPraat({
-    mensen: aanwezig, navigatie, speler, camera: opzet.camera, teksten: opzet.teksten, toeval, rustig,
+    mensen: aanwezig, navigatie, speler, camera: opzet.camera, teksten: opzet.teksten, toeval, rustig, dicht: opzet.dicht,
     omgeving: (r) => omgevingVan(r, navigatie, { station: opzet.plaats, weer, vertrekken: bestemmingen.treinenVan(r), moment: nu() }),
   });
   if (opzet.treinen) {

@@ -86,7 +86,7 @@ function zetInrichting(
   // Rijd je, dan ligt het station achter je.
   const stoelen = () => [...halte.zitplekken(), ...(halte.rit() ? [] : buitenDeTrein())];
   const zitten = maakZitten({ stoelen, mensen, speler, navigatie, kijkhoek: () => kijker.kijk.hoek });
-  const praters = () => reizigers.praat?.dingen(speler.stand()) ?? [];
+  const praters = () => reizigers.praat?.dingen(speler.stand(), speler.stoel() !== null) ?? [];
   const dingen = () =>
     [...vast, ...(piano?.dingen ?? []), ...winkels.bedienbaar(), ...halte.bedienbaar(), ...zitten.dingen(), ...praters()];
   return { winkels, halte, mensen, zitten, dingen };
@@ -133,9 +133,10 @@ export function maakStationsdeel(
   const halte: Vervoer = bewaar(zetHalte(station, gegevens, klank, afval, toneel, opties));
   const hemel = maakHemel({ toneel, aarde, station, plattegrond: gegevens.plattegrond, zetLampen: halte.zetLampen });
   const piano = wereld.piano ? bewaar(maakPiano({ piano: wereld.piano, speler, geluid: klank.piano, bijBericht })) : null;
+  const dicht: Ruimte['dicht'] = (x, y, z) => (!halte.rit() && ruimte.dicht(x, y, z)) || halte.dicht(x, y, z);
   const reizigers = bewaar(maakReizigers({
     station: wereld, navigatie, poorten, treinen: halte.treinen, ik: begin, camera: toneel.camera, rustig: !magBewegen(),
-    plaats: { code: gegevens.code, naam: gegevens.naam }, teksten, bijAlarm: klank.poortalarm,
+    plaats: { code: gegevens.code, naam: gegevens.naam }, teksten, bijAlarm: klank.poortalarm, dicht,
   }));
   klank.volgReizigers(reizigers.mensen, reizigers.praat);
   const inrichting = zetInrichting(station, {
@@ -147,10 +148,7 @@ export function maakStationsdeel(
     volgKasten: maakKasten(kijker, () => [...wereld.hindernissen, ...inrichting.winkels.hindernissen()]),
     houdDeur: maakDeurhouder(wereld.openDeur, station.binnen),
     // Ook onderweg ben je binnen: dan houdt de camera zich precies aan de wanden van de trein.
-    hier: hier({
-      dicht: (x, y, z) => (!halte.rit() && ruimte.dicht(x, y, z)) || halte.dicht(x, y, z),
-      precies: () => halte.binnen(),
-    }),
+    hier: hier({ dicht, precies: () => halte.binnen() }),
   };
 }
 

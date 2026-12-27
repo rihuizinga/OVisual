@@ -43,3 +43,18 @@ test('elk ding dichtbij krijgt een stip, en een stip zonder ding is weg', () => 
   expect(stippen.map(({ hidden }) => hidden)).toEqual([false, true]);
   expect(plek(stippen[0]!)).toEqual([39, 400]);
 });
+
+test('zit je naast iemand, dan staat opstaan onder de knop van je buur, en bedekken ze elkaar nooit', () => {
+  const { vak, kaart, plek } = maak();
+  const tweede = vak.appendChild(document.createElement('div'));
+  tweede.toggleAttribute('data-kaart', true);
+  Object.defineProperty(tweede, 'offsetHeight', { value: 60 });
+  Object.defineProperty(tweede, 'offsetWidth', { value: 120 });
+  for (const ding of [null, { x: 0.2, y: 0.2 }, { x: 0.5, y: 0.95 }]) {
+    for (const opstaan of [null, { x: 0.5, y: 0.1 }, { x: 0.4, y: 0.9 }]) {
+      zetPlekken(vak, { ding, opstaan, rondom: [] });
+      expect(plek(tweede)[1]).toBeGreaterThanOrEqual(kaart()[1] + 90 + 8);
+      expect(plek(tweede)[1] + 60).toBeLessThan(LOOPDEEL * HOOG);
+    }
+  }
+});

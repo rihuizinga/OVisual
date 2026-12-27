@@ -1,5 +1,5 @@
 import {
-  antwoord, begin, bewaarGeheugen, ietsAnders, kiesGesprek, laadGeheugen, leestijd, leegGeheugen, onthoud, stop,
+  antwoord, begin, bewaarGeheugen, ietsAnders, kiesGesprek, kiesNaastElkaar, laadGeheugen, leestijd, leegGeheugen, onthoud, stop,
   type Aard, type Gesprek, type Omgeving, type Stand,
 } from '@/lib/gesprek';
 import type { Toeval } from '@/lib/rekenen/toeval';
@@ -73,13 +73,16 @@ function maakBeurt({ wolkjes, meld }: Pick<Gespreksopzet, 'wolkjes' | 'meld'>, b
       r.aandacht = { voor: ik, gebaar: 'praten', gezicht: 'neutraal' };
       nu = { r, stand: null, praat: 0 };
     },
-    zet(stand: Stand) {
+    /** `eerst` is hoe je begon toen je naast elkaar zat. */
+    zet(stand: Stand, eerst?: readonly [jij: string, ander: string]) {
       if (!nu) return;
       Object.assign(nu, { stand, praat: stand.bellen.reduce((som, tekst) => som + leestijd(tekst), 0) });
       Object.assign(nu.r.aandacht!, { gebaar: stand.gebaar, gezicht: stand.gezicht });
       bewaar(stand);
-      wolkjes.klink(nu.r, stand.bellen.join(' '));
-      meld(toonStand(stand, nu.r));
+      const beeld = toonStand(stand, nu.r);
+      if (eerst) Object.assign(beeld, { jij: eerst[0], bellen: [eerst[1], ...beeld.bellen] });
+      wolkjes.klink(nu.r, beeld.bellen.join(' '));
+      meld(beeld);
     },
     /** De ander zegt nog iets boven zijn hoofd, en dan gaat ieder zijn eigen weg. */
     rondAf(zin: string) {
@@ -112,11 +115,11 @@ export function maakGesprekken({ wolkjes, omgeving, toeval, meld }: Gespreksopze
 
   return {
     met: () => nu()?.r ?? null,
-    spreekAan(r: Reiziger, ik: Plaats, verhalen: readonly Gesprek[]) {
+    spreekAan(r: Reiziger, ik: Plaats, verhalen: readonly Gesprek[], naastElkaar = false) {
       beginMet(r, ik);
       const [persoon, hier] = [persoonVan(r), omgeving(r)];
       const aanbod = kiesGesprek(verhalen, hier, persoon, alles(), toeval) ?? kiesGesprek(verhalen, hier, persoon, leegGeheugen(), toeval);
-      if (aanbod?.soort === 'gesprek') zet(begin(aanbod, hier, persoon));
+      if (aanbod?.soort === 'gesprek') zet(begin(aanbod, hier, persoon), naastElkaar ? kiesNaastElkaar(toeval) : undefined);
       else rondAf(aanbod?.zegt ?? HALLO);
     },
     antwoord(nummer: number) {

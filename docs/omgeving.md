@@ -121,7 +121,8 @@ ze er staan komt van een beschrijving van foto's. De plek van de banken is gemet
 
 `bijzonder/stationsbuurt.ts` geeft zeventien panden aan de overkant van het water en aan de tramstraat hun kleur en ramen. Vorm, hoogte en
 dak komen van het Kadaster. Kleur, steen en ramen volgen een beschrijving van foto's; welk huis welke tint heeft, is geschat. De trapgevel
-van het gele herenhuis ontbreekt, want die zit niet in de vorm van het Kadaster.
+van het gele herenhuis staat er los bij (`trapgevel.ts`), want het Kadaster maakt er een dakkapel van. Plek, breedte en hoogte (14,9 meter)
+zijn gemeten; de treden, banden en het raam zijn geschat.
 
 ## Straten
 

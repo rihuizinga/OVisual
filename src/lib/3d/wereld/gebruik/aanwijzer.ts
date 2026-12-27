@@ -12,7 +12,7 @@ export interface Dingplekken {
   /** Het ding met de knoppen; null als het net niet in beeld is. */
   ding: Schermplek | null;
   /** De tweede knop, om op te staan; alleen als je zit en `ding` iemand naast je is. */
-  opstaan?: Schermplek | null;
+  erbij?: Schermplek | null;
   /** Andere dingen dichtbij waar je op kunt tikken. */
   rondom: readonly Schermplek[];
 }

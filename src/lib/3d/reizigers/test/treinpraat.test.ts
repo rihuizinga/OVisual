@@ -38,7 +38,9 @@ async function maak(type: string) {
   const nieuwePraat = () => {
     const praat = maakPraat({
       mensen: () => [], passagiers: trein.passagiers, navigatie, speler, teksten, toeval: maakToeval(2), rustig: false,
-      omgeving: (r) => omgevingVan(r, navigatie, { station: { code: 'DT', naam: 'Delft' }, weer: null, vertrekken: [], moment: MOMENT }),
+      omgeving: (r) => omgevingVan(r, navigatie, {
+        plekken: [], station: { code: 'DT', naam: 'Delft' }, weer: null, vertrekken: [], moment: MOMENT,
+      }),
     });
     praat.zetScherm({ bijGesprek: (nu) => (gesprek = nu), bijWolk: () => {}, bijBericht: () => {} });
     return praat;

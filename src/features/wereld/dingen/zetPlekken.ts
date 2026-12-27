@@ -31,7 +31,7 @@ function zetKaart(kaart: HTMLElement, plek: Dingplekken['ding'], breed: number, 
 }
 
 /** Laat knoppen en stippen meebewegen met de dingen in de wereld. Rechtstreeks in de pagina, want dit gebeurt elk beeld. */
-export function zetPlekken(vak: HTMLElement | null, { ding, opstaan, rondom }: Dingplekken) {
+export function zetPlekken(vak: HTMLElement | null, { ding, erbij, rondom }: Dingplekken) {
   const ruimte = vak?.parentElement;
   if (!vak || !ruimte) return;
   const [breed, hoog] = [ruimte.clientWidth, ruimte.clientHeight];
@@ -39,7 +39,7 @@ export function zetPlekken(vak: HTMLElement | null, { ding, opstaan, rondom }: D
   // Zit je naast iemand, dan is er ook een knop om op te staan. Die hangt eronder, zodat ze elkaar nooit bedekken.
   const onder = tweede ? tweede.offsetHeight + TUSSEN_PX : 0;
   const laagste = kaart ? zetKaart(kaart, ding, breed, { hoog, onder }) : 0;
-  if (tweede) zetKaart(tweede, opstaan ?? null, breed, { hoog, boven: laagste + TUSSEN_PX });
+  if (tweede) zetKaart(tweede, erbij ?? null, breed, { hoog, boven: laagste + TUSSEN_PX });
   vak.querySelectorAll<HTMLElement>('[data-stip]').forEach((stip, i) => {
     const plek = rondom[i];
     stip.hidden = !plek;

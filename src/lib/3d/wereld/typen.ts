@@ -141,4 +141,6 @@ export interface Bedienbaar {
   voorbij?: () => boolean;
   /** Kan zonder op te staan, zoals praten met wie naast je zit. */
   zittend?: true;
+  /** Een stoel en een mens mogen samen een knop hebben: naast een vrije stoel zit vaak iemand. */
+  samen?: 'stoel' | 'mens';
 }

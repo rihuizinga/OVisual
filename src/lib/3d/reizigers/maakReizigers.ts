@@ -133,6 +133,11 @@ const maakOnderwegstap = (volg: (sec: number, ik: Plaats) => void, praat?: Praat
   praat?.ververs(sec);
 };
 
+const omgevingOp = (
+  { station: { plekken }, plaats, navigatie }: Opzet, r: Reiziger,
+  nu: { weer: Weer | null; vertrekken: readonly Vertrektijd[]; moment: number },
+) => omgevingVan(r, navigatie, { plekken, station: plaats, ...nu });
+
 /** Mensen op het station die ergens voor komen: binnenlopen, wachten, vertrekken en weer weggaan. */
 export function maakReizigers(opzet: Opzet) {
   const { navigatie, rustig = false, nu = Date.now, meeste = MEESTE } = opzet;
@@ -156,7 +161,7 @@ export function maakReizigers(opzet: Opzet) {
 
   const praat = opzet.teksten && maakPraat({
     ...opzet, teksten: opzet.teksten, mensen: aanwezig, speler, toeval, rustig,
-    omgeving: (r) => omgevingVan(r, navigatie, { station: opzet.plaats, weer, vertrekken: bestemmingen.treinenVan(r), moment: nu() }),
+    omgeving: (r) => omgevingOp(opzet, r, { weer, vertrekken: bestemmingen.treinenVan(r), moment: nu() }),
   });
   if (opzet.treinen) {
     perron = (rustig ? maakRustigPerron : maakPerrondienst)({

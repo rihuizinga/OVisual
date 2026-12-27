@@ -93,7 +93,8 @@ export default [
         'Ze is langs geweest, met haar ouders. Pudding mocht zijn tuig af. Er is een lamp gesneuveld. Beste middag van het jaar.' }],
   }),
 
-  gesprek('keuken-op-hoogte', { over: 'dagelijks', kenmerk: 'rolstoel', titel: 'Een eigen huis met een lage keuken' }, {
+  gesprek('keuken-op-hoogte',
+    { over: 'dagelijks', kenmerk: 'rolstoel', titel: 'Een eigen huis met een lage keuken', als: { heeft: 'tas' } }, {
     begin: ['blij', 'Raad eens wat hierin zit. In deze tas. Als je het goed raadt, mag je het dragen.', {
      'Boeken.': 'zwaar', 'Een kat.': 'kat', 'Bakstenen.': 'zwaar' }],
     kat: ['blij', 'Bijna! Nee, helemaal niet. Maar ik wil er wel een. Ik wóón daar nu namelijk. Zelf. Ik mag een kat als ik een kat wil.', {

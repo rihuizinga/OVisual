@@ -195,3 +195,25 @@ test('sta je voor een poortje, dan wijst er geen stip naar het poortje ernaast',
   expect(dingenRondom(lijst, { x: 0, y: 0, z: 0 }, 'rechts')).toEqual([]);
   expect(dingenRondom(lijst, { x: 0, y: 0, z: 0 }, null)).toHaveLength(1);
 });
+
+test('naast iemand met een vrije stoel erbij krijg je twee knoppen, en elke knop doet het zijne', () => {
+  const gedaan: string[] = [];
+  const ding = (id: string, samen: 'stoel' | 'mens', x: number): Bedienbaar => ({
+    id, naam: id, bereik: 1.7, samen, eerst: () => true, plek: () => ({ x, y: 1, z: -0.8 }),
+    handelingen: () => [{ id: `doe-${id}`, naam: id, doe: () => void gedaan.push(id) }],
+  });
+  const ik = { x: 0, y: 0, z: 0, hoek: 0 };
+  let nu = NIETS;
+  const samen = maakGebruik({
+    dingen: () => [ding('stoel', 'stoel', 0), ding('stoel2', 'stoel', 0.4), ding('reiziger', 'mens', 0.6)], tas: () => [],
+    speler: { stand: () => ik, bezig: () => 'lopen', onderweg: () => false, kijkNaar: () => {} }, navigatie: delft.navigatie,
+    loop: () => {}, bijGebruik: (stand) => (nu = stand), bijBericht: () => {},
+  });
+  samen.ververs(1, 0);
+  expect([nu.ding?.id, nu.erbij?.id]).toEqual(['stoel', 'reiziger']);
+  samen.doe('doe-reiziger');
+  samen.ververs(1, 0);
+  expect([nu.ding?.id, nu.erbij?.id]).toEqual(['reiziger', 'stoel']);
+  samen.doe('doe-stoel');
+  expect(gedaan).toEqual(['reiziger', 'stoel']);
+});

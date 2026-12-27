@@ -114,6 +114,7 @@ function maakAanspreekpunten({ mensen, navigatie }: Pick<Opzet, 'mensen' | 'navi
     // Zit je, dan sta je er niet voor op.
     ...(zit ? { zittend: true as const } : { sta: () => sta(r, ik) }),
     bereik: BEREIK_M,
+    samen: 'mens' as const,
     // Overal zijn stoelen; kijk je naar iemand, dan gaat praten voor.
     ...(r.passagier && { eerst: () => ver(ik, r) < BEREIK_M && voorJe(r, ik) > KIJKT_NAAR }),
     handelingen: () => [{ id: 'praat', naam: 'Praat', gebaar: 'praten' as const, doe: () => praat(r, zit) }],
@@ -177,7 +178,6 @@ export function maakPraat({ mensen, passagiers = () => [], navigatie, speler, ca
       return bij;
     },
     antwoord: gesprekken.antwoord,
-    ietsAnders: () => void lader.lang().then(gesprekken.ietsAnders, () => scherm?.bijBericht(LUKT_NIET)),
     stop: gesprekken.stop,
     /** De trein van deze persoon is er. Een gesprek met jou houdt dan op. */
     treinIsEr(r: Reiziger) {

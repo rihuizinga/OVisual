@@ -70,7 +70,7 @@ async function gaNaast(): Promise<Reiziger> {
 test('zit je naast iemand, dan praten jullie zonder op te staan, en Sta op blijft bereikbaar', { timeout: 60_000 }, async () => {
   const r = await gaNaast();
   expect(stand.ding!.handelingen[0]!.naam).toBe('Praat');
-  expect(stand.opstaan!.handelingen[0]!.naam).toBe('Sta op');
+  expect(stand.erbij!.handelingen[0]!.naam).toBe('Sta op');
   const [ik, hij] = [{ ...delft.speler.stand() }, { ...r.houding }];
   gebruik.doe(stand.ding!.handelingen[0]!.id);
   await vi.dynamicImportSettled();

@@ -51,8 +51,8 @@ test('zit je naast iemand, dan staat opstaan onder de knop van je buur, en bedek
   Object.defineProperty(tweede, 'offsetHeight', { value: 60 });
   Object.defineProperty(tweede, 'offsetWidth', { value: 120 });
   for (const ding of [null, { x: 0.2, y: 0.2 }, { x: 0.5, y: 0.95 }]) {
-    for (const opstaan of [null, { x: 0.5, y: 0.1 }, { x: 0.4, y: 0.9 }]) {
-      zetPlekken(vak, { ding, opstaan, rondom: [] });
+    for (const erbij of [null, { x: 0.5, y: 0.1 }, { x: 0.4, y: 0.9 }]) {
+      zetPlekken(vak, { ding, erbij, rondom: [] });
       expect(plek(tweede)[1]).toBeGreaterThanOrEqual(kaart()[1] + 90 + 8);
       expect(plek(tweede)[1] + 60).toBeLessThan(LOOPDEEL * HOOG);
     }

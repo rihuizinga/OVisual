@@ -17,13 +17,13 @@ export interface Aanbod extends Keuze {
 
 export interface Gebruiksstand {
   ding: Aanbod | null;
-  /** Opstaan, als je zit en `ding` je buurman of buurvrouw is. */
-  opstaan: Aanbod | null;
+  /** Een tweede knop: opstaan als `ding` je buur is, of praten als `ding` de vrije stoel naast iemand is. */
+  erbij: Aanbod | null;
   /** Wat je uit je tas kunt eten of drinken. */
   tas: readonly Keuze[];
 }
 
-export const NIETS: Gebruiksstand = { ding: null, opstaan: null, tas: [] };
+export const NIETS: Gebruiksstand = { ding: null, erbij: null, tas: [] };
 
 interface Opzet {
   dingen: () => readonly Bedienbaar[];
@@ -56,10 +56,10 @@ function maakMelder(bijGebruik: Opzet['bijGebruik']) {
   let gemeld = JSON.stringify(NIETS);
   const biedAan = (ding: Bedienbaar | null): Aanbod | null =>
     ding && { ...kort(ding), handelingen: ding.handelingen().map(kort), reden: ding.reden?.() ?? null };
-  return (ding: Bedienbaar | null, opstaan: Bedienbaar | null, tas: readonly Handeling[]) => {
+  return (ding: Bedienbaar | null, erbij: Bedienbaar | null, tas: readonly Handeling[]) => {
     const nieuw: Gebruiksstand = {
       ding: biedAan(ding),
-      opstaan: biedAan(opstaan),
+      erbij: biedAan(erbij),
       tas: tas.map(kort),
     };
     const tekst = JSON.stringify(nieuw);
@@ -87,8 +87,8 @@ function maakGebaren() {
 /** Kiest wat je nu kunt gebruiken: vanzelf wat voor je staat, of wat je zelf aanwees. */
 function maakKeuze({ dingen, speler, navigatie, zichtbaar }: Required<Pick<Opzet, 'dingen' | 'speler' | 'navigatie' | 'zichtbaar'>>) {
   let ding: Bedienbaar | null = null;
-  /** De knop om op te staan, als er al een andere knop is. */
-  let opstaan: Bedienbaar | null = null;
+  /** De tweede knop, als er al een andere is. */
+  let erbij: Bedienbaar | null = null;
   /** Zelf aangetikt of uit de lijst gekozen: dan wisselt de knop niet vanzelf. */
   let gekozen = false;
   let rustig = false;
@@ -99,16 +99,24 @@ function maakKeuze({ dingen, speler, navigatie, zichtbaar }: Required<Pick<Opzet
   function kiesZittend() {
     const [bij, op] = [buren(), dingen().find(({ id }) => id === OPSTAAN) ?? null];
     const buur = bij.find(({ id }) => id === ding?.id) ?? bij[0];
-    [ding, opstaan, gekozen] = [buur ?? op, buur ? op : null, false];
+    [ding, erbij, gekozen] = [buur ?? op, buur ? op : null, false];
+  }
+  /** Naast een vrije stoel zit soms iemand: dan kun je gaan zitten én praten. */
+  function kiesErbij(): Bedienbaar | null {
+    const eerste = ding?.samen;
+    return eerste && !speler.onderweg()
+      ? kiesDing(dingen().filter(({ samen }) => samen && samen !== eerste), speler.stand(), navigatie, erbij?.id ?? null) : null;
   }
   return {
     ding: () => ding,
-    opstaan: () => opstaan,
-    plekken: () => ({ ding: ding?.plek() ?? null, opstaan: opstaan?.plek() ?? null, rondom: stippen.map((wat) => wat.plek()) }),
+    erbij: () => erbij,
+    /** Bij welke van de twee knoppen deze handeling hoort. */
+    met: (id: string) => [ding, erbij].find((wat) => wat?.handelingen().some((een) => een.id === id)) ?? ding,
+    plekken: () => ({ ding: ding?.plek() ?? null, erbij: erbij?.plek() ?? null, rondom: stippen.map((wat) => wat.plek()) }),
     /** Wat je verder dichtbij kunt aantikken. Alleen als je staat of slentert: wie rent, kijkt niet om zich heen. */
     zoekStippen() {
       const zit = speler.bezig() === 'zitten';
-      const rond = () => (rustig ? dingenRondom(dingen(), speler.stand(), ding?.id ?? null) : []);
+      const rond = () => (rustig ? dingenRondom(dingen(), speler.stand(), ding?.id ?? null).filter(({ id }) => id !== erbij?.id) : []);
       const ander = zit ? buren().filter(({ id }) => id !== ding?.id) : rond();
       stippen = [];
       for (const wat of ander) {
@@ -121,7 +129,6 @@ function maakKeuze({ dingen, speler, navigatie, zichtbaar }: Required<Pick<Opzet
     wijsAan: (wat: Bedienbaar) => void ([ding, gekozen] = [wat, true]),
     ververs(snelheid: number) {
       rustig = speler.bezig() === 'lopen' && !speler.onderweg() && snelheid <= RENT_MS;
-      opstaan = null;
       if (speler.bezig() === 'zitten') return kiesZittend();
       // Net opgestaan: 'Sta op' slaat nergens meer op.
       if (ding?.id === OPSTAAN) [ding, gekozen] = [null, false];
@@ -130,9 +137,9 @@ function maakKeuze({ dingen, speler, navigatie, zichtbaar }: Required<Pick<Opzet
       // Een ding kan ook andere knoppen krijgen, zoals het rek waar je net een fiets uit huurde.
       const zelfde = gekozen && ding ? dingen().find(({ id }) => id === ding?.id) : undefined;
       const dichtbij = zelfde && !zelfde.voorbij?.() && plat(speler.stand(), zelfde.plek()) < LOS_M;
-      if (loopt && gekozen && ding && (speler.onderweg() || dichtbij)) return void (ding = zelfde ?? ding);
-      gekozen = false;
-      ding = rustig ? kiesDing(dingen(), speler.stand(), navigatie, ding?.id ?? null) : null;
+      if (loopt && gekozen && ding && (speler.onderweg() || dichtbij)) ding = zelfde ?? ding;
+      else [ding, gekozen] = [rustig ? kiesDing(dingen(), speler.stand(), navigatie, ding?.id ?? null) : null, false];
+      erbij = kiesErbij();
     },
   };
 }
@@ -141,7 +148,7 @@ function maakKeuze({ dingen, speler, navigatie, zichtbaar }: Required<Pick<Opzet
 export function maakGebruik({ dingen, tas, speler, navigatie, loop, bijGebruik, bijBericht, ...opzet }: Opzet) {
   const { bedoelt = (ding: Bedienbaar) => ding, zichtbaar = () => true } = opzet;
   const [keuze, gebaren, melder] = [maakKeuze({ dingen, speler, navigatie, zichtbaar }), maakGebaren(), maakMelder(bijGebruik)];
-  const meld = () => melder(keuze.ding(), keuze.opstaan(), tas());
+  const meld = () => melder(keuze.ding(), keuze.erbij(), tas());
   let sinds = ELKE_S;
 
   function voer(handeling: Handeling, plek?: Plaats) {
@@ -180,7 +187,7 @@ export function maakGebruik({ dingen, tas, speler, navigatie, loop, bijGebruik, 
     gebaar: gebaren.nu,
     reik: gebaren.reik,
     doe(id: string) {
-      const wat = (id === OPSTAAN && keuze.opstaan()) || keuze.ding();
+      const wat = keuze.met(id);
       if (!wat) return;
       erheen(wat, () => {
         const handeling = wat.handelingen().find((een) => een.id === id);

@@ -118,7 +118,7 @@ export function WereldBeeld({ personage, onVliegen, onIncheck, ...invoer }: Prop
           {melding.kanNietLanden && <NietLanden naam={naam} onStation={() => void wereld.naarStation()} />}
           <Plekken ref={plekken}>
             {!melding.vliegt && <Gebruiken gebruik={wereld.gebruik} ding={gebruik.ding} />}
-            {!melding.vliegt && <Gebruiken gebruik={wereld.gebruik} ding={gebruik.opstaan} />}
+            {!melding.vliegt && <Gebruiken gebruik={wereld.gebruik} ding={gebruik.erbij} />}
           </Plekken>
           {!melding.vliegt && <OpDeGrond doel={melding.doel} {...{ wereld, gebruik, bericht, onVliegen }} />}
         </>

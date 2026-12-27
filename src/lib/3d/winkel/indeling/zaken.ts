@@ -15,6 +15,21 @@ export interface Assortiment {
   deuren: number;
 }
 
+/** Wat er achter de toonbank staat om op te koken. */
+export type Toestel = 'spit' | 'bakplaat';
+
+/** Een zaak met een zithoek, waar het personeel je eten maakt van de kaart. */
+export interface Eethuis {
+  kaart: readonly Schapsoort[];
+  /** Wat er boven het menubord staat. */
+  kop: string;
+  toestel: Toestel;
+  /** Kleuren van de stoelen, om en om. */
+  stoelen: readonly [string, string];
+  /** Een grote klok boven de bank. */
+  klok?: boolean;
+}
+
 interface Zaakplan {
   /** Huiskleur als het station er geen weet. */
   tint: string;
@@ -22,6 +37,10 @@ interface Zaakplan {
   personeel: number;
   kleinst?: { breed: number; diep: number; hoog: number };
   waren?: Assortiment;
+  eten?: Eethuis;
+  /** Kleur van de tegels op de achterwand en van de lampenkappen. */
+  tegels?: string;
+  kap?: string;
 }
 
 /** Kleiner past er niets werkends in; anders zou de inrichting door de wanden steken. */
@@ -29,7 +48,8 @@ const KLEINST = { breed: 3, diep: 3, hoog: 2.4 };
 const ETEN: Assortiment['rug'] = [['brood', 'fruit'], ['snack']];
 
 /**
- * Alle soorten winkels bij elkaar. Een nieuwe winkel met schappen is een regel hier met een lijst waren uit `src/lib/winkel/waren`.
+ * Alle soorten winkels bij elkaar. Een nieuwe winkel met schappen is een regel hier met een lijst waren uit `src/lib/winkel/waren`;
+ * een zaak met warm eten krijgt een kaart en een toestel.
  * De inrichting van de andere soorten staat in `meubels.ts`.
  */
 export const ZAKEN: Record<Winkelsoort, Zaakplan> = {
@@ -38,10 +58,17 @@ export const ZAKEN: Record<Winkelsoort, Zaakplan> = {
     tint: '#c8322b', klanten: 2, personeel: 1,
     waren: { wand: ['lezen', 'snack'], rug: ETEN, midden: [['snack']], balie: ['snack'], deuren: 5 },
   },
-  koffie: { tint: '#1f6f5c', klanten: 4, personeel: 2 },
+  koffie: { tint: '#1f6f5c', klanten: 4, personeel: 2, tegels: '#3f6b5c', kap: '#2f3a35' },
   snacks: { tint: '#d9480f', klanten: 2, personeel: 0, kleinst: { breed: 1, diep: 0.8, hoog: 2.2 } },
   bakker: { tint: '#b5762c', klanten: 3, personeel: 1 },
-  grill: { tint: '#d9591c', klanten: 3, personeel: 1 },
+  grill: {
+    tint: '#d9591c', klanten: 3, personeel: 1, tegels: '#e6ded0', kap: '#26282b',
+    eten: { kaart: ['grill'], kop: 'Van de grill', toestel: 'spit', stoelen: ['#e0701e', '#26282b'], klok: true },
+  },
+  burger: {
+    tint: '#d62300', klanten: 3, personeel: 1, tegels: '#f1e4cf', kap: '#7a2415',
+    eten: { kaart: ['burger'], kop: 'Burgers en friet', toestel: 'bakplaat', stoelen: ['#8f2c1e', '#c98a35'] },
+  },
   winkel: {
     tint: '#5a4a8a', klanten: 2, personeel: 1,
     waren: { wand: ['cadeau', 'lezen'], rug: ETEN, midden: [['cadeau']], balie: ['snack'], deuren: 2 },

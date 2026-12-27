@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { isGezellig, type Indeling, type Meubel } from '../indeling/typen';
 import { bouwAchterwand, bouwKoffiehoek, bouwLuikwand, bouwToonbank, bouwVitrine } from './balie';
+import { ZAKEN } from '../indeling/zaken';
 import type { Werk as Stukwerk } from '../werk';
 import { Bouwer } from './bouwer';
 import { bouwHekjes, bouwZelfscan } from './kassa';
@@ -8,7 +9,7 @@ import { bouwKoeling, hangPrijzen, type Werk } from './koeling';
 import { achterwand, maakGezellig } from './gezellig';
 import { bouwKoelwand } from './kiosk/koelwand';
 import { bouwBank } from './grill/bank';
-import { bouwGrillkast } from './grill/spit';
+import { bouwKookkast } from './grill/kast';
 import { bouwPui } from './pui/bouwPui';
 import { bouwRuimte, hangAffiches, legVloer } from './ruimte';
 import { bouwBak, bouwFruit, bouwMandjes, bouwRek, bouwSchap } from './schap';
@@ -18,7 +19,7 @@ import { maakVloerschaduw } from './grond/vloerschaduw';
 import { bouwBar, bouwServies, bouwTafel, bouwTafelVer, stoelkeuze } from './zithoek';
 import { maakGloed, maakVerf, type Winkellicht } from './verf';
 
-function bouwMeubel(werk: Werk, meubel: Meubel, { kaart }: Indeling, naam: string) {
+function bouwMeubel(werk: Werk, meubel: Meubel, { kaart, soort }: Indeling, naam: string) {
   switch (meubel.soort) {
     case 'koeling': return bouwKoeling(werk, meubel);
     case 'koelwand': return bouwKoelwand(werk, meubel);
@@ -34,7 +35,7 @@ function bouwMeubel(werk: Werk, meubel: Meubel, { kaart }: Indeling, naam: strin
     case 'achterwand': return bouwAchterwand(werk, meubel);
     case 'bar': return bouwBar(werk, meubel);
     case 'bank': return bouwBank(werk, meubel);
-    case 'grill': return bouwGrillkast(werk, meubel);
+    case 'grill': return bouwKookkast(werk, meubel, ZAKEN[soort].eten!.toestel);
     case 'servies': return bouwServies(werk, meubel);
     case 'luikwand': return bouwLuikwand(werk, meubel, naam);
     default: return undefined;

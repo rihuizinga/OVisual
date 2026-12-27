@@ -168,7 +168,7 @@ const MERKEN: readonly [RegExp, Winkelmerk][] = [
   [/^Smullers/i, { vlak: '#ffd100', teken: smullers }],
   [/D.ner Company/i, { vlak: '#1c1917', teken: doner }],
   [/^GWK/i, { vlak: '#2a1a7a', teken: gwk }],
-  [/^Burger King/i, { vlak: '#f5ebdc', teken: burgerKing }],
+  [/^Burger King/i, { vlak: '#f5ebdc', teken: burgerKing, huis: '#d62300' }],
   [/^HEMA/i, woord('#e4001b', { tekst: 'HEMA', maat: 0.74, kleur: '#ffffff', dikte: 700 })],
   [/^Etos/i, { ...woord('#ffffff', { tekst: 'etos', maat: 0.78, kleur: '#0095da', y: 0.48 }), huis: '#0095da' }],
   [/^Bruna/i, woord('#d50032', { tekst: 'Bruna', maat: 0.72, kleur: '#ffffff' })],

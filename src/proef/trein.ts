@@ -6,6 +6,7 @@ import { bouwSporen } from '@/lib/3d/spoor/bouwSporen';
 import { maakMaterialen } from '@/lib/3d/spoor/materialen';
 import { maakPadzoeker, padLengte, type Punt, type Spoorpad } from '@/lib/3d/spoor/spoorpad';
 import { PERRON_Y } from '@/lib/3d/spoor/wereld';
+import type { Ritscherm } from '@/lib/3d/trein/scherm/ritscherm';
 import type { Treinwereld } from '@/lib/3d/trein/treinwereld';
 import { laadTreinwereld } from '@/lib/3d/trein/voorwerk';
 
@@ -14,6 +15,16 @@ import { laadTreinwereld } from '@/lib/3d/trein/voorwerk';
  * en `van=langs,opzij,hoogte&naar=…` in meters vanaf de neus, gemeten boven het spoor.
  */
 const vraag = new URLSearchParams(location.search);
+/** Verzonnen rit, alleen om te zien of het scherm leesbaar is. */
+const VOORBEELD: Ritscherm = {
+  naar: 'Dordrecht', klok: '13:20', melding: null, via: [],
+  volgende: { naam: 'Schiedam Centrum', tijd: '13:24', later: 3, spoor: '3', ander: false },
+  daarna: [
+    { naam: 'Rotterdam Centraal', tijd: '13:30', later: 2, spoor: '8', ander: true },
+    { naam: 'Rotterdam Blaak', tijd: '13:36', later: 0, spoor: '2', ander: false },
+    { naam: 'Dordrecht', tijd: '13:52', later: 0, spoor: '5', ander: false },
+  ],
+};
 const getallen = (naam: string, anders: number[]) => vraag.get(naam)?.split(',').map(Number) ?? anders;
 
 /** Bocht met een straal van 400 meter, krap voor een station. */
@@ -92,7 +103,7 @@ export async function toon(canvas: HTMLCanvasElement) {
   };
   zetZon(Number(vraag.get('zon') ?? 30));
   trein.deuren.zet(Number(vraag.get('open') ?? 0));
-  trein.zetScherm('Volgende halte\nDelft');
+  trein.zetScherm(VOORBEELD);
   kijk(getallen('van', [trein.lengte / 2 - 14, 8, PERRON_Y + 1.4]), getallen('naar', [trein.lengte / 2, 1, 2]));
   Object.assign(window, { proef: { trein, toneel, kijk, zetZon } });
 }

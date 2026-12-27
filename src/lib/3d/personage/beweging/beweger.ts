@@ -5,6 +5,7 @@ import { BOTMAAT } from './gewrichten';
 import { matig } from './aard';
 import { houdFiets, volgRit, zetFietsen, zwaaiBeen } from './fietsen';
 import { dempBekken, onthoudTreden, volgTraploop, staOpTreden, vloerOnder, zoekTreden } from './trap';
+import { begintOpTrap, laatTrapLos } from './trap';
 import { opzij, volgAnker, volgTempo } from './anker';
 import { gangtempo, kiesGang, rendeel, naastElkaar, staandeel, zetGang } from './gang';
 import { armOmhoog, fluitBijMond, GEBAREN, seinen, slokdeel } from './gebaren';
@@ -195,15 +196,13 @@ export function maakBeweger(eigen: number) {
     landt: () => s.anker.landt,
     /** Vertelt wat er in de hand ligt; `null` is niets. */
     draag(wijze: Draagwijze | null, vingers = s.vingers, slok = BEKER, greep: Greep | null = null) {
-      s.last = wijze;
-      s.vingers = vingers;
-      s.slok = slok;
-      s.greep = greep;
+      [s.last, s.vingers, s.slok, s.greep] = [wijze, vingers, slok, greep];
       if (wijze) s.wijze = wijze;
     },
     beweeg(echt: Personagehouding, sec: number, drager: Drager, uit: Float32Array, begin: number) {
       const meteen = s.nieuw;
       const h = volgRolstoel(s.stoel, echt, sec, drager, meteen);
+      begintOpTrap(s.traploop, h);
       volgRit(s.rit, h, sec, drager.schaal, meteen);
       volgSprong(s.sprong, h, drager.schaal, s.aard);
       volg(s, h, sec, drager.schaal);
@@ -236,6 +235,7 @@ export function maakBeweger(eigen: number) {
       s.wijzer.zet(pose, h.hoek, (1 - s.vlieg) * (1 - s.rit.rijdt));
       schrijfBotten(uit, begin);
       zetGezicht(s, h, uit, begin + AANTAL_BOTTEN * BOTMAAT, sec);
+      laatTrapLos(s.traploop);
     },
   };
 }

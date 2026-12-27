@@ -110,7 +110,8 @@ export function maakHaltetrein({ rit, spoor, naam, type, trein, baan, dienst, ma
       const { fase, langs, nog } = stand;
       snelheid = fase === 'staat' || fase !== vorige || sec <= 0 ? 0 : (langs - was) / sec;
       const mee = rijd(langs, fase === 'staat' ? [] : [{ wie: null, plek: ik }, ...mensen.map((plek) => ({ wie: plek.wie, plek }))]);
-      if (fase === 'staat') trein.volgVertrek(nog, [ik, ...mensen]);
+      // Ook als hij net wegrijdt: anders doet de deurknop het nog even.
+      if (fase !== 'komt') trein.volgVertrek(fase === 'staat' ? nog : 0, [ik, ...mensen]);
       volgConducteur(sec);
       stand.instappen = fase === 'staat' && trein.kant !== null && vertrekstand(nog).instappen;
       // De trein moet weten waar iedereen nu is, niet waar ze stonden voor hij verschoof.

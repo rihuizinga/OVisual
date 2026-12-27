@@ -16,6 +16,7 @@ import type { Navigatie, Plaats, Stand, Vloer } from '../typen';
 import { bouwGewoonStation } from './gewoonStation';
 import { zoekOnderStraat } from '../aarde/onderStraat';
 import { opSpoorvrij, zoekSpoorvrij, type Spoorvrij } from '../aarde/spoorvrij';
+import { maakBijDeur } from './bijDeur';
 import { zoekLandingsplekken } from './landing';
 import { werkRuimte, type Ruimte } from './ruimte';
 import { maakStraat, type Straat } from './straat';
@@ -135,6 +136,9 @@ export function* werkStationsplaats(
   return {
     code, naam, spoorvrij, onder: zoekOnderStraat(wereld.vloeren), wereld, navigatie, binnen, straat, grond, begin,
     midden: plattegrond.station,
-    ruimte: { dicht: (x, y, z) => eigenRuimte.dicht(x, y, z) || (straat.dicht(x, y, z) && !opSpoorvrij(spoorvrij, x, z)) },
+    ruimte: {
+      bijDeur: maakBijDeur(wereld.vloeren),
+      dicht: (x, y, z) => eigenRuimte.dicht(x, y, z) || (straat.dicht(x, y, z) && !opSpoorvrij(spoorvrij, x, z)),
+    },
   };
 }

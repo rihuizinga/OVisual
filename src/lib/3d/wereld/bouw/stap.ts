@@ -121,7 +121,7 @@ function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, d
     kijker.zit(speler.stoel());
     const rondkijken = opFiets ? fiets.rondkijken() : undefined;
     kijker.ververs(sec, houding, loopt ? { ...houding, opRoute: speler.onderweg() || opFiets !== null, rondkijken } : null, soort);
-    zetDoorkijk((loopt || opFiets) && !kijker.doorEigenOgen() ? houding : null);
+    zetDoorkijk((loopt || opFiets) && !kijker.doorEigenOgen() ? houding : null, station.ruimte.bijDeur?.(houding));
     const [stoel, { praat }] = [speler.stoel(), reizigers];
     const inTrein = halte.binnen();
     praat?.kader(sec, houding, stoel || inTrein ? { stoel: houding, inTrein, staat: !stoel } : null);

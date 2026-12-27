@@ -7,8 +7,11 @@ import type { Plaats, Stand } from '../../wereld/typen';
 import { maakReiziger } from '../reiziger';
 import type { Reiziger } from '../typen';
 
+/** Een marktkoopman reikt je ook aan wat je koopt. */
+type Klantbezoek = Baliebezoek & { geeft?: boolean };
+
 export interface Werk {
-  volg: (sec: number, bezoek?: Baliebezoek) => Personagehouding;
+  volg: (sec: number, bezoek?: Klantbezoek) => Personagehouding;
 }
 
 export interface Medewerker {
@@ -20,7 +23,7 @@ interface Dienst {
   nr: number;
   /** Vast nummer, zodat je hier steeds dezelfde mensen treft en zij jou nog kennen. */
   wie: number;
-  dienst: 'reisinfo' | 'gemeente';
+  dienst: 'reisinfo' | 'gemeente' | 'markt';
   soort: Balie;
   plek: Stand;
   zit: boolean;
@@ -46,7 +49,7 @@ export function bezoekVan({ aandacht }: Reiziger, klant: Reiziger | null, scherm
 }
 
 /** Eén beeld verder. Met weinig beweging blijft iemand zonder bezoek stil zitten of staan. */
-export function werkVerder({ r, werk }: Medewerker, sec: number, bezoek: Baliebezoek, rustig: boolean) {
+export function werkVerder({ r, werk }: Medewerker, sec: number, bezoek: Klantbezoek, rustig: boolean) {
   const stil = rustig && !bezoek.bezoek && !r.houding.balie?.op;
   const { gezicht } = r.aandacht ?? {};
   r.houding = werk.volg(stil ? 0 : sec, bezoek);

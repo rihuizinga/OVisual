@@ -33,7 +33,7 @@ beforeEach(() => {
 afterEach(() => void vi.restoreAllMocks());
 
 /** Je zit in de trein, het station uit. `elk` gebeurt na elk beeld. */
-async function rijdWeg({ ingecheckt = true, kans = 1, omroept = () => false }) {
+async function rijdWeg({ ingecheckt = true, kans = 1, verdacht = false, omroept = () => false }) {
   // De proef speelt minuten in een oogwenk; laden duurt echte tijd. Daarom liggen de verhalen vooraf klaar.
   const gesprekken = await teksten.laadGesprekken();
   const reis = maakProefreis();
@@ -46,6 +46,7 @@ async function rijdWeg({ ingecheckt = true, kans = 1, omroept = () => false }) {
   reis.speler.gaZitten(doel);
   let gesprek: Praatstand | null = null;
   const [berichten, piepjes, zinnen]: [string[], boolean[], string[]] = [[], [], []];
+  const bijGevraagd = vi.fn();
   const trein = () => reis.rijdt()?.trein ?? eigen()?.trein;
   const speler = { get plek() { return reis.speler.stand(); }, vx: 0, vz: 0 };
   const praat = maakPraat({
@@ -60,7 +61,7 @@ async function rijdWeg({ ingecheckt = true, kans = 1, omroept = () => false }) {
     rit: () => (reis.rijdt() ? { trein: reis.rijdt()!.trein, nogSec: reis.rijdt()!.nogSec() } : null),
     speler: { stand: reis.speler.stand, zit: () => reis.speler.stoel() !== null },
     ingecheckt: () => ingecheckt, piep: (goed) => piepjes.push(goed), praat: praat.dienst, bijBericht: (tekst) => berichten.push(tekst),
-    toeval: maakToeval(2), kans, omroept,
+    toeval: maakToeval(2), kans, omroept, verdacht: () => verdacht, bijGevraagd,
   });
   const conducteur = () => trein()?.conducteur?.passagier() ?? null;
   const tot = (klaar: () => boolean, langst: number, elk = () => {}) => reis.tot(() => {
@@ -71,7 +72,7 @@ async function rijdWeg({ ingecheckt = true, kans = 1, omroept = () => false }) {
   }, langst);
   const knop = () => controle.dingen()?.[0]?.handelingen()[0];
   expect(await tot(() => reis.rijdt() !== null, 300)).toBe(true);
-  return { reis, trein, controle, praat, berichten, piepjes, zinnen, conducteur, tot, knop, gesprek: () => gesprek };
+  return { reis, trein, controle, praat, berichten, piepjes, zinnen, conducteur, tot, knop, bijGevraagd, gesprek: () => gesprek };
 }
 
 test('de conducteur loopt van stoel naar stoel, komt ook bij jou, en je pas is goed', { timeout: 240_000 }, async () => {
@@ -121,12 +122,14 @@ test('de conducteur loopt van stoel naar stoel, komt ook bij jou, en je pas is g
   expect(conducteur()).toBeNull();
 });
 
-test('niet ingecheckt is een rustig gesprek; daarna loopt hij door', { timeout: 240_000 }, async () => {
-  const { reis, conducteur, controle, praat, berichten, piepjes, tot, knop, gesprek } = await rijdWeg({ ingecheckt: false });
+test('na een sprong over het poortje komt hij zeker langs voor een rustig gesprek', { timeout: 240_000 }, async () => {
+  const rit = await rijdWeg({ ingecheckt: false, kans: 0, verdacht: true });
+  const { bijGevraagd, reis, conducteur, controle, praat, berichten, piepjes, tot, knop, gesprek } = rit;
   expect(await tot(() => knop()?.naam === 'Laat je pas zien', 300)).toBe(true);
   knop()!.doe();
   expect(await tot(() => gesprek() !== null, 15)).toBe(true);
   expect(berichten).toEqual([NIET_GOED]);
+  expect(bijGevraagd).toHaveBeenCalledOnce();
   expect(piepjes.at(-1)).toBe(false);
   expect(gesprek()!.naam).toBe('Conducteur');
   expect(gesprek()!.keuzes.length).toBeGreaterThan(1);

@@ -1,11 +1,12 @@
 import { wachten } from './wachten/wachten';
 import type { Gebaar } from '../../wereld/typen';
 import { glij } from '../vorm/veld';
+import { klappen } from './hand/klappen';
 import { sluitOm, zetVingers } from './hand/vingers';
 import { naar, POSE, zetArm, type Pose } from './pose';
 
 /** Een gebaar legt zijn bewegingen over staan, lopen of zitten heen; `w` is hoe ver het al begonnen is. */
-type Beweging = (p: Pose, w: number, tijd: number, eigen: number, sinds: number, dienst: boolean, zit: number) => void;
+export type Beweging = (p: Pose, w: number, tijd: number, eigen: number, sinds: number, dienst: boolean, zit: number) => void;
 
 const golf = (tijd: number, traag: number, eigen: number) => Math.sin(tijd / traag + eigen * 6.283);
 const puls = (x: number) => Math.max(0, x) ** 3;
@@ -117,4 +118,6 @@ const kijken: Beweging = (p, w, tijd, eigen, sinds, dienst) => {
   p[POSE.hoofdKnik]! += w * 0.1 * (0.6 + golf(tijd, 2.3, eigen));
 };
 
-export const GEBAREN: Partial<Record<Gebaar, Beweging>> = { praten, luisteren, zwaaien, telefoon, koffie, kijken, wachten, fluiten };
+export const GEBAREN: Partial<Record<Gebaar, Beweging>> = {
+  praten, luisteren, zwaaien, telefoon, koffie, kijken, wachten, fluiten, klappen,
+};

@@ -145,3 +145,21 @@ test('met weinig beweging blijft iedereen zitten', async () => {
   await speel(20, bijZuil());
   expect(waar().slice(0, eerst.length)).toEqual(eerst);
 });
+
+test('zit je aan de balie, dan kun je de medewerker tegenover je aanspreken', async () => {
+  begin();
+  let vrij = 0;
+  for (const [i, { stoelen }] of hal().balies.entries()) {
+    for (const id of stoelen) {
+      const stoel = delft.station.zitplekken.find((een) => een.id === id)!;
+      await speel(0.2, stoel);
+      // Is er al een andere bezoeker, dan wacht je even.
+      if (medewerkers()[i]!.balie!.bezet) continue;
+      vrij++;
+      const dingen = reizigers.praat!.dingen(stoel, true);
+      expect(dingen.map(({ id: wie }) => wie)).toEqual([`reiziger-${medewerkers()[i]!.wie}`]);
+      expect(dingen[0]!.zittend).toBe(true);
+    }
+  }
+  expect(vrij).toBeGreaterThan(3);
+});

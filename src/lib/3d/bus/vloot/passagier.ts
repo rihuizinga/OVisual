@@ -1,7 +1,6 @@
 import type { Bedienbaar, Plaats, Stand } from '../../wereld/typen';
-import { naarBus } from '../binnen/ligging';
-import { kiesStoel } from '../binnen/stoelkeuze';
 import { afstandTot } from './binnenin';
+import { maakDeurgang } from './deurgang';
 import { busdingen } from './instap';
 import type { Busgebeurtenis } from '../rit/busrit';
 import type { Voertuigsoort } from '../soort/typen';
@@ -9,8 +8,6 @@ import type { RijdendeBus } from './bus';
 
 /** Na zoveel seconden zegt de app iets over inchecken, en na zoveel dat je in de deur staat. */
 const [HERINNER_S, IN_DEUR_S] = [4, 3];
-/** Zo lang wacht de chauffeur hooguit op wie "Instappen" koos. */
-const WACHT_S = 12;
 /** Alleen bij een bus die zo dichtbij is, kijken we of je erin kunt. */
 const DICHTBIJ_M = 5;
 /** Een paar stappen. */
@@ -29,9 +26,6 @@ export interface Buslink {
   bijBericht: (tekst: string) => void;
   speel: (wat: Busgeluid, plek: Plaats, soort: Voertuigsoort['naam']) => void;
 }
-
-/** Laat de speler ergens heen lopen. */
-export type Buslopen = (plek: Stand, naam: string, na: () => void) => void;
 
 /** Zegt elk ding maar één keer per rit; `meld` geeft terug of het nieuw was. */
 function maakMelder(bijBericht: Buslink['bijBericht']) {
@@ -75,7 +69,7 @@ function vertelRit(bus: RijdendeBus, nu: number, { kanEruit, speel }: Buslink, {
 }
 
 /** Je kaart: ingecheckt of niet. */
-function maakKaart({ bijBericht, speel }: Buslink, melder: Melder, soort: () => Voertuigsoort['naam']) {
+export function maakKaart({ bijBericht, speel }: Buslink, melder: Melder, soort: () => Voertuigsoort['naam']) {
   let ingecheckt = false;
   return {
     ingecheckt: () => ingecheckt,
@@ -98,45 +92,12 @@ function maakKaart({ bijBericht, speel }: Buslink, melder: Melder, soort: () => 
   };
 }
 
-/** Een fijne vrije stoel bij deze plek, liever niet vlak achter de wand van de chauffeur: daar zie je weinig. */
-function vrijeStoel(bus: RijdendeBus, ik: Plaats): Stand | null {
-  const { achterWand, lang } = bus.soort;
-  const ver = (plek: Plaats) =>
-    Math.hypot(plek.x - ik.x, plek.z - ik.z) + (naarBus(bus.stand(), plek).z < achterWand ? lang : 0);
-  const stoel = kiesStoel(bus.zitplekken(), ver);
-  return stoel ? { ...stoel.gang, hoek: stoel.hoek } : null;
-}
+export type Kaart = ReturnType<typeof maakKaart>;
 
 /** Waar je bent, in één zin. */
 function zegWaar({ rit, rijweg: { verder }, vertrek, soort }: RijdendeBus, zit: boolean): string {
   const hier = `Je ${zit ? 'zit' : 'staat'} in ${soort.naam} ${vertrek.lijn} naar ${vertrek.bestemming}.`;
   return rit.fase === 'rijdt' && rit.stop > 0 ? `${hier} De volgende halte is ${verder[rit.stop - 1]}.` : hier;
-}
-
-/** Lopen door de deur. Zolang je dat doet, wacht de chauffeur op je. */
-function maakInstap({ checkIn, checkUit, ingecheckt }: ReturnType<typeof maakKaart>, doorlopen: Buslink['doorlopen']) {
-  let loop: Buslopen = () => {};
-  let nogEven = 0;
-  const klaar = () => void (nogEven = 0);
-  return {
-    zetLoper: (nieuw: Buslopen) => void (loop = nieuw),
-    bezig: () => nogEven > 0,
-    ververs: (sec: number) => void (nogEven = Math.max(0, nogEven - sec)),
-    stapIn(bus: RijdendeBus, binnen: Stand, lezer: Plaats) {
-      nogEven = WACHT_S;
-      loop(binnen, `${bus.soort.naam} ${bus.vertrek.lijn}`, () => {
-        klaar();
-        checkIn(lezer);
-        const stoel = vrijeStoel(bus, binnen);
-        if (stoel) loop(stoel, 'de stoelen', () => {});
-      });
-    },
-    stapUit(bus: RijdendeBus, buiten: Stand, lezer: Plaats) {
-      nogEven = WACHT_S;
-      if (ingecheckt()) checkUit(lezer);
-      loop(doorlopen(bus, buiten), 'de halte', klaar);
-    },
-  };
 }
 
 /** Uit deze bus kwam je net. Pas als je een paar stappen weg bent geweest, vragen we of je er weer in wilt. */
@@ -156,7 +117,7 @@ function maakNetUit() {
 export function maakPassagier(link: Buslink) {
   const melder = maakMelder(link.bijBericht);
   const kaart = maakKaart(link, melder, () => bus?.soort.naam ?? 'bus');
-  const instap = maakInstap(kaart, link.doorlopen);
+  const instap = maakDeurgang(kaart, link.doorlopen);
   const netUit = maakNetUit();
   let bus: RijdendeBus | null = null;
   let [sinds, inDeur] = [0, 0];
@@ -204,6 +165,8 @@ export function maakPassagier(link: Buslink) {
       }
       vertelRit(bus, nu, link, melder);
     },
+    /** Loop je nu door een deur? Dan kijk je even door je eigen ogen, anders gaat de camera door de wand en de chauffeur. */
+    doorDeur: (ik: Plaats, onderweg: boolean) => bus?.inDeur(ik) === true || instap.doorDeur(ik, onderweg),
     /** Waar je bent, als je in de bus bent. */
     waar: (zit: boolean): string | null => bus && zegWaar(bus, zit),
   };

@@ -5,6 +5,7 @@
 - `pandkleuren.py stations.json panden.parquet server/osm/pandkleuren.json.gz`: houdt over wat binnen 700 meter van een station ligt.
 - `vasteKaart.ts`: maakt het straatbestand dat met de website meekomt, zie `docs/omgeving.md`.
 - `noordKaart.ts`: maakt `DT-noord.json`, de straten bij tramhalte Noordeinde (BGT). Daarna `verrePaden.py` erop voor de looppaden.
+- `verkeersborden.ts`: maakt de verkeersborden van Delft (NDW). Draai dit opnieuw als de kaart of de lantaarns veranderen.
 - De `.txt`-bestanden zijn losse gereedschappen, geen code van de app. Haal `.txt` eraf in een kladmap om ze te gebruiken.
   - `reeks.cjs`: meerdere schermfoto's van `/proef.html?stuk=omgeving` in één browser, met tijd, tekenopdrachten en driehoeken.
   - `gewicht.cjs [plek ...]`: driehoeken en tekenopdrachten per beeld op 390 bij 844, met schaduw, op `markt`, `stationsplein` en `gracht`,

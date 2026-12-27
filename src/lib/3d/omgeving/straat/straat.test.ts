@@ -92,7 +92,7 @@ describe('straat uitrekenen', () => {
     expect(banden.filter(([x, z]) => Math.abs(x) < 2.9 && z < 12)).toEqual([]);
     const overkant = banden.filter(([, z]) => z > 18).map(([x]) => x);
     expect([Math.min(...overkant), Math.max(...overkant)]).toEqual([-20, 20]);
-    const los = delen.map((stuk) => (stuk === brug ? { ...brug, eigenDek: true as const } : stuk));
+    const los = delen.map((stuk) => (stuk === brug ? { ...brug, elders: Infinity } : stuk));
     const zonderDek = bereidStraatVoor({ delen: los, openingen: [], straal: 50 }, null);
     const asfalt = ({ vloeren }: typeof uit) => vlakteVan(vloeren.find(([soort]) => soort === 'asfalt')![1]).totaal;
     expect(asfalt(uit) - asfalt(zonderDek.rond([0, 5]))).toBeCloseTo(60, 1);

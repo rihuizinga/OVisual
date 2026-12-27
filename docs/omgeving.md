@@ -189,6 +189,9 @@ straat.opruimen();
 | Maat en indeling van ramen, deuren, nissen, balkon en topstuk; alle kleuren | Geschat, naar een beschrijving van foto's van de eigenaar |
 
 - `gevels/huizen.ts` heeft de maten van alle huizen; `dt.ts` geeft de gewone gebouwen dezelfde kleur. Er staan bewust geen zaaknamen.
+  Zuidkant: het monumentenregister (RCE) noemt een klokgevel bij Markt 57 en 59, puntgevels bij 39 en een rechte lijst bij 27, 29, 43 en 65;
+  nummer 53 heeft een hoog schilddak. Dat 61 donker is met lichte banden en 53 lichtblauw, is afgeleid uit een beschrijving van een foto van
+  de eigenaar en de volgorde van de huizen; de andere kleuren zijn geschat.
   De noordrij staat 42 centimeter naar voren, want de goten steken daar uit. Bij drie huizen is de goot bewust hoger gezet dan gemeten,
   zodat de top geen ramen afdekt.
 - Van november tot en met maart staan er minder tafels. De parasols staan het hele jaar open en klappen dicht als het regent. De kerstboom
@@ -207,17 +210,22 @@ straat.opruimen();
 - `kramen/`: de weekmarkt, op donderdag. Dat de markt dan op de Markt staat is bekend; de uren (9 tot 17), de rijen, de soorten kramen en
   de kleuren zijn geschat. Of het marktdag is, beslist de wereld als je hem opent.
   Na vijven verdwijnen de waren vanzelf, ook als je er al bent; de lege kramen blijven staan, want daar loop je omheen. Het fruit, de kaas,
-  het brood, de kleding en de strepen van het zeil zijn getekend in het materiaal (`tekenWaren.ts`), zonder losse stukken. Op de borden staat wat er te koop is, nooit
-  een naam.
-- Marktkooplui: `kramen/verkoopplekken.ts` kiest hooguit vier plekken, één per soort waar, bij de dichtstbijzijnde kramen die je van voren
-  ziet (`verkopersBij`; leeg zonder markt). `kramen/verkopers.ts` tekent ze daar met `kraamwerk.ts` van Personage. Kun je straks met ze
-  praten, dan neemt het personeel van Reizigers dat over en gaat `verkopers.ts` weg.
+  het brood, de kleding en de strepen van het zeil zijn getekend in het materiaal (`tekenWaren.ts`), zonder losse stukken. Op de borden
+  staat wat er te koop is, nooit een naam.
+- Kopen op de markt: `kramen/aanbod.ts` zegt wat er in elk vak ligt en wat dat kost; op het kaartje (`tekenPrijs.ts`) staat dezelfde prijs als
+  op de knop. Alle prijzen zijn verzonnen. `kramen/kopen.ts` zet bij de kramen vlak bij jou een kassa van Winkel neer (`winkel/kraam/`),
+  alleen op een marktdag; na vijven zegt een kraam dat hij dicht is. Kleding kun je nog niet kopen.
+  `kramen/aanreiken.ts` onthoudt welke verkoper jou iets aangeeft. De camera blijft buiten de kramen.
+- Marktkooplui horen bij het personeel van Reizigers (`reizigers/markt/kooplui.ts`): hooguit acht, twee per soort waar, bij de
+  dichtstbijzijnde kramen die je van voren ziet (`kiesPlek` in `kramen/verkoopplekken.ts`). Hun bewegingen komen uit `kraamwerk.ts` van Personage.
 - Geluid (`wereld/klank/markt.ts`): klokken, orgel, vijf plekken met stemmen en servies, en duiven die koeren en opvliegen. Hoe druk een
   terras klinkt is geschat per uur; bij regen en in de nacht is het stil.
 - `infoborden.ts`: naast Hugo de Groot staat een bordje dat je kunt lezen. Het bordje zelf is bedacht; de feiten zijn algemeen bekend.
 - `orgel/` is er binnen 150 meter. Muziek en poppen lezen allebei `orgelNu`, dus ze lopen gelijk. Het front is één eigen tekening van 1024 bij 512.
 - Al het andere deelt één materiaal zonder plaatjes. Muren en daken gebruiken dezelfde tekening als de huizen eromheen (`teken.ts`).
 - De klokken wijzen de Nederlandse tijd aan; de wijzers tekent de grafische kaart.
+- De markt op een andere dag zien: zet in een browserproef de klok vast vóór het laden, met
+  `page.clock.install({ time: new Date('2026-12-31T11:00:00Z') })`, een donderdag om 12 uur, en open dan de wereld van Delft.
 - Bekijken: `/proef.html?stuk=markt` (zonder internet). Een test kijkt van alle kanten of er geen vlak binnenstebuiten staat.
 
 ## De Domtoren
@@ -323,6 +331,11 @@ eroverheen lopen, op precies de plek waar de loopvloer dat ook doet (`navigatie/
 dan ligt daar wel een band. De leuningen (`straat/kaart/leuningen.ts`) volgen voorbij de boog de waterkant tot op de straat, en tussen
 twee bogen staat een dichte pijler. Op een brug smaller dan 3,5 meter zetten we geen fietsen. Dat er in het echt geen drempel ligt, is een aanname: de kaart kent geen stoeprandhoogtes.
 
+De kaart van Delft bestaat uit "bij het station" en "verderop". Een gracht die van het ene naar het andere loopt staat verderop als
+`elders`: getekend wordt hij maar één keer, maar bruggen en kades zien hem wel. Een "muur" op een brug is in de hoogtekaart maar 8 cm
+hoog; dat is dus de stenen rand onder de leuning. Nog open: 34 van de 93 brugdekken in de binnenstad hebben op onze kaart geen wegdeel,
+de meeste omdat ze ten oosten of noorden van de kaart liggen.
+
 ## Straatspullen
 
 Bomen, lantaarns, bankjes, fietsenrekken, bakken en paaltjes staan op hun echte plek uit de BGT (`/api/buitenspullen`).
@@ -339,6 +352,22 @@ materiaal op straat krijgt `metDoorkijk`; de camera hoeft er dan niet voor te ve
 Gebruik: `straat.spullen.zet(plekken)` geeft de obstakels voor de navigatie terug. Roep daarna elk beeld `straat.spullen.ververs(camera)` aan.
 Mag later komen dan de straat. Zonder bron is het antwoord leeg en blijft de straat zoals hij is.
 Wat met water of muur aan twee kanten de weg zou afsluiten, wordt wel getekend maar houdt je niet tegen.
+
+## Verkeersborden
+
+`straatbeeld/` zet in Delft de echte verkeersborden neer, van het station tot en met de binnenstad en Noordeinde.
+- Bron: het Nationaal Dataportaal Wegverkeer (NDW). Rijkswaterstaat geeft dezelfde gegevens uit onder CC0; de eigen licentietekst van
+  NDW konden we niet openen. We vermelden de bron dus altijd.
+- `node scripts/omgeving/verkeersborden.ts` maakt `services/omgeving/straatbeeld/DT.json` (9 kB ingepakt). De app vraagt niets live op.
+- **Uit de bron**: soort, getal, onderbord en plek. Zo'n 87% staat daar al op de stoep; de rest schuift naar de dichtstbijzijnde stoep,
+  hooguit vier meter. Borden binnen 60 cm van elkaar hangen aan één paal. Staat er binnen een meter een lantaarn, dan hangen ze daaraan.
+- `bearing` is de rijrichting van wie het bord leest, afgerond op een windstreek. Nagerekend met de rijrichting in het Nationaal
+  Wegenbestand: van de 105 eenrichtingsborden langs hun straat klopten er 104. De lijn van de weg maakt de richting precies.
+- **Geschat**: maten en hoogte (onderkant op 2,2 meter). Zonecode `ZO` legt NDW niet uit; wij maken er een gewoon zonebord van.
+- **Niet geplaatst**: onbekende codes, borden zonder het getal dat erop hoort, borden boven de weg, wat sinds 2021 niet meer gezien is,
+  en codes waarvan we het plaatje niet zeker weten (zoals L4, L10 en C22a). Een kenteken op een onderbord slaan we nooit op.
+- `beeld/borden.ts` beschrijft elk bord en `beeld/tekens.ts` de tekens. Een code erbij is daar één regel; draai daarna het script.
+- Alle palen en borden samen zijn één tekenopdracht, plus één voor de schaduw.
 
 ## Rond station Delft: plein, gevel en kade
 

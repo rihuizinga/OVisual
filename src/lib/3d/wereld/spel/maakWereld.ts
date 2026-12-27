@@ -5,6 +5,7 @@ import { hollandsSpoorHindernissen } from '@/lib/3d/omgeving/bijzonder/hollandss
 import { marktHindernissen } from '@/lib/3d/omgeving/bijzonder/markt/hindernissen';
 import { rotterdamHindernissen } from '@/lib/3d/omgeving/bijzonder/rotterdam/hindernissen';
 import type { Buitenspullen } from '@/lib/3d/omgeving/spullen';
+import { bordhindernissen, type Straatbeeld } from '@/lib/3d/omgeving/straatbeeld';
 import type { Grond } from '@/lib/wegen/grond';
 import type { Weer } from '@/services/ov/types';
 import { maakMeerijden } from '@/lib/3d/wereld/halte/meerijden';
@@ -67,17 +68,25 @@ function maakKnoppen(spel: () => Spel, { aarde }: Doek, invoer: Invoer, metTijde
     },
     /** Echte straten rond het station; tot die er zijn, loop je over smalle paden. */
     zetKaart(kaart: Grond) {
-      const { station, opKaart } = spel().bouw;
+      const { station, opKaart, autos } = spel().bouw;
       if (!station.metStraten) return;
       station.straat.leg(kaart);
       const eigen = [marktHindernissen, hollandsSpoorHindernissen, rotterdamHindernissen];
       station.straat.zetSpullen(eigen.flatMap((van) => van(opKaart.midden)));
       aarde.zetKaart(kaart, opKaart);
+      autos.zetKaart(kaart);
     },
     /** Bomen, lantaarns en bankjes op straat; je loopt er omheen. */
     zetSpullen(spullen: Buitenspullen) {
-      const { station, opKaart } = spel().bouw;
+      const { station, opKaart, autos } = spel().bouw;
       aarde.zetSpullen(spullen, station.straat.zetSpullen, opKaart);
+      autos.zetSpullen(spullen);
+    },
+    /** Verkeersborden op hun echte plek; ook daar loop je omheen. */
+    zetStraatbeeld(straatbeeld: Straatbeeld) {
+      const { station, opKaart } = spel().bouw;
+      station.straat.zetSpullen(bordhindernissen(straatbeeld, opKaart.midden));
+      aarde.zetStraatbeeld(straatbeeld, opKaart);
     },
     zetHaltevertrekken: ((vertrekken) => spel().nieuws.zetHaltevertrekken(vertrekken)) as Spel['nieuws']['zetHaltevertrekken'],
     kleedOm: () => spel().nieuws.kleedOm(),

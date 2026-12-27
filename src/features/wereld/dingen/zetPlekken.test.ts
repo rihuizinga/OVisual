@@ -45,6 +45,14 @@ test('waar het ding ook staat, de knoppen blijven in beeld en buiten het deel wa
   }
 });
 
+test('spreekt iemand je aan, dan hangen de knoppen lager, onder het gezicht', () => {
+  const { vak, kaart, echt } = maak();
+  echt.removeAttribute('data-altijd');
+  echt.toggleAttribute('data-laag', true);
+  zetPlekken(vak, { ding: { x: 0.5, y: 0.7 }, rondom: [] });
+  expect(kaart()).toEqual([115, 448]);
+});
+
 test('elk ding dichtbij krijgt een stip, en een stip zonder ding is weg', () => {
   const { vak, stippen, plek } = maak();
   zetPlekken(vak, { ding: null, rondom: [{ x: 0.1, y: 0.5 }] });

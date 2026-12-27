@@ -7,7 +7,7 @@ import { ovService } from '@/services/ov/ovService';
 import { useWeer } from '@/services/ov/useWeer';
 import { BEGINBEELD, Laadscherm } from './beeld/Laadscherm';
 import { laatDoorlopen } from './beeld/laatDoorlopen';
-import { Werelduitleg } from './beeld/Werelduitleg';
+import { Rondloopuitleg } from './menu/Rondloopuitleg';
 import { useHaltevertrekken } from './ophalen/useHaltevertrekken';
 import { useStraat } from './ophalen/useStraat';
 import { haalStation } from './ophalen/wereldbron';
@@ -46,6 +46,7 @@ export function WereldScherm({ station, onTerug, onVliegen, personage, briefje, 
   const haltevertrekken = useHaltevertrekken(id);
   const kaart = useStraat(id);
   const { data: spullen } = useOphalen(useCallback((signal: AbortSignal) => omgevingService.buitenspullen(id, signal), [id]));
+  const { data: straatbeeld } = useOphalen(useCallback((signal: AbortSignal) => omgevingService.straatbeeld(id, signal), [id]));
   const weer = useWeer(id);
   const [laden, setLaden] = useState(BEGINBEELD);
   const mis = !data && !bezig;
@@ -57,7 +58,7 @@ export function WereldScherm({ station, onTerug, onVliegen, personage, briefje, 
       {data && (
         <WereldBeeld
           gegevens={data}
-          {...{ kaart, spullen, weer, vertrekken, haltevertrekken, personage, onVliegen, briefje, begin }}
+          {...{ kaart, spullen, straatbeeld, weer, vertrekken, haltevertrekken, personage, onVliegen, briefje, begin }}
           onIncheck={setIngecheckt}
           onRit={setRit}
           onStation={setHier}
@@ -66,7 +67,11 @@ export function WereldScherm({ station, onTerug, onVliegen, personage, briefje, 
       )}
       {!mis && <Laadscherm naam={(laden.stand !== 'terug' && zoekStartplek(begin?.id)?.naam) || naam} beeld={data ? laden : BEGINBEELD} />}
       <div className={styles.kop}>
-        <Schermkop titel={rit ? treinsoort(rit.trein) : naam} onTerug={onTerug} uitleg={<Werelduitleg weer={weer} />}>
+        <Schermkop
+          titel={rit ? treinsoort(rit.trein) : naam}
+          onTerug={onTerug}
+          uitleg={<Rondloopuitleg weer={weer} borden={Boolean(straatbeeld)} />}
+        >
           {rit ? <Volgendehalte rit={rit} /> : <Inchecktteken ingecheckt={ingecheckt} />}
         </Schermkop>
       </div>

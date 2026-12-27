@@ -1,10 +1,9 @@
 import { expect, test } from 'vitest';
+import { maakKraamwerk } from '../../../../personage/beweging/markt/kraamwerk';
 import { NOORDKANT } from '../terras/maten';
-import { KRAAM, KRAMEN, SOORTEN } from './maten';
-import { kiesPlek, klantBij, verkoopplekken, verkopersBij } from './verkoopplekken';
-import { maakVerkopers } from './verkopers';
+import { KRAAM, KRAMEN } from './maten';
+import { kiesPlek, klantBij, kramenBij, verkoopplekken } from './verkoopplekken';
 
-const DONDERDAG = Date.parse('2026-07-02T12:00:00Z');
 const plekken = verkoopplekken(NOORDKANT.PLEK);
 const ver = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -13,7 +12,7 @@ test('elke verkoper kijkt over zijn eigen tafel heen, met de rug naar de kraam e
   for (const plek of plekken) {
     const voor = { x: plek.x + Math.sin(plek.hoek), z: plek.z - Math.cos(plek.hoek) };
     const buur = plekken.filter((ander) => ander !== plek).sort((a, b) => ver(a, plek) - ver(b, plek))[0]!;
-    expect(ver(buur, plek)).toBeCloseTo(KRAAM.diep + 0.1, 3);
+    expect(ver(buur, plek)).toBeCloseTo(KRAAM.diep + 0.1 - 2 * 0.28, 3);
     expect(ver(buur, voor)).toBeGreaterThan(ver(buur, plek) + 0.9);
   }
 });
@@ -39,28 +38,20 @@ test('achter een kraam langs zie je geen verkoper, ervoor wel, en hij draait zic
   }
 });
 
-test('verkopers komen alleen op een marktdag, in stukjes, en gaan weer weg', { timeout: 60_000 }, () => {
-  const [leeg, vol] = [maakVerkopers(false), maakVerkopers(true)];
-  const loop = (werk: typeof vol, ik: { x: number; z: number }) => {
-    for (let i = 0; i < 5000 && werk.ververs(ik, performance.now() + 3, DONDERDAG); i++);
-  };
-  for (const werk of [leeg, vol]) {
-    werk.zet(NOORDKANT.PLEK);
-    loop(werk, plekken[0]!);
+test('na een paar tellen staat de verkoper recht voor je, met het hele lijf naar je toe', () => {
+  for (const [nummer, plek] of plekken.entries()) {
+    const werk = maakKraamwerk(plek, nummer + 1);
+    const ik = { x: plek.x + Math.sin(plek.hoek) * 2.5, z: plek.z - Math.cos(plek.hoek) * 2.5 };
+    for (let i = 0; i < 90; i++) werk.volg(0.05, { bezoek: klantBij(plek, ik) });
+    const { x, z, hoek, snelheid } = werk.volg(0.05, { bezoek: klantBij(plek, ik) });
+    expect(snelheid).toBe(0);
+    expect(Math.cos(hoek - plek.hoek)).toBeGreaterThan(0.99);
+    expect(ver({ x, z }, plek)).toBeLessThan(0.5);
   }
-  expect(leeg.groep.children).toHaveLength(0);
-  expect(vol.groep.children).toHaveLength(1);
-  loop(vol, { x: 500, z: 0 });
-  expect(vol.groep.children).toHaveLength(0);
-  expect(SOORTEN).toHaveLength(4);
 });
 
-test('hooguit vier verkopers tegelijk, elk met andere waar, en geen op een dag zonder markt', () => {
-  const er = verkopersBij(NOORDKANT.PLEK, plekken[0]!, DONDERDAG);
-  expect(er.length).toBeGreaterThan(1);
-  expect(new Set(er.map(({ soort }) => soort)).size).toBe(er.length);
-  expect(er.length).toBeLessThanOrEqual(4);
-  expect(verkopersBij(NOORDKANT.PLEK, plekken[0]!, DONDERDAG + 864e5)).toEqual([]);
-  expect(verkopersBij(NOORDKANT.PLEK, plekken[0]!, DONDERDAG + 4 * 36e5)).toEqual([]);
+test('alleen vanaf een station in de buurt loop je naar de markt', () => {
+  expect(kramenBij({ lat: 52.0067, lng: 4.3564 })).toHaveLength(KRAMEN.length);
+  expect(kramenBij({ lat: 52.0808, lng: 4.3247 })).toEqual([]);
   expect(new Set(plekken.map(({ nummer }) => nummer)).size).toBe(KRAMEN.length);
 });

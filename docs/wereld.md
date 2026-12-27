@@ -59,6 +59,10 @@ gebaar `fluiten`), Geluid (`fluitje`) en Reizigers (niet meer instappen na het f
 
 Elk geluid hoort bij iets wat je kunt zien, op de plek waar het gebeurt, en verdwijnt met de afstand.
 
+Publiek (`src/lib/3d/publiek`) laat mensen blijven staan bij muziek en na afloop klappen. Wie muziek maakt, geeft een `Optreden`;
+wie mensen heeft, geeft een `Zaal`. Elke klap klinkt op het moment dat iemands handen elkaar raken (`houding.klap` is dan 0), dus
+zonder mensen is er geen applaus. Wie binnen zes minuten een trein heeft, komt niet luisteren.
+
 ## Reizigers
 
 `maakReizigers` uit `src/lib/3d/reizigers` laat mensen binnenlopen, wachten, zitten en weer weggaan.
@@ -82,6 +86,9 @@ Elk geluid hoort bij iets wat je kunt zien, op de plek waar het gebeurt, en verd
   bent. Wie het is, is toeval; naar uiterlijk kijken we niet. Het poortje wordt rood (`poorten.alarm`) en `bijAlarm` geeft de plek door.
 - Jij kunt het ook (`wereld/gebruik/zonderKaart.ts`): over een dicht poortje springen, of vlak achter een ander aan. Je blijft dan niet
   ingecheckt en het alarm gaat. Een route die vanzelf loopt, checkt altijd gewoon in.
+- Na jouw alarm komt er iemand van de NS (`reizigers/hulp/`): die loopt van de balie, een ingang of een trap naar je toe, loopt mee als je
+  doorloopt en geeft het na 40 tellen op. Kiezen kan: alsnog inchecken, een kaartje of een boete in speelgeld, zonder bedrag. Los je het
+  niet op, dan komt de conducteur in de trein zeker langs. `maakBezoek` en `maakVolger` zijn ook bruikbaar voor een ander die naar je toe komt.
   Wie in de trein zit, schuift mee met de trein en loopt niet. Een gesprek stopt als de trein van die persoon er is.
 - Praten (`praat/`): wie je aanspreekt met de knop "Praat", blijft staan tot je weggaat. De verhalen staan in `src/gesprekken`; bestemming en
   vertraging daarin komen alleen uit echte vertrektijden. Je hoort één zin tegelijk om je heen, en nooit iets terwijl je zelf praat.

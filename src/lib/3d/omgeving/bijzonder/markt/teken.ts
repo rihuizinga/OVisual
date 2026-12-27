@@ -1,6 +1,7 @@
 import { DAK } from '../../pand/glsl/dak';
 import { REKENHULP } from '../../pand/glsl/hoekpunt';
 import { MUUR } from '../../pand/glsl/muur';
+import { PRIJS, PRIJS_KOP } from './tekenPrijs';
 import { PLAAT, PLAAT_KOP } from './tekenPlaat';
 import { WAREN, WAREN_KOP } from './tekenWaren';
 import { PER_M } from './vorm/metselaar';
@@ -104,6 +105,7 @@ export const KOP = `
   ${OPSCHRIFT}
   ${KRIJT}
   ${WAREN_KOP}
+  ${PRIJS_KOP}
   ${PLAAT_KOP}`;
 
 /** Regen trekt donkere strepen over oude natuursteen, het meest op de plekken die nooit droog waaien. */
@@ -184,6 +186,7 @@ export const TEKEN = `
   else if (stof == ${STOF.lamp}) gloed = kleur * (0.35 + 2.2 * lampen);
   else if (stof == ${STOF.krijt}) kleur = krijt(kleur, vPlek, pix);
   ${WAREN}
+  ${PRIJS}
   ${PLAAT}
   // Achter een paar ramen brandt 's avonds licht.
   if (stof == ${STOF.ruitjes} || stof == ${STOF.lood}) {

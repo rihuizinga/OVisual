@@ -177,6 +177,7 @@ export function maakKlank(
   return {
     knop: geluid.instellingen,
     piano: geluid.piano,
+    klap: geluid.klap,
     /** Wat er in een winkel gebeurt, op de plek zelf. */
     winkel: (klank: Winkelklank, plek: Plaats) => loop.winkel(() => plek)(klank, ''),
     stappen,

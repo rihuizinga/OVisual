@@ -105,19 +105,25 @@ export function nagels(rate: number): Golf {
   }), rate, 0.45);
 }
 
-/** Applaus van een groepje: tientallen losse klappen. */
-export function applaus(rate: number, zaad: number): Golf {
-  const toeval = maakToeval(770 + zaad);
-  const golf = maakGolf(3.6, rate, () => 0);
-  for (let wie = 0; wie < 14; wie++) {
-    const [ruis, hand] = [witteRuis(toeval), band(900 + toeval() * 1300, rate, 1.3)];
-    const [pas, hard, tot] = [0.2 + toeval() * 0.1, 0.4 + toeval() * 0.6, 2.2 + toeval() * 1.2];
-    for (let t = toeval() * 0.4; t < tot; t += pas * rond(toeval, 0.12)) {
-      const begin = Math.floor(t * rate);
-      for (let i = 0; i < rate * 0.06; i++) golf[begin + i]! += hand(ruis()) * slag(i / rate, 0.012) * hard * zacht(tot + 0.1, tot - 1, t);
-    }
-  }
-  return opPiek(golf, rate, 0.42);
+/** Zoveel verschillende paren handen; ieder houdt zijn eigen klank. */
+export const HANDEN = 8;
+
+/** Eén klap in de handen. Een holle hand klinkt laag en dof, vlakke vingers op een palm hoog en scherp. */
+export function klap(rate: number, zaad: number): Golf {
+  const toeval = maakToeval(4100 + zaad * 977);
+  // Van heel hol tot heel vlak, door elkaar gehusseld zodat buren niet op elkaar lijken.
+  const vlak = (((zaad % HANDEN) * 3) % HANDEN) / (HANDEN - 1);
+  const [hol, scherp] = [480 * 2.6 ** vlak, 1200 * 2.3 ** vlak];
+  const [ruis, holte] = [witteRuis(toeval), band(hol * rond(toeval, 0.04), rate, 2.4)];
+  const [tik, vel] = [band(scherp, rate, 1.1), band(4600, rate, 0.8)];
+  // Twee handen raken elkaar nooit in één keer: hiel en vingers schelen een paar milliseconden.
+  const na = 0.002 + toeval() * 0.004;
+  return opPiek(maakGolf(0.11, rate, (t) => {
+    const wit = ruis();
+    const raak = zacht(0, 0.0006, t);
+    const vingers = tik(wit) * (slag(t, 0.006) + 0.5 * slag(t - na, 0.007)) + vel(wit) * slag(t, 0.0025) * (0.15 + 0.4 * vlak);
+    return (holte(wit) * slag(t, 0.016) * 1.5 + vingers) * raak * zacht(0.11, 0.08, t);
+  }), rate, 0.6);
 }
 
 /** Iemand praat door de telefoon: een dun stemmetje waar je niets van verstaat. */

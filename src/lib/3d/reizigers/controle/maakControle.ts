@@ -21,6 +21,9 @@ export interface Controlewereld {
   bijBericht: (tekst: string) => void;
   toeval: Toeval;
   nu?: () => number;
+  /** Ging je zonder kaart door een poortje? Dan komt de conducteur deze rit zeker langs. */
+  verdacht?: () => boolean;
+  bijGevraagd?: () => void;
   /** Kans per rit; alleen om na te kijken kan dat altijd zijn. */
   kans?: number;
 }
@@ -35,12 +38,12 @@ const [MINSTENS_S, OP_TIJD_S] = [100, 25];
 const HOOGSTENS_S = 240;
 
 /** Per rit één keer kijken of en wanneer hij langskomt. */
-function maakRooster({ toeval, kans = KANS }: Controlewereld) {
+function maakRooster({ toeval, kans = KANS, verdacht = () => false }: Controlewereld) {
   let begint: number | null = null;
   return {
     /** Waar op het moment dat hij begint. */
     isTijd(sec: number, tijdOver: number, vol: boolean): boolean {
-      begint ??= toeval() < kans ? NA_S + toeval() * SPREIDING_S : Infinity;
+      begint ??= verdacht() || toeval() < kans ? NA_S + toeval() * SPREIDING_S : Infinity;
       begint -= sec;
       if (begint > 0 || vol) return false;
       begint = Infinity;
@@ -52,7 +55,7 @@ function maakRooster({ toeval, kans = KANS }: Controlewereld) {
 
 /** Af en toe loopt de conducteur tijdens de rit langs de kaartjes, ook die van jou. Hij houdt je nooit vast. */
 export function maakControle(wereld: Controlewereld) {
-  const { rit, speler, ingecheckt, piep, omroept, praat, bijBericht, toeval, nu = Date.now } = wereld;
+  const { rit, speler, ingecheckt, piep, omroept, praat, bijBericht, bijGevraagd, toeval, nu = Date.now } = wereld;
   const rooster = maakRooster(wereld);
   const jij = maakSpelerbeurt({ praat, bijBericht, toeval, nu, zit: speler.zit });
   const ander = maakAnderpraat(praat, toeval);
@@ -68,8 +71,10 @@ export function maakControle(wereld: Controlewereld) {
       bijVraag: (wie) => void (wie ? jij.klaar() : jij.begin(conducteur)),
       bijPiep(wie, goed, plek) {
         piep(goed, plek);
-        if (!wie) jij.piep(goed);
-        else if (!goed) ander.begin(conducteur, wie);
+        if (!wie) {
+          jij.piep(goed);
+          bijGevraagd?.();
+        } else if (!goed) ander.begin(conducteur, wie);
       },
       bijHinder: () => void praat.zeg(conducteur, MAG_IK_LANGS, true),
       blijft: () => (jij.gaatOverJou() ? jij.blijft() : ander.bezig()),

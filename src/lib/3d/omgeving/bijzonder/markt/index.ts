@@ -7,7 +7,6 @@ import * as kerk from './kerk';
 import { maakHugoDichtbij } from './kerk/hugoDichtbij';
 import { maakKramen } from './kramen';
 import { isMarkt } from './kramen/maten';
-import { maakVerkopers } from './kramen/verkopers';
 import { maakDuiven } from './leven/duiven';
 import { maakMarktfietsen } from './leven/fietsen';
 import { maakMarktmateriaal } from './materiaal';
@@ -46,7 +45,7 @@ export function maakMarkt(stand: Gevelstand) {
       maakBouwwerk(voegSamen(stadhuis, waag), vloeiend()), maakBouwwerk(gevels, vloeiend()),
       maakBouwwerk(voegSamen(kerk, orgelkast), vloeiend(), hugo.staatEr),
       maakBouwwerk(oudekerk, vloeiend()), maakTerras(vloeiend()), maakMarktfietsen(), maakDuiven(materiaal, stand.lampen),
-      maakDraaiorgel(materiaal), maakKramen(vloeiend(), marktdag), maakVerkopers(marktdag),
+      maakDraaiorgel(materiaal), maakKramen(vloeiend(), marktdag),
     ];
     for (const werk of werken) groep.add(werk.groep);
     return { groep, steen, werken };

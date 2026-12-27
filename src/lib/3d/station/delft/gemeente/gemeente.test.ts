@@ -18,11 +18,11 @@ import {
 } from './plan';
 
 /** De hal los van het station, zodat de proeven ook zonder de rest van het gebouw werken. */
-function bouwLos() {
+function bouwLos(open?: () => boolean) {
   const plan = meetSporen(kaart as unknown as Plattegrond)!;
   const materialen = maakStationsmaterialen(kiesIdentiteit('DT', kaart as unknown as Plattegrond));
   const plaats = new Bouwplaats(plan.stelsel, materialen, {}, new Bordenvel());
-  bouwGemeente(plaats);
+  bouwGemeente(plaats, open);
   const { lagen } = voltooi(plaats.bouw());
   const groep = new THREE.Group().add(lagen.boven, ...lagen.gelaagd.map(({ mesh }) => mesh));
   groep.position.set(plan.stelsel.oorsprong[0], 0, plan.stelsel.oorsprong[1]);
@@ -161,4 +161,16 @@ test('elke zitplaats, balie en zuil is te bereiken', () => {
   const mis = doelen.filter(({ id }) => !id.startsWith('gemeente-balie-') || !/-\d+-\d$/.test(id))
     .filter((doel) => !nav.route(plek(-24.4, -9, 0), doel)).map(({ id }) => id);
   expect(mis).toEqual([]);
+});
+
+test('zit er niemand aan de balies, dan geeft de zuil geen nummer en zegt die waarom', () => {
+  let open = false;
+  const { bedienbaar } = bouwLos(() => open);
+  const [zuil, balie] = ['gemeente-zuil-1', 'gemeente-balie-3'].map((id) => bedienbaar.find((ding) => ding.id === id)!);
+  for (const ding of [zuil!, balie!]) {
+    expect(ding.handelingen()).toEqual([]);
+    expect(ding.reden!()).toBe('Er zit nu niemand aan de balies');
+  }
+  open = true;
+  expect(zuil!.handelingen().map(({ naam }) => naam)).toEqual(['Nummer trekken']);
 });

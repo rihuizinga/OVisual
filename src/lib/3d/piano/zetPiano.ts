@@ -15,7 +15,7 @@ export interface Stationspiano {
   /** Hier sta je als je erheen loopt of opstaat. */
   sta: Stand;
   vinger: (toets: number) => Plaats;
-  /** Schuin achter wie speelt, met de toetsen en de handen in beeld. */
+  /** Hoog achter wie speelt, over de piano heen: zo zie je wie er langsloopt, luistert en klapt. */
   camera: { plek: Plaats; naar: Plaats };
   zetToetsen: Klavier['zet'];
   /** Hoe ver een toets nu omlaag is, van 0 tot 1. */
@@ -30,7 +30,8 @@ interface Plek {
   graden: number;
 }
 
-const CAMERA = { plek: [1.5, 2.0, 1.65], naar: [-0.17, 0.5, 0.36] } as const;
+/** Je eigen hoofd valt zo onder in beeld, waar op een telefoon de toetsen liggen. */
+const CAMERA = { plek: [0, 2.5, 1.6], naar: [0, 0.76, -2.4] } as const;
 /** De kruk staat los; daarachter is ruimte om op te staan. */
 const [KRUK_BREED, KRUK_DIEP, STA_Z] = [0.64, 0.36, MAAT.kruk + 0.75];
 

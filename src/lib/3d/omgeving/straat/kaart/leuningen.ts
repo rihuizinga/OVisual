@@ -1,5 +1,6 @@
 import type { Punt } from '../../../spoor/spoorpad';
-import type { Brugrand } from './brugranden';
+import { brugbreedte, type Brugrand } from './brugranden';
+import { vereenvoudig } from './vereenvoudig';
 import type { Zoeker } from './zoekGrond';
 
 /** In zulke stappen volgen we de waterkant voorbij het einde van een brug, hooguit zo ver. */
@@ -13,18 +14,6 @@ const FIJN_M = 0.05;
 const RECHT_M = 0.12;
 /** Zo ver loopt een leuning op het land nog door, zodat hij niet precies boven het water ophoudt. */
 const OP_LAND_M = 0.5;
-
-/** Laat punten weg die bijna op een rechte lijn liggen. */
-function vereenvoudig(punten: readonly Punt[]): Punt[] {
-  const [a, b] = [punten[0]!, punten.at(-1)!];
-  const lang = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-  let [verst, ver] = [0, RECHT_M];
-  punten.forEach(([x, z], i) => {
-    const af = Math.abs((b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0])) / lang;
-    if (af > ver) [verst, ver] = [i, af];
-  });
-  return verst ? [...vereenvoudig(punten.slice(0, verst + 1)).slice(0, -1), ...vereenvoudig(punten.slice(verst))] : [a, b];
-}
 
 /** De waterkant vanaf `begin` in de richting van de brug, tot hij ophoudt of wegdraait. `naarWater` wijst van de brug af. */
 function volgWaterkant(begin: Punt, [rx, rz]: Punt, [wx, wz]: Punt, zoek: Zoeker): Punt[] {
@@ -44,7 +33,7 @@ function volgWaterkant(begin: Punt, [rx, rz]: Punt, [wx, wz]: Punt, zoek: Zoeker
   }
   // Achter de laatste waterkant ligt land; daar eindigt de leuning. Ligt er water, dan draait de kade weg.
   if (s <= VERST_M && !nat(s - STAP_M + OP_LAND_M, opzij)) punten.push(op(s - STAP_M + OP_LAND_M, opzij));
-  return punten.length > 1 ? vereenvoudig(punten) : [];
+  return punten.length > 1 ? vereenvoudig(punten, RECHT_M) : [];
 }
 
 /** De pijlers tussen twee bogen van dezelfde brug: op de kaart hoort zo'n stukje bij geen van beide. */
@@ -79,12 +68,23 @@ export function zoekLeuningen(randen: readonly Brugrand[], zoek: Zoeker): Brugra
   });
 }
 
+/** Zonder overkant, of bij een heel brede brug, houdt het gewelf hier op; verder zie je toch niet. */
+const GEWELF_M = 8;
+
+export interface Brugboog extends Brugrand {
+  /** Zo ver loopt het gewelf onder de brug door: tot halverwege de overkant. */
+  gewelf: number;
+}
+
 export interface Bruggen {
-  bogen: readonly Brugrand[];
+  bogen: readonly Brugboog[];
   /** Het metselwerk tussen twee bogen. */
   pijlers: readonly Brugrand[];
   leuningen: readonly Brugrand[];
 }
 
-export const brugdelen = (bogen: readonly Brugrand[], zoek: Zoeker): Bruggen =>
-  ({ bogen, pijlers: zoekPijlers(bogen), leuningen: zoekLeuningen(bogen, zoek) });
+export const brugdelen = (randen: readonly Brugrand[], zoek: Zoeker): Bruggen => ({
+  bogen: randen.map((rand) => ({ ...rand, gewelf: Math.min(GEWELF_M, (brugbreedte(rand, randen) ?? 2 * GEWELF_M) / 2) })),
+  pijlers: zoekPijlers(randen),
+  leuningen: zoekLeuningen(randen, zoek),
+});

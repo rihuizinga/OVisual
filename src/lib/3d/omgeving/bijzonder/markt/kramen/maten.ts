@@ -35,8 +35,14 @@ const [OPEN, DICHT] = ['09:00', '17:00'];
 /** Dan is er vast geen markt: nieuwjaar, Koningsdag en Kerstmis. */
 const VRIJ = ['01-01', '04-27', '12-25'];
 
+/** Komt de markt vandaag? */
+export function isMarktdag(nu: number): boolean {
+  const { datum } = nederlandseTijd(new Date(nu));
+  return new Date(`${datum}T12:00:00Z`).getUTCDay() === 4 && !VRIJ.includes(datum.slice(5));
+}
+
 /** Staat de markt er op dit moment? */
 export function isMarkt(nu: number): boolean {
-  const { datum, tijd } = nederlandseTijd(new Date(nu));
-  return new Date(`${datum}T12:00:00Z`).getUTCDay() === 4 && tijd >= OPEN && tijd < DICHT && !VRIJ.includes(datum.slice(5));
+  const { tijd } = nederlandseTijd(new Date(nu));
+  return isMarktdag(nu) && tijd >= OPEN && tijd < DICHT;
 }

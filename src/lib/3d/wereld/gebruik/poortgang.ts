@@ -93,6 +93,21 @@ function maakBedoeling(bedienbaar: readonly Bedienbaar[], poortVan: (ding: Bedie
   };
 }
 
+/** Of een plek achter de poortjes ligt, aan de kant van de treinen: daar waar je bij het dichtstbijzijnde poortje uitcheckt. */
+function maakBinnenkijker(bedienbaar: readonly Bedienbaar[], poortVan: (ding: Bedienbaar) => Vloer | undefined) {
+  const kanten = bedienbaar.flatMap((ding) => {
+    const [vloer, sta] = [poortVan(ding), ding.sta?.()];
+    if (!vloer || !sta) return [];
+    const maat = poortmaat(vloer);
+    return [{ maat, binnen: langs(maat, sta) > 0 === ding.id.endsWith('-uit') }];
+  });
+  return (ik: Plaats): boolean => {
+    const ver = ({ maat: { x, z } }: (typeof kanten)[number]) => Math.hypot(x - ik.x, z - ik.z);
+    const dichtst = kanten.length > 0 ? kanten.reduce((beste, een) => (ver(een) < ver(beste) ? een : beste)) : null;
+    return dichtst !== null && langs(dichtst.maat, ik) > 0 === dichtst.binnen;
+  };
+}
+
 /** Alles rond de poortjes voor jou: wie er doorheen mag, wat het scherm zegt en welk poortje je bedoelt. */
 export function maakPoortgang(opzet: Opzet) {
   const { station, station: { vloeren, poorten }, speler, bijBericht } = opzet;
@@ -121,14 +136,17 @@ export function maakPoortgang(opzet: Opzet) {
     [was, netUit] = [ingecheckt(), wat === 'uit' && (was || netUit)];
   });
 
+  function neemOver(ja: boolean) {
+    poorten?.neemReisOver(ja);
+    was = ingecheckt();
+  }
 
   return {
-    ingecheckt,
+    ingecheckt, isBinnen: maakBinnenkijker(bedienbaar, poortVan),
+    /** Iemand van de NS checkt je alsnog in. */
+    checkIn: () => neemOver(true),
     /** Je komt aan met de trein; je kaart weet nog of je was ingecheckt. */
-    neemOver(ja: boolean) {
-      poorten?.neemReisOver(ja);
-      was = ingecheckt();
-    },
+    neemOver,
     /** Alles in het station, met bij de poortjes ook de sprong. */
     bedienbaar,
     /** De kaartlezer waar je je telefoon voor houdt, tot je door het poortje bent. */

@@ -1,9 +1,11 @@
+import type { Bussen } from '@/lib/3d/bus/bussen';
 import type { Treinbron } from '@/lib/3d/geluid/typen';
 import type { Aankomst } from '@/lib/3d/trein/meerijden/onderweg';
 import type { Volgende } from '@/lib/3d/trein/meerijden/meereis';
 import type { Coordinaat } from '@/services/ov/types';
 import type { Haltetrein } from '@/lib/3d/trein/halte/haltetrein';
 import type { Halte } from '../halte/halte';
+import type { Ruimte } from '../plaats/ruimte';
 import type { Plaats } from '../typen';
 
 /** Wat een station en een rijdende trein allebei voor je zijn: stoelen, knoppen, mensen en wanden om je heen. */
@@ -69,3 +71,17 @@ export function maakVervoer(halte: Halte) {
 }
 
 export type Vervoer = ReturnType<typeof maakVervoer>;
+
+/** Ook onderweg ben je binnen: dan houdt de camera zich precies aan de wanden van de trein of bus. */
+export function metWanden(ruimte: Ruimte, halte: Vervoer, bussen: Pick<Bussen, 'binnen' | 'dicht'> | null): Ruimte {
+  const inBus = () => bussen?.binnen() ?? false;
+  return {
+    bijDeur: (ik) => (halte.binnen() || inBus() ? 0 : halte.inDeur() ? 1 : ruimte.bijDeur?.(ik) ?? 0),
+    doorTrein: halte.inDeur,
+    dicht: (x, y, z) =>
+      (!halte.rit() && !inBus() && ruimte.dicht(x, y, z)) || halte.dicht(x, y, z) || (bussen?.dicht(x, y, z) ?? false),
+    // In de trein volgt de camera het gangpad; in de bus houdt hij de gewone afstand.
+    rijtuig: () => (halte.binnen() ? halte.mijn()?.trein ?? null : null),
+    precies: () => halte.binnen() || inBus(),
+  };
+}

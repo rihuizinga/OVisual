@@ -21,6 +21,7 @@ function opzet(vloer: Partial<Vloer> | null = null) {
   const bijBericht = vi.fn();
   const acties = maakActies({
     speler, station: { navigatie: hier, straat: { zoekTocht } }, halte: { binnen: () => false }, fiets: { heeft: () => false },
+    auto: { rijdt: () => false },
     zitten: { staOp: () => {} }, kijker: {},
   } as unknown as Wereldbouw, { bijBericht, bijSprong: () => {} });
   const speel = (sec: number) => {
@@ -96,7 +97,8 @@ function inTrein(beweging: 'opent' | 'stil') {
   const route = (_: Plaats, naar: Plaats) => (deur.stand >= 0.9 ? [naar] : null);
   const bijBericht = vi.fn();
   const acties = maakActies({
-    speler, station: { navigatie: { ...navigatie, route } }, fiets: { heeft: () => false }, zitten: { staOp: () => {} }, kijker: {},
+    speler, station: { navigatie: { ...navigatie, route } }, fiets: { heeft: () => false }, auto: { rijdt: () => false },
+    zitten: { staOp: () => {} }, kijker: {},
     halte: { binnen: () => true, mijn: () => ({ trein: { deurstaten: () => [deur] } }) },
   } as unknown as Wereldbouw, { bijBericht, bijSprong: () => {} });
   return { speler, deur, bijBericht, acties };
@@ -152,11 +154,23 @@ test('is er met een rolstoel geen weg, dan hoor je wat je tegenhoudt', async () 
     const bijBericht = vi.fn();
     maakActies({
       speler, station: { navigatie: { ...navigatie, vloerBij: ({ x }: Plaats) => vloeren[x < 5 ? 0 : 1] }, straat: { zoekTocht } },
-      halte: { binnen: () => false }, fiets: { heeft: () => false }, zitten: { staOp: () => {} }, kijker: {},
+      halte: { binnen: () => false }, fiets: { heeft: () => false }, auto: { rijdt: () => false }, zitten: { staOp: () => {} }, kijker: {},
     } as unknown as Wereldbouw, { bijBericht, bijSprong: () => {} }).loopEnDoe({ x: 10, y: 0, z: 0, hoek: 0 }, 'de deur', () => {});
     await new Promise((klaar) => setTimeout(klaar));
     return bijBericht.mock.calls.flat();
   };
   expect(await wat(true)).toEqual(['Daar weet ik met een rolstoel geen weg naartoe. De kortste weg gaat over een stoeprand.']);
   expect(await wat(false)).toEqual(['Daar weet ik met een rolstoel geen weg naartoe.']);
+});
+
+test('zit je in een auto, dan hoor je dat je eerst moet uitstappen', () => {
+  const speler = maakSpeler({ x: 0, y: 0, z: 0, hoek: 0 });
+  const bijBericht = vi.fn();
+  const acties = maakActies({
+    speler, station: { navigatie }, fiets: { heeft: () => false }, auto: { rijdt: () => true }, zitten: { staOp: () => {} }, kijker: {},
+    halte: { binnen: () => false },
+  } as unknown as Wereldbouw, { bijBericht, bijSprong: () => {} });
+  acties.loopEnDoe({ x: 5, y: 0, z: 0, hoek: 0 }, 'het perron', () => {});
+  expect(bijBericht).toHaveBeenCalledWith(expect.stringContaining('stap uit'));
+  expect(speler.onderweg()).toBe(false);
 });

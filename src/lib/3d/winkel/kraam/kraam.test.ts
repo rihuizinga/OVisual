@@ -44,6 +44,16 @@ test('je staat voor de tafel, met je gezicht ernaartoe', () => {
   expect(Math.sin(hoek) * (PLEK.x - x) - Math.cos(hoek) * (PLEK.z - z)).toBeCloseTo(0.42);
 });
 
+test('je kijkt naar de tafel als je kiest en als je iets aanpakt', () => {
+  for (const { sta, plek } of open().kraam.bedienbaar) {
+    const [{ x, z, hoek }, ding] = [sta!(), plek()];
+    const [dx, dz] = [ding.x - x, ding.z - z];
+    // Recht vooruit, en niet achter je.
+    expect(Math.sin(hoek) * dx - Math.cos(hoek) * dz).toBeGreaterThan(0.4);
+    expect(Math.abs(Math.cos(hoek) * dx + Math.sin(hoek) * dz)).toBeLessThan(0.1);
+  }
+});
+
 test('is er iemand voor je, dan wacht je op je beurt', () => {
   const { kraam, kan, wacht, toonbank } = open();
   kraam.staat.rij.sluitAan('ander');
@@ -70,4 +80,22 @@ test('loop je weg zonder te betalen, dan houd je niets in je hand', () => {
   wacht(1, { ...PLEK, x: PLEK.x + 9 });
   expect(kraam.staat.dingen('ik')).toEqual([]);
   expect(gekregen).toEqual([]);
+});
+
+test('bij elke stap ligt wat je aanwijst voor je, zodat je je niet omdraait', () => {
+  const { kraam, kan, doe, wacht } = open();
+  wacht(1);
+  const kijkGoed = () => {
+    for (const ding of kraam.bedienbaar) {
+      const [plek, sta] = [ding.plek(), ding.sta!()];
+      expect(Math.cos(Math.atan2(plek.x - sta.x, sta.z - plek.z) - sta.hoek), ding.id).toBeGreaterThan(0.95);
+    }
+  };
+  kijkGoed();
+  for (const knop of ['bestel-stroopwafel', 'afrekenen', 'tas-nee', 'pas']) {
+    if (kan().includes(knop)) doe(knop, 3);
+    kijkGoed();
+  }
+  wacht(5);
+  kijkGoed();
 });

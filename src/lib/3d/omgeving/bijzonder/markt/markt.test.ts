@@ -107,7 +107,8 @@ test('Hugo staat er altijd precies één keer, ook als je bij hem wegloopt', () 
   const op = (meter: number) => {
     markt.ververs({ x: hugo[0] + meter, z: hugo[1] });
     const { drawRange, userData: { lagen: { ver, groot, klein, midden } } } = (kerkgroep!.children[1] as THREE.Mesh).geometry;
-    const gewoon = drawRange.start === 0 ? drawRange.count === ver + groot : drawRange.count === groot + klein + midden;
+    const wisselt = drawRange.count === ver + groot + klein + midden;
+    const gewoon = wisselt || drawRange.count === (drawRange.start === 0 ? ver + groot : groot + klein + midden);
     return Number(gewoon) + los!.children.length;
   };
   for (let i = 0; i < 6000 && markt.ververs({ x: hugo[0] + 4, z: hugo[1] }); i++);

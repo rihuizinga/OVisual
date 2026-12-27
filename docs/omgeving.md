@@ -339,6 +339,22 @@ Gebruik: `straat.spullen.zet(plekken)` geeft de obstakels voor de navigatie teru
 Mag later komen dan de straat. Zonder bron is het antwoord leeg en blijft de straat zoals hij is.
 Wat met water of muur aan twee kanten de weg zou afsluiten, wordt wel getekend maar houdt je niet tegen.
 
+## Verkeersborden
+
+`straatbeeld/` zet in Delft de echte verkeersborden neer, van het station tot en met de binnenstad en Noordeinde.
+- Bron: het Nationaal Dataportaal Wegverkeer (NDW). Rijkswaterstaat geeft dezelfde gegevens uit onder CC0; de eigen licentietekst van
+  NDW konden we niet openen. We vermelden de bron dus altijd.
+- `node scripts/omgeving/verkeersborden.ts` maakt `services/omgeving/straatbeeld/DT.json` (9 kB ingepakt). De app vraagt niets live op.
+- **Uit de bron**: soort, getal, onderbord en plek. Zo'n 87% staat daar al op de stoep; de rest schuift naar de dichtstbijzijnde stoep,
+  hooguit vier meter. Borden binnen 60 cm van elkaar hangen aan één paal. Staat er binnen een meter een lantaarn, dan hangen ze daaraan.
+- `bearing` is de rijrichting van wie het bord leest, afgerond op een windstreek. Nagerekend met de rijrichting in het Nationaal
+  Wegenbestand: van de 105 eenrichtingsborden langs hun straat klopten er 104. De lijn van de weg maakt de richting precies.
+- **Geschat**: maten en hoogte (onderkant op 2,2 meter). Zonecode `ZO` legt NDW niet uit; wij maken er een gewoon zonebord van.
+- **Niet geplaatst**: onbekende codes, borden zonder het getal dat erop hoort, borden boven de weg, wat sinds 2021 niet meer gezien is,
+  en codes waarvan we het plaatje niet zeker weten (zoals L4, L10 en C22a). Een kenteken op een onderbord slaan we nooit op.
+- `beeld/borden.ts` beschrijft elk bord en `beeld/tekens.ts` de tekens. Een code erbij is daar één regel; draai daarna het script.
+- Alle palen en borden samen zijn één tekenopdracht, plus één voor de schaduw.
+
 ## Rond station Delft: plein, gevel en kade
 
 De kaart kent de vorm van elk stuk stoep, maar niet hoe het eruitziet. Dat komt van de luchtfoto's van 2022 tot en met 2025:

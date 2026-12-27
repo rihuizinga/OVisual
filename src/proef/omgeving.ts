@@ -1,3 +1,4 @@
+import { maakStraatbeeld } from '@/lib/3d/omgeving/straatbeeld';
 import * as THREE from 'three';
 import { fotoIsEr } from '@/lib/3d/omgeving/luchtfoto';
 import { bepaalSfeer } from '@/lib/3d/licht/sfeer';
@@ -107,6 +108,10 @@ export async function toon(canvas: HTMLCanvasElement) {
   toneel.scene.add(grond.groep, gebouwen.tegels.group);
   const straat = await legStraat(grond, midden, toneel.vraagBeeld);
   if (straat) toneel.scene.add(straat.groep);
+  const beeld = straat && await omgevingService.straatbeeld(code());
+  const borden = beeld && maakStraatbeeld(beeld, midden);
+  if (borden) toneel.scene.add(borden.groep);
+  while (borden && !borden.ververs(toneel.camera.position)) await new Promise((klaar) => setTimeout(klaar));
   const ver = straat && vraag.has('ver') ? await legVerderop(midden, toneel.vraagBeeld) : null;
   if (ver) {
     toneel.scene.add(ver.groep);
@@ -116,6 +121,7 @@ export async function toon(canvas: HTMLCanvasElement) {
   ververs = () => {
     gebouwen.ververs();
     straat?.spullen.ververs(toneel.camera.position);
+    borden?.ververs(toneel.camera.position);
   };
 
   const zetTijd = (uur: number, weer: string) => {

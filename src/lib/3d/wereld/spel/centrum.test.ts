@@ -5,6 +5,7 @@ import type { Centrumbestand } from '@/services/omgeving/centrum';
 import type { Plattegrond } from '@/services/ov/types';
 import station from '@/services/omgeving/kaarten/DT.json';
 import centrum from '@/services/omgeving/kaarten/DT-centrum.json';
+import borden from '@/services/omgeving/straatbeeld/DT.json';
 import verder from '@/services/omgeving/centrum/DT.json';
 import { STIL } from '../bediening';
 import { maakSpeler } from '../speler';
@@ -18,6 +19,7 @@ import { kadezitjes, kiesKades } from '../../omgeving/bijzonder/stationsplein/ka
 import { naarHoek } from '../../omgeving/bijzonder/stationsplein/kies';
 import { maakHindernissen } from '../../omgeving/spullen/hindernissen';
 import { zetNeer } from '../../omgeving/spullen/plaats';
+import { bordhindernissen, type Straatbeeld } from '../../omgeving/straatbeeld';
 import type { Buitenspullen } from '../../omgeving/spullen/typen';
 import { leesKaart } from '../../omgeving/straat/kaart/leesKaart';
 import { ligtOp, maakZoeker } from '../../omgeving/straat/kaart/zoekGrond';
@@ -45,6 +47,7 @@ const vrij = (plek: Punt) => !kades.some(({ treden }) => treden.some(({ ringen }
 for (const { spullen } of [station, verder] as unknown as { spullen: Buitenspullen }[]) {
   straat.zetSpullen(maakHindernissen(zetNeer(spullen, plattegrond.station, zoekGrond, vrij), zoekGrond));
 }
+straat.zetSpullen(bordhindernissen(borden as unknown as Straatbeeld, plattegrond.station));
 // En de terrassen, het standbeeld en de trappen op de Markt, op een donderdag in de zomer: dan staan ook de marktkramen er.
 straat.zetSpullen(marktHindernissen(plattegrond.station, Date.parse('2026-07-02T11:00:00Z')));
 

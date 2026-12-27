@@ -42,11 +42,12 @@ export function WereldScherm({ station, onTerug, onVliegen, personage, briefje }
   const haltevertrekken = useHaltevertrekken(id);
   const kaart = useStraat(id);
   const { data: spullen } = useOphalen(useCallback((signal: AbortSignal) => omgevingService.buitenspullen(id, signal), [id]));
+  const { data: straatbeeld } = useOphalen(useCallback((signal: AbortSignal) => omgevingService.straatbeeld(id, signal), [id]));
   const weer = useWeer(id);
   const [ingecheckt, setIngecheckt] = useState(false);
 
   const uitleg = (
-    <Uitleg titel="Rondlopen" bronnen={[BRON.kadaster, BRON.luchtfoto, BRON.ns, BRON.weer, BRON.osm, BRON.transitous]}>
+    <Uitleg titel="Rondlopen" bronnen={[BRON.kadaster, BRON.luchtfoto, BRON.ns, BRON.weer, BRON.osm, BRON.borden, BRON.transitous]}>
       <p>Schuif met je duim onderin het beeld om te rennen. Schuif je opzij, dan maak je een bocht; naar beneden
         is omkeren.</p>
       <p>Sleep bovenin om je om te draaien of omhoog en omlaag te kijken. De camera blijft altijd achter je.</p>
@@ -57,6 +58,7 @@ export function WereldScherm({ station, onTerug, onVliegen, personage, briefje }
         plus en min om te zoomen. Shift is harder vliegen.</p>
       <p>{weer ? `Het is nu ${weer.temperatuur}° en ${weer.omschrijving}; dat zie je ook buiten.` : 'Het weer is nu niet bekend.'}</p>
       <p>Sporen, perrons en gebouwen komen van echte kaarten. De inrichting is nagemaakt.</p>
+      {straatbeeld && <p>De verkeersborden staan op hun echte plek. Sommige zijn al een paar jaar niet nagekeken.</p>}
       <p>Tijden van bus en tram: minuten als de vervoerder ze volgt, anders de tijd uit de
         dienstregeling. <a href="https://transitous.org/sources/">Met dank aan Transitous</a>. De abri's zijn nagemaakt.</p>
       <p>In de fietsenstalling kun je een fiets huren, als het station die echt heeft. Op de stoep loop je met de fiets, op
@@ -71,7 +73,7 @@ export function WereldScherm({ station, onTerug, onVliegen, personage, briefje }
       {data && (
         <WereldBeeld
           gegevens={data}
-          {...{ kaart, spullen, weer, vertrekken, haltevertrekken, personage, onVliegen, briefje }}
+          {...{ kaart, spullen, straatbeeld, weer, vertrekken, haltevertrekken, personage, onVliegen, briefje }}
           onIncheck={setIngecheckt}
           onStation={setHier}
         />

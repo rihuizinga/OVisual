@@ -10,9 +10,12 @@ import type { GeladenTrein } from './bouwTrein';
 import { maakDetail } from './dichtbij';
 import type { Deurdienst } from './deurdienst';
 import { kiesConducteursdeur, maakDeuren, type Conducteursdeur, type Deurstaat } from './deurplekken';
-import { maakZitters, type Zittersopzet } from './reizigers/maakZitters';
+import { maakZitters, type Zitters, type Zittersopzet } from './reizigers/maakZitters';
+import type { Passagier } from './reizigers/passagier';
 import { maakLoopdeel, TREINSTELSEL, wereldstelsel, type Loopdeel, type Stelsel } from './loopvlakken';
+import { maakStoelruimte } from './plan/binnenruimte';
 import { maakRuitspiegel, type Ruitspiegel } from './ruitspiegel';
+import type { Ritscherm } from './scherm/ritscherm';
 import { bouwDelen } from './vorm/bouwDelen';
 import { MAX_DEUREN } from './vorm/shaders';
 import { Spoorbocht, type TreinPlek } from './vorm/spoorbocht';
@@ -69,16 +72,22 @@ export interface Treinwereld extends Werelddeel, Loopdeel {
   deurstaten: () => Deurstaat[];
   /** Nummer van de deur waar je op deze plek tussen zou komen, of null. */
   inDeuropening: (plek: Plaats) => number | null;
-  /** Tekst op alle schermen; na een nieuwe regel komt de tweede, grotere regel. */
-  zetScherm: (tekst: string) => void;
+  /** Zet de reisinformatie op alle schermen. Met alleen tekst komt na een nieuwe regel de tweede, grotere regel. */
+  zetScherm: (scherm: Ritscherm | string) => void;
+  /** Wat er nu op de schermen staat, om voor te lezen. */
+  schermInWoorden: () => string;
   /** Dezelfde vloeren en stoelen in de trein zelf (x langs, y boven het spoor, z opzij), voor wie meerijdt. */
   lokaal: Loopdeel;
   naarWereld: (plek: TreinPlek) => Plaats;
   naarTrein: (plek: Plaats) => TreinPlek;
   /** Is dit vrije lucht in de trein, dus niet in of achter een wand, dek of plafond? */
   vrijBinnen: (plek: TreinPlek) => boolean;
+  /** Is deze plek in een stoel? */
+  inStoel: (plek: TreinPlek) => boolean;
   /** Kijkrichting in de wereld van een richting in de trein. */
   hoekInWereld: (langs: number, hoekInTrein: number) => number;
+  /** Wie er vlak bij je op een stoel zit; leeg als het laden nog bezig is. */
+  passagiers: () => readonly Passagier[];
   /** Alles wat je kunt aanraken, voor de knop van de wereld. */
   bedienbaar: Bediening['bedienbaar'];
   /** Toiletten voor reizigers en schoonmakers: innemen, gebruiken, verlaten en schoonmaken. */
@@ -101,7 +110,7 @@ function maakLichaam(trein: GeladenTrein, naam: string, begin: number) {
     bocht, deuren: Array.from({ length: MAX_DEUREN }, () => new THREE.Vector2()), perronkant: new THREE.Vector2(), richting: { value: 1 },
     spiegel: spiegel.uniforms,
   };
-  const { delen, indeling, zetScherm, cabines, coupe, vrijBinnen } = bouwDelen(trein, buiging);
+  const { delen, indeling, cabines, coupe, vrijBinnen, ...scherm } = bouwDelen(trein, buiging);
   const eigenDeur = kiesConducteursdeur(indeling.deuren, lengte);
   const stoelen = maakStoelen(indeling.stoelen, buiging);
   const groep = new THREE.Group();
@@ -121,7 +130,7 @@ function maakLichaam(trein: GeladenTrein, naam: string, begin: number) {
     laatLos(deel.geometry);
   }
   return {
-    groep, bocht, indeling, zetScherm, spiegel, eigenDeur, buiging, cabines, coupe, bol, vrijBinnen,
+    groep, bocht, indeling, scherm, spiegel, eigenDeur, buiging, cabines, coupe, bol, vrijBinnen,
     deurbeeld: { deuren: buiging.deuren, lampen: delen.deurlampen, perron: buiging.perronkant },
     richting: buiging.richting,
     detail: maakDetail(bocht, lengte, [delen.klein, delen.schermen], stoelen.verdeel),
@@ -203,9 +212,9 @@ function voegZittersToe({ groep, bocht, indeling }: ReturnType<typeof maakLichaa
   return zitters;
 }
 
-/** Het deel van de bediening dat de wereld zelf gebruikt. */
-const voorWereld = ({ bedienbaar, toiletten, koppelAfval, bijGebeurtenis, bijZitten }: Bediening) =>
-  ({ bedienbaar, toiletten, koppelAfval, bijGebeurtenis, bijZitten });
+/** Het deel van de bediening dat de wereld zelf gebruikt, en wie er op de stoelen zit. */
+const voorWereld = ({ bedienbaar, toiletten, koppelAfval, bijGebeurtenis, bijZitten }: Bediening, mensen?: Zitters) =>
+  ({ bedienbaar, toiletten, koppelAfval, bijGebeurtenis, bijZitten, passagiers: () => mensen?.passagiers() ?? [] });
 
 /**
  * De trein als één ding: buitenkant, deuren en binnenkant, stilstaand of rijdend. Plek van deuren, ramen en klassen komt
@@ -214,7 +223,7 @@ const voorWereld = ({ bedienbaar, toiletten, koppelAfval, bijGebeurtenis, bijZit
 export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, naam = 'trein', zitters }: Opzet = {}): Treinwereld {
   const { lengte } = trein;
   const lichaam = maakLichaam(trein, naam, basis);
-  const { groep, bocht, indeling, zetScherm } = lichaam;
+  const { groep, bocht, indeling, scherm } = lichaam;
   const mensen = zitters && voegZittersToe(lichaam, zitters);
   let zijde: Kant = kant;
   let wereld: Loopdeel | null = null;
@@ -232,7 +241,7 @@ export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, n
   let lokaal = loopdeel(TREINSTELSEL);
 
   return {
-    groep, lengte, deuren, zetScherm, ruiten: lichaam.spiegel, vrijBinnen: lichaam.vrijBinnen,
+    groep, lengte, deuren, ...scherm, ruiten: lichaam.spiegel, vrijBinnen: lichaam.vrijBinnen, inStoel: maakStoelruimte(indeling.stoelen),
     get kant() { return zijde; },
     get vloeren() { return inWereld().vloeren; },
     get hindernissen() { return inWereld().hindernissen; },
@@ -242,7 +251,7 @@ export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, n
     deurstaten: deurdeel.deurstaten,
     inDeuropening: deurdeel.inDeuropening,
     volgVertrek: deurdeel.volgVertrek,
-    ...voorWereld(bediening),
+    ...voorWereld(bediening, mensen),
     rijdt: ligging.rijdt,
     zetRichting: (richting) => void (lichaam.richting.value = richting),
     zetOp: ligging.zetOp, zetOnderweg: ligging.zetOnderweg, parkeer: ligging.parkeer,

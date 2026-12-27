@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Rijtuig } from '../halte/gangcamera';
 import { voltooi, type Werk } from '../../navigatie/werk';
 
 const CEL_M = 0.5;
@@ -12,6 +13,10 @@ export interface Ruimte {
   dicht: (x: number, y: number, z: number) => boolean;
   /** Zijn de wanden hier dun en precies, zoals in een trein? Dan kijkt de camera nergens even doorheen. */
   precies?: () => boolean;
+  /** Zo ver mag de camera nu hoogstens achter je staan. */
+  hoogstens?: () => number;
+  /** Het smalle voertuig waar je in loopt; daar volgt de camera het gangpad. */
+  rijtuig?: () => Rijtuig | null;
 }
 
 export const OPEN_LUCHT: Ruimte = { dicht: () => false };
@@ -78,6 +83,8 @@ export const meetRuimte = (groep: THREE.Object3D, kader: THREE.Box3): Ruimte => 
 /** Verdeelt een gebouw in blokjes van een halve meter en onthoudt welke gevuld zijn. */
 export function* werkRuimte(groep: THREE.Object3D, kader: THREE.Box3): Werk<Ruimte> {
   const { min, max } = kader.clone().expandByScalar(RAND_M);
+  // Het rooster ligt vast: bouwt iemand er iets aan, dan verschuiven de blokjes in de rest van het gebouw niet mee.
+  min.divideScalar(CEL_M).floor().multiplyScalar(CEL_M);
   const cellen = (maat: number) => Math.ceil(maat / CEL_M) + 1;
   const [breed, hoog, diep] = [cellen(max.x - min.x), cellen(max.y - min.y), cellen(max.z - min.z)];
   const vol = new Uint8Array(Math.ceil((breed * hoog * diep) / 8));

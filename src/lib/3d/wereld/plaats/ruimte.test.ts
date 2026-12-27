@@ -23,3 +23,17 @@ test('ook één heel grote vloer gaat in hapjes, zodat het beeld niet stilvalt t
   // Bijna een miljoen stapjes, hooguit een paar tienduizend per keer.
   expect(hapjes).toBeGreaterThan(30);
 });
+
+test('bouwt iemand er iets aan, dan verandert er in de rest van het gebouw niets', () => {
+  const muur = new THREE.Mesh(new THREE.PlaneGeometry(10, 4), new THREE.MeshBasicMaterial());
+  muur.position.set(0, 2, -5);
+  const groep = new THREE.Group().add(muur);
+  const meet = (west: number) => {
+    const { dicht } = meetRuimte(groep, new THREE.Box3(new THREE.Vector3(west, -west / 10, west), new THREE.Vector3(8, 6, 8)));
+    const uit: boolean[] = [];
+    for (let z = -6; z < -4; z += 0.05) uit.push(dicht(0.3, 1.7, z));
+    return uit;
+  };
+  expect(meet(-8.37)).toEqual(meet(-8));
+  expect(meet(-31.21)).toEqual(meet(-8));
+});

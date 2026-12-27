@@ -100,6 +100,7 @@ export function maakReis({ bron, bijBericht }: Pick<Luisteraars, 'bron' | 'bijBe
     kijker.gaMee(waar.draai, waar.plaats.y - y);
     zetInBeeld(nieuw.bouw);
     nieuw.bouw.poortgang.neemOver(oud.poortgang.ingecheckt());
+    nieuw.bouw.reizigers.praat?.neemOver(oud.reizigers.praat?.geefDoor() ?? null);
     oud.opruimen();
     return nieuw.bouw;
   }

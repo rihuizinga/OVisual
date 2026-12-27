@@ -252,6 +252,9 @@ Hoe ze eruitzien en hoe ze gedraaid staan weet de kaart niet:
 - Hoogte van een boom is een schatting: kleiner in de bestrating, groter in het gras. Het blad volgt de maand (`seizoen.ts`).
 - Het meubilair gebruikt de modellen van het station en is samen één tekenopdracht. Bomen zijn er drie: vol, eenvoudig en plat.
 
+Staat een boom, lantaarn of haltepaal tussen de camera en jou, dan wordt hij daar doorzichtig (`materiaal/doorkijk.ts`). Nieuw smal
+materiaal op straat krijgt `metDoorkijk`; de camera hoeft er dan niet voor te verspringen.
+
 Gebruik: `straat.spullen.zet(plekken)` geeft de obstakels voor de navigatie terug. Roep daarna elk beeld `straat.spullen.ververs(camera)` aan.
 Mag later komen dan de straat. Zonder bron is het antwoord leeg en blijft de straat zoals hij is.
 Wat met water of muur aan twee kanten de weg zou afsluiten, wordt wel getekend maar houdt je niet tegen.

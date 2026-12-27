@@ -16,6 +16,8 @@ export interface Zitter extends Pick<Stoelplek, 'langs' | 'opzij' | 'hoogte' | '
 /** Zoveel van de stoelen is bezet in een drukke spits; een schatting, en rustig genoeg om zelf altijd te kunnen zitten. */
 const VOL = 0.3;
 const MINSTE = 0.03;
+/** Ook 's nachts zit er in elk stuk van de trein en op elke verdieping iemand, zodat je nooit door een lege wagon loopt. */
+const [STUK_M, PER_STUK, STUK_STOELEN] = [9, 2, 6];
 /** Zo vaak reist iemand met een ander. */
 const SAMEN = 0.25;
 /** Wie alleen reist, kiest liever geen stoel naast een ander. */
@@ -26,6 +28,19 @@ const ALLEEN: readonly Bezigheid[] = ['telefoon', 'telefoon', 'telefoon', 'raam'
 const zitNaast = (a: Stoelplek, b: Stoelplek) =>
   Math.abs(a.langs - b.langs) < 0.15 && Math.abs(a.hoogte - b.hoogte) < 0.1 && Math.abs(a.opzij - b.opzij) < NAAST_M &&
   a.kijk[0] === b.kijk[0] && a.kijk[1] === b.kijk[1];
+
+/** Het stuk van de trein waar een stoel staat, op zijn eigen verdieping. */
+const stukVan = ({ langs, hoogte }: Stoelplek) => `${Math.floor(langs / STUK_M)} ${Math.round(hoogte)}`;
+
+/** De eerste stoelen van elk stuk, in de volgorde van `rij`; een paar losse stoelen tellen niet als stuk. */
+function minstens(stoelen: readonly Stoelplek[], rij: readonly number[]): number[] {
+  const stukken = new Map<string, number[]>();
+  for (const stoel of rij) {
+    const stuk = stukVan(stoelen[stoel]!);
+    stukken.set(stuk, [...(stukken.get(stuk) ?? []), stoel]);
+  }
+  return [...stukken.values()].flatMap((stuk) => (stuk.length < STUK_STOELEN ? [] : stuk.slice(0, PER_STUK)));
+}
 
 /** Alle stoelen in een vaste, willekeurige volgorde. */
 function schud(aantal: number, toeval: Toeval): number[] {
@@ -48,7 +63,10 @@ export function kiesZitters(stoelen: readonly Stoelplek[], drukte: number, toeva
     const { langs, opzij, hoogte, kijk } = stoelen[stoel]!;
     bezet.set(stoel, { stoel, langs, opzij, hoogte, kijk, bezig, maat, eigen: toeval() });
   };
-  for (const stoel of schud(stoelen.length, toeval)) {
+  const alleen = () => ALLEEN[Math.floor(toeval() * ALLEEN.length)]!;
+  const rij = schud(stoelen.length, toeval);
+  for (const stoel of minstens(stoelen, rij)) zet(stoel, alleen(), null);
+  for (const stoel of rij) {
     if (bezet.size >= nodig) break;
     if (bezet.has(stoel)) continue;
     const ernaast = stoelen.findIndex((ander, i) => i !== stoel && zitNaast(stoelen[stoel]!, ander));
@@ -57,7 +75,7 @@ export function kiesZitters(stoelen: readonly Stoelplek[], drukte: number, toeva
       zet(stoel, 'praat', ernaast);
       zet(ernaast, 'praat', stoel);
     } else {
-      zet(stoel, ALLEEN[Math.floor(toeval() * ALLEEN.length)]!, null);
+      zet(stoel, alleen(), null);
     }
   }
   return [...bezet.values()].sort((a, b) => a.langs - b.langs);

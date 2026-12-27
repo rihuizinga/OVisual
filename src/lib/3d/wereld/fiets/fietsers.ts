@@ -1,5 +1,6 @@
 import { FIETSSOORTEN, volgRijroute, type Fietstype, type Rijdbaar, type Routefietser } from '../../fiets';
 import { willekeurigUiterlijk } from '../../personage/willekeurig';
+import type { Punt } from '../../spoor/spoorpad';
 import type { Houding, Plaats } from '../typen';
 import { maakFietsersbeeld } from './fietsersbeeld';
 import { maakStraatkaart } from './straatkaart';
@@ -38,6 +39,7 @@ interface Omgeving {
 
 interface Rijder {
   rit: Routefietser;
+  eind: Punt;
   verst: number;
   stil: number;
   houding: Houding | null;
@@ -54,25 +56,23 @@ function maakMensen(toeval: () => number) {
 
 /** Andere fietsers in de buurt: ze rijden dwars door de wijk, houden rechts en stoppen voor jou en voor voetgangers. */
 export function maakFietsers({ rijdbaar, straal, ligt, rustig, toeval = Math.random }: Opzet) {
-  /** Alleen waar je echt mag fietsen: een ander stapt onderweg niet af. */
-  const straat: Rijdbaar = (plek) => {
-    const grond = rijdbaar(plek);
-    return grond?.soort === 'voetgebied' ? null : grond;
-  };
-  const kaart = maakStraatkaart(straat, straal);
+  const kaart = maakStraatkaart(rijdbaar, straal);
+  const { straat } = kaart;
   const beeld = maakFietsersbeeld(maakMensen(toeval));
   const rijders: Rijder[] = [];
   let wacht = NA_STRAAT_S;
-  const ver = (a: Plaats, b: Plaats) => Math.hypot(a.x - b.x, a.z - b.z);
+  const ver = (a: Pick<Plaats, 'x' | 'z'>, b: Pick<Plaats, 'x' | 'z'>) => Math.hypot(a.x - b.x, a.z - b.z);
 
   function nieuweRit(ik: Plaats, plek: number): Rijder | null {
-    const route = kaart.rit(toeval);
+    // Aan het eind wacht iemand: niet waar jij het ziet, en niet waar een ander al staat.
+    const route = kaart.rit(toeval, ik, ([x, z]) => ver({ x, z }, ik) > UIT_BEELD_M
+      && rijders.every(({ eind }) => Math.hypot(eind[0] - x, eind[1] - z) > TUSSEN_M));
     if (!route) return null;
     const { basis } = FIETSSOORTEN[SOORTEN[plek]!];
     const rit = volgRijroute(route, { begin: 3 + toeval() * route.length * 0.5, tempo: 3.8 + toeval() * 1.4, basis });
     const hier = rit.stand();
     const vrij = straat(hier) && ver(hier, ik) > UIT_BEELD_M && rijders.every((ander) => ver(ander.rit.stand(), hier) > TUSSEN_M);
-    return vrij ? { rit, verst: rit.langs(), stil: 0, houding: null } : null;
+    return vrij ? { rit, eind: route.at(-1)!, verst: rit.langs(), stil: 0, houding: null } : null;
   }
 
   function rijd(rijder: Rijder, sec: number, ik: Houding, mensen: readonly Houding[]) {

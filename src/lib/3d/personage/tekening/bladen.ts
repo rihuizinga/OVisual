@@ -5,6 +5,16 @@ import { AANTAL_STOFFEN } from '../vorm/stof';
 
 /** Kolommen in het blad met vaste gegevens; de eerste zijn de kleuren per stof. */
 export const BLAD = { lijf: 32, gezicht: 33, ogen: 34, wenkbrauw: 35, overig: 36, patroon: 37, breedte: 38 } as const;
+/** Een getal op het blad onthoudt 24 onderdelen; de rest ligt in het tweede getal, na zoveel bits met andere gegevens. */
+export const [IN_EEN, VLAGGEN] = [24, 6] as const;
+
+/** Schrijft welke onderdelen iemand draagt. */
+export function zetMasker(getallen: Float32Array, i: number, masker: number) {
+  const k = (i * BLAD.breedte + BLAD.overig) * 4;
+  getallen[k] = masker & (2 ** IN_EEN - 1);
+  getallen[k + 1] = (getallen[k + 1]! & (2 ** VLAGGEN - 1)) + (masker >>> IN_EEN) * 2 ** VLAGGEN;
+}
+
 /** Kolommen in het blad dat elk beeld verandert: drie per bot, dan gezicht en houding. */
 export const BOTBLAD = {
   mimiek: AANTAL_BOTTEN * 3,

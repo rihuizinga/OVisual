@@ -1,7 +1,7 @@
 import { HOOFD } from '../vorm/hoofd';
 import { BOT, KNOKKELS } from '../vorm/skelet';
 import { DEEL, STOF } from '../vorm/stof';
-import { BLAD, BOTBLAD } from './bladen';
+import { BLAD, BOTBLAD, IN_EEN, VLAGGEN } from './bladen';
 
 /** Wat over iets anders heen gaat, tekent iets dichterbij: zo prikt er nooit een trui door een jas. */
 const STAPEL: readonly (readonly [stoffen: readonly number[], hoog: number])[] = [
@@ -122,8 +122,8 @@ void vervormMens() {
   if (vStof == ${STOF.tas} && soort.w < -0.5) mensLaag = 7.0;
   int masker = int(blad(${BLAD.overig}, nr).x + 0.5);
   int deel = int(soort.y + 0.5);
-  bool weg = deel > 0 && ((masker >> deel) & 1) == 0;
   int onder = int(blad(${BLAD.overig}, nr).y + 0.5);
+  bool weg = deel > 0 && ((deel < ${IN_EEN} ? masker >> deel : onder >> (deel - ${IN_EEN - VLAGGEN})) & 1) == 0;
   // Ligt de rugzak op schoot, dan zitten er geen banden om de schouders.
   bool metZak = ((masker >> ${DEEL.rugzak}) & 1) == 1;
   weg = weg || (metZak && vStof == ${STOF.tas} && soort.w < -0.5 && texelFetch(uBotten, ivec2(${BOTBLAD.blaas}, nr), 0).w > 0.5);

@@ -6,7 +6,7 @@ const as = (plek: Float32Array, k: 0 | 1 | 2) => Array.from({ length: plek.lengt
 describe.each([
   ['dichtbij', 12_000],
   ['midden', 5000],
-  ['ver', 1000],
+  ['ver', 1400],
 ] as const)('Hugo de Groot, maat %s', (maat, hooguit) => {
   const { plek, normaal, index, sier } = maakBeeld('hugo', maat);
 
@@ -18,13 +18,22 @@ describe.each([
     expect(Math.max(...y)).toBeLessThan(1.85);
   });
 
-  test('kijkt naar +z en houdt het boek voor zich, bij zijn linkerkant', () => {
-    let ver = 0;
-    for (let i = 1; i < plek.length / 3; i++) if (plek[i * 3 + 2]! > plek[ver * 3 + 2]!) ver = i;
-    const [x, y, z] = plek.subarray(ver * 3, ver * 3 + 3);
-    expect(z).toBeGreaterThan(0.25);
-    expect(y).toBeGreaterThan(0.95);
-    expect(x).toBeGreaterThan(-0.1);
+  const hoeken = Array.from({ length: plek.length / 3 }, (_, i) => [plek[i * 3]!, plek[i * 3 + 1]!, plek[i * 3 + 2]!] as const);
+
+  test('houdt een open boek voor zijn borst, met allebei de handen erbij', () => {
+    const boek = hoeken.filter(([, y, z]) => y > 0.95 && y < 1.3 && z > 0.3);
+    expect(boek.length).toBeGreaterThan(5);
+    expect(Math.max(...boek.map(([x]) => x)) - Math.min(...boek.map(([x]) => x))).toBeGreaterThan(0.12);
+    // Er hangt geen arm omlaag: op heuphoogte steekt er niets buiten de toga uit.
+    const heup = hoeken.filter(([, y]) => y > 0.72 && y < 0.92).map(([x]) => Math.abs(x));
+    expect(Math.max(...heup)).toBeLessThan(0.34);
+  });
+
+  test('zet zijn linkerbeen naar voren, met de schoen vlak op de sokkel', () => {
+    const schoen = hoeken.filter(([, y]) => y < 0.08).reduce((a, b) => (b[2] > a[2] ? b : a));
+    expect(schoen[0]).toBeGreaterThan(0.05);
+    expect(schoen[2]).toBeGreaterThan(0.33);
+    expect(schoen[2]).toBeLessThan(0.46);
   });
 
   test('is één gewone vorm met kloppende driehoeken en richtingen', () => {

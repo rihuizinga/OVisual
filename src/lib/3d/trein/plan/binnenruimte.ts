@@ -1,4 +1,4 @@
-import type { Dek, Dwarswand, Langswand, Omtrek, Scherm, Treinplan } from './typen';
+import type { Dek, Dwarswand, Langswand, Omtrek, Scherm, Stoelplek, Treinplan } from './typen';
 
 /** Een treindeel en waar het begint, in meters vanaf de neus. */
 export interface Binnendeel {
@@ -21,7 +21,7 @@ const ZIJWAND_M = 0.12;
 const [PLAFOND_ONDER_M, PLAFOND_BOVEN_M, VLOER_ONDER_M, VLOER_BOVEN_M] = [0.05, 0.3, 0.3, 0.1];
 
 /** Een infobord aan het plafond, met de ruimte eromheen: vlak ervoor vult het je hele beeld. */
-const BORD_M = { langs: 0.35, opzij: 0.6, hoogte: 0.3 };
+const BORD_M = { langs: 0.35, opzij: 0.68, hoogte: 0.32 };
 
 const tussen = (waarde: number, van: number, tot: number) => waarde > van && waarde < tot;
 
@@ -56,4 +56,20 @@ export function maakBinnenruimte(delen: readonly Binnendeel[]): (plek: Binnenple
     return !dekken.some((dek) => inDek(dek, plek)) && !dwarswanden.some((wand) => inDwarswand(wand, plek))
       && !langswanden.some((wand) => inLangswand(wand, plek)) && !schermen.some((scherm) => bijScherm(scherm, plek));
   };
+}
+
+/** Halve maten van een stoel, en hoe hoog de rugleuning is. */
+const STOEL_M = { langs: 0.3, opzij: 0.24, hoog: 1.2 };
+
+/** Is deze plek in een stoel? Zo weet een tik dat hij de stoel raakt en niet de vloer erachter. */
+export function maakStoelruimte(stoelen: readonly Stoelplek[]): (plek: Binnenplek) => boolean {
+  const perMeter = new Map<number, Stoelplek[]>();
+  for (const stoel of stoelen) {
+    for (let meter = Math.floor(stoel.langs - STOEL_M.langs); meter <= Math.floor(stoel.langs + STOEL_M.langs); meter++) {
+      perMeter.set(meter, [...(perMeter.get(meter) ?? []), stoel]);
+    }
+  }
+  return ({ langs, opzij, hoogte }) => (perMeter.get(Math.floor(langs)) ?? []).some((stoel) =>
+    Math.abs(langs - stoel.langs) < STOEL_M.langs && Math.abs(opzij - stoel.opzij) < STOEL_M.opzij
+    && tussen(hoogte, stoel.hoogte, stoel.hoogte + STOEL_M.hoog));
 }

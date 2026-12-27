@@ -116,10 +116,10 @@ function maakLosseDelen(bouwers: Bouwers, buiging: Buiging, huiddelen: Huiddeel[
     deurlampen: maak(deurlampen, new THREE.MeshBasicMaterial({ vertexColors: true }), { deuren: true }),
     perronlicht: maak(perronlicht, schijnsel, { deuren: true, vlek: true }),
     glas: maak(glas, ruit, { glas: true, deuren: true }),
-    schermen: maak(beeldschermen, new THREE.MeshBasicMaterial({ map: beeld.textuur, side: THREE.DoubleSide }), {}),
+    schermen: maak(beeldschermen, new THREE.MeshBasicMaterial({ map: beeld.textuur, side: THREE.DoubleSide }), { binnen: true }),
   };
   delen.glas.renderOrder = 2;
-  return { delen, zetScherm: beeld.teken };
+  return { delen, zetScherm: beeld.teken, schermInWoorden: beeld.inWoorden };
 }
 
 /** Alle onderdelen van de trein, nog recht; het materiaal buigt ze langs het spoor. */

@@ -1,3 +1,4 @@
+import { hangOpDek } from './schermplek';
 import type { Treinsoort } from './soorten';
 import type { Klasse, Omtrek, Raam, Treinplan } from './typen';
 import { GANG, vulVak } from './vakken';
@@ -10,6 +11,8 @@ const [OP_M, NEER_M] = [2.2, 1.1];
 const MIDDEN = 0.05;
 const WAND = 1.2;
 const UITLOOP = 0.15;
+/** Zoveel van een dek blijft bij de trap vrij van stoelen. */
+const BIJ_TRAP_M = 0.85;
 /** Smal rek boven de ramen, laag genoeg voor een dek van nog geen twee meter. */
 const REK = { boven: 1.62, diep: 0.2 };
 
@@ -89,6 +92,7 @@ function hoogDek(uit: Treinplan, omtrek: Omtrek, deel: Bakdeel, hoog: Raam[], de
   const plafond = Math.min(omtrek.plafond(a), omtrek.plafond(b), vloer + 2.3);
   uit.dekken.push({ van: a, tot: b, links: -1.4, rechts: 1.4, vloer, plafond, soort: 'zit' });
   uit.vloeren.push({ soort: 'gang', van: a, tot: b, links: -GANG, rechts: GANG, begin: vloer, eind: vloer });
+  hangOpDek(uit, omtrek, [a + 0.35, b - 0.35], { plafond, rek: { ...REK, boven: vloer + REK.boven } });
   vulVak(uit, omtrek, {
     van: a + 0.35, tot: b - 0.35, vloer, plafond, ramen: hoog, bagage: false, klasse: (langs) => deel.klasse(langs, 'boven'), rek: REK,
   }, soort);
@@ -109,14 +113,11 @@ export function bouwDubbeldek(uit: Treinplan, omtrek: Omtrek, deel: Bakdeel, deu
   for (const [dek, vloer, plafond, ramen] of [['onder', ONDER, BOVEN - DIKTE, laag], ['boven', BOVEN, top, hoog]] as const) {
     uit.dekken.push({ van, tot, links: -1.4, rechts: 1.4, vloer, plafond, soort: 'zit' });
     uit.vloeren.push({ soort: 'gang', van: van + 0.6, tot: tot - 0.6, links: -GANG, rechts: GANG, begin: vloer, eind: vloer });
-    for (const [langs, richting] of [[van + 0.3, 1], [tot - 0.3, -1]] as const) {
-      uit.schermen.push({ langs, hoogte: plafond - 0.13, opzij: -0.7, richting });
-    }
+    hangOpDek(uit, omtrek, [van + BIJ_TRAP_M, tot - BIJ_TRAP_M], { plafond, rek: { ...REK, boven: vloer + REK.boven } });
     // Bij de trap blijft het vrij; een raam daar geeft alleen licht.
-    const vrij = 0.85;
-    const zitramen = ramen.filter((raam) => raam.van > van + vrij - 0.3 && raam.tot < tot - vrij + 0.3);
+    const zitramen = ramen.filter((raam) => raam.van > van + BIJ_TRAP_M - 0.3 && raam.tot < tot - BIJ_TRAP_M + 0.3);
     vulVak(uit, omtrek, {
-      van: van + vrij, tot: tot - vrij, vloer, plafond, ramen: zitramen, bagage: false, rek: REK,
+      van: van + BIJ_TRAP_M, tot: tot - BIJ_TRAP_M, vloer, plafond, ramen: zitramen, bagage: false, rek: REK,
       klasse: (langs) => deel.klasse(langs, dek),
     }, soort);
   }

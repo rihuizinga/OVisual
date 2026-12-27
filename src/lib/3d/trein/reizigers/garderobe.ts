@@ -10,14 +10,17 @@ const ZAAD = 7;
 /** Vormen die iedereen deelt. */
 const GEDEELD = ['spullen', 'midden', 'verweg'];
 
-/** Een rugzak of koffer steekt door de stoel; die ligt in het rek. */
+/** Een rugzak of koffer steekt door de stoel; die ligt in het rek. Zonder koptelefoon kun je met iedereen praten. */
 function zittend(uiterlijk: Uiterlijk): Uiterlijk {
-  Object.assign(uiterlijk.accessoires, { koffer: null, stok: false, tas: { ...uiterlijk.accessoires.tas, soort: 'geen' } });
+  const { accessoires } = uiterlijk;
+  Object.assign(accessoires, { koffer: null, stok: false, koptelefoon: false, tas: { ...accessoires.tas, soort: 'geen' } });
   return uiterlijk;
 }
 
 function maakGarderobe(koud: boolean) {
-  const kleren = maakKleerkast(MEESTE, koud, maakToeval(ZAAD)).alles.map(zittend);
+  const kleren = maakKleerkast(MEESTE, koud, maakToeval(ZAAD)).alles
+    // Een kind reist hier niet alleen.
+    .filter(({ lijf }) => lijf.leeftijd !== 'kind').map(zittend);
   const wacht = [...new Set([...GEDEELD, ...kleren.flatMap(kiesOnderdelen)])];
   let stand: 'bezig' | 'klaar' | 'zelf' = 'bezig';
   void bereidKleding(wacht).then((gelukt) => (stand = gelukt ? 'klaar' : 'zelf'));

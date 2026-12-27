@@ -4,7 +4,8 @@ import { nsLogo } from '../../../merken/ns';
 import type { Bouwplaats } from '../../basis/bouwplaats';
 import { Oppervlak } from '../../basis/oppervlak';
 import { tekenvel, type Stift } from '../../basis/tekenvel';
-import { NOORD_WAND } from '../winkels';
+import { hangGevelklokken } from './gevelklok';
+import { BOOG, PUI_V } from '../gemeentepui/plan';
 
 const [BREED, HOOG, REGEL] = [1024, 256, 128];
 type Tekst = 'gemeente' | 'station';
@@ -15,7 +16,10 @@ function tekenLetters(stift: Stift) {
   stift.fillStyle = '#ffffff';
   stift.textBaseline = 'middle';
   stift.font = `600 100px ${BORDLETTER}`;
+  // Wit met een paarsblauwe gloed.
+  [stift.shadowColor, stift.shadowBlur] = ['#6f63ff', 14];
   stift.fillText('Gemeente Delft', 12, 68, LANG.gemeente - 24);
+  stift.shadowBlur = 0;
   stift.save();
   stift.translate(12, REGEL + 28);
   nsLogo('#ffffff')(stift, 186, 72);
@@ -38,14 +42,23 @@ export const PLEKKEN: readonly Plek[] = [
   { tekst: 'gemeente', v: -34, u: 22.85, y: 11.4, uit: 157.7, hoog: 1.4 },
   { tekst: 'station', v: 29.2, u: 5.6, y: 10.95, uit: 77, hoog: 1.5 },
   { tekst: 'station', v: 13, u: 15.4, y: 11.2, uit: 180, hoog: 1.5 },
+  { tekst: 'gemeente', v: 1.9, u: -90.5, y: 11.4, uit: 67.8, hoog: 1.4 },
   { tekst: 'station', v: -12, u: -95.7, y: 11.2, uit: -22.3, hoog: 1.5 },
 ];
 
-/** In de hal, boven de publiekshal van het stadskantoor. De plek volgt een foto van de eigenaar, de maat is geschat. */
-const BINNEN: Plek = { tekst: 'gemeente', v: 11.5, u: NOORD_WAND - 0.26, y: 5.75, uit: 180, hoog: 1 };
+/** In de hal, tegen de glazen pui boven in de boog van de gemeente. De plek volgt foto's van de eigenaar, de maat is geschat. */
+const BINNEN: Plek = { tekst: 'gemeente', v: PUI_V + 0.68, u: BOOG.u, y: 3.03, uit: 90, hoog: 0.34 };
+
+/** Rechts naast "Delft" aan de waterkant en aan de kant van het oude station. */
+export const KLOKKEN = [PLEKKEN[1]!, PLEKKEN[2]!].map(({ v, u, y, uit, hoog }) => {
+  const [hoek, opzij] = [THREE.MathUtils.degToRad(uit), (LANG.station / REGEL) * hoog * 0.5 + 2];
+  const [nv, nu] = [Math.sin(hoek), -Math.cos(hoek)];
+  return { v: v + nv * 0.32 + nu * opzij, u: u + nu * 0.32 - nv * opzij, y, uit, hoog: hoog * 0.75 };
+});
 
 /** Losse witte letters zonder bord erachter, die 's avonds oplichten. Samen één tekenopdracht. */
 export function hangLetters(plaats: Bouwplaats) {
+  hangGevelklokken(plaats, KLOKKEN);
   const vlak = new Oppervlak();
   for (const { tekst, v, u, y, uit, hoog } of [...PLEKKEN, BINNEN]) {
     const hoek = THREE.MathUtils.degToRad(uit);

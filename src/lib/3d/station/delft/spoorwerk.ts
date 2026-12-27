@@ -78,7 +78,7 @@ function eenvoudigeLigger(): Vorm {
 }
 
 /** Zo ver zie je de klemmen op de dwarsliggers. */
-const FIJN_M = 35;
+const FIJN_M = 22;
 const VERSCHOVEN_M = 4;
 
 /** Dwarsliggers, dichtbij met klemmen en verderop eenvoudig. Het zijn er duizenden, dus dat scheelt veel tekenwerk. */

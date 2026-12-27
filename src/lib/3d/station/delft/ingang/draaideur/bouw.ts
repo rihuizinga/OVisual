@@ -63,17 +63,21 @@ function glaswand(plaats: Bouwplaats, maat: Trommelmaat, van: number, tot: numbe
 }
 
 /** Twee helften, die je elk zacht meenemen tot je eruit bent. */
-function legVloer(plaats: Bouwplaats, deur: Deur, { op }: Deurmaat, maat: Trommelmaat) {
+function legVloer(plaats: Bouwplaats, deur: Deur, maat: Trommelmaat) {
   for (const { naam, kant, van, tot } of VAKKEN) {
     plaats.vloer({
       id: `${DRAAIDEUR}${deur.id}:${naam}`, soort: 'deur', laag: 'tapijt', vlak: vloerrand(maat, van, tot, 18), hoogte: () => 0,
       stroom: [maat.binnen[0] * DUW_MS * kant, maat.binnen[1] * DUW_MS * kant],
     });
   }
-  const half = maat.r * 0.84;
+  plaats.hindernis([maat.r * PUNT, AS_M, maat.r * PUNT, AS_M].map((straal, i) => maat.bij((i * Math.PI) / 2, straal)), 0, DICHT_M);
+}
+
+/** De stoep vlak voor een draaideur aan de straat; binnen ligt daar al vloer. */
+export function legDrempel(plaats: Bouwplaats, deur: Deur, { op }: Deurmaat) {
+  const half = deur.straal * 0.84;
   const buiten = [op(-half, 0), op(half, 0), op(half, 2.2), op(-half, 2.2)];
   plaats.vloer({ id: `deur-${deur.id}`, soort: 'deur', laag: 'tapijt', vlak: buiten, gaten: [draaigatVan(deur)], hoogte: () => 0 });
-  plaats.hindernis([maat.r * PUNT, AS_M, maat.r * PUNT, AS_M].map((straal, i) => maat.bij((i * Math.PI) / 2, straal)), 0, DICHT_M);
 }
 
 /** Platte zwarte kap in smalle ringen: van grote vlakken denkt de camera dat het een muur is, en dan kruipt hij op je nek. */
@@ -84,7 +88,7 @@ function kap(plek: Drie, r: number): Vorm {
 }
 
 /** Grote ronde draaideur: gebogen glas, een zwarte kap en een zwarte ring in de vloer. De vleugels gaan naar `deurwerk`. */
-export function bouwDraaideur(plaats: Bouwplaats, deur: Deur, deurmaat: Deurmaat, deurwerk: Deurwerk) {
+export function bouwDraaideur(plaats: Bouwplaats, deur: Deur, deurwerk: Deurwerk) {
   const maat = maakTrommelmaat(deur);
   const [v, u] = maat.midden;
   glaswand(plaats, maat, MOND, Math.PI - MOND);
@@ -101,7 +105,7 @@ export function bouwDraaideur(plaats: Bouwplaats, deur: Deur, deurmaat: Deurmaat
     }),
   );
   plaats.vlak('mat').vlak(boog(maat, 0, Math.PI * 2, ring - 0.14, 24).slice(0, -1), y);
-  legVloer(plaats, deur, deurmaat, maat);
+  legVloer(plaats, deur, maat);
   deurwerk.voegDraaideur(maat);
 }
 

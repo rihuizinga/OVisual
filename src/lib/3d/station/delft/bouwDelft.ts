@@ -17,8 +17,10 @@ import { richtPerronIn } from '../onderdelen/perroninrichting';
 import { bouwLift } from '../verticaal/lift';
 import { bouwRoltrappen } from '../verticaal/roltrap';
 import { bouwTrap } from '../verticaal/trap';
+import { zetBalie } from './balie/balie';
+import { bouwGemeentepui } from './gemeentepui/pui';
 import { bouwGevel } from './gevel';
-import { bouwGang } from './ingang/gang';
+import { bouwNoordhal } from './noordhal/noordhal';
 import { bouwGewelf } from './gewelf';
 import { richtHalIn } from './halinrichting';
 import { bouwPerron, bouwTunnel } from './perrons';
@@ -43,7 +45,7 @@ import { zetSchoren } from './versiering/schoren';
 import { versierWinter } from './versiering/winter';
 import { bouwVoorplein } from './voorplein';
 import { bouwWinkels, PANDEN, vloergaten } from './winkels';
-import { pandgat, type Pandkeuze } from '../winkels/bouwPand';
+import { maakOpen, pandgat, type Pandkeuze } from '../winkels/bouwPand';
 import { maakRolluiken } from '../winkels/rolluiken';
 
 /** Trappen, roltrappen en liften; geeft per perron terug welk stuk vloer er dicht is. */
@@ -123,7 +125,7 @@ interface Bouwstof {
   rustig: boolean;
 }
 
-/** Waar binnen het licht brandt: de hal tot en met de gang naar de noordingang, en de perrons. */
+/** Waar binnen het licht brandt: de hal tot en met de noordhal, en de perrons. */
 function zetLicht({ licht }: Stationsmaterialen) {
   licht.onderY.value = -0.15;
   licht.halMin.value.set(-28, 0, -91.1);
@@ -150,11 +152,13 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
   yield* bouwGewelf(plaats);
   yield;
   bouwGevel(plaats, deurwerk);
-  bouwGang(plaats);
+  bouwNoordhal(plaats, schermen);
+  bouwGemeentepui(plaats, deurwerk);
   yield;
   bouwWinkels(plaats, voorzieningen, { rolluiken, eigenInrichting, deurwerk });
   yield;
   richtHalIn(plaats, schermen, klokken, deurwerk);
+  const informatie = zetBalie(plaats, maakOpen([]));
   const piano = zetPiano(plaats, PIANO);
   yield;
   bouwVoorplein(plaats);
@@ -181,6 +185,7 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
     poorten,
     stalling,
     piano,
+    informatie,
     y: PERRONVLOER_Y,
     gaten: [VIDE, HELLINGGAT],
     vervangt: [GEBOUW],

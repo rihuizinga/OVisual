@@ -4,12 +4,12 @@ import type { Bouwplaats } from '../../basis/bouwplaats';
 import type { Deurwerk } from '../../bewegend/deuren';
 import { DONKERSTAAL } from '../../onderdelen/verven';
 import { hangNooduitgang } from '../../onderdelen/bewegwijzering';
-import { bouwDraaideur } from './draaideur/bouw';
+import { bouwDraaideur, legDrempel } from './draaideur/bouw';
 import { DEUR_HOOG, GEWOON_HALF, type Deur } from './deuren';
 import { maakDeurmaat, type Deurmaat } from './maat';
 
 /** Gewone deur die naar buiten draait, voor wie niet door een draaideur kan of wil, en als nooduitgang. */
-function zetGewoneDeur(plaats: Bouwplaats, { uit }: Deur, { op, blok }: Deurmaat, deurwerk: Deurwerk) {
+export function zetGewoneDeur(plaats: Bouwplaats, { uit }: Deur, { op, blok }: Deurmaat, deurwerk: Deurwerk, nooduitgang = true) {
   const breed = GEWOON_HALF * 2;
   plaats.lak(blok([breed + 0.2, 0.12, 0.16], [0, DEUR_HOOG - 0.12, 0], DONKERSTAAL));
   for (const zij of [-1, 1]) plaats.lak(blok([0.1, DEUR_HOOG, 0.12], [zij * (GEWOON_HALF + 0.05), 0, 0], DONKERSTAAL));
@@ -17,6 +17,7 @@ function zetGewoneDeur(plaats: Bouwplaats, { uit }: Deur, { op, blok }: Deurmaat
   deurwerk.voeg('boven', {
     v, y: 0.02, u, maat: [breed, DEUR_HOOG - 0.16], graden: uit, soort: 'draai', kant: 1, bereik: 2.6, terug: () => true,
   });
+  if (!nooduitgang) return;
   const [bv, bu] = op(0, -0.25);
   hangNooduitgang(plaats, { laag: 'boven', v: bv, y: DEUR_HOOG + 0.3, u: bu, graden: uit + 180 }, 'rechtdoor', 'rechtdoor');
 }
@@ -68,7 +69,8 @@ export function zetIngang(plaats: Bouwplaats, deur: Deur, deurwerk: Deurwerk) {
   const { id, naam, uit, soort } = deur;
   const maat = maakDeurmaat(deur);
   if (soort === 'draai') {
-    bouwDraaideur(plaats, deur, maat, deurwerk);
+    bouwDraaideur(plaats, deur, deurwerk);
+    legDrempel(plaats, deur, maat);
     hangNaam(plaats, deur, maat, 0.12, DEUR_HOOG + 0.62);
   } else {
     zetGewoneDeur(plaats, deur, maat, deurwerk);

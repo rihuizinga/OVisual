@@ -67,7 +67,6 @@ function meubels(plaats: Bouwplaats) {
     [19.6, -21.5, 270],
     [-2.65, -31, 0],
     [2.65, -31, 180],
-    [14.6, -31.5, 270],
   ];
   for (const [v, u, graden] of banken) {
     plaats.plaats('steenbank', v, HAL_Y, u, graden);
@@ -88,7 +87,6 @@ function meubels(plaats: Bouwplaats) {
     ['varenbak', 9, 12.6, 0],
   ] as const)
     plaats.plaats(bak, v, HAL_Y, u, graden);
-  zetReclame(plaats, { laag: 'boven', v: 13.4, y: HAL_Y, u: -30.5, graden: 90 }, 1);
   zetReclame(plaats, { laag: 'boven', v: -17.4, y: HAL_Y, u: -23.1, graden: 90 }, 5);
   plaats.plaats('brandkast', -19.9, HAL_Y, 13.6, 90);
 }

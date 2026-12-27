@@ -138,7 +138,9 @@ function meetRanden(plek: Plekken, index: Uint32Array, driehoeken: number[], vor
       const punt = overkant < 0 ? r : index[overkant]! * 3;
       const boven = Math.max(plek[p + 1]!, plek[q + 1]!);
       const binnen = [0, 1, 2].reduce((som, a) => som + vorm.normaal[i * 3 + a]! * (plek[punt + a]! - plek[p + a]!), 0);
-      const soort = soortRand(eigen, ander, i, vorm, Math.abs(dy), eigen === SOORT.dak && plek[punt + 1]! > boven + 0.05, binnen < 0);
+      // Een dak eindigt tegen een hogere muur. Een muur begint op een lager dak; daar hoort geen dakrand, maar gewoon metselwerk.
+      const hoger = plek[(eigen === SOORT.dak ? punt : r) + 1]! > boven + 0.05;
+      const soort = soortRand(eigen, ander, i, vorm, Math.abs(dy), hoger, binnen < 0);
       // Een kleine marge houdt het hele getal heel als de kaart tussen hoeken rekent.
       for (let h = 0; h < 3; h++) rand[i * 9 + h * 3 + k] = soort * RANDSTAP + 0.02 + (h === k ? Math.min(RAND_VER, hoogte) : 0);
     }

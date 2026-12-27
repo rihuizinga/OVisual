@@ -32,9 +32,9 @@ export function maakPandmateriaal(overSpoor: boolean, stand: Gevelstand): THREE.
         roughnessFactor = mix(roughnessFactor, 0.06, spiegelend);`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
         metalnessFactor = mix(metalnessFactor, 0.55, spiegelend);`)
-      // Overdag is een ruit vooral een spiegel van de lucht, niet een zwart gat.
+      // Overdag is een ruit vooral een spiegel van de lucht, niet een zwart gat. Kijk je er schuin langs, dan spiegelt glas al bijna alles.
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
-        radiance *= 1.0 + 6.0 * spiegelend;`)
+        radiance *= mix(1.0, mix(0.35, 7.0, saturate(dot(geometryNormal, geometryViewDir))), spiegelend);`)
       // Een lamp vlak naast een muur mag geen verblindende vlek geven.
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         reflectedLight.directDiffuse = min(reflectedLight.directDiffuse, diffuseColor.rgb);

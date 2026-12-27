@@ -73,7 +73,7 @@ function maakZaak(ik: { x: number; y: number; z: number }) {
   const kleed = (wie: string) => (wie === 'personeel' ? winkelUiterlijk(toeval) : willekeurigUiterlijk(toeval));
   const figuren = maakPersonages(mensen.mensen.map((mens) => kleed(mens.soort)));
   const pand = { plek: { x: 0, y: 0, z: 0, hoek: 0 }, breed, diep, hoog };
-  const alsStation = { id: 'proef', naam: NAMEN[soort], geschat: true, tijdGeschat: true, open: () => true, soort, tint: '#ff8200', pand };
+  const alsStation = { id: 'proef', naam: NAMEN[soort], geschat: true, tijdGeschat: true, open: () => true, soort, tint: '#e23218', pand };
   const huis = maakKioskhuizen([alsStation]);
   huis?.ververs(9, () => vraag.get('dicht') !== '1');
   return { winkel, tas, afval, opeten, mensen, figuren, berichten, breed, hoog, huis };

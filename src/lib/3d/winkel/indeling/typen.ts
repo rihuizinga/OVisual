@@ -35,6 +35,8 @@ export interface Meubel {
   hoog: number;
   /** Wat erin of erop ligt. */
   inhoud?: readonly Schapsoort[];
+  /** Toonbank met het koffieapparaat aan het eind in plaats van naast de kassa: dan staat het niet voor je gezicht. */
+  apparaatRechts?: true;
 }
 
 /** Eén product op een plank: `rijen` naast elkaar en twee achter elkaar. */

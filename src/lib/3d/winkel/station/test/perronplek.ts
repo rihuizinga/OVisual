@@ -53,7 +53,7 @@ export function zetPerronkiosk(station: Stationswereld, navigatie: Navigatie, sp
   if (!plek) return null;
   const id = `winkel-perron-${spoor}`;
   station.winkels.push({
-    id, naam: 'Kiosk', geschat: true, tijdGeschat: true, open, soort: 'perronkiosk', tint: '#ff8200', pand: { plek, ...PERRONKIOSK },
+    id, naam: 'Kiosk', geschat: true, tijdGeschat: true, open, soort: 'perronkiosk', tint: '#e23218', pand: { plek, ...PERRONKIOSK },
   });
   const ervoor = maakPlaatser(plek).stand({ x: 0, y: 0, z: 0.9, hoek: 0 });
   const vloer = navigatie.vloerBij(ervoor)?.id ?? '';

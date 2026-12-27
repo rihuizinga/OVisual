@@ -25,12 +25,16 @@ export interface Omgeving {
   /** Hoort bij `zwartrijden`. */
   hoe?: Zwartgang;
   bij?: readonly Nabij[];
+  /** Waar de kat van Delft vandaag zit, zoals "op de Markt". Weglaten als ze er niet is. */
+  kat?: string;
   /** Weglaten buiten de trein. */
   rijdt?: boolean;
   ingecheckt?: boolean;
   /** Van degene die praat. */
   houding?: Houding;
   heeft?: readonly Spullen[];
+  /** Of jij zelf zit, staat of loopt. */
+  speler?: Houding;
 }
 
 const STORM = 17.2;
@@ -85,9 +89,11 @@ export function past(als: Voorwaarden | undefined, nu: Omgeving, afgerond: reado
     !als.gebeurt || (nu.gebeurt?.includes(als.gebeurt) ?? false),
     !als.hoe || als.hoe === nu.hoe,
     !als.bij || (nu.bij?.includes(als.bij) ?? false),
+    als.kat === undefined || als.kat === Boolean(nu.kat),
     als.rijdt === undefined || als.rijdt === nu.rijdt,
     als.ingecheckt === undefined || als.ingecheckt === nu.ingecheckt,
     !als.houding || (nu.houding !== undefined && als.houding.includes(nu.houding)),
+    !als.speler || als.speler === nu.speler,
     !als.heeft || (nu.heeft?.includes(als.heeft) ?? false),
     !als.drukte || (nu.drukte !== undefined && nu.drukte !== 'onbekend' && als.drukte.includes(nu.drukte)),
     !als.feest || als.feest === feest,
@@ -96,7 +102,7 @@ export function past(als: Voorwaarden | undefined, nu: Omgeving, afgerond: reado
 }
 
 export const SLOTS: readonly Slot[] = [
-  'station', 'bestemming', 'spoor', 'vertrek', 'tijd', 'weer', 'volgendeStop', 'temperatuur', 'minuten', 'oorzaak',
+  'station', 'bestemming', 'spoor', 'vertrek', 'tijd', 'weer', 'volgendeStop', 'temperatuur', 'minuten', 'oorzaak', 'kat',
 ];
 
 export function slotsVan(nu: Omgeving): Slots {
@@ -111,6 +117,7 @@ export function slotsVan(nu: Omgeving): Slots {
     temperatuur: nu.weer ? String(Math.round(nu.weer.temperatuur)) : undefined,
     minuten: nu.vertragingMin ? String(nu.vertragingMin) : undefined,
     oorzaak: nu.oorzaak?.toLowerCase(),
+    kat: nu.kat,
   };
   return Object.fromEntries(Object.entries(alles).filter(([, waarde]) => waarde)) as Slots;
 }

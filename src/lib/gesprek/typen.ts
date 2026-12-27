@@ -15,11 +15,16 @@ export type Afstand = 'haast' | 'rust' | 'koptelefoon';
 /** Wie hier werkt. Zonder rol is iemand reiziger. `reisinfo` en `gemeente` zitten achter een balie, `markt` staat achter een kraam. */
 export const ROLLEN = [
   'conducteur', 'service', 'kiosk', 'koffie', 'supermarkt', 'schoonmaak', 'spoor', 'bus', 'tram', 'reisinfo', 'gemeente',
-  'markt', 'politie', 'bezorger',
+  'markt', 'politie', 'bezorger', 'muzikant',
 ] as const;
 export type Rol = (typeof ROLLEN)[number];
-/** Wat je aan iemand kunt zien en waar een gesprek dus bij moet passen. `metKind` en `hond`: het kind of de hond is er ook echt bij. */
-export const KENMERKEN = ['rolstoel', 'geleidehond', 'stok', 'gebaren', 'toerist', 'metOuder', 'metKind', 'hond'] as const;
+/**
+ * Wat je aan iemand kunt zien en waar een gesprek dus bij moet passen. `metKind` en `hond`: het kind of de hond is er ook echt bij.
+ * `metKind` loopt of zit in een buggy en kan praten; in een `kinderwagen` ligt een baby.
+ */
+export const KENMERKEN = [
+  'rolstoel', 'geleidehond', 'stok', 'gebaren', 'toerist', 'metOuder', 'metKind', 'hond', 'kinderwagen', 'rollator',
+] as const;
 export type Kenmerk = (typeof KENMERKEN)[number];
 
 export interface Persoon {
@@ -32,11 +37,15 @@ export interface Persoon {
   kenmerk?: Kenmerk;
 }
 
-/** `buiten` is bij het station, `stad` is verder weg in de straten. In de stad kan alleen wat daarvoor geschreven is. */
-export type Plek = 'perron' | 'hal' | 'trein' | 'buiten' | 'winkel' | 'stalling' | 'stad';
+/**
+ * `buiten` is bij het station, `stad` is verder weg in de straten. `toren` is boven op de toren
+ * van de Nieuwe Kerk. In de stad en op de toren kan alleen wat daarvoor geschreven is.
+ */
+export type Plek = 'perron' | 'hal' | 'trein' | 'buiten' | 'winkel' | 'stalling' | 'stad' | 'toren';
 /** Wat er vlakbij te zien is terwijl je praat, of net te zien was. */
 export const GEBEURTENISSEN = [
   'rij', 'afval', 'opgeraapt', 'schoonmaken', 'bezet', 'fietsKwijt', 'kaartcontrole', 'zwartrijden', 'fietsdiefstal', 'fietsTerug',
+  'kinderwagenTrap', 'wegvraag', 'verloren', 'zitplaats',
 ] as const;
 /**
  * `rij`: wachten bij de zelfscan. `afval`: iemand liet iets vallen. `opgeraapt`: de speler ruimde iets op.
@@ -44,6 +53,8 @@ export const GEBEURTENISSEN = [
  * `kaartcontrole`: de conducteur staat voor je en wil je kaartje zien.
  * `zwartrijden`: jij ging zonder in te checken door een poortje en nu spreekt iemand van de NS je aan.
  * `fietsdiefstal`: jij nam de fiets van een ander mee en nu spreekt de politie je aan. `fietsTerug`: de eigenaar van die fiets doet dat.
+ * `kinderwagenTrap`: iemand met een kinderwagen staat voor een trap. `wegvraag`: een toerist vraagt jou de weg.
+ * `verloren`: jij raapte op wat deze persoon liet vallen. `zitplaats`: jij zit, en deze persoon staat en wil zitten.
  */
 export type Gebeurtenis = (typeof GEBEURTENISSEN)[number];
 /** Hoe jij zonder in te checken door het poortje kwam. */
@@ -65,14 +76,14 @@ export const NABIJ = [
 export type Nabij = (typeof NABIJ)[number];
 export type Houding = 'zit' | 'staat' | 'loopt';
 /** Wat je iemand echt ziet dragen. */
-export const SPULLEN = ['koffer', 'tas', 'bril'] as const;
+export const SPULLEN = ['koffer', 'tas', 'bril', 'gitaar'] as const;
 export type Spullen = (typeof SPULLEN)[number];
 export type Weersoort = 'regen' | 'sneeuw' | 'mist' | 'wind' | 'storm' | 'warm' | 'koud' | 'zon';
 export type Feest = 'kerst' | 'koningsdag' | 'oudjaar' | 'nieuwjaar';
 
 /** Alles is optioneel: wat we niet weten, vullen we niet in en noemt niemand. */
 export type Slot =
-  | 'station' | 'bestemming' | 'spoor' | 'vertrek' | 'tijd' | 'weer' | 'volgendeStop' | 'temperatuur' | 'minuten' | 'oorzaak';
+  | 'station' | 'bestemming' | 'spoor' | 'vertrek' | 'tijd' | 'weer' | 'volgendeStop' | 'temperatuur' | 'minuten' | 'oorzaak' | 'kat';
 export type Slots = Partial<Record<Slot, string>>;
 
 /** Wanneer een gesprek past. Onbekende gegevens voldoen nooit aan een voorwaarde. */
@@ -102,9 +113,13 @@ export interface Voorwaarden {
   bij?: Nabij;
   /** Alleen in een trein die rijdt, of juist een die stilstaat. */
   rijdt?: boolean;
+  /** Of we weten waar de kat van Delft vandaag zit. */
+  kat?: boolean;
   /** Of de speler is ingecheckt. */
   ingecheckt?: boolean;
   houding?: readonly Houding[];
+  /** Of jij zelf zit of staat. */
+  speler?: Houding;
   heeft?: Spullen;
   /** Alleen bij iemand met wie je dit gesprek al hebt afgemaakt: `id`, of `id/knoop` voor één bepaald einde. */
   na?: string;

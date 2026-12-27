@@ -87,7 +87,7 @@ export default [
     begin: ['blij', 'Kijk eens wie er niet geslapen heeft. Gefeliciteerd! Of zit ik er nu heel erg naast?', {
      'Klopt. Gisteren geboren.': 'gisteren', 'Je zit ernaast. Ik ben gewoon moe.': 'moe',
       'Ik word tante. Of oom. In elk geval iets.': 'iets' }],
-    gisteren: ['blij', 'Gisteren! En jij zit hier al rechtop. Hoe gaat het thuis?', {
+    gisteren: ['blij', 'Gisteren! En jij bent alweer op pad. Hoe gaat het thuis?', {
      'Iedereen huilt om de beurt.': 'huilen', 'Heel stil. We kijken alleen maar.': 'kijken',
       'Wat moet ik doen om het aan te geven?': 'aangeven' }],
     moe: ['verbaasd', 'Oei. Dat is me één keer eerder overkomen. Toen kreeg ik een heel lange stilte terug.', {

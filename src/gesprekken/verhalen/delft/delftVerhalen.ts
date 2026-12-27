@@ -7,7 +7,7 @@ export default [
     begin: ['blij', 'Ik ga altijd even naar die kerk voor de hond. Hij ligt daar bij Willem van Oranje. Bij zijn voeten.', {
      'Een echte hond?': 'echt', 'Waarom een hond?': 'waarom', 'Mogen honden naar binnen?': 'binnen' }],
     echt: ['neutraal',
-      'Van marmer. Maar ze zeggen dat hij echt heeft bestaan. En dat hij niet meer wilde eten toen zijn baas er niet meer was.', {
+      'Van marmer. Maar ze zeggen dat hij echt heeft bestaan. En dat hij het zonder zijn baas nog maar drie dagen volhield.', {
      'Och.': 'trouw', 'Is dat waar?': 'waar' }],
     waarom: ['neutraal',
       'Ze hadden daar van alles neer kunnen leggen. Een zwaard. Een kroon. En iemand zei: nee, de hond. Die heeft het begrepen.', {
@@ -20,9 +20,9 @@ export default [
       'Het is een oud verhaal. Daar slijt altijd iets af, en er groeit altijd iets aan. Maar die hond ligt er. Dat is zeker.', {
      'En dat is genoeg.': 'eindgenoeg', 'Waar zou hij van dromen?': 'eindslaap' }],
     kat: ['blij', 'Een kat was na een dag gaan verhuizen. Naar een andere prins. Met een warmere kachel.', {
-     'Dat is ook eerlijk.': 'eindkat', 'Ze zou het graf in beslag nemen.': 'eindkat' }],
+     'Dat is ook eerlijk.': ['eindkat', 'Heel eerlijk. Dat moet je ze nageven.'], 'Ze zou het graf in beslag nemen.': 'eindkat' }],
     kaas: ['blij', 'Dan word ik later afgebeeld met een koelkast aan mijn voeten. En hij ernaast. En hij kijkt naar de koelkast.', {
-     'Van marmer.': 'eindkoel', 'Met een lampje erin.': 'eindkoel' }],
+     'Van marmer.': 'eindkoel', 'Met een lampje erin.': ['eindkoel', 'Een lampje dat aangaat als je dichterbij komt.'] }],
     missen: ['neutraal', 'Denk je? Gisteren had ik mijn jas aan om weg te gaan, en toen legde hij zijn kop op mijn schoen. Heel even.', {
      'Zie je wel.': 'eindschoen', 'Of hij wilde die schoen.': 'eindschoen' }],
     eindgenoeg: ['blij', 'Zo denk ik er ook over. Ik zeg altijd "braaf" als ik wegga. Heel zacht, want het galmt daar.',
@@ -40,7 +40,7 @@ export default [
   gesprek('delft-vermeer-stil',
     { over: 'delft', titel: 'Schilderen met een huis vol kinderen', leeftijd: ['volwassen',
       'oud'], als: { plek: ['stad'], bij: 'oudeKerk' } }, {
-    begin: ['neutraal', 'In die kerk ligt Vermeer. De schilder. Altijd van die stille kamers, en thuis had hij elf kinderen.', {
+    begin: ['neutraal', 'In die kerk ligt Vermeer. De schilder. Altijd van die stille kamers, en zelf had hij elf kinderen.', {
      'Elf?': 'elf', 'Daarom juist.': 'daarom', 'Wat schilderde hij?': 'wat' }],
     elf: ['verbaasd', 'Elf! Tel maar eens aan tafel. Dan ben je bij de laatste, en dan is de eerste alweer van zijn stoel.', {
      'Hoe kon hij werken?': 'werken', 'Ik word al moe.': 'moe' }],
@@ -56,7 +56,7 @@ export default [
     jij: ['blij', "Mijn keuken, om zes uur 's ochtends. Het water kookt bijna. En nog niemand die weet waar zijn andere schoen is.", {
      'Dat zou ik ophangen.': 'eindkeuken', 'Is het nu altijd zo stil?': 'eindnu' }],
     vrouw: ['neutraal', 'Dat weten we niet. En zij keek vast ook even op van die rust. Eindelijk eens gewoon een kan leegschenken.', {
-     'Heel langzaam.': 'eindkan', 'Ze moest wel stilstaan.': 'eindkan' }],
+     'Heel langzaam.': 'eindkan', 'Ze moest wel stilstaan.': ['eindkan', 'Uren. Met een volle kan. Dat is pas werk.'] }],
     eindslot: ['blij', 'En dan die vingertjes, onder de deur door. "Wat doe je daar?" Niks, schat. Ik schilder.',
       { weerzien: 'Ik heb mijn dochter verteld van die krant. Ze zei: dat wist ik allang. Ik doe het nu ook.' }],
     eindnu: ['blij', "Nu is het huis stil. Precies zoals op zo'n schilderij. En dan zet ik soms de radio aan, voor de herrie.",
@@ -74,14 +74,14 @@ export default [
      'Wat woont daar dan?': 'woont', 'Wie was dat?': 'wie', 'Ik wil het niet weten.': 'niet' }],
     woont: ['verbaasd', 'Diertjes! Zo noemde hij ze. Hij krabde wat van zijn tanden, keek erdoor, en het zwom.', {
      'Wat vies.': 'niet', 'Dat had ik ook gewild.': 'zelf' }],
-    wie: ['neutraal', 'Antoni van Leeuwenhoek. Hij verkocht stoffen. En hij maakte lensjes, zo klein als een speldenknop.', {
+    wie: ['neutraal', 'Antoni van Leeuwenhoek. Hij verkocht stoffen. En hij maakte zelf lensjes, heel kleine.', {
      'Om stof te bekijken?': 'stof', 'Was hij geen geleerde?': 'brief' }],
     niet: ['neutraal', 'Zei zijn buurvrouw ook, denk ik. Stel je voor: "Goedemorgen, mag ik even tussen uw kiezen kijken?"', {
-     'En ze zei ja?': 'buur', 'Ik had de deur dichtgedaan.': 'buur' }],
-    zelf: ['blij', 'Hij keek naar alles. Regenwater, een vlo, een baard. Als je hem op visite had, telde hij je suikerkorrels.', {
-     'Gezellig.': 'eindvisite', 'Zo iemand moet er zijn.': 'eindvisite' }],
+     'En ze zei ja?': ['buur', 'Dat weet ik niet. Ik zou het doen, geloof ik.'], 'Ik had de deur dichtgedaan.': 'buur' }],
+    zelf: ['blij', 'Hij keek naar alles. Regenwater, een vlo, zijn eigen tanden. Als je hem op visite had, telde hij je suikerkorrels.', {
+     'Gezellig.': 'eindvisite', 'Zo iemand moet er zijn.': ['eindvisite', 'Dat vind ik ook.'] }],
     stof: ['neutraal',
-      'Ja, om draadjes te tellen. En toen dacht hij: wat zou ik nog meer kunnen bekijken? Zo gaat het altijd mis, of goed.', {
+      'Om draadjes te tellen, zeggen ze. En toen dacht hij: wat zou ik nog meer kunnen bekijken? Zo gaat het altijd mis, of goed.', {
      'Hier ging het goed.': 'brief',
       'En toen de tanden.': ['woont', 'En toen de tanden, ja. Van stof naar mond is maar een klein stapje.'] }],
     buur: ['blij',
@@ -90,7 +90,7 @@ export default [
     brief: ['neutraal',
       'Nee, gewoon iemand die niet kon ophouden met kijken. Hij schreef het op en stuurde het naar Londen. In het Nederlands.', {
      'En geloofden ze hem?': 'geloof', 'Dat vind ik knap.': 'eindkijk' }],
-    geloof: ['blij', 'Eerst niet zo. Zou jij het geloven? Een lakenkoopman uit Delft schrijft: er zwemt iets in mijn mond.', {
+    geloof: ['blij', 'Ze zeggen van niet, eerst. Zou jij het geloven? Een lakenkoopman uit Delft schrijft: er zwemt iets in mijn mond.', {
      'Ik zou gaan kijken.': 'eindkijk', 'Ik zou niet terugschrijven.': 'eindfeest' }],
     eindvisite: ['blij', 'En op een verjaardag weet je dan tenminste waar het over gaat. Over de vlo. De hele avond.',
       { weerzien: 'Ik heb een loep gekocht. Ik ben niet meer zo welkom als eerst, maar ik weet wel meer.' }],
@@ -114,14 +114,14 @@ export default [
     weet: ['neutraal', 'Kijk naar de stenen. De gevel is netjes, met krullen. En die toren denkt: krullen? Ik heb een brand overleefd.', {
      'Hij heeft een punt.': 'dapper', 'Ik hou wel van krullen.': 'krul' }],
     muur: ['blij', 'Zo is mijn schuur ook gebouwd. Eerst stond er een hek. Nu staat er een schuur, en niemand mag aan het hek komen.', {
-     'Want dan valt de schuur om.': 'eindschuur', 'Wie heeft dat bedacht?': 'eindschuur' }],
+     'Want dan valt de schuur om.': ['eindschuur', 'Precies.'], 'Wie heeft dat bedacht?': 'eindschuur' }],
     dapper: ['neutraal', 'Er zat vroeger ook een gevangenis in. Dus ook van binnen heeft hij het nodige gehoord. En hij zegt niks.', {
      'Dat is een echte toren.': 'eindzwijg', 'Wat zou hij zeggen?': 'zou' }],
     opa: ['blij',
       'Die van mij had één trui. We gaven hem elk jaar een nieuwe. Na zijn dood vonden we er veertien, met het kaartje er nog aan.', {
-     'En die ene trui?': 'eindtrui', 'Ik begrijp hem wel.': 'eindtrui' }],
+     'En die ene trui?': 'eindtrui', 'Ik begrijp hem wel.': ['eindtrui', 'Ik ook, steeds meer.'] }],
     krul: ['blij', 'Dan is dit jouw gebouw. Er zit iemand boven je hoofd met een weegschaal, en er is geen recht stukje overgebleven.', {
-     'Zo wil ik ook wonen.': 'eindkrul', 'En wie stoft dat af?': 'eindkrul' }],
+     'Zo wil ik ook wonen.': ['eindkrul', 'Ik niet. Ik zou alleen maar aan stof denken.'], 'En wie stoft dat af?': 'eindkrul' }],
     zou: ['blij', '"Vroeger stond ik hier alleen." Dat denk ik. En dan heel lang niks. En dan: "Ook wel rustig."', {
      'En nu heeft hij gezelschap.': 'eindzwijg', 'Net mijn opa.': ['opa', 'Ja? Vertel. Of nee, eerst ik.'] }],
     eindschuur: ['blij', 'Ik. Met een zwager. We hebben er twee dagen over gedaan, en we praten er nu al elf jaar over.',
@@ -147,7 +147,7 @@ export default [
     trein: ['blij', 'Jawel. Heel veel treinen zelfs. En bij elke trein ging ik rechtop staan en deed ik alsof ik net kwam.', {
      'Dat is wel sterk.': 'weg', 'En zat hij erin?': 'niet' }],
     niet: ['verbaasd', 'Hij stond er wel! Aan de andere kant. Bij het spoor. Ook al drie uur. En ook zo boos.', {
-     'Nee!': 'samen', 'Wie zag het het eerst?': 'samen' }],
+     'Nee!': ['samen', 'Ja!'], 'Wie zag het het eerst?': 'samen' }],
     steen: ['blij', 'Weet ik niet meer. Maar er is er één bij die er scheef in zit. Die heb ik nog jaren gegroet.', {
      'En toen kwam hij toch?': ['niet', 'Nou, komen… Hij was er al.'], 'Zit hij er nog?': 'eindsteen' }],
     weg: ['neutraal', 'Ik had nieuwe schoenen aan. Die moesten gezien worden. En ik dacht: nog één trein. Dat heb ik twaalf keer gedacht.',

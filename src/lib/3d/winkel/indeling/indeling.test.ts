@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, test } from 'vitest';
 import { vastToeval } from '@/lib/winkel/test/hulp';
 import { maakNavigatie } from '../../navigatie';
 import type { Stand } from '../../wereld/typen';
 import { maakIndeling } from './index';
 import type { Winkelsoort } from './typen';
+import { ZAKEN } from './zaken';
 
 const MATEN: [Winkelsoort, number, number][] = [
   ['supermarkt', 14.1, 6.6], ['supermarkt', 6, 9], ['supermarkt', 4, 4.5], ['supermarkt', 8.4, 6.6], ['supermarkt', 3, 3],
@@ -69,4 +70,12 @@ it.each([4.04, 4.2])('in een grill van %f diep kun je tussen de tafels door naar
   // Aan de kant van de wand zit je op de bank zelf.
   const links = zitplekken.filter(({ id }) => id.endsWith('links'));
   expect(links.every(({ x }) => x > bank.x && x < bank.x + bank.diep)).toBe(true);
+});
+
+test.each(['burger', 'sushi', 'pasta'] as const)('bij het ophalen in een %s-zaak staat er iemand tegenover je', (soort) => {
+  const { plekken: { personeel, ophalen } } = maakIndeling({ soort, breed: 8.8, diep: 6.6, hoog: 3 }, vastToeval(3));
+  expect(ZAKEN[soort].personeel).toBe(2);
+  const kok = personeel[1]!;
+  expect(Math.hypot(kok.x - ophalen!.x, kok.z - ophalen!.z)).toBeLessThan(1.7);
+  expect(Math.cos(kok.hoek - ophalen!.hoek)).toBeCloseTo(-1);
 });

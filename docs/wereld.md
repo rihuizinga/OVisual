@@ -118,6 +118,7 @@ geen foto met vrije licentie om na te maken (Wikimedia Commons weigerde op 27 de
 Een nieuwe winkel met schappen is een regel in `winkel/indeling/zaken.ts` (kleur, bezetting, wat waar ligt) met een lijst waren in
 `src/lib/winkel/waren`. Wat een zaak verkoopt en kost is een schatting. Etos hoort bij de soort `drogist`: die verkoopt verzorging en gezondheid.
 Een eethuis krijgt daar een kaart, een kookplek en kleuren (`winkel/indeling/eethuis.ts`, `winkel/vorm/grill`): Burger King is `burger`, YO! Sushi is `sushi`, met een koeling om zelf uit te pakken en Julia's is `pasta`.
+Hoe een zaak eruitziet (vloer, wand, toonbank, lamp, prenten) staat per soort in `winkel/vorm/stijl/stijl.ts`; de kleuren zijn een schatting.
 
 ## Logo's
 

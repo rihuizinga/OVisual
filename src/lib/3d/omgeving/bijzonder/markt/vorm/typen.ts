@@ -14,6 +14,8 @@ export const STOF = {
   zeil: 48,
   /** Raam met een paar grote ruiten. Of er 's avonds licht brandt, hangt af van de precieze kleur. */
   ruit: 49,
+  /** Stalen platen, een pui met hoge ruiten en een plafond van houten delen, zie `tekenPlaat.ts`. */
+  staal: 50, pui: 51, delen: 52,
 } as const;
 export type Stof = (typeof STOF)[keyof typeof STOF];
 

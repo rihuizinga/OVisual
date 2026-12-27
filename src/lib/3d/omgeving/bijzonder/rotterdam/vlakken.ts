@@ -24,3 +24,20 @@ export function schot(m: Metselaar, [a, b]: readonly [Punt2, Punt2], onder: Hell
 export const plat = (y: number): Helling => () => y;
 export const lager = (vlak: Helling, meter: number): Helling => (x, z) => vlak(x, z) - meter;
 export const tussen = (a: Punt2, b: Punt2, deel: number): Punt2 => [a[0] + (b[0] - a[0]) * deel, a[1] + (b[1] - a[1]) * deel];
+
+/** Stijl op een gevel van a naar b: hij steekt `diep` naar buiten en loopt van `onder` tot `boven`. */
+export function stijl(m: Metselaar, [a, b]: readonly [Punt2, Punt2], deel: number, onder: Helling, boven: Helling, verf: Verf) {
+  const [half, diep, lang] = [0.11, 0.38, Math.hypot(b[0] - a[0], b[1] - a[1])];
+  const [tx, tz] = [(b[0] - a[0]) / lang, (b[1] - a[1]) / lang];
+  const [x, z] = tussen(a, b, deel);
+  const punt = (langs: number, uit: number): Punt2 => [x + tx * langs - tz * uit, z + tz * langs + tx * uit];
+  const [links, linksvoor, rechtsvoor, rechts] = [punt(-half, 0), punt(-half, diep), punt(half, diep), punt(half, 0)];
+  for (const zijde of [[links, linksvoor], [linksvoor, rechtsvoor], [rechtsvoor, rechts]] as const) schot(m, zijde, onder, boven, verf);
+}
+
+/** Smalle strook op een dakvlak, zoals een goot. */
+export function strook(m: Metselaar, [a, b]: readonly [Punt2, Punt2], breed: number, hoogte: Helling, verf: Verf) {
+  const lang = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const [x, z] = [-((b[1] - a[1]) / lang) * breed * 0.5, ((b[0] - a[0]) / lang) * breed * 0.5];
+  dek(m, [[a[0] + x, a[1] + z], [b[0] + x, b[1] + z], [b[0] - x, b[1] - z], [a[0] - x, a[1] - z]], hoogte, verf);
+}

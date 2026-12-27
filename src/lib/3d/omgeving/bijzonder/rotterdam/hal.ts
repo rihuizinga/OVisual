@@ -1,8 +1,9 @@
+import type { Plek3 } from '../../pand/bouwer';
 import type { Metselaar } from '../markt/vorm/metselaar';
 import type { Punt2, Verf } from '../markt/vorm/typen';
-import { DAK, DONKER, glas, PLAFOND, RAND, STAAL } from './kleuren';
-import { DAKRAMEN, doorPunten, GROOT, HOEK, KAP, LAAG, opKap, VOORGEVEL, WESTGEVEL, type Helling } from './maten';
-import { dek, lager, plat, schot } from './vlakken';
+import { DAK, GLAS, GOOT, PLAFOND, RAND, STAAL, STIJL } from './kleuren';
+import { DAKRAMEN, doorPunten, GOTEN, GROOT, HOEK, KAP, LAAG, opKap, VOORGEVEL, WESTGEVEL, type Helling } from './maten';
+import { dek, lager, plat, schot, stijl, strook } from './vlakken';
 
 const xz = ([x, , z]: readonly [number, number, number]): Punt2 => [x, z];
 /** Zo dik is de rand van het dak. */
@@ -34,23 +35,42 @@ export function bouwRanden(m: Metselaar) {
   schot(m, [VOORGEVEL[1], xz(punt)], plat(0), lager(GROOT, DIK_M), STAAL);
   schot(m, [xz(voet), xz(punt)], lager(GROOT, DIK_M), GROOT, RAND);
   schot(m, [xz(wang), xz(voet)], lager(STROOK, DIK_M), STROOK, RAND);
-  schot(m, [xz(schouder), xz(knikOost)], plat(0), LAAG, glas(5));
+  schot(m, [xz(schouder), xz(knikOost)], plat(0), LAAG, GLAS);
   schot(m, [xz(punt), xz(schouder)], plat(0), LAAG, STAAL);
-  schot(m, [xz(knikOost), xz(achterOost)], plat(0), plat(KAP.dak), glas(2));
-  schot(m, [xz(achterOost), opKap(KAP.lang, 130)], plat(0), plat(KAP.dak), glas(4));
+  schot(m, [xz(knikOost), xz(achterOost)], plat(0), plat(KAP.dak), GLAS);
+  schot(m, [xz(achterOost), opKap(KAP.lang, 130)], plat(0), plat(KAP.dak), GLAS);
 }
 
-/** Glas onder het dak aan het plein en aan de westkant. */
-export function bouwGevels(m: Metselaar) {
-  schot(m, VOORGEVEL, plat(3.2), lager(GROOT, DIK_M), glas(0));
-  schot(m, VOORGEVEL, plat(0), plat(3.2), DONKER);
-  schot(m, [WESTGEVEL[0], WESTGEVEL[1]], plat(0), lager(STROOK, DIK_M), glas(6));
-  schot(m, [WESTGEVEL[1], WESTGEVEL[2]], plat(0), lager(STROOK, DIK_M), glas(4));
+/** Glas onder het dak aan het plein en aan de westkant. De deuren volgen met de hal; daar staat nu nog glas met een rand erboven. */
+export function bouwGevels(m: Metselaar, fijn: boolean) {
+  const top = (hoogte: Helling) => lager(hoogte, DIK_M);
+  const [westhoek, midden, zuid] = WESTGEVEL;
+  const gevels = [[VOORGEVEL, GROOT, 9], [[westhoek, midden], STROOK, 4], [[midden, zuid], STROOK, 9]] as const;
+  for (const [lijn, hoogte, vakken] of gevels) {
+    schot(m, lijn, plat(0), top(hoogte), GLAS);
+    if (fijn) for (let i = 0; i <= vakken; i++) stijl(m, lijn, i / vakken, plat(0), top(hoogte), STIJL);
+  }
+  schot(m, VOORGEVEL.map(([x, z]): Punt2 => [x + 0.14, z + 0.42]) as [Punt2, Punt2], plat(3.4), plat(4), RAND);
 }
 
-/** Zeven ruiten in de vorm van een vlieger. */
+/** Zeven spitse kappen op de grote zijde: een steile westkant, een schuin dakje en glas op het noordoosten. */
 export function bouwDakramen(m: Metselaar) {
   for (const [x, z] of DAKRAMEN) {
-    dek(m, [[x - 2.7, z - 8.7], [x + 1.6, z - 1.5], [x + 2.8, z + 5], [x - 3, z + 1]], (a, b) => GROOT(a, b) + 0.06, glas(1));
+    const punt = (dx: number, dz: number, hoog: number): Plek3 => [x + dx, GROOT(x + dx, z + dz) + hoog, z + dz];
+    const [noord, west, zuid] = [punt(-2.4, -7.5, 0), punt(-2.4, -0.5, 2), punt(-2.4, 3.2, 0)];
+    const [top, oost] = [punt(-0.7, -0.8, 3), punt(1.8, 3.5, 0)];
+    m.vlak([noord, zuid, west], STAAL);
+    m.vlak([noord, west, top], STAAL);
+    m.vlak([west, zuid, top], STAAL);
+    m.vlak([zuid, oost, top], STAAL);
+    m.vlak([oost, noord, top], GLAS);
+  }
+}
+
+/** De goten in het dak. */
+export function bouwGoten(m: Metselaar) {
+  const vlakken = { groot: GROOT, laag: LAAG, strook: STROOK, plat: plat(KAP.dak) };
+  for (const naam of ['groot', 'laag', 'strook', 'plat'] as const) {
+    for (const lijn of GOTEN[naam]) strook(m, lijn, 0.55, lager(vlakken[naam], -0.06), GOOT);
   }
 }

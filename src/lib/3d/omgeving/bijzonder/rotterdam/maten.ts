@@ -46,7 +46,33 @@ export const opKap = (langs: number, dwars: number): Punt2 => [
 export const VOORGEVEL = [[44.5, 143.3], [105.5, 123.2]] as const satisfies readonly Punt2[];
 export const WESTGEVEL = [[8.1, 54.1], [17.5, 82.9], [44.5, 143.3]] as const satisfies readonly Punt2[];
 
-/** Midden van de zeven dakramen in de grote zijde. */
+/** Zuidwand van de kap: van de westhoek tot waar de hal begint, op de lijn van de kap. */
+export const ZUIDWAND_LANG = 100;
+
+/** Midden van de zeven dakkappen in de grote zijde. */
 export const DAKRAMEN = [
   [60.3, 66], [51.7, 80.3], [69.2, 86.8], [54.5, 102.8], [77.8, 106.7], [91.2, 114], [69.7, 120.1],
 ] as const satisfies readonly Punt2[];
+
+type Lijn = readonly [van: Punt2, tot: Punt2];
+/** Gemeten goten: ondiepe geulen die het dak in lange banen verdelen. */
+export const GOTEN: Readonly<Record<'groot' | 'laag' | 'strook' | 'plat', readonly Lijn[]>> = {
+  groot: [[[64.4, 61.8], [59.6, 139.2]], [[83.8, 93.2], [80.7, 154]], [[101.3, 123.9], [99.4, 157]]],
+  laag: [[[70.7, 67.1], [112.8, 69]], [[87.6, 91.2], [115.1, 93.2]], [[106.2, 122.5], [118.6, 122.6]]],
+  strook: [[[5.7, 63.4], [43, 53.2]], [[16.9, 91.6], [40.6, 83.5]], [[28, 116.8], [39.5, 113]]],
+  plat: [[[54.5, 35.3], [119.1, 15.3]], [[58.8, 47.7], [120.9, 27.2]]],
+};
+
+/** Schuin glazen dak op het plein, vermoedelijk boven de ingang van de fietsenstalling: hoeken en helling zijn gemeten. */
+export const GLASDAK = {
+  hoeken: [[50.6, 180.3], [64, 172], [77.3, 194.4], [64.8, 202]] as const satisfies readonly Punt2[],
+  hoogte: (x: number, z: number) => 0.0631 * x + 0.1011 * z - 20.11,
+} as const;
+
+/** Haltekappen naast de hal, van kop tot kop door het midden. Plek, lengte en hoogte zijn gemeten; hoe ze eruitzien is geschat. */
+export const HALTEKAPPEN: readonly Lijn[] = [
+  [[126.9, 114.8], [128.9, 130.8]], [[134.5, 115], [136, 129]], [[143, 113], [144.9, 129.5]], [[147.2, 113], [149, 133]],
+  [[150.8, 113], [152.2, 127]], [[130.8, 143.5], [132.9, 159]], [[137, 143], [139.3, 157.5]], [[146.8, 141], [148.8, 157.5]],
+  [[153.2, 141], [155.6, 155.5]],
+];
+export const HALTEKAP = { half: 1.1, dak: 2.85, dik: 0.16, stijlen: 4 } as const;

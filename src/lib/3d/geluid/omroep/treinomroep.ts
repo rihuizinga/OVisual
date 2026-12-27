@@ -1,6 +1,6 @@
 import { klok } from '@/lib/nederlandseTijd';
 import type { Etappe, Stopmoment, Vertrek } from '@/services/ov/types';
-import { treinnaam, vertragingVan, type Omroep } from './stationsomroep';
+import { grapmoment, treinnaam, vertragingVan, type Omroep } from './stationsomroep';
 import { minuten, opsomming, stationsnaam, tweevoud, type Taal } from './uitspraak';
 
 const [ZO_AANKOMST, WELKOM, LATER] = [5, 3, 2];
@@ -24,13 +24,15 @@ function maak(onderwerp: string, belang: number, schrijf: (taal: Taal) => string
 const eindpuntVan = ({ richting, aankomst }: Etappe) => richting ?? aankomst.halte;
 
 export function welkom(etappe: Etappe): Omroep {
-  return maak(`welkom:${etappe.ritnummer ?? etappe.vertrek.gepland}`, WELKOM, (taal) => {
+  const grap = grapmoment({ bij: 'welkom', station: etappe.vertrek.halteId, laat: vertragingVan(etappe.vertrek) });
+  const omroep = maak(`welkom:${etappe.ritnummer ?? etappe.vertrek.gepland}`, WELKOM, (taal) => {
     const stops = [...etappe.tussenstops, etappe.aankomst].map(({ halte }) => taal.station(halte));
     const eind = taal.station(eindpuntVan(etappe));
     const onderweg = [...new Set(stops)].filter((naam) => naam !== eind).slice(0, MAX_STOPS);
     const stopzin = onderweg.length > 0 ? ` We stoppen onder meer in ${opsomming(onderweg)}.` : '';
     return `${groet(etappe.vertrek.verwacht)} en welkom in de ${treinnaam(etappe)} naar ${eind}.${stopzin} Een prettige reis.`;
   });
+  return { ...omroep, grap };
 }
 
 /** Echte vertrekken die je haalt, per bestemming alleen de eerste. */
@@ -64,12 +66,14 @@ export interface Aankomstgegevens {
 export function zoAankomst(etappe: Etappe, stop: Stopmoment, { vertrekken = [] }: Aankomstgegevens = {}): Omroep {
   const zijde = stop.halteId === etappe.aankomst.halteId ? etappe.uitstapzijde : null;
   const laatste = stationsnaam(stop.halte) === stationsnaam(eindpuntVan(etappe));
-  return maak(`stop:${etappe.ritnummer ?? ''}:${stop.halteId}`, ZO_AANKOMST, (taal) => {
+  const grap = grapmoment({ bij: 'aankomst', station: stop.halteId, laat: vertragingVan(stop) });
+  const omroep = maak(`stop:${etappe.ritnummer ?? ''}:${stop.halteId}`, ZO_AANKOMST, (taal) => {
     const kant = zijde ? ` Uitstappen kan aan de ${zijde === 'links' ? 'linkerkant' : 'rechterkant'}.` : '';
     const eind = laatste ? ' Dit is het eindpunt van deze trein. Denkt u bij het uitstappen aan uw spullen?' : '';
     const over = overstapzin(overstappen(stop, vertrekken, etappe.ritnummer), taal);
     return `We komen zo aan in ${taal.station(stop.halte)}.${kant}${over}${eind}`;
   }, Date.parse(stop.verwacht) + 60_000);
+  return { ...omroep, grap };
 }
 
 /** Null als de trein ongeveer op tijd is. */

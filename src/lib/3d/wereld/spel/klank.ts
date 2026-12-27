@@ -168,6 +168,10 @@ export function maakKlank(
     ...maakSpoorEnWater(geluid, () => hier),
     halte: treinen.halte,
     zetVertrekken: omroep.zetVertrekken,
+    /** Een bericht in de trein waarin je rijdt. */
+    roepOm: geluid.roepOm,
+    /** De conducteur scant een kaartje; alleen vlakbij te horen. */
+    kaartcontrole: (goed: boolean, plek: Plaats) => geluid.speel(goed ? 'kaartGoed' : 'kaartFout', plek, 'trein'),
     trein: treinen.trein,
     /** Na het samenstellen van je personage: misschien heb je nu een koffer. */
     kleed: () => void (koffer = heeftKoffer()),

@@ -1,4 +1,5 @@
 import type { Landschapsdoek } from '@/lib/3d/rit/verte';
+import type { Omroep } from '@/lib/3d/geluid/omroep/stationsomroep';
 import type { Overdracht } from '@/lib/3d/trein/halte/sporen';
 import type { Volgende } from '@/lib/3d/trein/meerijden/meereis';
 import type { Navigatie } from '@/lib/3d/wereld/typen';
@@ -22,7 +23,8 @@ export interface Ritopzet {
   navigatie: Navigatie;
   basis: number;
   ondergronds: { van: boolean; naar: boolean };
-  bijBericht: (tekst: string) => void;
+  /** Komt uit de luidsprekers van de trein, en als tekst in beeld. */
+  bijOmroep: (omroep: Omroep) => void;
 }
 
 /** Maakt van een vertrokken trein de rit naar het volgende station. */
@@ -63,7 +65,7 @@ export function maakReis({ bron, bijBericht }: Pick<Luisteraars, 'bron' | 'bijBe
     const { bouw, acties } = spel();
     const { station, anker, halte, klank } = bouw;
     const rit = maakRit!({
-      overdracht, toneel: doek.toneel, navigatie: station.navigatie, basis: station.wereld.basis, bijBericht,
+      overdracht, toneel: doek.toneel, navigatie: station.navigatie, basis: station.wereld.basis, bijOmroep: klank.roepOm,
       ondergronds: { van: bouw.ondergronds, naar: vooruit?.klaar()?.bouw.ondergronds ?? false },
     });
     acties.vergeet();

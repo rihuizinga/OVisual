@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react';
-import { Laden } from '@/components/Laden';
 import { Melding } from '@/components/Melding';
 import { Schermkop } from '@/components/Schermkop';
 import { Uitleg } from '@/components/Uitleg';
@@ -8,6 +7,7 @@ import { useOphalen } from '@/lib/useOphalen';
 import { omgevingService } from '@/services/omgeving/omgevingService';
 import { ovService } from '@/services/ov/ovService';
 import { useWeer } from '@/services/ov/useWeer';
+import { BEGINBEELD, Laadscherm } from './beeld/Laadscherm';
 import { laatDoorlopen } from './beeld/laatDoorlopen';
 import { useHaltevertrekken } from './ophalen/useHaltevertrekken';
 import { useStraat } from './ophalen/useStraat';
@@ -27,23 +27,27 @@ interface Props {
   personage: Personagevenster;
   /** Hier staat waar je was, als je van een ander scherm terugkomt. */
   briefje: Wereldinvoer['briefje'];
+  /** Een plek op de kaart om te beginnen, in plaats van bij het station. */
+  begin?: Wereldinvoer['begin'];
 }
 
 const VERVERS_MS = 30_000;
 
 /** De wereld van OVisual, over het hele scherm. */
-export function WereldScherm({ station, onTerug, onVliegen, personage, briefje }: Props) {
-  const { id: begin, naam: beginnaam } = station;
+export function WereldScherm({ station, onTerug, onVliegen, personage, briefje, begin = null }: Props) {
+  const { id: code, naam: beginnaam } = station;
   const { data, fout, bezig, vernieuw } = useOphalen(
-    useCallback((signal: AbortSignal) => haalStation(begin, beginnaam, signal), [begin, beginnaam]),
+    useCallback((signal: AbortSignal) => haalStation(code, beginnaam, signal), [code, beginnaam]),
   );
   /** Waar je nu bent: na een treinreis is dat een ander station dan waar je begon. */
-  const [{ code: id, naam }, setHier] = useState({ code: begin, naam: beginnaam });
+  const [{ code: id, naam }, setHier] = useState({ code, naam: beginnaam });
   const { data: vertrekken } = useOphalen(useCallback((signal: AbortSignal) => ovService.vertrekken(id, signal), [id]), VERVERS_MS);
   const haltevertrekken = useHaltevertrekken(id);
   const kaart = useStraat(id);
   const { data: spullen } = useOphalen(useCallback((signal: AbortSignal) => omgevingService.buitenspullen(id, signal), [id]));
   const weer = useWeer(id);
+  const [laden, setLaden] = useState(BEGINBEELD);
+  const mis = !data && !bezig;
   const [ingecheckt, setIngecheckt] = useState(false);
 
   const uitleg = (
@@ -72,16 +76,17 @@ export function WereldScherm({ station, onTerug, onVliegen, personage, briefje }
       {data && (
         <WereldBeeld
           gegevens={data}
-          {...{ kaart, spullen, weer, vertrekken, haltevertrekken, personage, onVliegen, briefje }}
+          {...{ kaart, spullen, weer, vertrekken, haltevertrekken, personage, onVliegen, briefje, begin }}
           onIncheck={setIngecheckt}
           onStation={setHier}
+          onLaden={setLaden}
         />
       )}
+      {!mis && <Laadscherm naam={(laden.stand !== 'terug' && begin?.naam) || naam} beeld={data ? laden : BEGINBEELD} />}
       <div className={styles.kop}>
         <Schermkop titel={naam} onTerug={onTerug} uitleg={uitleg}><Inchecktteken ingecheckt={ingecheckt} /></Schermkop>
       </div>
       <div className={styles.midden}>
-        {bezig && !data && <Laden wat={`Kaart van station ${naam} ophalen`} />}
         {fout && !data && <Melding soort="fout" actie={{ label: 'Opnieuw', onKlik: vernieuw }}>Het station laden lukt nu niet.</Melding>}
         {!bezig && !fout && !data && <Melding>Van dit station is nog geen kaart om in rond te lopen.</Melding>}
       </div>

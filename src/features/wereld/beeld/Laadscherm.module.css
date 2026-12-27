@@ -1,0 +1,172 @@
+.scherm {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: 2rem;
+  box-sizing: border-box;
+  width: 100%;
+  height: max(100%, 100lvh, var(--scherm, 0px));
+  padding: 5.5rem 1.5rem 2rem;
+  overflow: auto;
+  background: radial-gradient(120% 70% at 50% 20%, #20379a, #0d1b4c 75%);
+  color: #ffffff;
+}
+
+/* Even hoog als het deel dat je ziet, zodat de lijst in het midden staat en niet achter de balk van de browser. */
+.scherm::after {
+  flex: none;
+  height: max(0px, var(--scherm, 0px) - 100dvh);
+  margin-top: -2rem;
+  content: '';
+}
+
+.scherm[data-open] {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease-out;
+}
+
+.kop {
+  display: grid;
+  gap: 0.25rem;
+  width: min(100%, 18rem);
+  margin: 0 auto;
+}
+
+.kop strong {
+  color: #ffcc33;
+  font-size: 2rem;
+  line-height: 1.15;
+  overflow-wrap: break-word;
+}
+
+.lijn {
+  display: grid;
+  width: min(100%, 18rem);
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.lijn li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  min-height: 3.25rem;
+  font-size: 1.125rem;
+}
+
+/* De lijn tussen de haltes. */
+.lijn li:not(:last-child)::after {
+  position: absolute;
+  top: calc(50% + 0.75rem);
+  left: 0.6875rem;
+  width: 0.125rem;
+  height: calc(100% - 1.5rem);
+  background: #aeb9d9;
+  content: '';
+}
+
+.lijn li[data-stand='af']:not(:last-child)::after {
+  background: #ffcc33;
+}
+
+.lijn svg {
+  flex: none;
+  width: 1.5rem;
+  overflow: visible;
+  fill: none;
+  stroke: #aeb9d9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.lijn [data-stand='straks'] {
+  color: #ced6ec;
+}
+
+.lijn [data-stand='nu'] {
+  font-weight: 600;
+}
+
+.lijn [data-stand='nu'] svg {
+  fill: #ffcc33;
+  stroke: #ffcc33;
+}
+
+.lijn [data-stand='af'] svg {
+  stroke: #ffcc33;
+}
+
+.lijn small {
+  color: #ced6ec;
+}
+
+/* De gele stip ademt rustig. Alleen `scale` en `opacity`: dat loopt door als de telefoon hard aan het bouwen is. */
+.lijn [data-stand='nu']::before {
+  position: absolute;
+  top: calc(50% - 0.75rem);
+  left: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: #ffcc33;
+  opacity: 0;
+  content: '';
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lijn [data-stand='nu']::before {
+    animation: adem 2.4s ease-out infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scherm[data-open] {
+    transition: none;
+  }
+}
+
+@keyframes adem {
+  from {
+    opacity: 0.5;
+    scale: 1;
+  }
+
+  70%,
+  to {
+    opacity: 0;
+    scale: 2.4;
+  }
+}
+
+.vast {
+  display: grid;
+  gap: 0.75rem;
+  width: min(100%, 18rem);
+  margin: 0 auto;
+}
+
+.vast p {
+  margin: 0;
+}
+
+.vast button {
+  min-height: 2.75rem;
+  border: 0.125rem solid #ffcc33;
+  border-radius: 1.375rem;
+  background: none;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+}
+
+.vast button:first-of-type {
+  background: #ffcc33;
+  color: #0d1b4c;
+}

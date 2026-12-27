@@ -2,7 +2,7 @@ import { Suspense, useEffect } from 'react';
 import { InstaphulpScherm } from '@/features/instaphulp';
 import { ReisadviesScherm } from '@/features/reisadvies';
 import { ReisdetailsScherm } from '@/features/reisdetails';
-import type { Personagevenster, Plekbriefje } from '@/features/wereld';
+import type { Beginplek, Personagevenster, Plekbriefje } from '@/features/wereld';
 import { WijzerScherm } from '@/features/wijzer';
 import type { Etappe, Reis, Zoekvraag } from '@/services/ov/types';
 import type { Overstap } from '@/services/ov/useLooproute';
@@ -38,7 +38,7 @@ interface Station {
 
 export type Scherm =
   | { soort: 'vliegen' }
-  | { soort: 'wereld'; station: Station }
+  | { soort: 'wereld'; station: Station; begin?: Beginplek }
   | { soort: 'advies'; zoekvraag: Zoekvraag }
   | { soort: 'details'; zoekvraag: Zoekvraag; reis: Reis; moment: number }
   | { soort: 'instaphulp'; etappe: Etappe; zonderTrappen: boolean }
@@ -89,6 +89,13 @@ function Details({ scherm, open, werkBij, terug }: Props<'details'>) {
   );
 }
 
+/**
+ * Het scherm om in de wereld te beginnen: `open(beginHier(station, plek))`. `station` is het station waar de plek bij hoort. Kun je op
+ * de plek niet staan, dan kom je op de dichtstbijzijnde stoep, of anders bij het station; dat staat er dan bij. Zonder plek
+ * begin je bij het station.
+ */
+export const beginHier = (station: Station, plek?: Beginplek): Scherm => ({ soort: 'wereld', station, ...(plek && { begin: plek }) });
+
 const briefjes = new WeakMap<Scherm, Plekbriefje>();
 
 /** Ligt de wereld onder een ander scherm, dan is hij weg uit het geheugen. Op dit briefje staat waar je was. */
@@ -133,6 +140,7 @@ export function SchermInhoud({ scherm, open, werkBij, terug }: Navigatie & { sch
           onVliegen={() => open({ soort: 'vliegen' })}
           personage={personagevenster}
           briefje={briefjeBij(scherm)}
+          begin={scherm.begin}
         />
       );
     case 'vliegen':

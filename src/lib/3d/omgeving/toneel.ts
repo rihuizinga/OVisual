@@ -10,6 +10,8 @@ import { NAT, natVan } from '../materiaal/weerstand';
 function maakRenderer(canvas: HTMLCanvasElement): THREE.WebGLRenderer {
   const renderer = new THREE.WebGLRenderer({ canvas, logarithmicDepthBuffer: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, scherpst()));
+  // Vragen of alles goed ging, laat de telefoon wachten. Een fout zien we bij het bouwen al.
+  renderer.debug.checkShaderErrors = import.meta.env.DEV;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -34,16 +36,18 @@ interface Beweging {
   bijBeeld: () => void;
   /** Beweegt er iets in de scène? Dan blijven de beelden komen. */
   beweegt: () => boolean;
+  /** Staat er iets voor het hele beeld? Dan hoeven we niet te tekenen. */
+  achterScherm?: () => boolean;
 }
 
 /** Scène met camera, bediening en licht; de basis van elk 3D-beeld. */
-export function maakToneel(canvas: HTMLCanvasElement, { bijBeeld, beweegt }: Beweging) {
+export function maakToneel(canvas: HTMLCanvasElement, { bijBeeld, beweegt, achterScherm }: Beweging) {
   const renderer = maakRenderer(canvas);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(50, 1, 0.3, 4000);
   const licht = maakLicht(scene, renderer);
-  const { vraagBeeld, opruimen } = maakTekenaar({
-    renderer, scene, camera,
+  const { vraagBeeld, maakKlaar, opruimen } = maakTekenaar({
+    renderer, scene, camera, achterScherm,
     beweegt: () => (magBewegen() && licht.beweegt()) || beweegt(),
     vooraf() {
       bijBeeld();
@@ -72,7 +76,7 @@ export function maakToneel(canvas: HTMLCanvasElement, { bijBeeld, beweegt }: Bew
 
   return {
     scene, camera, renderer, bediening,
-    vraagBeeld,
+    vraagBeeld, maakKlaar,
     /** Alleen voor wie echt door een gang onder het spoor loopt. */
     zetOndergronds(aan: boolean) {
       ondergronds = aan;

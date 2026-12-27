@@ -202,7 +202,8 @@ export class Bouwplaats {
       lagen[laag].add(inrichting.groep);
       ververs.push(inrichting.ververs);
     }
-    for (const { laag, groep, ver } of this.bewegers) lagen[laag].add(...[groep, ver?.groep].filter((deel) => deel !== undefined));
+    // Een beweger zonder eigen vorm, zoals een lift die elders getekend is, heeft niets om toe te voegen.
+    for (const { laag, groep, ver } of this.bewegers) for (const deel of [groep, ver?.groep]) if (deel) lagen[laag].add(deel);
     for (const { laag, deel } of this.losseDelen) {
       deel.userData.vast = true;
       lagen[laag].add(deel);

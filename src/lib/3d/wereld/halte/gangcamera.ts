@@ -121,10 +121,11 @@ export function maakGangcamera(camera: THREE.PerspectiveCamera) {
     const zwaai = nu ? kortsteDraai(doel - nu.hoek) * (1 - Math.exp(-sec * VLUG.hoek)) : 0;
     const hoek = nu ? nu.hoek + klem(zwaai, -hardst(nu) * sec, hardst(nu) * sec) : doel;
     const { afstand, hoogte } = kiesPlek(trein, ik, hoek, gewenst);
+    const dichtst = Math.abs(lokaal.opzij) > IN_DEUR_M ? IN_DEUR_AF_M : 1;
     nu = {
       hoek,
       // Opzij is de wand een harde grens; naar achteren gaat hij rustig.
-      afstand: nu ? Math.min(naar(nu.afstand, afstand, sec, VLUG.afstand), Math.max(afstand, Math.abs(lokaal.opzij) > IN_DEUR_M ? IN_DEUR_AF_M : 1)) : afstand,
+      afstand: nu ? Math.min(naar(nu.afstand, afstand, sec, VLUG.afstand), Math.max(afstand, dichtst)) : afstand,
       hoogte: nu ? naar(nu.hoogte, hoogte, sec, VLUG.hoogte) : hoogte,
     };
     const { x, y, z } = trein.naarWereld({
@@ -149,7 +150,7 @@ export function maakGangcamera(camera: THREE.PerspectiveCamera) {
     deel: () => vloeiend(deel),
     /** Spring meteen naar de goede plek, zoals na het laden. */
     las: () => void (nu = null),
-    /** Zonder trein schuift het beeld terug naar de gewone camera. `doorTrein`: je stapt net uit, dus de wand mag niet in de weg staan. */
+    /** Zonder trein schuift het beeld terug naar de gewone camera. Met `doorTrein` stap je net uit: dan valt de wand weg. */
     ververs(sec: number, trein: Rijtuig | null, ik: Plaats, kijk: Kijkrichting, zoom: number, doorTrein = false) {
       deel = klem(deel + (trein ? sec : -sec) / WISSEL_S);
       if (trein) volg(sec, trein, ik, kijk, zoom);

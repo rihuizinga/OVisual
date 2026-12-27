@@ -138,7 +138,9 @@ export function maakStationsdeel(
     station: wereld, navigatie, poorten, treinen: halte.treinen, ik: begin, camera: toneel.camera, rustig: !magBewegen(),
     plaats: { code: gegevens.code, naam: gegevens.naam }, teksten,
   } satisfies Wereldopzet));
-  const fiets = bewaar(maakMeefietsen({ code: gegevens.code, station, speler, kijker, speel: klank.fiets, drukte: omstanders.drukte }));
+  const fiets = bewaar(maakMeefietsen({
+    code: gegevens.code, station, speler, kijker, klank, hoorbaar: () => halte.rit() === null, drukte: omstanders.drukte,
+  }));
   klank.volgReizigers(reizigers.mensen, reizigers.praat);
   const inrichting = zetInrichting(station, {
     aarde, kijker, speler, klank, afval, halte, piano, reizigers, fiets, poorten, bijMelding: bijBericht,

@@ -1,14 +1,15 @@
 import * as THREE from 'three';
 import { magBewegen } from '@/lib/beweging';
-import { maakFietsen, type Fietsgeluid } from '../../fiets';
+import { maakFietsen } from '../../fiets';
 import type { Drukte } from '../../navigatie';
 import type { Stuur } from '../bediening';
 import type { Stationsplaats } from '../plaats/stationsplaats';
 import type { Speler } from '../speler';
 import { STRAAT_M } from '../plaats/straat';
-import type { Bedienbaar, Handeling, Plaats } from '../typen';
+import type { Bedienbaar, Handeling } from '../typen';
 import { OPSTIJG_M } from '../zoom';
-import { maakFietsers } from './fietsers';
+import { AANTAL, maakFietsers } from './fietsers';
+import { laatFietsenHoren, type Fietsklanken } from './fietsklank';
 import { maakOndergrond } from './ondergrond';
 import { maakVoorzichtig } from './voorzichtig';
 
@@ -20,7 +21,9 @@ interface Opzet {
   station: Stationsplaats;
   speler: Speler;
   kijker: { zoom: () => number; zetZoom: (zoom: number) => void };
-  speel: (geluid: Fietsgeluid, plek: Plaats) => void;
+  klank: Fietsklanken;
+  /** Rijd je in een trein, dan hoor je de fietsers van het station niet meer. */
+  hoorbaar: () => boolean;
   /** De mensen om je heen. */
   drukte: Drukte;
 }
@@ -32,12 +35,12 @@ export function fietsstuur({ opzij, vooruit, rennen }: Stuur, draaien: number): 
 }
 
 /** Fietsen in de wereld: huren, meenemen, rijden en weer neerzetten. Zolang je een fiets hebt, volgt je personage de fiets. */
-export function maakMeefietsen({ code, station, speler, kijker, speel, drukte }: Opzet) {
+export function maakMeefietsen({ code, station, speler, kijker, klank, hoorbaar, drukte }: Opzet) {
   const stalling = station.wereld.stalling ?? null;
   const ondergrond = maakOndergrond({ navigatie: station.navigatie, stalling });
   const fietsen = maakFietsen({
     station: code, stalling, ...ondergrond,
-    bijGeluid: (geluid, plek) => speel(geluid, { ...plek }),
+    bijGeluid: (geluid, plek) => klank.fiets(geluid, { ...plek }),
   });
   const blijfKijken = (handeling: Handeling): Handeling => ({
     ...handeling,
@@ -48,6 +51,9 @@ export function maakMeefietsen({ code, station, speler, kijker, speel, drukte }:
   });
   const voorzichtig = maakVoorzichtig(drukte);
   const anderen = maakFietsers({ rijdbaar: ondergrond.rijdbaar, straal: STRAAT_M, ligt: station.straat.ligt, rustig: !magBewegen() });
+  const maakStil = laatFietsenHoren(klank, {
+    hoorbaar, mijn: () => fietsen.actief()?.rijdend() ?? null, aantal: AANTAL, ander: anderen.rijdend,
+  });
   const heeft = () => fietsen.actief() !== null;
 
   return {
@@ -88,6 +94,7 @@ export function maakMeefietsen({ code, station, speler, kijker, speel, drukte }:
       return houding;
     },
     opruimen() {
+      maakStil();
       fietsen.opruimen();
       anderen.opruimen();
     },

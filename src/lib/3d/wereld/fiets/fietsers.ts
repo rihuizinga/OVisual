@@ -5,7 +5,7 @@ import { maakFietsersbeeld } from './fietsersbeeld';
 import { maakStraatkaart } from './straatkaart';
 
 /** Genoeg om de straat te laten leven, weinig genoeg voor een telefoon. */
-const AANTAL = 6;
+export const AANTAL = 6;
 const WERK_MS = 1.5;
 /** Bomen en lantaarns staan er even later dan de straat; pas daarna lezen we waar je kunt rijden. */
 const NA_STRAAT_S = 4;
@@ -83,6 +83,11 @@ export function maakFietsers({ rijdbaar, straal, ligt, rustig, toeval = Math.ran
   return {
     groep: beeld.groep,
     zetLicht: beeld.zetLicht,
+    /** Fietser `i` zoals je hem hoort; `null` als hij er niet is of klaar is met zijn rit. */
+    rijdend(i: number) {
+      const rit = rijders[i]?.rit;
+      return rit && beeld.groep.visible && !rit.klaar() ? rit.stand() : null;
+    },
     mensen: () => rijders.flatMap(({ houding }) => (houding ? [{ houding }] : [])),
     ververs(sec: number, ik: Houding, { mensen, oog }: Omgeving) {
       beeld.groep.visible = ik.y > DIEP_M;

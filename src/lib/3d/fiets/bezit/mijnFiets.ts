@@ -34,7 +34,7 @@ export function maakMijnFiets(opzet: Fietsopzet) {
   const kern = maakKern(opzet);
   const { nu, fiets, fietser, rek, hier, toonRust, volgGoot, geheugen } = kern;
   const { stalling, station, rijdbaar } = opzet;
-  let bewaard = 0;
+  let [bewaard, laatst]: [number, Fietsbeeld | null] = [0, null];
   const begin = rek();
   if (begin) stalling?.stalling.reserveer(begin.id, true);
   toonRust();
@@ -66,6 +66,8 @@ export function maakMijnFiets(opzet: Fietsopzet) {
     pak: kern.pak,
     modus: () => (nu.mee ? fietser.modus() : null),
     stand: fietser.stand,
+    /** Hoe hard je rijdt, en of je trapt of remt; `null` als je er niet op zit. */
+    rijdend: () => (nu.mee && fietser.modus() === 'rijden' ? laatst : null),
     geheugen,
     zetLicht: fiets.zetLicht,
     /** Waar handen, voeten en zadel nu zijn; `null` als je de fiets niet bij je hebt. */
@@ -85,7 +87,7 @@ export function maakMijnFiets(opzet: Fietsopzet) {
         return null;
       }
       fiets.groep.visible = true;
-      const beeld = fietser.ververs(sec, stuur, rijdbaar);
+      const beeld = (laatst = fietser.ververs(sec, stuur, rijdbaar));
       nu.ik = beeld;
       fiets.zetStand(beeld);
       onthoud(sec, beeld);

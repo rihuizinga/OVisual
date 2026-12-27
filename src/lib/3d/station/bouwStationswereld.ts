@@ -85,8 +85,7 @@ export function* werkStationswereld(
   const identiteit = kiesIdentiteit(code, plattegrond);
   const materialen = maakStationsmaterialen(identiteit);
   const stof = { plattegrond, identiteit, materialen, voorzieningen, eigenInrichting, poortjesDicht, seizoen: seizoen(datum), rustig };
-  const hoogspoor = code === 'RTD' && plattegrond.perronniveau === 1;
-  const deel = code === 'DT' ? yield* bouwDelft(stof) : yield* bouwAlgemeen({ ...stof, meldReden, voorhal: VOORHALLEN[code], hoogspoor });
+  const deel = code === 'DT' ? yield* bouwDelft(stof) : yield* bouwAlgemeen({ ...stof, meldReden, voorhal: VOORHALLEN[code] });
   if (!deel) return ruimMaterialenOp(materialen);
   const { plaats, schermen, deurwerk, gaten, vervangt, sporen } = deel;
   const zicht: Zicht = deel.zicht;

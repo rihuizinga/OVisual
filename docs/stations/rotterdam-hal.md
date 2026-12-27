@@ -1,13 +1,14 @@
 # Hal van Rotterdam Centraal: stand van zaken
 
-Dit werk is gepauzeerd en staat alleen op de tak `bouw/station-rotterdam`. In de app verandert er niets.
+Dit werk is gepauzeerd: de eigenaar wil nu alleen station Delft verder. De ruwe hal staat bewaard in commit `ecc41483` en is in de commit
+daarna weer uit de code gehaald. Terughalen: `git cherry-pick ecc41483`, met de notitie zoals die nu is.
 
-Bekijken: `/proef.html?stuk=station&code=RTD&hoog=1&kaal=1&kijk=62,1.7,120,40,8,50`.
+Bekijken, na het terughalen: `/proef.html?stuk=station&code=RTD&hoog=1&kaal=1&kijk=62,1.7,120,40,8,50`.
 
 ## Wat af is
-- Het omnummeren van de verdiepingen (`algemeen/bron/verdiepingen.ts`, staat ook op `bouw/station`): passage 0, perron 1, loopbrug 2,
+- Het omnummeren van de verdiepingen (`algemeen/bron/verdiepingen.ts`, al op main maar nog nergens gebruikt): passage 0, perron 1, loopbrug 2,
   metro -1 en -2. Alle vijftien perrons zijn dan bereikbaar, met en zonder trap. Elke trap gaat dezelfde kant op als in het reisadvies.
-- Een ruwe hal (`rotterdam/`): het houten plafond met zijn vouwen, de glazen gevels, lichtsleuven, een effen scherm in de houten wand en
+- Een ruwe hal (`src/lib/3d/station/rotterdam/`): het houten plafond met zijn vouwen, de glazen gevels, lichtsleuven, een effen scherm in de houten wand en
   een vloer met een opening naar de metro. Je ziet hem, maar er zijn nog geen loopvloer, muren om tegenaan te lopen of proeven.
 
 ## Volgende stappen
@@ -24,8 +25,8 @@ Bekijken: `/proef.html?stuk=station&code=RTD&hoog=1&kaal=1&kijk=62,1.7,120,40,8,
 Stap 1 tot en met 6 gaan samen online; de hal kan daarna los.
 
 ## Afspraken met Bouwmeester
-- `omgeving/bijzonder/rotterdam/maten.ts` is de enige bron van maten. Dit bestand is van Bouwmeester; hier staat een kopie van
-  `bouw/bouwmeester-hal`. Gebruik bij het samenvoegen die van Bouwmeester.
+- `omgeving/bijzonder/rotterdam/maten.ts` is de enige bron van maten en is van Bouwmeester. De bewaarde commit heeft een oude kopie;
+  gebruik bij het terughalen het bestand dat dan in de code staat.
 - Binnen de glaslijn maakt Station alles, daarbuiten Bouwmeester. Het plafond hangt 0,8 meter onder `GROOT`, `LAAG` en `STROOK`.
   Het plafond dat Bouwmeester nu ook binnen tekent, gaat pas weg als het onze er is.
 - De hoogtes in `maten.ts` zijn NAP; de straat ligt op -0,2.

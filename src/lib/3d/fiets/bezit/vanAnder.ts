@@ -178,9 +178,10 @@ export function maakVanAnder(opzet: Fietswereld & Diefstalopzet, groep: THREE.Ob
 
   return {
     fietsen, diefstal,
-    /** Je staat er al naast, dus je hoeft nergens heen te lopen: zo kan er ook geen muur of reling in de weg zitten. */
+    /** Bij een fiets in een rek sta je al in het gangpad: daar hoef je nergens heen te lopen. */
     dingen: (): Bedienbaar[] => [
-      ...fietsen().flatMap((fiets) => fiets.dingen()).map((ding) => ({ ...ding, sta: undefined })), ...keuzes.map(naarDing),
+      ...fietsen().flatMap((fiets) => fiets.dingen()).map((ding) => (ding.vanElkeKant?.() ? ding : { ...ding, sta: undefined })),
+      ...keuzes.map(naarDing),
     ],
     ververs(sec: number, waar: Plaats) {
       ik = waar;

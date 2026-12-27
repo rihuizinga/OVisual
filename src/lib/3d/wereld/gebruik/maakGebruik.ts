@@ -1,7 +1,7 @@
 import type { Speler } from '../speler';
 import { OPSTAAN } from './zitten';
 import type { Bedienbaar, Gebaar, Handeling, Navigatie, Plaats, Stand } from '../typen';
-import { dingenRondom, getikt, kiesDing, plat, rechtErheen, staErbij, type Kijklijn } from './kiesDing';
+import { dingenRondom, getikt, kiesDing, plat, rechtErheen, kanErbij, type Kijklijn } from './kiesDing';
 
 export interface Keuze {
   id: string;
@@ -188,7 +188,7 @@ export function maakGebruik({ dingen, tas, speler, navigatie, loop, bijGebruik, 
       na();
     };
     const sta = wat.sta?.();
-    if (!sta || staErbij(wat, speler.stand())) return daar();
+    if (!sta || kanErbij(wat, speler.stand(), navigatie)) return daar();
     loop(sta, wat.naam, daar);
     meld();
   }

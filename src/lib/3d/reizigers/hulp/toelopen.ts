@@ -12,14 +12,24 @@ const [OPGESCHOVEN_M, OPNIEUW_S] = [0.8, 0.7];
 const VOOR_JE_M = 1.35;
 const KANTEN = [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6] as const;
 
+export interface Vraagplek {
+  /** Zoveel draaien vanaf recht voor je, zoals naast het voorwiel van je fiets. */
+  opzij: number;
+  ver: number;
+}
+
 /** Een vrije plek voor je neus, met het gezicht naar je toe; zo zie je wie je aanspreekt. */
-export function plekVoorJe(ik: Plaats, kijkt: number, { navigatie }: Pick<Loopwereld, 'navigatie'>): Stand {
-  const kansen = KANTEN.map((kant) => {
-    const op = stap({ ...ik, hoek: kijkt + kant }, VOOR_JE_M);
+export function plekVoorJe(
+  ik: Plaats, kijkt: number, { navigatie }: Pick<Loopwereld, 'navigatie'>,
+  { opzij, ver: afstand }: Vraagplek = { opzij: 0, ver: VOOR_JE_M },
+): Stand {
+  const kansen = KANTEN.map((draai) => {
+    const kant = draai + opzij;
+    const op = stap({ ...ik, hoek: kijkt + kant }, afstand);
     const plek = navigatie.stap(ik, op.x - ik.x, op.z - ik.z);
     return { ...plek, hoek: kijkt + kant + Math.PI };
   });
-  return kansen.find((plek) => ver(plek, ik) > VOOR_JE_M - 0.2 && Math.abs(plek.y - ik.y) < 0.3) ?? kansen[0]!;
+  return kansen.find((plek) => ver(plek, ik) > afstand - 0.2 && Math.abs(plek.y - ik.y) < 0.3) ?? kansen[0]!;
 }
 
 /** Laat iemand ergens heen lopen, ook als dat doel zelf beweegt. Tijdens het zoeken loopt die gewoon door. */

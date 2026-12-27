@@ -19,7 +19,7 @@ interface Vraag {
   naar: Plaats;
 }
 
-const lengte = (route: readonly Plaats[]) => route.slice(1).reduce((som, punt, i) => som + ver(punt, route[i]!), 0);
+export const lengte = (route: readonly Plaats[]) => route.slice(1).reduce((som, punt, i) => som + ver(punt, route[i]!), 0);
 
 /** Kiest waar een medewerker vandaan komt, met een looproute die echt bestaat; null als er niets geschikt is. */
 export async function kiesBegin({ station: { plekken, informatie }, wereld: { navigatie }, zicht, naar }: Vraag): Promise<Stand | null> {

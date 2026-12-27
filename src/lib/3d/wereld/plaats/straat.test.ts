@@ -66,7 +66,7 @@ test('na het leggen loop je op stoepen in plaats van op smalle paden', () => {
     const vloer = delft.navigatie.vloerBij({ x, y: 0, z });
     if (vloer?.soort === 'straat') ids.add(vloer.id.split(/[:\d]/)[0]!);
   }
-  expect([...ids].sort()).toEqual(['oversteek', 'plein', 'rijbaan', 'stoep', 'tramoversteek']);
+  expect([...ids].sort()).toEqual(['oversteek', 'plein', 'rijbaan', 'stoep', 'tramoversteek', 'tuinhelling']);
 });
 
 test('de vloer ligt even hoog als de straat die je ziet', () => {

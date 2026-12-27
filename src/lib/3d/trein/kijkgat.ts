@@ -41,6 +41,15 @@ const GAT = `
       float buiten = max(length(rand), step(lengte - 0.3, ver) * 2.0);
       vec3 kant = normalize(cross(dFdx(vKijk), dFdy(vKijk)));
       float staand = 1.0 - smoothstep(0.6, 0.8, abs(kant.y));
+      #ifdef USE_COLOR
+        // Een gele stang gaat over zijn hele hoogte weg: een halve stang lijkt afgezaagd. Gele randen op de treden blijven.
+        if ((staand > 0.5 || vKijk.y > kijkIk.y - 0.6) && vColor.r > 0.5 && vColor.g > 0.25 && vColor.b < 0.12) {
+          vec2 vlakHeen = normalize(lijn.xz);
+          float vlakVer = dot(plek.xz, vlakHeen) / max(length(lijn.xz), 0.01);
+          float vlakNaast = length(plek.xz - vlakHeen * dot(plek.xz, vlakHeen));
+          if (vlakVer > 0.0 && vlakVer < 0.9 && vlakNaast < 0.14 * max(0.0, 1.0 - 4.0 * vlakVer) + 0.5 * vlakVer) discard;
+        }
+      #endif
       buiten = min(buiten, mix(2.0, length(plek) / 0.75, staand));
       #ifdef KIJKWAND
         // Een dwarse wand gaat in zijn geheel weg: een rond gat erin leest als een patrijspoort. Traptreden onder je blijven staan.

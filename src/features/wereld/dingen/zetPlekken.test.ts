@@ -88,3 +88,12 @@ test('een knop zweeft niet bij iets dat je niet ziet, behalve opstaan', () => {
   zetPlekken(vak, { ding: null, rondom: [] });
   expect(echt.hasAttribute('data-op-plek')).toBe(false);
 });
+
+test('is het beeld hoger dan het scherm, dan staat een stip nog steeds op zijn ding', () => {
+  const { vak, stippen, plek } = maak();
+  const canvas = vak.parentElement!.appendChild(document.createElement('canvas'));
+  Object.defineProperty(canvas, 'clientWidth', { value: BREED });
+  Object.defineProperty(canvas, 'clientHeight', { value: 900 });
+  zetPlekken(vak, { ding: null, rondom: [{ x: 0.1, y: 0.5 }] });
+  expect(plek(stippen[0]!)).toEqual([39, 450]);
+});

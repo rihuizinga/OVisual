@@ -1,3 +1,14 @@
+/* Safari kleurt zijn balk onderin naar wat er achter het beeld ligt. Donkere grond valt daar niet op, lichtblauw wel. */
+:root:has(.wereld) {
+  --onder-beeld: #3d3a36;
+
+  background: var(--onder-beeld);
+}
+
+:root:has(.wereld) body {
+  background: var(--onder-beeld);
+}
+
 .wereld {
   position: fixed;
   z-index: 10;
@@ -7,7 +18,7 @@
 
   container: wereld / inline-size;
   overflow: clip visible;
-  background: #aebbd6;
+  background: var(--onder-beeld);
   color: #0d1b4c;
   user-select: none;
 }

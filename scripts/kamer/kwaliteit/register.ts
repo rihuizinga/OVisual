@@ -58,6 +58,8 @@ export function werkBij(
       if (wacht.includes(probleem)) return false;
       // Een botsing gaat voorbij door samenvoegen of verhuizen; dat is geen opgelost probleem.
       if (soort === 'botsing') return false;
+      // Zonder verse controle weten we niet of het echt is opgelost.
+      if (!controle && (soort === 'toets' || soort === 'type' || soort === 'lint')) return false;
       const taak = taakVan(id);
       return !gevonden.has(id) && (!taak || (gemeten.has(taak) && !gevonden.has(id.slice(taak.length + 1))));
     })

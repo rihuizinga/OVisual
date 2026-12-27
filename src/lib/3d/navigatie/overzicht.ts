@@ -8,6 +8,13 @@ const VAK_M = 2;
 const MEET_M = VAK_M / 2;
 /** Zoveel keer zo ver mag je omlopen om op de stoep te blijven. */
 const RIJBAAN_KOST = 4;
+/** Over gras, een erf of de trambaan gaat een verre weg alleen als het anders heel ver om is. */
+const OPEN_KOST = 10;
+/** Zoveel van de vier meetpunten moeten open zijn: door een kier tussen twee huizen kom je niet. */
+const OPEN_GENOEG = 4;
+/** Een vakje telt zijn meetpunten in drie groepjes van vier bits: stoep, rijbaan en open grond. */
+const [RIJBAAN_BIT, OPEN_BIT] = [4, 8];
+type Telling = Uint16Array;
 /** Een vakje dat maar half begaanbaar is, sluit misschien niet aan. */
 const HALF_KOST = 1.5;
 /** Zo ver van een begin of doel zoeken we een vakje op straat. */
@@ -19,29 +26,30 @@ const BUREN = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.42], [1, -
 export interface Overzichtsvlak {
   ringen: readonly (readonly Punt[])[];
   stoep: boolean;
+  open?: boolean;
 }
 
 /** Per vakje hoeveel van de vier meetpunten op de stoep en op de rijbaan liggen. */
-function* vulKaart(vlakken: Iterable<Overzichtsvlak>, meet: Raster, breed: number, tel: Uint8Array): Werk<void> {
-  for (const { ringen, stoep } of vlakken) {
+function* vulKaart(vlakken: Iterable<Overzichtsvlak>, meet: Raster, breed: number, tel: Telling): Werk<void> {
+  for (const { ringen, stoep, open } of vlakken) {
     vulVlak(ringen, meet, (i, k) => {
       const plek = (k >> 1) * breed + (i >> 1);
       const nu = tel[plek]!;
-      if (stoep && (nu & 15) < 4) tel[plek] = nu + 1;
-      else if (!stoep && nu >> 4 < 4) tel[plek] = nu + 16;
+      const bit = open ? OPEN_BIT : stoep ? 0 : RIJBAAN_BIT;
+      if (((nu >> bit) & 15) < 4) tel[plek] = nu + (1 << bit);
     });
     yield;
   }
 }
 
 function kost(tel: number): number {
-  const [stoep, rijbaan] = [tel & 15, tel >> 4];
-  if (stoep + rijbaan === 0) return Infinity;
+  const [stoep, rijbaan, open] = [tel & 15, (tel >> RIJBAAN_BIT) & 15, tel >> OPEN_BIT];
+  if (stoep + rijbaan === 0) return open >= OPEN_GENOEG ? OPEN_KOST : Infinity;
   return (stoep >= 2 ? 1 : RIJBAAN_KOST) + (stoep + rijbaan < 4 ? HALF_KOST : 0);
 }
 
 /** Het vakje op straat waar je begint of eindigt; liefst op de stoep. */
-function dichtstbij(tel: Uint8Array, { breed, hoog }: Raster, [i, k]: readonly [number, number]): number {
+function dichtstbij(tel: Telling, { breed, hoog }: Raster, [i, k]: readonly [number, number]): number {
   let [beste, ver] = [-1, Infinity];
   for (let dk = Math.max(-DICHTBIJ, -k); dk <= Math.min(DICHTBIJ, hoog - 1 - k); dk++) {
     for (let di = Math.max(-DICHTBIJ, -i); di <= Math.min(DICHTBIJ, breed - 1 - i); di++) {
@@ -54,12 +62,12 @@ function dichtstbij(tel: Uint8Array, { breed, hoog }: Raster, [i, k]: readonly [
 }
 
 /** De buren van een vakje waar straat ligt, met de afstand in vakjes. */
-function bezoekBuren(tel: Uint8Array, { breed, hoog }: Raster, nu: number, bezoek: (n: number, ver: number) => void) {
+function bezoekBuren(tel: Telling, { breed, hoog }: Raster, nu: number, bezoek: (n: number, ver: number) => void) {
   const [i, k] = [nu % breed, Math.floor(nu / breed)];
   for (const [di, dk, ver] of BUREN) {
     if (i + di < 0 || k + dk < 0 || i + di >= breed || k + dk >= hoog) continue;
     const n = nu + dk * breed + di;
-    if (tel[n] !== 0) bezoek(n, ver);
+    if (kost(tel[n]!) < Infinity) bezoek(n, ver);
   }
 }
 
@@ -67,7 +75,7 @@ function bezoekBuren(tel: Uint8Array, { breed, hoog }: Raster, nu: number, bezoe
 const overgang = (a: number, b: number) => Math.min(a, b) * 2 ** 24 + Math.max(a, b);
 
 /** Alle vakjes die aan elkaar vastzitten met het begin. */
-function* zoekVast(tel: Uint8Array, raster: Raster, dicht: ReadonlySet<number>, begin: number): Werk<Uint8Array> {
+function* zoekVast(tel: Telling, raster: Raster, dicht: ReadonlySet<number>, begin: number): Werk<Uint8Array> {
   const vast = new Uint8Array(tel.length);
   const wacht = begin < 0 ? [] : [begin];
   for (const n of wacht) vast[n] = 1;
@@ -84,7 +92,7 @@ function* zoekVast(tel: Uint8Array, raster: Raster, dicht: ReadonlySet<number>, 
 }
 
 /** De kortste reeks vakjes (A*), of null als er geen weg is. */
-function* zoekVakjes(tel: Uint8Array, raster: Raster, dicht: ReadonlySet<number>, begin: number, eind: number): Werk<number[] | null> {
+function* zoekVakjes(tel: Telling, raster: Raster, dicht: ReadonlySet<number>, begin: number, eind: number): Werk<number[] | null> {
   if (begin < 0 || eind < 0) return null;
   const { breed } = raster;
   const [ei, ek] = [eind % breed, Math.floor(eind / breed)];
@@ -121,18 +129,18 @@ function* zoekVakjes(tel: Uint8Array, raster: Raster, dicht: ReadonlySet<number>
 export function maakOverzicht(gebied: Parameters<typeof maakRaster>[0], vlakken: () => Iterable<Overzichtsvlak>) {
   const raster = maakRaster(gebied, VAK_M);
   const { breed, hoog } = raster;
-  let tel: Uint8Array | null = null;
+  let tel: Telling | null = null;
   let vast: Uint8Array | null = null;
   /** Hier bleek je niet van het ene vakje naar het andere te kunnen. */
   const dicht = new Set<number>();
   const rij = maakWerkrij<Punt[]>({ anders: 0, erbij: 0 });
   const vakje = ([x, z]: Punt) => [Math.floor((x - raster.x) / VAK_M), Math.floor((z - raster.z) / VAK_M)] as const;
   const midden = (n: number): Punt => [raster.x + ((n % breed) + 0.5) * VAK_M, raster.z + (Math.floor(n / breed) + 0.5) * VAK_M];
-  const opStraat = (kaart: Uint8Array, plek: Punt) => dichtstbij(kaart, raster, vakje(plek));
+  const opStraat = (kaart: Telling, plek: Punt) => dichtstbij(kaart, raster, vakje(plek));
 
-  function* leesKaart(): Werk<Uint8Array> {
+  function* leesKaart(): Werk<Telling> {
     if (tel) return tel;
-    const nieuw = new Uint8Array(breed * hoog);
+    const nieuw: Telling = new Uint16Array(breed * hoog);
     yield* vulKaart(vlakken(), maakRaster(gebied, MEET_M), breed, nieuw);
     return (tel = nieuw);
   }

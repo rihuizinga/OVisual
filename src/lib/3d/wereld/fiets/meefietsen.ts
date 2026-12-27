@@ -95,12 +95,13 @@ export function maakMeefietsen({ code, station, speler, kijker, klank, hoorbaar,
   });
   const voorzichtig = maakVoorzichtig(drukte);
   const { grond, straat: { ligt } } = station;
-  const anderen = maakFietsers({ rijdbaar: ondergrond.rijdbaar, straal: STRAAT_M, grond, ligt, rustig: !magBewegen() });
-  const maakStil = laatFietsenHoren(klank, {
-    hoorbaar, mijn: () => fietsen.actief()?.rijdend() ?? null, aantal: AANTAL, ander: anderen.rijdend,
-  });
+  // Een ander, en jij als het vanzelf gaat, blijft netjes op de weg.
+  const netjes = { ...ondergrond, rijdbaar: ondergrond.netjes, grond };
+  const anderen = maakFietsers({ ...netjes, straal: STRAAT_M, ligt, rustig: !magBewegen() });
+  const mijn = () => fietsen.actief()?.rijdend() ?? null;
+  const maakStil = laatFietsenHoren(klank, { hoorbaar, mijn, aantal: AANTAL, ander: anderen.rijdend });
   const groep = new THREE.Group().add(fietsen.groep, anderen.groep, ...(huurrij ? [huurrij.groep] : []));
-  const tocht = maakFietstocht({ ...ondergrond, grond: station.grond, zoekTocht: station.straat.zoekTocht, fiets: fietsen.actief });
+  const tocht = maakFietstocht({ ...netjes, zoekTocht: station.straat.zoekTocht, fiets: fietsen.actief });
   const heeft = () => fietsen.actief() !== null;
   const rijdt = () => fietsen.actief()?.modus() === 'rijden';
 

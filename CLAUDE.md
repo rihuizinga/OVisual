@@ -6,7 +6,9 @@ Vite + React + TypeScript, met een kleine Hono-server.
 
 ## Commando's
 - `npm run dev`: app (poort 5173) en server (poort 3001)
-- `npm run check`: types, lint en alle tests. Bij elke commit draaien types, lint en de tests die bij de wijziging horen
+- `npm run check`: types, lint en alle tests. Bij elke commit draaien types, lint en de lichte tests die bij de wijziging horen
+- Proeven langer dan 5 seconden staan in `scripts/proeven/zwaar.json`: die draait GitHub, en de haak alleen als je de proef zelf wijzigt. Draai
+  de zware proeven van je eigen onderdeel met de hand als je dat onderdeel verandert. Verplaats je er een, pas dan de lijst aan
 - Naar `main` gaat alleen wat GitHub volledig heeft gecontroleerd: push eerst naar `controle/<naam>` of `bouw/<naam>` (`controle.yml`)
 - `npm run build`: productieversie in `dist/`
 - In een cloudsessie van Claude: start de server met `NODE_USE_ENV_PROXY=1 NS_API_KEY=proxy-injected`
@@ -209,3 +211,12 @@ voertuigen zijn niet relevant). Geldt voor alle schermen, ook 3D.
 **Kaart (gedeeld)**: kijkrichting als kegel in `src/lib/kompas/` en
 `src/components/kaart/`. Breder bij onzekerheid, weg zonder betrouwbare meting.
 Locatie en richting blijven op het apparaat.
+
+## Werken met meer agents
+- Een nieuwe agent die bouwt of test krijgt meteen een eigen cloudcomputer. Op de
+  gezamenlijke computer draaien alleen samenvoegen, uitbrengen en licht werk.
+- Is een computer tien minuten te vol (drukte boven anderhalf keer het aantal kernen,
+  minder dan 2,5 GB geheugen of 5 GB schijf vrij), dan verhuist de zwaarste agent zonder
+  dat de eigenaar het vraagt. Eerst het werk pushen en overdragen, dan pas stoppen.
+- Sluit je eigen browsers en testservers na elke test. Is een agent klaar en staat het
+  werk op main, dan gaat die computer dicht.

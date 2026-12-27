@@ -19,20 +19,52 @@ body {
     sans-serif;
   padding-bottom: 70px;
 }
+#zaal {
+  position: relative;
+  max-width: 1680px;
+  margin: 0 auto;
+}
 #kamer {
   display: block;
   width: 100%;
-  max-width: 1680px;
   height: auto;
-  margin: 0 auto;
   font-family: inherit;
   fill: var(--inkt);
 }
-#kamer [role='button'] {
+#bordlijst {
+  position: absolute;
+  overflow: hidden auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: #7f9bd6 transparent;
+}
+#bordlijst svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+#bordlijst:focus-visible {
+  outline: 3px solid #5aa2ff;
+}
+#bordvoet {
+  position: absolute;
+  min-height: 0;
+  padding: 0;
+  border-radius: 0 0 6px 6px;
+  background: #12306e;
+  color: var(--geel);
+  font-size: clamp(14px, 1.2vw, 17px);
+  line-height: 1;
+}
+#bordvoet:disabled {
+  color: #bcd4ff;
+  cursor: default;
+}
+#zaal svg [role='button'] {
   cursor: pointer;
   outline: none;
 }
-#kamer [role='button']:focus-visible {
+#zaal svg [role='button']:focus-visible {
   filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 7px #0050ff) drop-shadow(0 0 3px #0050ff);
 }
 #kamer .laatje:hover .front {

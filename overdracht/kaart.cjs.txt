@@ -1,0 +1,12 @@
+const {start,URL,draai}=require('./lib.cjs');
+exports.open=async()=>{const s=await start();
+ await s.c.unroute('**/api/**');
+ await s.c.unrouteAll();
+ await s.c.route(u=>u.hostname!=='localhost',async r=>{const q=r.request();const u=q.url();if(!/pdok|kadaster/.test(u))return r.abort();try{const a=await fetch(u);const h={'content-type':a.headers.get('content-type')||'','access-control-allow-origin':'*'};await r.fulfill({status:a.status,headers:h,body:Buffer.from(await a.arrayBuffer())})}catch(e){await r.abort().catch(()=>{})}});
+ return s};
+if(require.main===module)draai(async()=>{const s=await exports.open();const {p}=s;await p.goto(URL);await p.waitForTimeout(1500);await s.foto('k0');
+ await p.getByRole('button',{name:/Kies een plek op de kaart/}).tap();await p.locator('[aria-label="Plekken op de kaart"] button').first().waitFor();await p.waitForTimeout(4000);await s.foto('k1');
+ await p.getByRole('button',{name:'Delft',exact:true}).tap();await p.waitForTimeout(3500);await s.foto('k2');
+ await p.getByRole('button',{name:/^Oude Kerk/}).tap();await p.waitForTimeout(3000);await s.foto('k3');
+ await p.getByRole('searchbox').fill('rott');await p.waitForTimeout(500);await s.foto('k4');
+ await s.b.close()});

@@ -1,0 +1,22 @@
+const {chromium}=require('playwright');const D=__dirname+'/';
+const halte=(id,naam)=>({id,naam,toelichting:null,soorten:['trein']});
+const HALTES=[halte('DT','Delft'),halte('UT','Utrecht Centraal'),halte('UTO','Utrecht Overvecht'),halte('RTD','Rotterdam Centraal')];
+exports.halte=halte;
+const iso=m=>new Date(Math.ceil(Date.now()/6e4)*6e4+m*6e4).toISOString();
+const stop=(id,naam,m,spoor,plek,v=0)=>({halteId:id,halte:naam,gepland:iso(m),verwacht:iso(m+v),spoor,spoorGewijzigd:false,plek});
+const et=(a,b,rit,x={})=>({soort:'trein',naam:'Intercity',ritnummer:rit,vervoerder:'NS',richting:b.halte,vervalt:false,lijn:null,pad:[],meters:null,drukte:'rustig',vertrek:a,aankomst:b,tussenstops:[],uitstapzijde:'links',...x});
+const P={dt:{lat:52.0067,lng:4.3565},rtd:{lat:51.925,lng:4.469},ut:{lat:52.0889,lng:5.1103}};
+exports.reis=(id,m,x={},v=0)=>({id,haalbaar:true,melding:null,oorzaak:null,overstappen:1,duurMinuten:70,drukte:'rustig',etappes:[
+ et(stop('DT','Delft',m,'3',P.dt,v),stop('RTD','Rotterdam Centraal',m+12,'8',P.rtd,v),'5100'),et(stop('RTD','Rotterdam Centraal',m+25,'9',P.rtd),stop('UT','Utrecht Centraal',m+70,'5',P.ut),'2800')],...x});
+exports.start=async(o={})=>{const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const c=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,locale:'nl-NL',timezoneId:'Europe/Amsterdam',...(o.context||{})});
+const api={reizen:()=>[exports.reis('r1',10),exports.reis('r2',25),exports.reis('r3',40)],haltes:u=>HALTES.filter(h=>h.naam.toLowerCase().includes((u.searchParams.get('zoek')||'').toLowerCase())),
+ treinstatus:()=>({stand:'onderweg',afstandKm:8.3,bijgewerkt:iso(0)}),status:()=>({status:'ok'}),plattegrond:()=>({station:P.dt,sporen:[],perrons:[],trappen:[],opgangen:[],kappen:[],nummers:[]}),treinposities:()=>[],vragen:[],...(o.api||{})};
+await c.route(u=>u.hostname!=='localhost',r=>r.abort());
+await c.route('**/api/**',async r=>{if(api.weg)return r.abort();const u=new URL(r.request().url());const n=u.pathname.split('/').pop();api.vragen.push(n+u.search);const f=api[n];await r.fulfill({json:f?await f(u):null})});
+const p=await c.newPage();p.setDefaultTimeout(15000);p.on('pageerror',e=>console.log('FOUT',e.message.slice(0,300)));
+return {b,c,p,api,foto:(n,full)=>p.screenshot({path:D+n+'.png',fullPage:!!full}),tekst:async()=>console.log('---\n'+(await p.locator('main').innerText()).replace(/\n+/g,' | ')),
+kies:async(l,t,n)=>{await p.getByRole('combobox',{name:l}).fill(t);await p.getByRole('option',{name:n}).first().tap()}}};
+exports.URL='http://localhost:5401/';
+exports.zoek=async s=>{await s.p.goto(exports.URL);await s.kies('Van','delft','Delft');await s.kies('Naar','utrecht c','Utrecht Centraal');await s.p.getByRole('button',{name:'Zoek reis'}).tap();await s.p.getByRole('button',{name:/^Vertrek/}).first().waitFor()};
+exports.draai=f=>f().catch(e=>{console.log(e.message.slice(0,900));process.exit(1)});

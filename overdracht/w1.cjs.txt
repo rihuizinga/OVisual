@@ -1,0 +1,13 @@
+const {draai,URL}=require('./lib.cjs');const {open}=require('./kaart.cjs');
+draai(async()=>{const s=await open();const {p}=s;p.setDefaultTimeout(120000);
+ p.on('console',m=>m.type()==='error'&&console.log('ERR',m.text().slice(0,200)));
+ for(const naam of process.argv.slice(2)){
+ await p.goto(URL);await p.getByRole('button',{name:/Kies een plek op de kaart/}).tap();
+ await p.getByRole('searchbox').fill(naam);await p.locator('[aria-label="Gevonden plekken"] button').first().tap();
+ await p.getByRole('button',{name:'Begin hier'}).tap();const t=Date.now();
+ try{await p.waitForFunction(()=>window.wereld&&window.wereld.speler,null,{timeout:90000});
+ await p.getByRole('button',{name:'Loop naar'}).waitFor({timeout:150000});}catch(e){console.log(naam,'NIET KLAAR',(await p.locator('main').innerText()).slice(0,200))}
+ await p.waitForTimeout(40000);
+ console.log(naam,Date.now()-t,await p.evaluate(()=>{const w=window.wereld;const st=w.speler.stand();const v=w.navigatie.vloerBij(st);return JSON.stringify([st,v&&v.id,document.querySelector('main').innerText.slice(0,150)])}));
+ await s.foto('w-'+naam.replace(/\W/g,''));await p.evaluate(()=>{delete window.wereld})}
+ await s.b.close()});

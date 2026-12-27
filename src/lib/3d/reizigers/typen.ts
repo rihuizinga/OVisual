@@ -13,7 +13,8 @@ export const BUITEN: Gebied = 'buiten';
 export type Reisdoel = 'vertrekt' | 'komt aan' | 'is er even';
 
 /** Wat iemand van plan kan zijn; `plannen.ts` zoekt er een echte plek bij. */
-export type Doen = 'bord' | 'automaat' | 'zitten' | 'staan' | 'voor de deur' | 'perronbord' | 'perron' | 'vertrek' | 'naar buiten';
+export type Doen =
+  | 'bord' | 'automaat' | 'balie' | 'zitten' | 'staan' | 'voor de deur' | 'perronbord' | 'perron' | 'vertrek' | 'naar buiten';
 
 /** Eén ding dat iemand doet, met de plek waar dat gebeurt. */
 export interface Stap {
@@ -29,8 +30,8 @@ export interface Stap {
   reik?: Plaats;
   /** Kijkt naar het spoor. Een groepje draait juist naar binnen: dan staat niemand bij de rand. */
   naarSpoor?: boolean;
-  /** In de rij voor de automaat met dit nummer. */
-  automaat?: number;
+  /** In de rij met dit nummer: voor een kaartautomaat of de balie. */
+  rij?: number;
   /** Na deze stap is iemand weg, zodra niemand het ziet. */
   weg?: boolean;
 }
@@ -58,7 +59,9 @@ export interface Reiziger {
   /** Hoort bij de trein zelf en houdt de hele rit dezelfde stoel. */
   passagier?: true;
   /** Werkt hier, en is dus geen reiziger. */
-  dienst?: 'conducteur';
+  dienst?: 'conducteur' | 'reisinfo';
+  /** Werkt op een vaste plek: waar jij staat als je iets vraagt, en of er al een ander geholpen wordt. */
+  balie?: { loket: Stand; bezet: boolean };
   /** Wie dit is; een ander op deze plaats krijgt een ander nummer. */
   wie: number;
   reisdoel: Reisdoel;

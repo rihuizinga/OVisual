@@ -7,6 +7,7 @@ import type { Zicht } from './plek/zicht';
 /** Wat iemand onder het wachten afwisselt. */
 const WACHTEN: readonly Gebaar[] = ['wachten', 'staan', 'telefoon', 'telefoon', 'koffie', 'kijken', 'wachten'];
 const ZITTEN: readonly Gebaar[] = ['zitten', 'telefoon', 'telefoon', 'koffie', 'zitten'];
+const OM_DE_BEURT: readonly Gebaar[] = ['praten', 'luisteren'];
 /** Een klein kastje op armhoogte, vlak voor je. */
 const AUTOMAAT = { ver: 0.55, hoog: 1.15 };
 
@@ -20,11 +21,12 @@ export function maakPlan(reisdoel: Reisdoel, haast: boolean, toeval: Toeval): Do
     return [...even, 'naar buiten'];
   }
   if (reisdoel === 'is er even') {
-    return [...kans(toeval, 0.5, 'bord'), kiesUit(toeval, ['zitten', 'staan', 'voor de deur']), 'naar buiten'];
+    const eerst = [...kans(toeval, 0.12, 'balie'), ...kans(toeval, 0.5, 'bord')];
+    return [...eerst, kiesUit(toeval, ['zitten', 'staan', 'voor de deur']), 'naar buiten'];
   }
   if (haast) return ['perron', 'vertrek'];
   return [
-    ...kans(toeval, 0.2, 'automaat'), ...kans(toeval, 0.5, 'bord'), ...kans(toeval, 0.2, 'zitten'),
+    ...kans(toeval, 0.2, 'automaat'), ...kans(toeval, 0.07, 'balie'), ...kans(toeval, 0.5, 'bord'), ...kans(toeval, 0.2, 'zitten'),
     ...kans(toeval, 0.2, 'perronbord'), 'perron', 'vertrek',
   ];
 }
@@ -35,10 +37,12 @@ interface Kiezer {
   hal: Gebied;
   zicht: Zicht;
   toeval: Toeval;
+  /** Kun je bij Reisinformatie nu iets vragen? */
+  balieOpen: () => boolean;
 }
 
 /** Zoekt bij wat iemand wil doen een plek die nu vrij is. Null: dat lukt nu niet, sla het over. */
-export function maakStappen({ plekken, hal, zicht, toeval }: Kiezer) {
+export function maakStappen({ plekken, hal, zicht, toeval, balieOpen }: Kiezer) {
   const tussen = (van: number, tot: number) => van + toeval() * (tot - van);
   const sta = (naam: string, gebied: Gebied, doel: Stand | null, duur: number, gebaren = WACHTEN): Stap | null =>
     doel && { naam, gebied, doel, duur, gebaren };
@@ -54,7 +58,15 @@ export function maakStappen({ plekken, hal, zicht, toeval }: Kiezer) {
     const { plek } = plekken.rij.plaats(r.nr, welke);
     const { x, y, z, hoek } = plekken.rij.plaats(-1, welke).plek;
     const reik = { x: x + Math.sin(hoek) * AUTOMAAT.ver, y: y + AUTOMAAT.hoog, z: z - Math.cos(hoek) * AUTOMAAT.ver };
-    return { naam: 'koopt een kaartje', gebied: hal, doel: plek, duur: tussen(12, 24), gebaren: ['drukken'], automaat: welke, reik };
+    return { naam: 'koopt een kaartje', gebied: hal, doel: plek, duur: tussen(12, 24), gebaren: ['drukken'], rij: welke, reik };
+  }
+
+  /** Vraagt iets bij Reisinformatie; is die dicht of staat er een lange rij, dan niet. */
+  function balie(r: Reiziger): Stap | null {
+    const welke = balieOpen() ? plekken.rij.sluitAanBijBalie(r.nr) : null;
+    if (welke === null) return null;
+    const { plek } = plekken.rij.plaats(r.nr, welke);
+    return { naam: 'vraagt iets bij Reisinformatie', gebied: hal, doel: plek, duur: tussen(14, 30), gebaren: OM_DE_BEURT, rij: welke };
   }
 
   /** Op het perron staan de meesten; wie langer wacht, gaat liever zitten. */
@@ -72,6 +84,7 @@ export function maakStappen({ plekken, hal, zicht, toeval }: Kiezer) {
       case 'bord': return sta('kijkt op het vertrekbord', hal, plekken.bord(r.nr, hal), tussen(8, 20), ['kijken']);
       case 'perronbord': return sta('kijkt op het vertrekbord', opPerron, plekken.bord(r.nr, opPerron), tussen(5, 11), ['kijken']);
       case 'automaat': return automaat(r);
+      case 'balie': return balie(r);
       case 'zitten': return zit(r, hal);
       case 'staan': return sta('wacht op iemand', hal, plekken.rustigePlek(r.nr, hal), tussen(45, 140));
       case 'voor de deur': return sta('wacht buiten op iemand', BUITEN, plekken.voorDeur(r.nr), tussen(45, 140));

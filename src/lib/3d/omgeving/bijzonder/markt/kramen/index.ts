@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { maakStandplaats, type Werkstuk } from '../neerzetten';
 import { NOORDKANT } from '../terras/maten';
-import { tekenAlleenInBeeld } from '../vorm/lagen';
+import { tekenAlleenInBeeld, toonLagen } from '../vorm/lagen';
 import { maakMetselaar } from '../vorm/metselaar';
 import { maakVeel, type Veel } from '../vorm/veel';
 import { opPlek } from '../vorm/vormen';
@@ -11,7 +11,7 @@ import { KRAMEN, SOORTEN } from './maten';
 const DICHTBIJ_M = 130;
 const WEG_M = 170;
 /** Binnen deze afstand liggen er losse appels en kazen op tafel. */
-const WAREN_M = 6.5;
+const WAREN_M = 5.5;
 
 interface Staat {
   kramen?: THREE.Mesh;
@@ -33,6 +33,7 @@ export function maakKramen(materiaal: THREE.Material, marktdag: boolean): Werkst
       () => {
         nu.kramen = voegToe(new THREE.Mesh(m.klaar(), materiaal));
         tekenAlleenInBeeld(nu.kramen);
+        toonLagen(nu.kramen, 'dichtbij');
       },
       ...SOORTEN.map((soort) => () => {
         const deel = maakMetselaar();

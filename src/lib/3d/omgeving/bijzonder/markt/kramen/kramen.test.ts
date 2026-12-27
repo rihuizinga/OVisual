@@ -4,6 +4,7 @@ import { marktHindernissen } from '../hindernissen';
 import { PLEKKEN } from '../leven/duifstand';
 import { MIDDEN_MARKT, naarMidden } from '../neerzetten';
 import { NOORDKANT } from '../terras/maten';
+import type { Aantallen } from '../vorm/lagen';
 import { maakMetselaar } from '../vorm/metselaar';
 import { bouwKraam, bouwWaren } from './kraam';
 import { isMarkt, KRAMEN, SOORTEN } from './maten';
@@ -26,10 +27,12 @@ test('kramen zijn eenvoudig, en de waren licht genoeg voor een telefoon', () => 
   const alles = maakMetselaar();
   for (const { soort } of KRAMEN) bouwKraam(alles, soort);
   expect(alles.driehoeken()).toBeLessThan(6500);
+  const { ver, groot } = alles.klaar().userData.lagen as Aantallen;
+  expect((ver + groot) / 3).toBeLessThan(800);
   for (const soort of SOORTEN) {
     const waren = maakMetselaar();
     bouwWaren(waren, soort);
-    expect(waren.driehoeken()).toBeLessThan(5200);
+    expect(waren.driehoeken()).toBeLessThan(2000);
   }
 });
 

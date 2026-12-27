@@ -44,8 +44,21 @@ function dak(m: Metselaar, kleur: Verf) {
   m.vlak([[-HALF, hoog - 0.01, -diep / 2], [HALF, hoog - 0.01, -diep / 2], [HALF, nok - 0.01, 0], [-HALF, nok - 0.01, 0]], DOEK_WIT);
 }
 
+/** Alleen voor de schaduw: het dak, de achterwand en de tafel, zonder strepen en waren. */
+function bouwSchaduw(m: Metselaar) {
+  const voor = diep / 2 + luifel;
+  m.vlak([[-HALF, hoog - 0.34, voor], [HALF, hoog - 0.34, voor], [HALF, nok, 0], [-HALF, nok, 0]], DOEK_WIT);
+  m.vlak([[HALF, 0.05, -diep / 2], [-HALF, 0.05, -diep / 2], [-HALF, nok, 0], [HALF, nok, 0]], DOEK_WIT);
+  blok(m, [-HALF + 0.08, 0.06, ACHTER], [HALF - 0.08, tafel, VOOR], ROOM);
+}
+
 /** De kraam zelf, met de waren als gekleurde bergjes. Hij kijkt naar voren (z). */
 export function bouwKraam(m: Metselaar, soort: Soort) {
+  m.laag('ver', () => bouwSchaduw(m));
+  m.laag('klein', () => bouwBeeld(m, soort));
+}
+
+function bouwBeeld(m: Metselaar, soort: Soort) {
   dak(m, DOEK[soort]);
   for (const x of [-HALF + 0.03, HALF - 0.03]) for (const z of [-diep / 2 + 0.05, diep / 2 - 0.05]) {
     zuil(m, veelhoek(3, 0.02, x, z), 0, hoog + 0.05, METAAL, { dek: null });
@@ -81,14 +94,14 @@ function bouwKleding(m: Metselaar) {
 
 /** Eén stuk koopwaar, dat op nul ligt. */
 const STUK: Readonly<Record<Soort, (m: Metselaar, verf: Verf, nr: number) => void>> = {
-  groente: (m, verf) => m.rond([[0.012, 0], [0.055, 0.045], [0.03, 0.09], [0.005, 0.095]], 5, verf),
+  groente: (m, verf) => m.rond([[0.055, 0.02], [0.045, 0.065], [0.003, 0.095]], 5, verf),
   kaas: (m, verf) => m.rond([[0.1, 0], [0.13, 0.05], [0.1, 0.1], [0.002, 0.1]], 8, verf),
   brood: (m, verf, nr) => m.in(opPlek(0, 0, 0, 80 + 20 * Math.sin(nr * 4)), () =>
     zuil(m, [[-0.1, 0.05], [0.1, 0.05], [0.13, 0], [0.1, -0.05], [-0.1, -0.05], [-0.13, 0]], 0, 0.09, verf, { krimp: 0.75 })),
   stof: (m, verf) => blok(m, [-0.12, 0, -0.1], [0.12, 0.07, 0.1], verf),
 };
 /** Stukken naast elkaar en achter elkaar in één vak. */
-const RASTER: Readonly<Record<Soort, readonly [number, number]>> = { groente: [4, 5], kaas: [2, 3], brood: [2, 5], stof: [2, 3] };
+const RASTER: Readonly<Record<Soort, readonly [number, number]>> = { groente: [4, 4], kaas: [2, 3], brood: [2, 5], stof: [2, 3] };
 
 /** Losse waren boven op de bergjes, voor als je bij de kraam staat. */
 export function bouwWaren(m: Metselaar, soort: Soort) {

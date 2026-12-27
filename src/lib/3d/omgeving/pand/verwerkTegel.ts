@@ -100,6 +100,8 @@ function zetVlakken(bouwer: Bouwer, pand: Pand, stijl: Pandstijl, { plek, index 
   });
   vorm.driehoeken.forEach((d, i) => {
     if (vorm.soort[i] !== SOORT.dak) return;
+    // Waar je naar binnen loopt, ligt de vloer van het station; het grondvlak van het gebouw zou daar bovenop liggen.
+    if (doorgangen.length > 0 && [0, 1, 2].every((k) => plek[index[d + k]! * 3 + 1]! - vorm.grond < LAAGST_M)) return;
     const normaal = [...vorm.normaal.subarray(i * 3, i * 3 + 3)] as unknown as Plek3;
     for (let k = 0; k < 3; k++) {
       const p = index[d + k]! * 3;

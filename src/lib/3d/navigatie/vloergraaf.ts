@@ -2,6 +2,7 @@ import type { Plaats } from '../wereld/typen';
 import type { Cellen, Vloerdeel } from './cellen';
 import type { Buur, Looppunt, Looppunten } from './looppunten';
 import { maakRij } from './rij';
+import { isOpenGrond } from './vloeren/open';
 import { tegenPoort } from './vloeren/poort';
 import type { Werk } from './werk';
 import { OPZIJ_EXTRA_M } from './zoektocht';
@@ -105,7 +106,7 @@ function* zoekOvergangen(
     for (const punt of punten.bij(ix, iz)) {
       if (punt.deel !== deel) continue;
       for (const buur of punten.buren(punt)) {
-        if (buur.naar.deel === deel) continue;
+        if (buur.naar.deel === deel || isOpenGrond(buur.naar.deel)) continue;
         const perPlek = trossen.get(buur.naar.deel) ?? new Map<string, Kans[]>();
         trossen.set(buur.naar.deel, perPlek);
         // Aan weerskanten van een hek is het een andere overgang, ook al ligt die vlakbij.
@@ -164,7 +165,7 @@ function stukIn(stukken: Stukken, punt: Looppunt): number {
 
 /**
  * Grove kaart van welke vloeren aan elkaar grenzen. Een station heeft er een paar honderd, dus zo weten we in een oogwenk
- * over welke vloeren de weg loopt, en ook dat er geen weg is.
+ * over welke vloeren de weg loopt, en ook dat er geen weg is. Open grond doet hier niet aan mee.
  */
 export function maakVloergraaf(cellen: Cellen<Looppunt>, punten: Looppunten) {
   const stukken: Stukken = new WeakMap();
@@ -229,7 +230,7 @@ export function maakVloergraaf(cellen: Cellen<Looppunt>, punten: Looppunten) {
  * Zo is ook de eerste route er snel. Zonder `ookBinnen` blijft het bij de aansluitingen; dat scheelt de helft aan geheugen.
  */
 export function* zoekVooruit(cellen: Cellen<Looppunt>, punten: Looppunten, stukVan: Stukvraag, ookBinnen = true): Werk<void> {
-  for (const deel of [...cellen.vloeren]) yield* overgangenVan(cellen, punten, deel, stukVan);
+  for (const deel of [...cellen.vloeren].filter((een) => !isOpenGrond(een))) yield* overgangenVan(cellen, punten, deel, stukVan);
   if (!ookBinnen) return;
   // Eerst de trein: die staat er maar even, en daar wil iedereen tegelijk naar binnen.
   const treinen = [...cellen.vloeren].filter(({ inTrein }) => inTrein);

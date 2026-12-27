@@ -323,9 +323,15 @@ eroverheen lopen, op precies de plek waar de loopvloer dat ook doet (`navigatie/
 dan ligt daar wel een band. De leuningen (`straat/kaart/leuningen.ts`) volgen voorbij de boog de waterkant tot op de straat, en tussen
 twee bogen staat een dichte pijler. Op een brug smaller dan 3,5 meter zetten we geen fietsen. Dat er in het echt geen drempel ligt, is een aanname: de kaart kent geen stoeprandhoogtes.
 
+De kaart van Delft bestaat uit "bij het station" en "verderop". Een gracht die van het ene naar het andere loopt staat verderop als
+`elders`: getekend wordt hij maar één keer, maar bruggen en kades zien hem wel. Een "muur" op een brug is in de hoogtekaart maar 8 cm
+hoog; dat is dus de stenen rand onder de leuning. Nog open: 34 van de 93 brugdekken in de binnenstad hebben op onze kaart geen wegdeel,
+de meeste omdat ze ten oosten of noorden van de kaart liggen.
+
 ## Straatspullen
 
 Bomen, lantaarns, bankjes, fietsenrekken, bakken en paaltjes staan op hun echte plek uit de BGT (`/api/buitenspullen`).
+De fietsen in de rekken en langs de bruggen zijn los en verzonnen (`spullen/straatfietsen.ts`); je kunt ze meenemen, zie `docs/fietsen.md`.
 Hoe ze eruitzien en hoe ze gedraaid staan weet de kaart niet:
 - `plaats.ts` draait een bank of lantaarn naar het water of de rijbaan, en anders van de gevel af.
 - Hoogte van een boom is een schatting: kleiner in de bestrating, groter in het gras. Het blad volgt de maand (`seizoen.ts`).

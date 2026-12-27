@@ -16,13 +16,16 @@ export interface Rand {
 
 const LAAGSTE: Record<Peil, number> = { hoog: 0, voet: 0, laag: 1, water: 2 };
 
-/** Zoekt alle stoepranden en kademuren: zijden die twee stukken grond op een ander peil delen. */
-export function zoekRanden(delen: readonly Gronddeel[], straal: number): Rand[] {
-  const zijden = new Map<string, { a: Punt; b: Punt; peil: Peil; hoogte: number }>();
+/** Zoekt alle stoepranden en kademuren. Een brug ligt boven andere grond en grenst alleen aan stukken van dezelfde brug. */
+export const zoekRanden = (delen: readonly Gronddeel[], straal: number): Rand[] =>
+  [false, true].flatMap((brug) => randenTussen(delen.filter((deel) => !!deel.brug === brug), straal));
+
+/** Zijden die twee stukken grond op een ander peil delen. */
+function randenTussen(delen: readonly Gronddeel[], straal: number): Rand[] {
+  const zijden = new Map<string, { a: Punt; b: Punt; peil: Peil; hoogte: number; elders?: number | undefined }>();
   const randen: Rand[] = [];
   for (const deel of delen) {
-    const { peil, ringen, brug } = deel;
-    if (brug) continue;
+    const { peil, ringen, elders } = deel;
     const hoogte = hoogteVan(deel);
     ringen.forEach((ring, nummer) => {
       // Buitenrand en gaten lopen op de kaart niet altijd dezelfde kant op; hier ligt het stuk zelf steeds rechts.
@@ -33,7 +36,10 @@ export function zoekRanden(delen: readonly Gronddeel[], straal: number): Rand[] 
         const [a, b] = goed ? [punt, volgende] : [volgende, punt];
         const naam = zijde(a, b);
         const buur = zijden.get(naam);
-        if (!buur) return void zijden.set(naam, { a, b, peil, hoogte });
+        if (!buur) return void zijden.set(naam, { a, b, peil, hoogte, elders });
+        // Horen beide kanten ergens anders bij, dan ligt de rand daar ook al.
+        const verst = Math.max(Math.abs(punt[0]), Math.abs(punt[1]));
+        if (verst < Math.min(elders ?? 0, buur.elders ?? 0)) return;
         const zelfde = LAAGSTE[buur.peil] === LAAGSTE[peil];
         if (zelfde && (peil !== 'water' || hoogte === buur.hoogte)) return;
         const buurHoog = zelfde ? buur.hoogte > hoogte : LAAGSTE[buur.peil] < LAAGSTE[peil];

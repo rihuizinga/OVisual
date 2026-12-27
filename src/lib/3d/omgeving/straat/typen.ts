@@ -23,9 +23,15 @@ export interface Gronddeel {
   diepte?: number;
   /** Ligt boven een ander stuk grond, zoals een brug over de gracht. */
   brug?: true;
-  /** Een brug waarvan het dek ergens anders wordt gebouwd; hier tellen alleen de uiteinden. */
-  eigenDek?: true;
+  /**
+   * Binnen een vierkant van twee keer zoveel meter rond het midden wordt dit ergens anders getekend: overal bij een brug met een eigen
+   * dek, en tot de rand van de stationskaart bij een gracht die daarvandaan komt. Het telt wel mee voor wat eraan grenst.
+   */
+  elders?: number;
 }
+
+/** Een stuk dat op de rand van de kaart begint, mag zo ver doorlopen: het volgende stuk kaart sluit daar pas op aan. */
+export const DOORLOOP_M = 300;
 
 /** `voet` is de plek van een gebouw: het 3D-gebouw staat er niet altijd precies op, dus er ligt een vloer onder. */
 export type Peil = 'hoog' | 'voet' | 'laag' | 'water';

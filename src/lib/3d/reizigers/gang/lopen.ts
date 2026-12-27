@@ -189,7 +189,9 @@ export function leef(r: Reiziger, sec: number, wereld: Loopwereld, ik: Plaats): 
 }
 
 /** Zet om hoe iemand beweegt naar hoe die eruitziet. `van` is waar iemand net nog was. */
-export function werkHoudingBij(r: Reiziger, van: Plaats, sec: number, { navigatie, poortjes }: Loopwereld) {
+export function werkHoudingBij(
+  r: Reiziger, van: Plaats, sec: number, { navigatie, poortjes }: Pick<Loopwereld, 'navigatie'> & { poortjes: Pick<Poortjes, 'lezer'> },
+) {
   const { loper: { plek, hoek }, stap, houding, zit } = r;
   const vloer = navigatie.vloerBij(plek);
   const [mx, mz] = vloer?.stroom ?? [0, 0];

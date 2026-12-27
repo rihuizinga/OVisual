@@ -75,7 +75,7 @@ test('de huurfietsen staan vlak bij het OV-fietspunt van NS, helemaal op de stoe
   const punt = kaart.voorzieningen.find(({ naam }) => naam === 'OV-fiets')!.plek!;
   const [x, z] = maakProjectie(kaart.plattegrond.station)([punt.lat, punt.lng]);
   expect(Math.hypot(plek.x - x, plek.z - z)).toBeLessThan(10);
-  const { rijdbaar } = maakOndergrond({ navigatie: station.navigatie, stalling: null });
+  const { netjes: rijdbaar } = maakOndergrond({ navigatie: station.navigatie, stalling: null });
   const [sin, cos] = [Math.sin(plek.hoek), Math.cos(plek.hoek)];
   for (let v = -2.4; v <= 2; v += 0.4) for (let u = -0.9; u <= 3.5; u += 0.4) {
     const hier = { x: plek.x + v * cos - u * sin, y: plek.y, z: plek.z + v * sin + u * cos };
@@ -86,7 +86,7 @@ test('de huurfietsen staan vlak bij het OV-fietspunt van NS, helemaal op de stoe
 
 /** Een stuk rechte weg vlak bij de huurfietsen. */
 function zoekWeg({ navigatie, grond }: Stationsplaats, bij: Plaats) {
-  const { rijdbaar } = maakOndergrond({ navigatie, stalling: null });
+  const { netjes: rijdbaar } = maakOndergrond({ navigatie, stalling: null });
   const opWeg = (x: number, z: number) => rijdbaar({ x, y: grond(x, z), z })?.soort === 'straat';
   for (let ver = 3; ver < 40; ver += 1) for (let om = 0; om < 6.2; om += 0.2) for (let hoek = 0; hoek < 6.2; hoek += 0.4) {
     const [x, z] = [bij.x + Math.sin(om) * ver, bij.z - Math.cos(om) * ver];
@@ -144,9 +144,9 @@ test('een huurfiets die je neerzet, staat er na herladen nog', { timeout: 60_000
   later.opruimen();
 });
 
-test('op een smal pad over de stoep loop je met de fiets; waar het de weg oversteekt, rijd je door', { timeout: 60_000 }, async () => {
+test('een route vermijdt een smal pad over de stoep, maar niet waar dat pad de weg oversteekt', { timeout: 60_000 }, async () => {
   const { navigatie } = await maakHollandsSpoor();
-  const { rijdbaar } = maakOndergrond({ navigatie, stalling: null });
+  const { netjes: rijdbaar } = maakOndergrond({ navigatie, stalling: null });
   expect(navigatie.vloerBij(OP_PAD)?.id).toMatch(/^pad:/);
   expect(rijdbaar(OP_PAD)?.soort).toBe('voetgebied');
   let overPaden = 0;

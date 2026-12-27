@@ -96,6 +96,7 @@ function maakBezetting(eerste: readonly Geparkeerd[], plekken: readonly Rekplek[
   return {
     plekken: (): Stallingplek[] => plekken.map((plek) => ({ ...plek, vrij: !bezet.has(plek.id) })),
     isVrij: (id: string) => !bezet.has(id),
+    fietsen: () => fietsen,
     staat: (id: string) => fietsen.some((fiets) => fiets.id === id),
     vrijPerGang() {
       const uit = new Map<string, number>();
@@ -156,7 +157,9 @@ export function bouwStalling(opzet: Stallingopzet) {
     /** Losse huurfietsen die er nu staan; `leen` haalt er een weg en `brengTerug` zet hem weer neer. */
     huurfietsen: () => los.filter(({ id }) => id.startsWith('huur') && wie.staat(id)),
     leen: (id: string) => wie.zet(id, null),
-    brengTerug: (id: string) => wie.zet(id, los.find((fiets) => fiets.id === id) ?? null),
+    brengTerug: (id: string) => wie.zet(id, eerste.find((fiets) => fiets.id === id) ?? null),
+    /** De fietsen van anderen die er nu staan. */
+    vanAnderen: () => wie.fietsen().filter(({ id }) => !id.startsWith('huur')),
     /** Trekt een bovengoot naar beneden of duwt hem terug. */
     trekGoot: beweging.trek,
     gootUit: beweging.uit,

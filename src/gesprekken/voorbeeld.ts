@@ -36,6 +36,7 @@ export function voorbeeld(als: Voorwaarden = {}): Omgeving {
     ...(als.trein && { bestemming: 'Rotterdam Centraal', spoor: '2', vertrek: '12:41' }),
     ...(als.uitval !== undefined && { uitval: als.uitval }),
     ...(als.gebeurt && { gebeurt: [als.gebeurt] }),
+    ...(als.hoe && { hoe: als.hoe }),
     ...(als.bij && { bij: [als.bij] }),
     ...(als.rijdt !== undefined && { rijdt: als.rijdt }),
     ...(als.ingecheckt !== undefined && { ingecheckt: als.ingecheckt }),

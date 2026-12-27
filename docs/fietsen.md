@@ -13,9 +13,19 @@ Alles staat in `src/lib/3d/fiets`; de ingang is `index.ts`. De Fiets-agent behee
   hoogte van de grond; zonder is alles vlak. Waar de kaart niets zegt, kun je niet rijden.
 - `volgRijroute(zoekRijroute(...))` laat andere fietsers rijden.
 
+Zelf rijd je overal waar buiten grond ligt: ook over de stoep, een plein en de trambaan in de straat (`wereld/fiets/ondergrond.ts`,
+`rijdbaar`). In de hal en de stalling loop je met de fiets; trappen, perrons en poortjes kunnen niet. Voor mensen op je weg rem je vanzelf.
+Andere fietsers en gezochte routes gebruiken `netjes` en `ruim`: daar telt de stoep als voetgebied, zodat ze op de weg blijven.
+
 Kies je "Loop naar" met een fiets bij je, dan fiets je er vanzelf heen (`wereld/fiets/fietstocht.ts`): liever over fietspad en straat dan
-over de stoep, en op en af waar het moet. Stuur je zelf, dan neem je het over. Het zoeken gaat in hapjes, verder dan 180 meter van het station stuk voor stuk,
-en alleen over straten die er liggen. In de stalling moet je eerst zelf naar buiten.
+over de stoep. Stuur je zelf, dan neem je het over. Het zoeken gaat in hapjes, verder dan 180 meter van het
+station stuk voor stuk, en alleen over straten die er liggen. In de stalling moet je eerst zelf naar buiten.
+
+Elke geparkeerde fiets kun je meenemen (`bezit/vanAnder.ts`): uit de stalling, en langs de straat via een `Fietsbron`
+(`parkeren/straatrij.ts`; de plekken komen uit `omgeving/spullen/straatfietsen.ts`). Hij verdwijnt uit zijn rij en je hebt een echte fiets van
+dezelfde soort en kleur. Is hij van een ander, dan heet dat "Fiets stelen" en gaat `bijDiefstal` af; bij je eigen fiets en een huurfiets nooit.
+Zet je hem binnen 2,5 meter van zijn oude plek neer, of roept iemand `diefstal.teruggeven()` aan, dan staat hij weer in de rij en gaat
+`bijTerug` af. Ergens anders blijft hij staan tot je de pagina of het station verlaat, met hooguit zes tegelijk. De fietsen op de Markt doen nog niet mee.
 
 Heeft een station geen verhuur in een stalling, dan kunnen de huurfietsen buiten staan: `bouwHuurrij(plek)` geeft een rij van zes met
 een bord. Waar dat is, staat in `wereld/fiets/huurplekken.ts` (nu alleen Den Haag HS). Zet er alleen een station bij waar NS een

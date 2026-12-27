@@ -7,6 +7,7 @@ import { sleutel, vakVan } from './vakken';
 import type { Werk } from './werk';
 import { gestrand, kanVanRand } from './rolstoel/omweg';
 import { zoekTegemoet } from './rolstoel/tegemoet';
+import { isOpenGrond } from './vloeren/open';
 import { poortmaat, tegenPijl, tegenPoort, voorbij } from './vloeren/poort';
 import {
   isDraaideur, isOpen, isRijbaan, maakZoektocht, vloerfactor,
@@ -139,6 +140,9 @@ function magKrap(punten: Looppunten, van: Plaats, naar: Plaats, mag: Vloervraag)
   return (x, z) => afstand2(van, x, z) < BIJ_EIND_M ** 2 || afstand2(naar, x, z) < BIJ_EIND_M ** 2 || bijDeur(x, z);
 }
 
+/** Recht oversteken: een rechte lijn mag geen extra stuk over de rijbaan of het gras gaan. */
+const grondslag = (deel: Vloerdeel) => (isRijbaan(deel) ? 'rijbaan' : isOpenGrond(deel) ? 'open' : 'gewoon');
+
 /** Slaat tussenpunten na `vanaf` over zolang je er in een rechte lijn langs kunt: zo loopt niemand langs een raster. */
 function* trekRecht(
   punten: Looppunten, weg: Looppunt[], vanaf: number, krapMag: Plekvraag, mag: Vloervraag, metKaart: boolean, past: Rijvraag | null,
@@ -146,10 +150,9 @@ function* trekRecht(
   const kan = (i: number, j: number) => {
     if (j === i + 1) return true;
     if (Math.hypot(weg[i]!.x - weg[j]!.x, weg[i]!.z - weg[j]!.z) <= 0.01) return false;
-    // Recht oversteken: een rechte lijn mag geen extra stuk over de rijbaan gaan.
-    const rijdt = isRijbaan(weg[i]!.deel);
-    if (weg.slice(i, j + 1).some(({ deel }) => isRijbaan(deel) !== rijdt)) return false;
-    const magHier = (deel: Vloerdeel) => isRijbaan(deel) === rijdt && mag(deel) && !tegenPijl(deel.vloer, weg[i]!, weg[j]!);
+    const hier = grondslag(weg[i]!.deel);
+    if (weg.slice(i, j + 1).some(({ deel }) => grondslag(deel) !== hier)) return false;
+    const magHier = (deel: Vloerdeel) => grondslag(deel) === hier && mag(deel) && !tegenPijl(deel.vloer, weg[i]!, weg[j]!);
     const deuren = metKaart ? 'kaart' : 'route';
     return punten.vrij(weg[i]!, weg[j]!, krapMag, magHier, deuren) && (!past || past(weg[i]!, weg[j]!, deuren));
   };
@@ -179,6 +182,8 @@ function* trekRecht(
  * kom je na een duw soms niet meer uit, en van vak naar vak wel.
  */
 export type Wensen = Loopwensen & { zonderLiften?: boolean; stapVoorStap?: boolean };
+/** `open`: open grond doet mee. */
+export type Vraag = Wensen & { open?: boolean };
 
 /** Meters die nog te gaan zijn over deze reeks vloeren. */
 function langsEtappes(etappes: readonly Etappe[], kosten: Kosten): Schatting {
@@ -218,11 +223,10 @@ export function maakRoutezoeker(
    * dat voortaan en kiezen we andere vloeren. Helpt dat niet, dan zoeken we over alle vloeren.
    */
   function* zoekWeg(
-    begin: Looppunt, eind: Looppunt, krapMag: Plekvraag, kosten: Kosten, wijze: Zoekwijze, past: Stapvraag | null,
+    begin: Looppunt, eind: Looppunt, krapMag: Plekvraag, kosten: Kosten, wijze: Zoekwijze, past: Stapvraag | null, open: boolean,
   ): Werk<boolean> {
-    const mag: Deurvraag = (deur) => kosten(deur) < Infinity;
-    const smal = new Set<Plaats>();
-    for (let poging = 0; poging < POGINGEN; poging++) {
+    const [mag, smal]: [Deurvraag, Set<Plaats>] = [(deur) => kosten(deur) < Infinity, new Set()];
+    for (let poging = 0; poging < POGINGEN && !open; poging++) {
       const etappes = yield* zoekVloeren(begin, eind, kosten, past && { kan: rolstoelen.kan, smal });
       const ernaast = past && !etappes ? kansenRond(punten, begin, mag) : [];
       if (!etappes && poging === 0 && !(yield* kanVanRand(zoekVloeren, rolstoelen.kan, ernaast, begin, eind, kosten))) return false;
@@ -238,9 +242,9 @@ export function maakRoutezoeker(
     return yield* zoek(begin, eind, krapMag, hemelsbreed, mag, wijze, past);
   }
 
-  return function* zoekRoute(
+  return function* zoekMet(
     van: Plaats, naar: Plaats,
-    { zonderTrappen, zonderLiften, metKaart = false, stapVoorStap, rolstoel }: Wensen, wijze: Zoekwijze,
+    { zonderTrappen, zonderLiften, metKaart = false, stapVoorStap, rolstoel, open = false }: Vraag, wijze: Zoekwijze,
   ): Werk<Plaats[] | null> {
     const opVloer = punten.opPlek(van);
     const [hier, daar] = [opVloer ?? punten.inDichteDeur(van), punten.opPlek(naar)];
@@ -248,7 +252,7 @@ export function maakRoutezoeker(
     const uit = opVloer ? null : hier;
     let dichtePoort = false;
     const kosten: Kosten = (deel) => {
-      const dicht = !isDoorgang(deel, metKaart);
+      const dicht = !isDoorgang(deel, metKaart) || (!open && isOpenGrond(deel));
       if (dicht && deel.vloer.poort) dichtePoort = true;
       if (dicht || (zonderLiften && deel.vloer.soort === 'lift') || (rolstoel && isSmalPoortje(deel.vloer))) return Infinity;
       if (!(zonderTrappen || rolstoel)) return metTrap(deel);
@@ -258,11 +262,11 @@ export function maakRoutezoeker(
     const mag = (deel: Vloerdeel) => kosten(deel) < Infinity;
     const eind = daar && dichtstbij(punten, daar, mag, metKaart, 'eind');
     if (!hier || !eind) return null;
-    const [krapMag, breed] = [magKrap(punten, van, naar, mag), rolstoel ? rolstoelen.langs : null];
+    const krapMag = magKrap(punten, van, naar, mag);
     let [weg, kortst]: [Looppunt[] | null, number] = [null, Infinity];
     for (const punt of beginplekken(punten, uit, hier, mag, metKaart)) {
       const past = rolstoel ? pastVanaf(rolstoelen, punt) : null;
-      const tocht = zoekWeg(punt, eind, krapMag, kosten, wijze, past);
+      const tocht = zoekWeg(punt, eind, krapMag, kosten, wijze, past, open);
       if (!(yield* past ? zoekTegemoet(tocht, punten, eind, isBij(punt), mag, past) : tocht)) continue;
       const lang = Math.hypot(punt.x - van.x, punt.z - van.z) + eind[wijze]!.kosten;
       if (lang < kortst) [weg, kortst] = [[hier, ...terugkijken(eind, wijze), daar], lang];
@@ -271,7 +275,8 @@ export function maakRoutezoeker(
       if (!metKaart && (dichtePoort || uit?.deel.vloer.poort)) zonderKaart();
       return null;
     }
-    const recht = stapVoorStap ? weg : yield* trekRecht(punten, weg, uit ? 1 : 0, krapMag, mag, metKaart, breed);
+    const rij = rolstoel ? rolstoelen.langs : null;
+    const recht = stapVoorStap ? weg : yield* trekRecht(punten, weg, uit ? 1 : 0, krapMag, mag, metKaart, rij);
     return recht.map(({ x, y, z }): Plaats => ({ x, y, z }));
   };
 }

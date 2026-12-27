@@ -30,7 +30,7 @@ async function maakStraat() {
 const ik: Houding = { x: 0, y: 0, z: 0, hoek: 0, snelheid: 0, gebaar: 'staan' };
 const totMens = (a: Houding, b: Houding) => Math.hypot(a.x - b.x, a.z - b.z);
 
-function laatRijden({ rijdbaar }: Awaited<ReturnType<typeof maakStraat>>, { seconden, rustig = false, mens = () => null }: Opties) {
+function laatRijden({ netjes: rijdbaar }: Awaited<ReturnType<typeof maakStraat>>, { seconden, rustig = false, mens = () => null }: Opties) {
   const fietsers = maakFietsers({ rijdbaar, straal: STRAAT_M, ligt: () => true, rustig, toeval: maakToeval(3) });
   const beelden: Houding[][] = [];
   let voetganger: Houding | null = null;

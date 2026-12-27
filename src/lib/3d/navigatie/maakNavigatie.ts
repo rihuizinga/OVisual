@@ -7,6 +7,7 @@ import { maakStap } from './stap';
 import { maakTreden, type Traptreden } from './treden';
 import { maakVloergraaf, zoekVooruit } from './vloergraaf';
 import { maakWerkrij, voltooi, type Wereldstand } from './werk';
+import { eerstOpStraat } from './vloeren/overGrond';
 import { maakRoutezoeker } from './zoekRoute';
 
 export interface RustigeNavigatie extends Navigatie {
@@ -40,7 +41,7 @@ export function maakNavigatie(
   const punten = maakLooppunten(cellen, staan);
   let vergeten = 0;
   const graaf = maakVloergraaf(cellen, punten);
-  const zoek = maakRoutezoeker(punten, graaf, maakRolstoel(cellen, staan), () => void vergeten++);
+  const zoek = eerstOpStraat(punten, maakRoutezoeker(punten, graaf, maakRolstoel(cellen, staan), () => void vergeten++));
   const stand: Wereldstand = { anders: 0, erbij: 0 };
   const rij = maakWerkrij<Plaats[]>(stand, () => zoekVooruit(cellen, punten, graaf.stukVan, ookBinnen));
   const voegToe: Navigatie['voegToe'] = ({ vloeren, hindernissen = [] }) => {

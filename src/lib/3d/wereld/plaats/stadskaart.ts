@@ -1,4 +1,4 @@
-import { maakOverzicht, straatStukken, type Overzicht, type Straatkaart, type Straatstuk } from '../../navigatie';
+import { isOpenGrond, maakOverzicht, straatStukken, type Overzicht, type Straatkaart, type Straatstuk } from '../../navigatie';
 import type { Punt } from '../../spoor/spoorpad';
 import type { Plaats, Vloer } from '../typen';
 import type { Gebied } from './panden';
@@ -66,9 +66,12 @@ function maakErbij({ kaart, gebied }: Aanbouw, { gebied: thuis, vloeren, stukken
   };
 }
 
+const vlakVan = (vloer: Vloer, stoep: boolean) =>
+  ({ ringen: [vloer.vlak, ...(vloer.gaten ?? [])], stoep, open: isOpenGrond({ vloer }) });
+
 function* vlakkenVan(vloeren: readonly Vloer[], stukken: readonly Straatstuk[]) {
-  for (const { id, vlak, gaten = [] } of vloeren) yield { ringen: [vlak, ...gaten], stoep: !id.startsWith('rijbaan') };
-  for (const { maak, stoep } of stukken) for (const { vlak, gaten = [] } of maak()) yield { ringen: [vlak, ...gaten], stoep };
+  for (const vloer of vloeren) yield vlakVan(vloer, !vloer.id.startsWith('rijbaan'));
+  for (const { maak, stoep } of stukken) for (const vloer of maak()) yield vlakVan(vloer, stoep);
 }
 
 /** De grove kaart van de stad, met of zonder een aanbouw. Wegen en randen kloppen altijd met wat er nu bij hoort. */

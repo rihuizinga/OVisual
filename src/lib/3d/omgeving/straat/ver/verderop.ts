@@ -40,7 +40,7 @@ export function maakAfstand(stukken: readonly Kaartstuk[], midden: Coordinaat) {
   const gebied = new THREE.Box2();
   const hier = new THREE.Vector2();
   // Eén reuzenstuk, zoals een vaart, mag het gebied niet oprekken: van elk stuk telt alleen het eerste punt.
-  for (const { randen } of stukken) if (randen[0]?.[0]) gebied.expandByPoint(hier.set(...naar([...randen[0][0]])));
+  for (const { randen, elders } of stukken) if (randen[0]?.[0] && !elders) gebied.expandByPoint(hier.set(...naar([...randen[0][0]])));
   return ([x, z]: Punt) => gebied.distanceToPoint(hier.set(x, z));
 }
 
@@ -158,6 +158,8 @@ export function maakVerderop({ midden, stukken, spullen, grond, straal, vraagBee
       }
     },
     zitplekken: (ik: Plaats) => laag?.straat.spullen.zitplekken(ik) ?? [],
+    fietsen: (ik: Plaats) => laag?.straat.spullen.fietsen(ik) ?? [],
+    verbergFietsen: (ids: ReadonlySet<string>) => [laag, straks].forEach((een) => een?.straat.spullen.verbergFietsen(ids)),
     /** Gaat in bij het volgende beeld. */
     zetLampen: (sterkte: number) => void (lampen = sterkte),
     opruimen: ruim,

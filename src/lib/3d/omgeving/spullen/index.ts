@@ -8,7 +8,8 @@ import { maakGolf, type Golf } from '../straat/hoogte/golf';
 import type { Inleg } from '../straat/typen';
 import type { Brugrand } from '../straat/kaart/brugranden';
 import type { Gevelrand } from '../straat/kaart/gevelranden';
-import { zetBrugfietsen } from './brugfietsen';
+import { maakStraatrij, type Straatrij } from '../../fiets/parkeren/straatrij';
+import { naarStraatfietsen, zetBrugfietsen } from './straatfietsen';
 import { maakGevellicht } from './licht/gevellicht';
 import { maakHindernissen } from './hindernissen';
 import type { Zoeker } from '../straat/kaart/zoekGrond';
@@ -54,6 +55,8 @@ export function maakSpullen(opzet: Opzet) {
   const groep = new THREE.Group().add(gevellicht.groep);
   let beeld: ReturnType<typeof maakStraatspullen> | null = null;
   let banken: Zitplek[] = [];
+  let rij: Straatrij | null = null;
+  let weg: ReadonlySet<string> = new Set();
   let lampen = 0;
   let gestopt = false;
   return {
@@ -74,12 +77,24 @@ export function maakSpullen(opzet: Opzet) {
       banken = [...maakZitplekken(dingen), ...(plein?.zitplekken ?? [])];
       beeld = maakStraatspullen(dingen, zoek, golf, maand);
       beeld.zetLampen(lampen);
-      groep.add(beeld.groep);
+      rij = maakStraatrij(naarStraatfietsen(dingen));
+      rij.verberg(weg);
+      groep.add(beeld.groep, rij.groep);
       bijInleg(naarInleg(plekken, midden));
       return [...maakHindernissen(vanafStraat, zoek), ...(plein?.hindernissen ?? [])];
     },
     /** Elk beeld, met de plek van de camera: kiest per boom en bank hoe fijn hij getekend wordt. */
-    ververs: (camera: Plaats) => beeld?.ververs(camera),
+    ververs(camera: Plaats) {
+      beeld?.ververs(camera);
+      rij?.ververs(camera);
+    },
+    /** Geparkeerde fietsen vlak bij jou. */
+    fietsen: (ik: Plaats) => rij?.bij(ik) ?? [],
+    /** Deze zijn meegenomen. Mag voordat de spullen er staan. */
+    verbergFietsen(ids: ReadonlySet<string>) {
+      weg = ids;
+      rij?.verberg(ids);
+    },
     /** Plaatsen op de banken vlak bij jou. */
     zitplekken: (ik: Plaats) => zitplekkenBij(banken, ik),
     /** Straatlantaarns: 0 is dag, 1 is nacht. */
@@ -91,6 +106,7 @@ export function maakSpullen(opzet: Opzet) {
     opruimen() {
       gestopt = true;
       beeld?.opruimen();
+      rij?.opruimen();
       gevellicht.opruimen();
       groep.clear();
     },

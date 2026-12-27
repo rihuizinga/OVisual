@@ -34,7 +34,7 @@ export function zoekBrughoofden(delen: readonly Gronddeel[]): Gronddeel[] {
     };
     const [opMuur, opWater] = [vraag((deel) => isMuur(deel) && dichtbij(deel)), vraag((deel) => deel.peil === 'water' && dichtbij(deel))];
     return brughoofden(brug.ringen[0]!, opMuur, opWater)
-      .map((ring) => ({ ...brug, eigenDek: undefined, ringen: [ring], richting: brug.richting ?? legrichting(brug.ringen[0]!) }));
+      .map((ring) => ({ ...brug, elders: undefined, ringen: [ring], richting: brug.richting ?? legrichting(brug.ringen[0]!) }));
   });
 }
 

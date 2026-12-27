@@ -94,16 +94,16 @@ const IK = { x: 0, y: 0, z: 0, hoek: 0 };
 
 test('op een bank zie je jullie allebei; in de trein of tegenover iemand kijk je door je eigen ogen', () => {
   const vrij = () => false;
-  expect(kiesZitbeeld(IK, gezicht(0.7, 0), false, vrij)).toMatchObject({ eigenOgen: false });
-  expect(kiesZitbeeld(IK, gezicht(0.7, 0), true, vrij)).toMatchObject({ eigenOgen: true });
-  expect(kiesZitbeeld(IK, gezicht(0, -1.6), false, vrij)).toMatchObject({ eigenOgen: true });
+  expect(kiesZitbeeld({ stoel: IK, inTrein: false }, gezicht(0.7, 0), vrij)).toMatchObject({ eigenOgen: false });
+  expect(kiesZitbeeld({ stoel: IK, inTrein: true }, gezicht(0.7, 0), vrij)).toMatchObject({ eigenOgen: true });
+  expect(kiesZitbeeld({ stoel: IK, inTrein: false }, gezicht(0, -1.6), vrij)).toMatchObject({ eigenOgen: true });
 });
 
 test('de camera staat nooit in of achter een wand', () => {
   for (let wand = 0.2; wand < 2.5; wand += 0.1) {
     const dicht = (x: number, _y: number, z: number) => z < -wand || x < -0.1 || x > 1.2;
     for (const inTrein of [true, false]) {
-      const { plek } = kiesZitbeeld(IK, gezicht(0.7, 0), inTrein, dicht);
+      const { plek } = kiesZitbeeld({ stoel: IK, inTrein }, gezicht(0.7, 0), dicht);
       expect(dicht(plek.x, plek.y, plek.z)).toBe(false);
     }
   }

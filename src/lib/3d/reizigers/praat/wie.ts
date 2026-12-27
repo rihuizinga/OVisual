@@ -33,9 +33,10 @@ export function kruin({ houding: { x, y, z }, uiterlijk: { lijf }, zit }: Reizig
 
 /** Wie op een trap loopt of net gaat zitten, kun je even niet aanspreken; met de hele groep niet. */
 export function kanPraten(r: Reiziger, navigatie: RustigeNavigatie): boolean {
-  return groepVan(r).every(({ loper, zit, nog, rit }) => {
-    // In de trein: alleen wie daar blijft zitten.
-    if (rit) return rit.wil === 'blijft' && !rit.mee && zit === 1;
+  if (r.passagier) return true;
+  return groepVan(r).every(({ loper, zit, nog, rit, fase }) => {
+    // In de trein: wie daar blijft, en wie is ingestapt als de trein rijdt.
+    if (rit) return fase === 'is er' && (rit.wil === 'blijft' || rit.mee !== null);
     const soort = navigatie.vloerBij(loper.plek)?.soort;
     return !loper.lift && !loper.poort && (soort === 'hal' || soort === 'gang' || soort === 'perron' || soort === 'straat')
       && (zit === 0 || (zit === 1 && nog > 0));
@@ -50,13 +51,16 @@ interface Nu {
 }
 
 function plekVan(r: Reiziger, navigatie: RustigeNavigatie): Plek {
+  if (r.passagier || r.rit) return 'trein';
   const soort = navigatie.vloerBij(r.loper.plek)?.soort;
   return soort === 'perron' ? 'perron' : soort === 'straat' ? 'buiten' : 'hal';
 }
 
 /** Wat er nu echt klopt, voor een gesprek met deze persoon. De trein is de eerstvolgende van het spoor waar iemand heen gaat. */
 export function omgevingVan(r: Reiziger, navigatie: RustigeNavigatie, { station, weer, vertrekken, moment }: Nu): Omgeving {
-  const basis = { moment: new Date(moment), plek: plekVan(r, navigatie), weer, ...(station && { station }) };
+  const plek = plekVan(r, navigatie);
+  // In de trein ligt het station achter je.
+  const basis = { moment: new Date(moment), plek, weer, ...(station && plek !== 'trein' && { station }) };
   if (r.reisdoel !== 'vertrekt') return basis;
   const [trein] = vertrekken
     .filter(({ spoor, verwacht }) => spoor === r.spoor && Date.parse(verwacht) > moment)

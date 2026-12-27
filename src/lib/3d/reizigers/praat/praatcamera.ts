@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { vloeiend } from '@/lib/rekenen/getal';
 import type { RustigeNavigatie } from '../../navigatie';
-import type { Plaats, Stand } from '../../wereld/typen';
+import type { Plaats } from '../../wereld/typen';
 import type { Reiziger } from '../typen';
 import { kruin } from './wie';
-import { kiesZitbeeld, type Dicht, type Zitbeeld } from './zitbeeld';
+import { kiesZitbeeld, type Dicht, type Zitbeeld, type Zitplaats } from './zitbeeld';
 
 const DUUR_S = 0.6;
 /** Vlak achter en naast je schouder, op ooghoogte. */
@@ -18,12 +18,6 @@ const BOOG_M = 0.7;
 const OGEN_M = 0.12;
 
 const OMHOOG = new THREE.Vector3(0, 1, 0);
-
-/** Hoe jij zit; null als je staat. */
-export interface Zitplaats {
-  stoel: Stand;
-  inTrein: boolean;
-}
 
 /** Kijkt tijdens een gesprek over je schouder mee, zodat je het gezicht van de ander ziet. */
 export function maakPraatcamera(camera: THREE.Camera, navigatie: RustigeNavigatie, rustig: boolean, dicht: Dicht) {
@@ -45,7 +39,8 @@ export function maakPraatcamera(camera: THREE.Camera, navigatie: RustigeNavigati
   function richt(ik: Plaats, wie: Reiziger, zit: Zitplaats | null): boolean {
     const hoofd = kruin(wie);
     if (zit) {
-      zitbeeld ??= kiesZitbeeld(zit.stoel, { ...hoofd, y: hoofd.y - OGEN_M }, zit.inTrein, dicht);
+      // De trein rijdt met jullie mee; daar kijken we elk beeld opnieuw waar je bent.
+      if (!zitbeeld || zit.inTrein) zitbeeld = kiesZitbeeld(zit, { ...hoofd, y: hoofd.y - OGEN_M }, dicht);
       plek.copy(zitbeeld.plek);
       naar.copy(zitbeeld.naar);
     } else {
@@ -63,6 +58,8 @@ export function maakPraatcamera(camera: THREE.Camera, navigatie: RustigeNavigati
   return {
     /** Kijk je nu door je eigen ogen? Dan hoort je personage niet in beeld. */
     eigenOgen: () => deel > 0.5 && (zitbeeld?.eigenOgen ?? false),
+    /** Het gesprek liep al: meteen in beeld. */
+    meteen: () => void (deel = 1),
     /** Na de gewone camera, elk beeld. `wie` is met wie je praat. */
     ververs(sec: number, ik: Plaats, wie: Reiziger | null, zit: Zitplaats | null) {
       const erbij = wie && richt(ik, wie, zit) ? 1 : -1;

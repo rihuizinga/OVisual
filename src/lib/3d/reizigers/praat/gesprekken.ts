@@ -39,6 +39,7 @@ function toonStand({ gezegd, bellen, keuzes }: Stand, r: Reiziger): Praatstand {
 function maakHerinnering() {
   let geheugen = laadGeheugen();
   return {
+    ververs: () => void (geheugen = laadGeheugen()),
     alles: () => geheugen,
     bewaar(stand: Stand) {
       geheugen = onthoud(geheugen, stand);
@@ -47,7 +48,7 @@ function maakHerinnering() {
   };
 }
 
-interface Lopend {
+export interface Lopend {
   r: Reiziger;
   /** Null als de ander alleen nog iets zegt en dan weggaat. */
   stand: Stand | null;
@@ -66,6 +67,13 @@ function maakBeurt({ wolkjes, meld }: Pick<Gespreksopzet, 'wolkjes' | 'meld'>, b
   }
   return {
     nu: () => nu,
+    zetNu: (lopend: Lopend | null) => void (nu = lopend),
+    /** Geeft het lopende gesprek uit handen, voor het volgende station. */
+    geefDoor(): Lopend | null {
+      const lopend = nu;
+      nu = null;
+      return lopend;
+    },
     laatLos,
     begin(r: Reiziger, ik: Plaats) {
       laatLos();
@@ -98,8 +106,8 @@ function maakBeurt({ wolkjes, meld }: Pick<Gespreksopzet, 'wolkjes' | 'meld'>, b
 
 /** Eén gesprek tegelijk: jij kiest antwoorden, de ander kijkt je aan en onthoudt je. */
 export function maakGesprekken({ wolkjes, omgeving, toeval, meld }: Gespreksopzet) {
-  const { alles, bewaar } = maakHerinnering();
-  const { nu, laatLos, begin: beginMet, zet, rondAf } = maakBeurt({ wolkjes, meld }, bewaar);
+  const { alles, bewaar, ververs: herinner } = maakHerinnering();
+  const { nu, zetNu, geefDoor, laatLos, begin: beginMet, zet, rondAf } = maakBeurt({ wolkjes, meld }, bewaar);
 
   function stopNu() {
     const stand = nu()?.stand;
@@ -115,6 +123,8 @@ export function maakGesprekken({ wolkjes, omgeving, toeval, meld }: Gespreksopze
 
   return {
     met: () => nu()?.r ?? null,
+    geefDoor,
+    neemOver: (lopend: Lopend | null) => void [herinner(), zetNu(lopend)],
     spreekAan(r: Reiziger, ik: Plaats, verhalen: readonly Gesprek[], naastElkaar = false) {
       beginMet(r, ik);
       const [persoon, hier] = [persoonVan(r), omgeving(r)];

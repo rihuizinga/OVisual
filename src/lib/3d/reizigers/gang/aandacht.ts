@@ -30,6 +30,7 @@ export function laatGaan(leden: readonly Reiziger[]) {
   for (const lid of leden) {
     lid.aandacht = null;
     lid.gebaarNog = 0;
+    lid.gebaar = lid.zit > 0 ? 'zitten' : 'staan';
     lid.houding.gezicht = undefined;
     lid.houding.blik = 0;
   }

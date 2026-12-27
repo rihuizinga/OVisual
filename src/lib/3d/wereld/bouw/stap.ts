@@ -94,7 +94,8 @@ function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, d
     kijker.zit(speler.stoel());
     kijker.ververs(sec, houding, loopt ? { ...houding, opRoute: speler.onderweg() || opFiets !== null } : null);
     const [stoel, { praat }] = [speler.stoel(), reizigers];
-    praat?.kader(sec, houding, stoel && { stoel: houding, inTrein: halte.binnen() });
+    const inTrein = halte.binnen();
+    praat?.kader(sec, houding, stoel || inTrein ? { stoel: houding, inTrein, staat: !stoel } : null);
     return { houding: stoel ? { ...houding, blik: praat?.blik(houding) } : houding, loopt, spelend, opFiets };
   };
 }
@@ -104,7 +105,7 @@ function maakLeefstap({ station, toneel, winkels, reizigers, halte, fiets, houdD
   return (sec: number, houding: Houding, inStation: Plaats, loopt: boolean) => {
     const rit = halte.rit();
     if (rit) {
-      reizigers.praat?.vertrek();
+      reizigers.onderweg(sec, houding);
       return hemel.verversOnderweg(rit.midden());
     }
     const oog = toneel.camera.position;

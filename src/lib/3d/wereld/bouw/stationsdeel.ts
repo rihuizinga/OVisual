@@ -142,6 +142,7 @@ export function maakStationsdeel(
   const reizigers = bewaar(maakReizigers({
     station: wereld, navigatie, poorten, treinen: halte.treinen, ik: begin, camera: toneel.camera, rustig: !magBewegen(),
     plaats: { code: gegevens.code, naam: gegevens.naam }, teksten, bijAlarm: klank.poortalarm, dicht,
+    passagiers: () => halte.mijn()?.trein.passagiers() ?? [],
   } satisfies Wereldopzet));
   const fiets = bewaar(maakMeefietsen({ code: gegevens.code, station, speler, kijker, speel: klank.fiets, drukte: omstanders.drukte }));
   klank.volgReizigers(reizigers.mensen, reizigers.praat);

@@ -44,8 +44,8 @@ function maakLijn() {
 }
 
 /** Een trein met de maten van NS, zonder tekening. */
-export function bouwProeftrein(opzet: Parameters<typeof bouwTreinwereld>[1]) {
-  const { vorm, romp, beeld, plan } = proefdeel('sng_4');
+export function bouwProeftrein(opzet: Parameters<typeof bouwTreinwereld>[1], type = 'sng_4') {
+  const { vorm, romp, beeld, plan } = proefdeel(type);
   const pixels = { width: vorm.breedte, height: vorm.hoogte, data: new Uint8ClampedArray(vorm.breedte * vorm.hoogte * 4) } as ImageData;
   const voorwerk = { plan, vorm, romp, pixels, omtrek: omtrekVan(romp), front: frontVan(beeld), huid: rekenHuid({ pixels, vorm, plan }) };
   const deel = { beeld, pixels, vorm, rijtuigen: 4, romp, begin: 0, maak: vi.fn() };

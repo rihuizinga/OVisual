@@ -1,6 +1,7 @@
 import type { Omstander } from '../navigatie';
 import type { Plaats } from '../wereld/typen';
 import type { Beeld } from './beeld';
+import { letOp } from './gang/aandacht';
 import { groepVan } from './gang/gezelschap';
 import type { maakLeven } from './gang/leven';
 import { werkHoudingBij, type Loopwereld } from './gang/lopen';
@@ -66,6 +67,7 @@ export function maakRonde({ wereld, leven, beeld, zicht, speler, zwart }: Opzet)
     for (const r of er) {
       // Wie in een rijdende trein zit, is al verschoven.
       if (r.rit?.mee) {
+        letOp(groepVan(r), sec);
         werkHoudingBij(r, r.loper.plek, sec, wereld);
         [r.stapSec, r.achterstand] = [sec, 0];
       }

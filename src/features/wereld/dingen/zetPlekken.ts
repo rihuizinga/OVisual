@@ -1,8 +1,9 @@
 import type { Dingplekken } from '@/lib/3d/wereld/gebruik/aanwijzer';
 import { LOOPDEEL } from '@/lib/3d/wereld/bediening';
+import { BOVEN_PX, onderBerichten } from './strook';
 import { hoofdvak, kiesKant, linksNaast, type Kant, type Vak } from './naastJou';
 
-const [RAND_PX, BOVEN_PX, LOS_PX, TUSSEN_PX] = [12, 72, 22, 10];
+const [RAND_PX, LOS_PX, TUSSEN_PX] = [12, 22, 10];
 /** Zit je, dan stuur je niet: 'Sta op' mag lager hangen, onder het raam. Tot dit deel van de hoogte. */
 const ZITDEEL = 0.75;
 /** Waar 'Sta op' staat als je stoel niet in beeld is, en de knop waar het toetsenbord nu op staat. */
@@ -13,7 +14,7 @@ const schuif = (vak: HTMLElement, x: number, y: number) => vak.style.setProperty
 interface Ruimte {
   hoog: number;
   /** Hier moeten de knoppen onder blijven, en zoveel moet er onder ze vrij blijven. */
-  boven?: number;
+  boven: number;
   onder?: number;
   /** Je hoofd en schouders; daar komen de knoppen naast. */
   jij: Vak | null;
@@ -37,7 +38,7 @@ function langsJou(kaart: HTMLElement, jij: Vak | null, puntX: number, breed: num
 
 /** Knoppen bij het ding zelf; loop je, dan nooit waar je duim stuurt. Een steeltje wijst naar het ding. Geeft de onderkant. */
 function zetKaart(kaart: HTMLElement, plek: Dingplekken['ding'], breed: number, ruimte: Ruimte) {
-  const { hoog, boven: hoogst = BOVEN_PX, onder = 0, jij } = ruimte;
+  const { hoog, boven: hoogst, onder = 0, jij } = ruimte;
   const toon = plek !== null || magZweven(kaart);
   kaart.toggleAttribute('data-op-plek', toon);
   if (!toon) return 0;
@@ -63,10 +64,11 @@ export function zetPlekken(vak: HTMLElement | null, { ding, erbij, rondom, ik }:
   const { clientWidth: breed, clientHeight: hoog } = ruimte.querySelector('canvas') ?? ruimte;
   const jij = hoofdvak(ik, breed, hoog);
   const [kaart, tweede] = vak.querySelectorAll<HTMLElement>('[data-kaart]');
+  const boven = kaart ? onderBerichten(ruimte) : BOVEN_PX;
   // Zit je naast iemand, dan is er ook een knop om op te staan. Die hangt eronder, zodat ze elkaar nooit bedekken.
   const onder = tweede ? tweede.offsetHeight + TUSSEN_PX : 0;
-  const laagste = kaart ? zetKaart(kaart, ding, breed, { hoog, onder, jij }) : 0;
-  if (tweede) zetKaart(tweede, erbij ?? null, breed, { hoog, boven: laagste ? laagste + TUSSEN_PX : undefined, jij });
+  const laagste = kaart ? zetKaart(kaart, ding, breed, { hoog, boven, onder, jij }) : 0;
+  if (tweede) zetKaart(tweede, erbij ?? null, breed, { hoog, boven: laagste ? laagste + TUSSEN_PX : boven, jij });
   vak.querySelectorAll<HTMLElement>('[data-stip]').forEach((stip, i) => {
     const plek = rondom[i];
     stip.hidden = !plek;

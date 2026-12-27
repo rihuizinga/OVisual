@@ -5,11 +5,12 @@ import { maakZitten, OPSTAAN, type Stoel } from './zitten';
 const BENEDEN: Stoel = { id: 'beneden', x: 0.6, y: 0.5, z: 0, hoek: 0, gang: { x: 0, y: 0.5, z: 0 } };
 const navigatie = { vloerBij: ({ y }: Plaats) => ({ hoogte: () => y }) } as never;
 
-function opzet({ mensen = [] as Plaats[], stoel = null as Zitplek | null } = {}) {
+function opzet({ mensen = [] as Plaats[], stoel = null as Zitplek | null, gevraagd = false } = {}) {
   const speler = {
     stand: () => ({ x: 0, y: 0.5, z: 0, hoek: 0 }), bezig: () => 'lopen' as const, stoel: () => stoel, gaZitten: vi.fn(), staOp: vi.fn(),
   };
-  return maakZitten({ stoelen: () => [BENEDEN], mensen: () => mensen.map((houding) => ({ houding })), speler, navigatie });
+  const bezet = mensen.map((houding) => ({ houding }));
+  return maakZitten({ stoelen: () => [BENEDEN], mensen: () => bezet, speler, navigatie, gevraagd: () => gevraagd });
 }
 
 test('een stoel is bezet door wie erop zit, niet door wie een dek hoger zit', () => {
@@ -36,4 +37,8 @@ test('je gaat liever aan het raam zitten dan op de stoel ernaast', () => {
   const raam: Stoel = { ...BENEDEN, id: 'raam', x: 1, fijn: true };
   maakZitten({ stoelen: () => [BENEDEN, raam], mensen: () => [], speler, navigatie }).zitHier();
   expect(gaZitten).toHaveBeenCalledWith(raam);
+});
+
+test('zolang de conducteur je iets vraagt, staat er geen andere knop in de weg', () => {
+  expect(opzet({ stoel: BENEDEN, gevraagd: true }).dingen()).toEqual([]);
 });

@@ -22,9 +22,9 @@ interface Opzet {
   mensen: () => readonly { houding: Plaats }[];
   speler: Pick<Speler, 'stand' | 'bezig' | 'stoel' | 'gaZitten' | 'staOp'> & Partial<Pick<Speler, 'rijdt'>>;
   navigatie: Navigatie;
-  /** Waar je nu heen kijkt. */
   /** Vraagt iemand je iets? Dan blijft de rest even weg. */
   gevraagd?: () => boolean;
+  /** Waar je nu heen kijkt. */
   kijkhoek?: () => number;
 }
 
@@ -61,10 +61,12 @@ export function maakZitten({ stoelen, mensen, speler, navigatie, kijkhoek, gevra
     const stoel: Stoel | null = speler.stoel();
     const opstaan = { id: OPSTAAN, naam: 'Sta op', doe: () => speler.staOp() };
     if (stoel) {
+      // Loop je weg, dan sta je vanzelf op.
+      if (gevraagd()) return [];
       const { gang, bijStoel } = stoel;
       // In de trein kijk je door je eigen ogen en zie je je stoel niet.
       const plek = () => (gang ? plekOmOpTeStaan(stoel, gang, kijkhoek?.() ?? stoel.hoek) : stoel);
-      return [{ id: OPSTAAN, naam: 'Je zit', plek, bereik: 1, handelingen: () => [opstaan, ...(gevraagd() ? [] : bijStoel?.() ?? [])] }];
+      return [{ id: OPSTAAN, naam: 'Je zit', plek, bereik: 1, handelingen: () => [opstaan, ...(bijStoel?.() ?? [])] }];
     }
     return inBuurt(speler.stand()).flatMap(stoelding);
   }

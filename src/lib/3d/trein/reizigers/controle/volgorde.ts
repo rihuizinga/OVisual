@@ -18,6 +18,16 @@ export function kiesVolgende<T>(mensen: readonly T[], waar: (een: T) => Plaats, 
   return [...mensen].sort((a, b) => kosten(a) - kosten(b))[0] ?? null;
 }
 
+/** Bij jou staat hij een stap verder naar voren: zo zie je zijn gezicht en het raam, en torent hij niet boven je uit. */
+const STAP_VERDER_M = 0.55;
+
+/** Waar hij bij jou gaat staan als je zit. */
+export function staBijSpeler(ik: Stand, hier: Plaats): Stand {
+  const { x, y, z } = staBij(ik, hier);
+  const plek = { x: x + Math.sin(ik.hoek) * STAP_VERDER_M, y, z };
+  return { ...plek, hoek: hoekNaar(plek, ik) };
+}
+
 /** Waar de conducteur in het gangpad gaat staan, met het gezicht naar wie aan de beurt is. In de meters van de trein. */
 export function staBij(klant: Stand, hier: Plaats): Stand {
   const opzij = -klant.z * Math.sin(klant.hoek);

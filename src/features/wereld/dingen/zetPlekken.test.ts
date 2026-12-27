@@ -98,3 +98,20 @@ test('is het beeld hoger dan het scherm, dan staat een stip nog steeds op zijn d
   zetPlekken(vak, { ding: null, rondom: [{ x: 0.1, y: 0.5 }] });
   expect(plek(stippen[0]!)).toEqual([39, 450]);
 });
+
+test('spreekt de omroeper, dan blijven alle knoppen onder die tekst', () => {
+  const { vak, kaart } = maak();
+  const maat = (el: Element, maten: Record<string, number>) =>
+    Object.entries(maten).forEach(([naam, value]) => Object.defineProperty(el, naam, { value, configurable: true }));
+  const strook = document.createElement('div');
+  strook.toggleAttribute('data-berichten', true);
+  const omroep = strook.appendChild(document.createElement('p'));
+  vak.parentElement!.append(strook);
+  maat(strook, { offsetTop: 104, offsetHeight: 120 });
+  maat(omroep, { offsetHeight: 120 });
+  zetPlekken(vak, { ding: { x: 0.5, y: 0.2 }, rondom: [] });
+  expect(kaart()[1]).toBeGreaterThanOrEqual(224);
+  maat(omroep, { offsetHeight: 0 });
+  zetPlekken(vak, { ding: { x: 0.5, y: 0.2 }, rondom: [] });
+  expect(kaart()[1]).toBe(72);
+});

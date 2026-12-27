@@ -79,10 +79,13 @@ function zetSchaduw(deel: THREE.Mesh, buiging: Buiging, opties: Opties, schaduw 
   deel.customDepthMaterial = buig(diep, buiging, { deuren: opties.deuren, masker: opties.masker });
 }
 
+/** Zo sterk schijnen de lampen op de wanden, en op wie er zit. */
+export const LAMPLICHT = 0.6;
+
 /** Verlichte binnenkant: kleur per punt, en een eigen gloed die `zetGloed` bij donker opvoert. */
 export function binnenmateriaal(ruw = 0.75): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({
-    vertexColors: true, roughness: ruw, emissive: '#fff0dc', emissiveIntensity: 0.6, envMapIntensity: 0.25, side: THREE.DoubleSide,
-    userData: { gloed: 0.6 },
+    vertexColors: true, roughness: ruw, emissive: '#fff0dc', emissiveIntensity: LAMPLICHT, envMapIntensity: 0.25, side: THREE.DoubleSide,
+    userData: { gloed: LAMPLICHT },
   });
 }

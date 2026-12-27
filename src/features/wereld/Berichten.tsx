@@ -14,7 +14,7 @@ interface Props {
 /** Alles wat even bovenin verschijnt, netjes onder elkaar: zo bedekt een bericht nooit een ander. */
 export function Berichten({ wereld, bericht, ingecheckt, onderDoel }: Props) {
   return (
-    <div className={styles.berichten} data-lager={onderDoel || undefined}>
+    <div className={styles.berichten} data-berichten="" data-lager={onderDoel || undefined}>
       <p className={bericht ? styles.kort : 'alleen-voorlezen'} role="status">{bericht}</p>
       <Omroep wereld={wereld} />
       <Incheckbericht ingecheckt={ingecheckt} />

@@ -19,7 +19,7 @@ const NAAST_M = 0.45;
 export const pastOpenKiosk = ({ breed, diep }: Winkelmaat) => breed >= 5.6 && diep >= 5;
 
 /** Zaken waar het personeel iets voor je maakt, van een kaart. */
-export const heeftKaart = (maat: Winkelmaat) => isGezellig(maat.soort) || maat.soort === 'perronkiosk'
+export const heeftKaart = (maat: Winkelmaat) => isGezellig(maat.soort) || ZAKEN[maat.soort].ervoor === 'luik'
   || Boolean(ZAKEN[maat.soort].waren?.kaart) || (maat.soort === 'kiosk' && pastOpenKiosk(maat));
 
 /**

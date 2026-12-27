@@ -7,10 +7,12 @@ export type Winkelsoort = 'supermarkt' | 'kiosk' | 'koffie' | 'snacks' | 'bakker
   | 'burger' | 'sushi' | 'pasta' | 'warenhuis';
 
 /** Hier ga je niet naar binnen: je staat ervoor. */
-export const staJeBuiten = (soort: Winkelsoort) => soort === 'snacks' || soort === 'perronkiosk';
+export const staJeBuiten = (soort: Winkelsoort) => ZAKEN[soort].ervoor !== undefined;
+/** Een muur met vakjes, zonder ruimte erachter. */
+export const isMuur = (soort: Winkelsoort) => ZAKEN[soort].ervoor === 'muur';
 
 /** Zaken waar je even blijft zitten: warm licht, hout en tafeltjes. */
-export const isGezellig = (soort: Winkelsoort) => soort === 'koffie' || soort === 'bakker' || Boolean(ZAKEN[soort].eten);
+export const isGezellig = (soort: Winkelsoort) => Boolean(ZAKEN[soort].eten ?? ZAKEN[soort].cafe);
 
 /** Maten in meters. De open voorkant ligt op z = 0 en je loopt naar binnen richting -z; x = 0 is het midden. */
 export interface Winkelmaat {

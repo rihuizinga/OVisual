@@ -78,12 +78,6 @@ export function maakTas(begin: Tasinhoud = LEGE_TAS, bijWijziging?: (tas: Tasinh
     },
     /** Suiker in iets warms te drinken. */
     zoet: (id: number) => zet({ ...tas, dingen: tas.dingen.map((ding) => (ding.id === id ? { ...ding, suiker: true } : ding)) }),
-    /** Weggeven; geeft het product terug voor wie het krijgt. */
-    geefWeg(id: number): string | null {
-      const ding = zoek(id);
-      if (ding) zet({ ...tas, dingen: zonder(id) });
-      return ding?.product ?? null;
-    },
     /** Het bonnetje, of een uitgelezen krant. */
     houdAfval: (soort: Afvalsoort) => zet({ ...tas, afval: [...tas.afval, soort].slice(-MEESTE_AFVAL) }),
     /** Haalt één stuk afval uit je tas, om in je hand te nemen. */

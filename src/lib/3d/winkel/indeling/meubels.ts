@@ -4,14 +4,14 @@ import { openKiosk, pastOpenKiosk } from './kiosk';
 import { perronkiosk } from './perronkiosk';
 import { NAAR_LINKS, NAAR_VOREN } from './stelsel';
 import type { Sluis, Winkelmaat } from './typen';
-import { ZAKEN, type Assortiment } from './zaken';
+import { ZAKEN, type Assortiment, type Cafe } from './zaken';
 import { BAK, BAK_M, DEUR_M, HOEK_M, KOELING, SCHAP, Zetter, type Opstelling } from './zetter';
 
 const LAGE_KASSA = { diep: 0.5, hoog: 1.5 };
 const ZELFSCAN_M = 0.92;
 const BAR = { diep: 0.4, hoog: 1.02 };
 const SERVIES = { diep: 0.45, hoog: 0.95 };
-export const SLUIS_DIEP = 1.3;
+const SLUIS_DIEP = 1.3;
 
 /** De rug van de winkel: koelingen in het midden, met schappen in wat overblijft. */
 function koelwand(
@@ -121,16 +121,16 @@ function zetTafels(zetter: Zetter, { breed, diep }: Winkelmaat, { links, rechts,
 }
 
 /** Koffiezaak en bakker: toonbank achterin, tafeltjes ervoor. */
-function bediening(maat: Winkelmaat): Opstelling {
-  const { breed, diep, soort } = maat;
+function koffiezaak(maat: Winkelmaat, { vitrine: glazen, wand }: Cafe): Opstelling {
+  const { breed, diep } = maat;
   const zetter = new Zetter(maat);
   const [balie, half] = [Math.min(breed - 2, 5.6), breed / 2];
   const z = -diep + 1.35;
-  const vitrine = soort === 'bakker' ? balie * 0.62 : balie * 0.32;
+  const vitrine = balie * glazen;
   const vanaf = -balie / 2;
   zetter.zet('vitrine', { x: vanaf + vitrine / 2, z, hoek: NAAR_VOREN, breed: vitrine, diep: 0.7, hoog: 1.3 }, ['brood']);
   zetter.zet('toonbank', { x: (vanaf + vitrine + balie / 2) / 2, z, hoek: NAAR_VOREN, breed: balie - vitrine, diep: 0.7, hoog: 1.02 });
-  zetter.achter('achterwand', -balie / 2, balie / 2, { diep: 0.36, hoog: 2.2 }, soort === 'bakker' ? ['brood'] : undefined);
+  zetter.achter('achterwand', -balie / 2, balie / 2, { diep: 0.36, hoog: 2.2 }, wand);
   const deuren = Math.min(2, Math.floor((diep - 2.6) / DEUR_M));
   if (deuren > 0) zetter.opzij(-1, 'koeling', diep - 2 - deuren * DEUR_M, diep - 2, KOELING, ['drinken']);
   zetter.opzij(1, 'bak', 0.1, 0.1 + BAK_M, BAK);
@@ -152,14 +152,11 @@ function automatiek(maat: Winkelmaat): Opstelling {
 }
 
 export function zetMeubels(maat: Winkelmaat): Opstelling {
-  const { waren, eten } = ZAKEN[maat.soort];
+  const { waren, eten, cafe, ervoor } = ZAKEN[maat.soort];
   if (maat.soort === 'kiosk' && pastOpenKiosk(maat)) return openKiosk(maat);
   if (waren) return buurtwinkel(maat, waren);
   if (eten) return eethuis(maat, eten);
-  switch (maat.soort) {
-    case 'supermarkt': return supermarkt(maat);
-    case 'snacks': return automatiek(maat);
-    case 'perronkiosk': return perronkiosk(maat);
-    default: return bediening(maat);
-  }
+  if (cafe) return koffiezaak(maat, cafe);
+  if (ervoor) return ervoor === 'muur' ? automatiek(maat) : perronkiosk(maat);
+  return supermarkt(maat);
 }

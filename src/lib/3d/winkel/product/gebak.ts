@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { maakVorm } from './vormen';
 
 const H = 0.5;
 
@@ -21,7 +22,7 @@ export function croissant(): THREE.BufferGeometry {
       index.push(a, a + rond + 1, a + 1, a + 1, a + rond + 1, a + rond + 2);
     }
   }
-  return af(plek, uv, index);
+  return maakVorm(plek, uv, index);
 }
 
 /** Ring met glazuur bovenop en deeg eronder. */
@@ -64,14 +65,5 @@ export function flap(bodem: boolean): THREE.BufferGeometry {
     const [onder, midden] = [ring[2]!.map((i) => punt(plek[i * 3]!, 0, plek[i * 3 + 2]!)), punt(0, 0, 0.12)];
     onder.forEach((hoek, i) => index.push(midden, onder[(i + 1) % 9]!, hoek));
   }
-  return af(plek, uv, index);
-}
-
-function af(plek: number[], uv: number[], index: number[]) {
-  const vorm = new THREE.BufferGeometry();
-  vorm.setAttribute('position', new THREE.Float32BufferAttribute(plek, 3));
-  vorm.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  vorm.setIndex(index);
-  vorm.computeVertexNormals();
-  return vorm;
+  return maakVorm(plek, uv, index);
 }

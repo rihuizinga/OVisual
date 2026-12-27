@@ -19,14 +19,12 @@ describe('tas', () => {
     expect(tas.pakAfval()).toBeNull();
   });
 
-  it('eet geen krant op en geeft weg wat je wilt', () => {
+  it('eet geen krant op', () => {
     const tas = maakTas();
     tas.stop('krant', 'appel');
-    const [krant, appel] = tas.inhoud().dingen;
+    const [krant] = tas.inhoud().dingen;
     expect(tas.neemHap(krant!.id)).toBeNull();
-    expect(tas.geefWeg(appel!.id)).toBe('appel');
-    expect(tas.geefWeg(99)).toBeNull();
-    expect(tas.inhoud().dingen).toHaveLength(1);
+    expect(tas.inhoud().dingen).toHaveLength(2);
   });
 
   it('onthoudt de tas op dit toestel', () => {

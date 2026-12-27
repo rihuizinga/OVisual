@@ -95,7 +95,7 @@ function binnenkant({ bouw, gloed }: Kwast) {
   }
 }
 
-export interface Kioskvormen {
+interface Kioskvormen {
   vast: THREE.BufferGeometry;
   gloed: THREE.BufferGeometry;
   /** Het rolluik hangt aan de bovenkant: `schaal` 1 in de hoogte is helemaal dicht. */

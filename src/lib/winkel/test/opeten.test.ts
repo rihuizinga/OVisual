@@ -35,6 +35,17 @@ describe('opeten', () => {
     expect(leesTas(schrijfTas(tas.inhoud()))).toEqual(tas.inhoud());
   });
 
+  it('geeft voor twee koffies één knop, en daarna nog een voor de tweede', () => {
+    const { opeten } = begin('koffie', 'koffie', 'thee');
+    const namen = () => opeten.suikeren().map(({ naam }) => naam);
+    const eerst = namen();
+    expect(eerst).toHaveLength(2);
+    opeten.suikeren()[0]!.doe();
+    expect(namen()).toEqual(expect.arrayContaining(eerst));
+    opeten.suikeren()[0]!.doe();
+    expect(namen()).toHaveLength(1);
+  });
+
   it('houdt afval in de tas als je hand vol is', () => {
     const { tas, opeten, hap, afval } = begin('colablik', 'espresso');
     hap(8);

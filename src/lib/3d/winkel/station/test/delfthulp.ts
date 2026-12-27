@@ -54,16 +54,35 @@ export function maakDelft(zaad = 4, drukte = 1, rustig = false, poortjesDicht = 
   return speelStation(station, navigatie, { zaad, drukte, rustig });
 }
 
-/** Een ander echt station, met de winkels die daar volgens de bron zijn. `soorten` geeft een zaak op naam een andere inrichting. */
-export function maakAnder(code: Proefcode, zaad = 4, vul?: (station: Stationswereld) => void, soorten: Record<string, Winkelsoort> = {}) {
+interface Anders {
+  vul?: (station: Stationswereld) => void;
+  /** Richt alleen deze zaak in; alle winkels van Utrecht bouwen duurt tien keer zo lang. */
+  alleen?: string;
+  /** Geeft die ene zaak een andere inrichting. */
+  soort?: Winkelsoort;
+  /** Hoort van waar er een weg gezocht wordt tijdens het bouwen. */
+  bijRoute?: (van: Plaats) => void;
+}
+
+/** Een ander echt station, met de winkels die daar volgens de bron zijn. */
+export function maakAnder(code: Proefcode, { vul, alleen, soort, bijRoute }: Anders = {}) {
   const { plattegrond, voorzieningen: daar } = laadKaart(code);
   const eigenInrichting = (winkel: Stationswinkel) => {
-    winkel.soort = soorten[winkel.naam] ?? winkel.soort;
+    if (alleen !== undefined && winkel.naam !== alleen) winkel.soort = null;
+    else winkel.soort = soort ?? winkel.soort;
     return isWerkendeWinkel(winkel);
   };
   const station = bouwStationswereld(plattegrond, code, { algemeen: true, voorzieningen: daar, eigenInrichting })!;
   vul?.(station);
-  return speelStation(station, maakNavigatie(station), { zaad, drukte: 1, rustig: false });
+  const net = maakNavigatie(station);
+  const navigatie: typeof net = !bijRoute ? net : {
+    ...net,
+    route(van, ...rest) {
+      bijRoute(van);
+      return net.route(van, ...rest);
+    },
+  };
+  return speelStation(station, navigatie, { zaad: 4, drukte: 1, rustig: false });
 }
 
 interface Speelkeuze {
@@ -77,6 +96,47 @@ export function blader(ding: Bedienbaar, begin: string) {
   const knop = (naam: string) => ding.handelingen().find((een) => een.id.startsWith(naam) || een.naam.startsWith(naam));
   for (let keer = 0; keer < 9 && !knop(begin); keer++) knop('meer')?.doe();
   return knop(begin);
+}
+
+type Winkels = ReturnType<typeof richtWinkelsIn>;
+type Wacht = (sec: number, tot?: () => boolean) => boolean;
+
+/** Wat je in een winkel doet: ergens op drukken, betalen en je bonnetje pakken. */
+function maakHanden(winkels: Winkels, loop: (naar: Plaats) => number | null, wacht: Wacht) {
+  /** Het bonnetje uit de kassa waar je net betaalde. */
+  function pakBon(): string | null {
+    const bon = winkels.bedienbaar().find((een) => een.naam === 'Bonnetje' && een.handelingen().length > 0);
+    return bon ? doe(bon.id, 'bon') : 'er hangt geen bonnetje';
+  }
+  /** Loopt naar een ding en doet er iets mee, zoals met de knop in beeld. */
+  function doe(id: string, ...handelingen: string[]): string | null {
+    const ding = winkels.bedienbaar().find((een) => een.id === id);
+    if (!ding) return `${id} is er niet`;
+    const over = loop(ding.sta!());
+    if (over === null || over > ding.bereik) return `${id} is niet te bereiken: ${over}`;
+    for (const naam of handelingen) {
+      const kan = () => blader(ding, naam);
+      // Is de kassa nog bezet, dan wacht je even.
+      if (!wacht(90, () => kan() !== undefined)) return `${id}: ${naam} kan niet (${ding.reden?.()})`;
+      kan()!.doe();
+      wacht(0.5);
+    }
+    return null;
+  }
+
+  /** Rekent af bij wie er achter de toonbank staat: geen tas, wel met de pas. */
+  function betaal() {
+    const balie = winkels.bedienbaar().find(({ naam }) => naam === 'Toonbank')!;
+    const fout = doe(balie.id, 'afrekenen');
+    const stap = () => balie.handelingen().find(({ id }) => id === 'pas' || id === 'nee' || id.startsWith('tas-nee'));
+    for (let keer = 0; keer < 4 && wacht(5, () => stap() !== undefined); keer++) {
+      stap()!.doe();
+      wacht(1);
+    }
+    return fout;
+  }
+
+  return { doe, betaal, pakBon };
 }
 
 function speelStation(station: Stationswereld, navigatie: ReturnType<typeof maakNavigatie>, { zaad, drukte, rustig }: Speelkeuze) {
@@ -115,29 +175,9 @@ function speelStation(station: Stationswereld, navigatie: ReturnType<typeof maak
     return Math.hypot(x - naar.x, y - naar.y, z - naar.z);
   }
 
-  /** Het bonnetje uit de kassa waar je net betaalde. */
-  function pakBon(): string | null {
-    const bon = winkels.bedienbaar().find((een) => een.naam === 'Bonnetje' && een.handelingen().length > 0);
-    return bon ? doe(bon.id, 'bon') : 'er hangt geen bonnetje';
-  }
-  /** Loopt naar een ding en doet er iets mee, zoals met de knop in beeld. */
-  function doe(id: string, ...handelingen: string[]): string | null {
-    const ding = winkels.bedienbaar().find((een) => een.id === id);
-    if (!ding) return `${id} is er niet`;
-    const over = loop(ding.sta!());
-    if (over === null || over > ding.bereik) return `${id} is niet te bereiken: ${over}`;
-    for (const naam of handelingen) {
-      const kan = () => blader(ding, naam);
-      // Is de kassa nog bezet, dan wacht je even.
-      if (!wacht(90, () => kan() !== undefined)) return `${id}: ${naam} kan niet (${ding.reden?.()})`;
-      kan()!.doe();
-      wacht(0.5);
-    }
-    return null;
-  }
-
+  const handen = maakHanden(winkels, loop, wacht);
   return {
-    station, navigatie, winkels, speler, tas, meldingen, diensten, buiten, afval, wacht, loop, doe, pakBon,
+    station, navigatie, winkels, speler, tas, meldingen, diensten, buiten, afval, wacht, loop, ...handen,
     zetNeer: (plek: Stand) => speler.verplaats(plek),
     opruimen() {
       winkels.opruimen();

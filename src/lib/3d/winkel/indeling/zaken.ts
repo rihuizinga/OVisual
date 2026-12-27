@@ -32,6 +32,16 @@ export interface Eethuis {
   klok?: boolean;
 }
 
+/** Koffie en gebak aan een lange toonbank, met tafeltjes ervoor. */
+export interface Cafe {
+  /** Waar de zaak om bekendstaat komt eerst. */
+  kaart: readonly Schapsoort[];
+  /** Welk deel van de toonbank een glazen vitrine is. */
+  vitrine: number;
+  /** Wat er aan de wand achter de toonbank ligt. */
+  wand?: readonly Schapsoort[];
+}
+
 interface Zaakplan {
   /** Huiskleur als het station er geen weet. */
   tint: string;
@@ -40,6 +50,13 @@ interface Zaakplan {
   kleinst?: { breed: number; diep: number; hoog: number };
   waren?: Assortiment;
   eten?: Eethuis;
+  cafe?: Cafe;
+  /** Hier ga je niet naar binnen: je staat voor een muur met vakjes, of voor een luik met iemand erachter. */
+  ervoor?: 'muur' | 'luik';
+  /** Zo breed moet het pand zijn voor een glazen voorkant; smaller past er naast de deur geen ruit meer. */
+  glas?: number;
+  /** Je scant zelf en gaat met je bonnetje door een poortje. */
+  poortjes?: true;
 }
 
 /** Kleiner past er niets werkends in; anders zou de inrichting door de wanden steken. */
@@ -52,20 +69,20 @@ const ETEN: Assortiment['rug'] = [['brood', 'fruit'], ['snack']];
  * De inrichting van de andere soorten staat in `meubels.ts`.
  */
 export const ZAKEN: Record<Winkelsoort, Zaakplan> = {
-  supermarkt: { tint: '#0b7fc1', klanten: 5, personeel: 1 },
+  supermarkt: { tint: '#0b7fc1', klanten: 5, personeel: 1, glas: 9, poortjes: true },
   kiosk: {
     tint: '#c8322b', klanten: 2, personeel: 1,
     waren: { wand: ['lezen', 'snack'], rug: ETEN, midden: [['snack']], balie: ['snack'], deuren: 5 },
   },
-  koffie: { tint: '#1f6f5c', klanten: 4, personeel: 2 },
-  snacks: { tint: '#d9480f', klanten: 2, personeel: 0, kleinst: { breed: 1, diep: 0.8, hoog: 2.2 } },
-  bakker: { tint: '#b5762c', klanten: 3, personeel: 1 },
+  koffie: { tint: '#1f6f5c', klanten: 4, personeel: 2, glas: 8, cafe: { kaart: ['heet', 'brood'], vitrine: 0.32 } },
+  snacks: { tint: '#d9480f', klanten: 2, personeel: 0, ervoor: 'muur', kleinst: { breed: 1, diep: 0.8, hoog: 2.2 } },
+  bakker: { tint: '#b5762c', klanten: 3, personeel: 1, cafe: { kaart: ['brood', 'heet'], vitrine: 0.62, wand: ['brood'] } },
   grill: {
-    tint: '#d9591c', klanten: 3, personeel: 1,
+    tint: '#d9591c', klanten: 3, personeel: 1, glas: 6,
     eten: { kaart: ['grill'], kop: 'Van de grill', toestel: 'spit', klok: true },
   },
   burger: {
-    tint: '#d62300', klanten: 3, personeel: 2,
+    tint: '#d62300', klanten: 3, personeel: 2, glas: 6,
     eten: { kaart: ['burger'], kop: 'Burgers en friet', toestel: 'bakplaat' },
   },
   winkel: {
@@ -73,16 +90,16 @@ export const ZAKEN: Record<Winkelsoort, Zaakplan> = {
     waren: { wand: ['cadeau', 'lezen'], rug: ETEN, midden: [['cadeau']], balie: ['snack'], deuren: 2 },
   },
   sushi: {
-    tint: '#ee7623', klanten: 3, personeel: 2,
+    tint: '#ee7623', klanten: 3, personeel: 2, glas: 6,
     eten: {
       kaart: ['japans'], kop: 'Warm uit de keuken', toestel: 'rijst', koeling: ['sushi', 'drinken'],
     },
   },
   pasta: {
-    tint: '#b3202a', klanten: 3, personeel: 2,
+    tint: '#b3202a', klanten: 3, personeel: 2, glas: 6,
     eten: { kaart: ['pasta'], kop: 'Verse pasta', toestel: 'fornuis' },
   },
-  perronkiosk: { tint: '#e23218', klanten: 2, personeel: 1, kleinst: { breed: 2.7, diep: 3, hoog: 2.5 } },
+  perronkiosk: { tint: '#e23218', klanten: 2, personeel: 1, ervoor: 'luik', kleinst: { breed: 2.7, diep: 3, hoog: 2.5 } },
   warenhuis: {
     tint: '#e4001b', klanten: 4, personeel: 2,
     waren: {

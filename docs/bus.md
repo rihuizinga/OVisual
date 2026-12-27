@@ -27,7 +27,8 @@ Alles staat in `src/lib/3d/bus/`; `bussen.ts` is de ingang voor de wereld.
   niet, dan wacht de bus en zegt hij waarom.
 - Na het uitstappen loop je een paar stappen door (`vloot/uitstap.ts`). "Instappen" komt pas terug als je weg bent geweest.
 - Staat er op een perron een boom of lantaarn in de weg, geef paal, scherm of abri dan een eigen plek (`eigen` in `tram/halte.ts`).
-- Met een fiets aan de hand kom je op elk perron, maar niet in de bus: de deur zegt dan dat je fiets eerst weg moet.
+- Met een fiets aan de hand kom je op elk perron, maar niet in de bus. Sta je stil naast
+  de deur, dan zegt de app vanzelf dat je fiets eerst weg moet.
 - Een bus wacht voor een fietser op de weg. Staat die acht tellen stil, dan rijdt de bus door en gaat de fietser opzij; zo komt niemand
   vast te zitten.
 - Rails, haltes en ritten liggen op één hoogte. Ook in de gemeten straathoogte is het daar nul; `weg/straathoogte.test.ts` bewaakt dat.

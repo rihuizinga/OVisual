@@ -103,6 +103,10 @@ export function tekenFruit({ stift, b, h, product: { id, tint: [kleur, accent] }
     return;
   }
   vak(stift, kleur, 0, 0, b, h);
+  if (id === 'krentenbol') {
+    for (let i = 0; i < 34; i++) bol(stift, accent, los() * b, los() * h * 0.8, 0.32, 0.24, los() * 3);
+    return;
+  }
   if (id === 'appel') {
     for (let i = 0; i < 40; i++) bol(stift, i % 3 ? 'rgba(240,190,90,0.1)' : 'rgba(150,20,20,0.12)', los() * b, h * 0.5, 0.4, h * 0.5);
     bol(stift, accent, b * 0.5, 0, b * 0.3, h * 0.12);

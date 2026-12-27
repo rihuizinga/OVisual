@@ -49,6 +49,12 @@ function naarWereld(handeling: Handeling, op: (plek: Plaats) => Plaats): Handeli
   return scan ? { ...handeling, scan: () => ({ ...scan(), ...op(scan()) }) } : handeling;
 }
 
+/** Iets waar je wat mee kunt, van de winkel naar de wereld. */
+export const dingNaarWereld = (ding: Bedienbaar, op: ReturnType<typeof maakPlaatser>, id: string): Bedienbaar => ({
+  ...ding, id, handelingen: () => ding.handelingen().map((een) => naarWereld(een, op.plaats)),
+  plek: () => op.plaats(ding.plek()), ...(ding.sta && { sta: () => op.stand(ding.sta!()) }),
+});
+
 /** Zet een winkel in de wereld: `plek` is het midden van de open voorkant op de vloer. `naam` maakt de id's uniek. */
 export function plaatsWinkel(winkel: Winkel, plek: Stand, naam: string, regels?: Afvalregels) {
   const op = maakPlaatser(plek);
@@ -70,10 +76,7 @@ export function plaatsWinkel(winkel: Winkel, plek: Stand, naam: string, regels?:
     return { bak, sta: op.stand(staVoor(meubel, 0, meubel.diep + 0.45)) };
   });
   const afmelden = regels ? bakken.map(({ bak }) => regels.afval.zetBak(bak)) : [];
-  const dingen = winkel.bedienbaar.map((ding): Bedienbaar => ({
-    ...ding, id: id(ding.id), handelingen: () => ding.handelingen().map((een) => naarWereld(een, op.plaats)),
-    plek: () => op.plaats(ding.plek()), ...(ding.sta && { sta: () => op.stand(ding.sta!()) }),
-  }));
+  const dingen = winkel.bedienbaar.map((ding) => dingNaarWereld(ding, op, id(ding.id)));
   const suikeren = regels?.suikeren;
   const kastjes = suikeren ? winkel.indeling.meubels.filter(({ soort }) => soort === 'servies') : [];
   const naWeggooien = () => {

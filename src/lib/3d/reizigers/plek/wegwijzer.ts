@@ -3,7 +3,7 @@ import type { RustigeNavigatie } from '../../navigatie';
 import type { Stationsplek, Stationswereld } from '../../station/typen';
 import type { Navigatie, Plaats } from '../../wereld/typen';
 import { kiesGewogen } from './meten';
-import { BUITEN, type Gebied } from '../typen';
+import { BUITEN, GEMEENTE, type Gebied } from '../typen';
 
 /** Een trap of roltrap, in de richting waarin je hem mag nemen. */
 interface Verbinding {
@@ -86,7 +86,7 @@ function maakGebiedzoeker(vloeren: readonly (readonly [Gebied, number])[], navig
     const vloer = navigatie.vloerBij(plek);
     if (!vloer) return null;
     if (vloer.soort === 'straat') return BUITEN;
-    if (vloeren.some(([id]) => id === vloer.id)) return vloer.id;
+    if (vloer.id === GEMEENTE || vloeren.some(([id]) => id === vloer.id)) return vloer.id;
     return vloeren.find(([, y]) => Math.abs(y - plek.y) < 1)?.[0] ?? null;
   };
 }

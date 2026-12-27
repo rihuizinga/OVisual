@@ -105,6 +105,11 @@ function zelfscanDing(
   };
 }
 
+interface Kaartplek {
+  kaart: readonly string[];
+  plekken: { ophalen: Stand | null };
+}
+
 interface Klantcontact {
   beurt: Beurt;
   zeg?: ((tekst: string) => void) | undefined;
@@ -134,7 +139,7 @@ function maakBesteld(plek: Stand | null, staat: Winkelstaat, wie: string, beurt:
 
 /** Toonbank: bestellen van de kaart, en alles in één keer afrekenen bij het personeel. */
 function balieDing(
-  meubel: Meubel, kassa: Kassa, { kaart, plekken }: Indeling, staat: Winkelstaat, wie: string, { beurt, zeg }: Klantcontact,
+  meubel: Meubel, kassa: Kassa, { kaart, plekken }: Kaartplek, staat: Winkelstaat, wie: string, { beurt, zeg }: Klantcontact,
 ): Bedienbaar {
   const besteld = maakBesteld(plekken.ophalen && staVoor(meubel, ophaalRechts(meubel), meubel.diep + 0.42), staat, wie, beurt);
   const meer = maakMeer();
@@ -205,6 +210,14 @@ function ophaalDing(id: string, naam: string, plek: Meubel, rechts: number, staa
   };
 }
 
+/** Een toonbank met de plek waar je krijgt wat je betaald hebt. Meer heeft een kraam op straat ook niet nodig. */
+export const balieBediening = (
+  balie: Meubel, indeling: Kaartplek, staat: Winkelstaat, wie: string, contact: Klantcontact,
+): Bedienbaar[] => [
+  balieDing(balie, staat.kassas[0]!, indeling, staat, wie, contact),
+  ...(indeling.plekken.ophalen ? [ophaalDing('ophalen', 'Afhalen', balie, ophaalRechts(balie), staat, wie, false)] : []),
+];
+
 export function kassaBediening(indeling: Indeling, staat: Winkelstaat, wie: string, contact: Klantcontact): Bedienbaar[] {
   const { meubels, zelfscan, plekken } = indeling;
   const van = (soort: Meubel['soort']) => meubels.filter((meubel) => meubel.soort === soort);
@@ -212,8 +225,7 @@ export function kassaBediening(indeling: Indeling, staat: Winkelstaat, wie: stri
   const lijst = zelfscan
     ? van('zelfscan').flatMap((een, i, alle) =>
       [zelfscanDing(i, alle, staat, wie, contact.beurt, plekken.rij), bonDing(i, een, staat, wie)])
-    : balie ? [balieDing(balie, staat.kassas[0]!, indeling, staat, wie, contact)] : [];
-  if (balie && plekken.ophalen) lijst.push(ophaalDing('ophalen', 'Afhalen', balie, ophaalRechts(balie), staat, wie, false));
+    : balie ? balieBediening(balie, indeling, staat, wie, contact) : [];
   const automaat = van('koffie')[0];
   if (automaat) lijst.push(ophaalDing('automaat', 'Koffieapparaat', automaat, -automaat.breed / 2 + 0.44, staat, wie, true));
   return lijst;

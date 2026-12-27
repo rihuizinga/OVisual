@@ -14,8 +14,18 @@ const NIET_BETAALD = 'Wat je niet had betaald, ligt weer op het schap.';
 const AFGEBROKEN = 'Je liep weg tijdens het betalen. Er is niets afgerekend.';
 
 interface Meldingen {
-  bijGekocht?: (wie: string, producten: readonly string[], bon: Bon | null) => void;
-  bijMelding?: (tekst: string) => void;
+  bijGekocht?: ((wie: string, producten: readonly string[], bon: Bon | null) => void) | undefined;
+  bijMelding?: ((tekst: string) => void) | undefined;
+}
+
+/** Diegene gaat weg. Wat al betaald is gaat mee, ook als je er niet op hebt gewacht; de rest gaat terug. */
+export function neemAfscheid(staat: Winkelstaat, wie: string, { bijGekocht, bijMelding }: Meldingen, nietBetaald: string): number {
+  const besteld = staat.neemBetaaldMee(wie);
+  if (besteld.length > 0) bijGekocht?.(wie, besteld, null);
+  const betaalde = staat.betaalt(wie) !== null;
+  const terug = staat.vertrek(wie);
+  if (terug > 0) bijMelding?.(betaalde ? AFGEBROKEN : nietBetaald);
+  return terug;
 }
 
 /** Houdt bij of de speler binnen is; bij het weggaan ruimt het op wat niet betaald is. */
@@ -23,15 +33,7 @@ export function maakBezoek(
   { breed, diep, sluis }: Winkelmaat & { sluis?: Sluis | null }, staat: Winkelstaat, wie: string, { bijGekocht, bijMelding }: Meldingen,
 ) {
   let [binnen, gezegd] = [false, false];
-  function gaWeg() {
-    // Wat al betaald is gaat mee, ook als je er niet op hebt gewacht.
-    const besteld = staat.neemBetaaldMee(wie);
-    if (besteld.length > 0) bijGekocht?.(wie, besteld, null);
-    const betaalde = staat.betaalt(wie) !== null;
-    const terug = staat.vertrek(wie);
-    if (terug > 0) bijMelding?.(betaalde ? AFGEBROKEN : NIET_BETAALD);
-    return terug;
-  }
+  const gaWeg = () => neemAfscheid(staat, wie, { bijGekocht, bijMelding }, NIET_BETAALD);
   /** Eén keer per keer dat je zonder te betalen of zonder bonnetje naar de uitgang loopt. */
   function letOp({ x, z }: Plaats) {
     const bij = Boolean(sluis) && Math.hypot(x - sluis!.uitgang[0], z - sluis!.z) < BIJ_UITGANG_M;

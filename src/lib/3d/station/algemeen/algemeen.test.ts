@@ -24,7 +24,7 @@ const STATIONS: Record<Proefcode, Verwacht> = {
   HTN: { trapvrij: true },
   CL: { geschat: 1 },
   GV: { geschat: 9 },
-  DTCP: {},
+  DTCP: { trapvrij: true },
   SDM: { geschat: 1 },
 };
 
@@ -101,6 +101,28 @@ describe.each(Object.entries(STATIONS) as [Proefcode, Verwacht][])('station %s u
     expect(new Set(trappen.map(({ id }) => id.replace(/-(boven|onder)$/, ''))).size).toBe(geschat);
   });
 
+  test('boven een trap ligt nergens een dichte vloer', () => {
+    station.groep.updateMatrixWorld(true);
+    const straal = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, -1, 0), 0, 1.75);
+    // Alleen vloer: een leuning of lamp naast de trap mag er wel hangen.
+    const vloer = new THREE.Group();
+    station.groep.traverse((deel) => {
+      const stof = deel instanceof THREE.Mesh && !Array.isArray(deel.material) ? (deel.material as THREE.Material) : null;
+      if (stof?.customProgramCacheKey().includes('vloer')) vloer.children.push(deel);
+    });
+    expect(vloer.children.length).toBeGreaterThan(0);
+    const dicht = station.vloeren.filter(({ soort }) => soort === 'trap').flatMap(({ id, vlak: [a, b, c, d], hoogte }) =>
+      [0.25, 0.4, 0.5, 0.6, 0.75].flatMap((t) => {
+        const op = (k: 0 | 1) => ((a![k] + d![k]) * (1 - t) + (b![k] + c![k]) * t) / 2;
+        const [x, z] = [op(0), op(1)];
+        // Van ooghoogte recht omlaag: het eerste wat je raakt zijn de treden zelf.
+        straal.ray.origin.set(x, hoogte(x, z) + 1.7, z);
+        const raak = straal.intersectObject(vloer, true)[0];
+        return raak && raak.point.y > hoogte(x, z) + 0.35 ? [`${id} op ${x.toFixed(1)} / ${z.toFixed(1)}`] : [];
+      }));
+    expect(dicht).toEqual([]);
+  });
+
   test('blijft kaal al ruim binnen het tekenbudget en heeft unieke namen', () => {
     let [opdrachten, driehoeken] = [0, 0];
     station.groep.traverse((deel) => {
@@ -126,6 +148,20 @@ test("in 's-Hertogenbosch kom je van de straat zonder trap op elk perron", () =>
       expect(navigatie.route(ingang, plek, { zonderTrappen: true }), id).not.toBeNull();
       expect(navigatie.route(plek, ingang, { zonderTrappen: true }), id).not.toBeNull();
     }
+  }
+});
+
+test('de buitenste liften van Delft Campus gaan van de loopbrug naar de straat', () => {
+  const { station, navigatie } = laad('DTCP');
+  expect(station.gemist?.liften).toEqual([]);
+  expect(station.liften).toHaveLength(4);
+  const opStraat = station.vloeren.filter(({ id }) => id.endsWith('-straat'));
+  expect(opStraat).toHaveLength(2);
+  const wacht = station.plekken.find(({ soort }) => soort === 'wachtplek')!;
+  for (const { vlak: [a, , c], id } of opStraat) {
+    const voet = { x: (a![0] + c![0]) / 2, y: 0, z: (a![1] + c![1]) / 2 };
+    const naast = (t: number) => ({ ...voet, x: voet.x + (c![0] - a![0]) * t, z: voet.z + (c![1] - a![1]) * t });
+    expect([-0.4, -0.2, 0, 0.2, 0.4].some((t) => navigatie.route(naast(t), wacht, { zonderTrappen: true })), id).toBe(true);
   }
 });
 

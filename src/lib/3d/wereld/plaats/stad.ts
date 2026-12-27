@@ -97,6 +97,8 @@ export function maakStad({ kaart, vloeren, navigatie, zoekWeg, begin, doelen, ge
     zoekTocht,
     zitVast,
     landing: (plek: Plaats) => (thuis(plek) ? null : landing(plek)),
+    /** Liggen er echte straten onder deze plek? */
+    straatOnder: ({ x, z }: Plaats) => overzicht.erin([x, z]),
     bijRand: (plek: Plaats) => totRand(plek, overzicht.gebied()) < RAND_M,
     /** Klaar pas na het opwarmen: dan is een weg erheen er meteen. */
     weg: (plek: Pick<Plaats, 'x' | 'z'>): Wegstand => (totRand(plek, overzicht.gebied()) > 0 ? (klaar ? 'klaar' : 'bezig') : null),

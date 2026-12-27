@@ -134,7 +134,9 @@ function zetInrichting(
 
 /** Hoe jij en de camera je door dit station bewegen. */
 function maakBeweging({ aarde, speler }: Doek, station: Stationsplaats, anker: THREE.Group) {
-  const ligging: Ligging = maakLigging({ aarde, station: plekOpKaart(station), speler, anker });
+  const ligging: Ligging = maakLigging({
+    aarde, station: plekOpKaart(station), speler, anker, straatOnder: station.straat.straatOnder,
+  });
   const zoekLift = maakLiftzoeker(station.navigatie);
   const hier = (ruimte: Ruimte): Hier => ({
     ruimte: () => (ligging.thuis() ? ruimte : OPEN_LUCHT),

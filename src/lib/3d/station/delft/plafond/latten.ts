@@ -8,13 +8,16 @@ import { tekenvel } from '../../basis/tekenvel';
 import { legNoordlatten } from '../noordhal/plafond';
 import { HAL } from '../plan';
 import { KAART_PX, KAARTBEELD, tekenKaart } from './kaart';
-import { gewelfhoogte, latstukken } from './vorm';
+import { binnenDakraam, gewelfhoogte, latstukken } from './vorm';
 
 /** Latten van 7 bij 10 centimeter, 24 centimeter uit elkaar; ertussen zie je het donkere dak. */
 const [LAT_HOOG, HALF_DIK] = [0.1, 0.035];
 export const TUSSEN = 0.24;
 /** De kaart ligt één keer over de hele hal: links, noord, breed en lang. */
 export const KAART = { v: -27, u: -46, b: 50.4, l: 64.2 };
+/** Vakken van het plafond van ver, en hoe donker de latten samen ogen. */
+const VER_VAK_M = 1.6;
+const VER_TINT = [0.78, 0.78, 0.78, 0.78] as const;
 /** De onderkant krijgt een plek buiten de kaart en blijft dus effen. */
 const EFFEN: Punt = [-1, -1];
 
@@ -53,6 +56,26 @@ export function* maakLatten(): Werk<THREE.BufferGeometry> {
     yield;
   }
   legNoordlatten(vlak, EFFEN);
+  return vlak.bouw();
+}
+
+/** Hetzelfde plafond als één gladde vorm: van buiten door het glas zie je geen losse latten. */
+export function maakVerPlafond(): THREE.BufferGeometry {
+  const vlak = new Oppervlak();
+  for (let u = KAART.u + 0.2; u < 17.4; u += VER_VAK_M) {
+    const eind = Math.min(17.5, u + VER_VAK_M);
+    const [a, b] = [doorsnede(HAL, u), doorsnede(HAL, eind)];
+    if (!a || !b) continue;
+    const vs = reeks(Math.max(a[0], b[0]) + 0.15, Math.min(a[1], b[1]) - 0.15, VER_VAK_M);
+    for (let i = 1; i < vs.length; i++) {
+      const hoeken: [Punt, Punt, Punt, Punt] = [[vs[i - 1]!, u], [vs[i]!, u], [vs[i]!, eind], [vs[i - 1]!, eind]];
+      if (hoeken.every(([v, w]) => binnenDakraam(v, w) > 0)) continue;
+      // Net boven het gladde gewelf, zodat de witte rand ervoor blijft.
+      const [p, q, r, s] = hoeken.map(([v, w]) => [v, gewelfhoogte(v, w) + 0.06, w] as const);
+      const [pk, qk, rk, sk] = hoeken.map(([v, w]) => opKaart(v, w));
+      vlak.vierhoek([p!, q!, r!, s!], [pk!, qk!, rk!, sk!], VER_TINT);
+    }
+  }
   return vlak.bouw();
 }
 

@@ -35,6 +35,11 @@ describe('één vorm voor alle verdiepingen', () => {
     };
     expect([bij(true, false, false), bij(true, true, false), bij(true, true, true), bij(false, true, true)]).toEqual([1, 2, 4, 3]);
     expect(bij(false, false, false)).toBe(0);
+    // Wat onder de grond ligt telt dan niet mee voor de omvang, anders blijft het station in beeld als je er met je rug naartoe staat.
+    toon({ boven: true, onder: false, diep: false });
+    const klein = mesh.geometry.boundingSphere!.radius;
+    toon({ boven: true, onder: true, diep: true });
+    expect(mesh.geometry.boundingSphere!.radius).toBeGreaterThan(klein * 3);
   });
 
   test('alleen wat boven staat geeft schaduw, en daarna is alles weer in beeld', () => {
@@ -48,6 +53,21 @@ describe('één vorm voor alle verdiepingen', () => {
   });
 });
 
+test('van ver tekenen we alleen de grote vlakken, en alleen die geven schaduw', () => {
+  const klein = Array.from({ length: 900 }, (_, i) => doos([0.05, 0.05, 0.05], [i / 10, 0, 0], { kleur: '#ffffff' }));
+  const { mesh, toon } = voltooi(maakGelaagd(
+    { boven: [...klein, doos([4, 4, 4], [0, 0, 0], { kleur: '#ffffff' })], onder: [] }, new THREE.MeshBasicMaterial(), -4,
+  ));
+  const bij = (grof: 0 | 1 | 2) => {
+    toon({ boven: true, onder: false, diep: false, grof });
+    return tel(mesh) / 12;
+  };
+  expect([bij(0), bij(1), bij(2)]).toEqual([901, 1, 1]);
+  toon({ boven: true, onder: false, diep: false, grof: 0 });
+  (mesh.onBeforeShadow as () => void)();
+  expect(tel(mesh) / 12).toBe(1);
+});
+
 test('op het plein van Delft tekenen we niet wat diep onder de vloer ligt, in de hal en beneden wel', () => {
   const station = bouwStationswereld(kaart as unknown as Plattegrond, 'DT')!;
   const vanaf = (v: number, y: number, u: number) => {
@@ -57,7 +77,9 @@ test('op het plein van Delft tekenen we niet wat diep onder de vloer ligt, in de
   };
   station.groep.updateMatrixWorld();
   const [plein, hal, perron, weerPlein] = [vanaf(34, 0, 38), vanaf(16, 0, 0), vanaf(9, -9, 0), vanaf(34, 0, 38)];
-  expect(plein).toBeLessThan(90_000);
+  expect(plein).toBeLessThan(28_000);
+  // Aan het water staat er kantoor voor de hal.
+  expect(vanaf(-75, 0, -2)).toBeLessThan(10_000);
   expect(hal).toBeGreaterThan(plein + 40_000);
   expect(perron).toBeGreaterThan(plein);
   expect(perron).toBeLessThan(190_000);

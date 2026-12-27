@@ -1,12 +1,13 @@
 import {
-  DOEK_BLAUW, DONKER_HOUT, DUISTER, GEELGROEN, GRIJS_LAKEN, HOUT, METAAL, OKER, ORGELGROEN, ORGELROOM,
-  PIJPHOUT, ROOD, ROOM, UNIFORM, WIT,
+  DONKER_HOUT, DUISTER, HOUT, METAAL, OKER, ORGELGROEN, ORGELROOM,
+  PIJPHOUT, ROOM, WIT,
 } from '../kleuren';
 import { CENT_M } from '../tekenPrijs';
 import { schrijf } from '../vorm/letters';
 import type { Metselaar } from '../vorm/metselaar';
-import { STOF, type Plek3, type Stof, type Verf } from '../vorm/typen';
+import { STOF, type Plek3, type Verf } from '../vorm/typen';
 import { blok, opMuur, plaatje, veelhoek, zuil } from '../vorm/vormen';
+import { prijsVan, VAKKEN } from './aanbod';
 import { KRAAM, type Soort } from './maten';
 
 const { breed, diep, tafel } = KRAAM;
@@ -16,34 +17,16 @@ const VAK = (breed - 0.3) / 6;
 export const [ACHTER, VOOR] = [0.1, 0.85];
 const [OP, RAND] = [0.2, 0.045];
 
-const fruit = (kleur: Verf['kleur']): Verf => ({ kleur, stof: STOF.fruit });
-const [SINAASAPPEL, PEER, APPEL] = [fruit([202, 112, 44]), fruit([158, 160, 74]), fruit([150, 40, 36])];
-const [CITROEN, GROENE_APPEL] = [fruit([206, 172, 66]), fruit([104, 134, 62])];
-
-/** Wat er in de vakken op tafel ligt, van links naar rechts. In het zesde vak staat de weegschaal. */
-const KLEUREN: Readonly<Record<Soort, readonly Verf[]>> = {
-  groente: [SINAASAPPEL, PEER, APPEL, CITROEN, GROENE_APPEL],
-  kaas: [CITROEN, OKER, CITROEN, APPEL, OKER],
-  brood: [OKER, PIJPHOUT, HOUT, OKER, PIJPHOUT],
-  stof: [DOEK_BLAUW, GRIJS_LAKEN, ROOD, UNIFORM, GEELGROEN],
-};
-/** Bedragen in centen, geschat; de volgorde is die van de vakken. */
-const PRIJZEN: Readonly<Record<Soort, readonly number[]>> = {
-  groente: [70, 65, 60, 50, 60], kaas: [500, 700, 550, 600, 750], brood: [350, 250, 100, 300, 275], stof: [500, 750, 995, 650, 500],
-};
 /** Hele kazen op de plank: geel, met rode was en oud. */
 const KAZEN = ([
   [204, 158, 62], [150, 44, 38], [186, 132, 58], [150, 44, 38], [204, 158, 62], [120, 78, 44],
 ] as const).map((kleur): Verf => ({ kleur, stof: STOF.verf }));
-const TEKENING: Readonly<Record<Soort, Stof>> = { groente: STOF.fruit, kaas: STOF.kaas, brood: STOF.brood, stof: STOF.stapel };
 /** Geen naam van een echte kraam, maar wat er te koop is. */
 const BORD: Readonly<Record<Exclude<Soort, 'stof'>, readonly [tekst: string, verf: Verf]>> = {
   groente: ['FRUIT', ORGELGROEN], kaas: ['KAAS', OKER], brood: ['BROOD', PIJPHOUT],
 };
 
 const vakx = (i: number) => (i - 2.5) * VAK;
-const alsWaar = ({ kleur }: Verf, soort: Soort): Verf => ({ kleur, stof: TEKENING[soort] });
-
 type Van = readonly [van: number, tot: number];
 interface Bak {
   /** Van achter naar voor. */
@@ -88,11 +71,11 @@ function weegschaal(m: Metselaar) {
 
 /** Wat er op tafel ligt, met in elk vak een prijsbordje. */
 export function bouwTafel(m: Metselaar, soort: Soort) {
-  const waren = KLEUREN[soort].map((verf) => alsWaar(verf, soort));
-  bak(m, vakx(0) - VAK / 2, { z: [ACHTER, VOOR], y: [tafel + 0.07 + OP, tafel + 0.07], breed: VAK }, waren);
-  waren.forEach((_, i) => {
+  const vakken = VAKKEN[soort];
+  bak(m, vakx(0) - VAK / 2, { z: [ACHTER, VOOR], y: [tafel + 0.07 + OP, tafel + 0.07], breed: VAK }, vakken.map(({ verf }) => verf));
+  vakken.forEach((vak, i) => {
     const [x, y, z] = [vakx(i) + 0.1 * Math.sin(i * 5), tafel + 0.2, ACHTER + 0.2];
-    prijskaart(m, x, y + 0.06, z, PRIJZEN[soort][i]!, WIT);
+    prijskaart(m, x, y + 0.06, z, prijsVan(vak), WIT);
   });
   weegschaal(m);
 }
@@ -114,9 +97,8 @@ export function bouwAchterwand(m: Metselaar, soort: Exclude<Soort, 'stof'>) {
   const wand = -diep / 2 + 0.03;
   m.vlak([[-0.75, 1.9, wand], [0.75, 1.9, wand], [0.75, 2.26, wand], [-0.75, 2.26, wand]], verf);
   schrijf(m, tekst, { y: 1.98, z: wand + 0.01, hoog: 0.2, dik: 0.17 }, WIT);
-  const kleuren = KLEUREN[soort];
   if (soort === 'kaas') kazenplank(m, wand);
-  else bak(m, -1.77, { z: [wand, wand + 0.32], y: [1.42, 1.28], breed: 1.18 }, [1, 3, 0].map((i) => alsWaar(kleuren[i]!, soort)));
+  else bak(m, -1.77, { z: [wand, wand + 0.32], y: [1.42, 1.28], breed: 1.18 }, [1, 3, 0].map((i) => VAKKEN[soort][i]!.verf));
   for (const kant of [-1, 1]) {
     plaatje(m, kant * 1.45, 0.15, 1.72, 2.08, wand + 0.02, kant < 0 ? HOUT : ORGELGROEN);
     plaatje(m, kant * 1.45, 0.05, 2.08, 2.17, wand + 0.02, ROOM);
@@ -126,7 +108,7 @@ export function bouwAchterwand(m: Metselaar, soort: Exclude<Soort, 'stof'>) {
 /** Truien aan een stang achter in de kraam. */
 export function bouwKleding(m: Metselaar) {
   blok(m, [-HALF, 1.93, -0.52], [HALF, 1.96, -0.49], METAAL);
-  [...KLEUREN.stof, ORGELROOM].forEach((verf, i) => {
+  [...VAKKEN.stof.map(({ verf }) => verf), ORGELROOM].forEach((verf, i) => {
     const [x, z] = [vakx(i), -0.5];
     const trui: Plek3[] = [
       [x - 0.17, 1.2, z], [x + 0.17, 1.2, z], [x + 0.17, 1.65, z], [x + 0.29, 1.5, z],

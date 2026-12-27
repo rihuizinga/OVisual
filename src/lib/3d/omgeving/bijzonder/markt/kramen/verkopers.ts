@@ -5,6 +5,7 @@ import { alleVormen, onderdeelInStapjes } from '../../../../personage/onderdelen
 import { maakPersonages, type Personages } from '../../../../personage/personages';
 import { marktUiterlijk } from '../../../../personage/werkkleding';
 import type { Werkstuk } from '../neerzetten';
+import { reiktAan } from './aanreiken';
 import { isMarkt, SOORTEN, type Soort } from './maten';
 import { kiesPlek, klantBij, ver, verkoopplekken, type Verkoopplek } from './verkoopplekken';
 
@@ -30,7 +31,7 @@ function maakVerkoper(soort: Soort, nummer: number) {
       }
       if (!plek || !werk) return figuren.zet(nummer, { x: 0, y: -500, z: 0, hoek: 0, gebaar: 'staan', snelheid: 0, zichtbaar: 0 }, sec);
       zicht = THREE.MathUtils.clamp(zicht + (wil === plek ? sec : -sec) / VLOEI_S, 0, 1);
-      figuren.zet(nummer, { ...werk.volg(sec, { bezoek: klantBij(plek, ik) }), zichtbaar: zicht }, sec);
+      figuren.zet(nummer, { ...werk.volg(sec, { bezoek: klantBij(plek, ik), geeft: reiktAan(plek.nummer) }), zichtbaar: zicht }, sec);
     },
   };
 }

@@ -14,6 +14,8 @@ export const STOF = {
   zeil: 48,
   /** Kaartje of schermpje met een bedrag erop, zie `tekenPrijs.ts`. Nummer 49 is van station Den Haag HS. */
   prijs: 50,
+  /** Stroopwafels, plat op tafel. */
+  wafel: 51,
 } as const;
 export type Stof = (typeof STOF)[keyof typeof STOF];
 

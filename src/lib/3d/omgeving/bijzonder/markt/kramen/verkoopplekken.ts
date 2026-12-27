@@ -12,6 +12,8 @@ const SPELING_M = 1;
 const ACHTER_M = 0.5;
 /** Zo ver staat een verkoper achter het midden van de kraam; dan raakt een arm de tafel niet, ook niet als die opzij loopt. */
 const TERUG_M = 0.28;
+/** Van de verkoper tot waar de klant tegen de kraam komt, iets voor de tafel langs. */
+export const TAFELRAND_M = TERUG_M + 1.03;
 /** Een hand blijft net boven wat er op tafel ligt. */
 const WAREN_HOOG = KRAAM.tafel + 0.36;
 /** Kijk je van zo dichtbij mee, dan ben je klant. */

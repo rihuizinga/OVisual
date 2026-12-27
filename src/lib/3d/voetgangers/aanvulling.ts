@@ -5,6 +5,7 @@ import type { Kleerkast } from '../reizigers/kleerkast';
 import { wordReiziger } from '../reizigers/reiziger';
 import type { Reiziger } from '../reizigers/typen';
 import type { Plaats } from '../wereld/typen';
+import type { Gezelschap } from './gezelschap';
 import { KRING_M, type Plekkeuze } from './plekkeuze';
 import type { maakWandelaars } from './wandelaars';
 import type { maakWandelzoeker } from './wandelroute';
@@ -37,6 +38,8 @@ interface Opzet {
   mensen: readonly Reiziger[];
   kleerkast: Kleerkast;
   beeld: Pick<Beeld, 'zet' | 'kleed'>;
+  /** Geeft iemand die net komt een hond, kinderwagen, rollator of tas mee, en neemt die weer in. */
+  gezelschap: Pick<Gezelschap, 'komt' | 'gaat'>;
   keuze: Plekkeuze;
   zoeker: ReturnType<typeof maakZoekrij>;
   wandelaars: ReturnType<typeof maakWandelaars>;
@@ -47,13 +50,14 @@ interface Opzet {
 }
 
 /** Laat voetgangers komen en gaan waar je het niet ziet, en geeft wie ergens is een nieuw doel. */
-export function maakAanvulling({ mensen, kleerkast, beeld, keuze, zoeker, wandelaars, speler, ongezien, toeval }: Opzet) {
+export function maakAanvulling({ mensen, kleerkast, beeld, gezelschap, keuze, zoeker, wandelaars, speler, ongezien, toeval }: Opzet) {
   const vrij = (plek: Plaats) => ongezien(plek) && mensen.every(({ aanwezig, loper }) => !aanwezig || ver(loper.plek, plek) > TUSSEN_M);
 
   function weg(r: Reiziger) {
     kleerkast.geefTerug(r.uiterlijk);
     r.aanwezig = false;
     beeld.zet(r, 0, false);
+    gezelschap.gaat(r);
   }
 
   /** Iemand nieuw: eerst de weg, en pas als die er is en je nog steeds niet kijkt, komt die persoon erbij. */
@@ -66,6 +70,7 @@ export function maakAanvulling({ mensen, kleerkast, beeld, keuze, zoeker, wandel
       const hoek = Math.atan2(route[1]!.x - van.x, van.z - route[1]!.z);
       wordReiziger(r, { ...van, hoek }, { reisdoel: 'is er even', spoor: '', metAnderen: false }, kleerkast, toeval);
       beeld.kleed(r);
+      gezelschap.komt(r);
       wandelaars.stuur(r, route);
     });
   }

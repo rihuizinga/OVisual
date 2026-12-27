@@ -18,6 +18,8 @@ export interface Controleopzet {
   /** Laat de speler zijn pas zien? */
   toont: () => boolean;
   isGoed: (passagier: Passagier | null) => boolean;
+  /** Klinkt er nu iets anders, zoals een omroep? Dan begint hij nog niet tegen de speler. */
+  wacht?: () => boolean;
   /** De conducteur staat er, en vraagt om het kaartje. */
   bijVraag: (passagier: Passagier | null) => void;
   /** Het apparaat piept, op deze plek in de wereld. */

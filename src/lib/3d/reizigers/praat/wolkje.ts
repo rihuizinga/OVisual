@@ -10,6 +10,8 @@ export interface Wolk {
   voorJou: boolean;
   x: number;
   y: number;
+  /** Hoogte van de kin, als deel van het beeld: is er boven het hoofd geen plaats, dan past de zin daaronder. */
+  kin?: number;
   /** Wie dit zegt, staat net niet in beeld. */
   buitenBeeld?: boolean;
 }
@@ -18,6 +20,8 @@ export interface Wolk {
 export type Toehoorder = (r: Reiziger, tekst: string, voorJou: boolean) => void;
 
 const BOVEN_M = 0.16;
+/** Van de kruin tot net onder de kin. */
+const KIN_M = 0.3;
 const [RAND, ONDER] = [0.04, 0.55];
 
 /** Houdt bij wat er boven wie z'n hoofd staat, en hoe lang nog. Eén zin tegelijk. */
@@ -26,7 +30,7 @@ export function maakWolkjes(camera?: THREE.Camera) {
   let hoor: Toehoorder = () => {};
   let nu: { r: Reiziger; wie: number; tekst: string; voorJou: boolean; nog: number } | null = null;
 
-  function waar(r: Reiziger, voorJou: boolean): Pick<Wolk, 'x' | 'y' | 'buitenBeeld'> | null {
+  function waar(r: Reiziger, voorJou: boolean): Pick<Wolk, 'x' | 'y' | 'kin' | 'buitenBeeld'> | null {
     if (!camera) return { x: 0.5, y: 0.5 };
     const { x, y, z } = kruin(r);
     camera.updateMatrixWorld();
@@ -35,7 +39,8 @@ export function maakWolkjes(camera?: THREE.Camera) {
     const inBeeld = !r.inDeWeg && punt.z < 1 && sx > 0 && sx < 1 && sy > 0 && sy < 0.8;
     // Wat iemand tegen jou zegt, lees je ook als die net achter je staat.
     if (!inBeeld) return voorJou ? { x: 0.5, y: 0.3, buitenBeeld: true } : null;
-    return { x: Math.min(1 - RAND, Math.max(RAND, sx)), y: Math.min(ONDER, sy) };
+    const kin = (1 - punt.set(x, y - KIN_M, z).project(camera).y) / 2;
+    return { x: Math.min(1 - RAND, Math.max(RAND, sx)), y: Math.min(ONDER, sy), kin };
   }
 
   return {

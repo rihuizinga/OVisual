@@ -6,7 +6,7 @@ import type { Plekken } from './plek/plekken';
 import type { Stappenkiezer } from './plannen';
 import { looptempo } from '../personage/beweging/aard';
 import { wordReiziger } from './reiziger';
-import type { Gezelschap, Reisdoel, Reiziger } from './typen';
+import type { Doen, Gezelschap, Reisdoel, Reiziger } from './typen';
 import type { Zicht } from './plek/zicht';
 
 /** Zoveel van de mensen vertrekken, komen aan, of zijn er even. Ben jij boven, dan is het daar levendiger. */
@@ -16,6 +16,8 @@ const [MET_KIND, MET_VRIENDEN] = [0.07, 0.2];
 /** Zoveel van de nieuwe mensen staan al ergens, om de hoek; de rest loopt binnen. */
 const AL_BEZIG = 0.5;
 const RUIM_VANAF = 0.12;
+/** Ben je bij de gemeente, dan gaat zoveel van de nieuwe mensen daarheen; en zoveel zitten er al als je aankomt. */
+const [NAAR_GEMEENTE, ZIT_ER_AL] = [0.6, 3];
 const NIEUW_SEC = [0.5, 3] as const;
 
 interface Opzet {
@@ -33,14 +35,25 @@ interface Opzet {
   /** Is de speler beneden bij de treinen? */
   opPerron: () => boolean;
   kies: Stappenkiezer;
+  /** De hal van de gemeente: kan er iemand bij, en is die er net? */
+  gemeente: { trekt: () => boolean; isNet: () => boolean };
   /** Iemand ziet er vanaf nu anders uit. */
   bijNieuw: (r: Reiziger) => void;
 }
 
-function kiesDoel(toeval: Toeval, opPerron: boolean): Reisdoel {
-  const [worp, [vertrekt, komtAan]] = [toeval(), VERDELING[opPerron ? 'perron' : 'hal']];
+function kiesDoel({ toeval, opPerron, gemeente }: Pick<Opzet, 'toeval' | 'opPerron' | 'gemeente'>): Reisdoel {
+  if (gemeente.trekt() && toeval() < NAAR_GEMEENTE) return 'gemeente';
+  const [worp, [vertrekt, komtAan]] = [toeval(), VERDELING[opPerron() ? 'perron' : 'hal']];
   if (worp < vertrekt) return 'vertrekt';
   return worp < komtAan ? 'komt aan' : 'is er even';
+}
+
+/** Wie al bezig is, heeft het begin van zijn plan achter de rug. */
+function alOnderweg(plan: readonly Doen[], reisdoel: Reisdoel, { toeval, opPerron, rustig }: Opzet): Doen[] {
+  const klaar = Math.floor(toeval() * (reisdoel === 'gemeente' ? 2 : opPerron() ? 4 : 2.5));
+  const nog = plan.slice(Math.min(klaar, plan.length - 1));
+  if (rustig && reisdoel === 'vertrekt') return nog.slice(-1);
+  return nog[0] === 'naar buiten' ? [toeval() < 0.3 ? 'perron' : 'staan', ...nog] : nog;
 }
 
 /** Wie er met iemand meekomt; meestal niemand. */
@@ -79,11 +92,13 @@ const maakOvername = ({ reizigers, kleerkast, toeval, bijNieuw }: Opzet) =>
 
 /** Brengt mensen het station in: vanaf de straat, of vanaf een perron waar net een trein was. Nooit voor je neus. */
 export function maakInstroom(opzet: Opzet) {
-  const { reizigers, plekken, navigatie, zicht, toeval, kleerkast, sporen, opPerron, kies, bijNieuw, metTreinen, rustig } = opzet;
+  const { reizigers, plekken, navigatie, zicht, toeval, kleerkast, sporen, kies, bijNieuw, metTreinen, gemeente } = opzet;
+  const nieuwDoel = () => kiesDoel(opzet);
   /** Zet iemand met zijn gezelschap neer. */
   function zetNeer(plek: Stand, reisdoel: Reisdoel, spoor: string, ruimte: number): Reiziger | null {
     const vrij = reizigers.filter(({ aanwezig }) => !aanwezig);
-    const mee = kiesMee(Math.min(ruimte, vrij.length) - 1, toeval);
+    // Naar de gemeente ga je alleen: voor een balie staan maar twee stoelen.
+    const mee = reisdoel === 'gemeente' ? [] : kiesMee(Math.min(ruimte, vrij.length) - 1, toeval);
     const leden = vrij.slice(0, mee.length + 1);
     leden.forEach((r, i) => {
       const bij = i === 0 ? plek : plekNaast(plek, leden.slice(0, i), navigatie);
@@ -107,15 +122,13 @@ export function maakInstroom(opzet: Opzet) {
   }
 
   /** Zet iemand neer die al ergens mee bezig is, op een plek die de speler niet ziet. */
-  function zetBezig(ruimte: number, ziet: Zicht = zicht) {
+  function zetBezig(ruimte: number, ziet: Zicht = zicht, reisdoel = nieuwDoel()) {
     const nieuw = reizigers.find(({ aanwezig }) => !aanwezig);
     if (!nieuw) return;
-    const [reisdoel, spoor] = [kiesDoel(toeval, opPerron()), plekken.spoor(sporen())];
+    const spoor = plekken.spoor(sporen());
     // Eerst een plek zoeken voor iemand die er nog niet is; pas dan komt die er.
     wordReiziger(nieuw, { x: 0, y: 0, z: 0, hoek: 0 }, { reisdoel, spoor, metAnderen: false }, kleerkast, toeval);
-    for (let i = Math.floor(toeval() * (opPerron() ? 4 : 2.5)); i > 0 && nieuw.plan.length > 1; i--) nieuw.plan.shift();
-    if (rustig && reisdoel === 'vertrekt') nieuw.plan = nieuw.plan.slice(-1);
-    if (nieuw.plan[0] === 'naar buiten') nieuw.plan.unshift(toeval() < 0.3 ? 'perron' : 'staan');
+    nieuw.plan = alOnderweg(nieuw.plan, reisdoel, opzet);
     const [stap, plan] = [kies(nieuw), nieuw.plan];
     nieuw.aanwezig = false;
     kleerkast.geefTerug(nieuw.uiterlijk);
@@ -132,11 +145,12 @@ export function maakInstroom(opzet: Opzet) {
     brengBinnen(ruimte: number) {
       const nieuw = reizigers.find(({ aanwezig }) => !aanwezig);
       if (!nieuw) return;
-      const [reisdoel, spoor] = [kiesDoel(toeval, opPerron()), plekken.spoor(sporen())];
+      const [reisdoel, spoor] = [nieuwDoel(), plekken.spoor(sporen())];
       const plek = kiesBegin(reisdoel, spoor, nieuw.nr);
       if (plek) zetNeer(plek, reisdoel, spoor, ruimte);
     },
     zetBezig,
+    gemeente,
     neemOver: maakOvername(opzet),
     /** Bij het begin is iedereen al ergens mee bezig: de een wacht, de ander gaat zo lopen. */
     vul(aantal: number) {
@@ -152,6 +166,8 @@ type Leven = { ruimVerWeg: (mensen: readonly Reiziger[]) => void };
 export function maakAanvulling(instroom: ReturnType<typeof maakInstroom>, leven: Leven, toeval: Toeval, rustig: boolean) {
   let nog = 0;
   return (sec: number, er: readonly Reiziger[], tel: () => number) => {
+    // Kom je bij de gemeente, dan zitten er al mensen: de stoelen verschijnen op hetzelfde moment.
+    if (instroom.gemeente.isNet()) for (let i = 0; i < ZIT_ER_AL; i++) instroom.zetBezig(1, () => false, 'gemeente');
     nog -= sec;
     if (nog > 0) return;
     nog = NIEUW_SEC[0] + toeval() * NIEUW_SEC[1];

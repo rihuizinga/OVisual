@@ -51,7 +51,9 @@ interface Opzet {
 }
 
 const [RONDOM_M, BEREIK_M, VOOR_M] = [7, 1.7, 1.1];
-const BIJ_LOKET_M = 0.5;
+const BIJ_LOKET_M = 0.4;
+/** Zo dicht bij een loket kom je voor de medewerker. */
+const VOOR_LOKET_M = 0.8;
 /** Wie loopt, spreek je alleen aan als je er echt naar kijkt. */
 const KIJKT_AAN = 0.85;
 const KIJKT_NAAR = 0.6;
@@ -119,9 +121,12 @@ function maakAanspreekpunten({ mensen, navigatie }: Pick<Opzet, 'mensen' | 'navi
     plek: () => ({ ...kruin(r), y: kruin(r).y - 0.35 }),
     // Zit je, dan sta je er niet voor op.
     ...(zit ? { zittend: true as const } : { sta: () => sta(r, ik) }),
-    bereik: BEREIK_M,
+    // Over een balie heen praat je van iets verder weg.
+    bereik: r.balie ? Math.max(BEREIK_M, ver(r.balie.loket, r) + BIJ_LOKET_M) : BEREIK_M,
     samen: 'mens' as const,
     // Overal zijn stoelen; kijk je naar iemand, dan gaat praten voor.
+    // Sta je voor een loket, dan kom je voor de medewerker, ook als er iemand naast je staat.
+    ...(r.balie && { eerst: () => Math.hypot(ik.x - r.balie!.loket.x, ik.z - r.balie!.loket.z) < VOOR_LOKET_M }),
     ...(r.passagier && { eerst: () => ver(ik, r) < BEREIK_M && voorJe(r, ik) > KIJKT_NAAR }),
     handelingen: () => [{ id: 'praat', naam: 'Praat', gebaar: 'praten' as const, doe: () => praat(r, zit) }],
   }));

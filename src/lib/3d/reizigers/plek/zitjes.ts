@@ -1,10 +1,12 @@
 import type { Toeval } from '@/lib/rekenen/toeval';
 import type { Navigatie, Plaats, Stand, Zitplek } from '../../wereld/typen';
-import type { Gebied } from '../typen';
+import { GEMEENTE, type Gebied } from '../typen';
 import { kiesGewogen, stap, ver } from './meten';
 
 /** Van hier loop je naar de stoel toe, en zo dichtbij moet je kunnen komen. */
 const [ERVOOR_M, BIJ_STOEL_M] = [1, 0.75];
+/** Een stoel vlak voor een balie pak je van opzij. */
+const [OPZIJ_M, KWART] = [1.3, Math.PI / 2];
 const POGINGEN = 14;
 
 export interface Zitje {
@@ -18,10 +20,14 @@ export interface Zitje {
 /** Alle stoelen en banken waar je echt voor kunt gaan staan. */
 export function zoekZitjes(lijst: readonly Zitplek[], navigatie: Pick<Navigatie, 'stap'>, gebiedVan: (plek: Plaats) => Gebied | null) {
   return lijst.flatMap(({ id, ...stoel }): Zitje[] => {
-    const ervoor = stap(stoel, ERVOOR_M);
-    const gebied = gebiedVan(ervoor);
-    const doel = { ...navigatie.stap(ervoor, stoel.x - ervoor.x, stoel.z - ervoor.z), hoek: stoel.hoek };
-    return gebied && ver(doel, stoel) < BIJ_STOEL_M ? [{ zitje: { ...stoel, y: doel.y, id }, doel, gebied }] : [];
+    const vanaf = (begin: Stand): Zitje[] => {
+      const gebied = gebiedVan(begin);
+      const doel = { ...navigatie.stap(begin, stoel.x - begin.x, stoel.z - begin.z), hoek: stoel.hoek };
+      return gebied && ver(doel, stoel) < BIJ_STOEL_M ? [{ zitje: { ...stoel, y: doel.y, id }, doel, gebied }] : [];
+    };
+    const recht = vanaf(stap(stoel, ERVOOR_M));
+    if (recht.length > 0 || gebiedVan(stoel) !== GEMEENTE) return recht;
+    return [-KWART, KWART].flatMap((opzij) => vanaf(stap({ ...stoel, hoek: stoel.hoek + opzij }, OPZIJ_M))).slice(0, 1);
   });
 }
 

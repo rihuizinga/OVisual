@@ -140,6 +140,22 @@ export interface Reisbalie {
   tijdGeschat: boolean;
 }
 
+/** De publiekshal van de gemeente, met de plekken waar iemand werkt. Alle plekken staan op de vloer van die hal. */
+export interface Gemeentehal {
+  /** De balies met een medewerker: waar die zit, waar jij staat, en de stoelen ervoor. */
+  balies: readonly { nummer: number; zit: Stand; loket: Stand; stoelen: readonly string[] }[];
+  ontvangst: { sta: Stand; loket: Stand };
+  /** Hoogte van het werkblad boven de vloer. */
+  blad: number;
+  /** Werkt er nu iemand? De echte tijden zijn niet bevestigd; we houden gewone kantoortijden aan. */
+  open: () => boolean;
+  /** De inrichting is er alleen als de speler dichtbij is. */
+  staatEr: () => boolean;
+  binnen: (plek: Plaats) => boolean;
+  /** Aan deze balie mag de speler nu komen, en `praat` als die daar antwoord krijgt. */
+  jouwBeurt: () => { balie: number; praat: boolean } | null;
+}
+
 /** Eén regel op de vertrekborden. */
 export interface Vertrekregel {
   spoor: string;
@@ -174,6 +190,8 @@ export interface Stationswereld {
   piano?: Stationspiano;
   /** Balie Reisinformatie, voor wie er medewerkers neerzet. */
   informatie?: Reisbalie;
+  /** Publiekshal van de gemeente, alleen in Delft. */
+  gemeente?: Gemeentehal;
   /** Open vloer waar een schoonmaker kan dweilen, op volgorde van een ronde; geef dit aan `volgendeKlus`. */
   vloerplekken?: Plaats[];
   /** Alleen bij een station dat uit de kaart is gebouwd. */

@@ -8,12 +8,17 @@ export const SCHERMMAAT = { breed: 768, hoog: 336 };
 const { breed: B, hoog: H } = SCHERMMAAT;
 const [BLAUW, NACHT, WIT, ZACHT, GEEL, ROOD] = ['#0b3b91', '#071a4a', '#ffffff', '#c9d6f5', '#ffc917', '#ffb3a8'];
 const LETTER = '"Atkinson Hyperlegible Next Variable", sans-serif';
-const [RAND, KOP, MIDDEN, RIJ] = [24, 66, 192, 48];
+const [RAND, KOP, MIDDEN, RIJ] = [22, 54, 200, 45];
 const NAAM_X = 190;
+/** Meer dan dit persen we een woord niet samen; past het dan nog niet, dan worden de letters kleiner. */
+const SMALST = 0.85;
 
-/** Schrijft een woord, zo nodig smaller zodat het past. */
+/** Schrijft een woord zo dat het altijd past. */
 function schrijf(stift: Stift, tekst: string, x: number, y: number, [dikte, maat]: Letter, kleur: string, ruimte = B) {
-  stift.font = `${dikte} ${maat}px ${LETTER}`;
+  const zet = (hoog: number) => void (stift.font = `${dikte} ${hoog}px ${LETTER}`);
+  zet(maat);
+  const past = ruimte / (stift.measureText(tekst)?.width || 1);
+  if (past < SMALST) zet(Math.floor((maat * past) / SMALST));
   stift.fillStyle = kleur;
   stift.fillText(tekst, x, y, ruimte);
 }
@@ -24,23 +29,26 @@ function rechts(stift: Stift, tekst: string, x: number, y: number, letter: Lette
   stift.textAlign = 'left';
 }
 
-/** Het witte vierkant met het spoor, zoals op de borden. */
+/** Wit vlak met het spoor, zoals op de borden; geel als het spoor gewijzigd is. */
 function tekenSpoor(stift: Stift, spoor: string, ander: boolean) {
-  const [maat, x, y] = [92, B - RAND - 92, KOP + 18];
+  const [breed, hoog] = [168, 50];
+  const [x, y] = [B - RAND - breed, KOP + 10];
   stift.fillStyle = ander ? GEEL : WIT;
-  stift.fillRect(x, y, maat, maat);
+  stift.fillRect(x, y, breed, hoog);
+  schrijf(stift, 'spoor', x + 12, y + hoog / 2 + 2, [600, 30], BLAUW);
   stift.textAlign = 'center';
-  schrijf(stift, 'spoor', x + maat / 2, y + 20, [700, 22], BLAUW, maat - 8);
-  schrijf(stift, spoor, x + maat / 2, y + 60, [700, 56], BLAUW, maat - 12);
+  schrijf(stift, spoor, x + 128, y + hoog / 2 + 2, [700, 46], BLAUW, 68);
   stift.textAlign = 'left';
 }
 
+/** De volgende halte over de volle breedte, zo groot dat je hem een paar rijen verder nog leest. */
 function tekenVolgende(stift: Stift, { naam, tijd, later, spoor, ander }: Ritregel) {
-  schrijf(stift, tijd, RAND, KOP + 82, [700, 54], WIT, 150);
-  schrijf(stift, later > 0 ? `+${later} min` : 'Aankomst', RAND, KOP + 32, [600, 28], later > 0 ? ROOD : ZACHT, 150);
-  schrijf(stift, 'Volgende halte', NAAM_X, KOP + 32, [600, 28], ZACHT);
-  schrijf(stift, naam, NAAM_X, KOP + 84, [700, 62], WIT, B - NAAM_X - RAND - (spoor ? 112 : 0));
+  const y = KOP + 36;
+  schrijf(stift, tijd, RAND, y, [700, 50], WIT, 140);
+  if (later > 0) schrijf(stift, `+${later} min`, RAND + 156, y, [700, 38], ROOD, 150);
+  else schrijf(stift, 'Volgende halte', RAND + 156, y, [500, 34], ZACHT, 260);
   if (spoor) tekenSpoor(stift, spoor, ander);
+  schrijf(stift, naam, RAND, KOP + 104, [700, 80], WIT, B - 2 * RAND);
 }
 
 function tekenDaarna(stift: Stift, { naam, tijd, later, spoor, ander }: Ritregel, y: number) {
@@ -68,9 +76,9 @@ export function tekenRitscherm(stift: Stift, { naar, klok, volgende, daarna, via
   stift.fillStyle = BLAUW;
   stift.fillRect(0, 0, B, KOP);
   if (volgende) stift.fillRect(0, MIDDEN, B, 3);
-  schrijf(stift, 'naar', RAND, KOP / 2 + 2, [500, 32], ZACHT);
-  schrijf(stift, naar, RAND + 76, KOP / 2 + 1, [700, 42], WIT, B - 2 * RAND - 76 - 130);
-  rechts(stift, klok, B - RAND, KOP / 2 + 1, [700, 42], WIT);
+  schrijf(stift, 'naar', RAND, KOP / 2 + 2, [500, 30], ZACHT);
+  schrijf(stift, naar, RAND + 72, KOP / 2 + 1, [700, 38], WIT, B - 2 * RAND - 76 - 130);
+  rechts(stift, klok, B - RAND, KOP / 2 + 1, [700, 38], WIT);
   if (volgende) tekenVolgende(stift, volgende);
   else if (via.length > 0) tekenVia(stift, via);
   else if (melding) schrijf(stift, melding, RAND, KOP + 64, [700, 48], WIT, B - 2 * RAND);

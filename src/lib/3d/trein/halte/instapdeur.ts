@@ -1,5 +1,6 @@
 import type { Bedienbaar, Plaats, Stand } from '../../wereld/typen';
 import { WAND, PERRON_HOOGTE } from '../loopvlakken';
+import type { Deurstaat } from '../deurplekken';
 import type { Treinwereld } from '../treinwereld';
 
 /** Zo ver naast de deur kun je nog kiezen om in of uit te stappen, en hoe ver open hij dan moet zijn. */
@@ -17,12 +18,16 @@ export interface Instapwens {
   loop: (doel: Stand) => void;
 }
 
-/** De dichtstbijzijnde open deur, met een plek erbuiten en erbinnen. Niet de deur van de conducteur. */
-export function dichtsteDeur(trein: Treinwereld, ik: Plaats) {
+/**
+ * De dichtstbijzijnde open deur, met een plek erbuiten en erbinnen. Niet de deur van de conducteur.
+ * Met `straks` telt een deur die nog open moet ook mee: daar kun je alvast heen lopen.
+ */
+export function dichtsteDeur(trein: Treinwereld, ik: Plaats, straks = false) {
   const { kant } = trein;
   if (!kant) return null;
   const ver = ({ x, z }: Plaats) => Math.hypot(x - ik.x, z - ik.z);
-  const open = trein.deurstaten().filter(({ groep, stand, beweging }) => groep === 'gewoon' && stand >= OPEN && beweging !== 'sluit');
+  const bruikbaar = ({ groep, stand, beweging }: Deurstaat) => groep === 'gewoon' && beweging !== 'sluit' && (straks || stand >= OPEN);
+  const open = trein.deurstaten().filter(bruikbaar);
   const deur = open.sort((a, b) => ver(a.plaats) - ver(b.plaats))[0];
   if (!deur) return null;
   const { langs, hoogte } = trein.naarTrein(deur.plaats);

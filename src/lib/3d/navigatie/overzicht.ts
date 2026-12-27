@@ -63,14 +63,18 @@ function bezoekBuren(tel: Uint8Array, { breed, hoog }: Raster, nu: number, bezoe
   }
 }
 
+/** De stap tussen twee vakjes, beide kanten op hetzelfde nummer. */
+const overgang = (a: number, b: number) => Math.min(a, b) * 2 ** 24 + Math.max(a, b);
+
 /** Alle vakjes die aan elkaar vastzitten met het begin. */
-function* zoekVast(tel: Uint8Array, raster: Raster, begin: number): Werk<Uint8Array> {
+function* zoekVast(tel: Uint8Array, raster: Raster, dicht: ReadonlySet<number>, begin: number): Werk<Uint8Array> {
   const vast = new Uint8Array(tel.length);
   const wacht = begin < 0 ? [] : [begin];
   for (const n of wacht) vast[n] = 1;
   for (let keer = 1; wacht.length > 0; keer++) {
-    bezoekBuren(tel, raster, wacht.pop()!, (n) => {
-      if (vast[n]) return;
+    const nu = wacht.pop()!;
+    bezoekBuren(tel, raster, nu, (n) => {
+      if (vast[n] || dicht.has(overgang(nu, n))) return;
       vast[n] = 1;
       wacht.push(n);
     });
@@ -78,9 +82,6 @@ function* zoekVast(tel: Uint8Array, raster: Raster, begin: number): Werk<Uint8Ar
   }
   return vast;
 }
-
-/** De stap tussen twee vakjes, beide kanten op hetzelfde nummer. */
-const overgang = (a: number, b: number) => Math.min(a, b) * 2 ** 24 + Math.max(a, b);
 
 /** De kortste reeks vakjes (A*), of null als er geen weg is. */
 function* zoekVakjes(tel: Uint8Array, raster: Raster, dicht: ReadonlySet<number>, begin: number, eind: number): Werk<number[] | null> {
@@ -142,7 +143,7 @@ export function maakOverzicht(gebied: Parameters<typeof maakRaster>[0], vlakken:
   }
   function* meetVast(van: Punt): Werk<null> {
     const kaart = yield* leesKaart();
-    vast = yield* zoekVast(kaart, raster, opStraat(kaart, van));
+    vast = yield* zoekVast(kaart, raster, dicht, opStraat(kaart, van));
     return null;
   }
 

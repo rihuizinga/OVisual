@@ -33,6 +33,10 @@ export type Wegstand = 'klaar' | 'bezig' | null;
 
 const thuis = ({ x, z }: Pick<Plaats, 'x' | 'z'>) => Math.max(Math.abs(x), Math.abs(z)) < THUIS_M;
 
+/** Zoveel meter tot de rand van de kaart; onder nul sta je erbuiten. */
+const totRand = ({ x, z }: Pick<Plaats, 'x' | 'z'>, gebied: Gebied) =>
+  Math.min(x - gebied[0], z - gebied[1], gebied[2] - x, gebied[3] - z);
+
 /** Alles voorbij het station: de straat die met je meekomt, en de weg naar plekken die nog niet geladen zijn. */
 export function maakStad({ kaart, vloeren, navigatie, zoekWeg, begin, doelen, gebied }: Opzet) {
   const lezen = straatStukken(kaart);
@@ -76,7 +80,10 @@ export function maakStad({ kaart, vloeren, navigatie, zoekWeg, begin, doelen, ge
   /** Sta je op een los stukje stoep, dan eerst over een paadje naar de dichtstbijzijnde straat die wel verder gaat. */
   async function zoekTocht(van: Plaats, naar: Plaats, wensen?: Loopwensen): Promise<Tocht | null> {
     const tocht = await zoek(van, naar, wensen);
-    if (tocht || overzicht.zitVast([van.x, van.z]) !== false) return tocht;
+    if (tocht) return tocht;
+    // Onderweg bleek misschien waar je niet door kunt; met wat we nu weten, kan deze plek toch los liggen.
+    if (overzicht.zitVast([van.x, van.z]) !== false) await overzicht.meetVast([begin.x, begin.z]);
+    if (overzicht.zitVast([van.x, van.z]) !== false) return null;
     const uitweg = zoekUitweg(kaart, van, ([x, z]) => overzicht.zitVast([x, z]) === true && navigatie.vloerBij({ x, y: 0, z }) !== null);
     if (!uitweg) return null;
     navigatie.voegToe({ vloeren: [uitweg.vloer] });
@@ -88,12 +95,9 @@ export function maakStad({ kaart, vloeren, navigatie, zoekWeg, begin, doelen, ge
     zoekTocht,
     zitVast,
     landing: (plek: Plaats) => (thuis(plek) ? null : landing(plek)),
-    bijRand: ({ x, z }: Plaats) => Math.min(x - gebied[0], z - gebied[1], gebied[2] - x, gebied[3] - z) < RAND_M,
+    bijRand: (plek: Plaats) => totRand(plek, gebied) < RAND_M,
     /** Klaar pas na het opwarmen: dan is een weg erheen er meteen. */
-    weg({ x, z }: Pick<Plaats, 'x' | 'z'>): Wegstand {
-      const opKaart = x > gebied[0] && z > gebied[1] && x < gebied[2] && z < gebied[3];
-      return opKaart ? (klaar ? 'klaar' : 'bezig') : null;
-    },
+    weg: (plek: Pick<Plaats, 'x' | 'z'>): Wegstand => (totRand(plek, gebied) > 0 ? (klaar ? 'klaar' : 'bezig') : null),
     /** Elk beeld, behalve terwijl er een weg gezocht wordt. */
     ververs(wie: Pick<Speler, 'stand' | 'bezig'>, ms: number) {
       if (!lees(ms)) return;

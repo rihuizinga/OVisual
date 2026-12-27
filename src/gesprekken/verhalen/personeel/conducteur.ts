@@ -43,7 +43,8 @@ export default [
   }),
 
   gesprek('eindpunt-slapers',
-    { over: 'treinen', rol: 'conducteur', titel: 'Wie er blijft liggen op het eindpunt', als: { plek: ['trein'], uur: [18, 3] } }, {
+    { over: 'treinen', rol: 'conducteur', titel: 'Wie er blijft liggen op het eindpunt',
+      als: { speler: 'zit', plek: ['trein'], uur: [18, 3] } }, {
     begin: ['neutraal', 'Jij zit nog rechtop. Mooi. Dan hoef ik jou straks niet wakker te maken.', {
      'Moet je dat vaak doen?': 'vaak', 'Ik was er bijna.': 'bijna' }],
     vaak: ['neutraal', 'Elke avond wel. Op het eindpunt loop ik de hele trein door, en er blijft altijd iemand over.', {

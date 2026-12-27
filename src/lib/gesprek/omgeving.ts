@@ -31,6 +31,8 @@ export interface Omgeving {
   /** Van degene die praat. */
   houding?: Houding;
   heeft?: readonly Spullen[];
+  /** Of jij zelf zit, staat of loopt. */
+  speler?: Houding;
 }
 
 const STORM = 17.2;
@@ -88,6 +90,7 @@ export function past(als: Voorwaarden | undefined, nu: Omgeving, afgerond: reado
     als.rijdt === undefined || als.rijdt === nu.rijdt,
     als.ingecheckt === undefined || als.ingecheckt === nu.ingecheckt,
     !als.houding || (nu.houding !== undefined && als.houding.includes(nu.houding)),
+    !als.speler || als.speler === nu.speler,
     !als.heeft || (nu.heeft?.includes(als.heeft) ?? false),
     !als.drukte || (nu.drukte !== undefined && nu.drukte !== 'onbekend' && als.drukte.includes(nu.drukte)),
     !als.feest || als.feest === feest,

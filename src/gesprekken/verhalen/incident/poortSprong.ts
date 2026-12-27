@@ -4,7 +4,7 @@ import { gesprek } from '@/lib/gesprek/schrijf';
 export default [
   gesprek('poort-cijfer',
     { over: 'ov', titel: 'Een cijfer voor je sprong', rol: 'service', als: { gebeurt: 'zwartrijden', hoe: 'gesprongen' } }, {
-    begin: ['blij/kijken', 'Hallo daar. Mooie sprong. Alleen gaat dat poortje ook gewoon open, wist je dat?', {
+    begin: ['blij/kijken', 'Hallo daar. Mooie sprong.', 'Alleen gaat dat poortje ook gewoon open, wist je dat?', {
      'Het was een ongelukje.': 'ongeluk', 'Ik had haast.': 'haast', 'Krijg ik er een cijfer voor?': 'cijfer' }],
     ongeluk: ['verbaasd', 'Over een poortje, met een aanloop. Je struikelde dus omhoog?', {
      'Eh… ja. Omhoog.': 'omhoog', 'Goed dan. Ik sprong gewoon.': 'keus' }],
@@ -32,7 +32,7 @@ export default [
 
   gesprek('poort-horde',
     { over: 'sport', titel: 'Train je voor de Spelen?', rol: 'service', als: { gebeurt: 'zwartrijden', hoe: 'gesprongen' } }, {
-    begin: ['blij/kijken', 'Even voor mijn administratie. Train jij voor de Spelen, of had je geen kaartje?', {
+    begin: ['blij/kijken', 'Even voor mijn administratie.', 'Train jij voor de Spelen, of had je geen kaartje?', {
      'Voor de Spelen.': 'spelen', 'Geen kaartje.': 'eerlijk', 'Mag ik een advocaat?': 'advocaat' }],
     spelen: ['blij', 'Dan ben je hier verkeerd. Bij horden staan er tien achter elkaar. En die zijn niet van glas.', {
      'Ik begin klein.': 'klein', 'Betrapt.': 'eerlijk' }],
@@ -62,7 +62,7 @@ export default [
 
   gesprek('poort-broek',
     { over: 'grappig', titel: 'Is je broek nog heel?', rol: 'service', als: { gebeurt: 'zwartrijden', hoe: 'gesprongen' } }, {
-    begin: ['verbaasd', 'Ho, wacht even! Is je broek nog heel? Dat vraag ik altijd als eerste.', {
+    begin: ['verbaasd', 'Ho, wacht even! Is je broek nog heel?', 'Dat vraag ik altijd als eerste.', {
      'Ja, gelukkig.': 'heel', 'Eh. Even voelen.': 'voelen', 'Waarom vraag je dat?': 'waarom' }],
     heel: ['blij', 'Dan heb je geluk gehad. Dat poortje eet zakken. Vorige week nog een hele portemonnee.', {
      'Eet hij ook kaartjes?': 'eten', 'Ik zal het niet meer doen.': 'beloofd' }],

@@ -3,7 +3,8 @@ import { gesprek } from '@/lib/gesprek/schrijf';
 /** Gemeente: wat er verder aan balie 1 tot en met 12 gebeurt. */
 export default [
   gesprek('gemeente-te-vroeg',
-    { over: 'dagelijks', rol: 'gemeente', titel: 'Te vroeg aan de balie', als: { plek: ['hal'], bij: 'gemeentebalie' } }, {
+    { over: 'dagelijks', rol: 'gemeente', titel: 'Te vroeg aan de balie',
+      als: { plek: ['hal'], bij: 'gemeentebalie', speler: 'zit' } }, {
     begin: ['verbaasd', 'O! Jij zit er al. Ik had nog niemand geroepen.', {
      'De stoel was leeg.': 'stoel', 'Is dit niet mijn beurt?': 'beurt', 'Ik ben altijd overal te vroeg.': 'altijd' }],
     stoel: ['blij', 'Dat klopt, daar heb je me. Een lege stoel is ook wel een soort uitnodiging.', {

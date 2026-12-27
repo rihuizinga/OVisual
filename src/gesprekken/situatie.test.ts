@@ -24,7 +24,7 @@ const WOORDEN: Record<string, Woord> = {
   },
   trap: {
     zoek: /\btrap(pen)?\b/i,
-    mits: ({ bij }) => bij === 'trap' || bij === 'roltrap',
+    mits: ({ bij, gebeurt }) => bij === 'trap' || bij === 'roltrap' || gebeurt === 'kinderwagenTrap',
     behalve: {
       'een trap in een verhaal of bij iemand thuis':
         'geluidenvanger hond-aan-het-werk pas-gestopt drumbuur kind-verhuist taart-reunie storingsmonteur '
@@ -39,7 +39,8 @@ const WOORDEN: Record<string, Woord> = {
     behalve: {
       'een bank thuis of ergens anders':
         'hond-aan-het-werk kind-verhuist honderd-waaroms trampoline-storm halte-gemist alle-stations hond-uit-asiel eindpunten '
-        + 'vakantie-met-dobbelsteen annelies-in-de-trein katten-weggeven schoonmaakster delft-kerstboom-lampjes',
+        + 'vakantie-met-dobbelsteen annelies-in-de-trein katten-weggeven schoonmaakster delft-kerstboom-lampjes '
+        + 'weg-scheve-kerk weg-weer-bij-verkeerde-kerk',
       'verzonnen, of juist niet op een bank': 'geheim-agent duif-op-het-perron raad-de-reiziger agent-op-pad',
     },
   },

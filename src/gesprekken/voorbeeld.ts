@@ -41,6 +41,7 @@ export function voorbeeld(als: Voorwaarden = {}): Omgeving {
     ...(als.rijdt !== undefined && { rijdt: als.rijdt }),
     ...(als.ingecheckt !== undefined && { ingecheckt: als.ingecheckt }),
     ...(als.houding && { houding: als.houding[0] }),
+    ...(als.speler && { speler: als.speler }),
     ...(als.heeft && { heeft: [als.heeft] }),
     ...(als.drukte && { drukte: als.drukte[0] }),
     ...(als.vertraging !== undefined && { vertragingMin: als.vertraging ? 9 : 0 }),

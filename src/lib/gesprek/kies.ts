@@ -12,7 +12,9 @@ export type Aanbod =
   | { soort: 'weigert'; zegt: string };
 
 /** Komt iemand hiervoor naar je toe, dan gaat het daar eerst over. Het belangrijkste staat vooraan. */
-const EERST: readonly Gebeurtenis[] = ['zwartrijden', 'fietsdiefstal', 'fietsTerug', 'kaartcontrole'];
+const EERST: readonly Gebeurtenis[] = [
+  'zwartrijden', 'fietsdiefstal', 'fietsTerug', 'kaartcontrole', 'kinderwagenTrap', 'wegvraag', 'verloren', 'zitplaats',
+];
 
 /** In de stad praat niemand over het perron. Wie voor jou komt, zoals de politie, begint overal. */
 const hoortHier = ({ als }: Gesprek, { plek }: Omgeving) =>

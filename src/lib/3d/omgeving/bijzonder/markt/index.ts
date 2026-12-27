@@ -4,62 +4,23 @@ import { afstandKm } from '@/lib/afstand';
 import type { Gevelstand } from '../../pand/materiaal';
 import * as gevels from './gevels';
 import * as kerk from './kerk';
+import { maakHugoDichtbij } from './kerk/hugoDichtbij';
 import { maakDuiven } from './leven/duiven';
 import { maakMarktfietsen } from './leven/fietsen';
 import { maakMarktmateriaal } from './materiaal';
-import { maakStandplaats, type Werkstuk } from './neerzetten';
+import type { Werkstuk } from './neerzetten';
 import { maakDraaiorgel, orgelkast } from './orgel';
 import * as oudekerk from './oudekerk';
 import * as stadhuis from './stadhuis';
 import { maakTerras } from './terras';
 import * as waag from './waag';
-import { maakMetselaar, type Metselaar } from './vorm/metselaar';
-import { bouwAlles, voegSamen, type Gebouw } from './vorm/stap';
+import { maakBouwwerk } from './vorm/bouwwerk';
+import { voegSamen } from './vorm/stap';
 
 /** Verder dan dit staat er niets: dan ligt de stad achter de horizon. */
 const ZICHTBAAR_KM = 3;
-/** Binnen deze afstand bouwen we de fijne versie; pas een stuk verder weg gaat hij weer weg, zodat hij niet knippert. */
-const FIJN_M = 230;
-const WEG_M = 290;
 /** Zoveel tijd per beeld mag het bouwen kosten. */
 const TIJD_MS = 3;
-
-/** Eén gebouw: van ver een eenvoudige vorm, van dichtbij een fijne die in stukjes ontstaat. */
-function maakBouwwerk({ STAPPEN, ...plaats }: Gebouw, materiaal: THREE.Material): Werkstuk {
-  const { groep, zet, ver, voegToe } = maakStandplaats(plaats);
-  const zetNeer = (m: Metselaar) => voegToe(new THREE.Mesh(m.klaar(), materiaal));
-  const grof = maakMetselaar();
-  bouwAlles(grof, STAPPEN, false);
-  const eenvoudig = zetNeer(grof);
-  let fijn: THREE.Mesh | null = null;
-  let bezig: { m: Metselaar; stap: number } | null = null;
-  function ruimFijnOp() {
-    fijn?.removeFromParent();
-    fijn?.geometry.dispose();
-    fijn = bezig = null;
-    eenvoudig.visible = true;
-  }
-  return {
-    groep, zet,
-    ververs(camera, tot) {
-      const afstand = ver(camera);
-      if (afstand > WEG_M && (fijn || bezig)) ruimFijnOp();
-      if (fijn || (afstand > FIJN_M && !bezig)) return false;
-      bezig ??= { m: maakMetselaar(), stap: 0 };
-      while (bezig.stap < STAPPEN.length && performance.now() < tot) if (!STAPPEN[bezig.stap]!(bezig.m, true)) bezig.stap++;
-      if (bezig.stap < STAPPEN.length || performance.now() >= tot) return true;
-      fijn = zetNeer(bezig.m);
-      eenvoudig.visible = false;
-      bezig = null;
-      return true;
-    },
-    opruimen() {
-      ruimFijnOp();
-      eenvoudig.geometry.dispose();
-      groep.removeFromParent();
-    },
-  };
-}
 
 /** Stadhuis, Waag, beide kerken en de terrassen rond de Markt in Delft; ze bestaan alleen als je in de buurt bent. */
 export function maakMarkt(stand: Gevelstand) {
@@ -73,10 +34,16 @@ export function maakMarkt(stand: Gevelstand) {
   function bouw() {
     const steen = maakMarktmateriaal(stand);
     const groep = new THREE.Group();
+    const { materiaal, vloeiend } = steen;
+    const hugo = maakHugoDichtbij(materiaal);
     const werken = [
-      ...[voegSamen(stadhuis, gevels, waag), voegSamen(kerk, orgelkast), oudekerk].map((gebouw) => maakBouwwerk(gebouw, steen.materiaal)),
-      maakTerras(steen.materiaal), maakMarktfietsen(), maakDuiven(steen.materiaal, stand.lampen),
-      maakDraaiorgel(steen.materiaal),
+      // Hugo voor de kerk: gaat de fijne weg, dan zet de kerk in hetzelfde beeld de gewone terug.
+      hugo,
+      // De huizen liggen om het hele plein heen; los ervan valt het stadhuis weg zodra je de andere kant op kijkt.
+      maakBouwwerk(voegSamen(stadhuis, waag), vloeiend()), maakBouwwerk(gevels, vloeiend()),
+      maakBouwwerk(voegSamen(kerk, orgelkast), vloeiend(), hugo.staatEr),
+      maakBouwwerk(oudekerk, vloeiend()), maakTerras(vloeiend()), maakMarktfietsen(), maakDuiven(materiaal, stand.lampen),
+      maakDraaiorgel(materiaal),
     ];
     for (const werk of werken) groep.add(werk.groep);
     return { groep, steen, werken };

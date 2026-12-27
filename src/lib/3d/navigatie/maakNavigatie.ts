@@ -1,6 +1,7 @@
 import type { Loopwensen, Navigatie, Plaats } from '../wereld/typen';
 import { maakCellen } from './cellen';
 import { maakLooppunten, type Looppunt } from './looppunten';
+import { maakRolstoel } from './rolstoel';
 import { maakStaan } from './staan';
 import { maakStap } from './stap';
 import { maakTreden, type Traptreden } from './treden';
@@ -35,7 +36,7 @@ export function maakNavigatie(deel: Parameters<Navigatie['voegToe']>[0] = { vloe
   const punten = maakLooppunten(cellen, staan);
   let vergeten = 0;
   const graaf = maakVloergraaf(cellen, punten);
-  const zoek = maakRoutezoeker(punten, graaf, () => void vergeten++);
+  const zoek = maakRoutezoeker(punten, graaf, maakRolstoel(cellen, staan), () => void vergeten++);
   const stand: Wereldstand = { anders: 0, erbij: 0 };
   const rij = maakWerkrij<Plaats[]>(stand, () => zoekVooruit(cellen, punten, graaf.stukVan));
   const voegToe: Navigatie['voegToe'] = ({ vloeren, hindernissen = [] }) => {

@@ -94,29 +94,20 @@ test('valt het rekenen op de achtergrond om, dan komt de straat toch', async () 
   expect(bijStraat).toHaveBeenCalledOnce();
 });
 
-test('de foto ligt onder het water als dat er is, en anders vlak onder de straat', () => {
-  const hoogte = (kaart: Kaartstuk[]) => {
-    const grond = { foto: new THREE.Texture(), cirkel: { value: new THREE.Vector3() }, zetCirkel: vi.fn() };
-    return maakBuitengrond({ grond, midden: DELFT, kaart, openingen: [], vraagBeeld: vi.fn() }).groep.children[0]!.position.y;
-  };
-  expect(hoogte([WEG, GRACHT])).toBeLessThan(-1.1);
-  expect(hoogte([WEG])).toBeCloseTo(-0.13, 6);
-});
-
-test('een diepe gracht trekt de foto niet mee omlaag, anders ligt hij dwars door de fietsenstalling van Delft', () => {
+test('de foto ligt vlak onder de straat en alleen bij gewoon water dieper, anders ligt hij dwars door de fietsenstalling van Delft', () => {
   const vak = (x: number): Punt[] => [[x, 0], [x + 20, 0], [x + 20, 40], [x, 40]];
   const water = { soort: 'water', peil: 'water' } as const;
   const delen = [{ ...water, ringen: [vak(10)] }, { ...water, ringen: [vak(100)], diepte: 2.25 }];
   const grond = { foto: new THREE.Texture(), cirkel: { value: new THREE.Vector3() }, zetCirkel: () => {} };
   const straat = maakBuitengrond({ grond, midden: DELFT, kaart: { delen }, openingen: [], vraagBeeld: () => {} });
   const foto = straat.groep.children[0] as THREE.Mesh;
-  expect(foto.position.y).toBeCloseTo(-1.65);
   foto.updateMatrixWorld();
   const omlaag = new THREE.Vector3(0, -1, 0);
-  const raakt = (x: number) => new THREE.Raycaster(new THREE.Vector3(x, 5, 20), omlaag).intersectObject(foto).length > 0;
-  expect(raakt(50)).toBe(true);
+  const hoogte = (x: number) => new THREE.Raycaster(new THREE.Vector3(x, 5, 23), omlaag).intersectObject(foto)[0]?.point.y;
+  expect(hoogte(63)).toBeCloseTo(-0.13);
+  expect(hoogte(17), 'onder gewoon water').toBeCloseTo(-1.65);
   // Boven het diepe water zou hij het water bedekken.
-  expect(raakt(110)).toBe(false);
+  expect(hoogte(111)).toBeUndefined();
   straat.opruimen();
 });
 
@@ -124,7 +115,9 @@ test('de ondergrond is open waar je naar beneden kunt, ook als twee openingen ov
   const trap: Punt[] = [[2, 2], [8, 2], [8, 12], [2, 12]];
   // De eigen vloer van het station ligt om de trap heen en is niet bol.
   const vloer: Punt[] = [[0, 0], [30, 0], [30, 10], [12, 10], [12, 30], [0, 30]];
-  const vlak = maakOndergrond(new THREE.Texture(), -1.6, [trap, vloer, [[100, 100], [110, 100], [110, 130], [100, 130]]], 420);
+  const vlak = maakOndergrond(new THREE.Texture(), {
+    openingen: [trap, vloer, [[100, 100], [110, 100], [110, 130], [100, 130]]], water: [],
+  }, 420);
   const straal = new THREE.Raycaster();
   vlak.updateMatrixWorld();
   const geraakt = (x: number, z: number) => {
@@ -133,5 +126,5 @@ test('de ondergrond is open waar je naar beneden kunt, ook als twee openingen ov
   };
   // Van boven gezien, dus het vlak kijkt ook echt omhoog.
   expect([geraakt(5, 5), geraakt(20, 5), geraakt(5, 25), geraakt(105, 115)]).toEqual([0, 0, 0, 0]);
-  expect([geraakt(20.3, 17.1), geraakt(-5.7, 5.2), geraakt(105.3, 141.9), geraakt(400, -390)]).toEqual([1, 1, 1, 1]);
+  expect([geraakt(20.3, 17.1), geraakt(-5.7, 5.2), geraakt(105.3, 141.9), geraakt(401.3, -390.6)]).toEqual([1, 1, 1, 1]);
 });

@@ -120,8 +120,10 @@ function zetInrichting(
   // Vraagt de conducteur om je pas, dan gaat dat voor.
   const praters = () => controle?.dingen() ?? reizigers.praat?.dingen(speler.stand(), speler.stoel() !== null) ?? [];
   const inBus = () => bussen?.bedienbaar(speler.stand()) ?? [];
+  const borden = () => (halte.rit() ? [] : aarde.infoborden(speler.stand(), bijMelding));
   const teVoet = () =>
-    [...vast, ...(piano?.dingen ?? []), ...winkels.bedienbaar(), ...halte.bedienbaar(), ...inBus(), ...zitten.dingen(), ...praters()];
+    [...vast, ...(piano?.dingen ?? []), ...winkels.bedienbaar(), ...halte.bedienbaar(), ...inBus(), ...borden(),
+      ...zitten.dingen(), ...praters()];
   // In de trein of de bus blijven de fietsen achter. Met een fiets bij je kun je de bus niet in; de deur zegt waarom.
   const zonderFiets = () => halte.rit() !== null || (bussen?.binnen() ?? false);
   const dingen = () => (zonderFiets() ? teVoet() : fiets.dingen(teVoet, () => metFiets(inBus(), bijMelding)));
@@ -258,6 +260,7 @@ export function maakStationsdeel(
       eerder(wereld);
       eerder(reizigers);
       if (bussen) eerder(bussen);
+      inrichting.winkels.ontruim();
       halte.ontruim();
     },
     hier: hier(wanden),

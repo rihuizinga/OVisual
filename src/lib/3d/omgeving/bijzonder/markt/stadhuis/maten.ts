@@ -47,3 +47,11 @@ export const TOREN = {
 export const SCHOORSTENEN = [[9, -6.5], [-9, -6.5], [9, -16.7], [-9, -16.7]] as const;
 /** Bovenkant van de steen; het smeedijzeren kroontje erop is te dun voor de hoogtekaart. */
 export const SCHOORSTEEN_TOP = 20.9;
+
+/**
+ * Twee lange rijen gestalde fietsen langs de linkerkant, gemeten in de luchtfoto. Hoeveel er staan is geschat; op de foto staat
+ * het er vol.
+ */
+export const FIETSVAKKEN = [[-17.7, -13.8, -22.6, -1.6]] as const;
+/** Het midden van elke rij, met waar hij begint en eindigt. */
+export const FIETSRIJEN = FIETSVAKKEN.flatMap(([x0, x1, z0, z1]) => [0.25, 0.75].map((deel) => [x0 + (x1 - x0) * deel, z0, z1] as const));

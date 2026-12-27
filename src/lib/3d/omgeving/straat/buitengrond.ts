@@ -14,10 +14,11 @@ import { zoekGevelranden } from './kaart/gevelranden';
 import { zoekBrugranden } from './kaart/brugranden';
 import { leesKaart, type Kaartstuk } from './kaart/leesKaart';
 import { maakOndergrond } from './ondergrond';
+import { maakGolf } from './hoogte/golf';
 import { maakStraatrekenaar } from './rekenaar';
 import { ZICHT_M } from './rekenStraat';
 import { maakStraatvorm } from './straatvorm';
-import { hoogteVan, PEILHOOGTE, type Gronddeel } from './typen';
+import { hoogteVan, type Gronddeel } from './typen';
 import { maakZoeker } from './kaart/zoekGrond';
 
 /** Pas na zoveel meter lopen schuift de straat mee. Dat is ruim binnen het deel dat je scherp ziet. */
@@ -44,37 +45,34 @@ interface Opzet {
   vraagBeeld: () => void;
 }
 
-/** De luchtfoto onder de straten, zichtbaar zodra die er liggen. */
-function legFotoOnder(delen: readonly Gronddeel[], openingen: Opzet['openingen'], foto: Opzet['grond']['foto'], straal: number) {
-  // Onder diep water ligt geen foto: op die diepte loopt hij dwars door ruimtes onder de straat, zoals een fietsenstalling.
-  const [diep, gewoon] = [delen.filter(({ diepte }) => diepte), delen.filter(({ diepte }) => !diepte)];
-  const open = [...openingen, ...diep.map(({ ringen }) => ringen[0]!)];
-  const onder = maakOndergrond(foto, Math.min(PEILHOOGTE.laag, ...gewoon.map(hoogteVan)), open, straal);
-  onder.visible = false;
-  return onder;
+/** Onder diep water ligt geen foto: op die diepte loopt hij dwars door ruimtes onder de straat, zoals een fietsenstalling. */
+export function ondergrondvlakken(delen: readonly Gronddeel[], openingen: readonly (readonly Punt[])[]) {
+  const water = delen.filter(({ peil }) => peil === 'water');
+  const ringen = (diep: boolean) => water.filter(({ diepte }) => !!diepte === diep).map(({ ringen: [ring] }) => ring!);
+  return { openingen: [...openingen, ...ringen(true)], water: ringen(false) };
 }
 
 /** Echte straten, stoepen, groen en water rond een wandelaar. Tot ze klaar zijn, blijft de luchtfoto liggen. */
 export function maakBuitengrond(opzet: Opzet) {
   const { grond, midden, kaart, openingen, bodemOpen = [], straal = STRAAL_M, begin = [0, 0], fotoKlaar, maand, vraagBeeld } = opzet;
   const delen = 'delen' in kaart ? kaart.delen : leesKaart(kaart, midden);
+  const golf = maakGolf({ midden });
   const verte: Verte = { foto: { value: grond.foto }, maat: { value: straal * 2 }, cirkel: grond.cirkel };
   const vorm = maakStraatvorm(verte);
-  const onder = legFotoOnder(delen, [...openingen, ...bodemOpen], grond.foto, straal);
+  const onder = maakOndergrond(grond.foto, ondergrondvlakken(delen, [...openingen, ...bodemOpen]), straal, golf);
+  onder.visible = false;
   // De straten verderop hebben een andere straal; het plein hoort alleen bij die van het station.
   const plein = straal === STRAAL_M ? maakStationsplein({ delen, midden, cirkel: grond.cirkel, maand }) : null;
   const buurt = plein && maakBuurt({ delen, midden, cirkel: grond.cirkel, maand });
   const zoek = maakZoeker(delen.filter(({ ringen }) => ringen[0]));
   const brugranden = zoekBrugranden(delen, zoek);
-  const bruggen = maakBruggen(brugranden, verte);
-  const groep = new THREE.Group().add(onder, vorm.groep, bruggen.groep);
-  if (plein) groep.add(plein.groep);
-  if (buurt) groep.add(buurt.groep);
+  const bruggen = maakBruggen(brugranden, verte, golf);
+  const groep = new THREE.Group().add(onder, vorm.groep, bruggen.groep, ...[plein, buurt].flatMap((deel) => deel?.groep ?? []));
   let gemeld = () => {};
   const klaar = new Promise<void>((af) => (gemeld = af));
   const beeld = () => (fotoIsEr(grond.foto) ? (grond.foto.image as HTMLImageElement) : null);
   const straatdelen = delen.filter((deel) => !plein?.weg.has(deel));
-  const rekenaar = maakStraatrekenaar({ delen: straatdelen, openingen, straal }, beeld(), (uit) => {
+  const rekenaar = maakStraatrekenaar({ delen: straatdelen, openingen, straal, ligging: { midden } }, beeld(), (uit) => {
     vorm.zet(uit);
     onder.visible = true;
     grond.zetCirkel(uit.midden[0], uit.midden[1], ZICHT_M);
@@ -82,7 +80,7 @@ export function maakBuitengrond(opzet: Opzet) {
     vraagBeeld();
   });
   const gevels = () => zoekGevelranden(delen, zoek);
-  const spullen = maakSpullen({ midden, zoek, openingen, brugranden, gevels, bijInleg: rekenaar.zetInleg, maand, plein, buurt });
+  const spullen = maakSpullen({ midden, zoek, openingen, brugranden, gevels, bijInleg: rekenaar.zetInleg, maand, plein, buurt, golf });
   groep.add(spullen.groep);
   if (!beeld()) void fotoKlaar?.then(() => rekenaar.zetFoto(beeld()));
   let laatste = begin;
@@ -104,7 +102,7 @@ export function maakBuitengrond(opzet: Opzet) {
     hoogteOp(x: number, z: number): number {
       const deel = zoek([x, z]);
       if (!isBegaanbaar(deel)) return 0;
-      return hoogteVan(deel) + (plein?.bolling(x, z) ?? 0);
+      return golf.hoogte([x, z], hoogteVan(deel)) + (plein?.bolling(x, z) ?? 0);
     },
     opruimen() {
       rekenaar.stop();

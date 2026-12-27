@@ -1,3 +1,4 @@
+import type { Straathoogte } from '../straat/hoogte/straathoogte';
 import type { Buurt, Tegelvorm } from './typen';
 
 /** Wat meer dan drie meter boven de straat begint, staat echt hoger, zoals een huisje op een perron. Lager komt bijna niet voor. */
@@ -79,4 +80,14 @@ export function zetOpStraat(tegel: Tegelvorm) {
     omlaag.set(nummer, hoger > HOOGSTENS_HOGER_M || hoger < -HOOGSTENS_LAGER_M ? straat : voet.y);
   }
   gebouw.forEach((nummer, i) => (plek[i * 3 + 1]! -= omlaag.get(nummer)!));
+}
+
+/** Zet gebouwen op een lagere straat mee omlaag. Op een helling telt het laagste punt, zodat er nergens een kier onder zit. */
+export function zakMetStraat({ plek, gebouw, panden }: Tegelvorm, kenmerken: Buurt['kenmerken'], straat: Straathoogte) {
+  const omlaag = new Map<number, number>();
+  gebouw.forEach((nummer, i) => {
+    if (kenmerken[panden[nummer]?.bag ?? '']?.opPlein) return;
+    omlaag.set(nummer, Math.min(omlaag.get(nummer) ?? 0, straat(plek[i * 3]!, plek[i * 3 + 2]!)));
+  });
+  gebouw.forEach((nummer, i) => (plek[i * 3 + 1]! += omlaag.get(nummer) ?? 0));
 }

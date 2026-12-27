@@ -58,10 +58,22 @@ export function plaat(m: Metselaar, omtrek: readonly Punt2[], achter: number, vo
   });
 }
 
-/** Staand blok zonder bodem, van hoek tot hoek. Met `dek` null ook zonder bovenkant, voor wat onder een leuning verdwijnt. */
+/**
+ * Staand blok zonder bodem, van hoek tot hoek. Met `dek` null ook zonder bovenkant, voor wat onder een leuning verdwijnt.
+ * Begint het op z = 0, dan staat het tegen een muur en laten we de achterkant weg.
+ */
 export function blok(m: Metselaar, [x0, y0, z0]: Plek3, [x1, y1, z1]: Plek3, verf: Verf, dek: Verf | null = verf) {
-  zuil(m, [[x0, z1], [x1, z1], [x1, z0], [x0, z0]], y0, y1, verf, { dek });
+  zuil(m, [[x0, z1], [x1, z1], [x1, z0], [x0, z0]], y0, y1, verf, { dek, rug: z0 !== 0 });
 }
+
+/** Blok waarvan je de achterkant nooit ziet, zoals een lijst op een muur. */
+export function opMuur(m: Metselaar, [x0, y0, z0]: Plek3, [x1, y1, z1]: Plek3, verf: Verf) {
+  zuil(m, [[x0, z1], [x1, z1], [x1, z0], [x0, z0]], y0, y1, verf, { rug: false });
+}
+
+/** Rechtop staand plaatje dat je van voren ziet: van ver genoeg voor een spijl. */
+export const plaatje = (m: Metselaar, x: number, half: number, van: number, tot: number, z: number, verf: Verf) =>
+  m.vlak([[x - half, van, z], [x + half, van, z], [x + half, tot, z], [x - half, tot, z]], verf);
 
 interface Zuilopties {
   /** Maat van de bovenkant ten opzichte van de onderkant. */
@@ -69,14 +81,18 @@ interface Zuilopties {
   /** Waar de zuil naartoe krimpt. */
   as?: Punt2;
   dek?: Verf | null;
+  /** De derde zijde; bij een blok is dat de achterkant. */
+  rug?: boolean;
 }
 
 /** Muren rondom een grondvorm `[x, z]`, tegen de klok in gezien van boven. Met `krimp` 0 wordt het een spits. */
 export function zuil(
-  m: Metselaar, grond: readonly Punt2[], van: number, tot: number, verf: Verf, { krimp = 1, as = [0, 0], dek = verf }: Zuilopties = {},
+  m: Metselaar, grond: readonly Punt2[], van: number, tot: number, verf: Verf,
+  { krimp = 1, as = [0, 0], dek = verf, rug = true }: Zuilopties = {},
 ) {
   const boven = grond.map(([x, z]): Plek3 => [as[0] + (x - as[0]) * krimp, tot, as[1] + (z - as[1]) * krimp]);
   grond.forEach(([ax, az], i) => {
+    if (i === 2 && !rug) return;
     const j = (i + 1) % grond.length;
     const [bx, bz] = grond[j]!;
     const zijde: Plek3[] = [[ax, van, az], [bx, van, bz], boven[j]!];

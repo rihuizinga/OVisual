@@ -88,13 +88,13 @@ export function maakReis({ bron, bijBericht }: Pick<Luisteraars, 'bron' | 'bijBe
     const rit = oud.halte.rit();
     const nieuw = vooruit?.neem();
     if (!rit || !nieuw) return null;
-    const { speler, kijker, toneel } = doek;
-    const { y } = speler.stand();
+    const [{ speler, kijker, toneel }, { y }] = [doek, doek.speler.stand()];
     nieuw.grond.neem();
     const waar = nieuw.bouw.halte.ontvang(rit.stop(), nu);
     if (!waar) throw new Error('Het spoor van aankomst staat niet op de kaart');
     acties.vergeet();
     stil();
+    stil = () => {};
     toneel.scene.remove(rit.groep, oud.anker);
     speler.gaMee(waar.plaats, waar.draai);
     kijker.gaMee(waar.draai, waar.plaats.y - y);

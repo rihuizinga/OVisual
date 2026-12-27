@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { BOVENBEEN, HEUP, ONDERBEEN } from '../vorm/skelet';
-import { staandeel, zetGang } from './gang';
+import { zetGang } from './gang';
+import { staandeel } from './lopen/tempo';
 import { POSE, POSE_MAAT, VOET } from './pose';
 
 /** Knie van het standbeen in graden, van neerkomen tot afzetten; 0 is recht. */

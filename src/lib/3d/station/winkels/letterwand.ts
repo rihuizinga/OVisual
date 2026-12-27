@@ -8,8 +8,9 @@ import { DONKERSTAAL } from '../onderdelen/verven';
 import type { Pandmaat, Winkelpand } from './pand';
 import type { Zaak } from './zaak';
 
-const WAND = { kleur: '#f3f0e8', ruw: 0.6 };
+const WAND = { kleur: '#f2f4f5', ruw: 0.6 };
 /** Gewone hoogte van de letters op de wand, hoe fijn ze getekend zijn, en de maat van het ronde bordje. */
+const BORD_LOS_M = 0.3;
 const [LETTER_M, PX_PER_M, ROND_M, ROND_PX] = [0.44, 320, 0.74, 192];
 
 /** Witte wand boven de winkel met losse, verlichte letters, en waar dat zo is een rond bordje dat haaks naar voren steekt. */
@@ -29,11 +30,14 @@ export function hangLetterwand(plaats: Bouwplaats, pand: Winkelpand, { op, blok 
   [beeld.colorSpace, beeld.anisotropy] = [THREE.SRGBColorSpace, 8];
   const vlak = new Oppervlak();
   const midden = pand.letters ?? 0;
-  const [x, z] = op(-0.06, midden);
-  plak(vlak, vel, { x: 0, y: 0, b: lb, h: lh }, [lang * letterhoogte, letterhoogte], { x, y: y + (hoog + top) / 2, z, graden });
-  // Een bord hangt los van de wand, op twee pinnen.
+  const [x, z] = op(bord ? -BORD_LOS_M : -0.06, midden);
+  const stand = { x, y: y + (hoog + top) / 2, z, graden };
+  plak(vlak, vel, { x: 0, y: 0, b: lb, h: lh }, [lang * letterhoogte, letterhoogte], stand);
+  // Een bord hangt vrij voor de wand, op twee pinnen.
   if (bord) {
-    for (const opzij of [-0.3, 0.3]) plaats.lak(blok([0.03, 0.03, 0.04], [-0.02, (hoog + top) / 2, midden + opzij], DONKERSTAAL));
+    for (const opzij of [-0.3, 0.3]) {
+      plaats.lak(blok([0.03, 0.03, BORD_LOS_M], [-BORD_LOS_M / 2, (hoog + top) / 2, midden + opzij], DONKERSTAAL));
+    }
   }
   if (rond) {
     const [ver, opzij, hoogte] = [-0.5, breed / 2 - 0.6, hoog - 0.28];

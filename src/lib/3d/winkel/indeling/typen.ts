@@ -79,7 +79,15 @@ export interface Sluis {
   uitgang: readonly [x: number, breed: number];
 }
 
+/** Glazen voorkant met in het midden een opening van `deur` meter naar elke kant. */
+export interface Pui {
+  deur: number;
+  /** Rek met bosjes bloemen, buiten naast de deur. */
+  bloemen: { x: number; z: number; breed: number; diep: number; hoog: number } | null;
+}
+
 export interface Indeling extends Winkelmaat {
+  pui: Pui | null;
   meubels: readonly Meubel[];
   vakken: readonly Vakplek[];
   deuren: readonly Deurplek[];

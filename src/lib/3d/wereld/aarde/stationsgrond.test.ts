@@ -7,7 +7,6 @@ import { ligtIn } from '../../spoor/wereld';
 import { laadKaart, type Proefcode } from '../../station/algemeen/proef/laad';
 import { bouwStationswereld } from '../../station/bouwStationswereld';
 import type { Vloer } from '../typen';
-import { zoekOnderStraat } from './onderStraat';
 import { leesDelft } from '../plaats/delftseStraat';
 
 /** Zo hoog hangt de camera achter je boven de vloer. */
@@ -43,7 +42,7 @@ test.each(['DT', 'UT'] as const)('in %s ligt de grond nergens tussen de vloer on
   const grond = { foto: new THREE.Texture(), cirkel: { value: new THREE.Vector3() }, zetCirkel: () => {} };
   const straat = maakBuitengrond({
     grond, midden: { lat: 52, lng: 4.36 }, kaart: { delen: WATER },
-    openingen: [...station.gaten, ...station.vervangt], bodemOpen: zoekOnderStraat(station.vloeren),
+    openingen: [...station.gaten, ...station.vervangt],
     vraagBeeld: () => {},
   });
   const foto = straat.groep.children[0]!;

@@ -15,7 +15,9 @@ import type { Stelsel } from './basis/stelsel';
 import { bouwDelft } from './delft/bouwDelft';
 import { kiesIdentiteit } from './identiteit';
 import type { Deurwerk } from './bewegend/deuren';
-import type { Stationswinkel, UitgewerktStation } from './typen';
+import type { Halborden } from './bewegend/halborden';
+import type { Schermen } from './bewegend/schermen';
+import type { Stationswinkel, UitgewerktStation, Vertrekregel } from './typen';
 import { maakZicht, type Lagen, type Zicht } from './zicht/maakZicht';
 
 interface Opties {
@@ -82,8 +84,8 @@ export function* werkStationswereld(
   if (!deel) return ruimMaterialenOp(materialen);
   const { plaats, schermen, deurwerk, gaten, vervangt, sporen } = deel;
   const zicht: Zicht = deel.zicht;
-  const leeg = { stalling: undefined, piano: undefined, informatie: undefined, gemist: undefined };
-  const { stalling, piano, informatie, gemist } = { ...leeg, ...deel };
+  const leeg = { stalling: undefined, piano: undefined, informatie: undefined, gemist: undefined, halborden: undefined };
+  const { stalling, piano, informatie, gemist, halborden } = { ...leeg, ...deel };
   const { stelsel } = plaats;
   const { lagen, ververs } = yield* plaats.bouw(zicht.diep?.grens);
   const vloerplekken = yield* maakDweilplekken(stelsel, plaats.vloeren, plaats.hindernissen);
@@ -112,7 +114,7 @@ export function* werkStationswereld(
     ...inWereld(stelsel, { gaten, vervangt, sporen }),
     basis: deel.y - PERRON_Y,
     ...voorMensen(deurwerk),
-    zetVertrekken: schermen.zetVertrekken,
+    ...voorBorden(schermen, halborden),
     zetLampen(sterkte) {
       materialen.licht.hal.value = 0.42 + 0.3 * sterkte;
     },
@@ -127,6 +129,15 @@ export function* werkStationswereld(
     opruimen: () => ruimAllesOp(groep, stalling),
   };
 }
+
+/** Vertrektijden voor alle borden; het scherm met de trams hangt niet op elk station. */
+const voorBorden = (schermen: Schermen, halborden?: Halborden) => ({
+  zetVertrekken(regels: readonly Vertrekregel[]) {
+    schermen.zetVertrekken(regels);
+    halborden?.zetTreinen(regels);
+  },
+  ...(halborden && { zetTrams: halborden.zetTrams }),
+});
 
 function ruimMaterialenOp(materialen: Stationsmaterialen): null {
   for (const materiaal of Object.values(materialen)) if (materiaal instanceof THREE.Material) materiaal.dispose();

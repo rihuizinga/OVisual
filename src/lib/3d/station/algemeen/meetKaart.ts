@@ -8,6 +8,7 @@ import { zetOpSpoor } from './bron/opSpoor';
 import { verdeelSporen } from './bron/spoornummers';
 import { herstelPaden, sluitTrappenAan } from './bron/trapherstel';
 import { legBordessen, vulPerronsAan } from './perron/aanvullen';
+import { metOmtrek } from './helling/helling';
 import { lengteas } from '../vorm';
 import { isTrein } from '../../navigatie/vloeren/vloerenVanPlattegrond';
 import type { Kopplan } from './kophal/kopvloer';
@@ -69,6 +70,9 @@ export function meetKaart(bron: Plattegrond, voorhal?: Voorhal, kophal = false):
   const { plattegrond, verlengd } = herstelPaden(bron, naar, voorhal && { voorhal, stelsel });
   const alles = vloerenVanPlattegrond(plattegrond, naar);
   sluitTrappenAan(alles);
+  if (voorhal?.achterhelling) {
+    alles.vloeren = metOmtrek(alles.vloeren, voorhal.achterhelling.map((punt) => stelsel.naarWereld(...punt)));
+  }
   const stopplekken = zetOpSpoor(plattegrond.nummers
     .filter(({ soort }) => soort === 'trein')
     .map(({ nummer, plek }) => ({ nummer, plek: naar([plek.lat, plek.lng]) })), alles.treinsporen);

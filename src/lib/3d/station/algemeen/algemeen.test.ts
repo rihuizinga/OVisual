@@ -16,12 +16,12 @@ interface Verwacht {
 const STATIONS: Record<Proefcode, Verwacht> = {
   UT: { trapvrij: true },
   ASD: {},
-  RTD: { trapvrij: true },
+  RTD: { geschat: 7, trapvrij: true },
   GVC: { geschat: 1, trapvrij: true },
   AMF: { trapvrij: true },
   HT: { trapvrij: true },
   SHL: { trapvrij: true },
-  HTN: { trapvrij: true },
+  HTN: { geschat: 1, trapvrij: true },
   CL: { geschat: 1 },
   GV: { geschat: 9 },
   DTCP: { trapvrij: true },
@@ -54,6 +54,15 @@ describe.each(Object.entries(STATIONS) as [Proefcode, Verwacht][])('station %s u
         expect(route, `${van.id} naar ${naar.id}`).not.toBeNull();
         expect(Math.min(...langs(route!).map(totSpoor))).toBeGreaterThan(1.2);
       }
+    }
+  });
+
+  test('naar elk perron is er vanaf de straat een weg met de trap, heen en terug, dus ook als de lift stilstaat', () => {
+    const wensen = { metKaart: true, zonderLiften: true };
+    const uitgangen = station.plekken.filter(({ soort }) => soort === 'ingang');
+    for (const { plek } of vast) {
+      expect(uitgangen.some((uitgang) => navigatie.route(uitgang, plek, wensen)), `heen naar ${plek.id}`).toBe(true);
+      expect(uitgangen.some((uitgang) => navigatie.route(plek, uitgang, wensen)), `terug van ${plek.id}`).toBe(true);
     }
   });
 

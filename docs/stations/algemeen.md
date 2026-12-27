@@ -87,6 +87,14 @@ van die hal. Daaronder ligt vloer tot aan de stootblokken en de perrons, en elke
 
 Het gebouw zelf, de winkels en de poortjes ontbreken nog.
 
+## Hellingen naar de straat
+
+Komt een gang schuin omhoog tot de straat (`helling/`), dan gaat de straat daar open tot drie meter diep, met muren en een hek erlangs.
+Dieper ligt er een dak op. Een proef loopt alle hellingen en trappen van twaalf stations na: nergens loop je door dichte bestrating.
+
+Aan de achterkant van Den Haag HS tekent de kaart alleen een looplijn. De helling loopt daar tussen de twee winkelgebouwen uit 2022 door
+(BAG, BGT); hoe breed en hoe steil hij is, is een schatting.
+
 ## Aangevulde perrons
 
 De kaart laat perron weg waar een kiosk, trap of lift staat. Blijft er minder dan twee meter over, dan vullen we het aan tot de breedte
@@ -105,16 +113,21 @@ Gemeten met de echte navigatie, zie `algemeen.test.ts`. "Zonder trap" geldt tuss
 | --- | --- | --- | --- | --- |
 | Utrecht Centraal | alle | ja | geen | |
 | Amsterdam Centraal | alle | alleen niet naar `perron:15` (14b en 15b) | geen | |
-| Rotterdam Centraal | alle | ja | geen | |
+| Rotterdam Centraal | alle | ja | zeven, op de perrons waar de kaart alleen een lift kent | |
 | Den Haag Centraal | alle | ja, ook van en naar de straat, over de halvloer | één verlengde trap | |
 | Amersfoort Centraal | alle | ja | geen | |
 | 's-Hertogenbosch | alle | ja, ook van en naar de straat, over drie geschatte bordessen | geen | |
 | Schiphol | alle | ja, over drie geschatte bordessen; van en naar de ingangen nog niet | geen | |
-| Houten | alle | ja | geen | |
+| Houten | alle | ja | één, waar de kaart alleen een lift kent | |
 | Den Haag HS | alle | alleen naar `perron:3` en `perron:4` (spoor 3 tot en met 6) | zes verlengde trappen, twee in de hal en het trapje naar spoor 1 | |
 | Delft Campus | alle | ja, tussen de perrons; twee liften gaan van de loopbrug naar de straat | geen | |
 | Schiedam Centrum | alle met een spoor | alleen tussen `perron:2` en `perron:3` (spoor 2, 3 en 5) en de straat | één, op `perron:2` (spoor 5) | `perron:1`, een strook zonder spoor |
 | Culemborg | alle | alleen `perron:0`, vanaf de straat; `perron:1` heeft in de bron geen lift | één, op `perron:0` (spoor 2) | |
+
+Van de straat naar elk perron is er ook een weg met de trap, voor als een lift stilstaat; dat test `algemeen.test.ts` op elk station.
+Kent de kaart bij een perron alleen een lift, dan komt er een geschatte trap (`overDeTrap` in `samenhang.ts`). In Rotterdam staan in de
+kaart geen trappen tussen de passage en de perrons. In het echt zijn ze er wel, met roltrappen: plek, breedte en aantal zijn bij ons een
+schatting, en er komt er nu één per perron.
 
 Twee stations waar spoor 1 alleen een trap heeft, en waarom daar geen lift bij staat:
 

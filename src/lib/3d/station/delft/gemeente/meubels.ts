@@ -35,7 +35,7 @@ function plaat([breed, diep]: readonly [number, number], rond: number, y: number
 }
 
 /** Grijze stoffen kuip op een dun wit frame. */
-function stoel(): Vorm[] {
+export function stoel(): Vorm[] {
   const poten = [-0.2, 0.2].flatMap((x) => [
     stang([x, 0, 0.2], [x * 0.9, 0.42, 0.16], 0.012, LAKWIT, 5), stang([x, 0, -0.22], [x * 0.9, 0.42, -0.14], 0.012, LAKWIT, 5),
     stang([x, 0.01, 0.2], [x, 0.01, -0.22], 0.012, LAKWIT, 5),

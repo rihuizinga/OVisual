@@ -3,8 +3,10 @@ import type { Kortsoort, Plek } from '@/lib/3d/geluid/typen';
 import type { Plaats } from '@/lib/3d/wereld/typen';
 
 /** Wat er met een fiets gebeurt; dezelfde namen als `Fietsgeluid`. */
-export type Fietsklank = 'bel' | 'slot' | 'standaard' | 'rek';
-const FIETS: Record<Fietsklank, Kortsoort> = { bel: 'fietsbel', slot: 'fietsslot', standaard: 'fietsstandaard', rek: 'fietsenrek' };
+export type Fietsklank = 'bel' | 'slot' | 'standaard' | 'rek' | 'incheck' | 'uitcheck';
+const FIETS: Record<Fietsklank, Kortsoort> = {
+  bel: 'fietsbel', slot: 'fietsslot', standaard: 'fietsstandaard', rek: 'fietsenrek', incheck: 'incheck', uitcheck: 'uitcheck',
+};
 
 /** Wat er met een bus gebeurt. `knielt` is de bus die naar de stoep zakt, `halte` de gong voor de volgende halte. */
 export type Busklank = 'deur' | 'knielt' | 'halte' | 'stopknop';

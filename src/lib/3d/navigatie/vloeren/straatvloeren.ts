@@ -8,6 +8,7 @@ import { voltooi, type Werk } from '../werk';
 import { RIJBAAN } from '../zoektocht';
 import { brughoofden, MUUR_M } from './brughoofd';
 import { werkOversteken } from './oversteken';
+import { werkVerhard } from './verhard';
 
 export interface Straatkaart {
   /** Antwoorden van `/api/wegdelen` en `/api/terrein`. */
@@ -171,7 +172,8 @@ export const metOphoging = (ophoging: Straatkaart['ophoging']) => (vloer: Vloer)
  * Spoor, water, tuinen en gebouwen krijgen geen vloer, en de trambaan alleen waar een looppad erover gaat.
  */
 export function* werkStraatVloeren(kaart: Straatkaart): Werk<Vloer[]> {
-  const vlakken = yield* leesVlakken(kaart);
+  const wegdelen = [...kaart.wegdelen, ...(yield* werkVerhard(kaart, isStoep))];
+  const vlakken = yield* leesVlakken({ ...kaart, wegdelen });
   const rijbanen = vlakken.filter(isRijden);
   yield;
   const over = yield* oversteken(kaart, vlakken, rijbanen);
@@ -232,7 +234,8 @@ function* verreOversteken(kaart: Straatkaart, naam: string): Werk<Vloer[]> {
  * Een stuk op de grens ligt er voor een deel dubbel: precies op dezelfde hoogte, dus daar merk je niets van.
  */
 export function* straatStukken(kaart: Straatkaart, naam = 'ver'): Werk<Straatstuk[]> {
-  const { wegdelen, terrein, naar, openingen, ophoging, straal = 180 } = kaart;
+  const { terrein, naar, openingen, ophoging, straal = 180 } = kaart;
+  const wegdelen = [...kaart.wegdelen, ...(yield* werkVerhard(kaart, isStoep))];
   const meters: Meters = (randen) => randen.map((rand) => rand.slice(1).map(([lat, lng]) => naar([lat, lng])));
   const lees = maakLezer(terrein, meters);
   const [metGaten, bol] = [maakGatenzoeker(openingen), metOphoging(ophoging)];

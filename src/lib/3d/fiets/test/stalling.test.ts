@@ -1,3 +1,4 @@
+import { huurduur } from '../bezit/huurkaart';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { STIL } from '../../wereld/bediening';
@@ -139,6 +140,7 @@ describe('mijn fiets', () => {
   it('huurt een fiets, heeft hem meteen aan de hand en levert hem weer in', () => {
     const { fietsen, doe, stalling } = maakBezoek(null);
     const aantal = stalling.stalling.huurfietsen().length;
+    doe('incheck');
     doe('huur');
     expect(fietsen.ververs(SEC, STIL, { x: 0, y: 0, z: 0 })).toMatchObject({ gebaar: 'staan', fiets: { aanDeHand: true } });
     expect(stalling.stalling.huurfietsen()).toHaveLength(aantal - 1);
@@ -173,8 +175,42 @@ describe('onthouden', () => {
     expect(() => bewaarFiets(fiets, dicht)).not.toThrow();
   });
 
+  it('zegt bij het inleveren hoe lang je de fiets had, ook na herladen', () => {
+    vi.useFakeTimers();
+    const eerst = maakBezoek();
+    eerst.doe('incheck');
+    eerst.doe('huur');
+    vi.advanceTimersByTime(12 * 60_000);
+    const later = maakBezoek();
+    later.doe('inleveren');
+    const rek = later.fietsen.bedienbaar().find(({ id }) => id === 'huurfietsen')!;
+    expect(rek.reden!()).toBe('Ingeleverd. Je had de fiets 12 minuten');
+    vi.advanceTimersByTime(7000);
+    expect(rek.handelingen().map(({ id }) => id)).toEqual(['incheck']);
+    vi.useRealTimers();
+  });
+
+  it('noemt de duur in gewone woorden', () => {
+    const duur = (minuten: number) => huurduur(minuten * 60_000);
+    expect([0.5, -3, 1, 59, 60, 61, 135, 1440, 3000].map(duur)).toEqual([
+      'korter dan een minuut', 'korter dan een minuut', '1 minuut', '59 minuten', '1 uur', '1 uur en 1 minuut', '2 uur en 15 minuten',
+      '1 dag', '2 dagen en 2 uur',
+    ]);
+  });
+
+  it('vraagt opnieuw om in te checken als je lang geen fiets neemt', () => {
+    vi.useFakeTimers();
+    const { doe } = maakBezoek(null);
+    doe('incheck');
+    vi.advanceTimersByTime(61_000);
+    expect(() => doe('huur')).toThrow('incheck');
+    vi.useRealTimers();
+  });
+
   it('vergeet je huurfiets zodra je hem inlevert', () => {
-    maakBezoek().doe('huur');
+    const bezoek = maakBezoek();
+    bezoek.doe('incheck');
+    bezoek.doe('huur');
     const later = maakBezoek();
     expect(later.fietsen.gehuurd()).not.toBeNull();
     later.doe('inleveren');
@@ -198,6 +234,7 @@ describe('onthouden', () => {
   it('weet na herladen nog waar je huurfiets staat', () => {
     const eerst = maakBezoek();
     const aantal = eerst.stalling.stalling.huurfietsen().length;
+    eerst.doe('incheck');
     eerst.doe('huur');
     let ik: Plaats = eerst.fietsen.gehuurd()!.stand();
     for (let t = 0; t < 9; t += SEC) ik = eerst.fietsen.ververs(SEC, { ...STIL, vooruit: t < 7 ? 1 : 0 }, ik)!;

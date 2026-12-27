@@ -14,6 +14,7 @@ import { haalStation } from './ophalen/wereldbron';
 import styles from './Wereld.module.css';
 import type { Personagevenster } from './Omkleden';
 import { Inchecktteken } from './Incheckstand';
+import type { Wereldinvoer } from './useWereld';
 import { WereldBeeld } from './WereldBeeld';
 
 interface Props {
@@ -23,12 +24,14 @@ interface Props {
   onVliegen: () => void;
   /** Venster om je personage samen te stellen; dat hoort bij een andere functie. */
   personage: Personagevenster;
+  /** Hier staat waar je was, als je van een ander scherm terugkomt. */
+  briefje: Wereldinvoer['briefje'];
 }
 
 const VERVERS_MS = 30_000;
 
 /** De wereld van OVisual, over het hele scherm. */
-export function WereldScherm({ station, onTerug, onVliegen, personage }: Props) {
+export function WereldScherm({ station, onTerug, onVliegen, personage, briefje }: Props) {
   const { id: begin, naam: beginnaam } = station;
   const { data, fout, bezig, vernieuw } = useOphalen(
     useCallback((signal: AbortSignal) => haalStation(begin, beginnaam, signal), [begin, beginnaam]),
@@ -59,6 +62,7 @@ export function WereldScherm({ station, onTerug, onVliegen, personage }: Props) 
       <p>In de fietsenstalling kun je een fiets huren, als het station die echt heeft. Op de stoep loop je met de fiets, op
         de weg kun je opstappen. Duim omhoog is trappen, omlaag is remmen.</p>
       <p>Inchecken, uitchecken en een fiets huren zijn hier een spel: er wordt niets afgeschreven.</p>
+      <p>In de winkels koop je met speelgeld. De prijzen zijn bedacht, ook bij winkels met een echte naam.</p>
     </Uitleg>
   );
 
@@ -67,7 +71,7 @@ export function WereldScherm({ station, onTerug, onVliegen, personage }: Props) 
       {data && (
         <WereldBeeld
           gegevens={data}
-          {...{ kaart, spullen, weer, vertrekken, haltevertrekken, personage, onVliegen }}
+          {...{ kaart, spullen, weer, vertrekken, haltevertrekken, personage, onVliegen, briefje }}
           onIncheck={setIngecheckt}
           onStation={setHier}
         />

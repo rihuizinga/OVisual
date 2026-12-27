@@ -22,7 +22,7 @@ import styles from './Wereld.module.css';
 
 const BEWAAR = 'ovisual.lopen';
 const STORING: Partial<Record<Laadstand, string>> = {
-  weg: 'Het beeld is weg. Je telefoon had het geheugen even nodig.',
+  weg: 'Het beeld valt steeds weg. Je telefoon heeft nu te weinig geheugen. Sluit andere apps en probeer het nog eens.',
   mislukt: 'Het opbouwen van dit station lukt nu niet.',
 };
 
@@ -57,6 +57,12 @@ function NietLanden({ naam, onStation }: { naam: string; onStation: () => void }
   );
 }
 
+/** Wat je leest terwijl de wereld nog wordt gebouwd. */
+function Opbouw({ stand, naam, staat }: { stand: Laadstand; naam: string; staat: boolean }) {
+  const wat = stand === 'terug' ? 'Het beeld was even weg en komt zo terug' : `Station ${naam} opbouwen`;
+  return <div className={styles.midden}><Laden wat={staat ? 'Straten en gebouwen ophalen' : wat} /></div>;
+}
+
 type Props = Wereldinvoer & {
   personage: Personagevenster;
   onVliegen: () => void;
@@ -89,9 +95,7 @@ export function WereldBeeld({ personage, onVliegen, onIncheck, ...invoer }: Prop
       <div ref={ring} className={styles.duim} data-vliegt={melding.vliegt || undefined} hidden aria-hidden="true" />
       <p ref={wolk} className={praatstijl.wolk} />
       {sprong > 0 && <div key={sprong} className={styles.sprong} aria-hidden="true" />}
-      {stand === 'laden' && (
-        <div className={styles.midden}><Laden wat={wereld ? 'Straten en gebouwen ophalen' : `Station ${naam} opbouwen`} /></div>
-      )}
+      {(stand === 'laden' || stand === 'terug') && <Opbouw {...{ stand, naam }} staat={wereld !== null} />}
       {storing && (
         <div className={styles.midden}>
           <Melding soort="fout" actie={{ label: 'Opnieuw opbouwen', onKlik: opnieuw }}>{storing}</Melding>

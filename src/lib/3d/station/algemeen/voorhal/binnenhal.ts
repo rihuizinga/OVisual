@@ -46,13 +46,28 @@ function zetWand(plaats: Bouwplaats, v: number, [u0, u1]: Punt, y: number, gaten
   }
 }
 
+/** Zo ver steekt een drempel buiten de voorgevel. */
+const DREMPEL_M = 0.3;
+
+/**
+ * Waar geen straat hoort: onder de hal en de drempels. Twee vloeren op dezelfde hoogte geven een rafelige naad. Het is één vlak, want
+ * openingen die elkaar overlappen worden niet allemaal uitgesneden.
+ */
+export const voorhalomtrek = ({ hal: { v: [v0, v1], u: [u0, u1] }, voorgevel, deuren }: Voorhal): Punt[] => {
+  const voor = voorgevel - DREMPEL_M;
+  return [[v0, u0], ...deuren.flatMap(([a, b]): Punt[] => [[v0, a], [voor, a], [voor, b], [v0, b]]), [v0, u1], [v1, u1], [v1, u0]];
+};
+
 /** Vloer onder de muur door, zodat je van de straat zo de hal in loopt. */
 export function legDrempels({ vloeren, stelsel }: Bouwplaats, { hal: { v }, voorgevel, deuren }: Voorhal, y: number) {
   deuren.forEach(([a, b], i) => vloeren.push({
     id: `gang:drempel-${i}`, soort: 'gang', laag: 'steen', hoogte: () => y,
-    vlak: rechthoek(voorgevel - 0.3, a, v[0] + 0.2, b).map((punt) => stelsel.naarWereld(...punt)),
+    vlak: rechthoek(voorgevel - DREMPEL_M, a, v[0] + 0.2, b).map((punt) => stelsel.naarWereld(...punt)),
   }));
 }
+
+/** Zo ver steekt de luifel uit, en tot zo hoog boven de straat komt het bord met de naam erop. */
+const [LUIFEL_M, NAAM_TOT_M] = [3, 6.4];
 
 /** De hal van binnen: wanden, plafond en lampen. De buitenkant van het gebouw hoort bij de omgeving; wij hangen er alleen de naam op. */
 export function bouwBinnenhal(plaats: Bouwplaats, voorhal: Voorhal, y: number, ingangen: readonly Ingang[], { naam }: Identiteit) {
@@ -69,5 +84,6 @@ export function bouwBinnenhal(plaats: Bouwplaats, voorhal: Voorhal, y: number, i
   hangLampen(plaats, [v0, v1], [u0, u1], y + PLAFOND_M);
   const ingang = ingangen.find(({ graden }) => graden === 270);
   const midden = (deuren[0]![0] + deuren.at(-1)![1]) / 2;
-  if (naam && ingang) hangGevelnaam(plaats, { ...ingang, v: voorgevel, u: midden }, naam, () => y + 8);
+  // Op de voorrand van de luifel, die de omgeving tekent.
+  if (naam && ingang) hangGevelnaam(plaats, { ...ingang, v: voorgevel - LUIFEL_M, u: midden }, naam, () => y + NAAM_TOT_M);
 }

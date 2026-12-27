@@ -75,8 +75,8 @@ export function maakPlekken({ station, navigatie, gebiedVan, ik, toeval }: Opzet
       return neem(nr, plek && gebiedVan(plek) === BUITEN ? plek : null);
     },
     /** Een stoel met het plekje ervoor. */
-    zitje(nr: number, gebied: Gebied, bij?: Plaats): Zitje | null {
-      const kansen = zitjes.filter((een) => een.gebied === gebied && (!bij || ver(een.zitje, bij) < 45));
+    zitje(nr: number, gebied: Gebied, bij?: Plaats, mag: (id: string) => boolean = () => true): Zitje | null {
+      const kansen = zitjes.filter((een) => een.gebied === gebied && mag(een.zitje.id) && (!bij || ver(een.zitje, bij) < 45));
       const plek = kiesZitje(kansen, gewicht, [...bezet.values()], toeval);
       neem(nr, plek?.doel ?? null);
       return plek;

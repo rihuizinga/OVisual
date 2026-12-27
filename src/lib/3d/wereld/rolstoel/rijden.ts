@@ -15,6 +15,8 @@ export const STOEL_M = 0.4;
  * al een verlaging: wie daar staat, moet er wel weer af kunnen.
  */
 const MAX_RAND_M = 0.1;
+/** Steiler omhoog dan dit duw je niet, zoals de opstap van een hoge trein. Omlaag mag: dan kom je er in elk geval uit. */
+const STEIL = 0.35;
 /** Je voeten steken voor de wielen uit; daar moet ook plek zijn. */
 const [VOETEN_M, VOETEN_BREED_M] = [0.35, 0.2];
 /** Tot hier komen de voetsteunen: die mogen niet boven een trap hangen. */
@@ -50,6 +52,7 @@ export function magRijden(navigatie: Navigatie, van: Plaats, naar: Plaats): bool
   if (ver < 1e-4) return true;
   const steun = navigatie.vloerBij({ x: naar.x + (dx / ver) * VOETSTEUN_M, y: naar.y, z: naar.z + (dz / ver) * VOETSTEUN_M });
   if (steun && isVersperd(steun)) return false;
+  if (daar.soort === 'deur' && naar.y - van.y > ver * STEIL) return false;
   const voeten = navigatie.stap(naar, (dx / ver) * VOETEN_M, (dz / ver) * VOETEN_M, VOETEN_BREED_M);
   return Math.hypot(voeten.x - naar.x, voeten.z - naar.z) > STUIT_M;
 }

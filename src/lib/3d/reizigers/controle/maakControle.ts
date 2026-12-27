@@ -15,6 +15,8 @@ export interface Controlewereld {
   /** De echte stand van je kaart: heb je bij het poortje ingecheckt? */
   ingecheckt: () => boolean;
   piep: (goed: boolean, plek: Plaats) => void;
+  /** Staat er een omroepbericht in beeld? Dan wacht de conducteur met zijn vraag tot dat voorbij is. */
+  omroept?: () => boolean;
   praat: Dienstpraat;
   bijBericht: (tekst: string) => void;
   toeval: Toeval;
@@ -50,7 +52,7 @@ function maakRooster({ toeval, kans = KANS }: Controlewereld) {
 
 /** Af en toe loopt de conducteur tijdens de rit langs de kaartjes, ook die van jou. Hij houdt je nooit vast. */
 export function maakControle(wereld: Controlewereld) {
-  const { rit, speler, ingecheckt, piep, praat, bijBericht, toeval, nu = Date.now } = wereld;
+  const { rit, speler, ingecheckt, piep, omroept, praat, bijBericht, toeval, nu = Date.now } = wereld;
   const rooster = maakRooster(wereld);
   const jij = maakSpelerbeurt({ praat, bijBericht, toeval, nu, zit: speler.zit });
   const ander = maakAnderpraat(praat, toeval);
@@ -61,6 +63,7 @@ export function maakControle(wereld: Controlewereld) {
     dienst.begin({
       speler: () => (praat.metAnder(conducteur) ? null : { ...speler.stand(), zit: speler.zit() }),
       toont: jij.toont,
+      wacht: omroept,
       isGoed: (wie) => (wie ? isIngecheckt(wie) : ingecheckt()),
       bijVraag: (wie) => void (wie ? jij.klaar() : jij.begin(conducteur)),
       bijPiep(wie, goed, plek) {

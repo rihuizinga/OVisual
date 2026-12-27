@@ -264,6 +264,13 @@ Het plein voor de gemeente loopt over ongeveer vijftig meter af, van 1,9 naar 0,
 - De meting staat in `delft.json`, om de tien meter. Vernieuwen: `python3 scripts/omgeving/straathoogte.py`.
 - Onder gebouwen en water is niets gemeten; daar loopt de hoogte vloeiend door. De oude stad (tot 80 centimeter lager) doet niet mee.
 
+## Winkels op straat
+
+- `pand/glsl/winkel.ts` tekent op de begane grond een etalage met spullen op twee dieptes, een deur en een houten lijst. Er komt geen
+  driehoek bij. Verder dan 35 tot 75 meter gaat het over in één kleur.
+- Dat er een winkel zit, komt uit de bron of uit onze schatting. Wat er in de etalage ligt is verzonnen; er staan geen namen op.
+- Lamplicht valt op de spullen. Een egale gloed over de hele ruit maakte van elke pui een leeg wit vlak.
+
 ## Gebouwen op straathoogte
 
 - Onze straat is overal vlak, de echte niet. `pand/hoogte.ts` zet elk gewoon gebouw daar precies op. De straat bij een gebouw is de

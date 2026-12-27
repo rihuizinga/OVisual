@@ -25,6 +25,12 @@ const SMAL_M = 0.15;
 const KLEM_M = 0.05;
 /** Sta je al op een trap die je liever mijdt, dan loop je er langs de kortste kant af. */
 const VAN_TRAP_AF_FACTOR = 20;
+/**
+ * Wie niet om een lift vroeg, neemt de trap of roltrap. Een lift kost aan wachten en deuren zo'n 45 meter lopen; drie keer zoveel
+ * betekent dat hij pas wint als hij ook nog ruim een minuut scheelt.
+ */
+const LIEVER_DE_TRAP = 3;
+const metTrap: Kosten = (deel) => (deel.vloer.soort === 'lift' ? LIEVER_DE_TRAP : vloerfactor(deel));
 /** Sta je in een dicht poortje, dan mag de andere kant hoogstens zoveel verder zijn dan de dichtstbijzijnde. */
 const OVERKANT_M = 0.8;
 /** Zo dicht bij het begin mag het voor een rolstoel smaller zijn. */
@@ -240,16 +246,16 @@ export function maakRoutezoeker(
       const dicht = !isDoorgang(deel, metKaart);
       if (dicht && deel.vloer.poort) dichtePoort = true;
       if (dicht || (zonderLiften && deel.vloer.soort === 'lift') || (rolstoel && isSmalPoortje(deel.vloer))) return Infinity;
-      if (!(zonderTrappen || rolstoel) || (!isTrap(deel) && !isDraaideur(deel))) return vloerfactor(deel);
+      if (!(zonderTrappen || rolstoel)) return metTrap(deel);
+      if (!isTrap(deel) && !isDraaideur(deel)) return vloerfactor(deel);
       return deel === hier?.deel ? VAN_TRAP_AF_FACTOR : Infinity;
     };
     const mag = (deel: Vloerdeel) => kosten(deel) < Infinity;
     const eind = daar && dichtstbij(punten, daar, mag, metKaart, 'eind');
     if (!hier || !eind) return null;
-    const begin = beginplekken(uit, hier, mag, metKaart);
     const [krapMag, breed] = [magKrap(punten, van, naar, mag), rolstoel ? rolstoelen.langs : null];
     let [weg, kortst]: [Looppunt[] | null, number] = [null, Infinity];
-    for (const punt of begin) {
+    for (const punt of beginplekken(uit, hier, mag, metKaart)) {
       const past = rolstoel ? pastVanaf(rolstoelen, punt) : null;
       const tocht = zoekWeg(punt, eind, krapMag, kosten, wijze, past);
       if (!(yield* past ? zoekTegemoet(tocht, punten, eind, isBij(punt), mag, past) : tocht)) continue;
@@ -260,7 +266,7 @@ export function maakRoutezoeker(
       if (!metKaart && (dichtePoort || uit?.deel.vloer.poort)) zonderKaart();
       return null;
     }
-    const punt = stapVoorStap ? weg : yield* trekRecht(punten, weg, uit ? 1 : 0, krapMag, mag, metKaart, breed);
-    return punt.map(({ x, y, z }): Plaats => ({ x, y, z }));
+    const recht = stapVoorStap ? weg : yield* trekRecht(punten, weg, uit ? 1 : 0, krapMag, mag, metKaart, breed);
+    return recht.map(({ x, y, z }): Plaats => ({ x, y, z }));
   };
 }

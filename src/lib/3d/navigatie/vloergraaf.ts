@@ -46,6 +46,7 @@ const verkeerdeKant = ({ vloer }: Vloerdeel, van: Plaats, naar: Overgang) =>
   (vloer.stroom !== undefined && vloer.soort !== 'deur' && (naar.x - van.x) * vloer.stroom[0] + (naar.z - van.z) * vloer.stroom[1] < 0)
   || tegenPoort(vloer, van, naar) || tegenPoort(naar.deur?.vloer, naar.van, naar);
 
+/** Hoe zwaar een meter op deze vloer telt; bij een lift geldt dat ook voor het wachten. Infinity is verboden. */
 export type Kosten = (deel: Vloerdeel) => number;
 
 interface Kans {
@@ -172,7 +173,8 @@ export function maakVloergraaf(cellen: Cellen<Looppunt>, punten: Looppunten) {
       const overgangen = yield* overgangenVan(cellen, punten, deel, stukVan);
       yield;
       for (const overgang of overgangen) {
-        const totaal = meters + lopen(overgang) + overgang.extra;
+        const wachten = overgang.naar.vloer.soort === 'lift' ? overgang.extra * kosten(overgang.naar) : overgang.extra;
+        const totaal = meters + lopen(overgang) + wachten;
         if (totaal >= (besteBij.get(overgang) ?? Infinity) || kosten(overgang.naar) === Infinity) continue;
         if ((overgang.deur && kosten(overgang.deur) === Infinity) || verkeerdeKant(deel, plek, overgang)) continue;
         if (stukVan(punt) !== stukVan(overgang.van)) continue;

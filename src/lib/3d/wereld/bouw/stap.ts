@@ -123,7 +123,7 @@ function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, d
     const rondkijken = opFiets ? fiets.rondkijken() : undefined;
     kijker.ververs(sec, houding, loopt ? { ...houding, opRoute: speler.onderweg() || opFiets !== null, rondkijken } : null, soort);
     const kijktMee = (loopt || opFiets) && !kijker.doorEigenOgen();
-    zetDoorkijk(kijktMee ? houding : null, station.ruimte.bijDeur?.(houding));
+    zetDoorkijk(kijktMee ? houding : null, Math.max(station.ruimte.bijDeur?.(houding) ?? 0, kijker.doorMuur()));
     zetErvoor(kijktMee ? toneel.camera.position : null, houding);
     const [stoel, { praat }] = [speler.stoel(), reizigers];
     const inTrein = halte.binnen();

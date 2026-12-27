@@ -34,6 +34,8 @@ export interface Busopzet {
   vertrek: Haltevertrek;
   rijweg: Rijweg;
   lijn: Lijnweg;
+  /** Komt hij van buiten de wereld aanrijden, ook als hij er al had moeten zijn? */
+  vanRand: boolean;
   bouw: () => Voertuigbeeld;
   navigatie: RustigeNavigatie;
   bij: (wat: Busgebeurtenis, plek: Plaats) => void;
@@ -110,9 +112,9 @@ function staatInDeur(stand: Rijstand, plek: Plaats, soort: Voertuigsoort, kant: 
 
 /** Eén bus in de wereld: het beeld, de vloer waar je op loopt en de rit die hij rijdt. */
 export function maakBus(opzet: Busopzet, nu: number) {
-  const { vertrek, rijweg, lijn, navigatie, bij } = opzet;
+  const { vertrek, rijweg, lijn, vanRand, navigatie, bij } = opzet;
   const { weg, kaart, soort, kanten } = rijweg;
-  const { stand: rit, stap } = maakBusrit(weg, kaart, soort, Date.parse(vertrek.verwacht), nu,
+  const { stand: rit, stap } = maakBusrit(weg, kaart, soort, vanRand ? Infinity : Date.parse(vertrek.verwacht), nu,
     (wat) => bij(wat, naarWereld(stand, { x: kant() * soort.half, y: 1, z: 1.3 })));
   /** De kant van de halte waar hij staat, of waar hij heen rijdt. */
   const kant = () => kanten[Math.min(rit.stop, kanten.length - 1)]!;

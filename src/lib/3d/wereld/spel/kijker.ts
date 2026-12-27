@@ -25,6 +25,8 @@ export interface Houdingsoort {
   zit?: boolean;
   /** Is het plafond laag? */
   laag?: boolean;
+  /** Stap je nu in of uit een bus? Dan kijk je even door je eigen ogen. */
+  deur?: boolean;
 }
 
 /** Zittend zijn je ogen lager; kijk je van achter jezelf, dan blijft de camera op hoofdhoogte van wie staat. */
@@ -134,7 +136,7 @@ export function maakKijker(
       if (gangbeeld.deel() === 1) volg.las();
       const inTrein = !bijRaam && gang && zoom >= EIGEN_OGEN_M ? ruimte().rijtuig?.() ?? null : null;
       if (bijRaam) volg.ververs(sec, { x: ik.x + bijRaam.x, y: ik.y, z: ik.z + bijRaam.z }, 0, kijk, omgeving, OOGHOOGTE_ZITTEND_M);
-      else volg.ververs(sec, ik, zoom, kijk, inTrein ? vrijuit : omgeving, ooghoogte(soort, zoom < EIGEN_OGEN_M));
+      else volg.ververs(sec, ik, soort.deur ? 0 : zoom, kijk, inTrein ? vrijuit : omgeving, ooghoogte(soort, zoom < EIGEN_OGEN_M));
       // Zit je bij het raam, dan sta je niet in de deur: de wand blijft heel.
       gangbeeld.ververs(sec, inTrein, ik, kijk, zoom, !bijRaam && ruimte().doorTrein?.());
       // Wie zelf door zijn eigen ogen wil kijken, mag dat ook in de lift.

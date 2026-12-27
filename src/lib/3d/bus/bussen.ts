@@ -60,8 +60,9 @@ export function maakBussen(
       vloot.zetLampen(sterkte);
     },
     ververs(sec: number, nu: number, ik: Plaats, oog: Plaats) {
-      station.ververs(ik, nu);
-      return vloot.ververs(sec, nu, ik, oog);
+      const mee = vloot.ververs(sec, nu, ik, oog);
+      station.ververs(ik, nu, vloot.nogNietWeg);
+      return mee;
     },
     opruimen() {
       vloot.opruimen();

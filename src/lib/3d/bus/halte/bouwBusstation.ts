@@ -11,6 +11,7 @@ import type { Halteplaats } from '../tram/halte';
 import type { Busstationskaart } from './delft';
 import { bushaltes, bushindernissen, busvloeren, buszitplekken, matenVan, type Bushalte, type Oversteekvraag } from './indeling';
 import { maakBorden } from './maakBorden';
+import type { Nogvraag } from './tekenBorden';
 import { HALTEMEUBELS } from './meubels';
 
 /** Verder weg zie je van een paaltje of abri niets meer. */
@@ -30,7 +31,8 @@ export interface Busstation {
   zetVertrekken: (nieuw: readonly Haltevertrek[] | null) => void;
   /** 0 is dag, 1 is nacht. */
   zetLampen: (sterkte: number) => void;
-  ververs: (ik: Plaats, nu: number) => void;
+  /** `nogNietWeg` zegt van een rit of hij er in de wereld nog staat of nog komt. */
+  ververs: (ik: Plaats, nu: number, nogNietWeg: Nogvraag) => void;
   opruimen: () => void;
 }
 
@@ -75,12 +77,12 @@ export function bouwBusstation(
     zitplekken: overal(buszitplekken),
     zetVertrekken: (nieuw) => void ([vertrekken, sinds] = [nieuw, null]),
     zetLampen: (sterkte) => void (lak.emissiveIntensity = sterkte * LAMP_AAN),
-    ververs(ik, nu) {
+    ververs(ik, nu, nogNietWeg) {
       groep.visible = Math.hypot(ik.x - mx, ik.z - mz) < ZICHT_M && ik.y > -4;
       if (!groep.visible) return;
       meubels.ververs(ik);
       if (nu - (sinds ??= nu) > OUD_MS) vertrekken &&= alleenGepland(vertrekken, nu);
-      borden.toon(vertrekken, nu);
+      borden.toon(vertrekken, nu, nogNietWeg);
     },
     opruimen() {
       meubels.groep.traverse((deel) => deel instanceof THREE.BatchedMesh && deel.dispose());

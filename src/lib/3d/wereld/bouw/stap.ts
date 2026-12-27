@@ -121,7 +121,8 @@ function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, d
     const spelend = piano?.ververs(sec);
     kijker.zetVast(piano?.camera() ?? null);
     volgKasten(sec, houding);
-    const soort = { zit: speler.bezig() === 'zitten' || speler.rijdt(), laag: bussen?.binnen() ?? false };
+    const zit = speler.bezig() === 'zitten' || speler.rijdt();
+    const soort = { zit, laag: bussen?.binnen() ?? false, deur: bussen?.doorDeur(houding, speler.onderweg()) ?? false };
     kijker.zit(speler.stoel());
     const rondkijken = opFiets ? fiets.rondkijken() : undefined;
     kijker.ververs(sec, houding, loopt ? { ...houding, opRoute: speler.onderweg() || opFiets !== null, rondkijken } : null, soort);

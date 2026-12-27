@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { STADSBUS } from '../soort/stadsbus';
+import { TRAM } from '../tram/soort';
 import { maakBusweg } from '../weg/busweg';
 import { maakSnelheidskaart } from '../weg/snelheid';
 import { maakBusrit, type Omstandigheid } from './busrit';
@@ -50,4 +51,13 @@ test('voor iemand op de weg stopt hij op tijd', () => {
   const { spoor } = rijd(0, 60, (_, langs) => ({ ruimte: langs > 175 ? 190 - langs : Infinity }));
   expect(spoor.at(-1)!.langs).toBeLessThan(189);
   expect(spoor.at(-1)!.snel).toBeLessThan(0.2);
+});
+
+test('duurt een beeld nul seconden, dan blijft alles een gewoon getal, ook bij een tram die niet knielt', () => {
+  for (const soort of [STADSBUS, TRAM]) {
+    const rit = maakBusrit(weg, kaart, soort, NU, NU, () => {});
+    const om = { vertrek: NU + 60_000, ruimte: Infinity, inDeur: false, wacht: false };
+    for (const sec of [0, 0.05, 0]) rit.stap(sec, NU, om);
+    expect(rit.stand.kniel).toBe(1);
+  }
 });

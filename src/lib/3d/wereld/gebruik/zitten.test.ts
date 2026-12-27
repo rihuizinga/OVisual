@@ -56,3 +56,14 @@ test('je gaat liever aan het raam zitten dan op de stoel ernaast', () => {
 test('zolang de conducteur je iets vraagt, staat er geen andere knop in de weg', () => {
   expect(opzet({ stoel: BENEDEN, gevraagd: true }).dingen()).toEqual([]);
 });
+
+test('rijdt je bus, dan hangt "Sta op" elk beeld bij je stoel van nu', () => {
+  let stoel: Stoel = BENEDEN;
+  const speler = {
+    stand: () => ({ x: 0, y: 0.5, z: 0, hoek: 0 }), bezig: () => 'zitten' as const, stoel: () => stoel, gaZitten: vi.fn(), staOp: vi.fn(),
+  };
+  const [ding] = maakZitten({ stoelen: () => [], mensen: () => [], speler, navigatie }).dingen();
+  const eerst = ding!.plek();
+  stoel = { ...BENEDEN, z: -9, gang: { ...BENEDEN.gang!, z: -9 } };
+  expect(ding!.plek().z - eerst.z).toBeCloseTo(-9);
+});

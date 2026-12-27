@@ -67,7 +67,11 @@ export function maakZitten({ stoelen, mensen, speler, navigatie, kijkhoek, uitst
       if (gevraagd()) return [];
       const { gang, bijStoel } = stoel;
       // In de trein kijk je door je eigen ogen en zie je je stoel niet.
-      const plek = () => (gang ? plekOmOpTeStaan(stoel, gang, kijkhoek?.() ?? stoel.hoek) : stoel);
+      // In een rijdende bus schuift je stoel mee: vraag elk beeld waar hij nu is, anders springt de knop.
+      const plek = () => {
+        const nu: Stoel = speler.stoel() ?? stoel;
+        return nu.gang ? plekOmOpTeStaan(nu, nu.gang, kijkhoek?.() ?? nu.hoek) : nu;
+      };
       const eruit = gang ? uitstappen?.() : null;
       const uit = eruit ? [{ id: 'uitstappen', naam: 'Uitstappen', doe: eruit }] : [];
       const handelingen = () => [opstaan, ...uit, ...(bijStoel?.() ?? [])];

@@ -29,3 +29,13 @@ test('je hoort waar je bent, met het spoor erbij', () => {
   expect(waarBenIk({ naam: 'Delft', navigatie, wereld }, { x: 0, y: 0, z: 0 })).toBe('Je staat op het perron van spoor 1 en 2.');
   expect(waarBenIk({ naam: 'Delft', navigatie, wereld }, { x: 50, y: 0, z: 0 })).toBeNull();
 });
+
+test('ver van het station zegt hij niet meer dat je erbij staat', () => {
+  const vlak = [[-500, -500], [500, -500], [500, 500], [-500, 500]] as const;
+  const navigatie = maakNavigatie({ vloeren: [{ id: 's', soort: 'straat', hoogte: () => 0, vlak }] });
+  const wereld = { perrons: [] } as unknown as Stationsplaats['wereld'];
+  expect(waarBenIk({ naam: 'Delft', navigatie, wereld }, { x: 50, y: 0, z: 0 })).toBe('Je staat buiten bij station Delft.');
+  const markt = { x: 190, y: 0, z: -400 };
+  expect(waarBenIk({ naam: 'Delft', navigatie, wereld }, markt)).toBe('Je bent op straat, in de buurt van station Delft.');
+  expect(waarBenIk({ naam: 'Delft', navigatie, wereld }, markt, 'op de Markt')).toBe('Je staat op de Markt.');
+});

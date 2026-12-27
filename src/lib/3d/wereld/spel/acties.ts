@@ -1,6 +1,7 @@
 import { TRAMOVERSTEEK } from '@/lib/3d/navigatie';
+import { wandenOm } from '@/lib/3d/trein/halte/binnen';
 import type { Tocht } from '@/lib/3d/wereld/plaats/verreweg';
-import { zoekTikplek } from '@/lib/3d/wereld/plaats/tikplek';
+import { zoekLoopplekken } from '@/lib/3d/wereld/plaats/tikplek';
 import type { Plaats, Stand } from '@/lib/3d/wereld/typen';
 import { BEGIN_M, OPSTIJG_M } from '@/lib/3d/wereld/zoom';
 import { maakWandeling } from './wandeling';
@@ -101,10 +102,9 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
     },
     tik(x: number, y: number) {
       if (speler.bezig() === 'vliegen') return;
-      const plek = zoekTikplek(toneel.camera.position, kijker.richting(x, y), navigatie, ruimte);
-      if (!plek) return;
-      if (navigatie.vloerBij(plek)?.id.startsWith(TRAMOVERSTEEK)) return bijBericht(OP_TRAMBAAN);
-      void loop([{ ...plek, hoek: 0 }], null);
+      const plekken = zoekLoopplekken(toneel.camera.position, kijker.richting(x, y), navigatie, ruimte, wandenOm(halte));
+      if (plekken[0] && navigatie.vloerBij(plekken[0])?.id.startsWith(TRAMOVERSTEEK)) return bijBericht(OP_TRAMBAAN);
+      if (plekken.length > 0) void loop(plekken.map((plek) => ({ ...plek, hoek: 0 })), null);
     },
   };
 }

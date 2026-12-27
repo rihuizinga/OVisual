@@ -3,7 +3,8 @@ import type { Cel, Cellen, Vloerdeel } from './cellen';
 import { liftNaam, ligtOp } from './cellen';
 import { isTrap, kanDicht, MAX_STAP_M, overZijkant, sluitAan, ZIJKANT_M, ZIJKANT_ROUTE_M } from './staan';
 import type { Deuren, Ondergrond, Staan } from './staan';
-import { sleutel, vakVan, VAK_M } from './vakken';
+import { vakVan, VAK_M } from './vakken';
+import { middenlijnen } from './vloeren/middenlijnen';
 
 export interface Buur {
   naar: Looppunt;
@@ -52,8 +53,6 @@ const UITEEN_TREIN_M = 0.25;
 const DEURTJE_M = 0.8;
 /** Zoveel meter om is beter dan langs zo'n extra punt: midden in het gangpad kun je elkaar passeren. */
 const HULP_EXTRA_M = 1;
-const DEURSTAP_M = 0.2;
-const VOOR_DEUR_M = 0.7;
 /** Tussen twee kijkpunten blijft zo 0,31 m vrij: genoeg voor een loper van 0,3 m. */
 const KIJKSTAP_M = 0.25;
 
@@ -66,55 +65,6 @@ const plekken = (aantal: number) =>
     .sort((a, b) => Math.hypot(a[0] - 0.5, a[1] - 0.5) - Math.hypot(b[0] - 0.5, b[1] - 0.5));
 const GROF = plekken(3);
 const FIJN = plekken(7);
-
-type Punt2 = readonly [x: number, z: number];
-
-interface Middenlijnen {
-  /** Punten op de middenlijnen, per vak; die in de lengte staan voorop. */
-  perVak: ReadonlyMap<number, readonly Punt2[]>;
-  /** Waar het midden van een ander deurtje dit midden kruist. */
-  kruising: (ander: Vloerdeel) => Punt2;
-}
-
-function zoekMiddenlijnen({ vlak, inTrein }: Vloerdeel): Middenlijnen {
-  const hoeken = Array.from({ length: vlak.length / 2 }, (_, i): Punt2 => [vlak[i * 2]!, vlak[i * 2 + 1]!]);
-  const zijden = hoeken.map(([x, z], i) => {
-    const [a, b] = hoeken[(i + 1) % hoeken.length]!;
-    return { dx: a - x, dz: b - z, lang: Math.hypot(a - x, b - z) };
-  });
-  const { dx, dz, lang } = zijden.reduce((langste, zijde) => (zijde.lang > langste.lang ? zijde : langste));
-  const [rx, rz] = [dx / lang, dz / lang];
-  const bereik = (maten: number[]) => [Math.min(...maten) - VOOR_DEUR_M, Math.max(...maten) + VOOR_DEUR_M] as const;
-  const [l1, l2] = bereik(hoeken.map(([x, z]) => x * rx + z * rz));
-  const [d1, d2] = bereik(hoeken.map(([x, z]) => z * rx - x * rz));
-  const plek = (l: number, d: number): Punt2 => [l * rx - d * rz, l * rz + d * rx];
-  const reeks = (van: number, tot: number) => {
-    const aantal = Math.max(1, Math.ceil((tot - van) / DEURSTAP_M));
-    return Array.from({ length: aantal }, (_, i) => van + ((i + 0.5) * (tot - van)) / aantal);
-  };
-  // In de trein is het zo krap dat een punt van de dwarslijn alleen maar de plaats inneemt van een punt waar je wel langs kunt.
-  const opzij = inTrein ? [] : reeks(d1, d2).map((d) => plek((l1 + l2) / 2, d));
-  const perVak = new Map<number, Punt2[]>();
-  for (const punt of [...reeks(l1, l2).map((l) => plek(l, (d1 + d2) / 2)), ...opzij]) {
-    const vak = sleutel(vakVan(punt[0]), vakVan(punt[1]));
-    perVak.set(vak, [...(perVak.get(vak) ?? []), punt]);
-  }
-  const kruising = ({ vlak: [ax, az, , , bx, bz] }: Vloerdeel) => plek(((ax! + bx!) / 2) * rx + ((az! + bz!) / 2) * rz, (d1 + d2) / 2);
-  return { perVak, kruising };
-}
-
-/** Een gang in de trein ligt in honderd vakken; de lijnen zelf hoeven we maar één keer te trekken. */
-const bekendeLijnen = new WeakMap<Vloerdeel, Middenlijnen>();
-
-/** Plekken op de middenlijnen van een deuropening en er recht voor. Zo vinden we ook een poortje waar geen rasterpunt in past. */
-function middenlijnen(deel: Vloerdeel, { ix, iz }: Cel<Looppunt>, kruis: readonly Vloerdeel[] = []): Punt2[] {
-  const { perVak, kruising } = bekendeLijnen.get(deel) ?? zoekMiddenlijnen(deel);
-  if (!bekendeLijnen.has(deel)) bekendeLijnen.set(deel, { perVak, kruising });
-  const ver = ([x, z]: Punt2) => Math.hypot(x / VAK_M - ix - 0.5, z / VAK_M - iz - 0.5);
-  // Waar het midden van een deurtje dit midden kruist, kun je de hoek om.
-  const kruisingen = kruis.map(kruising).filter(([x, z]) => vakVan(x) === ix && vakVan(z) === iz);
-  return [...kruisingen, ...[...(perVak.get(sleutel(ix, iz)) ?? [])].sort((a, b) => ver(a) - ver(b))];
-}
 
 export interface Looppunten {
   bij: (ix: number, iz: number) => readonly Looppunt[];
@@ -151,6 +101,9 @@ function deurenRond(cellen: Cellen<Looppunt>, ix: number, iz: number, ver: numbe
   return [...uit];
 }
 
+/** In de trein loop je door het midden van een strook; anders schuift een punt een nis in waar je niet recht uit komt. */
+const heeftMidden = ({ inTrein, isTrein, vlak }: Vloerdeel) => (vlak.length === 8 ? isTrein : inTrein && vlak.length % 4 === 0);
+
 /** Zoekt per vak en per vloer goede plekken om te staan. */
 function maakPuntzoeker(cellen: Cellen<Looppunt>, { ondergrond, pas, bijRand }: Staan): Looppunten['bij'] {
   function probeer(deel: Vloerdeel, x: number, z: number, deuren: Vloerdeel[]): Looppunt | null {
@@ -177,7 +130,7 @@ function maakPuntzoeker(cellen: Cellen<Looppunt>, { ondergrond, pas, bijRand }: 
       // Ook een hokje in de trein is zo smal dat alleen het midden past.
       const smal = deel.inTrein ? deuren.filter(isDeurtje) : deuren.filter(({ isDeur }) => isDeur);
       const bijDeurtje = deel.inTrein && smal.length > 0 && !meer;
-      const eigen = deel.isTrein && deel.vlak.length === 8 ? middenlijnen(deel, cel, smal) : [];
+      const eigen = heeftMidden(deel) ? middenlijnen(deel, cel, smal) : [];
       const midden = [...eigen.slice(0, 1), ...smal.flatMap((vlak) => middenlijnen(vlak, cel)), ...eigen.slice(1)];
       for (const [nummer, [x, z]] of [...midden, ...raster].entries()) {
         if (goed.some((punt) => Math.hypot(punt.x - x, punt.z - z) < uiteen)) continue;

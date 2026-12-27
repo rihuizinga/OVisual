@@ -52,7 +52,7 @@ function giet(mallen: readonly Fiets[]): { delen: Gietsel[]; licht: Gietsel } {
  */
 export function maakFietsersbeeld(berijders: readonly Berijder[]) {
   const materiaal = maakFietsmateriaal();
-  const soorten = new Map(berijders.map(({ soort }) => [soort, bouwFiets(soort, { kleur: '#ffffff', materiaal, fijn: 1 })]));
+  const soorten = new Map(berijders.map(({ soort }) => [soort, bouwFiets(soort, { kleur: '#ffffff', materiaal, fijn: 1, geladen: true })]));
   const mallen = berijders.map(({ soort }) => soorten.get(soort)!);
   const personages = maakPersonages(berijders.map(({ uiterlijk }) => uiterlijk), { zuinig: true });
   const gegoten = giet(mallen);

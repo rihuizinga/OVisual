@@ -1,7 +1,8 @@
-import { klem, kortsteDraai, vloeiend } from '../../../../rekenen/getal';
+import { klem, vloeiend } from '../../../../rekenen/getal';
 import { maakGemengdToeval } from '../../../../rekenen/toeval';
 import type { Plaats, Stand } from '../../../wereld/typen';
 import type { Personagehouding } from '../hand/drager';
+import { maakBlik } from '../wijzen/wegwijzer';
 
 /** Een stoel achter een balie: `x`, `y`, `z` en `hoek` van wie er zit, met `y` op de vloer. */
 export interface Balieplek extends Stand {
@@ -17,6 +18,8 @@ export interface Baliebezoek {
   bezoek?: Plaats | null;
   /** Is de medewerker zelf aan het woord? */
   praat?: boolean;
+  /** Hier wijst de medewerker naar, zoals een plek op het scherm; de blik gaat heen en weer met het bezoek. */
+  wijst?: Plaats | null;
 }
 
 /** Het bezoek zit hooguit zo ver opzij, in radialen: verder draait iemand op een stoel zijn hoofd niet. */
@@ -42,6 +45,7 @@ export function maakBaliewerk(plek: Balieplek, zaad: number) {
   const houding: Personagehouding = {
     x: plek.x, y: plek.y, z: plek.z, hoek: plek.hoek, snelheid: 0, gebaar: 'zitten', zit: true, handen: punten, balie, blik: 0,
   };
+  const blik = maakBlik(plek);
   let [tijd, sinds, pauze] = [0, 0, 1 + 3 * toeval()];
 
   /** De volgende toets, of even niets: mensen typen in vlagen. */
@@ -69,7 +73,7 @@ export function maakBaliewerk(plek: Balieplek, zaad: number) {
   }
 
   return {
-    volg(sec: number, { bezoek = null, praat = false }: Baliebezoek = {}): Personagehouding {
+    volg(sec: number, { bezoek = null, praat = false, wijst = null }: Baliebezoek = {}): Personagehouding {
       tijd += sec;
       sinds = bezoek ? sinds + sec : 0;
       if (tijd > pauze + 0.8) pauze = tijd + 1.5 + 4 * toeval();
@@ -79,9 +83,9 @@ export function maakBaliewerk(plek: Balieplek, zaad: number) {
       if (balie.op === 0) for (const hand of handen) typ(hand);
       zetHand(0, balie.op, praat);
       zetHand(1, balie.op, praat);
-      houding.blik = bezoek
-        ? klem(kortsteDraai(Math.atan2(bezoek.x - plek.x, plek.z - bezoek.z) - plek.hoek), -OPZIJ_MAX, OPZIJ_MAX)
-        : 0;
+      blik.volg(sec, bezoek, wijst);
+      houding.blik = klem(blik.hoek, -OPZIJ_MAX, OPZIJ_MAX);
+      houding.wijst = wijst ?? undefined;
       houding.gezicht = bezoek && sinds > 0.2 && sinds < 2.5 ? 'blij' : 'neutraal';
       houding.gebaar = bezoek && praat ? 'praten' : 'zitten';
       return houding;

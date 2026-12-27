@@ -1,3 +1,4 @@
+import type { Ruimte } from '../../wereld/plaats/ruimte';
 import type { Bedienbaar, Plaats } from '../../wereld/typen';
 import type { TreinZitplek } from '../loopvlakken';
 import type { Treinwereld } from '../treinwereld';
@@ -24,6 +25,17 @@ export function inTrein({ lengte, naarTrein }: Pick<Treinwereld, 'lengte' | 'naa
 export function isBuiten(trein: Treinwereld, plek: Plaats): boolean {
   const lokaal = inTrein(trein, plek);
   return !lokaal || !trein.vrijBinnen(lokaal);
+}
+
+/** Waar een tik van binnenuit op blijft steken: een wand, een ruit, het plafond of een stoel. */
+export const treinwanden = (trein: Treinwereld): Ruimte => ({
+  dicht: (x, y, z) => isBuiten(trein, { x, y, z }) || trein.inStoel(trein.naarTrein({ x, y, z })),
+});
+
+/** De wanden van de trein waar je in bent, of null als je buiten staat. */
+export function wandenOm({ mijn }: { mijn: () => { trein: Treinwereld } | null }): Ruimte | null {
+  const hier = mijn();
+  return hier && treinwanden(hier.trein);
 }
 
 /** Knoppen, bakjes en tafeltjes in handbereik. */

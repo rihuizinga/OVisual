@@ -8,7 +8,7 @@ import { HELLING, maakMeekijker, type Gang } from '@/lib/3d/wereld/meekijken';
 import { maakVolgcamera, type Kijkrichting, type Omgeving } from '@/lib/3d/wereld/volgcamera';
 import { GANG_FOV, maakGangcamera } from '../halte/gangcamera';
 import { maakVastbeeld, type Vaststand } from './vastbeeld';
-import { kijkNaarRaam, OOGHOOGTE_ZITTEND_M } from '../bouw/raamblik';
+import { HELLING_ZITTEND, kijkNaarRaam, leunAchterover, OOGHOOGTE_ZITTEND_M } from '../bouw/raamblik';
 import { BEGIN_M, begrens, EIGEN_OGEN_M, zoomMet } from '@/lib/3d/wereld/zoom';
 
 type Hoogtes = [laag: number, hoog: number];
@@ -92,8 +92,8 @@ export function maakKijker(
   const [dicht, laag]: [Hindernis[], Hindernis[]] = [[], []];
   let zoom = BEGIN_M;
   let opStraat = true;
-  /** Je zit in de trein: je kijkt door je eigen ogen naar buiten. */
-  let bijRaam = false;
+  /** Je zit in de trein: je kijkt door je eigen ogen naar buiten. Zo ver zit je hoofd dan van het midden van je stoel. */
+  let bijRaam: { x: number; z: number } | null = null;
   const omgeving: Omgeving = { dicht, laag, ...rondom(ruimte, () => opStraat) };
   return {
     kijk,
@@ -119,15 +119,15 @@ export function maakKijker(
     /** Waar je zit, of null. Alleen een stoel in de trein heeft een gangpad. */
     zit(stoel: (Stand & { gang?: Plaats; raam?: Plaats }) | null) {
       const was = bijRaam;
-      bijRaam = stoel?.gang !== undefined;
-      if (bijRaam && !was) [kijk.hoek, kijk.helling] = [kijkNaarRaam(stoel!, stoel!.gang!, stoel!.raam), 0];
+      bijRaam = stoel?.gang ? leunAchterover(stoel, stoel.gang) : null;
+      if (bijRaam && !was) [kijk.hoek, kijk.helling] = [kijkNaarRaam(stoel!, stoel!.gang!, stoel!.raam), HELLING_ZITTEND];
     },
     doorEigenOgen: () => volg.doorEigenOgen() && !gangbeeld.actief() && !liftbeeld.binnen() && !vast.actief(),
     /** `gang` is hoe je loopt, zodat de camera achter je blijft; null als je vliegt of zit. */
     ververs(sec: number, ik: Plaats, gang: Gang | null, soort: Houdingsoort = {}) {
       opStraat = ik.y > -0.5;
       mee.ververs(sec, gang);
-      if (bijRaam) volg.ververs(sec, ik, 0, kijk, omgeving, OOGHOOGTE_ZITTEND_M);
+      if (bijRaam) volg.ververs(sec, { x: ik.x + bijRaam.x, y: ik.y, z: ik.z + bijRaam.z }, 0, kijk, omgeving, OOGHOOGTE_ZITTEND_M);
       else volg.ververs(sec, ik, zoom, kijk, omgeving, ooghoogte(soort, zoom < EIGEN_OGEN_M));
       const inTrein = !bijRaam && gang && zoom >= EIGEN_OGEN_M ? ruimte().rijtuig?.() ?? null : null;
       gangbeeld.ververs(sec, inTrein, ik, kijk, zoom);

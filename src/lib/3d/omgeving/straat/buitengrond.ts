@@ -49,7 +49,7 @@ interface Opzet {
 /** Laat weg wat ergens anders wordt gebouwd. Van een brug blijven de uiteinden, want die liggen in de straat. */
 const zonder = (delen: readonly Gronddeel[], weg: ReadonlySet<Gronddeel> = new Set()) => delen.flatMap((deel): Gronddeel[] => {
   if (!weg.has(deel)) return [deel];
-  return deel.brug ? [{ ...deel, eigenDek: true }] : [];
+  return deel.brug ? [{ ...deel, elders: Infinity }] : [];
 });
 
 /** Onder diep water ligt geen foto: op die diepte loopt hij dwars door ruimtes onder de straat, zoals een fietsenstalling. */
@@ -86,7 +86,7 @@ export function maakBuitengrond(opzet: Opzet) {
     gemeld();
     vraagBeeld();
   });
-  const gevels = () => zoekGevelranden(delen, zoek);
+  const gevels = () => zoekGevelranden(delen.filter(({ elders }) => !elders), zoek);
   const spullen = maakSpullen(
     { midden, zoek, openingen, brugranden: ruimeBruggen(brugranden), gevels, bijInleg: rekenaar.zetInleg, maand, plein, buurt, golf });
   groep.add(spullen.groep);

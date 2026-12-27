@@ -60,14 +60,16 @@ export function snijBinnen(vlakken: readonly Driehoek[], vorm: readonly Punt[]):
     waaier(met.reduce<Punt[]>((rest, a, i) => (rest.length > 2 ? deel(rest, a, met[(i + 1) % met.length]!).binnen : []), vlak)));
 }
 
+export const vierkant = (r: number): Punt[] => [[-r, -r], [r, -r], [r, r], [-r, r]];
+
 /** Houdt alleen over wat binnen een vierkant van twee keer `straal` rond het midden ligt. */
 export function snijBij(vlakken: Driehoek[], straal: number): Driehoek[] {
   const r = straal;
-  const vierkant: Punt[] = [[-r, -r], [r, -r], [r, r], [-r, r]];
+  const hoeken = vierkant(r);
   return vlakken.flatMap((vlak) => {
     if (vlak.every(([x, z]) => Math.abs(x) <= r && Math.abs(z) <= r)) return [vlak];
     let rest: Punt[] = vlak;
-    for (let i = 0; i < 4 && rest.length > 2; i++) rest = deel(rest, vierkant[i]!, vierkant[(i + 1) % 4]!).binnen;
+    for (let i = 0; i < 4 && rest.length > 2; i++) rest = deel(rest, hoeken[i]!, hoeken[(i + 1) % 4]!).binnen;
     return waaier(rest);
   });
 }

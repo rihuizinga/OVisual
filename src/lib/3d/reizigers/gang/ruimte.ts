@@ -1,10 +1,10 @@
 import type { Drukte, Loper, Omstander, RustigeNavigatie } from '../../navigatie';
 import type { Plaats } from '../../wereld/typen';
 import type { Reiziger } from '../typen';
-import { dwaaltAf } from './losmaken';
+import { dwaaltAf, LIJF_M } from './losmaken';
 
-/** Zo dichtbij komt niemand, ook niet in de drukte. Voor de speler gaan mensen ruimer opzij. */
-export const [LIJF_M, SPELER_M] = [0.4, 0.58];
+/** Voor de speler gaan mensen ruimer opzij dan voor elkaar. */
+export const SPELER_M = 0.58;
 /** Wie voorop loopt gaat pas opzij voor zijn eigen groep als die klem staat. */
 const KLEM_M = 0.28;
 const RICHTINGEN = [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2.1, -2.1];

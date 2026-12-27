@@ -109,6 +109,8 @@ Zwerfafval en prullenbakken: `wereld/afval`. Eén boekhouding voor station en tr
 Trein en Station melden hun bakken aan met `zetBak`.
 
 Winkels: Station maakt de pui en de ruimte, Winkel (`src/lib/3d/winkel`) alles daarbinnen: `bouwWinkel({breed, diep, hoog, soort, naam})`.
+De prijzen, producten en merken in de winkels zijn bedacht, ook in winkels met een echte naam; je betaalt met speelgeld. Zeg dat er altijd bij
+als je ze ergens anders laat zien. Personeel draagt een schort in de kleur van de winkel (`winkelUiterlijk` van Personage).
 
 ## Logo's
 

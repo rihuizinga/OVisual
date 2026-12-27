@@ -4,7 +4,7 @@ import type { Haltetrein } from '@/lib/3d/trein/halte/haltetrein';
 import { maakTreinen } from '@/lib/3d/trein/halte/maakTreinen';
 import { PERRON_HOOGTE as PERRON_Y } from '@/lib/3d/trein/loopvlakken';
 import type { Plaats } from '../typen';
-import { deurenDicht, ingestapt, kanNietMee, teLaat, uitgestapt, uitstappenIn, volgendeHalte, wachtOp } from './berichten';
+import { deurenDicht, inTrein, kanNietMee, meeNaar, teLaat, uitgestapt, uitstappenIn, wachtOp } from './berichten';
 import { maakHalte } from './halte';
 
 vi.mock('@/lib/3d/trein/halte/maakTreinen', () => ({ maakTreinen: vi.fn() }));
@@ -129,10 +129,13 @@ test('je hoort waar de trein heen gaat, en waarom hij nog wacht', () => {
     ververs(PERRON);
     return bijBericht.mock.lastCall?.[0];
   };
-  expect(zeg({ ikBinnen: true, mee: { kan: 'zoekt', volgende: null } })).toBe(ingestapt(stand.naam));
+  expect(zeg({ ikBinnen: true, mee: { kan: 'zoekt', volgende: null } })).toBeUndefined();
   expect(zeg({ mee: { kan: 'zoekt', volgende }, overtijd: true })).toBe(wachtOp('Den Haag HS'));
-  expect(zeg({ mee: { kan: 'ja', volgende } })).toBe(volgendeHalte('Den Haag HS'));
-  expect(bijBericht).toHaveBeenCalledTimes(3);
+  // Kun je mee, dan hangt er niets voor de schermen in de trein. Wie niet kijkt maar luistert, hoort het wel.
+  zeg({ mee: { kan: 'ja', volgende } });
+  expect(bijBericht).toHaveBeenCalledTimes(1);
+  expect(meeNaar(stand)).toEqual(volgende);
+  expect(inTrein(false, 'Den Haag HS')).toBe('Je staat in de trein. De volgende halte is Den Haag HS.');
 });
 
 test('wie met de trein vertrekt, hoort niet dat die is uitgestapt', () => {
@@ -164,7 +167,7 @@ test('gaan de deuren dicht terwijl je meerijdt, dan hoor je waar je er weer uit 
   Object.assign(stand, { ikBinnen: true, nog: 40, mee: { kan: 'ja', volgende: { naam: 'Schiedam Centrum' } } });
   const ik = { x: 60, y: 1, z: 0 };
   ververs(ik);
-  expect(bijBericht).toHaveBeenLastCalledWith(volgendeHalte('Schiedam Centrum'));
+  expect(bijBericht).not.toHaveBeenCalled();
   const groep = () => halte.bestemmingen(ik, () => {})[0]!;
   expect(groep().bestemmingen.map(({ naam }) => naam)).toEqual(['Vrije zitplaats', 'Perron']);
   expect(groep().uitleg).toBeUndefined();
@@ -172,7 +175,6 @@ test('gaan de deuren dicht terwijl je meerijdt, dan hoor je waar je er weer uit 
   Object.assign(stand.trein, { deurstaten: () => [] });
   ververs(ik);
   ververs(ik);
-  expect(bijBericht).toHaveBeenCalledTimes(2);
-  expect(bijBericht).toHaveBeenLastCalledWith(deurenDicht('Schiedam Centrum'));
+  expect(bijBericht).toHaveBeenCalledExactlyOnceWith(deurenDicht('Schiedam Centrum'));
   expect(groep()).toMatchObject({ uitleg: uitstappenIn('Schiedam Centrum'), bestemmingen: [{ naam: 'Vrije zitplaats' }] });
 });

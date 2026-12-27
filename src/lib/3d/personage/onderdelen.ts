@@ -15,7 +15,9 @@ import { haar } from './vorm/haar';
 import { hoofd } from './vorm/hoofd';
 import { hals, hand } from './vorm/lijf';
 import { DEEL } from './vorm/stof';
-import { midden, verweg } from './vorm/ver';
+import { midden } from './vorm/ver/midden';
+import { kiesStukken } from './vorm/ver/stukken';
+import { schim, stip, VERRE_STUKKEN, verweg } from './vorm/ver/verweg';
 
 function huid(): Bouwsel {
   const bouw = new Bouwsel();
@@ -43,6 +45,8 @@ const MAKERS: Record<string, (soort: string) => Bouwsel> = {
   heuptas,
   midden,
   verweg,
+  stip,
+  schim,
   sjaal: losseSjaal,
   das: (s) => das(s as Exclude<Soort<Uiterlijk['accessoires']['das']>, 'geen'>),
   haar: (s) => haar(s as Exclude<Soort<Uiterlijk['haar']>, 'kaal'>),
@@ -149,3 +153,27 @@ export function maakMasker({ haar: { soort }, kleding, accessoires: a }: Uiterli
     bit(DEEL.tas, !a.rolstoel && ['schoudertas', 'draagtas'].includes(a.tas.soort))
   );
 }
+
+/** Jassen waar je de trui ook van een meter of tien onder ziet. */
+const WIJD_OPEN: readonly Uiterlijk['kleding']['jas']['soort'][] = ['jack', 'blazer', 'vest'];
+
+/** De vormen waarmee je iemand van een afstand ziet: wat iedereen heeft, en losse stukken voor wat deze persoon draagt. */
+export function kiesVanVer(uiterlijk: Uiterlijk): { midden: string[]; verweg: string[] } {
+  const { haar: h, kleding: { jas: buiten }, accessoires: a } = uiterlijk;
+  const stukken = kiesStukken(maakMasker(uiterlijk));
+  if (a.sjaal && h.soort !== 'hoofddoek') stukken.push('sjaal');
+  if (a.koptelefoon) stukken.push('koptelefoon');
+  if (WIJD_OPEN.includes(buiten.soort)) stukken.push('openjas');
+  return {
+    midden: ['midden', ...stukken.map((stuk) => `midden:${stuk}`)],
+    verweg: ['verweg', ...stukken.filter((stuk) => VERRE_STUKKEN.includes(stuk)).map((stuk) => `verweg:${stuk}`)],
+  };
+}
+
+/** Alle vormen die nodig zijn om deze mensen op elke afstand te tekenen, om van tevoren klaar te zetten. */
+export const alleVormen = (uiterlijken: readonly Uiterlijk[]): string[] => [
+  ...new Set([
+    'spullen', 'stip', 'schim', 'midden:telefoon',
+    ...uiterlijken.flatMap((u) => [...kiesOnderdelen(u), ...Object.values(kiesVanVer(u)).flat()]),
+  ]),
+];

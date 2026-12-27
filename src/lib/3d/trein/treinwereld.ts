@@ -90,6 +90,12 @@ export interface Treinwereld extends Werelddeel, Loopdeel {
   passagiers: () => readonly Passagier[];
   /** Neemt iemand over die net is ingestapt: die zoekt zelf een stoel en rijdt de hele rit mee. */
   neemMee: Zitters['neemMee'];
+  /** De conducteur als hij onderweg in de trein is; null bij een trein zonder mensen. */
+  conducteur: Zitters['conducteur'] | null;
+  /** Zoekt er nog iemand een stoel? */
+  zoektStoel: () => boolean;
+  /** Wie er op het volgende station uit gaat; null bij een trein zonder mensen. */
+  uitstap: Zitters['uitstap'] | null;
   /** Alles wat je kunt aanraken, voor de knop van de wereld. */
   bedienbaar: Bediening['bedienbaar'];
   /** Toiletten voor reizigers en schoonmakers: innemen, gebruiken, verlaten en schoonmaken. */
@@ -219,6 +225,7 @@ const voorWereld = ({ bedienbaar, toiletten, koppelAfval, bijGebeurtenis, bijZit
   ({
     bedienbaar, toiletten, koppelAfval, bijGebeurtenis, bijZitten,
     passagiers: () => mensen?.passagiers() ?? [], neemMee: mensen?.neemMee ?? (() => null),
+    conducteur: mensen?.conducteur ?? null, uitstap: mensen?.uitstap ?? null, zoektStoel: () => mensen?.loopt() ?? false,
   });
 
 /**

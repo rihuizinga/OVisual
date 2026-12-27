@@ -40,8 +40,8 @@ export function omtrek(extra = 0): Punt[] {
 /** Waar de schuine glasgevel aan de oostkant staat. */
 const gevelV = (u: number) => HAL[3]![0] + ((HAL[4]![0] - HAL[3]![0]) * (u - HAL[3]![1])) / (HAL[4]![1] - HAL[3]![1]);
 
-/** Achter de balie een rij metalen banken langs het glas, met de rug ernaartoe. Dat ze er staan komt van een foto van de eigenaar. */
-export const ZITBANKEN = [-36.2, -33.6, -31, -28.4, -25.8].map((u): [number, number, number] => [gevelV(u) - 0.62, u, BALIE.graden]);
+/** Voorbij de balie een brede zilveren bank langs het glas, met de rug ernaartoe; van een foto van de eigenaar, de lengte is geschat. */
+export const ZITBANKEN = [-38.3, -35.95, -33.6].map((u): [number, number, number] => [gevelV(u) - 0.62, u, BALIE.graden]);
 export const RONDE_BAK: Punt = [gevelV(-23.8) - 0.6, -23.8];
 
 const hang = (plek: Omit<Hangplek, 'tot'>): Hangplek => ({ ...plek, tot: gewelfhoogte(plek.v, plek.u) + 0.12 });

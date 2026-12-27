@@ -40,3 +40,12 @@ test('staat je trein stil met open deuren, dan kun je vanaf je stoel meteen uits
   opzet({ stoel: BENEDEN, uitstappen: () => eruit }).dingen()[0]!.handelingen()[1]!.doe();
   expect(eruit).toHaveBeenCalledOnce();
 });
+
+test('je gaat liever aan het raam zitten dan op de stoel ernaast', () => {
+  const gaZitten = vi.fn();
+  const stand = () => ({ x: 0, y: 0.5, z: 0, hoek: 0 });
+  const speler = { stand, bezig: () => 'lopen' as const, stoel: () => null, gaZitten, staOp: vi.fn() };
+  const raam: Stoel = { ...BENEDEN, id: 'raam', x: 1, fijn: true };
+  maakZitten({ stoelen: () => [BENEDEN, raam], mensen: () => [], speler, navigatie }).zitHier();
+  expect(gaZitten).toHaveBeenCalledWith(raam);
+});

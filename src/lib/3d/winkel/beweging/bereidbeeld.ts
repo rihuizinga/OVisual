@@ -12,6 +12,8 @@ const STRAAL: Partial<Record<Bereidstap, string>> = { zetten: '#4b2a14', water: 
 const [TUIT_Y, ROOSTER_Y] = [0.27, 0.082];
 const TUSSEN_M = 0.12;
 
+const dampt = ({ product: id }: Bestelling) => ['heet', 'grill'].includes(product(id).schap);
+/** Komt uit het koffieapparaat; al het andere maakt het personeel uit het zicht. */
 const isHeet = ({ product: id }: Bestelling) => product(id).schap === 'heet';
 
 function plekken({ meubels }: Indeling) {
@@ -71,7 +73,7 @@ export function maakBereidbeeld(indeling: Indeling, bereiding: Bereiding, los: (
     /** Geeft terug of er iets bewoog. */
     ververs(sec: number): boolean {
       const [nu, klaar] = [bereiding.nu(), bereiding.klaar()];
-      const warm = klaar.filter(isHeet);
+      const warm = klaar.filter(dampt);
       groep.visible = nu !== null || klaar.length > 0 || beelden.size > 0;
       if (!groep.visible) return false;
       const maakt = nu && isHeet(nu.bestelling) ? nu : null;

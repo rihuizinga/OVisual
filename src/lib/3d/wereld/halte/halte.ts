@@ -1,36 +1,13 @@
 import * as THREE from 'three';
-import { conducteurUiterlijk } from '@/lib/3d/personage/conducteur';
-import { maakPersonages, type Personages } from '@/lib/3d/personage/personages';
 import type { Aanwezige } from '@/lib/3d/trein/bediening/bediening';
 import { maakTreinen } from '@/lib/3d/trein/halte/maakTreinen';
-import { maakToeval } from '@/lib/rekenen/toeval';
 import type { Houding, Plaats } from '../typen';
 import { maakInstapmelder } from './berichten';
+import { tekenConducteurs } from './conducteurs';
 import { maakKeuzes } from './keuzes';
 import { maakTreinzicht } from './treinzicht';
 
 type Opzet = Parameters<typeof maakTreinen>[0];
-
-const MAX_CONDUCTEURS = 4;
-/** Waar een conducteur staat die even niet nodig is. */
-const WEG: Houding = { x: 0, y: -50, z: 0, hoek: 0, gebaar: 'staan', snelheid: 0 };
-
-function tekenConducteurs(groep: THREE.Group) {
-  let mensen: Personages | null = null;
-  return {
-    toon(wie: readonly Houding[], sec: number, oog: Plaats) {
-      if (!mensen && wie.length === 0) return;
-      if (!mensen) {
-        mensen = maakPersonages(Array.from({ length: MAX_CONDUCTEURS }, (_, i) => conducteurUiterlijk(maakToeval(i + 1))));
-        groep.add(mensen.groep);
-      }
-      for (let i = 0; i < MAX_CONDUCTEURS; i++) mensen.zet(i, wie[i] ?? WEG, sec);
-      mensen.klaar(oog);
-      mensen.groep.visible = wie.length > 0;
-    },
-    opruimen: () => mensen?.opruimen(),
-  };
-}
 
 /** Wie met de trein het station uit rijdt, is niet uitgestapt. */
 const metMelder = ({ bijMeerijden, ...opzet }: Opzet, vertrokken: () => void): Opzet => ({
@@ -91,7 +68,7 @@ export function maakHalte(opzet: Opzet & { bijBericht: (tekst: string) => void; 
       zicht.volg(alle, ik);
       volgKeuzes(ik);
       melder.meld(treinen.mijn(), ik);
-      beeld.toon(groep.visible && treinen.groep.visible ? conducteurs : [], sec, oog);
+      beeld.toon(groep.visible && treinen.groep.visible ? alle : [], sec, oog);
       return mee && { plaats: mee.plaats, draai: mee.draai };
     },
     opruimen() {

@@ -20,6 +20,8 @@ import { bouwLift } from '../verticaal/lift';
 import { bouwRoltrappen } from '../verticaal/roltrap';
 import { bouwTrap } from '../verticaal/trap';
 import { zetBalie } from './balie/balie';
+import { bouwGemeente } from './gemeente/gemeente';
+import { STRAATGAT } from './gemeente/plan';
 import { bouwGemeentepui } from './gemeentepui/pui';
 import { bouwGevel } from './gevel';
 import { bouwNoordhal } from './noordhal/noordhal';
@@ -184,6 +186,8 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
   yield* legPerrons(plaats, plan, dicht, schermen, klokken);
   yield;
   const { poorten } = maakBediening(plaats);
+  bouwGemeente(plaats);
+  yield;
   versierWinter(plaats, VIDEHEKKEN, seizoen, rustig);
   schermen.bouw(seizoen.winter ? { rustig } : null);
   klokken.bouw();
@@ -199,7 +203,7 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
     piano,
     informatie,
     y: PERRONVLOER_Y,
-    gaten: [VIDE, HELLINGGAT],
+    gaten: [VIDE, HELLINGGAT, [...STRAATGAT]],
     vervangt: [GEBOUW],
     sporen: plan.lijnen,
     /** Wie hierbinnen is ziet de hal en de verdieping eronder tegelijk. */

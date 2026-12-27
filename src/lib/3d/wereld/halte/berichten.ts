@@ -2,13 +2,18 @@ import type { Haltetrein } from '@/lib/3d/trein/halte/haltetrein';
 import type { Plaats } from '../typen';
 import { vertrekstand } from '../vertrek';
 
-export const ingestapt = (naam: string) => `Je bent in de ${naam}.`;
-
 /** Kun je niet mee, dan zeggen we dat eerlijk: anders zit je te wachten op een trein die niet vertrekt. */
 export const kanNietMee = (naam: string) =>
   `Je bent in de ${naam}. Meerijden kan niet, want we weten niet waar hij hierna aankomt. De trein wacht tot je uitstapt.`;
 
-export const volgendeHalte = (naam: string) => `Je kunt meerijden. De volgende halte is ${naam}.`;
+/** Waar je bent als je mee kunt of al rijdt. Dit wordt voorgelezen; in beeld staat het op de schermen in de trein. */
+export const inTrein = (zit: boolean, volgende: string) => `Je ${zit ? 'zit' : 'staat'} in de trein. De volgende halte is ${volgende}.`;
+
+/** Het station waar je heen rijdt als je blijft, of null als dat niet kan of nog niet zeker is. */
+export const meeNaar = (mijn: object | null) => {
+  const mee = mijn && 'mee' in mijn ? (mijn as Haltetrein).mee : null;
+  return mee?.kan === 'ja' ? mee.volgende : null;
+};
 
 export const uitstappenIn = (naam: string) => `Uitstappen kan straks in ${naam}.`;
 
@@ -27,13 +32,14 @@ export const teLaat = (naam: string) => `Je bent net te laat voor de ${naam}.`;
 
 export const uitgestapt = (spoor: string) => `Je staat op spoor ${spoor}.`;
 
-function berichtOver(stand: Haltetrein): string {
+/** Alles wat je moet weten omdat het anders loopt dan je denkt. Kun je mee, dan komt er niets voor de schermen in de trein te hangen. */
+function berichtOver(stand: Haltetrein): string | null {
   const { naam, mee, overtijd } = stand;
   const heen = vertrektNaar(stand);
   if (heen) return deurenDicht(heen);
   if (!mee || mee.kan === 'nee') return kanNietMee(naam);
-  if (mee.kan === 'ja') return volgendeHalte(mee.volgende!.naam);
-  return overtijd ? wachtOp(mee.volgende?.naam ?? null) : ingestapt(naam);
+  if (mee.kan === 'ja') return null;
+  return overtijd ? wachtOp(mee.volgende?.naam ?? null) : null;
 }
 
 /** Zegt alles één keer: dat je een trein in of uit bent, en of je mee kunt. */
@@ -46,10 +52,8 @@ export function maakInstapmelder(bijBericht: (tekst: string) => void) {
       if (!mijn) return void (vorige = null);
       const gezegd = vorige?.rit === mijn.rit ? vorige.gezegd : new Set<string>();
       vorige = { rit: mijn.rit, spoor: mijn.spoor, y, gezegd };
-      // Rijdt de trein, of kom je er net mee aan, dan weet je al waar je bent.
-      if (mijn.fase !== 'staat') return void gezegd.add(ingestapt(mijn.naam));
-      const bericht = berichtOver(mijn);
-      if (gezegd.has(bericht)) return;
+      const bericht = mijn.fase === 'staat' ? berichtOver(mijn) : null;
+      if (bericht === null || gezegd.has(bericht)) return;
       gezegd.add(bericht);
       bijBericht(bericht);
     },

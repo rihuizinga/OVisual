@@ -16,6 +16,8 @@ const [VOOR_M, ACHTER_M, NAAST_M] = [2.2, 0.3, 0.35];
 const VERDIEPING_M = 2.5;
 const HOOFD_M = 2.2;
 const VAN_SPOOR_M = 1.7;
+/** Dichter bij het spoor ligt geen straat. */
+const STRAAT_VAN_SPOOR_M = 3.5;
 /** Ruimte die een trein boven het spoor nodig heeft. */
 const TREIN_M = 5;
 
@@ -74,6 +76,18 @@ function strook([x, z]: Punt, [qx, qz]: Punt, ver: number): Punt[] {
 }
 
 /**
+ * Een lift van een loopbrug, naast de sporen, waar de kaart beneden niets kent: die komt op straat uit. Dat is een schatting. Alleen een
+ * bordes op straathoogte; de straat zelf legt de wereld.
+ */
+function naarStraat(vraag: Vlakvraag, omgeving: Omgeving, id: string, vlak: Punt[], stop: Stop) {
+  if (stop.y < VERDIEPING_M || omgeving.spoorY !== 0) return null;
+  const naastSpoor = vlak.every((punt) => omgeving.totSpoor(...punt) > STRAAT_VAN_SPOOR_M);
+  if (!naastSpoor || !isVrij(vraag, omgeving, vlak, 0)) return null;
+  const vloer: Vloer = { id: `gang:bordes-${id}-straat`, soort: 'gang', vlak, hoogte: () => 0 };
+  return { stops: [stop, { ...stop, y: 0, vloer: vloer.id }], vloeren: [vloer] };
+}
+
+/**
  * Een lift uit de bron waar maar op één verdieping vloer ligt. Legt op de andere verdieping een bordes voor de deur, met een korte
  * strook naar de dichtstbijzijnde vloer. Die twee vloeren zijn een schatting; hun naam begint met `gang:bordes`.
  */
@@ -102,5 +116,5 @@ export function* legLiftbordes(
     const stops = [stop, { ...stop, y, vloer: vloeren[0]!.id }].toSorted((a, b) => b.y - a.y);
     return { stops, vloeren };
   }
-  return null;
+  return naarStraat(vraag, omgeving, id, bordes, stop);
 }

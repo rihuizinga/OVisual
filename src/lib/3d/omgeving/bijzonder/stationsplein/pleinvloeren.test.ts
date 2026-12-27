@@ -99,7 +99,9 @@ test('van de boogbrug kun je niet in het water lopen', () => {
       const { x: px, y, z: pz } = speler.stand();
       const opBrug = delen.some(({ brug, ringen }) => brug && ligtOp([px, pz], ringen));
       expect(opBrug || !water.some(({ ringen }) => ligtOp([px, pz], ringen)), `${graden}°: ${px.toFixed(1)}, ${pz.toFixed(1)}`).toBe(true);
-      expect(y).toBeGreaterThan(-0.1);
+      // Over de kademuur kom je ook op de treden; die liggen lager, maar boven het water.
+      const opTrede = navigatie.vloerBij(speler.stand())?.id.startsWith('kade-');
+      expect(y).toBeGreaterThan(opTrede ? -1.5 : -0.1);
     }
     const { x: px, z: pz } = speler.stand();
     expect(Math.hypot(px - x, pz - z), `${graden}°`).toBeGreaterThan(2);

@@ -2,6 +2,7 @@ import type { Vloersoort } from '../wereld/typen';
 import type { Vloerdeel } from './cellen';
 import type { Buur, Looppunt, Looppunten } from './looppunten';
 import { maakRij } from './rij';
+import { isOpenGrond } from './vloeren/open';
 import { tegenPoort } from './vloeren/poort';
 import type { Werk } from './werk';
 
@@ -16,12 +17,15 @@ export type Schatting = (punt: Looppunt) => number;
 /** Zo begint de naam van een vloer waar auto's of fietsen rijden: daar loopt een route alleen als het niet anders kan. */
 export const RIJBAAN = 'rijbaan:';
 const RIJBAAN_FACTOR = 6;
+/** Over gras of een erf ga je om een flink stuk korter uit te zijn, maar je steekt er geen hoekje mee af. */
+const OPEN_FACTOR = 4;
 /** Een draaideur loopt met je mee; wie geen trap kan nemen, gaat liever door de gewone deur ernaast. */
 export const isDraaideur = ({ vloer: { id } }: Vloerdeel): boolean => id.startsWith('draaideur:');
 export const isRijbaan = ({ vloer: { id } }: Vloerdeel): boolean => id.startsWith(RIJBAAN);
 
 const FACTOREN: Partial<Record<Vloersoort, number>> = { trap: TRAP_FACTOR, roltrap: ROLTRAP_FACTOR };
-export const vloerfactor = (deel: Vloerdeel) => FACTOREN[deel.vloer.soort] ?? (isRijbaan(deel) ? RIJBAAN_FACTOR : 1);
+export const vloerfactor = (deel: Vloerdeel) =>
+  FACTOREN[deel.vloer.soort] ?? (isRijbaan(deel) ? RIJBAAN_FACTOR : isOpenGrond(deel) ? OPEN_FACTOR : 1);
 const factor = ({ deel, krap }: Looppunt) => (krap ? RAND_FACTOR : vloerfactor(deel));
 
 /** Tegen een roltrap in lopen kan niet. In een draaideur gaat het om het midden, net als bij een poortje. */
@@ -80,6 +84,8 @@ export function maakZoektocht(punten: Looppunten) {
       if (punt === eind) return true;
       for (const buur of punten.buren(punt)) {
         const { naar, meters, extra } = buur;
+        // Meestal doet open grond niet mee, en langs elke stoep ligt er wel wat: dan ook niets meten.
+        if (isOpenGrond(naar.deel) && !magDeur(naar.deel)) continue;
         const daar = naar[wijze];
         const kosten = hier.kosten + meters * factor(naar) + extra;
         if (daar?.beurt === dit && (daar.klaar || daar.kosten <= kosten)) continue;

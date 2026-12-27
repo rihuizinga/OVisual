@@ -118,7 +118,7 @@ function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, d
     const spelend = piano?.ververs(sec);
     kijker.zetVast(piano?.camera() ?? null);
     volgKasten(sec, houding);
-    const soort = { zit: speler.bezig() === 'zitten', laag: bussen?.binnen() ?? false };
+    const soort = { zit: speler.bezig() === 'zitten' || speler.rijdt(), laag: bussen?.binnen() ?? false };
     kijker.zit(speler.stoel());
     const rondkijken = opFiets ? fiets.rondkijken() : undefined;
     kijker.ververs(sec, houding, loopt ? { ...houding, opRoute: speler.onderweg() || opFiets !== null, rondkijken } : null, soort);
@@ -187,7 +187,8 @@ export function maakStap(bouw: Wereldbouw, invoer: Invoer, doen: Doen, luister: 
     );
     if (!halte.rit()) klank.stappen([...winkels.stappers(), ...reizigers.stappers()]);
     const vloer = loopt ? station.navigatie.vloerBij(houding) : null;
-    klank.ververs(sec, inStation, { snelheid: fiets.rijdt() ? 0 : houding.snelheid, landt: ik.landt() }, vloer, kijker.kijk.hoek);
+    const rolt = fiets.rijdt() || speler.rijdt();
+    klank.ververs(sec, inStation, { snelheid: rolt ? 0 : houding.snelheid, landt: ik.landt() }, vloer, kijker.kijk.hoek);
     meld(houding);
     if (speler.bezig() === 'vliegen') ligging.ververs(houding);
   };

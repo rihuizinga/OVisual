@@ -117,11 +117,12 @@ function zetInrichting(
   const praters = () => reizigers.praat?.dingen(speler.stand(), speler.stoel() !== null) ?? [];
   const inBus = () => bussen?.bedienbaar(speler.stand()) ?? [];
   const borden = () => (halte.rit() ? [] : aarde.infoborden(speler.stand(), bijMelding));
+  // Achter de pianokruk past een rolstoel niet.
+  const spelen = () => (speler.rijdt() ? [] : piano?.dingen ?? []);
   const teVoet = () =>
-    [...vast, ...(piano?.dingen ?? []), ...winkels.bedienbaar(), ...halte.bedienbaar(), ...inBus(), ...borden(),
-      ...zitten.dingen(), ...praters()];
-  // In de trein of de bus blijven de fietsen achter. Met een fiets bij je kun je de bus niet in; de deur zegt waarom.
-  const zonderFiets = () => halte.rit() !== null || (bussen?.binnen() ?? false);
+    [...vast, ...spelen(), ...winkels.bedienbaar(), ...halte.bedienbaar(), ...inBus(), ...borden(), ...zitten.dingen(), ...praters()];
+  // In de trein, de bus of een rolstoel kun je niets met fietsen. Met een fiets bij je kun je de bus niet in; de deur zegt waarom.
+  const zonderFiets = () => halte.rit() !== null || (bussen?.binnen() ?? false) || (speler.rijdt() && !fiets.heeft());
   const dingen = () => (zonderFiets() ? teVoet() : fiets.dingen(teVoet, () => metFiets(inBus(), bijMelding)));
   return { winkels, halte, mensen, zitten, dingen };
 }

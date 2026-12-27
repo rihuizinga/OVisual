@@ -1,3 +1,4 @@
+import { inRolstoel } from '@/lib/3d/personage/opslag';
 import type { Stand } from '@/lib/3d/wereld/typen';
 import type { Haltevertrek, Vertrek, Weer } from '@/services/ov/types';
 import { maakActies, type Acties } from '../spel/acties';
@@ -10,11 +11,17 @@ import { maakDoen } from './maakDoen';
 import { maakDraai, maakStap, type Invoer } from './stap';
 
 /** Wat er van buiten binnenkomt terwijl je rondloopt, en de piano: weer, vertrektijden, andere kleren en geluid aan of uit. */
-function maakNieuws({ station, ik, klank, hemel, halte, bussen, piano, reizigers }: Wereldbouw) {
+function maakNieuws({ station, speler, fiets, ik, klank, hemel, halte, bussen, piano, reizigers }: Wereldbouw) {
   return {
     /** De piano in de hal; null op een station zonder. */
     piano,
     kleedOm() {
+      if (inRolstoel()) {
+        // Je zat op een bank of had een fiets bij je: je stoel staat ernaast.
+        speler.staOp();
+        fiets.zetNeer();
+      }
+      speler.zetRolstoel(inRolstoel());
       ik.kleed();
       klank.kleed();
     },
@@ -41,8 +48,10 @@ function maakNieuws({ station, ik, klank, hemel, halte, bussen, piano, reizigers
 /** Waar je nu heen kunt lopen. */
 function maakLijst({ station, halte, bussen, speler, zitten, fiets }: Wereldbouw) {
   const vast = maakBestemmingen(station.wereld);
+  // Met een rolstoel pas je niet achter de pianokruk, en fietsen kan niet.
+  const zonderPiano = maakBestemmingen({ plekken: station.wereld.plekken });
   const opStation = () => [
-    ...fietsgroep(fiets.bestemmingen()), ...vast, ...(bussen?.bestemmingen() ?? []),
+    ...(speler.rijdt() ? zonderPiano : [...fietsgroep(fiets.bestemmingen()), ...vast]), ...(bussen?.bestemmingen() ?? []),
     ...stadsdoelen(station.midden, station.code, station.straat.weg),
   ];
   return () => {

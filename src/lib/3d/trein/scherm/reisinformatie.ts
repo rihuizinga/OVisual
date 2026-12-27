@@ -16,6 +16,9 @@ interface Rit {
   plan: Pick<Reisplan, 'stops' | 'vers'>;
 }
 
+const schuif = (stop: Stopmoment, ms: number): Stopmoment =>
+  (ms > 0 ? { ...stop, verwacht: new Date(Date.parse(stop.verwacht) + ms).toISOString() } : stop);
+
 /** Tussen twee stations: de schermen in de trein, met steeds de nieuwste verwachte tijden en sporen van deze rit. */
 export function maakReisinformatie({ naam, plan: { stops: begin, vers } }: Rit, zet: (scherm: Ritscherm) => void) {
   const toon = maakSchermdienst(zet);
@@ -33,14 +36,17 @@ export function maakReisinformatie({ naam, plan: { stops: begin, vers } }: Rit, 
     }, () => {});
   }
 
+  const aankomst = () => gemeld ?? Date.parse(stops[1]!.verwacht);
+
   return {
     stops: () => stops,
     /** Verwachte aankomst op het volgende station, in milliseconden. */
-    aankomst: () => gemeld ?? Date.parse(stops[1]!.verwacht),
+    aankomst,
     zetAankomst: (moment: number) => void (gemeld = moment),
-    ververs(nu: number) {
+    /** `vroegst` is wanneer deze trein er op zijn vroegst is. Haalt hij de verwachte tijd niet meer, dan staat dat ook op het scherm. */
+    ververs(nu: number, vroegst = nu) {
       vraag(nu);
-      toon(nu, () => ({ bestemming: bestemmingUit(naam), stops: stops.slice(1) }));
+      toon(nu, () => ({ bestemming: bestemmingUit(naam), stops: stops.slice(1).map((stop) => schuif(stop, vroegst - aankomst())) }));
     },
   };
 }

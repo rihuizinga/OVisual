@@ -42,3 +42,13 @@ test('is het volgende station niet klaar, dan wacht hij ervoor en rijdt daarna o
 test('een grote stap geeft hetzelfde als veel kleine', () => {
   expect(rijd(6000, 200, 0, 1).tijd).toBeCloseTo(rijd(6000, 200, 0, 0.05).tijd, -1);
 });
+
+test('na zeven minuten op de achtergrond is hij doorgereden, in één stap net zo ver als beeld voor beeld', () => {
+  const [ineens, rustig] = [maakTussenrit(600, 9600, 22), maakTussenrit(600, 9600, 22)];
+  for (let sec = 1; sec <= 200; sec++) rustig.stap(1, sec * 1000, 300_000, true);
+  ineens.stap(200, 200_000, 300_000, true);
+  expect(ineens.langs()).toBeCloseTo(rustig.langs(), -1);
+  ineens.stap(420, 620_000, 300_000, true);
+  expect(ineens.isEr()).toBe(true);
+  expect(ineens.minstens()).toBe(0);
+});

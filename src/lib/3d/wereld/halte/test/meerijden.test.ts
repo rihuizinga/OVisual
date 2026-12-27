@@ -3,7 +3,7 @@ import { dichtsteDeur } from '@/lib/3d/trein/halte/instapdeur';
 import { maakLandschap } from '@/lib/3d/rit/landschap';
 import { laadTreinwereld } from '@/lib/3d/trein/voorwerk';
 import { deurenDicht, uitgestapt } from '../berichten';
-import { bouwProeftrein, maakProefreis, nepLandschap, VERTREK_S, type Proefreis } from './proefreis';
+import { AANKOMST_S, bouwProeftrein, maakProefreis, nepLandschap, VERTREK_S, type Proefreis } from './proefreis';
 
 vi.mock('@/lib/3d/trein/voorwerk', () => ({ laadTreinwereld: vi.fn() }));
 vi.mock('@/lib/3d/rit/landschap', () => ({ maakLandschap: vi.fn() }));
@@ -102,6 +102,18 @@ test('in een rolstoel stap je in bij de rolstoelplek, rijd je daar mee en kom je
   expect(await reis.tot(() => reis.rijdt() !== null, 300)).toBe(true);
   expect(reis.rijdt()!.bestemmingen(reis.speler.stand(), () => {})[0]!.bestemmingen.map(({ naam }) => naam)).toEqual(['Rolstoelplek']);
   expect(await reis.tot(() => reis.rijdt() === null)).toBe(true);
+  expect(reis.inTrein().langs).toBeCloseTo(stond.langs, 1);
+  await stapUit(reis);
+}, 60_000);
+
+test('stond de app negen minuten op de achtergrond, dan is de trein er en kun je uitstappen', async () => {
+  const reis = maakProefreis();
+  await stapIn(reis);
+  expect(await reis.tot(() => reis.rijdt() !== null, 300)).toBe(true);
+  await reis.tot(() => false, 60);
+  const stond = reis.inTrein();
+  reis.slaap(AANKOMST_S);
+  expect(await reis.tot(() => reis.rijdt() === null, 2)).toBe(true);
   expect(reis.inTrein().langs).toBeCloseTo(stond.langs, 1);
   await stapUit(reis);
 }, 60_000);

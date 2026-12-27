@@ -29,7 +29,7 @@ function kiesGewogen(lijst: readonly Gesprek[], toeval: Toeval): Gesprek | undef
  * Iemands levensverhaal ligt vast na het eerste gesprek; daarna komen alleen vervolgen en losse onderwerpen.
  * Personeel praat over het werk, dus daarvan kan alles bij iedereen.
  */
-export function passend(lijst: readonly Gesprek[], nu: Omgeving, persoon: Persoon, geheugen: Geheugen): Gesprek[] {
+function passend(lijst: readonly Gesprek[], nu: Omgeving, persoon: Persoon, geheugen: Geheugen): Gesprek[] {
   const eerder = geheugen.mensen[persoon.id];
   const kan = lijst.filter((deel) =>
     Boolean(deel.haast) === (persoon.afstand === 'haast')

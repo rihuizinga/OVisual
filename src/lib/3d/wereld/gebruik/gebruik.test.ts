@@ -187,6 +187,32 @@ test('stippen wijzen alleen naar iets dat je echt kunt bereiken, en verdwijnen a
   expect(gebruik.plekken().rondom).toEqual([]);
 });
 
+test('wat je scant houd je voor het glas, en al het andere pak je zoals altijd', () => {
+  const glas = { x: 1, y: 0.9, z: 0 };
+  const plek = { x: 0.8, y: 1, z: 0 };
+  const speler = { bezig: () => 'lopen', onderweg: () => false, stand: () => ({ x: 0, y: 0, z: 0, hoek: 0 }), kijkNaar: () => {} };
+  const doe = vi.fn();
+  const ding = {
+    id: 'proef', naam: 'Proef', bereik: 2, plek: () => plek,
+    handelingen: () => [
+      { id: 'pak', naam: 'Pak', gebaar: 'pakken', doe },
+      { id: 'scan', naam: 'Scan', gebaar: 'staan', scan: () => glas, doe },
+    ],
+  };
+  const los = maakGebruik({
+    dingen: () => [ding], tas: () => [], speler, navigatie: { zichtbaar: () => true },
+    loop: () => {}, bijGebruik: () => {}, bijBericht: () => {},
+  } as unknown as Parameters<typeof maakGebruik>[0]);
+  los.kies('proef');
+  los.doe('pak');
+  expect([los.gebaar(), los.reik(), los.scan()]).toEqual(['pakken', plek, undefined]);
+  los.doe('scan');
+  expect([los.gebaar(), los.reik(), los.scan()]).toEqual(['staan', undefined, glas]);
+  los.doe('pak');
+  expect([los.gebaar(), los.reik(), los.scan()]).toEqual(['pakken', plek, undefined]);
+  expect(doe).toHaveBeenCalledTimes(3);
+});
+
 test('sta je voor een poortje, dan wijst er geen stip naar het poortje ernaast', () => {
   const poort = (id: string, x: number): Bedienbaar => ({
     id, naam: 'Poortje', bereik: 1, plek: () => ({ x, y: 1, z: 0 }), handelingen: () => [{ id: 'in', naam: 'Inchecken', doe: () => {} }],

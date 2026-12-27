@@ -4,7 +4,7 @@ import { gesprek } from '@/lib/gesprek/schrijf';
 export default [
   gesprek('wachtkunst',
     { over: 'vertraging', titel: 'Iemand die goed kan wachten', leeftijd: ['oud',
-      'volwassen'], aard: ['dromerig', 'nuchter', 'vriendelijk'], als: { vertraging: true } }, {
+      'volwassen'], aard: ['dromerig', 'nuchter', 'vriendelijk'], als: { vertraging: true, plek: ['perron'], houding: ['staat'] } }, {
     begin: ['neutraal/wachten', 'Je staat verkeerd te wachten. Neem me niet kwalijk hoor. Maar je staat verkeerd.',
       'Er staat {minuten} minuten bij. Dat is zat om het te leren.', {
      'Kun je verkeerd wachten?': 'verkeerd', 'Ik sta gewoon te balen.': 'balen', 'Laat zien dan.': 'les' }],
@@ -56,8 +56,8 @@ export default [
       'volwassen'], aard: ['uitbundig', 'verlegen', 'grappig'], als: { vertraging: true } }, {
     begin: ['verbaasd', 'Weet jij een ander woord voor liefde? Snel. Het staat er nu zeven keer.', {
      'Genegenheid.': 'woord', 'Wat schrijf je?': 'speech', 'Warmte?': 'woord' }],
-    woord: ['neutraal',
-      'Mooi. Een beetje als een kruik, maar mooi. Ik zet het erin. Het is voor een bruiloft, en ik ben ceremoniemeester en ik zit hier.', {
+    woord: ['neutraal', 'Mooi. Een beetje als een kruik, maar mooi. Ik zet het erin.',
+      'Het is voor een bruiloft, en ik ben ceremoniemeester en ik ben nog hier.', {
      'Wie gaat er trouwen?': 'wie', 'Halen ze het zonder jou?': 'zonder' }],
     speech: ['verdrietig', 'De speech. Voor mijn beste vriend.',
       'Ik zou hem gisteren afmaken, maar toen moest ik huilen bij alinea twee en ben ik gaan stofzuigen.', {
@@ -91,9 +91,10 @@ export default [
       { weerzien: 'Ik was op tijd, maar mijn linkersok niet. Op elke foto zit ik met mijn benen achter een bloembak.' }],
   }),
 
-  gesprek('kaarten-op-koffer',
-    { over: 'vertraging', titel: 'Kaarten op een koffer', leeftijd: ['volwassen',
-      'jong', 'oud'], aard: ['uitbundig', 'vriendelijk', 'grappig'], als: { vertraging: true, plek: ['perron', 'hal'] } }, {
+  gesprek('kaarten-op-koffer', {
+    over: 'vertraging', titel: 'Kaarten op een koffer', leeftijd: ['volwassen', 'jong', 'oud'],
+    aard: ['uitbundig', 'vriendelijk', 'grappig'], als: { vertraging: true, plek: ['trein'], houding: ['zit'], heeft: 'koffer' },
+  }, {
     begin: ['blij/zitten', 'We zoeken nog een vierde man. Of vrouw. Of wat dan ook, als je maar kunt kaarten.', {
      'Wie zijn we?': 'wie', 'Welk spel?': 'spel', 'Ik kan niet kaarten.': 'kanniet' }],
     wie: ['blij', 'Dat is Hatice, dat is een meneer die Ton heet, en ik ben Bram.',
@@ -254,7 +255,7 @@ export default [
      'Dat weet ik niet eens meer.': 'eindniks',
       'Op vakantie, in een bos.': ['proef', 'Een bos! Zonder te weten hoeveel stappen? Wat dapper.'] }],
     tijd: ['verbaasd', 'Nee! Heerlijk hè? Ik ben of heel vroeg of heel laat. Tot iemand het zegt ben ik allebei.', {
-     'Het is {tijd}.': 'eindtijd', 'Zal ik het zeggen of niet?': 'eindniet', 'Er hangt daar een klok.': 'eindniet' }],
+     'Het is {tijd}.': 'eindtijd', 'Zal ik het zeggen of niet?': 'eindniet', 'Er hangt hier vast ergens een klok.': 'eindniet' }],
     proef: ['neutraal', 'Ik denk erover om het elke week een dag te doen. Zonder wc, dan. Gewoon neerleggen. Zou jij dat volhouden?', {
      'Eén dag? Ja, dat moet lukken.': 'eindproef', 'Tot een uur of elf.': 'eindproef' }],
     eindmens: ['blij', 'Ja, jullie vallen reuze mee. Dat ga ik iedereen vertellen, zodra ik weer kan appen.',

@@ -79,7 +79,7 @@ const HOEKPUNT_EIND = /* glsl */ `
     plekHier = instanceMatrix * plekHier;
   #endif
   #ifdef PER_VAK
-    vMapUv = uv * CEL + cel;
+    vMapUv = (mapTransform * vec3(uv * CEL + cel, 1.0)).xy;
   #endif
   #ifdef MET_SNIT
     vSnit = snit;

@@ -7,7 +7,7 @@ import { zetWolk } from './zetWolk';
 afterEach(cleanup);
 
 const STAND: Praatstand = { naam: 'Reiziger', jij: null, bellen: ['Hallo!', 'Mooi weer.'], keuzes: ['Zeker.', 'Vind je?'] };
-const maakPraat = () => ({ antwoord: vi.fn(), ietsAnders: vi.fn(), stop: vi.fn() });
+const maakPraat = () => ({ antwoord: vi.fn(), stop: vi.fn() });
 
 test('je antwoordt met een knop of een cijfer, en Escape zegt gedag', () => {
   const praat = maakPraat();

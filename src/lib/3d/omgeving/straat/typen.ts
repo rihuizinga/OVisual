@@ -1,6 +1,12 @@
 import type { Vloersteen } from '../../materiaal/soorten';
 import type { Punt } from '../../spoor/spoorpad';
 
+/** Deel van een stuk grond met een eigen vloer. De kaart kent de grens niet, een foto wel. */
+export interface Vloerzone extends Pick<Gronddeel, 'soort' | 'kleur' | 'richting'> {
+  /** Bolle vorm; wat buiten het stuk grond valt telt niet. */
+  vlak: readonly Punt[];
+}
+
 /** Stuk grond uit de Basisregistratie Grootschalige Topografie, met de vloer die erbij hoort. Plekken in meters rond het midden. */
 export interface Gronddeel {
   soort: Vloersteen;
@@ -10,6 +16,9 @@ export interface Gronddeel {
   ringen: Punt[][];
   /** Kleur in lineair licht, als we die precies kennen; anders komt de tint van de luchtfoto. */
   kleur?: readonly [rood: number, groen: number, blauw: number];
+  /** Hoe het patroon ligt, als cosinus en sinus. Zonder dit volgt het de lange zijden. */
+  richting?: readonly [cosinus: number, sinus: number];
+  zones?: readonly Vloerzone[];
   /** Alleen bij water: meters onder de straat, als dat anders is dan gewoonlijk. */
   diepte?: number;
   /** Ligt boven een ander stuk grond, zoals een brug over de gracht. */

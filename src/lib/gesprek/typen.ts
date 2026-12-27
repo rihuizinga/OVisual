@@ -37,6 +37,13 @@ export const GEBEURTENISSEN = ['rij', 'afval', 'opgeraapt', 'schoonmaken', 'beze
  * `schoonmaken`: er is een schoonmaker bezig. `bezet`: wachten op de wc. `fietsKwijt`: iemand zoekt een fiets.
  */
 export type Gebeurtenis = (typeof GEBEURTENISSEN)[number];
+/** Wat er binnen een paar meter staat, op dezelfde verdieping. */
+export const NABIJ = ['roltrap', 'trap', 'bank', 'bord'] as const;
+export type Nabij = (typeof NABIJ)[number];
+export type Houding = 'zit' | 'staat' | 'loopt';
+/** Wat je iemand echt ziet dragen. */
+export const SPULLEN = ['koffer', 'tas', 'bril'] as const;
+export type Spullen = (typeof SPULLEN)[number];
 export type Weersoort = 'regen' | 'sneeuw' | 'mist' | 'wind' | 'storm' | 'warm' | 'koud' | 'zon';
 export type Feest = 'kerst' | 'koningsdag' | 'oudjaar' | 'nieuwjaar';
 
@@ -63,6 +70,9 @@ export interface Voorwaarden {
   /** Eerste maandag van de maand, rond de sirenetest van twaalf uur. */
   sirene?: boolean;
   gebeurt?: Gebeurtenis;
+  bij?: Nabij;
+  houding?: readonly Houding[];
+  heeft?: Spullen;
   /** Alleen bij iemand met wie je dit gesprek al hebt afgemaakt: `id`, of `id/knoop` voor één bepaald einde. */
   na?: string;
 }

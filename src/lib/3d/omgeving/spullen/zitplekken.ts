@@ -1,14 +1,20 @@
+import type { Meubel } from '../../station/basis/inrichting';
 import { MEUBELS } from '../../station/onderdelen/meubels';
 import { ZITHOOGTE_M, type Plaats, type Zitplek } from '../../wereld/typen';
 import type { Ding } from './plaats';
+import { BUURTMODELLEN } from './stationsbuurt/modellen';
 
 /** Verder dan dit hoeft niemand een bank te kennen: je gaat zitten waar je bij staat. */
 const BIJ_M = 8;
 
+const ZITJES: Partial<Record<Ding['soort'], Meubel['zitjes']>> = {
+  bank: MEUBELS.houtenBank.zitjes, betonbank: BUURTMODELLEN.betonbank.zitjes,
+};
+
 /** Drie plaatsen per bank, op de getekende zitting. De bank kijkt naar (sin, -cos) en de breedte ligt daar dwars op. */
 export function maakZitplekken(dingen: readonly Ding[]): Zitplek[] {
-  return dingen.filter(({ soort }) => soort === 'bank').flatMap(({ x, y, z, hoek }, nummer) =>
-    (MEUBELS.houtenBank.zitjes ?? []).map((zitje, i): Zitplek => {
+  return dingen.filter(({ soort }) => ZITJES[soort]).flatMap(({ soort, x, y, z, hoek }, nummer) =>
+    (ZITJES[soort] ?? []).map((zitje, i): Zitplek => {
       const [voorX, voorZ] = [Math.sin(hoek), -Math.cos(hoek)];
       return {
         id: `straat-${Math.round(x)}-${Math.round(z)}-${nummer}-${i}`,

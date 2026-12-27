@@ -154,7 +154,10 @@ export function richtWinkelsIn({ ik: begin, tas = maakEigenTas(), drukte = 1, ..
       const omstanders = [{ plek: ik, vx: 0, vz: 0 }, ...anderen];
       for (const zaak of zaken.values()) {
         zaak.ververs(sec, ik, omstanders);
-        zaak.binnen.groep.visible = zaak.zichtbaar() && ik.y > DIEPST_Y && zaak.ver(ik) < VERST_M;
+        const { groep: beeldje, laatLos } = zaak.binnen;
+        const was = beeldje.visible;
+        beeldje.visible = zaak.zichtbaar() && ik.y > DIEPST_Y && zaak.ver(ik) < VERST_M;
+        if (was && !beeldje.visible) laatLos();
       }
       beeld.mensen?.ververs(sec, oog, ik);
       beeld.hand?.ververs(sec);

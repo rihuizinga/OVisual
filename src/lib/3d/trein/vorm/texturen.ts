@@ -72,12 +72,20 @@ function inKleur(textuur: THREE.DataTexture): THREE.DataTexture {
   return textuur;
 }
 
+/** De kleuren naast elkaar, op elke rij van de tekening opnieuw: zo vindt elk vakje ze op zijn eigen rij. */
+function kleurrijen({ hoog, kleuren }: Randbeeld['cellen']): Beeldvak {
+  const data = new Uint8Array(kleuren.length * hoog * 4);
+  const rij = kleuren.flatMap((kleur) => [...kleur, 255]);
+  for (let y = 0; y < hoog; y++) data.set(rij, y * rij.length);
+  return { breed: kleuren.length, hoog, data };
+}
+
 /** Van een reeks tekeningen naar texturen: voor dichtbij en voor veraf. */
 function bundel(beelden: Randbeeld[]): Gebundeld {
-  const cellen = (kant: 'voor' | 'achter') =>
-    inKleur(stapelBeelden(beelden.map(({ cellen: { breed, hoog, [kant]: data } }) => ({ breed, hoog, data })), true));
+  const vakjes = stapelBeelden(beelden.map(({ cellen: { breed, hoog, vakjes: data } }) => ({ breed, hoog, data })), true);
+  const kleuren = inKleur(stapelBeelden(beelden.map(({ cellen }) => kleurrijen(cellen)), true));
   const verte = inKleur(vervloei(stapelBeelden(beelden.map((een) => een.verte), true)));
-  return { verte, randen: { voor: cellen('voor'), achter: cellen('achter') } };
+  return { verte, randen: { vakjes, kleuren } };
 }
 
 /** Alle tekeningen van een trein samen, zodat ook een gekoppelde trein zijn buitenkant in één keer tekent. */

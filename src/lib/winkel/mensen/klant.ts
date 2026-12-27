@@ -1,7 +1,8 @@
 import { BETAALTIJD_SEC } from '../kassa';
 import { drukOp, nogTeScannen, rekenAfBijPersoneel } from '../scherm';
 import { BALIE } from '../winkelstaat';
-import type { Winkelruimte, Winkelstap } from './stap';
+import type { Scanglas, Winkelruimte, Winkelstap } from './stap';
+import type { Stand } from '../../3d/wereld/typen';
 
 type Fase = 'begin' | 'zoek' | 'kijk' | 'pak' | 'rij' | 'kassa' | 'bereiding' | 'poort' | 'uit' | 'weg';
 
@@ -16,12 +17,16 @@ export interface Klant {
   kassa: number;
   /** Hoe vaak achter elkaar gewacht; na een tijdje kiest iedereen iets anders. */
   geduld: number;
+  /** Heeft het volgende product al vast, om te scannen. */
+  heeftVast: boolean;
 }
 
 const MEEST_GEDULD = 14;
+/** Zo snel is je hand bij de scanner, en zo lang duurt het daarna tot je arm weer zakt. */
+const [PIEP_NA_SEC, ARM_ZAKT_SEC] = [0.45, 0.8];
 
 export const maakKlant = (id: string, toeval: () => number = Math.random): Klant =>
-  ({ id, toeval, fase: 'begin', wil: [], kassa: 0, geduld: 0 });
+  ({ id, toeval, fase: 'begin', wil: [], kassa: 0, geduld: 0, heeftVast: false });
 
 const kies = <T>(lijst: readonly T[], toeval: () => number): T | undefined => lijst[Math.floor(toeval() * lijst.length)];
 const tussen = (klant: Klant, van: number, tot: number) => van + klant.toeval() * (tot - van);
@@ -113,6 +118,13 @@ function inDeRij(klant: Klant, winkel: Winkelruimte): Winkelstap {
   return { naam: 'in de rij', doel: plekken.rij[plek] ?? null, gebaar: 'wachten', duur: 0.8 };
 }
 
+/** Eerst iets pakken, en het dan voor de scanner houden. */
+function scannen(klant: Klant, doel: Stand | null, glas: Scanglas | undefined, piep: () => void): Winkelstap {
+  klant.heeftVast = !klant.heeftVast;
+  if (klant.heeftVast) return { naam: 'scannen', doel, gebaar: 'pakken', duur: tussen(klant, 0.6, 1.6) };
+  return { naam: 'scannen', doel, gebaar: 'staan', duur: PIEP_NA_SEC, scan: glas ?? null, doe: piep, daarna: ARM_ZAKT_SEC };
+}
+
 function afrekenen(klant: Klant, winkel: Winkelruimte): Winkelstap {
   const { staat, plekken, zelfscan, kaart } = winkel;
   const kassa = staat.kassas[klant.kassa]!;
@@ -144,7 +156,7 @@ function afrekenen(klant: Klant, winkel: Winkelruimte): Winkelstap {
       return { naam: 'beginnen', doel, gebaar: 'drukken', duur: 1, doe: druk('begin'), geldig };
     case 'scannen':
       return nogTeScannen(staat, kassa, klant.id).length > 0
-        ? { naam: 'scannen', doel, gebaar: 'pakken', duur: tussen(klant, 1.2, 2.6), doe: druk('scan') }
+        ? scannen(klant, doel, plekken.scanners.kassa[klant.kassa], druk('scan'))
         : { naam: 'verder', doel, gebaar: 'drukken', duur: 0.8, doe: druk('verder') };
     case 'tasje':
       return { naam: 'tasje', doel, gebaar: 'drukken', duur: 1, doe: druk(klant.toeval() < 0.15 ? 'tas-ja' : 'tas-nee') };
@@ -176,7 +188,9 @@ function naarBuiten(klant: Klant, { staat, plekken }: Winkelruimte): Winkelstap 
   if (klant.fase === 'poort' && poort) {
     klant.fase = 'uit';
     const doe = () => void (staat.pakBon(klant.id), staat.scanBon(klant.id));
-    return { naam: 'bonnetje scannen', doel: poort, gebaar: 'drukken', duur: 0.9, doe };
+    return {
+      naam: 'bonnetje scannen', doel: poort, gebaar: 'staan', duur: PIEP_NA_SEC, scan: plekken.scanners.poort, doe, daarna: ARM_ZAKT_SEC,
+    };
   }
   klant.fase = 'weg';
   return { naam: 'naar buiten', doel: plekken.buiten, gebaar: 'lopen', duur: 0, doe: () => void staat.vertrek(klant.id), klaar: true };

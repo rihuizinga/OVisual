@@ -120,6 +120,7 @@ Een nieuwe winkel met schappen is een regel in `winkel/indeling/zaken.ts` (kleur
 Een eethuis krijgt daar een kaart, een kookplek en kleuren (`winkel/indeling/eethuis.ts`, `winkel/vorm/grill`): Burger King is `burger`, YO! Sushi is `sushi`, met een koeling om zelf uit te pakken en Julia's is `pasta`.
 Hoe een zaak eruitziet (vloer, wand, toonbank, lamp, prenten) staat per soort in `winkel/vorm/stijl/stijl.ts`; de kleuren zijn een schatting.
 HEMA is `warenhuis`: schappen met spullen voor thuis, en rookworst van de toonbank.
+Kopen aan een kraam of tafel op straat gaat met `winkel/kraam/kraam.ts`; de waren staan in `src/lib/winkel/waren/markt.ts`.
 
 ## Logo's
 

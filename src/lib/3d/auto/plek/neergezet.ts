@@ -42,6 +42,7 @@ export function maakNeergezet(routes: readonly (readonly Punt[])[]) {
       zelf.set(auto.id, auto);
       kijk();
     },
+    alle: () => [...zelf.values()],
     /** Wat op de weg van een bus of tram staat. */
     rondom: () => rand,
     /** Wat er in een vak zou komen waar al een auto van jou staat, blijft weg. In `mijn` rijd je nu. */

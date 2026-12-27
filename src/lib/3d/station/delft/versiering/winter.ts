@@ -11,7 +11,7 @@ import { tekenVlokvel, VLOKVEL_PX } from '../../winter/vlokken';
 import { HAL_Y, TUSSEN_Y, VIDE } from '../plan';
 
 /** Kringen op de tussenverdieping, in twee rijen; ertussen loop je vrij naar de liften en de trappen. */
-export const KRINGEN: Punt[] = [-1, 1].flatMap((kant): Punt[] => [[kant * 6.3, -0.2], [kant * 6.3, 4.6], [kant * 4, 12.4]]);
+export const KRINGEN: Punt[] = [-1, 1].flatMap((kant): Punt[] => [[kant * 6.3, -0.2], [kant * 6.3, 2.2], [kant * 4.2, 7.6]]);
 
 /** Rechts van de lift, gezien vanaf de tussenverdieping. */
 const STERREN: Ster[] = Array.from({ length: 9 }, (_, i) => ({ v: 12.05, y: HAL_Y + 0.72 - ((i * 7) % 4) * 0.27, u: -14.2 + i * 1.75 }));

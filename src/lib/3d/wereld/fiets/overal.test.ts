@@ -47,7 +47,7 @@ test('kriskras door Delft blijf je op de fiets, ook over stoep en plein, en rijd
   const bezocht = new Set<string>();
   let [stuur, gereden, koers]: [Stuur, number, number] = [STIL, 0, 0];
   let [gefietst, opStoep] = [0, 0];
-  for (let i = 0; i < 12_000; i++) {
+  for (let i = 0; i < 16_000; i++) {
     // Elke twintig seconden een andere kant op, en onderweg slingeren.
     if (i % 400 === 0) koers = toeval() * 2 * Math.PI;
     const over = koers - speler.stand().hoek;

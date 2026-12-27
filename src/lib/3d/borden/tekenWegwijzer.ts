@@ -16,6 +16,16 @@ export type Bordstuk =
 
 const HOOG = 128;
 
+/** Kleuren van een bord; `cijfer` staat op het vakje van een spoor. */
+interface Bordkleuren {
+  grond: string;
+  inkt: string;
+  vak: string;
+  cijfer: string;
+}
+const BLAUW: Bordkleuren = { grond: WEGWIJZERBLAUW, inkt: WIT, vak: WIT, cijfer: WEGWIJZERBLAUW };
+const GEEL: Bordkleuren = { grond: '#ffc917', inkt: '#121212', vak: '#121212', cijfer: '#ffc917' };
+
 function breedte(stift: CanvasRenderingContext2D, stuk: Bordstuk): number {
   if ('ruimte' in stuk) return 0;
   if ('tekst' in stuk) {
@@ -27,20 +37,21 @@ function breedte(stift: CanvasRenderingContext2D, stuk: Bordstuk): number {
   return 'spoor' in stuk ? Math.max(92, 46 + stuk.spoor.length * 34) : 92;
 }
 
-function tekenStuk(stift: CanvasRenderingContext2D, stuk: Bordstuk, x: number, breed: number) {
-  if ('pijl' in stuk) tekenPijl(stift, stuk.pijl, [x + 6, 24, 80], WIT);
-  else if ('beeld' in stuk) tekenPictogram(stift, stuk.beeld, [x, 18, 92], WIT, WEGWIJZERBLAUW);
+function tekenStuk(stift: CanvasRenderingContext2D, stuk: Bordstuk, [x, breed]: [number, number], kleuren: Bordkleuren) {
+  const { grond, inkt, vak, cijfer } = kleuren;
+  if ('pijl' in stuk) tekenPijl(stift, stuk.pijl, [x + 6, 24, 80], inkt);
+  else if ('beeld' in stuk) tekenPictogram(stift, stuk.beeld, [x, 18, 92], inkt, grond);
   else if ('spoor' in stuk) {
-    stift.fillStyle = WIT;
+    stift.fillStyle = vak;
     stift.beginPath();
     stift.roundRect(x, 18, breed, 92, 8);
     stift.fill();
-    stift.fillStyle = WEGWIJZERBLAUW;
+    stift.fillStyle = cijfer;
     stift.textAlign = 'center';
     stift.font = `700 68px ${BORDLETTER}`;
     stift.fillText(stuk.spoor, x + breed / 2, 88);
   } else if ('tekst' in stuk) {
-    stift.fillStyle = WIT;
+    stift.fillStyle = inkt;
     stift.textAlign = 'left';
     stift.font = `600 ${stuk.sub ? 50 : 62}px ${BORDLETTER}`;
     stift.fillText(stuk.tekst, x, stuk.sub ? 62 : 86);
@@ -50,9 +61,9 @@ function tekenStuk(stift: CanvasRenderingContext2D, stuk: Bordstuk, x: number, b
 }
 
 /** Tekent een blauw bord van `breed` bij 128 pixels; past de inhoud niet, dan krimpt die mee. */
-export function tekenWegwijzer(stift: CanvasRenderingContext2D, stukken: readonly Bordstuk[], breed: number) {
+export function tekenWegwijzer(stift: CanvasRenderingContext2D, stukken: readonly Bordstuk[], breed: number, kleuren = BLAUW) {
   stift.save();
-  stift.fillStyle = WEGWIJZERBLAUW;
+  stift.fillStyle = kleuren.grond;
   stift.fillRect(0, 0, breed, HOOG);
   stift.textBaseline = 'alphabetic';
   const [tussen, marge] = [22, 26];
@@ -65,11 +76,15 @@ export function tekenWegwijzer(stift: CanvasRenderingContext2D, stukken: readonl
   const vullers = stukken.filter((stuk) => 'ruimte' in stuk).length;
   let x = 0;
   stukken.forEach((stuk, i) => {
-    tekenStuk(stift, stuk, x, maten[i]!);
+    tekenStuk(stift, stuk, [x, maten[i]!], kleuren);
     x += maten[i]! + tussen + ('ruimte' in stuk ? over / vullers : 0);
   });
   stift.restore();
 }
+
+/** Geel bord met zwarte letters en de spoornummers geel op zwart, zoals bij de poortjes in Delft. */
+export const tekenGeelbord = (stift: CanvasRenderingContext2D, stukken: readonly Bordstuk[], breed: number) =>
+  tekenWegwijzer(stift, stukken, breed, GEEL);
 
 /** Groen bord naar de nooduitgang. */
 export function tekenNooduitgang(stift: CanvasRenderingContext2D, breed: number, hoog: number, richting: Pijlrichting) {

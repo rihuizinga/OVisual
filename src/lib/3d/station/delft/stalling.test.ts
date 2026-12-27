@@ -34,6 +34,26 @@ test('van een ingang en van beide perrons loop je over de helling naar de straat
   }
 });
 
+test('vanaf de helling kom je alleen met een kaart op de tussenverdieping, en door de vluchtdeuren nooit', () => {
+  const dicht = bouwStationswereld(kaart as unknown as Plattegrond, 'DT', { spoorstof, poortjesDicht: true })!;
+  const navigatie = maakNavigatie(dicht);
+  const vind = (id: string) => dicht.plekken.find((deze) => deze.id === id)!;
+  const [straat, boven] = [vind('stalling-boven'), vind('vertrekbord-tussen')];
+  expect(navigatie.route(straat, boven)).toBeNull();
+  expect(navigatie.route(boven, straat)).toBeNull();
+  for (const [van, naar] of [[straat, boven], [boven, straat]] as const) {
+    const route = [van, ...navigatie.route(van, naar, { metKaart: true })!];
+    // Ook tussen twee punten van de route kijken: een poortje is korter dan een recht stuk.
+    const door = route.slice(1).some((tot, i) => Array.from({ length: 40 }, (_, k) => k / 40).some((deel) => {
+      const uit = route[i]!;
+      const [x, z] = [uit.x + (tot.x - uit.x) * deel, uit.z + (tot.z - uit.z) * deel];
+      return dicht.vloeren.some(({ id, vlak }) => id.startsWith('stallingpoortje') && ligtIn([x, z], vlak));
+    }));
+    expect(door).toBe(true);
+  }
+  dicht.opruimen();
+});
+
 test('stap voor stap naar beneden, zonder sprong en niet harder dan een op vier', () => {
   const navigatie = maakNavigatie(station);
   const [boven, onder] = [plek('stalling-boven'), plek('stalling-onder')];

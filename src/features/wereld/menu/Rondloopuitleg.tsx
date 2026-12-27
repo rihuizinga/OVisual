@@ -11,7 +11,10 @@ interface Props {
 /** Hoe je rondloopt in de wereld, en waar alles vandaan komt. */
 export function Rondloopuitleg({ weer, borden }: Props) {
   return (
-    <Uitleg titel="Rondlopen" bronnen={[BRON.kadaster, BRON.luchtfoto, BRON.ns, BRON.weer, BRON.osm, BRON.borden, BRON.transitous]}>
+    <Uitleg
+      titel="Rondlopen"
+      bronnen={[BRON.kadaster, BRON.luchtfoto, BRON.ns, BRON.weer, BRON.osm, BRON.borden, BRON.wegen, BRON.transitous]}
+    >
       <p>Schuif met je duim onderin het beeld om te rennen. Schuif je opzij, dan maak je een bocht; naar beneden
         is omkeren.</p>
       <p>Sleep bovenin om je om te draaien of omhoog en omlaag te kijken. De camera blijft altijd achter je.</p>
@@ -23,8 +26,8 @@ export function Rondloopuitleg({ weer, borden }: Props) {
       <p>{weer ? `Het is nu ${weer.temperatuur}° en ${weer.omschrijving}; dat zie je ook buiten.` : 'Het weer is nu niet bekend.'}</p>
       <p>Sporen, perrons en gebouwen komen van echte kaarten. De inrichting is nagemaakt.</p>
       {borden && <p>De verkeersborden staan op hun echte plek. Sommige zijn al een paar jaar niet nagekeken.</p>}
-      <p>Auto's staan in echte parkeervakken. De auto's zelf en hun kentekens zijn verzonnen. Stap in met de knop: veeg omhoog
-        voor gas en omlaag om te remmen.</p>
+      <p>Auto's staan in echte parkeervakken. De auto's zelf en hun kentekens zijn verzonnen. Hoeveel er rijden is een
+        schatting voor dit uur van de dag. Stap in met de knop: veeg omhoog voor gas en omlaag om te remmen.</p>
       <p>Tijden van bus en tram: minuten als de vervoerder ze volgt, anders de tijd uit de
         dienstregeling. <a href="https://transitous.org/sources/">Met dank aan Transitous</a>. De abri's zijn nagemaakt.</p>
       <p>In de fietsenstalling kun je een fiets huren, als het station die echt heeft. Op de stoep loop je met de fiets, op

@@ -29,10 +29,10 @@ Niets: alles wat af was, is op 27 december uitgebracht. Alle agenten staan stil 
 | Straatmuzikanten | `bouw/geluid` | half werk: de gitarist staat op de top van die tak |
 | Scooters huren | `bouw/scooter` | ze staan er alleen nog |
 | OV-fiets en Swapfiets | `bouw/fiets` | nog niet begonnen |
-| Rijdend verkeer | `bouw/bus` | zelf rijden kan al |
 | Kaaswinkel aan de Markt | `bouw/winkel` | half werk in `docs/halfwerk/kaaswinkel.patch` op die tak; de winkels gebruiken er samen te veel geheugen mee |
-| Poortjes naar foto, toren Nieuwe Kerk | `bouw/station` | |
+| Toren Nieuwe Kerk beklimmen | `bouw/station` | |
 | Laadscherm bij het stadhuis | `bouw/wereld` | trap en raamdetails verschijnen pas als je er al staat |
+| Straatnaambordjes | `bouw/markt` | half werk in `docs/halfwerk/` op die tak |
 | Boot op de gracht | geen | |
 | Knoppen in de Huiskamer: "Werk bij" en "Vraag samenvatting" | geen | alleen op verzoek; eerst uitzoeken hoe een knop goedkoop een chat wekt |
 

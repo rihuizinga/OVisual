@@ -5,6 +5,7 @@ import type { Bedienbaar, Houding, Plaats } from '../../wereld/typen';
 import type { RustigeNavigatie } from '../../navigatie';
 import { MATEN } from '../model/maten';
 import { randVan } from '../plek/neergezet';
+import { voetVan } from '../plek/parkeer';
 import type { Geparkeerd } from '../typen';
 import { naast, zoekStaplek } from './instap';
 import type { Autogrond } from './ondergrond';
@@ -65,8 +66,8 @@ interface Mijn {
 
 /** De auto waar je in zit, zoals hij er nu staat. */
 function waar({ auto, rijder }: Mijn): Geparkeerd {
-  const { x, y, z, hoek, helling, stuur, gereden } = rijder.stand();
-  return { ...auto, x, y, z, hoek, helling, rit: { stuur, gereden } };
+  const { x, y, z, hoek, helling, stuur, gereden, remt } = rijder.stand();
+  return { ...auto, x, y, z, hoek, helling, rit: { stuur, gereden, remt, licht: true } };
 }
 
 /** De knop bij de dichtstbijzijnde auto. Je stapt in waar je staat: omlopen naar de andere deur hoeft niet. */
@@ -127,6 +128,12 @@ export function maakZelfRijden(
     rijdt: () => mijn !== null,
     mijn: () => mijn && waar(mijn),
     rondom: () => (mijn ? randVan(waar(mijn), mijn.rijder.stand().snelheid) : []),
+    /** Voor het verkeer: jij gaat voor. */
+    voertuig() {
+      if (!mijn) return [];
+      const { hoek, snelheid } = mijn.rijder.stand();
+      return [{ ...voetVan(waar(mijn)), hoek, snelheid, gaatVoor: true }];
+    },
     rit: (): Readonly<Autorit> | null => mijn?.rijder.stand() ?? null,
     /** Zit je in een auto, dan kun je alleen die gebruiken. */
     dingen(ik: Plaats): readonly Bedienbaar[] {

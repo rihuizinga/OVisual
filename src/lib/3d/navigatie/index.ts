@@ -8,7 +8,9 @@ export type { Traptreden } from './treden';
 export { hoogteVanNiveau, hoogteVanPerron, hoogteVanSpoor } from './vloeren/hoogte';
 export { TRAMOVERSTEEK } from './vloeren/oversteken';
 export { maakOverzicht, type Overzicht } from './overzicht';
-export { magTeVoet, straatStukken, straatVloeren, werkStraatVloeren, type Straatkaart, type Straatstuk } from './vloeren/straatvloeren';
+export {
+  magTeVoet, metOphoging, straatStukken, straatVloeren, werkStraatVloeren, type Straatkaart, type Straatstuk,
+} from './vloeren/straatvloeren';
 export { voegRustigToe } from './vloeren/rustigToevoegen';
 export { legVloeren, vloerenVanPlattegrond, type Stationstrap, type Stationsvloeren } from './vloeren/vloerenVanPlattegrond';
 export { routeMetReden, type GeenRoute, type Routeantwoord } from './uitleg';

@@ -34,6 +34,9 @@ het spoor doen we dat niet. Een lift die dan nog nergens past, staat er niet. Ee
 Een winkel die niet binnen acht meter van zijn echte plek in de hal past, laten we weg. `gemist.winkels` noemt ze; in Utrecht zijn dat
 vooral kiosken op de perrons en zaken in de gang naar de stad.
 
+Kent de kaart onder een lift van een loopbrug helemaal niets, en ligt die plek naast de sporen, dan komt de lift op straat uit. Dat is een
+schatting, zoals bij de twee buitenste liften van Delft Campus. De straat zelf legt de wereld: zonder de wereld loopt het bordes daar dood.
+
 ## Geschatte trappen
 
 Heeft een perron geen bekende trap, maar gaat er wel een brug of tunnel overheen of onderdoor, dan komt daar één trap.
@@ -109,7 +112,7 @@ Gemeten met de echte navigatie, zie `algemeen.test.ts`. "Zonder trap" geldt tuss
 | Schiphol | alle | ja, over drie geschatte bordessen; van en naar de ingangen nog niet | geen | |
 | Houten | alle | ja | geen | |
 | Den Haag HS | alle | alleen naar `perron:3` en `perron:4` (spoor 3 tot en met 6) | zes verlengde trappen, twee in de hal en het trapje naar spoor 1 | |
-| Delft Campus | alle | nee, twee van de vier liften passen nog niet | geen | |
+| Delft Campus | alle | ja, tussen de perrons; twee liften gaan van de loopbrug naar de straat | geen | |
 | Schiedam Centrum | alle met een spoor | alleen tussen `perron:2` en `perron:3` (spoor 2, 3 en 5) en de straat | één, op `perron:2` (spoor 5) | `perron:1`, een strook zonder spoor |
 | Culemborg | alle | alleen `perron:0`, vanaf de straat; `perron:1` heeft in de bron geen lift | één, op `perron:0` (spoor 2) | |
 

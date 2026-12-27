@@ -81,11 +81,11 @@ function straatgaten(trappen: readonly Kaarttrap[]): Punt[][] {
   });
 }
 
-function* tekenPerrons(plaats: Bouwplaats, { perrons, perronY }: Stationskaart) {
+function* tekenPerrons(plaats: Bouwplaats, { perrons, perronY }: Stationskaart, vraag: Vlakvraag) {
   for (const perron of perrons) {
     const vloer = plaats.vloeren.find(({ id }) => id === perron.id);
     if (!vloer) continue;
-    tekenPerron(plaats, { ...perron, vloer });
+    tekenPerron(plaats, { ...perron, vloer }, vraag);
     yield;
     if (!perron.klein) plaats.perrons.push({ id: perron.id, sporen: perron.sporen, vlak: vloer.vlak, y: perronY });
   }
@@ -164,7 +164,7 @@ export function* bouwAlgemeen(stof: Bouwstof) {
   const { hal, vraag, gemist } = yield* legVloeren(werk, genomen, voorzieningen);
   yield* tekenGangen(plaats, plaats.vloeren.filter(({ soort }) => soort === 'gang'), vraag, hal, kaart.perronY);
   if (kaart.kopplan) tekenKophal(plaats, kaart.kopplan, kaart.perronY);
-  yield* tekenPerrons(plaats, kaart);
+  yield* tekenPerrons(plaats, kaart, vraag);
   for (const trap of trappen) {
     tekenTrap(plaats, trap);
     bouwKoker(plaats, trap, kaart.perronY, voorhal ? hal?.y : null);

@@ -44,7 +44,7 @@ const BEKEND: Record<string, Partial<Identiteit>> = {
   DT: {
     perronvloer: 'terrazzo',
     // Koel donkergrijs met bijna witte geleidelijnen, op foto's van de eigenaar. Zie docs/stations/delft.md.
-    halvloer: '#25272a',
+    halvloer: '#373a3e',
     geleide: [1.12, 1.16, 1.2],
     halplaten: { maat: 1.6, ruw: 0.5 },
     wand: '#2d3136',

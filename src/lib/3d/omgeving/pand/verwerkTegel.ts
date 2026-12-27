@@ -15,8 +15,10 @@ import {
 import { toeval } from './uiterlijk/toeval';
 import { meetPand, SOORT, type Muurvlak, type Pandvorm } from './vlakken';
 
-/** Tot zo ver van het midden krijgen daken goten, schoorstenen en installaties, en kijken we per raam of het past. */
+/** Tot zo ver van het midden krijgen daken goten, schoorstenen en installaties. */
 const DETAIL_M = 300;
+/** Zo ver kun je lopen, bijvoorbeeld naar de Markt van Delft. Tot daar kijken we per raam of het past. */
+const LOOP_M = 750;
 
 /**
  * De bron levert elk gebouw ook als plat vlak op de grond. Onder een huis zie je dat niet, maar bij een fietsenstalling onder een
@@ -90,7 +92,7 @@ function zetVlakken(bouwer: Bouwer, pand: Pand, stijl: Pandstijl, { plek, index 
   });
   const [schuin, plat] = [dakverf(false), dakverf(true)];
   const gevels = vorm.muren.map((m, i) => raamBij(m, pand, stijl, i));
-  const dichtbij = Math.hypot(vorm.x, vorm.z) < DETAIL_M;
+  const dichtbij = Math.hypot(vorm.x, vorm.z) < LOOP_M;
   const delen: number[][] = vorm.muren.map(() => []);
   vorm.muur.forEach((muur, i) => delen[muur]?.push(i));
   vorm.muren.forEach((m, i) => {
@@ -100,6 +102,8 @@ function zetVlakken(bouwer: Bouwer, pand: Pand, stijl: Pandstijl, { plek, index 
   });
   vorm.driehoeken.forEach((d, i) => {
     if (vorm.soort[i] !== SOORT.dak) return;
+    // Waar je naar binnen loopt, ligt de vloer van het station; het grondvlak van het gebouw zou daar bovenop liggen.
+    if (doorgangen.length > 0 && [0, 1, 2].every((k) => plek[index[d + k]! * 3 + 1]! - vorm.grond < LAAGST_M)) return;
     const normaal = [...vorm.normaal.subarray(i * 3, i * 3 + 3)] as unknown as Plek3;
     for (let k = 0; k < 3; k++) {
       const p = index[d + k]! * 3;

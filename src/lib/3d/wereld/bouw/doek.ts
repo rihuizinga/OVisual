@@ -6,6 +6,7 @@ import type { Stationsplaats } from '@/lib/3d/wereld/plaats/stationsplaats';
 import { inRolstoel } from '@/lib/3d/personage/opslag';
 import { maakSpeler } from '@/lib/3d/wereld/speler';
 import type { Plaats } from '@/lib/3d/wereld/typen';
+import { houdMidden } from '../spel/beeldvak';
 import { maakIk } from '../spel/ik';
 import { maakKijker } from '../spel/kijker';
 import { maakWereldgeluid } from '../spel/klank';
@@ -35,6 +36,7 @@ export function maakLeegToneel(canvas: HTMLCanvasElement, opties: Doekopties) {
 
 /** Alles wat bij jou hoort en met je meereist: het beeld, de grond onder je, je personage, je camera en het geluid. */
 export function maakDoek(toneel: ReturnType<typeof maakLeegToneel>, station: Stationsplaats, { bewaar }: Opruimlijst) {
+  bewaar(houdMidden(toneel.renderer.domElement, toneel.camera, toneel.vraagBeeld));
   let hier: Hier | null = null;
   const aarde = bewaar(maakAarde(toneel, plekOpKaart(station), (dx, dz) => {
     hier?.schuif(dx, dz);

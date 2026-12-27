@@ -9,13 +9,16 @@ interface Props {
   ding: Aanbod | null;
 }
 
-/** Zittend wil je naar buiten kijken: meer knoppen dan dit staan achter 'Meer'. */
-const HOOGSTENS = 2;
+/** Zoveel knoppen staan er tegelijk naast 'Meer'. */
+const PER_KEER = 2;
 
-/** De knoppen die nu in beeld staan, en of er nog andere zijn. */
-function verdeel({ id, handelingen }: Aanbod, meer: boolean) {
-  if (id !== OPSTAAN || handelingen.length <= HOOGSTENS) return { nu: handelingen, wissel: null };
-  return meer ? { nu: handelingen.slice(HOOGSTENS), wissel: 'Terug' } : { nu: handelingen.slice(0, HOOGSTENS), wissel: 'Meer' };
+/** De knoppen die nu in beeld staan, en of er nog andere zijn. Nooit een lijst waarvan de helft ongemerkt buiten beeld valt. */
+function verdeel({ id, handelingen }: Aanbod, keer: number) {
+  // Zittend wil je naar buiten kijken; anders past een derde knop net zo goed als 'Meer'.
+  if (handelingen.length <= (id === OPSTAAN ? PER_KEER : PER_KEER + 1)) return { nu: handelingen, volgende: null };
+  const keren = Math.ceil(handelingen.length / PER_KEER);
+  const nu = Math.min(keer, keren - 1);
+  return { nu: handelingen.slice(nu * PER_KEER, (nu + 1) * PER_KEER), volgende: (nu + 1) % keren };
 }
 
 /** Houdt het euroteken en het bedrag op dezelfde regel. */
@@ -25,7 +28,12 @@ const heelBedrag = (tekst: string) => tekst.replaceAll('€ ', '€\u00a0');
 export function Gebruiken({ gebruik, ding }: Props) {
   const vak = useRef<HTMLDivElement>(null);
   const [drukte, setDrukte] = useState(false);
-  const [meer, setMeer] = useState(false);
+  const [keer, setKeer] = useState(0);
+  const [vorig, setVorig] = useState(ding?.id);
+  if (vorig !== ding?.id) {
+    setVorig(ding?.id);
+    setKeer(0);
+  }
   const id = useId();
 
   // Na een druk verdwijnt de knop soms, zoals bij een automaat die bezig is; het toetsenbord blijft dan hier.
@@ -34,7 +42,7 @@ export function Gebruiken({ gebruik, ding }: Props) {
   }, [drukte, ding]);
 
   if (!ding) return null;
-  const { nu, wissel } = verdeel(ding, meer);
+  const { nu, volgende } = verdeel(ding, keer);
   return (
     <div
       ref={vak}
@@ -63,7 +71,9 @@ export function Gebruiken({ gebruik, ding }: Props) {
               {heelBedrag(handeling.naam)}
             </button>
           ))}
-          {wissel && <button type="button" className={styles.meer} onClick={() => setMeer(!meer)}>{wissel}</button>}
+          {volgende !== null && (
+            <button type="button" className={styles.meer} onClick={() => setKeer(volgende)}>{volgende === 0 ? 'Terug' : 'Meer'}</button>
+          )}
         </div>
       )}
     </div>

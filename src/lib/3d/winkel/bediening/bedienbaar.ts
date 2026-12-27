@@ -1,5 +1,6 @@
 import { IN_DE_HAND, type Winkelstaat } from '@/lib/winkel/winkelstaat';
 import type { Bedienbaar } from '../../wereld/typen';
+import { maakVrij } from '../indeling/plekken';
 import { poortglas } from '../indeling/scanners';
 import { inWinkel, staVoor } from '../indeling/stelsel';
 import type { Indeling } from '../indeling/typen';
@@ -8,11 +9,14 @@ import { HAAL_BON } from './bezoek';
 import { kassaBediening } from './kassas';
 import { schapBediening } from './schappen';
 
-function mandjesDing({ meubels }: Indeling, staat: Winkelstaat, wie: string): Bedienbaar[] {
+function mandjesDing(indeling: Indeling, staat: Winkelstaat, wie: string): Bedienbaar[] {
+  const { meubels, hindernissen } = indeling;
+  const vrij = maakVrij(indeling, hindernissen);
   return meubels.filter(({ soort }) => soort === 'mandjes').map((meubel) => {
     const [x, z] = inWinkel(meubel, 0, meubel.diep / 2);
+    const sta = vrij(staVoor(meubel, 0, meubel.diep + 0.45));
     return {
-      id: meubel.id, naam: 'Mandjes', bereik: 1.3, plek: () => ({ x, y: 0.65, z }), sta: () => staVoor(meubel, 0, meubel.diep + 0.45),
+      id: meubel.id, naam: 'Mandjes', bereik: 1.3, plek: () => ({ x, y: 0.65, z }), sta: () => sta,
       handelingen() {
         if (!staat.heeftMandje(wie)) return [{ id: 'pak', naam: 'Mandje pakken', gebaar: 'pakken', doe: () => staat.pakMandje(wie) }];
         if (staat.dingen(wie).length > IN_DE_HAND) return [];

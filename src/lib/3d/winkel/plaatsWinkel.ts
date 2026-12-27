@@ -4,6 +4,7 @@ import type { Winkelplekken } from '@/lib/winkel/mensen/stap';
 import type { Afval } from '../wereld/afval/afval';
 import { bakDing } from './bediening/bak';
 import { IK, type Winkel } from './bouwWinkel';
+import { maakVrij } from './indeling/plekken';
 import { inWinkel, staVoor } from './indeling/stelsel';
 
 const IN_DE_BAK = 24;
@@ -70,10 +71,11 @@ export function plaatsWinkel(winkel: Winkel, plek: Stand, naam: string, regels?:
     kassa: plekken.kassa.map(op.stand), rij: plekken.rij.map(op.stand), personeel: plekken.personeel.map(op.stand),
     wacht: plekken.wacht.map(op.stand),
   };
+  const vrij = maakVrij(winkel.indeling, winkel.indeling.hindernissen);
   const bakken = winkel.bakken.map((meubel) => {
     const [x, z] = inWinkel(meubel, 0, meubel.diep / 2);
     const bak = { id: id(meubel.id), plek: op.plaats({ x, y: 0, z }), ruimte: IN_DE_BAK };
-    return { bak, sta: op.stand(staVoor(meubel, 0, meubel.diep + 0.45)) };
+    return { bak, sta: op.stand(vrij(staVoor(meubel, 0, meubel.diep + 0.45))) };
   });
   const afmelden = regels ? bakken.map(({ bak }) => regels.afval.zetBak(bak)) : [];
   const dingen = winkel.bedienbaar.map((ding) => dingNaarWereld(ding, op, id(ding.id)));
@@ -86,7 +88,7 @@ export function plaatsWinkel(winkel: Winkel, plek: Stand, naam: string, regels?:
   const bakdingen = regels ? bakken.map(({ bak, sta }) => bakDing(bak, sta, regels.afval, IK, naWeggooien)) : [];
   const servies = kastjes.map((meubel): Bedienbaar => {
     const [x, z] = inWinkel(meubel, -0.25, meubel.diep / 2);
-    const sta = op.stand(staVoor(meubel, 0, meubel.diep + 0.45));
+    const sta = op.stand(vrij(staVoor(meubel, 0, meubel.diep + 0.45)));
     return {
       id: id(meubel.id), naam: 'Suiker', bereik: 1.4, plek: () => op.plaats({ x, y: meubel.hoog + 0.1, z }), sta: () => sta,
       handelingen: () => suikeren!(), reden: () => (suikeren!().length === 0 ? 'Voor in je koffie of thee' : null),

@@ -114,18 +114,37 @@ export function marktUiterlijk(toeval: Toeval, waar: Kraamwaar = uit(toeval, ['g
   };
 }
 
-/** Iemand die reizigers helpt bij de balie of de poortjes: donkerblauwe blazer met iets geels om de hals. */
+/** Iemand die reizigers helpt bij de poortjes: donkerblauwe blazer met het logo op borst en mouwen, en iets geels om de hals. */
 export function serviceUiterlijk(toeval: Toeval): Uiterlijk {
   const mens = iemand(toeval);
   return {
     ...mens,
     kleding: {
       boven: { soort: 'overhemd', kleur: '#e9edf3', patroon: 'effen' },
-      jas: { soort: 'blazer', kleur: '#17234a' },
+      jas: { soort: 'dienstblazer', kleur: '#17234a' },
       onder: { soort: 'recht', kleur: '#17234a' },
       schoenen: { soort: 'nette', kleur: '#1e1c20' },
     },
     accessoires: { ...mens.accessoires, das: { soort: mens.lijf.vorm > 0.5 ? 'sjaaltje' : 'stropdas', kleur: '#ffc917' } },
+  };
+}
+
+const NACHTBLAUW = '#1c2436';
+
+/** Een agent: elke keer iemand anders, in een donkerblauwe jas met een gele baan en het woord POLITIE. Zonder wapen. */
+export function politieUiterlijk(toeval: Toeval): Uiterlijk {
+  let mens = iemand(toeval);
+  // Een pet past niet op elk kapsel.
+  while (mens.lijf.leeftijd === 'oud' || !PETTEN.includes(mens.haar.soort)) mens = iemand(toeval);
+  return {
+    ...mens,
+    kleding: {
+      boven: { soort: 'shirt', kleur: NACHTBLAUW, patroon: 'effen' },
+      jas: { soort: 'politie', kleur: NACHTBLAUW },
+      onder: { soort: 'recht', kleur: NACHTBLAUW },
+      schoenen: { soort: 'enkellaarsjes', kleur: '#17161a' },
+    },
+    accessoires: { ...mens.accessoires, hoed: { soort: 'pet', kleur: NACHTBLAUW } },
   };
 }
 

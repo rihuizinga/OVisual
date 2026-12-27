@@ -69,7 +69,7 @@ function meubels(plaats: Bouwplaats, ingang: Ingang, nummer: number) {
   [1.2, 2.3].forEach((d, i) => {
     zet('kaartautomaat', d, breed / 2 - 0.45, 270);
     const [v, u] = op(d, breed / 2 - 1.7);
-    plaats.plek({ id: `automaat-${nummer}-${i}`, soort: 'kaartautomaat', v, u, y, graden: graden + 90, vloer: 'hal' });
+    plaats.plek({ id: `automaat-${nummer}-${i}`, soort: 'kaartautomaat', v, u, y, graden: graden + 90, vloer: ingang.vloer });
   });
   zet('infozuil', 1.4, -breed / 2 + 0.5, 90);
   if (diep > 5) zet('afvaleiland', 3, -breed / 2 + 0.6, 90);
@@ -89,7 +89,7 @@ export function bouwIngang(plaats: Bouwplaats, deurwerk: Deurwerk, ingang: Ingan
     return [a, a + (i === aantal ? BREDE_POORT_M : TUSSEN_M)] as const;
   });
   const [rijV, rijU] = op(diep, 0);
-  const vloeren = bouwPoortrij(plaats, deurwerk, { id: `poortje-${nummer}`, v: rijV, u: rijU, y, graden, doorgangen, vloer: 'hal' });
+  const vloeren = bouwPoortrij(plaats, deurwerk, { id: `poortje-${nummer}`, v: rijV, u: rijU, y, graden, doorgangen, vloer: ingang.vloer });
   const half = breed / 2;
   balustrade(plaats, [op(0, -half), op(diep, -half), op(diep, begin - 0.1)], y);
   balustrade(plaats, [op(0, half), op(diep, half), op(diep, -begin + 0.1)], y);

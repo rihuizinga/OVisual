@@ -7,7 +7,7 @@ import type { Drie } from '../../basis/vormen';
 import { balustrade } from '../../onderdelen/hek';
 import type { Vak } from '../halplan';
 import type { Stationskaart } from '../meetKaart';
-import { HELLING_M, maakKopplan, type Kopplan } from './kopvloer';
+import { HELLING_M, maakKopplan, type Kopplan, type Kopstof } from './kopvloer';
 
 const HEK_VANAF_M = 0.12;
 
@@ -19,12 +19,12 @@ const isHalpad = ({ soort, vlak, hoogte }: Vloer, vakken: readonly (readonly Pun
   && vlak.every((punt) => Math.abs(hoogte(...punt)) < 0.05 && vakken.some((vak) => ligtBinnen(punt, vak)));
 
 /** Voegt de vloer van een kopstation toe aan de kaart. Zo telt hij mee als we zoeken wat met elkaar verbonden is. */
-export function legKophal(kaart: Stationskaart): Kopplan | null {
+export function legKophal(kaart: Stationskaart, voor?: Kopstof['voor']): Kopplan | null {
   const { stelsel, perrons, perronY, treinsporen, kappen } = kaart;
   const kap = kappen[0];
   if (!kap) return null;
   const plan = maakKopplan({
-    kap, sporen: treinsporen.map((lijn) => lijn.map(stelsel.naarLokaal)),
+    kap, ...(voor && { voor }), sporen: treinsporen.map((lijn) => lijn.map(stelsel.naarLokaal)),
     perrons: perrons.filter(({ klein }) => !klein).map(({ id, vloer }) => ({ id, vlak: vloer.vlak.map(stelsel.naarLokaal) })),
   });
   const wereld = ([v0, u0, v1, u1]: Vak) => rechthoek(v0, u0, v1, u1).map((punt) => stelsel.naarWereld(...punt));

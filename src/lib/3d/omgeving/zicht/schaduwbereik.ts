@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { laatSchuilgaan } from './schuil';
+import { maakVerberger } from './verberg';
 
 /** Zo ver om je heen zie je op straat of er schaduw ligt. Vanuit de lucht kijk je verder. */
 const ZICHT_M = 120;
@@ -72,21 +74,31 @@ const DAKWERK_M = 220;
 
 /**
  * Bepaalt voor elk vak of het getekend wordt en of het meedoet aan de schaduw. `ik` staat in de meters van de scène; de vakken
- * liggen in hun eigen meters, die tijdens een rit onder je door schuiven. Daarom telt waar een vak nu echt staat.
+ * liggen in hun eigen meters, die tijdens een rit onder je door schuiven. Daarom telt waar een vak nu echt staat. Geeft terug of er een
+ * volgend beeld nodig is om klaar te rekenen.
  */
 export function maakVakkiezer(groep: THREE.Object3D, isVak: (deel: THREE.Object3D) => boolean) {
   let zon: THREE.DirectionalLight | null = null;
   const kant = new THREE.Vector3();
+  const verberger = maakVerberger(groep);
   return (ik: THREE.Vector3, blik: Blik | null = null) => {
     zon ??= zoekZon(groep);
     if (zon) kant.copy(zon.position).sub(zon.target.position).normalize();
     const vliegt = ik.y > IN_DE_LUCHT_M;
+    const bezig = verberger.kijk(ik);
     groep.traverse((deel) => {
-      if (!isVak(deel)) return;
-      const blok = grens.copy((deel as THREE.Mesh).geometry.boundingBox!).applyMatrix4(deel.matrixWorld);
+      if (!(deel instanceof THREE.Mesh)) return;
+      if (!isVak(deel)) return void laatSchuilgaan(deel, verberger.gaatSchuil(deel));
+      // Een groot vak is er voor de lucht, zijn kleine delen zijn er voor op straat.
+      if ((deel.userData.groot === true && !vliegt) || (deel.userData.inGroot === true && vliegt)) return void (deel.visible = false);
+      const blok = grens.copy(deel.geometry.boundingBox!).applyMatrix4(deel.matrixWorld);
       const fijn = deel.userData.fijn === true;
       deel.visible = !fijn || vliegt || blok.distanceToPoint(ik) < DAKWERK_M;
-      deel.castShadow = (!fijn || vliegt) && (!zon || valtInZicht(blok, ik, kant, blik));
+      deel.castShadow = deel.visible && (!fijn || vliegt) && (!zon || valtInZicht(blok, ik, kant, blik));
+      const schuil = deel.visible && verberger.gaatSchuil(deel);
+      if (deel.castShadow) laatSchuilgaan(deel, schuil);
+      else if (schuil) deel.visible = false;
     });
+    return bezig;
   };
 }

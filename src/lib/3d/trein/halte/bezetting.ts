@@ -7,7 +7,7 @@ import type { maakHaltedienst } from './haltedienst';
 import { maakHaltewacht } from './haltegeluid';
 import { maakHaltetrein, type Baanplek, type Haltetrein } from './haltetrein';
 import { haltesVooruit, maakSchermdienst, ritVan } from '../scherm/schermdienst';
-import { maakMeereis, type Ritbron, type Volgende } from '../meerijden/meereis';
+import { maakMeereis, type Ritbron, type MagMee } from '../meerijden/meereis';
 
 /** Een trein die op een spoor staat, komt of net weg is; `halte` is null zolang hij nog laadt. */
 export interface Bezet {
@@ -32,7 +32,7 @@ export interface Bezet {
 
 interface Opzet {
   rit?: Ritbron;
-  magMee?: (volgende: Volgende) => boolean;
+  magMee?: MagMee;
   bijTrein?: (trein: Haltetrein, komt: boolean) => void;
 }
 

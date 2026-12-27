@@ -84,8 +84,40 @@ van die hal. Daaronder ligt vloer tot aan de stootblokken en de perrons, en elke
 | Omtrek van de hal, perrons en waar elk spoor ophoudt | kaart (PDOK) |
 | Hoogte van de vloer, gelijk met de straat | schatting |
 | Hellingen naar de perrons | schatting: bij ons ligt het perron een meter hoger dan de straat |
+| Glazen gebouw van 120 bij 96 meter en 22 meter hoog, geopend in 2016 | [Benthem Crouwel](https://www.benthemcrouwel.com), Dezeen, ArchDaily |
+| Dak van 218 ruiten van 8 bij 12 meter met licht in de balken, op acht kolommen met vier takken | dezelfde bronnen |
+| Waar de kolommen precies staan, hun dikte en waar ze zich splitsen | schatting: een net raster, opgeschoven waar een spoor of helling ligt |
+| Deuren in de lange zijwanden | plek: de voetpaden op de kaart; breedte en vorm: schatting |
+| Poorten met spoornummers en vertrektijden aan de voet van de hellingen | schatting |
+| Naam op de gevels: plek en vorm | schatting |
 
-Het gebouw zelf, de winkels en de poortjes ontbreken nog.
+Het dak op de kaart en onze ruitmaat geven samen iets meer ruiten dan 218, omdat we langs de rand halve ruiten tellen.
+
+| Hal: winkels en poortjes | Bron of schatting |
+| --- | --- |
+| Lage hal onder het kantoor aan de stadskant | omtrek: BAG; hoogte, plafond en pui: schatting |
+| Brede ingang aan het plein, midden onder de naam | schatting; de kaart tekent alleen paden bij de hoeken |
+| Welke winkels er zijn en waar ongeveer | NS; maat, kijkrichting en de laatste meters: schatting |
+| Poortjes dwars door de hal, bij de zijdeuren en onderaan de trap van de tramhalte | schatting |
+| Grote vertrekborden en kaartautomaten | schatting |
+| Banken met groen en prullenbakken achter de poortjes | schatting: geen bron gevonden over het meubilair in de hal |
+| Naam en poster op de achterkant en zijkanten van een winkel | schatting |
+
+De opening in het kantoorgebouw, waar je van het plein onder het gebouw door de hal in loopt, staat bij de omgeving (`bijzonder/zh.ts`).
+
+Rond het station liggen echte straten uit de kaart. Langs de gevel aan het plein loopt een voetpad. De rest van dat plein noemt de kaart
+"erf": je ziet er bestrating, maar je kunt er nog niet op lopen.
+
+Voor The Döner Company en YO! Sushi is naast de andere winkels geen plek vrij; die laten we weg. Achter in het station ligt op de kaart een
+openbare brug met trappen naar de perrons. Of daar poortjes staan weten we niet, dus daar loop je nu zonder poortje naar binnen.
+
+## Hellingen naar de straat
+
+Komt een gang schuin omhoog tot de straat (`helling/`), dan gaat de straat daar open tot drie meter diep, met muren en een hek erlangs.
+Dieper ligt er een dak op. Een proef loopt alle hellingen en trappen van twaalf stations na: nergens loop je door dichte bestrating.
+
+Aan de achterkant van Den Haag HS tekent de kaart alleen een looplijn. De helling loopt daar tussen de twee winkelgebouwen uit 2022 door
+(BAG, BGT); hoe breed en hoe steil hij is, is een schatting.
 
 ## Hellingen naar de straat
 
@@ -134,6 +166,14 @@ Twee stations waar spoor 1 alleen een trap heeft, en waarom daar geen lift bij s
 - Den Haag HS: NS noemt een lift op ongeveer 4 meter van dat perron. Bij ons gaat hij van de hal naar de tunnel. Of hij in het echt ook op
   het perron stopt, vertelt geen bron die we konden lezen.
 - Schiedam Centrum: NS noemt vier liften. Twee ervan liggen ver van elke vloer op onze kaart, vermoedelijk bij de metro; die staan er niet.
+
+## Spoor boven de straat
+
+In Rotterdam noemt de kaart het perron verdieping 0 en de passage -1, terwijl de passage in het echt op straat ligt en het spoor erboven.
+`bron/verdiepingen.ts` nummert dat om: passage 0, perron 1, loopbrug 2. Het geldt alleen onder de grote kap; de metro ernaast ligt wel
+onder de grond en houdt -1 en -2. Elke trap gaat dezelfde kant op als in het reisadvies, dat zelf niet verandert.
+
+Dit staat in de app nog uit. Eerst moeten de echte hoogte van het spoor, de straten eronderdoor en het spoor buiten het station kloppen.
 
 ## Bouwen zonder dat het beeld stilvalt
 

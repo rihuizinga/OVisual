@@ -168,6 +168,11 @@ const STUKKEN: Record<Stuk, (bouw: Bouwsel) => unknown> = {
   koptelefoon,
   telefoon,
   schort,
+  // De gele baan rond de borst van een politiejas.
+  borstband: (bouw) => bouw.lap(
+    { kolommen: 14, rijen: 1, punt: (u, v) => opStof(veld, u, meng(1.245, 1.165, v), 0.008) },
+    { stof: STOF.band, weeg: weegRomp, wapper: () => AANLIGGEN.band },
+  ),
   // Onder een open jas zie je de trui.
   openjas: (bouw) => bouw.lap(
     { kolommen: 2, rijen: 5, punt: strook(0.05, 0.014, 0.88, 0.3), plat: true },

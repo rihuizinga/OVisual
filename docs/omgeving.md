@@ -156,6 +156,8 @@ straat.opruimen();
 | Maat en indeling van ramen, deuren, nissen, balkon en topstuk; alle kleuren | Geschat, naar een beschrijving van foto's van de eigenaar |
 
 - `gevels/huizen.ts` heeft de maten van alle huizen; `dt.ts` geeft de gewone gebouwen dezelfde kleur. Er staan bewust geen zaaknamen.
+  De noordrij staat 42 centimeter naar voren, want de goten steken daar uit. Bij drie huizen is de goot bewust hoger gezet dan gemeten,
+  zodat de top geen ramen afdekt.
 - Van november tot en met maart staan er minder tafels. De parasols staan het hele jaar open en klappen dicht als het regent. De kerstboom
   staat er van 6 december tot en met 6 januari.
 - Terrassen bestaan alleen binnen 130 meter, fietsen binnen 90 en duiven binnen 50. Duiven vliegen op als je dichtbij komt, en

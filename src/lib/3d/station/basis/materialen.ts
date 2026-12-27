@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { metDeurkijk } from '../../materiaal/doorkijk';
 import type { Identiteit } from '../identiteit';
 import { maakLichtstand, metBinnenlicht, type Lichtstand } from './binnenlicht';
 import { maakScherfstof } from './scherven';
@@ -37,7 +38,7 @@ function maakVloeren(identiteit: Identiteit, licht: Lichtstand) {
 
 function maakWanden({ wand, accentwand }: Identiteit, licht: Lichtstand) {
   const met = (map: THREE.Texture, roughness: number, metalness = 0) =>
-    metBinnenlicht(standaard({ map, roughness, metalness, vertexColors: true, side: THREE.DoubleSide }), licht);
+    metDeurkijk(metBinnenlicht(standaard({ map, roughness, metalness, vertexColors: true, side: THREE.DoubleSide }), licht));
   return {
     wand: met(wandpanelen(wand, 'rgba(0,0,0,0.55)', [2.4, 4.2]), 0.42),
     accentwand: accentwand === 'mozaiek' ? maakScherfstof(licht) : met(vloertegels(accentwand, 'rgba(80,78,72,0.5)', 0.3), 0.22),
@@ -49,14 +50,8 @@ function maakWanden({ wand, accentwand }: Identiteit, licht: Lichtstand) {
 /** Alle materialen van een station. Eén set per station, zodat tekenen weinig opdrachten kost. */
 export function maakStationsmaterialen(identiteit: Identiteit) {
   const licht = maakLichtstand();
-  const glas = metBinnenlicht(
-    standaard({ color: '#cfe0e4', roughness: 0.06, opacity: 0.2, ...RUIT }),
-    licht,
-  );
-  const matglas = metBinnenlicht(
-    standaard({ color: '#dfe9ea', roughness: 0.5, opacity: 0.62, ...RUIT }),
-    licht,
-  );
+  const glas = metDeurkijk(metBinnenlicht(standaard({ color: '#cfe0e4', roughness: 0.06, opacity: 0.2, ...RUIT }), licht));
+  const matglas = metDeurkijk(metBinnenlicht(standaard({ color: '#dfe9ea', roughness: 0.5, opacity: 0.62, ...RUIT }), licht));
   const schaduw = new THREE.MeshBasicMaterial({
     map: contactschaduw(),
     transparent: true,
@@ -67,14 +62,13 @@ export function maakStationsmaterialen(identiteit: Identiteit) {
     polygonOffsetFactor: -3,
     polygonOffsetUnits: -3,
   });
+  const kleur = standaard({ vertexColors: true, emissive: '#ffffff', emissiveIntensity: 2.4, side: THREE.DoubleSide });
   return {
     licht,
     /** Donkere rand onder alles wat op de vloer staat; zonder die rand lijkt het te zweven. */
     schaduw,
     /** Eén materiaal voor alles met een effen kleur; ruwheid, metaal en gloed zitten in de hoekpunten. */
-    lak: metBinnenlicht(standaard({ vertexColors: true, emissive: '#ffffff', emissiveIntensity: 2.4, side: THREE.DoubleSide }), licht, {
-      lak: true,
-    }),
+    lak: metDeurkijk(metBinnenlicht(kleur, licht, { lak: true })),
     glas,
     matglas,
     ...maakVloeren(identiteit, licht),

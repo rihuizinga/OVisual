@@ -99,7 +99,7 @@ function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, d
     const soort = { zit: speler.bezig() === 'zitten', laag: bussen?.binnen() ?? false };
     kijker.zit(speler.stoel());
     kijker.ververs(sec, houding, loopt ? { ...houding, opRoute: speler.onderweg() || opFiets !== null } : null, soort);
-    zetDoorkijk((loopt || opFiets) && !kijker.doorEigenOgen() ? houding : null);
+    zetDoorkijk((loopt || opFiets) && !kijker.doorEigenOgen() ? houding : null, station.ruimte.bijDeur?.(houding));
     const [stoel, { praat }] = [speler.stoel(), reizigers];
     const inTrein = halte.binnen();
     praat?.kader(sec, houding, stoel || inTrein ? { stoel: houding, inTrein, staat: !stoel } : null);

@@ -70,6 +70,7 @@ function maakRichting(camera: THREE.PerspectiveCamera) {
 const rondom = (ruimte: () => Ruimte, opStraat: () => boolean): Omit<Omgeving, 'dicht' | 'laag'> => ({
   precies: () => ruimte().precies?.() ?? false,
   hoogstens: () => ruimte().hoogstens?.() ?? Infinity,
+  bijDeur: (ik) => ruimte().bijDeur?.(ik) ?? 0,
   hoogtes: ({ x, y, z }) => (ruimte().dicht(x, y, z) ? MUUR : opStraat() ? STRAAT : LUCHT),
 });
 

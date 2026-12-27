@@ -1,5 +1,6 @@
 import { STIL, type Stuur } from '@/lib/3d/wereld/bediening';
 import type { Gebruik } from '@/lib/3d/wereld/gebruik/maakGebruik';
+import { STIL_MS } from '@/lib/3d/wereld/meekijken';
 import { maakRoer } from '@/lib/3d/wereld/roer';
 import type { Houding, Plaats } from '@/lib/3d/wereld/typen';
 import { OPSTIJG_M } from '@/lib/3d/wereld/zoom';
@@ -66,14 +67,19 @@ interface Doen {
 function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, draai }: Doen, { bijBericht }: Luisteraars) {
   const { station, speler, kijker, omgeving, piano, volgKasten, zitten, reizigers, poortgang, halte, bussen, fiets } = bouw;
   const roer = maakRoer();
+  let hadFiets = false;
   const meldStraat = maakStraatmelding((plek) => {
     if (station.wereld.vervangt.length === 0 || plek.y <= -0.5 || station.binnen(plek)) return null;
     if (!station.straat.ligt()) return STRATEN_LADEN;
     return station.straat.bijRand(plek) ? KAART_OP : null;
   }, bijBericht);
   return (sec: number) => {
-    const opFiets = halte.rit() ? null : fiets.ververs(sec, invoer.stuur, invoer.draaien);
-    if (invoer.draaien && !opFiets) draai(invoer.draaien * sec, 0);
+    const opFiets = halte.rit() ? null : fiets.ververs(sec, invoer.stuur, invoer.draaien, kijker.opzij());
+    // Zet je de fiets neer, dan sta je meteen gekeerd naar waar je keek.
+    if (hadFiets && !opFiets) speler.draai(kijker.opzij());
+    hadFiets = opFiets !== null;
+    // Stilstaand met een fiets kijk je met de knoppen rond; rijdend stuur je ermee.
+    if (invoer.draaien && !(opFiets && opFiets.snelheid > STIL_MS)) draai(invoer.draaien * sec, 0);
     const vloog = speler.bezig() === 'vliegen';
     const { draai: bocht, stuur } = roer(sec, opFiets ? STIL : invoer.stuur);
     kijker.kijk.hoek += bocht;
@@ -92,7 +98,8 @@ function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, d
     volgKasten(sec, houding);
     const soort = { zit: speler.bezig() === 'zitten', laag: bussen?.binnen() ?? false };
     kijker.zit(speler.stoel());
-    kijker.ververs(sec, houding, loopt ? { ...houding, opRoute: speler.onderweg() || opFiets !== null } : null, soort);
+    const rondkijken = opFiets ? fiets.rondkijken() : undefined;
+    kijker.ververs(sec, houding, loopt ? { ...houding, opRoute: speler.onderweg() || opFiets !== null, rondkijken } : null, soort);
     reizigers.praat?.kader(sec, houding);
     return { houding, loopt, spelend, opFiets };
   };

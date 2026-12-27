@@ -92,9 +92,7 @@ export function maakKijker(
     hoogtes: ({ x, y, z }) => (ruimte().dicht(x, y, z) ? MUUR : opStraat ? STRAAT : LUCHT),
   };
   return {
-    kijk,
-    dicht,
-    laag,
+    ...{ kijk, dicht, laag },
     zoom: () => zoom,
     zetZoom: (nieuw: number) => void (zoom = nieuw),
     zoomMet: (factor: number) => (vast.actief() ? zoom : (zoom = zoomMet(zoom, factor))),
@@ -104,6 +102,8 @@ export function maakKijker(
       mee.draai(hoek);
       kijk.helling = begrens(kijk.helling + helling, ...HELLINGEN);
     },
+    /** Hoe ver je naast je personage kijkt, bijvoorbeeld met een fiets aan de hand. */
+    opzij: mee.opzij,
     /** Het licht richt zich opnieuw, bijvoorbeeld omdat de wereld is verschoven. */
     richtLicht: () => void licht.setX(Infinity),
     las: volg.las,

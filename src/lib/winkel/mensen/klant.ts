@@ -109,7 +109,7 @@ function inDeRij(klant: Klant, winkel: Winkelruimte): Winkelstap {
     klant.fase = 'uit';
     return { naam: 'terugleggen', doel: null, gebaar: 'pakken', duur: 2, doe: () => void staat.help(klant.id) };
   }
-  const vrij = plek === 0 && !staat.versperd ? staat.kassas.findIndex((kassa) => kassa.vrij(klant.id)) : -1;
+  const vrij = plek === 0 ? staat.kassas.findIndex((kassa, i) => i !== staat.versperd && kassa.vrij(klant.id)) : -1;
   if (vrij >= 0 && staat.kassas[vrij]!.reserveer(klant.id)) {
     staat.rij.verlaat(klant.id);
     [klant.fase, klant.kassa] = ['kassa', vrij];

@@ -206,8 +206,8 @@ export class Winkelstaat {
     this.klink('poort', 'poort');
   }
 
-  /** Jij staat nog aan de toonbank: de volgende blijft dan even in de rij, anders staat die door je heen. */
-  versperd = false;
+  /** De kassa waar jij nog voor staat, of -1. De volgende neemt een andere of wacht even, anders staat die door je heen. */
+  versperd = -1;
 
   poortOpen(): boolean {
     return this.poortje.isOpen();

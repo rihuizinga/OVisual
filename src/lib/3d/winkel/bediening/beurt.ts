@@ -57,7 +57,7 @@ export function maakBeurt({ kassa, rij }: Pick<Winkelplekken, 'kassa' | 'rij'>, 
     volg(ik: Plaats, sec: number) {
       hier = ik;
       const aanKassa = Math.min(...kassa.map((plek) => ver(plek, ik)));
-      staat.versperd = kassa.length === 1 && aanKassa < AAN_KASSA_M;
+      staat.versperd = kassa.findIndex((plek) => ver(plek, ik) < AAN_KASSA_M);
       const achteraan = rij[Math.max(0, staat.rij.lengte() - 1)];
       const inRij = staat.rij.plek(wie);
       const eigen = inRij === null ? achteraan : rij[inRij];

@@ -60,7 +60,7 @@ function maakLijst({ station, halte, bussen, speler, zitten, fiets }: Wereldbouw
   ];
   return () => {
     if (bussen?.binnen()) return bussen.plekkenBinnen(speler.stand(), zitten.zitHier);
-    return [...halte.bestemmingen(speler.stand(), zitten.zitHier), ...(halte.rit() ? [] : opStation())];
+    return [...halte.bestemmingen(speler.stand(), zitten.zitHier, speler.rijdt()), ...(halte.rit() ? [] : opStation())];
   };
 }
 
@@ -77,6 +77,7 @@ function stapInOfUit({ halte, speler }: Wereldbouw, { loopEnDoe }: Acties, doel:
 export function maakSpel(bouw: Wereldbouw, invoer: Invoer, luister: Luisteraars) {
   const acties = maakActies(bouw, luister);
   bouw.bussen?.zetLoper(acties.loopEnDoe);
+  bouw.zitten.zetLoper(acties.loopEnDoe);
   const gebruik = maakDoen(bouw, acties, luister);
   const draai = maakDraai(bouw);
   return {

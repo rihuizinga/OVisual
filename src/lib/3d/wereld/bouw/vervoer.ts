@@ -7,7 +7,7 @@ import type { Halte } from '../halte/halte';
 import type { Plaats } from '../typen';
 
 /** Wat een station en een rijdende trein allebei voor je zijn: stoelen, knoppen, mensen en wanden om je heen. */
-type Overal = 'mensen' | 'bedienbaar' | 'zitplekken' | 'bijStoel' | 'bestemmingen' | 'binnen' | 'dicht' | 'zetLampen';
+type Overal = 'mensen' | 'bedienbaar' | 'zitplekken' | 'bijStoel' | 'bestemmingen' | 'betereStoel' | 'binnen' | 'dicht' | 'zetLampen';
 
 /** De trein waarin je tussen twee stations rijdt. */
 export interface Rijdend extends Pick<Halte, 'groep' | 'opruimen' | Overal> {
@@ -53,6 +53,7 @@ export function maakVervoer(halte: Halte) {
     bedienbaar: () => nu().bedienbaar(),
     zitplekken: () => nu().zitplekken(),
     bijStoel: (ik: Plaats) => nu().bijStoel(ik),
+    betereStoel: (...vraag: Parameters<Halte['betereStoel']>) => nu().betereStoel(...vraag),
     bestemmingen: (...vraag: Parameters<Halte['bestemmingen']>) => nu().bestemmingen(...vraag),
     binnen: () => nu().binnen(),
     inDeur: () => !rit && halte.inDeur(),

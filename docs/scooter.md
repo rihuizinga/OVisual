@@ -35,3 +35,7 @@ bomen en lantaarns, en minstens twee meter stoep vrij erachter. Ze staan niet in
 
 Drie maten, per merk samen getekend. Verder dan 90 meter bestaan ze niet, dus het Stationsplein merkt er niets van. Gemeten op de Westvest
 op 390 bij 844: van 117 naar 123 tekenopdrachten en van 113.000 naar 135.000 driehoeken.
+
+## Nog open
+
+Huren, helm, rijden en parkeren (stap 2), uitleg bij een verkeerde plek (stap 3) en anderen op een scooter (stap 4) zijn nog niet begonnen; op een echte telefoon is niets bekeken.

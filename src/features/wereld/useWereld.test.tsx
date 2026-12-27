@@ -26,6 +26,8 @@ const INVOER = {
   weer: null, kaart: null, spullen: null, vertrekken: null, haltevertrekken: null,
 } as unknown as Wereldinvoer;
 
+beforeEach(() => void (INVOER.briefje = { plek: null }));
+
 function Proef() {
   const [houder, ring, plekken] = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)];
   const { stand } = useWereld({ houder, ring, plekken, wolk: useRef(null) }, INVOER);
@@ -51,6 +53,18 @@ test('valt het beeld weg, dan komt de wereld vanzelf terug op dezelfde plek en h
   expect(document.querySelectorAll('canvas')).toHaveLength(1);
   expect(document.querySelector('canvas')).not.toBe(eerste);
   expect(vi.mocked(maakWereld).mock.calls[1]![3]).toBe(PLEK);
+  expect(INVOER.onStation).toHaveBeenLastCalledWith(PLEK.gegevens);
+});
+
+test('ging je zelf even weg, dan begin je weer waar je was, zonder te doen alsof er iets uitviel', async () => {
+  const { unmount } = render(<Proef />);
+  await wacht(100);
+  unmount();
+  render(<Proef />);
+  expect(stand()).toBe('laden');
+  await wacht(100);
+  expect(stand()).toBe('klaar');
+  expect(vi.mocked(maakWereld).mock.calls[1]![3]).toEqual({ ...PLEK, zelfWeg: true });
   expect(INVOER.onStation).toHaveBeenLastCalledWith(PLEK.gegevens);
 });
 

@@ -53,20 +53,36 @@ function rustHandelingen(kern: Kern): Handeling[] {
   return [goot ? trekGoot(kern, goot.id) : maak('pak', kern.opzet.vanAnder ? 'Fiets stelen' : 'Fiets pakken', 'pakken', kern.pak)];
 }
 
+/** Op de standaard, precies waar je nu bent. */
+export function parkeer({ nu, fietser, zetNeer, klink, opzet: { station } }: Kern) {
+  const { x, y, z, hoek } = fietser.stand();
+  nu.straksNeer = false;
+  zetNeer({ station, stand: { x, y, z, hoek } });
+  klink('standaard');
+}
+
 /** Je hebt de fiets aan je hand: opstappen of ergens neerzetten. */
-function handHandelingen({ fietser, klink, zetNeer, opzet: { station } }: Kern): Handeling[] {
-  const { soort, x, y, z, hoek, snelheid } = fietser.stand();
-  const parkeer = maak('standaard', 'Neerzetten', 'pakken', () => {
-    zetNeer({ station, stand: { x, y, z, hoek } });
-    klink('standaard');
-  });
+function handHandelingen(kern: Kern): Handeling[] {
+  const { fietser } = kern;
+  const { soort, snelheid } = fietser.stand();
   return [
     ...(soort && soort !== 'voetgebied' ? [maak('op', 'Opstappen', undefined, fietser.stapOp)] : []),
-    ...(Math.abs(snelheid) < STIL_MS ? [parkeer] : []),
+    ...(Math.abs(snelheid) < STIL_MS ? [maak('standaard', 'Neerzetten', 'pakken', () => parkeer(kern))] : []),
   ];
 }
 
 const maakBel = ({ klink }: Kern): Handeling => maak('bel', 'Bellen', undefined, () => klink('bel'));
+
+/** Je staat stil op de fiets: afstappen, of meteen neerzetten. Dan stap je eerst af en staat hij het volgende beeld. */
+function stilHandelingen({ nu, fietser }: Kern): Handeling[] {
+  return [
+    maak('af', 'Afstappen', undefined, fietser.neemAanDeHand),
+    maak('standaard', 'Neerzetten', 'pakken', () => {
+      fietser.neemAanDeHand();
+      nu.straksNeer = true;
+    }),
+  ];
+}
 
 function handelingen(kern: Kern): Handeling[] {
   const { nu, hier, fietser, opzet } = kern;
@@ -74,7 +90,7 @@ function handelingen(kern: Kern): Handeling[] {
   if (!nu.mee) return rustHandelingen(kern);
   if (fietser.modus() === 'aan de hand') return handHandelingen(kern);
   const kanAf = Math.abs(fietser.stand().snelheid) < STIL_MS && fietser.afstap(opzet.loopbaar);
-  return [...(kanAf ? [maak('af', 'Afstappen', undefined, fietser.neemAanDeHand)] : []), maakBel(kern)];
+  return [...(kanAf ? stilHandelingen(kern) : []), maakBel(kern)];
 }
 
 /** Bij het stuur, of bij het slot of de goot als je daar eerst iets moet doen. */

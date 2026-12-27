@@ -53,7 +53,9 @@ ${stand.bron === 'live' ? BELEID : ''}
 <body>
 <main>
 <h1 hidden>Huiskamer OVisual</h1>
-<svg id="kamer" xmlns="http://www.w3.org/2000/svg" aria-label="De huiskamer met agents, kast en vertrekbord"></svg>
+<div id="zaal"><svg id="kamer" xmlns="http://www.w3.org/2000/svg" aria-label="De huiskamer met agents, kast en vertrekbord"></svg>
+<div id="bordlijst" tabindex="0" role="group" aria-label="Vertrekbord: wie doet wat. Schuif voor meer."></div>
+<button id="bordvoet" type="button"></button></div>
 <section class="kaart" id="doen" hidden><h2>Zelf iets doen</h2>
 <p><button type="button" data-actie="controle">Draai alle controles</button>
 <button type="button" data-actie="toetsen">Draai de tests</button>

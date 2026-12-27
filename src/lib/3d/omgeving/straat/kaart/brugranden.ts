@@ -38,6 +38,21 @@ function boven([ax, az]: Punt, [bx, bz]: Punt, zoek: Zoeker): Brugrand | null {
   return null;
 }
 
+/** Smaller dan dit blijft er tussen twee rijen fietsen te weinig over om langs te lopen. */
+const RUIM_M = 3.5;
+
+/** De kanten van bruggen waar een fiets tegen de leuning kan staan zonder de weg te versperren. */
+export const ruimeBruggen = (randen: readonly Brugrand[]): Brugrand[] => randen.filter(({ a, b }) => {
+  const lengte = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const [rx, rz] = [(b[0] - a[0]) / lengte, (b[1] - a[1]) / lengte];
+  return !randen.some((over) => {
+    const midden: Punt = [(over.a[0] + over.b[0]) / 2 - a[0], (over.a[1] + over.b[1]) / 2 - a[1]];
+    const [langs, dwars] = [midden[0] * rx + midden[1] * rz, midden[0] * rz - midden[1] * rx];
+    // Het water ligt rechts; de overkant van dezelfde brug ligt dus links.
+    return langs > 0 && langs < lengte && dwars > 0.5 && dwars < RUIM_M;
+  });
+});
+
 /** Zoekt van elke brug over het water de open zijkanten. */
 export function zoekBrugranden(delen: readonly Gronddeel[], zoek: Zoeker): Brugrand[] {
   return delen.filter(({ brug }) => brug).flatMap(({ ringen }) => {

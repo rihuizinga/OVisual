@@ -74,11 +74,19 @@ test('een mislukte test is te zien als kapotte lamp', async () => {
       },
     ],
   };
-  const controle = { tijd: minuten(1), versie: 'x', typefouten: 0, lintfouten: 0, toetsen: { geslaagd: 3, mislukt: 1 } };
+  const versie = String(proef.git(proef.project, 'rev-parse', '--short', 'HEAD')).trim();
+  const controle = { tijd: minuten(1), versie, typefouten: 0, lintfouten: 0, toetsen: { geslaagd: 3, mislukt: 1 } };
   kamer.geheugen.bewaar('controle', { controle, vondsten: leesToetsen(verslag as never, proef.project) });
   const stand = await kamer.verzamel();
   expect(stand.problemen.filter(({ soort }) => soort === 'toets')).toMatchObject([{ titel: 'Test mislukt: de deur gaat open' }]);
   expect(tekenKamer(stand)).toContain('lamp kapot');
+
+  // Is er daarna iets veranderd in de hoofdversie, dan zegt die oude uitslag niets meer. Opgelost is het ook niet bewezen.
+  proef.git(proef.project, 'commit', '-q', '--allow-empty', '-m', 'Verder');
+  const later = await kamer.verzamel();
+  expect(later).toMatchObject({ controle: null, github: null });
+  expect(later.problemen.filter(({ soort }) => soort === 'toets')).toEqual([]);
+  expect(tekenKamer(later)).toContain('Hoofdversie: geen verse controle');
 });
 
 test('na een mislukte controle is de agent in reparatie', async () => {

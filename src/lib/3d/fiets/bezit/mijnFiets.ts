@@ -5,8 +5,8 @@ import type { Fietsbeeld } from '../rijden/fietser';
 import { vanaf } from '../rijden/plaats';
 import type { Rijdbaar } from '../typen';
 import type { Grepen } from '../vorm/bouwFiets';
-import { maakFietsdingen, staBij } from './handelingen';
-import { maakKern, type Fietsopzet } from './kern';
+import { maakFietsdingen, parkeer, staBij } from './handelingen';
+import { maakKern, type Fietsopzet, type Kern } from './kern';
 
 const BEWAAR_S = 5;
 /** Van verder weg zie je één fiets niet meer, en door een vloer heen ook niet. */
@@ -21,12 +21,21 @@ export const NAAST = [-0.12, -0.52] as const;
 export type Fietshouding = Houding & { fiets: MetFiets };
 
 /** Hoe jouw personage erbij is: op het zadel, of links naast de fiets als daar ruimte is. */
-function houdingBij(beeld: Fietsbeeld, rijdbaar: Rijdbaar): Houding {
+function houdingBij(beeld: Fietsbeeld, rijdbaar: Rijdbaar, greep: Grepen): Fietshouding {
   const { x, y, z, hoek } = beeld;
-  if (beeld.modus === 'rijden') return { x, y, z, hoek, gebaar: 'fietsen', snelheid: beeld.snelheid };
+  if (beeld.modus === 'rijden') return { x, y, z, hoek, gebaar: 'fietsen', snelheid: beeld.snelheid, fiets: { greep, aanDeHand: false } };
   const plek = ([NAAST, [-0.12, 0.52], [-1, 0]] as const).map(([v, r]) => vanaf(beeld, v, r)).find((kant) => rijdbaar(kant));
   const snelheid = Math.abs(beeld.snelheid);
-  return { ...(plek ?? { x, y, z }), hoek, snelheid, gebaar: snelheid > 0.1 ? 'lopen' : 'staan' };
+  const gebaar = snelheid > 0.1 ? 'lopen' : 'staan';
+  return { ...(plek ?? { x, y, z }), hoek, snelheid, gebaar, fiets: { greep, aanDeHand: true } };
+}
+
+/** Waar je heen moet om hem te vinden, met een zinnetje erbij. `null` als hij bij een ander station staat. */
+function zoekFiets(kern: Kern): { doel: Stand; uitleg: string } | null {
+  if (!kern.hier()) return null;
+  const plek = kern.rek();
+  const uitleg = plek ? `Gang ${plek.gang}, nummer ${plek.nummer}${plek.boven ? ', bovenste rek' : ''}` : 'staat op straat';
+  return { doel: staBij(kern), uitleg };
 }
 
 /** Eén fiets die van jou is: in het rek, op straat, aan je hand of onder je zadel. */
@@ -74,13 +83,7 @@ export function maakMijnFiets(opzet: Fietsopzet) {
     zetLicht: fiets.zetLicht,
     /** Waar handen, voeten en zadel nu zijn; `null` als je de fiets niet bij je hebt. */
     grepen: (): Grepen | null => (nu.mee ? fiets.grepen() : null),
-    /** Waar je heen moet om hem te vinden, met een zinnetje erbij. `null` als hij bij een ander station staat. */
-    zoek(): { doel: Stand; uitleg: string } | null {
-      if (!hier()) return null;
-      const plek = rek();
-      const uitleg = plek ? `Gang ${plek.gang}, nummer ${plek.nummer}${plek.boven ? ', bovenste rek' : ''}` : 'staat op straat';
-      return { doel: staBij(kern), uitleg };
-    },
+    zoek: () => zoekFiets(kern),
     /** Elke stap, ook als de fiets stilstaat. Geeft jouw houding terug zolang je de fiets bij je hebt. */
     ververs(sec: number, stuur: Stuur, ik: Plaats): Fietshouding | null {
       nu.ik = ik;
@@ -93,7 +96,9 @@ export function maakMijnFiets(opzet: Fietsopzet) {
       nu.ik = beeld;
       fiets.zetStand(beeld);
       onthoud(sec, beeld);
-      return { ...houdingBij(beeld, rijdbaar), fiets: { greep: fiets.grepen(), aanDeHand: beeld.modus !== 'rijden' } };
+      const houding = houdingBij(beeld, rijdbaar, fiets.grepen());
+      if (nu.straksNeer) parkeer(kern);
+      return houding;
     },
     // Ga je weg met de fiets in je hand, dan staat hij straks precies hier.
     opruimen: () => (nu.mee && laatst && onthoud(BEWAAR_S, laatst), fiets.opruimen()),

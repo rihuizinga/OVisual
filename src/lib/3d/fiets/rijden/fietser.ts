@@ -9,7 +9,7 @@ const STAP_M = 0.1;
 /** Meters die je met één omwenteling van de trappers vooruitkomt. */
 const VERZET_M = 4.6;
 const STUUR_PER_S = 2.6;
-/** Zo lang moet je op een goede weg lopen voor je vanzelf weer opstapt. */
+/** Zo lang moet je op een goede weg vooruit willen voor je vanzelf opstapt. */
 const OPSTAPPEN_S = 0.5;
 /** Aan de hand draai je een fiets bijna op de plek. */
 const LOOPUITSLAG = 1.05;
@@ -68,7 +68,7 @@ function rol(nu: Toestand, sec: number, kant: number, smal: boolean, verzetter: 
   }
 }
 
-/** Rijden of lopen: in een voetgebied stap je vanzelf af, daarna stap je weer op tenzij je zelf was afgestapt. */
+/** Rijden of lopen: in een voetgebied stap je vanzelf af. Wil je daarna vooruit, dan stap je weer op, tenzij je zelf was afgestapt. */
 function maakModus() {
   let modus: Fietsmodus = 'rijden';
   let [gekozen, wacht] = [false, 0];
@@ -76,9 +76,13 @@ function maakModus() {
     nu: () => modus,
     stapOp: () => void ([gekozen, wacht] = [false, OPSTAPPEN_S]),
     neemAanDeHand: () => void ([gekozen, modus] = [true, 'aan de hand']),
-    ververs(voetgebied: boolean, sec: number) {
+    houdVast: () => void ([gekozen, modus, wacht] = [false, 'aan de hand', 0]),
+    ververs(voetgebied: boolean, vooruit: boolean, sec: number) {
       if (voetgebied) [modus, wacht] = ['aan de hand', 0];
-      else if (modus === 'aan de hand' && !gekozen && (wacht += sec) > OPSTAPPEN_S) modus = 'rijden';
+      else if (modus === 'aan de hand' && !gekozen) {
+        if (vooruit) wacht += sec;
+        if (wacht >= OPSTAPPEN_S) modus = 'rijden';
+      }
       return modus === 'rijden';
     },
   };
@@ -147,6 +151,9 @@ export function maakFietser(begin: Stand, basis = WIELBASIS_M, stuurtZelf = fals
     modus: modus.nu,
     /** Opstappen; in een voetgebied blijf je lopen tot je op de weg bent. */
     stapOp: modus.stapOp,
+    /** Je hebt hem net gepakt: je loopt ermee, en stapt op zodra je op een goede weg vooruit wilt. */
+    houdVast: modus.houdVast,
+    /** Afstappen, en lopen tot je zelf weer opstapt. */
     neemAanDeHand() {
       modus.neemAanDeHand();
       nu.snelheid = Math.min(nu.snelheid, STAPVOETS_MS);
@@ -168,7 +175,7 @@ export function maakFietser(begin: Stand, basis = WIELBASIS_M, stuurtZelf = fals
         nu.pose = veilig;
       }
       const onder = wielen(nu.pose, rijdbaar)!;
-      const rijdt = modus.ververs(onder.voor.soort === 'voetgebied' && onder.midden.soort === 'voetgebied', sec);
+      const rijdt = modus.ververs(onder.voor.soort === 'voetgebied' && onder.midden.soort === 'voetgebied', stuur.vooruit > 0, sec);
       const stijging = Math.atan2(onder.voor.hoogte - onder.achter.hoogte, basis);
       const { soort } = onder.midden;
       const gedaan = ververs(nu, rijdt, { sec, stuur, stijging, soort }, { stuurtZelf, verzetter }, rijdbaar);

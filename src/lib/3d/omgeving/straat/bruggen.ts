@@ -2,11 +2,14 @@ import * as THREE from 'three';
 import { vloermateriaal, type Verte } from '../../materiaal';
 import { maakGolf, type Golf } from './hoogte/golf';
 import type { Brugrand } from './kaart/brugranden';
+import type { Bruggen } from './kaart/leuningen';
 import { schaduwAlleenDichtbij } from '../spullen/licht/dichtbijSchaduw';
 import { perVak } from '../vakken';
 
 /** Dikte van het dek boven het hoogste punt van de boog, en breedte van de stenen voet aan elke oever. */
 const [DEK_M, VOET_M, STUKJES] = [0.38, 0.35, 14];
+/** Een smaller stuk is een pijler: dicht metselwerk tot in het water. */
+const KLEINSTE_BOOG_M = 0.6;
 /** Leuningen die zo dicht bij elkaar liggen, gaan samen in één tekenopdracht. */
 const VAK_M = 80;
 const [LEUNING_M, STIJL_M, NAAR_BINNEN_M] = [1, 1.6, 0.12];
@@ -14,6 +17,7 @@ const [LEUNING_M, STIJL_M, NAAR_BINNEN_M] = [1, 1.6, 0.12];
 /** Onderkant van de zijkant, `s` meter vanaf de oever: een platte boog, zoals onder de oude grachtenbruggen. */
 export function boogOnder(s: number, lengte: number, water: number): number {
   const open = lengte - 2 * VOET_M;
+  if (open < KLEINSTE_BOOG_M) return water - 0.02;
   const deel = ((s - VOET_M) / open) * 2 - 1;
   if (Math.abs(deel) >= 1) return water - 0.02;
   return water + (-DEK_M - water) * Math.sqrt(1 - deel * deel);
@@ -29,7 +33,7 @@ function zijkanten(randen: readonly Brugrand[], golf: Golf): THREE.BufferGeometr
     const water = golf.hoogte(a, rand.water, true) - dekhoogte(rand, 0.5, golf);
     const lengte = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const [rx, rz] = [(b[0] - a[0]) / lengte, (b[1] - a[1]) / lengte];
-    const grens = [0, VOET_M, ...Array.from({ length: STUKJES - 1 }, (_, i) =>
+    const grens = lengte - 2 * VOET_M < KLEINSTE_BOOG_M ? [0, lengte] : [0, VOET_M, ...Array.from({ length: STUKJES - 1 }, (_, i) =>
       VOET_M + ((lengte - 2 * VOET_M) * (1 - Math.cos(((i + 1) * Math.PI) / STUKJES))) / 2), lengte - VOET_M, lengte];
     for (let i = 1; i < grens.length; i++) {
       const [s, t] = [grens[i - 1]!, grens[i]!];
@@ -70,14 +74,14 @@ function staven(randen: readonly Brugrand[], golf: Golf): THREE.Matrix4[] {
 }
 
 /** Gemetselde bogen en ijzeren leuningen van alle bruggen in dit stuk stad. */
-export function maakBruggen(randen: readonly Brugrand[], verte: Verte, golf: Golf = maakGolf(undefined)) {
+export function maakBruggen({ bogen, pijlers, leuningen: hekken }: Bruggen, verte: Verte, golf: Golf = maakGolf(undefined)) {
   const groep = new THREE.Group();
-  if (!randen.length) return { groep, opruimen() {} };
+  if (!bogen.length) return { groep, opruimen() {} };
   const steen = vloermateriaal('klinkerHalfsteens', { buiten: true, verte, plek: 'uv' });
   const ijzer = new THREE.MeshStandardMaterial({ color: '#1b211f', roughness: 0.5, metalness: 0.3 });
-  const muur = new THREE.Mesh(zijkanten(randen, golf), steen);
+  const muur = new THREE.Mesh(zijkanten([...bogen, ...pijlers], golf), steen);
   const staaf = new THREE.BoxGeometry(1, 1, 1);
-  const leuningen = perVak(randen, VAK_M, ({ a }) => a).map(({ leden }) => {
+  const leuningen = perVak([...hekken, ...pijlers], VAK_M, ({ a }) => a).map(({ leden }) => {
     const standen = staven(leden, golf);
     const leuning = new THREE.InstancedMesh(staaf, ijzer, standen.length);
     standen.forEach((stand, i) => leuning.setMatrixAt(i, stand));

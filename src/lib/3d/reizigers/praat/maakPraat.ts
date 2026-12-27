@@ -223,6 +223,10 @@ export function maakPraat({
       if (bij.length > 0) lader.lang().catch(() => {});
       return bij;
     },
+    /** Iemand roept iets korts, zoals een compliment. Praat er al iemand, dan zwijgt die. */
+    roep(r: Reiziger, tekst: string, voorJou: boolean) {
+      if (!met() && !wolkjes.bezig()) wolkjes.zeg(r, tekst, voorJou);
+    },
     /** Voor wie in de trein werkt. */
     dienst: dienst.wereld,
     antwoord: gesprekken.antwoord,

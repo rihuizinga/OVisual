@@ -240,11 +240,12 @@ export function maakStationsdeel(
   const zetLampen = (trein: number, buiten: number) =>
     void [doek.ik.zetLampen(trein), halte.zetLampen(trein), bussen?.zetLampen(buiten), fiets.zetLicht(buiten)];
   const hemel = maakHemel({ toneel, aarde, station, plattegrond: gegevens.plattegrond, zetLampen });
-  const piano = wereld.piano ? bewaar(maakPiano({ piano: wereld.piano, speler, geluid: klank.piano, bijBericht })) : null;
+  const piano = wereld.piano ? bewaar(maakPiano({ piano: wereld.piano, speler, geluid: klank.piano, klap: klank.klap, bijBericht })) : null;
   const wanden = metWanden(ruimte, halte, bussen);
   const reizigers = bewaar(maakReizigers({
     station: wereld, navigatie: plaats.navigatie, poorten, treinen: halte.treinen, ik: begin, camera: toneel.camera,
-    rustig: !magBewegen(), plaats: { code, naam }, teksten, bijAlarm: klank.poortalarm, dicht: wanden.dicht,
+    rustig: !magBewegen(), plaats: { code, naam }, teksten, bijAlarm: klank.poortalarm,
+    muziek: piano ? { piano, klap: klank.klap } : undefined, dicht: wanden.dicht,
     passagiers: () => halte.mijn()?.trein.passagiers() ?? [], bijDienst: () => dienstomgeving(halte, poortgang, controle?.bezig()),
   } satisfies Wereldopzet));
   const controle = zetControle(doek, bewaar, klank, reizigers, { halte, poortgang, bijBericht });

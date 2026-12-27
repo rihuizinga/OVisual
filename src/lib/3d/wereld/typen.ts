@@ -82,7 +82,7 @@ export interface Navigatie {
 
 export type Gebaar =
   | 'staan' | 'lopen' | 'rennen' | 'vliegen' | 'zitten' | 'praten' | 'luisteren' | 'zwaaien'
-  | 'telefoon' | 'koffie' | 'kijken' | 'wachten' | 'fluiten'
+  | 'telefoon' | 'koffie' | 'kijken' | 'wachten' | 'fluiten' | 'klappen'
   | 'drukken' | 'pakken' | 'weggooien' | 'handenwassen' | 'schoonmaken' | 'fietsen';
 
 export type Gezicht = 'neutraal' | 'blij' | 'verbaasd' | 'boos' | 'verdrietig';

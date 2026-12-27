@@ -189,7 +189,7 @@ export function maakStap(bouw: Wereldbouw, invoer: Invoer, doen: Doen, luister: 
     leef(sec, houding, inStation, loopt);
     gebruik.ververs(sec, opFiets ? 0 : houding.snelheid);
     ik.toon(
-      { ...houding, ...spelend, gebaar: (loopt && !opFiets && gebruik.gebaar()) || houding.gebaar, ...controle?.houding() }, sec,
+      { ...houding, gebaar: (loopt && !opFiets && gebruik.gebaar()) || houding.gebaar, ...spelend, ...controle?.houding() }, sec,
       {
         trap: loopt ? station.navigatie.trapBij(houding) : null,
         reik: gebruik.reik(), scan: gebruik.scan(), lezer: poortgang.lezer(), route: speler.route(), oog, inTrein: halte.binnen(),

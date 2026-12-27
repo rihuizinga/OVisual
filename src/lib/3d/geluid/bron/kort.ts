@@ -1,5 +1,6 @@
 import type { Vloersoort } from '../../wereld/typen';
 import { AANTAL_BABBELS } from '../klank/mensen';
+import { HANDEN } from '../klank/volk';
 import { soortklank, type Klanknaam } from '../klank/voorraad';
 import type { Bereik } from '../mix/plaatsing';
 import { SOORTEN } from '../soorten/alle';
@@ -36,6 +37,18 @@ export function kortVan(soort: Kortsoort): Kortrecept {
   return {
     kanaal: 'omgeving', zone, belang, bereik, volume, nodig: [naam],
     speel: (kist, naar, begin) => speelKort(kist, naam, naar, { begin, tempo, volume: hard }),
+  };
+}
+
+/** Eén klap van iemand die applaudisseert: altijd dezelfde handen, elke keer net anders. */
+export function klapVan(wie: number, hard: number): Kortrecept {
+  const { zone, belang, bereik, volume, varianten } = SOORTEN.klap;
+  const nr = (Math.abs(Math.trunc(wie)) % HANDEN) + HANDEN * Math.floor(Math.random() * (varianten / HANDEN));
+  const naam = soortklank('klap', 0, nr);
+  return {
+    kanaal: 'omgeving', zone, belang, bereik, volume: volume * hard, nodig: [naam],
+    speel: (kist, naar, begin) =>
+      speelKort(kist, naam, naar, { begin, tempo: 0.98 + Math.random() * 0.04, volume: 0.8 + Math.random() * 0.2 }),
   };
 }
 

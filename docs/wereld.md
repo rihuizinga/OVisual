@@ -59,6 +59,10 @@ gebaar `fluiten`), Geluid (`fluitje`) en Reizigers (niet meer instappen na het f
 
 Elk geluid hoort bij iets wat je kunt zien, op de plek waar het gebeurt, en verdwijnt met de afstand.
 
+Publiek (`src/lib/3d/publiek`) laat mensen blijven staan bij muziek en na afloop klappen. Wie muziek maakt, geeft een `Optreden`;
+wie mensen heeft, geeft een `Zaal`. Elke klap klinkt op het moment dat iemands handen elkaar raken (`houding.klap` is dan 0), dus
+zonder mensen is er geen applaus. Wie binnen zes minuten een trein heeft, komt niet luisteren.
+
 ## Reizigers
 
 `maakReizigers` uit `src/lib/3d/reizigers` laat mensen binnenlopen, wachten, zitten en weer weggaan.

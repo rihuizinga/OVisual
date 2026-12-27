@@ -17,6 +17,8 @@ export interface Stationspiano {
   vinger: (toets: number) => Plaats;
   /** Schuin achter wie speelt, met de toetsen en de handen in beeld. */
   camera: { plek: Plaats; naar: Plaats };
+  /** Van boven de piano over je schouder: zo zie je wie er voor je klapt. */
+  zaalcamera: { plek: Plaats; naar: Plaats };
   zetToetsen: Klavier['zet'];
   /** Hoe ver een toets nu omlaag is, van 0 tot 1. */
   toetsstand: Klavier['stand'];
@@ -31,6 +33,7 @@ interface Plek {
 }
 
 const CAMERA = { plek: [1.5, 2.0, 1.65], naar: [-0.17, 0.5, 0.36] } as const;
+const ZAALCAMERA = { plek: [1.25, 1.95, -0.12], naar: [-2.0, 0.55, 1.95] } as const;
 /** De kruk staat los; daarachter is ruimte om op te staan. */
 const [KRUK_BREED, KRUK_DIEP, STA_Z] = [0.64, 0.36, MAAT.kruk + 0.75];
 
@@ -74,6 +77,7 @@ export function zetPiano(plaats: Bouwplaats, { v, y, u, graden }: Plek): Station
     sta: { ...inWereld([0, 0, STA_Z]), hoek: kijk },
     vinger: (toets) => inWereld(vingerplek(toets)),
     camera: { plek: inWereld(CAMERA.plek), naar: inWereld(CAMERA.naar) },
+    zaalcamera: { plek: inWereld(ZAALCAMERA.plek), naar: inWereld(ZAALCAMERA.naar) },
     zetToetsen: klavier.zet,
     toetsstand: klavier.stand,
   };

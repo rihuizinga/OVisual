@@ -108,6 +108,15 @@ function omroepknoppen(lezers: Set<Omroeplezer>, zetGrapjes: (bron: Grapbron) =>
   };
 }
 
+/** Korte klanken op een plek. */
+const losseKlanken = (motor: ReturnType<typeof maakGeluidskaart>['motor']) => ({
+  speel: (soort: Kortsoort, plek?: Plek, zone?: Zone) => void motor()?.speel(soort, plek && plekVan(plek), zone),
+  /** Iemand klapt één keer in zijn handen. `wie` geeft ieder een vaste eigen klank, `hard` is van 0 tot 1. */
+  klap: (wie: number, hard: number, plek: Plaats) => void motor()?.klap(wie, hard, plek),
+  /** De voet van iemand anders komt neer. Niet samen met `volgMensen` voor dezelfde mens: dan hoor je twee stappen. */
+  voetstap: (stap: Voetstap) => void motor()?.voetstap(stap),
+});
+
 /** Het geluid van de wereld. Alles is berekend: geen opnames en geen gongen, piepjes of teksten van NS. */
 export function maakGeluid({
   maakContext, instellingen = maakInstellingen(), spreker = maakSpreker(), stemmen = maakStemmen(), klok = Date.now, toeval,
@@ -168,10 +177,7 @@ export function maakGeluid({
       // De stem van het station praat gewoon door; binnen klinkt hij dof. De stem van het toestel kan dat niet.
       if (!stem.praat()) omroeper.stop(klok());
     },
-    /** Korte klank op een plek. */
-    speel: (soort: Kortsoort, plek?: Plek, zone?: Zone) => void kaart.motor()?.speel(soort, plek && plekVan(plek), zone),
-    /** De voet van iemand anders komt neer. Niet samen met `volgMensen` voor dezelfde mens: dan hoor je twee stappen. */
-    voetstap: (stap: Voetstap) => void kaart.motor()?.voetstap(stap),
+    ...losseKlanken(kaart.motor),
     /** Hoeveel geluiden er nu klinken; voor de proefbank. */
     bezig: () => kaart.motor()?.bezig() ?? { lussen: 0, kort: 0, stemmen: 0, bytes: 0 },
     opruimen() {

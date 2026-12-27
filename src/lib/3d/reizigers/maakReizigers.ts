@@ -19,6 +19,7 @@ import { stap as schuif } from './plek/meten';
 import { maakPlekken } from './plek/plekken';
 import { maakKleerkast, type Kleerkast } from './kleerkast';
 import { maakPortier } from './portier';
+import { maakPianopubliek, type Muziekopzet } from './publiek/pianopubliek';
 import { maakReiziger } from './reiziger';
 import { maakRustigPerron } from './rustig/rustigPerron';
 import { maakRonde } from './ronde';
@@ -68,6 +69,8 @@ export interface Opzet {
   dicht?: (x: number, y: number, z: number) => boolean;
   /** Iemand ging zonder kaart door een poortje; voor het geluid. */
   bijAlarm?: (alarm: Poortalarm) => void;
+  /** De piano in de hal, waar mensen bij blijven staan. */
+  muziek?: Muziekopzet;
   /** Vaker of steeds op dezelfde manier: alleen om het na te kijken. */
   zwart?: Zwartproef;
 }
@@ -169,18 +172,22 @@ const hierEnNu = (
 ): Omgeving => (r.balie ? omgevingAanBalie(r.balie.soort, { ...nu, station: plaats })
   : omgevingVan(r, navigatie, { ...nu, plekken, station: plaats, dienst: bijDienst }));
 
+/** Wie hier kan rondlopen, en wat die aan kan trekken. */
+function maakBezetting(opzet: Opzet, moment: number, meeste: number) {
+  const toeval = opzet.toeval ?? maakToeval(moment % 100_000);
+  const kleerkast = maakKleerkast(meeste, KOUD.includes(new Date(moment).getMonth()), toeval);
+  return { toeval, kleerkast, reizigers: Array.from({ length: meeste }, (_, nr) => maakReiziger(nr)) };
+}
+
 /** Mensen op het station die ergens voor komen: binnenlopen, wachten, vertrekken en weer weggaan. */
 export function maakReizigers(opzet: Opzet) {
   const { navigatie, rustig = false, nu = Date.now, meeste = MEESTE } = opzet;
-  const toeval = opzet.toeval ?? maakToeval(nu() % 100_000);
-  const reizigers = Array.from({ length: meeste }, (_, nr) => maakReiziger(nr));
-  const kleerkast = maakKleerkast(meeste, KOUD.includes(new Date(nu()).getMonth()), toeval);
-  let perron: Perrondienst | null = null;
+  const { toeval, reizigers, kleerkast } = maakBezetting(opzet, nu(), meeste);
+  let [vertrekken, gewenst]: [readonly Vertrektijd[], number] = [[], 0];
+  let [perron, weer]: [Perrondienst | null, Weer | null] = [null, null];
   const omgeving = maakOmgeving(opzet, toeval, kleerkast, () => perron);
   const { speler, volg, wereld, zicht, plekken, personeel, kies, leven, portier } = omgeving;
-  const beeld = maakBeeld([...reizigers, ...personeel.alle], kleerkast);
-  let [vertrekken, gewenst, weer]: [readonly Vertrektijd[], number, Weer | null] = [[], 0, null];
-  const doelen = maakBestemmingen(() => vertrekken, nu);
+  const [beeld, doelen] = [maakBeeld([...reizigers, ...personeel.alle], kleerkast), maakBestemmingen(() => vertrekken, nu)];
   const loopRond = maakRonde({ ...omgeving, beeld, naloop: (sec, ik) => personeel.ververs(sec, ik, reizigers, beeld) });
   const instroom = maakInstroom({
     reizigers, plekken, navigatie, zicht: zicht.ziet, toeval, kies, kleerkast, opPerron: () => speler.plek.y < PERRON_Y, rustig,
@@ -200,6 +207,7 @@ export function maakReizigers(opzet: Opzet) {
       ...maakAfscheid(praat, leven, beeld),
     });
   }
+  const muziek = maakPianopubliek(opzet.muziek, { mensen: aanwezig, wereld, speler, rustig, minutenTot: doelen.minutenTot, praat });
   const vulAan = maakAanvulling(instroom, leven, toeval, rustig);
   instroom.vul(tel());
   return {
@@ -228,13 +236,16 @@ export function maakReizigers(opzet: Opzet) {
       perron?.ververs(sec);
       const er = aanwezig();
       wereld.drukte.zet([...er.map(alsLijf), ...personeel.balie.omstanders(), speler, ...anderen.map(alsOmstander)]);
+      muziek?.ververs(sec);
       loopRond(sec, er, ik, oog);
       praat?.ververs(sec);
       portier(sec, er);
       vulAan(sec, aanwezig(), tel);
       beeld.klaar(oog);
     },
-    onderweg: maakOnderwegstap(volg, () => perron?.vertrek(), praat),
+    /** Hoeveel mensen er bij de piano luisteren en klappen. */
+    publiek: () => muziek?.aantal() ?? null,
+    onderweg: maakOnderwegstap(volg, () => [perron?.vertrek(), muziek?.stop()], praat),
     opruimen: beeld.opruimen,
   };
 }

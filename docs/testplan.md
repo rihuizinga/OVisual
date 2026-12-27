@@ -34,7 +34,8 @@ Twee grote proeven van de eigenaar, plus alles wat mis kan gaan. Een stap is pas
 | 20 | Omroep in de trein | Noemt de echte volgende halte | Meten |
 | 21 | Van station Delft naar de Markt, de Nieuwe Kerk en de Oude Kerk lopen, en terug | Je komt aan; nooit door water, een muur of over het spoor | Automatisch |
 | 21 | Uitstappen op het volgende station; ook expres blijven zitten | Je staat op het juiste perron, of rijdt gewoon mee | Meten |
-| 22 | Uitzoomen tot het hele land | Zonder sprong of knop, personage blijft | Spelen |
+| 22 | Een liedje spelen op de piano in station Delft, tot het eind, halverwege stoppen, en in een lege hal | Mensen komen kijken en klappen na het eind, zichtbaar en hoorbaar; halverwege hooguit een paar klapjes; zonder mensen stil. Daarna loopt iedereen door | Automatisch en spelen |
+| 23 | Uitzoomen tot het hele land | Zonder sprong of knop, personage blijft | Spelen |
 
 Extra bij stap 5: landen op water, een dak, het spoor, buiten Nederland en op een ander station.
 

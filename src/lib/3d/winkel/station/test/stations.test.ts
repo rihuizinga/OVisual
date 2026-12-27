@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import type { Proefcode } from '../../../station/algemeen/proef/laad';
 import type { Plaats } from '../../../wereld/typen';
-import type { Winkelsoort } from '../../indeling/typen';
+import { staJeBuiten, type Winkelsoort } from '../../indeling/typen';
 import { isWerkendeWinkel } from '../richtWinkelsIn';
 import { DICHT, maakAnder, MIDDAG, zetKlok, type Delft } from './delfthulp';
 
@@ -47,9 +47,10 @@ test('in Utrecht koop je iets bij AH to go en loop je er weer uit', { timeout: R
 });
 
 test('is alles dicht, dan kom je in Utrecht nergens binnen', { timeout: RUIM }, () => {
-  const { winkels, navigatie } = open('UT', DICHT);
-  // Voor een snackmuur sta je altijd buiten.
-  const dicht = winkels.winkels.filter(({ open: nu, plekken }) => !nu() && plekken.kassa.length > 0);
+  const { winkels, navigatie, station } = open('UT', DICHT);
+  // Voor een snackmuur en een kiosk op het perron sta je altijd buiten.
+  const buiten = new Set(station.winkels.filter(({ soort }) => soort && staJeBuiten(soort)).map(({ id }) => id));
+  const dicht = winkels.winkels.filter(({ id, open: nu, plekken }) => !nu() && plekken.kassa.length > 0 && !buiten.has(id));
   expect(dicht.length).toBeGreaterThan(5);
   const binnen = dicht.filter(({ plekken }) => navigatie.route(perron(), plekken.binnen, { metKaart: true }));
   expect(binnen.map(({ naam }) => naam)).toEqual([]);

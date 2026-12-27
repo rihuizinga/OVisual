@@ -5,7 +5,8 @@ import { vastToeval } from '@/lib/winkel/test/hulp';
 import { maakNavigatie } from '../../../navigatie';
 import { bouwStationswereld } from '../../../station/bouwStationswereld';
 import { laadKaart, type Proefcode } from '../../../station/algemeen/proef/laad';
-import type { Stationswereld } from '../../../station/typen';
+import type { Stationswereld, Stationswinkel } from '../../../station/typen';
+import type { Winkelsoort } from '../../indeling/typen';
 import { meetSporen } from '../../../station/delft/plan';
 import kaart from '../../../station/delft/testkaart.json';
 import { maakAfval } from '../../../wereld/afval/afval';
@@ -53,10 +54,14 @@ export function maakDelft(zaad = 4, drukte = 1, rustig = false, poortjesDicht = 
   return speelStation(station, navigatie, { zaad, drukte, rustig });
 }
 
-/** Een ander echt station, met de winkels die daar volgens de bron zijn. */
-export function maakAnder(code: Proefcode, zaad = 4, vul?: (station: Stationswereld) => void) {
+/** Een ander echt station, met de winkels die daar volgens de bron zijn. `soorten` geeft een zaak op naam een andere inrichting. */
+export function maakAnder(code: Proefcode, zaad = 4, vul?: (station: Stationswereld) => void, soorten: Record<string, Winkelsoort> = {}) {
   const { plattegrond, voorzieningen: daar } = laadKaart(code);
-  const station = bouwStationswereld(plattegrond, code, { algemeen: true, voorzieningen: daar, eigenInrichting: isWerkendeWinkel })!;
+  const eigenInrichting = (winkel: Stationswinkel) => {
+    winkel.soort = soorten[winkel.naam] ?? winkel.soort;
+    return isWerkendeWinkel(winkel);
+  };
+  const station = bouwStationswereld(plattegrond, code, { algemeen: true, voorzieningen: daar, eigenInrichting })!;
   vul?.(station);
   return speelStation(station, maakNavigatie(station), { zaad, drukte: 1, rustig: false });
 }

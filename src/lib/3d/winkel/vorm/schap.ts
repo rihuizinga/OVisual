@@ -8,7 +8,7 @@ import type { Werk } from './koeling';
 const [METAAL, PLANK, RAND] = [kleur('#3a3d41'), kleur('#f1efe9'), kleur('#fbfaf6')];
 const BORDEN: Record<string, string> = {
   snack: 'Lekkers', lezen: 'Kranten en bladen', brood: 'Uit de oven', fruit: 'Fruit', cadeau: 'Cadeautjes',
-  drinken: 'Drinken', vers: 'Vers', verzorging: 'Verzorging', gezond: 'Gezondheid',
+  drinken: 'Drinken', vers: 'Vers', verzorging: 'Verzorging', gezond: 'Gezondheid', burger: 'Burgers', sushi: 'Sushi', japans: 'Japans',
 };
 
 /** Open schap: houten zijkanten, lichte planken en een lampje onder de kap. */

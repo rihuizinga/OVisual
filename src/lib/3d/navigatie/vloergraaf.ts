@@ -35,8 +35,28 @@ const TROS_VAKKEN = 8;
 function* overgangenVan(cellen: Cellen<Looppunt>, punten: Looppunten, deel: Vloerdeel, stukVan: Stukvraag): Werk<readonly Overgang[]> {
   if (deel.overgangen) return deel.overgangen as readonly Overgang[];
   const { editie } = deel;
-  const gevonden = yield* zoekOvergangen(cellen, punten, deel, stukVan);
+  const gevonden = yield* zoekOvergangen(cellen, punten, deel, stukVan, punten.kan);
   if (editie === deel.editie) deel.overgangen = gevonden;
+  punten.ruimBuren(deel);
+  return gevonden;
+}
+
+type Kanvraag = Looppunten['kan'];
+export interface Rolwens { kan: Kanvraag; smal: ReadonlySet<Plaats> }
+/** De overgangen voor een rolstoel, bij de gewone overgangen van dezelfde vloer. Vergeten we die, dan vervallen deze ook. */
+type Roloverzicht = WeakMap<readonly Overgang[], readonly Overgang[]>;
+
+/** Een stoeprand telt voor een rolstoel niet; een verlaging een eindje verderop wel. */
+function* metRolstoel(
+  bekend: Roloverzicht, cellen: Cellen<Looppunt>, punten: Looppunten, deel: Vloerdeel, stukVan: Stukvraag, past: Kanvraag,
+): Werk<readonly Overgang[]> {
+  const gewoon = yield* overgangenVan(cellen, punten, deel, stukVan);
+  const al = bekend.get(gewoon);
+  if (al) return al;
+  const { editie } = deel;
+  const kan: Kanvraag = (punt, buur) => punten.kan(punt, buur) && past(punt, buur);
+  const gevonden = gewoon.length > 0 ? yield* zoekOvergangen(cellen, punten, deel, stukVan, kan) : gewoon;
+  if (editie === deel.editie) bekend.set(gewoon, gevonden);
   punten.ruimBuren(deel);
   return gevonden;
 }
@@ -74,7 +94,9 @@ function* kiesOvergangen(tros: Kans[], kan: Looppunten['kan']): Werk<Overgang[]>
 }
 
 /** Alleen waar je echt van de ene op de andere vloer kunt stappen, niet waar ze toevallig vlak bij elkaar liggen. */
-function* zoekOvergangen(cellen: Cellen<Looppunt>, punten: Looppunten, deel: Vloerdeel, stukVan: Stukvraag): Werk<Overgang[]> {
+function* zoekOvergangen(
+  cellen: Cellen<Looppunt>, punten: Looppunten, deel: Vloerdeel, stukVan: Stukvraag, kan: Kanvraag,
+): Werk<Overgang[]> {
   const trossen = new Map<Vloerdeel, Map<string, Kans[]>>();
   for (const { ix, iz } of deel.vakken) {
     if ((cellen.bij(ix, iz)?.delen.length ?? 0) < 2) continue;
@@ -95,7 +117,7 @@ function* zoekOvergangen(cellen: Cellen<Looppunt>, punten: Looppunten, deel: Vlo
     }
   }
   const uit: Overgang[] = [];
-  for (const perPlek of trossen.values()) for (const tros of perPlek.values()) uit.push(...(yield* kiesOvergangen(tros, punten.kan)));
+  for (const perPlek of trossen.values()) for (const tros of perPlek.values()) uit.push(...(yield* kiesOvergangen(tros, kan)));
   return uit;
 }
 
@@ -148,8 +170,13 @@ export function maakVloergraaf(cellen: Cellen<Looppunt>, punten: Looppunten) {
   const stukken: Stukken = new WeakMap();
   const stukVan: Stukvraag = (punt) => stukIn(stukken, punt);
 
-  /** Kortste reeks vloeren van begin naar eind (Dijkstra over de overgangen). `kosten`: Infinity is verboden. */
-  function* zoekVloeren(van: Looppunt, naar: Looppunt, kosten: Kosten): Werk<Etappe[] | null> {
+  const rollend: Roloverzicht = new WeakMap();
+
+  /**
+   * Kortste reeks vloeren van begin naar eind (Dijkstra over de overgangen). `kosten`: Infinity is verboden.
+   * `rolstoel.kan`: waar hij over een rand kan; geef steeds dezelfde functie, want we onthouden het antwoord. `smal`: deze niet.
+   */
+  function* zoekVloeren(van: Looppunt, naar: Looppunt, kosten: Kosten, rolstoel: Rolwens | null = null): Werk<Etappe[] | null> {
     interface Stand { deel: Vloerdeel; plek: Plaats; punt: Looppunt; meters: number; vorige: Stand | null }
     const eind = naar.deel;
     const rij = maakRij<Stand>();
@@ -170,9 +197,12 @@ export function maakVloergraaf(cellen: Cellen<Looppunt>, punten: Looppunten) {
       if (deel === eind && stukVan(punt) === stukVan(naar)) {
         zet({ deel, plek: naar, punt: naar, meters: meters + lopen(naar), vorige: stand });
       }
-      const overgangen = yield* overgangenVan(cellen, punten, deel, stukVan);
+      const overgangen = yield* rolstoel
+        ? metRolstoel(rollend, cellen, punten, deel, stukVan, rolstoel.kan)
+        : overgangenVan(cellen, punten, deel, stukVan);
       yield;
       for (const overgang of overgangen) {
+        if (rolstoel?.smal.has(overgang)) continue;
         const wachten = overgang.naar.vloer.soort === 'lift' ? overgang.extra * kosten(overgang.naar) : overgang.extra;
         const totaal = meters + lopen(overgang) + wachten;
         if (totaal >= (besteBij.get(overgang) ?? Infinity) || kosten(overgang.naar) === Infinity) continue;

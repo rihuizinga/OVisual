@@ -50,6 +50,22 @@ describe('een rolstoel', () => {
     expect(met(0.16, true)).not.toBeNull();
   });
 
+  it('neemt de verlaging verderop, ook als de dichtstbijzijnde verlaging achter een smalle doorgang ligt', () => {
+    const stoep = (x: number, breed: number) => vloer(`stoep-${x}`, 'straat', vierkant(x, -1, x + breed, 1), 0.02);
+    const navigatie = maakNavigatie({
+      vloeren: [
+        vloer('laag', 'hal', vierkant(-30, -10, 30, -1)), vloer('hoog', 'hal', vierkant(-30, 1, 30, 10), 0.04), stoep(1, 2), stoep(24, 2),
+        vloer('rand', 'straat', vierkant(3, -1, 24, 1), 0.12),
+      ],
+      // Vlak voor de eerste verlaging laat een hek maar 80 centimeter over.
+      hindernissen: [[-1, 1.6], [2.4, 5]].map(([x1, x2]) => ({ vlak: vierkant(x1!, -2.1, x2!, -1.9), van: 0, tot: 3 }))
+        .concat([-1, 5].map((x) => ({ vlak: vierkant(x - 0.1, -2.1, x + 0.1, -0.9), van: 0, tot: 3 }))),
+    });
+    const verst = (wensen: object) => Math.max(...navigatie.route(VAN, { ...NAAR, y: 0.04 }, wensen)!.map(({ x }) => x));
+    expect(verst({})).toBeLessThan(4);
+    expect(verst(STOEL)).toBeGreaterThan(23);
+  });
+
   it('gaat een flauwe helling op, geen steile', () => {
     const met = (steil: number, geschat?: true, lang = 4) => {
       const hoogte = (_: number, z: number) => Math.max(0, Math.min(lang, z + 4)) * steil;

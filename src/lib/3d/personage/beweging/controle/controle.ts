@@ -42,6 +42,8 @@ const APPARAAT: Greep = { huid: 0.024, diep: 0, langs: 0.1, duim: 0 };
 const PAS: Greep = { huid: 0.0195, diep: 0, langs: 0.118, duim: 0 };
 /** Verder dan dit reiken kan alleen met een gebogen rug. */
 const GEMAKKELIJK_M = 0.45;
+/** Verder voorover verdwijnt het gezicht voor wie zit achter de klep van de pet; het apparaat leest dan van iets verder weg. */
+const DIEPST = 0.5;
 
 type Wens = Stand & { scanner?: Scanner; kaart?: Kaart };
 
@@ -145,7 +147,7 @@ export function maakControle() {
       if (!scanner?.bij) return;
       const lokaal = bijLijf;
       const ver = Math.hypot(lokaal[0]! - SCHOUDER[0], lokaal[1]! - SCHOUDER[1], lokaal[2]!) - LEEST_OP_M;
-      z.buigt = 0.12 + klem((ver - GEMAKKELIJK_M) * 2.2, 0, 0.68);
+      z.buigt = klem(0.12 + (ver - GEMAKKELIJK_M) * 2.2, 0.12, DIEPST);
     },
     /** Voordat het skelet staat: naar het kaartje toe buigen, ernaar kijken en knikken. */
     buig(p: Pose, zit: number) {
@@ -154,7 +156,8 @@ export function maakControle() {
       p[POSE.rugBuig]! -= op * z.buigt * (0.75 + 0.25 * zit);
       p[POSE.bekkenKantel]! -= op * z.buigt * 0.25 * staat;
       p[POSE.bekkenZ]! += op * z.buigt * 0.12 * staat;
-      p[POSE.hoofdKnik]! -= op * 0.16 + z.knikt * 0.3;
+      // Het hoofd blijft rechtop als de rug buigt: hij kijkt naar de reiziger, niet naar de vloer.
+      p[POSE.hoofdKnik]! += op * (z.buigt * 0.8 - 0.1) - z.knikt * 0.3;
       // Even omlaag kijken bij het pakken, en dan op naar de conducteur.
       p[POSE.hoofdKnik]! += 0.1 * glij(0.6, 1, z.pakt) - 0.22 * glij(0.05, 0.3, z.pakt) * glij(0.85, 0.55, z.pakt);
     },

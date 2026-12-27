@@ -3,6 +3,7 @@ import { maakFietser } from '../rijden/fietser';
 import { zoekPose, type Loopbaar } from '../rijden/plaats';
 import type { Stallingplek } from '../stalling/bouwStalling';
 import { voorPlek } from '../stalling/opstelling';
+import type { Huurpunt } from '../stalling/huurrij';
 import type { GeplaatsteStalling } from '../stalling/plaatsStalling';
 import type { Rijdbaar } from '../typen';
 import { bouwFiets } from '../vorm/bouwFiets';
@@ -13,6 +14,8 @@ export type Fietsgeluid = 'bel' | 'slot' | 'standaard' | 'rek';
 export interface Fietswereld {
   station: string;
   stalling: GeplaatsteStalling | null;
+  /** Huurfietsen die buiten staan, bij een station zonder verhuur in de stalling. */
+  huurpunt?: Huurpunt | null;
   /** Straten rond het station én de vloer van de stalling samen. */
   rijdbaar: Rijdbaar;
   /** Waar je veilig te voet kunt staan. */

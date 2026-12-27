@@ -27,9 +27,13 @@ export interface RustigeNavigatie extends Navigatie {
 
 /**
  * Eén navigatie voor de speler en alle reizigers. Lopen kan alleen op een vloer; sporen zijn geen vloer,
- * dus daar komt niemand. Alles is in wereldhoogte, zie `docs/wereld.md`. `ookBinnen`: zoek in rustige momenten ook hallen en treinen uit.
+ * dus daar komt niemand. Alles is in wereldhoogte, zie `docs/wereld.md`.
+ * `ookBinnen`: zoek in rustige momenten ook hallen en treinen uit. `tussendoor`: hoort tijdens `route` steeds dat we nog bezig zijn.
  */
-export function maakNavigatie(deel: Parameters<Navigatie['voegToe']>[0] = { vloeren: [] }, ookBinnen = true): RustigeNavigatie {
+export function maakNavigatie(
+  deel: Parameters<Navigatie['voegToe']>[0] = { vloeren: [] },
+  { ookBinnen = true, tussendoor }: { ookBinnen?: boolean; tussendoor?: () => void } = {},
+): RustigeNavigatie {
   const cellen = maakCellen<Looppunt>();
   const staan = maakStaan(cellen);
   const treden = maakTreden(staan);
@@ -58,7 +62,7 @@ export function maakNavigatie(deel: Parameters<Navigatie['voegToe']>[0] = { vloe
     voegToe,
     vloerBij: ({ x, y, z }) => staan.ondergrond(x, z, y)?.deel.vloer ?? null,
     stap: maakStap(staan),
-    route: (van, naar, wensen = {}) => voltooi(zoek(van, naar, wensen, 'direct')),
+    route: (van, naar, wensen = {}) => voltooi(zoek(van, naar, wensen, 'direct'), tussendoor),
     vraagRoute: (van, naar, wensen = {}) => rij.vraag(() => zoek(van, naar, wensen, 'rustig')),
     werk: rij.werk,
     zonderKaart: () => vergeten,

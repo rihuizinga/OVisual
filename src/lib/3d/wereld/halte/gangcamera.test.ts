@@ -59,3 +59,21 @@ test('omdraaien gaat zonder sprong en eindigt weer achter je', () => {
   expect(verst).toBeLessThan(0.3);
   expect(camera.position.x).toBeCloseTo(ik.x + 3.1, 1);
 });
+
+test('sta je op en draai je meteen naar de deur, dan blijft de camera binnen en gaat hij rustig naar achteren', () => {
+  const camera = new THREE.PerspectiveCamera(64, 390 / 844);
+  const beeld = maakGangcamera(camera);
+  // De ogen van wie bij het raam zat; de gewone camera schiet intussen dwars door de wand naar achteren.
+  camera.position.set(ik.x, 1.18, 0.7);
+  beeld.vanStoel();
+  const was = camera.position.clone();
+  for (let i = 1; i <= 40; i++) {
+    camera.position.set(ik.x, 2, Math.min(4.6, i));
+    beeld.ververs(1 / 30, trein, ik, { hoek: 0, helling: 0.16 }, 4.6);
+    expect(Math.abs(camera.position.z)).toBeLessThan(1.4);
+    expect(camera.position.distanceTo(was)).toBeLessThan(0.35);
+    was.copy(camera.position);
+    if (i === 1) expect(beeld.doorOgen()).toBe(true);
+  }
+  expect(beeld.doorOgen()).toBe(false);
+});

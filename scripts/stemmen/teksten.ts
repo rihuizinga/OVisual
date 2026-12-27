@@ -31,7 +31,17 @@ interface Gesprek {
 /** Per bestand welke zinnen erin komen. */
 export type Teksten = Map<string, Regel[]>;
 
+interface Grapje {
+  opzet: string;
+  clou?: string;
+}
+
+/** Van een grapje spreken we opzet en clou los in, zodat het ertussen precies lang genoeg stil is. */
+const uitGrapje = ({ opzet, clou }: Grapje): Regel[] =>
+  [opzet, ...(clou ? [clou] : [])].map((tekst) => ({ ...neutraal(tekst), bank: 'laag' }));
+
 interface Inhoud {
+  laadOmroepgrapjes: () => Promise<readonly Grapje[]>;
   laadGesprekken: () => Promise<Gesprek[]>;
   laadUitwisselingen: () => Promise<readonly { id: string; regels: readonly string[] }[]>;
   laadLosseZinnen: () => Promise<readonly { tekst: string }[]>;
@@ -63,14 +73,15 @@ export async function laadTeksten(): Promise<Teksten> {
   const vite = await createServer({ server: { middlewareMode: true, watch: null, hmr: false, ws: false }, logLevel: 'error' });
   try {
     const bron = await vite.ssrLoadModule('/src/gesprekken/index.ts') as unknown as Inhoud;
+    const { grapbestand } = await vite.ssrLoadModule('/src/lib/3d/geluid/omroep/grapjes.ts') as { grapbestand: (grapje: Grapje) => string };
     const zinnen = await vite.ssrLoadModule('/src/lib/gesprek/zinnen.ts');
     const vasteZinnen = [
       ...['WEIGERT', 'AFSCHEID', 'TREIN_KOMT'].flatMap((naam) => Object.values(zinnen[naam] as Record<string, readonly string[]>).flat()),
-      ...['VERDER', 'WEERZIEN', 'WEERZIEN_ZONDER', 'IETS_ANDERS'].flatMap((naam) => zinnen[naam] as readonly string[]),
-      zinnen.NIETS_ANDERS as string,
+      ...['VERDER', 'WEERZIEN', 'WEERZIEN_ZONDER'].flatMap((naam) => zinnen[naam] as readonly string[]),
     ];
     return new Map([
       ['omroep', OPNAMES.map(({ naam, zeg }) => ({ ...neutraal(naam), bank: 'laag' as const, zeg }))] as const,
+      ...(await bron.laadOmroepgrapjes()).map((grapje) => [grapbestand(grapje), uitGrapje(grapje)] as const),
       [ROEPGESPREK, [{ tekst: ROEP, gezicht: 'boos' as const, bank: 'laag' as const }]] as const,
       ...(await bron.laadGesprekken()).flatMap((deel) => {
         const stem = EERSTE_SET[deel.id];

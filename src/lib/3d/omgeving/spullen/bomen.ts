@@ -5,6 +5,7 @@ import { maakKroonbeeld, SCHORS_DEEL } from './kroonbeeld';
 import type { Ding } from './plaats';
 import { bladIn } from './seizoen';
 import { SNEEUW } from '../sneeuw';
+import { metDoorkijk } from '../../materiaal/doorkijk';
 
 /** Tot hier de volle boom, daarna een eenvoudige, en nog verder een plat beeld dat naar je toe draait. */
 const VOL_M = 45;
@@ -39,7 +40,7 @@ function maakMateriaal(maand: number): THREE.MeshStandardMaterial {
         vec3 normal = normalize(normalize(vNormal) + 0.5 * (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
         vec3 nonPerturbedNormal = normal;`);
   };
-  return materiaal;
+  return metDoorkijk(materiaal);
 }
 
 /** Een straatboom krijgt weinig grond en blijft kleiner dan een boom in het gras. */

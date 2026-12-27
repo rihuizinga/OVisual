@@ -7,6 +7,7 @@ import { begrens } from './mix/plaatsing';
 import { maakPoortalarm } from './moment/poortalarm';
 import { plekVan } from './motor/doorlopend';
 import { maakKlankwereld, type Klankwereld, type Motor } from './motor/motor';
+import { maakGrapkeuze, maakToegift, type Grapbron } from './omroep/grapjes';
 import { maakOmroeper, maakSpreker, type Omroepregel, type Spreker } from './omroep/omroeper';
 import { maakOmroepstem } from './omroep/omroepstem';
 import type { Omroep, Omroepplek } from './omroep/stationsomroep';
@@ -29,6 +30,7 @@ interface Omgeving {
   stemmen?: Stemmen;
   /** In milliseconden. */
   klok?: () => number;
+  toeval?: () => number;
 }
 
 /** Hoe goed je een omroep hoort waar je nu bent, van 0 tot 1. */
@@ -92,8 +94,10 @@ function spreekknoppen(wereld: Klankwereld, omgeving: Parameters<typeof maakSpre
 
 type Omroeplezer = (regel: Omroepregel | null) => void;
 
-function omroepknoppen(lezers: Set<Omroeplezer>, meld: (bericht: Omroep) => void) {
+function omroepknoppen(lezers: Set<Omroeplezer>, zetGrapjes: (bron: Grapbron) => void, meld: (bericht: Omroep) => void) {
   return {
+    /** Welke grapjes de omroeper nu mag maken. Hoe vaak, regelt het geluid zelf. */
+    zetGrapjes,
     /** Zet berichten in de rij. Dubbele, verlopen en hier niet te horen berichten vallen vanzelf weg. */
     roepOm: (...berichten: readonly Omroep[]) => berichten.forEach(meld),
     /** Tekst voor in beeld, ook als het geluid uit staat; null als het bericht voorbij is. */
@@ -106,7 +110,7 @@ function omroepknoppen(lezers: Set<Omroeplezer>, meld: (bericht: Omroep) => void
 
 /** Het geluid van de wereld. Alles is berekend: geen opnames en geen gongen, piepjes of teksten van NS. */
 export function maakGeluid({
-  maakContext, instellingen = maakInstellingen(), spreker = maakSpreker(), stemmen = maakStemmen(), klok = Date.now,
+  maakContext, instellingen = maakInstellingen(), spreker = maakSpreker(), stemmen = maakStemmen(), klok = Date.now, toeval,
 }: Omgeving = {}) {
   const wereld = maakKlankwereld();
   const rij = maakWachtrij();
@@ -114,13 +118,13 @@ export function maakGeluid({
   let ik: Plaats = { x: 0, y: 0, z: 0 };
   const bereik = (plek: Omroepplek) => omroepbereik(plek, wereld.ruimte, ik);
 
-  const stem = maakOmroepstem({
-    motor: () => kaart.motor(), stemmen, toestel: spreker, schuif: () => instellingen.stand().volumes.omroepen,
-  });
+  const schuif = () => instellingen.stand().volumes.omroepen;
+  const stem = maakOmroepstem({ motor: () => kaart.motor(), stemmen, toestel: spreker, schuif });
+  const volume = (plek: Omroepplek) => (kaart.actief() ? bereik(plek) : 0);
+  const grapjes = maakGrapkeuze(toeval);
   const omroeper = maakOmroeper(rij, {
-    spreker: stem,
+    spreker: stem, volume, toegift: maakToegift(grapjes, stem, (plek) => volume(plek) > 0.01),
     gong: (plek) => kaart.motor()?.gong(plek, bereik(plek)),
-    volume: (plek) => (kaart.actief() ? bereik(plek) : 0),
     toon: (regel) => lezers.forEach((lees) => lees(regel)),
   });
   const kaart = maakGeluidskaart({ maakContext, instellingen, wereld, omroep: omroeper.bezig, zwijg: omroeper.zwijg });
@@ -134,7 +138,7 @@ export function maakGeluid({
   return {
     ...wereldknoppen(wereld),
     ...spreekknoppen(wereld, { motor: kaart.motor, stemmen, zone, babbel: (zin, { id, kleur = id }, plek) => babbel(zin, kleur, plek) }),
-    ...omroepknoppen(lezers, (bericht) => {
+    ...omroepknoppen(lezers, grapjes.zetBron, (bericht) => {
       if (bereik(bericht.plek) <= 0.02) return;
       void stem.laad();
       rij.meld(bericht, klok());

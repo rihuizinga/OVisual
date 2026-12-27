@@ -85,8 +85,10 @@ describe('wie stilstaat in een deur of poortje, vindt een weg eruit', () => {
     const [straat, perron] = ['ingang', 'wachtplek'].map((soort) => station.plekken.find((plek) => plek.soort === soort)!);
     const deuren = station.vloeren.filter(isDeur);
     expect(deuren.filter(({ poort }) => poort).length).toBeGreaterThan(10);
+    // Aan de kant van de fietsenstalling is de straat boven de helling de uitgang.
+    const stalling = station.plekken.find(({ id }) => id === 'stalling-boven')!;
     const { hindernissen } = station;
-    expect(keur({ navigatie: maakNavigatie(station), deuren, hindernissen, doelen: [straat!, perron!] })).toEqual([]);
+    expect(keur({ navigatie: maakNavigatie(station), deuren, hindernissen, doelen: [straat!, perron!, stalling] })).toEqual([]);
     station.opruimen();
   }, 120_000);
 

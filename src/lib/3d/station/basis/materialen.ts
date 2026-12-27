@@ -4,7 +4,7 @@ import type { Identiteit } from '../identiteit';
 import { maakLichtstand, metBinnenlicht, type Lichtstand } from './binnenlicht';
 import { maakScherfstof } from './scherven';
 import { maakVloerstof } from './vloerstof';
-import { beton, contactschaduw, latten, schoonloopmat, vloertegels, wandpanelen } from './patronen';
+import { beton, contactschaduw, glastegels, latten, schoonloopmat, vloertegels, wandpanelen } from './patronen';
 
 /** Terrazzo is lichtgrijs en gepolijst: de lampen glanzen erin. */
 const GEPOLIJST = { slijtage: 0.45, ruw: 0.5, tint: new THREE.Color(0.68, 0.68, 0.67) };
@@ -32,6 +32,8 @@ function maakVloeren(identiteit: Identiteit, licht: Lichtstand) {
     hal: natuursteen(identiteit, licht),
     geleide: maakVloerstof('geleidelijn', licht, lijn),
     noppen: maakVloerstof('noppentegel', licht, lijn),
+    /** Grijze baan met kleine glazen tegeltjes. */
+    glastegel: metBinnenlicht(standaard({ map: glastegels(), roughness: 0.35, vertexColors: true, side: THREE.DoubleSide }), licht),
     mat: metBinnenlicht(standaard({ map: schoonloopmat(), roughness: 0.95, vertexColors: true, side: THREE.DoubleSide }), licht),
   };
 }

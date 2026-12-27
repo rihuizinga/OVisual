@@ -20,7 +20,7 @@ function incheckpaal(): Meubel {
   };
 }
 
-const KAST: Verf = { kleur: '#c4c9cc', ruw: 0.3, metaal: 0.75 };
+export const KAST: Verf = { kleur: '#c4c9cc', ruw: 0.3, metaal: 0.75 };
 
 /** Kast tussen twee doorgangen. De klapdeurtjes zijn los, want die bewegen. */
 function poortkast(): Meubel {
@@ -29,10 +29,7 @@ function poortkast(): Meubel {
       zacht([0.2, 0.92, 1.75], [0, 0.06, 0], KAST, 0.06),
       doos([0.16, 0.06, 1.65], [0, 0, 0], ZWART),
       zacht([0.18, 0.04, 1.7], [0, 0.98, 0], { kleur: '#20262c', ruw: 0.2 }, 0.018),
-      ...[1, -1].flatMap((kant) => [
-        doos([0.2, 0.24, 0.02], [0, 0.68, kant * 0.872], ZWART),
-        doos([0.205, 0.05, 0.3], [0, 0.55, kant * 0.4], BLAUW),
-      ]),
+      ...[1, -1].map((kant) => doos([0.17, 0.19, 0.02], [0, 0.735, kant * 0.872], ZWART)),
     ]),
     ver: voegSamen([doos([0.2, 1, 1.75], [0, 0, 0], KAST), doos([0.18, 0.03, 1.7], [0, 1, 0], ZWART)]),
     voet: [0.2, 1.75],
@@ -51,8 +48,9 @@ function poortlezer(): Meubel {
   const helt = { draai: [(-kantel * 180) / Math.PI, 0, 0] } as const;
   return {
     dichtbij: voegSamen([
-      zacht([0.16, 0.035, 0.24], [0, 1.012, 0.72], GEEL, 0.012),
-      buis(0.05, 0.004, [0, 1.05, 0.76], licht('#ffffff', 0.5), 18),
+      zacht([0.17, 0.035, 0.24], [0, 1.012, 0.74], GEEL, 0.012),
+      doos([0.12, 0.004, 0.1], [0, 1.046, 0.79], WIT),
+      buis(0.04, 0.004, [0, 1.05, 0.79], licht('#ffffff', 0.5), 18),
       doos([0.06, 0.2, 0.04], [0, 1.0, z - 0.05], STAAL),
       zacht([b * 2 + 0.03, h * 2 + 0.03, 0.04], [0, y, z], ZWART, 0.012, helt),
     ]),

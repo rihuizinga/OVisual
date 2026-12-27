@@ -1,5 +1,5 @@
 import type { Vloer } from '../../wereld/typen';
-import type { Bouwplaats } from '../basis/bouwplaats';
+import type { Bouwplaats, Laag } from '../basis/bouwplaats';
 import type { Punt } from '../../spoor/spoorpad';
 import type { Drie } from '../basis/vormen';
 import type { Deurwerk } from '../bewegend/deuren';
@@ -11,7 +11,7 @@ import { maakPoortstand, type Kant, type Poortstand } from './stand';
 const VOET_M = 1.6;
 /** Voorkant van een kast, waar het licht met de pijl of het kruis zit. */
 const KOP_M = 0.884;
-const LICHT = { onder: 0.7, hoog: 0.2, half: 0.1 };
+const LICHT = { onder: 0.76, hoog: 0.14, half: 0.07 };
 
 /** Eén rij: midden op de lijn van de deurtjes, `graden` kijkt naar buiten. Opzij is gemeten zoals bij een winkelpand. */
 export interface Poortrij {
@@ -24,6 +24,10 @@ export interface Poortrij {
   doorgangen: readonly (readonly [van: number, tot: number])[];
   /** Vloer waar je op uitkomt. */
   vloer: string;
+  /** Zonder opgave de verdieping op straathoogte. */
+  laag?: Laag;
+  /** Welke kanten elke doorgang op werkt, als een bron dat laat zien. */
+  kanten?: readonly (readonly Kant[])[];
 }
 
 /** Eén kant van een poortje. Alleen waar je erin mag zit een lezer met een scherm. */
@@ -60,11 +64,14 @@ export function kiesKanten(doorgangen: Poortrij['doorgangen']): (readonly Kant[]
   });
 }
 
+const maatVan = (plaats: Bouwplaats, { laag = 'boven', ...rij }: Poortrij) =>
+  maakPandmaat(plaats, { ...rij, laag, breed: 0, diep: 0, hoog: 0 });
+
 /** Zet een rij poortjes neer: kasten, deurtjes, lezers en vloeren. Geeft de vloeren terug: daar moet de halvloer open. */
 export function bouwPoortrij(plaats: Bouwplaats, deurwerk: Deurwerk, rij: Poortrij): Punt[][] {
-  const maat = maakPandmaat(plaats, { ...rij, laag: 'boven', breed: 0, diep: 0, hoog: 0 });
+  const maat = maatVan(plaats, rij);
   for (const opzij of new Set(rij.doorgangen.flat().map((m) => Number(m.toFixed(3))))) maat.zet('poortkast', 0, opzij);
-  const kanten = kiesKanten(rij.doorgangen);
+  const kanten = rij.kanten ?? kiesKanten(rij.doorgangen);
   return rij.doorgangen.map((doorgang, i) => zetPoortje(plaats, deurwerk, rij, doorgang, `${rij.id}-${i + 1}`, kanten[i]!));
 }
 
@@ -88,11 +95,11 @@ function zetPoortje(
 ): Punt[] {
   const [a, b] = doorgang;
   const { y, graden } = rij;
-  const maat = maakPandmaat(plaats, { ...rij, laag: 'boven', breed: 0, diep: 0, hoog: 0 });
+  const maat = maatVan(plaats, rij);
   const stand = maakStand(plaats, rij, doorgang, mag);
   for (const kant of [-1, 1] as const) {
     const [v, u] = maat.op(0, kant > 0 ? a + KAST_M / 2 : b - KAST_M / 2);
-    deurwerk.voeg('boven', {
+    deurwerk.voeg(rij.laag ?? 'boven', {
       v, u, y: y + 0.22, graden: graden + 180, soort: 'klap', kant, bereik: 1.15,
       maat: [(b - a - KAST_M) / 2 - 0.04, 0.92],
       ...(plaats.poortjesDicht && { open: stand.deurOpen }),
@@ -115,7 +122,7 @@ function zetPoortje(
 
 /** Het licht en de lezer zitten op de kast rechts van wie eraan komt, dus elke kop hoort bij één poortje. */
 function zetKant(plaats: Bouwplaats, rij: Poortrij, [a, b]: readonly [number, number], kant: Kant, mag: boolean): Poortkant {
-  const maat = maakPandmaat(plaats, { ...rij, laag: 'boven', breed: 0, diep: 0, hoog: 0 });
+  const maat = maatVan(plaats, rij);
   // `voor` is de kant waar je vandaan komt, `rechts` de kast aan je rechterhand.
   const [voor, rechts, naarRechts] = kant === 'in' ? [-1, a, -1] : [1, b, 1];
   const punt = (diep: number, opzij: number, hoog: number): Drie => {

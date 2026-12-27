@@ -159,6 +159,18 @@ De hal (`delft/gemeente/`) ligt achter de boog in de westwand. Hij volgt foto's 
   op looptempo zodra iemand hem met `openDeur` opent, en kan een vleugel iemand raken in beeld. Vastlopen kan niet.
 - Wie niet door een draaideur kan, neemt de gewone deur. Een route slaat daarvoor vloeren over waarvan de naam met `draaideur:` begint.
 
+### Poortjes bij de fietsenstalling
+
+Op de tussenverdieping staat een tweede rij poortjes (`delft/stallingpoort/`), naar een foto van de eigenaar die niet in de repo staat.
+- **Van de foto**: zes kasten met vijf doorgangen, de linkerkast dikker, een rood kruis bij de tweede doorgang, de zuilen, het paaltje, de
+  zwarte hekken, de gele borden, de donkere glazen wand met "Geen doorgang, vluchtdeur" en de vloerbanen.
+- **Afgeleid**: dat deze rij beneden staat. Vlak erachter zie je de fietsen en erboven kijk je op straathoogte naar buiten; dat past alleen
+  hier. Spoor 1 en 2 liggen links voor wie ervoor staat. De vertrektijden van NS geven daar Den Haag, en rechts (3 en 4) Rotterdam.
+- **Geschat**: alle maten, en dat je links van de glazen wand de stalling in loopt.
+- **Nog open**: goedkeuring van het beeld, de zitpoefen en plantenbakken op het plein, en de aansluiting op de nieuwe stalling. Daar komt
+  de opening op v -7,4 tot -4,4 te liggen in plaats van links van de wand.
+- **Ook nog open, elders**: de toren van de Nieuwe Kerk (nog niets gebouwd) en opruimen van de stationscode.
+
 ## Aansluiting op de omgeving
 
 `vervangt` is de omtrek van het gebouw dat dit station zelf tekent: laat dat pand weg uit de 3D-gebouwen van het Kadaster.

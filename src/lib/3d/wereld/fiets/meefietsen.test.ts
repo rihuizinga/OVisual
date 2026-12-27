@@ -220,7 +220,7 @@ test('kriskras door Delft raak je nooit van de weg, en over de trambaan loop je'
   const toeval = maakToeval(11);
   const bezocht = new Set<string>();
   let [stuur, gereden, koers]: [Stuur, number, number] = [STIL, 0, 0];
-  for (let i = 0; i < 12_000; i++) {
+  for (let i = 0; i < 16_000; i++) {
     // Elke twintig seconden een andere kant op, en onderweg slingeren.
     if (i % 400 === 0) koers = toeval() * 2 * Math.PI;
     const over = koers - speler.stand().hoek;

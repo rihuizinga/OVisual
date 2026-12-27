@@ -46,6 +46,7 @@ import {
 } from './plan';
 import { bouwSchil, VIDEHEKKEN } from './schil';
 import { bouwSpoorwerk } from './spoorwerk';
+import { bouwStallingpoort } from './stallingpoort/poortwand';
 import { bouwFietsplaats, HELLINGGAT } from './stalling';
 import { bouwTunnelwerk } from './tunnelwerk';
 import { zetRoltrappalen } from './versiering/roltrappalen';
@@ -172,10 +173,10 @@ export function* bouwDelft({ plattegrond, materialen, voorzieningen, eigenInrich
   bouwWinkels(plaats, voorzieningen, { rolluiken, eigenInrichting, deurwerk });
   yield;
   richtHalIn(plaats, schermen, klokken, deurwerk);
+  bouwStallingpoort(plaats, deurwerk);
   const informatie = zetBalie(plaats, maakOpen([]));
   const halborden = maakHalborden(plaats, ...HALBORDEN);
   const piano = zetPiano(plaats, PIANO);
-  yield;
   yield;
   const dicht = yield* bouwVerbindingen(plaats);
   yield;

@@ -97,6 +97,25 @@ export function latten(kleuren: readonly string[], meters = 1.2): THREE.CanvasTe
   });
 }
 
+/** Grijze vloerbaan met een raster van kleine glazen tegeltjes, zoals beneden in Delft; één tegel per vijftien centimeter. */
+export function glastegels(): THREE.CanvasTexture {
+  return patroon([512, 512], [0.6, 0.6], (stift) => {
+    const toeval = maakToeval(29);
+    stift.fillStyle = '#85898b';
+    stift.fillRect(0, 0, 512, 512);
+    korrels(stift, 512, ['rgba(255,255,255,0.10)', 'rgba(30,32,36,0.12)'], 1500, [1, 2.5], 31);
+    for (let i = 0; i < 16; i++) {
+      const [x, y] = [(i % 4) * 128 + 22, Math.floor(i / 4) * 128 + 22];
+      stift.fillStyle = '#5d6466';
+      stift.fillRect(x - 3, y - 3, 90, 90);
+      stift.fillStyle = `rgba(${190 + toeval() * 20},${212 + toeval() * 12},${208 + toeval() * 14},1)`;
+      stift.fillRect(x, y, 84, 84);
+      stift.fillStyle = 'rgba(255,255,255,0.35)';
+      stift.fillRect(x + 6, y + 6, 72, 14);
+    }
+  });
+}
+
 /** Schoonloopmat: stroken borstelige stof tussen smalle metalen profielen, dwars op de looprichting. */
 export function schoonloopmat(meters = 0.48): THREE.CanvasTexture {
   return patroon([512, 512], [meters, meters], (stift) => {

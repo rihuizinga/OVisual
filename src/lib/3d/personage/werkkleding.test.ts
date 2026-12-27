@@ -3,7 +3,7 @@ import { maakToeval } from '../mensen/bezetting';
 import { bloteArmen, kiesOnderdelen, maakMasker } from './onderdelen';
 import { leesUiterlijk } from './uiterlijk';
 import { DEEL } from './vorm/stof';
-import { reisinformatieUiterlijk, serviceUiterlijk, schoonmakerUiterlijk, winkelUiterlijk } from './werkkleding';
+import { balieUiterlijk, reisinformatieUiterlijk, serviceUiterlijk, schoonmakerUiterlijk, winkelUiterlijk } from './werkkleding';
 
 const reeks = <T>(maak: (toeval: () => number) => T) => {
   const toeval = maakToeval(11);
@@ -11,7 +11,8 @@ const reeks = <T>(maak: (toeval: () => number) => T) => {
 };
 
 test('werkkleding blijft geldig na bewaren', () => {
-  for (const maak of [reisinformatieUiterlijk, serviceUiterlijk, winkelUiterlijk, (t: () => number) => schoonmakerUiterlijk(t)])
+  const makers = [balieUiterlijk, reisinformatieUiterlijk, serviceUiterlijk, winkelUiterlijk, (t: () => number) => schoonmakerUiterlijk(t)];
+  for (const maak of makers)
     for (const mens of reeks(maak)) expect(leesUiterlijk(JSON.parse(JSON.stringify(mens)))).toEqual(mens);
 });
 
@@ -31,4 +32,15 @@ test('de reisinformatie herken je aan pet, das, vest en korte mouwen', () => {
     expect(maakMasker(mens) & (1 << DEEL.das)).not.toBe(0);
     expect(maakMasker(mens) & (1 << DEEL.uniform)).toBe(0);
   }
+});
+
+test('aan de balie van de gemeente zit elke keer een ander mens, altijd met een naamkaartje en nooit in uniform', () => {
+  const mensen = reeks(balieUiterlijk);
+  for (const mens of mensen) {
+    expect(kiesOnderdelen(mens)).toContain('das:naamkaartje');
+    expect(['geen', 'vest', 'blazer']).toContain(mens.kleding.jas.soort);
+  }
+  expect(new Set(mensen.map((m) => m.gezicht.huid)).size).toBe(9);
+  expect(new Set(mensen.map((m) => m.haar.soort)).size).toBeGreaterThan(8);
+  expect(mensen.some((m) => m.lijf.leeftijd === 'oud')).toBe(true);
 });

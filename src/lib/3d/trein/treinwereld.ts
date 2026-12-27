@@ -12,6 +12,7 @@ import type { Deurdienst } from './deurdienst';
 import { kiesConducteursdeur, maakDeuren, type Conducteursdeur, type Deurstaat } from './deurplekken';
 import { maakZitters, type Zittersopzet } from './reizigers/maakZitters';
 import { maakLoopdeel, TREINSTELSEL, wereldstelsel, type Loopdeel, type Stelsel } from './loopvlakken';
+import { maakStoelruimte } from './plan/binnenruimte';
 import { maakRuitspiegel, type Ruitspiegel } from './ruitspiegel';
 import { bouwDelen } from './vorm/bouwDelen';
 import { MAX_DEUREN } from './vorm/shaders';
@@ -77,6 +78,8 @@ export interface Treinwereld extends Werelddeel, Loopdeel {
   naarTrein: (plek: Plaats) => TreinPlek;
   /** Is dit vrije lucht in de trein, dus niet in of achter een wand, dek of plafond? */
   vrijBinnen: (plek: TreinPlek) => boolean;
+  /** Is deze plek in een stoel? */
+  inStoel: (plek: TreinPlek) => boolean;
   /** Kijkrichting in de wereld van een richting in de trein. */
   hoekInWereld: (langs: number, hoekInTrein: number) => number;
   /** Alles wat je kunt aanraken, voor de knop van de wereld. */
@@ -230,7 +233,7 @@ export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, n
   let lokaal = loopdeel(TREINSTELSEL);
 
   return {
-    groep, lengte, deuren, zetScherm, ruiten: lichaam.spiegel, vrijBinnen: lichaam.vrijBinnen,
+    groep, lengte, deuren, zetScherm, ruiten: lichaam.spiegel, vrijBinnen: lichaam.vrijBinnen, inStoel: maakStoelruimte(indeling.stoelen),
     get kant() { return zijde; },
     get vloeren() { return inWereld().vloeren; },
     get hindernissen() { return inWereld().hindernissen; },

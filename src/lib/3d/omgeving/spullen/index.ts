@@ -31,7 +31,14 @@ interface Opzet {
   /** Voor het blad aan de bomen: 0 is januari. */
   maand?: number;
   /** Plein met eigen plantvakken en ligstoelen: daar staan jonge bomen en loop je om de vakken heen. */
-  plein?: { opPlein: (plek: Punt) => boolean; bezet: (plek: Punt, soort: Spulsoort) => boolean; hindernissen: Hindernis[] } | null;
+  plein?: {
+    opPlein: (plek: Punt) => boolean;
+    bezet: (plek: Punt, soort: Spulsoort) => boolean;
+    hindernissen: Hindernis[];
+    zitplekken: readonly Zitplek[];
+    /** Hoeveel hoger de grond ergens ligt. */
+    bolling: (x: number, z: number) => number;
+  } | null;
 }
 
 /** Wat er op straat staat. De plekken mogen later komen dan de straat; zonder plekken blijft de straat leeg. */
@@ -50,8 +57,9 @@ export function maakSpullen({ midden, zoek, openingen, brugranden = [], gevels =
       const open = (plek: Punt) => !openingen.some((ring) => ligtIn(plek, ring));
       const vrij = (plek: Punt, soort: Spulsoort) => open(plek) && !plein?.bezet(plek, soort);
       const fietsen = zetBrugfietsen(brugranden).filter(({ x, z }) => vrij([x, z], 'fietsenrek'));
-      const dingen = [...zetNeer(plekken, midden, zoek, vrij, plein?.opPlein), ...fietsen];
-      banken = maakZitplekken(dingen);
+      const dingen = [...zetNeer(plekken, midden, zoek, vrij, plein?.opPlein), ...fietsen].map((ding) =>
+        ({ ...ding, y: ding.y + (plein?.bolling(ding.x, ding.z) ?? 0) }));
+      banken = [...maakZitplekken(dingen), ...(plein?.zitplekken ?? [])];
       beeld = maakStraatspullen(dingen, zoek, maand);
       beeld.zetLampen(lampen);
       groep.add(beeld.groep);

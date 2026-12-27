@@ -3,6 +3,7 @@ import { oppervlak } from '@/lib/wegen/grenzen';
 import { maakGemengdToeval } from '@/lib/rekenen/toeval';
 import type { Punt } from '../../../spoor/spoorpad';
 import { driehoeken } from '../../straat/vormen';
+import { naasteRand } from '../../spullen/naasteRand';
 import { ligtOp } from '../../straat/kaart/zoekGrond';
 
 export interface Beplanting {
@@ -10,11 +11,15 @@ export interface Beplanting {
   perM2: number;
   hoger: number;
   breder: number;
+  /** Tot zoveel meter van de rand staat het vol; verderop blijft er veel aarde bloot. Zonder dit staat het overal even dicht. */
+  rand?: number;
   /** Kleuren in de winter. */
   winter: readonly string[];
 }
 
 const SPRIETEN = 13;
+/** Van de pollen verder van de rand blijft dit deel staan. */
+const IN_HET_MIDDEN = 0.3;
 
 export interface Pol {
   plek: Punt;
@@ -38,7 +43,7 @@ function kleuren(maand: number, winter: readonly string[]): { gewoon: readonly s
 
 /** Verdeelt pollen gelijkmatig over de plantvakken, elke keer op dezelfde plek. Op `platen` groeit niets. */
 export function strooi(
-  bedden: readonly Punt[][][], platen: readonly Punt[][][], maand: number, { perM2, hoger, breder, winter } = PLEINPLANTEN,
+  bedden: readonly Punt[][][], platen: readonly Punt[][][], maand: number, { perM2, hoger, breder, rand, winter } = PLEINPLANTEN,
 ): Pol[] {
   const toeval = maakGemengdToeval(2611);
   const { gewoon, bloei } = kleuren(maand, winter);
@@ -53,6 +58,7 @@ export function strooi(
       const struik = toeval() < 0.05;
       const [hoog, breed, draai, worp, keus] = [toeval(), toeval(), toeval(), toeval(), toeval()];
       if (platen.some((plaat) => ligtOp(plek, plaat))) continue;
+      if (rand && draai > IN_HET_MIDDEN && !bedden.some(([buiten]) => naasteRand(plek, buiten!, rand))) continue;
       const tinten = !struik && worp < bloei ? BLOEI : gewoon;
       pollen.push({
         plek, draai: draai * Math.PI * 2, kleur: tinten[Math.floor(keus * tinten.length)]!,

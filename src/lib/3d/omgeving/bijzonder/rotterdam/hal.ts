@@ -2,9 +2,12 @@ import type { Plek3 } from '../../pand/bouwer';
 import type { Metselaar } from '../markt/vorm/metselaar';
 import type { Punt2, Verf } from '../markt/vorm/typen';
 import { DAK, GLAS, GOOT, HOUT, RAND, STAAL, STIJL } from './kleuren';
-import { DAKRAMEN, DIK_M, GOTEN, GROOT, HOEK, KAP, LAAG, opKap, STEILE_WAND, STROOK, WESTGEVEL, type Helling } from './maten';
-import { dek, lager, plat, schot, stijl, strook } from './vlakken';
+import {
+  DAKRAMEN, DIK_M, GOTEN, GROOT, HOEK, KAP, LAAG, opKap, STEILE_WAND, STROOK, WEST_OPEN_M, WESTGEVEL, ZIJINGANG, type Helling,
+} from './maten';
+import { dek, lager, plat, schot, stijl, strook, tussen } from './vlakken';
 
+const afstand = (a: Punt2, b: Punt2) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 const xz = ([x, , z]: Plek3): Punt2 => [x, z];
 const { nok, voet, knikWest, wang, teen, knikOost, achterOost, schouder, zoom } = HOEK;
 
@@ -27,11 +30,25 @@ export function bouwZijkanten(m: Metselaar, fijn: boolean) {
   schot(m, [xz(schouder), xz(knikOost)], plat(0), LAAG, GLAS);
   schot(m, [STEILE_WAND.eind, xz(schouder)], plat(0), LAAG, STAAL);
   schot(m, [xz(knikOost), xz(achterOost)], plat(0), plat(KAP.dak), GLAS);
-  schot(m, [xz(achterOost), opKap(KAP.lang, 130)], plat(0), plat(KAP.dak), GLAS);
+  // Verder naar het noorden is de kap open: daar lopen perrons en sporen naar buiten.
+  bouwWestgevel(m, fijn);
+}
+
+/** De glazen westgevel, met een open doorgang op de plek waar het pad naar de perrons loopt. */
+function bouwWestgevel(m: Metselaar, fijn: boolean) {
   const [westhoek, midden, zuid] = WESTGEVEL;
-  for (const [lijn, vakken] of [[[westhoek, midden], 4], [[midden, zuid], 9]] as const) {
-    schot(m, lijn, plat(0), lager(STROOK, DIK_M), GLAS);
-    if (fijn) for (let i = 0; i <= vakken; i++) stijl(m, lijn, i / vakken, plat(0), lager(STROOK, DIK_M), STIJL);
+  const onderDak = lager(STROOK, DIK_M);
+  const begin = tussen(westhoek, midden, WEST_OPEN_M / afstand(westhoek, midden));
+  const { langs, half, hoog } = ZIJINGANG;
+  const op = (meter: number) => tussen(midden, zuid, meter / afstand(midden, zuid));
+  const [links, rechts] = [op(langs - half), op(langs + half)];
+  schot(m, [begin, midden], plat(0), onderDak, GLAS);
+  schot(m, [midden, links], plat(0), onderDak, GLAS);
+  schot(m, [links, rechts], plat(hoog), onderDak, GLAS);
+  schot(m, [rechts, zuid], plat(0), onderDak, GLAS);
+  if (!fijn) return;
+  for (const [lijn, vakken] of [[[begin, midden], 3], [[midden, zuid], 9]] as const) {
+    for (let i = 0; i <= vakken; i++) stijl(m, lijn, i / vakken, plat(0), onderDak, STIJL);
   }
 }
 

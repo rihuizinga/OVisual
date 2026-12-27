@@ -46,6 +46,11 @@ export const opKap = (langs: number, dwars: number): Punt2 => [
 export const VOORGEVEL = [[44.5, 143.3], [105.5, 123.2]] as const satisfies readonly Punt2[];
 export const WESTGEVEL = [[8.1, 54.1], [17.5, 82.9], [44.5, 143.3]] as const satisfies readonly Punt2[];
 
+/** Doorgang in de westgevel, in meters vanaf het midden ervan: hier loopt op de kaart het pad naar de perrons. De maat is geschat. */
+export const ZIJINGANG = { langs: 17.1, half: 2.3, hoog: 3.1 } as const;
+/** Zo ver vanaf de noordhoek is de westgevel open: daar komt een perron de hal in. */
+export const WEST_OPEN_M = 7.5;
+
 /** Zuidwand van de kap: van de westhoek tot waar de hal begint, op de lijn van de kap. */
 export const ZUIDWAND_LANG = 100;
 
@@ -95,8 +100,6 @@ export const HALTEKAP = { half: 1.1, dak: 2.85, dik: 0.16, stijlen: 4 } as const
 export const DIK_M = 0.8;
 /** Het dak links van de grote zijde loopt langzaam af naar de voet. */
 export const STROOK = doorPunten(HOEK.nok, HOEK.knikWest, HOEK.voet);
-/** Alle hoogtes hier zijn ten opzichte van NAP; zo hoog ligt de straat. */
-export const STRAAT_NAP = -0.2;
 /** Bovenkant van de strook met deuren, en het midden van elke ingang als deel van de voorgevel. De precieze plek is geschat. */
 export const DEURSTROOK_M = 3.1;
 export const INGANGEN = [0.1, 0.27, 0.44, 0.61] as const;

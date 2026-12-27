@@ -42,12 +42,16 @@ export function strook(m: Metselaar, [a, b]: readonly [Punt2, Punt2], breed: num
   dek(m, [[a[0] + x, a[1] + z], [b[0] + x, b[1] + z], [b[0] - x, b[1] - z], [a[0] - x, a[1] - z]], hoogte, verf, kant);
 }
 
+/** Loodlijn op het vlak door drie punten, aan de kant vanwaar ze tegen de klok in liggen. */
+const loodlijn = (a: Plek3, b: Plek3, c: Plek3): Plek3 => {
+  const [ux, uy, uz, vx, vy, vz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2], c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+  return [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+};
+const mee = (a: Plek3, b: Plek3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
 /** Plat vlak dat je ziet als je tegen `richting` in kijkt; de volgorde van de hoeken maakt dan niet uit. */
-export function gericht(m: Metselaar, hoeken: readonly Plek3[], [rx, ry, rz]: Plek3, verf: Verf) {
-  const [[ax, ay, az], [bx, by, bz], [cx, cy, cz]] = hoeken as readonly [Plek3, Plek3, Plek3];
-  const [ux, uy, uz, vx, vy, vz] = [bx - ax, by - ay, bz - az, cx - ax, cy - ay, cz - az];
-  const mee = (uy * vz - uz * vy) * rx + (uz * vx - ux * vz) * ry + (ux * vy - uy * vx) * rz;
-  m.vlak(mee > 0 ? hoeken : hoeken.toReversed(), verf);
+export function gericht(m: Metselaar, hoeken: readonly Plek3[], richting: Plek3, verf: Verf) {
+  m.vlak(mee(loodlijn(hoeken[0]!, hoeken[1]!, hoeken[2]!), richting) > 0 ? hoeken : hoeken.toReversed(), verf);
 }
 
 /** Lage blokvorm op de grond met deze omtrek. */
@@ -62,8 +66,7 @@ export function sokkel(m: Metselaar, omtrek: readonly Punt2[], hoog: number, ver
 
 /** Richting waarin het vlak door drie punten kijkt, één meter lang, aan de kant van `ongeveer`. */
 export function kijkrichting(a: Plek3, b: Plek3, c: Plek3, ongeveer: Plek3): Plek3 {
-  const [ux, uy, uz, vx, vy, vz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2], c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-  const [x, y, z] = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
-  const lang = Math.hypot(x, y, z) * Math.sign(x * ongeveer[0] + y * ongeveer[1] + z * ongeveer[2]);
+  const [x, y, z] = loodlijn(a, b, c);
+  const lang = Math.hypot(x, y, z) * Math.sign(mee([x, y, z], ongeveer));
   return [x / lang, y / lang, z / lang];
 }

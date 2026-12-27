@@ -7,7 +7,7 @@ import type { Plaats } from '@/lib/3d/wereld/typen';
 const SFEER: Record<NonNullable<Stationswinkel['soort']>, readonly Doorlopendsoort[]> = {
   supermarkt: ['koelkast'], kiosk: ['koelkast'], koffie: ['barista'], bakker: ['oven', 'barista'], snacks: ['koelkast'], winkel: [],
   grill: ['oven'], perronkiosk: ['barista'], drogist: [], burger: ['oven'],
-  sushi: ['koelkast'],
+  sushi: ['koelkast'], pasta: ['oven'],
 };
 const DICHT = 0.35;
 /** Koelingen en apparaten staan eerder achterin dan bij de ingang. */

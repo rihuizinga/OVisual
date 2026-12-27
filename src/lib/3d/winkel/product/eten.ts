@@ -67,7 +67,7 @@ function belegd(doek: Doek) {
 export function tekenBrood(doek: Doek) {
   const { stift, b, h, product: { id, tint: [kleur, accent], schap } } = doek;
   const los = strooi(id);
-  if (schap === 'vers' || schap === 'grill') return belegd(doek);
+  if (schap === 'vers' || schap === 'grill' || id === 'focaccia') return belegd(doek);
   korst(doek, kleur);
   if (id === 'croissant') {
     for (let i = 0; i < 8; i++) bol(stift, meng(kleur, i % 2 ? -0.28 : 0.2), b * (0.06 + i * 0.126), h * 0.5, b * 0.03, h * 0.55, 0.18);

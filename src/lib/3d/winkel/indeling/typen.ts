@@ -4,7 +4,7 @@ import type { Hindernis, Stand, Vloer, Zitplek } from '../../wereld/typen';
 import { ZAKEN } from './zaken';
 
 export type Winkelsoort = 'supermarkt' | 'kiosk' | 'koffie' | 'snacks' | 'bakker' | 'grill' | 'winkel' | 'perronkiosk' | 'drogist'
-  | 'burger' | 'sushi';
+  | 'burger' | 'sushi' | 'pasta';
 
 /** Hier ga je niet naar binnen: je staat ervoor. */
 export const staJeBuiten = (soort: Winkelsoort) => soort === 'snacks' || soort === 'perronkiosk';

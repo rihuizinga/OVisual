@@ -16,7 +16,7 @@ export interface Assortiment {
 }
 
 /** Wat er achter de toonbank staat om op te koken. */
-export type Toestel = 'spit' | 'bakplaat' | 'rijst';
+export type Toestel = 'spit' | 'bakplaat' | 'rijst' | 'fornuis';
 
 /** Een zaak met een zithoek, waar het personeel je eten maakt van de kaart. */
 export interface Eethuis {
@@ -80,6 +80,10 @@ export const ZAKEN: Record<Winkelsoort, Zaakplan> = {
     eten: {
       kaart: ['japans'], kop: 'Warm uit de keuken', toestel: 'rijst', stoelen: ['#24272b', '#c8651f'], koeling: ['sushi', 'drinken'],
     },
+  },
+  pasta: {
+    tint: '#b3202a', klanten: 3, personeel: 1, tegels: '#efe6d3', kap: '#3f5a3c',
+    eten: { kaart: ['pasta'], kop: 'Verse pasta', toestel: 'fornuis', stoelen: ['#7d1f26', '#4a5f3f'] },
   },
   perronkiosk: { tint: '#e23218', klanten: 2, personeel: 1, kleinst: { breed: 2.7, diep: 3, hoog: 2.5 } },
   drogist: {

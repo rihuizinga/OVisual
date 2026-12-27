@@ -6,7 +6,7 @@ import { armkoker, rondom } from '../vorm/mantel';
 import { BOT, BOVENARM, ONDERARM, vast, weegArm, weegBeen } from '../vorm/skelet';
 import { STOF } from '../vorm/stof';
 import { glij, type V3 } from '../vorm/veld';
-import { neus, STEEN } from './gewaad';
+import { neus, STEEN } from './steen';
 
 const HAND = BOVENARM + ONDERARM;
 const plooi = (diep: number, aantal: number) => (y: number, u: number) => diep * Math.sin(u * aantal) * glij(1.05, 0.5, y);

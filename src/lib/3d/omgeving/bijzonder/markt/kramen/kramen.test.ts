@@ -1,13 +1,13 @@
 import * as THREE from 'three';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { marktHindernissen } from '../hindernissen';
 import { PLEKKEN } from '../leven/duifstand';
 import { MIDDEN_MARKT, naarMidden } from '../neerzetten';
 import { NOORDKANT } from '../terras/maten';
 import type { Aantallen } from '../vorm/lagen';
 import { maakMetselaar } from '../vorm/metselaar';
-import { bouwKraam, bouwWaren } from './kraam';
-import { isMarkt, KRAMEN, SOORTEN } from './maten';
+import { bouwKraam } from './kraam';
+import { isMarkt, KRAMEN } from './maten';
 import { maakKramen } from '.';
 
 const DONDERDAG = Date.parse('2026-07-02T12:00:00Z');
@@ -23,17 +23,13 @@ test('de markt staat er op donderdag overdag, en niet op een feestdag', () => {
   expect(isMarkt(Date.parse('2026-12-31T12:00:00Z'))).toBe(true);
 });
 
-test('kramen zijn eenvoudig, en de waren licht genoeg voor een telefoon', () => {
+// Losse stukken fruit en brood bestaan niet meer: die zitten in de tekening. Dat scheelde duizenden driehoeken per kraam waar je bij stond.
+test('kramen zijn eenvoudig, ook met alle waren op tafel', () => {
   const alles = maakMetselaar();
   for (const { soort } of KRAMEN) bouwKraam(alles, soort);
-  expect(alles.driehoeken()).toBeLessThan(6500);
+  expect(alles.driehoeken()).toBeLessThan(9800);
   const { ver, groot } = alles.klaar().userData.lagen as Aantallen;
   expect((ver + groot) / 3).toBeLessThan(800);
-  for (const soort of SOORTEN) {
-    const waren = maakMetselaar();
-    bouwWaren(waren, soort);
-    expect(waren.driehoeken()).toBeLessThan(2000);
-  }
 });
 
 test('geen kraam staat in een terras, in de kerstboom of op een plek van de duiven', () => {
@@ -53,16 +49,41 @@ test('geen kraam staat in een terras, in de kerstboom of op een plek van de duiv
   }
 });
 
+const loop = (werk: ReturnType<typeof maakKramen>, x: number, nu: number) => {
+  for (let i = 0; i < 400 && werk.ververs({ x, z: 0 }, performance.now() + 50, nu); i++);
+};
+const maak = (marktdag: boolean) => {
+  const vloei = { value: 1 };
+  const werk = maakKramen({ materiaal: new THREE.MeshBasicMaterial(), vloei }, marktdag);
+  werk.zet(NOORDKANT.PLEK);
+  return { werk, vloei };
+};
+
 test('kramen komen alleen op een marktdag, en gaan weer weg als je wegloopt', () => {
-  const stof = new THREE.MeshBasicMaterial();
-  const [leeg, vol] = [maakKramen(stof, false), maakKramen(stof, true)];
-  for (const werk of [leeg, vol]) {
-    werk.zet(NOORDKANT.PLEK);
-    while (werk.ververs({ x: 0, z: 0 }, performance.now() + 50, DONDERDAG));
+  const [leeg, vol] = [maak(false), maak(true)];
+  for (const { werk } of [leeg, vol]) loop(werk, 0, DONDERDAG);
+  expect(leeg.werk.groep.children).toHaveLength(0);
+  expect(vol.werk.groep.children).toHaveLength(1);
+  loop(vol.werk, 400, DONDERDAG);
+  expect(vol.werk.groep.children).toHaveLength(0);
+});
+
+test('om vijf uur verdwijnen de waren rustig, en de lege kramen blijven staan', () => {
+  const klok = vi.spyOn(performance, 'now');
+  let ms = 0;
+  klok.mockImplementation(() => (ms += 1));
+  const { werk, vloei } = maak(true);
+  loop(werk, 0, DONDERDAG);
+  expect(vloei.value).toBe(1);
+  const dicht = Date.parse('2026-07-02T15:00:00Z');
+  expect(werk.ververs({ x: 0, z: 0 }, ms + 50, dicht)).toBe(true);
+  expect(vloei.value).toBeGreaterThan(0.8);
+  for (let i = 0; i < 40; i++) {
+    ms += 30;
+    werk.ververs({ x: 0, z: 0 }, ms + 50, dicht);
   }
-  expect(leeg.groep.children).toHaveLength(0);
-  // De kramen, en per soort de losse waren met een lege plek voor veraf.
-  expect(vol.groep.children).toHaveLength(1 + 2 * SOORTEN.length);
-  vol.ververs({ x: 400, z: 0 }, performance.now() + 50, DONDERDAG);
-  expect(vol.groep.children).toHaveLength(0);
+  expect(vloei.value).toBe(0);
+  const vorm = (werk.groep.children[0] as THREE.Mesh).geometry;
+  expect(vorm.drawRange).toMatchObject({ start: 0, count: (vorm.userData.lagen as Aantallen).ver });
+  klok.mockRestore();
 });

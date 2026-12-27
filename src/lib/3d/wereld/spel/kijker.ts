@@ -51,6 +51,13 @@ function maakRichting(camera: THREE.PerspectiveCamera) {
   };
 }
 
+/** Waar de camera niet mag komen, zoals het station of de trein het nu zegt. */
+const rondom = (ruimte: () => Ruimte, opStraat: () => boolean): Omit<Omgeving, 'dicht' | 'laag'> => ({
+  precies: () => ruimte().precies?.() ?? false,
+  hoogstens: () => ruimte().hoogstens?.() ?? Infinity,
+  hoogtes: ({ x, y, z }) => (ruimte().dicht(x, y, z) ? MUUR : opStraat() ? STRAAT : LUCHT),
+});
+
 /** Camera achter je personage, met alles wat je met kijken en zoomen doet. */
 export function maakKijker(
   { camera, belicht }: Pick<Toneel, 'camera' | 'belicht'>, ruimte: () => Ruimte, inLift: (ik: Plaats) => readonly Punt[] | null,
@@ -71,12 +78,7 @@ export function maakKijker(
   let opStraat = true;
   /** Je zit in de trein: je kijkt door je eigen ogen naar buiten. */
   let bijRaam = false;
-  const omgeving: Omgeving = {
-    dicht,
-    laag,
-    precies: () => ruimte().precies?.() ?? false,
-    hoogtes: ({ x, y, z }) => (ruimte().dicht(x, y, z) ? MUUR : opStraat ? STRAAT : LUCHT),
-  };
+  const omgeving: Omgeving = { dicht, laag, ...rondom(ruimte, () => opStraat) };
   return {
     kijk,
     dicht,

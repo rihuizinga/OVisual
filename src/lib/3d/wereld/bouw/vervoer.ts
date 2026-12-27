@@ -46,6 +46,7 @@ export function maakVervoer(halte: Halte) {
     bijStoel: (ik: Plaats) => nu().bijStoel(ik),
     bestemmingen: (...vraag: Parameters<Halte['bestemmingen']>) => nu().bestemmingen(...vraag),
     binnen: () => nu().binnen(),
+    inDeur: () => !rit && halte.inDeur(),
     dicht: (x: number, y: number, z: number) => nu().dicht(x, y, z),
     zetLampen: (sterkte: number) => nu().zetLampen(sterkte),
     opruimen() {

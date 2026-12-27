@@ -103,6 +103,9 @@ function maakBeweging({ aarde, speler }: Doek, station: Stationsplaats, anker: T
   return { ligging, hier };
 }
 
+/** Zo dicht achter je kijkt de camera je na als je uitstapt: verder de trein in ziet hij straks alleen de wand naast de deur. */
+const UITSTAP_M = 1.5;
+
 /** Een station met alles wat erin leeft: treinen, reizigers, winkels en poortjes. Het staat pas in beeld als `anker` in de scène hangt. */
 export function maakStationsdeel(
   doek: Doek, station: Stationsplaats, gegevens: Stationsgegevens, opties: Deelopties, { bewaar }: Opruimlijst,
@@ -145,7 +148,8 @@ export function maakStationsdeel(
     // Ook onderweg ben je binnen: dan houdt de camera zich precies aan de wanden van de trein.
     hier: hier({
       dicht: (x, y, z) => (!halte.rit() && ruimte.dicht(x, y, z)) || halte.dicht(x, y, z),
-      precies: () => halte.binnen(),
+      precies: () => halte.binnen() || halte.inDeur(),
+      hoogstens: () => (halte.inDeur() ? UITSTAP_M : Infinity),
     }),
   };
 }

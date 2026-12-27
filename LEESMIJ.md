@@ -22,3 +22,8 @@ Bus en tram samen met de huurfietsen.
 
 ## stap8
 De boom op perron C wordt doorzichtig als hij voor je staat.
+
+## stap9
+Met tram 19 van perron C langs Prinsenhof naar Noordeinde. Het vertrek van 10:57 komt uit de echte dienstregeling van 27 december 2026,
+met de klok vooruitgezet en het rijden doorgespoeld. De straten komen uit de BGT, de gevels zijn deels geschat. Bekend: op deze stoel kijk
+je tegen een donkere wand, en een boom dicht bij de camera wordt nog maar half doorzichtig.

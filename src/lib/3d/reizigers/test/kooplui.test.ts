@@ -66,6 +66,17 @@ test('loop je langs de kramen, dan verspringt er niemand waar je bij staat', () 
   });
 });
 
+test('sta je stil voor de tafel, dan helpt die verkoper jou; loop je verder, dan niet meer', () => {
+  const { lui, speel } = begin();
+  speel(2, voor());
+  expect(lui.helpt()).toBeNull();
+  const tafel = voor(eerste, 1.75);
+  speel(1, tafel);
+  expect(ver(lui.helpt()!.houding, eerste)).toBeLessThan(1.5);
+  speel(0.1, voor(eerste, 1.9));
+  expect(lui.helpt()).toBeNull();
+});
+
 test('na vijven gaat iedereen naar huis, behalve wie nog met je praat', () => {
   const { klok, lui, speel } = begin();
   speel(2, voor());

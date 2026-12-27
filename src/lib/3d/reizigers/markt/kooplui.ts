@@ -16,6 +16,8 @@ const VOOR_KRAAM_M = 1.75;
 /** Zo lang duurt verschijnen of verdwijnen als je ernaar kijkt. */
 const VLOEI_S = 0.5;
 const KLOK_MS = 5000;
+/** Sta je zo dicht bij de plek van de klant even stil, dan helpt de verkoper jou. */
+const [AAN_TAFEL_M, STIL_S] = [0.9, 0.5];
 const WIE = 7_501_000;
 
 interface Opzet {
@@ -76,11 +78,23 @@ function maakKoopman(i: number, nr: number, kramen: readonly Verkoopplek[]) {
   };
 }
 
+/** Sta je voor de tafel van deze verkoper? */
+const isKlant = ({ aanwezig, balie, houding }: Reiziger, ik: Plaats) =>
+  aanwezig && Math.hypot(balie!.loket.x - ik.x, balie!.loket.z - ik.z) < AAN_TAFEL_M && Math.abs(ik.y - houding.y) < 1;
+
 /** De marktkooplui: hooguit acht, bij de kramen die je van voren ziet. Alleen als het markt is. */
 export function maakKooplui({ kramen, vanaf, zicht, nu, rustig }: Opzet) {
   const aantal = kramen.length > 0 && isMarktdag(nu()) ? SOORTEN.length * PER_SOORT : 0;
   const mensen = Array.from({ length: aantal }, (_, i) => maakKoopman(i, vanaf + i, kramen));
   let [gekeken, open] = [-Infinity, false];
+  let [helpt, stil, was]: [Reiziger | null, number, Plaats | null] = [null, 0, null];
+
+  /** Welke verkoper jou nu helpt. Loop je, dan niemand. */
+  function kijkWieHelpt(sec: number, ik: Plaats) {
+    stil = was && Math.hypot(was.x - ik.x, was.z - ik.z) < 0.02 ? stil + sec : 0;
+    was = { ...ik };
+    helpt = stil > STIL_S && open ? mensen.find(({ r }) => isKlant(r, ik))?.r ?? null : null;
+  }
 
   /** Wie er al staat, blijft liever staan; een tweede met dezelfde waar krijgt een andere kraam. */
   function verdeel(ik: Plaats): (Verkoopplek | null)[] {
@@ -97,11 +111,14 @@ export function maakKooplui({ kramen, vanaf, zicht, nu, rustig }: Opzet) {
   return {
     alle: mensen.map(({ r }) => r),
     aanwezig: (): readonly Reiziger[] => mensen.map(({ r }) => r).filter((r) => r.aanwezig),
+    /** Wie jou nu aan een kraam helpt. */
+    helpt: () => helpt,
     ververs(sec: number, ik: Plaats, beeld: Beeld) {
       if (mensen.length === 0) return;
       const moment = nu();
       if (Math.abs(moment - gekeken) > KLOK_MS) [gekeken, open] = [moment, isMarkt(moment)];
-      if (!open && mensen.every(({ r }) => !r.aanwezig)) return;
+      if (!open && mensen.every(({ r }) => !r.aanwezig)) return void (helpt = null);
+      kijkWieHelpt(sec, ik);
       const wensen = verdeel(ik);
       mensen.forEach(({ r, ververs }, i) => {
         ververs(sec, wensen[i]!, ik, zicht.ziet, rustig);

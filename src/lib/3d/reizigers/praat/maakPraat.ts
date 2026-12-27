@@ -31,6 +31,8 @@ interface Opzet {
   mensen: () => readonly Reiziger[];
   /** Wie er op het station werkt. */
   personeel?: () => readonly Reiziger[];
+  /** Wie jou nu aan een kraam helpt: kijk je diegene aan, dan komt het beeld erbij. */
+  helpt?: () => Reiziger | null;
   /** Wie er op een stoel zit in de trein waar je in bent. */
   passagiers?: () => readonly Passagier[];
   navigatie: RustigeNavigatie;
@@ -59,9 +61,13 @@ const DAAR_IS_HIJ = ['Daar is mijn trein. Tot ziens!', 'O, ik moet mee met deze 
 const DAG = 'Dag! Goede reis.';
 const LUKT_NIET = 'Het gesprek laden lukt nu niet. Probeer het zo nog eens.';
 
+const ver = ({ x, z }: Stand, r: Reiziger) => Math.hypot(r.houding.x - x, r.houding.z - z);
+/** Hoe recht iemand voor je staat: 1 is precies in je kijkrichting, onder 0 is achter je. */
+const voorJe = (r: Reiziger, ik: Stand) =>
+  (Math.sin(ik.hoek) * (r.houding.x - ik.x) - Math.cos(ik.hoek) * (r.houding.z - ik.z)) / Math.max(ver(ik, r), 0.1);
+
 /** Iedereen vlak bij je die nu te spreken is, als ding met de knop "Praat". */
 function maakAanspreekpunten({ mensen, navigatie }: Pick<Opzet, 'mensen' | 'navigatie'>, praat: (r: Reiziger, zit: boolean) => void) {
-  const ver = ({ x, z }: Stand, r: Reiziger) => Math.hypot(r.houding.x - x, r.houding.z - z);
   const erBij = (ik: Stand, { x, y, z }: Stand) => Math.hypot(ik.x - x, ik.z - z) < 0.1 && Math.abs(ik.y - y) < 0.5;
 
   /** Dichtbij blijf je staan waar je staat; anders loop je tot voor iemands gezicht. */
@@ -73,10 +79,6 @@ function maakAanspreekpunten({ mensen, navigatie }: Pick<Opzet, 'mensen' | 'navi
     const kan = navigatie.stap(ik, x - ik.x, z - ik.z, 0.1);
     if (ver(ik, r) < BEREIK_M && erBij({ ...kan, hoek }, { x, y, z, hoek })) return ik;
     return { ...navigatie.stap({ x, y, z }, Math.sin(hoek) * VOOR_M, -Math.cos(hoek) * VOOR_M), hoek: hoek + Math.PI };
-  }
-
-  function voorJe(r: Reiziger, ik: Stand): number {
-    return (Math.sin(ik.hoek) * (r.houding.x - ik.x) - Math.cos(ik.hoek) * (r.houding.z - ik.z)) / Math.max(ver(ik, r), 0.1);
   }
 
   function isTeSpreken(r: Reiziger, ik: Stand): boolean {
@@ -175,7 +177,8 @@ function maakOmgevingspraat(
 
 /** Praten met reizigers, en horen wat er om je heen gezegd wordt. */
 export function maakPraat({
-  mensen, personeel = () => [], passagiers = () => [], navigatie, speler, camera, teksten, omgeving, toeval, rustig, dicht,
+  mensen, personeel = () => [], helpt = () => null, passagiers = () => [],
+  navigatie, speler, camera, teksten, omgeving, toeval, rustig, dicht,
 }: Opzet) {
   let scherm: Praatscherm | null = null;
   let [toonde, onderweg] = [false, false];
@@ -221,8 +224,10 @@ export function maakPraat({
     eigenOgen: () => beeld?.eigenOgen() ?? false,
     /** Schuift het beeld naast je schouder; roep dit na de gewone camera aan. */
     kader(sec: number, ik: Stand, zit: Zitplaats | null = null) {
+      const aanKraam = helpt();
+      const klant = aanKraam && voorJe(aanKraam, ik) > KIJKT_NAAR ? aanKraam : null;
       const blijft = (zit && !zit.staat) || Math.hypot(speler.vx, speler.vz) < LOOPT_WEG_MS;
-      beeld?.ververs(sec, ik, blijft ? gesprekken.met() ?? dienst.kijkt() : null, zit);
+      beeld?.ververs(sec, ik, blijft ? gesprekken.met() ?? dienst.kijkt() ?? klant : null, zit);
     },
     /** Je rijdt het station uit: wie daar achterblijft, praat niet verder. Met wie in de trein zit wel. */
     vertrek() {

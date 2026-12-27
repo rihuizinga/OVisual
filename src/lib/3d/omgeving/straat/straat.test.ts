@@ -78,6 +78,39 @@ describe('straat uitrekenen', () => {
     expect(boven.stoeprand.plekken).toHaveLength(0);
   });
 
+  test('een brug loopt over de kademuur door tot op de straat, zonder randje dwars over de weg', () => {
+    const [weg, kade] = [deel('laag', vak(-20, 10.5, 40, 8)), { ...deel('hoog', vak(-20, 10, 40, 0.5)), soort: 'stoeprand' as const }];
+    const brug = { ...deel('laag', vak(-3, 0, 6, 10)), brug: true as const };
+    // Aan de overkant van de weg ligt een gewone stoep; die houdt zijn hele rand.
+    const delen = [weg, kade, brug, deel('water', vak(-20, 0, 40, 10)), deel('hoog', vak(-20, 18.5, 40, 3))];
+    const uit = bereidStraatVoor({ delen, openingen: [], straal: 50 }, null).rond([0, 5]);
+    const muur = uit.vloeren.find(([soort]) => soort === 'stoeprand')![1];
+    expect(vlakteVan(muur).totaal).toBeCloseTo(34 * 0.5, 1);
+    const { plekken } = uit.stoeprand;
+    const banden = Array.from({ length: plekken.length / 3 }, (_, i) => [plekken[i * 3]!, plekken[i * 3 + 2]!] as const);
+    expect(banden.some(([x]) => Math.abs(x) > 3.2)).toBe(true);
+    expect(banden.filter(([x, z]) => Math.abs(x) < 2.9 && z < 12)).toEqual([]);
+    const overkant = banden.filter(([, z]) => z > 18).map(([x]) => x);
+    expect([Math.min(...overkant), Math.max(...overkant)]).toEqual([-20, 20]);
+    const los = delen.map((stuk) => (stuk === brug ? { ...brug, eigenDek: true as const } : stuk));
+    const zonderDek = bereidStraatVoor({ delen: los, openingen: [], straal: 50 }, null);
+    const asfalt = ({ vloeren }: typeof uit) => vlakteVan(vloeren.find(([soort]) => soort === 'asfalt')![1]).totaal;
+    expect(asfalt(uit) - asfalt(zonderDek.rond([0, 5]))).toBeCloseTo(60, 1);
+    // Langs de zijkant van het wegdek eindigt de muur met een nette band.
+    expect(banden.some(([x, z]) => Math.abs(Math.abs(x) - 3) < 0.02 && z < 10.1)).toBe(true);
+  });
+
+  test('komt een brug half op de stoep uit, dan ligt alleen daar een band', () => {
+    const brug = { ...deel('laag', vak(-3, 0, 6, 10)), brug: true as const };
+    const kade = { ...deel('hoog', vak(-20, 10, 40, 0.5)), soort: 'stoeprand' as const };
+    const delen = [brug, kade, deel('laag', vak(-20, 10.5, 20, 8)), deel('hoog', vak(0, 10.5, 20, 8)), deel('water', vak(-20, 0, 40, 10))];
+    const { plekken } = bereidStraatVoor({ delen, openingen: [], straal: 50 }, null).rond([0, 5]).stoeprand;
+    const dwars = Array.from({ length: plekken.length / 3 }, (_, i) => [plekken[i * 3]!, plekken[i * 3 + 2]!] as const)
+      .filter(([x, z]) => Math.abs(x) < 2.9 && z > 10.1 && z < 10.8).map(([x]) => x);
+    expect(Math.max(...dwars)).toBeGreaterThan(2.3);
+    expect(Math.min(...dwars)).toBeGreaterThan(-0.6);
+  });
+
   test('wat ver weg ligt, wordt niet gebouwd, en stoepranden alleen dichtbij', () => {
     const delen = [deel('hoog', vak(100, 0, 5, 10)), deel('laag', vak(105, 0, 5, 10))];
     const { rond } = bereidStraatVoor({ delen, openingen: [], straal: 420 }, null);

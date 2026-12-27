@@ -196,7 +196,7 @@ export function maakReizigers(opzet: Opzet) {
   const aanwezig = () => reizigers.filter((r) => r.aanwezig);
   const tel = () => (gewenst = Math.min(meeste - (opzet.treinen ? VOOR_DE_TREIN : 0), schatReizigers(nu(), vertrekken)));
   const praat = opzet.teksten && maakPraat({
-    ...opzet, teksten: opzet.teksten, mensen: aanwezig, speler, toeval, rustig, personeel: personeel.aanwezig,
+    ...opzet, teksten: opzet.teksten, mensen: aanwezig, speler, toeval, rustig, personeel: personeel.aanwezig, helpt: personeel.helpt,
     omgeving: (r) => hierEnNu(opzet, r, { weer, vertrekken: r.balie ? vertrekken : doelen.treinenVan(r), moment: nu() }),
   });
   if (opzet.treinen) {

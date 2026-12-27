@@ -10,7 +10,7 @@ import { isBegaanbaar, type Ding } from './plaats';
 const MAAT: Record<Ding['soort'], readonly [breed: number, diep: number, hoog: number]> = {
   boom: [0.4, 0.4, 3], lantaarn: [0.28, 0.28, 5], pleinlantaarn: [0.68, 0.68, 6],
   bank: [1.95, 0.62, 0.95], fietsenrek: [3.5, 1.9, 1.1],
-  brugfiets1: [0.6, 1.8, 1.1], brugfiets2: [0.6, 1.8, 1.1], brugfiets3: [0.6, 1.8, 1.1],
+  brugfiets: [0.6, 1.8, 1.1],
   afvalbak: [0.5, 0.5, 1.1], bloembak: [2.2, 0.8, 1.2], paaltje: [0.16, 0.16, 0.95],
   betonbank: [4.05, 0.6, 0.46], bolbak: [1.1, 1.1, 0.9], lichtmast: [0.24, 0.24, 9], kadelantaarn: [0.2, 0.2, 5],
   vlag: [0.2, 0.2, 8], vlagRood: [0.2, 0.2, 8],

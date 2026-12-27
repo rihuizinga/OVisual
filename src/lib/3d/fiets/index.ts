@@ -10,6 +10,8 @@ export type { MijnFiets } from './bezit/mijnFiets';
 export { bouwStalling, type Stalling, type Stallingplek } from './stalling/bouwStalling';
 export { bouwHuurrij } from './stalling/huurrij';
 export { plaatsStalling, type GeplaatsteStalling } from './stalling/plaatsStalling';
+export { maakStraatrij, type Fietsbron, type Straatfiets } from './parkeren/straatrij';
+export type { Diefstal, Diefstalopzet } from './bezit/vanAnder';
 export { maakToeval } from './toeval';
 export { volgRijroute, type Routefietser } from './verkeer/volgRijroute';
 export { zoekRijroute, werkRijroute } from './wegen/zoekRijroute';

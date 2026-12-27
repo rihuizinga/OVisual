@@ -42,7 +42,7 @@ export function maakPersoneel({ station, wereld, speler, poort, spraak, plekken,
     /** Iedereen die hier werkt, ook wie naar je toe komt. */
     werkers: (): readonly Reiziger[] => [...opHunPlek(), ...hulp.aanwezig()],
     omstanders: (): Omstander[] => [...balie.omstanders(), ...hulp.aanwezig().map(({ loper }) => loper)],
-    balie, gemeente, hulp,
+    balie, gemeente, hulp, helpt: kooplui.helpt,
     alle: [...vast, ...hulp.alle],
     /** Wie aan een vaste plek werkt; met wie naar je toe komt, praat je via zijn eigen knoppen. */
     aanwezig: opHunPlek,

@@ -210,8 +210,12 @@ straat.opruimen();
 - `kramen/`: de weekmarkt, op donderdag. Dat de markt dan op de Markt staat is bekend; de uren (9 tot 17), de rijen, de soorten kramen en
   de kleuren zijn geschat. Of het marktdag is, beslist de wereld als je hem opent.
   Na vijven verdwijnen de waren vanzelf, ook als je er al bent; de lege kramen blijven staan, want daar loop je omheen. Het fruit, de kaas,
-  het brood, de kleding en de strepen van het zeil zijn getekend in het materiaal (`tekenWaren.ts`), zonder losse stukken. Op de borden staat wat er te koop is, nooit
-  een naam. De bedragen op de kaartjes en de weegschaal (`tekenPrijs.ts`) zijn geschat.
+  het brood, de kleding en de strepen van het zeil zijn getekend in het materiaal (`tekenWaren.ts`), zonder losse stukken. Op de borden
+  staat wat er te koop is, nooit een naam.
+- Kopen op de markt: `kramen/aanbod.ts` zegt wat er in elk vak ligt en wat dat kost; op het kaartje (`tekenPrijs.ts`) staat dezelfde prijs als
+  op de knop. Alle prijzen zijn verzonnen. `kramen/kopen.ts` zet bij de kramen vlak bij jou een kassa van Winkel neer (`winkel/kraam/`),
+  alleen op een marktdag; na vijven zegt een kraam dat hij dicht is. Kleding kun je nog niet kopen.
+  `kramen/aanreiken.ts` onthoudt welke verkoper jou iets aangeeft. De camera blijft buiten de kramen.
 - Marktkooplui horen bij het personeel van Reizigers (`reizigers/markt/kooplui.ts`): hooguit acht, twee per soort waar, bij de
   dichtstbijzijnde kramen die je van voren ziet (`kiesPlek` in `kramen/verkoopplekken.ts`). Hun bewegingen komen uit `kraamwerk.ts` van Personage.
 - Geluid (`wereld/klank/markt.ts`): klokken, orgel, vijf plekken met stemmen en servies, en duiven die koeren en opvliegen. Hoe druk een
@@ -320,9 +324,16 @@ Die meting stamt van voordat huizen achter huizen werden weggelaten. Sindsdien k
 (oude gracht: 199 bij 5000 per vak, 218 bij 1000) en schelen ze daar 78.000 driehoeken.
 Grovere tegels ophalen helpt ook, maar dan verdwijnen er hele gebouwen in de verte.
 
+## Waar een brug op de straat uitkomt
+
+Op de kaart ligt de kademuur tussen een brug en de straat, een stoeprand hoger dan allebei. `straat/kaart/brughoofd.ts` laat het wegdek
+eroverheen lopen, op precies de plek waar de loopvloer dat ook doet (`navigatie/vloeren/brughoofd.ts`). Komt de brug op een stoep uit,
+dan ligt daar wel een band. Dat er in het echt geen drempel ligt, is een aanname: de kaart kent geen stoeprandhoogtes.
+
 ## Straatspullen
 
 Bomen, lantaarns, bankjes, fietsenrekken, bakken en paaltjes staan op hun echte plek uit de BGT (`/api/buitenspullen`).
+De fietsen in de rekken en langs de bruggen zijn los en verzonnen (`spullen/straatfietsen.ts`); je kunt ze meenemen, zie `docs/fietsen.md`.
 Hoe ze eruitzien en hoe ze gedraaid staan weet de kaart niet:
 - `plaats.ts` draait een bank of lantaarn naar het water of de rijbaan, en anders van de gevel af.
 - Hoogte van een boom is een schatting: kleiner in de bestrating, groter in het gras. Het blad volgt de maand (`seizoen.ts`).

@@ -50,7 +50,7 @@ test('in Den Haag Centraal loop je van de straat zo het perron op, ook zonder tr
   const ingangen = station.plekken.filter(({ soort }) => soort === 'ingang');
   expect(ingangen).toHaveLength(2);
   const ver = new Map(perrons.map(({ id, plek }) => {
-    const wegen = ingangen.map((ingang) => navigatie.route(ingang, plek, { zonderTrappen: true }));
+    const wegen = ingangen.map((ingang) => navigatie.route(ingang, plek, { zonderTrappen: true, metKaart: true }));
     for (const weg of wegen) expect(weg, id).not.toBeNull();
     // De helling is een schatting. Een rolstoel mag erop, en de app zegt erbij dat we de helling niet weten.
     for (const ingang of ingangen) expect(navigatie.route(ingang, plek, { rolstoel: true }), id).not.toBeNull();

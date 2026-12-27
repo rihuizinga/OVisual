@@ -2,7 +2,7 @@ import type { Punt } from '../../spoor/spoorpad';
 import type { Bouwplaats } from '../basis/bouwplaats';
 import { DONKERSTAAL, licht, WIT } from '../onderdelen/verven';
 import type { Stationswinkel } from '../typen';
-import { tekenGevelnaam } from './gevelnaam';
+import { LUIFEL_HOOG, maakGevelnaam } from './gevelnaam';
 import { richtZaakIn } from './inrichting';
 import { hangLetterwand } from './letterwand';
 import { zetSchuifpui } from './schuifpui';
@@ -26,7 +26,6 @@ const WAND: Record<Inrichting, string> = {
   bloemen: '#ccd8c4',
   winkel: '#e4e0da',
 };
-const LUIFEL_HOOG = 0.75;
 const DORPEL_M = 0.45;
 /** Zo ver ligt de getekende halvloer boven de looplijn; een winkelvloer komt daar net overheen. */
 const OP_DE_VLOER = 0.032;
@@ -91,10 +90,8 @@ function luifel(plaats: Bouwplaats, pand: Winkelpand, { op, blok }: Pandmaat, za
   });
   const [ex, ez] = op(-0.108, 0);
   plaats.borden.hang(laag, effen, [breed - 0.24, LUIFEL_HOOG - 0.06], { x: ex, y: y + hoog + 0.275, z: ez, graden });
-  const lang = Math.min(breed - 0.5, 4);
-  const px = Math.round((lang / 0.62) * 96);
-  const beeld = plaats.borden.beeld(`gevel ${zaak.naam} ${px}`, px, 96, (stift) => tekenGevelnaam(stift, zaak, px, 96));
-  plaats.borden.hang(laag, beeld, [lang, 0.62], { x, y: y + hoog + 0.275, z, graden });
+  const { beeld, maat } = maakGevelnaam(plaats, zaak, breed);
+  plaats.borden.hang(laag, beeld, maat, { x, y: y + hoog + 0.275, z, graden });
 }
 
 /** De vloer waar een pand op staat moet hier open blijven; de winkel legt er zijn eigen vloer. */

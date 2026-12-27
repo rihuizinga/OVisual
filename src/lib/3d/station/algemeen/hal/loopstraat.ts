@@ -5,7 +5,7 @@ import { raakt } from './ingangen';
 
 const TUSSEN_M = 24;
 /** Half zo lang en breed als een groepje banken. */
-const EILAND: readonly [number, number] = [3.2, 1.6];
+export const EILAND: readonly [number, number] = [3.2, 1.6];
 
 /** Midden van de breedste strook dwars op de sporen waar geen trap ligt: daar lopen de meeste mensen. */
 export function zoekLoopstraat({ u: [u0, u1] }: Halplan, trapgaten: readonly Vak[]): number {
@@ -19,11 +19,11 @@ export function zoekLoopstraat({ u: [u0, u1] }: Halplan, trapgaten: readonly Vak
 }
 
 /** Banken rug aan rug met groen en een afvalbak ernaast. */
-function bankeiland(plaats: Bouwplaats, v: number, y: number, u: number, nummer: number) {
+export function bankeiland(plaats: Bouwplaats, v: number, y: number, u: number, nummer: number, vloer = 'hal') {
   for (const kant of [-1, 1]) {
     const graden = kant < 0 ? 0 : 180;
     plaats.plaats('steenbank', v, y, u + kant * 0.42, graden);
-    plaats.plek({ id: `bank-${nummer}-${kant < 0 ? 'a' : 'b'}`, soort: 'bank', v, u: u + kant * 1.2, y, graden, vloer: 'hal' });
+    plaats.plek({ id: `bank-${nummer}-${kant < 0 ? 'a' : 'b'}`, soort: 'bank', v, u: u + kant * 1.2, y, graden, vloer });
   }
   plaats.plaats(nummer % 2 ? 'varenbak' : 'grasbak', v - 2.4, y, u, 90);
   plaats.plaats('afvaleiland', v + 1.7, y, u, 90);

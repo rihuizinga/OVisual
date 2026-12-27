@@ -1,4 +1,5 @@
 import type { Straathoogte } from '../../omgeving/straat/hoogte/straathoogte';
+import { isOpenGrond } from '../../navigatie';
 import type { Navigatie, Plaats, Vloer } from '../typen';
 
 const RASTER_M = 1.5;
@@ -30,8 +31,9 @@ export function zoekLandingsplekken(vloeren: readonly Vloer[], navigatie: Naviga
   return ruim.length > 0 ? ruim : vloeren.flatMap((vloer) => zoekOp(vloer, navigatie, magHier, KRAP_M));
 }
 
-/** Een stoep of het plein; op de rijbaan of een oversteekplaats land je niet. */
-const magLanden = ({ id, soort }: Vloer) => soort === 'straat' && (id === 'plein' || id.startsWith('stoep:'));
+/** Een stoep, het plein, gras of een erf; op de rijbaan of een oversteekplaats land je niet. */
+const magLanden = (vloer: Vloer) =>
+  vloer.soort === 'straat' && (vloer.id === 'plein' || vloer.id.startsWith('stoep:') || isOpenGrond({ vloer }));
 const STRAATRASTER_M = 3;
 
 const STAPJE_M = 0.6;

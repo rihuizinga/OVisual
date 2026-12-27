@@ -133,7 +133,7 @@ export default [
     tijd: ['neutraal',
       'Te weinig. Dus ik heb een volgorde. Eerst waar mensen zitten, dan waar ze staan te wachten. Waar ze rennen, dat komt het laatst.', {
      'Wie rent, kijkt toch niet.': 'eindren', 'Heb je dat zelf bedacht?': 'eindzelf' }],
-    doen: ['blij', 'Ja. Zeg tegen die meneer daar dat hij een prachtige koffer heeft. En dat je hem heel graag een keer opgetild zou zien.',
+    doen: ['blij', 'Ja. Zeg maar eens tegen iemand dat het een prachtige koffer is. En dat je hem heel graag een keer opgetild zou zien.',
       { 'Zeg ik het zo?': 'eindkoffer', 'Is het zo erg, met koffers?': 'ergste' }],
     ergste: ['neutraal',
       'Koffers op wieltjes. Twee strepen, van deur tot deur. Eén man liep rondjes, omdat hij aan het bellen was. Toen lag er een bloem.', {
@@ -150,7 +150,7 @@ export default [
     eindzelf: ['blij', 'In bed. Daar bedenk ik alles. Mijn vriend zegt dat ik in mijn slaap met mijn armen heen en weer ga.',
       { weerzien: 'De nieuwe collega doet het nu ook in mijn volgorde. Zij noemt het de methode. Ik heb een methode!' }],
     eindkoffer: ['blij',
-      'Zoiets. Met een glimlach. En dan til je hem in gedachten alvast een stukje op. … Laat maar, hij is al buiten. Twee strepen.',
+      'Zoiets. Met een glimlach. En dan til je hem in gedachten alvast een stukje op. … Al gemerkt? Je loopt er zelf ook lichter van.',
       { weerzien: 'Er was vandaag iemand die zijn koffer droeg. Helemaal. Over de hele hal. Ik heb geklapt, met de dweil.' }],
     eindbloem: ['neutraal', 'Ja. In twee halen. Mijn collega keek de andere kant op. Dat hoort er ook bij, bij dit vak.',
       { weerzien: 'Er belde weer iemand, rondjes lopend. Ik heb gewacht tot hij klaar was. Het werd een acht. Ook mooi.' }],

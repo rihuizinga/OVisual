@@ -105,6 +105,9 @@ Het dak op de kaart en onze ruitmaat geven samen iets meer ruiten dan 218, omdat
 
 De opening in het kantoorgebouw, waar je van het plein onder het gebouw door de hal in loopt, staat bij de omgeving (`bijzonder/zh.ts`).
 
+Rond het station liggen echte straten uit de kaart. Langs de gevel aan het plein loopt een voetpad. De rest van dat plein noemt de kaart
+"erf": je ziet er bestrating, maar je kunt er nog niet op lopen.
+
 Voor The Döner Company en YO! Sushi is naast de andere winkels geen plek vrij; die laten we weg. Achter in het station ligt op de kaart een
 openbare brug met trappen naar de perrons. Of daar poortjes staan weten we niet, dus daar loop je nu zonder poortje naar binnen.
 

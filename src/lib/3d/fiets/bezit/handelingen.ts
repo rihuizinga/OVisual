@@ -50,7 +50,7 @@ function trekGoot({ klink, opzet: { stalling } }: Kern, id: string): Handeling {
 function rustHandelingen(kern: Kern): Handeling[] {
   if (kern.nu.opSlot) return [maak('open', 'Slot openmaken', 'drukken', () => kern.zetSlot(false))];
   const goot = hogeGoot(kern);
-  return [goot ? trekGoot(kern, goot.id) : maak('pak', 'Fiets pakken', 'pakken', kern.pak)];
+  return [goot ? trekGoot(kern, goot.id) : maak('pak', kern.opzet.vanAnder ? 'Fiets stelen' : 'Fiets pakken', 'pakken', kern.pak)];
 }
 
 /** Je hebt de fiets aan je hand: opstappen of ergens neerzetten. */
@@ -126,10 +126,10 @@ const rekding = (kern: Kern, plek: Stallingplek): Bedienbaar => ({
 
 /** Wat je nu met je fiets kunt, elk op zijn eigen plek: slot, stuur, bel of een vrij rek. */
 export function maakFietsdingen(kern: Kern) {
-  const { nu, hier, fietser, opzet: { stalling } } = kern;
+  const { nu, hier, fietser, opzet: { stalling, vanAnder } } = kern;
   const [hoofd, slot, bel] = [hoofdding(kern), slotding(kern), belding(kern)];
   return (): Bedienbaar[] => {
-    if (!nu.mee) return hier() && !nu.opSlot ? [hoofd, slot] : [hoofd];
+    if (!nu.mee) return hier() && !nu.opSlot && !vanAnder ? [hoofd, slot] : [hoofd];
     // Onderweg alleen de bel. Sta je stil, dan komt afstappen erbij, ook als je net nog belde.
     if (fietser.modus() === 'rijden') return [Math.abs(fietser.stand().snelheid) < STIL_MS ? hoofd : bel];
     const rekken = rekkenBij(stalling, nu.ik).map((plek) => rekding(kern, plek));

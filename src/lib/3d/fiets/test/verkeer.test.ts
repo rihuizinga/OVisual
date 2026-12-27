@@ -75,3 +75,10 @@ describe('andere fietsers', () => {
     expect(vast.map(({ x, z }) => [Math.round(x), Math.round(z)])).toEqual([]);
   });
 });
+
+it('aan de rand van het zoekvak springt een route niet naar de overkant', () => {
+  // Twee straten langs de randen, met niets ertussen: ze raken elkaar alleen in de lijst van vakken.
+  const soort = (x: number, z: number) => (Math.abs(x) > 14 && Math.abs(z) < 40 ? ('straat' as const) : null);
+  expect(zoekRijroute({ soort, straal: 20 }, [-17, 5], [-17, -15])).not.toBeNull();
+  expect(zoekRijroute({ soort, straal: 20 }, [-17, 0], [17, 0])).toBeNull();
+});

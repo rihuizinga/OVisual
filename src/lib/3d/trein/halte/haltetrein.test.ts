@@ -50,6 +50,20 @@ test('een vertrekkende trein neemt mee wie binnen is en laat het perron met rust
   expect(halte.stand).toMatchObject({ instappen: false, ikBinnen: true, conducteur: null });
 });
 
+test('ook het laatste stukje tot stilstand ga je mee, zodat je recht voor je eigen raam blijft', () => {
+  const { halte, trein } = maak([{ fase: 'komt', langs: -9, nog: Infinity }, { fase: 'komt', langs: -0.8, nog: Infinity }, STAAT, STAAT]);
+  let plek: Plaats = { x: -29, y: 1.1, z: 0.5 };
+  halte.leg(0);
+  const zit = trein.naarTrein(plek).langs;
+  for (let i = 0; i < 2; i++) {
+    plek = halte.stap(1, 0, 0, plek, [])[0]!.plaats;
+    expect(trein.naarTrein(plek).langs).toBeCloseTo(zit);
+  }
+  expect(halte.stand.fase).toBe('staat');
+  // Staat hij eenmaal, dan loop je zelf.
+  expect(halte.stap(1, 0, 0, plek, [])).toEqual([]);
+});
+
 test('ook bij het wegrijden weten de deuren dat hij vertrekt', () => {
   const { halte, trein } = maak([STAAT, { fase: 'weg', langs: 0.01, nog: 0 }]);
   halte.stap(0.1, 0, 0, buiten, []);

@@ -37,6 +37,7 @@ export function maakVerrelegger(vraagBeeld: () => void) {
     },
     volg: (grond: Grondlaag, plek: Punt, camera: Plaats) => liggend.get(grond)?.volg(plek, camera),
     zitplekken: (grond: Grondlaag, ik: Plaats) => liggend.get(grond)?.zitplekken(ik) ?? [],
+    straat: (grond: Grondlaag) => liggend.get(grond),
     zetLampen(grond: Grondlaag, sterkte: number) {
       lampen = sterkte;
       liggend.get(grond)?.zetLampen(sterkte);

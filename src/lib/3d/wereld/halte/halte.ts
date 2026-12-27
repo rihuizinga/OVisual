@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Stationswereld } from '@/lib/3d/station/typen';
 import type { Aanwezige } from '@/lib/3d/trein/bediening/bediening';
 import { maakTreinen } from '@/lib/3d/trein/halte/maakTreinen';
 import type { Houding, Plaats } from '../typen';
@@ -8,6 +9,12 @@ import { maakKeuzes } from './keuzes';
 import { maakTreinzicht } from './treinzicht';
 
 type Opzet = Parameters<typeof maakTreinen>[0];
+
+interface Halteopzet extends Opzet {
+  station: Opzet['station'] & Partial<Pick<Stationswereld, 'plekken'>>;
+  bijBericht: (tekst: string) => void;
+  trappen?: readonly Plaats[];
+}
 
 /** Wie met de trein het station uit rijdt, is niet uitgestapt. */
 const metMelder = ({ bijMeerijden, ...opzet }: Opzet, vertrokken: () => void): Opzet => ({
@@ -24,7 +31,7 @@ const metMelder = ({ bijMeerijden, ...opzet }: Opzet, vertrokken: () => void): O
  * De echte treinen langs de perrons, met hun conducteurs, en wat ze voor jou en de camera betekenen. Met `rit`, `magMee` en
  * `bijMeerijden` kun je meerijden; geef `toneel` mee voor het spiegelbeeld in de ruiten.
  */
-export function maakHalte(opzet: Opzet & { bijBericht: (tekst: string) => void; trappen?: readonly Plaats[] }) {
+export function maakHalte(opzet: Halteopzet) {
   const melder = maakInstapmelder(opzet.bijBericht);
   const treinen = maakTreinen(metMelder(opzet, melder.vertrokken));
   const groep = new THREE.Group().add(treinen.groep);
@@ -35,7 +42,7 @@ export function maakHalte(opzet: Opzet & { bijBericht: (tekst: string) => void; 
 
   return {
     groep,
-    zetVertrekken: treinen.zetVertrekken, zetLampen: treinen.zetLampen,
+    zetLampen: treinen.zetLampen,
     treinen: treinen.treinen,
     /** Kan op dit spoor een trein aankomen? Vraag het voor `magMee`. */
     kent: treinen.kent,
@@ -66,7 +73,7 @@ export function maakHalte(opzet: Opzet & { bijBericht: (tekst: string) => void; 
       const alle = treinen.treinen();
       conducteurs = alle.flatMap(({ conducteur }) => (conducteur ? [conducteur] : []));
       zicht.volg(alle, ik);
-      volgKeuzes(ik);
+      volgKeuzes(ik, nu);
       melder.meld(treinen.mijn(), ik);
       beeld.toon(groep.visible && treinen.groep.visible ? alle : [], sec, oog);
       return mee && { plaats: mee.plaats, draai: mee.draai };

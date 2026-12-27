@@ -11,10 +11,10 @@ import { maakTorengroep } from './bijzonder/torengroep';
 import { maakAankleder } from './pand/aankleden';
 import { maakLigging } from './pand/ligging';
 import { maakPandmateriaal } from './pand/materiaal';
-import { beperkGeheugen, maakBlik } from './kijkbereik';
+import { beperkGeheugen, maakBlik } from './zicht/kijkbereik';
 import { splitsOverSpoor, terugNaarBegin } from './gebouwtegel';
 import { haalOpnieuwNaUitval, vergeetBestand, vergeetTegels } from './loslaten';
-import { maakBlikrichting, maakVakkiezer } from './schaduwbereik';
+import { maakBlikrichting, maakVakkiezer } from './zicht/schaduwbereik';
 import { isVak, knipInVakken } from './vakken';
 
 const BRON = 'https://api.pdok.nl/kadaster/3d-basisvoorziening/ogc/v1/collections/gebouwen/3dtiles';
@@ -170,8 +170,8 @@ export function laadGebouwen(opzet: Opzet): Gebouwen {
     ververs() {
       if (gestopt) return;
       haalOp();
-      kiesVakken(camera.position, maakBlikrichting(camera));
-      if (plek.ververs(camera.position)) vraagBeeld();
+      const bezig = kiesVakken(camera.position, maakBlikrichting(camera));
+      if (plek.ververs(camera.position) || bezig) vraagBeeld();
     },
     verplaats(nieuwMidden, foto) {
       if (vast) naarBegin = terugNaarBegin(midden, nieuwMidden);

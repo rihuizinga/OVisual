@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, test } from 'vitest';
 import type { Hindernis, Plaats, Vloer } from '../../wereld/typen';
-import { beginRoute, maakNavigatie, maakPoorten, rolstoelzekerheid, volgRoute } from '../index';
+import { beginRoute, maakNavigatie, maakPoorten, rolstoelobstakel, rolstoelzekerheid, volgRoute } from '../index';
 import { vierkant, vloer } from './hulp';
 
 const VAN: Plaats = { x: 0, y: 0, z: -6 };
@@ -133,4 +133,17 @@ describe('een rolstoel', () => {
     for (let t = 0; t < 60 && stand === 'onderweg'; t += 0.05) stand = volgRoute(navigatie, loper, 0.05, undefined, undefined, poorten);
     expect([stand, gebruikt]).toEqual(['klaar', 'breed']);
   });
+});
+
+test('zegt wat een rolstoel op de kortste weg tegenhoudt', () => {
+  const wat = (vloeren: Vloer[], y: number, hindernissen: Hindernis[] = []) => {
+    const navigatie = maakNavigatie({ vloeren, hindernissen });
+    const naar = { ...NAAR, y };
+    expect(navigatie.route(VAN, naar, STOEL)).toBeNull();
+    return rolstoelobstakel(navigatie, VAN, navigatie.route(VAN, naar)!);
+  };
+  const stoep = [vloer('laag', 'hal', vierkant(-10, -10, 10, 0)), vloer('hoog', 'hal', vierkant(-10, 0, 10, 10), 0.08)];
+  expect(wat(stoep, 0.08)).toBe('rand');
+  expect(wat([plein((_, z) => Math.max(0, Math.min(8, z + 4)) / 8)], 1)).toBe('steil');
+  expect(wat([plein()], 0, muur(0, 0.8))).toBeNull();
 });

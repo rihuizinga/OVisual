@@ -19,3 +19,6 @@ en stukken doorgespoeld. Beeld 9 en 10: een proefvertrek.
 
 ## stap7
 Bus en tram samen met de huurfietsen.
+
+## stap8
+De boom op perron C wordt doorzichtig als hij voor je staat.

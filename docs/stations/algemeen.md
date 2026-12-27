@@ -87,6 +87,14 @@ van die hal. Daaronder ligt vloer tot aan de stootblokken en de perrons, en elke
 
 Het gebouw zelf, de winkels en de poortjes ontbreken nog.
 
+## Hellingen naar de straat
+
+Komt een gang schuin omhoog tot de straat (`helling/`), dan gaat de straat daar open tot drie meter diep, met muren en een hek erlangs.
+Dieper ligt er een dak op. Een proef loopt alle hellingen en trappen van twaalf stations na: nergens loop je door dichte bestrating.
+
+Aan de achterkant van Den Haag HS tekent de kaart alleen een looplijn. De helling loopt daar tussen de twee winkelgebouwen uit 2022 door
+(BAG, BGT); hoe breed en hoe steil hij is, is een schatting.
+
 ## Aangevulde perrons
 
 De kaart laat perron weg waar een kiosk, trap of lift staat. Blijft er minder dan twee meter over, dan vullen we het aan tot de breedte

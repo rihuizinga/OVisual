@@ -2,13 +2,16 @@ import { buis, doos, stang, zacht, type Drie, type Verf, type Vorm } from '../..
 import { ACHTERVLOER, ASSEN, BINNEN, DEUREN, DEUR_BOVEN, HOOG, LANG, TREDEN, VLOER } from './maten';
 import { bandMetDeuren, rondVak, vak, wand } from './plaat';
 import { ruitenVan } from './romp';
+import { handstang } from './stangen';
 import { GEEL } from './stoelen';
 
 const WAND: Verf = { kleur: '#c9cdcf', ruw: 0.7 };
 const PLAFOND: Verf = { kleur: '#dfe2e2', ruw: 0.75 };
 const VLOERVERF: Verf = { kleur: '#4a5058', ruw: 0.9 };
 const RAND: Verf = { kleur: '#e8b21a', ruw: 0.7 };
-const LAMP: Verf = { kleur: '#fff4e0', gloed: 1 };
+/** Zacht genoeg om niet over het hele beeld uit te stralen. */
+const LAMP: Verf = { kleur: '#fff4e0', gloed: 0.36 };
+const ROOSTER: Verf = { kleur: '#8d9396', ruw: 0.8 };
 const GRIJS: Verf = { kleur: '#565c62', ruw: 0.6 };
 const ROOD: Verf = { kleur: '#c8191f', ruw: 0.4 };
 const BLAUW: Verf = { kleur: '#1d56a8', ruw: 0.4, gloed: 0.25 };
@@ -66,16 +69,20 @@ function plafond(): Vorm[] {
       doos([0.3, 0.1, lang - 1.2], [kant * 1.04, HOOG.plafond - 0.07, 1.4 + (lang - 1.2) / 2], PLAFOND, { draai: [0, 0, kant * 28] }),
       doos([0.11, 0.012, lang - 1.6], [kant * 0.62, HOOG.plafond - 0.012, 1.8 + (lang - 1.6) / 2], LAMP),
     ]),
+    // In het midden een luchtkanaal met roosters.
+    zacht([0.56, 0.05, lang - 2.4], [0, HOOG.plafond - 0.045, 2.2 + (lang - 2.4) / 2], PLAFOND, 0.02),
+    ...[3.1, 4.6, 6.1, 7.6].flatMap((z) => [-0.15, -0.05, 0.05, 0.15].map((x) =>
+      doos([0.035, 0.006, 0.62], [x, HOOG.plafond - 0.05, z], ROOSTER))),
   ];
 }
 
-const STANGHOOG = 1.98;
+const STANGHOOG = 2.04;
 
 function stangen(): Vorm[] {
   return [
     ...STAANDERS.map(([x, z, vloer]) => buis(0.017, HOOG.plafond - vloer, [x, vloer, z], GEEL, 7)),
-    ...[-0.36, 0.36].map((x) => stang([x, STANGHOOG, 2.3], [x, STANGHOOG, 8.9], 0.015, GEEL, 6)),
-    ...[2.3, 4.2, 5.8, 7.4, 8.9].flatMap((z) => [-0.36, 0.36].map((x) => stang([x, STANGHOOG, z], [x, HOOG.plafond, z], 0.012, GEEL, 5))),
+    ...[-0.36, 0.36].flatMap((x) =>
+      handstang({ x, van: 2.2, tot: 9, hoog: STANGHOOG, plafond: HOOG.plafond, hangt: [4.2, 5.8, 7.4] }, GEEL)),
     // De steun in het rolstoelvak en de stang langs het raam.
     zacht([0.42, 0.62, 0.07], [STEUN.x, VLOER + 0.55, STEUN.z - 0.34], { kleur: '#1d3b63', ruw: 0.95 }, 0.03),
     stang([-1.13, VLOER + 0.92, 4.45], [-1.13, VLOER + 0.92, 5.85], 0.016, GEEL, 6),

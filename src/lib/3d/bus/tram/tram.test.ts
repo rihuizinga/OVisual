@@ -61,7 +61,7 @@ test.each(['A', 'B', 'C'])('langs perron %s raakt de tram het perron niet, en st
   }
 });
 
-test.each(['B', 'C'])('van perron %s met de tram naar Prinsenhof en daar uitstappen', { timeout: 120_000 }, async (letter) => {
+test.each(['B', 'C'])('van perron %s met de tram naar Prinsenhof en daar uitstappen', { timeout: 120_000 }, (letter) => {
   const spel = speel([tram(80, letter)], letter);
   const { vloot, speler, berichten } = spel;
   expect(spel.tot(() => vloot.bussen()[0]?.open() ?? false, 100)).toBe(true);
@@ -69,11 +69,6 @@ test.each(['B', 'C'])('van perron %s met de tram naar Prinsenhof en daar uitstap
   expect(spel.doe('instappen')).toBe(true);
   expect(spel.tot(() => vloot.binnen() && !speler.onderweg() && berichten.length > 0, 20)).toBe(true);
   expect(berichten).toContain('Je bent ingecheckt. Goede reis!');
-  // De kaart van Prinsenhof komt pas als je binnen bent.
-  for (let i = 0; i < 40; i++) {
-    spel.beeld();
-    await new Promise((klaar) => setTimeout(klaar, 5));
-  }
   expect(spel.tot(() => rit.rit.fase === 'rijdt', 100)).toBe(true);
   expect(vloot.waar(false)).toBe('Je staat in tram 19 naar Leidschendam. De volgende halte is Prinsenhof.');
   const buiten: number[] = [];
@@ -93,6 +88,8 @@ test.each(['B', 'C'])('van perron %s met de tram naar Prinsenhof en daar uitstap
   expect(spel.doe('uitstappen')).toBe(true);
   expect(spel.tot(() => !vloot.binnen() && !speler.onderweg(), 15)).toBe(true);
   expect(vloot.navigatie.vloerBij(speler.stand())).not.toBeNull();
+  // Je loopt een paar stappen door, van de tram af.
+  expect(Math.abs(naarBus(rit.stand(), speler.stand()).x)).toBeGreaterThan(TRAM.half + 1);
   expect(spel.tot(() => vloot.bussen().length === 0, 90)).toBe(true);
   expect(berichten.filter((tekst) => tekst.startsWith('geen weg'))).toEqual([]);
   spel.stop();

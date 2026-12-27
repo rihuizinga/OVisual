@@ -1,12 +1,10 @@
 import * as THREE from 'three';
-import type { Haltevertrek, Plattegrond } from '@/services/ov/types';
-import type { Grond } from '../../wegen/grond';
+import type { Haltevertrek } from '@/services/ov/types';
 import type { Poorten } from '../navigatie';
 import type { Stationsplaats } from '../wereld/plaats/stationsplaats';
 import type { Plaats, Stand } from '../wereld/typen';
 import { BUSSTATIONS } from './halte/delft';
 import { bouwBusstation } from './halte/bouwBusstation';
-import { BOLWERKBUURT, haalPrinsenhof, maakHaltestraat, PRINSENHOFBUURT } from './halte/haltestraat';
 import type { Bushalte } from './halte/indeling';
 import { metOversteekwacht } from './halte/oversteekwacht';
 import { tramhaltes } from './tram/halte';
@@ -28,12 +26,11 @@ function maakBestemmingen(haltes: readonly Bushalte[]) {
 
 interface Busopties extends Pick<Vlootopzet, 'mensen' | 'speel' | 'bijBericht' | 'bijBus'> {
   code: string;
-  plattegrond: Plattegrond;
 }
 
 /** Alles van de bus en de tram bij dit station; null als we er geen busstation van kennen. */
 export function maakBussen(
-  { midden, navigatie }: Pick<Stationsplaats, 'midden' | 'navigatie'>, { code, plattegrond, ...opties }: Busopties,
+  { midden, navigatie, straat }: Pick<Stationsplaats, 'midden' | 'navigatie' | 'straat'>, { code, ...opties }: Busopties,
 ) {
   const kaart = BUSSTATIONS[code];
   if (!kaart) return null;
@@ -41,18 +38,13 @@ export function maakBussen(
   const opPlein = station.vloeren.filter(({ wachtbaar }) => wachtbaar);
   const oversteken = [...opPlein, ...SPOORSTUKKEN];
   const haalWeg = navigatie.voegToe({ vloeren: station.vloeren, hindernissen: station.hindernissen });
-  const straten = {
-    Bolwerk: maakHaltestraat(navigatie, plattegrond, BOLWERKBUURT),
-    Prinsenhof: maakHaltestraat(navigatie, plattegrond, PRINSENHOFBUURT, haalPrinsenhof),
-  };
-  const vloot = maakVloot({ ...opties, kaart, stelsel: station.stelsel, oversteken: opPlein, navigatie, straten });
+  const vloot = maakVloot({ ...opties, kaart, stelsel: station.stelsel, oversteken: opPlein, navigatie, kent: straat.kent });
   const rails = maakRails(SPOREN);
   const bestemmingen = maakBestemmingen(station.haltes);
   return {
     ...vloot,
     groep: new THREE.Group().add(station.groep, rails.beeld, vloot.groep),
     haltes: station.haltes,
-    zetKaart: (grond: Grond) => Object.values(straten).forEach((straat) => straat.zetKaart(grond)),
     /** Laat wie een route loopt, wachten voor een bus. */
     poorten: (poorten: Poorten) => metOversteekwacht(poorten, oversteken, { vrij: vloot.vrij, meerijden: vloot.binnen }),
     zitplekken: () => [...station.zitplekken, ...vloot.zitplekken()],
@@ -72,7 +64,6 @@ export function maakBussen(
     },
     opruimen() {
       vloot.opruimen();
-      Object.values(straten).forEach((straat) => straat.opruimen());
       haalWeg();
       rails.opruimen();
       station.opruimen();

@@ -12,6 +12,8 @@ const [HERINNER_S, IN_DEUR_S] = [4, 3];
 const WACHT_S = 12;
 /** Alleen bij een bus die zo dichtbij is, kijken we of je erin kunt. */
 const DICHTBIJ_M = 5;
+/** Een paar stappen. */
+const STAPPEN_WEG_M = 2;
 /** Zo lang na de vertrektijd zeggen we waarom de bus nog wacht. */
 const LAADT_MS = 4000;
 
@@ -21,6 +23,8 @@ export type Busgeluid = 'kaartpiep' | Busgebeurtenis | 'halte' | 'stopknop';
 export interface Buslink {
   /** Ligt er straat bij de laatste halte van deze bus? Anders kun je er niet uit. */
   kanEruit: (bus: RijdendeBus) => boolean;
+  /** Waar je na het uitstappen heen loopt, vanaf deze plek naast de deur. */
+  doorlopen: (bus: RijdendeBus, buiten: Stand) => Stand;
   bijBericht: (tekst: string) => void;
   speel: (wat: Busgeluid, plek: Plaats, soort: Voertuigsoort['naam']) => void;
 }
@@ -100,7 +104,7 @@ function zegWaar({ rit, rijweg: { verder }, vertrek, soort }: RijdendeBus, zit: 
 }
 
 /** Lopen door de deur. Zolang je dat doet, wacht de chauffeur op je. */
-function maakInstap({ checkIn, checkUit, ingecheckt }: ReturnType<typeof maakKaart>) {
+function maakInstap({ checkIn, checkUit, ingecheckt }: ReturnType<typeof maakKaart>, doorlopen: Buslink['doorlopen']) {
   let loop: Buslopen = () => {};
   let nogEven = 0;
   const klaar = () => void (nogEven = 0);
@@ -117,10 +121,23 @@ function maakInstap({ checkIn, checkUit, ingecheckt }: ReturnType<typeof maakKaa
         if (stoel) loop(stoel, 'de stoelen', () => {});
       });
     },
-    stapUit(buiten: Stand, lezer: Plaats) {
+    stapUit(bus: RijdendeBus, buiten: Stand, lezer: Plaats) {
       nogEven = WACHT_S;
       if (ingecheckt()) checkUit(lezer);
-      loop(buiten, 'de halte', klaar);
+      loop(doorlopen(bus, buiten), 'de halte', klaar);
+    },
+  };
+}
+
+/** Uit deze bus kwam je net. Pas als je een paar stappen weg bent geweest, vragen we of je er weer in wilt. */
+function maakNetUit() {
+  let [net, plek]: [RijdendeBus | null, Plaats | null] = [null, null];
+  return {
+    is: (bus: RijdendeBus) => bus === net,
+    zet: (bus: RijdendeBus | null) => void ([net, plek] = [bus, null]),
+    ververs(ik: Plaats) {
+      plek ??= { ...ik };
+      if (Math.hypot(ik.x - plek.x, ik.z - plek.z) > STAPPEN_WEG_M) net = null;
     },
   };
 }
@@ -129,13 +146,15 @@ function maakInstap({ checkIn, checkUit, ingecheckt }: ReturnType<typeof maakKaa
 export function maakPassagier(link: Buslink) {
   const melder = maakMelder(link.bijBericht);
   const kaart = maakKaart(link, melder, () => bus?.soort.naam ?? 'bus');
-  const instap = maakInstap(kaart);
+  const instap = maakInstap(kaart, link.doorlopen);
+  const netUit = maakNetUit();
   let bus: RijdendeBus | null = null;
   let [sinds, inDeur] = [0, 0];
 
   const knoppenVan = (hier: RijdendeBus) => ({
     binnen: hier === bus, ingecheckt: kaart.ingecheckt(), kanStoppen: hier.rijweg.verder.length > 0,
-    checkIn: kaart.checkIn, checkUit: kaart.checkUit, stapUit: instap.stapUit,
+    checkIn: kaart.checkIn, checkUit: kaart.checkUit,
+    stapUit: (buiten: Stand, lezer: Plaats) => instap.stapUit(hier, buiten, lezer),
     stapIn: (binnen: Stand, lezer: Plaats) => instap.stapIn(hier, binnen, lezer),
     drukStop(knop: Plaats) {
       hier.drukStop();
@@ -146,6 +165,7 @@ export function maakPassagier(link: Buslink) {
   function wissel(nieuw: RijdendeBus | null) {
     if (nieuw === bus) return;
     if (bus) kaart.buiten();
+    netUit.zet(bus);
     melder.begin();
     [bus, sinds, inDeur] = [nieuw, 0, 0];
   }
@@ -154,7 +174,7 @@ export function maakPassagier(link: Buslink) {
     bus: () => bus,
     zetLoper: instap.zetLoper,
     dingen: (bussen: readonly RijdendeBus[], ik: Plaats): Bedienbaar[] => bussen
-      .filter((een) => (bus ? een === bus : afstandTot(een, ik) < DICHTBIJ_M))
+      .filter((een) => (bus ? een === bus : afstandTot(een, ik) < DICHTBIJ_M && !netUit.is(een)))
       .flatMap((een) => busdingen(een, ik, knoppenVan(een))),
     /** Moet deze bus nog even op jou wachten? Verder dan de laatste halte in onze wereld kan hij je niet meenemen. */
     wachtOpJou: (een: RijdendeBus) =>
@@ -162,6 +182,7 @@ export function maakPassagier(link: Buslink) {
     ververs(sec: number, nu: number, ik: Plaats, bussen: readonly RijdendeBus[]) {
       wissel(bussen.find((een) => een.binnen(ik)) ?? null);
       instap.ververs(sec);
+      if (!bus && !instap.bezig()) netUit.ververs(ik);
       if (!bus) return;
       sinds += sec;
       inDeur = bus.inDeur(ik) ? inDeur + sec : 0;

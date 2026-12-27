@@ -5,7 +5,7 @@ Alles staat in `src/lib/3d/bus/`; `bussen.ts` is de ingang voor de wereld.
 
 | Map | Wat |
 | --- | --- |
-| `halte/` | busstation Delft, haltepalen en borden, en de straten rond Bolwerk en Prinsenhof |
+| `halte/` | busstation Delft, haltepalen en borden |
 | `soort/` | wat een bus en een tram gemeen hebben: maten, deuren, stoelen, vloeren |
 | `tram/` | de Avenio van HTM, de sporen, de rails en de perrons A, B en C |
 | `model/` | de bus van buiten en binnen; alle bussen delen hun vormen |
@@ -23,7 +23,10 @@ Alles staat in `src/lib/3d/bus/`; `bussen.ts` is de ingang voor de wereld.
 - Tram 19 naar Leidschendam vertrekt doordeweeks overdag van B, en op zaterdag en 's avonds van C (gezien op 26 en 28 december 2026).
   Bij C ligt het perron links, dus dan gaan de linkerdeuren open.
 - Een tram buigt: elke bak heeft een eigen plek (`Rijstand`). Reken altijd met `naarWereld` en `naarBus`, nooit met één hoek.
-- De stoepen om op te lopen bij Prinsenhof staan in `halte/kaarten/prinsenhof.json`, gemaakt met `node scripts/omgeving/haltekaart.ts`.
+- De stoepen bij Bolwerk en Prinsenhof komen van de kaart van de stad, die vanzelf om je heen gelegd wordt. Kent die kaart de halte nog
+  niet, dan wacht de bus en zegt hij waarom.
+- Na het uitstappen loop je een paar stappen door (`vloot/uitstap.ts`). "Instappen" komt pas terug als je weg bent geweest.
+- Staat er op een perron een boom of lantaarn in de weg, geef paal, scherm of abri dan een eigen plek (`eigen` in `tram/halte.ts`).
 
 ## Geschat
 Van welke kant een bus komt, hoe lang hij staat, hoe hard hij rijdt, de indeling van de stoelen, de verdeling van wit en rood, en

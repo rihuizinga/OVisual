@@ -1,5 +1,6 @@
-import { buis, doos, stang, zacht, type Verf, type Vorm } from '../../../station/basis/vormen';
+import { buis, doos, zacht, type Verf, type Vorm } from '../../../station/basis/vormen';
 import { bandMetDeuren, rondVak, vak, wand } from '../../model/plaat';
+import { handstang } from '../../model/stangen';
 import { stoel, type Stoelverf } from '../../model/stoelen';
 import { BESTUURDER, KNOP_Y, LEZER_Y, lezersIn, palenIn, stoelenIn } from '../inhoud';
 import { BAK, BALG_M, BINNEN, CABINE_M, deurenIn, DEUR_BOVEN, HOOG, NEUS_M, VLOER, type Baksoort } from '../maten';
@@ -8,7 +9,9 @@ import { ruitenVan } from './romp';
 const WAND: Verf = { kleur: '#d5d8d9', ruw: 0.7 };
 const PLAFOND: Verf = { kleur: '#e4e6e6', ruw: 0.75 };
 const VLOERVERF: Verf = { kleur: '#4b4f55', ruw: 0.9 };
-const LAMP: Verf = { kleur: '#fff4e0', gloed: 1 };
+/** Zacht genoeg om niet over het hele beeld uit te stralen. */
+const LAMP: Verf = { kleur: '#fff4e0', gloed: 0.36 };
+const ROOSTER: Verf = { kleur: '#8d9396', ruw: 0.8 };
 const RAND: Verf = { kleur: '#e8b21a', ruw: 0.7 };
 const DONKER: Verf = { kleur: '#2a2e33', ruw: 0.8 };
 const STAAL: Verf = { kleur: '#b4babe', ruw: 0.3, metaal: 0.5 };
@@ -39,6 +42,9 @@ function schil(soort: Baksoort): Vorm[] {
     doos([BINNEN * 2, 0.03, lang], [0, VLOER - 0.03, midden], VLOERVERF),
     doos([BINNEN * 2 + 0.04, 0.03, lang], [0, HOOG.plafond, midden], PLAFOND),
     ...[-0.62, 0.62].map((x) => doos([0.11, 0.012, BAK - 0.4 - licht], [x, HOOG.plafond - 0.012, (BAK - 0.4 + licht) / 2], LAMP)),
+    zacht([0.6, 0.05, BAK - 1 - licht], [0, HOOG.plafond - 0.045, (BAK - 0.4 + licht) / 2], PLAFOND, 0.02),
+    ...[3.2, 5.2, 7].flatMap((z) => [-0.15, -0.05, 0.05, 0.15].map((x) =>
+      doos([0.035, 0.006, 0.7], [x, HOOG.plafond - 0.05, z], ROOSTER))),
   ];
 }
 
@@ -47,7 +53,8 @@ function stangen(soort: Baksoort): Vorm[] {
   const begin = soort === 'kop' ? 2.95 : 0.6;
   return [
     ...palen.map(([x, z]) => buis(0.017, HOOG.plafond - VLOER, [x, VLOER, z], STAAL, 7)),
-    ...[-0.42, 0.42].map((x) => stang([x, 2.12, begin], [x, 2.12, 8.2], 0.015, STAAL, 6)),
+    ...[-0.42, 0.42].flatMap((x) =>
+      handstang({ x, van: begin, tot: 6, hoog: 2.1, plafond: HOOG.plafond, hangt: [4.4] }, STAAL)),
     ...palen.flatMap(([x, z]) => [
       zacht([0.055, 0.12, 0.05], [x, KNOP_Y - 0.06, z], RAND, 0.012),
       ...[-1, 1].map((kant) => zacht([0.034, 0.034, 0.012], [x, KNOP_Y - 0.017, z + kant * 0.026], { kleur: '#c8191f', ruw: 0.4 }, 0.005)),

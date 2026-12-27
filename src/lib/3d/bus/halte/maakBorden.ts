@@ -21,7 +21,8 @@ const DIK_M = 0.05;
 /** De borden op de palen. De schermen tekenen we alleen opnieuw als er iets anders op moet staan. */
 export function maakBorden(plaatsen: readonly Halteplaats[]) {
   const palen = plaatsen.flatMap(({ kaart: { naam, perrons, tram }, stelsel }) =>
-    perrons.map((perron) => ({ ...perron, naam, stelsel, maten: matenVan({ tram }), soort: tram ? 'tram' as const : 'bus' as const })));
+    perrons.map((perron) => (
+      { ...perron, naam, stelsel, maten: matenVan({ tram }, perron), soort: tram ? 'tram' as const : 'bus' as const })));
   const vel = new Vel(VEL_BREED, velhoogte(palen.length));
   const vlak = new Oppervlak();
   let stift: Stift | null = null;

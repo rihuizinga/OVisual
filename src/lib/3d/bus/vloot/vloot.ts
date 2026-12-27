@@ -4,7 +4,6 @@ import type { Plaats } from '../../wereld/typen';
 import { maakBusdeel } from '../binnen/loopdeel';
 import { maakBusmensen } from '../binnen/mensen';
 import { maakBusnavigatie, type Bussen } from '../binnen/navigatie';
-import type { Haltestraat } from '../halte/haltestraat';
 import { vrijeRuimte } from '../rit/verkeer';
 import type { Voertuigsoort } from '../soort/typen';
 import { SPOORSTUKKEN } from '../tram/weg';
@@ -13,10 +12,11 @@ import type { RijdendeBus } from './bus';
 import { maakDienst, type Dienstopzet } from './dienst';
 import { dichteOversteken } from './oversteken';
 import { maakPassagier, type Buslink } from './passagier';
+import { doorlopen } from './uitstap';
 
-export interface Vlootopzet extends Dienstopzet, Omit<Buslink, 'kanEruit'> {
-  /** De straat bij elke halte waar je kunt uitstappen, op naam. */
-  straten: Readonly<Record<string, Haltestraat>>;
+export interface Vlootopzet extends Dienstopzet, Omit<Buslink, 'kanEruit' | 'doorlopen'> {
+  /** Staat deze plek op de kaart van de stad? Dan ligt er straat zodra je er aankomt. */
+  kent: (plek: Plaats) => boolean;
   /** Mensen op het station, om voor te remmen. */
   mensen: () => readonly { houding: Plaats }[];
 }
@@ -96,10 +96,13 @@ const rijdende = (bussen: () => readonly RijdendeBus[], vast: ReturnType<typeof 
 
 /** Alle bussen op hun echte vertrektijden. Zonder tijden zijn er geen bussen. */
 export function maakVloot(opzet: Vlootopzet) {
-  const { navigatie, straten } = opzet;
-  const straatVan = ({ rijweg: { verder } }: RijdendeBus) => straten[verder.at(-1) ?? ''];
+  const { navigatie, kent } = opzet;
   const groep = new THREE.Group();
-  const passagier = maakPassagier({ ...opzet, kanEruit: (bus) => straatVan(bus)?.ligt(uitstapplek(bus)) ?? true });
+  const passagier = maakPassagier({
+    ...opzet,
+    kanEruit: (bus) => bus.rijweg.verder.length === 0 || kent(uitstapplek(bus)),
+    doorlopen: (bus, buiten) => doorlopen(bus.stand(), buiten, navigatie),
+  });
   /** Hoe donker het is, van 0 tot 1. */
   let donker = 0;
   const metLicht = ({ beeld }: RijdendeBus) => beeld.zetLamp('rijden', 0.35 + 0.65 * donker);
@@ -142,9 +145,6 @@ export function maakVloot(opzet: Vlootopzet) {
     ververs(sec: number, nu: number, ik: Plaats, oog: Plaats): Meerit | null {
       dienst.ververs(sec, nu);
       passagier.ververs(sec, nu, ik, dienst.bussen());
-      // Pas als je in een bus stapt die verder rijdt, heb je de straat daar nodig.
-      const hier = passagier.bus();
-      if (hier) straatVan(hier)?.leg();
       const mee = verkeer.ververs(sec, nu, ik);
       dichtbij.ververs(sec, nu, dienst.bussen(), oog);
       return mee;

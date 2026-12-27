@@ -1,6 +1,16 @@
 import type { Coordinaat } from '@/services/ov/types';
 import type { Punt } from '../../spoor/spoorpad';
 
+interface Plek { langs: number; opzij: number }
+
+/** Plekken op één perron, zo ver naar voren en van de rand. `abri: null` is geen abri; `naastDeur` is waar je wacht. */
+export interface Eigenplek {
+  paal?: Plek;
+  scherm?: Plek;
+  abri?: Plek | null;
+  naastDeur?: number;
+}
+
 export interface Perronkaart {
   letter: string;
   /** Zo ver ligt dit perron naar voren; het busstation loopt als een trap. */
@@ -9,6 +19,8 @@ export interface Perronkaart {
   rand: number;
   /** Omtrek als `langs` en `opzij`. */
   vlak: readonly Punt[];
+  /** Staan paal, scherm of abri hier anders dan op de andere perrons, bijvoorbeeld om een boom heen? */
+  eigen?: Eigenplek;
   /** Lijnen op een gewone werkdag, met de vervoerder. Leeg als er volgens de dienstregeling niets vertrekt. */
   lijnen: readonly string[];
 }

@@ -12,11 +12,19 @@ export const MATEN = {
   voordeur: 1.32,
 } as const;
 
-/** De maten voor deze halte. Ligt het perron links van de tram, dan ligt alles in spiegelbeeld. */
-export function matenVan({ tram }: Pick<Busstationskaart, 'tram'>) {
+/** Zo ver naast de voordeur wacht je. */
+const NAAST_DEUR_M = 0.75;
+
+/** De maten voor dit perron. Ligt het links van de tram, dan ligt alles in spiegelbeeld. */
+export function matenVan({ tram }: Pick<Busstationskaart, 'tram'>, { eigen = {} }: Pick<Perronkaart, 'eigen'>) {
   const kant = tram?.links ? -1 : 1;
   const keer = <T extends { langs: number }>(plek: T) => ({ ...plek, langs: plek.langs * kant });
-  return { kant, paal: keer(MATEN.paal), scherm: keer(MATEN.scherm), abri: keer(MATEN.abri), voordeur: MATEN.voordeur * kant };
+  const { paal, scherm, abri, voordeur } = MATEN;
+  return {
+    kant, voordeur: voordeur * kant, naastDeur: (eigen.naastDeur ?? NAAST_DEUR_M) * kant,
+    paal: keer({ ...paal, ...eigen.paal }), scherm: keer({ ...scherm, ...eigen.scherm }),
+    abri: eigen.abri === null ? null : keer({ ...abri, ...eigen.abri }),
+  };
 }
 
 /** De oversteek loopt vlak voor de neus van de bus langs, van kop naar kop. De vorige kop ligt iets verder terug; daar is hij smaller. */
@@ -72,14 +80,14 @@ export const busbanen = ({ perrons }: Busstationskaart, { naar }: Busstelsel): P
 
 /** Palen, schermen en abri's. De open kant van een abri blijft vrij, zodat je erin kunt schuilen. */
 export function bushindernissen(kaart: Busstationskaart, stelsel: Busstelsel): Hindernis[] {
-  const { paal, scherm, abri } = matenVan(kaart);
-  return kaart.perrons.flatMap(({ langs, rand }) => {
-    const [midden, achter] = [langs + abri.langs, rand + abri.opzij + abri.diep / 2];
+  return kaart.perrons.flatMap((perron) => {
+    const [{ langs, rand }, { paal, scherm, abri }] = [perron, matenVan(kaart, perron)];
     const palen = [
       { vlak: blok(stelsel, langs + paal.langs, rand + paal.opzij, 0.14, 0.14), van: 0, tot: 3 },
       { vlak: blok(stelsel, langs + scherm.langs, rand + scherm.opzij, 0.16, 0.16), van: 0, tot: 3 },
     ];
-    if (kaart.tram?.links) return palen;
+    if (!abri) return palen;
+    const [midden, achter] = [langs + abri.langs, rand + abri.opzij + abri.diep / 2];
     return [
       ...palen,
       { vlak: blok(stelsel, midden, achter - 0.3, 2.2, 0.55), van: 0, tot: 1 },
@@ -109,10 +117,10 @@ const [KIER_M, HALF_M] = [0.12, 1.275];
 export const NEUS_TOT_DEUR = 1.35;
 
 export function bushaltes({ perrons, tram }: Busstationskaart, { naar, hoek }: Busstelsel): Bushalte[] {
-  const { kant, voordeur } = matenVan({ tram });
   const heen = tram?.links ? hoek + Math.PI : hoek;
-  return perrons.map(({ letter, langs, rand, lijnen }) => {
-    const [wx, wz] = naar(langs + voordeur + 0.75 * kant, rand + 1);
+  return perrons.map((perron) => {
+    const [{ letter, langs, rand, lijnen }, { kant, voordeur, naastDeur }] = [perron, matenVan({ tram }, perron)];
+    const [wx, wz] = naar(langs + voordeur + naastDeur, rand + 1);
     const [nx, nz] = naar(langs + voordeur + kant * (tram?.naarDeur ?? NEUS_TOT_DEUR), rand - KIER_M - HALF_M);
     return {
       soort: tram ? 'tram' : 'bus', letter, lijnen, hoek: heen,
@@ -124,8 +132,11 @@ export function bushaltes({ perrons, tram }: Busstationskaart, { naar, hoek }: B
 
 /** Drie plekken op het bankje in elke abri. */
 export function buszitplekken({ perrons, tram }: Busstationskaart, { naar, hoek }: Busstelsel): Zitplek[] {
-  return tram?.links ? [] : perrons.flatMap(({ letter, langs, rand }) => [-0.7, 0, 0.7].map((opzij, i) => {
-    const [x, z] = naar(langs + MATEN.abri.langs + opzij, rand + MATEN.abri.opzij + 0.22);
-    return { id: `abri-${letter}-${i}`, x, y: 0.47, z, hoek: hoek - Math.PI / 2 };
-  }));
+  return perrons.flatMap((perron) => {
+    const { abri } = matenVan({ tram }, perron);
+    return !abri ? [] : [-0.7, 0, 0.7].map((langs, i) => {
+      const [x, z] = naar(perron.langs + abri.langs + langs, perron.rand + abri.opzij + 0.22);
+      return { id: `abri-${perron.letter}-${i}`, x, y: 0, z, hoek: hoek - Math.PI / 2 };
+    });
+  });
 }

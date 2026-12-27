@@ -62,12 +62,12 @@ function zetHalte(
 
 /** Bussen op hun echte vertrektijden, met het geluid dat erbij hoort. */
 function zetBussen(
-  station: Stationsplaats, { code, plattegrond }: Stationsgegevens, klank: Klank, mensen: () => readonly { houding: Houding }[],
+  station: Stationsplaats, { code }: Stationsgegevens, klank: Klank, mensen: () => readonly { houding: Houding }[],
   bijBericht: (tekst: string) => void,
 ): Bussen | null {
   const stil = new Map<RijdendeBus, () => void>();
   const bussen: Bussen | null = maakBussen(station, {
-    code, plattegrond, mensen, bijBericht,
+    code, mensen, bijBericht,
     speel: (wat, plek, soort) => klank.bussen.speel(wat, plek, soort, bussen?.binnen() ?? false),
     bijBus(bus, komt) {
       stil.get(bus)?.();

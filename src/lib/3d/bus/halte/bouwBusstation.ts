@@ -34,13 +34,13 @@ export interface Busstation {
 }
 
 function plaatsingen({ perrons, tram }: Busstationskaart, { naar, hoek }: Busstelsel): Plaatsing[] {
-  const { abri, paal, scherm } = matenVan({ tram });
-  return perrons.flatMap(({ langs, rand }) => {
+  return perrons.flatMap((perron) => {
+    const [{ langs, rand }, { abri, paal, scherm }] = [perron, matenVan({ tram }, perron)];
     const zet = (naam: string, plek: { langs: number; opzij: number }): Plaatsing => {
       const [x, z] = naar(langs + plek.langs, rand + plek.opzij);
       return { naam, x, y: 0, z, hoek: hoek - Math.PI / 2 };
     };
-    return [...(tram?.links ? [] : [zet('abri', abri)]), zet('haltepaal', paal), zet('schermpaal', scherm)];
+    return [...(abri ? [zet('abri', abri)] : []), zet('haltepaal', paal), zet('schermpaal', scherm)];
   });
 }
 

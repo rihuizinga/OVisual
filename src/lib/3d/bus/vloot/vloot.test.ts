@@ -46,8 +46,32 @@ test('wachten, instappen, inchecken, meerijden naar Bolwerk en weer uitstappen',
   expect(spel.tot(() => !vloot.binnen() && !speler.onderweg(), 15)).toBe(true);
   expect(berichten).toContain('Je bent uitgecheckt.');
   expect(vloot.navigatie.vloerBij(speler.stand())).not.toBeNull();
+  // Je loopt een paar stappen door, van de bus af.
+  const na = naarBus(bus.stand(), speler.stand());
+  expect(na.x).toBeGreaterThan(bus.soort.half + 1);
+  expect(Math.abs(na.z - (deur < 3 ? 1.35 : 5))).toBeGreaterThan(1.5);
   expect(spel.tot(() => vloot.bussen().length === 0, 90)).toBe(true);
   expect(berichten.filter((tekst) => tekst.startsWith('geen weg'))).toEqual([]);
+  spel.stop();
+});
+
+test('ben je net uitgestapt, dan vragen we pas weer of je instapt als je een paar stappen weg bent geweest', { timeout: 60_000 }, () => {
+  const spel = speel([vertrek(80)]);
+  const { vloot, speler } = spel;
+  spel.tot(() => vloot.bussen()[0]?.open() ?? false, 90);
+  const deur = haltes().find(({ letter }) => letter === 'H')!.wacht;
+  const kan = () => vloot.bedienbaar(deur).flatMap((ding) => ding.handelingen()).map(({ id }) => id);
+  spel.doe('instappen');
+  expect(spel.tot(() => vloot.binnen() && !speler.onderweg(), 15)).toBe(true);
+  spel.doe('uitstappen');
+  expect(spel.tot(() => !vloot.binnen() && !speler.onderweg(), 15)).toBe(true);
+  spel.beeld();
+  expect(kan()).toEqual([]);
+  const verderop = { ...naarWereld(vloot.bussen()[0]!.stand(), { x: 2.3, y: 0, z: 5.5 }), y: 0 };
+  speler.volg(vloot.navigatie.route(speler.stand(), verderop)!);
+  spel.tot(() => !speler.onderweg(), 10);
+  expect(vloot.bussen()[0]!.open()).toBe(true);
+  expect(kan()).toEqual(['instappen']);
   spel.stop();
 });
 
@@ -66,7 +90,7 @@ test('een andere lijn neemt je niet mee, maar wacht tot je weer buiten staat', {
   spel.stop();
 });
 
-test('zonder stoep bij Bolwerk rijdt de bus niet met je weg, en zegt hij waarom', { timeout: 60_000 }, () => {
+test('zonder kaart van Bolwerk rijdt de bus niet met je weg, en zegt hij waarom', { timeout: 60_000 }, () => {
   const spel = speel([vertrek(20)], 'H', false);
   spel.tot(() => spel.vloot.bussen()[0]?.open() ?? false, 15);
   expect(spel.doe('instappen')).toBe(true);

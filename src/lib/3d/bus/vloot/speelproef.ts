@@ -1,39 +1,34 @@
-import type { Haltevertrek } from '@/services/ov/types';
-import type { Wegdeel } from '../../../wegen/grond';
-import { maakTerugprojectie } from '../../spoor/wereld';
+import centrum from '@/services/omgeving/kaarten/DT-centrum.json';
+import dichtbij from '@/services/omgeving/kaarten/DT.json';
+import type { Haltevertrek, Plattegrond } from '@/services/ov/types';
+import type { Grond } from '../../../wegen/grond';
+import { pakUit, type IngepakteGrond } from '../../../wegen/inpakken';
 import { STIL, type Stuur } from '../../wereld/bediening';
-import { leesDelft } from '../../wereld/plaats/delftseStraat';
 import { bouwStationsplaats, type Stationsplaats } from '../../wereld/plaats/stationsplaats';
 import { maakSpeler } from '../../wereld/speler';
 import type { Plaats } from '../../wereld/typen';
-import { naarBus, naarWereld } from '../binnen/ligging';
+import { naarBus } from '../binnen/ligging';
 import { BUSSTATION_DELFT } from '../halte/delft';
-import { BOLWERKBUURT, haalPrinsenhof, maakHaltestraat, PRINSENHOFBUURT } from '../halte/haltestraat';
 import { bushaltes, bushindernissen, busvloeren } from '../halte/indeling';
 import { maakBusstelsel } from '../stelsel';
 import { tramhaltes } from '../tram/halte';
 import type { RijdendeBus } from './bus';
 import { maakVloot } from './vloot';
 
-/** Alleen voor tests: het echte station Delft met bussen, trams en een speler, zonder beeld. */
-const { plattegrond, ...kaart } = await leesDelft();
+/** Alleen voor tests: het echte Delft met bussen, trams en een speler, zonder beeld. */
+const plattegrond = dichtbij.plattegrond as unknown as Plattegrond;
+const [grond, ver] = [dichtbij, centrum].map((een) => pakUit(een.grond as unknown as IngepakteGrond)) as [Grond, Grond];
 const station: Stationsplaats = bouwStationsplaats({ code: 'DT', naam: 'Delft', plattegrond, voorzieningen: [] });
-station.straat.leg(kaart);
+station.straat.leg({ wegdelen: [...grond.wegdelen, ...ver.wegdelen], terrein: [...grond.terrein, ...ver.terrein] });
+// Net als in de app: eerst de straat rond het station, dan de kaart van de stad.
+const PRINSENHOF = { x: -212, y: 0, z: -580 };
+for (let i = 0; i < 20_000 && !station.straat.kent(PRINSENHOF); i++) {
+  station.straat.ververs(maakSpeler(station.begin));
+  await new Promise((klaar) => setTimeout(klaar, 0));
+}
 
 export const NU = Date.parse('2026-12-28T10:00:00Z');
 const SEC = 1 / 20;
-
-/** Een stukje stoep naast de bus bij halte Bolwerk, zoals de kaart het geeft. */
-function stoepBijBolwerk(): Wegdeel {
-  const terug = maakTerugprojectie(station.midden);
-  const bus = { x: -262.9, y: 0, z: -285.4, hoek: -2.206 };
-  const rand = ([[1.5, -5], [5, -5], [5, 14], [1.5, 14], [1.5, -5]] as const).map(([x, z]): [number, number] => {
-    const plek = naarWereld(bus, { x, y: 0, z });
-    const { lat, lng } = terug([plek.x, plek.z]);
-    return [lat, lng];
-  });
-  return { soort: 'straat', verharding: null, hoogte: 0, functie: 'voetpad', oppervlak: 'tegels', randen: [rand] };
-}
 
 export const vertrek = (over: number, meer: Partial<Haltevertrek> = {}): Haltevertrek => {
   const tijd = new Date(NU + over * 1000).toISOString();
@@ -50,7 +45,7 @@ export const haltes = () => [
 ];
 
 /** Bus- en tramhaltes bij het station, met de stoepen verderop en alles wat rijdt. */
-function maakStad(metStoep: boolean, mensen: { houding: Plaats }[], berichten: string[]) {
+function maakStad(metKaart: boolean, mensen: { houding: Plaats }[], berichten: string[]) {
   const stelsel = maakBusstelsel(BUSSTATION_DELFT.midden, BUSSTATION_DELFT.vooruit, station.midden);
   const vloeren = busvloeren(BUSSTATION_DELFT, stelsel, (een) => vloot.vrij(een));
   const trams = tramhaltes(BUSSTATION_DELFT, station.midden);
@@ -60,27 +55,22 @@ function maakStad(metStoep: boolean, mensen: { houding: Plaats }[], berichten: s
     vloeren: [...vloeren, ...trams.flatMap((een) => busvloeren(een.kaart, een.stelsel))],
     hindernissen: delen.flatMap((een) => bushindernissen(een.kaart, een.stelsel)),
   });
-  const straat = maakHaltestraat(navigatie, plattegrond, BOLWERKBUURT);
-  const Prinsenhof = maakHaltestraat(navigatie, plattegrond, PRINSENHOFBUURT, haalPrinsenhof);
-  straat.zetKaart({ wegdelen: metStoep ? [stoepBijBolwerk()] : [], terrein: [] });
   const vloot = maakVloot({
-    kaart: BUSSTATION_DELFT, stelsel, navigatie, straten: { Bolwerk: straat, Prinsenhof },
+    kaart: BUSSTATION_DELFT, stelsel, navigatie, kent: (plek) => metKaart && station.straat.kent(plek),
     oversteken: vloeren.filter(({ wachtbaar }) => wachtbaar),
     mensen: () => mensen, bijBus: () => {}, speel: () => {}, bijBericht: (tekst) => berichten.push(tekst),
   });
   function opruimen() {
     vloot.opruimen();
-    straat.opruimen();
-    Prinsenhof.opruimen();
     haalWeg();
   }
   return { vloot, opruimen };
 }
 
 /** Een stad met bussen, trams en één speler, zonder beeld. `elke` ziet elk beeld. */
-export function speel(vertrekken: Haltevertrek[], letter = 'H', metStoep = true, mensen: { houding: Plaats }[] = []) {
+export function speel(vertrekken: Haltevertrek[], letter = 'H', metKaart = true, mensen: { houding: Plaats }[] = []) {
   const berichten: string[] = [];
-  const { vloot, opruimen } = maakStad(metStoep, mensen, berichten);
+  const { vloot, opruimen } = maakStad(metKaart, mensen, berichten);
   vloot.zetVertrekken(vertrekken);
   const { wacht } = haltes().find((een) => een.letter === letter)!;
   const speler = maakSpeler(wacht);
@@ -93,6 +83,7 @@ export function speel(vertrekken: Haltevertrek[], letter = 'H', metStoep = true,
     na = klaar;
   });
   function beeld(stuur: Stuur = STIL, kijk = 0) {
+    station.straat.ververs(speler);
     const mee = vloot.ververs(SEC, NU + t * 1000, speler.stand(), { x: 0, y: -900, z: 0 });
     if (mee) speler.gaMee(mee.plaats, mee.draai);
     speler.ververs(SEC, stuur, kijk, 5, { navigatie: vloot.navigatie, liften: [], landing: () => null, zweefhoogte: 45 });

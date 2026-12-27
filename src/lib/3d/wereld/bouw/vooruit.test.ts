@@ -44,7 +44,7 @@ test('naar een spoor dat het station niet kent, rijdt de trein niet', async () =
   const { vooruit } = opzet();
   vooruit.vraag({ ...DELFT_CAMPUS, spoor: '99' });
   await wacht(vooruit);
-  expect(vooruit.vraag({ ...DELFT_CAMPUS, spoor: '99' })).toBe(false);
+  expect(vooruit.vraag({ ...DELFT_CAMPUS, spoor: '99' })).toBe('nooit');
 });
 
 test('stap je over op een andere trein, dan gaat het vorige station weg', async () => {

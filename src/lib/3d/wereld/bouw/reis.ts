@@ -1,7 +1,7 @@
 import type { Landschapsdoek } from '@/lib/3d/rit/verte';
 import type { Omroep } from '@/lib/3d/geluid/omroep/stationsomroep';
 import type { Overdracht } from '@/lib/3d/trein/halte/sporen';
-import type { Volgende } from '@/lib/3d/trein/meerijden/meereis';
+import type { MagMee, Volgende } from '@/lib/3d/trein/meerijden/meereis';
 import type { Navigatie } from '@/lib/3d/wereld/typen';
 import { werkVolgende, zetInBeeld, type Volgendstation, type Wereldbouw } from '../spel/bouwWereld';
 import type { Doek } from './doek';
@@ -48,8 +48,9 @@ function maakWaarschuwer(bijBericht: (tekst: string) => void) {
 /** Mag de trein vertrekken? Pas als het station er staat en je weet waar je aan toe bent. */
 function maakToestemming(vooruit: () => Vooruit<Volgendstation> | null, bijBericht: (tekst: string) => void) {
   const waarschuw = maakWaarschuwer(bijBericht);
-  return (volgende: Volgende): boolean => {
-    if (!vooruit()?.vraag(volgende)) return false;
+  return (volgende: Volgende): ReturnType<MagMee> => {
+    const mag = vooruit()?.vraag(volgende) ?? false;
+    if (mag !== true) return mag;
     const uitgang = vooruit()!.klaar()!.uitgang();
     return uitgang !== null && waarschuw(volgende, uitgang);
   };

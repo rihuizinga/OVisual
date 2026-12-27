@@ -112,7 +112,7 @@ export function maakStraatkaart(rijdbaar: Rijdbaar, straal: number, hoogte: Stra
       const { eindpunten } = toeval() < LANGS_JOU ? bijJou() : kies(wijken);
       const [van, naar] = [kies(eindpunten), kies(eindpunten)];
       const past = totPunt(van, { x: naar[0], z: naar[1] }) >= straal && magEindigen(naar);
-      return past ? zoekRijroute({ soort, straal, rijdbaar: straat }, van, naar) : null;
+      return past ? zoekRijroute({ soort, straal }, van, naar) : null;
     },
   };
 }

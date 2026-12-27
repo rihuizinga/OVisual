@@ -12,4 +12,5 @@ export { bouwHuurrij } from './stalling/huurrij';
 export { plaatsStalling, type GeplaatsteStalling } from './stalling/plaatsStalling';
 export { maakToeval } from './toeval';
 export { volgRijroute, type Routefietser } from './verkeer/volgRijroute';
-export { zoekRijroute } from './wegen/zoekRijroute';
+export { zoekRijroute, werkRijroute } from './wegen/zoekRijroute';
+export { plekOpRoute, stuurNaar } from './verkeer/koers';

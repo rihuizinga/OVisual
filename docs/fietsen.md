@@ -13,6 +13,10 @@ Alles staat in `src/lib/3d/fiets`; de ingang is `index.ts`. De Fiets-agent behee
   hoogte van de grond; zonder is alles vlak. Waar de kaart niets zegt, kun je niet rijden.
 - `volgRijroute(zoekRijroute(...))` laat andere fietsers rijden.
 
+Kies je "Loop naar" met een fiets bij je, dan fiets je er vanzelf heen (`wereld/fiets/fietstocht.ts`): liever over fietspad en straat dan
+over de stoep, en op en af waar het moet. Stuur je zelf, dan neem je het over. Het zoeken gaat in hapjes, verder dan 180 meter van het station stuk voor stuk,
+en alleen over straten die er liggen. In de stalling moet je eerst zelf naar buiten.
+
 Heeft een station geen verhuur in een stalling, dan kunnen de huurfietsen buiten staan: `bouwHuurrij(plek)` geeft een rij van zes met
 een bord. Waar dat is, staat in `wereld/fiets/huurplekken.ts` (nu alleen Den Haag HS). Zet er alleen een station bij waar NS een
 OV-fietspunt meldt en echte straten liggen; de test controleert dat de hele rij op de stoep past.

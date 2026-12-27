@@ -13,7 +13,7 @@ import { poortmaat } from '../vloeren/poort';
 export const MAX_DREMPEL_M = 0.02;
 const HELLINGEN = [[0.05, 1 / 6], [0.1, 1 / 10], [0.25, 1 / 12], [0.5, 1 / 16], [Infinity, 1 / 20]] as const;
 /** Zoveel mag onze eigen bouw ernaast zitten door afronden. */
-const AFRONDEN = 0.005;
+export const AFRONDEN = 0.005;
 /** Hoe steil een helling mag zijn die in totaal zo hoog gaat. */
 export const steilstMag = (hoog: number): number => HELLINGEN.find(([tot]) => hoog <= tot + AFRONDEN)![1];
 /** Schatten we de hoogte zelf, dan weten we alleen dat er geen treden zijn. Nog steiler, en het is vast toch een trap. */
@@ -48,7 +48,7 @@ function hoogteverschil(vloer: Vloer): number {
 }
 
 /** Hoe steil de vloer zelf is, dus ook als je er schuin overheen gaat. */
-function teSteil({ deel: { vloer } }: Ondergrond, x: number, z: number): boolean {
+export function isTeSteil(vloer: Vloer, x: number, z: number): boolean {
   const over = (dx: number, dz: number) => (vloer.hoogte(x + dx, z + dz) - vloer.hoogte(x - dx, z - dz)) / (2 * HELLING_M);
   return Math.hypot(over(HELLING_M, 0), over(0, HELLING_M)) > (vloer.geschat ? MAX_GESCHAT : steilstMag(hoogteverschil(vloer)) + AFRONDEN);
 }
@@ -90,7 +90,7 @@ export function maakRolstoel(cellen: Cellen<Looppunt>, { ondergrond, wijd }: Sta
     for (let i = 1; i <= delen; i++) {
       const [x, z] = [van.x + (dx * i) / delen, van.z + (dz * i) / delen];
       const grond = ondergrond(x, z, vorige.y, vorige.deel, deuren);
-      if (!grond || teHoog(vorige, grond) || teSteil(grond, x, z)) return false;
+      if (!grond || teHoog(vorige, grond) || isTeSteil(grond.deel.vloer, x, z)) return false;
       if ((i % 2 === 0 || i === delen) && !breedGenoeg(x, z, dx / ver, dz / ver, grond, deuren)) return false;
       vorige = grond;
     }

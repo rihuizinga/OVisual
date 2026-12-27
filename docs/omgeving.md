@@ -320,7 +320,8 @@ Grovere tegels ophalen helpt ook, maar dan verdwijnen er hele gebouwen in de ver
 
 Op de kaart ligt de kademuur tussen een brug en de straat, een stoeprand hoger dan allebei. `straat/kaart/brughoofd.ts` laat het wegdek
 eroverheen lopen, op precies de plek waar de loopvloer dat ook doet (`navigatie/vloeren/brughoofd.ts`). Komt de brug op een stoep uit,
-dan ligt daar wel een band. Dat er in het echt geen drempel ligt, is een aanname: de kaart kent geen stoeprandhoogtes.
+dan ligt daar wel een band. De leuningen (`straat/kaart/leuningen.ts`) volgen voorbij de boog de waterkant tot op de straat, en tussen
+twee bogen staat een dichte pijler. Op een brug smaller dan 3,5 meter zetten we geen fietsen. Dat er in het echt geen drempel ligt, is een aanname: de kaart kent geen stoeprandhoogtes.
 
 ## Straatspullen
 

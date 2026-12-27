@@ -11,7 +11,8 @@ import { maakBuurt } from '../spullen/stationsbuurt';
 import { isBegaanbaar } from '../spullen/plaats';
 import { maakBruggen } from './bruggen';
 import { zoekGevelranden } from './kaart/gevelranden';
-import { zoekBrugranden } from './kaart/brugranden';
+import { ruimeBruggen, zoekBrugranden } from './kaart/brugranden';
+import { brugdelen } from './kaart/leuningen';
 import { leesKaart, type Kaartstuk } from './kaart/leesKaart';
 import { maakOndergrond } from './ondergrond';
 import { maakGolf } from './hoogte/golf';
@@ -72,7 +73,7 @@ export function maakBuitengrond(opzet: Opzet) {
   const buurt = plein && maakBuurt({ delen, midden, cirkel: grond.cirkel, maand });
   const zoek = maakZoeker(delen.filter(({ ringen }) => ringen[0]));
   const brugranden = zoekBrugranden(delen, zoek);
-  const bruggen = maakBruggen(brugranden, verte, golf);
+  const bruggen = maakBruggen(brugdelen(brugranden, zoek), verte, golf);
   const groep = new THREE.Group().add(onder, vorm.groep, bruggen.groep, ...[plein, buurt].flatMap((deel) => deel?.groep ?? []));
   let gemeld = () => {};
   const klaar = new Promise<void>((af) => (gemeld = af));
@@ -86,7 +87,8 @@ export function maakBuitengrond(opzet: Opzet) {
     vraagBeeld();
   });
   const gevels = () => zoekGevelranden(delen, zoek);
-  const spullen = maakSpullen({ midden, zoek, openingen, brugranden, gevels, bijInleg: rekenaar.zetInleg, maand, plein, buurt, golf });
+  const spullen = maakSpullen(
+    { midden, zoek, openingen, brugranden: ruimeBruggen(brugranden), gevels, bijInleg: rekenaar.zetInleg, maand, plein, buurt, golf });
   groep.add(spullen.groep);
   if (!beeld()) void fotoKlaar?.then(() => rekenaar.zetFoto(beeld()));
   let laatste = begin;

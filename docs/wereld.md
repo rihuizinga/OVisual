@@ -109,8 +109,9 @@ Zwerfafval en prullenbakken: `wereld/afval`. Eén boekhouding voor station en tr
 Trein en Station melden hun bakken aan met `zetBak`.
 
 Winkels: Station maakt de pui en de ruimte, Winkel (`src/lib/3d/winkel`) alles daarbinnen: `bouwWinkel({breed, diep, hoog, soort, naam})`.
-De prijzen, producten en merken in de winkels zijn bedacht, ook in winkels met een echte naam; je betaalt met speelgeld. Zeg dat er altijd bij
-als je ze ergens anders laat zien. Personeel draagt een schort in de kleur van de winkel (`winkelUiterlijk` van Personage).
+De prijzen in de winkels zijn spelprijzen: wij hebben ze bedacht, net als de producten en de merken erop, ook in winkels met een echte naam.
+Zet nergens dat het de echte prijzen van een zaak zijn. De kassa zegt dat ook (`SPELPRIJZEN` in `src/lib/winkel/geld.ts`); je betaalt met speelgeld. Zeg dat er altijd bij
+als je ze ergens anders laat zien. Personeel draagt een schort in de huiskleur, of in een kleur uit `winkel/vorm/stijl/stijl.ts` (`winkelUiterlijk` van Personage).
 De Kiosk heeft overal het rode logo: volgens de Levensmiddelenkrant (25 augustus 2015) verving dat het oranje, en Distrifood schrijft bij de
 vernieuwing van 2026 dat het logo is gebleven. We lazen alleen zoekresultaten van die artikelen. Of er nog ergens een oranje bord hangt, is onbekend.
 De buitenkant van de perronkiosk is een schatting: dichte zijwanden met affiches. Een zoekresultaat noemt een glazen schil, maar we vonden

@@ -5,6 +5,7 @@ import { eigenHout } from '../bordjes';
 import { kleur, type Bouwer } from '../bouwer';
 import type { Werk } from '../koeling';
 import { bouwBakplaat } from './bakplaat';
+import { bouwRijstplek } from './rijstplek';
 import { bouwSpitplaten } from './spit';
 
 const [STAAL, WIT] = [kleur('#b4babe'), kleur('#ffffff')];
@@ -17,7 +18,7 @@ export interface Kookplek {
   breed: number;
   vrij: number;
 }
-const TOESTEL: Record<Toestel, (plek: Kookplek) => void> = { spit: bouwSpitplaten, bakplaat: bouwBakplaat };
+const TOESTEL: Record<Toestel, (plek: Kookplek) => void> = { spit: bouwSpitplaten, bakplaat: bouwBakplaat, rijst: bouwRijstplek };
 
 /** Kookplek achter de toonbank: een kast met een stalen wand en een kap erboven, en daarop wat bij de zaak past. */
 export function bouwKookkast({ bouw, gloed, vel }: Werk, meubel: Meubel, toestel: Toestel) {

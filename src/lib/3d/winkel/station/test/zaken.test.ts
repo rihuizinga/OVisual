@@ -19,6 +19,8 @@ afterEach(() => {
 /** Zaken waar je bij de toonbank bestelt en je eten wordt gemaakt. */
 const EETHUIZEN: [naam: string, soort: Winkelsoort, code: Proefcode, product: string][] = [
   ['Burger King', 'burger', 'UT', 'burger-kaas'],
+  // YO! Sushi zit niet in Utrecht; een even groot pand daar doet voor.
+  ['Dudok Patisserie', 'sushi', 'UT', 'ramen'],
 ];
 
 function open(naam: string, soort: Winkelsoort, code: Proefcode) {

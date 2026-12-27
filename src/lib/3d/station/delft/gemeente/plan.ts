@@ -1,7 +1,7 @@
 import type { Punt } from '../../../spoor/spoorpad';
 import { doorsnede, reeks } from '../../basis/stelsel';
 import type { Trap } from '../../verticaal/trap';
-import { rondAf, schuif } from './lijnen';
+import { rondAf, schuif } from '../noordhal/plan';
 
 /**
  * De publiekshal van de gemeente, achter de boog in de westwand van de stationshal. De westgevel komt van de kaart. Dat de hal lager
@@ -35,13 +35,15 @@ export const GOOT_M = 1.3;
 /** Mozaïekwand met de balies: hij golft mee met het glas. */
 const wandBij = (u: number) => glasBij(u) + 10.4 + 0.8 * Math.sin(u * 0.17);
 
-export const GLAS: readonly Punt[] = reeks(NOORD, ZUID, 1.45).map((u) => [glasBij(u), u]);
+export const GLAS: readonly Punt[] = reeks(NOORD, ZUID, 1.6).map((u) => [glasBij(u), u]);
 /** Buitenrand van de aflopende stoep. */
 export const GOOT: readonly Punt[] = GLAS.map(([v, u]) => [v - GOOT_M, u]);
 const BAAN: readonly Punt[] = reeks(-NOORD - 48.5, -NOORD, 0.7).map((ver): Punt => [wandBij(-ver), -ver]);
+/** Net voor de zijwand van de winkel erachter. */
+const WAND_NOORD = NAAD.noord + 0.16;
 /** Naast de helling, de hoek om en langs de balies. De hal ligt links als je naar het noorden loopt. */
 export const NOORDWAND: readonly Punt[] = [
-  ...rondAf([[NAAD.v, NAAD.noord], [wandBij(-15), NAAD.noord], BAAN[0]!], 2.4).slice(0, -1), ...BAAN,
+  ...rondAf([[NAAD.v, WAND_NOORD], [wandBij(-15), WAND_NOORD], BAAN[0]!], 2.4).slice(0, -1), ...BAAN,
 ];
 export const ZUIDWAND: readonly Punt[] = rondAf([[NAAD.v, NAAD.zuid], [-30, NAAD.zuid], [-33, ZUID], [glasBij(ZUID), ZUID]], 2.2);
 export const KOPWAND: readonly Punt[] = [[wandBij(NOORD), NOORD], [glasBij(NOORD), NOORD]];
@@ -63,7 +65,7 @@ export const naastBaan = (ver: number): Punt[] => schuif(BAAN, () => ver);
 /** Zes treden, zeven keer 16 centimeter omlaag. */
 export const TRAP: Trap = {
   id: 'trap-gemeente', boven: [NAAD.v, -7.95], onder: [NAAD.v - 2.1, -7.95], yBoven: BORDES, yOnder: 0, breed: 6.3,
-  vloerBoven: 'hal', vloerOnder: 'gemeente', trede: { kleur: '#3f3d3a', ruw: 0.5 }, streep: { kleur: '#d9d5ca', ruw: 0.6 },
+  vloerBoven: 'bordes-gemeente', vloerOnder: 'gemeente', trede: { kleur: '#3f3d3a', ruw: 0.5 }, streep: { kleur: '#d9d5ca', ruw: 0.6 },
 };
 /** Aanname: op de foto loopt er rechts naast de trap iets omlaag. Zo kan een rolstoel naar binnen; 1 op 16. */
 export const HELLING = { van: NAAD.v, tot: NAAD.v - BORDES * 16, noord: NAAD.noord, zuid: -11.4 } as const;
@@ -79,7 +81,7 @@ export const ZUIL_R = 0.4;
 /** De kelk bij de ontvangst staat los tussen de latten; de andere lopen door in het plafond. */
 export const kelkstraal = (nummer: number) => (nummer === 0 ? 1.95 : 2.15);
 /** Kleine scherven, bijna een op de vier donker, en met meer grijs en blauw dan in de stationshal. */
-export const SCHERVEN = { maat: 0.042, grijs: 0.28, blauw: 0.23 } as const;
+export const SCHERVEN = { maat: 0.042, grijs: 0.25, midden: 0.1, blauw: 0.16 } as const;
 
 /** Hoogte van het witte plafond: het golft zacht, blijft bij het glas onder de overstek en loopt naar binnen toe omhoog. */
 export function plafondhoogte(v: number, u: number): number {

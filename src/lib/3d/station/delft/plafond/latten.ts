@@ -5,6 +5,7 @@ import { metBinnenlicht, type Lichtstand } from '../../basis/binnenlicht';
 import { Oppervlak } from '../../basis/oppervlak';
 import { doorsnede, reeks } from '../../basis/stelsel';
 import { tekenvel } from '../../basis/tekenvel';
+import { legNoordlatten } from '../noordhal/plafond';
 import { HAL } from '../plan';
 import { KAART_PX, KAARTBEELD, tekenKaart } from './kaart';
 import { gewelfhoogte, latstukken } from './vorm';
@@ -51,6 +52,7 @@ export function* maakLatten(): Werk<THREE.BufferGeometry> {
     }
     yield;
   }
+  legNoordlatten(vlak, EFFEN);
   return vlak.bouw();
 }
 

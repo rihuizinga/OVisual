@@ -10,11 +10,11 @@ import { licht, STAAL } from '../../onderdelen/verven';
  * Geschat van foto's: een stalen plint, mozaïek tot ongeveer 60 procent, een smalle lichtrand, en daarboven glad wit tot in
  * een brede, vlakke schotel onder het gewelf.
  */
-const [PLINT_M, HALMOZAIEK_M] = [0.15, 3.75];
+const [PLINT_M, HALMOZAIEK_M] = [0.15, 3.2];
 /** Een heel aantal scherven rondom, zodat het mozaïek achter de zuil aansluit. */
 const RONDOM = 37;
 const VOET_R = (RONDOM * SCHERF_M) / (2 * Math.PI);
-const [KRAAG_R, SCHIJF_R] = [1.7, 2.15];
+const [KRAAG_R, SCHIJF_R] = [2.15, 2.6];
 const WIT = { kleur: '#f3f1eb', ruw: 0.55 };
 const WARMWIT = licht('#ffe9c6', 0.85);
 

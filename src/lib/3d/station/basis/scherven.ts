@@ -7,7 +7,7 @@ export const SCHERF_M = 0.075;
 const SCHERVEN = `
   varying vec2 vScherf;
   uniform float scherfRond;
-  uniform vec2 scherfDeel;
+  uniform vec3 scherfDeel;
   vec2 scherfToeval(vec2 c) {
     c.x = mod(c.x, scherfRond);
     vec3 p = fract(vec3(c.xyx) * vec3(0.1031, 0.1030, 0.0973));
@@ -16,7 +16,8 @@ const SCHERVEN = `
   }
   vec3 scherfKleur(vec2 c) {
     vec2 t = scherfToeval(c + 71.0);
-    if (t.x > scherfDeel.y) return mix(vec3(0.024, 0.027, 0.125), vec3(0.060, 0.080, 0.240), t.y * t.y);
+    if (t.x > scherfDeel.z) return mix(vec3(0.024, 0.027, 0.125), vec3(0.060, 0.080, 0.240), t.y * t.y);
+    if (t.x > scherfDeel.y) return mix(vec3(0.105, 0.160, 0.370), vec3(0.180, 0.260, 0.480), t.y);
     if (t.x > scherfDeel.x) return mix(vec3(0.29, 0.28, 0.33), vec3(0.57, 0.56, 0.61), t.y);
     return mix(vec3(0.73, 0.725, 0.71), vec3(0.88, 0.875, 0.86), t.y);
   }
@@ -36,30 +37,33 @@ const SCHERVEN = `
     return vec4(scherfKleur(cel + nummer), rand);
   }`;
 
-/** Hoe groot de scherven zijn, in meters, en welk deel grijs of donkerblauw is. */
+/** Gemiddeld rood, groen en blauw van wit, grijs, middenblauw en donkerblauw, met een deel voeg erin. */
+const KLEURGEMIDDELDE = [[0.772, 0.41, 0.156, 0.052], [0.769, 0.4, 0.216, 0.061], [0.755, 0.448, 0.407, 0.167]];
+
+/** Hoe groot de scherven zijn, in meters, en welk deel grijs, middenblauw of donkerblauw is. */
 export interface Scherfkeuze {
   maat?: number;
   grijs?: number;
+  midden?: number;
   blauw?: number;
 }
 
 /**
- * Mozaïek van gebroken tegels: wit en lichtgrijs met verspreid donkerblauwe stukken; zwart zit er niet in. De grafische kaart rekent
- * elke scherf uit, dus het patroon herhaalt nergens en kost geen geheugen. De uv van het vlak is in meters; `rond` is het aantal
- * scherven tot het weer aansluit, voor een zuil.
+ * Mozaïek van gebroken tegels: vooral wit, dan lichtgrijs, middenblauw en het minst donkerblauw; zwart zit er niet in. De grafische
+ * kaart rekent elke scherf uit, dus het patroon herhaalt nergens en kost geen geheugen. De uv van het vlak is in meters; `rond` is het
+ * aantal scherven tot het weer aansluit, voor een zuil.
  */
 export function maakScherfstof(
-  licht: Lichtstand, rond = 4096, { maat = SCHERF_M, grijs = 0.2, blauw = 0.1 }: Scherfkeuze = {},
+  licht: Lichtstand, rond = 4096, { maat = SCHERF_M, grijs = 0.2, midden = 0.09, blauw = 0.07 }: Scherfkeuze = {},
 ): THREE.MeshStandardMaterial {
   const stof = metBinnenlicht(new THREE.MeshStandardMaterial({ roughness: 0.28, vertexColors: true, side: THREE.DoubleSide }), licht);
-  const wit = 1 - grijs - blauw;
-  const gemiddeld = `vec3(${[[0.788, 0.42, 0.045], [0.784, 0.41, 0.055], [0.768, 0.46, 0.17]]
-    .map(([w, g, b]) => (wit * w! + grijs * g! + blauw * b!).toFixed(3)).join(', ')})`;
+  const delen = [1 - grijs - midden - blauw, grijs, midden, blauw];
+  const gemiddeld = `vec3(${KLEURGEMIDDELDE.map((kleur) => kleur.reduce((som, k, i) => som + k * delen[i]!, 0).toFixed(3)).join(', ')})`;
   const [verlicht, sleutel] = [stof.onBeforeCompile, stof.customProgramCacheKey()];
   stof.onBeforeCompile = (programma, tekenaar) => {
     verlicht.call(stof, programma, tekenaar);
     programma.uniforms.scherfRond = { value: rond };
-    programma.uniforms.scherfDeel = { value: new THREE.Vector2(1 - blauw - grijs, 1 - blauw) };
+    programma.uniforms.scherfDeel = { value: new THREE.Vector3(delen[0]!, delen[0]! + grijs, 1 - blauw) };
     programma.vertexShader = programma.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vScherf;')
       .replace('#include <project_vertex>', `#include <project_vertex>\nvScherf = uv / ${maat};`);

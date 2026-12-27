@@ -8,11 +8,15 @@ import { binnenDakraam, cirkel, DAKRAAM, gewelfhoogte, KOLOMMEN } from './plafon
 import { hangLampen, lampplekken } from './zuilen/lampen';
 import { bouwZuilen } from './zuilen/zuilen';
 
+/** Van buiten zie je de latten pas als je dicht bij het glas staat. */
+const VAN_BUITEN_M = 20;
+
 /** Het plafond van de hal: latten met de oude kaart, glad wit gewelf eromheen, een rond dakraam, lampen en de zuilen. */
 export function* bouwGewelf(plaats: Bouwplaats): Werk<void> {
+  plaats.laag = 'boven';
   const latten = new THREE.Mesh(yield* maakLatten(), maakLatstof(plaats.materialen.licht));
   latten.receiveShadow = true;
-  plaats.los(latten);
+  plaats.bewegers.push({ laag: 'boven', groep: latten, vanBuiten: VAN_BUITEN_M, ververs: () => {} });
   yield;
   bouwGladGewelf(plaats);
   bouwDakraam(plaats);

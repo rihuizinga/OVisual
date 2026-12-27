@@ -231,7 +231,7 @@ test('een schoonmaker kan bij elke dweilplek komen, op elke verdieping', () => {
   const { vloerplekken } = station;
   const begin = plekken('ingang')[0]!;
   const hoogtes = new Set(vloerplekken.map(({ y }) => Math.round(y)));
-  expect([...hoogtes].sort((a, b) => b - a)).toEqual([0, -4, -9]);
+  expect([...hoogtes].sort((a, b) => b - a)).toEqual([0, -1, -4, -9]);
   expect(vloerplekken.length).toBeGreaterThan(40);
   expect(vloerplekken.length).toBeLessThan(250);
   for (const plek of vloerplekken.filter((_, i) => i % 5 === 0)) {

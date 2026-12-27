@@ -62,7 +62,7 @@ export function hangLampen(
   plaats: Bouwplaats, plekken: readonly Punt[], zuilen: readonly Punt[], hoogte: Hoogte, opVloer: (plek: Punt) => boolean = inHal,
 ) {
   for (const [v, u] of plekken) {
-    const rond = new THREE.CircleGeometry(LAMP_R, 8).rotateX(Math.PI / 2).translate(v, hoogte(v, u) + 0.03, u);
+    const rond = new THREE.CircleGeometry(LAMP_R, 6).rotateX(Math.PI / 2).translate(v, hoogte(v, u) + 0.03, u);
     plaats.lak(verf(rond, licht('#fff0d8', 1)));
   }
   lichtvlekken(plaats, plekken, zuilen, opVloer);

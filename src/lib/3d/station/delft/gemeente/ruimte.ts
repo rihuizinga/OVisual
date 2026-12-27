@@ -3,7 +3,7 @@ import type { Werk } from '../../../navigatie/werk';
 import type { Punt } from '../../../spoor/spoorpad';
 import { ligtIn } from '../../../spoor/wereld';
 import type { Bouwplaats } from '../../basis/bouwplaats';
-import { buis, doos, stang, type Verf } from '../../basis/vormen';
+import { buis, doos, kanten, stang, type Verf } from '../../basis/vormen';
 import { STAAL } from '../../onderdelen/verven';
 import { schuin, zetNeer, meet, type Loop } from '../../verticaal/helling';
 import { trapLoop, trapVormen } from '../../verticaal/trap';
@@ -14,13 +14,17 @@ import type { Beurt } from './beurt';
 import { zetMeubels } from './meubels';
 import { bouwPlafond } from './plafond';
 import {
-  BORDES, HELLING, hellingHoogte, kelkstraal, MOZAIEK_HOOG, OMTREK,
+  BORDES, GLAS, GLAS_HOOG, HELLING, hellingHoogte, kelkstraal, MOZAIEK_HOOG, OMTREK,
   openPlafond, plafondhoogte, SCHERVEN, TRAP, ZUIL_R, ZUILEN,
 } from './plan';
 import { bouwWanden } from './wanden';
 
 /** Naast de treden is de trap donker, net als de vloer. */
 const STEEN: Verf = { kleur: '#3b3f44', ruw: 0.5 };
+/** Het zwarte staal van de glazen gevel. */
+export const STIJL: Verf = { kleur: '#17191c', ruw: 0.45, metaal: 0.4 };
+/** De staanders van de gevel, vanaf de vloer van deze hal. */
+export const stijlen = () => GLAS.map(([v, u]) => doos([0.14, GLAS_HOOG, 0.06], [v, 0, u], STIJL));
 const LAMP_M = 2.3;
 
 /** Schuin pad naast de trap, met aan twee kanten een leuning. */
@@ -38,11 +42,13 @@ function legHelling(plaats: Bouwplaats) {
     return doos([0.04, 0.95, 0.04], [0, hellingHoogte(van - weg), weg], STAAL);
   });
   const handen = [0.95, 0.6].map((hoog) => stang([0, BORDES + hoog, 0], [0, hoog, lengte], 0.022, STAAL, 8));
-  const wang = Array.from({ length: 12 }, (_, i) => {
-    const [a, b] = [(lengte * i) / 12, (lengte * (i + 1)) / 12];
-    return doos([0.12, Math.max(0.05, hellingHoogte(van - (a + b) / 2)), b - a], [0, 0, (a + b) / 2], STEEN);
-  });
-  zetNeer(plaats, matrix, [...palen, ...handen, ...wang, ...schuin(loop, 0, 0.14, 0.12, 0.04, STEEN)]);
+  // De zijkant is één wig: boven loopt hij met de helling mee.
+  const wang = doos([0.1, BORDES, lengte], [0, 0, lengte / 2], STEEN);
+  const punten = wang.getAttribute('position');
+  for (let i = 0; i < punten.count; i++) {
+    if (punten.getY(i) > 0.01) punten.setY(i, Math.max(0.005, hellingHoogte(van - punten.getZ(i)) - 0.02));
+  }
+  zetNeer(plaats, matrix, [...palen, ...handen, wang, ...schuin(loop, 0, 0.14, 0.12, 0.04, STEEN)]);
   // De leuning aan de wand.
   plaats.lak(stang([van, BORDES + 0.95, noord + 0.09], [tot, 0.95, noord + 0.09], 0.022, STAAL, 8));
 }
@@ -73,6 +79,7 @@ export function* bouwRuimte(plaats: Bouwplaats, kaart: Texture | undefined, beur
   zetNeer(plaats, meet(TRAP).matrix, trapVormen(trapLoop(TRAP, TRAP.boven[0] - TRAP.onder[0]), TRAP.breed, TRAP));
   legHelling(plaats);
   legKopkant(plaats);
+  plaats.lak(...stijlen().map((stijl) => kanten(stijl, [0])));
   yield;
   bouwWanden(plaats);
   yield;

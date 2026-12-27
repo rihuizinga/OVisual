@@ -7,13 +7,15 @@ import { doos } from '../basis/vormen';
 import type { Deurwerk } from '../bewegend/deuren';
 import { DONKERSTAAL, STAAL } from '../onderdelen/verven';
 import { bouwDak } from './buiten/dak';
-import { bouwKantoorglas, maakGlasstof } from './buiten/glas';
+import { maakPuistof } from './buiten/gevelstof';
+import { bouwKantoorglas } from './buiten/glas';
 import { hangLetters } from './buiten/letters';
 import { bouwLuifel } from './buiten/luifel';
 import { legStoep, zetIngang } from './ingang/deur';
 import { DEUR_HOOG, DEUREN, SCHUIN, stoepdeuren, type Deur } from './ingang/deuren';
 import { openingHalf } from './ingang/draaideur/maten';
-import { KANTOORDELEN } from './ingang/gangplan';
+import { GEVELGAT, GLAS_HOOG, openKantoor, ZAK } from './gemeente/plan';
+import { KANTOORDELEN, NOORDHAL, WAND_HOOG } from './noordhal/plan';
 import { GEVEL_Y, HAL } from './plan';
 
 /** Hoogste punt van het dak. */
@@ -36,17 +38,24 @@ function gevelMetDeuren(wand: (lijn: readonly Punt[], onder?: number) => void, [
 
 /** Kantoor boven de hal, en de gevel eronder om de rest van het gebouw; de hal heeft een eigen glaswand. */
 function kantoor(plaats: Bouwplaats) {
-  const stof = maakGlasstof();
   const glas = new Oppervlak();
   const wand = (lijn: readonly Punt[], onder = 0) => glas.wand(lijn, onder, GEVEL_Y, { onder: 0.9 });
   wand([[15.6, -46], SCHUIN[0]]);
   gevelMetDeuren(wand, SCHUIN, DEUREN.filter(({ id }) => id.startsWith('zij')));
-  gevelMetDeuren(wand, [SCHUIN[1], [-19.7, -91.2]], DEUREN.filter(({ id }) => id.startsWith('noord')));
-  wand([[-19.7, -91.2], [-35.6, -84.7], [-53.2, -9.9], [-49.4, 6.7], [-45, 25.5], [-27, 18]]);
-  const muur = new THREE.Mesh(glas.bouw(), stof);
+  // Bij de noordhal kijk je op de begane grond door het glas naar binnen.
+  const { west, oost, noord } = NOORDHAL;
+  wand([SCHUIN[1], [oost, noord]]);
+  wand([[oost, noord], [west, noord]], WAND_HOOG);
+  wand([[west, noord], [-19.7, noord]]);
+  // Aan de tramstraat is de begane grond glas: daarachter ligt de hal van de gemeente.
+  const [gatNoord, gatZuid] = GEVELGAT;
+  wand([[-19.7, -91.2], [-35.6, -84.7], gatNoord]);
+  wand([gatNoord, [-53.2, -9.9], gatZuid], GLAS_HOOG + ZAK);
+  wand([gatZuid, [-49.4, 6.7], [-45, 25.5], [-27, 18]]);
+  const muur = new THREE.Mesh(glas.bouw(), maakPuistof());
   muur.castShadow = muur.receiveShadow = true;
   plaats.los(muur);
-  bouwKantoorglas(plaats, stof);
+  bouwKantoorglas(plaats);
   bouwDak(plaats);
 }
 
@@ -109,6 +118,6 @@ export function bouwGevel(plaats: Bouwplaats, deurwerk: Deurwerk) {
   for (const deur of DEUREN) zetIngang(plaats, deur, deurwerk);
   for (const deuren of stoepdeuren()) legStoep(plaats, deuren);
   plaats.lak(doos([0.12, 0.12, 0.12], [HAL[3]![0], 0, HAL[3]![1]], STAAL));
-  // De rest van het gebouw is kantoor: daar kun je niet in, behalve door de gang naar het noorden.
-  for (const deel of KANTOORDELEN) plaats.hindernis(deel, 0, DAK_Y);
+  // De rest van het gebouw is kantoor: daar kun je niet in, behalve in de noordhal.
+  for (const deel of openKantoor(KANTOORDELEN)) plaats.hindernis(deel, 0, DAK_Y);
 }

@@ -1,26 +1,20 @@
 import type { Punt } from '../../../spoor/spoorpad';
 import type { Bouwplaats } from '../../basis/bouwplaats';
 import { rechthoek } from '../../basis/stelsel';
-import { doos, type Verf, type Vorm } from '../../basis/vormen';
+import { doos, kanten, type Verf } from '../../basis/vormen';
 import { legNoppen } from '../../onderdelen/geleiding';
 import { maakBegaanbaar, meet } from '../../verticaal/helling';
 import { trapLoop } from '../../verticaal/trap';
 import { traptrede } from '../../verticaal/trede';
 import { maakBeeld } from './beeld';
+import { STIJL, stijlen } from './ruimte';
 import { legBediening } from './bediening';
 import { BANK_HOOG, HINDERNISSEN, KAMERS, ZITPLEKKEN } from './indeling';
 import {
   BORDES, GLAS, GLAS_HOOG, GOOT, HELLING, hellingHoogte, KOPWAND, NAAD, NOORD, NOORDWAND, OMTREK, TRAP, ZAK, ZUIDWAND, ZUIL_R, ZUILEN,
 } from './plan';
 
-const STIJL: Verf = { kleur: '#17191c', ruw: 0.45, metaal: 0.4 };
 const DORPEL: Verf = { kleur: '#c9c7c0', ruw: 0.6 };
-
-/** Houdt van een blok alleen de kanten over die je ziet: 0 en 1 zijn opzij, 2 boven, 3 onder, 4 en 5 voor en achter. */
-const kanten = (vorm: Vorm, welke: readonly number[]): Vorm => {
-  const index = [...vorm.index!.array];
-  return vorm.setIndex(welke.flatMap((kant) => index.slice(kant * 6, kant * 6 + 6)));
-};
 
 /** Dunne hindernissen langs een lijn. */
 function dicht(plaats: Bouwplaats, lijn: readonly Punt[], tot: number, half = 0.12) {
@@ -54,10 +48,17 @@ function legVloeren(plaats: Bouwplaats) {
   for (const [v, u] of ZUILEN) plaats.hindernis(rechthoek(v - ZUIL_R, u - ZUIL_R, v + ZUIL_R, u + ZUIL_R), ZAK, ZAK + 4);
 }
 
+/** De gevel is twee keer recht: alleen de einden en de knik tellen, zodat balken en stoep per recht stuk uit één deel bestaan. */
+const KNIKKEN = GLAS.map((_, i) => i).filter((i) => {
+  const [a, b, c] = [GLAS[i - 1], GLAS[i]!, GLAS[i + 1]];
+  return !a || !c || Math.abs((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])) > 0.01;
+});
+const RECHT = KNIKKEN.slice(1).map((tot, i) => [KNIKKEN[i]!, tot] as const);
+
 /** De stoep loopt af naar de voet van het glas, met een stenen rand langs de straat. */
 function legGoot(plaats: Bouwplaats) {
-  for (let i = 1; i < GLAS.length; i++) {
-    const [a, b, c, d] = [GLAS[i - 1]!, GLAS[i]!, GOOT[i]!, GOOT[i - 1]!];
+  for (const [van, tot] of RECHT) {
+    const [a, b, c, d] = [GLAS[van]!, GLAS[tot]!, GOOT[tot]!, GOOT[van]!];
     plaats.vlak('beton').vierhoek(
       [[a[0], ZAK + 0.02, a[1]], [b[0], ZAK + 0.02, b[1]], [c[0], 0.02, c[1]], [d[0], 0.02, d[1]]],
       [[0, a[1]], [0, b[1]], [2, c[1]], [2, d[1]]],
@@ -65,27 +66,25 @@ function legGoot(plaats: Bouwplaats) {
   }
   for (const kant of [0, GLAS.length - 1]) {
     const [[v, u], [w]] = [GLAS[kant]!, GOOT[kant]!];
-    plaats.lak(doos([v - w, 0.05 - ZAK, 0.1], [(v + w) / 2, ZAK, u], DORPEL));
+    plaats.lak(kanten(doos([v - w, 0.05 - ZAK, 0.1], [(v + w) / 2, ZAK, u], DORPEL), [2, kant ? 5 : 4]));
   }
 }
 
 /** De glazen gevel aan de tramstraat, met zwarte stijlen, van de vloer tot onder de overstek. */
 function zetGlas(plaats: Bouwplaats) {
-  plaats.vlak('glas').wand(GLAS, ZAK, GLAS_HOOG + ZAK, { onder: 1 });
-  GLAS.forEach(([v, u], i) => {
-    const volgende = GLAS[i + 1];
-    if (volgende) {
-      const [dv, du] = [volgende[0] - v, volgende[1] - u];
-      const [lengte, graden] = [Math.hypot(dv, du) + 0.03, (Math.atan2(dv, du) * 180) / Math.PI];
-      const [mv, mu] = [v + dv / 2, u + du / 2];
-      plaats.lak(
-        kanten(doos([0.2, 0.1, lengte], [mv, ZAK + 0.05, mu], DORPEL, { draai: [0, graden, 0] }), [0, 1, 2]),
-        kanten(doos([0.1, 0.06, lengte], [mv, ZAK + 2.6, mu], STIJL, { draai: [0, graden, 0] }), [0, 1, 3]),
-        kanten(doos([0.2, 0.14, lengte], [mv, GLAS_HOOG + ZAK - 0.07, mu], STIJL, { draai: [0, graden, 0] }), [0, 1, 3]),
-      );
-    }
-    plaats.lak(kanten(doos([0.14, GLAS_HOOG, 0.06], [v, ZAK, u], STIJL), [0, 1, 4, 5]));
-  });
+  plaats.vlak('glas').wand(KNIKKEN.map((i) => GLAS[i]!), ZAK, GLAS_HOOG + ZAK, { onder: 1 });
+  for (const [van, tot] of RECHT) {
+    const [[v, u], [w, t]] = [GLAS[van]!, GLAS[tot]!];
+    const [lengte, graden] = [Math.hypot(w - v, t - u) + 0.03, (Math.atan2(w - v, t - u) * 180) / Math.PI];
+    const [mv, mu] = [(v + w) / 2, (u + t) / 2];
+    plaats.lak(
+      kanten(doos([0.2, 0.1, lengte], [mv, ZAK + 0.05, mu], DORPEL, { draai: [0, graden, 0] }), [0, 1, 2]),
+      kanten(doos([0.1, 0.06, lengte], [mv, ZAK + 2.6, mu], STIJL, { draai: [0, graden, 0] }), [0, 1, 3]),
+      kanten(doos([0.2, 0.14, lengte], [mv, GLAS_HOOG + ZAK - 0.07, mu], STIJL, { draai: [0, graden, 0] }), [0, 1, 3]),
+    );
+  }
+  // De binnenkant van de stijlen hoort bij de inrichting: die zie je alleen vanuit de hal.
+  for (const stijl of stijlen()) plaats.lak(kanten(stijl.translate(0, ZAK, 0), [1, 4, 5]));
 }
 
 /** Noppen onder aan de trap, voor wie slecht ziet. */

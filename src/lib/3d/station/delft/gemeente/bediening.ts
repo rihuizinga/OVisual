@@ -21,9 +21,11 @@ function zuil(id: string, beurt: Beurt, klik: () => void): Pick<Bedienbaar, 'id'
     druk('stop', 'Stoppen', beurt.stop),
   ];
   const begin = [druk('begin', 'Nummer trekken', beurt.begin)];
+  const terug = [druk('terug', 'Nummer teruggeven', beurt.stop)];
+  const per = { rust: begin, kies: keuzes, wacht: terug, opgeroepen: terug, antwoord: [] };
   return {
     id, naam: 'Nummerzuil',
-    handelingen: () => (beurt.stand() === 'rust' ? begin : beurt.stand() === 'kies' ? keuzes : []),
+    handelingen: () => per[beurt.stand()],
     reden: () => (beurt.nummer() ? `Je hebt nummer ${beurt.nummer()}. Let op het scherm.` : null),
   };
 }

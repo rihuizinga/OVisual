@@ -3,40 +3,14 @@ import type { Punt } from '../../../spoor/spoorpad';
 import { plaat } from '../../../spoor/vlakken';
 import type { Bouwplaats } from '../../basis/bouwplaats';
 import { Oppervlak } from '../../basis/oppervlak';
-import { maakToeval, patroon } from '../../basis/tekenvel';
 import { GEVEL_Y } from '../plan';
 import { cirkel, DAKRAAM } from '../plafond/vorm';
 import { DAK, DAKGAT, dakhoogte, DAKRAND, PATIO_Y, verdeelRand } from './dakplan';
+import { maakGevelstof, maakOnderkant } from './gevelstof';
 
 /** Een strook glas is zo breed; om en om staan ze iets naar voren. */
 const STROOK_M = 1.2;
 const VOUW_M = 0.16;
-
-/** Smalle staande stroken donker glas: groen, blauw en bijna zwart. */
-const stroken = () => patroon([512, 256], [9.6, 4], (stift) => {
-  const toeval = maakToeval(41);
-  const tinten = ['#12181c', '#1b2a30', '#20383a', '#2a4a48', '#1c3144', '#294659', '#3c5f62', '#0e1316', '#50757a'];
-  for (let x = 0; x < 512; x += 32) {
-    for (const [y, h] of [[0, 128], [128, 128]] as const) {
-      const verloop = stift.createLinearGradient(x, y, x + 32, y + h);
-      const tint = tinten[Math.floor(toeval() * tinten.length)]!;
-      verloop.addColorStop(0, tint);
-      verloop.addColorStop(1, tinten[Math.floor(toeval() * 5)]!);
-      stift.fillStyle = verloop;
-      stift.fillRect(x, y, 32, h);
-    }
-    stift.fillStyle = 'rgba(190, 214, 216, 0.28)';
-    stift.fillRect(x, 0, 2, 256);
-    stift.fillStyle = 'rgba(4, 7, 9, 0.8)';
-    stift.fillRect(x + 30, 0, 2, 256);
-  }
-  stift.fillStyle = 'rgba(5, 8, 10, 0.55)';
-  stift.fillRect(0, 0, 512, 5);
-});
-
-export const maakGlasstof = () => new THREE.MeshStandardMaterial({
-  map: stroken(), roughness: 0.22, metalness: 0.35, vertexColors: true, side: THREE.DoubleSide,
-});
 
 /** Licht gevouwen glas van `onder` tot aan het dak. */
 function gevouwen(glas: Oppervlak, rond: readonly Punt[], onder: number) {
@@ -64,16 +38,15 @@ function gevouwen(glas: Oppervlak, rond: readonly Punt[], onder: number) {
 }
 
 /** Het kantoor boven de hal: glas rondom en in de uitsparingen, op een plaat die over de hal steekt. */
-export function bouwKantoorglas(plaats: Bouwplaats, stof: THREE.Material) {
+export function bouwKantoorglas(plaats: Bouwplaats) {
   const glas = new Oppervlak();
   gevouwen(glas, DAK, PATIO_Y);
   gevouwen(glas, DAKGAT, PATIO_Y);
-  const muur = new THREE.Mesh(glas.bouw(), stof);
+  const muur = new THREE.Mesh(glas.bouw(), maakGevelstof());
   muur.castShadow = muur.receiveShadow = true;
   plaats.los(muur);
-  const materiaal = new THREE.MeshStandardMaterial({ color: '#8d9391', roughness: 0.7, metalness: 0.2 });
   const gaten = [cirkel(DAKRAAM.v, DAKRAAM.u, DAKRAAM.r + 0.2)];
-  const vloer = plaat(DAKRAND, { onder: GEVEL_Y, dikte: PATIO_Y - GEVEL_Y, materiaal, gaten });
+  const vloer = plaat(DAKRAND, { onder: GEVEL_Y, dikte: PATIO_Y - GEVEL_Y, materiaal: maakOnderkant(), gaten });
   vloer.castShadow = vloer.receiveShadow = true;
   plaats.los(vloer);
 }

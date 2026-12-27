@@ -70,7 +70,6 @@ function maakTekening(mensen: number) {
     telefoon: vellen.vel('midden:telefoon'),
     spullen: [vellen.vel('spullen'), vellen.vel(`spullen${LICHT}`)],
     tijd: gedeeld.uTijd,
-    /** Vervaagt er iemand, dan krijgt iedereen zolang het materiaal dat dat kan. */
     /** Hoe sterk de lampen boven iedereen schijnen. `gloed` laat `zetGloed` dat verder regelen, samen met de wanden. */
     zetLamplicht(kracht: number, gloed = false) {
       for (const deel of [materiaal, vaag]) {
@@ -78,6 +77,7 @@ function maakTekening(mensen: number) {
         if (gloed) deel.userData.gloed = kracht;
       }
     },
+    /** Vervaagt er iemand, dan krijgt iedereen zolang het materiaal dat dat kan. */
     verf: (vervaagt: boolean) => vellen.verf(vervaagt ? vaag : materiaal),
     opruimen() {
       groep.removeFromParent();

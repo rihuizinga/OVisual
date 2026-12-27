@@ -113,6 +113,16 @@ test('rijdt de trein met je weg, dan blijf je op dezelfde stoel zitten en sta je
   expect([x, y, z].map((getal) => Math.round(getal * 100) / 100)).toEqual([599, 4.6, 20]);
 });
 
+test('op een trede of een tuinrand zit je zo laag als die is, en op een gewone stoel niet', () => {
+  const speler = maakSpeler(begin);
+  speler.gaZitten({ id: 'rand', x: 0, y: 1, z: -1, hoek: 0, zitvlak: { hoog: 0.3 } });
+  expect(speel(speler, 0.1)).toMatchObject({ gebaar: 'zitten', y: 1, zitvlak: { hoog: 0.3 } });
+  speler.staOp();
+  expect(speel(speler, 0.1).zitvlak).toBeUndefined();
+  speler.gaZitten({ id: 'stoel', x: 0, y: 1, z: -1, hoek: 0 });
+  expect(speel(speler, 0.1).zitvlak).toBeUndefined();
+});
+
 test('het raam en het gangpad van je stoel rijden met je mee, anders kijk je na een bocht de verkeerde kant op', () => {
   const speler = maakSpeler(begin);
   const stoel = { id: 'stoel', x: 0, y: 1.4, z: -1, hoek: 1, gang: { x: 1, y: 1, z: -1 }, raam: { x: -1, y: 2, z: -2 } };

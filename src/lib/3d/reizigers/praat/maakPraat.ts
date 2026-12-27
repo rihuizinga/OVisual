@@ -8,10 +8,14 @@ import { groepVan } from '../gang/gezelschap';
 import type { Reiziger } from '../typen';
 import { maakBabbels } from './babbels';
 import { maakBotsen } from './botsen';
-import { maakGesprekken, type Botszinnen, type Praatstand } from './gesprekken';
+import { maakGesprekken, type Botszinnen, type Lopend, type Praatstand } from './gesprekken';
+import type { Passagier } from '../../trein/reizigers/passagier';
 import { maakPraatcamera } from './praatcamera';
+import { alsReiziger } from './treinmensen';
 import { kanPraten, kruin, naamVan } from './wie';
 import { maakWolkjes, type Wolk } from './wolkje';
+import type { Dicht, Zitplaats } from './zitbeeld';
+import { draaiZittend, isBuur } from './zittend';
 
 /** Waar de teksten vandaan komen; we laden ze pas als je iemand tegenkomt. */
 export interface Tekstbron {
@@ -30,6 +34,8 @@ export interface Praatscherm {
 
 interface Opzet {
   mensen: () => readonly Reiziger[];
+  /** Wie er op een stoel zit in de trein waar je in bent. */
+  passagiers?: () => readonly Passagier[];
   navigatie: RustigeNavigatie;
   speler: Omstander;
   camera?: THREE.Camera;
@@ -37,14 +43,18 @@ interface Opzet {
   omgeving: (r: Reiziger) => Omgeving;
   toeval: Toeval;
   rustig: boolean;
+  /** Muren en stoelen, voor de camera als je zit. */
+  dicht?: Dicht;
 }
 
 const [RONDOM_M, BEREIK_M, VOOR_M] = [7, 1.7, 1.1];
 /** Wie loopt, spreek je alleen aan als je er echt naar kijkt. */
 const KIJKT_AAN = 0.85;
+const KIJKT_NAAR = 0.6;
 /** Loop je weg, dan gaat de camera weer gewoon achter je hangen. */
 const LOOPT_WEG_MS = 0.5;
 const DAAR_IS_HIJ = ['Daar is mijn trein. Tot ziens!', 'O, ik moet mee met deze trein. Dag!', 'Mijn trein is er. Fijne dag nog!'];
+const DAG = 'Dag! Goede reis.';
 const LUKT_NIET = 'Het gesprek laden lukt nu niet. Probeer het zo nog eens.';
 
 /** Laadt alles één keer; lukt dat niet, dan mag het later nog een keer. */
@@ -71,48 +81,57 @@ function maakLader(bron: Tekstbron) {
 }
 
 /** Iedereen vlak bij je die nu te spreken is, als ding met de knop "Praat". */
-function maakAanspreekpunten({ mensen, navigatie }: Pick<Opzet, 'mensen' | 'navigatie'>, praat: (r: Reiziger) => void) {
+function maakAanspreekpunten({ mensen, navigatie }: Pick<Opzet, 'mensen' | 'navigatie'>, praat: (r: Reiziger, zit: boolean) => void) {
   const ver = ({ x, z }: Stand, r: Reiziger) => Math.hypot(r.houding.x - x, r.houding.z - z);
   const erBij = (ik: Stand, { x, y, z }: Stand) => Math.hypot(ik.x - x, ik.z - z) < 0.1 && Math.abs(ik.y - y) < 0.5;
 
   /** Dichtbij blijf je staan waar je staat; anders loop je tot voor iemands gezicht. */
   function sta(r: Reiziger, ik: Stand): Stand {
     const { plek: { x, y, z }, hoek } = r.loper;
+    if (r.passagier) return ver(ik, r) < BEREIK_M ? ik : { x, y, z, hoek: Math.atan2(r.houding.x - x, z - r.houding.z) };
     const kan = navigatie.stap(ik, x - ik.x, z - ik.z, 0.1);
     if (ver(ik, r) < BEREIK_M && erBij({ ...kan, hoek }, { x, y, z, hoek })) return ik;
     return { ...navigatie.stap({ x, y, z }, Math.sin(hoek) * VOOR_M, -Math.cos(hoek) * VOOR_M), hoek: hoek + Math.PI };
+  }
+
+  function voorJe(r: Reiziger, ik: Stand): number {
+    return (Math.sin(ik.hoek) * (r.houding.x - ik.x) - Math.cos(ik.hoek) * (r.houding.z - ik.z)) / Math.max(ver(ik, r), 0.1);
   }
 
   function isTeSpreken(r: Reiziger, ik: Stand): boolean {
     const weg = ver(ik, r);
     if (weg > RONDOM_M || Math.abs(r.houding.y - ik.y) > 1.5 || r.aandacht || !kanPraten(r, navigatie)) return false;
     if (r.fase === 'is er') return true;
-    const voor = (Math.sin(ik.hoek) * (r.houding.x - ik.x) - Math.cos(ik.hoek) * (r.houding.z - ik.z)) / Math.max(weg, 0.1);
-    return weg < BEREIK_M && voor > KIJKT_AAN;
+    return weg < BEREIK_M && voorJe(r, ik) > KIJKT_AAN;
   }
 
-  return (ik: Stand): Bedienbaar[] => mensen().filter((r) => isTeSpreken(r, ik)).map((r) => ({
+  const isBuurman = (r: Reiziger, ik: Stand) => !r.aandacht && r.fase === 'is er' && isBuur(ik, r) && kanPraten(r, navigatie);
+
+  return (ik: Stand, zit: boolean): Bedienbaar[] => mensen().filter((r) => (zit ? isBuurman : isTeSpreken)(r, ik)).map((r) => ({
     id: `reiziger-${r.wie}`,
     naam: naamVan(r),
     plek: () => ({ ...kruin(r), y: kruin(r).y - 0.35 }),
-    sta: () => sta(r, ik),
+    // Zit je, dan sta je er niet voor op.
+    ...(zit ? { zittend: true as const } : { sta: () => sta(r, ik) }),
     bereik: BEREIK_M,
-    handelingen: () => [{ id: 'praat', naam: 'Praat', gebaar: 'praten' as const, doe: () => praat(r) }],
+    samen: 'mens' as const,
+    // Overal zijn stoelen; kijk je naar iemand, dan gaat praten voor.
+    ...(r.passagier && { eerst: () => ver(ik, r) < BEREIK_M && voorJe(r, ik) > KIJKT_NAAR }),
+    handelingen: () => [{ id: 'praat', naam: 'Praat', gebaar: 'praten' as const, doe: () => praat(r, zit) }],
   }));
 }
 
-/** Praten met reizigers, en horen wat er om je heen gezegd wordt. */
-export function maakPraat({ mensen, navigatie, speler, camera, teksten, omgeving, toeval, rustig }: Opzet) {
-  let scherm: Praatscherm | null = null;
-  let toonde = false;
-  const lader = maakLader(teksten);
-  const wolkjes = maakWolkjes(camera);
-  const gesprekken = maakGesprekken({ wolkjes, omgeving, toeval, meld: (stand) => scherm?.bijGesprek(stand) });
-  const [babbels, botsen] = [maakBabbels(wolkjes, toeval), maakBotsen(wolkjes, toeval)];
-  const beeld = camera && maakPraatcamera(camera, navigatie, rustig);
-  /** Wie je net aansprak, terwijl de verhalen nog laden. */
+interface Aansprekers extends Pick<Opzet, 'speler'> {
+  lader: ReturnType<typeof maakLader>;
+  wolkjes: ReturnType<typeof maakWolkjes>;
+  gesprekken: ReturnType<typeof maakGesprekken>;
+  bijFout: () => void;
+}
+
+/** Spreekt iemand aan; het gesprek begint zodra de verhalen geladen zijn. */
+function maakAanspreker({ lader, wolkjes, gesprekken, speler, bijFout }: Aansprekers) {
   let gevraagd: Reiziger | null = null;
-  const punten = maakAanspreekpunten({ mensen, navigatie }, (r) => {
+  function spreekAan(r: Reiziger, zit: boolean) {
     const { wie } = r;
     gevraagd = r;
     wolkjes.stil();
@@ -120,22 +139,40 @@ export function maakPraat({ mensen, navigatie, speler, camera, teksten, omgeving
     lader.lang().then(
       (verhalen) => {
         gevraagd = null;
-        if (r.wie === wie) gesprekken.spreekAan(r, speler.plek, verhalen);
+        if (r.wie === wie) gesprekken.spreekAan(r, speler.plek, verhalen, zit);
       },
       () => {
         gevraagd = null;
         laatGaan(groepVan(r));
-        scherm?.bijBericht(LUKT_NIET);
+        bijFout();
       },
     );
-  });
+  }
+  /** Wie je net aansprak, terwijl de verhalen nog laden. */
+  return { gevraagd: () => gevraagd, spreekAan };
+}
+
+/** Praten met reizigers, en horen wat er om je heen gezegd wordt. */
+export function maakPraat({ mensen, passagiers = () => [], navigatie, speler, camera, teksten, omgeving, toeval, rustig, dicht }: Opzet) {
+  let scherm: Praatscherm | null = null;
+  let [toonde, onderweg] = [false, false];
+  const lader = maakLader(teksten);
+  const wolkjes = maakWolkjes(camera);
+  /** Rijd je weg, dan blijft iedereen van het station achter. */
+  const opStation = () => (onderweg ? [] : mensen());
+  const gesprekken = maakGesprekken({ wolkjes, omgeving, toeval, meld: (stand) => scherm?.bijGesprek(stand) });
+  const [babbels, botsen] = [maakBabbels(wolkjes, toeval), maakBotsen(wolkjes, toeval)];
+  const beeld = camera && maakPraatcamera(camera, navigatie, rustig, dicht ?? (() => false));
+  const { gevraagd, spreekAan } = maakAanspreker({ lader, wolkjes, gesprekken, speler, bijFout: () => scherm?.bijBericht(LUKT_NIET) });
+  const punten = maakAanspreekpunten({ mensen: () => [...opStation(), ...passagiers().map(alsReiziger)], navigatie }, spreekAan);
 
   return {
     /** Voor het geluid: elke zin die iemand zegt. */
     bijZeg: wolkjes.bijZeg,
     zetScherm: (nieuw: Praatscherm) => void (scherm = nieuw),
-    dingen(ik: Stand) {
-      const bij = punten(ik);
+    /** Wie je hier kunt aanspreken; als je zit alleen je buren. */
+    dingen(ik: Stand, zit = false) {
+      const bij = punten(ik, zit);
       // Vast laden, zodat iemand meteen antwoord geeft.
       if (bij.length > 0) lader.lang().catch(() => {});
       return bij;
@@ -149,14 +186,32 @@ export function maakPraat({ mensen, navigatie, speler, camera, teksten, omgeving
     },
     /** Met wie je nu praat. */
     met: gesprekken.met,
+    /** Zover draai jij je hoofd en bovenlijf als je zit te praten. */
+    blik(ik: Stand): number | undefined {
+      const r = gevraagd() ?? gesprekken.met();
+      return r ? draaiZittend(ik, r.houding) : undefined;
+    },
+    /** Kijk je tijdens dit gesprek door je eigen ogen? */
+    eigenOgen: () => beeld?.eigenOgen() ?? false,
     /** Schuift het beeld naast je schouder; roep dit na de gewone camera aan. */
-    kader: (sec: number, ik: Stand) =>
-      beeld?.ververs(sec, ik, Math.hypot(speler.vx, speler.vz) < LOOPT_WEG_MS ? gesprekken.met() : null),
+    kader: (sec: number, ik: Stand, zit: Zitplaats | null = null) =>
+      beeld?.ververs(sec, ik, (zit && !zit.staat) || Math.hypot(speler.vx, speler.vz) < LOOPT_WEG_MS ? gesprekken.met() : null, zit),
+    /** Je rijdt het station uit: wie daar achterblijft, praat niet verder. Met wie in de trein zit wel. */
+    vertrek() {
+      if (!onderweg && gesprekken.met()?.passagier === undefined) gesprekken.breekAf(DAG);
+      onderweg = true;
+    },
+    geefDoor: gesprekken.geefDoor,
+    /** Op het volgende station praat je gewoon verder met wie er in de trein bij je zit. */
+    neemOver(lopend: Lopend | null) {
+      gesprekken.neemOver(lopend);
+      if (lopend) beeld?.meteen();
+    },
     ververs(sec: number) {
-      const [er, kort] = [mensen(), lader.kort()];
+      const [er, kort] = [opStation(), lader.kort()];
       gesprekken.ververs(sec, speler.plek);
       if (kort) {
-        if (gevraagd ?? gesprekken.met()) babbels.stop();
+        if (gevraagd() ?? gesprekken.met()) babbels.stop();
         else {
           botsen(sec, er, speler, kort.botszinnen);
           if (!wolkjes.voorJou()) babbels.ververs(sec, er, speler.plek, kort, omgeving);

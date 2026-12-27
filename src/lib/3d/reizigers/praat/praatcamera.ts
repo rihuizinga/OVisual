@@ -4,6 +4,7 @@ import type { RustigeNavigatie } from '../../navigatie';
 import type { Plaats } from '../../wereld/typen';
 import type { Reiziger } from '../typen';
 import { kruin } from './wie';
+import { kiesZitbeeld, type Dicht, type Zitbeeld, type Zitplaats } from './zitbeeld';
 
 const DUUR_S = 0.6;
 /** Vlak achter en naast je schouder, op ooghoogte. */
@@ -11,13 +12,19 @@ const [ACHTER_M, NAAST_M, HOOG_M] = [0.75, 0.62, 1.66];
 /** Zoveel onder het gezicht richten we, zodat het boven het tekstvak te zien is. */
 const LAGER_M = 0.52;
 const RUIM_M = 0.08;
+/** Van achter een bank naar ervoor gaat de camera zoveel hoger over de hoofden heen. */
+const BOOG_M = 0.7;
+/** Van de kruin naar de ogen. */
+const OGEN_M = 0.12;
 
 const OMHOOG = new THREE.Vector3(0, 1, 0);
 
 /** Kijkt tijdens een gesprek over je schouder mee, zodat je het gezicht van de ander ziet. */
-export function maakPraatcamera(camera: THREE.Camera, navigatie: RustigeNavigatie, rustig: boolean) {
+export function maakPraatcamera(camera: THREE.Camera, navigatie: RustigeNavigatie, rustig: boolean, dicht: Dicht) {
   const [plek, naar, matrix, draai] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Matrix4(), new THREE.Quaternion()];
   let [deel, kant] = [0, 0];
+  /** Zolang je zit, blijft het beeld waar het bij het begin van het gesprek was. */
+  let zitbeeld: Zitbeeld | null = null;
 
   /** Waar de camera komt aan de linker- (-1) of rechterkant (1), of null als daar een muur is. */
   function naast(ik: Plaats, ander: Plaats, welke: number): Plaats | null {
@@ -28,20 +35,41 @@ export function maakPraatcamera(camera: THREE.Camera, navigatie: RustigeNavigati
     return Math.hypot(kan.x - ik.x - dx, kan.z - ik.z - dz) < RUIM_M ? kan : null;
   }
 
+  /** Zet het beeld klaar waar we heen schuiven. Geeft false als er geen goede plek is. */
+  function richt(ik: Plaats, wie: Reiziger, zit: Zitplaats | null): boolean {
+    const hoofd = kruin(wie);
+    if (zit) {
+      // De trein rijdt met jullie mee; daar kijken we elk beeld opnieuw waar je bent.
+      if (!zitbeeld || zit.inTrein) zitbeeld = kiesZitbeeld(zit, { ...hoofd, y: hoofd.y - OGEN_M }, dicht);
+      plek.copy(zitbeeld.plek);
+      naar.copy(zitbeeld.naar);
+    } else {
+      zitbeeld = null;
+      if (kant === 0) kant = naast(ik, wie.houding, 1) ? 1 : naast(ik, wie.houding, -1) ? -1 : 0;
+      const stand = kant !== 0 ? naast(ik, wie.houding, kant) : null;
+      if (!stand) return false;
+      plek.set(stand.x, ik.y + HOOG_M, stand.z);
+      naar.set(hoofd.x, hoofd.y - LAGER_M, hoofd.z);
+    }
+    draai.setFromRotationMatrix(matrix.lookAt(plek, naar, OMHOOG));
+    return true;
+  }
+
   return {
+    /** Kijk je nu door je eigen ogen? Dan hoort je personage niet in beeld. */
+    eigenOgen: () => deel > 0.5 && (zitbeeld?.eigenOgen ?? false),
+    /** Het gesprek liep al: meteen in beeld. */
+    meteen: () => void (deel = 1),
     /** Na de gewone camera, elk beeld. `wie` is met wie je praat. */
-    ververs(sec: number, ik: Plaats, wie: Reiziger | null) {
-      if (wie && kant === 0) kant = naast(ik, wie.houding, 1) ? 1 : naast(ik, wie.houding, -1) ? -1 : 0;
-      const stand = wie && kant !== 0 ? naast(ik, wie.houding, kant) : null;
-      const erbij = stand ? 1 : -1;
+    ververs(sec: number, ik: Plaats, wie: Reiziger | null, zit: Zitplaats | null) {
+      const erbij = wie && richt(ik, wie, zit) ? 1 : -1;
       deel = rustig ? Math.max(0, erbij) : Math.min(1, Math.max(0, deel + (erbij * sec) / DUUR_S));
-      if (deel === 0) return void (wie || (kant = 0));
-      if (stand && wie) {
-        const { x, y, z } = kruin(wie);
-        plek.set(stand.x, ik.y + HOOG_M, stand.z);
-        draai.setFromRotationMatrix(matrix.lookAt(plek, naar.set(x, y - LAGER_M, z), OMHOOG));
+      if (deel === 0) {
+        if (!wie) [kant, zitbeeld] = [0, null];
+        return;
       }
       camera.position.lerp(plek, vloeiend(deel));
+      if (zitbeeld && !zitbeeld.eigenOgen) camera.position.y += BOOG_M * Math.sin(Math.PI * vloeiend(deel));
       camera.quaternion.slerp(draai, vloeiend(deel));
     },
   };

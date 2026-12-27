@@ -87,7 +87,9 @@ const maakReisbeheer = (reis: Reisstand, laatLos: () => void): Pick<Stationspoor
 export function maakPoortbediening(plaats: Bouwplaats, reis: Reisstand): Stationspoorten {
   const beelden = maakPoortbeelden();
   const luisteraars = new Set<Poortluisteraar>();
-  const ik: Ganger = { plek: { x: 0, y: -1000, z: 0 } };
+  const NERGENS: Plaats = { x: 0, y: -1000, z: 0 };
+  const ik: Ganger = { plek: NERGENS };
+  let ikSpringt = false;
   const meld: Poortluisteraar = (wat, poort, isIk) => luisteraars.forEach((luister) => luister(wat, poort, isIk));
   const poorten: Poorten = new Map(plaats.poorten.map((plan) => {
     const zijden = Object.fromEntries(plan.kanten.map((kant) => [kant.kant, maakZijde(beelden, plan, kant)])) as Record<Kant, Zijde>;
@@ -127,7 +129,8 @@ export function maakPoortbediening(plaats: Bouwplaats, reis: Reisstand): Station
     }
   }
   if (poorten.size > 0) plaats.bewegers.push(maakBeweger(poorten, beelden, (x, y, z) => {
-    ik.plek = wereld([x, z], y);
+    // Wie eroverheen springt, houdt de deurtjes niet open.
+    ik.plek = ikSpringt ? NERGENS : wereld([x, z], y);
     return ik;
   }));
   const vind = ({ id }: Vloer) => poorten.get(id);
@@ -138,6 +141,7 @@ export function maakPoortbediening(plaats: Bouwplaats, reis: Reisstand): Station
     },
     isDoor: (poort, wie, isIk = false) => vind(poort)?.plan.stand.klaar(isIk ? ik : wie),
     alarm: (poort, knippert) => vind(poort)?.alarm.begin(knippert),
+    ikSpring: (springt) => void (ikSpringt = springt),
     ...maakReisbeheer(reis, () => poorten.forEach(({ plan }) => plan.stand.klaar(ik))),
     luister(luister) {
       luisteraars.add(luister);

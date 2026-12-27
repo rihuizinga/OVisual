@@ -13,7 +13,7 @@ const AFSTAND = 2.2;
 export function toon(canvas: HTMLCanvasElement) {
   const toeval = maakToeval(Number(new URLSearchParams(location.search).get('stel') ?? 3) * 7919);
   const types = [...(Object.keys(FIETSSOORTEN) as Fietstype[]), 'stadsfiets', 'stadsfiets'] as Fietstype[];
-  const fietsen = types.map((type) => bouwFiets(type));
+  const fietsen = types.map((type) => bouwFiets(type, { geladen: true }));
   const stand = { snelheid: 4, helling: 0, stuur: 0, trapper: 0 };
   const zet = () =>
     fietsen.forEach((fiets, i) => {

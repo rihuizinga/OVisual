@@ -1,7 +1,8 @@
-import type { Drukte } from '../../navigatie';
+import { isSmalPoortje, type Drukte } from '../../navigatie';
 import { poortmaat, voorbij } from '../../navigatie/vloeren/poort';
 import type { Stationswereld } from '../../station/typen';
 import type { Speler } from '../speler';
+import { TE_SMAL } from '../rolstoel/rijden';
 import type { Bedienbaar, Plaats, Vloer } from '../typen';
 import { maakMeeglippen } from './meeglippen';
 import { maakSprong } from './springen';
@@ -11,7 +12,7 @@ export const SPRING = 'Spring eroverheen';
 
 export interface Zonderkaart {
   station: Pick<Stationswereld, 'poorten'>;
-  speler: Pick<Speler, 'stand' | 'bezig' | 'verplaats'>;
+  speler: Pick<Speler, 'stand' | 'bezig' | 'verplaats'> & Partial<Pick<Speler, 'rijdt'>>;
   /** Mensen om je heen. */
   drukte?: () => Drukte | undefined;
   /** Je ging zonder kaart door een poortje: voor het geluid, en voor wie het ziet. */
@@ -54,6 +55,12 @@ export function maakZonderKaart(
     },
   };
 }
+
+/** Met een rolstoel kun je bij een smal poortje niets doen; de knop zegt waar je wel door kunt. */
+export const metRolstoel = (ding: Bedienbaar, vloer: Vloer, rijdt: () => boolean): Bedienbaar =>
+  isSmalPoortje(vloer)
+    ? { ...ding, handelingen: () => (rijdt() ? [] : ding.handelingen()), reden: () => (rijdt() ? TE_SMAL : ding.reden?.() ?? null) }
+    : ding;
 
 /** Wie niet is ingecheckt, kan ook over een dicht poortje springen. */
 export function metSprong(

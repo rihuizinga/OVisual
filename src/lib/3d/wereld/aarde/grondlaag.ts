@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Coordinaat } from '@/services/ov/types';
 import { bouwGrondfoto } from '../../omgeving/grondfoto';
 import { laadLuchtfoto } from '../../omgeving/luchtfoto';
+import { laatGolven } from '../../omgeving/straat/hoogte/golfvorm';
 import { metSneeuw } from '../../omgeving/sneeuw';
 import type { Punt } from '../../spoor/spoorpad';
 import { maakVorm } from '../../spoor/vlakken';
@@ -52,7 +53,7 @@ function bouwStationsgrond(midden: Coordinaat, gaten: Punt[][], bijFoto: () => v
   });
   const cirkel = { value: new THREE.Vector3() };
   const materiaal = metSneeuw(new THREE.MeshStandardMaterial({ map: foto, roughness: 0.88 }), { cirkel, maat: STRAAL_M * 2 });
-  const vlak = new THREE.Mesh(vlakMetGaten(STRAAL_M, gaten), materiaal);
+  const vlak = new THREE.Mesh(laatGolven(vlakMetGaten(STRAAL_M, gaten), STRAAL_M, midden), materiaal);
   vlak.receiveShadow = true;
   return {
     vlak, foto, fotoKlaar,

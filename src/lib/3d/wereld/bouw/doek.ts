@@ -3,6 +3,7 @@ import type { Punt } from '@/lib/3d/spoor/spoorpad';
 import { maakAarde, type Stationsplek } from '@/lib/3d/wereld/aarde/aarde';
 import { OPEN_LUCHT, type Ruimte } from '@/lib/3d/wereld/plaats/ruimte';
 import type { Stationsplaats } from '@/lib/3d/wereld/plaats/stationsplaats';
+import { inRolstoel } from '@/lib/3d/personage/opslag';
 import { maakSpeler } from '@/lib/3d/wereld/speler';
 import type { Plaats } from '@/lib/3d/wereld/typen';
 import { maakIk } from '../spel/ik';
@@ -22,8 +23,8 @@ export interface Hier {
   schuif: (dx: number, dz: number) => void;
 }
 
-export const plekOpKaart = ({ midden, spoorvrij, onder, wereld: { gaten, vervangt } }: Stationsplaats): Stationsplek =>
-  ({ midden, gaten, vervangt, onder, spoorvrij });
+export const plekOpKaart = ({ midden, spoorvrij, wereld: { gaten, vervangt } }: Stationsplaats): Stationsplek =>
+  ({ midden, gaten, vervangt, spoorvrij });
 
 export function maakLeegToneel(canvas: HTMLCanvasElement, opties: Doekopties) {
   const toneel = maakToneel(canvas, opties);
@@ -41,9 +42,10 @@ export function maakDoek(toneel: ReturnType<typeof maakLeegToneel>, station: Sta
   }));
   const kijker = maakKijker(toneel, () => hier?.ruimte() ?? OPEN_LUCHT, (ik) => hier?.inLift(ik) ?? null);
   kijker.kijk.hoek = station.begin.hoek;
+  const speler = maakSpeler(station.begin);
+  speler.zetRolstoel(inRolstoel());
   return {
-    toneel, aarde, kijker,
-    speler: maakSpeler(station.begin),
+    toneel, aarde, kijker, speler,
     ik: bewaar(maakIk(toneel.scene)),
     geluid: bewaar(maakWereldgeluid()),
     /** Vanaf nu ben je in dit station. */

@@ -42,6 +42,9 @@ export function maakSpeler(begin: Stand) {
     route: benen.route,
     onderweg: benen.onderweg,
     isLoper: benen.isLoper,
+    /** Zit je in een rolstoel? */
+    rijdt: benen.rijdt,
+    zetRolstoel: benen.zetRolstoel,
     stop: benen.stop,
     volg(nieuw: readonly Plaats[], wensen?: Loopwensen) {
       if (bezig === 'lopen') benen.volg(nieuw, wensen);

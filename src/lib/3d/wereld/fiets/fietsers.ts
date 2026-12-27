@@ -1,0 +1,108 @@
+import { volgRijroute, type Rijdbaar, type Routefietser } from '../../fiets';
+import { willekeurigUiterlijk } from '../../personage/willekeurig';
+import type { Houding, Plaats } from '../typen';
+import { maakFietsersbeeld } from './fietsersbeeld';
+import { maakStraatkaart } from './straatkaart';
+
+/** Genoeg om de straat te laten leven, weinig genoeg voor een telefoon. */
+const AANTAL = 6;
+const WERK_MS = 1.5;
+/** Bomen en lantaarns staan er even later dan de straat; pas daarna lezen we waar je kunt rijden. */
+const NA_STRAAT_S = 4;
+/** Dichterbij verschijnt en verdwijnt niemand. */
+const UIT_BEELD_M = 60;
+const TUSSEN_M = 6;
+/** Wie zo lang niet vooruitkomt, begint ergens anders opnieuw. */
+const VAST_S = 15;
+/** Lager dan dit ben je bij de treinen en zie je de straat niet. */
+const DIEP_M = -3;
+const KOUD = [10, 11, 0, 1, 2];
+
+interface Opzet {
+  rijdbaar: Rijdbaar;
+  straal: number;
+  ligt: () => boolean;
+  /** Weinig beweging: dan rijdt er niemand rond. */
+  rustig: boolean;
+  toeval?: () => number;
+}
+
+interface Omgeving {
+  /** De mensen op straat. */
+  mensen: readonly Houding[];
+  oog: Plaats;
+}
+
+interface Rijder {
+  rit: Routefietser;
+  verst: number;
+  stil: number;
+  houding: Houding | null;
+}
+
+function maakMensen(toeval: () => number) {
+  const koud = KOUD.includes(new Date().getMonth());
+  return Array.from({ length: AANTAL }, () => {
+    const uiterlijk = willekeurigUiterlijk(toeval, { koud, leeftijd: toeval() < 0.3 ? 'tiener' : 'volwassen' });
+    Object.assign(uiterlijk.accessoires, { koffer: null, stok: false, inHand: 'niets' });
+    return uiterlijk;
+  });
+}
+
+/** Andere fietsers in de buurt: ze rijden dwars door de wijk, houden rechts en stoppen voor jou en voor voetgangers. */
+export function maakFietsers({ rijdbaar, straal, ligt, rustig, toeval = Math.random }: Opzet) {
+  /** Alleen waar je echt mag fietsen: een ander stapt onderweg niet af. */
+  const straat: Rijdbaar = (plek) => {
+    const grond = rijdbaar(plek);
+    return grond?.soort === 'voetgebied' ? null : grond;
+  };
+  const kaart = maakStraatkaart(straat, straal);
+  const beeld = maakFietsersbeeld(maakMensen(toeval));
+  const rijders: Rijder[] = [];
+  let wacht = NA_STRAAT_S;
+  const ver = (a: Plaats, b: Plaats) => Math.hypot(a.x - b.x, a.z - b.z);
+
+  function nieuweRit(ik: Plaats): Rijder | null {
+    const route = kaart.rit(toeval);
+    if (!route) return null;
+    const rit = volgRijroute(route, { begin: 3 + toeval() * route.length * 0.5, tempo: 3.8 + toeval() * 1.4 });
+    const hier = rit.stand();
+    const vrij = straat(hier) && ver(hier, ik) > UIT_BEELD_M && rijders.every((ander) => ver(ander.rit.stand(), hier) > TUSSEN_M);
+    return vrij ? { rit, verst: rit.langs(), stil: 0, houding: null } : null;
+  }
+
+  function rijd(rijder: Rijder, sec: number, ik: Houding, mensen: readonly Houding[]) {
+    const anderen = rijders.filter((ander) => ander !== rijder).map(({ rit }) => rit.alsWeggebruiker());
+    const lopers = mensen.map((mens) => ({ plek: mens, soort: 'voetganger' as const }));
+    const speler = { plek: ik, hoek: ik.hoek, snelheid: ik.snelheid, soort: 'speler' as const };
+    rijder.rit.ververs(sec, straat, [speler, ...anderen, ...lopers]);
+    const verder = rijder.rit.langs() > rijder.verst + 0.5;
+    [rijder.stil, rijder.verst] = verder ? [0, rijder.rit.langs()] : [rijder.stil + sec, rijder.verst];
+  }
+
+  return {
+    groep: beeld.groep,
+    zetLicht: beeld.zetLicht,
+    mensen: () => rijders.flatMap(({ houding }) => (houding ? [{ houding }] : [])),
+    ververs(sec: number, ik: Houding, { mensen, oog }: Omgeving) {
+      beeld.groep.visible = ik.y > DIEP_M;
+      if (rustig || !ligt() || (wacht -= sec) > 0 || !kaart.werk(WERK_MS) || !beeld.groep.visible) return;
+      // Hooguit één nieuwe rit per keer: een weg zoeken kost even tijd.
+      const weg = rijders.findIndex(({ rit, stil }) => (rit.klaar() || stil > VAST_S) && ver(rit.stand(), ik) > UIT_BEELD_M);
+      const nieuw = weg >= 0 || rijders.length < AANTAL ? nieuweRit(ik) : null;
+      if (nieuw) rijders.splice(weg >= 0 ? weg : rijders.length, weg >= 0 ? 1 : 0, nieuw);
+      const opStraat = mensen.filter(({ y }) => Math.abs(y) < 1);
+      rijders.forEach((rijder, i) => {
+        const klaar = rijder.rit.klaar();
+        if (!klaar) rijd(rijder, sec, ik, opStraat);
+        // Aan het eind van de rit wacht iemand met een voet aan de grond, tot je uit de buurt bent.
+        const stand = rijder.rit.stand();
+        rijder.houding = beeld.zet(i, klaar ? { ...stand, snelheid: 0 } : stand, rijder.houding ? sec : 0);
+      });
+      beeld.klaar(oog, rijders.length);
+    },
+    opruimen: beeld.opruimen,
+  };
+}
+
+export type Fietsers = ReturnType<typeof maakFietsers>;

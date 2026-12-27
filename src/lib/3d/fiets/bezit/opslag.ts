@@ -2,7 +2,9 @@ import type { Stand } from '../../wereld/typen';
 import type { Fietstype } from '../typen';
 import { FIETSSOORTEN } from '../vorm/soorten';
 
-const SLEUTEL = 'ovisual.fiets';
+/** Je eigen fiets en je huurfiets worden los van elkaar onthouden. */
+const SLEUTELS = { eigen: 'ovisual.fiets', huur: 'ovisual.huurfiets' } as const;
+type Welke = keyof typeof SLEUTELS;
 const VERSIE = 1;
 
 /** Waar een fiets staat: in een rek, of ergens op straat. Meters gelden rond dit station. */
@@ -34,9 +36,9 @@ function leesPlaats(waarde: unknown): Fietsplaats | null {
 }
 
 /** Leest waar je fiets staat. Is het geheugen kapot of van een andere versie, dan is het antwoord `null` en begin je opnieuw. */
-export function leesFiets(opslag: Opslag | null = veiligeOpslag()): Fietsgeheugen | null {
+export function leesFiets(opslag: Opslag | null = veiligeOpslag(), welke: Welke = 'eigen'): Fietsgeheugen | null {
   try {
-    const ruw: unknown = JSON.parse(opslag?.getItem(SLEUTEL) ?? 'null');
+    const ruw: unknown = JSON.parse(opslag?.getItem(SLEUTELS[welke]) ?? 'null');
     if (!isObject(ruw) || ruw.versie !== VERSIE) return null;
     const plaats = leesPlaats(ruw.plaats);
     if (!plaats || !isTekst(ruw.type) || !Object.hasOwn(FIETSSOORTEN, ruw.type)) return null;
@@ -47,11 +49,20 @@ export function leesFiets(opslag: Opslag | null = veiligeOpslag()): Fietsgeheuge
   }
 }
 
-export function bewaarFiets(fiets: Fietsgeheugen, opslag: Opslag | null = veiligeOpslag()) {
+export function bewaarFiets(fiets: Fietsgeheugen, opslag: Opslag | null = veiligeOpslag(), welke: Welke = 'eigen') {
   try {
-    opslag?.setItem(SLEUTEL, JSON.stringify({ versie: VERSIE, ...fiets }));
+    opslag?.setItem(SLEUTELS[welke], JSON.stringify({ versie: VERSIE, ...fiets }));
   } catch {
     // Vol of geblokkeerd geheugen: dan onthouden we het alleen tot je de pagina sluit.
+  }
+}
+
+/** Na het inleveren is er niets meer om te onthouden. */
+export function vergeetFiets(opslag: Opslag | null = veiligeOpslag(), welke: Welke = 'eigen') {
+  try {
+    opslag?.removeItem(SLEUTELS[welke]);
+  } catch {
+    // Geblokkeerd geheugen: daar stond dan ook niets in.
   }
 }
 

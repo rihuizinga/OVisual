@@ -44,14 +44,23 @@ interface Opzet {
   vraagBeeld: () => void;
 }
 
+/** De luchtfoto onder de straten, zichtbaar zodra die er liggen. */
+function legFotoOnder(delen: readonly Gronddeel[], openingen: Opzet['openingen'], foto: Opzet['grond']['foto'], straal: number) {
+  // Onder diep water ligt geen foto: op die diepte loopt hij dwars door ruimtes onder de straat, zoals een fietsenstalling.
+  const [diep, gewoon] = [delen.filter(({ diepte }) => diepte), delen.filter(({ diepte }) => !diepte)];
+  const open = [...openingen, ...diep.map(({ ringen }) => ringen[0]!)];
+  const onder = maakOndergrond(foto, Math.min(PEILHOOGTE.laag, ...gewoon.map(hoogteVan)), open, straal);
+  onder.visible = false;
+  return onder;
+}
+
 /** Echte straten, stoepen, groen en water rond een wandelaar. Tot ze klaar zijn, blijft de luchtfoto liggen. */
 export function maakBuitengrond(opzet: Opzet) {
   const { grond, midden, kaart, openingen, bodemOpen = [], straal = STRAAL_M, begin = [0, 0], fotoKlaar, maand, vraagBeeld } = opzet;
   const delen = 'delen' in kaart ? kaart.delen : leesKaart(kaart, midden);
   const verte: Verte = { foto: { value: grond.foto }, maat: { value: straal * 2 }, cirkel: grond.cirkel };
   const vorm = maakStraatvorm(verte);
-  const onder = maakOndergrond(grond.foto, Math.min(PEILHOOGTE.laag, ...delen.map(hoogteVan)), [...openingen, ...bodemOpen], straal);
-  onder.visible = false;
+  const onder = legFotoOnder(delen, [...openingen, ...bodemOpen], grond.foto, straal);
   // De straten verderop hebben een andere straal; het plein hoort alleen bij die van het station.
   const plein = straal === STRAAL_M ? maakStationsplein({ delen, midden, cirkel: grond.cirkel, maand }) : null;
   const buurt = plein && maakBuurt({ delen, midden, cirkel: grond.cirkel, maand });

@@ -98,8 +98,7 @@ export function maakKijker(
   /** In de trein houdt de gewone camera zijn afstand, los van de wanden: anders schiet hij bij het instappen door je hoofd. */
   const vrijuit: Omgeving = { dicht: [], hoogtes: () => LUCHT };
   return {
-    ...{ kijk, dicht, laag },
-    zoom: () => zoom,
+    ...{ kijk, dicht, laag }, zoom: () => zoom,
     zetZoom: (nieuw: number) => void (zoom = nieuw),
     zoomMet: (factor: number) => (vast.actief() ? zoom : (zoom = zoomMet(zoom, factor))),
     /** Zolang dit geen null is, staat de camera daar stil, wat je ook doet. */
@@ -122,10 +121,11 @@ export function maakKijker(
     zit(stoel: (Stand & { gang?: Plaats; raam?: Plaats }) | null) {
       const was = bijRaam;
       bijRaam = stoel?.gang ? leunOver(stoel, stoel.gang, stoel.raam) : null;
-      if (bijRaam && !was) [kijk.hoek, kijk.helling] = [kijkNaarRaam(stoel!, stoel!.gang!, stoel!.raam), HELLING_ZITTEND];
+      if (was && !bijRaam) gangbeeld.vanStoel();
+      else if (bijRaam && !was) [kijk.hoek, kijk.helling] = [kijkNaarRaam(stoel!, stoel!.gang!, stoel!.raam), HELLING_ZITTEND];
     },
     doorMuur: () => (gangbeeld.actief() ? 0 : volg.doorMuur()),
-    doorEigenOgen: () => volg.doorEigenOgen() && !gangbeeld.actief() && !liftbeeld.binnen() && !vast.actief(),
+    doorEigenOgen: () => gangbeeld.doorOgen() || volg.doorEigenOgen() && !gangbeeld.actief() && !liftbeeld.binnen() && !vast.actief(),
     /** `gang` is hoe je loopt, zodat de camera achter je blijft; null als je vliegt of zit. */
     ververs(sec: number, ik: Plaats, gang: Gang | null, soort: Houdingsoort = {}) {
       opStraat = ik.y > -0.5;

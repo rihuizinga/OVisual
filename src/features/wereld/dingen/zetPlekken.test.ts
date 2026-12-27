@@ -62,6 +62,7 @@ test('zit je naast iemand, dan staat opstaan onder de knop van je buur, en bedek
 
 test('de knoppen komen naast je hoofd en nooit ervoor, waar het ding ook staat', () => {
   const { vak, kaart, echt } = maak();
+  echt.removeAttribute('data-altijd');
   const ik = { x: 0.5, boven: 0.3, onder: 0.4 };
   for (const x of [0.05, 0.3, 0.5, 0.52, 0.7, 0.95]) {
     zetPlekken(vak, { ding: { x, y: 0.42 }, rondom: [], ik });
@@ -75,6 +76,7 @@ test('de knoppen komen naast je hoofd en nooit ervoor, waar het ding ook staat',
 
 test('naast het midden wisselen de knoppen niet steeds van kant', () => {
   const { vak, echt } = maak();
+  echt.removeAttribute('data-altijd');
   const ik = { x: 0.5, boven: 0.3, onder: 0.4 };
   zetPlekken(vak, { ding: { x: 0.3, y: 0.42 }, rondom: [], ik });
   zetPlekken(vak, { ding: { x: 0.52, y: 0.42 }, rondom: [], ik });
@@ -114,4 +116,16 @@ test('spreekt de omroeper, dan blijven alle knoppen onder die tekst', () => {
   maat(omroep, { offsetHeight: 0 });
   zetPlekken(vak, { ding: { x: 0.5, y: 0.2 }, rondom: [] });
   expect(kaart()[1]).toBe(72);
+});
+
+test('zit je op een bank, dan hangt Sta op naast je lijf, onder je hoofd en zonder lijn eroverheen', () => {
+  const { vak, kaart, steel, echt } = maak();
+  const ik = { x: 0.5, boven: 0.5, onder: 0.56 };
+  zetPlekken(vak, { ding: { x: 0.5, y: 0.78 }, rondom: [], ik });
+  const [links, boven] = kaart();
+  expect(links).toBeGreaterThan(BREED / 2 + 0.06 * HOOG * 0.45);
+  expect(boven).toBeGreaterThanOrEqual(Math.floor(0.56 * HOOG));
+  expect(boven + 90).toBeLessThan(0.75 * HOOG);
+  expect(steel()).toBe('0px');
+  expect(echt.hasAttribute('data-op-plek')).toBe(true);
 });

@@ -6,7 +6,7 @@ import type { Loopwereld } from '../gang/lopen';
 import type { Stappenkiezer } from '../plannen';
 import type { Zicht } from '../plek/zicht';
 import type { Reiziger } from '../typen';
-import { maakAankomst } from './aankomst';
+import { maakAankomst, neemUitTrein } from './aankomst';
 import { maakAanBoord } from './aanBoord';
 import type { Bestemmingen } from './bestemming';
 import { maakDeurbeurt } from './deurbeurt';
@@ -83,6 +83,7 @@ export function maakPerrondienst(opzet: Perronopzet) {
     const bezoek = bezoekVan(halte);
     if (halte.fase === 'komt' && !bezoek.gevuld && bezoek.deuren.length > 0) bezoek.gevuld = komAan(halte);
     if (!isOpen(halte)) return erin.forEach(sluitAf);
+    neemUitTrein(halte, bezoek.deuren, opzet);
     for (const r of erin) laatLos(r, bezoek.deuren);
     if (kijk) roepOp(halte);
     const open = openDeuren(halte);

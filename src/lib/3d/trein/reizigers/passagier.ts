@@ -15,6 +15,10 @@ export interface Passagier {
   maat: Passagier | null;
   /** Wordt deze persoon aangesproken? Dan kijkt die op en laat liggen wat die deed. */
   aandacht: () => Aandacht | null;
+  /** Zolang de conducteur ervoor staat: wat iemand daarbij doet. */
+  controle?: Partial<Personagehouding> | null;
+  /** Werkt in de trein, en is dus geen reiziger. */
+  dienst?: 'conducteur';
 }
 
 const RITTEN = 1_000;

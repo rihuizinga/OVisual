@@ -133,11 +133,12 @@ function maakIkstap(bouw: Wereldbouw, invoer: Invoer, { acties: { wandeling }, d
 }
 
 /** Wat er om je heen leeft op het station; in een rijdende trein staat dat stil. */
-function maakLeefstap({ station, toneel, winkels, reizigers, halte, fiets, houdDeur, hemel }: Wereldbouw) {
+function maakLeefstap({ station, toneel, winkels, reizigers, controle, halte, fiets, houdDeur, hemel }: Wereldbouw) {
   return (sec: number, houding: Houding, inStation: Plaats, loopt: boolean) => {
     const rit = halte.rit();
     if (rit) {
       reizigers.onderweg(sec, houding);
+      controle?.ververs(sec);
       // De winkels zijn leeg, maar wat je opeet moet wel kleiner worden.
       winkels.ververs(sec, houding);
       return hemel.verversOnderweg(rit.midden());
@@ -155,7 +156,8 @@ function maakLeefstap({ station, toneel, winkels, reizigers, halte, fiets, houdD
 
 /** Zet alles een klein stukje verder in de tijd en meldt waar je bent; het tekenen gebeurt daarna. */
 export function maakStap(bouw: Wereldbouw, invoer: Invoer, doen: Doen, luister: Luisteraars) {
-  const { station, speler, kijker, ligging, ik, toneel, klank, winkels, omstanders, halte, bussen, poortgang, reizigers, fiets } = bouw;
+  const { station, speler, kijker, ligging, ik, toneel, klank, winkels, omstanders } = bouw;
+  const { halte, bussen, poortgang, reizigers, controle, fiets } = bouw;
   const { gebruik } = doen;
   const meld = maakMelder(bouw, doen.acties, luister.bijMelding);
   const [doeIk, leef] = [maakIkstap(bouw, invoer, doen, luister), maakLeefstap(bouw)];
@@ -181,7 +183,7 @@ export function maakStap(bouw: Wereldbouw, invoer: Invoer, doen: Doen, luister: 
     leef(sec, houding, inStation, loopt);
     gebruik.ververs(sec, opFiets ? 0 : houding.snelheid);
     ik.toon(
-      { ...houding, ...spelend, gebaar: (loopt && !opFiets && gebruik.gebaar()) || houding.gebaar }, sec,
+      { ...houding, ...spelend, gebaar: (loopt && !opFiets && gebruik.gebaar()) || houding.gebaar, ...controle?.houding() }, sec,
       {
         trap: loopt ? station.navigatie.trapBij(houding) : null,
         reik: gebruik.reik(), scan: gebruik.scan(), lezer: poortgang.lezer(), route: speler.route(), oog,

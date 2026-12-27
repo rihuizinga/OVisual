@@ -69,8 +69,7 @@ function maakBuiten({ overdracht: { plan: { baan, stops } }, toneel, ondergronds
 export function maakOnderweg(opzet: Opzet) {
   const { overdracht, toneel, navigatie, basis, bijOmroep = () => {} } = opzet;
   const { trein, plan: { baan, volgende } } = overdracht;
-  const { langs: hier } = trein.naarTrein(overdracht.ik);
-  const stelsel = recht({ ...overdracht.ik, y: basis + SPOOR_Y }, trein, hier);
+  const stelsel = recht({ ...overdracht.ik, y: basis + SPOOR_Y }, trein, trein.naarTrein(overdracht.ik).langs);
   const loopdeel: Loopdeel = trein.loopdeelIn(stelsel);
   const rit = maakTussenrit(baan.stops[0]! + overdracht.langs, baan.stops[1]! - OVERNAME_M, TOP_MS);
   const { buiten, landschap } = maakBuiten(opzet, rit.langs());
@@ -79,7 +78,7 @@ export function maakOnderweg(opzet: Opzet) {
   const haalVloerWeg = navigatie.voegToe({ vloeren: loopdeel.vloeren, hindernissen: loopdeel.hindernissen });
   const roepOm = maakOmroepbeurt(overdracht, bijOmroep);
   const info = maakReisinformatie(overdracht, trein.zetScherm);
-  let ik: Plaats = overdracht.ik;
+  let [ik, nogSec]: [Plaats, number] = [overdracht.ik, Infinity];
   const lokaal = (plek: Plaats) => ({ ...stelsel.terug(plek.x, plek.z), hoogte: plek.y - stelsel.spoorhoogte });
 
   /** Legt de baan zo onder de trein dat hij bij de speler precies klopt; verderop buigt de trein met het spoor mee. */
@@ -113,7 +112,7 @@ export function maakOnderweg(opzet: Opzet) {
       leg();
       landschap.ververs();
       trein.ruiten.stap(sec, toneel, spiegelstand(trein, ik, landschap.donker(rit.langs() + trein.lengte / 2 - lokaal(ik).langs)));
-      roepOm((info.aankomst() - nu) / 1000);
+      roepOm((nogSec = (info.aankomst() - nu) / 1000));
       trein.ververs(sec, ik, mensen);
       return rit.isEr();
     },
@@ -126,13 +125,14 @@ export function maakOnderweg(opzet: Opzet) {
     ruimte: { dicht: (x: number, y: number, z: number): boolean => isBuiten(trein, { x, y, z }) },
     /** Voor de zon en het weer: waar je nu ongeveer bent. */
     midden: landschap.midden,
-    /** Meters tot het volgende station. */
-    nogMeters: () => baan.stops[1]! - rit.langs(),
+    /** Meters en seconden tot het volgende station. */
+    nogMeters: () => baan.stops[1]! - rit.langs(), nogSec: () => nogSec,
     zetLampen: landschap.zetLampen,
-    /** Ruimt het landschap op en geeft de trein door aan het volgende station; of helemaal weg, met `trein.opruimen()`. */
+    /** Ruimt op, laat mensen bij de deur wachten en geeft de trein door; of helemaal weg, met `trein.opruimen()`. */
     stop() {
       haalVloerWeg();
       trein.ruiten.uit();
+      trein.uitstap?.vraag();
       groep.remove(trein.groep);
       landschap.opruimen();
       return { ...overdracht, plan: { ...overdracht.plan, stops: info.stops() }, ik, lokaal: lokaal(ik), hoek: stelsel.hoek(0, [0, -1]) };

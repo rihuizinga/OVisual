@@ -1,4 +1,5 @@
 import { maakToeval, type Toeval } from '@/lib/rekenen/toeval';
+import type { Omgeving } from '@/lib/gesprek';
 import type { Weer } from '@/services/ov/types';
 import { maakDrukte, type Omstander, type Poorten, type RustigeNavigatie } from '../navigatie';
 import type { Stationswereld } from '../station/typen';
@@ -53,6 +54,8 @@ export interface Opzet {
   treinen?: () => readonly Haltetrein[];
   /** Wie er op een stoel zit in de trein waar de speler in is, ook onderweg. */
   passagiers?: () => readonly Passagier[];
+  /** Wat de conducteur in de trein van je weet, voor een gesprek. */
+  bijDienst?: () => Partial<Omgeving>;
   /** Welk station dit is, voor gesprekken. */
   plaats?: { code: string; naam: string };
   /** Wat mensen zeggen; zonder teksten kun je met niemand praten. */
@@ -159,9 +162,8 @@ export function maakReizigers(opzet: Opzet) {
   const beeld = maakBeeld(reizigers, kleerkast);
   let perron: Perrondienst | null = null;
   const { speler, volg, wereld, zicht, plekken, kies, leven, portier, zwart } = maakOmgeving(opzet, toeval, kleerkast, () => perron);
-  let vertrekken: readonly Vertrektijd[] = [];
+  let [vertrekken, gewenst, weer]: [readonly Vertrektijd[], number, Weer | null] = [[], 0, null];
   const doelen = maakBestemmingen(() => vertrekken, nu);
-  let [gewenst, weer]: [number, Weer | null] = [0, null];
   const loopRond = maakRonde({ wereld, leven, beeld, zicht, speler, zwart });
   const instroom = maakInstroom({
     reizigers, plekken, navigatie, zicht: zicht.ziet, toeval, kies, kleerkast,
@@ -170,14 +172,14 @@ export function maakReizigers(opzet: Opzet) {
   });
   const aanwezig = () => reizigers.filter((r) => r.aanwezig);
   const tel = () => (gewenst = Math.min(meeste - (opzet.treinen ? VOOR_DE_TREIN : 0), schatReizigers(nu(), vertrekken)));
-
+  const vastePlek = { plekken: vast, station: plaats, dienst: opzet.bijDienst };
   const praat = opzet.teksten && maakPraat({
     ...opzet, teksten: opzet.teksten, mensen: aanwezig, speler, toeval, rustig,
-    omgeving: (r) => omgevingVan(r, navigatie, { plekken: vast, station: plaats, weer, vertrekken: doelen.treinenVan(r), moment: nu() }),
+    omgeving: (r) => omgevingVan(r, navigatie, { ...vastePlek, weer, vertrekken: doelen.treinenVan(r), moment: nu() }),
   });
   if (opzet.treinen) {
     perron = (rustig ? maakRustigPerron : maakPerrondienst)({
-      treinen: opzet.treinen, mensen: aanwezig, wereld, kies, zicht: zicht.ziet, toeval, ik: () => speler.plek, zetNeer: instroom.zetNeer,
+      treinen: opzet.treinen, mensen: aanwezig, wereld, kies, zicht: zicht.ziet, toeval, ik: () => speler.plek, ...instroom,
       druk: () => gewenst / meeste, ruimte: () => meeste - aanwezig().length,
       komtZo: (er) => naderend(er, nu(), er.map(({ spoor }) => spoor)) > 0, bestemmingen: doelen,
       ...maakAfscheid(praat, leven, beeld),
@@ -185,7 +187,6 @@ export function maakReizigers(opzet: Opzet) {
   }
   const vulAan = maakAanvulling(instroom, leven, toeval, rustig);
   instroom.vul(tel());
-
   return {
     groep: beeld.groep,
     /** Echte vertrektijden: vlak voor een vertrek is het drukker. */

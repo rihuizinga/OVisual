@@ -1,6 +1,7 @@
 import type { Schapsoort } from '@/lib/winkel/producten';
 import { grill } from './grill';
 import { openKiosk, pastOpenKiosk } from './kiosk';
+import { perronkiosk } from './perronkiosk';
 import { NAAR_LINKS, NAAR_VOREN } from './stelsel';
 import type { Sluis, Winkelmaat } from './typen';
 import { BAK, BAK_M, DEUR_M, HOEK_M, KOELING, SCHAP, Zetter, type Opstelling } from './zetter';
@@ -161,6 +162,7 @@ export function zetMeubels(maat: Winkelmaat): Opstelling {
     case 'winkel': return buurtwinkel(maat, { wand: ['cadeau', 'lezen'], midden: ['cadeau'], deuren: 2 });
     case 'snacks': return automatiek(maat);
     case 'grill': return grill(maat);
+    case 'perronkiosk': return perronkiosk(maat);
     default: return bediening(maat);
   }
 }

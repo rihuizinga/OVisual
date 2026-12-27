@@ -26,10 +26,12 @@ interface Opzet {
   gevraagd?: () => boolean;
   /** Waar je nu heen kijkt. */
   kijkhoek?: () => number;
+  /** Staat je trein stil met open deuren? Dan loop je hiermee in één keer van je stoel naar het perron; anders null. */
+  uitstappen?: () => (() => void) | null;
 }
 
 /** Gaan zitten en weer opstaan, op elke stoel en bank. Je staat altijd op waar je vandaan kwam. */
-export function maakZitten({ stoelen, mensen, speler, navigatie, kijkhoek, gevraagd = () => false }: Opzet) {
+export function maakZitten({ stoelen, mensen, speler, navigatie, kijkhoek, uitstappen, gevraagd = () => false }: Opzet) {
   function plekErvoor({ x, y, z, hoek, gang }: Stoel): Plaats | null {
     const voor = gang ?? { x: x + Math.sin(hoek) * ERVOOR_M, y, z: z - Math.cos(hoek) * ERVOOR_M };
     const vloer = navigatie.vloerBij(voor);
@@ -66,7 +68,10 @@ export function maakZitten({ stoelen, mensen, speler, navigatie, kijkhoek, gevra
       const { gang, bijStoel } = stoel;
       // In de trein kijk je door je eigen ogen en zie je je stoel niet.
       const plek = () => (gang ? plekOmOpTeStaan(stoel, gang, kijkhoek?.() ?? stoel.hoek) : stoel);
-      return [{ id: OPSTAAN, naam: 'Je zit', plek, bereik: 1, handelingen: () => [opstaan, ...(bijStoel?.() ?? [])] }];
+      const eruit = gang ? uitstappen?.() : null;
+      const uit = eruit ? [{ id: 'uitstappen', naam: 'Uitstappen', doe: eruit }] : [];
+      const handelingen = () => [opstaan, ...uit, ...(bijStoel?.() ?? [])];
+      return [{ id: OPSTAAN, naam: 'Je zit', plek, bereik: 1, handelingen }];
     }
     return inBuurt(speler.stand()).flatMap(stoelding);
   }

@@ -7,9 +7,11 @@ import type { Stationswereld, Stationswinkel } from '../../station/typen';
 import type { Afval } from '../../wereld/afval/afval';
 import type { Bedienbaar, Plaats } from '../../wereld/typen';
 import { IK } from '../bouwWinkel';
+import type { Winkelsoort } from '../indeling/typen';
 import type { Wegennet } from '../mensen/wegzoeker';
 import type { Winkelmens } from '../mensen/winkelmensen';
 import { maakHandproducten, type Handproducten } from '../product/inHand';
+import { maakKioskhuizen } from './kioskhuizen';
 import { achterDeWanden, isBinnen } from './wanden';
 import { maakAf, type Werk } from '../werk';
 import { maakAanloop } from './aanloop';
@@ -21,12 +23,16 @@ import { maakMensenbeeld, type Mensenbeeld } from './mensenbeeld';
 import { maakZaak, type Winkelnieuws, type Zaak } from './zaak';
 
 /** Kleiner past er niets werkends in; anders zou de inrichting door de wanden steken. */
-const [KLEINST, MUURTJE] = [{ breed: 3, diep: 3, hoog: 2.4 }, { breed: 1, diep: 0.8, hoog: 2.2 }];
+const KLEINST = { breed: 3, diep: 3, hoog: 2.4 };
+const KLEINER: Partial<Record<Winkelsoort, typeof KLEINST>> = {
+  snacks: { breed: 1, diep: 0.8, hoog: 2.2 }, perronkiosk: { breed: 2.7, diep: 3, hoog: 2.5 },
+};
 
 /** Geef dit als `eigenInrichting` aan `bouwStationswereld`: deze panden blijven leeg voor `richtWinkelsIn`. */
 export function isWerkendeWinkel({ soort, pand }: Pick<Stationswinkel, 'soort' | 'pand'>): boolean {
-  const minst = soort === 'snacks' ? MUURTJE : KLEINST;
-  return soort !== null && pand.breed >= minst.breed && pand.diep >= minst.diep && pand.hoog >= minst.hoog;
+  if (soort === null) return false;
+  const minst = KLEINER[soort] ?? KLEINST;
+  return pand.breed >= minst.breed && pand.diep >= minst.diep && pand.hoog >= minst.hoog;
 }
 
 interface Opzet extends Winkelnieuws {
@@ -68,6 +74,11 @@ function maakBouw({ station, navigatie, toeval, drukte: vol, opeten, waar, poort
   const aanloop = maakAanloop(navigatie, toeval);
   const beeld: { los: Handproducten | null; hand: Hand | null; mensen: Mensenbeeld | null } = { los: null, hand: null, mensen: null };
   const bemensing = maakBemensing(panden, zaken, vol);
+  const huizen = maakKioskhuizen(panden);
+  if (huizen) {
+    groep.add(huizen.groep);
+    weghalen.push(navigatie.voegToe({ vloeren: [], hindernissen: huizen.hindernissen }), huizen.opruimen);
+  }
   const ver = ({ pand: { plek } }: Stationswinkel) => Math.hypot(plek.x - waar().x, plek.z - waar().z);
   const dichtst = () => Math.min(...panden.map(ver));
 
@@ -113,7 +124,7 @@ function maakBouw({ station, navigatie, toeval, drukte: vol, opeten, waar, poort
     beeld.mensen = null;
     groep.removeFromParent();
   }
-  return { panden, zaken, bemensing, groep, beeld, ploeg, ontruim };
+  return { panden, zaken, bemensing, huizen, groep, beeld, ploeg, ontruim };
 }
 
 /**
@@ -124,18 +135,20 @@ export function richtWinkelsIn({ ik: begin, tas = maakEigenTas(), drukte = 1, ..
   let ik = begin;
   const waar = () => ik;
   const opeten = maakOpeten({ tas, afval: opzet.afval, wie: IK, plek: waar });
-  const { panden, zaken, bemensing, groep, beeld, ploeg, ontruim } = maakBouw({ ...opzet, ik, tas, drukte, opeten, waar });
+  const { panden, zaken, bemensing, huizen, groep, beeld, ploeg, ontruim } = maakBouw({ ...opzet, ik, tas, drukte, opeten, waar });
   const lijst = () => [...zaken.values()];
   const geladen = new Set<Zaak>();
 
   return {
+    /** Hoe ver het rolluik van elke perronkiosk dicht is, van 0 tot 1. */
+    kioskluiken: () => [...(huizen?.dicht ?? [])],
     /** Hoort op nul te staan, naast `station.groep` en niet erin: die groep is gedraaid. */
     groep, tas,
     /** Van de winkels die er al staan. Ze zitten vanzelf ook in de navigatie. */
     vloeren: () => lijst().flatMap((zaak) => zaak.vloeren),
     /** Voor de camera; de navigatie heeft ze al. Ben je binnen, dan hoort alles achter de wanden erbij. */
     hindernissen: () => [
-      ...lijst().flatMap(({ binnen }) => binnen.hindernissen),
+      ...lijst().flatMap(({ binnen }) => binnen.hindernissen), ...(huizen?.hindernissen ?? []),
       ...panden.filter(({ id, pand }) => zaken.has(id) && isBinnen(pand, ik)).flatMap(({ id, pand }) =>
         achterDeWanden(pand, [...opzet.station.hindernissen, ...zaken.get(id)!.binnen.hindernissen])),
     ],
@@ -176,6 +189,7 @@ export function richtWinkelsIn({ ik: begin, tas = maakEigenTas(), drukte = 1, ..
         if (!dichtbij && geladen.delete(zaak)) zaak.binnen.laatLos();
         if (dichtbij) geladen.add(zaak);
       }
+      huizen?.ververs(sec, (id) => zaken.get(id)?.omhoog() ?? false);
       beeld.mensen?.ververs(sec, oog, ik);
       beeld.hand?.ververs(sec);
     },

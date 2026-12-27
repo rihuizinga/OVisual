@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BEGIN, BUIG, DIEPTE, pasFragmentAan, type Opties } from './shaders';
-import { maakKijkgat } from '../kijkgat';
+import { voegTreingatToe } from '../../materiaal/doorkijk';
 import type { Ruitspiegel } from '../ruitspiegel';
 import type { Spoorbocht } from './spoorbocht';
 
@@ -46,7 +46,9 @@ function buig<T extends THREE.Material>(materiaal: T, buiging: Buiging, opties: 
         vec3 transformed = vec3(opSpoor.x, recht.y, opSpoor.y) + draai(vec3(0.0, 0.0, recht.z), opSpoor.zw);`);
     pasFragmentAan(shader, opties);
     // Wat tussen de camera en je personage staat, valt weg: binnen als je er loopt, en ook de buitenwand als je uitstapt.
-    if (!opties.glas) maakKijkgat(shader, opties.wand ? 'WAND' : opties.kop ? 'LAMP' : null);
+    // De schaduw houdt zijn vorm.
+    if (opties.glas || materiaal instanceof THREE.MeshDepthMaterial) return;
+    voegTreingatToe(shader, opties.wand ? 'WAND' : opties.kop ? 'LAMP' : null);
   };
   materiaal.customProgramCacheKey = () => `trein-${soort}`;
   return materiaal;

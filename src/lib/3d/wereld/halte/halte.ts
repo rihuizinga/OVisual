@@ -1,15 +1,11 @@
 import * as THREE from 'three';
 import type { Aanwezige } from '@/lib/3d/trein/bediening/bediening';
-import { dichtsteDeur } from '@/lib/3d/trein/halte/instapdeur';
 import { maakTreinen } from '@/lib/3d/trein/halte/maakTreinen';
-import type { Bestemmingsgroep } from '../spel/bestemmingen';
-import type { Houding, Plaats, Stand } from '../typen';
+import type { Houding, Plaats } from '../typen';
 import { maakInstapmelder } from './berichten';
 import { tekenConducteurs } from './conducteurs';
-import { maakInstapwens } from './instapwens';
+import { maakKeuzes } from './keuzes';
 import { maakTreinzicht } from './treinzicht';
-import { naastStoelen, vanuitTrein } from './inTrein';
-import { maakUitstap } from './uitstap';
 
 type Opzet = Parameters<typeof maakTreinen>[0];
 
@@ -34,10 +30,8 @@ export function maakHalte(opzet: Opzet & { bijBericht: (tekst: string) => void; 
   const groep = new THREE.Group().add(treinen.groep);
   const beeld = tekenConducteurs(groep);
   let conducteurs: Houding[] = [];
-  const stoelen = () => treinen.mijn()?.trein.zitplekken ?? [];
   const zicht = maakTreinzicht(treinen);
-  const instap = maakInstapwens(opzet.loop);
-  const uitstap = maakUitstap(() => treinen.mijn()?.trein, opzet);
+  const { ververs: volgKeuzes, ...keuzes } = maakKeuzes(treinen, opzet);
 
   return {
     groep,
@@ -50,25 +44,7 @@ export function maakHalte(opzet: Opzet & { bijBericht: (tekst: string) => void; 
     bijGebeurtenis: treinen.bijGebeurtenis,
     bedienbaar: treinen.bedienbaar,
     zitplekken: treinen.zitplekken,
-    /** Waar je heen loopt als je bij deze deur uitstapt. */
-    uitstap,
-    /** Het gangpad naast de dichtstbijzijnde stoel; daar loop je na het instappen heen. */
-    bijStoel: (ik: Plaats): Stand | null => naastStoelen(stoelen(), ik)[0] ?? null,
-    /** De treinen waar je nu in kunt, of een zitplaats als je er al in bent. `gaZitten` gebeurt als je bij de stoel bent. */
-    bestemmingen(ik: Plaats, gaZitten: () => void): Bestemmingsgroep[] {
-      const mijn = treinen.mijn();
-      if (mijn) {
-        const deur = dichtsteDeur(mijn.trein, ik);
-        return vanuitTrein(stoelen(), ik, gaZitten, deur && uitstap(deur.buiten));
-      }
-      const open = treinen.treinen().flatMap((stand) => {
-        const { rit, naam, trein, instappen } = stand;
-        // Net binnen, met de deuren nog dicht: je kunt alvast naar je deur lopen.
-        const deur = instappen ? dichtsteDeur(trein, ik, true) : null;
-        return deur ? [{ id: `trein-${rit}`, naam, plekken: [deur.buiten], na: () => instap.wil(stand) }] : [];
-      });
-      return open.length > 0 ? [{ kop: 'Treinen die er nu staan', bestemmingen: open }] : [];
-    },
+    ...keuzes,
     /** De conducteurs op het perron, om niet doorheen te lopen. */
     mensen: () => conducteurs.map((houding) => ({ houding })),
     binnen: () => treinen.mijn() !== null,
@@ -90,7 +66,7 @@ export function maakHalte(opzet: Opzet & { bijBericht: (tekst: string) => void; 
       const alle = treinen.treinen();
       conducteurs = alle.flatMap(({ conducteur }) => (conducteur ? [conducteur] : []));
       zicht.volg(alle, ik);
-      instap.ververs(ik);
+      volgKeuzes(ik);
       melder.meld(treinen.mijn(), ik);
       beeld.toon(groep.visible && treinen.groep.visible ? alle : [], sec, oog);
       return mee && { plaats: mee.plaats, draai: mee.draai };

@@ -23,7 +23,7 @@ export function persoonVan(r: Reiziger): Persoon {
 }
 
 export function naamVan({ dienst, uiterlijk: { lijf, accessoires } }: Reiziger): string {
-  if (dienst) return 'Conducteur';
+  if (dienst) return dienst === 'conducteur' ? 'Conducteur' : 'Reisinformatie';
   if (lijf.leeftijd === 'kind') return 'Kind';
   if (accessoires.stok) return 'Reiziger met een stok';
   return accessoires.koffer ? 'Reiziger met een koffer' : 'Reiziger';
@@ -38,6 +38,8 @@ export function kruin({ houding: { x, y, z }, uiterlijk: { lijf }, zit }: Reizig
 export function kanPraten(r: Reiziger, navigatie: RustigeNavigatie): boolean {
   // Tijdens zijn ronde komt de conducteur zelf naar je toe.
   if (r.passagier) return !r.dienst || r.houding.scanner === undefined;
+  // Wie achter een balie zit, helpt er één tegelijk.
+  if (r.balie) return !r.balie.bezet;
   return groepVan(r).every(({ loper, zit, nog, rit, fase }) => {
     // In de trein: wie daar blijft, en wie is ingestapt als de trein rijdt.
     if (rit) return fase === 'is er' && (rit.wil === 'blijft' || rit.mee !== null);

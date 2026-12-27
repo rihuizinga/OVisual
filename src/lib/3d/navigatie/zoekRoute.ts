@@ -5,6 +5,7 @@ import { isSmalPoortje, type Rijvraag, type Rolstoel } from './rolstoel/rolstoel
 import { isDoorgang, isTrap, MAX_STAP_M } from './staan';
 import { sleutel, vakVan } from './vakken';
 import type { Werk } from './werk';
+import { gestrand, kanVanRand } from './rolstoel/omweg';
 import { zoekTegemoet } from './rolstoel/tegemoet';
 import { poortmaat, tegenPijl, tegenPoort, voorbij } from './vloeren/poort';
 import {
@@ -25,6 +26,12 @@ const SMAL_M = 0.15;
 const KLEM_M = 0.05;
 /** Sta je al op een trap die je liever mijdt, dan loop je er langs de kortste kant af. */
 const VAN_TRAP_AF_FACTOR = 20;
+/**
+ * Wie niet om een lift vroeg, neemt de trap of roltrap. Een lift kost aan wachten en deuren zo'n 45 meter lopen; drie keer zoveel
+ * betekent dat hij pas wint als hij ook nog ruim een minuut scheelt.
+ */
+const LIEVER_DE_TRAP = 3;
+const metTrap: Kosten = (deel) => (deel.vloer.soort === 'lift' ? LIEVER_DE_TRAP : vloerfactor(deel));
 /** Sta je in een dicht poortje, dan mag de andere kant hoogstens zoveel verder zijn dan de dichtstbijzijnde. */
 const OVERKANT_M = 0.8;
 /** Zo dicht bij het begin mag het voor een rolstoel smaller zijn. */
@@ -104,6 +111,12 @@ function uitDeur(punten: Looppunten, plek: Looppunt, mag: Vloervraag, metKaart: 
   const isOverkant = ({ x, z }: Looppunt) => (x - plek.x) * (eerst.punt.x - plek.x) + (z - plek.z) * (eerst.punt.z - plek.z) < 0;
   const overkant = kansen.find(({ punt, ver }) => isOverkant(punt) && Math.sqrt(ver) < Math.sqrt(eerst.ver) + OVERKANT_M);
   return overkant ? [eerst.punt, overkant.punt] : [eerst.punt];
+}
+
+function beginplekken(punten: Looppunten, uit: Looppunt | null, hier: Looppunt, mag: Vloervraag, metKaart: boolean): Looppunt[] {
+  if (uit) return uitDeur(punten, uit, mag, metKaart);
+  const begin = dichtstbij(punten, hier, mag, metKaart, 'begin');
+  return begin ? [begin] : [];
 }
 
 /** Op de perronrand kom je alleen bij het begin, het eind of een open deur. */
@@ -208,24 +221,22 @@ export function maakRoutezoeker(
     begin: Looppunt, eind: Looppunt, krapMag: Plekvraag, kosten: Kosten, wijze: Zoekwijze, past: Stapvraag | null,
   ): Werk<boolean> {
     const mag: Deurvraag = (deur) => kosten(deur) < Infinity;
+    const smal = new Set<Plaats>();
     for (let poging = 0; poging < POGINGEN; poging++) {
-      const etappes = yield* zoekVloeren(begin, eind, kosten);
-      if (!etappes && poging === 0) return false;
+      const etappes = yield* zoekVloeren(begin, eind, kosten, past && { kan: rolstoelen.kan, smal });
+      const ernaast = past && !etappes ? kansenRond(punten, begin, mag) : [];
+      if (!etappes && poging === 0 && !(yield* kanVanRand(zoekVloeren, rolstoelen.kan, ernaast, begin, eind, kosten))) return false;
       if (!etappes) break;
       if (yield* zoek(begin, eind, krapMag, langsEtappes(etappes, kosten), mag, wijze, past)) return true;
-      // De grove kaart weet niet waar het voor een rolstoel te smal is: dan meteen over alle vloeren zoeken.
-      if (past) break;
-      for (const { deel } of etappes) yield* verdeel(deel);
+      if (past) {
+        const strand = gestrand(etappes, begin, wijze);
+        if (!strand) break;
+        smal.add(strand);
+      } else for (const { deel } of etappes) yield* verdeel(deel);
     }
     const hemelsbreed = (punt: Looppunt) => (kosten(punt.deel) === Infinity ? Infinity : Math.hypot(punt.x - eind.x, punt.z - eind.z));
     return yield* zoek(begin, eind, krapMag, hemelsbreed, mag, wijze, past);
   }
-
-  const beginplekken = (uit: Looppunt | null, hier: Looppunt, mag: Vloervraag, metKaart: boolean): Looppunt[] => {
-    if (uit) return uitDeur(punten, uit, mag, metKaart);
-    const begin = dichtstbij(punten, hier, mag, metKaart, 'begin');
-    return begin ? [begin] : [];
-  };
 
   return function* zoekRoute(
     van: Plaats, naar: Plaats,
@@ -240,16 +251,16 @@ export function maakRoutezoeker(
       const dicht = !isDoorgang(deel, metKaart);
       if (dicht && deel.vloer.poort) dichtePoort = true;
       if (dicht || (zonderLiften && deel.vloer.soort === 'lift') || (rolstoel && isSmalPoortje(deel.vloer))) return Infinity;
-      if (!(zonderTrappen || rolstoel) || (!isTrap(deel) && !isDraaideur(deel))) return vloerfactor(deel);
+      if (!(zonderTrappen || rolstoel)) return metTrap(deel);
+      if (!isTrap(deel) && !isDraaideur(deel)) return vloerfactor(deel);
       return deel === hier?.deel ? VAN_TRAP_AF_FACTOR : Infinity;
     };
     const mag = (deel: Vloerdeel) => kosten(deel) < Infinity;
     const eind = daar && dichtstbij(punten, daar, mag, metKaart, 'eind');
     if (!hier || !eind) return null;
-    const begin = beginplekken(uit, hier, mag, metKaart);
     const [krapMag, breed] = [magKrap(punten, van, naar, mag), rolstoel ? rolstoelen.langs : null];
     let [weg, kortst]: [Looppunt[] | null, number] = [null, Infinity];
-    for (const punt of begin) {
+    for (const punt of beginplekken(punten, uit, hier, mag, metKaart)) {
       const past = rolstoel ? pastVanaf(rolstoelen, punt) : null;
       const tocht = zoekWeg(punt, eind, krapMag, kosten, wijze, past);
       if (!(yield* past ? zoekTegemoet(tocht, punten, eind, isBij(punt), mag, past) : tocht)) continue;
@@ -260,7 +271,7 @@ export function maakRoutezoeker(
       if (!metKaart && (dichtePoort || uit?.deel.vloer.poort)) zonderKaart();
       return null;
     }
-    const punt = stapVoorStap ? weg : yield* trekRecht(punten, weg, uit ? 1 : 0, krapMag, mag, metKaart, breed);
-    return punt.map(({ x, y, z }): Plaats => ({ x, y, z }));
+    const recht = stapVoorStap ? weg : yield* trekRecht(punten, weg, uit ? 1 : 0, krapMag, mag, metKaart, breed);
+    return recht.map(({ x, y, z }): Plaats => ({ x, y, z }));
   };
 }

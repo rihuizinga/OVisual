@@ -16,11 +16,22 @@ export interface Antwoord {
   zonderKaart: boolean;
 }
 
+/** Teken van leven, terwijl een lange vraag nog loopt. */
+export const BEZIG = 'bezig';
+const TEKEN_MS = 1000;
+
 export const deurnaam = (deel: number, nummer: number): string => `${deel}/${nummer}`;
 
 /** Houdt in de rekendraad dezelfde wereld bij als in beeld, en zoekt daar de routes. */
-export function maakRoutewerk(antwoord: (uit: Antwoord) => void) {
-  const navigatie = maakNavigatie();
+export function maakRoutewerk(antwoord: (uit: Antwoord | typeof BEZIG) => void) {
+  let teken = 0;
+  const tussendoor = () => {
+    if (performance.now() - teken < TEKEN_MS) return;
+    teken = performance.now();
+    antwoord(BEZIG);
+  };
+  // Hier hapert niets, dus elke stap door de hal alvast onthouden kost alleen maar geheugen.
+  const navigatie = maakNavigatie(undefined, { ookBinnen: false, tussendoor });
   const delen = new Map<number, () => void>();
   let dicht: ReadonlySet<string> = new Set();
   return {
@@ -33,6 +44,7 @@ export function maakRoutewerk(antwoord: (uit: Antwoord) => void) {
         delen.get(opdracht.deel)?.();
         delen.delete(opdracht.deel);
       } else {
+        teken = performance.now();
         dicht = new Set(opdracht.dicht);
         const eerder = navigatie.zonderKaart();
         const route = navigatie.route(opdracht.van, opdracht.naar, opdracht.wensen);

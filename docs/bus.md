@@ -27,7 +27,7 @@ Alles staat in `src/lib/3d/bus/`; `bussen.ts` is de ingang voor de wereld.
 - De straten bij Noordeinde zijn een los stuk (`DT-noord.json`). Het wordt opgehaald als je in zo'n tram stapt en gaat weg als je er niet
   meer bent (`wereld/bouw/aanbouw.ts`). De tram rijdt pas door vanaf Prinsenhof als het er ligt; tot dan kun je daar uitstappen.
 - Noordeinde ligt op 1140 meter. Wie daar opstijgt, landt er ook weer: de wereld schuift pas mee als je verder dan 1000 meter weg
-  bent én er geen straten meer onder je liggen (`wereld/spel/ligging.ts`).
+  bent én er geen straten meer onder je liggen (`wereld/waar/ligging.ts`).
 - Zoek je een zitplaats, dan krijg je liefst een stoel aan het raam die vooruit kijkt en geen rugleuning vlak voor zich heeft
   (`binnen/stoelkeuze.ts`).
 - De stoepen bij Bolwerk en Prinsenhof komen van de kaart van de stad, die vanzelf om je heen gelegd wordt. Kent die kaart de halte nog

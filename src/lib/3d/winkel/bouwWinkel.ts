@@ -11,7 +11,7 @@ import { maakDeurbeeld, type Blad } from './beweging/deuren';
 import { inUitgang, maakPoortjes } from './beweging/poortjes';
 import { maakSchermen } from './beweging/schermen';
 import { maakIndelingRustig, type Winkelmaat } from './indeling';
-import type { Winkelsoort } from './indeling/typen';
+import { ZAKEN } from './indeling/zaken';
 import { leenProductvel } from './product/productvel';
 import { maakLosProduct, maakSchappen } from './product/schappen';
 import { bouwVast, VER_M } from './vorm/bouwVast';
@@ -27,10 +27,6 @@ import { maakAf, type Werk } from './werk';
 export const IK = 'ik';
 /** Uit zoveel van de vakken heeft al iemand iets gepakt: een winkel is nooit helemaal vol. */
 const AL_GEKOCHT = 0.45;
-
-const TINTEN: Record<Winkelsoort, string> = {
-  supermarkt: '#0b7fc1', kiosk: '#c8322b', koffie: '#1f6f5c', snacks: '#d9480f', bakker: '#b5762c', grill: '#d9591c', winkel: '#5a4a8a',
-};
 
 export interface Winkelopties extends Winkelmaat {
   /** De echte naam, zoals die ook op de pui staat. */
@@ -198,7 +194,7 @@ export function* bouwWinkelRustig(opties: Winkelopties) {
   yield;
   const { indeling, staat, ingang } = zaak;
   const { plekken, vloeren, hindernissen, zitplekken, zelfscan, kaart, vakken, sluis } = indeling;
-  const beeld = yield* tekenZaak(zaak, opties.naam, opties.tint ?? TINTEN[opties.soort]);
+  const beeld = yield* tekenZaak(zaak, opties.naam, opties.tint ?? ZAKEN[opties.soort].tint);
   const bezoek = maakBezoek(indeling, staat, IK, opties);
   const beurt = maakBeurt(plekken, staat, IK, !zelfscan);
   let beweegt = true;

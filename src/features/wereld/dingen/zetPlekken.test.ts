@@ -25,15 +25,16 @@ test('de knoppen staan boven het ding, met een steeltje ernaartoe', () => {
   expect(steel()).toBe('22px');
 });
 
-test('waar het ding ook staat, de knoppen blijven in beeld en buiten het deel waar je duim loopt', () => {
-  const { vak, kaart } = maak();
-  for (const ding of [null, { x: 0, y: 0 }, { x: 1, y: 0.99 }, { x: 0.5, y: 0.7 }]) {
+test('waar het ding ook staat, de knoppen blijven in beeld en buiten het deel waar je duim loopt; zit je, dan mag het lager', () => {
+  const { vak, kaart, echt } = maak();
+  for (const zit of [true, false]) for (const ding of [{ x: 0, y: 0 }, { x: 1, y: 0.99 }, { x: 0.5, y: 0.7 }]) {
+    echt.toggleAttribute('data-altijd', zit);
     zetPlekken(vak, { ding, rondom: [] });
     const [x, y] = kaart();
     expect(x).toBeGreaterThanOrEqual(0);
     expect(x + 160).toBeLessThanOrEqual(BREED);
     expect(y).toBeGreaterThan(60);
-    expect(y + 90).toBeLessThan(LOOPDEEL * HOOG);
+    expect(y + 90).toBeLessThan((zit ? 0.75 : LOOPDEEL) * HOOG);
   }
 });
 
@@ -54,13 +55,14 @@ test('zit je naast iemand, dan staat opstaan onder de knop van je buur, en bedek
     for (const erbij of [null, { x: 0.5, y: 0.1 }, { x: 0.4, y: 0.9 }]) {
       zetPlekken(vak, { ding, erbij, rondom: [] });
       expect(plek(tweede)[1]).toBeGreaterThanOrEqual(kaart()[1] + 90 + 8);
-      expect(plek(tweede)[1] + 60).toBeLessThan(LOOPDEEL * HOOG);
+      expect(plek(tweede)[1] + 60).toBeLessThan(0.75 * HOOG);
     }
   }
 });
 
 test('de knoppen komen naast je hoofd en nooit ervoor, waar het ding ook staat', () => {
   const { vak, kaart, echt } = maak();
+  echt.removeAttribute('data-altijd');
   const ik = { x: 0.5, boven: 0.3, onder: 0.4 };
   for (const x of [0.05, 0.3, 0.5, 0.52, 0.7, 0.95]) {
     zetPlekken(vak, { ding: { x, y: 0.42 }, rondom: [], ik });
@@ -74,13 +76,14 @@ test('de knoppen komen naast je hoofd en nooit ervoor, waar het ding ook staat',
 
 test('naast het midden wisselen de knoppen niet steeds van kant', () => {
   const { vak, echt } = maak();
+  echt.removeAttribute('data-altijd');
   const ik = { x: 0.5, boven: 0.3, onder: 0.4 };
   zetPlekken(vak, { ding: { x: 0.3, y: 0.42 }, rondom: [], ik });
   zetPlekken(vak, { ding: { x: 0.52, y: 0.42 }, rondom: [], ik });
   expect(echt.dataset.kant).toBe('links');
 });
 
-test('een knop zweeft niet bij iets dat je niet ziet, behalve opstaan', () => {
+test('een knop zweeft niet bij iets dat je niet ziet, behalve bij wat altijd in beeld blijft', () => {
   const { vak, echt } = maak();
   zetPlekken(vak, { ding: null, rondom: [] });
   expect(echt.hasAttribute('data-op-plek')).toBe(true);
@@ -96,4 +99,33 @@ test('is het beeld hoger dan het scherm, dan staat een stip nog steeds op zijn d
   Object.defineProperty(canvas, 'clientHeight', { value: 900 });
   zetPlekken(vak, { ding: null, rondom: [{ x: 0.1, y: 0.5 }] });
   expect(plek(stippen[0]!)).toEqual([39, 450]);
+});
+
+test('spreekt de omroeper, dan blijven alle knoppen onder die tekst', () => {
+  const { vak, kaart } = maak();
+  const maat = (el: Element, maten: Record<string, number>) =>
+    Object.entries(maten).forEach(([naam, value]) => Object.defineProperty(el, naam, { value, configurable: true }));
+  const strook = document.createElement('div');
+  strook.toggleAttribute('data-berichten', true);
+  const omroep = strook.appendChild(document.createElement('p'));
+  vak.parentElement!.append(strook);
+  maat(strook, { offsetTop: 104, offsetHeight: 120 });
+  maat(omroep, { offsetHeight: 120 });
+  zetPlekken(vak, { ding: { x: 0.5, y: 0.2 }, rondom: [] });
+  expect(kaart()[1]).toBeGreaterThanOrEqual(224);
+  maat(omroep, { offsetHeight: 0 });
+  zetPlekken(vak, { ding: { x: 0.5, y: 0.2 }, rondom: [] });
+  expect(kaart()[1]).toBe(72);
+});
+
+test('zit je op een bank, dan hangt Sta op naast je lijf, onder je hoofd en zonder lijn eroverheen', () => {
+  const { vak, kaart, steel, echt } = maak();
+  const ik = { x: 0.5, boven: 0.5, onder: 0.56 };
+  zetPlekken(vak, { ding: { x: 0.5, y: 0.78 }, rondom: [], ik });
+  const [links, boven] = kaart();
+  expect(links).toBeGreaterThan(BREED / 2 + 0.06 * HOOG * 0.45);
+  expect(boven).toBeGreaterThanOrEqual(Math.floor(0.56 * HOOG));
+  expect(boven + 90).toBeLessThan(0.75 * HOOG);
+  expect(steel()).toBe('0px');
+  expect(echt.hasAttribute('data-op-plek')).toBe(true);
 });

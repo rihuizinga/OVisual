@@ -5,6 +5,8 @@ import type { RijdendeBus } from './bus';
 
 /** Zo dichtbij moet je zijn voor de deur, en voor een paal of knop in de bus. */
 const [DEUR_M, PAAL_M] = [2.4, 1.1];
+/** Bij een halte kun je er overal in het voertuig uit; je loopt dan zelf naar de deur. */
+const HEEL_M = 40;
 /** Zo ver van de bus sta je op de stoep. */
 const BUITEN_M = 0.95;
 
@@ -38,7 +40,9 @@ function deurknop(bus: RijdendeBus, ik: Plaats, { binnen, stapIn, stapUit }: Ins
   );
   const [erin, eruit] = [{ x: kant * 0.35, y: vloer, z: deur.z }, { x: kant * (half + BUITEN_M), y: -stand.y, z: deur.z }];
   const staat = binnen ? erin : eruit;
-  if (Math.hypot(staat.x - hier.x, staat.z - hier.z) > DEUR_M || Math.abs(hier.y) > 1) return null;
+  const opHalte = binnen && bus.rit.stop > 0;
+  const bereik = opHalte ? HEEL_M : DEUR_M;
+  if (Math.hypot(staat.x - hier.x, staat.z - hier.z) > bereik || Math.abs(hier.y) > 1) return null;
   const paal = lezers.find((een) => een.deur === deur.i)!;
   const lezer = naarWereld(stand, { x: paal.x, y: lezerY, z: paal.z });
   const hoek = hoekIn(stand, deur.z);
@@ -47,8 +51,10 @@ function deurknop(bus: RijdendeBus, ik: Plaats, { binnen, stapIn, stapUit }: Ins
     : () => stapIn({ ...naarWereld(stand, erin), hoek: hoek - (kant * Math.PI) / 2 }, lezer);
   const wat: Handeling = binnen ? { id: 'uitstappen', naam: 'Uitstappen', doe } : { id: 'instappen', naam: 'Instappen', doe };
   return {
-    id: `bus-${bus.vertrek.rit}-${wat.id}`, naam: busnaam(bus), bereik: DEUR_M, handelingen: () => [wat],
+    id: `bus-${bus.vertrek.rit}-${wat.id}`, naam: busnaam(bus), bereik, handelingen: () => [wat],
     plek: () => naarWereld(bus.stand(), { x: kant * half, y: 1.3, z: deur.z }),
+    // Wie wacht, kijkt naar het bord en niet naar de deur.
+    ...((!binnen || opHalte) && { altijd: true }),
   };
 }
 

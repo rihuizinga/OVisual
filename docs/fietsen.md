@@ -13,6 +13,10 @@ Alles staat in `src/lib/3d/fiets`; de ingang is `index.ts`. De Fiets-agent behee
   hoogte van de grond; zonder is alles vlak. Waar de kaart niets zegt, kun je niet rijden.
 - `volgRijroute(zoekRijroute(...))` laat andere fietsers rijden.
 
+Heeft een station geen verhuur in een stalling, dan kunnen de huurfietsen buiten staan: `bouwHuurrij(plek)` geeft een rij van zes met
+een bord. Waar dat is, staat in `wereld/fiets/huurplekken.ts` (nu alleen Den Haag HS). Zet er alleen een station bij waar NS een
+OV-fietspunt meldt en echte straten liggen; de test controleert dat de hele rij op de stoep past.
+
 De eigen fiets staat in de browser onder `ovisual.fiets`. Een geleende huurfiets is na opnieuw laden weer terug.
 
 ## Wat we over de stallingen in Delft weten

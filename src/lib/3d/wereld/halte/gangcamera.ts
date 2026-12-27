@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { zetKijkgat } from '@/lib/3d/trein/kijkgat';
+import { zetTreinkijk } from '@/lib/3d/materiaal/doorkijk';
 import type { Treinwereld } from '@/lib/3d/trein/treinwereld';
 import { klem, kortsteDraai, meng, vloeiend } from '@/lib/rekenen/getal';
 import { HELLING } from '../meekijken';
@@ -38,6 +38,8 @@ const VLUG = { hoek: 10, hoogte: 7, afstand: 5 };
 const [HARDST_ZWAAIEN, HARDST_MPS] = [6, 14];
 /** Zo lang duurt het schuiven van en naar de gewone camera. */
 const WISSEL_S = 0.6;
+/** Je ogen zijn bij het opstaan nooit verder van je voeten dan dit. */
+const VLAK_M = 2.2;
 /** Binnen kijk je wat breder. */
 export const GANG_FOV = 64;
 
@@ -103,7 +105,7 @@ export function kiesPlek({ naarTrein, vrijBinnen }: Rijtuig, ik: Plaats, hoek: n
 
 /**
  * De camera in een smal voertuig. Hij duwt zich niet tegen je rug als er iets achter je staat, maar blijft op afstand in het gangpad;
- * wat dan voor je staat, zoals een stoel, een paal of een wand, valt weg (`kijkgat`). Draai je om, dan zwaait hij door het gangpad mee.
+ * wat dan voor je staat, zoals een stoel, een paal of een wand, valt weg (`doorkijk.ts`). Draai je om, dan zwaait hij door het gangpad mee.
  */
 export function maakGangcamera(camera: THREE.PerspectiveCamera) {
   const [plek, draai, blik] = [new THREE.Vector3(), new THREE.Quaternion(), new THREE.PerspectiveCamera()];
@@ -113,6 +115,9 @@ export function maakGangcamera(camera: THREE.PerspectiveCamera) {
   let nu: Stand | null = null;
   let kies = maakGanghoek();
   let deel = 0;
+  /** Waar je ogen waren toen je opstond; van daar gaat hij recht naar achteren. */
+  const ogen = new THREE.Vector3();
+  let [staatOp, vanOgen] = [false, false];
 
   function volg(sec: number, trein: Rijtuig, ik: Plaats, kijk: Kijkrichting, zoom: number) {
     const lokaal = trein.naarTrein(ik);
@@ -148,19 +153,26 @@ export function maakGangcamera(camera: THREE.PerspectiveCamera) {
     actief: () => deel > 0.5,
     /** Hoeveel hij meetelt, voor de breedte van het beeld. */
     deel: () => vloeiend(deel),
+    /** Je staat op van je stoel in de trein: vanaf je ogen naar het gangpad, en niet buitenom. */
+    vanStoel() {
+      ogen.copy(camera.position);
+      staatOp = true;
+    },
+    doorOgen: () => vanOgen && deel < 0.5,
     /** Spring meteen naar de goede plek, zoals na het laden. */
     las: () => void (nu = null),
     /** Zonder trein schuift het beeld terug naar de gewone camera. Met `doorTrein` stap je net uit: dan valt de wand weg. */
     ververs(sec: number, trein: Rijtuig | null, ik: Plaats, kijk: Kijkrichting, zoom: number, doorTrein = false) {
+      if (staatOp) [deel, staatOp, vanOgen] = [0, false, ogen.sub(ik).length() < VLAK_M];
       deel = klem(deel + (trein ? sec : -sec) / WISSEL_S);
       if (trein) volg(sec, trein, ik, kijk, zoom);
       else if (deel === 0) [nu, kies] = [null, maakGanghoek()];
+      vanOgen &&= trein !== null && deel < 1;
       const zacht = vloeiend(deel);
-      if (zacht > 0) {
-        camera.position.copy(omJouHeen(plek.subVectors(camera.position, ik), vanJou, zacht)).add(ik);
-        camera.quaternion.slerp(draai, zacht);
-      }
-      zetKijkgat((trein && deel > 0) || doorTrein ? camera.position : null, ik);
+      if (vanOgen) camera.position.copy(plek.lerpVectors(ogen, vanJou, zacht)).add(ik);
+      else if (zacht > 0) camera.position.copy(omJouHeen(plek.subVectors(camera.position, ik), vanJou, zacht)).add(ik);
+      if (zacht > 0) camera.quaternion.slerp(draai, zacht);
+      zetTreinkijk((trein && deel > 0) || doorTrein ? ik : null);
     },
   };
 }

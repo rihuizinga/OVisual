@@ -1,10 +1,13 @@
 /** Werk in kleine hapjes: na elke `yield` mag het even stilliggen tot het volgende beeld. */
 export type Werk<T> = Generator<undefined, T, undefined>;
 
-/** Doet al het werk in één keer. */
-export function voltooi<T>(werk: Werk<T>): T {
+/** Doet al het werk in één keer. `tussendoor` hoort na elk hapje dat we nog bezig zijn. */
+export function voltooi<T>(werk: Werk<T>, tussendoor?: () => void): T {
   let stap = werk.next();
-  while (!stap.done) stap = werk.next();
+  while (!stap.done) {
+    tussendoor?.();
+    stap = werk.next();
+  }
   return stap.value;
 }
 

@@ -3,7 +3,7 @@ import type { Vloer } from '../../wereld/typen';
 import { maakNavigatie } from '../maakNavigatie';
 import { laadStation, vierkant, vloer } from '../test/hulp';
 import { metDraad, type Routewerker } from './metDraad';
-import { maakRoutewerk, type Opdracht } from './routewerk';
+import { BEZIG, maakRoutewerk, type Opdracht } from './routewerk';
 import { leesVloer, pakVloer } from './vloerpost';
 
 /** Doet wat een echte rekendraad doet: alles gaat als kopie heen en terug, en het antwoord komt later. */
@@ -99,4 +99,49 @@ test.each(['valt uit', 'start niet'])('de draad %s: dan zoekt de app zelf verder
   const nog = deze.vraagRoute(VAN, NAAR);
   for (let i = 0; i < 50; i++) deze.werk(5);
   expect(Math.max(...(await nog)!.map(({ x }) => Math.abs(x)))).toBeGreaterThan(8);
+});
+
+test('zolang de draad het doet, werkt de pagina haar eigen loopkaart niet uit', () => {
+  const { gewoon, werker } = opzet();
+  const werk = vi.spyOn(gewoon, 'werk');
+  const navigatie = metDraad(gewoon, { vloeren: [HAL] }, () => werker);
+  navigatie.werk(5);
+  expect(werk).not.toHaveBeenCalled();
+  navigatie.stopDraad();
+  navigatie.werk(5);
+  expect(werk).toHaveBeenCalledWith(5);
+});
+
+test('verdwijnt de draad zonder iets te zeggen, dan zoekt de app zelf verder', async () => {
+  vi.useFakeTimers();
+  try {
+    const { navigatie, werker } = opzet();
+    const vraag = navigatie.vraagRoute(VAN, NAAR);
+    // Zolang hij laat merken dat hij bezig is, mag het lang duren.
+    for (let i = 0; i < 30; i++) {
+      vi.advanceTimersByTime(1000);
+      werker.onmessage!.call(werker as Worker, { data: BEZIG } as MessageEvent);
+    }
+    expect(werker.terminate).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(11_000);
+    expect(werker.terminate).toHaveBeenCalledTimes(1);
+    for (let i = 0; i < 50; i++) navigatie.werk(5);
+    expect(await vraag).not.toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('is alles beantwoord, dan telt stilte niet', async () => {
+  vi.useFakeTimers();
+  try {
+    const { navigatie, werker, werkAf } = opzet();
+    const vraag = navigatie.vraagRoute(VAN, NAAR);
+    werkAf();
+    expect(await vraag).not.toBeNull();
+    vi.advanceTimersByTime(60_000);
+    expect(werker.terminate).not.toHaveBeenCalled();
+  } finally {
+    vi.useRealTimers();
+  }
 });

@@ -34,6 +34,8 @@ afterEach(() => void vi.restoreAllMocks());
 
 /** Je zit in de trein, het station uit. `elk` gebeurt na elk beeld. */
 async function rijdWeg({ ingecheckt = true, kans = 1 }) {
+  // De proef speelt minuten in een oogwenk; laden duurt echte tijd. Daarom liggen de verhalen vooraf klaar.
+  const gesprekken = await teksten.laadGesprekken();
   const reis = maakProefreis();
   const eigen = () => reis.hier().halte.treinen().find(({ ikBinnen }) => ikBinnen);
   const bijPerron = () => reis.hier().halte.treinen()[0];
@@ -47,7 +49,8 @@ async function rijdWeg({ ingecheckt = true, kans = 1 }) {
   const trein = () => reis.rijdt()?.trein ?? eigen()?.trein;
   const speler = { get plek() { return reis.speler.stand(); }, vx: 0, vz: 0 };
   const praat = maakPraat({
-    mensen: () => [], passagiers: () => trein()?.passagiers() ?? [], navigatie: reis.hier().navigatie, speler, teksten,
+    mensen: () => [], passagiers: () => trein()?.passagiers() ?? [], navigatie: reis.hier().navigatie, speler,
+    teksten: { ...teksten, laadGesprekken: async () => gesprekken },
     toeval: maakToeval(3), rustig: false,
     omgeving: () => ({ moment: new Date(), plek: 'trein', rijdt: true, gebeurt: ['kaartcontrole'], ingecheckt }),
   });

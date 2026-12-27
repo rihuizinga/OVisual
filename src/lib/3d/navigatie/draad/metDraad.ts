@@ -1,6 +1,7 @@
 import type { Loopwensen, Navigatie, Plaats } from '../../wereld/typen';
 import type { RustigeNavigatie } from '../maakNavigatie';
-import { deurnaam, type Antwoord, type Opdracht } from './routewerk';
+import { maakBewaker } from './bewaker';
+import { BEZIG, deurnaam, type Antwoord, type Opdracht } from './routewerk';
 import { pakVloer } from './vloerpost';
 
 export type Routewerker = Pick<Worker, 'postMessage' | 'terminate' | 'onmessage' | 'onerror' | 'onmessageerror'>;
@@ -66,19 +67,25 @@ export function metDraad(
   function vraagDraad(vraag: Vraag) {
     Object.assign(vraag, wereld);
     open.set(++nummer, vraag);
+    bewaker.let();
     const { van, naar, wensen } = vraag;
     const opdracht: Opdracht = { soort: 'vraag', vraag: nummer, van, naar, wensen, dicht: dicht() };
     werker?.postMessage(opdracht);
   }
   function stop() {
+    bewaker.stop();
     werker?.terminate();
     werker = null;
     for (const { van, naar, wensen, klaar, mislukt } of open.values()) navigatie.vraagRoute(van, naar, wensen).then(klaar, mislukt);
     open.clear();
   }
 
+  const bewaker = maakBewaker(() => open.size > 0, stop);
+
   if (werker) {
-    werker.onmessage = ({ data }: MessageEvent<Antwoord>) => {
+    werker.onmessage = ({ data }: MessageEvent<Antwoord | typeof BEZIG>) => {
+      bewaker.leeft();
+      if (data === BEZIG) return;
       const vraag = open.get(data.vraag);
       if (!vraag) return;
       open.delete(data.vraag);
@@ -87,8 +94,7 @@ export function metDraad(
       if (data.zonderKaart) zonderKaart++;
       vraag.klaar(data.route);
     };
-    werker.onerror = stop;
-    werker.onmessageerror = stop;
+    [werker.onerror, werker.onmessageerror] = [stop, stop];
     meld(begin);
   }
 
@@ -108,6 +114,8 @@ export function metDraad(
       const [begint, eindigt] = [alleenPlek(van), alleenPlek(naar)];
       return new Promise((klaar, mislukt) => vraagDraad({ van: begint, naar: eindigt, wensen, klaar, mislukt, ...wereld }));
     },
+    /** Zolang de draad het doet, zoekt de pagina niets vooruit: zo staat de loopkaart maar één keer uitgewerkt in het geheugen. */
+    werk: (ms) => void (werker ?? navigatie.werk(ms)),
     zonderKaart: () => navigatie.zonderKaart() + zonderKaart,
     stopDraad: stop,
   };

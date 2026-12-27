@@ -13,7 +13,7 @@ const [DONKER, STAAL, STEEN, WIT] = [kleur('#24272b'), kleur('#b4babe'), kleur('
 /** Waar het koffieapparaat staat: op zijn eigen kastje, of op de toonbank naast het dienblad. */
 export const machinePlek = (meubel: Meubel) => (meubel.soort === 'koffie'
   ? { rechts: -meubel.breed / 2 + 0.44, y: 0.915, voor: meubel.diep / 2 + 0.06 }
-  : { rechts: ophaalRechts(meubel) - 0.62, y: meubel.hoog, voor: meubel.diep / 2 });
+  : { rechts: meubel.apparaatRechts ? meubel.breed / 2 - 0.39 : ophaalRechts(meubel) - 0.62, y: meubel.hoog, voor: meubel.diep / 2 });
 
 /** Espressomachine van staal met zetgroepen; onder de linker groep komt je beker te staan. */
 export function bouwMachine({ bouw, gloed, tint }: Werk, x: number, y: number, z: number) {

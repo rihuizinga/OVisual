@@ -1,7 +1,12 @@
 import type { Afvalsoort } from '../3d/wereld/afval/afval';
+import { BURGERZAAK } from './waren/burgerzaak';
+import { DROGIST } from './waren/drogist';
+import { SUSHIZAAK } from './waren/sushizaak';
+import type { Rij, Warengroep } from './waren/rij';
 
 /** Waar iets in de winkel ligt. */
-export type Schapsoort = 'drinken' | 'vers' | 'brood' | 'fruit' | 'snack' | 'lezen' | 'heet' | 'luik' | 'cadeau' | 'grill';
+export type Schapsoort = 'drinken' | 'vers' | 'brood' | 'fruit' | 'snack' | 'lezen' | 'heet' | 'luik' | 'cadeau' | 'grill'
+  | 'verzorging' | 'gezond' | 'burger' | 'sushi' | 'japans';
 export type Vorm = 'fles' | 'blik' | 'beker' | 'driehoek' | 'broodje' | 'bak' | 'zak' | 'doos' | 'bol' | 'banaan'
   | 'croissant' | 'donut' | 'flap';
 
@@ -26,11 +31,6 @@ export interface Product {
   afval: Afvalsoort | null;
   statiegeld: boolean;
 }
-
-type Rij = readonly [
-  id: string, naam: string, prijs: number, merk: string, vorm: Vorm, maat: Product['maat'], inhoud: string, etiket: string,
-  afval: Afvalsoort | null, extra?: 'statiegeld',
-];
 
 const FLES = [0.066, 0.215, 0.066] as const;
 const BLIK = [0.062, 0.135, 0.062] as const;
@@ -148,10 +148,11 @@ const CADEAU: Rij[] = [
   ['oordopjes', 'oordopjes', 1995, 'Stiltecoupé', 'doos', [0.1, 0.14, 0.035], '#20232a', '#5ad1c5', null],
 ];
 
-const GROEPEN: readonly (readonly [Schapsoort, Product['manier'], number, Rij[]])[] = [
+const GROEPEN: readonly Warengroep[] = [
   ['drinken', 'drinken', 4, DRINKEN], ['vers', 'eten', 4, VERS], ['snack', 'eten', 4, SNACK], ['fruit', 'eten', 3, LOS],
   ['brood', 'eten', 3, BROOD], ['lezen', 'bewaren', 1, LEZEN], ['heet', 'drinken', 4, HEET], ['luik', 'eten', 3, LUIK],
   ['cadeau', 'bewaren', 1, CADEAU], ['grill', 'eten', 5, GRILL],
+  ...DROGIST, ...BURGERZAAK, ...SUSHIZAAK,
 ];
 
 const maakProduct = (schap: Schapsoort, manier: Product['manier'], happen: number, rij: Rij): Product => {

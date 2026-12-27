@@ -1,3 +1,4 @@
+import { kioskOpLuifel, KIOSKROOD } from './kiosk';
 import { LOGOS_AAN, type Merktekening } from './merk';
 
 /**
@@ -8,6 +9,8 @@ export interface Winkelmerk {
   /** Kleur van de hele luifel. */
   vlak: string;
   teken: Merktekening;
+  /** Kleur van binnen, voor borden en schorten, als die anders is dan de luifel. */
+  huis?: string;
 }
 
 type Stift = CanvasRenderingContext2D;
@@ -123,11 +126,6 @@ const starbucks: Merktekening = (ctx, b, h) => {
   schrijf(ctx, x + r + h * 0.12 + lang / 2, h, { tekst: 'STARBUCKS', maat: 0.5, kleur: '#ffffff' });
 };
 
-const kiosk: Merktekening = (ctx, b, h) => {
-  const lang = schrijf(ctx, b / 2, h, { tekst: 'kiosk', maat: 0.78, kleur: '#ffffff', y: 0.5 });
-  schijf(ctx, b / 2 + lang / 2 + h * 0.16, h * 0.74, h * 0.07, '#5b2a10');
-};
-
 /** Rode ovaal met geel schuin schrift. */
 const smullers: Merktekening = (ctx, b, h) => {
   ctx.fillStyle = '#c8102e';
@@ -165,17 +163,18 @@ const burgerKing: Merktekening = (ctx, b, h) => {
 
 const MERKEN: readonly [RegExp, Winkelmerk][] = [
   [/^AH to go/i, { vlak: '#00a0df', teken: ahToGo }],
-  [/^Kiosk/i, { vlak: '#ff8200', teken: kiosk }],
+  [/^Kiosk/i, { vlak: KIOSKROOD, teken: kioskOpLuifel }],
   [/^Starbucks/i, { vlak: '#1f3933', teken: starbucks }],
   [/^Smullers/i, { vlak: '#ffd100', teken: smullers }],
   [/D.ner Company/i, { vlak: '#1c1917', teken: doner }],
   [/^GWK/i, { vlak: '#2a1a7a', teken: gwk }],
-  [/^Burger King/i, { vlak: '#f5ebdc', teken: burgerKing }],
+  [/^Burger King/i, { vlak: '#f5ebdc', teken: burgerKing, huis: '#d62300' }],
   [/^HEMA/i, woord('#e4001b', { tekst: 'HEMA', maat: 0.74, kleur: '#ffffff', dikte: 700 })],
-  [/^Etos/i, woord('#ffffff', { tekst: 'etos', maat: 0.78, kleur: '#0095da', y: 0.48 })],
+  [/^Etos/i, { ...woord('#ffffff', { tekst: 'etos', maat: 0.78, kleur: '#0095da', y: 0.48 }), huis: '#0095da' }],
   [/^Bruna/i, woord('#d50032', { tekst: 'Bruna', maat: 0.72, kleur: '#ffffff' })],
   [/^Rituals/i, woord('#1f1b18', { tekst: 'RITUALS...', maat: 0.5, kleur: '#efe6d8', letter: SCHREEF, dikte: 400 })],
   [/^Dunkin/i, woord('#ffffff', { tekst: "DUNKIN'", maat: 0.66, kleur: '#ff671f', dikte: 900 })],
+  [/^YO!/i, woord('#ee7623', { tekst: 'YO! Sushi', maat: 0.7, kleur: '#ffffff', schuin: true, dikte: 900 })],
   [/^Julia/i, woord('#f3ece0', { tekst: "Julia's", maat: 0.74, kleur: '#b3202a', letter: SCHREEF, schuin: true, dikte: 700 })],
   [/^Sissy/i, woord('#f4f1ec', { tekst: 'SISSY-BOY', maat: 0.5, kleur: '#22201e', dikte: 500 })],
   [/^Victoria/i, woord('#1b1517', { tekst: "VICTORIA'S SECRET", maat: 0.42, kleur: '#f3c6d3', letter: SCHREEF, dikte: 400 })],
@@ -186,3 +185,6 @@ const MERKEN: readonly [RegExp, Winkelmerk][] = [
 export function winkelmerk(naam: string): Winkelmerk | null {
   return LOGOS_AAN ? (MERKEN.find(([past]) => past.test(naam))?.[1] ?? null) : null;
 }
+
+/** De kleur waarin een winkel van binnen is aangekleed. */
+export const huiskleur = ({ naam, tint }: { naam: string; tint: string }) => winkelmerk(naam)?.huis ?? tint;

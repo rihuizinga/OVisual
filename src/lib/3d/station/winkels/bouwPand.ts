@@ -40,6 +40,10 @@ const WINKELSOORT: Partial<Record<Inrichting, Winkelsoort>> = {
   automatiek: 'snacks',
   winkel: 'winkel',
 };
+/** Van alle zaken met een grill werkt alleen deze van binnen; een KFC of burgerzaak ziet er anders uit. */
+const DONERZAAK = /^the d.ner company/i;
+const winkelsoort = ({ naam, inrichting }: Zaak): Winkelsoort | null =>
+  (DONERZAAK.test(naam) ? 'grill' : WINKELSOORT[inrichting] ?? null);
 
 /** Wanden, stijlen en plafond, voor een zaak die een ander van binnen inricht. */
 function casco(plaats: Bouwplaats, { breed, diep, hoog, y, letterwand }: Winkelpand, { blok, vlak }: Pandmaat, wand: string) {
@@ -166,7 +170,7 @@ export function bouwPand(plaats: Bouwplaats, pand: Winkelpand, zaak: Zaak | null
   const { naam, geschat, inrichting } = zaak;
   const winkel: Stationswinkel = {
     id: `winkel-${zaak.id}`, naam, geschat, tijdGeschat: zaak.uren.length === 0, open,
-    soort: WINKELSOORT[inrichting] ?? null, tint: zaak.vlak, pand: binnenmaat(plaats, pand, maat),
+    soort: winkelsoort(zaak), tint: zaak.vlak, pand: binnenmaat(plaats, pand, maat),
   };
   rolluiken.voeg(pand, () => open() || Boolean(winkel.nogBinnen?.()));
   const leeg = eigenInrichting?.(winkel) ?? false;

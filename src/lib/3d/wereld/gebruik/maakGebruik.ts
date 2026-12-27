@@ -13,6 +13,8 @@ export interface Aanbod extends Keuze {
   handelingen: readonly Keuze[];
   /** Waarom er nu niets kan. */
   reden: string | null;
+  /** Blijft in beeld, ook als je het ding zelf niet ziet. */
+  altijd?: true;
 }
 
 export interface Gebruiksstand {
@@ -57,7 +59,9 @@ const kort = ({ id, naam }: Keuze): Keuze => ({ id, naam });
 function maakMelder(bijGebruik: Opzet['bijGebruik']) {
   let gemeld = JSON.stringify(NIETS);
   const biedAan = (ding: Bedienbaar | null): Aanbod | null =>
-    ding && { ...kort(ding), handelingen: ding.handelingen().map(kort), reden: ding.reden?.() ?? null };
+    ding && {
+      ...kort(ding), handelingen: ding.handelingen().map(kort), reden: ding.reden?.() ?? null, ...(ding.altijd && { altijd: true }),
+    };
   return (ding: Bedienbaar | null, erbij: Bedienbaar | null, tas: readonly Handeling[]) => {
     const nieuw: Gebruiksstand = {
       ding: biedAan(ding),

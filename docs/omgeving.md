@@ -309,3 +309,6 @@ De kaart van een station reikt zo'n 350 meter ver. In Delft loop je verder, naar
   voorbij 340 meter weer op. Bij het station kost het centrum dus niets.
 - `services/omgeving/centrum/` heeft per station de bomen, lantaarns, bankjes en looppaden daar. Maken voor Delft:
   `node scripts/omgeving/verreSpullen.ts DT 1`, en daarna `verrePaden.py` voor de paden (uit OpenStreetMap via Overture, ODbL).
+- Een stuk stad dat maar soms nodig is, zoals bij tramhalte Noordeinde, staat in `DT-noord.json` (90 kB ingepakt). `breidUit` legt het
+  erbij: de nieuwe straat wordt achter de schermen gebouwd en de oude gaat pas weg als die klaar is. Lezen, bouwen, spullen en lampen
+  gebeuren elk in een eigen beeld. Voor het lopen doen `wereld/plaats/aanbouw.ts` en `stadskaart.ts` hetzelfde.

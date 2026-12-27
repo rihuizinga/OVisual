@@ -162,7 +162,10 @@ export function maakStap(bouw: Wereldbouw, invoer: Invoer, doen: Doen, luister: 
     kijker.gaMee(mee.draai, mee.plaats.y - van.y);
   }
   return (sec: number, nu: number) => {
-    if (!halte.rit()) station.straat.ververs(speler);
+    if (!halte.rit()) {
+      station.straat.ververs(speler);
+      bouw.bouwAan(sec, ligging.inStation(speler.stand()), bussen?.verder() ?? false);
+    }
     rijMee(sec, nu);
     omstanders.ververs(speler.stand());
     const { houding, loopt, spelend, opFiets } = doeIk(sec);

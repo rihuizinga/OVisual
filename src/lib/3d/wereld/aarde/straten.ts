@@ -19,7 +19,7 @@ const opMarkt = (kaart: { midden: Coordinaat } | null | false, ik: Plaats) => (k
 /** Legt echte straten over de luchtfoto van een station, ook als je later terugkomt. Ze verdwijnen samen met hun grond. */
 export function maakStratenlegger(vraagBeeld: () => void) {
   let [ik, lampen]: [Punt, number] = [[0, 0], 0];
-  /** De straten en spullen horen bij één station; een ander station begint zonder. */
+  // De straten en spullen horen bij één station; een ander station begint zonder.
   let kaart: { grond: Grond; midden: Coordinaat } | null = null;
   let spullen: { plekken: Buitenspullen; bijHindernissen: Meld; midden: Coordinaat } | null = null;
   const liggend = new WeakMap<Grondlaag, Buitengrond>();
@@ -42,9 +42,8 @@ export function maakStratenlegger(vraagBeeld: () => void) {
     if (kaart?.midden !== midden || !dichtbij || liggend.has(grond)) return;
     const { bij: stukken, verderop } = splitsKaart([...kaart.grond.wegdelen, ...kaart.grond.terrein], midden);
     // Niet wachten op de luchtfoto: de straat ligt er meteen en krijgt later de tint van de foto.
-    const straat = maakBuitengrond({
-      ...openVoor(station), grond: dichtbij, midden, kaart: stukken, begin: ik, fotoKlaar: dichtbij.fotoKlaar, vraagBeeld,
-    });
+    const { fotoKlaar } = dichtbij;
+    const straat = maakBuitengrond({ ...openVoor(station), grond: dichtbij, midden, kaart: stukken, begin: ik, fotoKlaar, vraagBeeld });
     groep.add(straat.groep);
     grond.bijOpruimen(straat.opruimen);
     liggend.set(grond, straat);
@@ -71,6 +70,7 @@ export function maakStratenlegger(vraagBeeld: () => void) {
       straat?.spullen.ververs(camera);
       verre.volg(grond, plek, camera);
     },
+    breidUit: verre.breidUit,
     /** Mag later komen dan de straat zelf. */
     zetSpullen(grond: Grondlaag, plekken: Buitenspullen, bijHindernissen: Meld, midden: Coordinaat) {
       spullen = { plekken, bijHindernissen, midden };

@@ -3,6 +3,7 @@ import type { Kant, Voertuigsoort } from '../soort/typen';
 import { middenVan, type Kruising, type Zone } from '../vloot/oversteken';
 import { maakBusweg, type Busweg } from '../weg/busweg';
 import type { Ritweg } from '../weg/delft';
+import { NOORDSPOOR_HEEN, NOORDSPOOR_TERUG } from './noordspoor';
 
 /**
  * De twee sporen door de Westvest en de Phoenixstraat, uit de Basisregistratie Grootschalige Topografie van 26 december 2026.
@@ -14,7 +15,7 @@ const NAAR_NOORD: readonly Punt[] = [
   [30.69, -174.54], [24.14, -186.24], [-73.39, -356.95], [-77.17, -363.38], [-80.83, -369.47], [-84.74, -375.82], [-88.52, -381.82],
   [-169.54, -508.5], [-173.85, -515.32], [-182.63, -529.44], [-187.01, -536.37], [-223.23, -592.99], [-238.76, -616.73],
   [-261.6, -652.42], [-266.15, -659.24], [-270.74, -665.73], [-274.14, -670.32], [-286.32, -686.37], [-289.22, -690.34],
-  [-292.06, -694.35], [-294.83, -698.4], [-297.4, -702.3], [-309.82, -721.71],
+  [-292.06, -694.35], [-294.83, -698.4], [-297.4, -702.3], ...NOORDSPOOR_HEEN,
 ];
 const NAAR_ZUID: readonly Punt[] = [
   [-299.84, -699.82], [-295.41, -693.22], [-290.81, -686.74], [-287.7, -682.55], [-276.39, -667.67], [-272.62, -662.54],
@@ -31,7 +32,7 @@ const ZIJSPOOR: readonly Punt[] = [
   [18.71, -196.33], [17.71, -197.78], [16.72, -199.31], [15.82, -200.82],
 ];
 /** Alle sporen, voor de rails in de straat. */
-export const SPOREN = [NAAR_NOORD, NAAR_ZUID, ZIJSPOOR] as const;
+export const SPOREN = [NAAR_NOORD, [...NOORDSPOOR_TERUG, ...NAAR_ZUID.slice(1)], ZIJSPOOR] as const;
 const LANGS_C: readonly Punt[] = [
   ...NAAR_NOORD.filter(([, z]) => z > ZIJSPOOR[0]![1]), ...ZIJSPOOR, ...NAAR_NOORD.filter(([, z]) => z < ZIJSPOOR.at(-1)![1]),
 ];
@@ -40,9 +41,9 @@ const RAILS_Y = -0.07;
 
 /** Waar de haltes in de dienstregeling liggen; we laten de voorkant van de tram daar stoppen. Dat is een schatting. */
 export const TRAMHALTES: Readonly<Record<string, Punt>> = { A: [76.6, -77.2], B: [40.6, -151.9], C: [60.9, -131.1] };
-const PRINSENHOF: Punt = [-220.9, -576.9];
+const [PRINSENHOF, NOORDEINDE]: [Punt, Punt] = [[-220.9, -576.9], [-331.9, -1087.2]];
 
-/** De sporen langs elk perron, en aan welke kant dat ligt. Van B en C gaat lijn 19 naar het noorden; daar stopt hij bij Prinsenhof. */
+/** De sporen langs elk perron, en aan welke kant dat ligt. Van B en C gaat lijn 19 naar het noorden, langs Prinsenhof en Noordeinde. */
 const RITTEN: Readonly<Record<string, { lijn: readonly Punt[]; kant: Kant; mee: boolean }>> = {
   A: { lijn: NAAR_ZUID, kant: 1, mee: false }, B: { lijn: NAAR_NOORD, kant: 1, mee: true }, C: { lijn: LANGS_C, kant: -1, mee: true },
 };
@@ -53,8 +54,8 @@ export function maakTramweg(letter: string): Ritweg | null {
   if (!halte || !rit) return null;
   const { lijn, kant, mee } = rit;
   return {
-    weg: maakBusweg(lijn, mee ? [halte, PRINSENHOF] : [halte], RAILS_Y, 0),
-    kanten: [kant, 1], verder: mee ? ['Prinsenhof'] : [],
+    weg: maakBusweg(lijn, mee ? [halte, PRINSENHOF, NOORDEINDE] : [halte], RAILS_Y, 0),
+    kanten: [kant, 1, 1], verder: mee ? ['Prinsenhof', 'Noordeinde'] : [],
   };
 }
 

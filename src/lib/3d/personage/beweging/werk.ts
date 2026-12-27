@@ -1,5 +1,6 @@
 import type { Gebaar, Plaats, Stand } from '../../wereld/typen';
 import type { Gereedschap } from '../uiterlijk';
+import type { Tilt } from './hand/drager';
 import { glij, meng } from '../vorm/veld';
 import type { V3 } from '../vorm/veld';
 
@@ -191,10 +192,21 @@ export function naarWereld(h: Stand, plek: Float32Array, schaal: number, uit: { 
   uit.z = h.z + (s * plek[0]! + c * plek[2]!) * schaal;
 }
 
+const greep = new Float32Array(3);
+/** Handen om iets groots, op de plek waar dat nu is. */
+function pakVast(h: Stand, tilt: Tilt, schaal: number) {
+  for (const [plek, waar, vinger] of [[PLAN.handR, tilt.rechts, PLAN.vingerR], [PLAN.handL, tilt.links, PLAN.vingerL]] as const) {
+    if (!waar) continue;
+    vanuitLijf(h, waar, schaal, greep);
+    hand(plek, greep[0]!, greep[1]!, greep[2]!);
+    wil[vinger] = 1.15;
+  }
+}
+
 /** Zoekt uit waar het ding zit, gezien vanuit het lijf, en laat handen en gereedschap erheen gaan. */
 export function volgWerk(
-  s: { plan: Plan; doel: Float32Array; sinds: number },
-  h: Stand & { gebaar: Gebaar; reik?: Plaats },
+  s: { plan: Plan; doel: Float32Array; sinds: number; tilt: boolean },
+  h: Stand & { gebaar: Gebaar; reik?: Plaats; tilt?: Tilt },
   sec: number,
   { schaal, gereedschap = 'geen' }: { schaal: number; gereedschap?: Gereedschap },
   meteen: boolean,
@@ -204,5 +216,8 @@ export function volgWerk(
     else s.doel.set(zonderDoel(h.gebaar, gereedschap));
   }
   maakPlan(h.gebaar, s.sinds, gereedschap, s.doel);
+  if (h.tilt) pakVast(h, h.tilt, schaal);
+  // Wie loslaat, laat los zoals die vasthield.
+  s.tilt = h.tilt !== undefined || (s.tilt && !reikt(h.gebaar));
   volgPlan(s.plan, sec, meteen);
 }

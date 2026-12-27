@@ -67,3 +67,18 @@ test('rijdt je bus, dan hangt "Sta op" elk beeld bij je stoel van nu', () => {
   stoel = { ...BENEDEN, z: -9, gang: { ...BENEDEN.gang!, z: -9 } };
   expect(ding!.plek().z - eerst.z).toBeCloseTo(-9);
 });
+
+test('is er vlakbij een fijnere stoel vrij, dan loop je daar eerst heen en ga je daar zitten', () => {
+  const gaZitten = vi.fn();
+  let ik = { x: 0, y: 0.5, z: 0, hoek: 0 };
+  const speler = { stand: () => ik, bezig: () => 'lopen' as const, stoel: () => null, gaZitten, staOp: vi.fn() };
+  const raam: Stoel = { ...BENEDEN, id: 'raam', z: 6, gang: { x: 0, y: 0.5, z: 6 }, fijn: true };
+  const beter = (stoel: Stoel) => (stoel.id === 'beneden' ? { ...raam.gang!, hoek: 0 } : null);
+  const zitten = maakZitten({ stoelen: () => [BENEDEN, raam], mensen: () => [], speler, navigatie, beter });
+  zitten.zetLoper((plek, _, na) => {
+    ik = plek;
+    na();
+  });
+  zitten.dingen()[0]!.handelingen()[0]!.doe();
+  expect(gaZitten).toHaveBeenCalledExactlyOnceWith(raam);
+});

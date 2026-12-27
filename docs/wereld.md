@@ -115,6 +115,8 @@ De Kiosk heeft overal het rode logo: volgens de Levensmiddelenkrant (25 augustus
 vernieuwing van 2026 dat het logo is gebleven. We lazen alleen zoekresultaten van die artikelen. Of er nog ergens een oranje bord hangt, is onbekend.
 De buitenkant van de perronkiosk is een schatting: dichte zijwanden met affiches. Een zoekresultaat noemt een glazen schil, maar we vonden
 geen foto met vrije licentie om na te maken (Wikimedia Commons weigerde op 27 december 2026 het zoeken).
+Een nieuwe winkel met schappen is een regel in `winkel/indeling/zaken.ts` (kleur, bezetting, wat waar ligt) met een lijst waren in
+`src/lib/winkel/waren`. Wat een zaak verkoopt en kost is een schatting. Etos hoort bij de soort `drogist`: die verkoopt verzorging en gezondheid.
 
 ## Logo's
 

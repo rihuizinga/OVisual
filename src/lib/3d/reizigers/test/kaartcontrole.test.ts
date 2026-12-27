@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import * as teksten from '@/gesprekken';
 import { maakLandschap } from '@/lib/3d/rit/landschap';
 import { dichtsteDeur } from '@/lib/3d/trein/halte/instapdeur';
@@ -19,6 +19,9 @@ const nepstift: object = new Proxy(() => nepstift, {
   get: (_, naam) => (naam === Symbol.toPrimitive ? () => 10 : nepstift),
   set: () => true,
 });
+
+// De verhalen laden in echte tijd, terwijl de proef veel sneller speelt: op een drukke computer kwamen ze te laat.
+beforeAll(async () => void (await teksten.laadGesprekken()), 60_000);
 
 beforeEach(() => {
   localStorage.clear();

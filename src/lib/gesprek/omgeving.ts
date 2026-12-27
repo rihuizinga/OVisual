@@ -9,6 +9,9 @@ export interface Omgeving {
   plek: Plek;
   station?: { code: string; naam: string };
   bestemming?: string;
+  /** Van de trein waar dit over gaat: het spoor, en de verwachte vertrektijd als `14:07`. */
+  spoor?: string;
+  vertrek?: string;
   volgendeStop?: string;
   weer?: Weer | null;
   drukte?: Drukte;
@@ -69,6 +72,7 @@ export function past(als: Voorwaarden | undefined, nu: Omgeving, afgerond: reado
     !als.maand || tussen(maand, als.maand[0], (als.maand[1] % 12) + 1),
     als.weekend === undefined || als.weekend === weekend,
     !als.weer || als.weer.some((soort) => weer.includes(soort)),
+    als.trein === undefined || als.trein === Boolean(nu.bestemming && nu.spoor && nu.vertrek),
     als.vertraging === undefined || (nu.vertragingMin !== undefined && als.vertraging === nu.vertragingMin > 0),
     als.uitval === undefined || als.uitval === nu.uitval,
     als.sirene === undefined || als.sirene === sirene,
@@ -82,12 +86,16 @@ export function past(als: Voorwaarden | undefined, nu: Omgeving, afgerond: reado
   ].every(Boolean);
 }
 
-export const SLOTS: readonly Slot[] = ['station', 'bestemming', 'tijd', 'weer', 'volgendeStop', 'temperatuur', 'minuten', 'oorzaak'];
+export const SLOTS: readonly Slot[] = [
+  'station', 'bestemming', 'spoor', 'vertrek', 'tijd', 'weer', 'volgendeStop', 'temperatuur', 'minuten', 'oorzaak',
+];
 
 export function slotsVan(nu: Omgeving): Slots {
   const alles: Record<Slot, string | undefined> = {
     station: nu.station?.naam,
     bestemming: nu.bestemming,
+    spoor: nu.spoor,
+    vertrek: nu.vertrek,
     tijd: kalender(nu.moment).tijd,
     weer: nu.weer?.omschrijving.toLowerCase(),
     volgendeStop: nu.volgendeStop,

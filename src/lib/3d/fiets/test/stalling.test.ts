@@ -103,14 +103,25 @@ describe('mijn fiets', () => {
       ik = fietsen.ververs(SEC, { opzij, vooruit: 1, rennen: false }, ik) ?? ik;
     }
     expect(Math.hypot(ik.x - buiten.x, ik.z - buiten.z)).toBeLessThan(4.1);
-    doe('op');
+    // Buiten stap je op door gewoon vooruit te gaan.
     for (let t = 0; t < 4; t += SEC) ik = fietsen.ververs(SEC, { ...STIL, vooruit: 1 }, ik)!;
     expect(eigen.modus()).toBe('rijden');
     expect(fietsen.bedienbaar().map(({ naam }) => naam)).toEqual(['Fietsbel']);
     for (let t = 0; t < 4; t += SEC) ik = fietsen.ververs(SEC, { ...STIL, vooruit: eigen.stand().snelheid > 0.2 ? -1 : 0 }, ik)!;
-    expect(fietsen.bedienbaar().flatMap((ding) => ding.handelingen()).map(({ naam }) => naam)).toEqual(['Afstappen', 'Bellen']);
+    const knoppen = fietsen.bedienbaar().flatMap((ding) => ding.handelingen());
+    expect(knoppen.map(({ naam }) => naam)).toEqual(['Afstappen', 'Neerzetten', 'Bellen']);
     doe('af');
+    for (let t = 0; t < 2; t += SEC) ik = fietsen.ververs(SEC, { ...STIL, vooruit: 1 }, ik)!;
+    // Wie zelf afstapt, blijft lopen.
+    expect(eigen.modus()).toBe('aan de hand');
+    for (let t = 0; t < 1; t += SEC) ik = fietsen.ververs(SEC, STIL, ik)!;
+    doe('op');
+    ik = fietsen.ververs(SEC, STIL, ik)!;
+    expect(eigen.modus()).toBe('rijden');
     doe('standaard');
+    ik = fietsen.ververs(SEC, STIL, ik)!;
+    // Je staat ernaast, niet erin.
+    expect(Math.hypot(ik.x - eigen.stand().x, ik.z - eigen.stand().z)).toBeGreaterThan(0.4);
     expect(fietsen.actief()).toBeNull();
     expect(leesFiets()!.plaats).toMatchObject({ station: 'DT', stand: { hoek: expect.any(Number) as number } });
   });
@@ -237,8 +248,10 @@ describe('onthouden', () => {
     eerst.doe('incheck');
     eerst.doe('huur');
     let ik: Plaats = eerst.fietsen.gehuurd()!.stand();
-    for (let t = 0; t < 9; t += SEC) ik = eerst.fietsen.ververs(SEC, { ...STIL, vooruit: t < 7 ? 1 : 0 }, ik)!;
+    const rem = () => (eerst.fietsen.gehuurd()!.stand().snelheid > 0.2 ? -1 : 0);
+    for (let t = 0; t < 9; t += SEC) ik = eerst.fietsen.ververs(SEC, { ...STIL, vooruit: t < 7 ? 1 : rem() }, ik)!;
     eerst.doe('standaard');
+    eerst.fietsen.ververs(SEC, STIL, ik);
     const { plaats } = eerst.fietsen.gehuurd()!.geheugen();
     eerst.fietsen.opruimen();
     const later = maakBezoek();

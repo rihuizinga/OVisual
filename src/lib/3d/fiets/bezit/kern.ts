@@ -50,13 +50,19 @@ function standVan(plaats: Fietsplaats, plek: Stallingplek | null, stalling: Gepl
   return { ...('stand' in plaats ? plaats.stand : { x: 0, y: 0, z: 0, hoek: 0 }), stijging: 0 };
 }
 
+const beginstand = ({ begin: { plaats, opSlot } }: Fietsopzet) => ({
+  plaats, opSlot, mee: false, netNeergezet: false,
+  /** Zodra je bent afgestapt, gaat hij op de standaard. */
+  straksNeer: false,
+  ik: { x: Infinity, y: 0, z: Infinity } as Plaats,
+});
+
 /** Waar de fiets is en wat ermee kan gebeuren; de knoppen en het rijden zitten hier bovenop. */
 export function maakKern(opzet: Fietsopzet) {
   const { station, stalling, rijdbaar, begin: { type, kleur, huur } } = opzet;
   const fiets = bouwFiets(type, { kleur });
   const fietser = maakFietser({ x: 0, y: 0, z: 0, hoek: 0 }, fiets.soort.basis, true);
-  const { plaats: beginplaats, opSlot } = opzet.begin;
-  const nu = { plaats: beginplaats, opSlot, mee: false, netNeergezet: false, ik: { x: Infinity, y: 0, z: Infinity } as Plaats };
+  const nu = beginstand(opzet);
   const hier = () => nu.mee || nu.plaats.station === station;
   const klink = (geluid: Fietsgeluid) => opzet.bijGeluid?.(geluid, fiets.groep.position);
   const geheugen = (): Fietsgeheugen => ({ type, kleur, opSlot: nu.opSlot, plaats: nu.plaats, ...(huur && { huur }) });
@@ -92,7 +98,7 @@ export function maakKern(opzet: Fietsopzet) {
       const bijMij = Math.hypot(bij.x - x, bij.z - z) < PAK_M ? { x: bij.x, y: bij.y, z: bij.z, hoek } : { x, y, z, hoek };
       fietser.verplaats(zoekPose(bijMij, rijdbaar) ?? { x, y, z, hoek });
     }
-    fietser.neemAanDeHand();
+    fietser.houdVast();
     fiets.parkeer(false);
     Object.assign(nu, { mee: true, netNeergezet: false });
     klink('standaard');

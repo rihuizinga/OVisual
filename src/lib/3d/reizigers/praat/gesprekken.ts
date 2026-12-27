@@ -1,5 +1,5 @@
 import {
-  antwoord, begin, bewaarGeheugen, ietsAnders, kiesGesprek, laadGeheugen, leestijd, leegGeheugen, onthoud, stop,
+  antwoord, begin, bewaarGeheugen, kiesGesprek, laadGeheugen, leestijd, leegGeheugen, onthoud, stop,
   type Aard, type Gesprek, type Omgeving, type Stand,
 } from '@/lib/gesprek';
 import type { Toeval } from '@/lib/rekenen/toeval';
@@ -122,13 +122,6 @@ export function maakGesprekken({ wolkjes, omgeving, toeval, meld }: Gespreksopze
     antwoord(nummer: number) {
       const stand = nu()?.stand;
       if (stand) zet(antwoord(stand, nummer));
-    },
-    ietsAnders(verhalen: readonly Gesprek[]) {
-      const bezig = nu();
-      if (!bezig?.stand) return;
-      const anders = ietsAnders(bezig.stand, verhalen, omgeving(bezig.r), alles(), toeval);
-      if (anders.klaar) rondAf(anders.bellen[0]!);
-      else zet(anders);
     },
     stop: stopNu,
     /** De ander moet weg: die zegt dat, en loopt meteen door. */

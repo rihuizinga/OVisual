@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { zelfdeSpoor } from '@/lib/spoor';
-import type { Vertrek } from '@/services/ov/types';
+import type { Stopmoment, Vertrek } from '@/services/ov/types';
 import { zetGloed } from '../../licht/lampen';
 import type { Treinwereld } from '../treinwereld';
 import type { maakHaltedienst } from './haltedienst';
 import { maakHaltewacht } from './haltegeluid';
 import { maakHaltetrein, type Baanplek, type Haltetrein } from './haltetrein';
+import { haltesVooruit, maakSchermdienst, ritVan } from '../scherm/schermdienst';
 import { maakMeereis, type Ritbron, type Volgende } from '../meerijden/meereis';
 
 /** Een trein die op een spoor staat, komt of net weg is; `halte` is null zolang hij nog laadt. */
@@ -21,6 +22,12 @@ export interface Bezet {
   haalVloerWeg: (() => void) | null;
   /** Laatst gemelde vertrektijd; na het vertrek noemt NS de trein niet meer. */
   verwacht: number;
+  /** Wat het vertrekbord over deze trein zegt. */
+  vertrek: Vertrek;
+  /** De haltes die nog kwamen toen jij met deze trein aankwam, dit station eerst; anders null. */
+  komend: readonly Stopmoment[] | null;
+  /** Werkt de schermen in de trein bij, met de tijd van de wereld. */
+  scherm: ((nu: number) => void) | null;
 }
 
 interface Opzet {
@@ -49,9 +56,10 @@ export function maakBezetting({ rit: ritbron, magMee, bijTrein }: Opzet, klok: (
   return {
     groep, bezet, geefDoor,
     haalWeg: (plek: Bezet) => geefDoor(plek)?.opruimen(),
-    houdVrij(spoor: string, vertrek: Vertrek): Bezet {
+    houdVrij(spoor: string, vertrek: Vertrek, komend: Bezet['komend'] = null): Bezet {
       const plek: Bezet = {
         spoor, rit: vertrek.rit, naam: `${vertrek.naam} naar ${vertrek.bestemming}`, type: '', halte: null, wacht: null, haalVloerWeg: null,
+        vertrek, komend, scherm: null,
         verwacht: Date.parse(vertrek.verwacht), meereis: maakMeereis(vertrek, ritbron, magMee),
       };
       bezet.push(plek);
@@ -61,6 +69,10 @@ export function maakBezetting({ rit: ritbron, magMee, bijTrein }: Opzet, klok: (
       const { rit, spoor, naam, type } = plek;
       const mee = { magMee: () => plek.meereis.mag(klok()), meestand: plek.meereis.stand };
       plek.halte = maakHaltetrein({ rit, spoor, naam, type, trein, baan, dienst, ...mee });
+      const { stand } = plek.halte;
+      const werkBij = maakSchermdienst(trein.zetScherm);
+      const stops = () => haltesVooruit(stand.fase, plek.komend, plek.meereis.plan()?.stops ?? null);
+      plek.scherm = (nu) => werkBij(nu, () => ritVan(plek.vertrek, stops()));
       plek.wacht = maakHaltewacht(trein);
       zetGloed(trein.groep, lampen);
       groep.add(trein.groep);

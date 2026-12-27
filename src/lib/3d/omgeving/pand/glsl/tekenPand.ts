@@ -33,7 +33,7 @@ const TEKEN_MUUR = `
     vec2 id = floor(plek);
     vec2 q = fract(plek) * vak;
     vec3 muur = muurmateriaal(materiaal, diffuseColor.rgb, p, vak, pix);
-    if (materiaal == 7) { muur = lensglas(diffuseColor.rgb, p, pix); spiegelend = 0.35; }
+    if (materiaal == 7) { muur = lensgevel(p, pix, spiegelend, gloed); }
     if (materiaal == 3) spiegelend = 0.4;
     vec3 kleur = muur;
     // Hier past geen heel raam op de muur; zie muur/dichteVakken.ts.

@@ -1,6 +1,8 @@
 import type { Omroep } from './stationsomroep';
 
 const MAX_WACHTEND = 6;
+/** Hier moet een grapje voor wijken. */
+const DRINGEND = 4;
 /** Loopt een vertraging elke minuut op, dan melden we dat niet elke minuut. */
 const ZELFDE_NIEUWS_MIN = 2;
 
@@ -55,6 +57,7 @@ export function maakWachtrij({ herhaalNaMin = 5, tussenpozeSec = 6 }: Wachtrijke
       wachtend = plek ? wachtend.filter((omroep) => omroep.plek !== plek) : [];
     },
     aantal: () => wachtend.length,
+    dringend: () => (wachtend[0]?.belang ?? 0) >= DRINGEND,
   };
 }
 

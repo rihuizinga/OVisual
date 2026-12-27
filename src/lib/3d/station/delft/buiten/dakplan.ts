@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Punt } from '../../../spoor/spoorpad';
+import { GEVEL_Y } from '../plan';
 
 /**
  * Het gevouwen dak van het stadskantoor, gemeten in de 3D Basisvoorziening van het Kadaster (pand 0503100000034152).
@@ -20,8 +21,8 @@ export const DAKVLAKKEN: readonly (readonly [a: number, b: number, c: number])[]
   [-0.271, 0.242, 36.08],
 ];
 
-/** Vloer van de uitsparingen. In het echt liggen ze deels op zeven meter; van de straat af zie je dat niet. */
-export const PATIO_Y = 10;
+/** Boven de overstek zit eerst een donkere strook van ongeveer 0,9 meter; daarna begint het glas van de verdiepingen. */
+export const PATIO_Y = GEVEL_Y + 0.9;
 
 /** Omtrek van het gebouw boven de hal, zonder uitsparingen. */
 export const DAKRAND: Punt[] = [

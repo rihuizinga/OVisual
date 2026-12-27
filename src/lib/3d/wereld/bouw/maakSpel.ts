@@ -1,5 +1,5 @@
 import type { Stand } from '@/lib/3d/wereld/typen';
-import type { Vertrek, Weer } from '@/services/ov/types';
+import type { Haltevertrek, Vertrek, Weer } from '@/services/ov/types';
 import { maakActies, type Acties } from '../spel/acties';
 import { fietsgroep, maakBestemmingen } from '../spel/bestemmingen';
 import { bordregels } from '../spel/bordregels';
@@ -10,7 +10,7 @@ import { maakDoen } from './maakDoen';
 import { maakDraai, maakStap, type Invoer } from './stap';
 
 /** Wat er van buiten binnenkomt terwijl je rondloopt, en de piano: weer, vertrektijden, andere kleren en geluid aan of uit. */
-function maakNieuws({ station, ik, klank, hemel, halte, piano, reizigers }: Wereldbouw) {
+function maakNieuws({ station, ik, klank, hemel, halte, bussen, piano, reizigers }: Wereldbouw) {
   return {
     /** De piano in de hal; null op een station zonder. */
     piano,
@@ -26,6 +26,7 @@ function maakNieuws({ station, ik, klank, hemel, halte, piano, reizigers }: Were
       klank.zetWeer(weer);
       reizigers.zetWeer(weer);
     },
+    zetHaltevertrekken: (vertrekken: readonly Haltevertrek[] | null) => bussen?.zetVertrekken(vertrekken),
     zetVertrekken(vertrekken: readonly Vertrek[]) {
       const regels = bordregels(vertrekken);
       station.wereld.zetVertrekken(regels);
@@ -38,10 +39,16 @@ function maakNieuws({ station, ik, klank, hemel, halte, piano, reizigers }: Were
 }
 
 /** Waar je nu heen kunt lopen. */
-function maakLijst({ station, halte, speler, zitten, fiets }: Wereldbouw) {
+function maakLijst({ station, halte, bussen, speler, zitten, fiets }: Wereldbouw) {
   const vast = maakBestemmingen(station.wereld);
-  const opStation = () => [...fietsgroep(fiets.bestemmingen()), ...vast, ...stadsdoelen(station.midden, station.code, station.straat.weg)];
-  return () => [...halte.bestemmingen(speler.stand(), zitten.zitHier), ...(halte.rit() ? [] : opStation())];
+  const opStation = () => [
+    ...fietsgroep(fiets.bestemmingen()), ...vast, ...(bussen?.bestemmingen() ?? []),
+    ...stadsdoelen(station.midden, station.code, station.straat.weg),
+  ];
+  return () => {
+    if (bussen?.binnen()) return bussen.plekkenBinnen(speler.stand(), zitten.zitHier);
+    return [...halte.bestemmingen(speler.stand(), zitten.zitHier), ...(halte.rit() ? [] : opStation())];
+  };
 }
 
 /** Door de treindeur. Bij de deur is het krap; daarom loop je binnen meteen door naar de stoelen. */
@@ -56,6 +63,7 @@ function stapInOfUit({ halte, speler }: Wereldbouw, { loopEnDoe }: Acties, doel:
 /** Alles wat je op dit station kunt doen. Kom je met de trein ergens anders aan, dan begint er een nieuw spel. */
 export function maakSpel(bouw: Wereldbouw, invoer: Invoer, luister: Luisteraars) {
   const acties = maakActies(bouw, luister);
+  bouw.bussen?.zetLoper(acties.loopEnDoe);
   const gebruik = maakDoen(bouw, acties, luister);
   const draai = maakDraai(bouw);
   return {

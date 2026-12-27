@@ -33,14 +33,4 @@ export const MUUR = `
       return kleur * tint * (1.0 - 0.3 * max(lijn(s.x, 0.9, 0.012, pix), lijn(p.y, 0.45, 0.012, pix)));
     }
     return kleur;
-  }
-  /** Glazen platen met bolle lenzen erin, zoals op het stadskantoor van Delft. */
-  vec3 lensglas(vec3 kleur, vec2 p, float pix) {
-    vec2 plaat = floor(p / vec2(0.9, 1.2));
-    vec2 q = fract(p / 0.3) - 0.5;
-    float lens = mix(smoothstep(0.42, 0.1, length(q)), 0.35, smoothstep(0.06, 0.2, pix));
-    float glans = mix(smoothstep(0.2, 0.0, length(q - vec2(-0.12, 0.14))), 0.05, smoothstep(0.04, 0.15, pix));
-    kleur *= 0.86 + 0.28 * mix(hash(plaat + 3.0), 0.5, smoothstep(0.3, 1.2, pix));
-    kleur = kleur * (0.88 + 0.3 * lens) + 0.25 * glans;
-    return kleur * (1.0 - 0.45 * max(lijn(p.x, 0.9, 0.02, pix), lijn(p.y, 1.2, 0.02, pix)));
   }`;

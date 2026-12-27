@@ -5,6 +5,8 @@ import type { Bouwplaats, Laag } from '../basis/bouwplaats';
 import { Oppervlak } from '../basis/oppervlak';
 import { rechthoek } from '../basis/stelsel';
 import type { Stift } from '../basis/tekenvel';
+import { doos } from '../basis/vormen';
+import { STAAL, ZWART } from '../onderdelen/verven';
 import { laatSneeuwen } from '../winter/schermsneeuw';
 
 const PERRON_PX = [960, 288] as const;
@@ -88,6 +90,30 @@ class Schermvel {
 
 type Plek = readonly [v: number, y: number, u: number];
 
+/** Grondvlak van een deel van een bord, `langs` meter uit het midden. */
+const bordvlak = ([v, , u]: Plek, graden: number) => (langs: number, half: number, diep: number) =>
+  (graden % 180 === 0 ? rechthoek(v + langs - half, u - diep, v + langs + half, u + diep)
+    : rechthoek(v - diep, u + langs - half, v + diep, u + langs + half));
+
+/** Onder het bord loop je door; alleen de poten staan in de weg. */
+function houdPotenVrij(plaats: Bouwplaats, plek: Plek, graden: number) {
+  const [vlak, y] = [bordvlak(plek, graden), plek[1]];
+  for (const poot of [-1.35, 1.35]) plaats.hindernis(vlak(poot, 0.15, 0.2), y, y + 2.1);
+  plaats.hindernis(vlak(0, 1.75, 0.15), y + 2.05, y + 4.12);
+}
+
+/** Blauwe kast aan twee stangen uit het plafond. */
+function hangKast(plaats: Bouwplaats, [v, y, u]: Plek, graden: number, tot: number) {
+  const hoek = THREE.MathUtils.degToRad(graden);
+  plaats.lak(doos([2.7, 1.6, 0.2], [v, y, u], { kleur: '#0b3b91', ruw: 0.35 }, { draai: [0, 180 - graden, 0] }));
+  for (const kant of [-1, 1]) {
+    const [sv, su] = [v + Math.cos(hoek) * kant, u + Math.sin(hoek) * kant];
+    plaats.lak(doos([0.05, tot - y - 0.7, 0.05], [sv, y + 0.7, su], STAAL));
+  }
+  // Je loopt eronderdoor, maar de camera kan er niet doorheen.
+  plaats.hindernis(bordvlak([v, y, u], graden)(0, 1.35, 0.12), y - 0.8, y + 0.8);
+}
+
 /** Alle vertrekschermen samen. Tekent alleen opnieuw als de minuut of de gegevens veranderen. */
 export function maakSchermen(plaats: Bouwplaats, aantalSporen: number) {
   const blad = new Schermvel(aantalSporen);
@@ -115,12 +141,25 @@ export function maakSchermen(plaats: Bouwplaats, aantalSporen: number) {
       plaats.laag = laag;
       plaats.plaats('halbordkast', v, y, u, graden);
       tweezijdig(laag, null, [v, y + 3.08, u], graden, 0.156, [3.36, 1.96]);
-      // Onder het bord loop je door; alleen de poten staan in de weg.
-      const vlak = (langs: number, half: number, diep: number) =>
-        (graden % 180 === 0 ? rechthoek(v + langs - half, u - diep, v + langs + half, u + diep)
-          : rechthoek(v - diep, u + langs - half, v + diep, u + langs + half));
-      for (const poot of [-1.35, 1.35]) plaats.hindernis(vlak(poot, 0.15, 0.2), y, y + 2.1);
-      plaats.hindernis(vlak(0, 1.75, 0.15), y + 2.05, y + 4.12);
+      houdPotenVrij(plaats, [v, y, u], graden);
+    },
+    /** Hetzelfde grote bord, maar aan stangen uit het plafond; `y` is het midden en `tot` het plafond. */
+    hangbord(laag: Laag, [v, y, u]: Plek, graden: number, tot: number) {
+      plaats.laag = laag;
+      hangKast(plaats, [v, y, u], graden, tot);
+      tweezijdig(laag, null, [v, y, u], graden, 0.106, [2.58, 1.505]);
+    },
+    /** Twee kleinere schermen naast elkaar aan twee grijze stangen uit het plafond, schuin naar je toe; `y` is het plafond. */
+    plafondschermen(laag: Laag, [v, y, u]: Plek, graden: number) {
+      plaats.laag = laag;
+      const [breed, hoog, onder] = [1.52, 0.887, y - 1.5];
+      const hoek = THREE.MathUtils.degToRad(graden);
+      for (const kant of [-1, 1]) {
+        const [mv, mu] = [v + Math.cos(hoek) * kant * 0.8, u + Math.sin(hoek) * kant * 0.8];
+        plaats.lak(doos([0.07, 1.1, 0.07], [mv, y - 0.55, mu], STAAL));
+        plaats.lak(doos([breed + 0.05, hoog + 0.05, 0.14], [mv, onder, mu], ZWART, { draai: [0, 180 - graden, 0] }));
+        tweezijdig(laag, null, [mv, onder, mu], graden, 0.078, [breed, hoog]);
+      }
     },
     zetVertrekken: (regels: readonly Schermregel[]) => blad.zet(regels),
     /** Maakt de vlakken en houdt de klok op de schermen bij. In de winter valt er sneeuw over. */

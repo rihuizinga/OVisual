@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Punt } from '../../spoor/spoorpad';
 import type { Drie } from './vormen';
 
@@ -121,4 +122,12 @@ export class Oppervlak {
     vorm.computeVertexNormals();
     return vorm;
   }
+}
+
+/** Naast elkaar liggende vlakken delen hun hoeken, zodat het licht vloeiend over de bocht loopt. */
+export function glad(vorm: THREE.BufferGeometry): THREE.BufferGeometry {
+  for (const naam of ['uv', 'normal', 'color']) vorm.deleteAttribute(naam);
+  const heel = mergeVertices(vorm, 0.001);
+  heel.computeVertexNormals();
+  return heel;
 }

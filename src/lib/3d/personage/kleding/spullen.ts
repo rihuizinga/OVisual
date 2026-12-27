@@ -176,13 +176,7 @@ function koffer(bouw: Bouwsel, fijn: number) {
       [6, 2],
       { ...opties, stof: STOF.metaal },
     );
-  streng(
-    bouw,
-    (t) => [-0.082 + 0.164 * t, 0.925, 0.075 - 0.075 * Math.sin(t * Math.PI) * 0.2],
-    () => 0.0125,
-    [8, 6],
-    { ...opties, stof: STOF.donker },
-  );
+  blok(bouw, { ...opties, midden: [0, 0.925, 0.068], maat: [0.085, 0.0125, 0.0125], rond: 0.0115, stof: STOF.donker, fijn: 10 });
   for (const [x, z] of [
     [-0.13, 0.075],
     [0.13, 0.075],

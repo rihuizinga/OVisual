@@ -27,13 +27,20 @@ type Mijn = Pick<Haltetrein, 'rit' | 'snelheid' | 'trein'>;
 /** De treinen van dit station, en vanaf het vertrek de trein waarin jij verder rijdt. */
 export function maakVervoer(halte: Halte) {
   let rit: Rijdend | null = null;
+  let ontruimd = false;
   let rijdt: Mijn | null = null;
   const nu = () => rit ?? halte;
+  function ontruim() {
+    if (!ontruimd) halte.opruimen();
+    ontruimd = true;
+  }
   return {
     ...halte,
     rit: () => rit,
     /** Rijd je, dan staat het oude station stil. Anders komt daar jouw trein nog eens langs en neemt die je weer mee. */
     ververs: (...stap: Parameters<Halte['ververs']>) => (rit ? null : halte.ververs(...stap)),
+    /** Je bent weg: de andere treinen kunnen het geheugen uit. Niet tijdens `ververs`, want daarin vertrek je. */
+    ontruim,
     /** Je bent het station uit. */
     stapOver(nieuw: Rijdend) {
       rit = nieuw;
@@ -51,7 +58,7 @@ export function maakVervoer(halte: Halte) {
     zetLampen: (sterkte: number) => nu().zetLampen(sterkte),
     opruimen() {
       rit?.opruimen();
-      halte.opruimen();
+      ontruim();
     },
   };
 }

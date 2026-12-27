@@ -16,6 +16,7 @@ import { haalLooproute } from './pdok/looproute.ts';
 import { haalPlattegrond } from './pdok/plattegrond.ts';
 import { haalBuitenspullen } from './pdok/buitenspullen.ts';
 import { haalTerrein, haalWegdelen } from './pdok/wegdelen.ts';
+import { haalHaltevertrekken } from './transitous/haltevertrekken.ts';
 import { planReis, zoekAlles } from './planReis.ts';
 import { alleenEigenSite, begrens } from './toegang.ts';
 import { haalWeer, plekVanStation } from './weer/weer.ts';
@@ -111,6 +112,13 @@ app.get('/api/treinbeeld/:naam', async (c) => {
 app.get('/api/vertrekken', async (c) => {
   const station = await bekendStation(c.req.query('station') ?? '');
   return station ? c.json(await haalVertrekken(station)) : ongeldig(c);
+});
+
+/** Bussen en trams bij een station. Null als de tijden nu niet bekend zijn. */
+app.get('/api/haltevertrekken', async (c) => {
+  const station = c.req.query('station') ?? '';
+  if (!STATION.test(station)) return ongeldig(c);
+  return c.json(await haalHaltevertrekken(station.toUpperCase()));
 });
 
 app.get('/api/plattegrond', async (c) => {

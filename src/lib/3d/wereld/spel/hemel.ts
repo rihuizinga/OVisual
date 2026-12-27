@@ -19,7 +19,7 @@ interface Opzet {
   aarde: Aarde;
   station: Stationsplaats;
   plattegrond: Plattegrond;
-  /** Lampen die niet van het station zelf zijn: die in de treinen, en `buiten` wat alleen in het donker brandt, zoals fietslicht. */
+  /** Lampen die niet van het station zelf zijn: die in de treinen, en `buiten` wat alleen in het donker brandt: bus en fietslicht. */
   zetLampen: (trein: number, buiten: number) => void;
 }
 
@@ -44,7 +44,7 @@ export function maakHemel({ toneel, aarde, station, plattegrond, zetLampen }: Op
       const sfeer = sfeerOp(nu, midden, weer, 0);
       toneel.zetHemel(sfeer);
       toneel.zetLicht(sfeer, false);
-      zetLampen(1, 0);
+      zetLampen(1, sfeer.lampen);
       zetGloed(toneel.scene, sfeer.lampen);
     },
     ververs(ik: Plaats) {

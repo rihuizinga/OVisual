@@ -1,8 +1,9 @@
 import type { Omtrek, Treinplan } from '../plan/typen';
+import { SCHERMMAAT } from '../scherm/tekenRitscherm';
 import type { Bouwer } from './bouwer';
 
 /** Maat van het gedeelde beeld: bovenaan het scherm, daaronder de kaart en de bordjes. */
-export const BLAD = { breed: 1024, hoog: 704, scherm: 192 };
+export const BLAD = { breed: 1024, hoog: SCHERMMAAT.hoog + 512, scherm: SCHERMMAAT.hoog };
 const [PAPIER, INKT, BLAUW, GEEL, GROEN, ROOD] = ['#cfccc2', '#20262e', '#123a86', '#e3b21a', '#1c7a4a', '#b3282d'];
 const LETTER = '"Atkinson Hyperlegible Next Variable", sans-serif';
 const KAART = { x: 0, y: BLAD.scherm, b: 640, h: 512 };
@@ -132,7 +133,7 @@ const uitsnede = (x: number, y: number, b: number, h: number) =>
   [x / BLAD.breed, 1 - (y + h) / BLAD.hoog, (x + b) / BLAD.breed, 1 - y / BLAD.hoog] as const;
 const kaartvak = uitsnede(KAART.x, KAART.y, KAART.b, KAART.h);
 const bordvak = (nummer: number) => uitsnede(...bordplek(nummer), BORD, BORD);
-export const SCHERMVAK = uitsnede(0, 0, 768, BLAD.scherm);
+export const SCHERMVAK = uitsnede(0, 0, SCHERMMAAT.breed, SCHERMMAAT.hoog);
 
 /** Hangt iets op een dwarswand, leesbaar voor wie in de richting `-kant` kijkt. */
 function opDwarswand(uit: Bouwer, langs: number, kant: number, opzij: number, hoogte: number, [breed, hoog]: readonly [number, number]) {

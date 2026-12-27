@@ -13,7 +13,7 @@ const [KRUIMEL_M, KRUIMELS] = [0.15, 50];
 /** Zo groot is de kring waarin ze staan te praten. */
 const KRING_M = 0.52;
 /** Pas gaan lopen als het de moeite is; zo schuifelt niemand. */
-const [BEZET_SEC, OPGESCHOTEN_M] = [1, 0.25];
+const [BEZET_SEC, OPGESCHOTEN_M, DICHTERBIJ_M] = [1, 0.25, 0.1];
 const [BIJ_M, LOS_M, ACHTERAAN_M] = [0.12, 0.4, 1.3];
 
 /** Zo ver achterop, of zo lang geen meter dichterbij: dan zoekt iemand zelf de weg. */
@@ -65,12 +65,15 @@ function doelVan(eerste: Reiziger, lid: Reiziger, nummer: number, aantal: number
   return navigatie.stap(plek, rx * opzij, rz * opzij);
 }
 
-function loopMee(lid: Reiziger, doel: Plaats, sec: number, navigatie: RustigeNavigatie) {
+function loopMee(lid: Reiziger, doel: Plaats, sec: number, navigatie: RustigeNavigatie, eersteStaat: boolean) {
   const { loper } = lid;
   const [mx, mz] = navigatie.vloerBij(loper.plek)?.stroom ?? [0, 0];
   const weg = ver(loper.plek, doel);
   // Meet wat iemand echt opschoot: wie steeds wordt teruggeduwd, loopt anders op de plaats of in een rondje.
-  const verder = ver(loper.plek, lid.vorige) > OPGESCHOTEN_M;
+  // Staat de eerste stil, dan telt alleen dichterbij komen: anders loopt iemand rondjes om een plekje waar hij niet bij kan.
+  const verder = eersteStaat ? weg < lid.dichtst - DICHTERBIJ_M : ver(loper.plek, lid.vorige) > OPGESCHOTEN_M;
+  if (!eersteStaat || lid.fase === 'is er') lid.dichtst = Infinity;
+  else if (verder) lid.dichtst = weg;
   if (verder || lid.fase === 'is er') lid.vorige = loper.plek;
   if (lid.fase === 'loopt') loper.stil = verder ? 0 : loper.stil + sec;
   // Is het plekje al bezet, dan is hier ook goed.
@@ -145,7 +148,7 @@ export function volgEerste({ leden }: Gezelschap, sec: number, wereld: Loopwerel
   laatKruimel(eerste);
   leden.forEach((lid, nummer) => {
     if (nummer === 0 || lid.rit || haalIn(lid, eerste, sec, wereld)) return;
-    loopMee(lid, doelVan(eerste, lid, nummer, leden.length, wereld.navigatie), sec, wereld.navigatie);
+    loopMee(lid, doelVan(eerste, lid, nummer, leden.length, wereld.navigatie), sec, wereld.navigatie, staatStil(eerste));
     if (lid.fase === 'loopt') return;
     const { plek } = eerste.loper;
     draai(lid, Math.atan2(plek.x - lid.loper.plek.x, lid.loper.plek.z - plek.z), sec);

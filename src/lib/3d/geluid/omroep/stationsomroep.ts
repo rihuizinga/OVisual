@@ -1,5 +1,5 @@
 import { minutenTussen } from '@/lib/nederlandseTijd';
-import type { Vertrek, Vertrekreden } from '@/services/ov/types';
+import type { Drukte, Vertrek, Vertrekreden } from '@/services/ov/types';
 import { minuten, opsomming, stationsnaam, tweevoud, type Taal } from './uitspraak';
 
 export type Omroepplek = 'station' | 'trein';
@@ -17,7 +17,22 @@ export interface Omroep {
   belang: number;
   /** Na dit moment heeft het geen zin meer. */
   tot?: number;
+  /** Alleen als hierna een grapje mag: nooit bij een storing, uitval of veel vertraging. */
+  grap?: Grapmoment;
 }
+
+export interface Grapmoment {
+  bij: 'welkom' | 'onderweg' | 'aankomst' | 'station';
+  /** Code van het station waar het om gaat. In de trein is dat bij aankomst het volgende station. */
+  station?: string;
+  /** Minuten te laat; een beetje mag. */
+  laat: number;
+  drukte?: Drukte;
+}
+
+/** Vanaf zoveel minuten vertraging maakt niemand meer grapjes. */
+const GEEN_GRAP_MIN = 5;
+export const grapmoment = (moment: Grapmoment): Grapmoment | undefined => (moment.laat < GEEN_GRAP_MIN ? moment : undefined);
 
 const [UITVAL, WIJZIGING, BINNEN, VERTREK, VERTRAGING, KLAAR] = [5, 4, 4, 3, 2, 1];
 const MIN_VERTRAGING = 3;
@@ -65,9 +80,15 @@ export function vertragingVan({ gepland, verwacht }: { gepland: string; verwacht
   return Math.max(0, minutenTussen(gepland, verwacht));
 }
 
+/** Alles loopt zoals het hoort; dan mag er een grapje achteraan. */
+function maakGewoon(vertrek: Vertrek, belang: number, schrijf: (taal: Taal) => string): Omroep {
+  const mag = !vertrek.vervalt && vertrek.reden !== 'storing';
+  return { ...maak(vertrek, belang, schrijf), grap: mag ? grapmoment({ bij: 'station', laat: vertragingVan(vertrek) }) : undefined };
+}
+
 /** Alleen als de trein op dit moment ook echt binnenrijdt; dat weet de wereld, niet het vertrekbord. */
 export function rijdtBinnen(vertrek: Vertrek): Omroep {
-  return maak(vertrek, BINNEN, (taal) => {
+  return maakGewoon(vertrek, BINNEN, (taal) => {
     const plek = vertrek.spoor ? `Op ${taal.spoor(vertrek.spoor)} komt` : 'Zo dadelijk komt';
     return `${plek} de ${kop(vertrek, taal, false)} binnen${viaZin(vertrek, taal)}. Blijft u achter de witte lijn tot de trein stilstaat.`;
   });
@@ -75,7 +96,7 @@ export function rijdtBinnen(vertrek: Vertrek): Omroep {
 
 /** Zonder tijd is het korter; dat past als je al naast de trein staat. */
 export function staatKlaar(vertrek: Vertrek, metTijd = true): Omroep {
-  return maak(vertrek, KLAAR, (taal) =>
+  return maakGewoon(vertrek, KLAAR, (taal) =>
     `De trein${opSpoor(vertrek, taal)} is de ${kop(vertrek, taal, metTijd)}${viaZin(vertrek, taal)}.`);
 }
 

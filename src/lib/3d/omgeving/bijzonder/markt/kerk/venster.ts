@@ -1,4 +1,4 @@
-import { LICHTE_STEEN } from '../kleuren';
+import { KERKSTEEN as LICHTE_STEEN } from '../kleuren';
 import type { Metselaar } from '../vorm/metselaar';
 import { strook } from '../vorm/sieraad';
 import type { Plek3, Punt2 } from '../vorm/typen';

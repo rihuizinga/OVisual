@@ -18,6 +18,20 @@ const HELLINGEN: [number, number] = [-0.45, 1.3];
 const LICHT_M = 6;
 const FOV = 58;
 const WISSEL_S = 0.6;
+/** Onder een laag plafond, zoals in een bus, blijft de camera altijd lager. Anders ziet hij alleen het plafond. */
+const OOG_LAAG_M = 1.5;
+
+export interface Houdingsoort {
+  zit?: boolean;
+  /** Is het plafond laag? */
+  laag?: boolean;
+}
+
+/** Zittend zijn je ogen lager; kijk je van achter jezelf, dan blijft de camera op hoofdhoogte van wie staat. */
+function ooghoogte({ zit = false, laag = false }: Houdingsoort, eigenOgen: boolean): number | undefined {
+  if (zit && (eigenOgen || laag)) return OOGHOOGTE_ZITTEND_M;
+  return laag ? OOG_LAAG_M : undefined;
+}
 
 /** Schuift het beeld in een halve seconde van achter je naar een hoek van de lift, en terug. */
 function maakLiftbeeld(camera: THREE.PerspectiveCamera) {
@@ -110,11 +124,11 @@ export function maakKijker(
     },
     doorEigenOgen: () => volg.doorEigenOgen() && !gangbeeld.actief() && !liftbeeld.binnen() && !vast.actief(),
     /** `gang` is hoe je loopt, zodat de camera achter je blijft; null als je vliegt of zit. */
-    ververs(sec: number, ik: Plaats, gang: Gang | null) {
+    ververs(sec: number, ik: Plaats, gang: Gang | null, soort: Houdingsoort = {}) {
       opStraat = ik.y > -0.5;
       mee.ververs(sec, gang);
       if (bijRaam) volg.ververs(sec, ik, 0, kijk, omgeving, OOGHOOGTE_ZITTEND_M);
-      else volg.ververs(sec, ik, zoom, kijk, omgeving);
+      else volg.ververs(sec, ik, zoom, kijk, omgeving, ooghoogte(soort, zoom < EIGEN_OGEN_M));
       const inTrein = !bijRaam && gang && zoom >= EIGEN_OGEN_M ? ruimte().rijtuig?.() ?? null : null;
       gangbeeld.ververs(sec, inTrein, ik, kijk, zoom);
       // Wie zelf door zijn eigen ogen wil kijken, mag dat ook in de lift.

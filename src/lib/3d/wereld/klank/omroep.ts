@@ -38,11 +38,15 @@ const SCHRIJF: Record<Moment, (vertrek: Vertrek) => Omroep> = {
   binnen: rijdtBinnen, klaar: (vertrek) => staatKlaar(vertrek, false), vertrek: vertrekt,
 };
 
+/** Gaat er vandaag iets mis, dan is het op het hele station geen moment voor grapjes. Gepland werk telt niet. */
+const isOnrustig = (vertrekken: readonly Vertrek[]) =>
+  vertrekken.some(({ reden, vervalt }) => reden === 'storing' || (vervalt && reden !== 'werk'));
+
 /** Roept de echte treinen om die binnenrijden, klaarstaan of vertrekken, op het perron waar jij bent. */
 export function maakHalteomroep(roepOm: (omroep: Omroep) => void, treinen: () => readonly Omroeptrein[], klok: () => number = Date.now) {
   const gezegd = new Map<string, Set<Moment>>();
   let bord = new Map<string, Vertrek>();
-  let wacht = 0;
+  let [wacht, onrustig] = [0, false];
 
   function kijk(ik: Plaats) {
     const er = treinen();
@@ -54,12 +58,16 @@ export function maakHalteomroep(roepOm: (omroep: Omroep) => void, treinen: () =>
       if (!moment || !vertrek || trein.ikBinnen || eerder.has(moment) || (moment === 'klaar' && eerder.has('binnen'))) continue;
       if (Math.abs(ik.y - trein.kop().y) > NIVEAU_M || vanSpoor(ik, trein) > NAAST_M) continue;
       gezegd.set(trein.rit, eerder.add(moment));
-      roepOm({ ...SCHRIJF[moment](vertrek), tot: klok() + GELDIG_MS });
+      const { grap, ...omroep } = SCHRIJF[moment](vertrek);
+      roepOm({ ...omroep, tot: klok() + GELDIG_MS, ...(grap && !onrustig && { grap }) });
     }
   }
 
   return {
-    zetVertrekken: (vertrekken: readonly Vertrek[]) => void (bord = new Map(vertrekken.map((vertrek) => [vertrek.rit, vertrek]))),
+    zetVertrekken(vertrekken: readonly Vertrek[]) {
+      bord = new Map(vertrekken.map((vertrek) => [vertrek.rit, vertrek]));
+      onrustig = isOnrustig(vertrekken);
+    },
     ververs(sec: number, ik: Plaats) {
       wacht -= sec;
       if (wacht > 0) return;

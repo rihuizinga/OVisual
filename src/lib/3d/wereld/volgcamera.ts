@@ -72,9 +72,10 @@ const BUKKEN = [0, 0.25, ONDERDOOR_M, 0.7];
 const pastGebukt = ({ x, y, z }: Plaats, lager: number, omgeving: Omgeving) =>
   [0, MARGE_M].every((rand) => !isVast({ x, y: y - lager + rand, z }, omgeving));
 
-/** Eindigt de camera hier in iets, dan mag hij er niet staan. */
+/** Eindigt de camera hier in iets, dan mag hij er niet staan, behalve als hij er onderdoor kan bukken, zoals bij een laag plafond. */
 const kanStaan = (hoofd: Plaats, richting: Plaats, ver: number, omgeving: Omgeving) =>
-  !isVast(langs(hoofd, richting, ver + MARGE_M), omgeving);
+  !isVast(langs(hoofd, richting, ver + MARGE_M), omgeving)
+  || BUKKEN.some((lager) => lager > 0 && pastGebukt(langs(hoofd, richting, ver), lager, omgeving));
 
 /**
  * Hoe ver de camera achter je mag staan. Een paal, bord of deurkozijn waar je links of rechts langs of onderdoor kunt

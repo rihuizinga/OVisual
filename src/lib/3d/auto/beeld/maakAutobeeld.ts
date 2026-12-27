@@ -28,6 +28,7 @@ const [PLATEN_TOT_M, METPLAAT] = [22, 12];
 const SCHADUW_M = 40;
 
 const [draai, een, waar, kleur] = [new THREE.Quaternion(), new THREE.Vector3(1, 1, 1), new THREE.Vector3(), new THREE.Color()];
+const tint = new THREE.Vector4();
 const stand = new THREE.Euler(0, 0, 0, 'YXZ');
 
 /** Waar en hoe een auto staat. */
@@ -36,10 +37,10 @@ export const standVan = ({ x, y, z, hoek, helling }: Geparkeerd, naar: THREE.Mat
 
 const SOORTEN = Object.keys(MATEN) as Autosoort[];
 
-function maakReeks(vormen: readonly Vorm[]) {
+function maakReeks(vormen: readonly Vorm[], donker: { value: number }) {
   const som = (tel: (vorm: Vorm) => number) => vormen.reduce((totaal, vorm) => totaal + tel(vorm), 0);
   const reeks = new THREE.BatchedMesh(
-    STUKS, som((vorm) => vorm.getAttribute('position').count), som((vorm) => vorm.index!.count), maakAutostof(),
+    STUKS, som((vorm) => vorm.getAttribute('position').count), som((vorm) => vorm.index!.count), maakAutostof(donker),
   );
   reeks.sortObjects = false;
   reeks.castShadow = reeks.receiveShadow = true;
@@ -64,14 +65,15 @@ export function* werkAutobeeld(): Werk<Autobeeld> {
     }
   }
   vormen.push(vormWiel(1), vormWiel(2), vormLaadpaal());
-  const reeks = maakReeks(vormen);
+  const donker = { value: 0 };
+  const reeks = maakReeks(vormen, donker);
   const ids = vormen.map((vorm) => {
     const id = reeks.addGeometry(vorm);
     vorm.dispose();
     return id;
   });
   yield;
-  return maakBeeld(reeks, ids);
+  return maakBeeld(reeks, ids, donker);
 }
 
 const [wiel, rek] = [new THREE.Matrix4(), new THREE.Vector3()];
@@ -86,7 +88,7 @@ function* wielenVan({ soort, rit = { stuur: 0, gereden: 0 } }: Geparkeerd, auto:
   }
 }
 
-function maakBeeld(reeks: THREE.BatchedMesh, ids: readonly number[]) {
+function maakBeeld(reeks: THREE.BatchedMesh, ids: readonly number[], donker: { value: number }) {
   const [[wielGewoon, wielFijn, paal], plek] = [ids.slice(-3) as [number, number, number], new THREE.Matrix4()];
   const leden = Array.from({ length: STUKS }, () => reeks.addInstance(paal));
   for (const id of leden) reeks.setVisibleAt(id, false);
@@ -107,7 +109,8 @@ function maakBeeld(reeks: THREE.BatchedMesh, ids: readonly number[]) {
       const id = leden[n++]!;
       reeks.setGeometryIdAt(id, vorm);
       reeks.setMatrixAt(id, waarheen);
-      reeks.setColorAt(id, kleur.set(auto.kleur));
+      const { r, g, b } = kleur.set(auto.kleur);
+      reeks.setColorAt(id, tint.set(r, g, b, Number(auto.rit?.licht ?? false) + 2 * Number(auto.rit?.remt ?? false)));
       reeks.setVisibleAt(id, true);
       if (verWeg) ver.push(id);
     };
@@ -122,6 +125,8 @@ function maakBeeld(reeks: THREE.BatchedMesh, ids: readonly number[]) {
 
   return {
     groep: new THREE.Group().add(reeks, kentekens.beeld),
+    /** Van 0 overdag tot 1 in het donker. */
+    zetLampen: (sterkte: number) => void (donker.value = sterkte),
     /** Elk beeld, met de plek van de camera; kost niets zolang die op zijn plek blijft. `opnieuw` na een andere lijst. */
     ververs(autos: readonly Geparkeerd[], oog: Plaats, opnieuw = false) {
       if (!opnieuw && vorige && Math.hypot(oog.x - vorige.x, oog.y - vorige.y, oog.z - vorige.z) < MERKBAAR_M) return;

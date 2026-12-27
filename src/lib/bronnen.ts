@@ -6,6 +6,8 @@ export const BRON = {
   kadaster: 'Kadaster (CC BY 4.0)',
   luchtfoto: 'Beeldmateriaal.nl (CC BY 4.0)',
   borden: 'Nationaal Dataportaal Wegverkeer',
+  /** Nationaal Wegenbestand: vrij te gebruiken (CC0), we noemen het toch. */
+  wegen: 'Rijkswaterstaat, Nationaal Wegenbestand (CC0)',
   cbs: 'CBS (CC BY 4.0)',
   weer: 'Open-Meteo (CC BY 4.0)',
   /** Toon dit met `UITLEG_STEMMEN` op elk scherm waar opnames uit `public/stemmen` klinken. */

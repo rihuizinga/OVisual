@@ -3,6 +3,7 @@ import type { Stationsplaats } from '../../wereld/plaats/stationsplaats';
 import type { Plaats } from '../../wereld/typen';
 import type { Geparkeerd } from '../typen';
 import { maakNeergezet } from './neergezet';
+import { voetVan } from './parkeer';
 import { maakVloer } from './vloer';
 
 /** Alle auto's die stilstaan, en wat er verandert als jij er een pakt of neerzet. */
@@ -30,6 +31,8 @@ export function maakParkeerplaats(station: Pick<Stationsplaats, 'navigatie'>, ro
       return was;
     },
     rondom: neergezet.rondom,
+    /** Wat jij ergens neerzette; het verkeer wacht erachter. */
+    voertuigen: () => neergezet.alle().map((auto) => ({ ...voetVan(auto), hoek: auto.hoek, snelheid: 0 })),
     /** Een nieuwe lijst; in `mijn` rijd je nu. */
     vul(alle: readonly Geparkeerd[], mijn: Geparkeerd | null) {
       zet(neergezet.verwerk(alle, mijn));

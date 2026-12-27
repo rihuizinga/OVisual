@@ -1,25 +1,42 @@
+import type * as THREE from 'three';
 import type { Plaats } from '../wereld/typen';
+import { inBeeld } from './zicht/kijk';
 
-/** 0 is alles, 1 is hetzelfde met minder driehoeken, 2 is genoeg, 3 is een eenvoudige vorm; 4 is nog nergens neergezet. */
-export type Detail = 0 | 1 | 2 | 3 | 4;
+/**
+ * 0 is alles, 1 is hetzelfde met minder driehoeken, 2 en 3 zijn eenvoudiger vormen en 4 is een heel eenvoudig poppetje.
+ * 5 is niet getekend: buiten beeld, of te ver weg om te zien.
+ */
+export type Detail = 0 | 1 | 2 | 3 | 4 | 5;
 
-/** Tot hoeveel meter een niveau geldt, en voor hoeveel mensen hooguit: in een volle hal telt vooral wie vooraan staat. */
-const NIVEAUS = [
+interface Niveau {
+  /** Tot hoeveel meter dit geldt. */
+  tot: number;
+  /** En voor hoeveel mensen in beeld hooguit: in een volle hal telt vooral wie vooraan staat. */
+  mensen: number;
+}
+
+const NIVEAUS: readonly Niveau[] = [
   { tot: 5, mensen: 2 },
-  { tot: 18, mensen: 12 },
-  { tot: 60, mensen: 22 },
-] as const;
-/** Alleen de dichtstbijzijnde mensen werpen een schaduw. */
-const SCHADUWEN = { tot: 45, mensen: 14 } as const;
-/** Voor bijfiguren: ook wie vooraan staat krijgt de lichte vorm, en daarna gaat het sneller naar eenvoudig. */
+  { tot: 9, mensen: 9 },
+  { tot: 26, mensen: 12 },
+  { tot: 55, mensen: 34 },
+];
+/** Alleen de dichtstbijzijnde mensen werpen een schaduw; verderop ligt er een zachte vlek onder de voeten. */
+const SCHADUWEN: Niveau = { tot: 24, mensen: 6 };
+/** Voor bijfiguren: ook wie vooraan staat krijgt de lichte vorm, en er zijn er minder die veel kosten. */
 const ZUINIG = {
   niveaus: [
     { tot: 0, mensen: 0 },
-    { tot: 10, mensen: 4 },
-    { tot: 30, mensen: 9 },
+    { tot: 8, mensen: 5 },
+    { tot: 20, mensen: 9 },
+    { tot: 40, mensen: 20 },
   ],
-  schaduwen: { tot: 20, mensen: 6 },
+  schaduwen: { tot: 18, mensen: 5 },
 } as const;
+/** Verder weg is iemand een paar beeldpunten hoog. */
+const ONZICHTBAAR_M = 350;
+/** Zo dichtbij kan de schaduw van iemand buiten beeld er toch nog in vallen. */
+const SCHADUW_ERNAAST_M = 8;
 /** Pas wisselen als iemand echt over de grens is, anders flikkert het. */
 const SPELING = 1.06;
 
@@ -32,38 +49,39 @@ export interface Zichtbaar extends Plaats {
 
 /**
  * Kiest per persoon hoeveel detail nodig is. Geeft terug of er iets veranderde.
- * Met `mate` onder 1 worden mensen eerder eenvoudig, zoals klanten in een winkel die je vanuit de hal ziet.
+ * Met `mate` onder 1 krijgen mensen dichtbij eerder een lichtere vorm, zoals klanten in een winkel die je vanuit de hal ziet.
  * `zuinig` is voor bijfiguren naast een station vol mensen.
  */
 export function maakDetailkeuze(aantal: number, mate = 1, zuinig = false) {
   const [niveaus, werpen] = zuinig ? [ZUINIG.niveaus, ZUINIG.schaduwen] : [NIVEAUS, SCHADUWEN];
   const afstand = new Float32Array(aantal);
   const opRij = new Float32Array(aantal);
-  const grens = ({ tot, mensen }: { tot: number; mensen: number }) => (mensen < aantal ? Math.min(tot, opRij[mensen]!) : tot);
-  const tot = ({ tot: ver, mensen }: { tot: number; mensen: number }) => grens({ tot: ver * mate, mensen });
-  return (mensen: readonly Zichtbaar[], ik: Plaats): boolean => {
+  const grenzen = new Float32Array(niveaus.length);
+  const grens = (tot: number, mensen: number) => (mensen < aantal ? Math.min(tot, opRij[mensen]!) : tot);
+
+  function kies(ver: number, was: Detail): Detail {
+    if (ver > ONZICHTBAAR_M) return 5;
+    for (let d = 0; d < grenzen.length; d++) if (binnen(ver, grenzen[d]!, was <= d)) return d as Detail;
+    return 4;
+  }
+
+  return (mensen: readonly Zichtbaar[], ik: Plaats, groep: THREE.Matrix4): boolean => {
     for (let i = 0; i < aantal; i++) {
       const p = mensen[i]!;
-      afstand[i] = Math.hypot(p.x - ik.x, p.y - ik.y, p.z - ik.z);
+      const ver = Math.hypot(p.x - ik.x, p.y - ik.y, p.z - ik.z);
+      // Wie buiten beeld is, telt ook niet mee voor hoeveel mensen er veel detail krijgen.
+      afstand[i] = ver > ONZICHTBAAR_M || inBeeld(p.x, p.y, p.z, groep) ? ver : ver < SCHADUW_ERNAAST_M ? -ver : Infinity;
+      opRij[i] = afstand[i]! < 0 ? Infinity : afstand[i]!;
     }
-    opRij.set(afstand);
     opRij.sort();
-    const vol = tot(niveaus[0]);
-    const licht = tot(niveaus[1]);
-    const genoeg = tot(niveaus[2]);
-    const schaduwen = grens(werpen);
+    niveaus.forEach(({ tot, mensen: hooguit }, d) => (grenzen[d] = grens(d < 2 ? tot * mate : tot, hooguit)));
+    const schaduwen = grens(werpen.tot, werpen.mensen);
     let anders = false;
     for (let i = 0; i < aantal; i++) {
       const p = mensen[i]!;
-      const ver = afstand[i]!;
-      const detail = binnen(ver, vol, p.detail === 0)
-        ? 0
-        : binnen(ver, licht, p.detail <= 1)
-          ? 1
-          : binnen(ver, genoeg, p.detail <= 2)
-            ? 2
-            : 3;
-      const schaduw = binnen(ver, schaduwen, p.schaduw);
+      const ernaast = afstand[i]! < 0;
+      const detail = ernaast ? 5 : kies(afstand[i]!, p.detail);
+      const schaduw = ernaast || binnen(afstand[i]!, schaduwen, p.schaduw);
       if (detail !== p.detail || schaduw !== p.schaduw) anders = true;
       p.detail = detail;
       p.schaduw = schaduw;

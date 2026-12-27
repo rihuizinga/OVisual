@@ -9,6 +9,7 @@ import { RIJBAAN } from '../zoektocht';
 import { brughoofden, MUUR_M } from './brughoofd';
 import { hoogteOpen, isOpen, OPEN, openGrond } from './open';
 import { werkOversteken } from './oversteken';
+import { spoorstroken } from './spoorstrook';
 import { werkVerhard } from './verhard';
 
 export interface Straatkaart {
@@ -166,7 +167,6 @@ const maakVloer = (naam: string, y: number) => ({ ringen: [vlak, ...gaten], oppe
 const [stoepvloer, rijvloer] = [maakVloer('stoep:', 0), maakVloer(RIJBAAN, RIJBAAN_Y)];
 const openvloer = (vlak: Vlak, i: number | string) => maakVloer(OPEN, hoogteOpen(vlak, RIJBAAN_Y))(vlak, i);
 
-
 /** Laat een vloer op straat meegaan met de grond, of met de brug waar hij op ligt. */
 export const metOphoging = (ophoging: Straatkaart['ophoging']) => (vloer: Vloer): Vloer =>
   (ophoging ? { ...vloer, hoogte: (x, z) => vloer.hoogte(x, z) + ophoging(x, z) } : vloer);
@@ -183,7 +183,7 @@ export function* werkStraatVloeren(kaart: Straatkaart): Werk<Vloer[]> {
   yield;
   const over = yield* oversteken(kaart, vlakken, rijbanen);
   return [...vlakken.filter(isStoep).map(stoepvloer), ...rijbanen.map(rijvloer), ...over, ...open.map(openvloer)]
-    .map(maakGatenzoeker(kaart.openingen))
+    .map(maakGatenzoeker([...(kaart.openingen ?? []), ...spoorstroken(kaart)]))
     .map(metOphoging(kaart.ophoging));
 }
 
@@ -244,7 +244,7 @@ export function* straatStukken(kaart: Straatkaart, naam = 'ver'): Werk<Straatstu
   const wegdelen = [...wegen, ...openGrond(kaart, wegen)];
   const meters: Meters = (randen) => randen.map((rand) => rand.slice(1).map(([lat, lng]) => naar([lat, lng])));
   const lees = maakLezer(terrein, meters);
-  const [metGaten, bol] = [maakGatenzoeker(openingen), metOphoging(ophoging)];
+  const [metGaten, bol] = [maakGatenzoeker([...(openingen ?? []), ...spoorstroken(kaart)]), metOphoging(ophoging)];
   const uit: Straatstuk[] = [];
   for (const [i, deel] of wegdelen.entries()) {
     if (i % HAP === 0) yield;

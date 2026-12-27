@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import type { Plattegrond } from '@/services/ov/types';
 import type { Terreindeel } from '../../../wegen/grond';
 import { maakNavigatie, maakOverzicht } from '../../navigatie';
 import { vierkant } from '../../navigatie/test/hulp';
@@ -18,8 +19,9 @@ const deel = (laag: Terreindeel['laag'], functie: string | null, x1: number, z1:
 const stoepen = [los, vast].map((rand) => ({
   soort: 'voetgebied' as const, verharding: null, functie: 'voetpad', oppervlak: null, hoogte: 0, randen: [ring(rand)],
 }));
+const station = (sporen: unknown[] = []) => ({ sporen, perrons: [] }) as unknown as Plattegrond;
 const zoek = (...terrein: Terreindeel[]) =>
-  zoekUitweg({ naar: ([a, b]) => [a, b], wegdelen: stoepen, terrein }, van, zitVast);
+  zoekUitweg({ naar: ([a, b]) => [a, b], wegdelen: stoepen, terrein, plattegrond: station() }, van, zitVast);
 
 it('gaat recht over het gras naar de straat die wel verder gaat, en je kunt er echt lopen', () => {
   const uitweg = zoek(deel('begroeid', null, 6, -40, 16, 40))!;
@@ -70,4 +72,10 @@ it('landt niet in een boom of op een bankje', () => {
     const na = navigatie.stap(plek, dx * 0.5, dz * 0.5);
     expect(Math.hypot(na.x - plek.x, na.z - plek.z)).toBeGreaterThan(0.4);
   }
+});
+
+it('gaat niet over een spoor waar de kaart gewoon gras tekent', () => {
+  const plattegrond = station([{ soort: 'trein', hoogte: 1, lijn: [[11, -40], [11, 40]] }]);
+  const terrein = [deel('begroeid', null, 6, -40, 16, 40)];
+  expect(zoekUitweg({ naar: ([a, b]) => [a, b], wegdelen: stoepen, terrein, plattegrond }, van, zitVast)).toBeNull();
 });

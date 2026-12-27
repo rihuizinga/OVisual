@@ -60,7 +60,8 @@ async function zoekWeg(bouw: Wereldbouw, van: Plaats, plek: Plaats, zonderTrappe
 /** Wat je hoort als er geen weg is. */
 async function geenWeg(bouw: Wereldbouw, van: Plaats, plek: Plaats | undefined, zonderTrappen: boolean): Promise<string> {
   const { speler, station: { navigatie, straat } } = bouw;
-  if (!speler.rijdt()) return zonderTrappen ? GEEN_WEG_ZONDER_TRAP : GEEN_WEG;
+  const buiten = plek && !inVoertuig(bouw) && navigatie.vloerBij(plek)?.soort === 'straat';
+  if (!speler.rijdt()) return (buiten && straat.waarom(van, plek)) || (zonderTrappen ? GEEN_WEG_ZONDER_TRAP : GEEN_WEG);
   return plek && !inVoertuig(bouw) ? waaromGeenWeg(navigatie, straat.zoekTocht, van, plek) : GEEN_WEG_ROLSTOEL;
 }
 

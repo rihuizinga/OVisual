@@ -10,7 +10,8 @@ import { HAL, HAL_Y, VIDE } from '../plan';
 
 /** Kleine ronde inbouwlampen, om en om; de afstand is een schatting. */
 const [TUSSEN_M, LAMP_R] = [2.4, 0.09];
-const [PLEK_R, KRACHT] = [1.1, 0.13];
+/** Maar een paar lampen geven een zichtbare vlek op de vloer. */
+const [PLEK_R, KRACHT, OM_DE] = [0.6, 0.2, 5];
 
 /** Lampen in de donkere ruimte tussen de lamellen. `begin` is het midden van zo'n ruimte. */
 export function lampplekken(begin: number, eind: number): Punt[] {
@@ -25,9 +26,9 @@ export function lampplekken(begin: number, eind: number): Punt[] {
 
 function tekenPlek(stift: Stift) {
   const verloop = stift.createRadialGradient(32, 32, 0, 32, 32, 32);
-  verloop.addColorStop(0, 'rgba(255,236,204,1)');
-  verloop.addColorStop(0.35, 'rgba(255,232,196,0.5)');
-  verloop.addColorStop(1, 'rgba(255,228,190,0)');
+  verloop.addColorStop(0, 'rgba(255,214,158,1)');
+  verloop.addColorStop(0.35, 'rgba(255,206,148,0.5)');
+  verloop.addColorStop(1, 'rgba(255,200,140,0)');
   stift.fillStyle = verloop;
   stift.fillRect(0, 0, 64, 64);
 }
@@ -36,7 +37,7 @@ function tekenPlek(stift: Stift) {
 function lichtvlekken(plaats: Bouwplaats, lampen: readonly Punt[], opVloer: (plek: Punt) => boolean) {
   const vrij = ([v, u]: Punt, r: number) =>
     [[r, 0], [-r, 0], [0, r], [0, -r], [0, 0]].every(([a, b]) => opVloer([v + a!, u + b!]));
-  const plekken = lampen.filter((plek, i) => i % 2 === 0 && vrij(plek, PLEK_R));
+  const plekken = lampen.filter((plek, i) => i % OM_DE === 0 && vrij(plek, PLEK_R));
   const stof = new THREE.MeshBasicMaterial({
     map: new THREE.CanvasTexture(tekenvel(64, 64, tekenPlek)),
     transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,

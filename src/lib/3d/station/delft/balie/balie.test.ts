@@ -8,8 +8,8 @@ import type { Navigatie, Plaats } from '../../../wereld/typen';
 import { bouwStationswereld } from '../../bouwStationswereld';
 import type { UitgewerktStation } from '../../typen';
 import kaart from '../testkaart.json';
-import { meetSporen } from '../plan';
-import { omtrek, opBalie } from './plan';
+import { HAL, meetSporen } from '../plan';
+import { BALIE, omtrek, opBalie, ZITBANKEN } from './plan';
 
 const spoorstof = new Proxy({}, { get: () => new THREE.MeshStandardMaterial() }) as ReturnType<typeof maakMaterialen>;
 const plattegrond = kaart as unknown as Plattegrond;
@@ -78,4 +78,18 @@ test('de medewerker zit binnen, de ander staat vrij ernaast, en de reiziger kijk
   const midden = stelsel.naarWereld(...opBalie([0, 0]));
   expect(recht[0]! * (voor[0] - midden[0]) + recht[1]! * (voor[1] - midden[1])).toBeCloseTo(1, 5);
   expect(open()).toBe(true);
+});
+
+test('de balie staat bij het glas, met een rij metalen banken erachter die je kunt bereiken', () => {
+  expect(ZITBANKEN.length).toBeGreaterThan(3);
+  for (const [v, u] of ZITBANKEN) {
+    expect(ligtIn([v, u], HAL)).toBe(true);
+    // Achter de balie langs blijft ruimte om te lopen.
+    for (const [av, au] of omtrek().map(opBalie)) expect(Math.hypot(av - v, au - u)).toBeGreaterThan(1.2);
+  }
+  const achter = ZITBANKEN.map(([v, u]) => Math.hypot(v - BALIE.v, u - BALIE.u));
+  expect(Math.min(...achter)).toBeLessThan(4);
+  const banken = station.plekken.filter(({ id }) => id.startsWith('bank-'));
+  expect(banken.length).toBeGreaterThanOrEqual(ZITBANKEN.length);
+  for (const bank of banken) expect(navigatie.route(plek(0, 1.6), bank), bank.id).not.toBeNull();
 });

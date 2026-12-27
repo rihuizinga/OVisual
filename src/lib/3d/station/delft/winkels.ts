@@ -58,6 +58,7 @@ const KIOSKPAND: Winkelpand = {
   vloer: 'hal',
   letterwand: WIT_Y,
   pui: 'schuifdeuren',
+  letters: -2.3,
 };
 
 /**

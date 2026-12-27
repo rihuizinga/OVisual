@@ -17,6 +17,8 @@ export interface Winkelpand {
   vloer: string;
   /** Losse letters op een witte wand in plaats van een luifel: tot hier loopt die wand door. */
   letterwand?: number;
+  /** Zover staan de letters uit het midden, in meters; rechts voor wie ervoor staat is negatief. */
+  letters?: number;
   /** Zwart kozijn met glazen deuren die opzij staan: van buiten gezien links helemaal open, rechts vast glas. */
   pui?: 'schuifdeuren';
 }

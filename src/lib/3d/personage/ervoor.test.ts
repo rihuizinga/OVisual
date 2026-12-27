@@ -18,3 +18,9 @@ test('jijzelf blijft altijd te zien, en zonder camera achter je iedereen', () =>
   zetErvoor(null, ik);
   expect(ervoor(0, 0, -1.5)).toBe(1);
 });
+
+test('wie vlak voor de camera zit vult het beeld niet, ook niet naast de lijn', () => {
+  zetErvoor(oog, ik);
+  expect(ervoor(0.7, 0, -0.6)).toBeLessThan(0.3);
+  expect(ervoor(1.2, 0, -1.8)).toBe(1);
+});

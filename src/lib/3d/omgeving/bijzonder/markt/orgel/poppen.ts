@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Orgelstand } from '../../../../geluid/orgel/orgelstand';
 import * as K from '../kleuren';
 import type { Metselaar } from '../vorm/metselaar';
-import { staaf } from '../vorm/sieraad';
+import { staaf as ronding } from '../vorm/sieraad';
 import type { Verf } from '../vorm/typen';
 import { opPlek } from '../vorm/vormen';
 import { PLANK } from './maten';
@@ -10,6 +10,9 @@ import { PLANK } from './maten';
 /** Hoogte van een pop; alle maten hieronder zijn een deel daarvan. */
 export const POP_M = 0.8;
 const SCHOUDER = 0.76;
+
+/** Armen en benen zijn hooguit vijf centimeter dik; dan zijn vijf kanten rond genoeg. */
+const staaf: typeof ronding = (m, van, tot, dik, eind, verf, zijden = 5) => ronding(m, van, tot, dik, eind, verf, zijden);
 
 interface Kleding { jas: Verf; vest: Verf; broek: Verf; kous: Verf; x: number; draai: number }
 /** Belleman links en de man in het oker rechts slaan op een bel; de dirigent staat in het midden. */
@@ -23,10 +26,10 @@ const Z = PLANK.voor - 0.26;
 const schaal = (m: Metselaar, bouw: () => void) => m.in(new THREE.Matrix4().makeScale(POP_M, POP_M, POP_M), bouw);
 
 function hoofd(m: Metselaar, haar: Verf) {
-  m.rond([[0.028, 0.8], [0.03, 0.84], [0.058, 0.87], [0.066, 0.91], [0.05, 0.96], [0.001, 0.985]], 10, K.POPHUID);
+  m.rond([[0.028, 0.8], [0.03, 0.84], [0.058, 0.87], [0.066, 0.91], [0.05, 0.96], [0.001, 0.985]], 7, K.POPHUID);
   staaf(m, [0, 0.9, 0.06], [0, 0.888, 0.078], 0.012, 0.012, K.POPHUID, 5);
   for (const x of [-0.024, 0.024]) staaf(m, [x, 0.915, 0.056], [x, 0.917, 0.062], 0.008, 0.008, K.SMEEDIJZER, 5);
-  staaf(m, [-0.03, 0.955, -0.02], [0.03, 0.955, -0.02], 0.056, 0.056, haar, 8);
+  staaf(m, [-0.03, 0.955, -0.02], [0.03, 0.955, -0.02], 0.056, 0.056, haar, 7);
 }
 
 /** Benen, lijf en de arm die stilhangt. */
@@ -36,7 +39,7 @@ function lijf(m: Metselaar, { jas, vest, broek, kous }: Kleding) {
     staaf(m, [x, 0.04, 0], [x, 0.27, 0], 0.03, 0.04, kous);
     staaf(m, [x, 0.27, 0], [x * 0.9, 0.48, 0], 0.048, 0.056, broek);
   }
-  m.rond([[0.135, 0.4], [0.1, 0.55], [0.115, 0.7], [0.1, 0.78], [0.035, 0.81]], 12, jas);
+  m.rond([[0.135, 0.4], [0.1, 0.55], [0.115, 0.7], [0.1, 0.78], [0.035, 0.81]], 8, jas);
   staaf(m, [0, 0.5, 0.062], [0, 0.72, 0.066], 0.05, 0.055, vest);
   staaf(m, [-0.12, SCHOUDER, 0], [-0.17, 0.62, 0.02], 0.036, 0.032, jas);
   staaf(m, [-0.17, 0.62, 0.02], [-0.12, 0.54, 0.1], 0.032, 0.026, jas);
@@ -53,7 +56,7 @@ export function bouwPoppen(m: Metselaar) {
     hoofd(m, wie === POPPEN.oker ? K.PIJPHOUT : K.WIT);
     m.in(opPlek(0.13, 0, 0.27), () => {
       m.rond([[0.05, 0], [0.012, 0.03], [0.012, 0.5]], 6, K.GOUD);
-      m.rond([[0.085, 0.5], [0.07, 0.53], [0.045, 0.6], [0.001, 0.625]], 10, K.GOUD);
+      m.rond([[0.085, 0.5], [0.07, 0.53], [0.045, 0.6], [0.001, 0.625]], 8, K.GOUD);
     });
   });
   opPlank(m, POPPEN.dirigent, () => {

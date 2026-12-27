@@ -49,7 +49,7 @@ function bouwHuiddelen(delen: readonly Huiddeel[], buiging: Buiging): THREE.Mesh
   }));
   geplakt.begin = 0;
   const folie = new THREE.MeshStandardMaterial({
-    map: stickers, vertexColors: true, transparent: true, depthWrite: false, roughness: 0.55, envMapIntensity: 0.7, side: THREE.DoubleSide,
+    map: stickers, vertexColors: true, transparent: true, depthWrite: false, roughness: 0.55, envMapIntensity: 0.7,
   });
   const plakwerk = maakDeel(geplakt.maak(), folie, buiging, { deuren: true });
   plakwerk.renderOrder = 1;
@@ -116,7 +116,8 @@ function maakLosseDelen(bouwers: Bouwers, buiging: Buiging, huiddelen: Huiddeel[
     deurlampen: maak(deurlampen, new THREE.MeshBasicMaterial({ vertexColors: true }), { deuren: true }),
     perronlicht: maak(perronlicht, schijnsel, { deuren: true, vlek: true }),
     glas: maak(glas, ruit, { glas: true, deuren: true }),
-    schermen: maak(beeldschermen, new THREE.MeshBasicMaterial({ map: beeld.textuur, side: THREE.DoubleSide }), { binnen: true }),
+    // Eén kant: kijk je er van achteren tegenaan, dan zou je de letters in spiegelbeeld zien.
+    schermen: maak(beeldschermen, new THREE.MeshBasicMaterial({ map: beeld.textuur }), { binnen: true }),
   };
   delen.glas.renderOrder = 2;
   return { delen, zetScherm: beeld.teken, schermInWoorden: beeld.inWoorden };

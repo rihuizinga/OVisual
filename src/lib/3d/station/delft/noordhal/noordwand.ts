@@ -27,7 +27,7 @@ const [SCHUIN_LINKS, SCHUIN_RECHTS] = [0.7, 0.9];
 const ACHTER_U = -46;
 /** Zo ver staat de stoepstaander voor de wand. */
 const STOEPBORD_M = 0.75;
-const NISWIT: Verf = { kleur: '#e9e6de', ruw: 0.6 };
+const NISWIT: Verf = { kleur: '#e8ebec', ruw: 0.6 };
 
 /** Stuk mozaïek waarvan de rechterrand schuin naar buiten loopt: onderaan smaller, met wit ernaast. */
 function schuinMozaiek(plaats: Bouwplaats, van: number, tot: number, schuin: number) {
@@ -64,13 +64,15 @@ function stoepbord(plaats: Bouwplaats, v: number, u: number) {
 function donervlak(plaats: Bouwplaats, van: number, tot: number) {
   const { u } = NOORDWAND;
   const midden = (van + tot) / 2;
-  const [breed, hoog, y] = [0.9, 0.46, 3.05];
+  const [breed, hoog, y] = [1.04, 0.53, 3.05];
   plaats.lak(doos([tot - van, WIT_Y, 0.06], [midden, HAL_Y, u - 0.03], PLEISTER), doos([tot - van, 0.1, 0.04], [midden, 0.025, u], STAAL));
   const beeld = new THREE.CanvasTexture(tekenvel(288, 148, (stift) => donerletters(stift, 288, 148)));
   [beeld.colorSpace, beeld.anisotropy] = [THREE.SRGBColorSpace, 8];
   const vlak = new Oppervlak();
   plak(vlak, { breed: 288, hoog: 148 }, { x: 0, y: 0, b: 288, h: 148 }, [breed, hoog], { x: midden, y, z: u + 0.03, graden: 180 });
-  const stof = new THREE.MeshStandardMaterial({ map: beeld, roughness: 0.5, transparent: true, depthWrite: false });
+  const stof = new THREE.MeshStandardMaterial({
+    map: beeld, emissiveMap: beeld, emissive: '#ffffff', emissiveIntensity: 0.7, roughness: 0.5, transparent: true, depthWrite: false,
+  });
   plaats.los(new THREE.Mesh(vlak.bouw(), stof));
   stoepbord(plaats, midden, u + STOEPBORD_M);
 }

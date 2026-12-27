@@ -43,6 +43,11 @@ interface Opzet {
   /** Zo ver rond de camera staan geen gebouwen in de weg, in meters. */
   vrij?: number;
   spoorpunten: () => readonly Punt[];
+  /**
+   * De spoorpunten en perrons horen bij een plek op de kaart, zoals een station: ze blijven gemeten vanaf het eerste middelpunt.
+   * Zonder dit horen ze bij het middelpunt van nu, zoals de baan voor een rijdende trein.
+   */
+  vast?: boolean;
   perrons: readonly Punt[][];
   toneel: Pick<Toneel, 'camera' | 'renderer' | 'vraagBeeld'>;
 }
@@ -112,13 +117,13 @@ function meshesIn(scene: THREE.Object3D): THREE.Mesh[] {
 }
 
 /** Echte gebouwvormen van het Kadaster, met het station als middelpunt. */
-export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij = 0, spoorpunten, perrons, toneel }: Opzet): Gebouwen {
+export function laadGebouwen(opzet: Opzet): Gebouwen {
+  const { midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij = 0, spoorpunten, vast, perrons, toneel } = opzet;
   const { camera, vraagBeeld } = toneel;
   const { tegels, haalOp, voorraad } = maakTegels(toneel);
   const stand = { lampen: { value: 0 }, vrij: { value: vrij } };
   const gevels = [false, true].map((hal) => maakPandmateriaal(hal, stand));
   const plek = maakPlek(tegels, midden, maakTorengroep(tegels.group, TORENS, gevels[0]!, stand));
-  // Het spoor en de perrons blijven waar ze zijn, ook als het middelpunt opschuift; anders staat een station er na terugkomst dubbel.
   let naarBegin = new THREE.Matrix4();
   const geefMateriaal = (deel: THREE.Mesh) => {
     const matrix = naarBegin.clone().multiply(plek.wereldNaarStation()).multiply(deel.matrixWorld);
@@ -155,7 +160,7 @@ export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij 
       if (plek.ververs(camera.position)) vraagBeeld();
     },
     verplaats(nieuwMidden, foto) {
-      naarBegin = terugNaarBegin(midden, nieuwMidden);
+      if (vast) naarBegin = terugNaarBegin(midden, nieuwMidden);
       plek.verplaats(nieuwMidden);
       aankleder.zetPlek(nieuwMidden, foto, fotomaat);
     },

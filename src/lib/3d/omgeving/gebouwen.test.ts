@@ -8,13 +8,15 @@ import { isVak } from './vakken';
 
 const MIDDEN = { lat: 52, lng: 4.36 };
 
-function zetKlaar(spoorpunten: Punt[]) {
+function zetKlaar(spoorpunten: Punt[], vast = false) {
   const haalOp = vi.spyOn(TilesRenderer.prototype, 'update').mockImplementation(() => {});
   vi.spyOn(TilesRenderer.prototype, 'setResolutionFromRenderer').mockReturnValue(true);
   const toneel = {
     camera: new THREE.PerspectiveCamera(), renderer: { domElement: new EventTarget() }, vraagBeeld: vi.fn(),
   } as unknown as Parameters<typeof laadGebouwen>[0]['toneel'];
-  const gebouwen = laadGebouwen({ midden: MIDDEN, luchtfoto: new THREE.Texture(), spoorpunten: () => spoorpunten, perrons: [], toneel });
+  const gebouwen = laadGebouwen({
+    midden: MIDDEN, luchtfoto: new THREE.Texture(), spoorpunten: () => spoorpunten, vast, perrons: [], toneel,
+  });
   return { haalOp, gebouwen };
 }
 
@@ -45,14 +47,31 @@ test('een laatste beeld na het opruimen haalt geen gebouwen meer op', () => {
   expect(haalOp).toHaveBeenCalledTimes(1);
 });
 
-test('het gebouw dat een station zelf tekent blijft weg, ook als het middelpunt is opgeschoven', () => {
-  const { gebouwen } = zetKlaar([[0, 0]]);
+function maakLader(gebouwen: ReturnType<typeof laadGebouwen>) {
   gebouwen.toonHal(false);
-  const laad = (plek: Coordinaat) => {
+  return (plek: Coordinaat) => {
     const scene = tegelRond(plek, gebouwen.tegels);
     gebouwen.tegels.dispatchEvent({ type: 'load-model', scene } as unknown as Parameters<TilesRenderer['dispatchEvent']>[0]);
     return zichtbaar(scene);
   };
+}
+
+test('voor een rijdende trein schuift het vrije spoor mee met het middelpunt', () => {
+  const { gebouwen } = zetKlaar([[0, 0]]);
+  const laad = maakLader(gebouwen);
+  expect(laad(MIDDEN)).toEqual([false]);
+  // Van Delft naar Rotterdam verschuift het middelpunt een paar keer.
+  for (const verderop of [{ lat: 51.99, lng: 4.376 }, { lat: 51.96, lng: 4.4 }, { lat: 51.93, lng: 4.45 }]) {
+    gebouwen.verplaats(verderop, new THREE.Texture());
+    expect(laad(verderop)).toEqual([false]);
+    expect(laad(MIDDEN)).toEqual([true]);
+  }
+  gebouwen.opruimen();
+});
+
+test('het gebouw dat een station zelf tekent blijft weg, ook als het middelpunt is opgeschoven', () => {
+  const { gebouwen } = zetKlaar([[0, 0]], true);
+  const laad = maakLader(gebouwen);
   const buurman = { lat: 52.001, lng: 4.36 };
   expect(laad(MIDDEN)).toEqual([false]);
   expect(laad(buurman)).toEqual([true]);

@@ -1,7 +1,6 @@
 import type { Meubel } from '../basis/inrichting';
 import { buis, doos, draaivorm, stang, verf, voegSamen, zacht, type Drie, type Verf, type Vorm } from '../basis/vormen';
 import * as THREE from 'three';
-import { maakToeval } from '../basis/tekenvel';
 import { DONKERSTAAL, licht, STAAL, ZWART } from './verven';
 
 const wiel = (z: number, zijden: number): Vorm =>
@@ -30,27 +29,11 @@ function fietsdelen(kleur: string, [x, y, z]: Drie, zijden = 16): Vorm[] {
 
 const FIETSKLEUREN = ['#1c1e22', '#5b1f28', '#2f4f6f', '#3b5a45', '#8a8f94', '#16181b', '#a84f2a'];
 
-/** Rek met zeven fietsen, om en om hoog en laag. */
+/** Rek met zeven beugels, om en om hoog en laag. De fietsen erin zijn los: die kun je meenemen. */
 function fietsenrek(): Meubel {
-  const toeval = maakToeval(4);
-  const plekken = FIETSKLEUREN.map((kleur, i) => ({ kleur, x: (i - 3) * 0.46 + toeval() * 0.05, z: (i % 2) * 0.12 }));
-  const beugels = plekken.map(({ x }, i) => doos([0.05, 0.3 + (i % 2) * 0.2, 0.5], [x + 0.06, 0, 0.62], STAAL));
-  return {
-    dichtbij: voegSamen([
-      ...plekken.flatMap(({ kleur, x, z }) => fietsdelen(kleur, [x, 0, z])),
-      ...beugels,
-      doos([3.4, 0.06, 0.08], [0, 0, 0.9], STAAL),
-    ]),
-    ver: voegSamen([
-      ...plekken.flatMap(({ kleur, x, z }) => [
-        doos([0.03, 0.5, 1.5], [x, 0.2, z], { kleur, ruw: 0.6 }),
-        doos([0.45, 0.03, 0.03], [x, 1, z + 0.2], STAAL),
-      ]),
-    ]),
-    voet: [3.5, 1.9],
-    hoogte: 1.1,
-    zicht: 120,
-  };
+  const beugels = Array.from({ length: 7 }, (_, i) => doos([0.05, 0.3 + (i % 2) * 0.2, 0.5], [(i - 3) * 0.46 + 0.06, 0, 0.62], STAAL));
+  const vorm = voegSamen([...beugels, doos([3.4, 0.06, 0.08], [0, 0, 0.9], STAAL)]);
+  return { dichtbij: vorm, voet: [3.5, 1.9], hoogte: 1.1, zicht: 120 };
 }
 
 /** Rek met twee lagen fietsen, voor de stalling. */

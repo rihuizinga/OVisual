@@ -16,7 +16,7 @@ import type { Zwartrijders } from './zwart/maakZwartrijders';
 const [DICHTBIJ_M, OM_DE] = [32, 4];
 
 /** Verdeelt het werk: geeft wie dit beeld aan de beurt is. */
-function maakBeurten() {
+export function maakBeurten() {
   let telling = 0;
   return (er: readonly Reiziger[], sec: number, ik: Plaats): Reiziger[] => {
     telling = (telling + 1) % OM_DE;
@@ -37,10 +37,12 @@ interface Opzet {
   zicht: ReturnType<typeof maakZicht>;
   speler: Omstander;
   zwart: Zwartrijders;
+  /** Wie hier werkt, komt na de reizigers: die kijken naar wie er voor ze staat. */
+  naloop: (sec: number, ik: Plaats) => void;
 }
 
 /** Eén beeld verder: iedereen leeft, houdt afstand en wordt getekend. */
-export function maakRonde({ wereld, leven, beeld, zicht, speler, zwart }: Opzet) {
+export function maakRonde({ wereld, leven, beeld, zicht, speler, zwart, naloop }: Opzet) {
   const { drukte, navigatie } = wereld;
   const kiesBeurten = maakBeurten();
   const inDeWeg = maakInDeWeg();
@@ -75,5 +77,6 @@ export function maakRonde({ wereld, leven, beeld, zicht, speler, zwart }: Opzet)
       beeld.zet(r, r.stapSec, !r.inDeWeg && zicht.teken(r.houding));
       r.stapSec = 0;
     }
+    naloop(sec, ik);
   };
 }

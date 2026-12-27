@@ -66,6 +66,8 @@ export function maakMijnFiets(opzet: Fietsopzet) {
     pak: kern.pak,
     modus: () => (nu.mee ? fietser.modus() : null),
     stand: fietser.stand,
+    /** Opstappen zodra het mag; op de stoep blijf je eerst lopen. */
+    stapOp: fietser.stapOp,
     /** Hoe hard je rijdt, en of je trapt of remt; `null` als je er niet op zit. */
     rijdend: () => (nu.mee && fietser.modus() === 'rijden' ? laatst : null),
     geheugen,

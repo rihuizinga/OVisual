@@ -144,8 +144,8 @@ export function draai(r: Reiziger, naar: number, sec: number): boolean {
 
 /** Schuift door in de rij, of gaat terug naar zijn plek als hij opzij is geduwd. */
 function houdPlek(r: Reiziger, stap: Stap, { plekken }: Loopwereld, ik: Plaats): boolean {
-  if (stap.automaat !== undefined) {
-    const { plek } = plekken.rij.plaats(r.nr, stap.automaat);
+  if (stap.rij !== undefined) {
+    const { plek } = plekken.rij.plaats(r.nr, stap.rij);
     if (ver(plek, stap.doel) > 0.1) {
       stap.doel = plek;
       plekken.neem(r.nr, plek);
@@ -171,7 +171,7 @@ function wees(r: Reiziger, stap: Stap, sec: number, wereld: Loopwereld, ik: Plaa
   if (r.zit === 0 && !houdPlek(r, stap, wereld, ik)) return false;
   r.loper.vx = r.loper.vz = 0;
   const gedraaid = draai(r, stap.doel.hoek + (stap.naarSpoor && r.gezelschap ? Math.PI : 0), sec);
-  const aanDeBeurt = stap.automaat === undefined || wereld.plekken.rij.plaats(r.nr, stap.automaat).nummer === 0;
+  const aanDeBeurt = stap.rij === undefined || wereld.plekken.rij.plaats(r.nr, stap.rij).nummer === 0;
   if (aanDeBeurt) r.nog -= sec;
   if (stap.zitje) zitOfSta(r, stap.doel, gedraaid, sec, ik);
   kiesGebaar(r, stap, aanDeBeurt, sec, wereld.toeval);
@@ -189,7 +189,9 @@ export function leef(r: Reiziger, sec: number, wereld: Loopwereld, ik: Plaats): 
 }
 
 /** Zet om hoe iemand beweegt naar hoe die eruitziet. `van` is waar iemand net nog was. */
-export function werkHoudingBij(r: Reiziger, van: Plaats, sec: number, { navigatie, poortjes }: Loopwereld) {
+export function werkHoudingBij(
+  r: Reiziger, van: Plaats, sec: number, { navigatie, poortjes }: Pick<Loopwereld, 'navigatie'> & { poortjes: Pick<Poortjes, 'lezer'> },
+) {
   const { loper: { plek, hoek }, stap, houding, zit } = r;
   const vloer = navigatie.vloerBij(plek);
   const [mx, mz] = vloer?.stroom ?? [0, 0];

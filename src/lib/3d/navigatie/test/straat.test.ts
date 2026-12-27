@@ -3,7 +3,7 @@ import type { Plattegrond } from '@/services/ov/types';
 import type { Terreindeel, Wegdeel } from '../../../wegen/grond';
 import { maakProjectie, maakTerugprojectie } from '../../spoor/wereld';
 import type { Vloer } from '../../wereld/typen';
-import { maakNavigatie, straatStukken, straatVloeren, TRAMOVERSTEEK, voegRustigToe } from '../index';
+import { isOpenGrond, maakNavigatie, straatStukken, straatVloeren, TRAMOVERSTEEK, voegRustigToe } from '../index';
 import { voltooi } from '../werk';
 import { maakToeval, vierkant } from './hulp';
 
@@ -26,11 +26,11 @@ const plattegrond = { station, sporen: [], perrons: [], paden } as unknown as Pl
 const kaart = { wegdelen, terrein: [water], plattegrond, naar: maakProjectie(station) };
 const straat = (x: number, z: number, y = 0) => ({ x, y, z });
 
-it('legt de stoep op straathoogte, de rijbaan lager en niets op trambaan of water', () => {
+it('legt de stoep op straathoogte, de rijbaan en de trambaan lager, en niets op water', () => {
   const navigatie = maakNavigatie({ vloeren: straatVloeren(kaart) });
   const hoogte = (x: number, z: number) => navigatie.vloerBij(straat(x, z))?.hoogte(x, z);
   expect([hoogte(-5, 20), hoogte(3, 20), hoogte(10, 20)]).toEqual([0, -0.08, 0]);
-  expect([hoogte(23, 5), hoogte(23, 20), hoogte(-30, 0)]).toEqual([undefined, undefined, undefined]);
+  expect([hoogte(23, 5), hoogte(23, 20), hoogte(-30, 0)]).toEqual([-0.085, -0.085, undefined]);
   expect(navigatie.vloerBij(straat(3, 0))?.id).toMatch(/^oversteek:/);
   expect(navigatie.vloerBij(straat(-5, 20))?.laag).toBe('tegel');
 });
@@ -54,8 +54,9 @@ it('steekt over bij de oversteekplaats', () => {
 });
 
 /** Loopt duizenden stappen kriskras en geeft elke plek op de trambaan terug. */
-function plekkenOpTram(vloeren: Vloer[], begin: number): { z: number; id: string }[] {
-  const navigatie = maakNavigatie({ vloeren });
+function plekkenOpTram(alle: Vloer[], begin: number): { z: number; id: string }[] {
+  // Zelf mag je ook over de rest van de trambaan; die telt hier niet mee.
+  const navigatie = maakNavigatie({ vloeren: alle.filter((vloer) => !isOpenGrond({ vloer })) });
   const toeval = maakToeval(5);
   const uit: { z: number; id: string }[] = [];
   let [plek, hoek] = [straat(begin, 0), 0];
@@ -67,7 +68,7 @@ function plekkenOpTram(vloeren: Vloer[], begin: number): { z: number; id: string
   return uit;
 }
 
-it('komt alleen op de trambaan waar een looppad erover gaat', () => {
+it('een gewone route komt alleen op de trambaan waar een looppad erover gaat', () => {
   const opTram = plekkenOpTram(straatVloeren(kaart), 15);
   expect(opTram.length).toBeGreaterThan(20);
   expect(opTram.every(({ z, id }) => id.startsWith(TRAMOVERSTEEK) && Math.abs(z) <= 1.01)).toBe(true);
@@ -169,4 +170,41 @@ it('maakt ver van het station alleen een oversteek waar de kaart een looppad ken
   expect(met.vloerBij(straat(623, 0))?.id).toMatch(new RegExp(`^${TRAMOVERSTEEK}ver`));
   const route = met.route(straat(590, 20), straat(632, 20))!;
   expect(route.filter(({ x: nu }) => nu > 620.5 && nu < 626.5).every(({ z: nu }) => Math.abs(nu) < 1.6)).toBe(true);
+});
+
+it('telt bestrating die aan de stoep vastzit mee als stoep, maar nooit langs het spoor of in een tuin', () => {
+  const plein = (x1: number, z1: number, x2: number, z2: number, oppervlak = 'open verharding'): Terreindeel =>
+    ({ laag: 'onbegroeid', functie: null, oppervlak, hoogte: 0, randen: [rand(x1, z1, x2, z2)] });
+  const spoor = { soort: 'trein', hoogte: 0, lijn: [graden(40, 50), graden(40, 90)] };
+  const terrein = [water, plein(-20, 30, 0, 45), plein(7, 30, 20, 45, 'erf'), plein(27, 30, 40, 60), plein(-20, 60, 0, 70)];
+  const metSpoor = { ...plattegrond, sporen: [spoor] } as Plattegrond;
+  const navigatie = maakNavigatie({ vloeren: straatVloeren({ ...kaart, terrein, plattegrond: metSpoor }) });
+  expect(navigatie.route(straat(-10, 0), straat(-10, 40))).not.toBeNull();
+  // Een erf, een stuk waar het spoor langs loopt, en een los stuk verderop.
+  for (const [x, z] of [[14, 40], [34, 40], [-10, 65]] as const) expect(navigatie.vloerBij(straat(x, z))).toBeNull();
+});
+
+it('over gras en trambaan loop je zelf overal, maar een route alleen als het niet anders kan', () => {
+  const gras: Terreindeel = { laag: 'begroeid', functie: null, oppervlak: 'groenvoorziening', hoogte: 0, randen: [rand(40, -30, 60, 30)] };
+  const eiland = { ...gras, laag: 'onbegroeid' as const, oppervlak: 'erf', randen: [rand(70, -30, 80, 30)] };
+  const vloeren = straatVloeren({ ...kaart, terrein: [water, gras, eiland] });
+  const navigatie = maakNavigatie({ vloeren });
+  expect(navigatie.vloerBij(straat(50, 0))).toMatchObject({ laag: 'gras' });
+  let ik = straat(12, 20);
+  for (let i = 0; i < 100; i++) ik = navigatie.stap(ik, 0.45, 0);
+  expect(ik.x).toBeGreaterThan(55);
+  // Een reiziger vraagt er niet om, dus die blijft op de stoep; vanaf het gras mag iedereen terug.
+  expect(navigatie.route(straat(33, 0), straat(50, 0))).toBeNull();
+  expect(navigatie.route(straat(50, 0), straat(33, 0))).not.toBeNull();
+  expect(navigatie.route(straat(33, 0), straat(50, 0), { overGrond: true })!.at(-1)).toMatchObject({ x: 50, z: 0 });
+  expect(navigatie.route(straat(33, 0), straat(75, 0), { overGrond: true })).toBeNull();
+  const over = navigatie.route(straat(12, 20), straat(33, 20), { overGrond: true })!;
+  expect(over.filter(({ x }) => x > 20.1 && x < 26.9).every(({ z }) => Math.abs(z) <= 1.01)).toBe(true);
+});
+
+it('ligt er treinspoor op straat, dan komt er geen open grond bij', () => {
+  const gras: Terreindeel = { laag: 'begroeid', functie: null, oppervlak: 'groenvoorziening', hoogte: 0, randen: [rand(40, -30, 60, 30)] };
+  const spoor: Terreindeel = { ...gras, laag: 'weg', functie: 'spoorbaan', randen: [rand(60, -30, 70, 30)] };
+  expect(straatVloeren({ ...kaart, terrein: [gras] }).some((vloer) => isOpenGrond({ vloer }))).toBe(true);
+  expect(straatVloeren({ ...kaart, terrein: [gras, spoor] }).some((vloer) => isOpenGrond({ vloer }))).toBe(false);
 });

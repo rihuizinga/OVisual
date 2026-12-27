@@ -84,8 +84,48 @@ van die hal. Daaronder ligt vloer tot aan de stootblokken en de perrons, en elke
 | Omtrek van de hal, perrons en waar elk spoor ophoudt | kaart (PDOK) |
 | Hoogte van de vloer, gelijk met de straat | schatting |
 | Hellingen naar de perrons | schatting: bij ons ligt het perron een meter hoger dan de straat |
+| Glazen gebouw van 120 bij 96 meter en 22 meter hoog, geopend in 2016 | [Benthem Crouwel](https://www.benthemcrouwel.com), Dezeen, ArchDaily |
+| Dak van 218 ruiten van 8 bij 12 meter met licht in de balken, op acht kolommen met vier takken | dezelfde bronnen |
+| Waar de kolommen precies staan, hun dikte en waar ze zich splitsen | schatting: een net raster, opgeschoven waar een spoor of helling ligt |
+| Deuren in de lange zijwanden | plek: de voetpaden op de kaart; breedte en vorm: schatting |
+| Poorten met spoornummers en vertrektijden aan de voet van de hellingen | schatting |
+| Naam op de gevels: plek en vorm | schatting |
 
-Het gebouw zelf, de winkels en de poortjes ontbreken nog.
+Het dak op de kaart en onze ruitmaat geven samen iets meer ruiten dan 218, omdat we langs de rand halve ruiten tellen.
+
+| Hal: winkels en poortjes | Bron of schatting |
+| --- | --- |
+| Lage hal onder het kantoor aan de stadskant | omtrek: BAG; hoogte, plafond en pui: schatting |
+| Brede ingang aan het plein, midden onder de naam | schatting; de kaart tekent alleen paden bij de hoeken |
+| Welke winkels er zijn en waar ongeveer | NS; maat, kijkrichting en de laatste meters: schatting |
+| Poortjes dwars door de hal, bij de zijdeuren en onderaan de trap van de tramhalte | schatting |
+| Grote vertrekborden en kaartautomaten | schatting |
+| Banken met groen en prullenbakken achter de poortjes | schatting: geen bron gevonden over het meubilair in de hal |
+| Naam en poster op de achterkant en zijkanten van een winkel | schatting |
+
+De opening in het kantoorgebouw, waar je van het plein onder het gebouw door de hal in loopt, staat bij de omgeving (`bijzonder/zh.ts`).
+
+Rond het station liggen echte straten uit de kaart. Langs de gevel aan het plein loopt een voetpad. De rest van dat plein noemt de kaart
+"erf": je ziet er bestrating, maar je kunt er nog niet op lopen.
+
+Voor The Döner Company en YO! Sushi is naast de andere winkels geen plek vrij; die laten we weg. Achter in het station ligt op de kaart een
+openbare brug met trappen naar de perrons. Of daar poortjes staan weten we niet, dus daar loop je nu zonder poortje naar binnen.
+
+## Hellingen naar de straat
+
+Komt een gang schuin omhoog tot de straat (`helling/`), dan gaat de straat daar open tot drie meter diep, met muren en een hek erlangs.
+Dieper ligt er een dak op. Een proef loopt alle hellingen en trappen van twaalf stations na: nergens loop je door dichte bestrating.
+
+Aan de achterkant van Den Haag HS tekent de kaart alleen een looplijn. De helling loopt daar tussen de twee winkelgebouwen uit 2022 door
+(BAG, BGT); hoe breed en hoe steil hij is, is een schatting.
+
+## Hellingen naar de straat
+
+Komt een gang schuin omhoog tot de straat (`helling/`), dan gaat de straat daar open tot drie meter diep, met muren en een hek erlangs.
+Dieper ligt er een dak op. Een proef loopt alle hellingen en trappen van twaalf stations na: nergens loop je door dichte bestrating.
+
+Aan de achterkant van Den Haag HS tekent de kaart alleen een looplijn. De helling loopt daar tussen de twee winkelgebouwen uit 2022 door
+(BAG, BGT); hoe breed en hoe steil hij is, is een schatting.
 
 ## Aangevulde perrons
 
@@ -105,16 +145,35 @@ Gemeten met de echte navigatie, zie `algemeen.test.ts`. "Zonder trap" geldt tuss
 | --- | --- | --- | --- | --- |
 | Utrecht Centraal | alle | ja | geen | |
 | Amsterdam Centraal | alle | alleen niet naar `perron:15` (14b en 15b) | geen | |
-| Rotterdam Centraal | alle | ja | geen | |
+| Rotterdam Centraal | alle | ja | zeven, op de perrons waar de kaart alleen een lift kent | |
 | Den Haag Centraal | alle | ja, ook van en naar de straat, over de halvloer | één verlengde trap | |
 | Amersfoort Centraal | alle | ja | geen | |
 | 's-Hertogenbosch | alle | ja, ook van en naar de straat, over drie geschatte bordessen | geen | |
 | Schiphol | alle | ja, over drie geschatte bordessen; van en naar de ingangen nog niet | geen | |
-| Houten | alle | ja | geen | |
+| Houten | alle | ja | één, waar de kaart alleen een lift kent | |
 | Den Haag HS | alle | alleen naar `perron:3` en `perron:4` (spoor 3 tot en met 6) | zes verlengde trappen, twee in de hal en het trapje naar spoor 1 | |
 | Delft Campus | alle | ja, tussen de perrons; twee liften gaan van de loopbrug naar de straat | geen | |
 | Schiedam Centrum | alle met een spoor | alleen tussen `perron:2` en `perron:3` (spoor 2, 3 en 5) en de straat | één, op `perron:2` (spoor 5) | `perron:1`, een strook zonder spoor |
 | Culemborg | alle | alleen `perron:0`, vanaf de straat; `perron:1` heeft in de bron geen lift | één, op `perron:0` (spoor 2) | |
+
+Van de straat naar elk perron is er ook een weg met de trap, voor als een lift stilstaat; dat test `algemeen.test.ts` op elk station.
+Kent de kaart bij een perron alleen een lift, dan komt er een geschatte trap (`overDeTrap` in `samenhang.ts`). In Rotterdam staan in de
+kaart geen trappen tussen de passage en de perrons. In het echt zijn ze er wel, met roltrappen: plek, breedte en aantal zijn bij ons een
+schatting, en er komt er nu één per perron.
+
+Twee stations waar spoor 1 alleen een trap heeft, en waarom daar geen lift bij staat:
+
+- Den Haag HS: NS noemt een lift op ongeveer 4 meter van dat perron. Bij ons gaat hij van de hal naar de tunnel. Of hij in het echt ook op
+  het perron stopt, vertelt geen bron die we konden lezen.
+- Schiedam Centrum: NS noemt vier liften. Twee ervan liggen ver van elke vloer op onze kaart, vermoedelijk bij de metro; die staan er niet.
+
+## Spoor boven de straat
+
+In Rotterdam noemt de kaart het perron verdieping 0 en de passage -1, terwijl de passage in het echt op straat ligt en het spoor erboven.
+`bron/verdiepingen.ts` nummert dat om: passage 0, perron 1, loopbrug 2. Het geldt alleen onder de grote kap; de metro ernaast ligt wel
+onder de grond en houdt -1 en -2. Elke trap gaat dezelfde kant op als in het reisadvies, dat zelf niet verandert.
+
+Dit staat in de app nog uit. Eerst moeten de echte hoogte van het spoor, de straten eronderdoor en het spoor buiten het station kloppen.
 
 ## Bouwen zonder dat het beeld stilvalt
 
@@ -122,3 +181,17 @@ Gemeten met de echte navigatie, zie `algemeen.test.ts`. "Zonder trap" geldt tuss
 `next()` aan tot je tijd op is. Bijna elk hapje duurt een paar milliseconden. Eén hap is groter, bij Utrecht en Amsterdam zo'n
 150 tot 230 ms op de testcomputer: het maken van de vloeren in `src/lib/3d/navigatie`. In Delft is de fietsenstalling uit
 `src/lib/3d/fiets` ook één hap, van ongeveer 80 ms.
+
+## Kiosken op de perrons
+
+NS noemt in de lijst van winkels ook Kiosken op een perron, met de sporen erbij ("Spoor 3/4") en meestal een plek. Die zetten we als los
+huisje midden op dat perron (`algemeen/perron/kiosk.ts`); het huisje zelf en wat je er koopt maakt `winkel/station`.
+
+- Uit de bron: dat hij er is, bij welke sporen, hoe ver langs het perron, en de openingstijden.
+- Geschat: dat hij precies op de middenlijn staat, de kant waar het luik zit en de maat (2,8 bij 3,6 meter). Hij schuift hooguit 25 meter
+  op om vrij te staan van trappen, liften en kolommen.
+- Aan elke kant blijft 2,4 meter vrij, dus ook de geleidelijn, en voor het luik 4 meter voor de rij met daarna nog 1,5 meter. Past dat
+  nergens, dan komt er geen kiosk: een smalle doorgang is erger. Ook niet als de kaart de sporen anders op de perrons verdeelt dan NS.
+  Nu ontbreken er daardoor drie: spoor 3/4 en 5/7 in Utrecht en spoor 2 in Amsterdam.
+- In Rotterdam geeft NS voor spoor 6/7 de plek van 3/4. Daar houden we dezelfde afstand langs het perron aan, met `geschat: true`.
+- Zonder plek in de lijst, zoals in 's-Hertogenbosch en bij spoor 20/21 in Utrecht, laten we hem weg.

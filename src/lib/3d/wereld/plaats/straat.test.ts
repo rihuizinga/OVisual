@@ -30,7 +30,7 @@ function oudePlekken(plaats: Stationsplaats): Plaats[] {
   return paden.flatMap(({ vlak, hoogte }) => {
     const x = vlak.reduce((som, punt) => som + punt[0], 0) / vlak.length;
     const z = vlak.reduce((som, punt) => som + punt[1], 0) / vlak.length;
-    const plek = { x, y: hoogte(x, z), z };
+    const plek = { x, y: hoogte(x, z) + plaats.grond(x, z), z };
     return Math.hypot(x, z) < 170 && plaats.navigatie.vloerBij(plek) ? [plek] : [];
   });
 }
@@ -66,7 +66,7 @@ test('na het leggen loop je op stoepen in plaats van op smalle paden', () => {
     const vloer = delft.navigatie.vloerBij({ x, y: 0, z });
     if (vloer?.soort === 'straat') ids.add(vloer.id.split(/[:\d]/)[0]!);
   }
-  expect([...ids].sort()).toEqual(['oversteek', 'plein', 'rijbaan', 'stoep', 'tramoversteek', 'tuinhelling']);
+  expect([...ids].sort()).toEqual(['open', 'oversteek', 'plein', 'rijbaan', 'stoep', 'tramoversteek', 'tuinhelling']);
 });
 
 test('de vloer ligt even hoog als de straat die je ziet', () => {
@@ -137,7 +137,7 @@ test('vanaf overal op straat loop je echt terug naar de ingang', { timeout: 60_0
     const plek = delft.straat.landing({ x: x!, y: 0, z: z! });
     if (!plek) return [`${x},${z}: geen landing`];
     const wie = sta(plek);
-    const route = delft.navigatie.route(plek, doel);
+    const route = delft.navigatie.route(plek, doel, { overGrond: true });
     if (!route) return [`${x},${z}: geen weg`];
     wie.volg(route);
     for (let t = 0; t < 500 && wie.onderweg(); t += 0.1) {

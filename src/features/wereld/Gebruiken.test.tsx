@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, expect, test, vi } from 'vitest';
 import type { Aanbod } from '@/lib/3d/wereld/gebruik/maakGebruik';
 import { Gebruiken } from './dingen/Gebruiken';
+import { OPSTAAN } from '@/lib/3d/wereld/gebruik/zitten';
 import { Rondom } from './Rondom';
 import { Tas } from './Tas';
 
@@ -57,4 +58,37 @@ test('de tas is er alleen als er iets in zit', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Eten uit je tas' }));
   fireEvent.click(screen.getByRole('button', { name: 'Hap appel' }));
   expect(onNeem).toHaveBeenCalledWith('hap-1');
+});
+
+test('zittend staan er hooguit twee knoppen in beeld, en de rest achter Meer', () => {
+  const gebruik = maakGebruik();
+  const namen = () => screen.getAllByRole('button').map(({ textContent }) => textContent);
+  const zit = { ...automaat(null, 'Sta op', 'Leeslampje aan', 'Telefoon opladen', 'Tafeltje uitklappen'), id: OPSTAAN };
+  render(<Gebruiken gebruik={gebruik} ding={zit} />);
+  expect(namen()).toEqual(['Sta op', 'Leeslampje aan', 'Meer']);
+  fireEvent.click(screen.getByRole('button', { name: 'Meer' }));
+  expect(namen()).toEqual(['Telefoon opladen', 'Tafeltje uitklappen', 'Terug']);
+  fireEvent.click(screen.getByRole('button', { name: 'Telefoon opladen' }));
+  expect(gebruik.doe).toHaveBeenCalledWith('Telefoon opladen');
+  fireEvent.click(screen.getByRole('button', { name: 'Terug' }));
+  expect(namen()).toEqual(['Sta op', 'Leeslampje aan', 'Meer']);
+});
+
+test('bij een ding met veel handelingen valt er nooit een knop buiten beeld: je bladert met Meer', () => {
+  const metKnoppen = (aantal: number, id = 'ding') =>
+    ({ ...automaat(null, ...Array.from({ length: aantal }, (_, i) => `Knop ${i + 1}`)), id });
+  const namen = () => screen.getAllByRole('button').map((knop) => knop.textContent);
+  const gebruik = { doe: vi.fn() };
+  const { rerender } = render(<Gebruiken gebruik={gebruik} ding={metKnoppen(3)} />);
+  expect(namen()).toEqual(['Knop 1', 'Knop 2', 'Knop 3']);
+  rerender(<Gebruiken gebruik={gebruik} ding={metKnoppen(5)} />);
+  expect(namen()).toEqual(['Knop 1', 'Knop 2', 'Meer']);
+  fireEvent.click(screen.getByRole('button', { name: 'Meer' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Meer' }));
+  expect(namen()).toEqual(['Knop 5', 'Terug']);
+  fireEvent.click(screen.getByRole('button', { name: 'Knop 5' }));
+  expect(gebruik.doe).toHaveBeenCalledWith('Knop 5');
+  // Een ander ding begint weer vooraan.
+  rerender(<Gebruiken gebruik={gebruik} ding={metKnoppen(5, 'ander')} />);
+  expect(namen()).toEqual(['Knop 1', 'Knop 2', 'Meer']);
 });

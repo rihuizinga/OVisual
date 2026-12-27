@@ -1,4 +1,4 @@
-import type { Balie, Omgeving } from '@/lib/gesprek';
+import { KRAMEN, type Balie, type Omgeving } from '@/lib/gesprek';
 import { nederlandseTijd } from '@/lib/nederlandseTijd';
 import type { Weer } from '@/services/ov/types';
 import type { Vertrektijd } from '../bezetting';
@@ -26,10 +26,11 @@ interface AanBalie {
   moment: number;
 }
 
-/** Wat er klopt voor wie achter een balie zit. Alleen de reisinformatie heeft een scherm met treinen. */
+/** Wat er klopt voor wie achter een balie of marktkraam staat. Alleen de reisinformatie heeft een scherm met treinen. */
 export function omgevingAanBalie(balie: Balie, { station, weer, vertrekken, moment }: AanBalie): Omgeving {
   return {
-    moment: new Date(moment), plek: 'hal', weer, bij: [balie], heeft: [], ...(station && { station }),
+    moment: new Date(moment), plek: KRAMEN.some((kraam) => kraam === balie) ? 'buiten' : 'hal', weer, bij: [balie], heeft: [],
+    ...(station && { station }),
     ...(balie === 'reisinfobalie' && treinVan(vertrekken, moment)),
   };
 }

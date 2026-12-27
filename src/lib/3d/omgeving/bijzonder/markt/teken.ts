@@ -1,6 +1,8 @@
 import { DAK } from '../../pand/glsl/dak';
 import { REKENHULP } from '../../pand/glsl/hoekpunt';
 import { MUUR } from '../../pand/glsl/muur';
+import { PLAAT, PLAAT_KOP } from './tekenPlaat';
+import { WAREN, WAREN_KOP } from './tekenWaren';
 import { PER_M } from './vorm/metselaar';
 import { STOF } from './vorm/typen';
 
@@ -100,7 +102,9 @@ export const KOP = `
   ${KLOK}
   ${LICHTEKLOK}
   ${OPSCHRIFT}
-  ${KRIJT}`;
+  ${KRIJT}
+  ${WAREN_KOP}
+  ${PLAAT_KOP}`;
 
 /** Regen trekt donkere strepen over oude natuursteen, het meest op de plekken die nooit droog waaien. */
 const VERWEER = `
@@ -157,6 +161,7 @@ export const TEKEN = `
     if (stof == ${STOF.steen}) { ${VERWEER} }
   } else if (stof == ${STOF.ruitjes}) kleur = glas(kleur, vPlek, vec2(0.23, 0.29), 0.03, vec3(0.5, 0.48, 0.42), pix, spiegelt);
   else if (stof == ${STOF.lood}) kleur = glas(kleur, vPlek, vec2(0.14, 0.18), 0.014, vec3(0.05), pix, spiegelt);
+  else if (stof == ${STOF.ruit}) kleur = glas(kleur, vPlek, vec2(0.62, 0.95), 0.055, vec3(0.62, 0.58, 0.48), pix, spiegelt);
   else if (stof == ${STOF.kerkglas}) {
     kleur = glas(kleur, vPlek, vec2(0.3, 0.42), 0.022, vec3(0.04), pix, spiegelt);
     // Gebrandschilderd glas is mat van buiten: het spiegelt de lucht maar zwak.
@@ -178,11 +183,14 @@ export const TEKEN = `
   else if (stof == ${STOF.blad}) kleur *= 0.45 + 1.1 * mix(ruis(vWereld.xz * 11.0 + vWereld.y * 9.0), 0.5, smoothstep(0.05, 0.3, pix));
   else if (stof == ${STOF.lamp}) gloed = kleur * (0.35 + 2.2 * lampen);
   else if (stof == ${STOF.krijt}) kleur = krijt(kleur, vPlek, pix);
+  ${WAREN}
+  ${PLAAT}
   // Achter een paar ramen brandt 's avonds licht.
   if (stof == ${STOF.ruitjes} || stof == ${STOF.lood}) {
     float aan = step(0.45, hash(floor(vWereld.xz / 2.5) + floor(vWereld.y / 5.0)));
     gloed = vec3(1.0, 0.62, 0.3) * lampen * aan * 0.45 * step(0.05, spiegelt);
   }
+  if (stof == ${STOF.ruit}) gloed = vec3(1.0, 0.66, 0.34) * lampen * 0.5 * step(0.35, hash(vVerf.rg * 91.0)) * step(0.05, spiegelt);
   float ligt = sneeuw * smoothstep(0.25, 0.75, vStand.y);
   kleur = mix(kleur, vec3(0.80, 0.83, 0.89), ligt);
   spiegelt *= 1.0 - ligt;

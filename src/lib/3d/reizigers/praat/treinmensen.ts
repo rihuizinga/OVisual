@@ -5,9 +5,15 @@ import { persoonVan } from './wie';
 
 const VOLGENDE = 7_919;
 
-/** In de trein heeft iedereen even tijd: wie op het station liever doorloopt, komt hier niet voor. */
+/** Zoveel keer proberen we het hooguit; ruim genoeg, want de meeste mensen willen wel. */
+const POGINGEN = 100;
+
+/**
+ * In de trein heeft iedereen even tijd: wie op het station liever doorloopt, komt hier niet voor. Een koptelefoon hoort bij hoe
+ * iemand eruitziet; die houdt hij op, ook als je hier een ander karakter kiest. Daar mag je dus nooit op blijven wachten.
+ */
 function maakSpreekbaar(r: Reiziger): Reiziger {
-  while (persoonVan(r).afstand) r.wie += VOLGENDE;
+  for (let i = 0; i < POGINGEN && persoonVan(r).afstand === 'rust'; i++) r.wie += VOLGENDE;
   return r;
 }
 

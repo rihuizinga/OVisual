@@ -3,8 +3,15 @@ import { TRAMOVERSTEEK, type RustigeNavigatie } from '../../navigatie';
 import type { Plaats } from '../typen';
 
 const STOEP = 'stoep:';
+/** Een smal pad van de kaart ligt soms bovenop de echte straat, en verbindt daar losse stukken stoep. */
+const PAD = 'pad:';
+/** Net buiten zo'n pad zie je waar het op ligt: op de stoep, of dwars over de weg. */
+const NAAST_PAD_M = [2, 3] as const;
+const OVERLANGS = Array.from({ length: 4 }, (_, i) => [Math.sin((i * Math.PI) / 4), Math.cos((i * Math.PI) / 4)] as const);
 /** Zo breed is een fiets, en zoveel ruimte heb je naast je fiets nodig. */
 const [WIEL_M, LIJF_M] = [0.12, 0.25];
+/** Een route blijft verder van paaltjes en bomen: je stuur moet er ook langs. */
+const STUUR_M = 0.45;
 /** Zover blijf je buiten van een rand, zoals die van een brug: daar staat niet altijd een leuning. */
 const RAND_M = 0.3;
 const RONDOM = [[RAND_M, 0], [-RAND_M, 0], [0, RAND_M], [0, -RAND_M]] as const;
@@ -22,25 +29,38 @@ interface Opzet {
  * Waar je met de fiets mag komen, uit dezelfde vloeren als waar je loopt: rijden op rijbaan en fietspad, op de stoep, over de
  * trambaan, in de hal en in de stalling loop je ermee aan de hand. Trappen, perrons en poortjes zijn verboden.
  */
-export function maakOndergrond({ navigatie, stalling }: Opzet): { rijdbaar: Rijdbaar; loopbaar: Loopbaar } {
+export function maakOndergrond({ navigatie, stalling }: Opzet): { rijdbaar: Rijdbaar; ruim: Rijdbaar; loopbaar: Loopbaar } {
   const opGrond = ({ x, y, z }: Plaats) => RONDOM.every(([dx, dz]) => {
     const naast = { x: x + dx, y, z: z + dz };
     return navigatie.vloerBij(naast) !== null || Boolean(stalling?.rijdbaar(naast));
   });
+  const isStoep = (id: string) => id.startsWith(STOEP) || id.startsWith(TRAMOVERSTEEK);
+  /** Ligt er aan twee kanten tegenover elkaar weg, dan steekt dit pad over en blijf je zitten. */
+  function steektOver({ x, y, z }: Plaats): boolean {
+    const isWeg = (dx: number, dz: number) => {
+      const vloer = navigatie.vloerBij({ x: x + dx, y, z: z + dz });
+      return vloer?.soort === 'straat' && !vloer.id.startsWith(PAD) && !isStoep(vloer.id);
+    };
+    return NAAST_PAD_M.some((m) => OVERLANGS.some(([dx, dz]) => isWeg(dx * m, dz * m) && isWeg(-dx * m, -dz * m)));
+  }
+  const opWeg = (vrij: number): Rijdbaar => (plek) => {
+    const binnen = stalling?.rijdbaar(plek);
+    if (binnen) return binnen;
+    const vloer = navigatie.vloerBij(plek);
+    // Op straat gaat alleen een oversteek even dicht, als er een bus aankomt; al het andere dat dicht kan is een deur.
+    const oversteek = vloer?.soort === 'straat' && vloer.open !== undefined;
+    if (!vloer || !MET_FIETS.has(vloer.soort) || (vloer.open && !oversteek) || vloer.poort) return null;
+    const hoogte = vloer.hoogte(plek.x, plek.z);
+    if (navigatie.botst({ x: plek.x, y: hoogte, z: plek.z }, vrij)) return null;
+    if (vloer.soort === 'straat' && !opGrond(plek)) return null;
+    const teVoet = vloer.soort !== 'straat' || oversteek || isStoep(vloer.id)
+      || (vloer.id.startsWith(PAD) && !steektOver(plek));
+    return { soort: teVoet ? 'voetgebied' : 'straat', hoogte };
+  };
   return {
-    rijdbaar(plek) {
-      const binnen = stalling?.rijdbaar(plek);
-      if (binnen) return binnen;
-      const vloer = navigatie.vloerBij(plek);
-      // Op straat gaat alleen een oversteek even dicht, als er een bus aankomt; al het andere dat dicht kan is een deur.
-      const oversteek = vloer?.soort === 'straat' && vloer.open !== undefined;
-      if (!vloer || !MET_FIETS.has(vloer.soort) || (vloer.open && !oversteek) || vloer.poort) return null;
-      const hoogte = vloer.hoogte(plek.x, plek.z);
-      if (navigatie.botst({ x: plek.x, y: hoogte, z: plek.z }, WIEL_M)) return null;
-      if (vloer.soort === 'straat' && !opGrond(plek)) return null;
-      const teVoet = vloer.soort !== 'straat' || oversteek || vloer.id.startsWith(STOEP) || vloer.id.startsWith(TRAMOVERSTEEK);
-      return { soort: teVoet ? 'voetgebied' : 'straat', hoogte };
-    },
+    rijdbaar: opWeg(WIEL_M),
+    /** Zelfde, met plaats voor je stuur: om een route te zoeken. */
+    ruim: opWeg(STUUR_M),
     loopbaar(plek) {
       const vloer = navigatie.vloerBij(plek);
       if (!vloer || GEEN_STAP.has(vloer.soort)) return null;

@@ -1,7 +1,7 @@
 import type { Landschapsdoek } from '@/lib/3d/rit/verte';
 import type { Omroep } from '@/lib/3d/geluid/omroep/stationsomroep';
 import type { Overdracht } from '@/lib/3d/trein/halte/sporen';
-import type { Volgende } from '@/lib/3d/trein/meerijden/meereis';
+import type { MagMee, Volgende } from '@/lib/3d/trein/meerijden/meereis';
 import type { Navigatie } from '@/lib/3d/wereld/typen';
 import { werkVolgende, zetInBeeld, type Volgendstation, type Wereldbouw } from '../spel/bouwWereld';
 import type { Doek } from './doek';
@@ -22,6 +22,8 @@ export interface Ritopzet {
   toneel: Landschapsdoek;
   navigatie: Navigatie;
   basis: number;
+  /** Zit de speler in een rolstoel? */
+  inRolstoel: () => boolean;
   ondergronds: { van: boolean; naar: boolean };
   /** Komt uit de luidsprekers van de trein, en als tekst in beeld. */
   bijOmroep: (omroep: Omroep) => void;
@@ -46,8 +48,9 @@ function maakWaarschuwer(bijBericht: (tekst: string) => void) {
 /** Mag de trein vertrekken? Pas als het station er staat en je weet waar je aan toe bent. */
 function maakToestemming(vooruit: () => Vooruit<Volgendstation> | null, bijBericht: (tekst: string) => void) {
   const waarschuw = maakWaarschuwer(bijBericht);
-  return (volgende: Volgende): boolean => {
-    if (!vooruit()?.vraag(volgende)) return false;
+  return (volgende: Volgende): ReturnType<MagMee> => {
+    const mag = vooruit()?.vraag(volgende) ?? false;
+    if (mag !== true) return mag;
     const uitgang = vooruit()!.klaar()!.uitgang();
     return uitgang !== null && waarschuw(volgende, uitgang);
   };
@@ -73,7 +76,7 @@ export function maakReis({ bron, bijBericht }: Pick<Luisteraars, 'bron' | 'bijBe
     const { station, anker, halte, klank } = bouw;
     const rit = maakRit!({
       overdracht, toneel: doek.toneel, navigatie: station.navigatie, basis: station.wereld.basis, bijOmroep: klank.roepOm,
-      ondergronds: { van: bouw.ondergronds, naar: vooruit?.klaar()?.bouw.ondergronds ?? false },
+      ondergronds: { van: bouw.ondergronds, naar: vooruit?.klaar()?.bouw.ondergronds ?? false }, inRolstoel: doek.speler.rijdt,
     });
     acties.vergeet();
     verberg(anker, doek);

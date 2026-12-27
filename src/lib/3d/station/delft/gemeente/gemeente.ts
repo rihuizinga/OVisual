@@ -1,20 +1,24 @@
 import type { Punt } from '../../../spoor/spoorpad';
+import { maakStraathoogte, type Straathoogte } from '../../../omgeving/straat/hoogte/straathoogte';
 import type { Bouwplaats } from '../../basis/bouwplaats';
 import { rechthoek } from '../../basis/stelsel';
-import { doos, kanten, type Verf } from '../../basis/vormen';
+import { doos, kanten } from '../../basis/vormen';
 import { legNoppen } from '../../onderdelen/geleiding';
 import { maakBegaanbaar, meet } from '../../verticaal/helling';
 import { trapLoop } from '../../verticaal/trap';
 import { traptrede } from '../../verticaal/trede';
+import { KAARTPUNT } from '../plan';
 import { maakBeeld } from './beeld';
 import { STIJL, stijlen } from './ruimte';
+import { legGoot } from './stoep';
+import { maakWerkplekken } from './werkplekken';
+import type { Gemeentehal } from '../../typen';
 import { legBediening } from './bediening';
 import { BANK_HOOG, HINDERNISSEN, KAMERS, ZITPLEKKEN } from './indeling';
 import {
-  BORDES, GLAS, GLAS_HOOG, GOOT, HELLING, hellingHoogte, KOPWAND, NAAD, NOORD, NOORDWAND, OMTREK, TRAP, ZAK, ZUIDWAND, ZUIL_R, ZUILEN,
+  BORDES, DORPEL, GLAS, GLAS_HOOG, HELLING, hellingHoogte, KNIKKEN, KOPWAND, NAAD, NOORD, NOORDWAND, OMTREK, RECHT, TRAP, ZAK, ZUIDWAND,
+  ZUIL_R, ZUILEN,
 } from './plan';
-
-const DORPEL: Verf = { kleur: '#c9c7c0', ruw: 0.6 };
 
 /** Dunne hindernissen langs een lijn. */
 function dicht(plaats: Bouwplaats, lijn: readonly Punt[], tot: number, half = 0.12) {
@@ -45,30 +49,7 @@ function legVloeren(plaats: Bouwplaats) {
   dicht(plaats, [[van, zuid + 0.1], [van, TRAP.boven[1] - TRAP.breed / 2]], BORDES + 1);
   dicht(plaats, [[van, TRAP.boven[1] + TRAP.breed / 2], [van, NAAD.zuid]], BORDES + 1);
   for (const wand of [NOORDWAND, KOPWAND, GLAS, ZUIDWAND]) dicht(plaats, wand, GLAS_HOOG);
-  plaats.hindernis([...GLAS, ...GOOT.toReversed()], ZAK, 1);
   for (const [v, u] of ZUILEN) plaats.hindernis(rechthoek(v - ZUIL_R, u - ZUIL_R, v + ZUIL_R, u + ZUIL_R), ZAK, ZAK + 4);
-}
-
-/** De gevel is twee keer recht: alleen de einden en de knik tellen, zodat balken en stoep per recht stuk uit één deel bestaan. */
-const KNIKKEN = GLAS.map((_, i) => i).filter((i) => {
-  const [a, b, c] = [GLAS[i - 1], GLAS[i]!, GLAS[i + 1]];
-  return !a || !c || Math.abs((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])) > 0.01;
-});
-const RECHT = KNIKKEN.slice(1).map((tot, i) => [KNIKKEN[i]!, tot] as const);
-
-/** De stoep loopt af naar de voet van het glas, met een stenen rand langs de straat. */
-function legGoot(plaats: Bouwplaats) {
-  for (const [van, tot] of RECHT) {
-    const [a, b, c, d] = [GLAS[van]!, GLAS[tot]!, GOOT[tot]!, GOOT[van]!];
-    plaats.vlak('beton').vierhoek(
-      [[a[0], ZAK + 0.02, a[1]], [b[0], ZAK + 0.02, b[1]], [c[0], 0.02, c[1]], [d[0], 0.02, d[1]]],
-      [[0, a[1]], [0, b[1]], [2, c[1]], [2, d[1]]],
-    );
-  }
-  for (const kant of [0, GLAS.length - 1]) {
-    const [[v, u], [w]] = [GLAS[kant]!, GOOT[kant]!];
-    plaats.lak(kanten(doos([v - w, 0.05 - ZAK, 0.1], [(v + w) / 2, ZAK, u], DORPEL), [2, kant ? 5 : 4]));
-  }
 }
 
 /** De glazen gevel aan de tramstraat, met zwarte stijlen, van de vloer tot onder de overstek. */
@@ -111,12 +92,17 @@ function legIndeling(plaats: Bouwplaats) {
 }
 
 /** De publiekshal van de gemeente. Vloeren en glas staan er meteen; de rest komt als je dichtbij bent en gaat daarna weer weg. */
-export function bouwGemeente(plaats: Bouwplaats) {
+export function bouwGemeente(
+  plaats: Bouwplaats, open: () => boolean = () => false, straat: Straathoogte = maakStraathoogte(KAARTPUNT),
+): Gemeentehal {
   plaats.laag = 'boven';
   legVloeren(plaats);
   legWaarschuwing(plaats);
-  legGoot(plaats);
+  legGoot(plaats, straat);
   zetGlas(plaats);
   legIndeling(plaats);
-  plaats.bewegers.push(maakBeeld(plaats, legBediening(plaats)));
+  const beurt = legBediening(plaats);
+  const beeld = maakBeeld(plaats, beurt);
+  plaats.bewegers.push(beeld);
+  return maakWerkplekken(plaats.stelsel, beurt, { open, staatEr: beeld.staatEr });
 }

@@ -10,11 +10,15 @@ import { maakVorm, type Bak } from './bak';
 import { BRUGMIDDEN, legBruggen } from './brug';
 import { kadezitjes, kiesKades, legKade } from './kade';
 import { kiesPlein, maakPleinzoeker, naarHoek, type Plein } from './kies';
+import { isParkbank, kiesParkranden, legParkranden, parkhindernissen, parkzitjes } from './park';
 import { maakPlantmateriaal, maakPleinmateriaal } from './materiaal';
-import { bouwPlanten, strooi } from './planten';
+import { bouwPlanten, strooi, type Beplanting } from './planten';
 import { kiesTuin, TUIN_HOOG_M, TUINHOOGTE, tuinhindernissen, tuinzitjes, TUINPLANTEN, type Tuin } from '../oudstation/tuin';
 import { tuinbolling } from '../oudstation/opgang';
 import { legTuin } from '../oudstation/legTuin';
+import {
+  isVoorpleinbank, legVoorplein, maakVoorplein, PLANTENBAK, voorpleinhindernissen, voorpleinzitjes,
+} from '../oudstation/voorplein';
 import { HOOGTE, legPlein } from './vorm';
 
 export interface Stationsplein {
@@ -45,6 +49,9 @@ interface Opzet {
 /** Op de kaart staan veel dunne boompjes in de tuin; op foto's vallen er maar een paar op. Eén op de vier blijft, steeds dezelfde. */
 const magBoom = ([x, z]: Punt) => Math.abs(Math.round(x * 3.1 + z * 7.7)) % 4 === 0;
 
+/** In een bak staan ze dicht op elkaar en groeien ze over de rand. */
+const BAKPLANTEN: Beplanting = { ...TUINPLANTEN, perM2: 9, hoger: 1.1, rand: undefined };
+
 /** Alles wat geen losse plant is, in één vorm. */
 function bouwVloer(delen: readonly Gronddeel[], plein: Plein, tuin: Tuin | null, hoek: Punt) {
   const bak: Bak = { plek: [], normaal: [], vlak: [] };
@@ -53,13 +60,21 @@ function bouwVloer(delen: readonly Gronddeel[], plein: Plein, tuin: Tuin | null,
   legPlein(bak, plein);
   kades.forEach((kade) => legKade(bak, kade, (plek) => zoek(plek)?.peil === 'water'));
   legBruggen(bak, hoek);
+  const park = kiesParkranden(delen, hoek);
+  legParkranden(bak, park, hoek);
   const dek = zoek([hoek[0] + BRUGMIDDEN[0], hoek[1] + BRUGMIDDEN[1]]);
   if (dek?.brug) weg.add(dek);
   // Hier staat al iets van ons; in de tuin zelf mogen bomen en prullenbakken blijven.
   const eigen = [...weg];
   if (tuin) legTuin(bak, tuin);
+  const voorplein = tuin && maakVoorplein(tuin.hoek);
+  if (voorplein) legVoorplein(bak, voorplein);
   if (tuin) for (const deel of [...tuin.grind, ...tuin.natuursteen]) weg.add(deel);
-  return { vorm: maakVorm(bak), weg, eigen, zitplekken: [...kadezitjes(kades), ...(tuin ? tuinzitjes(tuin) : [])] };
+  const zitplekken = [
+    ...kadezitjes(kades), ...(tuin ? tuinzitjes(tuin) : []), ...parkzitjes(park, hoek), ...(voorplein ? voorpleinzitjes(voorplein) : []),
+  ];
+  const randen = [...parkhindernissen(park), ...(voorplein ? voorpleinhindernissen(voorplein) : [])];
+  return { vorm: maakVorm(bak), weg, eigen, zitplekken, voorplein, randen };
 }
 
 /** Het plein voor het Huis van Delft met de kade en de bruggen, over de gewone straat heen. Null op elke andere plek. */
@@ -67,22 +82,25 @@ export function maakStationsplein({ delen, midden, cirkel, maand = new Date().ge
   const plein = kiesPlein(delen, midden);
   if (!plein) return null;
   const tuin = kiesTuin(delen, midden);
-  const { vorm, weg, eigen, zitplekken } = bouwVloer(delen, plein, tuin, naarHoek(midden));
+  const { vorm, weg, eigen, zitplekken, voorplein, randen } = bouwVloer(delen, plein, tuin, naarHoek(midden));
   const vloer = new THREE.Mesh(vorm, maakPleinmateriaal(cirkel));
   vloer.receiveShadow = true;
   const plantstof = maakPlantmateriaal(cirkel);
   const planten = [bouwPlanten(strooi(plein.bedden, plein.platen, maand), plantstof, () => HOOGTE.grond)];
   const tuingrond = () => TUIN_HOOG_M + TUINHOOGTE.grond;
   if (tuin) planten.push(bouwPlanten(strooi(tuin.bedden, tuin.koepels, maand, TUINPLANTEN), plantstof, tuingrond));
+  if (voorplein) planten.push(bouwPlanten(strooi(voorplein.bedden, [], maand, BAKPLANTEN), plantstof, () => PLANTENBAK.grond));
   const opPlein = maakPleinzoeker(midden);
   return {
     groep: new THREE.Group().add(vloer, ...planten.map(({ groep }) => groep)),
     hindernissen: [
       ...[...plein.bedden, ...plein.platen].map(([vlak]) => ({ vlak: vlak!, van: 0, tot: HOOGTE.muur })),
       ...(tuin ? tuinhindernissen(tuin) : []),
+      ...randen,
     ],
     opPlein: (plek) => opPlein(plek) || !!tuin?.inTuin(plek),
     bezet: (plek, soort) => eigen.some(({ ringen }) => ligtOp(plek, ringen))
+      || (soort === 'bank' && (isParkbank(plek, naarHoek(midden)) || (!!voorplein && isVoorpleinbank(voorplein, plek))))
       || (!!tuin?.inTuin(plek) && (soort === 'bank' || (soort === 'boom' && !magBoom(plek)))),
     zitplekken,
     weg,

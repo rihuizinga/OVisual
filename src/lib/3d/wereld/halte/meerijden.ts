@@ -2,12 +2,15 @@ import type { Overdracht } from '@/lib/3d/trein/halte/sporen';
 import { maakOnderweg } from '@/lib/3d/trein/meerijden/onderweg';
 import type { Bestemmingsgroep } from '../spel/bestemmingen';
 import type { Houding, Plaats, Stand } from '../typen';
-import { naastStoelen, vanuitTrein } from './inTrein';
+import { uitstappenIn } from './berichten';
+import { betereStoel, naastStoelen, vanuitTrein } from './inTrein';
 
 type Onderweg = Parameters<typeof maakOnderweg>[0];
 
 interface Opzet extends Onderweg {
   overdracht: Overdracht;
+  /** Zit de speler in een rolstoel? */
+  inRolstoel?: () => boolean;
 }
 
 /**
@@ -21,7 +24,7 @@ export function maakMeerijden(opzet: Opzet) {
     gestopt = true;
     return onderweg.stop();
   };
-  const { groep, trein, bron, volgende, naam, zitplekken, bedienbaar, ruimte, stoelen } = onderweg;
+  const { groep, trein, bron, volgende, naam, zitplekken, bedienbaar, ruimte, stoelen, rolstoelplekken } = onderweg;
   return {
     groep, trein, bron, volgende, naam, bedienbaar, zitplekken,
     midden: onderweg.midden,
@@ -32,7 +35,9 @@ export function maakMeerijden(opzet: Opzet) {
     /** Een nieuwere verwachte aankomsttijd, in milliseconden. */
     zetAankomst: onderweg.zetAankomst,
     bijStoel: (ik: Plaats): Stand | null => naastStoelen(stoelen(), ik)[0] ?? null,
-    bestemmingen: (ik: Plaats, gaZitten: () => void): Bestemmingsgroep[] => vanuitTrein(stoelen(), ik, gaZitten),
+    betereStoel: (stoel: Plaats & { id: string }, ik: Plaats) => betereStoel(stoelen(), stoel, ik, opzet.navigatie),
+    bestemmingen: (ik: Plaats, gaZitten: () => void): Bestemmingsgroep[] =>
+      vanuitTrein(stoelen(), ik, gaZitten, null, uitstappenIn(volgende.naam), opzet.inRolstoel?.() ? rolstoelplekken : undefined),
     mensen: (): { houding: Houding }[] => [],
     binnen: () => true,
     dicht: ruimte.dicht,

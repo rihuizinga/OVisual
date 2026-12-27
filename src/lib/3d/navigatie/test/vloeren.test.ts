@@ -35,3 +35,10 @@ it('in hapjes komen er dezelfde vloeren uit als in één keer', () => {
   expect(happen).toBeGreaterThan(100);
   expect(plat(stap.value)).toEqual(plat(vloerenVanPlattegrond(kaart, naar)));
 });
+
+it('legt ook een wenteltrap neer die precies boven zijn begin eindigt', () => {
+  const rond: Punt3[] = [[0, 0, 0], [2, 1, 0], [2, 2, 2], [0, 3, 2], [0, 4, 0]];
+  const treden = maakStroken(rond, { id: 'wentel', soort: 'trap', breedte: 1.2, overlap: 0.3, verboden: () => false });
+  const hoog = treden.flatMap(({ vlak, hoogte }) => vlak.map(([x, z]) => hoogte(x, z)));
+  expect([Math.min(...hoog), Math.max(...hoog)]).toEqual([0, 4]);
+});

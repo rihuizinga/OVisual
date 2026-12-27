@@ -12,7 +12,7 @@ const DELEN = {
   bagage: ['rugzak', 'tas', 'koffer'],
 } as const;
 /** En wat alleen op een meter of tien opvalt; dat hoort bij geen enkel deel van het masker. */
-export type Stuk = keyof typeof DELEN | 'sjaal' | 'koptelefoon' | 'openjas' | 'schort' | 'telefoon';
+export type Stuk = keyof typeof DELEN | 'sjaal' | 'dwarsband' | 'koptelefoon' | 'openjas' | 'schort' | 'borstband' | 'telefoon';
 
 /** De stukken die iemand met dit masker draagt. */
 export const kiesStukken = (masker: number): Stuk[] =>

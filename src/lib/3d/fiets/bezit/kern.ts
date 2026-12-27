@@ -3,16 +3,21 @@ import { maakFietser } from '../rijden/fietser';
 import { zoekPose, type Loopbaar } from '../rijden/plaats';
 import type { Stallingplek } from '../stalling/bouwStalling';
 import { voorPlek } from '../stalling/opstelling';
+import type { Huurpunt } from '../stalling/huurrij';
 import type { GeplaatsteStalling } from '../stalling/plaatsStalling';
 import type { Rijdbaar } from '../typen';
 import { bouwFiets } from '../vorm/bouwFiets';
 import type { Fietsgeheugen, Fietsplaats } from './opslag';
 
-export type Fietsgeluid = 'bel' | 'slot' | 'standaard' | 'rek';
+export type Fietsgeluid = 'bel' | 'slot' | 'standaard' | 'rek' | 'incheck' | 'uitcheck';
 
 export interface Fietswereld {
   station: string;
+  /** Hoe het station heet, om te zeggen waar je een fiets huurt. */
+  naam?: string;
   stalling: GeplaatsteStalling | null;
+  /** Huurfietsen die buiten staan, bij een station zonder verhuur in de stalling. */
+  huurpunt?: Huurpunt | null;
   /** Straten rond het station én de vloer van de stalling samen. */
   rijdbaar: Rijdbaar;
   /** Waar je veilig te voet kunt staan. */
@@ -24,10 +29,16 @@ export interface Fietsopzet extends Fietswereld {
   id: string;
   naam: string;
   begin: Fietsgeheugen;
+  /** Hij is van iemand anders: pakken heet dan stelen, en op slot zetten kan niet. */
+  vanAnder?: boolean;
+  /** Je hebt hem net gepakt. */
+  bijPak?: () => void;
   /** Elke keer als de fiets ergens anders staat of het slot verandert. */
   bewaar?: (geheugen: Fietsgeheugen) => void;
 }
 
+/** Zo dicht bij de fiets sta je als je hem pakt. */
+const PAK_M = 4;
 const STIL = { snelheid: 0, helling: 0, stuur: 0, trapper: 0.6, gereden: 0 };
 
 /** Waar een fiets staat als niemand hem vasthoudt. */
@@ -41,14 +52,14 @@ function standVan(plaats: Fietsplaats, plek: Stallingplek | null, stalling: Gepl
 
 /** Waar de fiets is en wat ermee kan gebeuren; de knoppen en het rijden zitten hier bovenop. */
 export function maakKern(opzet: Fietsopzet) {
-  const { station, stalling, rijdbaar, begin: { type, kleur } } = opzet;
+  const { station, stalling, rijdbaar, begin: { type, kleur, huur } } = opzet;
   const fiets = bouwFiets(type, { kleur });
   const fietser = maakFietser({ x: 0, y: 0, z: 0, hoek: 0 }, fiets.soort.basis, true);
   const { plaats: beginplaats, opSlot } = opzet.begin;
   const nu = { plaats: beginplaats, opSlot, mee: false, netNeergezet: false, ik: { x: Infinity, y: 0, z: Infinity } as Plaats };
   const hier = () => nu.mee || nu.plaats.station === station;
   const klink = (geluid: Fietsgeluid) => opzet.bijGeluid?.(geluid, fiets.groep.position);
-  const geheugen = (): Fietsgeheugen => ({ type, kleur, opSlot: nu.opSlot, plaats: nu.plaats });
+  const geheugen = (): Fietsgeheugen => ({ type, kleur, opSlot: nu.opSlot, plaats: nu.plaats, ...(huur && { huur }) });
 
   function rek(): Stallingplek | null {
     const { plaats } = nu;
@@ -66,7 +77,8 @@ export function maakKern(opzet: Fietsopzet) {
     toonRust();
     opzet.bewaar?.(geheugen());
   }
-  function pak() {
+  /** `bij` is waar jij staat, als de fiets dat nog niet weet. */
+  function pak(bij: Plaats = nu.ik) {
     const plek = rek();
     if (plek && stalling) {
       // Achteruit het rek uit, tot hij dwars in het gangpad staat met zijn neus naar het hoofdpad.
@@ -76,12 +88,15 @@ export function maakKern(opzet: Fietsopzet) {
       stalling.stalling.trekGoot(plek.id, false);
     } else {
       const { x, y, z, hoek } = ruststand();
-      fietser.verplaats(zoekPose({ x, y, z, hoek }, rijdbaar) ?? { x, y, z, hoek });
+      // Jij trekt hem naar je toe: waar jij staat is het vrij, ook als hij tegen een reling of muur stond.
+      const bijMij = Math.hypot(bij.x - x, bij.z - z) < PAK_M ? { x: bij.x, y: bij.y, z: bij.z, hoek } : { x, y, z, hoek };
+      fietser.verplaats(zoekPose(bijMij, rijdbaar) ?? { x, y, z, hoek });
     }
     fietser.neemAanDeHand();
     fiets.parkeer(false);
     Object.assign(nu, { mee: true, netNeergezet: false });
     klink('standaard');
+    opzet.bijPak?.();
   }
   return {
     opzet, nu, fiets, fietser, hier, rek, klink, geheugen, ruststand, toonRust, zetNeer, pak,

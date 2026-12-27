@@ -1,9 +1,10 @@
-import { TRAMOVERSTEEK } from '@/lib/3d/navigatie';
+import { rolstoelzekerheid, TRAMOVERSTEEK } from '@/lib/3d/navigatie';
+import { DOORLOOP } from '@/lib/3d/trein/deurdienst';
 import { wandenOm } from '@/lib/3d/trein/halte/binnen';
-import type { Tocht } from '@/lib/3d/wereld/plaats/verreweg';
 import { zoekLoopplekken } from '@/lib/3d/wereld/plaats/tikplek';
 import type { Plaats, Stand } from '@/lib/3d/wereld/typen';
 import { GEEN_WEG_ROLSTOEL } from '@/lib/3d/wereld/rolstoel/rijden';
+import { waaromGeenWeg } from '@/lib/3d/wereld/rolstoel/waarom';
 import { BEGIN_M, OPSTIJG_M } from '@/lib/3d/wereld/zoom';
 import { maakWandeling } from './wandeling';
 import { opAfstand, type Bestemming, type Doel } from './bestemmingen';
@@ -15,9 +16,12 @@ const BOVEN_DAK_M = 34;
 const GEEN_WEG = 'Daar weet ik geen veilige weg naartoe.';
 const GEEN_WEG_ZONDER_TRAP = 'Daar weet ik geen weg zonder trappen naartoe.';
 const ZOEKT = 'Even kijken hoe je daar komt.';
+const DEUREN = 'De deuren gaan open. Dan loop je verder.';
 const OP_TRAMBAAN = 'Hier rijden trams. Tik op de stoep ernaast.';
 /** Duurt het zoeken langer, dan zeg je dat. */
 const TRAAG_MS = 400;
+/** En zo vaak zeg je het opnieuw, zodat het er staat tot er een antwoord is. */
+const NOG_STEEDS_MS = 2000;
 const MET_FIETS = 'Zet eerst je fiets neer. Dan loop ik erheen.';
 const ZELF_M = 0.7;
 /** Tot hier draait je blik na het landen naar de ingang. */
@@ -33,8 +37,41 @@ export function kijkNaarIngang({ station, speler }: Pick<Wereldbouw, 'station' |
 
 /** In een voertuig is de weg kort; meteen zoeken, want over een tel kan het rijden. */
 const inVoertuig = ({ halte, bussen }: Pick<Wereldbouw, 'halte' | 'bussen'>) => halte.binnen() || (bussen?.binnen() ?? false);
-/** Een korte weg, die je meteen helemaal kent. */
-const inEenKeer = (route: Plaats[] | null): Tocht | null => route && { route, verder: null };
+/** Gaan de deuren van je trein nu open? Dan is er zo meteen een weg naar buiten. */
+const deurenGaanOpen = (halte: Wereldbouw['halte']) =>
+  halte.mijn()?.trein.deurstaten().some(({ beweging, stand }) => beweging === 'opent' && stand < DOORLOOP) ?? false;
+const KIJK_WEER_MS = 200;
+
+/** Zoekt de weg. Gaan de deuren van je voertuig net open, dan wacht je daar even op, zolang `nog` zegt dat je nog wilt. */
+async function zoekWeg(bouw: Wereldbouw, van: Plaats, plek: Plaats, zonderTrappen: boolean, nog: () => boolean, bijWachten: () => void) {
+  const { station: { navigatie, straat }, halte, speler } = bouw;
+  const wensen = { zonderTrappen, metKaart: true, ...(speler.rijdt() && { rolstoel: true as const }) };
+  if (!inVoertuig(bouw)) return straat.zoekTocht(van, plek, wensen);
+  let route = navigatie.route(van, plek, wensen);
+  if (!route && deurenGaanOpen(halte)) bijWachten();
+  while (!route && nog() && deurenGaanOpen(halte)) {
+    await new Promise((klaar) => setTimeout(klaar, KIJK_WEER_MS));
+    route = navigatie.route(van, plek, wensen);
+  }
+  // Een korte weg, die je meteen helemaal kent.
+  return route && { route, verder: null };
+}
+
+/** Wat je hoort als er geen weg is. */
+async function geenWeg(bouw: Wereldbouw, van: Plaats, plek: Plaats | undefined, zonderTrappen: boolean): Promise<string> {
+  const { speler, station: { navigatie, straat } } = bouw;
+  if (!speler.rijdt()) return zonderTrappen ? GEEN_WEG_ZONDER_TRAP : GEEN_WEG;
+  return plek && !inVoertuig(bouw) ? waaromGeenWeg(navigatie, straat.zoekTocht, van, plek) : GEEN_WEG_ROLSTOEL;
+}
+
+/** Zegt dat je zoekt zolang dat duurt; geeft terug hoe je daarmee ophoudt. */
+function meldZoeken(zeg: () => void): () => void {
+  let klok = setTimeout(function opnieuw() {
+    zeg();
+    klok = setTimeout(opnieuw, NOG_STEEDS_MS);
+  }, TRAAG_MS);
+  return () => clearTimeout(klok);
+}
 
 /** Je ziet meteen dat je tik telt, ook als de weg nog gezocht wordt. Lopen doet hij pas als hij zeker weet dat het veilig is. */
 function draaiErheen(speler: Wereldbouw['speler'], naar: Stand | undefined) {
@@ -46,11 +83,11 @@ function draaiErheen(speler: Wereldbouw['speler'], naar: Stand | undefined) {
 /** Wat je doet met een knop, een kneep of een tik. */
 export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Luisteraars, 'bijBericht' | 'bijSprong'>) {
   const { station, kijker, speler, toneel, ligging, zitten, halte, bussen, fiets } = bouw;
-  const { navigatie, ruimte, begin, straat } = station;
+  const { navigatie, ruimte, begin } = station;
   const wandeling = maakWandeling(speler, bijBericht, ({ kijkafstand }, { hoek }) => {
     speler.kijkNaar(hoek);
     if (kijkafstand) kijker.zetZoom(Math.max(kijker.zoom(), kijkafstand));
-  });
+  }, (route) => rolstoelzekerheid(navigatie, route).zeker);
 
   let vraag = 0;
 
@@ -59,24 +96,24 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
     // Wie zit, staat eerst op.
     if (speler.bezig() === 'zitten') zitten.staOp();
     if (speler.bezig() !== 'lopen') return;
-    if (fiets.heeft()) return bijBericht(MET_FIETS);
+    if (fiets.heeft()) return doel?.na ? bijBericht(MET_FIETS) : fiets.tocht.begin(plekken, doel?.naam ?? null, bijBericht);
     const nummer = ++vraag;
     // Loop je door, dan klopt de nieuwe weg straks niet meer met waar je staat.
     wandeling.laatLos();
     const van = speler.stand();
     draaiErheen(speler, plekken[0]);
-    const traag = setTimeout(() => nummer === vraag && bijBericht(ZOEKT), TRAAG_MS);
+    const nog = () => nummer === vraag && speler.bezig() === 'lopen' && afstand(van, speler.stand()) <= ZELF_M;
+    const gevonden = meldZoeken(() => nog() && !inVoertuig(bouw) && bijBericht(ZOEKT));
     for (const plek of plekken) {
-      const wensen = { zonderTrappen, metKaart: true, ...(speler.rijdt() && { rolstoel: true as const }) };
-      const tocht = inVoertuig(bouw) ? inEenKeer(navigatie.route(van, plek, wensen)) : await straat.zoekTocht(van, plek, wensen);
+      const tocht = await zoekWeg(bouw, van, plek, zonderTrappen, nog, () => bijBericht(DEUREN));
       // Koos je iets anders, of ben je zelf gaan lopen? Dan hoeft deze weg niet meer.
-      if (nummer !== vraag || speler.bezig() !== 'lopen' || afstand(van, speler.stand()) > ZELF_M) return clearTimeout(traag);
+      if (!nog()) return gevonden();
       if (!tocht) continue;
-      clearTimeout(traag);
+      gevonden();
       return wandeling.begin(tocht, { plek, doel, zonderTrappen });
     }
-    clearTimeout(traag);
-    bijBericht(speler.rijdt() ? GEEN_WEG_ROLSTOEL : zonderTrappen ? GEEN_WEG_ZONDER_TRAP : GEEN_WEG);
+    await geenWeg(bouw, van, plekken[0], zonderTrappen).then((waarom) => nog() && bijBericht(waarom));
+    gevonden();
   }
 
   return {

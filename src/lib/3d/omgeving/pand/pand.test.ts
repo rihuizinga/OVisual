@@ -69,6 +69,19 @@ test('een tegel krijgt dakpannen op het dak en stenen op de muur', () => {
   expect([...uit.verf.subarray(0, 3)]).toEqual([0x9a, 0x53, 0x40]);
 });
 
+test('ook op de Markt van Delft, 600 meter verderop, komt er geen raam dat door de daklijn wordt afgesneden', () => {
+  const hoekenOp = (afstand: number) => (['jarenDertig', 'grachtenpand', 'statig'] as const).reduce((som, raam) => {
+    const tegel = maakHuis();
+    // Een groot gebouw heeft ramen tot in de punt van zijn gevel, dus daar snijdt het schuine dak erdoorheen.
+    const plek = tegel.plek.map((waarde, i) => (i % 3 === 0 ? waarde * 6 + afstand : waarde));
+    const kenmerken = { [huis.bag]: { raam, muurmateriaal: 'baksteen', herkomst: 'bron' } } as const;
+    return som + verwerkTegel({ ...tegel, plek }, { kenmerken, kaart: [], foto: null }).gebouw.length;
+  }, 0);
+  // Een gevel met een afgesneden raam wordt opgedeeld; dat zie je aan het aantal hoekpunten.
+  expect(hoekenOp(600)).toBe(hoekenOp(400));
+  expect(hoekenOp(600)).toBeGreaterThan(hoekenOp(1000));
+});
+
 test('een spitse gevel waarvan we de ramen kennen, blijft nooit blind', () => {
   const blind = (raam?: 'jarenDertig') => {
     // Over veel huizen gemeten, want welke gevel blind is hangt van het nummer af.

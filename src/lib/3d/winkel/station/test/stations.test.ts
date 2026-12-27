@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import type { Proefcode } from '../../../station/algemeen/proef/laad';
 import type { Plaats } from '../../../wereld/typen';
-import type { Winkelsoort } from '../../indeling/typen';
+import { staJeBuiten, type Winkelsoort } from '../../indeling/typen';
 import { isWerkendeWinkel } from '../richtWinkelsIn';
 import { DICHT, maakAnder, MIDDAG, zetKlok, type Delft } from './delfthulp';
 
@@ -50,12 +50,13 @@ test('is alles dicht, dan kom je in Utrecht nergens binnen', { timeout: RUIM }, 
   zetKlok(DICHT);
   const zoek = vi.fn();
   proef = maakAnder('UT', { bijRoute: zoek });
-  const { winkels, navigatie } = proef;
+  const { winkels, navigatie, station } = proef;
   // Vanaf een dichte winkel zoeken we geen weg: dat zou het hele station door gaan, bij elke winkel opnieuw.
   const deuren = winkels.winkels.map(({ plekken }) => plekken.buiten);
   expect(zoek.mock.calls.filter(([van]) => deuren.some((deur) => deur === van))).toEqual([]);
-  // Voor een snackmuur sta je altijd buiten.
-  const dicht = winkels.winkels.filter(({ open: nu, plekken }) => !nu() && plekken.kassa.length > 0);
+  // Voor een snackmuur en een kiosk op het perron sta je altijd buiten.
+  const buiten = new Set(station.winkels.filter(({ soort }) => soort && staJeBuiten(soort)).map(({ id }) => id));
+  const dicht = winkels.winkels.filter(({ id, open: nu, plekken }) => !nu() && plekken.kassa.length > 0 && !buiten.has(id));
   expect(dicht.length).toBeGreaterThan(5);
   // Van binnen naar buiten zoeken is zo klaar: achter een dicht rolluik kom je nergens. Alleen door een poortje mag je er anders wel uit.
   const binnen = dicht.filter(({ plekken: { binnen: plek, poort } }) =>

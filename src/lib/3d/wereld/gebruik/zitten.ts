@@ -1,5 +1,5 @@
 import type { Speler } from '../speler';
-import type { Bedienbaar, Handeling, Navigatie, Plaats, Zitplek } from '../typen';
+import type { Bedienbaar, Handeling, Navigatie, Plaats, Stand, Zitplek } from '../typen';
 import { plekOmOpTeStaan } from '../bouw/raamblik';
 import { plat } from './kiesDing';
 
@@ -22,14 +22,22 @@ interface Opzet {
   mensen: () => readonly { houding: Plaats }[];
   speler: Pick<Speler, 'stand' | 'bezig' | 'stoel' | 'gaZitten' | 'staOp'> & Partial<Pick<Speler, 'rijdt'>>;
   navigatie: Navigatie;
-  /** Waar je nu heen kijkt. */
   /** Vraagt iemand je iets? Dan blijft de rest even weg. */
   gevraagd?: () => boolean;
+  /** Waar je nu heen kijkt. */
   kijkhoek?: () => number;
+  /** Staat je trein stil met open deuren? Dan loop je hiermee in één keer van je stoel naar het perron; anders null. */
+  uitstappen?: () => (() => void) | null;
+  /** Is er vlak bij deze stoel een fijnere vrij? Dan waar je daarvoor heen loopt; anders null. */
+  beter?: (stoel: Stoel, ik: Plaats) => Stand | null;
 }
 
+type Loper = (plek: Stand, naam: string, na: () => void) => void;
+
 /** Gaan zitten en weer opstaan, op elke stoel en bank. Je staat altijd op waar je vandaan kwam. */
-export function maakZitten({ stoelen, mensen, speler, navigatie, kijkhoek, gevraagd = () => false }: Opzet) {
+export function maakZitten({ stoelen, mensen, speler, navigatie, kijkhoek, uitstappen, beter, gevraagd = () => false }: Opzet) {
+  let loper: Loper | null = null;
+
   function plekErvoor({ x, y, z, hoek, gang }: Stoel): Plaats | null {
     const voor = gang ?? { x: x + Math.sin(hoek) * ERVOOR_M, y, z: z - Math.cos(hoek) * ERVOOR_M };
     const vloer = navigatie.vloerBij(voor);
@@ -41,7 +49,11 @@ export function maakZitten({ stoelen, mensen, speler, navigatie, kijkhoek, gevra
     const bezet = (plek: Plaats) => Math.abs(plek.y - stoel.y) < ZELFDE_DEK_M && plat(plek, stoel) < BEZET_M;
     if (!voor || mensen().some(({ houding }) => bezet(houding))) return [];
     const { x, y, z, hoek, gang } = stoel;
-    const doe = () => speler.gaZitten(stoel);
+    const doe = () => {
+      const plek = loper && beter?.(stoel, speler.stand());
+      if (plek) loper!(plek, 'een stoel aan het raam', zitHier);
+      else speler.gaZitten(stoel);
+    };
     return [{
       id: `zit-${stoel.id}`, naam: 'Zitplaats', bereik: 0.9,
       plek: () => ({ x, y: y + 0.45, z }),
@@ -61,24 +73,33 @@ export function maakZitten({ stoelen, mensen, speler, navigatie, kijkhoek, gevra
     const stoel: Stoel | null = speler.stoel();
     const opstaan = { id: OPSTAAN, naam: 'Sta op', doe: () => speler.staOp() };
     if (stoel) {
+      // Loop je weg, dan sta je vanzelf op.
+      if (gevraagd()) return [];
       const { gang, bijStoel } = stoel;
       // In de trein kijk je door je eigen ogen en zie je je stoel niet.
       const plek = () => (gang ? plekOmOpTeStaan(stoel, gang, kijkhoek?.() ?? stoel.hoek) : stoel);
-      return [{ id: OPSTAAN, naam: 'Je zit', plek, bereik: 1, handelingen: () => [opstaan, ...(gevraagd() ? [] : bijStoel?.() ?? [])] }];
+      const eruit = gang ? uitstappen?.() : null;
+      const uit = eruit ? [{ id: 'uitstappen', naam: 'Uitstappen', doe: eruit }] : [];
+      const handelingen = () => [opstaan, ...uit, ...(bijStoel?.() ?? [])];
+      return [{ id: OPSTAAN, naam: 'Je zit', altijd: true, plek, bereik: 1, handelingen }];
     }
     return inBuurt(speler.stand()).flatMap(stoelding);
   }
 
+  /** Gaat zitten op de dichtstbijzijnde vrije stoel, als die er is; het liefst op een fijne. */
+  function zitHier() {
+    const ik = speler.stand();
+    if (speler.stoel()) return;
+    const ver = (stoel: Stoel) => plat(stoel, ik) - (stoel.fijn ? VOORRANG_M : 0);
+    const [ding] = inBuurt(ik).sort((a, b) => ver(a) - ver(b)).flatMap(stoelding);
+    ding?.handelingen()[0]?.doe();
+  }
+
   return {
+    zitHier,
+    /** Hoe je personage ergens heen loopt; zonder ga je zitten waar je bent. */
+    zetLoper: (nieuw: Loper) => void (loper = nieuw),
     staOp: () => speler.staOp(),
     dingen,
-    /** Gaat zitten op de dichtstbijzijnde vrije stoel, als die er is; het liefst op een fijne. */
-    zitHier() {
-      const ik = speler.stand();
-      if (speler.stoel()) return;
-      const ver = (stoel: Stoel) => plat(stoel, ik) - (stoel.fijn ? VOORRANG_M : 0);
-      const [ding] = inBuurt(ik).sort((a, b) => ver(a) - ver(b)).flatMap(stoelding);
-      ding?.handelingen()[0]?.doe();
-    },
   };
 }

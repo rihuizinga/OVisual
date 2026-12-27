@@ -5,7 +5,7 @@ import { ligtBinnen } from '../basis/vlakzoeker';
 import type { Vloer } from '../../wereld/typen';
 import type { Bouwplaats } from '../basis/bouwplaats';
 import type { Stationskaart } from './meetKaart';
-import { grootsteGroep, maakGroepen, metLiften, trapVan, vindBuren, vindDoodlopend } from './samenhang';
+import { grootsteGroep, maakGroepen, metLiften, overDeTrap, trapVan, vindBuren, vindDoodlopend } from './samenhang';
 import { schatTrappen } from './schatTrap';
 import { metTreden, naarKaarttrap, stukOnder, trapvloer, type Kaarttrap } from './trappen';
 import { maakVlakvraag } from './vlakvraag';
@@ -75,7 +75,9 @@ export function* neemVloeren(plaats: Bouwplaats, kaart: Stationskaart, liften: r
     .filter(({ id }) => gebruikt.has(id));
 
   yield;
-  const { trappen: nieuw, los } = yield* schatTrappen(kaart, over, groep);
+  const { trappen: nieuw, los: zonderTrap } = yield* schatTrappen(kaart, over, overDeTrap(buren, blijft, groep));
+  // Past er geen trap, maar is er wel een lift of een andere weg, dan hoort het perron er gewoon bij.
+  const los = zonderTrap.filter((id) => ![...groep].some((vloer) => vloer.id === id));
   const geschat = nieuw.map((trap, i) => naarKaarttrap(trap, `trap:geschat${i}`, stelsel, true));
   for (const trap of geschat) maakGat(trap, kaart, over);
   const trappen = [...bekend, ...geschat];

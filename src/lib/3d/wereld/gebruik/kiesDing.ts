@@ -14,6 +14,8 @@ const VERDIEPING_M = 2.4;
 const [ER_BIJ_M, OPZIJ_M, LIJST_M] = [0.35, 0.22, 7];
 /** Wat nu belangrijk is, zoals de kassa als je iets wilt betalen, krijgt voorrang en zie je van verder in de lijst. */
 const [VOORRANG_M, EERST_M] = [0.8, 25];
+/** Een open deur van de bus gaat voor alles, ook voor een stoel naast je. */
+const ALTIJD_M = 50;
 const LANGSTE_LIJST = 40;
 
 export const plat = (a: Plaats, b: Plaats) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -45,7 +47,8 @@ export function kiesDing(dingen: readonly Bedienbaar[], ik: Stand, navigatie: Na
     const voor = Math.cos(Math.atan2(plek.x - ik.x, ik.z - plek.z) - ik.hoek);
     const sta = ding.sta?.();
     const naast = sta ? plat(ik, sta) * NAAST_PLEK : 0;
-    const score = ver + naast + (1 - voor) * ACHTER_M + (nuKan ? 0 : KAN_NIET_M) - (ding.eerst?.() ? VOORRANG_M : 0)
+    const voorrang = (ding.eerst?.() ? VOORRANG_M : 0) + (ding.altijd ? ALTIJD_M : 0);
+    const score = ver + naast + (1 - voor) * ACHTER_M + (nuKan ? 0 : KAN_NIET_M) - voorrang
       - (ding.id === vorige ? VASTHOUDEND_M : 0);
     return [{ ding, score }];
   });

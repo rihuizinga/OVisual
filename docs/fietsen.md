@@ -13,6 +13,23 @@ Alles staat in `src/lib/3d/fiets`; de ingang is `index.ts`. De Fiets-agent behee
   hoogte van de grond; zonder is alles vlak. Waar de kaart niets zegt, kun je niet rijden.
 - `volgRijroute(zoekRijroute(...))` laat andere fietsers rijden.
 
+Kies je "Loop naar" met een fiets bij je, dan fiets je er vanzelf heen (`wereld/fiets/fietstocht.ts`): liever over fietspad en straat dan
+over de stoep, en op en af waar het moet. Stuur je zelf, dan neem je het over. Het zoeken gaat in hapjes, verder dan 180 meter van het
+station stuk voor stuk, en alleen over straten die er liggen. In de stalling moet je eerst zelf naar buiten.
+
+Elke geparkeerde fiets kun je meenemen (`bezit/vanAnder.ts`): uit de stalling, en langs de straat via een `Fietsbron`
+(`parkeren/straatrij.ts`; de plekken komen uit `omgeving/spullen/straatfietsen.ts`). Hij verdwijnt uit zijn rij en je hebt een echte fiets van
+dezelfde soort en kleur. Is hij van een ander, dan heet dat "Fiets stelen" en gaat `bijDiefstal` af; bij je eigen fiets en een huurfiets nooit.
+Zet je hem binnen 2,5 meter van zijn oude plek neer, of roept iemand `diefstal.teruggeven()` aan, dan staat hij weer in de rij en gaat
+`bijTerug` af. Ergens anders blijft hij staan tot je de pagina of het station verlaat, met hooguit zes tegelijk. De fietsen op de Markt doen nog niet mee.
+
+Heeft een station geen verhuur in een stalling, dan kunnen de huurfietsen buiten staan: `bouwHuurrij(plek)` geeft een rij van zes met
+een bord. Waar dat is, staat in `wereld/fiets/huurplekken.ts` (nu alleen Den Haag HS). Zet er alleen een station bij waar NS een
+OV-fietspunt meldt en echte straten liggen; de test controleert dat de hele rij op de stoep past.
+
+Huren gaat in twee stappen: eerst inchecken, dan een fiets nemen; bij het inleveren check je vanzelf uit en zie je hoe
+lang je hem had. Je hebt één huurfiets tegelijk; staat die nog bij een ander station, dan zegt de verhuur dat. Het inchecken staat los van de trein.
+
 De eigen fiets staat in de browser onder `ovisual.fiets`. Een geleende huurfiets is na opnieuw laden weer terug.
 
 ## Wat we over de stallingen in Delft weten

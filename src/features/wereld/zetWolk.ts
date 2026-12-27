@@ -1,8 +1,7 @@
 import type { Wolk } from '@/lib/3d/reizigers';
+import { onderBerichten } from './dingen/strook';
 
 const RAND_PX = 12;
-/** Onder de kop van het scherm. */
-const BOVEN_PX = 72;
 
 /** Staan daar knoppen? Dan komt de zin eronder, zodat je allebei kunt lezen en gebruiken. */
 function naastKnoppen(ruimte: HTMLElement, boven: number, hoog: number): number {
@@ -23,11 +22,12 @@ export function zetWolk(vak: HTMLElement | null, wolk: Wolk | null) {
   }
   const ruimte = vak.parentElement;
   if (!wolk || !ruimte) return;
-  const [breed, hoog] = [ruimte.clientWidth, ruimte.clientHeight];
+  // Het beeld loopt soms door achter de balk van de browser en is dan hoger dan het scherm.
+  const { clientWidth: breed, clientHeight: hoog } = ruimte.querySelector('canvas') ?? ruimte;
   const [eigenBreed, eigenHoog] = [vak.offsetWidth, vak.offsetHeight];
   const midden = wolk.x * breed;
   const links = Math.max(RAND_PX, Math.min(breed - eigenBreed - RAND_PX, midden - eigenBreed / 2));
-  const wens = Math.max(BOVEN_PX, wolk.y * hoog - eigenHoog - RAND_PX);
+  const wens = Math.max(onderBerichten(ruimte), wolk.y * hoog - eigenHoog - RAND_PX);
   const boven = wolk.voorJou ? naastKnoppen(ruimte, wens, eigenHoog) : wens;
   vak.toggleAttribute('data-buiten', (wolk.buitenBeeld ?? false) || boven !== wens);
   vak.style.setProperty('translate', `${Math.round(links)}px ${Math.round(boven)}px`);

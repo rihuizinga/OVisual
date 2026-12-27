@@ -1,3 +1,4 @@
+import { KOPGEBOUWEN, type Kopgebouw } from './algemeen/kophal/gebouw';
 import type { Plattegrond } from '@/services/ov/types';
 import { isOndergronds } from './lagen';
 
@@ -9,7 +10,7 @@ export interface Identiteit {
   /** Kleur van de natuursteen in de hal. */
   halvloer: string;
   /** Grotere platen (1 is 90 bij 45 centimeter) en gladder dan gewoon. */
-  halplaten?: { maat: number; ruw: number };
+  halplaten?: { maat: number; ruw: number; verschil?: number };
   /** Tint van de geleidelijnen, waar die niet gewoon wit zijn. */
   geleide?: readonly [number, number, number];
   /** Kleur van de grote wanden. */
@@ -20,7 +21,7 @@ export interface Identiteit {
   staal: string;
   kolom: 'rond' | 'vork' | 'boom' | 'vierkant';
   /** Kopstation: de grote kap op de kaart is het dak van een hal voor de koppen van de perrons. */
-  kophal?: true;
+  kophal?: Kopgebouw;
   dak: 'plat' | 'vlinder' | 'boog' | 'golf' | 'lamellen';
   dakkleur: string;
   /** Kleurtemperatuur en kracht van de lampen. */
@@ -43,10 +44,10 @@ const GEWOON: Identiteit = {
 const BEKEND: Record<string, Partial<Identiteit>> = {
   DT: {
     perronvloer: 'terrazzo',
-    // Koel donkergrijs met bijna witte geleidelijnen, op foto's van de eigenaar. Zie docs/stations/delft.md.
-    halvloer: '#373a3e',
+    // Warm donkergrijs met bijna witte geleidelijnen, op foto's van de eigenaar. Zie docs/stations/delft.md.
+    halvloer: '#53524f',
     geleide: [1.12, 1.16, 1.2],
-    halplaten: { maat: 1.6, ruw: 0.5 },
+    halplaten: { maat: 1.6, ruw: 0.5, verschil: 0.5 },
     wand: '#2d3136',
     accentwand: 'mozaiek',
     staal: '#c9ced2',
@@ -72,7 +73,16 @@ const BEKEND: Record<string, Partial<Identiteit>> = {
   // Gebouw uit het eind van de negentiende eeuw; de kleuren binnen zijn een schatting.
   GV: { naam: 'Den Haag HS', wand: '#ded8c8', staal: '#3d4a44', halvloer: '#aca496' },
   // Hoog glazen dak met ruitvormig patroon op witte kolommen.
-  GVC: { kophal: true, kolom: 'boom', dak: 'plat', dakkleur: '#e4e9ea', staal: '#eef0f0', halvloer: '#cfccc4', accentwand: '#e6e2d8' },
+  GVC: {
+    naam: 'Den Haag Centraal',
+    kophal: KOPGEBOUWEN.GVC!,
+    kolom: 'boom',
+    dak: 'plat',
+    dakkleur: '#e4e9ea',
+    staal: '#eef0f0',
+    halvloer: '#a8a59f',
+    accentwand: '#e6e2d8',
+  },
   // Laag, licht en glad onder de luchthaven.
   SHL: {
     kolom: 'vierkant',

@@ -7,17 +7,19 @@ import type { Bouwplaats } from '../basis/bouwplaats';
 import { rechthoek } from '../basis/stelsel';
 import type { Vlaksoort } from '../basis/materialen';
 import { platVlak, type Drie, type Verf } from '../basis/vormen';
-import { binnenkant } from '../vorm';
 import { verdeelVak, type Halplan, type Vak } from './halplan';
 import type { Kaartperron } from './meetKaart';
-import { kiesGaten, streepNaast } from './perron/trapgat';
+import { isHelling } from './helling/helling';
+import { tekenHelling } from './helling/tekenHelling';
+import { maakStrepen } from './perron/strepen';
+import { kiesGaten } from './perron/trapgat';
 import { openRanden } from './randen';
+import { plafondgaten, TUNNEL_M, wandstukken } from './tunnelwand';
 import type { Vlakvraag } from './vlakvraag';
 
 const STAP_M = 0.4;
 const DIKTE_M = 0.45;
 const HEK_M = 1.1;
-const TUNNEL_M = 2.75;
 /** Van de rand van het perron naar het spoor. */
 const PERRON_DIEP_M = PERRON_Y - SPOOR_Y + 0.2;
 /** Iets boven de vloer, zodat strepen niet flikkeren. */
@@ -70,8 +72,9 @@ function legRand(plaats: Bouwplaats, vloer: Vloer, vraag: Vlakvraag) {
   const y = vloer.hoogte(...vloer.vlak[0]!);
   const onderGronds = y < -2;
   for (const rand of openRanden(vloer, vraag)) {
-    if (onderGronds) plaats.vlak('wand').wand(lokaal(plaats, rand), y, y + TUNNEL_M);
-    else {
+    if (onderGronds) {
+      for (const { lijn, tot } of wandstukken(rand, y, vraag)) plaats.vlak('wand').wand(lokaal(plaats, lijn), y, tot);
+    } else {
       plaats.vlak('glas').wand(lokaal(plaats, rand), y, y + HEK_M);
       plaats.vlak('beton').wand(lokaal(plaats, rand), y - DIKTE_M, y);
     }
@@ -97,9 +100,14 @@ export function* tekenGangen(
     if (binnenHal(plaats, hal, vloer)) continue;
     // Een pad over het perron is op de kaart een lijn, maar in het echt gewoon perronvloer.
     if (vloer.vlak.every((punt) => vraag.op(punt).some((ander) => isPerron(ander) && Math.abs(ander.hoogte(...punt) - y) < 0.1))) continue;
+    if (isHelling(vloer)) {
+      tekenHelling(plaats, vloer, vraag);
+      yield;
+      continue;
+    }
     legStrook(plaats, vloer, Math.abs(y - perronY) < 0.3 ? 'perron' : 'hal');
     if (y > 2) legStrook(plaats, vloer, 'beton', -DIKTE_M);
-    if (y < -2) legStrook(plaats, vloer, 'beton', TUNNEL_M);
+    if (y < -2) legStrook(plaats, { ...vloer, gaten: [...(vloer.gaten ?? []), ...plafondgaten(vloer, vraag)] }, 'beton', TUNNEL_M);
     if (Math.abs(y) > 2) legRand(plaats, vloer, vraag);
     yield;
   }
@@ -131,7 +139,10 @@ export function* tekenHal(plaats: Bouwplaats, hal: Halplan, { trapgaten, schacht
 }
 
 /** Perron met een dichte rand, een witte streep en een geleidelijn. */
-export function tekenPerron(plaats: Bouwplaats, { vloer: { vlak, gaten = [], hoogte }, klein }: Kaartperron, vraag: Vlakvraag) {
+export function tekenPerron(
+  plaats: Bouwplaats, { vloer: { vlak, gaten = [], hoogte }, klein }: Kaartperron, vraag: Vlakvraag,
+  totSpoor: (x: number, z: number) => number,
+) {
   const y = hoogte(...vlak[0]!);
   const omtrek = lokaal(plaats, vlak);
   const isTrap = (midden: Punt) => vraag.op(plaats.stelsel.naarWereld(...midden)).some(({ soort }) => soort === 'trap');
@@ -139,7 +150,7 @@ export function tekenPerron(plaats: Bouwplaats, { vloer: { vlak, gaten = [], hoo
   plaats.vlak('perron').vlak(omtrek, y, heel);
   plaats.vlak('beton').wand([...omtrek, omtrek[0]!], y - PERRON_DIEP_M, y, { onder: 0.4, boven: 0.75 });
   if (klein) return;
-  const strepen = (van: number, tot: number) => binnenkant(omtrek, van, tot).flatMap((hoeken) => streepNaast(hoeken, heel));
-  for (const hoeken of strepen(1.15, 1.75)) leg(plaats, 'geleide', hoeken.map(([v, u]): Drie => [v, y + STREEP_M, u]));
-  for (const hoeken of strepen(0.86, 0.98)) plaats.lak(platVlak(hoeken, y + STREEP_M, WITTE_LIJN));
+  const { wit, geleide } = maakStrepen(omtrek, heel, (punt) => totSpoor(...plaats.stelsel.naarWereld(...punt)));
+  for (const hoeken of geleide) leg(plaats, 'geleide', hoeken.map(([v, u]): Drie => [v, y + STREEP_M, u]));
+  for (const hoeken of wit) plaats.lak(platVlak(hoeken, y + STREEP_M, WITTE_LIJN));
 }

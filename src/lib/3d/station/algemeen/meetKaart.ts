@@ -8,8 +8,10 @@ import { zetOpSpoor } from './bron/opSpoor';
 import { verdeelSporen } from './bron/spoornummers';
 import { herstelPaden, sluitTrappenAan } from './bron/trapherstel';
 import { legBordessen, vulPerronsAan } from './perron/aanvullen';
+import { metOmtrek } from './helling/helling';
 import { lengteas } from '../vorm';
 import { isTrein } from '../../navigatie/vloeren/vloerenVanPlattegrond';
+import type { Kopgebouw } from './kophal/gebouw';
 import type { Kopplan } from './kophal/kopvloer';
 import { legKophal } from './kophal/legKophal';
 import type { Voorhal } from './voorhal/voorhallen';
@@ -62,13 +64,16 @@ function richtOpSporen({ perrons }: Plattegrond, naar: Projectie): Stelsel | nul
 }
 
 /** Meet een station uit de kaart: loopvloeren, perrons met hun sporen en een stelsel dat met de sporen meeloopt. */
-export function meetKaart(bron: Plattegrond, voorhal?: Voorhal, kophal = false): Stationskaart | null {
+export function meetKaart(bron: Plattegrond, voorhal?: Voorhal, kophal?: Kopgebouw): Stationskaart | null {
   const naar = maakProjectie(bron.station);
   const stelsel = richtOpSporen(bron, naar);
   if (!stelsel) return null;
   const { plattegrond, verlengd } = herstelPaden(bron, naar, voorhal && { voorhal, stelsel });
   const alles = vloerenVanPlattegrond(plattegrond, naar);
   sluitTrappenAan(alles);
+  if (voorhal?.achterhelling) {
+    alles.vloeren = metOmtrek(alles.vloeren, voorhal.achterhelling.map((punt) => stelsel.naarWereld(...punt)));
+  }
   const stopplekken = zetOpSpoor(plattegrond.nummers
     .filter(({ soort }) => soort === 'trein')
     .map(({ nummer, plek }) => ({ nummer, plek: naar([plek.lat, plek.lng]) })), alles.treinsporen);
@@ -95,7 +100,11 @@ export function meetKaart(bron: Plattegrond, voorhal?: Voorhal, kophal = false):
     kaart.vloeren.push({ id: 'hal', soort: 'hal', vlak, hoogte: () => 0 });
   }
   vulPerronsAan(kaart);
-  if (kophal) kaart.kopplan = legKophal(kaart);
+  if (kophal) {
+    kaart.kopplan = legKophal(kaart, kophal.voorhuis);
+    // De eerste kap is het dak van de hal zelf. Dat bouwt `bouwKopgebouw`; op de perrons eronder komt geen tweede kap.
+    if (kaart.kopplan) kaart.kappen = kaart.kappen.slice(1);
+  }
   legBordessen(kaart, kaart.trappen);
   return kaart;
 }

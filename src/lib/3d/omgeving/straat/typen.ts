@@ -23,6 +23,8 @@ export interface Gronddeel {
   diepte?: number;
   /** Ligt boven een ander stuk grond, zoals een brug over de gracht. */
   brug?: true;
+  /** Een brug waarvan het dek ergens anders wordt gebouwd; hier tellen alleen de uiteinden. */
+  eigenDek?: true;
 }
 
 /** `voet` is de plek van een gebouw: het 3D-gebouw staat er niet altijd precies op, dus er ligt een vloer onder. */

@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, test } from 'vitest';
 import type { Hindernis, Plaats, Vloer } from '../../wereld/typen';
-import { beginRoute, maakNavigatie, maakPoorten, rolstoelzekerheid, volgRoute } from '../index';
+import { beginRoute, maakNavigatie, maakPoorten, rolstoelobstakel, rolstoelzekerheid, volgRoute } from '../index';
 import { vierkant, vloer } from './hulp';
 
 const VAN: Plaats = { x: 0, y: 0, z: -6 };
@@ -48,6 +48,22 @@ describe('een rolstoel', () => {
     expect(met(0.08)).toBeNull();
     // Een stuk waarvan we de hoogte zelf schatten, sluit soms niet precies aan; in het echt is daar geen trede.
     expect(met(0.16, true)).not.toBeNull();
+  });
+
+  it('neemt de verlaging verderop, ook als de dichtstbijzijnde verlaging achter een smalle doorgang ligt', () => {
+    const stoep = (x: number, breed: number) => vloer(`stoep-${x}`, 'straat', vierkant(x, -1, x + breed, 1), 0.02);
+    const navigatie = maakNavigatie({
+      vloeren: [
+        vloer('laag', 'hal', vierkant(-30, -10, 30, -1)), vloer('hoog', 'hal', vierkant(-30, 1, 30, 10), 0.04), stoep(1, 2), stoep(24, 2),
+        vloer('rand', 'straat', vierkant(3, -1, 24, 1), 0.12),
+      ],
+      // Vlak voor de eerste verlaging laat een hek maar 80 centimeter over.
+      hindernissen: [[-1, 1.6], [2.4, 5]].map(([x1, x2]) => ({ vlak: vierkant(x1!, -2.1, x2!, -1.9), van: 0, tot: 3 }))
+        .concat([-1, 5].map((x) => ({ vlak: vierkant(x - 0.1, -2.1, x + 0.1, -0.9), van: 0, tot: 3 }))),
+    });
+    const verst = (wensen: object) => Math.max(...navigatie.route(VAN, { ...NAAR, y: 0.04 }, wensen)!.map(({ x }) => x));
+    expect(verst({})).toBeLessThan(4);
+    expect(verst(STOEL)).toBeGreaterThan(23);
   });
 
   it('gaat een flauwe helling op, geen steile', () => {
@@ -117,4 +133,17 @@ describe('een rolstoel', () => {
     for (let t = 0; t < 60 && stand === 'onderweg'; t += 0.05) stand = volgRoute(navigatie, loper, 0.05, undefined, undefined, poorten);
     expect([stand, gebruikt]).toEqual(['klaar', 'breed']);
   });
+});
+
+test('zegt wat een rolstoel op de kortste weg tegenhoudt', () => {
+  const wat = (vloeren: Vloer[], y: number, hindernissen: Hindernis[] = []) => {
+    const navigatie = maakNavigatie({ vloeren, hindernissen });
+    const naar = { ...NAAR, y };
+    expect(navigatie.route(VAN, naar, STOEL)).toBeNull();
+    return rolstoelobstakel(navigatie, VAN, navigatie.route(VAN, naar)!);
+  };
+  const stoep = [vloer('laag', 'hal', vierkant(-10, -10, 10, 0)), vloer('hoog', 'hal', vierkant(-10, 0, 10, 10), 0.08)];
+  expect(wat(stoep, 0.08)).toBe('rand');
+  expect(wat([plein((_, z) => Math.max(0, Math.min(8, z + 4)) / 8)], 1)).toBe('steil');
+  expect(wat([plein()], 0, muur(0, 0.8))).toBeNull();
 });

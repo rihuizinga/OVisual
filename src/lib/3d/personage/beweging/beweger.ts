@@ -33,6 +33,8 @@ import { adem, leunEnKijk, maakRuimte, zetStaan, zetVliegen } from './standen';
 
 /** Een gebaar begint en eindigt in een kwart seconde. */
 const OVERGANG = 1 / 0.25;
+/** Zo klein is een hoofd dat niet in beeld hoort; nul kan niet, want dan klopt het licht niet meer. */
+const WEG = 0.001;
 
 export type { Personagehouding };
 
@@ -166,7 +168,7 @@ function zetBagage(s: Toestand, h: Personagehouding, drager: Drager) {
   zetRugzak(pose, Math.max(s.zit, s.stoel.zit), s.handen.ligt(), drager, vrij, s.vlak.hoog);
   const rechtsVol = Math.max(s.draagt, s.lagen[VASTHOUDEN.telefoon]!, s.lagen[VASTHOUDEN.koffie]!);
   s.onderweg.legOpTafel(pose, h, drager.schaal, 1 - rechtsVol, s.lagen[0]!);
-  zetWerk(pose, s.plan, drager.gereedschap ?? 'geen', s.poetst, w);
+  zetWerk(pose, s.plan, drager.gereedschap ?? 'geen', s.poetst, w, s.tilt);
   if (drager.fluit) zetFluit(pose, s.fluit, drager.bol);
   else zetReisgoed(pose, drager, vloeiend(s.loop), s.zit, w, thuis);
   legRolstoel(pose, s.stoel, drager.schaal, vrij);
@@ -230,7 +232,7 @@ export function maakBeweger(eigen: number) {
       s.controle.buig(pose, Math.max(s.zit, s.stoel.zit));
       const [opzij, diep, draai] = s.plaats.uit;
       [lijf.x, lijf.y, lijf.z, lijf.hoek] = [s.rit.x + opzij, s.rit.y, s.rit.z + diep, s.rit.hoek + draai];
-      [lijf.schaal, lijf.hoofd] = [drager.schaal, drager.hoofd];
+      [lijf.schaal, lijf.hoofd] = [drager.schaal, h.zonderHoofd ? WEG : drager.hoofd];
       s.handen.wieg(pose, h.balie);
       zetSprong(s.sprong, pose, vloeiend(Math.max(s.draagt, s.lagen[VASTHOUDEN.telefoon]!, s.lagen[VASTHOUDEN.koffie]!)));
       zetBotten(pose, lijf);

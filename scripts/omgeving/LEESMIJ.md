@@ -7,4 +7,8 @@
 - `noordKaart.ts`: maakt `DT-noord.json`, de straten bij tramhalte Noordeinde (BGT). Daarna `verrePaden.py` erop voor de looppaden.
 - De `.txt`-bestanden zijn losse gereedschappen, geen code van de app. Haal `.txt` eraf in een kladmap om ze te gebruiken.
   - `reeks.cjs`: meerdere schermfoto's van `/proef.html?stuk=omgeving` in één browser, met tijd, tekenopdrachten en driehoeken.
+  - `gewicht.cjs [plek ...]`: driehoeken en tekenopdrachten per beeld op 390 bij 844, met schaduw, op `markt`, `stationsplein` en `gracht`,
+    met de tien zwaarste onderdelen. Faalt boven 200.000 per beeld. Start eerst de app en de server; duurt een paar minuten:
+    `cp scripts/omgeving/gewicht.cjs.txt /tmp/gewicht.cjs && ADRES=http://localhost:5173/ node /tmp/gewicht.cjs markt`.
+    Het heeft een browser en de gebouwen van het Kadaster nodig en draait daarom niet mee in `npm run check`.
   - `tegel.mjs lat lng uit.glb` haalt een gebouwtegel op; `leesTegel.mjs uit.glb lat lng straal minOpp` noemt de BAG-nummers erin.

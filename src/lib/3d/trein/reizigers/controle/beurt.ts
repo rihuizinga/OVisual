@@ -18,6 +18,8 @@ export interface Controleopzet {
   /** Laat de speler zijn pas zien? */
   toont: () => boolean;
   isGoed: (passagier: Passagier | null) => boolean;
+  /** Klinkt er nu iets anders, zoals een omroep? Dan begint hij nog niet tegen de speler. */
+  wacht?: () => boolean;
   /** De conducteur staat er, en vraagt om het kaartje. */
   bijVraag: (passagier: Passagier | null) => void;
   /** Het apparaat piept, op deze plek in de wereld. */
@@ -43,7 +45,8 @@ export function maakBeurt(klant: Klant, hier: () => Stand, wereld: (stand: Stand
   const { passagier, zit } = klant;
   let laatst = klant.stand()!;
   const waar = () => wereld((laatst = klant.stand() ?? laatst));
-  const controle = maakKaartcontrole(waar, () => wereld(hier()), { zit, wat: passagier && passagier.nummer % 3 > 0 ? 'telefoon' : 'pas' });
+  const wat = passagier && passagier.nummer % 3 > 0 ? 'telefoon' : 'pas';
+  const controle = maakKaartcontrole(waar, () => wereld(hier()), { zit, wat, eigenOgen: !passagier && zit });
   let [wachtte, gepiept, klaar]: [number, 'goed' | 'fout' | null, boolean] = [0, null, false];
   opzet.bijVraag(passagier);
 

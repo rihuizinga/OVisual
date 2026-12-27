@@ -98,8 +98,7 @@ export function maakKijker(
   /** In de trein houdt de gewone camera zijn afstand, los van de wanden: anders schiet hij bij het instappen door je hoofd. */
   const vrijuit: Omgeving = { dicht: [], hoogtes: () => LUCHT };
   return {
-    ...{ kijk, dicht, laag },
-    zoom: () => zoom,
+    ...{ kijk, dicht, laag }, zoom: () => zoom,
     zetZoom: (nieuw: number) => void (zoom = nieuw),
     zoomMet: (factor: number) => (vast.actief() ? zoom : (zoom = zoomMet(zoom, factor))),
     /** Zolang dit geen null is, staat de camera daar stil, wat je ook doet. */
@@ -122,10 +121,11 @@ export function maakKijker(
     zit(stoel: (Stand & { gang?: Plaats; raam?: Plaats }) | null) {
       const was = bijRaam;
       bijRaam = stoel?.gang ? leunOver(stoel, stoel.gang, stoel.raam) : null;
-      if (bijRaam && !was) [kijk.hoek, kijk.helling] = [kijkNaarRaam(stoel!, stoel!.gang!, stoel!.raam), HELLING_ZITTEND];
+      if (was && !bijRaam) gangbeeld.vanStoel();
+      else if (bijRaam && !was) [kijk.hoek, kijk.helling] = [kijkNaarRaam(stoel!, stoel!.gang!, stoel!.raam), HELLING_ZITTEND];
     },
     doorMuur: () => (gangbeeld.actief() ? 0 : volg.doorMuur()),
-    doorEigenOgen: () => volg.doorEigenOgen() && !gangbeeld.actief() && !liftbeeld.binnen() && !vast.actief(),
+    doorEigenOgen: () => gangbeeld.doorOgen() || volg.doorEigenOgen() && !gangbeeld.actief() && !liftbeeld.binnen() && !vast.actief(),
     /** `gang` is hoe je loopt, zodat de camera achter je blijft; null als je vliegt of zit. */
     ververs(sec: number, ik: Plaats, gang: Gang | null, soort: Houdingsoort = {}) {
       opStraat = ik.y > -0.5;
@@ -135,7 +135,8 @@ export function maakKijker(
       const inTrein = !bijRaam && gang && zoom >= EIGEN_OGEN_M ? ruimte().rijtuig?.() ?? null : null;
       if (bijRaam) volg.ververs(sec, { x: ik.x + bijRaam.x, y: ik.y, z: ik.z + bijRaam.z }, 0, kijk, omgeving, OOGHOOGTE_ZITTEND_M);
       else volg.ververs(sec, ik, zoom, kijk, inTrein ? vrijuit : omgeving, ooghoogte(soort, zoom < EIGEN_OGEN_M));
-      gangbeeld.ververs(sec, inTrein, ik, kijk, zoom, ruimte().doorTrein?.());
+      // Zit je bij het raam, dan sta je niet in de deur: de wand blijft heel.
+      gangbeeld.ververs(sec, inTrein, ik, kijk, zoom, !bijRaam && ruimte().doorTrein?.());
       // Wie zelf door zijn eigen ogen wil kijken, mag dat ook in de lift.
       liftbeeld.ververs(sec, ik, kijk.hoek, zoom < EIGEN_OGEN_M ? null : inLift(ik), FOV + (GANG_FOV - FOV) * gangbeeld.deel());
       vast.ververs(sec);

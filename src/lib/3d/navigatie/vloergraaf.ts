@@ -2,6 +2,7 @@ import type { Plaats } from '../wereld/typen';
 import type { Cellen, Vloerdeel } from './cellen';
 import type { Buur, Looppunt, Looppunten } from './looppunten';
 import { maakRij } from './rij';
+import { isOpenGrond } from './vloeren/open';
 import { tegenPoort } from './vloeren/poort';
 import type { Werk } from './werk';
 import { OPZIJ_EXTRA_M } from './zoektocht';
@@ -35,8 +36,29 @@ const TROS_VAKKEN = 8;
 function* overgangenVan(cellen: Cellen<Looppunt>, punten: Looppunten, deel: Vloerdeel, stukVan: Stukvraag): Werk<readonly Overgang[]> {
   if (deel.overgangen) return deel.overgangen as readonly Overgang[];
   const { editie } = deel;
-  const gevonden = yield* zoekOvergangen(cellen, punten, deel, stukVan);
+  const gevonden = yield* zoekOvergangen(cellen, punten, deel, stukVan, punten.kan);
   if (editie === deel.editie) deel.overgangen = gevonden;
+  punten.ruimBuren(deel);
+  return gevonden;
+}
+
+type Kanvraag = Looppunten['kan'];
+export interface Rolwens { kan: Kanvraag; smal: ReadonlySet<Plaats> }
+/** De overgangen voor een rolstoel, bij de gewone overgangen van dezelfde vloer. Vergeten we die, dan vervallen deze ook. */
+type Roloverzicht = WeakMap<readonly Overgang[], readonly Overgang[]>;
+
+/** Een stoeprand telt voor een rolstoel niet; een verlaging een eindje verderop wel. */
+function* metRolstoel(
+  bekend: Roloverzicht, cellen: Cellen<Looppunt>, punten: Looppunten, deel: Vloerdeel, stukVan: Stukvraag, past: Kanvraag,
+): Werk<readonly Overgang[]> {
+  const gewoon = yield* overgangenVan(cellen, punten, deel, stukVan);
+  const al = bekend.get(gewoon);
+  if (al) return al;
+  const { editie } = deel;
+  const kan: Kanvraag = (punt, buur) => punten.kan(punt, buur) && past(punt, buur);
+  const gevonden = gewoon.length > 0 ? yield* zoekOvergangen(cellen, punten, deel, stukVan, kan) : gewoon;
+  if (editie === deel.editie) bekend.set(gewoon, gevonden);
+  punten.ruimBuren(deel);
   return gevonden;
 }
 
@@ -45,6 +67,7 @@ const verkeerdeKant = ({ vloer }: Vloerdeel, van: Plaats, naar: Overgang) =>
   (vloer.stroom !== undefined && vloer.soort !== 'deur' && (naar.x - van.x) * vloer.stroom[0] + (naar.z - van.z) * vloer.stroom[1] < 0)
   || tegenPoort(vloer, van, naar) || tegenPoort(naar.deur?.vloer, naar.van, naar);
 
+/** Hoe zwaar een meter op deze vloer telt; bij een lift geldt dat ook voor het wachten. Infinity is verboden. */
 export type Kosten = (deel: Vloerdeel) => number;
 
 interface Kans {
@@ -72,7 +95,9 @@ function* kiesOvergangen(tros: Kans[], kan: Looppunten['kan']): Werk<Overgang[]>
 }
 
 /** Alleen waar je echt van de ene op de andere vloer kunt stappen, niet waar ze toevallig vlak bij elkaar liggen. */
-function* zoekOvergangen(cellen: Cellen<Looppunt>, punten: Looppunten, deel: Vloerdeel, stukVan: Stukvraag): Werk<Overgang[]> {
+function* zoekOvergangen(
+  cellen: Cellen<Looppunt>, punten: Looppunten, deel: Vloerdeel, stukVan: Stukvraag, kan: Kanvraag,
+): Werk<Overgang[]> {
   const trossen = new Map<Vloerdeel, Map<string, Kans[]>>();
   for (const { ix, iz } of deel.vakken) {
     if ((cellen.bij(ix, iz)?.delen.length ?? 0) < 2) continue;
@@ -81,7 +106,7 @@ function* zoekOvergangen(cellen: Cellen<Looppunt>, punten: Looppunten, deel: Vlo
     for (const punt of punten.bij(ix, iz)) {
       if (punt.deel !== deel) continue;
       for (const buur of punten.buren(punt)) {
-        if (buur.naar.deel === deel) continue;
+        if (buur.naar.deel === deel || isOpenGrond(buur.naar.deel)) continue;
         const perPlek = trossen.get(buur.naar.deel) ?? new Map<string, Kans[]>();
         trossen.set(buur.naar.deel, perPlek);
         // Aan weerskanten van een hek is het een andere overgang, ook al ligt die vlakbij.
@@ -93,7 +118,7 @@ function* zoekOvergangen(cellen: Cellen<Looppunt>, punten: Looppunten, deel: Vlo
     }
   }
   const uit: Overgang[] = [];
-  for (const perPlek of trossen.values()) for (const tros of perPlek.values()) uit.push(...(yield* kiesOvergangen(tros, punten.kan)));
+  for (const perPlek of trossen.values()) for (const tros of perPlek.values()) uit.push(...(yield* kiesOvergangen(tros, kan)));
   return uit;
 }
 
@@ -124,6 +149,7 @@ function* verdeel(cellen: Cellen<Looppunt>, stukken: Stukken, punten: Looppunten
       }
     }
   }
+  punten.ruimBuren(deel);
   if (editie !== deel.editie) return;
   stukken.set(deel, { editie, stuk });
   // Overgangen van en naar deze vloer kiezen we opnieuw, nu per stuk.
@@ -139,14 +165,19 @@ function stukIn(stukken: Stukken, punt: Looppunt): number {
 
 /**
  * Grove kaart van welke vloeren aan elkaar grenzen. Een station heeft er een paar honderd, dus zo weten we in een oogwenk
- * over welke vloeren de weg loopt, en ook dat er geen weg is.
+ * over welke vloeren de weg loopt, en ook dat er geen weg is. Open grond doet hier niet aan mee.
  */
 export function maakVloergraaf(cellen: Cellen<Looppunt>, punten: Looppunten) {
   const stukken: Stukken = new WeakMap();
   const stukVan: Stukvraag = (punt) => stukIn(stukken, punt);
 
-  /** Kortste reeks vloeren van begin naar eind (Dijkstra over de overgangen). `kosten`: Infinity is verboden. */
-  function* zoekVloeren(van: Looppunt, naar: Looppunt, kosten: Kosten): Werk<Etappe[] | null> {
+  const rollend: Roloverzicht = new WeakMap();
+
+  /**
+   * Kortste reeks vloeren van begin naar eind (Dijkstra over de overgangen). `kosten`: Infinity is verboden.
+   * `rolstoel.kan`: waar hij over een rand kan; geef steeds dezelfde functie, want we onthouden het antwoord. `smal`: deze niet.
+   */
+  function* zoekVloeren(van: Looppunt, naar: Looppunt, kosten: Kosten, rolstoel: Rolwens | null = null): Werk<Etappe[] | null> {
     interface Stand { deel: Vloerdeel; plek: Plaats; punt: Looppunt; meters: number; vorige: Stand | null }
     const eind = naar.deel;
     const rij = maakRij<Stand>();
@@ -167,10 +198,14 @@ export function maakVloergraaf(cellen: Cellen<Looppunt>, punten: Looppunten) {
       if (deel === eind && stukVan(punt) === stukVan(naar)) {
         zet({ deel, plek: naar, punt: naar, meters: meters + lopen(naar), vorige: stand });
       }
-      const overgangen = yield* overgangenVan(cellen, punten, deel, stukVan);
+      const overgangen = yield* rolstoel
+        ? metRolstoel(rollend, cellen, punten, deel, stukVan, rolstoel.kan)
+        : overgangenVan(cellen, punten, deel, stukVan);
       yield;
       for (const overgang of overgangen) {
-        const totaal = meters + lopen(overgang) + overgang.extra;
+        if (rolstoel?.smal.has(overgang)) continue;
+        const wachten = overgang.naar.vloer.soort === 'lift' ? overgang.extra * kosten(overgang.naar) : overgang.extra;
+        const totaal = meters + lopen(overgang) + wachten;
         if (totaal >= (besteBij.get(overgang) ?? Infinity) || kosten(overgang.naar) === Infinity) continue;
         if ((overgang.deur && kosten(overgang.deur) === Infinity) || verkeerdeKant(deel, plek, overgang)) continue;
         if (stukVan(punt) !== stukVan(overgang.van)) continue;
@@ -192,10 +227,11 @@ export function maakVloergraaf(cellen: Cellen<Looppunt>, punten: Looppunten) {
 
 /**
  * Zoekt in rustige momenten alvast uit hoe vloeren aansluiten en waar je in de trein en de hal kunt lopen.
- * Zo is ook de eerste route er snel.
+ * Zo is ook de eerste route er snel. Zonder `ookBinnen` blijft het bij de aansluitingen; dat scheelt de helft aan geheugen.
  */
-export function* zoekVooruit(cellen: Cellen<Looppunt>, punten: Looppunten, stukVan: Stukvraag): Werk<void> {
-  for (const deel of [...cellen.vloeren]) yield* overgangenVan(cellen, punten, deel, stukVan);
+export function* zoekVooruit(cellen: Cellen<Looppunt>, punten: Looppunten, stukVan: Stukvraag, ookBinnen = true): Werk<void> {
+  for (const deel of [...cellen.vloeren].filter((een) => !isOpenGrond(een))) yield* overgangenVan(cellen, punten, deel, stukVan);
+  if (!ookBinnen) return;
   // Eerst de trein: die staat er maar even, en daar wil iedereen tegelijk naar binnen.
   const treinen = [...cellen.vloeren].filter(({ inTrein }) => inTrein);
   const hallen = [...cellen.vloeren].filter(({ vloer }) => vloer.soort === 'hal');
@@ -208,5 +244,6 @@ export function* zoekVooruit(cellen: Cellen<Looppunt>, punten: Looppunten, stukV
         }
       }
     }
+    punten.ruimBuren(deel);
   }
 }

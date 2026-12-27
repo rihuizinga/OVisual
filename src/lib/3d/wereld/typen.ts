@@ -67,6 +67,8 @@ export interface Loopwensen {
   rolstoel?: true;
   /** Kan inchecken: een dicht poortje gaat voor diegene open. */
   metKaart?: boolean;
+  /** Mag over gras, erven en de trambaan als er geen andere weg is. */
+  overGrond?: true;
 }
 
 export interface Navigatie {
@@ -145,6 +147,8 @@ export interface Bedienbaar {
   reden?: () => string | null;
   /** Is dit nu belangrijker dan de rest, zoals de kassa als je nog moet betalen? */
   eerst?: () => boolean;
+  /** Gaat voor alles, en de knop blijft in beeld als je de andere kant op kijkt: opstaan, of een deur die zo dichtgaat. */
+  altijd?: true;
   /** Ben je hier al langs, zoals bij een poortje? Dan gaat de knop weg. */
   voorbij?: () => boolean;
   /** Kan zonder op te staan, zoals praten met wie naast je zit. */

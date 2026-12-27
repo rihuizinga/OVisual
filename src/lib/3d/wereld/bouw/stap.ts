@@ -138,6 +138,8 @@ function maakLeefstap({ station, toneel, winkels, reizigers, halte, fiets, houdD
     const rit = halte.rit();
     if (rit) {
       reizigers.onderweg(sec, houding);
+      // De winkels zijn leeg, maar wat je opeet moet wel kleiner worden.
+      winkels.ververs(sec, houding);
       return hemel.verversOnderweg(rit.midden());
     }
     const oog = toneel.camera.position;

@@ -94,17 +94,27 @@ function bouwVouwbalg(uit: Bouwer, { van, tot, opzij, onder, boven }: Langswand)
   }
 }
 
+/** Zoveel steekt een trede achter de volgende, zodat je er nergens tussendoor kijkt. */
+const OVERLAP_M = 0.03;
+
 /** Treden met een gele rand, zoals op elk balkon van een dubbeldekker. */
-function bouwTrap(uit: Bouwer, omtrek: Omtrek, { begin, richting, links, rechts, lengte, van, naar }: Trap) {
+export function bouwTrap(uit: Bouwer, omtrek: Omtrek, { begin, richting, links, rechts, lengte, van, naar }: Trap) {
   const aantal = Math.max(2, Math.round(Math.abs(naar - van) / 0.2));
   const diep = lengte / aantal;
   const omhoog = naar > van;
+  const stap = Math.abs(naar - van) / aantal;
+  const hoog = stap + OVERLAP_M;
+  // Omlaag ligt de eerste trede al lager dan het balkon: het staande stuk ertussen hoort bij de balkonvloer.
+  if (!omhoog) {
+    const breed = Math.min(omtrek.breedte(begin, van - stap) - 0.02, 1.4);
+    const [a, b] = [Math.max(links, -breed), Math.min(rechts, breed)];
+    uit.doos([begin - richting * 0.02, van - 0.004 - hoog / 2, (a + b) / 2], [0.04, b - a, hoog], TREDE);
+  }
   for (let i = 0; i < aantal; i++) {
     const top = van + ((naar - van) * (i + (omhoog ? 1 : 0.5))) / aantal - (omhoog ? 0.02 : 0);
     const x = begin + richting * diep * (i + 0.5);
     const breed = Math.min(omtrek.breedte(x, top - 0.2) - 0.05, 1.34);
     const [a, b] = [Math.max(links, -breed), Math.min(rechts, breed)];
-    const hoog = omhoog ? 0.24 : 0.2;
     uit.doos([x, top - hoog / 2, (a + b) / 2], [diep, b - a, hoog], TREDE);
     const rand = begin + richting * diep * (omhoog ? i : i + 1);
     uit.doos([rand + richting * (omhoog ? 0.02 : -0.02), top + 0.002, (a + b) / 2], [0.045, b - a - 0.04, 0.012], TREDERAND);

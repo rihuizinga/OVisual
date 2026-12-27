@@ -139,12 +139,17 @@ export interface Rek {
   diep: number;
 }
 
+/** Kastje van een scherm aan het plafond; een smaller scherm is ook lager. */
+export const SCHERM_M = { dik: 0.05, breed: 0.86, hoog: 0.393 };
+export const schermhoogte = (breed: number) => (breed * SCHERM_M.hoog) / SCHERM_M.breed;
+
 export interface Scherm {
   langs: number;
   hoogte: number;
   opzij: number;
   /** Kijkrichting: 1 is naar achteren. */
   richting: 1 | -1;
+  breed: number;
 }
 
 export interface Treinplan {

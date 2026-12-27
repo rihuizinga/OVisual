@@ -21,7 +21,7 @@ const RECEPT: Record<string, Bereidstap[]> = {
   'friet-burger': ['frituren', 'inpakken'], uienringen: ['frituren', 'inpakken'],
   ramen: ['koken', 'opscheppen', 'inpakken'], 'rijst-kip': ['frituren', 'opscheppen', 'inpakken'], 'rijst-zalm': ['opscheppen', 'inpakken'],
   gyoza: ['bakken', 'inpakken'], edamame: ['koken', 'inpakken'], misosoep: ['water', 'deksel'],
-  focaccia: ['beleggen', 'opwarmen', 'inpakken'],
+  'broodje-rookworst': ['opwarmen', 'beleggen', 'inpakken'], focaccia: ['beleggen', 'opwarmen', 'inpakken'],
 };
 
 /** Wat er te zien is terwijl je wacht. */

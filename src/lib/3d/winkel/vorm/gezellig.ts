@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { product, type Schapsoort } from '@/lib/winkel/producten';
-import { inWinkel } from '../indeling/stelsel';
+import { draaiing, inWinkel } from '../indeling/stelsel';
 import type { Indeling } from '../indeling/typen';
 import { ZAKEN } from '../indeling/zaken';
 import { hout, menubord } from './bordjes';
@@ -54,6 +54,18 @@ export function achterwand({ bouw, gloed, vel, tint }: Werk, { diep, breed, hoog
   });
   const bordhelft = (passen.length * (h / 0.375 + 0.08)) / 2;
   return [wand.x - bordhelft, wand.x + bordhelft];
+}
+
+/** Menubord boven de planken achter een toonbank die langs de zijwand staat. */
+export function zijbord({ bouw, gloed, vel, tint }: Werk, { hoog, meubels, kaart }: Indeling) {
+  const wand = meubels.find(({ soort }) => soort === 'achterwand');
+  if (!wand) return;
+  for (const een of [bouw, gloed]) een.zet(wand.x, 0, wand.z, draaiing(wand.hoek));
+  const y = wand.hoog + 0.05;
+  const h = Math.min(0.6, hoog - 0.06 - y);
+  const half = h / 0.75;
+  bouw.doos({ op: [0, y - 0.025, 0.06], maat: [half * 2 + 0.05, h + 0.05, 0.05], kleur: DONKER });
+  gloed.paneel([-half, half], [y, y + h], 0.088, kleur('#ffffff', 0.9), menubord(vel, 'Van de toonbank', kaart, tint));
 }
 
 /** Houten lambrisering en ingelijste prenten langs de zijwanden. */

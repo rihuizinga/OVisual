@@ -1,6 +1,5 @@
+import { HUISRAAD, type Plaatje } from './huisraad';
 import { bol, meng, vak, type Stift } from './pen';
-
-type Plaatje = (stift: Stift, x: number, y: number, r: number, kleur: string) => void;
 
 const zon: Plaatje = (stift, x, y, r) => {
   for (let i = 0; i < 8; i++) {
@@ -59,11 +58,12 @@ const ringen: Plaatje = (stift, x, y, r) => {
 };
 
 const PLAATJES: Record<string, Plaatje> = {
+  ...HUISRAAD,
   shampoo: bellen, douchegel: bellen, handgel: bellen, zonnebrand: zon, tandpasta: kies, tandenborstel: kies, pleisters: pleister,
   pijnstillers: pillen, vitamines: pillen, handcreme: bloem, gezichtscreme: bloem, maandverband: bloem, haarelastiek: ringen,
 };
 
-/** Het plaatje op iets van de drogist; geeft terug of er een is. */
+/** Het plaatje op iets van de drogist of het warenhuis; geeft terug of er een is. */
 export function tekenVerzorging(stift: Stift, id: string, [x, y, r]: readonly [number, number, number], kleur: string): boolean {
   const plaatje = PLAATJES[id];
   plaatje?.(stift, x, y, r, kleur);

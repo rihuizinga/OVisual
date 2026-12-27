@@ -51,6 +51,10 @@ const STIJLEN: Partial<Record<Winkelsoort, Partial<Stijl>>> = {
     stoelen: ['#7d1f26', '#4a5f3f'],
     vloer: { soort: 'terrazzo', helder: 1.6, tegels: [[0.86, 0.46, 0.3], [0.76, 0.38, 0.24]] },
   },
+  warenhuis: {
+    hout: '#e8d3ae', band: '#d5001a', muur: '#f7f5f0',
+    vloer: { soort: 'terrazzo', helder: 1.8, tegels: [[1, 0.98, 0.95], [1, 0.98, 0.95]] },
+  },
   drogist: {
     hout: '#f1f5f7', band: '#0095da', muur: '#e4f1f8',
     vloer: { soort: 'terrazzo', helder: 1.8, tegels: [[0.98, 1, 1.02], [0.9, 0.97, 1.03]] },

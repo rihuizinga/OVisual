@@ -1,4 +1,5 @@
 import { describe, expect, it, test } from 'vitest';
+import { product } from '@/lib/winkel/producten';
 import { vastToeval } from '@/lib/winkel/test/hulp';
 import { maakNavigatie } from '../../navigatie';
 import type { Stand } from '../../wereld/typen';
@@ -14,6 +15,7 @@ const MATEN: [Winkelsoort, number, number][] = [
   ['grill', 4, 4], ['grill', 10, 7], ['winkel', 8, 7], ['snacks', 4.4, 1.5], ['perronkiosk', 2.8, 3.6], ['drogist', 8, 7],
   ['drogist', 4, 4], ['drogist', 12, 6], ['burger', 8.8, 6.6], ['burger', 4, 4], ['burger', 6, 5],
   ['sushi', 8.8, 6.6], ['sushi', 4, 4], ['sushi', 6, 5], ['pasta', 8.8, 6.6], ['pasta', 4, 4],
+  ['warenhuis', 8.8, 6.6], ['warenhuis', 4, 4], ['warenhuis', 12, 7],
 ];
 
 const ver = (a: Stand, b: Stand) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -78,4 +80,13 @@ test.each(['burger', 'sushi', 'pasta'] as const)('bij het ophalen in een %s-zaak
   const kok = personeel[1]!;
   expect(Math.hypot(kok.x - ophalen!.x, kok.z - ophalen!.z)).toBeLessThan(1.7);
   expect(Math.cos(kok.hoek - ophalen!.hoek)).toBeCloseTo(-1);
+});
+
+test.each(['winkel', 'drogist', 'warenhuis', 'supermarkt'] as const)('in een %s steekt niets door het dak van een schap', (soort) => {
+  const { meubels, vakken } = maakIndeling({ soort, breed: 8.8, diep: 6.6, hoog: 3 }, vastToeval(3));
+  for (const { id, hoog } of meubels.filter((meubel) => meubel.soort === 'schap')) {
+    for (const vak of vakken.filter((een) => een.id.startsWith(`${id}-`))) {
+      expect(Math.max(...vak.voor.map(([, y]) => y)) + product(vak.product).maat[1]).toBeLessThanOrEqual(hoog - 0.029);
+    }
+  }
 });

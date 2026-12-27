@@ -80,6 +80,11 @@ export function tekenBrood(doek: Doek) {
     const hagel = ['#ffffff', '#ffe169', '#7ad3ff', '#8be08b'];
     for (let i = 0; i < 60; i++) vak(stift, hagel[i % 4]!, los() * b, los() * h * 0.55, 0.5, 0.14, 0.05);
   }
+  if (id === 'broodje-rookworst') {
+    vak(stift, accent, 0, h * 0.4, b, h * 0.26);
+    vak(stift, meng(accent, 0.3), 0, h * 0.44, b, h * 0.05);
+    vak(stift, '#e2b01f', 0, h * 0.37, b, h * 0.04);
+  }
   if (id.includes('burger')) {
     const vlees = id === 'burger-kaas' || id === 'hamburger' ? '#5a2f18' : accent;
     vak(stift, '#5b9b3c', 0, h * 0.46, b, h * 0.08);

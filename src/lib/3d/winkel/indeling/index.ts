@@ -48,8 +48,9 @@ function lichtlijnen({ breed, diep }: Winkelmaat): Indeling['lijnen'] {
 
 /** Wat je aan de toonbank kunt bestellen, met waar de zaak om bekendstaat bovenaan. */
 function maakKaart({ soort }: Winkelmaat, vakken: readonly Vakplek[]): Product[] {
-  const { eten } = ZAKEN[soort];
-  if (eten) return uitSchap(...eten.kaart);
+  const { eten, waren } = ZAKEN[soort];
+  const eigen = eten?.kaart ?? waren?.kaart;
+  if (eigen) return uitSchap(...eigen);
   const [warm, brood] = [uitSchap('heet'), uitSchap('brood')];
   if (soort === 'perronkiosk') {
     // Op het ene bord passen zes regels: van alles wat. De flesjes achter de toonbank kun je er ook bij vragen.

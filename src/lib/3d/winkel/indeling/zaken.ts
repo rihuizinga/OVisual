@@ -13,6 +13,8 @@ export interface Assortiment {
   balie: readonly Schapsoort[];
   /** Koelingen met drinken; 0 als de zaak dat niet verkoopt. */
   deuren: number;
+  /** Wat het personeel aan de toonbank voor je klaarmaakt. */
+  kaart?: readonly Schapsoort[];
 }
 
 /** Wat er achter de toonbank staat om op te koken. */
@@ -81,6 +83,13 @@ export const ZAKEN: Record<Winkelsoort, Zaakplan> = {
     eten: { kaart: ['pasta'], kop: 'Verse pasta', toestel: 'fornuis' },
   },
   perronkiosk: { tint: '#e23218', klanten: 2, personeel: 1, kleinst: { breed: 2.7, diep: 3, hoog: 2.5 } },
+  warenhuis: {
+    tint: '#e4001b', klanten: 4, personeel: 2,
+    waren: {
+      wand: ['huis', 'lezen'], rug: [['huis'], ['huis']], midden: [['huis'], ['huis', 'snack']], balie: ['snack'], deuren: 2,
+      kaart: ['worst'],
+    },
+  },
   drogist: {
     tint: '#0095da', klanten: 3, personeel: 1,
     waren: {

@@ -6,7 +6,7 @@ import type { Werk as Stukwerk } from '../werk';
 import { Bouwer } from './bouwer';
 import { bouwHekjes, bouwZelfscan } from './kassa';
 import { bouwKoeling, hangPrijzen, type Werk } from './koeling';
-import { achterwand, maakGezellig } from './gezellig';
+import { achterwand, maakGezellig, zijbord } from './gezellig';
 import { bouwKoelwand } from './kiosk/koelwand';
 import { bouwBank } from './grill/bank';
 import { bouwKookkast } from './grill/kast';
@@ -81,6 +81,7 @@ export function* bouwVast({ indeling, naam, tint, licht }: Opzet): Stukwerk<Vast
   yield* hangAffiches(werk, indeling);
   yield;
   if (isGezellig(indeling.soort)) maakGezellig(werk, indeling);
+  else if (ZAKEN[indeling.soort].waren?.kaart) zijbord(werk, indeling);
   else if (indeling.kaart.length > 0) achterwand(werk, indeling);
   for (const meubel of indeling.meubels) {
     yield;

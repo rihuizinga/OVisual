@@ -107,3 +107,14 @@ export function tekenSushi({ stift, b, h, product: { tint: [vulling, vlak], naam
   }
   vak(stift, 'rgba(255,255,255,0.25)', b * 0.42, 0, b * 0.58, h * 0.14);
 }
+
+/** Roze glazuur, gele room en bladerdeeg eronder. */
+export function tekenTompouce({ stift, b, h, product: { tint: [room, glazuur] } }: Doek) {
+  vak(stift, '#c98f4c', 0, 0, b, h);
+  for (let i = 0; i < 6; i++) vak(stift, i % 2 ? '#dba965' : '#b57a3a', 0, h * (0.82 + i * 0.03), b, h * 0.03);
+  vak(stift, room, 0, h * 0.3, b, h * 0.52);
+  vak(stift, meng(room, 0.4), 0, h * 0.34, b, h * 0.08);
+  vak(stift, '#c98f4c', 0, h * 0.22, b, h * 0.09);
+  vak(stift, glazuur, 0, 0, b, h * 0.24);
+  vak(stift, meng(glazuur, 0.4), 0, h * 0.04, b, h * 0.05);
+}

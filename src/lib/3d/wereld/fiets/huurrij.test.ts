@@ -106,6 +106,7 @@ test('je huurt een fiets, loopt naar de weg, rijdt een stuk, komt terug en lever
     expect(station.navigatie.route(ingang, doel, { metKaart: true }), ingang.id).not.toBeNull();
   }
   speler.verplaats(doel);
+  doe('incheck');
   doe('huur');
   expect(fiets.heeft()).toBe(true);
   const { begin, eind } = zoekWeg(station, doel);
@@ -130,6 +131,7 @@ test('een huurfiets die je neerzet, staat er na herladen nog', { timeout: 60_000
   const station = await maakHollandsSpoor();
   const { speler, fiets, doe, rijd } = maakFiets(station);
   speler.verplaats(fiets.bestemmingen()[0]!.plek);
+  doe('incheck');
   doe('huur');
   rijd(4, { vooruit: 1 });
   rijd(2, {});

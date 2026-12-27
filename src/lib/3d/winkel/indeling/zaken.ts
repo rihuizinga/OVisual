@@ -16,7 +16,7 @@ export interface Assortiment {
 }
 
 /** Wat er achter de toonbank staat om op te koken. */
-export type Toestel = 'spit' | 'bakplaat';
+export type Toestel = 'spit' | 'bakplaat' | 'rijst';
 
 /** Een zaak met een zithoek, waar het personeel je eten maakt van de kaart. */
 export interface Eethuis {
@@ -26,6 +26,8 @@ export interface Eethuis {
   toestel: Toestel;
   /** Kleuren van de stoelen, om en om. */
   stoelen: readonly [string, string];
+  /** Wat je zelf uit de koeling pakt, per deur; anders is er één deur met drinken. */
+  koeling?: readonly Schapsoort[];
   /** Een grote klok boven de bank. */
   klok?: boolean;
 }
@@ -72,6 +74,12 @@ export const ZAKEN: Record<Winkelsoort, Zaakplan> = {
   winkel: {
     tint: '#5a4a8a', klanten: 2, personeel: 1,
     waren: { wand: ['cadeau', 'lezen'], rug: ETEN, midden: [['cadeau']], balie: ['snack'], deuren: 2 },
+  },
+  sushi: {
+    tint: '#ee7623', klanten: 3, personeel: 1, tegels: '#e9e6e0', kap: '#24272b',
+    eten: {
+      kaart: ['japans'], kop: 'Warm uit de keuken', toestel: 'rijst', stoelen: ['#24272b', '#c8651f'], koeling: ['sushi', 'drinken'],
+    },
   },
   perronkiosk: { tint: '#e23218', klanten: 2, personeel: 1, kleinst: { breed: 2.7, diep: 3, hoog: 2.5 } },
   drogist: {

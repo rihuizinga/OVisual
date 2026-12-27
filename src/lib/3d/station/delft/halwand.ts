@@ -8,7 +8,7 @@ import { gewelfhoogte } from './plafond/vorm';
 
 export const PLEISTER: Verf = { kleur: '#f2f4f5', ruw: 0.6 };
 /** Mozaïek tot hier, daarboven glad wit; van foto's van de eigenaar, de hoogte is geschat. */
-export const MOZAIEK_Y = 2.8;
+export const MOZAIEK_Y = 2.5;
 /** Boven de winkels en deuren is de wand overal wit. */
 export const WIT_Y = 3.7;
 /** Zo groot is de bocht van de wand naar het plafond. */

@@ -6,7 +6,7 @@ import { patroon, type Stift } from '../../basis/tekenvel';
 import { BALIE, BAND_Y, omtrek, opBalie } from './plan';
 
 const [BREED, HOOG] = [1280, 256];
-const BLAUW = '#2338c0';
+const BLAUW = '#3230bd';
 
 /** Zo vaak staat de naam rondom: op beide lange kanten en op beide ronde koppen. */
 const KEER = 4;

@@ -39,6 +39,16 @@ describe('vorm van een gebouw', () => {
     expect(vorm.schuin).toBeCloseTo(1);
   });
 
+  test('een muur heeft een dakrand onder het dak, en niet waar hij zelf op een lager dak begint', () => {
+    // Een plat dak op 3 meter, met een muur eronder en aan de overkant een muur die er bovenop staat.
+    const hoeken = [[0, 0, 5], [5, 0, 5], [5, 3, 5], [0, 3, 5], [0, 3, 0], [5, 3, 0], [5, 6, 0], [0, 6, 0]];
+    const driehoeken = [[0, 1, 2], [0, 2, 3], [3, 2, 5], [3, 5, 4], [4, 5, 6], [4, 6, 7]];
+    const plat = Float32Array.from(driehoeken.flat().flatMap((h) => hoeken[h]!));
+    const { rand } = meetPand(plat, Uint32Array.from({ length: 18 }, (_, i) => i), driehoeken.map((_, i) => i * 3));
+    const goten = driehoeken.map((_, i) => [...rand.subarray(i * 9, i * 9 + 3)].some((r) => Math.floor(r / RANDSTAP) === RAND.goot));
+    expect([goten[0]! || goten[1]!, goten[4]! || goten[5]!]).toEqual([true, false]);
+  });
+
   test('voegt muurdelen samen tot vier gevels over de volle breedte', () => {
     expect(vorm.muren.map(({ van, tot }) => Math.round(tot - van)).sort((a, b) => a - b)).toEqual([6, 6, 10, 10]);
   });

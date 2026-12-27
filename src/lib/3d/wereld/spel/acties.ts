@@ -3,6 +3,7 @@ import { wandenOm } from '@/lib/3d/trein/halte/binnen';
 import type { Tocht } from '@/lib/3d/wereld/plaats/verreweg';
 import { zoekLoopplekken } from '@/lib/3d/wereld/plaats/tikplek';
 import type { Plaats, Stand } from '@/lib/3d/wereld/typen';
+import { GEEN_WEG_ROLSTOEL } from '@/lib/3d/wereld/rolstoel/rijden';
 import { BEGIN_M, OPSTIJG_M } from '@/lib/3d/wereld/zoom';
 import { maakWandeling } from './wandeling';
 import { opAfstand, type Bestemming, type Doel } from './bestemmingen';
@@ -58,7 +59,7 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
     const van = speler.stand();
     const traag = setTimeout(() => nummer === vraag && bijBericht(ZOEKT), TRAAG_MS);
     for (const plek of plekken) {
-      const wensen = { zonderTrappen, metKaart: true };
+      const wensen = { zonderTrappen, metKaart: true, ...(speler.rijdt() && { rolstoel: true as const }) };
       const tocht = inVoertuig(bouw) ? inEenKeer(navigatie.route(van, plek, wensen)) : await straat.zoekTocht(van, plek, wensen);
       // Koos je iets anders, of ben je zelf gaan lopen? Dan hoeft deze weg niet meer.
       if (nummer !== vraag || speler.bezig() !== 'lopen' || afstand(van, speler.stand()) > ZELF_M) return clearTimeout(traag);
@@ -67,7 +68,7 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
       return wandeling.begin(tocht, { plek, doel, zonderTrappen });
     }
     clearTimeout(traag);
-    bijBericht(zonderTrappen ? GEEN_WEG_ZONDER_TRAP : GEEN_WEG);
+    bijBericht(speler.rijdt() ? GEEN_WEG_ROLSTOEL : zonderTrappen ? GEEN_WEG_ZONDER_TRAP : GEEN_WEG);
   }
 
   return {

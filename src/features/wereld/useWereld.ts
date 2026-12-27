@@ -32,6 +32,8 @@ export interface Wereldinvoer {
 }
 
 const BERICHT_MS = 4000;
+/** Een lange tekst, zoals op een infobord, blijft langer staan. */
+const LEES_MS_PER_LETTER = 90;
 
 /** Zet de ring onder je duim. Rechtstreeks in de pagina, want dit gebeurt bij elke beweging. */
 function toonDuim(ring: HTMLElement | null, duim: Parameters<Luisteraars['bijDuim']>[0]) {
@@ -129,7 +131,7 @@ export function useWereld({ houder, ring, plekken, wolk }: Vakken, invoer: Werel
           bijBericht(tekst) {
             clearTimeout(wis.current);
             setBericht(tekst);
-            wis.current = setTimeout(() => setBericht(''), BERICHT_MS);
+            wis.current = setTimeout(() => setBericht(''), Math.max(BERICHT_MS, tekst.length * LEES_MS_PER_LETTER));
           },
           bijDuim: (duim) => toonDuim(ring.current, duim),
           bijSprong: () => setSprong((keer) => keer + 1),

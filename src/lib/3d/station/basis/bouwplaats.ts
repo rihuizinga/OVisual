@@ -22,6 +22,8 @@ export interface Beweger {
   altijd?: boolean;
   /** Klein ding diep in het gebouw: van buiten hoeven we het niet te tekenen als je hier verder vandaan bent. */
   vanBuiten?: number;
+  /** Eenvoudige versie die er dan voor in de plaats komt, tot deze afstand. */
+  ver?: { groep: THREE.Object3D; tot: number };
   ververs: (sec: number, ik: { x: number; y: number; z: number }) => void;
 }
 
@@ -200,7 +202,7 @@ export class Bouwplaats {
       lagen[laag].add(inrichting.groep);
       ververs.push(inrichting.ververs);
     }
-    for (const { laag, groep } of this.bewegers) if (groep) lagen[laag].add(groep);
+    for (const { laag, groep, ver } of this.bewegers) lagen[laag].add(...[groep, ver?.groep].filter((deel) => deel !== undefined));
     for (const { laag, deel } of this.losseDelen) {
       deel.userData.vast = true;
       lagen[laag].add(deel);

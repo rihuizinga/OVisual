@@ -3,6 +3,7 @@ import type { Grond } from '../../../wegen/grond';
 import type { Buitenspullen } from '../../omgeving/spullen';
 import { maakBuitengrond, splitsKaart, splitsSpullen } from '../../omgeving/straat';
 import type { Punt } from '../../spoor/spoorpad';
+import { marktZitplekken } from '../../omgeving/bijzonder/markt/zitplekken';
 import type { Hindernis, Plaats, Zitplek } from '../typen';
 import type { Stationsplek } from './aarde';
 import type { Grondlaag } from './grondlaag';
@@ -10,6 +11,8 @@ import { maakVerrelegger } from './verrelegger';
 
 type Meld = (hindernissen: Hindernis[]) => void;
 type Buitengrond = ReturnType<typeof maakBuitengrond>;
+
+const opMarkt = (kaart: { midden: Coordinaat } | null | false, ik: Plaats) => (kaart ? marktZitplekken(kaart.midden, ik) : []);
 
 /** Legt echte straten over de luchtfoto van een station, ook als je later terugkomt. Ze verdwijnen samen met hun grond. */
 export function maakStratenlegger(vraagBeeld: () => void) {
@@ -72,9 +75,9 @@ export function maakStratenlegger(vraagBeeld: () => void) {
       const straat = liggend.get(grond);
       if (straat) zetSpullen(straat, midden);
     },
-    /** Plaatsen op de straatbanken vlak bij jou, ook in het centrum. */
+    /** Plaatsen op de straatbanken vlak bij jou, ook in het centrum en op de Markt. */
     zitplekken: (grond: Grondlaag, ik: Plaats): Zitplek[] =>
-      [...(liggend.get(grond)?.spullen.zitplekken(ik) ?? []), ...verre.zitplekken(grond, ik)],
+      [...(liggend.get(grond)?.spullen.zitplekken(ik) ?? []), ...verre.zitplekken(grond, ik), ...opMarkt(liggend.has(grond) && kaart, ik)],
     zetLampen(grond: Grondlaag, sterkte: number) {
       lampen = sterkte;
       liggend.get(grond)?.spullen.zetLampen(sterkte);

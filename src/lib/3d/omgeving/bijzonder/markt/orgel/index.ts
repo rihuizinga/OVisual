@@ -12,7 +12,7 @@ import { orgelNu } from './stand';
 const DICHTBIJ_M = 150;
 const WEG_M = 180;
 /** Verder weg zie je de armen van de poppen niet meer bewegen. */
-const POPPEN_M = 45;
+const POPPEN_M = 30;
 
 /** Zet elk los deel in de houding die bij deze tel hoort. */
 function beweeg(los: readonly THREE.Mesh[], nu: number, dichtbij: boolean) {
@@ -26,6 +26,12 @@ function beweeg(los: readonly THREE.Mesh[], nu: number, dichtbij: boolean) {
     deel.updateMatrix();
     deel.updateMatrixWorld(true);
   });
+}
+
+/** De schaduw van een armpje zie je niet; hem tekenen kost wel een opdracht. */
+function zonderSchaduw(deel: THREE.Mesh) {
+  deel.castShadow = false;
+  return deel;
 }
 
 /** Draaiorgel De Grote Reese: een kast op een wagen, een geschilderd front en drie poppen die op de maat bewegen. */
@@ -53,7 +59,7 @@ export function maakDraaiorgel(materiaal: THREE.Material): Werkstuk {
         los = BEWEEGT.map(({ bouw, plek }) => {
           const deel = maakMetselaar();
           bouw(deel);
-          return zetNeer(deel.klaar(), materiaal, ...plek);
+          return zonderSchaduw(zetNeer(deel.klaar(), materiaal, ...plek));
         });
         vast = [zetNeer(m.klaar(), materiaal), zetNeer(bouwBladen(), stof)];
       },

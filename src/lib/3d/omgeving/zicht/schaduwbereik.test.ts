@@ -47,6 +47,18 @@ test('los dakwerk geeft op straat geen schaduw en verdwijnt ver weg, maar niet v
   expect(vakken[1]!.castShadow).toBe(true);
 });
 
+test('op straat tekenen de kleine vakken, vanuit de lucht het grote', () => {
+  const [groep, klein, groot] = [new THREE.Group(), new THREE.Mesh(), new THREE.Mesh()];
+  for (const vak of [klein, groot]) vak.geometry.boundingBox = blok(40, 0, 12);
+  klein.userData.inGroot = groot.userData.groot = true;
+  groep.add(klein, groot);
+  const kies = maakVakkiezer(groep, (deel) => deel instanceof THREE.Mesh);
+  kies(ik);
+  expect([klein.visible, groot.visible]).toEqual([true, false]);
+  kies(new THREE.Vector3(0, 90, 0));
+  expect([klein.visible, groot.visible]).toEqual([false, true]);
+});
+
 test('tijdens een rit telt waar een gebouw nu staat, niet waar het bij het laden stond', () => {
   const scene = new THREE.Scene();
   const lamp = new THREE.DirectionalLight();

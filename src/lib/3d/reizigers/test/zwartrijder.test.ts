@@ -31,6 +31,8 @@ test.each([
   };
   for (let sec = 0; sec < LANGST_SEC && alarmen.length === 0; sec += 10) await proef.speel(10, kijk);
   await proef.speel(60, kijk);
+  // Hoe lang iemand onderweg is voor de spijt komt, hangt af van de looproute.
+  for (let sec = 0; sec < 60 && !stappen.has('checkt toch maar in'); sec += 10) await proef.speel(10, kijk);
   expect(proef.klachten).toEqual([]);
   expect(new Set(proef.zwart.map((een) => een.soort))).toEqual(new Set([soort]));
   expect(alarmen).toHaveLength(proef.zwart.length);

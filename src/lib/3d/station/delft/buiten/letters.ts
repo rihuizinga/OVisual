@@ -6,6 +6,8 @@ import { Oppervlak } from '../../basis/oppervlak';
 import { tekenvel, type Stift } from '../../basis/tekenvel';
 import { hangGevelklokken } from './gevelklok';
 import { BOOG, PUI_V } from '../gemeentepui/plan';
+import { GEVEL_Y } from '../plan';
+import { PATIO_Y } from './dakplan';
 
 const [BREED, HOOG, REGEL] = [1024, 256, 128];
 type Tekst = 'gemeente' | 'station';
@@ -37,23 +39,28 @@ interface Plek {
   hoog: number;
 }
 
-/** Aan het eind van de gevel die naar het oude station kijkt, en naast de draaideuren. De maten zijn geschat. */
+/** Midden van de donkere strook boven de overstek; de letters zijn bijna net zo hoog als die strook. */
+const [STROOK_Y, HOOG_M, VOOR_M] = [(GEVEL_Y + PATIO_Y) / 2, 1.2, 0.12];
+const inStrook = { y: STROOK_Y, hoog: HOOG_M };
+
+/** In de donkere strook onder de ramen, een paar meter van de hoek. Dat komt van foto's van de eigenaar, de maten zijn geschat. */
 export const PLEKKEN: readonly Plek[] = [
-  { tekst: 'gemeente', v: -34, u: 22.85, y: 11.4, uit: 157.7, hoog: 1.4 },
-  { tekst: 'station', v: 29.2, u: 5.6, y: 10.95, uit: 77, hoog: 1.5 },
-  { tekst: 'station', v: 13, u: 15.4, y: 11.2, uit: 180, hoog: 1.5 },
-  { tekst: 'gemeente', v: 1.9, u: -90.5, y: 11.4, uit: 67.8, hoog: 1.4 },
-  { tekst: 'station', v: -12, u: -95.7, y: 11.2, uit: -22.3, hoog: 1.5 },
+  { tekst: 'gemeente', v: -34, u: 22.85, uit: 157.7, ...inStrook },
+  { tekst: 'station', v: 29.2, u: 5.6, uit: 77, ...inStrook },
+  { tekst: 'station', v: 13, u: 15.4, uit: 180, ...inStrook },
+  { tekst: 'gemeente', v: 1.9, u: -90.5, uit: 67.8, ...inStrook },
+  { tekst: 'gemeente', v: -47.2, u: -41.6, uit: -76.1, ...inStrook },
+  { tekst: 'station', v: -12, u: -95.7, uit: -22.3, ...inStrook },
 ];
 
 /** In de hal, tegen de glazen pui boven in de boog van de gemeente. De plek volgt foto's van de eigenaar, de maat is geschat. */
-const BINNEN: Plek = { tekst: 'gemeente', v: PUI_V + 0.68, u: BOOG.u, y: 3.03, uit: 90, hoog: 0.34 };
+const BINNEN: Plek = { tekst: 'gemeente', v: PUI_V + 0.88, u: BOOG.u, y: 3.03, uit: 90, hoog: 0.34 };
 
 /** Rechts naast "Delft" aan de waterkant en aan de kant van het oude station. */
 export const KLOKKEN = [PLEKKEN[1]!, PLEKKEN[2]!].map(({ v, u, y, uit, hoog }) => {
   const [hoek, opzij] = [THREE.MathUtils.degToRad(uit), (LANG.station / REGEL) * hoog * 0.5 + 2];
   const [nv, nu] = [Math.sin(hoek), -Math.cos(hoek)];
-  return { v: v + nv * 0.32 + nu * opzij, u: u + nu * 0.32 - nv * opzij, y, uit, hoog: hoog * 0.75 };
+  return { v: v + nv * VOOR_M + nu * opzij, u: u + nu * VOOR_M - nv * opzij, y, uit, hoog: hoog * 0.7 };
 });
 
 /** Losse witte letters zonder bord erachter, die 's avonds oplichten. Samen één tekenopdracht. */
@@ -68,7 +75,7 @@ export function hangLetters(plaats: Bouwplaats) {
     const half = ((LANG[tekst] / REGEL) * hoog) / 2;
     const [boven, rechts] = [tekst === 'gemeente' ? 1 : 0.5, LANG[tekst] / BREED];
     const hoekpunt = (kant: number, op: number) =>
-      [v + nv * 0.32 + lv * half * kant, y + (hoog / 2) * op, u + nu * 0.32 + lu * half * kant] as const;
+      [v + nv * VOOR_M + lv * half * kant, y + (hoog / 2) * op, u + nu * VOOR_M + lu * half * kant] as const;
     vlak.vierhoek(
       [hoekpunt(-1, -1), hoekpunt(1, -1), hoekpunt(1, 1), hoekpunt(-1, 1)],
       [[0, boven - 0.5], [rechts, boven - 0.5], [rechts, boven], [0, boven]],

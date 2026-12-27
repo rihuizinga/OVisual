@@ -1,0 +1,63 @@
+stad/stadTerras.ts
+Mensen op een terras. Ze zitten, en dat bevalt.
+# terras-wiebeltafel | dagelijks | De tafel die altijd wiebelt | @T
+begin-: Niet tegenaan komen. Hij wiebelt. We hebben nu net een evenwicht. // Vouw een viltje dubbel. > viltje / Hoe lang al? > lang / Pak een andere tafel. > andere
+viltje: Er liggen er al vier onder. En een kassabon. En een munt uit een land dat niet meer bestaat. // En nog wiebelt hij? > poot / Dan is het de vloer. > vloer
+lang-: Al sinds de soep. De soep is ook verhuisd, trouwens. Van het bord naar mijn broek. // Smakelijk. > broek / Dan had je moeten ruilen. > andere
+andere: Daar zat ik eerst. Die wiebelde de andere kant op. // Schuif ze tegen elkaar. > samen / Dan is het de vloer. > vloer
+poot!: Ja! Eerst was poot één te kort. Nu is poot drie te kort. Ik denk dat ze het onderling regelen. // Een samenzwering. > samen / Haal alles er weer onder weg. > eindweg
+vloer: De ober zegt dat het een oude straat is. Hij loopt er zelf ook een beetje schuin van. Kijk maar. // Hij morst niks! > eindober / Dat went, zeker. > eindober
+broek~: Tomaat. Mijn buurvrouw zegt dat het lijkt op een zonsondergang. Ze zit te ver weg om eerlijk te zijn. // Het is wel een mooie kleur. > eindbroek / Neem voortaan een droge koek. > eindbroek
+samen: Twee tafels die elkaar in balans houden. Dat is eigenlijk precies mijn huwelijk. // Mooi gezegd. > eindhuwelijk / Wie is de kassabon? > eindhuwelijk [Mijn schoonmoeder. Zit er altijd net tussen. En zonder haar valt alles om.]
+eindweg: Durf jij? Goed. Op drie. Eén… twee… Nee. Laat maar. Zo ongelukkig ben ik nou ook weer niet. ~~ Hij staat stil vandaag! Ik durf me niet te bewegen. Hoe gaat het met jou?
+eindober: Hij zegt: op een rechte vloer val ik om. Daar moest ik een slok lang over nadenken. ~~ De ober was op vakantie. In een heel vlak land. Hij heeft zich de hele week vastgehouden.
+eindbroek: Volgende keer bestel ik iets dat bij mijn kleren past. Kippensoep. ~~ Vandaag een groene broek, en erwtensoep. Je leert het vanzelf.
+eindhuwelijk: Vanavond vertel ik het hem. Al weet ik niet of hij graag een tafel is. ~~ Ik heb het verteld, van die tafel. Hij zei: dan ben ik poot drie. Ik vond het zo lief.
+
+# terras-mensen-kijken | dagelijks | Levens verzinnen voor voorbijgangers | @T
+begin/kijken: Ga een beetje opzij, wil je? Ik heb net een heel leven bedacht voor die mevrouw achter je. // Wat doet ze? > doet / Bedenk er eens een voor mij. > mij / Is dat niet raar? > raar
+doet: Ze komt van een geheime afspraak. Met een stoffeerder. Het gaat om een sofa, en niemand mag het weten. // Haar man zeker niet. > man / Dat is wel heel precies. > precies
+mij-: Goed. Draai je eens om. … Aha. Jij hebt vandaag iets doorgeslikt wat je had willen zeggen. // Dat klopt eng goed. > zeg / Alleen een broodje. > broodje
+raar-: Een beetje. Maar thuis heb ik een televisie, en daar loopt nooit iemand die mij groet. // Dag! > broodje [Dag! Kijk, dat bedoel ik.] / Wat was de beste tot nu toe? > beste
+man: Die zit thuis op de oude sofa, en die denkt: wat kijkt ze toch steeds naar mijn plek. // Ik leef met hem mee. > eindsofa / Ik kies de stoffeerder. > eindsofa
+precies: Dat moet. "Een mevrouw loopt." Daar zit niemand voor in de zon. // Wie is de volgende? > beste / Je zou een boek moeten schrijven. > boek
+zeg: Zeg het dan nu. Tegen mij. Ik ken er toch niemand van. // "Nee, dat wil ik niet." > eindnee / Ik bewaar het liever. > eindnee [Ook goed. Maar niet te lang, hoor. Het gaat drukken, onder je ribben.]
+broodje: Een broodje, zegt ze dan. En ze lachen allebei, en in de verte speelt een accordeon. Zo gaat hoofdstuk één. // Kom ik nog terug? > boek / Wie is die andere? > beste
+beste: Een man met een lege vogelkooi. Hij fluit, en hij kijkt omhoog. Meer zeg ik niet. // Heb je hem gevraagd waarom? > eindkooi / Die vogel komt terug. > eindkooi
+boek-: Dat heb ik gedaan. Er staat alleen nooit een einde in. De mensen lopen steeds de hoek om. // Loop er een keer achteraan. > eindhoek / Dat is juist mooi. > eindhoek
+eindsofa: We zullen het nooit weten. Tenzij ze straks terugkomt met stofjes. O, let op haar handen! ~~ Ze is terug geweest. Met een staaltje. Groen fluweel! Ik had gelijk!
+eindnee: Zo. En, voel je dat? Je schouders staan twee vingers lager. ~~ Heb je het gezegd, waar het hoorde? Ik zie het al. Je loopt anders.
+eindkooi: Nooit gevraagd. Stel je voor dat hij zegt: ik breng hem naar de schroot. Dan is alles stuk. ~~ De man was er weer. Er zat iets in de kooi! Een krop sla. Ik moet helemaal opnieuw beginnen.
+eindhoek: Vandaar. Nou, loop jij ook maar de hoek om. Langzaam graag, dan heb ik er een bladzijde aan. ~~ Daar ben je weer! In hoofdstuk vier woon je op een boot. Ik hoop dat dat mag.
+
+# terras-wachten-op-bestelling | dagelijks | De kunst van de ober wenken | @T
+begin-: Mag ik even oefenen? Ik wil de ober roepen, maar ik weet nooit hoe. // Steek je hand op. > hand / Kijk hem aan. > kijk / Ik zou gewoon roepen. > roep
+hand-: Heb ik gedaan. Toen heb ik ook gewonnen bij een veiling, aan die tafel daarachter. // Wat won je? > veiling / Dan een vinger. > vinger
+kijk: Hij kijkt altijd precies weg. Ik denk dat ze dat leren. De eerste week alleen maar langs mensen kijken. // Dan kijk je ook weg. > weg / Hij komt eraan! > komt
+roep!: Wat dan? "Ober"? "Hallo"? "Meneer"? Ik zei laatst "mama". Per ongeluk. Heel hard. // En kwam er iemand? > mama / Dat is me ook weleens gebeurd. > mama
+veiling: Een staande klok. Hij past niet in de kamer. Maar hij loopt, dat is meer dan ik van mijn koffie kan zeggen. // Die loopt ook, naar iemand anders. > eindklok / Heb je nu wel de tijd. > eindklok
+vinger: Zo'n vinger? Dan lijkt het of ik de windrichting bepaal. // Noordwest. > weg / Doe er een glimlach bij. > komt
+weg: Slim. Dan word ik een geheim. Dan móét hij komen. Kijk, ik lees nu heel hard mijn kaart. // Hij staat achter je. > komt / Je houdt hem ondersteboven. > eindkaart
+komt!: Nu? Wat moet ik zeggen? Ik ben vergeten wat ik wilde! // Koffie. > eindkoffie / Zeg: doe maar hetzelfde. > eindkoffie [Hetzelfde als wie? … Nou, goed. Verras me.]
+mama: Vier moeders. En een ober, want die dacht dat er iets was. Ik kreeg meteen koffie. // Dus het werkt. > eindmama / En een aai over je hoofd. > eindmama
+eindklok: Zo heb ik het nog niet bekeken. Hij slaat elk uur. Dan weet ik hoe lang ik hier al zit. ~~ De klok staat nu in de tuin. De merels zijn sindsdien heel stipt.
+eindkaart: O. Dan had ik ook geen "effiok" hoeven bestellen in mijn hoofd. ~~ Ik heb een kaart bij me, zie je? Van thuis. Ik oefen nu overal.
+eindkoffie: Dank je! Hij komt! Ik heb het gedaan! Ik ben zo trots dat ik er bijna geen zin meer in heb. ~~ Kijk: vol kopje. En hij kwam vanzelf. Hij zei: "Hetzelfde?" Ik heb een hetzelfde!
+eindmama: Precies wat ik nodig had. Ik durf het alleen geen tweede keer. ~~ Er riep net iemand anders "mama". Ik heb hem koffie gegeven. Je geeft het door.
+
+# terras-zon-schuift | weer | Meeschuiven met de zon | als: { plek: ['stad'], bij: 'terras', houding: ['zit'], weer: ['zon'] }
+begin/kijken: Zo, daar gaat hij weer. Over tien tellen zit ik in de schaduw van dat dak. // Schuif een stukje op. > schuif / Schaduw is ook lekker. > schaduw / Hoe vaak al? > vaak
+schuif: Doe ik al de hele middag. Ik ben begonnen bij de deur. Ik zit nu bijna bij de buren. // En de rekening? > rekening / Straks zit je in de gracht. > gracht
+schaduw!: Zeg dat niet in dit land! We hebben hier een halfjaar op gewacht. // Goed. Zon is alles. > halfjaar / Ik verbrand zo snel. > hoed
+vaak-: Zeven keer. Mijn man is bij de derde blijven zitten. Ik zwaai af en toe naar hem. // Is dat hem, in die trui? > trui / Komt hij nog? > trui
+rekening: Die komt van een andere zaak dan mijn koffie. Niemand weet nog van wie ik ben. // Een vrij mens. > eindvrij / Betaal gewoon allebei half. > eindvrij
+gracht: Dan drijf ik. Met mijn gezicht omhoog. Er zijn slechtere manieren om de middag door te komen. // Neem je kopje mee. > eindgracht / De eenden schuiven ook op. > eindgracht
+halfjaar: Kijk eens om je heen. Iedereen zit met dichte ogen, dezelfde kant op. Net zonnebloemen, maar dan met jassen. // Ik doe even mee. > eindbloem / En als er een wolk komt? > wolk
+hoed: Neem mijn hoed. Die heeft al drie zomers en een ezel overleefd. // Een ezel? > eindhoed / Hij staat me goed. > eindhoed
+trui-: Ja. Hij zegt: "De zon komt vanzelf weer langs." Morgen, ja. Om dezelfde tijd. // Hij heeft geduld. > eindman / Dan neemt hij nu een deken. > eindman
+wolk-: Dan gaat er een zucht door de hele straat. Eén zucht, van honderd mensen. En dan weer: aaah. // Dat wil ik horen. > eindbloem / Dat is bijna muziek. > eindbloem
+eindvrij: Als iemand het vraagt: ik was hier nooit. Ik was een zonnestraal. ~~ Beide zaken groeten me nu bij mijn naam. Ik krijg twee koekjes.
+eindgracht: Ik zal zwaaien als ik langsdrijf. Hou de brug even vrij. ~~ Ik ben droog gebleven. Net aan. Er zat nog één stoel tussen mij en het water.
+eindbloem: Kom erbij. Kin omhoog. Ogen dicht. Zo. Nu ben je een van ons. ~~ Kin omhoog, ogen dicht. Je weet hoe het moet. Mooi, hè?
+eindhoed: Hij heeft er een hap uit genomen. Hier, achter. Zo komt er wat frisse lucht bij. ~~ De hoed is er nog. De ezel ook. Ze zien elkaar niet meer.
+eindman: Drieëndertig jaar getrouwd. Hij zit, en ik schuif. En 's avonds zijn we allebei weer thuis. ~~ Vandaag schoof hij mee! Eén keer. Hij was er bekaf van.

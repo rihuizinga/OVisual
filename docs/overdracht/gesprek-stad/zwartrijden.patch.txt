@@ -1,0 +1,576 @@
+diff --git a/src/gesprekken/incident.test.ts b/src/gesprekken/incident.test.ts
+new file mode 100644
+index 00000000..08c1b602
+--- /dev/null
++++ b/src/gesprekken/incident.test.ts
+@@ -0,0 +1,77 @@
++import { describe, expect, it } from 'vitest';
++import {
++  kiesGesprek, leegGeheugen, maakPersoon, past, uitkomstVan, UITKOMSTEN, type Gebeurtenis, type Gesprek, type Omgeving, type Rol,
++} from '@/lib/gesprek';
++import { laadGesprekken, laadZwartrijzinnen } from './index';
++import { eindes, zinnenVan } from './keuring';
++import { voorbeeld } from './voorbeeld';
++
++const lijst = await laadGesprekken();
++const over = (zaak: Gebeurtenis) => lijst.filter(({ als }) => als?.gebeurt === zaak);
++const alles = (deel: Gesprek) => [
++  ...zinnenVan(deel),
++  ...Object.values(deel.knopen).flatMap(({ keuzes, weerzien }) => [...keuzes.map(({ tekst }) => tekst), weerzien ?? '']),
++];
++const mis = (delen: readonly Gesprek[], zoek: RegExp) =>
++  delen.flatMap((deel) => alles(deel).filter((zin) => zoek.test(zin)).map((zin) => `${deel.id}: ${zin}`));
++/** Nooit dreigen, geen geweld en geen echte bedragen. */
++const NOOIT = /\d|€|\b(euro|gevangenis|cel|handboeien|arrest\w*|slaan|sla je|pistool|wapenstok|aangifte|rechter)\b/i;
++const einden = (deel: Gesprek) => Object.keys(deel.knopen).filter((naam) => eindes(deel).includes(deel.knopen[naam]!));
++
++describe('zwartrijden', () => {
++  const delen = over('zwartrijden');
++  const HAL: Omgeving = { ...voorbeeld({ plek: ['hal'], gebeurt: 'zwartrijden' }), ingecheckt: false };
++  const kan = (rol: Rol, nu: Partial<Omgeving>) => delen.filter((deel) => deel.rol === rol && past(deel.als, { ...HAL, ...nu }));
++
++  it('kan met de NS-medewerker op minstens zes manieren, en klopt met hoe je binnenkwam', () => {
++    expect(delen.filter(({ rol }) => rol === 'service').length).toBeGreaterThanOrEqual(6);
++    for (const hoe of ['gesprongen', 'meegeglipt'] as const) expect(kan('service', { hoe }).length, hoe).toBeGreaterThanOrEqual(5);
++    expect(kan('service', { hoe: 'gesprongen' }).some(({ id }) => id.startsWith('glip'))).toBe(false);
++    expect(kan('service', { hoe: 'meegeglipt' }).some(({ als }) => als?.hoe === 'gesprongen')).toBe(false);
++    expect(kan('service', {}).length).toBeGreaterThanOrEqual(2);
++    expect(kan('service', { gebeurt: [] })).toEqual([]);
++  });
++
++  it('komt in de trein nog eens terug, bij de conducteur', () => {
++    expect(kan('conducteur', { plek: 'trein' }).length).toBeGreaterThanOrEqual(2);
++    expect(kan('conducteur', { plek: 'perron' })).toEqual([]);
++  });
++
++  it('eindigt altijd met iets waar het spel mee verder kan', () => {
++    const mogelijk: readonly string[] = UITKOMSTEN.zwartrijden;
++    const anders = delen.flatMap((deel) => einden(deel).filter((naam) => !mogelijk.includes(naam)).map((naam) => `${deel.id}/${naam}`));
++    expect(anders).toEqual([]);
++    for (const deel of delen) {
++      const nodig = deel.rol === 'service' ? mogelijk : ['kaartje', 'boete'];
++      expect(einden(deel), deel.id).toEqual(expect.arrayContaining([...nodig]));
++    }
++    expect(uitkomstVan({ knoop: 'boete', klaar: 'einde' })).toBe('boete');
++    expect(uitkomstVan({ knoop: 'boete', klaar: 'gestopt' })).toBeNull();
++    expect(uitkomstVan({ knoop: 'eindwafel', klaar: 'einde' })).toBeNull();
++  });
++
++  it('gaat voor op ander werk en op de kaartcontrole', () => {
++    const proeven = [['service', { ...HAL, hoe: 'gesprongen' }], ['conducteur', {
++      ...HAL, plek: 'trein', rijdt: true, gebeurt: ['kaartcontrole', 'zwartrijden'],
++    }]] as const;
++    for (const [rol, nu] of proeven) {
++      for (const toeval of [0, 0.5, 0.99]) {
++        const aanbod = kiesGesprek(lijst, nu, maakPersoon(4, 'volwassen', { rol }), leegGeheugen(), () => toeval);
++        expect(aanbod?.soort === 'gesprek' && aanbod.gesprek.als?.gebeurt).toBe('zwartrijden');
++      }
++    }
++  });
++
++  it('is nooit dreigend, en een boete is altijd in speelgeld', () => {
++    expect(mis(delen, NOOIT)).toEqual([]);
++    for (const deel of delen) expect(alles(deel).join(' '), deel.id).toContain('speelgeld');
++  });
++
++  it('heeft korte zinnen voor aankomen, wegrennen en de conducteur', async () => {
++    const zinnen = Object.values(await laadZwartrijzinnen());
++    expect(zinnen.every(({ length }) => length >= 6)).toBe(true);
++    const plat: string[] = zinnen.flat();
++    expect(new Set(plat).size).toBe(plat.length);
++    expect(plat.filter((zin) => zin.length > 70 || NOOIT.test(zin) || /[{}]/.test(zin))).toEqual([]);
++  });
++});
+diff --git a/src/gesprekken/index.ts b/src/gesprekken/index.ts
+index 259d86b0..0fcbdbf7 100644
+--- a/src/gesprekken/index.ts
++++ b/src/gesprekken/index.ts
+@@ -17,6 +17,7 @@ export const laadUitwisselingen = async (): Promise<readonly Uitwisseling[]> =>
+ export const laadLosseZinnen = async (): Promise<readonly LosseZin[]> => (await import('./kort/losseZinnen')).LOSSE_ZINNEN;
+ export const laadDienstzinnen = async (): Promise<Dienstzinnen> => (await import('./kort/dienst')).DIENSTZINNEN;
+ export const laadControlezinnen = async (): Promise<readonly LosseZin[]> => (await import('./kort/controle')).CONTROLEZINNEN;
++export const laadZwartrijzinnen = async () => (await import('./kort/zwartrijden')).ZWARTRIJZINNEN;
+ export const laadMarktkreten = async (): Promise<Readonly<Record<Marktkraam, readonly string[]>>> =>
+   (await import('./kort/markt')).MARKTKRETEN;
+ export const laadOmroepgrapjes = async (): Promise<readonly Omroepgrapje[]> => (await import('./omroep/grapjes')).OMROEPGRAPJES;
+diff --git a/src/gesprekken/kort/zwartrijden.ts b/src/gesprekken/kort/zwartrijden.ts
+new file mode 100644
+index 00000000..35b09da6
+--- /dev/null
++++ b/src/gesprekken/kort/zwartrijden.ts
+@@ -0,0 +1,32 @@
++/** Korte zinnen rond een gesprek over zwartrijden, zonder getal of invulplek: ze kunnen vooraf worden ingesproken. */
++export const ZWARTRIJZINNEN = {
++  /** De NS-medewerker loopt naar je toe. */
++  aankomst: [
++    'Hallo! Ja, jij daar! Heb je even?',
++    'Momentje! Ik kom eraan. Ik ren niet, dus blijf even staan.',
++    'Goedendag! Dat alarm, dat was voor jou.',
++    'Joehoe! Je bent iets vergeten: inchecken!',
++    'Wacht even! Ik wil alleen maar praten!',
++    'Hé, hallo! Zullen we het even over dat poortje hebben?',
++  ],
++  /** Jij rent of loopt weg voordat het gesprek klaar is. */
++  wegrennen: [
++    'Hé! Ik was nog niet klaar met aardig zijn!',
++    'Rustig aan! De vloer is glad!',
++    'Ja hoor, ren maar! Ik ken alle uitgangen!',
++    'Oké! Dan bel ik de conducteur! Die heeft ook benen!',
++    'Je loopt mooi! Maar wel de verkeerde kant op!',
++    'Ik ga niet rennen! Ik heb nieuwe schoenen!',
++    'Dan praten we straks wel verder!',
++    'Tot zo! Het station is kleiner dan je denkt!',
++  ],
++  /** De conducteur herkent je later in de trein. */
++  conducteur: [
++    'Aha! Het station had al over jou gebeld.',
++    'Kijk, daar hebben we die van het poortje.',
++    'Zit je goed? Mooi. Dan nu nog een kaartje.',
++    'Wij moeten even praten. Het duurt korter dan de rit.',
++    'Jou zocht ik! En dan zit je hier gewoon.',
++    'Zonder piep naar binnen, hoorde ik. Zullen we dat even oplossen?',
++  ],
++} as const satisfies Record<string, readonly string[]>;
+diff --git a/src/gesprekken/verhalen/incident/poortGewoon.ts b/src/gesprekken/verhalen/incident/poortGewoon.ts
+new file mode 100644
+index 00000000..3058fbc5
+--- /dev/null
++++ b/src/gesprekken/verhalen/incident/poortGewoon.ts
+@@ -0,0 +1,63 @@
++import { gesprek } from '@/lib/gesprek/schrijf';
++
++/** Iemand van de NS spreekt je aan omdat je zonder inchecken binnen bent. Past bij springen en bij meeglippen. */
++export default [
++  gesprek('poort-alarm', { over: 'werk', titel: 'Dat alarm gaat door merg en been', rol: 'service', als: { gebeurt: 'zwartrijden' } }, {
++    begin: ['neutraal', 'Zo. Dat alarm was voor jou. Ik hoor het vannacht nog in mijn slaap.', {
++     'Kan het niet wat zachter?': 'zachter', 'Sorry, ik zag het poortje niet.': 'niet', 'Droom je van je werk?': 'droom' }],
++    zachter: ['neutraal', 'Heb ik gevraagd. Toen zeiden ze: dan luistert er niemand meer. En kijk, daar ben jij.', {
++     'Het werkt dus.': 'werkt', 'Ik kwam niet voor het alarm.': 'gewoon' }],
++    niet: ['verbaasd', 'Je zag het niet. En toch kwam je er precies aan de goede kant weer uit. Knap gemikt.', {
++     'Een soort zesde zintuig.': 'zintuig', 'Goed, ik zag het wel.': 'gewoon' }],
++    droom: ['blij', 'Altijd dezelfde. Ik ben zelf het poortje, en iedereen wil erdoor.', {
++     'Dat klinkt vermoeiend.': 'moe', 'Kwam ik er ook in voor?': 'voorspeld' }],
++    werkt: ['blij', 'Bij jou wel. Er zijn er ook die gaan dansen. Die laat ik eerst uitdansen.', {
++     'Mag dat nog?': 'dansen', 'Ik los het liever op.': 'gewoon' }],
++    gewoon: ['neutraal', 'Dan doen we alsof je net binnenkomt. Welkom op het station. Waar kan ik je mee helpen?', {
++     'Ik wil graag inchecken.': 'inchecken', 'Eén kaartje, alsjeblieft.': 'kaartje', 'Een boete, denk ik.': 'boete' }],
++    zintuig: ['neutraal', 'Vraag dat zintuig dan eens waar je kaartje is.', {
++     'Het zegt: er is geen kaartje.': 'gewoon', 'Het geeft geen antwoord.': 'smoes' }],
++    moe: ['blij', 'Dat is het. En jij kunt me blij maken met één klein piepje.', {
++     'Dat piepje krijg je.': 'inchecken', 'Ik heb geen pas bij me.': 'kaartje' }],
++    voorspeld: ['verbaasd', 'Nu je het zegt. Er was iemand die zonder piep binnenkwam. Zelfde jas.', {
++     'Dan was het dus voorbestemd.': 'smoes', 'Zeg die iemand dat het me spijt.': 'boete' }],
++    dansen: ['blij', 'Ga je gang. … Goed. Dat was kort. Nu graag piepen of betalen.', {
++     'Dan piep ik.': 'inchecken', 'Dan betaal ik.': 'boete' }],
++    inchecken: ['blij', 'Dank je. Dat is een veel mooier geluidje. Daar kan ik op slapen.',
++      { weerzien: 'Ik heb heel goed geslapen. Geen alarm, alleen maar nette piepjes. Een ervan was jij.' }],
++    kaartje: ['blij', 'Komt goed. Zoek een automaat en neem de tijd. Ik geef mijn oren intussen even rust.',
++      { weerzien: 'Hoor je dat? Niks. Daar heb jij aan meegewerkt.' }],
++    boete: ['neutraal', 'Een boete in speelgeld. De som is klein, het gebaar is groot.',
++      { weerzien: 'Ik heb over je gedroomd. Je betaalde in knopen. Het was eigenlijk best mooi.' }],
++    smoes: ['blij', 'Dat schrijf ik op. En ik voorspel ook iets: de volgende keer check jij in.',
++      { weerzien: 'Zeg het maar, kwam mijn voorspelling uit? Niet jokken, ik ken je zintuig.' }],
++  }),
++
++  gesprek('poort-netjes',
++    { over: 'dagelijks', titel: 'Iets vervelends, heel aardig gevraagd', rol: 'service', als: { gebeurt: 'zwartrijden' } }, {
++    begin: ['neutraal', 'Dag. Ik kom je iets vervelends vragen, en ik doe het zo aardig mogelijk. Heb jij ingecheckt?', {
++     'Nee.': 'nee', 'Volgens mij wel?': 'wel', 'Je doet het heel aardig.': 'lief' }],
++    nee: ['blij', 'Zo. Dat is er in één keer uit. Meestal krijg ik eerst een tante die ziek is.', {
++     'Mijn tante is kerngezond.': 'tante', 'Ik had het geld even niet.': 'geld' }],
++    wel: ['neutraal', 'Dat denken er meer. Alleen denkt het poortje van niet, en dat kan goed onthouden.', {
++     'Dan ging het vanzelf mis.': 'per', 'Oké. Ik wist het best.': 'nee' }],
++    lief: ['blij', 'Dank je. Ik oefen thuis, op de kat. Maar je hebt nog geen antwoord gegeven.', {
++     'Nee, ik heb niet ingecheckt.': 'nee', 'Wat zegt de kat?': 'kat' }],
++    tante: ['blij', 'Fijn, doe haar de groeten. En wat gaan wij tweeën nu doen?', {
++     'Ik ga alsnog inchecken.': 'inchecken', 'Schrijf maar een boete uit.': 'boete' }],
++    geld: ['neutraal', 'Dat kan gebeuren. En dan is het niet leuk om hier zo aangesproken te worden.', {
++     'Kunnen we iets regelen?': 'kaartje', 'Mag het voor één keer?': 'smoes' }],
++    per: ['neutraal', 'Als het druk is, gaat dat zo. Je kunt het nu gewoon goedmaken.', {
++     'Dat doe ik meteen.': 'inchecken', 'Dan koop ik een kaartje.': 'kaartje' }],
++    kat: ['neutraal', 'Die kijkt dan weg. Zo weet ik dat ze ook niet heeft ingecheckt.', {
++     'Ze heeft het van iemand geleerd.': 'smoes', 'Ik doe het beter dan de kat.': 'inchecken' }],
++    inchecken: ['blij', 'Dank je. Voor je het weet is het een gewoonte, en dan komt niemand je meer iets vragen.',
++      { weerzien: 'Ik hoef niks te vragen vandaag. Dag, fijne reis. Heerlijk is dat.' }],
++    kaartje: ['blij', 'Zoek een automaat, dan kijken we wat er voor je klopt. Kom je er niet uit, dan kom je naar mij.',
++      { weerzien: 'Lukte het, met dat kaartje? Je weet me te vinden als er iets is.' }],
++    boete: ['neutraal', 'Eén boete in speelgeld. Ik heb er een vriendelijk handschrift voor.',
++      { weerzien: 'Je bent me niet vergeten, zie ik. Kwam het door mijn handschrift?' }],
++    smoes: ['blij', 'Voor één keer dan. Ik onthou gezichten, hoor. Dat van jou zit nu naast dat van de kat.',
++      { weerzien: 'Ik heb thuis over je verteld. De kat keek weg.' }],
++  }),
++];
+diff --git a/src/gesprekken/verhalen/incident/poortGlip.ts b/src/gesprekken/verhalen/incident/poortGlip.ts
+new file mode 100644
+index 00000000..b6b33887
+--- /dev/null
++++ b/src/gesprekken/verhalen/incident/poortGlip.ts
+@@ -0,0 +1,83 @@
++import { gesprek } from '@/lib/gesprek/schrijf';
++
++/** Iemand van de NS komt naar je toe omdat je achter een ander aan door het poortje glipte. */
++export default [
++  gesprek('glip-schaduw',
++    { over: 'ov', titel: 'Twee mensen, één piep', rol: 'service', als: { gebeurt: 'zwartrijden', hoe: 'meegeglipt' } }, {
++    begin: ['blij/kijken', 'Even tellen. Ik zag twee mensen en ik hoorde één piep. Wie van jullie was de piep?', {
++     'Die ander.': 'ander', 'Ik was een schaduw.': 'schaduw', 'Kun je echt zo goed tellen?': 'tellen' }],
++    ander: ['neutraal', 'Dan was jij het stille stuk erachteraan.', { 'Ik ben altijd wat stil.': 'stil', 'Het ging heel vlug.': 'keus' }],
++    schaduw: ['blij', 'Schaduwen reizen gratis, dat is waar. Maar die van jou heeft schoenen aan.', {
++     'Hij krijgt snel koude voeten.': 'voeten', 'Goed. Ik ben een mens.': 'keus' }],
++    tellen: ['blij', 'Tot twee wel. Bij drie moet er een collega bij komen.', {
++     'Dan had ik een derde mee moeten nemen.': 'derde', 'Het klopt. Ik glipte mee.': 'keus' }],
++    stil: ['blij', 'Dat siert je. Alleen vindt het poortje jou net iets té stil.', {
++     'Hoe maak ik dan geluid?': 'keus', 'Ik kan ook fluiten.': ['smoes', 'Dat klonk mooi. Het poortje bleef er koud onder.'] }],
++    voeten: ['verbaasd', 'Dit gesprek heb ik nog nooit gevoerd, en ik werk hier al lang.', {
++     'Dan is het tijd voor de waarheid.': 'keus', 'Mag ik daarom door?': 'smoes' }],
++    derde: ['blij', 'Dan had ik nu drie mensen en één piep. Je maakt van mij een rekenmachine.', {
++     'Ik maak de som kloppend.': 'inchecken', 'Wat kost een foute som?': 'boete' }],
++    keus: ['neutraal', 'We maken het gelijk. Jij piept ook, of je koopt een kaartje, of ik schrijf een boete in speelgeld.', {
++     'Ik piep ook.': 'inchecken', 'Ik koop er een.': 'kaartje', 'Schrijf maar.': 'boete' }],
++    inchecken: ['blij', 'Twee mensen, twee piepen. Kijk, zo ga ik vanavond met een gerust hart naar huis.',
++      { weerzien: 'Eén mens, één piep. Je bent mijn favoriete som van vandaag.' }],
++    kaartje: ['blij', 'Prima. Dan ben je op papier ook echt iemand, en niet alleen de achterkant van een ander.',
++      { weerzien: 'Hé, daar ben je weer. Helemaal in je eentje dit keer. Knap hoor.' }],
++    boete: ['neutraal', 'Eén boete in speelgeld, op naam van: de tweede.',
++      { weerzien: 'De tweede! Loop maar door, je was de eerste vandaag.' }],
++    smoes: ['blij', 'Je krijgt punten voor de moeite. En de volgende keer graag een eigen piep.',
++      { weerzien: 'Ik vertel het nog steeds, van jou en die piep. Thuis geloven ze me niet.' }],
++  }),
++
++  gesprek('glip-samen',
++    { over: 'ontmoeting', titel: 'Horen jullie bij elkaar?', rol: 'service', als: { gebeurt: 'zwartrijden', hoe: 'meegeglipt' } }, {
++    begin: ['blij/kijken', 'Jij liep wel heel dicht op die ander. Zijn jullie samen?', {
++     'Ja, al jaren.': 'jaren', 'Nee, ik ken die persoon niet.': 'niet', 'Was dat te dichtbij?': 'dicht' }],
++    jaren: ['blij', 'Wat leuk! Dan weet je vast ook hoe diegene heet.', { 'Eh… Piet?': 'piet', 'Goed. We zijn niet samen.': 'niet' }],
++    niet: ['neutraal', 'Dat dacht ik al. Want die keek om met een gezicht van: er zit iemand in mijn jas.', {
++     'Zo dichtbij was het niet.': 'dicht', 'Ik had geen kaartje. Sorry.': 'eerlijk' }],
++    dicht: ['verbaasd', 'Er paste nog net een krant tussen. Een dunne.', {
++     'Ik hou van gezelligheid.': 'gezellig', 'Dat was niet zo netjes van me.': 'eerlijk' }],
++    piet: ['neutraal', 'Piet. Zal ik hem even roepen? Dan kijken we of hij omkijkt.', {
++     'Nee! Niet roepen.': 'eerlijk', 'Roep maar.': 'roepen' }],
++    roepen: ['blij', 'PIET! … Er keken er drie om. Die van jou niet.', {
++     'Dan heet hij anders.': 'smoes', 'Goed, je hebt gewonnen.': 'eerlijk' }],
++    gezellig: ['blij', 'Dat mag. Alleen doet het poortje niet aan gezelligheid. Dat doet één mens per keer.', {
++     'Een beetje streng.': 'smoes', 'Dan doe ik het over, alleen.': 'inchecken' }],
++    eerlijk: ['blij', 'Dank je. Dat je het zegt, scheelt de helft. Voor de andere helft zijn er drie manieren.', {
++     'Alsnog inchecken?': 'inchecken', 'Een kaartje kopen?': 'kaartje',
++      'Een boete?': ['boete', 'In speelgeld, ja. Echt geld heb ik niet bij me.'] }],
++    inchecken: ['blij', 'Heel goed. En nu mag je de hele rit naast wie je maar wilt.',
++      { weerzien: 'Vandaag kwam je in je eentje binnen. En je kijkt zo tevreden.' }],
++    kaartje: ['blij', 'Goed idee. Eentje is genoeg. Voor Piet hoef je niks te doen.',
++      { weerzien: 'Hoe is het met Piet? Nog steeds geen familie?' }],
++    boete: ['neutraal', 'Eén boete in speelgeld. En hou een beetje afstand tot je voorganger, net als op de weg.',
++      { weerzien: 'Netjes afstand gehouden. Er pasten wel vier kranten tussen.' }],
++    smoes: ['blij', 'Ik laat het deze keer bij een goed gesprek. Dat is ook een soort boete, als je haast hebt.',
++      { weerzien: "Zin in nog zo'n gesprek? Nee? Dan ga je nu vast zelf piepen." }],
++  }),
++
++  gesprek('glip-eendje',
++    { over: 'grappig', titel: 'Net een jong eendje', rol: 'service', als: { gebeurt: 'zwartrijden', hoe: 'meegeglipt' } }, {
++    begin: ['blij', "Weet je waar je mij net aan deed denken? Aan zo'n klein eendje, achter de moeder aan.", {
++     'Kwak.': 'kwak', 'Dat is niet aardig.': 'aardig', 'Ik volgde gewoon de stroom.': 'stroom' }],
++    kwak: ['blij', 'Ha! Daar heb ik geen formulier voor. Wel een vraag: heb je een kaartje?', {
++     'Kwak.': 'nogkwak', 'Nee. Dat heb ik niet.': 'opties' }],
++    aardig: ['neutraal', 'Je hebt gelijk. Eendjes zijn schattig, maar jij hebt niet ingecheckt.', {
++     'Dat klinkt erger.': 'opties', 'Doe toch maar het eendje.': 'kwak' }],
++    stroom: ['neutraal', 'De stroom had een pas bij zich. Jij niet, volgens dat alarm.', {
++     'Wie zegt dat?': 'alarm', 'Klopt. En nu?': 'opties' }],
++    nogkwak: ['neutraal', 'Ik kan dit de hele dag. Ik heb een neefje van drie.', { 'Je wint.': 'opties', 'Kwak kwak.': 'smoes' }],
++    alarm: ['blij', 'Het piept, het loeit, en het heeft nog nooit iets gezegd om lollig te doen.', {
++     'Dan geloof ik het alarm.': 'opties', "Zo'n ding kan ook stuk zijn.": ['smoes', 'Deze niet. Ik heb hem gisteren nog afgestoft.'] }],
++    opties: ['neutraal', 'Drie vijvers, kies er een. Inchecken, een kaartje, of een boete in speelgeld.', {
++     'De eerste vijver.': 'inchecken', 'De tweede.': 'kaartje', 'De derde, dan maar.': 'boete' }],
++    inchecken: ['blij', 'Dapper eendje. Zelf piepen, zelf naar binnen. Ze worden zo snel groot.',
++      { weerzien: 'Kijk nou, helemaal zelfstandig. Ik moet even slikken.' }],
++    kaartje: ['blij', 'Heel goed. Loop maar naar een automaat. In een rechte lijn, je weet hoe dat moet.',
++      { weerzien: 'Met een eigen kaartje! En er loopt vandaag niemand voor je uit.' }],
++    boete: ['blij', 'Eén boete in speelgeld. Brood mag ik niet aannemen.', { weerzien: 'Daar hebben we het eendje weer. Alles droog?' }],
++    smoes: ['blij', 'Goed, je krijgt een waarschuwing. In het eends: kwak, maar dan met een vinger omhoog.',
++      { weerzien: 'Kwak. Zo, dan hoef jij niet te beginnen.' }],
++  }),
++];
+diff --git a/src/gesprekken/verhalen/incident/poortSprong.ts b/src/gesprekken/verhalen/incident/poortSprong.ts
+new file mode 100644
+index 00000000..95470607
+--- /dev/null
++++ b/src/gesprekken/verhalen/incident/poortSprong.ts
+@@ -0,0 +1,91 @@
++import { gesprek } from '@/lib/gesprek/schrijf';
++
++/** Iemand van de NS komt naar je toe omdat je over het poortje sprong. De naam van het einde zegt wat je kiest. */
++export default [
++  gesprek('poort-cijfer',
++    { over: 'ov', titel: 'Een cijfer voor je sprong', rol: 'service', als: { gebeurt: 'zwartrijden', hoe: 'gesprongen' } }, {
++    begin: ['blij/kijken', 'Hallo daar. Mooie sprong. Alleen gaat dat poortje ook gewoon open, wist je dat?', {
++     'Het was een ongelukje.': 'ongeluk', 'Ik had haast.': 'haast', 'Krijg ik er een cijfer voor?': 'cijfer' }],
++    ongeluk: ['verbaasd', 'Over een poortje, met een aanloop. Je struikelde dus omhoog?', {
++     'Eh… ja. Omhoog.': 'omhoog', 'Goed dan. Ik sprong gewoon.': 'keus' }],
++    haast: ['neutraal', 'Dat snap ik. Alleen is dat alarm nog sneller dan jij. En nu zijn we allebei laat.', {
++     'Wat moet ik doen?': 'keus', 'Mijn trein komt zo!': 'trein' }],
++    cijfer: ['blij', 'Voor de afzet een zeven. Voor het inchecken een nul.', {
++     'Een zeven is voldoende.': 'zeven', 'Hoe haal ik die nul op?': 'keus' }],
++    omhoog: ['neutraal', 'In al mijn jaren hier heb ik nog nooit iemand omhoog zien struikelen. Nog één keer, maar nu met de waarheid?', {
++     'Ik had geen kaartje.': 'keus', 'Ik hou het op omhoog.': 'smoes' }],
++    trein: ['neutraal', 'Dan maken we het kort. Inchecken duurt één piep.', {
++     'Eén piep. Doe ik.': 'inchecken', 'En als ik niet wil?': 'boete' }],
++    zeven: ['blij', 'Voor gym wel. Voor de trein niet.', {
++     'Dan koop ik een kaartje.': 'kaartje', 'Dan ga ik voor een acht.': ['boete', 'Ik hoorde een aanloop in je stem. Niet doen.'] }],
++    keus: ['neutraal', 'Je mag kiezen. Alsnog inchecken, een kaartje kopen, of een boete. In speelgeld, dat wel.', {
++     'Ik check in.': 'inchecken', 'Ik koop een kaartje.': 'kaartje', 'Doe de boete maar.': 'boete' }],
++    inchecken: ['blij', 'Mooi. Hou je pas er gewoon tegenaan. Het poortje is niet boos, het piept alleen graag.',
++      { weerzien: 'Beide voeten op de grond vandaag. Het poortje vroeg nog naar je.' }],
++    kaartje: ['blij', 'Goed zo. Zoek even een automaat. Met een kaartje hoef je nergens meer overheen.',
++      { weerzien: 'Kijk, daar gaat iemand gewoon ergens doorheen. Prachtig om te zien.' }],
++    boete: ['neutraal', 'Eén boete, in speelgeld. Bij opmerkingen schrijf ik: nette landing.',
++      { weerzien: 'De springer! Ik heb je landing nog een keer nagedaan. Mijn knie vond het niks.' }],
++    smoes: ['neutraal', 'Dan schrijf ik op: reden onbekend, ging vanzelf. En volgende keer neem je het deurtje.',
++      { weerzien: 'Nog omhoog gestruikeld de laatste tijd? Ik let er nu op bij iedereen.' }],
++  }),
++
++  gesprek('poort-horde',
++    { over: 'sport', titel: 'Train je voor de Spelen?', rol: 'service', als: { gebeurt: 'zwartrijden', hoe: 'gesprongen' } }, {
++    begin: ['blij/kijken', 'Even voor mijn administratie. Train jij voor de Spelen, of had je geen kaartje?', {
++     'Voor de Spelen.': 'spelen', 'Geen kaartje.': 'eerlijk', 'Mag ik een advocaat?': 'advocaat' }],
++    spelen: ['blij', 'Dan ben je hier verkeerd. Bij horden staan er tien achter elkaar. En die zijn niet van glas.', {
++     'Ik begin klein.': 'klein', 'Betrapt.': 'eerlijk' }],
++    eerlijk: ['blij', 'Kijk, dat is lekker duidelijk. Dat scheelt ons een heel toneelstuk.', {
++     'Je bent niet boos?': 'boos', 'Hoe lossen we het op?': 'oplossen' }],
++    advocaat: ['verbaasd', 'Voor een poortje? Dan moet die er zelf ook wel doorheen kunnen.', {
++     'Laat maar. Ik had geen kaartje.': 'eerlijk', 'Hij kan heel hoog springen.': 'hoog' }],
++    klein: ['neutraal', 'Begin dan met inchecken. Dat is een korte beweging, uit de pols. Iedereen kan het leren.', {
++     'Goed, ik probeer het.': 'inchecken', 'Is dat ook een sport?': 'oplossen' }],
++    boos: ['neutraal', 'Ik niet. Ik schrik alleen van dat alarm. Elke keer. Ik had net koffie.', {
++     'Sorry van je koffie.': 'oplossen', 'Zit het op je broek?': 'broek' }],
++    hoog: ['blij', 'Een kantoor vol springers. Daar hoor ik graag meer over, terwijl jij je kaartje pakt.', {
++     'Ik heb er geen.': 'oplossen', 'Hij belt je nog.': 'smoes' }],
++    broek: ['verdrietig', 'Een beetje. De vlek lijkt op Frankrijk.', {
++     'Dan koop ik voor mijn straf een kaartje.': 'kaartje', 'Een boete is wel het minste.': 'boete' }],
++    oplossen: ['neutraal', 'Simpel. Inchecken, een kaartje, of een boete in speelgeld. Van alle drie word je weer een gewone reiziger.', {
++     'Dan check ik in.': 'inchecken', 'Een kaartje.': 'kaartje', 'Geef mij de boete.': 'boete' }],
++    inchecken: ['blij', 'Pas ertegen, piep, en klaar. Je hoeft er niet eens voor op te warmen.',
++      { weerzien: 'Goede techniek vandaag. Rustig, uit de pols. Je hebt geoefend.' }],
++    kaartje: ['blij', 'Een goede keus. Daar kun je de hele rit op teren, zonder om te kijken.',
++      { weerzien: 'Je loopt heel anders met een kaartje op zak. Een stuk minder hordelopen.' }],
++    boete: ['blij', 'Eén boete in speelgeld. Als je er vier hebt, krijg je niks. Dat moet je dus niet willen.',
++      { weerzien: 'Spaar je nog door, voor die vier? Ik raad het je af.' }],
++    smoes: ['neutraal', 'Zeg maar dat hij via het poortje moet komen. En doe jij dat dan ook even.',
++      { weerzien: 'Je advocaat heeft nog niet gebeld. Hij hangt zeker ergens in de lucht.' }],
++  }),
++
++  gesprek('poort-broek',
++    { over: 'grappig', titel: 'Is je broek nog heel?', rol: 'service', als: { gebeurt: 'zwartrijden', hoe: 'gesprongen' } }, {
++    begin: ['verbaasd', 'Ho, wacht even! Is je broek nog heel? Dat vraag ik altijd als eerste.', {
++     'Ja, gelukkig.': 'heel', 'Eh. Even voelen.': 'voelen', 'Waarom vraag je dat?': 'waarom' }],
++    heel: ['blij', 'Dan heb je geluk gehad. Dat poortje eet zakken. Vorige week nog een hele portemonnee.', {
++     'Eet hij ook kaartjes?': 'eten', 'Ik zal het niet meer doen.': 'beloofd' }],
++    voelen: ['neutraal', 'Neem de tijd. Ik kijk wel even naar de klok.', { 'Hij is heel.': 'heel', 'Er zit een scheurtje.': 'scheur' }],
++    waarom: ['neutraal', 'Vorige maand bleef er iemand met zijn zak hangen. Op zijn tenen. We hebben gepraat tot de monteur er was.', {
++     'Waarover?': 'monteur', 'Dan had ik dus geluk.': 'heel' }],
++    eten: ['blij', 'Graag zelfs. Hij geeft ze ook weer terug, en dan gaat hij open. Zo is hij ooit bedoeld.', {
++     'Dan geef ik hem mijn pas.': 'inchecken', 'Ik heb niks om te geven.': 'leeg' }],
++    beloofd: ['neutraal', 'Dat is fijn om te horen. Alleen ben je nu wel binnen, zonder piep.', {
++     'Ik ga terug om te piepen.': 'inchecken', 'Is een belofte niet genoeg?': 'smoes' }],
++    scheur: ['verdrietig', 'Ach. En dat voor een poortje dat gewoon opengaat. Dat is zuur.', {
++     'Ik ben al genoeg gestraft.': 'smoes', 'Eigen schuld. Geef me een boete.': 'boete' }],
++    monteur: ['blij', 'Over zijn moeder, en over lijm. Hij had al die tijd gewoon een pas bij zich. In die zak.', {
++     'In díé zak?': 'leeg', 'Arme man.': ['leeg', 'Hij lacht er nu om. Hij draagt alleen nog zakken met een knoop.'] }],
++    leeg: ['neutraal', 'En jij? Zit er bij jou iets in je zak waar het poortje blij van wordt?', {
++     'Mijn pas. Ik check in.': 'inchecken', 'Nee. Ik koop een kaartje.': 'kaartje', 'Alleen een boete past er nog in.': 'boete' }],
++    inchecken: ['blij', 'Dan maak je hem heel gelukkig. Luister maar naar die piep, dat is puur plezier.',
++      { weerzien: 'Broek heel, pas gescand. Zo zie ik mijn mensen graag.' }],
++    kaartje: ['blij', 'Verstandig. Stop het in je andere zak, voor de zekerheid.',
++      { weerzien: 'Welke zak was het ook weer? Goed zo. Die andere.' }],
++    boete: ['neutraal', 'In speelgeld dan. Vouw hem dubbel, dan is hij ook handig als lapje.',
++      { weerzien: 'Zit de boete er nog op? Mooi genaaid, zeg.' }],
++    smoes: ['blij', 'Vooruit. Je krijgt een waarschuwing met een glimlach. Die krijg je maar één keer.',
++      { weerzien: 'Eén glimlach had je al gehad. Dit is een nieuwe. Verpest hem niet.' }],
++  }),
++];
+diff --git a/src/gesprekken/verhalen/incident/poortTrein.ts b/src/gesprekken/verhalen/incident/poortTrein.ts
+new file mode 100644
+index 00000000..1b60bbdf
+--- /dev/null
++++ b/src/gesprekken/verhalen/incident/poortTrein.ts
+@@ -0,0 +1,44 @@
++import { gesprek } from '@/lib/gesprek/schrijf';
++
++/** De conducteur hoorde al van het station dat je zonder kaartje binnen bent. Kort, want er zitten meer reizigers. */
++export default [
++  gesprek('trein-gebeld',
++    { over: 'ov', titel: 'Ze hadden al over je gebeld', rol: 'conducteur', als: { plek: ['trein'], gebeurt: 'zwartrijden' } }, {
++    begin: ['blij', 'Aha. Jij bent van dat poortje. Ze hebben me gebeld vanaf het station.', {
++     'Wat zeiden ze dan?': 'zeiden', 'Dat was iemand anders.': 'anders', 'Klopt. Dat was ik.': 'klopt' }],
++    zeiden: ['blij', 'Vlug ter been, en geen kaartje. Dat eerste zeiden ze met een beetje bewondering.', {
++     'Dat is aardig van ze.': 'klopt', 'Dan kan het iedereen zijn.': 'anders' }],
++    anders: ['neutraal', 'Zou kunnen. Alleen kijkt de rest van de coupé nu naar jou.', {
++     'Oké. Ik was het.': 'klopt', 'Ik heb een heel gewoon gezicht.': 'smoes' }],
++    klopt: ['neutraal', 'Goed. Dan ronden we het hier af. Een kaartje of een boete, wat wordt het?', {
++     'Een kaartje.': 'kaartje', 'Een boete, eerlijk is eerlijk.': 'boete', 'Mag ik ook gewoon uitstappen?': 'uit' }],
++    uit: ['neutraal', 'Straks, op een station. En tot die tijd reis je mee, dus tot die tijd hoort er een kaartje bij.', {
++     'Dan maar een kaartje.': 'kaartje', 'Goed, de boete.': 'boete' }],
++    kaartje: ['blij', 'Koop hem maar op je telefoon. Ik kom straks nog langs, dan doen we alsof we elkaar niet kennen.',
++      { weerzien: 'Goedendag. Wij kennen elkaar niet. Mag ik je kaartje zien?' }],
++    boete: ['neutraal', 'In speelgeld, dus je avondeten is veilig. En nu lekker naar buiten kijken.',
++      { weerzien: 'Kijk eens aan. Vandaag heeft er niemand over je gebeld.' }],
++    smoes: ['blij', 'Dan zeg ik het tegen dat gewone gezicht: de volgende keer eerst piepen.',
++      { weerzien: 'Dat gezicht ken ik. Heel gewoon. Het reisde de vorige keer ook mee.' }],
++  }),
++
++  gesprek('trein-gezocht',
++    { over: 'grappig', titel: 'Heb jij iemand gezien?', rol: 'conducteur', als: { plek: ['trein'], gebeurt: 'zwartrijden' } }, {
++    begin: ['blij/kijken', 'Niet schrikken. Ik zoek iemand die zonder kaartje binnenkwam. Heb jij iemand gezien?', {
++     'Die ging die kant op.': 'kant', 'Dat ben ik.': 'ben', 'Hoe ziet die eruit?': 'uit' }],
++    kant: ['neutraal', 'Daar kom ik net vandaan. Er zaten twee zusjes en een cello.', {
++     "Verdacht, zo'n cello.": 'cello', 'Goed. Ik was het.': 'ben' }],
++    ben: ['blij', 'Dank je. Ik had al drie coupés zin in dit gesprek. En nu het leuke deel: hoe maken we het goed?', {
++     'Met een kaartje.': 'kaartje', 'Met een boete.': 'boete' }],
++    uit: ['neutraal', 'Ongeveer zoals jij. Zelfs dezelfde schoenen. Wat een toeval, hè?', {
++     'Een heel populair model.': 'smoes', 'Betrapt aan mijn schoenen.': 'ben' }],
++    cello: ['verbaasd', 'Die had een kaartje. En een eigen stoel. Een voorbeeld voor ons allemaal.', {
++     'Dan leg ik het af tegen een cello.': 'ben', 'Hij speelt dat goed.': 'smoes' }],
++    kaartje: ['blij', 'Mooi. Dan sta je quitte met de cello. Regel het maar op je telefoon, ik wacht wel even.',
++      { weerzien: 'Je reist vandaag als een cello. Rechtop, en met kaartje.' }],
++    boete: ['neutraal', 'Eén boete in speelgeld. Ik streep je door op mijn lijstje, en dan is het klaar.',
++      { weerzien: 'Ik zocht vandaag niemand. En toch vond ik jou. Leuk.' }],
++    smoes: ['neutraal', 'Ik loop nog één rondje. Zie ik daarna deze schoenen weer, dan praten we verder.',
++      { weerzien: 'Nieuwe schoenen? Jammer. Aan die oude had ik je zo herkend.' }],
++  }),
++];
+diff --git a/src/gesprekken/voorbeeld.ts b/src/gesprekken/voorbeeld.ts
+index 0766caaf..a674060c 100644
+--- a/src/gesprekken/voorbeeld.ts
++++ b/src/gesprekken/voorbeeld.ts
+@@ -36,6 +36,7 @@ export function voorbeeld(als: Voorwaarden = {}): Omgeving {
+     ...(als.trein && { bestemming: 'Rotterdam Centraal', spoor: '2', vertrek: '12:41' }),
+     ...(als.uitval !== undefined && { uitval: als.uitval }),
+     ...(als.gebeurt && { gebeurt: [als.gebeurt] }),
++    ...(als.hoe && { hoe: als.hoe }),
+     ...(als.bij && { bij: [als.bij] }),
+     ...(als.rijdt !== undefined && { rijdt: als.rijdt }),
+     ...(als.ingecheckt !== undefined && { ingecheckt: als.ingecheckt }),
+diff --git a/src/lib/gesprek/index.ts b/src/lib/gesprek/index.ts
+index 5ee01f05..483a02ff 100644
+--- a/src/lib/gesprek/index.ts
++++ b/src/lib/gesprek/index.ts
+@@ -7,4 +7,5 @@ export { kiesNaastElkaar, NAAST_ELKAAR } from './naastElkaar';
+ export { maakPersoon } from './persoon';
+ export { getypt, leestijd, typtijd } from './tempo';
+ export * from './typen';
++export { uitkomstVan, UITKOMSTEN, type Uitkomst } from './uitkomst';
+ export { SPELER } from './zinnen';
+diff --git a/src/lib/gesprek/kies.ts b/src/lib/gesprek/kies.ts
+index 1fb47a77..b9c13e47 100644
+--- a/src/lib/gesprek/kies.ts
++++ b/src/lib/gesprek/kies.ts
+@@ -1,6 +1,6 @@
+ import { past, type Omgeving } from './omgeving';
+ import type { Geheugen, Ontmoeting } from './geheugen';
+-import type { Dienstactie, Dienstzinnen, Gesprek, Persoon, Voorwaarden } from './typen';
++import type { Dienstactie, Dienstzinnen, Gebeurtenis, Gesprek, Persoon, Voorwaarden } from './typen';
+ import { VERDER, WEERZIEN, WEERZIEN_ZONDER, WEIGERT } from './zinnen';
+ 
+ export type Toeval = () => number;
+@@ -11,6 +11,9 @@ export type Aanbod =
+   | { soort: 'gesprek'; gesprek: Gesprek; vanaf: string; inleiding: readonly string[] }
+   | { soort: 'weigert'; zegt: string };
+ 
++/** Komt iemand hiervoor naar je toe, dan gaat het daar eerst over. Het belangrijkste staat vooraan. */
++const EERST: readonly Gebeurtenis[] = ['zwartrijden', 'kaartcontrole'];
++
+ /** Recent gevoerde gesprekken komen pas terug als er niets nieuws meer is. */
+ function minstGehoord(lijst: readonly Gesprek[], gehad: readonly string[]): Gesprek[] {
+   const nieuw = lijst.filter(({ id }) => !gehad.includes(id));
+@@ -39,9 +42,10 @@ function passend(lijst: readonly Gesprek[], nu: Omgeving, persoon: Persoon, gehe
+     && past(deel.als, nu, eerder?.afgerond)
+     && deel.id !== eerder?.gesprek
+     && (!eerder || deel.los || deel.als?.na || persoon.rol));
+-  // Staat de conducteur voor je om je kaartje te zien, dan gaat het daar eerst over.
+-  const controle = kan.filter(({ als }) => als?.gebeurt === 'kaartcontrole');
+-  if (controle.length > 0) return minstGehoord(controle, geheugen.gehad);
++  for (const zaak of EERST) {
++    const hierover = kan.filter(({ als }) => als?.gebeurt === zaak);
++    if (hierover.length > 0) return minstGehoord(hierover, geheugen.gehad);
++  }
+   const eigen = kan.filter((deel) => !deel.aard || deel.aard.includes(persoon.aard));
+   const vervolg = eigen.concat(kan).filter((deel) => deel.als?.na && !geheugen.gehad.includes(deel.id));
+   if (vervolg.length > 0) return vervolg.slice(0, 1);
+diff --git a/src/lib/gesprek/omgeving.ts b/src/lib/gesprek/omgeving.ts
+index 97ef98e9..b6b27f2a 100644
+--- a/src/lib/gesprek/omgeving.ts
++++ b/src/lib/gesprek/omgeving.ts
+@@ -1,7 +1,7 @@
+ import { feestdag } from '@/lib/tijd/feestdagen';
+ import { nederlandseTijd } from '@/lib/nederlandseTijd';
+ import type { Drukte, Weer } from '@/services/ov/types';
+-import type { Feest, Gebeurtenis, Houding, Nabij, Plek, Slot, Slots, Spullen, Voorwaarden, Weersoort } from './typen';
++import type { Feest, Gebeurtenis, Houding, Nabij, Plek, Slot, Slots, Spullen, Voorwaarden, Weersoort, Zwartgang } from './typen';
+ 
+ /** Echte gegevens van nu. Laat weg wat je niet zeker weet. */
+ export interface Omgeving {
+@@ -22,6 +22,8 @@ export interface Omgeving {
+   uitval?: boolean;
+   /** Wat er nu echt te zien is, binnen een paar meter. */
+   gebeurt?: readonly Gebeurtenis[];
++  /** Hoort bij `zwartrijden`. */
++  hoe?: Zwartgang;
+   bij?: readonly Nabij[];
+   /** Weglaten buiten de trein. */
+   rijdt?: boolean;
+@@ -81,6 +83,7 @@ export function past(als: Voorwaarden | undefined, nu: Omgeving, afgerond: reado
+     als.uitval === undefined || als.uitval === nu.uitval,
+     als.sirene === undefined || als.sirene === sirene,
+     !als.gebeurt || (nu.gebeurt?.includes(als.gebeurt) ?? false),
++    !als.hoe || als.hoe === nu.hoe,
+     !als.bij || (nu.bij?.includes(als.bij) ?? false),
+     als.rijdt === undefined || als.rijdt === nu.rijdt,
+     als.ingecheckt === undefined || als.ingecheckt === nu.ingecheckt,
+diff --git a/src/lib/gesprek/typen.ts b/src/lib/gesprek/typen.ts
+index 9c082621..304a5968 100644
+--- a/src/lib/gesprek/typen.ts
++++ b/src/lib/gesprek/typen.ts
+@@ -34,13 +34,16 @@ export interface Persoon {
+ 
+ export type Plek = 'perron' | 'hal' | 'trein' | 'buiten' | 'winkel' | 'stalling';
+ /** Wat er vlakbij te zien is terwijl je praat, of net te zien was. */
+-export const GEBEURTENISSEN = ['rij', 'afval', 'opgeraapt', 'schoonmaken', 'bezet', 'fietsKwijt', 'kaartcontrole'] as const;
++export const GEBEURTENISSEN = ['rij', 'afval', 'opgeraapt', 'schoonmaken', 'bezet', 'fietsKwijt', 'kaartcontrole', 'zwartrijden'] as const;
+ /**
+  * `rij`: wachten bij de zelfscan. `afval`: iemand liet iets vallen. `opgeraapt`: de speler ruimde iets op.
+  * `schoonmaken`: er is een schoonmaker bezig. `bezet`: wachten op de wc. `fietsKwijt`: iemand zoekt een fiets.
+  * `kaartcontrole`: de conducteur staat voor je en wil je kaartje zien.
++ * `zwartrijden`: jij ging zonder in te checken door een poortje en nu spreekt iemand van de NS je aan.
+  */
+ export type Gebeurtenis = (typeof GEBEURTENISSEN)[number];
++/** Hoe jij zonder in te checken door het poortje kwam. */
++export type Zwartgang = 'gesprongen' | 'meegeglipt';
+ /** Kramen van de weekmarkt in Delft, een voor elke soort waren. Ze staan buiten. */
+ export const KRAMEN = ['groentekraam', 'kaaskraam', 'broodkraam', 'stofkraam'] as const;
+ export type Marktkraam = (typeof KRAMEN)[number];
+@@ -85,6 +88,7 @@ export interface Voorwaarden {
+   /** Eerste maandag van de maand, rond de sirenetest van twaalf uur. */
+   sirene?: boolean;
+   gebeurt?: Gebeurtenis;
++  hoe?: Zwartgang;
+   bij?: Nabij;
+   /** Alleen in een trein die rijdt, of juist een die stilstaat. */
+   rijdt?: boolean;
+diff --git a/src/lib/gesprek/uitkomst.ts b/src/lib/gesprek/uitkomst.ts
+new file mode 100644
+index 00000000..79e62dad
+--- /dev/null
++++ b/src/lib/gesprek/uitkomst.ts
+@@ -0,0 +1,14 @@
++import type { Stand } from './motor';
++
++/** Wat je afspreekt met de NS, een agent of de eigenaar van een fiets. Zo heet ook de knoop waar het gesprek eindigt. */
++export const UITKOMSTEN = {
++  zwartrijden: ['inchecken', 'kaartje', 'boete', 'smoes'],
++} as const;
++export type Uitkomst = (typeof UITKOMSTEN)[keyof typeof UITKOMSTEN][number];
++
++const ALLE: readonly string[] = Object.values(UITKOMSTEN).flat();
++
++/** Wat er nu moet gebeuren, of null zolang jullie nog praten. Bij `smoes` kom je er zonder iets vanaf. */
++export function uitkomstVan({ knoop, klaar }: Pick<Stand, 'knoop' | 'klaar'>): Uitkomst | null {
++  return klaar === 'einde' && ALLE.includes(knoop) ? (knoop as Uitkomst) : null;
++}

@@ -1,0 +1,94 @@
+// Zet gespreksbestanden in vaste opmaak met regels tot 140 tekens.
+import { readFileSync, writeFileSync } from 'node:fs';
+const q = (s) => s.includes("'") ? (s.includes('"') ? '`' + s + '`' : `"${s}"`) : `'${s}'`;
+const sleutel = (k) => /^[a-z]\w*$/i.test(k) ? k : q(k);
+const lit = (v) => Array.isArray(v) ? `[${v.map(lit).join(', ')}]` : v && typeof v === 'object'
+  ? `{ ${Object.entries(v).map(([k, w]) => `${sleutel(k)}: ${lit(w)}`).join(', ')} }` : typeof v === 'string' ? q(v) : String(v);
+function vul(delen, begin, inspring, slot) {
+  const uit = []; let regel = begin;
+  delen.forEach((d, i) => {
+    const stuk = d + (i < delen.length - 1 ? ',' : slot);
+    const los = regel.trim() === '' || /[[{(]$/.test(regel);
+    const kandidaat = regel + (los && !regel.endsWith('{') ? '' : ' ') + stuk;
+    if (kandidaat.length <= 140) regel = kandidaat; else { uit.push(regel); regel = inspring + stuk;
+      const knipje = regel.length > 140 ? regel.indexOf(": ['") : -1;
+      if (knipje > 0) { const komma = regel.indexOf("', ", knipje) + 2; uit.push(regel.slice(0, komma)); regel = inspring + '  ' + regel.slice(komma + 1); } }
+  });
+  return [...uit, regel];
+}
+function knip(t) {
+  if (t.length <= 128) return [t];
+  const m = [...t.matchAll(/[.?!…]["”]? (?=[A-ZÉÍ'"0-9])/g)].map((x) => x.index + x[0].length - 1).filter((i) => i < 128);
+  if (!m.length) { console.log('NIET TE KNIPPEN', t); return [t]; }
+  const i = m.reduce((a, b) => (Math.abs(b - t.length / 2) < Math.abs(a - t.length / 2) ? b : a));
+  return [t.slice(0, i), ...knip(t.slice(i + 1))];
+}
+for (const f of process.argv.slice(2)) {
+  const bron = readFileSync(f, 'utf8');
+  const kop = bron.slice(0, bron.indexOf('export default'));
+  const lijf = bron.slice(bron.indexOf('export default') + 14).trim().replace(/;$/, '');
+  const items = new Function('gesprek', `return ${lijf}`)((...a) => a);
+  for (const [id, , kn] of items) for (const [i, n, k, r, nieuw] of (globalThis.patch ??= laad())) if (i === id) {
+    const deel = kn[n]; if (!deel) { console.log('GEEN KNOOP', id, n); continue; }
+    const o = deel.at(-1); const paren = Object.entries(o); const p = paren[k - 1]; if (!p) { console.log('GEEN KEUZE', id, n, k); continue; }
+    if (nieuw) p[0] = nieuw; if (r) p[1] = [Array.isArray(p[1]) ? p[1][0] : p[1], r];
+    deel[deel.length - 1] = Object.fromEntries(paren);
+  }
+  if (process.env.NIEUW) for (const l of readFileSync(process.env.NIEUW, 'utf8').split('\n').filter(Boolean)) {
+    const [kopje, gezicht, zegt, ...rest] = l.split(' | '); const [g, n, k, nm] = kopje.trim().split(' ');
+    const it = items.find(([id]) => id === g); if (!it) continue; (globalThis.gemaakt ??= new Set()).add(l); const kn = it[2];
+    const naam = n === '+' ? k : nm; if (kn[naam]) { console.log('BESTAAT AL', l.slice(0, 60)); continue; }
+    kn[naam] = [gezicht, zegt, rest[0][0] === '~' ? { weerzien: rest[0].slice(1).trim() } : Object.fromEntries(rest.map((x) => x.split(' => ').map((y) => y.trim())))];
+    if (n !== '+') { const o = kn[n].at(-1); const p = Object.entries(o)[k - 1]; if (!p) { console.log('GEEN KEUZE', l.slice(0, 60)); continue; } o[p[0]] = naam; }
+  }
+  if (process.env.TAKKEN) for (const l of readFileSync(process.env.TAKKEN, 'utf8').split('\n').filter(Boolean)) {
+    const [kopje, gezicht, zegt, weerzien] = l.split(' | '); const [g, n, k, wens] = kopje.split(' ');
+    const it = items.find(([id]) => id === g); if (!it) continue; const kn = it[2]; const o = kn[n]?.at(-1);
+    const paar = o && Object.entries(o)[k - 1]; if (!paar || !weerzien) { console.log('TAK MIS', l); continue; }
+    let naam = wens; while (kn[naam]) naam += '2';
+    if (weerzien.length > 140) console.log('LANG WEERZIEN', weerzien.length, l);
+    o[paar[0]] = naam; kn[naam] = [gezicht, zegt, { weerzien }];
+  }
+  if (process.env.WIJZIG) for (const l of readFileSync(process.env.WIJZIG, 'utf8').split('\n').filter((x) => x.trim() && !x.startsWith('//'))) {
+    const i = l.indexOf(' | '); const [g, n, op] = l.slice(0, i).trim().split(/ +/); const t = l.slice(i + 3).trim();
+    const it = items.find(([id]) => id === g); if (!it) continue; (globalThis.gedaan ??= new Set()).add(l);
+    if (n === '@id') { it[0] = t; continue; } if (n[0] === '@') { if (t === '-') delete it[1][n.slice(1)]; else it[1][n.slice(1)] = t[0] === '{' || t[0] === '[' ? JSON.parse(t) : t; continue; }
+    const deel = it[2][n]; if (!deel) { console.log('GEEN KNOOP', l); continue; } const o = typeof deel.at(-1) === 'object' ? deel.at(-1) : null;
+    if (!op) it[2][n] = [deel[0], t, ...(o ? [o] : [])];
+    else if (op === '=') deel[0] = t; else if (op === '~') { if (o) o.weerzien = t; else deel.push({ weerzien: t }); }
+    else { const p = Object.entries(o); const q2 = p[parseInt(op.slice(1)) - 1]; if (!q2) { console.log('GEEN KEUZE', l); continue; }
+      if (op.endsWith('>')) q2[1] = [Array.isArray(q2[1]) ? q2[1][0] : q2[1], t]; else if (op.endsWith('*')) q2[1] = t; else q2[0] = t; deel[deel.length - 1] = Object.fromEntries(p); }
+  }
+  const blok = items.map(([id, k, kn]) => {
+    let r = vul([q(id), ...[`{ ${Object.entries(k).map(([a, b]) => `${a}: ${lit(b)}`).join(', ')} }`]], '  gesprek(', '    ', ', {');
+    if (r.some((x) => x.length > 140)) {
+      const e = Object.entries(k).map(([a, b]) => `${a}: ${lit(b)}`);
+      r = [`  gesprek(${q(id)}, {`, ...vul(e, '    ', '    ', ','), '  }, {'];
+    }
+    for (const [naam, [st, ...rest]] of Object.entries(kn)) {
+      const obj = typeof rest.at(-1) === 'object' ? rest.pop() : null;
+      rest.splice(0, rest.length, ...rest.flatMap(knip));
+      const w = obj && 'weerzien' in obj;
+      let regels = vul([q(st), ...rest.map(q)], `    ${naam}: [`, '      ', obj ? ',' : '],');
+      if (w) { const s = `{ weerzien: ${q(obj.weerzien)} }],`; regels = regels.at(-1).length + s.length < 140 ? [...regels.slice(0, -1), regels.at(-1) + ' ' + s] : ('      ' + s).length <= 140 ? [...regels, '      ' + s] : [...regels, '      { weerzien:', `        ${q(obj.weerzien)} }],`]; }
+      else if (obj) { const p = Object.entries(obj).map(([a, b]) => `${q(a)}: ${lit(b)}`);
+        if (regels.at(-1).length > 138) regels.push('     '); const heel = regels.at(-1) + ' { ' + p.join(', ') + ' }],'; regels = heel.length <= 140 ? [...regels.slice(0, -1), heel] : [...regels.slice(0, -1), regels.at(-1) + ' {', ...vul(p, '     ', '      ', ' }],').filter((x) => x.trim())]; }
+      r.push(...regels);
+    }
+    return [...r, '  }),'].join('\n');
+  });
+  const klaar = `${kop}export default [\n${blok.join('\n\n')}\n];\n`;
+  writeFileSync(f, klaar);
+  klaar.split('\n').filter((l) => l.length > 140).forEach((l) => console.log(l.length, l));
+  console.log(f, klaar.split('\n').length - 1, 'regels;', klaar.split('\n').filter((l) => l.length > 140).length, 'te lang;', items.length, 'gesprekken');
+}
+
+function laad() {
+  if (!process.env.PATCH) return [];
+  return readFileSync(process.env.PATCH, 'utf8').split('\n').filter(Boolean).map((l) => {
+    const m = l.match(/^(\S+) (\S+) (\d) (?:\[(.*?)\] ?)?(.*)$/); if (!m) throw new Error(l);
+    if (m[5].length > 135) console.log('LANG', l); return [m[1], m[2], +m[3], m[5], m[4]];
+  });
+}
+
+if (process.env.WIJZIG) for (const l of readFileSync(process.env.WIJZIG, 'utf8').split('\n').filter((x) => x.trim() && !x.startsWith('//'))) if (!globalThis.gedaan?.has(l)) console.log('NIET GEDAAN', l);

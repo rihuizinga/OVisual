@@ -1,0 +1,11 @@
+Onaf werk voor de gesprekken over zwartrijden, fietsdiefstal en de stad. Niets hiervan doet al mee in de app.
+Haal deze map weg voordat de tak naar main gaat.
+
+1. zwartrijden.patch.txt: code en tien gesprekken, klaar voor commit. Toepassen vanuit de hoofdmap:
+   git apply docs/overdracht/gesprek-stad/zwartrijden.patch.txt
+2. bron/: ruwe teksten voor politie, eigenaar en stad. Zet hulp/*.txt terug als .mjs in een kladmap buiten de repo en draai:
+   BRON=docs/overdracht/gesprek-stad/bron node <klad>/maak.mjs politie fietsEigenaar stadHuizen stadStraat stadStudenten \
+     stadToeristen stadOuders stadHonden stadBezorgers stadTerras
+   node <klad>/opmaak.mjs <de gemaakte bestanden>    (breekt lange regels en ballonnen)
+   node <klad>/keur.mjs docs/overdracht/gesprek-stad/bron   (telt knopen en zoekt losse eindjes)
+3. stadszinnen.ts.txt: wordt src/gesprekken/kort/stad.ts, met een eigen laadfunctie.

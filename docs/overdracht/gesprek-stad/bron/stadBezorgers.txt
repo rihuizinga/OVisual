@@ -1,0 +1,55 @@
+stad/stadBezorgers.ts
+Bezorgers onderweg, met net te weinig tijd en net te veel verhalen.
+# bezorger-huisnummer | werk | Een huisnummer dat er niet is | @B, @S
+begin-: Hé, woon jij hier? Ik zoek een huis tussen elf en dertien. Er is geen huis tussen elf en dertien. // Dan is het aan de overkant. > overkant / Bel eens bij elf aan. > elf / Misschien is het geheim. > geheim
+overkant-: Daar ben ik geweest. Daar begint het bij tachtig. Wie bedenkt dat? // Iemand met haast. > haast / Een sadist met een lijstje. > haast [Dan is het dezelfde als die van de bushaltes. Ik voel het.]
+elf: Gedaan. Een heel lieve mevrouw. Ze zei: "Dat is achterom, door de poort, langs de geit." // Een geit? > geit / En klopte dat? > geit
+geheim: Dat dacht ik ook. Op je tenen, drie keer kloppen, en dan schuift er een muur open. // Heb je geklopt? > klop / Wat bezorg je eigenlijk? > pakje
+haast: Dat moet wel. En ik ben de klos. Mijn teller loopt, en ik loop de andere kant op. // Bel de klant. > bellen / Bel eens bij elf aan. > elf
+geit!: Die geit bestaat! Hij at van mijn vestje. Maar twaalf was er niet. Wel een schuurtje met een bel. // Heb je aangebeld? > klop / Wat zat er in het pakje? > pakje
+klop: Er deed een jongen open met verf in zijn haar. "Ben ik twaalf?" zei hij. "Ik wist het niet." // Wat een vondst. > eindtwaalf / Woonde hij daar al lang? > eindtwaalf
+pakje-: Een huisnummer. Dat staat op de doos. Eén huisnummer, van messing. Ik zweer het je. // Dan kon je het niet vinden, nee. > eindnummer / Hang het zelf ergens op. > eindnummer
+bellen: Ik heb gebeld. Hij zegt: "Ik zie je lopen." En dan hangt hij op. // Zwaai eens rond. > eindzwaai / Hij zit dus hoog. > eindzwaai
+eindtwaalf: Drie jaar. Hij dacht dat hij gewoon nooit post kreeg. Ik heb hem even vastgehouden. ~~ Nummer twaalf krijgt nu elke week iets. Volgens mij bestelt hij het zodat ik langskom.
+eindnummer: Dat is dan mijn goede daad van vandaag. Hij krijgt het van me, en hij mag het zelf vastschroeven. ~~ Ik reed er net langs. Nummer twaalf! In messing! Hij hangt ondersteboven, maar toch.
+eindzwaai: … Ja! Daar! Een zolderraam, en een hand! Hé, ik kom eraan! Hou die geit vast! ~~ Hij zwaait nu altijd als ik door de straat kom. Ook als er niks voor hem is.
+
+# bezorger-scheve-pizza | werk | Eerst was het een ronde pizza | @B, @S
+begin!: Heb jij toevallig een geodriehoek? Ik heb een pizza die niet meer rond is. // Wat is er gebeurd? > gebeurd / Laat eens zien. > zien / Wat is hij nu dan? > vorm
+gebeurd-: Een duik van een stoeprand. Ik bleef overeind. De pizza niet. // En de doos? > zien / Jij bent heel, dat telt. > heel
+zien: Kijk. Alle champignons wonen nu links. Rechts is het een heel leeg land. // Verdeel ze opnieuw. > eerlijk / Zeg dat het kunst is. > kunst
+vorm-: Een halve maan. Met een baai erin. Als je hem kantelt, lijkt het op Texel. // Texel is duurder. > kunst / Draai de doos gewoon om. > eerlijk
+heel: Dat zegt mijn moeder ook. Dat zegt de klant alleen nooit. Die zegt: "Waar is de kaas?" // En waar is de kaas? > kaas / Vertel wat er gebeurd is. > eerlijk
+eerlijk-: Nee. Ik ga het gewoon zeggen. Eerlijk is eerlijk, en ik kan heel zielig kijken. // Doe eens voor. > eindzielig / Goed plan. > eindzielig
+kunst: "Texel bij avond. Tomaat op karton." Dan moet ik er ook nog mijn naam op zetten. // En fooi vragen. > eindkunst / Rechtsonder, in ketchup. > eindkunst
+kaas!: Die zit tegen het deksel. Hij heeft zich vastgehouden. Dat had ik ook gedaan. // Schraap hem er weer af. > eindkaas / Dan is het nu twee gerechten. > eindkaas
+eindzielig: Zo. Lip naar voren, helm een beetje scheef. Vorige keer kreeg ik er een punt van mee. ~~ Ze lachten zo hard dat ik mee moest eten. Aan de linkerkant.
+eindkunst: Als dit lukt, open ik een museum. Alleen dozen. Entree via de keuken. ~~ Ze hebben hem niet opgegeten. Ze hebben hem opgehangen! En toen toch maar wat besteld.
+eindkaas: Pizza, en daarbij een deksel met kaas. Dat is gewoon een voorgerecht. Dank je! ~~ Ze vroegen vandaag of die losse deksel er weer bij kon. Die losse deksel!
+
+# bezorger-bij-de-buren | werk | Altijd alles bij dezelfde buurman | @B, @S
+begin: Weet je wie de belangrijkste mens is van deze straat? Meneer op nummer vier. Die is altijd thuis. // Wat doet hij dan? > doet / Voor de pakjes? > pakjes / En als hij weg is? > weg
+doet: Opendoen. Dat is zijn vak. "Voor wie nu weer?" zegt hij. En dan straalt hij helemaal. // Heeft hij zelf wel post? > post / Een echt talent. > pakjes
+pakjes: Zijn gang is een magazijn. Er stond laatst een kajak. Hij zei: die is van drie hoog, die komt vanavond. // Hoe krijg je die naar boven? > kajak / Klaagt hij nooit? > klaagt
+weg!: Eén keer. Naar de kapper. De hele straat stond stil. Letterlijk, we stonden met vier busjes achter elkaar. // En toen kwam hij terug. > held / Hij moet een reserve hebben. > held
+post~: Nooit. Dat viel me op. Zeven jaar pakjes aannemen, en er was er niet één voor hem. // Dan sturen we hem iets. > sturen / Weet de straat dat? > sturen
+kajak: Dat vroeg hij ook. Ze gingen er samen mee naar buiten. Ze hebben hem toen maar in het water gelegd. // Slim. Dat scheelt sjouwen. > eindkajak / Voer hij mee? > eindkajak
+klaagt-: Hij zegt: "Dan zie ik nog eens iemand." Dat zegt hij zo gewoon dat je er thuis nog aan denkt. // Dat onthoud ik. > eindbel / Bel vaker aan dan nodig. > eindbel
+held: Met heel kort haar, en met zijn armen al vooruit. We hebben geklapt. Hij werd er rood van. Overal. // Dat gun ik hem. > eindbel / Ook op zijn hoofd. > eindbel
+sturen: Dat heb ik gedaan. Een doos. "Voor u," zei ik. Hij zei: "Voor wie?" "Voor ú." Hij moest even gaan zitten. // Wat zat erin? > einddoos / Nu moet ik ook even. > einddoos
+eindkajak: Hij zat voorop. Met een hoed. Hij schijnt heel goed te kunnen sturen. Met zijn stem dan. ~~ Vier is weer weg. Peddelen. We hebben nu een briefje op de deur, en een vlag.
+eindbel: Doe ik al. Soms heb ik niks. Dan zeg ik: "Foutje!" En dan weet hij best hoe het zit. ~~ Ik ben net langs geweest bij vier. Foutje. Het was twintig minuten.
+einddoos: Sloffen. Warme. Want hij loopt de hele dag naar die deur. ~~ Hij doet nu open op zijn sloffen. Ze zijn bijna op. Er komen nieuwe aan. Niks zeggen.
+
+# bezorger-tegenwind | werk | Altijd wind tegen | @B, los: true, @S
+begin-: Leg mij eens uit: hoe kan het wind tegen zijn op de heenweg én op de terugweg? // Dat heet Nederland. > land / De wind draait mee. > mee / Trap wat harder. > hard
+land: Dan wil ik iemand spreken van de afdeling lucht. // Die is dicht vanwege de wind. > dicht / Wat zou je zeggen? > zeggen
+mee!: Met míj mee? Volgt hij mij? Dat verklaart waarom hij weet wanneer ik een grote doos heb. // Heb je dat vaak? > doos / Misschien vindt hij je leuk. > leuk
+hard-: Als ik harder ga, waait het harder. Mijn collega zegt dat dat natuurkunde is. Ik vind het pesten. // Allebei kan. > zeggen / Blijf dan eens stil. > dicht
+dicht: Ik deed het laatst: gewoon stilstaan. Windstil. Eén voet op de grond: niks. Voet eraf: BAM. // Dan is het persoonlijk. > leuk / Ga lopen. > doos
+zeggen: "Beste wind. Je bent sterk, dat weten we nu. Ga eens duwen in plaats van trekken." // Heel beleefd. > eindbrief / Zeg het nu, hij luistert. > eindbrief
+doos: Een spiegel van anderhalve meter. Op mijn rug. Ik ben die dag achterstevoren een plein over gezeild. // Bleef hij heel? > eindzeil / Keek je mooi? > eindzeil
+leuk: Hij zit wel altijd aan mijn haar. En hij fluit. … O nee. Je hebt gelijk. // Zeg dat je bezet bent. > eindleuk / Dan duwt hij je morgen. > eindleuk
+eindbrief: Zo. Gezegd. Voel je dat? Niks! Hij denkt erover na. Ik ga gauw! ~~ Hij heeft geantwoord. Hagel. Ik had er ook niet "beste" boven moeten zetten.
+eindzeil: Alles heel! De klant zei: wat bent u snel. Ik zei: ja. En toen kon ik niet meer terug. ~~ Vandaag had ik wind mee. Echt waar. Ik ben voorbij het adres gevlogen, twee keer.
+eindleuk: Ik ga hem heel rustig laten merken dat ik alleen van zijn vriendin hou. De zon. ~~ Kijk, hij doet het weer. Zo aan mijn capuchon. Wat een type.

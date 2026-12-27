@@ -1,0 +1,97 @@
+stad/stadHuizen.ts
+Bewoners van Delft over hun huis, hun raam en hun straat.
+# stad-raam-op-straat | delft | Wonen achter een raam aan straat | @O, @S
+begin: Loop gerust door hoor, maar als je straks bij mij naar binnen kijkt: de lamp is van mijn tante. // Welk raam is het? > raam / Ik kijk nooit naar binnen. > nooit / Kijken veel mensen? > veel
+raam: Dat met die gele lamp en drie cactussen. Ik eet daar elke avond, met publiek. // Zwaai je dan terug? > zwaai / Geen gordijn? > gordijn
+nooit!: Nooit? Dan ben jij de eerste. Ik kijk zelf bij iedereen. Zo weet ik wat er op de soep gaat. // Goed dan. Heel soms. > zwaai / Wat eten ze zoal? > soep
+veel: Op zondag een hele stoet. Er was er een die zijn duim opstak naar mijn stamppot. // Wat deed je toen? > zwaai / Dan wordt koken spannend. > soep
+zwaai: Ik hef altijd mijn vork. De helft schrikt, de andere helft lacht. Eén keer kwam er iemand mee-eten. // Zomaar? > eter / Wat een moed. > eter [Honger, zei hij. Dat is ook een soort moed.]
+gordijn-: Dan zie ik ook niks meer. En ik woon hier niet voor het behang. // Daar zit wat in. > eindlamp / En als je in pyjama bent? > eindpyjama
+soep-: Sinds iedereen kijkt, leg ik er peterselie op. Voor de sier. Ik lust het niet. // Dus dat is voor ons. > eindpeter / Eet je beter door je publiek? > eindlamp
+eter: Hij studeerde hier en had net gehoord dat hij geslaagd was. Niemand nam de telefoon op. Toen zag hij mij. // Dan was het een feestje. > eindfeest / En wat at je? > eindfeest [Boerenkool. Met peterselie, dus het leek nog wat.]
+eindlamp: Ja. En als de lamp ooit uit is, belt de overkant aan. Dat vind ik een prettig idee. ~~ Je hebt gekeken, hè? Ik zag je. Mooie lamp, vind je niet?
+eindpyjama: Dan doe ik of het een pak is. Rechtop lopen, en knikken. Niemand vraagt iets. ~~ Vanochtend had ik het pak weer aan. Met streepjes.
+eindpeter: Voor jullie, ja. Alsjeblieft. De rest van de avond vis ik het er weer uit. ~~ Ik heb iets nieuws op de soep. Een blaadje basilicum. Het publiek was enthousiast.
+eindfeest: Hij komt nog weleens langs. Dan tikt hij op het raam en steekt hij een vork op. ~~ Hij was er weer, met een vriendin. Twee vorken tegen het glas.
+
+# stad-schuin-huis | delft | Een huis waar alles naar één kant rolt | @O, @S
+begin: Weet je wat ik voor mijn verjaardag wil? Een vloer die recht ligt. // Ligt hij zo scheef dan? > scheef / Is je huis heel oud? > oud / Vraag gewoon een taart. > taart
+scheef: Een knikker is in vier tellen aan de overkant. Mijn kleinkind komt er speciaal voor langs. // Wie wint er? > race / Word je niet zeeziek? > zee
+oud-: Ouder dan alles wat ik ken. Het zakt elk jaar een haartje. Het neemt de tijd. // En jij zakt mee? > zee / Is dat niet eng? > eng
+taart: Die krijg ik, maar het glazuur ligt altijd aan één kant. Aan de kant van mijn man, gek genoeg. // Dan ruil je van stoel. > stoel / Een scheve taart is ook taart. > eindtaart
+race: Altijd de blauwe. We houden een lijst bij op de muur. Die lijst hangt ook scheef, maar dat valt juist weer weg. // Alles klopt dus. > eindrecht / Mag ik ook een knikker sturen? > eindknikker
+zee-: Alleen bij andere mensen. Daar is alles vlak, en dan loop ik tegen de deurpost. // Dat noem ik aanpassen. > eindrecht / Dus jij helt nu zelf. > stoel
+eng-: Er komt af en toe iemand met een apparaatje. Die zegt: hij beweegt niet meer dan u. Dat vond ik netjes. // Dan zit het goed. > eindrecht / En wat zei jij? > stoel
+stoel: Ik heb viltjes onder twee poten. Van de stoel, niet van mij. Dan zitten we samen recht. // Een heel systeem. > eindtaart / En de knikkers? > eindknikker
+eindtaart: Zo is het. En mocht er iets vallen, dan weet ik precies waar het naartoe rolt. ~~ De taart was dit jaar rond. En hij gleed. Mijn man heeft hem opgevangen, met zijn overhemd.
+eindrecht: Precies. Dan wil ik voor mijn verjaardag toch maar gewoon sokken. ~~ Ik kreeg een waterpas! Van mijn kleinkind. Het belletje bleef maar lachen.
+eindknikker: Gooi maar door de brievenbus. Hij vindt zelf de keuken wel. ~~ Er lag een knikker in de keuken die ik niet kende. Was jij dat?
+
+# stad-kast-door-het-raam | delft | De kast moest door het raam | @O, @S
+begin!: Kijk eens omhoog. Zie je die haak daar bij het dak? Daar heeft mijn kast aan gehangen. // Waarom? > waarom / Buiten? In de lucht? > lucht / Is hij gevallen? > gevallen
+waarom-: Omdat de gang hier zo smal is dat ik zelf ook zijwaarts naar bed ga. // En dus door het raam. > lucht / Dan neem je een kleinere kast. > klein
+lucht: Een hele kast, aan een touw, boven de straat. Iedereen bleef kijken. Er werd geklapt. // Wie hield het touw vast? > touw / Wat zat erin? > erin
+gevallen: Nee! Maar er ging wel een deurtje open. En toen sneeuwde het sokken. // Boven de hele straat? > sokken / Wat zat er nog meer in? > erin
+klein-: Dat zei iedereen. Maar deze is van mijn oma, en die maakte ook geen kleine beslissingen. // Dan moet hij naar binnen. > touw / Wat zou zij gezegd hebben? > oma
+touw-: Vier buren, een neef, en een man die toevallig langsliep. Die laatste riep het hardst wat we moesten doen. // Er is er altijd zo een. > eindman / Ging het goed? > eindoma
+erin-: Ik dacht: niks. Dat denk je altijd. Tot het hangt. // Sokken, zeker. > sokken / En is hij nu binnen? > eindoma
+sokken: Eén is er in een kinderwagen beland. Die moeder zwaaide ermee. Het kind wilde hem houden. // En mocht dat? > eindsok / Eén sok ben je dus kwijt. > eindsok [Kwijt niet. Hij is op pleegzorg.]
+oma: Harder trekken. Dat zei ze bij alles. Ook bij kiezen. // Een vrouw naar mijn hart. > eindoma / Dan trok zij aan het touw. > eindman
+eindman: Hij heeft daarna ook koffie gekregen. En gezegd hoe we die beter konden zetten. ~~ Hij was er weer. Bij de overburen, met een piano. Ik hoorde hem al.
+eindoma: Hij is binnen, en hij past precies. Ik ga nooit meer verhuizen. Dat heb ik de kast beloofd. ~~ De kast doet het goed. Hij kraakt 's nachts. Dat deed oma ook.
+eindsok: Hij mocht hem houden. Soms zie ik hem lopen. Hij draagt hem op zijn hand, als een draak. ~~ De draak kreeg er een broertje bij. Ik heb de andere sok ook maar gegeven.
+
+# stad-stoeptuintje | hobby | Een tuin van vier stoeptegels | @O, @S
+begin: Voorzichtig! Je stond bijna op mijn landgoed. // Welk landgoed? > welk / O, sorry! > sorry / Die plantjes daar? > plant
+welk: Vier stoeptegels eruit, aarde erin. Voorkant, achterkant, en een rozenhoek. De roos is nog in gesprek. // In gesprek? > roos / Mag dat zomaar? > mag
+sorry-: Geeft niet. Er heeft al eens een hond een rondleiding gehad. Heel grondig. // En toen? > hond / Wat groeit er? > plant
+plant: Stokrozen. Die worden groter dan ik. Ze luisteren niet, ze bloeien wanneer ze zin hebben. // Een beetje eigenwijs. > roos / Geef je ze water? > buur
+roos-: Ik zeg: ga bloeien. Zij zegt: volgend jaar. Zo gaat het nu drie jaar. // Dreig met een tulp. > eindtulp / Je hebt veel geduld. > eindgeduld
+mag-: Ik heb het gevraagd, en daarna nog eens gevraagd, en toen had ik al twee bijen. Toen was het natuur. // Slim. > bij / Bijen in vier tegels? > bij
+hond: Het viooltje heeft het gehaald. De tijm niet. Al ruikt die hond nu heerlijk. // Arme tijm. > eindgeduld / Heb je er iets over gezegd? > buur
+buur: We doen het met de hele straat. Er hangt een gieter aan een haakje, en die gaat van deur tot deur. // Een gieter die logeert. > eindgieter / En als iemand het vergeet? > eindgieter [Dan hangt er een klein kaartje aan. "Ik heb dorst." Zonder naam.]
+bij: Ze komen elke dag. Ik heb er een Truida genoemd. Het kan ook steeds een andere zijn. // Dan heten ze allemaal Truida. > eindbij / Vraag het haar. > eindbij
+eindtulp: Dat is gemeen. … Ik ga het meteen doen. Hoorde je dat, roos? ~~ Er zit een knop in! Eén knop! Die tulp hoefde niet eens te komen.
+eindgeduld: Dat leer je hier. Vier tegels is weinig, maar je kunt er wel een heel jaar naar kijken. ~~ Het landgoed is uitgebreid. Eén tegel. We noemen het de buitenwijk.
+eindgieter: Op dinsdag is hij bij mij. Dan praat ik er een beetje tegen. ~~ De gieter had griep. Een lek. Hij is geplakt, en hij wordt weer rondgebracht.
+eindbij: Zo doen we het. Truida, Truida en Truida. Dat maakt het zwaaien makkelijk. ~~ Vandaag waren er zes Truida's. Ik kwam handen tekort.
+
+# stad-klokken-in-bed | delft | De klok slaat ook 's nachts | @O, los: true, @D
+begin: Weet je hoe ik weet dat ik niet geslapen heb? Ik kan het je op het kwartier precies vertellen. // De kerkklok? > klok / Lag je te piekeren? > pieker / Neem oordopjes. > dop
+klok: Elk kwartier een deuntje. Overdag is dat gezellig. Om kwart over drie is het een mening. // Went dat? > went / Welke mening dan? > mening
+pieker-: Een beetje. Over een gesprek van twintig jaar geleden. Ik weet nu wat ik had moeten zeggen. // Wat dan? > gezegd / Dat komt altijd 's nachts. > mening
+dop-: Heb ik gedaan. Toen miste ik hem. Ik werd wakker van niks. // Van de stilte. > went / Dan hoor je bij elkaar. > eindsamen
+went: Zo erg zelfs dat ik op vakantie niet kan slapen. In een tentje, doodstil. Verschrikkelijk. // Neem hem op, voor onderweg. > eindopname / Dan blijf je lekker thuis. > eindsamen
+mening-: Hij zegt: je bent er nog, hè? En dan zeg ik: ja. En dan slaan we het volgende kwartier over. // Dat klinkt niet eens naar. > eindsamen / Hij kan niet overslaan. > over
+gezegd: "O ja joh?" Meer niet. Maar dan met één wenkbrauw. Het had alles veranderd. // Doe eens voor? > eindwenk / Bel ze alsnog op. > eindwenk [Om kwart over drie. Dat is het beste tijdstip voor een wenkbrauw.]
+over!: Ik wel. Ik doe dan of ik hem niet hoor. Hij weet dat. Hij slaat dan iets zachter, denk ik. // Dat denk je maar. > eindopname / Dat hoop ik voor je. > eindsamen
+eindsamen: Ach ja. Er zijn mensen die alleen wakker liggen. Ik heb altijd nog een toren. ~~ Vannacht was het half vijf. We hebben elkaar gegroet, de toren en ik.
+eindopname: Dat is het! Dan zet ik hem op mijn telefoon. Kan ik ook eens op de knop drukken. ~~ Ik heb hem opgenomen. Nu slaat hij twee keer. Eén keer buiten, één keer in de la.
+eindwenk: O ja joh? … Zag je dat? Twintig jaar geoefend. ~~ O ja joh? … Hij wordt steeds beter, vind je niet?
+
+# stad-altijd-dezelfde-straat | delft | Tachtig jaar in dezelfde straat | leeftijd: ['oud'], @S
+begin: Ik ben hier in de straat geboren. En kijk hoe ver ik gekomen ben: zes huizen. // Zes huizen in een heel leven! > zes / Wilde je nooit weg? > weg / Wie woont er nu in het eerste? > eerste
+zes: En één ervan was tijdelijk, dus eigenlijk vijf. We waren zo verhuisd. Met een kruiwagen. // Alles in een kruiwagen? > kruiwagen / Is er veel veranderd? > anders
+weg-: Eén keer. Voor een meisje in Zwolle. Ik ben gaan kijken en zij wilde juist hiernaartoe. // En, kwam ze? > zwolle / Dat trof. > zwolle [Ja. We hebben er nog geld mee uitgespaard ook.]
+eerste: Drie studenten. Ze hebben een discobal in de kamer waar ik ben geboren. Dat vind ik toch wel gepast. // Weten ze dat? > weten / Hoor je de muziek? > anders
+kruiwagen: In twaalf keer. Mijn moeder erbovenop met de klok in haar armen, want die liep. Die moest blijven lopen. // Doet hij het nog? > eindklok / Dat had ik willen zien. > eindklok
+anders-: De bakker is een kapper, de kapper is een fietsenmaker. Ik ga voor alles nog naar dezelfde deur. // En dan kom je met brood thuis? > eindkapper / Mis je het? > weten
+zwolle: Ze kwam met een jurk en een pan. Die pan heb ik nog. Die jurk ook, trouwens. // En haar? > eindpan / Zes huizen, samen. > eindpan
+weten: Ik heb het verteld. Nu ben ik er elk jaar met mijn verjaardag. Dan mag ik de bal aandoen. // Tachtig, onder een discobal! > eindbal / Dat is mooier dan een lintje. > eindbal
+eindklok: Hij hangt bij mij. Hij loopt vijf minuten achter. Dat was die kruiwagen. ~~ De klok loopt nu zes minuten achter. Ik loop zelf ook minder hard.
+eindkapper: Met een permanent, ja! Nou ja. Bijna. Ik heb wel om een halfje gevraagd. ~~ Ik ben weer naar de bakker geweest. Het zit goed zo, van achteren?
+eindpan-: Ze is er niet meer. Maar op zondag maak ik haar soep. Precies zoals zij hem maakte: te zout. ~~ Zondag was hij weer te zout. Precies goed dus.
+eindbal: Ik kan het je aanraden. Je ziet er tachtig keer jonger uit. ~~ Ze hebben de muziek zachter gezet toen ik kwam. Ik heb hem weer harder gezet.
+
+# stad-buurtapp | grappig | Wat er in de buurtapp staat | @O, @S
+begin: Mag ik iets vragen? Heb jij een schildpad gezien? Onze buurtapp ontploft. // Een schildpad? > schild / Hoe ver kan die zijn? > ver / Wat staat er in die app? > app
+schild: Ze heet Dolly. Ze is vanochtend vertrokken. We hadden allemaal het idee dat we tijd hadden. // En nu is ze weg? > ver / Hoe laat was dat? > app
+ver-: Dat is de vraag. Eén buurman heeft het uitgerekend. Volgens hem is ze nog in de tuin of al in Rijswijk. // Dat is een ruime schatting. > schatting / Heb je onder de struiken gekeken? > struik
+app-: "Dolly is weg." Dan twintig hartjes. Dan iemand die vraagt of het glas al is opgehaald. // En heeft iemand gezocht? > struik / Zo gaat het altijd. > glas
+schatting: Hij werkt met raketten. Daar komt het minder nauw, zegt hij, want die maken geluid. // Dolly niet. > eindstil / Zoek dan in de tuin. > struik
+struik-: Vier volwassenen op handen en knieën. Wij vonden een vork, twee tennisballen en een andere buurman. // Wat deed die daar? > buurman / Maar geen Dolly. > eindstil
+glas: Het glas was al opgehaald. Dat weten we nu ook. Van negen mensen. // En Dolly leest gewoon mee. > eindapp / Zet het geluid uit. > eindapp
+buurman: Die zocht al een uur. Hij zat niet eens in de app. Hij dacht dat wij Dolly waren. // Dat is een goede buurman. > eindbuur / Vier Dolly's tegelijk. > eindbuur [Hij was even heel gelukkig.]
+eindstil: Dus als je iets heel langzaams ziet oversteken: roep niet te hard. Ze schrikt pas morgen. ~~ Dolly is terecht! Ze zat achter de regenton. Ze was nooit weg. Wij wel.
+eindapp: Dat zou me niks verbazen. Iemand heeft ook "gezien" gestuurd. Zonder foto. ~~ Er staat nu een bericht in de app van Dolly zelf. We weten nog niet wie dat doet.
+eindbuur: We hebben hem meteen toegevoegd. Hij stuurde: "Hallo." Dat was het liefste bericht van de dag. ~~ De nieuwe buurman in de app stuurt elke avond een foto van zijn sla. Voor Dolly.

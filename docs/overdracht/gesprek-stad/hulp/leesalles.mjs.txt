@@ -1,0 +1,8 @@
+import { globSync, readFileSync } from 'node:fs';
+const kop=process.argv[2]==='kort';let t=0;
+for(const f of globSync('src/gesprekken/verhalen/**/*.ts').sort()){const b=readFileSync(f,'utf8');const l=b.slice(b.indexOf('export default')+14).trim().replace(/;$/,'');
+ console.log('\n#### '+f.replace('src/gesprekken/verhalen/',''));
+ for(const [id,k,kn] of new Function('gesprek',`return ${l}`)((...a)=>a)){console.log(`\n## ${id} ${JSON.stringify({...k,over:undefined,titel:undefined})} ${k.titel}`);
+  for(const [n,x] of Object.entries(kn)){const o=x.at(-1);const z=x.slice(1).filter(y=>typeof y==='string').join(' ');
+   let r=''; if(typeof o==='object'){ r=o.weerzien?` ~~ ${o.weerzien}`:' // '+Object.entries(o).map(([a,v])=>Array.isArray(v)?`${a} [${v[1]}]`:a).join(' / ');}
+   console.log(`${n}(${x[0]}): ${z}${r}`);}}}

@@ -1,0 +1,82 @@
+stad/stadToeristen.ts
+Bezoekers in Delft. De feiten over de stad kloppen; de rest is vakantie.
+# toerist-nieuwe-kerk | delft | De Nieuwe Kerk is niet zo nieuw | @V, @D
+begin/kijken: Pardon. Die kerk heet de Nieuwe Kerk. Maar hij is toch heel oud? // Honderden jaren oud. > oud / De andere is nog ouder. > ander / Nieuw is hier een ruim begrip. > ruim
+oud!: En in al die tijd kwam er niemand op een andere naam? // Hier went alles. > ruim / Er is ook een Oude Kerk. > ander
+ander: O! Dan is de Oude oud, en de Nieuwe een beetje minder oud. Nu wordt het logisch. En nu word ik bang. // De oude staat ook nog scheef. > scheef / Ga gerust naar boven, in de nieuwe. > boven
+ruim: Dan ben ik hier een nieuw mens. Ik ben eenenzeventig. // Zo goed als nieuw! > boven / U ziet er niet scheef uit. > scheef
+scheef!: Scheef? Ik dacht dat het aan mijn lunch lag! // Hij staat echt schuin. > lunch / Wat had u dan gegeten? > lunch
+boven-: Hoeveel treden zijn dat dan? // Bijna vierhonderd. > treden / Genoeg voor twee dagen. > treden
+lunch: Haring. Met ui. Mijn vrouw zei: kijk eens naar die toren. En ik zei: ik doe het al. // En nu durft u weer te kijken. > eindscheef / Nog een haring? > eindscheef
+treden!: Bijna vierhonderd! Mijn knie heeft het gehoord. Mijn knie wil terug naar het hotel. // Boven kunt u heel ver kijken. > eindboven / Beneden is het ook mooi. > eindonder
+eindscheef: Ik neem een foto en ik hou het toestel schuin. Dan staat hij thuis recht. ~~ Thuis geloofden ze me niet. Er staat nu één rechte toren op de foto, en twintig scheve mensen.
+eindboven: Dan ga ik. Heel langzaam. Als ik niet terugkom, ben ik daar nog. Zwaai dan even. ~~ Ik ben boven geweest! Mijn knie praat niet meer met me.
+eindonder: Dat is het beste nieuws van vandaag. Dan drink ik iets, en kijk ik hoe anderen naar boven gaan. ~~ Ik heb er twaalf naar boven zien gaan. Er kwamen er elf naar beneden. Ik let nog op.
+
+# toerist-op-het-fietspad | ov | Het rode pad is voor fietsen | @V, @S
+begin!: Mensen bellen hier de hele tijd naar mij! Zo vriendelijk! // Dat is een fietsbel. > bel / U loopt op het fietspad. > pad / En u zwaait terug? > zwaai
+bel-: Ja, ding ding! En dan roepen ze ook iets. Ik versta het niet, maar het klinkt heel levendig. // Dat was "opzij". > opzij / Dat klinkt als een groet. > zwaai
+pad!: Dat rode? Ik dacht dat het een loper was. Voor bezoekers. // Voor fietsers. > opzij / Het is wel een mooie gedachte. > loper
+zwaai: Altijd. Eén meneer zwaaide met zijn hele arm. Hij bleef maar omkijken. // Hij wilde erlangs. > opzij / Die vergeet u nooit. > eindarm
+opzij~: O nee. En ik heb tegen iedereen "insgelijks" gezegd. // Dat vinden ze juist leuk. > eindgelijk / Wat zei die ene met de bakfiets? > bak
+loper: Ik heb zelfs een buiging gemaakt. Er kwamen er zes langs, en eentje boog terug! // Dan was het toch een loper. > eindarm / Misschien bukte die voor de wind. > bak
+bak-: Die zei niks. Maar er zaten twee kinderen in, en die hebben mij van top tot teen bekeken. // Kinderen weten het altijd. > eindkind / Dan stapt u nu even opzij. > eindgelijk
+eindarm: Dit land bevalt me heel goed. Ik ga alleen iets meer naar links. Voor de zekerheid. ~~ Ik loop nu op de stoep. Er wordt veel minder gebeld. Een beetje stil is het wel.
+eindgelijk: Goed. Stoep is voor voeten. Rood is voor haast. Ik schrijf het op mijn hand. ~~ Kijk, stoep! En ik heb zelf gebeld naar iemand. Met mijn mond. Ding ding!
+eindkind: Eén zei er: "Mam, die is verdwaald." En dat was ik ook. Al twee dagen. Heerlijk. ~~ Ik ben niet meer verdwaald. Dat is jammer. Ik begin morgen opnieuw.
+
+# toerist-maak-een-foto | vakantie | Een foto met een hele kerk erop | @V, los: true, @S
+begin: Zou u een foto van ons kunnen maken? Met de lucht, en de gracht, en onze schoenen? // Natuurlijk. > klaar / De schoenen ook? > schoen / Ik ben er niet goed in. > slecht
+klaar: Fijn! Wij gaan daar. Nee, dáár. Nee, wacht, mijn man doet zijn buik in. // Rustig aan. > buik / Zeg eens kaas! > kaas
+schoen!: Nieuwe! Speciaal voor hier. Ze hebben al vier landen gezien en twee pleisters. // Dan staan ze er zeker op. > klaar / Doen ze pijn? > pijn
+slecht: Beter dan mijn neef. Die had negentig foto's van zijn eigen duim. Hij heeft een heel mooie duim, hoor. // Dan durf ik het wel. > klaar / Bewaart u die duim? > duim
+buik-: Hij houdt dat acht tellen vol. Zes. Vijf. Maakt u hem? // Klik! > gelukt / O, er fietst iemand door het beeld. > fiets
+kaas: Kaas! Is dat hier niet gewoon een bestelling? // Hier werkt het dubbel. > gelukt / Nog een keer, met minder tanden. > gelukt
+pijn-: Alleen als ik loop. En we lopen twintig kilometer per dag. // Dan staat u er nu lekker stil bij. > klaar / Stap in de gracht, dat koelt. > eindgracht
+duim: Er zit er een in een lijstje. We noemen hem "zonsondergang in Praag". // Kunst. > eindduim / Dan ga ik voor "ochtend in Delft". > gelukt
+fiets: Laat maar staan! Zonder fiets gelooft niemand dat we hier zijn geweest. // Hij zwaaide nog ook. > gelukt / Uw man ademt weer uit. > eindbuik
+gelukt!: O, kijk nou! De lucht! De gracht! En mijn ogen zijn open, dat is voor het eerst dit jaar! // Die van uw man niet. > eindbuik / En de schoenen staan erop. > eindgracht [Allemaal vier. Ze zien er zo gelukkig uit.]
+eindgracht: Dank u wel! Nu weten we ook weer waar we het voor doen. Au. Kom, schat. ~~ We hebben nu sandalen. De schoenen blijven in de koffer. Die mogen ook eens uitrusten.
+eindduim: Wat fijn dat u dat ziet. Hij hangt in de gang. Kom gerust eens kijken. ~~ De neef heeft weer gefotografeerd. Dit keer zijn wijsvinger. Hij ontwikkelt zich.
+eindbuik: Hij heeft er maar één van de twee die goed is: óf de buik, óf de ogen. We zijn eraan gewend. ~~ De foto hangt! Iedereen vraagt wie die mooie fietser is.
+
+# toerist-zoute-drop | vakantie | Het snoepje dat terugbijt | @V, los: true, @S
+begin~: Iemand gaf mij een snoepje. Een zwart. Ik denk dat ik iets verkeerd heb gedaan. // Drop! Zoute drop. > drop / Heb je hem nog in je mond? > mond / Wie gaf je dat? > wie
+drop!: Zout? In een snoepje? Wie is hier boos op wie? // Wij vinden dat lekker. > lekker / Het is een soort toegangsproef. > proef
+mond-: Ja. Al drie straten. Ik wil hem niet uitspugen, want jullie zijn zo aardig. // Uitspugen mag. > uit / Doorslikken en glimlachen. > proef
+wie-: Een heel oude mevrouw. Zij at er vier. Ze keek mij aan, en ze knipoogde niet eens. // Dat was dus een les. > proef / Respect voor die mevrouw. > lekker
+lekker-: Jullie zwemmen ook in de winter, hè? En jullie eten staand, uit een muur. Nu begrijp ik jullie. // Dat is wel ongeveer het hele land. > eindland / Wat eten jullie thuis dan? > thuis
+proef: Ben ik geslaagd? // Nog één te gaan. De dubbelzoute. > dubbel / Met glans. Je traant wel. > eindtraan
+uit: Dank u. Dank u. … O nee. Het smaakt nog steeds. Het blijft! // Dat duurt tot morgen. > eindtraan / Drink wat water. > dubbel [Nu is het zeewater! Wat hebt u gedaan?]
+thuis: Wij hebben een kaas met beestjes erin. … Goed. Ik zeg verder niks meer over drop. // Laten we ruilen. > eindruil / Beestjes? > eindruil
+dubbel!: Dubbel? Er is een dubbele? Waarom zou iemand na de eerste denken: méér? // Dat vraagt niemand zich af. > eindland / Hier, probeer. > eindtraan
+eindland: Ik neem een zak mee voor mijn baas. Zeg maar niks. Dit wordt een heel mooie maandag. ~~ Mijn baas vond het lekker! Nu moet ik voor hem elke maand een zak bestellen.
+eindtraan: Dit zijn tranen van geluk. En een beetje van iets anders. ~~ Raad eens wat ik in mijn wang heb? Ja. Ik kan niet meer stoppen. Help.
+eindruil: Afgesproken. Eén kaas tegen één zak. En dan spreken we elkaar nooit meer. ~~ De kaas is onderweg. Doe hem open op het balkon. En zet hem vast.
+
+# toerist-gracht-uitspreken | vakantie | Oefenen op het woord gracht | @V, @S
+begin: Help mij eens. Hoe zeg je dat water? Grakt? Krast? Ik oefen al de hele dag. // Gracht. > gracht / Laat eens horen. > horen / Zeg maar kanaal. > kanaal
+gracht!: Ggg… chh… Sorry! Zit er iets op uw jas? // Dat hoort zo. > hoort / Dat was heel goed! > goed
+horen: Kgrrr… aaagt. Ik zei het tegen een ober. Hij bracht me een glas water. // Dat klopt ook. > water / Meer achter in de keel. > hoort
+kanaal-: Nee. Ik ben hier voor het echte. Ik wil thuiskomen met een nieuw geluid. // Dan beginnen we met de g. > hoort / Dan ook meteen "Scheveningen". > scheve
+hoort-: Alsof je een kruimel hebt, en je wilt niet dat iemand het merkt? // Precies zo. > goed / Een grote kruimel. > goed
+goed: Gracht. Gracht! Ik voel me vijf centimeter groter. En mijn keel voelt zich vijf jaar ouder. // Nu een zin: "acht grachten". > acht / U mag blijven. > eindblijf
+water: Ja! Het was koud, en gratis, en ik had er zelf om gevraagd. In het Nederlands. Bijna. // Zo leer je het. > eindblijf / Probeer nu eens "koffie". > eindkoffie
+scheve!: Schhh… U maakt een grap. Dat is geen woord. Dat is iemand die in slaap valt op een radio. // Het is een strand. > eindstrand / U was er bijna. > eindstrand
+acht: Acht… grachten… Mijn vrouw loopt al een stukje verderop. Ze doet of ze bij een andere groep hoort. // Zij oefent in stilte. > eindkoffie / Harder! Dan hoort ze het. > eindacht
+eindblijf: Fijn. Dan ga ik nu iedereen vragen waar de gracht is. Ook als ik ernaast loop. ~~ Gracht! Gracht! Hoort u dat? Thuis doet de hond er al aan mee.
+eindkoffie: Kof-fie. O! Die kan ik al! Waarom begon u daar niet mee? ~~ Ik heb vandaag koffie besteld en ook koffie gekregen. Een grote dag.
+eindstrand: Dan zeg ik wel: "die plek met zand". Dat red ik ook zonder pijn. ~~ Ik ben er geweest! Ik heb de buschauffeur alleen een schep laten zien.
+eindacht!: ACHT GRACHTEN! … Er draaiden zich drie mensen om. Eentje gaf me een hand. ~~ Ik kan het nu met mijn mond vol. Dat is, denk ik, hoe het bedoeld is.
+
+# toerist-delfts-blauw | delft | Eerst zwart en dan pas blauw | @V, @D
+begin!: Ik heb net zelf een tegeltje geschilderd! En weet u wat? Die verf is zwart! // Dat wordt blauw in de oven. > oven / Wat heb je geschilderd? > molen / Zwart is ook mooi. > oven [Dat dacht ik ook! Maar ze zeiden: wacht maar tot hij uit de oven komt.]
+oven: Ja, dat zeiden ze. Dus je ziet niet wat je doet. En je mag ook niets uitvegen. Net als het leven. // Dat is een tegelspreuk. > spreuk / En je maakte een fout? > fout
+molen-: Een molen. Hij heeft vijf wieken. Ik was aan het praten, en toen was er plek over. // Dan draait hij harder. > fout / Vijf is een goed aantal. > fout
+spreuk: O! Had ik dat er maar op gezet! Nu staat er een koe naast de molen. Denk ik. // Denk je? > koe / Zet het op het volgende. > eindspreuk
+fout!: Mijn hand schoot uit. Het stond er, en het ging nooit meer weg. Dus heb ik er een vogel van gemaakt. // Slim gered. > vogel / Dat is kunst. > vogel
+koe-: Hij heeft poten. Dat is zeker. Hoeveel, daar waren we het aan tafel niet over eens. // Het is ook lastig. > eindkoe / Dan is het een tafel. > eindkoe
+vogel: Daarna schoot hij nog een keer uit. Dus nu is het een zwerm. // En de molen? > eindzwerm / Het wordt steeds beter. > eindzwerm
+eindspreuk: "Je ziet pas wat je deed als het heet is geweest." Ja. Die hang ik op de wc. ~~ De spreuk hangt er! Bezoek blijft er opvallend lang zitten.
+eindkoe: Dat zeg ik thuis gewoon: een Hollandse tafel, in een wei. Heel oud gebruik. ~~ Hij is uit de oven! Hij is blauw! En het is toch een koe. Iedereen zag het meteen. Bijna.
+eindzwerm: Je ziet hem bijna niet meer. Maar je voelt dat hij er is. Achter al die vogels. ~~ Hij hangt in de keuken. Mijn moeder zei: wat een mooie storm. Laat haar maar.

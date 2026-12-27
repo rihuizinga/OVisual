@@ -1,0 +1,12 @@
+import { readFileSync, readdirSync } from 'node:fs';
+const map = process.argv[2]; const zin = {}; let n = 0;
+for (const f of readdirSync(map)) for (const blok of readFileSync(`${map}/${f}`, 'utf8').trim().split(/\n(?=# )/).slice(1)) {
+  const [h, ...r] = blok.split('\n').filter(Boolean); const id = h.split(' | ')[0]; n++;
+  const k = {}; for (const x of r) { const m = x.match(/^([a-z]+[0-9]?)[-!~]?(?:\/\w+)?: (.*)$/); const [z, a] = m[2].split(' // '); k[m[1]] = a ? [...a.matchAll(/ > ([a-z]+[0-9]?)(?= \[| \/ |$)/g)].map((q) => q[1]) : []; (zin[z] ??= []).push(id); }
+  const kort = (a) => k[a].length ? 1 + Math.min(...k[a].map(kort)) : 1; const lang = (a, d = 0) => d > 20 ? 99 : k[a].length ? 1 + Math.max(...k[a].map((b) => lang(b, d + 1))) : 1;
+  const weg = Object.entries(k).flatMap(([a, v]) => v.filter((b) => !k[b]).map((b) => `${a}>${b}`)); if (weg.length) { console.log(id, 'MIST', weg.join()); continue; }
+  const uit = new Set(['begin', ...Object.values(k).flat()]); const los = Object.keys(k).filter((a) => !uit.has(a));
+  const e = Object.values(k).filter((v) => !v.length).length;
+  if (los.length || lang('begin') > 12 || kort('begin') < 3 || Object.keys(k).length < 8 || e < 2) console.log(id, 'los', los.join(), 'kort', kort('begin'), 'lang', lang('begin'), 'knopen', Object.keys(k).length);
+}
+console.log(n, 'gesprekken', Object.entries(zin).filter(([, v]) => v.length > 1).map(([z]) => z));

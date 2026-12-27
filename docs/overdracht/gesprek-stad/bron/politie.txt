@@ -1,0 +1,90 @@
+incident/politie.ts
+Twee agenten nadat je de fiets van een ander meenam. Een van de twee praat. De naam van het einde zegt wat je kiest.
+# politie-uw-fiets | dagelijks | Is dit uw fiets? | rol: 'politie', als: { gebeurt: 'fietsdiefstal' }
+begin-/kijken: Goedendag. Eén simpele vraag, en we hebben de tijd. Is dit uw fiets? // Ja hoor. > ja / Nee. > nee / Hij voelt wel als mijn fiets. > voelt
+ja-: Mooi. En hoe kijkt de fiets daar zelf tegenaan? // Die is het met me eens. > eens / Goed. Het is niet mijn fiets. > nee
+nee: Kijk, dat noemen wij een vlot gesprek. Mijn collega had er een halfuur voor ingepland. // Ik breng hem terug. > teruggeven / Ik had hem alleen geleend. > leen
+voelt!: Dat hoor ik voor het eerst. Mijn collega schrijft het op, die spaart zulke zinnen. // Hij remt ook zo fijn. > remt / Goed, het is een gevoel. Geen feit. > nee
+eens-: Dan is het twee tegen één. Want er belde ook nog iemand, en die zei: ze hebben mijn fiets. // Dat was dan de eigenaar. > eigenaar / Tellen fietsen mee bij het stemmen? > stemmen
+leen-: Lenen is dat de ander het weet. Weet de ander het? // Nog niet. > geleend / Eh. Nee. > teruggeven
+remt-: Laat eens zien. Hier, tot aan mijn schoen. // Stil. En nu afstappen, zeker? > teruggeven / Liever de andere kant op. > doorfietsen
+stemmen: In dit land nog niet. Mijn collega is voor. Die praat ook tegen zijn auto. // Dan geef ik me gewonnen. > teruggeven / Ik win nog wel, op snelheid. > doorfietsen
+eigenaar~: En die loopt nu naar huis, met een zak uien. // Nu voel ik me heel slecht. > teruggeven / Ik wilde hem terugbrengen, echt. > geleend
+teruggeven: Dat is netjes. Zet hem maar terug waar hij was, dan zwaaien wij u uit. Lopend. ~~ Goedendag. U loopt. Wij zien het, en we zijn trots.
+geleend-: Dan maken we er een echte leen van. U brengt hem terug, en u laat een briefje achter. Met sorry erop. ~~ Mijn collega vraagt of u dat briefje nog hebt geschreven. Er mocht ook een tekeningetje bij.
+doorfietsen!: Hé! Nou. Daar gaat de fiets. Mijn collega gaat er zo achteraan. Eerst zijn veter. ~~ U was sneller dan wij. Dat zeggen we niet graag. En waar is die fiets nu?
+
+# politie-belletje | grappig | Een belletje over een fiets | rol: 'politie', als: { gebeurt: 'fietsdiefstal' }
+begin/kijken: Dag. Wij kregen een belletje over een fiets. Precies zo een. Mooi ding, vindt u niet? // Dank u. > dank / Wie heeft er gebeld? > gebeld / Moet ik afstappen? > af
+dank-: U zegt dank u. Hebt u hem dan zelf uitgekozen? // Ja, vanochtend. > ochtend / Ik heb hem gepakt waar hij was. > gepakt
+gebeld-: Iemand die buiten kwam, en toen heel lang naar een lege plek heeft gekeken. // Dat vind ik naar. > naar / Lege plekken zijn ook mooi. > leeg
+af: Dat zou prettig zijn. Met iemand die nog trapt, praat het zo onrustig. // Ik luister. > gepakt / En als ik doortrap? > doorfietsen
+ochtend: Een vroege aankoop. En wat zei de verkoper? // Er was geen verkoper. > gepakt / Die sliep nog. > slaap
+gepakt-: Zo gaat het met bramen. Niet met fietsen. // Ik wilde hem even lenen. > even / Ik zet hem weer terug. > teruggeven
+naar: Dat is een goed teken. Mijn collega zegt altijd: wie het naar vindt, brengt hem ook terug. // Uw collega heeft gelijk. > teruggeven / Ik was hem alleen even aan het lenen. > even
+leeg!: U bent een dichter. Mijn collega ook. Dat maakt de nachtdiensten heel lang. // Dan wil ik geen gedicht. > teruggeven [Heel verstandig. Hij had zijn schriftje al vast.] / Er rijmt vast iets op lenen. > even
+slaap-: Een winkel dus, zonder deur, zonder kassa, en met een slapende verkoper. // Als u het zo zegt… > gepakt / Zelfbediening! > doorfietsen
+even-: Even. Dat is een rekbaar woord. Hoe lang duurt even bij u? // Tot nu. > geleend / Tot u weg bent. > doorfietsen
+teruggeven: Dat horen we graag. Straks komt er iemand buiten en die denkt: o, daar is hij gewoon. ~~ Er belde net weer iemand. Niks aan de hand. Alleen om te zeggen dat de fiets er weer was.
+geleend: Dat is het kortste even dat ik ken. U brengt hem terug, en zeg er iets aardigs bij. ~~ Hoe lang duurt even vandaag? U lacht. Mooi, u weet het nog.
+doorfietsen-: En er wordt ook nog bij gezwaaid. Collega, schrijf op: vrolijk type, fietst naar het oosten. Of het westen. ~~ Wij hebben de hele middag naar het oosten gelopen. U ging naar het westen, hè?
+
+# politie-sleuteltje | dagelijks | Het sleuteltje van de fiets | rol: 'politie', als: { gebeurt: 'fietsdiefstal' }
+begin-/kijken: Goeiedag. Mogen wij het sleuteltje van deze fiets eens zien? // Dat ben ik kwijt. > kwijt / Welk sleuteltje? > welk / Hij was open. > open
+kwijt: Dat overkomt iedereen. Mijn collega heeft er thuis een pot vol van. Welke kleur had het? // Zilver. > zilver / Eh… sleutelkleur. > sleutel
+welk!: Van de fiets. Die u nu vasthoudt. // O, díé fiets. > die / Hij is niet van mij. > eerlijk
+open-: Mijn koelkast is ook weleens open. Dan gaat er toch niemand met de melk vandoor? // Dat hangt van de melk af. > melk / Nee. U hebt gelijk. > eerlijk
+zilver-: Dat was een strikvraag. De eigenaar heeft het sleuteltje. In de hand. We hebben het net gezien. // Dan geef ik me over. > eerlijk / Ik dacht aan een andere fiets. > die
+sleutel: Mijn collega moet lachen. Dat gebeurt niet zo vaak. U hebt nu een streepje voor. // Mag ik dat inruilen? > ruil / Dan zeg ik ook de waarheid. > eerlijk
+die-: Ja. Die. Er zijn er hier genoeg, dat geef ik toe. Je pakt zo de verkeerde. // Dat was het! De verkeerde. > geleend [Dan noemen we het per ongeluk geleend. Dat past nog net op het formulier.] / Nee, ik pakte hem expres. > eerlijk
+melk: Ik ga vanavond thuis mijn melk tellen. En u? // Ik breng eerst de fiets terug. > teruggeven / Ik ga er nu vandoor. > doorfietsen
+eerlijk: Dank u. Dat is moeilijker dan fietsen, en u deed het zonder zijwieltjes. // En nu? > nu / Ik zet hem meteen terug. > teruggeven
+ruil-: Voor een streepje krijgt u één diepe zucht. Hier: hèhè. // Goed, ik geef hem terug. > teruggeven / Ik had er meer van verwacht. > doorfietsen
+nu-: Niks ergs. U brengt hem terug, en dan hebben wij het even over het weer. // Graag. > teruggeven / Mag ik er nog één rondje mee? > geleend
+teruggeven: Heel goed. Koopt u ooit zelf een fiets, neem dan een slot. U weet nu waarvoor. ~~ Al een eigen fiets? En welke kleur heeft het sleuteltje?
+geleend-: Vooruit, een klein stukje, en het eindigt waar hij was. Mijn collega telt. Die kan goed tellen. ~~ Dat stukje van u duurde precies een stukje. Mijn collega was ontroerd.
+doorfietsen: Daar gaat u. Zonder te bellen in de bocht. Dat vind ik dan weer jammer. ~~ U belt nog steeds niet in de bocht. Verder zeg ik even niks.
+
+# politie-gezocht | grappig | Gezocht: één fiets, licht gebruikt | rol: 'politie', als: { gebeurt: 'fietsdiefstal' }
+begin-/kijken: Wij zoeken een fiets. Twee wielen, een stuur, en hij reed weg terwijl de eigenaar nog binnen was. // Er zijn er zoveel. > zoveel / Dan bedoelt u deze. > deze / Hoe weet u dat het deze is? > weet
+zoveel-: Klopt. Daarom beginnen we altijd bij degene die heel onschuldig de lucht in kijkt. // Ik kijk altijd omhoog. > omhoog / Goed, u bedoelt deze. > deze
+deze: Dat dachten wij ook. Fijn dat we er samen uitkomen. Mijn collega had al een vergrootglas mee. // Een echt vergrootglas? > glas / Ik wilde hem terugbrengen. > wilde
+weet-: De eigenaar zei: hij rammelt bij elk steentje. En wij hoorden u al van ver. // Het is wel een gezellig gerammel. > rammel / Verraden door een spatbord. > deze
+omhoog: En, hangt daar ook een antwoord op de vraag van wie deze fiets is? // Niet van mij. > deze / Alleen een meeuw. > doorfietsen [Een meeuw. Mijn collega kijkt nu ook. Ho, wacht eens even!]
+glas: Voor sporen. Tot nu toe hebben we er alleen een boterham mee bekeken. // En wat zag u? > boterham / Dan mag het nu weer in de doos. > teruggeven
+wilde-: Wilde. En toen kwam er wind in de rug, en een mooi stukje gracht, en nog een stukje? // Precies zo ging het. > geleend / Nee. Ik had het niet moeten doen. > teruggeven
+rammel: Dat vindt de eigenaar ook. Die mist het. Het is daar nu heel stil. // Dan breng ik het geluid terug. > teruggeven / Mag ik het nog één straat horen? > geleend
+boterham: Pindakaas. Zaak opgelost. Nu deze nog. // Die is ook opgelost. Ik geef hem terug. > teruggeven / Nou, tot ziens! > doorfietsen
+teruggeven: Zo zien wij het graag. Een zaak zonder rennen, dan zijn we ook op tijd voor de soep. ~~ De soep was heerlijk, die dag. Dank u wel nog.
+geleend-: Goed. Eén straat, en dan terug. En zeg sorry tegen de eigenaar, niet tegen ons. ~~ Hebt u nog sorry gezegd? De fiets rammelt weer waar hij hoort.
+doorfietsen-: Hoort u dat? Dan hoeven we tenminste niet te zoeken. We volgen gewoon het gerammel. ~~ We dachten u al te horen. Het was een winkelwagentje. Maar toch.
+
+# politie-met-tweeen | ontmoeting | Een praat en een zwijgt | rol: 'politie', als: { gebeurt: 'fietsdiefstal' }
+begin: Goedendag. Schrik niet, wij zijn het maar. Zullen we het even over die fiets hebben? // Welke fiets? > welke / Ik kan het uitleggen. > uitleg / Zijn jullie altijd met zijn tweeën? > twee
+welke-: Dat is onze favoriete vraag. Mijn collega heeft er een liedje op. // Laat maar horen. > lied / Goed. Deze fiets. > uitleg
+uitleg: Daar zijn we dol op. In de vorige kwam een trouwjurk voor. Dus leg de lat niet te laag. // Ik was moe van het lopen. > moe / Hij keek me aan. > keek / Er is geen uitleg. > geen
+twee: Ja. Eén praat en één zwijgt. We wisselen om de dag. Vandaag mag ik. // En wat zou uw collega zeggen? > collega / Dan hebt u geluk. > uitleg
+lied-: Hij wil niet. Er moet eerst iemand bekennen, dan komt hij los. // Goed. Hij is niet van mij. > geen / Dan ga ik maar eens. > doorfietsen
+moe-: Dat begrijp ik. Mijn voeten zijn ook niet van gisteren. Alleen loopt er nu een ander met moeë voeten. // Dat was niet eerlijk van me. > teruggeven / Het was maar voor de laatste straat. > geleend
+keek!: De fiets keek. En u keek terug. En toen? // Toen waren we samen. > samen / Toen deed ik iets doms. > teruggeven
+geen: Dat is de kortste uitleg van dit jaar. En de beste. Mijn collega knikt. Dat is veel. // Ik breng hem nu terug. > teruggeven / Komt het liedje nu dan? > zingen
+collega-: Die zou zeggen: fiets terug, hand erop, klaar. Het is niet iemand van de lange zinnen. // Een wijs mens. > teruggeven / Ik wilde hem alleen lenen. > geleend
+samen: Mooi verhaal. Maar er is ook een eigenaar, en die was eerst. // Dan ga ik ertussenuit. > teruggeven / De liefde wint altijd. > doorfietsen
+zingen: "Welke fiets, welke fiets, ik weet van niets…" Zo. Meer heeft het niet. // Prachtig. Hier is de fiets. > teruggeven / Ik zing het onderweg na. > doorfietsen
+teruggeven: Dank u wel. Neem de tijd. Lopen is fietsen, maar dan met meer te zien. ~~ Mijn collega heeft een tweede couplet. U komt erin voor. Het loopt goed af.
+geleend-: Dan is die laatste straat nu op. Breng hem terug, en loop de rest. Wij doen het de hele dag. ~~ Zere voeten? Wij ook. Zo heb je toch iets samen.
+doorfietsen!: O. Fietsend weg. Nou, dan mag mijn collega morgen praten. Aan mij ligt het blijkbaar. ~~ Mijn collega doet vandaag het woord. … Ja, dit was het. Meer komt er niet.
+
+# politie-hoog-zadel | dagelijks | Het zadel is te hoog voor u | rol: 'politie', als: { gebeurt: 'fietsdiefstal' }
+begin-: Hallo. Fijne fiets. Wel een hoog zadel. Kunt u er zelf een beetje bij? // Net aan. > net / Ik hou van hoog. > hoog / Hij is niet op mij gesteld. > gesteld
+net: Dat zagen we. U stapte af op een manier waar mijn collega een tien voor gaf. // Een tien! > tien / Misschien is hij niet van mij. > misschien
+hoog-: Dan kijkt u ook ver. Ziet u toevallig iemand zonder fiets, met een helm in de hand? // O jee. > ojee / Nee, het is wazig daar. > wazig
+gesteld: Dat klopt twee keer. Het zadel is niet op u gesteld, en de eigenaar op dit moment ook niet. // Dat kan ik me voorstellen. > ojee / We leren elkaar net kennen. > kennen
+tien: In de categorie drama. Maar nu serieus. Van wie is hij? // Van iemand die langer is. > misschien / Van mij, ik groei nog. > wazig
+misschien-: Misschien. Dat is halverwege de waarheid. Zullen we het laatste stukje ook nog doen? // Hij is van een ander. > ojee / Halverwege is ook mooi. > kennen
+ojee~: Ja. Die moest naar de muziekles. Op een stoeprand zitten met een helm is geen muziekles. // Ik breng hem nu meteen. > teruggeven / Ik wilde hem zo terugbrengen. > geleend
+wazig!: Mijn collega heeft een schoon zakdoekje. Voor uw ogen. Kijk nog eens. // Goed. Ik zie iemand. > ojee / Dan zie ik jullie ook niet. Dag! > doorfietsen
+kennen-: Hou het bij een eerste ontmoeting. Er is al iemand die op hem wacht. // Dan neem ik afscheid. > teruggeven / Nog één blokje om? > geleend
+teruggeven: Heel fijn. Vraag meteen welk instrument het is. Dan hebt u iets om over te praten. ~~ Het was een tuba. Hebt u het nog gevraagd? Een tuba, op die fiets!
+geleend-: Vlug dan, en geen omweg. En een sorry doet het goed bij mensen met een helm in de hand. ~~ De muziekles is gehaald. Iets te laat, zei de tuba.
+doorfietsen-: Daar gaat u, op uw tenen. Dat houdt niemand lang vol. Wij lopen er rustig achteraan. ~~ Zere tenen? Dat dachten we al. Zo'n zadel vergeet niks.

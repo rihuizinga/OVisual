@@ -1,0 +1,25 @@
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+const G = { '-': 'neutraal', '!': 'verbaasd', '~': 'verdrietig', '': 'blij' };
+const q = JSON.stringify;
+for (const f of process.argv.slice(2)) {
+  const [kop, ...rest] = readFileSync((process.env.BRON ?? 'bron') + '/' + f + '.txt', 'utf8').trim().split(/\n(?=# )/);
+  const [doel, comm] = kop.split('\n');
+  const uit = rest.map((blok) => {
+    const [h, ...rs] = blok.split('\n').filter((x) => x.trim());
+    const [id, over, titel, meer] = h.slice(2).split(' | ');
+    const kop2 = meer.replace('@J', "leeftijd: ['jong']").replace('@V', "kenmerk: 'toerist'").replace('@K', "kenmerk: 'metKind'").replace('@H', "kenmerk: 'hond'").replace('@B', "rol: 'bezorger'").replace('@S', "als: { plek: ['stad'] }").replace('@D', "als: { plek: ['stad'], station: ['DT'] }").replace('@T', "als: { plek: ['stad'], bij: 'terras', houding: ['zit'] }").replace('@O', "leeftijd: ['volwassen', 'oud']");
+    const kn = rs.map((r) => {
+      const m = r.match(/^([a-z]+[0-9]?)([-!~]?)(?:\/(\w+))?: (.*)$/); if (!m) { console.log('REGEL?', f, id, r); return ''; }
+      const [, n, g, geb, t] = m; const st = G[g] + (geb ? '/' + geb : '');
+      if (t.includes(' ~~ ')) { const [z, w] = t.split(' ~~ '); return `${n}: [${q(st)}, ${q(z)}, { weerzien: ${q(w)} }]`; }
+      const [z, a] = t.split(' // '); if (!a) { console.log('GEEN KEUZE', f, id, n); return ''; }
+      const ks = a.split(' / ').map((k) => { const x = k.match(/^(.*) > ([a-z]+[0-9]?)(?: \[(.*)\])?$/); if (!x) { console.log('KEUZE?', id, n, k); return ''; } return `${q(x[1])}: ${x[3] ? `[${q(x[2])}, ${q(x[3])}]` : q(x[2])}`; });
+      return `${n}: [${q(st)}, ${q(z)}, { ${ks.join(', ')} }]`;
+    });
+    return `gesprek(${q(id)}, { over: ${q(over)}, titel: ${q(titel)}, ${kop2} }, {\n${kn.join(',\n')},\n})`;
+  });
+  const V = (process.env.DOEL ?? 'src/gesprekken/verhalen') + '/';
+  const pad = V + doel; mkdirSync(pad.slice(0, pad.lastIndexOf('/')), { recursive: true });
+  writeFileSync(pad, `import { gesprek } from '@/lib/gesprek/schrijf';\n\n/** ${comm} */\nexport default [\n${uit.join(',\n')},\n];\n`);
+  console.log(pad);
+}

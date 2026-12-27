@@ -27,9 +27,9 @@ export interface RustigeNavigatie extends Navigatie {
 
 /**
  * Eén navigatie voor de speler en alle reizigers. Lopen kan alleen op een vloer; sporen zijn geen vloer,
- * dus daar komt niemand. Alles is in wereldhoogte, zie `docs/wereld.md`.
+ * dus daar komt niemand. Alles is in wereldhoogte, zie `docs/wereld.md`. `ookBinnen`: zoek in rustige momenten ook hallen en treinen uit.
  */
-export function maakNavigatie(deel: Parameters<Navigatie['voegToe']>[0] = { vloeren: [] }): RustigeNavigatie {
+export function maakNavigatie(deel: Parameters<Navigatie['voegToe']>[0] = { vloeren: [] }, ookBinnen = true): RustigeNavigatie {
   const cellen = maakCellen<Looppunt>();
   const staan = maakStaan(cellen);
   const treden = maakTreden(staan);
@@ -38,7 +38,7 @@ export function maakNavigatie(deel: Parameters<Navigatie['voegToe']>[0] = { vloe
   const graaf = maakVloergraaf(cellen, punten);
   const zoek = maakRoutezoeker(punten, graaf, maakRolstoel(cellen, staan), () => void vergeten++);
   const stand: Wereldstand = { anders: 0, erbij: 0 };
-  const rij = maakWerkrij<Plaats[]>(stand, () => zoekVooruit(cellen, punten, graaf.stukVan));
+  const rij = maakWerkrij<Plaats[]>(stand, () => zoekVooruit(cellen, punten, graaf.stukVan, ookBinnen));
   const voegToe: Navigatie['voegToe'] = ({ vloeren, hindernissen = [] }) => {
     const alleenStraat = hindernissen.length === 0 && vloeren.every(({ soort, open }) => soort === 'straat' && !open);
     stand[alleenStraat ? 'erbij' : 'anders']++;

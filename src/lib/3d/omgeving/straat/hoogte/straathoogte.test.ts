@@ -32,3 +32,8 @@ test('de hoogte blijft op zijn plek als het middelpunt opschuift, en ver weg is 
   expect(verderop(-60 - dx, -30)).toBeCloseTo(echt(-60, -30), 1);
   expect(maakStraathoogte({ lat: 52.09, lng: 5.11 }, 1)(0, 0)).toBe(0);
 });
+
+test('voor de noorddeur ligt de straat gelijk met de vloer binnen, en loopt hij daarna rustig weg', () => {
+  for (const [x, z] of [[-10, -150.8], [-10, -152], [-7, -152.2], [-4, -153]] as const) expect(Math.abs(echt(x, z))).toBeLessThan(0.005);
+  for (let x = -20; x < 0; x++) expect(Math.abs(echt(x + 1, -152) - echt(x, -152))).toBeLessThan(0.05);
+});

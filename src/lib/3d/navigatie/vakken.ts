@@ -3,7 +3,8 @@ import { perRij, type Rand, type Zijden } from './rand';
 /** Vakken van een meter: klein genoeg voor een gangpad, groot genoeg om snel te zoeken. */
 export const VAK_M = 1;
 
-export const vakVan = (meters: number): number => Math.floor(meters / VAK_M);
+/** Met `| 0` is het echt een geheel getal. Anders krijgt elk nummer in tienduizenden vakken een eigen stukje geheugen. */
+export const vakVan = (meters: number): number => Math.floor(meters / VAK_M) | 0;
 /** Zoveel schelen de sleutels van twee vakken naast elkaar in x; in z schelen ze één. */
 const RIJ = 65536;
 export const sleutel = (ix: number, iz: number): number => (ix + RIJ / 2) * RIJ + iz + RIJ / 2;
@@ -42,7 +43,7 @@ function binnenvakken(rand: Rand, zet: (ix: number, iz: number) => void): void {
     }
     snijpunten.sort((a, b) => a - b);
     for (let i = 0; i + 1 < snijpunten.length; i += 2) {
-      for (let ix = Math.ceil(snijpunten[i]! / VAK_M - 0.5); (ix + 0.5) * VAK_M < snijpunten[i + 1]!; ix++) zet(ix, iz);
+      for (let ix = Math.ceil(snijpunten[i]! / VAK_M - 0.5) | 0; (ix + 0.5) * VAK_M < snijpunten[i + 1]!; ix++) zet(ix, iz);
     }
   }
 }
@@ -59,11 +60,13 @@ function maakOmtrek(vlak: Rand): (iz: number) => Randwerk {
   const zijden = perRij(vlak, vakVan);
   const rijen = new Map<number, Randwerk>();
   return (iz) => {
-    const al = rijen.get(iz) ?? { omtrek: zijden(iz), gaten: [] };
+    const al = rijen.get(iz) ?? { omtrek: zijden(iz), gaten: GEEN };
     rijen.set(iz, al);
     return al;
   };
 }
+
+const GEEN: readonly Zijden[] = [];
 
 export interface Vak {
   ix: number;
@@ -87,7 +90,7 @@ export function vakkenVan(vlak: Rand, gaten: readonly Rand[]): Vak[] {
     const zet = (ix: number, iz: number) => {
       const vak = uit.get(sleutel(ix, iz));
       if (!vak) return;
-      const { omtrek, gaten: eerder } = vak.rand ?? { omtrek: null, gaten: [] };
+      const { omtrek, gaten: eerder } = vak.rand ?? { omtrek: null, gaten: GEEN };
       const hier = zijden(iz);
       if (eerder.at(-1) !== hier) vak.rand = { omtrek, gaten: [...eerder, hier] };
     };

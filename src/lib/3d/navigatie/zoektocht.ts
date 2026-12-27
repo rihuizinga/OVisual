@@ -67,13 +67,13 @@ export function maakZoektocht(punten: Looppunten) {
     const zet = (punt: Looppunt, kosten: number, via: Looppunt | null) => {
       const tot = schat(punt) * SCHATTING;
       if (tot === Infinity) return;
-      Object.assign(punt[wijze], { beurt: dit, kosten, via, klaar: false });
+      punt[wijze] = { beurt: dit, kosten, via, klaar: false };
       rij.voegToe(punt, kosten + tot);
     };
     zet(begin, 0, null);
     for (let gedaan = 1; !rij.leeg(); gedaan++) {
       const punt = rij.neem();
-      const hier = punt[wijze];
+      const hier = punt[wijze]!;
       if (hier.klaar) continue;
       if (gedaan % HAP === 0) yield;
       hier.klaar = true;
@@ -82,14 +82,14 @@ export function maakZoektocht(punten: Looppunten) {
         const { naar, meters, extra } = buur;
         const daar = naar[wijze];
         const kosten = hier.kosten + meters * factor(naar) + extra;
-        if (daar.beurt === dit && (daar.klaar || daar.kosten <= kosten)) continue;
+        if (daar?.beurt === dit && (daar.klaar || daar.kosten <= kosten)) continue;
         if (!isOpen(naar, magDeur) || tegenStroom(punt, naar) || (naar.krap && !krapMag(naar.x, naar.z))) continue;
         // Meten is het echte werk; wat al bekend is gaat in een zucht.
         if (buur.kan === null) yield;
         if (!punten.kan(punt, buur) || !isOpen(buur, magDeur) || tegenKruis(punt, buur)) continue;
         if (past && !past(punt, buur)) continue;
         const samen = kosten + (buur.opzij ? OPZIJ_EXTRA_M : 0);
-        if (daar.beurt !== dit || daar.kosten > samen) zet(naar, samen, punt);
+        if (daar?.beurt !== dit || daar.kosten > samen) zet(naar, samen, punt);
       }
     }
     return false;

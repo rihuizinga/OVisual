@@ -6,8 +6,9 @@ import { vakVan } from '../vakken';
 import { poortmaat } from '../vloeren/poort';
 
 /**
- * De maten voor hoogte komen uit het Besluit bouwwerken leefomgeving. Meer dan 2 centimeter verschil hoort een helling te zijn
- * (artikel 4.182), en hoe hoger die gaat, hoe flauwer hij moet zijn (artikel 4.30). https://wetten.overheid.nl/BWBR0041297
+ * De maten voor hoogte volgen het Besluit bouwwerken leefomgeving: hoe hoger een helling gaat, hoe flauwer hij moet zijn (artikel
+ * 4.30). De 2 centimeter is onze keuze: artikel 4.182 gaat over gebouwen, en wij gebruiken die maat ook op straat en perron.
+ * We kenden beide artikelen alleen uit zoekresultaten; de wettekst zelf konden we niet openen. https://wetten.overheid.nl/BWBR0041297
  */
 export const MAX_DREMPEL_M = 0.02;
 const HELLINGEN = [[0.05, 1 / 6], [0.1, 1 / 10], [0.25, 1 / 12], [0.5, 1 / 16], [Infinity, 1 / 20]] as const;

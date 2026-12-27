@@ -52,6 +52,13 @@ export function snijUit(vlakken: Driehoek[], openingen: readonly Punt[][]): Drie
   return vlakken;
 }
 
+/** Houdt alleen over wat binnen een bolle vorm ligt. */
+export function snijBinnen(vlakken: readonly Driehoek[], vorm: readonly Punt[]): Driehoek[] {
+  const [kader, met] = [kaderVan(vorm), oppervlak(vorm) > 0 ? vorm : [...vorm].reverse()];
+  return vlakken.filter((vlak) => raakt(kader, kaderVan(vlak))).flatMap((vlak) =>
+    waaier(met.reduce<Punt[]>((rest, a, i) => (rest.length > 2 ? deel(rest, a, met[(i + 1) % met.length]!).binnen : []), vlak)));
+}
+
 /** Houdt alleen over wat binnen een vierkant van twee keer `straal` rond het midden ligt. */
 export function snijBij(vlakken: Driehoek[], straal: number): Driehoek[] {
   const r = straal;

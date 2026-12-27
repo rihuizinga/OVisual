@@ -5,19 +5,25 @@ import { sluitOm, zetVingers } from './hand/vingers';
 import { naar, POSE, zetArm, type Pose } from './pose';
 
 /** Een gebaar legt zijn bewegingen over staan, lopen of zitten heen; `w` is hoe ver het al begonnen is. */
-type Beweging = (p: Pose, w: number, tijd: number, eigen: number, sinds: number, dienst: boolean) => void;
+type Beweging = (p: Pose, w: number, tijd: number, eigen: number, sinds: number, dienst: boolean, zit: number) => void;
 
 const golf = (tijd: number, traag: number, eigen: number) => Math.sin(tijd / traag + eigen * 6.283);
 const puls = (x: number) => Math.max(0, x) ** 3;
 
 /** Handen onderstrepen wat iemand zegt: om de beurt groot en klein, nooit precies hetzelfde. */
-const praten: Beweging = (p, w, tijd, eigen) => {
+const praten: Beweging = (p, w, tijd, eigen, _sinds, _dienst, zit) => {
   const maat = 0.5 + 0.5 * golf(tijd, 1.9, eigen);
   const tik = golf(tijd, 0.24, eigen) * (0.4 + 0.6 * puls(golf(tijd, 0.83, eigen)));
   const rechts = w * (0.35 + 0.65 * maat);
   const links = w * (0.9 - 0.75 * maat);
   zetArm(p, POSE.armR, rechts, 0.42 + 0.1 * tik, 0.0, 0.32 + 0.22 * golf(tijd, 0.7, eigen), 1.28 + 0.16 * tik, -0.75, 0.1 * tik, 0.32);
   zetArm(p, POSE.armL, links, 0.36 - 0.1 * tik, 0.02, 0.36 + 0.2 * golf(tijd, 0.6, eigen * 2), 1.2 - 0.18 * tik, -0.7, 0.1, 0.35);
+  if (zit > 0) {
+    // Wie zit, praat klein: de ellebogen blijven bij het lijf en de handen bewegen boven de schoot.
+    const [r, l, in_] = [0.5 + 0.5 * maat, 1 - 0.5 * maat, 0.12 * golf(tijd, 0.7, eigen)];
+    zetArm(p, POSE.armR, w * zit, 0.12 + 0.07 * r, -0.03, 0.5 + in_, 1.12 + 0.3 * r + 0.12 * tik, -0.35, 0.08 * tik, 0.5);
+    zetArm(p, POSE.armL, w * zit, 0.12 + 0.07 * l, -0.03, 0.52 - in_, 1.12 + 0.3 * l - 0.12 * tik, -0.35, 0.06, 0.52);
+  }
   p[POSE.rugDraai]! += w * 0.07 * golf(tijd, 1.4, eigen);
   p[POSE.rugBuig]! += w * -0.03 * maat;
   p[POSE.hoofdKnik]! += w * (0.05 * golf(tijd, 0.31, eigen) * maat - 0.02);

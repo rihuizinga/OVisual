@@ -39,8 +39,8 @@ export function maakKeuze({ toeval, ik, ritten }: Opzet) {
     return beste;
   }
 
-  function kiesStoel(halte: Haltetrein, vanaf: Plaats): TreinZitplek | undefined {
-    const bezet = new Set(ritten().map(({ rit }) => rit!.stoel));
+  function kiesStoel(halte: Haltetrein, vanaf: Plaats, ookBezet: readonly TreinZitplek[] = []): TreinZitplek | undefined {
+    const bezet = new Set([...ritten().map(({ rit }) => rit!.stoel), ...ookBezet.map(({ id }) => id)]);
     const weg = ({ gang }: TreinZitplek) => Math.hypot(gang.x - vanaf.x, gang.z - vanaf.z) + Math.abs(gang.y - vanaf.y) * TREDE_M;
     const kansen = halte.trein.zitplekken.filter((stoel) =>
       !bezet.has(stoel.id) && weg(stoel) < STOEL_DICHTBIJ_M && ver(stoel, ik()) > STOEL_VRIJ_M);

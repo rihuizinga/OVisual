@@ -6,6 +6,8 @@ export const STOF = {
   baksteen: MATERIAAL.baksteen, verf: MATERIAAL.stuc, hout: MATERIAAL.hout, steen: MATERIAAL.natuursteen, lei: MATERIAAL.lei,
   /** Helder glas met kleine ruitjes, glas in lood, kerkglas, galmborden, wijzerplaat, bladgoud, brons, blad, lampjes en krijt. */
   ruitjes: 30, lood: 31, kerkglas: 32, galm: 33, klok: 34, goud: 35, brons: 36, blad: 37, lamp: 38, krijt: 39,
+  /** Zwart verweerde natuursteen, ruwe torensteen met gaatjes, een lichte wijzerplaat en een regel gouden letters. */
+  verweerd: 40, ruw: 41, lichteklok: 42, opschrift: 43,
 } as const;
 export type Stof = (typeof STOF)[keyof typeof STOF];
 

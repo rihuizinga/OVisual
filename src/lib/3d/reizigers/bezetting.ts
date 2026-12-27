@@ -21,6 +21,9 @@ export interface Vertrektijd {
   verwacht: string;
   gepland?: string;
   bestemming?: string;
+  rit?: string;
+  /** Grotere stops onderweg. */
+  via?: readonly string[];
 }
 
 function deelVanSpits(nu: number): number {

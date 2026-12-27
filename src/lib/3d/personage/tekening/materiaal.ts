@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { STOF } from '../vorm/stof';
+import { BOTBLAD } from './bladen';
 import { GEZICHT } from './gezicht';
 import { STOFFEN } from './stoffen';
 import { VERVORM } from './vervorm';
@@ -28,6 +29,12 @@ else if (vStof == ${STOF.merk} || vStof == ${STOF.merkje}) {
 diffuseColor.rgb = stofkleur * mix(0.42, 1.0, vOpen);
 `;
 
+/** Wie vervaagt, mist steeds meer beeldpunten in een vast ruispatroon: zo is geen doorzichtig materiaal nodig. */
+const VERVAAG = /* glsl */ `
+float zicht = texelFetch(uBotten, ivec2(${BOTBLAD.zicht}, vWie), 0).x;
+if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) >= zicht) discard;
+`;
+
 /** Reliëf zonder extra afbeelding: kantelt de richting van het vlak naar de hoogte van de stof. */
 const RELIEF = /* glsl */ `
 #include <normal_fragment_maps>
@@ -50,6 +57,7 @@ if (vStof <= ${STOF.hoofd} || vStof == ${STOF.hand}) {
   reflectedLight.indirectDiffuse *= vec3(1.16, 1.02, 0.96) * (1.0 + 1.15 * diep);
   reflectedLight.directSpecular *= 1.0 - 0.5 * diep;
   reflectedLight.indirectDiffuse += vec3(0.05, 0.045, 0.042) * diep * (0.3 + 0.7 * saturate(normal.y * 0.5 + 0.5)) * (0.4 + scheef);
+  reflectedLight.indirectDiffuse *= 1.0 - 0.85 * gMond;
   reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(1.12, 0.96, 0.9), scheef);
 } else if (vStof != ${STOF.schoen} && vStof < ${STOF.tas}) {
   reflectedLight.indirectDiffuse *= 1.0 + 0.55 * scheef;
@@ -72,8 +80,11 @@ vFragDepth = 1.0 + dichter.w;
 const BEGIN = 'void main() {\nvervormMens();';
 const zetPlek = '#include <begin_vertex>\ntransformed = mensPlek;';
 
-/** Eén materiaal voor iedereen; de verschillen staan in de bladen. */
-export function maakMateriaal(gedeeld: Gedeeld): THREE.MeshStandardMaterial {
+/**
+ * Eén materiaal voor iedereen; de verschillen staan in de bladen. `vervaagt` is voor zolang er iemand vervaagt: punten weglaten
+ * maakt het tekenen op een telefoon trager, dus dat zit niet in het gewone materiaal.
+ */
+export function maakMateriaal(gedeeld: Gedeeld, vervaagt = false): THREE.MeshStandardMaterial {
   const materiaal = new THREE.MeshStandardMaterial({ roughness: 1, side: THREE.FrontSide });
   materiaal.onBeforeCompile = (schilder: Schilder) => {
     Object.assign(schilder.uniforms, gedeeld);
@@ -83,13 +94,13 @@ export function maakMateriaal(gedeeld: Gedeeld): THREE.MeshStandardMaterial {
       .replace('#include <begin_vertex>', zetPlek)
       .replace('#include <logdepthbuf_vertex>', NAAR_VOREN);
     schilder.fragmentShader = schilder.fragmentShader
-      .replace('void main() {', `${KOP}${STOFFEN}${GEZICHT}\nvoid main() {`)
+      .replace('void main() {', `${KOP}${STOFFEN}${GEZICHT}\nvoid main() {${vervaagt ? VERVAAG : ''}`)
       .replace('#include <color_fragment>', KLEUR)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = ruw;')
       .replace('#include <normal_fragment_maps>', RELIEF)
       .replace('#include <lights_fragment_end>', NAGLOED);
   };
-  materiaal.customProgramCacheKey = () => 'personage';
+  materiaal.customProgramCacheKey = () => (vervaagt ? 'personagevaag' : 'personage');
   return materiaal;
 }
 

@@ -23,7 +23,7 @@ afterEach(() => {
 
 const INVOER = {
   gegevens: { code: 'DT', naam: 'Delft' }, onStation: vi.fn(),
-  weer: null, kaart: null, spullen: null, vertrekken: null, haltevertrekken: null,
+  begin: null, weer: null, kaart: null, spullen: null, vertrekken: null, haltevertrekken: null,
 } as unknown as Wereldinvoer;
 
 beforeEach(() => void (INVOER.briefje = { plek: null }));
@@ -52,7 +52,7 @@ test('valt het beeld weg, dan komt de wereld vanzelf terug op dezelfde plek en h
   expect(stand()).toBe('klaar');
   expect(document.querySelectorAll('canvas')).toHaveLength(1);
   expect(document.querySelector('canvas')).not.toBe(eerste);
-  expect(vi.mocked(maakWereld).mock.calls[1]![3]).toBe(PLEK);
+  expect(vi.mocked(maakWereld).mock.calls[1]![3]!.terug).toBe(PLEK);
   expect(INVOER.onStation).toHaveBeenLastCalledWith(PLEK.gegevens);
 });
 
@@ -64,7 +64,7 @@ test('ging je zelf even weg, dan begin je weer waar je was, zonder te doen alsof
   expect(stand()).toBe('laden');
   await wacht(100);
   expect(stand()).toBe('klaar');
-  expect(vi.mocked(maakWereld).mock.calls[1]![3]).toEqual({ ...PLEK, zelfWeg: true });
+  expect(vi.mocked(maakWereld).mock.calls[1]![3]!.terug).toEqual({ ...PLEK, zelfWeg: true });
   expect(INVOER.onStation).toHaveBeenLastCalledWith(PLEK.gegevens);
 });
 
@@ -77,4 +77,21 @@ test('valt het beeld steeds weg, dan stopt het vanzelf opbouwen', async () => {
   }
   expect(maakWereld).toHaveBeenCalledTimes(4);
   expect(stand()).toBe('weg');
+});
+
+test('valt het beeld weg tijdens het laden, dan ga je daarna nog steeds naar dezelfde plek', async () => {
+  const begin = { id: 'DT:Markt' };
+  INVOER.briefje = { plek: { ...PLEK, zelfWeg: true } as unknown as Wereldinvoer['briefje']['plek'] };
+  INVOER.begin = begin;
+  vi.mocked(maakWereld).mockImplementationOnce(() => ({
+    klaar: new Promise(() => {}), plek: () => null, opruimen, zetWeer() {}, zetHaltevertrekken() {},
+  }) as unknown as ReturnType<typeof maakWereld>);
+  render(<Proef />);
+  await wacht(100);
+  expect(stand()).toBe('laden');
+  await valUit();
+  await wacht(1000);
+  expect(stand()).toBe('klaar');
+  expect(vi.mocked(maakWereld).mock.calls[1]![3]).toEqual({ terug: { ...PLEK, zelfWeg: true }, begin });
+  INVOER.begin = null;
 });

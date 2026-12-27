@@ -35,9 +35,12 @@ Twee grote proeven van de eigenaar, plus alles wat mis kan gaan. Een stap is pas
 | 21 | Van station Delft naar de Markt, de Nieuwe Kerk en de Oude Kerk lopen, en terug | Je komt aan; nooit door water, een muur of over het spoor | Automatisch |
 | 21 | Uitstappen op het volgende station; ook expres blijven zitten | Je staat op het juiste perron, of rijdt gewoon mee | Meten |
 | 21 | Op donderdag iets kopen aan een kraam op de Markt in Delft; daarna de klok op vijf uur zetten | Je krijgt wat je koos, en de kraam zegt daarna dat hij dicht is | Automatisch en spelen |
-| 21 | Door een eenrichtingsstraat in Delft lopen, zoals de Oude Delft, en de verkeersborden van twee kanten bekijken | Je leest ze als je dezelfde kant op gaat als het verkeer waarvoor ze gelden; de achterkant is grijs | Automatisch en spelen |
-| 22 | Een liedje spelen op de piano in station Delft, tot het eind, halverwege stoppen, en in een lege hal | Mensen komen kijken en klappen na het eind, zichtbaar en hoorbaar; halverwege hooguit een paar klapjes; zonder mensen stil. Daarna loopt iedereen door | Automatisch en spelen |
-| 23 | Uitzoomen tot het hele land | Zonder sprong of knop, personage blijft | Spelen |
+| 22 | Door een eenrichtingsstraat in Delft lopen, zoals de Oude Delft, en de verkeersborden van twee kanten bekijken | Je leest ze als je dezelfde kant op gaat als het verkeer waarvoor ze gelden; de achterkant is grijs | Automatisch en spelen |
+| 23 | Een liedje spelen op de piano in station Delft, tot het eind, halverwege stoppen, en in een lege hal | Mensen komen kijken en klappen na het eind, zichtbaar en hoorbaar; halverwege hooguit een paar klapjes; zonder mensen stil. Daarna loopt iedereen door | Automatisch en spelen |
+| 24 | Op het beginscherm "Kies een plek op de kaart", een punt aantikken, "Begin hier" | Je staat op de grond met je gezicht naar het gebouw | Automatisch en spelen |
+| 25 | In de wereld via de speld naar de kaart, een ander punt kiezen, dan terug | Je begint op de nieuwe plek; terug gaat naar het scherm waar je vandaan kwam, niet langs de oude wereld | Automatisch en spelen |
+| 26 | Ingecheckt of met je fiets in de hand een ander punt kiezen | Je leest dat je bent uitgecheckt; je fiets staat waar je hem losliet | Automatisch |
+| 27 | Uitzoomen tot het hele land | Zonder sprong of knop, personage blijft | Spelen |
 
 Extra bij stap 5: landen op water, een dak, het spoor, buiten Nederland en op een ander station.
 
@@ -90,7 +93,7 @@ Playwright staat los van dit project geïnstalleerd, daarom is `NODE_PATH` nodig
 ```sh
 NODE_PATH=$(npm root -g) playwright test -c e2e/playwright.config.ts --trace off --project snel   # zoeken, reis, storingen
 NODE_PATH=$(npm root -g) playwright test -c e2e/playwright.config.ts --trace off --project uitgave   # nieuwe versie terwijl de app openstaat
-NODE_PATH=$(npm root -g) playwright test -c e2e/playwright.config.ts --trace off --project 3d     # station, meerijden, vliegen
+NODE_PATH=$(npm root -g) playwright test -c e2e/playwright.config.ts --trace off --project 3d     # station, meerijden, vliegen, kaart met startpunten
 ```
 
 Proeven met `test.fail` zijn bekende fouten. Is zo'n fout opgelost, dan zakt de proef: haal dan `.fail` weg.

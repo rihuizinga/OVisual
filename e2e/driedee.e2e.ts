@@ -25,7 +25,8 @@ async function openVliegen(page: Page) {
     sessionStorage.setItem('ovisual.verder', 'ja');
   });
   await page.reload();
-  await page.getByRole('button', { name: 'Eindhoven' }).tap();
+  await page.getByRole('button', { name: /^Eindhoven/ }).tap();
+  await page.getByRole('button', { name: 'Vlieg hierheen' }).tap();
 }
 
 async function openStation(page: Page) {
@@ -106,4 +107,45 @@ test('QA-06: na het wegvallen van de grafische kaart komt het beeld terug', asyn
   // Niets aanraken: het beeld moet er vanzelf weer staan. Een leeg vlak is als plaatje veel kleiner.
   await expect.poll(async () => (await beeld.screenshot()).length, { timeout: 15_000 }).toBeGreaterThan(voor * 0.7);
   if (process.env.E2E_FOTO) await app.screenshot({ path: `${process.env.E2E_FOTO}.png` });
+});
+
+/** Waar je staat in de wereld, en op wat voor vloer. */
+const plek = (page: Page) => page.evaluate(() => {
+  const { wereld } = window as {
+    wereld?: { speler?: { stand: () => { x: number; z: number } }; navigatie: { vloerBij: (stand: object) => { id: string } | null } };
+  };
+  const stand = wereld?.speler?.stand();
+  return stand ? { x: stand.x, z: stand.z, vloer: wereld!.navigatie.vloerBij(stand)?.id ?? null } : null;
+});
+
+/** Zo snel als een mens: binnen een halve tel op dezelfde plek telt voor de app als dubbeltik. */
+async function beginHier(page: Page) {
+  await page.waitForTimeout(600);
+  await page.getByRole('button', { name: 'Begin hier' }).tap();
+}
+
+test('kies een plek op de kaart: je begint daar, en via de speld kies je een andere', async ({ app }) => {
+  await app.getByRole('button', { name: /Kies een plek op de kaart/ }).tap();
+  await app.getByRole('searchbox').fill('markt');
+  await app.getByRole('list', { name: 'Gevonden plekken' }).getByRole('button', { name: /^Markt/ }).tap();
+  await beginHier(app);
+  // De straat komt er stukje bij beetje; tot die tijd sta je stil.
+  await expect.poll(async () => (await plek(app))?.vloer, { timeout: 60_000 }).toBeTruthy();
+  const markt = (await plek(app))!;
+  expect(Math.hypot(markt.x, markt.z)).toBeGreaterThan(300);
+
+  await app.getByRole('button', { name: 'Loop naar' }).tap();
+  await app.evaluate(() => void delete (window as { wereld?: unknown }).wereld);
+  await app.getByRole('button', { name: 'Kies een plek op de kaart' }).tap();
+  await app.getByRole('button', { name: /^Station Delft/ }).tap();
+  await beginHier(app);
+  await expect.poll(async () => (await plek(app))?.vloer, { timeout: 60_000 }).toBeTruthy();
+  const station = (await plek(app))!;
+  expect(Math.hypot(station.x, station.z)).toBeLessThan(150);
+
+  // Terug gaat naar de kaart waar je begon, niet nog eens langs de vorige wereld.
+  await app.goBack();
+  await expect(app.getByRole('heading', { name: 'Kaart van Nederland' })).toBeVisible();
+  await app.goBack();
+  await expect(app.getByRole('button', { name: /Stap in de wereld/ })).toBeVisible();
 });

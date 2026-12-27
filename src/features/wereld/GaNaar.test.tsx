@@ -56,6 +56,6 @@ test('de stad staat er meteen in, en je kunt erheen zodra de weg er ligt, zonder
 test('onderaan de lijst ga je naar een heel andere plaats', () => {
   const onVliegen = vi.fn();
   render(<GaNaar groepen={() => []} metLift={false} onKies={vi.fn()} doel={null} toonDoel onStop={vi.fn()} onVliegen={onVliegen} />);
-  fireEvent.click(screen.getByText('Vlieg naar een andere plaats'));
+  fireEvent.click(screen.getByText('Kies een plek op de kaart'));
   expect(onVliegen).toHaveBeenCalledOnce();
 });

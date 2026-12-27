@@ -3,6 +3,7 @@ import type { Ritbron } from '@/lib/3d/trein/meerijden/meereis';
 import type { Opzet as Bediening } from '@/lib/3d/wereld/bediening';
 import type { Dingplekken } from '@/lib/3d/wereld/gebruik/aanwijzer';
 import type { Gebruiksstand } from '@/lib/3d/wereld/gebruik/maakGebruik';
+import type { Laadnieuws } from '@/lib/3d/wereld/laden/klaarzetter';
 import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
 import type { TreinOpPerron, Vertrek } from '@/services/ov/types';
 
@@ -52,6 +53,8 @@ export interface Luisteraars {
   bijGesprek: (stand: Praatstand | null) => void;
   /** Wat er boven iemands hoofd staat, elk beeld. */
   bijWolk: (wolk: Wolk | null) => void;
+  /** Wat er al staat zolang de wereld wordt klaargezet. */
+  bijLaden?: (nieuws: Laadnieuws) => void;
   /** Even een zacht scherm bij een sprong, zoals door het dak naar buiten. */
   bijSprong: () => void;
   /** Je bent met de trein op een ander station. */

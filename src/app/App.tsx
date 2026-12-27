@@ -21,6 +21,14 @@ const magWeg = ({ soort }: Scherm) => soort === 'wereld' || soort === 'vliegen';
 export function App() {
   const { stapel, open, werkBij, terug } = useSchermen<Scherm>(OPSLAG);
 
+  /** Van de kaart de wereld in. Lag er een wereld onder de kaart, dan ga je daarnaar terug, maar dan op de nieuwe plek. */
+  function beginWereld(i: number, maak: (vorige: Scherm | null) => Scherm) {
+    const vorige = stapel[i - 1];
+    if (vorige?.soort !== 'wereld') return open(maak(null));
+    werkBij(i - 1, maak(vorige));
+    terug();
+  }
+
   return (
     <main className={styles.scherm}>
       <Vangnet>
@@ -39,12 +47,20 @@ export function App() {
             <strong>Stap in de wereld</strong>
             <span>Loop rond op station Delft, in 3D</span>
           </button>
+          <button type="button" className={styles.wereld} onClick={() => open({ soort: 'vliegen' })}>
+            <strong>Kies een plek op de kaart</strong>
+            <span>Begin bij een station of een bekend gebouw</span>
+          </button>
         </Activity>
         {stapel.map((scherm, i) => (magWeg(scherm) && i < stapel.length - 1 ? null : (
           <Activity key={i} mode={i < stapel.length - 1 ? 'hidden' : 'visible'}>
             <Schermvangnet onTerug={terug} metReis={stapel.slice(0, i).some(({ soort }) => soort === 'details')}>
               <Suspense fallback={<Schermkop titel="Even laden" onTerug={terug} />}>
-                <SchermInhoud scherm={scherm} open={open} werkBij={(vers) => werkBij(i, vers)} terug={terug} />
+                <SchermInhoud
+                  {...{ scherm, open, terug }}
+                  werkBij={(vers) => werkBij(i, vers)}
+                  beginWereld={(maak) => beginWereld(i, maak)}
+                />
               </Suspense>
             </Schermvangnet>
           </Activity>

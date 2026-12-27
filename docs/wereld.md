@@ -106,6 +106,20 @@ In Delft loop je van het station naar de Markt en verder. Tot 180 meter van het 
   looppaden in `services/omgeving/centrum/`.
 - Bekende plekken staan in `waar/stadsdoelen.ts`; `centrum.test.ts` loopt ze op de echte kaart allemaal heen en terug.
 
+## Beginnen op een plek van de kaart
+
+De kaart (`src/features/vliegen/kaart`) is voor het beginscherm en voor de speld in de wereld. Een blauw punt is een startpunt, een wit punt
+kun je alleen bevliegen.
+- Startpunten staan in `waar/startplekken.ts`: `sta` is waar je staat, en je kijkt naar `kijk`. Een station zonder `sta` begint bij de ingang.
+- Alleen wat is nagekeken staat erin. `keurPlek.ts` keurt af zonder grond, in een muur, op het spoor of als je geen kant op kunt.
+  `startplekken.test.ts` kijkt ook of er geen ander gebouw voor staat en of je naar het station kunt lopen.
+- `startstations.json` is gemaakt, niet geschreven: zie `scripts/omgeving/startstations.ts`.
+- Kies je een plek vanuit de wereld, dan gaat de oude wereld eerst weg (`beginWereld` in `App.tsx`): twee tegelijk past niet in een telefoon.
+  Je bent dan uitgecheckt, en een fiets in je hand blijft staan waar je was.
+- Tot de straat onder je ligt en de huizen om je heen er staan, zie je het laadscherm (`wereld/laden`). Komt er geen grond, dan begin je
+  bij het station en zegt de app dat.
+- De plekken in Delft staan niet allemaal in "Loop naar": `centrum.test.ts` bewaakt welke daar wel in staan.
+
 ## Dingen die je kunt aanraken
 
 `Bedienbaar` in `wereld/typen.ts` is de enige manier: het deel dat iets tekent (Trein, Station) geeft een lijst `bedienbaar` terug,

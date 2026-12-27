@@ -100,7 +100,8 @@ export function maakMijnFiets(opzet: Fietsopzet) {
       if (nu.straksNeer) parkeer(kern);
       return houding;
     },
-    opruimen: fiets.opruimen,
+    // Ga je weg met de fiets in je hand, dan staat hij straks precies hier.
+    opruimen: () => (nu.mee && laatst && onthoud(BEWAAR_S, laatst), fiets.opruimen()),
   };
 }
 

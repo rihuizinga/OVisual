@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Laden } from '@/components/Laden';
 import { Melding } from '@/components/Melding';
 import type { Wereld } from '@/lib/3d/wereld/spel/maakWereld';
 import { PianoScherm, usePiano } from './piano';
 import { bewaarKeuze, leesKeuze } from '@/lib/keuze';
+import type { Laadbeeld } from './beeld/Laadscherm';
 import { Berichten } from './Berichten';
 import { GaNaar } from './GaNaar';
 import { Gebruiken } from './dingen/Gebruiken';
@@ -19,6 +19,7 @@ import type { Meerit } from './Ritstand';
 import { Omkleden, type Personagevenster } from './Omkleden';
 import { Stuurknoppen } from './Stuurknoppen';
 import { useWereld, type Laadstand, type Wereldinvoer } from './useWereld';
+import { useDoorgeven } from './beeld/useDoorgeven';
 import styles from './Wereld.module.css';
 
 const BEWAAR = 'ovisual.lopen';
@@ -58,35 +59,34 @@ function NietLanden({ naam, onStation }: { naam: string; onStation: () => void }
   );
 }
 
-/** Wat je leest terwijl de wereld nog wordt gebouwd. */
-function Opbouw({ stand, naam, staat }: { stand: Laadstand; naam: string; staat: boolean }) {
-  const wat = stand === 'terug' ? 'Het beeld was even weg en komt zo terug' : `Station ${naam} opbouwen`;
-  return <div className={styles.midden}><Laden wat={staat ? 'Straten en gebouwen ophalen' : wat} /></div>;
-}
+const LAADSTAND: Partial<Record<Laadstand, Laadbeeld['stand']>> = { laden: 'bouwen', terug: 'terug', klaar: 'open' };
 
 type Props = Wereldinvoer & {
   personage: Personagevenster;
   onVliegen: () => void;
   /** Je bent in- of uitgecheckt; dat staat ook bij de naam van het station. */
   onIncheck: (ingecheckt: boolean) => void;
+  /** Wat er al klaarstaat; het laadscherm staat voor dit beeld. */
+  onLaden: (beeld: Laadbeeld) => void;
   /** Je rijdt mee, of je staat weer op een station: dan is het null. */
   onRit: (rit: Meerit | null) => void;
 };
 
 /** Het levende beeld, met alleen de knoppen die je nu nodig hebt. */
-export function WereldBeeld({ personage, onVliegen, onIncheck, onRit, ...invoer }: Props) {
+export function WereldBeeld({ personage, onVliegen, onIncheck, onLaden, onRit, ...invoer }: Props) {
   const houder = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
   const plekken = useRef<HTMLDivElement>(null);
   const wolk = useRef<HTMLParagraphElement>(null);
-  const { wereld, stand, melding, bericht, gebruik, gesprek, sprong, opnieuw } = useWereld({ houder, ring, plekken, wolk }, invoer);
+  const { wereld, stand, nieuws, melding, bericht, gebruik, gesprek, sprong, opnieuw } = useWereld({ houder, ring, plekken, wolk }, invoer);
   const [metKnoppen, setMetKnoppen] = useState(() => leesKeuze(BEWAAR) === 'knoppen');
   const aanPiano = usePiano(wereld?.piano, houder);
 
-  useEffect(() => onIncheck(melding.ingecheckt), [onIncheck, melding.ingecheckt]);
-
-  const { trein, volgende } = melding;
-  useEffect(() => onRit(trein ? { trein, volgende } : null), [onRit, trein, volgende]);
+  useDoorgeven({ melding, onIncheck, onRit });
+  useEffect(
+    () => onLaden({ stand: LAADSTAND[stand] ?? 'dicht', nieuws, toch: wereld?.toch, opnieuw }),
+    [onLaden, stand, nieuws, wereld, opnieuw],
+  );
 
   function wissel() {
     bewaarKeuze(BEWAAR, metKnoppen ? 'vegen' : 'knoppen');
@@ -97,11 +97,10 @@ export function WereldBeeld({ personage, onVliegen, onIncheck, onRit, ...invoer 
   const [{ naam }, storing] = [invoer.gegevens, STORING[stand]];
   return (
     <>
-      <div ref={houder} className={styles.beeld} />
+      <div ref={houder} className={styles.beeld} inert={stand !== 'klaar'} />
       <div ref={ring} className={styles.duim} data-vliegt={melding.vliegt || undefined} hidden aria-hidden="true" />
       <p ref={wolk} className={praatstijl.wolk} />
       {sprong > 0 && <div key={sprong} className={styles.sprong} aria-hidden="true" />}
-      {(stand === 'laden' || stand === 'terug') && <Opbouw {...{ stand, naam }} staat={wereld !== null} />}
       {storing && (
         <div className={styles.midden}>
           <Melding soort="fout" actie={{ label: 'Opnieuw opbouwen', onKlik: opnieuw }}>{storing}</Melding>

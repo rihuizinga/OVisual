@@ -9,13 +9,15 @@ import type { Hindernis, Plaats } from '../typen';
 import type { Grond } from '../../../wegen/grond';
 import { maakBordenlegger } from './bordenlegger';
 import { maakStratenlegger } from './straten';
-import { laadGrondlaag, type Grondlaag } from './grondlaag';
+import { grondLigt, laadGrondlaag, type Grondlaag } from './grondlaag';
 import { laadLaag, ruimLaagOp, type Laag, type Stationsplek, type Weergave } from './laag';
-import { maakVooruitkijker } from './vooruit';
+import { maakVooruitkijker, wachtOpHuizen } from './vooruit';
 
 export type { Stationsplek } from './laag';
 
 const VERSCHUIF_NA_M = 700;
+/** Zo ver om je heen staan de huizen er voordat je begint. */
+const HUIZEN_M = 130;
 
 /** Hoe gebouwen en straten eruitzien, ook voor de gebouwen die later nog komen. */
 function maakGebouwknoppen(hoe: Weergave, laag: () => Laag, straten: ReturnType<typeof maakStratenlegger>) {
@@ -98,6 +100,8 @@ function maakLagen(
 
   return {
     nu: () => nu,
+    /** Je bent ver weg; het midden komt zo naar je toe. */
+    schuift: () => onderweg !== null,
     /** Schuift het midden mee als je ver weg vliegt; eerst de foto, dan pas de sprong, zodat je er niets van ziet. */
     volg(x: number, z: number) {
       if (onderweg || Math.hypot(x, z) < VERSCHUIF_NA_M) return;
@@ -136,11 +140,11 @@ export function maakAarde(toneel: Toneel, begin: Coordinaat | Stationsplek, bijV
   const hoe: Weergave = { lampen: 0, grof: 24 };
   const straten = maakStratenlegger(toneel.vraagBeeld);
   const borden = maakBordenlegger();
-  const { nu, volg, ga, bereid, opruimen } = maakLagen(
+  const { nu, schuift, volg, ga, bereid, opruimen } = maakLagen(
     toneel, begin, (plek) => straten.metStraten(laadLaag(toneel, plek, hoe), plek), bijVerschuiving,
   );
   return {
-    volg, ga, bereid, opruimen,
+    volg, ga, bereid, opruimen, schuift,
     midden: () => nu().grond.midden,
     /** Eerste foto binnen? Dan is er iets te zien. */
     klaar: () => nu().grond.klaar,
@@ -149,6 +153,10 @@ export function maakAarde(toneel: Toneel, begin: Coordinaat | Stationsplek, bijV
       borden.volg(nu().grond, camera);
       if (nu().gebouwen.tegels.group.visible) nu().gebouwen.ververs();
     },
+    /** Ligt de straat onder je voeten er al? Zonder echte straten telt de luchtfoto. */
+    grondLigt: (ik: Plaats, metStraten: boolean) => !schuift() && grondLigt(nu().grond, ik, metStraten),
+    /** Eerst de huizen vlak om je heen, aan alle kanten; de rest komt na `stop`. */
+    wachtOpHuizen: (plek: Plaats) => wachtOpHuizen(nu(), plek, HUIZEN_M),
     /** Echte straten rond dit station, nu en elke keer dat je er terugkomt. */
     zetKaart(kaart: Grond, station: Stationsplek) {
       straten.zetKaart(kaart, station.midden);

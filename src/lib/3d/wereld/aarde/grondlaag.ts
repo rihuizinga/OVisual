@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Coordinaat } from '@/services/ov/types';
 import { bouwGrondfoto } from '../../omgeving/grondfoto';
-import { laadLuchtfoto } from '../../omgeving/luchtfoto';
+import { fotoIsEr, laadLuchtfoto } from '../../omgeving/luchtfoto';
 import { laatGolven } from '../../omgeving/straat/hoogte/golfvorm';
 import { metSneeuw } from '../../omgeving/sneeuw';
 import type { Punt } from '../../spoor/spoorpad';
@@ -67,6 +67,17 @@ function bouwStationsgrond(midden: Coordinaat, gaten: Punt[][], bijFoto: () => v
 }
 
 export type Stationsgrond = ReturnType<typeof bouwStationsgrond>;
+
+/** De straat ligt rond de plek waar je was; zo ver mag je daarvandaan zijn. */
+const ROND_JOU_M = 45;
+
+/** Ligt er echte straat rond deze plek? Zonder straten, of hoog en ver weg, telt de luchtfoto. */
+export function grondLigt({ dichtbij, wijd }: Pick<Grondlaag, 'dichtbij' | 'wijd'>, { x, z }: { x: number; z: number }, straten: boolean) {
+  const bij = dichtbij && Math.max(Math.abs(x), Math.abs(z)) < STRAAL_M ? dichtbij : wijd;
+  if (!straten || !dichtbij) return fotoIsEr(bij.foto);
+  const { x: midX, y: midZ, z: straal } = bij.cirkel.value;
+  return straal > 0 && Math.hypot(midX - x, midZ - z) < ROND_JOU_M;
+}
 
 const TE_LANG_MS = 6000;
 /** Bij een station liggen er meteen straten; dan hoeft niemand op een foto te wachten. */

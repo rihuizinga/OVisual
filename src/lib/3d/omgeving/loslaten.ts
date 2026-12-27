@@ -42,3 +42,9 @@ export function haalOpnieuwNaUitval(canvas: HTMLCanvasElement, { lruCache }: Til
   canvas.addEventListener('webglcontextrestored', opnieuw);
   return () => canvas.removeEventListener('webglcontextrestored', opnieuw);
 }
+
+/** Het beeld is uitgelezen; het bestand waar het uit kwam, heeft niemand meer nodig. */
+export function vergeetBestand(tegel: unknown) {
+  const uitgelezen = (tegel as { engineData?: { metadata?: unknown } } | undefined)?.engineData;
+  if (uitgelezen) uitgelezen.metadata = null;
+}

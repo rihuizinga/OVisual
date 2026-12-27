@@ -35,18 +35,17 @@ test('opstaan kan altijd, waar je ook heen kijkt, en de knop hangt aan de kant v
   }
 });
 
-test('weet de stoel zijn raam, dan draai je daarheen, maar nooit zo ver dat je alleen nog wand ziet', () => {
-  const stoel = { x: 0.8, y: 0, z: 0, hoek: 0 };
-  expect(kijkNaarRaam(stoel, GANG, { x: 1.4, y: 1.2, z: -1.1 })).toBeCloseTo(1.15);
-  expect(kijkNaarRaam(stoel, GANG, { x: 1.4, y: 1.2, z: -0.24 })).toBeCloseTo(Math.atan2(0.6, 0.24));
-  for (const z of [-3, -0.4, 0.4]) {
-    const kijk = kijkNaarRaam(stoel, GANG, { x: 1.4, y: 1.2, z });
-    expect(kijk).toBeGreaterThan(1.1);
-    expect(kijk).toBeLessThan(1.3);
+test('weet de stoel zijn raam, dan kijk je vanaf je ogen precies naar die plek', () => {
+  for (const [x, hoek] of [[0.8, 0], [-0.8, Math.PI], [0.8, Math.PI]] as const) {
+    const stoel = { x, y: 0, z: 0, hoek };
+    for (const z of [-1, -0.2, 0.3]) {
+      const raam = { x: Math.sign(x) * 1.4, y: 1.2, z };
+      const [oog, kijk] = [leunOver(stoel, GANG, raam), kijkNaarRaam(stoel, GANG, raam)];
+      const [dx, dz] = [raam.x - x - oog.x, raam.z - oog.z];
+      expect(Math.sin(kijk)).toBeCloseTo(dx / Math.hypot(dx, dz));
+      expect(-Math.cos(kijk)).toBeCloseTo(dz / Math.hypot(dx, dz));
+    }
   }
-  const andersom = kijkNaarRaam({ ...stoel, x: -0.8, hoek: Math.PI }, GANG, { x: -1.4, y: 1.2, z: 0.9 });
-  expect(Math.sin(andersom)).toBeLessThan(0);
-  expect(Math.cos(andersom)).toBeLessThan(0);
 });
 
 test('kijk je naar je raam, dan zit de leuning van de stoel naast je er niet voor', () => {

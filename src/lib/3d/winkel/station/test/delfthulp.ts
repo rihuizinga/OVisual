@@ -54,9 +54,10 @@ export function maakDelft(zaad = 4, drukte = 1, rustig = false, poortjesDicht = 
 }
 
 /** Een ander echt station, met de winkels die daar volgens de bron zijn. */
-export function maakAnder(code: Proefcode, zaad = 4) {
+export function maakAnder(code: Proefcode, zaad = 4, vul?: (station: Stationswereld) => void) {
   const { plattegrond, voorzieningen: daar } = laadKaart(code);
   const station = bouwStationswereld(plattegrond, code, { algemeen: true, voorzieningen: daar, eigenInrichting: isWerkendeWinkel })!;
+  vul?.(station);
   return speelStation(station, maakNavigatie(station), { zaad, drukte: 1, rustig: false });
 }
 

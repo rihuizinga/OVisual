@@ -26,6 +26,11 @@ function hanglamp({ bouw, gloed }: Werk, [x, y, z]: readonly [number, number, nu
 /** Wat er boven een menubord staat, naar het eerste wat erop staat. */
 const KOP: Partial<Record<Schapsoort, string>> = { heet: 'Warm', grill: 'Van de grill' };
 
+function bordkop(lijst: readonly string[]) {
+  const schappen = new Set(lijst.map((id) => product(id).schap));
+  return schappen.size > 1 ? 'Koffie en broodjes' : KOP[[...schappen][0]!] ?? 'Uit de oven';
+}
+
 /** Waar de menuborden hangen, van links naar rechts. */
 type Bordvlak = readonly [van: number, tot: number];
 
@@ -51,7 +56,7 @@ export function achterwand({ bouw, gloed, vel, tint }: Werk, { diep, breed, hoog
     const b = h / 0.375;
     const x = wand.x + (i - (passen.length - 1) / 2) * (b + 0.08);
     bouw.doos({ op: [x, y - 0.025, z + 0.06], maat: [b + 0.05, h + 0.05, 0.05], kleur: DONKER });
-    const beeld = menubord(vel, KOP[product(lijst[0]!).schap] ?? 'Uit de oven', lijst, tint);
+    const beeld = menubord(vel, bordkop(lijst), lijst, tint);
     gloed.paneel([x - b / 2, x + b / 2], [y, y + h], z + 0.088, kleur('#ffffff', 0.9), beeld);
   });
   const bordhelft = (passen.length * (h / 0.375 + 0.08)) / 2;

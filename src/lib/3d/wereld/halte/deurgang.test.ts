@@ -34,21 +34,22 @@ function zetOp() {
   return { navigatie, trein };
 }
 
-/** Loopt van binnen naar het perron, zoals in de wereld, en meet elk beeld waar de camera is. */
-function stapUit() {
+/** Loopt van binnen naar het perron of andersom, zoals in de wereld, en meet elk beeld waar de camera is. */
+function stap(eruit: boolean) {
   const { navigatie, trein } = zetOp();
   const deur = dichtsteDeur(trein, trein.naarWereld({ langs: trein.lengte / 2, opzij: 0, hoogte: 1 }))!;
-  const doel = opPerron(trein, deur.buiten, navigatie, []);
-  const speler = maakSpeler(deur.binnen);
+  const perron = opPerron(trein, deur.buiten, navigatie, []);
+  const [begin, doel] = eruit ? [deur.binnen, perron] : [deur.buiten, deur.binnen];
+  const speler = maakSpeler(begin);
   const [camera, gang] = [new THREE.PerspectiveCamera(58, 390 / 844), maakDeurgang()];
-  let binnen = true;
+  let binnen = eruit;
   const dicht = (plek: Plaats) => (binnen ? isBuiten(trein, plek) : !gang.open() && inTrein(trein, plek) !== null);
   const ruimte = {
     dicht: (x: number, y: number, z: number) => dicht({ x, y, z }), precies: () => binnen,
     rijtuig: () => (binnen ? trein : null), bijDeur: () => (!binnen && gang.open() ? 1 : 0), doorTrein: gang.open,
   };
   const kijker = maakKijker({ camera, belicht: () => {} }, () => ruimte, () => null);
-  kijker.kijk.hoek = deur.binnen.hoek;
+  kijker.kijk.hoek = begin.hoek;
   for (let i = 0; i < 20; i++) kijker.ververs(STAP_S, speler.stand(), { ...speler.stand(), snelheid: 0, opRoute: true });
   speler.volg(navigatie.route(speler.stand(), doel)!);
   const beelden = [];
@@ -68,12 +69,18 @@ function stapUit() {
 }
 
 test('stap je uit, dan kijkt de camera je na op afstand: niet tegen je rug, niet steil omlaag, en je blijft in beeld', () => {
-  const beelden = stapUit();
+  const beelden = stap(true);
   expect(Math.min(...beelden.map(({ ver }) => ver))).toBeGreaterThan(1.6);
   expect(Math.max(...beelden.map(({ omlaag }) => omlaag))).toBeLessThan(0.42);
   expect(Math.max(...beelden.map(({ rug }) => Math.abs(rug)))).toBeLessThan(0.6);
   // En daarna staat hij weer op zijn gewone afstand.
   expect(beelden.at(-1)!.ver).toBeGreaterThan(4);
+});
+
+test('stap je in, dan schiet de camera niet door je hoofd en blijf je in beeld', () => {
+  const beelden = stap(false);
+  expect(Math.min(...beelden.map(({ ver }) => ver))).toBeGreaterThan(1.6);
+  expect(Math.max(...beelden.map(({ rug }) => Math.abs(rug)))).toBeLessThan(0.6);
 });
 
 test('welke deur het ook is, de camera telt de trein pas weer mee als je er een stuk vandaan bent', () => {

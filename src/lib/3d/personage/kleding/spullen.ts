@@ -1,4 +1,5 @@
 import { Bouwsel } from '../vorm/bouwsel';
+import { boek } from './boek';
 import { streng } from '../vorm/streng';
 import { HOOFD } from '../vorm/hoofd';
 import { BOT, BOVENARM, ONDERARM, plekOpArm, vast, type Weger } from '../vorm/skelet';
@@ -134,6 +135,7 @@ function inHand(bouw: Bouwsel) {
     { stof: STOF.scherm, weeg: IN_HAND, deel: DEEL.telefoon, groei: 0 },
   );
   pasEnScanner(bouw, tel);
+  boek(bouw);
   // De beker staat rechtop zodra de onderarm naar voren wijst.
   const beker = (u: number, v: number): V3 => {
     const a = u * Math.PI * 2;

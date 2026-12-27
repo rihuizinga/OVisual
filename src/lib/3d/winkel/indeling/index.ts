@@ -6,13 +6,12 @@ import { zetMeubels } from './meubels';
 import { maakPui, puiHindernissen } from './pui';
 import { maakVrij, zoekPlekken } from './plekken';
 import { inWinkel, staVoor } from './stelsel';
-import { isGezellig, type Indeling, type Meubel, type Vakplek, type Winkelmaat, type Winkelsoort } from './typen';
+import { isGezellig, type Indeling, type Meubel, type Vakplek, type Winkelmaat } from './typen';
 import { hangDeuren, maakVoorraadlijst, vulMeubel } from './vakken';
 import { maakHindernissen, maakVloeren } from './vloer';
+import { kleinsteMaat, ZAKEN } from './zaken';
 
 /** Kleiner past er geen winkel in. */
-const KLEINST = { breed: 3, diep: 3 };
-const KLEINER: Partial<Record<Winkelsoort, typeof KLEINST>> = { snacks: { breed: 1, diep: 0.8 }, perronkiosk: { breed: 2.7, diep: 3 } };
 const STOEL_M = 0.56;
 
 /** Twee stoelen per tafeltje, tegenover elkaar. */
@@ -49,7 +48,9 @@ function lichtlijnen({ breed, diep }: Winkelmaat): Indeling['lijnen'] {
 
 /** Wat je aan de toonbank kunt bestellen, met waar de zaak om bekendstaat bovenaan. */
 function maakKaart({ soort }: Winkelmaat, vakken: readonly Vakplek[]): Product[] {
-  if (soort === 'grill') return uitSchap('grill');
+  const { eten, waren } = ZAKEN[soort];
+  const eigen = eten?.kaart ?? waren?.kaart;
+  if (eigen) return uitSchap(...eigen);
   const [warm, brood] = [uitSchap('heet'), uitSchap('brood')];
   if (soort === 'perronkiosk') {
     // Op het ene bord passen zes regels: van alles wat. De flesjes achter de toonbank kun je er ook bij vragen.
@@ -67,7 +68,7 @@ export const maakIndeling = (...vraag: Parameters<typeof maakIndelingRustig>): I
 export function* maakIndelingRustig(
   gevraagd: Winkelmaat, toeval: () => number, poorten = { ingang: () => true, uitgang: () => true },
 ): Werk<Indeling> {
-  const minst = KLEINER[gevraagd.soort] ?? KLEINST;
+  const minst = kleinsteMaat(gevraagd.soort);
   const maat = { ...gevraagd, breed: Math.max(minst.breed, gevraagd.breed), diep: Math.max(minst.diep, gevraagd.diep) };
   const { meubels, sluis } = zetMeubels(maat);
   const kies = maakVoorraadlijst(toeval);

@@ -4,14 +4,15 @@ import { Vel, type Beeld } from '../vorm/vel';
 import type { Werk } from '../werk';
 import { tekenProduct } from './etiket';
 
-const VAK_PX = 224;
+/** Twaalf naast elkaar en twaalf onder elkaar: er passen 144 producten op. */
+const VAK_PX = 160;
 const VEL_PX = 2048;
 
 /** Zo groot is één vakje op het vel, zonder de rand. */
 export const CEL = (VAK_PX - 4) / VEL_PX;
 
 /** Vlak voor het schap lees je de etiketten; van verder weg is de helft genoeg. Ook wat iemand in de hand heeft blijft zo leesbaar. */
-const TREDEN = [{ schaal: 0.75, tot: 2.5 }, { schaal: 0.5, tot: Infinity }];
+const TREDEN = [{ schaal: 1, tot: 2.5 }, { schaal: 0.65, tot: Infinity }];
 
 export interface Productvel {
   vel: Vel;

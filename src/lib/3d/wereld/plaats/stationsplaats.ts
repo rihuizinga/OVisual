@@ -11,7 +11,7 @@ import { meetSporen } from '../../station/delft/plan';
 import { isOndergronds } from '../../station/lagen';
 import { isWerkendeWinkel } from '../../winkel/station/richtWinkelsIn';
 import type { Stationswereld } from '../../station/typen';
-import { stadsdoelen } from '../spel/stadsdoelen';
+import { stadsdoelen } from '../waar/stadsdoelen';
 import type { Navigatie, Plaats, Stand, Vloer } from '../typen';
 import { bouwGewoonStation } from './gewoonStation';
 import { opSpoorvrij, zoekSpoorvrij, type Spoorvrij } from '../aarde/spoorvrij';

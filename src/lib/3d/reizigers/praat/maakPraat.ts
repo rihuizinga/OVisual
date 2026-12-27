@@ -35,6 +35,8 @@ export interface Praatscherm {
 
 interface Opzet {
   mensen: () => readonly Reiziger[];
+  /** Wie er op het station werkt. */
+  personeel?: () => readonly Reiziger[];
   /** Wie er op een stoel zit in de trein waar je in bent. */
   passagiers?: () => readonly Passagier[];
   navigatie: RustigeNavigatie;
@@ -49,6 +51,7 @@ interface Opzet {
 }
 
 const [RONDOM_M, BEREIK_M, VOOR_M] = [7, 1.7, 1.1];
+const BIJ_LOKET_M = 0.5;
 /** Wie loopt, spreek je alleen aan als je er echt naar kijkt. */
 const KIJKT_AAN = 0.85;
 const KIJKT_NAAR = 0.6;
@@ -89,6 +92,8 @@ function maakAanspreekpunten({ mensen, navigatie }: Pick<Opzet, 'mensen' | 'navi
   /** Dichtbij blijf je staan waar je staat; anders loop je tot voor iemands gezicht. */
   function sta(r: Reiziger, ik: Stand): Stand {
     const { plek: { x, y, z }, hoek } = r.loper;
+    // Niet door het glas heen: je gaat voor het loket staan.
+    if (r.balie) return Math.hypot(ik.x - r.balie.loket.x, ik.z - r.balie.loket.z) < BIJ_LOKET_M ? ik : r.balie.loket;
     if (r.passagier) return ver(ik, r) < BEREIK_M ? ik : { x, y, z, hoek: Math.atan2(r.houding.x - x, z - r.houding.z) };
     const kan = navigatie.stap(ik, x - ik.x, z - ik.z, 0.1);
     if (ver(ik, r) < BEREIK_M && erBij({ ...kan, hoek }, { x, y, z, hoek })) return ik;
@@ -170,8 +175,24 @@ const maakOverstap = ({ met, wissel, breekAf }: ReturnType<typeof maakGesprekken
   },
 });
 
+type Kort = NonNullable<ReturnType<ReturnType<typeof maakLader>['kort']>>;
+
+/** Wat anderen om je heen zeggen, zolang jij met niemand praat. */
+function maakOmgevingspraat(
+  { wolkjes, toeval, speler, omgeving }: Pick<Opzet, 'toeval' | 'speler' | 'omgeving'> & Pick<Aansprekers, 'wolkjes'>,
+) {
+  const [babbels, botsen] = [maakBabbels(wolkjes, toeval), maakBotsen(wolkjes, toeval)];
+  return (sec: number, er: readonly Reiziger[], kort: Kort, inGesprek: boolean) => {
+    if (inGesprek) return babbels.stop();
+    botsen(sec, er, speler, kort.botszinnen);
+    if (!wolkjes.voorJou()) babbels.ververs(sec, er, speler.plek, kort, omgeving);
+  };
+}
+
 /** Praten met reizigers, en horen wat er om je heen gezegd wordt. */
-export function maakPraat({ mensen, passagiers = () => [], navigatie, speler, camera, teksten, omgeving, toeval, rustig, dicht }: Opzet) {
+export function maakPraat({
+  mensen, personeel = () => [], passagiers = () => [], navigatie, speler, camera, teksten, omgeving, toeval, rustig, dicht,
+}: Opzet) {
   let scherm: Praatscherm | null = null;
   let [toonde, onderweg] = [false, false];
   const lader = maakLader(teksten);
@@ -179,11 +200,12 @@ export function maakPraat({ mensen, passagiers = () => [], navigatie, speler, ca
   /** Rijd je weg, dan blijft iedereen van het station achter. */
   const opStation = () => (onderweg ? [] : mensen());
   const gesprekken = maakGesprekken({ wolkjes, omgeving, toeval, meld: (stand) => scherm?.bijGesprek(stand) });
-  const [babbels, botsen] = [maakBabbels(wolkjes, toeval), maakBotsen(wolkjes, toeval)];
+  const hoor = maakOmgevingspraat({ wolkjes, toeval, speler, omgeving });
   const beeld = camera && maakPraatcamera(camera, navigatie, rustig, dicht ?? (() => false));
   const { gevraagd, met, spreekAan } = maakAanspreker({ lader, wolkjes, gesprekken, speler, bijFout: () => scherm?.bijBericht(LUKT_NIET) });
   const dienst = maakDienstpraat({ zeg: wolkjes.zeg, spreekAan, met, breekAf: gesprekken.breekAf });
-  const punten = maakAanspreekpunten({ mensen: () => [...opStation(), ...passagiers().map(alsReiziger)], navigatie }, spreekAan);
+  const aanspreekbaar = () => [...opStation(), ...(onderweg ? [] : personeel()), ...passagiers().map(alsReiziger)];
+  const punten = maakAanspreekpunten({ mensen: aanspreekbaar, navigatie }, spreekAan);
 
   return {
     /** Voor het geluid: elke zin die iemand zegt. */
@@ -229,13 +251,7 @@ export function maakPraat({ mensen, passagiers = () => [], navigatie, speler, ca
     ververs(sec: number) {
       const [er, kort] = [opStation(), lader.kort()];
       gesprekken.ververs(sec, speler.plek);
-      if (kort) {
-        if (met()) babbels.stop();
-        else {
-          botsen(sec, er, speler, kort.botszinnen);
-          if (!wolkjes.voorJou()) babbels.ververs(sec, er, speler.plek, kort, omgeving);
-        }
-      }
+      if (kort) hoor(sec, er, kort, met() !== null);
       const wolk = wolkjes.ververs(sec);
       if (wolk || toonde) scherm?.bijWolk(wolk);
       toonde = wolk !== null;

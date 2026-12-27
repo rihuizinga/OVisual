@@ -31,14 +31,16 @@ export interface Zitplaats {
   stoel: Stand;
   inTrein: boolean;
   staat?: boolean;
+  /** Zoveel onder het gezicht kijk je hooguit; standaard een halve meter. */
+  lager?: number;
 }
 
-function doorOgen({ stoel: ik, staat }: Zitplaats, gezicht: Plaats, dicht: Dicht): Zitbeeld {
+function doorOgen({ stoel: ik, staat, lager = LAGER_M }: Zitplaats, gezicht: Plaats, dicht: Dicht): Zitbeeld {
   const lang = Math.hypot(gezicht.x - ik.x, gezicht.z - ik.z) || 1;
   const ogen = { x: ik.x, y: ik.y + (staat ? STAAND_M : OOG_M), z: ik.z };
   const leunt = { ...ogen, x: ogen.x - ((gezicht.x - ik.x) / lang) * LEUNT_M, z: ogen.z - ((gezicht.z - ik.z) / lang) * LEUNT_M };
   const plek = isVrij(ogen, leunt, dicht) ? leunt : ogen;
-  return { plek, naar: { ...gezicht, y: gezicht.y - Math.min(LAGER_M, lang * LAGER_DEEL) }, eigenOgen: true };
+  return { plek, naar: { ...gezicht, y: gezicht.y - Math.min(lager, lang * LAGER_DEEL) }, eigenOgen: true };
 }
 
 /** Kiest hoe je een gesprek ziet als je zit. In een trein is het krap: daar kijk je door je eigen ogen. */

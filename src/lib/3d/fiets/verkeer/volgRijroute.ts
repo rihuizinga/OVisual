@@ -89,14 +89,16 @@ interface Ritkeuze {
   tempo?: number;
   begin?: number;
   basis?: number;
+  /** Hoogte van de weg waar de rit begint; daarna volgt de fiets de weg zelf. */
+  hoogte?: number;
 }
 
 /** Andere fietser die een route rijdt: houdt rechts, houdt afstand en stopt voor voetgangers en voor jou. */
-export function volgRijroute(route: readonly Punt[], { tempo = 4.4, begin = 0, basis = WIELBASIS_M }: Ritkeuze = {}) {
+export function volgRijroute(route: readonly Punt[], { tempo = 4.4, begin = 0, basis = WIELBASIS_M, hoogte = 0 }: Ritkeuze = {}) {
   const padplek = maakPadzoeker(route);
   const lengte = padLengte(route);
   const start = padplek(begin);
-  const stand: Stand = { x: start.x, y: 0, z: start.z, hoek: Math.atan2(start.dx, -start.dz) };
+  const stand: Stand = { x: start.x, y: hoogte, z: start.z, hoek: Math.atan2(start.dx, -start.dz) };
   const fietser = maakFietser(stand, basis);
   let [langs, wacht, achteruit] = [begin, 0, 0];
 

@@ -39,15 +39,15 @@ export const GEVEL_KOP = `
       float weg = (w.x * d.y - w.y * d.x) / det, deel = (w.x * straal.z - w.y * straal.x) / det;
       if (weg <= 0.0) continue;
       // Hoe verder weg, hoe waziger.
-      float waas = 0.06 + weg * 0.05, y = plek.y + weg * straal.y;
+      float waas = 0.14 + weg * 0.09, y = plek.y + weg * straal.y;
       float lang = length(d), zoom = waas * 2.5 + 0.4;
       float eind = smoothstep(-zoom, zoom, deel * lang) * smoothstep(-zoom, zoom, (1.0 - deel) * lang);
       float vakken = floor(lang / ${STIJLAFSTAND_M} + 0.5), vak = lang / vakken;
       float stijl = abs(fract(deel * vakken + 0.5) - 0.5) * vak;
       float ruit = 1.0 - smoothstep(bGevelHoog - waas * 2.0, bGevelHoog + waas * 2.0, y);
-      // Alleen vlak langs het glas zie je de gevel in de steen; midden in de hal blijft de vloer donker.
+      // Een zachte, brede baan langs het glas; midden in de hal blijft de vloer donker.
       float vanGlas = abs(w.x * d.y - w.y * d.x) / lang;
-      licht += ruit * eind * exp(-vanGlas * 0.45 - weg * 0.05) * (1.0 - 0.75 * (1.0 - smoothstep(0.0, waas, stijl)) / (1.0 + weg * 0.25));
+      licht += ruit * eind * exp(-vanGlas * 0.26 - weg * 0.05) * (1.0 - 0.75 * (1.0 - smoothstep(0.0, waas, stijl)) / (1.0 + weg * 0.25));
     }
     return licht;
   }`;

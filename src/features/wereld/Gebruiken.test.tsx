@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, expect, test, vi } from 'vitest';
 import type { Aanbod } from '@/lib/3d/wereld/gebruik/maakGebruik';
 import { Gebruiken } from './dingen/Gebruiken';
+import { OPSTAAN } from '@/lib/3d/wereld/gebruik/zitten';
 import { Rondom } from './Rondom';
 import { Tas } from './Tas';
 
@@ -57,4 +58,18 @@ test('de tas is er alleen als er iets in zit', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Eten uit je tas' }));
   fireEvent.click(screen.getByRole('button', { name: 'Hap appel' }));
   expect(onNeem).toHaveBeenCalledWith('hap-1');
+});
+
+test('zittend staan er hooguit twee knoppen in beeld, en de rest achter Meer', () => {
+  const gebruik = maakGebruik();
+  const namen = () => screen.getAllByRole('button').map(({ textContent }) => textContent);
+  const zit = { ...automaat(null, 'Sta op', 'Leeslampje aan', 'Telefoon opladen', 'Tafeltje uitklappen'), id: OPSTAAN };
+  render(<Gebruiken gebruik={gebruik} ding={zit} />);
+  expect(namen()).toEqual(['Sta op', 'Leeslampje aan', 'Meer']);
+  fireEvent.click(screen.getByRole('button', { name: 'Meer' }));
+  expect(namen()).toEqual(['Telefoon opladen', 'Tafeltje uitklappen', 'Terug']);
+  fireEvent.click(screen.getByRole('button', { name: 'Telefoon opladen' }));
+  expect(gebruik.doe).toHaveBeenCalledWith('Telefoon opladen');
+  fireEvent.click(screen.getByRole('button', { name: 'Terug' }));
+  expect(namen()).toEqual(['Sta op', 'Leeslampje aan', 'Meer']);
 });

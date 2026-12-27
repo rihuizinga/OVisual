@@ -59,7 +59,8 @@ describe('Den Haag HS', () => {
   }, 60_000);
 
   test('in de hal zijn de echte winkels te bereiken', () => {
-    expect(station.winkels.map(({ naam }) => naam).toSorted()).toEqual(['AH to go', 'Starbucks']);
+    const inHal = station.winkels.filter(({ soort }) => soort !== 'perronkiosk');
+    expect(inHal.map(({ naam }) => naam).toSorted()).toEqual(['AH to go', 'Starbucks']);
     const [ingang] = zoek('ingang');
     for (const winkel of zoek('winkel')) expect(navigatie.route(ingang!, winkel as Plaats, { metKaart: true }), winkel.id).not.toBeNull();
   });

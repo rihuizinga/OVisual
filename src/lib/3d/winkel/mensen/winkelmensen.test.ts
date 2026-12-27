@@ -14,7 +14,7 @@ const [MINUTEN, STAP_SEC] = [6, 0.05];
 const LANGST_SEC = 60;
 
 describe.each(WINKELS)('klanten in een %s van %f bij %f', (soort, breed, diep, klanten) => {
-  it.each([2, 5, 7])('kopen iets, komen weer buiten en lopen niet vast (toeval %i)', (zaad) => {
+  it.each([2, 5, 7, 34])('kopen iets, komen weer buiten en lopen niet vast (toeval %i)', (zaad) => {
     const toeval = vastToeval(zaad);
     const indeling = maakIndeling({ soort, breed, diep, hoog: 3 }, toeval, { ingang: () => true, uitgang: () => staat.poortOpen() });
     let gekocht = 0;

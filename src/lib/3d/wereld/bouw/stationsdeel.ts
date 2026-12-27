@@ -26,7 +26,7 @@ import { stationsdingen } from '../gebruik/dingen';
 import { maakDeurhouder } from '../spel/deurhouder';
 import { maakHemel } from '../spel/hemel';
 import { maakKlank, type Klank } from '../spel/klank';
-import { maakLigging, type Ligging } from '../spel/ligging';
+import { maakLigging, type Ligging } from '../waar/ligging';
 import { maakKasten, maakOmstanders } from '../spel/omstanders';
 import { maakAanbouwer } from './aanbouw';
 import { plekOpKaart, type Doek, type Hier } from './doek';
@@ -111,7 +111,7 @@ function zetInrichting(
   const vast = stationsdingen({
     station: { bedienbaar: poortgang.bedienbaar, bakken: wereld.bakken }, navigatie, afval, ik: speler.stand, neemAfval: winkels.neemAfval,
   });
-  const mensen = () => [...winkels.mensen(), ...halte.mensen(), ...reizigers.mensen()];
+  const mensen = () => [...winkels.mensen(), ...halte.mensen(), ...reizigers.mensen(), ...reizigers.personeel()];
   const buitenDeTrein = () =>
     [...wereld.zitplekken, ...winkels.zitplekken(), ...aarde.zitplekken(speler.stand()), ...(bussen?.zitplekken() ?? [])];
   // Rijd je, dan ligt het station achter je.

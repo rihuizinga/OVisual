@@ -11,6 +11,9 @@ import { maakVerrelegger } from './verrelegger';
 type Meld = (hindernissen: Hindernis[]) => void;
 type Buitengrond = ReturnType<typeof maakBuitengrond>;
 
+/** Waar het station de straat openhoudt, en waar alleen de foto eronder. */
+const openVoor = ({ gaten, vervangt, onder }: Stationsplek) => ({ openingen: [...gaten, ...vervangt], bodemOpen: onder });
+
 /** Legt echte straten over de luchtfoto van een station, ook als je later terugkomt. Ze verdwijnen samen met hun grond. */
 export function maakStratenlegger(vraagBeeld: () => void) {
   let [ik, lampen]: [Punt, number] = [[0, 0], 0];
@@ -32,13 +35,13 @@ export function maakStratenlegger(vraagBeeld: () => void) {
     spullen.bijHindernissen = () => {};
   }
 
-  function leg(grond: Grondlaag, { gaten, vervangt }: Stationsplek) {
+  function leg(grond: Grondlaag, station: Stationsplek) {
     const { dichtbij, midden, groep } = grond;
     if (kaart?.midden !== midden || !dichtbij || liggend.has(grond)) return;
     const { bij: stukken, verderop } = splitsKaart([...kaart.grond.wegdelen, ...kaart.grond.terrein], midden);
     // Niet wachten op de luchtfoto: de straat ligt er meteen en krijgt later de tint van de foto.
     const straat = maakBuitengrond({
-      grond: dichtbij, midden, openingen: [...gaten, ...vervangt], vraagBeeld, begin: ik, kaart: stukken, fotoKlaar: dichtbij.fotoKlaar,
+      ...openVoor(station), grond: dichtbij, midden, kaart: stukken, begin: ik, fotoKlaar: dichtbij.fotoKlaar, vraagBeeld,
     });
     groep.add(straat.groep);
     grond.bijOpruimen(straat.opruimen);

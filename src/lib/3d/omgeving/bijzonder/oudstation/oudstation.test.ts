@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { expect, test } from 'vitest';
 import { maakOudStation } from '.';
-import { DELEN, DAKKAPELLEN, HOEK, RAMEN, TOREN } from './maten';
+import { schrijf } from './letters';
+import { DELEN, DAKKAPELLEN, HOEK, LUIFEL, NAAM, NAMEN, RAMEN, TOREN } from './maten';
 
 const stand = { lampen: { value: 0 }, vrij: { value: 0 } };
 
@@ -32,9 +33,13 @@ test('het gebouw is één tekenopdracht, staat op de goede plek en verdwijnt als
   const oud = maakOudStation(stand);
   const vorm = oud.verplaats({ lat: HOEK.lat, lng: HOEK.lng }) as THREE.Mesh;
   const kader = new THREE.Box3().setFromObject(vorm);
-  expect(vorm.geometry.attributes.position!.count / 3).toBeLessThan(2500);
+  expect(vorm.geometry.attributes.position!.count / 3).toBeLessThan(3000);
   expect(kader.min.y).toBe(0);
   expect(kader.max.y).toBeCloseTo(25.4, 1);
   expect([...vorm.geometry.attributes.position!.array].every(Number.isFinite)).toBe(true);
   expect(oud.verplaats({ lat: 52.09, lng: 5.11 })).toBeNull();
+});
+
+test('de naam past op de luifel', () => {
+  expect(schrijf(NAAM).breed * NAMEN[0].maat).toBeLessThan(LUIFEL.u[1] - LUIFEL.u[0]);
 });

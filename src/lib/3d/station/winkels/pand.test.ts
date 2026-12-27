@@ -95,3 +95,13 @@ test('een leeg pand heeft geen vloer; zonder de keuze richten we het zelf in', (
   }
   vol.opruimen();
 });
+
+test('van alle zaken met een grill krijgt alleen The Döner Company een eigen binnenkant', () => {
+  expect(leeg.winkels.find(({ naam }) => naam === 'The Döner Company')?.soort).toBe('grill');
+  const [bron] = voorzieningen;
+  const anders = bouwStationswereld(kaart as unknown as Plattegrond, 'DT', {
+    spoorstof, eigenInrichting: () => true, voorzieningen: [{ ...bron!, id: 'x', naam: 'Döner en burgers' }],
+  })!;
+  expect(anders.winkels.map(({ naam, soort }) => [naam, soort])).toEqual([['Döner en burgers', null]]);
+  anders.opruimen();
+});

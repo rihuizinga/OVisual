@@ -11,10 +11,13 @@ import { AANBOUW, DWARS, HOEK, LANGS, LUIFEL, TREDEN } from './maten';
 
 /** Alle plekken hieronder in meters vanaf de noordwesthoek van het oude station, naar het oosten en het zuiden. */
 const OMTREK: readonly Punt[] = [[-28, 14], [-20, 6], [0, 1], [6, 21], [20, 88], [-18, 90], [-27, 52]];
-/** Banken volgens de BGT; het zijn houten zitranden op de rand van een plantvak. */
+/**
+ * Banken volgens de BGT; het zijn houten zitranden op de rand van een plantvak. Eén bank laten we weg, op [-15.5, 11.7]: die kijkt uit op
+ * de stoep, ruim een meter lager.
+ */
 export const ZITRANDEN: readonly Punt[] = [
   [1.5, 54.3], [-7.3, 48.5], [-13.1, 19.1], [-3.8, 68.4], [-6.9, 73], [-4.6, 56.7], [-0.7, 56.9], [-9.1, 34.4], [-3.5, 49.9], [0.4, 73.4],
-  [-6.5, 30.7], [-15.5, 11.7], [-7.1, 18.4],
+  [-6.5, 30.7], [-7.1, 18.4],
 ];
 /** Lijn van de pergola langs de straat: hij knikt bij het vijfde spant. Plek en maat komen van de luchtfoto. */
 export const PERGOLA = { punten: [[-26.6, 24.1], [-24.2, 46.9], [-14.2, 84.5]], spanten: [5, 7], breed: 5, hoog: 3.4 } as const;
@@ -26,11 +29,8 @@ export const PARASOLS: readonly Punt[] = [31.5, 35.7, 39.9, 44.1].map((u) => lan
 /** Tafels naast een parasol: half zo ver langs het gebouw. */
 export const TAFEL_M = 1.15;
 
-/**
- * Zo ver ligt de tuin boven de straat. In het echt is dat 1,1 meter aan de voorkant (AHN), maar hij blijft 0 tot de loopvloer
- * hem volgt; anders zakken voeten door het pad.
- */
-export const TUIN_HOOG_M: number = 0;
+/** Zo ver ligt de tuin boven de straat: 1,1 meter aan de voorkant (AHN). De loopvloer gaat mee, zie `opgang.ts`. */
+export const TUIN_HOOG_M: number = 1.1;
 /** Hoogten boven het pad. De rand is gemeten (AHN), koepel en grond zijn geschat. */
 export const TUINHOOGTE = { rand: 0.42, grond: 0.34, koepel: 0.55 } as const;
 /** Bovenkant van het hout op een zitrand. */

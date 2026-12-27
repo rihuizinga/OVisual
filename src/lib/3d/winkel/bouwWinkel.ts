@@ -18,6 +18,7 @@ import { bouwVast, VER_M } from './vorm/bouwVast';
 import { laatLos, maakScherpte } from './vorm/scherpte';
 import { maakRuiten } from './vorm/ruiten';
 import { maakWijzers } from './beweging/wijzers';
+import { alleenInBeeld } from './vorm/inBeeld';
 import { maakSpit } from './vorm/grill/spit';
 import { maakWinkellicht, volgOog } from './vorm/verf';
 import { maakAf, type Werk } from './werk';
@@ -29,6 +30,7 @@ const AL_GEKOCHT = 0.45;
 
 const TINTEN: Record<Winkelsoort, string> = {
   supermarkt: '#0b7fc1', kiosk: '#c8322b', koffie: '#1f6f5c', snacks: '#d9480f', bakker: '#b5762c', grill: '#d9591c', winkel: '#5a4a8a',
+  perronkiosk: '#e23218',
 };
 
 export interface Winkelopties extends Winkelmaat {
@@ -113,6 +115,14 @@ interface Zaakbeeld {
   opruimen: () => void;
 }
 
+/** Wat alleen van dichtbij te zien is, bij elkaar. Begint onzichtbaar. */
+function bundel(delen: readonly (THREE.Object3D | null | undefined)[]) {
+  const groep = new THREE.Group();
+  groep.visible = false;
+  for (const deel of delen) if (deel) groep.add(deel);
+  return groep;
+}
+
 /** Alles wat je ziet. */
 function* tekenZaak({ indeling, staat, ingang }: Zaak, naam: string, tint: string): Werk<Zaakbeeld> {
   const { sluis } = indeling;
@@ -132,9 +142,9 @@ function* tekenZaak({ indeling, staat, ingang }: Zaak, naam: string, tint: strin
   const bonnen = maakBonbeeld(indeling, staat, naam);
   const bereid = maakBereidbeeld(indeling, staat.bereiding, (id) => maakLosProduct(id, producten, licht));
   const [wijzers, spit] = [maakWijzers(indeling), maakSpit(indeling, vast.vel, licht)];
-  const dichtbij = Object.assign(new THREE.Group(), { visible: false });
-  for (const deel of [deuren?.groep, bereid?.groep, bonnen?.mesh, schermen?.mesh, wijzers?.mesh, spit?.mesh]) if (deel) dichtbij.add(deel);
+  const dichtbij = bundel([deuren?.groep, bereid?.groep, bonnen?.mesh, schermen?.mesh, wijzers?.mesh, spit?.mesh]);
   groep.add(vast.groep, schappen.groep, dichtbij);
+  alleenInBeeld(groep, indeling);
   const scherpte = maakScherpte(vast.vel);
   yield* scherpte.begin();
   // Een winkel waar je nog niet bij was, begint zoals van ver.

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { expect, test, vi } from 'vitest';
 import { ligtIn } from '../../../spoor/wereld';
 import { BEKENDE_PANDEN } from '..';
+import { VOET_M } from '../nagebouwd';
 import { maakBlokken } from '.';
 import { bouwBlokken, richtbaar } from './bouw';
 import { BOUWDELEN, HOEK, SOORT } from './maten';
@@ -12,9 +13,9 @@ const normaal = vorm.getAttribute('normal');
 const midden = (rand: readonly (readonly [number, number])[]) =>
   rand.reduce(([a, b], [x, z]) => [a + x / rand.length, b + z / rand.length] as const, [0, 0] as readonly [number, number]);
 
-test('de hoogten kloppen met de meting en alles staat op de straat', () => {
+test('de hoogten kloppen met de meting en het kantoor loopt door tot de lage straat', () => {
   vorm.computeBoundingBox();
-  expect(vorm.boundingBox!.min.y).toBe(0);
+  expect(vorm.boundingBox!.min.y).toBeCloseTo(-VOET_M);
   expect(vorm.boundingBox!.max.y).toBeCloseTo(33);
   for (const { gevels, top } of BOUWDELEN) for (const [van] of gevels) expect(van).toBeLessThan(top);
 });
@@ -22,7 +23,7 @@ test('de hoogten kloppen met de meting en alles staat op de straat', () => {
 test('wat hoger ligt staat op een lager deel, en steekt nergens buiten de gevel', () => {
   for (const deel of BOUWDELEN) {
     const begin = deel.gevels[0]![0];
-    if (!begin) continue;
+    if (begin <= 0) continue;
     const [mx, mz] = midden(deel.rand);
     for (const [x, z] of deel.rand) {
       // Net binnen de hoek, want delen mogen gelijk lopen met de gevel eronder.

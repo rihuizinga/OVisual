@@ -1,6 +1,6 @@
 import { VLOERFUNCTIES } from '../../../materiaal/glsl/kies';
 import { VLOER, type Vloersteen } from '../../../materiaal/soorten';
-import { isGezellig, type Indeling } from '../../indeling/typen';
+import { isGezellig, staJeBuiten, type Indeling } from '../../indeling/typen';
 
 export interface Vloerkeuze {
   soort: Vloersteen;
@@ -11,7 +11,7 @@ export interface Vloerkeuze {
 }
 
 export function kiesVloer({ soort, sluis }: Pick<Indeling, 'soort' | 'sluis'>): Vloerkeuze {
-  const mat = sluis ? [sluis.half - 0.12, -0.08, sluis.z + 0.12] as const : [soort === 'snacks' ? 0 : 0.85, -0.12, -1.02] as const;
+  const mat = sluis ? [sluis.half - 0.12, -0.08, sluis.z + 0.12] as const : [staJeBuiten(soort) ? 0 : 0.85, -0.12, -1.02] as const;
   return isGezellig(soort) ? { soort: 'hout', helder: 1.9, mat } : { soort: 'terrazzo', helder: 1.7, mat };
 }
 

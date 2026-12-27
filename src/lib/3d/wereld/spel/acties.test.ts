@@ -57,3 +57,17 @@ test('ga je zelf lopen terwijl er een weg wordt gezocht, dan gaat jouw stuur voo
   speel(0.1);
   expect(speler.onderweg()).toBe(false);
 });
+
+test('na een tik draait je personage meteen naar het doel, en het loopt pas als de weg er is', async () => {
+  const { speler, acties, speel, vind } = opzet();
+  acties.loopEnDoe({ x: 10, y: 0, z: 0, hoek: 0 }, 'de deur', () => {});
+  speel(0.2);
+  // Het doel ligt een kwartslag naar rechts; na een vijfde tel ben je zichtbaar onderweg daarheen.
+  expect(speler.stand().hoek).toBeGreaterThan(0.6);
+  speel(2);
+  expect(speler.stand().hoek).toBeCloseTo(Math.PI / 2, 1);
+  expect(speler.stand()).toMatchObject({ x: 0, z: 0 });
+  await vind();
+  speel(0.5);
+  expect(speler.stand().x).toBeGreaterThan(1);
+});

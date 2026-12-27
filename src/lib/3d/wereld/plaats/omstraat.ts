@@ -13,11 +13,13 @@ const verVan = ({ kader: [x1, x2, z1, z2] }: Straatstuk, x: number, z: number) =
 export function maakOmstraat(navigatie: Pick<RustigeNavigatie, 'voegToe'>, stukken: readonly Straatstuk[]) {
   const ligt = new Map<Straatstuk, () => void>();
   let midden: Pick<Plaats, 'x' | 'z'> | null = null;
+  /** Zoveel stukken waren er toen we kozen; komt er een stuk stad bij, dan kiezen we opnieuw, ook als je stilstaat. */
+  let gezien = 0;
   let [erbij, eraf]: [Straatstuk[], Straatstuk[]] = [[], []];
 
   function kies({ x, z }: Plaats) {
-    if (midden && Math.hypot(x - midden.x, z - midden.z) < SCHUIF_M) return;
-    midden = { x, z };
+    if (midden && gezien === stukken.length && Math.hypot(x - midden.x, z - midden.z) < SCHUIF_M) return;
+    [midden, gezien] = [{ x, z }, stukken.length];
     const dichtbij = stukken.map((stuk) => ({ stuk, ver: verVan(stuk, x, z) })).filter(({ stuk, ver }) => ver < ROND_M && !ligt.has(stuk));
     // Het dichtstbijzijnde stuk komt achteraan, want daar halen we ze vanaf.
     erbij = dichtbij.sort((a, b) => b.ver - a.ver).map(({ stuk }) => stuk);

@@ -6,12 +6,13 @@ import { zetMeubels } from './meubels';
 import { maakPui, puiHindernissen } from './pui';
 import { maakVrij, zoekPlekken } from './plekken';
 import { inWinkel, staVoor } from './stelsel';
-import { isGezellig, type Indeling, type Meubel, type Winkelmaat } from './typen';
+import { isGezellig, type Indeling, type Meubel, type Vakplek, type Winkelmaat, type Winkelsoort } from './typen';
 import { hangDeuren, maakVoorraadlijst, vulMeubel } from './vakken';
 import { maakHindernissen, maakVloeren } from './vloer';
 
 /** Kleiner past er geen winkel in. */
-const [SMALST, ONDIEPST] = [3, 3];
+const KLEINST = { breed: 3, diep: 3 };
+const KLEINER: Partial<Record<Winkelsoort, typeof KLEINST>> = { snacks: { breed: 1, diep: 0.8 }, perronkiosk: { breed: 2.7, diep: 3 } };
 const STOEL_M = 0.56;
 
 /** Twee stoelen per tafeltje, tegenover elkaar. */
@@ -47,9 +48,14 @@ function lichtlijnen({ breed, diep }: Winkelmaat): Indeling['lijnen'] {
 }
 
 /** Wat je aan de toonbank kunt bestellen, met waar de zaak om bekendstaat bovenaan. */
-function maakKaart({ soort }: Winkelmaat): Product[] {
+function maakKaart({ soort }: Winkelmaat, vakken: readonly Vakplek[]): Product[] {
   if (soort === 'grill') return uitSchap('grill');
   const [warm, brood] = [uitSchap('heet'), uitSchap('brood')];
+  if (soort === 'perronkiosk') {
+    // Op het ene bord passen zes regels: van alles wat. De flesjes achter de toonbank kun je er ook bij vragen.
+    const flesjes = uitSchap('drinken').filter(({ id }) => vakken.some((vak) => vak.product === id));
+    return [...warm.slice(0, 3), ...brood.slice(0, 3), ...flesjes, ...warm.slice(3), ...brood.slice(3)];
+  }
   if (!isGezellig(soort)) return warm;
   return soort === 'bakker' ? [...brood, ...warm] : [...warm, ...brood];
 }
@@ -61,8 +67,8 @@ export const maakIndeling = (...vraag: Parameters<typeof maakIndelingRustig>): I
 export function* maakIndelingRustig(
   gevraagd: Winkelmaat, toeval: () => number, poorten = { ingang: () => true, uitgang: () => true },
 ): Werk<Indeling> {
-  const muur = gevraagd.soort === 'snacks';
-  const maat = { ...gevraagd, breed: Math.max(muur ? 1 : SMALST, gevraagd.breed), diep: Math.max(muur ? 0.8 : ONDIEPST, gevraagd.diep) };
+  const minst = KLEINER[gevraagd.soort] ?? KLEINST;
+  const maat = { ...gevraagd, breed: Math.max(minst.breed, gevraagd.breed), diep: Math.max(minst.diep, gevraagd.diep) };
   const { meubels, sluis } = zetMeubels(maat);
   const kies = maakVoorraadlijst(toeval);
   const gevuld = meubels.map((meubel) => hangDeuren(meubel, vulMeubel(meubel, kies)));
@@ -77,7 +83,7 @@ export function* maakIndelingRustig(
   yield;
   return {
     ...maat, meubels, sluis, pui, vakken, deuren, zelfscan, plekken, hindernissen,
-    kaart: heeftKaart(maat) ? maakKaart(maat).map(({ id }) => id) : [],
+    kaart: heeftKaart(maat) ? maakKaart(maat, vakken).map(({ id }) => id) : [],
     lijnen: lichtlijnen(maat),
     zitplekken: meubels.flatMap(plaatsen),
     vloeren: maakVloeren(maat, sluis, poorten),

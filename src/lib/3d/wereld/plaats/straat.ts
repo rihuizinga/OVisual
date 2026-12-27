@@ -8,13 +8,13 @@ import type { Straathoogte } from '../../omgeving/straat/hoogte/straathoogte';
 import type { Punt } from '../../spoor/spoorpad';
 import { maakBeurt } from '../../navigatie/werk';
 import { maakProjectie } from '../../spoor/wereld';
-import type { Speler } from '../speler';
 import type { Plaats, Vloer } from '../typen';
 import { huizengebied, maakAanbouw, maakSpulrij } from './aanbouw';
 import { dichtstbij, zoekLandingRustig } from './landing';
 import { werkPanden } from './panden';
 import { OPEN_LUCHT, type Ruimte } from './ruimte';
 import { maakStad, type Stad, type Wegstand } from './stad';
+import { maakWissel, type Wie } from './straat/wissel';
 
 /** Zo ver rond het station ligt de straat er altijd; verder weg komt hij met je mee, zie `stad.ts`. */
 export const STRAAT_M = 180;
@@ -24,8 +24,6 @@ const WERK_MS = 4;
 const VRAAG_MS = 8;
 /** Heb je de lijst open en staat de stad er nog niet in, dan gaat dat voor: je loopt nu toch niet. */
 const [HAAST_MS, HAAST_DUURT_MS] = [16, 1500];
-/** Kan de wissel hier niet, dan proberen we het pas weer als je zo ver verder bent. */
-const OPNIEUW_NA_M = 3;
 
 interface Opzet {
   plattegrond: Plattegrond;
@@ -45,34 +43,6 @@ interface Opzet {
   doelen?: readonly Plaats[];
   landingsplekken: readonly Plaats[];
   binnen: (plek: Plaats) => boolean;
-}
-
-type Wie = Pick<Speler, 'stand' | 'bezig' | 'onderweg'>;
-
-/** Haalt de oude paden pas weg als jij ergens staat waar je daarna ook verder kunt. */
-function maakWissel({ navigatie, paden, haalPadenWeg, begin }: Opzet) {
-  let haalWeg = haalPadenWeg;
-  let vorige: Plaats | null = null;
-  let bezig = false;
-
-  async function kanVerder(wie: Wie): Promise<boolean> {
-    const ik = wie.stand();
-    const vloer = wie.bezig() === 'vliegen' ? null : navigatie.vloerBij(ik);
-    if (wie.bezig() !== 'vliegen' && !vloer) return false;
-    return vloer?.soort !== 'straat' || (await navigatie.vraagRoute(ik, begin, { metKaart: true })) !== null;
-  }
-
-  /** Geeft waar zodra de paden weg zijn. */
-  return async (wie: Wie): Promise<boolean> => {
-    const ik = wie.stand();
-    if (bezig || wie.onderweg() || (vorige && Math.hypot(ik.x - vorige.x, ik.z - vorige.z) < OPNIEUW_NA_M)) return false;
-    [bezig, vorige] = [true, { ...ik }];
-    haalWeg();
-    const gelukt = await kanVerder(wie);
-    if (!gelukt) haalWeg = navigatie.voegToe({ vloeren: paden });
-    bezig = false;
-    return gelukt;
-  };
 }
 
 /**
@@ -153,6 +123,13 @@ function zoekLandingen({ navigatie, binnen, grond }: Opzet, klaar: (plekken: rea
   };
 }
 
+/** Wacht er iemand op een weg, dan werken we harder door. */
+const metHaast = (vraag: (plek: Plaats) => Wegstand, haast: () => void) => (plek: Plaats): Wegstand => {
+  const stand = vraag(plek);
+  if (stand === 'bezig') haast();
+  return stand;
+};
+
 /** De gebouwen staan op de grond, ook waar die lager ligt. */
 const opHoogte = (grond: Straathoogte, dicht: Ruimte['dicht']): Ruimte['dicht'] => (x, y, z) => dicht(x, y - grond(x, z), z);
 
@@ -192,13 +169,11 @@ export function maakStraat(opzet: Opzet) {
     dicht: opHoogte(grond, (x, y, z) => panden.dicht(x, y, z) || aanbouw.dicht(x, y, z)),
     /** Liggen de echte straten er al? Tot die tijd zijn er alleen smalle paden. */
     ligt: () => ligt,
+    /** Liggen er echte straten onder deze plek? Daar kun je landen. */
+    straatOnder: (plek: Plaats) => (ligt && stad?.straatOnder(plek)) ?? false,
     landing: (plek: Plaats) => dichtstbij(landingsplekken, plek, (waar) => stad?.zitVast(waar) ?? true) ?? stad?.landing(plek) ?? null,
     /** Kun je hierheen lopen? Null als de plek niet op de kaart staat. Vraag je het en is de weg er nog niet, dan werken we even harder. */
-    weg(plek: Plaats): Wegstand {
-      const stand = stad && ligt ? stad.weg(plek) : 'bezig';
-      if (stand === 'bezig') tempo.haast();
-      return stand;
-    },
+    weg: metHaast((plek) => (stad && ligt ? stad.weg(plek) : 'bezig'), tempo.haast),
     /** Ben je aan de rand van de kaart? Daarna houdt de straat op. */
     bijRand: (plek: Plaats) => stad?.bijRand(plek) ?? false,
     leg(gegevens: Grond) {

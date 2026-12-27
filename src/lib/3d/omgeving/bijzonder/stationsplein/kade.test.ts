@@ -3,9 +3,12 @@ import { expect, test } from 'vitest';
 import kaart from '@/services/omgeving/kaarten/DT.json';
 import type { Kaartbestand } from '@/services/omgeving/vasteKaart';
 import { pakUit } from '@/lib/wegen/inpakken';
+import type { Punt } from '../../../spoor/spoorpad';
 import { leesKaart } from '../../straat/kaart/leesKaart';
-import { maakZoeker } from '../../straat/kaart/zoekGrond';
+import { ligtOp, maakZoeker } from '../../straat/kaart/zoekGrond';
+import { zoekRanden } from '../../straat/randen';
 import { hoogteVan } from '../../straat/typen';
+import { maakStraathoogte } from '../../straat/hoogte/straathoogte';
 import { maakStationsplein } from '.';
 import { legBalk, maakVorm, type Bak } from './bak';
 import { BOOGBRUG, BRUGMIDDEN, brugbolling } from './brug';
@@ -60,4 +63,24 @@ test('een balk is dicht: alle vlakken kijken naar buiten', () => {
     const [a, b, c] = [punt(0), punt(1), punt(2)];
     expect(b.clone().sub(a).cross(c.clone().sub(a)).dot(a.clone().sub(hart))).toBeGreaterThan(0);
   }
+});
+
+test('rond het Huis van Delft staat er nergens een muurtje in open water', () => {
+  const bruggen = delen.filter(({ brug }) => brug);
+  // Tot een meter naast een brug zie je het niet.
+  const rondom = [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1]] as const;
+  const bijBrug = ([x, z]: Punt) => rondom.some(([dx, dz]) => bruggen.some(({ ringen }) => ligtOp([x + dx, z + dz], ringen)));
+  const naden = zoekRanden(delen, 350).filter(({ boven, a }) => boven !== undefined && Math.hypot(a[0] - hoek[0], a[1] - hoek[1]) < 250);
+  expect(naden.length).toBeGreaterThan(0);
+  const open = naden.filter(({ a, b }) => !bijBrug([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]));
+  expect(open.map(({ a, b }) => [...a, ...b].map(Math.round))).toEqual([]);
+});
+
+test('kades en bruggen sluiten aan op de straat, ook als die haar echte hoogte krijgt', () => {
+  const straat = maakStraathoogte(midden, 1);
+  const { kades } = kiesKades(delen, hoek);
+  const bruggen = [BRUGMIDDEN, ...BOOGBRUG.kanten.flat()].map(([x, z]) => [x + hoek[0], z + hoek[1]] as const);
+  const treden = kades.flatMap((kade) => kade.treden.flatMap(({ ringen }) => ringen[0]!));
+  expect(treden.length).toBeGreaterThan(50);
+  for (const [x, z] of [...bruggen, ...treden]) expect(straat(x, z)).toBeCloseTo(0, 2);
 });

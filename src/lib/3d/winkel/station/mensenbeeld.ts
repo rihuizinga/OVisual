@@ -1,4 +1,4 @@
-import { kiesOnderdelen, onderdeel } from '../../personage/onderdelen';
+import { alleVormen, onderdeel } from '../../personage/onderdelen';
 import { maakPersonages } from '../../personage/personages';
 import type { Personagehouding } from '../../personage/beweging/hand/drager';
 import { winkelUiterlijk } from '../../personage/werkkleding';
@@ -9,7 +9,8 @@ import type { Werk } from '../werk';
 import { maakHand, type Handkeuze } from './hand';
 import { staatVoorHetBeeld } from './voorHetBeeld';
 
-const VER_WEG = { x: 0, y: -500, z: 0, hoek: 0, gebaar: 'staan', snelheid: 0 } as const;
+/** Wie er niet is of achter een muur loopt. Met `zichtbaar: 0` wordt die ook echt niet getekend. */
+const VER_WEG = { x: 0, y: -500, z: 0, hoek: 0, gebaar: 'staan', snelheid: 0, zichtbaar: 0 } as const;
 
 /** In een winkel staan veel mensen bij elkaar: vanaf een meter of zeven zijn ze eenvoudiger getekend. */
 const DETAIL = 0.4;
@@ -21,6 +22,8 @@ interface Opzet {
   toeval: () => number;
   /** Wie er op deze plek in de lijst nu te zien is. */
   wie: (nummer: number) => Winkelmens | null;
+  /** Of je die kunt zien. Achter een muur lopen mensen wel door, maar we tekenen ze niet. */
+  ziet: (nummer: number, mens: Winkelmens) => boolean;
   /** Wat diegene bij zich heeft. */
   draagt: (nummer: number) => Handkeuze;
 }
@@ -35,13 +38,13 @@ function hoeStaat({ houding, scan }: Winkelmens, vast: Handkeuze): Personagehoud
 export const schortVan = (mens: Pick<Winkelmens, 'soort'> | undefined, tint: string) => (mens?.soort === 'personeel' ? tint : null);
 
 /** Tekent personeel en klanten van alle winkels samen, met wat ze vasthouden. */
-export function* maakMensenbeeld({ aantal, schort, toeval, wie, draagt }: Opzet) {
+export function* maakMensenbeeld({ aantal, schort, toeval, wie, ziet, draagt }: Opzet) {
   const uiterlijken = Array.from({ length: aantal }, (_, i) => {
     const kleur = schort(i);
     return kleur ? winkelUiterlijk(toeval, kleur) : willekeurigUiterlijk(toeval);
   });
   // Kleren en haar worden bewaard. Zo zijn ze er al als we iedereen aankleden.
-  for (const naam of new Set(uiterlijken.flatMap(kiesOnderdelen))) {
+  for (const naam of alleVormen(uiterlijken)) {
     yield;
     onderdeel(naam);
   }
@@ -65,7 +68,7 @@ export function* maakMensenbeeld({ aantal, schort, toeval, wie, draagt }: Opzet)
           // Wie weg is laat alles meteen los.
           handen[i]!.ververs(mens ? sec : Infinity);
           figuren.houd(i, handen[i]!.ding());
-          const toon = mens && !staatVoorHetBeeld(oog, speler, mens.houding);
+          const toon = mens && ziet(i, mens) && !staatVoorHetBeeld(oog, speler, mens.houding);
           figuren.zet(i, toon ? hoeStaat(mens, draagt(i)) : VER_WEG, sec);
           if (toon && figuren.landt(i)) stappers.push(mens);
         }

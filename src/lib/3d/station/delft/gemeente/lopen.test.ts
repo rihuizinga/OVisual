@@ -35,8 +35,8 @@ afterAll(() => {
 });
 
 /** Loopt echt, stap voor stap, en zegt waar je uitkomt, hoelang het duurt en over welke vloeren. */
-function loop(van: Plaats, naar: Plaats, zonderTrappen = false) {
-  const route = navigatie.route(van, naar, { zonderTrappen });
+function loop(van: Plaats, naar: Plaats, rolstoel = false) {
+  const route = navigatie.route(van, naar, rolstoel ? { rolstoel } : {});
   expect(route, 'er is een route').not.toBeNull();
   const loper = beginRoute(van, route!, 1.4, 0);
   const over = new Set<string>();

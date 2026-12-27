@@ -43,6 +43,14 @@ test('een paal vlak achter je mag voorbijkomen, een muur of een smalle gang houd
   expect(met(paal, blok(-0.2, 0.2, 5, 5.6))).toBeCloseTo(4.45);
 });
 
+test('door een dunne muur die schuin achter je staat, gaat de camera niet heen', () => {
+  for (const schuin of [-0.5, -0.25, 0.1, 0.25, 0.5]) {
+    const eind = 9 * schuin;
+    const muur = { vlak: [[-9, 2 - eind], [9, 2 + eind], [9, 2.3 + eind], [-9, 2.3 - eind]] as const, van: 0, tot: 3 };
+    expect(ruimteAchter(hoofd, naarZuid, 5, { ...open, dicht: [muur] }), `schuin ${schuin}`).toBeLessThan(2);
+  }
+});
+
 test('onder een bord door blijft de camera op zijn plek', () => {
   const bord = (van: number) => ({ vlak: [[-3, 0.3], [3, 0.3], [3, 0.8], [-3, 0.8]] as const, van, tot: 3 });
   expect(ruimteAchter(hoofd, naarZuid, 5, { ...open, dicht: [bord(1.5)] })).toBe(5);
@@ -65,4 +73,9 @@ test('in een smalle ruimte kijkt de camera over je schouder, aan de kant waar ru
   expect(zoekSchouder(camera, 0, 1, { ...open, dicht: [rechts] })).toBeCloseTo(-0.42);
   const links = { ...rechts, vlak: [[-1, 0], [-0.2, 0], [-0.2, 2], [-1, 2]] as const };
   expect(zoekSchouder(camera, 0, 1, { ...open, dicht: [{ ...rechts, vlak: [[-1, 0], [1, 0], [1, 2], [-1, 2]] as const }, links] })).toBe(0);
+});
+
+test('met een trein of muur vlak achter je kijkt de camera vooruit, en niet recht naar beneden', () => {
+  const trein = { vlak: [[-90, 0.9], [90, 0.9], [90, 3.8], [-90, 3.8]] as const, van: 0, tot: 4.6 };
+  expect(zoekUitwijk(hoofd, { hoek: 0, helling: 0.16 }, 0.16, 4.6, { ...open, dicht: [trein] })).toBeLessThanOrEqual(0.3);
 });

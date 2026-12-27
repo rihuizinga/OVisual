@@ -4,6 +4,7 @@ import type { Punt } from '../../spoor/spoorpad';
 import { maakProjectie, PERRON_Y, type Projectie } from '../../spoor/wereld';
 import type { Vloer } from '../../wereld/typen';
 import { maakStelsel, rechthoek, type Stelsel } from '../basis/stelsel';
+import { zetOpSpoor } from './bron/opSpoor';
 import { verdeelSporen } from './bron/spoornummers';
 import { herstelPaden, sluitTrappenAan } from './bron/trapherstel';
 import { legBordessen, vulPerronsAan } from './perron/aanvullen';
@@ -64,9 +65,9 @@ export function meetKaart(bron: Plattegrond, voorhal?: Voorhal): Stationskaart |
   const { plattegrond, verlengd } = herstelPaden(bron, naar, voorhal && { voorhal, stelsel });
   const alles = vloerenVanPlattegrond(plattegrond, naar);
   sluitTrappenAan(alles);
-  const stopplekken = plattegrond.nummers
+  const stopplekken = zetOpSpoor(plattegrond.nummers
     .filter(({ soort }) => soort === 'trein')
-    .map(({ nummer, plek }) => ({ nummer, plek: naar([plek.lat, plek.lng]) }));
+    .map(({ nummer, plek }) => ({ nummer, plek: naar([plek.lat, plek.lng]) })), alles.treinsporen);
   const vloeren = alles.vloeren.filter(({ soort }) => soort === 'perron');
   const sporen = verdeelSporen(vloeren.map(({ vlak }) => vlak), stopplekken, alles.treinsporen);
   const perrons = vloeren.map((vloer, i): Kaartperron =>

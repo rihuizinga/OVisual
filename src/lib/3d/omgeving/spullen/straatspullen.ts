@@ -7,14 +7,16 @@ import { MEUBELS } from '../../station/onderdelen/meubels';
 import { PLANTEN } from '../../station/onderdelen/planten';
 import type { Plaats } from '../../wereld/typen';
 import { maakBomen } from './bomen';
+import { BRUGFIETSEN } from './brugfietsen';
 import { maakLichtplassen } from './lichtplas';
 import type { Zoeker } from '../straat/kaart/zoekGrond';
 import type { Ding } from './plaats';
+import { PLEINLANTAARN } from './pleinlantaarn';
 
 /** Dezelfde modellen als op en rond het station. */
 const MODELLEN: Record<Exclude<Ding['soort'], 'boom'>, Meubel> = {
-  lantaarn: BUITEN.lantaarn, paaltje: BUITEN.paaltje, fietsenrek: BUITEN.fietsenrek,
-  bank: MEUBELS.houtenBank, afvalbak: MEUBELS.afvalbak, bloembak: PLANTEN.plantenbak,
+  lantaarn: BUITEN.lantaarn, pleinlantaarn: PLEINLANTAARN, paaltje: BUITEN.paaltje, fietsenrek: BUITEN.fietsenrek,
+  ...BRUGFIETSEN, bank: MEUBELS.houtenBank, afvalbak: MEUBELS.afvalbak, bloembak: PLANTEN.plantenbak,
 };
 /** Overdag is een straatlantaarn uit. */
 const LAMP_AAN = 2.4;
@@ -26,7 +28,7 @@ export function maakStraatspullen(dingen: readonly Ding[], zoek: Zoeker, maand =
     maakLichtstand(), { lak: true },
   );
   const bomen = maakBomen(dingen.filter(({ soort }) => soort === 'boom'), maand);
-  const licht = maakLichtplassen(dingen.filter(({ soort }) => soort === 'lantaarn'), zoek);
+  const licht = maakLichtplassen(dingen.filter(({ soort }) => soort.endsWith('lantaarn')), zoek);
   const plaatsingen = dingen.flatMap(({ soort, ...plek }) => (soort === 'boom' ? [] : [{ naam: soort, ...plek }]));
   // Geen van deze modellen heeft glas.
   const meubels = voltooi(bouwInrichting(MODELLEN, plaatsingen, lak, lak));

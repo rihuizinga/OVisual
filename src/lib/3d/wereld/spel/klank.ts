@@ -6,11 +6,13 @@ import { SOORTEN, type Doorlopendsoort, type Kortsoort, type Soortnaam } from '@
 import type { Ruimte } from '@/lib/3d/geluid/typen';
 import { verbindWereld, type Winkelklank } from '@/lib/3d/geluid/wereldgeluid';
 import { leesPersonage } from '@/lib/3d/personage/opslag';
-import { maakHalteomroep } from '@/lib/3d/wereld/klank/omroep';
+import { maakHalteomroep, type Omroeptrein } from '@/lib/3d/wereld/klank/omroep';
 import { maakMensenklank } from '@/lib/3d/wereld/klank/mensen';
+import { maakSpoorEnWater } from '@/lib/3d/wereld/klank/spoorEnWater';
+import { maakStraatklank } from '@/lib/3d/wereld/klank/straat';
 import { maakTreinklank } from '@/lib/3d/wereld/klank/treinen';
 import { maakWeerklank } from '@/lib/3d/wereld/klank/weer';
-import type { Halte } from '@/lib/3d/wereld/halte/halte';
+import { maakWinkelsfeer } from '@/lib/3d/wereld/klank/winkels';
 import type { Stationsplaats } from '@/lib/3d/wereld/plaats/stationsplaats';
 import type { Houding, Plaats, Vloer } from '@/lib/3d/wereld/typen';
 
@@ -22,76 +24,133 @@ const LIFT_STIL_MS = 0.05;
 
 // Ook als de browser niets mag bewaren, moet de wereld gewoon opengaan.
 const OPSLAG = { getItem: leesKeuze, setItem: bewaarKeuze } as unknown as Storage;
-const maakWereldgeluid = () => maakGeluid({ instellingen: maakInstellingen(OPSLAG) });
+/** Eén geluid voor de hele wereld, ook als je naar een ander station reist. */
+export const maakWereldgeluid = () => maakGeluid({ instellingen: maakInstellingen(OPSLAG) });
 
 const isKort = (soort: Soortnaam): soort is Kortsoort => SOORTEN[soort].aard === 'kort';
 
-/** Roltrappen en liften klinken op hun eigen plek; een lift alleen als hij rijdt. */
+/** Zo snel draait een draaideur als hij op zijn hardst klinkt, in radialen per seconde. */
+const DRAAI_SNEL = 2.5;
+
+/** Roltrappen, draaideuren en liften klinken op hun eigen plek; een lift alleen als hij rijdt. */
 function zetMachines(geluid: Geluid, { geluidsbronnen, liften }: Stationsplaats['wereld']) {
-  geluidsbronnen.filter(({ soort }) => soort === 'roltrap').forEach((plek) => geluid.voegToe({ soort: 'roltrap', plek, sterkte: 1 }));
+  const weg = geluidsbronnen.filter(({ soort }) => soort === 'roltrap')
+    .map((plek) => geluid.voegToe({ soort: 'roltrap', plek, sterkte: 1 }));
+  for (const { soort, x, y, z, tempo } of geluidsbronnen) {
+    if (soort === 'draaideur') weg.push(geluid.voegToe({ soort, plek: { x, y, z }, sterkte: () => (tempo?.() ?? 0) / DRAAI_SNEL }));
+  }
   const cabines = liften.map(({ x, z, hoogte }) => {
     const cabine = { plek: { x, y: hoogte(), z }, rijdt: 0 };
-    geluid.voegToe({ soort: 'liftmotor', plek: cabine.plek, sterkte: () => cabine.rijdt });
+    weg.push(geluid.voegToe({ soort: 'liftmotor', plek: cabine.plek, sterkte: () => cabine.rijdt }));
     return { cabine, hoogte };
   });
-  return (sec: number) => {
-    for (const { cabine, hoogte } of cabines) {
-      const y = hoogte();
-      cabine.rijdt = sec > 0 && Math.abs(y - cabine.plek.y) / sec > LIFT_STIL_MS ? 1 : 0;
-      cabine.plek.y = y;
-    }
+  return {
+    ververs(sec: number) {
+      for (const { cabine, hoogte } of cabines) {
+        const y = hoogte();
+        cabine.rijdt = sec > 0 && Math.abs(y - cabine.plek.y) / sec > LIFT_STIL_MS ? 1 : 0;
+        cabine.plek.y = y;
+      }
+    },
+    opruimen: () => weg.forEach((haalWeg) => haalWeg()),
   };
 }
 
 /** Laat horen wat er in het station gebruikt wordt; een kraan loopt even door. */
 function zetGebruik(geluid: Geluid, { bijGebeurtenis }: Stationsplaats['wereld']) {
   const lopend = new Set<{ over: number; weg: () => void }>();
-  bijGebeurtenis?.((wat, plek, sec = 0) => {
+  const stil = bijGebeurtenis?.((wat, plek, sec = 0) => {
     if (isKort(wat)) return geluid.speel(wat, plek);
     lopend.add({ over: sec, weg: geluid.voegToe({ soort: wat satisfies Doorlopendsoort, plek, sterkte: 1 }) });
   });
-  return (sec: number) => {
-    for (const deel of lopend) {
-      deel.over -= sec;
-      if (deel.over > 0) continue;
-      deel.weg();
-      lopend.delete(deel);
-    }
+  return {
+    ververs(sec: number) {
+      for (const deel of lopend) {
+        deel.over -= sec;
+        if (deel.over > 0) continue;
+        deel.weg();
+        lopend.delete(deel);
+      }
+    },
+    opruimen() {
+      stil?.();
+      for (const { weg } of lopend) weg();
+      lopend.clear();
+    },
   };
 }
 
-/** Hoe hard je gaat, en of er in dit beeld een voet neerkwam. */
-type Loopt = Pick<Houding, 'snelheid'> & { landt?: boolean };
+/** De treinen van nu: op het station, of de ene waarin je onderweg bent. */
+interface Treinen {
+  mijn: Parameters<typeof maakTreinklank>[0]['mijn'];
+  treinen: () => readonly Omroeptrein[];
+  /** Rijd je tussen twee stations? Dan is het station achter je stil. */
+  onderweg: () => boolean;
+}
+
+const ZONDER: Treinen = { mijn: () => null, treinen: () => [], onderweg: () => false };
 
 const heeftKoffer = () => leesPersonage().accessoires.koffer !== null;
 
 /** In wat voor ruimte je staat, voor de galm. */
-const maakRuimtezoeker = (eigenGebouw: boolean, binnen: (plek: Plaats) => boolean, mijn: Halte['mijn']) => (plek: Plaats): Ruimte => {
+const maakRuimtezoeker = (eigenGebouw: boolean, binnen: (plek: Plaats) => boolean, mijn: Treinen['mijn']) => (plek: Plaats): Ruimte => {
   if (mijn()) return 'trein';
   if (plek.y < (eigenGebouw ? DIEP_IN_GEBOUW_M : DIEP_M)) return 'ondergronds';
   return eigenGebouw && binnen(plek) ? 'hal' : 'buiten';
 };
 
-type Treinen = Pick<Halte, 'mijn' | 'treinen'>;
-const ZONDER: Treinen = { mijn: () => null, treinen: () => [] };
+/** Hoe hard je gaat, en of er in dit beeld een voet neerkwam. */
+type Loopt = Pick<Houding, 'snelheid'> & { landt?: boolean };
 
-/** Alles wat je hoort: je stappen, het station, het weer en de sirene op de eerste maandag. */
+/** Wat er pas klinkt als je er bent: een station dat klaarstaat, hoor je nog niet. Rijd je weg, dan zwijgen de machines en winkels. */
+function maakStationsklank(geluid: Geluid, wereld: Stationsplaats['wereld'], ik: () => Plaats, onderweg: () => boolean) {
+  const begin: (() => void)[] = [];
+  let machines: ReturnType<typeof zetMachines> | null = null;
+  let winkels: ReturnType<typeof maakWinkelsfeer> | null = null;
+  let sindsWinkels = 0;
+  let momenten: ReturnType<typeof maakMomenten> | null = null;
+  const stop = () => {
+    machines?.opruimen();
+    winkels?.opruimen();
+    [machines, winkels] = [null, null];
+  };
+  return {
+    bijBegin: (doe: () => void) => void begin.push(doe),
+    ververs(sec: number) {
+      if (!momenten) {
+        [machines, momenten] = [zetMachines(geluid, wereld), maakMomenten(geluid, ik)];
+        winkels = maakWinkelsfeer(geluid, wereld.winkels);
+        for (const doe of begin.splice(0)) doe();
+      }
+      if (onderweg()) stop();
+      machines?.ververs(sec);
+      sindsWinkels += sec;
+      if (sindsWinkels >= ELKE_S) {
+        sindsWinkels = 0;
+        winkels?.ververs();
+      }
+      momenten.ververs(sec);
+    },
+    opruimen() {
+      stop();
+      momenten?.opruimen();
+    },
+  };
+}
+
+/** Alles wat je op een station hoort: je stappen, het station, het weer en de sirene op de eerste maandag. */
 export function maakKlank(
-  { wereld, navigatie, binnen, midden }: Stationsplaats, { mijn, treinen: erZijn }: Treinen = ZONDER, geluid: Geluid = maakWereldgeluid(),
+  { wereld, navigatie, binnen, midden }: Stationsplaats, geluid: Geluid, { mijn, treinen: erZijn, onderweg }: Treinen = ZONDER,
 ) {
   let hier: Plaats = { x: 0, y: 0, z: 0 };
-  let [koffer, sindsRuimte] = [heeftKoffer(), ELKE_S];
-  const weer = maakWeerklank(geluid, midden);
-  const volgMachines = zetMachines(geluid, wereld);
-  const volgGebruik = zetGebruik(geluid, wereld);
-  const loop = verbindWereld(geluid, () => hier);
-  const momenten = maakMomenten(geluid, () => hier);
+  let [koffer, sindsRuimte, ruimte]: [boolean, number, Ruimte] = [heeftKoffer(), ELKE_S, 'buiten'];
+  const [weer, gebruik, loop] = [maakWeerklank(geluid, midden), zetGebruik(geluid, wereld), verbindWereld(geluid, () => hier)];
   const ruimteBij = maakRuimtezoeker(wereld.vervangt.length > 0, binnen, mijn);
-  let ruimte: Ruimte = 'buiten';
-  const treinen = maakTreinklank({
-    geluid, bediening: loop.trein, ik: () => hier, ruimte: () => ruimte, inTunnel: wereld.basis < 0, mijn,
-  });
+  const inTunnel = wereld.basis < 0;
+  const treinen = maakTreinklank({ geluid, bediening: loop.trein, ik: () => hier, ruimte: () => ruimte, inTunnel, mijn });
   const omroep = maakHalteomroep(geluid.roepOm, erZijn);
+  const { stappen, volgReizigers } = maakMensenklank(geluid, navigatie, () => hier);
+  const vast = maakStationsklank(geluid, wereld, () => hier, onderweg);
 
   // De tik waarmee je de wereld opent telt al; anders gaat het geluid aan bij de eerste tik hier.
   if (navigator.userActivation?.hasBeenActive) geluid.start();
@@ -101,14 +160,13 @@ export function maakKlank(
     piano: geluid.piano,
     /** Wat er in een winkel gebeurt, op de plek zelf. */
     winkel: (klank: Winkelklank, plek: Plaats) => loop.winkel(() => plek)(klank, ''),
-    ...maakMensenklank(geluid, navigatie, () => hier),
-    /** Een draaiorgel dat speelt zolang het orgel dat zegt; zie `geluid/orgel/orgelstand.ts`. */
-    voegOrgelToe: geluid.voegOrgelToe,
-    /** Iemand kwam zonder inchecken door een poortje; geef `{ soort: 'poortalarm', plek }`. */
-    poortalarm: geluid.poortalarm,
+    stappen,
+    /** Laat reizigers horen vanaf het moment dat je op dit station bent. */
+    volgReizigers: (...[wie, praat]: Parameters<typeof volgReizigers>) =>
+      vast.bijBegin(() => volgReizigers(() => (onderweg() ? [] : wie()), praat)),
+    ...maakStraatklank(geluid),
+    ...maakSpoorEnWater(geluid, () => hier),
     halte: treinen.halte,
-    /** Tekst van de omroep, ook als het geluid uit staat; null als het bericht voorbij is. */
-    bijOmroep: geluid.bijOmroep,
     zetVertrekken: omroep.zetVertrekken,
     trein: treinen.trein,
     /** Na het samenstellen van je personage: misschien heb je nu een koffer. */
@@ -126,18 +184,12 @@ export function maakKlank(
       }
       treinen.ververs();
       omroep.ververs(sec, ik);
-      volgMachines(sec);
-      volgGebruik(sec);
-      momenten.ververs(sec);
+      gebruik.ververs(sec);
+      vast.ververs(sec);
       loop.loop({ snelheid, vloer, koffer, landt });
       geluid.ververs(sec, ik, kijkhoek);
     },
-    opruimen() {
-      momenten.opruimen();
-      treinen.opruimen();
-      loop.opruimen();
-      geluid.opruimen();
-    },
+    opruimen: () => [vast, treinen, loop, gebruik].forEach((deel) => deel.opruimen()),
   };
 }
 

@@ -92,13 +92,36 @@ const reliefdeel = (plek: Vloerwens['plek']) => (plek === 'uv' ? '#include <norm
   normal = normalize(normal + (viewMatrix * vec4(vloerDwars, 0.0)).xyz);`);
 
 /**
- * Laag over water of een plas zie je de kade, bomen en gevels aan de overkant weerspiegeld, niet de lege lucht. Die spiegeling
- * rekenen we niet uit: we maken de lucht daar donkerder en grijzer. Kijk je steiler omlaag, dan zie je haar wel helder.
+ * Laag over een plas zie je de gevels aan de overkant weerspiegeld, niet de lege lucht. Die spiegeling rekenen we niet uit:
+ * we maken de lucht daar donkerder en grijzer. Kijk je steiler omlaag, dan zie je haar wel helder.
  */
-const waterspiegel = (soort: Vloersteen) => `#include <aomap_fragment>
+const PLASSPIEGEL = `#include <aomap_fragment>
   float vanBoven = smoothstep(0.12, 0.6, dot(normalize(vViewPosition), (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
-  float stil = ${soort === 'water' ? '1.0' : '1.0 - smoothstep(0.28, 0.5, vloer.ruw)'};
+  float stil = 1.0 - smoothstep(0.28, 0.5, vloer.ruw);
   reflectedLight.indirectSpecular *= mix(vec3(1.0), mix(vec3(0.47, 0.46, 0.44) + 2.5 * vloer.helling.y, vec3(0.85), vanBoven), stil);`;
+
+/** Zo ver van het water staan de huizen aan een gracht, en zo hoog zijn ze, in meters. */
+const [OVERKANT_M, GEVEL_M] = [16, 11];
+
+/**
+ * Een gracht spiegelt de huizen en bomen aan de overkant. We doen alsof er rondom een rij gevels staat: elke kijkrichting krijgt een
+ * eigen tint, die als een lange baan naar je toe loopt, en boven het dak zie je lucht. De rimpels schudden dat beeld op. Dat kost
+ * een paar sommen per beeldpunt, geen tweede tekening.
+ */
+const WATERSPIEGEL = `#include <aomap_fragment>
+  vec3 kijkt = -(vec4(normalize(vViewPosition), 0.0) * viewMatrix).xyz;
+  vec2 heen = kijkt.xz / max(length(kijkt.xz), 0.05) + vloer.helling * 3.0;
+  vec2 overkant = cameraPosition.xz + heen * 26.0;
+  float huis = 0.65 * vruis(overkant / 4.0) + 0.35 * vruis(overkant / 1.3 + 20.0);
+  // Ver weg zie je losse rimpels niet meer. Dan smelten de gevels samen, en blijven alleen banen over waar de wind het water raakt.
+  float rimpel = zicht(0.6, vloerPix);
+  float wind = korrel(vloerPlek * vec2(0.35, 1.0) + 70.0, 6.0, vloerPix) - 0.5;
+  huis = mix(0.52 + 0.16 * wind, huis, 0.15 + 0.85 * rimpel);
+  float hoogte = max(-kijkt.y + vloer.helling.y * 2.0, 0.0) / max(length(kijkt.xz), 0.05) * ${OVERKANT_M.toFixed(1)};
+  float dak = ${GEVEL_M.toFixed(1)} + 9.0 * (vruis(overkant / 6.0 + 40.0) - 0.5);
+  vec3 gevel = mix(vec3(0.13, 0.12, 0.09), vec3(0.72, 0.69, 0.60), smoothstep(0.42, 0.72, huis));
+  float lucht = smoothstep(dak - 3.0, dak + 3.0, hoogte);
+  reflectedLight.indirectSpecular *= mix(gevel, vec3(0.95), lucht);`;
 
 const voorraad = new Map<string, THREE.MeshStandardMaterial>();
 
@@ -110,7 +133,7 @@ function bouw(soort: Vloersteen, wens: Vloerwens): THREE.MeshStandardMaterial {
     ...(verte && { verteFoto: verte.foto, verteMaat: verte.maat, verteCirkel: verte.cirkel }),
   };
   const vast = `vec2(${Math.cos(hoek).toFixed(5)}, ${(-Math.sin(hoek)).toFixed(5)})`;
-  const spiegelt = soort === 'water' || (buiten && isHard(soort));
+  const spiegeling = soort === 'water' ? WATERSPIEGEL : buiten && isHard(soort) ? PLASSPIEGEL : '#include <aomap_fragment>';
   materiaal.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
@@ -121,7 +144,7 @@ function bouw(soort: Vloersteen, wens: Vloerwens): THREE.MeshStandardMaterial {
       .replace('#include <color_fragment>', kleurdeel(soort, buiten, !!verte))
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vloer.ruw;')
       .replace('#include <normal_fragment_maps>', reliefdeel(plek))
-      .replace('#include <aomap_fragment>', spiegelt ? waterspiegel(soort) : '#include <aomap_fragment>');
+      .replace('#include <aomap_fragment>', spiegeling);
   };
   materiaal.customProgramCacheKey = () => ['vloer', soort, plek, buiten, !!verte, vast].join('-');
   materiaal.userData.gedeeld = !verte;

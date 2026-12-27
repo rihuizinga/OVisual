@@ -11,9 +11,9 @@ import { maakTorengroep } from './bijzonder/torengroep';
 import { maakAankleder } from './pand/aankleden';
 import { maakLigging } from './pand/ligging';
 import { maakPandmateriaal } from './pand/materiaal';
-import { beperkGeheugen, maakKiescamera } from './kijkbereik';
+import { beperkGeheugen, maakBlik } from './kijkbereik';
 import { splitsOverSpoor } from './gebouwtegel';
-import { haalOpnieuwNaUitval } from './loslaten';
+import { haalOpnieuwNaUitval, vergeetTegels } from './loslaten';
 import { maakVakkiezer } from './schaduwbereik';
 import { isVak, knipInVakken } from './vakken';
 
@@ -28,6 +28,10 @@ export interface Gebouwen {
   zetLampen: (sterkte: number) => void;
   /** Schuift alles op naar een nieuw middelpunt, voor een camera die meereist. */
   verplaats: (midden: Coordinaat, luchtfoto: THREE.Texture) => void;
+  /** Geeft het geheugen terug, bijvoorbeeld als je trein vertrokken is. Roep je daarna `ververs` aan, dan komt alles opnieuw binnen. */
+  laatLos: () => void;
+  /** Haalt op wat deze ogen zien in plaats van je eigen camera, om een plek alvast klaar te zetten. `null` zet het terug. */
+  kijkRond: (ogen: readonly THREE.PerspectiveCamera[] | null) => void;
   opruimen: () => void;
 }
 
@@ -52,18 +56,18 @@ function naarStation(tegels: TilesRenderer, { lat, lng }: Coordinaat): THREE.Mat
 }
 
 function maakTegels({ camera, renderer }: Pick<Toneel, 'camera' | 'renderer'>) {
-  const kies = maakKiescamera(camera);
   const tegels = new TilesRenderer(BRON);
   tegels.registerPlugin(new GLTFExtensionsPlugin({ meshoptDecoder: MeshoptDecoder }));
   beperkGeheugen(tegels);
-  tegels.setCamera(kies.camera);
+  const blik = maakBlik(tegels, camera, renderer);
   // Hoger lijkt winst, maar dan verdwijnen hele gebouwen in de verte: bekeken met 40 en 64, van de straat en van bovenaf.
   tegels.errorTarget = 24;
   return {
     tegels,
+    /** Wat anderen over de voorraad te zeggen hebben. */
+    voorraad: { kijkRond: blik.kijkRond, laatLos: () => vergeetTegels(tegels) },
     haalOp() {
-      kies.volg();
-      tegels.setResolutionFromRenderer(kies.camera, renderer);
+      blik.volg();
       tegels.update();
     },
   };
@@ -97,7 +101,7 @@ function maakPlek(tegels: TilesRenderer, midden: Coordinaat, torens: ReturnType<
   };
   tegels.addEventListener('dispose-model', ({ scene }) => ligging.vergeet(scene as THREE.Object3D));
   verplaats(midden);
-  return { ...ligging, plaats, verplaats, toonTorens: torens.toon, opruimen: torens.opruimen };
+  return { ...ligging, plaats, verplaats, toonTorens: torens.toon, ververs: torens.ververs, opruimen: torens.opruimen };
 }
 
 /** Vooraf verzameld, want tijdens het verwerken komen er vakken bij. */
@@ -110,7 +114,7 @@ function meshesIn(scene: THREE.Object3D): THREE.Mesh[] {
 /** Echte gebouwvormen van het Kadaster, met het station als middelpunt. */
 export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij = 0, spoorpunten, perrons, toneel }: Opzet): Gebouwen {
   const { camera, vraagBeeld } = toneel;
-  const { tegels, haalOp } = maakTegels(toneel);
+  const { tegels, haalOp, voorraad } = maakTegels(toneel);
   const stand = { lampen: { value: 0 }, vrij: { value: vrij } };
   const gevels = [false, true].map((hal) => maakPandmateriaal(hal, stand));
   const plek = maakPlek(tegels, midden, maakTorengroep(tegels.group, TORENS, gevels[0]!, stand));
@@ -119,8 +123,7 @@ export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij 
     knipInVakken(deel);
   };
   const aankleder = maakAankleder({
-    wereldNaarStation: plek.wereldNaarStation,
-    zetNeer: plek.zet,
+    wereldNaarStation: plek.wereldNaarStation, zetNeer: plek.zet, camera: () => camera.position,
     bijNieuweVorm(deel) {
       geefMateriaal(deel, new THREE.Matrix4());
       plek.plaats();
@@ -144,22 +147,19 @@ export function laadGebouwen({ midden, luchtfoto, fotomaat = STRAAL_M * 2, vrij 
   let gestopt = false;
 
   return {
-    tegels,
+    ...voorraad, tegels,
     ververs() {
       if (gestopt) return;
       haalOp();
       kiesVakken(camera.position);
+      if (plek.ververs(camera.position)) vraagBeeld();
     },
     verplaats(nieuwMidden, foto) {
       plek.verplaats(nieuwMidden);
       aankleder.zetPlek(nieuwMidden, foto, fotomaat);
     },
-    toonHal(aan) {
-      gevels[1]!.visible = aan;
-    },
-    zetLampen(sterkte) {
-      stand.lampen.value = sterkte;
-    },
+    toonHal: (aan) => (gevels[1]!.visible = aan),
+    zetLampen: (sterkte) => (stand.lampen.value = sterkte),
     opruimen() {
       gestopt = true;
       stopLuisteren();

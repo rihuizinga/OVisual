@@ -1,11 +1,12 @@
 import { TRAMOVERSTEEK } from '@/lib/3d/navigatie';
+import type { Tocht } from '@/lib/3d/wereld/plaats/verreweg';
 import { zoekTikplek } from '@/lib/3d/wereld/plaats/tikplek';
 import type { Plaats, Stand } from '@/lib/3d/wereld/typen';
 import { BEGIN_M, OPSTIJG_M } from '@/lib/3d/wereld/zoom';
 import { maakWandeling } from './wandeling';
 import { opAfstand, type Bestemming, type Doel } from './bestemmingen';
 import type { Wereldbouw } from './bouwWereld';
-import type { Luisteraars } from './maakWereld';
+import type { Luisteraars } from '../bouw/luisteraars';
 
 /** Hoe hoog je boven het dak uitkomt als je binnen uitzoomt. */
 const BOVEN_DAK_M = 34;
@@ -15,6 +16,7 @@ const ZOEKT = 'Even kijken hoe je daar komt.';
 const OP_TRAMBAAN = 'Hier rijden trams. Tik op de stoep ernaast.';
 /** Duurt het zoeken langer, dan zeg je dat. */
 const TRAAG_MS = 400;
+const MET_FIETS = 'Zet eerst je fiets neer. Dan loop ik erheen.';
 const ZELF_M = 0.7;
 /** Tot hier draait je blik na het landen naar de ingang. */
 const INGANG_M = 80;
@@ -27,9 +29,12 @@ export function kijkNaarIngang({ station, speler }: Pick<Wereldbouw, 'station' |
   speler.kijkNaar(Math.atan2(ingang.x - ik.x, ik.z - ingang.z));
 }
 
+/** Een korte weg, die je meteen helemaal kent. */
+const inEenKeer = (route: Plaats[] | null): Tocht | null => route && { route, verder: null };
+
 /** Wat je doet met een knop, een kneep of een tik. */
 export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Luisteraars, 'bijBericht' | 'bijSprong'>) {
-  const { station, kijker, speler, toneel, ligging, zitten } = bouw;
+  const { station, kijker, speler, toneel, ligging, zitten, halte, fiets } = bouw;
   const { navigatie, ruimte, begin, straat } = station;
   const wandeling = maakWandeling(speler, bijBericht, ({ kijkafstand }, { hoek }) => {
     speler.kijkNaar(hoek);
@@ -43,16 +48,21 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
     // Wie zit, staat eerst op.
     if (speler.bezig() === 'zitten') zitten.staOp();
     if (speler.bezig() !== 'lopen') return;
+    if (fiets.heeft()) return bijBericht(MET_FIETS);
     const nummer = ++vraag;
+    // Loop je door, dan klopt de nieuwe weg straks niet meer met waar je staat.
+    wandeling.laatLos();
     const van = speler.stand();
     const traag = setTimeout(() => nummer === vraag && bijBericht(ZOEKT), TRAAG_MS);
     for (const plek of plekken) {
-      const route = await straat.zoekWeg(van, plek, { zonderTrappen, metKaart: true });
+      const wensen = { zonderTrappen, metKaart: true };
+      // In een trein is de weg kort; meteen zoeken, want over een tel kan hij rijden.
+      const tocht = halte.binnen() ? inEenKeer(navigatie.route(van, plek, wensen)) : await straat.zoekTocht(van, plek, wensen);
       // Koos je iets anders, of ben je zelf gaan lopen? Dan hoeft deze weg niet meer.
       if (nummer !== vraag || speler.bezig() !== 'lopen' || afstand(van, speler.stand()) > ZELF_M) return clearTimeout(traag);
-      if (!route) continue;
+      if (!tocht) continue;
       clearTimeout(traag);
-      return wandeling.begin(route, { plek, doel, zonderTrappen });
+      return wandeling.begin(tocht, { plek, doel, zonderTrappen });
     }
     clearTimeout(traag);
     bijBericht(zonderTrappen ? GEEN_WEG_ZONDER_TRAP : GEEN_WEG);
@@ -60,6 +70,8 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
 
   return {
     wandeling,
+    /** Je bent ergens anders: een weg die nog gezocht wordt, telt niet meer. */
+    vergeet: () => void vraag++,
     /** Loopt naar iets dat je wilt gebruiken, en doet het daar. */
     loopEnDoe: (plek: Stand, naam: string, na: () => void) => void loop([plek], { naam, na }),
     loopNaar: (bestemming: Bestemming, zonderTrappen: boolean) =>
@@ -73,9 +85,10 @@ export function maakActies(bouw: Wereldbouw, { bijBericht, bijSprong }: Pick<Lui
       kijker.las();
     },
     zoom(factor: number) {
-      const nieuw = kijker.zoomMet(factor);
-      const stand = speler.stand();
+      const [nieuw, stand] = [kijker.zoomMet(factor), speler.stand()];
       const vliegt = speler.bezig() === 'vliegen';
+      // Uit een rijdende trein kun je niet opstijgen.
+      if (halte.rit() && nieuw > OPSTIJG_M) return kijker.zetZoom(OPSTIJG_M);
       // Bij het landen blijf je jezelf zien; pas daarna kun je door je eigen ogen kijken.
       if (vliegt && nieuw < BEGIN_M) return kijker.zetZoom(BEGIN_M);
       if (vliegt || nieuw <= OPSTIJG_M || !station.binnen(stand)) return;

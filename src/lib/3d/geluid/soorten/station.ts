@@ -2,6 +2,7 @@ import { fluitje, koffie, telefoon } from '../klank/ding';
 import { bank } from '../klank/mensen';
 import { blikval, kaartautomaat, kloktik, koppelen, liftstem, omroepzoem, tunnelwind } from '../klank/omgeving';
 import { geweigerd, incheck, kaartpiep, liftbel, poortalarm, poortje, uitcheck } from '../klank/station';
+import { draaideur } from '../klank/straat/deurEnBon';
 import { deurpiep, schuifdeur } from '../klank/trein';
 import { kort, LAAG, lus, type Soort } from './soort';
 
@@ -34,5 +35,7 @@ export const STATION = {
   blikval: kort('Blikje valt uit de automaat', 'iemand koopt drinken uit een automaat', [2, 18, 0.44], blikval),
   tunnelwind: lus('Wind uit de tunnel', 'er komt onder de grond een trein aan; dat gaat vanzelf',
     [9, 40, 0.4], tunnelwind, { rate: LAAG, belang: 1.2 }),
+  draaideur: lus('Draaideur zoeft, met borstels over de vloer', 'een draaideur draait; hoe sneller, hoe harder', [1.8, 14, 0.4], draaideur,
+    { rate: LAAG, toeren: 0.7, belang: 1.1 }),
   koppelen: kort('Zware klap, haak en lucht', 'twee treinstellen worden gekoppeld', [5, 90, 0.6], koppelen, { belang: 1.3 }),
 } satisfies Record<string, Soort>;

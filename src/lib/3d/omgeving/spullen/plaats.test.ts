@@ -38,6 +38,13 @@ test('aan de kade kijkt een lantaarn naar de straat, en weet hij waar het water 
   expect(zoekOever([1, 0], zoek, 11)).toBeNull();
 });
 
+test('op een bekend plein staan klassieke lantaarns, en daar loop je omheen', () => {
+  const plein = maakZoeker([{ ...deel('hoog', vlak(0, 0, 30, 30)), kleur: [0.2, 0.18, 0.15] }]);
+  const dingen = zetNeer({ lantaarn: [op(15, 15)] }, DELFT, plein, overal);
+  expect(dingen.map(({ soort }) => soort)).toEqual(['pleinlantaarn']);
+  expect(maakHindernissen(dingen, plein)).toHaveLength(1);
+});
+
 test('een bank bij een gevel staat met de rug naar het gebouw', () => {
   const [bank] = zetNeer({ bank: [op(0.6, 0)] }, DELFT, zoek, overal);
   expect(kijkt(bank!.hoek)).toEqual([1, 0]);

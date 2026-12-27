@@ -1,51 +1,12 @@
 import { BORDLETTER } from '../../../borden/tekenSpoorbord';
 import { WEGWIJZERBLAUW } from '../../../borden/tekenWegwijzer';
 import type { Bouwplaats } from '../../basis/bouwplaats';
-import type { Drie } from '../../basis/vormen';
 import type { Deurwerk } from '../../bewegend/deuren';
-import { DONKERSTAAL, licht, STAAL } from '../../onderdelen/verven';
+import { DONKERSTAAL } from '../../onderdelen/verven';
 import { hangNooduitgang } from '../../onderdelen/bewegwijzering';
 import { bouwDraaideur } from './draaideur/bouw';
-import { DEUR_HALF, DEUR_HOOG, GEWOON_HALF, type Deur } from './deuren';
-import { MAT_Y, maakDeurmaat, type Deurmaat } from './maat';
-
-/** Schoonloopmat in een metalen lijst, vlak in de vloer: een klein stuk buiten, de rest binnen. */
-function deurmat(plaats: Bouwplaats, { op, blok }: Deurmaat) {
-  const [half, buiten, binnen] = [1.2, 0.45, -1.35];
-  const hoek = (opzij: number, weg: number): Drie => {
-    const [v, u] = op(opzij, weg);
-    return [v, MAT_Y, u];
-  };
-  plaats.vlak('mat').vierhoek(
-    [hoek(-half, buiten), hoek(half, buiten), hoek(half, binnen), hoek(-half, binnen)],
-    [
-      [-half, buiten],
-      [half, buiten],
-      [half, binnen],
-      [-half, binnen],
-    ],
-    // Aan de straatkant is de mat het vuilst.
-    [0.72, 0.72, 1, 1],
-  );
-  const [onder, dik] = [MAT_Y - 0.005, 0.035];
-  for (const weg of [buiten, binnen]) plaats.lak(blok([half * 2 + dik, 0.008, dik], [0, onder, weg], STAAL));
-  for (const kant of [-half, half]) plaats.lak(blok([dik, 0.008, buiten - binnen + dik], [kant, onder, (buiten + binnen) / 2], STAAL));
-}
-
-/** Schuifdeuren met een donker portaal. */
-function zetSchuifdeur(plaats: Bouwplaats, { v, u, uit }: Deur, maat: Deurmaat, deurwerk: Deurwerk) {
-  const { blok } = maat;
-  const breed = DEUR_HALF * 2 + 0.3;
-  plaats.lak(
-    blok([breed, 0.34, 1.1], [0, DEUR_HOOG, 0], DONKERSTAAL),
-    blok([breed * 0.85, 0.02, 1], [0, DEUR_HOOG - 0.02, 0], licht('#fff0d2', 0.8)),
-  );
-  for (const zij of [-1, 1] as const) {
-    plaats.lak(blok([0.12, DEUR_HOOG, 1.1], [zij * (DEUR_HALF + 0.08), 0, 0], DONKERSTAAL));
-    deurwerk.voeg('boven', { v, y: 0.02, u, maat: [DEUR_HALF, DEUR_HOOG - 0.05], graden: uit, soort: 'schuif', kant: zij, bereik: 3.4 });
-  }
-  deurmat(plaats, maat);
-}
+import { DEUR_HOOG, GEWOON_HALF, type Deur } from './deuren';
+import { maakDeurmaat, type Deurmaat } from './maat';
 
 /** Gewone deur die naar buiten draait, voor wie niet door een draaideur kan of wil, en als nooduitgang. */
 function zetGewoneDeur(plaats: Bouwplaats, { uit }: Deur, { op, blok }: Deurmaat, deurwerk: Deurwerk) {
@@ -87,6 +48,21 @@ function legDeurvloer(plaats: Bouwplaats, { id }: Deur, { op }: Deurmaat, half: 
   });
 }
 
+/** Vloer buiten langs de deuren van één gevel, zodat je van de ene naar de andere deur kunt. */
+export function legStoep(plaats: Bouwplaats, deuren: readonly Deur[]) {
+  const [eerste] = deuren;
+  if (!eerste) return;
+  const { op } = maakDeurmaat(eerste);
+  const [av, au] = op(0, 0);
+  const [bv, bu] = op(1, 0);
+  const langs = deuren.map(({ v, u }) => (v - av) * (bv - av) + (u - au) * (bu - au));
+  const [van, tot] = [Math.min(...langs) - 1, Math.max(...langs) + 1];
+  plaats.vloer({
+    id: `stoep-${eerste.id}`, soort: 'gang', laag: 'steen',
+    vlak: [op(van, 0.9), op(tot, 0.9), op(tot, 2.6), op(van, 2.6)], hoogte: () => 0,
+  });
+}
+
 /** Zet een ingang neer, met de deur die erbij hoort en de plek waar je binnenkomt. */
 export function zetIngang(plaats: Bouwplaats, deur: Deur, deurwerk: Deurwerk) {
   const { id, naam, uit, soort } = deur;
@@ -94,14 +70,12 @@ export function zetIngang(plaats: Bouwplaats, deur: Deur, deurwerk: Deurwerk) {
   if (soort === 'draai') {
     bouwDraaideur(plaats, deur, maat, deurwerk);
     hangNaam(plaats, deur, maat, 0.12, DEUR_HOOG + 0.62);
-  } else if (soort === 'gewoon') {
+  } else {
     zetGewoneDeur(plaats, deur, maat, deurwerk);
     legDeurvloer(plaats, deur, maat, GEWOON_HALF - 0.1);
-  } else {
-    zetSchuifdeur(plaats, deur, maat, deurwerk);
-    hangNaam(plaats, deur, maat, 0.62, DEUR_HOOG + 0.24);
-    legDeurvloer(plaats, deur, maat, DEUR_HALF - 0.15);
   }
+  // De gewone deur hoort bij de draaideur ernaast: elke ingang staat één keer in de lijst met bestemmingen.
+  if (naam === '') return;
   const [v, u] = maat.op(0, soort === 'draai' ? 1.7 : 1.2);
   plaats.plek({ id: `ingang-${id}`, soort: 'ingang', naam, v, u, y: 0, graden: uit + 180, vloer: `deur-${id}` });
 }

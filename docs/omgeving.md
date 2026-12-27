@@ -27,7 +27,7 @@ Voor de meeste gevels geldt `geschat`. Ramen, deuren, goten, schoorstenen en ins
 | --- | --- | --- |
 | Oude station, 1885 | Bouwjaar, architect en stijl (Posthumus Meyjes, neo-Hollandse renaissance): <https://en.wikipedia.org/wiki/Delft_railway_station> | Kleur van steen, banden en dak |
 | Station en stadskantoor, Mecanoo | Glazen panelen met lensmotief en een geperforeerd dak, volgens zoekresultaten over het ontwerp | Tint van het glas |
-| Nieuwe Kerk | Hoogte van de toren, 108,75 meter, algemeen bekend | Materiaal per deel van de toren |
+| Nieuwe Kerk en stadhuis | Nagebouwd, zie "De Markt in Delft" hieronder | Kleuren zijn geschat |
 | Oude Kerk | Hoogte van de toren, 75 meter, algemeen bekend | Kleur van de steen |
 | Molen de Roos | Ronde stenen bovenbouw uit ongeveer 1760: <https://www.wikiwand.com/en/articles/De_Roos>. Stelling op 11,90 meter: <https://www.ruimtelijkeplannen.nl/documents/NL.IMRO.0503.BP0013-2002/tb_NL.IMRO.0503.BP0013-2002_9.pdf> | Kleur van steen en kap |
 
@@ -68,8 +68,8 @@ BAG-pand 0503100000036823, Houttuinen 6. De vorm van het Kadaster is een platte 
 - **Gemeten**: de treden van de twee zitkades (BGT), hun diepte van 1,57 meter in negen treden en de bolling van een halve meter in de
   brug (AHN), en de breedte van de houten stroken en het rode asfalt (luchtfoto).
 - **Geschat**: het hek, de vorm van de ligstoelen en de leuning bij de trap.
-- **Anders dan in het echt**: ons water ligt 1,1 meter onder de straat, in het echt ongeveer 2,25. De treden zijn daarom lager, zodat het
-  onderste pad boven water blijft. De brug is nog vlak, tot de loopvloer meebolt.
+- **Hoogtes**: het water ligt hier 2,25 meter onder de straat en het onderste pad 1,57 meter, allebei gemeten (AHN).
+  De brug is nog vlak, tot de loopvloer meebolt.
 - **De Bolk**: vermoedelijk het hoekpand Buitenwatersloot 3; in de adressenregistratie heeft het een bijeenkomstfunctie. We
   vonden geen open bron, dus er staat geen naam op de gevel. De lichte kleur is geschat. Het dak is op de luchtfoto grijs, niet rood.
 
@@ -78,13 +78,18 @@ BAG-pand 0503100000036823, Houttuinen 6. De vorm van het Kadaster is een platte 
 BAG-pand 0503100000029905, in `src/lib/3d/omgeving/bijzonder/oudstation/`, met de tuin erachter. De vorm van het Kadaster is verborgen.
 
 - **Gemeten**: de omtrek (BAG), goten, nokken en torentje (AHN), de plantvakken, lichtkoepels en zitranden (BGT), en van de luchtfoto
-  de luifel, de pergola en de tafels op het terras. De rand van een plantvak steekt 42 centimeter boven het pad uit (AHN).
+  de luifel, de dakramen, de pergola en de tafels op het terras. De rand van een plantvak steekt 42 centimeter boven het pad uit (AHN).
 - **Naar een beschrijving van foto's**: de verdeling van ramen, dakkapellen, banden en topgevel. Hun maten zijn geschat, net als de
-  spits van het torentje, de hoogte van de pergola, de planten en de meubels.
-- **Anders dan in het echt**: de tuin ligt 1,1 meter boven de straat (AHN), bij ons nog gelijk. De twee trappen komen als de loopvloer
-  daar omhoog kan. Naar binnen kan niet; om de treden bij de ingang loop je heen.
-- **Gewicht**: het gebouw is 1.164 driehoeken in één tekenopdracht, 136 kB en zonder afbeeldingen. De tuin zit in de vorm van het plein;
-  de planten erin zijn 63.000 kleine driehoeken in één opdracht, 361 kB.
+  spits van het torentje, de zuiltjes op de topgevel, de hoogte van de pergola, de planten en de meubels.
+- **Anders dan in het echt**: de tuin ligt 1,1 meter boven de straat aan de voorkant (AHN), bij ons nog gelijk.
+  Alles ligt klaar: `tuinbolling` geeft de hoogte van de paden en `opgangvloeren` de twee trappen en de helling langs de zuidgevel.
+  Zet `TUIN_HOOG_M` op 1,1 zodra de loopvloer meedoet. De naam van het restaurant staat er in eigen
+  schrijfletters. Van de dunne boompjes op de kaart staat er één op de vier, want op foto's vallen er maar een paar op.
+  Naar binnen kan niet; om de treden bij de ingang loop je heen.
+- **Zitten**: op elke houten rand twee plaatsen (`tuinzitjes`), en aan het water zestien (`kadezitjes`). Bij het water kan het pas als de
+  navigatie `pleinvloeren` gebruikt; de kade ligt bovendien verder van het station dan de 180 meter waar je nu loopt.
+- **Gewicht**: het gebouw is 2.754 driehoeken in één tekenopdracht, 330 kB en zonder afbeeldingen. De tuin zit in de vorm van het plein;
+  de planten erin zijn ongeveer 50.000 kleine driehoeken in één opdracht, 270 kB.
 
 ## Straten
 
@@ -109,9 +114,47 @@ straat.opruimen();
   cirkel loopt de vloer over in de foto. Stoepranden en putten staan er alleen tot 60 meter.
 - Stoepranden en kademuren staan waar twee buren op een ander peil precies dezelfde zijde delen. Dun grenzen daarom altijd samen uit
   met `vereenvoudig` uit `src/lib/wegen/grenzen.ts`; doe je dat per vlak, dan ontstaan er kieren en verdwijnen de randen.
-- De rijbaan ligt 8 centimeter onder de stoep. Die ligt op nul, want daar lopen mensen. De hoogte van de stoeprand en het water zijn geschat.
+- De rijbaan ligt 8 centimeter onder de stoep. Die ligt op nul, want daar lopen mensen. De stoeprand is geschat; het water ligt 1,6 meter
+  onder de straat, gemeten met de hoogtekaart (AHN) langs de Oude Delft. Bij het Huis van Delft is dat in het echt 2,25 meter.
+- Ligt water ergens duidelijk dieper, dan staat dat in `straat/kaart/waterdiepte.ts`, gemeten met de hoogtekaart. Kies stukken die samen
+  bij bruggen ophouden: al het water hangt aan elkaar, en onder een brug valt het verschil niet op.
 - Ook de voet van gebouwen en muren doet mee, anders vallen er gaten waar het 3D-gebouw smaller is dan op de kaart.
 - Plekken van putten, kolken en bomen zijn echt; de maat van een boomspiegel is een gewone maat. Wegmarkering staat niet in de kaart.
+
+## De Markt in Delft
+
+`bijzonder/markt` bouwt het stadhuis en de Nieuwe Kerk na; de vormen van het Kadaster gaan daar weg (`weg` in `dt.ts`).
+
+| Wat | Waar het vandaan komt |
+| --- | --- |
+| Omtrek, stand, pilasters en steunberen | Gemeten in de BAG (<https://service.pdok.nl/kadaster/bag/wfs/v2_0>) |
+| Goten, nokken, schoorstenen, middentop, breedte van de torens per hoogte | Gemeten in het AHN, 0,5 meter (<https://service.pdok.nl/rws/ahn/wcs/v1_0>) |
+| Waar baksteen, lichte en donkere steen in de kerktoren wisselen (42,5 en 63,5 meter) | Gemeten in de luchtfoto, die schuin genoeg hangt om de zuidkant te zien |
+| Hoogte van de kerktoren, 108,75 meter | <https://oudeennieuwekerkdelft.nl/en/new-church/tower/history> (via een zoekmachine gelezen) |
+| Bouwtijd 1618-1620, Hendrick de Keyser, beeld van Vrouwe Justitia, rode luiken | <https://en.wikipedia.org/wiki/Delft_City_Hall> (via een zoekmachine gelezen) |
+| Standbeeld van Hugo de Groot: brons, Frans Stracké, 1886, sinds 2004 dichter bij de kerk | <https://delft.kunstwacht.nl/kunstwerken/pdf/359-hugo-de-groot> (via een zoekmachine gelezen) |
+| Plek van het standbeeld (BGT); ruim vijf meter hoog met een lage trede eromheen (AHN) | Gemeten |
+| Luifels en vakken met tafels aan de noordkant | Gemeten in de luchtfoto van PDOK (8 cm) |
+| Breedte van elk huis (BAG), hoogte van goot en top aan het plein (AHN) | Gemeten |
+| Waar een winkel of horeca zit | Gebruiksdoel in de BAG (`winkelfunctie`, `bijeenkomstfunctie`) |
+| Oude Kerk: nokken, goten, hoektorens en de spits die bijna twee meter naar de gracht helt | Gemeten (BAG en AHN) |
+| Oude Kerk: ramen, nissen, galmgaten en klokken; de kapellen zijn vereenvoudigd | Geschat |
+| Waag: breedte, goot en luifel | Gemeten (BAG en AHN) |
+| Waag: indeling van de voorgevel; het gebouw erachter komt van het Kadaster | Geschat |
+| Trap-, klok- of tuitgevel, gevelkleuren, meubels, parasols, plantenbakken, plek en grootte van de kerstboom | Geschat |
+| Verdeling over sokkel en beeld, houding, beelden op het stadhuis, wapens, schelpen, krullen en maaswerk | Geschat |
+| Maat en indeling van ramen, deuren, nissen, balkon en topstuk; alle kleuren | Geschat, naar een beschrijving van foto's van de eigenaar |
+
+- `gevels/huizen.ts` heeft de maten van alle huizen; `dt.ts` geeft de gewone gebouwen dezelfde kleur. Er staan bewust geen zaaknamen.
+- Van november tot en met maart staan er minder tafels en zijn de parasols dicht; bij regen klappen ze ook dicht. De kerstboom
+  staat er van 6 december tot en met 6 januari.
+- Terrassen bestaan alleen binnen 130 meter, fietsen binnen 90 en duiven binnen 70. Duiven vliegen op als je dichtbij komt, en
+  zijn er 's nachts niet. Dat er fietsen tegen de lantaarns staan is geschat; de plek van die lantaarns komt uit de BGT.
+- `hindernissen.ts` geeft de navigatie waar je omheen loopt: trap, portaal, standbeeld, terrassen, fietsen en kerstboom.
+- Van ver staat er een eenvoudige vorm. Binnen 230 meter ontstaat de fijne, in stukjes van ongeveer 3 ms per beeld (een telefoon doet er langer over); voorbij 290 meter gaat hij weg.
+- Alles deelt één materiaal zonder plaatjes. Muren en daken gebruiken dezelfde tekening als de huizen eromheen (`teken.ts`).
+- De klokken wijzen de Nederlandse tijd aan; de wijzers tekent de grafische kaart.
+- Bekijken: `/proef.html?stuk=markt` (zonder internet). Een test kijkt van alle kanten of er geen vlak binnenstebuiten staat.
 
 ## De Domtoren
 
@@ -139,6 +182,9 @@ als je erheen gaat: `src/services/omgeving/kaarten/<code>.json`, 96 tot 240 kB i
 - Openingstijden zitten er niet in, want die veranderen. De server krijgt 0,8 seconde om ze te geven; daarna gaat de wereld open met
   gewone tijden, en dat staat er dan bij.
 - Vernieuwen, of een station toevoegen: `node scripts/omgeving/vasteKaart.ts DT`. Doe dit een paar keer per jaar; de datum staat erin.
+- Het centrum, met de Markt en beide kerken, staat apart in `DT-centrum.json` (128 kB ingepakt). Het komt pas als de wereld al open is.
+  Er staat alleen in wat `DT.json` niet heeft. Vernieuw ze daarom altijd samen: eerst `vasteKaart.ts DT`, dan
+  `node scripts/omgeving/verreKaart.ts`.
 - Gebouwen passen hier niet in: de tegels rond het station zijn samen ruim 9 MB. Die komen rechtstreeks van het Kadaster.
 - De straat wacht niet op de luchtfoto. Eerst ligt hij er in gewone kleuren, daarna neemt hij de tint van de foto over.
 
@@ -146,6 +192,9 @@ als je erheen gaat: `src/services/omgeving/kaarten/<code>.json`, 96 tot 240 kB i
 
 Onder elke lantaarn ligt een lichtplek (`spullen/lichtplas.ts`) die de grond in zijn eigen kleur laat oplichten: één tekenopdracht voor
 alle lantaarns samen. Het zijn geen echte lampen, dus een muur of bank naast de lantaarn licht niet mee op.
+
+`spullen/gevellicht.ts` laat 's avonds zacht licht uit de ramen op straat vallen, langs elke gevel die aan straat grenst. Hoe fel dat per
+huis is, is geschat. Het wordt pas gemaakt als het donker is: twee tekenopdrachten en 28.000 driehoeken in Delft met het centrum.
 
 ## Ramen die passen
 
@@ -213,6 +262,11 @@ Nu alleen bij Den Haag HS: drie deuren aan het plein, met de breedte uit de BGT,
 
 De kaart van een station reikt zo'n 350 meter ver. In Delft loop je verder, naar de Markt en de Oude Kerk.
 - `straat/ver/splits.ts` verdeelt de kaart: wat de stationskaart raakt hoort bij het station, de rest ligt verderop.
+- `straat/kaart/pleinen.ts` kent de Markt: zandkleurige visgraat, 21 donkere banen, een lichte cirkel en lichte tegels. De plekken komen uit
+  de kaart, de kleurverhouding uit de luchtfoto's van 2021 en 2024 (zonder kramen). De lantaarns met drie armen (`pleinlantaarn.ts`)
+  staan op de plek van de kaart; hun vorm is nagemaakt naar foto's.
+- `straat/bruggen.ts` geeft elke brug over water een gemetselde boog en een ijzeren leuning. Die vorm is geschat, net als de fietsen ertegenaan.
+- Het water spiegelt een verzonnen rij gevels (`WATERSPIEGEL` in `vloermateriaal.ts`), niet de echte huizen: dat scheelt een tweede tekening.
 - `straat/ver/verderop.ts` bouwt de straten daar pas als je er binnen 240 meter van bent, over de wijde luchtfoto, en ruimt ze
   voorbij 340 meter weer op. Bij het station kost het centrum dus niets.
 - `services/omgeving/centrum/` heeft per station de bomen, lantaarns, bankjes en looppaden daar. Maken voor Delft:

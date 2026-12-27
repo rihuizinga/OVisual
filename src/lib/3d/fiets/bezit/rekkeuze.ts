@@ -4,24 +4,22 @@ import { voorPlek } from '../stalling/opstelling';
 import type { GeplaatsteStalling } from '../stalling/plaatsStalling';
 
 const BEREIK_M = 1.9;
-
-export interface Rekkeuze {
-  plek: Stallingplek;
-  /** De goot zit nog boven; trek hem eerst naar je toe. */
-  naarBeneden: boolean;
-}
+/** Een bovenrek trek je pas omlaag als je er recht voor staat. */
+const BOVEN_M = 0.9;
 
 /** Het dichtstbijzijnde vrije rek onder en boven, als je er met je fiets voor staat. */
-export function rekkenBij(geplaatst: GeplaatsteStalling | null, ik: Plaats): Rekkeuze[] {
+export function rekkenBij(geplaatst: GeplaatsteStalling | null, ik: Plaats): Stallingplek[] {
   if (!geplaatst) return [];
   const { stalling, naarWereld } = geplaatst;
   const ver = (plek: Stallingplek) => {
     const { x, z } = naarWereld(voorPlek(plek, 1.6));
     return Math.hypot(x - ik.x, z - ik.z);
   };
-  const vrij = stalling.plekken.filter((plek) => plek.vrij).map((plek) => ({ plek, m: ver(plek) })).filter(({ m }) => m < BEREIK_M);
-  return [false, true].flatMap((boven): Rekkeuze[] => {
-    const [beste] = vrij.filter(({ plek }) => plek.boven === boven).sort((a, b) => a.m - b.m);
-    return beste ? [{ plek: beste.plek, naarBeneden: boven && stalling.gootUit(beste.plek.id) < 1 }] : [];
-  });
+  return [false, true].flatMap((boven) => stalling.plekken
+    .filter((plek) => plek.vrij && plek.boven === boven)
+    .map((plek) => ({ plek, m: ver(plek) }))
+    .filter(({ m }) => m < (boven ? BOVEN_M : BEREIK_M))
+    .sort((a, b) => a.m - b.m)
+    .slice(0, 1)
+    .map(({ plek }) => plek));
 }

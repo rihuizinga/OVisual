@@ -54,7 +54,7 @@ export function meetLus(bron: Lusbron, oor: Oor): Meting {
   const plaatsing = plek ? plaats(oor, plek, recept.bereik) : OVERAL;
   const sterkte = waarde(bron.sterkte);
   const groep = recept.hoogstens ? { naam: bron.soort, hoogstens: recept.hoogstens } : undefined;
-  const volume = plaatsing.volume * recept.luid(sterkte);
+  const volume = plaatsing.volume * recept.luid(sterkte) * waarde(bron.volume ?? 1);
   return { bron, sterkte, plaatsing, volume, belang: recept.belang, groep, afstand: plek ? afstandTot(oor, plek) : 0 };
 }
 

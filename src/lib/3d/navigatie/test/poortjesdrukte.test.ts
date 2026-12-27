@@ -4,6 +4,7 @@ import { bouwStationswereld } from '../../station/bouwStationswereld';
 import kaart from '../../station/delft/testkaart.json';
 import type { Loopwensen, Plaats } from '../../wereld/typen';
 import { beginRoute, maakDrukte, maakNavigatie, maakPoorten, volgRoute, type Loper } from '../index';
+import { delftseStoep } from './delftseStoep';
 import { opzij, poortmaat, voorbij } from '../vloeren/poort';
 
 beforeAll(() => void vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null));
@@ -15,6 +16,7 @@ const WEG: Plaats = { x: 0, y: 500, z: 0 };
 test('zestig mensen tegelijk in en uit in Delft, ook met de lift, elk op eigen beurt door een echt poortje', () => {
   const station = bouwStationswereld(kaart as unknown as Plattegrond, 'DT', { algemeen: true, poortjesDicht: true })!;
   const navigatie = maakNavigatie(station);
+  navigatie.voegToe(delftseStoep(station));
   const poorten = maakPoorten(station.vloeren, station.poorten.gaDoor, station.poorten.isDoor);
   const ingangen = station.plekken.filter(({ soort }) => soort === 'ingang');
   const wachtplekken = station.plekken.filter(({ soort }) => soort === 'wachtplek');

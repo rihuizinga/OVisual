@@ -22,10 +22,13 @@ export function RitCanvas({ rit, positie, vers, weer }: Props) {
   const [uitzicht, setUitzicht] = useState<Uitzicht>('naast');
   const [melding, setMelding] = useState<Ritmelding | null>(null);
   const [geen3d, setGeen3d] = useState(false);
+  const [poging, setPoging] = useState(0);
 
   useEffect(() => {
     const canvas = document.createElement('canvas');
     houder.current!.append(canvas);
+    // De telefoon had de grafische kaart even nodig: vormen en beelden zijn weg, dus we bouwen de rit opnieuw.
+    canvas.addEventListener('webglcontextrestored', () => canvas.isConnected && setPoging((keer) => keer + 1));
     try {
       beeld.current = maakRit3d(canvas, rit, setMelding);
     } catch {
@@ -36,21 +39,21 @@ export function RitCanvas({ rit, positie, vers, weer }: Props) {
       beeld.current = null;
       canvas.remove();
     };
-  }, [rit]);
+  }, [rit, poging]);
 
   useEffect(() => {
     const langs = positie && rit.baan.meet(positie);
     if (positie === null || langs === null) return;
     beeld.current?.zetMeting({ langs, snelheid: (positie.snelheid ?? 0) / 3.6, moment: Date.now() });
-  }, [positie, rit]);
+  }, [positie, rit, poging]);
 
   useEffect(() => {
     const tijden = vers && nieuweTijden(rit.stopmomenten, vers);
     if (tijden) beeld.current?.zetTijden(tijden);
-  }, [vers, rit]);
+  }, [vers, rit, poging]);
 
   const nu = useNu(60_000);
-  useEffect(() => beeld.current?.zetMoment(nu, weer), [nu, weer, rit]);
+  useEffect(() => beeld.current?.zetMoment(nu, weer), [nu, weer, rit, poging]);
 
   function kies(nieuw: Uitzicht) {
     setUitzicht(nieuw);

@@ -78,3 +78,10 @@ test('de trein weet of hij met de neus of met de staart voorop rijdt', () => {
   expect(bocht.vooruit(voor.x, voor.z)).toBe(true);
   expect(bocht.vooruit(achter.x, achter.z)).toBe(false);
 });
+
+test('het raam bij een stoel staat in dezelfde maten als de stoel', () => {
+  const uitzicht = plan.stoelen.map((stoel, i) => (i === 0 ? { langs: stoel.langs + 1, opzij: 1.3, hoogte: 2 } : null));
+  const { zitplekken } = maakLoopdeel(TREINSTELSEL, { ...indeling, uitzicht }, { kant: 1, naam: 't', open: () => true });
+  expect(zitplekken[0]!.raam).toEqual({ x: plan.stoelen[0]!.langs + 1, y: 2, z: 1.3 });
+  expect(zitplekken[1]).not.toHaveProperty('raam');
+});

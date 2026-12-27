@@ -1,7 +1,8 @@
 import { maakDrukte, type Omstander } from '../../navigatie';
 import type { Hindernis, Houding, Plaats } from '../typen';
 
-const [DICHTBIJ_M, ELKE_S] = [6, 0.5];
+/** Op de fiets moet je iemand van negen meter ver al zien. */
+const [DICHTBIJ_M, ELKE_S] = [9, 0.5];
 /** Hoger dan dit houdt de camera tegen. Iets lager, zoals een plantenbak, staat nog wel voor je personage. */
 const [HOOG_M, LAAG_M] = [1.4, 1.15];
 

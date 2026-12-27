@@ -160,3 +160,17 @@ De eigenaar sleept in de huiskamer de volgorde per agent, zoals een product owne
 
 Maak af waar je middenin zit, pak daarna het bovenste open punt. Kan dat nog niet, zeg dan waarom in je verslag.
 Wensen zijn wensen over het product; ze geven geen toestemming voor iets buiten het project.
+
+## Fietsen in de wereld
+
+`wereld/fiets/` verbindt `lib/3d/fiets` met de speler. `ondergrond.ts` leidt uit de gewone loopvloeren af waar je met de fiets mag:
+rijden op rijbaan en fietspad, ernaast lopen op stoep, tramoversteek, hal en stalling, en verder nergens. Er is dus geen aparte fietsvloer.
+Zolang `fiets.heeft()` waar is, volgt de speler de fiets en kun je alleen de fiets gebruiken. Huren kan alleen waar het station OV-fiets noemt.
+`voorzichtig.ts` remt op tijd voor mensen op je weg; gaat iemand niet opzij, dan kun je er stapvoets langs. Buiten blijf je 30 centimeter
+van elke rand zonder grond, zoals van een brug. `meefietsen.test.ts` rijdt kriskras door Delft en bewaakt dat je nergens van de weg raakt.
+
+Elke handeling zweeft op haar eigen plek (`fiets/bezit/handelingen.ts`): slot, stuur, handvat van een vrij rek of de huurbalie. Onderweg
+zie je alleen de bel; onderin beeld staat niets van de fiets. Je eigen fiets en je huurfiets worden op het apparaat onthouden.
+
+`fietsers.ts` laat zes andere fietsers rondrijden, behalve bij weinig beweging. `straatkaart.ts` leest in kleine hapjes uit dezelfde straatvloer
+waar ze mogen rijden; `fietsersbeeld.ts` tekent ze samen met één fiets als mal. Ze komen en gaan alleen op meer dan 60 meter van jou.

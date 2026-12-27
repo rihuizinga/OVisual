@@ -143,6 +143,19 @@ test('je loopt over de treden naar het water, voor elke plek om te zitten, en we
   expect(await loop(laagst, begin)).toMatchObject(goed);
 });
 
+/** Een kade die doodloopt; de grove kaart denkt dat je er het water over kunt. */
+const KADE: Plaats = { x: 86, y: 0, z: -545 };
+const plekken = [...doelen.map(({ naam, plekken: [plek] }) => [naam, plek!] as const), ['een doodlopende kade', KADE] as const];
+const paren = plekken.flatMap(([van, a]) => plekken.filter(([doel]) => doel !== van).map(([doel, b]) => [van, doel, a, b] as const));
+test.each([...paren, ['een doodlopende kade', 'het station', KADE, begin] as const])(
+  'van %s naar %s: je komt er altijd', { timeout: 60_000 }, async (_, __, van, doel) => {
+    const { beelden, fout, los, nat, meters } = await loop(van, doel);
+    expect({ fout, los, nat }).toEqual({ fout: '', los: 0, nat: 0 });
+    expect(beelden).toBeLessThan(VLOT);
+    expect(meters).toBeLessThan(1000);
+  },
+);
+
 test('over de treden naar het water en terug, maar er nooit in', { timeout: 60_000 }, async () => {
   const laag = { x: -39.2, y: -1.4, z: -249.4 };
   expect(navigatie.vloerBij(laag)?.id).toMatch(/^kade-1/);

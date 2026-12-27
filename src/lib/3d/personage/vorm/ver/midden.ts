@@ -72,10 +72,12 @@ function schort(bouw: Bouwsel) {
     return [r[0] * ver, y, r[2] * ver];
   };
   const lap = (u: number, v: number) => opStof(veld, (u - 0.5) * 0.4, meng(0.95, 0.6, v), 0.012);
-  const opties = { wapper: () => AANLIGGEN.openVoor };
-  bouw.lap({ kolommen: 8, rijen: 5, punt: rug, plat: true }, { ...opties, stof: STOF.boven, weeg: metSchouders(weegPand) });
+  bouw.lap(
+    { kolommen: 8, rijen: 5, punt: rug, plat: true },
+    { stof: STOF.boven, weeg: metSchouders(weegPand), wapper: () => AANLIGGEN.rug },
+  );
   for (const keer of [false, true]) {
-    bouw.lap({ kolommen: 4, rijen: 4, punt: lap, plat: true, keer }, { ...opties, stof: STOF.jas, weeg: weegPand });
+    bouw.lap({ kolommen: 4, rijen: 4, punt: lap, plat: true, keer }, { stof: STOF.jas, weeg: weegPand, wapper: () => AANLIGGEN.openVoor });
   }
 }
 

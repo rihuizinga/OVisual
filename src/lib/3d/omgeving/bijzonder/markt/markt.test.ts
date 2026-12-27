@@ -93,7 +93,7 @@ test('de fijne versie komt dichtbij en gaat ver weg weer weg', () => {
   markt.ververs({ x: 900, z: 0 });
   expect(vormen()).toEqual([1, 1, 1, 0, 0, 0, 0]);
   for (let i = 0; i < 2000 && markt.ververs({ x: 40, z: 0 }); i++);
-  expect(vormen()).toEqual([2, 2, 1, 4, 1, 1, 5]);
+  expect(vormen()).toEqual([2, 2, 1, 4, 2, 1, 5]);
   markt.ververs({ x: 900, z: 0 });
   expect(vormen()).toEqual([1, 1, 1, 0, 0, 0, 0]);
   expect(markt.verplaats({ lat: 52.37, lng: 4.9 })).toBeNull();

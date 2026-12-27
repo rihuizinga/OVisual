@@ -9,6 +9,8 @@ import { naarGastheer } from '../vorm/stap';
 
 const DICHTBIJ_M = 90;
 const WEG_M = 120;
+/** Binnen deze afstand van de dichtstbijzijnde fiets krijgen ze ronde buizen; verder weg zie je het verschil niet. */
+const [ROND_M, PLAT_M] = [16, 20];
 /** Lantaarns op en om het plein, gemeten in de BGT, in meters vanaf het midden. Dat er fietsen tegenaan staan is geschat. */
 export const LANTAARNS = [[8.8, 5.8], [-24.1, 26.2], [39.9, -13.8], [23, -42.3], [-50.1, 38.1]] as const;
 const LAK = FIETSSOORTEN.stadsfiets.kleuren;
@@ -61,36 +63,56 @@ export function zetFietsen(zaad = 15): Fietsplek[] {
   });
 }
 
-/** Fietsen tegen de lantaarns en in de rijen bij het stadhuis, samen één tekenopdracht. */
+/** Veel fietsen in één tekenopdracht. */
+function maakRij(plekken: readonly Fietsplek[], vorm: THREE.BufferGeometry, materiaal: THREE.Material) {
+  const fietsen = new THREE.InstancedMesh(vorm, materiaal, plekken.length);
+  const [leun, kleur] = [new THREE.Matrix4(), new THREE.Color()];
+  plekken.forEach(({ x, z, draai, lak, leunt }, i) => {
+    // Door de halve slag van de rechterfiets staat de paal altijd aan zijn rechterkant.
+    const stand = new THREE.Matrix4().makeRotationY(draai).setPosition(x, 0, z).multiply(leun.makeRotationZ(leunt ? -0.13 : 0.06));
+    fietsen.setMatrixAt(i, stand);
+    fietsen.setColorAt(i, kleur.set(lak));
+  });
+  fietsen.computeBoundingSphere();
+  return fietsen;
+}
+
+/** Losse fietsen tegen de lantaarns, en de volle rijen bij het stadhuis die van een afstand eenvoudiger zijn. */
 export function maakMarktfietsen(): Werkstuk {
   const { groep, zet, ver, voegToe } = maakStandplaats(MIDDEN_MARKT);
   const { materiaal } = maakFietsmateriaal();
-  let rij: THREE.InstancedMesh | null = null;
+  const stalling = zetStalling();
+  let staat: { plat: THREE.BufferGeometry; rond: THREE.BufferGeometry; los: THREE.InstancedMesh; rijen: THREE.InstancedMesh } | null = null;
+
   function bouw() {
-    const plekken = [...zetFietsen(), ...zetStalling()];
-    const fietsen = new THREE.InstancedMesh(vormVeraf('stadsfiets', 1), materiaal, plekken.length);
-    const [leun, kleur] = [new THREE.Matrix4(), new THREE.Color()];
-    plekken.forEach(({ x, z, draai, lak, leunt }, i) => {
-      // Door de halve slag van de rechterfiets staat de paal altijd aan zijn rechterkant.
-      const stand = new THREE.Matrix4().makeRotationY(draai).setPosition(x, 0, z).multiply(leun.makeRotationZ(leunt ? -0.13 : 0.06));
-      fietsen.setMatrixAt(i, stand);
-      fietsen.setColorAt(i, kleur.set(lak));
-    });
-    fietsen.computeBoundingSphere();
-    return fietsen;
+    const [plat, rond] = [vormVeraf('stadsfiets', 0), vormVeraf('stadsfiets', 1)];
+    return { plat, rond, los: voegToe(maakRij(zetFietsen(), rond, materiaal)), rijen: voegToe(maakRij(stalling, plat, materiaal)) };
+  }
+  /** Kiest de vorm bij de afstand, met wat speling zodat hij niet heen en weer springt. */
+  function kiesVorm({ x, z }: { x: number; z: number }) {
+    if (!staat) return;
+    const [lx, lz] = [x - groep.position.x, z - groep.position.z];
+    const dichtbij = Math.min(...stalling.map((plek) => Math.hypot(plek.x - lx, plek.z - lz)));
+    if (dichtbij < ROND_M) staat.rijen.geometry = staat.rond;
+    else if (dichtbij > PLAT_M) staat.rijen.geometry = staat.plat;
   }
   function ruimOp() {
-    rij?.removeFromParent();
-    rij?.geometry.dispose();
-    rij?.dispose();
-    rij = null;
+    if (!staat) return;
+    for (const fietsen of [staat.los, staat.rijen]) {
+      fietsen.removeFromParent();
+      fietsen.dispose();
+    }
+    staat.plat.dispose();
+    staat.rond.dispose();
+    staat = null;
   }
   return {
     groep, zet,
     ververs(camera) {
       const afstand = ver(camera);
       if (afstand > WEG_M) ruimOp();
-      else if (!rij && afstand < DICHTBIJ_M) rij = voegToe(bouw());
+      else if (afstand < DICHTBIJ_M) staat ??= bouw();
+      kiesVorm(camera);
       return false;
     },
     opruimen() {

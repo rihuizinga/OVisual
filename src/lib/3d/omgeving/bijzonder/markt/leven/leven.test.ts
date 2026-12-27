@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { maakMetselaar } from '../vorm/metselaar';
 import { bouwDuif, maakDuiven } from './duiven';
 import { kiesPlek, PLEKKEN, scharrel, vlieg } from './duifstand';
-import { LANTAARNS, zetFietsen, zetStalling } from './fietsen';
+import { LANTAARNS, maakMarktfietsen, zetFietsen, zetStalling } from './fietsen';
 
 test('een scharrelende duif loopt rustig en springt nooit', () => {
   for (let duif = 0; duif < 8; duif++) {
@@ -78,4 +78,20 @@ test('langs het stadhuis staan twee volle rijen fietsen, los van elkaar', () => 
   fietsen.forEach((een, i) => {
     for (const ander of fietsen.slice(i + 1)) expect(Math.hypot(een.x - ander.x, een.z - ander.z)).toBeGreaterThan(0.45);
   });
+});
+
+test('van een afstand zijn de fietsen veel eenvoudiger dan van dichtbij', () => {
+  const werk = maakMarktfietsen();
+  const { x, z } = zetStalling()[0]!;
+  const hoeken = (weg: number) => {
+    werk.ververs({ x: x + weg, z }, Infinity, 0);
+    const { geometry } = werk.groep.children[1] as THREE.InstancedMesh;
+    return geometry.index?.count ?? geometry.getAttribute('position').count;
+  };
+  const dichtbij = hoeken(1);
+  const ver = hoeken(40);
+  expect(ver * 4).toBeLessThan(dichtbij);
+  expect(hoeken(1)).toBe(dichtbij);
+  werk.opruimen();
+  expect(werk.groep.children).toHaveLength(0);
 });

@@ -1,6 +1,7 @@
 import { maakBediening, STIL } from '@/lib/3d/wereld/bediening';
 import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
 import type { Stand } from '@/lib/3d/wereld/typen';
+import { hollandsSpoorHindernissen } from '@/lib/3d/omgeving/bijzonder/hollandsspoor/hindernissen';
 import { marktHindernissen } from '@/lib/3d/omgeving/bijzonder/markt/hindernissen';
 import type { Buitenspullen } from '@/lib/3d/omgeving/spullen';
 import type { Grond } from '@/lib/wegen/grond';
@@ -63,7 +64,7 @@ function maakKnoppen(spel: () => Spel, { aarde }: Doek, invoer: Invoer) {
       const { station, opKaart } = spel().bouw;
       if (!station.metStraten) return;
       station.straat.leg(kaart);
-      station.straat.zetSpullen(marktHindernissen(opKaart.midden));
+      station.straat.zetSpullen([...marktHindernissen(opKaart.midden), ...hollandsSpoorHindernissen(opKaart.midden)]);
       aarde.zetKaart(kaart, opKaart);
     },
     /** Bomen, lantaarns en bankjes op straat; je loopt er omheen. */

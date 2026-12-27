@@ -27,9 +27,9 @@ test('de markt staat er op donderdag overdag, en niet op een feestdag', () => {
 test('kramen zijn eenvoudig, ook met alle waren op tafel', () => {
   const alles = maakMetselaar();
   for (const { soort } of KRAMEN) bouwKraam(alles, soort);
-  expect(alles.driehoeken()).toBeLessThan(9800);
+  expect(alles.driehoeken()).toBeLessThan(8000);
   const { ver, groot } = alles.klaar().userData.lagen as Aantallen;
-  expect((ver + groot) / 3).toBeLessThan(800);
+  expect((ver + groot) / 3).toBeLessThan(1600);
 });
 
 test('geen kraam staat in een terras, in de kerstboom of op een plek van de duiven', () => {
@@ -84,6 +84,7 @@ test('om vijf uur verdwijnen de waren rustig, en de lege kramen blijven staan', 
   }
   expect(vloei.value).toBe(0);
   const vorm = (werk.groep.children[0] as THREE.Mesh).geometry;
-  expect(vorm.drawRange).toMatchObject({ start: 0, count: (vorm.userData.lagen as Aantallen).ver });
+  const lagen = vorm.userData.lagen as Aantallen;
+  expect(vorm.drawRange).toMatchObject({ start: 0, count: lagen.ver + lagen.groot });
   klok.mockRestore();
 });

@@ -86,7 +86,7 @@ export const menubord = (vel: Vel, naam: string, kaart: readonly string[], vlak:
 
 /** Lichte houtnerf, met de draad overeind of liggend. */
 export const hout = (vel: Vel, overeind = false): Beeld => vel.beeld(`hout ${overeind}`, 256, 256, (stift, b, h) => {
-  vak(stift, '#d5b387', 0, 0, b, h);
+  vak(stift, vel.hout, 0, 0, b, h);
   if (overeind) stift.transform(0, 1, 1, 0, 0, 0);
   for (let i = 0; i < 110; i++) {
     const y = ((i * 73) % 256) + Math.sin(i) * 3;

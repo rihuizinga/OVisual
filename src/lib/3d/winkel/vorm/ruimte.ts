@@ -2,6 +2,7 @@ import { isGezellig, type Indeling } from '../indeling/typen';
 import { affiche, hout } from './bordjes';
 import { kleur, type Bouwer } from './bouwer';
 import type { Werk } from './koeling';
+import { stijlVan } from './stijl/stijl';
 import type { Werk as Stukwerk } from '../werk';
 
 const LAMP = kleur('#fff4e2', 1.5);
@@ -18,17 +19,17 @@ export function legVloer(bouw: Bouwer, { breed, diep, soort }: Indeling) {
 /** Wanden met een houten lambrisering, een donker plafond en lange lampen. */
 export function bouwRuimte({ bouw, gloed, vel }: Werk, { breed, diep, hoog, lijnen, soort }: Indeling) {
   for (const een of [bouw, gloed]) een.zet();
-  const [half, y1] = [breed / 2 - 0.02, hoog - 0.04];
-  const [muur, onder] = [kleur('#efece5'), kleur('#cfcac0')];
-  const nerf = hout(vel);
+  const [half, y1, stijl] = [breed / 2 - 0.02, hoog - 0.04, stijlVan(soort)];
+  const [muur, onder] = [kleur(stijl.muur), kleur(stijl.muur, 0.72)];
+  const nerf = stijl.band ? vel.effen : hout(vel);
   const achter = -diep + 0.03;
   if (soort !== 'snacks') {
     bouw.vlak([[-half, 0, achter], [half, 0, achter], [half, y1, achter], [-half, y1, achter]], [onder, onder, muur, muur]);
     bouw.vlak([[-half, 0, 0], [-half, 0, achter], [-half, y1, achter], [-half, y1, 0]], [onder, onder, muur, muur]);
     bouw.vlak([[half, 0, achter], [half, 0, 0], [half, y1, 0], [half, y1, achter]], [onder, onder, muur, muur]);
-    // Houten band onder het plafond, rondom.
+    // Band onder het plafond, rondom: van hout, of in de huiskleur.
     const band = [y1 - 0.34, y1] as const;
-    const wit = kleur('#ffffff');
+    const wit = kleur(stijl.band ?? '#ffffff');
     bouw.paneel([-half, half], band, achter + 0.02, wit, nerf);
     for (const kant of [-1, 1]) {
       const x = kant * (half - 0.02);

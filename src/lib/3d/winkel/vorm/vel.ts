@@ -38,7 +38,8 @@ export class Vel {
   private y = 0;
   private rijhoogte = 0;
 
-  constructor(breed: number, hoog: number, direct = true) {
+  /** `hout` is de kleur van al het hout op dit vel. */
+  constructor(breed: number, hoog: number, direct = true, readonly hout = '#d5b387') {
     this.maat = [breed, hoog];
     const { canvas, stift } = maakCanvas(...(direct ? this.maat : [1, 1] as const));
     this.stift = direct ? stift : null;

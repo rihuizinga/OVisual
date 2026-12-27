@@ -67,7 +67,7 @@ function belegd(doek: Doek) {
 export function tekenBrood(doek: Doek) {
   const { stift, b, h, product: { id, tint: [kleur, accent], schap } } = doek;
   const los = strooi(id);
-  if (schap === 'vers' || schap === 'grill') return belegd(doek);
+  if (schap === 'vers' || schap === 'grill' || id === 'focaccia') return belegd(doek);
   korst(doek, kleur);
   if (id === 'croissant') {
     for (let i = 0; i < 8; i++) bol(stift, meng(kleur, i % 2 ? -0.28 : 0.2), b * (0.06 + i * 0.126), h * 0.5, b * 0.03, h * 0.55, 0.18);
@@ -79,6 +79,11 @@ export function tekenBrood(doek: Doek) {
     vak(stift, '#d29a55', 0, h * 0.6, b, h * 0.4);
     const hagel = ['#ffffff', '#ffe169', '#7ad3ff', '#8be08b'];
     for (let i = 0; i < 60; i++) vak(stift, hagel[i % 4]!, los() * b, los() * h * 0.55, 0.5, 0.14, 0.05);
+  }
+  if (id === 'broodje-rookworst') {
+    vak(stift, accent, 0, h * 0.4, b, h * 0.26);
+    vak(stift, meng(accent, 0.3), 0, h * 0.44, b, h * 0.05);
+    vak(stift, '#e2b01f', 0, h * 0.37, b, h * 0.04);
   }
   if (id.includes('burger')) {
     const vlees = id === 'burger-kaas' || id === 'hamburger' ? '#5a2f18' : accent;

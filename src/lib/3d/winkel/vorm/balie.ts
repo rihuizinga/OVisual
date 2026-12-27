@@ -7,6 +7,8 @@ import { eigenHout, menubord } from './bordjes';
 import { kleur } from './bouwer';
 import { BALIESCHERM } from './kassa';
 import type { Werk } from './koeling';
+import type { Stijl } from './stijl/stijl';
+import { toonbankvoor } from './stijl/wandwerk';
 
 const [DONKER, STAAL, STEEN, WIT] = [kleur('#24272b'), kleur('#b4babe'), kleur('#e8e5df'), kleur('#ffffff')];
 
@@ -52,7 +54,7 @@ export function bouwKoffiehoek({ bouw, gloed, vel, tint }: Werk, meubel: Meubel)
 }
 
 /** Toonbank met kassa; bij een koffiezaak ook de machine en een plek om af te halen. */
-export function bouwToonbank(werk: Werk, meubel: Meubel, kaart: readonly string[]) {
+export function bouwToonbank(werk: Werk, meubel: Meubel, kaart: readonly string[], stijl: Stijl) {
   const { bouw, gloed, vel } = werk;
   const { breed, diep, hoog, x, z, hoek } = meubel;
   for (const een of [bouw, gloed]) een.zet(x, 0, z, draaiing(hoek));
@@ -60,10 +62,10 @@ export function bouwToonbank(werk: Werk, meubel: Meubel, kaart: readonly string[
   const vol = meubel.inhoud ? diep - 0.14 : diep;
   bouw.doos({
     op: [0, 0.08, vol / 2], maat: [breed, hoog - 0.12, vol], kleur: WIT, zonder: ['onder'],
-    beeld: { voor: nerf, links: nerf, rechts: nerf, achter: nerf },
+    beeld: { voor: (!meubel.inhoud && toonbankvoor(vel, stijl)) || nerf, links: nerf, rechts: nerf, achter: nerf },
   });
   bouw.doos({ op: [0, 0, vol / 2], maat: [breed - 0.06, 0.08, vol - 0.06], kleur: DONKER, zonder: ['onder'] });
-  bouw.doos({ op: [0, hoog - 0.04, diep / 2], maat: [breed + 0.04, 0.045, diep + 0.05], kleur: STEEN });
+  bouw.doos({ op: [0, hoog - 0.04, diep / 2], maat: [breed + 0.04, 0.045, diep + 0.05], kleur: kleur(stijl.blad) });
   const rand = { maat: [breed - 0.05, 0.014, 0.02] as const, kleur: kleur('#ffe9c4', 1.15) };
   gloed.doos({ op: [0, hoog - 0.056, diep + 0.005], ...rand, zonder: ['boven', 'achter'] });
   for (const y of meubel.inhoud ? plankenVan(meubel)!.hoogtes : []) {
@@ -107,8 +109,11 @@ export function bouwVitrine({ bouw, gloed, vel }: Werk, meubel: Meubel) {
   gloed.doos({ op: [0, hoog - 0.05, diep - 0.09], maat: [breed - 0.08, 0.018, 0.035], kleur: kleur('#ffe6b8', 1.35), zonder: ['boven'] });
 }
 
-/** Werkblad achter de balie. Bij een bakker met planken brood erboven, in een koffiezaak met kopjes en zakken bonen. */
-export function bouwAchterwand({ bouw, gloed, vel, tint }: Werk, meubel: Meubel) {
+/**
+ * Werkblad achter de balie. Bij een bakker met planken brood erboven,
+ * in een koffiezaak met kopjes en zakken bonen, in een eethuis met bakjes en zakken.
+ */
+export function bouwAchterwand({ bouw, gloed, vel, tint }: Werk, meubel: Meubel, eethuis: boolean) {
   const { breed, diep, hoog, x, z, hoek, inhoud } = meubel;
   for (const een of [bouw, gloed]) een.zet(x, 0, z, draaiing(hoek));
   const nerf = eigenHout(vel, meubel);
@@ -127,13 +132,14 @@ export function bouwAchterwand({ bouw, gloed, vel, tint }: Werk, meubel: Meubel)
   }
   plank(1.5, 0.24);
   gloed.doos({ op: [0, 1.465, 0.1], maat: [breed - 0.1, 0.01, 0.02], kleur: kleur('#ffd9a0', 1.2), zonder: ['achter', 'boven'] });
+  const [zak, pot] = eethuis ? [[kleur(tint), WIT], kleur('#d9c7a4')] : [[kleur('#8a5a34'), kleur('#2f3a35')], kleur('#5a3a24')];
   const [stap, aantal] = [0.13, Math.floor((breed - 0.2) / 0.13)];
   for (let i = 0; i < aantal; i++) {
     const [px, soort] = [-((aantal - 1) * stap) / 2 + i * stap, Math.floor(i / 5) % 3];
     // Om en om vijf kopjes, vijf zakken koffie en vijf potten.
     if (soort === 0) for (const y of [1.5, 1.58]) bouw.buis([px, y, 0.12], 0.04, 0.07, WIT, 8);
-    else if (soort === 1) bouw.doos({ op: [px, 1.5, 0.12], maat: [0.1, 0.22, 0.07], kleur: kleur(i % 2 ? '#8a5a34' : '#2f3a35') });
-    else bouw.buis([px, 1.5, 0.12], 0.05, 0.17, kleur('#5a3a24'), 8);
+    else if (soort === 1) bouw.doos({ op: [px, 1.5, 0.12], maat: [0.1, 0.22, 0.07], kleur: zak[i % 2 ? 0 : 1]! });
+    else bouw.buis([px, 1.5, 0.12], 0.05, 0.17, pot, 8);
   }
 }
 

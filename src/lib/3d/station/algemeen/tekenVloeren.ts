@@ -10,6 +10,8 @@ import { platVlak, type Drie, type Verf } from '../basis/vormen';
 import { binnenkant } from '../vorm';
 import { verdeelVak, type Halplan, type Vak } from './halplan';
 import type { Kaartperron } from './meetKaart';
+import { isHelling } from './helling/helling';
+import { tekenHelling } from './helling/tekenHelling';
 import { kiesGaten, streepNaast } from './perron/trapgat';
 import { openRanden } from './randen';
 import type { Vlakvraag } from './vlakvraag';
@@ -97,6 +99,11 @@ export function* tekenGangen(
     if (binnenHal(plaats, hal, vloer)) continue;
     // Een pad over het perron is op de kaart een lijn, maar in het echt gewoon perronvloer.
     if (vloer.vlak.every((punt) => vraag.op(punt).some((ander) => isPerron(ander) && Math.abs(ander.hoogte(...punt) - y) < 0.1))) continue;
+    if (isHelling(vloer)) {
+      tekenHelling(plaats, vloer, vraag);
+      yield;
+      continue;
+    }
     legStrook(plaats, vloer, Math.abs(y - perronY) < 0.3 ? 'perron' : 'hal');
     if (y > 2) legStrook(plaats, vloer, 'beton', -DIKTE_M);
     if (y < -2) legStrook(plaats, vloer, 'beton', TUNNEL_M);

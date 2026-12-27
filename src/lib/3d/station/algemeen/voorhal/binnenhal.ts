@@ -54,6 +54,9 @@ export function legDrempels({ vloeren, stelsel }: Bouwplaats, { hal: { v }, voor
   }));
 }
 
+/** Zo ver steekt de luifel uit, en tot zo hoog boven de straat komt het bord met de naam erop. */
+const [LUIFEL_M, NAAM_TOT_M] = [3, 6.4];
+
 /** De hal van binnen: wanden, plafond en lampen. De buitenkant van het gebouw hoort bij de omgeving; wij hangen er alleen de naam op. */
 export function bouwBinnenhal(plaats: Bouwplaats, voorhal: Voorhal, y: number, ingangen: readonly Ingang[], { naam }: Identiteit) {
   const { hal: { v, u }, deuren, opstapU, voorgevel } = voorhal;
@@ -69,5 +72,6 @@ export function bouwBinnenhal(plaats: Bouwplaats, voorhal: Voorhal, y: number, i
   hangLampen(plaats, [v0, v1], [u0, u1], y + PLAFOND_M);
   const ingang = ingangen.find(({ graden }) => graden === 270);
   const midden = (deuren[0]![0] + deuren.at(-1)![1]) / 2;
-  if (naam && ingang) hangGevelnaam(plaats, { ...ingang, v: voorgevel, u: midden }, naam, () => y + 8);
+  // Op de voorrand van de luifel, die de omgeving tekent.
+  if (naam && ingang) hangGevelnaam(plaats, { ...ingang, v: voorgevel - LUIFEL_M, u: midden }, naam, () => y + NAAM_TOT_M);
 }

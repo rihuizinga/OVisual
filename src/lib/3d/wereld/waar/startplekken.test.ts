@@ -61,6 +61,7 @@ function zicht(plek: Startplek, { plattegrond, terrein }: { plattegrond: Platteg
   const [[x, z], [kx, kz]] = [naar([...plek.sta!.plek]), naar([...plek.sta!.kijk])];
   if (panden.some((pand) => ligtIn([x, z], pand))) return ['in een gebouw'];
   const doel = panden.filter((pand) => ligtIn([kx, kz], pand));
+  if (doel.length === 0 && plek.soort !== 'plein') return ['er staat geen gebouw waar je naar kijkt'];
   for (let deel = 0; deel < 1; deel += 0.01) {
     const punt: Punt = [x + (kx - x) * deel, z + (kz - z) * deel];
     if (doel.some((pand) => ligtIn(punt, pand))) return [];

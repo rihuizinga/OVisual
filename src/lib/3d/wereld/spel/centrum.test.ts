@@ -43,8 +43,8 @@ const vrij = (plek: Punt) => !kades.some(({ treden }) => treden.some(({ ringen }
 for (const { spullen } of [station, verder] as unknown as { spullen: Buitenspullen }[]) {
   straat.zetSpullen(maakHindernissen(zetNeer(spullen, plattegrond.station, zoekGrond, vrij), zoekGrond));
 }
-// En de terrassen, het standbeeld en de trappen op de Markt, midden in de zomer als alles buiten staat.
-straat.zetSpullen(marktHindernissen(plattegrond.station, new Date(2026, 6, 4, 13).getTime()));
+// En de terrassen, het standbeeld en de trappen op de Markt, op een donderdag in de zomer: dan staan ook de marktkramen er.
+straat.zetSpullen(marktHindernissen(plattegrond.station, Date.parse('2026-07-02T11:00:00Z')));
 
 const inMeters = (delen: readonly Pick<Grond['terrein'][number], 'randen'>[]) =>
   delen.map(({ randen }) => randen.map((rand) => rand.map(([lat, lng]) => naar([lat, lng]))));

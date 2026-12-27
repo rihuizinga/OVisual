@@ -6,11 +6,14 @@ import { LAAG_M, PATIO_Y } from './dakplan';
 const RIJEN = 3;
 const [VEL_PX, VEL_M] = [[1024, 512], [14.4, LAAG_M * RIJEN]] as const;
 const [PX_M, RIJ_PX, LIJN_PX] = [VEL_PX[0] / VEL_M[0], VEL_PX[1] / RIJEN, 4];
-/** Ruiten en dichte panelen zijn ongeveer even breed, om en om, in meters. */
-const BREEDTES = [0.5, 0.6, 0.6, 0.7, 0.8] as const;
-/** Licht grijsblauw met lichtgroen en zeegroen ertussen, en maar een enkele diepblauwe ruit. */
-const LICHT = ['#b4c8d3', '#a3bac8', '#c3d3da', '#98b2c0', '#a9c9bd', '#c0d9c9', '#86b1ab', '#a3bac8', '#b9cdd6', '#c3d3da'] as const;
-const GLAS = [...LICHT, ...LICHT, ...LICHT, '#7490a6'] as const;
+/** Ruiten en dichte panelen zijn ongeveer even breed, om en om, in meters: op een foto tel je er zo'n 40 op de gevel van de gemeente. */
+const BREEDTES = [1, 1.1, 1.2, 1.3, 1.4] as const;
+/** Doorschijnend glas, van middenblauw naar zeegroen. */
+const GLAS = ['#5f94b0', '#4f86a3', '#74a7b4', '#5b9a9c', '#7fb3b0', '#46789b', '#8fbcc6', '#6aa59c'] as const;
+/** Zoveel van de ruiten hebben onder en boven een andere tint. */
+const GEDEELD = 0.45;
+/** Ruwheid en weerspiegeling: glad glas, matte panelen. */
+const [GLASGLANS, MATGLANS] = ['rgb(0, 18, 150)', 'rgb(0, 215, 25)'];
 const PANEEL = ['#4a4f54', '#53585c', '#454a50', '#5a5f63'] as const;
 const STIJL = '#22282c';
 /** Om de zoveel beeldpunten een nopje: bijna 10 centimeter. */
@@ -37,6 +40,8 @@ interface Vak {
   breed: number;
   paneel: boolean;
   tint: string;
+  /** Tint van het onderste deel en waar dat begint, van boven gemeten; niet elke ruit heeft er een. */
+  onder: { tint: string; vanaf: number } | null;
   /** Brandt er 's avonds licht achter deze ruit? */
   licht: boolean;
 }
@@ -54,16 +59,21 @@ function verdeelGevel(): Vak[] {
       let breed = kies(BREEDTES) * PX_M;
       // Een laatste restje hoort bij de vorige strook, zodat het vel aansluit.
       if (VEL_PX[0] - x - breed < BREEDTES[0] * PX_M) breed = VEL_PX[0] - x;
-      vakken.push({ x, y, breed, paneel, tint: kies(paneel ? PANEEL : GLAS), licht: !paneel && toeval() < 0.16 });
+      const onder = !paneel && toeval() < GEDEELD ? { tint: kies(GLAS), vanaf: 0.4 + toeval() * 0.2 } : null;
+      vakken.push({ x, y, breed, paneel, onder, tint: kies(paneel ? PANEEL : GLAS), licht: !paneel && toeval() < 0.16 });
       x += breed;
     }
   }
   return vakken;
 }
 
-function tekenVak(stift: Stift, { x, y, breed, paneel, tint }: Vak) {
+function tekenVak(stift: Stift, { x, y, breed, paneel, tint, onder }: Vak) {
   stift.fillStyle = tint;
   stift.fillRect(x, y, breed, RIJ_PX);
+  if (onder) {
+    stift.fillStyle = onder.tint;
+    stift.fillRect(x, y + RIJ_PX * onder.vanaf, breed, RIJ_PX * (1 - onder.vanaf));
+  }
   if (paneel) noppen(stift, x + 2, y + LIJN_PX, breed - 4, RIJ_PX - LIJN_PX);
   else {
     // Bovenin spiegelt meer lucht.
@@ -79,31 +89,36 @@ function tekenVak(stift: Stift, { x, y, breed, paneel, tint }: Vak) {
   stift.fillRect(x, y, breed, LIJN_PX);
 }
 
-/** Een paar kamers waar binnen licht brandt, wit en zacht. Overdag valt dat weg tegen de zon. */
-function kamerlicht(vakken: readonly Vak[]): THREE.CanvasTexture {
+/** Klein vel met per vak één kleur; `null` blijft zwart. */
+function perVak(vakken: readonly Vak[], kleur: (vak: Vak) => string | null): THREE.CanvasTexture {
   const kleiner = 4;
   return patroon([VEL_PX[0] / kleiner, VEL_PX[1] / kleiner], [...VEL_M], (stift) => {
     stift.fillStyle = '#000000';
     stift.fillRect(0, 0, VEL_PX[0], VEL_PX[1]);
-    stift.fillStyle = '#f3ecdc';
-    for (const { x, y, breed, licht } of vakken) {
-      if (licht) stift.fillRect(x / kleiner, (y + LIJN_PX) / kleiner, breed / kleiner, (RIJ_PX - LIJN_PX) / kleiner);
+    for (const vak of vakken) {
+      const tint = kleur(vak);
+      if (!tint) continue;
+      stift.fillStyle = tint;
+      stift.fillRect(vak.x / kleiner, vak.y / kleiner, vak.breed / kleiner, RIJ_PX / kleiner);
     }
   });
 }
 
 /**
- * De verdiepingen: licht spiegelend glas en donkergrijze panelen met een fijn reliëf, om en om. De verdeling is naar foto's van de
+ * De verdiepingen: glad spiegelend glas en matte donkergrijze panelen met een fijn reliëf, om en om. De verdeling is naar foto's van de
  * eigenaar. Hoe blauw of grijs het lijkt, komt uit de lucht die erin spiegelt.
  */
 export function maakGevelstof(): THREE.MeshStandardMaterial {
   const vakken = verdeelGevel();
   const map = patroon([...VEL_PX], [...VEL_M], (stift) => vakken.forEach((vak) => tekenVak(stift, vak)));
-  const emissiveMap = kamerlicht(vakken);
-  map.offset.y = emissiveMap.offset.y = -PATIO_Y / VEL_M[1];
+  // Een paar kamers waar binnen licht brandt. Overdag valt dat weg tegen de zon.
+  const emissiveMap = perVak(vakken, ({ licht }) => (licht ? '#f3ecdc' : null));
+  const glans = perVak(vakken, ({ paneel }) => (paneel ? MATGLANS : GLASGLANS));
+  glans.colorSpace = THREE.NoColorSpace;
+  map.offset.y = emissiveMap.offset.y = glans.offset.y = -PATIO_Y / VEL_M[1];
   return new THREE.MeshStandardMaterial({
-    map, emissiveMap, emissive: '#ffffff', emissiveIntensity: 0.06, envMapIntensity: 1.8,
-    roughness: 0.2, metalness: 0.55, vertexColors: true, side: THREE.DoubleSide,
+    map, emissiveMap, roughnessMap: glans, metalnessMap: glans, emissive: '#ffffff', emissiveIntensity: 0.06, envMapIntensity: 1.8,
+    roughness: 1, metalness: 1, vertexColors: true, side: THREE.DoubleSide,
   });
 }
 

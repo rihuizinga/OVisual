@@ -69,7 +69,6 @@ function maakRichting(camera: THREE.PerspectiveCamera) {
 /** Waar de camera niet mag komen, zoals het station of de trein het nu zegt. */
 const rondom = (ruimte: () => Ruimte, opStraat: () => boolean): Omit<Omgeving, 'dicht' | 'laag'> => ({
   precies: () => ruimte().precies?.() ?? false,
-  hoogstens: () => ruimte().hoogstens?.() ?? Infinity,
   bijDeur: (ik) => ruimte().bijDeur?.(ik) ?? 0,
   hoogtes: ({ x, y, z }) => (ruimte().dicht(x, y, z) ? MUUR : opStraat() ? STRAAT : LUCHT),
 });
@@ -128,10 +127,12 @@ export function maakKijker(
     ververs(sec: number, ik: Plaats, gang: Gang | null, soort: Houdingsoort = {}) {
       opStraat = ik.y > -0.5;
       mee.ververs(sec, gang);
+      // In het gangpad doet de andere camera het werk. Stap je uit, dan begint deze meteen op zijn gewone afstand.
+      if (gangbeeld.deel() === 1) volg.las();
       if (bijRaam) volg.ververs(sec, { x: ik.x + bijRaam.x, y: ik.y, z: ik.z + bijRaam.z }, 0, kijk, omgeving, OOGHOOGTE_ZITTEND_M);
       else volg.ververs(sec, ik, zoom, kijk, omgeving, ooghoogte(soort, zoom < EIGEN_OGEN_M));
       const inTrein = !bijRaam && gang && zoom >= EIGEN_OGEN_M ? ruimte().rijtuig?.() ?? null : null;
-      gangbeeld.ververs(sec, inTrein, ik, kijk, zoom);
+      gangbeeld.ververs(sec, inTrein, ik, kijk, zoom, ruimte().doorTrein?.());
       // Wie zelf door zijn eigen ogen wil kijken, mag dat ook in de lift.
       liftbeeld.ververs(sec, ik, kijk.hoek, zoom < EIGEN_OGEN_M ? null : inLift(ik), FOV + (GANG_FOV - FOV) * gangbeeld.deel());
       vast.ververs(sec);

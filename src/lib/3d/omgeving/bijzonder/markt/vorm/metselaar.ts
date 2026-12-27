@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { LAGEN, legLagen, type Laag } from './lagen';
+import { LAAGCODE, LAGEN, legLagen, type Laag } from './lagen';
 import type { Plek3, Punt2, Verf } from './typen';
 
 /** Stapjes per meter voor de plek op een vlak; de shader deelt hier weer door. */
@@ -23,12 +23,12 @@ function maakRijen() {
     for (const naam of Object.keys(oud) as (keyof typeof oud)[]) rijen[naam].set(oud[naam]);
   }
   return {
-    hoek(x: number, y: number, z: number, [nx, ny, nz]: Plek3, { kleur, stof }: Verf, u: number, v: number): number {
+    hoek(x: number, y: number, z: number, [nx, ny, nz]: Plek3, { kleur, stof }: Verf, u: number, v: number, code: number): number {
       if (aantal === ruimte) groei();
       const { plek, normaal, verf, vlak } = rijen;
       plek.set([x, y, z], aantal * 3);
       normaal.set([Math.round(nx * 127), Math.round(ny * 127), Math.round(nz * 127)], aantal * 4);
-      verf.set([kleur[0], kleur[1], kleur[2], stof], aantal * 4);
+      verf.set([kleur[0], kleur[1], kleur[2], stof + code], aantal * 4);
       vlak.set([Math.round(u * PER_M), Math.round(v * PER_M)], aantal * 2);
       return aantal++;
     },
@@ -109,13 +109,14 @@ export function maakMetselaar() {
   const rijen = maakRijen();
   const lagen = legeLagen();
   let index = lagen.groot;
+  let code = LAAGCODE.groot;
   let stand = new THREE.Matrix4();
 
   function hoek([x, y, z]: Plek3, normaal: Plek3, verf: Verf, u: number, v: number) {
     const e = stand.elements;
     return rijen.hoek(
       e[0]! * x + e[4]! * y + e[8]! * z + e[12]!, e[1]! * x + e[5]! * y + e[9]! * z + e[13]!, e[2]! * x + e[6]! * y + e[10]! * z + e[14]!,
-      normaal, verf, u, v,
+      normaal, verf, u, v, code,
     );
   }
 
@@ -129,10 +130,10 @@ export function maakMetselaar() {
     },
     /** Alles wat `bouw` maakt, hoort bij deze laag. */
     laag(naam: Laag, bouw: () => void) {
-      const vorige = index;
-      index = lagen[naam];
+      const vorige = [index, code] as const;
+      [index, code] = [lagen[naam], LAAGCODE[naam]];
       bouw();
-      index = vorige;
+      [index, code] = vorige;
     },
     /** Plat vlak met de hoeken tegen de klok in, gezien van buiten. `driehoeken` is nodig als het niet bol is. */
     vlak(hoeken: readonly Plek3[], verf: Verf, driehoeken: Driehoeken = WAAIERS[hoeken.length]!, nul: Plek3 = [0, 0, 0]) {

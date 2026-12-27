@@ -4,6 +4,7 @@ import type { Punt } from '../../spoor/spoorpad';
 import { ligtIn } from '../../spoor/wereld';
 import type { Hindernis, Plaats, Zitplek } from '../../wereld/typen';
 import type { Buurt } from './stationsbuurt/plekken';
+import { maakGolf, type Golf } from '../straat/hoogte/golf';
 import type { Inleg } from '../straat/typen';
 import type { Brugrand } from '../straat/kaart/brugranden';
 import type { Gevelrand } from '../straat/kaart/gevelranden';
@@ -42,11 +43,14 @@ interface Opzet {
   } | null;
   /** Wat we bij station Delft van de luchtfoto's kennen en de kaart niet. */
   buurt?: Buurt | null;
+  /** Hoogte van de straat; zonder is alles vlak. */
+  golf?: Golf;
 }
 
 /** Wat er op straat staat. De plekken mogen later komen dan de straat; zonder plekken blijft de straat leeg. */
-export function maakSpullen({ midden, zoek, openingen, brugranden = [], gevels = () => [], bijInleg, maand, plein, buurt }: Opzet) {
-  const gevellicht = maakGevellicht(gevels);
+export function maakSpullen(opzet: Opzet) {
+  const { midden, zoek, openingen, brugranden = [], gevels = () => [], bijInleg, maand, plein, buurt, golf = maakGolf(undefined) } = opzet;
+  const gevellicht = maakGevellicht(gevels, golf);
   const groep = new THREE.Group().add(gevellicht.groep);
   let beeld: ReturnType<typeof maakStraatspullen> | null = null;
   let banken: Zitplek[] = [];
@@ -64,9 +68,9 @@ export function maakSpullen({ midden, zoek, openingen, brugranden = [], gevels =
       const vanKaart = zetNeer(plekken, midden, zoek, vrij, isJong).map((ding) => buurt?.kies(ding) ?? ding);
       const erbij = (buurt?.dingen ?? []).filter(({ x, z }) => open([x, z]) && isBegaanbaar(zoek([x, z])));
       const dingen = [...vanKaart, ...erbij, ...fietsen].map((ding) =>
-        ({ ...ding, y: ding.y + (plein?.bolling(ding.x, ding.z) ?? 0) }));
+        ({ ...ding, y: golf.hoogte([ding.x, ding.z], ding.y) + (plein?.bolling(ding.x, ding.z) ?? 0) }));
       banken = [...maakZitplekken(dingen), ...(plein?.zitplekken ?? [])];
-      beeld = maakStraatspullen(dingen, zoek, maand);
+      beeld = maakStraatspullen(dingen, zoek, golf, maand);
       beeld.zetLampen(lampen);
       groep.add(beeld.groep);
       bijInleg(naarInleg(plekken, midden));

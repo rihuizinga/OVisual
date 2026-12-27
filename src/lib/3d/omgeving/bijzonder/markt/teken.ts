@@ -89,7 +89,7 @@ export const KOP = `
   flat varying vec4 vVerf;
   varying vec2 vPlek;
   varying vec3 vStand, vWereld;
-  uniform float sneeuw, lampen, vrij;
+  uniform float sneeuw, lampen, vrij, vloei;
   uniform vec2 klok;
   const float vGebouw = 3.0;
   ${REKENHULP}
@@ -142,6 +142,10 @@ export const TEKEN = `
   vec2 groei = fwidth(vPlek);
   float pix = max(max(groei.x, groei.y), 1e-4);
   int stof = int(vVerf.a * 255.0 + 0.5);
+  // Tijdens het wisselen van ver naar dichtbij neemt het ene beeld korrel voor korrel de plaats van het andere in.
+  float korrel = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  if (stof >= 128 ? korrel < vloei : (stof >= 64 && korrel >= vloei)) discard;
+  stof = stof % 64;
   vec3 kleur = pow(vVerf.rgb, vec3(2.2));
   // Zelfde demping als bij de huizen eromheen, behalve voor verf en goud.
   if ((stof < 30 && stof != 1) || stof == 40 || stof == 41) kleur = mix(vec3(dot(kleur, vec3(0.3, 0.59, 0.11))), kleur, 0.72);

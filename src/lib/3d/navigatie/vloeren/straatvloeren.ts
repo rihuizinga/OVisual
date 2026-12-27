@@ -217,20 +217,21 @@ const buitenVierkant = ([x1, x2, z1, z2]: Kader, straal: number) => Math.max(-x1
 const VER_M = 2000;
 
 /** Oversteekplaatsen verder weg, met namen die niet botsen met die bij het station. */
-function* verreOversteken(kaart: Straatkaart): Werk<Vloer[]> {
+function* verreOversteken(kaart: Straatkaart, naam: string): Werk<Vloer[]> {
   if (!kaart.paden) return [];
   const paden = [...(kaart.plattegrond.paden ?? []), ...kaart.paden];
   const wijd = { ...kaart, straal: VER_M, plattegrond: { ...kaart.plattegrond, paden } };
   const vlakken = yield* leesVlakken(wijd);
   const over = yield* oversteken(wijd, vlakken, vlakken.filter(isRijden));
-  return over.map((vloer) => ({ ...vloer, id: vloer.id.replace(':', ':ver') }));
+  return over.map((vloer) => ({ ...vloer, id: vloer.id.replace(':', `:${naam}`) }));
 }
 
 /**
  * In hapjes: alle stoepen, rijbanen en oversteekplaatsen die buiten het vierkant rond het station uitsteken.
+ * Komen er stukken van twee kaarten, geef die dan elk een eigen `naam`.
  * Een stuk op de grens ligt er voor een deel dubbel: precies op dezelfde hoogte, dus daar merk je niets van.
  */
-export function* straatStukken(kaart: Straatkaart): Werk<Straatstuk[]> {
+export function* straatStukken(kaart: Straatkaart, naam = 'ver'): Werk<Straatstuk[]> {
   const { wegdelen, terrein, naar, openingen, ophoging, straal = 180 } = kaart;
   const meters: Meters = (randen) => randen.map((rand) => rand.slice(1).map(([lat, lng]) => naar([lat, lng])));
   const lees = maakLezer(terrein, meters);
@@ -244,15 +245,15 @@ export function* straatStukken(kaart: Straatkaart): Werk<Straatstuk[]> {
     const [x1, x2, z1, z2] = kader(buiten);
     // Een brug loopt nog een stukje door over de kademuur.
     const extra = deel.hoogte > 0 ? MUUR_M + 1 : 0;
-    const naam = (n: number, k: number) => (k ? `ver${i}.${n}.${k}` : `ver${i}.${n}`);
+    const id = (n: number, k: number) => (k ? `${naam}${i}.${n}.${k}` : `${naam}${i}.${n}`);
     const tegels = tegelsVan([x1 - extra, x2 + extra, z1 - extra, z2 + extra]).filter((tegel) => buitenVierkant(tegel, straal));
     tegels.forEach((tegel, n) => uit.push({
       kader: tegel,
       stoep,
-      maak: () => lees(deel).flatMap((vlak) => snij(vlak, tegel)).map((vlak, k) => bol(metGaten(vloer(vlak, naam(n, k))))),
+      maak: () => lees(deel).flatMap((vlak) => snij(vlak, tegel)).map((vlak, k) => bol(metGaten(vloer(vlak, id(n, k))))),
     }));
   }
-  for (const vloer of yield* verreOversteken(kaart)) {
+  for (const vloer of yield* verreOversteken(kaart, naam)) {
     const rand = kader(vloer.vlak);
     if (buitenVierkant(rand, straal)) uit.push({ kader: rand, stoep: true, maak: () => [bol(metGaten(vloer))] });
   }

@@ -1,5 +1,6 @@
 import type { Punt } from '../../spoor/spoorpad';
 import { oppervlak, zijde } from '@/lib/wegen/grenzen';
+import { maakGolf, type Golf } from './hoogte/golf';
 import { hoogteVan, type Gronddeel, type Peil } from './typen';
 
 /** Zijde waar hoge en lage grond elkaar raken. Van a naar b ligt de lage kant links. */
@@ -55,8 +56,14 @@ export interface Randvorm {
 const BAND_BREED = 0.14;
 const BAND_BOVEN = 0.012;
 
+/** Knipt randen waar de straat van helling verandert. */
+export const knikRanden = (randen: readonly Rand[], golf: Golf): Rand[] => randen.flatMap((rand) => {
+  const punten = golf.knik(rand.a, rand.b);
+  return punten.slice(1).map((b, i) => ({ ...rand, a: punten[i]!, b }));
+});
+
 /** Band bovenop de rand en een staande kant tot onder de lage grond. */
-export function maakRandvorm(randen: readonly Rand[]): Randvorm {
+export function maakRandvorm(randen: readonly Rand[], golf: Golf = maakGolf(undefined)): Randvorm {
   const [plekken, normalen, uv]: [number[], number[], number[]] = [[], [], []];
   const vlak = (hoeken: [number, number, number, number, number][], normaal: [number, number, number]) => {
     for (const i of [0, 1, 2, 0, 2, 3]) {
@@ -66,7 +73,7 @@ export function maakRandvorm(randen: readonly Rand[]): Randvorm {
       uv.push(u, v);
     }
   };
-  for (const { a, b, onder: grond, boven = 0 } of randen) {
+  for (const { a, b, laag, onder: grond, boven } of randen) {
     const lengte = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (lengte < 0.01) continue;
     const [rx, rz] = [(b[0] - a[0]) / lengte, (b[1] - a[1]) / lengte];
@@ -74,14 +81,15 @@ export function maakRandvorm(randen: readonly Rand[]): Randvorm {
     const [hx, hz] = [-rz * BAND_BREED, rx * BAND_BREED];
     const begin = Math.abs(a[0] * 0.73 + a[1] * 0.61) % 1;
     const eind = begin + lengte;
-    const [onder, top] = [grond - 0.02, boven + BAND_BOVEN];
+    const [onderA, onderB] = [a, b].map((p) => golf.hoogte(p, grond, laag === 'water') - 0.02) as [number, number];
+    const [topA, topB] = [a, b].map((p) => golf.hoogte(p, boven ?? 0, boven !== undefined) + BAND_BOVEN) as [number, number];
     vlak([
-      [a[0] + hx, top, a[1] + hz, begin, BAND_BREED], [b[0] + hx, top, b[1] + hz, eind, BAND_BREED],
-      [b[0], top, b[1], eind, 0], [a[0], top, a[1], begin, 0],
+      [a[0] + hx, topA, a[1] + hz, begin, BAND_BREED], [b[0] + hx, topB, b[1] + hz, eind, BAND_BREED],
+      [b[0], topB, b[1], eind, 0], [a[0], topA, a[1], begin, 0],
     ], [0, 1, 0]);
     vlak([
-      [a[0], top, a[1], begin, 0], [b[0], top, b[1], eind, 0],
-      [b[0], onder, b[1], eind, onder], [a[0], onder, a[1], begin, onder],
+      [a[0], topA, a[1], begin, 0], [b[0], topB, b[1], eind, 0],
+      [b[0], onderB, b[1], eind, onderB - topB], [a[0], onderA, a[1], begin, onderA - topA],
     ], [rz, 0, -rx]);
   }
   return { plekken: new Float32Array(plekken), normalen: new Float32Array(normalen), uv: new Float32Array(uv) };

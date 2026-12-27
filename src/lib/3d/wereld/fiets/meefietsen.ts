@@ -84,6 +84,11 @@ export function maakMeefietsen({ code, station, speler, kijker, klank, hoorbaar,
         ({ ...ding, sta: undefined, handelingen: () => ding.handelingen().map(blijfKijken(speler)) }));
       return [...mijne, ...ookNu()];
     },
+    /** Zet je fiets hier neer, bijvoorbeeld omdat je verder in een rolstoel rijdt. */
+    zetNeer() {
+      for (const doe of ['af', 'standaard'])
+        fietsen.bedienbaar().flatMap((ding) => ding.handelingen()).find(({ id }) => id === doe)?.doe();
+    },
     /** Waar je fiets staat, en waar je er een kunt huren. */
     bestemmingen() {
       if (heeft()) return [];

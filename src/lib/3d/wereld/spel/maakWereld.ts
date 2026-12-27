@@ -41,7 +41,8 @@ function zetProefknoppen({ bouw, acties, gebruik }: Spel, zetKaart: (kaart: Gron
 /** De knoppen op het scherm. Ze horen bij het station van nu; na een treinreis is dat een ander, dus vraag het spel elke keer op. */
 function maakKnoppen(spel: () => Spel, { aarde }: Doek, invoer: Invoer) {
   return {
-    get metLift() { return spel().bouw.station.wereld.liften.length > 0; },
+    /** Of je kunt kiezen tussen trap en lift; in een rolstoel ga je altijd met de lift. */
+    get metLift() { return spel().bouw.station.wereld.liften.length > 0 && !spel().bouw.speler.rijdt(); },
     get gebruik() { return spel().gebruik; },
     get piano() { return spel().nieuws.piano; },
     get praat() { return spel().nieuws.praat; },

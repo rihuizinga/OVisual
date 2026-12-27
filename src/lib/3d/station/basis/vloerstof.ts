@@ -14,6 +14,8 @@ interface Vloerstijl {
   maat?: number;
   /** Laat de lichtlijnen boven het perron in de vloer zien. */
   spiegel?: boolean;
+  /** Laat de glasgevels in de vloer van de hal spiegelen. */
+  gevels?: boolean;
   /** Ligt net op een andere vloer, zoals een geleidelijn. */
   bovenop?: boolean;
   /** Losse stenen: daar blijft geen kauwgom op plakken. */
@@ -25,7 +27,7 @@ interface Vloerstijl {
  * uv van het vlak, in meters: zo ligt het recht op de gevel en buigt het op een perron met het spoor mee.
  */
 export function maakVloerstof(soort: Vloersteen, licht: Lichtstand, stijl: Vloerstijl = {}): THREE.MeshStandardMaterial {
-  const { tint = '#ffffff', slijtage = 0.5, ruw = 1, maat = 1, spiegel = false, bovenop = false, zacht = false } = stijl;
+  const { tint = '#ffffff', slijtage = 0.5, ruw = 1, maat = 1, spiegel = false, gevels = false, bovenop = false, zacht = false } = stijl;
   const materiaal = metBinnenlicht(
     new THREE.MeshStandardMaterial({
       color: tint,
@@ -36,7 +38,7 @@ export function maakVloerstof(soort: Vloersteen, licht: Lichtstand, stijl: Vloer
       polygonOffsetUnits: -2,
     }),
     licht,
-    { spiegelvloer: spiegel },
+    { spiegelvloer: spiegel, halspiegel: gevels },
   );
   const [verlicht, sleutel] = [materiaal.onBeforeCompile, materiaal.customProgramCacheKey()];
   materiaal.onBeforeCompile = (programma, tekenaar) => {

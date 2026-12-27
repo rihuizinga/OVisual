@@ -66,10 +66,10 @@ interface Speelkeuze {
   rustig: boolean;
 }
 
-/** Zoekt een knop, zo nodig achter "Meer". */
-function blader(ding: Bedienbaar, begin: string) {
-  const knop = (naam: string) => ding.handelingen().find((een) => een.id.startsWith(naam));
-  for (let keer = 0; keer < 5 && !knop(begin); keer++) knop('meer')?.doe();
+/** Zoekt een knop aan het begin van zijn id of naam, zo nodig achter "Meer". */
+export function blader(ding: Bedienbaar, begin: string) {
+  const knop = (naam: string) => ding.handelingen().find((een) => een.id.startsWith(naam) || een.naam.startsWith(naam));
+  for (let keer = 0; keer < 9 && !knop(begin); keer++) knop('meer')?.doe();
   return knop(begin);
 }
 

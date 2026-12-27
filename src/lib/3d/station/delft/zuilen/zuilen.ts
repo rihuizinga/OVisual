@@ -9,7 +9,7 @@ import { STAAL } from '../../onderdelen/verven';
 /** Geschat van foto's van de eigenaar. */
 const [PLINT_M, HALMOZAIEK_M] = [0.12, 3];
 /** Een heel aantal scherven rondom, zodat het mozaïek achter de zuil aansluit. */
-const RONDOM = 55;
+const RONDOM = 37;
 const VOET_R = (RONDOM * SCHERF_M) / (2 * Math.PI);
 const KELK_R = 2.4;
 const WIT = { kleur: '#f3f1eb', ruw: 0.55 };

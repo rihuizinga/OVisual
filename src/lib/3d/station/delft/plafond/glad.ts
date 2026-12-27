@@ -6,10 +6,10 @@ import { glad, Oppervlak } from '../../basis/oppervlak';
 import { doorsnede } from '../../basis/stelsel';
 import { draaivorm, verf } from '../../basis/vormen';
 import { HAL, HALDAK_Y } from '../plan';
-import { binnenDakraam, binnenLatten, cirkel, DAKRAAM, gewelfhoogte } from './vorm';
+import { binnenDakraam, binnenLatten, cirkel, DAKRAAM, gewelfhoogte, VAN_BUITEN_M } from './vorm';
 
 const VAK_M = 0.8;
-const WIT = { kleur: '#f3f0e8', ruw: 0.6 };
+const WIT = { kleur: '#f2f4f5', ruw: 0.6 };
 
 /** Boven nul is hier geen glad gewelf. */
 const open = (v: number, u: number) => Math.max(binnenLatten(v, u), binnenDakraam(v, u));
@@ -58,7 +58,8 @@ function gladstof(licht: Lichtstand) {
 }
 
 export function bouwGladGewelf(plaats: Bouwplaats) {
-  plaats.los(new THREE.Mesh(gladvorm(), gladstof(plaats.materialen.licht)));
+  const gewelf = new THREE.Mesh(gladvorm(), gladstof(plaats.materialen.licht));
+  plaats.bewegers.push({ laag: 'boven', groep: gewelf, vanBuiten: VAN_BUITEN_M, ververs: () => {} });
 }
 
 /** Gladde lichtgrijze ring in het vlak van de latten. */

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { expect, test } from 'vitest';
 import { WIT } from '../kleuren';
-import { alleenSchaduw, kiesBlik, tekenAlleenInBeeld, toonLagen } from './lagen';
+import { alleenSchaduw, kiesBlik, maakOvergang, tekenAlleenInBeeld, toonLagen } from './lagen';
 import { maakMetselaar } from './metselaar';
 import { maakVeel } from './veel';
 import { blok } from './vormen';
@@ -29,6 +29,21 @@ test('van ver zie je de eenvoudige lagen, en die geven ook de schaduw', () => {
   expect(zichtbaar(ding)).toBe(2);
   ding.onAfterShadow(...niets);
   expect(zichtbaar(ding)).toBe(4);
+});
+
+test('van ver naar dichtbij loopt rustig over, en halverwege zie je beide vormen', () => {
+  const [ding, vloei] = [maakDing(), { value: 1 }];
+  const wissel = maakOvergang(vloei);
+  expect(wissel(ding, 'ver', 1000)).toBe(false);
+  expect([vloei.value, zichtbaar(ding)]).toEqual([0, 2]);
+  // Na een lange pauze springt hij niet.
+  expect(wissel(ding, 'dichtbij', 9000)).toBe(true);
+  expect(vloei.value).toBeLessThan(0.1);
+  expect(zichtbaar(ding)).toBe(5);
+  let beelden = 1;
+  while (wissel(ding, 'dichtbij', 9000 + beelden * 16)) beelden++;
+  expect(beelden).toBeGreaterThan(20);
+  expect([vloei.value, zichtbaar(ding)]).toEqual([1, 4]);
 });
 
 test('een vervanger geeft alleen schaduw tot het fijne gebouw weer weg is', () => {

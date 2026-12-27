@@ -7,4 +7,5 @@ export { kiesNaastElkaar, NAAST_ELKAAR } from './naastElkaar';
 export { maakPersoon } from './persoon';
 export { getypt, leestijd, typtijd } from './tempo';
 export * from './typen';
+export { uitkomstVan, UITKOMSTEN, type Uitkomst } from './uitkomst';
 export { SPELER } from './zinnen';

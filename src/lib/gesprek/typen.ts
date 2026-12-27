@@ -15,7 +15,7 @@ export type Afstand = 'haast' | 'rust' | 'koptelefoon';
 /** Wie hier werkt. Zonder rol is iemand reiziger. `reisinfo` en `gemeente` zitten achter een balie, `markt` staat achter een kraam. */
 export const ROLLEN = [
   'conducteur', 'service', 'kiosk', 'koffie', 'supermarkt', 'schoonmaak', 'spoor', 'bus', 'tram', 'reisinfo', 'gemeente',
-  'markt',
+  'markt', 'politie',
 ] as const;
 export type Rol = (typeof ROLLEN)[number];
 /** Wat je aan iemand kunt zien en waar een gesprek dus bij moet passen. */
@@ -34,13 +34,19 @@ export interface Persoon {
 
 export type Plek = 'perron' | 'hal' | 'trein' | 'buiten' | 'winkel' | 'stalling';
 /** Wat er vlakbij te zien is terwijl je praat, of net te zien was. */
-export const GEBEURTENISSEN = ['rij', 'afval', 'opgeraapt', 'schoonmaken', 'bezet', 'fietsKwijt', 'kaartcontrole'] as const;
+export const GEBEURTENISSEN = [
+  'rij', 'afval', 'opgeraapt', 'schoonmaken', 'bezet', 'fietsKwijt', 'kaartcontrole', 'zwartrijden', 'fietsdiefstal', 'fietsTerug',
+] as const;
 /**
  * `rij`: wachten bij de zelfscan. `afval`: iemand liet iets vallen. `opgeraapt`: de speler ruimde iets op.
  * `schoonmaken`: er is een schoonmaker bezig. `bezet`: wachten op de wc. `fietsKwijt`: iemand zoekt een fiets.
  * `kaartcontrole`: de conducteur staat voor je en wil je kaartje zien.
+ * `zwartrijden`: jij ging zonder in te checken door een poortje en nu spreekt iemand van de NS je aan.
+ * `fietsdiefstal`: jij nam de fiets van een ander mee en nu spreekt de politie je aan. `fietsTerug`: de eigenaar van die fiets doet dat.
  */
 export type Gebeurtenis = (typeof GEBEURTENISSEN)[number];
+/** Hoe jij zonder in te checken door het poortje kwam. */
+export type Zwartgang = 'gesprongen' | 'meegeglipt';
 /** Kramen van de weekmarkt in Delft, een voor elke soort waren. Ze staan buiten. */
 export const KRAMEN = ['groentekraam', 'kaaskraam', 'broodkraam', 'stofkraam'] as const;
 export type Marktkraam = (typeof KRAMEN)[number];
@@ -85,6 +91,7 @@ export interface Voorwaarden {
   /** Eerste maandag van de maand, rond de sirenetest van twaalf uur. */
   sirene?: boolean;
   gebeurt?: Gebeurtenis;
+  hoe?: Zwartgang;
   bij?: Nabij;
   /** Alleen in een trein die rijdt, of juist een die stilstaat. */
   rijdt?: boolean;

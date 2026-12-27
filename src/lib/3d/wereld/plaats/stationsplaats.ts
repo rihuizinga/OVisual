@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { Coordinaat, Plattegrond, Voorziening } from '@/services/ov/types';
 import { busbanenBij } from '../../bus/busbanen';
-import { maakNavigatie, vloerenVanPlattegrond, type RustigeNavigatie } from '../../navigatie';
+import { maakNavigatie, metOphoging, vloerenVanPlattegrond, type RustigeNavigatie } from '../../navigatie';
+import { maakStraathoogte, type Straathoogte } from '../../omgeving/straat/hoogte/straathoogte';
 import type { Punt } from '../../spoor/spoorpad';
 import { ligtIn, maakProjectie } from '../../spoor/wereld';
 import { voltooi, type Werk } from '../../navigatie/werk';
@@ -28,6 +29,8 @@ export interface Stationsplaats {
   navigatie: RustigeNavigatie;
   ruimte: Ruimte;
   straat: Straat;
+  /** Hoe hoog de stoep ergens ligt: "onder de grond" begint dus niet overal bij nul. */
+  grond: Straathoogte;
   spoorvrij: Spoorvrij;
   /** Ruimtes vlak onder de straat. */
   onder: Punt[][];
@@ -47,23 +50,24 @@ export interface Stationsgegevens {
 /** Plein voor de ingangen van Delft, in het stelsel van het station. */
 const PLEIN_DELFT: Punt[] = [[-17, 21.4], [29.4, 21.4], [29.6, -14.6], [23.35, -13.4], [23.25, 13.75], [-16.6, 13.85]];
 
-function pleinVan(kaart: Plattegrond, gaten: Punt[][]): Vloer[] {
+function pleinVan(kaart: Plattegrond, gaten: Punt[][], hoogte: Straathoogte): Vloer[] {
   const stelsel = meetSporen(kaart)?.stelsel;
   if (!stelsel) return [];
-  return [{ id: 'plein', soort: 'straat', hoogte: () => 0, gaten, vlak: PLEIN_DELFT.map(([v, u]) => stelsel.naarWereld(v, u)) }];
+  return [{ id: 'plein', soort: 'straat', hoogte, gaten, vlak: PLEIN_DELFT.map(([v, u]) => stelsel.naarWereld(v, u)) }];
 }
 
 /** Smalle paden rond een station met een eigen gebouw; binnen de muren en op hellingen gelden alleen de vloeren van het gebouw zelf. */
-function padenVan(kaart: Plattegrond, openingen: Punt[][]): Vloer[] {
+function padenVan(kaart: Plattegrond, openingen: Punt[][], grond: Straathoogte): Vloer[] {
   const { vloeren } = vloerenVanPlattegrond(kaart, maakProjectie(kaart.station));
-  return vloeren.filter(({ soort }) => soort === 'straat').map((vloer) => ({ ...vloer, gaten: [...(vloer.gaten ?? []), ...openingen] }));
+  return vloeren.filter(({ soort }) => soort === 'straat').map(metOphoging(grond))
+    .map((vloer) => ({ ...vloer, gaten: [...(vloer.gaten ?? []), ...openingen] }));
 }
 
 const DAK_M = 14;
 
-function maakBinnen({ vervangt }: Stationswereld, ruimte: Ruimte) {
+function maakBinnen({ vervangt }: Stationswereld, ruimte: Ruimte, grond: Straathoogte) {
   return ({ x, y, z }: Plaats): boolean => {
-    if (y < -1 || vervangt.some((vlak) => ligtIn([x, z], vlak))) return true;
+    if (y < grond(x, z) - 1 || vervangt.some((vlak) => ligtIn([x, z], vlak))) return true;
     for (let hoog = 2.2; hoog < DAK_M; hoog += 0.4) if (ruimte.dicht(x, y + hoog, z)) return true;
     return false;
   };
@@ -94,10 +98,13 @@ function kaderVan(vloeren: readonly Vloer[], eigen: boolean): THREE.Box3 {
   return kader;
 }
 
-export const bouwStationsplaats = (gegevens: Stationsgegevens): Stationsplaats => voltooi(werkStationsplaats(gegevens));
+export const bouwStationsplaats = (gegevens: Stationsgegevens, grond?: Straathoogte): Stationsplaats =>
+  voltooi(werkStationsplaats(gegevens, grond));
 
 /** Hetzelfde in kleine hapjes, zodat je kunt doorlopen terwijl het volgende station wordt gebouwd. */
-export function* werkStationsplaats({ code, naam, plattegrond, voorzieningen }: Stationsgegevens): Werk<Stationsplaats> {
+export function* werkStationsplaats(
+  { code, naam, plattegrond, voorzieningen }: Stationsgegevens, grond: Straathoogte = maakStraathoogte(plattegrond.station),
+): Werk<Stationsplaats> {
   // Zonder eigen gebouw komt alles rechtstreeks van de kaart.
   const gebouw = yield* werkStationswereld(plattegrond, code, {
     voorzieningen, eigenInrichting: isWerkendeWinkel, poortjesDicht: true, algemeen: true,
@@ -106,12 +113,12 @@ export function* werkStationsplaats({ code, naam, plattegrond, voorzieningen }: 
   const eigen = gebouw !== null;
   const wereld = gebouw ?? bouwGewoonStation(plattegrond);
   const openingen = [...wereld.vervangt, ...wereld.gaten, ...busbanenBij(code, plattegrond.station)];
-  if (eigen) wereld.vloeren.push(...pleinVan(plattegrond, wereld.gaten));
-  const paden = eigen ? padenVan(plattegrond, openingen) : [];
+  if (eigen) wereld.vloeren.push(...pleinVan(plattegrond, wereld.gaten, grond));
+  const paden = eigen ? padenVan(plattegrond, openingen, grond) : [];
   const navigatie = maakNavigatie(wereld);
   yield;
   const eigenRuimte = yield* werkRuimte(wereld.groep, kaderVan([...wereld.vloeren, ...paden], eigen));
-  const binnen = maakBinnen(wereld, eigenRuimte);
+  const binnen = maakBinnen(wereld, eigenRuimte, grond);
   const haalPadenWeg = navigatie.voegToe({ vloeren: paden });
   const buiten = [...wereld.vloeren, ...paden]
     .filter(({ soort }) => soort === 'straat' || (soort === 'perron' && !isOndergronds(plattegrond)));
@@ -122,11 +129,11 @@ export function* werkStationsplaats({ code, naam, plattegrond, voorzieningen }: 
   const doelen = inDeStad.flatMap(({ plekken }) => plekken);
   yield;
   const straat = maakStraat({
-    plattegrond, navigatie, paden, haalPadenWeg, begin, doelen, landingsplekken, binnen, openingen, vervangt: wereld.vervangt,
+    plattegrond, navigatie, paden, haalPadenWeg, grond, begin, doelen, landingsplekken, binnen, openingen, vervangt: wereld.vervangt,
   });
   const spoorvrij = zoekSpoorvrij(wereld);
   return {
-    code, naam, spoorvrij, onder: zoekOnderStraat(wereld.vloeren), wereld, navigatie, binnen, straat, begin,
+    code, naam, spoorvrij, onder: zoekOnderStraat(wereld.vloeren), wereld, navigatie, binnen, straat, grond, begin,
     midden: plattegrond.station,
     ruimte: { dicht: (x, y, z) => eigenRuimte.dicht(x, y, z) || (straat.dicht(x, y, z) && !opSpoorvrij(spoorvrij, x, z)) },
   };

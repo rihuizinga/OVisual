@@ -1,11 +1,14 @@
-import { volgRijroute, type Rijdbaar, type Routefietser } from '../../fiets';
+import { FIETSSOORTEN, volgRijroute, type Fietstype, type Rijdbaar, type Routefietser } from '../../fiets';
 import { willekeurigUiterlijk } from '../../personage/willekeurig';
 import type { Houding, Plaats } from '../typen';
 import { maakFietsersbeeld } from './fietsersbeeld';
 import { maakStraatkaart } from './straatkaart';
 
-/** Genoeg om de straat te laten leven, weinig genoeg voor een telefoon. */
-export const AANTAL = 6;
+/** Wie er rondrijden: genoeg om de straat te laten leven, weinig genoeg voor een telefoon. */
+const SOORTEN: readonly Fietstype[] = ['stadsfiets', 'moederfiets', 'stadsfiets', 'bakfiets', 'sportfiets', 'stadsfiets'];
+export const AANTAL = SOORTEN.length;
+/** Hier rijdt een ouder op. */
+const GEZIN: readonly Fietstype[] = ['moederfiets', 'bakfiets'];
 const WERK_MS = 1.5;
 /** Bomen en lantaarns staan er even later dan de straat; pas daarna lezen we waar je kunt rijden. */
 const NA_STRAAT_S = 4;
@@ -42,10 +45,10 @@ interface Rijder {
 
 function maakMensen(toeval: () => number) {
   const koud = KOUD.includes(new Date().getMonth());
-  return Array.from({ length: AANTAL }, () => {
-    const uiterlijk = willekeurigUiterlijk(toeval, { koud, leeftijd: toeval() < 0.3 ? 'tiener' : 'volwassen' });
+  return SOORTEN.map((soort) => {
+    const uiterlijk = willekeurigUiterlijk(toeval, { koud, leeftijd: !GEZIN.includes(soort) && toeval() < 0.3 ? 'tiener' : 'volwassen' });
     Object.assign(uiterlijk.accessoires, { koffer: null, stok: false, inHand: 'niets' });
-    return uiterlijk;
+    return { soort, uiterlijk };
   });
 }
 
@@ -62,10 +65,11 @@ export function maakFietsers({ rijdbaar, straal, ligt, rustig, toeval = Math.ran
   let wacht = NA_STRAAT_S;
   const ver = (a: Plaats, b: Plaats) => Math.hypot(a.x - b.x, a.z - b.z);
 
-  function nieuweRit(ik: Plaats): Rijder | null {
+  function nieuweRit(ik: Plaats, plek: number): Rijder | null {
     const route = kaart.rit(toeval);
     if (!route) return null;
-    const rit = volgRijroute(route, { begin: 3 + toeval() * route.length * 0.5, tempo: 3.8 + toeval() * 1.4 });
+    const { basis } = FIETSSOORTEN[SOORTEN[plek]!];
+    const rit = volgRijroute(route, { begin: 3 + toeval() * route.length * 0.5, tempo: 3.8 + toeval() * 1.4, basis });
     const hier = rit.stand();
     const vrij = straat(hier) && ver(hier, ik) > UIT_BEELD_M && rijders.every((ander) => ver(ander.rit.stand(), hier) > TUSSEN_M);
     return vrij ? { rit, verst: rit.langs(), stil: 0, houding: null } : null;
@@ -94,8 +98,9 @@ export function maakFietsers({ rijdbaar, straal, ligt, rustig, toeval = Math.ran
       if (rustig || !ligt() || (wacht -= sec) > 0 || !kaart.werk(WERK_MS) || !beeld.groep.visible) return;
       // Hooguit één nieuwe rit per keer: een weg zoeken kost even tijd.
       const weg = rijders.findIndex(({ rit, stil }) => (rit.klaar() || stil > VAST_S) && ver(rit.stand(), ik) > UIT_BEELD_M);
-      const nieuw = weg >= 0 || rijders.length < AANTAL ? nieuweRit(ik) : null;
-      if (nieuw) rijders.splice(weg >= 0 ? weg : rijders.length, weg >= 0 ? 1 : 0, nieuw);
+      const plek = weg >= 0 ? weg : rijders.length;
+      const nieuw = plek < AANTAL ? nieuweRit(ik, plek) : null;
+      if (nieuw) rijders[plek] = nieuw;
       const opStraat = mensen.filter(({ y }) => Math.abs(y) < 1);
       rijders.forEach((rijder, i) => {
         const klaar = rijder.rit.klaar();

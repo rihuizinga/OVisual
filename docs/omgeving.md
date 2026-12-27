@@ -128,8 +128,8 @@ straat.opruimen();
   met `vereenvoudig` uit `src/lib/wegen/grenzen.ts`; doe je dat per vlak, dan ontstaan er kieren en verdwijnen de randen.
 - De rijbaan ligt 8 centimeter onder de stoep. Die ligt op nul, want daar lopen mensen. De stoeprand is geschat; het water ligt 1,6 meter
   onder de straat, gemeten met de hoogtekaart (AHN) langs de Oude Delft. Bij het Huis van Delft is dat in het echt 2,25 meter.
-- Ligt water ergens duidelijk dieper, dan staat dat in `straat/kaart/waterdiepte.ts`, gemeten met de hoogtekaart. Kies stukken die samen
-  bij bruggen ophouden: al het water hangt aan elkaar, en onder een brug valt het verschil niet op.
+- Ligt water ergens duidelijk dieper, dan staat dat in `straat/kaart/waterdiepte.ts`, gemeten met de hoogtekaart. Het peil moet onder een
+  brug verspringen: in open water zie je dat als een muurtje. Ligt de grens op de kaart ernaast, dan knippen we het water onder de brug.
 - Ook de voet van gebouwen en muren doet mee, anders vallen er gaten waar het 3D-gebouw smaller is dan op de kaart.
 - Plekken van putten, kolken en bomen zijn echt; de maat van een boomspiegel is een gewone maat. Wegmarkering staat niet in de kaart.
 

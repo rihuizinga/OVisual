@@ -5,12 +5,16 @@ import type { Kaartbestand } from '@/services/omgeving/vasteKaart';
 import { pakUit } from '@/lib/wegen/inpakken';
 import { maakNavigatie, straatVloeren } from '../../../navigatie';
 import { maakProjectie } from '../../../spoor/wereld';
+import { STIL } from '../../../wereld/bediening';
 import { maakSpeler } from '../../../wereld/speler';
 import { maakZitten } from '../../../wereld/gebruik/zitten';
 import { leesKaart } from '../../straat/kaart/leesKaart';
+import { ligtOp } from '../../straat/kaart/zoekGrond';
 import { zitplekkenBij } from '../../spullen/zitplekken';
 import { kiesTuin, tuinhindernissen } from '../oudstation/tuin';
 import { maakStationsplein } from '.';
+import { BRUGMIDDEN, brugbolling } from './brug';
+import { naarHoek } from './kies';
 import { pleinvloeren } from './pleinvloeren';
 
 const bestand = kaart as unknown as Kaartbestand;
@@ -67,5 +71,27 @@ test('ligt de tuin hoger, dan kom je er over beide trappen en over de helling', 
     const straat = straatVloeren({ ...grond, plattegrond, naar: maakProjectie(midden), openingen, straal: STRAAL_M });
     const alleen = maakNavigatie({ vloeren: [...straat, ...zonder], hindernissen: tuinhindernissen(tuin, 1.1) });
     expect(alleen.route(BUSPLEIN, terras), soort).not.toBeNull();
+  }
+});
+
+test('van de boogbrug kun je niet in het water lopen', () => {
+  const [hoek, bolling] = [naarHoek(midden), brugbolling(naarHoek(midden))];
+  const { openingen, vloeren } = pleinvloeren(grond, midden)!;
+  const straat = straatVloeren({ ...grond, plattegrond, naar: maakProjectie(midden), openingen, ophoging: bolling, straal: 300 });
+  const navigatie = maakNavigatie({ vloeren: [...straat, ...vloeren] });
+  const wereld = { navigatie, landing: () => null, zweefhoogte: 45 };
+  const water = delen.filter(({ peil }) => peil === 'water');
+  const [x, z] = [BRUGMIDDEN[0] + hoek[0], BRUGMIDDEN[1] + hoek[1]];
+  for (let graden = 0; graden < 360; graden += 15) {
+    const speler = maakSpeler({ x, y: bolling(x, z), z, hoek: 0 });
+    for (let i = 0; i < 120; i++) {
+      speler.ververs(0.05, { ...STIL, vooruit: 1 }, (graden * Math.PI) / 180, 5, wereld);
+      const { x: px, y, z: pz } = speler.stand();
+      const opBrug = delen.some(({ brug, ringen }) => brug && ligtOp([px, pz], ringen));
+      expect(opBrug || !water.some(({ ringen }) => ligtOp([px, pz], ringen)), `${graden}°: ${px.toFixed(1)}, ${pz.toFixed(1)}`).toBe(true);
+      expect(y).toBeGreaterThan(-0.1);
+    }
+    const { x: px, z: pz } = speler.stand();
+    expect(Math.hypot(px - x, pz - z), `${graden}°`).toBeGreaterThan(2);
   }
 });

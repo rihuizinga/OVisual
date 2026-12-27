@@ -5,6 +5,7 @@ import type { Fotobeeld } from '../fotobeeld';
 import { maakGolf } from './hoogte/golf';
 import type { Hoogteligging } from './hoogte/straathoogte';
 import { legInleg } from './inleg';
+import { isMuur, randenLangsBrug, zoekBrughoofden } from './kaart/brughoofd';
 import { knikRanden, maakRandvorm, zoekRanden, type Rand, type Randvorm } from './randen';
 import { snijBij, snijBinnen, snijUit, type Driehoek } from './snijUit';
 import { zoekTinten } from './tint';
@@ -54,7 +55,12 @@ export function bereidStraatVoor({ delen, openingen, straal, ligging }: Straatvr
   const golf = maakGolf(ligging);
   const heel = delen.filter(({ ringen }) => ringen[0]);
   const bol = openingen.flatMap((ring) => driehoeken([[...ring]]));
-  const stukken = heel.flatMap((deel) => splits(deel, snijBij(driehoeken(deel.ringen), straal + DOORLOOP_M)));
+  const hoofden = zoekBrughoofden(heel);
+  const overMuur = hoofden.flatMap(({ ringen }) => driehoeken(ringen));
+  const stukken = [...heel.filter(({ eigenDek }) => !eigenDek), ...hoofden].flatMap((deel) => {
+    const vlakken = snijBij(driehoeken(deel.ringen), straal + DOORLOOP_M);
+    return splits(deel, isMuur(deel) ? snijUit(vlakken, overMuur) : vlakken);
+  });
   const alle = stukken.map(({ deel, vlakken }): Legdeel => (
     { deel, vlakken: golf.vouw(snijUit(vlakken, bol)), richting: deel.richting ?? legrichting(deel.ringen[0]!), tint: null }
   ));
@@ -64,7 +70,8 @@ export function bereidStraatVoor({ delen, openingen, straal, ligging }: Straatvr
   const legdelen = alle.filter(({ vlakken }) => vlakken.length);
   const inOpening = (punt: Punt) => bol.some((vlak) => ligtIn(punt, vlak));
   const randen = knikRanden(
-    zoekRanden(heel, straal + DOORLOOP_M).filter(({ a, b }) => !inOpening([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2])), golf,
+    randenLangsBrug(zoekRanden(heel, straal + DOORLOOP_M), hoofden, heel)
+      .filter(({ a, b }) => !inOpening([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2])), golf,
   );
 
   const rond = (midden: Punt, inleg: readonly Inleg[] = []): Straatuitkomst => {

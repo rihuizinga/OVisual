@@ -45,6 +45,12 @@ interface Opzet {
   vraagBeeld: () => void;
 }
 
+/** Laat weg wat ergens anders wordt gebouwd. Van een brug blijven de uiteinden, want die liggen in de straat. */
+const zonder = (delen: readonly Gronddeel[], weg: ReadonlySet<Gronddeel> = new Set()) => delen.flatMap((deel): Gronddeel[] => {
+  if (!weg.has(deel)) return [deel];
+  return deel.brug ? [{ ...deel, eigenDek: true }] : [];
+});
+
 /** Onder diep water ligt geen foto: op die diepte loopt hij dwars door ruimtes onder de straat, zoals een fietsenstalling. */
 export function ondergrondvlakken(delen: readonly Gronddeel[], openingen: readonly (readonly Punt[])[]) {
   const water = delen.filter(({ peil }) => peil === 'water');
@@ -71,7 +77,7 @@ export function maakBuitengrond(opzet: Opzet) {
   let gemeld = () => {};
   const klaar = new Promise<void>((af) => (gemeld = af));
   const beeld = () => (fotoIsEr(grond.foto) ? (grond.foto.image as HTMLImageElement) : null);
-  const straatdelen = delen.filter((deel) => !plein?.weg.has(deel));
+  const straatdelen = zonder(delen, plein?.weg);
   const rekenaar = maakStraatrekenaar({ delen: straatdelen, openingen, straal, ligging: { midden } }, beeld(), (uit) => {
     vorm.zet(uit);
     onder.visible = true;

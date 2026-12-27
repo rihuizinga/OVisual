@@ -6,6 +6,7 @@ import type { Stand } from '../../../wereld/typen';
 import { maakIndeling } from '../../indeling';
 import { PERRONKIOSK } from '../../indeling/perronkiosk';
 import { maakPlaatser } from '../../plaatsWinkel';
+import { machinePlek } from '../../vorm/balie';
 import { maakAnder, MIDDAG, zetKlok, type Delft } from './delfthulp';
 import { zetPerronkiosk } from './perronplek';
 
@@ -97,4 +98,15 @@ test('na sluitingstijd zakt het rolluik, en dan is er niets meer te koop', { tim
   wacht(90);
   expect(winkels.kioskluiken()).toEqual([1]);
   expect(winkels.mensen()).toEqual([]);
+});
+
+test('het koffieapparaat staat niet tussen jou en wie je helpt, ook niet als je schuin voor de kassa staat', () => {
+  const { meubels, plekken } = maakIndeling({ soort: 'perronkiosk', ...PERRONKIOSK }, vastToeval());
+  const balie = meubels.find(({ soort }) => soort === 'toonbank')!;
+  const links = balie.x + machinePlek(balie).rechts - 0.37;
+  const [helper, midden] = [plekken.personeel[0]!, balie.z + balie.diep / 2];
+  for (const van of [plekken.kassa[0]!, plekken.ophalen!, { x: 0.7, z: 1.5 }]) {
+    const opBalie = helper.x + ((midden - helper.z) / (van.z - helper.z)) * (van.x - helper.x);
+    expect(opBalie + 0.12).toBeLessThan(links);
+  }
 });

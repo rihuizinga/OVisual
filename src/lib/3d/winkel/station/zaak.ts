@@ -4,13 +4,14 @@ import type { Dienst, Klank } from '@/lib/winkel/winkelstaat';
 import type { Opeten } from '@/lib/winkel/opeten';
 import type { Tas } from '@/lib/winkel/tas';
 import type { Omstander, Poorten } from '../../navigatie';
+import { huiskleur } from '../../merken/winkels';
 import type { Stationswinkel } from '../../station/typen';
 import type { Afval } from '../../wereld/afval/afval';
 import type { Plaats } from '../../wereld/typen';
 import { bouwWinkelRustig, IK, verVan } from '../bouwWinkel';
-import type { Winkelsoort } from '../indeling/typen';
 import { zoekRustig, type Wegennet } from '../mensen/wegzoeker';
 import { maakWinkelmensen, type Winkelmens } from '../mensen/winkelmensen';
+import { ZAKEN } from '../indeling/zaken';
 import { maakPlaatser, plaatsWinkel } from '../plaatsWinkel';
 import type { Werk } from '../werk';
 import { maakRolluik } from './rolluik';
@@ -45,14 +46,9 @@ export interface Zaakopzet extends Winkelnieuws {
   poorten?: Poorten | undefined;
 }
 
-const BEZETTING: Record<Winkelsoort, { klanten: number; personeel: number }> = {
-  supermarkt: { klanten: 5, personeel: 1 }, koffie: { klanten: 4, personeel: 2 }, bakker: { klanten: 3, personeel: 1 },
-  kiosk: { klanten: 2, personeel: 1 }, snacks: { klanten: 2, personeel: 0 }, winkel: { klanten: 2, personeel: 1 },
-  grill: { klanten: 3, personeel: 1 }, perronkiosk: { klanten: 2, personeel: 1 },
-};
 /** Hoeveel mensen er in een winkel kunnen zijn. */
 export function bezetting({ soort }: Stationswinkel, drukte: number) {
-  const { klanten, personeel } = BEZETTING[soort!];
+  const { klanten, personeel } = ZAKEN[soort!];
   return { klanten: Math.round(klanten * drukte), personeel };
 }
 
@@ -92,10 +88,10 @@ function maakUitlater({ staat, plekken: { poort } }: ReturnType<typeof plaatsWin
 
 /** De winkel zelf, op zijn plek in het station. */
 function* zetWinkelNeer(winkelpand: Stationswinkel, opzet: Zaakopzet, draagboek: Draagboek, vanPersoneel: (actie: Dienst) => void) {
-  const { id, naam, soort, tint, pand: { plek, ...maat } } = winkelpand;
+  const { id, naam, soort, pand: { plek, ...maat } } = winkelpand;
   const { toeval, tas, afval, opeten, bijMelding, bijKlank } = opzet;
   const gebouwd = yield* bouwWinkelRustig({
-    ...maat, soort: soort!, naam, tint, toeval, tasruimte: tas.ruimte,
+    ...maat, soort: soort!, naam, tint: huiskleur(winkelpand), toeval, tasruimte: tas.ruimte,
     bijGekocht(wie, producten, bon) {
       draagboek.koop(wie, producten, bon);
       if (wie !== IK) return;
@@ -171,7 +167,7 @@ export function* maakZaak(winkel: Stationswinkel, opzet: Zaakopzet) {
   }
 
   return {
-    id, naam, tint: winkel.tint, open, binnen, draagboek, mensen: mensen.mensen,
+    id, naam, tint: huiskleur(winkel), open, binnen, draagboek, mensen: mensen.mensen,
     vloeren: binnen.vloeren,
     ver: (ik: Plaats) => verVan(pand, naarBinnen(ik)),
     leeft: () => leeft, omhoog,

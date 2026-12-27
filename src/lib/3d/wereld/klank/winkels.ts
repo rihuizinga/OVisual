@@ -6,7 +6,7 @@ import type { Plaats } from '@/lib/3d/wereld/typen';
 /** Wat er in een open winkel vanzelf klinkt. Een koelkast blijft ook 's nachts aan, maar zit dan achter het rolluik. */
 const SFEER: Record<NonNullable<Stationswinkel['soort']>, readonly Doorlopendsoort[]> = {
   supermarkt: ['koelkast'], kiosk: ['koelkast'], koffie: ['barista'], bakker: ['oven', 'barista'], snacks: ['koelkast'], winkel: [],
-  grill: ['oven'], perronkiosk: ['barista'],
+  grill: ['oven'], perronkiosk: ['barista'], drogist: [],
 };
 const DICHT = 0.35;
 /** Koelingen en apparaten staan eerder achterin dan bij de ingang. */

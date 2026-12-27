@@ -39,8 +39,13 @@ export function leunOver(stoel: Stand, gang: Plaats, raam?: Plaats): { x: number
   return { x: sin * vooruit + cos * opzij, z: -cos * vooruit + sin * opzij };
 }
 
-/** Een plek die je altijd ziet als je zit, waar je ook heen kijkt. Je stoel zelf zie je niet door je eigen ogen. */
-export function plekOmOpTeStaan(stoel: Stand, gang: Plaats, kijkhoek: number): Plaats {
+/** Een plek die je vanaf je ogen altijd ziet als je zit, waar je ook heen kijkt. Je stoel zelf zie je niet door je eigen ogen. */
+export function plekOmOpTeStaan(stoel: Stand & { raam?: Plaats }, gang: Plaats, kijkhoek: number): Plaats {
+  const oog = leunOver(stoel, gang, stoel.raam);
   const hoek = kijkhoek - Math.sign(naarRaam(stoel, gang)) * NAAST;
-  return { x: stoel.x + Math.sin(hoek) * VOOR_M, y: stoel.y + OOGHOOGTE_ZITTEND_M - OMLAAG_M, z: stoel.z - Math.cos(hoek) * VOOR_M };
+  return {
+    x: stoel.x + oog.x + Math.sin(hoek) * VOOR_M,
+    y: stoel.y + OOGHOOGTE_ZITTEND_M - OMLAAG_M,
+    z: stoel.z + oog.z - Math.cos(hoek) * VOOR_M,
+  };
 }

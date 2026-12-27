@@ -118,8 +118,8 @@ function kassaplekken(meubels: readonly Meubel[]) {
 }
 
 /** Waar de kassa op de toonbank staat, en waar je bestelling klaar komt te staan. */
-export const kassaRechts = ({ breed }: Meubel) => -breed / 2 + Math.min(0.55, breed / 2);
-export const ophaalRechts = ({ breed }: Meubel) => breed / 2 - 0.35;
+export const kassaRechts = ({ breed, apparaatRechts }: Meubel) => -breed / 2 + (apparaatRechts ? 0.3 : Math.min(0.55, breed / 2));
+export const ophaalRechts = ({ breed, apparaatRechts }: Meubel) => breed / 2 - (apparaatRechts ? 1 : 0.35);
 
 const achterBalie = (balie: Meubel, rechts: number): Stand => {
   const [x, z] = inWinkel(balie, rechts, -0.42);

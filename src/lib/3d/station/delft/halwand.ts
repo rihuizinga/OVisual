@@ -13,9 +13,11 @@ export const MOZAIEK_Y = 2.5;
 export const WIT_Y = 3.7;
 /** Zo ver de hal in loopt de bocht van de wand naar het plafond; even breed als de gladde rand daar. */
 const BOCHT_M = 1.45;
+/** Boven de Kiosk is het een grote schelp, op een foto van de eigenaar; de maat is geschat. */
+export const SCHELP_M = 3.6;
 /** Net voor de wand, zodat hij niet gelijk valt met het plafond van de noordhal erachter. */
 const VOOR_M = 0.012;
-const [VAK_M, STAPPEN] = [2.5, 9];
+const [VAK_M, STAPPEN] = [2.5, 12];
 
 /** Dicht stuk wand langs `u` of langs `v`: metalen plint, mozaïek en wit. Je kunt er niet doorheen; `dik` is de ruimte erachter. */
 export function legHalwand(plaats: Bouwplaats, a: Punt, b: Punt, van = 0) {
@@ -30,18 +32,18 @@ export function legHalwand(plaats: Bouwplaats, a: Punt, b: Punt, van = 0) {
 }
 
 /** De gladde witte wand boven winkels en mozaïek, die in een bocht overgaat in het plafond. De hal ligt links van de lijn. */
-export function legBovenwand(plaats: Bouwplaats, a: Punt, b: Punt) {
+export function legBovenwand(plaats: Bouwplaats, a: Punt, b: Punt, bocht = BOCHT_M) {
   const lengte = Math.hypot(b[0] - a[0], b[1] - a[1]);
   const [lv, lu] = [(b[0] - a[0]) / lengte, (b[1] - a[1]) / lengte];
   const vlak = new Oppervlak();
   const kolom = (weg: number) => {
     const op = (naarBinnen: number): Punt => [a[0] + lv * weg + lu * naarBinnen, a[1] + lu * weg - lv * naarBinnen];
-    const top = gewelfhoogte(...op(BOCHT_M)) + 0.02;
+    const top = gewelfhoogte(...op(bocht)) + 0.02;
     const punt = (naarBinnen: number, y: number) => [op(naarBinnen)[0], y, op(naarBinnen)[1]] as const;
     // Een kwart ellips: onderaan gaat hij zonder knik verder waar de wand ophoudt.
     return Array.from({ length: STAPPEN + 1 }, (_, i) => {
       const hoek = (i / STAPPEN) * (Math.PI / 2);
-      return punt(VOOR_M + BOCHT_M * (1 - Math.cos(hoek)), WIT_Y - 0.02 + (top - WIT_Y + 0.02) * Math.sin(hoek));
+      return punt(VOOR_M + bocht * (1 - Math.cos(hoek)), WIT_Y - 0.02 + (top - WIT_Y + 0.02) * Math.sin(hoek));
     });
   };
   const vakken = Math.ceil(lengte / VAK_M);

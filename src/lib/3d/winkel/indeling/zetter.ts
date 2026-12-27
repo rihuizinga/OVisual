@@ -26,7 +26,7 @@ export class Zetter {
     this.half = maat.breed / 2;
   }
 
-  zet(soort: Meubelsoort, plek: Pick<Meubel, 'x' | 'z' | 'hoek' | 'breed' | 'diep' | 'hoog'>, inhoud?: readonly Schapsoort[]) {
+  zet(soort: Meubelsoort, plek: Omit<Meubel, 'id' | 'soort' | 'inhoud'>, inhoud?: readonly Schapsoort[]) {
     if (plek.breed < 0.3) return;
     this.meubels.push({ id: `${soort}-${this.meubels.length}`, soort, ...plek, ...(inhoud && { inhoud }) });
   }

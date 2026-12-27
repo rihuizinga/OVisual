@@ -55,11 +55,12 @@ export function maakMeefietsen({ code, station, speler, kijker, klank, hoorbaar,
   const stalling = station.wereld.stalling ?? null;
   const ondergrond = maakOndergrond({ navigatie: station.navigatie, stalling });
   const fietsen = maakFietsen({
-    station: code, stalling, ...ondergrond,
+    station: code, stalling, ...ondergrond, grond: station.grond,
     bijGeluid: (geluid, plek) => klank.fiets(geluid, { ...plek }),
   });
   const voorzichtig = maakVoorzichtig(drukte);
-  const anderen = maakFietsers({ rijdbaar: ondergrond.rijdbaar, straal: STRAAT_M, ligt: station.straat.ligt, rustig: !magBewegen() });
+  const { grond, straat: { ligt } } = station;
+  const anderen = maakFietsers({ rijdbaar: ondergrond.rijdbaar, straal: STRAAT_M, grond, ligt, rustig: !magBewegen() });
   const maakStil = laatFietsenHoren(klank, {
     hoorbaar, mijn: () => fietsen.actief()?.rijdend() ?? null, aantal: AANTAL, ander: anderen.rijdend,
   });

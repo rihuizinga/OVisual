@@ -19,7 +19,8 @@ export function perronkiosk(maat: Winkelmaat): Opstelling {
   const half = maat.breed / 2 - NAAST_M;
   const naast = -half + VITRINE_M;
   zetter.zet('vitrine', { x: (naast - half) / 2, z: BALIE.z, hoek: NAAR_VOREN, breed: VITRINE_M, diep: BALIE.diep, hoog: 1.3 }, ['brood']);
-  zetter.zet('toonbank', { x: (naast + half) / 2, z: BALIE.z, hoek: NAAR_VOREN, breed: half - naast, diep: BALIE.diep, hoog: 1.02 });
+  const balie = { x: (naast + half) / 2, z: BALIE.z, hoek: NAAR_VOREN, breed: half - naast, diep: BALIE.diep, hoog: 1.02 };
+  zetter.zet('toonbank', { ...balie, apparaatRechts: true });
   // Eerst het werkblad met de kopjes: daarboven hangt het menubord.
   zetter.achter('achterwand', naast + 0.2, half, { diep: 0.36, hoog: 2.2 });
   zetter.achter('achterwand', -half, naast + 0.16, { diep: 0.36, hoog: 2.3 }, ['drinken']);
@@ -28,7 +29,7 @@ export function perronkiosk(maat: Winkelmaat): Opstelling {
 
 const plek = (x: number, z: number, hoek = 0): Stand => ({ x, y: 0, z, hoek });
 
-/** Iedereen staat buiten: links de rij, rechts wie op zijn bestelling wacht. De randen van het perron blijven zo vrij. */
+/** Iedereen staat buiten: links de rij, ernaast wie op zijn bestelling wacht. De randen van het perron blijven zo vrij. */
 export function plekkenVoorLuik(kassa: Stand, ophalen: Stand): Pick<Winkelplekken, 'binnen' | 'buiten' | 'rij' | 'wacht'> {
   return {
     rij: Array.from({ length: MEEST_IN_DE_RIJ }, (_, i) => plek(kassa.x, kassa.z + 1.05 + i * IN_DE_RIJ_M)),

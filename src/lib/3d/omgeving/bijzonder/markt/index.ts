@@ -45,7 +45,7 @@ export function maakMarkt(stand: Gevelstand) {
       maakBouwwerk(voegSamen(stadhuis, waag), vloeiend()), maakBouwwerk(gevels, vloeiend()),
       maakBouwwerk(voegSamen(kerk, orgelkast), vloeiend(), hugo.staatEr),
       maakBouwwerk(oudekerk, vloeiend()), maakTerras(vloeiend()), maakMarktfietsen(), maakDuiven(materiaal, stand.lampen),
-      maakDraaiorgel(materiaal), maakKramen(materiaal, isMarkt(Date.now())),
+      maakDraaiorgel(materiaal), maakKramen(vloeiend(), isMarkt(Date.now())),
     ];
     for (const werk of werken) groep.add(werk.groep);
     return { groep, steen, werken };

@@ -105,7 +105,9 @@ describe('mijn fiets', () => {
     doe('op');
     for (let t = 0; t < 4; t += SEC) ik = fietsen.ververs(SEC, { ...STIL, vooruit: 1 }, ik)!;
     expect(eigen.modus()).toBe('rijden');
+    expect(fietsen.bedienbaar().map(({ naam }) => naam)).toEqual(['Fietsbel']);
     for (let t = 0; t < 4; t += SEC) ik = fietsen.ververs(SEC, { ...STIL, vooruit: eigen.stand().snelheid > 0.2 ? -1 : 0 }, ik)!;
+    expect(fietsen.bedienbaar().flatMap((ding) => ding.handelingen()).map(({ naam }) => naam)).toEqual(['Afstappen', 'Bellen']);
     doe('af');
     doe('standaard');
     expect(fietsen.actief()).toBeNull();
@@ -134,10 +136,11 @@ describe('mijn fiets', () => {
     expect(eigen.groep.position.y - PLEK.y).toBeGreaterThan(1.3);
   });
 
-  it('leent een huurfiets en levert hem weer in', () => {
+  it('huurt een fiets, heeft hem meteen aan de hand en levert hem weer in', () => {
     const { fietsen, doe, stalling } = maakBezoek(null);
     const aantal = stalling.stalling.huurfietsen().length;
-    doe('leen');
+    doe('huur');
+    expect(fietsen.ververs(SEC, STIL, { x: 0, y: 0, z: 0 })).toMatchObject({ gebaar: 'staan', fiets: { aanDeHand: true } });
     expect(stalling.stalling.huurfietsen()).toHaveLength(aantal - 1);
     doe('inleveren');
     expect(stalling.stalling.huurfietsen()).toHaveLength(aantal);
@@ -168,6 +171,44 @@ describe('onthouden', () => {
     const dicht = { getItem: () => { throw new Error('dicht'); }, setItem: () => { throw new Error('vol'); }, removeItem: () => undefined };
     expect(leesFiets(dicht)).toBeNull();
     expect(() => bewaarFiets(fiets, dicht)).not.toThrow();
+  });
+
+  it('vergeet je huurfiets zodra je hem inlevert', () => {
+    maakBezoek().doe('huur');
+    const later = maakBezoek();
+    expect(later.fietsen.gehuurd()).not.toBeNull();
+    later.doe('inleveren');
+    expect(maakBezoek().fietsen.gehuurd()).toBeNull();
+  });
+
+  it('geeft slot en stuur elk hun eigen plek, en in het gangpad alleen vrije rekken', () => {
+    const { fietsen, doe } = maakBezoek(null);
+    const namen = () => fietsen.bedienbaar().filter((ding) => ding.handelingen().length > 0).map(({ naam }) => naam);
+    const bijFiets = () => fietsen.bedienbaar().slice(0, 2).map((ding) => ding.plek());
+    doe('open');
+    const [stuur, slot] = bijFiets() as [Plaats, Plaats];
+    expect(Math.hypot(stuur.x - slot.x, stuur.z - slot.z)).toBeGreaterThan(0.3);
+    expect(stuur.y).toBeGreaterThan(slot.y);
+    doe('pak');
+    fietsen.ververs(SEC, STIL, fietsen.eigen()!.stand());
+    expect(namen().every((naam) => naam.startsWith('Rek '))).toBe(true);
+    expect(namen().length).toBeLessThanOrEqual(2);
+  });
+
+  it('weet na herladen nog waar je huurfiets staat', () => {
+    const eerst = maakBezoek();
+    const aantal = eerst.stalling.stalling.huurfietsen().length;
+    eerst.doe('huur');
+    let ik: Plaats = eerst.fietsen.gehuurd()!.stand();
+    for (let t = 0; t < 9; t += SEC) ik = eerst.fietsen.ververs(SEC, { ...STIL, vooruit: t < 7 ? 1 : 0 }, ik)!;
+    eerst.doe('standaard');
+    const { plaats } = eerst.fietsen.gehuurd()!.geheugen();
+    eerst.fietsen.opruimen();
+    const later = maakBezoek();
+    expect(later.fietsen.gehuurd()!.geheugen().plaats).toEqual(plaats);
+    expect(later.fietsen.actief()).toBeNull();
+    expect(later.stalling.stalling.huurfietsen()).toHaveLength(aantal - 1);
+    expect(later.fietsen.eigen()!.geheugen().type).not.toBe('huurfiets');
   });
 
   it('zegt eerlijk dat je fiets bij een ander station staat', () => {

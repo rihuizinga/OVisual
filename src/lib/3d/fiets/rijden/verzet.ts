@@ -4,6 +4,8 @@ import { halveBasis, vanaf, vrijeWeg, wielen, type Pose } from './plaats';
 const DRAAI_PER_S = 2.4;
 const KRUIMEL_M = 0.3;
 const KRUIMELS = 80;
+/** Vanaf hier kies je zelf een kant. */
+export const ZELF = 0.25;
 const GRADEN = Math.PI / 180;
 
 export interface Zet {
@@ -45,7 +47,7 @@ function leg(pose: Pose, rijdbaar: Rijdbaar, smal: boolean): Pose | null {
 
 /** Welke kant biedt de meeste ruimte? Wie zelf stuurt, kiest. */
 function ruimsteKant(pose: Pose, kant: number, rijdbaar: Rijdbaar): number {
-  if (Math.abs(kant) > 0.25) return Math.sign(kant);
+  if (Math.abs(kant) > ZELF) return Math.sign(kant);
   const ruimte = (richting: number) =>
     [25, 50, 80, 120].reduce((som, graden) => som + vrijeWeg(pose, pose.hoek + richting * graden * GRADEN, 5, rijdbaar), 0);
   return ruimte(1) >= ruimte(-1) ? 1 : -1;
@@ -78,10 +80,11 @@ function maakRijspoor() {
 }
 
 /** Schuift langs een rand door een beetje weg te draaien. */
-function glijd(pose: Pose, { weg, draai }: Zet, grens: number, rijdbaar: Rijdbaar): Pose | null {
+function glijd(pose: Pose, { weg, draai, kant, smal }: Zet, grens: number, rijdbaar: Rijdbaar): Pose | null {
   const eerst = Math.sign(draai) || 1;
   for (const deel of [0.35, 0.7, 1]) {
-    for (const richting of [eerst, -eerst]) {
+    // Lopend omkeren op een smalle stoep: dan nooit de andere kant op.
+    for (const richting of smal && Math.abs(kant) > ZELF ? [eerst] : [eerst, -eerst]) {
       const langs = leg(schuif(pose, weg * 0.8, richting * deel * grens), rijdbaar, true);
       if (langs) return langs;
     }

@@ -17,6 +17,7 @@ import { draagtLinks, zetDraagarm } from './hand/dragen';
 import type { Drager, Personagehouding } from './hand/drager';
 import { BEKER, zetSlok } from './hand/drinken';
 import { maakIncheck } from './hand/inchecken';
+import { maakControle } from './controle/controle';
 import { zetReisgoed } from './hand/reisgoed';
 import type { Draagwijze, Greep } from './hand/vasthouden';
 import { maakHanden } from './hand/klavier';
@@ -85,6 +86,7 @@ function maakToestand(eigen: number) {
     stoel: maakRolstoel(),
     anker: maakAnker(),
     incheck: maakIncheck(),
+    controle: maakControle(),
     plaats: maakPlaats(),
     /** Wat iemand draagt, hoe ver de arm al zo staat, en hoe krom de vingers zijn. */
     last: null as Draagwijze | null,
@@ -227,6 +229,7 @@ function zetBagage(s: Toestand, h: Personagehouding, drager: Drager) {
   else zetReisgoed(pose, drager, vloeiend(s.loop), s.zit, w, thuis);
   legRolstoel(pose, s.stoel, drager.schaal, vrij);
   s.incheck.zet(pose, h.hoek, w * (1 - s.rit.rijdt));
+  s.controle.zet(pose, h.hoek, w * (1 - s.rit.rijdt), drager.bol);
 }
 
 function zetGezicht(s: Toestand, h: Personagehouding, uit: Float32Array, begin: number, sec: number) {
@@ -248,8 +251,10 @@ export function maakBeweger(eigen: number) {
       const leest = nr === VASTHOUDEN.telefoon ? s.incheck.toont() * (1 - s.lagen[VASTHOUDEN.koffie]!) : 0;
       return Math.max(s.lagen[nr]!, leest) * (1 - s.draagt);
     },
-    /** Vertelt wat er in de hand ligt; `null` is niets. */
+    /** Wat iemand bij een kaartcontrole in de hand heeft; `leeg` als de hand onderweg is naar de zak. */
+    controleert: () => s.controle.ding(),
     landt: () => s.anker.landt,
+    /** Vertelt wat er in de hand ligt; `null` is niets. */
     draag(wijze: Draagwijze | null, vingers = s.vingers, slok = BEKER, greep: Greep | null = null) {
       s.last = wijze;
       s.vingers = vingers;
@@ -265,6 +270,7 @@ export function maakBeweger(eigen: number) {
       volg(s, h, sec, drager.schaal);
       if (s.sprong.t >= 0 && !s.sprong.nieuw) [s.fase, s.snelheid, s.loop] = [faseNa(s.sprong), tempoNa(s.sprong), 1];
       s.incheck.volg(h, sec, drager, s.draagt, s.last && s.greep, meteen);
+      s.controle.volg(h, sec, drager.schaal, s.lagen[VASTHOUDEN.telefoon]! > 0.6, meteen);
       volgWerk(s, h, sec, drager, meteen);
       // Eerst op de kruk, dan pas de handen naar de toetsen.
       s.handen.volg(s.plaats.deel < 1 || Math.hypot(...s.plaats.uit) > 0.02 ? undefined : h.handen, h, sec, drager.schaal);
@@ -272,6 +278,7 @@ export function maakBeweger(eigen: number) {
       zetRolstoel(pose, s.stoel, s.tijd, s.eigen, drager.schaal);
       zetLagen(s, drager);
       buigErheen(pose, s.plan, s.zit, drager.gereedschap === 'dweil' || drager.gereedschap === 'grijper' ? s.poetst : 0);
+      s.controle.buig(pose, Math.max(s.zit, s.stoel.zit));
       const [opzij, diep, draai] = s.plaats.uit;
       [lijf.x, lijf.y, lijf.z, lijf.hoek] = [s.rit.x + opzij, s.rit.y, s.rit.z + diep, s.rit.hoek + draai];
       [lijf.schaal, lijf.hoofd] = [drager.schaal, drager.hoofd];

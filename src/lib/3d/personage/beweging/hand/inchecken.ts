@@ -20,7 +20,7 @@ const [VOORAF_S, BEREIK_M] = [0.5, 0.75];
 /** Voorbij de lezer gaat de arm weer omlaag. */
 const VOORBIJ_M = 0.12;
 /** Midden van de telefoon in de hand, vanaf de pols: van de palm af en langs de vingers. */
-const TELEFOON: Greep = { huid: 0.031, diep: 0, langs: 0.1, duim: 0 };
+export const TELEFOON: Greep = { huid: 0.031, diep: 0, langs: 0.1, duim: 0 };
 /** Zo ver blijft een ding van het glas van een scanner. Bij papier zitten de vingers eronder en is meer ruimte nodig. */
 const [VRIJ_M, VRIJ_PAPIER_M] = [0.02, 0.055];
 /** Waar de schouder zit; en verder dan dit reiken naar een scanner kan alleen met een gebogen rug. */
@@ -29,8 +29,10 @@ const [SCHOUDER, GEMAKKELIJK] = [[0.17, 1.4], 0.45] as const;
 const HOUDT_S = 0.7;
 /** Verder dan dit strekt niemand zijn arm. */
 const REIKT_M = 0.6;
+/** De kant waar de elleboog heen wijst. */
+const ELLEBOOG: V3 = [0.55, -0.85, 0.3];
 
-interface Handstand {
+export interface Handstand {
   vingers: V3;
   palm: V3;
 }
@@ -38,9 +40,10 @@ interface Handstand {
 const PLAT: Handstand = { vingers: [-0.17, -0.17, -0.97], palm: [0, -0.985, 0.173] };
 /** De hand voor een glas dat naar je toe kijkt: vingers omhoog, palm ernaartoe. */
 const STAAND: Handstand = { vingers: [-0.1, 0.975, -0.2], palm: [0, -0.2, -0.98] };
-const VAST = { knokkels: 0.32, toppen: 0.3, duim: 0.35 };
+export const VAST = { knokkels: 0.32, toppen: 0.3, duim: 0.35 };
 
 const doel = new Float32Array(3);
+const naarLezer = new Float64Array(3);
 const hand = new Float64Array(9);
 const [s, c] = [Math.sin(ARMHOEK), Math.cos(ARMHOEK)];
 
@@ -62,6 +65,29 @@ function zetStand(hoek: number, kant: 1 | -1, { vingers, palm }: Handstand) {
     hand[r * 3 + 1] = -v * c - p * s;
     hand[r * 3 + 2] = -duim;
   }
+}
+
+/** Brengt wat er in de hand zit met zijn midden naar `wereld`, met de hand in een vaste stand. Pas nadat het skelet staat. */
+export function brengHand(
+  p: Pose, links: boolean, w: number, hoek: number, stand: Handstand, greep: Greep, dik: number, wereld: ArrayLike<number>,
+) {
+  const [arm, eerste, kant] = links ? ([POSE.armL, BOT.schouderL, -1] as const) : ([POSE.armR, BOT.schouderR, 1] as const);
+  zetStand(hoek, kant, stand);
+  const boven = (eerste + 1) * BOTMAAT;
+  let ver = 0;
+  for (let r = 0; r < 3; r++) {
+    // Van het midden van het ding terug naar de pols.
+    const langs = hand[r * 3]! * kant * s - hand[r * 3 + 1]! * c;
+    const af = -hand[r * 3]! * kant * c - hand[r * 3 + 1]! * s;
+    plek[r] = wereld[r]! - (langs * greep.langs + af * dik - hand[r * 3 + 2]! * greep.duim) * maat - B[boven + r * 4 + 3]!;
+    ver += plek[r]! ** 2;
+  }
+  // Is het nog te ver, dan wijst de arm er alvast naar.
+  const deel = Math.min(1, (REIKT_M * maat) / Math.sqrt(ver || 1));
+  for (let r = 0; r < 3; r++) plek[r] = B[boven + r * 4 + 3]! + plek[r]! * deel;
+  reikNaarPlek(p, links, w, ELLEBOOG);
+  draaiNaar(eerste + 4, hand, w);
+  zetVingerbotten(p, arm, eerste, kant);
 }
 
 /** Iemand houdt zijn telefoon voor een lezer, stilstaand of in het voorbijgaan, of wat hij vasthoudt voor een scanner. */
@@ -110,27 +136,13 @@ export function maakIncheck() {
     zet(p: Pose, hoek: number, vrij: number) {
       const [{ links, greep, stand }, w] = [zelf, vloeiend(zelf.uit) * vrij];
       if (w <= 0) return;
-      const [arm, eerste, kant] = links ? ([POSE.armL, BOT.schouderL, -1] as const) : ([POSE.armR, BOT.schouderR, 1] as const);
       if (greep === TELEFOON) zetVingers(p, links, VAST, w);
-      zetStand(hoek, kant, stand);
       const dik = greep === TELEFOON ? greep.huid : greep.huid + (2 * greep.diep + (greep.duim > 0 ? VRIJ_PAPIER_M : VRIJ_M)) / maat;
       const mee = zelf.achter * maat;
-      const wereld = [lezer.x + Math.sin(hoek) * mee, lezer.y, lezer.z - Math.cos(hoek) * mee];
-      const boven = (eerste + 1) * BOTMAAT;
-      let ver = 0;
-      for (let r = 0; r < 3; r++) {
-        // Van het midden van het ding terug naar de pols.
-        const langs = hand[r * 3]! * kant * s - hand[r * 3 + 1]! * c;
-        const af = -hand[r * 3]! * kant * c - hand[r * 3 + 1]! * s;
-        plek[r] = wereld[r]! - (langs * greep.langs + af * dik - hand[r * 3 + 2]! * greep.duim) * maat - B[boven + r * 4 + 3]!;
-        ver += plek[r]! ** 2;
-      }
-      // Is de lezer nog te ver, dan wijst de arm er alvast naar.
-      const deel = Math.min(1, (REIKT_M * maat) / Math.sqrt(ver || 1));
-      for (let r = 0; r < 3; r++) plek[r] = B[boven + r * 4 + 3]! + plek[r]! * deel;
-      reikNaarPlek(p, links, w, [0.55, -0.85, 0.3]);
-      draaiNaar(eerste + 4, hand, w);
-      zetVingerbotten(p, arm, eerste, kant);
+      naarLezer[0] = lezer.x + Math.sin(hoek) * mee;
+      naarLezer[1] = lezer.y;
+      naarLezer[2] = lezer.z - Math.cos(hoek) * mee;
+      brengHand(p, links, w, hoek, stand, greep, dik, naarLezer);
     },
   };
   return zelf;

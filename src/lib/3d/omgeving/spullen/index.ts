@@ -67,14 +67,16 @@ export function maakSpullen(opzet: Opzet) {
       const isJong = (plek: Punt) => !!plein?.opPlein(plek) || !!buurt?.opPlein(plek);
       const vanKaart = zetNeer(plekken, midden, zoek, vrij, isJong).map((ding) => buurt?.kies(ding) ?? ding);
       const erbij = (buurt?.dingen ?? []).filter(({ x, z }) => open([x, z]) && isBegaanbaar(zoek([x, z])));
-      const dingen = [...vanKaart, ...erbij, ...fietsen].map((ding) =>
-        ({ ...ding, y: golf.hoogte([ding.x, ding.z], ding.y) + (plein?.bolling(ding.x, ding.z) ?? 0) }));
+      // Wat in de weg staat meten we vanaf de straat: de wereld telt de hoogte van de straat er zelf bij op.
+      const vanafStraat = [...vanKaart, ...erbij, ...fietsen]
+        .map((ding) => ({ ...ding, y: ding.y + (plein?.bolling(ding.x, ding.z) ?? 0) }));
+      const dingen = vanafStraat.map((ding) => ({ ...ding, y: golf.hoogte([ding.x, ding.z], ding.y) }));
       banken = [...maakZitplekken(dingen), ...(plein?.zitplekken ?? [])];
       beeld = maakStraatspullen(dingen, zoek, golf, maand);
       beeld.zetLampen(lampen);
       groep.add(beeld.groep);
       bijInleg(naarInleg(plekken, midden));
-      return [...maakHindernissen(dingen, zoek), ...(plein?.hindernissen ?? [])];
+      return [...maakHindernissen(vanafStraat, zoek), ...(plein?.hindernissen ?? [])];
     },
     /** Elk beeld, met de plek van de camera: kiest per boom en bank hoe fijn hij getekend wordt. */
     ververs: (camera: Plaats) => beeld?.ververs(camera),

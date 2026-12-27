@@ -26,7 +26,7 @@ export function grill(maat: Winkelmaat): Opstelling {
   const lang = metBank ? Math.min(3.6, breed * 0.52) : breed - 1.4;
   const balie = half - NAAST_M - lang / 2;
   zetter.zet('toonbank', { x: balie, z: -diep + BALIE_VOOR_M, hoek: NAAR_VOREN, breed: lang, diep: BALIE_DIEP_M, hoog: 1.02 });
-  // Rechts achterin het spit, zodat je het vanuit de hal ziet draaien.
+  // Rechts achterin wordt gekookt, zodat je het vanuit de hal al ziet.
   const rechts = half - HOEK_M;
   zetter.achter('grill', rechts - GRILL.breed, rechts, GRILL);
   zetter.achter('achterwand', balie - lang / 2, rechts - GRILL.breed - 0.04, { diep: 0.36, hoog: 2.2 });

@@ -1,10 +1,11 @@
 import type { Afvalsoort } from '../3d/wereld/afval/afval';
+import { BURGERZAAK } from './waren/burgerzaak';
 import { DROGIST } from './waren/drogist';
 import type { Rij, Warengroep } from './waren/rij';
 
 /** Waar iets in de winkel ligt. */
 export type Schapsoort = 'drinken' | 'vers' | 'brood' | 'fruit' | 'snack' | 'lezen' | 'heet' | 'luik' | 'cadeau' | 'grill'
-  | 'verzorging' | 'gezond';
+  | 'verzorging' | 'gezond' | 'burger';
 export type Vorm = 'fles' | 'blik' | 'beker' | 'driehoek' | 'broodje' | 'bak' | 'zak' | 'doos' | 'bol' | 'banaan'
   | 'croissant' | 'donut' | 'flap';
 
@@ -150,7 +151,7 @@ const GROEPEN: readonly Warengroep[] = [
   ['drinken', 'drinken', 4, DRINKEN], ['vers', 'eten', 4, VERS], ['snack', 'eten', 4, SNACK], ['fruit', 'eten', 3, LOS],
   ['brood', 'eten', 3, BROOD], ['lezen', 'bewaren', 1, LEZEN], ['heet', 'drinken', 4, HEET], ['luik', 'eten', 3, LUIK],
   ['cadeau', 'bewaren', 1, CADEAU], ['grill', 'eten', 5, GRILL],
-  ...DROGIST,
+  ...DROGIST, ...BURGERZAAK,
 ];
 
 const maakProduct = (schap: Schapsoort, manier: Product['manier'], happen: number, rij: Rij): Product => {

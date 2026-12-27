@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { expect, test, vi } from 'vitest';
-import { knipInVakken, verdeelInVakken } from './vakken';
+import { PER_RAND } from './pand/pakIn';
+import { isVak, knipInVakken, verdeelInVakken } from './vakken';
 
 /** Losse driehoeken van een meter, op de gegeven plekken. */
 function maakTegel(plekken: readonly (readonly [number, number])[]) {
@@ -11,7 +12,10 @@ function maakTegel(plekken: readonly (readonly [number, number])[]) {
 }
 
 const VERSPREID = [[0, 0], [2, 2], [200, 0], [0, 200], [200, 200]] as const;
-const vakkenVan = (tegel: THREE.Mesh) => tegel.children as THREE.Mesh[];
+const vakkenVan = (tegel: THREE.Mesh) => tegel.children.filter(isVak) as THREE.Mesh[];
+const isGroot = ({ userData }: THREE.Object3D) => userData.groot === true;
+const hoekenIn = ({ geometry: { index, drawRange } }: THREE.Mesh) =>
+  [...index!.array.slice(drawRange.start, drawRange.start + drawRange.count)];
 
 test('een lichte tegel blijft heel, want elk vak kost een tekenopdracht', () => {
   const tegel = maakTegel(VERSPREID);
@@ -24,14 +28,28 @@ test('elke driehoek zit in precies één vak, binnen de grens van dat vak', () =
   const vakken = verdeelInVakken(tegel.geometry, 1);
   expect(vakken.length).toBeGreaterThan(3);
   expect(vakken.flatMap(({ hoeken }) => hoeken).sort((a, b) => a - b)).toEqual(Array.from({ length: 15 }, (_, i) => i));
-  knipInVakken(tegel);
+  knipInVakken(tegel, 1);
   const plek = tegel.geometry.getAttribute('position');
-  for (const { geometry } of vakkenVan(tegel)) {
-    for (const hoek of geometry.index!.array) {
+  for (const vak of vakkenVan(tegel)) {
+    for (const hoek of hoekenIn(vak)) {
       const punt = new THREE.Vector3().fromBufferAttribute(plek, hoek);
-      expect(geometry.boundingSphere!.distanceToPoint(punt)).toBeLessThan(1e-3);
+      expect(vak.geometry.boundingSphere!.distanceToPoint(punt)).toBeLessThan(1e-3);
     }
   }
+});
+
+test('van bovenaf en vanaf de straat teken je elke driehoek precies één keer, van bovenaf in minder opdrachten', () => {
+  const tegel = maakTegel(Array.from({ length: 64 }, (_, i) => [(i % 8) * 20, Math.floor(i / 8) * 20] as const));
+  // Elke tweede driehoek is los dakwerk.
+  const zijden = Float32Array.from({ length: 192 * 2 }, (_, i) => (Math.floor(i / 6) % 2 ? Math.round(0.02 * PER_RAND) : 0));
+  tegel.geometry.setAttribute('zijden', new THREE.BufferAttribute(zijden, 2));
+  knipInVakken(tegel, 4);
+  const alles = Array.from({ length: 192 }, (_, i) => i);
+  const straat = vakkenVan(tegel).filter((vak) => !isGroot(vak));
+  const lucht = vakkenVan(tegel).filter(({ userData }) => userData.inGroot !== true);
+  for (const deel of [straat, lucht]) expect(deel.flatMap(hoekenIn).sort((a, b) => a - b)).toEqual(alles);
+  expect(lucht.length).toBeLessThan(straat.length * 0.6);
+  expect(new Set(vakkenVan(tegel).map(({ geometry }) => geometry.index)).size).toBe(1);
 });
 
 test('de hal boven het spoor houdt haar eigen materiaal, zodat ze los uit kan', () => {
@@ -42,7 +60,7 @@ test('de hal boven het spoor houdt haar eigen materiaal, zodat ze los uit kan', 
   tegel.geometry.addGroup(3, 12, 1);
   knipInVakken(tegel);
   const van = (materiaal: THREE.Material) => vakkenVan(tegel).filter((vak) => vak.material === materiaal)
-    .reduce((som, { geometry }) => som + geometry.index!.count, 0);
+    .reduce((som, vak) => som + hoekenIn(vak).length, 0);
   expect([van(gewoon), van(hal)]).toEqual([3, 12]);
 });
 

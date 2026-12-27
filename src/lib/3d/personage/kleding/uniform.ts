@@ -31,6 +31,23 @@ function mouwlogo(bouw: Bouwsel) {
   }
 }
 
+/** Afwerking van de blazer van de service: een duidelijk logo op de borst en op allebei de mouwen. */
+export function servicelogo(bouw: Bouwsel, veld: Veld) {
+  lapje(bouw, veld, [0.95, 0.862], [1.312, 1.266], STOF.merk, 0.006);
+  mouwlogo(bouw);
+}
+
+/** Twee gele banden om elke mouw van een politiejas. */
+export const politiemouw = (langs: number) => (langs > 0.2 && langs < 0.265 ? STOF.band : STOF.jas);
+
+/** Afwerking van een politiejas: een gele baan rond de borst, met voor en achter het opschrift. */
+export function politie(bouw: Bouwsel, veld: Veld) {
+  const baan = (u: number, v: number) => opStof(veld, u, meng(1.245, 1.165, v), 0.0035);
+  bouw.lap({ kolommen: 40, rijen: 4, punt: baan }, { stof: STOF.band, weeg: weegRomp });
+  lapje(bouw, veld, [0.076, -0.076], [1.242, 1.168], STOF.opschrift, 0.011);
+  lapje(bouw, veld, [0.6, 0.4], [1.256, 1.158], STOF.opschrift, 0.009);
+}
+
 /** Afwerking van de uniformjas: revers, metalen knopen, logo's, een naamplaatje en een fluit aan een koord. */
 export function uniform(bouw: Bouwsel, veld: Veld, opening: Opening) {
   revers(bouw, veld, opening, 1.16, 0.05);

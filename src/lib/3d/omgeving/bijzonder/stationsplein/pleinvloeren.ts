@@ -33,5 +33,7 @@ export function pleinvloeren({ wegdelen, terrein }: Grond, midden: Coordinaat, t
   const paden = tuin ? [...tuin.grind, ...tuin.natuursteen].map(({ ringen }, i) => vlak(`tuinpad-${i}`, ringen, tuinhoog)) : [];
   const opgangen = tuin ? maakOpgangen(tuin, tuinhoog) : [];
   const vloeren = [...treden, ...drempels, ...paden, ...opgangvloeren(opgangen), ...opgangdrempels(opgangen)];
-  return { openingen: vloeren.map(({ vlak: rand }) => [...rand]), vloeren };
+  // De plantvakken zijn hoge bakken: daar ligt geen gras op straathoogte onder.
+  const bakken = tuin ? tuin.bedden.map(([rand]) => rand!) : [];
+  return { openingen: [...vloeren.map(({ vlak: rand }) => [...rand]), ...bakken], vloeren };
 }

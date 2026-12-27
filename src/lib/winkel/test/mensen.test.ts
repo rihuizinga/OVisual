@@ -17,6 +17,15 @@ describe('klanten', () => {
     expect(speelNa(maakRuimte(), 30, { tussen: 1, seconden: 1800 }).over).toBe(0);
   });
 
+  it('laten de kassa vrij waar jij nog voor staat, en rekenen allemaal bij de andere af', () => {
+    const winkel = maakRuimte();
+    winkel.staat.versperd = 0;
+    expect(speelNa(winkel, 12, { tussen: 6, personeel: 1, seconden: 1800 }).over).toBe(0);
+    const [mijn, andere] = winkel.staat.kassas;
+    expect(mijn!.versie).toBe(0);
+    expect(andere!.versie).toBeGreaterThan(0);
+  });
+
   it('halen koffie aan de balie', () => {
     const staat = maakStaat({ poort: false, kassas: ['k1'] });
     const winkel = maakRuimte({ zelfscan: false, kaart: ['koffie', 'latte'], vakken: [], staat });

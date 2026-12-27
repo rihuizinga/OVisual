@@ -32,6 +32,11 @@ export interface Drager {
   gereedschap?: Gereedschap;
 }
 
+export interface Tilt {
+  rechts?: Plaats;
+  links?: Plaats;
+}
+
 /** Een houding, met eventueel zitten terwijl iemand praat, belt of koffie drinkt. */
 export interface Personagehouding extends Houding {
   zit?: boolean;
@@ -42,6 +47,8 @@ export interface Personagehouding extends Houding {
   zitvlak?: Zitvlak;
   /** Waar de hand heen gaat bij drukken, pakken, weggooien, handen wassen en schoonmaken: een plek in de wereld. */
   reik?: Plaats;
+  /** Houdt iets groots vast dat zelf beweegt, zoals een loopplank: per hand een plek in de wereld. Het lijf buigt mee. */
+  tilt?: Tilt;
   /** Waar iemand zijn telefoon houdt om in te checken: vlak boven de lezer, in de wereld. Kan stilstaand en in het voorbijgaan. */
   lezer?: Plaats;
   /**

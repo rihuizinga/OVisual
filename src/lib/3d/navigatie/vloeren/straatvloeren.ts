@@ -7,7 +7,9 @@ import { maakVlakvraag } from '../rand';
 import { voltooi, type Werk } from '../werk';
 import { RIJBAAN } from '../zoektocht';
 import { brughoofden, MUUR_M } from './brughoofd';
+import { hoogteOpen, isOpen, OPEN, openGrond } from './open';
 import { werkOversteken } from './oversteken';
+import { werkVerhard } from './verhard';
 
 export interface Straatkaart {
   /** Antwoorden van `/api/wegdelen` en `/api/terrein`. */
@@ -42,7 +44,8 @@ export const magTeVoet = (functie: string | null): boolean => STOEP.has(functie 
 
 const LAGEN: readonly [RegExp, Looplaag][] = [
   [/tegel/, 'tegel'], [/klinkers|straatstenen/, 'klinker'], [/asfalt|gesloten verharding|kunststof/, 'asfalt'],
-  [/grind|gravel|schelpen|puin|half verhard/, 'grind'], [/zand|onverhard|boomschors/, 'zand'], [/gras/, 'gras'],
+  [/grind|gravel|schelpen|puin|half verhard/, 'grind'], [/zand|onverhard|boomschors/, 'zand'], 
+  [/gras|groen|heesters|plant|struik|rozen|bodembedekkers/, 'gras'],
 ];
 const laagVan = (oppervlak: string | null): Looplaag => LAGEN.find(([woord]) => woord.test(oppervlak ?? ''))?.[1] ?? 'steen';
 
@@ -161,6 +164,8 @@ const isRijden = ({ functie }: Wegdeel) => RIJDEN.test(functie ?? '');
 const maakVloer = (naam: string, y: number) => ({ ringen: [vlak, ...gaten], oppervlak }: Vlak, i: number | string): Vloer =>
   ({ id: `${naam}${i}`, soort: 'straat', vlak: vlak!, gaten, laag: laagVan(oppervlak), hoogte: () => y });
 const [stoepvloer, rijvloer] = [maakVloer('stoep:', 0), maakVloer(RIJBAAN, RIJBAAN_Y)];
+const openvloer = (vlak: Vlak, i: number | string) => maakVloer(OPEN, hoogteOpen(vlak, RIJBAAN_Y))(vlak, i);
+
 
 /** Laat een vloer op straat meegaan met de grond, of met de brug waar hij op ligt. */
 export const metOphoging = (ophoging: Straatkaart['ophoging']) => (vloer: Vloer): Vloer =>
@@ -168,14 +173,16 @@ export const metOphoging = (ophoging: Straatkaart['ophoging']) => (vloer: Vloer)
 
 /**
  * De straat rond een station als vloer: stoepen, pleinen en voetgangersgebied, met de rijbaan als laatste keus.
- * Spoor, water, tuinen en gebouwen krijgen geen vloer, en de trambaan alleen waar een looppad erover gaat.
+ * Spoor, water en gebouwen krijgen geen vloer. Gras, erven en de trambaan zijn open grond, zie `open.ts`.
  */
 export function* werkStraatVloeren(kaart: Straatkaart): Werk<Vloer[]> {
-  const vlakken = yield* leesVlakken(kaart);
+  const wegdelen = [...kaart.wegdelen, ...(yield* werkVerhard(kaart, isStoep))];
+  const vlakken = yield* leesVlakken({ ...kaart, wegdelen });
+  const open = yield* leesVlakken({ ...kaart, wegdelen: openGrond(kaart, wegdelen) });
   const rijbanen = vlakken.filter(isRijden);
   yield;
   const over = yield* oversteken(kaart, vlakken, rijbanen);
-  return [...vlakken.filter(isStoep).map(stoepvloer), ...rijbanen.map(rijvloer), ...over]
+  return [...vlakken.filter(isStoep).map(stoepvloer), ...rijbanen.map(rijvloer), ...over, ...open.map(openvloer)]
     .map(maakGatenzoeker(kaart.openingen))
     .map(metOphoging(kaart.ophoging));
 }
@@ -232,7 +239,9 @@ function* verreOversteken(kaart: Straatkaart, naam: string): Werk<Vloer[]> {
  * Een stuk op de grens ligt er voor een deel dubbel: precies op dezelfde hoogte, dus daar merk je niets van.
  */
 export function* straatStukken(kaart: Straatkaart, naam = 'ver'): Werk<Straatstuk[]> {
-  const { wegdelen, terrein, naar, openingen, ophoging, straal = 180 } = kaart;
+  const { terrein, naar, openingen, ophoging, straal = 180 } = kaart;
+  const wegen = [...kaart.wegdelen, ...(yield* werkVerhard(kaart, isStoep))];
+  const wegdelen = [...wegen, ...openGrond(kaart, wegen)];
   const meters: Meters = (randen) => randen.map((rand) => rand.slice(1).map(([lat, lng]) => naar([lat, lng])));
   const lees = maakLezer(terrein, meters);
   const [metGaten, bol] = [maakGatenzoeker(openingen), metOphoging(ophoging)];
@@ -240,8 +249,8 @@ export function* straatStukken(kaart: Straatkaart, naam = 'ver'): Werk<Straatstu
   for (const [i, deel] of wegdelen.entries()) {
     if (i % HAP === 0) yield;
     const [stoep, [buiten = []]] = [isStoep(deel), meters(deel.randen.slice(0, 1))];
-    if ((!stoep && !isRijden(deel)) || buiten.length < 3) continue;
-    const vloer = stoep ? stoepvloer : rijvloer;
+    const vloer = stoep ? stoepvloer : isRijden(deel) ? rijvloer : isOpen(deel) ? openvloer : null;
+    if (!vloer || buiten.length < 3) continue;
     const [x1, x2, z1, z2] = kader(buiten);
     // Een brug loopt nog een stukje door over de kademuur.
     const extra = deel.hoogte > 0 ? MUUR_M + 1 : 0;

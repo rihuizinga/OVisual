@@ -8,6 +8,7 @@ import { useOphalen } from '@/lib/useOphalen';
 import { omgevingService } from '@/services/omgeving/omgevingService';
 import { ovService } from '@/services/ov/ovService';
 import { useWeer } from '@/services/ov/useWeer';
+import { laatDoorlopen } from './beeld/laatDoorlopen';
 import { useHaltevertrekken } from './ophalen/useHaltevertrekken';
 import { useStraat } from './ophalen/useStraat';
 import { haalStation } from './ophalen/wereldbron';
@@ -15,6 +16,7 @@ import styles from './Wereld.module.css';
 import type { Personagevenster } from './Omkleden';
 import { Inchecktteken } from './Incheckstand';
 import { Volgendehalte, treinsoort, type Meerit } from './Ritstand';
+import type { Wereldinvoer } from './useWereld';
 import { WereldBeeld } from './WereldBeeld';
 
 interface Props {
@@ -24,12 +26,14 @@ interface Props {
   onVliegen: () => void;
   /** Venster om je personage samen te stellen; dat hoort bij een andere functie. */
   personage: Personagevenster;
+  /** Hier staat waar je was, als je van een ander scherm terugkomt. */
+  briefje: Wereldinvoer['briefje'];
 }
 
 const VERVERS_MS = 30_000;
 
 /** De wereld van OVisual, over het hele scherm. */
-export function WereldScherm({ station, onTerug, onVliegen, personage }: Props) {
+export function WereldScherm({ station, onTerug, onVliegen, personage, briefje }: Props) {
   const { id: begin, naam: beginnaam } = station;
   const { data, fout, bezig, vernieuw } = useOphalen(
     useCallback((signal: AbortSignal) => haalStation(begin, beginnaam, signal), [begin, beginnaam]),
@@ -66,11 +70,11 @@ export function WereldScherm({ station, onTerug, onVliegen, personage }: Props) 
   );
 
   return (
-    <section className={styles.wereld}>
+    <section ref={laatDoorlopen} className={styles.wereld} data-kader="">
       {data && (
         <WereldBeeld
           gegevens={data}
-          {...{ kaart, spullen, weer, vertrekken, haltevertrekken, personage, onVliegen }}
+          {...{ kaart, spullen, weer, vertrekken, haltevertrekken, personage, onVliegen, briefje }}
           onIncheck={setIngecheckt}
           onRit={setRit}
           onStation={setHier}

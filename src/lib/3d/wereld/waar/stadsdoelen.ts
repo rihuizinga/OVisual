@@ -26,12 +26,12 @@ export const STADSDOELEN: Readonly<Record<string, readonly Stadsdoel[]>> = {
 const HIER_M = 35;
 
 /** Bij welke bekende plek in de stad je bent, zoals "op de Markt"; null als er geen in de buurt is. */
-export function stadsplek(midden: Coordinaat, code: string): (plek: Pick<Plaats, 'x' | 'z'>) => string | null {
+export function stadsplek(midden: Coordinaat, code: string, bij = HIER_M): (plek: Pick<Plaats, 'x' | 'z'>) => string | null {
   const naar = maakProjectie(midden);
   const plekken = (STADSDOELEN[code] ?? []).map(({ hier, plek }) => ({ hier, midden: naar(plek) }));
   return ({ x, z }) => {
     const [dichtst] = plekken.map(({ hier, midden: [a, b] }) => ({ hier, ver: Math.hypot(a - x, b - z) })).sort((a, b) => a.ver - b.ver);
-    return dichtst && dichtst.ver < HIER_M ? dichtst.hier : null;
+    return dichtst && dichtst.ver < bij ? dichtst.hier : null;
   };
 }
 

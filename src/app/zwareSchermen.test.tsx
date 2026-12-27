@@ -4,12 +4,15 @@ import { App } from './App';
 
 /** De schermen worden pas geladen als je ze opent. */
 const RUIM = { timeout: 10_000 };
-const leven = vi.hoisted(() => ({ weg: 0 }));
+const leven = vi.hoisted(() => ({ weg: 0, briefjes: [] as unknown[] }));
 
 vi.mock('@/features/wereld', async () => {
   const { useEffect } = await import('react');
-  const WereldScherm = ({ onVliegen }: { onVliegen: () => void }) => {
-    useEffect(() => () => void leven.weg++, []);
+  const WereldScherm = ({ onVliegen, briefje }: { onVliegen: () => void; briefje: unknown }) => {
+    useEffect(() => {
+      leven.briefjes.push(briefje);
+      return () => void leven.weg++;
+    }, [briefje]);
     return <button type="button" data-testid="wereld" onClick={onVliegen}>Vlieg</button>;
   };
   return { WereldScherm };
@@ -34,4 +37,7 @@ test('ga je van de wereld naar de vliegkaart, dan blijft er niets van de wereld 
   expect(leven.weg).toBe(1);
   await klik(terug);
   expect(await screen.findByTestId('wereld', {}, RUIM)).toBeTruthy();
+  // Op hetzelfde briefje staat waar je was.
+  expect(leven.briefjes).toHaveLength(2);
+  expect(leven.briefjes[1]).toBe(leven.briefjes[0]);
 }, 30_000);

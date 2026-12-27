@@ -1,6 +1,6 @@
 import { past, type Omgeving } from './omgeving';
 import type { Geheugen, Ontmoeting } from './geheugen';
-import type { Dienstactie, Dienstzinnen, Gesprek, Persoon, Voorwaarden } from './typen';
+import type { Dienstactie, Dienstzinnen, Gebeurtenis, Gesprek, Persoon, Voorwaarden } from './typen';
 import { VERDER, WEERZIEN, WEERZIEN_ZONDER, WEIGERT } from './zinnen';
 
 export type Toeval = () => number;
@@ -10,6 +10,13 @@ export const kiesUit = <T>(lijst: readonly T[], toeval: Toeval): T => lijst[Math
 export type Aanbod =
   | { soort: 'gesprek'; gesprek: Gesprek; vanaf: string; inleiding: readonly string[] }
   | { soort: 'weigert'; zegt: string };
+
+/** Komt iemand hiervoor naar je toe, dan gaat het daar eerst over. Het belangrijkste staat vooraan. */
+const EERST: readonly Gebeurtenis[] = ['zwartrijden', 'fietsdiefstal', 'fietsTerug', 'kaartcontrole'];
+
+/** In de stad praat niemand over het perron. Wie voor jou komt, zoals de politie, begint overal. */
+const hoortHier = ({ als }: Gesprek, { plek }: Omgeving) =>
+  plek !== 'stad' || Boolean(als?.plek?.includes('stad') || (als?.gebeurt && EERST.includes(als.gebeurt)));
 
 /** Recent gevoerde gesprekken komen pas terug als er niets nieuws meer is. */
 function minstGehoord(lijst: readonly Gesprek[], gehad: readonly string[]): Gesprek[] {
@@ -36,12 +43,14 @@ function passend(lijst: readonly Gesprek[], nu: Omgeving, persoon: Persoon, gehe
     && deel.rol === persoon.rol
     && (!deel.kenmerk || deel.kenmerk === persoon.kenmerk)
     && (!deel.leeftijd || deel.leeftijd.includes(persoon.leeftijd))
+    && hoortHier(deel, nu)
     && past(deel.als, nu, eerder?.afgerond)
     && deel.id !== eerder?.gesprek
     && (!eerder || deel.los || deel.als?.na || persoon.rol));
-  // Staat de conducteur voor je om je kaartje te zien, dan gaat het daar eerst over.
-  const controle = kan.filter(({ als }) => als?.gebeurt === 'kaartcontrole');
-  if (controle.length > 0) return minstGehoord(controle, geheugen.gehad);
+  for (const zaak of EERST) {
+    const hierover = kan.filter(({ als }) => als?.gebeurt === zaak);
+    if (hierover.length > 0) return minstGehoord(hierover, geheugen.gehad);
+  }
   const eigen = kan.filter((deel) => !deel.aard || deel.aard.includes(persoon.aard));
   const vervolg = eigen.concat(kan).filter((deel) => deel.als?.na && !geheugen.gehad.includes(deel.id));
   if (vervolg.length > 0) return vervolg.slice(0, 1);
@@ -59,12 +68,16 @@ function terugzien(lijst: readonly Gesprek[], eerder: Ontmoeting, toeval: Toeval
 export function kiesGesprek(
   lijst: readonly Gesprek[], nu: Omgeving, persoon: Persoon, geheugen: Geheugen, toeval: Toeval = Math.random,
 ): Aanbod | null {
+  // Wie zijn fiets terug wil, praat altijd, ook met haast of muziek op.
+  if (nu.gebeurt?.includes('fietsTerug') && persoon.afstand) {
+    return kiesGesprek(lijst, nu, { ...persoon, afstand: undefined }, geheugen, toeval);
+  }
   if (persoon.afstand === 'rust' || persoon.afstand === 'koptelefoon') {
     return { soort: 'weigert', zegt: kiesUit(WEIGERT[persoon.afstand], toeval) };
   }
   const eerder = geheugen.mensen[persoon.id];
   const open = eerder && !eerder.klaar ? lijst.find(({ id }) => id === eerder.gesprek) : undefined;
-  if (eerder && open?.knopen[eerder.knoop] && past(open.als, nu, eerder.afgerond)) {
+  if (eerder && open?.knopen[eerder.knoop] && hoortHier(open, nu) && past(open.als, nu, eerder.afgerond)) {
     return { soort: 'gesprek', gesprek: open, vanaf: eerder.knoop, inleiding: [kiesUit(VERDER, toeval)] };
   }
   const gesprek = kiesGewogen(passend(lijst, nu, persoon, geheugen), toeval);

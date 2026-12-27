@@ -8,7 +8,6 @@ import { PLANTEN } from '../../station/onderdelen/planten';
 import { metDoorkijk } from '../../materiaal/doorkijk';
 import type { Plaats } from '../../wereld/typen';
 import { maakBomen } from './bomen';
-import { BRUGFIETSEN } from './brugfietsen';
 import { maakLichtplassen } from './licht/lichtplas';
 import { beperkSchaduw } from './licht/dichtbijSchaduw';
 import type { Zoeker } from '../straat/kaart/zoekGrond';
@@ -18,9 +17,9 @@ import { PLEINLANTAARN } from './pleinlantaarn';
 import { BUURTMODELLEN } from './stationsbuurt/modellen';
 
 /** Dezelfde modellen als op en rond het station. */
-const MODELLEN: Record<Exclude<Ding['soort'], 'boom'>, Meubel> = {
+const MODELLEN: Record<Exclude<Ding['soort'], 'boom' | 'brugfiets'>, Meubel> = {
   lantaarn: BUITEN.lantaarn, pleinlantaarn: PLEINLANTAARN, paaltje: BUITEN.paaltje, fietsenrek: BUITEN.fietsenrek,
-  ...BRUGFIETSEN, bank: MEUBELS.houtenBank, afvalbak: MEUBELS.afvalbak, bloembak: PLANTEN.plantenbak,
+  bank: MEUBELS.houtenBank, afvalbak: MEUBELS.afvalbak, bloembak: PLANTEN.plantenbak,
   ...BUURTMODELLEN,
 };
 /** Overdag is een straatlantaarn uit. */
@@ -34,7 +33,7 @@ export function maakStraatspullen(dingen: readonly Ding[], zoek: Zoeker, golf: G
   ));
   const bomen = maakBomen(dingen.filter(({ soort }) => soort === 'boom'), maand);
   const licht = maakLichtplassen(dingen.filter(({ soort }) => soort.endsWith('lantaarn') || soort === 'lichtmast'), zoek, golf);
-  const plaatsingen = dingen.flatMap(({ soort, ...plek }) => (soort === 'boom' ? [] : [{ naam: soort, ...plek }]));
+  const plaatsingen = dingen.flatMap(({ soort, ...plek }) => (soort === 'boom' || soort === 'brugfiets' ? [] : [{ naam: soort, ...plek }]));
   // Geen van deze modellen heeft glas.
   const meubels = voltooi(bouwInrichting(MODELLEN, plaatsingen, lak, lak));
   const reeks = meubels.groep.children.find((deel) => deel instanceof THREE.BatchedMesh);

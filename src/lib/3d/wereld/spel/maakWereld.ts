@@ -3,6 +3,7 @@ import type { Stationsgegevens } from '@/lib/3d/wereld/plaats/stationsplaats';
 import type { Stand } from '@/lib/3d/wereld/typen';
 import { hollandsSpoorHindernissen } from '@/lib/3d/omgeving/bijzonder/hollandsspoor/hindernissen';
 import { marktHindernissen } from '@/lib/3d/omgeving/bijzonder/markt/hindernissen';
+import { rotterdamHindernissen } from '@/lib/3d/omgeving/bijzonder/rotterdam/hindernissen';
 import type { Buitenspullen } from '@/lib/3d/omgeving/spullen';
 import type { Grond } from '@/lib/wegen/grond';
 import type { Weer } from '@/services/ov/types';
@@ -53,7 +54,10 @@ function maakKnoppen(spel: () => Spel, { aarde }: Doek, invoer: Invoer) {
     bestemmingen: () => spel().bestemmingen(),
     zoom: (factor: number) => spel().acties.zoom(factor),
     loopNaar: ((...doel) => spel().acties.loopNaar(...doel)) as Spel['acties']['loopNaar'],
-    stop: () => spel().acties.wandeling.stop(),
+    stop() {
+      spel().acties.wandeling.stop();
+      spel().bouw.fiets.tocht.stop();
+    },
     naarStation: () => spel().acties.naarStation(),
     /** Voor wie knoppen gebruikt: vooruit en achteruit, en draaien. */
     stuur({ vooruit, draai }: { vooruit: number; draai: number }) {
@@ -65,7 +69,8 @@ function maakKnoppen(spel: () => Spel, { aarde }: Doek, invoer: Invoer) {
       const { station, opKaart } = spel().bouw;
       if (!station.metStraten) return;
       station.straat.leg(kaart);
-      station.straat.zetSpullen([...marktHindernissen(opKaart.midden), ...hollandsSpoorHindernissen(opKaart.midden)]);
+      const eigen = [marktHindernissen, hollandsSpoorHindernissen, rotterdamHindernissen];
+      station.straat.zetSpullen(eigen.flatMap((van) => van(opKaart.midden)));
       aarde.zetKaart(kaart, opKaart);
     },
     /** Bomen, lantaarns en bankjes op straat; je loopt er omheen. */

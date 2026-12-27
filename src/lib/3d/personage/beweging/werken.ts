@@ -56,7 +56,7 @@ const houd = (p: Pose, links: boolean, ver: number, w: number) => {
 };
 
 /** Handen en gereedschap op hun plek; pas nadat het skelet staat. `werkt` is of er nu gepoetst wordt, van 0 tot 1. */
-export function zetWerk(p: Pose, plan: Plan, gereedschap: Gereedschap, werkt: number, w: number) {
+export function zetWerk(p: Pose, plan: Plan, gereedschap: Gereedschap, werkt: number, w: number, tilt = false) {
   const lengte = LENGTE[gereedschap] ?? 0;
   if (gereedschap === 'dweil') {
     zetSteel(plan);
@@ -74,7 +74,7 @@ export function zetWerk(p: Pose, plan: Plan, gereedschap: Gereedschap, werkt: nu
     zetVoorwerp(BOT.koffer, plan[PLAN.kar]!, plan[PLAN.kar + 1]!, plan[PLAN.kar + 2]!, 0, 0);
     zetSteel(plan, plan[PLAN.zak]!);
   }
-  const metTop = !(gereedschap === 'kar');
+  const metTop = gereedschap !== 'kar' && !tilt;
   grijp(p, false, plan[PLAN.handR]!, plan[PLAN.handR + 1]!, plan[PLAN.handR + 2]!, plan[PLAN.handR + 3]! * w, metTop);
   grijp(p, true, plan[PLAN.handL]!, plan[PLAN.handL + 1]!, plan[PLAN.handL + 2]!, plan[PLAN.handL + 3]! * w, metTop);
 }

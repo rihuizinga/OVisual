@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import type { Navigatie, Plaats, Vloer } from '../typen';
+import type { Loopwensen, Navigatie, Plaats, Vloer } from '../typen';
 import { STIL } from '../bediening';
 import { ONBEKENDE_HELLING } from '../rolstoel/rijden';
 import { maakSpeler } from '../speler';
@@ -121,4 +121,42 @@ test('blijven de deuren dicht, dan hoor je meteen dat er geen weg is', async () 
   await new Promise((klaar) => setTimeout(klaar));
   expect(speler.onderweg()).toBe(false);
   expect(bijBericht).toHaveBeenCalledWith('Daar weet ik geen veilige weg naartoe.');
+});
+
+test('zolang er een weg wordt gezocht blijft dat in beeld staan, en daarna niet meer', async () => {
+  vi.useFakeTimers();
+  try {
+    const { acties, vind, bijBericht } = opzet();
+    acties.loopEnDoe({ x: 10, y: 0, z: 0, hoek: 0 }, 'de deur', () => {});
+    await vi.advanceTimersByTimeAsync(13_000);
+    expect(bijBericht.mock.calls.length).toBeGreaterThan(5);
+    expect(new Set(bijBericht.mock.calls.flat())).toEqual(new Set(['Even kijken hoe je daar komt.']));
+    void vind();
+    await vi.advanceTimersByTimeAsync(10);
+    bijBericht.mockClear();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(bijBericht).not.toHaveBeenCalled();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('is er met een rolstoel geen weg, dan hoor je wat je tegenhoudt', async () => {
+  const wat = async (stoeprand: boolean) => {
+    const vloeren = [{ id: 'weg', hoogte: () => 0 }, { id: 'stoep', hoogte: () => (stoeprand ? 0.08 : 0) }] as unknown as Vloer[];
+    for (const vloer of vloeren) vloer.vlak = [[0, 0], [9, 9]];
+    const speler = maakSpeler({ x: 0, y: 0, z: 0, hoek: 0 });
+    speler.zetRolstoel(true);
+    const zoekTocht = (_: Plaats, naar: Plaats, { rolstoel }: Loopwensen) =>
+      Promise.resolve(rolstoel ? null : { route: [naar], verder: null });
+    const bijBericht = vi.fn();
+    maakActies({
+      speler, station: { navigatie: { ...navigatie, vloerBij: ({ x }: Plaats) => vloeren[x < 5 ? 0 : 1] }, straat: { zoekTocht } },
+      halte: { binnen: () => false }, fiets: { heeft: () => false }, zitten: { staOp: () => {} }, kijker: {},
+    } as unknown as Wereldbouw, { bijBericht, bijSprong: () => {} }).loopEnDoe({ x: 10, y: 0, z: 0, hoek: 0 }, 'de deur', () => {});
+    await new Promise((klaar) => setTimeout(klaar));
+    return bijBericht.mock.calls.flat();
+  };
+  expect(await wat(true)).toEqual(['Daar weet ik met een rolstoel geen weg naartoe. De kortste weg gaat over een stoeprand.']);
+  expect(await wat(false)).toEqual(['Daar weet ik met een rolstoel geen weg naartoe.']);
 });

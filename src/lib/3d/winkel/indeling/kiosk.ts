@@ -45,7 +45,8 @@ export function openKiosk(maat: Winkelmaat): Opstelling {
   // Naast de toonbank blijft een pad vrij voor het personeel.
   const deuren = Math.min(5, Math.floor((balie - lang / 2 - 0.75 - links) / DEUR_M));
   if (deuren > 0) zetter.achter('koeling', links, links + deuren * DEUR_M, KOELING, ['drinken']);
-  zetter.opzij(-1, 'rek', -rug + SCHAP.diep + 0.75, diep - KOELING.diep - 0.95, SCHAP, ['lezen']);
+  // Breed genoeg om er met een rolstoel tussen te draaien.
+  zetter.opzij(-1, 'rek', -rug + SCHAP.diep + 1.05, diep - KOELING.diep - 0.95, SCHAP, ['lezen']);
 
   zetter.opzij(1, 'bak', 0.2, 0.2 + BAK_M, BAK);
   zetter.opzij(1, 'schap', 0.7, diep - BALIE_VOOR_M - BALIE_DIEP_M - 1.2, GONDEL, ['snack']);

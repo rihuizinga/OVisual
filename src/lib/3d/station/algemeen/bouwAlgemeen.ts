@@ -34,7 +34,7 @@ import { maakVlakvraag, type Vlakvraag } from './vlakvraag';
 import { kopomtrek } from './kophal/kopvloer';
 import { tekenKophal } from './kophal/legKophal';
 import { legOpstap, maakVoorhal, zetTunnelpoort } from './voorhal/plaatsVoorhal';
-import { legDrempels } from './voorhal/binnenhal';
+import { legDrempels, voorhalomtrek } from './voorhal/binnenhal';
 import type { Voorhal } from './voorhal/voorhallen';
 
 interface Bouwstof {
@@ -83,11 +83,12 @@ function straatgaten(trappen: readonly Kaarttrap[]): Punt[][] {
   });
 }
 
-function* tekenPerrons(plaats: Bouwplaats, { perrons, perronY }: Stationskaart, vraag: Vlakvraag) {
+function* tekenPerrons(plaats: Bouwplaats, { perrons, perronY, treinsporen }: Stationskaart, vraag: Vlakvraag) {
+  const { tot } = maakSpoorruimte(treinsporen);
   for (const perron of perrons) {
     const vloer = plaats.vloeren.find(({ id }) => id === perron.id);
     if (!vloer) continue;
-    tekenPerron(plaats, { ...perron, vloer }, vraag);
+    tekenPerron(plaats, { ...perron, vloer }, vraag, tot);
     yield;
     if (!perron.klein) plaats.perrons.push({ id: perron.id, sporen: perron.sporen, vlak: vloer.vlak, y: perronY });
   }
@@ -176,7 +177,9 @@ export function* bouwAlgemeen(stof: Bouwstof) {
     yield;
   }
   const sporen = kaart.treinsporen.map((lijn) => lijn.map(stelsel.naarLokaal));
-  plaats.los(bouwLichtSpoor(materialen, sporen, kaart.basis));
+  const spoor = bouwLichtSpoor(materialen, sporen, kaart.basis);
+  plaats.los(spoor.groep);
+  plaats.bewegers.push({ laag: 'boven', ververs: (_, ik) => spoor.ververs(ik) });
   yield;
   const ingericht = yield* richtPerronsIn(werk, voorzieningen, { trappen, los, hal: voorhal ? null : hal });
   zetPlekken(plaats, vraag, kaart, genomen, ingericht);
@@ -195,7 +198,8 @@ export function* bouwAlgemeen(stof: Bouwstof) {
     gaten: [
       ...(kaart.kopplan ? [kopomtrek(kaart.kopplan.vakken)] : []),
       ...hellinggaten(plaats.vloeren).map((gat) => gat.map((punt) => stelsel.naarLokaal(punt))),
-      ...(voorhal && hal ? [omtrek(hal), ...straatgaten(trappen.filter((trap) => !ligtInHal(hal, trap)))] : straatgaten(trappen)),
+      ...(voorhal && hal ? [voorhalomtrek(voorhal)] : []),
+      ...straatgaten(voorhal && hal ? trappen.filter((trap) => !ligtInHal(hal, trap)) : trappen),
     ],
     vervangt: hal && !voorhal ? [omtrek(hal)] : [],
     sporen,

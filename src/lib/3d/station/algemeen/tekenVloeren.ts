@@ -7,12 +7,12 @@ import type { Bouwplaats } from '../basis/bouwplaats';
 import { rechthoek } from '../basis/stelsel';
 import type { Vlaksoort } from '../basis/materialen';
 import { platVlak, type Drie, type Verf } from '../basis/vormen';
-import { binnenkant } from '../vorm';
 import { verdeelVak, type Halplan, type Vak } from './halplan';
 import type { Kaartperron } from './meetKaart';
 import { isHelling } from './helling/helling';
 import { tekenHelling } from './helling/tekenHelling';
-import { kiesGaten, streepNaast } from './perron/trapgat';
+import { maakStrepen } from './perron/strepen';
+import { kiesGaten } from './perron/trapgat';
 import { openRanden } from './randen';
 import { plafondgaten, TUNNEL_M, wandstukken } from './tunnelwand';
 import type { Vlakvraag } from './vlakvraag';
@@ -139,7 +139,10 @@ export function* tekenHal(plaats: Bouwplaats, hal: Halplan, { trapgaten, schacht
 }
 
 /** Perron met een dichte rand, een witte streep en een geleidelijn. */
-export function tekenPerron(plaats: Bouwplaats, { vloer: { vlak, gaten = [], hoogte }, klein }: Kaartperron, vraag: Vlakvraag) {
+export function tekenPerron(
+  plaats: Bouwplaats, { vloer: { vlak, gaten = [], hoogte }, klein }: Kaartperron, vraag: Vlakvraag,
+  totSpoor: (x: number, z: number) => number,
+) {
   const y = hoogte(...vlak[0]!);
   const omtrek = lokaal(plaats, vlak);
   const isTrap = (midden: Punt) => vraag.op(plaats.stelsel.naarWereld(...midden)).some(({ soort }) => soort === 'trap');
@@ -147,7 +150,7 @@ export function tekenPerron(plaats: Bouwplaats, { vloer: { vlak, gaten = [], hoo
   plaats.vlak('perron').vlak(omtrek, y, heel);
   plaats.vlak('beton').wand([...omtrek, omtrek[0]!], y - PERRON_DIEP_M, y, { onder: 0.4, boven: 0.75 });
   if (klein) return;
-  const strepen = (van: number, tot: number) => binnenkant(omtrek, van, tot).flatMap((hoeken) => streepNaast(hoeken, heel));
-  for (const hoeken of strepen(1.15, 1.75)) leg(plaats, 'geleide', hoeken.map(([v, u]): Drie => [v, y + STREEP_M, u]));
-  for (const hoeken of strepen(0.86, 0.98)) plaats.lak(platVlak(hoeken, y + STREEP_M, WITTE_LIJN));
+  const { wit, geleide } = maakStrepen(omtrek, heel, (punt) => totSpoor(...plaats.stelsel.naarWereld(...punt)));
+  for (const hoeken of geleide) leg(plaats, 'geleide', hoeken.map(([v, u]): Drie => [v, y + STREEP_M, u]));
+  for (const hoeken of wit) plaats.lak(platVlak(hoeken, y + STREEP_M, WITTE_LIJN));
 }

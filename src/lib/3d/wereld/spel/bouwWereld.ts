@@ -8,7 +8,7 @@ import { maakStationsdeel, type Deelopties } from '../bouw/stationsdeel';
 function maakBouw(doek: Doek, station: Stationsplaats, gegevens: Stationsgegevens, opties: Deelopties, lijst: Opruimlijst) {
   const deel = maakStationsdeel(doek, station, gegevens, opties, lijst);
   return {
-    ...doek, ...deel, code: gegevens.code, ondergronds: isOndergronds(gegevens.plattegrond),
+    ...doek, ...deel, gegevens, code: gegevens.code, ondergronds: isOndergronds(gegevens.plattegrond),
     opKaart: plekOpKaart(station), opruimen: lijst.opruimen,
   };
 }

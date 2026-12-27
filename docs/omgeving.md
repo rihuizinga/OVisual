@@ -220,6 +220,8 @@ straat.opruimen();
 - `orgel/` is er binnen 150 meter. Muziek en poppen lezen allebei `orgelNu`, dus ze lopen gelijk. Het front is één eigen tekening van 1024 bij 512.
 - Al het andere deelt één materiaal zonder plaatjes. Muren en daken gebruiken dezelfde tekening als de huizen eromheen (`teken.ts`).
 - De klokken wijzen de Nederlandse tijd aan; de wijzers tekent de grafische kaart.
+- De markt op een andere dag zien: zet in een browserproef de klok vast vóór het laden, met
+  `page.clock.install({ time: new Date('2026-12-31T11:00:00Z') })`, een donderdag om 12 uur, en open dan de wereld van Delft.
 - Bekijken: `/proef.html?stuk=markt` (zonder internet). Een test kijkt van alle kanten of er geen vlak binnenstebuiten staat.
 
 ## De Domtoren

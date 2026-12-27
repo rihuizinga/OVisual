@@ -81,7 +81,7 @@ test('naast het midden wisselen de knoppen niet steeds van kant', () => {
   expect(echt.dataset.kant).toBe('links');
 });
 
-test('een knop zweeft niet bij iets dat je niet ziet, behalve opstaan', () => {
+test('een knop zweeft niet bij iets dat je niet ziet, behalve bij wat altijd in beeld blijft', () => {
   const { vak, echt } = maak();
   zetPlekken(vak, { ding: null, rondom: [] });
   expect(echt.hasAttribute('data-op-plek')).toBe(true);

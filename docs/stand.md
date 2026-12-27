@@ -14,17 +14,13 @@ Bijgewerkt: 27 december 2026. Twijfel je, dan wint git: `git fetch` en kijk naar
 - Oude schermen (station in 3D, vliegen, meerijden) pas weghalen na akkoord.
 
 ## Klaar, moet nog naar main
-| Wat | Tak | Let op |
-|---|---|---|
-| Omgedraaide piano | `bouw/geluid`, e276cd2f | teruggedraaid op main: herstel die terugdraaiing eerst. Een reiziger loopt dan vast bij een bankje in Delft |
-| Politie na fietsdiefstal | `bouw/reizigers`, 8660c693 | gaat direct na deze ronde |
-
-De rest is in de ronde van 27 december uitgebracht. Alle agenten staan stil tot de eigenaar "ga verder" zegt.
+Niets: alles wat af was, is op 27 december uitgebracht. Alle agenten staan stil tot de eigenaar "ga verder" zegt.
 
 ## Op pauze, in deze volgorde oppakken
 | Wat | Tak | Waar het staat |
 |---|---|---|
-| Uitstappen aan het eind van de treinrit | `bouw/trein` | hele rit Delft naar Den Haag HS nog nooit gelukt in de app. Kies je een trein die nog moet komen, dan sta je met "Je bent er" voor een dichte wand en vertrekt hij zonder jou |
+| Treinrit afmaken | `bouw/trein` | Delft naar Den Haag Laan van NOI lukte op 27 december van instappen tot buiten; Den Haag HS nog niet. Te doen: deuren een vaste tijd open (in HS maar 9 s), "Uitstappen" ook als je in het gangpad staat, camera na het uitstappen niet omlaag, en bij een trein die nog moet komen niet "Je bent er" zeggen voor een dichte wand |
+| Fiets stelen en terugvinden | `bouw/fiets` | na het stelen ben je zelf 14 s niet in beeld; "Mijn fiets" stuurt je vanaf het plein door de poortjes; antwoorden aan de politie nog in de app bekijken |
 | Bruggen in Delft | `bouw/omgeving` | 34 dekken staan nog niet op onze kaart; op de brede L-vormige brug bij (89, -543) ligt waarschijnlijk geen loopvloer |
 | Rond kaartje linksboven | `bouw/reisapp-kaart` | tik opent de kaart met beginpunten (die is af); speldknop vervalt |
 | Grote fietsenstalling | `bouw/bouwmeester` | plan klaar, schets op `beeld/bouwmeester` |

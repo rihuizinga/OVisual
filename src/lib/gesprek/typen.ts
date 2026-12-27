@@ -54,8 +54,14 @@ export type Marktkraam = (typeof KRAMEN)[number];
 /** Waar iemand achter zit of staat. `ontvangstbalie` en `gemeentebalie` (1 tot en met 12) zijn van de gemeente. */
 export const BALIES = ['reisinfobalie', 'ontvangstbalie', 'gemeentebalie', ...KRAMEN] as const;
 export type Balie = (typeof BALIES)[number];
-/** Wat er binnen een paar meter staat, op dezelfde verdieping. */
-export const NABIJ = ['roltrap', 'trap', 'bank', 'bord', 'terras', 'gracht', 'brug', 'meeuw', ...BALIES] as const;
+/**
+ * Wat er binnen een paar meter staat, op dezelfde verdieping. Een gebouw mag verder weg zijn, als je het maar goed ziet.
+ * `hugo`: het standbeeld van Hugo de Groot. `oudStation`: het stationsgebouw van Delft uit 1885.
+ */
+export const NABIJ = [
+  'roltrap', 'trap', 'bank', 'bord', 'terras', 'gracht', 'brug', 'meeuw',
+  'orgel', 'hugo', 'stadhuis', 'nieuweKerk', 'oudeKerk', 'duiven', 'kerstboom', 'oudStation', ...BALIES,
+] as const;
 export type Nabij = (typeof NABIJ)[number];
 export type Houding = 'zit' | 'staat' | 'loopt';
 /** Wat je iemand echt ziet dragen. */

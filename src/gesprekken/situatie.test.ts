@@ -39,7 +39,7 @@ const WOORDEN: Record<string, Woord> = {
     behalve: {
       'een bank thuis of ergens anders':
         'hond-aan-het-werk kind-verhuist honderd-waaroms trampoline-storm halte-gemist alle-stations hond-uit-asiel eindpunten '
-        + 'vakantie-met-dobbelsteen annelies-in-de-trein katten-weggeven schoonmaakster',
+        + 'vakantie-met-dobbelsteen annelies-in-de-trein katten-weggeven schoonmaakster delft-kerstboom-lampjes',
       'verzonnen, of juist niet op een bank': 'geheim-agent duif-op-het-perron raad-de-reiziger agent-op-pad',
     },
   },
@@ -74,7 +74,8 @@ const WOORDEN: Record<string, Woord> = {
     mits: ({ houding, gebeurt }) => (houding && !houding.includes('zit')) || gebeurt,
     behalve: {
       'staat ergens anders, in een verhaal':
-        'vogelaar bas-in-het-koor boer-en-regen engeltje-bellen zes-reizen-verder eerste-stapje laatste-dienst gele-lichtvlek',
+        'vogelaar bas-in-het-koor boer-en-regen engeltje-bellen zes-reizen-verder eerste-stapje laatste-dienst gele-lichtvlek '
+        + 'delft-stadhuis-trouwen',
       'beeldspraak': 'hittegolf',
     },
   },

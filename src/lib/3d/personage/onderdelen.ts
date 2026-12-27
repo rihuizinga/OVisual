@@ -163,6 +163,7 @@ export function kiesVanVer(uiterlijk: Uiterlijk): { midden: string[]; verweg: st
   const stukken = kiesStukken(maakMasker(uiterlijk));
   if (a.sjaal && h.soort !== 'hoofddoek') stukken.push('sjaal');
   if (a.koptelefoon) stukken.push('koptelefoon');
+  if (buiten.soort === 'schort') stukken.push('schort');
   if (WIJD_OPEN.includes(buiten.soort)) stukken.push('openjas');
   return {
     midden: ['midden', ...stukken.map((stuk) => `midden:${stuk}`)],

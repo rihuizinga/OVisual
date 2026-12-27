@@ -136,7 +136,7 @@ void vervormMens() {
   if (vStof == ${STOF.hoed}) mensLaag += 6.7 * smoothstep(1.44, 1.475, position.y) * smoothstep(1.55, 1.505, position.y);
   // Een draagband ligt ook over de dikke banen van een winterjas.
   if (vStof == ${STOF.tas} && soort.w < -0.5) mensLaag = 7.0;
-  if (abs(soort.w - ${AANLIGGEN.openVoor.toFixed(1)}) < 0.05) mensLaag = 7.5;
+  if (soort.w < ${AANLIGGEN.openVoor + 0.05} && soort.w > ${AANLIGGEN.rug - 0.05}) mensLaag = 7.5;
   int masker = int(blad(${BLAD.overig}, nr).x + 0.5);
   int deel = int(soort.y + 0.5);
   int onder = int(blad(${BLAD.overig}, nr).y + 0.5);

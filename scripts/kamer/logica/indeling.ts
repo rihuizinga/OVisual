@@ -56,7 +56,12 @@ export const COMPUTERRIJ = 222;
 const COMPUTERBREEDTE = 1020;
 /** Hoogte van de kop van het vertrekbord, en van elke regel. */
 export const BORDKOP = 180;
-export const bordregel = (vorm: Indeling['vorm']) => (vorm === 'staand' ? 68 : 46);
+export const bordregel = (vorm: Indeling['vorm']) => (vorm === 'staand' ? 78 : 48);
+/** De strook onder de regels die zegt hoeveel er nog volgen. */
+export const BORDVOET = 76;
+/** Zoveel regels van het bord zijn tegelijk te zien. De halve regel laat zien dat er meer is. */
+export const BORDREGELS = 8;
+const bordhoogte = (vorm: Indeling['vorm'], rijen: number) => BORDKOP + (rijen + 0.5) * bordregel(vorm) + BORDVOET - 16;
 
 /** Tot vijf computers passen naast elkaar. Daarna maakt een smal scherm bredere vakken, met meer planken. */
 function planken(aantal: number, kolommen: number) {
@@ -98,10 +103,10 @@ function verdeelPlekken(rollen: string[], start: Plek, kolommen: number, stap: P
 const metLessenaar = (rollen: string[], bureaus: Record<string, Plek>, plek: Plek) =>
   rollen.includes(SCRUMMASTER) ? { ...bureaus, [SCRUMMASTER]: plek } : bureaus;
 
-function staand(rollen: string[], laatjes: number, aantal: number): Indeling {
+function staand(rollen: string[], laatjes: number, aantal: number, rijen: number): Indeling {
   const rek = planken(aantal, 4);
   const hoger = (rek.rijen - 1) * COMPUTERRIJ;
-  const bord = { x: 40, y: 282, b: 1000, h: BORDKOP + Math.max(4, rollen.length) * bordregel('staand') };
+  const bord = { x: 40, y: 282, b: 1000, h: bordhoogte('staand', rijen) };
   const extra = rollen.includes(SCRUMMASTER) ? LESSENAAR : 0;
   const start = extra + COMPUTERKAST + hoger;
   // Onder het bord is ruimte voor de deur en de lessenaar.
@@ -147,11 +152,11 @@ function staand(rollen: string[], laatjes: number, aantal: number): Indeling {
   };
 }
 
-function liggend(rollen: string[], laatjes: number, aantal: number): Indeling {
+function liggend(rollen: string[], laatjes: number, aantal: number, rijen: number): Indeling {
   const rek = planken(aantal, 5);
   const hoger = (rek.rijen - 1) * COMPUTERRIJ;
   const kast = { x: 40, y: 236, ...kastMaat(laatjes, 5, 204, 90) };
-  const bord = { x: 1130, y: 226, b: 860, h: BORDKOP + Math.max(4, rollen.length) * bordregel('liggend') };
+  const bord = { x: 1130, y: 226, b: 860, h: bordhoogte('liggend', rijen) };
   const vloer = Math.max(kast.y + kast.rijen * kast.hoog + KAST_RAND * 2 + 30, bord.y + bord.h + 44);
   // Met een groot team wordt de zaal breder; dan blijven twee rijen bureaus samen in beeld.
   const kolommen = rollen.length > 8 ? 5 : 4;
@@ -191,8 +196,8 @@ function liggend(rollen: string[], laatjes: number, aantal: number): Indeling {
   };
 }
 
-export const maakIndeling = (vorm: Indeling['vorm'], rollen: string[], laatjes: number, computers = 1) =>
-  (vorm === 'staand' ? staand : liggend)(rollen, laatjes, computers);
+export const maakIndeling = (vorm: Indeling['vorm'], rollen: string[], laatjes: number, computers = 1, bordrijen = BORDREGELS) =>
+  (vorm === 'staand' ? staand : liggend)(rollen, laatjes, computers, Math.min(bordrijen, Math.max(4, rollen.length)));
 
 export function laatjePlek({ kast }: Indeling, nummer: number): Plek {
   return {

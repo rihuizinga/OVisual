@@ -1,4 +1,17 @@
-import type { Boek, Computer, Ernst, Gebeurtenis, Priotaak, Rommelsoort, Soort, Wensstand, Werksoort, Wijziging } from '../typen.ts';
+import type {
+  Boek,
+  Computer,
+  Draait,
+  Ernst,
+  Gebeurtenis,
+  Hoofdcontrole,
+  Priotaak,
+  Rommelsoort,
+  Soort,
+  Wensstand,
+  Werksoort,
+  Wijziging,
+} from '../typen.ts';
 import { MAX_BYTES, type Vers } from './vers.ts';
 
 /**
@@ -136,6 +149,11 @@ const vers = vorm(
     eigen: rij(vorm({ rol: tekst(60), sinds: tijd, laatst: tijd }, { uit: vlag, kaal: vlag }), 60),
     nagekeken: rij(vorm({ tijd, onderwerp: tekst() }), 60),
     ingekort: vlag,
+    github: vorm({ versie: kenmerk, tijd, uitslag: een<Hoofdcontrole['uitslag']>({ goed: 1, fout: 1, loopt: 1 }) }),
+    tekens: vorm(
+      { rollen: rij(vorm({ rol: tekst(60) }, { duw: tijd, draait: een<Draait>({ ja: 1, nee: 1, uit: 1 }) }), 60) },
+      { gezien: tijd },
+    ),
     overzicht: vorm({ tijd, regels: rij(tekst(400), 60) }),
     wensen: vorm({ tijd, wensen: rij(wens, 60) }),
   },

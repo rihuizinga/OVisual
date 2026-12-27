@@ -188,7 +188,7 @@ export default [
      'Ik zei nog niks.': 'niks', 'IK ZEI HOI!': 'hoi', "Maakt hij altijd zo'n herrie?": 'herrie' }],
     niks: ['blij', 'O. Dan heb ik je horen denken. Dat komt vaker voor. Je dacht: het duurt lang.', {
      'Ik dacht: het ruikt lekker.': 'ruik', 'Betrapt.': 'duurt' }],
-    hoi: ['blij', 'HOI! … Ha. Die dame daar zegt ook hoi terug. Zo gaat het altijd. Eerst schreeuwt er één, en dan is iedereen los.', {
+    hoi: ['blij', 'HOI! … Ha. Dat hoorden ze buiten ook. Zo gaat het altijd. Eerst schreeuwt er één, en dan is iedereen los.', {
      'Praten mensen door die molen heen?': 'geheim', 'Doe hem nog eens aan.': 'aan' }],
     herrie: ['neutraal', 'Altijd. En altijd precies als iemand iets belangrijks zegt.',
       'Een man vroeg hier zijn vriendin ten huwelijk en zij hoorde alleen: krrrrrr.', {
@@ -217,7 +217,7 @@ export default [
       { weerzien: 'Ik heb het geprobeerd, met een theelepel, achter mijn oor. De hond van de buren gaat niet meer bij me weg.' }],
     eindhand: ['blij', 'Slim. Maar nu weet ik dus dat er iets is. Dat is nog leuker. Ik ga de hele middag raden.',
       { weerzien: 'Met je hand voor je mond, weet je nog? Ik heb het geraden. Je houdt niet van koffie. Hè? Nee?' }],
-    eindfiets: ['verbaasd', '… De molen was al uit. Dat heeft dus iedereen gehoord. Die meneer daar zegt dat hij ook niet kan zwemmen.',
+    eindfiets: ['verbaasd', '… De molen was al uit. Dat heeft dus iedereen gehoord. Straks komt er iemand die niet kan zwemmen.',
       { weerzien: 'Hé, jij van het fietsen! Er hebben zich sinds jou al twee mensen gemeld. Het lucht op, zeggen ze.' }],
     eindleuk: ['blij', 'Dat mag ook zónder molen, hoor! Dat hoeft niemand te verbergen! … Maar het klonk wel goed zo.',
       { weerzien: 'Ik zette hem vanmorgen aan en er riep iemand: IK OOK! Ik denk dat jij iets begonnen bent.' }],

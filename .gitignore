@@ -11,3 +11,4 @@ coverage/
 .claude/worktrees/
 /scripts/proef-trein/beeld/
 __pycache__/
+.cache/

@@ -188,6 +188,23 @@ export interface Nakijkwerk {
   onderwerp: string;
 }
 
+export interface Hoofdcontrole {
+  versie: string;
+  tijd: string;
+  uitslag: 'goed' | 'fout' | 'loopt';
+}
+
+/** Of de sessie van een agent draait: `nee` is even niet bezig, `uit` is afgesloten. */
+export type Draait = 'ja' | 'nee' | 'uit';
+
+/** Echte tekens van agents op een eigen computer, naast hun verslag. */
+export interface Tekens {
+  /** Wanneer de koerier keek welke sessies draaien. */
+  gezien?: string;
+  /** `duw`: wanneer deze rol voor het laatst werk opstuurde. */
+  rollen: { rol: string; duw?: string; draait?: Draait }[];
+}
+
 export interface Stand {
   gemaakt: string;
   bron: 'live' | 'momentopname';
@@ -204,6 +221,9 @@ export interface Stand {
   computer?: Computer;
   /** Werk dat op GitHub wordt gecontroleerd en nog niet in de hoofdversie zit. */
   nagekeken?: Nakijkwerk[];
+  /** Uitslag van GitHub over precies de hoofdversie van nu. Ontbreekt die, dan is er geen verse uitslag. */
+  github?: Hoofdcontrole | null;
+  tekens?: Tekens;
   /** Lijsten zijn ingekort omdat er te veel nieuws was; de aantallen kloppen. */
   ingekort?: boolean;
   laatjes: Laatje[];

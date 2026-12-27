@@ -59,6 +59,7 @@ export function maakStoepkaart({ vloerBij, botst }: Grondvraag, grond: Straathoo
     vak,
     soortOp,
     isRuim,
+    isStraat: ({ x, z }: Pick<Plaats, 'x' | 'z'>) => soortOp(Math.floor(x), Math.floor(z)) !== NIETS,
     /** Hoeveel meters lopen dit vakje telt; Infinity als je er niet kunt lopen. */
     kost(i: number, k: number): number {
       const hier = soortOp(i, k);

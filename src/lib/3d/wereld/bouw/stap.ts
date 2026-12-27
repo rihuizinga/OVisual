@@ -201,6 +201,7 @@ export function maakStap(bouw: Wereldbouw, invoer: Invoer, doen: Doen, luister: 
       },
     );
     if (!halte.rit()) klank.stappen([...winkels.stappers(), ...reizigers.stappers(), ...(voetgangers?.stappers() ?? [])]);
+    voetgangers?.geblaft().forEach(klank.blaf);
     const vloer = loopt ? station.navigatie.vloerBij(houding) : null;
     const rolt = fiets.rijdt() || speler.rijdt();
     klank.ververs(sec, inStation, { snelheid: rolt ? 0 : houding.snelheid, landt: ik.landt() }, vloer, kijker.kijk.hoek);

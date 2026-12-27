@@ -51,6 +51,13 @@ function maakToestemming(vooruit: () => Vooruit<Volgendstation> | null, bijBeric
   };
 }
 
+/** Het oude station uit beeld; de gebouwen eromheen geven hun geheugen meteen terug. */
+function verberg(anker: Wereldbouw['anker'], { aarde }: Doek) {
+  anker.visible = false;
+  aarde.toonGebouwen(false);
+  aarde.laatLos();
+}
+
 /** Reizen met de trein: het volgende station klaarzetten, onderweg zijn en daar aankomen. Zonder `maakRit` blijft elke trein staan. */
 export function maakReis({ bron, bijBericht }: Pick<Luisteraars, 'bron' | 'bijBericht'>, spel: () => Spel, maakRit?: Ritmaker) {
   let doek: Doek;
@@ -67,9 +74,7 @@ export function maakReis({ bron, bijBericht }: Pick<Luisteraars, 'bron' | 'bijBe
       ondergronds: { van: bouw.ondergronds, naar: vooruit?.klaar()?.bouw.ondergronds ?? false },
     });
     acties.vergeet();
-    anker.visible = false;
-    doek.aarde.toonGebouwen(false);
-    doek.aarde.laatLos();
+    verberg(anker, doek);
     doek.toneel.scene.add(rit.groep);
     halte.stapOver(rit);
     stil = klank.trein({ ...rit.bron, trein: rit.trein, ikBinnen: true });
@@ -82,7 +87,7 @@ export function maakReis({ bron, bijBericht }: Pick<Luisteraars, 'bron' | 'bijBe
     const nieuw = vooruit?.neem();
     if (!rit || !nieuw) return null;
     const { speler, kijker, toneel } = doek;
-    const van = speler.stand();
+    const { y } = speler.stand();
     nieuw.grond.neem();
     const waar = nieuw.bouw.halte.ontvang(rit.stop(), nu);
     if (!waar) throw new Error('Het spoor van aankomst staat niet op de kaart');
@@ -90,7 +95,7 @@ export function maakReis({ bron, bijBericht }: Pick<Luisteraars, 'bron' | 'bijBe
     stil();
     toneel.scene.remove(rit.groep, oud.anker);
     speler.gaMee(waar.plaats, waar.draai);
-    kijker.gaMee(waar.draai, waar.plaats.y - van.y);
+    kijker.gaMee(waar.draai, waar.plaats.y - y);
     zetInBeeld(nieuw.bouw);
     nieuw.bouw.poortgang.neemOver(oud.poortgang.ingecheckt());
     nieuw.bouw.reizigers.praat?.neemOver(oud.reizigers.praat?.geefDoor() ?? null);
@@ -106,8 +111,10 @@ export function maakReis({ bron, bijBericht }: Pick<Luisteraars, 'bron' | 'bijBe
     },
     /** Elk beeld. Geeft het nieuwe station op het moment dat je er aankomt. */
     ververs(sec: number, nu: number): Wereldbouw | null {
-      vooruit?.ververs();
-      const rit = spel().bouw.halte.rit();
+      const { bouw } = spel();
+      const rit = bouw.halte.rit();
+      if (rit) bouw.ontruim();
+      vooruit?.ververs(rit !== null);
       const isEr = rit?.ververs(sec, nu, doek.speler.stand(), doek.toneel.camera.position, vooruit?.klaar() != null);
       return isEr ? komAan(nu) : null;
     },

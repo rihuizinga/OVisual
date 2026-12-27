@@ -54,6 +54,27 @@ function maakKijker() {
   return { doelen, camera };
 }
 
+type Doek = { renderer: THREE.WebGLRenderer; scene: THREE.Object3D };
+
+/** Neemt één kant van de coupé op, zonder de ruiten zelf. */
+function neemKantOp(
+  { doelen, camera }: ReturnType<typeof maakKijker>, [achter, kant]: [number, number], glas: THREE.Object3D, { renderer, scene }: Doek,
+) {
+  const [oud, schaduw] = [renderer.getRenderTarget(), renderer.shadowMap.autoUpdate];
+  if (camera.coordinateSystem !== renderer.coordinateSystem) {
+    camera.coordinateSystem = renderer.coordinateSystem;
+    camera.updateCoordinateSystem();
+  }
+  camera.updateMatrixWorld(true);
+  glas.visible = false;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.setRenderTarget(doelen[achter]!, kant);
+  renderer.render(scene, camera.children[kant] as THREE.PerspectiveCamera);
+  renderer.setRenderTarget(oud);
+  renderer.shadowMap.autoUpdate = schaduw;
+  glas.visible = true;
+}
+
 /** In een donkere tunnel zie je jezelf en de coupé in de ruit. We nemen dat beeld op in zes beelden, één kant per keer. */
 export function maakRuitspiegel(ruiten: () => THREE.Object3D) {
   const uniforms = {
@@ -66,20 +87,10 @@ export function maakRuitspiegel(ruiten: () => THREE.Object3D) {
   let getoond: TreinPlek | null = null;
   let [kant, achter] = [0, 0];
 
-  function neemKantOp({ doelen, camera }: ReturnType<typeof maakKijker>, renderer: THREE.WebGLRenderer, scene: THREE.Object3D) {
-    const [glas, oud, schaduw] = [ruiten(), renderer.getRenderTarget(), renderer.shadowMap.autoUpdate];
-    if (camera.coordinateSystem !== renderer.coordinateSystem) {
-      camera.coordinateSystem = renderer.coordinateSystem;
-      camera.updateCoordinateSystem();
-    }
-    camera.updateMatrixWorld(true);
-    glas.visible = false;
-    renderer.shadowMap.autoUpdate = false;
-    renderer.setRenderTarget(doelen[achter]!, kant);
-    renderer.render(scene, camera.children[kant] as THREE.PerspectiveCamera);
-    renderer.setRenderTarget(oud);
-    renderer.shadowMap.autoUpdate = schaduw;
-    glas.visible = true;
+  /** Zonder spiegelbeeld kosten de opnames alleen geheugen: zes megabyte. */
+  function vergeet() {
+    kijker?.doelen.forEach((doel) => doel.dispose());
+    [kijker, opname, vorige, getoond, uniforms.spiegel.value] = [null, null, null, null, null];
   }
 
   /** De trein rijdt; het beeld hoort bij een plek in de trein en rijdt mee. */
@@ -93,12 +104,15 @@ export function maakRuitspiegel(ruiten: () => THREE.Object3D) {
   return {
     uniforms,
     /** Elk beeld, voor het tekenen. Kost alleen iets in het donker, en dan alleen als je verder loopt. */
-    stap(sec: number, { renderer, scene }: { renderer: THREE.WebGLRenderer; scene: THREE.Object3D }, stand: Spiegelstand) {
+    stap(sec: number, doek: Doek, stand: Spiegelstand) {
       const { value } = uniforms.spiegelkracht;
       const doel = uniforms.spiegel.value ? stand.donker : 0;
       uniforms.spiegelkracht.value = value + Math.min(Math.abs(doel - value), sec * PER_SEC) * Math.sign(doel - value);
       volg(stand);
-      if (stand.donker <= 0) return;
+      if (stand.donker <= 0) {
+        if (kijker && uniforms.spiegelkracht.value === 0) vergeet();
+        return;
+      }
       kijker ??= maakKijker();
       if (!opname) {
         if (!moetOpnieuw(vorige, stand.lokaal)) return;
@@ -106,7 +120,7 @@ export function maakRuitspiegel(ruiten: () => THREE.Object3D) {
       }
       const { x, y, z } = stand.naarWereld(opname);
       kijker.camera.position.set(x, y + OOG_M, z);
-      neemKantOp(kijker, renderer, scene);
+      neemKantOp(kijker, [achter, kant], ruiten(), doek);
       if (++kant < 6) return;
       uniforms.spiegel.value = kijker.doelen[achter]!.texture;
       [getoond, opname, achter] = [opname, null, 1 - achter];
@@ -115,9 +129,9 @@ export function maakRuitspiegel(ruiten: () => THREE.Object3D) {
     /** Terug naar gewoon glas, bijvoorbeeld als de trein in een ander station komt en alle plekken veranderen. */
     uit() {
       uniforms.spiegelkracht.value = 0;
-      [opname, vorige, getoond, uniforms.spiegel.value] = [null, null, null, null];
+      vergeet();
     },
-    opruimen: () => kijker?.doelen.forEach((doel) => doel.dispose()),
+    opruimen: vergeet,
   };
 }
 

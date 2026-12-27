@@ -139,6 +139,7 @@ describe('mijn fiets', () => {
   it('huurt een fiets, heeft hem meteen aan de hand en levert hem weer in', () => {
     const { fietsen, doe, stalling } = maakBezoek(null);
     const aantal = stalling.stalling.huurfietsen().length;
+    doe('incheck');
     doe('huur');
     expect(fietsen.ververs(SEC, STIL, { x: 0, y: 0, z: 0 })).toMatchObject({ gebaar: 'staan', fiets: { aanDeHand: true } });
     expect(stalling.stalling.huurfietsen()).toHaveLength(aantal - 1);
@@ -173,8 +174,19 @@ describe('onthouden', () => {
     expect(() => bewaarFiets(fiets, dicht)).not.toThrow();
   });
 
+  it('vraagt opnieuw om in te checken als je lang geen fiets neemt', () => {
+    vi.useFakeTimers();
+    const { doe } = maakBezoek(null);
+    doe('incheck');
+    vi.advanceTimersByTime(61_000);
+    expect(() => doe('huur')).toThrow('incheck');
+    vi.useRealTimers();
+  });
+
   it('vergeet je huurfiets zodra je hem inlevert', () => {
-    maakBezoek().doe('huur');
+    const bezoek = maakBezoek();
+    bezoek.doe('incheck');
+    bezoek.doe('huur');
     const later = maakBezoek();
     expect(later.fietsen.gehuurd()).not.toBeNull();
     later.doe('inleveren');
@@ -198,6 +210,7 @@ describe('onthouden', () => {
   it('weet na herladen nog waar je huurfiets staat', () => {
     const eerst = maakBezoek();
     const aantal = eerst.stalling.stalling.huurfietsen().length;
+    eerst.doe('incheck');
     eerst.doe('huur');
     let ik: Plaats = eerst.fietsen.gehuurd()!.stand();
     for (let t = 0; t < 9; t += SEC) ik = eerst.fietsen.ververs(SEC, { ...STIL, vooruit: t < 7 ? 1 : 0 }, ik)!;

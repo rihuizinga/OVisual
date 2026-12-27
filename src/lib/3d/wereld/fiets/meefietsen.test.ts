@@ -99,6 +99,9 @@ test('huren, over de helling naar buiten, fietsen, neerzetten, terugvinden en in
   const balie = huurding(delft).sta!();
   expect(station.navigatie.route(station.begin, balie, { metKaart: true })).not.toBeNull();
   speler.verplaats(balie);
+  expect(huurding(delft).handelingen().map(({ naam }) => naam)).toEqual(['Inchecken']);
+  doe(delft, 'incheck');
+  expect(geluid.mock.lastCall![0]).toBe('incheck');
   expect(huurding(delft).handelingen().map(({ naam }) => naam)).toEqual(['Fiets huren']);
   doe(delft, 'huur');
 
@@ -144,7 +147,8 @@ test('huren, over de helling naar buiten, fietsen, neerzetten, terugvinden en in
   expect(langs(delft, balie)).toBe(true);
   doe(delft, 'inleveren');
   expect(fiets.heeft()).toBe(false);
-  expect(huurding(delft).handelingen().map(({ id }) => id)).toEqual(['huur']);
+  expect(geluid.mock.lastCall![0]).toBe('uitcheck');
+  expect(huurding(delft).handelingen().map(({ id }) => id)).toEqual(['incheck']);
   fiets.opruimen();
   expect(gevolgd.size).toBe(0);
 });
@@ -206,6 +210,7 @@ test('kriskras door Delft raak je nooit van de weg, en over de trambaan loop je'
   const delft = await maakDelft();
   const { fiets, speler, station: { navigatie } } = delft;
   speler.verplaats(huurding(delft).sta!());
+  doe(delft, 'incheck');
   doe(delft, 'huur');
   expect(langs(delft, zoekWeg(delft).van)).toBe(true);
   for (let t = 0; t < 1; t += SEC) fiets.ververs(SEC, STIL, 0);
@@ -243,6 +248,7 @@ test('met een fiets kijk je rond door te vegen: stilstaand zolang je wilt, rijde
   const delft = await maakDelft();
   const { fiets, speler } = delft;
   speler.verplaats(huurding(delft).sta!());
+  doe(delft, 'incheck');
   doe(delft, 'huur');
   const weg = zoekWeg(delft);
   expect(langs(delft, weg.van)).toBe(true);

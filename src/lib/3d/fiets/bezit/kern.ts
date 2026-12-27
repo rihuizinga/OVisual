@@ -9,7 +9,7 @@ import type { Rijdbaar } from '../typen';
 import { bouwFiets } from '../vorm/bouwFiets';
 import type { Fietsgeheugen, Fietsplaats } from './opslag';
 
-export type Fietsgeluid = 'bel' | 'slot' | 'standaard' | 'rek';
+export type Fietsgeluid = 'bel' | 'slot' | 'standaard' | 'rek' | 'incheck' | 'uitcheck';
 
 export interface Fietswereld {
   station: string;

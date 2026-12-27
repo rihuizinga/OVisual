@@ -10,6 +10,8 @@ import { maakMijnFiets, NAAST, type MijnFiets } from './mijnFiets';
 const ERVOOR_M = 1.9;
 /** Zo dichtbij moet de fiets staan om hem in te leveren. */
 const INLEVEREN_M = 5;
+/** Check je in en neem je geen fiets, dan vervalt dat na een tijdje. */
+const INGECHECKT_MS = 60_000;
 /** Als alle huurfietsen weg zijn. */
 const LEGE_PLEK = { x: -3, z: -4.6 };
 
@@ -48,12 +50,26 @@ function maakHuurplek(punt: Huurpunt | null) {
   };
 }
 
+/** Eerst inchecken, dan pas een fiets. Dit is alsof: er hoort geen echte kaart bij, en het staat los van het inchecken voor de trein. */
+function maakKaart(piep: (soort: 'incheck' | 'uitcheck') => void) {
+  let tot = 0;
+  const inchecken: Handeling = {
+    id: 'incheck', naam: 'Inchecken', gebaar: 'pakken',
+    doe() {
+      tot = Date.now() + INGECHECKT_MS;
+      piep('incheck');
+    },
+  };
+  return { inchecken, isIn: () => Date.now() < tot, gebruik: () => void (tot = 0), checkUit: () => piep('uitcheck') };
+}
+
 /** Huurfietsen: doen alsof, zonder account of betaling, en alleen waar ze volgens de bron zijn. */
 export function maakVerhuur(wereld: Fietswereld, groep: THREE.Object3D, { magHuren, begin, bewaar }: Huurregels) {
   const { station } = wereld;
   const punt = kiesHuurpunt(wereld);
   let gehuurd: { id: string; fiets: MijnFiets } | null = null;
   const { voorste, klaarzet, plek, sta } = maakHuurplek(punt);
+  const kaart = maakKaart((soort) => wereld.bijGeluid?.(soort, plek()));
   function leen(id: string, geheugen: Fietsgeheugen): MijnFiets {
     punt?.leen(id);
     const fiets = maakMijnFiets({ ...wereld, id: 'huurfiets', naam: 'Huurfiets', begin: geheugen, bewaar });
@@ -67,6 +83,7 @@ export function maakVerhuur(wereld: Fietswereld, groep: THREE.Object3D, { magHur
     const plaats = { station, stand: klaarzet(keuze.houding) };
     const fiets = leen(keuze.id, { type: 'huurfiets', kleur: '#e8b51c', opSlot: false, plaats });
     fiets.pak();
+    kaart.gebruik();
     bewaar(fiets.geheugen());
   }
   function leverIn() {
@@ -74,6 +91,7 @@ export function maakVerhuur(wereld: Fietswereld, groep: THREE.Object3D, { magHur
     gehuurd.fiets.opruimen();
     punt?.brengTerug(gehuurd.id);
     gehuurd = null;
+    kaart.checkUit();
     bewaar(null);
   }
   // Na herladen staat je huurfiets waar je hem liet, en is er in de verhuur een minder.
@@ -89,7 +107,8 @@ export function maakVerhuur(wereld: Fietswereld, groep: THREE.Object3D, { magHur
     id: 'huurfietsen', naam: 'Huurfietsen', bereik: 2.6, plek, sta, eerst: () => !gehuurd,
     handelingen() {
       if (gehuurd) return dichtbij() ? [inleveren] : [];
-      return magHuren() && voorste() ? [{ id: 'huur', naam: 'Fiets huren', gebaar: 'pakken', doe: huur }] : [];
+      if (!magHuren() || !voorste()) return [];
+      return [kaart.isIn() ? { id: 'huur', naam: 'Fiets huren', gebaar: 'pakken', doe: huur } : kaart.inchecken];
     },
     reden() {
       if (gehuurd) return 'Breng eerst je huurfiets terug';

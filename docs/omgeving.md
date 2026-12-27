@@ -83,6 +83,8 @@ BAG-pand 0503100000029905, in `src/lib/3d/omgeving/bijzonder/oudstation/`, met d
   spits van het torentje, de zuiltjes op de topgevel, de hoogte van de pergola, de planten en de meubels.
 - **De hoge tuin**: hij ligt 1,1 meter boven de straat (`TUIN_HOOG_M`, gemeten aan de voorkant in het AHN). `tuinbolling` geeft de hoogte
   van de paden en `opgangvloeren` de twee trappen en de helling langs de zuidgevel.
+  Volgens de hoogtekaart ligt de tuin zelf ongeveer op pleinhoogte en zakt de straat ernaast weg. Zet dus `STRAATHOOGTE_DEEL` of
+  `TUIN_HOOG_M` aan, nooit allebei.
 - **Anders dan in het echt**: de naam van het restaurant staat er in eigen
   schrijfletters. Van de dunne boompjes op de kaart staat er één op de vier, want op foto's vallen er maar een paar op.
   Naar binnen kan niet; om de treden bij de ingang loop je heen.
@@ -304,6 +306,8 @@ In de app is de straat overal even hoog. In het echt ligt alles ten westen van h
 bij PDOK): het plein voor de ingang van NS ligt op 2,0 meter boven NAP, de trambaan en alles verder naar het westen op 0 tot 0,2 meter.
 Het plein voor de gemeente loopt over ongeveer vijftig meter af, van 1,9 naar 0,1 meter.
 - `straat/hoogte/straathoogte.ts` geeft de hoogte van de stoep op elke plek. `STRAATHOOGTE_DEEL` staat op 0: alles blijft vlak.
+  De zitkades en bruggen bij het Huis van Delft liggen buiten dit gebied: daar verandert niets. De muren van het Huis van Delft, het
+  oude station en het kantoor lopen 2,2 meter door onder de straat (`VOET_M`), zodat er dan geen kier komt.
 - Zet hem pas op 1 als alles ermee rekent: grond en spullen, looproutes en hindernissen, trams, bruggen en kades, en het station.
 - Sluit aan met `maakGolf` (`golf.ts`): `hoogte` voor een punt, `vouw` voor een vlak en `knik` voor een rand. Staat de hoogte uit, dan kost
   dat niets. Grond, stoepranden, spullen, licht, onze bruggen, de luchtfoto en gewone gebouwen rekenen er al mee.

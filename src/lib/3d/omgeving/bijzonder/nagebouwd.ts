@@ -5,6 +5,8 @@ import { maakProjectie } from '../../spoor/wereld';
 
 /** Verder dan dit bouwen we het niet: dan staat het achter de horizon van de stad. */
 const ZICHTBAAR_KM = 3;
+/** Zover lopen muren door onder het plein: ten westen van station Delft ligt de straat tot ruim twee meter lager. */
+export const VOET_M = 2.2;
 
 export interface Bouwsel {
   vorm: THREE.Object3D;

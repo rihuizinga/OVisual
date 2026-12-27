@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { Aanbod } from '@/lib/3d/wereld/gebruik/maakGebruik';
+import { OPSTAAN } from '@/lib/3d/wereld/gebruik/zitten';
 import type { Wereld } from '@/lib/3d/wereld/spel/maakWereld';
 import styles from './Gebruiken.module.css';
 
@@ -28,6 +29,7 @@ export function Gebruiken({ gebruik, ding }: Props) {
       ref={vak}
       className={styles.vak}
       data-kaart=""
+      data-altijd={ding.id === OPSTAAN ? '' : undefined}
       role="group"
       aria-labelledby={id}
       tabIndex={-1}

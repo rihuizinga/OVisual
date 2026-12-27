@@ -19,7 +19,13 @@ export const PLAFOND_Y = -4.9;
 export const TUNNELDAK_Y = -4.3;
 /** Onderkant van de halvloer. */
 export const VLOERDIK_Y = -0.7;
-export const GEVEL_Y = 9.3;
+/**
+ * Onderkant van de overstek, en bovenkant van het glas van de hal. Gemeten op foto's aan mensen vlak voor de gevel; reken op een halve
+ * meter speling.
+ */
+export const GEVEL_Y = 4.7;
+/** Het dak van de hal zelf, dat als een bol tussen de verdiepingen van het kantoor zit. De hoogte is een schatting. */
+export const HALDAK_Y = 8.9;
 
 /** Kruispunt van de tussenverdieping, ten opzichte van het kaartpunt van het station, en de richting van het spoor daar. */
 const KAARTPUNT = { lat: 52.0066680908203, lng: 4.35638904571533 };

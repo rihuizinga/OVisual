@@ -1,6 +1,7 @@
 import { maakVertrekbord, type Vertrekinfo } from '@/lib/3d/borden/vertrekbord';
 import { maakPadzoeker, maakSpoorpad, type Punt, type Spoorpad } from '@/lib/3d/spoor/spoorpad';
 import type { Projectie } from '@/lib/3d/spoor/wereld';
+import { zetOpSpoor } from '@/lib/3d/station/algemeen/bron/opSpoor';
 import { laadTrein } from '@/lib/3d/trein/bouwTrein';
 import { zetOpPad, type TreinOpPad } from '@/lib/3d/trein/zetOpPad';
 import { zelfdeSpoor } from '@/lib/spoor';
@@ -20,7 +21,9 @@ interface Opzet {
 
 export function zoekSpoor({ nummers }: Plattegrond, spoor: string | null, sporen: Punt[][], naar: Projectie) {
   const bord = nummers.find(({ soort, nummer }) => soort === 'trein' && spoor && zelfdeSpoor(spoor, nummer))?.plek;
-  const stopplek: Punt = bord ? naar([bord.lat, bord.lng]) : [0, 0];
+  // In een kopstation staat het bordje soms voorbij het stootjuk; dan hoort de trein op het eind van zijn eigen spoor.
+  const opSpoor = bord && zetOpSpoor([{ nummer: spoor!, plek: naar([bord.lat, bord.lng]) }], sporen)[0]!.plek;
+  const stopplek: Punt = opSpoor ?? [0, 0];
   const pad = maakSpoorpad(sporen, stopplek);
   const begin = pad ? maakPadzoeker(pad.punten)(pad.stop) : { x: stopplek[0], z: stopplek[1], dx: -1, dz: 0 };
   return { pad, gevonden: Boolean(bord), begin };

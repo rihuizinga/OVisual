@@ -18,24 +18,39 @@ Wat in de 3D-versie van station Delft echt is, en wat een schatting is.
 | Tussenverdieping die hal, perrons en fietsenstalling verbindt | [Benthem Crouwel](https://www.benthemcrouwel.com/projects/railway-district-delft) |
 | Welke winkels en diensten er zijn en hun openingstijden | NS, live via `/api/voorzieningen` |
 
-De plek van Smullers, Starbucks, het toilet en het watertappunt volgt ongeveer de coördinaten van NS.
+De plek van Smullers, Starbucks, het toilet en het watertappunt volgt ongeveer de coördinaten van NS. Dat Starbucks, AH to go en
+The Döner Company in de noordhal zitten, en in welke volgorde, komt van een foto van de eigenaar. NS noemde ze alle drie nog op
+26 december 2026.
+
+De noordwand van de hal komt van foto's van de eigenaar: van links naar rechts mozaïek met een schuine rand, de open Kiosk met een rood
+bord als tekstballon, een smal wit vlak met het bordje van The Döner Company, een nis met drie gele kaartautomaten en een grijze kast, en
+een mozaïekpijler die naar boven breder wordt. Eén automaat staat bij de poortjes. Smullers zit volgens die foto's in de westwand, rechts
+van de ingang van de gemeente. GWK Travelex staat bij NS op de lijst, maar voor de plek is geen bron: die laten we weg.
 
 ## Geschat
 
-- Maat van de vloerplaten in de hal: 144 bij 72 centimeter. Dat ze groot, donkergrijs en licht glanzend zijn, laat een foto van de
+- Maat van de vloerplaten in de hal: 144 bij 72 centimeter. Dat ze groot, donker grijsbruin en mat zijn, laat een foto van de
   eigenaar zien. [Architectural Record](https://www.architecturalrecord.com/articles/11548-municipal-offices-and-train-station) noemt
   zwart basalt ("Olivian black").
-- Zuilen: een stalen plint, crème, wit en grijs mozaïek met verspreid donkere scherven, daarboven glad wit en een gloeiende schijf, met
-  een lichtring in de vloer. Dat komt van foto's van de eigenaar; de maten zijn geschat: mozaïek tot 3,75 meter, schijf 4,3 meter breed.
-  Mosa noemt de tegels Delfts blauw; op de foto's is vrijwel geen helder blauw te zien, dus daar volgen we de foto's.
+- Zuilen en schuine wanden: gebroken tegels, ongeveer 64 procent wit, 20 procent lichtgrijs, 9 procent middenblauw en 7 procent donkerblauw, zonder zwart. De
+  kleur is gemeten op foto's van de eigenaar en door de eigenaar bevestigd. In de hal mozaïek tot 3 meter en daarboven
+  glad wit, recht het plafond in; in de noordhal een witte kelk met zacht licht van onderen. Die maten zijn geschat.
 - De inbouwlampen in het plafond: rond, zoals op de foto; hun plek en aantal zijn geschat. De lichtvlekken op de vloer zijn plaatjes, geen
   echte lampen: dat scheelt een telefoon veel werk.
 - Plek van geleidelijnen en noppentegels, slijtage van alle vloeren, en de stoeptegels op het voorplein.
 - De schoonloopmat bij elke ingang.
-- Hoogtes: tussenverdieping 4,2 meter en perrons 9 meter onder de straat, hal en gevel 9,3 meter, kantoor tot 21 meter (gemeten).
-- Vorm van het gewelf en de plek van de zuilen.
-- Het pand van elke winkel. NS geeft voor de meeste zaken geen bruikbare plek; ze staan in de volgorde van de huisnummers.
-  In de gegevens hebben die `geschat: true`. Een pand zonder zaak bij NS blijft dicht en krijgt geen naam.
+- Hoogtes: tussenverdieping 4,2 meter en perrons 9 meter onder de straat, kantoor tot 21 meter (gemeten).
+- De onderkant van de overstek: 4,7 meter, gemeten op foto's aan mensen vlak voor de gevel, met een halve meter speling.
+- Vorm van het gewelf: één bolle schaal, langs de wanden en bij de balie ruim 4 meter hoog en boven de vide ongeveer 8 meter. Dat hij laag
+  begint en hoog eindigt laten foto's van de eigenaar zien; de maten en de plek van de zuilen zijn geschat.
+- De maten van elke winkel. NS geeft voor de meeste zaken geen bruikbare plek; in de gegevens hebben die `geschat: true`. Een pand zonder zaak bij NS blijft dicht en krijgt geen naam.
+- De balie Reisinformatie: een los eiland bij de oostgevel, net buiten de poortjes. Vorm, tekst en plek volgen foto's van de eigenaar, de
+  maten (2,6 bij 1,5 meter, 2,9 hoog) zijn geschat. Wanneer er iemand zit, zegt geen bron: we houden 7 tot 20 uur aan.
+- De wanden van de hal: mozaïek tot 2,8 meter en daarboven glad wit met een bocht naar het plafond, van foto's van de eigenaar. De houten
+  wand die hier eerst stond was een aanname zonder bron en is weg.
+- De ingang van de gemeente in de westwand: een boog van 8 bij 3,3 meter met een glazen pui, een draaideur en een gewone deur. Vorm en
+  volgorde komen van foto's van de eigenaar. De BAG zet het kantoor (Stationsplein 1) aan de westkant van het gebouw. Maten en plek zijn
+  geschat, en de deur is hier altijd open: openingstijden hebben we niet.
 - Het wc-hokje achter de deur: maat, indeling en dat het zonder betalen opengaat. De bron zegt alleen dat er een toilet is.
 - De snoepautomaten op het perron: aantal, plek en uiterlijk. Ze zijn nu alleen om te zien.
 - De helling naar de fietsenstalling: plek, breedte (3 meter) en steilte (ongeveer 1 op 4). Er is geen bron gevonden voor de echte
@@ -49,6 +64,8 @@ De plek van Smullers, Starbucks, het toilet en het watertappunt volgt ongeveer d
   lezen voor wie vanaf de tussenverdieping omhoog kijkt. Een echte kaart kan erin met `KAARTBEELD` in `delft/plafond/kaart.ts`.
 - Vier roltrappen met aan weerszijden een brede donkergrijze trap met lichte strepen en bruine leuningen, en palen met een bordje ervoor:
   aantal en uiterlijk komen van foto's van de eigenaar, de breedte (4 meter per trap) en de rijrichting per roltrap zijn geschat.
+- De tekening op de latten is donkerblauw, zoals de eigenaar hem kent. Volgens de eigenaar zijn de latten aan één kant van de hal zonder
+  tekening; welke kant dat is, weten we niet, dus hier hebben ze hem overal.
 - Waar de latten ophouden en het gladde witte gewelf begint, en de witte rand om het dakraam.
 - Latten van het plafond: 7 bij 20 centimeter, 30 centimeter uit elkaar. Die maten komen uit een beoordeling zonder vindbare bron.
   [Mecanoo](https://www.mecanoo.nl/News/ID/73/Historical-city-map-graces-the-vaulted-ceiling-of-Delfts-new-train-station) noemt 1929 latten,
@@ -64,20 +81,25 @@ De voetpaden in OpenStreetMap kruisen de gevel op acht plekken waar reizigers bi
 | Hoofdingang Stationsplein | drie draaideuren in de oostgevel; hier begin je |
 | Gewone deur Stationsplein | tussen twee draaideuren in; deze staat niet op de kaart |
 | Zuidingang | twee draaideuren in de zuidgevel, elk met een gewone deur ernaast |
-| Noordingang Stadskantoor | draaideur en gewone deur aan het eind van een gang van ongeveer 45 meter die tussen Starbucks en GWK begint |
-| Zijingang Stadskantoor | twee draaideuren, elk met een gewone deur, in de schuine gevel aan de oostkant van die gang |
+| Noordingang Stadskantoor | draaideur en gewone deur in de glazen noordgevel, aan de kant van het Huis van Delft |
+| Zijingang Stadskantoor | twee draaideuren, elk met een gewone deur, in de schuine gevel aan de oostkant van de noordhal |
 
 - Geen bron zegt welke de hoofdingang is. We leiden het af uit de drie deuren naast elkaar aan het Stationsplein.
-- De loop van de gang en de plek van de deuren komen van de kaart. Breedte (5,2 meter), hoogte, wanden, licht en borden zijn een
-  schatting, en ook dat Starbucks en GWK er precies naast liggen.
+- De noordhal (`delft/noordhal/`) volgt een foto van de eigenaar: een lage, brede hal met twee zuilen, een vlak lattenplafond met de kaart,
+  een gladde witte bocht naar de wanden, schuine mozaïekwanden en winkels met losse letters. Dat het deze ingang is, leiden we af: het
+  Huis van Delft staat volgens de BAG vlak ten noorden van het station. De loop en de plek van de deuren komen van de kaart; de breedte
+  (15 meter), de hoogte (4,5 meter) en de precieze plek van zuilen, winkels en borden zijn geschat.
 - Aan de westkant ligt nog een deur waar binnen geen pad op aansluit. Die houden we voor een kantoordeur: hij is dicht.
-- Of de gang 's avonds open is, weten we niet. Hier is hij altijd open.
+- Of de noordhal 's avonds open is, weten we niet. Hier is hij altijd open.
 
 ### Buitenkant
 
 - Dakvorm, hoogtes, overstek en uitsparingen: gemeten in de 3D Basisvoorziening van het Kadaster (pand 0503100000034152), met twaalf vlakken
   die gemiddeld 14 centimeter afwijken. De uitsparingen zijn wat rechter getekend en liggen overal op tien meter; in het echt deels op zeven.
-- Donkere smalle glasstroken, licht geribd dak, zonnepanelen, de letters, de groene glazen luifel en de ronde stenen: naar dronefoto's van
+- De gevel boven: stroken blauwgroen glas en donkere panelen met ronde lenzen, om en om in wisselende breedtes, drie verdiepingen hoog, op
+  een warme lichte onderkant. Naast "Delft" staat een klok met de echte tijd. Dat komt van foto's van de eigenaar; de verdeling van de
+  stroken, de maten en waar binnen licht brandt zijn geschat. De blauwe zuil bij de NS-ingang is niet nagemaakt: wat erop staat is onbekend.
+- Licht geribd dak, zonnepanelen, de letters, de groene glazen luifel en de ronde stenen: naar dronefoto's van
   de eigenaar, die niet in de repo staan. Kleuren, maten en de precieze plek van letters, luifel, palen en stenen zijn geschat.
 - "Gemeente Delft" hangt aan de gevel bij het oude station, dat volgens de BAG ten zuidwesten van het gebouw staat.
 
@@ -127,6 +149,6 @@ Gemeten in de proefbank op 1280 bij 720, met winkels, omgeving, schaduw en nabew
 
 ## Piano
 
-De piano tegen het glas van het stadskantoor hebben wij erbij gezet; we weten niet of er in het echt een staat. De klank is helemaal
+De piano tegen de westwand van de hal hebben wij erbij gezet; we weten niet of er in het echt een staat. De klank is helemaal
 uitgerekend (`src/lib/3d/geluid/piano`), dus geen opname. De liedjes zijn vrij van rechten en de zetting is van onszelf.
 Laat een reiziger spelen met `piano.laatSpelen(id)` (`src/lib/3d/piano/maakPiano.ts`); dat geeft `handen`, `klaar` en `stop`.

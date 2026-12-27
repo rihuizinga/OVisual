@@ -29,9 +29,9 @@ export const omlijsting = (omtrek: readonly Punt2[], breed: number) => strook([.
 
 /** Krul zoals op een renaissancegevel. `kant` 1 rolt naar rechts op, -1 naar links. */
 export function krul(m: Metselaar, x: number, y: number, straal: number, kant: number, verf: Verf) {
-  const lijn = Array.from({ length: 19 }, (_, i): Punt2 => {
-    const h = (i / 18) * 3 * Math.PI;
-    const r = straal * (1 - 0.82 * (i / 18));
+  const lijn = Array.from({ length: 15 }, (_, i): Punt2 => {
+    const h = (i / 14) * 3 * Math.PI;
+    const r = straal * (1 - 0.82 * (i / 14));
     return [x + kant * r * Math.cos(h), y + r * Math.sin(h)];
   });
   plaat(m, strook(lijn, (deel) => -kant * straal * 0.2 * (1 - 0.6 * deel)), 0, 0.14, verf);

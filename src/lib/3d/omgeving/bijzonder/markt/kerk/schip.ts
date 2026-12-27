@@ -1,4 +1,4 @@
-import { BAKSTEEN, DONKERE_LEI, KERKGLAS, LICHTE_STEEN } from '../kleuren';
+import { BAKSTEEN, DONKERE_LEI, KERKGLAS, KERKSTEEN as LICHTE_STEEN } from '../kleuren';
 import type { Metselaar } from '../vorm/metselaar';
 import type { Gat, Plek3, Punt2, Verf } from '../vorm/typen';
 import { blok, boog, opPlek, plaat, rechthoek, wand } from '../vorm/vormen';

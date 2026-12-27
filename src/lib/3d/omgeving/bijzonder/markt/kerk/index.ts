@@ -1,6 +1,6 @@
 import type { Metselaar } from '../vorm/metselaar';
 import { bouwAanbouw, bouwKoor, bouwKooreind, bouwKoorzijde } from './koor';
-import { bouwHugo } from './hugo';
+import { bouwHugo, bouwSokkel } from './hugo';
 import { ZIJBEUKEN } from './maten';
 import { bouwDwarsschip, bouwSchip, bouwZijbeuk } from './schip';
 import { bouwDonkereAchtkant, bouwLichteAchtkant, bouwSpits, bouwTorenzijde, bouwVierkant } from './toren';
@@ -14,5 +14,5 @@ export const STAPPEN: readonly ((m: Metselaar, fijn: boolean) => void)[] = [
   ...ZIJBEUKEN.map((beuk) => (m: Metselaar, fijn: boolean) => bouwZijbeuk(m, beuk, fijn)),
   bouwSchip, bouwDwarsschip, bouwKoor,
   ...[-1, 1].map((kant) => (m: Metselaar, fijn: boolean) => bouwKoorzijde(m, kant, fijn)),
-  bouwKooreind, bouwAanbouw, bouwHugo,
+  bouwKooreind, bouwAanbouw, bouwSokkel, bouwHugo,
 ];

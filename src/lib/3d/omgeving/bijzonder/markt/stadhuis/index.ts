@@ -1,8 +1,9 @@
 import type { Metselaar } from '../vorm/metselaar';
+import { bouwBalustrade, bouwBeelden, bouwSchoorstenen } from './balustrade';
 import { bouwDak } from './dak';
 import { bouwOrde, bouwVoorgevel, bouwVoorramen, bouwZijgevel } from './gevel';
 import { bouwIngang } from './ingang';
-import { bouwBalustrade, bouwBeelden, bouwMiddentop, bouwSchoorstenen } from './topstuk';
+import { bouwMiddentop } from './topstuk';
 import { bouwToren } from './toren';
 
 export { KIJKT_NAAR, PLEK } from './maten';

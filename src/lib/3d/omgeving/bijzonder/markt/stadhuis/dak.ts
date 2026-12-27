@@ -1,7 +1,9 @@
-import { GRIJZE_STEEN, LEI, LICHTE_STEEN, LOOD, ROOM, SMEEDIJZER, WIT } from '../kleuren';
+import type { Vector3Tuple } from 'three';
+import { BLAUWE_LEI as LEI, GOUD, GRIJZE_STEEN, LICHTE_STEEN, LOOD, SMEEDIJZER, WIT } from '../kleuren';
 import type { Metselaar } from '../vorm/metselaar';
+import { staaf } from '../vorm/sieraad';
 import type { Plek3, Punt2 } from '../vorm/typen';
-import { blok, opPlek, plaat, rechthoek, wand } from '../vorm/vormen';
+import { blok, opPlek, plaat, wand } from '../vorm/vormen';
 import { DIEP, GOOT, HALF, HOF, NOK, NOK_EIND, NOK_X, NOK_Z, RAMEN, ZIJTOP } from './maten';
 
 /** Spiegelt een vlak naar de andere kant, met de hoeken weer de goede kant op. */
@@ -31,7 +33,19 @@ export function bouwDak(m: Metselaar, fijn: boolean) {
   const rug: Punt2[] = [[-HALF, 0], [HALF, 0], [HALF, g], [h, r], [h, y], [-h, y], [-h, r], [-HALF, g]];
   m.in(opPlek(0, 0, -DIEP, 180), () => wand(m, rug, [], GRIJZE_STEEN));
   for (const kant of [1, -1]) zijtop(m, kant);
+  loodranden(m, fijn);
   dakkapellen(m, fijn);
+}
+
+/** Lichte loodranden over de nok en de hoeken van het dak. */
+function loodranden(m: Metselaar, fijn: boolean) {
+  const rand = (van: Vector3Tuple, tot: Vector3Tuple) => staaf(m, van, tot, 0.12, 0.12, WIT, fijn ? 6 : 4);
+  rand([-NOK_X, NOK, NOK_Z], [NOK_X, NOK, NOK_Z]);
+  for (const kant of [-1, 1]) {
+    rand([kant * HALF, GOOT, 0], [kant * NOK_X, NOK, NOK_Z]);
+    rand([kant * NOK_X, NOK, NOK_Z], [kant * NOK_X, NOK, NOK_EIND]);
+    rand([kant * HALF, GOOT, -DIEP], [kant * NOK_X, NOK, NOK_EIND]);
+  }
 }
 
 /** Topgevel midden in de zijgevel, met een eigen dak tot aan de nok. */
@@ -50,10 +64,16 @@ function zijtop(m: Metselaar, kant: number) {
 function dakkapellen(m: Metselaar, fijn: boolean) {
   const helling = (NOK - GOOT) / -NOK_Z;
   const kapel = (x: number, terug: number) => m.in(opPlek(x, GOOT + terug * helling, -terug), () => {
-    blok(m, [-0.42, -0.1, -0.9], [0.42, 0.85, 0.1], ROOM, LEI);
-    plaat(m, [[-0.58, 0.85], [0.58, 0.85], [0, 1.45]], -1, 0.2, LEI);
+    blok(m, [-0.42, -0.1, -0.9], [0.42, 0.95, 0.1], WIT, LEI);
+    plaat(m, [[-0.58, 0.95], [0.58, 0.95], [0, 1.55]], -1, 0.2, LEI);
     if (!fijn) return;
-    for (let i = 0; i < 4; i++) plaat(m, rechthoek(-0.255 + i * 0.17, 0.1, 0.17, 0.62), 0.1, 0.13, i % 2 ? WIT : SMEEDIJZER);
+    m.in(opPlek(0, 1.5, 0.1), () => m.rond([[0.02, 0], [0.07, 0.12], [0.01, 0.42]], 5, GOUD));
+    // Zandlopers: twee zwarte driehoeken met de punten naar elkaar toe, op elk luikje.
+    for (const kant of [-1, 1]) {
+      const [a, b] = [kant * 0.19 - 0.15, kant * 0.19 + 0.15];
+      m.vlak([[a, 0.12, 0.115], [b, 0.12, 0.115], [kant * 0.19, 0.46, 0.115]], SMEEDIJZER);
+      m.vlak([[b, 0.8, 0.115], [a, 0.8, 0.115], [kant * 0.19, 0.46, 0.115]], SMEEDIJZER);
+    }
   });
   for (const { x } of RAMEN.slice(1)) for (const kant of [1, -1]) kapel(kant * x, 0.95);
   if (fijn) for (const x of [-8.35, 8.35, -4.6, 4.6]) kapel(x, 2.5);

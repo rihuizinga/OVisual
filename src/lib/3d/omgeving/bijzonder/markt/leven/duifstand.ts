@@ -6,6 +6,12 @@ type Punt = readonly [x: number, z: number];
 export const PLEKKEN: readonly Punt[] = [[3, -7], [-22, 7], [17, -21], [-36, 11], [28, -8], [-6, 13]];
 export const PER_GROEP = 8;
 export const GROEPEN = 3;
+
+/**
+ * Waar de groepjes nu zitten. Er is maar één Markt, dus beeld en geluid delen dit: wie de duiven laat vliegen, laat ze ook klinken.
+ * `opgevlogen` telt per groepje hoe vaak het opvloog.
+ */
+export const ZWERM = { wakker: false, plek: Array.from({ length: GROEPEN }, (_, i) => i), opgevlogen: Array<number>(GROEPEN).fill(0) };
 /** Zo dichtbij vliegen ze op. */
 export const SCHRIK_M = 3.4;
 const VLUCHT_SEC = 3.2;

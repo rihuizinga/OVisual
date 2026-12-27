@@ -39,27 +39,33 @@ export interface Bijzonderheden {
   toilet: [van: number, tot: number][];
   /** Rolstoeltoegankelijk toilet. */
   ruim?: boolean;
+  /**
+   * Waar NS een rolstoel op de deur tekent, in meters vanaf de neus. Op de tekeningen van de ICM en de VIRM staat er geen; daar
+   * weten we de plek niet.
+   */
+  rolstoel?: number[];
 }
 
 /**
  * Per tekening gemeten. Stiltezones laten we weg: de icoontjes in de tekeningen zijn te klein om er zeker van te zijn.
  */
 const BIJZONDER: Record<string, Bijzonderheden> = {
-  sng_3: { eerste: [[80, 190]], toilet: [[574, 640]], ruim: true },
-  sng_4: { eerste: [[80, 190], [1390, 1500]], toilet: [[574, 640]], ruim: true },
-  slt_4: { eerste: [[88, 198], [1248, 1358]], toilet: [[522, 570]], ruim: true },
-  slt_6: { eerste: [[88, 198], [1896, 2006]], toilet: [[522, 570]], ruim: true },
-  nsr_flirt_3: { eerste: [[124, 200], [1118, 1193]], toilet: [[604, 642]], ruim: true },
-  nsr_flirt_4: { eerste: [[124, 200], [1482, 1558]], toilet: [[604, 642]], ruim: true },
+  sng_3: { eerste: [[80, 190]], toilet: [[574, 640]], ruim: true, rolstoel: [33.2] },
+  sng_4: { eerste: [[80, 190], [1390, 1500]], toilet: [[574, 640]], ruim: true, rolstoel: [33.2] },
+  slt_4: { eerste: [[88, 198], [1248, 1358]], toilet: [[522, 570]], ruim: true, rolstoel: [24.4, 30.2] },
+  slt_6: { eerste: [[88, 198], [1896, 2006]], toilet: [[522, 570]], ruim: true, rolstoel: [24.4, 30.2, 71, 76.9] },
+  nsr_flirt_3: { eerste: [[124, 200], [1118, 1193]], toilet: [[604, 642]], ruim: true, rolstoel: [28] },
+  nsr_flirt_4: { eerste: [[124, 200], [1482, 1558]], toilet: [[604, 642]], ruim: true, rolstoel: [28] },
   icm_3: { eerste: [[790, 1044]], toilet: [[1070, 1104]] },
   icm_4: { eerste: [[1173, 1600]], toilet: [[1070, 1104], [1626, 1658]] },
-  icng_5: { eerste: [[988, 1484]], toilet: [[606, 672], [1522, 1576]], ruim: true },
-  icng_8: { eerste: [[1006, 1324], [2118, 2437]], toilet: [[606, 672]], ruim: true },
+  icng_5: { eerste: [[988, 1484]], toilet: [[606, 672], [1522, 1576]], ruim: true, rolstoel: [28.3] },
+  icng_8: { eerste: [[1006, 1324], [2118, 2437]], toilet: [[606, 672]], ruim: true, rolstoel: [28.3] },
   virm_4: { eerste: [[822, 1004, 'onder'], [1262, 1444]], toilet: [[1148, 1186], [1642, 1678]] },
   virm_6: { eerste: [[816, 998], [1940, 2122], [2380, 2562]], toilet: [[1078, 1112], [1696, 1736]] },
   ddz_4: {
     eerste: [[121, 279, 'boven'], [147, 211, 'onder'], [1356, 1549, 'onder'], [1444, 1549, 'boven']],
     toilet: [[517, 547], [1070, 1099]],
+    rolstoel: [30.1],
   },
   ddz_6: {
     eerste: [
@@ -67,6 +73,7 @@ const BIJZONDER: Record<string, Bijzonderheden> = {
       [2460, 2653, 'onder'], [2548, 2653, 'boven'],
     ],
     toilet: [[517, 547], [1070, 1099]],
+    rolstoel: [30.1, 83],
   },
 };
 

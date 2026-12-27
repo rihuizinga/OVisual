@@ -251,16 +251,16 @@ export function bouwTreinwereld(trein: GeladenTrein, { kant = null, basis = 0, n
     get vloeren() { return inWereld().vloeren; },
     get hindernissen() { return inWereld().hindernissen; },
     get zitplekken() { return inWereld().zitplekken; },
+    get rolstoelplekken() { return inWereld().rolstoelplekken; },
     get lokaal() { return lokaal; },
     get conducteursdeur() { return deurdeel.conducteursdeur(); },
     deurstaten: deurdeel.deurstaten,
     inDeuropening: deurdeel.inDeuropening,
     volgVertrek: deurdeel.volgVertrek,
     ...voorWereld(bediening, mensen),
-    rijdt: ligging.rijdt,
+    rijdt: ligging.rijdt, zetBasis: lichaam.zetBasis,
     zetRichting: (richting) => void (lichaam.richting.value = richting),
     zetOp: ligging.zetOp, zetOnderweg: ligging.zetOnderweg, parkeer: ligging.parkeer,
-    zetBasis: lichaam.zetBasis,
     loopdeelIn: loopdeel,
     zetKant(nieuw) {
       zijde = nieuw;

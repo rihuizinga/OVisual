@@ -52,3 +52,13 @@ test('welke halte de volgende is, hangt af van of de trein nog binnenkomt', () =
   expect(haltesVooruit('komt', null, null)).toBeNull();
   expect(bestemmingUit('Intercity naar Den Haag Centraal')).toBe('Den Haag Centraal');
 });
+
+test('haalt de trein zijn tijd niet meer, dan staat er geen tijd die al voorbij is', () => {
+  const zet = vi.fn<(scherm: Ritscherm) => void>();
+  const info = maakReisinformatie({ naam: 'Sprinter naar Rotterdam Centraal', plan: { stops: STOPS } }, zet);
+  const nu = NU + 9 * 60_000;
+  info.ververs(nu, nu + 60_000);
+  expect(zet.mock.lastCall![0]).toMatchObject({ klok: '13:29', volgende: { tijd: '13:24', later: 6 }, daarna: [{ later: 6 }] });
+  // De rit zelf houdt de tijden van NS.
+  expect(info.stops()).toEqual(STOPS);
+});

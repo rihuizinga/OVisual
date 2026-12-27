@@ -17,6 +17,7 @@ import { maakReisinformatie } from '../scherm/reisinformatie';
 import { recht, richtingBij, schuifOnder } from './schuif';
 import type { Overdracht } from '../halte/sporen';
 import { spiegelstand } from './uitrit';
+import { maakReistijd } from './reistijd';
 
 /** Zo ver loopt een tunnel door aan weerskanten van een ondergronds station; een schatting. */
 const TUNNEL_M = 1000;
@@ -76,7 +77,7 @@ export function maakOnderweg(opzet: Opzet) {
   const groep = new THREE.Group();
   groep.add(buiten, trein.groep);
   const haalVloerWeg = navigatie.voegToe({ vloeren: loopdeel.vloeren, hindernissen: loopdeel.hindernissen });
-  const roepOm = maakOmroepbeurt(overdracht, bijOmroep);
+  const [roepOm, verstreken] = [maakOmroepbeurt(overdracht, bijOmroep), maakReistijd()];
   const info = maakReisinformatie(overdracht, trein.zetScherm);
   let [ik, nogSec]: [Plaats, number] = [overdracht.ik, Infinity];
   const lokaal = (plek: Plaats) => ({ ...stelsel.terug(plek.x, plek.z), hoogte: plek.y - stelsel.spoorhoogte });
@@ -106,8 +107,8 @@ export function maakOnderweg(opzet: Opzet) {
      */
     ververs(sec: number, nu: number, speler: Plaats, klaar: boolean, mensen: readonly Aanwezige[] = []): boolean {
       ik = speler;
-      info.ververs(nu);
-      rit.stap(sec, nu, info.aankomst() - remtijd(OVERNAME_M) * 1000, klaar);
+      info.ververs(nu, nu + (rit.minstens() + remtijd(OVERNAME_M)) * 1000);
+      rit.stap(verstreken(sec, nu), nu, info.aankomst() - remtijd(OVERNAME_M) * 1000, klaar);
       landschap.zorgVoor(rit.langs());
       leg();
       landschap.ververs();

@@ -8,10 +8,15 @@ export interface Tussenrit {
   /** Waar het midden van de trein is, in meters langs de baan. */
   langs: () => number;
   snelheid: () => number;
-  /** `aankomst` is de verwachte tijd op het punt `tot`. Met `klaar` mag de trein het volgende station in. */
+  /**
+   * `nu` is de tijd aan het eind van deze stap, en die mag lang zijn: dan haalt de trein in wat hij gemist heeft. `aankomst` is de
+   * verwachte tijd op het punt `tot`. Met `klaar` mag de trein het volgende station in.
+   */
   stap: (sec: number, nu: number, aankomst: number, klaar: boolean) => void;
   /** Bij `tot`, op kruissnelheid. */
   isEr: () => boolean;
+  /** Zoveel seconden duurt het minstens nog tot `tot`. */
+  minstens: () => number;
 }
 
 /**
@@ -35,8 +40,9 @@ export function maakTussenrit(van: number, tot: number, kruis: number): Tussenri
     snelheid: () => snelheid,
     stap(sec, nu, aankomst, klaar) {
       mag ||= klaar;
-      for (let over = sec; over > 1e-9; over -= STAP_S) zetVerder(Math.min(STAP_S, over), (aankomst - nu) / 1000);
+      for (let over = sec; over > 1e-9; over -= STAP_S) zetVerder(Math.min(STAP_S, over), (aankomst - nu) / 1000 + over);
     },
     isEr: () => langs >= tot,
+    minstens: () => (tot - langs) / MAX_MS,
   };
 }

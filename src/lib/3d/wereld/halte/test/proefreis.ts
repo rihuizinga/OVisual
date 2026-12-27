@@ -147,6 +147,8 @@ export function maakProefreis() {
   return {
     berichten, opzet, speler, zitten, staOp, tot, loop, straks,
     hier: () => hier, rijdt: () => rijdt,
+    /** De app staat zo lang op de achtergrond: de tijd loopt door, maar er komt geen enkel beeld. */
+    slaap: (duur: number) => void (sec += duur),
     /** Waar de speler in de trein is, los van waar die rijdt. */
     inTrein: () => (rijdt ? rijdt.trein : hier.halte.treinen().find(({ ikBinnen }) => ikBinnen)!.trein).naarTrein(speler.stand()),
   };

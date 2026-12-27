@@ -167,6 +167,14 @@ Twee stations waar spoor 1 alleen een trap heeft, en waarom daar geen lift bij s
   het perron stopt, vertelt geen bron die we konden lezen.
 - Schiedam Centrum: NS noemt vier liften. Twee ervan liggen ver van elke vloer op onze kaart, vermoedelijk bij de metro; die staan er niet.
 
+## Spoor boven de straat
+
+In Rotterdam noemt de kaart het perron verdieping 0 en de passage -1, terwijl de passage in het echt op straat ligt en het spoor erboven.
+`bron/verdiepingen.ts` nummert dat om: passage 0, perron 1, loopbrug 2. Het geldt alleen onder de grote kap; de metro ernaast ligt wel
+onder de grond en houdt -1 en -2. Elke trap gaat dezelfde kant op als in het reisadvies, dat zelf niet verandert.
+
+Dit staat in de app nog uit. Eerst moeten de echte hoogte van het spoor, de straten eronderdoor en het spoor buiten het station kloppen.
+
 ## Bouwen zonder dat het beeld stilvalt
 
 `werkStationswereld(...)` geeft hetzelfde station als `bouwStationswereld(...)`, maar in ruim duizend kleine hapjes. Roep elk beeld

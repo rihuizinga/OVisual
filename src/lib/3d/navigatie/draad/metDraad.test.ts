@@ -123,7 +123,7 @@ test('verdwijnt de draad zonder iets te zeggen, dan zoekt de app zelf verder', a
       werker.onmessage!.call(werker as Worker, { data: BEZIG } as MessageEvent);
     }
     expect(werker.terminate).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(11_000);
+    vi.advanceTimersByTime(5_000);
     expect(werker.terminate).toHaveBeenCalledTimes(1);
     for (let i = 0; i < 50; i++) navigatie.werk(5);
     expect(await vraag).not.toBeNull();

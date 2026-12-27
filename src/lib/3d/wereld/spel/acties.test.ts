@@ -122,3 +122,21 @@ test('blijven de deuren dicht, dan hoor je meteen dat er geen weg is', async () 
   expect(speler.onderweg()).toBe(false);
   expect(bijBericht).toHaveBeenCalledWith('Daar weet ik geen veilige weg naartoe.');
 });
+
+test('zolang er een weg wordt gezocht blijft dat in beeld staan, en daarna niet meer', async () => {
+  vi.useFakeTimers();
+  try {
+    const { acties, vind, bijBericht } = opzet();
+    acties.loopEnDoe({ x: 10, y: 0, z: 0, hoek: 0 }, 'de deur', () => {});
+    await vi.advanceTimersByTimeAsync(13_000);
+    expect(bijBericht.mock.calls.length).toBeGreaterThan(5);
+    expect(new Set(bijBericht.mock.calls.flat())).toEqual(new Set(['Even kijken hoe je daar komt.']));
+    void vind();
+    await vi.advanceTimersByTimeAsync(10);
+    bijBericht.mockClear();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(bijBericht).not.toHaveBeenCalled();
+  } finally {
+    vi.useRealTimers();
+  }
+});

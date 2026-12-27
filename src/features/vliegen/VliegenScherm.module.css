@@ -14,6 +14,15 @@
   touch-action: none;
 }
 
+/* Midden in beeld, zolang de vlucht er even niet is. */
+.even {
+  position: absolute;
+  inset: 7.75rem 1rem auto;
+  padding: 0.25rem 1rem;
+  border-radius: 1rem;
+  background: var(--kleur-vlak);
+}
+
 .waar {
   position: absolute;
   top: 0.75rem;
@@ -26,9 +35,10 @@
   font-weight: 700;
 }
 
+/* Onder de knop die de loopknoppen aanzet. */
 .kaartknop {
   position: absolute;
-  top: 0.75rem;
+  top: 4.25rem;
   right: 0.75rem;
   min-height: 2.75rem;
   padding: 0 1rem;

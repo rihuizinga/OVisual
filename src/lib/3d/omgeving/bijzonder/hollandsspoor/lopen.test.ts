@@ -76,6 +76,12 @@ test('je loopt van het plein door elke deur de hal in en weer naar buiten', { ti
   }
 });
 
+test('ook op de bestrating die op de kaart geen weg heet, loop je naar de deur ernaast en terug', { timeout: 60_000 }, async () => {
+  for (const buiten of [plek(3.75, 8), plek(6, 8), plek(14, 9), plek(16, 7)]) {
+    expect(await heenEnWeer(buiten, plek(DEUREN[0]!.x, -2.5)), `plein ${buiten.x},${buiten.z}`).toEqual(GOED);
+  }
+});
+
 test('je loopt van het plein naar elk perron en weer terug', { timeout: 60_000 }, async () => {
   const perrons = wereld.perrons.filter(({ sporen }) => sporen.length > 0);
   expect(perrons.length).toBeGreaterThan(2);

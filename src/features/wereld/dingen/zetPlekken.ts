@@ -57,7 +57,8 @@ function zetKaart(kaart: HTMLElement, plek: Dingplekken['ding'], breed: number, 
 export function zetPlekken(vak: HTMLElement | null, { ding, erbij, rondom, ik }: Dingplekken) {
   const ruimte = vak?.parentElement;
   if (!vak || !ruimte) return;
-  const [breed, hoog] = [ruimte.clientWidth, ruimte.clientHeight];
+  // Het beeld loopt soms door achter de balk van de browser en is dan hoger dan het scherm.
+  const { clientWidth: breed, clientHeight: hoog } = ruimte.querySelector('canvas') ?? ruimte;
   const jij = hoofdvak(ik, breed, hoog);
   const [kaart, tweede] = vak.querySelectorAll<HTMLElement>('[data-kaart]');
   // Zit je naast iemand, dan is er ook een knop om op te staan. Die hangt eronder, zodat ze elkaar nooit bedekken.

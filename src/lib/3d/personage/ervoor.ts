@@ -6,6 +6,8 @@ const [WEG_M, HEEL_M] = [0.45, 0.95];
 const NAAST_M = 0.5;
 /** Ook wie vlak achter de camera staat steekt er nog doorheen. */
 const ACHTER_M = 0.35;
+/** Vlak voor de camera vult één hoofd het halve beeld, ook van wie ernaast zit. Zo dichtbij is iemand bijna weg, en vanaf hier niet. */
+const [VLAK_M, RUIM_M] = [1, 1.6];
 /** Staat iemand op een andere verdieping, dan zit er een vloer tussen. */
 const VERDIEPING_M = 1.8;
 /** Zoveel blijft er te zien, zodat je weet dat daar iemand staat. */
@@ -27,8 +29,9 @@ export function ervoor(x: number, y: number, z: number): number {
   const [dx, dz] = [x - lijn.x, z - lijn.z];
   const langs = dx * lijn.heenX + dz * lijn.heenZ;
   if (langs < -ACHTER_M || langs > lijn.ver - NAAST_M) return 1;
+  const dichtbij = (Math.hypot(dx, dz) - VLAK_M) / (RUIM_M - VLAK_M);
   // Dichter bij de camera vult iemand meer van het beeld, maar breder dan een lijf hoeft het gat ook daar niet te worden.
   const naast = Math.abs(dx * lijn.heenZ - dz * lijn.heenX) * Math.min(2, lijn.ver / Math.max(langs, 0.1));
-  const deel = Math.min(1, Math.max(0, (naast - WEG_M) / (HEEL_M - WEG_M)));
+  const deel = Math.min(1, Math.max(0, Math.min(dichtbij, (naast - WEG_M) / (HEEL_M - WEG_M))));
   return REST + (1 - REST) * deel;
 }

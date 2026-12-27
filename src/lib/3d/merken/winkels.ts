@@ -87,12 +87,8 @@ const ahToGo: Merktekening = (ctx, b, h) => {
   schrijf(ctx, x + h * 1.95, h, { tekst: 'to go', maat: 0.62, kleur: '#ffffff', dikte: 700 });
 };
 
-/** Groene schijf met een figuur met kroon en golvend haar, en de naam ernaast. */
-const starbucks: Merktekening = (ctx, b, h) => {
-  ctx.font = `800 ${h * 0.5}px ${LETTER}`;
-  const lang = ctx.measureText('STARBUCKS').width;
-  const x = b / 2 - lang / 2 - h * 0.1;
-  const [y, r] = [h / 2, h * 0.44];
+/** Groene schijf met een figuur met kroon en golvend haar. */
+function zeemeermin(ctx: Stift, x: number, y: number, r: number) {
   schijf(ctx, x, y, r, '#ffffff');
   schijf(ctx, x, y, r * 0.93, '#00704a');
   ctx.strokeStyle = '#ffffff';
@@ -112,6 +108,18 @@ const starbucks: Merktekening = (ctx, b, h) => {
   ctx.fill();
   ctx.fillRect(x - r * 0.26, y - r * 0.56, r * 0.52, r * 0.14);
   ster(ctx, x, y - r * 0.68, r * 0.17, '#ffffff');
+}
+
+/** Alleen het ronde logo, voor op een ruit. */
+export const starbucksRond: Merktekening = (ctx, b, h) => zeemeermin(ctx, b / 2, h / 2, h * 0.49);
+
+/** Het ronde logo met de naam ernaast. */
+const starbucks: Merktekening = (ctx, b, h) => {
+  ctx.font = `800 ${h * 0.5}px ${LETTER}`;
+  const lang = ctx.measureText('STARBUCKS').width;
+  const x = b / 2 - lang / 2 - h * 0.1;
+  const r = h * 0.44;
+  zeemeermin(ctx, x, h / 2, r);
   schrijf(ctx, x + r + h * 0.12 + lang / 2, h, { tekst: 'STARBUCKS', maat: 0.5, kleur: '#ffffff' });
 };
 

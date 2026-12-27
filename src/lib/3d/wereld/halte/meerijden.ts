@@ -29,8 +29,8 @@ export function maakMeerijden(opzet: Opzet) {
     zetLampen: onderweg.zetLampen,
     /** Een nieuwere verwachte aankomsttijd, in milliseconden. */
     zetAankomst: onderweg.zetAankomst,
-    bijStoel: (ik: Plaats): Stand | null => naastStoelen(stoelen, ik)[0] ?? null,
-    bestemmingen: (ik: Plaats, gaZitten: () => void): Bestemmingsgroep[] => vanuitTrein(stoelen, ik, gaZitten),
+    bijStoel: (ik: Plaats): Stand | null => naastStoelen(stoelen(), ik)[0] ?? null,
+    bestemmingen: (ik: Plaats, gaZitten: () => void): Bestemmingsgroep[] => vanuitTrein(stoelen(), ik, gaZitten),
     mensen: (): { houding: Houding }[] => [],
     binnen: () => true,
     dicht: ruimte.dicht,

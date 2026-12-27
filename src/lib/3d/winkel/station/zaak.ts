@@ -145,7 +145,7 @@ export function* maakZaak(winkel: Stationswinkel, opzet: Zaakopzet) {
 
   winkel.nogBinnen = () => jijBinnen || klantBinnen;
   /** Zolang er nog iemand binnen is, kan die er ook na sluitingstijd uit. */
-  const rolluik = maakRolluik(pand, opzet.navigatie, () => open() || jijBinnen || klantBinnen);
+  const rolluik = maakRolluik(pand, opzet.navigatie, { omhoog: () => open() || jijBinnen || klantBinnen, pui: binnen.indeling.pui });
   const isBinnen = maakIsBinnen(pand);
 
   function volgTijd(sec: number) {

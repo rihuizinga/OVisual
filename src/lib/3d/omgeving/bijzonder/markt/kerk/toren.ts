@@ -5,7 +5,7 @@ import {
 import type { Metselaar } from '../vorm/metselaar';
 import type { Gat, Verf } from '../vorm/typen';
 import { omlijsting } from '../vorm/sieraad';
-import { blok, boog, opPlek, plaat, rechthoek, schijf, veelhoek, wand, zuil } from '../vorm/vormen';
+import { blok, boog, opPlek, plaat, plaatje, rechthoek, schijf, veelhoek, wand, zuil } from '../vorm/vormen';
 import { DONKER, LICHT, SPITS, STEUNBEER, TOP, VIERKANT } from './maten';
 import { maaswerk } from './venster';
 
@@ -118,7 +118,8 @@ function omloop(m: Metselaar, zijden: number, half: number, y: number, verf: Ver
     const aantal = Math.round((breed * 2) / 0.82);
     for (let k = 0; k <= aantal; k++) {
       const x = -breed + (k * breed * 2) / aantal;
-      blok(m, [x - 0.09, 0, z - 0.08], [x + 0.09, 0.95, z + 0.08], verf, null);
+      // Alles hierboven zie je van veertig meter lager: dan is een plat spijltje genoeg.
+      for (const draai of zijden === 4 ? [0, 180] : [0]) m.in(opPlek(x, 0, z, draai), () => plaatje(m, 0, 0.09, 0, 0.95, 0, verf));
     }
   });
 }
@@ -145,7 +146,7 @@ export function bouwLichteAchtkant(m: Metselaar, fijn: boolean) {
     pinakel(m, [x, z], 1.15, VIERKANT.tot, 51, 57, ZANDSTEEN);
     if (!fijn) continue;
     for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
-      pinakel(m, [x + dx, z + dz], 0.24, 48.5, 51.5, 53.6, ZANDSTEEN);
+      m.laag('klein', () => pinakel(m, [x + dx, z + dz], 0.24, 48.5, 51.5, 53.6, ZANDSTEEN));
     }
   }
   omloop(m, 8, half + 0.3, tot, ZWARTE_STEEN, fijn);

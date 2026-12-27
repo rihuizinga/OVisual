@@ -8,10 +8,12 @@ const LENGTE = 160;
 const STOELEN = Array.from({ length: 150 }, (_, rij) => [-1.1, -0.6, 0.6, 1.1].map((opzij): Stoelplek =>
   ({ langs: 5 + rij, opzij, hoogte: 1, kijk: [1, 0], klasse: 2 }))).flat();
 
+const RUIMTE = { stoelen: STOELEN, vloeren: [], lokaal: () => ({ vloeren: [], hindernissen: [], zitplekken: [] }) };
+
 async function maak() {
   const bocht = new Spoorbocht(LENGTE);
   bocht.leg((langs) => ({ x: 1000 + langs, z: 50, dx: 1, dz: 0 }), -8);
-  const zitters = maakZitters(bocht, STOELEN, { drukte: 1, zaad: 5 });
+  const zitters = maakZitters(bocht, RUIMTE, { drukte: 1, zaad: 5 });
   // Zonder werker is na één tel bekend dat de kleren hier gemaakt moeten worden.
   await Promise.resolve();
   await Promise.resolve();
@@ -26,7 +28,7 @@ async function maak() {
 
 test('tekent alleen mensen dichtbij, en op afstand van de trein niemand', async () => {
   const { zitters, kijk } = await maak();
-  expect(zitters.bezet.size).toBeGreaterThan(100);
+  expect(zitters.bezet.stoelen.size).toBeGreaterThan(100);
   expect(kijk(80)).toBeGreaterThan(0);
   expect(zitters.groep.children[0]!.children.filter(({ visible }) => visible).length).toBeLessThan(60);
   expect(zitters.groep.visible).toBe(true);

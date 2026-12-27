@@ -6,7 +6,7 @@ import type { Treinwereld } from '../treinwereld';
 import type { maakHaltedienst } from './haltedienst';
 import { maakHaltewacht } from './haltegeluid';
 import { maakHaltetrein, type Baanplek, type Haltetrein } from './haltetrein';
-import { haltesVooruit, maakSchermdienst, ritVan } from '../scherm/schermdienst';
+import { haltesVooruit, maakAchterstand, maakSchermdienst, metVertraging, ritVan } from '../scherm/schermdienst';
 import { maakMeereis, type Ritbron, type MagMee } from '../meerijden/meereis';
 
 /** Een trein die op een spoor staat, komt of net weg is; `halte` is null zolang hij nog laadt. */
@@ -34,6 +34,20 @@ interface Opzet {
   rit?: Ritbron;
   magMee?: MagMee;
   bijTrein?: (trein: Haltetrein, komt: boolean) => void;
+}
+
+/** De schermen in een trein bij het station: de haltes die nog komen, met de vertraging die hij hier oploopt. */
+function maakPerronscherm(plek: Bezet, stand: Haltetrein) {
+  const [werkBij, achterstand] = [maakSchermdienst(stand.trein.zetScherm), maakAchterstand()];
+  return (nu: number) => {
+    const [plan, { komend, vertrek, verwacht }] = [plek.meereis.plan()?.stops ?? null, plek];
+    const rekent = { komst: komend && Date.parse(komend[0]!.verwacht), vertrek: Date.parse((plan?.[0] ?? vertrek).verwacht) };
+    const achter = achterstand(stand, nu, verwacht, rekent);
+    werkBij(nu, () => {
+      const stops = haltesVooruit(stand.fase, komend, plan);
+      return ritVan(vertrek, stops && metVertraging(stops, achter));
+    });
+  };
 }
 
 /** Welke trein op welk spoor hoort; hoogstens één per spoor. `klok` is de tijd van de wereld. */
@@ -70,9 +84,7 @@ export function maakBezetting({ rit: ritbron, magMee, bijTrein }: Opzet, klok: (
       const mee = { magMee: () => plek.meereis.mag(klok()), meestand: plek.meereis.stand };
       plek.halte = maakHaltetrein({ rit, spoor, naam, type, trein, baan, dienst, ...mee });
       const { stand } = plek.halte;
-      const werkBij = maakSchermdienst(trein.zetScherm);
-      const stops = () => haltesVooruit(stand.fase, plek.komend, plek.meereis.plan()?.stops ?? null);
-      plek.scherm = (nu) => werkBij(nu, () => ritVan(plek.vertrek, stops()));
+      plek.scherm = maakPerronscherm(plek, stand);
       plek.wacht = maakHaltewacht(trein);
       zetGloed(trein.groep, lampen);
       groep.add(trein.groep);

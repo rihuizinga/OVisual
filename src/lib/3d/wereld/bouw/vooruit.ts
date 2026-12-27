@@ -21,7 +21,7 @@ export function maakVooruit<T extends Klaar>(
   haal: (volgende: Volgende) => Promise<Stationsgegevens | null>, bouw: (gegevens: Stationsgegevens) => Werk<T>,
 ) {
   let [code, mislukt]: [string | null, number] = [null, -Infinity];
-  let gevraagd = 0;
+  let [gevraagd, vorigBeeld] = [0, performance.now()];
   let werk: Werk<T> | null = null;
   let klaar: T | null = null;
   const beurt = maakBeurt();
@@ -60,7 +60,10 @@ export function maakVooruit<T extends Klaar>(
     klaar: () => klaar,
     /** `rijdt`: je bent onderweg naar dit station; dan vraagt niemand er meer om, maar heb je het straks nodig. */
     ververs(rijdt: boolean) {
-      if (rijdt) gevraagd = performance.now();
+      const nu = performance.now();
+      // Stond de app op de achtergrond, dan vroeg er ook niemand; dat telt niet als uitstappen.
+      if (rijdt || nu - vorigBeeld > BEWAAR_MS / 2) gevraagd = nu;
+      vorigBeeld = nu;
       if (code && performance.now() - gevraagd > BEWAAR_MS) wis();
       klaar?.ververs();
       if (!werk) return;

@@ -2,7 +2,7 @@ import { expect, test, vi } from 'vitest';
 import { maakEtappe, maakStop } from '@/lib/testdata';
 import { maakReisinformatie, VERS_MS } from './reisinformatie';
 import type { Ritscherm } from './ritscherm';
-import { bestemmingUit, haltesVooruit, maakSchermdienst } from './schermdienst';
+import { bestemmingUit, haltesVooruit, maakAchterstand, maakSchermdienst } from './schermdienst';
 
 const NU = Date.parse('2026-12-26T12:20:00.000Z');
 const [DELFT, SCHIEDAM] = [maakStop('Delft', '12:18'), maakStop('Schiedam Centrum', '12:24')];
@@ -61,4 +61,21 @@ test('haalt de trein zijn tijd niet meer, dan staat er geen tijd die al voorbij 
   expect(zet.mock.lastCall![0]).toMatchObject({ klok: '13:29', volgende: { tijd: '13:24', later: 6 }, daarna: [{ later: 6 }] });
   // De rit zelf houdt de tijden van NS.
   expect(info.stops()).toEqual(STOPS);
+});
+
+test('een trein die aan het perron blijft wachten, loopt steeds verder achter en houdt dat na het vertrek', () => {
+  const achterstand = maakAchterstand();
+  const tijden = { komst: null, vertrek: NU };
+  const minuut = 60_000;
+  expect(achterstand({ fase: 'staat', nog: 60 }, NU - minuut, NU, tijden)).toBe(0);
+  expect(achterstand({ fase: 'staat', nog: 30 }, NU + 10 * minuut, NU, tijden)).toBe(10.5 * minuut);
+  expect(achterstand({ fase: 'weg', nog: 0 }, NU + 15 * minuut, NU, tijden)).toBe(10.5 * minuut);
+  // Meldt NS zelf een latere vertrektijd, dan telt die ook als hij nog lang moet staan.
+  expect(maakAchterstand()({ fase: 'staat', nog: 0 }, NU, NU + 6 * minuut, tijden)).toBe(6 * minuut);
+});
+
+test('wie te laat binnenrijdt, noemt op het scherm geen tijd die voorbij is', () => {
+  const tijden = { komst: NU, vertrek: NU + 60_000 };
+  expect(maakAchterstand()({ fase: 'komt', nog: Infinity }, NU + 120_000, NU, tijden)).toBe(120_000);
+  expect(maakAchterstand()({ fase: 'komt', nog: Infinity }, NU - 20_000, NU, tijden)).toBe(0);
 });
